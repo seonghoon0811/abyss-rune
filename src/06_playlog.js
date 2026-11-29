@@ -1,4 +1,4 @@
-/* v0.10.1 플레이 기록(지침서 v1.2 17-3): 서버 없이 이 브라우저에 판별로 쌓고, 설정 탭·결과 화면의 '기록 내보내기'로 JSON 파일을 받는다.
+/* v0.10.1 플레이 기록(지침서 v1.2 17-3): 이 브라우저에 판별로 쌓는다. v0.10.6부터 판이 끝나면 자동 전송(아래), 설정 탭 '파일로 내보내기'는 예비 수단.
    이름·연락처·기기 식별자 같은 개인정보는 기록하지 않는다. 최근 20판, 판당 사건 1,000개까지 보관 */
 const PLOG={key:'abyss_log_v1',maxRuns:20,maxEv:1000,runs:[],cur:null};
 try{const r=store.get(PLOG.key,[]);if(Array.isArray(r))PLOG.runs=r;}catch(e){}
@@ -12,7 +12,7 @@ function plogStart(){
  PLOG.cur={id:Date.now().toString(36),v:gameVer(),date:new Date().toISOString().slice(0,10),seed:S.seed,cls:P.cls,wt:P.wtype,metaUp:up,
   screen:Math.round(innerWidth)+'x'+Math.round(innerHeight),input:IS_MOBILE?'touch':'kbd',q:(meta.set&&meta.set.q),ev:[]};
  PLOG.runs.push(PLOG.cur);while(PLOG.runs.length>PLOG.maxRuns)PLOG.runs.shift();
- plog('run_start',{maxHp:P.stats.maxHp});plogSave();
+ plog('run_start',{maxHp:P.stats.maxHp});plogSave();setTimeout(plogFlush,1500);
 }
 /* 마지막으로 맞은 원인 추정: 살아 있는 보스가 가까우면 보스, 아니면 가장 가까운 적(몸통 거리 안), 없으면 탄·장판 */
 function plogSrc(){
@@ -26,5 +26,27 @@ function plogExport(){
  const d=new Date(),p=n=>String(n).padStart(2,'0'),name=`abyss-log-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.json`;
  try{const url=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);
   toast(`플레이 기록 ${PLOG.runs.length}판을 내보냈습니다 · ${name}`);}catch(e){toast('기록 내보내기에 실패했습니다');logErr('plogExport',e);}
+}
+/* v0.10.6 자동 전송: 판이 끝나면 기록을 구글 시트(Apps Script 웹앱, tools/playlog_webapp.gs)로 보낸다.
+   배포 주소(github.io)에서만 보내 봇·로컬 실행 기록이 섞이지 않게 하고, 실패하면 다음 판 시작·끝에 다시 보낸다.
+   테스터는 무작위 ID(T-XXXX)로만 구분한다(이름·연락처 없음). */
+const PLOG_URL=''; // Apps Script 웹앱 배포 주소(…/exec). 비어 있으면 전송하지 않고 파일 내보내기만 쓴다
+if(meta.set.send===undefined)meta.set.send=true;
+function plogTid(){let t=store.get('abyss_tid','');if(!t){let r='';try{const a=new Uint8Array(3);crypto.getRandomValues(a);r=[...a].map(x=>x.toString(16).padStart(2,'0')).join('');}catch(e){r=Date.now().toString(16).slice(-6);}
+ t='T-'+r.toUpperCase();store.set('abyss_tid',t);}return t;}
+const plogOnline=()=>!!PLOG_URL&&typeof location!=='undefined'&&/\.github\.io$/.test(location.hostname)&&typeof fetch==='function';
+const plogCanSend=()=>plogOnline()&&meta.set.send!==false;
+/* 판이 끝난 횟수(심연으로 계속하면 한 판에서 여러 번 끝남). 보낸 횟수보다 크면 보낼 기록이 있다 */
+const plogEnds=R=>Math.max(R.endK||0,R.ev.filter(x=>x.ev==='run_end').length);
+const plogPending=()=>PLOG.runs.filter(R=>plogEnds(R)>(R.sentK||0)).length;
+let plogBusy=false;
+function plogSt(t){const el=document.getElementById('plogSt');if(el)el.textContent=t;}
+async function plogFlush(){
+ if(plogBusy||!plogCanSend()||!plogPending())return;plogBusy=true;plogSt('플레이 기록을 보내는 중…');let ok=0,fail=0;
+ for(const R of PLOG.runs){const k=plogEnds(R);if(k<=(R.sentK||0))continue;
+  try{const r=await fetch(PLOG_URL,{method:'POST',body:JSON.stringify({game:'abyss-rune',tid:plogTid(),run:R})});const j=await r.json();
+   if(!j||!j.ok)throw new Error(j&&j.err||'응답 오류');R.sentK=k;ok++;plogSave();}
+  catch(e){fail++;logErr('plogFlush',e);}}
+ plogBusy=false;plogSt(fail?'기록 전송에 실패했습니다 · 다음 판에 다시 보냅니다':ok?'플레이 기록을 보냈습니다 · 테스트 감사합니다':'');
 }
 function plogClear(){PLOG.runs=PLOG.cur?[PLOG.cur]:[];if(PLOG.cur)PLOG.cur.ev=PLOG.cur.ev.slice(-1);plogSave();}

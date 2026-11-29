@@ -344,8 +344,8 @@ function renderSet(){const B=a=>`<button class="btn ghost" ${a} type="button"></
  return `<div class="setp"><h3>소리</h3><div class="row">${B('data-snd="music"')}${B('data-snd="sfx"')}</div>
  <h3>화면</h3><div class="row">${B('data-q')}${B('data-bri')}${B('data-fls')}${B('data-num')}${B('data-fpsb')}</div>
  <h3>원정</h3><div class="row"><button class="btn ghost" id="quitBtn" type="button">원정 포기</button></div>
- <h3>플레이 기록</h3><div class="row"><button class="btn ghost" id="logBtn" type="button">기록 내보내기 (${PLOG.runs.length}판)</button><button class="btn ghost" id="logClr" type="button">기록 지우기</button></div>
- <p class="sub" style="margin-top:6px">테스트해 주신 분은 내보낸 파일을 보내 주세요. 이름·연락처는 기록하지 않습니다.</p>
+ <h3>플레이 기록</h3><div class="row">${plogOnline()?`<button class="btn ghost" id="logSend" type="button" aria-pressed="${meta.set.send!==false}">기록 자동 전송 · ${meta.set.send!==false?'켜짐':'꺼짐'}</button>`:''}<button class="btn ghost" id="logBtn" type="button">파일로 내보내기 (${PLOG.runs.length}판)</button><button class="btn ghost" id="logClr" type="button">기록 지우기</button></div>
+ <p class="sub" style="margin-top:6px">${plogOnline()?(meta.set.send!==false?`원정이 끝나면 기록이 익명(테스터 ${plogTid()})으로 자동 전송됩니다${plogPending()?` · 보낼 기록 ${plogPending()}판`:''}. 따로 보내실 것은 없습니다.`:'자동 전송이 꺼져 있습니다. 보내 주실 때는 파일로 내보내 주세요.'):'테스트해 주신 분은 내보낸 파일을 보내 주세요.'} 이름·연락처는 기록하지 않습니다.</p>
  <p class="sub" style="margin-top:8px">설정은 바로 저장되고 다음 원정에도 유지됩니다.</p></div>`;}
 let lastPauseTab='';
 function renderPause(){
@@ -387,22 +387,22 @@ function togglePause(t){lastToggle=performance.now();if(state==='play'){state='p
 $('resumeBtn').addEventListener('click',()=>togglePause());
 $('pauseBody').addEventListener('click',e=>{if(e.target.closest('#quitBtn')){hide('pause');endRun(false,true);}
  if(e.target.closest('#logBtn'))plogExport();
+ if(e.target.closest('#logSend')){meta.set.send=meta.set.send===false;saveMeta();renderPause();if(meta.set.send)plogFlush();}
  const lc=e.target.closest('#logClr');if(lc){if(lc.dataset.arm){plogClear();toast('플레이 기록을 지웠습니다');renderPause();}else{lc.dataset.arm='1';lc.textContent='한 번 더 누르면 지웁니다';}}});
 
 function endRun(win,quit){
  if(state==='over'&&!win)return;
  const bonus=Math.floor(S.kills/40),gained=Math.round((S.souls+bonus)*(1+meta.up.greed*.1));
  state='over';hide('lvup');hide('pause');
- plog('run_end',{win:!!win,quit:!!quit,kills:S.kills,sec:Math.round(S.t),souls:gained,skills:Object.keys(P.weapons)});plogSave();if(!win)PLOG.cur=null;
+ plog('run_end',{win:!!win,quit:!!quit,kills:S.kills,sec:Math.round(S.t),souls:gained,skills:Object.keys(P.weapons)});if(PLOG.cur)PLOG.cur.endK=(PLOG.cur.endK||0)+1;plogSave();if(!win)PLOG.cur=null;
  $('overTitle').textContent=win?'심연의 문이 닫혔습니다':quit?'원정을 포기했습니다':'쓰러졌습니다';
- $('overBody').innerHTML=`<p class="sub">${CLASSES[P.cls].name} · Lv.${P.lvl} · ${actInfo().name} · 처치 ${S.kills} · 원정 시간 ${Math.floor(S.t/60)}분 ${Math.floor(S.t%60)}초</p><p>획득 영혼석 <span class="soul">${gained}</span> <small style="color:#a39a8c">(수집 ${S.souls} + 처치 보너스 ${bonus}${meta.up.greed?` · 탐욕 +${meta.up.greed*10}%`:''})</small></p><p class="sub">최종 스킬 · ${Object.keys(P.weapons).map(id=>WEAPONS[id].name).join(', ')}</p>`;
+ $('overBody').innerHTML=`<p class="sub">${CLASSES[P.cls].name} · Lv.${P.lvl} · ${actInfo().name} · 처치 ${S.kills} · 원정 시간 ${Math.floor(S.t/60)}분 ${Math.floor(S.t%60)}초</p><p>획득 영혼석 <span class="soul">${gained}</span> <small style="color:#a39a8c">(수집 ${S.souls} + 처치 보너스 ${bonus}${meta.up.greed?` · 탐욕 +${meta.up.greed*10}%`:''})</small></p><p class="sub">최종 스킬 · ${Object.keys(P.weapons).map(id=>WEAPONS[id].name).join(', ')}</p><p class="sub" id="plogSt"></p>`;
  const bank=()=>{meta.souls+=gained;saveMeta();};
- if(win){$('overBtns').innerHTML='<button class="btn" id="contBtn" type="button">심연으로 계속</button><button class="btn ghost" id="homeBtn" type="button">제단으로 귀환</button><button class="btn ghost" id="logBtnO" type="button">기록 내보내기</button>';
+ if(win){$('overBtns').innerHTML='<button class="btn" id="contBtn" type="button">심연으로 계속</button><button class="btn ghost" id="homeBtn" type="button">제단으로 귀환</button>';
   $('contBtn').onclick=()=>{hide('over');state='play';};$('homeBtn').onclick=()=>{bank();toMenu();};}
- else{bank();$('overBtns').innerHTML='<button class="btn" id="againBtn" type="button">다시 도전</button><button class="btn ghost" id="homeBtn" type="button">룬 제단</button><button class="btn ghost" id="logBtnO" type="button">기록 내보내기</button>';
+ else{bank();$('overBtns').innerHTML='<button class="btn" id="againBtn" type="button">다시 도전</button><button class="btn ghost" id="homeBtn" type="button">룬 제단</button>';
   $('againBtn').onclick=()=>{hide('over');newRun(P.cls,P.wtype);state='play';};$('homeBtn').onclick=toMenu;}
- $('logBtnO').onclick=plogExport;
- show('over');
+ show('over');plogFlush();
 }
 function toMenu(){hide('over');S=null;state='menu';$('touch').classList.remove('show');renderMenu();show('menu');}
 
