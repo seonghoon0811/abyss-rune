@@ -218,15 +218,15 @@ function update(dt){
  S.shake*=Math.pow(.001,dt);S.hurt-=dt;S.flash-=dt;if(S.banner)S.banner.t-=dt;
  if(S.portal&&(P.x-S.portal.x)**2+(P.y-S.portal.y)**2<40*40&&state==='play')nextAct();
  if(P.hp<=0){
-  if(meta.up.revive&&!S.revived){S.revived=true;P.hp=P.stats.maxHp*.5;P.iframe=2.5;S.flash=.6;query(P.x,P.y,260,e=>hit(e,40,{kb:500}));setBanner('불사의 룬 발동');}
-  else{P.hp=0;P.dieRT=performance.now();endRun(false);}
+  if(meta.up.revive&&!S.revived){S.revived=true;P.hp=P.stats.maxHp*.5;P.iframe=2.5;S.flash=.6;query(P.x,P.y,260,e=>hit(e,40,{kb:500}));setBanner('불사의 룬 발동');plog('revive',{src:P.lastHurt&&P.lastHurt.src});}
+  else{P.hp=0;P.dieRT=performance.now();plog('death',{src:P.lastHurt?P.lastHurt.src:'unknown',d:P.lastHurt?P.lastHurt.d:0,maxHp:P.stats.maxHp,enemies:S.enemies.length});endRun(false);}
  }
  else if(S.pendingLv>0&&state==='play')openLevel();
 }
 function nextAct(){
  for(const g of S.pick){if(g.k==='item')takeItem(g.it);else if(g.k==='xp')gainXp(g.v);}
  S.act++;S.actT=0;S.stage=1;S.stT=0;S.gather=null;S.epools=[];S.ewaves=[];S.ebeams=[];S.bossSpawned=false;S.portal=null;S.enemies=[];S.eproj=[];S.strikes=[];S.estrikes=[];S.pools=[];S.epools=[];S.ewaves=[];S.ebeams=[];S.torn=[];S.traps=[];S.turrets=[];S.beams=[];S.pick=[];S.events=[];S.eliteT=22;S.spawnAcc=0;
- const pt0=S.potName||'치유 물약';resetWorld();setArena();prewarm();heal(P.stats.maxHp*.4);{const pt=potTier();if(pt0&&pt.name!==pt0)setTimeout(()=>toast(`물약 진화 · <b style="color:#ff8a8a">${pt.name}</b> (회복 ${Math.round(pt.heal*100)}%${pt.hot?` + 3초간 ${Math.round(pt.hot*100)}%`:''})`),1200);S.potName=pt.name;}setBanner(actInfo().name+(S.act>ACT_N?` · 윤회 ${Math.floor((S.act-1)/ACT_N)}`:''));SFX('portal');
+ const pt0=S.potName||'치유 물약';resetWorld();setArena();prewarm();heal(P.stats.maxHp*.4);{const pt=potTier();if(pt0&&pt.name!==pt0)setTimeout(()=>toast(`물약 진화 · <b style="color:#ff8a8a">${pt.name}</b> (회복 ${Math.round(pt.heal*100)}%${pt.hot?` + 3초간 ${Math.round(pt.hot*100)}%`:''})`),1200);S.potName=pt.name;}setBanner(actInfo().name+(S.act>ACT_N?` · 윤회 ${Math.floor((S.act-1)/ACT_N)}`:''));SFX('portal');plog('act',{});plogSave();
 }
 function dash(){
  if(state!=='play'||P.dashCd>0)return;

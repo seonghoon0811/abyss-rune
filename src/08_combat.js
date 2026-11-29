@@ -54,6 +54,7 @@ function kill(e){
  if(r<.008)dropPot(e.x,e.y);else if(r<.011)dropItem(e.x,e.y,0);else if(r<.012)S.pick.push({k:'magnet',x:e.x,y:e.y});
 }
 function bossDead(e){
+ plog('boss',{name:e.name,kind:e.guard?'guard':e.mid?'mid':'final',sec:Math.round(S.t-(e.spawnT||S.t)),hp:Math.round(P.hp/P.stats.maxHp*100)});plogSave();
  S.boss=null;bonusXp(e.mid?'boss':'final');S.shake=14;S.flash=.4;SFX('bossdie');
  const lv=Math.ceil(gsIdx()/2);
  if(e.mid){S.souls+=3+S.act;dropItem(e.x,e.y,2);dropPot(e.x,e.y+30);for(let i=0;i<14;i++)dropGem(e.x+rand(-50,50),e.y+rand(-50,50),3*lv);
@@ -84,7 +85,7 @@ const MOVE_FREE={slow:.8,slowMax:.6,imm:1.5,iframe:.45,hsK:.2};
 function slowPlayer(t){if(P.slowImm>0)return;const n=Math.min(MOVE_FREE.slowMax,t);if(P.slowT<=0)P.slowImm=n+MOVE_FREE.imm;P.slowT=Math.max(P.slowT,n);}
 function hurtPlayer(d){
  if(P.iframe>0||P.dashT>0)return;
- let dmg=d*100/(100+P.stats.armor*6)*P.stats.taken;if(P.shMax>0){P.shT=S.t;if(P.sh>0){const need=dmg*SHIELD.cost;if(P.sh>=need){P.sh-=need;S.nums.push({x:P.x,y:P.y-20,v:Math.round(need),life:.6,crit:false,dc:'#7fc8ff'});dmg=0;}else{dmg-=P.sh/SHIELD.cost;P.sh=0;S.fx.push({k:'ring',x:P.x,y:P.y,R:P.r*3,life:.3,max:.3,color:'#7fc8ff'});}}}P.hp-=dmg;if(S.boss&&S.boss.fin&&!S.boss.dead){if(!(P.grievT>S.t))setBanner('치유 감소 · 4초간 회복 절반');P.grievT=S.t+4;}if(dmg>P.stats.maxHp*MOVE_FREE.hsK&&!(S.hsCD>0)){S.hs=.06;S.hsCD=1;}P.iframe=MOVE_FREE.iframe;SFX('hurt');S.shake=Math.min(12,S.shake+5);S.hurt=.25;
+ let dmg=d*100/(100+P.stats.armor*6)*P.stats.taken;if(P.shMax>0){P.shT=S.t;if(P.sh>0){const need=dmg*SHIELD.cost;if(P.sh>=need){P.sh-=need;S.nums.push({x:P.x,y:P.y-20,v:Math.round(need),life:.6,crit:false,dc:'#7fc8ff'});dmg=0;}else{dmg-=P.sh/SHIELD.cost;P.sh=0;S.fx.push({k:'ring',x:P.x,y:P.y,R:P.r*3,life:.3,max:.3,color:'#7fc8ff'});}}}if(dmg>0)P.lastHurt={src:plogSrc(),d:Math.round(dmg),t:S.t};P.hp-=dmg;if(S.boss&&S.boss.fin&&!S.boss.dead){if(!(P.grievT>S.t))setBanner('치유 감소 · 4초간 회복 절반');P.grievT=S.t+4;}if(dmg>P.stats.maxHp*MOVE_FREE.hsK&&!(S.hsCD>0)){S.hs=.06;S.hsCD=1;}P.iframe=MOVE_FREE.iframe;SFX('hurt');S.shake=Math.min(12,S.shake+5);S.hurt=.25;
  if(dmg>0)S.nums.push({x:P.x,y:P.y-20,v:Math.round(dmg),life:.7,crit:false,me:true});
 }
 const shoot=(x,y,dx,dy,spd,dmg,r,color,slow,life)=>S.eproj.push({x,y,vx:dx*spd,vy:dy*spd,dmg,r,color,life:life||6,slow});

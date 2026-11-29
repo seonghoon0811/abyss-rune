@@ -20,7 +20,7 @@ function newRun(cls,wt){
  for(const k in SLOTS)P.gear[k]=null;
  P.weapons[WTYPES[wt].start]=1;
  {const it=genItem(0,'weapon',1,wt);P.gear.weapon=it;}
- resetWorld();setArena();recalc();P.hp=P.stats.maxHp;setBanner(actInfo().name);sel=null;synSel=[];prewarm();
+ resetWorld();setArena();recalc();P.hp=P.stats.maxHp;setBanner(actInfo().name);sel=null;synSel=[];prewarm();plogStart();
 }
 const WEAP_IL={k:.025,cap:.5};/* 무기 아이템 레벨 1당 모든 피해 +2.5%, 최대 +50% */
 function recalc(){

@@ -15,6 +15,7 @@ for(const cls in CW)for(const wt of CW[cls]){
  try{G.newRun(cls,wt);G.state='play';const P=G.P,S=G.S;
   for(let f=0;f<40*30;f++){P.hp=P.stats.maxHp;if(G.state==='levelup')G.choose(0);G.update(1/30);}
   const bad=S.enemies.filter(e=>!isFinite(e.x)||!isFinite(e.y)||Number.isNaN(e.hp)).length;
-  if(bad||!isFinite(P.x)){fail++;log(`NaN ${cls}/${wt} enemies:${bad}`);}else log(`ok ${cls}/${wt} lv${P.lvl} kills${S.kills} enemies${S.enemies.length}`);
+  const L=G.PLOG&&G.PLOG.cur,ev=L?L.ev.map(x=>x.ev):[];if(!L||ev[0]!=='run_start'||(P.lvl>1&&!ev.includes('levelup'))||L.ev.some(x=>!isFinite(x.t))){fail++;log(`PLOG ${cls}/${wt} events:${ev.length}`);}
+  if(bad||!isFinite(P.x)){fail++;log(`NaN ${cls}/${wt} enemies:${bad}`);}else log(`ok ${cls}/${wt} lv${P.lvl} kills${S.kills} enemies${S.enemies.length} log${G.PLOG.cur.ev.length}`);
  }catch(e){fail++;log(`FAIL ${cls}/${wt} ${e.message}`);}}
 if(fail){log('SMOKE FAILED '+fail);process.exit(1);}log('SMOKE OK');

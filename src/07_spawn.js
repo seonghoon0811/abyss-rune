@@ -66,7 +66,7 @@ function spawnBoss(mid,guard){
  if(!mid&&!guard){const EL=['frost','lava','poison','storm','quake'].filter(x=>x!==B.sp).sort(()=>Math.random()-.5);pats=['brand','laser','barrage','meteor','spiral','brand','teleport','barrage',EL[0],EL[1]].concat(B.sp&&B.sp!=='all'?[B.sp,B.sp]:[EL[2]]);}
  for(let i=pats.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pats[i],pats[j]]=[pats[j],pats[i]];}
  const e={type:'boss',mid:!!mid,x:P.x+Math.cos(a)*420,y:P.y+Math.sin(a)*420,r:mid?32:40,hp,maxHp:hp,spd:mid?78:72,dmg:(guard?BOSS_DMG.guard:mid?BOSS_DMG.mid:BOSS_DMG.fin)*BAL.edmg*dmgMul()*BOSS_K.dmg,xp:0,color:B.col,kbx:0,kby:0,slowT:0,freezeT:0,flash:0,boss:true,elite:false,name:(guard?'수호자 · ':mid?'중간 보스 · ':'')+B.name,guard:!!guard,fin:!mid&&!guard,atkT:2.2,patT:2.5,pats,pi:0,chT:5,spT:4,windup:0,charge:0,chainN:0,cdx:0,cdy:0,vx:0,vy:0,ph:0,fa:0,hc:{},spiral:0,spA:0,spTick:0,vol:null,cast:0,detour:0,dsign:1,stk:0};
- resolve(e,e.r);S.boss=e;S.enemies.push(e);setBanner(e.name+' 등장');S.shake=10;SFX('boss');
+ resolve(e,e.r);e.spawnT=S.t;S.boss=e;S.enemies.push(e);plog('boss_spawn',{name:e.name,kind:e.guard?'guard':e.mid?'mid':'final'});setBanner(e.name+' 등장');S.shake=10;SFX('boss');
 }
 function runEvent(k){
  if(k==='ring'||k==='ring2'){const n=k==='ring'?32:48,t=fastType();for(let i=0;i<n;i++){const a=i*TAU/n;spawnEnemy(t,false,P.x+Math.cos(a)*520,P.y+Math.sin(a)*520);}setBanner('망자의 무리가 포위합니다');}
@@ -95,6 +95,7 @@ function spawnLogic(dt){
   {const hn=S.act===1&&S.stage===1?0:(HEAVY_N[S.stage]||0),hd=S.events.filter(x=>x==='heavy').length;if(hd<hn&&A>=(hd+1)*stageLen()/(hn+1)){S.events.push('heavy');spawnHeavy();}}}
 }
 function stageClear(){
+ plog('stage_clear',{sec:Math.round(S.stT),hp:Math.round(P.hp/P.stats.maxHp*100),kills:S.kills,enemies:S.enemies.length});plogSave();
  bonusXp('stage');S.stage++;S.stT=0;for(const e of S.enemies)arenaClamp(e,e.r);/* v0.9.49 경계는 막 단위로 고정 */S.events=[];S.bossSpawned=false;heal(P.stats.maxHp*.1);
  setBanner(`스테이지 ${S.stage} / ${STAGES}`+(S.stage===BOSS_ST.mid?' · 중간 보스':S.stage===BOSS_ST.guard?' · 수호자':S.stage===BOSS_ST.fin?' · 최종 보스':''));SFX('stage');
 }
