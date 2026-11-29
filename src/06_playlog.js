@@ -31,7 +31,7 @@ function plogExport(){
 /* v0.10.6 자동 전송: 판이 끝나면 기록을 구글 시트(Apps Script 웹앱, tools/playlog_webapp.gs)로 보낸다.
    배포 주소(github.io)에서만 보내 봇·로컬 실행 기록이 섞이지 않게 하고, 실패하면 다음 판 시작·끝에 다시 보낸다.
    테스터는 무작위 ID(T-XXXX)로만 구분한다(이름·연락처 없음). */
-const PLOG_URL=''; // Apps Script 웹앱 배포 주소(…/exec). 비어 있으면 전송하지 않고 파일 내보내기만 쓴다
+const PLOG_URL='https://script.google.com/macros/s/AKfycbyEFU8wZ9RIDi4xT8KxJjA_qzaIWT2sTh4-TdWPhJ-X9NWYYt3KycCx0mu3ngrPBAB9/exec'; // Apps Script 웹앱 배포 주소(…/exec). 비어 있으면 전송하지 않고 파일 내보내기만 쓴다
 if(meta.set.send===undefined)meta.set.send=true;
 function plogTid(){let t=store.get('abyss_tid','');if(!t){let r='';try{const a=new Uint8Array(3);crypto.getRandomValues(a);r=[...a].map(x=>x.toString(16).padStart(2,'0')).join('');}catch(e){r=Date.now().toString(16).slice(-6);}
  t='T-'+r.toUpperCase();store.set('abyss_tid',t);}return t;}
