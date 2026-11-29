@@ -1,8 +1,9 @@
-# main에 올라오면 게임을 GitHub Pages로 자동 배포
-name: Deploy to GitHub Pages
+# main에 올라오면: 합치기 → 자동 검사 → 통과하면 GitHub Pages 배포
+name: Build, check and deploy
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 permissions:
   contents: read
@@ -12,22 +13,38 @@ concurrency:
   group: pages
   cancel-in-progress: true
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Bundle
+        run: python3 tools/bundle.py
+      - name: Syntax check
+        run: |
+          python3 -c "import re;s=open('dist/index.html',encoding='utf-8').read();open('/tmp/game.js','w',encoding='utf-8').write(re.findall(r'<script>(.*?)</script>',s,re.S)[-1])"
+          node --check /tmp/game.js
+      - name: Smoke test (9 weapon types x 40s)
+        run: node tools/smoke.js dist/index.html
+      - name: Collect site files
+        run: |
+          mkdir -p _site
+          cp dist/index.html _site/
+          cp -r spr _site/
+          touch _site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
   deploy:
+    if: github.event_name != 'pull_request'
+    needs: check
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-      - name: Collect site files
-        run: |
-          mkdir -p _site
-          cp index.html _site/
-          cp -r spr _site/
-          touch _site/.nojekyll
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: _site
       - id: deployment
         uses: actions/deploy-pages@v4

@@ -2,6 +2,22 @@
 
 다크 판타지 액션 로그라이크 + 서바이버류 웹 게임 (취미 프로젝트).
 
-- 현재 버전: v0.9.97 — 이 커밋은 Claude 아티팩트에서 옮겨 온 기준점입니다(기능 변경 없음).
-- 실행: `index.html`을 웹 서버로 열면 됩니다. 캐릭터·몬스터 그림은 `spr/`에 있습니다.
-- 변경 기록: 프로젝트 문서 `CHANGELOG.md`(claude.ai 프로젝트)와 이 저장소의 커밋 기록.
+- 플레이: https://seonghoon0811.github.io/abyss-rune/
+- 변경 기록: 커밋 기록 + claude.ai 프로젝트 문서 `CHANGELOG.md`
+
+## 폴더
+| 경로 | 내용 |
+| --- | --- |
+| `src/page.html` | 화면 틀(HTML). `<!--CSS-->`, `<!--JS-->` 자리에 아래 파일이 들어감 |
+| `css/style.css` | 화면 스타일 |
+| `src/01_core.js` ~ `src/11_hud_ui.js` | 게임 코드. 파일 이름 순서대로 이어 붙여 하나의 스크립트가 됨(01이 `{`로 열고 11이 `}`로 닫음) |
+| `spr/` | 캐릭터·몬스터 그림(Mixamo 모델을 8방향으로 미리 찍은 webp) |
+| `tools/bundle.py` | 위 파일을 `dist/index.html` 한 파일로 합침 |
+| `tools/smoke.js` | 자동 검사: 9개 무기 계열로 40초씩 실행해 오류·NaN 확인 |
+
+## 만들기·검사
+```
+python3 tools/bundle.py          # dist/index.html 생성
+node tools/smoke.js dist/index.html
+```
+main에 올라오면 GitHub Actions가 합치기 → 검사 → 통과하면 배포를 자동으로 한다. 검사에 실패하면 배포하지 않는다.
