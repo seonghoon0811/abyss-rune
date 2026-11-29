@@ -99,6 +99,18 @@ function raidReward(R){
  dropItem(P.x+rand(-40,40),P.y+rand(-40,40),R.k==='elite'?2:1);S.pick.push({k:'soul',x:P.x+20,y:P.y,v:R.k==='elite'?3:2});
  setBanner('습격 격퇴');toast(`<b style="color:#ffd24a">습격 격퇴</b> · ${RAID_NM[R.k]} — 경험치·장비·영혼석`);SFX('level');plog('raid_clear',{k:R.k,sec:Math.round(S.t-R.t0)});
 }
+/* v0.10.24 선택형 제단(데스 머스트 다이의 조우 참고): 스테이지마다 하나, 닿으면 게임이 멈추고 3개 중 1개(득과 실)를 고름. 효과는 이번 막 동안. 수치 data/balance.json ALTAR */
+const ALTAR=BALANCE.ALTAR;
+function placeAltar(){const A=S.arena;for(let k=0;k<40;k++){const a=rand(0,TAU),d=rand(ALTAR.dist[0],ALTAR.dist[1]),x=P.x+Math.cos(a)*d,y=P.y+Math.sin(a)*d;if(A&&(x-A.x)**2+(y-A.y)**2>(A.R-140)**2)continue;if(blockedPt(x,y))continue;getChunk(Math.floor(x/CH),Math.floor(y/CH)).objs.push({t:'altar',x,y,r:20});toast('<b style="color:#c9a0ff">선택의 제단</b>이 나타났습니다 (지도 보라색 ◆)');return true;}return false;}
+function openAltar(o){S.altarObj=o;const ks=Object.keys(ALTAR.opts);S.altarCh=[];while(S.altarCh.length<3&&S.altarCh.length<ks.length){const k=pick(ks);if(!S.altarCh.includes(k))S.altarCh.push(k);}
+ state='altar';SFX('shrine');$('altarCh').innerHTML=S.altarCh.map((k,i)=>{const O=ALTAR.opts[k];return`<button type="button" class="card" data-ai="${i}"><b style="color:#c9a0ff">${O.n}</b><small style="color:#8be07a">얻음 · ${O.g}</small><small style="color:#ff8a7a">대가 · ${O.c}</small><small>선택 키 ${i+1}</small></button>`;}).join('');show('altarOv');}
+function closeAltar(){hide('altarOv');if(S.altarObj){S.altarObj.done=true;S.altarObj=null;}state='play';}
+function pickAltar(i){if(state!=='altar')return;const k=S.altarCh[i];if(!k)return;const O=ALTAR.opts[k];
+ if(O.m)P.altar=(P.altar||[]).concat(k);
+ if(O.now==='heal'){P.hp=P.stats.maxHp;P.potions=P.potMax;}
+ else if(O.now==='forge'){const w=P.gear&&P.gear.weapon;if(w){w.il+=3;}}
+ else if(O.now==='wealth'){S.souls+=15;S.raidC=Math.max(S.raidC||0,RAID.first+(S.raidN||0)*RAID.every-RAID.warn);}
+ recalc();plog('altar',{k});setBanner(O.n);closeAltar();}
 function spawnLogic(dt){
  if(S.gather)return;
  const bossSt=S.stage===BOSS_ST.mid||S.stage===BOSS_ST.guard||S.stage===BOSS_ST.fin,L=stageLen();
@@ -112,11 +124,12 @@ function spawnLogic(dt){
  if(camp>.25&&!S.campWarn){S.campWarn=1;setBanner('망자들이 몰려든다 · 움직이세요');SFX('whisper');}if(camp<=0)S.campWarn=0;
  if(camp>=1){S.campE=(S.campE||0)-dt;if(S.campE<=0){S.campE=rand(6,9)/camp;spawnElitePack();}}
  const early=earlyK(A);
- const rate=(3+A*.055+g*.45)*BAL.spawn*(S.boss?.4:1)*(1+camp*1.6)*early*(1+pressure()*PRESS.spawn);
+ const rate=(3+A*.055+g*.45)*BAL.spawn*(S.boss?.4:1)*(1+camp*1.6)*early*(1+pressure()*PRESS.spawn)*(P.stats.spawnK||1);
  S.spawnAcc+=rate*dt;let k=0;
  while(S.spawnAcc>=1&&k++<60){const t=pickType(),T=ETYPES[t],n=Math.round((T.pack?ri(T.pack[0],T.pack[1]):ri(3,6))*BAL.pack);S.spawnAcc-=n;if(S.enemies.length<BALQ())spawnPack(t,n);}
  if(!S.boss){S.eliteT-=dt;if(S.eliteT<=0){S.eliteT=rand(16,24);const L2=spawnElitePack();toast(`<b style="color:#ffd24a">${esc(L2.name)}</b> 출현`);}
   raidTick(dt);
+  if(A>=ALTAR.at&&!S.events.includes('altar')){S.events.push('altar');placeAltar();}
   for(const [t,kk] of (STAGE_EV[S.stage]||[]))if(A>=t&&!S.events.includes(t)){S.events.push(t);runEvent(kk);}
   if(NAMED_ST.includes(S.stage)&&A>=18&&!S.events.includes('named')){S.events.push('named');spawnNamed();}
   {const hn=S.act===1&&S.stage===1?0:(HEAVY_N[S.stage]||0),hd=S.events.filter(x=>x==='heavy').length;if(hd<hn&&A>=(hd+1)*stageLen()/(hn+1)){S.events.push('heavy');spawnHeavy();}}}

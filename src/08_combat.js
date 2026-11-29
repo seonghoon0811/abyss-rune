@@ -46,7 +46,7 @@ function hit(e,base,o={}){if(S.arena&&!e.boss){const A=S.arena;if((e.x-A.x)**2+(
  if(CUR_SRC&&st.chain)chainProc(e,d);
  if(e.hp<=0)kill(e);
 }
-const heal=v=>{if(P.grievT>S.t)v*=.5;P.hp=Math.min(P.stats.maxHp,P.hp+v);};/* v0.9.78 최종 보스 피격 시 치유 감소 */
+const heal=v=>{if(P.grievT>S.t)v*=.5;v*=(P.stats&&P.stats.healK)||1;P.hp=Math.min(P.stats.maxHp,P.hp+v);};/* v0.9.78 최종 보스 피격 시 치유 감소 */
 /* 적중 회복(흡혈·스킬 흡수)은 합쳐서 초당 최대 체력의 2.5%까지만 */
 /* v0.9.28 흡혈: 초당 회복 상한 최대 체력 2.5%→1.5%(스킬 흡수 회복 포함) */
 const LEECH_CAP=BALANCE.LEECH_CAP;

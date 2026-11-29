@@ -16,7 +16,7 @@
 <button id="betterBtn" type="button" aria-live="polite"></button>
 <div id="touch"><button id="tPot" type="button">물약</button><button id="tMenu" type="button">장비</button></div>
 
-<div class="ov on" id="menu"><div class="slab"><div id="verTag" style="position:absolute;right:14px;bottom:10px;font-size:11px;opacity:.55;letter-spacing:.5px">v0.10.23</div>
+<div class="ov on" id="menu"><div class="slab"><div id="verTag" style="position:absolute;right:14px;bottom:10px;font-size:11px;opacity:.55;letter-spacing:.5px">v0.10.24</div>
   <h1>심연의 룬</h1>
   <p class="sub">액션 로그라이크 × 서바이벌. 막마다 몰려오는 망자를 버티며 스킬을 진화·융합하고, 20막·200스테이지를 돌파해 심연의 문을 닫으세요. 장착한 무기 계열에 따라 기본 공격과 스킬 트리가 달라집니다.</p>
   <div class="grid" id="classes"></div>
@@ -26,6 +26,11 @@
   <p class="keys">이동 <kbd>WASD</kbd>·<kbd>방향키</kbd> · 대시 <kbd>Space</kbd> · 궁극기 <kbd>R</kbd> · 물약 <kbd>Q</kbd> · 장비창 <kbd>Tab</kbd>/<kbd>I</kbd> · 일시정지 <kbd>Esc</kbd> · 레벨업 <kbd>1</kbd>~<kbd>3</kbd> · 모바일은 화면을 끌어서 이동. 공격은 자동입니다.</p>
 </div></div>
 
+<div class="ov" id="altarOv"><div class="slab">
+  <h2>선택의 제단</h2><p class="sub">하나를 고르세요. 효과는 이번 막 동안 유지됩니다(회복·보물은 즉시).</p>
+  <div class="grid" id="altarCh"></div>
+  <div class="row"><button class="btn ghost" id="altarSkip" type="button">지나치기</button></div>
+</div></div>
 <div class="ov" id="lvup"><div class="slab">
   <h2 id="lvTitle">레벨 업</h2><p class="sub">하나를 고르세요. 스킬 12칸·패시브 12칸. <b>진화</b> = 스킬을 Lv.8까지 올리고 지정 패시브가 있으면 더 강한 스킬로 바뀜 · <b>융합</b> = 두 스킬을 모두 Lv.5 이상 올리면 하나로 합쳐짐(칸 1개 비움). 조건이 되면 금색 카드로 나와요.</p>
   <div class="grid" id="choices"></div>

@@ -35,6 +35,7 @@ function recalc(){
  if(P.cryT>0)s.dmg*=1+P.cryAmt;
  if(P.rage>0){s.dmg*=1.4;s.speed*=1.15;s.lifesteal+=.003;}
  {const wi=P.gear&&P.gear.weapon;s.wil=wi?Math.min(WEAP_IL.cap,wi.il*WEAP_IL.k):0;s.dmg*=1+s.wil;}/* v0.9.94 무기 아이템 레벨이 모든 피해에도 반영 */
+ s.spawnK=1;s.healK=1;for(const k of (P.altar||[])){const m=BALANCE.ALTAR.opts[k].m||{};if(m.dmg)s.dmg*=m.dmg;if(m.maxHp)s.maxHp*=m.maxHp;if(m.taken)s.taken*=m.taken;if(m.speed)s.speed*=m.speed;if(m.xp)s.xp*=m.xp;if(m.cd)s.cd*=m.cd;if(m.crit)s.crit+=m.crit;if(m.critMul)s.critMul+=m.critMul;if(m.spawn)s.spawnK*=m.spawn;if(m.healK)s.healK*=m.healK;}/* v0.10.24 선택형 제단 효과(이번 막) */
  s.cd=Math.max(.55,s.cd);s.area=Math.min(1.4,s.area);if(P.tomeT>0){s.cd*=BALANCE.ULT_W.tome.cd;s.dmg*=BALANCE.ULT_W.tome.dmg;}if(P.fortT>0)s.taken*=BALANCE.ULT_W.sns.taken;if(P.gBuffT>0)s.dmg*=BALANCE.ULT_W.gsword.buffK;/* v0.10.23 무기별 궁극기 효과 *//* v0.9.35에서 1.6→1.4 · v0.9.29 합산 상한: 재사용 대기 최대 45% 감소, 범위 최대 1.6배 */s.crit=Math.min(.8,s.crit);s.maxHp=Math.round(s.maxHp);
  P.stats=s;if(old!==null&&s.maxHp>old)P.hp+=s.maxHp-old;P.hp=Math.min(P.hp,s.maxHp);
  const sm=P.cls==='mage'?Math.round(s.maxHp*SHIELD.k):0;if(P.shMax===undefined)P.sh=sm;else if(sm>P.shMax)P.sh=(P.sh||0)+sm-P.shMax;P.shMax=sm;P.sh=Math.min(P.sh||0,sm);

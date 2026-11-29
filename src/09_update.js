@@ -178,6 +178,7 @@ const SHRINE_CD=75,CHEST_RE={min:700,max:1800};
 function respawnChest(){const A=S.arena;for(let k=0;k<30;k++){const a=rand(0,TAU),d=rand(CHEST_RE.min,CHEST_RE.max),x=P.x+Math.cos(a)*d,y=P.y+Math.sin(a)*d;if(A&&(x-A.x)**2+(y-A.y)**2>(A.R-120)**2)continue;if(blockedPt(x,y))continue;const c=getChunk(Math.floor(x/CH),Math.floor(y/CH));c.objs.push({t:'chest',x,y,r:14});return true;}return false;}
 function shrineTick(){for(const c of chunks.values())for(const o of c.objs)if(o.done&&o.readyAt&&S.t>=o.readyAt){o.done=false;o.readyAt=0;}}
 function touchObj(o,quiet){
+ if(o.t==='altar'){if(!quiet&&state==='play')openAltar(o);return;}/* v0.10.24 */
  o.done=true;burst(o.x,o.y,'#c8b090',10);
  if(o.t==='shrine')o.readyAt=S.t+SHRINE_CD;
  if(o.t==='chest'&&!quiet){const c=getChunk(Math.floor(o.x/CH),Math.floor(o.y/CH));const i=c.objs.indexOf(o);if(i>=0)c.objs.splice(i,1);respawnChest();}
@@ -235,6 +236,7 @@ function update(dt){
 }
 function nextAct(){
  for(const g of S.pick){if(g.k==='item')takeItem(g.it);else if(g.k==='xp')gainXp(g.v);}
+ P.altar=[];/* v0.10.24 제단 효과는 막이 바뀌면 끝 */
  S.act++;S.actT=0;S.stage=1;S.stT=0;S.gather=null;S.epools=[];S.ewaves=[];S.ebeams=[];S.bossSpawned=false;S.portal=null;S.enemies=[];S.eproj=[];S.strikes=[];S.estrikes=[];S.pools=[];S.epools=[];S.ewaves=[];S.ebeams=[];S.torn=[];S.traps=[];S.turrets=[];S.beams=[];S.pick=[];S.events=[];S.eliteT=22;S.spawnAcc=0;
  const pt0=S.potName||'치유 물약';resetWorld();setArena();prewarm();heal(P.stats.maxHp*.4);{const pt=potTier();if(pt0&&pt.name!==pt0)setTimeout(()=>toast(`물약 진화 · <b style="color:#ff8a8a">${pt.name}</b> (회복 ${Math.round(pt.heal*100)}%${pt.hot?` + 3초간 ${Math.round(pt.hot*100)}%`:''})`),1200);S.potName=pt.name;}setBanner(actInfo().name+(S.act>ACT_N?` · 윤회 ${Math.floor((S.act-1)/ACT_N)}`:''));SFX('portal');plog('act',{});plogSave();
 }
