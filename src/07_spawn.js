@@ -7,7 +7,7 @@ function pressure(){if(!P||!P.weapons)return 0;let t=0;for(const id in P.weapons
 function spawnEnemy(type,elite,x,y){
  const T=ETYPES[type];
  if(x===undefined){const o=offSpot(Math.hypot(VW,VH)/2+70);x=o.x;y=o.y;}else{const o=arenaPt(x,y,T.r);x=o.x;y=o.y;}
- const hp=T.hp*hpBal()*hpMul()*earlyHp()*(1+S.stT/stageLen()*.3)*(1+pressure()*PRESS.hp),sm=Math.min(1.7,1.22+gsIdx()*.0025);
+ const hp=T.hp*hpBal()*hpMul()*lateHp()*earlyHp()*(1+S.stT/stageLen()*.3)*(1+pressure()*PRESS.hp),sm=Math.min(1.7,1.22+gsIdx()*.0025);
  const e={type,x,y,r:T.r,hp,maxHp:hp,spd:T.spd*sm*rand(.9,1.1),dmg:T.dmg*BAL.edmg*dmgMul()*earlyDm()*(1+pressure()*PRESS.dmg),xp:Math.ceil(T.xp*(1+(gsIdx()-1)*.06)),color:T.col,kbx:0,kby:0,slowT:0,freezeT:0,flash:0,shootT:rand(1,3),sumT:rand(3,5),elite:false,boss:false,ph:rand(0,TAU),fa:0,hc:{},detour:0,dsign:1,stk:0};
  if(T.ranged){e.hp*=MOB_ROLE.rHp;e.maxHp*=MOB_ROLE.rHp;e.dmg*=MOB_ROLE.rDmg;}/* v0.9.58 원거리 몹은 약하게 */
  else if(!(S.act===1&&S.stage<=2)){e.hp*=MOB_ROLE.mHp;e.maxHp*=MOB_ROLE.mHp;e.dmg*=MOB_ROLE.mDmg;e.arm=MOB_ROLE.mArm;}/* v0.9.79 근접 몹 상향 · v0.9.82 1막 1~2스테이지는 제외(처음 하는 사람 바닥선) */

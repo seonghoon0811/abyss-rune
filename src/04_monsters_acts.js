@@ -109,6 +109,8 @@ function arenaPt(x,y,r){const o={x,y};arenaClamp(o,r||30);return o;}
 /* 화면 밖이면서 경계 안인 지점: 여러 방향을 시도하고, 안 되면 경계 안쪽으로 당김 */
 function offSpot(d){let best=null;for(let i=0;i<10;i++){const a=rand(0,TAU),x=P.x+Math.cos(a)*d,y=P.y+Math.sin(a)*d;const A=S.arena;if(!A||Math.hypot(x-A.x,y-A.y)<A.R-40)return{x,y,a};if(!best)best={x,y,a};}return Object.assign(best,arenaPt(best.x,best.y,40));}
 const gsIdx=()=>(S.act-1)*10+st10();
+/* v0.10.15 후반 일반·정예 몹 체력 추가 배율: 난이도 지수 start(2막 끝) 이후 1당 +k. 보스는 제외. 수치 data/balance.json LATE_HP */
+const lateHp=()=>1+BALANCE.LATE_HP.k*Math.max(0,gsIdx()-BALANCE.LATE_HP.start);
 const hpMul=()=>{const g=gsIdx()-1;return 1+.3*g+.004*g*g;};
 const dmgMul=()=>1.08+.09*(gsIdx()-1);
 /* 스테이지별 이벤트 [스테이지 경과 초, 종류] */
