@@ -166,7 +166,7 @@ function genItem(rar,ty,lv,wt){
  if(type==='weapon')wt=P.wtype;
  const nm=TIER_NAMES[type==='weapon'?wt:type];const name=nm?nm[rar]:pick(T.bases);
  for(let u=0;u<R.u;u++){const U=pick(UNIQUES.filter(x=>!af.some(a=>a.id===x.u.id&&a.uniq)));if(!U)break;af.push({id:U.u.id,v:Math.round(U.u.v*(.6+rar*.12)),uniq:1,un:U.name});}
- const o={type,rar,name,base:name,affixes:af,il,id:++S.itemId,wt:type==='weapon'?wt:undefined};defPower(o);return o;
+ const o={type,rar,name:itemName(type,rar,wt,name,af),base:name,affixes:af,il,id:++S.itemId,wt:type==='weapon'?wt:undefined};defPower(o);return o;
 }
 /* v0.9.83 장비 점수: 등급 가중을 키우고(1.5→3.5) 경험치·획득 반경 같은 편의 옵션은 절반만 계산 → 낮은 등급이 '더 좋음'으로 뜨는 역전 감소 */
 /* v0.10.22 '더 좋은 장비' 기준 세분화: 장비 점수 = 등급×3.5 + Σ(옵션 값 ÷ 기준값 × 가중치) + 무기 아이템 레벨 보너스(공격력으로 환산).

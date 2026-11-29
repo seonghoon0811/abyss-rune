@@ -32,7 +32,7 @@ const TIER_NAMES={
  sphere:['유리 구슬','마력 구슬','별빛 마법구','폭풍의 구','망자의 구','용의 눈','고대 별의 핵','심연의 구'],
  staff:['나무 지팡이','뼈 지팡이','룬 지팡이','고목 지팡이','망자의 지팡이','용뼈 지팡이','고대 대마법사의 지팡이','심연 군주의 지팡이']};
 const codexKey=it=>(it.type==='weapon'?it.wt:it.type)+'|'+it.rar;
-function codexAdd(it){if(!it)return;meta.codex=meta.codex||{};const k=codexKey(it);if(!meta.codex[k]){meta.codex[k]=1;saveMeta();if(S&&state==='play')toast(`도감 등록 · <b style="color:${RARITY[it.rar].col}">${esc(it.name)}</b>`);}}
+function codexAdd(it){if(!it)return;meta.codex=meta.codex||{};const k=codexKey(it);if(!meta.codex[k]){meta.codex[k]=1;saveMeta();if(S&&state==='play')toast(`도감 등록 · <b style="color:${RARITY[it.rar].col}">${esc(it.base||it.name)}</b>`);}}
 /* 진행도(막·스테이지)에 따른 최대 등급 */
 function tierCap(){const g=gsIdx();return g<=10?1:g<=30?2:g<=60?3:g<=90?4:g<=130?5:g<=170?6:7;}
 const AFFIX={
@@ -53,6 +53,15 @@ const AFFIX={
  boom:{only:1,base:2,t:v=>`처치 시 ${v}% 확률로 폭발`,roll:()=>12,ap:(s,v)=>{s.boom+=v/100}}
 };
 const AF_POOL=Object.keys(AFFIX).filter(k=>!AFFIX[k].only);
+/* v0.10.26 아이템마다 이름: 일반·고급 = 주 옵션 접두어 + 기본 이름(예: 단단한 가죽 흉갑) / 희귀·영웅 = '○○의 (부위 명사)'(예: 황혼의 발자국) / 전설 이상 = 북유럽 신화 인물의 (부위 명사)(예: 스카디의 걸음). 기본 이름은 설명 줄 괄호에 그대로 */
+const NM_NOUN={helm:['왕관','투구','가면','관','면갑'],armor:['갑주','흉갑','외투','수의','비늘'],gloves:['손아귀','건틀릿','손','발톱','손길'],boots:['걸음','발자국','장화','행군','도약'],ring:['인장','고리','맹세','눈','서약'],amulet:['성물','심장','부적','눈물','속삭임'],
+ gsword:['대검','처형검','클레이모어','참수검'],sns:['검과 방패','수호검','성채'],axe:['쌍도끼','도끼날','분노'],bow:['활','장궁','시위'],xbow:['석궁','볼트 사수','심판'],arb:['쇠뇌','포대','공성추'],tome:['마법서','고서','금서'],sphere:['마법구','수정구','별'],staff:['지팡이','룬 지팡이','홀']};
+const NM_MID=['피','폭풍','망자','서리','재앙','황혼','잿빛','심연','달빛','칼날','저주','핏빛','부서진 왕','울부짖는 늑대','검은 태양','잊힌 신','무덤','까마귀','독사','불꽃','얼음 송곳','천둥','굶주림','침묵','잿더미','썩은 왕관'];
+const NM_HERO=['발키리','스카디','티르','헤임달','프레이야','우르드','미미르','브륀힐드','지크프리트','시그문드','베이다르','발리','비다르','이둔','난나','울르','토르','오딘','펜리르','요르문간드','수르트','헬','로키','니드호그'];
+function itemName(type,rar,wt,base,af){const N=NM_NOUN[type==='weapon'?wt:type]||NM_NOUN[type]||['유물'];
+ if(rar<=1){const pre=(AFFIX[af[0].id]||{}).pre;return pre?pre+' '+base:base;}
+ if(rar<=3)return pick(NM_MID)+'의 '+pick(N);
+ return pick(NM_HERO)+'의 '+pick(N);}
 const RARE_A=['피의','폭풍','망자','서리','재앙','황혼','잿빛'],RARE_B=['손아귀','수호','속삭임','송곳니','왕관','맹세','울음'];
 const UNIQUES=[{name:'발키리의 맹세',u:{id:'proj',v:1}},{name:'오딘의 시선',u:{id:'ultg',v:40}},{name:'펜리르의 송곳니',u:{id:'leech',v:18}},{name:'헬의 손톱',u:{id:'critd',v:60}},{name:'이그드라실의 가지',u:{id:'regen',v:30}},{name:'라그나로크의 잔불',u:{id:'boom',v:12}},{name:'토르의 허리띠',u:{id:'dmg',v:30}}];
 const BAG=100;/* v0.9.76 가방 48→100칸 */const _BAG0=48,SALV=[1,2,3,5,9,16,30,60];
