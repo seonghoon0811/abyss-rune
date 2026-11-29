@@ -188,7 +188,7 @@ const ICON={
  blizzard:'M4 14a4 4 0 0 1 2-7.5A6 6 0 0 1 18 8a4 4 0 0 1 0 8H6M8 19l1-1M12 21l1-1M16 19l1-1',orb:'M6 12a6 6 0 1 0 12 0a6 6 0 1 0-12 0M12 2v3M12 19v3M2 12h3M19 12h3',hydra:'M12 22V12M12 12c-4 0-6-3-6-7M12 12c4 0 6-3 6-7M12 12V3M6 5L4 3M18 5l2-2',beam:'M3 21L21 3M6 21l15-15M3 18L18 3',singularity:'M10 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0M12 3c5 0 9 4 9 9M12 21c-5 0-9-4-9-9M5 5c3-3 9-3 12 0M19 19c-3 3-9 3-12 0',soul:'M12 3l7 9-7 9-7-9z',
  sword:'M14 3h7v7L9 22l-3-3zM5 15l4 4M3 21l3-3',helm:'M4 14a8 8 0 0 1 16 0v4H4zM12 6v8M8 18v3M16 18v3',
  armorI:'M12 2l8 3v6c0 5-3 9-8 11-5-2-8-6-8-11V5zM12 6v12',gloves:'M7 21V10L5 7l2-1 2 3V4h2v6V3h2v7V4h2v7l2-3 2 1-3 6v6z',
- boots:'M7 3h6v10l7 3v5H5V3z',ring:'M12 8a6 6 0 1 0 .01 0zM9 3h6l-3 4z',amulet:'M5 3c0 6 3 9 7 9s7-3 7-9M12 12l3 4-3 5-3-5z'
+ boots:'M7 3h6v10l7 3v5H5V3z',ring:'M12 8a6 6 0 1 0 .01 0zM9 3h6l-3 4z',amulet:'M5 3c0 6 3 9 7 9s7-3 7-9M12 12l3 4-3 5-3-5z',bracelet:'M3 12c0-3 4-5 9-5s9 2 9 5-4 5-9 5-9-2-9-5zM6 12c0-1.5 2.7-2.5 6-2.5s6 1 6 2.5-2.7 2.5-6 2.5-6-1-6-2.5z',belt:'M2 9h20v6H2zM10 8h4v8h-4zM11.5 10.5h1v3h-1z'
 };
 const P2D={};const path=id=>P2D[id]||(P2D[id]=new Path2D(ICON[id]||ICON.soul));
 const svgp=id=>`<svg viewBox="0 0 24 24"><path d="${ICON[id]||ICON.soul}"/></svg>`;

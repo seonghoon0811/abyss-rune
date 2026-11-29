@@ -310,7 +310,7 @@ function renderDict(){const cw=dictWT||curWT();
 function renderCodex(){
  const C=meta.codex||{},rows=[...CLS_WT[P.cls].map(w=>[w,WTYPES[w].n+' (무기)']),...['helm','armor','gloves','boots','ring','amulet'].map(t=>[t,ITYPES[t].n])];
  let got=0,tot=0;const cells=rows.map(([k,lab])=>`<div class="h">${esc(lab)}</div>`+RARITY.map((R,r)=>{tot++;const has=C[k+'|'+r];if(has)got++;return`<div class="c${has?'':' no'}" style="${has?`color:${R.col};border-color:${R.col}66`:''}" title="${R.name}">${has?esc(TIER_NAMES[k][r]):'?'}</div>`;}).join('')).join('');
- return`<div class="sec"><h3>장비도감 · ${got}/${tot} (${(got/tot*100).toFixed(1)}%)</h3><p class="sub">${P?CLASSES[P.cls].name:''} 직업의 무기 3~4종과 방어구·장신구 6부위를 등급별로 기록합니다. 처음 얻은 장비는 자동 등록되고 기록은 저장됩니다. 현재 막에서 나오는 최고 등급: <b style="color:${RARITY[tierCap()].col}">${RARITY[tierCap()].name}</b></p>
+ return`<div class="sec"><h3>장비도감 · ${got}/${tot} (${(got/tot*100).toFixed(1)}%)</h3><p class="sub">${P?CLASSES[P.cls].name:''} 직업의 무기 3~4종과 방어구·장신구 8부위를 등급별로 기록합니다. 처음 얻은 장비는 자동 등록되고 기록은 저장됩니다. 현재 막에서 나오는 최고 등급: <b style="color:${RARITY[tierCap()].col}">${RARITY[tierCap()].name}</b></p>
  <div class="codex"><div></div>${RARITY.map(R=>`<div class="h" style="color:${R.col}">${R.name}</div>`).join('')}${cells}</div></div>`;}
 function renderStat(){
  const st=P.stats,f=v=>Math.round(v*100);
