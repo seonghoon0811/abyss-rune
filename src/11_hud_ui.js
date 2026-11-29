@@ -423,7 +423,10 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>keys.delete(e.code));
 /* Esc로 닫을 때 브라우저가 포커스를 옮기며 blur가 와도 다시 열지 않는다 */
-addEventListener('blur',()=>{keys.clear();if(state==='play'&&performance.now()-lastToggle>600)togglePause();});
+addEventListener('blur',()=>{keys.clear();});/* v0.10.11 다른 창으로 가도 자동 일시정지 안 함(직접 멈출 때만 멈춤). 누르고 있던 키만 풀어 줌 */
+/* 탭이 가려지거나 창이 최소화되면 브라우저가 화면 갱신(requestAnimationFrame)을 멈추므로, 마지막 화면 갱신 뒤 0.3초가 넘게 지나면 0.25초 타이머로 흐른 시간만큼 게임을 진행(한 번에 최대 6초 분량) */
+let bgLast=0;setInterval(()=>{const now=performance.now();if(now-last<300){bgLast=0;return;}if(!bgLast){bgLast=now;return;}let el=Math.min(6,(now-bgLast)/1000);bgLast=now;
+ try{while(el>1e-4&&state==='play'){const d=Math.min(.05,el);update(d);el-=d;}}catch(e){logErr('bg',e);}},250);
 cv.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||tipPin)return;const h=state==='play'&&hudHit(e.clientX,e.clientY);if(h){if(tipCur!==h.k+':'+(h.id||''))showTip(h);}else if(tipCur)hideTip();});
 cv.addEventListener('pointerdown',e=>{if(state!=='play')return;let h=hudHit(e.clientX,e.clientY);
  /* v0.9.69 터치에서는 하단 스킬·패시브 아이콘이 손가락을 가로채지 않음(설명은 일시정지 → 스킬 탭) */
