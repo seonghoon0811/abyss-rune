@@ -56,7 +56,9 @@ async function plogFlush(){
 function plogPerf(dt){const R=PLOG.cur;if(!R||!S)return;const p=R.perf||(R.perf={n:0,fs:0,min:999,low:0,u:0,r:0,maxE:0,acc:0});
  p.acc+=dt;if(p.acc<5)return;p.acc=0;const f=1000/Math.max(1,PERF.avg);p.n++;p.fs+=f;p.min=Math.min(p.min,f);if(f<30)p.low++;p.u+=PERF.u;p.r+=PERF.r;p.maxE=Math.max(p.maxE,S.enemies.length);}
 /* v0.10.7 판이 끝날 때 이번 판에 새로 생긴 스크립트 오류(최대 20개)를 붙인다 */
-function plogEndExtra(R){if(!R)return;try{const a=R.err0||0;R.err=ERRLOG.slice(a,a+20);}catch(e){}PLOG.last=R;}
+function plogEndExtra(R){if(!R)return;try{const a=R.err0||0;R.err=ERRLOG.slice(a,a+20);}catch(e){}
+ try{R.dmg=dmgList().slice(0,12).map(x=>({k:x.k,n:dmgName(x.k),v:Math.round(x.v),p:Math.round(x.p*1000)/10}));}catch(e){}/* v0.10.41 스킬별 피해 상위 12 */
+ PLOG.last=R;}
 /* v0.10.7 결과 화면 의견(별점 1~5 + 한 줄). 같은 판 줄을 다시 보내 덮어쓴다 */
 function plogFeedback(rate,text){const R=PLOG.last;if(!R)return false;R.fb={r:rate|0,t:String(text||'').slice(0,100)};
  R.sentK=Math.min(R.sentK||0,plogEnds(R)-1);plogSave();plogFlush();return true;}

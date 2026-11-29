@@ -24,7 +24,7 @@ const TABS = {
   runs: ['받은 시각', '테스터', '판 ID', '버전', '날짜', '직업', '무기', '입력', '화면', '그래픽',
     '영구 강화', '결과', '시간(초)', '처치', '막', '스테이지', '레벨', '레벨업 수', '사망 원인', '최종 스킬',
     '평균 FPS', '최저 FPS', '30fps 미만 비율(%)', '갱신 ms', '그리기 ms', '최대 적 수', '오류 수', '오류 내용',
-    '별점', '의견', '사건 수', '잘림', '종료 횟수', '원본 기록', '룬 제단'],
+    '별점', '의견', '사건 수', '잘림', '종료 횟수', '원본 기록', '룬 제단', '스킬 피해'],
   picks: ['받은 시각', '테스터', '판 ID', '버전', '직업', '무기', '시간(초)', '막', '스테이지', '레벨',
     '제시 1', '제시 2', '제시 3', '고른 카드', '건너뜀'],
   bosses: ['받은 시각', '테스터', '판 ID', '버전', '직업', '무기', '사건', '보스', '종류', '시간(초)', '막', '레벨',
@@ -128,7 +128,8 @@ function summary_(now, tid, id, R, url) {
     n ? round_(p.u / n) : '', n ? round_(p.r / n) : '', n ? num_(p.maxE) : '',
     err.length, s_(err.join(' | ')),
     fb.r ? num_(fb.r) : '', s_(fb.t || ''),
-    ev.length, R.cut ? 'Y' : '', Math.max(R.endK || 0, ends.length), url, s_(R.rune || '')
+    ev.length, R.cut ? 'Y' : '', Math.max(R.endK || 0, ends.length), url, s_(R.rune || ''),
+    Array.isArray(R.dmg) ? s_(R.dmg.slice(0, 6).map(x => String(x.n || x.k) + ' ' + num_(x.p) + '%').join(' · ')) : ''
   ];
   return { row: row, result: result, sec: sec };
 }

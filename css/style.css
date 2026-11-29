@@ -121,3 +121,8 @@ kbd{border:1px solid var(--line);border-radius:3px;padding:0 5px;color:var(--bon
 .card .rmi{margin-top:2px;color:#cfc4b2;font-size:12px;line-height:1.4}.card .rmi .tg{transform:scale(.92)}
 .card .rmtog{display:inline-block;margin:2px 0 4px;padding:6px 10px;min-height:32px;border:1px solid rgba(255,210,74,.35);border-radius:14px;color:#ffd24a;font-size:12px;cursor:pointer}
 .card .rmtog:hover{background:rgba(255,210,74,.08)}
+/* v0.10.41 결과 화면 스킬별 피해량 */
+.dmgt{margin:6px 0 8px;max-width:620px}.dmgt .dr{display:grid;grid-template-columns:minmax(120px,1.4fr) 2fr 56px 48px;gap:8px;align-items:center;font-size:13px;margin:3px 0}
+.dmgt .dn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dmgt .dn small{color:#8c8276}.dmgt .db{height:8px;background:rgba(255,255,255,.06);border-radius:4px;overflow:hidden}.dmgt .db i{display:block;height:100%;border-radius:4px}
+.dmgt .dv{text-align:right;color:#e8dcc4;font-variant-numeric:tabular-nums}.dmgt .dp{text-align:right;color:#a39a8c;font-variant-numeric:tabular-nums}
+@media (max-width:700px){.dmgt .dr{grid-template-columns:minmax(90px,1.3fr) 1.2fr 46px 44px;font-size:12px}}

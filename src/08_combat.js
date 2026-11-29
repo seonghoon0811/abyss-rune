@@ -34,6 +34,7 @@ function hit(e,base,o={}){if(S.arena&&!e.boss){const A=S.arena;if((e.x-A.x)**2+(
  if(T.armor)d*=T.armor;if(e.arm)d*=e.arm;
  const _el=stEl(),_se=_el&&ST_EL[_el];if(_se&&!_se.f&&Math.random()<_se.p)d*=1.5;
  const _bar=e.bar>0,_noCC=_bar||e.ccImm>0||e.lpF>0;/* v0.10.20 제어 내성(ccImm)·도약 중(lpF)에도 제어 무시 *//* v0.10.10 정예 보호막: 직접 피해를 먼저 막고, 남아 있는 동안 넉백·둔화·빙결·원소 제어 무시 */
+ {const k=CUR_SRC||'__ba',dl=Math.max(0,Math.min(d,Math.max(0,e.hp)+(_bar?e.bar:0)));const M=S.dmgBy||(S.dmgBy={});M[k]=(M[k]||0)+dl;}/* v0.10.41 스킬별 피해(남은 체력까지만) */
  if(_bar){const ab=Math.min(e.bar,d);e.bar-=ab;e.hp-=d-ab;if(e.bar<=0)barBreak(e);}else e.hp-=d;
  e.flash=.08;if(!_noCC&&_se&&_se.f&&Math.random()<_se.p)_se.f(e,d);
  if(o.kb&&!e.boss&&!_noCC){const sx=o.fx??P.x,sy=o.fy??P.y,dx=e.x-sx,dy=e.y-sy,l=Math.hypot(dx,dy)||1,k=o.kb*(e.named?CC_RES.kb:e.elite?.35:1)*(T.kbRes||1);e.kbx+=dx/l*k;e.kby+=dy/l*k;}
