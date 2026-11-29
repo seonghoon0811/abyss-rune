@@ -460,11 +460,17 @@ function drawPlayer(){
  else if(cls==='warrior'&&P.whirling>0){n='warrior_spin';fr=S.t*16%8;}
  else if(cls==='ranger'&&P.dashT>0&&P.dashK==='roll'){n='ranger_roll';fr=(1-P.dashT/.22)*8;a=Math.atan2(P.ddy,P.ddx);}
  else if(ak<.34){n=cls+'_atk';fr=ak/.34*8;}
- else if(P.moving){n=cls+'_run';fr=S.t*13%8;}
+ else if(P.moving){n=cls+'_run';fr=P._rph%8;}
  else{n=cls+'_idle';fr=S.t*6%6;}
- const H=cls==='warrior'?78:cls==='mage'?62:66,hop=P.hop||0;
+ /* v0.10.29 모션 부드럽게: 달리기 속도에 맞춘 걸음 주기, 프레임 사이 섞어 그리기, 방향(8방향) 바뀔 때 0.12초 겹쳐 전환, 달릴 때 살짝 들썩임·서 있을 때 숨쉬기 */
+ {const dtR=Math.min(.1,Math.max(0,S.t-(P._rT??S.t)));P._rT=S.t;P._rph=((P._rph||0)+dtR*13*Math.max(.6,Math.min(1.6,P.stats.speed/CLASSES[cls].speed)))%8;}
+ const H0=cls==='warrior'?78:cls==='mage'?62:66,hop=P.hop||0,breathe=n.endsWith('_idle')?1+Math.sin(S.t*2.2)*.012:1,H=H0*breathe,bob=n.endsWith('_run')?Math.abs(Math.sin(P._rph/8*TAU))*2.2:0;
+ const d0=atlDir(a);if(P._dir!==undefined&&P._dir!==d0&&!n.endsWith('_die')){P._dirFrom={a:P._lookPrev??a,t:.12};}P._dir=d0;P._lookPrev=a;
  if(Q()>0){ctx.shadowColor='rgba(255,226,190,.55)';ctx.shadowBlur=7;}
- const okP=drawAtl(n,fr,a,x,y-hop,H,{alpha:blink?.45:1,full:1});ctx.shadowBlur=0;ctx.shadowColor='transparent';
+ const al0=blink?.45:1,loop=!n.endsWith('_die'),M=ATL_M[n],nf=M?M.f:8,f0=Math.floor(fr),fx=fr-f0;
+ const okP=drawAtl(n,loop?f0%nf:f0,a,x,y-hop-bob,H,{alpha:al0,full:1});ctx.shadowBlur=0;ctx.shadowColor='transparent';
+ if(okP&&Q()>0){if(loop&&fx>.08)drawAtl(n,(f0+1)%nf,a,x,y-hop-bob,H,{alpha:al0*fx*.7,full:1});
+  const DF=P._dirFrom;if(DF&&DF.t>0){DF.t-=1/60;drawAtl(n,loop?f0%nf:f0,DF.a,x,y-hop-bob,H,{alpha:al0*Math.max(0,DF.t/.12)*.8,full:1});}}
  if(!okP)drawSprite(cls,14,P.moving?Math.floor(S.t*9)%4:0,x,y-hop,1.4,Math.cos(a)<0,false,'',blink?.45:1);
 }
 function drawWeaponsWorld(){
