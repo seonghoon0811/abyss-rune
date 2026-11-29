@@ -1,5 +1,5 @@
 {
- "_note": "심연의 룬 밸런스 상수. 숫자만 바꾸면 되고 코드는 고치지 않는다. tools/bundle.py가 게임 스크립트 맨 앞에 BALANCE로 넣는다. 각 항목의 원래 위치: {\"SKILL_TUNE\":\"03_skills.js\",\"SKILL_LIMIT\":\"03_skills.js\",\"SKILL_SCALE\":\"03_skills.js\",\"BOSS_ST\":\"04_monsters_acts.js\",\"BAL\":\"04_monsters_acts.js\",\"EARLY\":\"04_monsters_acts.js\",\"LVMAX\":\"06_state_world.js\",\"XPK\":\"06_state_world.js\",\"WEAP_IL\":\"06_state_world.js\",\"SHIELD\":\"06_state_world.js\",\"TERR\":\"06_state_world.js\",\"PRESS\":\"07_spawn.js\",\"CC_RES\":\"07_spawn.js\",\"MOB_TELE\":\"07_spawn.js\",\"MOB_SHOT\":\"07_spawn.js\",\"MOB_ROLE\":\"07_spawn.js\",\"ELITE_HP\":\"07_spawn.js\",\"BOSS_K\":\"07_spawn.js\",\"BOSS_HP\":\"07_spawn.js\",\"BOSS_DMG\":\"07_spawn.js\",\"BOSS_WT\":\"07_spawn.js\",\"NAMED_ST\":\"07_spawn.js\",\"NAMED_K\":\"07_spawn.js\",\"LEECH\":\"08_combat.js\",\"STAT_ADD\":\"06_state_world.js\",\"MOVE_FREE\":\"08_combat.js\",\"SUMMON_K\":\"08_combat.js\",\"POT_T\":\"09_update.js\",\"HEAVY_N\":\"10_render.js\",\"SLOT\":\"11_hud_ui.js\",\"FUSE_LV\":\"11_hud_ui.js\"}",
+ "_note": "심연의 룬 밸런스 상수. 숫자만 바꾸면 되고 코드는 고치지 않는다. tools/bundle.py가 게임 스크립트 맨 앞에 BALANCE로 넣는다. 각 항목의 원래 위치: {\"SKILL_TUNE\":\"03_skills.js\",\"SKILL_LIMIT\":\"03_skills.js\",\"SKILL_SCALE\":\"03_skills.js\",\"BOSS_ST\":\"04_monsters_acts.js\",\"BAL\":\"04_monsters_acts.js\",\"EARLY\":\"04_monsters_acts.js\",\"LVMAX\":\"06_state_world.js\",\"XPK\":\"06_state_world.js\",\"WEAP_IL\":\"06_state_world.js\",\"SHIELD\":\"06_state_world.js\",\"TERR\":\"06_state_world.js\",\"PRESS\":\"07_spawn.js\",\"CC_RES\":\"07_spawn.js\",\"MOB_TELE\":\"07_spawn.js\",\"MOB_SHOT\":\"07_spawn.js\",\"MOB_ROLE\":\"07_spawn.js\",\"ELITE_HP\":\"07_spawn.js\",\"BOSS_K\":\"07_spawn.js\",\"BOSS_HP\":\"07_spawn.js\",\"BOSS_DMG\":\"07_spawn.js\",\"BOSS_WT\":\"07_spawn.js\",\"NAMED_ST\":\"07_spawn.js\",\"NAMED_K\":\"07_spawn.js\",\"LEECH\":\"08_combat.js\",\"STAT_ADD\":\"06_state_world.js\",\"AF_GROUP\":\"07_spawn.js\",\"MOVE_FREE\":\"08_combat.js\",\"SUMMON_K\":\"08_combat.js\",\"POT_T\":\"09_update.js\",\"HEAVY_N\":\"10_render.js\",\"SLOT\":\"11_hud_ui.js\",\"FUSE_LV\":\"11_hud_ui.js\"}",
  "BOSS_ST": {
   "mid": 3,
   "guard": 4,
@@ -179,6 +179,11 @@
   "fence": 0.15,
   "gap": 48,
   "shrine": 0.34
+ },
+ "AF_GROUP": {
+  "무기": ["dmg","cd","area","ultg","leech"],
+  "방어구": ["hp","armor","regen","speed","magnet"],
+  "장신구": ["crit","critd","leech","xp","magnet","ultg"]
  },
  "STAT_ADD": [
   "dmg",

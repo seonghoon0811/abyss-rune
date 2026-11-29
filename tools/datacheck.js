@@ -22,6 +22,7 @@ for(const i of on){const w=W[i];if(!w.name)bad(`skill ${i} has no name`);
  if(w.tier==='fusion'&&(!Array.isArray(w.from)||w.from.length!==2))bad(`fusion ${i} must have 2 sources`);}
 for(const k in bal.SKILL_TUNE||{})if(!W[k])note(`SKILL_TUNE.${k} has no skill`);
 const names={};for(const i of on){const n=W[i].name;(names[n]=names[n]||[]).push(i);}for(const n in names)if(names[n].length>1)note(`same skill name "${n}": ${names[n].join(', ')}`);
+{const AG=bal.AF_GROUP||{},IT=new Set(Object.values(G.ITYPES||{}).map(t=>t.g));for(const g of IT){const L=AG[g];if(!L)bad(`AF_GROUP missing group ${g}`);else{if(new Set(L).size<5)bad(`AF_GROUP.${g} needs 5+ distinct affixes`);for(const a of L)if(!(G.AFFIX||{})[a]||G.AFFIX[a].only)bad(`AF_GROUP.${g}: ${a} is not a normal affix`);}}}
 for(const wt in bal.START_POOL||{}){const L=bal.START_POOL[wt];if(!Array.isArray(L)||L.length<3)bad(`START_POOL.${wt} needs 3+ skills`);for(const i of L||[])if(!W[i]||W[i].tier!=='base'||W[i].wt!==wt)bad(`START_POOL.${wt}: ${i} must be a base ${wt} skill`);}
 const pa=Object.keys(G.PASSIVES);for(const p of pa)if(typeof G.PASSIVES[p].ap!=='function')bad(`passive ${p} has no effect`);
 const pt=bal.POT_T||[];for(let i=1;i<pt.length;i++)if(pt[i].act<=pt[i-1].act)bad('POT_T acts must increase');

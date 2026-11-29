@@ -162,7 +162,8 @@ function genItem(rar,ty,lv,wt){
  const type=ty||pick(Object.keys(ITYPES)),T=ITYPES[type],R=RARITY[rar],il=lv||1+Math.floor((gsIdx()-1)/3),mult=R.m;
  const mk=id=>({id,v:Math.max(1,Math.round(AFFIX[id].roll(il)*mult))});
  const af=[mk(pick(T.main))],extra=ri(R.n[0],R.n[1]);
- let g=0;while(af.length<1+extra&&g++<40){const id=pick(AF_POOL);if(!af.some(a=>a.id===id))af.push(mk(id));}
+ const pool=(BALANCE.AF_GROUP||{})[T.g]||AF_POOL;/* v0.10.47 추가 옵션은 부위 그룹(무기·방어구·장신구) 안에서만 */
+ let g=0;while(af.length<1+extra&&g++<40){const id=pick(pool);if(!af.some(a=>a.id===id))af.push(mk(id));}
  if(type==='weapon')wt=P.wtype;
  const nm=TIER_NAMES[type==='weapon'?wt:type];const name=nm?nm[rar]:pick(T.bases);
  for(let u=0;u<R.u;u++){const U=pick(UNIQUES.filter(x=>!af.some(a=>a.id===x.u.id&&a.uniq)));if(!U)break;af.push({id:U.u.id,v:Math.round(U.u.v*(.6+rar*.12)),uniq:1,un:U.name});}
