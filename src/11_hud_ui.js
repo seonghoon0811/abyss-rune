@@ -136,14 +136,14 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-snd]');if(
 function renderMenu(){
  sndLabels();
  $('classes').innerHTML=Object.entries(CLASSES).map(([id,c])=>`<button type="button" class="card${id===selCls?' sel':''}" data-cls="${id}">${svg(c.w,c.color,'rgba(255,255,255,.05)')}<b style="color:${c.color}">${c.name}</b><small>${c.desc}</small><small>무기 계열 · ${CLS_WT[id].map(x=>WTYPES[x].n).join(' · ')} · 체력 ${c.hp}</small><small style="color:#8fb8ff">이동기 · ${DASH[id].n} — ${DASH[id].d}</small><small style="color:#ffd24a">궁극기 · 무기마다 다름(${CLS_WT[id].map(x=>ultInfo(x).n).join(' · ')})</small></button>`).join('');
- $('wtypes').innerHTML=CLS_WT[selCls].map(x=>{const W=WTYPES[x],st=WEAPONS[W.start];return`<button type="button" class="card${x===selWT?' sel':''}" data-wt="${x}">${svg(x,CLASSES[selCls].color,'rgba(255,255,255,.05)')}<b>${W.n}</b><small>기본 공격 · ${W.ba.n} — ${W.ba.d}</small><small>계열 효과 · ${W.bonus}</small><small style="color:#ffd24a">시작 스킬 · ${st.name}</small><small style="color:#ffb020">궁극기 · ${ultInfo(x).n} — ${ultInfo(x).d}</small><small style="color:#a39a8c">${wtTree(x).map(w=>w.name).join(' · ')}</small></button>`;}).join('');
+ $('wtypes').innerHTML=CLS_WT[selCls].map(x=>{const W=WTYPES[x],st=WEAPONS[W.start];return`<button type="button" class="card${x===selWT?' sel':''}" data-wt="${x}">${svg(x,CLASSES[selCls].color,'rgba(255,255,255,.05)')}<b>${W.n}</b><small>기본 공격 · ${W.ba.n} — ${W.ba.d}</small><small>계열 효과 · ${W.bonus}</small><small style="color:#ffd24a">시작 스킬 · 원정을 시작하면 ${startPool(x).length}개 중 3개를 보고 하나 선택</small><small style="color:#ffb020">궁극기 · ${ultInfo(x).n} — ${ultInfo(x).d}</small><small style="color:#a39a8c">${wtTree(x).map(w=>w.name).join(' · ')}</small></button>`;}).join('');
  $('soulTxt').innerHTML=`보유 영혼석 <span class="soul">${meta.souls}</span>`;
  $('shop').innerHTML=META.map(m=>{const l=meta.up[m.id],c=m.cost(l),mx=l>=m.max;return`<div class="card"><div><b>${m.name} <span class="tag">${l}/${m.max}</span></b><small>${m.desc}</small></div><button type="button" class="btn ghost" data-buy="${m.id}" ${mx||meta.souls<c?'disabled':''}>${mx?'최대':c+' 영혼석'}</button></div>`;}).join('');
 }
 $('classes').addEventListener('click',e=>{const b=e.target.closest('[data-cls]');if(b){selCls=b.dataset.cls;if(!CLS_WT[selCls].includes(selWT))selWT=CLS_WT[selCls][0];renderMenu();}});
 $('wtypes').addEventListener('click',e=>{const b=e.target.closest('[data-wt]');if(b){selWT=b.dataset.wt;renderMenu();}});
 $('shop').addEventListener('click',e=>{const b=e.target.closest('[data-buy]');if(!b)return;const m=META.find(x=>x.id===b.dataset.buy),c=m.cost(meta.up[m.id]);if(meta.souls>=c&&meta.up[m.id]<m.max){meta.souls-=c;meta.up[m.id]++;saveMeta();renderMenu();}});
-$('startBtn').addEventListener('click',()=>{newRun(selCls,selWT);hide('menu');$('touch').classList.add('show');state='play';});
+$('startBtn').addEventListener('click',()=>{newRun(selCls,selWT);hide('menu');$('touch').classList.add('show');state='play';openStartPick();});
 
 function specials(){
  const o=[];
@@ -225,8 +225,14 @@ function recPick(ch){let best=null;const wt=curWT();
   else if(c.k==='p'&&!P.passives[c.id]){for(const ev of Object.values(WEAPONS)){if(ev.tier!=='evo'||ev.req!==c.id||!P.weapons[ev.from])continue;const b=WEAPONS[ev.from],n=Math.max(0,(b.max||8)-P.weapons[ev.from]);if(need===null||n<need){need=n;txt=n?`진화 「${ev.name}」 재료 · 남은 ${n}번`:`다음 레벨업에 진화 「${ev.name}」`;}}}
   if(need!==null&&need<=8&&(!best||need<best.need))best={i,need,txt};});
  return best;}
+/* v0.10.33 시작 스킬 3택: 원정을 시작하면 계열의 '혼자서도 싸울 수 있는' 스킬 후보(balance.json START_POOL) 중 3개를 보여 주고 하나 고른다.
+   새로고침은 레벨업과 같은 횟수(기본 1 + 운명의 룬)를 쓴다. 고르지 않고 시작된 판(봇·자동 시험)은 기존 시작 스킬 그대로 */
+function startPool(wt){const L=((BALANCE.START_POOL||{})[wt]||[]).filter(id=>WEAPONS[id]&&WEAPONS[id].tier==='base');return L.length>=3?L:[WTYPES[wt].start];}
+function startChoices(){const L=startPool(P.wtype).slice();const o=[];while(o.length<3&&L.length)o.push(L.splice(Math.floor(Math.random()*L.length),1)[0]);return o.map(id=>({k:'w',id,l:1}));}
+function openStartPick(){if(startPool(P.wtype).length<3)return;S.startPick=1;removeW(WTYPES[P.wtype].start);recalc();S.pendingLv=1;state='levelup';S.choices=startChoices();renderChoices();show('lvup');setTimeout(()=>{const b=$('choices').querySelector('button');if(b)b.focus();},30);}
 function renderChoices(){
- $('lvTitle').textContent=`레벨 ${P.lvl-S.pendingLv+1} 달성`;
+ $('lvTitle').textContent=S.startPick?'시작 스킬 선택':`레벨 ${P.lvl-S.pendingLv+1} 달성`;
+ $('skipBtn').style.display=S.startPick?'none':'';$('lvSub').style.display=S.startPick?'none':'';$('lvStartSub').style.display=S.startPick?'':'none';
  S._rec=recPick(S.choices);
  $('choices').innerHTML=S.choices.map(choiceCard).join('');
  $('owned').innerHTML=ownedHtml();
@@ -236,8 +242,9 @@ function openLevel(){state='levelup';SFX('level');S.choices=makeChoices();render
 function removeW(id){delete P.weapons[id];delete P.wt[id];delete P.ws[id];delete P.sum[id];}
 function choose(i){
  const c=S.choices[i];if(!c||state!=='levelup')return;
- plog('levelup',{offer:S.choices.map(plogCard),pick:plogCard(c)});
- if(c.k==='w')P.weapons[c.id]=c.l;
+ plog('levelup',S.startPick?{offer:S.choices.map(plogCard),pick:plogCard(c),start:1}:{offer:S.choices.map(plogCard),pick:plogCard(c)});
+ if(S.startPick&&c.k==='w'){removeW(WTYPES[P.wtype].start);S.startPick=0;P.weapons[c.id]=1;setBanner('시작 스킬 · '+WEAPONS[c.id].name);}
+ else if(c.k==='w')P.weapons[c.id]=c.l;
  else if(c.k==='p')P.passives[c.id]=c.l;
  else if(c.k==='evo'){const w=WEAPONS[c.id];removeW(w.from);P.weapons[c.id]=1;setBanner('진화 · '+w.name);S.flash=.4;}
  else if(c.k==='fuse'){const w=WEAPONS[c.id];w.from.forEach(removeW);P.weapons[c.id]=1;setBanner('융합 · '+w.name);S.flash=.5;}
@@ -248,7 +255,7 @@ function choose(i){
 $('choices').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)choose(+b.dataset.i);});
 $('altarCh').addEventListener('click',e=>{const b=e.target.closest('[data-ai]');if(b)pickAltar(+b.dataset.ai);});$('altarSkip').addEventListener('click',()=>{if(state==='altar'){plog(S.encNpc?'npc':'altar',{k:'skip'});if(S.encNpc){S.altarObj=S.encNpc;}closeAltar();}});
 $('skipBtn').addEventListener('click',()=>{if(state!=='levelup')return;plog('levelup',{offer:S.choices.map(plogCard),pick:'skip'});heal(P.stats.maxHp*.15);S.pendingLv--;SFX('ui');if(S.pendingLv>0){S.choices=makeChoices();renderChoices();}else{hide('lvup');state='play';}});
-$('rerollBtn').addEventListener('click',()=>{if(S.rerolls>0){plog('reroll',{offer:S.choices.map(plogCard)});S.rerolls--;S.choices=makeChoices();renderChoices();}});
+$('rerollBtn').addEventListener('click',()=>{if(S.rerolls>0){plog('reroll',{offer:S.choices.map(plogCard)});S.rerolls--;S.choices=S.startPick?startChoices():makeChoices();renderChoices();}});
 
 /* 장비창 */
 function tile(it,slotKey,selKey,label){const col=it?RARITY[it.rar].col:'#5a5350',ic=it?ITYPES[it.type].ic:SLOTS[slotKey]?.ic||'soul';
@@ -408,7 +415,7 @@ function endRun(win,quit){
  if(win){$('overBtns').innerHTML='<button class="btn" id="contBtn" type="button">심연으로 계속</button><button class="btn ghost" id="homeBtn" type="button">제단으로 귀환</button>';
   $('contBtn').onclick=()=>{hide('over');state='play';};$('homeBtn').onclick=()=>{bank();toMenu();};}
  else{bank();$('overBtns').innerHTML='<button class="btn" id="againBtn" type="button">다시 도전</button><button class="btn ghost" id="homeBtn" type="button">룬 제단</button>';
-  $('againBtn').onclick=()=>{hide('over');newRun(P.cls,P.wtype);state='play';};$('homeBtn').onclick=toMenu;}
+  $('againBtn').onclick=()=>{hide('over');newRun(P.cls,P.wtype);state='play';openStartPick();};$('homeBtn').onclick=toMenu;}
  fbBind();show('over');plogFlush();
 }
 function fbBind(){const box=$('fbBox');if(!box)return;let rate=0;const tx=$('fbTxt');tx.addEventListener('keydown',e=>e.stopPropagation());
@@ -465,5 +472,5 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)||16;cons
  const t1=performance.now();PERF.u=PERF.u*.9+(t1-t0)*.1;try{if(S)render();else renderMenuBg(dt);PERF.r=PERF.r*.9+(performance.now()-t1)*.1;}catch(e){logErr('render',e);try{hudSpace(false);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';}catch(_){}}}
 renderMenu();requestAnimationFrame(frame);
 document.addEventListener('click',e=>{if(e.target.closest('button'))SFX('ui');});
-window.__abyssHit=(e,d,src)=>{CUR_SRC=src;hit(e,d,{});CUR_SRC=null;};window.__abyssHurt=d=>{P.iframe=0;P.dashT=0;hurtPlayer(d);};window.__abyss={openAltar,pickAltar,openNpc,placeNpc,placeAltar,get chunks(){return chunks},joy,skillTags,wMul,hasTag,PASSIVES,ATL,PROPS,spawnNamed,bossPattern:(e,k)=>bossPattern(e,k,0,1),rollRarity,tierCap,quickEquip,makeChoices2:()=>makeChoices(),renderChoices,nextAct,spawnEnemy,spawnBoss,get S(){return S},get P(){return P},newRun,update,render,choose,useUlt,takeItem,genItem,equipFromBag,renderPause,renderGear,renderSkill,renderStat,makeChoices,updAmb,togglePause,PLOG,plogExport,dash,potion,get state(){return state},set state(v){state=v},WEAPONS};
+window.__abyssHit=(e,d,src)=>{CUR_SRC=src;hit(e,d,{});CUR_SRC=null;};window.__abyssHurt=d=>{P.iframe=0;P.dashT=0;hurtPlayer(d);};window.__abyss={openStartPick,startPool,openLevel:()=>{S.pendingLv++;openLevel();},openAltar,pickAltar,openNpc,placeNpc,placeAltar,get chunks(){return chunks},joy,skillTags,wMul,hasTag,PASSIVES,ATL,PROPS,spawnNamed,bossPattern:(e,k)=>bossPattern(e,k,0,1),rollRarity,tierCap,quickEquip,makeChoices2:()=>makeChoices(),renderChoices,nextAct,spawnEnemy,spawnBoss,get S(){return S},get P(){return P},newRun,update,render,choose,useUlt,takeItem,genItem,equipFromBag,renderPause,renderGear,renderSkill,renderStat,makeChoices,updAmb,togglePause,PLOG,plogExport,dash,potion,get state(){return state},set state(v){state=v},WEAPONS};
 }
