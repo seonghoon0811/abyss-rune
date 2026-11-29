@@ -158,7 +158,7 @@ function makeChoices(){
  for(const id in WEAPONS){const w=WEAPONS[id];if(w.tier!=='base'||(w.cls&&w.cls!==P.cls))continue;const l=P.weapons[id]||0;
   if(l>=w.max||(!l&&wc>=SLOT.w)||own.some(k=>WEAPONS[k].tier!=='base'&&[].concat(WEAPONS[k].from).includes(id)))continue;
   let n=l?2:w.wt===cw?3:w.wt?0:(Math.random()<.4?1:0);for(let k=0;k<n;k++)o.push({k:'w',id,l:l+1});}
- for(const id in PASSIVES){const l=P.passives[id]||0;if(PASSIVES[id].cls&&PASSIVES[id].cls!==P.cls)continue;if(PASSIVES[id].tag&&!l&&!hasTag(PASSIVES[id].tag))continue;if(l<pmax(id)&&(l||pc<SLOT.p))o.push({k:'p',id,l:l+1});}
+ for(const id in PASSIVES){const l=P.passives[id]||0;if(PASSIVES[id].cls&&PASSIVES[id].cls!==P.cls)continue;if(!l&&id.startsWith('ch_'))continue;/* v0.10.13 연계 패시브 보류: 새로 등장하지 않음(이미 가진 것은 유지) */if(PASSIVES[id].tag&&!l&&!hasTag(PASSIVES[id].tag))continue;if(l<pmax(id)&&(l||pc<SLOT.p))o.push({k:'p',id,l:l+1});}
  for(let i=o.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[o[i],o[j]]=[o[j],o[i]];}
  const r=[];if(sp.length){r.push(sp.splice(Math.floor(Math.random()*sp.length),1)[0]);if(sp.length&&Math.random()<.5)r.push(sp[0]);}
  for(const c of o){if(r.length>=3)break;if(!r.some(x=>x.k===c.k&&x.id===c.id))r.push(c);}
