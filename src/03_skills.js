@@ -469,19 +469,10 @@ const PASSIVES={
  ultc:{name:'영웅의 혼',col:'#ffcf40',desc:'궁극기 충전 +15%',ap:(s,l)=>{s.ultg*=1+.15*l}}
 };
 /* v0.9.67 공용 패시브 22개 · 직업 패시브 직업당 10개(cls). 하이리스크 하이리턴은 desc에 '위험' 표시 */
+/* v0.10.38 같은 효과의 약한 패시브 10개 제거(단단한 피부·신속한 손·날카로운 눈·피의 맹세·광역의 룬·자석 반지·현자의 서·재생의 이끼·바람걸음·영웅담) — 강한 쪽(철갑·시간의 룬·약점 간파·처형자·확장·자력·지혜·재생·바람의 발·영웅의 혼)만 남김 */
 const PX=(id,name,col,desc,ap,o={})=>{PASSIVES[id]=Object.assign({name,col,desc,ap},o);if(!ICON[id])ICON[id]=ICON[o.ic||'might']||ICON.soul;};
-PX('hide','단단한 피부','#b0a890','방어력 +2',(s,l)=>{s.armor+=2*l},{ic:'armor'});
 PX('giant','거인의 힘','#ff9a60','공격력 +6% · 최대 체력 +10',(s,l)=>{s.dmg*=1+.06*l;s.maxHp+=10*l},{ic:'might'});
-PX('quick','신속한 손','#c9a0ff','재사용 대기 -3%',(s,l)=>{s.cd*=1-.03*l},{ic:'haste'});
-PX('eye','날카로운 눈','#ffe34d','치명타 확률 +3%',(s,l)=>{s.crit+=.03*l},{ic:'fury'});
-PX('oath','피의 맹세','#ff4060','치명타 피해 +12%',(s,l)=>{s.critMul+=.12*l},{ic:'critd'});
-PX('rune','광역의 룬','#8fd8ff','공격 범위 +4%',(s,l)=>{s.area*=1+.04*l},{ic:'reach'});
-PX('magnet','자석 반지','#ffd24a','획득 반경 +15%',(s,l)=>{s.magnet*=1+.15*l},{ic:'greed'});
-PX('sage','현자의 서','#80c0ff','경험치 획득 +6%',(s,l)=>{s.xp*=1+.06*l},{ic:'wisdom'});
 PX('grit','불굴','#a8b0c0','받는 피해 -4%',(s,l)=>{s.taken*=1-.04*l},{ic:'armor'});
-PX('moss','재생의 이끼','#7ae07a','초당 체력 재생 +0.4',(s,l)=>{s.regen+=.4*l},{ic:'regen'});
-PX('wind','바람걸음','#9be38a','이동 속도 +4%',(s,l)=>{s.speed*=1+.04*l},{ic:'swift'});
-PX('saga','영웅담','#ffcf40','궁극기 충전 +8%',(s,l)=>{s.ultg*=1+.08*l},{ic:'ultc'});
 PX('ember','폭발 유산','#ff7040','처치 시 3% 확률로 폭발',(s,l)=>{s.boom+=.03*l},{ic:'might'});
 PX('charm','수호의 부적','#c0c8d8','최대 체력 +15 · 방어력 +1',(s,l)=>{s.maxHp+=15*l;s.armor+=l},{ic:'vigor'});
 PX('madness','광기 (위험)','#ff3030','공격력 +10% · 받는 피해 +5%',(s,l)=>{s.dmg*=1+.1*l;s.taken*=1+.05*l},{ic:'might'});
