@@ -8,10 +8,11 @@
  *  - 드라이브 'abyss-rune-playlog' 폴더 : 판 전체 기록(JSON)
  * 이름·연락처는 받지 않고 테스터는 무작위 ID(T-XXXXXX)로만 구분한다.
  *
- * 배포: 시트 > 확장 프로그램 > Apps Script > 붙여넣기 > setup 실행(권한 승인) >
+ * 배포: script.new(독립 스크립트) > 붙여넣기 > SHEET_ID 확인 > setup 실행(권한 승인) >
  *       배포 > 새 배포 > 웹 앱 (실행: 나 / 액세스: 모든 사용자) > /exec 주소를 게임 PLOG_URL에 넣는다.
  * 코드 수정 후: 배포 > 배포 관리 > 연필 > 버전 '새 버전' > 배포 (주소 유지)
  */
+const SHEET_ID = '1pFWh6WGiBP0J7vSeGYHbemxLzCYiyHOBoT2BMJFenR0'; // 「심연의 룬 플레이 기록」 시트 (다른 시트로 바꾸려면 주소의 /d/ 뒤 ID)
 const FOLDER_NAME = 'abyss-rune-playlog';
 const MAX_BYTES = 600000;
 const TABS = {
@@ -119,7 +120,7 @@ function findRun_(sh, tid, id) {
 }
 
 function sheet_(name) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = SpreadsheetApp.openById(SHEET_ID);
   let sh = ss.getSheetByName(name);
   if (!sh) sh = ss.insertSheet(name);
   if (sh.getLastRow() === 0) {
@@ -162,7 +163,7 @@ function out_(o) {
 /** 배포 전에 편집기에서 한 번 실행: 권한 승인 + 탭 4개·드라이브 폴더 생성 + 테스트 1판(T-SETUP) */
 function setup() {
   Object.keys(TABS).forEach(sheet_);
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = SpreadsheetApp.openById(SHEET_ID);
   const def = ss.getSheetByName('시트1') || ss.getSheetByName('Sheet1');
   if (def && def.getLastRow() === 0 && ss.getSheets().length > 1) ss.deleteSheet(def);
   const id = 'setup' + Date.now().toString(36);
