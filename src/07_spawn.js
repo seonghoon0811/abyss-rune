@@ -160,7 +160,8 @@ function rollRarity(min){const cap=tierCap(),g=gsIdx(),luck=1+meta.up.luck*.1,W=
 function genItem(rar,ty,lv,wt){
  rar=Math.max(0,Math.min(TOPR,rar|0));
  const type=ty||pick(Object.keys(ITYPES)),T=ITYPES[type],R=RARITY[rar],il=lv||1+Math.floor((gsIdx()-1)/3),mult=R.m;
- const mk=id=>({id,v:Math.max(1,Math.round(AFFIX[id].roll(il)*mult))});
+ const AE=BALANCE.AF_EARLY,early=Math.min(1,AE.base+il*AE.perIl);/* v0.10.48 초반 장비 옵션은 작게: 아이템 레벨 1 46% → 10 이상 100% */
+ const mk=id=>({id,v:Math.max(1,Math.round(AFFIX[id].roll(il)*mult*early))});
  const af=[mk(pick(T.main))],extra=ri(R.n[0],R.n[1]);
  const pool=(BALANCE.AF_GROUP||{})[T.g]||AF_POOL;/* v0.10.47 추가 옵션은 부위 그룹(무기·방어구·장신구) 안에서만 */
  let g=0;while(af.length<1+extra&&g++<40){const id=pick(pool);if(!af.some(a=>a.id===id))af.push(mk(id));}

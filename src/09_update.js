@@ -240,6 +240,7 @@ function nextAct(){
  for(const g of S.pick){if(g.k==='item')takeItem(g.it);else if(g.k==='xp')gainXp(g.v);}
  P.altar=[];/* v0.10.24 제단 효과는 막이 바뀌면 끝 */
  S.act++;S.actT=0;S.stage=1;S.stT=0;S.gather=null;S.epools=[];S.ewaves=[];S.ebeams=[];S.bossSpawned=false;S.portal=null;S.enemies=[];S.eproj=[];S.strikes=[];S.estrikes=[];S.pools=[];S.epools=[];S.ewaves=[];S.ebeams=[];S.torn=[];S.traps=[];S.turrets=[];S.beams=[];S.pick=[];S.events=[];S.eliteT=22;S.spawnAcc=0;
+ recalc();/* v0.10.48 막이 바뀌면 장비 치명타 상한·제단 해제를 바로 반영 */
  const pt0=S.potName||'치유 물약';resetWorld();setArena();prewarm();heal(P.stats.maxHp*.4);{const pt=potTier();if(pt0&&pt.name!==pt0)setTimeout(()=>toast(`물약 진화 · <b style="color:#ff8a8a">${pt.name}</b> (회복 ${Math.round(pt.heal*100)}%${pt.hot?` + 3초간 ${Math.round(pt.hot*100)}%`:''})`),1200);S.potName=pt.name;}setBanner(actInfo().name+(S.act>ACT_N?` · 윤회 ${Math.floor((S.act-1)/ACT_N)}`:''));SFX('portal');plog('act',{});plogSave();
 }
 function dash(){

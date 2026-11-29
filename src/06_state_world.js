@@ -32,7 +32,9 @@ function recalc(){
  /* v0.10.46 같은 종류 % 보너스는 더하기: 패시브·장비가 공격력·범위·이동·경험치·궁극기·획득 반경을 곱하던 것을 (1 + 보너스 합)으로. 목록은 balance.json STAT_ADD(빈 목록이면 이전 곱하기) */
  const ADDK=BALANCE.STAT_ADD||[],acc={},sp=new Proxy(s,{set(o,k,v){if(ADDK.includes(k)&&o[k]){acc[k]=(acc[k]||0)+v/o[k]-1;return true;}o[k]=v;return true;}});
  for(const id in P.passives)PASSIVES[id].ap(sp,P.passives[id]);
- for(const k in P.gear){const it=P.gear[k];if(it)for(const a of it.affixes)AFFIX[a.id].ap(sp,a.v);}
+ const GC=BALANCE.GEAR_CAP||{},gsum={};s.gearCap={};/* v0.10.48 장비(특수 옵션 제외)에서 오는 치명타 확률·피해 합계는 막에 따라 오르는 상한까지만 */
+ for(const k in P.gear){const it=P.gear[k];if(it)for(const a of it.affixes){if(GC[a.id]&&!a.uniq){gsum[a.id]=(gsum[a.id]||0)+a.v;continue;}AFFIX[a.id].ap(sp,a.v);}}
+ for(const k in gsum){const c=GC[k],cap=Math.min(c.max,c.base+c.perAct*(((typeof S!=='undefined'&&S&&S.act)||1)-1));s.gearCap[k]={v:gsum[k],cap};AFFIX[k].ap(sp,Math.min(gsum[k],cap));}
  for(const k in acc)s[k]*=Math.max(.1,1+acc[k]);
  const b=P.buffs;if(b.war>0)s.dmg*=1.5;if(b.swift>0){s.speed*=1.3;s.cd*=.8;}if(b.guard>0)s.taken*=.5;if(b.wis>0)s.xp*=1.6;
  if(P.cryT>0)s.dmg*=1+P.cryAmt;
