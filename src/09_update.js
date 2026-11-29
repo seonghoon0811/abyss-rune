@@ -153,7 +153,7 @@ function updateProj(dt){
   if(blockedPt(b.x,b.y)){b.life=0;burst(b.x,b.y,b.color,3);continue;}
   if((b.x-P.x)**2+(b.y-P.y)**2<(b.r*EPROJ_HIT.k+P.r*EPROJ_HIT.pk)**2){hurtPlayer(b.dmg);if(b.slow)slowPlayer(b.slow);b.life=0;}}
  S.eproj=S.eproj.filter(b=>b.life>0);
- for(const s of S.strikes){CUR_SRC=s.sid||null;s.t-=dt;if(s.t<=0){explode(s.x,s.y,s.R,s.dmg,s.col,{kb:s.kb});if(s.pool)S.pools.push({sid:s.sid,x:s.x,y:s.y,r:s.R*.8,dps:s.pool,life:2,max:2,tick:0,col:'#ff5020'});if(s.look!=='arrowrain')S.shake=Math.min(12,S.shake+2);}}
+ for(const s of S.strikes){CUR_SRC=s.sid||null;s.t-=dt;if(s.t<=0){explode(s.x,s.y,s.R,s.dmg,s.col,{kb:s.kb});if(s.pool)S.pools.push({sid:s.sid,x:s.x,y:s.y,r:s.R*.8,dps:s.pool,life:2,max:2,tick:0,col:'#ff5020'});if(s.look!=='arrowrain')S.shake=Math.min(12,S.shake+2);if(isWarSlam(s.sid)){const T=BALANCE.SLAM_TUNE;S.fx.push({k:'slam',x:s.x,y:s.y,R:s.R*T.fxR,life:.45,max:.45,color:s.col||'#e0a060'});burst(s.x,s.y,'#b09070',6);S.shake=Math.min(14,S.shake+T.shake);if(!(S.slamHs>S.t)){S.hs=Math.max(S.hs||0,T.hs);S.slamHs=S.t+.25;}SFX('heavy');}}}/* v0.10.28 광전사 내려찍기 타격감: 균열 고리·먼지·흔들림·짧은 멈춤 */
  S.strikes=S.strikes.filter(s=>s.t>0);CUR_SRC=null;
  for(const s of S.estrikes){s.t-=dt;if(s.t<=0){S.fx.push({k:s.zap?'smite':'boom',x:s.x,y:s.y,R:s.R,life:.4,max:.4,color:s.zap?'#c0e0ff':'#ff4020'});SFX(s.zap?'zap':'boom',.5);if((P.x-s.x)**2+(P.y-s.y)**2<(s.R+P.r)**2)hurtPlayer(s.dmg);}}
  S.estrikes=S.estrikes.filter(s=>s.t>0);
@@ -222,7 +222,7 @@ function update(dt){
  if(st.regen)heal(st.regen*dt);
  if(P.shMax>0&&P.sh<P.shMax&&S.t-(P.shT||-99)>SHIELD.delay)P.sh=Math.min(P.shMax,P.sh+P.shMax*SHIELD.rate*dt);
  for(const c of near)for(const o of c.objs){if(o.done)continue;const rr=P.r+o.r+4;if((P.x-o.x)**2+(P.y-o.y)**2<rr*rr)touchObj(o);}
- if(S.pools.length>INST_TOT.pools)S.pools.splice(0,S.pools.length-INST_TOT.pools);if(S.strikes.length>INST_TOT.strikes)S.strikes.splice(0,S.strikes.length-INST_TOT.strikes);buildGrid();FF.t-=dt;if(FF.t<=0){FF.t=.3;flowBuild();}spawnLogic(dt);updateEnemies(dt);updateBossFx(dt);updateWeapons(dt);updateUlt(dt);updateProj(dt);updatePickups(dt);
+ if(S.pools.length>INST_TOT.pools)S.pools.splice(0,S.pools.length-INST_TOT.pools);if(S.strikes.length>INST_TOT.strikes){const fz=S.strikes.filter(x=>x.look==='fissure').slice(-40),ot=S.strikes.filter(x=>x.look!=='fissure');S.strikes=fz.concat(ot.slice(Math.max(0,ot.length-INST_TOT.strikes)));}/* v0.10.28 균열은 전체 상한 16과 따로(최대 40) */buildGrid();FF.t-=dt;if(FF.t<=0){FF.t=.3;flowBuild();}spawnLogic(dt);updateEnemies(dt);updateBossFx(dt);updateWeapons(dt);updateUlt(dt);updateProj(dt);updatePickups(dt);
  S.hfx=0;S.hsCD=(S.hsCD||0)-dt;for(const f of S.fx){f.life-=dt;if(f.k==='spark'){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vx*=.9;f.vy*=.9;}else if(f.k==='ember'){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vx*=.96;}else if(f.k==='hspark'||f.k==='crit')S.hfx++;}
  S.fx=S.fx.filter(f=>f.life>0);
  for(const n of S.nums){n.life-=dt;n.y-=40*dt;}S.nums=S.nums.filter(n=>n.life>0);

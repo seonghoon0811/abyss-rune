@@ -698,5 +698,13 @@
   ],
   "pilgrimDmg": 1.15,
   "knightHeal": 0.5
+ },
+ "SLAM_TUNE": {
+  "ids": {
+   "gs_charge": 1.5
+  },
+  "fxR": 1.15,
+  "shake": 2.5,
+  "hs": 0.03
  }
 }

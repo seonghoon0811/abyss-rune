@@ -124,7 +124,7 @@ const wp0=id=>{const w=WEAPONS[id];return w.lv[Math.min(P.weapons[id],w.lv.lengt
 const wp=id=>{const L=wp0(id),m=wMul(id);if(m===1)return L;const C=P._wpc||(P._wpc={}),k=P.weapons[id]+':'+m;let o=C[id];if(!o||o._k!==k){o=Object.assign({},L);for(const f of ['dmg','dps','pool','zap'])if(typeof o[f]==='number')o[f]*=m;o._k=k;C[id]=o;}return o;};
 /* v0.9.36 스킬당 동시 개체 상한: 시전으로 생긴 장판·낙하·회오리·덫·포탑에 스킬 id를 붙이고, 넘치면 같은 스킬의 가장 오래된 것부터 지움 */
 const INST_K=['pools','strikes','torn','traps','turrets'],INST_MAX={pools:3,strikes:6,torn:2,traps:4,turrets:2},INST_TOT={pools:10,strikes:16};/* 착탄 후 생기는 장판은 전체 상한으로 */
-function instCap(id,L0){INST_K.forEach((k,i)=>{const A=S[k];for(let j=L0[i];j<A.length;j++)A[j].sid=id;let n=0;for(let j=A.length-1;j>=0;j--)if(A[j].sid===id&&++n>INST_MAX[k])A.splice(j,1);});}
+function instCap(id,L0){INST_K.forEach((k,i)=>{const A=S[k];for(let j=L0[i];j<A.length;j++)A[j].sid=id;let n=0;for(let j=A.length-1;j>=0;j--)if(A[j].sid===id&&A[j].look!=='fissure'&&++n>INST_MAX[k])A.splice(j,1);});}/* v0.10.28 균열은 0.05초 간격으로 곧바로 터지므로 스킬당 낙하 상한(6)에서 제외 — 11~16칸 중 6칸만 남던 문제 */
 function updateWeapons(dt){
  const st=P.stats;CUR_SRC=null;basicAttack(dt);
  if(P.combo){const C=P.combo;C.t-=dt;if(C.t<=0){C.t=.09;C.n--;const tg=nearest(P.x,P.y,C.len+30);if(tg){const a=Math.atan2(tg.y-P.y,tg.x-P.x),half=C.arc/2;P.atkT=S.t;P.atkA=a;query(P.x,P.y,C.len+40,e=>{const dx=e.x-P.x,dy=e.y-P.y,d=Math.hypot(dx,dy);if(d>C.len+e.r)return;const da=Math.abs(((Math.atan2(dy,dx)-a+Math.PI*3)%TAU)-Math.PI);if(da>half&&d>e.r+P.r)return;hit(e,C.dmg,{kb:C.kb,bleed:C.bleed?C.dmg*C.bleed:0});});S.fx.push({k:'slash',x:P.x,y:P.y,a:a+(C.n%2?.3:-.3),len:C.len,arc:C.arc,life:.16,max:.16,color:C.col});SFX('slash');}if(C.n<=0)P.combo=null;}}
