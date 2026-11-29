@@ -156,10 +156,11 @@
   "cap": 0.5
  },
  "SHIELD": {
-  "k": 1.2,
-  "cost": 2,
+  "k": 0.5,
+  "cost": 1,
   "delay": 4.5,
-  "rate": 0.15
+  "rate": 0.15,
+  "rebuild": 10
  },
  "TERR": {
   "wall": 0.22,

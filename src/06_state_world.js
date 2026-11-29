@@ -38,9 +38,9 @@ function recalc(){
  s.spawnK=1;s.healK=1;for(const a of (P.altar||[])){const k=a&&a.k||a;const m=k==='pilgrim'?{dmg:BALANCE.NPC.pilgrimDmg}:BALANCE.ALTAR.opts[k].m||{};if(m.dmg)s.dmg*=m.dmg;if(m.maxHp)s.maxHp*=m.maxHp;if(m.taken)s.taken*=m.taken;if(m.speed)s.speed*=m.speed;if(m.xp)s.xp*=m.xp;if(m.cd)s.cd*=m.cd;if(m.crit)s.crit+=m.crit;if(m.critMul)s.critMul+=m.critMul;if(m.spawn)s.spawnK*=m.spawn;if(m.healK)s.healK*=m.healK;}/* v0.10.24 선택형 제단 효과(이번 막) */
  s.cd=Math.max(.55,s.cd);s.area=Math.min(1.4,s.area);if(P.tomeT>0){s.cd*=BALANCE.ULT_W.tome.cd;s.dmg*=BALANCE.ULT_W.tome.dmg;}if(P.fortT>0)s.taken*=BALANCE.ULT_W.sns.taken;if(P.gBuffT>0)s.dmg*=BALANCE.ULT_W.gsword.buffK;/* v0.10.23 무기별 궁극기 효과 *//* v0.9.35에서 1.6→1.4 · v0.9.29 합산 상한: 재사용 대기 최대 45% 감소, 범위 최대 1.6배 */s.crit=Math.min(.8,s.crit);s.maxHp=Math.round(s.maxHp);
  P.stats=s;if(old!==null&&s.maxHp>old)P.hp+=s.maxHp-old;P.hp=Math.min(P.hp,s.maxHp);
- const sm=P.cls==='mage'?Math.round(s.maxHp*SHIELD.k):0;if(P.shMax===undefined)P.sh=sm;else if(sm>P.shMax)P.sh=(P.sh||0)+sm-P.shMax;P.shMax=sm;P.sh=Math.min(P.sh||0,sm);
+ const sm=P.cls==='mage'?Math.round(s.maxHp*SHIELD.k):0;if(P.shMax===undefined)P.sh=sm;else if(sm>P.shMax&&P.shBrk==null)P.sh=(P.sh||0)+sm-P.shMax;P.shMax=sm;P.sh=Math.min(P.sh||0,sm);
 }
-/* v0.9.84 마법사 '마력 보호막': 최대치는 체력의 1.2배(체력보다 큼)지만 받는 피해를 2배로 흡수해 실제 막는 양은 체력의 60%. 4.5초간 안 맞으면 초당 15%씩 다시 차오름 */
+/* 마법사 '마력 보호막'(v0.10.44): 최대치는 체력의 50%, 피해를 1:1로 흡수(방어력 미적용). 덜 깨졌으면 4.5초간 안 맞을 때 초당 15%씩 참, 다 깨지면 10초 뒤 한 번에 재생성 */
 const SHIELD=BALANCE.SHIELD;
 
 /* ================= 월드: 청크·장애물·오브젝트 ================= */

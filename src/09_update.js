@@ -221,7 +221,7 @@ function update(dt){
  else{P.x+=mx*sp*dt;P.y+=my*sp*dt;resolve(P,P.r);}
  arenaClamp(P,P.r);
  if(st.regen)heal(st.regen*dt);
- if(P.shMax>0&&P.sh<P.shMax&&S.t-(P.shT||-99)>SHIELD.delay)P.sh=Math.min(P.shMax,P.sh+P.shMax*SHIELD.rate*dt);
+ if(P.shMax>0&&P.sh<P.shMax){if(P.shBrk!=null){if(S.t-P.shBrk>=SHIELD.rebuild){P.sh=P.shMax;P.shBrk=null;S.fx.push({k:'ring',x:P.x,y:P.y,R:P.r*3.5,life:.4,max:.4,color:'#7fc8ff'});toast('마력 보호막 재생성');}}else if(S.t-(P.shT||-99)>SHIELD.delay)P.sh=Math.min(P.shMax,P.sh+P.shMax*SHIELD.rate*dt);}/* v0.10.44 다 깨지면 10초 뒤 한 번에 다시 생김, 덜 깨졌으면 기존처럼 천천히 참 */
  for(const c of near)for(const o of c.objs){if(o.done)continue;const rr=P.r+o.r+4;if((P.x-o.x)**2+(P.y-o.y)**2<rr*rr)touchObj(o);}
  if(S.pools.length>INST_TOT.pools)S.pools.splice(0,S.pools.length-INST_TOT.pools);if(S.strikes.length>INST_TOT.strikes){const fz=S.strikes.filter(x=>x.look==='fissure').slice(-40),ot=S.strikes.filter(x=>x.look!=='fissure');S.strikes=fz.concat(ot.slice(Math.max(0,ot.length-INST_TOT.strikes)));}/* v0.10.28 균열은 전체 상한 16과 따로(최대 40) */buildGrid();FF.t-=dt;if(FF.t<=0){FF.t=.3;flowBuild();}spawnLogic(dt);updateEnemies(dt);updateBossFx(dt);updateWeapons(dt);updateUlt(dt);updateProj(dt);updatePickups(dt);
  S.hfx=0;S.hsCD=(S.hsCD||0)-dt;for(const f of S.fx){f.life-=dt;if(f.k==='spark'){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vx*=.9;f.vy*=.9;}else if(f.k==='ember'){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vx*=.96;}else if(f.k==='hspark'||f.k==='crit')S.hfx++;}
