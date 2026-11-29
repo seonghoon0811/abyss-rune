@@ -450,6 +450,9 @@ for(const id of ['gs_leap','gs_leap_x','sh_judg','sh_judg_x','dx_crush','dx_crus
 /* v0.9.86 쌍도끼 융합 +2(3 → 5, 다른 무기 4~5와 맞춤) */
 FN('ax_f_twinstorm',['dx_throw','dx_cyclone'],'axe','쌍도끼 폭풍','#ff8a50','tornado',{cd:1.6,n:4,dmg:26,dur:5,size:56,spd:170,pull:60},'던진 쌍도끼가 피의 회오리 넷이 되어 휩쓴다');
 FN('ax_f_execution',['dx_reap','ax_rupture'],'axe','쌍도끼 처형','#ff3050','strike',{cd:.9,n:6,dmg:43,aoe:64,delay:.3,look:'slam',bleed:.5},'쌍도끼 여섯 번 내려찍기 · 맞은 적은 크게 출혈');/* 군중 측정 3.06배 → 피해 88→43(1.57배) */
+/* v0.10.39 공용 공격 스킬 제거(사용자 요청): 독 플라스크·천벌·서리 고리·망령 늑대·회오리와 그 진화·융합. 이 재료를 쓰던 계열 융합(회전 도끼+서리 고리 등)도 꺼지고, 아래 자동 조합이 빈 융합 상대를 다시 채운다 */
+for(const id of ['flask','smite','nova','wolves','tornado'])if(WEAPONS[id])WEAPONS[id].tier='off';
+for(const w of Object.values(WEAPONS)){if(w.tier==='evo'&&WEAPONS[w.from]&&WEAPONS[w.from].tier==='off')w.tier='off';}
 for(const id in WEAPONS){const w=WEAPONS[id];if(w.tier==='fusion'&&(w.from||[]).some(f=>!WEAPONS[f]||WEAPONS[f].tier==='off'))w.tier='off';}
 for(const id in RENAME){const w=WEAPONS[id];if(!w)continue;const [n,d,look,col]=RENAME[id];w.name=n;if(w.desc&&w.desc.length)w.desc[0]=d;if(look&&w.lv)for(const l of w.lv)l.look=look;if(col)w.col=col;}
 const PASSIVES={
