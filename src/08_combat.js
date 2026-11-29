@@ -98,9 +98,13 @@ function updateGather(dt){
 /* v0.9.59 이동 제약 완화: 둔화 40%→20%, 한 번에 최대 0.6초, 풀린 뒤 1.5초 면역 · 피격 무적 0.3→0.45초 · 큰 피격 멈춤은 체력 20% 이상일 때만 */
 const MOVE_FREE=BALANCE.MOVE_FREE;
 function slowPlayer(t){if(P.slowImm>0)return;const n=Math.min(MOVE_FREE.slowMax,t);if(P.slowT<=0)P.slowImm=n+MOVE_FREE.imm;P.slowT=Math.max(P.slowT,n);}
+/* v0.10.14 방어력은 적 수준(난이도 지수)에 비례해 효과가 줄어듦: 감소율 = 방어력 ÷ (방어력 + k0 + kg×지수), 최대 75%.
+   예전 식(100 ÷ (100 + 방어력×6))은 장비 방어력이 쌓이면 후반 피해가 85% 넘게 줄어 몹 한 대가 최대 체력의 1% 안팎이 됐음. 수치는 data/balance.json ARMOR */
+const ARMOR=BALANCE.ARMOR;
+function armorK(){const a=Math.max(0,P.stats.armor);return 1-Math.min(ARMOR.cap,a/(a+ARMOR.k0+ARMOR.kg*gsIdx()));}
 function hurtPlayer(d){
  if(P.iframe>0||P.dashT>0)return;
- let dmg=d*100/(100+P.stats.armor*6)*P.stats.taken;if(P.shMax>0){P.shT=S.t;if(P.sh>0){const need=dmg*SHIELD.cost;if(P.sh>=need){P.sh-=need;S.nums.push({x:P.x,y:P.y-20,v:Math.round(need),life:.6,crit:false,dc:'#7fc8ff'});dmg=0;}else{dmg-=P.sh/SHIELD.cost;P.sh=0;S.fx.push({k:'ring',x:P.x,y:P.y,R:P.r*3,life:.3,max:.3,color:'#7fc8ff'});}}}if(dmg>0)P.lastHurt={src:plogSrc(),d:Math.round(dmg),t:S.t};P.hp-=dmg;if(S.boss&&S.boss.fin&&!S.boss.dead){if(!(P.grievT>S.t))setBanner('치유 감소 · 4초간 회복 절반');P.grievT=S.t+4;}if(dmg>P.stats.maxHp*MOVE_FREE.hsK&&!(S.hsCD>0)){S.hs=.06;S.hsCD=1;}P.iframe=MOVE_FREE.iframe;SFX('hurt');S.shake=Math.min(12,S.shake+5);S.hurt=.25;
+ let dmg=d*armorK()*P.stats.taken;if(P.shMax>0){P.shT=S.t;if(P.sh>0){const need=dmg*SHIELD.cost;if(P.sh>=need){P.sh-=need;S.nums.push({x:P.x,y:P.y-20,v:Math.round(need),life:.6,crit:false,dc:'#7fc8ff'});dmg=0;}else{dmg-=P.sh/SHIELD.cost;P.sh=0;S.fx.push({k:'ring',x:P.x,y:P.y,R:P.r*3,life:.3,max:.3,color:'#7fc8ff'});}}}if(dmg>0)P.lastHurt={src:plogSrc(),d:Math.round(dmg),t:S.t};P.hp-=dmg;if(S.boss&&S.boss.fin&&!S.boss.dead){if(!(P.grievT>S.t))setBanner('치유 감소 · 4초간 회복 절반');P.grievT=S.t+4;}if(dmg>P.stats.maxHp*MOVE_FREE.hsK&&!(S.hsCD>0)){S.hs=.06;S.hsCD=1;}P.iframe=MOVE_FREE.iframe;SFX('hurt');S.shake=Math.min(12,S.shake+5);S.hurt=.25;
  if(dmg>0)S.nums.push({x:P.x,y:P.y-20,v:Math.round(dmg),life:.7,crit:false,me:true});
 }
 const shoot=(x,y,dx,dy,spd,dmg,r,color,slow,life)=>S.eproj.push({x,y,vx:dx*spd,vy:dy*spd,dmg,r,color,life:life||6,slow});

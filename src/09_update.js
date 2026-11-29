@@ -51,7 +51,7 @@ function updateBossFx(dt){fairTele();
  S.ewaves=S.ewaves.filter(w=>w.r<w.max);
  for(const b of S.ebeams){b.t+=dt;if(b.b.dead){b.t=b.dur;continue;}if(b.t>0){b.a+=b.rs*dt;for(let i=0;i<b.n;i++){const a=b.a+i*TAU/b.n,cx=Math.cos(a),cy=Math.sin(a),px=P.x-b.b.x,py=P.y-b.b.y,al=px*cx+py*cy,pe=Math.abs(-px*cy+py*cx);if(al>0&&al<b.len&&pe<b.w/2+P.r)hurtPlayer(b.dmg);}}}
  S.ebeams=S.ebeams.filter(b=>b.t<b.dur);
- for(const q of S.epools){q.life-=dt;if(q.warn>0){q.warn-=dt;continue;}if((P.x-q.x)**2+(P.y-q.y)**2<(q.r+P.r*.5)**2&&P.dashT<=0){P.hp-=q.dps*dt*P.stats.taken*100/(100+P.stats.armor*6);S.hurt=Math.max(S.hurt,.08);if(q.k==='poison')slowPlayer(.2);}}
+ for(const q of S.epools){q.life-=dt;if(q.warn>0){q.warn-=dt;continue;}if((P.x-q.x)**2+(P.y-q.y)**2<(q.r+P.r*.5)**2&&P.dashT<=0){P.hp-=q.dps*dt*P.stats.taken*armorK();S.hurt=Math.max(S.hurt,.08);if(q.k==='poison')slowPlayer(.2);}}
  S.epools=S.epools.filter(q=>q.life>0);
 }
 function updateEnemies(dt){
