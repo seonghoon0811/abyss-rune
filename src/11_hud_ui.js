@@ -363,7 +363,7 @@ function renderPause(){
 }
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){tab=b.dataset.tab;renderPause();}});
 $('pauseBody').addEventListener('click',e=>{
- const tgb=e.target.closest('[data-tg]');if(tgb){const ks=tgb.dataset.tg.split('.');let o=meta.set;for(let i=0;i<ks.length-1;i++)o=o[ks[i]];const lk=ks[ks.length-1];o[lk]=!o[lk];saveMeta();if(state!=='menu'&&P&&P.bag){if(ks[0]==='syn'&&meta.set.syn.on)autoSynth();if(ks[0]==='salv'&&meta.set.salv.on)autoSalvNow(true);}renderPause();return;}
+ const tgb=e.target.closest('[data-tg]');if(tgb){const ks=tgb.dataset.tg.split('.');let o=meta.set;for(let i=0;i<ks.length-1;i++)o=o[ks[i]];const lk=ks[ks.length-1];o[lk]=!o[lk];if((ks[0]==='syn'||ks[0]==='salv')&&ks[1]==='rar'&&o[lk])meta.set[ks[0]].on=true;/* v0.10.16 등급을 고르면 자동 기능도 켜짐 */saveMeta();if(state!=='menu'&&P&&P.bag){if(ks[0]==='syn'&&meta.set.syn.on)autoSynth();if(ks[0]==='salv'&&meta.set.salv.on)autoSalvNow(true);}renderPause();return;}
  const dc=e.target.closest('[data-dict]');if(dc){dictWT=dc.dataset.dict;renderPause();return;}
  const sy=e.target.closest('[data-syn]');if(sy){const it=P.bag[+sy.dataset.syn];if(!it)return;if(salvMode){if(salvSel.includes(it))salvSel=salvSel.filter(x=>x!==it);else salvSel.push(it);renderPause();return;}if(synSel.includes(it))synSel=synSel.filter(x=>x!==it);else if(synSel.length<3&&it.rar<3&&(!synSel.length||synSel[0].rar===it.rar))synSel.push(it);renderPause();return;}
  const t=e.target.closest('[data-sel]');if(t){const [k,v]=t.dataset.sel.split(':'),now=performance.now();

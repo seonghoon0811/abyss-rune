@@ -46,8 +46,10 @@ meta.up=meta.up||{};for(const m of META)meta.up[m.id]=meta.up[m.id]||0;
 const saveMeta=()=>store.set('abyss_meta_v2',meta);
 const GRP_ALL=()=>({'무기':true,'방어구':true,'장신구':true});
 meta.set=meta.set||{};
-meta.set.syn=Object.assign({on:false,rar:[true,true,false,false,false,false,false],same:false,protect:true,grp:GRP_ALL()},meta.set.syn||{});
-meta.set.salv=Object.assign({on:false,rar:[true,false,false,false,false,false,false,false],protect:true,grp:GRP_ALL()},meta.set.salv||{});
+meta.set.syn=Object.assign({on:true,rar:[true,true,false,false,false,false,false],same:false,protect:true,grp:GRP_ALL()},meta.set.syn||{});
+meta.set.salv=Object.assign({on:true,rar:[true,false,false,false,false,false,false,false],protect:true,grp:GRP_ALL()},meta.set.salv||{});
+/* v0.10.16 자동 합성·분해 기본 켜짐: 등급을 골라 두고 맨 위 스위치가 꺼져 있어 1스테이지부터 작동하지 않던 문제. 한 번만 켜 줌(이후 직접 끄면 유지) */
+if(!meta.set.autoV){meta.set.syn.on=true;meta.set.salv.on=true;meta.set.autoV=1;}
 while(meta.set.syn.rar.length<7)meta.set.syn.rar.push(false);while(meta.set.salv.rar.length<8)meta.set.salv.rar.push(false);meta.codex=meta.codex||{};
 
 /* ================= 사운드 (Web Audio 합성 · 파일 없음) ================= */
