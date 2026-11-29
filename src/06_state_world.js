@@ -26,7 +26,7 @@ const WEAP_IL=BALANCE.WEAP_IL;/* 무기 아이템 레벨 1당 모든 피해 +2.5
 function recalc(){
  const c=CLASSES[P.cls],u=meta.up,old=P.stats?P.stats.maxHp:null;
  const s={maxHp:c.hp+u.hp*12,speed:c.speed*(1+u.speed*.03),armor:c.armor+u.armor,dmg:1+u.dmg*.06,cd:1-u.cd*.025,area:1+u.area*.04,magnet:130*(1+u.magnet*.12),crit:.05+u.crit*.015,critMul:2,lifesteal:0,regen:u.regen*.2,proj:0,xp:1+u.xp*.08,ultg:1+u.ult*.1,taken:1,boom:0,tag:{},chain:null};
- c.mod(s);
+ c.mod(s);s.taken*=(BALANCE.CLS_K[P.cls]||{}).taken||1;/* v0.10.6 직업 특색: 광전사 받는 피해 추가 −10% */
  const WT=WTYPES[curWT()];if(WT)WT.ap(s);
  for(const id of ['sh_aura','sh_aura_x'])if(P.weapons[id])s.taken*=1-wp(id).guard;
  for(const id in P.passives)PASSIVES[id].ap(s,P.passives[id]);

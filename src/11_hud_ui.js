@@ -13,7 +13,7 @@ const tipEl=$('tip');let tipCur=null,tipPin=0;
 function hudHit(x,y){if(!S||!S.hud)return null;return S.hud.find(h=>x>=h.x&&x<=h.x+h.w&&y>=h.y&&y<=h.y+h.h)||null;}
 function statLine(w,p,st){const a=[];if(p.dmg)a.push(`피해 ${Math.round(p.dmg*st.dmg)}`);if(p.cd)a.push(`재사용 ${(p.cd*st.cd).toFixed(2)}초`);if(p.tick)a.push(`${p.tick}초마다`);
  if(p.n!==undefined)a.push(`개수 ${w.type==='shot'&&p.mode==='radial'?p.n+st.proj*2:p.n+st.proj}`);if(p.pierce!==undefined)a.push(`관통 ${p.pierce>=99?'무한':p.pierce}`);if(p.chain)a.push(`연쇄 ${p.chain+st.proj}`);
- const R=p.rad||p.aoe||p.range||p.len;if(R)a.push(`범위 ${Math.round(R*st.area)}`);if(p.freeze)a.push(`빙결 ${p.freeze}초`);if(p.heal)a.push(`적중 회복 ${p.heal}`);return`<div class="lv">${a.join(' · ')}</div>`;}
+ const R=p.rad||p.aoe||p.range||p.len;if(R)a.push(`범위 ${Math.round(R*st.area*clsAT(w.type))}`);if(p.freeze)a.push(`빙결 ${p.freeze}초`);if(p.heal)a.push(`적중 회복 ${p.heal}`);return`<div class="lv">${a.join(' · ')}</div>`;}
 /* v0.9.70 진화·융합 안내를 쉬운 문장으로 (조사 자동) */
 const jong=w=>{const c=(w||'').charCodeAt((w||'').length-1)-0xAC00;return c>=0&&c<=11171&&c%28!==0;};
 const J=(w,a,b)=>`「${w}」`+(jong(w)?a:b);/* 이름은 꺾쇠 안, 조사는 밖 */

@@ -459,14 +459,15 @@ function drawPlayer(){
 function drawWeaponsWorld(){
  const st=P.stats;
  for(const id in P.weapons){const w=WEAPONS[id],p=wp(id);
-  if(w.type==='aura'){const R=p.rad*st.area,pu=.5+.5*Math.sin(S.t*4);const gr=ctx.createRadialGradient(P.x,P.y,R*.3,P.x,P.y,R);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,w.col);ctx.globalAlpha=.08+.05*pu;ctx.fillStyle=gr;ctx.beginPath();ctx.arc(P.x,P.y,R,0,TAU);ctx.fill();ctx.globalAlpha=.35;ctx.strokeStyle=w.col;ctx.lineWidth=1.5;ctx.stroke();ctx.globalAlpha=1;}
-  else if(w.type==='orbit'){const n=p.n+st.proj,R=p.rad*st.area,sc=p.size*st.area/24;
+  const ca=st.area*clsA(id);
+  if(w.type==='aura'){const R=p.rad*ca,pu=.5+.5*Math.sin(S.t*4);const gr=ctx.createRadialGradient(P.x,P.y,R*.3,P.x,P.y,R);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,w.col);ctx.globalAlpha=.08+.05*pu;ctx.fillStyle=gr;ctx.beginPath();ctx.arc(P.x,P.y,R,0,TAU);ctx.fill();ctx.globalAlpha=.35;ctx.strokeStyle=w.col;ctx.lineWidth=1.5;ctx.stroke();ctx.globalAlpha=1;}
+  else if(w.type==='orbit'){const n=p.n+st.proj,R=p.rad*ca,sc=p.size*ca/24;
    for(let i=0;i<n;i++){const a=(P.ws[id]||0)+i*TAU/n,ax=P.x+Math.cos(a)*R,ay=P.y+Math.sin(a)*R;ctx.save();ctx.translate(ax,ay);
-    if(w.icon==='runes'){ctx.globalAlpha=.35;circle(0,0,p.size*st.area,w.col);ctx.globalAlpha=1;ctx.rotate(S.t*2);ctx.strokeStyle=w.col;ctx.lineWidth=2.5;ctx.beginPath();for(let k=0;k<6;k++){const b=k*TAU/6;ctx.lineTo(Math.cos(b)*9*sc*1.7,Math.sin(b)*9*sc*1.7);}ctx.closePath();ctx.stroke();}
+    if(w.icon==='runes'){ctx.globalAlpha=.35;circle(0,0,p.size*ca,w.col);ctx.globalAlpha=1;ctx.rotate(S.t*2);ctx.strokeStyle=w.col;ctx.lineWidth=2.5;ctx.beginPath();for(let k=0;k<6;k++){const b=k*TAU/6;ctx.lineTo(Math.cos(b)*9*sc*1.7,Math.sin(b)*9*sc*1.7);}ctx.closePath();ctx.stroke();}
     else{ctx.rotate(a*3);ctx.scale(sc*1.25,sc*1.25);ctx.fillStyle='#6a4a30';ctx.fillRect(-2,-14,4,28);ctx.fillStyle=w.col;ctx.beginPath();ctx.moveTo(2,-14);ctx.quadraticCurveTo(16,-10,14,4);ctx.lineTo(2,-2);ctx.fill();}
     ctx.restore();}}
  }
- for(const id in P.sum){if(!P.weapons[id])continue;const sz=wp(id).size*st.area;
+ for(const id in P.sum){if(!P.weapons[id])continue;const sz=wp(id).size*st.area*clsA(id);
   for(const s of P.sum[id]){const f=Math.floor(s.ph/1.7)%4,flip=Math.cos(s.fa)<0;shadow(s.x,s.y,sz);
    const lk=wp(id).look,ph=s.ph*1.3;let ok;
    if(id==='valhalla'||lk==='ancient')ok=drawAtl('warrior_run',ph%8,s.fa,s.x,s.y,sz*4.4,{tint:'#ffc040',spec:1,alpha:.7});

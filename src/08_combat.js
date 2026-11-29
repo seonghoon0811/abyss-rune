@@ -1,14 +1,21 @@
 /* ================= 전투 ================= */
 /* v0.9.75 원소 상태이상(소울스톤 서바이버의 Burn·Poison·Doom·Weakness·Vulnerable 참고). 지금 피해를 준 스킬(CUR_SRC)의 원소로 확률 적용 */
 let CUR_SRC=null;
+/* v0.10.6 직업 특색: 스킬 모양별 범위(전방위 omni·앞쪽 dir·그 밖 other)·둔화/빙결 시간(cc, 앞쪽 스킬 dirCC)·보스 피해(boss)·받는 피해(taken)를 직업마다 다르게. 수치는 data/balance.json CLS_K·SHAPE_G */
+const CLS_K=BALANCE.CLS_K,SHAPE_G=BALANCE.SHAPE_G,CLS_K0={omni:1,dir:1,other:1,cc:1,dirCC:1,boss:1,taken:1};
+const clsK=()=>CLS_K[P.cls]||CLS_K0;
+const wGrpT=t=>SHAPE_G.omni.includes(t)?'omni':SHAPE_G.dir.includes(t)?'dir':'other';
+const clsAT=t=>clsK()[wGrpT(t)];
+const clsA=id=>{const w=id&&WEAPONS[id];return w?clsAT(w.type):1;};
+const clsCC=()=>{const K=clsK(),w=CUR_SRC&&WEAPONS[CUR_SRC];return K.cc*(w&&wGrpT(w.type)==='dir'?K.dirCC:1);};
 const ST_EL={
  fire:{p:.25,n:'화상',col:'#ff7a2a',f:(e,d)=>{e.burn=Math.max(e.burn||0,d*.4/6);e.burnT=3;}},
  poison:{p:.3,n:'중독',col:'#7ae07a',f:(e,d)=>{if((e.pStk||0)<5){e.pStk=(e.pStk||0)+1;e.pois=(e.pois||0)+d*.05;}e.poisT=4;}},
  dark:{p:.12,n:'파멸',col:'#b07aff',f:(e,d)=>{if(!(e.doomT>0)){e.doomT=2;e.doomD=d;}}},
  holy:{p:.25,n:'약화',col:'#fff0a0',f:e=>{e.weakT=S.t+3;}},
  arcane:{p:.2,n:'취약',col:'#c9a0ff',f:e=>{e.vulnT=Math.max(e.vulnT||0,S.t+2);}},
- ice:{p:.2,n:'둔화',col:'#8fd8ff',f:e=>{e.slowT=Math.max(e.slowT,1*(e.boss||e.named?CC_RES.dur:1));}},
- light:{p:.12,n:'감전',col:'#ffe34d',f:e=>{if(!e.boss)e.freezeT=Math.max(e.freezeT,.25*(e.named?CC_RES.dur:1));e.zapT=S.t+.3;}},
+ ice:{p:.2,n:'둔화',col:'#8fd8ff',f:e=>{e.slowT=Math.max(e.slowT,clsCC()*(e.boss||e.named?CC_RES.dur:1));}},
+ light:{p:.12,n:'감전',col:'#ffe34d',f:e=>{if(!e.boss)e.freezeT=Math.max(e.freezeT,.25*clsCC()*(e.named?CC_RES.dur:1));e.zapT=S.t+.3;}},
  blood:{p:.25,n:'출혈',col:'#ff4060',f:(e,d)=>{e.bleed=Math.max(e.bleed||0,d*.25);e.bleedT=2;}},
  phys:{p:.1,n:'강타',col:'#d8d0c0',f:null}
 };
@@ -16,14 +23,14 @@ const ST_DESC={fire:'25% 확률 화상 — 3초 동안 피해의 40% 추가',poi
 const stEl=()=>{const w=CUR_SRC&&WEAPONS[CUR_SRC];return w&&w.type!=='rupture'?skillTags(w)[1]:null;};/* 출혈을 터뜨리는 스킬은 자기 출혈을 다시 쌓지 않게 */
 function hit(e,base,o={}){if(S.arena&&!e.boss){const A=S.arena;if((e.x-A.x)**2+(e.y-A.y)**2>A.R*A.R)return false;}/* v0.9.48 경계 밖 적은 공격 불가 */
  if(e.dead)return;
- const st=P.stats,T=ETYPES[e.type]||{};let d=base*st.dmg*BAL.pdmg*(1+(P.lvl-1)*BAL.lvl)*rand(.9,1.1);if(e.boss||e.named)d*=BOSS_WT[P.wtype]||1;if(e.vulnT>S.t)d*=1.3;SFX('hit');const crit=Math.random()<st.crit;if(crit)d*=st.critMul;
+ const st=P.stats,T=ETYPES[e.type]||{};let d=base*st.dmg*BAL.pdmg*(1+(P.lvl-1)*BAL.lvl)*rand(.9,1.1);if(e.boss||e.named)d*=(BOSS_WT[P.wtype]||1)*clsK().boss;if(e.vulnT>S.t)d*=1.3;SFX('hit');const crit=Math.random()<st.crit;if(crit)d*=st.critMul;
  if(T.armor)d*=T.armor;if(e.arm)d*=e.arm;
  const _el=stEl(),_se=_el&&ST_EL[_el];if(_se&&!_se.f&&Math.random()<_se.p)d*=1.5;
  e.hp-=d;e.flash=.08;if(_se&&_se.f&&Math.random()<_se.p)_se.f(e,d);
  if(o.kb&&!e.boss){const sx=o.fx??P.x,sy=o.fy??P.y,dx=e.x-sx,dy=e.y-sy,l=Math.hypot(dx,dy)||1,k=o.kb*(e.named?CC_RES.kb:e.elite?.35:1)*(T.kbRes||1);e.kbx+=dx/l*k;e.kby+=dy/l*k;}
- if(o.slow)e.slowT=Math.max(e.slowT,o.slow*(e.boss||e.named?CC_RES.dur:1));
+ if(o.slow)e.slowT=Math.max(e.slowT,o.slow*clsCC()*(e.boss||e.named?CC_RES.dur:1));
  if(o.bleed){e.bleed=Math.max(e.bleed||0,o.bleed);e.bleedT=2;}
- if(o.freeze&&!e.boss)e.freezeT=Math.max(e.freezeT,o.freeze*(e.named?CC_RES.dur:1));
+ if(o.freeze&&!e.boss)e.freezeT=Math.max(e.freezeT,o.freeze*clsCC()*(e.named?CC_RES.dur:1));
  if(meta.set.num===0||(meta.set.num===1&&crit)){const m=e._num;if(m&&m.life>.45&&!crit&&!m.crit){m.v+=Math.round(d);m.life=Math.max(m.life,.62);}else if(S.nums.length<140&&(crit||S.nums.length<90)){const nn={x:e.x+rand(-6,6),y:e.y-(e._H||e.r*3)-6,v:Math.round(d),life:.7,crit};S.nums.push(nn);if(!crit)e._num=nn;}}
  {const sx=o.fx??P.x,sy=o.fy??P.y,ha=Math.atan2(e.y-sy,e.x-sx),hy=e.y-(e._H||e.r*3)*.45;
   if(crit){if(S.hfx<60){S.hfx++;S.fx.push({k:'crit',x:e.x,y:hy,a:ha,life:.3,max:.3,s:e.boss?1.6:1});}if((e.boss||e.elite||d>e.maxHp*.3)&&!(S.hsCD>0)){S.hs=e.boss?.06:.045;S.hsCD=.3;}}
@@ -109,7 +116,7 @@ function instCap(id,L0){INST_K.forEach((k,i)=>{const A=S[k];for(let j=L0[i];j<A.
 function updateWeapons(dt){
  const st=P.stats;CUR_SRC=null;basicAttack(dt);
  if(P.combo){const C=P.combo;C.t-=dt;if(C.t<=0){C.t=.09;C.n--;const tg=nearest(P.x,P.y,C.len+30);if(tg){const a=Math.atan2(tg.y-P.y,tg.x-P.x),half=C.arc/2;P.atkT=S.t;P.atkA=a;query(P.x,P.y,C.len+40,e=>{const dx=e.x-P.x,dy=e.y-P.y,d=Math.hypot(dx,dy);if(d>C.len+e.r)return;const da=Math.abs(((Math.atan2(dy,dx)-a+Math.PI*3)%TAU)-Math.PI);if(da>half&&d>e.r+P.r)return;hit(e,C.dmg,{kb:C.kb,bleed:C.bleed?C.dmg*C.bleed:0});});S.fx.push({k:'slash',x:P.x,y:P.y,a:a+(C.n%2?.3:-.3),len:C.len,arc:C.arc,life:.16,max:.16,color:C.col});SFX('slash');}if(C.n<=0)P.combo=null;}}
- for(const id in P.weapons){CUR_SRC=id;
+ const A0=st.area;try{for(const id in P.weapons){CUR_SRC=id;st.area=A0*clsA(id);/* 스킬 모양별 직업 범위 */
   const w=WEAPONS[id],p=wp(id);
   if(w.type==='orbit'){orbit(id,p,dt,st);continue;}
   if(w.type==='aura'){P.ws[id]=(P.ws[id]||0)-dt;if(P.ws[id]<=0){P.ws[id]=p.tick;const R=p.rad*st.area;query(P.x,P.y,R+40,e=>{if((e.x-P.x)**2+(e.y-P.y)**2<(R+e.r)**2){hit(e,p.dmg,{slow:p.slow});if(p.vuln)e.vulnT=S.t+.8;}});}continue;}
@@ -128,7 +135,7 @@ function updateWeapons(dt){
   if(P.wt[id]===undefined)P.wt[id]=rand(0,.4);
   P.wt[id]-=dt;if(P.wt[id]>0)continue;
   const L0=INST_K.map(k=>S[k].length),Lp=S.proj.length;const ok=fireW(w,p,st);instCap(id,L0);for(let j=Lp;j<S.proj.length;j++)S.proj[j].sid=id;P.wt[id]=ok?p.cd*st.cd:.15;if(ok)SFX(wSnd(w));
- }
+ }}finally{st.area=A0;}
  CUR_SRC=null;
 }
 /* 장착 무기 계열의 기본 공격 (항상 자동) */

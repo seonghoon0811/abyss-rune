@@ -323,5 +323,53 @@
   2,
   3,
   3
- ]
+ ],
+ "CLS_K": {
+  "warrior": {
+   "omni": 0.92,
+   "dir": 0.92,
+   "other": 0.92,
+   "cc": 0.8,
+   "dirCC": 1,
+   "boss": 1,
+   "taken": 0.9
+  },
+  "ranger": {
+   "omni": 0.82,
+   "dir": 1.08,
+   "other": 0.85,
+   "cc": 1,
+   "dirCC": 1.25,
+   "boss": 1.12,
+   "taken": 1
+  },
+  "mage": {
+   "omni": 1.1,
+   "dir": 1,
+   "other": 1.1,
+   "cc": 1.3,
+   "dirCC": 1,
+   "boss": 0.9,
+   "taken": 1
+  }
+ },
+ "SHAPE_G": {
+  "omni": [
+   "nova",
+   "aura",
+   "orbit",
+   "whirl",
+   "field"
+  ],
+  "dir": [
+   "shot",
+   "boomer",
+   "cross",
+   "beam",
+   "thrust",
+   "whip",
+   "combo",
+   "chain"
+  ]
+ }
 }
