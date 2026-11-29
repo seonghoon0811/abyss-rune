@@ -113,3 +113,6 @@ kbd{border:1px solid var(--line);border-radius:3px;padding:0 5px;color:var(--bon
 @media (prefers-reduced-motion:reduce){.toast{animation:none}.card{transition:none}}
 /* v0.10.7 결과 화면 별점 선택 */
 #fbBox .btn.sel{border-color:var(--blood2);color:#ffd24a;box-shadow:0 0 0 1px var(--blood2) inset}
+
+/* v0.10.34 일시정지 화면 위쪽 '원정 포기' — 빨간 테두리, 두 번 눌러 확인 */
+.btn.quit{margin-left:auto;background:transparent;border-color:#c0392b;color:#ff8a7a}.btn.quit.arm{background:#8e1f17;border-color:#ff6a5a;color:#fff}

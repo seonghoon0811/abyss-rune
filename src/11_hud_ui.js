@@ -399,7 +399,11 @@ $('pauseBody').addEventListener('click',e=>{
 let lastToggle=0;
 function togglePause(t){lastToggle=performance.now();if(state==='play'){state='pause';if(t)tab=t;S.newItems=0;renderPause();show('pause');}else if(state==='pause'){hide('pause');state='play';}}
 $('resumeBtn').addEventListener('click',()=>togglePause());
-$('pauseBody').addEventListener('click',e=>{if(e.target.closest('#quitBtn')){hide('pause');endRun(false,true);}
+/* v0.10.34 원정 포기: 일시정지 화면 위쪽 빨간 버튼(설정 탭 버튼도 같음). 실수 방지로 3초 안에 한 번 더 눌러야 포기 */
+let quitArm=0;function quitPress(b){const now=performance.now();if(now-quitArm<3000){quitArm=0;document.querySelectorAll('#quitTop,#quitBtn').forEach(x=>{x.classList.remove('arm');x.textContent='원정 포기';});hide('pause');endRun(false,true);return;}
+ quitArm=now;b.classList.add('arm');b.textContent='한 번 더 누르면 포기';setTimeout(()=>{if(performance.now()-quitArm>=2900){b.classList.remove('arm');b.textContent='원정 포기';}},3000);}
+$('quitTop').addEventListener('click',e=>quitPress(e.currentTarget));
+$('pauseBody').addEventListener('click',e=>{const qb=e.target.closest('#quitBtn');if(qb){quitPress(qb);}
  if(e.target.closest('#logBtn'))plogExport();
  if(e.target.closest('#logSend')){meta.set.send=meta.set.send===false;saveMeta();renderPause();if(meta.set.send)plogFlush();}
  const lc=e.target.closest('#logClr');if(lc){if(lc.dataset.arm){plogClear();toast('플레이 기록을 지웠습니다');renderPause();}else{lc.dataset.arm='1';lc.textContent='한 번 더 누르면 지웁니다';}}});
