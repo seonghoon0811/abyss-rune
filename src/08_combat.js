@@ -34,7 +34,7 @@ function hit(e,base,o={}){if(S.arena&&!e.boss){const A=S.arena;if((e.x-A.x)**2+(
  if(T.armor)d*=T.armor;if(e.arm)d*=e.arm;
  const _el=stEl(),_se=_el&&ST_EL[_el];if(_se&&!_se.f&&Math.random()<_se.p)d*=1.5;
  const _bar=e.bar>0,_noCC=_bar||e.ccImm>0||e.lpF>0;/* v0.10.20 제어 내성(ccImm)·도약 중(lpF)에도 제어 무시 *//* v0.10.10 정예 보호막: 직접 피해를 먼저 막고, 남아 있는 동안 넉백·둔화·빙결·원소 제어 무시 */
- {const k=CUR_SRC||'__ba';(e.hs||(e.hs=new Set())).add(k);/* v0.10.50 이 적을 때린 서로 다른 스킬(스킬 샤워 지표) */const dl=Math.max(0,Math.min(d,Math.max(0,e.hp)+(_bar?e.bar:0)));const M=S.dmgBy||(S.dmgBy={});M[k]=(M[k]||0)+dl;}/* v0.10.41 스킬별 피해(남은 체력까지만) */
+ {const k=CUR_SRC||'__ba';const dl=Math.max(0,Math.min(d,Math.max(0,e.hp)+(_bar?e.bar:0)));const M=S.dmgBy||(S.dmgBy={});M[k]=(M[k]||0)+dl;if(dl>0){const D=e.hd||(e.hd={});D[k]=(D[k]||0)+dl;e.hn=(e.hn||0)+1;}}/* v0.10.51 스킬 샤워 지표: 이 적에게 스킬별로 준 피해·맞은 횟수 *//* v0.10.41 스킬별 피해(남은 체력까지만) */
  if(_bar){const ab=Math.min(e.bar,d);e.bar-=ab;e.hp-=d-ab;if(e.bar<=0)barBreak(e);}else e.hp-=d;
  e.flash=.08;if(!_noCC&&_se&&_se.f&&Math.random()<_se.p)_se.f(e,d);
  if(o.kb&&!e.boss&&!_noCC){const sx=o.fx??P.x,sy=o.fy??P.y,dx=e.x-sx,dy=e.y-sy,l=Math.hypot(dx,dy)||1,k=o.kb*(e.named?CC_RES.kb:e.elite?.35:1)*(T.kbRes||1);e.kbx+=dx/l*k;e.kby+=dy/l*k;}
@@ -58,8 +58,8 @@ function leech(v){if(!(v>0))return;P.lsP=(P.lsP||0)+v;if(S.t-(P.lsT??-99)<LEECH.
 const ULT_CH=BALANCE.ULT_CH;
 const gainUlt=v=>{P.ult=Math.min(100,P.ult+v*P.stats.ultg);};
 /* v0.10.50 스킬 샤워 지표: 일반 몹 처치마다 맞은 서로 다른 스킬 수(0~5+)를 스테이지·판 단위로 셈 */
-function ksnAdd(e){if(e.boss||e.elite)return;const n=Math.min(5,e.hs?e.hs.size:0);for(const k of ['ksnSt','ksnRun']){const H=S[k]||(S[k]=[0,0,0,0,0,0]);H[n]++;}}
-function ksnMed(H){if(!H)return null;let t=0;for(const v of H)t+=v;if(!t)return null;let c=0;for(let i=0;i<H.length;i++){c+=H[i];if(c*2>=t)return i;}return null;}
+function ksnAdd(e){if(e.boss||e.elite)return;const D=e.hd||{},cut=(e.maxHp+(e.barMax||0))*BALANCE.KSN.min;let n=0;for(const k in D)if(D[k]>=cut)n++;n=Math.min(5,n);const one=(e.hn||0)<=1?1:0;for(const k of ['ksnSt','ksnRun']){const H=S[k]||(S[k]=[0,0,0,0,0,0,0]);H[n]++;H[6]+=one;}}/* v0.10.51 체력의 10%(KSN.min) 이상을 준 스킬만 셈 + 한 방 처치(맞은 횟수 1) 수는 마지막 칸 */
+function ksnMed(H){if(!H)return null;let t=0;for(let i=0;i<6;i++)t+=H[i];if(!t)return null;let c=0;for(let i=0;i<6;i++){c+=H[i];if(c*2>=t)return i;}return null;}
 function kill(e){
  e.dead=true;S.kills++;ksnAdd(e);if((e.elite||e.boss)&&!(S.hsCD>0)){S.hs=e.boss?.22:.07;S.hsCD=.35;}if(S.fx.length<480){const H=e._H||e.r*3,c=(ETYPES[e.type]||{}).ghost?'#9fd6ff':'#ff7a30',n=Q()===0?(e.boss?10:e.elite?4:Math.random()<.4?1:0):e.boss?28:e.elite?14:4;for(let i=0;i<n;i++)S.fx.push({k:'ember',x:e.x+rand(-e.r,e.r),y:e.y-rand(0,H*.9),vx:rand(-20,20),vy:rand(-70,-25),life:rand(.4,.9),max:.9,color:c});}if(!(ETYPES[e.type]||{}).ghost)addBlood(e.x,e.y,e.r,e.boss||e.elite);if(!e.boss){(S.corpses||(S.corpses=[])).push({x:e.x,y:e.y,t:S.t});if(S.corpses.length>60)S.corpses.shift();}burst(e.x,e.y,e.color,e.boss?40:e.elite?18:5);
  if(CUR_SRC!=='__ult'){let v=e.boss?ULT_CH.boss:e.elite?ULT_CH.elite:ULT_CH.kill;if(!e.boss){v=Math.min(v,S.ultBud??ULT_CH.burst);S.ultBud=(S.ultBud??ULT_CH.burst)-v;}gainUlt(v);}/* v0.10.15 보스 외 처치 충전은 초당 perSec(최대 burst 저축)까지만 *//* v0.10.13 궁극기로 처치한 적은 궁극기 게이지를 채우지 않음(궁극기 연속 사용 방지) */

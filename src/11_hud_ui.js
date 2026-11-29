@@ -430,7 +430,7 @@ const fmtK=v=>v>=1e6?(v/1e6).toFixed(1)+'M':v>=1e3?(v/1e3).toFixed(1)+'K':String
 function dmgTable(){const L=dmgList();if(!L.length)return'';const top=L.slice(0,8),mx=top[0].v;
  return`<div class="dmgt"><p class="sub" style="margin:6px 0 4px">스킬별 피해량</p>${top.map(x=>`<div class="dr"><span class="dn" style="color:${dmgCol(x.k)}">${esc(dmgName(x.k))}${P.weapons[x.k]===undefined&&x.k[0]!=='_'?' <small>(진화·융합 전)</small>':''}</span><span class="db"><i style="width:${Math.max(2,x.v/mx*100)}%;background:${dmgCol(x.k)}"></i></span><span class="dv">${fmtK(x.v)}</span><span class="dp">${(x.p*100).toFixed(1)}%</span></div>`).join('')}${L.length>8?`<p class="sub" style="font-size:12px">그 밖의 ${L.length-8}개 · ${(L.slice(8).reduce((a,b)=>a+b.p,0)*100).toFixed(1)}%</p>`:''}${ksnLine()}</div>`;}
 /* v0.10.50 스킬 샤워 지표: 일반 몹 한 마리를 죽이기까지 맞힌 서로 다른 스킬 수 */
-function ksnLine(){const H=S.ksnRun;if(!H)return'';const t=H.reduce((a,b)=>a+b,0);if(!t)return'';const m=ksnMed(H);return`<p class="sub" style="font-size:12px;margin-top:6px">스킬 샤워 · 몹 한 마리를 쓰러뜨린 서로 다른 스킬 수 중앙값 <b>${m>=5?'5개 이상':m+'개'}</b> · 스킬 하나로 쓰러뜨린 비율 ${(H[1]/t*100).toFixed(1)}% · 목표 2~4개</p>`;}
+function ksnLine(){const H=S.ksnRun;if(!H)return'';const t=H.slice(0,6).reduce((a,b)=>a+b,0);if(!t)return'';const m=ksnMed(H);return`<p class="sub" style="font-size:12px;margin-top:6px">스킬 샤워 · 몹 한 마리를 쓰러뜨리는 데 체력 10% 이상을 깎은 스킬 수 중앙값 <b>${m>=5?'5개 이상':m+'개'}</b>(목표 2~4) · 한 방 처치 ${((H[6]||0)/t*100).toFixed(1)}%</p>`;}
 function endRun(win,quit){
  if(state==='over'&&!win)return;
  const bonus=Math.floor(S.kills/40),gained=Math.round((S.souls+bonus)*(1+meta.up.greed*.1));
