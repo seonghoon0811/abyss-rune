@@ -31,13 +31,13 @@ function hit(e,base,o={}){if(S.arena&&!e.boss){const A=S.arena;if((e.x-A.x)**2+(
  const st=P.stats,T=ETYPES[e.type]||{};let d=base*st.dmg*BAL.pdmg*(1+(P.lvl-1)*BAL.lvl)*rand(.9,1.1);if(e.boss||e.named)d*=(BOSS_WT[P.wtype]||1)*clsK().boss;if(e.vulnT>S.t)d*=1.3;SFX('hit');const crit=Math.random()<st.crit;if(crit)d*=st.critMul;
  if(T.armor)d*=T.armor;if(e.arm)d*=e.arm;
  const _el=stEl(),_se=_el&&ST_EL[_el];if(_se&&!_se.f&&Math.random()<_se.p)d*=1.5;
- const _bar=e.bar>0;/* v0.10.7 정예 보호막: 직접 피해를 먼저 막고, 남아 있는 동안 넉백·둔화·빙결·원소 제어 무시 */
+ const _bar=e.bar>0,_noCC=_bar||e.ccImm>0||e.lpF>0;/* v0.10.17 제어 내성(ccImm)·도약 중(lpF)에도 제어 무시 *//* v0.10.7 정예 보호막: 직접 피해를 먼저 막고, 남아 있는 동안 넉백·둔화·빙결·원소 제어 무시 */
  if(_bar){const ab=Math.min(e.bar,d);e.bar-=ab;e.hp-=d-ab;if(e.bar<=0)barBreak(e);}else e.hp-=d;
- e.flash=.08;if(!_bar&&_se&&_se.f&&Math.random()<_se.p)_se.f(e,d);
- if(o.kb&&!e.boss&&!_bar){const sx=o.fx??P.x,sy=o.fy??P.y,dx=e.x-sx,dy=e.y-sy,l=Math.hypot(dx,dy)||1,k=o.kb*(e.named?CC_RES.kb:e.elite?.35:1)*(T.kbRes||1);e.kbx+=dx/l*k;e.kby+=dy/l*k;}
- if(o.slow&&!_bar)e.slowT=Math.max(e.slowT,o.slow*clsCC()*(e.boss||e.named?CC_RES.dur:1));
+ e.flash=.08;if(!_noCC&&_se&&_se.f&&Math.random()<_se.p)_se.f(e,d);
+ if(o.kb&&!e.boss&&!_noCC){const sx=o.fx??P.x,sy=o.fy??P.y,dx=e.x-sx,dy=e.y-sy,l=Math.hypot(dx,dy)||1,k=o.kb*(e.named?CC_RES.kb:e.elite?.35:1)*(T.kbRes||1);e.kbx+=dx/l*k;e.kby+=dy/l*k;}
+ if(o.slow&&!_noCC)e.slowT=Math.max(e.slowT,o.slow*clsCC()*(e.boss||e.named?CC_RES.dur:1));
  if(o.bleed){e.bleed=Math.max(e.bleed||0,o.bleed);e.bleedT=2;}
- if(o.freeze&&!e.boss&&!_bar)e.freezeT=Math.max(e.freezeT,o.freeze*clsCC()*(e.named?CC_RES.dur:1));
+ if(o.freeze&&!e.boss&&!_noCC)e.freezeT=Math.max(e.freezeT,o.freeze*clsCC()*(e.named?CC_RES.dur:1));
  if(meta.set.num===0||(meta.set.num===1&&crit)){const m=e._num;if(m&&m.life>.45&&!crit&&!m.crit){m.v+=Math.round(d);m.life=Math.max(m.life,.62);}else if(S.nums.length<140&&(crit||S.nums.length<90)){const nn={x:e.x+rand(-6,6),y:e.y-(e._H||e.r*3)-6,v:Math.round(d),life:.7,crit};S.nums.push(nn);if(!crit)e._num=nn;}}
  {const sx=o.fx??P.x,sy=o.fy??P.y,ha=Math.atan2(e.y-sy,e.x-sx),hy=e.y-(e._H||e.r*3)*.45;
   if(crit){if(S.hfx<60){S.hfx++;S.fx.push({k:'crit',x:e.x,y:hy,a:ha,life:.3,max:.3,s:e.boss?1.6:1});}if((e.boss||e.elite||d>e.maxHp*.3)&&!(S.hsCD>0)){S.hs=e.boss?.06:.045;S.hsCD=.3;}}

@@ -54,6 +54,7 @@ function updateBossFx(dt){fairTele();
  for(const q of S.epools){q.life-=dt;if(q.warn>0){q.warn-=dt;continue;}if((P.x-q.x)**2+(P.y-q.y)**2<(q.r+P.r*.5)**2&&P.dashT<=0){P.hp-=q.dps*dt*P.stats.taken*armorK();S.hurt=Math.max(S.hurt,.08);if(q.k==='poison')slowPlayer(.2);}}
  S.epools=S.epools.filter(q=>q.life>0);
 }
+const CC_IMM=BALANCE.CC_IMM;
 function updateEnemies(dt){
  const far=Math.hypot(VW,VH)*.9+220,kd=Math.pow(.002,dt);
  for(const e of S.enemies){
@@ -63,7 +64,10 @@ function updateEnemies(dt){
   if(e.bleedT>0){e.bleedT-=dt;e.btick=(e.btick||0)-dt;if(e.btick<=0){e.btick=.5;const bd=e.bleed*.5;e.hp-=bd;if(S.nums.length<90)S.nums.push({x:e.x,y:e.y-e.r,v:Math.round(bd),life:.5,crit:false,bl:1});if(e.hp<=0){kill(e);continue;}}}
   if(e.burnT>0||e.poisT>0){e.burnT-=dt;e.poisT-=dt;e.dtick=(e.dtick||0)-dt;if(e.dtick<=0){e.dtick=.5;let v=0;if(e.burnT>0)v+=e.burn;if(e.poisT>0)v+=e.pois;else{e.pois=0;e.pStk=0;}if(e.burnT<=0)e.burn=0;if(v>0){e.hp-=v;if(S.nums.length<90)S.nums.push({x:e.x+rand(-8,8),y:e.y-e.r,v:Math.round(v),life:.5,crit:false,dc:e.burnT>0?'#ff9a4a':'#8be07a'});if(e.hp<=0){kill(e);continue;}}}}
   if(e.doomT>0){e.doomT-=dt;if(e.doomT<=0){const v=e.doomD||0;e.hp-=v;if(S.fx.length<480)S.fx.push({k:'ring',x:e.x,y:e.y,R:e.r*2.4,life:.35,max:.35,color:'#b07aff'});if(S.nums.length<90)S.nums.push({x:e.x,y:e.y-e.r-10,v:Math.round(v),life:.7,crit:false,dc:'#c9a0ff'});if(e.hp<=0){kill(e);continue;}}}
-  const sl=e.freezeT>0?0:e.slowT>0?(e.boss||e.named?CC_RES.slow:.5):1;
+  if(!e.boss){/* v0.10.17 제어 내성: 둔화·빙결·강한 넉백을 짧은 시간에 1.6초 넘게 받으면 2.5초 동안 제어 면역 + 이동 속도 ×1.15(붉은 고리). 강한 스킬 하나로 몹이 영영 못 다가오는 것 방지. 수치 data/balance.json CC_IMM */
+   if(e.ccImm>0)e.ccImm-=dt;else{const cc=e.freezeT>0||e.slowT>0||(e.kbx*e.kbx+e.kby*e.kby)>CC_IMM.kb*CC_IMM.kb;e.ccA=cc?(e.ccA||0)+dt:Math.max(0,(e.ccA||0)-dt*CC_IMM.decay);
+    if(e.ccA>=CC_IMM.lim){e.ccImm=CC_IMM.dur;e.ccA=0;e.freezeT=0;e.slowT=0;e.kbx*=.2;e.kby*=.2;}}}
+  const sl=(e.freezeT>0?0:e.slowT>0?(e.boss||e.named?CC_RES.slow:.5):1)*(e.ccImm>0?CC_IMM.spd:1);
   let dx=P.x-e.x,dy=P.y-e.y;const d=Math.hypot(dx,dy)||1;dx/=d;dy/=d;e.fa=Math.atan2(dy,dx);
   let vx,vy;
   if(e.named)namedAI(e,dt,d);

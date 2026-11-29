@@ -416,6 +416,7 @@ function drawObj(o,A){
 function drawEnemy(e){
  const x=e.x,y=e.y,r=e.r,T=ETYPES[e.type]||{};
  if(Q()>0||e.elite||e.boss){ctx.fillStyle='rgba(0,0,0,.45)';ctx.beginPath();ctx.ellipse(x,y+2,r*1.05,r*.38,0,0,TAU);ctx.fill();}
+ if(e.ccImm>0){ctx.strokeStyle='#ff4a3a';ctx.lineWidth=2;ctx.globalAlpha=.55+.3*Math.sin(S.t*14+e.ph);ctx.beginPath();ctx.ellipse(x,y+2,r*1.15,r*.42,0,0,TAU);ctx.stroke();ctx.globalAlpha=1;}/* v0.10.17 제어 면역 표시 */
  if(e.elite){const c=e.named?'#d080ff':e.champ?'#ff9a2e':'#ffd24a';ctx.strokeStyle=c;ctx.lineWidth=2;ctx.globalAlpha=.6+.3*Math.sin(e.ph*.5);ctx.beginPath();ctx.ellipse(x,y+2,r*1.25,r*.46,0,0,TAU);ctx.stroke();ctx.globalAlpha=1;}
  let ok=false,H;
  if(e.boss){
