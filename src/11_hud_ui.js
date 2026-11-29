@@ -265,7 +265,7 @@ function renderDetail(){
  let h=`<b style="color:${R.col};font-size:18px">${esc(it.name)}</b><p class="sub" style="margin:2px 0 10px">${R.name} · ${T.g} · ${it.wt?WTYPES[it.wt].n:T.n} (${esc(it.base)}) · 아이템 레벨 ${it.il}</p>`;
  if(it.wt){const W=WTYPES[it.wt];h+=`<div class="a" style="color:#ffd24a">모든 피해 +${Math.round(Math.min(WEAP_IL.cap,it.il*WEAP_IL.k)*100)}% (아이템 레벨 ${it.il})${sel.k==='b'&&P.gear.weapon?` <span class="${it.il>P.gear.weapon.il?'plus':it.il<P.gear.weapon.il?'minus':''}">· 지금 무기 +${Math.round(Math.min(WEAP_IL.cap,P.gear.weapon.il*WEAP_IL.k)*100)}%</span>`:''}</div><div class="a" style="color:#ffd24a">기본 공격 · ${W.ba.n} — ${W.ba.d} · 기본 공격 피해 +${Math.round(it.il*6)}%</div><div class="a">계열 효과 · ${W.bonus}</div><div class="a" style="color:#a39a8c">스킬 트리 · ${wtTree(it.wt).map(w=>w.name).join(' · ')}</div>`;}
  if(sel.k==='b'){
-  for(const s of T.slots){const cur=P.gear[s],dp=it.power-(cur?cur.power:0);h+=`<h3>${SLOTS[s].n} ${cur?`· 장착 중 <span style="color:${RARITY[cur.rar].col}">${esc(cur.name)}</span>`:'· 비어 있음'}</h3><div class="a" style="color:#a39a8c">장비 점수 ${cur?cur.power.toFixed(1)+' → ':''}${it.power.toFixed(1)} ${cur?`<span class="${dp>0?'plus':'minus'}">(${dp>0?'▲':'▼'}${Math.abs(dp).toFixed(1)})</span>`:''}</div>${affLines(it,cur)}<div class="row" style="margin-top:8px"><button class="btn" type="button" data-act="eq:${s}">${SLOTS[s].n}에 장착</button></div>`;}
+  for(const s of T.slots){const cur=P.gear[s],dp=it.power-(cur?cur.power:0);h+=`<h3>${SLOTS[s].n} ${cur?`· 장착 중 <span style="color:${RARITY[cur.rar].col}">${esc(cur.name)}</span>`:'· 비어 있음'}</h3><div class="a" style="color:#a39a8c">장비 점수 ${cur?cur.power.toFixed(1)+' → ':''}${it.power.toFixed(1)} ${cur?`<span class="${dp>0?'plus':'minus'}">(${dp>0?'▲':'▼'}${Math.abs(dp).toFixed(1)})</span>`:''}${cur?' · '+Object.keys(GEAR_W.cat).map(k=>{const W=gearW(),x=itemScore(cur,W,k),y=itemScore(it,W,k),d2=y-x;return `${({atk:'공격',def:'생존',util:'편의'})[k]} ${Math.abs(d2)<.05?'=':`<span class="${d2>0?'plus':'minus'}">${d2>0?'▲':'▼'}${Math.abs(d2).toFixed(1)}</span>`}`;}).join(' · '):''}</div>${affLines(it,cur)}<div class="row" style="margin-top:8px"><button class="btn" type="button" data-act="eq:${s}">${SLOTS[s].n}에 장착</button></div>`;}
   h+=`<div class="row"><button class="btn ghost" type="button" data-act="salv">분해 · 영혼석 +${SALV[it.rar]}</button></div>`;
  }else{h+=affLines(it,null)+`<div class="row"><button class="btn ghost" type="button" data-act="uneq" ${P.bag.length>=BAG?'disabled':''}>해제</button><button class="btn ghost" type="button" data-act="salv">분해 · 영혼석 +${SALV[it.rar]}</button></div>`;}
  return h;
@@ -274,7 +274,7 @@ function renderGear(){
  const grp=g=>Object.keys(SLOTS).filter(k=>SLOTS[k].g===g).map(k=>tile(P.gear[k],k,'g:'+k,SLOTS[k].n)).join('');
  const bag=P.bag.map((it,i)=>tile(it,null,'b:'+i,it.wt?WTYPES[it.wt].n:ITYPES[it.type].n)).join('')+Array.from({length:BAG-P.bag.length},()=>'<div class="tile empty" style="cursor:default"></div>').join('');
  return`<div class="eq"><div><h3>무기</h3><div class="slots">${grp('무기')}</div><h3>방어구</h3><div class="slots">${grp('방어구')}</div><h3>장신구</h3><div class="slots">${grp('장신구')}</div></div>
- <div><h3>가방 ${P.bag.length}/${BAG} · <span class="plus">▲</span> 더 좋은 장비</h3><div class="bag">${bag}</div><div class="row"><button class="btn" type="button" data-act="equipBest">한 번에 장착 · 더 좋은 장비로</button><button class="btn ghost" type="button" data-act="salvAll">일반·고급 등급 모두 분해</button></div></div>
+ <div><h3>가방 ${P.bag.length}/${BAG} · <span class="plus">▲</span> 더 좋은 장비</h3><div class="tgs" style="margin:-2px 0 8px">${Object.entries(GEAR_MODES).map(([k,n])=>`<button type="button" class="tg ${(meta.set.gearMode||'auto')===k?'on':''}" data-act="gmode:${k}">${k==='auto'?n+' · '+CLASSES[P.cls].name:n}</button>`).join('')}<span style="color:#8a8070;font-size:12px;align-self:center">더 좋은 장비 기준</span></div><div class="bag">${bag}</div><div class="row"><button class="btn" type="button" data-act="equipBest">한 번에 장착 · 더 좋은 장비로</button><button class="btn ghost" type="button" data-act="salvAll">일반·고급 등급 모두 분해</button></div></div>
  <div class="detail${sel?' has':''}">${sel?'<button class="btn ghost dclose" type="button" data-act="closeSel">닫기 ✕</button>':''}${renderDetail()}</div></div>`;
 }
 /* v0.9.65 스킬 탭: 내 무기 계열 + 공용만 · v0.9.68 진화·융합 로드맵(진행도·남은 레벨업·위험도) */
@@ -379,6 +379,7 @@ $('pauseBody').addEventListener('click',e=>{
  else if(act==='equipBest'){const n=equipBest();toast(n?`${n}개 부위를 더 좋은 장비로 바꿨습니다`:'바꿀 더 좋은 장비가 없습니다');}
  else if(act==='synNow'){if(!autoSynth(true))toast('조건에 맞는 3개 묶음이 없습니다');}
  else if(act==='salvNow')autoSalvNow();
+ else if(act.startsWith('gmode:')){meta.set.gearMode=act.slice(6);saveMeta();renderPause();}/* v0.10.19 */
  else if(act.startsWith('bsyn:')){const r=act.slice(5);synSel=[];batchSynth(r==='all'?'all':+r);}
  else if(act.startsWith('bsalv:'))batchSalv(+act.slice(6));
  else if(act==='salvMode'){salvMode=!salvMode;salvSel=[];synSel=[];}

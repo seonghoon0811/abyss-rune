@@ -139,12 +139,15 @@ function genItem(rar,ty,lv,wt){
  if(type==='weapon')wt=P.wtype;
  const nm=TIER_NAMES[type==='weapon'?wt:type];const name=nm?nm[rar]:pick(T.bases);
  for(let u=0;u<R.u;u++){const U=pick(UNIQUES.filter(x=>!af.some(a=>a.id===x.u.id&&a.uniq)));if(!U)break;af.push({id:U.u.id,v:Math.round(U.u.v*(.6+rar*.12)),uniq:1,un:U.name});}
- const power=itemPower(af,rar);
- return{type,rar,name,base:name,affixes:af,power,il,id:++S.itemId,wt:type==='weapon'?wt:undefined};
+ const o={type,rar,name,base:name,affixes:af,il,id:++S.itemId,wt:type==='weapon'?wt:undefined};defPower(o);return o;
 }
 /* v0.9.83 장비 점수: 등급 가중을 키우고(1.5→3.5) 경험치·획득 반경 같은 편의 옵션은 절반만 계산 → 낮은 등급이 '더 좋음'으로 뜨는 역전 감소 */
-const AFW={xp:.5,magnet:.5};
-function itemPower(af,rar){return af.reduce((t,a)=>t+a.v/AFFIX[a.id].base*(AFW[a.id]||1),0)+rar*3.5;}
+/* v0.10.19 '더 좋은 장비' 기준 세분화: 장비 점수 = 등급×3.5 + Σ(옵션 값 ÷ 기준값 × 가중치) + 무기 아이템 레벨 보너스(공격력으로 환산).
+   가중치는 기준 모드(직업 추천·공격·생존·편의)에 따라 바뀌고, 점수는 볼 때마다 다시 계산(power 읽기). 수치 data/balance.json GEAR_W */
+const GEAR_W=BALANCE.GEAR_W,GEAR_MODES={auto:'직업 추천',atk:'공격',def:'생존',util:'편의'};
+function gearW(m){m=m||meta.set.gearMode||'auto';return m==='auto'?(GEAR_W.cls[P&&P.cls]||GEAR_W.cls.warrior):GEAR_W[m];}
+function itemScore(it,W,cat){W=W||gearW();let t=cat?0:it.rar*3.5;for(const a of it.affixes){if(cat&&!GEAR_W.cat[cat].includes(a.id))continue;t+=a.v/AFFIX[a.id].base*(W[a.id]??1);}if(it.type==='weapon'&&(!cat||cat==='atk'))t+=it.il*WEAP_IL.k*100/AFFIX.dmg.base*(W.dmg??1);return t;}
+function defPower(o){Object.defineProperty(o,'power',{get(){return itemScore(this);},enumerable:false,configurable:true});return o;}
 const isBetter=it=>ITYPES[it.type].slots.some(s=>!P.gear[s]||it.power>P.gear[s].power);
 const grpOk=(it,c)=>c.grp[ITYPES[it.type].g];
 function placeItem(it){codexAdd(it);const T=ITYPES[it.type],empty=T.slots.find(s=>!P.gear[s]);if(empty){P.gear[empty]=it;recalc();return SLOTS[empty].n;}P.bag.push(it);return null;}
