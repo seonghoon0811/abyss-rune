@@ -856,5 +856,14 @@
    "linger": 0.25
   }
  },
- "BANISH": 2
+ "BANISH": 2,
+ "DASH_CD": {
+  "warrior": 1.5,
+  "ranger": 2,
+  "mage": 2.5
+ },
+ "BLINK": {
+  "range": 192,
+  "step": 8
+ }
 }

@@ -245,7 +245,9 @@ function nextAct(){
 function dash(){
  if(state!=='play'||P.dashCd>0)return;
  const c=P.cls;P.dashCd=DASH[c].cd;P.ddx=P.dx;P.ddy=P.dy;SFX(c==='mage'?'magic':'dash');
- if(c==='mage'){const ox=P.x,oy=P.y;let tx=ox,ty=oy;for(let k=1;k<=16;k++){const nx=ox+P.dx*k*12,ny=oy+P.dy*k*12;if(blockedPt(nx,ny))break;tx=nx;ty=ny;}
+ if(c==='mage'){const ox=P.x,oy=P.y,B=BALANCE.BLINK;let tx=ox,ty=oy;/* v0.10.43 벽·장애물을 넘어 끝까지. 도착점이 막혀 있으면 뒤로 물러나며 가장 먼 빈 자리, 전장 경계 밖은 안 됨 */
+  const inA=(x,y)=>{const A=S.arena;return!A||(x-A.x)**2+(y-A.y)**2<(A.R-P.r-6)**2;};
+  for(let d=B.range;d>0;d-=B.step){const nx=ox+P.dx*d,ny=oy+P.dy*d;if(inA(nx,ny)&&!blockedPt(nx,ny)&&!blockedPt(nx+P.r*.7,ny)&&!blockedPt(nx-P.r*.7,ny)&&!blockedPt(nx,ny+P.r*.7)&&!blockedPt(nx,ny-P.r*.7)){tx=nx;ty=ny;break;}}
   P.x=tx;P.y=ty;resolve(P,P.r);P.iframe=Math.max(P.iframe,.35);buildGrid();
   explode(ox,oy,90*P.stats.area,18,'#8fd8ff',{freeze:.9});S.fx.push({k:'ring',x:ox,y:oy,R:70,life:.4,max:.4,color:'#8fd8ff'},{k:'ring',x:P.x,y:P.y,R:45,life:.3,max:.3,color:'#c0a0ff'});burst(ox,oy,'#8fd8ff',14);burst(P.x,P.y,'#c0a0ff',12);return;}
  if(c==='warrior'){P.dashT=.24;P.dashK='charge';P.dashHit=new Set();P.iframe=Math.max(P.iframe,.32);}
