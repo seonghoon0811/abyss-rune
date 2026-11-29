@@ -179,6 +179,7 @@ function respawnChest(){const A=S.arena;for(let k=0;k<30;k++){const a=rand(0,TAU
 function shrineTick(){for(const c of chunks.values())for(const o of c.objs)if(o.done&&o.readyAt&&S.t>=o.readyAt){o.done=false;o.readyAt=0;}}
 function touchObj(o,quiet){
  if(o.t==='altar'){if(!quiet&&state==='play')openAltar(o);return;}/* v0.10.24 */
+ if(o.t==='npc'){if(!quiet&&state==='play')openNpc(o);return;}/* v0.10.25 */
  o.done=true;burst(o.x,o.y,'#c8b090',10);
  if(o.t==='shrine')o.readyAt=S.t+SHRINE_CD;
  if(o.t==='chest'&&!quiet){const c=getChunk(Math.floor(o.x/CH),Math.floor(o.y/CH));const i=c.objs.indexOf(o);if(i>=0)c.objs.splice(i,1);respawnChest();}

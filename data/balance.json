@@ -685,5 +685,18 @@
     "now": "wealth"
    }
   }
+ },
+ "NPC": {
+  "at": 22,
+  "dist": [
+   500,
+   800
+  ],
+  "merchantCost": [
+   20,
+   10
+  ],
+  "pilgrimDmg": 1.15,
+  "knightHeal": 0.5
  }
 }

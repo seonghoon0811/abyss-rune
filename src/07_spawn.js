@@ -102,15 +102,28 @@ function raidReward(R){
 /* v0.10.24 선택형 제단(데스 머스트 다이의 조우 참고): 스테이지마다 하나, 닿으면 게임이 멈추고 3개 중 1개(득과 실)를 고름. 효과는 이번 막 동안. 수치 data/balance.json ALTAR */
 const ALTAR=BALANCE.ALTAR;
 function placeAltar(){const A=S.arena;for(let k=0;k<40;k++){const a=rand(0,TAU),d=rand(ALTAR.dist[0],ALTAR.dist[1]),x=P.x+Math.cos(a)*d,y=P.y+Math.sin(a)*d;if(A&&(x-A.x)**2+(y-A.y)**2>(A.R-140)**2)continue;if(blockedPt(x,y))continue;getChunk(Math.floor(x/CH),Math.floor(y/CH)).objs.push({t:'altar',x,y,r:20});toast('<b style="color:#c9a0ff">선택의 제단</b>이 나타났습니다 (지도 보라색 ◆)');return true;}return false;}
-function openAltar(o){S.altarObj=o;const ks=Object.keys(ALTAR.opts);S.altarCh=[];while(S.altarCh.length<3&&S.altarCh.length<ks.length){const k=pick(ks);if(!S.altarCh.includes(k))S.altarCh.push(k);}
+function openAltar(o){S.encNpc=null;$('altarTitle').textContent='선택의 제단';$('altarSub').textContent='하나를 고르세요. 효과는 이번 막 동안 유지됩니다(회복·보물은 즉시).';S.altarObj=o;const ks=Object.keys(ALTAR.opts);S.altarCh=[];while(S.altarCh.length<3&&S.altarCh.length<ks.length){const k=pick(ks);if(!S.altarCh.includes(k))S.altarCh.push(k);}
  state='altar';SFX('shrine');$('altarCh').innerHTML=S.altarCh.map((k,i)=>{const O=ALTAR.opts[k];return`<button type="button" class="card" data-ai="${i}"><b style="color:#c9a0ff">${O.n}</b><small style="color:#8be07a">얻음 · ${O.g}</small><small style="color:#ff8a7a">대가 · ${O.c}</small><small>선택 키 ${i+1}</small></button>`;}).join('');show('altarOv');}
-function closeAltar(){hide('altarOv');if(S.altarObj){S.altarObj.done=true;S.altarObj=null;}state='play';}
-function pickAltar(i){if(state!=='altar')return;const k=S.altarCh[i];if(!k)return;const O=ALTAR.opts[k];
+function closeAltar(){hide('altarOv');S.encNpc=null;if(S.altarObj){S.altarObj.done=true;S.altarObj=null;}state='play';}
+function pickAltar(i){if(state!=='altar')return;if(S.encNpc){pickNpc(i);return;}const k=S.altarCh[i];if(!k)return;const O=ALTAR.opts[k];
  if(O.m)P.altar=(P.altar||[]).concat(k);
  if(O.now==='heal'){P.hp=P.stats.maxHp;P.potions=P.potMax;}
  else if(O.now==='forge'){const w=P.gear&&P.gear.weapon;if(w){w.il+=3;}}
  else if(O.now==='wealth'){S.souls+=15;S.raidC=Math.max(S.raidC||0,RAID.first+(S.raidN||0)*RAID.every-RAID.warn);}
  recalc();plog('altar',{k});setBanner(O.n);closeAltar();}
+/* v0.10.25 조우 NPC: 스테이지마다 22초 뒤 1명(떠도는 상인·갇힌 순례자·망령 기사 중 무작위). 닿으면 대화 선택지 2~3개. 수치 data/balance.json NPC */
+const NPC=BALANCE.NPC,NPC_T={
+ merchant:{n:'떠도는 상인 모르그',tint:'#d0a040',say:'"망자의 땅에서도 장사는 하지. 영혼석만 있다면."'},
+ pilgrim:{n:'갇힌 순례자',tint:'#e8e0c0',say:'"사슬을 풀어 주시오… 그들이 곧 나를 찾으러 올 것이오."'},
+ knight:{n:'망령 기사',tint:'#7080c0',say:'"검을 들어라, 산 자여. 아니면 무릎 꿇고 기도하라."'}};
+function placeNpc(){const A=S.arena,ks=Object.keys(NPC_T);for(let k=0;k<40;k++){const a=rand(0,TAU),d=rand(NPC.dist[0],NPC.dist[1]),x=P.x+Math.cos(a)*d,y=P.y+Math.sin(a)*d;if(A&&(x-A.x)**2+(y-A.y)**2>(A.R-140)**2)continue;if(blockedPt(x,y))continue;const kind=pick(ks);getChunk(Math.floor(x/CH),Math.floor(y/CH)).objs.push({t:'npc',kind,x,y,r:16});toast(`<b style="color:#ffd27a">${NPC_T[kind].n}</b>을(를) 만났습니다 (지도 노란 ●)`);return true;}return false;}
+function npcOpts(kind){const c=NPC.merchantCost;
+ if(kind==='merchant')return[{n:`장비 사기 · 영혼석 ${c[0]}`,g:'이 막에서 나올 수 있는 좋은 장비 1개',c:`영혼석 −${c[0]}`,ok:()=>S.souls>=c[0],f:()=>{S.souls-=c[0];dropItem(P.x+30,P.y,2);}},{n:`물약 사기 · 영혼석 ${c[1]}`,g:'물약 2개',c:`영혼석 −${c[1]}`,ok:()=>S.souls>=c[1],f:()=>{S.souls-=c[1];P.potions=Math.min(P.potMax,P.potions+2);}}];
+ if(kind==='pilgrim')return[{n:'사슬을 끊는다',g:`이번 막 공격력 +${Math.round((NPC.pilgrimDmg-1)*100)}%`,c:'추격자(정예 무리 2) 출현',f:()=>{P.altar=(P.altar||[]).concat('pilgrim');for(let i=0;i<2;i++)spawnElitePack();setBanner('추격자가 나타났다');}}];
+ return[{n:'결투를 받아들인다',g:'네임드 처치 시 상급 장비 확정',c:'네임드 1체 출현',f:()=>{spawnNamed();}},{n:'무릎 꿇고 기도한다',g:`체력 ${Math.round(NPC.knightHeal*100)}% 회복`,c:'대가 없음',f:()=>{heal(P.stats.maxHp*NPC.knightHeal);}}];}
+function openNpc(o){const T=NPC_T[o.kind],L=npcOpts(o.kind);S.encNpc=o;S.npcL=L;$('altarTitle').textContent=T.n;$('altarSub').textContent=T.say;
+ state='altar';SFX('whisper');$('altarCh').innerHTML=L.map((O,i)=>{const dis=O.ok&&!O.ok();return`<button type="button" class="card" data-ai="${i}" ${dis?'disabled':''}><b style="color:#ffd27a">${O.n}</b><small style="color:#8be07a">얻음 · ${O.g}</small><small style="color:#ff8a7a">대가 · ${O.c}</small>${dis?'<small style="color:#ff6a5a">영혼석이 부족합니다</small>':`<small>선택 키 ${i+1}</small>`}</button>`;}).join('');show('altarOv');}
+function pickNpc(i){const O=S.npcL&&S.npcL[i];if(!O||(O.ok&&!O.ok()))return;O.f();recalc();plog('npc',{k:S.encNpc.kind,i});const o=S.encNpc;S.encNpc=null;S.altarObj=o;closeAltar();}
 function spawnLogic(dt){
  if(S.gather)return;
  const bossSt=S.stage===BOSS_ST.mid||S.stage===BOSS_ST.guard||S.stage===BOSS_ST.fin,L=stageLen();
@@ -130,6 +143,7 @@ function spawnLogic(dt){
  if(!S.boss){S.eliteT-=dt;if(S.eliteT<=0){S.eliteT=rand(16,24);const L2=spawnElitePack();toast(`<b style="color:#ffd24a">${esc(L2.name)}</b> 출현`);}
   raidTick(dt);
   if(A>=ALTAR.at&&!S.events.includes('altar')){S.events.push('altar');placeAltar();}
+  if(A>=NPC.at&&!S.events.includes('npc')){S.events.push('npc');placeNpc();}
   for(const [t,kk] of (STAGE_EV[S.stage]||[]))if(A>=t&&!S.events.includes(t)){S.events.push(t);runEvent(kk);}
   if(NAMED_ST.includes(S.stage)&&A>=18&&!S.events.includes('named')){S.events.push('named');spawnNamed();}
   {const hn=S.act===1&&S.stage===1?0:(HEAVY_N[S.stage]||0),hd=S.events.filter(x=>x==='heavy').length;if(hd<hn&&A>=(hd+1)*stageLen()/(hn+1)){S.events.push('heavy');spawnHeavy();}}}

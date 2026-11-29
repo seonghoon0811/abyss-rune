@@ -66,7 +66,7 @@ function drawMinimap(R){
  for(const c of visChunks(500)){
   for(const h of c.haz){const [x,y]=m(h.x,h.y);ctx.fillStyle=actInfo().hazFx==='burn'?'rgba(255,100,30,.55)':'rgba(120,160,120,.35)';ctx.beginPath();ctx.arc(x,y,h.r*sc,0,TAU);ctx.fill();}
   ctx.fillStyle='#6a6058';for(const o of c.obs){if(o.t==='wall'){const [x,y]=m(o.x,o.y);ctx.fillRect(x,y,Math.max(1.5,o.w*sc),Math.max(1.5,o.h*sc));}else{const [x,y]=m(o.x,o.y);ctx.fillRect(x-1,y-1,2,2);}}
-  for(const o of c.objs){if(o.done||o.t==='urn')continue;const [x,y]=m(o.x,o.y);if(o.t==='shrine'){circle(x,y,3,SHRINES[o.kind].col);}else if(o.t==='altar'){ctx.fillStyle='#c9a0ff';ctx.beginPath();ctx.moveTo(x,y-5);ctx.lineTo(x+4,y);ctx.lineTo(x,y+5);ctx.lineTo(x-4,y);ctx.closePath();ctx.fill();}else{ctx.fillStyle='#ffd24a';ctx.fillRect(x-2.5,y-2.5,5,5);}}
+  for(const o of c.objs){if(o.done||o.t==='urn')continue;const [x,y]=m(o.x,o.y);if(o.t==='shrine'){circle(x,y,3,SHRINES[o.kind].col);}else if(o.t==='npc'){circle(x,y,3.5,'#ffd27a');}else if(o.t==='altar'){ctx.fillStyle='#c9a0ff';ctx.beginPath();ctx.moveTo(x,y-5);ctx.lineTo(x+4,y);ctx.lineTo(x,y+5);ctx.lineTo(x-4,y);ctx.closePath();ctx.fill();}else{ctx.fillStyle='#ffd24a';ctx.fillRect(x-2.5,y-2.5,5,5);}}
  }
  for(const g of S.pick)if(g.k==='item'){const [x,y]=m(g.x,g.y);circle(x,y,2.5,RARITY[g.it.rar].col);}
  ctx.fillStyle='#d04030';for(const e of S.enemies){if(e.elite||e.boss)continue;const [x,y]=m(e.x,e.y);ctx.fillRect(x-1,y-1,2,2);}
@@ -246,7 +246,7 @@ function choose(i){
  if(S.pendingLv>0){S.choices=makeChoices();renderChoices();}else{hide('lvup');state='play';}
 }
 $('choices').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)choose(+b.dataset.i);});
-$('altarCh').addEventListener('click',e=>{const b=e.target.closest('[data-ai]');if(b)pickAltar(+b.dataset.ai);});$('altarSkip').addEventListener('click',()=>{if(state==='altar'){plog('altar',{k:'skip'});closeAltar();}});
+$('altarCh').addEventListener('click',e=>{const b=e.target.closest('[data-ai]');if(b)pickAltar(+b.dataset.ai);});$('altarSkip').addEventListener('click',()=>{if(state==='altar'){plog(S.encNpc?'npc':'altar',{k:'skip'});if(S.encNpc){S.altarObj=S.encNpc;}closeAltar();}});
 $('skipBtn').addEventListener('click',()=>{if(state!=='levelup')return;plog('levelup',{offer:S.choices.map(plogCard),pick:'skip'});heal(P.stats.maxHp*.15);S.pendingLv--;SFX('ui');if(S.pendingLv>0){S.choices=makeChoices();renderChoices();}else{hide('lvup');state='play';}});
 $('rerollBtn').addEventListener('click',()=>{if(S.rerolls>0){plog('reroll',{offer:S.choices.map(plogCard)});S.rerolls--;S.choices=makeChoices();renderChoices();}});
 
@@ -454,5 +454,5 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)||16;cons
  const t1=performance.now();PERF.u=PERF.u*.9+(t1-t0)*.1;try{if(S)render();else renderMenuBg(dt);PERF.r=PERF.r*.9+(performance.now()-t1)*.1;}catch(e){logErr('render',e);try{hudSpace(false);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';}catch(_){}}}
 renderMenu();requestAnimationFrame(frame);
 document.addEventListener('click',e=>{if(e.target.closest('button'))SFX('ui');});
-window.__abyssHit=(e,d,src)=>{CUR_SRC=src;hit(e,d,{});CUR_SRC=null;};window.__abyssHurt=d=>{P.iframe=0;P.dashT=0;hurtPlayer(d);};window.__abyss={openAltar,pickAltar,joy,skillTags,wMul,hasTag,PASSIVES,ATL,PROPS,spawnNamed,bossPattern:(e,k)=>bossPattern(e,k,0,1),rollRarity,tierCap,quickEquip,makeChoices2:()=>makeChoices(),renderChoices,nextAct,spawnEnemy,spawnBoss,get S(){return S},get P(){return P},newRun,update,render,choose,useUlt,takeItem,genItem,equipFromBag,renderPause,renderGear,renderSkill,renderStat,makeChoices,updAmb,togglePause,PLOG,plogExport,dash,potion,get state(){return state},set state(v){state=v},WEAPONS};
+window.__abyssHit=(e,d,src)=>{CUR_SRC=src;hit(e,d,{});CUR_SRC=null;};window.__abyssHurt=d=>{P.iframe=0;P.dashT=0;hurtPlayer(d);};window.__abyss={openAltar,pickAltar,openNpc,placeNpc,placeAltar,get chunks(){return chunks},joy,skillTags,wMul,hasTag,PASSIVES,ATL,PROPS,spawnNamed,bossPattern:(e,k)=>bossPattern(e,k,0,1),rollRarity,tierCap,quickEquip,makeChoices2:()=>makeChoices(),renderChoices,nextAct,spawnEnemy,spawnBoss,get S(){return S},get P(){return P},newRun,update,render,choose,useUlt,takeItem,genItem,equipFromBag,renderPause,renderGear,renderSkill,renderStat,makeChoices,updAmb,togglePause,PLOG,plogExport,dash,potion,get state(){return state},set state(v){state=v},WEAPONS};
 }
