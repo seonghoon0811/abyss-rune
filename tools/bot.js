@@ -32,7 +32,7 @@ for(const seed of seeds.split(',').map(Number))for(const cw of combos.split(',')
  const gaps=lv.slice(1).map((t,i)=>t-lv[i]),late=lv.filter(t=>t>=120),lateGaps=late.slice(1).map((t,i)=>t-late[i]);
  const avg=x=>x.length?Math.round(x.reduce((p,c)=>p+c,0)/x.length*10)/10:null;
  const death=ev.find(x=>x.ev==='death');
- const res={mode,cls,wt,seed,survived:!death,sec:Math.round(S.t),act:S.act,stage:S.stage,lvl:P.lvl,kills:S.kills,lvGapEarly:avg(gaps.filter((g,i)=>lv[i+1]<120)),lvGapLate:avg(lateGaps),bosses:ev.filter(x=>x.ev==='boss').map(x=>x.kind+':'+x.sec),death:death?death.src:null,maxEnemies:S.enemies.length,errors:(window.__abyssErr||[]).length,wall:Math.round((Date.now()-t0)/1000)};
+ const res={mode,cls,wt,seed,survived:!death,sec:Math.round(S.t),act:S.act,stage:S.stage,lvl:P.lvl,kills:S.kills,lvGapEarly:avg(gaps.filter((g,i)=>lv[i+1]<120)),lvGapLate:avg(lateGaps),bosses:ev.filter(x=>x.ev==='boss').map(x=>x.kind+':'+x.sec),death:death?death.src:null,maxEnemies:S.enemies.length,errors:(window.__abyssErr||[]).length,wall:Math.round((Date.now()-t0)/1000),...(H=>{const t=H.reduce((a,b)=>a+b,0);let c=0,m=null;for(let i=0;i<H.length&&m===null;i++){c+=H[i];if(c*2>=t&&t)m=i;}return{ksn:m,ksn1:t?Math.round(H[1]/t*100):null};})(S.ksnRun||[0]),ksnSt:ev.filter(x=>x.ev==='stage_clear').map(x=>x.ksn)};
  out.push(res);console.log(JSON.stringify(res));
  G.PLOG.cur=null;
 }

@@ -151,7 +151,7 @@ function spawnLogic(dt){
   {const hn=S.act===1&&S.stage===1?0:(HEAVY_N[S.stage]||0),hd=S.events.filter(x=>x==='heavy').length;if(hd<hn&&A>=(hd+1)*stageLen()/(hn+1)){S.events.push('heavy');spawnHeavy();}}}
 }
 function stageClear(){
- plog('stage_clear',{sec:Math.round(S.stT),hp:Math.round(P.hp/P.stats.maxHp*100),kills:S.kills,enemies:S.enemies.length});plogSave();
+ plog('stage_clear',{ksn:ksnMed(S.ksnSt),ksnH:(S.ksnSt||[]).slice(),sec:Math.round(S.stT),hp:Math.round(P.hp/P.stats.maxHp*100),kills:S.kills,enemies:S.enemies.length});plogSave();S.ksnSt=null;
  bonusXp('stage');S.stage++;S.stT=0;for(const e of S.enemies)arenaClamp(e,e.r);/* v0.9.49 경계는 막 단위로 고정 */S.events=[];S.bossSpawned=false;heal(P.stats.maxHp*.1);
  setBanner(`스테이지 ${S.stage} / ${STAGES}`+(S.stage===BOSS_ST.mid?' · 중간 보스':S.stage===BOSS_ST.guard?' · 수호자':S.stage===BOSS_ST.fin?' · 최종 보스':''));SFX('stage');
 }
