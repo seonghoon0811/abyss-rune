@@ -157,9 +157,9 @@ const SLOT=BALANCE.SLOT;/* v0.9.66 스킬 칸 6→8, 패시브 칸 6→8 · v0.9
 function makeChoices(){
  const sp=specials(),o=[],own=Object.keys(P.weapons),wc=own.length,pc=Object.keys(P.passives).length,cw=curWT();
  for(const id in WEAPONS){const w=WEAPONS[id];if(w.tier!=='base'||(w.cls&&w.cls!==P.cls))continue;const l=P.weapons[id]||0;
-  if(l>=w.max||(!l&&wc>=SLOT.w)||own.some(k=>WEAPONS[k].tier!=='base'&&[].concat(WEAPONS[k].from).includes(id)))continue;
+  if(l>=w.max||(S.ban&&S.ban['w:'+id])||(!l&&wc>=SLOT.w)||own.some(k=>WEAPONS[k].tier!=='base'&&[].concat(WEAPONS[k].from).includes(id)))continue;
   let n=l?2:w.wt===cw?3:w.wt?0:(Math.random()<.4?1:0);for(let k=0;k<n;k++)o.push({k:'w',id,l:l+1});}
- for(const id in PASSIVES){const l=P.passives[id]||0;if(PASSIVES[id].cls&&PASSIVES[id].cls!==P.cls)continue;if(!l&&id.startsWith('ch_'))continue;/* v0.10.16 연계 패시브 보류: 새로 등장하지 않음(이미 가진 것은 유지) */if(PASSIVES[id].tag&&!l&&!hasTag(PASSIVES[id].tag))continue;if(l<pmax(id)&&(l||pc<SLOT.p))o.push({k:'p',id,l:l+1});}
+ for(const id in PASSIVES){const l=P.passives[id]||0;if(S.ban&&S.ban['p:'+id])continue;if(PASSIVES[id].cls&&PASSIVES[id].cls!==P.cls)continue;if(!l&&id.startsWith('ch_'))continue;/* v0.10.16 연계 패시브 보류: 새로 등장하지 않음(이미 가진 것은 유지) */if(PASSIVES[id].tag&&!l&&!hasTag(PASSIVES[id].tag))continue;if(l<pmax(id)&&(l||pc<SLOT.p))o.push({k:'p',id,l:l+1});}
  for(let i=o.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[o[i],o[j]]=[o[j],o[i]];}
  const r=[];if(sp.length){r.push(sp.splice(Math.floor(Math.random()*sp.length),1)[0]);if(sp.length&&Math.random()<.5)r.push(sp[0]);}
  for(const c of o){if(r.length>=3)break;if(!r.some(x=>x.k===c.k&&x.id===c.id))r.push(c);}
@@ -237,13 +237,19 @@ function startChoices(){const L=startPool(P.wtype).slice();const o=[];while(o.le
 function openStartPick(){if(startPool(P.wtype).length<3)return;S.startPick=1;removeW(WTYPES[P.wtype].start);recalc();S.pendingLv=1;state='levelup';S.choices=startChoices();renderChoices();show('lvup');setTimeout(()=>{const b=$('choices').querySelector('button');if(b)b.focus();},30);}
 function renderChoices(){
  $('lvTitle').textContent=S.startPick?'시작 스킬 선택':`레벨 ${P.lvl-S.pendingLv+1} 달성`;
- $('skipBtn').style.display=S.startPick?'none':'';$('lvSub').style.display=S.startPick?'none':'';$('lvStartSub').style.display=S.startPick?'':'none';
+ $('skipBtn').style.display=S.startPick?'none':'';{if(S.banLeft===undefined)S.banLeft=BALANCE.BANISH;const bb=$('banBtn');bb.style.display=S.startPick?'none':'';bb.disabled=S.banLeft<=0;bb.textContent=S.banMode?'배제할 카드를 누르세요 (취소)':`배제 (${S.banLeft}회 남음)`;bb.classList.toggle('on',!!S.banMode);$('choices').classList.toggle('ban',!!S.banMode);}$('lvSub').style.display=S.startPick?'none':'';$('lvStartSub').style.display=S.startPick?'':'none';
  S._rec=recPick(S.choices);
  $('choices').innerHTML=S.choices.map(choiceCard).join('');
  $('owned').innerHTML=ownedHtml();
  const rb=$('rerollBtn');rb.textContent=`새로고침 (${S.rerolls}회 남음)`;rb.disabled=S.rerolls<=0;
 }
 function openLevel(){state='levelup';SFX('level');S.choices=makeChoices();renderChoices();show('lvup');setTimeout(()=>{const b=$('choices').querySelector('button');if(b)b.focus();},30);}
+/* v0.10.42 배제: 레벨업 카드 하나를 이번 판에서 다시 안 나오게 빼고 그 자리에 새 카드(판마다 BALANCE.BANISH회, X 키 또는 버튼) */
+function banMode(){if(!S||state!=='levelup'||S.startPick)return;if(S.banLeft===undefined)S.banLeft=BALANCE.BANISH;if(S.banLeft<=0&&!S.banMode)return;S.banMode=!S.banMode;renderChoices();}
+function banish(i){const c=S.choices[i];S.banMode=false;if(!c||!(c.k==='w'||c.k==='p')){toast('이 카드는 배제할 수 없습니다 (진화·융합·회복 카드)');renderChoices();return;}
+ if(S.banLeft<=0){renderChoices();return;}S.ban=S.ban||{};S.ban[c.k+':'+c.id]=1;S.banLeft--;plog('banish',{card:plogCard(c)});
+ const nm=c.k==='w'?WEAPONS[c.id].name:PASSIVES[c.id].name;let rep=null;for(let g=0;g<6&&!rep;g++){rep=makeChoices().find(x=>(x.k==='w'||x.k==='p')&&!S.choices.some(y=>y.k===x.k&&y.id===x.id));}
+ if(rep)S.choices[i]=rep;else S.choices.splice(i,1);if(!S.choices.length)S.choices.push({k:'heal'});toast(`「${nm}」 배제 · 이번 판에서 다시 나오지 않습니다`);SFX('ui');renderChoices();}
 function removeW(id){delete P.weapons[id];delete P.wt[id];delete P.ws[id];delete P.sum[id];}
 function choose(i){
  const c=S.choices[i];if(!c||state!=='levelup')return;
@@ -257,11 +263,12 @@ function choose(i){
  recalc();S.pendingLv--;
  if(S.pendingLv>0){S.choices=makeChoices();renderChoices();}else{hide('lvup');state='play';}
 }
-$('choices').addEventListener('click',e=>{if(e.target.closest('.rmtog')){e.preventDefault();e.stopPropagation();RM_OPEN=!RM_OPEN;store.set('abyss_rm_open',RM_OPEN);
+$('choices').addEventListener('click',e=>{if(S&&S.banMode){const b0=e.target.closest('[data-i]');if(b0){e.preventDefault();banish(+b0.dataset.i);}return;}if(e.target.closest('.rmtog')){e.preventDefault();e.stopPropagation();RM_OPEN=!RM_OPEN;store.set('abyss_rm_open',RM_OPEN);
   document.querySelectorAll('#choices .rmd').forEach(d=>d.style.display=RM_OPEN?'':'none');document.querySelectorAll('#choices .rmtog').forEach(t=>t.textContent='ⓘ 조건 '+(RM_OPEN?'접기':'보기'));return;}
  const b=e.target.closest('[data-i]');if(b)choose(+b.dataset.i);});
 $('altarCh').addEventListener('click',e=>{const b=e.target.closest('[data-ai]');if(b)pickAltar(+b.dataset.ai);});$('altarSkip').addEventListener('click',()=>{if(state==='altar'){plog(S.encNpc?'npc':'altar',{k:'skip'});if(S.encNpc){S.altarObj=S.encNpc;}closeAltar();}});
 $('skipBtn').addEventListener('click',()=>{if(state!=='levelup')return;plog('levelup',{offer:S.choices.map(plogCard),pick:'skip'});heal(P.stats.maxHp*.15);S.pendingLv--;SFX('ui');if(S.pendingLv>0){S.choices=makeChoices();renderChoices();}else{hide('lvup');state='play';}});
+$('banBtn').addEventListener('click',()=>banMode());
 $('rerollBtn').addEventListener('click',()=>{if(S.rerolls>0){plog('reroll',{offer:S.choices.map(plogCard)});S.rerolls--;S.choices=S.startPick?startChoices():makeChoices();renderChoices();}});
 
 /* 장비창 */
@@ -447,7 +454,8 @@ addEventListener('keydown',e=>{
  keys.add(e.code);
  if(e.code==='Space')dash();else if(e.code==='KeyQ')potion();else if(e.code==='KeyR'||e.code==='KeyE')useUlt();
  else if(e.code==='Tab'||e.code==='KeyI'){if(!e.repeat)togglePause('gear');}else if(e.code==='Escape'||e.key==='Escape'){e.preventDefault();if(!e.repeat)togglePause();}
- else if(state==='levelup'&&/^Digit[1-3]$/.test(e.code))choose(+e.code.slice(5)-1);
+ else if(state==='levelup'&&e.code==='KeyX'){if(!e.repeat)banMode();}
+ else if(state==='levelup'&&/^Digit[1-3]$/.test(e.code)){if(S.banMode)banish(+e.code.slice(5)-1);else choose(+e.code.slice(5)-1);}
  else if(state==='altar'&&/^Digit[1-3]$/.test(e.code))pickAltar(+e.code.slice(5)-1);
 });
 addEventListener('keyup',e=>keys.delete(e.code));

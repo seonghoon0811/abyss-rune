@@ -126,3 +126,6 @@ kbd{border:1px solid var(--line);border-radius:3px;padding:0 5px;color:var(--bon
 .dmgt .dn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dmgt .dn small{color:#8c8276}.dmgt .db{height:8px;background:rgba(255,255,255,.06);border-radius:4px;overflow:hidden}.dmgt .db i{display:block;height:100%;border-radius:4px}
 .dmgt .dv{text-align:right;color:#e8dcc4;font-variant-numeric:tabular-nums}.dmgt .dp{text-align:right;color:#a39a8c;font-variant-numeric:tabular-nums}
 @media (max-width:700px){.dmgt .dr{grid-template-columns:minmax(90px,1.3fr) 1.2fr 46px 44px;font-size:12px}}
+/* v0.10.42 배제 모드 */
+#choices.ban .card{outline:2px dashed #ff6a5a;outline-offset:-4px}#choices.ban .card::after{content:'배제';position:absolute;top:8px;right:10px;color:#ff8a7a;font-weight:800;font-size:13px}#banBtn.on{border-color:#ff6a5a;color:#ff8a7a}
+#choices .card{position:relative}
