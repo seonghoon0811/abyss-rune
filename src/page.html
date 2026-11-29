@@ -16,16 +16,25 @@
 <button id="betterBtn" type="button" aria-live="polite"></button>
 <div id="touch"><button id="tPot" type="button">물약</button><button id="tMenu" type="button">장비</button></div>
 
-<div class="ov on" id="menu"><div class="slab"><div id="verTag" style="position:absolute;right:14px;bottom:10px;font-size:11px;opacity:.55;letter-spacing:.5px">v0.10.29</div>
+<div class="ov on" id="menu"><div class="slab"><div id="verTag" style="position:absolute;right:14px;bottom:10px;font-size:11px;opacity:.55;letter-spacing:.5px">v0.10.30</div>
   <h1>심연의 룬</h1>
   <p class="sub">액션 로그라이크 × 서바이벌. 막마다 몰려오는 망자를 버티며 스킬을 진화·융합하고, 20막·200스테이지를 돌파해 심연의 문을 닫으세요. 장착한 무기 계열에 따라 기본 공격과 스킬 트리가 달라집니다.</p>
   <div class="grid" id="classes"></div>
   <h3>시작 무기 계열</h3><div class="grid" id="wtypes"></div>
   <div class="row"><button class="btn" id="startBtn" type="button">원정 시작</button><span id="soulTxt"></span><button class="btn ghost" data-snd="music" type="button"></button><button class="btn ghost" data-snd="sfx" type="button"></button><button class="btn ghost" data-q type="button"></button><button class="btn ghost" data-fpsb type="button"></button><button class="btn ghost" data-bri type="button"></button><button class="btn ghost" data-fls type="button"></button><button class="btn ghost" data-num type="button"></button></div>
+  <div class="row" id="acctRow"></div>
   <div class="sec"><h2>룬 제단</h2><p class="sub">원정에서 모은 영혼석으로 다음 원정을 영구 강화합니다.</p><div class="shop" id="shop"></div></div>
   <p class="keys">이동 <kbd>WASD</kbd>·<kbd>방향키</kbd> · 대시 <kbd>Space</kbd> · 궁극기 <kbd>R</kbd> · 물약 <kbd>Q</kbd> · 장비창 <kbd>Tab</kbd>/<kbd>I</kbd> · 일시정지 <kbd>Esc</kbd> · 레벨업 <kbd>1</kbd>~<kbd>3</kbd> · 모바일은 화면을 끌어서 이동. 공격은 자동입니다.</p>
 </div></div>
 
+<div class="ov" id="acctOv"><div class="slab" style="width:min(520px,100%)">
+  <h2>테스터 로그인</h2>
+  <div id="acctForm"><p class="sub">받은 테스터 코드를 입력하세요. 룬 제단 진행이 계정에 저장되어 다른 기기에서도 이어서 할 수 있습니다. 이름·연락처는 받지 않습니다.</p>
+  <div class="row"><input id="acctCode" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="예: RUNE-ABCD-2345" style="flex:1;min-width:200px;padding:10px;background:#1a1414;color:#e8dcc8;border:1px solid #4a3a30;border-radius:6px;font:600 16px monospace;letter-spacing:1px"></div>
+  <p class="sub" id="acctMsg" aria-live="polite"></p>
+  <div class="row"><button class="btn" id="acctGo" type="button">로그인</button><button class="btn ghost" id="acctCancel" type="button">취소</button></div></div>
+  <div id="acctImp" style="display:none"><p id="acctImpTxt"></p><div class="row"><button class="btn" id="acctKeep" type="button">가져가기</button><button class="btn ghost" id="acctNew" type="button">처음부터 시작</button></div></div>
+</div></div>
 <div class="ov" id="altarOv"><div class="slab">
   <h2 id="altarTitle">선택의 제단</h2><p class="sub" id="altarSub">하나를 고르세요. 효과는 이번 막 동안 유지됩니다(회복·보물은 즉시).</p>
   <div class="grid" id="altarCh"></div>

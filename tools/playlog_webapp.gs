@@ -6,7 +6,9 @@
  *  - bosses   : 보스 등장·처치 (처치 시간·남은 체력)
  *  - feedback : 결과 화면 별점·한 줄 의견
  *  - 드라이브 'abyss-rune-playlog' 폴더 : 판 전체 기록(JSON)
- * 이름·연락처는 받지 않고 테스터는 무작위 ID(T-XXXXXX)로만 구분한다.
+ *  - testers  : (v0.10.30) 테스터 코드 발급표. 코드 · 테스터 ID(TS-01) · 이름(기호) · 상태(활성/정지) — 시트에서 직접 추가·정지
+ *  - saves    : (v0.10.30) 테스터별 룬 제단 진행(영혼석·강화·도감·자동 정리 설정). 로그인한 본인에게만 돌려준다
+ * 이름·연락처는 받지 않는다. 게스트는 무작위 ID(T-XXXXXX), 코드로 로그인한 테스터는 테스터 ID(TS-NN)로 구분한다.
  *
  * 배포: script.new(독립 스크립트) > 붙여넣기 > SHEET_ID 확인 > setup 실행(권한 승인) >
  *       배포 > 새 배포 > 웹 앱 (실행: 나 / 액세스: 모든 사용자) > /exec 주소를 게임 PLOG_URL에 넣는다.
@@ -19,13 +21,17 @@ const TABS = {
   runs: ['받은 시각', '테스터', '판 ID', '버전', '날짜', '직업', '무기', '입력', '화면', '그래픽',
     '영구 강화', '결과', '시간(초)', '처치', '막', '스테이지', '레벨', '레벨업 수', '사망 원인', '최종 스킬',
     '평균 FPS', '최저 FPS', '30fps 미만 비율(%)', '갱신 ms', '그리기 ms', '최대 적 수', '오류 수', '오류 내용',
-    '별점', '의견', '사건 수', '잘림', '종료 횟수', '원본 기록'],
+    '별점', '의견', '사건 수', '잘림', '종료 횟수', '원본 기록', '룬 제단'],
   picks: ['받은 시각', '테스터', '판 ID', '버전', '직업', '무기', '시간(초)', '막', '스테이지', '레벨',
     '제시 1', '제시 2', '제시 3', '고른 카드', '건너뜀'],
   bosses: ['받은 시각', '테스터', '판 ID', '버전', '직업', '무기', '사건', '보스', '종류', '시간(초)', '막', '레벨',
     '처치 시간(초)', '남은 체력(%)'],
-  feedback: ['받은 시각', '테스터', '판 ID', '버전', '직업', '무기', '결과', '시간(초)', '별점', '의견']
+  feedback: ['받은 시각', '테스터', '판 ID', '버전', '직업', '무기', '결과', '시간(초)', '별점', '의견'],
+  testers: ['코드', '테스터 ID', '이름(기호)', '상태', '발급일', '마지막 접속', '판 수', '메모'],
+  saves: ['테스터 ID', '저장 시각', '버전', '영혼석', '강화 합계', '저장 내용']
 };
+const SAVE_MAX = 45000;  // 시트 칸 하나 한도(50,000자) 안쪽
+const FAIL_MAX = 40;     // 10분 동안 틀린 코드가 이만큼 쌓이면 로그인을 잠시 막는다(코드 맞히기 방지)
 const C_EV = TABS.runs.indexOf('사건 수') + 1;   // 지난번에 처리한 사건 수(이후 사건만 picks·bosses에 추가)
 const C_RATE = TABS.runs.indexOf('별점') + 1;  // 별점·의견이 이미 있으면 feedback 탭에 다시 넣지 않음
 
@@ -34,8 +40,13 @@ function doPost(e) {
     const body = (e && e.postData && e.postData.contents) || '';
     if (!body || body.length > MAX_BYTES) return out_({ ok: false, err: 'size' });
     const d = JSON.parse(body), R = d && d.run;
+    if (d && d.game === 'abyss-rune' && (d.act === 'login' || d.act === 'save')) return acct_(d);
     if (!d || d.game !== 'abyss-rune' || !R || !R.id || !Array.isArray(R.ev)) return out_({ ok: false, err: 'format' });
-    const tid = String(d.tid || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 12) || 'unknown';
+    let tid = String(d.tid || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 12) || 'unknown';
+    // 테스터 ID(TS-)는 맞는 코드가 함께 와야만 쓴다(코드 없이 남의 ID로 기록하는 것 방지)
+    const T = d.code ? findTester_(d.code) : null;
+    if (T && !T.off) tid = T.tid;
+    else if (/^TS-/i.test(tid)) tid = ('X' + tid).slice(0, 12);
     const id = String(R.id).replace(/[^A-Za-z0-9]/g, '').slice(0, 16);
 
     const lock = LockService.getScriptLock();
@@ -54,6 +65,10 @@ function doPost(e) {
       const S = summary_(now, tid, id, R, url);
       if (at > 0) runs.getRange(at, 1, 1, S.row.length).setValues([S.row]);
       else runs.appendRow(S.row);
+      if (T && !T.off) {
+        T.sh.getRange(T.row, 6).setValue(now);
+        if (at <= 0) T.sh.getRange(T.row, 7).setValue((Number(T.sh.getRange(T.row, 7).getValue()) || 0) + 1);
+      }
 
       const base = [now, tid, id, s_(R.v), s_(R.cls), s_(R.wt)];
       const newEv = R.ev.slice(prevEv);
@@ -106,7 +121,7 @@ function summary_(now, tid, id, R, url) {
     n ? round_(p.u / n) : '', n ? round_(p.r / n) : '', n ? num_(p.maxE) : '',
     err.length, s_(err.join(' | ')),
     fb.r ? num_(fb.r) : '', s_(fb.t || ''),
-    ev.length, R.cut ? 'Y' : '', Math.max(R.endK || 0, ends.length), url
+    ev.length, R.cut ? 'Y' : '', Math.max(R.endK || 0, ends.length), url, s_(R.rune || '')
   ];
   return { row: row, result: result, sec: sec };
 }
@@ -123,11 +138,18 @@ function sheet_(name) {
   const ss = SpreadsheetApp.openById(SHEET_ID);
   let sh = ss.getSheetByName(name);
   if (!sh) sh = ss.insertSheet(name);
+  const head = TABS[name];
   if (sh.getLastRow() === 0) {
-    const head = TABS[name];
     sh.appendRow(head);
     sh.setFrozenRows(1);
     sh.getRange(1, 1, 1, head.length).setFontWeight('bold').setBackground('#2b1d1d').setFontColor('#f1e4cf');
+  } else if (head) {
+    // 새 버전에서 열이 늘면 칸을 넓히고 머리글만 채운다(기존 열 순서는 그대로)
+    const mc = sh.getMaxColumns();
+    if (mc < head.length) sh.insertColumnsAfter(mc, head.length - mc);
+    if (sh.getRange(1, head.length).getValue() === '') {
+      sh.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold').setBackground('#2b1d1d').setFontColor('#f1e4cf');
+    }
   }
   return sh;
 }
@@ -147,6 +169,73 @@ function saveRaw_(name, body) {
   return folder.createFile(name, body, 'application/json').getUrl();
 }
 
+/* ===== v0.10.30 테스터 계정 ===== */
+/** 코드 표기 차이(소문자·띄어쓰기·하이픈·앞의 RUNE)는 무시하고 비교한다 */
+function normCode_(c) { return String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^RUNE/, '').slice(0, 16); }
+
+function findTester_(code) {
+  const k = normCode_(code);
+  if (k.length < 6) return null;
+  const sh = sheet_('testers');
+  const n = sh.getLastRow() - 1;
+  if (n <= 0) return null;
+  const v = sh.getRange(2, 1, n, 4).getValues();
+  for (let i = 0; i < n; i++) {
+    if (normCode_(v[i][0]) === k && String(v[i][1]).trim()) {
+      return { sh: sh, row: i + 2, tid: String(v[i][1]).trim().slice(0, 12), name: String(v[i][2] || v[i][1]).slice(0, 20),
+        off: String(v[i][3]).trim() === '정지' };
+    }
+  }
+  return null;
+}
+
+function findSave_(sh, tid) {
+  const n = sh.getLastRow() - 1;
+  if (n <= 0) return -1;
+  const v = sh.getRange(2, 1, n, 1).getValues();
+  for (let i = 0; i < n; i++) if (String(v[i][0]) === tid) return i + 2;
+  return -1;
+}
+
+/** login: 코드 확인 후 본인 저장만 돌려준다 / save: 본인 저장을 덮어쓴다(마지막 저장이 이김) */
+function acct_(d) {
+  const cache = CacheService.getScriptCache();
+  const fails = Number(cache.get('acct_fail') || 0);
+  if (fails >= FAIL_MAX) return out_({ ok: false, err: 'busy' });
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const T = findTester_(d.code);
+    if (!T) { cache.put('acct_fail', String(fails + 1), 600); return out_({ ok: false, err: 'code' }); }
+    if (T.off) return out_({ ok: false, err: 'off' });
+    const now = new Date();
+    T.sh.getRange(T.row, 6).setValue(now);
+    const sv = sheet_('saves');
+    const at = findSave_(sv, T.tid);
+    if (d.act === 'login') {
+      let save = null, ts = '';
+      if (at > 0) {
+        const v = sv.getRange(at, 1, 1, 6).getValues()[0];
+        ts = v[1] instanceof Date ? v[1].toISOString() : String(v[1] || '');
+        try { save = JSON.parse(String(v[5] || '')); } catch (e) { save = null; }
+      }
+      return out_({ ok: true, tid: T.tid, name: T.name, save: save, at: ts });
+    }
+    const s = d.save;
+    if (!s || typeof s !== 'object' || Array.isArray(s)) return out_({ ok: false, err: 'format' });
+    const txt = JSON.stringify(s);
+    if (txt.length > SAVE_MAX) return out_({ ok: false, err: 'size' });
+    let up = 0;
+    if (s.up && typeof s.up === 'object') Object.keys(s.up).forEach(k => { up += Number(s.up[k]) || 0; });
+    const row = [T.tid, now, s_(d.v), num_(s.souls), up, txt];
+    if (at > 0) sv.getRange(at, 1, 1, 6).setValues([row]);
+    else sv.appendRow(row);
+    return out_({ ok: true, at: now.toISOString() });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 function kindName_(k) { return k === 'mid' ? '중간' : k === 'guard' ? '수호자' : k === 'final' ? '최종' : s_(k); }
 /** 시트 수식으로 해석되지 않게 (=, +, -, @ 로 시작하는 문자열 앞에 ' ) */
 function s_(v) {
@@ -160,7 +249,7 @@ function out_(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 }
 
-/** 배포 전에 편집기에서 한 번 실행: 권한 승인 + 탭 4개·드라이브 폴더 생성 + 테스트 1판(T-SETUP) */
+/** 배포 전에 편집기에서 한 번 실행: 권한 승인 + 탭 6개·드라이브 폴더 생성 + 테스트 1판(T-SETUP) */
 function setup() {
   Object.keys(TABS).forEach(sheet_);
   const ss = SpreadsheetApp.openById(SHEET_ID);

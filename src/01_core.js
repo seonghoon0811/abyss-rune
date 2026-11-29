@@ -43,7 +43,7 @@ const META=[
 ];
 const meta=store.get('abyss_meta_v2',null)||store.get('abyss_meta_v1',null)||{souls:0,up:{}};
 meta.up=meta.up||{};for(const m of META)meta.up[m.id]=meta.up[m.id]||0;
-const saveMeta=()=>store.set('abyss_meta_v2',meta);
+const saveMeta=()=>{store.set('abyss_meta_v2',meta);if(typeof acctDirty==='function')acctDirty();}; // v0.10.30 테스터 로그인 중이면 진행을 서버에도 저장(06_playlog.js)
 const GRP_ALL=()=>({'무기':true,'방어구':true,'장신구':true});
 meta.set=meta.set||{};
 meta.set.syn=Object.assign({on:true,rar:[true,true,false,false,false,false,false],same:false,protect:true,grp:GRP_ALL()},meta.set.syn||{});
