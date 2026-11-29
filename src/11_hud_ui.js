@@ -177,24 +177,28 @@ function choiceCard(c,i){
  return`<button type="button" class="card${LK.some(x=>x.own)?' link':''}${rc?' recd':''}" data-i="${i}">${rc}${svg(c.k==='w'?D.icon:c.id,D.col,'rgba(255,255,255,.05)')}<b>${D.name} <span class="tag">${c.l===1?'신규':'Lv.'+c.l}</span></b>${c.k==='w'?`<span class="tgs2">${tagChips(D)}</span>`:''}<small>${c.k==='w'?(D.wt?WTYPES[D.wt].n+' 스킬':'공용 스킬'):'패시브'} · ${desc}</small>${lk}${nxt}<small>선택 키 ${i+1}</small></button>`;
 }
 /* v0.9.85 레벨업 카드의 진화·융합 안내를 '단계표'로: 각 단계에 ✓(됨)/○(아직), 이 카드를 고르면 어떻게 되는지, 마지막 줄에 결과 */
+/* v0.10.36 진화·융합 대상이 무슨 스킬인지 한 줄(속성 칩 + 설명)로 항상 보여 주고, 단계별 조건은 'ⓘ 조건 보기'로 펼침(터치에서도 같음, 펼침 상태 기억) */
+let RM_OPEN=!!store.get('abyss_rm_open',false);
+const rmSum=(lab,w,extra)=>`<div class="rms"><b>${lab} → ${NM(w,w.col)}</b>${extra?` <span class="rmx">${extra}</span>`:''}<div class="rmi">${tagChips(w)} <span>${w.desc[0]}</span></div></div>`;
 function roadmap(c,LK){const step=(ok,t,sub)=>`<li class="${ok?'ok':''}"><i>${ok?'✓':'○'}</i>${t}${sub?` <span>${sub}</span>`:''}</li>`,goal=t=>`<li class="goal"><i>→</i>${t}</li>`;
- const wt=curWT();let h='';
+ const wt=curWT();let h='',sm='';
  if(c.k==='w'){const me=WEAPONS[c.id],mx=me.max||8,after=c.l,left=Math.max(0,mx-after);
   const lvStep=step(after>=mx,`이 스킬 Lv.${mx}`,after>=mx?'이걸 고르면 만렙':`고르면 Lv.${after} · ${left}번 더`);
   const ev=Object.values(WEAPONS).find(x=>x.tier==='evo'&&x.from===c.id);
-  if(ev){const ps=PASSIVES[ev.req],has=!!P.passives[ev.req];h+=`<div class="rmh">진화하려면</div><ol>${lvStep}${step(has,`패시브 「${ps?ps.name:'-'}」`,has?'가지고 있음':'레벨업 카드에서 골라야 해요')}${goal(`금색 카드 ${NM(ev,ev.col)} 등장 → 이 스킬이 바뀜`)}</ol>`;}
+  if(ev){const ps=PASSIVES[ev.req],has=!!P.passives[ev.req];sm+=rmSum('진화',ev,`패시브 「${ps?ps.name:'-'}」 필요`);h+=`<div class="rmh">진화하려면</div><ol>${lvStep}${step(has,`패시브 「${ps?ps.name:'-'}」`,has?'가지고 있음':'레벨업 카드에서 골라야 해요')}${goal(`금색 카드 ${NM(ev,ev.col)} 등장 → 이 스킬이 바뀜`)}</ol>`;}
   const fs=Object.values(WEAPONS).filter(x=>x.tier==='fusion'&&x.from.includes(c.id)&&(!x.wt||x.wt===wt));
   fs.sort((a,b)=>(P.weapons[b.from.find(x=>x!==c.id)]||0)-(P.weapons[a.from.find(x=>x!==c.id)]||0));
   const show=fs.slice(0,LK.some(x=>x.own)?2:1);
   const fStep=step(after>=FUSE_LV,`이 스킬 Lv.${FUSE_LV} 이상`,after>=FUSE_LV?'이걸 고르면 충족':`고르면 Lv.${after} · ${FUSE_LV-after}번 더`);
-  for(const f of show){const o=WEAPONS[f.from.find(x=>x!==c.id)],lo=P.weapons[o.id]||0,om=FUSE_LV;
+  for(const f of show){const o=WEAPONS[f.from.find(x=>x!==c.id)],lo=P.weapons[o.id]||0,om=FUSE_LV;sm+=rmSum('융합',f,`+ 「${o.name}」${lo?' (보유)':''}`);
    h+=`<div class="rmh">융합하려면${lo?' <span class="own">내 스킬과 연결</span>':''}</div><ol>${fStep}${step(lo>=om,`「${o.name}」 Lv.${om} 이상`,lo>=om?'충족':lo?`지금 Lv.${lo} · ${om-lo}번 더`:'아직 안 배움 · 카드에 나오면 고르기')}${goal(`금색 카드 ${NM(f,f.col)} 등장 → 두 스킬이 한 칸으로 합쳐짐`)}</ol>`;}
   if(fs.length>show.length)h+=`<div class="rmm">그 밖의 융합 ${fs.length-show.length}개 · 일시정지 → 스킬 탭에서 확인</div>`;
  }else{const evs=Object.values(WEAPONS).filter(x=>x.tier==='evo'&&x.req===c.id&&(x.wt===wt||!x.wt)&&WEAPONS[x.from]&&WEAPONS[x.from].tier==='base');
   const mine=evs.filter(x=>P.weapons[x.from]),rest=evs.filter(x=>!P.weapons[x.from]);
-  for(const ev of mine.slice(0,2)){const b=WEAPONS[ev.from],l=P.weapons[ev.from],mx=b.max||8;h+=`<div class="rmh">내 스킬 진화 재료 <span class="own">내 스킬과 연결</span></div><ol>${step(true,'이 패시브','고르면 조건 충족')}${step(l>=mx,`「${b.name}」 Lv.${mx}`,l>=mx?'만렙 ✓':`지금 Lv.${l} · ${mx-l}번 더`)}${goal(`금색 카드 ${NM(ev,ev.col)} 등장`)}</ol>`;}
+  for(const ev of mine.slice(0,2)){const b=WEAPONS[ev.from],l=P.weapons[ev.from],mx=b.max||8;sm+=rmSum('진화',ev,`「${b.name}」 재료`);h+=`<div class="rmh">내 스킬 진화 재료 <span class="own">내 스킬과 연결</span></div><ol>${step(true,'이 패시브','고르면 조건 충족')}${step(l>=mx,`「${b.name}」 Lv.${mx}`,l>=mx?'만렙 ✓':`지금 Lv.${l} · ${mx-l}번 더`)}${goal(`금색 카드 ${NM(ev,ev.col)} 등장`)}</ol>`;}
   if(rest.length)h+=`<div class="rmm">이 패시브로 진화하는 다른 스킬: ${rest.slice(0,3).map(x=>`「${WEAPONS[x.from].name}」`).join(', ')}</div>`;}
- return h?`<div class="rm">${h}</div>`:'';}
+ if(!h)return'';
+ return`<div class="rm">${sm}<span class="rmtog" role="button" tabindex="-1">ⓘ 조건 ${RM_OPEN?'접기':'보기'}</span><div class="rmd"${RM_OPEN?'':' style="display:none"'}>${h}</div></div>`;}
 /* v0.9.72 레벨업 카드 ↔ 내 스킬 연결: 이 카드를 고르면 내가 가진 스킬(또는 다른 카드)과 융합·진화로 이어지는지 */
 function cardLinks(c,i){const out=[],me=c.id;if(!c||!(c.k==='w'||c.k==='p'))return out;const wt=curWT();
  if(c.k==='w'){
@@ -253,7 +257,9 @@ function choose(i){
  recalc();S.pendingLv--;
  if(S.pendingLv>0){S.choices=makeChoices();renderChoices();}else{hide('lvup');state='play';}
 }
-$('choices').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)choose(+b.dataset.i);});
+$('choices').addEventListener('click',e=>{if(e.target.closest('.rmtog')){e.preventDefault();e.stopPropagation();RM_OPEN=!RM_OPEN;store.set('abyss_rm_open',RM_OPEN);
+  document.querySelectorAll('#choices .rmd').forEach(d=>d.style.display=RM_OPEN?'':'none');document.querySelectorAll('#choices .rmtog').forEach(t=>t.textContent='ⓘ 조건 '+(RM_OPEN?'접기':'보기'));return;}
+ const b=e.target.closest('[data-i]');if(b)choose(+b.dataset.i);});
 $('altarCh').addEventListener('click',e=>{const b=e.target.closest('[data-ai]');if(b)pickAltar(+b.dataset.ai);});$('altarSkip').addEventListener('click',()=>{if(state==='altar'){plog(S.encNpc?'npc':'altar',{k:'skip'});if(S.encNpc){S.altarObj=S.encNpc;}closeAltar();}});
 $('skipBtn').addEventListener('click',()=>{if(state!=='levelup')return;plog('levelup',{offer:S.choices.map(plogCard),pick:'skip'});heal(P.stats.maxHp*.15);S.pendingLv--;SFX('ui');if(S.pendingLv>0){S.choices=makeChoices();renderChoices();}else{hide('lvup');state='play';}});
 $('rerollBtn').addEventListener('click',()=>{if(S.rerolls>0){plog('reroll',{offer:S.choices.map(plogCard)});S.rerolls--;S.choices=S.startPick?startChoices():makeChoices();renderChoices();}});
