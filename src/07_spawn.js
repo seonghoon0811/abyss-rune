@@ -3,6 +3,8 @@ function pickType(){const A=st10(),pool=actInfo().pool.filter(p=>A>=p[0]);let to
 function fastType(){const f=actInfo().pool.filter(p=>ETYPES[p[1]].spd>=100&&st10()>=p[0]-1);return f.length?pick(f)[1]:'skel';}
 /* v0.9.96 심연의 압력: 스킬을 많이 모으고 올릴수록(스킬 레벨 합 20 초과분) 일반 몹 체력·수·피해가 따라 올라 후반에도 계속 움직이며 싸우게 함. 진화·융합 스킬은 레벨 8·10으로 계산 */
 const PRESS=BALANCE.PRESS;
+/* v0.10.49 막 안에서 스테이지가 진행될수록, 막이 오를수록 몹이 점점 많아짐(balance.json SPAWN_RAMP) */
+const spawnRamp=()=>{const R=BALANCE.SPAWN_RAMP;return Math.min(R.max,1+R.stage*(S.stage-1)+R.act*(S.act-1));};
 function pressure(){if(!P||!P.weapons)return 0;let t=0;for(const id in P.weapons){const w=WEAPONS[id];t+=w.tier==='fusion'?10:w.tier==='evo'?8:P.weapons[id];}return Math.min(PRESS.max,Math.max(0,t-PRESS.free));}
 function spawnEnemy(type,elite,x,y){
  const T=ETYPES[type];
@@ -137,7 +139,7 @@ function spawnLogic(dt){
  if(camp>.25&&!S.campWarn){S.campWarn=1;setBanner('망자들이 몰려든다 · 움직이세요');SFX('whisper');}if(camp<=0)S.campWarn=0;
  if(camp>=1){S.campE=(S.campE||0)-dt;if(S.campE<=0){S.campE=rand(6,9)/camp;spawnElitePack();}}
  const early=earlyK(A);
- const rate=(3+A*.055+g*.45)*BAL.spawn*(S.boss?.4:1)*(1+camp*1.6)*early*(1+pressure()*PRESS.spawn)*(P.stats.spawnK||1);
+ const rate=(3+A*.055+g*.45)*BAL.spawn*(S.boss?.4:1)*(1+camp*1.6)*early*(1+pressure()*PRESS.spawn)*(P.stats.spawnK||1)*spawnRamp();
  S.spawnAcc+=rate*dt;let k=0;
  while(S.spawnAcc>=1&&k++<60){const t=pickType(),T=ETYPES[t],n=Math.round((T.pack?ri(T.pack[0],T.pack[1]):ri(3,6))*BAL.pack);S.spawnAcc-=n;if(S.enemies.length<BALQ())spawnPack(t,n);}
  if(!S.boss){S.eliteT-=dt;if(S.eliteT<=0){S.eliteT=rand(16,24);const L2=spawnElitePack();toast(`<b style="color:#ffd24a">${esc(L2.name)}</b> 출현`);}
