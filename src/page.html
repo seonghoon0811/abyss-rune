@@ -16,7 +16,7 @@
 <button id="betterBtn" type="button" aria-live="polite"></button>
 <div id="touch"><button id="tPot" type="button">물약</button><button id="tMenu" type="button">장비</button></div>
 
-<div class="ov on" id="menu"><div class="slab"><div id="verTag" style="position:absolute;right:14px;bottom:10px;font-size:11px;opacity:.55;letter-spacing:.5px">v0.10.30</div>
+<div class="ov on" id="menu"><div class="slab"><div id="verTag" style="position:absolute;right:14px;bottom:10px;font-size:11px;opacity:.55;letter-spacing:.5px">v0.10.31</div>
   <h1>심연의 룬</h1>
   <p class="sub">액션 로그라이크 × 서바이벌. 막마다 몰려오는 망자를 버티며 스킬을 진화·융합하고, 20막·200스테이지를 돌파해 심연의 문을 닫으세요. 장착한 무기 계열에 따라 기본 공격과 스킬 트리가 달라집니다.</p>
   <div class="grid" id="classes"></div>
@@ -27,12 +27,23 @@
   <p class="keys">이동 <kbd>WASD</kbd>·<kbd>방향키</kbd> · 대시 <kbd>Space</kbd> · 궁극기 <kbd>R</kbd> · 물약 <kbd>Q</kbd> · 장비창 <kbd>Tab</kbd>/<kbd>I</kbd> · 일시정지 <kbd>Esc</kbd> · 레벨업 <kbd>1</kbd>~<kbd>3</kbd> · 모바일은 화면을 끌어서 이동. 공격은 자동입니다.</p>
 </div></div>
 
-<div class="ov" id="acctOv"><div class="slab" style="width:min(520px,100%)">
+<div class="ov" id="acctOv"><div class="slab" style="width:min(460px,100%)">
   <h2>테스터 로그인</h2>
-  <div id="acctForm"><p class="sub">받은 테스터 코드를 입력하세요. 룬 제단 진행이 계정에 저장되어 다른 기기에서도 이어서 할 수 있습니다. 이름·연락처는 받지 않습니다.</p>
-  <div class="row"><input id="acctCode" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="예: RUNE-ABCD-2345" style="flex:1;min-width:200px;padding:10px;background:#1a1414;color:#e8dcc8;border:1px solid #4a3a30;border-radius:6px;font:600 16px monospace;letter-spacing:1px"></div>
+  <div id="acctP_login"><p class="sub">로그인하면 룬 제단 진행이 계정에 저장되어 다른 기기에서도 이어서 할 수 있습니다.</p>
+   <div class="row"><input id="acctUid" type="text" maxlength="64" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="아이디" aria-label="아이디" style="width:100%;padding:10px;background:#1a1414;color:#e8dcc8;border:1px solid #4a3a30;border-radius:6px;font:600 15px 'Noto Sans KR',sans-serif"></div><div class="row"><input id="acctPw" type="password" maxlength="64" autocomplete="current-password" autocapitalize="off" spellcheck="false" placeholder="비밀번호" aria-label="비밀번호" style="width:100%;padding:10px;background:#1a1414;color:#e8dcc8;border:1px solid #4a3a30;border-radius:6px;font:600 15px 'Noto Sans KR',sans-serif"></div>
+   <div class="row"><button class="btn" id="acctGo" type="button">로그인</button><button class="btn ghost acctCancel" type="button">취소</button></div>
+   <div class="row"><button class="btn ghost" data-acctp="sign" type="button">처음이면 가입 신청</button><button class="btn ghost" data-acctp="code" type="button">초대 코드가 있어요</button></div></div>
+  <div id="acctP_sign" style="display:none"><p class="sub">신청하면 운영자가 확인 후 승인합니다. 승인되면 이 아이디로 로그인하세요. 실명·연락처는 받지 않습니다 — 닉네임만 적어 주세요.</p>
+   <div class="row"><input id="acctSUid" type="text" maxlength="64" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="아이디 (영문 소문자·숫자·_ 4~16자)" aria-label="아이디 (영문 소문자·숫자·_ 4~16자)" style="width:100%;padding:10px;background:#1a1414;color:#e8dcc8;border:1px solid #4a3a30;border-radius:6px;font:600 15px 'Noto Sans KR',sans-serif"></div>
+   <div class="row"><input id="acctSPw" type="password" maxlength="64" autocomplete="new-password" autocapitalize="off" spellcheck="false" placeholder="비밀번호 (6자 이상)" aria-label="비밀번호 (6자 이상)" style="width:100%;padding:10px;background:#1a1414;color:#e8dcc8;border:1px solid #4a3a30;border-radius:6px;font:600 15px 'Noto Sans KR',sans-serif"></div>
+   <div class="row"><input id="acctSPw2" type="password" maxlength="64" autocomplete="new-password" autocapitalize="off" spellcheck="false" placeholder="비밀번호 확인" aria-label="비밀번호 확인" style="width:100%;padding:10px;background:#1a1414;color:#e8dcc8;border:1px solid #4a3a30;border-radius:6px;font:600 15px 'Noto Sans KR',sans-serif"></div>
+   <div class="row"><input id="acctSNick" type="text" maxlength="64" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="닉네임 (1~12자)" aria-label="닉네임 (1~12자)" maxlength="12" style="width:100%;padding:10px;background:#1a1414;color:#e8dcc8;border:1px solid #4a3a30;border-radius:6px;font:600 15px 'Noto Sans KR',sans-serif"></div>
+   <p class="sub" style="font-size:12px">다른 사이트와 다른 비밀번호를 쓰세요. 비밀번호는 되돌릴 수 없는 형태로만 저장되어 운영자도 볼 수 없습니다. 잊으면 운영자에게 초기화를 요청하세요.</p>
+   <div class="row"><button class="btn" id="acctSignGo" type="button">가입 신청</button><button class="btn ghost" data-acctp="login" type="button">로그인으로</button></div></div>
+  <div id="acctP_code" style="display:none"><p class="sub">운영자에게 받은 초대 코드를 입력하세요.</p>
+   <div class="row"><input id="acctCode" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="예: RUNE-ABCD-2345" aria-label="예: RUNE-ABCD-2345" style="width:100%;padding:10px;background:#1a1414;color:#e8dcc8;border:1px solid #4a3a30;border-radius:6px;font:600 16px monospace;letter-spacing:1px"></div>
+   <div class="row"><button class="btn" id="acctCodeGo" type="button">로그인</button><button class="btn ghost" data-acctp="login" type="button">아이디로 로그인</button></div></div>
   <p class="sub" id="acctMsg" aria-live="polite"></p>
-  <div class="row"><button class="btn" id="acctGo" type="button">로그인</button><button class="btn ghost" id="acctCancel" type="button">취소</button></div></div>
   <div id="acctImp" style="display:none"><p id="acctImpTxt"></p><div class="row"><button class="btn" id="acctKeep" type="button">가져가기</button><button class="btn ghost" id="acctNew" type="button">처음부터 시작</button></div></div>
 </div></div>
 <div class="ov" id="altarOv"><div class="slab">

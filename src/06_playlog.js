@@ -47,7 +47,7 @@ async function plogFlush(){
  if(plogBusy||!plogCanSend()||!plogPending())return;plogBusy=true;plogSt('플레이 기록을 보내는 중…');let ok=0,fail=0;
  for(const R of PLOG.runs){const k=plogEnds(R);if(k<=(R.sentK||0))continue;
   const own=ACCT.a&&R.tid===ACCT.a.tid;
-  try{const r=await fetch(PLOG_URL,{method:'POST',body:JSON.stringify({game:'abyss-rune',tid:R.tid||plogTid(),code:own?ACCT.a.code:undefined,run:R})});const j=await r.json();
+  try{const r=await fetch(PLOG_URL,{method:'POST',body:JSON.stringify(Object.assign({game:'abyss-rune',tid:R.tid||plogTid(),run:R},own?acctCred():{}))});const j=await r.json();
    if(!j||!j.ok)throw new Error(j&&j.err||'응답 오류');R.sentK=k;ok++;plogSave();}
   catch(e){fail++;logErr('plogFlush',e);}}
  plogBusy=false;plogSt(fail?'기록 전송에 실패했습니다 · 다음 판에 다시 보냅니다':ok?'플레이 기록을 보냈습니다 · 테스트 감사합니다':'');
@@ -62,14 +62,16 @@ function plogFeedback(rate,text){const R=PLOG.last;if(!R)return false;R.fb={r:ra
  R.sentK=Math.min(R.sentK||0,plogEnds(R)-1);plogSave();plogFlush();return true;}
 function plogClear(){PLOG.runs=PLOG.cur?[PLOG.cur]:[];if(PLOG.cur)PLOG.cur.ev=PLOG.cur.ev.slice(-1);plogSave();}
 
-/* v0.10.30 테스터 계정: 시트 testers 탭에서 발급한 코드로 로그인하면 룬 제단 진행(영혼석·강화·도감·자동 합성/분해 설정)을
-   수신 웹앱 saves 탭에 저장하고, 다른 기기에서 같은 코드로 들어오면 이어서 한다. 화면·소리 같은 기기 설정은 기기마다 따로 둔다.
-   로그인 전(게스트) 진행은 abyss_meta_guest에 보관했다가 로그아웃하면 되돌린다. 판 기록은 테스터 ID(TS-NN)로 쌓인다.
-   같은 코드로 두 기기에서 동시에 하면 마지막에 저장한 쪽이 남는다 */
-const ACCT={key:'abyss_acct',a:null,t:0,busy:false,last:'',pend:null};
-try{const a=store.get(ACCT.key,null);if(a&&a.code&&a.tid)ACCT.a=a;}catch(e){}
+/* v0.10.30 테스터 계정 → v0.10.31 가입 신청·승인: 게임에서 아이디·비밀번호·닉네임으로 가입 신청 → 운영자가 시트 testers 탭에서 '승인' →
+   로그인하면 룬 제단 진행(영혼석·강화·도감·자동 합성/분해 설정)을 수신 웹앱 saves 탭에 저장하고 다른 기기에서 이어 한다.
+   로그인하면 서버가 기기 토큰을 주고 이 기기는 토큰만 보관한다(비밀번호는 저장하지 않음). 운영자가 발급한 초대 코드로도 로그인할 수 있다.
+   화면·소리 같은 기기 설정은 기기마다 따로 둔다. 로그인 전(게스트) 진행은 abyss_meta_guest에 보관했다가 로그아웃하면 되돌린다.
+   같은 계정으로 두 기기에서 동시에 하면 마지막에 저장한 쪽이 남는다 */
+const ACCT={key:'abyss_acct',a:null,t:0,busy:false,last:'',pane:'login'};
+try{const a=store.get(ACCT.key,null);if(a&&(a.code||a.tok)&&a.tid)ACCT.a=a;}catch(e){}
 const acctOnline=()=>typeof fetch==='function'&&!!PLOG_URL&&(plogOnline()||!!window.__ACCT_TEST);
 const acctNorm=c=>String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/^RUNE/,'').slice(0,16);
+const acctCred=()=>ACCT.a?(ACCT.a.tok?{tok:ACCT.a.tok}:{code:ACCT.a.code}):{};
 const ACCT_SET=['syn','salv','gearMode','autoV'];
 /* 판 기록용 룬 제단 요약: 올린 룬만 '전투3·생명2' */
 function runeStr(){try{return META.filter(m=>meta.up[m.id]>0).map(m=>m.name.replace(/의 룬$/,'')+meta.up[m.id]).join('·');}catch(e){return'';}}
@@ -92,51 +94,82 @@ async function acctPush(){
  if(!ACCT.a||!acctOnline())return;if(ACCT.busy){ACCT.t=setTimeout(acctPush,3000);return;}
  const pack=acctPack(),txt=JSON.stringify(pack);if(txt===ACCT.last&&!ACCT.a.dirty)return;
  ACCT.busy=true;acctUI('저장 중…');
- try{const j=await acctCall({act:'save',code:ACCT.a.code,v:gameVer(),save:pack});
+ try{const j=await acctCall(Object.assign({act:'save',v:gameVer(),save:pack},acctCred()));
   if(!j||!j.ok)throw new Error(j&&j.err||'응답 오류');
   ACCT.last=txt;if(ACCT.a){ACCT.a.at=j.at||'';ACCT.a.dirty=0;acctKeep();}acctUI();}
- catch(e){logErr('acctPush',e);acctUI(e&&e.message==='off'?'코드가 정지되어 저장하지 못했습니다':'저장 실패 · 다음 변경 때 다시 저장합니다');}
+ catch(e){logErr('acctPush',e);const m=e&&e.message;acctUI(m==='off'?'계정이 정지되어 저장하지 못했습니다':m==='tok'?'로그인이 풀렸습니다 · 다시 로그인해 주세요':'저장 실패 · 다음 변경 때 다시 저장합니다');}
  ACCT.busy=false;
 }
 /* 탭을 닫거나 다른 창으로 갈 때 남은 저장을 바로 보낸다 */
 addEventListener('visibilitychange',()=>{if(document.visibilityState!=='hidden'||!ACCT.a||!ACCT.a.dirty||!acctOnline())return;
- try{clearTimeout(ACCT.t);navigator.sendBeacon(PLOG_URL,JSON.stringify({game:'abyss-rune',act:'save',code:ACCT.a.code,v:gameVer(),save:acctPack()}));}catch(e){}});
-const ACCT_ERR={code:'코드를 다시 확인해 주세요',off:'정지된 코드입니다 · 운영자에게 문의해 주세요',busy:'잠시 뒤 다시 시도해 주세요',format:'서버가 아직 새 버전이 아닙니다(운영자 확인 필요)',size:'저장할 내용이 너무 큽니다'};
-async function acctLogin(code){
- const k=acctNorm(code),msg=$('acctMsg');
- if(k.length<6){msg.textContent='코드 8자리를 입력해 주세요';return;}
- if(!acctOnline()){msg.textContent='배포된 게임 주소에서만 로그인할 수 있습니다';return;}
- msg.textContent='확인 중…';$('acctGo').disabled=true;
- try{const j=await acctCall({act:'login',code:k});
-  if(!j||!j.ok){msg.textContent=ACCT_ERR[j&&j.err]||'로그인하지 못했습니다';return;}
+ try{clearTimeout(ACCT.t);navigator.sendBeacon(PLOG_URL,JSON.stringify(Object.assign({game:'abyss-rune',act:'save',v:gameVer(),save:acctPack()},acctCred())));}catch(e){}});
+const ACCT_ERR={code:'코드를 다시 확인해 주세요',tok:'로그인이 풀렸습니다 · 다시 로그인해 주세요',off:'사용이 정지된 계정입니다 · 운영자에게 문의해 주세요',
+ wait:'아직 승인 대기 중입니다 · 운영자가 승인하면 로그인할 수 있어요',badpw:'아이디 또는 비밀번호가 맞지 않습니다',lock:'비밀번호를 여러 번 틀렸습니다 · 10분 뒤 다시 시도해 주세요',
+ busy:'잠시 뒤 다시 시도해 주세요',uid:'아이디는 영문 소문자·숫자·밑줄(_) 4~16자입니다',pw:'비밀번호는 6~64자입니다',nick:'닉네임은 1~12자입니다',
+ uid_taken:'이미 쓰는 아이디입니다',nick_taken:'이미 쓰는 닉네임입니다',full:'지금은 가입 신청을 받을 수 없습니다 · 운영자에게 문의해 주세요',
+ format:'서버가 아직 새 버전이 아닙니다(운영자 확인 필요)',size:'저장할 내용이 너무 큽니다'};
+const acctMsg=t=>{const m=$('acctMsg');if(m)m.textContent=t||'';};
+function acctPane(k){ACCT.pane=k;for(const p of['login','sign','code'])$('acctP_'+p).style.display=p===k?'':'none';$('acctImp').style.display='none';acctMsg('');
+ const f={login:'acctUid',sign:'acctSUid',code:'acctCode'}[k];setTimeout(()=>{try{$(f).focus();}catch(_){}},30);}
+function acctBusy(b){document.querySelectorAll('#acctOv .btn').forEach(x=>x.disabled=b);}
+async function acctSignup(){
+ const uid=$('acctSUid').value.trim().toLowerCase(),pw=$('acctSPw').value,pw2=$('acctSPw2').value,nick=$('acctSNick').value.trim();
+ if(!/^[a-z0-9_]{4,16}$/.test(uid))return acctMsg(ACCT_ERR.uid);if(pw.length<6||pw.length>64)return acctMsg(ACCT_ERR.pw);
+ if(pw!==pw2)return acctMsg('비밀번호 확인이 다릅니다');if(nick.length<1||nick.length>12)return acctMsg(ACCT_ERR.nick);
+ if(!acctOnline())return acctMsg('배포된 게임 주소에서만 신청할 수 있습니다');
+ acctMsg('신청 중…');acctBusy(true);
+ try{const j=await acctCall({act:'signup',uid,pw,nick});
+  if(!j||!j.ok)return acctMsg(ACCT_ERR[j&&j.err]||'신청하지 못했습니다');
+  $('acctSPw').value=$('acctSPw2').value='';acctPane('login');$('acctUid').value=uid;
+  acctMsg('가입 신청을 보냈습니다 · 운영자가 승인하면 이 아이디로 로그인할 수 있어요');}
+ catch(e){logErr('acctSignup',e);acctMsg('연결하지 못했습니다 · 인터넷을 확인해 주세요');}
+ finally{acctBusy(false);}
+}
+async function acctLogin(mode){
+ let req;
+ if(mode==='code'){const k=acctNorm($('acctCode').value);if(k.length<6)return acctMsg('코드 8자리를 입력해 주세요');req={act:'login',code:k};}
+ else{const uid=$('acctUid').value.trim().toLowerCase(),pw=$('acctPw').value;if(!uid||!pw)return acctMsg('아이디와 비밀번호를 입력해 주세요');req={act:'login',uid,pw};}
+ if(!acctOnline())return acctMsg('배포된 게임 주소에서만 로그인할 수 있습니다');
+ acctMsg('확인 중…');acctBusy(true);
+ try{const j=await acctCall(req);
+  if(!j||!j.ok)return acctMsg(ACCT_ERR[j&&j.err]||'로그인하지 못했습니다');
+  $('acctPw').value='';
   if(!store.get('abyss_meta_guest',null))store.set('abyss_meta_guest',acctPack());
-  ACCT.a={code:k,tid:String(j.tid),name:String(j.name||j.tid),at:j.at||'',dirty:0};acctKeep();ACCT.last='';
-  if(j.save){acctApply(j.save);ACCT.last=JSON.stringify(acctPack());acctDone(`${ACCT.a.name}님, 저장된 진행을 불러왔습니다`);}
-  else if(acctHasProg()){$('acctForm').style.display='none';$('acctImp').style.display='';
-   $('acctImpTxt').textContent=`이 계정에는 아직 저장된 진행이 없습니다. 이 기기의 진행(영혼석 ${meta.souls} · 강화 ${META.reduce((a,m)=>a+(meta.up[m.id]|0),0)}단계)을 가져갈까요?`;}
-  else{acctPush();acctDone(`${ACCT.a.name}님, 환영합니다 · 진행이 이 계정에 저장됩니다`);}
- }catch(e){logErr('acctLogin',e);msg.textContent='연결하지 못했습니다 · 인터넷을 확인해 주세요';}
- finally{$('acctGo').disabled=false;}
+  ACCT.a={tid:String(j.tid),name:String(j.name||j.tid),at:j.at||'',dirty:0};if(j.tok)ACCT.a.tok=String(j.tok);else ACCT.a.code=req.code;acctKeep();ACCT.last='';
+  const hi=j.reset?`새 비밀번호로 설정했습니다 · `:'';
+  if(j.save){acctApply(j.save);ACCT.last=JSON.stringify(acctPack());acctDone(`${hi}${ACCT.a.name}님, 저장된 진행을 불러왔습니다`);}
+  else if(acctHasProg()){for(const p of['login','sign','code'])$('acctP_'+p).style.display='none';$('acctImp').style.display='';acctMsg('');
+   $('acctImpTxt').textContent=`${hi}이 계정에는 아직 저장된 진행이 없습니다. 이 기기의 진행(영혼석 ${meta.souls} · 강화 ${META.reduce((a,m)=>a+(meta.up[m.id]|0),0)}단계)을 가져갈까요?`;}
+  else{acctPush();acctDone(`${hi}${ACCT.a.name}님, 환영합니다 · 진행이 이 계정에 저장됩니다`);}
+ }catch(e){logErr('acctLogin',e);acctMsg('연결하지 못했습니다 · 인터넷을 확인해 주세요');}
+ finally{acctBusy(false);}
 }
 function acctDone(t){hide('acctOv');renderMenu();acctUI();toast(t);}
 function acctImport(keep){if(!ACCT.a)return;if(!keep)acctApply({});ACCT.a.dirty=1;acctPush();acctDone(keep?'이 기기의 진행을 계정으로 가져왔습니다':'새로 시작합니다 · 게스트 진행은 로그아웃하면 돌아옵니다');}
 async function acctLogout(){if(!ACCT.a)return;clearTimeout(ACCT.t);if(ACCT.a.dirty)await acctPush();
+ if(ACCT.a.tok&&acctOnline())acctCall({act:'logout',tok:ACCT.a.tok}).catch(()=>{});
  const g=store.get('abyss_meta_guest',null);acctApply(g||{});store.set('abyss_meta_guest',null);ACCT.a=null;store.set(ACCT.key,null);ACCT.last='';renderMenu();acctUI();toast('로그아웃했습니다 · 게스트 진행으로 돌아왔습니다');}
 /* 다른 기기에서 더 나중에 저장했으면 불러온다(이 기기에 안 보낸 변경이 있으면 이 기기 쪽을 보낸다) */
 async function acctSync(){if(!ACCT.a||!acctOnline())return;if(ACCT.a.dirty){acctPush();return;}
- try{const j=await acctCall({act:'login',code:ACCT.a.code});
-  if(!j||!j.ok){if(j&&(j.err==='off'||j.err==='code'))acctUI('코드가 정지되었거나 바뀌었습니다');return;}
+ try{const j=await acctCall(Object.assign({act:'login'},acctCred()));
+  if(!j||!j.ok){if(j&&ACCT_ERR[j.err])acctUI(j.err==='off'?'계정이 정지되었습니다':j.err==='wait'?'승인 대기 중':'다시 로그인해 주세요');return;}
   if(j.save&&j.at&&j.at!==ACCT.a.at&&typeof state!=='undefined'&&state==='menu'){acctApply(j.save);ACCT.a.at=j.at;acctKeep();ACCT.last=JSON.stringify(acctPack());renderMenu();}
   acctUI();}catch(e){logErr('acctSync',e);}}
 function acctUI(note){const el=$('acctRow');if(!el)return;
  if(!ACCT.a&&!acctOnline()){el.innerHTML='';return;}
- el.innerHTML=ACCT.a?`<span class="sub">테스터 <b>${ACCT.a.name}</b> (${ACCT.a.tid}) · ${note||(ACCT.a.dirty?'저장 대기':'진행 저장됨')}</span><button class="btn ghost" id="acctOut" type="button">로그아웃</button>`
-  :`<span class="sub">게스트로 플레이 중${note?' · '+note:''}</span><button class="btn ghost" id="acctBtn" type="button">테스터 로그인</button>`;}
+ const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+ el.innerHTML=ACCT.a?`<span class="sub">테스터 <b>${esc(ACCT.a.name)}</b> (${esc(ACCT.a.tid)}) · ${note||(ACCT.a.dirty?'저장 대기':'진행 저장됨')}</span><button class="btn ghost" id="acctOut" type="button">로그아웃</button>`
+  :`<span class="sub">게스트로 플레이 중${note?' · '+note:''}</span><button class="btn ghost" id="acctBtn" type="button">테스터 로그인 · 가입 신청</button>`;}
 document.addEventListener('click',e=>{const t=e.target;
- if(t.closest('#acctBtn')){$('acctForm').style.display='';$('acctImp').style.display='none';$('acctMsg').textContent='';$('acctCode').value='';show('acctOv');setTimeout(()=>{try{$('acctCode').focus();}catch(_){}},30);}
+ if(t.closest('#acctBtn')){acctPane('login');show('acctOv');}
  else if(t.closest('#acctOut'))acctLogout();
- else if(t.closest('#acctGo'))acctLogin($('acctCode').value);
- else if(t.closest('#acctCancel'))hide('acctOv');
+ else if(t.closest('#acctGo'))acctLogin('pw');
+ else if(t.closest('#acctCodeGo'))acctLogin('code');
+ else if(t.closest('#acctSignGo'))acctSignup();
+ else if(t.closest('[data-acctp]'))acctPane(t.closest('[data-acctp]').dataset.acctp);
+ else if(t.closest('.acctCancel'))hide('acctOv');
  else if(t.closest('#acctKeep'))acctImport(true);
  else if(t.closest('#acctNew'))acctImport(false);});
-setTimeout(()=>{try{const c=$('acctCode');c.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')acctLogin(c.value);if(e.key==='Escape')hide('acctOv');});acctUI();acctSync();}catch(e){logErr('acctInit',e);}},0);
+setTimeout(()=>{try{document.querySelectorAll('#acctOv input').forEach(c=>c.addEventListener('keydown',e=>{e.stopPropagation();
+  if(e.key==='Enter'){ACCT.pane==='sign'?acctSignup():acctLogin(ACCT.pane==='code'?'code':'pw');}if(e.key==='Escape')hide('acctOv');}));
+ acctUI();acctSync();}catch(e){logErr('acctInit',e);}},0);

@@ -7,6 +7,9 @@
  *  - feedback : 결과 화면 별점·한 줄 의견
  *  - 드라이브 'abyss-rune-playlog' 폴더 : 판 전체 기록(JSON)
  *  - testers  : (v0.10.30) 테스터 코드 발급표. 코드 · 테스터 ID(TS-01) · 이름(기호) · 상태(활성/정지) — 시트에서 직접 추가·정지
+ *               (v0.10.31) 게임에서 가입 신청(아이디·비밀번호·닉네임) → 상태 '대기' 줄 생성 → 운영자가 '승인'으로 바꾸면 로그인 가능
+ *               상태: 활성(코드 발급)·승인 = 사용 가능 / 대기 = 승인 전 / 정지 = 막음 / 초기화 = 다음 로그인 때 새 비밀번호로 설정
+ *               비밀번호는 해시(솔트+SHA-256 반복)로만 저장하고, 로그인하면 기기별 토큰을 준다(토큰도 해시로 저장, 계정당 최근 5개)
  *  - saves    : (v0.10.30) 테스터별 룬 제단 진행(영혼석·강화·도감·자동 정리 설정). 로그인한 본인에게만 돌려준다
  * 이름·연락처는 받지 않는다. 게스트는 무작위 ID(T-XXXXXX), 코드로 로그인한 테스터는 테스터 ID(TS-NN)로 구분한다.
  *
@@ -27,11 +30,15 @@ const TABS = {
   bosses: ['받은 시각', '테스터', '판 ID', '버전', '직업', '무기', '사건', '보스', '종류', '시간(초)', '막', '레벨',
     '처치 시간(초)', '남은 체력(%)'],
   feedback: ['받은 시각', '테스터', '판 ID', '버전', '직업', '무기', '결과', '시간(초)', '별점', '의견'],
-  testers: ['코드', '테스터 ID', '이름(기호)', '상태', '발급일', '마지막 접속', '판 수', '메모'],
+  testers: ['코드', '테스터 ID', '이름(기호)', '상태', '발급일', '마지막 접속', '판 수', '메모', '아이디', '비밀번호(해시)', '로그인 토큰(해시)'],
   saves: ['테스터 ID', '저장 시각', '버전', '영혼석', '강화 합계', '저장 내용']
 };
 const SAVE_MAX = 45000;  // 시트 칸 하나 한도(50,000자) 안쪽
-const FAIL_MAX = 40;     // 10분 동안 틀린 코드가 이만큼 쌓이면 로그인을 잠시 막는다(코드 맞히기 방지)
+const FAIL_MAX = 40;     // 10분 동안 틀린 코드·비밀번호가 이만큼 쌓이면 로그인을 잠시 막는다(맞히기 방지)
+const PW_FAIL_MAX = 5;   // 아이디 하나에 10분 동안 비밀번호를 이만큼 틀리면 그 아이디만 잠시 막는다
+const SIGNUP_MAX = 10;   // 10분 동안 가입 신청 최대 수(도배 방지)
+const PENDING_MAX = 30;  // 승인 대기 줄이 이만큼 쌓이면 신청을 받지 않는다
+const PW_ITER = 300;     // 비밀번호 해시 반복 횟수
 const C_EV = TABS.runs.indexOf('사건 수') + 1;   // 지난번에 처리한 사건 수(이후 사건만 picks·bosses에 추가)
 const C_RATE = TABS.runs.indexOf('별점') + 1;  // 별점·의견이 이미 있으면 feedback 탭에 다시 넣지 않음
 
@@ -40,12 +47,12 @@ function doPost(e) {
     const body = (e && e.postData && e.postData.contents) || '';
     if (!body || body.length > MAX_BYTES) return out_({ ok: false, err: 'size' });
     const d = JSON.parse(body), R = d && d.run;
-    if (d && d.game === 'abyss-rune' && (d.act === 'login' || d.act === 'save')) return acct_(d);
+    if (d && d.game === 'abyss-rune' && ['login', 'save', 'signup', 'logout'].indexOf(d.act) >= 0) return acct_(d);
     if (!d || d.game !== 'abyss-rune' || !R || !R.id || !Array.isArray(R.ev)) return out_({ ok: false, err: 'format' });
     let tid = String(d.tid || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 12) || 'unknown';
     // 테스터 ID(TS-)는 맞는 코드가 함께 와야만 쓴다(코드 없이 남의 ID로 기록하는 것 방지)
-    const T = d.code ? findTester_(d.code) : null;
-    if (T && !T.off) tid = T.tid;
+    const T = (d.code || d.tok) ? findTester_(d) : null;
+    if (T && T.ok) tid = T.tid;
     else if (/^TS-/i.test(tid)) tid = ('X' + tid).slice(0, 12);
     const id = String(R.id).replace(/[^A-Za-z0-9]/g, '').slice(0, 16);
 
@@ -65,7 +72,7 @@ function doPost(e) {
       const S = summary_(now, tid, id, R, url);
       if (at > 0) runs.getRange(at, 1, 1, S.row.length).setValues([S.row]);
       else runs.appendRow(S.row);
-      if (T && !T.off) {
+      if (T && T.ok) {
         T.sh.getRange(T.row, 6).setValue(now);
         if (at <= 0) T.sh.getRange(T.row, 7).setValue((Number(T.sh.getRange(T.row, 7).getValue()) || 0) + 1);
       }
@@ -169,22 +176,53 @@ function saveRaw_(name, body) {
   return folder.createFile(name, body, 'application/json').getUrl();
 }
 
-/* ===== v0.10.30 테스터 계정 ===== */
+/* ===== v0.10.30 테스터 계정 · v0.10.31 가입 신청·승인 ===== */
 /** 코드 표기 차이(소문자·띄어쓰기·하이픈·앞의 RUNE)는 무시하고 비교한다 */
 function normCode_(c) { return String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^RUNE/, '').slice(0, 16); }
+function normUid_(u) { return String(u || '').trim().toLowerCase(); }
+const NCOL = 11; // testers 탭 열 수
 
-function findTester_(code) {
-  const k = normCode_(code);
-  if (k.length < 6) return null;
+function sha_(t) {
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(t), Utilities.Charset.UTF_8)
+    .map(b => ((b + 256) % 256).toString(16).padStart(2, '0')).join('');
+}
+function pwHash_(pw, salt) {
+  let h = sha_(salt + ':' + pw);
+  for (let i = 0; i < PW_ITER; i++) h = sha_(h + salt);
+  return 'v1$' + salt + '$' + h;
+}
+function pwOk_(pw, stored) {
+  const p = String(stored || '').split('$');
+  return p.length === 3 && pwHash_(pw, p[1]) === String(stored);
+}
+function newToken_() { return (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, ''); }
+
+function testerRows_() {
   const sh = sheet_('testers');
   const n = sh.getLastRow() - 1;
-  if (n <= 0) return null;
-  const v = sh.getRange(2, 1, n, 4).getValues();
-  for (let i = 0; i < n; i++) {
-    if (normCode_(v[i][0]) === k && String(v[i][1]).trim()) {
-      return { sh: sh, row: i + 2, tid: String(v[i][1]).trim().slice(0, 12), name: String(v[i][2] || v[i][1]).slice(0, 20),
-        off: String(v[i][3]).trim() === '정지' };
+  return { sh: sh, v: n > 0 ? sh.getRange(2, 1, n, NCOL).getValues() : [] };
+}
+function testerAt_(sh, v, i) {
+  const st = String(v[i][3]).trim();
+  return { sh: sh, row: i + 2, tid: String(v[i][1]).trim().slice(0, 12), name: String(v[i][2] || v[i][1]).slice(0, 20), st: st,
+    off: st === '정지', wait: st === '대기', reset: st === '초기화', ok: st !== '정지' && st !== '대기',
+    uid: normUid_(v[i][8]), pw: String(v[i][9] || ''), tok: String(v[i][10] || '') };
+}
+/** 코드(초대) 또는 기기 토큰으로 테스터 찾기. 문자열을 주면 코드로 본다 */
+function findTester_(d) {
+  if (typeof d === 'string') d = { code: d };
+  const R = testerRows_();
+  if (d && d.tok) {
+    const h = sha_(String(d.tok).slice(0, 80));
+    for (let i = 0; i < R.v.length; i++) {
+      if (String(R.v[i][1]).trim() && String(R.v[i][10] || '').split(',').indexOf(h) >= 0) return testerAt_(R.sh, R.v, i);
     }
+    return null;
+  }
+  const k = normCode_(d && d.code);
+  if (k.length < 6) return null;
+  for (let i = 0; i < R.v.length; i++) {
+    if (normCode_(R.v[i][0]) === k && String(R.v[i][1]).trim()) return testerAt_(R.sh, R.v, i);
   }
   return null;
 }
@@ -196,8 +234,73 @@ function findSave_(sh, tid) {
   for (let i = 0; i < n; i++) if (String(v[i][0]) === tid) return i + 2;
   return -1;
 }
+function loadSave_(tid) {
+  const sv = sheet_('saves');
+  const at = findSave_(sv, tid);
+  if (at <= 0) return { save: null, at: '' };
+  const v = sv.getRange(at, 1, 1, 6).getValues()[0];
+  let save = null;
+  try { save = JSON.parse(String(v[5] || '')); } catch (e) { save = null; }
+  return { save: save, at: v[1] instanceof Date ? v[1].toISOString() : String(v[1] || '') };
+}
+function addToken_(T) {
+  const tok = newToken_();
+  const list = [sha_(tok)].concat(T.tok ? T.tok.split(',') : []).filter(String).slice(0, 5);
+  T.sh.getRange(T.row, 11).setValue(list.join(','));
+  return tok;
+}
 
-/** login: 코드 확인 후 본인 저장만 돌려준다 / save: 본인 저장을 덮어쓴다(마지막 저장이 이김) */
+/** 가입 신청: 상태 '대기' 줄을 만든다. 승인은 운영자가 시트에서 상태를 '승인'으로 바꿔서 한다 */
+function signup_(d, cache) {
+  const n = Number(cache.get('su_cnt') || 0);
+  if (n >= SIGNUP_MAX) return { ok: false, err: 'busy' };
+  const uid = normUid_(d.uid), pw = String(d.pw || ''), nick = String(d.nick || '').replace(/[<>"'`\\]/g, '').trim();
+  if (!/^[a-z0-9_]{4,16}$/.test(uid)) return { ok: false, err: 'uid' };
+  if (pw.length < 6 || pw.length > 64) return { ok: false, err: 'pw' };
+  if (nick.length < 1 || nick.length > 12 || /^[=+\-@]/.test(nick)) return { ok: false, err: 'nick' };
+  const R = testerRows_();
+  let pend = 0, maxNo = 0;
+  for (let i = 0; i < R.v.length; i++) {
+    const r = R.v[i];
+    if (normUid_(r[8]) === uid) return { ok: false, err: 'uid_taken' };
+    if (String(r[2]).trim().toLowerCase() === nick.toLowerCase()) return { ok: false, err: 'nick_taken' };
+    if (String(r[3]).trim() === '대기') pend++;
+    const m = /^TS-(\d+)$/.exec(String(r[1]).trim());
+    if (m) maxNo = Math.max(maxNo, Number(m[1]));
+  }
+  if (pend >= PENDING_MAX) return { ok: false, err: 'full' };
+  const tid = 'TS-' + String(maxNo + 1).padStart(2, '0');
+  R.sh.appendRow(['', tid, nick, '대기', new Date(), '', 0, '가입 신청', uid, pwHash_(pw, Utilities.getUuid().replace(/-/g, '').slice(0, 16)), '']);
+  cache.put('su_cnt', String(n + 1), 600);
+  return { ok: true, tid: tid };
+}
+
+/** 아이디·비밀번호 로그인 → 기기 토큰 발급. 상태 '초기화'면 이번에 넣은 비밀번호로 새로 정한다 */
+function pwLogin_(d, cache, fails) {
+  const uid = normUid_(d.uid), pw = String(d.pw || '');
+  const fk = 'pf_' + uid.slice(0, 20);
+  const pf = Number(cache.get(fk) || 0);
+  if (pf >= PW_FAIL_MAX) return { ok: false, err: 'lock' };
+  const bad = () => { cache.put(fk, String(pf + 1), 600); cache.put('acct_fail', String(fails + 1), 600); return { ok: false, err: 'badpw' }; };
+  if (!uid || pw.length < 1 || pw.length > 64) return bad();
+  const R = testerRows_();
+  let T = null;
+  for (let i = 0; i < R.v.length; i++) if (normUid_(R.v[i][8]) === uid && String(R.v[i][1]).trim()) { T = testerAt_(R.sh, R.v, i); break; }
+  if (!T) return bad();
+  let reset = false;
+  if (T.reset) {
+    if (pw.length < 6) return { ok: false, err: 'pw' };
+    T.sh.getRange(T.row, 4).setValue('승인');
+    T.sh.getRange(T.row, 10, 1, 2).setValues([[pwHash_(pw, Utilities.getUuid().replace(/-/g, '').slice(0, 16)), '']]);
+    T.tok = ''; T.ok = true; reset = true;
+  } else if (!pwOk_(pw, T.pw)) return bad();
+  if (T.wait) return { ok: false, err: 'wait' };
+  if (T.off) return { ok: false, err: 'off' };
+  cache.put(fk, '0', 1);
+  return { ok: true, T: T, tok: addToken_(T), reset: reset };
+}
+
+/** login: 본인 저장만 돌려준다 / save: 본인 저장을 덮어쓴다(마지막 저장이 이김) / signup / logout(이 기기 토큰 삭제) */
 function acct_(d) {
   const cache = CacheService.getScriptCache();
   const fails = Number(cache.get('acct_fail') || 0);
@@ -205,21 +308,28 @@ function acct_(d) {
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
-    const T = findTester_(d.code);
-    if (!T) { cache.put('acct_fail', String(fails + 1), 600); return out_({ ok: false, err: 'code' }); }
-    if (T.off) return out_({ ok: false, err: 'off' });
+    if (d.act === 'signup') return out_(signup_(d, cache));
+    let T = null, tok = '', reset = false;
+    if (d.act === 'login' && d.uid) {
+      const r = pwLogin_(d, cache, fails);
+      if (!r.ok) return out_(r);
+      T = r.T; tok = r.tok; reset = r.reset;
+    } else {
+      T = findTester_(d);
+      if (!T) { cache.put('acct_fail', String(fails + 1), 600); return out_({ ok: false, err: d.tok ? 'tok' : 'code' }); }
+      if (d.act === 'logout') {
+        const h = sha_(String(d.tok || '').slice(0, 80));
+        T.sh.getRange(T.row, 11).setValue(T.tok.split(',').filter(x => x && x !== h).join(','));
+        return out_({ ok: true });
+      }
+      if (T.off) return out_({ ok: false, err: 'off' });
+      if (T.wait) return out_({ ok: false, err: 'wait' });
+    }
     const now = new Date();
     T.sh.getRange(T.row, 6).setValue(now);
-    const sv = sheet_('saves');
-    const at = findSave_(sv, T.tid);
     if (d.act === 'login') {
-      let save = null, ts = '';
-      if (at > 0) {
-        const v = sv.getRange(at, 1, 1, 6).getValues()[0];
-        ts = v[1] instanceof Date ? v[1].toISOString() : String(v[1] || '');
-        try { save = JSON.parse(String(v[5] || '')); } catch (e) { save = null; }
-      }
-      return out_({ ok: true, tid: T.tid, name: T.name, save: save, at: ts });
+      const L = loadSave_(T.tid);
+      return out_({ ok: true, tid: T.tid, name: T.name, save: L.save, at: L.at, tok: tok || undefined, reset: reset || undefined });
     }
     const s = d.save;
     if (!s || typeof s !== 'object' || Array.isArray(s)) return out_({ ok: false, err: 'format' });
@@ -227,6 +337,8 @@ function acct_(d) {
     if (txt.length > SAVE_MAX) return out_({ ok: false, err: 'size' });
     let up = 0;
     if (s.up && typeof s.up === 'object') Object.keys(s.up).forEach(k => { up += Number(s.up[k]) || 0; });
+    const sv = sheet_('saves');
+    const at = findSave_(sv, T.tid);
     const row = [T.tid, now, s_(d.v), num_(s.souls), up, txt];
     if (at > 0) sv.getRange(at, 1, 1, 6).setValues([row]);
     else sv.appendRow(row);
