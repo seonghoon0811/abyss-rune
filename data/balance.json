@@ -371,5 +371,12 @@
    "combo",
    "chain"
   ]
+ },
+ "ELITE_BAR": {
+  "k": 0.35,
+  "hpCut": 0.25,
+  "stun": 1.2,
+  "vuln": 3,
+  "champ": true
  }
 }

@@ -13,7 +13,7 @@ function spawnEnemy(type,elite,x,y){
  else if(!(S.act===1&&S.stage<=2)){e.hp*=MOB_ROLE.mHp;e.maxHp*=MOB_ROLE.mHp;e.dmg*=MOB_ROLE.mDmg;e.arm=MOB_ROLE.mArm;}/* v0.9.79 근접 몹 상향 · v0.9.82 1막 1~2스테이지는 제외(처음 하는 사람 바닥선) */
  if(meta.set.q===0){e.hp*=1.5;e.maxHp*=1.5;}
  if(S.campK>0){const c=S.campK;e.campSp=c>=.5;e.xp=Math.round(e.xp*Math.max(0,1-c));e.hp=e.maxHp=e.hp*(1+c*.8);e.dmg*=1+c*.5;e.spd*=1+c*.15;}
- if(elite){e.elite=true;e.r*=1.6;e.hp=e.maxHp=hp*(T.r>=22?ELITE_HP.big:ELITE_HP.elite);e.dmg*=1.5;e.spd*=1.15;e.xp*=4;e.name=pick(ELITE_PRE)+' '+T.n;}
+ if(elite){e.elite=true;e.r*=1.6;e.hp=e.maxHp=hp*(T.r>=22?ELITE_HP.big:ELITE_HP.elite);e.dmg*=1.5;e.spd*=1.15;e.xp*=4;e.name=pick(ELITE_PRE)+' '+T.n;giveBar(e);}
  if(!T.fly&&!T.ghost)resolve(e,e.r);
  S.enemies.push(e);return e;
 }
@@ -44,6 +44,7 @@ const NAMED_DESC={summon:'부하 소환',nova:'사방 탄막',blink:'순간이�
 function spawnNamed(){const A=actInfo(),L=NAMED[A.th]||NAMED.grave,[nm,ab]=L[(S.act+Math.max(0,NAMED_ST.indexOf(S.stage)))%L.length];
  const pool=A.pool.filter(p=>st10()>=p[0]&&!ETYPES[p[1]].pack&&!ETYPES[p[1]].split),t=(pool.length?pick(pool):A.pool[0])[1];
  const o=offSpot(Math.hypot(VW,VH)/2+60),e=spawnEnemy(t,true,o.x,o.y);
+ if(e.barMax){e.maxHp/=1-ELITE_BAR.hpCut;e.bar=e.barMax=0;}/* 네임드는 정예 보호막 없음 */
  e.named=ab;e.name=nm;e.r=ETYPES[t].r*NAMED_K.r;e.hp=e.maxHp=e.maxHp/(ETYPES[t].r>=22?ELITE_HP.big:ELITE_HP.elite)*NAMED_K.hp;e.dmg*=NAMED_K.dmg/1.5;e.xp*=2;e.abT=3;e.kbRes=.2;
  for(let i=0;i<6;i++)spawnEnemy(t,false,o.x+rand(-60,60),o.y+rand(-60,60));
  setBanner(`네임드 · ${nm} (${NAMED_DESC[ab]})`);SFX('boss');return e;}
@@ -71,7 +72,7 @@ function spawnBoss(mid,guard){
 function runEvent(k){
  if(k==='ring'||k==='ring2'){const n=k==='ring'?32:48,t=fastType();for(let i=0;i<n;i++){const a=i*TAU/n;spawnEnemy(t,false,P.x+Math.cos(a)*520,P.y+Math.sin(a)*520);}setBanner('망자의 무리가 포위합니다');}
  else if(k==='elites'){const n=S.stage>=4?3:2;for(let i=0;i<n;i++)spawnElitePack();setBanner('정예 무리 출현');}
- else{const c=spawnEnemy(pick(['brute','golem']),true);c.hp=c.maxHp=c.maxHp*(ETYPES[c.type].r>=22?ELITE_HP.bigChamp:ELITE_HP.champ);c.r*=1.2;c.champ=true;c.name='챔피언 '+ETYPES[c.type].n;spawnPack(pickType(),28);setBanner('챔피언 출현');}
+ else{const c=spawnEnemy(pick(['brute','golem']),true);c.hp=c.maxHp=c.maxHp*(ETYPES[c.type].r>=22?ELITE_HP.bigChamp:ELITE_HP.champ);c.r*=1.2;c.champ=true;giveBar(c);c.name='챔피언 '+ETYPES[c.type].n;spawnPack(pickType(),28);setBanner('챔피언 출현');}
 }
 function spawnLogic(dt){
  if(S.gather)return;

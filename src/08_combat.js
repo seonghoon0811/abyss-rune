@@ -21,16 +21,23 @@ const ST_EL={
 };
 const ST_DESC={fire:'25% 확률 화상 — 3초 동안 피해의 40% 추가',poison:'30% 확률 중독 — 4초 동안 피해의 40%, 최대 5중첩',dark:'12% 확률 파멸 — 2초 뒤 같은 피해가 한 번 더',holy:'25% 확률 약화 — 3초 동안 그 적의 몸통 피해 -30%',arcane:'20% 확률 취약 — 2초 동안 받는 피해 +30%',ice:'20% 확률 둔화 1초',light:'12% 확률 감전 — 0.25초 경직(보스 제외)',blood:'25% 확률 출혈 — 2초 동안 피해의 50%',phys:'10% 확률 강타 — 그 한 번의 피해 +50%'};
 const stEl=()=>{const w=CUR_SRC&&WEAPONS[CUR_SRC];return w&&w.type!=='rupture'?skillTags(w)[1]:null;};/* 출혈을 터뜨리는 스킬은 자기 출혈을 다시 쌓지 않게 */
+const ELITE_BAR=BALANCE.ELITE_BAR;
+function giveBar(e){const B=ELITE_BAR,full=e.barMax?e.maxHp/(1-B.hpCut):e.maxHp;e.barMax=full*B.k;e.bar=e.barMax;e.hp=e.maxHp=full*(1-B.hpCut);}/* 체력 일부(hpCut)를 보호막(k)으로 바꿈. 다시 불러도 한 번만 적용 */
+function barBreak(e){e.bar=0;e.barBrk=S.t;e.freezeT=Math.max(e.freezeT,ELITE_BAR.stun);e.vulnT=Math.max(e.vulnT||0,S.t+ELITE_BAR.vuln);e.flash=.25;
+ S.fx.push({k:'ring',x:e.x,y:e.y,R:e.r*3,life:.45,max:.45,color:'#9fe0ff'});burst(e.x,e.y,'#bfefff',16);S.hs=Math.max(S.hs||0,.05);SFX('ice');
+ if(S.nums.length<150)S.nums.push({x:e.x,y:e.y-(e._H||e.r*3)-18,v:'보호막 파괴',life:.95,dc:'#9fe0ff'});}
 function hit(e,base,o={}){if(S.arena&&!e.boss){const A=S.arena;if((e.x-A.x)**2+(e.y-A.y)**2>A.R*A.R)return false;}/* v0.9.48 경계 밖 적은 공격 불가 */
  if(e.dead)return;
  const st=P.stats,T=ETYPES[e.type]||{};let d=base*st.dmg*BAL.pdmg*(1+(P.lvl-1)*BAL.lvl)*rand(.9,1.1);if(e.boss||e.named)d*=(BOSS_WT[P.wtype]||1)*clsK().boss;if(e.vulnT>S.t)d*=1.3;SFX('hit');const crit=Math.random()<st.crit;if(crit)d*=st.critMul;
  if(T.armor)d*=T.armor;if(e.arm)d*=e.arm;
  const _el=stEl(),_se=_el&&ST_EL[_el];if(_se&&!_se.f&&Math.random()<_se.p)d*=1.5;
- e.hp-=d;e.flash=.08;if(_se&&_se.f&&Math.random()<_se.p)_se.f(e,d);
- if(o.kb&&!e.boss){const sx=o.fx??P.x,sy=o.fy??P.y,dx=e.x-sx,dy=e.y-sy,l=Math.hypot(dx,dy)||1,k=o.kb*(e.named?CC_RES.kb:e.elite?.35:1)*(T.kbRes||1);e.kbx+=dx/l*k;e.kby+=dy/l*k;}
- if(o.slow)e.slowT=Math.max(e.slowT,o.slow*clsCC()*(e.boss||e.named?CC_RES.dur:1));
+ const _bar=e.bar>0;/* v0.10.7 정예 보호막: 직접 피해를 먼저 막고, 남아 있는 동안 넉백·둔화·빙결·원소 제어 무시 */
+ if(_bar){const ab=Math.min(e.bar,d);e.bar-=ab;e.hp-=d-ab;if(e.bar<=0)barBreak(e);}else e.hp-=d;
+ e.flash=.08;if(!_bar&&_se&&_se.f&&Math.random()<_se.p)_se.f(e,d);
+ if(o.kb&&!e.boss&&!_bar){const sx=o.fx??P.x,sy=o.fy??P.y,dx=e.x-sx,dy=e.y-sy,l=Math.hypot(dx,dy)||1,k=o.kb*(e.named?CC_RES.kb:e.elite?.35:1)*(T.kbRes||1);e.kbx+=dx/l*k;e.kby+=dy/l*k;}
+ if(o.slow&&!_bar)e.slowT=Math.max(e.slowT,o.slow*clsCC()*(e.boss||e.named?CC_RES.dur:1));
  if(o.bleed){e.bleed=Math.max(e.bleed||0,o.bleed);e.bleedT=2;}
- if(o.freeze&&!e.boss)e.freezeT=Math.max(e.freezeT,o.freeze*clsCC()*(e.named?CC_RES.dur:1));
+ if(o.freeze&&!e.boss&&!_bar)e.freezeT=Math.max(e.freezeT,o.freeze*clsCC()*(e.named?CC_RES.dur:1));
  if(meta.set.num===0||(meta.set.num===1&&crit)){const m=e._num;if(m&&m.life>.45&&!crit&&!m.crit){m.v+=Math.round(d);m.life=Math.max(m.life,.62);}else if(S.nums.length<140&&(crit||S.nums.length<90)){const nn={x:e.x+rand(-6,6),y:e.y-(e._H||e.r*3)-6,v:Math.round(d),life:.7,crit};S.nums.push(nn);if(!crit)e._num=nn;}}
  {const sx=o.fx??P.x,sy=o.fy??P.y,ha=Math.atan2(e.y-sy,e.x-sx),hy=e.y-(e._H||e.r*3)*.45;
   if(crit){if(S.hfx<60){S.hfx++;S.fx.push({k:'crit',x:e.x,y:hy,a:ha,life:.3,max:.3,s:e.boss?1.6:1});}if((e.boss||e.elite||d>e.maxHp*.3)&&!(S.hsCD>0)){S.hs=e.boss?.06:.045;S.hsCD=.3;}}

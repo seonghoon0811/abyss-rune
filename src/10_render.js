@@ -435,7 +435,10 @@ function drawEnemy(e){
  {let k=0;const hy=y-H-6;const dot=c=>{ctx.fillStyle=c;ctx.beginPath();ctx.arc(x-12+k*8,hy,3,0,TAU);ctx.fill();k++;};
   if(e.burnT>0)dot('#ff7a2a');if(e.poisT>0)dot('#7ae07a');if(e.weakT>S.t)dot('#fff0a0');if(e.vulnT>S.t)dot('#c9a0ff');if(e.bleedT>0)dot('#ff4060');
   if(e.doomT>0){ctx.strokeStyle='#b07aff';ctx.lineWidth=2;ctx.globalAlpha=.85;ctx.beginPath();ctx.arc(x,y-H*.5,r*(1+e.doomT*.6),0,TAU);ctx.stroke();ctx.globalAlpha=1;}}
- if(e.elite){const w=r*2.4,ty=y-H-8;ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(x-w/2,ty,w,4);ctx.fillStyle=e.named?'#d080ff':e.champ?'#ff9a2e':'#ffd24a';ctx.fillRect(x-w/2,ty,w*Math.max(0,e.hp/e.maxHp),4);ctx.font=font(700,12);ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.8)';ctx.strokeText(e.name,x,ty-5);ctx.fillText(e.name,x,ty-5);}
+ if(e.elite){const w=r*2.4,ty=y-H-8;ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(x-w/2,ty,w,4);ctx.fillStyle=e.named?'#d080ff':e.champ?'#ff9a2e':'#ffd24a';ctx.fillRect(x-w/2,ty,w*Math.max(0,e.hp/e.maxHp),4);const nb=e.bar>0?5:0;
+  if(nb){ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(x-w/2,ty-5,w,4);ctx.fillStyle='#9fe0ff';ctx.fillRect(x-w/2,ty-5,w*e.bar/e.barMax,4);/* v0.10.7 정예 보호막 막대·몸 둘레 막 */
+   const pu=.5+.5*Math.sin(S.t*5+e.ph);ctx.strokeStyle='#bfefff';ctx.lineWidth=2;ctx.globalAlpha=.35+.25*pu;ctx.beginPath();for(let k=0;k<=6;k++){const an=k/6*TAU+S.t*.6,rr=r*1.55;const px=x+Math.cos(an)*rr,py=y-H*.45+Math.sin(an)*rr*.9;k?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.stroke();ctx.globalAlpha=.08+.06*pu;ctx.fillStyle='#9fe0ff';ctx.fill();ctx.globalAlpha=1;}
+  ctx.font=font(700,12);ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.8)';ctx.fillStyle=e.named?'#d080ff':e.champ?'#ff9a2e':'#ffd24a';ctx.strokeText(e.name,x,ty-5-nb);ctx.fillText(e.name,x,ty-5-nb);}
 }
 function drawPlayer(){
  const x=P.x,y=P.y,r=P.r,cls=P.cls;
