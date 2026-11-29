@@ -832,5 +832,28 @@
    "st_frostaura"
   ]
  },
- "ALTAR_T": 90
+ "ALTAR_T": 90,
+ "BEAM_STYLE": {
+  "slash": {
+   "cd": 1.4,
+   "cdx": 1.1,
+   "eff": 1.1,
+   "len": 1.25,
+   "w": 1.5,
+   "delay": 0.25,
+   "life": 0.35,
+   "effx": 0.85
+  },
+  "bolt": {
+   "cd": 0.5,
+   "cdx": 0.4,
+   "eff": 1.0,
+   "life": 0.18,
+   "effx": 0.8
+  },
+  "flow": {
+   "turn": 8,
+   "linger": 0.25
+  }
+ }
 }

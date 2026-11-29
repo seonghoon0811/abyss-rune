@@ -1,3 +1,5 @@
+/* v0.10.40 광선 계열 모양: 대검 참격선 / 활·석궁·쇠뇌 관통탄 / 그 밖(마법사) 줄기 */
+const beamStyle=w=>w.wt==='gsword'?'slash':(w.wt==='bow'||w.wt==='xbow'||w.wt==='arb')?'bolt':'flow';
 /* ================= 전투 ================= */
 /* v0.9.75 원소 상태이상(소울스톤 서바이버의 Burn·Poison·Doom·Weakness·Vulnerable 참고). 지금 피해를 준 스킬(CUR_SRC)의 원소로 확률 적용 */
 let CUR_SRC=null;
@@ -139,10 +141,21 @@ function updateWeapons(dt){
     if(p.pull)query(P.x,P.y,R*1.8,e=>{if(e.boss||e.named)return;const dx=P.x-e.x,dy=P.y-e.y,d=Math.hypot(dx,dy)||1;if(d>R*.6){e.x+=dx/d*p.pull*dt;e.y+=dy/d*p.pull*dt;}});}
    else{s2.t-=dt;if(s2.t<=0&&nearest(P.x,P.y,p.rad*st.area+90)){s2.on=p.dur;s2.t=p.cd*st.cd;}}
    continue;}
-  if(w.type==='beam'){P.ws[id]=(typeof P.ws[id]==='number'?P.ws[id]:0)-dt;if(P.ws[id]<=0){P.ws[id]=p.tick;const L=p.len*st.area,tg=nearest(P.x,P.y,L);
-    if(tg){const a=Math.atan2(tg.y-P.y,tg.x-P.x),cx=Math.cos(a),cy=Math.sin(a),hw=p.w*st.area/2;
-     query(P.x+cx*L/2,P.y+cy*L/2,L/2+hw+40,e=>{const dx=e.x-P.x,dy=e.y-P.y,al=dx*cx+dy*cy,pe=Math.abs(-dx*cy+dy*cx);if(al>0&&al<L+e.r&&pe<hw+e.r){hit(e,p.dmg,{slow:p.slow,freeze:p.freeze});if(p.heal)leech(p.heal);}});
-     S.beams=S.beams.filter(b=>b.id!==id);S.beams.push({id,x:P.x,y:P.y,a,len:L,w:hw*2,life:p.tick*1.6,max:p.tick*1.6,col:w.col});}}
+  /* v0.10.40 광선 컨셉 정리(BALANCE.BEAM_STYLE): 대검 = 예고 뒤 크고 느린 참격선 · 활/석궁/쇠뇌 = 한 발씩 꿰뚫는 화살·볼트 · 마법사 = 끊기지 않고 천천히 돌아가는 줄기
+     초당 피해는 기존과 비슷하게(한 번에 크게 = 기존 틱 피해 × 간격 / 틱 × eff) */
+  if(w.type==='beam'){const sty=beamStyle(w),BS=BALANCE.BEAM_STYLE,C=BS[sty];
+   const lineHit=(a,L,hw,dmg)=>{const cx=Math.cos(a),cy=Math.sin(a);query(P.x+cx*L/2,P.y+cy*L/2,L/2+hw+40,e=>{const dx=e.x-P.x,dy=e.y-P.y,al=dx*cx+dy*cy,pe=Math.abs(-dx*cy+dy*cx);if(al>0&&al<L+e.r&&pe<hw+e.r){hit(e,dmg,{slow:p.slow,freeze:p.freeze});if(p.heal)leech(p.heal);}});};
+   let s=P.ws[id];if(!s||typeof s!=='object')s=P.ws[id]={t:0,a:null,lk:0,pend:null};
+   if(sty==='flow'){const L=p.len*st.area,hw=p.w*st.area/2,tg=nearest(P.x,P.y,L);
+    if(tg){const ta=Math.atan2(tg.y-P.y,tg.x-P.x);if(s.a===null)s.a=ta;else{const d=((ta-s.a)%TAU+TAU*1.5)%TAU-Math.PI,mx=C.turn*dt;s.a+=Math.max(-mx,Math.min(mx,d));}s.lk=C.linger;}else s.lk-=dt;
+    if(s.a!==null&&s.lk>0){s.t-=dt;if(s.t<=0){s.t=p.tick;lineHit(s.a,L,hw,p.dmg);}
+     let bm=S.beams.find(b=>b.id===id);if(!bm){bm={id,sty:'flow',x:P.x,y:P.y,a:s.a,len:L,w:hw*2,life:.2,max:.2,col:w.col};S.beams.push(bm);}bm.a=s.a;bm.len=L;bm.w=hw*2;bm.life=bm.max=.2;}
+    continue;}
+   const L=p.len*st.area*(C.len||1),hw=p.w*st.area/2*(C.w||1),per0=w.tier==='base'?C.cd:C.cdx,dmg=p.dmg/p.tick*per0*(w.tier==='base'?C.eff:(C.effx??C.eff));
+   if(s.pend){s.pend.t-=dt;if(s.pend.t<=0){const a=s.pend.a;s.pend=null;lineHit(a,L,hw,dmg);S.beams.push({id:id+'#',sty:'slash',x:P.x,y:P.y,a,len:L,w:hw*2,life:C.life,max:C.life,col:w.col});S.shake=Math.max(S.shake||0,4);SFX('slash');}continue;}
+   s.t-=dt;if(s.t>0)continue;const tg=nearest(P.x,P.y,L);if(!tg)continue;s.t=per0*st.cd;const a=Math.atan2(tg.y-P.y,tg.x-P.x);
+   if(sty==='slash'){s.pend={t:C.delay,a};S.beams.push({id:id+'~',sty:'tele',x:P.x,y:P.y,a,len:L,w:hw*2,life:C.delay,max:C.delay,col:w.col});}
+   else{lineHit(a,L,hw,dmg);S.beams.push({id:id+'>'+S.t,sty:'bolt',x:P.x,y:P.y,a,len:L,w:Math.max(8,hw*.9),life:C.life,max:C.life,col:w.col,look:w.wt});SFX('bolt');}
    continue;}
   if(P.wt[id]===undefined)P.wt[id]=rand(0,.4);
   P.wt[id]-=dt;if(P.wt[id]>0)continue;

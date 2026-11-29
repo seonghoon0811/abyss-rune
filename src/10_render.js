@@ -746,7 +746,22 @@ function render(){
   if(p.lob){const k=1-p.life/p.max,hgt=Math.sin(Math.PI*k)*46;circle(p.x,p.y,5,'rgba(0,0,0,.3)');circle(p.x,p.y-hgt,7,p.col);circle(p.x-2,p.y-hgt-2,2.5,'#fff');continue;}
   circle(p.x-p.vx*.03,p.y-p.vy*.03,7,'rgba(255,120,40,.35)');circle(p.x,p.y,8,p.col);circle(p.x,p.y,4,'#ffe0a0');
  }
- for(const b of S.beams){const k=Math.max(0,Math.min(1,b.life/b.max));ctx.save();ctx.translate(b.x,b.y-10);ctx.rotate(b.a);ctx.globalAlpha=.35*k+.2;ctx.fillStyle=b.col;ctx.fillRect(0,-b.w/2,b.len,b.w);ctx.globalAlpha=.9;ctx.fillStyle='#fff';ctx.fillRect(0,-b.w/7,b.len,b.w/3.5);ctx.restore();ctx.globalAlpha=1;}
+ /* v0.10.40 광선 모양별 그리기: tele 예고선 · slash 두꺼운 참격(가운데가 넓은 초승달 띠) · bolt 날아가는 화살·볼트와 잔상 · flow 흐르는 줄기 */
+ for(const b of S.beams){const k=Math.max(0,Math.min(1,b.life/b.max));ctx.save();ctx.translate(b.x,b.y-10);ctx.rotate(b.a);
+  if(b.sty==='tele'){ctx.globalAlpha=.45+.5*(1-k);ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.setLineDash([10,8]);ctx.beginPath();ctx.moveTo(0,-b.w/2);ctx.lineTo(b.len,-b.w/2);ctx.moveTo(0,b.w/2);ctx.lineTo(b.len,b.w/2);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=.22+.3*(1-k);ctx.fillStyle=b.col;ctx.fillRect(0,-b.w/2,b.len,b.w);}
+  else if(b.sty==='slash'){const W=b.w*(0.7+0.5*(1-k)),Lx=b.len;ctx.globalAlpha=.85*k;ctx.fillStyle=b.col;ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(Lx*.5,-W*.9,Lx,0);ctx.quadraticCurveTo(Lx*.5,-W*.15,0,0);ctx.fill();
+   ctx.globalAlpha=k;ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(Lx*.05,-W*.08);ctx.quadraticCurveTo(Lx*.5,-W*.62,Lx*.97,-W*.04);ctx.quadraticCurveTo(Lx*.5,-W*.3,Lx*.05,-W*.08);ctx.fill();
+   ctx.globalAlpha=.35*k;ctx.strokeStyle=b.col;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,W*.1);ctx.lineTo(Lx,W*.1);ctx.stroke();}
+  else if(b.sty==='bolt'){const pr=Math.min(1,(1-k)*1.6),hx0=b.len*pr,tl=Math.min(hx0,b.len*.55),hv=b.look==='arb',hs=hv?26:20,bw=Math.max(10,b.w*.8);
+   const g=ctx.createLinearGradient(hx0-tl,0,hx0,0);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(1,b.col);ctx.globalAlpha=.95*Math.max(.35,k);ctx.fillStyle=g;ctx.fillRect(hx0-tl,-bw/2,tl,bw);
+   ctx.globalAlpha=.9*Math.max(.35,k);ctx.fillStyle='#fff';ctx.fillRect(hx0-tl*.8,-1.5,tl*.8,3);
+   ctx.globalAlpha=1;ctx.fillStyle='#fff';ctx.strokeStyle=b.col;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(hx0+hs,0);ctx.lineTo(hx0-hs*.45,-hs*.5);ctx.lineTo(hx0-hs*.1,0);ctx.lineTo(hx0-hs*.45,hs*.5);ctx.closePath();ctx.stroke();ctx.fill();
+   ctx.fillStyle=b.col;ctx.fillRect(hx0-hs*1.8,-2.5,hs*1.5,5);if(pr>=1){ctx.globalAlpha=.3*k;ctx.fillStyle=b.col;ctx.fillRect(0,-bw/2,b.len,bw);}}
+  else if(b.sty==='flow'){const t=S.t*9;ctx.globalAlpha=.28;ctx.fillStyle=b.col;ctx.fillRect(0,-b.w/2,b.len,b.w);
+   ctx.globalAlpha=.55;for(let x=-(t*12%28);x<b.len;x+=28){ctx.fillRect(Math.max(0,x),-b.w/3,Math.min(14,b.len-x),b.w/1.5);}
+   ctx.globalAlpha=.9;ctx.fillStyle='#fff';const cw=b.w/4*(0.85+0.15*Math.sin(t));ctx.fillRect(0,-cw/2,b.len,cw);ctx.beginPath();ctx.arc(b.len,0,b.w*.35,0,TAU);ctx.globalAlpha=.5;ctx.fillStyle=b.col;ctx.fill();}
+  else{ctx.globalAlpha=.35*k+.2;ctx.fillStyle=b.col;ctx.fillRect(0,-b.w/2,b.len,b.w);ctx.globalAlpha=.9;ctx.fillStyle='#fff';ctx.fillRect(0,-b.w/7,b.len,b.w/3.5);}
+  ctx.restore();ctx.globalAlpha=1;}
  for(const t of S.torn){ctx.globalAlpha=Math.min(1,t.life*2)*.55;for(let i=0;i<4;i++){ctx.strokeStyle=t.col;ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(t.x,t.y-i*t.r*.3,t.r*(1-i*.18),t.r*.35*(1-i*.15),t.ph+i,0,TAU*.8);ctx.stroke();}ctx.globalAlpha=1;}
  for(const b of S.eproj){circle(b.x,b.y,b.r+2,b.color);circle(b.x,b.y,b.r*.45,'#fff');}
  for(const f of S.fx){const k=Math.max(0,Math.min(1,f.life/f.max));
