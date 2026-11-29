@@ -74,6 +74,31 @@ function runEvent(k){
  else if(k==='elites'){const n=S.stage>=4?3:2;for(let i=0;i<n;i++)spawnElitePack();setBanner('정예 무리 출현');}
  else{const c=spawnEnemy(pick(['brute','golem']),true);c.hp=c.maxHp=c.maxHp*(ETYPES[c.type].r>=22?ELITE_HP.bigChamp:ELITE_HP.champ);c.r*=1.2;c.champ=true;giveBar(c);c.name='챔피언 '+ETYPES[c.type].n;spawnPack(pickType(),28);setBanner('챔피언 출현');}
 }
+/* v0.10.8 분 단위 습격(데스 머스트 다이의 시간 사건 참고): 보스전이 아닐 때 플레이 1분마다 습격. 4초 전 예고(방향형은 화면 가장자리 화살표),
+   종류는 포위(빠져나갈 틈 4곳) → 돌격대(한 방향, 빠름) → 정예 습격(양쪽) → 몰이(한 방향, 약한 몹 다수) 순서. 35초 안에 80% 처치하면 보상. 수치는 data/balance.json RAID */
+const RAID=BALANCE.RAID,RAID_K=['ring','charge','elite','swarm'],RAID_NM={ring:'포위',charge:'돌격대',elite:'정예 습격',swarm:'망자 몰이'};
+function raidTick(dt){
+ S.raidC=(S.raidC||0)+dt;const nx=(S.raidN||0)+1,at=RAID.first+(nx-1)*RAID.every;
+ if(!S.raidWarn&&S.raidC>=at-RAID.warn){S.raidWarn=1;S.raidK=RAID_K[(nx-1)%RAID_K.length];S.raidA=rand(0,TAU);setBanner(`습격 예고 · ${RAID_NM[S.raidK]}`);SFX('whisper');}
+ if(S.raidC>=at){S.raidN=nx;S.raidWarn=0;runRaid(S.raidK||'ring',S.raidA||0);}
+ const R=S.raid;if(R&&!R.done){R.chk=(R.chk||0)-dt;if(R.chk<=0){R.chk=.4;const alive=S.enemies.reduce((c,e)=>c+(e.raid===R.id&&!e.dead?1:0),0);
+  if(alive<=R.n*(1-RAID.clearK)){R.done=1;raidReward(R);}else if(S.t-R.t0>RAID.win){R.done=1;toast('습격 격퇴 실패 · 시간 초과');}}}
+}
+function raidN(){return Math.min(RAID.max,RAID.n+RAID.nStage*S.stage+RAID.nAct*(S.act-1));}
+function runRaid(k,a){
+ const id=(S.raidId=(S.raidId||0)+1),room=Math.max(8,BALQ()-S.enemies.length),L=[];let n=Math.min(raidN(),room);
+ const tag=e=>{if(e){e.raid=id;L.push(e);}return e;};
+ if(k==='ring'){const t=fastType(),g=RAID.gaps;for(let j=0;j<n;j++){const f=j/n,a2=a+f*TAU;if((f*g)%1<.15)continue;/* 빠져나갈 틈 */tag(spawnEnemy(t,false,P.x+Math.cos(a2)*480,P.y+Math.sin(a2)*480));}}
+ else if(k==='charge'){const t=fastType(),cx=Math.cos(a),cy=Math.sin(a),px=-cy,py=cx;for(let j=0;j<n;j++){const row=j%6,col=Math.floor(j/6),off=(row-2.5)*55,d=560+col*45;const e=tag(spawnEnemy(t,false,P.x+cx*d+px*off,P.y+cy*d+py*off));if(e)e.spd*=RAID.chargeSpd;}}
+ else if(k==='elite'){for(const s of [0,Math.PI]){const t=pickType(),x=P.x+Math.cos(a+s)*560,y=P.y+Math.sin(a+s)*560;tag(spawnEnemy(t,true,x,y));for(let j=0;j<5;j++)tag(spawnEnemy(t,false,x+rand(-50,50),y+rand(-50,50)));}}
+ else{const cx=Math.cos(a),cy=Math.sin(a),m=Math.round(n*RAID.swarmN);for(let j=0;j<m&&S.enemies.length<BALQ();j++){const t=pickType(),d=rand(520,700),off=rand(-260,260);const e=tag(spawnEnemy(t,false,P.x+cx*d-cy*off,P.y+cy*d+cx*off));if(e){e.hp*=RAID.swarmHp;e.maxHp*=RAID.swarmHp;}}}
+ S.raid={id,k,n:L.length,t0:S.t,done:0};setBanner(`습격 · ${RAID_NM[k]}`);SFX('boss');plog('raid',{k,n:L.length});
+}
+function raidReward(R){
+ const lv=Math.max(1,Math.ceil(gsIdx()/3));for(let i=0;i<8;i++)dropGem(P.x+rand(-70,70),P.y+rand(-70,70),3*lv);
+ dropItem(P.x+rand(-40,40),P.y+rand(-40,40),R.k==='elite'?2:1);S.pick.push({k:'soul',x:P.x+20,y:P.y,v:R.k==='elite'?3:2});
+ setBanner('습격 격퇴');toast(`<b style="color:#ffd24a">습격 격퇴</b> · ${RAID_NM[R.k]} — 경험치·장비·영혼석`);SFX('level');plog('raid_clear',{k:R.k,sec:Math.round(S.t-R.t0)});
+}
 function spawnLogic(dt){
  if(S.gather)return;
  const bossSt=S.stage===BOSS_ST.mid||S.stage===BOSS_ST.guard||S.stage===BOSS_ST.fin,L=stageLen();
@@ -91,6 +116,7 @@ function spawnLogic(dt){
  S.spawnAcc+=rate*dt;let k=0;
  while(S.spawnAcc>=1&&k++<60){const t=pickType(),T=ETYPES[t],n=Math.round((T.pack?ri(T.pack[0],T.pack[1]):ri(3,6))*BAL.pack);S.spawnAcc-=n;if(S.enemies.length<BALQ())spawnPack(t,n);}
  if(!S.boss){S.eliteT-=dt;if(S.eliteT<=0){S.eliteT=rand(16,24);const L2=spawnElitePack();toast(`<b style="color:#ffd24a">${esc(L2.name)}</b> 출현`);}
+  raidTick(dt);
   for(const [t,kk] of (STAGE_EV[S.stage]||[]))if(A>=t&&!S.events.includes(t)){S.events.push(t);runEvent(kk);}
   if(NAMED_ST.includes(S.stage)&&A>=18&&!S.events.includes('named')){S.events.push('named');spawnNamed();}
   {const hn=S.act===1&&S.stage===1?0:(HEAVY_N[S.stage]||0),hd=S.events.filter(x=>x==='heavy').length;if(hd<hn&&A>=(hd+1)*stageLen()/(hn+1)){S.events.push('heavy');spawnHeavy();}}}

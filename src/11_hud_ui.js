@@ -92,6 +92,9 @@ function drawHUD(){
  if(P.rage>0){ctx.fillStyle='#ff5040';ctx.fillText(`발할라의 격노 ${Math.ceil(P.rage)}초`,VW-14,by);}
  const R=narrow?36:44;
  orb(R+16,VH-R-28,R,P.hp/st.maxHp,'#b8322a',Math.ceil(P.hp)+'','체력 '+st.maxHp);
+ if(!S.boss&&!S.portal&&!S.gather&&S.raidC!==undefined){const nx=RAID.first+(S.raidN||0)*RAID.every-S.raidC,wn=nx<=RAID.warn;/* v0.10.8 다음 습격까지 */
+  ctx.textAlign='center';ctx.font=font(700,12);ctx.fillStyle=wn?'#ff6a5a':'#b8a890';ctx.fillText(wn?`습격 임박 · ${RAID_NM[S.raidK]||''} ${Math.ceil(nx)}`:`다음 습격 ${Math.floor(nx/60)}:${String(Math.floor(nx%60)).padStart(2,'0')}`,VW/2,82);
+  if(wn&&S.raidK&&S.raidK!=='ring'){const pu=.6+.4*Math.sin(S.t*12),R=Math.min(VW,VH)*.42;for(const s2 of (S.raidK==='elite'?[0,Math.PI]:[0])){const a=S.raidA+s2,ax=VW/2+Math.cos(a)*R,ay=VH/2+Math.sin(a)*R;ctx.save();ctx.translate(ax,ay);ctx.rotate(a+Math.PI);ctx.globalAlpha=pu;ctx.fillStyle='#ff4a3a';ctx.strokeStyle='rgba(0,0,0,.8)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(22,0);ctx.lineTo(-10,-16);ctx.lineTo(-3,0);ctx.lineTo(-10,16);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();ctx.globalAlpha=1;}}}
  {const pr=pressure();if(pr>0){ctx.textAlign='left';ctx.font=font(700,12);ctx.fillStyle='#c9a0ff';ctx.fillText(`심연의 압력 +${Math.round(pr*PRESS.hp*100)}%`,14,MR*2+94);}}/* v0.9.96 */
  if(P.shMax>0){const cx=R+16,cy=VH-R-28,f=P.sh/P.shMax;ctx.lineWidth=5;ctx.strokeStyle='rgba(127,200,255,.18)';ctx.beginPath();ctx.arc(cx,cy,R+6,0,TAU);ctx.stroke();ctx.strokeStyle='#7fc8ff';ctx.beginPath();ctx.arc(cx,cy,R+6,-Math.PI/2,-Math.PI/2+TAU*f);ctx.stroke();ctx.lineWidth=1;ctx.textAlign='center';ctx.font=font(700,12);ctx.fillStyle='#9fd8ff';ctx.fillText('보호막 '+Math.ceil(P.sh),cx,cy-R-12);}
  for(let i=0;i<P.potMax;i++){const x=R*2+34+i*16,y=VH-34,full=i<P.potions;ctx.fillStyle=full?'#d0302a':'rgba(255,255,255,.08)';ctx.beginPath();ctx.arc(x,y,6,0,TAU);ctx.fill();ctx.fillStyle=full?'#e8dcc4':'rgba(255,255,255,.08)';ctx.fillRect(x-2,y-12,4,5);}

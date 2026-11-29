@@ -378,5 +378,20 @@
   "stun": 1.2,
   "vuln": 3,
   "champ": true
+ },
+ "RAID": {
+  "first": 60,
+  "every": 60,
+  "warn": 4,
+  "n": 22,
+  "nStage": 3,
+  "nAct": 4,
+  "max": 56,
+  "gaps": 4,
+  "win": 35,
+  "clearK": 0.8,
+  "chargeSpd": 1.35,
+  "swarmHp": 0.55,
+  "swarmN": 1.5
  }
 }
