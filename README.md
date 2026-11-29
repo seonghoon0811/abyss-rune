@@ -11,6 +11,7 @@
 | `src/page.html` | 화면 틀(HTML). `<!--CSS-->`, `<!--JS-->` 자리에 아래 파일이 들어감 |
 | `css/style.css` | 화면 스타일 |
 | `src/01_core.js` ~ `src/11_hud_ui.js` (`06_playlog.js` = 플레이 기록) | 게임 코드. 파일 이름 순서대로 이어 붙여 하나의 스크립트가 됨(01이 `{`로 열고 11이 `}`로 닫음) |
+| `data/balance.json` | 밸런스 상수 30종(물량·피해·보스·경험치·스킬 보정 등). 숫자만 바꾸면 되고 코드는 고치지 않음. 합칠 때 스크립트 맨 앞에 `BALANCE`로 들어감 |
 | `spr/` | 캐릭터·몬스터 그림(Mixamo 모델을 8방향으로 미리 찍은 webp) |
 | `tools/bot.js` | 봇 시뮬레이션: `node tools/bot.js dist/index.html dodge 6 1` (무대응 idle / 회피 dodge, 분, 판수, 직업:무기, 시드) |
 | `tools/bundle.py` | 위 파일을 `dist/index.html` 한 파일로 합침 |

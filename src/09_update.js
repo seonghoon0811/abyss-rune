@@ -238,7 +238,7 @@ function dash(){
  else{P.dashT=.22;P.dashK='roll';P.iframe=Math.max(P.iframe,.5);P.hasteT=1.5;for(let i=0;i<10;i++){const a=i*TAU/10;S.proj.push({k:'shot',look:'arrow',col:'#9be38a',x:P.x,y:P.y,vx:Math.cos(a)*560,vy:Math.sin(a)*560,r:5,dmg:12,pierce:1,hit:new Set(),life:.7});}}
 }
 /* v0.9.61 물약 진화: 막이 오르면 자동으로 다음 단계(즉시 회복 + 3초 지속 회복) */
-const POT_T=[{act:1,name:'치유 물약',heal:.45,hot:0},{act:2,name:'진한 치유 물약',heal:.5,hot:.1},{act:4,name:'고급 치유 물약',heal:.55,hot:.15},{act:7,name:'영웅의 영약',heal:.6,hot:.2},{act:11,name:'신들의 영약',heal:.65,hot:.25}];
+const POT_T=BALANCE.POT_T;
 const potTier=()=>{let t=POT_T[0];for(const p of POT_T)if(((S.act-1)%ACT_N)+1>=p.act||S.act>ACT_N)t=p;return t;};
 function potion(){if(state!=='play'||P.potions<=0||P.hp>=P.stats.maxHp)return;P.potions--;const PT=potTier();heal(P.stats.maxHp*PT.heal);if(PT.hot)P.hot={v:P.stats.maxHp*PT.hot/3,t:3};SFX('potion');S.fx.push({k:'ring',x:P.x,y:P.y,R:50,life:.4,max:.4,color:'#ff6b6b'});}
 const setBanner=t=>{S.banner={text:t,t:2.6};};

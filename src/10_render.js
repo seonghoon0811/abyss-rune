@@ -550,7 +550,7 @@ Object.assign(ETYPES,{
  h_infernal:{n:'지옥 파괴자',r:33,hp:260,spd:44,dmg:28,xp:30,col:'#c03020',armor:.75,kbRes:.08,heavy:1,trail:'fire',th:'abyss'},
  h_bog:{n:'늪 거수',r:31,hp:240,spd:44,dmg:25,xp:28,col:'#5a7a3a',armor:.8,kbRes:.1,heavy:1,trail:'poison',summon:'plaguerat',th:'grave'}
 });
-const HEAVY_N=[0,1,2,2,3,3];/* 스테이지별 거대 몬스터 수(1막 1스테이지는 0) */
+const HEAVY_N=BALANCE.HEAVY_N;/* 스테이지별 거대 몬스터 수(1막 1스테이지는 0) */
 const heavyPool=()=>{const th=actInfo().th,L=Object.keys(ETYPES).filter(k=>ETYPES[k].heavy&&ETYPES[k].th===th);return L.length?L:['h_grave','h_bone'];};
 function spawnHeavy(){const t=pick(heavyPool());const before=S.enemies.length;spawnEnemy(t,false);const e=S.enemies[before];if(e){e.heavyE=1;toast(`<b style="color:#ff9a4a">거대 몬스터 · ${ETYPES[t].n}</b> 출현`);}}
 const ESPR={zombie:['zombie'],skel:['skel'],bat:['bat'],wolf:['wolf','*#8c8078'],shaman:['shade','#c94f9a'],archer:['skel','#b8a070'],imp:['parasite','#ff6a2a'],spider:['spider'],spiderling:['spider','#8a6a50'],bomber:['yaku','#9aaa40'],ghost:['shade','#a8c8e8',1],scarab:['scarab'],shield:['skel','#8a95a8'],brute:['brute'],golem:['hulk','#8a8478'],lich:['shade','#7a5ab0'],

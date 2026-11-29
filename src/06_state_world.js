@@ -1,9 +1,9 @@
 /* ================= 상태 ================= */
 let state='menu',S=null,P=null,selCls='warrior',selWT='gsword',tab='gear',sel=null,synSel=[];
 const keys=new Set(),joy={on:false,id:null,ox:0,oy:0,dx:0,dy:0};
-const LVMAX=100;
+const LVMAX=BALANCE.LVMAX;
 /* v0.9.30 레벨업 간격: 10레벨부터 요구 경험치를 단계적으로 늘려 2분 이후 간격 30초 전후로 */
-const XPK={early:.85,grow:.1,growMax:1.2,tail:3.2,late:20,lateK:6,lateP:2.3};
+const XPK=BALANCE.XPK;
 /* v0.9.47 초반(1~9)은 15% 덜, 20레벨부터 추가 요구량(융합 진입 시점을 고려해 후반을 늘림) */
 /* v0.9.92 초반 레벨업 가속: 1~9레벨 요구량 ×0.85→×0.65, 10~19레벨은 ×0.75에서 ×1로 서서히, 20레벨부터 그대로 */
 const XP_EARLY=l=>l<10?1:l<20?.75+.025*(l-10):1;
@@ -22,7 +22,7 @@ function newRun(cls,wt){
  {const it=genItem(0,'weapon',1,wt);P.gear.weapon=it;}
  resetWorld();setArena();recalc();P.hp=P.stats.maxHp;setBanner(actInfo().name);sel=null;synSel=[];prewarm();plogStart();
 }
-const WEAP_IL={k:.025,cap:.5};/* 무기 아이템 레벨 1당 모든 피해 +2.5%, 최대 +50% */
+const WEAP_IL=BALANCE.WEAP_IL;/* 무기 아이템 레벨 1당 모든 피해 +2.5%, 최대 +50% */
 function recalc(){
  const c=CLASSES[P.cls],u=meta.up,old=P.stats?P.stats.maxHp:null;
  const s={maxHp:c.hp+u.hp*12,speed:c.speed*(1+u.speed*.03),armor:c.armor+u.armor,dmg:1+u.dmg*.06,cd:1-u.cd*.025,area:1+u.area*.04,magnet:130*(1+u.magnet*.12),crit:.05+u.crit*.015,critMul:2,lifesteal:0,regen:u.regen*.2,proj:0,xp:1+u.xp*.08,ultg:1+u.ult*.1,taken:1,boom:0,tag:{},chain:null};
@@ -40,7 +40,7 @@ function recalc(){
  const sm=P.cls==='mage'?Math.round(s.maxHp*SHIELD.k):0;if(P.shMax===undefined)P.sh=sm;else if(sm>P.shMax)P.sh=(P.sh||0)+sm-P.shMax;P.shMax=sm;P.sh=Math.min(P.sh||0,sm);
 }
 /* v0.9.84 마법사 '마력 보호막': 최대치는 체력의 1.2배(체력보다 큼)지만 받는 피해를 2배로 흡수해 실제 막는 양은 체력의 60%. 4.5초간 안 맞으면 초당 15%씩 다시 차오름 */
-const SHIELD={k:1.2,cost:2,delay:4.5,rate:.15};
+const SHIELD=BALANCE.SHIELD;
 
 /* ================= 월드: 청크·장애물·오브젝트 ================= */
 const CH=512,OC=128,chunks=new Map(),ogrid=new Map(),canList=[];
@@ -51,7 +51,7 @@ function insertOb(o){const b=o.t==='wall'?[o.x,o.y,o.x+o.w,o.y+o.h]:[o.x-o.r,o.y
 function getChunk(cx,cy){const k=ck(cx,cy);let c=chunks.get(k);if(!c){c=genChunk(cx,cy);chunks.set(k,c);}return c;}
 function visChunks(m){const a=[];for(let cx=Math.floor((P.x-VW/2-m)/CH);cx<=Math.floor((P.x+VW/2+m)/CH);cx++)for(let cy=Math.floor((P.y-VH/2-m)/CH);cy<=Math.floor((P.y+VH/2+m)/CH);cy++)a.push(getChunk(cx,cy));return a;}
 function nearChunks(){const a=[];for(let cx=Math.floor((P.x-80)/CH);cx<=Math.floor((P.x+80)/CH);cx++)for(let cy=Math.floor((P.y-80)/CH);cy<=Math.floor((P.y+80)/CH);cy++)a.push(getChunk(cx,cy));return a;}
-const TERR={wall:.22,wlen:[120,260],rock:[1,3],tree:[0,2],fence:.15,gap:48,shrine:.34};/* v0.9.50 제단 14%→34% (경계 안에만 생성) */
+const TERR=BALANCE.TERR;/* v0.9.50 제단 14%→34% (경계 안에만 생성) */
 function genChunk(cx,cy){
  const r=rng32(hash3(cx,cy,S.seed+S.act*7919)),X0=cx*CH,Y0=cy*CH;
  const c={cx,cy,obs:[],objs:[],haz:[],cv:null,seed:hash3(cx,cy,S.seed*3+S.act)};

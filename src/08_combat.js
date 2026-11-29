@@ -35,7 +35,7 @@ function hit(e,base,o={}){if(S.arena&&!e.boss){const A=S.arena;if((e.x-A.x)**2+(
 const heal=v=>{if(P.grievT>S.t)v*=.5;P.hp=Math.min(P.stats.maxHp,P.hp+v);};/* v0.9.78 최종 보스 피격 시 치유 감소 */
 /* 적중 회복(흡혈·스킬 흡수)은 합쳐서 초당 최대 체력의 2.5%까지만 */
 /* v0.9.28 흡혈: 초당 회복 상한 최대 체력 2.5%→1.5%(스킬 흡수 회복 포함) */
-const LEECH_CAP=.015;
+const LEECH_CAP=BALANCE.LEECH_CAP;
 function leech(v){if(!(v>0))return;if(S.t-(P.lsT||-9)>=1){P.lsT=S.t;P.lsA=0;}const a=Math.min(v,P.stats.maxHp*LEECH_CAP-P.lsA);if(a>0){P.lsA+=a;heal(a);}}
 const gainUlt=v=>{P.ult=Math.min(100,P.ult+v*P.stats.ultg);};
 function kill(e){
@@ -81,7 +81,7 @@ function updateGather(dt){
   S.portal=openSpot(P.x,P.y,170);if(S.arena){const A=S.arena;if(Math.hypot(S.portal.x-A.x,S.portal.y-A.y)>A.R-60){const o=arenaPt(S.portal.x,S.portal.y,90);S.portal.x=o.x;S.portal.y=o.y;}}setBanner(S.act===ACT_N?'모든 막 정복':'포탈로 다음 막에 진입하세요');SFX('portal');}
 }
 /* v0.9.59 이동 제약 완화: 둔화 40%→20%, 한 번에 최대 0.6초, 풀린 뒤 1.5초 면역 · 피격 무적 0.3→0.45초 · 큰 피격 멈춤은 체력 20% 이상일 때만 */
-const MOVE_FREE={slow:.8,slowMax:.6,imm:1.5,iframe:.45,hsK:.2};
+const MOVE_FREE=BALANCE.MOVE_FREE;
 function slowPlayer(t){if(P.slowImm>0)return;const n=Math.min(MOVE_FREE.slowMax,t);if(P.slowT<=0)P.slowImm=n+MOVE_FREE.imm;P.slowT=Math.max(P.slowT,n);}
 function hurtPlayer(d){
  if(P.iframe>0||P.dashT>0)return;
@@ -157,7 +157,7 @@ function orbit(id,p,dt,st){
   query(ax,ay,hr+40,e=>{if((e.hc[id]||0)>S.t)return;if((e.x-ax)**2+(e.y-ay)**2<(hr+e.r)**2){e.hc[id]=S.t+p.hitcd;hit(e,p.dmg,{kb:p.kb,fx:P.x,fy:P.y,slow:p.slow});if(p.heal)leech(p.heal);}});}
 }
 /* v0.9.39 소환수: 피해 2배, 공격 간격 20% 단축, 때린 대상 주변 45 범위에 50% 피해(군중에도 쓸모), 보스·네임드에 +25% */
-const SUMMON_K={dmg:2,hitcd:.8,splash:45,spl:.5,big:1.25};
+const SUMMON_K=BALANCE.SUMMON_K;
 function summon(id,p,dt,st){
  const L=P.sum[id]||(P.sum[id]=[]),n=p.n+st.proj;
  while(L.length<n)L.push({x:P.x+rand(-30,30),y:P.y+rand(-30,30),cd:0,tg:null,rt:0,ph:rand(0,TAU),fa:0});

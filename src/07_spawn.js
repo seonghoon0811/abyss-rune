@@ -2,7 +2,7 @@
 function pickType(){const A=st10(),pool=actInfo().pool.filter(p=>A>=p[0]);let tot=0;for(const p of pool)tot+=p[2];let v=Math.random()*tot;for(const p of pool){v-=p[2];if(v<=0)return p[1];}return pool[0][1];}
 function fastType(){const f=actInfo().pool.filter(p=>ETYPES[p[1]].spd>=100&&st10()>=p[0]-1);return f.length?pick(f)[1]:'skel';}
 /* v0.9.96 심연의 압력: 스킬을 많이 모으고 올릴수록(스킬 레벨 합 20 초과분) 일반 몹 체력·수·피해가 따라 올라 후반에도 계속 움직이며 싸우게 함. 진화·융합 스킬은 레벨 8·10으로 계산 */
-const PRESS={free:20,hp:.012,spawn:.004,dmg:.004,max:120};
+const PRESS=BALANCE.PRESS;
 function pressure(){if(!P||!P.weapons)return 0;let t=0;for(const id in P.weapons){const w=WEAPONS[id];t+=w.tier==='fusion'?10:w.tier==='evo'?8:P.weapons[id];}return Math.min(PRESS.max,Math.max(0,t-PRESS.free));}
 function spawnEnemy(type,elite,x,y){
  const T=ETYPES[type];
@@ -21,25 +21,25 @@ function spawnPack(t,n,ang){if(S.enemies.length>=BALQ())return;const d=Math.hypo
 function spawnElitePack(){const t=pickType(),o=offSpot(Math.hypot(VW,VH)/2+80),x=o.x,y=o.y;const L=spawnEnemy(t,true,x,y);for(let i=0;i<5;i++)spawnEnemy(t,false,x+rand(-50,50),y+rand(-50,50));return L;}
 /* v0.9.25 네임드 몬스터: 스테이지 3·6·8에 1마리, 고유 이름·능력, 확정 상급 장비 */
 const NAMED={grave:[['도굴꾼 해스크','summon'],['썩은 사제 오르텐','nova'],['피눈물의 베일라','blink']],desert:[['모래 칼잡이 자히르','blink'],['저주받은 파라오 네크','nova'],['전갈 조련사 사르','summon']],ice:[['얼음 송곳니 브란','haste'],['서리 마녀 일바','lob'],['눈보라 사냥꾼 하르','nova']],abyss:[['잿불 처형자 모르쿠','lob'],['피의 대변자 세락','summon'],['검은 불꽃 아즈라','blink']]};
-const NAMED_ST=[2,4],NAMED_K={hp:11,dmg:1.4,r:1.9};/* v0.9.37 체력 22→11배, 피해 1.8→1.4배 */
+const NAMED_ST=BALANCE.NAMED_ST,NAMED_K=BALANCE.NAMED_K;/* v0.9.37 체력 22→11배, 피해 1.8→1.4배 */
 /* v0.9.38 보스·네임드 상태이상 저항: 둔화·빙결 시간 절반, 둔화 효과 약하게(0.5→0.75), 끌어당김 무시, 넉백 30% */
-const CC_RES={dur:.5,slow:.75,kb:.3};
+const CC_RES=BALANCE.CC_RES;
 /* v0.9.54 일반 몹 포격 장판: 동시 4개까지, 크기 −20%, 다음 포격까지 1.6배 */
-const MOB_TELE={max:4,r:.8,cd:1.6};
+const MOB_TELE=BALANCE.MOB_TELE;
 /* v0.9.55 일반 몹 탄막: 발사 간격 0.72→1.1배, 화면의 적 탄환 40발 이상이면 쉬고, 연사 −1발, 사방 탄막 60% */
-const MOB_SHOT={cd:1.1,max:40,life:3.2,trail:12,spd:.8,range:380,travel:460};/* v0.9.57 탄속 −20%, 쏘기 시작 거리 480→380, 날아가는 거리 최대 460 */
+const MOB_SHOT=BALANCE.MOB_SHOT;/* v0.9.57 탄속 −20%, 쏘기 시작 거리 480→380, 날아가는 거리 최대 460 */
 const EPROJ_HIT={k:.7,pk:.75};
-const MOB_ROLE={rHp:.65,rDmg:.75,mHp:1.35,mDmg:1.15,mArm:.9};/* v0.9.58 원거리 몹 체력 65%·피해 75%, 근접 몹은 그대로 *//* 적 탄 판정: 탄 반지름 70%·몸통 75% */
+const MOB_ROLE=BALANCE.MOB_ROLE;/* v0.9.58 원거리 몹 체력 65%·피해 75%, 근접 몹은 그대로 *//* 적 탄 판정: 탄 반지름 70%·몸통 75% */
 const mobShot=(x,y,dx,dy,spd,dmg,r,col,slow)=>{const v=spd*MOB_SHOT.spd;shoot(x,y,dx,dy,v,dmg,r,col,slow,Math.min(MOB_SHOT.life,MOB_SHOT.travel/v));};/* 탄 수명 6→3.2초, 발자국 독·불 장판 동시 12개·간격 0.7→1.6초·지속 3→1.8초 */
 /* v0.9.56 정예 체력 9배→5배, 챔피언 추가 3배→1.6배 */
-const ELITE_HP={elite:5,champ:1.6,big:1.5,bigChamp:1};/* v0.9.89 덩치 큰 몹(반지름 22 이상: 골렘·오우거·거인·거대 몬스터)은 정예 ×5 대신 ×1.5, 챔피언 추가 배율 없음 */
+const ELITE_HP=BALANCE.ELITE_HP;/* v0.9.89 덩치 큰 몹(반지름 22 이상: 골렘·오우거·거인·거대 몬스터)은 정예 ×5 대신 ×1.5, 챔피언 추가 배율 없음 */
 /* v0.9.40 보스: 피해 +30%, 패턴 간격 20% 단축, 신규 패턴 5종(십자 낙하·추적 구체·체크무늬·도약 강타·직선 광선) */
-const BOSS_K={dmg:1.3,pat:.8,hp:.5};
+const BOSS_K=BALANCE.BOSS_K;
 /* v0.9.77 수호자(4스테이지)는 중간 보스 1.2배 수준으로 낮추고, 최종 보스는 피해를 올려 막의 마지막답게 */
-const BOSS_HP={mid:5200,guard:4800,fin:6500},BOSS_DMG={mid:28,guard:32,fin:46};/* v0.9.46 보스 체력 절반 */
+const BOSS_HP=BALANCE.BOSS_HP,BOSS_DMG=BALANCE.BOSS_DMG;/* v0.9.46 보스 체력 절반 */
 const FX_A={fill:.13,line:.4};
 /* v0.9.41 단일 대상 보정: 보스·네임드 상대 피해 배율(무기 계열). 허수아비 측정에서 상위 4스킬 합이 중앙값의 0.85배에 못 미치는 계열만 */
-const BOSS_WT={gsword:1.4,sns:1.3,axe:1.55,daxe:1.7,bow:1.45,xbow:1,arb:1.15,tome:1.15,sphere:1.55,staff:2};/* v0.9.46 보스 처치 시간 측정으로 계열별 재조정 */
+const BOSS_WT=BALANCE.BOSS_WT;/* v0.9.46 보스 처치 시간 측정으로 계열별 재조정 */
 const NAMED_DESC={summon:'부하 소환',nova:'사방 탄막',blink:'순간이동 강타',haste:'주변 몹 가속',lob:'포격'};
 function spawnNamed(){const A=actInfo(),L=NAMED[A.th]||NAMED.grave,[nm,ab]=L[(S.act+Math.max(0,NAMED_ST.indexOf(S.stage)))%L.length];
  const pool=A.pool.filter(p=>st10()>=p[0]&&!ETYPES[p[1]].pack&&!ETYPES[p[1]].split),t=(pool.length?pick(pool):A.pool[0])[1];

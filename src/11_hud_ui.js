@@ -147,7 +147,7 @@ function specials(){
   if(w.tier==='fusion'&&(!w.cls||w.cls===P.cls)&&(!w.wt||w.wt===curWT())&&w.from.every(f=>P.weapons[f]>=FUSE_LV))o.push({k:'fuse',id});}
  return o;
 }
-const SLOT={w:12,p:12};/* v0.9.66 스킬 칸 6→8, 패시브 칸 6→8 · v0.9.95 12·12 */
+const SLOT=BALANCE.SLOT;/* v0.9.66 스킬 칸 6→8, 패시브 칸 6→8 · v0.9.95 12·12 */
 function makeChoices(){
  const sp=specials(),o=[],own=Object.keys(P.weapons),wc=own.length,pc=Object.keys(P.passives).length,cw=curWT();
  for(const id in WEAPONS){const w=WEAPONS[id];if(w.tier!=='base'||(w.cls&&w.cls!==P.cls))continue;const l=P.weapons[id]||0;
@@ -275,7 +275,7 @@ function renderGear(){
 /* v0.9.65 스킬 탭: 내 무기 계열 + 공용만 · v0.9.68 진화·융합 로드맵(진행도·남은 레벨업·위험도) */
 const lvBar=(l,m)=>`<span class="bar"><i style="width:${Math.min(100,(l||0)/m*100)}%"></i></span>`;
 /* v0.9.90 융합 조건: 두 스킬 모두 Lv.8 → Lv.5 이상 */
-const FUSE_LV=5;
+const FUSE_LV=BALANCE.FUSE_LV;
 function fusionInfo(w){const fr=w.from||[],need=fr.reduce((t,f)=>t+Math.max(0,FUSE_LV-(P.weapons[f]||0))+(P.weapons[f]?0:0),0),miss=fr.filter(f=>!P.weapons[f]).length,risk=need>=12?'높음':need>=6?'보통':'낮음';return{need,miss,risk};}
 function renderSkill(){
  const cw=curWT(),W=WTYPES[cw],mine=w=>!w.wt||w.wt===cw;

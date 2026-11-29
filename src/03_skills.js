@@ -309,7 +309,7 @@ FN('sp_f_halo',['runes','sp_astro'],'sphere','성운 고리','#d0b0ff','orbit',{
 FN('st_f_firestorm',['fire','st_flamewall'],'staff','불의 폭풍','#ff6020','bomb',{cd:.8,n:3,dmg:64,aoe:104,spd:360,spread:.5},'거대한 화염구 3발');
 
 /* v0.9.22 처치 속도 조정: 제자리 군중 피해(20초)가 같은 등급 중앙값의 1.6배를 넘는 스킬만 1.6배로 낮춤. 값=피해 배율 */
-const SKILL_TUNE={"axe":0.76,"fire":0.56,"flask":0.47,"smite":0.48,"meteor":0.37,"tornado":0.67,"slam":0.59,"axethrow":0.44,"gs_cleave":0.7,"gs_wave":0.63,"sh_throw":0.46,"sh_holy":0.42,"ax_rend":0.69,"ax_storm":0.6,"dx_twin":0.63,"dx_reap":0.45,"bw_phoenix":0.36,"xb_bolt":0.73,"ar_cluster":0.99,"ar_ballista":0.94,"ar_mortar":0.5,"st_storm":0.44,"gs_blades":0.99,"sh_fist":0.91,"ax_double":0.62,"dx_upheaval":0.67,"xb_frost":0.98,"xb_fire":0.35,"ar_artillery":0.71,"gs_whirl":0.83,"gs_execute":0.37,"sh_judg":0.5,"dx_cyclone":0.59,"bw_hunter":0.83,"xb_chainbolt":0.71,"ar_rocket":0.41,"ar_sentry":0.95,"sp_comet":0.49,"st_meteorite":0.37,"fire_x":0.56,"flask_x":0.46,"smite_x":0.72,"meteor_x":0.42,"tornado_x":0.37,"slam_x":0.97,"axethrow_x":0.77,"snipe_x":0.65,"gs_cleave_x":0.73,"gs_wave_x":0.49,"sh_throw_x":0.71,"sh_holy_x":0.38,"ax_rend_x":0.67,"ax_storm_x":0.38,"dx_reap_x":0.35,"bw_phoenix_x":0.66,"ar_cluster_x":0.64,"ar_ballista_x":0.47,"ar_mortar_x":0.56,"st_storm_x":0.47,"sh_fist_x":0.39,"ax_double_x":0.83,"ax_rupture_x":0.75,"dx_upheaval_x":0.45,"xb_fire_x":0.44,"ar_artillery_x":0.7,"ar_ap_x":0.69,"st_arc_x":0.96,"gs_execute_x":0.35,"sh_judg_x":0.49,"dx_cyclone_x":0.56,"bw_hunter_x":0.97,"xb_pierce_x":0.89,"xb_chainbolt_x":0.92,"ar_rocket_x":0.41,"sp_comet_x":0.37,"st_meteorite_x":0.35,"starfall":0.92,"bladestorm":0.71,"judgement":0.8,"gs_f_titan":0.71,"gs_f_bladefall":0.63,"sh_f_crusade":0.65,"sh_f_bulwark":0.81,"ax_f_maelstrom":0.52,"ar_f_siege":0.73,"st_f_firestorm":0.99};
+const SKILL_TUNE=BALANCE.SKILL_TUNE;
 for(const id in SKILL_TUNE){const w=WEAPONS[id];if(!w||!w.lv)continue;for(const l of w.lv)for(const k of ['dmg','dps','pool','bleed','zap'])if(l[k])l[k]*=SKILL_TUNE[id];}
 /* v0.9.67 스킬 확장: 무기 계열마다 액티브 6개 + 진화 6개, 계열 융합 2개(총 20), 공용 패시브 22개, 직업 패시브 직업당 10개.
    새 스킬은 동작이 검증된 기존 스킬(tpl)의 수치를 복제해 계열 컨셉에 맞게 이름·색·배율(m)만 바꿈 → 이미 적용된 처치 속도 조정(SKILL_TUNE)을 그대로 물려받음 */
@@ -414,10 +414,10 @@ TE('sh_riposte_x','sh_riposte','vigor','철벽 반격','#e8e0d0','thrust',{cd:.9
 TW('st_icelance','staff','얼음 창','#9fd8ff','thrust',{cd:[1.8,1.7,1.6,1.5,1.35],n:1,dmg:[30,36,42,50,62],len:[220,230,240,255,275],w:[16,16,18,18,22],kb:120,slow:1},['지팡이 끝에서 얼음 창을 뻗어 꿰뚫고 얼린다','피해량 증가','사거리 증가','피해량·폭 증가','재사용 단축 · 피해량 대폭 증가'],'spear');
 TE('st_icelance_x','st_icelance','wisdom','빙하 창','#c0e8ff','thrust',{cd:1.3,n:3,dmg:70,len:300,w:24,kb:140,slow:1.5,spread:.2},'세 갈래 빙하 창이 꿰뚫고 얼린다');
 /* v0.9.29 쿨타임·사거리·범위 상한: 만렙 기준 지나치게 짧거나 넓은 값만 자름(등급별). 값이 상한 안이면 그대로 */
-const SKILL_LIMIT={base:{cd:.7,rad:170,aoe:95,len:320,size:26},evo:{cd:.55,rad:200,aoe:120,len:420,size:34},fusion:{cd:.55,rad:200,aoe:120,len:420,size:34}};/* v0.9.35에서 범위 상한 추가 축소 */
+const SKILL_LIMIT=BALANCE.SKILL_LIMIT;/* v0.9.35에서 범위 상한 추가 축소 */
 for(const id in WEAPONS){const w=WEAPONS[id],L=SKILL_LIMIT[w.tier];if(!L||!w.lv)continue;for(const l of w.lv){if(l.cd&&l.cd<L.cd)l.cd=L.cd;for(const k of ['rad','aoe','len','size'])if(l[k]>L[k])l[k]=L[k];}}
 /* v0.9.35 쿨타임 +25%, 사거리(len·range) −20%, 투사체 수명 −15%, 지속시간(dur·pdur) −25%. 적을 고르는 반경도 화면 전체 → SKR */
-const SKILL_SCALE={cd:1.25,len:.8,range:.8,life:.85,dur:.75,pdur:.75,rad:.85,aoe:.85,pool:1};const SKR=420;
+const SKILL_SCALE=BALANCE.SKILL_SCALE;const SKR=420;
 for(const id in WEAPONS){const w=WEAPONS[id];if(!w.lv)continue;for(const l of w.lv)for(const k in SKILL_SCALE)if(typeof l[k]==='number')l[k]*=SKILL_SCALE[k];}
 /* v0.9.44 컨셉 정리: 무기·직업과 안 맞는 이름·모양 교체, 중복 이름 정리 (수치·동작은 그대로) */
 const RENAME={

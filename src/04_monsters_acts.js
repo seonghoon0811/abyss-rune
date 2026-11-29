@@ -90,14 +90,14 @@ const ACTS=ACT_DEF.map(([n,th,ov,boss,mid,pool],i)=>Object.assign({},ACT_BASE[th
 const ACT_N=ACTS.length,STAGES=5;
 /* v0.9.32 막당 5스테이지. 등장표·난이도 지수는 예전 10단계 눈금(st10: 1·3·5·7·9)으로 환산해 그대로 사용 */
 const st10=()=>S.stage*2-1;
-const BOSS_ST={mid:3,guard:4,fin:5};
+const BOSS_ST=BALANCE.BOSS_ST;
 /* 밸런스 상수 (v0.7: 몬스터 체력·물량 대폭 상향, 플레이어 화력 하향) */
 const BALQ=()=>meta.set.q===0?500:BAL.cap;
-const BAL={hp:3,spawn:2,pack:2.4,edmg:1.25,pdmg:.72,cap:1400,lvl:.018};/* v0.9.21 물량: spawn 1.6→2, pack 1.8→2.4 */
+const BAL=BALANCE.BAL;/* v0.9.21 물량: spawn 1.6→2, pack 1.8→2.4 */
 const hpBal=()=>1.4+Math.min(1.75,(gsIdx()-1)*.12);
 const stageLen=()=>55+st10()*3.5;
 /* v0.9.23 초반 바닥선: 1막 1~2스테이지만 적 수·체력을 낮춤(지침 13-3). 3스테이지부터 기존 수치 */
-const EARLY={sp:[.32,.55],hp:[.7,.85],dm:[.7,.85],ramp:220};
+const EARLY=BALANCE.EARLY;
 const earlyK=A=>S.act===1&&S.stage<=2?Math.min(1,EARLY.sp[S.stage-1]+A/EARLY.ramp):1;
 const earlyHp=()=>S.act===1&&S.stage<=2?EARLY.hp[S.stage-1]:1;
 const earlyDm=()=>S.act===1&&S.stage<=2?EARLY.dm[S.stage-1]:1;

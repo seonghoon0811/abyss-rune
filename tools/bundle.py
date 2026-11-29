@@ -6,6 +6,10 @@ rd=lambda p:open(os.path.join(root,p),encoding='utf-8').read()
 page=rd('src/page.html');css=rd('css/style.css')
 files=sorted(glob.glob(os.path.join(root,'src','[0-9][0-9]_*.js')))
 js=''.join(open(f,encoding='utf-8').read() for f in files)
+import json
+bal=json.load(open(os.path.join(root,'data','balance.json'),encoding='utf-8'));bal.pop('_note',None)
+assert js.startswith('{'),'01_core.js must open the block with {'
+js='{\nconst BALANCE='+json.dumps(bal,ensure_ascii=False,separators=(',',':'))+';/* data/balance.json */'+js[1:]
 assert '<!--CSS-->' in page and '<!--JS-->' in page
 out=page.replace('<!--CSS-->','<style>\n'+css+'</style>',1).replace('<!--JS-->','<script>\n'+js+'</script>',1)
 dst=sys.argv[1] if len(sys.argv)>1 else os.path.join(root,'dist','index.html')
