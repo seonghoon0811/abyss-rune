@@ -193,6 +193,7 @@ function update(dt){
  S.t+=dt;S.shT=(S.shT||0)-dt;if(S.shT<=0){S.shT=1;shrineTick();}if(!S.boss&&!S.portal&&!S.gather)S.stT+=dt;S.actT=S.stT;if(S.gather)updateGather(dt);
  visChunks(420);
  let ch=false;for(const k in P.buffs)if(P.buffs[k]>0){P.buffs[k]-=dt;if(P.buffs[k]<=0)ch=true;}
+ if(P.altar&&P.altar.length){for(const a of P.altar)if(a&&a.t>0){a.t-=dt;if(a.t<=0){ch=true;toast(`제단 효과 끝 · ${BALANCE.ALTAR.opts[a.k].n}`);}}if(ch)P.altar=P.altar.filter(a=>!(a&&a.t<=0));}
  if(P.cryT>0){P.cryT-=dt;if(P.cryT<=0)ch=true;}
  if(P.whirling>0)P.whirling-=dt;
  if(P.rage>0){P.rage-=dt;if(P.rage<=0)ch=true;}

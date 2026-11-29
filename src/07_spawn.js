@@ -102,11 +102,11 @@ function raidReward(R){
 /* v0.10.24 선택형 제단(데스 머스트 다이의 조우 참고): 스테이지마다 하나, 닿으면 게임이 멈추고 3개 중 1개(득과 실)를 고름. 효과는 이번 막 동안. 수치 data/balance.json ALTAR */
 const ALTAR=BALANCE.ALTAR;
 function placeAltar(){const A=S.arena;for(let k=0;k<40;k++){const a=rand(0,TAU),d=rand(ALTAR.dist[0],ALTAR.dist[1]),x=P.x+Math.cos(a)*d,y=P.y+Math.sin(a)*d;if(A&&(x-A.x)**2+(y-A.y)**2>(A.R-140)**2)continue;if(blockedPt(x,y))continue;getChunk(Math.floor(x/CH),Math.floor(y/CH)).objs.push({t:'altar',x,y,r:20});toast('<b style="color:#c9a0ff">선택의 제단</b>이 나타났습니다 (지도 보라색 ◆)');return true;}return false;}
-function openAltar(o){S.encNpc=null;$('altarTitle').textContent='선택의 제단';$('altarSub').textContent='하나를 고르세요. 효과는 이번 막 동안 유지됩니다(회복·보물은 즉시).';S.altarObj=o;const ks=Object.keys(ALTAR.opts);S.altarCh=[];while(S.altarCh.length<3&&S.altarCh.length<ks.length){const k=pick(ks);if(!S.altarCh.includes(k))S.altarCh.push(k);}
+function openAltar(o){S.encNpc=null;$('altarTitle').textContent='선택의 제단';$('altarSub').textContent=`하나를 고르세요. 효과는 ${BALANCE.ALTAR_T}초 동안 유지됩니다(회복·보물·무기 강화는 즉시).`;S.altarObj=o;const ks=Object.keys(ALTAR.opts);S.altarCh=[];while(S.altarCh.length<3&&S.altarCh.length<ks.length){const k=pick(ks);if(!S.altarCh.includes(k))S.altarCh.push(k);}
  state='altar';SFX('shrine');$('altarCh').innerHTML=S.altarCh.map((k,i)=>{const O=ALTAR.opts[k];return`<button type="button" class="card" data-ai="${i}"><b style="color:#c9a0ff">${O.n}</b><small style="color:#8be07a">얻음 · ${O.g}</small><small style="color:#ff8a7a">대가 · ${O.c}</small><small>선택 키 ${i+1}</small></button>`;}).join('');show('altarOv');}
 function closeAltar(){hide('altarOv');S.encNpc=null;if(S.altarObj){S.altarObj.done=true;S.altarObj=null;}state='play';}
 function pickAltar(i){if(state!=='altar')return;if(S.encNpc){pickNpc(i);return;}const k=S.altarCh[i];if(!k)return;const O=ALTAR.opts[k];
- if(O.m)P.altar=(P.altar||[]).concat(k);
+ if(O.m)P.altar=(P.altar||[]).concat({k,t:BALANCE.ALTAR_T});/* v0.10.35 제단 효과는 90초(balance.json ALTAR_T) */
  if(O.now==='heal'){P.hp=P.stats.maxHp;P.potions=P.potMax;}
  else if(O.now==='forge'){const w=P.gear&&P.gear.weapon;if(w){w.il+=3;}}
  else if(O.now==='wealth'){S.souls+=15;S.raidC=Math.max(S.raidC||0,RAID.first+(S.raidN||0)*RAID.every-RAID.warn);}

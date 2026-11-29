@@ -81,6 +81,7 @@ function drawHUD(){
  const MR=narrow?48:70;drawMinimap(MR);
  ctx.textAlign='left';ctx.fillStyle='#e8dcc4';ctx.font=font(800,18);ctx.fillText('Lv.'+P.lvl,14,MR*2+42);
  ctx.font=font(500,12);ctx.fillStyle='#a39a8c';ctx.fillText(`처치 ${S.kills} · 영혼석 ${S.souls}`,14,MR*2+60);
+ {let ay=MR*2+60;for(const a of (P.altar||[]))if(a&&a.t>0){ay+=16;const O=BALANCE.ALTAR.opts[a.k];ctx.fillStyle=a.t<10?'#ff8a7a':'#c9a0ff';const sc=Math.ceil(a.t);ctx.fillText(`◆ ${O.n} ${Math.floor(sc/60)}:${String(sc%60).padStart(2,'0')}`,14,ay);}}/* v0.10.35 제단 효과 남은 시간 */
  if(P.bag.length){ctx.fillStyle=S.newItems?'#7ae07a':'#a39a8c';ctx.fillText(`가방 ${P.bag.length}/${BAG}${S.newItems?` · 새 장비 ${S.newItems} (Tab)`:''}`,14,MR*2+76);}
  ctx.textAlign='center';ctx.font=font(700,narrow?13:15);ctx.fillStyle='#e8dcc4';ctx.fillText(actInfo().name+(S.act>ACT_N?` +${Math.floor((S.act-1)/ACT_N)}`:'')+` · 스테이지 ${S.stage}/${STAGES}`,VW/2,30);
  const rem=Math.max(0,stageLen()-S.stT),mm=Math.floor(rem/60),ss=String(Math.floor(rem%60)).padStart(2,'0');
