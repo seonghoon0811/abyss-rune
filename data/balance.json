@@ -393,5 +393,12 @@
   "chargeSpd": 1.35,
   "swarmHp": 0.55,
   "swarmN": 1.5
+ },
+ "ULT_CH": {
+  "kill": 0.2,
+  "elite": 3.5,
+  "boss": 18,
+  "perSec": 2,
+  "burst": 10
  }
 }

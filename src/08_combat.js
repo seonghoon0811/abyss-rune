@@ -51,10 +51,11 @@ const heal=v=>{if(P.grievT>S.t)v*=.5;P.hp=Math.min(P.stats.maxHp,P.hp+v);};/* v0
 /* v0.9.28 흡혈: 초당 회복 상한 최대 체력 2.5%→1.5%(스킬 흡수 회복 포함) */
 const LEECH_CAP=BALANCE.LEECH_CAP;
 function leech(v){if(!(v>0))return;if(S.t-(P.lsT||-9)>=1){P.lsT=S.t;P.lsA=0;}const a=Math.min(v,P.stats.maxHp*LEECH_CAP-P.lsA);if(a>0){P.lsA+=a;heal(a);}}
+const ULT_CH=BALANCE.ULT_CH;
 const gainUlt=v=>{P.ult=Math.min(100,P.ult+v*P.stats.ultg);};
 function kill(e){
  e.dead=true;S.kills++;if((e.elite||e.boss)&&!(S.hsCD>0)){S.hs=e.boss?.22:.07;S.hsCD=.35;}if(S.fx.length<480){const H=e._H||e.r*3,c=(ETYPES[e.type]||{}).ghost?'#9fd6ff':'#ff7a30',n=Q()===0?(e.boss?10:e.elite?4:Math.random()<.4?1:0):e.boss?28:e.elite?14:4;for(let i=0;i<n;i++)S.fx.push({k:'ember',x:e.x+rand(-e.r,e.r),y:e.y-rand(0,H*.9),vx:rand(-20,20),vy:rand(-70,-25),life:rand(.4,.9),max:.9,color:c});}if(!(ETYPES[e.type]||{}).ghost)addBlood(e.x,e.y,e.r,e.boss||e.elite);if(!e.boss){(S.corpses||(S.corpses=[])).push({x:e.x,y:e.y,t:S.t});if(S.corpses.length>60)S.corpses.shift();}burst(e.x,e.y,e.color,e.boss?40:e.elite?18:5);
- if(CUR_SRC!=='__ult')gainUlt(e.boss?18:e.elite?3.5:.2);/* v0.10.10 궁극기로 처치한 적은 궁극기 게이지를 채우지 않음(궁극기 연속 사용 방지) */
+ if(CUR_SRC!=='__ult'){let v=e.boss?ULT_CH.boss:e.elite?ULT_CH.elite:ULT_CH.kill;if(!e.boss){v=Math.min(v,S.ultBud??ULT_CH.burst);S.ultBud=(S.ultBud??ULT_CH.burst)-v;}gainUlt(v);}/* v0.10.12 보스 외 처치 충전은 초당 perSec(최대 burst 저축)까지만 *//* v0.10.10 궁극기로 처치한 적은 궁극기 게이지를 채우지 않음(궁극기 연속 사용 방지) */
  const T=ETYPES[e.type]||{};
  if(T.bomb){const R=T.bomb;S.fx.push({k:'boom',x:e.x,y:e.y,R,life:.35,max:.35,color:'#a8c040'});if((P.x-e.x)**2+(P.y-e.y)**2<(R+P.r)**2)hurtPlayer(e.dmg);}
  if(T.split&&S.enemies.length<BALQ()+50)for(let i=0;i<2;i++)spawnEnemy(T.split,false,e.x+rand(-12,12),e.y+rand(-12,12));
@@ -298,6 +299,7 @@ function useUlt(){
  else S.ragna={w:2,t:0};
 }
 function updateUlt(dt){
+ if(!(P.rage>0||S.arrowRain>0||S.ragna))S.ultBud=Math.min(ULT_CH.burst,(S.ultBud??ULT_CH.burst)+ULT_CH.perSec*dt);/* 궁극기 쓰는 동안은 충전 예산이 쌓이지 않음 */
  if(P.rage>0){P.rageT-=dt;if(P.rageT<=0){P.rageT=.2;const R=120*P.stats.area,c0=CUR_SRC;CUR_SRC='__ult';query(P.x,P.y,R+40,e=>{if((e.x-P.x)**2+(e.y-P.y)**2<(R+e.r)**2)hit(e,12,{kb:100});});CUR_SRC=c0;S.fx.push({k:'ring',x:P.x,y:P.y,R,life:.2,max:.2,color:'#ff5040'});}}
  if(S.arrowRain>0){S.arrowRain-=dt;S.rainT-=dt;const near=onScreen();while(S.rainT<=0){S.rainT+=.085;let x=P.x+rand(-VW/2,VW/2),y=P.y+rand(-VH/2,VH/2);if(near.length&&Math.random()<.6){const e=pick(near);x=e.x;y=e.y;}S.strikes.push({sid:'__ult',x,y,t:.18,max:.18,dmg:24,R:38,look:'arrowrain',col:'#c8ff9a'});}}
  if(S.ragna){S.ragna.t-=dt;if(S.ragna.t<=0){S.ragna.t=.6;S.ragna.w--;S.flash=.55;S.shake=14;{const c0=CUR_SRC;CUR_SRC='__ult';for(const e of onScreen())hit(e,e.boss?28:62,{freeze:1.2,kb:160});CUR_SRC=c0;}for(let i=0;i<14;i++)S.fx.push({k:'boom',x:P.x+rand(-VW/2,VW/2),y:P.y+rand(-VH/2,VH/2),R:rand(60,120),life:.5,max:.5,color:'#ff6a2a'});if(S.ragna.w<=0)S.ragna=null;}}
