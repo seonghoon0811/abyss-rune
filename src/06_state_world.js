@@ -29,8 +29,11 @@ function recalc(){
  c.mod(s);s.taken*=(BALANCE.CLS_K[P.cls]||{}).taken||1;/* v0.10.9 직업 특색: 광전사 받는 피해 추가 −10% */
  const WT=WTYPES[curWT()];if(WT)WT.ap(s);
  for(const id of ['sh_aura','sh_aura_x'])if(P.weapons[id])s.taken*=1-wp(id).guard;
- for(const id in P.passives)PASSIVES[id].ap(s,P.passives[id]);
- for(const k in P.gear){const it=P.gear[k];if(it)for(const a of it.affixes)AFFIX[a.id].ap(s,a.v);}
+ /* v0.10.46 같은 종류 % 보너스는 더하기: 패시브·장비가 공격력·범위·이동·경험치·궁극기·획득 반경을 곱하던 것을 (1 + 보너스 합)으로. 목록은 balance.json STAT_ADD(빈 목록이면 이전 곱하기) */
+ const ADDK=BALANCE.STAT_ADD||[],acc={},sp=new Proxy(s,{set(o,k,v){if(ADDK.includes(k)&&o[k]){acc[k]=(acc[k]||0)+v/o[k]-1;return true;}o[k]=v;return true;}});
+ for(const id in P.passives)PASSIVES[id].ap(sp,P.passives[id]);
+ for(const k in P.gear){const it=P.gear[k];if(it)for(const a of it.affixes)AFFIX[a.id].ap(sp,a.v);}
+ for(const k in acc)s[k]*=Math.max(.1,1+acc[k]);
  const b=P.buffs;if(b.war>0)s.dmg*=1.5;if(b.swift>0){s.speed*=1.3;s.cd*=.8;}if(b.guard>0)s.taken*=.5;if(b.wis>0)s.xp*=1.6;
  if(P.cryT>0)s.dmg*=1+P.cryAmt;
  if(P.rage>0){s.dmg*=1.4;s.speed*=1.15;s.lifesteal+=.003;}
