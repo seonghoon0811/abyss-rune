@@ -26,7 +26,7 @@ const WEAP_IL=BALANCE.WEAP_IL;/* 무기 아이템 레벨 1당 모든 피해 +2.5
 function recalc(){
  const c=CLASSES[P.cls],u=meta.up,old=P.stats?P.stats.maxHp:null;
  const s={maxHp:c.hp+u.hp*12,speed:c.speed*(1+u.speed*.03),armor:c.armor+u.armor,dmg:1+u.dmg*.06,cd:1-u.cd*.025,area:1+u.area*.04,magnet:130*(1+u.magnet*.12),crit:.05+u.crit*.015,critMul:2,lifesteal:0,regen:u.regen*.2,proj:0,xp:1+u.xp*.08,ultg:1+u.ult*.1,taken:1,boom:0,tag:{},chain:null};
- c.mod(s);s.taken*=(BALANCE.CLS_K[P.cls]||{}).taken||1;/* v0.10.6 직업 특색: 광전사 받는 피해 추가 −10% */
+ c.mod(s);s.taken*=(BALANCE.CLS_K[P.cls]||{}).taken||1;/* v0.10.9 직업 특색: 광전사 받는 피해 추가 −10% */
  const WT=WTYPES[curWT()];if(WT)WT.ap(s);
  for(const id of ['sh_aura','sh_aura_x'])if(P.weapons[id])s.taken*=1-wp(id).guard;
  for(const id in P.passives)PASSIVES[id].ap(s,P.passives[id]);
@@ -35,7 +35,7 @@ function recalc(){
  if(P.cryT>0)s.dmg*=1+P.cryAmt;
  if(P.rage>0){s.dmg*=1.4;s.speed*=1.15;s.lifesteal+=.003;}
  {const wi=P.gear&&P.gear.weapon;s.wil=wi?Math.min(WEAP_IL.cap,wi.il*WEAP_IL.k):0;s.dmg*=1+s.wil;}/* v0.9.94 무기 아이템 레벨이 모든 피해에도 반영 */
- s.cd=Math.max(.55,s.cd);s.area=Math.min(1.4,s.area);if(P.tomeT>0){s.cd*=BALANCE.ULT_W.tome.cd;s.dmg*=BALANCE.ULT_W.tome.dmg;}if(P.fortT>0)s.taken*=BALANCE.ULT_W.sns.taken;if(P.gBuffT>0)s.dmg*=BALANCE.ULT_W.gsword.buffK;/* v0.10.20 무기별 궁극기 효과 *//* v0.9.35에서 1.6→1.4 · v0.9.29 합산 상한: 재사용 대기 최대 45% 감소, 범위 최대 1.6배 */s.crit=Math.min(.8,s.crit);s.maxHp=Math.round(s.maxHp);
+ s.cd=Math.max(.55,s.cd);s.area=Math.min(1.4,s.area);if(P.tomeT>0){s.cd*=BALANCE.ULT_W.tome.cd;s.dmg*=BALANCE.ULT_W.tome.dmg;}if(P.fortT>0)s.taken*=BALANCE.ULT_W.sns.taken;if(P.gBuffT>0)s.dmg*=BALANCE.ULT_W.gsword.buffK;/* v0.10.23 무기별 궁극기 효과 *//* v0.9.35에서 1.6→1.4 · v0.9.29 합산 상한: 재사용 대기 최대 45% 감소, 범위 최대 1.6배 */s.crit=Math.min(.8,s.crit);s.maxHp=Math.round(s.maxHp);
  P.stats=s;if(old!==null&&s.maxHp>old)P.hp+=s.maxHp-old;P.hp=Math.min(P.hp,s.maxHp);
  const sm=P.cls==='mage'?Math.round(s.maxHp*SHIELD.k):0;if(P.shMax===undefined)P.sh=sm;else if(sm>P.shMax)P.sh=(P.sh||0)+sm-P.shMax;P.shMax=sm;P.sh=Math.min(P.sh||0,sm);
 }

@@ -86,7 +86,7 @@ const ACT_DEF=[
  ['요툰헤임 폐허','desert',{g:[40,38,34],g2:[56,54,48],g3:[28,26,22],deco:[120,115,100],rock:'#6a665c',rockHi:'#9a9688',wall:'#66625a',wallTop:'#9a968a'},{name:'거인왕 우트가르드',col:'#d0c8a0',sp:'quake'},{name:'룬 골렘',col:'#b0a890'},[[1,'draugr',3],[1,'archer',2],[2,'stonegiant',1],[3,'yeti',1],[4,'hellknight',1],[5,'brute',1],[6,'golem',1],[2,'sandslinger',2],[3,'scarabpriest',1],[5,'bonearcher',1]]],
  ['라그나로크','abyss',{g:[44,10,16],g2:[64,16,24],g3:[28,6,10],deco:[140,40,50],rock:'#3a1418',rockHi:'#6a2028',wall:'#3a161a',wallTop:'#6a2a30'},{name:'종말의 늑대 펜리르',col:'#ff3050',sp:'all'},{name:'세계뱀의 화신',col:'#60c080'},[[1,'demon',2],[1,'hellhound',3],[1,'hellknight',1],[2,'fireelem',2],[3,'wraith',2],[4,'lich',1],[5,'stormcaller',1],[6,'lavagolem',1],[2,'emberimp',2],[3,'hellcaster',1]]]
 ];
-/* v0.10.18 접근형 몬스터: 테마마다 도약 몹 1종(예고 원 뒤 플레이어 쪽으로 뛰어올라 착지 피해, 도약 중 제어 무시)과
+/* v0.10.21 접근형 몬스터: 테마마다 도약 몹 1종(예고 원 뒤 플레이어 쪽으로 뛰어올라 착지 피해, 도약 중 제어 무시)과
    비행 몹 1종(지형·바닥 장판·덫 무시). 모든 막 등장표에 st10 2·3부터 추가 */
 Object.assign(ETYPES,{
  leap_grave:{n:'도약 구울',r:13,hp:26,spd:70,dmg:9,xp:2,col:'#7a2a2a',leap:1},
@@ -121,7 +121,7 @@ function arenaPt(x,y,r){const o={x,y};arenaClamp(o,r||30);return o;}
 /* 화면 밖이면서 경계 안인 지점: 여러 방향을 시도하고, 안 되면 경계 안쪽으로 당김 */
 function offSpot(d){let best=null;for(let i=0;i<10;i++){const a=rand(0,TAU),x=P.x+Math.cos(a)*d,y=P.y+Math.sin(a)*d;const A=S.arena;if(!A||Math.hypot(x-A.x,y-A.y)<A.R-40)return{x,y,a};if(!best)best={x,y,a};}return Object.assign(best,arenaPt(best.x,best.y,40));}
 const gsIdx=()=>(S.act-1)*10+st10();
-/* v0.10.15 후반 일반·정예 몹 체력 추가 배율: 난이도 지수 start(2막 끝) 이후 1당 +k. 보스는 제외. 수치 data/balance.json LATE_HP */
+/* v0.10.18 후반 일반·정예 몹 체력 추가 배율: 난이도 지수 start(2막 끝) 이후 1당 +k. 보스는 제외. 수치 data/balance.json LATE_HP */
 const lateHp=()=>1+BALANCE.LATE_HP.k*Math.max(0,gsIdx()-BALANCE.LATE_HP.start);
 const hpMul=()=>{const g=gsIdx()-1;return 1+.3*g+.004*g*g;};
 const dmgMul=()=>1.08+.09*(gsIdx()-1);

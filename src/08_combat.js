@@ -1,7 +1,7 @@
 /* ================= 전투 ================= */
 /* v0.9.75 원소 상태이상(소울스톤 서바이버의 Burn·Poison·Doom·Weakness·Vulnerable 참고). 지금 피해를 준 스킬(CUR_SRC)의 원소로 확률 적용 */
 let CUR_SRC=null;
-/* v0.10.6 직업 특색: 스킬 모양별 범위(전방위 omni·앞쪽 dir·그 밖 other)·둔화/빙결 시간(cc, 앞쪽 스킬 dirCC)·보스 피해(boss)·받는 피해(taken)를 직업마다 다르게. 수치는 data/balance.json CLS_K·SHAPE_G */
+/* v0.10.9 직업 특색: 스킬 모양별 범위(전방위 omni·앞쪽 dir·그 밖 other)·둔화/빙결 시간(cc, 앞쪽 스킬 dirCC)·보스 피해(boss)·받는 피해(taken)를 직업마다 다르게. 수치는 data/balance.json CLS_K·SHAPE_G */
 const CLS_K=BALANCE.CLS_K,SHAPE_G=BALANCE.SHAPE_G,CLS_K0={omni:1,dir:1,other:1,cc:1,dirCC:1,boss:1,taken:1};
 const clsK=()=>CLS_K[P.cls]||CLS_K0;
 const wGrpT=t=>SHAPE_G.omni.includes(t)?'omni':SHAPE_G.dir.includes(t)?'dir':'other';
@@ -31,7 +31,7 @@ function hit(e,base,o={}){if(S.arena&&!e.boss){const A=S.arena;if((e.x-A.x)**2+(
  const st=P.stats,T=ETYPES[e.type]||{};let d=base*st.dmg*BAL.pdmg*(1+(P.lvl-1)*BAL.lvl)*rand(.9,1.1);if(e.boss||e.named)d*=(BOSS_WT[P.wtype]||1)*clsK().boss;if(e.vulnT>S.t)d*=1.3;SFX('hit');const crit=Math.random()<st.crit;if(crit)d*=st.critMul;
  if(T.armor)d*=T.armor;if(e.arm)d*=e.arm;
  const _el=stEl(),_se=_el&&ST_EL[_el];if(_se&&!_se.f&&Math.random()<_se.p)d*=1.5;
- const _bar=e.bar>0,_noCC=_bar||e.ccImm>0||e.lpF>0;/* v0.10.17 제어 내성(ccImm)·도약 중(lpF)에도 제어 무시 *//* v0.10.7 정예 보호막: 직접 피해를 먼저 막고, 남아 있는 동안 넉백·둔화·빙결·원소 제어 무시 */
+ const _bar=e.bar>0,_noCC=_bar||e.ccImm>0||e.lpF>0;/* v0.10.20 제어 내성(ccImm)·도약 중(lpF)에도 제어 무시 *//* v0.10.10 정예 보호막: 직접 피해를 먼저 막고, 남아 있는 동안 넉백·둔화·빙결·원소 제어 무시 */
  if(_bar){const ab=Math.min(e.bar,d);e.bar-=ab;e.hp-=d-ab;if(e.bar<=0)barBreak(e);}else e.hp-=d;
  e.flash=.08;if(!_noCC&&_se&&_se.f&&Math.random()<_se.p)_se.f(e,d);
  if(o.kb&&!e.boss&&!_noCC){const sx=o.fx??P.x,sy=o.fy??P.y,dx=e.x-sx,dy=e.y-sy,l=Math.hypot(dx,dy)||1,k=o.kb*(e.named?CC_RES.kb:e.elite?.35:1)*(T.kbRes||1);e.kbx+=dx/l*k;e.kby+=dy/l*k;}
@@ -55,7 +55,7 @@ const ULT_CH=BALANCE.ULT_CH;
 const gainUlt=v=>{P.ult=Math.min(100,P.ult+v*P.stats.ultg);};
 function kill(e){
  e.dead=true;S.kills++;if((e.elite||e.boss)&&!(S.hsCD>0)){S.hs=e.boss?.22:.07;S.hsCD=.35;}if(S.fx.length<480){const H=e._H||e.r*3,c=(ETYPES[e.type]||{}).ghost?'#9fd6ff':'#ff7a30',n=Q()===0?(e.boss?10:e.elite?4:Math.random()<.4?1:0):e.boss?28:e.elite?14:4;for(let i=0;i<n;i++)S.fx.push({k:'ember',x:e.x+rand(-e.r,e.r),y:e.y-rand(0,H*.9),vx:rand(-20,20),vy:rand(-70,-25),life:rand(.4,.9),max:.9,color:c});}if(!(ETYPES[e.type]||{}).ghost)addBlood(e.x,e.y,e.r,e.boss||e.elite);if(!e.boss){(S.corpses||(S.corpses=[])).push({x:e.x,y:e.y,t:S.t});if(S.corpses.length>60)S.corpses.shift();}burst(e.x,e.y,e.color,e.boss?40:e.elite?18:5);
- if(CUR_SRC!=='__ult'){let v=e.boss?ULT_CH.boss:e.elite?ULT_CH.elite:ULT_CH.kill;if(!e.boss){v=Math.min(v,S.ultBud??ULT_CH.burst);S.ultBud=(S.ultBud??ULT_CH.burst)-v;}gainUlt(v);}/* v0.10.12 보스 외 처치 충전은 초당 perSec(최대 burst 저축)까지만 *//* v0.10.10 궁극기로 처치한 적은 궁극기 게이지를 채우지 않음(궁극기 연속 사용 방지) */
+ if(CUR_SRC!=='__ult'){let v=e.boss?ULT_CH.boss:e.elite?ULT_CH.elite:ULT_CH.kill;if(!e.boss){v=Math.min(v,S.ultBud??ULT_CH.burst);S.ultBud=(S.ultBud??ULT_CH.burst)-v;}gainUlt(v);}/* v0.10.15 보스 외 처치 충전은 초당 perSec(최대 burst 저축)까지만 *//* v0.10.13 궁극기로 처치한 적은 궁극기 게이지를 채우지 않음(궁극기 연속 사용 방지) */
  const T=ETYPES[e.type]||{};
  if(T.bomb){const R=T.bomb;S.fx.push({k:'boom',x:e.x,y:e.y,R,life:.35,max:.35,color:'#a8c040'});if((P.x-e.x)**2+(P.y-e.y)**2<(R+P.r)**2)hurtPlayer(e.dmg);}
  if(T.split&&S.enemies.length<BALQ()+50)for(let i=0;i<2;i++)spawnEnemy(T.split,false,e.x+rand(-12,12),e.y+rand(-12,12));
@@ -98,7 +98,7 @@ function updateGather(dt){
 /* v0.9.59 이동 제약 완화: 둔화 40%→20%, 한 번에 최대 0.6초, 풀린 뒤 1.5초 면역 · 피격 무적 0.3→0.45초 · 큰 피격 멈춤은 체력 20% 이상일 때만 */
 const MOVE_FREE=BALANCE.MOVE_FREE;
 function slowPlayer(t){if(P.slowImm>0)return;const n=Math.min(MOVE_FREE.slowMax,t);if(P.slowT<=0)P.slowImm=n+MOVE_FREE.imm;P.slowT=Math.max(P.slowT,n);}
-/* v0.10.14 방어력은 적 수준(난이도 지수)에 비례해 효과가 줄어듦: 감소율 = 방어력 ÷ (방어력 + k0 + kg×지수), 최대 75%.
+/* v0.10.17 방어력은 적 수준(난이도 지수)에 비례해 효과가 줄어듦: 감소율 = 방어력 ÷ (방어력 + k0 + kg×지수), 최대 75%.
    예전 식(100 ÷ (100 + 방어력×6))은 장비 방어력이 쌓이면 후반 피해가 85% 넘게 줄어 몹 한 대가 최대 체력의 1% 안팎이 됐음. 수치는 data/balance.json ARMOR */
 const ARMOR=BALANCE.ARMOR;
 function armorK(){const a=Math.max(0,P.stats.armor);return 1-Math.min(ARMOR.cap,a/(a+ARMOR.k0+ARMOR.kg*gsIdx()));}
@@ -295,7 +295,7 @@ function fireW(w,p,st){
 }
 
 /* ================= 궁극기 ================= */
-/* v0.10.20 무기 9종별 궁극기. 쌍도끼·활·지팡이는 기존(발할라의 격노·신들의 화살비·라그나로크), 나머지 6종 새로. 모든 궁극기 피해는 '__ult' 출처(게이지 충전 없음). 수치 data/balance.json ULT_W */
+/* v0.10.23 무기 9종별 궁극기. 쌍도끼·활·지팡이는 기존(발할라의 격노·신들의 화살비·라그나로크), 나머지 6종 새로. 모든 궁극기 피해는 '__ult' 출처(게이지 충전 없음). 수치 data/balance.json ULT_W */
 const ULT_W=BALANCE.ULT_W,ULT_INFO={
  gsword:['거인의 일격','앞쪽 넓은 부채꼴을 세 번 내리베어 크게 밀어냄 · 끝나면 3초간 피해 +30%'],
  sns:['성채의 방벽','5초간 받는 피해 −70% · 1.1초마다 성스러운 충격파(둔화) · 끝나면 체력 25% 회복'],

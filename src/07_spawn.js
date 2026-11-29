@@ -74,7 +74,7 @@ function runEvent(k){
  else if(k==='elites'){const n=S.stage>=4?3:2;for(let i=0;i<n;i++)spawnElitePack();setBanner('정예 무리 출현');}
  else{const c=spawnEnemy(pick(['brute','golem']),true);c.hp=c.maxHp=c.maxHp*(ETYPES[c.type].r>=22?ELITE_HP.bigChamp:ELITE_HP.champ);c.r*=1.2;c.champ=true;giveBar(c);c.name='챔피언 '+ETYPES[c.type].n;spawnPack(pickType(),28);setBanner('챔피언 출현');}
 }
-/* v0.10.8 분 단위 습격(데스 머스트 다이의 시간 사건 참고): 보스전이 아닐 때 플레이 1분마다 습격. 4초 전 예고(방향형은 화면 가장자리 화살표),
+/* v0.10.11 분 단위 습격(데스 머스트 다이의 시간 사건 참고): 보스전이 아닐 때 플레이 1분마다 습격. 4초 전 예고(방향형은 화면 가장자리 화살표),
    종류는 포위(빠져나갈 틈 4곳) → 돌격대(한 방향, 빠름) → 정예 습격(양쪽) → 몰이(한 방향, 약한 몹 다수) 순서. 35초 안에 80% 처치하면 보상. 수치는 data/balance.json RAID */
 const RAID=BALANCE.RAID,RAID_K=['ring','charge','elite','swarm'],RAID_NM={ring:'포위',charge:'돌격대',elite:'정예 습격',swarm:'망자 몰이'};
 function raidTick(dt){
@@ -142,7 +142,7 @@ function genItem(rar,ty,lv,wt){
  const o={type,rar,name,base:name,affixes:af,il,id:++S.itemId,wt:type==='weapon'?wt:undefined};defPower(o);return o;
 }
 /* v0.9.83 장비 점수: 등급 가중을 키우고(1.5→3.5) 경험치·획득 반경 같은 편의 옵션은 절반만 계산 → 낮은 등급이 '더 좋음'으로 뜨는 역전 감소 */
-/* v0.10.19 '더 좋은 장비' 기준 세분화: 장비 점수 = 등급×3.5 + Σ(옵션 값 ÷ 기준값 × 가중치) + 무기 아이템 레벨 보너스(공격력으로 환산).
+/* v0.10.22 '더 좋은 장비' 기준 세분화: 장비 점수 = 등급×3.5 + Σ(옵션 값 ÷ 기준값 × 가중치) + 무기 아이템 레벨 보너스(공격력으로 환산).
    가중치는 기준 모드(직업 추천·공격·생존·편의)에 따라 바뀌고, 점수는 볼 때마다 다시 계산(power 읽기). 수치 data/balance.json GEAR_W */
 const GEAR_W=BALANCE.GEAR_W,GEAR_MODES={auto:'직업 추천',atk:'공격',def:'생존',util:'편의'};
 function gearW(m){m=m||meta.set.gearMode||'auto';return m==='auto'?(GEAR_W.cls[P&&P.cls]||GEAR_W.cls.warrior):GEAR_W[m];}

@@ -416,7 +416,7 @@ function drawObj(o,A){
 function drawEnemy(e){
  const x=e.x,y=e.y,r=e.r,T=ETYPES[e.type]||{};
  if(Q()>0||e.elite||e.boss){ctx.fillStyle='rgba(0,0,0,.45)';ctx.beginPath();ctx.ellipse(x,y+2,r*1.05,r*.38,0,0,TAU);ctx.fill();}
- if(e.ccImm>0){ctx.strokeStyle='#ff4a3a';ctx.lineWidth=2;ctx.globalAlpha=.55+.3*Math.sin(S.t*14+e.ph);ctx.beginPath();ctx.ellipse(x,y+2,r*1.15,r*.42,0,0,TAU);ctx.stroke();ctx.globalAlpha=1;}/* v0.10.17 제어 면역 표시 */
+ if(e.ccImm>0){ctx.strokeStyle='#ff4a3a';ctx.lineWidth=2;ctx.globalAlpha=.55+.3*Math.sin(S.t*14+e.ph);ctx.beginPath();ctx.ellipse(x,y+2,r*1.15,r*.42,0,0,TAU);ctx.stroke();ctx.globalAlpha=1;}/* v0.10.20 제어 면역 표시 */
  if(e.elite){const c=e.named?'#d080ff':e.champ?'#ff9a2e':'#ffd24a';ctx.strokeStyle=c;ctx.lineWidth=2;ctx.globalAlpha=.6+.3*Math.sin(e.ph*.5);ctx.beginPath();ctx.ellipse(x,y+2,r*1.25,r*.46,0,0,TAU);ctx.stroke();ctx.globalAlpha=1;}
  let ok=false,H;
  if(e.boss){
@@ -437,7 +437,7 @@ function drawEnemy(e){
   if(e.burnT>0)dot('#ff7a2a');if(e.poisT>0)dot('#7ae07a');if(e.weakT>S.t)dot('#fff0a0');if(e.vulnT>S.t)dot('#c9a0ff');if(e.bleedT>0)dot('#ff4060');
   if(e.doomT>0){ctx.strokeStyle='#b07aff';ctx.lineWidth=2;ctx.globalAlpha=.85;ctx.beginPath();ctx.arc(x,y-H*.5,r*(1+e.doomT*.6),0,TAU);ctx.stroke();ctx.globalAlpha=1;}}
  if(e.elite){const w=r*2.4,ty=y-H-8;ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(x-w/2,ty,w,4);ctx.fillStyle=e.named?'#d080ff':e.champ?'#ff9a2e':'#ffd24a';ctx.fillRect(x-w/2,ty,w*Math.max(0,e.hp/e.maxHp),4);const nb=e.bar>0?5:0;
-  if(nb){ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(x-w/2,ty-5,w,4);ctx.fillStyle='#9fe0ff';ctx.fillRect(x-w/2,ty-5,w*e.bar/e.barMax,4);/* v0.10.7 정예 보호막 막대·몸 둘레 막 */
+  if(nb){ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(x-w/2,ty-5,w,4);ctx.fillStyle='#9fe0ff';ctx.fillRect(x-w/2,ty-5,w*e.bar/e.barMax,4);/* v0.10.10 정예 보호막 막대·몸 둘레 막 */
    const pu=.5+.5*Math.sin(S.t*5+e.ph);ctx.strokeStyle='#bfefff';ctx.lineWidth=2;ctx.globalAlpha=.35+.25*pu;ctx.beginPath();for(let k=0;k<=6;k++){const an=k/6*TAU+S.t*.6,rr=r*1.55;const px=x+Math.cos(an)*rr,py=y-H*.45+Math.sin(an)*rr*.9;k?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.stroke();ctx.globalAlpha=.08+.06*pu;ctx.fillStyle='#9fe0ff';ctx.fill();ctx.globalAlpha=1;}
   ctx.font=font(700,12);ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.8)';ctx.fillStyle=e.named?'#d080ff':e.champ?'#ff9a2e':'#ffd24a';ctx.strokeText(e.name,x,ty-5-nb);ctx.fillText(e.name,x,ty-5-nb);}
 }
@@ -563,7 +563,7 @@ const ESPR={zombie:['zombie'],skel:['skel'],bat:['bat'],wolf:['wolf','*#8c8078']
  frostwolf:['wolf','#a0d0ff'],icewraith:['shade','#40b0ff',1],yeti:['brute','#e8f2ff'],draugr:['yaku','#4a7090'],stormcaller:['shade','#4080ff'],hellhound:['wolf','#d03010'],demon:['parasite','#b01020'],fireelem:['shade','#ff6a10',1],witch:['shade','#7020b0'],lavagolem:['hulk','#e04010'],hellknight:['mutant','#901818']};
 Object.assign(ESPR,{h_grave:['hulk','#7a8a6a'],h_bone:['brute','#d8d0b0'],h_sand:['hulk','#c0a060'],h_frost:['hulk','#a0c8ff'],h_infernal:['mutant','#c03020'],h_bog:['mutant','#5a7a3a']});
 Object.assign(ESPR,ESPR_ADD);
-Object.assign(ESPR,{leap_grave:['zombie','#7a2a2a'],leap_desert:['spider','#c09050'],leap_ice:['wolf','#a0c0e0'],leap_abyss:['mutant','#a02040'],fly_grave:['bat','#3a3040'],fly_desert:['bat','#d8b030'],fly_ice:['bat','#90d0ff'],fly_abyss:['bat','#c03050']});/* v0.10.18 */
+Object.assign(ESPR,{leap_grave:['zombie','#7a2a2a'],leap_desert:['spider','#c09050'],leap_ice:['wolf','#a0c0e0'],leap_abyss:['mutant','#a02040'],fly_grave:['bat','#3a3040'],fly_desert:['bat','#d8b030'],fly_ice:['bat','#90d0ff'],fly_abyss:['bat','#c03050']});/* v0.10.21 */
 const EHK={zombie:4.7,skel:4.7,shade:4.8,yaku:4.7,zgirl:4.7,parasite:4.5,brute:3.8,hulk:3.7,mutant:4.3,wolf:3.9,spider:3.3,bat:4.2,scarab:3.8};
 const BOSS_ATL={grave:'bgrave',desert:'bdesert',ice:'bice',abyss:'babyss'};
 const HXC={};

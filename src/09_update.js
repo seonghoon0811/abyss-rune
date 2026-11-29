@@ -65,7 +65,7 @@ function updateEnemies(dt){
   if(e.bleedT>0){e.bleedT-=dt;e.btick=(e.btick||0)-dt;if(e.btick<=0){e.btick=.5;const bd=e.bleed*.5;e.hp-=bd;if(S.nums.length<90)S.nums.push({x:e.x,y:e.y-e.r,v:Math.round(bd),life:.5,crit:false,bl:1});if(e.hp<=0){kill(e);continue;}}}
   if(e.burnT>0||e.poisT>0){e.burnT-=dt;e.poisT-=dt;e.dtick=(e.dtick||0)-dt;if(e.dtick<=0){e.dtick=.5;let v=0;if(e.burnT>0)v+=e.burn;if(e.poisT>0)v+=e.pois;else{e.pois=0;e.pStk=0;}if(e.burnT<=0)e.burn=0;if(v>0){e.hp-=v;if(S.nums.length<90)S.nums.push({x:e.x+rand(-8,8),y:e.y-e.r,v:Math.round(v),life:.5,crit:false,dc:e.burnT>0?'#ff9a4a':'#8be07a'});if(e.hp<=0){kill(e);continue;}}}}
   if(e.doomT>0){e.doomT-=dt;if(e.doomT<=0){const v=e.doomD||0;e.hp-=v;if(S.fx.length<480)S.fx.push({k:'ring',x:e.x,y:e.y,R:e.r*2.4,life:.35,max:.35,color:'#b07aff'});if(S.nums.length<90)S.nums.push({x:e.x,y:e.y-e.r-10,v:Math.round(v),life:.7,crit:false,dc:'#c9a0ff'});if(e.hp<=0){kill(e);continue;}}}
-  if(!e.boss){/* v0.10.17 제어 내성: 둔화·빙결·강한 넉백을 짧은 시간에 1.6초 넘게 받으면 2.5초 동안 제어 면역 + 이동 속도 ×1.15(붉은 고리). 강한 스킬 하나로 몹이 영영 못 다가오는 것 방지. 수치 data/balance.json CC_IMM */
+  if(!e.boss){/* v0.10.20 제어 내성: 둔화·빙결·강한 넉백을 짧은 시간에 1.6초 넘게 받으면 2.5초 동안 제어 면역 + 이동 속도 ×1.15(붉은 고리). 강한 스킬 하나로 몹이 영영 못 다가오는 것 방지. 수치 data/balance.json CC_IMM */
    if(e.ccImm>0)e.ccImm-=dt;else{const cc=e.freezeT>0||e.slowT>0||(e.kbx*e.kbx+e.kby*e.kby)>CC_IMM.kb*CC_IMM.kb;e.ccA=cc?(e.ccA||0)+dt:Math.max(0,(e.ccA||0)-dt*CC_IMM.decay);
     if(e.ccA>=CC_IMM.lim){e.ccImm=CC_IMM.dur;e.ccA=0;e.freezeT=0;e.slowT=0;e.kbx*=.2;e.kby*=.2;}}}
   const sl=(e.freezeT>0?0:e.slowT>0?(e.boss||e.named?CC_RES.slow:.5):1)*(e.ccImm>0?CC_IMM.spd:1);
@@ -94,7 +94,7 @@ function updateEnemies(dt){
    if(e.stunSelf>0){e.stunSelf-=dt;vx=0;vy=0;}
    if(T.quake&&sl>0){e.qT=(e.qT??rand(3,5))-dt;if(e.qT<=0&&d<230){e.qT=rand(5,7);S.estrikes.push({x:e.x,y:e.y,t:.85,max:.85,R:120,dmg:e.dmg*1.1});}}
    if(T.summon&&sl>0){e.sumT-=dt;if(e.sumT<=0&&S.enemies.length<BALQ()+50){e.sumT=6.5;for(let i=0;i<3;i++)spawnEnemy(T.summon,false,e.x+rand(-40,40),e.y+rand(-40,40));S.fx.push({k:'ring',x:e.x,y:e.y,R:50,life:.4,max:.4,color:'#b080ff'});}}
-   if(T.leap){/* v0.10.18 도약: 0.35초 웅크림 → 0.55초 비행(착지점은 예고 원), 착지 피해는 예고 원(estrike)이 줌 */
+   if(T.leap){/* v0.10.21 도약: 0.35초 웅크림 → 0.55초 비행(착지점은 예고 원), 착지 피해는 예고 원(estrike)이 줌 */
     if(e.lpF>0){e.lpF-=dt;const k=Math.min(1,1-e.lpF/LEAP.fly);e.x=e.lpSx+(e.lpTx-e.lpSx)*k;e.y=e.lpSy+(e.lpTy-e.lpSy)*k;e.lpH=Math.sin(k*Math.PI)*46;vx=vy=0;e.kbx=e.kby=0;if(e.lpF<=0)e.lpH=0;}
     else if(e.lpW>0){e.lpW-=dt;vx=vy=0;if(e.lpW<=0){e.lpF=LEAP.fly;e.lpSx=e.x;e.lpSy=e.y;}}
     else if(sl>0){e.lpT=(e.lpT??rand(1.5,3))-dt;if(e.lpT<=0&&d<LEAP.range&&d>LEAP.min&&S.estrikes.filter(q=>q.mob).length<MOB_TELE.max+4){e.lpT=rand(LEAP.cd[0],LEAP.cd[1]);e.lpW=LEAP.wind;
@@ -140,7 +140,7 @@ function updateProj(dt){
   if(t.tick<=0){t.tick=.25;query(t.x,t.y,t.r+40,e=>{if((e.x-t.x)**2+(e.y-t.y)**2<(t.r+e.r)**2)hit(e,t.dmg,{});});}
  }
  S.torn=S.torn.filter(t=>t.life>0);
- for(const q of S.pools){CUR_SRC=q.sid||null;q.life-=dt;q.tick-=dt;if(q.tick<=0){q.tick=.3;query(q.x,q.y,q.r+40,e=>{if(ETYPES[e.type]&&ETYPES[e.type].fly)return;/* v0.10.18 비행 몹은 바닥 장판 무시 */if((e.x-q.x)**2+(e.y-q.y)**2<(q.r+e.r)**2)hit(e,q.dps*.3,{slow:q.slow});if(q.vuln)e.vulnT=S.t+.6;});}}
+ for(const q of S.pools){CUR_SRC=q.sid||null;q.life-=dt;q.tick-=dt;if(q.tick<=0){q.tick=.3;query(q.x,q.y,q.r+40,e=>{if(ETYPES[e.type]&&ETYPES[e.type].fly)return;/* v0.10.21 비행 몹은 바닥 장판 무시 */if((e.x-q.x)**2+(e.y-q.y)**2<(q.r+e.r)**2)hit(e,q.dps*.3,{slow:q.slow});if(q.vuln)e.vulnT=S.t+.6;});}}
  for(const q of S.pools){if(!q.pull)continue;query(q.x,q.y,q.r*1.6,e=>{if(e.boss||e.named||(ETYPES[e.type]&&ETYPES[e.type].fly))return;const dx=q.x-e.x,dy=q.y-e.y,d=Math.hypot(dx,dy)||1;if(d>8){e.x+=dx/d*q.pull*dt;e.y+=dy/d*q.pull*dt;}});}
  S.pools=S.pools.filter(q=>q.life>0);
  for(const q of S.traps){CUR_SRC=q.sid||null;q.life-=dt;q.arm-=dt;q.ph+=dt*4;if(q.arm>0)continue;let trig=false;query(q.x,q.y,70,e=>{if(!trig&&!(ETYPES[e.type]&&ETYPES[e.type].fly)&&(e.x-q.x)**2+(e.y-q.y)**2<(30+e.r)**2)trig=true;});

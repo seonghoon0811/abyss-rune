@@ -87,14 +87,14 @@ function drawHUD(){
  ctx.font=font(800,22);ctx.fillStyle=S.boss?'#e0483a':S.portal?'#8fb8ff':'#fff';ctx.fillText(S.boss?(S.boss.guard?'수호자전':S.boss.mid?'중간 보스전':'최종 보스전'):S.gather?'전리품 수집':S.portal?'포탈 개방':`${mm}:${ss}`,VW/2,56);
  if(!S.boss&&!S.portal){const w=Math.min(220,VW*.4);ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(VW/2-w/2,62,w,4);ctx.fillStyle='#b8322a';ctx.fillRect(VW/2-w/2,62,w*Math.min(1,S.stT/stageLen()),4);}
  if(S.boss){const b=S.boss,w=Math.min(520,VW-40),x=VW/2-w/2;ctx.fillStyle='rgba(0,0,0,.7)';ctx.fillRect(x,70,w,12);ctx.fillStyle=b.color;ctx.fillRect(x,70,w*Math.max(0,b.hp/b.maxHp),12);ctx.strokeStyle='#5a4a40';ctx.strokeRect(x,70,w,12);ctx.font=font(700,13);ctx.fillStyle='#e8dcc4';ctx.fillText(b.name,VW/2,98);}
- {const d=new Date(),hm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');/* v0.10.9 화면 위 버전·현재 시각(캡처로 어느 버전인지 바로 알 수 있게) */
+ {const d=new Date(),hm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');/* v0.10.12 화면 위 버전·현재 시각(캡처로 어느 버전인지 바로 알 수 있게) */
   ctx.textAlign='right';ctx.font=font(700,12);ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.75)';const vt=(S._ver||(S._ver=gameVer()||''))+' · '+hm;ctx.strokeText(vt,VW-14,16);ctx.fillStyle='rgba(232,220,196,.8)';ctx.fillText(vt,VW-14,16);}
  let by=30;ctx.textAlign='right';ctx.font=font(700,12);
  for(const k in P.buffs)if(P.buffs[k]>0){ctx.fillStyle=SHRINES[k].col;ctx.fillText(`${SHRINES[k].n} ${Math.ceil(P.buffs[k])}초`,VW-14,by);by+=17;}
  if(P.rage>0){ctx.fillStyle='#ff5040';ctx.fillText(`발할라의 격노 ${Math.ceil(P.rage)}초`,VW-14,by);}
  const R=narrow?36:44;
  orb(R+16,VH-R-28,R,P.hp/st.maxHp,'#b8322a',Math.ceil(P.hp)+'','체력 '+st.maxHp);
- if(!S.boss&&!S.portal&&!S.gather&&S.raidC!==undefined){const nx=RAID.first+(S.raidN||0)*RAID.every-S.raidC,wn=nx<=RAID.warn;/* v0.10.8 다음 습격까지 */
+ if(!S.boss&&!S.portal&&!S.gather&&S.raidC!==undefined){const nx=RAID.first+(S.raidN||0)*RAID.every-S.raidC,wn=nx<=RAID.warn;/* v0.10.11 다음 습격까지 */
   ctx.textAlign='center';ctx.font=font(700,12);ctx.fillStyle=wn?'#ff6a5a':'#b8a890';ctx.fillText(wn?`습격 임박 · ${RAID_NM[S.raidK]||''} ${Math.ceil(nx)}`:`다음 습격 ${Math.floor(nx/60)}:${String(Math.floor(nx%60)).padStart(2,'0')}`,VW/2,82);
   if(wn&&S.raidK&&S.raidK!=='ring'){const pu=.6+.4*Math.sin(S.t*12),R=Math.min(VW,VH)*.42;for(const s2 of (S.raidK==='elite'?[0,Math.PI]:[0])){const a=S.raidA+s2,ax=VW/2+Math.cos(a)*R,ay=VH/2+Math.sin(a)*R;ctx.save();ctx.translate(ax,ay);ctx.rotate(a+Math.PI);ctx.globalAlpha=pu;ctx.fillStyle='#ff4a3a';ctx.strokeStyle='rgba(0,0,0,.8)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(22,0);ctx.lineTo(-10,-16);ctx.lineTo(-3,0);ctx.lineTo(-10,16);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();ctx.globalAlpha=1;}}}
  {const pr=pressure();if(pr>0){ctx.textAlign='left';ctx.font=font(700,12);ctx.fillStyle='#c9a0ff';ctx.fillText(`심연의 압력 +${Math.round(pr*PRESS.hp*100)}%`,14,MR*2+94);}}/* v0.9.96 */
@@ -158,7 +158,7 @@ function makeChoices(){
  for(const id in WEAPONS){const w=WEAPONS[id];if(w.tier!=='base'||(w.cls&&w.cls!==P.cls))continue;const l=P.weapons[id]||0;
   if(l>=w.max||(!l&&wc>=SLOT.w)||own.some(k=>WEAPONS[k].tier!=='base'&&[].concat(WEAPONS[k].from).includes(id)))continue;
   let n=l?2:w.wt===cw?3:w.wt?0:(Math.random()<.4?1:0);for(let k=0;k<n;k++)o.push({k:'w',id,l:l+1});}
- for(const id in PASSIVES){const l=P.passives[id]||0;if(PASSIVES[id].cls&&PASSIVES[id].cls!==P.cls)continue;if(!l&&id.startsWith('ch_'))continue;/* v0.10.13 연계 패시브 보류: 새로 등장하지 않음(이미 가진 것은 유지) */if(PASSIVES[id].tag&&!l&&!hasTag(PASSIVES[id].tag))continue;if(l<pmax(id)&&(l||pc<SLOT.p))o.push({k:'p',id,l:l+1});}
+ for(const id in PASSIVES){const l=P.passives[id]||0;if(PASSIVES[id].cls&&PASSIVES[id].cls!==P.cls)continue;if(!l&&id.startsWith('ch_'))continue;/* v0.10.16 연계 패시브 보류: 새로 등장하지 않음(이미 가진 것은 유지) */if(PASSIVES[id].tag&&!l&&!hasTag(PASSIVES[id].tag))continue;if(l<pmax(id)&&(l||pc<SLOT.p))o.push({k:'p',id,l:l+1});}
  for(let i=o.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[o[i],o[j]]=[o[j],o[i]];}
  const r=[];if(sp.length){r.push(sp.splice(Math.floor(Math.random()*sp.length),1)[0]);if(sp.length&&Math.random()<.5)r.push(sp[0]);}
  for(const c of o){if(r.length>=3)break;if(!r.some(x=>x.k===c.k&&x.id===c.id))r.push(c);}
@@ -363,7 +363,7 @@ function renderPause(){
 }
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){tab=b.dataset.tab;renderPause();}});
 $('pauseBody').addEventListener('click',e=>{
- const tgb=e.target.closest('[data-tg]');if(tgb){const ks=tgb.dataset.tg.split('.');let o=meta.set;for(let i=0;i<ks.length-1;i++)o=o[ks[i]];const lk=ks[ks.length-1];o[lk]=!o[lk];if((ks[0]==='syn'||ks[0]==='salv')&&ks[1]==='rar'&&o[lk])meta.set[ks[0]].on=true;/* v0.10.16 등급을 고르면 자동 기능도 켜짐 */saveMeta();if(state!=='menu'&&P&&P.bag){if(ks[0]==='syn'&&meta.set.syn.on)autoSynth();if(ks[0]==='salv'&&meta.set.salv.on)autoSalvNow(true);}renderPause();return;}
+ const tgb=e.target.closest('[data-tg]');if(tgb){const ks=tgb.dataset.tg.split('.');let o=meta.set;for(let i=0;i<ks.length-1;i++)o=o[ks[i]];const lk=ks[ks.length-1];o[lk]=!o[lk];if((ks[0]==='syn'||ks[0]==='salv')&&ks[1]==='rar'&&o[lk])meta.set[ks[0]].on=true;/* v0.10.19 등급을 고르면 자동 기능도 켜짐 */saveMeta();if(state!=='menu'&&P&&P.bag){if(ks[0]==='syn'&&meta.set.syn.on)autoSynth();if(ks[0]==='salv'&&meta.set.salv.on)autoSalvNow(true);}renderPause();return;}
  const dc=e.target.closest('[data-dict]');if(dc){dictWT=dc.dataset.dict;renderPause();return;}
  const sy=e.target.closest('[data-syn]');if(sy){const it=P.bag[+sy.dataset.syn];if(!it)return;if(salvMode){if(salvSel.includes(it))salvSel=salvSel.filter(x=>x!==it);else salvSel.push(it);renderPause();return;}if(synSel.includes(it))synSel=synSel.filter(x=>x!==it);else if(synSel.length<3&&it.rar<3&&(!synSel.length||synSel[0].rar===it.rar))synSel.push(it);renderPause();return;}
  const t=e.target.closest('[data-sel]');if(t){const [k,v]=t.dataset.sel.split(':'),now=performance.now();
@@ -379,7 +379,7 @@ $('pauseBody').addEventListener('click',e=>{
  else if(act==='equipBest'){const n=equipBest();toast(n?`${n}개 부위를 더 좋은 장비로 바꿨습니다`:'바꿀 더 좋은 장비가 없습니다');}
  else if(act==='synNow'){if(!autoSynth(true))toast('조건에 맞는 3개 묶음이 없습니다');}
  else if(act==='salvNow')autoSalvNow();
- else if(act.startsWith('gmode:')){meta.set.gearMode=act.slice(6);saveMeta();renderPause();}/* v0.10.19 */
+ else if(act.startsWith('gmode:')){meta.set.gearMode=act.slice(6);saveMeta();renderPause();}/* v0.10.22 */
  else if(act.startsWith('bsyn:')){const r=act.slice(5);synSel=[];batchSynth(r==='all'?'all':+r);}
  else if(act.startsWith('bsalv:'))batchSalv(+act.slice(6));
  else if(act==='salvMode'){salvMode=!salvMode;salvSel=[];synSel=[];}
@@ -424,7 +424,7 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>keys.delete(e.code));
 /* Esc로 닫을 때 브라우저가 포커스를 옮기며 blur가 와도 다시 열지 않는다 */
-addEventListener('blur',()=>{keys.clear();});/* v0.10.11 다른 창으로 가도 자동 일시정지 안 함(직접 멈출 때만 멈춤). 누르고 있던 키만 풀어 줌 */
+addEventListener('blur',()=>{keys.clear();});/* v0.10.14 다른 창으로 가도 자동 일시정지 안 함(직접 멈출 때만 멈춤). 누르고 있던 키만 풀어 줌 */
 /* 탭이 가려지거나 창이 최소화되면 브라우저가 화면 갱신(requestAnimationFrame)을 멈추므로, 마지막 화면 갱신 뒤 0.3초가 넘게 지나면 0.25초 타이머로 흐른 시간만큼 게임을 진행(한 번에 최대 6초 분량) */
 let bgLast=0;setInterval(()=>{const now=performance.now();if(now-last<300){bgLast=0;return;}if(!bgLast){bgLast=now;return;}let el=Math.min(6,(now-bgLast)/1000);bgLast=now;
  try{while(el>1e-4&&state==='play'){const d=Math.min(.05,el);update(d);el-=d;}}catch(e){logErr('bg',e);}},250);
