@@ -1,4 +1,4 @@
-# main에 올라오면: 합치기 → 자동 검사 → 통과하면 GitHub Pages 배포
+# main에 올라오면: 합치기 → 문법·데이터·버전·실행 검사 → 통과하면 GitHub Pages 배포 → 배포된 주소의 버전 확인
 name: Build, check and deploy
 on:
   push:
@@ -26,8 +26,20 @@ jobs:
         run: |
           python3 -c "import re;s=open('dist/index.html',encoding='utf-8').read();open('/tmp/game.js','w',encoding='utf-8').write(re.findall(r'<script>(.*?)</script>',s,re.S)[-1])"
           node --check /tmp/game.js
+      - name: Data check (balance.json, skill references)
+        run: node tools/datacheck.js dist/index.html
+      - name: Version check (title version matches commit)
+        if: github.event_name == 'push'
+        run: |
+          V=$(grep -o 'id="verTag"[^>]*>v[0-9.]*' src/page.html | grep -o 'v[0-9.]*$')
+          M=$(git log -1 --format=%s | grep -o '^v[0-9.]*' || true)
+          echo "title=$V commit=$M"
+          if [ -n "$M" ] && [ "$M" != "$V" ]; then echo "버전 불일치: 타이틀 $V / 커밋 $M"; exit 1; fi
       - name: Smoke test (9 weapon types x 40s)
         run: node tools/smoke.js dist/index.html
+      - name: Bot quick run (warning only)
+        continue-on-error: true
+        run: node tools/bot.js dist/index.html dodge 2 1 warrior:gsword,ranger:bow,mage:staff 11
       - name: Collect site files
         run: |
           mkdir -p _site
@@ -48,3 +60,9 @@ jobs:
       - uses: actions/configure-pages@v5
       - id: deployment
         uses: actions/deploy-pages@v4
+      - name: Check live version
+        run: |
+          sleep 20
+          V=$(curl -fsS "${{ steps.deployment.outputs.page_url }}?t=$(date +%s)" | grep -o 'id="verTag"[^>]*>v[0-9.]*' | grep -o 'v[0-9.]*$')
+          echo "live=$V"
+          test -n "$V"

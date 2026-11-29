@@ -14,6 +14,7 @@
 | `data/balance.json` | 밸런스 상수 30종(물량·피해·보스·경험치·스킬 보정 등). 숫자만 바꾸면 되고 코드는 고치지 않음. 합칠 때 스크립트 맨 앞에 `BALANCE`로 들어감 |
 | `spr/` | 캐릭터·몬스터 그림(Mixamo 모델을 8방향으로 미리 찍은 webp) |
 | `tools/bot.js` | 봇 시뮬레이션: `node tools/bot.js dist/index.html dodge 6 1` (무대응 idle / 회피 dodge, 분, 판수, 직업:무기, 시드) |
+| `tools/datacheck.js` | 데이터 검사: balance.json 숫자, 코드가 읽는 상수 존재, 스킬 진화·융합 재료 참조 |
 | `tools/bundle.py` | 위 파일을 `dist/index.html` 한 파일로 합침 |
 | `tools/smoke.js` | 자동 검사: 9개 무기 계열로 40초씩 실행해 오류·NaN·플레이 기록 확인 |
 
@@ -22,4 +23,4 @@
 python3 tools/bundle.py          # dist/index.html 생성
 node tools/smoke.js dist/index.html
 ```
-main에 올라오면 GitHub Actions가 합치기 → 검사 → 통과하면 배포를 자동으로 한다. 검사에 실패하면 배포하지 않는다.
+main에 올라오면 GitHub Actions가 합치기 → 문법·데이터·버전(타이틀 = 커밋 제목)·실행 검사 → 통과하면 배포 → 배포된 주소 버전 확인을 자동으로 한다. 검사에 실패하면 배포하지 않는다. 봇 짧은 실행은 경고만 낸다.
