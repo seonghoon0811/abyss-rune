@@ -55,6 +55,7 @@ function updateBossFx(dt){fairTele();
  S.epools=S.epools.filter(q=>q.life>0);
 }
 const CC_IMM=BALANCE.CC_IMM;
+const LEAP=BALANCE.LEAP;
 function updateEnemies(dt){
  const far=Math.hypot(VW,VH)*.9+220,kd=Math.pow(.002,dt);
  for(const e of S.enemies){
@@ -93,6 +94,11 @@ function updateEnemies(dt){
    if(e.stunSelf>0){e.stunSelf-=dt;vx=0;vy=0;}
    if(T.quake&&sl>0){e.qT=(e.qT??rand(3,5))-dt;if(e.qT<=0&&d<230){e.qT=rand(5,7);S.estrikes.push({x:e.x,y:e.y,t:.85,max:.85,R:120,dmg:e.dmg*1.1});}}
    if(T.summon&&sl>0){e.sumT-=dt;if(e.sumT<=0&&S.enemies.length<BALQ()+50){e.sumT=6.5;for(let i=0;i<3;i++)spawnEnemy(T.summon,false,e.x+rand(-40,40),e.y+rand(-40,40));S.fx.push({k:'ring',x:e.x,y:e.y,R:50,life:.4,max:.4,color:'#b080ff'});}}
+   if(T.leap){/* v0.10.18 도약: 0.35초 웅크림 → 0.55초 비행(착지점은 예고 원), 착지 피해는 예고 원(estrike)이 줌 */
+    if(e.lpF>0){e.lpF-=dt;const k=Math.min(1,1-e.lpF/LEAP.fly);e.x=e.lpSx+(e.lpTx-e.lpSx)*k;e.y=e.lpSy+(e.lpTy-e.lpSy)*k;e.lpH=Math.sin(k*Math.PI)*46;vx=vy=0;e.kbx=e.kby=0;if(e.lpF<=0)e.lpH=0;}
+    else if(e.lpW>0){e.lpW-=dt;vx=vy=0;if(e.lpW<=0){e.lpF=LEAP.fly;e.lpSx=e.x;e.lpSy=e.y;}}
+    else if(sl>0){e.lpT=(e.lpT??rand(1.5,3))-dt;if(e.lpT<=0&&d<LEAP.range&&d>LEAP.min&&S.estrikes.filter(q=>q.mob).length<MOB_TELE.max+4){e.lpT=rand(LEAP.cd[0],LEAP.cd[1]);e.lpW=LEAP.wind;
+     const tx=P.x+(P.dx||0)*LEAP.lead,ty=P.y+(P.dy||0)*LEAP.lead,o=arenaPt(tx,ty,e.r);e.lpTx=o.x;e.lpTy=o.y;S.estrikes.push({mob:1,x:o.x,y:o.y,t:LEAP.wind+LEAP.fly,max:LEAP.wind+LEAP.fly,R:LEAP.R,dmg:e.dmg*LEAP.dmgK});}}}
    if(T.bomb&&d<e.r+P.r+14){kill(e);continue;}
    query(e.x,e.y,e.r*2+10,o=>{if(o===e||o.boss)return;const sx=e.x-o.x,sy=e.y-o.y,dd=sx*sx+sy*sy,rr=e.r+o.r;if(dd<rr*rr&&dd>.01){const l=Math.sqrt(dd),p=(rr-l)/rr*90;vx+=sx/l*p;vy+=sy/l*p;}});
   }
@@ -134,10 +140,10 @@ function updateProj(dt){
   if(t.tick<=0){t.tick=.25;query(t.x,t.y,t.r+40,e=>{if((e.x-t.x)**2+(e.y-t.y)**2<(t.r+e.r)**2)hit(e,t.dmg,{});});}
  }
  S.torn=S.torn.filter(t=>t.life>0);
- for(const q of S.pools){CUR_SRC=q.sid||null;q.life-=dt;q.tick-=dt;if(q.tick<=0){q.tick=.3;query(q.x,q.y,q.r+40,e=>{if((e.x-q.x)**2+(e.y-q.y)**2<(q.r+e.r)**2)hit(e,q.dps*.3,{slow:q.slow});if(q.vuln)e.vulnT=S.t+.6;});}}
- for(const q of S.pools){if(!q.pull)continue;query(q.x,q.y,q.r*1.6,e=>{if(e.boss||e.named)return;const dx=q.x-e.x,dy=q.y-e.y,d=Math.hypot(dx,dy)||1;if(d>8){e.x+=dx/d*q.pull*dt;e.y+=dy/d*q.pull*dt;}});}
+ for(const q of S.pools){CUR_SRC=q.sid||null;q.life-=dt;q.tick-=dt;if(q.tick<=0){q.tick=.3;query(q.x,q.y,q.r+40,e=>{if(ETYPES[e.type]&&ETYPES[e.type].fly)return;/* v0.10.18 비행 몹은 바닥 장판 무시 */if((e.x-q.x)**2+(e.y-q.y)**2<(q.r+e.r)**2)hit(e,q.dps*.3,{slow:q.slow});if(q.vuln)e.vulnT=S.t+.6;});}}
+ for(const q of S.pools){if(!q.pull)continue;query(q.x,q.y,q.r*1.6,e=>{if(e.boss||e.named||(ETYPES[e.type]&&ETYPES[e.type].fly))return;const dx=q.x-e.x,dy=q.y-e.y,d=Math.hypot(dx,dy)||1;if(d>8){e.x+=dx/d*q.pull*dt;e.y+=dy/d*q.pull*dt;}});}
  S.pools=S.pools.filter(q=>q.life>0);
- for(const q of S.traps){CUR_SRC=q.sid||null;q.life-=dt;q.arm-=dt;q.ph+=dt*4;if(q.arm>0)continue;let trig=false;query(q.x,q.y,70,e=>{if(!trig&&(e.x-q.x)**2+(e.y-q.y)**2<(30+e.r)**2)trig=true;});
+ for(const q of S.traps){CUR_SRC=q.sid||null;q.life-=dt;q.arm-=dt;q.ph+=dt*4;if(q.arm>0)continue;let trig=false;query(q.x,q.y,70,e=>{if(!trig&&!(ETYPES[e.type]&&ETYPES[e.type].fly)&&(e.x-q.x)**2+(e.y-q.y)**2<(30+e.r)**2)trig=true;});
   if(trig){q.life=0;explode(q.x,q.y,q.aoe,q.dmg,q.col,{kb:220});S.shake=Math.min(12,S.shake+2);for(let i=0;i<q.cl;i++){const a=i*TAU/q.cl;S.strikes.push({x:q.x+Math.cos(a)*q.aoe*.8,y:q.y+Math.sin(a)*q.aoe*.8,t:.15+i*.08,max:.2,dmg:q.dmg*.6,R:q.aoe*.6,look:'boom',col:q.col});}}}
  S.traps=S.traps.filter(q=>q.life>0);
  for(const q of S.turrets){CUR_SRC=q.sid||null;q.life-=dt;q.t-=dt;if(q.t<=0){const tg=nearest(q.x,q.y,380);if(tg){q.t=q.rate;const a=Math.atan2(tg.y-q.y,tg.x-q.x);q.fa=a;for(let h=0;h<q.heads;h++){const aa=a+(h-(q.heads-1)/2)*.25;if(q.shot)S.proj.push({sid:q.sid,k:'shot',look:'bolt',col:q.col,x:q.x,y:q.y-10,vx:Math.cos(aa)*820,vy:Math.sin(aa)*820,r:5,dmg:q.dmg,pierce:2,hit:new Set(),life:.9,boom:0,zap:0});else S.proj.push({sid:q.sid,k:'bomb',col:q.col,x:q.x,y:q.y-10,vx:Math.cos(aa)*380,vy:Math.sin(aa)*380,r:7,dmg:q.dmg,aoe:q.aoe,life:1.2,max:1.2,pool:0,pdur:0});}}else q.t=.2;}}

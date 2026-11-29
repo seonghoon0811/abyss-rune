@@ -424,7 +424,7 @@ function drawEnemy(e){
   const bn=BOSS_ATL[actInfo().th],ca=S.t-(e.castRT||-9),atk=ca<.75||e.windup>0;H=r*(e.mid?3.6:3.5);
   ok=drawAtl(bn+(atk?'_atk':'_run'),atk?Math.min(7,ca/.75*8):e.ph*.9%8,e.fa,x,y,H,{full:1,flash:e.flash>0||(e.enr&&Math.sin(S.t*8)>.6)});
  }else{
-  const sp=ESPR[e.type]||['zombie'];H=r*(EHK[sp[0]]||4.5);const fly=sp[0]==='bat'?10+Math.sin(e.ph)*4:0,spec=!!sp[2];
+  const sp=ESPR[e.type]||['zombie'];H=r*(EHK[sp[0]]||4.5);const fly=(sp[0]==='bat'?10+Math.sin(e.ph)*4:0)+(e.lpH||0),spec=!!sp[2];
   if(e.chW>0){ctx.globalAlpha=.5;ctx.strokeStyle='#ff5040';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+Math.cos(e.chA)*150,y+Math.sin(e.chA)*150);ctx.stroke();ctx.globalAlpha=1;}
   ok=drawAtl(sp[0]+'_run',e.ph*(.55+e.spd/220)%ATL_M[sp[0]+'_run'].f,e.fa,x,y-fly,H,{tint:e.champ?'#ffa030':sp[1]||'',spec,alpha:spec?.62:1,flash:e.flash>0});
  }
@@ -563,6 +563,7 @@ const ESPR={zombie:['zombie'],skel:['skel'],bat:['bat'],wolf:['wolf','*#8c8078']
  frostwolf:['wolf','#a0d0ff'],icewraith:['shade','#40b0ff',1],yeti:['brute','#e8f2ff'],draugr:['yaku','#4a7090'],stormcaller:['shade','#4080ff'],hellhound:['wolf','#d03010'],demon:['parasite','#b01020'],fireelem:['shade','#ff6a10',1],witch:['shade','#7020b0'],lavagolem:['hulk','#e04010'],hellknight:['mutant','#901818']};
 Object.assign(ESPR,{h_grave:['hulk','#7a8a6a'],h_bone:['brute','#d8d0b0'],h_sand:['hulk','#c0a060'],h_frost:['hulk','#a0c8ff'],h_infernal:['mutant','#c03020'],h_bog:['mutant','#5a7a3a']});
 Object.assign(ESPR,ESPR_ADD);
+Object.assign(ESPR,{leap_grave:['zombie','#7a2a2a'],leap_desert:['spider','#c09050'],leap_ice:['wolf','#a0c0e0'],leap_abyss:['mutant','#a02040'],fly_grave:['bat','#3a3040'],fly_desert:['bat','#d8b030'],fly_ice:['bat','#90d0ff'],fly_abyss:['bat','#c03050']});/* v0.10.18 */
 const EHK={zombie:4.7,skel:4.7,shade:4.8,yaku:4.7,zgirl:4.7,parasite:4.5,brute:3.8,hulk:3.7,mutant:4.3,wolf:3.9,spider:3.3,bat:4.2,scarab:3.8};
 const BOSS_ATL={grave:'bgrave',desert:'bdesert',ice:'bice',abyss:'babyss'};
 const HXC={};

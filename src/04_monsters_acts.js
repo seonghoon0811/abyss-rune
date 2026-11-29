@@ -86,6 +86,18 @@ const ACT_DEF=[
  ['요툰헤임 폐허','desert',{g:[40,38,34],g2:[56,54,48],g3:[28,26,22],deco:[120,115,100],rock:'#6a665c',rockHi:'#9a9688',wall:'#66625a',wallTop:'#9a968a'},{name:'거인왕 우트가르드',col:'#d0c8a0',sp:'quake'},{name:'룬 골렘',col:'#b0a890'},[[1,'draugr',3],[1,'archer',2],[2,'stonegiant',1],[3,'yeti',1],[4,'hellknight',1],[5,'brute',1],[6,'golem',1],[2,'sandslinger',2],[3,'scarabpriest',1],[5,'bonearcher',1]]],
  ['라그나로크','abyss',{g:[44,10,16],g2:[64,16,24],g3:[28,6,10],deco:[140,40,50],rock:'#3a1418',rockHi:'#6a2028',wall:'#3a161a',wallTop:'#6a2a30'},{name:'종말의 늑대 펜리르',col:'#ff3050',sp:'all'},{name:'세계뱀의 화신',col:'#60c080'},[[1,'demon',2],[1,'hellhound',3],[1,'hellknight',1],[2,'fireelem',2],[3,'wraith',2],[4,'lich',1],[5,'stormcaller',1],[6,'lavagolem',1],[2,'emberimp',2],[3,'hellcaster',1]]]
 ];
+/* v0.10.18 접근형 몬스터: 테마마다 도약 몹 1종(예고 원 뒤 플레이어 쪽으로 뛰어올라 착지 피해, 도약 중 제어 무시)과
+   비행 몹 1종(지형·바닥 장판·덫 무시). 모든 막 등장표에 st10 2·3부터 추가 */
+Object.assign(ETYPES,{
+ leap_grave:{n:'도약 구울',r:13,hp:26,spd:70,dmg:9,xp:2,col:'#7a2a2a',leap:1},
+ leap_desert:{n:'모래 도약충',r:12,hp:24,spd:78,dmg:9,xp:2,col:'#c09050',leap:1},
+ leap_ice:{n:'설원 도약수',r:12,hp:24,spd:84,dmg:9,xp:2,col:'#a0c0e0',leap:1},
+ leap_abyss:{n:'심연 도약귀',r:13,hp:28,spd:80,dmg:10,xp:2,col:'#a02040',leap:1},
+ fly_grave:{n:'시체 까마귀',r:9,hp:12,spd:140,dmg:5,xp:1,col:'#3a3040',fly:1},
+ fly_desert:{n:'사막 독벌',r:8,hp:11,spd:150,dmg:5,xp:1,col:'#d8b030',fly:1},
+ fly_ice:{n:'서리 날개',r:9,hp:13,spd:135,dmg:5,xp:1,col:'#90d0ff',fly:1},
+ fly_abyss:{n:'심연 박쥐',r:10,hp:15,spd:145,dmg:6,xp:1,col:'#c03050',fly:1}});
+for(const d of ACT_DEF){const th=d[1];d[5].push([3,'leap_'+th,2],[2,'fly_'+th,2]);}
 const ACTS=ACT_DEF.map(([n,th,ov,boss,mid,pool],i)=>Object.assign({},ACT_BASE[th],ov,{name:`${i+1}막 · ${n}`,short:n,boss,mid:Object.assign({sp:boss.sp},mid),pool}));
 const ACT_N=ACTS.length,STAGES=5;
 /* v0.9.32 막당 5스테이지. 등장표·난이도 지수는 예전 10단계 눈금(st10: 1·3·5·7·9)으로 환산해 그대로 사용 */
