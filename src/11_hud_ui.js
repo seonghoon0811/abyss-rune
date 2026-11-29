@@ -43,7 +43,7 @@ function skillTip(k,id){
 }
 function tipHTML(h){
  if(h.k==='w'||h.k==='p')return skillTip(h.k,h.id);
- if(h.k==='ult'){const c=CLASSES[P.cls];return`<b style="color:#ffd24a">${c.ult}</b> <span class="lv">궁극기 · R키 · ${Math.floor(P.ult)}%</span><div class="row2 now">${c.ultDesc}</div><div class="lv">적을 처치하면 충전 · 정예·보스는 크게 충전</div>`;}
+ if(h.k==='ult'){const c=ultInfo();return`<b style="color:#ffd24a">${c.n}</b> <span class="lv">궁극기 · R키 · ${Math.floor(P.ult)}%</span><div class="row2 now">${c.d}</div><div class="lv">적을 처치하면 충전(초당 최대 2%) · 보스는 크게 충전 · 궁극기로 처치한 적은 충전 안 됨</div>`;}
  const D=DASH[P.cls];return`<b style="color:#8fb8ff">${D.n}</b> <span class="lv">이동기 · Space · 재사용 ${D.cd}초</span><div class="row2 now">${D.d}</div>`;
 }
 function showTip(h){tipCur=h.k+':'+(h.id||'');tipEl.innerHTML=tipHTML(h);tipEl.classList.add('on');const w=tipEl.offsetWidth||260,ht=tipEl.offsetHeight||120;tipEl.style.left=clamp(h.x+h.w/2-w/2,8,VW-w-8)+'px';tipEl.style.top=Math.max(8,h.y-ht-10)+'px';}
@@ -103,7 +103,7 @@ function drawHUD(){
  ctx.textAlign='left';ctx.font=font(500,12);ctx.fillStyle='#a39a8c';ctx.fillText('Q '+potTier().name,R*2+28,VH-52);
  const ur=IS_MOBILE?40:narrow?34:42,ux=VW-ur-16,uy=VH-ur-28,full=P.ult>=100;
  if(full){ctx.globalAlpha=.3+.2*Math.sin(S.t*6);circle(ux,uy,ur+8,'#ffd24a');ctx.globalAlpha=1;}
- orb(ux,uy,ur,P.ult/100,full?'#ffb020':'#8a5a10',full?'R':Math.floor(P.ult)+'%',CLASSES[P.cls].ult);
+ orb(ux,uy,ur,P.ult/100,full?'#ffb020':'#8a5a10',full?'R':Math.floor(P.ult)+'%',ultInfo().n);
  const dr=IS_MOBILE?32:narrow?22:26,dx0=ux-ur-dr-14,dy0=VH-dr-30;orb(dx0,dy0,dr,1-Math.max(0,P.dashCd)/DASH[P.cls].cd,'#3a6fd0',DASH[P.cls].n.length>3?DASH[P.cls].n.slice(0,2):DASH[P.cls].n,narrow?'':'Space');
  S.hud=[{x:ux-ur,y:uy-ur,w:ur*2,h:ur*2,k:'ult'},{x:dx0-dr,y:dy0-dr,w:dr*2,h:dr*2,k:'dash'}];
  const wl=Object.keys(P.weapons).map(id=>({id,k:'w',ic:WEAPONS[id].icon,l:P.weapons[id],col:WEAPONS[id].col,mx:5,tier:WEAPONS[id].tier}));
@@ -135,8 +135,8 @@ function sndLabels(){shkLabels();document.querySelectorAll('[data-snd]').forEach
 document.addEventListener('click',e=>{const b=e.target.closest('[data-snd]');if(!b)return;const k=b.dataset.snd;meta.set.snd[k]=!meta.set.snd[k];saveMeta();auInit();auVol();sndLabels();});
 function renderMenu(){
  sndLabels();
- $('classes').innerHTML=Object.entries(CLASSES).map(([id,c])=>`<button type="button" class="card${id===selCls?' sel':''}" data-cls="${id}">${svg(c.w,c.color,'rgba(255,255,255,.05)')}<b style="color:${c.color}">${c.name}</b><small>${c.desc}</small><small>무기 계열 · ${CLS_WT[id].map(x=>WTYPES[x].n).join(' · ')} · 체력 ${c.hp}</small><small style="color:#8fb8ff">이동기 · ${DASH[id].n} — ${DASH[id].d}</small><small style="color:#ffd24a">궁극기 · ${c.ult} — ${c.ultDesc}</small></button>`).join('');
- $('wtypes').innerHTML=CLS_WT[selCls].map(x=>{const W=WTYPES[x],st=WEAPONS[W.start];return`<button type="button" class="card${x===selWT?' sel':''}" data-wt="${x}">${svg(x,CLASSES[selCls].color,'rgba(255,255,255,.05)')}<b>${W.n}</b><small>기본 공격 · ${W.ba.n} — ${W.ba.d}</small><small>계열 효과 · ${W.bonus}</small><small style="color:#ffd24a">시작 스킬 · ${st.name}</small><small style="color:#a39a8c">${wtTree(x).map(w=>w.name).join(' · ')}</small></button>`;}).join('');
+ $('classes').innerHTML=Object.entries(CLASSES).map(([id,c])=>`<button type="button" class="card${id===selCls?' sel':''}" data-cls="${id}">${svg(c.w,c.color,'rgba(255,255,255,.05)')}<b style="color:${c.color}">${c.name}</b><small>${c.desc}</small><small>무기 계열 · ${CLS_WT[id].map(x=>WTYPES[x].n).join(' · ')} · 체력 ${c.hp}</small><small style="color:#8fb8ff">이동기 · ${DASH[id].n} — ${DASH[id].d}</small><small style="color:#ffd24a">궁극기 · 무기마다 다름(${CLS_WT[id].map(x=>ultInfo(x).n).join(' · ')})</small></button>`).join('');
+ $('wtypes').innerHTML=CLS_WT[selCls].map(x=>{const W=WTYPES[x],st=WEAPONS[W.start];return`<button type="button" class="card${x===selWT?' sel':''}" data-wt="${x}">${svg(x,CLASSES[selCls].color,'rgba(255,255,255,.05)')}<b>${W.n}</b><small>기본 공격 · ${W.ba.n} — ${W.ba.d}</small><small>계열 효과 · ${W.bonus}</small><small style="color:#ffd24a">시작 스킬 · ${st.name}</small><small style="color:#ffb020">궁극기 · ${ultInfo(x).n} — ${ultInfo(x).d}</small><small style="color:#a39a8c">${wtTree(x).map(w=>w.name).join(' · ')}</small></button>`;}).join('');
  $('soulTxt').innerHTML=`보유 영혼석 <span class="soul">${meta.souls}</span>`;
  $('shop').innerHTML=META.map(m=>{const l=meta.up[m.id],c=m.cost(l),mx=l>=m.max;return`<div class="card"><div><b>${m.name} <span class="tag">${l}/${m.max}</span></b><small>${m.desc}</small></div><button type="button" class="btn ghost" data-buy="${m.id}" ${mx||meta.souls<c?'disabled':''}>${mx?'최대':c+' 영혼석'}</button></div>`;}).join('');
 }
@@ -313,7 +313,7 @@ function renderCodex(){
  <div class="codex"><div></div>${RARITY.map(R=>`<div class="h" style="color:${R.col}">${R.name}</div>`).join('')}${cells}</div></div>`;}
 function renderStat(){
  const st=P.stats,f=v=>Math.round(v*100);
- return`<p class="sub">${CLASSES[P.cls].name} · Lv.${P.lvl} · ${actInfo().name} · 처치 ${S.kills} · 궁극기 ${CLASSES[P.cls].ult} ${Math.floor(P.ult)}%</p>
+ return`<p class="sub">${CLASSES[P.cls].name} · Lv.${P.lvl} · ${actInfo().name} · 처치 ${S.kills} · 궁극기 ${ultInfo().n} ${Math.floor(P.ult)}%</p>
  <div class="stats"><span>최대 체력<b>${st.maxHp}</b></span><span>방어력<b>${Math.round(st.armor)} (받는 피해 −${Math.round((1-armorK())*100)}%)</b></span><span>공격력<b>${f(st.dmg)}%</b></span><span>무기 아이템 레벨 보너스<b>+${Math.round((st.wil||0)*100)}%</b></span><span>재사용 대기<b>${f(st.cd)}%</b></span><span>공격 범위<b>${f(st.area)}%</b></span><span>치명타 확률<b>${f(st.crit)}%</b></span><span>치명타 피해<b>${f(st.critMul)}%</b></span><span>이동 속도<b>${Math.round(st.speed)}</b></span><span>흡혈<b>${(st.lifesteal*100).toFixed(1)}%</b></span><span>초당 재생<b>${st.regen.toFixed(1)}</b></span><span>추가 투사체<b>${st.proj}</b></span><span>획득 반경<b>${Math.round(st.magnet)}</b></span><span>경험치 배율<b>${f(st.xp)}%</b></span><span>궁극기 충전<b>${f(st.ultg)}%</b></span><span>받는 피해<b>${f(st.taken)}%</b></span></div>`;
 }
 function tg(path,on,label){return`<button type="button" class="tg${on?' on':''}" aria-pressed="${on}" data-tg="${path}">${label}</button>`;}

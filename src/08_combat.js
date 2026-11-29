@@ -295,15 +295,50 @@ function fireW(w,p,st){
 }
 
 /* ================= 궁극기 ================= */
+/* v0.10.20 무기 9종별 궁극기. 쌍도끼·활·지팡이는 기존(발할라의 격노·신들의 화살비·라그나로크), 나머지 6종 새로. 모든 궁극기 피해는 '__ult' 출처(게이지 충전 없음). 수치 data/balance.json ULT_W */
+const ULT_W=BALANCE.ULT_W,ULT_INFO={
+ gsword:['거인의 일격','앞쪽 넓은 부채꼴을 세 번 내리베어 크게 밀어냄 · 끝나면 3초간 피해 +30%'],
+ sns:['성채의 방벽','5초간 받는 피해 −70% · 1.1초마다 성스러운 충격파(둔화) · 끝나면 체력 25% 회복'],
+ axe:['발할라의 격노','5초간 광폭화 · 피해 +40% · 회전 베기 · 흡혈'],
+ bow:['신들의 화살비','3초간 화면 전체에 화살비'],
+ xbow:['심판의 연사','4초간 가장 가까운 적(보스 우선)을 꿰뚫는 볼트를 초당 12발'],
+ arb:['공성 포격','보스·정예·큰 적 순으로 예고 원 뒤 대형 폭발 6발'],
+ tome:['금지된 주문서','6초간 모든 스킬 재사용 대기 ×0.45 · 피해 +20%'],
+ sphere:['블랙홀','적이 가장 몰린 곳에 4초간 블랙홀 — 주변 적을 끌어당기며 피해, 끝에 폭발'],
+ staff:['라그나로크','화면 전체를 두 번 불태우고 적을 얼린다 · 보스에겐 약하게']};
+const ultInfo=wt=>{const u=ULT_INFO[wt||P.wtype]||ULT_INFO.axe;return{n:u[0],d:u[1]};};
+function ultHit(f){const c0=CUR_SRC;CUR_SRC='__ult';try{f();}finally{CUR_SRC=c0;}}
 function useUlt(){
  if(state!=='play'||P.ult<100)return;
- P.ult=0;const c=P.cls;S.flash=.5;setBanner(CLASSES[c].ult);SFX('ult');
- if(c==='warrior'){P.rage=5;P.rageT=0;P.iframe=Math.max(P.iframe,.6);recalc();}
- else if(c==='ranger'){S.arrowRain=3;S.rainT=0;}
+ P.ult=0;const wt=P.wtype,U=ULT_W[wt];S.flash=.5;setBanner(ultInfo().n);SFX('ult');plog('ult',{wt});
+ if(wt==='gsword'){S.ultG={n:U.n,t:0};P.iframe=Math.max(P.iframe,.6);}
+ else if(wt==='sns'){P.fortT=U.dur;P.fortTick=0;recalc();}
+ else if(wt==='xbow'){S.ultX={t:U.dur,g:0};}
+ else if(wt==='arb'){const L=onScreen().filter(e=>!e.dead).sort((a,b)=>(b.boss?1e9:b.elite?1e6:0)+b.maxHp-((a.boss?1e9:a.elite?1e6:0)+a.maxHp));for(let i=0;i<U.n;i++){const e=L[i%Math.max(1,L.length)];const x=e?e.x:P.x+rand(-200,200),y=e?e.y:P.y+rand(-200,200);S.strikes.push({sid:'__ult',x,y,t:U.t0+i*U.step,max:U.t0+i*U.step,dmg:U.dmg,R:U.R,col:'#ff9040'});}}
+ else if(wt==='tome'){P.tomeT=U.dur;recalc();}
+ else if(wt==='sphere'){const L=onScreen().filter(e=>!e.dead);let best=null,bn=-1;for(let k=0;k<Math.min(24,L.length);k++){const c=L[Math.floor(Math.random()*L.length)];let n=0;for(const o of L)if((o.x-c.x)**2+(o.y-c.y)**2<180*180)n++;if(n>bn){bn=n;best=c;}}S.hole={x:best?best.x:P.x,y:best?best.y:P.y,t:U.dur,tk:0};}
+ else if(P.cls==='warrior'){P.rage=5;P.rageT=0;P.iframe=Math.max(P.iframe,.6);recalc();}
+ else if(P.cls==='ranger'){S.arrowRain=3;S.rainT=0;}
  else S.ragna={w:2,t:0};
 }
 function updateUlt(dt){
- if(!(P.rage>0||S.arrowRain>0||S.ragna))S.ultBud=Math.min(ULT_CH.burst,(S.ultBud??ULT_CH.burst)+ULT_CH.perSec*dt);/* 궁극기 쓰는 동안은 충전 예산이 쌓이지 않음 */
+ {const W=ULT_W;
+  if(S.ultG){const U=W.gsword,G=S.ultG;G.t-=dt;if(G.t<=0){G.t=U.gap;G.n--;const tg=nearest(P.x,P.y,U.R+60),a=tg?Math.atan2(tg.y-P.y,tg.x-P.x):(P.lookA??0),R=U.R*P.stats.area;P.atkT=S.t;P.atkA=a;
+    ultHit(()=>query(P.x,P.y,R+40,e=>{const dx=e.x-P.x,dy=e.y-P.y,d=Math.hypot(dx,dy);if(d>R+e.r)return;let da=Math.abs(Math.atan2(dy,dx)-a);if(da>Math.PI)da=TAU-da;if(da<=U.arc/2)hit(e,U.dmg,{kb:U.kb});}));
+    S.fx.push({k:'slash',x:P.x,y:P.y,a,len:R,arc:U.arc,life:.3,max:.3,color:'#ffd080'});S.shake=Math.min(14,S.shake+6);SFX('heavy');if(G.n<=0){S.ultG=null;P.gBuffT=U.buff;recalc();}}}
+  if(P.gBuffT>0){P.gBuffT-=dt;if(P.gBuffT<=0)recalc();}
+  if(P.fortT>0){const U=W.sns;P.fortT-=dt;P.fortTick-=dt;if(P.fortTick<=0){P.fortTick=U.gap;const R=U.R*P.stats.area;ultHit(()=>query(P.x,P.y,R+40,e=>{if((e.x-P.x)**2+(e.y-P.y)**2<(R+e.r)**2)hit(e,U.dmg,{slow:U.slow,kb:120});}));S.fx.push({k:'ring',x:P.x,y:P.y,R,life:.35,max:.35,color:'#fff0a0'});SFX('magic');}
+   if(P.fortT<=0){heal(P.stats.maxHp*U.heal);recalc();}}
+  if(S.ultX){const U=W.xbow,X=S.ultX;X.t-=dt;X.g-=dt;while(X.g<=0&&X.t>0){X.g+=U.gap;const L=onScreen().filter(e=>!e.dead&&(e.x-P.x)**2+(e.y-P.y)**2<U.len*U.len);let tg=L.find(e=>e.boss)||null;if(!tg){let bd=1e18;for(const e of L){const d=(e.x-P.x)**2+(e.y-P.y)**2;if(d<bd){bd=d;tg=e;}}}
+    if(!tg)break;const a=Math.atan2(tg.y-P.y,tg.x-P.x)+rand(-.04,.04),cx=Math.cos(a),cy=Math.sin(a),hw=U.w/2;P.atkT=S.t;P.atkA=a;
+    ultHit(()=>query(P.x+cx*U.len/2,P.y+cy*U.len/2,U.len/2+hw+40,e=>{const dx=e.x-P.x,dy=e.y-P.y,al=dx*cx+dy*cy,pe=Math.abs(-dx*cy+dy*cx);if(al>0&&al<U.len+e.r&&pe<hw+e.r)hit(e,U.dmg,{kb:40});}));
+    S.beams.push({id:'__ultx'+Math.random(),x:P.x,y:P.y,a,len:U.len,w:6,life:.12,max:.12,col:'#ffe0a0'});SFX('bolt');}
+   if(X.t<=0)S.ultX=null;}
+  if(P.tomeT>0){P.tomeT-=dt;if(P.tomeT<=0)recalc();}
+  if(S.hole){const U=W.sphere,H=S.hole;H.t-=dt;H.tk-=dt;query(H.x,H.y,U.R,e=>{if(e.boss||e.named)return;const dx=H.x-e.x,dy=H.y-e.y,d=Math.hypot(dx,dy)||1;if(d>14){e.x+=dx/d*U.pull*dt;e.y+=dy/d*U.pull*dt;}});
+   if(H.tk<=0){H.tk=U.tick;ultHit(()=>query(H.x,H.y,U.tickR+40,e=>{if((e.x-H.x)**2+(e.y-H.y)**2<(U.tickR+e.r)**2)hit(e,U.dmg,{});}));S.fx.push({k:'ring',x:H.x,y:H.y,R:U.R*.6,life:.3,max:.3,color:'#6a3ab0'},{k:'ring',x:H.x,y:H.y,R:U.tickR*.5,life:.25,max:.25,color:'#1a0a2a'});}
+   if(H.t<=0){ultHit(()=>explode(H.x,H.y,U.boomR,U.boom,'#a070ff',{kb:200}));S.shake=Math.min(16,S.shake+10);S.hole=null;}}}
+ if(!(P.rage>0||S.arrowRain>0||S.ragna||S.ultG||P.fortT>0||S.ultX||P.tomeT>0||S.hole))S.ultBud=Math.min(ULT_CH.burst,(S.ultBud??ULT_CH.burst)+ULT_CH.perSec*dt);/* 궁극기 쓰는 동안은 충전 예산이 쌓이지 않음 */
  if(P.rage>0){P.rageT-=dt;if(P.rageT<=0){P.rageT=.2;const R=120*P.stats.area,c0=CUR_SRC;CUR_SRC='__ult';query(P.x,P.y,R+40,e=>{if((e.x-P.x)**2+(e.y-P.y)**2<(R+e.r)**2)hit(e,12,{kb:100});});CUR_SRC=c0;S.fx.push({k:'ring',x:P.x,y:P.y,R,life:.2,max:.2,color:'#ff5040'});}}
  if(S.arrowRain>0){S.arrowRain-=dt;S.rainT-=dt;const near=onScreen();while(S.rainT<=0){S.rainT+=.085;let x=P.x+rand(-VW/2,VW/2),y=P.y+rand(-VH/2,VH/2);if(near.length&&Math.random()<.6){const e=pick(near);x=e.x;y=e.y;}S.strikes.push({sid:'__ult',x,y,t:.18,max:.18,dmg:24,R:38,look:'arrowrain',col:'#c8ff9a'});}}
  if(S.ragna){S.ragna.t-=dt;if(S.ragna.t<=0){S.ragna.t=.6;S.ragna.w--;S.flash=.55;S.shake=14;{const c0=CUR_SRC;CUR_SRC='__ult';for(const e of onScreen())hit(e,e.boss?28:62,{freeze:1.2,kb:160});CUR_SRC=c0;}for(let i=0;i<14;i++)S.fx.push({k:'boom',x:P.x+rand(-VW/2,VW/2),y:P.y+rand(-VH/2,VH/2),R:rand(60,120),life:.5,max:.5,color:'#ff6a2a'});if(S.ragna.w<=0)S.ragna=null;}}
