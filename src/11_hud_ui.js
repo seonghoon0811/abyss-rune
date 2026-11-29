@@ -87,6 +87,8 @@ function drawHUD(){
  ctx.font=font(800,22);ctx.fillStyle=S.boss?'#e0483a':S.portal?'#8fb8ff':'#fff';ctx.fillText(S.boss?(S.boss.guard?'수호자전':S.boss.mid?'중간 보스전':'최종 보스전'):S.gather?'전리품 수집':S.portal?'포탈 개방':`${mm}:${ss}`,VW/2,56);
  if(!S.boss&&!S.portal){const w=Math.min(220,VW*.4);ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(VW/2-w/2,62,w,4);ctx.fillStyle='#b8322a';ctx.fillRect(VW/2-w/2,62,w*Math.min(1,S.stT/stageLen()),4);}
  if(S.boss){const b=S.boss,w=Math.min(520,VW-40),x=VW/2-w/2;ctx.fillStyle='rgba(0,0,0,.7)';ctx.fillRect(x,70,w,12);ctx.fillStyle=b.color;ctx.fillRect(x,70,w*Math.max(0,b.hp/b.maxHp),12);ctx.strokeStyle='#5a4a40';ctx.strokeRect(x,70,w,12);ctx.font=font(700,13);ctx.fillStyle='#e8dcc4';ctx.fillText(b.name,VW/2,98);}
+ {const d=new Date(),hm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');/* v0.10.9 화면 위 버전·현재 시각(캡처로 어느 버전인지 바로 알 수 있게) */
+  ctx.textAlign='right';ctx.font=font(700,12);ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.75)';const vt=(S._ver||(S._ver=gameVer()||''))+' · '+hm;ctx.strokeText(vt,VW-14,16);ctx.fillStyle='rgba(232,220,196,.8)';ctx.fillText(vt,VW-14,16);}
  let by=30;ctx.textAlign='right';ctx.font=font(700,12);
  for(const k in P.buffs)if(P.buffs[k]>0){ctx.fillStyle=SHRINES[k].col;ctx.fillText(`${SHRINES[k].n} ${Math.ceil(P.buffs[k])}초`,VW-14,by);by+=17;}
  if(P.rage>0){ctx.fillStyle='#ff5040';ctx.fillText(`발할라의 격노 ${Math.ceil(P.rage)}초`,VW-14,by);}
