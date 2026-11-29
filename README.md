@@ -16,7 +16,7 @@
 | `tools/bot.js` | 봇 시뮬레이션: `node tools/bot.js dist/index.html dodge 6 1` (무대응 idle / 회피 dodge, 분, 판수, 직업:무기, 시드) |
 | `tools/datacheck.js` | 데이터 검사: balance.json 숫자, 코드가 읽는 상수 존재, 스킬 진화·융합 재료 참조 |
 | `tools/bundle.py` | 위 파일을 `dist/index.html` 한 파일로 합침 |
-| `tools/playlog_webapp.gs` | 플레이 기록 수신 웹앱(구글 시트에 붙이는 Apps Script). 배포 주소를 `src/06_playlog.js`의 `PLOG_URL`에 넣으면 판이 끝날 때 자동 전송 |
+| `tools/playlog_webapp.gs` | 플레이 기록 수신 웹앱(구글 시트에 붙이는 Apps Script, 탭 runs·picks·bosses·feedback). 배포 주소를 `src/06_playlog.js`의 `PLOG_URL`에 넣으면 판이 끝날 때 자동 전송 |
 | `tools/smoke.js` | 자동 검사: 9개 무기 계열로 40초씩 실행해 오류·NaN·플레이 기록 확인 |
 
 ## 만들기·검사

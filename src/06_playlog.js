@@ -12,6 +12,7 @@ function plogStart(){
  PLOG.cur={id:Date.now().toString(36),v:gameVer(),date:new Date().toISOString().slice(0,10),seed:S.seed,cls:P.cls,wt:P.wtype,metaUp:up,
   screen:Math.round(innerWidth)+'x'+Math.round(innerHeight),input:IS_MOBILE?'touch':'kbd',q:(meta.set&&meta.set.q),ev:[]};
  PLOG.runs.push(PLOG.cur);while(PLOG.runs.length>PLOG.maxRuns)PLOG.runs.shift();
+ try{PLOG.cur.err0=ERRLOG.length;}catch(e){}
  plog('run_start',{maxHp:P.stats.maxHp});plogSave();setTimeout(plogFlush,1500);
 }
 /* 마지막으로 맞은 원인 추정: 살아 있는 보스가 가까우면 보스, 아니면 가장 가까운 적(몸통 거리 안), 없으면 탄·장판 */
@@ -49,4 +50,12 @@ async function plogFlush(){
   catch(e){fail++;logErr('plogFlush',e);}}
  plogBusy=false;plogSt(fail?'기록 전송에 실패했습니다 · 다음 판에 다시 보냅니다':ok?'플레이 기록을 보냈습니다 · 테스트 감사합니다':'');
 }
+/* v0.10.7 성능 요약: 플레이 중 5초마다 평균 FPS를 표본으로 쌓는다(평균·최저·30fps 미만 비율·처리 시간·최대 적 수) */
+function plogPerf(dt){const R=PLOG.cur;if(!R||!S)return;const p=R.perf||(R.perf={n:0,fs:0,min:999,low:0,u:0,r:0,maxE:0,acc:0});
+ p.acc+=dt;if(p.acc<5)return;p.acc=0;const f=1000/Math.max(1,PERF.avg);p.n++;p.fs+=f;p.min=Math.min(p.min,f);if(f<30)p.low++;p.u+=PERF.u;p.r+=PERF.r;p.maxE=Math.max(p.maxE,S.enemies.length);}
+/* v0.10.7 판이 끝날 때 이번 판에 새로 생긴 스크립트 오류(최대 20개)를 붙인다 */
+function plogEndExtra(R){if(!R)return;try{const a=R.err0||0;R.err=ERRLOG.slice(a,a+20);}catch(e){}PLOG.last=R;}
+/* v0.10.7 결과 화면 의견(별점 1~5 + 한 줄). 같은 판 줄을 다시 보내 덮어쓴다 */
+function plogFeedback(rate,text){const R=PLOG.last;if(!R)return false;R.fb={r:rate|0,t:String(text||'').slice(0,100)};
+ R.sentK=Math.min(R.sentK||0,plogEnds(R)-1);plogSave();plogFlush();return true;}
 function plogClear(){PLOG.runs=PLOG.cur?[PLOG.cur]:[];if(PLOG.cur)PLOG.cur.ev=PLOG.cur.ev.slice(-1);plogSave();}

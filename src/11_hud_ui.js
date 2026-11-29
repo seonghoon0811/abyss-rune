@@ -394,16 +394,19 @@ function endRun(win,quit){
  if(state==='over'&&!win)return;
  const bonus=Math.floor(S.kills/40),gained=Math.round((S.souls+bonus)*(1+meta.up.greed*.1));
  state='over';hide('lvup');hide('pause');
- plog('run_end',{win:!!win,quit:!!quit,kills:S.kills,sec:Math.round(S.t),souls:gained,skills:Object.keys(P.weapons)});if(PLOG.cur)PLOG.cur.endK=(PLOG.cur.endK||0)+1;plogSave();if(!win)PLOG.cur=null;
+ plog('run_end',{win:!!win,quit:!!quit,kills:S.kills,sec:Math.round(S.t),souls:gained,skills:Object.keys(P.weapons)});if(PLOG.cur)PLOG.cur.endK=(PLOG.cur.endK||0)+1;plogEndExtra(PLOG.cur);plogSave();if(!win)PLOG.cur=null;
  $('overTitle').textContent=win?'심연의 문이 닫혔습니다':quit?'원정을 포기했습니다':'쓰러졌습니다';
- $('overBody').innerHTML=`<p class="sub">${CLASSES[P.cls].name} · Lv.${P.lvl} · ${actInfo().name} · 처치 ${S.kills} · 원정 시간 ${Math.floor(S.t/60)}분 ${Math.floor(S.t%60)}초</p><p>획득 영혼석 <span class="soul">${gained}</span> <small style="color:#a39a8c">(수집 ${S.souls} + 처치 보너스 ${bonus}${meta.up.greed?` · 탐욕 +${meta.up.greed*10}%`:''})</small></p><p class="sub">최종 스킬 · ${Object.keys(P.weapons).map(id=>WEAPONS[id].name).join(', ')}</p><p class="sub" id="plogSt"></p>`;
+ $('overBody').innerHTML=`<p class="sub">${CLASSES[P.cls].name} · Lv.${P.lvl} · ${actInfo().name} · 처치 ${S.kills} · 원정 시간 ${Math.floor(S.t/60)}분 ${Math.floor(S.t%60)}초</p><p>획득 영혼석 <span class="soul">${gained}</span> <small style="color:#a39a8c">(수집 ${S.souls} + 처치 보너스 ${bonus}${meta.up.greed?` · 탐욕 +${meta.up.greed*10}%`:''})</small></p><p class="sub">최종 스킬 · ${Object.keys(P.weapons).map(id=>WEAPONS[id].name).join(', ')}</p><p class="sub" id="plogSt"></p>${plogCanSend()?`<div id="fbBox" style="margin-top:8px"><p class="sub">이번 판은 어땠나요? (선택)</p><div class="row">${[1,2,3,4,5].map(n=>`<button class="btn ghost" data-fb="${n}" type="button" aria-label="별점 ${n}">${'★'.repeat(n)}</button>`).join('')}</div><div class="row"><input id="fbTxt" maxlength="100" placeholder="한 줄 의견 (이름·연락처는 적지 마세요)" style="flex:1;min-width:200px;padding:8px;background:#1a1414;color:#e8dcc8;border:1px solid #4a3a30;border-radius:6px"><button class="btn ghost" id="fbSend" type="button">의견 보내기</button></div></div>`:''}`;
  const bank=()=>{meta.souls+=gained;saveMeta();};
  if(win){$('overBtns').innerHTML='<button class="btn" id="contBtn" type="button">심연으로 계속</button><button class="btn ghost" id="homeBtn" type="button">제단으로 귀환</button>';
   $('contBtn').onclick=()=>{hide('over');state='play';};$('homeBtn').onclick=()=>{bank();toMenu();};}
  else{bank();$('overBtns').innerHTML='<button class="btn" id="againBtn" type="button">다시 도전</button><button class="btn ghost" id="homeBtn" type="button">룬 제단</button>';
   $('againBtn').onclick=()=>{hide('over');newRun(P.cls,P.wtype);state='play';};$('homeBtn').onclick=toMenu;}
- show('over');plogFlush();
+ fbBind();show('over');plogFlush();
 }
+function fbBind(){const box=$('fbBox');if(!box)return;let rate=0;const tx=$('fbTxt');tx.addEventListener('keydown',e=>e.stopPropagation());
+ box.querySelectorAll('[data-fb]').forEach(b=>b.onclick=()=>{rate=+b.dataset.fb;box.querySelectorAll('[data-fb]').forEach(x=>x.classList.toggle('sel',x===b));});
+ $('fbSend').onclick=()=>{if(!rate&&!tx.value.trim()){toast('별점을 고르거나 의견을 적어 주세요');return;}if(plogFeedback(rate,tx.value.trim()))box.innerHTML='<p class="sub">의견 감사합니다 · 다음 패치에 참고하겠습니다</p>';};}
 function toMenu(){hide('over');S=null;state='menu';$('touch').classList.remove('show');renderMenu();show('menu');}
 
 addEventListener('keydown',e=>{
@@ -434,7 +437,7 @@ const ERRLOG=[];window.__abyssErr=ERRLOG;
 function logErr(where,e){const m=where+': '+(e&&e.message||e);if(ERRLOG.length<50&&!ERRLOG.includes(m))ERRLOG.push(m);console.error('[심연의 룬]',m);}
 const PERF={avg:16,low:false,t:0,u:0,r:0};
 function drawPerf(){const t=`${(1000/PERF.avg).toFixed(0)}fps · 갱신 ${PERF.u.toFixed(1)}ms · 그리기 ${PERF.r.toFixed(1)}ms · 몬스터 ${S.enemies.length} · ${QN[meta.set.q]} · ${Math.round(cv.width)}×${Math.round(cv.height)}`;ctx.font=font(700,11);ctx.textAlign='right';ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(VW-ctx.measureText(t).width-16,VH*0+118,ctx.measureText(t).width+12,18);ctx.fillStyle='#9fe89a';ctx.fillText(t,VW-10,VH*0+131);}
-function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)||16;const dt=Math.min(.05,rawDt/1000||0);last=now;PERF.avg=PERF.avg*.97+Math.min(100,rawDt)*.03;PERF.t+=dt;if(PERF.t>3){PERF.t=0;PERF.low=PERF.avg>24;}
+function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)||16;const dt=Math.min(.05,rawDt/1000||0);last=now;PERF.avg=PERF.avg*.97+Math.min(100,rawDt)*.03;PERF.t+=dt;if(PERF.t>3){PERF.t=0;PERF.low=PERF.avg>24;}if(state==='play')plogPerf(dt);
  const t0=performance.now();try{if(tipCur&&(state!=='play'||(tipPin&&now-tipPin>5000)))hideTip();if(state==='play'){if(S.hs>0){S.hs-=dt;update(dt*.06);}else update(dt);updAmb(dt);}}catch(e){logErr('update',e);}
  try{if(S)betterTick();}catch(e){logErr('better',e);}
  const t1=performance.now();PERF.u=PERF.u*.9+(t1-t0)*.1;try{if(S)render();else renderMenuBg(dt);PERF.r=PERF.r*.9+(performance.now()-t1)*.1;}catch(e){logErr('render',e);try{hudSpace(false);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';}catch(_){}}}
