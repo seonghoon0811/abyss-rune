@@ -13,7 +13,7 @@ const XP_BONUS={stage:.25,named:.35,boss:.6,final:1};
 function bonusXp(k){if(!P||P.lvl>=LVMAX)return;const v=P.need*XP_BONUS[k]/P.stats.xp;gainXp(v);S.fx.push({k:'ring',x:P.x,y:P.y,R:60,life:.6,max:.6,color:'#ffd24a'});}
 const actInfo=()=>ACTS[(S.act-1)%ACT_N];
 
-function newRun(cls,wt){
+function newRun(cls,wt){try{PERF.hinted=false;PERF.slowT=0;}catch(e){}
  wt=wt&&WTYPES[wt]&&WTYPES[wt].cls===cls?wt:CLS_WT[cls][0];
  S={seed:ri(1,1e6),t:0,actT:0,act:1,stage:1,stT:0,gather:null,epools:[],ewaves:[],ebeams:[],kills:0,souls:0,bossSpawned:false,boss:null,portal:null,won:false,enemies:[],proj:[],eproj:[],pick:[],fx:[],nums:[],strikes:[],estrikes:[],pools:[],torn:[],traps:[],turrets:[],beams:[],spawnAcc:0,eliteT:22,events:[],shake:0,hurt:0,flash:0,pendingLv:0,rerolls:1+meta.up.reroll,banner:null,choices:[],revived:false,arrowRain:0,rainT:0,ragna:null,amb:[],lpx:0,lpy:0,ox0:0,oy0:0,newItems:0,itemId:0};
  P={cls,x:0,y:0,r:14,hp:1,lvl:1,xp:0,need:xpNeed(1),weapons:{},passives:{},gear:{},bag:[],stats:null,iframe:0,dashT:0,dashCd:0,dx:0,dy:1,ddx:0,ddy:1,slowT:0,face:1,moving:false,hasteT:0,dashK:'',dashHit:null,potions:2+meta.up.potion,potMax:5+meta.up.potion,wt:{},ws:{},sum:{},ult:0,rage:0,rageT:0,buffs:{},wtype:wt,bt:.3,bc:0,el:0,atkT:-9,atkA:0,leap:null,hop:0};

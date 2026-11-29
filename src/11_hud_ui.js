@@ -417,6 +417,7 @@ function fbBind(){const box=$('fbBox');if(!box)return;let rate=0;const tx=$('fbT
 function toMenu(){hide('over');S=null;state='menu';$('touch').classList.remove('show');renderMenu();show('menu');}
 
 addEventListener('keydown',e=>{
+ if(e.code==='F3'){e.preventDefault();if(!e.repeat){meta.set.fps=!meta.set.fps;saveMeta();shkLabels();}return;}
  if(['Space','Tab','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
  keys.add(e.code);
  if(e.code==='Space')dash();else if(e.code==='KeyQ')potion();else if(e.code==='KeyR'||e.code==='KeyE')useUlt();
@@ -428,7 +429,8 @@ addEventListener('keyup',e=>keys.delete(e.code));
 /* Esc로 닫을 때 브라우저가 포커스를 옮기며 blur가 와도 다시 열지 않는다 */
 addEventListener('blur',()=>{keys.clear();});/* v0.10.14 다른 창으로 가도 자동 일시정지 안 함(직접 멈출 때만 멈춤). 누르고 있던 키만 풀어 줌 */
 /* 탭이 가려지거나 창이 최소화되면 브라우저가 화면 갱신(requestAnimationFrame)을 멈추므로, 마지막 화면 갱신 뒤 0.3초가 넘게 지나면 0.25초 타이머로 흐른 시간만큼 게임을 진행(한 번에 최대 6초 분량) */
-let bgLast=0;setInterval(()=>{const now=performance.now();if(now-last<300){bgLast=0;return;}if(!bgLast){bgLast=now;return;}let el=Math.min(6,(now-bgLast)/1000);bgLast=now;
+/* v0.10.32 보이는 화면에서 프레임이 느릴 때는 끼어들지 않음(느린 프레임 위에 게임 진행을 더 얹어 끊김이 커지는 것 방지) */
+let bgLast=0;setInterval(()=>{const now=performance.now();if(now-last<300||document.visibilityState!=='hidden'){bgLast=0;return;}if(!bgLast){bgLast=now;return;}let el=Math.min(6,(now-bgLast)/1000);bgLast=now;
  try{while(el>1e-4&&state==='play'){const d=Math.min(.05,el);update(d);el-=d;}}catch(e){logErr('bg',e);}},250);
 cv.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||tipPin)return;const h=state==='play'&&hudHit(e.clientX,e.clientY);if(h){if(tipCur!==h.k+':'+(h.id||''))showTip(h);}else if(tipCur)hideTip();});
 cv.addEventListener('pointerdown',e=>{if(state!=='play')return;let h=hudHit(e.clientX,e.clientY);
@@ -446,9 +448,18 @@ let last=performance.now();
 /* 한 프레임에서 오류가 나도 게임 루프는 멈추지 않는다 (오류는 기록만) */
 const ERRLOG=[];window.__abyssErr=ERRLOG;
 function logErr(where,e){const m=where+': '+(e&&e.message||e);if(ERRLOG.length<50&&!ERRLOG.includes(m))ERRLOG.push(m);console.error('[심연의 룬]',m);}
-const PERF={avg:16,low:false,t:0,u:0,r:0};
-function drawPerf(){const t=`${(1000/PERF.avg).toFixed(0)}fps · 갱신 ${PERF.u.toFixed(1)}ms · 그리기 ${PERF.r.toFixed(1)}ms · 몬스터 ${S.enemies.length} · ${QN[meta.set.q]} · ${Math.round(cv.width)}×${Math.round(cv.height)}`;ctx.font=font(700,11);ctx.textAlign='right';ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(VW-ctx.measureText(t).width-16,VH*0+118,ctx.measureText(t).width+12,18);ctx.fillStyle='#9fe89a';ctx.fillText(t,VW-10,VH*0+131);}
-function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)||16;const dt=Math.min(.05,rawDt/1000||0);last=now;PERF.avg=PERF.avg*.97+Math.min(100,rawDt)*.03;PERF.t+=dt;if(PERF.t>3){PERF.t=0;PERF.low=PERF.avg>24;}if(state==='play')plogPerf(dt);
+const PERF={avg:16,low:false,t:0,u:0,r:0,hi:0,hi2:0,hiT:0,slowT:0,hinted:false};
+/* v0.10.32 성능 표시(F3 또는 설정 '성능 표시'): 오른쪽 위 버전·시각 바로 아래. 초록 55fps 이상 · 노랑 30~55 · 빨강 30 미만, '최저'는 최근 2초 동안 가장 느린 프레임 */
+function drawPerf(){const fps=1000/PERF.avg,lo=1000/Math.max(PERF.avg,PERF.hi2||0);
+ const t1=`${fps.toFixed(0)} fps · 최저 ${lo.toFixed(0)}`,t2=`갱신 ${PERF.u.toFixed(1)}ms · 그리기 ${PERF.r.toFixed(1)}ms · 몬스터 ${S.enemies.length} · 그래픽 ${QN[meta.set.q]} · ${Math.round(cv.width)}×${Math.round(cv.height)}`;
+ ctx.textAlign='right';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.8)';
+ ctx.font=font(800,16);ctx.strokeText(t1,VW-14,40);ctx.fillStyle=fps>=55?'#7fe07a':fps>=30?'#ffd24a':'#ff6a5a';ctx.fillText(t1,VW-14,40);
+ ctx.font=font(700,11);ctx.strokeText(t2,VW-14,57);ctx.fillStyle='rgba(232,220,196,.85)';ctx.fillText(t2,VW-14,57);}
+/* v0.10.32 최근 2초 가장 느린 프레임, 그리고 플레이 중 6초 넘게 평균 36fps 미만이면 판마다 한 번 안내 */
+function perfWatch(raw,dt){PERF.hi=Math.max(PERF.hi,Math.min(1000,raw));PERF.hiT+=dt;if(PERF.hiT>=2){PERF.hiT=0;PERF.hi2=PERF.hi;PERF.hi=0;}
+ if(state!=='play'||PERF.hinted)return;if(PERF.avg>28)PERF.slowT+=dt;else PERF.slowT=Math.max(0,PERF.slowT-dt*2);
+ if(PERF.slowT>6){PERF.hinted=true;toast(`화면이 끊기는 것 같습니다 (${(1000/PERF.avg).toFixed(0)}fps)${meta.set.q>0?' · Esc → 설정에서 그래픽을 낮추면 빨라집니다':''} · F3 성능 표시`);}}
+function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)||16;const dt=Math.min(.05,rawDt/1000||0);last=now;PERF.avg=PERF.avg*.97+Math.min(100,rawDt)*.03;PERF.t+=dt;if(PERF.t>3){PERF.t=0;PERF.low=PERF.avg>24;}perfWatch(rawDt,dt);if(state==='play')plogPerf(dt);
  const t0=performance.now();try{if(tipCur&&(state!=='play'||(tipPin&&now-tipPin>5000)))hideTip();if(state==='play'){if(S.hs>0){S.hs-=dt;update(dt*.06);}else update(dt);updAmb(dt);}}catch(e){logErr('update',e);}
  try{if(S)betterTick();}catch(e){logErr('better',e);}
  const t1=performance.now();PERF.u=PERF.u*.9+(t1-t0)*.1;try{if(S)render();else renderMenuBg(dt);PERF.r=PERF.r*.9+(performance.now()-t1)*.1;}catch(e){logErr('render',e);try{hudSpace(false);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';}catch(_){}}}
