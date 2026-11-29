@@ -52,8 +52,9 @@ function hit(e,base,o={}){if(S.arena&&!e.boss){const A=S.arena;if((e.x-A.x)**2+(
 const heal=v=>{if(P.grievT>S.t)v*=.5;v*=(P.stats&&P.stats.healK)||1;P.hp=Math.min(P.stats.maxHp,P.hp+v);};/* v0.9.78 최종 보스 피격 시 치유 감소 */
 /* 적중 회복(흡혈·스킬 흡수)은 합쳐서 초당 최대 체력의 2.5%까지만 */
 /* v0.9.28 흡혈: 초당 회복 상한 최대 체력 2.5%→1.5%(스킬 흡수 회복 포함) */
-const LEECH_CAP=BALANCE.LEECH_CAP;
-function leech(v){if(!(v>0))return;if(S.t-(P.lsT||-9)>=1){P.lsT=S.t;P.lsA=0;}const a=Math.min(v,P.stats.maxHp*LEECH_CAP-P.lsA);if(a>0){P.lsA+=a;heal(a);}}
+const LEECH=BALANCE.LEECH;
+/* v0.10.45 흡혈 재사용 대기: 피해마다 흡혈량을 모았다가 3초(LEECH.cd)에 한 번만 회복, 한 번에 최대 체력의 2%(LEECH.cap)까지 */
+function leech(v){if(!(v>0))return;P.lsP=(P.lsP||0)+v;if(S.t-(P.lsT??-99)<LEECH.cd)return;P.lsT=S.t;const a=Math.min(P.lsP,P.stats.maxHp*LEECH.cap);P.lsP=0;if(a>=1){heal(a);if(S.nums.length<150)S.nums.push({x:P.x,y:P.y-26,v:'+'+Math.round(a),life:.7,dc:'#ff5a7a'});}}
 const ULT_CH=BALANCE.ULT_CH;
 const gainUlt=v=>{P.ult=Math.min(100,P.ult+v*P.stats.ultg);};
 function kill(e){
