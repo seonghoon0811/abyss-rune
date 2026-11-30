@@ -670,7 +670,7 @@ function horrorTick(dt){
  S.litT-=dt;if(S.litT<=0){S.litT=A.th==='desert'?rand(40,80):rand(14,34);S.lit=meta.set.fls?1:0;S.lit2=meta.set.fls?.18:0;S.thunder=rand(.5,1.4);}
  if(S.lit2>0){S.lit2-=dt;if(S.lit2<=0)S.lit=.8;}
  if(S.thunder>0){S.thunder-=dt;if(S.thunder<=0)SFX('thunder');}
- const low=P.hp/P.stats.maxHp<.3&&P.hp>0;S.hbT=(S.hbT||0)-dt;if(low&&S.hbT<=0){S.hbT=.86;S.hbP=S.t;SFX('heart');}
+ const hpk=P.hp/P.stats.maxHp,low=hpk<.3&&P.hp>0,HD=BALANCE.HITDIR,lv=hpk<HD.low[1]?2:hpk<HD.low[0]?1:0;if(lv>(S.hbLv||0)&&P.hp>0){S.hbBig=S.t;S.hbT=0;}S.hbLv=lv;/* v0.10.54 25%·10%를 내려가는 순간 한 번 강하게 */S.hbT=(S.hbT||0)-dt;if(low&&S.hbT<=0){S.hbT=lv===2?HD.hbFast:.86;S.hbP=S.t;SFX('heart');}
  S.whT=(S.whT===undefined?rand(20,40):S.whT)-dt;if(S.whT<=0){S.whT=rand(25,55);SFX('whisper');}
 }
 
@@ -827,8 +827,9 @@ function render(){
  drawAmb();
  const fl=1+Math.sin(S.t*7)*.015,vg=ctx.createRadialGradient(VW/2,VH/2,Math.min(VW,VH)*.2*fl,VW/2,VH/2,Math.max(VW,VH)*.72);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,`rgba(0,0,0,${A.dark*(meta.set.bri===2?.35:meta.set.bri===0?.7:.5)})`);ctx.fillStyle=vg;ctx.fillRect(0,0,VW,VH);
  if(A.th==='abyss'){ctx.fillStyle=`rgba(120,10,40,${.06+.04*Math.sin(S.t*1.5)})`;ctx.fillRect(0,0,VW,VH);}
- if(S.hbP!==undefined&&P.hp/P.stats.maxHp<.3){const k=Math.max(0,1-(S.t-S.hbP)/.5),hv=ctx.createRadialGradient(VW/2,VH/2,Math.min(VW,VH)*.25,VW/2,VH/2,Math.max(VW,VH)*.7);hv.addColorStop(0,'rgba(120,0,0,0)');hv.addColorStop(1,`rgba(150,0,0,${.25+.35*k})`);ctx.fillStyle=hv;ctx.fillRect(0,0,VW,VH);}
+ if(S.hbP!==undefined&&P.hp/P.stats.maxHp<.3){const k=Math.max(0,1-(S.t-S.hbP)/.5),hv=ctx.createRadialGradient(VW/2,VH/2,Math.min(VW,VH)*.25,VW/2,VH/2,Math.max(VW,VH)*.7);hv.addColorStop(0,'rgba(120,0,0,0)');const bk=Math.max(0,1-(S.t-(S.hbBig??-9))/.9);hv.addColorStop(1,`rgba(150,0,0,${Math.min(.85,.25+.35*k+.35*bk)})`);ctx.fillStyle=hv;ctx.fillRect(0,0,VW,VH);}
  drawGrain();
+ drawHitDir();
  if(S.hurt>0){ctx.fillStyle=`rgba(180,20,20,${S.hurt*(meta.set.fls?.6:.18)})`;ctx.fillRect(0,0,VW,VH);}
  if(S.flash>0&&meta.set.fls){ctx.fillStyle=`rgba(255,230,190,${S.flash*.5})`;ctx.fillRect(0,0,VW,VH);}
  drawPortalGuide();
@@ -840,6 +841,12 @@ function render(){
 
 const W2S=(x,y)=>[x-P.x+VW/2,y-P.y+VH/2,true];
 /* 화면 밖 보스·챔피언 위치를 가장자리 화살표로 */
+/* v0.10.54 피격 방향: 공격한 쪽 화면 가장자리에 붉은 빛(타격감 규칙 6장) */
+function drawHitDir(){const H=S.hitDir;if(!H||!H.length)return;const D=BALANCE.HITDIR,cx=VW/2,cy=VH/2;
+ for(const h of H){const k=1-(S.t-h.t)/D.t;if(k<=0)continue;const c=Math.cos(h.a),s=Math.sin(h.a),t=Math.min(Math.abs(c)>1e-3?cx/Math.abs(c):1e9,Math.abs(s)>1e-3?cy/Math.abs(s):1e9),ex=cx+c*t,ey=cy+s*t;
+  const g=ctx.createRadialGradient(ex,ey,0,ex,ey,D.R);g.addColorStop(0,`rgba(235,30,30,${(meta.set.fls?.6:.35)*k})`);g.addColorStop(.55,`rgba(200,10,10,${(meta.set.fls?.25:.15)*k})`);g.addColorStop(1,'rgba(150,0,0,0)');ctx.fillStyle=g;ctx.fillRect(ex-D.R,ey-D.R,D.R*2,D.R*2);
+  ctx.save();ctx.translate(cx+c*(t-34),cy+s*(t-34));ctx.rotate(h.a);ctx.globalAlpha=.9*k;ctx.fillStyle='#ff5040';ctx.beginPath();ctx.moveTo(14,0);ctx.lineTo(-6,-12);ctx.lineTo(-1,0);ctx.lineTo(-6,12);ctx.closePath();ctx.fill();ctx.restore();}
+ ctx.globalAlpha=1;if(S.t-H[H.length-1].t>D.t)S.hitDir.length=0;}
 function drawOffscreen(){
  for(const e of S.enemies){if(e.dead||!(e.boss||e.champ))continue;const sx=e.x-P.x+VW/2,sy=e.y-P.y+VH/2;if(sx>0&&sx<VW&&sy>0&&sy<VH)continue;
   const a=Math.atan2(e.y-P.y,e.x-P.x),m=46,ex=Math.max(m,Math.min(VW-m,VW/2+Math.cos(a)*VW)),ey=Math.max(m+40,Math.min(VH-m-60,VH/2+Math.sin(a)*VH)),pu=.6+.4*Math.sin(S.t*6);

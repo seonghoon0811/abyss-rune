@@ -47,9 +47,9 @@ function bossPattern(e,k,dx,dy){
 /* v0.9.40 공정성 규칙: 바닥 예고는 '반지름+몸통'을 이동속도 75%로 빠져나갈 시간 + 0.15초 이상 */
 function fairTele(){const v=Math.max(120,P.stats.speed*.75);for(const s of S.estrikes){if(s.fair)continue;s.fair=1;const need=(s.R+P.r)/v+.15;if(s.t<need){s.max+=need-s.t;s.t=need;}}}
 function updateBossFx(dt){fairTele();
- for(const w of S.ewaves){if(w.delay>0){w.delay-=dt;continue;}w.r+=w.spd*dt;const d=Math.hypot(P.x-w.x,P.y-w.y);if(!w.hit&&Math.abs(d-w.r)<w.w/2+P.r){const pa=Math.atan2(P.y-w.y,P.x-w.x),ga=w.gap!=null?Math.abs(((pa-w.gap+Math.PI*3)%TAU)-Math.PI):9;if(ga>w.gw){w.hit=true;hurtPlayer(w.dmg);}}}
+ for(const w of S.ewaves){if(w.delay>0){w.delay-=dt;continue;}w.r+=w.spd*dt;const d=Math.hypot(P.x-w.x,P.y-w.y);if(!w.hit&&Math.abs(d-w.r)<w.w/2+P.r){const pa=Math.atan2(P.y-w.y,P.x-w.x),ga=w.gap!=null?Math.abs(((pa-w.gap+Math.PI*3)%TAU)-Math.PI):9;if(ga>w.gw){w.hit=true;hurtPlayer(w.dmg,w.x,w.y);}}}
  S.ewaves=S.ewaves.filter(w=>w.r<w.max);
- for(const b of S.ebeams){b.t+=dt;if(b.b.dead){b.t=b.dur;continue;}if(b.t>0){b.a+=b.rs*dt;for(let i=0;i<b.n;i++){const a=b.a+i*TAU/b.n,cx=Math.cos(a),cy=Math.sin(a),px=P.x-b.b.x,py=P.y-b.b.y,al=px*cx+py*cy,pe=Math.abs(-px*cy+py*cx);if(al>0&&al<b.len&&pe<b.w/2+P.r)hurtPlayer(b.dmg);}}}
+ for(const b of S.ebeams){b.t+=dt;if(b.b.dead){b.t=b.dur;continue;}if(b.t>0){b.a+=b.rs*dt;for(let i=0;i<b.n;i++){const a=b.a+i*TAU/b.n,cx=Math.cos(a),cy=Math.sin(a),px=P.x-b.b.x,py=P.y-b.b.y,al=px*cx+py*cy,pe=Math.abs(-px*cy+py*cx);if(al>0&&al<b.len&&pe<b.w/2+P.r)hurtPlayer(b.dmg,b.b.x,b.b.y);}}}
  S.ebeams=S.ebeams.filter(b=>b.t<b.dur);
  for(const q of S.epools){q.life-=dt;if(q.warn>0){q.warn-=dt;continue;}if((P.x-q.x)**2+(P.y-q.y)**2<(q.r+P.r*.5)**2&&P.dashT<=0){P.hp-=q.dps*dt*P.stats.taken*armorK();S.hurt=Math.max(S.hurt,.08);if(q.k==='poison')slowPlayer(.2);}}
  S.epools=S.epools.filter(q=>q.life>0);
@@ -107,7 +107,7 @@ function updateEnemies(dt){
   if(e.boss&&d>760){const a=rand(0,TAU);e.x=P.x+Math.cos(a)*380;e.y=P.y+Math.sin(a)*380;arenaClamp(e,e.r);e.charge=0;e.windup=0;S.fx.push({k:'ring',x:e.x,y:e.y,R:70,life:.5,max:.5,color:e.color});}
   if(!T.fly&&!T.ghost&&!e.boss){resolve(e,e.r);const want=Math.hypot(vx,vy)*dt,moved=Math.hypot(e.x-px,e.y-py);
    if(want>.4&&moved<want*.35){e.stk+=dt;if(e.stk>.2){e.detour=.8;e.dsign=Math.random()<.5?-1:1;e.stk=0;}}else e.stk=0;}
-  if(d<e.r+P.r)hurtPlayer(e.dmg*(e.weakT>S.t?.7:1));
+  if(d<e.r+P.r)hurtPlayer(e.dmg*(e.weakT>S.t?.7:1),e.x,e.y);
   if(!e.boss&&!e.elite&&d>far){const a=rand(0,TAU),R=Math.hypot(VW,VH)/2+70;e.x=P.x+Math.cos(a)*R;e.y=P.y+Math.sin(a)*R;arenaClamp(e,e.r);if(!T.fly&&!T.ghost)resolve(e,e.r);}
  }
 }
@@ -151,11 +151,11 @@ function updateProj(dt){
  for(const b of S.beams){b.life-=dt;b.x=P.x;b.y=P.y;}S.beams=S.beams.filter(b=>b.life>0);
  for(const b of S.eproj){if(b.home){const hx=P.x-b.x,hy=P.y-b.y,hl=Math.hypot(hx,hy)||1;b.vx+=(hx/hl*b.home-b.vx)*dt*1.2;b.vy+=(hy/hl*b.home-b.vy)*dt*1.2;}b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;
   if(blockedPt(b.x,b.y)){b.life=0;burst(b.x,b.y,b.color,3);continue;}
-  if((b.x-P.x)**2+(b.y-P.y)**2<(b.r*EPROJ_HIT.k+P.r*EPROJ_HIT.pk)**2){hurtPlayer(b.dmg);if(b.slow)slowPlayer(b.slow);b.life=0;}}
+  if((b.x-P.x)**2+(b.y-P.y)**2<(b.r*EPROJ_HIT.k+P.r*EPROJ_HIT.pk)**2){hurtPlayer(b.dmg,b.x-b.vx,b.y-b.vy);if(b.slow)slowPlayer(b.slow);b.life=0;}}
  S.eproj=S.eproj.filter(b=>b.life>0);
  for(const s of S.strikes){CUR_SRC=s.sid||null;s.t-=dt;if(s.t<=0){explode(s.x,s.y,s.R,s.dmg,s.col,{kb:s.kb});if(s.pool)S.pools.push({sid:s.sid,x:s.x,y:s.y,r:s.R*.8,dps:s.pool,life:2,max:2,tick:0,col:'#ff5020'});if(s.look!=='arrowrain')S.shake=Math.min(12,S.shake+2);if(isWarSlam(s.sid)){const T=BALANCE.SLAM_TUNE;S.fx.push({k:'slam',x:s.x,y:s.y,R:s.R*T.fxR,life:.45,max:.45,color:s.col||'#e0a060'});burst(s.x,s.y,'#b09070',6);S.shake=Math.min(14,S.shake+T.shake);if(!(S.slamHs>S.t)){S.hs=Math.max(S.hs||0,T.hs);S.slamHs=S.t+.25;}SFX('heavy');}}}/* v0.10.28 광전사 내려찍기 타격감: 균열 고리·먼지·흔들림·짧은 멈춤 */
  S.strikes=S.strikes.filter(s=>s.t>0);CUR_SRC=null;
- for(const s of S.estrikes){s.t-=dt;if(s.t<=0){S.fx.push({k:s.zap?'smite':'boom',x:s.x,y:s.y,R:s.R,life:.4,max:.4,color:s.zap?'#c0e0ff':'#ff4020'});SFX(s.zap?'zap':'boom',.5);if((P.x-s.x)**2+(P.y-s.y)**2<(s.R+P.r)**2)hurtPlayer(s.dmg);}}
+ for(const s of S.estrikes){s.t-=dt;if(s.t<=0){S.fx.push({k:s.zap?'smite':'boom',x:s.x,y:s.y,R:s.R,life:.4,max:.4,color:s.zap?'#c0e0ff':'#ff4020'});SFX(s.zap?'zap':'boom',.5);if((P.x-s.x)**2+(P.y-s.y)**2<(s.R+P.r)**2)hurtPlayer(s.dmg,s.x,s.y);}}
  S.estrikes=S.estrikes.filter(s=>s.t>0);
 }
 function updatePickups(dt){

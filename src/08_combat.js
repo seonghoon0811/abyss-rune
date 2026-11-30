@@ -64,7 +64,7 @@ function kill(e){
  e.dead=true;S.kills++;ksnAdd(e);if((e.elite||e.boss)&&!(S.hsCD>0)){S.hs=e.boss?.22:.07;S.hsCD=.35;}addDfx(e,stEl()||'phys');if(!(ETYPES[e.type]||{}).ghost)addScorch(e.x,e.y,e.r,e.boss||e.elite);/* v0.10.53 원소별 처치 연출 + 그을음(피 자국 대체) */if(!e.boss){(S.corpses||(S.corpses=[])).push({x:e.x,y:e.y,t:S.t});if(S.corpses.length>60)S.corpses.shift();}burst(e.x,e.y,e.color,e.boss?40:e.elite?18:5);
  if(CUR_SRC!=='__ult'){let v=e.boss?ULT_CH.boss:e.elite?ULT_CH.elite:ULT_CH.kill;if(!e.boss){v=Math.min(v,S.ultBud??ULT_CH.burst);S.ultBud=(S.ultBud??ULT_CH.burst)-v;}gainUlt(v);}/* v0.10.15 보스 외 처치 충전은 초당 perSec(최대 burst 저축)까지만 *//* v0.10.13 궁극기로 처치한 적은 궁극기 게이지를 채우지 않음(궁극기 연속 사용 방지) */
  const T=ETYPES[e.type]||{};
- if(T.bomb){const R=T.bomb;S.fx.push({k:'boom',x:e.x,y:e.y,R,life:.35,max:.35,color:'#a8c040'});if((P.x-e.x)**2+(P.y-e.y)**2<(R+P.r)**2)hurtPlayer(e.dmg);}
+ if(T.bomb){const R=T.bomb;S.fx.push({k:'boom',x:e.x,y:e.y,R,life:.35,max:.35,color:'#a8c040'});if((P.x-e.x)**2+(P.y-e.y)**2<(R+P.r)**2)hurtPlayer(e.dmg,e.x,e.y);}
  if(T.split&&S.enemies.length<BALQ()+50)for(let i=0;i<2;i++)spawnEnemy(T.split,false,e.x+rand(-12,12),e.y+rand(-12,12));
  if(P.stats.boom>0&&Math.random()<P.stats.boom)explode(e.x,e.y,60,26,'#ff7040');
  if(e.boss){bossDead(e);return;}
@@ -109,8 +109,9 @@ function slowPlayer(t){if(P.slowImm>0)return;const n=Math.min(MOVE_FREE.slowMax,
    예전 식(100 ÷ (100 + 방어력×6))은 장비 방어력이 쌓이면 후반 피해가 85% 넘게 줄어 몹 한 대가 최대 체력의 1% 안팎이 됐음. 수치는 data/balance.json ARMOR */
 const ARMOR=BALANCE.ARMOR;
 function armorK(){const a=Math.max(0,P.stats.armor);return 1-Math.min(ARMOR.cap,a/(a+ARMOR.k0+ARMOR.kg*gsIdx()));}
-function hurtPlayer(d){
+function hurtPlayer(d,sx,sy){
  if(P.iframe>0||P.dashT>0)return;
+ if(sx!=null&&(sx-P.x)**2+(sy-P.y)**2>16){const H=S.hitDir||(S.hitDir=[]);H.push({a:Math.atan2(sy-P.y,sx-P.x),t:S.t});if(H.length>BALANCE.HITDIR.max)H.shift();}/* v0.10.54 피격 방향(연출만) */
  let dmg=d;if(P.shMax>0){P.shT=S.t;if(P.sh>0){const need=dmg*SHIELD.cost;if(P.sh>=need){P.sh-=need;S.nums.push({x:P.x,y:P.y-20,v:Math.round(need),life:.6,crit:false,dc:'#7fc8ff'});dmg=0;}else{dmg-=P.sh/SHIELD.cost;P.sh=0;P.shBrk=S.t;S.fx.push({k:'ring',x:P.x,y:P.y,R:P.r*3,life:.3,max:.3,color:'#7fc8ff'});if(S.nums.length<150)S.nums.push({x:P.x,y:P.y-34,v:'보호막 파괴',life:.95,dc:'#9fe0ff'});}}}dmg*=armorK()*P.stats.taken;/* v0.10.44 보호막은 방어력·피해 감소 없이 원래 피해를 그대로 받고, 남은 피해만 방어력 적용 */if(dmg>0)P.lastHurt={src:plogSrc(),d:Math.round(dmg),t:S.t};P.hp-=dmg;if(S.boss&&S.boss.fin&&!S.boss.dead){if(!(P.grievT>S.t))setBanner('치유 감소 · 4초간 회복 절반');P.grievT=S.t+4;}if(dmg>P.stats.maxHp*MOVE_FREE.hsK&&!(S.hsCD>0)){S.hs=.06;S.hsCD=1;}P.iframe=MOVE_FREE.iframe;SFX('hurt');S.shake=Math.min(12,S.shake+5);S.hurt=.25;
  if(dmg>0)S.nums.push({x:P.x,y:P.y-20,v:Math.round(dmg),life:.7,crit:false,me:true});
 }
