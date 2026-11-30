@@ -120,7 +120,7 @@ function drawHUD(){
  if(S.banner&&S.banner.t>0){ctx.globalAlpha=Math.min(1,S.banner.t);ctx.textAlign='center';ctx.font=`800 ${narrow?22:32}px "Nanum Myeongjo",serif`;ctx.lineWidth=5;ctx.strokeStyle='rgba(0,0,0,.8)';ctx.strokeText(S.banner.text,VW/2,VH*.3);ctx.fillStyle='#e8dcc4';ctx.fillText(S.banner.text,VW/2,VH*.3);ctx.globalAlpha=1;}
 }
 const embers=Array.from({length:60},()=>({x:Math.random(),y:Math.random(),s:rand(.02,.06),r:rand(1,2.5)}));
-function renderMenuBg(dt){ctx.fillStyle='#121014';ctx.fillRect(0,0,VW,VH);for(const e of embers){e.y-=e.s*dt;if(e.y<0){e.y=1;e.x=Math.random();}ctx.globalAlpha=.25+e.y*.4;circle(e.x*VW,e.y*VH,e.r,'#e0483a');}ctx.globalAlpha=1;}
+function renderMenuBg(dt){if(Screens.frame(dt))return;/* v0.10.52 로그인·로비·선택·야영지 화면 */ctx.fillStyle='#121014';ctx.fillRect(0,0,VW,VH);for(const e of embers){e.y-=e.s*dt;if(e.y<0){e.y=1;e.x=Math.random();}ctx.globalAlpha=.25+e.y*.4;circle(e.x*VW,e.y*VH,e.r,'#e0483a');}ctx.globalAlpha=1;}
 
 /* ================= UI ================= */
 const show=id=>$(id).classList.add('on'),hide=id=>$(id).classList.remove('on');
@@ -439,16 +439,16 @@ function endRun(win,quit){
  $('overTitle').textContent=win?'심연의 문이 닫혔습니다':quit?'원정을 포기했습니다':'쓰러졌습니다';
  $('overBody').innerHTML=`<p class="sub">${CLASSES[P.cls].name} · Lv.${P.lvl} · ${actInfo().name} · 처치 ${S.kills} · 원정 시간 ${Math.floor(S.t/60)}분 ${Math.floor(S.t%60)}초</p><p>획득 영혼석 <span class="soul">${gained}</span> <small style="color:#a39a8c">(수집 ${S.souls} + 처치 보너스 ${bonus}${meta.up.greed?` · 탐욕 +${meta.up.greed*10}%`:''})</small></p><p class="sub">최종 스킬 · ${Object.keys(P.weapons).map(id=>WEAPONS[id].name).join(', ')}</p>${dmgTable()}<p class="sub" id="plogSt"></p>${plogCanSend()?`<div id="fbBox" style="margin-top:8px"><p class="sub">이번 판은 어땠나요? (선택)</p><div class="row">${[1,2,3,4,5].map(n=>`<button class="btn ghost" data-fb="${n}" type="button" aria-label="별점 ${n}">${'★'.repeat(n)}</button>`).join('')}</div><div class="row"><input id="fbTxt" maxlength="100" placeholder="한 줄 의견 (이름·연락처는 적지 마세요)" style="flex:1;min-width:200px;padding:8px;background:#1a1414;color:#e8dcc8;border:1px solid #4a3a30;border-radius:6px"><button class="btn ghost" id="fbSend" type="button">의견 보내기</button></div></div>`:''}`;
  const bank=()=>{meta.souls+=gained;saveMeta();};
- if(win){$('overBtns').innerHTML='<button class="btn" id="contBtn" type="button">심연으로 계속</button><button class="btn ghost" id="homeBtn" type="button">제단으로 귀환</button>';
+ if(win){$('overBtns').innerHTML='<button class="btn" id="contBtn" type="button">심연으로 계속</button><button class="btn ghost" id="homeBtn" type="button">야영지로 귀환</button>';
   $('contBtn').onclick=()=>{hide('over');state='play';};$('homeBtn').onclick=()=>{bank();toMenu();};}
- else{bank();$('overBtns').innerHTML='<button class="btn" id="againBtn" type="button">다시 도전</button><button class="btn ghost" id="homeBtn" type="button">룬 제단</button>';
+ else{bank();$('overBtns').innerHTML='<button class="btn" id="againBtn" type="button">다시 도전</button><button class="btn ghost" id="homeBtn" type="button">야영지로</button>';
   $('againBtn').onclick=()=>{hide('over');newRun(P.cls,P.wtype);state='play';openStartPick();};$('homeBtn').onclick=toMenu;}
  fbBind();show('over');plogFlush();
 }
 function fbBind(){const box=$('fbBox');if(!box)return;let rate=0;const tx=$('fbTxt');tx.addEventListener('keydown',e=>e.stopPropagation());
  box.querySelectorAll('[data-fb]').forEach(b=>b.onclick=()=>{rate=+b.dataset.fb;box.querySelectorAll('[data-fb]').forEach(x=>x.classList.toggle('sel',x===b));});
  $('fbSend').onclick=()=>{if(!rate&&!tx.value.trim()){toast('별점을 고르거나 의견을 적어 주세요');return;}if(plogFeedback(rate,tx.value.trim()))box.innerHTML='<p class="sub">의견 감사합니다 · 다음 패치에 참고하겠습니다</p>';};}
-function toMenu(){hide('over');S=null;state='menu';$('touch').classList.remove('show');renderMenu();show('menu');}
+function toMenu(){hide('over');S=null;state='menu';$('touch').classList.remove('show');renderMenu();Screens.go('camp',{from:'run'});}/* v0.10.52 원정이 끝나면 잿불 야영지로 */
 
 addEventListener('keydown',e=>{
  if(e.code==='F3'){e.preventDefault();if(!e.repeat){meta.set.fps=!meta.set.fps;saveMeta();shkLabels();}return;}
@@ -501,4 +501,3 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)||16;cons
 renderMenu();requestAnimationFrame(frame);
 document.addEventListener('click',e=>{if(e.target.closest('button'))SFX('ui');});
 window.__abyssHit=(e,d,src)=>{CUR_SRC=src;hit(e,d,{});CUR_SRC=null;};window.__abyssHurt=d=>{P.iframe=0;P.dashT=0;hurtPlayer(d);};window.__abyss={ITYPES,AFFIX,openStartPick,startPool,openLevel:()=>{S.pendingLv++;openLevel();},openAltar,pickAltar,openNpc,placeNpc,placeAltar,get chunks(){return chunks},joy,skillTags,wMul,hasTag,PASSIVES,ATL,PROPS,spawnNamed,bossPattern:(e,k)=>bossPattern(e,k,0,1),rollRarity,tierCap,quickEquip,makeChoices2:()=>makeChoices(),renderChoices,nextAct,spawnEnemy,spawnBoss,get S(){return S},get P(){return P},newRun,update,render,choose,useUlt,takeItem,genItem,equipFromBag,renderPause,renderGear,renderSkill,renderStat,makeChoices,updAmb,togglePause,PLOG,plogExport,dash,potion,get state(){return state},set state(v){state=v},WEAPONS};
-}

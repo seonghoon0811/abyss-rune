@@ -146,11 +146,11 @@ async function acctLogin(mode){
  }catch(e){logErr('acctLogin',e);acctMsg('연결하지 못했습니다 · 인터넷을 확인해 주세요');}
  finally{acctBusy(false);}
 }
-function acctDone(t){hide('acctOv');renderMenu();acctUI();toast(t);}
+function acctDone(t){hide('acctOv');renderMenu();acctUI();toast(t);try{Screens.acctChanged();}catch(e){}}
 function acctImport(keep){if(!ACCT.a)return;if(!keep)acctApply({});ACCT.a.dirty=1;acctPush();acctDone(keep?'이 기기의 진행을 계정으로 가져왔습니다':'새로 시작합니다 · 게스트 진행은 로그아웃하면 돌아옵니다');}
 async function acctLogout(){if(!ACCT.a)return;clearTimeout(ACCT.t);if(ACCT.a.dirty)await acctPush();
  if(ACCT.a.tok&&acctOnline())acctCall({act:'logout',tok:ACCT.a.tok}).catch(()=>{});
- const g=store.get('abyss_meta_guest',null);acctApply(g||{});store.set('abyss_meta_guest',null);ACCT.a=null;store.set(ACCT.key,null);ACCT.last='';renderMenu();acctUI();toast('로그아웃했습니다 · 게스트 진행으로 돌아왔습니다');}
+ const g=store.get('abyss_meta_guest',null);acctApply(g||{});store.set('abyss_meta_guest',null);ACCT.a=null;store.set(ACCT.key,null);ACCT.last='';renderMenu();acctUI();toast('로그아웃했습니다 · 게스트 진행으로 돌아왔습니다');try{Screens.acctChanged();}catch(e){}}
 /* 다른 기기에서 더 나중에 저장했으면 불러온다(이 기기에 안 보낸 변경이 있으면 이 기기 쪽을 보낸다) */
 async function acctSync(){if(!ACCT.a||!acctOnline())return;if(ACCT.a.dirty){acctPush();return;}
  try{const j=await acctCall(Object.assign({act:'login'},acctCred()));

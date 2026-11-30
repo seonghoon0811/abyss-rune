@@ -16,7 +16,7 @@
 <button id="betterBtn" type="button" aria-live="polite"></button>
 <div id="touch"><button id="tPot" type="button">물약</button><button id="tMenu" type="button">장비</button></div>
 
-<div class="ov on" id="menu"><div class="slab"><div id="verTag" style="position:absolute;right:14px;bottom:10px;font-size:11px;opacity:.55;letter-spacing:.5px">v0.10.51</div>
+<div class="ov on" id="menu"><div class="slab"><div id="verTag" style="position:absolute;right:14px;bottom:10px;font-size:11px;opacity:.55;letter-spacing:.5px">v0.10.52</div>
   <h1>심연의 룬</h1>
   <p class="sub">액션 로그라이크 × 서바이벌. 막마다 몰려오는 망자를 버티며 스킬을 진화·융합하고, 20막·200스테이지를 돌파해 심연의 문을 닫으세요. 장착한 무기 계열에 따라 기본 공격과 스킬 트리가 달라집니다.</p>
   <div class="grid" id="classes"></div>
@@ -27,6 +27,32 @@
   <p class="keys">이동 <kbd>WASD</kbd>·<kbd>방향키</kbd> · 대시 <kbd>Space</kbd> · 궁극기 <kbd>R</kbd> · 물약 <kbd>Q</kbd> · 장비창 <kbd>Tab</kbd>/<kbd>I</kbd> · 일시정지 <kbd>Esc</kbd> · 성능 표시 <kbd>F3</kbd> · 레벨업 <kbd>1</kbd>~<kbd>3</kbd> · 모바일은 화면을 끌어서 이동. 공격은 자동입니다.</p>
 </div></div>
 
+<!-- v0.10.52 화면: 로그인 → 로비 → 모닥불 클래스 선택 → 잿불 야영지 -->
+<div class="scr" id="scrLogin"><div class="scrTitle"><h1>심연의 룬</h1><p class="logline" id="loginLog"></p></div></div>
+<div class="scr" id="scrLobby"><div class="lbPanel">
+  <h1>심연의 룬</h1><p class="logline" id="lobbyLog"></p>
+  <div class="lbBtns"><button class="btn" id="lbStart" type="button">모닥불로 · 빛 도둑 고르기</button><button class="btn ghost" id="lbCamp" type="button" style="display:none"></button></div>
+  <div id="lbAcct"></div>
+  <div class="row"><button class="btn ghost" data-snd="music" type="button"></button><button class="btn ghost" data-snd="sfx" type="button"></button><button class="btn ghost" data-q type="button"></button><button class="btn ghost" data-bri type="button"></button></div>
+  <p class="keys">이동 <kbd>WASD</kbd>·<kbd>방향키</kbd> · 대시 <kbd>Space</kbd> · 궁극기 <kbd>R</kbd> · 물약 <kbd>Q</kbd> · 장비창 <kbd>Tab</kbd> · 일시정지 <kbd>Esc</kbd> · 성능 표시 <kbd>F3</kbd></p>
+  <div class="lbVer" id="lbVer"></div>
+</div></div>
+<div class="scr" id="scrSelect"><div class="selPanel">
+  <div class="selTabs" id="selTabs"></div>
+  <h2 id="selName"></h2><p class="selQuote" id="selQuote"></p><p class="sub" id="selDesc"></p><p class="sub" id="selStat"></p>
+  <div class="selGen" id="selGen"></div>
+  <h3>무기 계열</h3><div class="grid selWT" id="selWT"></div>
+  <div class="row"><button class="btn" id="selGo" type="button">이 빛 도둑으로 <kbd>Enter</kbd></button><button class="btn ghost" id="selBack" type="button">로비로</button></div>
+</div></div>
+<div class="scr" id="scrCamp"><div class="campHud"><b>잿불 야영지</b><span id="campStage"></span><span id="campWho"></span><span id="campEmber"></span></div>
+  <div class="campTop"><button class="btn ghost" id="campLobby" type="button">로비</button></div>
+  <p class="campHint" id="campHint">이동 <kbd>WASD</kbd> · 시설 가까이에서 <kbd>E</kbd> · 땅이나 시설을 누르면 그곳으로 걸어갑니다</p></div>
+<div class="ov" id="campPanel"><div class="slab" style="width:min(880px,100%)">
+  <h2 id="campPTitle"></h2><p class="sub" id="campPSub"></p>
+  <div id="campPTorch"></div>
+  <div id="campPStairs"><p id="campGoTxt"></p><div class="row"><button class="btn" id="campGo" type="button">심연으로 내려가기 <kbd>Enter</kbd></button></div></div>
+  <div class="row"><button class="btn ghost" id="campClose" type="button">닫기 <kbd>Esc</kbd></button></div>
+</div></div>
 <div class="ov" id="acctOv"><div class="slab" style="width:min(460px,100%)">
   <h2>테스터 로그인</h2>
   <div id="acctP_login"><p class="sub">로그인하면 룬 제단 진행이 계정에 저장되어 다른 기기에서도 이어서 할 수 있습니다.</p>
@@ -44,6 +70,7 @@
    <div class="row"><input id="acctCode" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="예: RUNE-ABCD-2345" aria-label="예: RUNE-ABCD-2345" style="width:100%;padding:10px;background:#1a1414;color:#e8dcc8;border:1px solid #4a3a30;border-radius:6px;font:600 16px monospace;letter-spacing:1px"></div>
    <div class="row"><button class="btn" id="acctCodeGo" type="button">로그인</button><button class="btn ghost" data-acctp="login" type="button">아이디로 로그인</button></div></div>
   <p class="sub" id="acctMsg" aria-live="polite"></p>
+  <div class="row" id="acctLocalRow"><button class="btn ghost" id="acctLocal" type="button" style="display:none">로컬 테스트로 계속 (기록 없음)</button></div>
   <div id="acctImp" style="display:none"><p id="acctImpTxt"></p><div class="row"><button class="btn" id="acctKeep" type="button">가져가기</button><button class="btn ghost" id="acctNew" type="button">처음부터 시작</button></div></div>
 </div></div>
 <div class="ov" id="altarOv"><div class="slab">
