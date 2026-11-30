@@ -766,10 +766,6 @@ function render(){efa(0);
   if(s.look==='star'){ctx.strokeStyle='#e0f0ff';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(s.x-(1-k)*90,s.y-(1-k)*240);ctx.lineTo(s.x-(1-k)*90+10,s.y-(1-k)*240+26);ctx.stroke();}
   else{circle(s.x-(1-k)*120,s.y-(1-k)*220,9+s.R*.06,'#ffd28a');circle(s.x-(1-k)*120,s.y-(1-k)*220,5,'#fff2c0');}}
  efa(0);
- for(const q of S.epools){const k=Math.min(1,q.life/q.max*2)*(q.warn>0?.45:1);ctx.globalAlpha=.32*k;circle(q.x,q.y,q.r,q.col);ctx.globalAlpha=.6*k;ctx.strokeStyle=q.col;ctx.lineWidth=2;ctx.beginPath();ctx.arc(q.x,q.y,q.r*(.8+.1*Math.sin(S.t*5+q.x)),0,TAU);ctx.stroke();ctx.globalAlpha=1;}
- for(const w of S.ewaves){if(w.delay>0)continue;ctx.globalAlpha=.75*(1-w.r/w.max)+.2;ctx.strokeStyle=w.col;ctx.lineWidth=w.w;ctx.beginPath();if(w.gap!=null)ctx.arc(w.x,w.y,w.r,w.gap+w.gw,w.gap-w.gw+TAU);else ctx.arc(w.x,w.y,w.r,0,TAU);ctx.stroke();ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.stroke();ctx.globalAlpha=1;}
- for(const b of S.ebeams){for(let i=0;i<b.n;i++){const a=b.a+i*TAU/b.n;ctx.save();ctx.translate(b.b.x,b.b.y);ctx.rotate(a);if(b.t<0){ctx.globalAlpha=.35+.25*Math.sin(S.t*30);ctx.fillStyle='#ff3030';ctx.fillRect(0,-3,b.len,6);}else{ctx.globalAlpha=.55;ctx.fillStyle=b.col;ctx.fillRect(0,-b.w/2,b.len,b.w);ctx.globalAlpha=.95;ctx.fillStyle='#fff';ctx.fillRect(0,-b.w/7,b.len,b.w/3.5);}ctx.restore();}ctx.globalAlpha=1;}
- for(const s of S.estrikes){const k=Math.max(0,Math.min(1,1-s.t/s.max)),ma=s.mob?.6:1;ctx.strokeStyle=`rgba(255,80,50,${.55*ma})`;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(s.x,s.y,s.R,0,TAU);ctx.stroke();ctx.fillStyle=`rgba(255,70,40,${(.04+k*.16)*ma})`;ctx.beginPath();ctx.arc(s.x,s.y,s.R*Math.min(1,k),0,TAU);ctx.fill();}
  for(const f of S.fx)if(f.k==='ghost'){ctx.globalAlpha=f.life/f.max*.5;circle(f.x,f.y,P.r,CLASSES[P.cls].color);ctx.globalAlpha=1;}
  efa(1);/* v0.10.55 내 무기·투사체·광선·처치 연출·불꽃 = 효과 투명도 적용(적 공격 예고·투사체는 제외) */
  drawWeaponsWorld();
@@ -807,9 +803,6 @@ function render(){efa(0);
   ctx.restore();ctx.globalAlpha=1;}
  for(const t of S.torn){ctx.globalAlpha=Math.min(1,t.life*2)*.55;for(let i=0;i<4;i++){ctx.strokeStyle=t.col;ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(t.x,t.y-i*t.r*.3,t.r*(1-i*.18),t.r*.35*(1-i*.15),t.ph+i,0,TAU*.8);ctx.stroke();}ctx.globalAlpha=1;}
  drawDfx(inV);
- efa(0);
- for(const b of S.eproj){circle(b.x,b.y,b.r+2,b.color);circle(b.x,b.y,b.r*.45,'#fff');}
- efa(1);
  for(const f of S.fx){const k=Math.max(0,Math.min(1,f.life/f.max));
   if(f.k==='spark'){ctx.globalAlpha=k;ctx.fillStyle=f.color;ctx.fillRect(f.x-2,f.y-2,4,4);}
   else if(f.k==='ember'){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=k*.9;ctx.fillStyle=k>.6?'#ffe0a0':f.color;ctx.fillRect(f.x-1.5,f.y-1.5,3,3);ctx.globalCompositeOperation='source-over';}
@@ -831,6 +824,12 @@ function render(){efa(0);
   ctx.globalAlpha=1;
  }
  efa(0);
+ /* v0.10.56 적 공격 레이어: 예고·장판·파동·광선·투사체를 내 이펙트 위에 그림(타격감 규칙 원칙 4) — 장판은 흰 점선 무늬, 투사체는 심연 적색 + 흰 테두리 + 원래 색 심 */
+ for(const q of S.epools){const k=Math.min(1,q.life/q.max*2)*(q.warn>0?.45:1);ctx.globalAlpha=.32*k;circle(q.x,q.y,q.r,q.col);ctx.globalAlpha=.6*k;ctx.strokeStyle=q.col;ctx.lineWidth=2;ctx.beginPath();ctx.arc(q.x,q.y,q.r*(.8+.1*Math.sin(S.t*5+q.x)),0,TAU);ctx.stroke();ctx.globalAlpha=.85*k;ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.setLineDash([7,6]);ctx.lineDashOffset=-S.t*20;ctx.beginPath();ctx.arc(q.x,q.y,q.r,0,TAU);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;}
+ for(const w of S.ewaves){if(w.delay>0)continue;ctx.globalAlpha=.75*(1-w.r/w.max)+.2;ctx.strokeStyle=w.col;ctx.lineWidth=w.w;ctx.beginPath();if(w.gap!=null)ctx.arc(w.x,w.y,w.r,w.gap+w.gw,w.gap-w.gw+TAU);else ctx.arc(w.x,w.y,w.r,0,TAU);ctx.stroke();ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.stroke();ctx.globalAlpha=1;}
+ for(const b of S.ebeams){for(let i=0;i<b.n;i++){const a=b.a+i*TAU/b.n;ctx.save();ctx.translate(b.b.x,b.b.y);ctx.rotate(a);if(b.t<0){ctx.globalAlpha=.35+.25*Math.sin(S.t*30);ctx.fillStyle='#ff3030';ctx.fillRect(0,-3,b.len,6);}else{ctx.globalAlpha=.55;ctx.fillStyle=b.col;ctx.fillRect(0,-b.w/2,b.len,b.w);ctx.globalAlpha=.95;ctx.fillStyle='#fff';ctx.fillRect(0,-b.w/7,b.len,b.w/3.5);}ctx.restore();}ctx.globalAlpha=1;}
+ for(const s of S.estrikes){const k=Math.max(0,Math.min(1,1-s.t/s.max)),ma=s.mob?.6:1;ctx.strokeStyle=`rgba(255,80,50,${.55*ma})`;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(s.x,s.y,s.R,0,TAU);ctx.stroke();ctx.fillStyle=`rgba(255,70,40,${(.04+k*.16)*ma})`;ctx.beginPath();ctx.arc(s.x,s.y,s.R*Math.min(1,k),0,TAU);ctx.fill();}
+ for(const b of S.eproj){circle(b.x,b.y,b.r+3,'#e8213c');ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(b.x,b.y,b.r+3,0,TAU);ctx.stroke();circle(b.x,b.y,b.r*.6,b.color);circle(b.x,b.y,b.r*.25,'#fff');}
  ctx.textAlign='center';
  for(const n of S.nums){ctx.globalAlpha=Math.min(1,n.life*2.5);const pop=n.life>.6?1+(n.life-.6)*(n.crit?6:2.5):1;ctx.font=n.crit?font(800,Math.round(23*pop)):font(700,Math.round(16*pop));ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.8)';ctx.strokeText(n.v,n.x,n.y);ctx.fillStyle=n.me?'#ff5a5a':n.crit?'#ffe34d':n.dc?n.dc:n.bl?'#ff4a5a':'#fff';ctx.fillText(n.v,n.x,n.y);}
  ctx.globalAlpha=1;
