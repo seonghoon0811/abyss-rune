@@ -53,7 +53,7 @@ if(!meta.set.autoV){meta.set.syn.on=true;meta.set.salv.on=true;meta.set.autoV=1;
 while(meta.set.syn.rar.length<7)meta.set.syn.rar.push(false);while(meta.set.salv.rar.length<8)meta.set.salv.rar.push(false);meta.codex=meta.codex||{};
 
 /* ================= 사운드 (Web Audio 합성 · 파일 없음) ================= */
-meta.set.shk=meta.set.shk!==false;
+meta.set.shk=typeof meta.set.shk==='number'?meta.set.shk:0;meta.set.hst=meta.set.hst!==false;meta.set.efa=meta.set.efa||100;/* v0.10.55 흔들림 0 끄기·1 약하게·2 보통(예전 켜기/끄기 값은 화면에 쓰이지 않았으므로 끄기로 시작), 멈춤 켜기, 효과 투명도 % */
 meta.set.fps=!!meta.set.fps;
 const IS_MOBILE=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)||Math.min(innerWidth,innerHeight)<700;
 if(![0,1,2].includes(meta.set.q))meta.set.q=IS_MOBILE?0:2;

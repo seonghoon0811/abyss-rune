@@ -125,13 +125,13 @@ function renderMenuBg(dt){if(Screens.frame(dt))return;/* v0.10.52 로그인·로
 /* ================= UI ================= */
 const show=id=>$(id).classList.add('on'),hide=id=>$(id).classList.remove('on');
 function toast(html){const t=$('toasts');while(t.children.length>3)t.firstChild.remove();const d=document.createElement('div');d.className='toast';d.innerHTML=html;t.appendChild(d);setTimeout(()=>d.remove(),3000);}
-const NUMN=['전체','치명타만','끄기'];
-function shkLabels(){document.querySelectorAll('[data-fpsb]').forEach(b=>{b.textContent='성능 표시 '+(meta.set.fps?'켜짐':'꺼짐');});document.querySelectorAll('[data-q]').forEach(b=>{b.textContent='그래픽 · '+QN[meta.set.q];});document.querySelectorAll('[data-fls]').forEach(b=>{b.textContent='번쩍임 '+(meta.set.fls?'켜짐':'꺼짐');});document.querySelectorAll('[data-num]').forEach(b=>{b.textContent='피해 숫자 · '+NUMN[meta.set.num];});document.querySelectorAll('[data-bri]').forEach(b=>{b.textContent='밝기 · '+BRI[meta.set.bri].n;});}
+const NUMN=['전체','치명타만','끄기'],SHKN=['끄기','약하게','보통'];
+function shkLabels(){document.querySelectorAll('[data-fpsb]').forEach(b=>{b.textContent='성능 표시 '+(meta.set.fps?'켜짐':'꺼짐');});document.querySelectorAll('[data-q]').forEach(b=>{b.textContent='그래픽 · '+QN[meta.set.q];});document.querySelectorAll('[data-fls]').forEach(b=>{b.textContent='번쩍임 '+(meta.set.fls?'켜짐':'꺼짐');});document.querySelectorAll('[data-num]').forEach(b=>{b.textContent='피해 숫자 · '+NUMN[meta.set.num];});document.querySelectorAll('[data-bri]').forEach(b=>{b.textContent='밝기 · '+BRI[meta.set.bri].n;});document.querySelectorAll('[data-shk]').forEach(b=>{b.textContent='화면 흔들림 · '+SHKN[meta.set.shk|0];});document.querySelectorAll('[data-hst]').forEach(b=>{b.textContent='타격 멈춤 '+(meta.set.hst?'켜짐':'꺼짐');});document.querySelectorAll('[data-efa]').forEach(b=>{b.textContent='효과 투명도 · '+(meta.set.efa||100)+'%';});}
 document.addEventListener('click',e=>{const f=e.target.closest('[data-fls]'),n=e.target.closest('[data-num]');if(f){meta.set.fls=!meta.set.fls;saveMeta();shkLabels();}if(n){meta.set.num=(meta.set.num+1)%3;saveMeta();shkLabels();}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-fpsb]');if(!b)return;meta.set.fps=!meta.set.fps;saveMeta();shkLabels();});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b)return;meta.set.q=(meta.set.q+1)%3;window.__abyssQ=meta.set.q;saveMeta();shkLabels();resize();LC=null;});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-bri]');if(!b)return;meta.set.bri=(meta.set.bri+1)%3;saveMeta();shkLabels();});
-document.addEventListener('click',e=>{const b=e.target.closest('[data-shk]');if(!b)return;meta.set.shk=!meta.set.shk;saveMeta();shkLabels();});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-shk],[data-hst],[data-efa]');if(!b)return;if(b.hasAttribute('data-shk'))meta.set.shk=((meta.set.shk|0)+1)%3;else if(b.hasAttribute('data-hst'))meta.set.hst=!meta.set.hst;else{const A=BALANCE.FXSET.efa,i=A.indexOf(meta.set.efa||100);meta.set.efa=A[(i+1)%A.length];}saveMeta();shkLabels();});/* v0.10.55 흔들림 3단계·타격 멈춤·효과 투명도 */
 function sndLabels(){shkLabels();document.querySelectorAll('[data-snd]').forEach(b=>{const k=b.dataset.snd,on=meta.set.snd[k];b.textContent=(k==='music'?'배경음악 ':'효과음 ')+(on?'켜짐':'꺼짐');b.setAttribute('aria-pressed',on);});}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-snd]');if(!b)return;const k=b.dataset.snd;meta.set.snd[k]=!meta.set.snd[k];saveMeta();auInit();auVol();sndLabels();});
 function renderMenu(){
@@ -370,6 +370,7 @@ function renderSynth(){
 function renderSet(){const B=a=>`<button class="btn ghost" ${a} type="button"></button>`;
  return `<div class="setp"><h3>소리</h3><div class="row">${B('data-snd="music"')}${B('data-snd="sfx"')}</div>
  <h3>화면</h3><div class="row">${B('data-q')}${B('data-bri')}${B('data-fls')}${B('data-num')}${B('data-fpsb')}</div>
+ <h3>타격감</h3><div class="row">${B('data-efa')}${B('data-shk')}${B('data-hst')}</div>
  <h3>원정</h3><div class="row"><button class="btn ghost" id="quitBtn" type="button">원정 포기</button></div>
  <h3>플레이 기록</h3><div class="row">${plogOnline()?`<button class="btn ghost" id="logSend" type="button" aria-pressed="${meta.set.send!==false}">기록 자동 전송 · ${meta.set.send!==false?'켜짐':'꺼짐'}</button>`:''}<button class="btn ghost" id="logBtn" type="button">파일로 내보내기 (${PLOG.runs.length}판)</button><button class="btn ghost" id="logClr" type="button">기록 지우기</button></div>
  <p class="sub" style="margin-top:6px">${plogOnline()?(meta.set.send!==false?`원정이 끝나면 기록이 익명(테스터 ${plogTid()})으로 자동 전송됩니다${plogPending()?` · 보낼 기록 ${plogPending()}판`:''}. 따로 보내실 것은 없습니다.`:'자동 전송이 꺼져 있습니다. 보내 주실 때는 파일로 내보내 주세요.'):'테스트해 주신 분은 내보낸 파일을 보내 주세요.'} 이름·연락처는 기록하지 않습니다.</p>
@@ -495,7 +496,7 @@ function perfWatch(raw,dt){PERF.hi=Math.max(PERF.hi,Math.min(1000,raw));PERF.hiT
  if(state!=='play'||PERF.hinted)return;if(PERF.avg>28)PERF.slowT+=dt;else PERF.slowT=Math.max(0,PERF.slowT-dt*2);
  if(PERF.slowT>6){PERF.hinted=true;toast(`화면이 끊기는 것 같습니다 (${(1000/PERF.avg).toFixed(0)}fps)${meta.set.q>0?' · Esc → 설정에서 그래픽을 낮추면 빨라집니다':''} · F3 성능 표시`);}}
 function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)||16;const dt=Math.min(.05,rawDt/1000||0);last=now;PERF.avg=PERF.avg*.97+Math.min(100,rawDt)*.03;PERF.t+=dt;if(PERF.t>3){PERF.t=0;PERF.low=PERF.avg>24;}perfWatch(rawDt,dt);if(state==='play')plogPerf(dt);
- const t0=performance.now();try{if(tipCur&&(state!=='play'||(tipPin&&now-tipPin>5000)))hideTip();if(state==='play'){if(S.hs>0){S.hs-=dt;update(dt*.06);}else update(dt);updAmb(dt);}}catch(e){logErr('update',e);}
+ const t0=performance.now();try{if(tipCur&&(state!=='play'||(tipPin&&now-tipPin>5000)))hideTip();if(state==='play'){if(S.hs>0&&!meta.set.hst)S.hs=0;/* v0.10.55 타격 멈춤 끄기 */if(S.hs>0){S.hs-=dt;update(dt*.06);}else update(dt);updAmb(dt);}}catch(e){logErr('update',e);}
  try{if(S)betterTick();}catch(e){logErr('better',e);}
  const t1=performance.now();PERF.u=PERF.u*.9+(t1-t0)*.1;try{if(S)render();else renderMenuBg(dt);PERF.r=PERF.r*.9+(performance.now()-t1)*.1;}catch(e){logErr('render',e);try{hudSpace(false);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';}catch(_){}}}
 renderMenu();requestAnimationFrame(frame);
