@@ -226,6 +226,7 @@ function update(dt){
  if(S.pools.length>INST_TOT.pools)S.pools.splice(0,S.pools.length-INST_TOT.pools);if(S.strikes.length>INST_TOT.strikes){const fz=S.strikes.filter(x=>x.look==='fissure').slice(-40),ot=S.strikes.filter(x=>x.look!=='fissure');S.strikes=fz.concat(ot.slice(Math.max(0,ot.length-INST_TOT.strikes)));}/* v0.10.28 균열은 전체 상한 16과 따로(최대 40) */buildGrid();FF.t-=dt;if(FF.t<=0){FF.t=.3;flowBuild();}spawnLogic(dt);updateEnemies(dt);updateBossFx(dt);updateWeapons(dt);updateUlt(dt);updateProj(dt);updatePickups(dt);
  S.hfx=0;S.hsCD=(S.hsCD||0)-dt;for(const f of S.fx){f.life-=dt;if(f.k==='spark'){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vx*=.9;f.vy*=.9;}else if(f.k==='ember'){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vx*=.96;}else if(f.k==='hspark'||f.k==='crit')S.hfx++;}
  S.fx=S.fx.filter(f=>f.life>0);
+ if(S.dfx){let j=0,nm=0,ns=0;for(const f of S.dfx){f.life-=dt;if(f.life>0){S.dfx[j++]=f;if(f.t==='shard')ns++;else nm++;}}S.dfx.length=j;S.dfxN=nm;S.dfxS=ns;}/* v0.10.53 처치 연출 수명·개수 */
  for(const n of S.nums){n.life-=dt;n.y-=40*dt;}S.nums=S.nums.filter(n=>n.life>0);
  S.enemies=S.enemies.filter(e=>!e.dead);
  S.shake*=Math.pow(.001,dt);S.hurt-=dt;S.flash-=dt;if(S.banner)S.banner.t-=dt;
