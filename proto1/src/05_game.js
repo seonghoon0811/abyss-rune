@@ -27,7 +27,7 @@ function update(dt){if(!G)return;
  /* 웨이브 */
  if(G.waveI<z.waves.length){G.waveT-=dt;if(G.waveT<=0){spawnWave(z,z.waves[G.waveI]);G.waveI++;const nw=z.waves[G.waveI];G.waveT=nw?nw.delay:0;}}
  else if(!z.cleared&&!zoneAlive()&&!z.boss)onZoneCheck();
- for(const e of G.enemies){if(!e.dead){e.update(dt);collide(e,z.x0,z.x1);}}separate(G.enemies.filter(e=>!e.dead));
+ for(const e of G.enemies){if(e.dead)continue;e.update(dt);const bx=e.x,by=e.y;collide(e,0,z.x1);if(e.onBlocked&&(Math.abs(e.x-bx)>.5||Math.abs(e.y-by)>.5))e.onBlocked();}separate(G.enemies.filter(e=>!e.dead));
  G.enemies=G.enemies.filter(e=>!e.dead);
  for(const h of G.hazards)h.update(dt);G.hazards=G.hazards.filter(h=>!h.done);
  for(const p of G.projs)p.update(dt);G.projs=G.projs.filter(p=>!p.dead);

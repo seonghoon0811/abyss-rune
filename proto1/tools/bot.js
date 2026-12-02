@@ -1,5 +1,5 @@
 // 프로토타입 1 봇(브라우저 없이): node proto1/tools/bot.js proto1/dist/index.html [idle|dodge] [판수] [최대 분] [시드]
-// dodge = 예고 장판을 피하고 스킬을 쓰는 보통 플레이어 / idle = 원을 그리며 걷기만(대시·물약·스킬 없음, 초반 난이도 바닥선)
+// dodge = 예고 장판을 피하고 스킬을 쓰는 보통 플레이어 / idle = 원을 그리며 걷기만(대시·물약·스킬 없음) / stand = 제자리에 서서 자동 공격만(가만히 있으면 죽는지 확인)
 const fs=require('fs');const [,,file='proto1/dist/index.html',mode='dodge',runsArg='3',minArg='20',seedArg='7']=process.argv;
 let a=+seedArg;Math.random=()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};
 const html=fs.readFileSync(file,'utf8');const js=html.split('<script>')[1].split('</script>')[0];
@@ -10,6 +10,7 @@ global.window=global;global.innerWidth=1600;global.innerHeight=900;global.device
 eval(js);const H=window.__p1;
 const DT=1/60,out=[];
 function botInput(G){const P=G.P,MAP=H.MAP,z=MAP.zones[G.zi],inp={mx:0,my:0,aimX:P.x+1,aimY:P.y,cleave:false,whirl:false,rush:false,smash:false,dash:false,potion:false};
+ if(mode==='stand'){let n=null,nd=1e12;for(const e of G.enemies){const d=H.dist2(e.x,e.y,P.x,P.y);if(d<nd){nd=d;n=e;}}if(n){inp.aimX=n.x;inp.aimY=n.y;}if(z.cleared){const nz=MAP.zones[G.zi+1];if(nz){inp.mx=1;inp.my=0;}}return inp;}
  if(mode==='idle'){const t=G.t;inp.mx=Math.cos(t*.8);inp.my=Math.sin(t*.8);let n=null,nd=1e12;for(const e of G.enemies){const d=H.dist2(e.x,e.y,P.x,P.y);if(d<nd){nd=d;n=e;}}if(n){inp.aimX=n.x;inp.aimY=n.y;}return inp;}
  // 위험: 곧 터질 예고 안에 있으면 바깥으로
  let fx=0,fy=0,danger=false,soon=false;

@@ -15,7 +15,7 @@ class Player extends Entity{
  get maxHpNow(){return D.player.hp+D.player.level.hpPer*(this.lv-1);}
  rollDmg(mul){const c=rnd()<D.player.crit;return{d:this.dmg*mul*(c?D.player.critMul:1)*rand(.92,1.08),crit:c};}
  gainXp(n){const L=D.player.level;this.xp+=n;let need=xpNeed(this.lv);while(this.xp>=need&&this.lv<L.max){this.xp-=need;this.lv++;this.maxHp=this.maxHpNow;this.hp=Math.min(this.maxHp,this.hp+this.maxHp*.25);need=xpNeed(this.lv);sfx('level');addNum(this.x,this.y-40,'레벨 '+this.lv,'#9fd8ff',1.2);}}
- takeHit(dmg,sx,sy){if(this.iframe>0||this.dead||G.state!=='play')return false;this.hp-=dmg;this.flash=.15;this.hurtT=.25;const a=Math.atan2(this.y-sy,this.x-sx);this.push(Math.cos(a)*260,Math.sin(a)*260);
+ takeHit(dmg,sx,sy){if(this.iframe>0||this.dead||G.state!=='play')return false;this.hp-=dmg;this.flash=.15;this.hurtT=.25;const a=Math.atan2(this.y-sy,this.x-sx),kb=Math.min(D.player.hurtKnockMax,dmg*D.player.hurtKnockPerDmg);this.push(Math.cos(a)*kb,Math.sin(a)*kb);
   addNum(this.x,this.y-30,Math.round(dmg),'#ff6b5e',.9);shake(.6);hitstop(.05);sfx('hurt');G.stats.dmgTaken+=dmg;if(this.hp<=0){this.hp=0;this.dead=true;onPlayerDeath();}return true;}
  update(dt,inp){
   const d=D.player;this.aimX=inp.aimX;this.aimY=inp.aimY;this.face=Math.atan2(this.aimY-this.y,this.aimX-this.x);
@@ -39,28 +39,34 @@ class Player extends Entity{
 }
 const xpNeed=lv=>Math.round(D.player.level.xpBase*Math.pow(lv,D.player.level.xpPow));
 
+/* 일반 몹: 접촉 피해 없음. 공격 동작(짧은 준비 → 타격/발사)으로만 피해를 준다. 붉은 예고는 쓰지 않는다(네임드·보스 전용) */
 class Enemy extends Entity{
- constructor(type,x,y,mul){const d=D.enemies[type]||{};super(x,y,d.r||14,(d.hp||40)*mul.hp);this.type=type;this.d=d;this.mul=mul;this.cd=rand(.3,1);this.name=d.name;}
+ constructor(type,x,y,mul){const d=D.enemies[type]||{};super(x,y,d.r||14,(d.hp||40)*mul.hp);this.type=type;this.d=d;this.mul=mul;this.cd=rand(.3,1);this.name=d.name;this.atkT=0;}
  get speed(){return this.d.speed;}
- takeHit(dmg,kx,ky,stun){if(this.dead)return;this.hp-=dmg;this.flash=D.feel.flashT;const res=this.knockRes||0;this.push(kx*(1-res),ky*(1-res));if(stun)this.stun=Math.max(this.stun,stun*(1-res*.6));if(this.hp<=0)this.die();}
+ takeHit(dmg,kx,ky,stun){if(this.dead)return;this.hp-=dmg;this.flash=D.feel.flashT;const res=this.knockRes||0;this.push(kx*(1-res),ky*(1-res));if(stun){this.stun=Math.max(this.stun,stun*(1-res*.6));this.atkT=0;}if(this.hp<=0)this.die();}
  die(){this.dead=true;G.stats.kills++;G.P.gainXp(this.d.xp||1);burst(this.x,this.y,this.r>30?26:8,'#c9b8a6');sfx('die');}
  chase(dt,p,keep){const a=Math.atan2(p.y-this.y,p.x-this.x),d=Math.sqrt(dist2(p.x,p.y,this.x,this.y));let dir=1;if(keep){if(d<keep*.8)dir=-1;else if(d<keep*1.1)dir=0;}this.x+=Math.cos(a)*this.speed*dir*dt;this.y+=Math.sin(a)*this.speed*dir*dt;return d;}
- update(dt){this.physics(dt);}
+ gap(p){return Math.sqrt(dist2(p.x,p.y,this.x,this.y))-this.r-p.r;}
+ /* 공통 흐름: 준비 중이면 기다렸다가 attack(), 아니면 move(). 몹마다 canStart·attack·move만 다르다 */
+ update(dt){const p=G.P;this.physics(dt);if(this.stun>0)return;this.cd-=dt;
+  if(this.atkT>0){this.atkT-=dt;if(this.atkT<=0)this.attack(p);return;}
+  this.move(dt,p);if(this.cd<=0&&this.canStart(p)){this.atkT=this.d.windup;this.atkAng=Math.atan2(p.y-this.y,p.x-this.x);}}
+ move(dt,p){this.chase(dt,p);}
+ canStart(p){return this.gap(p)<this.d.reach;}
+ attack(p){this.cd=this.d.atkCd;}
 }
 class Grunt extends Enemy{
- update(dt){const p=G.P;this.physics(dt);if(this.stun>0)return;const d=this.chase(dt,p);this.cd-=dt;if(d<this.r+p.r+6&&this.cd<=0){this.cd=this.d.atkCd;p.takeHit(this.d.dmg*this.mul.dmg,this.x,this.y);}}
+ attack(p){super.attack(p);this.push(Math.cos(this.atkAng)*160,Math.sin(this.atkAng)*160);if(this.gap(p)<this.d.reach+8)p.takeHit(this.d.dmg*this.mul.dmg,this.x,this.y);}
 }
 class Archer extends Enemy{
- constructor(...a){super(...a);this.aimT=0;}
- update(dt){const p=G.P;this.physics(dt);if(this.stun>0){this.aimT=0;return;}
-  if(this.aimT>0){this.aimT-=dt;if(this.aimT<=0){const a=Math.atan2(p.y-this.y,p.x-this.x);G.projs.push(new Projectile(this.x,this.y,a,this.d.projSpeed,this.d.dmg*this.mul.dmg));}return;}
-  this.chase(dt,p,this.d.keep);this.cd-=dt;if(this.cd<=0&&dist2(p.x,p.y,this.x,this.y)<600*600){this.cd=this.d.shotCd;this.aimT=this.d.aim;}}
+ move(dt,p){this.chase(dt,p,this.d.keep);}
+ canStart(p){return dist2(p.x,p.y,this.x,this.y)<600*600;}
+ attack(p){this.cd=this.d.shotCd;const a=Math.atan2(p.y-this.y,p.x-this.x);G.projs.push(new Projectile(this.x,this.y,a,this.d.projSpeed,this.d.dmg*this.mul.dmg));}
 }
 class Brute extends Enemy{
  constructor(...a){super(...a);this.knockRes=.7;}
- update(dt){const p=G.P;this.physics(dt);if(this.stun>0)return;this.cd-=dt;
-  if(this.busy>0){this.busy-=dt;return;}
-  const d=this.chase(dt,p);if(d<this.d.slamRange&&this.cd<=0){this.cd=this.d.slamCd;this.busy=this.d.slamTele+.3;G.hazards.push(new Hazard('circle',this.x,this.y,{r:this.d.slamRange,tele:this.d.slamTele,dmg:this.d.dmg*this.mul.dmg,owner:this}));}}
+ attack(p){super.attack(p);slash(this.x,this.y,this.atkAng,this.r+this.d.reach,this.d.arc,'#c9a27a',.18);sfx('heavy');shake(.3);
+  if(inCone(p.x,p.y,this.x,this.y,this.atkAng,this.r+this.d.reach,this.d.arc,p.r))p.takeHit(this.d.dmg*this.mul.dmg,this.x,this.y);}
 }
 /* 네임드·보스: 패턴 목록(데이터)을 가중치로 고르고, 예고(Hazard) → 실행 → 빈틈(idle) */
 class Elite extends Enemy{
@@ -72,8 +78,7 @@ class Elite extends Enemy{
  update(dt){const p=G.P;this.physics(dt);
   if(this.roarT>0){this.roarT-=dt;return;}
   if(this.stun>0)return;
-  const d=Math.sqrt(dist2(p.x,p.y,this.x,this.y));this.cd-=dt;
-  if(d<this.r+p.r+4&&this.cd<=0){this.cd=1;p.takeHit(this.d.contact*this.mul.dmg,this.x,this.y);}
+  const d=Math.sqrt(dist2(p.x,p.y,this.x,this.y));
   if(this.act){this.act.t-=dt;this.runAct(dt);if(this.act.t<=0){this.idleT=this.act.recover||(this.phase===2&&this.d.phase2?this.d.phase2.idle:this.d.idle);this.act=null;}return;}
   if(this.idleT>0){this.idleT-=dt;if(d>this.r+60)this.chase(dt,p);return;}
   this.startPattern();
@@ -86,6 +91,8 @@ class Elite extends Enemy{
   else if(pt.type==='nova'){G.hazards.push(new Hazard('circle',this.x,this.y,{r:pt.radius,tele:pt.tele*tm,dmg:pt.dmg*dm,owner:this,follow:this}));this.act={t:pt.tele*tm+.3};}
   else if(pt.type==='summon'){for(let i=0;i<pt.count;i++){const b=rand(0,TAU);spawnMob(pt.mob,this.x+Math.cos(b)*(this.r+60),this.y+Math.sin(b)*(this.r+60));}burst(this.x,this.y,16,'#a06cff');this.act={t:.8};}
  }
+ /* 돌진 중 벽·바위에 막히면 그 자리에서 멈추고 비틀거린다(미끄러지며 튕기던 문제 수정, 빈틈 제공) */
+ onBlocked(){if(!this.act||this.act.kind!=='charge'||this.act.wait>0)return;this.act=null;this.vx=this.vy=0;this.stun=this.d.wallStun||1;this.idleT=.4;shake(.8);sfx('boom');burst(this.x,this.y,18,'#c9b8a6');addNum(this.x,this.y-this.r-20,'충돌!','#ffe066',1.3);}
  runAct(dt){const A=this.act;if(A.kind==='charge'){A.wait-=dt;if(A.wait<=0){this.x+=Math.cos(A.ang)*A.v*dt;this.y+=Math.sin(A.ang)*A.v*dt;}}}
 }
 

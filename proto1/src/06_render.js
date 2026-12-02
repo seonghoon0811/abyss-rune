@@ -24,8 +24,8 @@ function drawWorld(){const w=D.map.wall,x0=G.cam.x-VW/2/ZOOM-100,x1=G.cam.x+VW/2
  /* 적 */
  for(const e of G.enemies){const elite=e instanceof Elite;
   ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(e.x,e.y+e.r*.6,e.r,e.r*.45,0,0,TAU);ctx.fill();
-  if(e.type==='archer'&&e.aimT>0){const p=G.P;ctx.strokeStyle=`rgba(${COL.tele},.7)`;ctx.lineWidth=2;ctx.setLineDash([8,6]);ctx.beginPath();ctx.moveTo(e.x,e.y);ctx.lineTo(p.x,p.y);ctx.stroke();ctx.setLineDash([]);}
-  ctx.fillStyle=e.flash>0?'#ffffff':elite?(e.isBoss?COL.boss:COL.named):COL[e.type];ctx.beginPath();ctx.arc(e.x,e.y,e.r,0,TAU);ctx.fill();
+  /* 일반 몹 공격 준비: 붉은 예고 대신 몸이 살짝 부풀고 밝아지는 정도만 */
+  const wind=!elite&&e.atkT>0,rr=wind?e.r*(e.type==='brute'?1.15:1.08):e.r;ctx.fillStyle=e.flash>0?'#ffffff':elite?(e.isBoss?COL.boss:COL.named):COL[e.type];ctx.beginPath();ctx.arc(e.x,e.y,rr,0,TAU);ctx.fill();if(wind){ctx.fillStyle='rgba(255,255,255,.22)';ctx.fill();}
   if(elite){ctx.strokeStyle=e.phase===2?'#ff9a4a':'#2a2a2a';ctx.lineWidth=4;ctx.stroke();if(e.roarT>0){ctx.strokeStyle='rgba(255,154,74,.6)';ctx.beginPath();ctx.arc(e.x,e.y,e.r+20+Math.sin(G.t*30)*6,0,TAU);ctx.stroke();}}
   if(e.stun>0){ctx.fillStyle='#ffe066';ctx.font='700 14px sans-serif';ctx.textAlign='center';ctx.fillText('기절',e.x,e.y-e.r-8);}
   else if(!elite&&e.hp<e.maxHp){ctx.fillStyle='#000';ctx.fillRect(e.x-e.r,e.y-e.r-8,e.r*2,4);ctx.fillStyle='#d24b3f';ctx.fillRect(e.x-e.r,e.y-e.r-8,e.r*2*e.hp/e.maxHp,4);}}
