@@ -1,6 +1,8 @@
 # 심연의 룬 (Abyss Rune)
 
-다크 판타지 액션 로그라이크 + 서바이버류 웹 게임 (취미 프로젝트).
+다크 판타지 **쿼터뷰 액션 RPG(핵앤슬래시) + 서바이버식 물량전** 웹 게임 (취미 프로젝트, 2026. 12. 2. 장르 전환 — 설계 진행 중).
+
+> 기준 문서는 claude.ai 「게임 만들기」 프로젝트(`claude/DESIGN.md`·`claude/게임-규칙서.md`). 저장소 요약은 [`docs/DESIGN.md`](docs/DESIGN.md). 루트 `src/`(v0.10.x)는 **예전 컨셉(로그라이트·자동 스킬 샤워)** 그대로 보존된 버전입니다.
 
 - 플레이(기존 v0.10.x): https://seonghoon0811.github.io/abyss-rune/
 - **새 방향 프로토타입 1**: https://seonghoon0811.github.io/abyss-rune/proto1/ — 기준 문서 [`docs/DESIGN.md`](docs/DESIGN.md), 설명 [`proto1/README.md`](proto1/README.md)
