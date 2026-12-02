@@ -2,7 +2,8 @@
 
 다크 판타지 액션 로그라이크 + 서바이버류 웹 게임 (취미 프로젝트).
 
-- 플레이: https://seonghoon0811.github.io/abyss-rune/
+- 플레이(기존 v0.10.x): https://seonghoon0811.github.io/abyss-rune/
+- **새 방향 프로토타입 1**: https://seonghoon0811.github.io/abyss-rune/proto1/ — 기준 문서 [`docs/DESIGN.md`](docs/DESIGN.md), 설명 [`proto1/README.md`](proto1/README.md)
 - 변경 기록: 커밋 기록 + claude.ai 프로젝트 문서 `CHANGELOG.md`
 
 ## 폴더

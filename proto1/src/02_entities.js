@@ -1,0 +1,109 @@
+/* ===== 02 개체: Entity → Player / Enemy → (Grunt·Archer·Brute·Elite) / Hazard·Projectile·이펙트 ===== */
+let G=null; // 현재 판(06에서 만든다)
+
+class Entity{
+ constructor(x,y,r,hp){this.x=x;this.y=y;this.r=r;this.hp=hp;this.maxHp=hp;this.vx=0;this.vy=0;this.flash=0;this.dead=false;this.stun=0;}
+ push(kx,ky){this.vx+=kx;this.vy+=ky;}
+ physics(dt){this.x+=this.vx*dt;this.y+=this.vy*dt;const f=Math.pow(.0015,dt);this.vx*=f;this.vy*=f;if(this.flash>0)this.flash-=dt;if(this.stun>0)this.stun-=dt;}
+}
+
+class Player extends Entity{
+ constructor(x,y){const d=D.player;super(x,y,d.r,d.hp);this.lv=1;this.xp=0;this.face=0;this.aimX=x+1;this.aimY=y;
+  this.dashT=0;this.dashCd=0;this.iframe=0;this.dashVx=0;this.dashVy=0;this.potions=d.potion.count;this.potCd=0;this.hurtT=0;
+  this.skills={basic:new BasicAttack(),cleave:new Cleave(),whirl:new Whirl(),rush:new Rush(),smash:new Smash()};}
+ get dmg(){return D.player.dmg*(1+D.player.level.dmgPer*(this.lv-1));}
+ get maxHpNow(){return D.player.hp+D.player.level.hpPer*(this.lv-1);}
+ rollDmg(mul){const c=rnd()<D.player.crit;return{d:this.dmg*mul*(c?D.player.critMul:1)*rand(.92,1.08),crit:c};}
+ gainXp(n){const L=D.player.level;this.xp+=n;let need=xpNeed(this.lv);while(this.xp>=need&&this.lv<L.max){this.xp-=need;this.lv++;this.maxHp=this.maxHpNow;this.hp=Math.min(this.maxHp,this.hp+this.maxHp*.25);need=xpNeed(this.lv);sfx('level');addNum(this.x,this.y-40,'레벨 '+this.lv,'#9fd8ff',1.2);}}
+ takeHit(dmg,sx,sy){if(this.iframe>0||this.dead||G.state!=='play')return false;this.hp-=dmg;this.flash=.15;this.hurtT=.25;const a=Math.atan2(this.y-sy,this.x-sx);this.push(Math.cos(a)*260,Math.sin(a)*260);
+  addNum(this.x,this.y-30,Math.round(dmg),'#ff6b5e',.9);shake(.6);hitstop(.05);sfx('hurt');G.stats.dmgTaken+=dmg;if(this.hp<=0){this.hp=0;this.dead=true;onPlayerDeath();}return true;}
+ update(dt,inp){
+  const d=D.player;this.aimX=inp.aimX;this.aimY=inp.aimY;this.face=Math.atan2(this.aimY-this.y,this.aimX-this.x);
+  for(const k in this.skills)this.skills[k].tick(dt);
+  if(this.dashCd>0)this.dashCd-=dt;if(this.iframe>0)this.iframe-=dt;if(this.potCd>0)this.potCd-=dt;if(this.hurtT>0)this.hurtT-=dt;
+  this.hp=Math.min(this.maxHp,this.hp+d.regen*dt);
+  if(this.dashT>0){this.dashT-=dt;this.x+=this.dashVx*dt;this.y+=this.dashVy*dt;}
+  else if(!this.skills.rush.active){
+   let mx=inp.mx,my=inp.my;const l=Math.hypot(mx,my);if(l>0){mx/=l;my/=l;}
+   const sp=d.speed*(this.skills.whirl.active?D.skills.whirl.moveMul:1);this.x+=mx*sp*dt;this.y+=my*sp*dt;
+   if(inp.dash&&this.dashCd<=0){const a=l>0?Math.atan2(my,mx):this.face,v=d.dash.dist/d.dash.time;this.dashVx=Math.cos(a)*v;this.dashVy=Math.sin(a)*v;this.dashT=d.dash.time;this.iframe=d.dash.iframe;this.dashCd=d.dash.cd;sfx('dash');G.stats.dashes++;}
+  }
+  if(inp.potion&&this.potions>0&&this.potCd<=0&&this.hp<this.maxHp){this.potions--;this.potCd=1;this.hp=Math.min(this.maxHp,this.hp+this.maxHp*d.potion.heal);sfx('potion');addNum(this.x,this.y-40,'회복','#7dff9a',1);}
+  this.skills.basic.tryFire(this,true);
+  if(inp.cleave)this.skills.cleave.tryFire(this);
+  if(inp.whirl)this.skills.whirl.tryFire(this);
+  if(inp.rush)this.skills.rush.tryFire(this);
+  if(inp.smash)this.skills.smash.tryFire(this);
+  this.physics(dt);
+ }
+}
+const xpNeed=lv=>Math.round(D.player.level.xpBase*Math.pow(lv,D.player.level.xpPow));
+
+class Enemy extends Entity{
+ constructor(type,x,y,mul){const d=D.enemies[type]||{};super(x,y,d.r||14,(d.hp||40)*mul.hp);this.type=type;this.d=d;this.mul=mul;this.cd=rand(.3,1);this.name=d.name;}
+ get speed(){return this.d.speed;}
+ takeHit(dmg,kx,ky,stun){if(this.dead)return;this.hp-=dmg;this.flash=D.feel.flashT;const res=this.knockRes||0;this.push(kx*(1-res),ky*(1-res));if(stun)this.stun=Math.max(this.stun,stun*(1-res*.6));if(this.hp<=0)this.die();}
+ die(){this.dead=true;G.stats.kills++;G.P.gainXp(this.d.xp||1);burst(this.x,this.y,this.r>30?26:8,'#c9b8a6');sfx('die');}
+ chase(dt,p,keep){const a=Math.atan2(p.y-this.y,p.x-this.x),d=Math.sqrt(dist2(p.x,p.y,this.x,this.y));let dir=1;if(keep){if(d<keep*.8)dir=-1;else if(d<keep*1.1)dir=0;}this.x+=Math.cos(a)*this.speed*dir*dt;this.y+=Math.sin(a)*this.speed*dir*dt;return d;}
+ update(dt){this.physics(dt);}
+}
+class Grunt extends Enemy{
+ update(dt){const p=G.P;this.physics(dt);if(this.stun>0)return;const d=this.chase(dt,p);this.cd-=dt;if(d<this.r+p.r+6&&this.cd<=0){this.cd=this.d.atkCd;p.takeHit(this.d.dmg*this.mul.dmg,this.x,this.y);}}
+}
+class Archer extends Enemy{
+ constructor(...a){super(...a);this.aimT=0;}
+ update(dt){const p=G.P;this.physics(dt);if(this.stun>0){this.aimT=0;return;}
+  if(this.aimT>0){this.aimT-=dt;if(this.aimT<=0){const a=Math.atan2(p.y-this.y,p.x-this.x);G.projs.push(new Projectile(this.x,this.y,a,this.d.projSpeed,this.d.dmg*this.mul.dmg));}return;}
+  this.chase(dt,p,this.d.keep);this.cd-=dt;if(this.cd<=0&&dist2(p.x,p.y,this.x,this.y)<600*600){this.cd=this.d.shotCd;this.aimT=this.d.aim;}}
+}
+class Brute extends Enemy{
+ constructor(...a){super(...a);this.knockRes=.7;}
+ update(dt){const p=G.P;this.physics(dt);if(this.stun>0)return;this.cd-=dt;
+  if(this.busy>0){this.busy-=dt;return;}
+  const d=this.chase(dt,p);if(d<this.d.slamRange&&this.cd<=0){this.cd=this.d.slamCd;this.busy=this.d.slamTele+.3;G.hazards.push(new Hazard('circle',this.x,this.y,{r:this.d.slamRange,tele:this.d.slamTele,dmg:this.d.dmg*this.mul.dmg,owner:this}));}}
+}
+/* 네임드·보스: 패턴 목록(데이터)을 가중치로 고르고, 예고(Hazard) → 실행 → 빈틈(idle) */
+class Elite extends Enemy{
+ constructor(def,x,y,mul,isBoss){super('elite',x,y,mul);this.d=def;this.name=def.name;this.r=def.r;this.hp=this.maxHp=def.hp*mul.hp;this.knockRes=.92;this.isBoss=isBoss;this.phase=1;this.idleT=1.5;this.act=null;this.cd=0;}
+ get speed(){return this.d.speed*(this.phase===2&&this.d.phase2?this.d.phase2.speedMul:1);}
+ get teleMul(){return this.phase===2&&this.d.phase2?this.d.phase2.teleMul:1;}
+ takeHit(dmg,kx,ky,stun){if(this.roarT>0)return;super.takeHit(dmg,kx,ky,stun);const p2=this.d.phase2;if(p2&&this.phase===1&&this.hp>0&&this.hp<this.maxHp*p2.at){this.phase=2;this.roarT=p2.roar;this.act=null;G.hazards=G.hazards.filter(h=>h.owner!==this);shake(1);sfx('boom');addNum(this.x,this.y-80,'분노!','#ff9a4a',1.5);const p=G.P,a=Math.atan2(p.y-this.y,p.x-this.x);p.push(Math.cos(a)*700,Math.sin(a)*700);}}
+ die(){super.die();G.hazards=G.hazards.filter(h=>h.owner!==this);if(this.isBoss)onBossDead();else onZoneCheck();}
+ update(dt){const p=G.P;this.physics(dt);
+  if(this.roarT>0){this.roarT-=dt;return;}
+  if(this.stun>0)return;
+  const d=Math.sqrt(dist2(p.x,p.y,this.x,this.y));this.cd-=dt;
+  if(d<this.r+p.r+4&&this.cd<=0){this.cd=1;p.takeHit(this.d.contact*this.mul.dmg,this.x,this.y);}
+  if(this.act){this.act.t-=dt;this.runAct(dt);if(this.act.t<=0){this.idleT=this.act.recover||(this.phase===2&&this.d.phase2?this.d.phase2.idle:this.d.idle);this.act=null;}return;}
+  if(this.idleT>0){this.idleT-=dt;if(d>this.r+60)this.chase(dt,p);return;}
+  this.startPattern();
+ }
+ startPattern(){const p=G.P,list=this.d.patterns.filter(x=>!x.phase||x.phase<=this.phase),pt=pickW(list),tm=this.teleMul,dm=this.mul.dmg;
+  const a=Math.atan2(p.y-this.y,p.x-this.x);sfx('tele');
+  if(pt.type==='cone'){G.hazards.push(new Hazard('cone',this.x,this.y,{ang:a,range:pt.range+this.r,arc:pt.arc,tele:pt.tele*tm,dmg:pt.dmg*dm,owner:this}));this.act={t:pt.tele*tm+.25};}
+  else if(pt.type==='charge'){const len=pt.len;G.hazards.push(new Hazard('line',this.x,this.y,{ang:a,len,w:pt.width,tele:pt.tele*tm,dmg:pt.dmg*dm,owner:this}));this.act={t:pt.tele*tm+pt.time,kind:'charge',wait:pt.tele*tm,ang:a,v:len/pt.time,recover:pt.recover};}
+  else if(pt.type==='rain'){for(let i=0;i<pt.count;i++){const ox=i===0?0:rand(-160,160),oy=i===0?0:rand(-160,160);G.hazards.push(new Hazard('circle',p.x+ox,p.y+oy,{r:pt.radius,tele:pt.tele*tm+i*pt.gap,dmg:pt.dmg*dm,owner:this}));}this.act={t:pt.tele*tm+pt.count*pt.gap+.2};}
+  else if(pt.type==='nova'){G.hazards.push(new Hazard('circle',this.x,this.y,{r:pt.radius,tele:pt.tele*tm,dmg:pt.dmg*dm,owner:this,follow:this}));this.act={t:pt.tele*tm+.3};}
+  else if(pt.type==='summon'){for(let i=0;i<pt.count;i++){const b=rand(0,TAU);spawnMob(pt.mob,this.x+Math.cos(b)*(this.r+60),this.y+Math.sin(b)*(this.r+60));}burst(this.x,this.y,16,'#a06cff');this.act={t:.8};}
+ }
+ runAct(dt){const A=this.act;if(A.kind==='charge'){A.wait-=dt;if(A.wait<=0){this.x+=Math.cos(A.ang)*A.v*dt;this.y+=Math.sin(A.ang)*A.v*dt;}}}
+}
+
+class Hazard{
+ constructor(shape,x,y,o){this.shape=shape;this.x=x;this.y=y;Object.assign(this,o);this.t0=this.tele;this.done=false;this.counted=this.owner instanceof Elite;if(this.counted)G.stats.patterns++;}
+ update(dt){if(this.follow){this.x=this.follow.x;this.y=this.follow.y;}if(this.owner&&this.owner.dead){this.done=true;return;}this.tele-=dt;if(this.tele<=0){this.done=true;this.fire();}}
+ hits(px,py,pr){if(this.shape==='circle')return dist2(px,py,this.x,this.y)<(this.r+pr)*(this.r+pr);if(this.shape==='cone')return inCone(px,py,this.x,this.y,this.ang,this.range,this.arc,pr);return inLine(px,py,this.x,this.y,this.ang,this.len,this.w,pr);}
+ fire(){const p=G.P;if(this.hits(p.x,p.y,p.r))p.takeHit(this.dmg,this.x,this.y);else if(this.counted)G.stats.dodged++;
+  if(this.shape==='circle'){ring(this.x,this.y,this.r,'#ff5a4a');if(this.r>150){shake(.8);sfx('boom');}else sfx('heavy');}else if(this.shape==='cone'){shake(.7);sfx('boom');ring(this.x+Math.cos(this.ang)*this.range*.5,this.y+Math.sin(this.ang)*this.range*.5,this.range*.5,'#ff5a4a');}}
+}
+class Projectile{
+ constructor(x,y,a,v,dmg){this.x=x;this.y=y;this.vx=Math.cos(a)*v;this.vy=Math.sin(a)*v;this.dmg=dmg;this.life=2.2;this.r=6;this.dead=false;}
+ update(dt){this.x+=this.vx*dt;this.y+=this.vy*dt;this.life-=dt;const p=G.P;if(dist2(p.x,p.y,this.x,this.y)<(p.r+this.r)**2){if(p.takeHit(this.dmg,this.x-this.vx,this.y-this.vy)||p.iframe<=0)this.dead=true;}if(this.life<=0||blocked(this.x,this.y))this.dead=true;}
+}
+/* 이펙트(그리기 전용) */
+function addNum(x,y,txt,col,s){G.nums.push({x,y,txt:String(txt),col,s:s||1,t:D.feel.dmgNumT});}
+function burst(x,y,n,col){for(let i=0;i<n;i++){const a=rand(0,TAU),v=rand(60,260);G.fx.push({k:'p',x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:rand(.25,.55),col,s:rand(2,5)});}}
+function ring(x,y,r,col){G.fx.push({k:'ring',x,y,r,t:.25,t0:.25,col});}
+function slash(x,y,ang,range,arc,col,t){G.fx.push({k:'arc',x,y,ang,range,arc,t:t||.14,t0:t||.14,col});}
+function shake(a){const m=D.feel.shake[SET.shake]||0;G.shakeA=Math.max(G.shakeA,a*14*m);}
+function hitstop(t){if(!SET.hitstop)return;G.hitstop=Math.min(D.feel.hitstopMax,Math.max(G.hitstop,t));}

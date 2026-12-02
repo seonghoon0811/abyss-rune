@@ -40,10 +40,17 @@ jobs:
       - name: Bot quick run (warning only)
         continue-on-error: true
         run: node tools/bot.js dist/index.html dodge 2 1 warrior:gsword,ranger:bow,mage:staff 11
+      - name: Prototype 1 build and bot check (P1 그레이박스)
+        run: |
+          python3 proto1/tools/bundle.py
+          python3 -c "import re;s=open('proto1/dist/index.html',encoding='utf-8').read();open('/tmp/p1.js','w',encoding='utf-8').write(re.findall(r'<script>(.*?)</script>',s,re.S)[-1])"
+          node --check /tmp/p1.js
+          node proto1/tools/bot.js proto1/dist/index.html dodge 1 15 7
       - name: Collect site files
         run: |
-          mkdir -p _site
+          mkdir -p _site/proto1
           cp dist/index.html _site/
+          cp proto1/dist/index.html _site/proto1/
           cp -r spr _site/
           touch _site/.nojekyll
       - uses: actions/upload-pages-artifact@v3

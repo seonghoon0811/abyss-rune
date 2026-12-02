@@ -1,0 +1,73 @@
+{
+  "_note": "프로토타입 1 수치. 숫자만 바꾸면 되고 코드는 고치지 않는다. 거리 단위 = 월드 단위(플레이어 반지름 16), 시간 = 초.",
+  "version": "p1.0.1",
+  "feel": {
+    "hitstopBasic": 0.035, "hitstopSkill": 0.06, "hitstopMax": 0.09,
+    "shake": [0, 0.5, 1], "flashT": 0.09, "dmgNumT": 0.7
+  },
+  "player": {
+    "name": "광전사", "r": 16, "hp": 320, "speed": 255, "regen": 1.5,
+    "dmg": 22, "crit": 0.08, "critMul": 1.6,
+    "dash": { "dist": 210, "time": 0.15, "iframe": 0.28, "cd": 0.9 },
+    "potion": { "count": 3, "heal": 0.45 },
+    "level": { "xpBase": 40, "xpPow": 1.6, "dmgPer": 0.07, "hpPer": 22, "max": 30 }
+  },
+  "skills": {
+    "basic":  { "name": "베기", "interval": 0.40, "range": 95, "arc": 115, "mul": 1.0, "knock": 120 },
+    "cleave": { "key": "우클릭", "name": "가르기", "cd": 3.0, "range": 160, "arc": 160, "mul": 2.3, "knock": 420 },
+    "whirl":  { "key": "Q", "name": "회오리 베기", "cd": 8.0, "dur": 1.6, "tick": 0.2, "radius": 135, "mul": 0.75, "knock": 160, "moveMul": 0.75 },
+    "rush":   { "key": "E", "name": "돌진 베기", "cd": 6.0, "dist": 330, "time": 0.18, "width": 60, "mul": 1.9, "knock": 300 },
+    "smash":  { "key": "R", "name": "대지 분쇄", "cd": 18.0, "windup": 0.25, "reach": 300, "radius": 210, "mul": 5.0, "stun": 1.0, "knock": 520 }
+  },
+  "enemies": {
+    "grunt":  { "name": "망자", "r": 14, "hp": 42, "speed": 125, "dmg": 11, "atkCd": 0.9, "xp": 3 },
+    "archer": { "name": "해골 궁수", "r": 13, "hp": 30, "speed": 105, "dmg": 14, "keep": 320, "shotCd": 2.4, "aim": 0.55, "projSpeed": 360, "xp": 4 },
+    "brute":  { "name": "시체 거인", "r": 24, "hp": 230, "speed": 82, "dmg": 30, "slamRange": 115, "slamTele": 0.85, "slamCd": 2.6, "xp": 14 }
+  },
+  "named": {
+    "id": "warden", "name": "묘지 감시자", "r": 32, "hp": 1700, "speed": 115, "contact": 14, "xp": 120,
+    "idle": 1.1,
+    "patterns": [
+      { "type": "charge", "w": 3, "tele": 0.8, "len": 540, "width": 70, "dmg": 34, "time": 0.35, "recover": 0.7 },
+      { "type": "rain", "w": 3, "tele": 0.75, "count": 3, "gap": 0.35, "radius": 90, "dmg": 26 },
+      { "type": "summon", "w": 1, "mob": "grunt", "count": 6 }
+    ]
+  },
+  "boss": {
+    "id": "gatekeeper", "name": "지상 수문장", "r": 58, "hp": 6200, "speed": 95, "contact": 18, "xp": 400,
+    "idle": 1.25,
+    "phase2": { "at": 0.5, "speedMul": 1.25, "teleMul": 0.82, "roar": 1.6, "idle": 0.95 },
+    "patterns": [
+      { "type": "cone", "w": 3, "tele": 0.9, "range": 270, "arc": 100, "dmg": 44 },
+      { "type": "charge", "w": 3, "tele": 0.9, "len": 720, "width": 110, "dmg": 40, "time": 0.45, "recover": 0.9 },
+      { "type": "rain", "w": 2, "tele": 0.8, "count": 5, "gap": 0.25, "radius": 100, "dmg": 30 },
+      { "type": "nova", "w": 2, "phase": 2, "tele": 1.2, "radius": 340, "dmg": 50 },
+      { "type": "summon", "w": 1, "phase": 2, "mob": "grunt", "count": 5 }
+    ]
+  },
+  "layers": {
+    "ground": { "name": "지상", "hp": 1.0, "dmg": 1.0 },
+    "under":  { "name": "지하", "hp": 1.6, "dmg": 1.3 },
+    "abyss":  { "name": "심연", "hp": 2.6, "dmg": 1.7 }
+  },
+  "map": {
+    "layer": "ground", "h": 1500, "wall": 40,
+    "zones": [
+      { "id": "z1", "name": "잿빛 들판", "w": 1500, "diff": 1.00, "hint": "WASD로 이동, 마우스 방향으로 자동 공격. 망자를 쓸어버리세요.",
+        "waves": [ { "delay": 0.5, "mobs": { "grunt": 10 } }, { "delay": 6, "mobs": { "grunt": 14 } } ],
+        "rocks": [[500, 450, 60], [900, 1050, 80], [1250, 600, 50]] },
+      { "id": "z2", "name": "버려진 농가", "w": 1700, "diff": 1.05, "hint": "Q 회오리 베기로 둘러싸였을 때 한 번에 정리하세요.",
+        "waves": [ { "delay": 0.5, "mobs": { "grunt": 22, "archer": 3 } }, { "delay": 8, "mobs": { "grunt": 26, "archer": 4 } } ],
+        "rocks": [[400, 350, 70], [800, 800, 90], [1300, 400, 60], [1200, 1150, 70]] },
+      { "id": "z3", "name": "무너진 성벽", "w": 1800, "diff": 1.12, "hint": "시체 거인은 붉은 원이 차오르면 내려칩니다. 원 밖으로 피하세요.",
+        "waves": [ { "delay": 0.5, "mobs": { "grunt": 24, "brute": 2 } }, { "delay": 8, "mobs": { "grunt": 28, "archer": 5, "brute": 2 } }, { "delay": 10, "mobs": { "grunt": 34, "brute": 3 } } ],
+        "rocks": [[350, 750, 90], [750, 300, 60], [1100, 1100, 80], [1500, 650, 70]] },
+      { "id": "z4", "name": "감시자의 뜰", "w": 1500, "diff": 1.18, "hint": "네임드: 붉은 선은 돌진, 붉은 원은 낙하. E 돌진 베기·Space 대시로 피하세요.",
+        "waves": [ { "delay": 0.8, "mobs": { "grunt": 12 }, "named": true } ],
+        "rocks": [[300, 300, 50], [300, 1200, 50], [1200, 300, 50], [1200, 1200, 50]] },
+      { "id": "z5", "name": "수문장의 제단", "w": 1600, "diff": 1.25, "boss": true, "hint": "보스: 패턴을 보고 피한 뒤, 빈틈에 R 대지 분쇄를 넣으세요.",
+        "waves": [ { "delay": 1.2, "mobs": {}, "boss": true } ],
+        "rocks": [] }
+    ]
+  }
+}
