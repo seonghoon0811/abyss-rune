@@ -11,10 +11,11 @@ function collide(e,lo,hi){const w=D.map.wall;e.x=clamp(e.x,Math.max(w,lo)+e.r,Ma
 function separate(list){const C=64,grid=new Map();for(const e of list){const k=(Math.floor(e.x/C))+','+(Math.floor(e.y/C));let b=grid.get(k);if(!b)grid.set(k,b=[]);b.push(e);}
  for(const e of list){const cx=Math.floor(e.x/C),cy=Math.floor(e.y/C);for(let ix=-1;ix<=1;ix++)for(let iy=-1;iy<=1;iy++){const b=grid.get((cx+ix)+','+(cy+iy));if(!b)continue;for(const o of b){if(o===e)continue;const dx=e.x-o.x,dy=e.y-o.y,m=e.r+o.r,d2=dx*dx+dy*dy;if(d2<m*m&&d2>.01){const d=Math.sqrt(d2),push=(m-d)*.5,wE=o.r*o.r/(e.r*e.r+o.r*o.r);e.x+=dx/d*push*wE*2;e.y+=dy/d*push*wE*2;}}}}}
 function zoneMul(z){const L=D.layers[D.map.layer];return{hp:L.hp*z.diff,dmg:L.dmg*z.diff};}
-const MOBCLS={grunt:Grunt,archer:Archer,brute:Brute};
+const MOBCLS={grunt:Grunt,archer:Archer,brute:Brute,pack:PackMob};
 function spawnMob(type,x,y){const z=MAP.zones[G.zi],e=new MOBCLS[type](type,x,y,zoneMul(z));collide(e,z.x0,z.x1);G.enemies.push(e);return e;}
 /* 플레이어에게서 떨어진 구역 안 위치 */
 function spawnPoint(z,minD){const p=G.P;for(let k=0;k<30;k++){const x=rand(z.x0+80,z.x1-80),y=rand(80,MAP.H-80);if(dist2(x,y,p.x,p.y)>minD*minD&&!blocked(x,y))return{x,y};}return{x:z.x1-120,y:MAP.H/2};}
-function spawnWave(z,w){for(const t in w.mobs){for(let i=0;i<w.mobs[t];i++){const pt=spawnPoint(z,380);spawnMob(t,pt.x+rand(-30,30),pt.y+rand(-30,30));}}
+function spawnWave(z,w){for(const t in w.mobs){const grp=t==='pack'?spawnPoint(z,460):null;/* 정예 무리는 한 자리에 모여 나온다 */
+  for(let i=0;i<w.mobs[t];i++){const pt=grp||spawnPoint(z,380),s=grp?55:30;spawnMob(t,pt.x+rand(-s,s),pt.y+rand(-s,s));}}
  if(w.named){const e=new Elite(D.named,z.x0+z.w*.65,MAP.H/2,zoneMul(z),false);G.enemies.push(e);G.boss=e;addNum(e.x,e.y-60,D.named.name,'#ffb36b',1.6);}
  if(w.boss){const e=new Elite(D.boss,z.x0+z.w*.62,MAP.H/2,zoneMul(z),true);G.enemies.push(e);G.boss=e;G.stats.bossTries++;addNum(e.x,e.y-90,D.boss.name,'#ff7a5a',2);}}

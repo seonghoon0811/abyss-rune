@@ -29,7 +29,7 @@ function readInput(){
  if(BOT)return BOT;
  let mx=0,my=0;if(KEYS.w||KEYS.arrowup)my--;if(KEYS.s||KEYS.arrowdown)my++;if(KEYS.a||KEYS.arrowleft)mx--;if(KEYS.d||KEYS.arrowright)mx++;
  const w=screenToWorld(MOUSE.x,MOUSE.y);
- return{mx,my,aimX:w.x,aimY:w.y,cleave:MOUSE.r,whirl:!!KEYS.q,rush:!!KEYS.e,smash:!!KEYS.r,dash:!!KEYS[' '],potion:!!KEYS.f};
+ return{mx,my,aimX:w.x,aimY:w.y,atk:MOUSE.l,cleave:MOUSE.r,whirl:!!KEYS.q,rush:!!KEYS.e,dash:!!KEYS[' '],potion:!!KEYS.f};
 }
 
 /* 소리: 파일 없이 합성(임시). 같은 소리 동시 재생 수 제한 */
@@ -47,7 +47,10 @@ const SFX={
  boom:{f:[90,35],t:.35,type:'sawtooth',v:.26,noise:.9,max:2},
  level:{f:[520,1040],t:.35,type:'triangle',v:.14,noise:0,max:1},
  gate:{f:[260,520],t:.4,type:'sine',v:.12,noise:0,max:1},
- potion:{f:[400,800],t:.25,type:'sine',v:.12,noise:0,max:1}
+ potion:{f:[400,800],t:.25,type:'sine',v:.12,noise:0,max:1},
+ orb:{f:[880,1320],t:.12,type:'sine',v:.07,noise:0,max:2},
+ zap:{f:[1400,500],t:.06,type:'square',v:.05,noise:.4,max:2},
+ ember:{f:[300,140],t:.08,type:'triangle',v:.06,noise:.5,max:3}
 };
 function sfx(id){const c=AU.c;if(!c||c.state!=='running')return;const s=SFX[id];if(!s)return;AU.cnt[id]=AU.cnt[id]||0;if(AU.cnt[id]>=s.max)return;AU.cnt[id]++;setTimeout(()=>AU.cnt[id]--,s.t*1000+20);
  const t=c.currentTime,p=1+(Math.random()-.5)*.1,o=c.createOscillator(),g=c.createGain();o.type=s.type;o.frequency.setValueAtTime(s.f[0]*p,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,s.f[1]*p),t+s.t);g.gain.setValueAtTime(s.v,t);g.gain.exponentialRampToValueAtTime(.001,t+s.t);o.connect(g);g.connect(AU.g);o.start(t);o.stop(t+s.t+.02);
