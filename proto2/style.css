@@ -12,3 +12,4 @@ kbd{display:inline-block;background:#2a2e37;border:1px solid #555;border-radius:
 table{border-collapse:collapse;width:100%;margin-top:8px}th,td{padding:6px 8px;border-bottom:1px solid #2c3039;text-align:left;font-size:14px}th{color:#9ab;font-weight:600}
 .keys th{width:22%}.ver{position:absolute;right:12px;bottom:8px;font-size:11px;opacity:.5}
 .survey{text-align:left;line-height:1.7;margin:12px 0 4px;padding-left:22px;color:#cfd6df}
+.blue{color:#6fa8ff}
