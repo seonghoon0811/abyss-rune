@@ -1,6 +1,6 @@
 {
- "_note": "시험판 A-2(조작 비교·궁수 수정) 수치. 숫자만 바꾸면 되고 코드는 고치지 않는다. 거리 단위 = 월드 단위(플레이어 반지름 16), 시간 = 초. 기준: 프로젝트 claude/4-1-내-도구-결정안.md · 4-2-적의-질문-결정안.md",
- "version": "p1.2.0",
+ "_note": "시험판 A-3(장르 표준 조작·무력화) 수치. 숫자만 바꾸면 되고 코드는 고치지 않는다. 거리 단위 = 월드 단위(플레이어 반지름 16), 시간 = 초. 기준: 프로젝트 claude/4-1-내-도구-결정안.md · 4-2-적의-질문-결정안.md · 조작 기준: claude/전투-기본값-장르-표준-위임결정.md",
+ "version": "p1.3.0",
  "feel": {
   "hitstopBasic": 0.035,
   "hitstopSkill": 0.06,
@@ -55,7 +55,8 @@
    "range": 115,
    "arc": 60,
    "mul": 1.4,
-   "knock": 140
+   "knock": 140,
+   "stagger": 2
   },
   "cleave": {
    "key": "우클릭",
@@ -64,7 +65,8 @@
    "range": 160,
    "arc": 160,
    "mul": 2.3,
-   "knock": 420
+   "knock": 420,
+   "stagger": 8
   },
   "whirl": {
    "key": "Q",
@@ -75,7 +77,8 @@
    "radius": 135,
    "mul": 0.75,
    "knock": 160,
-   "moveMul": 0.75
+   "moveMul": 0.75,
+   "stagger": 1.5
   },
   "rush": {
    "key": "E",
@@ -85,7 +88,20 @@
    "time": 0.18,
    "width": 60,
    "mul": 1.9,
-   "knock": 300
+   "knock": 300,
+   "stagger": 10
+  },
+  "smash": {
+   "key": "E",
+   "name": "대지 분쇄",
+   "cd": 10.0,
+   "windup": 0.25,
+   "reach": 300,
+   "radius": 160,
+   "mul": 3.2,
+   "stun": 0.6,
+   "knock": 480,
+   "stagger": 18
   },
   "ult": {
    "key": "R",
@@ -97,7 +113,8 @@
    "windup": 0.35,
    "mul": 7.0,
    "knock": 520,
-   "stun": 0.6
+   "stun": 0.6,
+   "stagger": 30
   }
  },
  "enemies": {
@@ -156,7 +173,7 @@
   "id": "warden",
   "name": "묘지 감시자",
   "r": 32,
-  "hp": 1700,
+  "hp": 2200,
   "speed": 115,
   "xp": 120,
   "wallStun": 1.2,
@@ -187,7 +204,13 @@
     "mob": "grunt",
     "count": 6
    }
-  ]
+  ],
+  "stagger": {
+   "max": 100,
+   "dur": 3.0,
+   "vuln": 0.3,
+   "grow": 1.5
+  }
  },
  "boss": {
   "id": "gatekeeper",
@@ -248,7 +271,13 @@
     "mob": "grunt",
     "count": 5
    }
-  ]
+  ],
+  "stagger": {
+   "max": 160,
+   "dur": 3.0,
+   "vuln": 0.3,
+   "grow": 1.5
+  }
  },
  "layers": {
   "ground": {
@@ -277,7 +306,7 @@
     "name": "잿빛 들판",
     "w": 1500,
     "diff": 1.0,
-    "hint": "Esc → 조작 방식 전환(마우스 이동 ↔ WASD)",
+    "hint": "좌클릭: 땅 = 이동 · 적 = 공격 · Shift+좌클릭 = 제자리 공격",
     "waves": [
      {
       "delay": 0.5,
@@ -315,7 +344,7 @@
     "name": "버려진 농가",
     "w": 1700,
     "diff": 1.05,
-    "hint": "좌클릭 = 내려베기 · 우클릭(WASD 방식) 또는 Q(마우스 방식) = 가르기 · R = 룬 해방(게이지)",
+    "hint": "우클릭 가르기 · Q 회오리 · W 돌진 · E 대지 분쇄 · R 룬 해방 · 1 플라스크",
     "waves": [
      {
       "delay": 0.5,
@@ -419,7 +448,7 @@
     "name": "감시자의 뜰",
     "w": 1500,
     "diff": 1.18,
-    "hint": "네임드 · 붉은 선 = 돌진 · 붉은 원 = 낙하 · Space 대시",
+    "hint": "네임드 · 노란 게이지 = 무력화 · 가득 차면 3초 멈춤",
     "waves": [
      {
       "delay": 0.8,
@@ -456,7 +485,7 @@
  },
  "auto": {
   "default": 4,
-  "toggleKey": "1",
+  "toggleKey": "t",
   "ember": {
    "name": "잿불 구슬",
    "every": 2.2,

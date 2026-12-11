@@ -8,7 +8,8 @@ class Skill{
  fire(p){}
 }
 /* 범위 안 적에게 피해. 맞힌 수에 따라 멈춤 길이를 조금 늘린다 */
-function strike(p,test,mul,knock,stun,hsBase){let n=0;for(const e of G.enemies){if(e.dead||!test(e))continue;const r=p.rollDmg(mul),a=Math.atan2(e.y-p.y,e.x-p.x);e.takeHit(r.d,Math.cos(a)*knock,Math.sin(a)*knock,stun);addNum(e.x+rand(-6,6),e.y-e.r-6,Math.round(r.d),r.crit?'#ffd34d':'#ffffff',r.crit?1.3:1);G.stats.dealt+=r.d;n++;}
+/* stg = 스킬의 고정 무력화 수치(네임드·보스만, 장비로 안 늘어남) */
+function strike(p,test,mul,knock,stun,hsBase,stg){let n=0;for(const e of G.enemies){if(e.dead||!test(e))continue;const r=p.rollDmg(mul),a=Math.atan2(e.y-p.y,e.x-p.x);e.takeHit(r.d,Math.cos(a)*knock,Math.sin(a)*knock,stun);if(stg&&e.addStagger)e.addStagger(stg);addNum(e.x+rand(-6,6),e.y-e.r-6,Math.round(r.d),r.crit?'#ffd34d':'#ffffff',r.crit?1.3:1);G.stats.dealt+=r.d;n++;}
  if(n&&p===G.P){const U=D.skills.ult;p.ultG=Math.min(U.gauge,p.ultG+Math.min(U.gainCapPerCast,n*U.gainHand));}
  if(n){hitstop(hsBase+Math.min(.03,n*.004));sfx(hsBase>=D.feel.hitstopSkill?'heavy':'hit');if(hsBase>=D.feel.hitstopSkill)shake(Math.min(1,.25+n*.04));}return n;}
 
@@ -16,25 +17,31 @@ function strike(p,test,mul,knock,stun,hsBase){let n=0;for(const e of G.enemies){
 class BasicAttack extends Skill{
  constructor(){super('basic');}
  tryFire(p){if(!this.ready||p.dashT>0||p.skills.whirl.active||p.skills.rush.active)return false;this.cdT=this.d.interval;this.fire(p);G.stats.casts.basic=(G.stats.casts.basic||0)+1;return true;}
- fire(p){const d=this.d;slash(p.x,p.y,p.face,d.range,d.arc,'#bfe6ff');sfx('swing');strike(p,e=>inCone(e.x,e.y,p.x,p.y,p.face,d.range,d.arc,e.r),d.mul,d.knock,0,D.feel.hitstopBasic);}
+ fire(p){const d=this.d;slash(p.x,p.y,p.face,d.range,d.arc,'#bfe6ff');sfx('swing');strike(p,e=>inCone(e.x,e.y,p.x,p.y,p.face,d.range,d.arc,e.r),d.mul,d.knock,0,D.feel.hitstopBasic,d.stagger);}
 }
 class Cleave extends Skill{
  constructor(){super('cleave');}
- fire(p){const d=this.d;slash(p.x,p.y,p.face,d.range,d.arc,'#7fd0ff',.2);sfx('swing');strike(p,e=>inCone(e.x,e.y,p.x,p.y,p.face,d.range,d.arc,e.r),d.mul,d.knock,.15,D.feel.hitstopSkill);}
+ fire(p){const d=this.d;slash(p.x,p.y,p.face,d.range,d.arc,'#7fd0ff',.2);sfx('swing');strike(p,e=>inCone(e.x,e.y,p.x,p.y,p.face,d.range,d.arc,e.r),d.mul,d.knock,.15,D.feel.hitstopSkill,d.stagger);}
 }
 class Whirl extends Skill{
  constructor(){super('whirl');this.t=0;this.tickT=0;}
  tick(dt){super.tick(dt);if(!this.active)return;this.t-=dt;this.tickT-=dt;const p=G.P;
-  if(this.tickT<=0){this.tickT=this.d.tick;const r=this.d.radius;ring(p.x,p.y,r,'#7fd0ff');sfx('swing');strike(p,e=>dist2(e.x,e.y,p.x,p.y)<(r+e.r)**2,this.d.mul,this.d.knock,0,D.feel.hitstopBasic);}
+  if(this.tickT<=0){this.tickT=this.d.tick;const r=this.d.radius;ring(p.x,p.y,r,'#7fd0ff');sfx('swing');strike(p,e=>dist2(e.x,e.y,p.x,p.y)<(r+e.r)**2,this.d.mul,this.d.knock,0,D.feel.hitstopBasic,this.d.stagger);}
   if(this.t<=0)this.active=false;}
  fire(p){this.active=true;this.t=this.d.dur;this.tickT=0;}
 }
 class Rush extends Skill{
  constructor(){super('rush');this.t=0;this.hit=new Set();}
  tick(dt){super.tick(dt);if(!this.active)return;const p=G.P,v=this.d.dist/this.d.time;p.x+=Math.cos(this.ang)*v*dt;p.y+=Math.sin(this.ang)*v*dt;p.iframe=Math.max(p.iframe,.05);this.t-=dt;
-  const w=this.d.width;strike(p,e=>!this.hit.has(e)&&dist2(e.x,e.y,p.x,p.y)<(w+e.r)**2&&(this.hit.add(e),true),this.d.mul,this.d.knock,.2,D.feel.hitstopSkill*.6);
+  const w=this.d.width;strike(p,e=>!this.hit.has(e)&&dist2(e.x,e.y,p.x,p.y)<(w+e.r)**2&&(this.hit.add(e),true),this.d.mul,this.d.knock,.2,D.feel.hitstopSkill*.6,this.d.stagger);
   burst(p.x,p.y,1,'#9fd8ff');if(this.t<=0)this.active=false;}
  fire(p){this.active=true;this.t=this.d.time;this.ang=p.face;this.hit=new Set();sfx('dash');}
+}
+/* E 대지 분쇄: 커서 쪽 원형 내려찍기 */
+class Smash extends Skill{
+ constructor(){super('smash');this.t=0;}
+ tick(dt){super.tick(dt);if(!this.active)return;this.t-=dt;if(this.t<=0){this.active=false;const p=G.P,d=this.d,x=this.tx,y=this.ty;ring(x,y,d.radius,'#9fe0ff');burst(x,y,30,'#9fe0ff');shake(1);sfx('boom');strike({x,y,rollDmg:m=>p.rollDmg(m)},e=>dist2(e.x,e.y,x,y)<(d.radius+e.r)**2,d.mul,d.knock,d.stun,D.feel.hitstopMax,d.stagger);}}
+ fire(p){const d=this.d,dx=p.aimX-p.x,dy=p.aimY-p.y,l=Math.hypot(dx,dy),k=l>d.reach?d.reach/l:1;this.tx=p.x+dx*k;this.ty=p.y+dy*k;this.active=true;this.t=d.windup;G.fx.push({k:'mark',x:this.tx,y:this.ty,r:d.radius,t:d.windup,t0:d.windup});}
 }
 /* R 룬 해방(궁극기): 손으로 때린 만큼 게이지가 차고, 가득 차면 커서 쪽 넓은 폭발. 재사용 대기 대신 게이지 */
 class Ult extends Skill{
@@ -42,7 +49,7 @@ class Ult extends Skill{
  get ready(){return G.P.ultG>=this.d.gauge&&!this.active;}
  get cd(){return 0;}
  tick(dt){if(!this.active)return;this.t-=dt;if(this.t<=0){this.active=false;const p=G.P,d=this.d,x=this.tx,y=this.ty;ring(x,y,d.radius,'#ffd98a');ring(x,y,d.radius*.6,'#9fe0ff');burst(x,y,40,'#ffd98a');shake(1);sfx('boom');
-  strike({x,y,rollDmg:m=>p.rollDmg(m)},e=>dist2(e.x,e.y,x,y)<(d.radius+e.r)**2,d.mul,d.knock,d.stun,D.feel.hitstopMax);}}
+  strike({x,y,rollDmg:m=>p.rollDmg(m)},e=>dist2(e.x,e.y,x,y)<(d.radius+e.r)**2,d.mul,d.knock,d.stun,D.feel.hitstopMax,d.stagger);}}
  fire(p){const d=this.d,dx=p.aimX-p.x,dy=p.aimY-p.y,l=Math.hypot(dx,dy),k=l>260?260/l:1;p.ultG=0;this.tx=p.x+dx*k;this.ty=p.y+dy*k;this.active=true;this.t=d.windup;G.fx.push({k:'mark',x:this.tx,y:this.ty,r:d.radius,t:d.windup,t0:d.windup});}
 }
 /* 자동 칸 스킬: 내가 누르지 않아도 스스로 나간다. 숫자 1로 2칸(잿불·서리) ↔ 4칸(+번개·그림자) 전환.

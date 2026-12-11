@@ -22,27 +22,33 @@ let BOT=null;const TAP={};/* 아주 짧게 누른 키도 다음 프레임에 한
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if([' ','tab'].includes(k))e.preventDefault();if(!KEYS[k]){onPress(k);TAP[k]=true;}KEYS[k]=true;});
 addEventListener('keyup',e=>{KEYS[e.key.toLowerCase()]=false;});
 cv.addEventListener('mousemove',e=>{MOUSE.x=e.clientX;MOUSE.y=e.clientY;});
-cv.addEventListener('mousedown',e=>{if(e.button===2){MOUSE.r=true;onPress('rmb');}else MOUSE.l=true;auInit();});
+cv.addEventListener('mousedown',e=>{if(e.button===2){MOUSE.r=true;onPress('rmb');}else{MOUSE.l=true;onLeftDown();}auInit();});
 addEventListener('mouseup',e=>{if(e.button===2)MOUSE.r=false;else MOUSE.l=false;});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
-/* 조작 방식 2가지(설정에서 전환)
-   mouse: 우클릭(누르고 있으면 따라감) 이동 · 좌클릭 공격(누르는 동안 제자리) · Q 가르기 W 회오리 E 돌진 R 룬 해방
-   wasd : WASD 이동 · 좌클릭 공격 · 우클릭 가르기 · Q 회오리 E 돌진 R 룬 해방 */
-let MOVE_T=null;
+/* 조작 방식 2가지(설정에서 전환). 기준: 디아블로4·POE2·로아·라스트 에포크 기본값(좌클릭 이동)
+   mouse(기본): 좌클릭 땅 = 이동, 적 = 다가가 내려베기(누르고 있으면 계속), Shift+좌클릭 = 제자리 공격
+                우클릭 가르기 · Q 회오리 · W 돌진 · E 대지 분쇄 · R 룬 해방 · Space 대시 · 1 플라스크
+   wasd       : WASD 이동 · 좌클릭 내려베기 · 우클릭 가르기 · Q 회오리 · E 돌진 · F 대지 분쇄 · R 룬 해방 */
+let MOVE_T=null,ATK_T=null;
+function enemyAt(x,y){let n=null,nd=1e12;if(!G)return null;for(const e of G.enemies){if(e.dead)continue;const d=dist2(e.x,e.y,x,y),m=(e.r+16)**2;if(d<m&&d<nd){nd=d;n=e;}}return n;}
+function onLeftDown(){if(!G||G.state!=='play'||SET.ctrl!=='mouse')return;const w=screenToWorld(MOUSE.x,MOUSE.y),e=enemyAt(w.x,w.y);MOUSE.lMode=e?'attack':'move';ATK_T=e;MOVE_T=e?null:{x:w.x,y:w.y};/* 짧게 눌러도 그 자리까지 걸어감 */}
 function readInput(){
  if(BOT)return BOT;
  const w=screenToWorld(MOUSE.x,MOUSE.y),P=G&&G.P;let mx=0,my=0;const K=k=>!!(KEYS[k]||TAP[k]);setTimeout(()=>{for(const k in TAP)delete TAP[k];},0);
  if(SET.ctrl==='mouse'){
-  if(MOUSE.r)MOVE_T={x:w.x,y:w.y};
-  if(MOUSE.l)MOVE_T=null;
-  if(MOVE_T&&P){const dx=MOVE_T.x-P.x,dy=MOVE_T.y-P.y;if(dx*dx+dy*dy<10*10)MOVE_T=null;else{mx=dx;my=dy;}}
-  return{mx,my,aimX:w.x,aimY:w.y,atk:MOUSE.l,cleave:K('q'),whirl:K('w'),rush:K('e'),ult:K('r'),dash:K(' '),dashAim:true,potion:K('f')};
+  let atk=false,ax=w.x,ay=w.y;
+  if(MOUSE.l&&KEYS.shift){atk=true;MOVE_T=null;ATK_T=null;}
+  else if(ATK_T&&P){if(ATK_T.dead){ATK_T=MOUSE.l?enemyAt(w.x,w.y):null;if(!ATK_T&&MOUSE.l)MOUSE.lMode='move';/* 대상이 죽고 계속 누르고 있으면 커서 쪽으로 걸음 */}
+   if(ATK_T){const t=ATK_T,R=D.skills.basic.range*.8+t.r;ax=t.x;ay=t.y;if(dist2(t.x,t.y,P.x,P.y)>R*R){mx=t.x-P.x;my=t.y-P.y;}else{atk=true;if(!MOUSE.l&&P.skills.basic.cdT>0)ATK_T=null;}}}
+  else if(MOUSE.l&&MOUSE.lMode==='move')MOVE_T={x:w.x,y:w.y};
+  if(!ATK_T&&MOVE_T&&P&&!atk){const dx=MOVE_T.x-P.x,dy=MOVE_T.y-P.y;if(dx*dx+dy*dy<10*10)MOVE_T=null;else{mx=dx;my=dy;}}
+  return{mx,my,aimX:ax,aimY:ay,atk,cleave:MOUSE.r,whirl:K('q'),rush:K('w'),smash:K('e'),ult:K('r'),dash:K(' '),dashAim:true,potion:K('1')};
  }
  if(KEYS.w||KEYS.arrowup)my--;if(KEYS.s||KEYS.arrowdown)my++;if(KEYS.a||KEYS.arrowleft)mx--;if(KEYS.d||KEYS.arrowright)mx++;
- return{mx,my,aimX:w.x,aimY:w.y,atk:MOUSE.l,cleave:MOUSE.r,whirl:K('q'),rush:K('e'),ult:K('r'),dash:K(' '),potion:K('f')};
+ return{mx,my,aimX:w.x,aimY:w.y,atk:MOUSE.l,cleave:MOUSE.r,whirl:K('q'),rush:K('e'),smash:K('f'),ult:K('r'),dash:K(' '),potion:K('1')};
 }
 /* 지금 조작 방식의 키 이름(HUD·타이틀 표시용) */
-const KEYNAME=()=>SET.ctrl==='mouse'?{basic:'좌클릭',cleave:'Q',whirl:'W',rush:'E',ult:'R',move:'우클릭'}:{basic:'좌클릭',cleave:'우클릭',whirl:'Q',rush:'E',ult:'R',move:'WASD'};
+const KEYNAME=()=>SET.ctrl==='mouse'?{basic:'좌클릭',cleave:'우클릭',whirl:'Q',rush:'W',smash:'E',ult:'R',flask:'1'}:{basic:'좌클릭',cleave:'우클릭',whirl:'Q',rush:'E',smash:'F',ult:'R',flask:'1'};
 
 /* 소리: 파일 없이 합성(임시). 같은 소리 동시 재생 수 제한 */
 const AU={c:null,cnt:{}};

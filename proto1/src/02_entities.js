@@ -10,7 +10,7 @@ class Entity{
 class Player extends Entity{
  constructor(x,y){const d=D.player;super(x,y,d.r,d.hp);this.lv=1;this.xp=0;this.face=0;this.aimX=x+1;this.aimY=y;
   this.dashT=0;this.dashCd=0;this.dashHeld=false;this.ultG=0;this.iframe=0;this.dashVx=0;this.dashVy=0;this.flask=d.flask.count;this.potCd=0;this.potHeld=false;this.hurtT=0;
-  this.skills={basic:new BasicAttack(),cleave:new Cleave(),whirl:new Whirl(),rush:new Rush(),ult:new Ult()};this.auto=new AutoKit();}
+  this.skills={basic:new BasicAttack(),cleave:new Cleave(),whirl:new Whirl(),rush:new Rush(),smash:new Smash(),ult:new Ult()};this.auto=new AutoKit();}
  get dmg(){return D.player.dmg*(1+D.player.level.dmgPer*(this.lv-1));}
  get maxHpNow(){return D.player.hp+D.player.level.hpPer*(this.lv-1);}
  rollDmg(mul){const c=rnd()<D.player.crit;return{d:this.dmg*mul*(c?D.player.critMul:1)*rand(.92,1.08),crit:c};}
@@ -37,6 +37,7 @@ class Player extends Entity{
   if(inp.cleave)this.skills.cleave.tryFire(this);
   if(inp.whirl)this.skills.whirl.tryFire(this);
   if(inp.rush)this.skills.rush.tryFire(this);
+  if(inp.smash)this.skills.smash.tryFire(this);
   if(inp.ult)this.skills.ult.tryFire(this);
   this.auto.update(dt,this);
   this.physics(dt);
@@ -84,13 +85,16 @@ class Brute extends Enemy{
 }
 /* 네임드·보스: 패턴 목록(데이터)을 가중치로 고르고, 예고(Hazard) → 실행 → 빈틈(idle) */
 class Elite extends Enemy{
- constructor(def,x,y,mul,isBoss){super('elite',x,y,mul);this.d=def;this.name=def.name;this.r=def.r;this.hp=this.maxHp=def.hp*mul.hp;this.knockRes=.92;this.isBoss=isBoss;this.phase=1;this.idleT=1.5;this.act=null;this.cd=0;}
+ constructor(def,x,y,mul,isBoss){super('elite',x,y,mul);this.d=def;this.name=def.name;this.r=def.r;this.hp=this.maxHp=def.hp*mul.hp;this.knockRes=.92;this.isBoss=isBoss;this.phase=1;this.idleT=1.5;this.act=null;this.cd=0;this.stg=0;this.stgMax=def.stagger?def.stagger.max:0;this.groggyT=0;}
+ /* 무력화: 손 스킬의 고정 수치가 쌓여 가득 차면 잠깐 멈추고 받는 피해 증가. 다음 게이지는 더 커진다 */
+ addStagger(v){const S=this.d.stagger;if(!S||this.groggyT>0||this.roarT>0||this.dead)return;this.stg+=v;if(this.stg>=this.stgMax){this.stg=0;this.stgMax*=S.grow;this.groggyT=S.dur;this.act=null;G.hazards=G.hazards.filter(h=>h.owner!==this);G.stats.groggy++;shake(1);sfx('boom');addNum(this.x,this.y-this.r-30,'무력화!','#ffe066',1.6);}}
  get speed(){return this.d.speed*(this.phase===2&&this.d.phase2?this.d.phase2.speedMul:1);}
  get teleMul(){return this.phase===2&&this.d.phase2?this.d.phase2.teleMul:1;}
- takeHit(dmg,kx,ky,stun){if(this.roarT>0)return;super.takeHit(dmg,kx,ky,stun);const p2=this.d.phase2;if(p2&&this.phase===1&&this.hp>0&&this.hp<this.maxHp*p2.at){this.phase=2;this.roarT=p2.roar;this.act=null;G.hazards=G.hazards.filter(h=>h.owner!==this);shake(1);sfx('boom');addNum(this.x,this.y-80,'분노!','#ff9a4a',1.5);const p=G.P,a=Math.atan2(p.y-this.y,p.x-this.x);p.push(Math.cos(a)*700,Math.sin(a)*700);}}
+ takeHit(dmg,kx,ky,stun){if(this.roarT>0)return;if(this.groggyT>0)dmg*=1+this.d.stagger.vuln;super.takeHit(dmg,kx,ky,stun);const p2=this.d.phase2;if(p2&&this.phase===1&&this.hp>0&&this.hp<this.maxHp*p2.at){this.phase=2;this.roarT=p2.roar;this.act=null;G.hazards=G.hazards.filter(h=>h.owner!==this);shake(1);sfx('boom');addNum(this.x,this.y-80,'분노!','#ff9a4a',1.5);const p=G.P,a=Math.atan2(p.y-this.y,p.x-this.x);p.push(Math.cos(a)*700,Math.sin(a)*700);}}
  die(){super.die();G.hazards=G.hazards.filter(h=>h.owner!==this);if(this.isBoss)onBossDead();else onZoneCheck();}
  update(dt){const p=G.P;this.physics(dt);
   if(this.roarT>0){this.roarT-=dt;return;}
+  if(this.groggyT>0){this.groggyT-=dt;return;}
   if(this.stun>0)return;
   const d=Math.sqrt(dist2(p.x,p.y,this.x,this.y));
   if(this.act){this.act.t-=dt;this.runAct(dt);if(this.act.t<=0){this.idleT=this.act.recover||(this.phase===2&&this.d.phase2?this.d.phase2.idle:this.d.idle);this.act=null;}return;}
