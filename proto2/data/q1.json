@@ -1,0 +1,540 @@
+{
+ "_note": "쿼터뷰 시험판 Q1 수치(시험판 A-3 p1.3.0에서 이어받음). 숫자만 바꾸면 되고 코드는 고치지 않는다. 거리 단위 = 월드 단위(플레이어 반지름 16, 키 약 64), 시간 = 초. 조작 기준: 프로젝트 claude/전투-기본값-장르-표준-위임결정.md",
+ "version": "q1.0.0",
+ "feel": {
+  "hitstopBasic": 0.035,
+  "hitstopSkill": 0.06,
+  "hitstopMax": 0.09,
+  "shake": [
+   0,
+   0.5,
+   1
+  ],
+  "flashT": 0.09,
+  "dmgNumT": 0.7
+ },
+ "player": {
+  "name": "광전사",
+  "r": 16,
+  "hp": 100,
+  "speed": 255,
+  "regen": 0.5,
+  "dmg": 22,
+  "crit": 0.08,
+  "critMul": 1.6,
+  "hurtKnockPerDmg": 30,
+  "hurtKnockMax": 160,
+  "dash": {
+   "dist": 200,
+   "time": 0.15,
+   "iframe": 0.25,
+   "cd": 3.5
+  },
+  "level": {
+   "xpBase": 40,
+   "xpPow": 1.6,
+   "dmgPer": 0.07,
+   "hpPer": 6,
+   "max": 30
+  },
+  "flask": {
+   "name": "빛 플라스크",
+   "count": 3,
+   "heal": 0.45,
+   "orbChance": 0.06,
+   "orbFill": 0.34,
+   "pity": 25,
+   "pickR": 46
+  }
+ },
+ "skills": {
+  "basic": {
+   "key": "좌클릭",
+   "name": "내려베기",
+   "interval": 0.38,
+   "range": 115,
+   "arc": 60,
+   "mul": 1.4,
+   "knock": 140,
+   "stagger": 2
+  },
+  "cleave": {
+   "key": "우클릭",
+   "name": "가르기",
+   "cd": 3.0,
+   "range": 160,
+   "arc": 160,
+   "mul": 2.3,
+   "knock": 420,
+   "stagger": 8
+  },
+  "whirl": {
+   "key": "Q",
+   "name": "회오리 베기",
+   "cd": 8.0,
+   "dur": 1.6,
+   "tick": 0.2,
+   "radius": 135,
+   "mul": 0.75,
+   "knock": 160,
+   "moveMul": 0.75,
+   "stagger": 1.5
+  },
+  "rush": {
+   "key": "E",
+   "name": "돌진 베기",
+   "cd": 6.0,
+   "dist": 330,
+   "time": 0.18,
+   "width": 60,
+   "mul": 1.9,
+   "knock": 300,
+   "stagger": 10
+  },
+  "smash": {
+   "key": "E",
+   "name": "대지 분쇄",
+   "cd": 10.0,
+   "windup": 0.25,
+   "reach": 300,
+   "radius": 160,
+   "mul": 3.2,
+   "stun": 0.6,
+   "knock": 480,
+   "stagger": 18
+  },
+  "ult": {
+   "key": "R",
+   "name": "룬 해방",
+   "gauge": 100,
+   "gainHand": 1.6,
+   "gainCapPerCast": 8,
+   "radius": 230,
+   "windup": 0.35,
+   "mul": 7.0,
+   "knock": 520,
+   "stun": 0.6,
+   "stagger": 30
+  }
+ },
+ "enemies": {
+  "grunt": {
+   "name": "망자",
+   "kind": "melee",
+   "r": 14,
+   "hp": 55,
+   "speed": 125,
+   "dmg": 2,
+   "reach": 18,
+   "windup": 0.4,
+   "atkCd": 1.2,
+   "xp": 3,
+   "arc": 90
+  },
+  "archer": {
+   "name": "해골 궁수",
+   "kind": "ranged",
+   "r": 13,
+   "hp": 30,
+   "speed": 105,
+   "dmg": 1,
+   "keep": 300,
+   "shotCd": 3.2,
+   "windup": 0.5,
+   "projSpeed": 360,
+   "xp": 4,
+   "arrowLen": 26
+  },
+  "brute": {
+   "name": "시체 거인",
+   "kind": "melee",
+   "r": 24,
+   "hp": 230,
+   "speed": 82,
+   "dmg": 4,
+   "reach": 55,
+   "arc": 120,
+   "windup": 0.8,
+   "atkCd": 2.4,
+   "xp": 14
+  },
+  "pack": {
+   "base": "grunt",
+   "name": "정예 망자",
+   "affix": "빠름",
+   "icon": "»",
+   "hpMul": 4,
+   "dmg": 3,
+   "speedMul": 1.3,
+   "xp": 10
+  }
+ },
+ "named": {
+  "id": "warden",
+  "name": "묘지 감시자",
+  "r": 32,
+  "hp": 2200,
+  "speed": 115,
+  "xp": 120,
+  "wallStun": 1.2,
+  "idle": 1.1,
+  "patterns": [
+   {
+    "type": "charge",
+    "w": 3,
+    "tele": 0.8,
+    "len": 540,
+    "width": 70,
+    "dmg": 4,
+    "time": 0.35,
+    "recover": 0.7
+   },
+   {
+    "type": "rain",
+    "w": 3,
+    "tele": 0.75,
+    "count": 3,
+    "gap": 0.35,
+    "radius": 90,
+    "dmg": 3
+   },
+   {
+    "type": "summon",
+    "w": 1,
+    "mob": "grunt",
+    "count": 6
+   }
+  ],
+  "stagger": {
+   "max": 100,
+   "dur": 3.0,
+   "vuln": 0.3,
+   "grow": 1.5
+  }
+ },
+ "boss": {
+  "id": "gatekeeper",
+  "name": "지상 수문장",
+  "r": 58,
+  "hp": 6200,
+  "speed": 95,
+  "xp": 400,
+  "wallStun": 1.5,
+  "idle": 1.25,
+  "phase2": {
+   "at": 0.5,
+   "speedMul": 1.25,
+   "teleMul": 0.82,
+   "roar": 1.6,
+   "idle": 0.95
+  },
+  "patterns": [
+   {
+    "type": "cone",
+    "w": 3,
+    "tele": 0.9,
+    "range": 270,
+    "arc": 100,
+    "dmg": 8
+   },
+   {
+    "type": "charge",
+    "w": 3,
+    "tele": 0.9,
+    "len": 720,
+    "width": 110,
+    "dmg": 8,
+    "time": 0.45,
+    "recover": 0.9
+   },
+   {
+    "type": "rain",
+    "w": 2,
+    "tele": 0.8,
+    "count": 5,
+    "gap": 0.25,
+    "radius": 100,
+    "dmg": 6
+   },
+   {
+    "type": "nova",
+    "w": 2,
+    "phase": 2,
+    "tele": 1.2,
+    "radius": 340,
+    "dmg": 10
+   },
+   {
+    "type": "summon",
+    "w": 1,
+    "phase": 2,
+    "mob": "grunt",
+    "count": 5
+   }
+  ],
+  "stagger": {
+   "max": 160,
+   "dur": 3.0,
+   "vuln": 0.3,
+   "grow": 1.5
+  }
+ },
+ "layers": {
+  "ground": {
+   "name": "지상",
+   "hp": 1.0,
+   "dmg": 1.0
+  },
+  "under": {
+   "name": "지하",
+   "hp": 1.6,
+   "dmg": 1.3
+  },
+  "abyss": {
+   "name": "심연",
+   "hp": 2.6,
+   "dmg": 1.7
+  }
+ },
+ "map": {
+  "layer": "ground",
+  "h": 1500,
+  "wall": 40,
+  "zones": [
+   {
+    "id": "z1",
+    "name": "잿빛 들판",
+    "w": 1500,
+    "diff": 1.0,
+    "hint": "좌클릭: 땅 = 이동 · 적 = 공격 · Shift+좌클릭 = 제자리 공격",
+    "waves": [
+     {
+      "delay": 0.5,
+      "mobs": {
+       "grunt": 10
+      }
+     },
+     {
+      "delay": 6,
+      "mobs": {
+       "grunt": 14
+      }
+     }
+    ],
+    "rocks": [
+     [
+      500,
+      450,
+      60
+     ],
+     [
+      900,
+      1050,
+      80
+     ],
+     [
+      1250,
+      600,
+      50
+     ]
+    ]
+   },
+   {
+    "id": "z2",
+    "name": "버려진 농가",
+    "w": 1700,
+    "diff": 1.05,
+    "hint": "우클릭 가르기 · Q 회오리 · W 돌진 · E 대지 분쇄 · R 룬 해방 · 1 플라스크",
+    "waves": [
+     {
+      "delay": 0.5,
+      "mobs": {
+       "grunt": 22,
+       "archer": 3
+      }
+     },
+     {
+      "delay": 8,
+      "mobs": {
+       "grunt": 26,
+       "archer": 4
+      }
+     }
+    ],
+    "rocks": [
+     [
+      400,
+      350,
+      70
+     ],
+     [
+      800,
+      800,
+      90
+     ],
+     [
+      1300,
+      400,
+      60
+     ],
+     [
+      1200,
+      1150,
+      70
+     ]
+    ]
+   },
+   {
+    "id": "z3",
+    "name": "무너진 성벽",
+    "w": 1800,
+    "diff": 1.12,
+    "hint": "정예 망자 무리(» 빠름)가 나옵니다. 적이 흘린 빛 방울을 주우면 F 빛 플라스크가 찹니다.",
+    "waves": [
+     {
+      "delay": 0.5,
+      "mobs": {
+       "grunt": 24,
+       "brute": 2
+      }
+     },
+     {
+      "delay": 6,
+      "mobs": {
+       "pack": 4
+      }
+     },
+     {
+      "delay": 8,
+      "mobs": {
+       "grunt": 28,
+       "archer": 5,
+       "brute": 2
+      }
+     },
+     {
+      "delay": 10,
+      "mobs": {
+       "grunt": 34,
+       "brute": 3
+      }
+     }
+    ],
+    "rocks": [
+     [
+      350,
+      750,
+      90
+     ],
+     [
+      750,
+      300,
+      60
+     ],
+     [
+      1100,
+      1100,
+      80
+     ],
+     [
+      1500,
+      650,
+      70
+     ]
+    ]
+   },
+   {
+    "id": "z4",
+    "name": "감시자의 뜰",
+    "w": 1500,
+    "diff": 1.18,
+    "hint": "네임드 · 붉은 선 = 돌진 · 붉은 원 = 낙하 · 노란 게이지 = 무력화",
+    "waves": [
+     {
+      "delay": 0.8,
+      "mobs": {
+       "grunt": 12
+      },
+      "named": true
+     }
+    ],
+    "rocks": [
+     [
+      300,
+      300,
+      50
+     ],
+     [
+      300,
+      1200,
+      50
+     ],
+     [
+      1200,
+      300,
+      50
+     ],
+     [
+      1200,
+      1200,
+      50
+     ]
+    ]
+   },
+   {
+    "id": "z5",
+    "name": "수문장의 제단",
+    "w": 1700,
+    "diff": 1.25,
+    "boss": true,
+    "hint": "보스 · 노란 게이지 = 무력화 · 체력 절반에서 분노",
+    "waves": [
+     {
+      "delay": 1.2,
+      "mobs": {},
+      "boss": true
+     }
+    ],
+    "rocks": []
+   }
+  ]
+ },
+ "auto": {
+  "default": 4,
+  "toggleKey": "t",
+  "ember": {
+   "name": "잿불 구슬",
+   "every": 2.2,
+   "mul": 1.1,
+   "speed": 520,
+   "range": 620,
+   "col": "#e8843a"
+  },
+  "blades": {
+   "name": "서리 칼날",
+   "on": 3.0,
+   "off": 2.5,
+   "n": 3,
+   "radius": 95,
+   "tick": 0.25,
+   "mul": 0.45,
+   "bladeR": 16,
+   "col": "#5fd0d6"
+  },
+  "spark": {
+   "name": "번개 연쇄",
+   "every": 3.2,
+   "chains": 4,
+   "mul": 0.9,
+   "range": 260,
+   "col": "#e8f6ff"
+  },
+  "shade": {
+   "name": "그림자 파열",
+   "chance": 0.25,
+   "radius": 80,
+   "mul": 0.8,
+   "col": "#9a7bd0"
+  }
+ }
+}

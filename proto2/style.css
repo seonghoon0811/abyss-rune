@@ -1,0 +1,14 @@
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#111;color:#ddd;font-family:'Malgun Gothic','Apple SD Gothic Neo','Noto Sans KR',sans-serif}
+canvas{display:block;cursor:crosshair;position:fixed;left:0;top:0}#gl{z-index:0}#cv{z-index:1}
+.ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(10,10,14,.78);z-index:5}
+.ov.on{display:flex}
+.slab{position:relative;background:#1c1f26;border:1px solid #3a3f4a;border-radius:10px;padding:26px 30px;width:min(640px,94vw);max-height:92vh;overflow:auto}
+h1{margin:0 0 4px;font-size:34px;color:#e8f4ff}h2{margin:0 0 12px}
+.sub{color:#8fa;margin:0 0 14px}.note{color:#999;font-size:13px}.red{color:#ff6b5e}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.row.col{flex-direction:column}
+.btn{background:#3a6ea5;color:#fff;border:0;border-radius:6px;padding:10px 18px;font:700 15px inherit;cursor:pointer}
+.btn:hover{background:#4a82bd}.btn.ghost{background:#2a2e37;border:1px solid #444}.btn.ghost:hover{background:#343945}
+kbd{display:inline-block;background:#2a2e37;border:1px solid #555;border-radius:4px;padding:1px 6px;margin:0 2px;font:600 12px monospace;color:#cde}
+table{border-collapse:collapse;width:100%;margin-top:8px}th,td{padding:6px 8px;border-bottom:1px solid #2c3039;text-align:left;font-size:14px}th{color:#9ab;font-weight:600}
+.keys th{width:22%}.ver{position:absolute;right:12px;bottom:8px;font-size:11px;opacity:.5}
+.survey{text-align:left;line-height:1.7;margin:12px 0 4px;padding-left:22px;color:#cfd6df}

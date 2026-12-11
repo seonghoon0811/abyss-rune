@@ -46,11 +46,18 @@ jobs:
           python3 -c "import re;s=open('proto1/dist/index.html',encoding='utf-8').read();open('/tmp/p1.js','w',encoding='utf-8').write(re.findall(r'<script>(.*?)</script>',s,re.S)[-1])"
           node --check /tmp/p1.js
           node proto1/tools/bot.js proto1/dist/index.html dodge 1 15 7
+      - name: Quarter-view test Q1 build and bot check (쿼터뷰 시험판)
+        run: |
+          python3 proto2/tools/bundle.py
+          python3 -c "import re;s=open('proto2/dist/index.html',encoding='utf-8').read();open('/tmp/q1.js','w',encoding='utf-8').write(re.findall(r'<script>(.*?)</script>',s,re.S)[-1])"
+          node --check /tmp/q1.js
+          node proto2/tools/bot.js proto2/dist/index.html dodge 1 15 7
       - name: Collect site files
         run: |
-          mkdir -p _site/proto1
+          mkdir -p _site/proto1 _site/proto2
           cp dist/index.html _site/
           cp proto1/dist/index.html _site/proto1/
+          cp proto2/dist/index.html _site/proto2/
           cp -r spr _site/
           touch _site/.nojekyll
       - uses: actions/upload-pages-artifact@v3

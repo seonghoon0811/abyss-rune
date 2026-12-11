@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>심연의 룬 · 쿼터뷰 시험판</title>
+<link rel="icon" href="data:,">
+<!--CSS-->
+</head>
+<body>
+<canvas id="gl"></canvas><canvas id="cv"></canvas>
+<div class="ov on" id="s_title"><div class="slab">
+ <h1>심연의 룬</h1>
+ <p class="sub">쿼터뷰 시험판 Q1 · 그레이박스</p>
+ <p>구역 5개 · 네임드 → 보스 「지상 수문장」 처치 = 완료<br><b class="red">붉은 예고</b> = 네임드 공격 · 사망 시 레벨 유지, 그 구역 처음부터</p>
+ <table class="keys" id="keyTbl"></table>
+ <div class="row"><button class="btn ghost" data-act="ctrl" id="setCtrl2" type="button"></button></div>
+ <div class="row"><button class="btn" data-act="start" type="button">시작 <kbd>Enter</kbd></button></div>
+ <p class="note">그래픽·사운드는 임시입니다. 재미(조작·타격감·보스 패턴)를 확인하는 단계예요.</p>
+ <div id="verTag" class="ver"></div>
+</div></div>
+<div class="ov" id="s_pause"><div class="slab">
+ <h2>일시정지</h2>
+ <div class="row col"><button class="btn" data-act="resume" type="button">계속 <kbd>Esc</kbd></button>
+ <button class="btn ghost" data-act="ctrl" id="setCtrl" type="button"></button>
+ <button class="btn ghost" data-act="shake" id="setShake" type="button"></button>
+ <button class="btn ghost" data-act="stop" id="setStop" type="button"></button>
+ <button class="btn ghost" data-act="vol" id="setVol" type="button"></button>
+ <button class="btn ghost" data-act="restart" type="button">처음부터 다시</button>
+ <button class="btn ghost" data-act="title" type="button">타이틀로</button></div>
+</div></div>
+<div class="ov" id="s_dead"><div class="slab">
+ <h2 class="red">쓰러졌습니다</h2><p id="deadTxt"></p>
+ <div class="row"><button class="btn" data-act="retry" type="button">다시 도전 <kbd>Enter</kbd></button></div>
+</div></div>
+<div class="ov" id="s_clear"><div class="slab">
+ <h2>시험판 완료</h2><div id="resTxt"></div>
+ <ol class="note survey">
+  <li>싸우는 맛 (1~5)</li>
+  <li>쿼터뷰 시점 · 카메라 거리 (가깝다 / 적당 / 멀다)</li>
+  <li>나·몹·정예·네임드·보스가 한눈에 구분되나?</li>
+  <li>보스전 손맛 (1~5) · 무력화 느낌</li>
+  <li>가장 아쉬운 것 1가지</li>
+ </ol>
+ <p class="note">위 표 사진 + 5개 답을 보내 주세요.</p>
+ <div class="row"><button class="btn" data-act="restart" type="button">다시 하기 <kbd>Enter</kbd></button></div>
+</div></div>
+<!--JS-->
+</body>
+</html>
