@@ -11,15 +11,10 @@
 <canvas id="cv"></canvas>
 <div class="ov on" id="s_title"><div class="slab">
  <h1>심연의 룬</h1>
- <p class="sub">시험판 A · 그레이박스 · 내 도구 손맛</p>
+ <p class="sub">시험판 A-2 · 그레이박스 · 조작 방식 비교</p>
  <p>구역 4개 · 마지막 네임드 처치 = 완료<br><b class="red">붉은 예고</b> = 네임드 공격 · 사망 시 레벨 유지, 그 구역 처음부터</p>
- <table class="keys">
-  <tr><th>이동</th><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></td><th>조준</th><td>마우스</td></tr>
-  <tr><th>내려베기 (누르고 있기)</th><td><kbd>좌클릭</kbd></td><th>가르기 · 3초</th><td><kbd>우클릭</kbd></td></tr>
-  <tr><th>회오리 베기 · 8초</th><td><kbd>Q</kbd></td><th>돌진 베기 · 6초</th><td><kbd>E</kbd></td></tr>
-  <tr><th>대시 · 2회 · 무적</th><td><kbd>Space</kbd></td><th>빛 플라스크</th><td><kbd>F</kbd></td></tr>
-  <tr><th>자동 칸 2 ↔ 4</th><td><kbd>1</kbd></td><th>일시정지·설정</th><td><kbd>Esc</kbd></td></tr>
- </table>
+ <table class="keys" id="keyTbl"></table>
+ <div class="row"><button class="btn ghost" data-act="ctrl" id="setCtrl2" type="button"></button></div>
  <div class="row"><button class="btn" data-act="start" type="button">시작 <kbd>Enter</kbd></button></div>
  <p class="note">그래픽·사운드는 임시입니다. 재미(조작·타격감·보스 패턴)를 확인하는 단계예요.</p>
  <div id="verTag" class="ver"></div>
@@ -27,6 +22,7 @@
 <div class="ov" id="s_pause"><div class="slab">
  <h2>일시정지</h2>
  <div class="row col"><button class="btn" data-act="resume" type="button">계속 <kbd>Esc</kbd></button>
+ <button class="btn ghost" data-act="ctrl" id="setCtrl" type="button"></button>
  <button class="btn ghost" data-act="shake" id="setShake" type="button"></button>
  <button class="btn ghost" data-act="stop" id="setStop" type="button"></button>
  <button class="btn ghost" data-act="vol" id="setVol" type="button"></button>
@@ -40,11 +36,11 @@
 <div class="ov" id="s_clear"><div class="slab">
  <h2>시험판 A 완료</h2><div id="resTxt"></div>
  <ol class="note survey">
-  <li>내 손으로 싸우는 맛 (1~5)</li>
-  <li>결국 우클릭만 눌렀나? (예 / 아니오)</li>
-  <li>스킬 샤워 맛 (1~5) · 더 좋았던 쪽 (자동 2칸 / 4칸)</li>
-  <li>맞은 이유를 알았나? · 그림보다 넓게 맞은 적 있나?</li>
-  <li>대시 · 플라스크 · 빛 방울 번거로움 (1~5)</li>
+  <li>싸우는 맛 (1~5) · 마우스 이동 / WASD 중 더 좋은 쪽</li>
+  <li>디아블로·POE 느낌에 가까워졌나? (예 / 조금 / 아니오)</li>
+  <li>스킬 4칸 + 룬 해방(R) 손맛 (1~5)</li>
+  <li>궁수 화살 · 대시(재사용 대기형) 느낌</li>
+  <li>가장 단조로웠던 것 1가지</li>
  </ol>
  <p class="note">위 표 사진 + 5개 답을 보내 주세요.</p>
  <div class="row"><button class="btn" data-act="restart" type="button">다시 하기 <kbd>Enter</kbd></button></div>

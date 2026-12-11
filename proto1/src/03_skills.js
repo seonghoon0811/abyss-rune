@@ -9,6 +9,7 @@ class Skill{
 }
 /* 범위 안 적에게 피해. 맞힌 수에 따라 멈춤 길이를 조금 늘린다 */
 function strike(p,test,mul,knock,stun,hsBase){let n=0;for(const e of G.enemies){if(e.dead||!test(e))continue;const r=p.rollDmg(mul),a=Math.atan2(e.y-p.y,e.x-p.x);e.takeHit(r.d,Math.cos(a)*knock,Math.sin(a)*knock,stun);addNum(e.x+rand(-6,6),e.y-e.r-6,Math.round(r.d),r.crit?'#ffd34d':'#ffffff',r.crit?1.3:1);G.stats.dealt+=r.d;n++;}
+ if(n&&p===G.P){const U=D.skills.ult;p.ultG=Math.min(U.gauge,p.ultG+Math.min(U.gainCapPerCast,n*U.gainHand));}
  if(n){hitstop(hsBase+Math.min(.03,n*.004));sfx(hsBase>=D.feel.hitstopSkill?'heavy':'hit');if(hsBase>=D.feel.hitstopSkill)shake(Math.min(1,.25+n*.04));}return n;}
 
 /* 좌클릭 내려베기: 대기시간 없음. 누르고 있으면 0.38초마다 계속 나간다(적이 없어도 휘두름) */
@@ -34,6 +35,15 @@ class Rush extends Skill{
   const w=this.d.width;strike(p,e=>!this.hit.has(e)&&dist2(e.x,e.y,p.x,p.y)<(w+e.r)**2&&(this.hit.add(e),true),this.d.mul,this.d.knock,.2,D.feel.hitstopSkill*.6);
   burst(p.x,p.y,1,'#9fd8ff');if(this.t<=0)this.active=false;}
  fire(p){this.active=true;this.t=this.d.time;this.ang=p.face;this.hit=new Set();sfx('dash');}
+}
+/* R 룬 해방(궁극기): 손으로 때린 만큼 게이지가 차고, 가득 차면 커서 쪽 넓은 폭발. 재사용 대기 대신 게이지 */
+class Ult extends Skill{
+ constructor(){super('ult');this.t=0;}
+ get ready(){return G.P.ultG>=this.d.gauge&&!this.active;}
+ get cd(){return 0;}
+ tick(dt){if(!this.active)return;this.t-=dt;if(this.t<=0){this.active=false;const p=G.P,d=this.d,x=this.tx,y=this.ty;ring(x,y,d.radius,'#ffd98a');ring(x,y,d.radius*.6,'#9fe0ff');burst(x,y,40,'#ffd98a');shake(1);sfx('boom');
+  strike({x,y,rollDmg:m=>p.rollDmg(m)},e=>dist2(e.x,e.y,x,y)<(d.radius+e.r)**2,d.mul,d.knock,d.stun,D.feel.hitstopMax);}}
+ fire(p){const d=this.d,dx=p.aimX-p.x,dy=p.aimY-p.y,l=Math.hypot(dx,dy),k=l>260?260/l:1;p.ultG=0;this.tx=p.x+dx*k;this.ty=p.y+dy*k;this.active=true;this.t=d.windup;G.fx.push({k:'mark',x:this.tx,y:this.ty,r:d.radius,t:d.windup,t0:d.windup});}
 }
 /* 자동 칸 스킬: 내가 누르지 않아도 스스로 나간다. 숫자 1로 2칸(잿불·서리) ↔ 4칸(+번개·그림자) 전환.
    자동 피해는 타격 멈춤을 걸지 않는다(내 손 공격의 손맛을 덮지 않게) */

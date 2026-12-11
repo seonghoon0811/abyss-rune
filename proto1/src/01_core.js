@@ -13,24 +13,36 @@ const angDiff=(a,b)=>{let d=(a-b)%TAU;if(d>Math.PI)d-=TAU;if(d<-Math.PI)d+=TAU;r
 function inLine(px,py,x,y,ang,len,w,pr){const c=Math.cos(ang),s=Math.sin(ang),dx=px-x,dy=py-y,along=dx*c+dy*s,side=Math.abs(-dx*s+dy*c);return along>=-pr&&along<=len+pr&&side<=w/2+pr;}
 function inCone(px,py,x,y,ang,range,arcDeg,pr){const d2=dist2(px,py,x,y);if(d2>(range+pr)*(range+pr))return false;if(d2<(pr+8)*(pr+8))return true;return angDiff(Math.atan2(py-y,px-x),ang)<=arcDeg*Math.PI/360+pr/Math.max(1,Math.sqrt(d2));}
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const SET=Object.assign({shake:2,hitstop:true,vol:.7},store.get('p1_set',{}));
+const SET=Object.assign({shake:2,hitstop:true,vol:.7,ctrl:'mouse'},store.get('p1_set',{}));
 const saveSet=()=>store.set('p1_set',SET);
 
 /* 입력: 액션 이름으로 읽는다. 봇은 BOT 객체로 덮어쓴다 */
 const KEYS={},MOUSE={x:VW/2,y:VH/2,r:false,l:false};
-let BOT=null;
-addEventListener('keydown',e=>{const k=e.key.toLowerCase();if([' ','tab'].includes(k))e.preventDefault();if(!KEYS[k])onPress(k);KEYS[k]=true;});
+let BOT=null;const TAP={};/* 아주 짧게 누른 키도 다음 프레임에 한 번은 읽히게 */
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if([' ','tab'].includes(k))e.preventDefault();if(!KEYS[k]){onPress(k);TAP[k]=true;}KEYS[k]=true;});
 addEventListener('keyup',e=>{KEYS[e.key.toLowerCase()]=false;});
 cv.addEventListener('mousemove',e=>{MOUSE.x=e.clientX;MOUSE.y=e.clientY;});
 cv.addEventListener('mousedown',e=>{if(e.button===2){MOUSE.r=true;onPress('rmb');}else MOUSE.l=true;auInit();});
 addEventListener('mouseup',e=>{if(e.button===2)MOUSE.r=false;else MOUSE.l=false;});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
+/* 조작 방식 2가지(설정에서 전환)
+   mouse: 우클릭(누르고 있으면 따라감) 이동 · 좌클릭 공격(누르는 동안 제자리) · Q 가르기 W 회오리 E 돌진 R 룬 해방
+   wasd : WASD 이동 · 좌클릭 공격 · 우클릭 가르기 · Q 회오리 E 돌진 R 룬 해방 */
+let MOVE_T=null;
 function readInput(){
  if(BOT)return BOT;
- let mx=0,my=0;if(KEYS.w||KEYS.arrowup)my--;if(KEYS.s||KEYS.arrowdown)my++;if(KEYS.a||KEYS.arrowleft)mx--;if(KEYS.d||KEYS.arrowright)mx++;
- const w=screenToWorld(MOUSE.x,MOUSE.y);
- return{mx,my,aimX:w.x,aimY:w.y,atk:MOUSE.l,cleave:MOUSE.r,whirl:!!KEYS.q,rush:!!KEYS.e,dash:!!KEYS[' '],potion:!!KEYS.f};
+ const w=screenToWorld(MOUSE.x,MOUSE.y),P=G&&G.P;let mx=0,my=0;const K=k=>!!(KEYS[k]||TAP[k]);setTimeout(()=>{for(const k in TAP)delete TAP[k];},0);
+ if(SET.ctrl==='mouse'){
+  if(MOUSE.r)MOVE_T={x:w.x,y:w.y};
+  if(MOUSE.l)MOVE_T=null;
+  if(MOVE_T&&P){const dx=MOVE_T.x-P.x,dy=MOVE_T.y-P.y;if(dx*dx+dy*dy<10*10)MOVE_T=null;else{mx=dx;my=dy;}}
+  return{mx,my,aimX:w.x,aimY:w.y,atk:MOUSE.l,cleave:K('q'),whirl:K('w'),rush:K('e'),ult:K('r'),dash:K(' '),dashAim:true,potion:K('f')};
+ }
+ if(KEYS.w||KEYS.arrowup)my--;if(KEYS.s||KEYS.arrowdown)my++;if(KEYS.a||KEYS.arrowleft)mx--;if(KEYS.d||KEYS.arrowright)mx++;
+ return{mx,my,aimX:w.x,aimY:w.y,atk:MOUSE.l,cleave:MOUSE.r,whirl:K('q'),rush:K('e'),ult:K('r'),dash:K(' '),potion:K('f')};
 }
+/* 지금 조작 방식의 키 이름(HUD·타이틀 표시용) */
+const KEYNAME=()=>SET.ctrl==='mouse'?{basic:'좌클릭',cleave:'Q',whirl:'W',rush:'E',ult:'R',move:'우클릭'}:{basic:'좌클릭',cleave:'우클릭',whirl:'Q',rush:'E',ult:'R',move:'WASD'};
 
 /* 소리: 파일 없이 합성(임시). 같은 소리 동시 재생 수 제한 */
 const AU={c:null,cnt:{}};

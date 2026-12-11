@@ -9,8 +9,8 @@ class Entity{
 
 class Player extends Entity{
  constructor(x,y){const d=D.player;super(x,y,d.r,d.hp);this.lv=1;this.xp=0;this.face=0;this.aimX=x+1;this.aimY=y;
-  this.dashT=0;this.dashCh=d.dash.charges;this.dashRt=0;this.dashHeld=false;this.iframe=0;this.dashVx=0;this.dashVy=0;this.flask=d.flask.count;this.potCd=0;this.potHeld=false;this.hurtT=0;
-  this.skills={basic:new BasicAttack(),cleave:new Cleave(),whirl:new Whirl(),rush:new Rush()};this.auto=new AutoKit();}
+  this.dashT=0;this.dashCd=0;this.dashHeld=false;this.ultG=0;this.iframe=0;this.dashVx=0;this.dashVy=0;this.flask=d.flask.count;this.potCd=0;this.potHeld=false;this.hurtT=0;
+  this.skills={basic:new BasicAttack(),cleave:new Cleave(),whirl:new Whirl(),rush:new Rush(),ult:new Ult()};this.auto=new AutoKit();}
  get dmg(){return D.player.dmg*(1+D.player.level.dmgPer*(this.lv-1));}
  get maxHpNow(){return D.player.hp+D.player.level.hpPer*(this.lv-1);}
  rollDmg(mul){const c=rnd()<D.player.crit;return{d:this.dmg*mul*(c?D.player.critMul:1)*rand(.92,1.08),crit:c};}
@@ -20,14 +20,14 @@ class Player extends Entity{
  update(dt,inp){
   const d=D.player;this.aimX=inp.aimX;this.aimY=inp.aimY;this.face=Math.atan2(this.aimY-this.y,this.aimX-this.x);
   for(const k in this.skills)this.skills[k].tick(dt);
-  if(this.dashCh<d.dash.charges){this.dashRt-=dt;if(this.dashRt<=0){this.dashCh++;this.dashRt=this.dashCh<d.dash.charges?d.dash.recharge:0;}}if(this.iframe>0)this.iframe-=dt;if(this.potCd>0)this.potCd-=dt;if(this.hurtT>0)this.hurtT-=dt;
+  if(this.dashCd>0)this.dashCd-=dt;if(this.iframe>0)this.iframe-=dt;if(this.potCd>0)this.potCd-=dt;if(this.hurtT>0)this.hurtT-=dt;
   this.hp=Math.min(this.maxHp,this.hp+d.regen*dt);
   if(this.dashT>0){this.dashT-=dt;this.x+=this.dashVx*dt;this.y+=this.dashVy*dt;}
   else if(!this.skills.rush.active){
    let mx=inp.mx,my=inp.my;const l=Math.hypot(mx,my);if(l>0){mx/=l;my/=l;}
    const sp=d.speed*(this.skills.whirl.active?D.skills.whirl.moveMul:1);this.x+=mx*sp*dt;this.y+=my*sp*dt;
-   /* 대시: 누를 때 한 번(꾹 눌러도 2회가 한꺼번에 나가지 않게). 충전 2회, 하나씩 다시 찬다 */
-   if(inp.dash&&!this.dashHeld&&this.dashCh>0){const a=l>0?Math.atan2(my,mx):this.face,v=d.dash.dist/d.dash.time;this.dashVx=Math.cos(a)*v;this.dashVy=Math.sin(a)*v;this.dashT=d.dash.time;this.iframe=d.dash.iframe;if(this.dashCh===d.dash.charges)this.dashRt=d.dash.recharge;this.dashCh--;sfx('dash');G.stats.dashes++;}
+   /* 대시: 재사용 대기형(충전 없음). 마우스 방식은 커서 쪽, WASD 방식은 움직이는 쪽(멈춰 있으면 커서 쪽) */
+   if(inp.dash&&!this.dashHeld&&this.dashCd<=0){const a=(l>0&&!inp.dashAim)?Math.atan2(my,mx):this.face,v=d.dash.dist/d.dash.time;this.dashVx=Math.cos(a)*v;this.dashVy=Math.sin(a)*v;this.dashT=d.dash.time;this.iframe=d.dash.iframe;this.dashCd=d.dash.cd;sfx('dash');G.stats.dashes++;}
   }
   this.dashHeld=!!inp.dash;
   /* 빛 플라스크: 1칸 이상일 때 F. 빈 상태로 누른 횟수도 센다(답답함 확인용) */
@@ -37,6 +37,7 @@ class Player extends Entity{
   if(inp.cleave)this.skills.cleave.tryFire(this);
   if(inp.whirl)this.skills.whirl.tryFire(this);
   if(inp.rush)this.skills.rush.tryFire(this);
+  if(inp.ult)this.skills.ult.tryFire(this);
   this.auto.update(dt,this);
   this.physics(dt);
  }
@@ -70,9 +71,10 @@ class PackMob extends Grunt{
  constructor(type,x,y,mul){super(D.enemies.pack.base,x,y,mul);const pd=D.enemies.pack,b=D.enemies[pd.base];this.type='pack';this.pd=pd;this.d=Object.assign({},b,{dmg:pd.dmg,xp:pd.xp});this.name=pd.name;this.hp=this.maxHp=b.hp*pd.hpMul*mul.hp;this.r=b.r+3;}
  get speed(){return this.d.speed*this.pd.speedMul;}
 }
+/* 궁수: 사거리 안이면 멈춰 서서 쏜다. 다가와도 뒤로 도망치지 않는다(시험판 A 피드백) */
 class Archer extends Enemy{
- move(dt,p){this.chase(dt,p,this.d.keep);}
- canStart(p){return dist2(p.x,p.y,this.x,this.y)<600*600;}
+ move(dt,p){const d=Math.sqrt(dist2(p.x,p.y,this.x,this.y));if(d>this.d.keep)this.chase(dt,p);}
+ canStart(p){return dist2(p.x,p.y,this.x,this.y)<(this.d.keep+80)**2;}
  attack(p){this.cd=this.d.shotCd;const a=Math.atan2(p.y-this.y,p.x-this.x);G.projs.push(new Projectile(this.x,this.y,a,this.d.projSpeed,this.d.dmg*this.mul.dmg,this.name));}
 }
 class Brute extends Enemy{
@@ -116,7 +118,7 @@ class Hazard{
   if(this.shape==='circle'){ring(this.x,this.y,this.r,'#ff5a4a');if(this.r>150){shake(.8);sfx('boom');}else sfx('heavy');}else if(this.shape==='cone'){shake(.7);sfx('boom');ring(this.x+Math.cos(this.ang)*this.range*.5,this.y+Math.sin(this.ang)*this.range*.5,this.range*.5,'#ff5a4a');}}
 }
 class Projectile{
- constructor(x,y,a,v,dmg,src){this.x=x;this.y=y;this.vx=Math.cos(a)*v;this.vy=Math.sin(a)*v;this.dmg=dmg;this.src=src;this.life=2.2;this.r=6;this.dead=false;}
+ constructor(x,y,a,v,dmg,src){this.x=x;this.y=y;this.vx=Math.cos(a)*v;this.vy=Math.sin(a)*v;this.dmg=dmg;this.src=src;this.life=1.6;this.r=5;this.ang=a;this.dead=false;}
  update(dt){this.x+=this.vx*dt;this.y+=this.vy*dt;this.life-=dt;const p=G.P;if(dist2(p.x,p.y,this.x,this.y)<(p.r+this.r)**2){if(p.takeHit(this.dmg,this.x-this.vx,this.y-this.vy,(this.src||'')+' 화살')||p.iframe<=0)this.dead=true;}if(this.life<=0||blocked(this.x,this.y))this.dead=true;}
 }
 /* 이펙트(그리기 전용) */
