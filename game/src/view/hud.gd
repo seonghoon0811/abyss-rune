@@ -13,6 +13,14 @@ var gpu_ms := 0.0
 var draws := 0           ## 마지막 프레임 그리기 호출 수(웹은 호출마다 브라우저 비용이 커서 fps를 좌우한다)
 var _banner_t: float = 0.0
 var minimap: Minimap
+var bar: ActionBar
+var target: TargetFrame
+var world_map: WorldMap
+var menu: GameMenu
+var _world: World
+var _down := ColorRect.new()
+var _down_label := Label.new()
+var _low := TextureRect.new()
 var _fps_time: float = 0.0
 var _fps_frames: int = 0
 var _fps_low: float = 999.0
@@ -62,8 +70,8 @@ func setup(version: String, stage: String, world: World) -> void:
 	_warn.anchor_bottom = 1.0
 	_warn.offset_left = -480
 	_warn.offset_right = 480
-	_warn.offset_top = -120
-	_warn.offset_bottom = -60
+	_warn.offset_top = -250
+	_warn.offset_bottom = -190
 	_warn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_warn.add_theme_font_size_override("font_size", 17)
 	_warn.add_theme_color_override("font_color", Color(1.0, 0.5, 0.42))
@@ -76,6 +84,61 @@ func setup(version: String, stage: String, world: World) -> void:
 	minimap = Minimap.new()
 	add_child(minimap)
 	minimap.setup(world, world.data.num("world.reveal"))
+	_world = world
+
+	# 체력이 낮을 때 화면 가장자리 검붉은 그늘(맞은 순간·낮은 체력)
+	var g := Gradient.new()
+	g.set_color(0, Color(0.25, 0.02, 0.02, 0.0))
+	g.set_color(1, Color(0.25, 0.02, 0.02, 0.85))
+	g.add_point(0.55, Color(0.25, 0.02, 0.02, 0.0))
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.5)
+	gt.fill_to = Vector2(1.05, 1.05)
+	gt.width = 256
+	gt.height = 256
+	_low.texture = gt
+	_low.stretch_mode = TextureRect.STRETCH_SCALE
+	_low.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_low.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_low.modulate.a = 0.0
+	add_child(_low)
+	move_child(_low, 0)
+
+	bar = ActionBar.new()
+	add_child(bar)
+	bar.setup(world)
+	target = TargetFrame.new()
+	add_child(target)
+	target.setup(world)
+
+	# 쓰러짐: 화면이 어두워지고 가운데 태그 한 줄 + 남은 초
+	_down.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_down.color = Color(0.0, 0.0, 0.0, 0.0)
+	_down.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_down)
+	_down_label.set_anchors_preset(Control.PRESET_CENTER)
+	_down_label.offset_left = -400
+	_down_label.offset_right = 400
+	_down_label.offset_top = -40
+	_down_label.offset_bottom = 40
+	_down_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_down_label.add_theme_font_override("font", load("res://assets/fonts/NotoSansKR-Bold.ttf") as Font)
+	_down_label.add_theme_font_size_override("font_size", 34)
+	_down_label.add_theme_color_override("font_color", Color(0.9, 0.82, 0.66))
+	_down_label.add_theme_color_override("font_outline_color", Color(0, 0, 0))
+	_down_label.add_theme_constant_override("outline_size", 6)
+	_down_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_down.add_child(_down_label)
+
+	world_map = WorldMap.new()
+	add_child(world_map)
+	world_map.setup(world, minimap)
+	minimap.clicked.connect(world_map.toggle)
+	menu = GameMenu.new()
+	add_child(menu)
+	menu.setup()
 
 
 func on_events(list: Array[Dictionary]) -> void:
@@ -87,7 +150,11 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"zone_entered":
 				show_banner(str(e["name"]))
 			&"lamp_lit":
-				show_banner("귀환 등불 · %s" % str(e["name"]), 1)
+				show_banner("귀환 등불 · %s · 물약 채움" % str(e["name"]), 1)
+			&"hit":
+				target.on_hit(int(e["id"]))
+			&"player_revived":
+				show_banner("귀환 등불에서 일어남", 1)
 
 
 ## 알림 띠. 우선순위가 높은 띠(등불 켜짐 = 1)가 떠 있는 동안 낮은 띠(구역 이름 = 0)는 덮어쓰지 않는다.
@@ -107,6 +174,22 @@ func set_adapter(full_name: String) -> void:
 		_warn.visible = true
 
 
+## 쓰러짐 화면 + 낮은 체력 그늘.
+func _tick_vitals(delta: float) -> void:
+	var pl := _world.player
+	var down := pl.act == Player.Act.DOWN
+	_down.color.a = move_toward(_down.color.a, 0.55 if down else 0.0, delta * 1.5)
+	_down_label.visible = down
+	if down:
+		var left := maxf(World.REVIVE_TIME - pl.down_t, 0.0)
+		_down_label.text = "쓰러짐 · 귀환 등불 %d" % ceili(left)
+	var k := pl.hp / maxf(pl.hp_max, 1.0)
+	var want := clampf((0.4 - k) / 0.4, 0.0, 1.0) * (0.75 + 0.25 * sin(Time.get_ticks_msec() * 0.006))
+	if pl.hurt_flash < 0.25:
+		want = maxf(want, 0.55 * (1.0 - pl.hurt_flash / 0.25))
+	_low.modulate.a = move_toward(_low.modulate.a, want, delta * 4.0)
+
+
 func add_script_time(us: int) -> void:
 	_script_us += us
 
@@ -118,6 +201,12 @@ func toggle_fps() -> void:
 ## 0.5초마다 평균 프레임 수와 그 사이 최저를 표시. 60 아래면 노랑, 40 아래면 빨강.
 func tick(delta: float) -> void:
 	minimap.tick()
+	bar.tick(delta)
+	target.tick(delta)
+	world_map.tick(delta)
+	minimap.visible = not world_map.visible   # 큰 지도를 펴면 작은 지도는 접는다
+	target.visible = not world_map.visible and not menu.visible
+	_tick_vitals(delta)
 	if _banner_t > 0.0:
 		_banner_t -= delta
 		_banner.modulate.a = clampf(minf(_banner_t, 2.6 - _banner_t) * 2.5, 0.0, 1.0)

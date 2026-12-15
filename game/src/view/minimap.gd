@@ -5,7 +5,8 @@ extends Control
 ## 화면과 같은 방향으로 돌려 그린다(카메라 yaw만큼) → 미니맵 위쪽 = 화면 위쪽. 큰 지도(Tab, 5단계)도 같은 그림을 쓴다.
 
 const SIZE := Vector2(230, 230)
-const SPAN_M := 110.0            ## 미니맵 한 변이 보여 주는 거리(m)
+const SPAN_M := 110.0
+const TAG_FONT: Font = preload("res://assets/fonts/NotoSansKR-Regular.ttf")            ## 미니맵 한 변이 보여 주는 거리(m)
 
 const LOOK_COL := {
 	# 잿빛 세계 규칙(g1.1.6): 바닥은 채도 낮은 회색 계열, 길만 조금 밝게 해 길 안내가 보이게
@@ -27,6 +28,36 @@ var _bases: Dictionary = {}        ## 지도 id → [_base, _origin] (불러오�
 var _mask: Image                   ## 밝히는 원 모양(흰 원) — 칠하기를 엔진 함수 한 번으로
 
 
+signal clicked
+
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
+		accept_event()
+		clicked.emit()
+
+
+## 큰 지도가 같이 쓰는 것들: 가 본 곳 그림 · 그림 왼쪽 위의 지도 좌표 · 본 곳인지.
+func seen_texture() -> Texture2D:
+	return _tex
+
+
+func map_origin() -> Vector2:
+	return _origin
+
+
+func is_seen(at: Vector2) -> bool:
+	return _is_seen(at)
+
+
+## 가 본 곳을 감싸는 지도 좌표 상자(아직 아무 데도 안 봤으면 크기 0).
+func seen_rect() -> Rect2:
+	if _seen == null:
+		return Rect2()
+	var r := _seen.get_used_rect()
+	return Rect2(_origin + Vector2(r.position), Vector2(r.size))
+
+
 func setup(w: World, reveal: float) -> void:
 	world = w
 	reveal_r = reveal
@@ -34,7 +65,8 @@ func setup(w: World, reveal: float) -> void:
 	clip_contents = true
 	custom_minimum_size = SIZE
 	size = SIZE
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mouse_filter = Control.MOUSE_FILTER_STOP   # 누르면 큰 지도(Hud가 clicked를 받는다)
+	tooltip_text = ""
 	anchor_left = 1.0
 	anchor_right = 1.0
 	offset_left = -SIZE.x - 16
@@ -185,6 +217,7 @@ func _draw() -> void:
 	var r := c + Vector2(cos(f - 2.5), sin(f - 2.5)) * 5.0
 	draw_colored_polygon(PackedVector2Array([tip, l, r]), Color(1, 1, 1))
 	draw_rect(Rect2(Vector2.ZERO, SIZE), Color(0.6, 0.5, 0.35, 0.8), false, 1.5)
+	draw_string(TAG_FONT, Vector2(SIZE.x - 64, SIZE.y - 8), "Tab 지도", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.62, 0.57, 0.48, 0.9))
 
 
 ## 지도 좌표 → 미니맵 화면 좌표(플레이어가 가운데, 카메라만큼 돌림).

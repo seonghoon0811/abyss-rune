@@ -4,7 +4,7 @@ extends Node
 ## 프레임 순서: 입력 읽기 → 규칙 n칸(고정 1/hz초) → 규칙 소식 전달 → 화면 보간 그리기 → 카메라 → HUD.
 ## 실행 인자(-- 뒤): --seed=123 (같은 판 다시 보기)
 
-const STAGE_LABEL := "G1 1단계 · 지도·이동"
+const STAGE_LABEL := "G1 2단계 · 전투·크리처"
 
 var data: GameData
 var world: World
@@ -15,6 +15,7 @@ var rig: CameraRig
 var hud: Hud
 var loading: LoadingScreen
 var playing := false   ## 불러오기가 끝나 규칙이 돌기 시작했나(시험 도구도 이것을 기다린다)
+var paused := false    ## Esc 메뉴가 열려 규칙이 멈춤
 signal ready_to_play
 var auto_graphics := true   ## 시험 도구는 끈다(소프트웨어 그리기라 fps가 늘 낮아 단계가 바뀌면 비교가 안 됨)
 var _auto_time := -1.0   ## 자동 그래픽 낮춤용 측정(-1 = 측정 안 함)
@@ -53,6 +54,7 @@ func _boot() -> void:
 	rig = CameraRig.new()
 	add_child(rig)
 	rig.setup(data.section("camera"))
+	view.camera = rig.camera
 
 	router = InputRouter.new()
 	add_child(router)
@@ -62,6 +64,7 @@ func _boot() -> void:
 	hud = Hud.new()
 	add_child(hud)
 	hud.setup(str(data.balance["version"]), STAGE_LABEL, world)
+	hud.menu.chosen.connect(_on_menu)
 	hud.info = view.graphics.info(get_viewport())
 	var adapter := Graphics.adapter()
 	hud.set_adapter(adapter)
@@ -101,8 +104,17 @@ func _process(delta: float) -> void:
 	if not playing:
 		view.render(1.0)
 		return
+	if paused:
+		view.render(clock.alpha)
+		hud.tick(delta)
+		return
 	var t0 := Time.get_ticks_usec()
 	var cmd := router.sample()
+	if router.override_cmd == null:
+		view.hovered_id = -1 if hud.world_map.visible else view.pick_enemy(get_viewport().get_mouse_position())
+		cmd.target_id = view.hovered_id
+		hud.target.hover_id = view.hovered_id
+		_flash_presses(cmd)
 	var steps := clock.advance(delta)
 	for i in steps:
 		world.step(cmd)
@@ -118,6 +130,7 @@ func _process(delta: float) -> void:
 		view.on_events(events)
 		hud.on_events(events)
 	view.render(clock.alpha)
+	rig.shake(view.take_shake())
 	rig.follow(view.focus_point(), delta)
 	hud.tick(delta)
 	_auto_check(delta)
@@ -167,6 +180,57 @@ func _auto_check(delta: float) -> void:
 		_auto_time = -1.0
 		return
 	_change_graphics(true, "fps %d → " % roundi(avg))
+
+
+## 행동 칸 누름 번쩍(눌렀다는 손맛).
+func _flash_presses(cmd: PlayerCmd) -> void:
+	if cmd.attack_pressed:
+		hud.bar.pressed("slash")
+	if cmd.move_pressed:
+		hud.bar.pressed("move")
+	if cmd.pressed(&"dash"):
+		hud.bar.pressed("dash")
+	if cmd.pressed(&"flask"):
+		hud.bar.pressed("flask")
+
+
+func _input(event: InputEvent) -> void:
+	# 메뉴·큰 지도 키는 화면 위 조각(미니맵·메뉴)이 먼저 먹기 전에 받는다
+	if hud == null or not playing or event.is_echo():
+		return
+	if event.is_action_pressed(&"pause"):
+		if hud.world_map.visible:
+			hud.world_map.toggle()
+		else:
+			_set_paused(not paused)
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed(&"map") and not paused:
+		hud.world_map.toggle()
+		get_viewport().set_input_as_handled()
+
+
+func _set_paused(on: bool) -> void:
+	paused = on
+	if on:
+		hud.menu.graphics_label = view.graphics.label()
+		hud.menu.open()
+	else:
+		hud.menu.close()
+		clock.advance(0.0)
+
+
+func _on_menu(action: String) -> void:
+	match action:
+		"resume":
+			_set_paused(false)
+		"graphics":
+			_set_paused(false)
+			_auto_time = -1.0
+			_change_graphics(false, "")
+		"fps":
+			hud.toggle_fps()
+		"restart":
+			get_tree().reload_current_scene()
 
 
 func _unhandled_input(event: InputEvent) -> void:
