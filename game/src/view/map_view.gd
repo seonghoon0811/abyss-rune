@@ -696,11 +696,18 @@ func _block_node(b: MapShape) -> Node3D:
 				if b.r <= 1.6:
 					_place_batch("column_stub", b.center, b.r * 2.05, -1.0, _vr.randf_range(0, TAU), -0.04)
 					return null
-				# 대회랑 가운데 큰 기둥: 높은 돌기둥 그대로 + 밑동에 무너져 내린 돌·흙
-				for k in 4:
-					var a := TAU * k / 4.0 + _vr.randf_range(-0.4, 0.4)
-					_place_batch("rubble_a", b.center + Vector2.from_angle(a) * b.r * 1.05, _vr.randf_range(3.2, 4.2), -1.0,
+				# 대회랑 가운데(g1.3.12): 민무늬 원통(6m, '벽돌 굴뚝') → 위가 부러진 납골 기둥(감실·촛불·유골 단지).
+				# 촛불 감실 하나가 카메라 쪽을 보게 돌리고, 촛불 감실 셋 앞 바닥에 빛 웅덩이. 밑동 둘레에 무너져 내린 돌·흙
+				var cam := Vector2(1, 1).normalized()
+				_place_batch("great_pillar", b.center, b.r * 2.1, -1.0, -PI * 0.75, -0.04)
+				for k: int in [-1, 0, 1]:
+					var pd := cam.rotated(deg_to_rad(72.0) * k)
+					_pools.append(Vector4(b.center.x + pd.x * b.r * 1.25, b.center.y + pd.y * b.r * 1.25, 2.4, 0.9))
+				for k in 3:
+					var a := TAU * k / 3.0 + 0.9 + _vr.randf_range(-0.3, 0.3)
+					_place_batch("rubble_a", b.center + Vector2.from_angle(a) * b.r * 1.3, _vr.randf_range(2.6, 3.4), -1.0,
 						a + PI * 0.5, -0.1)
+				return null
 			return _mesh(_cyl(b.r, b.r * 1.1, h), kit.wall("stone", Color(0.62, 0.62, 0.66)), _v3(b.center) + Vector3(0, h * 0.5, 0))
 		"ruin":
 			_ruin_run(b, h, 0.85, false)

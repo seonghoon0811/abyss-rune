@@ -17,10 +17,15 @@ func _initialize() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="):
 			_out = arg.substr(6)
+		elif arg == "--pillar":
+			_pillar = true
 		elif arg.begins_with("--only="):
 			_only = arg.substr(7)
 	DirAccess.make_dir_recursive_absolute(_out)
 	_run.call_deferred()
+
+
+var _pillar := false   # --pillar: 대회랑 가운데 납골 기둥(둥근 대회랑)이 나오는 시드를 찾아 그 둘레만 찍는다(g1.3.12)
 
 
 func _run() -> void:
@@ -34,6 +39,16 @@ func _run() -> void:
 	router.override_cmd = _cmd
 	await _frames(8)
 	var world: World = _main.get("world")
+	if _pillar:
+		for sd in range(1, 400):
+			world.data.set_map_seed(sd)
+			var big := false
+			for b: MapShape in world.data.map("dungeon_01").blocks:
+				if b.look == "pillar" and b.r > 1.6:
+					big = true
+			if big:
+				print("납골 기둥 시드 ", sd)
+				break
 	world.load_map("dungeon_01")
 	await _frames(4)
 	var waited := 0
@@ -42,6 +57,18 @@ func _run() -> void:
 		waited += 1   # 던전은 처음 들어갈 때 불러오는 화면 뒤에서 짓는다(g1.1.10)
 	# 던전은 판 시드로 지어지므로 좌표 대신 방 위치(구역 모양 가운데)를 찾아 선다
 	var dm := world.map
+	if _pillar:
+		for b: MapShape in dm.blocks:
+			if b.look == "pillar" and b.r > 1.6:
+				var cam := Vector2(1, 1).normalized()
+				await _place(b.center + cam * (b.r + 3.5), b.center)
+				await _shot("11_great_pillar")
+				await _place(b.center + cam.rotated(1.4) * (b.r + 3.0), b.center)
+				await _shot("11b_great_pillar_side")
+				await _place(b.center - cam * (b.r + 2.2), b.center)
+				await _shot("11c_great_pillar_behind")
+		quit(0)
+		return
 	await _place(dm.spawn, dm.spawn + Vector2(0, -10))
 	await _shot("05_dungeon_entry")
 	var hall := _room_center(dm, "_hall_")
