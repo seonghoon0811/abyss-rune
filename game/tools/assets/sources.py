@@ -201,7 +201,9 @@ RUINS = {"ruin_wall_tall": 1600, "ruin_wall_half": 1600, "ruin_wall_low": 1200, 
          "grave_slab": 300, "grave_mound": 700, "crypt_candles": 700, "sarcophagus": 600, "broken_column": 900,
          "dirt_heap": 1800, "wall_slump": 2400, "column_stub": 500, "ledger_stone": 600, "crypt_entrance": 2000,
          # 길가 이야기 소품(road_kit.py, g1.3.6)
-         "cart_wreck": 3200, "cairn": 900, "wayside_shrine": 1400, "banner_pole": 900, "traveler_pack": 1200}
+         "cart_wreck": 3200, "cairn": 900, "wayside_shrine": 1400, "banner_pole": 900, "traveler_pack": 1200,
+         # 성문 앞 마당(g1.3.11)
+         "rune_fountain": 1600}
 
 # 바닥·벽 질감(1k): 게임 안 이름 → (저장소, 폴더)
 TEXTURES = {

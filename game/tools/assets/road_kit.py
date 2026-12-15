@@ -8,6 +8,8 @@
 - wayside_shrine: 길가 사당(높이 약 1.5m) — 돌판 셋과 지붕돌로 짠 감실, 안에 작은 룬 돌(희미한 빛), 앞에 촛불·그릇
 - banner_pole: 찢긴 깃발(높이 3.3m) — 기운 장대 + 가로대 + 밑이 너덜너덜한 깃발(옛 왕국 룬 문장) + 밑동 돌
 - traveler_pack: 순례자의 짐 — 땅에 펼쳐진 망토 + 기대 놓은 등짐 + 말아 묶은 깔개 + 쓰러진 지팡이·꺼진 등
+- rune_fountain: 마른 룬 샘(지름 약 4.6m, g1.3.11) — 팔각 돌 둘레(한 칸 빠져 밖으로 쓰러짐) + 마른 바닥 + 가운데 룬 기둥
+  (윗부분이 부러져 샘 안에 누움, 앞면 룬이 희미하게 남음) + 둘레 윗면 룬 물길 홈. 성문 앞 마당 한가운데 볼거리
 재질: ruins_kit.MATS 이름. 앞 = -y, 바닥 가운데 = 원점.
 """
 from __future__ import annotations
@@ -291,6 +293,95 @@ def make_traveler_pack(seed: int):
     return C._finish("traveler_pack", bm, ["tent_cloth", "hide", "ruin_wood", "lamp_iron", "lamp_crystal", "tent_rope", "rubble_stone"], 0.5)
 
 
+# ------------------------------------------------------------------ 마른 룬 샘(성문 앞 마당, g1.3.11)
+
+def make_rune_fountain(seed: int):
+    """옛 왕국이 룬 빛을 길어 올리던 샘 — 지금은 말라 금 간 바닥만 남았다(바이블 1-6: 지상 룬이 말라 간다).
+    성문 앞 넓은 돌마당이 비어 보여(12-16 점검) 한가운데 볼거리로 둔다. 희미한 룬 = 아직 남은 빛의 흔적."""
+    rng = random.Random(seed)
+    bm = bmesh.new()
+    # 0 ruin_block · 1 statue_stone · 2 ruin_dirt(마른 바닥) · 3 rune_glyph · 4 rune_faint · 5 rubble_stone · 6 rune_crack
+    ap, sides = 2.05, 8                       # 둘레 돌 가운데 선까지 거리(변 중점), 팔각
+    rim_r = ap / math.cos(math.pi / sides)    # 꼭짓점까지
+    edge = 2 * rim_r * math.sin(math.pi / sides)
+    gone = 2                                  # 빠진 칸(밖으로 쓰러짐)
+    low = 5                                   # 반쯤 내려앉은 칸
+    for k in range(sides):
+        a = math.tau * (k + 0.5) / sides      # 변 가운데 방향
+        d = Vector((math.cos(a), math.sin(a), 0))
+        rot = Matrix.Rotation(a, 4, "Z")
+        if k == gone:
+            # 쓰러진 둘레 돌: 바깥으로 넘어져 비스듬히 누움 + 깨진 조각 둘
+            c = d * (ap + 0.75)
+            C._blk(bm, rng, (c.x, c.y, 0.24), (0.5, edge * 0.85, 0.44), rot @ Matrix.Rotation(0.5, 4, "Y") @ Matrix.Rotation(0.15, 4, "Z"), 0)
+            for j in (-1, 1):
+                q = d * (ap + rng.uniform(0.1, 0.4)) + Vector((-d.y, d.x, 0)) * j * edge * 0.42
+                C._blk(bm, rng, (q.x, q.y, 0.08), (0.28, 0.32, 0.16), Matrix.Rotation(rng.uniform(0, 3), 4, "Z"), 5)
+            continue
+        drop = 0.18 if k == low else 0.0
+        tilt = Matrix.Rotation(0.12 if k == low else rng.uniform(-0.02, 0.02), 4, "Y")
+        c = d * ap
+        C._blk(bm, rng, (c.x, c.y, 0.28 - drop / 2), (0.48, edge + 0.04, 0.56 - drop), rot @ tilt, 0)      # 둘레 돌
+        cap = d * (ap + 0.02)
+        C._box(bm, (cap.x, cap.y, 0.6 - drop), (0.6, edge + 0.08, 0.09), rot @ tilt, 1, 0.015)         # 갓돌
+        # 갓돌 윗면 룬 물길 홈(가운데 줄) — 몇 칸은 막히고 끊김
+        if rng.random() < 0.75:
+            C._box(bm, (cap.x, cap.y, 0.647 - drop), (0.05, edge * rng.uniform(0.6, 0.9), 0.008), rot @ tilt, 3)
+    # 마른 바닥: 팔각 판(둘레 안쪽) + 금 + 말라붙은 흙 더께 + 떨어진 돌
+    floor = []
+    for k in range(sides):
+        a = math.tau * k / sides
+        floor.append(bm.verts.new((math.cos(a) * (rim_r - 0.15), math.sin(a) * (rim_r - 0.15), 0.03)))
+    f = bm.faces.new(floor)
+    f.material_index = 2
+    for _ in range(7):
+        a = rng.uniform(0, math.tau)
+        r0, r1 = rng.uniform(0.6, 0.8), rng.uniform(1.4, 1.75)
+        p0 = Vector((math.cos(a) * r0, math.sin(a) * r0, 0.035))
+        b = a + rng.uniform(-0.35, 0.35)
+        p1 = Vector((math.cos(b) * r1, math.sin(b) * r1, 0.035))
+        mid = (p0 + p1) / 2
+        C._box(bm, mid, ((p1 - p0).length, 0.016, 0.005), Matrix.Rotation(math.atan2(p1.y - p0.y, p1.x - p0.x), 4, "Z"), 6)
+    for _ in range(5):
+        a = rng.uniform(0, math.tau)
+        r = rng.uniform(0.75, 1.55)
+        C._blk(bm, rng, (math.cos(a) * r, math.sin(a) * r, 0.08), (rng.uniform(0.16, 0.3), rng.uniform(0.14, 0.24), 0.12),
+               Matrix.Rotation(rng.uniform(0, 3), 4, "Z"), 5)
+    # 가운데 룬 기둥: 팔각 받침 두 단 + 네모 기둥(위로 좁아짐) — 윗부분은 부러져 바닥에 누움
+    R._lathe(bm, [(0.1, 0.62), (0.32, 0.62), (0.32, 0.5), (0.5, 0.48)], 8, 1, 1, 1)
+    H = 1.55
+    col = []
+    for z, hw in ((0.5, 0.25), (H, 0.21)):
+        ring = [bm.verts.new((sx * hw, sy * hw, z)) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        col.append(ring)
+    jag = [H + 0.0, H - 0.22, H - 0.08, H + 0.1]
+    for i, v in enumerate(col[1]):
+        v.co.z = jag[i]
+    for k in range(4):
+        f = bm.faces.new((col[0][k], col[0][(k + 1) % 4], col[1][(k + 1) % 4], col[1][k]))
+        f.material_index = 1
+        f.smooth = False
+    f = bm.faces.new(col[1])
+    f.material_index = 1
+    # 앞면(-y)과 옆면(+x) 룬 획(희미한 빛): 줄기 + 위 Y 가지 + 가운데 심 + 한쪽 아래 가지
+    strokes = (((0, 0.72), (0, 1.28)), ((0, 1.12), (-0.08, 1.26)), ((0, 1.12), (0.08, 1.26)),
+               ((0, 0.92), (0.08, 0.84)), ((0, 0.86), (-0.07, 0.78)))
+    for face_rot, nrm in ((I, Vector((0, -1, 0))), (Matrix.Rotation(math.pi / 2, 4, "Z"), Vector((1, 0, 0)))):
+        for (x0, z0), (x1, z1) in strokes:
+            hw = 0.25 - (0.04 * ((z0 + z1) / 2 - 0.5) / (H - 0.5))
+            local = Vector(((x0 + x1) / 2, -hw - 0.004, (z0 + z1) / 2))
+            ln = math.hypot(x1 - x0, z1 - z0) + 0.014
+            m = face_rot @ Matrix.Translation(local) @ Matrix.Rotation(-math.atan2(z1 - z0, x1 - x0), 4, "Y")
+            C._box(bm, m.to_translation(), (ln, 0.012, 0.024), m.to_3x3().to_4x4(), 4)
+        _ = nrm
+    # 부러진 윗토막: 샘 바닥에 비스듬히 누움(뒤쪽, 카메라 반대편으로 쓰러짐)
+    top = Matrix.Translation((-0.35, 0.95, 0.36)) @ Matrix.Rotation(0.6, 4, "Z") @ Matrix.Rotation(1.25, 4, "X")
+    C._box(bm, top.to_translation(), (0.4, 0.4, 0.85), top.to_3x3().to_4x4(), 1, 0.03)
+    C._blk(bm, rng, (0.45, 0.62, 0.2), (0.3, 0.26, 0.18), Matrix.Rotation(0.8, 4, "Z"), 1)
+    return C._finish("rune_fountain", bm, ["ruin_block", "statue_stone", "ruin_dirt", "rune_glyph", "rune_faint",
+                                           "rubble_stone", "rune_crack"], 0.5)
+
+
 def makers(ruins_kit, camp_kit) -> dict:
     global R, C
     R = ruins_kit
@@ -301,4 +392,5 @@ def makers(ruins_kit, camp_kit) -> dict:
         "wayside_shrine": lambda: make_wayside_shrine(63),
         "banner_pole": lambda: make_banner_pole(64),
         "traveler_pack": lambda: make_traveler_pack(65),
+        "rune_fountain": lambda: make_rune_fountain(66),
     }
