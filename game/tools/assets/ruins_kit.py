@@ -50,6 +50,9 @@ MATS = {
     "tent_cloth": ((0.3, 0.28, 0.26), 0.0, 0.95),     # 야영지 천막 천(잿빛 거친 천)
     "tent_inner": ((0.05, 0.045, 0.04), 0.0, 1.0),    # 천막 안쪽(그늘진 천·깔개)
     "tent_rope": ((0.3, 0.28, 0.25), 0.0, 1.0),       # 밧줄
+    "tent_dirt": ((0.2, 0.18, 0.16), 0.0, 1.0),       # 흙 튄 천막 아랫단(g1.3.18)
+    "fur": ((0.16, 0.14, 0.13), 0.0, 1.0),            # 짐승 털가죽(천막 용마루에 걸침, g1.3.18)
+    "bone": ((0.5, 0.47, 0.41), 0.0, 0.7),            # 짐승 뼈(부적 장식, g1.3.18)
     "hide": ((0.42, 0.29, 0.2), 0.0, 0.95),           # 무두질한 가죽(천막·덮개·풀무) #6a4a34
     "plank": ((0.3, 0.24, 0.19), 0.0, 0.9),           # 켠 판자(지붕·윗벽·문) #4f3b2a
     "rune_ember": ((1.0, 0.55, 0.2), 0.0, 0.5),       # 룬 횃불 기둥의 빛나는 홈(게임: 빛나는 재질)
@@ -853,43 +856,56 @@ def make_tent(seed: int):
     """야영지 천막(3.2 × 2.6m, 높이 2.05m, 입구 = -y): 앞뒤 기둥 + 용마루, 기둥 사이로 처진 두 장의 천(아래 단은
     말뚝 사이가 들려 물결), 뒤 막이, 앞은 왼쪽 자락만 내리고 오른쪽은 말아 묶어 어두운 안이 보인다.
     밧줄 6가닥이 말뚝으로 당긴다. 천은 안팎 두 겹(안쪽은 어두운 천 — 열린 입구로 들여다보이는 곳).
-    천은 잿빛 거친 천(tent_cloth) — 불빛을 받으면 따뜻하게, 아니면 잿빛(아트 규칙 0장)."""
+    천은 잿빛 거친 천(tent_cloth) — 불빛을 받으면 따뜻하게, 아니면 잿빛(아트 규칙 0장).
+    g1.3.18: 밋밋한 판 두 장처럼 보이던 것 → 말뚝 쪽으로 당겨 생긴 세로 주름, 흙 튄 아랫단(tent_dirt),
+    덧댄 가죽 조각(hide), 용마루에 걸친 짐승 털가죽(fur, 끝이 들쭉날쭉), 아랫단을 누른 돌, 안에 말아 둔 깔개,
+    입구 용마루 끝에 매단 룬 부적(희미한 호박빛 — '룬의 힘으로 버티는 시대')."""
     rng = random.Random(seed)
     bm = bmesh.new()
     L, W, H = 3.2, 2.6, 2.05
-    ny, nz = 8, 4
+    ny, nz = 16, 6
     for y in (-L / 2, L / 2):
         _box_into(bm, (0, y, (H + 0.2) / 2), (0.075, 0.075, H + 0.2), Matrix.Identity(4), 1)
-    _box_into(bm, (0, 0, H + 0.03), (0.08, L + 0.4, 0.08), Matrix.Identity(4), 1)
+    _box_into(bm, (0, -0.1, H + 0.03), (0.08, L + 0.6, 0.08), Matrix.Identity(4), 1)   # 앞으로 0.4m 내민 용마루
+    ph = {-1: rng.uniform(0, math.tau), 1: rng.uniform(0, math.tau)}
 
-    def cloth(side: int, j: int, k: int) -> Vector:
-        tj, t = j / ny, k / nz
+    def surf(side: int, tj: float, t: float) -> Vector:
+        """천 겉면(흔들림 없는 매끈한 면) — 덧댄 조각·털가죽·돌이 여기에 붙는다."""
         ridge = H - 0.07 * math.sin(math.pi * tj)
         hem = 0.04 + 0.11 * abs(math.sin(2 * math.pi * tj))       # 말뚝(앞·가운데·뒤) 사이가 들린다
         belly = 0.08 * math.sin(math.pi * t) * math.sin(math.pi * tj)  # 기둥 사이 천이 안으로 처진다
-        x = side * (W / 2) * t - side * belly * 0.7
-        z = ridge * (1 - t) + hem * t - belly * 0.6
-        if 0 < k < nz and 0 < j < ny:
-            x += side * rng.uniform(-0.012, 0.012)
-            z += rng.uniform(-0.01, 0.01)
+        # 세로 주름: 말뚝이 당기는 아랫단 쪽으로 갈수록 깊다(한 칸 사이 4번 접힘)
+        fold = 0.05 * t ** 1.3 * math.sin(2 * math.pi * tj * 4 + ph[side]) * (0.55 + 0.45 * abs(math.sin(2 * math.pi * tj)))
+        x = side * (W / 2) * t - side * belly * 0.7 + side * fold
+        z = ridge * (1 - t) + hem * t - belly * 0.6 + fold * 0.25
         return Vector((x, -L / 2 + L * tj, z))
 
+    def cloth(side: int, j: int, k: int) -> Vector:
+        p = surf(side, j / ny, k / nz)
+        if 0 < k < nz and 0 < j < ny:
+            p.x += side * rng.uniform(-0.008, 0.008)
+            p.z += rng.uniform(-0.008, 0.008)
+        return p
+
+    outers = {}
     for side in (-1, 1):
         grid = [[cloth(side, j, k) for k in range(nz + 1)] for j in range(ny + 1)]
         outer = [[bm.verts.new(p) for p in row] for row in grid]
         inner = [[bm.verts.new(p - Vector((side * 0.02, 0, 0.014))) for p in row] for row in grid]
+        outers[side] = grid
         out = Vector((side, 0, 1.2)).normalized()
         for j in range(ny):
             for k in range(nz):
-                _face_out(bm, (outer[j][k], outer[j + 1][k], outer[j + 1][k + 1], outer[j][k + 1]), out, 0)
+                mat = 5 if k == nz - 1 else 0          # 맨 아랫단 = 흙 튄 천
+                _face_out(bm, (outer[j][k], outer[j + 1][k], outer[j + 1][k + 1], outer[j][k + 1]), out, mat)
                 _face_out(bm, (inner[j][k], inner[j + 1][k], inner[j + 1][k + 1], inner[j][k + 1]), -out, 2)
         # 아래 단 두께(안팎을 잇는 좁은 띠)
         for j in range(ny):
-            _face_out(bm, (outer[j][nz], outer[j + 1][nz], inner[j + 1][nz], inner[j][nz]), Vector((0, 0, -1)), 0)
+            _face_out(bm, (outer[j][nz], outer[j + 1][nz], inner[j + 1][nz], inner[j][nz]), Vector((0, 0, -1)), 5)
 
     def gable(y: float, out_y: float, half: str) -> None:
-        """앞·뒤 막이(삼각). half = 'both' | 'left'. 가운데가 살짝 안으로 처진다. 안팎 두 겹."""
-        rows, cols = 3, 4
+        """앞·뒤 막이(삼각). half = 'both' | 'left'. 가운데가 살짝 안으로 처진다. 안팎 두 겹. 아랫단은 흙 튄 천."""
+        rows, cols = 4, 6
         for mat, off, face in ((0, 0.0, out_y), (2, -0.02 * out_y, -out_y)):
             apex = bm.verts.new((0.0, y + off, H))
             pts = [[apex] * (cols + 1)]
@@ -905,12 +921,13 @@ def make_tent(seed: int):
                     row.append(bm.verts.new((xl + (xr - xl) * u, y + off - out_y * sag, z)))
                 pts.append(row)
             for r in range(rows):
+                m = 5 if (mat == 0 and r == rows - 1) else mat
                 for c in range(cols):
                     if r == 0:
                         vs = (apex, pts[1][c], pts[1][c + 1])
                     else:
                         vs = (pts[r][c], pts[r][c + 1], pts[r + 1][c + 1], pts[r + 1][c])
-                    _face_out(bm, vs, Vector((0, face, 0)), mat)
+                    _face_out(bm, vs, Vector((0, face, 0)), m)
         if half == "left":
             # 내린 자락 끝(가운데 세로 단)을 굵은 띠로
             _rod(bm, Vector((0.0, y - 0.01 * out_y, H - 0.05)), Vector((-0.02, y - 0.01 * out_y, 0.06)), 0.035, 0)
@@ -927,27 +944,87 @@ def make_tent(seed: int):
         d = (bot - top).normalized()
         nrm = d.cross(Vector((0, 1, 0))).normalized()
         _rod(bm, q + nrm * 0.1 + Vector((0, -0.02, 0)), q - nrm * 0.1 + Vector((0, -0.02, 0)), 0.02, 3)
-    # 안 바닥(깔개): 열린 입구로 보이는 어두운 바닥
+    # 안 바닥(깔개): 열린 입구로 보이는 어두운 바닥 + 입구 안쪽에 말아 둔 털 깔개
     fl = [bm.verts.new(p) for p in ((-W / 2 + 0.1, -L / 2 + 0.05, 0.02), (W / 2 - 0.1, -L / 2 + 0.05, 0.02),
                                      (W / 2 - 0.1, L / 2 - 0.05, 0.02), (-W / 2 + 0.1, L / 2 - 0.05, 0.02))]
     _face_out(bm, fl, Vector((0, 0, 1)), 2)
+    roll = [Vector((0.05 + 0.9 * i / 5, -L / 2 + 0.55 + 0.05 * math.sin(i), 0.13)) for i in range(6)]
+    _tube_line(bm, roll, [0.1, 0.12, 0.125, 0.125, 0.12, 0.1], 7, 6)
+    _rod(bm, roll[2] + Vector((0, -0.13, 0.0)), roll[2] + Vector((0, 0.13, 0.0)), 0.02, 3)
+
+    def patch(side: int, j0: float, k0: float, dj: float, dk: float, lift: float) -> None:
+        """덧댄 가죽 조각: 천 겉면을 따라 휜 네모(바깥으로 살짝 띄운다)."""
+        out = Vector((side, 0, 1.2)).normalized()
+        n_j, n_k = 3, 2
+        vs = [[bm.verts.new(surf(side, (j0 + dj * a / n_j) / ny, (k0 + dk * b / n_k) / nz) + out * lift)
+               for b in range(n_k + 1)] for a in range(n_j + 1)]
+        for a in range(n_j):
+            for b in range(n_k):
+                _face_out(bm, (vs[a][b], vs[a + 1][b], vs[a + 1][b + 1], vs[a][b + 1]), out, 4)
+
+    for side in (-1, 1):
+        for _ in range(2):
+            patch(side, rng.uniform(1.0, ny - 4.0), rng.uniform(1.2, 3.0), rng.uniform(1.6, 2.6), rng.uniform(0.9, 1.4),
+                  0.026)
+    # 용마루에 걸친 짐승 털가죽: 한쪽은 길게, 한쪽은 짧게 흘러내리고 끝이 들쭉날쭉
+    j_a, j_b = 0.52, 0.86
+    reach = {-1: 0.42, 1: 0.3}
+    cols, rows = 7, 10
+    fur = []
+    for ci in range(cols + 1):
+        tj = j_a + (j_b - j_a) * ci / cols
+        row = []
+        for ri in range(rows + 1):
+            u = -1 + 2 * ri / rows
+            side = -1 if u < 0 else 1
+            rag = 0.0
+            if ri in (0, rows):
+                rag = rng.uniform(-0.06, 0.06)
+            t = max(0.0, abs(u) * (reach[side] + rag))
+            p = surf(side, tj, t) + Vector((side * 0.045 * min(1.0, t * 6), 0, 0.055 + 0.01 * noise.noise(Vector((tj * 9, u * 5, 0.3)))))
+            if ci in (0, cols):
+                p.y += rng.uniform(-0.05, 0.05)
+            row.append(bm.verts.new(p))
+        fur.append(row)
+    for ci in range(cols):
+        for ri in range(rows):
+            _face_out(bm, (fur[ci][ri], fur[ci + 1][ri], fur[ci + 1][ri + 1], fur[ci][ri + 1]), Vector((0, 0, 1)), 6)
+    # 아랫단을 누른 돌(바람에 들리지 않게)
+    for side in (-1, 1):
+        for tj in (0.18, 0.38, 0.64, 0.83):
+            tj += rng.uniform(-0.04, 0.04)
+            p = surf(side, tj, 1.0)
+            before = set(bm.faces)
+            _rock(bm, rng, Vector((p.x + side * 0.1, p.y, 0.07)),
+                  Vector((rng.uniform(0.3, 0.4), rng.uniform(0.26, 0.36), rng.uniform(0.18, 0.24))),
+                  Matrix.Rotation(rng.uniform(0, math.tau), 4, "Z"))
+            for f in set(bm.faces) - before:
+                f.material_index = 7
     # 밧줄 + 말뚝
-    ropes = [(Vector((0, -L / 2, H + 0.16)), Vector((0, -L / 2 - 1.15, 0.03))),
+    ropes = [(Vector((0, -L / 2 - 0.3, H + 0.1)), Vector((0, -L / 2 - 1.25, 0.03))),
              (Vector((0, L / 2, H + 0.16)), Vector((0, L / 2 + 1.15, 0.03)))]
     for side in (-1, 1):
         for yy in (-L / 4, L / 4):
-            ropes.append((cloth(side, 2 if yy < 0 else 6, 2) + Vector((side * 0.02, 0, 0)),
+            ropes.append((surf(side, 0.125 if yy < 0 else 0.875, 1 / 3) + Vector((side * 0.02, 0, 0)),
                           Vector((side * (W / 2 + 0.85), yy * 1.15, 0.03))))
     for p0, p1 in ropes:
         _rod(bm, p0, p1, 0.022, 3)
         tilt = Matrix.Rotation(rng.uniform(-0.25, 0.25), 4, "X") @ Matrix.Rotation(rng.uniform(-0.25, 0.25), 4, "Y")
         _box_into(bm, (p1.x, p1.y, 0.08), (0.05, 0.05, 0.26), tilt, 1)
+    # 입구 용마루 끝의 룬 부적: 끈에 매단 새긴 돌 조각(희미한 호박빛) + 아래 짐승 뼈 두 개
+    tip = Vector((0.0, -L / 2 - 0.36, H - 0.01))
+    charm = tip + Vector((0, 0, -0.42))
+    _rod(bm, tip, charm + Vector((0, 0, 0.05)), 0.012, 3)
+    _box_into(bm, charm, (0.075, 0.03, 0.11), Matrix.Rotation(0.15, 4, "Z"), 8, bevel=0.01)
+    for dx in (-0.035, 0.035):
+        _rod(bm, charm + Vector((dx * 0.5, 0, -0.05)), charm + Vector((dx, -0.01, -0.2)), 0.018, 9)
     o = _link("camp_tent", bm)
-    for m in ("tent_cloth", "ruin_wood", "tent_inner", "tent_rope"):
+    for m in ("tent_cloth", "ruin_wood", "tent_inner", "tent_rope", "hide", "tent_dirt", "fur", "rubble_stone",
+              "rune_faint", "bone"):
         o.data.materials.append(M[m])
     _cube_uv(o, 0.6)
     for p in o.data.polygons:
-        p.use_smooth = p.material_index == 0
+        p.use_smooth = p.material_index in (0, 4, 5, 6)
     return o
 
 
