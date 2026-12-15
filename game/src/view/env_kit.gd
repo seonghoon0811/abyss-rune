@@ -48,7 +48,7 @@ const MATS := {
 	"rune_faint": {"color": Color(0.16, 0.09, 0.05), "emit": Color(1.0, 0.5, 0.16), "energy": 0.85},
 	"window_glow": {"color": Color(0.22, 0.12, 0.05), "emit": Color(1.0, 0.52, 0.2), "energy": 0.75},   # g1.3.3: 하얗게 뜨던 창 → 안쪽 불빛처럼 낮게
 	# 묘역 던전(tools/assets/crypt_kit.py, g1.3.2): 밀랍 초 + 촛불 끝(#ffcf7a)
-	"wax": {"color": Color(0.5, 0.46, 0.39), "rough": 0.6},
+	"wax": {"color": Color(0.5, 0.46, 0.39), "rough": 0.6, "emit": Color(1.0, 0.62, 0.32), "energy": 0.14},   # g1.3.5: 불빛을 머금은 초(어둠 속에서도 초 모양이 읽히게)
 	"candle_flame": {"color": Color(0.5, 0.4, 0.24), "emit": Color(1.0, 0.81, 0.48), "energy": 3.0},
 }
 
@@ -196,6 +196,10 @@ func named(mat_name: String) -> Material:
 			sm.emission = d["emit"]
 			sm.emission_energy_multiplier = float(d.get("energy", 1.0))
 		m = sm
+	# 이름표: 모델 메시는 지도마다 같이 쓰는 자원이라 먼저 지은 지도의 재질이 붙어 있다.
+	# 이름이 있어야 다음 지도의 EnvKit도 알아보고(scene) 자기 재질로 바꾼다 — g1.3.5 제단 룬 색 버그.
+	if m.resource_name == "":
+		m.resource_name = mat_name
 	_named[mat_name] = m
 	return m
 

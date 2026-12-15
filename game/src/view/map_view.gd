@@ -31,6 +31,8 @@ const LAMP_LIGHT := Color(1.0, 0.74, 0.46)              ## 룬 등불 빛(안전
 const LANTERN_AT := Vector3(0.64, 1.9, 0.0)              ## 룬 등불 모델 속 등 자리(camp_kit.LANTERN_AT)
 ## 땅에 붙은 낮은 것: 그림자를 그려도 거의 안 보여서 그림자 그리기에서 뺀다(그림자 비용 약 10%).
 var npcs: Array[CharacterModel] = []   ## 야영지 사람들(tick_npcs가 거리로 켜고 끔)
+var _pools: Array[Vector4] = []   ## 빛 웅덩이(x, z, 반지름, 세기) — 지도를 다 지은 뒤 한 번에 그린다(_build_pools)
+const POOL_SHADER: Shader = preload("res://src/view/shaders/light_pool.gdshader")
 const NO_SHADOW := ["rubble_a", "rubble_b", "curb_stones", "ruin_beam", "ruin_wall_low", "flagstones", "grass_tuft",
 	"grass_short", "log_bench", "grave_mound", "crypt_candles", "dirt_heap", "grave_slab"]
 
@@ -90,8 +92,10 @@ func build(m: MapDef, grid: NavGrid) -> void:
 		_build_scatter()
 		if map.kind == "dungeon":
 			_build_crypt_edges()
+			_build_crypt_floor()
 	_build_landmarks()
 	_build_markers()
+	_build_pools()
 	_build_dark()
 	_flush_batches()
 
@@ -740,7 +744,8 @@ func _grave_group(c: Vector2, r: float) -> void:
 	_place_batch("grave_slab", head, 0.0, _vr.randf_range(0.95, 1.2), yaw - PI * 0.5 + _vr.randf_range(-0.3, 0.3), -0.08)
 	if _vr.randf() < 0.75:
 		var foot := c - along * r * 0.9 + along.orthogonal() * _vr.randf_range(-0.4, 0.4)
-		_place_batch("crypt_candles", foot, 0.0, 0.45, _vr.randf_range(0, TAU), -0.02)
+		_place_batch("crypt_candles", foot, 0.0, 0.52, _vr.randf_range(0, TAU), -0.02)
+		_pools.append(Vector4(foot.x, foot.y, 2.6, 1.0))
 
 
 ## 묘역 벽 밑(g1.3.2, 성훈 님 12-16 「던전에도 무너진 벽이나 흙더미」): 걷는 곳 가장자리를 1.5m 간격으로 훑어
@@ -809,10 +814,74 @@ func _build_crypt_edges() -> void:
 				var q := p + n_out * 0.35 + side * (float(k) - 0.5) * 1.1
 				_place_batch("grave_slab", q, 0.0, _vr.randf_range(0.85, 1.15), face_yaw + _vr.randf_range(-0.25, 0.25), -0.08)
 			if _vr.randf() < 0.6:
-				_place_batch("crypt_candles", p + inward * 0.5, 0.0, 0.42, _vr.randf_range(0, TAU), -0.02)
+				_place_batch("crypt_candles", p + inward * 0.5, 0.0, 0.5, _vr.randf_range(0, TAU), -0.02)
+				var cp := p + inward * 0.5
+				_pools.append(Vector4(cp.x, cp.y, 2.4, 0.9))
 
 
 ## 표식(입구·출구·쉼터·보스 자리) 둘레는 비워 둔다.
+## 묘역 바닥(g1.3.5): 방 벽에서 2~3.5m 안쪽에 바닥 묘석(바닥에 박힌 납작한 비석) 줄 2~4장 + 벽 쪽 머리맡 촛불·빛 웅덩이.
+## 디아블로4 지하 묘지의 바닥 묘석 줄 — 밟고 지나갈 수 있는 높이(5cm)라 길 찾기·전투 공간은 그대로.
+## 묘석 = ledger_stone 모델(crypt_kit: 새긴 테두리·룬·비문·깨진 모서리) — 다른 꾸밈과 같은 MultiMesh 묶음.
+func _build_crypt_floor() -> void:
+	var dirs: Array[Vector2] = []
+	for k in 12:
+		dirs.append(Vector2.from_angle(TAU * k / 12.0))
+	var spots: Array[Array] = []
+	var box := map.bounds
+	var y := box.position.y
+	while y < box.end.y:
+		var x := box.position.x
+		while x < box.end.x:
+			var p := Vector2(x, y)
+			if nav.walkable(p):
+				var ok := true
+				for d in dirs:
+					if not nav.walkable(p + d * 1.9):
+						ok = false
+						break
+				if ok:
+					var out := Vector2.ZERO
+					for d in dirs:
+						if not _in_areas(p + d * 3.6):
+							out += d
+					if out.length_squared() > 0.01:
+						spots.append([p, out.normalized()])
+			x += 2.0
+		y += 2.0
+	for i in range(spots.size() - 1, 0, -1):
+		var j := _vr.randi() % (i + 1)
+		var t: Array = spots[i]
+		spots[i] = spots[j]
+		spots[j] = t
+	for sp: Array in spots:
+		var p: Vector2 = sp[0]
+		var out: Vector2 = sp[1]
+		if _near_marker(p, 6.0) or _near_landmark(p, 6.5) or not _claim("ledger", p, 6.0):
+			continue
+		var tan := out.orthogonal()
+		var n := _vr.randi_range(2, 4)
+		var yaw := atan2(out.x, out.y)   # 판의 긴 쪽(+z)이 벽을 향하게
+		for k in n:
+			var q := p + tan * (float(k) - float(n - 1) * 0.5) * 1.2 + out * _vr.randf_range(-0.12, 0.12)
+			if not nav.walkable(q) or not nav.walkable(q + out * 1.0) or not nav.walkable(q - out * 1.0):
+				continue
+			# 깨진 모서리가 판마다 다른 쪽에 오도록 가끔 뒤집는다(PI)
+			var flip := PI if _vr.randf() < 0.5 else 0.0
+			_place_batch("ledger_stone", q, 1.95, -1.0, yaw + flip + _vr.randf_range(-0.05, 0.05), -0.035, false)
+		var head := p + out * 1.45
+		if nav.walkable(head) and _vr.randf() < 0.8:
+			_place_batch("crypt_candles", head, 0.0, 0.5, _vr.randf_range(0, TAU), -0.02)
+			_pools.append(Vector4(head.x, head.y, 2.7, 1.0))
+
+
+func _near_landmark(p: Vector2, r: float) -> bool:
+	for lm in map.landmarks:
+		if Vector2(float(lm["at"][0]), float(lm["at"][1])).distance_squared_to(p) < r * r:
+			return true
+	return false
+
+
 func _near_marker(p: Vector2, r: float) -> bool:
 	for mk in map.markers:
 		if MapDef.marker_pos(mk).distance_squared_to(p) < r * r:
@@ -1133,6 +1202,30 @@ func _npc(pr: Dictionary) -> void:
 	npcs.append(cm)
 
 
+## 빛 웅덩이(g1.3.5): 모든 웅덩이를 판 하나(MultiMesh) — 그리기 호출 1번.
+func _build_pools() -> void:
+	if _pools.is_empty():
+		return
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(2, 2)
+	mm.mesh = pm
+	mm.instance_count = _pools.size()
+	for i in _pools.size():
+		var v := _pools[i]
+		mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3(v.z, 1, v.z)), Vector3(v.x, 0.05, v.y)))
+		mm.set_instance_custom_data(i, Color(_vr.randf(), absf(v.w), 1.0 if v.w < 0.0 else 0.0, 0))
+	var mat := ShaderMaterial.new()
+	mat.shader = POOL_SHADER
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+
+
 ## 사람들은 가까이(36m) 있을 때만 움직이고 그린다(멀면 동작 계산도 멈춤).
 func tick_npcs(focus: Vector3) -> void:
 	for cm in npcs:
@@ -1291,13 +1384,41 @@ func _build_landmarks() -> void:
 				root.add_child(_embers(Vector3(0, h * 0.9, 0), r2 * 0.5, 30, h * 1.6))
 				root.add_child(_smoke(Vector3(0, h * 1.6, 0), r2 * 0.4, 6))
 				_light(root, Vector3(0, h * 1.4, 0), Color(1.0, 0.55, 0.2), 1.8, maxf(r2 * 6.0, 9.0), true)
+				if map.kind == "dungeon":
+					_pools.append(Vector4(at.x, at.y, r2 * 4.5, 1.2))
 			"altar":
+				# 심연 제단(g1.3.5): 팔각 세 단 + 가운데 큰 룬 선돌(뒤틀린 룬 — 탁한 자주 #9a5a86, 아트 규칙 0-4)
+				# + 네 모서리 촛불 무리 + 제단 밑 자줏빛 번짐. 예전 둥근 판 + 보라 원판은 "현대 무대" 같았음
 				var r3 := float(lm.get("r", 2.0))
-				root.add_child(_mesh(_cyl(r3, r3 * 1.1, h * 0.5), kit.wall("floor", Color(0.55, 0.55, 0.62)), Vector3(0, h * 0.25, 0)))
-				var rune := _mesh(_cyl(r3 * 0.6, r3 * 0.6, 0.1), _plain(Color(0.5, 0.35, 0.9), 0.5), Vector3(0, h * 0.5 + 0.06, 0))
-				_glow(rune, Color(0.45, 0.3, 1.0), 2.0)
-				root.add_child(rune)
-				_light(root, Vector3(0, h + 1.0, 0), Color(0.55, 0.4, 1.0), 1.6, 12.0, false)
+				var stone_m := kit.wall("floor", Color(0.5, 0.49, 0.5))
+				var steps := [[r3 * 1.1, 0.22], [r3 * 0.86, 0.22], [r3 * 0.6, 0.26]]   # 맨 아래 단 = 막힌 반지름(밟고 올라가 발이 묻히지 않게)
+				var y0 := 0.0
+				for st: Array in steps:
+					var c := _cyl(float(st[0]) * 0.96, float(st[0]), float(st[1]))
+					c.radial_segments = 8
+					var m := _mesh(c, stone_m, Vector3(0, y0 + float(st[1]) * 0.5, 0))
+					m.rotation.y = PI / 8.0
+					root.add_child(m)
+					y0 += float(st[1])
+				var menhir := _model_node("rune_menhir", Vector2.ZERO, -1.0, 2.7, deg_to_rad(45.0), y0 - 0.05)
+				root.add_child(menhir)
+				var twisted := StandardMaterial3D.new()
+				twisted.albedo_color = Color(0.2, 0.1, 0.16)
+				twisted.emission_enabled = true
+				twisted.emission = Color(0.62, 0.36, 0.55)
+				twisted.emission_energy_multiplier = 1.3   # 탁한 자주(#9a5a86 계열)가 하얗게 뜨지 않게
+				for c2: Node in menhir.find_children("*", "MeshInstance3D", true, false):
+					var mi2 := c2 as MeshInstance3D
+					for i in mi2.mesh.get_surface_count():
+						if mi2.mesh.surface_get_material(i) == kit.named("rune_faint"):
+							mi2.set_surface_override_material(i, twisted)
+				for k in 4:
+					var a := TAU * (float(k) + 0.5) / 4.0
+					var cp := at + Vector2(cos(a), sin(a)) * r3 * 1.6
+					_place_batch("crypt_candles", cp, 0.0, 0.5, _vr.randf_range(0, TAU), -0.02)
+					_pools.append(Vector4(cp.x, cp.y, 2.8, 1.0))
+				_pools.append(Vector4(at.x, at.y, r3 * 2.6, -0.9))   # 음수 = 자줏빛 번짐(_build_pools)
+				_light(root, Vector3(0, h + 1.2, 0), Color(0.62, 0.38, 0.56), 1.4, 12.0, false)
 
 
 ## 잿불 야영지 문(바이블 3-2: 폐허 자재로 지은 요새): 열린 나무 망루 문 + 양옆 횃불 + 들보에 매단 룬 등불.

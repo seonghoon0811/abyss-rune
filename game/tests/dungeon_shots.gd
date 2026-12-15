@@ -56,6 +56,11 @@ func _run() -> void:
 	await _shot("07_rest_to_boss")
 	await _place(boss + Vector2(0, 8), boss)
 	await _shot("08_boss_room")
+	for lm: Dictionary in dm.landmarks:
+		if str(lm.get("look", "")) == "altar":
+			var at := Vector2(float(lm["at"][0]), float(lm["at"][1]))
+			await _place(at + Vector2(3.2, 3.2), at)   # 화면 아래 = 지도 (+1, +1) → 제단이 주인공 위쪽에 보인다
+			await _shot("10_boss_altar")
 	var far := dm.spawn
 	for s in dm.areas:
 		if s.bbox.get_center().distance_to(dm.spawn) > far.distance_to(dm.spawn) and s.id.contains("room"):

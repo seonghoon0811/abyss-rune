@@ -199,7 +199,7 @@ RUINS = {"ruin_wall_tall": 1600, "ruin_wall_half": 1600, "ruin_wall_low": 1200, 
          "log_bench": 300, "flagstones": 600, "grass_tuft": 120, "grass_short": 100,
          # 묘역 던전 꾸밈(crypt_kit.py, g1.3.2)
          "grave_slab": 300, "grave_mound": 700, "crypt_candles": 700, "sarcophagus": 600, "broken_column": 900,
-         "dirt_heap": 1800, "wall_slump": 2400, "column_stub": 500}
+         "dirt_heap": 1800, "wall_slump": 2400, "column_stub": 500, "ledger_stone": 600}
 
 # 바닥·벽 질감(1k): 게임 안 이름 → (저장소, 폴더)
 TEXTURES = {
