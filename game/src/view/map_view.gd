@@ -31,7 +31,7 @@ const LAMP_LIGHT := Color(1.0, 0.74, 0.46)              ## 룬 등불 빛(안전
 const LANTERN_AT := Vector3(0.64, 1.9, 0.0)              ## 룬 등불 모델 속 등 자리(camp_kit.LANTERN_AT)
 ## 땅에 붙은 낮은 것: 그림자를 그려도 거의 안 보여서 그림자 그리기에서 뺀다(그림자 비용 약 10%).
 const NO_SHADOW := ["rubble_a", "rubble_b", "curb_stones", "ruin_beam", "ruin_wall_low", "flagstones", "grass_tuft",
-	"grass_short", "log_bench"]
+	"grass_short", "log_bench", "grave_mound", "crypt_candles", "dirt_heap", "grave_slab"]
 
 ## 큰길 길가 돌·소품을 놓나(측정용 스위치: tests/perf.gd --mode=noprops).
 static var dressing := true
@@ -87,6 +87,8 @@ func build(m: MapDef, grid: NavGrid) -> void:
 		_build_roads()
 		_build_props()
 		_build_scatter()
+		if map.kind == "dungeon":
+			_build_crypt_edges()
 	_build_landmarks()
 	_build_markers()
 	_build_dark()
@@ -678,8 +680,21 @@ func _block_node(b: MapShape) -> Node3D:
 			var model: String = ["rock_dark_a", "rock_dark_b", "boulder_big"][_vr.randi() % 3]
 			return _model_node(model, b.center, b.r * 2.2, h, _vr.randf_range(0, TAU), -0.1)
 		"bones":
+			if map.kind == "dungeon":
+				_grave_group(b.center, b.r)
+				return null
 			return _model_node("rock_grey", b.center, b.r * 2.0, h * 0.8, _vr.randf_range(0, TAU), -0.05)
 		"pillar":
+			if map.kind == "dungeon":
+				# 묘역(g1.3.2): 부러진 돌기둥 + 쓰러진 토막(무너진 묘역 컨셉) — 막힌 원 안에 들어가게
+				if b.r <= 1.6:
+					_place_batch("column_stub", b.center, b.r * 2.05, -1.0, _vr.randf_range(0, TAU), -0.04)
+					return null
+				# 대회랑 가운데 큰 기둥: 높은 돌기둥 그대로 + 밑동에 무너져 내린 돌·흙
+				for k in 4:
+					var a := TAU * k / 4.0 + _vr.randf_range(-0.4, 0.4)
+					_place_batch("rubble_a", b.center + Vector2.from_angle(a) * b.r * 1.05, _vr.randf_range(3.2, 4.2), -1.0,
+						a + PI * 0.5, -0.1)
 			return _mesh(_cyl(b.r, b.r * 1.1, h), kit.wall("stone", Color(0.62, 0.62, 0.66)), _v3(b.center) + Vector3(0, h * 0.5, 0))
 		"ruin":
 			_ruin_run(b, h, 0.85, false)
@@ -692,7 +707,16 @@ func _block_node(b: MapShape) -> Node3D:
 			return null
 		"prop", "marker":
 			return null   # 소품 자리(_build_props가 그림) · 표식 자리(쉼터 모닥불 — _build_markers가 그림)
-		"wall", "fence", "coffin":
+		"coffin":
+			if map.kind == "dungeon":
+				var csize := b.rmax - b.rmin
+				_place_batch("sarcophagus", (b.rmin + b.rmax) * 0.5, maxf(csize.x, csize.y) * 0.95, -1.0,
+					0.0 if csize.x >= csize.y else PI * 0.5, -0.03)
+				return null
+			var size_c := Vector3(b.rmax.x - b.rmin.x, h, b.rmax.y - b.rmin.y)
+			var mid_c := (b.rmin + b.rmax) * 0.5
+			return _mesh(_box(size_c), kit.wall("floor", Color(0.5, 0.5, 0.55)), Vector3(mid_c.x, h * 0.5, mid_c.y))
+		"wall", "fence":
 			var size := Vector3(b.rmax.x - b.rmin.x, h, b.rmax.y - b.rmin.y)
 			var mid := (b.rmin + b.rmax) * 0.5
 			var mat: Material = kit.wall("stone", Color(0.7, 0.68, 0.66))
@@ -704,6 +728,97 @@ func _block_node(b: MapShape) -> Node3D:
 	if b.kind == MapShape.Kind.CIRCLE:
 		return _mesh(_cyl(b.r, b.r, h), kit.wall(), _v3(b.center) + Vector3(0, h * 0.5, 0))
 	return null
+
+
+## 묘 한 자리(막힌 원 반지름 r): 흙 봉분 + 머리맡 기운 묘비 + 발치 촛불 무리(#ffcf7a 빛 재질 — 불빛 수는 늘리지 않음).
+func _grave_group(c: Vector2, r: float) -> void:
+	var yaw := _vr.randf_range(0, TAU)
+	var along := Vector2(cos(yaw), -sin(yaw))   # 모델 x축(봉분 긴 쪽)의 지도 방향
+	_place_batch("grave_mound", c, r * 1.9, -1.0, yaw, -0.06)
+	var head := c + along * r * 0.95
+	_place_batch("grave_slab", head, 0.0, _vr.randf_range(0.95, 1.2), yaw - PI * 0.5 + _vr.randf_range(-0.3, 0.3), -0.08)
+	if _vr.randf() < 0.75:
+		var foot := c - along * r * 0.9 + along.orthogonal() * _vr.randf_range(-0.4, 0.4)
+		_place_batch("crypt_candles", foot, 0.0, 0.45, _vr.randf_range(0, TAU), -0.02)
+
+
+## 묘역 벽 밑(g1.3.2, 성훈 님 12-16 「던전에도 무너진 벽이나 흙더미」): 걷는 곳 가장자리를 1.5m 간격으로 훑어
+## 벽에서 쏟아진 흙더미·돌무더기·기울어 떨어진 벽 덩어리·부러진 기둥·묘비를 벽에 붙여 놓는다.
+## 벽과 바닥이 만나는 한 줄(선처럼 보이던 이음매)을 덮고 벽 윗선을 들쭉날쭉하게 깬다. 걷는 곳 안으로는 1m 남짓만 나온다.
+## 카메라 쪽 벽(낮은 벽)에는 낮은 것만(흙더미·돌무더기) — 키 큰 것이 캐릭터를 가리지 않게.
+func _build_crypt_edges() -> void:
+	var cands: Array[Array] = []
+	var box := map.bounds
+	var step := 1.5
+	var dirs: Array[Vector2] = []
+	for k in 12:
+		dirs.append(Vector2.from_angle(TAU * k / 12.0))
+	var y := box.position.y
+	while y < box.end.y:
+		var x := box.position.x
+		while x < box.end.x:
+			var p := Vector2(x, y)
+			if _in_areas(p):
+				var out := Vector2.ZERO
+				for d in dirs:
+					if not _in_areas(p + d * 1.6):
+						out += d
+				if out.length_squared() > 0.01:
+					cands.append([p, out.normalized()])
+			x += step
+		y += step
+	# 고르게 섞어(지도마다 같은 순서) 간격을 두고 놓는다
+	for i in range(cands.size() - 1, 0, -1):
+		var j := _vr.randi() % (i + 1)
+		var t: Array = cands[i]
+		cands[i] = cands[j]
+		cands[j] = t
+	for c: Array in cands:
+		var p: Vector2 = c[0]
+		var n_out: Vector2 = c[1]
+		if _near_marker(p, 5.0):
+			continue
+		if not _claim("crypt_edge", p, 3.4):
+			continue
+		var cam_side := n_out.dot(cam_dir) > 0.35   # 이 벽이 카메라 쪽(낮은 벽)
+		var inward := -n_out
+		var face_yaw := atan2(inward.x, inward.y)   # 모델 앞(+z)이 방 안쪽을 보게
+		var roll := _vr.randf()
+		# 크기(wid)는 모델 전체 폭: 흙더미 모델은 지름 6.4m·높이 1.4m, 돌무더기는 3.5m·1.1m
+		var along := face_yaw + PI * 0.5   # 벽을 따라 길게
+		if cam_side:
+			if roll < 0.55:
+				_place_batch("dirt_heap", p + n_out * 0.6, 0.0, _vr.randf_range(0.6, 0.85), along + _vr.randf_range(-0.3, 0.3), -0.12)
+			elif roll < 0.85:
+				_place_batch("rubble_a", p + n_out * 0.4, 0.0, _vr.randf_range(0.6, 0.8), along, -0.05)
+			continue
+		if roll < 0.32:
+			_place_batch("dirt_heap", p + n_out * 0.5, 0.0, _vr.randf_range(1.0, 1.5), along + _vr.randf_range(-0.3, 0.3), -0.12)
+		elif roll < 0.54:
+			_place_batch("wall_slump", p + n_out * 0.15, _vr.randf_range(2.6, 3.2), -1.0, face_yaw + _vr.randf_range(-0.25, 0.25), -0.05)
+		elif roll < 0.72:
+			_place_batch("rubble_b" if _vr.randf() < 0.5 else "rubble_a", p + n_out * 0.35, 0.0, _vr.randf_range(0.8, 1.1),
+				along + _vr.randf_range(-0.3, 0.3), -0.05)
+		elif roll < 0.8:
+			_place_batch("broken_column", p, _vr.randf_range(2.4, 2.8), -1.0, _vr.randf_range(0, TAU), -0.04)
+		elif roll < 0.95:
+			# 벽에 붙여 세운 묘비 둘 + 촛불
+			var side := inward.orthogonal()
+			for k in 2:
+				var q := p + n_out * 0.35 + side * (float(k) - 0.5) * 1.1
+				_place_batch("grave_slab", q, 0.0, _vr.randf_range(0.85, 1.15), face_yaw + _vr.randf_range(-0.25, 0.25), -0.08)
+			if _vr.randf() < 0.6:
+				_place_batch("crypt_candles", p + inward * 0.5, 0.0, 0.42, _vr.randf_range(0, TAU), -0.02)
+
+
+## 표식(입구·출구·쉼터·보스 자리) 둘레는 비워 둔다.
+func _near_marker(p: Vector2, r: float) -> bool:
+	for mk in map.markers:
+		if MapDef.marker_pos(mk).distance_squared_to(p) < r * r:
+			return true
+	if map.spawn.distance_squared_to(p) < r * r:
+		return true
+	return false
 
 
 ## 막힌 모양을 따라 무너진 벽 조각을 잇는다. 꺾은선(path)은 마디마다, 사각형은 긴 쪽 방향으로.

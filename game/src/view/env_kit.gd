@@ -46,6 +46,9 @@ const MATS := {
 	"ember_bed": {"color": Color(0.12, 0.04, 0.02), "emit": Color(0.9, 0.24, 0.05), "energy": 0.9},
 	"rune_faint": {"color": Color(0.16, 0.09, 0.05), "emit": Color(1.0, 0.5, 0.16), "energy": 0.85},
 	"window_glow": {"color": Color(0.3, 0.18, 0.08), "emit": Color(1.0, 0.66, 0.36), "energy": 1.6},
+	# 묘역 던전(tools/assets/crypt_kit.py, g1.3.2): 밀랍 초 + 촛불 끝(#ffcf7a)
+	"wax": {"color": Color(0.5, 0.46, 0.39), "rough": 0.6},
+	"candle_flame": {"color": Color(0.5, 0.4, 0.24), "emit": Color(1.0, 0.81, 0.48), "energy": 3.0},
 }
 
 ## 사진 질감 모델의 채도(잿빛 세계 규칙: 이끼의 주황·노랑 기를 뺀다). 없는 모델은 그대로(상자·통·등불 등 사람이 만든 것).

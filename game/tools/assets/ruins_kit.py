@@ -61,6 +61,8 @@ MATS = {
     "flag_stone": ((0.34, 0.33, 0.31), 0.0, 0.9),     # 옛길 판석(돌 질감만, 줄눈 없음)
     "grass_dry": ((0.36, 0.34, 0.27), 0.0, 1.0),      # 마른 풀(잿빛 노랑)
     "grass_dead": ((0.25, 0.24, 0.21), 0.0, 1.0),     # 죽은 풀(짙은 잿빛)
+    "wax": ((0.62, 0.58, 0.5), 0.0, 0.6),             # 묘역 초(누런 잿빛 밀랍)
+    "candle_flame": ((1.0, 0.81, 0.48), 0.0, 0.5),    # 촛불 끝(게임: 빛나는 재질 #ffcf7a)
 }
 M: dict = {}
 
@@ -1047,6 +1049,8 @@ def main() -> None:
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # -I(격리)로 돌아 스크립트 폴더가 경로에 없다
     import camp_kit  # 야영지 건물·시설(같은 재질 표·도구를 쓴다)
     makers.update(camp_kit.makers(sys.modules[__name__]))
+    import crypt_kit  # 묘역 던전 꾸밈(묘비·봉분·촛불·돌널·부러진 기둥·흙더미·기운 벽)
+    makers.update(crypt_kit.makers(sys.modules[__name__], camp_kit))
     only = [s for s in a.only.split(",") if s] or list(makers)
     made = [makers[k]() for k in only]
     for o in made:

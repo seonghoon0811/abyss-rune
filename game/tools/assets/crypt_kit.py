@@ -1,0 +1,192 @@
+"""묘역 던전 꾸밈 조각 — ruins_kit.py가 불러 같은 방식(Blender, 재질 이름만)으로 짓는다.
+
+세계관: 심연 위 첫 층 「묘소」는 고대 왕국이 무너진 뒤 지상 사람들이 죽은 이를 묻던 묘역. 룬이 다 꺼져 무덤이 내려앉고
+벽은 무너져 흙이 쏟아져 들어왔다(성훈 님 12-16: 던전에도 무너진 벽·흙더미). 해는 없고 빛은 촛불·룬뿐.
+- grave_slab: 기운 묘비(높이 약 1m) — 윗머리가 깨진 판석 + 받침돌 + 앞면에 새긴 룬 줄 + 금
+- grave_mound: 흙 봉분(1.9 × 0.9m) — 길쭉한 흙무더기 + 머리맡 작은 돌
+- crypt_candles: 촛불 무리 — 받침돌 위 굵기·높이가 다른 초 7개 + 흘러내린 촛농 + 불꽃 끝(빛나는 재질, 촛불 빛 #ffcf7a)
+- sarcophagus: 돌널(2.1 × 0.86m) — 몸통 + 비스듬히 밀린 뚜껑 + 깨진 모서리 + 룬 띠
+- broken_column: 부러진 돌기둥 — 받침 + 들쭉날쭉 부러진 기둥(1.7m) + 옆에 쓰러진 기둥 토막 둘
+- dirt_heap: 벽이 무너져 쏟아진 큰 흙더미(3.2 × 2.2m, 높이 1.5m) + 박힌 돌
+- wall_slump: 벽에서 떨어져 기운 벽 덩어리(돌을 쌓은 판, 2.6m) + 밑동 흙
+재질: ruins_kit.MATS 이름(게임 EnvKit.MATS가 질감·빛으로 바꿈). 앞 = -y, 바닥 가운데 = 원점.
+"""
+from __future__ import annotations
+
+import math
+import random
+
+import bmesh  # noqa: E402  (ruins_kit가 bpy를 먼저 불러 둔다)
+from mathutils import Matrix, Vector  # noqa: E402
+
+R = None   # ruins_kit 모듈
+C = None   # camp_kit 모듈(돌덩이·쌓은 벽 도구)
+I = Matrix.Identity(4)
+
+
+def _cyl(bm, c: Vector, r0: float, r1: float, h: float, sides: int, mat: int, jag: float = 0.0, rng=None) -> None:
+    """세운 원기둥(아래 r0 → 위 r1). jag > 0이면 윗면 꼭짓점 높이를 들쭉날쭉(부러진 기둥)."""
+    bot, top = [], []
+    for s in range(sides):
+        a = math.tau * s / sides
+        bot.append(bm.verts.new((c.x + math.cos(a) * r0, c.y + math.sin(a) * r0, c.z)))
+        dz = -rng.uniform(0.0, jag) if jag > 0 and rng is not None else 0.0
+        top.append(bm.verts.new((c.x + math.cos(a) * r1, c.y + math.sin(a) * r1, c.z + h + dz)))
+    for s in range(sides):
+        f = bm.faces.new((bot[s], bot[(s + 1) % sides], top[(s + 1) % sides], top[s]))
+        f.material_index = mat
+    f = bm.faces.new(list(reversed(bot)))
+    f.material_index = mat
+    f = bm.faces.new(top)
+    f.material_index = mat
+
+
+def make_grave_slab(seed: int):
+    rng = random.Random(seed)
+    bm = bmesh.new()
+    tilt = Matrix.Rotation(-0.14, 4, "X") @ Matrix.Rotation(0.06, 4, "Y")
+    # 받침돌(반쯤 묻힘)
+    C._blk(bm, rng, (0, 0.02, 0.06), (0.78, 0.36, 0.22), I, 0)
+    # 판석: 아래는 네모, 위는 깨져 비스듬
+    w, t, h = 0.58, 0.14, 0.98
+    cut = rng.uniform(0.12, 0.22)
+    pts = [(-w / 2, 0.0), (w / 2, 0.0), (w / 2, h - cut), (w * 0.12, h), (-w / 2, h - cut * 0.35)]
+    front, back = [], []
+    for x, z in pts:
+        front.append(bm.verts.new(tilt @ Vector((x, -t / 2, z + 0.12))))
+        back.append(bm.verts.new(tilt @ Vector((x, t / 2, z + 0.12))))
+    n = len(pts)
+    bm.faces.new(front[::-1]).material_index = 0
+    bm.faces.new(back).material_index = 0
+    for k in range(n):
+        f = bm.faces.new((front[k], front[(k + 1) % n], back[(k + 1) % n], back[k]))
+        f.material_index = 0
+    # 앞면 룬 줄(살짝 튀어나온 어두운 획 — 게임에서 새긴 홈처럼 보임)
+    y = -t / 2 - 0.006
+    strokes = [((-0.16, 0.62), (0.16, 0.62)), ((0.0, 0.5), (0.0, 0.8)), ((-0.12, 0.42), (0.1, 0.32)),
+               ((-0.18, 0.24), (0.18, 0.24))]
+    for (x0, z0), (x1, z1) in strokes:
+        mid = Vector(((x0 + x1) / 2, y, (z0 + z1) / 2 + 0.12))
+        ln = math.hypot(x1 - x0, z1 - z0)
+        rot = tilt @ Matrix.Rotation(-math.atan2(z1 - z0, x1 - x0), 4, "Y")
+        before = set(bm.faces)
+        bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation(tilt @ mid) @ rot @ Matrix.Diagonal((ln, 0.012, 0.035, 1)))
+        for f in bm.faces:
+            if f not in before:
+                f.material_index = 1
+    # 금(위에서 아래로 한 줄)
+    before = set(bm.faces)
+    bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation(tilt @ Vector((0.17, y - 0.002, 0.78))) @ tilt
+                          @ Matrix.Rotation(0.5, 4, "Y") @ Matrix.Diagonal((0.24, 0.01, 0.012, 1)))
+    for f in bm.faces:
+        if f not in before:
+            f.material_index = 2
+    return C._finish("grave_slab", bm, ["statue_stone", "rune_glyph", "rune_crack"], 0.5)
+
+
+def make_grave_mound(seed: int):
+    o = R.make_rubble("grave_mound", 1.0, 0.46, 0.42, 4, seed)
+    return o
+
+
+def make_candles(seed: int):
+    rng = random.Random(seed)
+    bm = bmesh.new()
+    C._blk(bm, rng, (0, 0, 0.08), (0.62, 0.5, 0.2), I, 0)
+    C._blk(bm, rng, (0.28, -0.12, 0.05), (0.3, 0.26, 0.12), Matrix.Rotation(0.5, 4, "Z"), 0)
+    spots = [(-0.14, -0.06, 0.18, 0.05), (0.02, 0.05, 0.18, 0.045), (0.16, -0.08, 0.18, 0.04), (-0.05, -0.15, 0.18, 0.035),
+             (0.12, 0.12, 0.18, 0.038), (0.32, -0.14, 0.11, 0.03), (-0.22, 0.12, 0.18, 0.04)]
+    for x, y, z0, r in spots:
+        h = rng.uniform(0.08, 0.34)
+        _cyl(bm, Vector((x, y, z0)), r * 1.25, r, h, 8, 1)              # 초(아래 촛농으로 굵음)
+        _cyl(bm, Vector((x, y, z0)), r * 1.9, r * 1.4, 0.025, 8, 1)     # 바닥에 고인 촛농
+        _cyl(bm, Vector((x, y, z0 + h)), r * 0.35, 0.002, r * 1.6, 5, 2)   # 불꽃 끝(빛)
+    return C._finish("crypt_candles", bm, ["ruin_block", "wax", "candle_flame"], 0.4)
+
+
+def make_sarcophagus(seed: int):
+    rng = random.Random(seed)
+    bm = bmesh.new()
+    L, W, H = 2.1, 0.86, 0.66
+    C._blk(bm, rng, (0, 0, 0.05), (L + 0.16, W + 0.16, 0.12), I, 0)       # 받침
+    C._box(bm, (0, 0, H / 2 + 0.08), (L, W, H), I, 0, 0.03)                # 몸통
+    # 룬 띠(앞뒤 옆면에 띄엄띄엄 새긴 획)
+    for k in range(7):
+        x = -L / 2 + 0.2 + k * (L - 0.4) / 6
+        for side in (-1, 1):
+            C._box(bm, (x, side * (W / 2 + 0.006), H * 0.55), (0.05, 0.014, 0.22 if k % 2 else 0.12), I, 1)
+    # 깨진 모서리: 떨어진 조각 둘
+    C._blk(bm, rng, (L / 2 + 0.35, -W / 2 - 0.2, 0.1), (0.36, 0.3, 0.2), Matrix.Rotation(0.7, 4, "Z"), 0)
+    C._blk(bm, rng, (L / 2 + 0.1, -W / 2 - 0.45, 0.06), (0.2, 0.18, 0.12), Matrix.Rotation(1.3, 4, "Z"), 0)
+    # 비스듬히 밀린 뚜껑(한쪽이 바닥에 걸침)
+    lid = Matrix.Translation((0.32, 0.28, H + 0.16)) @ Matrix.Rotation(0.22, 4, "Z") @ Matrix.Rotation(-0.1, 4, "X")
+    C._box(bm, lid.to_translation(), (L * 0.98, W * 1.06, 0.14), lid.to_3x3().to_4x4(), 0, 0.02)
+    return C._finish("sarcophagus", bm, ["statue_stone", "rune_glyph"], 0.6)
+
+
+def make_broken_column(seed: int):
+    rng = random.Random(seed)
+    bm = bmesh.new()
+    C._blk(bm, rng, (0, 0, 0.12), (0.95, 0.95, 0.26), I, 0)
+    _cyl(bm, Vector((0, 0, 0.24)), 0.36, 0.32, 1.5, 12, 0, jag=0.45, rng=rng)
+    # 쓰러진 토막 둘(누운 원기둥)
+    for (x, y, rz, ln) in [(1.05, 0.35, 0.4, 0.75), (0.55, -0.85, -0.9, 0.6)]:
+        before = set(bm.verts)
+        _cyl(bm, Vector((0, 0, -ln / 2)), 0.32, 0.31, ln, 12, 0)
+        new = [v for v in bm.verts if v not in before]
+        bmesh.ops.transform(bm, matrix=Matrix.Translation((x, y, 0.3)) @ Matrix.Rotation(rz, 4, "Z")
+                            @ Matrix.Rotation(math.pi / 2, 4, "Y"), verts=new)
+    C._blk(bm, rng, (-0.7, 0.5, 0.1), (0.4, 0.3, 0.22), Matrix.Rotation(0.3, 4, "Z"), 0)
+    return C._finish("broken_column", bm, ["statue_stone"], 0.55)
+
+
+def make_column_stub(seed: int):
+    """막힌 원 기둥 자리용(쓰러진 토막 없이 원 안에 들어감): 받침 + 부러진 굵은 기둥(2.2m) + 밑동에 떨어진 작은 돌."""
+    rng = random.Random(seed)
+    bm = bmesh.new()
+    C._blk(bm, rng, (0, 0, 0.14), (1.0, 1.0, 0.3), I, 0)
+    _cyl(bm, Vector((0, 0, 0.28)), 0.42, 0.38, 2.0, 14, 0, jag=0.6, rng=rng)
+    for _ in range(5):
+        a = rng.uniform(0, math.tau)
+        C._blk(bm, rng, (math.cos(a) * 0.45, math.sin(a) * 0.45, 0.34), (rng.uniform(0.12, 0.2), rng.uniform(0.1, 0.18), 0.1),
+               Matrix.Rotation(rng.uniform(0, math.tau), 4, "Z"), 0)
+    return C._finish("column_stub", bm, ["statue_stone"], 0.55)
+
+
+def make_dirt_heap(seed: int):
+    return R.make_rubble("dirt_heap", 3.2, 2.2, 1.5, 14, seed)
+
+
+def make_wall_slump(seed: int):
+    rng = random.Random(seed)
+    bm = bmesh.new()
+    # 기운 벽 덩어리: 돌을 쌓은 판(2.6 × 0.6 × 2.4)을 앞으로 기울여 세움
+    before = set(bm.verts)
+    # 윗선이 계단처럼 무너진 모양: 세 토막을 높이를 달리해 쌓는다(돌이 떠 있지 않게 jag 없이)
+    for x0, x1, top in [(-1.3, -0.45, 2.4), (-0.45, 0.5, 1.75), (0.5, 1.3, 1.05)]:
+        C._course_wall(bm, rng, Vector((x0, 0.0)), Vector((x1, 0.0)), 0.6, 0.0, top, 0)
+    new = [v for v in bm.verts if v not in before]
+    bmesh.ops.transform(bm, matrix=Matrix.Translation((0, 0.15, 0.0)) @ Matrix.Rotation(-0.32, 4, "X")
+                        @ Matrix.Rotation(0.08, 4, "Y"), verts=new)
+    # 밑동에 무너진 돌
+    for _ in range(9):
+        C._blk(bm, rng, (rng.uniform(-1.4, 1.4), rng.uniform(-0.9, -0.2), 0.1),
+               (rng.uniform(0.25, 0.55), rng.uniform(0.2, 0.4), rng.uniform(0.15, 0.3)),
+               Matrix.Rotation(rng.uniform(0, math.tau), 4, "Z"), 0)
+    return C._finish("wall_slump", bm, ["ruin_stone"], 0.6)
+
+
+def makers(ruins_kit, camp_kit) -> dict:
+    global R, C
+    R = ruins_kit
+    C = camp_kit
+    return {
+        "grave_slab": lambda: make_grave_slab(41),
+        "grave_mound": lambda: make_grave_mound(42),
+        "crypt_candles": lambda: make_candles(43),
+        "sarcophagus": lambda: make_sarcophagus(44),
+        "broken_column": lambda: make_broken_column(45),
+        "dirt_heap": lambda: make_dirt_heap(46),
+        "column_stub": lambda: make_column_stub(48),
+        "wall_slump": lambda: make_wall_slump(47),
+    }
