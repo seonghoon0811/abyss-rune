@@ -150,6 +150,7 @@ HERO_MATS = {
     "hero_cloak": ("cloak", 0.95, 0.0, True),
     "hero_wood": ("wood", 0.85, 0.0, False),
     "hero_iron": ("iron", 0.45, 0.85, False),
+    "hero_fur": ("fur", 1.0, 0.0, True),
 }
 KEEP_ATTRS = ("POSITION", "NORMAL", "TEXCOORD_0", "JOINTS_0", "WEIGHTS_0")
 
@@ -190,6 +191,9 @@ def _hero_textures(cache: str) -> dict[str, dict[str, str]]:
     put("wood", "diff", diff)
     put("wood", "nor", nor)
     put("iron", "diff", HT.iron())
+    diff, nor = HT.fur()
+    put("fur", "diff", diff)
+    put("fur", "nor", nor)
     total = sum(os.path.getsize(os.path.join(d, f)) for f in os.listdir(d) if f.startswith("hero_"))
     print(f"주인공 질감 {sum(len(v) for v in made.values())}장 · {total / 1e6:.1f} MB")
     return made

@@ -172,7 +172,7 @@ def _new_object(name: str, bm, mat_names: list[str], arm):
     o = bpy.data.objects.new(name, me)
     bpy.context.scene.collection.objects.link(o)
     for mn in mat_names:
-        o.data.materials.append(_material(mn, double_sided=(mn == "hero_cloak")))
+        o.data.materials.append(_material(mn, double_sided=(mn in ("hero_cloak", "hero_fur"))))
     for p in o.data.polygons:
         p.use_smooth = True
     return o
@@ -617,6 +617,109 @@ def build_breastplate(body_objs: list, arm):
     return o
 
 
+PAULDRON_SCALE = 1.22   # 견갑을 키워 어깨를 넓힌다(넓은 역삼각형 — g1.2.4)
+MANTLE_SPAN = (-64.0, 244.0)   # 털가죽이 두르는 각(°, +X에서 반시계, 앞 = -90°) — 가슴 앞은 비워 흉갑이 보이게
+MANTLE_NECK = (0.0, 0.035)     # 목 가운데(x, y)
+MANTLE_IN = (0.105, 0.09)      # 목 둘레 반지름(x, y)
+MANTLE_OUT = (0.3, 0.21)       # 아랫단 반지름(x, y) — 견갑 위까지(앞쪽은 0.15로 줄임)
+
+
+def _grow(o, k: float, push: float = 0.0) -> None:
+    """메시를 무게 중심 기준으로 k배(바깥(x 방향)으로 push m 더 민다). 무게(뼈)는 그대로."""
+    me = o.data
+    c = sum((v.co for v in me.vertices), Vector()) / max(1, len(me.vertices))
+    side = 1.0 if c.x >= 0 else -1.0
+    for v in me.vertices:
+        v.co = c + (v.co - c) * k + Vector((side * push, 0, 0))
+
+
+def build_mantle(body_objs: list, arm):
+    """어깨 털가죽(광전사: 「넓은 역삼각형」 · 짐승 가죽을 두른 방랑 전사 — g1.2.4): 목 둘레에서 견갑 바깥까지 덮는
+    두툼한 털 고리. 가슴 앞은 비워 흉갑이 보인다. 위에서 몸·견갑에 광선을 쏴 그 위에 얹고(뚫지 않게), 몸 밖으로
+    나간 곳은 아래로 처진다. 아랫단은 털 뭉치처럼 들쭉날쭉. 무게는 가까운 몸 꼭짓점을 따르되 팔 뼈는 쇄골·가슴으로
+    옮긴다(팔을 들어도 털이 찢어지지 않게)."""
+    from mathutils.bvhtree import BVHTree
+    from mathutils.kdtree import KDTree
+    src = bmesh.new()
+    vert_w: list[dict[str, float]] = []
+    for o in body_objs:
+        me = o.data.copy()
+        me.transform(o.matrix_world)
+        names = {g.index: g.name for g in o.vertex_groups}
+        for v in me.vertices:
+            vert_w.append({names[g.group]: g.weight for g in v.groups if g.weight > 0.01 and g.group in names})
+        src.from_mesh(me)
+        bpy.data.meshes.remove(me)
+    src.verts.ensure_lookup_table()
+    tree = BVHTree.FromBMesh(src)
+    kd = KDTree(len(src.verts))
+    for i, v in enumerate(src.verts):
+        kd.insert(v.co, i)
+    kd.balance()
+    rng = random.Random(7)
+    ns, nt = 30, 7
+    a0, a1 = (math.radians(a) for a in MANTLE_SPAN)
+    grid = []
+    for i in range(ns + 1):
+        th = a0 + (a1 - a0) * i / ns
+        col = []
+        z_prev = None
+        tuft = rng.uniform(0.0, 1.0)
+        for j in range(nt + 1):
+            t = j / nt
+            rx = MANTLE_IN[0] + (MANTLE_OUT[0] - MANTLE_IN[0]) * t
+            ry_out = MANTLE_OUT[1] if math.sin(th) > 0 else 0.15     # 앞쪽은 어깨 위에만(가슴으로 흘러내리지 않게)
+            ry = MANTLE_IN[1] + (ry_out - MANTLE_IN[1]) * t
+            x = MANTLE_NECK[0] + math.cos(th) * rx
+            y = MANTLE_NECK[1] + math.sin(th) * ry
+            hit = tree.ray_cast(Vector((x, y, 2.2)), Vector((0, 0, -1)))
+            z_body = hit[0].z if hit[0] is not None and hit[0].z > 1.2 else None
+            if z_body is not None:
+                z = z_body + 0.022 + 0.03 * t
+                if z_prev is not None:
+                    z = min(z, z_prev + 0.01)   # 바깥으로 갈수록 올라가지 않게(목 둘레가 가장 높다)
+            else:
+                z = (z_prev if z_prev is not None else 1.5) - 0.02 - 0.03 * t
+            if j == 0:
+                z += 0.035                       # 목 둘레는 말아 올린 털(두툼한 깃)
+            if j == nt:
+                z -= rng.uniform(0.02, 0.07) * (0.6 + 0.8 * tuft)   # 아랫단 털 뭉치
+                x += math.cos(th) * 0.015
+                y += math.sin(th) * 0.015
+            z_prev = z
+            col.append(Vector((x, y, z)))
+        grid.append(col)
+    bm = bmesh.new()
+    uv = bm.loops.layers.uv.new("UVMap")
+    verts = [[bm.verts.new(p) for p in col] for col in grid]
+    weights = []
+    for col in grid:
+        for p in col:
+            acc: dict[str, float] = {}
+            for _co, idx, dist in kd.find_n(p, 6):
+                for bone, w in vert_w[idx].items():
+                    if bone.startswith(("upperarm", "lowerarm", "hand")):
+                        side = bone[-1]
+                        acc["clavicle_" + side] = acc.get("clavicle_" + side, 0.0) + 0.5 * w / (dist + 0.01)
+                        acc["spine_03"] = acc.get("spine_03", 0.0) + 0.5 * w / (dist + 0.01)
+                    elif bone.startswith(("Head", "neck", "spine", "clavicle")):
+                        acc[bone] = acc.get(bone, 0.0) + w / (dist + 0.01)
+            weights.append(acc or {"spine_03": 1.0})
+    for i in range(ns):
+        for j in range(nt):
+            f = bm.faces.new((verts[i][j], verts[i + 1][j], verts[i + 1][j + 1], verts[i][j + 1]))
+            for loop, (ui, vj) in zip(f.loops, ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))):
+                loop[uv].uv = (ui / ns * 3.0, 1.0 - vj / nt)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    # 바깥(위)을 보게
+    up = sum((f.normal.z for f in bm.faces), 0.0)
+    if up < 0:
+        bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
+    o = _new_object("Hero_Mantle", bm, ["hero_fur"], arm)
+    _skin(o, arm, weights)
+    return o
+
+
 def assemble(a) -> None:
     bpy.ops.wm.read_factory_settings(use_empty=True)
     outfit = _import(a.outfit)
@@ -627,7 +730,8 @@ def assemble(a) -> None:
     body_parts = [o for o in bpy.data.objects if o.type == "MESH" and o.name in
                   ("Male_Ranger_Body", "Male_Ranger_Body_Belt_1", "Male_Ranger_Body_Belt_2", "Male_Ranger_Legs")]
     pauldron = bpy.data.objects["Male_Ranger_Acc_Pauldron"]
-    _mirror_copy(pauldron, arm)
+    _grow(pauldron, PAULDRON_SCALE, 0.012)
+    mirror = _mirror_copy(pauldron, arm)
     head_objs = _import(a.body)
     head_meshes = _rebind(head_objs, arm)
     for o in head_meshes:
@@ -641,6 +745,7 @@ def assemble(a) -> None:
     pts = _points(body_parts)
     build_shield(build_cloak(pts, arm), arm)
     build_breastplate([bpy.data.objects[n] for n in ("Male_Ranger_Body", "Male_Ranger_Body_Belt_1")], arm)
+    build_mantle(body_parts + [pauldron, mirror] + [o for o in head_meshes if o.name == "Hero_Head"], arm)
     # 재질 이름 정리(질감은 build_assets.py가 붙인다)
     for o in bpy.data.objects:
         if o.type != "MESH":
