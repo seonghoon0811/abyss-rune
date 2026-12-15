@@ -42,7 +42,7 @@ func prepare_maps(ids: Array, minimap: Minimap, progress: Callable) -> void:
 		await get_tree().process_frame
 		var m := world.data.map(id)
 		var nav := NavGrid.for_map(m, cell, clear)
-		var mv := MapView.new()
+		var mv := _new_map_view()
 		mv.visible = false
 		add_child(mv)
 		mv.build(m, nav)
@@ -67,6 +67,13 @@ func warmup(progress: Callable) -> void:
 	await w.run(player_view.position, lights, func(f: float) -> void:
 		progress.call(f, "그림 준비 %d/%d" % [roundi(f * n), n]))
 	w.queue_free()
+
+
+func _new_map_view() -> MapView:
+	var mv := MapView.new()
+	var yaw := deg_to_rad(world.data.num("camera.yaw"))
+	mv.cam_dir = Vector2(sin(yaw), cos(yaw))
+	return mv
 
 
 func apply_graphics() -> void:
@@ -122,7 +129,7 @@ func _rebuild_map() -> void:
 	_built_map = world.map.id
 	if not _views.has(world.map.id):
 		# 미리 짓지 않은 지도(시험 등): 그 자리에서 짓는다
-		var mv := MapView.new()
+		var mv := _new_map_view()
 		add_child(mv)
 		mv.build(world.map, world.nav)
 		_views[world.map.id] = mv

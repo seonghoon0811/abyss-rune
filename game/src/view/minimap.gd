@@ -2,7 +2,7 @@ class_name Minimap
 extends Control
 ## 오른쪽 위 미니맵(Q3 3-8). 가 본 곳만 밝힌다(안개). 1픽셀 = 1m 지도 그림을 만들어 두고,
 ## 플레이어 둘레(reveal m)를 지날 때마다 그 부분만 칠한다 → 매 프레임 비용 거의 없음.
-## 위쪽 = 북쪽(카메라와 같은 방향). 큰 지도(Tab, 5단계)도 같은 그림을 쓴다.
+## 화면과 같은 방향으로 돌려 그린다(카메라 yaw만큼) → 미니맵 위쪽 = 화면 위쪽. 큰 지도(Tab, 5단계)도 같은 그림을 쓴다.
 
 const SIZE := Vector2(230, 230)
 const SPAN_M := 110.0            ## 미니맵 한 변이 보여 주는 거리(m)
@@ -15,6 +15,7 @@ const LOOK_COL := {
 
 var world: World
 var reveal_r: float = 22.0
+var rot := 0.0            ## 카메라 yaw(라디안). 지도 방향 → 화면 방향 회전
 var _base: Image          ## 지도 전체(안개 없음)
 var _seen: Image          ## 가 본 곳만 칠한 그림(화면에 그리는 것)
 var _tex: ImageTexture
@@ -28,6 +29,8 @@ var _mask: Image                   ## 밝히는 원 모양(흰 원) — 칠하�
 func setup(w: World, reveal: float) -> void:
 	world = w
 	reveal_r = reveal
+	rot = deg_to_rad(w.data.num("camera.yaw"))
+	clip_contents = true
 	custom_minimum_size = SIZE
 	size = SIZE
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -140,14 +143,19 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, SIZE), Color(0.03, 0.03, 0.035, 0.82))
 	var scale_px := SIZE.x / SPAN_M
 	var p := world.player.interp_pos(1.0)
-	var src_pos := p - _origin - Vector2(SPAN_M, SPAN_M) * 0.5
-	draw_texture_rect_region(_tex, Rect2(Vector2.ZERO, SIZE), Rect2(src_pos, Vector2(SPAN_M, SPAN_M)))
+	var c := SIZE * 0.5
+	# 돌려 그려도 네모 칸 모서리까지 차도록 대각선 길이만큼 넓게 그린다(칸 밖은 clip_contents가 자름)
+	var span := SPAN_M * 1.42
+	draw_set_transform(c, rot, Vector2.ONE)
+	draw_texture_rect_region(_tex, Rect2(-Vector2(span, span) * 0.5 * scale_px, Vector2(span, span) * scale_px),
+		Rect2(p - _origin - Vector2(span, span) * 0.5, Vector2(span, span)))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	# 표식: 본 곳에 있는 것만
 	for mk in world.map.markers:
 		var at := MapDef.marker_pos(mk)
 		if not _is_seen(at):
 			continue
-		var sp := (at - p) * scale_px + SIZE * 0.5
+		var sp := _to_screen(at, p, scale_px)
 		if not Rect2(Vector2.ZERO, SIZE).has_point(sp):
 			continue
 		var col := Color(0.45, 0.65, 1.0)
@@ -162,17 +170,21 @@ func _draw() -> void:
 	for lm in world.map.landmarks:
 		var at2 := Vector2(float(lm["at"][0]), float(lm["at"][1]))
 		if _is_seen(at2):
-			var sp2 := (at2 - p) * scale_px + SIZE * 0.5
+			var sp2 := _to_screen(at2, p, scale_px)
 			if Rect2(Vector2.ZERO, SIZE).has_point(sp2):
 				draw_rect(Rect2(sp2 - Vector2(3, 3), Vector2(6, 6)), Color(0.95, 0.75, 0.35), false, 1.5)
 	# 플레이어(바라보는 방향 화살표)
-	var c := SIZE * 0.5
-	var f := world.player.facing
+	var f := world.player.facing + rot
 	var tip := c + Vector2(cos(f), sin(f)) * 7.0
 	var l := c + Vector2(cos(f + 2.5), sin(f + 2.5)) * 5.0
 	var r := c + Vector2(cos(f - 2.5), sin(f - 2.5)) * 5.0
 	draw_colored_polygon(PackedVector2Array([tip, l, r]), Color(1, 1, 1))
 	draw_rect(Rect2(Vector2.ZERO, SIZE), Color(0.6, 0.5, 0.35, 0.8), false, 1.5)
+
+
+## 지도 좌표 → 미니맵 화면 좌표(플레이어가 가운데, 카메라만큼 돌림).
+func _to_screen(at: Vector2, p: Vector2, scale_px: float) -> Vector2:
+	return (at - p).rotated(rot) * scale_px + SIZE * 0.5
 
 
 func _is_seen(at: Vector2) -> bool:

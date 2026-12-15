@@ -19,6 +19,7 @@ const TREES := ["dead_tree_a", "dead_tree_b", "dead_tree_c"]
 var map: MapDef
 var nav: NavGrid
 var kit := EnvKit.new()
+var cam_dir := Vector2(0, 1)   ## 땅 위에서 본 '카메라 쪽' 방향(지도 좌표, y = 남쪽). 카메라 yaw로 정한다
 var _vr := RandomNumberGenerator.new()
 var _dist := PackedFloat32Array()   ## 바깥 칸 → 가장 가까운 걷는 곳까지 거리(m)
 var _dist_origin := Vector2.ZERO
@@ -36,7 +37,10 @@ func build(m: MapDef, grid: NavGrid) -> void:
 		c.queue_free()
 	_batches.clear()
 	_build_void()
-	_build_ground()
+	if map.kind == "dungeon":
+		_build_dungeon_shell()
+	else:
+		_build_ground()
 	_build_distance()
 	_build_edges()
 	_build_blocks()
@@ -207,11 +211,11 @@ func _dist_at(p: Vector2) -> float:
 	return lerpf(lerpf(a, b, fx), lerpf(c, d, fx), fy) - DIST_CELL * 0.5
 
 
-## 이 점이 걷는 곳의 남쪽(카메라 쪽)이라 키 큰 것을 두면 캐릭터를 가리는가.
+## 이 점이 걷는 곳의 카메라 쪽이라 키 큰 것을 두면 캐릭터를 가리는가.
 func _occludes(p: Vector2, reach: float) -> bool:
 	var d := 1.5
 	while d <= reach:
-		if map.inside_areas(p - Vector2(0, d)):
+		if map.inside_areas(p - cam_dir * d):
 			return true
 		d += 1.5
 	return false
@@ -221,8 +225,7 @@ func _occludes(p: Vector2, reach: float) -> bool:
 
 func _build_edges() -> void:
 	if map.kind == "dungeon":
-		_build_dungeon_walls()
-		return
+		return   # 벽은 _build_dungeon_shell에서
 	var box := map.bounds.grow(DIST_MAX)
 	# 1) 바위 띠: 걷는 곳 바로 바깥을 촘촘히(지금까지의 테두리 역할)
 	var step := 1.4
@@ -313,31 +316,25 @@ func _flush_batches() -> void:
 	_batches.clear()
 
 
-func _build_dungeon_walls() -> void:
-	var spots: Array[Transform3D] = []
-	var box := map.bounds.grow(3.0)
-	var y := box.position.y
-	while y < box.end.y:
-		var x := box.position.x
-		while x < box.end.x:
-			var p := Vector2(x, y)
-			var d := _dist_at(p)
-			if d > 0.0 and d < 1.6 and not map.inside_areas(p):
-				var low := _occludes(p, 6.0)
-				var hgt := 0.5 if low else _vr.randf_range(3.6, 4.6)
-				spots.append(Transform3D(Basis().scaled(Vector3(1.05, hgt, 1.05)), Vector3(p.x, hgt * 0.5 - 0.05, p.y)))
-			x += 1.0
-		y += 1.0
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = _box(Vector3.ONE)
-	mm.instance_count = spots.size()
-	for i in spots.size():
-		mm.set_instance_transform(i, spots[i])
-	var mmi := MultiMeshInstance3D.new()
-	mmi.multimesh = mm
-	mmi.material_override = kit.wall("stone", Color(0.55, 0.56, 0.6))
-	add_child(mmi)
+## 던전 바닥·벽: 걷는 곳 모양의 매끈한 등고선으로 짓는다(ContourMesh). 톱니 없음, 모서리 둥글게,
+## 카메라와 바닥 사이에 선 앞벽은 허리 높이로 낮춘다.
+const WALL_TALL := 4.2
+const WALL_LOW := 0.9
+const WALL_THICK := 1.2
+
+func _build_dungeon_shell() -> void:
+	var cm := ContourMesh.new()
+	cm.bake(map, 0.5, 2, LOOKS)
+	for item: Array in cm.floor_meshes(CHUNK, LOOKS):
+		var mi := MeshInstance3D.new()
+		mi.mesh = item[1]
+		mi.material_override = kit.ground(str(item[0]))
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
+	var wall := MeshInstance3D.new()
+	wall.mesh = cm.wall_mesh(cam_dir, WALL_TALL, WALL_LOW, WALL_THICK, hash(map.id))
+	wall.material_override = kit.wall("stone", Color(0.55, 0.56, 0.6))
+	add_child(wall)
 
 
 # ------------------------------------------------------------------ 안쪽 장애물
