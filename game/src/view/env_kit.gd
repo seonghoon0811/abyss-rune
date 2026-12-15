@@ -38,6 +38,7 @@ const MATS := {
 	"tent_dirt": {"tex": "canvas", "uv": 0.9, "tint": Color(0.27, 0.22, 0.18), "sat": 0.45},   # g1.3.18: 흙 튄 천막 아랫단
 	"fur": {"tex": "canvas", "uv": 2.6, "tint": Color(0.24, 0.21, 0.19), "sat": 0.3},          # g1.3.18: 용마루에 걸친 털가죽
 	"bone": {"color": Color(0.46, 0.43, 0.37), "rough": 0.7},                                   # g1.3.18: 부적 뼈
+	"wood_cut": {"tex": "plank", "uv": 0.35, "tint": Color(0.78, 0.62, 0.45), "sat": 0.55},   # g1.3.24: 장작 자른 면(밝은 나이테)
 	# 잿불 야영지(tools/assets/camp_kit.py, g1.2.0)
 	"hide": {"tex": "canvas", "uv": 1.1, "tint": Color(0.55, 0.38, 0.27), "sat": 0.7},
 	"plank": {"tex": "plank", "uv": 0.55, "tint": Color(0.62, 0.55, 0.5), "sat": 0.5},

@@ -1163,8 +1163,10 @@ func _on_other_path(own: MapShape, q: Vector2) -> bool:
 ## 길가 이야기 소품(g1.3.6, road_kit.py — 지도 데이터 build_maps.ROADSIDE가 큰길 따라 놓음)
 ## g1.3.11: 성문 앞 마당의 마른 룬 샘·무너진 열주도 같은 방식(묶음, 모델 크기 그대로)
 ## g1.3.20: 야영지 문 밖 룬 말뚝·무덤 터(봉분·무덤 말뚝·새 무덤 흙더미)도 같은 방식
+## g1.3.24: 야영지 살림(장작더미·가죽 틀·솥 걸이·짐 자루)도 같은 방식, 솥 밑 숯은 빛 웅덩이만
 const ROADSIDE := ["cart_wreck", "cairn", "traveler_pack", "wayside_shrine", "banner_pole",
-		"rune_fountain", "broken_column", "column_stub", "ward_post", "grave_marker", "grave_mound", "dirt_heap"]
+		"rune_fountain", "broken_column", "column_stub", "ward_post", "grave_marker", "grave_mound", "dirt_heap",
+		"firewood", "hide_rack", "cauldron", "sacks"]
 
 ## 소품(지도 데이터 props): 폐허 조각·석상·룬 비석·도관 파편·등불 기둥·통·상자.
 ## 키 큰 것은 따로 놓는 노드(그림자·가림 처리), 잔해 같은 낮은 것은 묶음.
@@ -1192,6 +1194,8 @@ func _build_props() -> void:
 			elif model == "ward_post":
 				var face := at + Vector2(sin(yaw), cos(yaw)) * 0.35
 				_pools.append(Vector4(face.x, face.y, 1.7, 0.6))   # 룬 말뚝 앞 희미한 빛(불빛 없이 웅덩이만)
+			elif model == "cauldron":
+				_pools.append(Vector4(at.x, at.y, 1.8, 0.75))   # 솥 밑 숯불 빛(불빛 수는 그대로)
 			continue
 		var n := _model_node(model, at, w, -1.0 if w > 0.0 else kit.aabb(model).size.y, yaw, 0.0)
 		add_child(n)

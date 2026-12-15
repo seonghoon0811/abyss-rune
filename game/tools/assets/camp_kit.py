@@ -11,6 +11,7 @@
 - camp_well: 우물 — 돌 둘레 + 기둥·도르래 + 작은 지붕 + 두레박
 - fort_wall / fort_wall_low: 요새 담 한 칸(4m) — 굵은 돌 기초 + 말뚝 / 카메라 쪽 낮은 담(돌 기초 + 부러진 말뚝)
 - weapon_rack: 무기 거치대 — 받침 둘 + 가로대 + 창 4 + 검 2 + 둥근 방패
+- firewood / hide_rack / cauldron / sacks: 야영지 살림(g1.3.24) — 장작더미·패는 그루터기, 가죽 말리는 틀, 솥 걸이, 짐 자루
 재질: ruins_kit.MATS 이름(게임 EnvKit.MATS가 질감·빛으로 바꿈). 앞 = -y, 바닥 가운데 = 원점.
 """
 from __future__ import annotations
@@ -868,6 +869,177 @@ def make_grass_tuft(seed: int, short: bool = False):
     return _finish("grass_short" if short else "grass_tuft", bm, ["grass_dead" if short else "grass_dry"])
 
 
+# ------------------------------------------------------------------ 야영지 살림(g1.3.24, 대조표 G-5)
+
+def _log(bm, rng, p0: Vector, p1: Vector, r: float, bark: int, cut: int) -> None:
+    """쪼갠 장작 하나: 6각 관(껍질) + 자른 끝 두 면(밝은 나이테)."""
+    before = set(bm.faces)
+    R._tube_line(bm, [p0, p0.lerp(p1, 0.5) + Vector((0, 0, rng.uniform(-0.01, 0.01))), p1],
+                 [r, r * rng.uniform(0.92, 1.05), r * rng.uniform(0.9, 1.0)], 6, bark)
+    for f in bm.faces:
+        if f not in before and len(f.verts) == 6:
+            f.material_index = cut
+
+
+def make_firewood(seed: int):
+    """장작더미(1.6 × 0.9m, 높이 약 0.75m): 양끝 말뚝 사이에 쪼갠 장작을 네 단으로 쌓고(위로 갈수록 적게),
+    옆에 도끼를 박아 둔 패는 그루터기 + 흩어진 장작 둘. 불을 꺼뜨리지 않는 야영지(바이블 3-2)의 살림."""
+    rng = random.Random(seed)
+    bm = bmesh.new()
+    # 0 ruin_wood · 1 wood_cut(자른 면) · 2 lamp_iron(도끼날)
+    for x in (-0.81, 0.81):
+        for y in (-0.2, 0.2):
+            _post(bm, rng, x, y, -0.05, 0.7, 0.04, 0)
+    # 짧게 자른 장작(길이 0.42~0.5m)을 앞뒤로 눕혀 자른 면(나이테)이 앞에서 보이게, 위로 갈수록 적게
+    for k, n in enumerate((10, 10, 9, 8, 6)):
+        for i in range(n):
+            x = (i - (n - 1) / 2) * 0.15 + rng.uniform(-0.012, 0.012)
+            r = rng.uniform(0.058, 0.074)
+            z = 0.07 + k * 0.128 + rng.uniform(-0.01, 0.01)
+            ln = rng.uniform(0.42, 0.52)
+            y0 = rng.uniform(-0.05, 0.05)
+            _log(bm, rng, Vector((x, y0 - ln / 2, z)), Vector((x + rng.uniform(-0.03, 0.03), y0 + ln / 2, z)), r, 0, 1)
+    # 패는 그루터기 + 박힌 도끼 + 흩어진 장작
+    before = set(bm.faces)
+    R._lathe(bm, [(0.0, 0.27), (0.38, 0.25), (0.42, 0.24)], 9, 1, 1, 0)
+    stump = [f for f in bm.faces if f not in before]
+    for f in stump:
+        if len(f.verts) == 9 and f.calc_center_median().z > 0.4:
+            f.material_index = 1
+    bmesh.ops.translate(bm, vec=Vector((1.25, 0.15, 0)), verts=list({v for f in stump for v in f.verts}))
+    hx, hy = 1.25, 0.15
+    _beam(bm, (hx - 0.05, hy, 0.42), (hx - 0.42, hy - 0.06, 0.78), 0.035, 0.035, 0)          # 자루
+    _box(bm, (hx + 0.02, hy, 0.43), (0.16, 0.025, 0.11), Matrix.Rotation(-0.45, 4, "Y"), 2)   # 박힌 날
+    _log(bm, rng, Vector((1.05, -0.55, 0.07)), Vector((1.6, -0.35, 0.07)), 0.075, 0, 1)
+    _log(bm, rng, Vector((1.5, 0.55, 0.07)), Vector((1.9, 0.2, 0.08)), 0.07, 0, 1)
+    return _finish("firewood", bm, ["ruin_wood", "wood_cut", "lamp_iron"])
+
+
+def make_hide_rack(seed: int):
+    """가죽 말리는 틀(폭 2m, 높이 1.9m): 기둥 둘 + 윗대 하나에, 나뭇가지 네모 틀에 끈으로 팽팽히 묶은 짐승 가죽
+    한 장(가장자리 들쭉날쭉) + 윗대에 걸쳐 늘어뜨린 털가죽 한 장. 사냥으로 버티는 야영지(바이블 3-4 모닥불가 사냥꾼)."""
+    rng = random.Random(seed)
+    bm = bmesh.new()
+    # 0 ruin_wood · 1 hide · 2 tent_rope · 3 fur
+    for x in (-0.95, 0.95):
+        _post(bm, rng, x, 0, -0.05, 1.95, 0.06, 0)
+    _beam(bm, (-1.08, 0, 1.78), (1.08, 0, 1.8), 0.07, 0.07, 0)
+    for x in (-0.95, 0.95):
+        _box(bm, (x, 0, 1.79), (0.15, 0.15, 0.05), Matrix.Rotation(0.5, 4, "Z"), 2)
+    # 네모 틀(조금 앞으로 기울임) + 팽팽한 가죽
+    tilt = Matrix.Translation((0, -0.12, 0.95)) @ Matrix.Rotation(0.16, 4, "X")
+    W2, H2 = 0.62, 0.62
+    for (a, b) in (((-W2, -H2), (W2, -H2)), ((W2, -H2), (W2, H2)), ((W2, H2), (-W2, H2)), ((-W2, H2), (-W2, -H2))):
+        p0 = tilt @ Vector((a[0] * 1.08, 0, a[1] * 1.08))
+        p1 = tilt @ Vector((b[0] * 1.08, 0, b[1] * 1.08))
+        _beam(bm, p0, p1, 0.035, 0.035, 0)
+    nx, nz = 7, 7
+    off = Vector((rng.uniform(0, 30), rng.uniform(0, 30), 0))
+    rows = []
+    for j in range(nz + 1):
+        row = []
+        for i in range(nx + 1):
+            u, v = i / nx * 2 - 1, j / nz * 2 - 1
+            edge = max(abs(u), abs(v))
+            th = math.atan2(v, u)
+            k = 0.66 + 0.24 * abs(math.sin(2 * th)) ** 2 + 0.12 * max(0.0, math.sin(th)) ** 8 \
+                + 0.04 * math.sin(th * 7 + off.x)
+            k = 0.86 + (k - 0.86) * edge
+            row.append(tilt @ Vector((u * W2 * k, -0.015 - 0.025 * (1 - edge * edge), v * H2 * k)))
+        rows.append(row)
+    import road_kit
+    road_kit._cloth_sheet(bm, rows, Vector((0, -1, 0.2)), 1)
+    # 가죽을 틀에 묶은 끈(네 변에 둘씩)
+    for a in (-0.45, 0.45):
+        for (u, v) in ((a, -1), (a, 1), (-1, a), (1, a)):
+            pin = tilt @ Vector((u * W2 * 0.86, -0.02, v * H2 * 0.86))
+            frame = tilt @ Vector((u * W2 * 1.08, 0, v * H2 * 1.08))
+            R._rod(bm, pin, frame, 0.012, 2)
+    # 윗대에 걸친 털가죽: 대(윗면 1.825m, 두께 ±0.035)를 감싸 넘어 앞뒤로 늘어짐
+    for side in (-1, 1):
+        rows = []
+        for s_ in (0.0, 0.035, 0.08, 0.2, 0.36, 0.52, 0.66):
+            row = []
+            for i in range(5):
+                hang = 0.5 + 0.14 * math.sin(i * 1.9 + side)
+                x = 0.15 + (i / 4 - 0.5) * 0.62
+                if s_ <= 0.08:
+                    a_ = s_ / 0.08 * math.pi / 2
+                    y, z = 0.055 * math.sin(a_), 1.8 + 0.05 * math.cos(a_)
+                else:
+                    d = min(s_, hang) - 0.08
+                    y, z = 0.055 + d * 0.09, 1.8 - d
+                row.append(Vector((x, y * side, z)))
+            rows.append(row)
+        road_kit._cloth_sheet(bm, rows, Vector((0, side, 0.4)), 3)
+    return _finish("hide_rack", bm, ["ruin_wood", "hide", "tent_rope", "fur"])
+
+
+def make_cauldron(seed: int):
+    """솥 걸이(높이 1.5m): 세 다리 장대를 묶은 꼭대기에서 쇠사슬로 무쇠 솥을 매달고, 아래 돌 고리 안에
+    어둡게 빛나는 숯(빛은 내지 않음 — 불빛 수를 늘리지 않음). 솥 안은 어두운 국물."""
+    rng = random.Random(seed)
+    bm = bmesh.new()
+    # 0 ruin_wood · 1 lamp_iron · 2 tent_inner(국물) · 3 ember_bed · 4 rubble_stone · 5 tent_rope
+    apex = Vector((0, 0, 1.5))
+    for k in range(3):
+        a = math.tau * k / 3 + 0.3
+        foot = Vector((math.cos(a) * 0.78, math.sin(a) * 0.78, -0.03))
+        _beam(bm, foot, apex + (apex - foot).normalized() * 0.16, 0.045, 0.045, 0)
+    _box(bm, apex + Vector((0, 0, -0.03)), (0.12, 0.12, 0.08), Matrix.Rotation(0.4, 4, "Z"), 5)
+    for i in range(5):                                      # 사슬(번갈아 돌린 고리 대신 납작한 마디)
+        z = 1.42 - i * 0.12
+        _box(bm, (0, 0, z), (0.035, 0.012, 0.1), Matrix.Rotation(i * math.pi / 2, 4, "Z"), 1)
+    prof = [(0.3, 0.12), (0.34, 0.24), (0.45, 0.31), (0.6, 0.32), (0.74, 0.28), (0.78, 0.29)]
+    R._lathe(bm, prof, 12, 1, 1, 1, cap_top=False)
+    R._lathe(bm, [(0.69, 0.265), (0.7, 0.265)], 12, 1, 1, 2)                       # 국물 면
+    R._rod(bm, Vector((-0.29, 0, 0.77)), Vector((0, 0, 0.96)), 0.012, 1)           # 손잡이
+    R._rod(bm, Vector((0.29, 0, 0.77)), Vector((0, 0, 0.96)), 0.012, 1)
+    # 돌 고리 + 숯
+    for k in range(9):
+        a = math.tau * k / 9 + rng.uniform(-0.1, 0.1)
+        before = set(bm.faces)
+        R._rock(bm, rng, Vector((math.cos(a) * 0.48, math.sin(a) * 0.48, 0.06)),
+                Vector((0.2, 0.17, 0.14)), Matrix.Rotation(rng.uniform(0, math.tau), 4, "Z"))
+        for f in set(bm.faces) - before:
+            f.material_index = 4
+    for k in range(4):
+        a = math.tau * k / 4 + 0.6
+        p0 = Vector((math.cos(a) * 0.32, math.sin(a) * 0.32, 0.05))
+        _log(bm, rng, p0, p0 * -0.25 + Vector((0, 0, 0.08)), 0.045, 3, 3)
+    R._lathe(bm, [(0.0, 0.3), (0.03, 0.26)], 10, 1, 1, 3)                          # 숯 바닥
+    return _finish("cauldron", bm, ["ruin_wood", "lamp_iron", "tent_inner", "ember_bed", "rubble_stone", "tent_rope"])
+
+
+def make_sacks(seed: int):
+    """짐 자루 더미(약 1.4 × 1m): 위를 끈으로 묶은 불룩한 자루 넷(둘은 서고 하나는 기대고 하나는 누움). 거친 자루천."""
+    rng = random.Random(seed)
+    bm = bmesh.new()
+    # 0 tent_cloth(잿빛 거친 천) · 1 tent_dirt(흙 밴 갈색 자루천) · 2 tent_rope
+    spots = [((-0.38, 0.12), 0.0, 0.0, 0), ((0.2, 0.2), 0.12, 2.0, 1), ((-0.08, -0.34), 0.38, 0.4, 1),
+             ((0.62, -0.22), 1.45, 0.6, 0)]
+    for (x, y), lean, yaw, mat in spots:
+        h = rng.uniform(0.56, 0.68)
+        prof = [(0.0, 0.22), (0.05, 0.32), (h * 0.28, 0.35), (h * 0.55, 0.3), (h * 0.74, 0.19), (h * 0.84, 0.07),
+                (h * 0.88, 0.06), (h * 0.95, 0.1), (h * 1.02, 0.14)]
+        ph = rng.uniform(0, math.tau)
+        before = set(bm.verts)
+        # 단면을 납작하게(0.72) + 큰 혹 셋(곡물이 한쪽으로 쏠림) → 위에서 봐도 동그란 항아리처럼 보이지 않게
+        R._lathe(bm, prof, 10, 1.0, 0.72, mat, cap_top=False,
+                 fold=lambda t, z, ph=ph, h=h: (0.045 * math.sin(t * 3 + z * 6 + ph) + 0.015 * math.sin(t * 7 + ph))
+                 * (1.0 if z < h * 0.8 else 0.0) + (0.035 * math.sin(t * 5 + ph) if z > h * 0.9 else 0.0))
+        R._lathe(bm, [(h * 0.83, 0.078), (h * 0.89, 0.074)], 10, 1.0, 0.72, 2)
+        new = [v for v in bm.verts if v not in before]
+        for v in new:                                        # 위가 한쪽으로 처짐(묶은 목이 기욺)
+            k = max(0.0, v.co.z / h - 0.5) * 2
+            v.co.x += 0.07 * k * k * math.cos(ph)
+            v.co.y += 0.07 * k * k * math.sin(ph)
+        rot = Matrix.Translation((x, y, 0.0 if lean < 1 else 0.2)) @ Matrix.Rotation(yaw, 4, "Z") @ \
+            Matrix.Rotation(lean, 4, "Y")
+        bmesh.ops.transform(bm, matrix=rot, verts=new)
+    return _finish("sacks", bm, ["tent_cloth", "tent_dirt", "tent_rope"])
+
+
 def makers(ruins_kit) -> dict:
     global R
     R = ruins_kit
@@ -887,4 +1059,8 @@ def makers(ruins_kit) -> dict:
         "flagstones": lambda: make_flagstones(31),
         "grass_tuft": lambda: make_grass_tuft(32),
         "grass_short": lambda: make_grass_tuft(33, short=True),
+        "firewood": lambda: make_firewood(35),
+        "hide_rack": lambda: make_hide_rack(36),
+        "cauldron": lambda: make_cauldron(37),
+        "sacks": lambda: make_sacks(38),
     }
