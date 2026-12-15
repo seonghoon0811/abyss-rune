@@ -8,13 +8,13 @@ var model: CharacterModel
 var armed := true
 
 
-## 사람 모델(마네킹 + 동작). tint = 옷 색, accent = 관절·장식 색.
-func setup_character(e: Entity, tint: Color, accent: Color, with_sword: bool) -> void:
+## 사람 모델(주인공 몸 + 동작).
+func setup_character(e: Entity, with_sword: bool) -> void:
 	entity = e
 	armed = with_sword
 	model = CharacterModel.new()
 	add_child(model)
-	model.setup(tint, accent, with_sword)
+	model.setup(with_sword)
 
 
 ## 모델이 아직 없는 개체용 캡슐(+ 앞쪽 표시).

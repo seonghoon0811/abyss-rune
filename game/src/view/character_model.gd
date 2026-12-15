@@ -1,57 +1,38 @@
 class_name CharacterModel
 extends Node3D
-## 사람 모델(Quaternius 마네킹, CC0) + 동작 + 손에 든 무기.
+## 주인공 모델(광전사·남: Quaternius 옷·머리 CC0 + 직접 만든 망토·방패) + 동작 + 손에 든 대검.
+## 몸·질감은 tools/assets/build_assets.py build --only hero 로 굽는다(옷 색은 잿빛·흙빛으로 바꿔 둠).
 ## 모델 정면은 +Z라서 안쪽에서 90° 돌려 ActorView 규칙(정면 +X)에 맞춘다.
 ## 동작 이름은 tools/assets/sources.py ANIMS의 오른쪽 이름(idle, walk, heavy_a …).
 
-const SCENE: PackedScene = preload("res://assets/characters/mannequin.glb")
+const SCENE: PackedScene = preload("res://assets/characters/hero_m.glb")
 const GREATSWORD: PackedScene = preload("res://assets/weapons/greatsword.glb")
 const LOOPS := ["idle", "sword_idle", "gs_idle", "gs_run", "walk", "jog", "sprint", "z_idle", "z_walk", "z_run",
 	"bow_aim"]
 ## 걷기·뛰기 동작이 원래 속도(1배)로 재생될 때 실제 이동 속도(m/s). 발이 미끄러지지 않게 재생 속도를 맞춘다.
-## 잰 방법: 땅에 닿은 발(가장 낮은 발 1cm 안)이 뒤로 움직이는 속도의 중앙값(g1.1.4, 240Hz 샘플).
-const STRIDE := {"walk": 0.98, "jog": 5.93, "gs_run": 3.87, "sprint": 9.26, "z_walk": 0.98, "z_run": 3.86}
+## 잰 방법: 땅에 닿은 발(가장 낮은 발 1cm 안)이 뒤로 움직이는 속도의 중앙값(240Hz 샘플).
+## 주인공 몸(g1.2.0)에서 다시 잼. 망자 동작(z_*)은 옛 마네킹에서 잰 값 — 망자 몸을 만들 때 다시 잰다.
+const STRIDE := {"walk": 1.03, "jog": 6.14, "gs_run": 3.56, "sprint": 9.75, "z_walk": 0.98, "z_run": 3.86}
 
 var anim: AnimationPlayer
 var skeleton: Skeleton3D
-var body: MeshInstance3D
 var weapon: Node3D
 var current := ""
 var _model: Node3D
 
 
-func setup(tint: Color, accent: Color, with_sword: bool) -> void:
+func setup(with_sword: bool) -> void:
 	_model = SCENE.instantiate()
 	_model.rotation.y = PI * 0.5
 	add_child(_model)
 	anim = _model.find_child("AnimationPlayer", true, false)
 	skeleton = _model.find_child("Skeleton3D", true, false)
-	body = _model.find_child("Mannequin", true, false)
 	for n: String in LOOPS:
 		if anim.has_animation(n):
 			anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
-	_apply_look(tint, accent)
 	if with_sword:
 		_attach_sword()
 	play("gs_idle" if with_sword else "idle", 0.0)
-
-
-func _apply_look(tint: Color, accent: Color) -> void:
-	# 원래 재질(흰 몸·검은 관절)을 어두운 옷감 느낌으로 바꾼다. 반실사 최종 모델은 아트 단계에서.
-	var cloth := StandardMaterial3D.new()
-	cloth.albedo_color = tint
-	cloth.roughness = 0.78
-	cloth.metallic = 0.05
-	cloth.rim_enabled = true
-	cloth.rim = 0.25
-	cloth.rim_tint = 0.6
-	var joint := StandardMaterial3D.new()
-	joint.albedo_color = accent
-	joint.roughness = 0.5
-	joint.metallic = 0.6
-	body.set_surface_override_material(0, cloth)
-	if body.mesh.get_surface_count() > 1:
-		body.set_surface_override_material(1, joint)
 
 
 func _attach_sword() -> void:

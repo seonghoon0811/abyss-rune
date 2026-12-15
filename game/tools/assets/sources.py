@@ -21,8 +21,36 @@ REPOS = {
     "polyhaven-textures-stone-2": ("https://github.com/zuujis-cc0/polyhaven-textures-stone-2.git", "Poly Haven 질감 사본(CC0)"),
     "ambientcg-materials-bark": ("https://github.com/zuujis-cc0/ambientcg-materials-bark.git", "ambientCG 질감 사본(CC0)"),
     "mesh2motion-assets": ("https://github.com/Mesh2Motion/mesh2motion-assets.git",
-                           "Mesh2Motion 동작 모음(Quaternius 뼈대용 .blend, CC0)"),
+                           "Mesh2Motion 동작 모음(Quaternius 뼈대용 .blend, CC0) + Quaternius 옷 모음 무료판 사본"),
+    "ubc-assets": ("https://github.com/NafisRayan/Animate-Rigged-Humanoid-No-Blender.git",
+                   "Quaternius Universal Base Characters 무료판 사본(CC0) — 머리·눈·눈썹·머리카락"),
 }
+
+# 주인공(광전사·남) 몸: 옷 = Quaternius Modular Character Outfits – Fantasy(Ranger, 무료판),
+# 머리 = Quaternius Universal Base Characters(Superhero_Male, 무료판). 둘 다 UAL과 같은 65뼈 뼈대.
+# 조립은 hero_assemble.py(Blender), 색 바꾸기·망토·방패 질감은 hero_tex.py.
+OUTFIT_DIR = "CC0-packs/Quaternius/Modular Character Outfits - Fantasy[Standard]/"
+UBC_DIR = "Universal Base Characters[Standard]/Universal Base Characters[Standard]/"
+HERO = {
+    "outfit": ("mesh2motion-assets", OUTFIT_DIR + "Exports/glTF (Godot-Unreal)/Outfits/Male_Ranger.gltf"),
+    "outfit_tex": ("mesh2motion-assets", OUTFIT_DIR + "Textures/"),
+    "body": ("ubc-assets", UBC_DIR + "Base Characters/Godot - UE/Superhero_Male_FullBody.gltf"),
+    "hair_dir": ("ubc-assets", UBC_DIR + "Hairstyles/Rigged to Head Bone/glTF (Godot -Unreal)/"),
+}
+HERO_HAIR = ["Hair_SimpleParted", "Hair_Beard"]
+# 질감: 게임 안 이름 → (원본 경로(HERO 기준 폴더 안), 크기). 색 바꾸기는 build_assets.build_hero에서.
+HERO_TEX = {
+    "outfit": {"diff": ("outfit_tex", "Ranger/T_Ranger_BaseColor.png"), "nor": ("outfit_tex", "Ranger/T_Ranger_Normal.png"),
+               "arm": ("outfit_tex", "Ranger/T_Ranger_ORM.png"), "size": 1024},
+    "skin": {"diff": ("outfit_tex", "Base/T_Regular_Male_Dark_BaseColor.png"),
+             "nor": ("outfit_tex", "Base/T_Regular_Male_Normal.png"),
+             "rough": ("outfit_tex", "Base/T_Regular_Male_Roughness.png"), "size": 512},
+    "face": {"diff": ("body_dir", "T_Superhero_Male_Dark.png"), "nor": ("body_dir", "T_Superhero_Male_Normal.png"),
+             "rough": ("body_dir", "T_Superhero_Male_Roughness.png"), "size": 1024},
+    "hair": {"diff": ("body_dir", "T_Hair_1_BaseColor.png"), "nor": ("body_dir", "T_Hair_1_Normal.png"), "size": 512},
+    "eyes": {"diff": ("body_dir", "T_Eye_Brown.png"), "size": 256},
+}
+HAIR_COLOR = (40, 31, 25)  # 어두운 잿빛 갈색(20~30대)
 
 # Mesh2Motion 동작: .blend(조종 뼈대 147개)라 Blender(bpy)로 변형 뼈만 구워 glb로 뽑은 뒤(m2m_export.py)
 # 뼈대 쉬는 자세 차이를 세계 회전 기준으로 옮겨(retarget) UAL 몸에 붙인다.

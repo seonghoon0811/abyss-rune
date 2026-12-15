@@ -54,6 +54,11 @@ class Builder:
             mat = {"name": name, "pbrMetallicRoughness": {
                 "baseColorFactor": list(spec.get("color", (0.5, 0.5, 0.5))) + [1.0],
                 "metallicFactor": spec.get("metal", 0.0), "roughnessFactor": spec.get("rough", 0.8)}}
+            if spec.get("emit"):
+                # 빛나는 재질(룬): 색 × 세기. 세기는 KHR_materials_emissive_strength(Godot 4 지원)
+                mat["emissiveFactor"] = list(spec["emit"])
+                mat["extensions"] = {"KHR_materials_emissive_strength": {"emissiveStrength": spec.get("emit_power", 1.0)}}
+                out.j["extensionsUsed"] = ["KHR_materials_emissive_strength"]
             if spec.get("diff") in tex:
                 mat["pbrMetallicRoughness"]["baseColorTexture"] = {"index": tex[spec["diff"]]}
             if spec.get("arm") in tex:
@@ -232,9 +237,12 @@ def _cyl_sections(y0, y1, r0, r1, n=8, steps=1):
 
 
 def greatsword(path: str) -> int:
-    """손잡이 가운데가 원점, 날은 +Y. 전체 약 1.62m(날 1.18m)."""
+    """손잡이 가운데가 원점, 날은 +Y. 전체 약 1.62m(날 1.18m).
+    아트 규칙 3-1 광전사: 룬 그릇 = 대검 코등이(날밑 가운데)의 쇠 함. 안에 담긴 룬이 계열 색으로 빛난다(처음은 잿불 금)."""
     b = Builder()
     b.material("blade", {"color": (0.56, 0.57, 0.6), "metal": 0.95, "rough": 0.32})
+    b.material("rune", {"color": (0.95, 0.75, 0.42), "metal": 0.0, "rough": 0.4, "emit": (1.0, 0.72, 0.36),
+                        "emit_power": 3.0})
     b.material("iron", {"color": (0.22, 0.2, 0.19), "metal": 0.9, "rough": 0.55})
     b.material("grip", {"color": (0.16, 0.1, 0.07), "metal": 0.0, "rough": 0.85})
     # 날: 밑동(리카소) → 날 몸통 → 끝
@@ -245,7 +253,12 @@ def greatsword(path: str) -> int:
     _prism(b, "blade", blade + [tip], closed_tip=True)
     # 날밑(가드): 양쪽으로 뻗은 쇠막대 + 가운데 덩어리
     _box(b, "iron", (0, 0.2, 0), (0.42, 0.05, 0.06))
-    _box(b, "iron", (0, 0.22, 0), (0.1, 0.09, 0.075))
+    # 룬 함: 쇠 틀(위판 + 네 모서리 기둥) 안에 빛나는 룬 덩어리 — 앞뒤로 빛이 보인다
+    _box(b, "rune", (0, 0.245, 0), (0.07, 0.07, 0.084))
+    _box(b, "iron", (0, 0.287, 0), (0.11, 0.016, 0.09))
+    for cx in (-0.047, 0.047):
+        for cz in (-0.037, 0.037):
+            _box(b, "iron", (cx, 0.245, cz), (0.016, 0.084, 0.016))
     for sx in (-1, 1):
         _box(b, "iron", (sx * 0.22, 0.215, 0), (0.05, 0.08, 0.07))
     # 손잡이(두 손) + 감은 띠

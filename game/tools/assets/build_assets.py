@@ -3,16 +3,19 @@
 
   python3 game/tools/assets/build_assets.py fetch --cache /tmp/ar-src     # 원본 내려받기(GitHub 사본, 필요한 파일만)
   python3 game/tools/assets/build_assets.py build --cache /tmp/ar-src     # 줄이기·고치기 → game/assets/
-  python3 game/tools/assets/build_assets.py build --cache /tmp/ar-src --only character,models
+  python3 game/tools/assets/build_assets.py build --cache /tmp/ar-src --only hero,models
 
 하는 일
-- 사람: Quaternius 마네킹(UAL1) 몸 + UAL1·UAL2에서 고른 동작만 한 파일(characters/mannequin.glb)로. 이름은 sources.ANIMS 오른쪽 이름.
+- 주인공(광전사·남): Quaternius 옷(Ranger) + 머리(Universal Base Characters)를 Blender로 조립하고(hero_assemble.py)
+  망토·방패를 직접 만들어 붙인 몸에, UAL1·UAL2·Mesh2Motion 동작을 전부 옮겨 붙여(retarget.py) characters/hero_m.glb로.
+  옷 색은 컨셉(잿빛·흙빛)으로 바꾸고 망토·방패 질감은 코드로 만든다(hero_tex.py). 질감은 characters/textures/.
+  동작 이름은 sources.ANIMS 오른쪽 이름. (g1.1.6까지 쓰던 UAL1 마네킹 몸 characters/mannequin.glb는 g1.1.7에서 뺐다.)
   Mesh2Motion 대검 두손 동작(.blend)은 fetch 때 Blender(bpy, 환경 변수 BPY_PYTHON)로 glb로 굽고(m2m_export.py),
   build 때 뼈대 쉬는 자세 차이를 세계 회전 기준으로 옮겨 붙인다(retarget.py).
 - 환경 모델: 면 수를 목표까지 줄이고(meshoptimizer) 질감을 512로 줄여 env/<이름>.glb 하나로.
 - 바닥·벽 질감: 1k 색·법선·ARM(가림·거칠기·금속) jpg를 textures/<이름>_*.jpg로.
 - 직접 만든 것: 마른 나무 3종, 대검(procgen.py).
-필요한 것: Python 3, numpy, Pillow, meshoptimizer(pip), git. Mesh2Motion 굽기만 bpy(pip install bpy, Python 3.13).
+필요한 것: Python 3, numpy, Pillow, meshoptimizer(pip), git. Mesh2Motion 굽기·주인공 조립은 bpy(pip install bpy, Python 3.13).
 """
 from __future__ import annotations
 
@@ -53,12 +56,26 @@ def _patterns() -> dict[str, list[str]]:
         p[repo].append(f"/{folder}/1k/{folder}_arm_1k.jpg")
     for rel in S.M2M.values():
         p.setdefault("mesh2motion-assets", []).append("/" + S.M2M_DIR + rel)
+    # 주인공 몸(옷·머리·머리카락) — 경로에 [ ]가 있어 sparse-checkout 무늬에서는 \[ \]로 적는다
+    o, u = _esc(S.OUTFIT_DIR), _esc(S.UBC_DIR)
+    p["mesh2motion-assets"] += [f"/{o}Exports/glTF (Godot-Unreal)/Outfits/Male_Ranger.*",
+                                f"/{o}Textures/Ranger/T_Ranger_*.png", f"/{o}Textures/Base/T_Regular_Male_*.png",
+                                f"/{o}License_Standard.txt"]
+    body_dir = _esc(os.path.dirname(S.HERO["body"][1]))
+    hair_dir = _esc(S.HERO["hair_dir"][1])
+    p["ubc-assets"] = [f"/{body_dir}/Superhero_Male_FullBody.*", f"/{body_dir}/T_Superhero_Male_*",
+                       f"/{body_dir}/T_Eye_*", f"/{body_dir}/T_Hair_1_*", f"/{u}License_Standard.txt"]
+    p["ubc-assets"] += [f"/{hair_dir}{h}.*" for h in S.HERO_HAIR] + [f"/{hair_dir}T_Hair_1_*"]
     repo, folder = S.BARK
     for kind in ("Color", "NormalGL", "Roughness", "Displacement"):
         p.setdefault(repo, []).append(f"/{folder}/1K-JPG/{folder}_1K-JPG_{kind}.jpg")
     for repo in p:
         p[repo] += ["/LICENSE", "/README.md"]
     return p
+
+
+def _esc(path: str) -> str:
+    return path.replace("[", "\\[").replace("]", "\\]")
 
 
 def fetch(cache: str) -> None:
@@ -99,91 +116,12 @@ def _jpg(data_or_img, size: int | None, quality: int = 88, gray: bool = False) -
     return b.getvalue()
 
 
-# ------------------------------------------------------------------ 사람(마네킹 + 동작)
+# ------------------------------------------------------------------ 동작 옮기기
 
-def build_character(cache: str) -> None:
-    srcs: dict[tuple, glb.GltfIn] = {}
-    for key in (S.UAL1, S.UAL2):
-        srcs[key] = glb.GltfIn(os.path.join(cache, key[0], key[1]))
-    for name in S.M2M:
-        srcs[("m2m", name)] = glb.GltfIn(os.path.join(cache, "m2m-glb", name + ".glb"))
-    base = srcs[S.UAL1]
-    out = glb.GlbOut()
-    j = base.j
-    # 몸: 노드·메시·스킨·재질을 그대로 옮긴다
-    out.j["nodes"] = []
-    for n in j["nodes"]:
-        out.j["nodes"].append({k: v for k, v in n.items() if k in ("name", "children", "translation", "rotation",
-                                                                      "scale", "mesh", "skin")})
-    out.j["scenes"] = j["scenes"]
-    out.j["scene"] = j.get("scene", 0)
-    out.j["materials"] = j["materials"]
-    for m in j["meshes"]:
-        prims = []
-        for p in m["primitives"]:
-            attrs = {}
-            for name, ai in p["attributes"].items():
-                arr = base.accessor(ai)
-                attrs[name] = out.accessor(arr, glb.ARRAY_BUFFER, minmax=(name == "POSITION"))
-            idx = base.accessor(p["indices"]).astype(np.uint16 if base.accessor(p["attributes"]["POSITION"]).shape[0]
-                                                    < 65535 else np.uint32)
-            prims.append({"attributes": attrs, "indices": out.accessor(idx, glb.ELEMENT_ARRAY_BUFFER),
-                          "material": p.get("material", 0), "mode": 4})
-        out.add("meshes", {"name": m.get("name", "mesh"), "primitives": prims})
-    for sk in j["skins"]:
-        s2 = dict(sk)
-        s2["inverseBindMatrices"] = out.accessor(base.accessor(sk["inverseBindMatrices"]))
-        out.add("skins", s2)
-    name_to_node = {n["name"]: i for i, n in enumerate(j["nodes"])}
-    # 동작: 고른 것만, 다른 파일의 동작은 노드 이름으로 다시 잇는다
-    kept = dropped = 0
-    for src_key, src_name, game_name in S.ANIMS:
-        src = srcs[src_key]
-        if src_key[0] == "m2m":
-            kept += _add_retargeted(out, src, base, name_to_node, game_name)
-            continue
-        anim = next((a for a in src.j["animations"] if a["name"] == src_name), None)
-        if anim is None:
-            raise SystemExit(f"동작 없음: {src_name}")
-        cache_in: dict[int, int] = {}
-        samplers, channels = [], []
-        for ch in anim["channels"]:
-            node_name = src.j["nodes"][ch["target"]["node"]]["name"]
-            path = ch["target"]["path"]
-            if node_name not in name_to_node:
-                continue
-            smp = anim["samplers"][ch["sampler"]]
-            vals = src.accessor(smp["output"])
-            # 늘 같은 크기(1)인 scale, 손가락 끝 뼈(leaf)는 버린다 → 파일 크기 줄이기
-            if path == "scale" and np.allclose(vals, 1.0, atol=1e-4):
-                dropped += 1
-                continue
-            if "_leaf_" in node_name:
-                dropped += 1
-                continue
-            # 전부 같은 값이면 열쇠 프레임 1개로
-            times = src.accessor(smp["input"])
-            if vals.shape[0] > 1 and np.allclose(vals, vals[0], atol=1e-5):
-                vals, times = vals[:1], times[:1]
-                ti = out.accessor(times.astype(np.float32), minmax=True)
-            else:
-                if smp["input"] not in cache_in:
-                    cache_in[smp["input"]] = out.accessor(times.astype(np.float32), minmax=True)
-                ti = cache_in[smp["input"]]
-            oi = out.accessor(vals.astype(np.float32))
-            samplers.append({"input": ti, "output": oi, "interpolation": smp.get("interpolation", "LINEAR")})
-            channels.append({"sampler": len(samplers) - 1, "target": {"node": name_to_node[node_name], "path": path}})
-            kept += 1
-        out.add("animations", {"name": game_name, "samplers": samplers, "channels": channels})
-    os.makedirs(os.path.join(OUT, "characters"), exist_ok=True)
-    path = os.path.join(OUT, "characters", "mannequin.glb")
-    out.write(path)
-    print(f"사람: 동작 {len(S.ANIMS)}개 · 트랙 {kept} (버림 {dropped}) · {os.path.getsize(path) / 1e6:.1f} MB")
-
-
-def _add_retargeted(out: glb.GlbOut, src: glb.GltfIn, base: glb.GltfIn, name_to_node: dict, game_name: str) -> int:
+def _add_retargeted(out: glb.GlbOut, src: glb.GltfIn, base: glb.GltfIn, name_to_node: dict, game_name: str,
+                    anim_index: int = 0) -> int:
     """다른 뼈대 동작을 우리 뼈대로 옮겨(retarget.py) 동작 하나로 넣는다. 손가락 끝 뼈·안 움직이는 뼈는 줄인다."""
-    times, rot, pos = retarget.retarget(src, base)
+    times, rot, pos = retarget.retarget(src, base, anim_index)
     ti = out.accessor(times.astype(np.float32), minmax=True)
     t0 = out.accessor(times[:1].astype(np.float32), minmax=True)
     samplers, channels = [], []
@@ -197,6 +135,144 @@ def _add_retargeted(out: glb.GlbOut, src: glb.GltfIn, base: glb.GltfIn, name_to_
             channels.append({"sampler": len(samplers) - 1, "target": {"node": name_to_node[bone], "path": path}})
     out.add("animations", {"name": game_name, "samplers": samplers, "channels": channels})
     return len(channels)
+
+
+# ------------------------------------------------------------------ 주인공(광전사·남)
+
+# 재질 이름(hero_assemble.py가 붙임) → (질감 묶음, 거칠기, 금속, 양면)
+HERO_MATS = {
+    "hero_outfit": ("outfit", 1.0, 1.0, False),  # ORM 질감이 거칠기·금속을 정한다
+    "hero_skin": ("skin", 1.0, 0.0, False),
+    "hero_face": ("face", 1.0, 0.0, False),
+    "hero_hair": ("hair", 0.75, 0.0, False),
+    "hero_eyes": ("eyes", 0.25, 0.0, False),
+    "hero_cloak": ("cloak", 0.95, 0.0, True),
+    "hero_wood": ("wood", 0.85, 0.0, False),
+    "hero_iron": ("iron", 0.45, 0.85, False),
+}
+KEEP_ATTRS = ("POSITION", "NORMAL", "TEXCOORD_0", "JOINTS_0", "WEIGHTS_0")
+
+
+def _hero_textures(cache: str) -> dict[str, dict[str, str]]:
+    """원본 질감을 줄이고 색을 바꿔 characters/textures/hero_*.jpg로. 돌려주는 것: 묶음 → {종류: glb 기준 경로}."""
+    import hero_tex as HT
+    roots = {k: os.path.join(cache, repo, rel) for k, (repo, rel) in S.HERO.items()}
+    roots["body_dir"] = os.path.dirname(roots["body"])
+    d = os.path.join(OUT, "characters", "textures")
+    os.makedirs(d, exist_ok=True)
+    made: dict[str, dict[str, str]] = {}
+
+    def put(group: str, kind: str, im: Image.Image, size: int | None = None) -> None:
+        fname = f"hero_{group}_{kind}.jpg"
+        open(os.path.join(d, fname), "wb").write(HT.jpg(im, size))
+        made.setdefault(group, {})[kind] = f"textures/{fname}"
+
+    for group, spec in S.HERO_TEX.items():
+        size = spec["size"]
+        for kind in ("diff", "nor", "arm", "rough"):
+            if kind not in spec:
+                continue
+            key, rel = spec[kind]
+            im = Image.open(os.path.join(roots[key], rel)).convert("RGB").resize((size, size), Image.LANCZOS)
+            if kind == "diff" and group == "outfit":
+                im = HT.retint_outfit(im)
+            elif kind == "diff" and group == "hair":
+                im = HT.tint(im, S.HAIR_COLOR)
+            if kind == "rough":
+                put(group, "arm", HT.pack_arm(im, size))
+            else:
+                put(group, kind, im)
+    diff, nor = HT.cloak()
+    put("cloak", "diff", diff)
+    put("cloak", "nor", nor)
+    diff, nor = HT.wood()
+    put("wood", "diff", diff)
+    put("wood", "nor", nor)
+    put("iron", "diff", HT.iron())
+    total = sum(os.path.getsize(os.path.join(d, f)) for f in os.listdir(d) if f.startswith("hero_"))
+    print(f"주인공 질감 {sum(len(v) for v in made.values())}장 · {total / 1e6:.1f} MB")
+    return made
+
+
+def build_hero(cache: str) -> None:
+    tex = _hero_textures(cache)
+    glb_path = os.path.join(cache, "hero", "hero_m.glb")
+    py = os.environ.get("BPY_PYTHON", "")
+    if py:
+        roots = {k: os.path.join(cache, repo, rel) for k, (repo, rel) in S.HERO.items()}
+        subprocess.run([py, "-I", os.path.join(os.path.dirname(os.path.abspath(__file__)), "hero_assemble.py"),
+                        "--outfit", roots["outfit"], "--body", roots["body"], "--hair-dir", roots["hair_dir"],
+                        "--hair", *S.HERO_HAIR, "--out", glb_path], check=True)
+    elif not os.path.exists(glb_path):
+        raise SystemExit("BPY_PYTHON 없음: 주인공 몸 조립(Blender)이 필요하다")
+    base = glb.GltfIn(glb_path)
+    out = glb.GlbOut()
+    j = base.j
+    # 재질: 이름으로 질감 묶음을 붙인다(그림은 파일 안에 넣지 않고 옆 jpg를 가리킴 → Godot가 압축·밉맵)
+    tex_index: dict[str, int] = {}
+
+    def t(uri: str) -> int:
+        if uri not in tex_index:
+            tex_index[uri] = out.image(None, os.path.splitext(os.path.basename(uri))[0], uri=uri)
+        return tex_index[uri]
+
+    for m in j["materials"]:
+        group, rough, metal, double = HERO_MATS[m["name"]]
+        g = tex[group]
+        pbr = {"baseColorFactor": [1, 1, 1, 1], "roughnessFactor": rough, "metallicFactor": metal,
+               "baseColorTexture": {"index": t(g["diff"])}}
+        mat = {"name": m["name"], "pbrMetallicRoughness": pbr, "doubleSided": double}
+        if "arm" in g:
+            pbr["metallicRoughnessTexture"] = {"index": t(g["arm"])}
+            if group == "outfit":
+                mat["occlusionTexture"] = {"index": t(g["arm"])}
+        if "nor" in g:
+            mat["normalTexture"] = {"index": t(g["nor"])}
+        out.add("materials", mat)
+    tris = 0
+    for m in j["meshes"]:
+        prims = []
+        for p in m["primitives"]:
+            attrs = {}
+            for name in KEEP_ATTRS:  # 머리 원본에 딸린 빈 UV·색(COLOR_0 등)은 버린다(Godot가 꼭짓점 색을 곱하지 않게)
+                if name in p["attributes"]:
+                    attrs[name] = out.accessor(base.accessor(p["attributes"][name]), glb.ARRAY_BUFFER,
+                                               minmax=(name == "POSITION"))
+            n_vert = base.accessor(p["attributes"]["POSITION"]).shape[0]
+            idx = base.accessor(p["indices"]).astype(np.uint16 if n_vert < 65535 else np.uint32)
+            tris += idx.size // 3
+            prims.append({"attributes": attrs, "indices": out.accessor(idx, glb.ELEMENT_ARRAY_BUFFER),
+                          "material": p.get("material", 0), "mode": 4})
+        out.add("meshes", {"name": m.get("name", "mesh"), "primitives": prims})
+    out.j["nodes"] = [{k: v for k, v in n.items() if k in ("name", "children", "translation", "rotation", "scale",
+                                                          "mesh", "skin")} for n in j["nodes"]]
+    out.j["scenes"] = j["scenes"]
+    out.j["scene"] = j.get("scene", 0)
+    for sk in j["skins"]:
+        s2 = dict(sk)
+        s2["inverseBindMatrices"] = out.accessor(base.accessor(sk["inverseBindMatrices"]))
+        out.add("skins", s2)
+    name_to_node = {n["name"]: i for i, n in enumerate(j["nodes"])}
+    # 동작: 원본 뼈대(UAL1·UAL2·Mesh2Motion)마다 쉬는 자세가 조금씩 달라(목 17°, 가슴 14° …) 전부 세계 회전 기준으로 옮긴다
+    srcs: dict[tuple, glb.GltfIn] = {}
+    for key in (S.UAL1, S.UAL2):
+        srcs[key] = glb.GltfIn(os.path.join(cache, key[0], key[1]))
+    for name in S.M2M:
+        srcs[("m2m", name)] = glb.GltfIn(os.path.join(cache, "m2m-glb", name + ".glb"))
+    kept = 0
+    for src_key, src_name, game_name in S.ANIMS:
+        src = srcs[src_key]
+        index = 0
+        if src_key[0] != "m2m":
+            index = next((i for i, a in enumerate(src.j["animations"]) if a["name"] == src_name), -1)
+            if index < 0:
+                raise SystemExit(f"동작 없음: {src_name}")
+        kept += _add_retargeted(out, src, base, name_to_node, game_name, index)
+    os.makedirs(os.path.join(OUT, "characters"), exist_ok=True)
+    path = os.path.join(OUT, "characters", "hero_m.glb")
+    out.write(path)
+    print(f"주인공: 삼각형 {tris} · 재질 {len(j['materials'])} · 동작 {len(S.ANIMS)}개 · 트랙 {kept} · "
+          f"{os.path.getsize(path) / 1e6:.1f} MB")
 
 
 # ------------------------------------------------------------------ 환경 모델
@@ -345,7 +421,7 @@ def build_procgen(_cache: str) -> None:
     print(f"대검 · {tris} 삼각형")
 
 
-STEPS = {"character": build_character, "models": build_models, "textures": build_textures, "procgen": build_procgen}
+STEPS = {"hero": build_hero, "models": build_models, "textures": build_textures, "procgen": build_procgen}
 
 
 def main() -> None:

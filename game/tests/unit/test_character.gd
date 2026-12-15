@@ -1,11 +1,11 @@
 extends TestCase
-## 사람 모델 동작: 발 미끄럼(보폭 값)과 꼭 있어야 하는 동작.
+## 주인공 모델: 발 미끄럼(보폭 값), 꼭 있어야 하는 동작, 광전사 차림(망토·방패·양어깨 갑옷·머리).
 
 
 func _hero() -> CharacterModel:
 	var h := CharacterModel.new()
 	(Engine.get_main_loop() as SceneTree).root.add_child(h)
-	h.setup(Color.GRAY, Color.GRAY, true)
+	h.setup(true)
 	return h
 
 
@@ -40,9 +40,20 @@ func _contact_speed(h: CharacterModel, anim_name: String) -> float:
 
 func test_stride_matches_animation() -> void:
 	var h := _hero()
-	for n: String in ["walk", "gs_run", "z_walk", "z_run"]:
+	for n: String in ["walk", "jog", "gs_run", "sprint"]:  # 주인공 동작만(망자 동작은 망자 몸에서 잰다)
 		var want: float = CharacterModel.STRIDE[n]
 		between(_contact_speed(h, n), want * 0.95, want * 1.05, "%s 보폭 값이 실제 발 속도와 5%% 안" % n)
+	h.free()
+
+
+func test_berserker_outfit() -> void:
+	var h := _hero()
+	for n: String in ["Hero_Cloak", "Hero_Shield", "Hero_Head", "Male_Ranger_Acc_Pauldron", "Male_Ranger_Acc_Pauldron_Mirror"]:
+		check(h.find_child(n, true, false) is MeshInstance3D, "광전사 차림 %s 있음" % n)
+	check(h.find_child("Male_Ranger_Head_Hood", true, false) == null, "두건 없음(사냥꾼 실루엣)")
+	var cloak := h.find_child("Hero_Cloak", true, false) as MeshInstance3D
+	var mat := cloak.mesh.surface_get_material(0) as BaseMaterial3D
+	eq(mat.cull_mode, BaseMaterial3D.CULL_DISABLED, "망토는 양면")
 	h.free()
 
 

@@ -25,7 +25,7 @@ func _run() -> void:
 	_build_stage(world)
 	_hero = CharacterModel.new()
 	world.add_child(_hero)
-	_hero.setup(Color(0.23, 0.2, 0.18), Color(0.12, 0.11, 0.1), true)
+	_hero.setup(true)
 	_cam = Camera3D.new()
 	_cam.fov = 38
 	world.add_child(_cam)
@@ -44,9 +44,9 @@ func _run() -> void:
 	shots.append(await _shot("heavy_b", 0.3, _orbit(4.5, 25.0, 1.0, 40.0)))
 	shots.append(await _shot("heavy_c", 0.4, _orbit(4.5, 25.0, 1.0, 40.0)))
 	shots.append(await _shot("ground_pound", 0.6, _orbit(4.5, 25.0, 1.0, 40.0)))
-	# 8) 뛰기, 9) 넓게 본 바닥·바위·나무
-	shots.append(await _shot("jog", 0.3, _orbit(4.5, 20.0, 1.0, 60.0)))
-	shots.append(await _shot("gs_idle", 0.5, _game_view(Vector3(0, 0, 0), 40.0)))
+	# 8) 대검 들고 뛰기, 9) 등(망토·방패)
+	shots.append(await _shot("gs_run", 0.3, _orbit(4.5, 20.0, 1.0, 60.0)))
+	shots.append(await _shot("gs_idle", 0.5, _orbit(3.6, 18.0, 1.1, 215.0)))
 	_save_sheet(shots, _out.path_join("lookdev.png"))
 	shots.clear()
 	shots.append(await _shot("gs_idle", 0.5, _game_view(Vector3.ZERO)))

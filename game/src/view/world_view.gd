@@ -25,7 +25,7 @@ func setup(w: World) -> void:
 	_build_environment()
 	player_view = ActorView.new()
 	add_child(player_view)
-	player_view.setup_character(world.player, Color(0.2, 0.19, 0.18), Color(0.1, 0.09, 0.085), true)
+	player_view.setup_character(world.player, true)
 	_add_lantern(player_view)
 	_build_target_marker()
 	apply_graphics()
