@@ -20,57 +20,145 @@ def poly(pts, look, **kw): return dict(shape='poly', pts=[list(p) for p in pts],
 def path(pts, w, look, **kw): return dict(shape='path', pts=[list(p) for p in pts], w=w, look=look, **kw)
 
 
+# ---------------------------------------------------------------- 꾸밈 도우미
+def ruin(pts, h, w=0.8):
+    """무너진 돌벽(막힘): 꺾은선을 따라 벽 조각을 세운다. h = 남은 높이(m) → 화면이 벽 조각 종류를 고른다
+    (3.2 이상 높은 벽·창 벽 / 1.8 이상 반쯤 남은 벽 / 그 밑 낮은 담). 카메라 쪽(남·동) 벽은 낮게 적는다."""
+    return path(pts, w, 'ruin', h=h)
+
+
+def prop(m, at, yaw=45, **kw):
+    """꾸밈 소품. yaw = 앞면이 보는 방향(도, 45 = 카메라 쪽). r을 주면 그 반지름만큼 막힌다."""
+    return dict(m=m, at=[round(at[0], 2), round(at[1], 2)], yaw=yaw, **kw)
+
+
+def along(pts, s, off=0.0):
+    """꺾은선 위 거리 s(m) 지점을 진행 방향 왼쪽(+)/오른쪽(-)으로 off만큼 민 점."""
+    for i in range(len(pts) - 1):
+        ax, ay = pts[i]; bx, by = pts[i + 1]
+        L = math.hypot(bx - ax, by - ay)
+        if s <= L or i == len(pts) - 2:
+            t = min(1.0, s / L)
+            nx, ny = (by - ay) / L, -(bx - ax) / L   # 왼쪽 법선(y가 남쪽인 좌표)
+            return (ax + (bx - ax) * t + nx * off, ay + (by - ay) * t + ny * off)
+        s -= L
+    return pts[-1]
+
+
 # ---------------------------------------------------------------- 지상 필드
 def field_01():
+    """잿빛 들판(세계관 바이블 1-6 '잿빛 평원 + 무너진 나라의 터', 그림 사양서 1장 지상 1스테이지).
+    구역마다 분위기 하나(라스트 에포크): 초소 = 무너진 감시탑·돌담 / 농가 = 무너진 집·곳간·밭담 /
+    성벽 = 두꺼운 성벽·성문·수호 석상 / 고원 = 거대 화로·고대 도관 파편·꺼진 룬 비석(지하 입구 둘레에 몰림).
+    가장자리(edge): 초소·북쪽 숲 = 죽은 숲, 농가·성벽 마당 = 무너진 건물, 고원·동쪽 언덕길 = 절벽, 큰길 = 돌무더기."""
     road = [(14, -10), (32, -18), (52, -16), (70, -26), (84, -44), (90, -62),
             (104, -78), (126, -84), (146, -92), (160, -103)]
     areas = [
         # 열린 곳(구역 4개)
-        poly([(2, -2), (40, -2), (47, -10), (45, -30), (32, -40), (12, -38), (2, -26)], 'grass', id='z1_meadow'),
-        poly([(40, -3), (78, -3), (90, -14), (92, -34), (78, -46), (56, -42), (44, -30)], 'farm', id='z2_farm'),
-        poly([(70, -40), (106, -40), (112, -62), (70, -62)], 'stone', id='z3_court'),
-        poly([(70, -58), (114, -58), (120, -86), (98, -94), (74, -88)], 'grass', id='z3_north'),
-        poly([(112, -70), (150, -72), (176, -88), (178, -112), (150, -120), (122, -106), (110, -90)], 'ash', id='z4_plateau'),
-        # 큰길(밝은 흙길)
-        path(road, 8, 'road', id='main_road'),
+        poly([(2, -2), (40, -2), (47, -10), (45, -30), (32, -40), (12, -38), (2, -26)], 'grass', id='z1_meadow', edge='forest'),
+        poly([(40, -3), (78, -3), (90, -14), (92, -34), (78, -46), (56, -42), (44, -30)], 'farm', id='z2_farm', edge='ruin'),
+        poly([(70, -40), (106, -40), (112, -62), (70, -62)], 'stone', id='z3_court', edge='ruin'),
+        poly([(70, -58), (114, -58), (120, -86), (98, -94), (74, -88)], 'grass', id='z3_north', edge='forest'),
+        poly([(112, -70), (150, -72), (176, -88), (178, -112), (150, -120), (122, -106), (110, -90)], 'ash',
+             id='z4_plateau', edge='cliff'),
+        # 큰길(돌로 깐 길: 길가 돌은 화면이 길 모양을 따라 놓는다)
+        path(road, 8, 'road', id='main_road', edge='rocks'),
         # 고리 1: 초소 들판 북쪽 → 서쪽 숲길 → 성벽 북쪽(성문 우회)
-        path([(24, -36), (26, -52), (44, -70), (60, -78), (76, -80)], 7, 'trail', id='loop_west'),
+        path([(24, -36), (26, -52), (44, -70), (60, -78), (76, -80)], 7, 'trail', id='loop_west', edge='forest'),
         # 고리 2: 농가 동쪽 → 동쪽 언덕길 → 화로 고원(성문 우회)
-        path([(90, -30), (110, -34), (128, -48), (134, -62), (132, -76)], 7, 'trail', id='loop_east'),
+        path([(90, -30), (110, -34), (128, -48), (134, -62), (132, -76)], 7, 'trail', id='loop_east', edge='cliff'),
         # 샛길 + 끝 공간(보상)
-        path([(26, -52), (14, -58)], 6, 'trail', id='b1_path'),
-        circle((8, -60), 8, 'grass', id='b1_pocket'),
-        path([(88, -12), (104, -8)], 6, 'trail', id='b2_path'),
-        circle((112, -9), 7.5, 'stone', id='b2_pocket'),
-        path([(80, -86), (64, -98)], 6, 'trail', id='b3_path'),
-        circle((54, -104), 10, 'ash', id='b3_pocket'),
-        path([(128, -48), (146, -42)], 6, 'trail', id='b4_path'),
-        circle((154, -40), 8, 'grass', id='b4_pocket'),
-        path([(124, -104), (112, -114)], 6, 'trail', id='b5_path'),
-        circle((104, -117), 7.5, 'ash', id='b5_pocket'),
+        path([(26, -52), (14, -58)], 6, 'trail', id='b1_path', edge='forest'),
+        circle((8, -60), 8, 'grass', id='b1_pocket', edge='forest'),
+        path([(88, -12), (104, -8)], 6, 'trail', id='b2_path', edge='ruin'),
+        circle((112, -9), 7.5, 'stone', id='b2_pocket', edge='ruin'),
+        path([(80, -86), (64, -98)], 6, 'trail', id='b3_path', edge='forest'),
+        circle((54, -104), 10, 'ash', id='b3_pocket', edge='cliff'),
+        path([(128, -48), (146, -42)], 6, 'trail', id='b4_path', edge='forest'),
+        circle((154, -40), 8, 'grass', id='b4_pocket', edge='forest'),
+        path([(124, -104), (112, -114)], 6, 'trail', id='b5_path', edge='cliff'),
+        circle((104, -117), 7.5, 'ash', id='b5_pocket', edge='cliff'),
     ]
     blocks = [
-        # 무너진 성벽: 성문(86~94)으로만 남북이 이어짐
-        rect((64, -61.5), (86, -58.5), 'wall', h=4.5),
-        rect((94, -61.5), (120, -58.5), 'wall', h=4.5),
-        # 바위 무리·나무·무너진 담(길을 막지 않게)
-        circle((22, -26), 2.2, 'rock', h=2.0), circle((25, -28), 1.4, 'rock', h=1.4),
-        circle((8, -16), 1.0, 'tree', h=5.0), circle((38, -32), 1.0, 'tree', h=5.0),
-        rect((56, -36), (64, -35), 'wall', h=1.6), rect((48, -24), (49, -18), 'fence', h=1.0),
-        rect((74, -20), (75, -8), 'fence', h=1.0),
-        circle((100, -50), 2.0, 'rock', h=2.4), circle((78, -48), 1.6, 'rock', h=1.8),
-        circle((84, -74), 1.0, 'tree', h=5.0), circle((110, -72), 2.4, 'rock', h=2.6),
-        circle((96, -86), 1.4, 'rock', h=1.6),
-        circle((162, -82), 2.6, 'rock', h=3.0), circle((126, -96), 1.8, 'rock', h=2.0),
-        circle((170, -98), 1.2, 'tree', h=5.5),
+        # 무너진 성벽(두께 3m): 성문(86~94)으로만 남북이 이어짐
+        rect((64, -61.5), (86, -58.5), 'rampart', h=4.5),
+        rect((94, -61.5), (120, -58.5), 'rampart', h=4.5),
+        # z1 초소: 감시탑 둘레에 남은 돌담 조각
+        ruin([(31, -4), (31, -10)], 2.4), ruin([(31.5, -12.6), (34.5, -12.6)], 1.6), ruin([(44, -4), (44, -8.5)], 0.9),
+        # z1 들판 북쪽: 옛 병영 터(ㄱ자 벽 + 낮은 담) — 넓은 들판을 둘로 나누는 엄폐 덩어리
+        ruin([(17, -31), (12, -31), (12, -25)], 2.6), ruin([(21, -31), (24.5, -31)], 1.2),
+        circle((25, -27), 1.4, 'rock', h=1.4), circle((38, -32), 1.0, 'tree', h=5.0),
+        # z2 버려진 농가: 지붕 없는 집(북·서벽 높고, 카메라 쪽 남·동벽은 낮게, 문 자리 비움)
+        ruin([(71.5, -15.5), (60.5, -15.5), (60.5, -13)], 3.6), ruin([(60.5, -10.5), (60.5, -8.5)], 2.0),
+        ruin([(60.5, -8.5), (64, -8.5)], 1.0), ruin([(67.5, -8.5), (71.5, -8.5), (71.5, -11.5)], 0.9),
+        # z2 곳간 터(ㄱ자) · 밭담
+        ruin([(86, -31), (80, -31), (80, -26)], 3.0),
+        ruin([(48.5, -18), (48.5, -24)], 1.0), ruin([(74.5, -8), (74.5, -12.5)], 1.0), ruin([(74.5, -15.5), (74.5, -19.5)], 1.0),
+        ruin([(56, -35.5), (64, -35.5)], 1.6),
+        # z3 성벽 마당·북쪽
+        ruin([(96, -45), (102, -45)], 2.2), circle((100, -50), 2.0, 'rock', h=2.4), circle((78, -48), 1.6, 'rock', h=1.8),
+        ruin([(106, -84), (100, -84), (100, -79)], 2.8),
+        circle((84, -74), 1.0, 'tree', h=5.0), circle((110, -72), 2.4, 'rock', h=2.6), circle((96, -86), 1.4, 'rock', h=1.6),
+        # z4 고원: 무너진 사당 벽
+        ruin([(134, -100), (128, -100), (128, -95)], 2.6),
+        circle((162, -82), 2.6, 'rock', h=3.0), circle((126, -88), 1.8, 'rock', h=2.0), circle((170, -98), 1.2, 'tree', h=5.5),
         circle((118, -40), 1.0, 'tree', h=5.0), circle((40, -60), 1.0, 'tree', h=5.0),
+        # 샛길 끝 공간
+        ruin([(2, -64), (2, -56.5)], 2.4), ruin([(150, -45.5), (158, -45.5)], 2.2),
     ]
     landmarks = [
-        dict(id='tower', look='tower', at=[38, -8], r=3.2, h=16, name='무너진 감시탑'),
-        dict(id='farmhouse', look='house', at=[66, -12], size=[11, 7], h=6, name='버려진 농가'),
-        dict(id='gate', look='gate', at=[90, -60], size=[8, 3], h=8, solid=False, name='성벽 문'),
+        dict(id='tower', look='tower', at=[38, -8], r=3.4, h=8, name='무너진 감시탑'),
+        dict(id='farmhouse', look='ruin_house', at=[66, -12], size=[11, 7], h=3.6, solid=False, name='버려진 농가'),
+        dict(id='gate', look='gate', at=[90, -60], size=[8, 3], h=7, solid=False, name='성벽 문'),
         dict(id='brazier', look='brazier', at=[146, -102], r=3.5, h=4.5, name='거대 화로'),
     ]
+    props = [
+        # z1: 시작 자리 옆 반쯤 묻힌 수호 석상 · 초소 잔해 · 꺼진 룬 비석
+        prop('statue_buried', (7, -15), 40, r=1.0, h=2.6),
+        prop('rubble_a', (41.5, -12.8), 20), prop('rubble_b', (35.5, -3.4), 0), prop('ruin_beam', (33.5, -14.2), 70),
+        prop('rubble_b', (14.5, -28), 90), prop('ruin_beam', (15.5, -26.5), 35), prop('rubble_a', (22.5, -32.5), 0),
+        prop('rune_stone', (6, -33), 50, r=0.6, h=2.1),
+        # z2: 농가 안 잔해·들보·통, 곳간 잔해
+        prop('rubble_a', (69, -14), 0), prop('ruin_beam', (64.5, -13.4), 20), prop('ruin_beam', (68.5, -10.6), 110),
+        prop('barrel', (61.8, -14.3), 0, w=0.7), prop('crate', (62.2, -9.6), 30, w=0.9),
+        prop('rubble_b', (83, -28.5), 10), prop('ruin_beam', (82, -27), 60),
+        # z3: 성문 앞 수호 석상 둘 · 꺼진 룬 비석
+        prop('statue_buried', (84.6, -55.2), 30, r=1.0, h=2.6), prop('statue_buried', (95.4, -55.2), 60, r=1.0, h=2.6),
+        prop('rubble_b', (87.5, -63.5), 0), prop('rubble_a', (78, -57), 0), prop('rubble_a', (108, -57), 0),
+        prop('rubble_a', (103, -81.5), 0), prop('rune_stone', (78, -84), 45, r=0.6, h=2.1),
+        # z4: 지하 입구로 갈수록 고대 도관 파편·꺼진 룬 비석이 늘어난다(하강 예고, 아트 규칙 0-7)
+        prop('rubble_a', (131, -97.5), 0), prop('conduit_frag', (157, -98), 25, r=1.6, h=2.0),
+        prop('conduit_frag', (174, -100), -30, r=1.6, h=2.0), prop('conduit_frag', (150, -113), 75, r=1.6, h=2.0),
+        prop('rune_stone', (160.5, -110.5), 45, r=0.6, h=2.1), prop('rune_stone', (170, -112), 25, r=0.6, h=2.1),
+        prop('rune_stone', (163.5, -116), 60, r=0.6, h=2.1), prop('rune_stone', (138, -79), 45, r=0.6, h=2.1),
+        # 샛길 끝 공간
+        prop('rubble_a', (13, -63), 0), prop('rune_stone', (107, -6), 45, r=0.6, h=2.1),
+        prop('rune_stone', (116, -12.5), 20, r=0.6, h=2.1), prop('statue_buried', (48, -108), 45, r=1.0, h=2.6),
+        prop('rubble_b', (60, -100), 30), prop('rubble_a', (156, -36), 0), prop('conduit_frag', (100, -121), 30, r=1.6, h=2.0),
+    ]
+    # 숲길·언덕길(고리 2개): 빈손 걷기 5초를 넘지 않게 길가에 볼거리(지도 균형 점검 test_map_balance)
+    west = [(24, -36), (26, -52), (44, -70), (60, -78), (76, -80)]
+    east = [(90, -30), (110, -34), (128, -48), (134, -62), (132, -76)]
+    props += [
+        prop('rubble_a', along(west, 12, -4.4), 0), prop('rune_stone', along(west, 26, 4.6), 30, r=0.6, h=2.1),
+        prop('ruin_wall_half', along(west, 38, -4.8), 135, r=1.2, h=2.4), prop('rubble_b', along(west, 40, -3.2), 40),
+        prop('statue_buried', along(west, 52, 4.9), 20, r=1.0, h=2.6), prop('ruin_beam', along(west, 56, -2.6), 80),
+        prop('rubble_a', along(east, 12, 4.2), 0), prop('rune_stone', along(east, 28, 4.6), 60, r=0.6, h=2.1),
+        prop('statue_buried', along(east, 42, -4.9), 70, r=1.0, h=2.6), prop('ruin_wall_half', along(east, 64, 4.8), 0, r=1.2, h=2.4),
+        prop('rubble_b', along(east, 52, -3.0), 10), prop('rune_stone', (156, -77), 45, r=0.6, h=2.1),
+        prop('conduit_frag', (117, -99), 120, r=1.6, h=2.0), prop('rubble_a', (119, -108.5), 0),
+        prop('rubble_a', (95, -13.5), 0), prop('ruin_beam', (97, -12.6), 15), prop('rubble_a', (39.5, -36), 0),
+        prop('rune_stone', (91, -90.5), 45, r=0.6, h=2.1), prop('rubble_b', (121, -87.6), 15),
+        prop('ruin_wall_low', (118, -77.2), 15), prop('rubble_a', (168, -88), 0),
+    ]
+    props.append(prop('rune_lamp', along(west, 66, 4.6), 45, r=0.5, h=3.0, lit=True))
+    props.append(prop('rune_lamp', along(east, 56, 4.6), 45, r=0.5, h=3.0, lit=True))
+    # 룬 등불 기둥(작은 빛 원): 큰길 북쪽(카메라 반대쪽)으로 띄엄띄엄. 길 위 거리(m) → 자리
+    for s_m in (14, 62, 112, 168):
+        props.append(prop('rune_lamp', along(road, s_m, 5.4), 45, r=0.5, h=3.0, lit=True))
+    # 꺼진 등불(다음 판에서 밝히면 귀환 지점): 초소 앞 · 성문 앞
+    props.append(prop('rune_lamp', (27, -6.5), 45, r=0.5, h=3.0, lit=False, id='lamp_post'))
+    props.append(prop('rune_lamp', (81, -53), 45, r=0.5, h=3.0, lit=False, id='lamp_gate'))
     markers = [
         dict(id='entrance', type='exit', to='dungeon_01', at=[166, -108], r=2.2, name='잊힌 지하 묘소'),
         dict(id='b1', type='reward', reward='elite_chest', at=[8, -60], name='정예 무리 · 상자'),
@@ -87,7 +175,7 @@ def field_01():
     ]
     return dict(_note='지상 필드 1. build_maps.py로 만든 파일 — 직접 고치지 말고 스크립트를 고친다.',
                 id='field_01', name='잿빛 들판', kind='field', spawn=[14, -8],
-                areas=areas, blocks=blocks, landmarks=landmarks, markers=markers, zones=zones)
+                areas=areas, blocks=blocks, landmarks=landmarks, markers=markers, zones=zones, props=props)
 
 
 # ---------------------------------------------------------------- 지하 던전
@@ -114,7 +202,7 @@ def test_open():
                 areas=[rect((-30, -30), (30, 30), 'grass', id='all')],
                 blocks=[rect((-2, -14), (2, -10), 'rock', h=2)],
                 landmarks=[], markers=[dict(id='exit', type='exit', to='test_open', at=[25, 25], r=1.5, name='시험 출구')],
-                zones=[dict(id='t', name='시험', areas=['all'])])
+                zones=[dict(id='t', name='시험', areas=['all'])], props=[])
 
 
 # ---------------------------------------------------------------- 미리보기
@@ -173,6 +261,7 @@ def preview(m, path_png, scale=4):
     img = Image.new('RGB', (W, H), (14, 14, 16))
     px = img.load()
     blocks = m['blocks'] + [landmark_block(l) for l in m['landmarks'] if l.get('solid', True)]
+    blocks += [circle(pr['at'], pr['r'], 'prop') for pr in m.get('props', []) if pr.get('r', 0) > 0]
     order = sorted(m['areas'], key=lambda a: 1 if a['look'] in ('road', 'trail') else 0)
     for j in range(H):
         y = y0 + (j + 0.5) / scale
@@ -200,6 +289,9 @@ def preview(m, path_png, scale=4):
         c = {'exit': (120, 180, 255), 'reward': (255, 120, 90), 'rest': (120, 255, 140), 'gate': (255, 255, 255)}[mk['type']]
         d.rectangle([x - 5, y - 5, x + 5, y + 5], outline=c, width=2)
         d.text((x + 8, y + 2), mk['id'], fill=c)
+    for pr in m.get('props', []):
+        x, y = P(pr['at']); c = (200, 200, 120) if pr['m'] == 'rune_lamp' else (150, 140, 170)
+        d.ellipse([x - 3, y - 3, x + 3, y + 3], fill=c)
     sx, sy = P(m['spawn']); d.ellipse([sx - 5, sy - 5, sx + 5, sy + 5], fill=(255, 255, 255))
     img.save(path_png)
 

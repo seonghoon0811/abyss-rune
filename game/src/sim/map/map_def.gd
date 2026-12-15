@@ -13,6 +13,9 @@ var blocks: Array[MapShape] = []
 var landmarks: Array[Dictionary] = []
 var markers: Array[Dictionary] = []
 var zones: Array[Dictionary] = []    ## {id, name, areas: PackedStringArray}
+## 꾸밈 소품(폐허 조각·룬 비석·등불 기둥 등): {m: 모델, at, yaw(도), h 또는 w(m), r(>0이면 막힘), lit}.
+## r이 있는 것은 같은 자리에 막힌 원(look "prop")을 더해 걷기 격자가 피해 가게 한다.
+var props: Array[Dictionary] = []
 var bounds: Rect2
 var errors: PackedStringArray = []
 
@@ -44,6 +47,16 @@ static func parse(d: Dictionary) -> MapDef:
 		m.landmarks.append(lm)
 		if bool(lm.get("solid", true)):
 			m.blocks.append(_landmark_block(lm, m.errors, w))
+
+	for pr: Dictionary in d.get("props", []):
+		if not pr.has("m") or not pr.has("at"):
+			m.errors.append("%s.props: m·at 필요 (%s)" % [w, pr])
+			continue
+		m.props.append(pr)
+		var pr_r := float(pr.get("r", 0.0))
+		if pr_r > 0.0:
+			var at := MapShape._vec(pr["at"], "%s.props.at" % w, m.errors)
+			m.blocks.append(MapShape.make_circle(at, pr_r, "prop", float(pr.get("h", 1.0))))
 
 	for mk: Dictionary in d.get("markers", []):
 		m.markers.append(mk)

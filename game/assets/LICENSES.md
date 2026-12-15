@@ -12,5 +12,6 @@ Mixamo 원본 파일은 재배포가 금지라 이 공개 저장소에 올리지
 | textures/ground_*, textures/stone_* | Poly Haven 질감 — ground_dirt(forest_ground_04), ground_moss(forrest_ground_01), ground_farm(farm_soil), ground_trail(dry_ground_rocks), stone_road(grey_stone_path), stone_floor(monastery_stone_floor), stone_wall(mossy_stone_wall) (`zuujis-cc0` GitHub 사본) | CC0 1.0 | 1k 원본을 512로 줄임 |
 | textures/bark_* | ambientCG Bark001 (`zuujis-cc0` GitHub 사본) | CC0 1.0 | 가림 지도가 없어 높이 지도로 만듦 |
 | env/dead_tree_a·b·c.glb, weapons/greatsword.glb, textures/noise_rg.png | Claude 작성(`tools/assets/procgen.py`, 나무껍질은 위 ambientCG) | 이 프로젝트 | 코드로 만든 마른 나무·대검(코등이 룬 함)·잡음 무늬 |
+| env/ruin_*.glb, env/rubble_a·b.glb, env/curb_stones.glb, env/rune_stone.glb, env/conduit_frag.glb, env/rune_lamp.glb, env/statue_buried.glb | Claude 작성(`tools/assets/ruins_kit.py`, Blender로 직접 지음) | 이 프로젝트 | 무너진 벽 4종·모서리·감시탑·흙더미 2종·불탄 들보·길가 돌·꺼진 룬 비석·고대 도관 파편·룬 등불 기둥·반쯤 묻힌 석상. 질감 파일 없음 — 재질 이름을 게임이 위 Poly Haven 돌·흙 질감(삼면 투영)으로 바꿔 끼움 |
 
 자료 굽기: `BPY_PYTHON=<bpy가 깔린 파이썬> python3 game/tools/assets/build_assets.py fetch --cache /tmp/assets` → `build --cache /tmp/assets`. bpy는 PyPI `bpy`(Blender 공식, Python 3.13용 5.3.1). 원본은 GitHub 공개 저장소에서만 받는다(성훈 님 손이 가는 내려받기·유료 구매 없음).

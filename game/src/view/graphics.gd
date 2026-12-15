@@ -8,12 +8,15 @@ extends RefCounted
 const LEVELS := ["하", "중", "상"]
 const SETTINGS_PATH := "user://settings.cfg"
 
-## 단계별: [그림자 방식(-1 끔), 그림자 거리, MSAA, 켤 불빛 수, 3D 해상도 비율, 빛 번짐]
+## 단계별: [그림자 방식(-1 끔), 그림자 거리, MSAA, 켤 불빛 수, 3D 해상도 비율, 빛 번짐, 그림자 지도 크기,
+##          그림자 부드럽게(0 딱딱 ~ 5), 3D 화소 상한(만 화소)]
 ## 3D 해상도 비율: 3D만 낮은 해상도로 그리고 늘린다(글자·UI는 그대로 선명). 화면 칠하는 비용이 비율²로 준다.
+## 3D 화소 상한(g1.1.8): 큰 모니터·고해상도 화면(웹은 화면 배율까지 곱해짐)에서 화소 수가 늘어 fps가 무너지지 않게
+## 비율을 더 낮춘다. 예: 중·1920×1080 → 0.76. 측정(g1.1.8): 성훈 님 PC 23fps 화면이 1927×921.
 const PRESETS := [
-	[-1, 0.0, Viewport.MSAA_DISABLED, 2, 0.7, false],
-	[DirectionalLight3D.SHADOW_ORTHOGONAL, 40.0, Viewport.MSAA_DISABLED, 4, 0.85, false],
-	[DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, 60.0, Viewport.MSAA_2X, 7, 1.0, true],
+	[-1, 0.0, Viewport.MSAA_DISABLED, 2, 0.7, false, 1024, 0, 80],
+	[DirectionalLight3D.SHADOW_ORTHOGONAL, 36.0, Viewport.MSAA_DISABLED, 4, 0.85, false, 2048, 1, 125],
+	[DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, 60.0, Viewport.MSAA_2X, 7, 1.0, true, 4096, 2, 240],
 ]
 
 ## 자동 낮춤: 사람이 고른 적이 없으면 시작 뒤 몇 초의 평균 fps를 재서, 기준보다 낮으면 한 단계 내린다.
@@ -58,15 +61,31 @@ func label() -> String:
 	return "그래픽 " + str(LEVELS[level])
 
 
+## fps 옆에 붙이는 설정 요약(성훈 님 화면 캡처만 보고도 조건을 알 수 있게): "중 · 3D 1459×697"
+func info(viewport: Viewport) -> String:
+	var win := DisplayServer.window_get_size()
+	var sc := viewport.scaling_3d_scale
+	return "%s · 3D %d×%d" % [LEVELS[level], roundi(win.x * sc), roundi(win.y * sc)]
+
+
 func light_budget() -> int:
 	return int(PRESETS[level][3])
+
+
+## 화면 화소 수에 맞춘 3D 해상도 비율(단계 비율과 화소 상한 중 낮은 쪽).
+func render_scale(screen: Vector2i) -> float:
+	var p: Array = PRESETS[level]
+	var px := maxf(1.0, float(screen.x) * float(screen.y))
+	return clampf(minf(float(p[4]), sqrt(float(p[8]) * 10000.0 / px)), 0.5, 1.0)
 
 
 func apply(viewport: Viewport, sun: DirectionalLight3D, env: Environment) -> void:
 	var p: Array = PRESETS[level]
 	viewport.msaa_3d = p[2] as Viewport.MSAA
 	viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
-	viewport.scaling_3d_scale = float(p[4])
+	viewport.scaling_3d_scale = render_scale(DisplayServer.window_get_size())
+	RenderingServer.directional_shadow_atlas_set_size(int(p[6]), true)
+	RenderingServer.directional_soft_shadow_filter_set_quality(int(p[7]) as RenderingServer.ShadowQuality)
 	env.glow_enabled = bool(p[5])
 	var mode := int(p[0])
 	sun.shadow_enabled = mode >= 0

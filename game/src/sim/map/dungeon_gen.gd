@@ -322,7 +322,7 @@ static func _realize(raw: Dictionary, g: Dictionary, rooms: Array, rng: RandomNu
 		"_note": "DungeonGen이 조리법(generate)과 시드로 만든 지도",
 		"id": str(raw.get("id", "")), "name": str(raw.get("name", "")), "kind": "dungeon",
 		"spawn": _v(entry.center + Vector2(0, 4)),
-		"areas": areas, "blocks": blocks, "landmarks": landmarks, "markers": markers, "zones": zones,
+		"areas": areas, "blocks": blocks, "landmarks": landmarks, "markers": markers, "zones": zones, "props": [],
 		"_gen": {"attempt": attempt, "rooms": rooms.size(), "loops": _count_loops(rooms), "branches": n_branch,
 			"dead_empty": _dead_empty(rooms), "graph": _graph(rooms)},
 	}

@@ -14,6 +14,7 @@
   build 때 뼈대 쉬는 자세 차이를 세계 회전 기준으로 옮겨 붙인다(retarget.py).
 - 환경 모델: 면 수를 목표까지 줄이고(meshoptimizer) 질감을 512로 줄여 env/<이름>.glb 하나로.
 - 바닥·벽 질감: 1k 색·법선·ARM(가림·거칠기·금속) jpg를 textures/<이름>_*.jpg로.
+- 폐허·잔해·룬 유물: 무너진 벽·모서리·탑·흙더미·들보·길가 돌·룬 비석·고대 도관을 Blender로 직접 지어(ruins_kit.py) env/로.
 - 직접 만든 것: 마른 나무 3종, 대검(procgen.py).
 필요한 것: Python 3, numpy, Pillow, meshoptimizer(pip), git. Mesh2Motion 굽기·주인공 조립은 bpy(pip install bpy, Python 3.13).
 """
@@ -293,8 +294,18 @@ def _simplify(pos: np.ndarray, idx: np.ndarray, target_tris: int, max_err: float
 def build_model(cache: str, game_name: str, repo: str, folder: str, tris: int, tex: int,
                 out_name: str | None = None) -> None:
     """out_name이 있으면(가벼운 판) 질감 파일은 새로 쓰지 않고 game_name의 것을 같이 쓴다."""
-    src = glb.GltfIn(os.path.join(cache, repo, folder, "1k", f"{folder}_1k.gltf"))
+    bake_gltf(os.path.join(cache, repo, folder, "1k", f"{folder}_1k.gltf"), game_name, tris, tex, out_name,
+              rename={folder: game_name}, desat={game_name: DESAT[game_name]} if game_name in DESAT else {})
+
+
+def bake_gltf(path: str, game_name: str, tris: int, tex: int, out_name: str | None = None,
+              rename: dict[str, str] | None = None, desat: dict[str, float] | None = None) -> None:
+    """glTF 하나 → env/<이름>.glb(면 줄이기 + 질감은 env/textures/ 옆 파일).
+    rename: 질감 파일 이름 앞부분 바꾸기(여러 모델이 같은 질감을 같이 쓰게), desat: 바꾼 이름 앞부분 → 색 빼는 양."""
+    src = glb.GltfIn(path)
     j = src.j
+    rename = rename or {}
+    desat = desat or {}
     out = glb.GlbOut()
     tex_dir = os.path.join(OUT, "env", "textures")
     os.makedirs(tex_dir, exist_ok=True)
@@ -305,16 +316,19 @@ def build_model(cache: str, game_name: str, repo: str, folder: str, tris: int, t
     def tex_of(ti: int) -> int:
         if ti not in tex_map:
             im_i = j["textures"][ti]["source"]
-            stem = os.path.splitext(os.path.basename(j["images"][im_i].get("uri", f"{folder}_{im_i}")))[0]
-            stem = stem.replace(folder, game_name).replace("_1k", "")
+            stem = os.path.splitext(os.path.basename(j["images"][im_i].get("uri", f"{game_name}_{im_i}")))[0]
+            for a, b in rename.items():
+                stem = stem.replace(a, b)
+            stem = stem.replace("_1k", "")
             fname = f"{stem}.jpg"
+            amount = next((v for k, v in desat.items() if stem.startswith(k)), 0.0)
             if out_name is None:
                 data = src.image_bytes(im_i)
-                if "_diff" in stem and game_name in DESAT:
+                if "_diff" in stem and amount > 0:
                     # 사진 질감의 붉은·노란 기를 빼서 어두운 회색 세계에 맞춘다
                     im = Image.open(io.BytesIO(data)).convert("RGB")
                     grey = im.convert("L").convert("RGB")
-                    data = _jpg(Image.blend(im, grey, DESAT[game_name]), tex)
+                    data = _jpg(Image.blend(im, grey, amount), tex)
                     open(os.path.join(tex_dir, fname), "wb").write(data)
                 else:
                     open(os.path.join(tex_dir, fname), "wb").write(_jpg(data, tex))
@@ -373,6 +387,21 @@ def build_models(cache: str) -> None:
         build_model(cache, base, repo, folder, tris, 0, out_name)
 
 
+# ------------------------------------------------------------------ 폐허·잔해·룬 유물
+
+def build_ruins(cache: str) -> None:
+    """ruins_kit.py(Blender)로 조각을 직접 짓고 env/<이름>.glb로 굽는다. 질감 없음(이름만 붙인 재질 → EnvKit.MATS)."""
+    out = os.path.join(cache, "ruins")
+    py = os.environ.get("BPY_PYTHON", "")
+    if py:
+        subprocess.run([py, "-I", os.path.join(os.path.dirname(os.path.abspath(__file__)), "ruins_kit.py"),
+                        "--out", out], check=True)
+    elif not os.path.isdir(out):
+        raise SystemExit("BPY_PYTHON 없음: 폐허 조각 만들기(Blender)가 필요하다")
+    for name, tris in S.RUINS.items():
+        bake_gltf(os.path.join(out, name, name + ".gltf"), name, tris, 0)
+
+
 # ------------------------------------------------------------------ 질감
 
 def build_textures(cache: str) -> None:
@@ -421,7 +450,7 @@ def build_procgen(_cache: str) -> None:
     print(f"대검 · {tris} 삼각형")
 
 
-STEPS = {"hero": build_hero, "models": build_models, "textures": build_textures, "procgen": build_procgen}
+STEPS = {"hero": build_hero, "ruins": build_ruins, "models": build_models, "textures": build_textures, "procgen": build_procgen}
 
 
 def main() -> None:

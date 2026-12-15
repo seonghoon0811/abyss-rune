@@ -49,6 +49,13 @@ func _run() -> void:
 	shots.append(await _shot("gs_idle", 0.5, _orbit(3.6, 18.0, 1.1, 215.0)))
 	_save_sheet(shots, _out.path_join("lookdev.png"))
 	shots.clear()
+	# 두 손 쥐기 확인(아트 규칙 8-3: 두 손이 같은 손잡이를 쥠): 손 높이에서 가까이
+	for spec: Array in [["gs_idle", 0.5, 0.0], ["gs_idle", 0.5, 40.0], ["gs_run", 0.15, 90.0], ["gs_run", 0.45, 60.0],
+			["walk", 0.3, 50.0], ["heavy_a", 0.2, 40.0], ["heavy_b", 0.25, 40.0], ["gs_swing", 0.3, 40.0],
+			["ground_pound", 0.3, 40.0]]:
+		shots.append(await _shot(spec[0], spec[1], _orbit(2.2, 10.0, 1.0, spec[2])))
+	_save_sheet(shots, _out.path_join("grip.png"))
+	shots.clear()
 	shots.append(await _shot("gs_idle", 0.5, _game_view(Vector3.ZERO)))
 	shots[0].save_png(_out.path_join("game_view.png"))
 	print("저장 ", _out)

@@ -4,7 +4,7 @@ extends SceneTree
 ##   xvfb-run -a -s "-screen 0 1600x900x24" godot --path game --rendering-driver opengl3 -s res://tests/perf.gd
 
 const MAIN_SCENE := "res://src/app/main.tscn"
-const SPOTS := [Vector2(14, -8), Vector2(40, -24), Vector2(90, -52), Vector2(146, -94)]
+const SPOTS := [Vector2(14, -8), Vector2(40, -24), Vector2(66, -18), Vector2(90, -52), Vector2(146, -94)]
 
 
 func _initialize() -> void:
@@ -12,6 +12,13 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.contains("noocc"):
+			EnvKit.occlusion = false   # 지도를 짓기 전에 꺼야 가림 처리 재질이 안 쓰인다
+		if arg.contains("noprops"):
+			MapView.dressing = false
+		if arg.contains("noedges"):
+			MapView.edges = false
 	var main: Node = (load(MAIN_SCENE) as PackedScene).instantiate()
 	main.set("auto_graphics", false)
 	root.add_child(main)
@@ -51,6 +58,10 @@ func _run() -> void:
 	if mode.contains("nomodels"):
 		for n in root.find_children("*", "MultiMeshInstance3D", true, false):
 			(n as Node3D).visible = false
+	if mode.contains("novoid"):
+		for n in root.find_children("*", "MeshInstance3D", true, false):
+			if (n as MeshInstance3D).mesh is PlaneMesh:
+				(n as MeshInstance3D).visible = false
 	if mode.contains("fxaa"):
 		root.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
 	if mode.contains("nomsaa"):
@@ -70,9 +81,12 @@ func _run() -> void:
 		await _frames(30)
 		var ms := float(Time.get_ticks_usec() - t0) / 1000.0 / 30.0
 		total += ms
-		print("자리 %s  %.1f ms/프레임  그리기 호출 %d  그린 물체 %d" % [p, ms,
+		print("자리 %s  %.1f ms/프레임  그리기 호출 %d  그린 물체 %d  삼각형 %dk  스크립트 %.1f ms  물리 %.1f ms" % [p, ms,
 			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
-			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME)])
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME),
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000,
+			Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0,
+			Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0])
 	print("평균 %.1f ms" % (total / SPOTS.size()))
 	quit(0)
 

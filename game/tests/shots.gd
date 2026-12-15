@@ -48,9 +48,19 @@ func _run() -> void:
 	await _place(Vector2(54, -100), Vector2(54, -104))
 	await _shot("04_named_pocket")
 
+	# 가림 처리: 건물·탑 뒤(카메라 반대쪽)에 서면 가린 면이 플레이어 둘레만 옅어져야 한다
+	await _place(Vector2(61, -17), Vector2(56, -20))
+	await _shot("04b_behind_house")
+	await _place(Vector2(34, -12), Vector2(30, -16))
+	await _shot("04c_behind_tower")
+
 	var world: World = _main.get("world")
 	world.load_map("dungeon_01")
 	await _frames(4)
+	var waited := 0
+	while world.map.id != "dungeon_01" and waited < 300:
+		await _frames(1)
+		waited += 1
 	# 던전은 판 시드로 지어지므로 좌표 대신 방 위치(구역 모양 가운데)를 찾아 선다
 	var dm := world.map
 	await _place(dm.spawn, dm.spawn + Vector2(0, -10))
@@ -58,10 +68,14 @@ func _run() -> void:
 	var hall := _room_center(dm, "_hall_")
 	await _place(hall + Vector2(0, 6), hall)
 	await _shot("06_dungeon_hall")
-	var boss := MapDef.marker_pos(dm.markers_of("rest")[0])
-	await _place(boss, MapDef.marker_pos(dm.markers_of("boss")[0]))
+	var rest := MapDef.marker_pos(dm.markers_of("rest")[0])
+	var boss := rest
+	for mk in dm.markers:
+		if str(mk["id"]) == "boss":
+			boss = MapDef.marker_pos(mk)   # 보스 표식은 type "reward"(reward = boss)
+	await _place(rest, boss)
 	await _shot("07_rest_to_boss")
-	await _place(MapDef.marker_pos(dm.markers_of("boss")[0]) + Vector2(0, 8), MapDef.marker_pos(dm.markers_of("boss")[0]))
+	await _place(boss + Vector2(0, 8), boss)
 	await _shot("08_boss_room")
 	quit(0)
 

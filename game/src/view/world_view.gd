@@ -81,6 +81,11 @@ func apply_graphics() -> void:
 	_light_check = 0.0
 
 
+## 창 크기가 바뀌면 3D 해상도 비율만 다시 맞춘다(화소 상한, Graphics.render_scale).
+func fit_render_scale() -> void:
+	get_viewport().scaling_3d_scale = graphics.render_scale(DisplayServer.window_get_size())
+
+
 func cycle_graphics() -> String:
 	graphics.cycle()
 	apply_graphics()
@@ -101,6 +106,8 @@ func on_events(list: Array[Dictionary]) -> void:
 
 func render(alpha: float) -> void:
 	player_view.render(alpha)
+	# 가림 처리 기준점(가슴 높이): 벽·건물·나무 셰이더가 이 둘레를 디더로 옅게 한다(occlude.gdshaderinc)
+	RenderingServer.global_shader_parameter_set(&"player_pos", player_view.position + Vector3(0, 1.0, 0))
 	_time += 1.0 / 60.0
 	for l in _flicker:
 		if l.visible:

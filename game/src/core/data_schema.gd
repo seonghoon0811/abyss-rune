@@ -61,6 +61,7 @@ const MAP: Dictionary = {
 	"landmarks": "list:dict",
 	"markers": "list:dict",
 	"zones": "list:dict",
+	"props": "list:dict",
 }
 
 const INPUT: Dictionary = {

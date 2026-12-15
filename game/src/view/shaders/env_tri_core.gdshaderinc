@@ -1,0 +1,45 @@
+// 세계 좌표 삼면 투영 돌 재질 본문(벽·건물·폐허). env_tri.gdshader(가림 없음) · env_occ_tri.gdshader(가림 처리)가 불러 씀.
+// 법선 지도는 whiteout 섞기(세 방향 투영의 법선을 세계 법선에 얹어 섞음). 거칠기는 고정값(어두운 장면에서 차이 작음).
+
+uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec4 albedo_color : source_color = vec4(1.0);
+uniform float uv_scale = 0.4;        // 1m에 질감 몇 장
+uniform float sharpness = 4.0;
+uniform float roughness = 0.9;
+uniform float specular = 0.3;
+uniform float saturation = 1.0;
+
+varying vec3 wpos;
+varying vec3 wnrm;
+
+void vertex() {
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	wnrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+}
+
+void fragment() {
+#ifdef OCCLUDE
+	occlude(VERTEX, VIEW_MATRIX, FRAGCOORD.xy);
+#endif
+	vec3 n = normalize(wnrm);
+	vec3 w = pow(abs(n), vec3(sharpness));
+	w /= (w.x + w.y + w.z);
+	vec3 p = wpos * uv_scale;
+	vec3 cx = texture(albedo_tex, p.zy).rgb;
+	vec3 cy = texture(albedo_tex, p.xz).rgb;
+	vec3 cz = texture(albedo_tex, p.xy).rgb;
+	vec3 col = (cx * w.x + cy * w.y + cz * w.z) * albedo_color.rgb;
+	col = mix(vec3(dot(col, vec3(0.299, 0.587, 0.114))), col, saturation);
+	vec3 tx = texture(normal_tex, p.zy).xyz * 2.0 - 1.0;
+	vec3 ty = texture(normal_tex, p.xz).xyz * 2.0 - 1.0;
+	vec3 tz = texture(normal_tex, p.xy).xyz * 2.0 - 1.0;
+	tx = vec3(tx.xy + n.zy, abs(tx.z) * n.x);
+	ty = vec3(ty.xy + n.xz, abs(ty.z) * n.y);
+	tz = vec3(tz.xy + n.xy, abs(tz.z) * n.z);
+	vec3 wn = normalize(tx.zyx * w.x + ty.xzy * w.y + tz.xyz * w.z);
+	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
+	ALBEDO = col;
+	ROUGHNESS = roughness;
+	SPECULAR = specular;
+}

@@ -10,6 +10,7 @@ var minimap: Minimap
 var _fps_time: float = 0.0
 var _fps_frames: int = 0
 var _fps_low: float = 999.0
+var info := ""   ## fps 옆 설정 요약(그래픽 단계·3D 해상도). main이 그래픽을 바꿀 때 채운다
 
 
 func setup(version: String, stage: String, world: World) -> void:
@@ -22,7 +23,7 @@ func setup(version: String, stage: String, world: World) -> void:
 
 	_fps.anchor_left = 1.0
 	_fps.anchor_right = 1.0
-	_fps.offset_left = -220
+	_fps.offset_left = -420
 	_fps.offset_right = -16
 	_fps.offset_top = 10
 	_fps.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -83,7 +84,7 @@ func tick(delta: float) -> void:
 	if _fps_time < 0.5:
 		return
 	var avg := float(_fps_frames) / _fps_time
-	_fps.text = "%d fps · 최저 %d" % [roundi(avg), roundi(_fps_low)]
+	_fps.text = "%d fps · 최저 %d%s" % [roundi(avg), roundi(_fps_low), ("  ·  " + info) if info != "" else ""]
 	var col := Color(0.6, 0.85, 0.6)
 	if avg < 40.0:
 		col = Color(0.95, 0.4, 0.35)

@@ -58,6 +58,10 @@ func _boot() -> void:
 	hud = Hud.new()
 	add_child(hud)
 	hud.setup(str(data.balance["version"]), STAGE_LABEL, world)
+	hud.info = view.graphics.info(get_viewport())
+	get_viewport().size_changed.connect(func() -> void:
+		view.fit_render_scale()
+		hud.info = view.graphics.info(get_viewport()))
 
 	var probe := WebProbe.new()
 	add_child(probe)
@@ -134,6 +138,7 @@ func _change_graphics(auto: bool, prefix: String) -> void:
 	playing = true
 	clock.advance(0.0)
 	await loading.finish()
+	hud.info = view.graphics.info(get_viewport())
 	hud.show_banner(prefix + label + (" · 자동 · F4 변경" if auto else ""))
 	if auto:
 		_auto_time = 0.0

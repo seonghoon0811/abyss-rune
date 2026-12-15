@@ -143,6 +143,12 @@ EDGE_MODELS = {
     "rock_grey_lo": ("rock_grey", 450),
 }
 
+# 폐허·잔해·룬 유물(ruins_kit.py가 Blender로 직접 지음, 외부 자료 없음): 이름 → 삼각형 상한(넘으면 줄임).
+RUINS = {"ruin_wall_tall": 1600, "ruin_wall_half": 1600, "ruin_wall_low": 1200, "ruin_wall_window": 1600,
+         "ruin_corner": 2000, "ruin_tower": 4000, "rubble_a": 1400, "rubble_b": 1800, "ruin_beam": 400,
+         "curb_stones": 600, "rune_stone": 1600, "conduit_frag": 2400, "rune_lamp": 1600,
+         "statue_buried": 4000}
+
 # 바닥·벽 질감(1k): 게임 안 이름 → (저장소, 폴더)
 TEXTURES = {
     "ground_dirt": ("polyhaven-textures-ground-and-terrain-2", "forest_ground_04"),

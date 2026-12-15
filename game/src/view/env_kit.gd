@@ -4,8 +4,46 @@ extends RefCounted
 ## 한 번 불러온 것은 캐시해서 같은 재질·메시를 여러 곳이 같이 쓴다(그리기 묶음이 줄어 빠름).
 ## 자료 출처: assets/LICENSES.md (모두 CC0), 만드는 법: tools/assets/build_assets.py
 
-const GROUND_SHADER: Shader = preload("res://src/view/shaders/ground.gdshader")
+const GROUND_SHADER: Shader = preload("res://src/view/shaders/ground.gdshader")              ## 가장자리 칸(잘라 냄)
+const GROUND_SOLID_SHADER: Shader = preload("res://src/view/shaders/ground_solid.gdshader")  ## 안쪽 칸
+const GROUND_FAR_SHADER: Shader = preload("res://src/view/shaders/ground_far.gdshader")      ## 지도 바깥 바닥판
+const TRI_SHADER: Shader = preload("res://src/view/shaders/env_tri.gdshader")            ## 낮은 돌(가림 없음)
+const TRI_OCC_SHADER: Shader = preload("res://src/view/shaders/env_occ_tri.gdshader")    ## 벽·건물(가림 처리)
+const UV_SHADER: Shader = preload("res://src/view/shaders/env_uv.gdshader")              ## 사진 질감 모델(채도 조절)
+const UV_OCC_SHADER: Shader = preload("res://src/view/shaders/env_occ_uv.gdshader")      ## 나무·큰 바위(가림 처리)
 const TEX := "res://assets/textures/"
+
+## 폐허 조각(tools/assets/ruins_kit.py)의 재질 이름 → 게임 재질. 모델에는 질감을 굽지 않고 이름만 두고,
+## 여기서 세계 좌표 삼면 투영 돌·흙 재질로 바꾼다 → 조각마다 질감 파일이 따로 없고, 벽·땅과 돌 크기가 같다.
+## tex = assets/textures 질감 이름(없으면 단색), uv = 1m에 질감 몇 장, tint = 곱하는 색, sat = 채도.
+const MATS := {
+	"ruin_stone": {"tex": "stone_wall", "uv": 0.42, "tint": Color(0.66, 0.65, 0.63), "sat": 0.55},
+	"ruin_block": {"tex": "stone_wall", "uv": 0.6, "tint": Color(0.5, 0.49, 0.48), "sat": 0.45},
+	"ruin_dirt": {"tex": "ground_dirt", "uv": 0.31, "tint": Color(0.6, 0.58, 0.55), "sat": 0.38},
+	"ruin_wood": {"tex": "bark", "uv": 0.8, "tint": Color(0.3, 0.27, 0.25), "sat": 0.4},
+	"rune_slab": {"tex": "stone_floor", "uv": 0.5, "tint": Color(0.62, 0.6, 0.57), "sat": 0.3},
+	"rune_glyph": {"color": Color(0.07, 0.065, 0.06)},
+	"rune_crack": {"color": Color(0.02, 0.02, 0.02)},
+	"conduit_stone": {"tex": "stone_floor", "uv": 0.7, "tint": Color(0.24, 0.24, 0.26), "sat": 0.3},
+	"conduit_alloy": {"color": Color(0.6, 0.6, 0.58), "metal": 0.55, "rough": 0.42},
+	"conduit_groove": {"color": Color(0.1, 0.1, 0.11)},
+	"lamp_iron": {"color": Color(0.07, 0.07, 0.075), "metal": 0.6, "rough": 0.5},
+	"lamp_crystal": {"color": Color(0.22, 0.22, 0.24), "rough": 0.3},
+	"statue_stone": {"tex": "stone_floor", "uv": 0.7, "tint": Color(0.6, 0.6, 0.58), "sat": 0.25},
+}
+
+## 사진 질감 모델의 채도(잿빛 세계 규칙: 이끼의 주황·노랑 기를 뺀다). 없는 모델은 그대로(상자·통·등불 등 사람이 만든 것).
+const MODEL_SAT := {
+	"rock_dark_a": 0.4, "rock_dark_b": 0.4, "rock_grey": 0.4, "rock_moss_set": 0.45, "boulder_big": 0.4,
+	"rock_dark_a_lo": 0.4, "rock_dark_b_lo": 0.4, "rock_grey_lo": 0.4, "stump": 0.5, "fallen_log": 0.5,
+	"dead_tree_a": 0.6, "dead_tree_b": 0.6, "dead_tree_c": 0.6,
+}
+
+## 플레이어를 가릴 만큼 큰 모델 → 가림 처리 재질을 쓸 수 있다(배치할 때 occ = true).
+const TALL := ["dead_tree_a", "dead_tree_b", "dead_tree_c", "boulder_big", "rock_dark_a", "rock_dark_b",
+	"rock_moss_set", "rock_dark_a_lo", "rock_dark_b_lo", "rock_grey_lo",
+	"ruin_wall_tall", "ruin_wall_half", "ruin_wall_window", "ruin_corner", "ruin_tower", "rune_stone",
+	"statue_buried", "rune_lamp"]
 
 ## 바닥 모양(look) → 질감 A, 질감 B(섞기), 크기(m), 색 보정, 섞는 양.
 ## 채도(sat)는 잿빛 세계 규칙에 맞춰 낮춘다(g1.1.4): 풀은 마른 회녹, 흙은 회갈, 돌은 회색.
@@ -38,19 +76,40 @@ const TINT := {
 	"chest": Color(0.75, 0.7, 0.66), "barrel": Color(0.7, 0.66, 0.62), "crate": Color(0.7, 0.66, 0.62),
 }
 
+## 가림 처리 재질을 쓰나(측정용 스위치: tests/perf.gd --mode=noocc).
+static var occlusion := true
+
 var _ground: Dictionary = {}
 var _walls: Dictionary = {}
 var _meshes: Dictionary = {}
 var _scenes: Dictionary = {}
 var _aabbs: Dictionary = {}
+var _occ_meshes: Dictionary = {}     ## 모델 → 가림 처리 재질을 입힌 메시 사본
+var _occ_mats: Dictionary = {}       ## 원래 재질 id → 가림 처리 재질
+var _named: Dictionary = {}          ## MATS 이름 → 재질
 
 
-func ground(look: String) -> ShaderMaterial:
-	if _ground.has(look):
-		return _ground[look]
+## 바닥 재질. part = "edge"(가장자리 칸, 잘라 냄) · "solid"(안쪽 칸) · "far"(지도 바깥 판, 가장 쌈).
+## 같은 look이면 세 재질의 질감·색이 같아서 이어 붙여도 이음매가 안 보인다.
+func ground(look: String, part := "edge") -> ShaderMaterial:
+	var key := look + "|" + part
+	if _ground.has(key):
+		return _ground[key]
 	var g: Dictionary = GROUND.get(look, GROUND["grass"])
 	var m := ShaderMaterial.new()
-	m.shader = GROUND_SHADER
+	if part == "far":
+		m.shader = GROUND_FAR_SHADER
+		m.set_shader_parameter("albedo_a", _tex(g["a"], "diff"))
+		m.set_shader_parameter("normal_a", _tex(g["a"], "nor"))
+		m.set_shader_parameter("noise_rg", load(TEX + "noise_rg.png") as Texture2D)
+		m.set_shader_parameter("scale_a", g["sa"])
+		m.set_shader_parameter("tint_a", g["ta"])
+		m.set_shader_parameter("macro", g["macro"])
+		m.set_shader_parameter("saturation", g.get("sat", 1.0))
+		m.render_priority = -1   # 안쪽 바닥 다음에 그려 덮인 화소를 깊이 검사로 버린다
+		_ground[key] = m
+		return m
+	m.shader = GROUND_SHADER if part == "edge" else GROUND_SOLID_SHADER
 	m.set_shader_parameter("albedo_a", _tex(g["a"], "diff"))
 	m.set_shader_parameter("normal_a", _tex(g["a"], "nor"))
 	m.set_shader_parameter("noise_rg", load(TEX + "noise_rg.png") as Texture2D)
@@ -63,36 +122,128 @@ func ground(look: String) -> ShaderMaterial:
 	m.set_shader_parameter("mix_b", g["mix"])
 	m.set_shader_parameter("macro", g["macro"])
 	m.set_shader_parameter("saturation", g.get("sat", 1.0))
-	_ground[look] = m
+	_ground[key] = m
 	return m
 
 
 ## 벽·기둥·건물용 돌 재질. 세계 좌표 삼면 투영이라 상자 크기와 상관없이 돌 크기가 같다.
-func wall(kind := "stone", tint := Color(0.7, 0.7, 0.72)) -> StandardMaterial3D:
-	var key := "%s|%s" % [kind, tint.to_html()]
+## occluder = true면 플레이어를 가릴 때 그 둘레가 옅어진다(디아블로·POE식 가림 처리).
+func wall(kind := "stone", tint := Color(0.7, 0.7, 0.72), occluder := true) -> ShaderMaterial:
+	var key := "%s|%s|%s" % [kind, tint.to_html(), occluder]
 	if _walls.has(key):
 		return _walls[key]
 	var name := "stone_wall" if kind == "stone" else "stone_floor"
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = _tex(name, "diff")
-	m.albedo_color = tint
-	m.normal_enabled = true
-	m.normal_texture = _tex(name, "nor")
-	m.roughness_texture = _tex(name, "arm")
-	m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
-	m.ao_enabled = true
-	m.ao_texture = _tex(name, "arm")
-	m.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
-	m.uv1_triplanar = true
-	m.uv1_world_triplanar = true
-	m.uv1_scale = Vector3.ONE * 0.4
-	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	var m := _tri(name, 0.4, tint, 0.6, occluder and occlusion)
 	_walls[key] = m
 	return m
 
 
+func _tri(tex: String, uv: float, tint: Color, sat: float, occluder: bool) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = TRI_OCC_SHADER if occluder else TRI_SHADER
+	m.set_shader_parameter("albedo_tex", _tex(tex, "diff"))
+	m.set_shader_parameter("normal_tex", _tex(tex, "nor"))
+	m.set_shader_parameter("albedo_color", tint)
+	m.set_shader_parameter("uv_scale", uv)
+	m.set_shader_parameter("saturation", sat)
+	return m
+
+
+## 폐허 조각 재질(MATS). 가림 처리 사본은 occ_variant()로 만든다.
+func named(mat_name: String) -> Material:
+	if _named.has(mat_name):
+		return _named[mat_name]
+	var d: Dictionary = MATS[mat_name]
+	var m: Material
+	if d.has("tex"):
+		m = _tri(str(d["tex"]), float(d["uv"]), d["tint"], float(d.get("sat", 0.5)), false)
+	else:
+		var sm := StandardMaterial3D.new()
+		sm.albedo_color = d["color"]
+		sm.metallic = float(d.get("metal", 0.0))
+		sm.roughness = float(d.get("rough", 0.95))
+		sm.metallic_specular = 0.3
+		m = sm
+	_named[mat_name] = m
+	return m
+
+
+## 켠 룬 등불 결정(빛나는 재질, 하나를 같이 쓴다).
+func lamp_lit() -> StandardMaterial3D:
+	if not _named.has("|lamp_lit"):
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(1.0, 0.9, 0.7)
+		m.emission_enabled = true
+		m.emission = Color(1.0, 0.84, 0.55)
+		m.emission_energy_multiplier = 3.0
+		_named["|lamp_lit"] = m
+	return _named["|lamp_lit"]
+
+
+## 사진 질감 StandardMaterial3D → 채도를 뺄 수 있는 UV 셰이더 재질(같은 질감·색·거칠기).
+func _uv_mat(st: StandardMaterial3D, sat: float) -> Material:
+	if st.albedo_texture == null or st.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+		return st
+	var m := ShaderMaterial.new()
+	m.shader = UV_SHADER
+	m.set_shader_parameter("albedo_tex", st.albedo_texture)
+	m.set_shader_parameter("albedo_color", st.albedo_color)
+	if st.normal_enabled and st.normal_texture != null:
+		m.set_shader_parameter("normal_tex", st.normal_texture)
+		m.set_shader_parameter("normal_depth", st.normal_scale)
+	else:
+		m.set_shader_parameter("normal_depth", 0.0)
+	m.set_shader_parameter("roughness", st.roughness)
+	m.set_shader_parameter("specular", st.metallic_specular)
+	m.set_shader_parameter("saturation", sat)
+	return m
+
+
+## 재질의 가림 처리 판. 삼면 투영 돌 → env_occ_tri, 사진 질감(UV) → env_occ_uv. 그 밖(단색 등)은 그대로.
+## 단색 재질은 홈·금처럼 작은 면이라 플레이어를 가리지 않는다.
+func occ_variant(mat: Material) -> Material:
+	if mat == null:
+		return null
+	var id := mat.get_instance_id()
+	if _occ_mats.has(id):
+		return _occ_mats[id]
+	var out: Material = mat
+	if mat is ShaderMaterial and (mat as ShaderMaterial).shader in [TRI_SHADER, UV_SHADER]:
+		var sm := (mat as ShaderMaterial).duplicate() as ShaderMaterial
+		sm.shader = TRI_OCC_SHADER if sm.shader == TRI_SHADER else UV_OCC_SHADER
+		out = sm
+	elif mat is StandardMaterial3D:
+		var st := mat as StandardMaterial3D
+		if st.albedo_texture != null and st.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED:
+			var sm2 := ShaderMaterial.new()
+			sm2.shader = UV_OCC_SHADER
+			sm2.set_shader_parameter("albedo_tex", st.albedo_texture)
+			sm2.set_shader_parameter("albedo_color", st.albedo_color)
+			if st.normal_enabled and st.normal_texture != null:
+				sm2.set_shader_parameter("normal_tex", st.normal_texture)
+				sm2.set_shader_parameter("normal_depth", st.normal_scale)
+			else:
+				sm2.set_shader_parameter("normal_depth", 0.0)
+			sm2.set_shader_parameter("roughness", st.roughness)
+			sm2.set_shader_parameter("specular", st.metallic_specular)
+			out = sm2
+	_occ_mats[id] = out
+	return out
+
+
 ## 모델 파일의 메시 목록(세트 모델은 여러 개). MultiMesh에 넣을 때 쓴다.
-func meshes(model: String) -> Array[Mesh]:
+## occ = true면 가림 처리 재질을 입힌 사본(키 큰 모델이 걷는 곳 가까이 있을 때만 — 잘라 내기 셰이더는 조금 비싸다).
+func meshes(model: String, occ := false) -> Array[Mesh]:
+	if occ and occlusion and model in TALL:
+		if not _occ_meshes.has(model):
+			var list: Array[Mesh] = []
+			for m in meshes(model):
+				var d := m.duplicate() as Mesh
+				for i in d.get_surface_count():
+					d.surface_set_material(i, occ_variant(m.surface_get_material(i)))
+				list.append(d)
+			_occ_meshes[model] = list
+		return _occ_meshes[model]
 	if _meshes.has(model):
 		return _meshes[model]
 	var out: Array[Mesh] = []
@@ -119,7 +270,11 @@ func scene(model: String) -> PackedScene:
 			box = bb if first else box.merge(bb)
 			first = false
 			for i in mi.mesh.get_surface_count():
-				var mat := mi.mesh.surface_get_material(i) as StandardMaterial3D
+				var src := mi.mesh.surface_get_material(i)
+				if src != null and MATS.has(src.resource_name):
+					mi.mesh.surface_set_material(i, named(src.resource_name))  # 폐허 조각: 이름 → 게임 재질
+					continue
+				var mat := src as StandardMaterial3D
 				if mat == null or mat.has_meta("tinted"):
 					continue
 				mat.set_meta("tinted", true)
@@ -131,6 +286,8 @@ func scene(model: String) -> PackedScene:
 				if not (model in ["chest", "barrel", "crate", "lantern"]):
 					mat.roughness_texture = null
 					mat.roughness = 0.92
+				if MODEL_SAT.has(model):
+					mi.mesh.surface_set_material(i, _uv_mat(mat, float(MODEL_SAT[model])))
 		_aabbs[model] = box
 		node.free()
 	return _scenes[model]
@@ -151,8 +308,14 @@ func _local_xform(n: Node3D, top: Node) -> Transform3D:
 	return t
 
 
-func instance(model: String) -> Node3D:
-	return scene(model).instantiate() as Node3D
+func instance(model: String, occ := false) -> Node3D:
+	var n := scene(model).instantiate() as Node3D
+	if occ and occlusion and model in TALL:
+		for c: Node in n.find_children("*", "MeshInstance3D", true, false):
+			var mi := c as MeshInstance3D
+			for i in mi.mesh.get_surface_count():
+				mi.set_surface_override_material(i, occ_variant(mi.mesh.surface_get_material(i)))
+	return n
 
 
 func _tex(name: String, kind: String) -> Texture2D:
