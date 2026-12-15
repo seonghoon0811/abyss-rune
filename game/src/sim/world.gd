@@ -14,6 +14,9 @@ var map: MapDef
 var nav: NavGrid
 var zone_id: String = ""
 var player: Player
+## 밝힌 귀환 등불: "지도id/등불id" → true. 판 안에서 유지(지도를 바꿔 다시 와도 켜져 있음).
+## 귀환 지점 = 지도 시작점(거점 문 앞) + 밝힌 등불(핵심 루프 3-1 「시설 없음, 이동·귀환만」).
+var lit_lamps: Dictionary = {}
 var _next_id: int = 1
 var _pending_map: String = ""
 var _exit_cool: float = 0.0
@@ -32,6 +35,7 @@ func _init(game_data: GameData, seed_value: int, map_id: String = "") -> void:
 func step(cmd: PlayerCmd) -> void:
 	player.save_prev()
 	player.tick(cmd, dt)
+	_check_lamps()
 	_check_exits()
 	_check_zone()
 	tick += 1
@@ -65,6 +69,41 @@ func _check_exits() -> void:
 			_pending_map = str(mk["to"])
 			events.push(&"exit_used", {"to": _pending_map, "name": str(mk.get("name", ""))})
 			return
+
+
+## 꺼진 등불(표식 type "lamp")에 가까이 가면 밝힌다 → 귀환 지점이 되고 소식(lamp_lit)을 낸다.
+## 처음부터 켜진 등불(lit: true, 야영지 등)은 건너뛴다.
+func _check_lamps() -> void:
+	for mk in map.markers_of("lamp"):
+		if bool(mk.get("lit", false)):
+			continue
+		var key := map.id + "/" + str(mk["id"])
+		if lit_lamps.has(key):
+			continue
+		var r := float(mk.get("r", 2.6))
+		if player.pos.distance_squared_to(MapDef.marker_pos(mk)) <= r * r:
+			lit_lamps[key] = true
+			events.push(&"lamp_lit", {"id": str(mk["id"]), "name": str(mk.get("name", "")), "map": map.id})
+
+
+func is_lamp_lit(lamp_id: String, map_id: String = "") -> bool:
+	var mid := map_id if map_id != "" else map.id
+	if lit_lamps.has(mid + "/" + lamp_id):
+		return true
+	var m := map if mid == map.id else data.map(mid)
+	for mk in m.markers_of("lamp"):
+		if str(mk["id"]) == lamp_id:
+			return bool(mk.get("lit", false))
+	return false
+
+
+## 지금 지도의 귀환 지점(시작점 + 밝힌 등불) 위치.
+func return_points() -> Array[Vector2]:
+	var out: Array[Vector2] = [map.spawn]
+	for mk in map.markers_of("lamp"):
+		if is_lamp_lit(str(mk["id"])):
+			out.append(MapDef.marker_pos(mk))
+	return out
 
 
 func _check_zone() -> void:

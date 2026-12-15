@@ -167,6 +167,14 @@ func _draw() -> void:
 				col = Color(0.5, 1.0, 0.6)
 			"gate":
 				col = Color(0.85, 0.85, 0.85)
+			"lamp":
+				# 귀환 등불: 밝힌 것 = 금빛 점 + 빛 고리, 꺼진 것 = 잿빛 빈 고리
+				if world.is_lamp_lit(str(mk["id"])):
+					draw_arc(sp, 7.0, 0.0, TAU, 20, Color(1.0, 0.84, 0.5, 0.45), 2.0)
+					draw_circle(sp, 3.5, Color(1.0, 0.86, 0.55))
+				else:
+					draw_arc(sp, 4.0, 0.0, TAU, 14, Color(0.55, 0.53, 0.5), 1.5)
+				continue
 		draw_circle(sp, 4.0, col)
 	for lm in world.map.landmarks:
 		var at2 := Vector2(float(lm["at"][0]), float(lm["at"][1]))

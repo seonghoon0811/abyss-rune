@@ -11,7 +11,7 @@
 | `src/sim/` | 규칙 세계. 노드·화면을 모름 → 화면 없이 봇이 돌림 |
 | `src/view/` | 3D 화면·카메라·HUD. 규칙을 읽기만 함 |
 | `src/app/` | 흐름(Main)과 입력(InputRouter: 마우스·키 → PlayerCmd) |
-| `tests/` | `run_tests.gd` 단위 시험 · `bot.gd` 봇 판 · `shots.gd` 화면 캡처 · `perf.gd` 프레임 시간 · `stutter.gd` 끊김 · `lookdev.gd` 재질·모델 비교 |
+| `tests/` | `run_tests.gd` 단위 시험 · `bot.gd` 봇 판 · `shots.gd` 화면 캡처 · `perf.gd` 프레임 시간 · `stutter.gd` 끊김 · `lookdev.gd` 재질·모델 비교 · `motion.gd` 달리기·돌기·멈춤 때 망토·몸 기울임 확대 캡처(`--fixed-fps 60` 필요) |
 | `tools/` | `get_godot.sh` 엔진 받기 · `ci.sh` 자동 검사·내보내기(자동 배포와 같은 순서) · `assets/` 그림 자료 굽기 · `maps/` 지도 만들기 |
 | `assets/` | 캐릭터·무기·소품 모델과 질감. 출처·라이선스는 `assets/LICENSES.md`, 변경 기록은 `CHANGELOG.md` |
 

@@ -88,18 +88,18 @@ def pack_arm(rough: Image.Image, size: int, metal: float = 0.0) -> Image.Image:
 
 
 def cloak(size: int = 512, seed: int = 3) -> tuple[Image.Image, Image.Image]:
-    """기운 망토: 거친 모직 + 덧댄 천 조각 3개(바느질 자국) + 아랫단 흙때. v=0이 아랫단."""
+    """기운 잿빛 망토: 거친 모직 + 덧댄 천 조각 3개(바느질 자국) + 아랫단 흙때·재. v=0이 아랫단."""
     yy, xx = np.mgrid[0:size, 0:size].astype(np.float32) / size
     low = _fbm(size, seed)
     weave = 0.5 + 0.25 * np.sin(xx * size * 0.9 * np.pi) * np.sin(yy * size * 0.9 * np.pi)
     fiber = _noise(size, 128, seed + 5) * 0.5 + _noise(size, 256, seed + 6) * 0.5
-    base = np.array([60, 54, 48], np.float32)
+    base = np.array([66, 64, 61], np.float32)  # 잿빛(재를 뒤집어쓴 회색 모직) — g1.1.9 전엔 흙빛 갈색이었다
     val = 0.78 + 0.35 * (low - 0.5) + 0.1 * (fiber - 0.5) + 0.06 * (weave - 0.5)
     col = base[None, None, :] * val[..., None]
     height = 0.6 * weave + 0.4 * fiber
     # 덧댄 천 조각
-    patches = [(0.18, 0.55, 0.22, 0.2, (48, 47, 44)), (0.62, 0.3, 0.2, 0.17, (70, 60, 50)),
-               (0.45, 0.78, 0.14, 0.12, (54, 50, 46))]
+    patches = [(0.18, 0.55, 0.22, 0.2, (50, 49, 47)), (0.62, 0.3, 0.2, 0.17, (68, 62, 54)),
+               (0.45, 0.78, 0.14, 0.12, (56, 54, 51))]
     for cx, cy, w, hgt, pc in patches:
         jx = (_noise(size, 24, int(cx * 100)) - 0.5) * 0.02
         inside = (np.abs(xx - cx + jx) < w / 2) & (np.abs((1 - yy) - cy + jx) < hgt / 2)
@@ -166,8 +166,8 @@ def iron(size: int = 256, seed: int = 31) -> Image.Image:
     """어두운 쇠: 얼룩 + 잔 흠집. 녹은 붉은색을 피해 어두운 흙빛으로만(적색 = 적 공격 전용)."""
     low = _fbm(size, seed)
     fine = _noise(size, 128, seed + 1)
-    v = 0.55 + 0.35 * (low - 0.5) + 0.12 * (fine - 0.5)
-    base = np.array([96, 94, 90], np.float32)
+    v = 0.82 + 0.3 * (low - 0.5) + 0.12 * (fine - 0.5)
+    base = np.array([150, 147, 142], np.float32)  # 쇠의 반사색(금속은 바탕색 = 반사색) — 너무 어두우면 검은 판처럼 보인다
     grime = _smooth(low, 0.55, 0.8)
     col = base[None, None, :] * v[..., None]
     col = col * (1 - grime[..., None] * 0.35) + np.array([52, 44, 36], np.float32) * grime[..., None] * 0.35

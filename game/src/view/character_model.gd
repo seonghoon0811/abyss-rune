@@ -8,6 +8,8 @@ extends Node3D
 const SCENE: PackedScene = preload("res://assets/characters/hero_m.glb")
 const GREATSWORD: PackedScene = preload("res://assets/weapons/greatsword.glb")
 const RIM_SHADER: Shader = preload("res://src/view/shaders/rim.gdshader")
+const METAL_ENV: Shader = preload("res://src/view/shaders/metal_env.gdshader")
+const METAL_MATS := ["hero_iron", "blade"]   ## 하늘을 비칠 쇠 재질(흉갑·방패 테·문장 / 대검 날)
 const LOOPS := ["idle", "sword_idle", "gs_idle", "gs_run", "walk", "jog", "sprint", "z_idle", "z_walk", "z_run",
 	"bow_aim"]
 ## 걷기·뛰기 동작이 원래 속도(1배)로 재생될 때 실제 이동 속도(m/s). 발이 미끄러지지 않게 재생 속도를 맞춘다.
@@ -19,12 +21,39 @@ const ONE_HAND := ["roll", "death_a", "death_b", "chest_open", "consume", "knock
 	"dodge_left", "dodge_right", "bow_aim", "bow_notch", "bow_shoot", "z_bite", "z_idle", "z_run", "z_scratch",
 	"z_spawn", "z_walk", "idle", "jog", "sprint"]
 const GRIP_BLEND := 0.15   ## 왼손을 쥐고 놓는 데 걸리는 시간(초)
+const CLOAK_CHAINS := ["r", "c", "l"]
+const CLOAK_RADIUS := 0.03      ## 망토 관절 두께(m) — 충돌 캡슐과의 거리
+const CLOAK_STIFFNESS := 3.0    ## 동작 자세로 돌아가려는 힘
+const CLOAK_DRAG := 0.65        ## 흔들림이 잦아드는 정도(0~1)
+const CLOAK_GRAVITY := 1.0
+const CLOAK_WIND := 0.06        ## 달리는 속도(m/s)당 뒤로 미는 힘
+const CLOAK_BRAKE := 0.05       ## 감속(m/s²)당 앞으로 미는 힘
+const CLOAK_SWING := 0.04       ## (회전 라디안/초 × m/s)당 바깥으로 미는 힘
+## 이동 기울임(BodyLean): 다리가 늦게 따라오는 최대 각·풀리는 시간, 출발·멈춤 기울임, 도는 동안 안쪽 기울임
+const LOCOMOTION := ["gs_idle", "idle", "walk", "jog", "gs_run", "sprint"]
+const LEAN_LAG_MAX := 0.55      ## 라디안(약 32°)
+const LEAN_LAG_TAU := 0.09      ## 초
+const LEAN_SPEED_TAU := 0.25    ## 느린 속도(기울임 기준) 따라붙는 시간
+const LEAN_ACCEL := 0.012       ## 가속 1 m/s² 당 앞 기울임(라디안)
+const LEAN_FWD_MAX := 0.1
+const LEAN_PER_SPEED := 0.004   ## 달리는 동안 늘 조금 앞으로(6.4 m/s → 약 1.5°)
+const LEAN_BANK := 0.018        ## (회전 라디안/초 × m/s) 당 안쪽 기울임
+const LEAN_SIDE_MAX := 0.13
+## 망토가 뚫지 않을 몸: [뼈, 반지름, 길이(0이면 구)]
+const CLOAK_COLLIDERS := [["thigh_l", 0.09, 0.42], ["thigh_r", 0.09, 0.42], ["calf_l", 0.07, 0.44],
+	["calf_r", 0.07, 0.44], ["pelvis", 0.16, 0.0], ["spine_02", 0.15, 0.0]]
 
 var anim: AnimationPlayer
 var skeleton: Skeleton3D
 var weapon: Node3D
 var current := ""
 var grip: GripIK
+var cloak: SpringBoneSimulator3D
+var lean: BodyLean
+var _last_yaw := 0.0
+var _turn_rate := 0.0
+var _speed := 0.0
+var _speed_slow := 0.0
 var _model: Node3D
 var _grip_goal := 0.0
 
@@ -38,10 +67,71 @@ func setup(with_sword: bool) -> void:
 	for n: String in LOOPS:
 		if anim.has_animation(n):
 			anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
+	lean = BodyLean.new()
+	if lean.setup(skeleton):
+		skeleton.add_child(lean)   # 왼손 IK(GripIK)·망토보다 먼저 — 기울어진 몸 위에서 손·망토를 맞춘다
+	else:
+		lean = null
 	if with_sword:
 		_attach_sword()
 		_add_rim()
+		_add_cloak_spring()
+	_add_metal_env(self)
 	play("gs_idle" if with_sword else "idle", 0.0)
+
+
+## 망토 흔들림(엔진 스프링 뼈): 망토 뼈 세 줄(cloak_r/c/l_1~3, hero_assemble.py가 만듦)이 동작 위에서
+## 관성·중력으로 늦게 따라온다 — 달리면 뒤로 날리고, 멈추면 앞으로 한 번 흔들렸다 가라앉고, 돌면 옆으로 쓸린다.
+## 다리·골반 충돌(캡슐·구)로 망토가 다리를 뚫지 않게 한다. 계산은 관절 12개뿐이라 가볍다.
+## 순간 이동(지도 바꿈) 뒤에는 reset_cloak()으로 흔들림을 지운다(안 그러면 한 번 크게 휘날림).
+func _add_cloak_spring() -> void:
+	if skeleton.find_bone("cloak_c_1") < 0:
+		return
+	cloak = SpringBoneSimulator3D.new()
+	cloak.name = "CloakSpring"
+	skeleton.add_child(cloak)
+	cloak.setting_count = CLOAK_CHAINS.size()
+	for i in CLOAK_CHAINS.size():
+		var c: String = CLOAK_CHAINS[i]
+		cloak.set_root_bone_name(i, "cloak_%s_1" % c)
+		cloak.set_end_bone_name(i, "cloak_%s_3" % c)
+		cloak.set_extend_end_bone(i, true)
+		cloak.set_end_bone_direction(i, SkeletonModifier3D.BONE_DIRECTION_FROM_PARENT)
+		cloak.set_end_bone_length(i, 0.2)
+		cloak.set_radius(i, CLOAK_RADIUS)
+		cloak.set_stiffness(i, CLOAK_STIFFNESS)
+		cloak.set_drag(i, CLOAK_DRAG)
+		cloak.set_gravity(i, CLOAK_GRAVITY)
+		cloak.set_gravity_direction(i, Vector3.DOWN)
+		cloak.set_enable_all_child_collisions(i, true)
+		# 몸 기준으로 흔든다(세계 기준이면 순간 가속(0→6.4m/s를 3프레임에) 때문에 망토가 수평으로 튀어 오른다).
+		# 달리기·꺾기의 바람은 아래 _drive_lean에서 외력으로 따로 준다.
+		cloak.set_center_from(i, SpringBoneSimulator3D.CENTER_FROM_NODE)
+		cloak.set_center_node(i, cloak.get_path_to(self))
+	for spec: Array in CLOAK_COLLIDERS:
+		var bone_name: String = spec[0]
+		var radius: float = spec[1]
+		var length: float = spec[2]
+		if skeleton.find_bone(bone_name) < 0:
+			continue
+		if length > 0.0:
+			var cap := SpringBoneCollisionCapsule3D.new()
+			cap.bone_name = bone_name
+			cap.radius = radius
+			cap.height = length + radius * 2.0
+			cap.position_offset = Vector3(0.0, length * 0.5, 0.0)   # 뼈의 +Y = 뼈 방향(자식 쪽)
+			cloak.add_child(cap)
+		else:
+			var ball := SpringBoneCollisionSphere3D.new()
+			ball.bone_name = bone_name
+			ball.radius = radius
+			ball.position_offset = Vector3(0.0, 0.06, 0.0)
+			cloak.add_child(ball)
+
+
+func reset_cloak() -> void:
+	if cloak != null:
+		cloak.reset()
 
 
 ## 주인공 외곽 테두리 빛(rim.gdshader): 몸·옷·검 메시마다 덧그리기 재질 하나를 같이 쓴다.
@@ -50,6 +140,26 @@ func _add_rim() -> void:
 	rim.shader = RIM_SHADER
 	for n: Node in find_children("*", "MeshInstance3D", true, false):
 		(n as MeshInstance3D).material_overlay = rim
+
+
+## 쇠 재질에 하늘 반사 덧칠(metal_env.gdshader)을 next_pass로 단다. 가져온 재질은 모든 인스턴스가 같이 쓰므로
+## 한 번만 달린다(next_pass가 이미 있으면 건너뜀). 전역 하늘 반사(Environment)보다 훨씬 싸다 — 쇠 점에서만 계산.
+func _add_metal_env(root: Node) -> void:
+	for c: Node in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := c as MeshInstance3D
+		for i in mi.mesh.get_surface_count():
+			var m := mi.mesh.surface_get_material(i) as BaseMaterial3D
+			if m == null or not METAL_MATS.has(m.resource_name) or m.next_pass != null:
+				continue
+			var p := ShaderMaterial.new()
+			p.shader = METAL_ENV
+			p.set_shader_parameter("albedo_tex", m.albedo_texture)
+			if m.roughness_texture != null:
+				p.set_shader_parameter("mr_tex", m.roughness_texture)
+			p.set_shader_parameter("albedo_color", m.albedo_color)
+			p.set_shader_parameter("metallic", m.metallic)
+			p.set_shader_parameter("roughness", m.roughness)
+			m.next_pass = p
 
 
 func _attach_sword() -> void:
@@ -82,6 +192,37 @@ func _attach_sword() -> void:
 func _process(delta: float) -> void:
 	if grip != null:
 		grip.influence = move_toward(grip.influence, _grip_goal, delta / GRIP_BLEND)
+	_drive_lean(delta)
+
+
+## 몸 방향·속도 변화에서 기울임 값을 만든다(BodyLean). 몸 방향은 ActorView가 돌린 이 노드의 세계 회전.
+func _drive_lean(delta: float) -> void:
+	if lean == null or delta <= 0.0:
+		return
+	var yaw := global_rotation.y
+	var dyaw := wrapf(yaw - _last_yaw, -PI, PI)
+	_last_yaw = yaw
+	if absf(dyaw) > 2.5:   # 순간 이동·첫 프레임
+		dyaw = 0.0
+	var moving := current in LOCOMOTION
+	var lag_max := LEAN_LAG_MAX if moving else LEAN_LAG_MAX * 0.5
+	lean.yaw_lag = clampf(lean.yaw_lag + dyaw, -lag_max, lag_max) * exp(-delta / LEAN_LAG_TAU)
+	_turn_rate = lerpf(_turn_rate, dyaw / delta, 1.0 - exp(-delta / 0.1))
+	var prev_s := _speed_slow
+	_speed_slow = lerpf(_speed_slow, _speed, 1.0 - exp(-delta / LEAN_SPEED_TAU))
+	var accel := (_speed - _speed_slow) / LEAN_SPEED_TAU
+	var fwd := clampf(accel * LEAN_ACCEL, -LEAN_FWD_MAX, LEAN_FWD_MAX) + _speed_slow * LEAN_PER_SPEED
+	var side := clampf(_turn_rate * _speed_slow * LEAN_BANK, -LEAN_SIDE_MAX, LEAN_SIDE_MAX) if moving else 0.0
+	var k := 1.0 - exp(-delta / 0.06)
+	lean.lean_fwd = lerpf(lean.lean_fwd, fwd if moving or absf(prev_s) > 0.3 else 0.0, k)
+	lean.lean_side = lerpf(lean.lean_side, side, k)
+	if cloak != null and _model != null:
+		# 망토 바람: 달리는 만큼 뒤로, 도는 동안 바깥으로(원심), 멈추면 앞으로 잠깐(속도가 느린 속도보다 작을 때)
+		var fwd_dir := _model.global_basis.z.normalized()
+		var left_dir := _model.global_basis.x.normalized()
+		var wind := -fwd_dir * (_speed_slow * CLOAK_WIND + clampf(accel, -8.0, 0.0) * CLOAK_BRAKE)
+		wind += -left_dir * clampf(_turn_rate * _speed_slow * CLOAK_SWING, -0.6, 0.6)
+		cloak.external_force = wind
 
 
 func play(anim_name: String, blend := 0.12, speed := 1.0) -> void:
@@ -101,6 +242,7 @@ func play(anim_name: String, blend := 0.12, speed := 1.0) -> void:
 ## 이동 속도(m/s)에 맞춰 서기·걷기·뛰기를 고르고 재생 속도를 맞춘다.
 ## 대검을 든 사람은 두손으로 대검을 세워 든 서기(gs_idle)·비스듬히 든 달리기(gs_run)를 쓴다.
 func locomote(speed: float, armed: bool) -> void:
+	_speed = speed
 	if speed < 0.25:
 		play("gs_idle" if armed else "idle", 0.2)
 	elif speed < 1.8:

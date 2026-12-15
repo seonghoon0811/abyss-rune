@@ -5,6 +5,7 @@ extends CanvasLayer
 var _title := Label.new()
 var _fps := Label.new()
 var _banner := Label.new()
+var _banner_pri := 0
 var _banner_t: float = 0.0
 var minimap: Minimap
 var _fps_time: float = 0.0
@@ -60,11 +61,17 @@ func on_events(list: Array[Dictionary]) -> void:
 				show_banner(str(e["name"]))
 			&"zone_entered":
 				show_banner(str(e["name"]))
+			&"lamp_lit":
+				show_banner("귀환 등불 · %s" % str(e["name"]), 1)
 
 
-func show_banner(text: String) -> void:
+## 알림 띠. 우선순위가 높은 띠(등불 켜짐 = 1)가 떠 있는 동안 낮은 띠(구역 이름 = 0)는 덮어쓰지 않는다.
+func show_banner(text: String, priority: int = 0) -> void:
+	if _banner_t > 0.0 and priority < _banner_pri:
+		return
 	_banner.text = text
 	_banner_t = 2.6
+	_banner_pri = priority
 
 
 func toggle_fps() -> void:

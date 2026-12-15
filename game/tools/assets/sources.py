@@ -37,7 +37,7 @@ HERO = {
     "body": ("ubc-assets", UBC_DIR + "Base Characters/Godot - UE/Superhero_Male_FullBody.gltf"),
     "hair_dir": ("ubc-assets", UBC_DIR + "Hairstyles/Rigged to Head Bone/glTF (Godot -Unreal)/"),
 }
-HERO_HAIR = ["Hair_SimpleParted", "Hair_Beard"]
+HERO_HAIR = ["Hair_SimpleParted"]  # 수염 없이(20대 초중반 인상 — 아트 규칙 3-1 「20~30대 방랑자」 중 젊은 쪽)
 # 질감: 게임 안 이름 → (원본 경로(HERO 기준 폴더 안), 크기). 색 바꾸기는 build_assets.build_hero에서.
 HERO_TEX = {
     "outfit": {"diff": ("outfit_tex", "Ranger/T_Ranger_BaseColor.png"), "nor": ("outfit_tex", "Ranger/T_Ranger_Normal.png"),
@@ -147,7 +147,7 @@ EDGE_MODELS = {
 RUINS = {"ruin_wall_tall": 1600, "ruin_wall_half": 1600, "ruin_wall_low": 1200, "ruin_wall_window": 1600,
          "ruin_corner": 2000, "ruin_tower": 4000, "rubble_a": 1400, "rubble_b": 1800, "ruin_beam": 400,
          "curb_stones": 600, "rune_stone": 1600, "conduit_frag": 2400, "rune_lamp": 1600,
-         "statue_buried": 4000}
+         "statue_buried": 4000, "palisade": 1800, "camp_gate": 3000, "camp_tent": 700}
 
 # 바닥·벽 질감(1k): 게임 안 이름 → (저장소, 폴더)
 TEXTURES = {

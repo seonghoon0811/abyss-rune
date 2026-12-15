@@ -445,8 +445,15 @@ def build_procgen(_cache: str) -> None:
         print(f"마른 나무 {'abc'[i]} · {tris} 삼각형 · {os.path.getsize(path) / 1e6:.2f} MB")
     procgen.noise_rg(os.path.join(OUT, "textures", "noise_rg.png"))
     print("잡음 무늬 noise_rg.png")
+    procgen.canvas_textures(os.path.join(OUT, "textures", "canvas_diff.jpg"), os.path.join(OUT, "textures", "canvas_nor.jpg"))
+    print("천막 천 canvas_diff/nor.jpg")
     path = os.path.join(OUT, "weapons", "greatsword.glb")
-    tris = procgen.greatsword(path)
+    tdir = os.path.join(OUT, "weapons", "textures")
+    os.makedirs(tdir, exist_ok=True)
+    procgen.blade_textures(os.path.join(tdir, "greatsword_blade_diff.jpg"), os.path.join(tdir, "greatsword_blade_arm.jpg"))
+    tris = procgen.greatsword(path, {"blade_diff": "textures/greatsword_blade_diff.jpg",
+                                     "blade_arm": "textures/greatsword_blade_arm.jpg",
+                                     "iron_diff": "../characters/textures/hero_iron_diff.jpg"})
     print(f"대검 · {tris} 삼각형")
 
 

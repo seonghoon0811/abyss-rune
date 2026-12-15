@@ -39,6 +39,11 @@ func _run() -> void:
 	await _walk_to(Vector2(40, -26), 40)
 	await _shot("01_meadow_walk")
 
+	# 꺼진 등불(초소 길)에 다가서면 켜진다: 불 켜짐 연출(1.2초) 뒤 + 알림 띠
+	await _place(Vector2(28.5, -5.0), Vector2(27, -6.5))
+	await _frames(6)
+	await _shot("01b_lamp_lit")
+
 	await _place(Vector2(90, -50), Vector2(90, -70))
 	await _shot("02_wall_gate")
 
@@ -73,7 +78,7 @@ func _run() -> void:
 	for mk in dm.markers:
 		if str(mk["id"]) == "boss":
 			boss = MapDef.marker_pos(mk)   # 보스 표식은 type "reward"(reward = boss)
-	await _place(rest, boss)
+	await _place(rest + (boss - rest).normalized() * 2.4, boss)   # 모닥불은 막혀 있어 그 옆(보스방 쪽)에 선다
 	await _shot("07_rest_to_boss")
 	await _place(boss + Vector2(0, 8), boss)
 	await _shot("08_boss_room")

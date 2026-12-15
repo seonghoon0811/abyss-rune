@@ -7,8 +7,9 @@
 - 옷: Quaternius Modular Character Outfits(Ranger) — 두건은 사냥꾼 실루엣이라 뺀다. 어깨 갑옷은 한쪽뿐이라
   거울로 하나 더 만들어 양어깨에 둔다(넓은 역삼각형).
 - 머리: Quaternius Universal Base Characters 몸에서 목 위만 잘라 옷 뼈대에 다시 잇는다(두 뼈대는 이름·관절 위치가 같다).
-- 망토·방패: 여기서 직접 만든다. 망토는 어깨에서 늘어지게(위에서부터 가장 튀어나온 곳을 따라 내려감),
-  방패는 둥근 나무판 + 쇠 테두리 + 가운데 쇠 돌기, 금(틈)이 테두리에서 가운데로 갈라져 있다.
+- 망토·방패·흉갑: 여기서 직접 만든다. 망토는 어깨에서 늘어지게(위에서부터 가장 튀어나온 곳을 따라 내려감),
+  방패는 연형(위 둥글고 아래 뾰족) 나무판 + 쇠 테두리 + 성채 문장 돋을새김, 금이 아래 판에서 갈라져 있다.
+  흉갑은 조끼 가슴에 광선을 쏴 곡면을 따 만든 강철 한 장(가운데 등줄).
 - 재질은 이름만 붙인다(hero_outfit·hero_skin·hero_face·hero_hair·hero_eyes·hero_cloak·hero_wood·hero_iron).
   질감 연결과 색 바꾸기는 build_assets.py가 한다.
 뼈 이름은 UAL과 같다(root, pelvis, spine_01~03, neck_01, Head, clavicle_l …).
@@ -26,14 +27,25 @@ import bmesh  # noqa: E402
 from mathutils import Matrix, Vector
 
 NECK_CUT = 1.46        # 머리 메시를 이 높이(m) 아래로 자른다 — 옷 깃(1.60)이 목을 덮는다
+HEAD_HALF_X = 0.14     # 머리·목 옆 폭(m) — 귀는 0.09, 어깨 살은 옷이 덮는다
 CLOAK_TOP = 1.47       # 어깨 쪽 윗단 높이. 가운데(목 뒤)는 CLOAK_COLLAR까지 올라와 목덜미를 덮는다
 CLOAK_COLLAR = 1.56
 CLOAK_BOTTOM = 0.66
 CLOAK_HALF_TOP = 0.19
 CLOAK_HALF_BOTTOM = 0.27
 CLOAK_GAP = 0.03       # 몸에서 띄우는 거리(m)
-SHIELD_R = 0.27
-SHIELD_Z = 1.25
+CLOAK_BONE_ROWS = (0.22, 0.5, 0.78, 1.0)   # 망토 뼈 관절 높이(t: 윗단 0 → 아랫단 1)
+CLOAK_CHAIN_S = (-0.72, 0.0, 0.72)          # 망토 뼈 줄 위치(s: 오른쪽 -1 → 왼쪽 1)
+CLOAK_CHAIN_NAMES = ("r", "c", "l")
+SHIELD_Z = 1.12        # 방패 기준점(윤곽 원점) 높이
+SHIELD_SLANT = 16      # 등에 비스듬히 멘 각도(°) — 아래 끝이 한쪽으로
+KITE_W = 0.58          # 연형 방패 폭 · 위 아치 꼭대기 · 아치 시작 · 옆이 좁아지기 시작 · 아래 끝(기준점에서 m)
+KITE_TOP, KITE_CORNER, KITE_SHOULDER, KITE_TIP = 0.40, 0.27, 0.10, -0.55
+KITE_BULGE = 0.055     # 몸을 감싸는 곡면 깊이
+KITE_RIM = 0.032       # 쇠 테두리 폭
+PLATE_TOP, PLATE_NOTCH, PLATE_BOTTOM, PLATE_POINT = 1.468, 0.035, 1.27, 0.025  # 흉갑 윤곽(m)
+PLATE_HW_TOP, PLATE_HW_BOTTOM = 0.158, 0.125
+PLATE_GAP, PLATE_THICK, PLATE_RIDGE = 0.006, 0.010, 0.017
 DECIMATE = {"Male_Ranger_Feet_Boots": 0.38, "Male_Ranger_Arms_Bracer": 0.6}
 MATERIAL_OF = {"MI_Ranger": "hero_outfit", "MI_Regular_Male": "hero_skin", "MI_Superhero_Male": "hero_face",
                "MI_Hair_1": "hero_hair", "MI_Hair_2": "hero_hair", "MI_Eyes": "hero_eyes"}
@@ -68,10 +80,12 @@ def _rebind(objs: list, arm) -> list:
     return meshes
 
 
-def _cut_below(o, z: float) -> None:
+def _keep_head(o, z: float, half_x: float) -> None:
+    """몸 전체 메시에서 머리·목만 남긴다: z 아래와 옆(|x| > half_x)을 지운다.
+    옆을 안 자르면 T자세 팔 윗부분(어깨~손등)이 남아 소매·팔찌를 뚫고 살색 얼룩으로 보인다(g1.1.8까지의 팔 얼룩)."""
     bm = bmesh.new()
     bm.from_mesh(o.data)
-    kill = [v for v in bm.verts if (o.matrix_world @ v.co).z < z]
+    kill = [v for v in bm.verts if (o.matrix_world @ v.co).z < z or abs((o.matrix_world @ v.co).x) > half_x]
     bmesh.ops.delete(bm, geom=kill, context="VERTS")
     bm.to_mesh(o.data)
     bm.free()
@@ -164,6 +178,64 @@ def _new_object(name: str, bm, mat_names: list[str], arm):
     return o
 
 
+def _tent(x: float, mid: float, half: float) -> float:
+    return max(0.0, 1.0 - abs(x - mid) / half)
+
+
+def _cloak_weights(t: float, s: float) -> dict[str, float]:
+    """망토 꼭짓점(t = 위 0 → 아랫단 1, s = 오른쪽 -1 → 왼쪽 1)의 뼈 무게.
+    어깨 쪽(t < CLOAK_BONE_ROWS[0])은 등뼈·빗장뼈에 붙고, 그 아래는 망토 뼈 세 줄(오른쪽·가운데·왼쪽) × 세 마디가
+    나눠 갖는다 — 줄은 s로, 마디는 t로 이웃끼리 부드럽게 섞는다(관절에서 반반). 망토 뼈는 게임에서 스프링 뼈로
+    흔들린다(CharacterModel). 다리 뼈는 쓰지 않는다(다리와 부딪힘은 게임의 충돌 캡슐이 막는다)."""
+    rows = CLOAK_BONE_ROWS
+    w: dict[str, float] = {}
+    seg = [(rows[k] + rows[k + 1]) / 2 for k in range(len(rows) - 1)]
+    half = [(rows[k + 1] - rows[k]) for k in range(len(rows) - 1)]
+    top_mid = rows[0] - half[0] / 2
+    w_top = 1.0 if t <= top_mid else _tent(t, top_mid, half[0])
+    if w_top > 0:
+        w["spine_03"] = w_top
+        if abs(s) > 0.6 and t < 0.3:
+            w["clavicle_l" if s > 0 else "clavicle_r"] = (abs(s) - 0.6) * 1.5 * (1 - t / 0.3) * w_top
+    cols = CLOAK_CHAIN_S
+    col_w = {}
+    for ci, cs in enumerate(cols):
+        gap = (cols[1] - cols[0])
+        if (ci == 0 and s <= cs) or (ci == len(cols) - 1 and s >= cs):
+            col_w[ci] = 1.0
+        else:
+            col_w[ci] = _tent(s, cs, gap)
+    for k in range(len(seg)):
+        rw = _tent(t, seg[k], half[k]) if not (k == len(seg) - 1 and t >= seg[k]) else 1.0
+        if rw <= 0:
+            continue
+        for ci, cw in col_w.items():
+            if cw > 0:
+                w[f"cloak_{CLOAK_CHAIN_NAMES[ci]}_{k + 1}"] = w.get(f"cloak_{CLOAK_CHAIN_NAMES[ci]}_{k + 1}", 0.0) + rw * cw
+    return w
+
+
+def _add_cloak_bones(arm, grid: list, nc: int, nr: int) -> None:
+    """망토 뼈 세 줄(cloak_r/c/l_1~3)을 spine_03 아래에 더한다. 관절 = 망토 격자 위의 점(줄 s, 마디 t)."""
+    inv = arm.matrix_world.inverted()
+    bpy.context.view_layer.objects.active = arm
+    bpy.ops.object.mode_set(mode="EDIT")
+    eb = arm.data.edit_bones
+    for ci, cs in enumerate(CLOAK_CHAIN_S):
+        k = round((cs + 1) / 2 * nc)
+        prev = eb["spine_03"]
+        for b in range(len(CLOAK_BONE_ROWS) - 1):
+            i0, i1 = (round(CLOAK_BONE_ROWS[b] * nr), round(CLOAK_BONE_ROWS[b + 1] * nr))
+            bone = eb.new(f"cloak_{CLOAK_CHAIN_NAMES[ci]}_{b + 1}")
+            bone.head = inv @ grid[i0][k]
+            bone.tail = inv @ grid[i1][k]
+            bone.parent = prev
+            bone.use_connect = b > 0
+            bone.roll = 0.0
+            prev = bone
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+
 def build_cloak(body_pts: list, arm):
     """기운 망토: 어깨에서 늘어진 한 장. 아랫단은 해지고 찢어졌다."""
     rng = random.Random(5)
@@ -207,26 +279,7 @@ def build_cloak(body_pts: list, arm):
             # 천 주름: 세로 골
             y = ys[k] + 0.012 * math.sin(s * 9.0 + 1.3) * t
             row.append(bm.verts.new((s * half, y, z)))
-            w: dict[str, float] = {}
-            if t < 0.3:
-                w["spine_03"] = 1.0
-                if abs(s) > 0.6:
-                    w["clavicle_l" if s > 0 else "clavicle_r"] = (abs(s) - 0.6) * 1.5 * (1 - t / 0.3)
-            elif t < 0.6:
-                a = (t - 0.3) / 0.3
-                w["spine_03"] = 1 - a
-                w["spine_02"] = a
-            elif t < 0.85:
-                a = (t - 0.6) / 0.25
-                w["spine_02"] = 1 - a
-                w["spine_01"] = a * 0.6
-                w["pelvis"] = a * 0.4
-            else:
-                a = (t - 0.85) / 0.15
-                w["spine_01"] = 0.5 * (1 - a)
-                w["pelvis"] = 0.5 + 0.25 * a
-                w["thigh_l" if s > 0 else "thigh_r"] = 0.25 * a * abs(s)
-            weights.append(w)
+            weights.append(_cloak_weights(t, s))
         grid.append(row)
         center.append((zs[nc // 2], ys[nc // 2]))
     for i in range(nr):
@@ -242,103 +295,211 @@ def build_cloak(body_pts: list, arm):
     # 바깥(등 뒤, +Y)을 보게
     if bm.faces[0].normal.y < 0:
         bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
+    grid_co = [[v.co.copy() for v in row] for row in grid]
     o = _new_object("Hero_Cloak", bm, ["hero_cloak"], arm)
+    _add_cloak_bones(arm, grid_co, nc, nr)
     _skin(o, arm, weights)
     return center
 
 
+def _oriented_face(bm, vs, outward_from: Vector):
+    """면 법선이 기준점(조각의 가운데)에서 멀어지게 감는다 — 볼록한 조각(상자·돋을새김)에 쓴다."""
+    f = bm.faces.new(vs)
+    f.normal_update()
+    c = sum((v.co for v in vs), Vector()) / len(vs)
+    if f.normal.dot(c - outward_from) < 0:
+        f.normal_flip()
+    return f
+
+
+def _kite_outline() -> list:
+    """연(鳶)형 방패 윤곽(x, z), 방패 기준점 원점. 위는 둥근 아치, 옆은 곧게 내려오다 아래 끝에서 뾰족하게 모인다."""
+    hw = KITE_W / 2
+    pts = []
+    n_side = 14
+    for i in range(n_side + 1):  # 아래 끝 → 오른쪽 옆(포물선: 끝에서 뾰족, 어깨에서 매끄럽게 이어짐)
+        u = 1 - i / n_side
+        pts.append((hw * (1 - u * u), KITE_SHOULDER - u * (KITE_SHOULDER - KITE_TIP)))
+    for z in (KITE_SHOULDER + (KITE_CORNER - KITE_SHOULDER) * k / 3 for k in (1, 2, 3)):
+        pts.append((hw, z))
+    n_arc = 16
+    for i in range(1, n_arc):  # 위 아치(타원 반)
+        a = math.pi * i / n_arc
+        pts.append((hw * math.cos(a), KITE_CORNER + (KITE_TOP - KITE_CORNER) * math.sin(a)))
+    for z in (KITE_CORNER - (KITE_CORNER - KITE_SHOULDER) * k / 3 for k in (0, 1, 2)):
+        pts.append((-hw, z))
+    for i in range(n_side):
+        u = i / n_side
+        pts.append((-hw * (1 - u * u), KITE_SHOULDER - u * (KITE_SHOULDER - KITE_TIP)))
+    return pts
+
+
+def _inset(pts: list, d: float, max_miter: float = 2.2) -> list:
+    """닫힌 볼록 윤곽을 안쪽으로 d만큼 줄인다(꼭짓점마다 이웃 두 변의 안쪽 법선 평균, 뾰족한 끝은 길이 제한)."""
+    n = len(pts)
+    area = sum(pts[i][0] * pts[(i + 1) % n][1] - pts[(i + 1) % n][0] * pts[i][1] for i in range(n))
+    sgn = 1.0 if area > 0 else -1.0  # 반시계면 안쪽 = 왼쪽
+
+    def inward(a, b):
+        ex, ez = b[0] - a[0], b[1] - a[1]
+        ln = math.hypot(ex, ez) or 1.0
+        return (-ez / ln * sgn, ex / ln * sgn)
+
+    out = []
+    for i in range(n):
+        n1 = inward(pts[i - 1], pts[i])
+        n2 = inward(pts[i], pts[(i + 1) % n])
+        mx, mz = n1[0] + n2[0], n1[1] + n2[1]
+        ln = math.hypot(mx, mz) or 1.0
+        mx, mz = mx / ln, mz / ln
+        cos_half = max(1.0 / max_miter, mx * n1[0] + mz * n1[1])
+        out.append((pts[i][0] + mx * d / cos_half, pts[i][1] + mz * d / cos_half))
+    return out
+
+
+def _kite_front(x: float, z: float) -> float:
+    """방패 앞면 높이(y): 세로축을 감싸는 원통 곡면 + 위아래로 살짝 둥긂."""
+    hx = x / (KITE_W / 2)
+    hz = (z - 0.0) / 0.55
+    return KITE_BULGE * (1 - hx * hx) + 0.012 * (1 - min(1.0, hz * hz))
+
+
 def build_shield(cloak_line: list, arm):
-    """등에 멘 금 간 방패: 나무판(앞·뒤) + 쇠 테두리 + 가운데 쇠 돌기. 틈 한 줄과 떨어져 나간 테두리 한 곳."""
+    """등에 멘 금 간 연형 방패(높이 0.95m): 나무판 + 쇠 테두리 + 성채 문장(성벽·성문·등불 탑) 돋을새김.
+    아트 규칙 3-1 광전사 「금 간 방패」, 세계관: 무너진 성채의 생존자 — 문장은 성채와 꺼지지 않는 등불.
+    금은 아래쪽 나무판에서 테두리 쪽으로 갈라지고, 쇠 테두리가 판을 붙잡고 있다."""
     rng = random.Random(9)
-    na, nrad = 36, 6
-    thick = 0.03
+    thick = 0.024
     bm = bmesh.new()
     uv = bm.loops.layers.uv.new("UVMap")
     mats = {"hero_wood": 0, "hero_iron": 1}
-    radii = [0.065 + (SHIELD_R - 0.04 - 0.065) * r / (nrad - 1) for r in range(nrad)]
-    # 틈: 테두리에서 가운데 쪽으로 지그재그 — 고리마다 비울 칸 하나
-    crack = {}
-    a0 = int(na * 0.62)
-    for r in range(nrad - 1, 1, -1):
-        crack[r] = (a0 + rng.choice((-1, 0, 0, 1))) % na
-        a0 = crack[r]
-    chip = {(nrad - 1, (int(na * 0.18) + d) % na) for d in (0, 1)}
+    outline = _kite_outline()
+    rim_in = _inset(outline, KITE_RIM)
+    na = len(outline)
+    cen = (0.0, 0.03)
+    rings = [0.14, 0.3, 0.48, 0.66, 0.82, 1.0]
+    nr = len(rings)
 
-    def dome(rad: float) -> float:
-        return 0.045 * (1 - (rad / SHIELD_R) ** 2)
+    def W(k: int, i: int) -> tuple:  # 나무판 고리 k(0 = 가운데 점) · 둘레 i의 (x, z)
+        if k == 0:
+            return cen
+        r = rings[k - 1]
+        q = rim_in[i % na]
+        return (cen[0] + (q[0] - cen[0]) * r, cen[1] + (q[1] - cen[1]) * r)
 
-    def P(rad: float, a: float, back: bool) -> Vector:
-        x, z = rad * math.cos(a), rad * math.sin(a)
-        y = (dome(rad) if not back else 0.0) + (0.0 if not back else -thick)
-        return Vector((x, y, z))
+    def V(xz, y_off: float) -> Vector:
+        return Vector((xz[0], _kite_front(*xz) + y_off, xz[1]))
 
-    def quad(pts, mat: str, flip: bool):
+    def uv_of(co: Vector):
+        return (0.5 + co.x / KITE_W, 0.5 + co.z / 0.95)
+
+    main_faces = []
+
+    def quad(pts, mat: str):
         vs = [bm.verts.new(p) for p in pts]
-        if flip:
-            vs.reverse()
         f = bm.faces.new(vs)
         f.material_index = mats[mat]
-        for loop, p in zip(f.loops, [v.co for v in vs]):
-            loop[uv].uv = (0.5 + p.x / (2 * SHIELD_R), 0.5 + p.z / (2 * SHIELD_R))
+        for loop in f.loops:
+            loop[uv].uv = uv_of(loop.vert.co)
+        main_faces.append(f)
         return f
 
-    for back in (False, True):
-        for r in range(nrad - 1):
-            for a in range(na):
-                if not back and (crack.get(r + 1) == a or (r + 1, a) in chip):
-                    continue
-                if back and (crack.get(r + 1) == a or (r + 1, a) in chip):
-                    continue
-                a1, a2 = 2 * math.pi * a / na, 2 * math.pi * (a + 1) / na
-                quad([P(radii[r], a1, back), P(radii[r + 1], a1, back), P(radii[r + 1], a2, back),
-                      P(radii[r], a2, back)], "hero_wood", not back)
-    # 틈의 옆벽(나무 두께가 보이게)
-    for r, a in list(crack.items()) + list(chip):
-        if r < 1:
-            continue
-        for side in (a, a + 1):
-            ang = 2 * math.pi * side / na
-            quad([P(radii[r - 1], ang, False), P(radii[r], ang, False), P(radii[r], ang, True),
-                  P(radii[r - 1], ang, True)], "hero_wood", side == a)
-    # 쇠 테두리(바깥 고리, 떨어져 나간 곳 빼고) — 앞·바깥·뒤 세 면
-    r_in, r_out = radii[-1], SHIELD_R
-    for a in range(na):
-        if (nrad - 1, a) in chip or crack.get(nrad - 1) == a:
-            continue
-        a1, a2 = 2 * math.pi * a / na, 2 * math.pi * (a + 1) / na
-        lift = 0.012
-        f1 = [P(r_in, a1, False) + Vector((0, lift, 0)), P(r_out, a1, False) + Vector((0, lift, 0)),
-              P(r_out, a2, False) + Vector((0, lift, 0)), P(r_in, a2, False) + Vector((0, lift, 0))]
-        quad(f1, "hero_iron", True)
-        quad([P(r_out, a1, False) + Vector((0, lift, 0)), P(r_out, a1, True), P(r_out, a2, True),
-              P(r_out, a2, False) + Vector((0, lift, 0))], "hero_iron", True)
-        quad([P(r_in, a1, True), P(r_out, a1, True), P(r_out, a2, True), P(r_in, a2, True)], "hero_iron", False)
-    # 가운데 쇠 돌기(반구)
-    nb, rb = 12, 0.085
-    for i in range(4):
-        for a in range(nb):
-            t1, t2 = i / 4 * math.pi / 2, (i + 1) / 4 * math.pi / 2
-            a1, a2 = 2 * math.pi * a / nb, 2 * math.pi * (a + 1) / nb
+    # 금: 아래 왼쪽 판에서 안쪽으로 지그재그(고리마다 빈 칸 하나) — 문장(가운데 위)과 겹치지 않게 고리 3까지만
+    target = min(range(na), key=lambda i: (outline[i][0] + 0.2) ** 2 + (outline[i][1] + 0.3) ** 2)
+    crack = set()
+    a = target
+    for k in range(nr, 2, -1):
+        crack.add((k, a))
+        if k in (nr, nr - 2):
+            crack.add((k, (a + 1) % na))  # 테두리 쪽은 더 벌어졌다
+        a = (a + rng.choice((-1, 0, 1))) % na
 
-            def B(t, aa):
-                return Vector((rb * math.cos(t) * math.cos(aa), dome(0) + 0.005 + 0.06 * math.sin(t),
-                               rb * math.cos(t) * math.sin(aa)))
-            quad([B(t1, a1), B(t2, a1), B(t2, a2), B(t1, a2)], "hero_iron", True)
-    # 쇠 띠 두 줄(가로질러 나무판을 묶음)
-    for zc in (-0.13, 0.13):
-        half = math.sqrt(max(0.0, r_in ** 2 - zc ** 2))
-        for j in range(8):
-            x1 = -half + 2 * half * j / 8
-            x2 = -half + 2 * half * (j + 1) / 8
-            y1 = dome(math.hypot(x1, zc)) + 0.006
-            y2 = dome(math.hypot(x2, zc)) + 0.006
-            quad([Vector((x1, y1, zc - 0.022)), Vector((x2, y2, zc - 0.022)), Vector((x2, y2, zc + 0.022)),
-                  Vector((x1, y1, zc + 0.022))], "hero_iron", False)
+    def cell(k: int, i: int, back: bool):
+        """고리 k-1 → k 사이, 둘레 i → i+1 칸(k = 1이면 가운데 세모)."""
+        y = -thick if back else 0.0
+        if k == 1:
+            pts = [V(W(0, 0), y), V(W(1, i), y), V(W(1, i + 1), y)]
+        else:
+            pts = [V(W(k - 1, i), y), V(W(k, i), y), V(W(k, i + 1), y), V(W(k - 1, i + 1), y)]
+        quad(pts, "hero_wood")
+
+    for back in (False, True):
+        for k in range(1, nr + 1):
+            for i in range(na):
+                if (k, i) not in crack:
+                    cell(k, i, back)
+    # 금의 옆벽(나무 두께가 보이게): 빈 칸의 네 변 중 이웃이 차 있는 쪽마다
+    for k, i in crack:
+        edges = [((k - 1, i), (k, i), (k, i - 1)), ((k - 1, i + 1), (k, i + 1), (k, i + 1)),
+                 ((k - 1, i), (k - 1, i + 1), (k - 1, i)), ((k, i), (k, i + 1), (k + 1, i))]
+        for (ka, ia), (kb, ib), nb in edges:
+            nbk, nbi = nb
+            if (nbk, nbi % na) in crack:
+                continue
+            pa, pb = W(ka, ia), W(kb, ib)
+            quad([V(pa, 0.0), V(pb, 0.0), V(pb, -thick), V(pa, -thick)], "hero_wood")
+    # 쇠 테두리: 앞(들림) · 안쪽 턱 · 바깥 벽 · 뒤
+    lift = 0.009
+    for i in range(na):
+        p0, p1 = outline[i], outline[(i + 1) % na]
+        q0, q1 = rim_in[i], rim_in[(i + 1) % na]
+        quad([V(q0, lift), V(p0, lift), V(p1, lift), V(q1, lift)], "hero_iron")
+        quad([V(q0, 0.0), V(q0, lift), V(q1, lift), V(q1, 0.0)], "hero_iron")
+        quad([V(p0, lift), V(p0, -thick), V(p1, -thick), V(p1, lift)], "hero_iron")
+        quad([V(p0, -thick), V(q0, -thick), V(q1, -thick), V(p1, -thick)], "hero_iron")
     bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-5)
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
-    # 등에 붙이기: 앞면(+Y 돔)이 뒤를 보게. 망토 가운데 줄 위에 얹는다(위·아래 두 점을 잇는 기울기 + 사이에서 망토가
-    # 그 선보다 튀어나온 만큼 더 띄움).
-    z_top, z_bot = SHIELD_Z + SHIELD_R, SHIELD_Z - SHIELD_R
+    main_faces = [f for f in bm.faces if f.is_valid]
+    bmesh.ops.recalc_face_normals(bm, faces=main_faces)
+    # 앞면이 +Y(바깥)를 보는지 확인 — 가운데 나무판 기준
+    probe = min(main_faces, key=lambda f: (f.calc_center_median() - V(cen, 0.0)).length)
+    if probe.normal.y < 0:
+        bmesh.ops.reverse_faces(bm, faces=main_faces)
+    # 성채 문장(쇠 돋을새김): 성벽(가운데 성문) + 흉벽 + 가운데 등불 탑 + 꺼지지 않는 등불
+    relief = 0.007
+
+    def box2d(x0: float, x1: float, z0: float, z1: float, segs: int = 1):
+        """앞면 곡면을 따라 붙는 납작한 상자(x는 segs칸으로 나눠 곡면을 따라간다)."""
+        xs = [x0 + (x1 - x0) * j / segs for j in range(segs + 1)]
+        top = [[bm.verts.new(V((x, z), relief)) for x in xs] for z in (z0, z1)]
+        bot = [[bm.verts.new(V((x, z), -0.003)) for x in xs] for z in (z0, z1)]
+        c = V(((x0 + x1) / 2, (z0 + z1) / 2), -0.02)
+        faces = []
+        for j in range(segs):
+            faces.append(_oriented_face(bm, [top[0][j], top[0][j + 1], top[1][j + 1], top[1][j]], c))
+            faces.append(_oriented_face(bm, [top[0][j], top[0][j + 1], bot[0][j + 1], bot[0][j]], c))
+            faces.append(_oriented_face(bm, [top[1][j], top[1][j + 1], bot[1][j + 1], bot[1][j]], c))
+        faces.append(_oriented_face(bm, [top[0][0], top[1][0], bot[1][0], bot[0][0]], c))
+        faces.append(_oriented_face(bm, [top[0][-1], top[1][-1], bot[1][-1], bot[0][-1]], c))
+        for f in faces:
+            f.material_index = mats["hero_iron"]
+            for loop in f.loops:
+                loop[uv].uv = uv_of(loop.vert.co)
+
+    wall_lo, wall_hi = -0.075, 0.025
+    box2d(-0.165, -0.034, wall_lo, wall_hi, 4)
+    box2d(0.034, 0.165, wall_lo, wall_hi, 4)
+    box2d(-0.034, 0.034, wall_hi - 0.035, wall_hi, 1)   # 성문 위 상인방(아래는 문 — 나무가 보인다)
+    for xc in (-0.148, -0.098, 0.098, 0.148):           # 성벽 흉벽
+        box2d(xc - 0.016, xc + 0.016, wall_hi, wall_hi + 0.032)
+    box2d(-0.046, 0.046, wall_hi, 0.19, 2)              # 등불 탑
+    for xc in (-0.034, 0.0, 0.034):
+        box2d(xc - 0.011, xc + 0.011, 0.19, 0.214)
+    # 등불(마름모): 탑 위에 뜬 불꽃 — 4개의 세모 판
+    lc, lz, lw, lh = 0.0, 0.262, 0.026, 0.036
+    tip_pts = [(lc, lz + lh), (lc + lw, lz), (lc, lz - lh), (lc - lw, lz)]
+    top = [bm.verts.new(V(p, relief + 0.002)) for p in tip_pts]
+    bot = [bm.verts.new(V(p, -0.003)) for p in tip_pts]
+    c = V((lc, lz), -0.02)
+    faces = [_oriented_face(bm, top, c)]
+    for j in range(4):
+        faces.append(_oriented_face(bm, [top[j], top[(j + 1) % 4], bot[(j + 1) % 4], bot[j]], c))
+    for f in faces:
+        f.material_index = mats["hero_iron"]
+        for loop in f.loops:
+            loop[uv].uv = uv_of(loop.vert.co)
+    # 등에 붙이기: 앞면(+Y)이 뒤를 보게, 망토 가운데 줄 위에 얹는다. 위·아래 두 점을 잇는 기울기 + 사이에서 망토가
+    # 그 선보다 튀어나온 만큼 더 띄운다. 뒤판 가운데(오목한 곳)가 망토에 닿는다.
+    z_top, z_bot = SHIELD_Z + KITE_TOP, SHIELD_Z + KITE_TIP
 
     def cloak_y(z: float) -> float:
         pts = sorted(cloak_line)
@@ -350,14 +511,109 @@ def build_shield(cloak_line: list, arm):
     y_top, y_bot = cloak_y(z_top), cloak_y(z_bot)
     bulge = max(cloak_y(z_bot + (z_top - z_bot) * f / 10) - (y_bot + (y_top - y_bot) * f / 10) for f in range(11))
     tilt = math.atan2(y_bot - y_top, z_top - z_bot)
-    rot = Matrix.Rotation(tilt, 4, "X") @ Matrix.Rotation(math.radians(14), 4, "Y")
-    y_c = (y_top + y_bot) / 2 + max(0.0, bulge) + thick + 0.012
+    rot = Matrix.Rotation(tilt, 4, "X") @ Matrix.Rotation(math.radians(SHIELD_SLANT), 4, "Y")
+    back_center = _kite_front(0.0, 0.0) - thick  # 뒤판 가운데(가장 몸 쪽) y
+    y_c = (y_top + y_bot) / 2 + max(0.0, bulge) - back_center + 0.012
     loc = Matrix.Translation((0.0, y_c, SHIELD_Z))
     bmesh.ops.transform(bm, matrix=loc @ rot, verts=bm.verts[:])
     o = _new_object("Hero_Shield", bm, ["hero_wood", "hero_iron"], arm)
     for p in o.data.polygons:
-        p.use_smooth = False
+        p.use_smooth = p.material_index == 0
     _skin(o, arm, [{"spine_03": 1.0}] * len(o.data.vertices))
+    return o
+
+
+def build_breastplate(body_objs: list, arm):
+    """주워 입은 강철 흉갑(아트 규칙 3-1 「주워 입은 강철 조각」): 조끼 가슴 위에 얹은 한 장.
+    앞에서 몸에 광선을 쏴 곡면을 따고(가장 튀어나온 곳 기준 + 부드럽게), 가운데 세로 등줄을 세운다.
+    윤곽은 깨끗한 곡선(목 쪽 오목, 아래 가운데 살짝 뾰족). 무게(뼈)는 가까운 몸 꼭짓점 4개 평균을 받는다."""
+    from mathutils.bvhtree import BVHTree
+    from mathutils.kdtree import KDTree
+    src = bmesh.new()
+    vert_w: list[dict[str, float]] = []
+    for o in body_objs:
+        me = o.data.copy()
+        me.transform(o.matrix_world)
+        names = {g.index: g.name for g in o.vertex_groups}
+        for v in me.vertices:
+            vert_w.append({names[g.group]: g.weight for g in v.groups if g.weight > 0.01 and g.group in names})
+        src.from_mesh(me)
+        bpy.data.meshes.remove(me)
+    src.verts.ensure_lookup_table()
+    tree = BVHTree.FromBMesh(src)
+    kd = KDTree(len(src.verts))
+    for i, v in enumerate(src.verts):
+        kd.insert(v.co, i)
+    kd.balance()
+    ns, nt = 22, 14
+
+    def outline(s: float, t: float) -> tuple:
+        z_top = PLATE_TOP - PLATE_NOTCH * (1 - s * s) ** 2
+        z_bot = PLATE_BOTTOM - PLATE_POINT * (1 - abs(s)) ** 1.5
+        hw = PLATE_HW_TOP + (PLATE_HW_BOTTOM - PLATE_HW_TOP) * t
+        return s * hw, z_top + (z_bot - z_top) * t
+
+    raw = [[0.0] * (ns + 1) for _ in range(nt + 1)]
+    for j in range(nt + 1):
+        for i in range(ns + 1):
+            x, z = outline(i / ns * 2 - 1, j / nt)
+            hit = tree.ray_cast(Vector((x, -1.0, z)), Vector((0, 1, 0)))
+            raw[j][i] = hit[0].y if hit[0] is not None else -0.03
+    # 가장 튀어나온 곳(앞 = -y) 3×3 → 부드럽게(평균) → 다시 몸을 뚫지 않게 둘 중 더 앞
+    def nb(g, j, i):
+        return [g[jj][ii] for jj in range(max(0, j - 1), min(nt, j + 1) + 1) for ii in range(max(0, i - 1), min(ns, i + 1) + 1)]
+    mn = [[min(nb(raw, j, i)) for i in range(ns + 1)] for j in range(nt + 1)]
+    sm = mn
+    for _ in range(3):
+        sm = [[sum(nb(sm, j, i)) / len(nb(sm, j, i)) for i in range(ns + 1)] for j in range(nt + 1)]
+    surf = [[min(sm[j][i], mn[j][i]) for i in range(ns + 1)] for j in range(nt + 1)]
+    bm = bmesh.new()
+    uv = bm.loops.layers.uv.new("UVMap")
+    front, back = [], []
+    weights = []
+    for layer, off in ((front, PLATE_GAP + PLATE_THICK), (back, PLATE_GAP)):
+        for j in range(nt + 1):
+            row = []
+            for i in range(ns + 1):
+                s = i / ns * 2 - 1
+                x, z = outline(s, j / nt)
+                ridge = lip = 0.0
+                if layer is front:
+                    ridge = PLATE_RIDGE * max(0.0, 1 - abs(x) / 0.1) ** 1.3  # 가운데 등줄 → 두 면이 V로 빛을 받는다
+                    edge = min(j, nt - j, i, ns - i)
+                    lip = (0.0045, 0.0015)[edge] if edge < 2 else 0.0      # 말아 올린 가장자리(테)
+                v = bm.verts.new((x, surf[j][i] - off - ridge - lip, z))
+                row.append(v)
+                acc: dict[str, float] = {}
+                for _co, idx, dist in kd.find_n(Vector((x, surf[j][i], z)), 4):
+                    for bone, w in vert_w[idx].items():
+                        acc[bone] = acc.get(bone, 0.0) + w / (dist + 0.01)
+                weights.append(acc or {"spine_03": 1.0})
+            layer.append(row)
+    faces_front, faces_side = [], []
+    for j in range(nt):
+        for i in range(ns):
+            faces_front.append(bm.faces.new((front[j][i], front[j + 1][i], front[j + 1][i + 1], front[j][i + 1])))
+            faces_front.append(bm.faces.new((back[j][i], back[j][i + 1], back[j + 1][i + 1], back[j + 1][i])))
+    ring = ([(0, i) for i in range(ns + 1)] + [(j, ns) for j in range(1, nt + 1)] +
+            [(nt, i) for i in range(ns - 1, -1, -1)] + [(j, 0) for j in range(nt - 1, 0, -1)])
+    for (j0, i0), (j1, i1) in zip(ring, ring[1:] + ring[:1]):
+        faces_side.append(bm.faces.new((front[j0][i0], front[j1][i1], back[j1][i1], back[j0][i0])))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    bm.verts.index_update()
+    mid = front[nt // 2][ns // 2]
+    probe = min(faces_front, key=lambda f: (f.calc_center_median() - mid.co).length)
+    if probe.normal.y > 0:  # 앞(-Y)을 보게
+        bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
+    for f in bm.faces:
+        for loop in f.loops:
+            loop[uv].uv = (0.5 + loop.vert.co.x * 2.2, loop.vert.co.z * 2.2)
+    bm.faces.index_update()
+    side_ids = {f.index for f in faces_side}
+    o = _new_object("Hero_Breastplate", bm, ["hero_iron"], arm)
+    for p in o.data.polygons:
+        p.use_smooth = p.index not in side_ids
+    _skin(o, arm, weights)
     return o
 
 
@@ -376,7 +632,7 @@ def assemble(a) -> None:
     head_meshes = _rebind(head_objs, arm)
     for o in head_meshes:
         if o.name.startswith("SuperHero"):
-            _cut_below(o, NECK_CUT)
+            _keep_head(o, NECK_CUT, HEAD_HALF_X)
             o.name = "Hero_Head"
     for hair in a.hair:
         _rebind(_import(os.path.join(a.hair_dir, hair + ".gltf")), arm)
@@ -384,6 +640,7 @@ def assemble(a) -> None:
         _decimate(bpy.data.objects[name], ratio)
     pts = _points(body_parts)
     build_shield(build_cloak(pts, arm), arm)
+    build_breastplate([bpy.data.objects[n] for n in ("Male_Ranger_Body", "Male_Ranger_Body_Belt_1")], arm)
     # 재질 이름 정리(질감은 build_assets.py가 붙인다)
     for o in bpy.data.objects:
         if o.type != "MESH":
@@ -453,7 +710,7 @@ def main() -> None:
     ap.add_argument("--outfit", required=True)
     ap.add_argument("--body", required=True)
     ap.add_argument("--hair-dir", required=True)
-    ap.add_argument("--hair", nargs="*", default=["Hair_SimpleParted", "Hair_Beard"])
+    ap.add_argument("--hair", nargs="*", default=["Hair_SimpleParted"])
     ap.add_argument("--out", required=True)
     ap.add_argument("--preview", default="")
     ap.add_argument("--tex", default="")

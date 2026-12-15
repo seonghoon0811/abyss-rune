@@ -18,6 +18,7 @@ var w: int = 0
 var h: int = 0
 var raw := PackedByteArray()
 var walk := PackedByteArray()
+var islands: int = 0       ## 시작점과 이어지지 않아 지운 걷는 칸 수(진단용)
 var astar := AStarGrid2D.new()
 var build_ms: int = 0
 
@@ -47,6 +48,7 @@ func build(m: MapDef, cell_size: float, clearance_m: float) -> void:
 	for b in m.blocks:
 		_raster(b, 0)
 	_erode()
+	islands = _keep_reachable(m.spawn)
 	_build_astar()
 	build_ms = Time.get_ticks_msec() - t0
 
@@ -250,6 +252,51 @@ func _erode() -> void:
 					ok = 0
 					break
 			walk[y * w + x] = ok
+
+
+## 시작점에서 이어진 칸만 걷는 곳으로 남긴다(8방향, 모서리 뚫기 금지 = 길 찾기와 같은 규칙).
+## 소품·벽 사이에 갇힌 작은 빈 땅(섬)은 갈 수 없는데 걷는 곳으로 남으면, 그리로 누르거나 적이 거기 서면
+## 길 찾기가 실패한다 → 막힌 칸으로 바꿔 '걷는 곳 = 갈 수 있는 곳'을 지킨다. 칸 수에 비례(한 번 훑기). 지운 칸 수를 돌려준다.
+func _keep_reachable(from: Vector2) -> int:
+	var sp := nearest_walkable(from, 6.0)
+	if sp == Vector2.INF:
+		return 0
+	var start := cell_of(sp)
+	# 깎기(_erode)가 격자 테두리 k칸을 늘 막아 두므로 걷는 칸의 이웃은 언제나 격자 안 → 경계 검사 없이 번호로 바로 읽는다.
+	var orth := PackedInt32Array([1, -1, w, -w])
+	var seen := PackedByteArray()
+	seen.resize(w * h)
+	var queue := PackedInt32Array()
+	queue.resize(w * h)
+	var tail := 1
+	queue[0] = start.y * w + start.x
+	seen[queue[0]] = 1
+	var head := 0
+	while head < tail:
+		var i := queue[head]
+		head += 1
+		for o in orth:
+			var ni := i + o
+			if walk[ni] == 1 and seen[ni] == 0:
+				seen[ni] = 1
+				queue[tail] = ni
+				tail += 1
+		# 대각선: 양 옆 두 칸이 모두 걸을 수 있을 때만
+		for dx: int in [1, -1]:
+			if walk[i + dx] == 0:
+				continue
+			for dy: int in [w, -w]:
+				var ni := i + dx + dy
+				if walk[i + dy] == 1 and walk[ni] == 1 and seen[ni] == 0:
+					seen[ni] = 1
+					queue[tail] = ni
+					tail += 1
+	var removed := 0
+	for i in w * h:
+		if walk[i] == 1 and seen[i] == 0:
+			walk[i] = 0
+			removed += 1
+	return removed
 
 
 func _build_astar() -> void:

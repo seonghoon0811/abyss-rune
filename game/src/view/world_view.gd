@@ -102,6 +102,8 @@ func on_events(list: Array[Dictionary]) -> void:
 	for e in list:
 		if e["kind"] == &"map_loaded":
 			_rebuild_map()
+		elif e["kind"] == &"lamp_lit" and map_view != null:
+			_add_lamp_light(map_view.light_lamp(str(e["id"]), true))
 
 
 func render(alpha: float) -> void:
@@ -112,6 +114,14 @@ func render(alpha: float) -> void:
 	for l in _flicker:
 		if l.visible:
 			var base := float(l.get_meta("flicker"))
+			if l.has_meta("ignite"):
+				# 귀환 등불이 막 켜짐: 확 일었다가(0.25초에 1.8배) 1.2초에 제 밝기로
+				var it := float(l.get_meta("ignite")) + 1.0 / 60.0
+				base *= 1.8 * smoothstep(0.0, 0.25, it) - 0.8 * smoothstep(0.25, 1.2, it) if it < 1.2 else 1.0
+				if it >= 1.2:
+					l.remove_meta("ignite")
+				else:
+					l.set_meta("ignite", it)
 			var ph := float(l.get_instance_id() % 97)
 			l.light_energy = base * (1.0 + 0.07 * sin(_time * 9.0 + ph) + 0.05 * sin(_time * 23.0 + ph * 1.7))
 	_light_check -= 1.0 / 60.0
@@ -130,6 +140,14 @@ func focus_point() -> Vector3:
 	return player_view.position
 
 
+func _add_lamp_light(l: OmniLight3D) -> void:
+	if l == null:
+		return
+	_lights.append(l)
+	_flicker.append(l)
+	_light_check = 0.0
+
+
 func _rebuild_map() -> void:
 	if _built_map == world.map.id:
 		return
@@ -143,6 +161,9 @@ func _rebuild_map() -> void:
 	for id: String in _views:
 		(_views[id] as MapView).visible = id == world.map.id
 	map_view = _views[world.map.id]
+	for mk in world.map.markers_of("lamp"):   # 이 지도에서 이미 밝힌 귀환 등불은 켠 채로
+		if world.is_lamp_lit(str(mk["id"])):
+			map_view.light_lamp(str(mk["id"]), false)
 	_lights.clear()
 	_flicker.clear()
 	for l in _lights_all():

@@ -44,10 +44,13 @@ func setup(e: Entity, height: float, color: Color) -> void:
 
 func render(alpha: float) -> void:
 	var p := entity.interp_pos(alpha)
+	var jumped := Vector2(position.x, position.z).distance_squared_to(p) > 9.0   # 3m 넘게 = 순간 이동(지도 바꿈)
 	position = Vector3(p.x, 0.0, p.y)
 	rotation.y = -entity.interp_facing(alpha)
 	visible = entity.alive
 	if model != null:
+		if jumped:
+			model.reset_cloak()
 		var spd := 0.0
 		if entity is Player:
 			spd = (entity as Player).cur_speed

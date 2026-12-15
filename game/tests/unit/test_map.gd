@@ -134,3 +134,41 @@ func test_nav_speed() -> void:
 	var ms := float(Time.get_ticks_usec() - t0) / 1000.0 / 20.0
 	print("  길 찾기(필드 끝까지) 평균 %.2f ms · 격자 %d x %d · 굽기 %d ms" % [ms, w.nav.w, w.nav.h, w.nav.build_ms])
 	check(ms < 8.0, "필드 끝까지 길 찾기 8ms 미만")
+
+
+## 꺼진 등불(표식 type "lamp"): 반지름 안에 들어서면 한 번만 켜지고, 귀환 지점이 되며, 지도를 바꿔도 유지.
+func test_lamp_lights_on_approach() -> void:
+	var w := _world("field_01")
+	var lamps := w.map.markers_of("lamp")
+	check(lamps.size() >= 2, "꺼진 등불 2개 이상(%d)" % lamps.size())
+	var lamp: Dictionary = lamps[0]
+	var id := str(lamp["id"])
+	var at := MapDef.marker_pos(lamp)
+	var r := float(lamp.get("r", 2.6))
+	check(not w.is_lamp_lit(id), "처음엔 꺼짐")
+	eq(w.return_points().size(), 1, "귀환 지점 = 시작점 하나")
+	var cmd := PlayerCmd.new()
+	var outside := w.nav.nearest_walkable(at + Vector2(r + 1.5, 0), 3.0)
+	check(outside != Vector2.INF and outside.distance_to(at) > r, "반지름 밖 걸을 곳")
+	w.player.place(outside)
+	w.events.drain()
+	w.step(cmd)
+	check(not w.is_lamp_lit(id), "반지름 밖에선 안 켜짐")
+	var inside := w.nav.nearest_walkable(at + Vector2(r * 0.5, 0), r * 0.4)
+	check(inside != Vector2.INF, "반지름 안 걸을 곳")
+	w.player.place(inside)
+	w.step(cmd)
+	w.step(cmd)
+	var lit_events := 0
+	for e in w.events.drain():
+		if e["kind"] == &"lamp_lit":
+			lit_events += 1
+			eq(str(e["id"]), id, "소식의 등불 id")
+	eq(lit_events, 1, "켜짐 소식은 한 번만")
+	check(w.is_lamp_lit(id), "다가가면 켜짐")
+	var rp := w.return_points()
+	eq(rp.size(), 2, "귀환 지점 = 시작점 + 밝힌 등불")
+	check(rp.has(at), "밝힌 등불 자리가 귀환 지점")
+	w.load_map("dungeon_01")
+	w.load_map("field_01")
+	check(w.is_lamp_lit(id), "던전에 다녀와도 켜져 있음")

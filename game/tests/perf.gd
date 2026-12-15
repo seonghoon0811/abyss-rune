@@ -72,6 +72,30 @@ func _run() -> void:
 	if mode.contains("nofog"):
 		for n in root.find_children("*", "WorldEnvironment", true, false):
 			(n as WorldEnvironment).environment.fog_enabled = false
+	if mode.contains("noreflect"):
+		for n in root.find_children("*", "WorldEnvironment", true, false):
+			var env := (n as WorldEnvironment).environment
+			env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+			env.background_mode = Environment.BG_COLOR
+			env.sky = null
+	if mode.contains("sky32"):
+		for n in root.find_children("*", "WorldEnvironment", true, false):
+			var sk := (n as WorldEnvironment).environment.sky
+			if sk != null:
+				sk.radiance_size = Sky.RADIANCE_SIZE_32
+				sk.process_mode = Sky.PROCESS_MODE_AUTOMATIC
+	if mode.contains("bgrefl"):
+		for n in root.find_children("*", "WorldEnvironment", true, false):
+			var env2 := (n as WorldEnvironment).environment
+			env2.reflected_light_source = Environment.REFLECTION_SOURCE_BG
+	if mode.contains("nofire"):
+		for n in root.find_children("*", "MeshInstance3D", true, false):
+			var mi := n as MeshInstance3D
+			if mi.material_override is ShaderMaterial and (mi.material_override as ShaderMaterial).shader == MapView.FIRE_SHADER:
+				mi.visible = false
+	if mode.contains("nospring"):
+		for n in root.find_children("*", "SkeletonModifier3D", true, false):
+			(n as SkeletonModifier3D).active = false
 	print("mode=", mode)
 	var total := 0.0
 	for p: Vector2 in SPOTS:

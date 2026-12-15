@@ -236,40 +236,220 @@ def _cyl_sections(y0, y1, r0, r1, n=8, steps=1):
     return secs
 
 
-def greatsword(path: str) -> int:
-    """손잡이 가운데가 원점, 날은 +Y. 전체 약 1.62m(날 1.18m).
-    아트 규칙 3-1 광전사: 룬 그릇 = 대검 코등이(날밑 가운데)의 쇠 함. 안에 담긴 룬이 계열 색으로 빛난다(처음은 잿불 금)."""
+def _blade_section(y: float, hw: float, t: float, fuller: float, bevel: float = 0.62):
+    """날 단면 14점(x = 폭, z = 두께): 양 끝 날 → 비스듬한 날 면 → 평평한 면 → 가운데 홈(풀러). 홈 깊이 0이면 평평."""
+    fw = hw * 0.34
+    top = [(hw, 0.0), (hw * bevel, t * 0.8), (fw, t), (fw * 0.55, t - fuller), (-fw * 0.55, t - fuller), (-fw, t),
+           (-hw * bevel, t * 0.8), (-hw, 0.0)]
+    bot = [(x, -z) for x, z in reversed(top[1:-1])]
+    return [np.array((x, y, z)) for x, z in top + bot]
+
+
+def _loft(b: Builder, mat: str, sections: list, uv_of, cap_start: bool = True):
+    """같은 점 개수의 단면들을 이어 각진 몸통을 만든다(면마다 법선, uv는 위치로)."""
+    m = len(sections[0])
+    for k in range(len(sections) - 1):
+        s0, s1 = sections[k], sections[k + 1]
+        for i in range(m):
+            a, bb, c, d = s0[i], s0[(i + 1) % m], s1[(i + 1) % m], s1[i]
+            for tri in ((a, bb, c), (a, c, d)):
+                if np.linalg.norm(np.cross(tri[1] - tri[0], tri[2] - tri[0])) < 1e-12:
+                    continue
+                b.flat_tri(mat, *tri, uvs=tuple(uv_of(p) for p in tri))
+    if cap_start:
+        s0 = sections[0]
+        cen = np.mean(np.asarray(s0), axis=0)
+        for i in range(m):
+            tri = (cen, s0[(i + 1) % m], s0[i])
+            b.flat_tri(mat, *tri, uvs=tuple(uv_of(p) for p in tri))
+
+
+def _slab(b: Builder, mat: str, outline: list, z0: float, z1: float, uv_of):
+    """x-y 평면의 볼록 다각형을 z0 → z1로 두께를 준 판."""
+    lo = [np.array((x, y, z0)) for x, y in outline]
+    hi = [np.array((x, y, z1)) for x, y in outline]
+    n = len(outline)
+    for i in range(n):
+        a, bb, c, d = lo[i], lo[(i + 1) % n], hi[(i + 1) % n], hi[i]
+        for tri in ((a, bb, c), (a, c, d)):
+            b.flat_tri(mat, *tri, uvs=tuple(uv_of(p) for p in tri))
+    for ring, flip in ((lo, True), (hi, False)):
+        cen = np.mean(np.asarray(ring), axis=0)
+        for i in range(n):
+            tri = (cen, ring[i], ring[(i + 1) % n]) if not flip else (cen, ring[(i + 1) % n], ring[i])
+            b.flat_tri(mat, *tri, uvs=tuple(uv_of(p) for p in tri))
+
+
+def blade_textures(diff_path: str, arm_path: str, w: int = 128, h: int = 1024, seed: int = 41) -> None:
+    """대검 날 질감(u = 폭, v = 길이). 길이 방향으로 간 결, 가운데 홈의 묵은 때, 갈아 세운 밝은 날, 이 빠진 자국,
+    날밑 가까이 얼룩. 녹(붉은색)은 쓰지 않는다(적색 = 적 공격 전용)."""
+    from PIL import Image
+    rng = np.random.default_rng(seed)
+    v = np.linspace(0, 1, h, dtype=np.float32)[:, None] * np.ones((1, w), np.float32)
+    u = np.linspace(0, 1, w, dtype=np.float32)[None, :] * np.ones((h, 1), np.float32)
+    streak = np.asarray(Image.fromarray((rng.random((h // 64, w)) * 255).astype(np.uint8)).resize((w, h), Image.BICUBIC),
+                        np.float32) / 255
+    fine = np.asarray(Image.fromarray((rng.random((h // 4, w // 2)) * 255).astype(np.uint8)).resize((w, h), Image.BILINEAR),
+                      np.float32) / 255
+    blot = np.asarray(Image.fromarray((rng.random((24, 4)) * 255).astype(np.uint8)).resize((w, h), Image.BICUBIC),
+                      np.float32) / 255
+    ac = np.abs(u - 0.5) * 2                       # 0 = 가운데, 1 = 날 끝
+    fuller = np.clip(1 - np.abs(ac - 0.0) / 0.2, 0, 1) * np.clip((0.72 - v) / 0.1, 0, 1)
+    edge = np.clip((ac - 0.82) / 0.12, 0, 1)
+    val = 0.62 + 0.1 * (streak - 0.5) + 0.05 * (fine - 0.5)
+    val -= 0.22 * fuller
+    val += 0.2 * edge
+    near_guard = np.clip(1 - v / 0.35, 0, 1)
+    grime = np.clip((blot - 0.55) / 0.2, 0, 1) * (0.4 + 0.6 * near_guard)
+    val -= 0.2 * grime
+    # 이 빠진 자국: 날 끝 몇 군데가 어둡게 파였다
+    for _ in range(9):
+        cy = rng.uniform(0.15, 0.9)
+        side = rng.choice((0.0, 1.0))
+        ln = rng.uniform(0.004, 0.012)
+        nick = np.exp(-((v - cy) / ln) ** 2) * np.exp(-((u - side) / 0.05) ** 2)
+        val -= 0.45 * nick
+    val = np.clip(val, 0.08, 1.0)
+    base = np.array([0.93, 0.93, 0.95], np.float32) * 255
+    col = (val[..., None] * base[None, None, :])
+    warm = grime[..., None] * np.array([0.0, -4.0, -9.0], np.float32)  # 때는 살짝 흙빛(채도 낮게)
+    Image.fromarray(np.clip(col + warm, 0, 255).astype(np.uint8)).save(diff_path, quality=90)
+    rough = np.clip(0.3 + 0.28 * fuller + 0.25 * grime - 0.1 * edge + 0.06 * (streak - 0.5), 0.15, 0.9)
+    arm = np.stack([np.full_like(rough, 255), rough * 255, np.full_like(rough, 0.95 * 255)], -1)
+    Image.fromarray(arm.astype(np.uint8)).save(arm_path, quality=92)
+
+
+def _tile_noise(rng, n: int, size: int, resample) -> np.ndarray:
+    """이음매 없는 잡음(0~1): n×n 무작위 칸을 3×3으로 이어 늘린 뒤 가운데만 자른다."""
+    from PIL import Image
+    g = (rng.random((n, n)) * 255).astype(np.uint8)
+    big = Image.fromarray(np.tile(g, (3, 3))).resize((size * 3, size * 3), resample)
+    return np.asarray(big, np.float32)[size:size * 2, size:size * 2] / 255
+
+
+def canvas_textures(diff_path: str, nor_path: str, size: int = 512, seed: int = 57) -> None:
+    """천막 천(이음매 없는 한 장 ≈ 1.1m): 거친 평직 결, 넓은 얼룩·그을음, 가로 이음 솔기(두 줄 바늘땀),
+    덧댄 조각 하나. 잿빛에 아주 옅은 흙빛(채도는 게임 재질이 더 뺀다). 법선은 OpenGL(초록 = 위)."""
+    from PIL import Image
+    rng = np.random.default_rng(seed)
+    n = 128                                            # 한 장에 실 128가닥(눈에는 결로만 보인다)
+    yy, xx = np.mgrid[0:size, 0:size].astype(np.float32) / size
+    wx = np.abs(np.sin(np.pi * n * xx))
+    wy = np.abs(np.sin(np.pi * n * yy))
+    over = ((np.floor(n * xx) + np.floor(n * yy)) % 2).astype(np.float32)
+    weave = over * wx + (1 - over) * wy
+    blot = _tile_noise(rng, 6, size, Image.BICUBIC)
+    mid = _tile_noise(rng, 24, size, Image.BICUBIC)
+    fine = _tile_noise(rng, 96, size, Image.BILINEAR)
+    height = 0.35 * weave + 0.25 * (fine - 0.5)
+    val = 0.6 + 0.06 * (weave - 0.5) + 0.07 * (mid - 0.5) + 0.05 * (fine - 0.5) + 0.05 * (blot - 0.5)
+    stain = np.clip((blot - 0.62) / 0.2, 0, 1)
+    val -= 0.05 * stain
+    # 가로 솔기(한 장 위아래 끝 = 이어진 곳): 접힌 두께 + 바늘땀 두 줄
+    sv = np.minimum(yy, 1 - yy)
+    seam = np.clip(1 - sv / 0.018, 0, 1)
+    height += 0.6 * seam
+    val -= 0.08 * seam
+    for off in (0.024, 0.032):
+        stitch = (np.abs(sv - off) < 0.0028) & ((np.floor(xx * 70) % 2) == 0)
+        val -= 0.12 * stitch
+        height -= 0.3 * stitch
+    # 덧댄 조각(조금 다른 천): 바늘땀 테두리
+    px0, py0, pw, ph = 0.56, 0.3, 0.22, 0.17
+    inside = (xx > px0) & (xx < px0 + pw) & (yy > py0) & (yy < py0 + ph)
+    val += np.where(inside, 0.06 * (mid - 0.3), 0)
+    height += np.where(inside, 0.25, 0)
+    border = inside & ((np.minimum(xx - px0, px0 + pw - xx) < 0.008) | (np.minimum(yy - py0, py0 + ph - yy) < 0.008))
+    val -= 0.1 * border
+    val = np.clip(val, 0.1, 1.0)
+    base = np.array([1.0, 0.96, 0.9], np.float32) * 235
+    col = val[..., None] * base[None, None, :]
+    col += stain[..., None] * np.array([0.0, -3.0, -7.0], np.float32)   # 얼룩은 살짝 흙빛
+    Image.fromarray(np.clip(col, 0, 255).astype(np.uint8)).save(diff_path, quality=90)
+    hx = (np.roll(height, -1, 1) - np.roll(height, 1, 1)) * 2.5
+    hy = (np.roll(height, -1, 0) - np.roll(height, 1, 0)) * 2.5
+    nz = np.ones_like(hx)
+    ln = np.sqrt(hx * hx + hy * hy + nz * nz)
+    nor = np.stack([-hx / ln, hy / ln, nz / ln], -1)
+    Image.fromarray(((nor * 0.5 + 0.5) * 255).astype(np.uint8)).save(nor_path, quality=92)
+
+
+def greatsword(path: str, images: dict[str, str] | None = None) -> int:
+    """손잡이 가운데가 원점, 날은 +Y. 전체 약 1.82m(날 1.28m) — 두 손 대검(츠바이핸더 계열).
+    날: 가운데 홈(풀러)이 날 길이 2/3까지, 날밑 위는 날을 세우지 않은 리카소 + 양쪽 걸쇠(패링 돌기).
+    날밑: 끝이 날 쪽으로 살짝 휜 두 갈래 + 끝 마디. 가운데 = 룬 함(아트 규칙 3-1): 팔각 쇠 함 앞뒤의 마름모 창으로
+    안에 담긴 룬이 보인다(처음은 잿불 금, 계열 색은 게임이 바꾼다). 손잡이는 감은 가죽 + 배 모양 폼멜."""
     b = Builder()
-    b.material("blade", {"color": (0.56, 0.57, 0.6), "metal": 0.95, "rough": 0.32})
-    b.material("rune", {"color": (0.95, 0.75, 0.42), "metal": 0.0, "rough": 0.4, "emit": (1.0, 0.72, 0.36),
-                        "emit_power": 3.0})
-    b.material("iron", {"color": (0.22, 0.2, 0.19), "metal": 0.9, "rough": 0.55})
-    b.material("grip", {"color": (0.16, 0.1, 0.07), "metal": 0.0, "rough": 0.85})
-    # 날: 밑동(리카소) → 날 몸통 → 끝
-    y0, y_body, y_taper, y_tip = 0.24, 0.34, 1.26, 1.52
-    blade = [_ring(y0, 0.045, 0.012), _ring(y_body, 0.05, 0.011), _ring(0.8, 0.047, 0.01),
-             _ring(y_taper, 0.042, 0.009)]
-    tip = [np.array((0.0, y_tip, 0.0))] * 6
-    _prism(b, "blade", blade + [tip], closed_tip=True)
-    # 날밑(가드): 양쪽으로 뻗은 쇠막대 + 가운데 덩어리
-    _box(b, "iron", (0, 0.2, 0), (0.42, 0.05, 0.06))
-    # 룬 함: 쇠 틀(위판 + 네 모서리 기둥) 안에 빛나는 룬 덩어리 — 앞뒤로 빛이 보인다
-    _box(b, "rune", (0, 0.245, 0), (0.07, 0.07, 0.084))
-    _box(b, "iron", (0, 0.287, 0), (0.11, 0.016, 0.09))
-    for cx in (-0.047, 0.047):
-        for cz in (-0.037, 0.037):
-            _box(b, "iron", (cx, 0.245, cz), (0.016, 0.084, 0.016))
+    b.material("blade", {"color": (1.0, 1.0, 1.0), "metal": 1.0, "rough": 1.0, "diff": "blade_diff", "arm": "blade_arm"})
+    b.material("rune", {"color": (0.95, 0.77, 0.43), "metal": 0.0, "rough": 0.4, "emit": (1.0, 0.76, 0.4),
+                        "emit_power": 1.3})
+    b.material("iron", {"color": (0.85, 0.83, 0.8), "metal": 0.85, "rough": 0.5, "diff": "iron_diff"})
+    b.material("grip", {"color": (0.15, 0.1, 0.075), "metal": 0.0, "rough": 0.8})
+    y_r0, y_r1, y_b0, y_tip = 0.29, 0.43, 0.47, 1.57
+
+    def uv_blade(p):
+        return (float(0.5 + p[0] / 0.11), float((p[1] - y_r0) / (y_tip - y_r0)))
+
+    def uv_iron(p):
+        return (float(p[0] * 4 + 0.5), float(p[1] * 4 + p[2] * 4))
+
+    # 날: 리카소(좁고 두꺼운 네모에 가까움) → 걸쇠 → 날 몸통(홈) → 끝으로 모임
+    secs = [_blade_section(y_r0, 0.033, 0.013, 0.0, 0.96), _blade_section(y_r1, 0.033, 0.013, 0.0, 0.96),
+            _blade_section(y_b0, 0.052, 0.0115, 0.0035), _blade_section(0.85, 0.05, 0.011, 0.0035),
+            _blade_section(1.12, 0.047, 0.0105, 0.0025), _blade_section(1.3, 0.04, 0.0095, 0.0),
+            _blade_section(1.47, 0.022, 0.008, 0.0)]
+    tip = [np.array((0.0, y_tip, 0.0))] * len(secs[0])
+    _loft(b, "blade", secs + [tip], uv_blade)
+    # 걸쇠(패링 돌기): 리카소 끝 양쪽으로 짧게 뻗은 쇠 가시
     for sx in (-1, 1):
-        _box(b, "iron", (sx * 0.22, 0.215, 0), (0.05, 0.08, 0.07))
-    # 손잡이(두 손) + 감은 띠
-    _prism(b, "grip", _cyl_sections(-0.2, 0.175, 0.018, 0.02, n=7, steps=3), closed_tip=False)
-    for k in range(5):
-        yy = -0.16 + k * 0.075
-        _prism(b, "grip", _cyl_sections(yy, yy + 0.018, 0.022, 0.022, n=7), closed_tip=False)
-    # 자루 끝(폼멜)
-    _prism(b, "iron", _cyl_sections(-0.28, -0.2, 0.026, 0.034, n=8, steps=2), closed_tip=False)
-    _prism(b, "iron", _cyl_sections(-0.3, -0.28, 0.018, 0.026, n=8), closed_tip=False)
-    b.write(path)
+        lug = [(sx * 0.03, y_r1 - 0.045), (sx * 0.078, y_r1 - 0.02), (sx * 0.085, y_r1 + 0.005), (sx * 0.03, y_r1 + 0.01)]
+        if sx < 0:
+            lug = list(reversed(lug))
+        _slab(b, "iron", lug, -0.009, 0.009, uv_iron)
+    # 날밑: 가운데에서 양쪽으로, 끝이 날 쪽(+Y)으로 휘고 끝 마디가 있는 관
+    for sx in (-1, 1):
+        pts = [np.array((sx * x, 0.245 + 0.11 * (x / 0.26) ** 2.2, 0.0)) for x in (0.04, 0.09, 0.14, 0.19, 0.225, 0.25, 0.262)]
+        radii = [0.02, 0.017, 0.015, 0.014, 0.019, 0.02, 0.011]
+        _tube(b, "iron", pts, radii, 8, 0.0, cap=True)
+    # 룬 함: 팔각 쇠 함(두께 = z) + 앞뒤 마름모 창 테두리 + 그 안의 룬
+    oct_pts = [(0.054 * math.cos(math.pi / 8 + i * math.pi / 4), 0.255 + 0.06 * math.sin(math.pi / 8 + i * math.pi / 4))
+               for i in range(8)]
+    _slab(b, "iron", oct_pts, -0.03, 0.03, uv_iron)
+    for sz in (-1, 1):
+        outer = [(0.0, 0.255 + 0.046), (0.032, 0.255), (0.0, 0.255 - 0.046), (-0.032, 0.255)]
+        inner = [(0.0, 0.255 + 0.034), (0.022, 0.255), (0.0, 0.255 - 0.034), (-0.022, 0.255)]
+        for i in range(4):  # 창 테두리(돋은 쇠)
+            q = [outer[i], outer[(i + 1) % 4], inner[(i + 1) % 4], inner[i]]
+            pts3 = [np.array((x, y, sz * 0.036)) for x, y in q]
+            if sz < 0:
+                pts3 = list(reversed(pts3))
+            b.flat_tri("iron", pts3[0], pts3[1], pts3[2], tuple(uv_iron(p) for p in pts3[:3]))
+            b.flat_tri("iron", pts3[0], pts3[2], pts3[3], tuple(uv_iron(p) for p in (pts3[0], pts3[2], pts3[3])))
+            for (x0, y0), (x1, y1) in ((outer[i], outer[(i + 1) % 4]), (inner[(i + 1) % 4], inner[i])):
+                w = [np.array((x0, y0, sz * 0.03)), np.array((x1, y1, sz * 0.03)), np.array((x1, y1, sz * 0.036)),
+                     np.array((x0, y0, sz * 0.036))]
+                if sz < 0:
+                    w = list(reversed(w))
+                b.flat_tri("iron", w[0], w[1], w[2], tuple(uv_iron(p) for p in w[:3]))
+                b.flat_tri("iron", w[0], w[2], w[3], tuple(uv_iron(p) for p in (w[0], w[2], w[3])))
+        rune = [np.array((x, y, sz * 0.032)) for x, y in inner]
+        cen = np.array((0.0, 0.255, sz * 0.034))  # 살짝 볼록한 룬 돌
+        for i in range(4):
+            tri = (cen, rune[i], rune[(i + 1) % 4]) if sz > 0 else (cen, rune[(i + 1) % 4], rune[i])
+            b.flat_tri("rune", *tri)
+    # 손잡이(두 손) + 감은 가죽 띠 + 날밑 아래 쇠 고리
+    _prism(b, "grip", _cyl_sections(-0.2, 0.19, 0.0185, 0.021, n=8, steps=3), closed_tip=False)
+    for k in range(9):
+        yy = -0.185 + k * 0.042
+        _prism(b, "grip", _cyl_sections(yy, yy + 0.014, 0.0215, 0.0225, n=8), closed_tip=False)
+    _prism(b, "iron", _cyl_sections(0.17, 0.2, 0.024, 0.03, n=8), closed_tip=False)
+    # 폼멜(배 모양 팔각)
+    pom = []
+    for yy, r in ((-0.2, 0.02), (-0.215, 0.03), (-0.24, 0.037), (-0.265, 0.034), (-0.285, 0.024), (-0.297, 0.012)):
+        pom.append([np.array((math.cos(2 * math.pi * i / 8 + math.pi / 8) * r, yy,
+                              math.sin(2 * math.pi * i / 8 + math.pi / 8) * r)) for i in range(8)])
+    _prism(b, "iron", pom, closed_tip=False)
+    b.write(path, images)
     return b.tris()
 
 

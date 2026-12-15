@@ -51,10 +51,12 @@ def field_01():
     구역마다 분위기 하나(라스트 에포크): 초소 = 무너진 감시탑·돌담 / 농가 = 무너진 집·곳간·밭담 /
     성벽 = 두꺼운 성벽·성문·수호 석상 / 고원 = 거대 화로·고대 도관 파편·꺼진 룬 비석(지하 입구 둘레에 몰림).
     가장자리(edge): 초소·북쪽 숲 = 죽은 숲, 농가·성벽 마당 = 무너진 건물, 고원·동쪽 언덕길 = 절벽, 큰길 = 돌무더기."""
-    road = [(14, -10), (32, -18), (52, -16), (70, -26), (84, -44), (90, -62),
+    road = [(6.5, -12), (14, -10), (32, -18), (52, -16), (70, -26), (84, -44), (90, -62),
             (104, -78), (126, -84), (146, -92), (160, -103)]
     areas = [
         # 열린 곳(구역 4개)
+        # 잿불 야영지 앞(서쪽 가장자리 띠): 가장자리 꾸밈을 '야영지'로 — 숲 대신 말뚝 담·문이 경계(바이블 3-2)
+        rect((2, -26), (8, -1), 'grass', id='camp_front', edge='camp'),
         poly([(2, -2), (40, -2), (47, -10), (45, -30), (32, -40), (12, -38), (2, -26)], 'grass', id='z1_meadow', edge='forest'),
         poly([(40, -3), (78, -3), (90, -14), (92, -34), (78, -46), (56, -42), (44, -30)], 'farm', id='z2_farm', edge='ruin'),
         poly([(70, -40), (106, -40), (112, -62), (70, -62)], 'stone', id='z3_court', edge='ruin'),
@@ -80,6 +82,10 @@ def field_01():
         circle((104, -117), 7.5, 'ash', id='b5_pocket', edge='cliff'),
     ]
     blocks = [
+        # 잿불 야영지 담(말뚝 담, 문 = 랜드마크 camp): 들판 서쪽 끝 x≈1, 북쪽 끝은 서쪽으로 꺾임.
+        # 남쪽(카메라 쪽)은 꺾지 않고 낮은 잔해로 끝낸다(화면을 가리지 않게)
+        rect((0.4, -25.5), (1.6, -15.2), 'palisade', h=3.2), rect((0.4, -8.8), (1.6, -1.0), 'palisade', h=3.0),
+        rect((-7.5, -26.1), (1.6, -24.9), 'palisade', h=3.2),
         # 무너진 성벽(두께 3m): 성문(86~94)으로만 남북이 이어짐
         rect((64, -61.5), (86, -58.5), 'rampart', h=4.5),
         rect((94, -61.5), (120, -58.5), 'rampart', h=4.5),
@@ -107,6 +113,8 @@ def field_01():
         ruin([(2, -64), (2, -56.5)], 2.4), ruin([(150, -45.5), (158, -45.5)], 2.2),
     ]
     landmarks = [
+        # 시작 = 잿불 야영지 문 앞(바이블 3-2, 대조표 F-6). 문은 열려 있지만 안은 다음 단계라 막아 둔다
+        dict(id='camp', look='camp_gate', at=[0.9, -12], size=[2.6, 6.4], h=5, yaw=90, name='잿불 야영지'),
         dict(id='tower', look='tower', at=[38, -8], r=3.4, h=8, name='무너진 감시탑'),
         dict(id='farmhouse', look='ruin_house', at=[66, -12], size=[11, 7], h=3.6, solid=False, name='버려진 농가'),
         dict(id='gate', look='gate', at=[90, -60], size=[8, 3], h=7, solid=False, name='성벽 문'),
@@ -114,7 +122,8 @@ def field_01():
     ]
     props = [
         # z1: 시작 자리 옆 반쯤 묻힌 수호 석상 · 초소 잔해 · 꺼진 룬 비석
-        prop('statue_buried', (7, -15), 40, r=1.0, h=2.6),
+        prop('statue_buried', (8.5, -20), 40, r=1.0, h=2.6),
+        prop('barrel', (3.2, -16.6), 0, w=0.7), prop('crate', (3.1, -7.6), 25, w=0.9), prop('rubble_a', (2.6, -0.4), 0),
         prop('rubble_a', (41.5, -12.8), 20), prop('rubble_b', (35.5, -3.4), 0), prop('ruin_beam', (33.5, -14.2), 70),
         prop('rubble_b', (14.5, -28), 90), prop('ruin_beam', (15.5, -26.5), 35), prop('rubble_a', (22.5, -32.5), 0),
         prop('rune_stone', (6, -33), 50, r=0.6, h=2.1),
@@ -156,9 +165,14 @@ def field_01():
     # 룬 등불 기둥(작은 빛 원): 큰길 북쪽(카메라 반대쪽)으로 띄엄띄엄. 길 위 거리(m) → 자리
     for s_m in (14, 62, 112, 168):
         props.append(prop('rune_lamp', along(road, s_m, 5.4), 45, r=0.5, h=3.0, lit=True))
-    # 꺼진 등불(다음 판에서 밝히면 귀환 지점): 초소 앞 · 성문 앞
-    props.append(prop('rune_lamp', (27, -6.5), 45, r=0.5, h=3.0, lit=False, id='lamp_post'))
-    props.append(prop('rune_lamp', (81, -53), 45, r=0.5, h=3.0, lit=False, id='lamp_gate'))
+    # 꺼진 등불: 가까이 가면 밝혀져 귀환 지점이 된다(표식 type 'lamp'와 같은 id). 초소 앞 · 성문 앞 · 고원 오르막.
+    # 자리는 지도 균형 시험(test_return_point_spacing)으로 골랐다: 다 밝히면 어디서든 걸어서 80m(약 12초) 안.
+    rise = tuple(round(v, 1) for v in along(road, 140, 5.4))
+    lamp_spots = [('lamp_post', (27, -6.5), '초소 길'), ('lamp_gate', (81, -53), '성벽 문'), ('lamp_rise', rise, '고원 오르막')]
+    lamps = []
+    for lid, at, name in lamp_spots:
+        props.append(prop('rune_lamp', at, 45, r=0.5, h=3.0, lit=False, id=lid))
+        lamps.append(dict(id=lid, type='lamp', at=list(at), r=2.8, name=name))
     markers = [
         dict(id='entrance', type='exit', to='dungeon_01', at=[166, -108], r=2.2, name='잊힌 지하 묘소'),
         dict(id='b1', type='reward', reward='elite_chest', at=[8, -60], name='정예 무리 · 상자'),
@@ -166,15 +180,16 @@ def field_01():
         dict(id='b3', type='reward', reward='named', at=[54, -104], name='네임드'),
         dict(id='b4', type='reward', reward='elite_chest', at=[154, -40], name='정예 무리 · 상자'),
         dict(id='b5', type='reward', reward='rune_altar', at=[104, -117], name='룬 제단'),
-    ]
+    ] + lamps
     zones = [
+        dict(id='z0', name='잿불 야영지', areas=['camp_front']),
         dict(id='z1', name='무너진 초소', areas=['z1_meadow', 'b1_path', 'b1_pocket', 'loop_west']),
         dict(id='z2', name='버려진 농가', areas=['z2_farm', 'b2_path', 'b2_pocket', 'loop_east', 'b4_path', 'b4_pocket']),
         dict(id='z3', name='무너진 성벽', areas=['z3_court', 'z3_north', 'b3_path', 'b3_pocket']),
         dict(id='z4', name='거대 화로 고원', areas=['z4_plateau', 'b5_path', 'b5_pocket']),
     ]
     return dict(_note='지상 필드 1. build_maps.py로 만든 파일 — 직접 고치지 말고 스크립트를 고친다.',
-                id='field_01', name='잿빛 들판', kind='field', spawn=[14, -8],
+                id='field_01', name='잿빛 들판', kind='field', spawn=[5.6, -12],
                 areas=areas, blocks=blocks, landmarks=landmarks, markers=markers, zones=zones, props=props)
 
 
@@ -286,7 +301,8 @@ def preview(m, path_png, scale=4):
         d.text((x + 8, y - 6), l['id'], fill=(240, 200, 90))
     for mk in m['markers']:
         x, y = P(mk['at'])
-        c = {'exit': (120, 180, 255), 'reward': (255, 120, 90), 'rest': (120, 255, 140), 'gate': (255, 255, 255)}[mk['type']]
+        c = {'exit': (120, 180, 255), 'reward': (255, 120, 90), 'rest': (120, 255, 140), 'gate': (255, 255, 255),
+             'lamp': (255, 220, 140)}[mk['type']]
         d.rectangle([x - 5, y - 5, x + 5, y + 5], outline=c, width=2)
         d.text((x + 8, y + 2), mk['id'], fill=c)
     for pr in m.get('props', []):

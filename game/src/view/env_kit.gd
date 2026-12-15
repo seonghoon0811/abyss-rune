@@ -30,6 +30,9 @@ const MATS := {
 	"lamp_iron": {"color": Color(0.07, 0.07, 0.075), "metal": 0.6, "rough": 0.5},
 	"lamp_crystal": {"color": Color(0.22, 0.22, 0.24), "rough": 0.3},
 	"statue_stone": {"tex": "stone_floor", "uv": 0.7, "tint": Color(0.6, 0.6, 0.58), "sat": 0.25},
+	"tent_cloth": {"tex": "canvas", "uv": 0.9, "tint": Color(0.64, 0.62, 0.6), "sat": 0.25},
+	"tent_inner": {"color": Color(0.045, 0.04, 0.036)},
+	"tent_rope": {"color": Color(0.3, 0.28, 0.25)},
 }
 
 ## 사진 질감 모델의 채도(잿빛 세계 규칙: 이끼의 주황·노랑 기를 뺀다). 없는 모델은 그대로(상자·통·등불 등 사람이 만든 것).

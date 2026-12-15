@@ -14,6 +14,7 @@
 - conduit_frag: 고대 도관 파편(이음매 없는 검은 석재 + 흰빛 합금 띠 + 룬 홈), 땅에 반쯤 묻힌 고리
 - rune_lamp: 룬 등불 기둥(돌 기둥 + 쇠 받침 + 룬 결정, 켜면 '안전한 원' 빛 — 아트 규칙 0-6)
 - statue_buried: 반쯤 묻혀 기운 석상(두건 쓴 기사가 대검을 세워 쥔 모습, 한쪽 어깨가 깨짐)
+- palisade / camp_gate / camp_tent: 잿불 야영지(폐허 자재로 지은 요새) — 돌 기초 + 말뚝 담, 나무 망루 문, 천막
 재질은 이름만 붙인 단색이다. 게임(EnvKit.MATS)이 이름을 보고 세계 좌표 삼면 투영 질감으로 바꿔 끼운다
 → 돌 크기가 조각 크기와 상관없이 같고, 흙더미는 바닥 흙과 같은 질감이라 땅에 녹아든다. 질감 파일은 따로 없다.
 좌표: Blender Z 위. 조각마다 바닥 가운데가 원점(밑면 z = 0)이라 게임에서 땅에 바로 놓는다.
@@ -46,6 +47,9 @@ MATS = {
     "lamp_iron": ((0.06, 0.06, 0.065), 0.6, 0.5),     # 등불 쇠 받침
     "lamp_crystal": ((0.2, 0.2, 0.22), 0.0, 0.3),     # 등불 룬 결정(켜진 등불은 게임이 빛나는 재질로 바꾼다)
     "statue_stone": ((0.45, 0.44, 0.42), 0.0, 0.9),   # 석상 돌
+    "tent_cloth": ((0.3, 0.28, 0.26), 0.0, 0.95),     # 야영지 천막 천(잿빛 거친 천)
+    "tent_inner": ((0.05, 0.045, 0.04), 0.0, 1.0),    # 천막 안쪽(그늘진 천·깔개)
+    "tent_rope": ((0.3, 0.28, 0.25), 0.0, 1.0),       # 밧줄
 }
 M: dict = {}
 
@@ -683,6 +687,280 @@ def make_rune_lamp(seed: int):
     return o
 
 
+# ------------------------------------------------------------------ 잿불 야영지(바이블 3-2: 폐허 자재로 지은 요새)
+
+def _stake(bm, rng: random.Random, x: float, y: float, h: float, r: float, mat: int) -> None:
+    """끝을 깎은 말뚝 하나(팔각, 살짝 기움)."""
+    prof = [(0.0, r), (h * 0.5, r * rng.uniform(0.95, 1.05)), (h, r * 0.92), (h + 0.32, 0.025)]
+    rings = _lathe(bm, prof, 7, 1.0, 1.0, mat, cap_top=True)
+    tilt = Matrix.Rotation(rng.uniform(-0.05, 0.05), 4, "X") @ Matrix.Rotation(rng.uniform(-0.04, 0.04), 4, "Y")
+    for ring in rings:
+        for v in ring:
+            v.co = (tilt @ v.co) + Vector((x, y, 0.0))
+
+
+def make_palisade(seed: int):
+    """야영지 담 한 칸(x 방향 4m, 앞 = -y): 무너진 성채 돌로 쌓은 낮은 기초 + 끝을 깎은 말뚝 줄 + 묶은 띠 두 줄.
+    폐허 자재로 지은 요새(바이블 3-2) — 돌은 옛 성벽 돌(ruin_block), 말뚝은 그을린 나무(ruin_wood)."""
+    rng = random.Random(seed)
+    bm = bmesh.new()
+    x = -2.0
+    while x < 2.0:  # 기초 돌
+        ln = rng.uniform(0.45, 0.75)
+        hgt = rng.uniform(0.38, 0.55)
+        rot = Matrix.Rotation(rng.uniform(-0.06, 0.06), 4, "Z") @ Matrix.Rotation(rng.uniform(-0.05, 0.05), 4, "X")
+        _block(bm, rng, Vector((x + ln / 2, rng.uniform(-0.05, 0.05), hgt / 2 - 0.08)), Vector((ln, 0.75, hgt)), rot)
+        x += ln + rng.uniform(0.0, 0.04)
+    n = 15
+    for k in range(n):
+        sx = -2.0 + (k + 0.5) * 4.0 / n + rng.uniform(-0.03, 0.03)
+        _stake(bm, rng, sx, rng.uniform(-0.04, 0.04), rng.uniform(2.5, 3.1), rng.uniform(0.11, 0.14), 1)
+    for z in (1.05, 2.05):  # 묶은 띠(앞에서 말뚝을 가로지르는 각목)
+        _box_into(bm, (0, -0.15, z + rng.uniform(-0.05, 0.05)), (4.05, 0.1, 0.14),
+                  Matrix.Rotation(rng.uniform(-0.02, 0.02), 4, "Y"), 1)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    o = _link("palisade", bm)
+    o.data.materials.append(M["ruin_block"])
+    o.data.materials.append(M["ruin_wood"])
+    _cube_uv(o, 0.7)
+    return o
+
+
+def make_camp_gate(seed: int):
+    """야영지 문(폭 약 6m, 높이 약 5m, 앞 = -y): 돌 기초 위 나무 망루 둘 + 위를 잇는 들보 + 안쪽으로 열린 판자 문 두 짝
+    + 들보 가운데 매단 룬 등불 틀 + 문 양옆 횃불 받침(불꽃·빛은 게임이 붙인다: 받침 위치 (±1.45, -0.85, 2.55)).
+    망루 위 난간은 끝을 깎은 말뚝. 문 사이(폭 2.6m)는 열려 있지만 들어갈 수는 없다(야영지 안은 다음 단계)."""
+    rng = random.Random(seed)
+    bm = bmesh.new()
+    for side in (-1, 1):
+        cx = side * 2.25
+        # 돌 기초(1.6 × 1.6 × 1.1)
+        for k in range(10):
+            _block(bm, rng, Vector((cx + rng.uniform(-0.55, 0.55), rng.uniform(-0.55, 0.55), rng.uniform(0.25, 0.85))),
+                   Vector((rng.uniform(0.5, 0.8), rng.uniform(0.5, 0.8), rng.uniform(0.35, 0.55))),
+                   Matrix.Rotation(rng.uniform(-0.2, 0.2), 4, "Z"))
+        _box_into(bm, (cx, 0, 0.5), (1.5, 1.5, 1.0), Matrix.Identity(4), 0)
+        # 네 모서리 기둥 + 가새 + 망루 바닥 + 난간 말뚝
+        for px in (-0.62, 0.62):
+            for py in (-0.62, 0.62):
+                _box_into(bm, (cx + px, py, 2.85), (0.2, 0.2, 3.7), Matrix.Identity(4), 1)
+        for py in (-0.66, 0.66):
+            _box_into(bm, (cx, py, 2.1), (1.55, 0.09, 0.12), Matrix.Rotation(0.62, 4, "Y"), 1)
+        for px in (-0.66, 0.66):
+            _box_into(bm, (cx + px, 0, 2.1), (0.09, 1.55, 0.12), Matrix.Rotation(-0.62, 4, "X"), 1)
+        _box_into(bm, (cx, 0, 3.75), (1.75, 1.75, 0.14), Matrix.Identity(4), 1)
+        for k in range(12):
+            t = k / 12
+            if t < 0.25:
+                px, py = -0.82 + t / 0.25 * 1.64, -0.82
+            elif t < 0.5:
+                px, py = 0.82, -0.82 + (t - 0.25) / 0.25 * 1.64
+            elif t < 0.75:
+                px, py = 0.82 - (t - 0.5) / 0.25 * 1.64, 0.82
+            else:
+                px, py = -0.82, 0.82 - (t - 0.75) / 0.25 * 1.64
+            b2 = bmesh.new()
+            _stake(b2, rng, 0.0, 0.0, rng.uniform(0.75, 1.0), 0.07, 1)
+            bmesh.ops.translate(b2, vec=Vector((cx + px, py, 3.82)), verts=b2.verts[:])
+            me = bpy.data.meshes.new("tmp_stake")
+            b2.to_mesh(me)
+            b2.free()
+            bm.from_mesh(me)
+            bpy.data.meshes.remove(me)
+        # 횃불 받침(쇠 바구니): 문 쪽 기둥 앞
+        bx = side * 1.45
+        _box_into(bm, (bx, -0.72, 2.45), (0.06, 0.32, 0.06), Matrix.Identity(4), 2)
+        _box_into(bm, (bx, -0.85, 2.55), (0.2, 0.2, 0.16), Matrix.Identity(4), 2)
+    # 들보(망루 사이) + 그 위 받침 + 가운데 매단 룬 등불 틀
+    _box_into(bm, (0, -0.55, 4.05), (6.1, 0.32, 0.36), Matrix.Rotation(0.015, 4, "Y"), 1)
+    _box_into(bm, (0, 0.55, 4.05), (6.1, 0.32, 0.36), Matrix.Rotation(-0.01, 4, "Y"), 1)
+    for x in (-0.9, 0.0, 0.9):
+        _box_into(bm, (x, 0, 4.28), (0.24, 1.4, 0.12), Matrix.Identity(4), 1)
+    _box_into(bm, (0, -0.55, 3.65), (0.04, 0.04, 0.42), Matrix.Identity(4), 2)
+    _box_into(bm, (0, -0.55, 3.32), (0.3, 0.3, 0.06), Matrix.Identity(4), 2)
+    _box_into(bm, (0, -0.55, 3.02), (0.3, 0.3, 0.06), Matrix.Identity(4), 2)
+    for px in (-0.13, 0.13):
+        for py in (-0.13, 0.13):
+            _box_into(bm, (px, -0.55 + py, 3.17), (0.035, 0.035, 0.34), Matrix.Identity(4), 2)
+    c = Vector((0, -0.55, 3.17))
+    top = bm.verts.new(c + Vector((0, 0, 0.14)))
+    bot = bm.verts.new(c - Vector((0, 0, 0.12)))
+    mid = [bm.verts.new(c + Vector((math.cos(a) * 0.07, math.sin(a) * 0.07, 0))) for a in (math.tau * k / 6 for k in range(6))]
+    for k in range(6):
+        f = bm.faces.new((mid[k], mid[(k + 1) % 6], top))
+        f.material_index = 3
+        f = bm.faces.new((mid[(k + 1) % 6], mid[k], bot))
+        f.material_index = 3
+    # 판자 문 두 짝: 경첩(±1.3)에서 안쪽(+y)으로 70° 열림
+    for side in (-1, 1):
+        hinge = Vector((side * 1.3, 0.1, 0))
+        ang = side * math.radians(70)
+        rot = Matrix.Rotation(ang, 4, "Z")
+        for k in range(6):
+            w = 1.3 / 6
+            x_local = -side * (k + 0.5) * w
+            hgt = 3.05 + rng.uniform(-0.12, 0.08)
+            ctr = hinge + rot @ Vector((x_local, 0, 0))
+            _box_into(bm, (ctr.x, ctr.y, hgt / 2 + 0.05), (w - 0.015, 0.08, hgt), rot, 1)
+        for z in (0.7, 2.4):
+            ctr = hinge + rot @ Vector((-side * 0.65, 0.07, 0))
+            _box_into(bm, (ctr.x, ctr.y, z), (1.25, 0.06, 0.16), rot, 1)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    o = _link("camp_gate", bm)
+    for m in ("ruin_block", "ruin_wood", "lamp_iron", "lamp_crystal"):
+        o.data.materials.append(M[m])
+    _cube_uv(o, 0.7)
+    return o
+
+
+def _rod(bm, p0: Vector, p1: Vector, t: float, mat: int) -> None:
+    """두 점 사이 가는 막대(밧줄·끈): 단면 t × t 상자."""
+    d = p1 - p0
+    rot = d.to_track_quat("Z", "Y").to_matrix().to_4x4()
+    _box_into(bm, (p0 + p1) / 2, (t, t, d.length), rot, mat)
+
+
+def _tube_line(bm, pts: list, radii: list, sides: int, mat: int) -> None:
+    """점 줄을 따라가는 굵기가 바뀌는 관(끝은 막음). 둥근 천 말이·끈."""
+    rings = []
+    for i, p in enumerate(pts):
+        d = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
+        a = d.cross(Vector((0, 0, 1)) if abs(d.z) < 0.9 else Vector((1, 0, 0))).normalized()
+        b = d.cross(a)
+        rings.append([bm.verts.new(p + (a * math.cos(math.tau * k / sides) + b * math.sin(math.tau * k / sides)) * radii[i])
+                      for k in range(sides)])
+    for r0, r1 in zip(rings, rings[1:]):
+        for k in range(sides):
+            f = bm.faces.new((r0[k], r0[(k + 1) % sides], r1[(k + 1) % sides], r1[k]))
+            f.material_index = mat
+            f.smooth = True
+            c = sum((v.co for v in f.verts), Vector()) / 4
+            f.normal_update()
+            mid = (sum((v.co for v in r0), Vector()) + sum((v.co for v in r1), Vector())) / (2 * sides)
+            if f.normal.dot(c - mid) < 0:
+                f.normal_flip()
+    for ring, sgn in ((rings[0], -1), (rings[-1], 1)):
+        f = bm.faces.new(ring)
+        f.material_index = mat
+        f.normal_update()
+        end = (pts[-1] - pts[-2]) if sgn > 0 else (pts[0] - pts[1])
+        if f.normal.dot(end) < 0:
+            f.normal_flip()
+
+
+def _face_out(bm, verts, out: Vector, mat: int):
+    """면을 만들고 바깥(out) 쪽을 보게 뒤집는다(열린 천이라 recalc_face_normals를 쓸 수 없다)."""
+    f = bm.faces.new(verts)
+    f.normal_update()
+    if f.normal.dot(out) < 0:
+        f.normal_flip()
+    f.material_index = mat
+    f.smooth = mat == 0
+    return f
+
+
+def make_tent(seed: int):
+    """야영지 천막(3.2 × 2.6m, 높이 2.05m, 입구 = -y): 앞뒤 기둥 + 용마루, 기둥 사이로 처진 두 장의 천(아래 단은
+    말뚝 사이가 들려 물결), 뒤 막이, 앞은 왼쪽 자락만 내리고 오른쪽은 말아 묶어 어두운 안이 보인다.
+    밧줄 6가닥이 말뚝으로 당긴다. 천은 안팎 두 겹(안쪽은 어두운 천 — 열린 입구로 들여다보이는 곳).
+    천은 잿빛 거친 천(tent_cloth) — 불빛을 받으면 따뜻하게, 아니면 잿빛(아트 규칙 0장)."""
+    rng = random.Random(seed)
+    bm = bmesh.new()
+    L, W, H = 3.2, 2.6, 2.05
+    ny, nz = 8, 4
+    for y in (-L / 2, L / 2):
+        _box_into(bm, (0, y, (H + 0.2) / 2), (0.075, 0.075, H + 0.2), Matrix.Identity(4), 1)
+    _box_into(bm, (0, 0, H + 0.03), (0.08, L + 0.4, 0.08), Matrix.Identity(4), 1)
+
+    def cloth(side: int, j: int, k: int) -> Vector:
+        tj, t = j / ny, k / nz
+        ridge = H - 0.07 * math.sin(math.pi * tj)
+        hem = 0.04 + 0.11 * abs(math.sin(2 * math.pi * tj))       # 말뚝(앞·가운데·뒤) 사이가 들린다
+        belly = 0.08 * math.sin(math.pi * t) * math.sin(math.pi * tj)  # 기둥 사이 천이 안으로 처진다
+        x = side * (W / 2) * t - side * belly * 0.7
+        z = ridge * (1 - t) + hem * t - belly * 0.6
+        if 0 < k < nz and 0 < j < ny:
+            x += side * rng.uniform(-0.012, 0.012)
+            z += rng.uniform(-0.01, 0.01)
+        return Vector((x, -L / 2 + L * tj, z))
+
+    for side in (-1, 1):
+        grid = [[cloth(side, j, k) for k in range(nz + 1)] for j in range(ny + 1)]
+        outer = [[bm.verts.new(p) for p in row] for row in grid]
+        inner = [[bm.verts.new(p - Vector((side * 0.02, 0, 0.014))) for p in row] for row in grid]
+        out = Vector((side, 0, 1.2)).normalized()
+        for j in range(ny):
+            for k in range(nz):
+                _face_out(bm, (outer[j][k], outer[j + 1][k], outer[j + 1][k + 1], outer[j][k + 1]), out, 0)
+                _face_out(bm, (inner[j][k], inner[j + 1][k], inner[j + 1][k + 1], inner[j][k + 1]), -out, 2)
+        # 아래 단 두께(안팎을 잇는 좁은 띠)
+        for j in range(ny):
+            _face_out(bm, (outer[j][nz], outer[j + 1][nz], inner[j + 1][nz], inner[j][nz]), Vector((0, 0, -1)), 0)
+
+    def gable(y: float, out_y: float, half: str) -> None:
+        """앞·뒤 막이(삼각). half = 'both' | 'left'. 가운데가 살짝 안으로 처진다. 안팎 두 겹."""
+        rows, cols = 3, 4
+        for mat, off, face in ((0, 0.0, out_y), (2, -0.02 * out_y, -out_y)):
+            apex = bm.verts.new((0.0, y + off, H))
+            pts = [[apex] * (cols + 1)]
+            for r in range(1, rows + 1):
+                t = r / rows
+                z = H * (1 - t) + 0.04 * t
+                xl = -(W / 2) * t
+                xr = 0.0 if half == "left" else (W / 2) * t
+                row = []
+                for c in range(cols + 1):
+                    u = c / cols
+                    sag = 0.05 * math.sin(math.pi * u) * math.sin(math.pi * t)
+                    row.append(bm.verts.new((xl + (xr - xl) * u, y + off - out_y * sag, z)))
+                pts.append(row)
+            for r in range(rows):
+                for c in range(cols):
+                    if r == 0:
+                        vs = (apex, pts[1][c], pts[1][c + 1])
+                    else:
+                        vs = (pts[r][c], pts[r][c + 1], pts[r + 1][c + 1], pts[r + 1][c])
+                    _face_out(bm, vs, Vector((0, face, 0)), mat)
+        if half == "left":
+            # 내린 자락 끝(가운데 세로 단)을 굵은 띠로
+            _rod(bm, Vector((0.0, y - 0.01 * out_y, H - 0.05)), Vector((-0.02, y - 0.01 * out_y, 0.06)), 0.035, 0)
+
+    gable(L / 2, 1.0, "both")
+    gable(-L / 2, -1.0, "left")
+    # 오른쪽 자락: 말아서 기둥 옆에 묶었다(가운데가 불룩한 천 말이 + 끈 두 가닥)
+    top = Vector((0.1, -L / 2 - 0.05, H - 0.1))
+    bot = Vector((W / 2 - 0.1, -L / 2 - 0.06, 0.2))
+    pts = [top.lerp(bot, i / 6) + Vector((0, -0.015 * math.sin(math.pi * i / 6), 0)) for i in range(7)]
+    _tube_line(bm, pts, [0.05 + 0.045 * math.sin(math.pi * i / 6) for i in range(7)], 7, 0)
+    for t in (0.3, 0.7):
+        q = top.lerp(bot, t)
+        d = (bot - top).normalized()
+        nrm = d.cross(Vector((0, 1, 0))).normalized()
+        _rod(bm, q + nrm * 0.1 + Vector((0, -0.02, 0)), q - nrm * 0.1 + Vector((0, -0.02, 0)), 0.02, 3)
+    # 안 바닥(깔개): 열린 입구로 보이는 어두운 바닥
+    fl = [bm.verts.new(p) for p in ((-W / 2 + 0.1, -L / 2 + 0.05, 0.02), (W / 2 - 0.1, -L / 2 + 0.05, 0.02),
+                                     (W / 2 - 0.1, L / 2 - 0.05, 0.02), (-W / 2 + 0.1, L / 2 - 0.05, 0.02))]
+    _face_out(bm, fl, Vector((0, 0, 1)), 2)
+    # 밧줄 + 말뚝
+    ropes = [(Vector((0, -L / 2, H + 0.16)), Vector((0, -L / 2 - 1.15, 0.03))),
+             (Vector((0, L / 2, H + 0.16)), Vector((0, L / 2 + 1.15, 0.03)))]
+    for side in (-1, 1):
+        for yy in (-L / 4, L / 4):
+            ropes.append((cloth(side, 2 if yy < 0 else 6, 2) + Vector((side * 0.02, 0, 0)),
+                          Vector((side * (W / 2 + 0.85), yy * 1.15, 0.03))))
+    for p0, p1 in ropes:
+        _rod(bm, p0, p1, 0.022, 3)
+        tilt = Matrix.Rotation(rng.uniform(-0.25, 0.25), 4, "X") @ Matrix.Rotation(rng.uniform(-0.25, 0.25), 4, "Y")
+        _box_into(bm, (p1.x, p1.y, 0.08), (0.05, 0.05, 0.26), tilt, 1)
+    o = _link("camp_tent", bm)
+    for m in ("tent_cloth", "ruin_wood", "tent_inner", "tent_rope"):
+        o.data.materials.append(M[m])
+    _cube_uv(o, 0.6)
+    for p in o.data.polygons:
+        p.use_smooth = p.material_index == 0
+    return o
+
+
 def make_statue(seed: int):
     """반쯤 묻힌 석상: 두건 쓴 기사가 대검을 몸 앞에 세워 두 손으로 쥔 모습(옛 성채의 수호상).
     땅에 0.7m 묻히고 비스듬히 기울었으며, 오른 어깨가 깨져 나갔다. 회전체 옷(세로 주름) + 상자 팔·검."""
@@ -752,7 +1030,8 @@ def preview(objs: list, folder: str) -> None:
     sc.collection.objects.link(cam)
     sc.camera = cam
     cam.data.lens = 35
-    cam.location = (cx, -x * 0.62, x * 0.3)
+    dist = max(x, 12.0)   # 조각 하나만 볼 때도 너무 붙지 않게
+    cam.location = (cx, -dist * 0.62, dist * 0.42)
     cam.rotation_euler = (Vector((cx, 0, 1.5)) - cam.location).to_track_quat("-Z", "Y").to_euler()
     for i, (loc, e) in enumerate((((cx - 20, -30, 30), 60000), ((cx + 30, 10, 20), 25000))):
         lo = bpy.data.objects.new(f"PL{i}", bpy.data.lights.new(f"PL{i}", "POINT"))
@@ -803,6 +1082,9 @@ def main() -> None:
         "conduit_frag": lambda: make_conduit(8),
         "rune_lamp": lambda: make_rune_lamp(13),
         "statue_buried": lambda: make_statue(14),
+        "palisade": lambda: make_palisade(15),
+        "camp_gate": lambda: make_camp_gate(16),
+        "camp_tent": lambda: make_tent(17),
     }
     only = [s for s in a.only.split(",") if s] or list(makers)
     made = [makers[k]() for k in only]

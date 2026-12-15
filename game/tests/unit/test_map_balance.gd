@@ -4,10 +4,12 @@ extends TestCase
 ##  - 빈손 걷기: 어느 걷는 곳에서든 가장 가까운 볼거리(랜드마크·표식·소품·폐허 벽)까지 ≤ 16m
 ##    (볼거리 사이 간격 32m = 6.4m/s로 5초 → 그 절반)
 ##  - 등불: 켠 룬 등불 기둥 3개 이상, 꺼진 등불(다음 판의 귀환 지점) 2개 이상
+##  - 귀환 간격: 등불을 다 밝혔을 때 어느 걷는 곳이든 가장 가까운 귀환 지점까지 걷는 길이 ≤ 80m
 ## 거리는 걷기 격자(0.5m 칸) 위 3-4 챔퍼 거리 변환 두 번으로 구한다(칸 수에 비례, 칸마다 이웃 4개).
 
 const OPEN_RADIUS_MAX := 20.0
 const POI_GAP_MAX := 16.0
+const RETURN_WALK_MAX := 80.0   ## 어디서 죽어도 가장 가까운 귀환 지점(시작점·등불)에서 걸어서 약 12초 안(6.4m/s)
 
 
 func _field() -> World:
@@ -127,3 +129,79 @@ func test_edges_and_props_parse() -> void:
 			ruins += 1
 	check(ruins >= 12, "무너진 돌벽 12곳 이상(%d)" % ruins)
 	check(m.props.size() >= 30, "소품 30개 이상(%d)" % m.props.size())
+
+
+## 걷는 칸만 지나는 최단 거리(m): 3-4 가중치 다익스트라를 칸 통(버킷 큐, 다이얼 방식)으로 — 가중치가 작은 정수라
+## 힙 없이 O(칸 수 + 최대 거리). 여러 출발점에서 동시에 퍼진다. 못 가는 칸은 INF.
+func _walk_dist(nav: NavGrid, sources: Array[Vector2]) -> PackedFloat32Array:
+	var n := nav.w * nav.h
+	var d := PackedInt32Array()
+	d.resize(n)
+	d.fill(0x3FFFFFFF)
+	var buckets: Array[PackedInt32Array] = [PackedInt32Array()]
+	for p in sources:
+		var c := nav.cell_of(nav.nearest_walkable(p, 4.0))
+		if nav.walkable_cell(c):
+			var i := c.y * nav.w + c.x
+			d[i] = 0
+			buckets[0].append(i)
+	var steps := [Vector3i(1, 0, 3), Vector3i(-1, 0, 3), Vector3i(0, 1, 3), Vector3i(0, -1, 3),
+		Vector3i(1, 1, 4), Vector3i(-1, 1, 4), Vector3i(1, -1, 4), Vector3i(-1, -1, 4)]
+	var k := 0
+	while k < buckets.size():
+		var b := buckets[k]
+		var j := 0
+		while j < b.size():
+			var i := b[j]
+			j += 1
+			if d[i] != k:
+				continue
+			var x := i % nav.w
+			var y := i / nav.w
+			for s: Vector3i in steps:
+				var nx := x + s.x
+				var ny := y + s.y
+				if nx < 0 or ny < 0 or nx >= nav.w or ny >= nav.h or nav.walk[ny * nav.w + nx] == 0:
+					continue
+				# 대각선은 양 옆 칸이 모두 걸을 수 있을 때만(모서리 뚫기 금지)
+				if s.z == 4 and (nav.walk[y * nav.w + nx] == 0 or nav.walk[ny * nav.w + x] == 0):
+					continue
+				var ni := ny * nav.w + nx
+				var nd := k + s.z
+				if nd < d[ni]:
+					d[ni] = nd
+					while buckets.size() <= nd:
+						buckets.append(PackedInt32Array())
+					buckets[nd].append(ni)
+		buckets[k] = PackedInt32Array()
+		k += 1
+	var out := PackedFloat32Array()
+	out.resize(n)
+	for i in n:
+		out[i] = INF if d[i] >= 0x3FFFFFFF else float(d[i]) / 3.0 * nav.cell
+	return out
+
+
+func test_return_point_spacing() -> void:
+	var w := _field()
+	var nav := w.nav
+	var src: Array[Vector2] = [w.map.spawn]
+	for mk in w.map.markers_of("lamp"):
+		src.append(MapDef.marker_pos(mk))
+	var t0 := Time.get_ticks_msec()
+	var d := _walk_dist(nav, src)
+	var worst := 0.0
+	var at := Vector2.ZERO
+	var unreached := 0
+	for i in nav.w * nav.h:
+		if nav.walk[i] == 0:
+			continue
+		if d[i] == INF:
+			unreached += 1
+		elif d[i] > worst:
+			worst = d[i]
+			at = nav.center_of(Vector2i(i % nav.w, i / nav.w))
+	print("  귀환 지점 %d곳 · 가장 먼 걷는 곳 %.1fm (%.0f, %.0f) · 계산 %d ms" % [src.size(), worst, at.x, at.y,
+		Time.get_ticks_msec() - t0])
+	eq(unreached, 0, "모든 걷는 곳이 귀환 지점과 이어짐")
+	check(worst <= RETURN_WALK_MAX, "귀환 간격: 가장 먼 곳 %.1fm ≤ %.0fm (%.0f, %.0f)" % [worst, RETURN_WALK_MAX, at.x, at.y])
