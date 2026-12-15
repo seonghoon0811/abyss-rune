@@ -11,6 +11,7 @@ const TRI_SHADER: Shader = preload("res://src/view/shaders/env_tri.gdshader")   
 const TRI_OCC_SHADER: Shader = preload("res://src/view/shaders/env_occ_tri.gdshader")    ## 벽·건물(가림 처리)
 const UV_SHADER: Shader = preload("res://src/view/shaders/env_uv.gdshader")              ## 사진 질감 모델(채도 조절)
 const UV_OCC_SHADER: Shader = preload("res://src/view/shaders/env_occ_uv.gdshader")      ## 나무·큰 바위(가림 처리)
+const FLAT_OCC_SHADER: Shader = preload("res://src/view/shaders/env_occ_flat.gdshader")  ## 무늬 없는 색 재질(가림 처리, g1.3.12)
 const TEX := "res://assets/textures/"
 
 ## 폐허 조각(tools/assets/ruins_kit.py)의 재질 이름 → 게임 재질. 모델에는 질감을 굽지 않고 이름만 두고,
@@ -66,7 +67,9 @@ const TALL := ["dead_tree_a", "dead_tree_b", "dead_tree_c", "dead_pine_a", "dead
 	"rock_moss_set", "rock_dark_a_lo", "rock_dark_b_lo", "rock_grey_lo",
 	"ruin_wall_tall", "ruin_wall_half", "ruin_wall_window", "ruin_corner", "ruin_tower", "rune_stone",
 	"statue_buried", "rune_lamp", "camp_lodge", "archive_hut", "smithy", "fort_wall", "palisade",
-	"camp_tent", "camp_well", "weapon_rack", "merchant_wagon"]
+	"camp_tent", "camp_well", "weapon_rack", "merchant_wagon",
+	# g1.3.12: 묘역·길가 키 큰 조각도 가림 처리(던전 큰 기둥 뒤에 서면 주인공이 통째로 가려지던 것)
+	"column_stub", "broken_column", "great_pillar", "wall_slump", "crypt_entrance", "banner_pole"]
 
 ## 바닥 모양(look) → 질감 A, 질감 B(섞기), 크기(m), 색 보정, 섞는 양.
 ## 채도(sat)는 잿빛 세계 규칙에 맞춰 낮춘다(g1.1.4): 풀은 마른 회녹, 흙은 회갈, 돌은 회색.
@@ -264,6 +267,19 @@ func occ_variant(mat: Material) -> Material:
 			sm2.set_shader_parameter("roughness", st.roughness)
 			sm2.set_shader_parameter("specular", st.metallic_specular)
 			out = sm2
+		elif st.albedo_texture == null and st.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED \
+				and st.shading_mode == BaseMaterial3D.SHADING_MODE_PER_PIXEL and st.cull_mode == BaseMaterial3D.CULL_BACK:
+			# 무늬 없는 색 재질(g1.3.12): 감실 어둠·초·룬 홈 등도 플레이어 둘레에서 함께 뚫려야 구멍 속에 남지 않는다
+			var sm3 := ShaderMaterial.new()
+			sm3.shader = FLAT_OCC_SHADER
+			sm3.set_shader_parameter("albedo_color", st.albedo_color)
+			sm3.set_shader_parameter("roughness", st.roughness)
+			sm3.set_shader_parameter("metallic", st.metallic)
+			sm3.set_shader_parameter("specular", st.metallic_specular)
+			if st.emission_enabled:
+				sm3.set_shader_parameter("emission_color", st.emission)
+				sm3.set_shader_parameter("emission_energy", st.emission_energy_multiplier)
+			out = sm3
 	_occ_mats[id] = out
 	return out
 
