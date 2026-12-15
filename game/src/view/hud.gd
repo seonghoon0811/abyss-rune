@@ -166,8 +166,9 @@ func on_events(list: Array[Dictionary]) -> void:
 				show_banner(str(e["name"]))
 				_set_zone(str(e["name"]))
 			&"zone_entered":
-				# 싸우는 중이면 가운데 띠는 띄우지 않는다(화면 위쪽 적 이름·피해 숫자와 겹침) — 지도 아래 이름만 바뀜
-				if not target.engaged():
+				# 싸우는 중이면 가운데 띠는 띄우지 않는다(화면 위쪽 적 이름·피해 숫자와 겹침) — 지도 아래 이름만 바뀜.
+				# g1.3.26: 이름표가 뜨는 적(정예·네임드·보스)이 화면 안에 있어도 생략(머리 위 이름과 겹침)
+				if not target.engaged() and not _named_on_screen():
 					show_banner(str(e["name"]))
 				_set_zone(str(e["name"]))
 			&"lamp_lit":
@@ -266,3 +267,13 @@ func tick(delta: float) -> void:
 	_fps_time = 0.0
 	_fps_frames = 0
 	_fps_low = 999.0
+
+
+## 머리 위 이름표가 뜨는 적(정예·네임드·보스)이 화면 안(20m)에 살아 있나 — 구역 이름 띠와 겹치지 않게(g1.3.26).
+func _named_on_screen() -> bool:
+	if _world == null:
+		return false
+	for en: Enemy in _world.enemies:
+		if en.rank != "normal" and en.state != Enemy.State.DEAD and en.pos.distance_to(_world.player.pos) < 20.0:
+			return true
+	return false
