@@ -46,6 +46,11 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 	add_child(model)
 	model.setup(false, "ghoul")
 	model.scale = Vector3.ONE * scale_k
+	# 종류마다 실루엣(g1.3.7): 거구 = 등에 솟은 룬 결정, 뛰어드는 자 = 마르고 길쭉하게(옆 폭 88%)
+	if e.kind == "brute" or e.rank == "named" or e.rank == "boss":
+		model.add_rune_crystals()
+	elif e.kind == "lunger":
+		model.scale = Vector3(0.88, 1.0, 0.88) * scale_k
 	_death_anim = "death_a" if e.id % 2 == 0 else "death_b"
 	_build_bar()
 

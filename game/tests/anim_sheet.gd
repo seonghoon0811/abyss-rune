@@ -7,6 +7,7 @@ extends SceneTree
 var _out := "/tmp/sheet"
 var _anims := PackedStringArray(["heavy_a", "heavy_b", "heavy_c"])
 var _body := "hero"
+var _crystals := false   ## --crystals: 룬 박힌 거구의 등 결정(g1.3.7)을 붙여 찍는다
 var _frames := 6
 
 
@@ -18,6 +19,8 @@ func _initialize() -> void:
 			_anims = arg.substr(8).split(",")
 		elif arg.begins_with("--body="):
 			_body = arg.substr(7)
+		elif arg == "--crystals":
+			_crystals = true
 		elif arg.begins_with("--frames="):
 			_frames = arg.substr(9).to_int()
 	DirAccess.make_dir_recursive_absolute(_out)
@@ -50,6 +53,8 @@ func _run() -> void:
 	var m := CharacterModel.new()
 	holder.add_child(m)
 	m.setup(_body == "hero", _body)
+	if _crystals:
+		m.add_rune_crystals()
 	holder.rotation.y = -deg_to_rad(-45.0 + 90.0)   # 카메라 쪽 오른편을 향해(정면 +X)
 	var cam := Camera3D.new()
 	cam.fov = 34

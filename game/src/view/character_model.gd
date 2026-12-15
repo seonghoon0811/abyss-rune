@@ -140,6 +140,82 @@ func _ghoul_glow() -> void:
 					m.emission_energy_multiplier = 1.1
 
 
+## 룬 박힌 거구(정예, g1.3.7): 등·어깨를 뚫고 솟은 룬 결정 7개 — 같은 감염자 몸이라도 멀리서 실루엣으로 구별되게
+## (디아블로4·POE2: 정예는 몸에 붙은 덩어리·크기로 먼저 읽힌다). 결정 7개를 메시 하나로 묶어 가슴 뼈(spine_03)에
+## 붙인다 → 그리기 1번, 동작을 그대로 따라감. 위치는 뼈대 공간(위 +Y, 앞 +Z, 왼쪽 +X) 쉬는 자세 기준.
+const CRYSTALS := [
+	# [자리, 솟는 방향, 길이, 굵기] — 등 뒤로 비스듬히(머리 둘레 왕관처럼 보이지 않게 위쪽 성분은 작게)
+	[Vector3(0.0, 1.4, -0.15), Vector3(0.0, 0.35, -1.0), 0.52, 0.085],
+	[Vector3(0.1, 1.34, -0.14), Vector3(0.55, 0.25, -1.0), 0.4, 0.07],
+	[Vector3(-0.11, 1.38, -0.13), Vector3(-0.5, 0.4, -1.0), 0.44, 0.07],
+	[Vector3(0.05, 1.22, -0.15), Vector3(0.3, 0.05, -1.0), 0.3, 0.055],
+	[Vector3(-0.06, 1.18, -0.14), Vector3(-0.25, 0.1, -1.0), 0.26, 0.05],
+	[Vector3(0.18, 1.48, -0.07), Vector3(0.7, 0.6, -0.6), 0.32, 0.06],
+	[Vector3(-0.2, 1.47, -0.08), Vector3(-0.6, 0.6, -0.7), 0.27, 0.055],
+]
+static var _crystal_mesh: ArrayMesh
+
+func add_rune_crystals() -> void:
+	var bone := skeleton.find_bone("spine_03")
+	if bone < 0:
+		return
+	var rest := skeleton.get_bone_global_rest(bone)
+	if _crystal_mesh == null:
+		_crystal_mesh = _build_crystals(rest.affine_inverse())
+	var att := BoneAttachment3D.new()
+	att.bone_name = "spine_03"
+	skeleton.add_child(att)
+	var mi := MeshInstance3D.new()
+	mi.mesh = _crystal_mesh
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	att.add_child(mi)
+
+
+static func _build_crystals(to_bone: Transform3D) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var sides := 5
+	for c: Array in CRYSTALS:
+		var at: Vector3 = c[0]
+		var dir: Vector3 = (c[1] as Vector3).normalized()
+		var ln: float = c[2]
+		var r: float = c[3]
+		var side := dir.cross(Vector3.UP if absf(dir.y) < 0.95 else Vector3.RIGHT).normalized()
+		var up := side.cross(dir).normalized()
+		# 몸 속에서 시작(0.08 묻힘) → 가운데 조금 불룩 → 뾰족한 끝
+		var rings: Array[Array] = []
+		for k: Array in [[-0.08, 1.0], [0.38, 1.08], [0.78, 0.55]]:
+			var ring: Array[Vector3] = []
+			for i in sides:
+				var a := TAU * float(i) / float(sides) + 0.3
+				ring.append(to_bone * (at + dir * ln * float(k[0]) + (side * cos(a) + up * sin(a)) * r * float(k[1])))
+			rings.append(ring)
+		var tip := to_bone * (at + dir * ln)
+		for j in rings.size() - 1:
+			for i in sides:
+				var a0: Vector3 = rings[j][i]
+				var a1: Vector3 = rings[j][(i + 1) % sides]
+				var b0: Vector3 = rings[j + 1][i]
+				var b1: Vector3 = rings[j + 1][(i + 1) % sides]
+				for v: Vector3 in [a0, b0, b1, a0, b1, a1]:
+					st.add_vertex(v)
+		for i in sides:
+			for v: Vector3 in [rings[2][i], tip, rings[2][(i + 1) % sides]]:
+				st.add_vertex(v)
+	st.generate_normals()
+	var mat := StandardMaterial3D.new()
+	# 검은 결정 + 속에서 새는 희미한 잿불빛(면마다 반사로 모양이 읽히게) — 통째로 빛나면 "불꽃 왕관"처럼 보임
+	mat.albedo_color = Color(0.13, 0.11, 0.12)
+	mat.roughness = 0.22
+	mat.metallic_specular = 0.85
+	mat.emission_enabled = true
+	mat.emission = Color(1.0, 0.42, 0.16)
+	mat.emission_energy_multiplier = 0.2
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED   # 감는 방향을 따지지 않게(결정 몇 개라 비용 없음)
+	st.set_material(mat)
+	return st.commit()
+
+
 ## 덧그리기(맞은 순간 번쩍 + 커서 집기 외곽 빛) — 적 하나마다 재질 하나. 둘 다 0이면 떼어 낸다(덧그리기 비용 0).
 const OVERLAY_SHADER: Shader = preload("res://src/view/shaders/enemy_overlay.gdshader")
 const ASH_SHADER: Shader = preload("res://src/view/shaders/ash_dissolve.gdshader")
