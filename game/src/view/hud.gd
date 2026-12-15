@@ -248,6 +248,8 @@ func tick(delta: float) -> void:
 	_zone.modulate = Color(1, 1, 1).lerp(Color(1.35, 1.25, 1.05), _zone_flash)
 	_tick_vitals(delta)
 	if _banner_t > 0.0:
+		if target.engaged():
+			_fade_zone_banner()   # g1.3.32: 구역 이름이 떠 있는 사이 싸움이 붙으면 이름 띠는 걷는다(대상 띠와 겹침)
 		_banner_t -= delta
 		_banner.modulate.a = clampf(minf(_banner_t, 2.6 - _banner_t) * 2.5, 0.0, 1.0)
 	_fps_time += delta
