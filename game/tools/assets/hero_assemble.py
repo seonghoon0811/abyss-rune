@@ -121,6 +121,25 @@ def _mirror_copy(o, arm):
     return c
 
 
+def _join_skinned(arm, ratio: float = 1.0):
+    """뼈대에 붙은 메시를 모두 한 덩어리로 합친다(g1.3.7 그리기 호출 줄이기): 게임은 메시 조각마다가 아니라
+    재질마다 한 번 그린다 → 사람 하나 그리기 호출 10~14번 → 재질 수(4~5번). ratio < 1이면 합친 뒤 면 수를 줄인다."""
+    meshes = [o for o in bpy.data.objects if o.type == "MESH"]
+    if len(meshes) > 1:
+        bpy.ops.object.select_all(action="DESELECT")
+        for o in meshes:
+            o.select_set(True)
+        with bpy.context.temp_override(active_object=meshes[0], selected_editable_objects=meshes, object=meshes[0]):
+            bpy.ops.object.join()
+    body = next(o for o in bpy.data.objects if o.type == "MESH")
+    body.parent = arm
+    if not any(m.type == "ARMATURE" for m in body.modifiers):
+        body.modifiers.new("arm", "ARMATURE").object = arm
+    if ratio < 1.0:
+        _decimate(body, ratio)
+    return body
+
+
 def _decimate(o, ratio: float) -> None:
     m = o.modifiers.new("dec", "DECIMATE")
     m.ratio = ratio

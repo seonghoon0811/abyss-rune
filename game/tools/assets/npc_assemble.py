@@ -58,6 +58,7 @@ def assemble(a) -> None:
             base = slot.material.name.split(".")[0]
             if base in MATERIAL_OF:
                 slot.material = H._material(MATERIAL_OF[base])
+    H._join_skinned(arm, 0.6)   # 한 덩어리로(그리기 호출 = 재질 수) + 면 줄이기(쿼터뷰 거리, g1.3.7)
     tris = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in bpy.data.objects if o.type == "MESH")
     print(f"야영지 사람 조립: 메시 {sum(1 for o in bpy.data.objects if o.type == 'MESH')}개 · 삼각형 약 {tris}")
     if a.preview:
