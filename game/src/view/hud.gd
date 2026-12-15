@@ -170,6 +170,8 @@ func on_events(list: Array[Dictionary]) -> void:
 				# g1.3.26: 이름표가 뜨는 적(정예·네임드·보스)이 화면 안에 있어도 생략(머리 위 이름과 겹침)
 				if not target.engaged() and not _named_on_screen():
 					show_banner(str(e["name"]))
+				else:
+					_fade_zone_banner()
 				_set_zone(str(e["name"]))
 			&"lamp_lit":
 				show_banner("귀환 등불 · %s · 물약 채움" % str(e["name"]), 1)
@@ -185,6 +187,13 @@ func _set_zone(text: String) -> void:
 
 
 ## 알림 띠. 우선순위가 높은 띠(등불 켜짐 = 1)가 떠 있는 동안 낮은 띠(구역 이름 = 0)는 덮어쓰지 않는다.
+## g1.3.31: 새 구역 띠를 생략할 때 지난 구역 이름이 아직 떠 있으면 지금 밝기에서 바로 사라지게
+## (쉼터 이름이 보스방 안에서 남아 틀린 곳을 가리키지 않게). 등불 소식 같은 높은 순위 띠는 그대로.
+func _fade_zone_banner() -> void:
+	if _banner_t > 0.0 and _banner_pri == 0:
+		_banner_t = minf(_banner_t, _banner.modulate.a / 2.5)
+
+
 func show_banner(text: String, priority: int = 0) -> void:
 	if _banner_t > 0.0 and priority < _banner_pri:
 		return
