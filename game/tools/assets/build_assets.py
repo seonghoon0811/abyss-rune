@@ -60,6 +60,9 @@ def _patterns() -> dict[str, list[str]]:
     # 주인공 몸(옷·머리·머리카락) — 경로에 [ ]가 있어 sparse-checkout 무늬에서는 \[ \]로 적는다
     o, u = _esc(S.OUTFIT_DIR), _esc(S.UBC_DIR)
     p["mesh2motion-assets"] += [f"/{o}Exports/glTF (Godot-Unreal)/Outfits/Male_Ranger.*",
+                                f"/{o}Exports/glTF (Godot-Unreal)/Outfits/Male_Peasant.*",
+                                f"/{o}Exports/glTF (Godot-Unreal)/Outfits/Female_Peasant.*",
+                                f"/{o}Textures/Peasant/T_Peasant_*.png",
                                 f"/{o}Textures/Ranger/T_Ranger_*.png", f"/{o}Textures/Base/T_Regular_Male_*.png",
                                 f"/{o}License_Standard.txt"]
     body_dir = _esc(os.path.dirname(S.HERO["body"][1]))
@@ -67,6 +70,8 @@ def _patterns() -> dict[str, list[str]]:
     p["ubc-assets"] = [f"/{body_dir}/Superhero_Male_FullBody.*", f"/{body_dir}/T_Superhero_Male_*",
                        f"/{body_dir}/T_Eye_*", f"/{body_dir}/T_Hair_1_*", f"/{u}License_Standard.txt"]
     p["ubc-assets"] += [f"/{hair_dir}{h}.*" for h in S.HERO_HAIR] + [f"/{hair_dir}T_Hair_1_*"]
+    p["ubc-assets"] += [f"/{body_dir}/Superhero_Female_FullBody.*", f"/{body_dir}/T_Superhero_Female_*"]
+    p["ubc-assets"] += [f"/{hair_dir}{h}.*" for n in S.NPCS.values() for h in n["hair"]] + [f"/{hair_dir}T_Hair_2_*"]
     repo, folder = S.BARK
     for kind in ("Color", "NormalGL", "Roughness", "Displacement"):
         p.setdefault(repo, []).append(f"/{folder}/1K-JPG/{folder}_1K-JPG_{kind}.jpg")
@@ -349,6 +354,70 @@ def build_ghoul(cache: str) -> None:
     print(f"감염자: 삼각형 {tris} · 재질 {len(j['materials'])} · {os.path.getsize(path) / 1e6:.1f} MB")
 
 
+NPC_MATS = {   # 야영지 사람들: 피부·얼굴·머리카락·눈은 주인공 질감을 같이 쓴다
+    "npc_cloth": ("cloth", 0.95, 0.0, True),
+    "npc_face_f": ("face_f", 0.8, 0.0, False),
+    "hero_skin": ("skin", 0.8, 0.0, False),
+    "hero_face": ("face", 0.8, 0.0, False),
+    "hero_hair": ("hair", 0.75, 0.0, True),
+    "hero_eyes": ("eyes", 0.25, 0.0, False),
+}
+
+
+def _npc_textures(cache: str) -> dict[str, dict[str, str]]:
+    """옷 질감(농부·사냥꾼)을 잿빛·흙빛으로(채도 45%·조금 어둡게) + 여자 얼굴. 주인공 질감은 이미 있는 파일을 가리킨다."""
+    import hero_tex as HT
+    from PIL import ImageEnhance
+    roots = {k: os.path.join(cache, repo, rel) for k, (repo, rel) in S.HERO.items()}
+    roots["body_dir"] = os.path.dirname(roots["body"])
+    d = os.path.join(OUT, "characters", "textures")
+    made: dict[str, dict[str, str]] = {}
+
+    def put(group: str, kind: str, im: Image.Image) -> None:
+        fname = f"npc_{group}_{kind}.jpg"
+        open(os.path.join(d, fname), "wb").write(HT.jpg(im, None))
+        made.setdefault(group, {})[kind] = f"textures/{fname}"
+
+    for group, spec in S.NPC_TEX.items():
+        size = spec["size"]
+        src = {k: Image.open(os.path.join(roots[spec[k][0]], spec[k][1])).convert("RGB").resize((size, size), Image.LANCZOS)
+               for k in ("diff", "nor")}
+        put(group, "nor", src["nor"])
+        diff = src["diff"]
+        if group != "face_f":
+            diff = ImageEnhance.Brightness(ImageEnhance.Color(diff).enhance(0.5)).enhance(1.15)
+        put(group, "diff", diff)
+    for g in ("skin", "face", "hair", "eyes"):
+        made[g] = {k: f"textures/hero_{g}_{k}.jpg" for k in ("diff", "nor", "arm")
+                   if os.path.exists(os.path.join(d, f"hero_{g}_{k}.jpg"))}
+    return made
+
+
+def build_npc(cache: str) -> None:
+    """야영지 사람들 몸 3종(동작 없음 — 게임이 주인공 동작 묶음을 같이 붙인다, 뼈 이름이 같음)."""
+    tex = _npc_textures(cache)
+    py = os.environ.get("BPY_PYTHON", "")
+    hair_dir = os.path.join(cache, S.HERO["hair_dir"][0], S.HERO["hair_dir"][1])
+    for name, spec in S.NPCS.items():
+        glb_path = os.path.join(cache, "hero", name + ".glb")
+        if py:
+            cmd = [py, "-I", os.path.join(os.path.dirname(os.path.abspath(__file__)), "npc_assemble.py"),
+                   "--outfit", os.path.join(cache, *spec["outfit"]), "--body", os.path.join(cache, *spec["body"]),
+                   "--hair-dir", hair_dir, "--hair", *spec["hair"], "--neck-cut", str(spec["neck"]), "--out", glb_path]
+            if spec["hood"]:
+                cmd.append("--keep-hood")
+            subprocess.run(cmd, check=True)
+        elif not os.path.exists(glb_path):
+            raise SystemExit("BPY_PYTHON 없음: 야영지 사람 몸 조립(Blender)이 필요하다")
+        group = "ranger" if "Ranger" in spec["outfit"][1] else "peasant"
+        tex_n = dict(tex)
+        tex_n["cloth"] = tex[group]
+        out, j, _base, tris = _pack_body(glb_path, NPC_MATS, tex_n)
+        path = os.path.join(OUT, "characters", name + ".glb")
+        out.write(path)
+        print(f"야영지 사람 {name}: 삼각형 {tris} · 재질 {len(j['materials'])} · {os.path.getsize(path) / 1e6:.1f} MB")
+
+
 # ------------------------------------------------------------------ 환경 모델
 
 def _simplify(pos: np.ndarray, idx: np.ndarray, target_tris: int, max_err: float = 0.08) -> np.ndarray:
@@ -534,7 +603,7 @@ def build_procgen(_cache: str) -> None:
     print(f"대검 · {tris} 삼각형")
 
 
-STEPS = {"hero": build_hero, "ghoul": build_ghoul, "ruins": build_ruins, "models": build_models, "textures": build_textures, "procgen": build_procgen}
+STEPS = {"hero": build_hero, "ghoul": build_ghoul, "npc": build_npc, "ruins": build_ruins, "models": build_models, "textures": build_textures, "procgen": build_procgen}
 
 
 def main() -> None:

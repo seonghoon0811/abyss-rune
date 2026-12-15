@@ -121,6 +121,41 @@ def camp_props():
         out.append(prop('rune_menhir', (round(px, 2), round(py, 2)), round(yaw, 1), r=0.42, h=hh))
     return out
 
+def npc(body, anim, at, face_to, hold=None, tint=None, phase=0.0, name=None):
+    """야영지 사람(g1.3.3): 몸·동작·자리, face_to = 바라보는 지점. 화면만(규칙은 r 0.4로 막힌 자리로만 안다)."""
+    face = round(math.degrees(math.atan2(face_to[1] - at[1], face_to[0] - at[0])), 1)
+    d = dict(m='npc', at=[round(at[0], 2), round(at[1], 2)], body=body, anim=anim, face=face, r=0.4, h=1.8, phase=phase)
+    if hold:
+        d['hold'] = hold
+    if tint:
+        d['tint'] = tint
+    if name:
+        d['name'] = name
+    return d
+
+
+def camp_npcs():
+    """잿불 야영지 사람들(바이블 3-2 「꺼지지 않는 불 둘레에 모인 방랑자들」, 디아블로4 마을처럼 저마다 할 일을 하는 모습).
+    대장장이(모루 앞 망치질) · 모닥불 둘레 셋(앉아 이야기 · 땅에 앉아 쉼) · 상인(수레 옆 팔짱) · 문지기(등불) ·
+    기록관(기록실 앞) · 무기 걸이 앞에서 무릎 꿇고 손질하는 방랑자."""
+    fx, fy = CAMP_FIRE
+    a = math.radians(40)
+    anvil = (-24.6 + 0.55 * math.cos(a) + 0.6 * math.sin(a), -22.2 - 0.55 * math.sin(a) + 0.6 * math.cos(a))
+    smith = (anvil[0] + 0.78 * math.sin(a), anvil[1] + 0.78 * math.cos(a))
+    return [
+        npc('npc_m', 'hammer', smith, anvil, hold='hammer', tint=[0.85, 0.75, 0.65], name='대장장이'),
+        npc('npc_f', 'sit_talk', (fx - 1.95, fy - 0.2), (fx, fy), phase=0.3),
+        npc('npc_hood', 'sit_talk', (fx + 0.3, fy - 2.0), (fx, fy), phase=1.7, tint=[0.8, 0.82, 0.86]),
+        npc('npc_m', 'sit_ground', (fx - 0.7, fy + 2.0), (fx, fy), tint=[0.7, 0.68, 0.66]),
+        npc('npc_m', 'fold_arms', (-4.8, -5.4), CAMP_TORCH, tint=[1.0, 0.86, 0.7], name='떠돌이 상인'),
+        npc('npc_hood', 'lantern', (-1.4, -16.6), (-1.0, -12.0), hold='lantern', name='문지기'),
+        npc('npc_f', 'talk', (-22.8, -10.4), CAMP_TORCH, tint=[0.62, 0.6, 0.62], name='기록관'),
+        npc('npc_m', 'kneel_fix', (-19.1, -17.4), (-20.2, -18.6), tint=[0.78, 0.8, 0.84], phase=0.8),
+        # 시작 자리 옆: 화톳불을 바라보며 서성이는 두건 쓴 방랑자(첫 화면에 사람이 보이게)
+        npc('npc_hood', 'look_around', (-11.0, -8.4), CAMP_TORCH, tint=[0.72, 0.7, 0.68], phase=2.2),
+    ]
+
+
 # ---------------------------------------------------------------- 지상 필드
 def field_01():
     """잿빛 들판(세계관 바이블 1-6 '잿빛 평원 + 무너진 나라의 터', 그림 사양서 1장 지상 1스테이지).
@@ -257,7 +292,7 @@ def field_01():
     for lid, at, name in lamp_spots:
         props.append(prop('rune_lamp', at, 45, r=0.45, h=2.6, lit=False, id=lid))
         lamps.append(dict(id=lid, type='lamp', at=list(at), r=2.8, name=name))
-    props += camp_props()
+    props += camp_props() + camp_npcs()
     markers = [
         dict(id='entrance', type='exit', to='dungeon_01', at=[166, -108], r=2.2, name='잊힌 지하 묘소'),
         dict(id='b1', type='reward', reward='elite_chest', at=[8, -60], name='정예 무리 · 상자'),

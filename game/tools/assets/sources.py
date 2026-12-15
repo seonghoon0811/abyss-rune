@@ -51,6 +51,28 @@ GHOUL_TEX = {
     "face": {"diff": ("body_dir", "T_Superhero_Male_Dark.png"), "nor": ("body_dir", "T_Superhero_Male_Normal.png"),
              "size": 512},
 }
+# 잿불 야영지 사람들(g1.3.3): 게임 안 이름 → 옷 · 몸(머리) · 머리카락 · 두건 · 목 자르는 높이 — npc_assemble.py
+_OUTFITS = OUTFIT_DIR + "Exports/glTF (Godot-Unreal)/Outfits/"
+_BODIES = UBC_DIR + "Base Characters/Godot - UE/"
+NPCS = {
+    "npc_m": {"outfit": ("mesh2motion-assets", _OUTFITS + "Male_Peasant.gltf"),
+              "body": ("ubc-assets", _BODIES + "Superhero_Male_FullBody.gltf"), "hair": ["Hair_Buzzed", "Hair_Beard"],
+              "hood": False, "neck": 1.5},
+    "npc_hood": {"outfit": ("mesh2motion-assets", _OUTFITS + "Male_Ranger.gltf"),
+                 "body": ("ubc-assets", _BODIES + "Superhero_Male_FullBody.gltf"), "hair": ["Hair_Beard"],
+                 "hood": True, "neck": 1.46},
+    "npc_f": {"outfit": ("mesh2motion-assets", _OUTFITS + "Female_Peasant.gltf"),
+              "body": ("ubc-assets", _BODIES + "Superhero_Female_FullBody.gltf"), "hair": ["Hair_Buns"],
+              "hood": False, "neck": 1.46},
+}
+NPC_TEX = {   # 옷: 농부(남·여 같은 질감) / 사냥꾼(주인공 옷과 같은 원본, 색은 따로) · 여자 얼굴
+    "peasant": {"diff": ("outfit_tex", "Peasant/T_Peasant_BaseColor.png"), "nor": ("outfit_tex", "Peasant/T_Peasant_Normal.png"),
+                "size": 512},
+    "ranger": {"diff": ("outfit_tex", "Ranger/T_Ranger_3_BaseColor.png"), "nor": ("outfit_tex", "Ranger/T_Ranger_Normal.png"),
+               "size": 512},
+    "face_f": {"diff": ("body_dir", "T_Superhero_Female_Dark_BaseColor.png"), "nor": ("body_dir", "T_Superhero_Female_Normal.png"),
+               "size": 512},
+}
 HERO_HAIR = ["Hair_SimpleParted"]  # 수염 없이(20대 초중반 인상 — 아트 규칙 3-1 「20~30대 방랑자」 중 젊은 쪽)
 # 질감: 게임 안 이름 → (원본 경로(HERO 기준 폴더 안), 크기). 색 바꾸기는 build_assets.build_hero에서.
 HERO_TEX = {
@@ -122,6 +144,15 @@ ANIMS = [
     (UAL1, "Death02", "death_b"),
     (UAL2, "Consume", "consume"),
     (UAL2, "Chest_Open", "chest_open"),
+    # 야영지 사람들(g1.3.3) — 앉기·말하기·팔짱·등불 들기·망치질·무릎 꿇고 고치기·두리번
+    (UAL1, "GroundSit_Idle_Loop", "sit_ground"),
+    (UAL1, "Sitting_Talking_Loop", "sit_talk"),
+    (UAL1, "Idle_Talking_Loop", "talk"),
+    (UAL2, "Idle_FoldArms_Loop", "fold_arms"),
+    (UAL2, "Idle_Lantern_Loop", "lantern"),
+    (UAL2, "Mining_Loop", "hammer"),
+    (UAL1, "Fixing_Kneeling", "kneel_fix"),
+    (UAL1, "Idle_LookAround_Loop", "look_around"),
     # 적(망자 계열) — 4단계에서 씀
     (UAL2, "Zombie_Idle_Loop", "z_idle"),
     (UAL2, "Zombie_Walk_Fwd_Loop", "z_walk"),

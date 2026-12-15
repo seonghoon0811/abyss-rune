@@ -7,12 +7,18 @@ extends Node3D
 
 const SCENE: PackedScene = preload("res://assets/characters/hero_m.glb")
 const GHOUL: PackedScene = preload("res://assets/characters/ghoul_m.glb")   ## 룬 감염자 몸(동작 없음 — 주인공 동작 묶음을 같이 씀)
+## 야영지 사람들(g1.3.3): 농부 · 두건 쓴 사냥꾼 · 여자 방랑자. 동작은 주인공 묶음(앉기·말하기·망치질 …)
+const NPC_BODIES := {
+	"npc_m": preload("res://assets/characters/npc_m.glb"),
+	"npc_hood": preload("res://assets/characters/npc_hood.glb"),
+	"npc_f": preload("res://assets/characters/npc_f.glb"),
+}
 const GREATSWORD: PackedScene = preload("res://assets/weapons/greatsword.glb")
 const RIM_SHADER: Shader = preload("res://src/view/shaders/rim.gdshader")
 const METAL_ENV: Shader = preload("res://src/view/shaders/metal_env.gdshader")
 const METAL_MATS := ["hero_iron", "blade"]   ## 하늘을 비칠 쇠 재질(흉갑·방패 테·문장 / 대검 날)
 const LOOPS := ["idle", "sword_idle", "gs_idle", "gs_run", "walk", "jog", "sprint", "z_idle", "z_walk", "z_run",
-	"bow_aim"]
+	"bow_aim", "sit_ground", "sit_talk", "talk", "fold_arms", "lantern", "hammer", "kneel_fix", "look_around"]
 ## 걷기·뛰기 동작이 원래 속도(1배)로 재생될 때 실제 이동 속도(m/s). 발이 미끄러지지 않게 재생 속도를 맞춘다.
 ## 잰 방법: 땅에 닿은 발(가장 낮은 발 1cm 안)이 뒤로 움직이는 속도의 중앙값(240Hz 샘플).
 ## 주인공 몸(g1.2.0)에서 다시 잼. 망자 동작(z_*)은 옛 마네킹에서 잰 값 — 망자 몸을 만들 때 다시 잰다.
@@ -68,15 +74,16 @@ static var _shared_lib: AnimationLibrary   ## 주인공 glb의 동작 묶음(감
 
 
 func setup(with_sword: bool, body := "hero") -> void:
-	if body == "ghoul":
-		_model = GHOUL.instantiate()
+	if body == "ghoul" or NPC_BODIES.has(body):
+		_model = (GHOUL if body == "ghoul" else NPC_BODIES[body] as PackedScene).instantiate()
 		_model.rotation.y = PI * 0.5
 		add_child(_model)
 		anim = AnimationPlayer.new()
 		_model.add_child(anim)
 		anim.add_animation_library("", _hero_library())
 		skeleton = _model.find_child("Skeleton3D", true, false)
-		_ghoul_glow()
+		if body == "ghoul":
+			_ghoul_glow()
 	else:
 		_model = SCENE.instantiate()
 		_model.rotation.y = PI * 0.5
@@ -141,6 +148,9 @@ var _overlay_on := false
 var _ash_mat: ShaderMaterial
 var _stop_t := 0.0          ## 타격 멈춤(히트스톱) 남은 시간
 var _speed_req := 1.0       ## 멈춤이 끝나면 돌아갈 재생 속도
+var _hang: Node3D           ## 손에 매단 등불(늘 아래로 늘어지게 매 프레임 맞춤)
+var _hang_from: Node3D      ## 등불 고리를 쥔 주먹 자리(뼈에 붙음)
+var _hang_swing := Vector3.ZERO
 
 
 func set_overlay(flash_amount: float, hover_amount: float) -> void:
@@ -292,6 +302,111 @@ func _add_metal_env(root: Node) -> void:
 			m.next_pass = p
 
 
+## 손에 드는 것(야영지 사람들, g1.3.3): "hammer" = 대장장이 망치(오른손, 자루가 주먹을 꿰뚫음),
+## "lantern" = 등불(왼손 고리에 매달려 늘 아래로 늘어짐 — 손 자세와 상관없이 무게로 처진다).
+func hold(item: String) -> void:
+	var side := "l" if item == "lantern" else "r"
+	var hand := skeleton.find_bone("hand_" + side)
+	if hand < 0:
+		return
+	var inv := skeleton.get_bone_global_rest(hand).affine_inverse()
+	var p_index := inv * skeleton.get_bone_global_rest(skeleton.find_bone("index_01_" + side)).origin
+	var p_pinky := inv * skeleton.get_bone_global_rest(skeleton.find_bone("pinky_01_" + side)).origin
+	var p_middle := inv * skeleton.get_bone_global_rest(skeleton.find_bone("middle_01_" + side)).origin
+	var axis := (p_index - p_pinky).normalized()   # 주먹 구멍 방향(새끼 → 검지)
+	var finger := p_middle.normalized()
+	var fwd := (finger - axis * finger.dot(axis)).normalized()
+	var flat := fwd.cross(axis).normalized()
+	var palm := p_middle * 0.62 - flat * 0.03
+	var attach := BoneAttachment3D.new()
+	attach.bone_name = "hand_" + side
+	skeleton.add_child(attach)
+	var grip_at := Node3D.new()
+	grip_at.transform = Transform3D(Basis(fwd, axis, flat), palm)
+	attach.add_child(grip_at)
+	var iron := StandardMaterial3D.new()
+	iron.albedo_color = Color(0.09, 0.085, 0.08)
+	iron.metallic = 0.6
+	iron.roughness = 0.5
+	match item:
+		"hammer":
+			var wood := StandardMaterial3D.new()
+			wood.albedo_color = Color(0.22, 0.16, 0.11)
+			wood.roughness = 0.85
+			var handle := CylinderMesh.new()
+			handle.top_radius = 0.016
+			handle.bottom_radius = 0.02
+			handle.height = 0.44
+			handle.radial_segments = 6
+			handle.rings = 1
+			grip_at.add_child(_part(handle, wood, Transform3D(Basis(), Vector3(0, 0.08, 0))))
+			var head := BoxMesh.new()
+			head.size = Vector3(0.17, 0.065, 0.065)   # 망치 머리는 자루와 직각(손가락 쪽으로 내려침)
+			grip_at.add_child(_part(head, iron, Transform3D(Basis(), Vector3(0.02, 0.29, 0))))
+		"lantern":
+			_hang_from = grip_at
+			_hang = Node3D.new()
+			_hang.top_level = true
+			add_child(_hang)
+			var cage := CylinderMesh.new()
+			cage.top_radius = 0.06
+			cage.bottom_radius = 0.075
+			cage.height = 0.2
+			cage.radial_segments = 6
+			cage.rings = 1
+			_hang.add_child(_part(cage, iron, Transform3D(Basis(), Vector3(0, -0.2, 0))))
+			var glass := StandardMaterial3D.new()
+			glass.albedo_color = Color(0.35, 0.22, 0.1)
+			glass.emission_enabled = true
+			glass.emission = Color(1.0, 0.66, 0.32)
+			glass.emission_energy_multiplier = 2.4
+			var core := CylinderMesh.new()
+			core.top_radius = 0.05
+			core.bottom_radius = 0.06
+			core.height = 0.15
+			core.radial_segments = 6
+			core.rings = 1
+			_hang.add_child(_part(core, glass, Transform3D(Basis(), Vector3(0, -0.2, 0))))
+			var bail := TorusMesh.new()
+			bail.inner_radius = 0.045
+			bail.outer_radius = 0.055
+			bail.rings = 8
+			bail.ring_segments = 4
+			_hang.add_child(_part(bail, iron, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, -0.06, 0))))
+
+
+## 옷 색 바꾸기(야영지 사람마다 조금씩): 옷 재질만 이 사람 것으로 복사해 색을 곱한다.
+func tint_cloth(c: Color) -> void:
+	for n: Node in _model.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		for i in mi.mesh.get_surface_count():
+			var m := mi.mesh.surface_get_material(i) as StandardMaterial3D
+			if m != null and m.resource_name == "npc_cloth":
+				var m2 := m.duplicate() as StandardMaterial3D
+				m2.albedo_color = c
+				mi.set_surface_override_material(i, m2)
+
+
+func _part(mesh: Mesh, mat: Material, t: Transform3D) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = mat
+	mi.transform = t
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+
+## 매단 등불: 주먹 자리를 따라가되 몸통은 늘 아래로(손이 움직이면 살짝 흔들리다 가라앉음).
+func _swing_hang(delta: float) -> void:
+	var top := _hang_from.global_position
+	var prev := _hang.global_position
+	var vel := (top - prev) / maxf(delta, 0.001)
+	_hang_swing = _hang_swing.lerp(Vector3(-vel.x, 0.0, -vel.z) * 0.06, clampf(delta * 6.0, 0.0, 1.0))
+	var down := (Vector3.DOWN + _hang_swing).normalized()
+	var b := Basis(Quaternion(Vector3.DOWN, down))
+	_hang.global_transform = Transform3D(b, top)
+
+
 func _attach_sword() -> void:
 	# 손 뼈의 쉬는 자세에서 손가락 위치를 읽어 쥐는 방향을 계산한다(다른 체형에도 그대로 맞음).
 	var hand := skeleton.find_bone("hand_r")
@@ -325,6 +440,8 @@ func _attach_sword() -> void:
 
 
 func _process(delta: float) -> void:
+	if _hang != null:
+		_swing_hang(delta)
 	if _stop_t > 0.0:
 		_stop_t -= delta
 		if _stop_t <= 0.0:

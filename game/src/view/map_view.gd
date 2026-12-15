@@ -30,6 +30,7 @@ const ROAD_SHADER := preload("res://src/view/shaders/road.gdshader")
 const LAMP_LIGHT := Color(1.0, 0.74, 0.46)              ## 룬 등불 빛(안전한 원) — 흰빛이 아닌 따뜻한 등잔 빛
 const LANTERN_AT := Vector3(0.64, 1.9, 0.0)              ## 룬 등불 모델 속 등 자리(camp_kit.LANTERN_AT)
 ## 땅에 붙은 낮은 것: 그림자를 그려도 거의 안 보여서 그림자 그리기에서 뺀다(그림자 비용 약 10%).
+var npcs: Array[CharacterModel] = []   ## 야영지 사람들(tick_npcs가 거리로 켜고 끔)
 const NO_SHADOW := ["rubble_a", "rubble_b", "curb_stones", "ruin_beam", "ruin_wall_low", "flagstones", "grass_tuft",
 	"grass_short", "log_bench", "grave_mound", "crypt_candles", "dirt_heap", "grave_slab"]
 
@@ -1087,6 +1088,9 @@ func _on_other_path(own: MapShape, q: Vector2) -> bool:
 func _build_props() -> void:
 	for pr in map.props:
 		var model := str(pr["m"])
+		if model == "npc":
+			_npc(pr)
+			continue
 		var at := Vector2(float(pr["at"][0]), float(pr["at"][1]))
 		var yaw := deg_to_rad(float(pr.get("yaw", 45.0)))
 		var w := float(pr.get("w", -1.0))
@@ -1103,6 +1107,39 @@ func _build_props() -> void:
 		if model == "rune_lamp" and bool(pr.get("lit", false)):
 			_light_lamp(n, not bool(pr.get("glow_only", false)))
 		_prop_light(model, pr, at, yaw)
+
+
+## 야영지 사람(g1.3.3, 지도 데이터 props m="npc"): 주인공과 같은 뼈대의 몸 + 할 일 동작(반복) + 손에 든 것.
+## 옷 색은 사람마다 조금씩(tint). 동작 시작점(phase)을 달리해 여럿이 똑같이 움직이지 않게.
+func _npc(pr: Dictionary) -> void:
+	var cm := CharacterModel.new()
+	add_child(cm)
+	cm.setup(false, str(pr.get("body", "npc_m")))
+	cm.position = _v3(Vector2(float(pr["at"][0]), float(pr["at"][1])))
+	cm.rotation.y = -deg_to_rad(float(pr.get("face", 0.0)))
+	if pr.has("hold"):
+		cm.hold(str(pr["hold"]))
+	if pr.has("tint"):
+		var t: Array = pr["tint"]
+		cm.tint_cloth(Color(float(t[0]), float(t[1]), float(t[2])))
+	var anim_name := str(pr.get("anim", "idle"))
+	if anim_name.begins_with("sit"):
+		# 앉은 사람은 그림자가 몸 밑에 거의 다 숨는다 → 그림자 그리기를 빼서 그리기 호출을 줄인다
+		for n: Node in cm.find_children("*", "MeshInstance3D", true, false):
+			(n as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	cm.play(anim_name, 0.0)
+	if cm.anim.has_animation(anim_name):
+		cm.anim.seek(fmod(float(pr.get("phase", 0.0)), cm.anim.get_animation(anim_name).length), true)
+	npcs.append(cm)
+
+
+## 사람들은 가까이(36m) 있을 때만 움직이고 그린다(멀면 동작 계산도 멈춤).
+func tick_npcs(focus: Vector3) -> void:
+	for cm in npcs:
+		var near := cm.position.distance_squared_to(focus) < 36.0 * 36.0
+		if cm.visible != near:
+			cm.visible = near
+			cm.anim.active = near
 
 
 ## 그림자 대역: 건물(1만 삼각형 안팎)은 그림자 그리기에 상자 하나(12 삼각형)를 대신 쓴다.

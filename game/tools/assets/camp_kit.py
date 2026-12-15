@@ -325,15 +325,18 @@ def make_rune_menhir(seed: int):
             if z0 <= t <= z1:
                 k = k0 + (k1 - k0) * (t - z0) / (z1 - z0)
         return -0.17 * k - 0.004
-    strokes = [((0, 0.3), (0, 1.0)), ((0, 0.78), (0.13, 0.66)), ((0, 0.6), (-0.12, 0.48)), ((0, 0.43), (0.11, 0.34))]
+    # g1.3.3: 둥근 핵을 줄기 꼭대기에 두니 "막대 사람"처럼 읽혀서 → 위는 갈래(ᛉ 꼴) 둘, 아래 가지 하나는 한쪽으로만,
+    # 태양핵은 줄기 가운데를 꿰는 고리(사람 머리 자리가 아님). 획도 가늘게.
+    strokes = [((0, 0.28), (0, 1.02)), ((0, 0.84), (0.13, 1.0)), ((0, 0.84), (-0.13, 1.0)),
+               ((0, 0.5), (0.12, 0.62)), ((0, 0.38), (0.12, 0.5))]
     for (x0, z0), (x1, z1) in strokes:
         c = Vector(((x0 + x1) / 2, front_y((z0 + z1) / 2), (z0 + z1) / 2))
         ln = math.hypot(x1 - x0, z1 - z0)
         ang = math.atan2(z1 - z0, x1 - x0)
-        _box(bm, c, (ln + 0.025, 0.014, 0.028), Matrix.Rotation(-ang, 4, "Y"), 1)
-    c = Vector((0, front_y(1.1), 1.1))
-    R._lathe(bm, [(-0.008, 0.05), (0.008, 0.05)], 10, 1, 1, 1)
-    for v in bm.verts[-20:]:
+        _box(bm, c, (ln + 0.02, 0.014, 0.021), Matrix.Rotation(-ang, 4, "Y"), 1)
+    c = Vector((0, front_y(0.66), 0.66))
+    R._lathe(bm, [(-0.007, 0.065), (0.007, 0.065)], 12, 1, 1, 1)
+    for v in bm.verts[-24:]:
         v.co = Matrix.Rotation(math.pi / 2, 4, "X") @ v.co + c
     # 살짝 기울고 조금 묻힘
     tilt = Matrix.Rotation(math.radians(rng.uniform(-5, 5)), 4, "X") @ Matrix.Rotation(math.radians(rng.uniform(-4, 4)), 4, "Y")
