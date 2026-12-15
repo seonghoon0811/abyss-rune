@@ -134,6 +134,87 @@ func test_field_packs_spawn_outside_camp() -> void:
 	eq(near_start, 0, "시작점 둘레는 비어 있다")
 
 
+## 시작점에서 가장 먼 무리 번호.
+func _far_pack(w: World) -> int:
+	var best := -1
+	var bd := -1.0
+	for pi: int in w._pack_specs:
+		var d := (w._pack_specs[pi]["at"] as Vector2).distance_to(w.map.spawn)
+		if d > bd:
+			bd = d
+			best = pi
+	return best
+
+
+func _kill_pack(w: World, pi: int) -> int:
+	var n := 0
+	for m: Enemy in w._packs[pi]:
+		m.take_hit(99999.0, Vector2.RIGHT, 0.0)
+		n += 1
+	return n
+
+
+func test_field_packs_respawn_after_camp_visit() -> void:
+	World.spawn_default = true
+	var w := World.new(default_data(), 7, "field_01")
+	World.spawn_default = false
+	var n0 := w.enemies.size()
+	var pi := _far_pack(w)
+	var killed := _kill_pack(w, pi)
+	var idle := PlayerCmd.new()
+	# 거점 밖 먼 곳에 서 있으면 5분 전엔 다시 생기지 않는다
+	var out_at: Vector2 = w._pack_specs[(pi + 1) % w._pack_specs.size()]["at"]
+	for e in w.enemies:
+		e.aggro = 0.0
+	w.player.place(out_at)
+	var evs := _run(w, idle, 5.0)
+	eq(_count(evs, &"pack_respawned"), 0, "5분 전·거점에 안 갔으면 그대로")
+	eq(w.enemies.size(), n0 - killed, "쓰러진 몸은 치워짐")
+	# 거점(야영지)에 들어가면 → 먼 곳의 줄어든 무리가 처음 모습으로
+	w.player.place(w.map.spawn)
+	evs = _run(w, idle, 2.5)
+	eq(_count(evs, &"pack_respawned"), 1, "거점에 다녀오면 다시 생김")
+	eq(w.enemies.size(), n0, "몹 수가 처음과 같다")
+	for m: Enemy in w._packs[pi]:
+		check(m.state == Enemy.State.IDLE and m.hp == m.hp_max, "새 무리는 쉬는 중·체력 가득")
+
+
+func test_field_packs_respawn_after_time_not_near_player() -> void:
+	World.spawn_default = true
+	var w := World.new(data_with({"spawn.respawn_time": 2.0}), 7, "field_01")
+	World.spawn_default = false
+	var n0 := w.enemies.size()
+	var pi := _far_pack(w)
+	var at: Vector2 = w._pack_specs[pi]["at"]
+	for e in w.enemies:
+		e.aggro = 0.0
+	_kill_pack(w, pi)
+	var idle := PlayerCmd.new()
+	# 플레이어가 무리 자리 가까이 있으면 눈앞에서 생기지 않는다
+	w.player.place(w.nav.nearest_walkable(at + Vector2(6, 0), 6.0))
+	var evs := _run(w, idle, 6.0)
+	eq(_count(evs, &"pack_respawned"), 0, "가까이 있으면 안 생김")
+	# 멀어지면 정한 시간이 지난 무리가 다시 생김
+	var out_at: Vector2 = w._pack_specs[(pi + 1) % w._pack_specs.size()]["at"]
+	check(out_at.distance_to(at) > 32.0, "다른 무리 자리는 충분히 멀다")
+	w.player.place(out_at)
+	evs = _run(w, idle, 1.5)
+	eq(_count(evs, &"pack_respawned"), 1, "시간이 지나고 멀면 다시 생김")
+	eq(w.enemies.size(), n0, "몹 수가 처음과 같다")
+
+
+func test_dungeon_packs_do_not_respawn() -> void:
+	World.spawn_default = true
+	var w := World.new(data_with({"spawn.respawn_time": 1.0}), 7, "dungeon_01")
+	World.spawn_default = false
+	var n0 := w.enemies.size()
+	var pi := _far_pack(w)
+	var killed := _kill_pack(w, pi)
+	var evs := _run(w, PlayerCmd.new(), 6.0)
+	eq(_count(evs, &"pack_respawned"), 0, "던전 무리는 다시 생기지 않는다")
+	eq(w.enemies.size(), n0 - killed, "줄어든 그대로")
+
+
 func test_flask_heals_over_time_and_refills_on_kills() -> void:
 	var w := _world()
 	var p := w.player

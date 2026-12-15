@@ -30,6 +30,13 @@ var lit_lamps: Dictionary = {}
 var _next_id: int = 1
 var _pending_map: String = ""
 var _exit_cool: float = 0.0
+## 지상 필드 몹 다시 생김(g1.3.29, 핵심 루프 3-2 규칙 C): 무리가 줄면 거점(첫 구역)에 다녀오거나
+## spawn.respawn_time(출발값 5분)이 지나면 — 먼저 오는 쪽 — 처음 배치 그대로 다시 놓는다.
+## 눈앞에서 생기지 않게 플레이어가 spawn.respawn_far 밖이고 남은 무리가 제자리에 쉬고 있을 때만. 던전은 다시 생기지 않음.
+var _pack_specs: Dictionary = {}     ## 무리 번호 → Spawner 무리(처음 배치)
+var _pack_down_t: Dictionary = {}    ## 무리 번호 → 처음 줄어든 시각
+var _camp_t: float = -1.0            ## 마지막으로 거점(첫 구역)에 들어간 시각
+var _respawn_t: float = 0.0
 
 
 func _init(game_data: GameData, seed_value: int, map_id: String = "") -> void:
@@ -55,6 +62,7 @@ func step(cmd: PlayerCmd) -> void:
 	_check_lamps()
 	_check_exits()
 	_check_zone()
+	_check_respawn()
 	tick += 1
 	time = float(tick) * dt
 	if _pending_map != "":
@@ -132,6 +140,47 @@ func _check_zone() -> void:
 	if zid != "" and zid != zone_id:
 		zone_id = zid
 		events.push(&"zone_entered", {"id": zid, "name": str(z["name"])})
+	if zid != "" and map.kind == "field" and not map.zones.is_empty() and zid == str(map.zones[0].get("id", "")):
+		_camp_t = time
+
+
+## 1초마다 줄어든 무리를 살펴 다시 놓는다(규칙 C). 무리 수만큼만 훑으므로 가볍다.
+func _check_respawn() -> void:
+	if map.kind != "field" or _pack_specs.is_empty():
+		return
+	_respawn_t -= dt
+	if _respawn_t > 0.0:
+		return
+	_respawn_t = 1.0
+	var s := data.section("spawn")
+	var wait := float(s.get("respawn_time", 300.0))
+	var far := float(s.get("respawn_far", 32.0))
+	for pi: int in _pack_specs:
+		var members: Array = _packs.get(pi, [])
+		var down := false
+		var resting := true
+		for m: Enemy in members:
+			if m.state == Enemy.State.DEAD or not m.alive:
+				down = true
+			elif m.state != Enemy.State.IDLE:
+				resting = false
+		if not down:
+			continue
+		if not _pack_down_t.has(pi):
+			_pack_down_t[pi] = time
+		var t0: float = _pack_down_t[pi]
+		if not (time - t0 >= wait or _camp_t > t0):
+			continue
+		var pk: Dictionary = _pack_specs[pi]
+		if not resting or player.pos.distance_to(pk["at"]) < far:
+			continue
+		for m: Enemy in members:
+			m.alive = false
+			_by_id.erase(m.id)
+			enemies.erase(m)
+		_pack_down_t.erase(pi)
+		_spawn_pack(pi, pk)
+		events.push(&"pack_respawned", {"pack": pi, "at": pk["at"], "count": (_packs[pi] as Array).size()})
 
 
 # ------------------------------------------------------------------ 몹·전투(g1.3.0)
@@ -163,27 +212,35 @@ func _spawn_enemies() -> void:
 	enemies.clear()
 	_by_id.clear()
 	_packs.clear()
+	_pack_specs.clear()
+	_pack_down_t.clear()
+	_camp_t = -1.0
 	if not spawn_enabled:
 		return
-	var cfg := data.section("enemies")
 	var packs := Spawner.packs_for(map, nav, data, rng)
 	for pi in packs.size():
-		var pk: Dictionary = packs[pi]
-		var members: Array[Enemy] = []
-		for m: Dictionary in pk["mobs"]:
-			var kind := str(m["kind"])
-			var e := Enemy.new()
-			e.setup(kind, cfg[kind], m["at"])
-			e.apply_rank(str(m.get("rank", "")), data.section("spawn"), NAMED_NAMES[pi % NAMED_NAMES.size()])
-			e.pack = pi
-			e.facing = float(m.get("facing", 0.0))
-			e.prev_facing = e.facing
-			_register(e)
-			enemies.append(e)
-			_by_id[e.id] = e
-			members.append(e)
-		_packs[pi] = members
+		_pack_specs[pi] = packs[pi]
+		_spawn_pack(pi, packs[pi])
 	events.push(&"enemies_spawned", {"count": enemies.size(), "packs": packs.size()})
+
+
+## 무리 하나를 처음 배치대로 놓는다(처음 생김·다시 생김 같은 길).
+func _spawn_pack(pi: int, pk: Dictionary) -> void:
+	var cfg := data.section("enemies")
+	var members: Array[Enemy] = []
+	for m: Dictionary in pk["mobs"]:
+		var kind := str(m["kind"])
+		var e := Enemy.new()
+		e.setup(kind, cfg[kind], m["at"])
+		e.apply_rank(str(m.get("rank", "")), data.section("spawn"), NAMED_NAMES[pi % NAMED_NAMES.size()])
+		e.pack = pi
+		e.facing = float(m.get("facing", 0.0))
+		e.prev_facing = e.facing
+		_register(e)
+		enemies.append(e)
+		_by_id[e.id] = e
+		members.append(e)
+	_packs[pi] = members
 
 
 ## 플레이어 타격 순간: 부채꼴 안 적을 모두 벤다(공간 해시로 후보만).
