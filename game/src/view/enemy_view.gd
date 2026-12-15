@@ -9,7 +9,10 @@ const ATTACK_ANIM := {
 	"husk": ["z_scratch", 0.56, 1.8],
 	"brute": ["z_scratch", 0.56, 1.8],
 	"lunger": ["z_bite", 0.42, 1.5],
+	"beast": ["beast_bite", 0.36, 0.83],
 }
+## 종류별 걸음 보폭(동작 1배 속도의 실제 속도 m/s, 몸 배율 1 기준) — 밤짐승은 네발이라 따로(g1.3.27)
+const STRIDE := {"beast": [2.6, 11.0]}
 const STRIDE_WALK := 0.98    ## z_walk 1배 속도의 실제 걸음 속도(m/s)
 const STRIDE_RUN := 3.86
 const FREEZE_AT := 0.62      ## 죽음 동작을 이 시간(초)에 멈추고 굳힌다(쓰러지는 도중)
@@ -46,10 +49,12 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 		scale_k *= 1.25
 	model = CharacterModel.new()
 	add_child(model)
-	model.setup(false, "ghoul")
+	model.setup(false, "beast" if e.kind == "beast" else "ghoul")
 	model.scale = Vector3.ONE * scale_k
 	# 종류마다 실루엣(g1.3.7): 거구 = 등에 솟은 룬 결정, 뛰어드는 자 = 마르고 길쭉하게(옆 폭 88%)
-	if e.kind == "brute" or e.rank == "named" or e.rank == "boss":
+	if e.kind == "beast":
+		model.add_beast_shards()
+	elif e.kind == "brute" or e.rank == "named" or e.rank == "boss":
 		model.add_rune_crystals()
 	elif e.kind == "lunger":
 		model.scale = Vector3(0.88, 1.0, 0.88) * scale_k
@@ -102,10 +107,12 @@ func _drive_anim(delta: float) -> void:
 			model.play("z_idle", 0.3)
 		Enemy.State.CHASE, Enemy.State.RETURN:
 			var v := e.speed_now
+			var sw: Array = STRIDE.get(e.kind, [STRIDE_WALK, STRIDE_RUN])
+			var k := scale_k if e.kind == "beast" else 1.0
 			if v > 2.4:
-				model.play("z_run", 0.2, clampf(v / STRIDE_RUN, 0.7, 1.5))
+				model.play("z_run", 0.2, clampf(v / (float(sw[1]) * k), 0.7, 1.5))
 			elif v > 0.15:
-				model.play("z_walk", 0.2, clampf(v / STRIDE_WALK, 0.6, 1.8))
+				model.play("z_walk", 0.2, clampf(v / (float(sw[0]) * k), 0.6, 1.8))
 			else:
 				model.play("z_idle", 0.25)
 		Enemy.State.WINDUP:

@@ -7,6 +7,19 @@ extends Node3D
 
 const SCENE: PackedScene = preload("res://assets/characters/hero_m.glb")
 const GHOUL: PackedScene = preload("res://assets/characters/ghoul_m.glb")   ## 룬 감염자 몸(동작 없음 — 주인공 동작 묶음을 같이 씀)
+## 지상 밤짐승(g1.3.27): Mesh2Motion 여우 뼈대·동작(CC0). 몸 glb + 동작 glb 하나씩(같은 뼈대라 트랙 경로가 같다) →
+## 우리 동작 이름(z_idle·z_walk·z_run·beast_bite·hit_chest·death_a/b)으로 묶음 하나를 지어 모든 짐승이 같이 씀.
+const BEAST: PackedScene = preload("res://assets/characters/beast/beast.glb")
+const BEAST_FUR: Texture2D = preload("res://assets/characters/beast/beast_fur.png")
+const BEAST_ANIMS := {
+	"z_idle": "res://assets/characters/beast/anim_idle.glb", "z_walk": "res://assets/characters/beast/anim_walk.glb",
+	"z_run": "res://assets/characters/beast/anim_run.glb", "beast_bite": "res://assets/characters/beast/anim_bite.glb",
+	"hit_chest": "res://assets/characters/beast/anim_shake-off.glb", "death_a": "res://assets/characters/beast/anim_death.glb",
+	"death_b": "res://assets/characters/beast/anim_death.glb", "z_alert": "res://assets/characters/beast/anim_idle-alert.glb",
+	"z_howl": "res://assets/characters/beast/anim_howl.glb",
+}
+static var _beast_lib: AnimationLibrary
+static var _beast_mat: StandardMaterial3D
 ## 야영지 사람들(g1.3.3): 농부 · 두건 쓴 사냥꾼 · 여자 방랑자. 동작은 주인공 묶음(앉기·말하기·망치질 …)
 const NPC_BODIES := {
 	"npc_m": preload("res://assets/characters/npc_m.glb"),
@@ -84,6 +97,15 @@ func setup(with_sword: bool, body := "hero") -> void:
 		skeleton = _model.find_child("Skeleton3D", true, false)
 		if body == "ghoul":
 			_ghoul_glow()
+	elif body == "beast":
+		_model = BEAST.instantiate()
+		_model.rotation.y = PI * 0.5   # 여우 뼈대는 +Z가 앞 → 게임 앞(+X)으로
+		add_child(_model)
+		anim = AnimationPlayer.new()
+		_model.add_child(anim)
+		anim.add_animation_library("", _beast_library())
+		skeleton = _model.find_child("Skeleton3D", true, false)
+		_beast_look()
 	else:
 		_model = SCENE.instantiate()
 		_model.rotation.y = PI * 0.5
@@ -103,7 +125,39 @@ func setup(with_sword: bool, body := "hero") -> void:
 		_add_rim()
 		_add_cloak_spring()
 	_add_metal_env(self)
-	play("gs_idle" if with_sword else ("z_idle" if body == "ghoul" else "idle"), 0.0)
+	play("gs_idle" if with_sword else ("z_idle" if body == "ghoul" or body == "beast" else "idle"), 0.0)
+
+
+static func _beast_library() -> AnimationLibrary:
+	if _beast_lib == null:
+		_beast_lib = AnimationLibrary.new()
+		for n: String in BEAST_ANIMS:
+			var inst := (load(BEAST_ANIMS[n]) as PackedScene).instantiate()
+			var ap: AnimationPlayer = inst.find_child("AnimationPlayer", true, false)
+			if ap != null and not ap.get_animation_list().is_empty():
+				var a := ap.get_animation(ap.get_animation_list()[0]).duplicate() as Animation
+				a.loop_mode = Animation.LOOP_LINEAR if n in ["z_idle", "z_walk", "z_run", "z_alert"] else Animation.LOOP_NONE
+				_beast_lib.add_animation(n, a)
+			inst.free()
+	return _beast_lib
+
+
+## 밤짐승 털(g1.3.27): 여우 색 질감 → 잿빛 털(빛을 받으면 따뜻하게, 아니면 잿빛 — 아트 규칙 0장). 모든 짐승이 같은 재질.
+func _beast_look() -> void:
+	if _beast_mat == null:
+		_beast_mat = StandardMaterial3D.new()
+		_beast_mat.resource_name = "beast_fur"
+		_beast_mat.albedo_texture = BEAST_FUR
+		_beast_mat.roughness = 1.0
+		_beast_mat.metallic_specular = 0.25
+		_beast_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	for c: Node in _model.find_children("*", "MeshInstance3D", true, false):
+		var mi := c as MeshInstance3D
+		if mi.name.begins_with("Icosphere"):
+			mi.visible = false
+			continue
+		for i in mi.mesh.get_surface_count():
+			mi.set_surface_override_material(i, _beast_mat)
 
 
 static func _hero_library() -> AnimationLibrary:
@@ -183,6 +237,76 @@ func add_rune_crown(twisted: bool) -> void:
 	mi.mesh = _crown_mesh[key]
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	att.add_child(mi)
+
+
+## 밤짐승 등 룬 가시(g1.3.27): 「덜 뒤틀린 짐승」(바이블 2) — 등줄기에 작은 룬 결정 넷만(감염자 거구보다 훨씬 작게).
+## 머리·엉덩이 뼈로 몸 앞쪽·길이를 재서 놓는다(가져온 뼈대의 축을 가정하지 않음).
+static var _beast_shard_mesh: ArrayMesh
+
+
+func add_beast_shards() -> void:
+	var b := skeleton.find_bone("spine_2")
+	var head := skeleton.find_bone("head")
+	var hips := skeleton.find_bone("hips")
+	if b < 0 or head < 0 or hips < 0:
+		return
+	var rest := skeleton.get_bone_global_rest(b)
+	if _beast_shard_mesh == null:
+		var span := skeleton.get_bone_global_rest(head).origin - skeleton.get_bone_global_rest(hips).origin
+		var body := span.length()
+		var fwd := Vector3(span.x, 0.0, span.z).normalized()
+		var side := fwd.cross(Vector3.UP).normalized()
+		var list: Array = []
+		for k: Array in [[0.05, 0.0, 0.26, 0.05], [-0.12, 0.45, 0.19, 0.04], [0.2, -0.4, 0.17, 0.036], [-0.28, -0.25, 0.13, 0.03],
+				[0.34, 0.3, 0.12, 0.028]]:
+			var at: Vector3 = rest.origin + fwd * body * float(k[0]) + Vector3.UP * body * 0.1 + side * body * 0.04 * float(k[1])
+			var dir: Vector3 = Vector3.UP + side * float(k[1]) - fwd * 0.55
+			list.append([at, dir.normalized(), body * float(k[2]), body * float(k[3])])
+		_beast_shard_mesh = _build_crystals(rest.affine_inverse(), list, Color(1.0, 0.42, 0.16), 0.8)
+	var att := BoneAttachment3D.new()
+	att.bone_name = "spine_2"
+	skeleton.add_child(att)
+	var mi := MeshInstance3D.new()
+	mi.mesh = _beast_shard_mesh
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	att.add_child(mi)
+	_beast_eyes(skeleton.find_bone("head"))
+
+
+## 어둠 속 잿불 눈 둘(아트 규칙 4-1 「어둠은 정보를 숨기지 않는다」 — 털이 어두워도 짐승이 어디 있는지 보이게).
+## 불빛은 늘리지 않고 빛나는 점만. 머리 뼈에 붙음.
+static var _eye_mesh: SphereMesh
+
+
+func _beast_eyes(head: int) -> void:
+	var hips := skeleton.find_bone("hips")
+	if head < 0 or hips < 0:
+		return
+	if _eye_mesh == null:
+		_eye_mesh = SphereMesh.new()
+		_eye_mesh.radius = 0.05
+		_eye_mesh.height = 0.07
+		_eye_mesh.radial_segments = 6
+		_eye_mesh.rings = 3
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.albedo_color = Color(1.0, 0.62, 0.26)
+		_eye_mesh.material = m
+	var hr := skeleton.get_bone_global_rest(head)
+	var span := hr.origin - skeleton.get_bone_global_rest(hips).origin
+	var body := span.length()
+	var fwd := Vector3(span.x, 0.0, span.z).normalized()
+	var side := fwd.cross(Vector3.UP).normalized()
+	var att := BoneAttachment3D.new()
+	att.bone_name = skeleton.get_bone_name(head)
+	skeleton.add_child(att)
+	var to_bone := hr.affine_inverse()
+	for sgn: float in [-1.0, 1.0]:
+		var e := MeshInstance3D.new()
+		e.mesh = _eye_mesh
+		e.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		e.position = to_bone * (hr.origin + fwd * body * 0.2 + Vector3.UP * body * 0.035 + side * body * 0.055 * sgn)
+		att.add_child(e)
 
 
 func add_rune_crystals() -> void:

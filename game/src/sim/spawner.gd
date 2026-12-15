@@ -76,10 +76,14 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng) -> Ar
 
 
 ## 구역 번호(1부터) · 그 구역 몇 번째 무리 → 구성.
+## g1.3.27: 지상 앞 구역(1·2)의 일반 무리 = 밤짐승 떼(바이블 2 「지상 = 덜 뒤틀린 짐승」, 대조표 F-11).
+## 룬 감염자는 지하에서 올라온 폐허·제단 둘레(보상 표식 무리)와 성벽·고원(3·4구역)·던전에 남는다.
 static func _mix(zi: int, n: int) -> Array:
 	if zi <= 1:
-		return [["husk", ""], ["husk", ""], ["husk", ""]] if n % 2 == 0 else [["husk", ""], ["husk", ""]]
+		return [["beast", ""], ["beast", ""], ["beast", ""]] if n % 2 == 0 else [["beast", ""], ["beast", ""], ["beast", ""], ["beast", ""]]
 	if zi == 2:
+		if n % 2 == 0:
+			return [["beast", ""], ["beast", ""], ["beast", ""], ["beast", ""]]
 		return [["husk", ""], ["husk", ""], ["husk", ""], ["lunger", ""]]
 	if n % 3 == 2:
 		return [["brute", "elite"], ["husk", ""], ["husk", ""]]

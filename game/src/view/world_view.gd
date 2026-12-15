@@ -299,6 +299,14 @@ func _warm_stage() -> Node3D:
 	stage.add_child(_warm_ghoul)
 	_warm_ghoul.setup(dummy, {}, fx)
 	_warm_ghoul.position = player_view.position + Vector3(1.2, 0, 1.2)
+	# 밤짐승(g1.3.27): 여우 뼈대 몸·잿빛 털·눈·등 가시 재질도 같이 미리 그림
+	var dummy_b := Enemy.new()
+	dummy_b.setup("beast", world.data.section("enemies").get("beast", {"radius": 0.4, "height": 0.8, "hp": 10}),
+		Vector2(player_view.position.x - 1.2, player_view.position.z + 1.2))
+	var bv := EnemyView.new()
+	stage.add_child(bv)
+	bv.setup(dummy_b, world.data.section("enemies").get("beast", {}), fx)
+	bv.position = player_view.position + Vector3(-1.2, 0, 1.2)
 	return stage
 
 
