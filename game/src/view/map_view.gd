@@ -1205,6 +1205,8 @@ func _build_props() -> void:
 			lamps[str(pr["id"])] = n   # 귀환 등불(규칙의 표식 type "lamp"와 같은 id)
 		if model == "rune_lamp" and bool(pr.get("lit", false)):
 			_light_lamp(n, not bool(pr.get("glow_only", false)))
+		elif model == "rune_lamp" and map.kind == "dungeon":
+			_pools.append(Vector4(at.x, at.y, 2.2, 0.6))   # 던전 어둠 속 꺼진 등불: 바닥에 희미한 룬 빛만(찾을 수 있게, 불빛 수 그대로)
 		_prop_light(model, pr, at, yaw)
 
 

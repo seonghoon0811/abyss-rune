@@ -317,6 +317,8 @@ static func _realize(raw: Dictionary, g: Dictionary, rooms: Array, rng: RandomNu
 				zname = str(room_names[n_room % room_names.size()])
 				n_room += 1
 		zones.append({"id": "d%d" % i, "name": zname, "areas": zone_areas[i]})
+	var props: Array = []
+	_place_lamp(rooms, areas, markers, props)
 	var entry := rooms[0] as Room
 	var spawn := entry.center + Vector2(0, 4)
 	# 내려온 계단(g1.3.14): 들판 입구 계단을 내려와 도착한 자리 — 첫 방 대각선(통로가 안 지나는 쪽)에 계단을 두고
@@ -338,7 +340,7 @@ static func _realize(raw: Dictionary, g: Dictionary, rooms: Array, rng: RandomNu
 		"_note": "DungeonGen이 조리법(generate)과 시드로 만든 지도",
 		"id": str(raw.get("id", "")), "name": str(raw.get("name", "")), "kind": "dungeon",
 		"spawn": _v(spawn),
-		"areas": areas, "blocks": blocks, "landmarks": landmarks, "markers": markers, "zones": zones, "props": [],
+		"areas": areas, "blocks": blocks, "landmarks": landmarks, "markers": markers, "zones": zones, "props": props,
 		"_gen": {"attempt": attempt, "rooms": rooms.size(), "loops": _count_loops(rooms), "branches": n_branch,
 			"dead_empty": _dead_empty(rooms), "graph": _graph(rooms)},
 	}
@@ -532,6 +534,38 @@ static func _room_decor(r: Room, blocks: Array, rng: RandomNumberGenerator) -> v
 				blocks.append({"shape": "circle", "c": _v(c + d3 * R * 0.45), "r": 1.0, "look": "bones", "h": 1.0})
 
 ## 점 p가 방 rid의 걷는 모양(다각형·원) 안인가 — 계단처럼 큰 것을 벽 밖으로 삐져나가지 않게 놓을 때.
+## 2구역 끝 꺼진 등불(g1.3.30, 핵심 루프 10-2 · 대조표 D-3): 주 경로 가운데쯤 방(입구·쉼터·보스방 아님)의
+## 가장자리, 통로가 나지 않은 쪽에 둔다. 밝히면 귀환 지점이 되고, 다음에 이 던전에 들어오면 여기서 시작(지름길).
+static func _place_lamp(rooms: Array, areas: Array, markers: Array, props: Array) -> void:
+	var last := 0
+	for r: Room in rooms:
+		last = maxi(last, r.main_index)
+	var want := int(float(last) * 0.5)
+	var best: Room = null
+	for r: Room in rooms:
+		if r.role in ["room", "hall"] and r.main_index > 0:
+			if best == null or absi(r.main_index - want) < absi(best.main_index - want):
+				best = r
+	if best == null:
+		return
+	var pick := Vector2.INF
+	var pick_score := 9.0
+	for d: Vector2 in [Vector2(-1, 0), Vector2(0, -1), Vector2(1, 0), Vector2(0, 1)]:
+		var score := -1.0
+		for k: int in best.links:
+			score = maxf(score, ((rooms[k] as Room).center - best.center).normalized().dot(d))
+		var p := best.center + d * best.r * 0.55
+		if not _in_room(areas, best.id, p) or not _in_room(areas, best.id, p + d * 1.5):
+			continue
+		if score < pick_score - 0.05:
+			pick_score = score
+			pick = p
+	if pick == Vector2.INF:
+		return
+	markers.append({"id": "lamp_mid", "type": "lamp", "at": _v(pick), "r": 2.8, "name": "묘역 중턱"})
+	props.append({"m": "rune_lamp", "id": "lamp_mid", "at": _v(pick), "yaw": 45, "r": 0.45, "h": 2.6, "lit": false})
+
+
 static func _in_room(areas: Array, rid: String, p: Vector2) -> bool:
 	for a: Dictionary in areas:
 		if not str(a.get("id", "")).begins_with(rid + "_"):

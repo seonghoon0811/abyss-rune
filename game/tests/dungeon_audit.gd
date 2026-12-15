@@ -25,6 +25,8 @@ static func audit(data: GameData, map_id: String, seed_value: int) -> Dictionary
 			problems.append("표식 %s까지 길 없음" % mk["id"])
 		elif str(mk["id"]) == "boss":
 			walk_s = _len(spawn, p) / data.num("player.speed")
+	if m.markers_of("lamp").is_empty():
+		problems.append("2구역 끝 등불 없음")
 	# 2) 고리·곁방·빈 막다른 곳
 	if int(gen.get("loops", 0)) < 1:
 		problems.append("고리 없음")

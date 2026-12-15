@@ -76,7 +76,13 @@ func load_map(map_id: String) -> void:
 	map = data.map(map_id)
 	nav = NavGrid.for_map(map, data.num("world.nav_cell"), data.num("world.clearance"))
 	player.nav = nav
-	var start := nav.nearest_walkable(map.spawn, 6.0)
+	var start_at := map.spawn
+	if map.kind == "dungeon":
+		# 던전에서 밝힌 등불이 있으면 다음엔 거기서 시작(지름길, 핵심 루프 10-2)
+		for mk in map.markers_of("lamp"):
+			if is_lamp_lit(str(mk["id"])):
+				start_at = MapDef.marker_pos(mk) + Vector2(1.5, 1.5)
+	var start := nav.nearest_walkable(start_at, 6.0)
 	player.place(start if start != Vector2.INF else map.spawn)
 	player.attack_target = -1
 	_spawn_enemies()

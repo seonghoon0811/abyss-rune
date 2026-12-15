@@ -215,6 +215,22 @@ func test_dungeon_packs_do_not_respawn() -> void:
 	eq(w.enemies.size(), n0 - killed, "줄어든 그대로")
 
 
+func test_dungeon_mid_lamp_becomes_shortcut() -> void:
+	var w := World.new(default_data(), 7, "dungeon_01")
+	var lamps := w.map.markers_of("lamp")
+	eq(lamps.size(), 1, "던전 2구역 끝에 꺼진 등불 하나")
+	var at := MapDef.marker_pos(lamps[0])
+	check(at.distance_to(w.map.spawn) > 40.0, "입구에서 충분히 깊은 곳(%.0fm)" % at.distance_to(w.map.spawn))
+	check(not w.is_lamp_lit("lamp_mid"), "처음엔 꺼짐")
+	w.player.place(w.nav.nearest_walkable(at + Vector2(1.5, 1.5), 4.0))
+	var evs := _run(w, PlayerCmd.new(), 0.2)
+	eq(_count(evs, &"lamp_lit"), 1, "가까이 가면 밝힘")
+	eq(w.return_points().size(), 2, "귀환 지점 = 시작점 + 등불")
+	w.load_map("field_01")
+	w.load_map("dungeon_01")
+	check(w.player.pos.distance_to(at) < 4.0, "다시 들어오면 등불 곁에서 시작(%.1fm)" % w.player.pos.distance_to(at))
+
+
 func test_flask_heals_over_time_and_refills_on_kills() -> void:
 	var w := _world()
 	var p := w.player
