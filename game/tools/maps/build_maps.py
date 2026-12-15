@@ -313,7 +313,7 @@ def field_01():
         prop('column_stub', (108.9, -52.8), 140, r=0.55, h=2.3), prop('broken_column', (104.0, -56.4), 120, r=0.9, h=1.8),
         prop('rubble_a', (103, -81.5), 0), prop('rune_stone', (78, -84), 45, r=0.6, h=2.1),
         # z4: 지하 입구로 갈수록 고대 도관 파편·꺼진 룬 비석이 늘어난다(하강 예고, 아트 규칙 0-7)
-        prop('rubble_a', (131, -97.5), 0), prop('conduit_frag', (157, -98), 25, r=1.6, h=2.0),
+        prop('rubble_a', (131, -97.5), 0), prop('conduit_frag', (161.5, -93.5), 25, r=1.6, h=2.0),   # g1.3.17: 길 가장자리(157, -98)에서 길 밖으로
         prop('conduit_frag', (174, -100), -30, r=1.6, h=2.0), prop('conduit_frag', (150, -113), 75, r=1.6, h=2.0),
         prop('rune_stone', (158.5, -105.0), 45, r=0.6, h=2.1), prop('rune_stone', (170, -112), 25, r=0.6, h=2.1),
         prop('rune_stone', (163.5, -116), 60, r=0.6, h=2.1), prop('rune_stone', (138, -79), 45, r=0.6, h=2.1),
