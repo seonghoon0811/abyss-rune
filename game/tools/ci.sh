@@ -15,14 +15,14 @@ fi
 
 cd "$ROOT"
 echo "== 1 가져오기"
-"$G" --headless --import >/dev/null 2>&1 || true
+timeout 600 "$G" --headless --import >/dev/null 2>&1 || true
 # 가져오기 중 스크립트 오류가 있으면 아래 시험에서 잡힌다.
 
 echo "== 2 단위 시험"
-"$G" --headless -s res://tests/run_tests.gd
+timeout 900 "$G" --headless -s res://tests/run_tests.gd
 
 echo "== 3 봇 판"
-"$G" --headless -s res://tests/bot.gd -- --seeds=3 --seconds=60 --out="$OUT/bot.json" >/dev/null
+timeout 900 "$G" --headless -s res://tests/bot.gd -- --seeds=3 --seconds=60 --out="$OUT/bot.json" >/dev/null
 python3 -c "import json,sys;r=json.load(open(sys.argv[1]));print('봇', [(x['seed'],x['errors'],x['walked_m']) for x in r['runs']])" "$OUT/bot.json"
 
 echo "== 4 웹 내보내기"

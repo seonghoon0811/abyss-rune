@@ -1,15 +1,18 @@
 class_name Hud
 extends CanvasLayer
-## 화면 위 글자·막대. 규칙을 읽기만 한다. 0단계: 이름·버전, 프레임 표시(Q3 1-7, F3로 끔/켬).
+## 화면 위 글자·막대. 규칙을 읽기만 한다. 이름·버전, 프레임 표시(Q3 1-7, F3로 끔/켬), 구역 이름, 미니맵.
 
 var _title := Label.new()
 var _fps := Label.new()
+var _banner := Label.new()
+var _banner_t: float = 0.0
+var minimap: Minimap
 var _fps_time: float = 0.0
 var _fps_frames: int = 0
 var _fps_low: float = 999.0
 
 
-func setup(version: String, stage: String) -> void:
+func setup(version: String, stage: String, world: World) -> void:
 	_title.text = "심연의 룬  ·  %s  ·  %s" % [version, stage]
 	_title.position = Vector2(16, 10)
 	_title.add_theme_font_size_override("font_size", 18)
@@ -27,6 +30,41 @@ func setup(version: String, stage: String) -> void:
 	_fps.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_fps)
 
+	# 구역 이름: 들어갈 때 화면 위쪽 가운데에 잠깐(디아블로·로아식)
+	_banner.anchor_left = 0.5
+	_banner.anchor_right = 0.5
+	_banner.offset_left = -400
+	_banner.offset_right = 400
+	_banner.offset_top = 90
+	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_banner.add_theme_font_override("font", load("res://assets/fonts/NotoSansKR-Bold.ttf") as Font)
+	_banner.add_theme_font_size_override("font_size", 30)
+	_banner.add_theme_color_override("font_color", Color(0.92, 0.82, 0.6))
+	_banner.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	_banner.add_theme_constant_override("outline_size", 6)
+	_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_banner.modulate.a = 0.0
+	add_child(_banner)
+
+	minimap = Minimap.new()
+	add_child(minimap)
+	minimap.setup(world, world.data.num("world.reveal"))
+
+
+func on_events(list: Array[Dictionary]) -> void:
+	for e in list:
+		match e["kind"]:
+			&"map_loaded":
+				minimap.rebuild()
+				show_banner(str(e["name"]))
+			&"zone_entered":
+				show_banner(str(e["name"]))
+
+
+func show_banner(text: String) -> void:
+	_banner.text = text
+	_banner_t = 2.6
+
 
 func toggle_fps() -> void:
 	_fps.visible = not _fps.visible
@@ -34,6 +72,10 @@ func toggle_fps() -> void:
 
 ## 0.5초마다 평균 프레임 수와 그 사이 최저를 표시. 60 아래면 노랑, 40 아래면 빨강.
 func tick(delta: float) -> void:
+	minimap.tick()
+	if _banner_t > 0.0:
+		_banner_t -= delta
+		_banner.modulate.a = clampf(minf(_banner_t, 2.6 - _banner_t) * 2.5, 0.0, 1.0)
 	_fps_time += delta
 	_fps_frames += 1
 	if delta > 0.0:

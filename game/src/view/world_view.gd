@@ -1,44 +1,34 @@
 class_name WorldView
 extends Node3D
 ## 규칙 세계(World)를 3D 장면으로 그린다. 규칙을 바꾸지 않고 읽기만 한다.
-## 0단계: 격자 바닥 + 빛 + 플레이어. 1단계에서 지도(필드·던전)로 바꾼다.
-
-const GROUND_SHADER := """
-shader_type spatial;
-render_mode cull_disabled;
-uniform vec3 base : source_color = vec3(0.16, 0.15, 0.14);
-uniform vec3 line_small : source_color = vec3(0.21, 0.20, 0.19);
-uniform vec3 line_big : source_color = vec3(0.30, 0.27, 0.22);
-varying vec3 wpos;
-void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
-float grid(vec2 p, float cell, float w) {
-	vec2 g = abs(fract(p / cell - 0.5) - 0.5) * cell;
-	vec2 fw = fwidth(p) * w;
-	vec2 l = 1.0 - smoothstep(vec2(0.0), fw, g);
-	return max(l.x, l.y);
-}
-void fragment() {
-	vec3 c = base;
-	c = mix(c, line_small, grid(wpos.xz, 1.0, 1.0));
-	c = mix(c, line_big, grid(wpos.xz, 5.0, 1.6));
-	ALBEDO = c;
-	ROUGHNESS = 0.95;
-}
-"""
+## 지도가 바뀌면(map_loaded 소식) 지도 그림을 다시 만든다.
 
 var world: World
+var map_view: MapView
 var player_view: ActorView
 var _target_marker: MeshInstance3D
+var _env: Environment
+var _sky_light: DirectionalLight3D
+var _built_map := ""
 
 
 func setup(w: World) -> void:
 	world = w
 	_build_environment()
-	_build_ground()
+	map_view = MapView.new()
+	add_child(map_view)
 	player_view = ActorView.new()
 	add_child(player_view)
 	player_view.setup(world.player, world.data.num("player.height"), Color(0.62, 0.55, 0.45))
+	_add_lantern(player_view)
 	_build_target_marker()
+	_rebuild_map()
+
+
+func on_events(list: Array[Dictionary]) -> void:
+	for e in list:
+		if e["kind"] == &"map_loaded":
+			_rebuild_map()
 
 
 func render(alpha: float) -> void:
@@ -46,7 +36,8 @@ func render(alpha: float) -> void:
 	var pl := world.player
 	_target_marker.visible = pl.has_target
 	if pl.has_target:
-		_target_marker.position = Vector3(pl.move_target.x, 0.02, pl.move_target.y)
+		var t := pl.move_target
+		_target_marker.position = Vector3(t.x, 0.06, t.y)
 
 
 ## 보간된 플레이어 위치(카메라가 따라감).
@@ -54,37 +45,52 @@ func focus_point() -> Vector3:
 	return player_view.position
 
 
+func _rebuild_map() -> void:
+	if _built_map == world.map.id:
+		return
+	_built_map = world.map.id
+	map_view.build(world.map, world.nav)
+	var dungeon := world.map.kind == "dungeon"
+	# 필드: 해 없는 하늘의 흐린 빛 / 던전: 거의 어둠(불빛·랜턴이 주 광원)
+	_env.ambient_light_energy = 0.85 if not dungeon else 0.5
+	_env.fog_light_color = Color(0.08, 0.08, 0.1) if not dungeon else Color(0.02, 0.02, 0.03)
+	_sky_light.light_energy = 0.75 if not dungeon else 0.2
+
+
 func _build_environment() -> void:
-	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.03, 0.03, 0.035)
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.55, 0.55, 0.62)
-	env.ambient_light_energy = 0.55
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	_env = Environment.new()
+	_env.background_mode = Environment.BG_COLOR
+	_env.background_color = Color(0.02, 0.02, 0.025)
+	_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	_env.ambient_light_color = Color(0.55, 0.57, 0.66)
+	_env.ambient_light_energy = 0.42
+	_env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	_env.fog_enabled = true
+	_env.fog_density = 0.006
+	_env.fog_light_color = Color(0.08, 0.08, 0.1)
 	var we := WorldEnvironment.new()
-	we.environment = env
+	we.environment = _env
 	add_child(we)
 
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-58.0, -35.0, 0.0)
-	sun.light_energy = 0.9
-	sun.light_color = Color(1.0, 0.93, 0.82)
-	sun.shadow_enabled = true
-	add_child(sun)
+	_sky_light = DirectionalLight3D.new()
+	_sky_light.rotation_degrees = Vector3(-62.0, -30.0, 0.0)
+	_sky_light.light_energy = 0.55
+	_sky_light.light_color = Color(0.75, 0.78, 0.9)
+	_sky_light.shadow_enabled = true
+	_sky_light.directional_shadow_max_distance = 60.0
+	add_child(_sky_light)
 
 
-func _build_ground() -> void:
-	var mesh := PlaneMesh.new()
-	mesh.size = Vector2(400.0, 400.0)
-	var mat := ShaderMaterial.new()
-	var shader := Shader.new()
-	shader.code = GROUND_SHADER
-	mat.shader = shader
-	var ground := MeshInstance3D.new()
-	ground.mesh = mesh
-	ground.material_override = mat
-	add_child(ground)
+## 룬 방랑자의 등불: 어둠 속에서 내 둘레가 가장 잘 보이게(아트 규칙: 불빛 밖은 어둠).
+func _add_lantern(parent: Node3D) -> void:
+	var l := OmniLight3D.new()
+	l.position = Vector3(0.0, 2.6, 0.6)
+	l.light_color = Color(1.0, 0.82, 0.6)
+	l.light_energy = 1.3
+	l.omni_range = 11.0
+	l.omni_attenuation = 1.2
+	l.shadow_enabled = false
+	parent.add_child(l)
 
 
 func _build_target_marker() -> void:

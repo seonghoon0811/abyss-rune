@@ -1,0 +1,136 @@
+extends TestCase
+## 지도·걷기 격자·길 찾기(Q3 3장 기준).
+
+
+func _world(map_id: String) -> World:
+	return World.new(default_data(), 1, map_id)
+
+
+func _path_len(from: Vector2, p: PackedVector2Array) -> float:
+	var total := 0.0
+	var a := from
+	for q in p:
+		total += a.distance_to(q)
+		a = q
+	return total
+
+
+func test_maps_load_clean() -> void:
+	var d := default_data()
+	check(d.ok(), "지도 파일 오류 없음\n" + d.describe_problems())
+	var f := d.map("field_01")
+	var dn := d.map("dungeon_01")
+	check(f.markers_of("reward").size() >= 4, "필드 샛길 보상 4곳 이상(Q3 3-3)")
+	check(f.landmarks.size() >= 4, "필드 랜드마크 4개 이상(Q3 3-6)")
+	eq(f.markers_of("exit").size(), 1, "필드 → 던전 입구 1개")
+	check(dn.markers_of("rest").size() == 1 and dn.markers_of("gate").size() == 1, "던전: 보스방 앞 쉼터·문")
+	check(f.bounds.size.x >= 150.0 and f.bounds.size.y >= 100.0, "필드 크기(Q3 3-1, 약 175 x 112m)")
+
+
+func test_spawn_and_markers_reachable() -> void:
+	for map_id: String in ["field_01", "dungeon_01"]:
+		var w := _world(map_id)
+		check(w.nav.walkable(w.player.pos), "%s 시작점 걸을 수 있음" % map_id)
+		var targets: Array[Dictionary] = []
+		targets.append_array(w.map.markers)
+		for mk in targets:
+			var goal := w.nav.resolve_target(MapDef.marker_pos(mk), w.player.pos, 4.0)
+			check(goal != Vector2.INF, "%s.%s 근처에 걸을 곳 있음" % [map_id, mk["id"]])
+			if goal == Vector2.INF:
+				continue
+			var p := w.nav.find_path(w.player.pos, goal)
+			check(not p.is_empty() and p[p.size() - 1].distance_to(goal) < 0.8,
+				"%s.%s 까지 길이 이어짐" % [map_id, mk["id"]])
+
+
+func test_path_segments_are_clear() -> void:
+	var w := _world("field_01")
+	var goal := MapDef.marker_pos(w.map.markers_of("exit")[0])
+	goal = w.nav.resolve_target(goal, w.player.pos, 4.0)
+	var p := w.nav.find_path(w.player.pos, goal)
+	var a := w.player.pos
+	var ok := true
+	for q in p:
+		if not w.nav.line_clear(a, q):
+			ok = false
+		a = q
+	check(ok, "당겨 편 길의 모든 구간이 시야 통과(벽을 뚫지 않음)")
+	var length := _path_len(w.player.pos, p)
+	var secs := length / w.player.speed
+	between(secs, 20.0, 50.0, "시작 → 던전 입구 걷기 시간(Q3 3-1: 끝까지 약 40초)")
+
+
+func test_wall_and_gate() -> void:
+	var w := _world("field_01")
+	check(not w.nav.line_clear(Vector2(78, -52), Vector2(78, -68)), "성벽은 막힘")
+	check(w.nav.line_clear(Vector2(90, -52), Vector2(90, -68)), "성문은 지나감")
+
+
+func test_open_map_detour() -> void:
+	var w := _world("test_open")
+	var a := Vector2(0, -5)
+	var b := Vector2(0, -20)
+	check(not w.nav.line_clear(a, b), "가운데 기둥이 직선을 막음")
+	var p := w.nav.find_path(a, b)
+	check(p.size() >= 2, "돌아가는 길(꺾임 1번 이상)")
+	between(_path_len(a, p), 15.0, 20.0, "돌아가는 길이 너무 길지 않음(직선 15m)")
+
+
+func test_resolve_target() -> void:
+	var w := _world("test_open")
+	var inside_block := Vector2(0, -12)
+	var g := w.nav.resolve_target(inside_block, Vector2(0, 5), 3.0)
+	check(g != Vector2.INF and w.nav.walkable(g), "기둥을 누르면 가까운 걸을 곳")
+	check(g.distance_to(inside_block) < 3.0, "붙이는 거리 안")
+	var far := w.nav.resolve_target(Vector2(0, 80), Vector2(0, 0), 3.0)
+	check(far != Vector2.INF and far.y < 30.0 and far.y > 27.0, "허공 깊은 곳 → 커서 쪽 가장자리")
+
+
+func test_player_walks_detour() -> void:
+	var w := _world("test_open")
+	w.player.place(Vector2(0, -5))
+	var c := PlayerCmd.new()
+	c.cursor = Vector2(0, -20)
+	c.move_pressed = true
+	w.step(c)
+	var idle := PlayerCmd.new()
+	var n := 0
+	var bad := 0
+	while w.player.has_target and n < 600:
+		w.step(idle)
+		n += 1
+		if not w.nav.walkable(w.player.pos):
+			bad += 1
+	eq(bad, 0, "걷는 내내 걸을 수 있는 칸")
+	check(w.player.pos.distance_to(Vector2(0, -20)) < 0.2, "기둥을 돌아 도착")
+
+
+func test_exit_changes_map() -> void:
+	var w := _world("field_01")
+	var ex := MapDef.marker_pos(w.map.markers_of("exit")[0])
+	w.player.place(w.nav.nearest_walkable(ex + Vector2(-4, 2), 3.0))
+	w.events.drain()
+	var c := PlayerCmd.new()
+	c.cursor = ex
+	c.move_held = true
+	var n := 0
+	while w.map.id == "field_01" and n < 600:
+		w.step(c)
+		n += 1
+	eq(w.map.id, "dungeon_01", "입구에 들어가면 던전으로")
+	check(w.nav.walkable(w.player.pos), "던전 시작점에 섬")
+	var kinds: Array = []
+	for e in w.events.drain():
+		kinds.append(e["kind"])
+	check(kinds.has(&"map_loaded"), "화면에 지도 바뀜을 알림")
+
+
+func test_nav_speed() -> void:
+	var w := _world("field_01")
+	var goal := w.nav.resolve_target(MapDef.marker_pos(w.map.markers_of("exit")[0]), w.player.pos, 4.0)
+	var t0 := Time.get_ticks_usec()
+	for i in 20:
+		w.nav.find_path(w.player.pos, goal)
+	var ms := float(Time.get_ticks_usec() - t0) / 1000.0 / 20.0
+	print("  길 찾기(필드 끝까지) 평균 %.2f ms · 격자 %d x %d · 굽기 %d ms" % [ms, w.nav.w, w.nav.h, w.nav.build_ms])
+	check(ms < 8.0, "필드 끝까지 길 찾기 8ms 미만")

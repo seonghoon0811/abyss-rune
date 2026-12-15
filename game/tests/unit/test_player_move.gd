@@ -11,7 +11,7 @@ func _move_cmd(point: Vector2, held: bool) -> PlayerCmd:
 
 
 func test_reaches_click_point_and_stops() -> void:
-	var w := World.new(default_data(), 1)
+	var w := World.new(default_data(), 1, "test_open")
 	var goal := Vector2(10.0, 0.0)
 	w.step(_move_cmd(goal, false))
 	var idle := PlayerCmd.new()
@@ -26,7 +26,7 @@ func test_reaches_click_point_and_stops() -> void:
 
 
 func test_acceleration_is_quick() -> void:
-	var w := World.new(default_data(), 1)
+	var w := World.new(default_data(), 1, "test_open")
 	w.step(_move_cmd(Vector2(50.0, 0.0), true))
 	w.step(_move_cmd(Vector2(50.0, 0.0), true))
 	w.step(_move_cmd(Vector2(50.0, 0.0), true))
@@ -34,7 +34,7 @@ func test_acceleration_is_quick() -> void:
 
 
 func test_turn_time() -> void:
-	var w := World.new(default_data(), 1)
+	var w := World.new(default_data(), 1, "test_open")
 	w.player.facing = 0.0
 	w.step(_move_cmd(Vector2(-20.0, 0.0), true))  # 뒤로 반 바퀴
 	var turn_ticks := 1
@@ -45,7 +45,7 @@ func test_turn_time() -> void:
 
 
 func test_hold_follows_cursor() -> void:
-	var w := World.new(default_data(), 1)
+	var w := World.new(default_data(), 1, "test_open")
 	for i in 30:
 		w.step(_move_cmd(Vector2(0.0, 30.0), true))
 	check(w.player.pos.y > 2.5, "누르고 있으면 커서 쪽으로 계속 이동")
@@ -55,8 +55,8 @@ func test_hold_follows_cursor() -> void:
 
 
 func test_deterministic() -> void:
-	var a := World.new(default_data(), 99)
-	var b := World.new(default_data(), 99)
+	var a := World.new(default_data(), 99, "test_open")
+	var b := World.new(default_data(), 99, "test_open")
 	for i in 240:
 		var p := Vector2(sin(i * 0.05) * 12.0, cos(i * 0.03) * 9.0)
 		a.step(_move_cmd(p, i % 3 != 0))

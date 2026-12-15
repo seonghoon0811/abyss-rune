@@ -2,16 +2,29 @@ extends SceneTree
 ## 단위 시험 실행기. tests/unit/test_*.gd의 test_* 함수를 모두 돌리고,
 ## 하나라도 실패하면 종료 코드 1(자동 배포가 멈춘다).
 ##   godot --headless --path game -s res://tests/run_tests.gd
-##   godot --headless --path game -s res://tests/run_tests.gd -- --only=test_clock
+##   godot --headless --path game -s res://tests/run_tests.gd -- --only=test_core --verbose
 
 const UNIT_DIR := "res://tests/unit"
+const WATCHDOG_SEC := 300.0
 
 
 func _initialize() -> void:
+	# 시험 함수 안에서 실행 오류가 나면 그 함수만 멈추지만, 실행기 자체가 멈추면 영원히 기다리게 된다.
+	# → 감시 타이머로 끝낸다(종료 코드 2).
+	create_timer(WATCHDOG_SEC).timeout.connect(func() -> void:
+		printerr("시험 시간 초과(%d초) — 실행기가 멈춤" % WATCHDOG_SEC)
+		quit(2))
+	_run.call_deferred()
+
+
+func _run() -> void:
 	var only := ""
+	var verbose := false
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--only="):
 			only = arg.substr(7)
+		elif arg == "--verbose":
+			verbose = true
 
 	var files := _test_files()
 	var total_checks := 0
@@ -23,7 +36,7 @@ func _initialize() -> void:
 		if only != "" and not path.get_file().begins_with(only):
 			continue
 		var script: GDScript = load(path)
-		if script == null:
+		if script == null or not script.can_instantiate():
 			all_failures.append("%s: 불러오기 실패(문법 오류?)" % path)
 			continue
 		var suite: TestCase = script.new()
@@ -33,6 +46,8 @@ func _initialize() -> void:
 				continue
 			total_tests += 1
 			suite.begin("%s.%s" % [path.get_file().get_basename(), name])
+			if verbose:
+				print("  · ", name)
 			suite.call(name)
 		total_checks += suite.checks
 		all_failures.append_array(suite.failures)

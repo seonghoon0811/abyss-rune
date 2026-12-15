@@ -1,0 +1,266 @@
+class_name NavGrid
+extends RefCounted
+## 걷기·길 찾기의 단일 기준. 지도 모양을 칸(기본 0.5m) 격자로 굽는다.
+##   raw  : 칸 중심이 걸을 수 있는 곳 안인가(모양 그대로)
+##   walk : raw를 몸 반지름(clearance)만큼 깎은 것 → 몸이 벽에 박히지 않는 칸
+## 모든 개체의 이동 판정·시야(line_clear)·길 찾기가 walk 하나를 본다 → 판정이 서로 어긋나지 않는다.
+##
+## 길 찾기: Godot 내장 AStarGrid2D(C++, 8방향, 점프 포인트 탐색) → 시야 검사로 당겨 펴기(string pulling).
+## 시야: 격자 DDA(선이 지나는 칸을 빠짐없이 검사, 모서리를 스칠 때는 양옆 칸 모두 검사).
+## 같은 지도는 한 번만 굽고 재사용한다(_cache).
+
+static var _cache: Dictionary = {}
+
+var cell: float = 0.5
+var clearance: float = 0.45
+var origin: Vector2       ## 칸 (0, 0)의 왼쪽 위 모서리(월드 좌표)
+var w: int = 0
+var h: int = 0
+var raw := PackedByteArray()
+var walk := PackedByteArray()
+var astar := AStarGrid2D.new()
+var build_ms: int = 0
+
+
+static func for_map(m: MapDef, cell_size: float, clearance_m: float) -> NavGrid:
+	var key := "%s|%s|%s" % [m.id, cell_size, clearance_m]
+	if _cache.has(key):
+		return _cache[key]
+	var g := NavGrid.new()
+	g.build(m, cell_size, clearance_m)
+	_cache[key] = g
+	return g
+
+
+func build(m: MapDef, cell_size: float, clearance_m: float) -> void:
+	var t0 := Time.get_ticks_msec()
+	cell = cell_size
+	clearance = clearance_m
+	var box := m.bounds.grow(cell * 4.0)
+	origin = (box.position / cell).floor() * cell
+	w = ceili((box.end.x - origin.x) / cell)
+	h = ceili((box.end.y - origin.y) / cell)
+	raw.resize(w * h)
+	raw.fill(0)
+	for s in m.areas:
+		_raster(s, 1)
+	for b in m.blocks:
+		_raster(b, 0)
+	_erode()
+	_build_astar()
+	build_ms = Time.get_ticks_msec() - t0
+
+
+# ------------------------------------------------------------------ 좌표
+
+func cell_of(p: Vector2) -> Vector2i:
+	return Vector2i(floori((p.x - origin.x) / cell), floori((p.y - origin.y) / cell))
+
+
+func center_of(c: Vector2i) -> Vector2:
+	return origin + (Vector2(c) + Vector2(0.5, 0.5)) * cell
+
+
+func in_grid(c: Vector2i) -> bool:
+	return c.x >= 0 and c.y >= 0 and c.x < w and c.y < h
+
+
+func walkable_cell(c: Vector2i) -> bool:
+	return c.x >= 0 and c.y >= 0 and c.x < w and c.y < h and walk[c.y * w + c.x] == 1
+
+
+func walkable(p: Vector2) -> bool:
+	return walkable_cell(cell_of(p))
+
+
+## 몸 반지름을 빼지 않은 '모양 안'(화면·미니맵용).
+func inside_raw(p: Vector2) -> bool:
+	var c := cell_of(p)
+	return in_grid(c) and raw[c.y * w + c.x] == 1
+
+
+# ------------------------------------------------------------------ 시야
+
+## a → b 직선이 걸을 수 있는 칸만 지나는가.
+func line_clear(a: Vector2, b: Vector2) -> bool:
+	var p := (a - origin) / cell
+	var q := (b - origin) / cell
+	var x := floori(p.x)
+	var y := floori(p.y)
+	var ex := floori(q.x)
+	var ey := floori(q.y)
+	if not _ok(x, y) or not _ok(ex, ey):
+		return false
+	var d := q - p
+	var sx := 1 if d.x > 0.0 else -1
+	var sy := 1 if d.y > 0.0 else -1
+	var tdx := absf(1.0 / d.x) if d.x != 0.0 else INF
+	var tdy := absf(1.0 / d.y) if d.y != 0.0 else INF
+	var tmx := (float(x + (1 if sx > 0 else 0)) - p.x) / d.x if d.x != 0.0 else INF
+	var tmy := (float(y + (1 if sy > 0 else 0)) - p.y) / d.y if d.y != 0.0 else INF
+	var guard := absi(ex - x) + absi(ey - y) + 2
+	while (x != ex or y != ey) and guard > 0:
+		guard -= 1
+		if absf(tmx - tmy) < 1e-9:
+			# 모서리를 정확히 지남: 양옆 칸이 하나라도 막혀 있으면 막힘(벽 틈 새기 방지).
+			if not _ok(x + sx, y) or not _ok(x, y + sy):
+				return false
+			x += sx
+			y += sy
+			tmx += tdx
+			tmy += tdy
+		elif tmx < tmy:
+			x += sx
+			tmx += tdx
+		else:
+			y += sy
+			tmy += tdy
+		if not _ok(x, y):
+			return false
+	return true
+
+
+# ------------------------------------------------------------------ 가까운 걸을 곳
+
+## p가 걸을 수 없으면 max_r 안에서 가장 가까운 걸을 칸 중심. 없으면 Vector2.INF.
+func nearest_walkable(p: Vector2, max_r: float) -> Vector2:
+	if walkable(p):
+		return p
+	var c := cell_of(p)
+	var rings := ceili(max_r / cell)
+	var best := Vector2.INF
+	var best_d := INF
+	for ring in range(1, rings + 1):
+		for dy in range(-ring, ring + 1):
+			for dx in range(-ring, ring + 1):
+				if absi(dx) != ring and absi(dy) != ring:
+					continue
+				var cc := Vector2i(c.x + dx, c.y + dy)
+				if not walkable_cell(cc):
+					continue
+				var cp := center_of(cc)
+				var dd := cp.distance_squared_to(p)
+				if dd < best_d:
+					best_d = dd
+					best = cp
+		if best_d < INF:
+			# 다음 고리에 더 가까운 칸이 있을 수 있는 경우(대각선)만 한 고리 더 본다.
+			if sqrt(best_d) <= float(ring) * cell:
+				break
+	if best_d > max_r * max_r:
+		return Vector2.INF
+	return best
+
+
+## 목표점 정하기(디아블로·로아식): 걸을 곳이면 그대로, 가까우면(snap) 붙이고,
+## 깊은 곳(벽 너머·허공)을 누르면 커서 → 출발점 방향으로 되짚어 처음 만나는 걸을 곳.
+func resolve_target(target: Vector2, from: Vector2, snap: float) -> Vector2:
+	var near := nearest_walkable(target, snap)
+	if near != Vector2.INF:
+		return near
+	var d := from - target
+	var dist := d.length()
+	if dist < 0.001:
+		return Vector2.INF
+	var dir := d / dist
+	var t := 0.0
+	while t < dist:
+		var q := target + dir * t
+		if walkable(q):
+			return q
+		t += cell
+	return Vector2.INF
+
+
+# ------------------------------------------------------------------ 길 찾기
+
+## a → b 길(a 제외, 마지막 = b). 못 가면 가장 가까이 가는 길(부분 길). 아예 없으면 빈 목록.
+func find_path(a: Vector2, b: Vector2) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	if line_clear(a, b):
+		out.append(b)
+		return out
+	var ca := cell_of(a)
+	if not walkable_cell(ca):
+		var na := nearest_walkable(a, 2.0)
+		if na == Vector2.INF:
+			return out
+		ca = cell_of(na)
+	var cb := cell_of(b)
+	var ids := astar.get_id_path(ca, cb, true)
+	if ids.size() < 2:
+		return out
+	var pts := PackedVector2Array()
+	for i in range(1, ids.size()):
+		pts.append(center_of(ids[i]))
+	var reached_goal := ids[ids.size() - 1] == cb
+	if reached_goal and walkable(b):
+		pts[pts.size() - 1] = b
+	return _pull(a, pts)
+
+
+## 당겨 펴기: 앞에서부터 보이는 가장 먼 점으로 건너뛴다.
+func _pull(start: Vector2, pts: PackedVector2Array) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var anchor := start
+	var i := 0
+	var n := pts.size()
+	while i < n:
+		var j := i
+		while j + 1 < n and line_clear(anchor, pts[j + 1]):
+			j += 1
+		out.append(pts[j])
+		anchor = pts[j]
+		i = j + 1
+	return out
+
+
+# ------------------------------------------------------------------ 굽기
+
+func _ok(x: int, y: int) -> bool:
+	return x >= 0 and y >= 0 and x < w and y < h and walk[y * w + x] == 1
+
+
+func _raster(s: MapShape, value: int) -> void:
+	var c0 := cell_of(s.bbox.position)
+	var c1 := cell_of(s.bbox.end)
+	for y in range(maxi(c0.y, 0), mini(c1.y + 1, h)):
+		for x in range(maxi(c0.x, 0), mini(c1.x + 1, w)):
+			if s.contains(center_of(Vector2i(x, y))):
+				raw[y * w + x] = value
+
+
+func _erode() -> void:
+	var offsets: Array[Vector2i] = []
+	var k := ceili(clearance / cell)
+	var limit := clearance + cell * 0.71
+	for dy in range(-k, k + 1):
+		for dx in range(-k, k + 1):
+			if (dx != 0 or dy != 0) and Vector2(dx, dy).length() * cell <= limit:
+				offsets.append(Vector2i(dx, dy))
+	walk.resize(w * h)
+	walk.fill(0)
+	for y in range(k, h - k):
+		for x in range(k, w - k):
+			if raw[y * w + x] == 0:
+				continue
+			var ok := 1
+			for o in offsets:
+				if raw[(y + o.y) * w + x + o.x] == 0:
+					ok = 0
+					break
+			walk[y * w + x] = ok
+
+
+func _build_astar() -> void:
+	astar.region = Rect2i(0, 0, w, h)
+	astar.cell_size = Vector2.ONE
+	astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	astar.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	astar.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	astar.jumping_enabled = true
+	astar.update()
+	for y in h:
+		for x in w:
+			if walk[y * w + x] == 0:
+				astar.set_point_solid(Vector2i(x, y), true)

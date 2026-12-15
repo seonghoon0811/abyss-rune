@@ -1,0 +1,767 @@
+{
+ "_note": "지상 필드 1. build_maps.py로 만든 파일 — 직접 고치지 말고 스크립트를 고친다.",
+ "id": "field_01",
+ "name": "잿빛 들판",
+ "kind": "field",
+ "spawn": [
+  14,
+  -8
+ ],
+ "areas": [
+  {
+   "shape": "poly",
+   "pts": [
+    [
+     2,
+     -2
+    ],
+    [
+     40,
+     -2
+    ],
+    [
+     47,
+     -10
+    ],
+    [
+     45,
+     -30
+    ],
+    [
+     32,
+     -40
+    ],
+    [
+     12,
+     -38
+    ],
+    [
+     2,
+     -26
+    ]
+   ],
+   "look": "grass",
+   "id": "z1_meadow"
+  },
+  {
+   "shape": "poly",
+   "pts": [
+    [
+     40,
+     -3
+    ],
+    [
+     78,
+     -3
+    ],
+    [
+     90,
+     -14
+    ],
+    [
+     92,
+     -34
+    ],
+    [
+     78,
+     -46
+    ],
+    [
+     56,
+     -42
+    ],
+    [
+     44,
+     -30
+    ]
+   ],
+   "look": "farm",
+   "id": "z2_farm"
+  },
+  {
+   "shape": "poly",
+   "pts": [
+    [
+     70,
+     -40
+    ],
+    [
+     106,
+     -40
+    ],
+    [
+     112,
+     -62
+    ],
+    [
+     70,
+     -62
+    ]
+   ],
+   "look": "stone",
+   "id": "z3_court"
+  },
+  {
+   "shape": "poly",
+   "pts": [
+    [
+     70,
+     -58
+    ],
+    [
+     114,
+     -58
+    ],
+    [
+     120,
+     -86
+    ],
+    [
+     98,
+     -94
+    ],
+    [
+     74,
+     -88
+    ]
+   ],
+   "look": "grass",
+   "id": "z3_north"
+  },
+  {
+   "shape": "poly",
+   "pts": [
+    [
+     112,
+     -70
+    ],
+    [
+     150,
+     -72
+    ],
+    [
+     176,
+     -88
+    ],
+    [
+     178,
+     -112
+    ],
+    [
+     150,
+     -120
+    ],
+    [
+     122,
+     -106
+    ],
+    [
+     110,
+     -90
+    ]
+   ],
+   "look": "ash",
+   "id": "z4_plateau"
+  },
+  {
+   "shape": "path",
+   "pts": [
+    [
+     14,
+     -10
+    ],
+    [
+     32,
+     -18
+    ],
+    [
+     52,
+     -16
+    ],
+    [
+     70,
+     -26
+    ],
+    [
+     84,
+     -44
+    ],
+    [
+     90,
+     -62
+    ],
+    [
+     104,
+     -78
+    ],
+    [
+     126,
+     -84
+    ],
+    [
+     146,
+     -92
+    ],
+    [
+     160,
+     -103
+    ]
+   ],
+   "w": 8,
+   "look": "road",
+   "id": "main_road"
+  },
+  {
+   "shape": "path",
+   "pts": [
+    [
+     24,
+     -36
+    ],
+    [
+     26,
+     -52
+    ],
+    [
+     44,
+     -70
+    ],
+    [
+     60,
+     -78
+    ],
+    [
+     76,
+     -80
+    ]
+   ],
+   "w": 7,
+   "look": "trail",
+   "id": "loop_west"
+  },
+  {
+   "shape": "path",
+   "pts": [
+    [
+     90,
+     -30
+    ],
+    [
+     110,
+     -34
+    ],
+    [
+     128,
+     -48
+    ],
+    [
+     134,
+     -62
+    ],
+    [
+     132,
+     -76
+    ]
+   ],
+   "w": 7,
+   "look": "trail",
+   "id": "loop_east"
+  },
+  {
+   "shape": "path",
+   "pts": [
+    [
+     26,
+     -52
+    ],
+    [
+     14,
+     -58
+    ]
+   ],
+   "w": 6,
+   "look": "trail",
+   "id": "b1_path"
+  },
+  {
+   "shape": "circle",
+   "c": [
+    8,
+    -60
+   ],
+   "r": 8,
+   "look": "grass",
+   "id": "b1_pocket"
+  },
+  {
+   "shape": "path",
+   "pts": [
+    [
+     88,
+     -12
+    ],
+    [
+     104,
+     -8
+    ]
+   ],
+   "w": 6,
+   "look": "trail",
+   "id": "b2_path"
+  },
+  {
+   "shape": "circle",
+   "c": [
+    112,
+    -9
+   ],
+   "r": 7.5,
+   "look": "stone",
+   "id": "b2_pocket"
+  },
+  {
+   "shape": "path",
+   "pts": [
+    [
+     80,
+     -86
+    ],
+    [
+     64,
+     -98
+    ]
+   ],
+   "w": 6,
+   "look": "trail",
+   "id": "b3_path"
+  },
+  {
+   "shape": "circle",
+   "c": [
+    54,
+    -104
+   ],
+   "r": 10,
+   "look": "ash",
+   "id": "b3_pocket"
+  },
+  {
+   "shape": "path",
+   "pts": [
+    [
+     128,
+     -48
+    ],
+    [
+     146,
+     -42
+    ]
+   ],
+   "w": 6,
+   "look": "trail",
+   "id": "b4_path"
+  },
+  {
+   "shape": "circle",
+   "c": [
+    154,
+    -40
+   ],
+   "r": 8,
+   "look": "grass",
+   "id": "b4_pocket"
+  },
+  {
+   "shape": "path",
+   "pts": [
+    [
+     124,
+     -104
+    ],
+    [
+     112,
+     -114
+    ]
+   ],
+   "w": 6,
+   "look": "trail",
+   "id": "b5_path"
+  },
+  {
+   "shape": "circle",
+   "c": [
+    104,
+    -117
+   ],
+   "r": 7.5,
+   "look": "ash",
+   "id": "b5_pocket"
+  }
+ ],
+ "blocks": [
+  {
+   "shape": "rect",
+   "min": [
+    64,
+    -61.5
+   ],
+   "max": [
+    86,
+    -58.5
+   ],
+   "look": "wall",
+   "h": 4.5
+  },
+  {
+   "shape": "rect",
+   "min": [
+    94,
+    -61.5
+   ],
+   "max": [
+    120,
+    -58.5
+   ],
+   "look": "wall",
+   "h": 4.5
+  },
+  {
+   "shape": "circle",
+   "c": [
+    22,
+    -26
+   ],
+   "r": 2.2,
+   "look": "rock",
+   "h": 2.0
+  },
+  {
+   "shape": "circle",
+   "c": [
+    25,
+    -28
+   ],
+   "r": 1.4,
+   "look": "rock",
+   "h": 1.4
+  },
+  {
+   "shape": "circle",
+   "c": [
+    8,
+    -16
+   ],
+   "r": 1.0,
+   "look": "tree",
+   "h": 5.0
+  },
+  {
+   "shape": "circle",
+   "c": [
+    38,
+    -32
+   ],
+   "r": 1.0,
+   "look": "tree",
+   "h": 5.0
+  },
+  {
+   "shape": "rect",
+   "min": [
+    56,
+    -36
+   ],
+   "max": [
+    64,
+    -35
+   ],
+   "look": "wall",
+   "h": 1.6
+  },
+  {
+   "shape": "rect",
+   "min": [
+    48,
+    -24
+   ],
+   "max": [
+    49,
+    -18
+   ],
+   "look": "fence",
+   "h": 1.0
+  },
+  {
+   "shape": "rect",
+   "min": [
+    74,
+    -20
+   ],
+   "max": [
+    75,
+    -8
+   ],
+   "look": "fence",
+   "h": 1.0
+  },
+  {
+   "shape": "circle",
+   "c": [
+    100,
+    -50
+   ],
+   "r": 2.0,
+   "look": "rock",
+   "h": 2.4
+  },
+  {
+   "shape": "circle",
+   "c": [
+    78,
+    -48
+   ],
+   "r": 1.6,
+   "look": "rock",
+   "h": 1.8
+  },
+  {
+   "shape": "circle",
+   "c": [
+    84,
+    -74
+   ],
+   "r": 1.0,
+   "look": "tree",
+   "h": 5.0
+  },
+  {
+   "shape": "circle",
+   "c": [
+    110,
+    -72
+   ],
+   "r": 2.4,
+   "look": "rock",
+   "h": 2.6
+  },
+  {
+   "shape": "circle",
+   "c": [
+    96,
+    -86
+   ],
+   "r": 1.4,
+   "look": "rock",
+   "h": 1.6
+  },
+  {
+   "shape": "circle",
+   "c": [
+    162,
+    -82
+   ],
+   "r": 2.6,
+   "look": "rock",
+   "h": 3.0
+  },
+  {
+   "shape": "circle",
+   "c": [
+    126,
+    -96
+   ],
+   "r": 1.8,
+   "look": "rock",
+   "h": 2.0
+  },
+  {
+   "shape": "circle",
+   "c": [
+    170,
+    -98
+   ],
+   "r": 1.2,
+   "look": "tree",
+   "h": 5.5
+  },
+  {
+   "shape": "circle",
+   "c": [
+    118,
+    -40
+   ],
+   "r": 1.0,
+   "look": "tree",
+   "h": 5.0
+  },
+  {
+   "shape": "circle",
+   "c": [
+    40,
+    -60
+   ],
+   "r": 1.0,
+   "look": "tree",
+   "h": 5.0
+  }
+ ],
+ "landmarks": [
+  {
+   "id": "tower",
+   "look": "tower",
+   "at": [
+    38,
+    -8
+   ],
+   "r": 3.2,
+   "h": 16,
+   "name": "무너진 감시탑"
+  },
+  {
+   "id": "farmhouse",
+   "look": "house",
+   "at": [
+    66,
+    -12
+   ],
+   "size": [
+    11,
+    7
+   ],
+   "h": 6,
+   "name": "버려진 농가"
+  },
+  {
+   "id": "gate",
+   "look": "gate",
+   "at": [
+    90,
+    -60
+   ],
+   "size": [
+    8,
+    3
+   ],
+   "h": 8,
+   "solid": false,
+   "name": "성벽 문"
+  },
+  {
+   "id": "brazier",
+   "look": "brazier",
+   "at": [
+    146,
+    -102
+   ],
+   "r": 3.5,
+   "h": 4.5,
+   "name": "거대 화로"
+  }
+ ],
+ "markers": [
+  {
+   "id": "entrance",
+   "type": "exit",
+   "to": "dungeon_01",
+   "at": [
+    166,
+    -108
+   ],
+   "r": 2.2,
+   "name": "잊힌 지하 묘소"
+  },
+  {
+   "id": "b1",
+   "type": "reward",
+   "reward": "elite_chest",
+   "at": [
+    8,
+    -60
+   ],
+   "name": "정예 무리 · 상자"
+  },
+  {
+   "id": "b2",
+   "type": "reward",
+   "reward": "rune_altar",
+   "at": [
+    112,
+    -9
+   ],
+   "name": "룬 제단"
+  },
+  {
+   "id": "b3",
+   "type": "reward",
+   "reward": "named",
+   "at": [
+    54,
+    -104
+   ],
+   "name": "네임드"
+  },
+  {
+   "id": "b4",
+   "type": "reward",
+   "reward": "elite_chest",
+   "at": [
+    154,
+    -40
+   ],
+   "name": "정예 무리 · 상자"
+  },
+  {
+   "id": "b5",
+   "type": "reward",
+   "reward": "rune_altar",
+   "at": [
+    104,
+    -117
+   ],
+   "name": "룬 제단"
+  }
+ ],
+ "zones": [
+  {
+   "id": "z1",
+   "name": "무너진 초소",
+   "areas": [
+    "z1_meadow",
+    "b1_path",
+    "b1_pocket",
+    "loop_west"
+   ]
+  },
+  {
+   "id": "z2",
+   "name": "버려진 농가",
+   "areas": [
+    "z2_farm",
+    "b2_path",
+    "b2_pocket",
+    "loop_east",
+    "b4_path",
+    "b4_pocket"
+   ]
+  },
+  {
+   "id": "z3",
+   "name": "무너진 성벽",
+   "areas": [
+    "z3_court",
+    "z3_north",
+    "b3_path",
+    "b3_pocket"
+   ]
+  },
+  {
+   "id": "z4",
+   "name": "거대 화로 고원",
+   "areas": [
+    "z4_plateau",
+    "b5_path",
+    "b5_pocket"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,488 @@
+{
+ "_note": "지하 던전 1. build_maps.py로 만든 파일 — 직접 고치지 말고 스크립트를 고친다.",
+ "id": "dungeon_01",
+ "name": "잊힌 지하 묘소",
+ "kind": "dungeon",
+ "spawn": [
+  0,
+  2
+ ],
+ "areas": [
+  {
+   "shape": "rect",
+   "min": [
+    -8,
+    -8
+   ],
+   "max": [
+    8,
+    6
+   ],
+   "look": "crypt",
+   "id": "r0_entry"
+  },
+  {
+   "shape": "path",
+   "pts": [
+    [
+     0,
+     -6
+    ],
+    [
+     0,
+     -22
+    ]
+   ],
+   "w": 6,
+   "look": "crypt",
+   "id": "c1"
+  },
+  {
+   "shape": "circle",
+   "c": [
+    0,
+    -33
+   ],
+   "r": 11,
+   "look": "crypt",
+   "id": "r1_hall"
+  },
+  {
+   "shape": "path",
+   "pts": [
+    [
+     -6,
+     -40
+    ],
+    [
+     -24,
+     -52
+    ]
+   ],
+   "w": 6,
+   "look": "crypt",
+   "id": "c2"
+  },
+  {
+   "shape": "rect",
+   "min": [
+    -38,
+    -66
+   ],
+   "max": [
+    -18,
+    -48
+   ],
+   "look": "crypt",
+   "id": "r2_west"
+  },
+  {
+   "shape": "path",
+   "pts": [
+    [
+     6,
+     -40
+    ],
+    [
+     24,
+     -50
+    ]
+   ],
+   "w": 6,
+   "look": "crypt",
+   "id": "c3"
+  },
+  {
+   "shape": "circle",
+   "c": [
+    30,
+    -58
+   ],
+   "r": 9,
+   "look": "crypt",
+   "id": "r3_east"
+  },
+  {
+   "shape": "path",
+   "pts": [
+    [
+     -28,
+     -64
+    ],
+    [
+     -12,
+     -84
+    ]
+   ],
+   "w": 6,
+   "look": "crypt",
+   "id": "c4"
+  },
+  {
+   "shape": "path",
+   "pts": [
+    [
+     28,
+     -66
+    ],
+    [
+     12,
+     -84
+    ]
+   ],
+   "w": 6,
+   "look": "crypt",
+   "id": "c5"
+  },
+  {
+   "shape": "rect",
+   "min": [
+    -16,
+    -98
+   ],
+   "max": [
+    16,
+    -80
+   ],
+   "look": "crypt",
+   "id": "r4_hall"
+  },
+  {
+   "shape": "path",
+   "pts": [
+    [
+     0,
+     -96
+    ],
+    [
+     0,
+     -110
+    ]
+   ],
+   "w": 5,
+   "look": "crypt",
+   "id": "c6"
+  },
+  {
+   "shape": "circle",
+   "c": [
+    0,
+    -115
+   ],
+   "r": 6,
+   "look": "crypt",
+   "id": "r5_rest"
+  },
+  {
+   "shape": "path",
+   "pts": [
+    [
+     0,
+     -120
+    ],
+    [
+     0,
+     -132
+    ]
+   ],
+   "w": 6,
+   "look": "crypt",
+   "id": "c7"
+  },
+  {
+   "shape": "circle",
+   "c": [
+    0,
+    -150
+   ],
+   "r": 18,
+   "look": "crypt",
+   "id": "boss_room"
+  }
+ ],
+ "blocks": [
+  {
+   "shape": "circle",
+   "c": [
+    -6,
+    -30
+   ],
+   "r": 1.0,
+   "look": "pillar",
+   "h": 5
+  },
+  {
+   "shape": "circle",
+   "c": [
+    6,
+    -30
+   ],
+   "r": 1.0,
+   "look": "pillar",
+   "h": 5
+  },
+  {
+   "shape": "circle",
+   "c": [
+    -6,
+    -38
+   ],
+   "r": 1.0,
+   "look": "pillar",
+   "h": 5
+  },
+  {
+   "shape": "circle",
+   "c": [
+    6,
+    -38
+   ],
+   "r": 1.0,
+   "look": "pillar",
+   "h": 5
+  },
+  {
+   "shape": "rect",
+   "min": [
+    -34,
+    -56
+   ],
+   "max": [
+    -31,
+    -54
+   ],
+   "look": "coffin",
+   "h": 1.0
+  },
+  {
+   "shape": "rect",
+   "min": [
+    -25,
+    -56
+   ],
+   "max": [
+    -22,
+    -54
+   ],
+   "look": "coffin",
+   "h": 1.0
+  },
+  {
+   "shape": "rect",
+   "min": [
+    -34,
+    -62
+   ],
+   "max": [
+    -31,
+    -60
+   ],
+   "look": "coffin",
+   "h": 1.0
+  },
+  {
+   "shape": "rect",
+   "min": [
+    -25,
+    -62
+   ],
+   "max": [
+    -22,
+    -60
+   ],
+   "look": "coffin",
+   "h": 1.0
+  },
+  {
+   "shape": "circle",
+   "c": [
+    30,
+    -58
+   ],
+   "r": 2.0,
+   "look": "bones",
+   "h": 1.2
+  },
+  {
+   "shape": "circle",
+   "c": [
+    -10,
+    -86
+   ],
+   "r": 1.0,
+   "look": "pillar",
+   "h": 5
+  },
+  {
+   "shape": "circle",
+   "c": [
+    10,
+    -86
+   ],
+   "r": 1.0,
+   "look": "pillar",
+   "h": 5
+  },
+  {
+   "shape": "circle",
+   "c": [
+    -10,
+    -94
+   ],
+   "r": 1.0,
+   "look": "pillar",
+   "h": 5
+  },
+  {
+   "shape": "circle",
+   "c": [
+    10,
+    -94
+   ],
+   "r": 1.0,
+   "look": "pillar",
+   "h": 5
+  },
+  {
+   "shape": "circle",
+   "c": [
+    -10,
+    -142
+   ],
+   "r": 1.2,
+   "look": "pillar",
+   "h": 6
+  },
+  {
+   "shape": "circle",
+   "c": [
+    10,
+    -142
+   ],
+   "r": 1.2,
+   "look": "pillar",
+   "h": 6
+  },
+  {
+   "shape": "circle",
+   "c": [
+    -10,
+    -158
+   ],
+   "r": 1.2,
+   "look": "pillar",
+   "h": 6
+  },
+  {
+   "shape": "circle",
+   "c": [
+    10,
+    -158
+   ],
+   "r": 1.2,
+   "look": "pillar",
+   "h": 6
+  }
+ ],
+ "landmarks": [
+  {
+   "id": "rest_brazier",
+   "look": "brazier",
+   "at": [
+    0,
+    -115
+   ],
+   "r": 1.2,
+   "h": 1.6,
+   "name": "쉼터 화로"
+  },
+  {
+   "id": "boss_altar",
+   "look": "altar",
+   "at": [
+    0,
+    -164
+   ],
+   "r": 2.5,
+   "h": 2.0,
+   "name": "심연 제단"
+  }
+ ],
+ "markers": [
+  {
+   "id": "rest",
+   "type": "rest",
+   "at": [
+    0,
+    -111
+   ],
+   "name": "보스방 앞 쉼터"
+  },
+  {
+   "id": "boss_gate",
+   "type": "gate",
+   "at": [
+    0,
+    -131
+   ],
+   "w": 6,
+   "name": "보스방 문"
+  },
+  {
+   "id": "boss",
+   "type": "reward",
+   "reward": "boss",
+   "at": [
+    0,
+    -152
+   ],
+   "name": "보스"
+  }
+ ],
+ "zones": [
+  {
+   "id": "d1",
+   "name": "묘소 입구",
+   "areas": [
+    "r0_entry",
+    "c1",
+    "r1_hall"
+   ]
+  },
+  {
+   "id": "d2",
+   "name": "서쪽 납골실",
+   "areas": [
+    "c2",
+    "r2_west",
+    "c4"
+   ]
+  },
+  {
+   "id": "d3",
+   "name": "동쪽 뼈 무덤",
+   "areas": [
+    "c3",
+    "r3_east",
+    "c5"
+   ]
+  },
+  {
+   "id": "d4",
+   "name": "무너진 회랑",
+   "areas": [
+    "r4_hall",
+    "c6",
+    "r5_rest"
+   ]
+  },
+  {
+   "id": "d5",
+   "name": "심연 제단",
+   "areas": [
+    "c7",
+    "boss_room"
+   ]
+  }
+ ]
+}

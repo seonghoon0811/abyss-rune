@@ -1,0 +1,63 @@
+{
+ "_note": "단위 시험용 열린 평지(60 x 60, 가운데 기둥 하나).",
+ "id": "test_open",
+ "name": "시험 평지",
+ "kind": "field",
+ "spawn": [
+  0,
+  0
+ ],
+ "areas": [
+  {
+   "shape": "rect",
+   "min": [
+    -30,
+    -30
+   ],
+   "max": [
+    30,
+    30
+   ],
+   "look": "grass",
+   "id": "all"
+  }
+ ],
+ "blocks": [
+  {
+   "shape": "rect",
+   "min": [
+    -2,
+    -14
+   ],
+   "max": [
+    2,
+    -10
+   ],
+   "look": "rock",
+   "h": 2
+  }
+ ],
+ "landmarks": [],
+ "markers": [
+  {
+   "id": "exit",
+   "type": "exit",
+   "to": "test_open",
+   "at": [
+    25,
+    25
+   ],
+   "r": 1.5,
+   "name": "시험 출구"
+  }
+ ],
+ "zones": [
+  {
+   "id": "t",
+   "name": "시험",
+   "areas": [
+    "all"
+   ]
+  }
+ ]
+}

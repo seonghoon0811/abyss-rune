@@ -10,24 +10,68 @@ var dt: float
 var tick: int = 0
 var time: float = 0.0
 
+var map: MapDef
+var nav: NavGrid
+var zone_id: String = ""
 var player: Player
 var _next_id: int = 1
+var _pending_map: String = ""
+var _exit_cool: float = 0.0
 
 
-func _init(game_data: GameData, seed_value: int) -> void:
+func _init(game_data: GameData, seed_value: int, map_id: String = "") -> void:
 	data = game_data
 	rng = Rng.new(seed_value)
 	dt = 1.0 / data.num("sim.hz")
 	player = Player.new(data)
 	_register(player)
-	player.teleport(Vector2.ZERO)
+	load_map(map_id if map_id != "" else data.str_of("world.start_map"))
 
 
 func step(cmd: PlayerCmd) -> void:
 	player.save_prev()
 	player.tick(cmd, dt)
+	_check_exits()
+	_check_zone()
 	tick += 1
 	time = float(tick) * dt
+	if _pending_map != "":
+		var next := _pending_map
+		_pending_map = ""
+		load_map(next)
+
+
+## 지도 바꾸기(던전 입구 등). 플레이어는 새 지도의 시작점으로.
+func load_map(map_id: String) -> void:
+	map = data.map(map_id)
+	nav = NavGrid.for_map(map, data.num("world.nav_cell"), data.num("world.clearance"))
+	player.nav = nav
+	var start := nav.nearest_walkable(map.spawn, 6.0)
+	player.place(start if start != Vector2.INF else map.spawn)
+	_exit_cool = 1.0
+	zone_id = ""
+	events.push(&"map_loaded", {"id": map.id, "name": map.name})
+	_check_zone()
+
+
+func _check_exits() -> void:
+	_exit_cool -= dt
+	if _exit_cool > 0.0:
+		return
+	for mk in map.markers_of("exit"):
+		var r := float(mk.get("r", 1.5))
+		if player.pos.distance_squared_to(MapDef.marker_pos(mk)) <= r * r:
+			_pending_map = str(mk["to"])
+			events.push(&"exit_used", {"to": _pending_map, "name": str(mk.get("name", ""))})
+			return
+
+
+func _check_zone() -> void:
+	var z := map.zone_at(player.pos)
+	var zid := str(z.get("id", ""))
+	if zid != "" and zid != zone_id:
+		zone_id = zid
+		events.push(&"zone_entered", {"id": zid, "name": str(z["name"])})
 
 
 func _register(e: Entity) -> void:

@@ -1,0 +1,171 @@
+class_name Minimap
+extends Control
+## 오른쪽 위 미니맵(Q3 3-8). 가 본 곳만 밝힌다(안개). 1픽셀 = 1m 지도 그림을 만들어 두고,
+## 플레이어 둘레(reveal m)를 지날 때마다 그 부분만 칠한다 → 매 프레임 비용 거의 없음.
+## 위쪽 = 북쪽(카메라와 같은 방향). 큰 지도(Tab, 5단계)도 같은 그림을 쓴다.
+
+const SIZE := Vector2(230, 230)
+const SPAN_M := 110.0            ## 미니맵 한 변이 보여 주는 거리(m)
+
+const LOOK_COL := {
+	"road": Color(0.75, 0.62, 0.42), "trail": Color(0.58, 0.5, 0.38),
+	"grass": Color(0.34, 0.37, 0.27), "farm": Color(0.42, 0.34, 0.24),
+	"stone": Color(0.45, 0.44, 0.42), "ash": Color(0.38, 0.35, 0.35), "crypt": Color(0.42, 0.42, 0.48),
+}
+
+var world: World
+var reveal_r: float = 22.0
+var _base: Image          ## 지도 전체(안개 없음)
+var _seen: Image          ## 가 본 곳만 칠한 그림(화면에 그리는 것)
+var _tex: ImageTexture
+var _origin := Vector2.ZERO
+var _last_reveal := Vector2.INF
+var _seen_cells: Dictionary = {}   ## 지도 id → _seen (다시 돌아오면 이어서)
+
+
+func setup(w: World, reveal: float) -> void:
+	world = w
+	reveal_r = reveal
+	custom_minimum_size = SIZE
+	size = SIZE
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	anchor_left = 1.0
+	anchor_right = 1.0
+	offset_left = -SIZE.x - 16
+	offset_right = -16
+	offset_top = 40
+	offset_bottom = 40 + SIZE.y
+	rebuild()
+
+
+## 지도가 바뀌면 다시 만든다.
+func rebuild() -> void:
+	var m := world.map
+	var box := m.bounds.grow(4.0)
+	_origin = box.position.floor()
+	var wpx := int(ceil(box.size.x)) + 1
+	var hpx := int(ceil(box.size.y)) + 1
+	_base = Image.create(wpx, hpx, false, Image.FORMAT_RGBA8)
+	_base.fill(Color(0, 0, 0, 0))
+	var order := m.areas.duplicate()
+	order.sort_custom(func(a: MapShape, b: MapShape) -> bool:
+		return _rank(a.look) < _rank(b.look))
+	for s: MapShape in order:
+		var col: Color = LOOK_COL.get(s.look, Color(0.4, 0.4, 0.4))
+		var r0 := Vector2i((s.bbox.position - _origin).floor())
+		var r1 := Vector2i((s.bbox.end - _origin).ceil())
+		for y in range(maxi(r0.y, 0), mini(r1.y + 1, hpx)):
+			for x in range(maxi(r0.x, 0), mini(r1.x + 1, wpx)):
+				if s.contains(_origin + Vector2(x + 0.5, y + 0.5)):
+					_base.set_pixel(x, y, col)
+	for b in m.blocks:
+		var q0 := Vector2i((b.bbox.position - _origin).floor())
+		var q1 := Vector2i((b.bbox.end - _origin).ceil())
+		for y in range(maxi(q0.y, 0), mini(q1.y + 1, hpx)):
+			for x in range(maxi(q0.x, 0), mini(q1.x + 1, wpx)):
+				if b.contains(_origin + Vector2(x + 0.5, y + 0.5)) and _base.get_pixel(x, y).a > 0.0:
+					_base.set_pixel(x, y, Color(0.12, 0.11, 0.1))
+	if _seen_cells.has(m.id):
+		_seen = _seen_cells[m.id]
+	else:
+		_seen = Image.create(wpx, hpx, false, Image.FORMAT_RGBA8)
+		_seen.fill(Color(0, 0, 0, 0))
+		_seen_cells[m.id] = _seen
+	_tex = ImageTexture.create_from_image(_seen)
+	_last_reveal = Vector2.INF
+	tick()
+
+
+static func _rank(look: String) -> int:
+	return 2 if look == "road" else (1 if look == "trail" else 0)
+
+
+## 매 프레임: 플레이어가 2m 이상 움직였으면 둘레를 밝힌다.
+func tick() -> void:
+	var p := world.player.pos
+	if _last_reveal == Vector2.INF or p.distance_squared_to(_last_reveal) > 4.0:
+		_reveal(p)
+		_last_reveal = p
+	queue_redraw()
+
+
+func _reveal(p: Vector2) -> void:
+	var c := Vector2i((p - _origin).floor())
+	var r := int(reveal_r)
+	var changed := false
+	for dy in range(-r, r + 1):
+		for dx in range(-r, r + 1):
+			if dx * dx + dy * dy > r * r:
+				continue
+			var x := c.x + dx
+			var y := c.y + dy
+			if x < 0 or y < 0 or x >= _seen.get_width() or y >= _seen.get_height():
+				continue
+			if _seen.get_pixel(x, y).a == 0.0:
+				var col := _base.get_pixel(x, y)
+				if col.a > 0.0:
+					_seen.set_pixel(x, y, col)
+					changed = true
+	if changed:
+		_tex.update(_seen)
+
+
+## 가 본 비율(0~1) — 봇·결과 화면용.
+func seen_ratio() -> float:
+	var total := 0
+	var seen := 0
+	for y in range(0, _base.get_height(), 2):
+		for x in range(0, _base.get_width(), 2):
+			if _base.get_pixel(x, y).a > 0.0:
+				total += 1
+				if _seen.get_pixel(x, y).a > 0.0:
+					seen += 1
+	return float(seen) / float(maxi(total, 1))
+
+
+func _draw() -> void:
+	draw_rect(Rect2(Vector2.ZERO, SIZE), Color(0.03, 0.03, 0.035, 0.82))
+	var scale_px := SIZE.x / SPAN_M
+	var p := world.player.interp_pos(1.0)
+	var src_pos := p - _origin - Vector2(SPAN_M, SPAN_M) * 0.5
+	draw_texture_rect_region(_tex, Rect2(Vector2.ZERO, SIZE), Rect2(src_pos, Vector2(SPAN_M, SPAN_M)))
+	# 표식: 본 곳에 있는 것만
+	for mk in world.map.markers:
+		var at := MapDef.marker_pos(mk)
+		if not _is_seen(at):
+			continue
+		var sp := (at - p) * scale_px + SIZE * 0.5
+		if not Rect2(Vector2.ZERO, SIZE).has_point(sp):
+			continue
+		var col := Color(0.45, 0.65, 1.0)
+		match str(mk["type"]):
+			"reward":
+				col = Color(1.0, 0.55, 0.35) if str(mk.get("reward", "")) in ["named", "boss"] else Color(0.95, 0.8, 0.4)
+			"rest":
+				col = Color(0.5, 1.0, 0.6)
+			"gate":
+				col = Color(0.85, 0.85, 0.85)
+		draw_circle(sp, 4.0, col)
+	for lm in world.map.landmarks:
+		var at2 := Vector2(float(lm["at"][0]), float(lm["at"][1]))
+		if _is_seen(at2):
+			var sp2 := (at2 - p) * scale_px + SIZE * 0.5
+			if Rect2(Vector2.ZERO, SIZE).has_point(sp2):
+				draw_rect(Rect2(sp2 - Vector2(3, 3), Vector2(6, 6)), Color(0.95, 0.75, 0.35), false, 1.5)
+	# 플레이어(바라보는 방향 화살표)
+	var c := SIZE * 0.5
+	var f := world.player.facing
+	var tip := c + Vector2(cos(f), sin(f)) * 7.0
+	var l := c + Vector2(cos(f + 2.5), sin(f + 2.5)) * 5.0
+	var r := c + Vector2(cos(f - 2.5), sin(f - 2.5)) * 5.0
+	draw_colored_polygon(PackedVector2Array([tip, l, r]), Color(1, 1, 1))
+	draw_rect(Rect2(Vector2.ZERO, SIZE), Color(0.6, 0.5, 0.35, 0.8), false, 1.5)
+
+
+func _is_seen(at: Vector2) -> bool:
+	var c := Vector2i((at - _origin).floor())
+	for d: Vector2i in [Vector2i.ZERO, Vector2i(3, 0), Vector2i(-3, 0), Vector2i(0, 3), Vector2i(0, -3)]:
+		var q := c + d
+		if q.x >= 0 and q.y >= 0 and q.x < _seen.get_width() and q.y < _seen.get_height() and _seen.get_pixel(q.x, q.y).a > 0.0:
+			return true
+	return false

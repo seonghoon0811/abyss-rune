@@ -18,6 +18,14 @@ const BALANCE: Dictionary = {
 		"hz": "int:30..240",
 		"max_steps_per_frame": "int:1..20",
 	},
+	"world": {
+		"start_map": "str",
+		"maps": "list:str",
+		"nav_cell": "num:0.1..2",
+		"clearance": "num:0..2",
+		"snap": "num:0..20",
+		"reveal": "num:1..200",
+	},
 	"controls": {
 		"buffer": "num:0..1",
 		"accel_tau": "num:0..0.5",
@@ -40,6 +48,19 @@ const BALANCE: Dictionary = {
 		"fov": "num:5..120",
 		"follow_rate": "num:>=0",
 	},
+}
+
+## 지도 파일 바깥 틀. 모양 하나하나는 MapShape.parse가 더 자세히 검사한다.
+const MAP: Dictionary = {
+	"id": "str",
+	"name": "str",
+	"kind": "str",
+	"spawn": "vec2",
+	"areas": "list:dict",
+	"blocks": "list:dict",
+	"landmarks": "list:dict",
+	"markers": "list:dict",
+	"zones": "list:dict",
 }
 
 const INPUT: Dictionary = {
@@ -125,6 +146,8 @@ static func _validate_leaf(value: Variant, rule: String, path: String, errors: P
 		"dict":
 			if not value is Dictionary:
 				errors.append("%s: 사전이어야 함" % _p(path))
+				return
+			if rest == "":
 				return
 			var dict: Dictionary = value
 			for key: Variant in dict:

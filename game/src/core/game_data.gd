@@ -6,11 +6,13 @@ extends RefCounted
 
 const BALANCE_PATH := "res://data/balance.json"
 const INPUT_PATH := "res://data/input.json"
+const MAP_DIR := "res://data/maps"
 
 var balance: Dictionary = {}
 var input: Dictionary = {}
 var errors: PackedStringArray = []
 var warnings: PackedStringArray = []
+var _maps: Dictionary = {}   ## id → MapDef (한 번 읽으면 재사용)
 
 
 ## 기본 데이터 파일을 읽어 검사한 결과. ok()가 false면 게임을 시작하지 않는다.
@@ -19,6 +21,10 @@ static func load_default() -> GameData:
 	data.balance = data._read_json(BALANCE_PATH)
 	data.input = data._read_json(INPUT_PATH)
 	data._check()
+	if data.ok():
+		for map_id: String in data.balance["world"]["maps"]:
+			data.map(map_id)
+		data.map(str(data.balance["world"]["start_map"]))
 	return data
 
 
@@ -31,8 +37,33 @@ static func from_dicts(balance_dict: Dictionary, input_dict: Dictionary = {}) ->
 	return data
 
 
+func str_of(path: String) -> String:
+	var node: Variant = balance
+	for key in path.split("."):
+		if not node is Dictionary or not (node as Dictionary).has(key):
+			push_error("GameData.str_of: 없는 칸 %s" % path)
+			return ""
+		node = (node as Dictionary)[key]
+	return str(node)
+
+
 func ok() -> bool:
 	return errors.is_empty()
+
+
+## 지도 읽기(+검사). 문제가 있으면 errors에 쌓고 그래도 MapDef를 돌려준다.
+func map(map_id: String) -> MapDef:
+	if _maps.has(map_id):
+		return _maps[map_id]
+	var path := MAP_DIR.path_join(map_id + ".json")
+	var raw := _read_json(path)
+	DataSchema.validate(raw, DataSchema.MAP, "map " + map_id, errors, warnings)
+	var m := MapDef.parse(raw)
+	errors.append_array(m.errors)
+	if m.id != map_id:
+		errors.append("%s: 파일 이름과 id가 다름(%s)" % [path, m.id])
+	_maps[map_id] = m
+	return m
 
 
 func section(name: String) -> Dictionary:

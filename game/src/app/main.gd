@@ -1,10 +1,10 @@
 extends Node
 ## 게임 흐름의 시작점. 데이터 → 규칙 세계 → 화면·입력을 잇고, 고정 간격 시계로 돌린다.
 ##
-## 프레임 순서: 입력 읽기 → 규칙 n칸(고정 1/hz초) → 화면 보간 그리기 → 카메라 → HUD.
+## 프레임 순서: 입력 읽기 → 규칙 n칸(고정 1/hz초) → 규칙 소식 전달 → 화면 보간 그리기 → 카메라 → HUD.
 ## 실행 인자(-- 뒤): --seed=123 (같은 판 다시 보기)
 
-const STAGE_LABEL := "G1 0단계 · 뼈대"
+const STAGE_LABEL := "G1 1단계 · 지도·이동"
 
 var data: GameData
 var world: World
@@ -41,7 +41,11 @@ func _ready() -> void:
 
 	hud = Hud.new()
 	add_child(hud)
-	hud.setup(str(data.balance["version"]), STAGE_LABEL)
+	hud.setup(str(data.balance["version"]), STAGE_LABEL, world)
+
+	var probe := WebProbe.new()
+	add_child(probe)
+	probe.setup(self)
 
 
 func _process(delta: float) -> void:
@@ -54,6 +58,10 @@ func _process(delta: float) -> void:
 		cmd.clear_presses()
 	if steps > 0:
 		router.consume()
+	var events := world.events.drain()
+	if not events.is_empty():
+		view.on_events(events)
+		hud.on_events(events)
 	view.render(clock.alpha)
 	rig.follow(view.focus_point(), delta)
 	hud.tick(delta)

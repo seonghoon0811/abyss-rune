@@ -1,18 +1,30 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.0.0",
+  "version": "g1.1.0",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
     "max_steps_per_frame": 6
   },
+  "world": {
+    "_note": "지도와 길 찾기. nav_cell = 걷기 격자 칸 크기(m), clearance = 몸 반지름(벽에서 떨어지는 거리), snap = 걸을 수 없는 곳을 눌렀을 때 가까운 걸을 곳으로 붙이는 거리, reveal = 미니맵이 밝혀지는 반경.",
+    "start_map": "field_01",
+    "maps": [
+      "field_01",
+      "dungeon_01"
+    ],
+    "nav_cell": 0.5,
+    "clearance": 0.45,
+    "snap": 3.0,
+    "reveal": 22.0
+  },
   "controls": {
-    "_note": "Q2·Q3 조작 기준. buffer = 입력 기억 시간, accel_tau = 속도가 목표로 붙는 시간 상수(0.015 → 3프레임에 95%), turn_time = 몸을 돌리는 데 걸리는 시간.",
+    "_note": "Q2·Q3 조작 기준. buffer = 입력 기억 시간, accel_tau = 속도가 목표로 붙는 시간 상수(0.015 → 3프레임에 95%), turn_time = 몸을 돌리는 데 걸리는 시간. hold_repath = 누르고 있을 때 길(벽 돌아가기)을 다시 찾는 간격.",
     "buffer": 0.3,
     "accel_tau": 0.015,
     "turn_time": 0.05,
     "arrive_dist": 0.12,
-    "hold_repath": 0.05
+    "hold_repath": 0.1
   },
   "player": {
     "name": "광전사",

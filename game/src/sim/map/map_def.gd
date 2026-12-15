@@ -1,0 +1,121 @@
+class_name MapDef
+extends RefCounted
+## 지도 한 장(data/maps/<id>.json, game/tools/maps/build_maps.py가 만듦).
+## 걸을 수 있는 곳 = areas의 합집합 − blocks(단단한 랜드마크 포함).
+## 규칙(걷기·길 찾기)은 이것으로 만든 NavGrid를 쓰고, 화면(MapView)은 모양·look을 그대로 그린다.
+
+var id: String = ""
+var name: String = ""
+var kind: String = "field"   ## field | dungeon (화면 분위기)
+var spawn: Vector2
+var areas: Array[MapShape] = []
+var blocks: Array[MapShape] = []
+var landmarks: Array[Dictionary] = []
+var markers: Array[Dictionary] = []
+var zones: Array[Dictionary] = []    ## {id, name, areas: PackedStringArray}
+var bounds: Rect2
+var errors: PackedStringArray = []
+
+var _area_by_id: Dictionary = {}     ## id → MapShape
+
+
+static func parse(d: Dictionary) -> MapDef:
+	var m := MapDef.new()
+	m.id = str(d.get("id", ""))
+	m.name = str(d.get("name", m.id))
+	m.kind = str(d.get("kind", "field"))
+	var w := "map %s" % m.id
+	m.spawn = MapShape._vec(d.get("spawn"), w + ".spawn", m.errors)
+
+	var areas_raw: Array = d.get("areas", [])
+	for i in areas_raw.size():
+		var s := MapShape.parse(areas_raw[i], "%s.areas[%d]" % [w, i], m.errors)
+		m.areas.append(s)
+		if s.id != "":
+			m._area_by_id[s.id] = s
+	if m.areas.is_empty():
+		m.errors.append(w + ": 걸을 수 있는 곳(areas)이 없음")
+
+	var blocks_raw: Array = d.get("blocks", [])
+	for i in blocks_raw.size():
+		m.blocks.append(MapShape.parse(blocks_raw[i], "%s.blocks[%d]" % [w, i], m.errors))
+
+	for lm: Dictionary in d.get("landmarks", []):
+		m.landmarks.append(lm)
+		if bool(lm.get("solid", true)):
+			m.blocks.append(_landmark_block(lm, m.errors, w))
+
+	for mk: Dictionary in d.get("markers", []):
+		m.markers.append(mk)
+		if not mk.has("at") or not mk.has("type"):
+			m.errors.append("%s.markers: at·type 필요 (%s)" % [w, mk])
+
+	for z: Dictionary in d.get("zones", []):
+		var ids := PackedStringArray()
+		for a: Variant in z.get("areas", []):
+			ids.append(str(a))
+			if not m._area_by_id.has(str(a)):
+				m.errors.append("%s.zones.%s: 없는 area '%s'" % [w, z.get("id", "?"), a])
+		m.zones.append({"id": str(z.get("id", "")), "name": str(z.get("name", "")), "areas": ids})
+
+	if m.areas.size() > 0:
+		m.bounds = m.areas[0].bbox
+		for s in m.areas:
+			m.bounds = m.bounds.merge(s.bbox)
+	return m
+
+
+static func _landmark_block(lm: Dictionary, errors: PackedStringArray, w: String) -> MapShape:
+	var at := MapShape._vec(lm.get("at"), "%s.landmarks.%s.at" % [w, lm.get("id", "?")], errors)
+	var h := float(lm.get("h", 3.0))
+	var look_name := str(lm.get("look", ""))
+	if lm.has("size"):
+		var size := MapShape._vec(lm["size"], "%s.landmarks.size" % w, errors)
+		return MapShape.make_rect(at - size * 0.5, at + size * 0.5, look_name, h)
+	return MapShape.make_circle(at, float(lm.get("r", 1.0)), look_name, h)
+
+
+## 걸을 수 있는 모양(areas) 안인가(막힌 것은 따지지 않음). 화면에서 바깥 가장자리를 찾을 때 쓴다.
+func inside_areas(p: Vector2) -> bool:
+	for s in areas:
+		if s.contains(p):
+			return true
+	return false
+
+
+## 모양 기준 정확한 판정(격자를 만들 때·시험에서 쓴다. 이동은 NavGrid).
+func walkable_exact(p: Vector2) -> bool:
+	var inside := false
+	for s in areas:
+		if s.contains(p):
+			inside = true
+			break
+	if not inside:
+		return false
+	for b in blocks:
+		if b.contains(p):
+			return false
+	return true
+
+
+## p가 속한 구역({} = 구역 밖). 길처럼 여러 구역에 걸친 곳은 목록 앞 구역.
+func zone_at(p: Vector2) -> Dictionary:
+	for z in zones:
+		for area_id: String in z["areas"]:
+			var s: MapShape = _area_by_id.get(area_id)
+			if s != null and s.contains(p):
+				return z
+	return {}
+
+
+func markers_of(type_name: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for mk in markers:
+		if str(mk.get("type", "")) == type_name:
+			out.append(mk)
+	return out
+
+
+static func marker_pos(mk: Dictionary) -> Vector2:
+	var a: Array = mk["at"]
+	return Vector2(float(a[0]), float(a[1]))
