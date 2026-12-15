@@ -22,12 +22,14 @@ void fragment() {
 	}
 	float k = clamp(1.0 - behind / tail, 0.0, 1.0);          // 칼끝 1 → 꼬리 끝 0
 	k *= smoothstep(-0.015, 0.01, behind);
-	float w = mix(0.05, 0.62, k * k);                           // 띠 두께(칼끝 쪽 두껍게)
+	// g1.3.21: 두껍고 고른 주황 띠('바나나')로 보이던 것 → 얇은 칼날 선 + 결이 보이는 잔상(칼끝 쪽만 두껍게).
+	float w = mix(0.04, 0.46, k * k);                           // 띠 두께(칼끝 쪽 두껍게)
 	float inner = 1.0 - w;
-	float band = smoothstep(inner, inner + w * 0.7, v) * smoothstep(1.0, 0.955, v);
-	float line = smoothstep(0.9, 0.965, v) * smoothstep(1.0, 0.972, v);
-	float streak = 0.72 + 0.28 * hash(floor(v * 46.0));
-	float a = (band * 0.42 * streak + line * 0.95) * k * fade;
-	vec3 c = mix(edge.rgb, core.rgb, clamp(line * k * 1.2, 0.0, 1.0));
+	float band = smoothstep(inner, inner + w * 0.85, v) * smoothstep(1.0, 0.95, v);
+	float line = smoothstep(0.915, 0.968, v) * smoothstep(1.0, 0.976, v);
+	float streak = 0.4 + 0.6 * hash(floor(v * 58.0));           // 휘두른 결(잔상 줄무늬)
+	float heat = smoothstep(inner + w * 0.45, 0.97, v);         // 안쪽 호박색 → 칼날 쪽 흰빛
+	float a = (band * 0.34 * streak + line * 1.1) * k * fade;
+	vec3 c = mix(edge.rgb, core.rgb, clamp(heat * k * 1.1 + line * 0.6, 0.0, 1.0));
 	ALBEDO = c * a * power;
 }
