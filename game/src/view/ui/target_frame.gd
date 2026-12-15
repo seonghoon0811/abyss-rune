@@ -27,6 +27,11 @@ func setup(w: World) -> void:
 	offset_bottom = 70
 
 
+## 지금 적 머리 막대가 떠 있나(싸우는 중) — 구역 이름 띠가 화면 위쪽 적 이름과 겹치지 않게 HUD가 묻는다(g1.3.22).
+func engaged() -> bool:
+	return _alpha > 0.05
+
+
 func on_hit(id: int) -> void:
 	_last_id = id
 	_last_t = 0.0

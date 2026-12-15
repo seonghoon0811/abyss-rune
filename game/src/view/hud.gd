@@ -6,6 +6,8 @@ var _title := Label.new()
 var _fps := Label.new()
 var _banner := Label.new()
 var _banner_pri := 0
+var _zone := Label.new()   ## 작은 지도 아래 지금 구역 이름(늘 보임, g1.3.22 — 디아블로4·POE 지도 머리말)
+var _zone_flash: float = 0.0
 var _script_us := 0      ## 0.5초 동안 우리 스크립트(main._process 전체)에 쓴 시간 합(µs)
 var cpu_ms := 0.0        ## 마지막 0.5초 평균: 우리 스크립트 / 그리기 준비(CPU) / GPU (ms) — 시험 도구도 읽는다
 var draw_ms := 0.0
@@ -47,7 +49,7 @@ func setup(version: String, stage: String, world: World) -> void:
 	_fps.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_fps)
 
-	# 구역 이름: 들어갈 때 화면 위쪽 가운데에 잠깐(디아블로·로아식)
+	# 구역 이름: 들어갈 때 화면 위쪽 가운데에 잠깐(디아블로·로아식). 싸우는 중엔 띄우지 않음(g1.3.22)
 	_banner.anchor_left = 0.5
 	_banner.anchor_right = 0.5
 	_banner.offset_left = -400
@@ -62,6 +64,21 @@ func setup(version: String, stage: String, world: World) -> void:
 	_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_banner.modulate.a = 0.0
 	add_child(_banner)
+
+	# 지금 구역 이름: 작은 지도 바로 아래 오른쪽 맞춤. 새 구역에 들어서면 잠깐 밝아진다.
+	_zone.anchor_left = 1.0
+	_zone.anchor_right = 1.0
+	_zone.offset_left = -Minimap.SIZE.x - 16
+	_zone.offset_right = -18
+	_zone.offset_top = 78 + Minimap.SIZE.y + 4
+	_zone.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_zone.add_theme_font_override("font", load("res://assets/fonts/NotoSansKR-Bold.ttf") as Font)
+	_zone.add_theme_font_size_override("font_size", 17)
+	_zone.add_theme_color_override("font_color", Color(0.85, 0.77, 0.6))
+	_zone.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	_zone.add_theme_constant_override("outline_size", 4)
+	_zone.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_zone)
 
 	# 소프트웨어 그리기 경고(그래픽 카드를 안 쓰면 fps·불러오기가 몇 배 느리다) — set_adapter가 켠다
 	_warn.anchor_left = 0.5
@@ -147,14 +164,23 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"map_loaded":
 				minimap.rebuild()
 				show_banner(str(e["name"]))
+				_set_zone(str(e["name"]))
 			&"zone_entered":
-				show_banner(str(e["name"]))
+				# 싸우는 중이면 가운데 띠는 띄우지 않는다(화면 위쪽 적 이름·피해 숫자와 겹침) — 지도 아래 이름만 바뀜
+				if not target.engaged():
+					show_banner(str(e["name"]))
+				_set_zone(str(e["name"]))
 			&"lamp_lit":
 				show_banner("귀환 등불 · %s · 물약 채움" % str(e["name"]), 1)
 			&"hit":
 				target.on_hit(int(e["id"]))
 			&"player_revived":
 				show_banner("귀환 등불에서 일어남", 1)
+
+
+func _set_zone(text: String) -> void:
+	_zone.text = text
+	_zone_flash = 1.0
 
 
 ## 알림 띠. 우선순위가 높은 띠(등불 켜짐 = 1)가 떠 있는 동안 낮은 띠(구역 이름 = 0)는 덮어쓰지 않는다.
@@ -206,6 +232,10 @@ func tick(delta: float) -> void:
 	world_map.tick(delta)
 	minimap.visible = not world_map.visible   # 큰 지도를 펴면 작은 지도는 접는다
 	target.visible = not world_map.visible and not menu.visible
+	_zone.visible = minimap.visible
+	if _zone_flash > 0.0:
+		_zone_flash = maxf(_zone_flash - delta * 0.5, 0.0)
+	_zone.modulate = Color(1, 1, 1).lerp(Color(1.35, 1.25, 1.05), _zone_flash)
 	_tick_vitals(delta)
 	if _banner_t > 0.0:
 		_banner_t -= delta
