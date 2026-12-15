@@ -30,15 +30,15 @@ func _run() -> void:
 	_cam.fov = 38
 	world.add_child(_cam)
 	_cam.make_current()
-	for n: String in ["walk", "jog", "sprint", "z_walk", "z_run"]:
+	for n: String in ["walk", "jog", "gs_run", "sprint", "z_walk", "z_run"]:
 		print("보폭 %s %.2f m/s" % [n, _stride_speed(n)])
 
 	var shots: Array[Image] = []
 	# 1) 게임 시점(55° 내려다봄, 24m)
-	shots.append(await _shot("sword_idle", 0.5, _game_view(Vector3.ZERO)))
+	shots.append(await _shot("gs_idle", 0.5, _game_view(Vector3.ZERO)))
 	# 2~3) 대검 쥔 모양 가까이(옆·앞)
-	shots.append(await _shot("sword_idle", 0.5, _orbit(3.2, 15.0, 1.1, 90.0)))
-	shots.append(await _shot("sword_idle", 0.5, _orbit(3.2, 15.0, 1.1, 0.0)))
+	shots.append(await _shot("gs_idle", 0.5, _orbit(3.2, 15.0, 1.1, 90.0)))
+	shots.append(await _shot("gs_idle", 0.5, _orbit(3.2, 15.0, 1.1, 0.0)))
 	# 4~7) 3타 베기 장면
 	shots.append(await _shot("heavy_a", 0.42, _orbit(4.5, 25.0, 1.0, 40.0)))
 	shots.append(await _shot("heavy_b", 0.3, _orbit(4.5, 25.0, 1.0, 40.0)))
@@ -46,10 +46,10 @@ func _run() -> void:
 	shots.append(await _shot("ground_pound", 0.6, _orbit(4.5, 25.0, 1.0, 40.0)))
 	# 8) 뛰기, 9) 넓게 본 바닥·바위·나무
 	shots.append(await _shot("jog", 0.3, _orbit(4.5, 20.0, 1.0, 60.0)))
-	shots.append(await _shot("sword_idle", 0.5, _game_view(Vector3(0, 0, 0), 40.0)))
+	shots.append(await _shot("gs_idle", 0.5, _game_view(Vector3(0, 0, 0), 40.0)))
 	_save_sheet(shots, _out.path_join("lookdev.png"))
 	shots.clear()
-	shots.append(await _shot("sword_idle", 0.5, _game_view(Vector3.ZERO)))
+	shots.append(await _shot("gs_idle", 0.5, _game_view(Vector3.ZERO)))
 	shots[0].save_png(_out.path_join("game_view.png"))
 	print("저장 ", _out)
 	quit()
@@ -164,7 +164,7 @@ func _stride_speed(anim_name: String) -> float:
 		for q in pos:
 			min_y = minf(min_y, q.y)
 		for i in range(1, pos.size()):
-			if pos[i].y < min_y + 0.025 and pos[i - 1].y < min_y + 0.025:
+			if pos[i].y < min_y + 0.01 and pos[i - 1].y < min_y + 0.01:
 				speeds.append(-(pos[i].z - pos[i - 1].z) / dt)
 	if speeds.is_empty():
 		return 0.0

@@ -7,10 +7,12 @@
 
 하는 일
 - 사람: Quaternius 마네킹(UAL1) 몸 + UAL1·UAL2에서 고른 동작만 한 파일(characters/mannequin.glb)로. 이름은 sources.ANIMS 오른쪽 이름.
+  Mesh2Motion 대검 두손 동작(.blend)은 fetch 때 Blender(bpy, 환경 변수 BPY_PYTHON)로 glb로 굽고(m2m_export.py),
+  build 때 뼈대 쉬는 자세 차이를 세계 회전 기준으로 옮겨 붙인다(retarget.py).
 - 환경 모델: 면 수를 목표까지 줄이고(meshoptimizer) 질감을 512로 줄여 env/<이름>.glb 하나로.
 - 바닥·벽 질감: 1k 색·법선·ARM(가림·거칠기·금속) jpg를 textures/<이름>_*.jpg로.
 - 직접 만든 것: 마른 나무 3종, 대검(procgen.py).
-필요한 것: Python 3, numpy, Pillow, meshoptimizer(pip), git.
+필요한 것: Python 3, numpy, Pillow, meshoptimizer(pip), git. Mesh2Motion 굽기만 bpy(pip install bpy, Python 3.13).
 """
 from __future__ import annotations
 
@@ -26,6 +28,7 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import glb  # noqa: E402
 import procgen  # noqa: E402
+import retarget  # noqa: E402
 import sources as S  # noqa: E402
 
 # 질감 색 빼기(0 = 그대로, 1 = 완전 회색)
@@ -48,6 +51,8 @@ def _patterns() -> dict[str, list[str]]:
         p.setdefault(repo, []).append(f"/{folder}/1k/{folder}_diff_1k.jpg")
         p[repo].append(f"/{folder}/1k/{folder}_nor_gl_1k.jpg")
         p[repo].append(f"/{folder}/1k/{folder}_arm_1k.jpg")
+    for rel in S.M2M.values():
+        p.setdefault("mesh2motion-assets", []).append("/" + S.M2M_DIR + rel)
     repo, folder = S.BARK
     for kind in ("Color", "NormalGL", "Roughness", "Displacement"):
         p.setdefault(repo, []).append(f"/{folder}/1K-JPG/{folder}_1K-JPG_{kind}.jpg")
@@ -66,6 +71,20 @@ def fetch(cache: str) -> None:
         subprocess.run(["git", "-C", d, "sparse-checkout", "set", "--no-cone", *pats], check=True)
         subprocess.run(["git", "-C", d, "checkout", "-q", "HEAD"], check=True)
         print("받음", repo, len(pats), "묶음")
+    bake_m2m(cache)
+
+
+def bake_m2m(cache: str) -> None:
+    """Mesh2Motion .blend → 변형 뼈 glb (Blender 파이썬 필요: 환경 변수 BPY_PYTHON, 없으면 건너뜀)."""
+    py = os.environ.get("BPY_PYTHON", "")
+    if not py:
+        print("BPY_PYTHON 없음 → Mesh2Motion 동작 굽기 건너뜀(이미 구운 파일이 있으면 그것을 씀)")
+        return
+    src = os.path.join(cache, "mesh2motion-assets", S.M2M_DIR)
+    dst = os.path.join(cache, "m2m-glb")
+    pairs = [f"{k}={v}" for k, v in S.M2M.items()]
+    subprocess.run([py, "-I", os.path.join(os.path.dirname(os.path.abspath(__file__)), "m2m_export.py"), src, dst,
+                    *pairs], check=True)
 
 
 # ------------------------------------------------------------------ 그림
@@ -86,6 +105,8 @@ def build_character(cache: str) -> None:
     srcs: dict[tuple, glb.GltfIn] = {}
     for key in (S.UAL1, S.UAL2):
         srcs[key] = glb.GltfIn(os.path.join(cache, key[0], key[1]))
+    for name in S.M2M:
+        srcs[("m2m", name)] = glb.GltfIn(os.path.join(cache, "m2m-glb", name + ".glb"))
     base = srcs[S.UAL1]
     out = glb.GlbOut()
     j = base.j
@@ -118,6 +139,9 @@ def build_character(cache: str) -> None:
     kept = dropped = 0
     for src_key, src_name, game_name in S.ANIMS:
         src = srcs[src_key]
+        if src_key[0] == "m2m":
+            kept += _add_retargeted(out, src, base, name_to_node, game_name)
+            continue
         anim = next((a for a in src.j["animations"] if a["name"] == src_name), None)
         if anim is None:
             raise SystemExit(f"동작 없음: {src_name}")
@@ -155,6 +179,24 @@ def build_character(cache: str) -> None:
     path = os.path.join(OUT, "characters", "mannequin.glb")
     out.write(path)
     print(f"사람: 동작 {len(S.ANIMS)}개 · 트랙 {kept} (버림 {dropped}) · {os.path.getsize(path) / 1e6:.1f} MB")
+
+
+def _add_retargeted(out: glb.GlbOut, src: glb.GltfIn, base: glb.GltfIn, name_to_node: dict, game_name: str) -> int:
+    """다른 뼈대 동작을 우리 뼈대로 옮겨(retarget.py) 동작 하나로 넣는다. 손가락 끝 뼈·안 움직이는 뼈는 줄인다."""
+    times, rot, pos = retarget.retarget(src, base)
+    ti = out.accessor(times.astype(np.float32), minmax=True)
+    t0 = out.accessor(times[:1].astype(np.float32), minmax=True)
+    samplers, channels = [], []
+    for path, table in (("rotation", rot), ("translation", pos)):
+        for bone, vals in table.items():
+            if bone not in name_to_node or "_leaf_" in bone:
+                continue
+            same = np.allclose(vals, vals[0], atol=1e-5)
+            oi = out.accessor((vals[:1] if same else vals).astype(np.float32))
+            samplers.append({"input": t0 if same else ti, "output": oi, "interpolation": "LINEAR"})
+            channels.append({"sampler": len(samplers) - 1, "target": {"node": name_to_node[bone], "path": path}})
+    out.add("animations", {"name": game_name, "samplers": samplers, "channels": channels})
+    return len(channels)
 
 
 # ------------------------------------------------------------------ 환경 모델

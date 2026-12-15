@@ -73,24 +73,114 @@ func _build_void() -> void:
 ## 바닥은 look별 + CHUNK m 조각별로 나눠 만든다: 화면 밖 조각은 그리지 않고(시야 잘라내기),
 ## 불빛도 닿는 조각만 다시 그리게 된다(큰 한 덩어리면 불빛마다 지도 전체를 다시 그림).
 const CHUNK := 24.0
+## 필드 바닥 격자(m)와 모양 밖으로 늘리는 폭(m). 가장자리는 이 폭 안에서 잡음으로 잘린다(ground.gdshader).
+const GROUND_CELL := 1.0
+const GROUND_BLUR := 2
 
+
+## 필드 바닥(g1.1.4): look마다 격자점에 '그 모양 안인가'(0/1)를 굽고 두 번 흐리게 해 0~1 값을 만든 뒤
+## 값이 조금이라도 있는 칸만 사각형으로 깔고 값을 꼭짓점 색에 넣는다. 셰이더가 값 + 잡음으로 잘라 내서
+## 다각형 모서리 직선(경계선)이 사라지고 바닥끼리 들쭉날쭉 섞인다.
 func _build_ground() -> void:
-	var tools: Dictionary = {}   ## "look|cx|cy" → SurfaceTool
+	var box := map.bounds.grow(6.0)
+	var org := (box.position / GROUND_CELL).floor() * GROUND_CELL
+	var gw := ceili((box.end.x - org.x) / GROUND_CELL) + 1
+	var gh := ceili((box.end.y - org.y) / GROUND_CELL) + 1
+	var masks: Dictionary = {}   ## look → PackedFloat32Array(gw*gh)
+	var spans: Dictionary = {}   ## look → Rect2i(닿은 격자 범위)
 	for s in map.areas:
-		var y := float(LOOKS.get(s.look, 0.0))
-		var tris := PackedVector2Array()
-		_shape_tris(tris, s)
-		for i in range(0, tris.size(), 3):
-			var c := (tris[i] + tris[i + 1] + tris[i + 2]) / 3.0
-			var key := "%s|%d|%d" % [s.look, floori(c.x / CHUNK), floori(c.y / CHUNK)]
+		if not masks.has(s.look):
+			var arr := PackedFloat32Array()
+			arr.resize(gw * gh)
+			masks[s.look] = arr
+		var mk: PackedFloat32Array = masks[s.look]
+		var x0 := clampi(floori((s.bbox.position.x - org.x) / GROUND_CELL), 0, gw - 1)
+		var x1 := clampi(ceili((s.bbox.end.x - org.x) / GROUND_CELL), 0, gw - 1)
+		var y0 := clampi(floori((s.bbox.position.y - org.y) / GROUND_CELL), 0, gh - 1)
+		var y1 := clampi(ceili((s.bbox.end.y - org.y) / GROUND_CELL), 0, gh - 1)
+		for y in range(y0, y1 + 1):
+			for x in range(x0, x1 + 1):
+				if s.contains(org + Vector2(x, y) * GROUND_CELL):
+					mk[y * gw + x] = 1.0
+		var r := Rect2i(x0, y0, x1 - x0 + 1, y1 - y0 + 1)
+		spans[s.look] = r if not spans.has(s.look) else (spans[s.look] as Rect2i).merge(r)
+	var pad := GROUND_BLUR * 2 + 2
+	for look_name: String in masks:
+		var span := (spans[look_name] as Rect2i).grow(pad).intersection(Rect2i(0, 0, gw, gh))
+		var mk: PackedFloat32Array = masks[look_name]
+		for _pass in 2:
+			_blur_span(mk, gw, span, GROUND_BLUR)
+		_emit_ground(look_name, mk, gw, span, org)
+
+
+## 범위 안만 가로·세로 상자 흐림(미끄러지는 합으로 칸마다 일정한 비용).
+func _blur_span(v: PackedFloat32Array, gw: int, span: Rect2i, r: int) -> void:
+	var tmp := v.duplicate()
+	var k := 1.0 / float(2 * r + 1)
+	var x0 := span.position.x
+	var x1 := span.end.x - 1
+	var y0 := span.position.y
+	var y1 := span.end.y - 1
+	for y in range(y0, y1 + 1):
+		var row := y * gw
+		var acc := 0.0
+		for d in range(-r, r + 1):
+			acc += v[row + clampi(x0 + d, x0, x1)]
+		for x in range(x0, x1 + 1):
+			tmp[row + x] = acc * k
+			acc += v[row + clampi(x + r + 1, x0, x1)] - v[row + clampi(x - r, x0, x1)]
+	for x in range(x0, x1 + 1):
+		var acc := 0.0
+		for d in range(-r, r + 1):
+			acc += tmp[clampi(y0 + d, y0, y1) * gw + x]
+		for y in range(y0, y1 + 1):
+			v[y * gw + x] = acc * k
+			acc += tmp[clampi(y + r + 1, y0, y1) * gw + x] - tmp[clampi(y - r, y0, y1) * gw + x]
+
+
+## 값이 있는 칸을 조각(CHUNK)별 메시로. 안쪽(네 꼭짓점 모두 1) 칸은 가로로 이어 붙여 삼각형을 아낀다.
+func _emit_ground(look_name: String, v: PackedFloat32Array, gw: int, span: Rect2i, org: Vector2) -> void:
+	var y_off := float(LOOKS.get(look_name, 0.0))
+	var per_chunk := maxi(1, roundi(CHUNK / GROUND_CELL))
+	var tools: Dictionary = {}
+	for y in range(span.position.y, span.end.y - 1):
+		var x := span.position.x
+		while x < span.end.x - 1:
+			var i := y * gw + x
+			var a := v[i]
+			var b := v[i + 1]
+			var c := v[i + gw + 1]
+			var d := v[i + gw]
+			if maxf(maxf(a, b), maxf(c, d)) < 0.04:
+				x += 1
+				continue
+			var x_end := x + 1
+			if minf(minf(a, b), minf(c, d)) > 0.999:
+				while x_end < span.end.x - 1 and x_end % per_chunk != 0:
+					var j := y * gw + x_end
+					if v[j + 1] <= 0.999 or v[j + gw + 1] <= 0.999:
+						break
+					x_end += 1
+				b = 1.0
+				c = 1.0
+			var p0 := org + Vector2(x, y) * GROUND_CELL
+			var p1 := org + Vector2(x_end, y + 1) * GROUND_CELL
+			var key := "%d|%d" % [floori(p0.x / CHUNK), floori(p0.y / CHUNK)]
 			if not tools.has(key):
 				var st := SurfaceTool.new()
 				st.begin(Mesh.PRIMITIVE_TRIANGLES)
 				st.set_normal(Vector3.UP)
 				tools[key] = st
-			_tri(tools[key] as SurfaceTool, tris[i], tris[i + 1], tris[i + 2], y)
+			var t: SurfaceTool = tools[key]
+			# 위에서 볼 때 앞면(시계 방향)이 되게: p0 → (p1.x, p0.y) → p1, p0 → p1 → (p0.x, p1.y)
+			_vert(t, p0, y_off, a)
+			_vert(t, Vector2(p1.x, p0.y), y_off, b)
+			_vert(t, p1, y_off, c)
+			_vert(t, p0, y_off, a)
+			_vert(t, p1, y_off, c)
+			_vert(t, Vector2(p0.x, p1.y), y_off, d)
+			x = x_end
 	for key: String in tools:
-		var look_name := key.get_slice("|", 0)
 		var mi := MeshInstance3D.new()
 		mi.mesh = (tools[key] as SurfaceTool).commit()
 		mi.material_override = kit.ground(look_name)
@@ -98,61 +188,9 @@ func _build_ground() -> void:
 		add_child(mi)
 
 
-## 모양 → 2D 삼각형 목록(세 점씩). 큰 다각형은 잘게 나눠야 조각별로 나뉘므로 CHUNK보다 큰 삼각형은 쪼갠다.
-func _shape_tris(out: PackedVector2Array, s: MapShape) -> void:
-	var raw := PackedVector2Array()
-	match s.kind:
-		MapShape.Kind.CIRCLE:
-			_disc_tris(raw, s.center, s.r)
-		MapShape.Kind.RECT:
-			raw.append_array([s.rmin, Vector2(s.rmax.x, s.rmin.y), s.rmax, s.rmin, s.rmax, Vector2(s.rmin.x, s.rmax.y)])
-		MapShape.Kind.POLY:
-			var idx := Geometry2D.triangulate_polygon(s.pts)
-			for i in idx:
-				raw.append(s.pts[i])
-		MapShape.Kind.PATH:
-			for i in s.pts.size() - 1:
-				var a := s.pts[i]
-				var b := s.pts[i + 1]
-				var n := (b - a).normalized().orthogonal() * s.half_w
-				raw.append_array([a + n, b + n, b - n, a + n, b - n, a - n])
-			for p in s.pts:
-				_disc_tris(raw, p, s.half_w)
-	for i in range(0, raw.size(), 3):
-		_split_tri(out, raw[i], raw[i + 1], raw[i + 2], 0)
-
-
-func _split_tri(out: PackedVector2Array, a: Vector2, b: Vector2, c: Vector2, depth: int) -> void:
-	var longest := maxf(a.distance_to(b), maxf(b.distance_to(c), c.distance_to(a)))
-	if longest <= CHUNK * 0.5 or depth > 8:
-		out.append_array([a, b, c])
-		return
-	var ab := (a + b) * 0.5
-	var bc := (b + c) * 0.5
-	var ca := (c + a) * 0.5
-	_split_tri(out, a, ab, ca, depth + 1)
-	_split_tri(out, ab, b, bc, depth + 1)
-	_split_tri(out, ca, bc, c, depth + 1)
-	_split_tri(out, ab, bc, ca, depth + 1)
-
-
-func _disc_tris(out: PackedVector2Array, c: Vector2, r: float) -> void:
-	var seg := clampi(int(r * 3.0), 12, 48)
-	for i in seg:
-		var a0 := TAU * float(i) / float(seg)
-		var a1 := TAU * float(i + 1) / float(seg)
-		out.append_array([c, c + Vector2(cos(a0), sin(a0)) * r, c + Vector2(cos(a1), sin(a1)) * r])
-
-
-func _tri(st: SurfaceTool, a: Vector2, b: Vector2, c: Vector2, y: float) -> void:
-	# 감는 방향을 위에서 봤을 때 앞면이 되게 맞춘다(뒷면이면 빛 계산에서 법선이 뒤집혀 어둡게 보인다).
-	if (b - a).cross(c - a) < 0.0:
-		var t := b
-		b = c
-		c = t
-	st.add_vertex(Vector3(a.x, y, a.y))
-	st.add_vertex(Vector3(b.x, y, b.y))
-	st.add_vertex(Vector3(c.x, y, c.y))
+func _vert(st: SurfaceTool, p: Vector2, y: float, edge_value: float) -> void:
+	st.set_color(Color(edge_value, 0.0, 0.0))
+	st.add_vertex(Vector3(p.x, y, p.y))
 
 
 # ------------------------------------------------------------------ 가장자리 거리장
@@ -476,11 +514,12 @@ func _build_markers() -> void:
 				_light(root, Vector3(0, 2.5, 0), Color(0.45, 0.6, 1.0), 1.8, 10.0, false)
 			"reward":
 				var kind := str(mk.get("reward", ""))
-				var col := Color(0.95, 0.75, 0.3)
+				# 주울 것 = 룬 금(#f2c66d). 심연 적색은 적 공격 전용이라 상자에 쓰지 않는다(아트 규칙 2장)
+				var col := Color(0.95, 0.78, 0.43)
 				if kind == "rune_altar":
 					col = Color(0.55, 0.45, 1.0)
 				elif kind == "named" or kind == "boss":
-					col = Color(1.0, 0.35, 0.3)
+					col = Color(1.0, 0.84, 0.5)
 				root.add_child(_model_node("chest", Vector2.ZERO, 1.3, -1.0, PI, 0.0))
 				_light(root, Vector3(0, 1.6, 0.4), col, 1.3, 6.0, false)
 			"rest":

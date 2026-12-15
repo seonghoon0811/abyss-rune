@@ -6,9 +6,11 @@ extends Node3D
 
 const SCENE: PackedScene = preload("res://assets/characters/mannequin.glb")
 const GREATSWORD: PackedScene = preload("res://assets/weapons/greatsword.glb")
-const LOOPS := ["idle", "sword_idle", "walk", "jog", "sprint", "z_idle", "z_walk", "z_run", "bow_aim"]
+const LOOPS := ["idle", "sword_idle", "gs_idle", "gs_run", "walk", "jog", "sprint", "z_idle", "z_walk", "z_run",
+	"bow_aim"]
 ## 걷기·뛰기 동작이 원래 속도(1배)로 재생될 때 실제 이동 속도(m/s). 발이 미끄러지지 않게 재생 속도를 맞춘다.
-const STRIDE := {"walk": 1.55, "jog": 3.9, "sprint": 6.2, "z_walk": 0.9, "z_run": 3.2}
+## 잰 방법: 땅에 닿은 발(가장 낮은 발 1cm 안)이 뒤로 움직이는 속도의 중앙값(g1.1.4, 240Hz 샘플).
+const STRIDE := {"walk": 0.98, "jog": 5.93, "gs_run": 3.87, "sprint": 9.26, "z_walk": 0.98, "z_run": 3.86}
 
 var anim: AnimationPlayer
 var skeleton: Skeleton3D
@@ -31,7 +33,7 @@ func setup(tint: Color, accent: Color, with_sword: bool) -> void:
 	_apply_look(tint, accent)
 	if with_sword:
 		_attach_sword()
-	play("sword_idle" if with_sword else "idle", 0.0)
+	play("gs_idle" if with_sword else "idle", 0.0)
 
 
 func _apply_look(tint: Color, accent: Color) -> void:
@@ -85,12 +87,15 @@ func play(anim_name: String, blend := 0.12, speed := 1.0) -> void:
 
 
 ## 이동 속도(m/s)에 맞춰 서기·걷기·뛰기를 고르고 재생 속도를 맞춘다.
+## 대검을 든 사람은 두손으로 대검을 세워 든 서기(gs_idle)·비스듬히 든 달리기(gs_run)를 쓴다.
 func locomote(speed: float, armed: bool) -> void:
 	if speed < 0.25:
-		play("sword_idle" if armed else "idle", 0.18)
-	elif speed < 2.6:
-		play("walk", 0.15, clampf(speed / STRIDE["walk"], 0.6, 1.6))
-	elif speed < 5.4:
-		play("jog", 0.15, clampf(speed / STRIDE["jog"], 0.7, 1.5))
+		play("gs_idle" if armed else "idle", 0.2)
+	elif speed < 1.8:
+		play("walk", 0.15, clampf(speed / STRIDE["walk"], 0.6, 1.8))
+	elif armed:
+		play("gs_run", 0.15, clampf(speed / STRIDE["gs_run"], 0.6, 1.75))
+	elif speed < 7.5:
+		play("jog", 0.15, clampf(speed / STRIDE["jog"], 0.55, 1.3))
 	else:
-		play("sprint", 0.15, clampf(speed / STRIDE["sprint"], 0.8, 1.4))
+		play("sprint", 0.15, clampf(speed / STRIDE["sprint"], 0.8, 1.3))

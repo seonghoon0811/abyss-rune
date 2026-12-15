@@ -20,6 +20,20 @@ REPOS = {
         "https://github.com/zuujis-cc0/polyhaven-textures-ground-and-terrain-2.git", "Poly Haven 질감 사본(CC0)"),
     "polyhaven-textures-stone-2": ("https://github.com/zuujis-cc0/polyhaven-textures-stone-2.git", "Poly Haven 질감 사본(CC0)"),
     "ambientcg-materials-bark": ("https://github.com/zuujis-cc0/ambientcg-materials-bark.git", "ambientCG 질감 사본(CC0)"),
+    "mesh2motion-assets": ("https://github.com/Mesh2Motion/mesh2motion-assets.git",
+                           "Mesh2Motion 동작 모음(Quaternius 뼈대용 .blend, CC0)"),
+}
+
+# Mesh2Motion 동작: .blend(조종 뼈대 147개)라 Blender(bpy)로 변형 뼈만 구워 glb로 뽑은 뒤(m2m_export.py)
+# 뼈대 쉬는 자세 차이를 세계 회전 기준으로 옮겨(retarget) UAL 몸에 붙인다.
+M2M_DIR = "rigs/human/"
+M2M = {
+    "polearm_idle": "combat/melee/animation-human-polearm-idle.blend",
+    "polearm_run": "combat/melee/animation-human-polearm-run.blend",
+    "two_hand_swing": "combat/melee/animation-human-two-handed-horizontal-swing.blend",
+    "two_hand_slam": "combat/melee/animation-human-two-handed-overhead-slam.blend",
+    "weapon_draw": "combat/melee/animation-human-weapon-draw.blend",
+    "power_burst": "abilities/animation-human-power-burst.blend",
 }
 
 UAL1 = ("tilakverse-assets", "quaternius/universal-animation-library/Unreal-Godot/UAL1.glb")
@@ -27,8 +41,14 @@ UAL2 = ("tilakverse-assets", "quaternius/universal-animation-library-2/Unreal-Go
 
 # 사람 동작: (출처, 원래 이름) → 게임 안 이름. 게임 코드는 오른쪽 이름만 쓴다.
 ANIMS = [
-    # 주인공 — 서기·걷기·뛰기
+    # 주인공 — 서기·걷기·뛰기 (대검 두손 서기는 Mesh2Motion 장병기 서기)
     (UAL1, "Idle_Loop", "idle"),
+    (("m2m", "polearm_idle"), "", "gs_idle"),
+    (("m2m", "polearm_run"), "", "gs_run"),
+    (("m2m", "two_hand_swing"), "", "gs_swing"),
+    (("m2m", "two_hand_slam"), "", "gs_slam"),
+    (("m2m", "weapon_draw"), "", "gs_draw"),
+    (("m2m", "power_burst"), "", "power_burst"),
     (UAL1, "Sword_Idle", "sword_idle"),
     (UAL1, "Walk_Loop", "walk"),
     (UAL1, "Jog_Fwd_Loop", "jog"),

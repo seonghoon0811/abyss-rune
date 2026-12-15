@@ -8,9 +8,10 @@ const SIZE := Vector2(230, 230)
 const SPAN_M := 110.0            ## 미니맵 한 변이 보여 주는 거리(m)
 
 const LOOK_COL := {
-	"road": Color(0.75, 0.62, 0.42), "trail": Color(0.58, 0.5, 0.38),
-	"grass": Color(0.34, 0.37, 0.27), "farm": Color(0.42, 0.34, 0.24),
-	"stone": Color(0.45, 0.44, 0.42), "ash": Color(0.38, 0.35, 0.35), "crypt": Color(0.42, 0.42, 0.48),
+	# 잿빛 세계 규칙(g1.1.6): 바닥은 채도 낮은 회색 계열, 길만 조금 밝게 해 길 안내가 보이게
+	"road": Color(0.66, 0.62, 0.55), "trail": Color(0.52, 0.49, 0.45),
+	"grass": Color(0.33, 0.34, 0.31), "farm": Color(0.38, 0.36, 0.33),
+	"stone": Color(0.45, 0.45, 0.45), "ash": Color(0.3, 0.29, 0.29), "crypt": Color(0.42, 0.42, 0.46),
 }
 
 var world: World
@@ -161,7 +162,7 @@ func _draw() -> void:
 		var col := Color(0.45, 0.65, 1.0)
 		match str(mk["type"]):
 			"reward":
-				col = Color(1.0, 0.55, 0.35) if str(mk.get("reward", "")) in ["named", "boss"] else Color(0.95, 0.8, 0.4)
+				col = Color(1.0, 0.86, 0.5) if str(mk.get("reward", "")) in ["named", "boss"] else Color(0.95, 0.78, 0.43)
 			"rest":
 				col = Color(0.5, 1.0, 0.6)
 			"gate":

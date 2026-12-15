@@ -8,23 +8,24 @@ const GROUND_SHADER: Shader = preload("res://src/view/shaders/ground.gdshader")
 const TEX := "res://assets/textures/"
 
 ## 바닥 모양(look) → 질감 A, 질감 B(섞기), 크기(m), 색 보정, 섞는 양.
+## 채도(sat)는 잿빛 세계 규칙에 맞춰 낮춘다(g1.1.4): 풀은 마른 회녹, 흙은 회갈, 돌은 회색.
 const GROUND := {
-	"grass": {"a": "ground_dirt", "b": "ground_moss", "sa": 3.2, "sb": 4.0, "ta": Color(0.78, 0.76, 0.72),
-		"tb": Color(0.6, 0.6, 0.54), "mix": 0.35, "macro": 0.3},
-	"farm": {"a": "ground_farm", "b": "ground_dirt", "sa": 2.6, "sb": 3.2, "ta": Color(0.85, 0.8, 0.74),
-		"tb": Color(0.8, 0.78, 0.74), "mix": 0.25, "macro": 0.2},
+	"grass": {"a": "ground_dirt", "b": "ground_moss", "sa": 3.2, "sb": 4.0, "ta": Color(0.74, 0.73, 0.7),
+		"tb": Color(0.6, 0.62, 0.56), "mix": 0.3, "macro": 0.3, "sat": 0.38},
+	"farm": {"a": "ground_farm", "b": "ground_dirt", "sa": 2.6, "sb": 3.2, "ta": Color(0.7, 0.68, 0.66),
+		"tb": Color(0.74, 0.72, 0.7), "mix": 0.3, "macro": 0.2, "sat": 0.3},
 	"stone": {"a": "stone_floor", "b": "ground_dirt", "sa": 3.4, "sb": 3.2, "ta": Color(0.72, 0.72, 0.74),
-		"tb": Color(0.78, 0.76, 0.72), "mix": 0.4, "macro": 0.22},
+		"tb": Color(0.74, 0.72, 0.7), "mix": 0.4, "macro": 0.22, "sat": 0.45},
 	"ash": {"a": "ground_dirt", "b": "ground_trail", "sa": 3.0, "sb": 3.6, "ta": Color(0.6, 0.58, 0.58),
-		"tb": Color(0.55, 0.53, 0.52), "mix": 0.35, "macro": 0.28},
-	"trail": {"a": "ground_trail", "b": "ground_dirt", "sa": 3.0, "sb": 3.2, "ta": Color(0.7, 0.64, 0.58),
-		"tb": Color(0.8, 0.78, 0.74), "mix": 0.3, "macro": 0.2},
-	"road": {"a": "stone_road", "b": "ground_dirt", "sa": 4.2, "sb": 3.2, "ta": Color(0.78, 0.76, 0.74),
-		"tb": Color(0.78, 0.76, 0.72), "mix": 0.32, "macro": 0.18},
+		"tb": Color(0.55, 0.53, 0.52), "mix": 0.35, "macro": 0.28, "sat": 0.22},
+	"trail": {"a": "ground_trail", "b": "ground_dirt", "sa": 3.0, "sb": 3.2, "ta": Color(0.68, 0.65, 0.62),
+		"tb": Color(0.74, 0.72, 0.7), "mix": 0.3, "macro": 0.2, "sat": 0.4},
+	"road": {"a": "stone_road", "b": "ground_dirt", "sa": 4.2, "sb": 3.2, "ta": Color(0.76, 0.75, 0.74),
+		"tb": Color(0.72, 0.7, 0.68), "mix": 0.32, "macro": 0.18, "sat": 0.45},
 	"crypt": {"a": "stone_floor", "b": "ground_dirt", "sa": 3.0, "sb": 3.0, "ta": Color(0.8, 0.82, 0.9),
-		"tb": Color(0.55, 0.55, 0.56), "mix": 0.2, "macro": 0.2},
-	"outer": {"a": "ground_dirt", "b": "ground_moss", "sa": 3.2, "sb": 4.0, "ta": Color(0.5, 0.49, 0.47),
-		"tb": Color(0.4, 0.41, 0.37), "mix": 0.3, "macro": 0.3},
+		"tb": Color(0.55, 0.55, 0.56), "mix": 0.2, "macro": 0.2, "sat": 0.6},
+	"outer": {"a": "ground_dirt", "b": "ground_moss", "sa": 3.2, "sb": 4.0, "ta": Color(0.58, 0.57, 0.55),
+		"tb": Color(0.48, 0.5, 0.45), "mix": 0.3, "macro": 0.3, "sat": 0.3},
 }
 
 ## 모델 색 보정(원본 사진 질감이 너무 밝거나 따뜻한 것을 어두운 세계에 맞춘다). 곱하는 색.
@@ -61,6 +62,7 @@ func ground(look: String) -> ShaderMaterial:
 	m.set_shader_parameter("tint_b", g["tb"])
 	m.set_shader_parameter("mix_b", g["mix"])
 	m.set_shader_parameter("macro", g["macro"])
+	m.set_shader_parameter("saturation", g.get("sat", 1.0))
 	_ground[look] = m
 	return m
 
