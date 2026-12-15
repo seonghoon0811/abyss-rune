@@ -105,7 +105,9 @@ func _run() -> void:
 		await _frames(30)
 		var ms := float(Time.get_ticks_usec() - t0) / 1000.0 / 30.0
 		total += ms
-		print("자리 %s  %.1f ms/프레임  그리기 호출 %d  그린 물체 %d  삼각형 %dk  스크립트 %.1f ms  물리 %.1f ms" % [p, ms,
+		var hud: Hud = main.get("hud")
+		print("자리 %s  %.1f ms/프레임  우리 스크립트 %.1f · 그리기 준비 %.1f · GPU %.1f ms" % [p, ms, hud.cpu_ms, hud.draw_ms, hud.gpu_ms])
+		print("    그리기 호출 %d  그린 물체 %d  삼각형 %dk  스크립트 %.1f ms  물리 %.1f ms" % [
 			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
 			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME),
 			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000,

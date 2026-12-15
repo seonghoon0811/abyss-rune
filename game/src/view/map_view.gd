@@ -44,6 +44,11 @@ var _batches: Dictionary = {}        ## "모델|cx|cy|그림자|가림" → Arra
 var _style := PackedByteArray()      ## 거리장 칸 → 가장 가까운 걷는 곳의 꾸밈 방식(STYLES 번호)
 var _taken: Dictionary = {}          ## 간격 지키기용 공간 해시: "무리|cx|cy" → PackedVector2Array
 var lamps: Dictionary = {}           ## 귀환 등불 id → 등불 노드
+var _inside := PackedByteArray()     ## 0.5m 칸: 걷는 모양(areas) 안이면 1 — map.inside_areas를 칸마다 부르지 않게(웹에서 느림)
+var _in_origin := Vector2.ZERO
+var _in_w := 0
+var _in_h := 0
+const IN_CELL := 0.5
 
 
 func build(m: MapDef, grid: NavGrid) -> void:
@@ -55,6 +60,7 @@ func build(m: MapDef, grid: NavGrid) -> void:
 		c.queue_free()
 	_batches.clear()
 	_taken.clear()
+	_build_inside()
 	_build_void()
 	if map.kind == "dungeon":
 		_build_dungeon_shell()
@@ -72,6 +78,28 @@ func build(m: MapDef, grid: NavGrid) -> void:
 
 
 # ------------------------------------------------------------------ 바닥
+
+func _build_inside() -> void:
+	var box := map.bounds.grow(DIST_MAX + 8.0)
+	_in_origin = box.position
+	_in_w = ceili(box.size.x / IN_CELL)
+	_in_h = ceili(box.size.y / IN_CELL)
+	_inside = PackedByteArray()
+	_inside.resize(_in_w * _in_h)
+	for a in map.areas:
+		var sp := a.spans(_in_origin, IN_CELL, 0.5, _in_w, _in_h)
+		for k in range(0, sp.size(), 3):
+			var row := sp[k] * _in_w
+			for x in range(sp[k + 1], sp[k + 2] + 1):
+				_inside[row + x] = 1
+
+
+## 걷는 모양(areas) 안인가(0.5m 칸 근사, 화면 꾸밈용).
+func _in_areas(p: Vector2) -> bool:
+	var x := floori((p.x - _in_origin.x) / IN_CELL)
+	var y := floori((p.y - _in_origin.y) / IN_CELL)
+	return x >= 0 and y >= 0 and x < _in_w and y < _in_h and _inside[y * _in_w + x] == 1
+
 
 func _build_void() -> void:
 	var mesh := PlaneMesh.new()
@@ -120,10 +148,11 @@ func _build_ground() -> void:
 		var x1 := clampi(ceili((s.bbox.end.x - org.x) / GROUND_CELL), 0, gw - 1)
 		var y0 := clampi(floori((s.bbox.position.y - org.y) / GROUND_CELL), 0, gh - 1)
 		var y1 := clampi(ceili((s.bbox.end.y - org.y) / GROUND_CELL), 0, gh - 1)
-		for y in range(y0, y1 + 1):
-			for x in range(x0, x1 + 1):
-				if s.contains(org + Vector2(x, y) * GROUND_CELL):
-					mk[y * gw + x] = 1.0
+		var sp := s.spans(org, GROUND_CELL, 0.0, gw, gh)   # 격자점이 모양 안인 칸(줄 구간)
+		for k in range(0, sp.size(), 3):
+			var row := sp[k] * gw
+			for x in range(sp[k + 1], sp[k + 2] + 1):
+				mk[row + x] = 1.0
 		var r := Rect2i(x0, y0, x1 - x0 + 1, y1 - y0 + 1)
 		spans[s.look] = r if not spans.has(s.look) else (spans[s.look] as Rect2i).merge(r)
 	var pad := GROUND_BLUR * 2 + 2
@@ -174,7 +203,7 @@ func _emit_ground(look_name: String, v: PackedFloat32Array, gw: int, span: Rect2
 		covered: PackedByteArray) -> void:
 	var y_off := float(LOOKS.get(look_name, 0.0))
 	var per_chunk := maxi(1, roundi(CHUNK / GROUND_CELL))
-	var tools: Dictionary = {}   ## "cx|cy|part" → SurfaceTool
+	var tools: Dictionary = {}   ## "cx|cy|part" → [정점 PackedVector3Array, 색 PackedColorArray] (SurfaceTool보다 몇 배 빠름)
 	for y in range(span.position.y, span.end.y - 1):
 		var x := span.position.x
 		while x < span.end.x - 1:
@@ -202,30 +231,36 @@ func _emit_ground(look_name: String, v: PackedFloat32Array, gw: int, span: Rect2
 			var p1 := org + Vector2(x_end, y + 1) * GROUND_CELL
 			var key := "%d|%d|%s" % [floori(p0.x / CHUNK), floori(p0.y / CHUNK), "solid" if solid else "edge"]
 			if not tools.has(key):
-				var st := SurfaceTool.new()
-				st.begin(Mesh.PRIMITIVE_TRIANGLES)
-				st.set_normal(Vector3.UP)
-				tools[key] = st
-			var t: SurfaceTool = tools[key]
+				tools[key] = [PackedVector3Array(), PackedColorArray()]
+			var vs: PackedVector3Array = tools[key][0]
+			var cs: PackedColorArray = tools[key][1]
 			# 위에서 볼 때 앞면(시계 방향)이 되게: p0 → (p1.x, p0.y) → p1, p0 → p1 → (p0.x, p1.y)
-			_vert(t, p0, y_off, a)
-			_vert(t, Vector2(p1.x, p0.y), y_off, b)
-			_vert(t, p1, y_off, c)
-			_vert(t, p0, y_off, a)
-			_vert(t, p1, y_off, c)
-			_vert(t, Vector2(p0.x, p1.y), y_off, d)
+			var v0 := Vector3(p0.x, y_off, p0.y)
+			var v1 := Vector3(p1.x, y_off, p0.y)
+			var v2 := Vector3(p1.x, y_off, p1.y)
+			var v3 := Vector3(p0.x, y_off, p1.y)
+			vs.append_array([v0, v1, v2, v0, v2, v3])
+			cs.append_array([Color(a, 0, 0), Color(b, 0, 0), Color(c, 0, 0), Color(a, 0, 0), Color(c, 0, 0), Color(d, 0, 0)])
+			tools[key][0] = vs   # 묶음 배열은 값으로 다뤄지므로 다시 넣는다
+			tools[key][1] = cs
 			x = x_end
 	for key: String in tools:
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		var verts: PackedVector3Array = tools[key][0]
+		var nrm := PackedVector3Array()
+		nrm.resize(verts.size())
+		nrm.fill(Vector3.UP)
+		arrays[Mesh.ARRAY_VERTEX] = verts
+		arrays[Mesh.ARRAY_NORMAL] = nrm
+		arrays[Mesh.ARRAY_COLOR] = tools[key][1]
+		var am := ArrayMesh.new()
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 		var mi := MeshInstance3D.new()
-		mi.mesh = (tools[key] as SurfaceTool).commit()
+		mi.mesh = am
 		mi.material_override = kit.ground(look_name, key.get_slice("|", 2))
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
-
-
-func _vert(st: SurfaceTool, p: Vector2, y: float, edge_value: float) -> void:
-	st.set_color(Color(edge_value, 0.0, 0.0))
-	st.add_vertex(Vector3(p.x, y, p.y))
 
 
 # ------------------------------------------------------------------ 가장자리 거리장
@@ -242,15 +277,27 @@ func _build_distance() -> void:
 	_dist.fill(INF)
 	_style = PackedByteArray()
 	_style.resize(_dist_w * _dist_h)
+	# 걷는 곳 칸 = 거리 0. 꾸밈 방식은 edge가 적힌 모양이 먼저(목록 앞 것), 없으면 0(rocks).
+	var edge_set := PackedByteArray()
+	edge_set.resize(_dist_w * _dist_h)
+	for a in map.areas:
+		var code := maxi(STYLES.find(a.edge), 0) if a.edge != "" else -1
+		var sp := a.spans(_dist_origin, DIST_CELL, 0.5, _dist_w, _dist_h)
+		for k in range(0, sp.size(), 3):
+			var row := sp[k] * _dist_w
+			for x in range(sp[k + 1], sp[k + 2] + 1):
+				var i := row + x
+				if edge_set[i] == 0:
+					if code >= 0:
+						_style[i] = code
+						edge_set[i] = 1
+					elif _dist[i] != 0.0:
+						_style[i] = 0
+				_dist[i] = 0.0
 	var queue: Array[int] = []
-	for y in _dist_h:
-		for x in _dist_w:
-			var p := _dist_origin + Vector2(x + 0.5, y + 0.5) * DIST_CELL
-			var st := _area_style(p)
-			if st >= 0:
-				_dist[y * _dist_w + x] = 0.0
-				_style[y * _dist_w + x] = st
-				queue.append(y * _dist_w + x)
+	for i in _dist.size():
+		if _dist[i] == 0.0:
+			queue.append(i)
 	var head := 0
 	var steps := [Vector3i(1, 0, 10), Vector3i(-1, 0, 10), Vector3i(0, 1, 10), Vector3i(0, -1, 10),
 		Vector3i(1, 1, 14), Vector3i(-1, 1, 14), Vector3i(1, -1, 14), Vector3i(-1, -1, 14)]
@@ -273,17 +320,6 @@ func _build_distance() -> void:
 				_dist[j] = nd
 				_style[j] = _style[i]   # 가장 가까운 걷는 곳의 꾸밈 방식을 함께 퍼뜨린다(보로노이 칠하기)
 				queue.append(j)
-
-
-## p가 걷는 곳 안이면 그 곳의 꾸밈 방식 번호(edge가 적힌 모양 우선), 밖이면 -1.
-func _area_style(p: Vector2) -> int:
-	var found := -1
-	for a in map.areas:
-		if a.contains(p):
-			if a.edge != "":
-				return maxi(STYLES.find(a.edge), 0)
-			found = 0
-	return found
 
 
 ## 칸 p의 꾸밈 방식 이름.
@@ -340,7 +376,7 @@ func _dist_at(p: Vector2) -> float:
 func _occludes(p: Vector2, reach: float) -> bool:
 	var d := 1.5
 	while d <= reach:
-		if map.inside_areas(p - cam_dir * d):
+		if _in_areas(p - cam_dir * d):
 			return true
 		d += 1.5
 	return false
@@ -360,7 +396,7 @@ func _build_edges() -> void:
 		while x < box.end.x:
 			var p := Vector2(x + _vr.randf_range(-0.4, 0.4), y + _vr.randf_range(-0.4, 0.4))
 			var d := _dist_at(p)
-			if d > 0.2 and d < 2.6 and not map.inside_areas(p):
+			if d > 0.2 and d < 2.6 and not _in_areas(p):
 				_edge_band(p, d, _style_at(p), _occludes(p, 6.0))
 			x += step
 		y += step
@@ -672,9 +708,9 @@ func _palisade_run(b: MapShape, h: float) -> void:
 	var length := a.distance_to(c)
 	var dir := (c - a) / length
 	var nrm := dir.orthogonal()
-	if map.inside_areas(mid - nrm * 4.0) and not map.inside_areas(mid + nrm * 4.0):
+	if _in_areas(mid - nrm * 4.0) and not _in_areas(mid + nrm * 4.0):
 		nrm = -nrm
-	elif not map.inside_areas(mid + nrm * 4.0) and not map.inside_areas(mid - nrm * 4.0):
+	elif not _in_areas(mid + nrm * 4.0) and not _in_areas(mid - nrm * 4.0):
 		nrm = -nrm if nrm.dot(map.bounds.get_center() - mid) < 0.0 else nrm   # 꺾인 끝 칸: 지도 가운데 쪽
 	var yaw := atan2(nrm.x, nrm.y)   # 모델 앞(+z) → 지도 (sin yaw, cos yaw)
 	var n := maxi(1, roundi(length / 4.0))

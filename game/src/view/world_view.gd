@@ -6,7 +6,8 @@ extends Node3D
 var world: World
 var map_view: MapView                  ## 지금 지도의 그림
 var _views: Dictionary = {}            ## 지도 id → MapView (불러오는 화면에서 전부 미리 짓는다)
-var warm_count := 0                    ## 미리 그린 재질 조합 수(측정용)
+var warm_count := 0                    ## 마지막으로 미리 그린 셰이더 조합 수(측정용)
+var _warm_seen: Dictionary = {}        ## 그래픽 단계 → 이미 미리 그린 조합 키(ShaderWarmup.seen)
 var player_view: ActorView
 var _target_marker: MeshInstance3D
 var _env: Environment
@@ -31,31 +32,43 @@ func setup(w: World) -> void:
 	apply_graphics()
 
 
-## 불러오는 화면: 모든 지도의 걷기 격자·3D 그림·미니맵 그림을 미리 짓는다(지도가 바뀌는 순간 멈춤 없음).
-## 한 지도마다 한 프레임 쉬어 브라우저가 '응답 없음'이 되지 않게 한다. progress(0~1, 글).
+## 불러오는 화면: 시작 지도의 3D 그림 + 모든 지도의 미니맵 그림을 짓는다. progress(0~1, 글).
+## g1.1.10: 던전은 처음 들어갈 때 짓는다(불러오기 시간을 시작 지도만큼으로 — 디아블로·POE도 던전 입구에서 불러오기 화면).
 func prepare_maps(ids: Array, minimap: Minimap, progress: Callable) -> void:
-	var cell := world.data.num("world.nav_cell")
-	var clear := world.data.num("world.clearance")
-	for i in ids.size():
-		var id := str(ids[i])
-		progress.call(float(i) / float(ids.size()), "지도 %d/%d" % [i + 1, ids.size()])
-		await get_tree().process_frame
-		var m := world.data.map(id)
-		var nav := NavGrid.for_map(m, cell, clear)
-		var mv := _new_map_view()
-		mv.visible = false
-		add_child(mv)
-		mv.build(m, nav)
-		_views[id] = mv
-		minimap.prebuild(m)
-	progress.call(1.0, "지도 %d/%d" % [ids.size(), ids.size()])
+	progress.call(0.0, "지도")
+	await get_tree().process_frame
+	build_map(world.map.id)
+	for id: Variant in ids:
+		minimap.prebuild(world.data.map(str(id)))
+	progress.call(1.0, "지도")
 	_rebuild_map()
 
 
-## 불러오는 화면: 게임에 나오는 재질 조합을 미리 그려 셰이더를 컴파일해 둔다(걷다가·들어가다가 멈춤 없음).
+## 아직 짓지 않은 지도면 3D 그림을 짓는다(보이지 않게). 이미 있으면 아무것도 안 한다.
+func build_map(id: String) -> void:
+	if _views.has(id):
+		return
+	var m := world.data.map(id)
+	var nav := NavGrid.for_map(m, world.data.num("world.nav_cell"), world.data.num("world.clearance"))
+	var mv := _new_map_view()
+	mv.visible = false
+	add_child(mv)
+	mv.build(m, nav)
+	_views[id] = mv
+
+
+func has_map(id: String) -> bool:
+	return _views.has(id)
+
+
+## 불러오는 화면: 게임에 나오는 셰이더 조합을 미리 그려 컴파일해 둔다(걷다가·들어가다가 멈춤 없음).
+## 그래픽 단계마다 이미 그린 조합을 기억한다 → 던전을 새로 지은 뒤 부르면 새 조합만 그린다.
 func warmup(progress: Callable) -> void:
 	var w := ShaderWarmup.new()
 	add_child(w)
+	if not _warm_seen.has(graphics.level):
+		_warm_seen[graphics.level] = {}
+	w.seen = _warm_seen[graphics.level]
 	var roots: Array[Node] = []
 	for v: MapView in _views.values():
 		roots.append(v)
@@ -152,12 +165,7 @@ func _rebuild_map() -> void:
 	if _built_map == world.map.id:
 		return
 	_built_map = world.map.id
-	if not _views.has(world.map.id):
-		# 미리 짓지 않은 지도(시험 등): 그 자리에서 짓는다
-		var mv := _new_map_view()
-		add_child(mv)
-		mv.build(world.map, world.nav)
-		_views[world.map.id] = mv
+	build_map(world.map.id)   # 보통은 main이 불러오는 화면 뒤에서 먼저 지어 둔다(없으면 그 자리에서)
 	for id: String in _views:
 		(_views[id] as MapView).visible = id == world.map.id
 	map_view = _views[world.map.id]

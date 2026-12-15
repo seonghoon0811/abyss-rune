@@ -63,9 +63,9 @@ func _run() -> void:
 	world.load_map("dungeon_01")
 	await _frames(4)
 	var waited := 0
-	while world.map.id != "dungeon_01" and waited < 300:
+	while (world.map.id != "dungeon_01" or not bool(_main.get("playing"))) and waited < 600:
 		await _frames(1)
-		waited += 1
+		waited += 1   # 던전은 처음 들어갈 때 불러오는 화면 뒤에서 짓는다(g1.1.10)
 	# 던전은 판 시드로 지어지므로 좌표 대신 방 위치(구역 모양 가운데)를 찾아 선다
 	var dm := world.map
 	await _place(dm.spawn, dm.spawn + Vector2(0, -10))

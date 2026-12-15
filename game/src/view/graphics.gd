@@ -61,6 +61,42 @@ func label() -> String:
 	return "그래픽 " + str(LEVELS[level])
 
 
+## 실제로 그림을 그리는 장치 이름. 웹은 브라우저가 WebGL 뒤에 숨긴 진짜 이름을 따로 묻는다(WEBGL_debug_renderer_info).
+## 예: "ANGLE (NVIDIA, NVIDIA GeForce GTX 1660 SUPER Direct3D11 ...)" / 소프트웨어면 "SwiftShader"·"llvmpipe"·"Basic Render".
+static func adapter() -> String:
+	var name := RenderingServer.get_video_adapter_name()
+	if OS.has_feature("web"):
+		var js := "(function(){try{var c=document.createElement('canvas');var gl=c.getContext('webgl2');" \
+			+ "if(!gl)return 'WebGL2 없음';var e=gl.getExtension('WEBGL_debug_renderer_info');" \
+			+ "var r=e?gl.getParameter(e.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER);" \
+			+ "var l=gl.getExtension('WEBGL_lose_context');if(l)l.loseContext();return String(r);}catch(x){return '';}})()"
+		var r: Variant = JavaScriptBridge.eval(js, true)
+		if r != null and str(r) != "":
+			name = str(r)
+	return name
+
+
+## 그래픽 카드 없이 CPU로 그리고 있나(브라우저 하드웨어 가속 꺼짐 등). 이러면 fps·불러오기가 몇 배 느리다.
+static func is_software(adapter_name: String) -> bool:
+	var a := adapter_name.to_lower()
+	for k: String in ["swiftshader", "llvmpipe", "softpipe", "basic render", "microsoft basic", "software"]:
+		if a.contains(k):
+			return true
+	return false
+
+
+## 장치 이름을 짧게: "ANGLE (NVIDIA, NVIDIA GeForce GTX 1660 SUPER Direct3D11 vs_5_0 ps_5_0, D3D11)" → "NVIDIA GeForce GTX 1660 SUPER"
+static func short_adapter(adapter_name: String) -> String:
+	var a := adapter_name
+	if a.begins_with("ANGLE (") and a.count(",") >= 2:
+		a = a.substr(7).split(",")[1].strip_edges()
+		for cut: String in [" Direct3D", " (0x", " vs_", " OpenGL"]:
+			var i := a.find(cut)
+			if i > 0:
+				a = a.substr(0, i)
+	return a.strip_edges().left(48)
+
+
 ## fps 옆에 붙이는 설정 요약(성훈 님 화면 캡처만 보고도 조건을 알 수 있게): "중 · 3D 1459×697"
 func info(viewport: Viewport) -> String:
 	var win := DisplayServer.window_get_size()

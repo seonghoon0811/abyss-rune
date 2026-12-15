@@ -19,11 +19,14 @@ signal ready_to_play
 var auto_graphics := true   ## 시험 도구는 끈다(소프트웨어 그리기라 fps가 늘 낮아 단계가 바뀌면 비교가 안 됨)
 var _auto_time := -1.0   ## 자동 그래픽 낮춤용 측정(-1 = 측정 안 함)
 var _auto_frames := 0
+var _boot_ms := 0   ## 불러오기 단계별 시간(콘솔 [boot] 줄 — 웹은 브라우저 개발자 도구 콘솔에 찍힌다)
 
 
 func _ready() -> void:
 	loading = LoadingScreen.new()
 	add_child(loading)
+	# 프레임 시간 나눠 보기(HUD 오른쪽 위): 그리기 준비(CPU)·GPU 시간을 엔진이 재게 한다
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	loading.set_progress(0.0, "데이터")
 	_boot()
 
@@ -32,6 +35,7 @@ func _ready() -> void:
 func _boot() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
+	_mark("엔진 시작~첫 화면")
 	data = GameData.load_default()
 	if not data.ok():
 		_show_fatal("데이터 검사 실패\n" + data.describe_problems())
@@ -59,6 +63,9 @@ func _boot() -> void:
 	add_child(hud)
 	hud.setup(str(data.balance["version"]), STAGE_LABEL, world)
 	hud.info = view.graphics.info(get_viewport())
+	var adapter := Graphics.adapter()
+	hud.set_adapter(adapter)
+	print("[boot] 그리는 장치: ", adapter)
 	get_viewport().size_changed.connect(func() -> void:
 		view.fit_render_scale()
 		hud.info = view.graphics.info(get_viewport()))
@@ -67,15 +74,25 @@ func _boot() -> void:
 	add_child(probe)
 	probe.setup(self)
 
+	_mark("데이터·세계·화면 준비")
 	var ids: Array = data.section("world").get("maps", [world.map.id])
 	await view.prepare_maps(ids, hud.minimap, func(f: float, t: String) -> void: loading.set_progress(f * 0.35, t))
+	_mark("지도 짓기")
 	rig.follow(view.focus_point(), 1.0)
 	await view.warmup(func(f: float, t: String) -> void: loading.set_progress(0.35 + f * 0.65, t))
+	_mark("셰이더 미리 그리기 %d" % view.warm_count)
 	clock.advance(0.0)
 	playing = true
 	ready_to_play.emit()
 	await loading.finish()
 	_auto_time = 0.0 if auto_graphics and not view.graphics.chosen else -1.0
+
+
+## 불러오기 단계 시간을 콘솔에 남긴다(엔진 시작부터 잰 시각 + 이 단계 걸린 시간).
+func _mark(label: String) -> void:
+	var now := Time.get_ticks_msec()
+	print("[boot] %6d ms (+%5d) %s" % [now, now - _boot_ms, label])
+	_boot_ms = now
 
 
 func _process(delta: float) -> void:
@@ -84,6 +101,7 @@ func _process(delta: float) -> void:
 	if not playing:
 		view.render(1.0)
 		return
+	var t0 := Time.get_ticks_usec()
 	var cmd := router.sample()
 	var steps := clock.advance(delta)
 	for i in steps:
@@ -93,12 +111,45 @@ func _process(delta: float) -> void:
 		router.consume()
 	var events := world.events.drain()
 	if not events.is_empty():
+		var unbuilt := _unbuilt_map(events)
+		if unbuilt != "":
+			_enter_new_map(unbuilt, events)   # 처음 가는 지도: 불러오는 화면 뒤에서 짓고 이어서 진행
+			return
 		view.on_events(events)
 		hud.on_events(events)
 	view.render(clock.alpha)
 	rig.follow(view.focus_point(), delta)
 	hud.tick(delta)
 	_auto_check(delta)
+	hud.add_script_time(Time.get_ticks_usec() - t0)
+
+
+## 소식 중 아직 3D 그림이 없는 지도로 바뀐 것이 있으면 그 id.
+func _unbuilt_map(events: Array[Dictionary]) -> String:
+	for e in events:
+		if e["kind"] == &"map_loaded" and not view.has_map(str(e["id"])):
+			return str(e["id"])
+	return ""
+
+
+## 처음 들어가는 지도(던전 등): 불러오는 화면을 띄운 뒤 짓고 → 새 셰이더 조합만 미리 그리고 → 이어서 진행.
+## 규칙 세계는 그동안 멈춰 있다(playing = false).
+func _enter_new_map(id: String, events: Array[Dictionary]) -> void:
+	playing = false
+	loading.show_now(world.map.name)
+	_mark("지도 바뀜 → %s" % id)
+	await get_tree().process_frame
+	await RenderingServer.frame_post_draw   # 불러오는 화면이 실제로 그려진 다음 짓는다
+	view.build_map(id)
+	view.on_events(events)
+	hud.on_events(events)
+	_mark("지도 짓기 %s" % id)
+	rig.follow(view.focus_point(), 1.0)
+	await view.warmup(func(f: float, t: String) -> void: loading.set_progress(f, t))
+	_mark("셰이더 미리 그리기 %d" % view.warm_count)
+	clock.advance(0.0)
+	playing = true
+	await loading.finish()
 
 
 ## 시작 뒤 몇 초 평균 fps가 낮으면 그래픽을 한 단계 내린다(사람이 F4로 고른 적이 없을 때만).

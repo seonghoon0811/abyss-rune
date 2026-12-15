@@ -101,6 +101,91 @@ func contains(p: Vector2) -> bool:
 	return false
 
 
+## 격자 칸 채우기용: 모양 안에 드는 칸을 줄 단위 구간 [y, x0, x1, y, x0, x1, ...]으로 돌려준다(x1 포함).
+## 칸 (x, y)의 견본점 = origin + (Vector2(x, y) + off) * cell (칸 가운데면 off = 0.5, 격자점이면 0).
+## contains()를 칸마다 부르면 길(path)은 칸 수 × 마디 수만큼 계산해서 느리다(웹에서 지도 짓기 수 초) →
+## 줄마다 모양과 가로줄이 만나는 구간을 바로 구한다. 길은 마디마다(양 끝 원 + 가운데 띠) 따로, 겹쳐도 된다.
+const EPS := 1e-4   ## 칸 단위 허용 오차
+
+
+func spans(origin: Vector2, cell: float, off: float, w: int, h: int) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	if kind == Kind.PATH:
+		for i in pts.size() - 1:
+			_capsule_spans(pts[i], pts[i + 1], origin, cell, off, w, h, out)
+		if pts.size() == 1:
+			_capsule_spans(pts[0], pts[0], origin, cell, off, w, h, out)
+		return out
+	var y0 := maxi(ceili((bbox.position.y - origin.y) / cell - off - EPS), 0)
+	var y1 := mini(floori((bbox.end.y - origin.y) / cell - off + EPS), h - 1)
+	if kind == Kind.RECT:
+		y1 = mini(ceili((bbox.end.y - origin.y) / cell - off) - 1, h - 1)   # 사각형은 끝 경계 제외(Rect2.has_point와 같게)
+	for y in range(y0, y1 + 1):
+		var py := origin.y + (float(y) + off) * cell
+		match kind:
+			Kind.CIRCLE:
+				var dy := py - center.y
+				if dy * dy <= r * r:
+					var hx := sqrt(r * r - dy * dy)
+					_span(out, y, center.x - hx, center.x + hx, origin.x, cell, off, w)
+			Kind.RECT:
+				_span(out, y, rmin.x, rmax.x - EPS * 2.0 * cell, origin.x, cell, off, w)
+			Kind.POLY:
+				var xs := PackedFloat32Array()
+				var n := pts.size()
+				for i in n:
+					var a := pts[i]
+					var b := pts[(i + 1) % n]
+					if (a.y > py) != (b.y > py):
+						xs.append(a.x + (py - a.y) * (b.x - a.x) / (b.y - a.y))
+				xs.sort()
+				for k in range(0, xs.size() - 1, 2):
+					_span(out, y, xs[k], xs[k + 1], origin.x, cell, off, w)
+	return out
+
+
+## 마디 a-b를 폭 half_w로 감싼 캡슐(볼록): 줄마다 양 끝 원·가운데 띠(사각형)와 만나는 구간의 합 = 최소~최대.
+func _capsule_spans(a: Vector2, b: Vector2, origin: Vector2, cell: float, off: float, w: int, h: int, out: PackedInt32Array) -> void:
+	var hw := half_w
+	var lo := Vector2(minf(a.x, b.x), minf(a.y, b.y)) - Vector2(hw, hw)
+	var hi := Vector2(maxf(a.x, b.x), maxf(a.y, b.y)) + Vector2(hw, hw)
+	var y0 := maxi(ceili((lo.y - origin.y) / cell - off - EPS), 0)
+	var y1 := mini(floori((hi.y - origin.y) / cell - off + EPS), h - 1)
+	var d := b - a
+	var nrm := Vector2(-d.y, d.x).normalized() * hw if d.length_squared() > 1e-12 else Vector2.ZERO
+	var quad := PackedVector2Array([a + nrm, b + nrm, b - nrm, a - nrm])
+	for y in range(y0, y1 + 1):
+		var py := origin.y + (float(y) + off) * cell
+		var xa := INF
+		var xb := -INF
+		for c: Vector2 in [a, b]:
+			var dy := py - c.y
+			if dy * dy <= hw * hw:
+				var hx := sqrt(hw * hw - dy * dy)
+				xa = minf(xa, c.x - hx)
+				xb = maxf(xb, c.x + hx)
+		if nrm != Vector2.ZERO:
+			for i in 4:
+				var p := quad[i]
+				var q := quad[(i + 1) % 4]
+				if (p.y > py) != (q.y > py):
+					var x := p.x + (py - p.y) * (q.x - p.x) / (q.y - p.y)
+					xa = minf(xa, x)
+					xb = maxf(xb, x)
+		if xa <= xb:
+			_span(out, y, xa, xb, origin.x, cell, off, w)
+
+
+static func _span(out: PackedInt32Array, y: int, xa: float, xb: float, ox: float, cell: float, off: float, w: int) -> void:
+	# 경계에 딱 걸친 칸은 안으로 친다(contains의 <=와 같게, 소수 계산 오차 흡수)
+	var x0 := maxi(ceili((xa - ox) / cell - off - EPS), 0)
+	var x1 := mini(floori((xb - ox) / cell - off + EPS), w - 1)
+	if x0 <= x1:
+		out.append(y)
+		out.append(x0)
+		out.append(x1)
+
+
 static func _vec(v: Variant, where: String, errors: PackedStringArray) -> Vector2:
 	if v is Array and (v as Array).size() == 2:
 		var a: Array = v

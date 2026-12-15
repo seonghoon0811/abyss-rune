@@ -46,8 +46,12 @@ func _run() -> void:
 		while world.player.pos.distance_to(p) > 1.5 and guard < 900:
 			await process_frame
 			guard += 1
-	_label = "던전 들어감"
+	_label = "던전 불러오기"
 	world.load_map("dungeon_01")
+	await _frames(3)
+	while not bool(_main.get("playing")):   # 처음 들어가는 지도는 불러오는 화면 뒤에서 짓는다(g1.1.10)
+		await process_frame
+	_label = "던전 들어감"
 	await _frames(3)
 	_label = "던전 걷기"
 	var first := world.map.spawn
@@ -85,6 +89,8 @@ func _report() -> void:
 	print("프레임 %d개 · 가운데 %.1f ms · 95%% %.1f ms · 최대 %.1f ms" % [_times.size(), med, p95, sorted[-1]])
 	var spikes := 0
 	for i in _times.size():
+		if _labels[i] == "던전 불러오기":
+			continue   # 불러오는 화면이 가린 동안은 멈춰도 보이지 않는다
 		if _times[i] > maxf(med * 2.5, med + 40.0):
 			spikes += 1
 			print("  튐 %6.1f ms  (%s, %d번째)" % [_times[i], _labels[i], i])

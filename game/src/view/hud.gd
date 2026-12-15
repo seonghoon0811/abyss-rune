@@ -6,11 +6,18 @@ var _title := Label.new()
 var _fps := Label.new()
 var _banner := Label.new()
 var _banner_pri := 0
+var _script_us := 0      ## 0.5초 동안 우리 스크립트(main._process 전체)에 쓴 시간 합(µs)
+var cpu_ms := 0.0        ## 마지막 0.5초 평균: 우리 스크립트 / 그리기 준비(CPU) / GPU (ms) — 시험 도구도 읽는다
+var draw_ms := 0.0
+var gpu_ms := 0.0
+var draws := 0           ## 마지막 프레임 그리기 호출 수(웹은 호출마다 브라우저 비용이 커서 fps를 좌우한다)
 var _banner_t: float = 0.0
 var minimap: Minimap
 var _fps_time: float = 0.0
 var _fps_frames: int = 0
 var _fps_low: float = 999.0
+var gpu := ""    ## 그리는 장치 짧은 이름(Graphics.short_adapter)
+var _warn := Label.new()
 var info := ""   ## fps 옆 설정 요약(그래픽 단계·3D 해상도). main이 그래픽을 바꿀 때 채운다
 
 
@@ -24,7 +31,7 @@ func setup(version: String, stage: String, world: World) -> void:
 
 	_fps.anchor_left = 1.0
 	_fps.anchor_right = 1.0
-	_fps.offset_left = -420
+	_fps.offset_left = -560
 	_fps.offset_right = -16
 	_fps.offset_top = 10
 	_fps.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -47,6 +54,24 @@ func setup(version: String, stage: String, world: World) -> void:
 	_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_banner.modulate.a = 0.0
 	add_child(_banner)
+
+	# 소프트웨어 그리기 경고(그래픽 카드를 안 쓰면 fps·불러오기가 몇 배 느리다) — set_adapter가 켠다
+	_warn.anchor_left = 0.5
+	_warn.anchor_right = 0.5
+	_warn.anchor_top = 1.0
+	_warn.anchor_bottom = 1.0
+	_warn.offset_left = -480
+	_warn.offset_right = 480
+	_warn.offset_top = -120
+	_warn.offset_bottom = -60
+	_warn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_warn.add_theme_font_size_override("font_size", 17)
+	_warn.add_theme_color_override("font_color", Color(1.0, 0.5, 0.42))
+	_warn.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	_warn.add_theme_constant_override("outline_size", 5)
+	_warn.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_warn.visible = false
+	add_child(_warn)
 
 	minimap = Minimap.new()
 	add_child(minimap)
@@ -74,6 +99,18 @@ func show_banner(text: String, priority: int = 0) -> void:
 	_banner_pri = priority
 
 
+## 그리는 장치 이름을 받아 fps 줄에 붙이고, 소프트웨어 그리기면 경고를 띄운다.
+func set_adapter(full_name: String) -> void:
+	gpu = Graphics.short_adapter(full_name)
+	if Graphics.is_software(full_name):
+		_warn.text = "그래픽 카드 미사용 · 소프트웨어 그리기(%s)\n크롬 설정 › 시스템 › 가능한 경우 그래픽 가속 사용 · 켬 → 크롬 다시 시작" % gpu
+		_warn.visible = true
+
+
+func add_script_time(us: int) -> void:
+	_script_us += us
+
+
 func toggle_fps() -> void:
 	_fps.visible = not _fps.visible
 
@@ -91,7 +128,16 @@ func tick(delta: float) -> void:
 	if _fps_time < 0.5:
 		return
 	var avg := float(_fps_frames) / _fps_time
-	_fps.text = "%d fps · 최저 %d%s" % [roundi(avg), roundi(_fps_low), ("  ·  " + info) if info != "" else ""]
+	var vp := get_viewport().get_viewport_rid()
+	cpu_ms = float(_script_us) / 1000.0 / float(_fps_frames)
+	draw_ms = RenderingServer.viewport_get_measured_render_time_cpu(vp) + RenderingServer.get_frame_setup_time_cpu()
+	gpu_ms = RenderingServer.viewport_get_measured_render_time_gpu(vp)
+	_script_us = 0
+	# 프레임 시간 나눔: 스크립트(규칙·화면 갱신) · 그리기 준비(CPU) · GPU. GPU가 0이면 브라우저가 GPU 시간 재기를 막은 것
+	draws = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+	var split := "프레임 %.1fms = 스크립트 %.1f · 그리기 준비 %.1f · GPU %s · 호출 %d" % [
+		1000.0 / maxf(avg, 1.0), cpu_ms, draw_ms, ("%.1f" % gpu_ms) if gpu_ms > 0.0 else "-", draws]
+	_fps.text = "%d fps · 최저 %d%s\n%s\n%s" % [roundi(avg), roundi(_fps_low), ("  ·  " + info) if info != "" else "", split, gpu]
 	var col := Color(0.6, 0.85, 0.6)
 	if avg < 40.0:
 		col = Color(0.95, 0.4, 0.35)

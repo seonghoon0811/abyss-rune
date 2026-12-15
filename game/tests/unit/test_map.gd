@@ -172,3 +172,38 @@ func test_lamp_lights_on_approach() -> void:
 	w.load_map("dungeon_01")
 	w.load_map("field_01")
 	check(w.is_lamp_lit(id), "던전에 다녀와도 켜져 있음")
+
+
+## 칸 채우기 빠른 길(MapShape.spans)이 칸마다 contains()로 잰 것과 같은 칸을 고르나(g1.1.10).
+## 모양 경계에 딱 걸친 칸은 계산 순서 차이로 갈릴 수 있어 0.3%까지 허용한다.
+func test_shape_spans_match_contains() -> void:
+	var errs := PackedStringArray()
+	var shapes: Array[MapShape] = [
+		MapShape.parse({"id": "원", "shape": "circle", "c": [3.3, -2.1], "r": 7.4}, "원", errs),
+		MapShape.parse({"id": "사각형", "shape": "rect", "min": [-6.2, -4.0], "max": [5.5, 9.1]}, "사각형", errs),
+		MapShape.parse({"id": "오목", "shape": "poly", "pts": [[-9, -8], [8, -9], [2, -1], [9, 8], [-7, 6], [-2, 0]]}, "오목 다각형", errs),
+		MapShape.parse({"id": "길", "shape": "path", "pts": [[-12, -10], [-3, 2], [6, -4], [11, 9]], "w": 3.6}, "길", errs),
+	]
+	eq(errs.size(), 0, "시험 모양 읽기: " + ", ".join(errs))
+	var origin := Vector2(-15.0, -14.0)
+	for cell: float in [0.5, 1.0]:
+		for off: float in [0.0, 0.5]:
+			var w := int(30.0 / cell)
+			var h := int(30.0 / cell)
+			for s in shapes:
+				var fast := PackedByteArray()
+				fast.resize(w * h)
+				var sp := s.spans(origin, cell, off, w, h)
+				for k in range(0, sp.size(), 3):
+					for x in range(sp[k + 1], sp[k + 2] + 1):
+						fast[sp[k] * w + x] = 1
+				var diff := 0
+				var inside := 0
+				for y in h:
+					for x in w:
+						var slow := 1 if s.contains(origin + (Vector2(x, y) + Vector2(off, off)) * cell) else 0
+						inside += slow
+						if slow != fast[y * w + x]:
+							diff += 1
+				check(inside > 20, "%s: 안쪽 칸이 있음" % s.id)
+				check(diff <= ceili(w * h * 0.003), "%s 칸 %.1f·견본 %.1f: 다른 칸 %d개" % [s.id, cell, off, diff])

@@ -224,12 +224,11 @@ func _ok(x: int, y: int) -> bool:
 
 
 func _raster(s: MapShape, value: int) -> void:
-	var c0 := cell_of(s.bbox.position)
-	var c1 := cell_of(s.bbox.end)
-	for y in range(maxi(c0.y, 0), mini(c1.y + 1, h)):
-		for x in range(maxi(c0.x, 0), mini(c1.x + 1, w)):
-			if s.contains(center_of(Vector2i(x, y))):
-				raw[y * w + x] = value
+	var sp := s.spans(origin, cell, 0.5, w, h)   # 칸 가운데가 모양 안인 칸(줄 구간)
+	for k in range(0, sp.size(), 3):
+		var row := sp[k] * w
+		for x in range(sp[k + 1], sp[k + 2] + 1):
+			raw[row + x] = value
 
 
 func _erode() -> void:

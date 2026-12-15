@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+<title>$GODOT_PROJECT_NAME</title>
+<!-- 심연의 룬 웹 시험판 껍데기(g1.1.10). Godot 기본 껍데기의 로고·회색 막대 대신 게임 불러오는 화면과 같은 모습으로
+     내려받는 양(MB)을 보여 주고, 브라우저가 그래픽 카드를 안 쓰면(소프트웨어 그리기) 시작 전에 바로 알린다. -->
+<style>
+html, body, #canvas { margin: 0; padding: 0; border: 0; }
+body { background: #040404; color: #9a8f80; overflow: hidden; touch-action: none;
+  font-family: "Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; }
+#canvas { display: block; }
+#canvas:focus { outline: none; }
+#boot { position: absolute; inset: 0; background: #040404; }
+#boot-title { position: absolute; left: 0; right: 0; top: calc(50% - 82px); text-align: center;
+  font-size: 40px; font-weight: 700; color: #dbbd80; letter-spacing: 2px; }
+#boot-bar { position: absolute; left: calc(50% - 210px); width: 420px; top: 50%; height: 4px; background: #1f1c19; }
+#boot-fill { width: 0; height: 100%; background: #dc9952; transition: width 0.2s linear; }
+#boot-info { position: absolute; left: 0; right: 0; top: calc(50% + 14px); text-align: center; font-size: 15px; }
+#boot-warn { position: absolute; left: 0; right: 0; top: calc(50% + 52px); text-align: center; font-size: 15px;
+  color: #ff8068; line-height: 1.6; display: none; }
+</style>
+$GODOT_HEAD_INCLUDE
+</head>
+<body>
+<canvas id="canvas">Canvas 미지원 브라우저</canvas>
+<noscript>JavaScript 꺼짐</noscript>
+<div id="boot">
+  <div id="boot-title">심연의 룬</div>
+  <div id="boot-bar"><div id="boot-fill"></div></div>
+  <div id="boot-info">내려받기 준비</div>
+  <div id="boot-warn"></div>
+</div>
+<script src="$GODOT_URL"></script>
+<script>
+const GODOT_CONFIG = $GODOT_CONFIG;
+const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
+const engine = new Engine(GODOT_CONFIG);
+
+(function () {
+  const boot = document.getElementById('boot');
+  const fill = document.getElementById('boot-fill');
+  const info = document.getElementById('boot-info');
+  const warn = document.getElementById('boot-warn');
+  const t0 = performance.now();
+  const mb = (b) => (b / 1048576).toFixed(0);
+
+  // 그래픽 카드를 쓰는지: 소프트웨어 그리기(SwiftShader·WARP 등)면 불러오기·fps가 몇 배 느리다 → 시작 전에 알린다
+  try {
+    const gl = document.createElement('canvas').getContext('webgl2');
+    if (!gl) {
+      warn.textContent = 'WebGL2 미지원 · 크롬·엣지 최신판 필요';
+      warn.style.display = 'block';
+    } else {
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      const name = String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+      console.log('[boot] 그리는 장치(껍데기): ' + name);
+      if (/swiftshader|llvmpipe|basic render|software/i.test(name)) {
+        warn.innerHTML = '그래픽 카드 미사용 · 소프트웨어 그리기<br>크롬 설정 › 시스템 › 가능한 경우 그래픽 가속 사용 · 켬 → 크롬 다시 시작';
+        warn.style.display = 'block';
+      }
+      const lose = gl.getExtension('WEBGL_lose_context');
+      if (lose) lose.loseContext();
+    }
+  } catch (e) { /* 검사 실패는 무시 */ }
+
+  function fail(err) {
+    console.error(err);
+    info.textContent = '시작 실패 · ' + (err && err.message ? err.message : String(err));
+    info.style.color = '#ff8068';
+  }
+
+  const missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
+  if (missing.length !== 0) {
+    fail(new Error('브라우저 기능 부족 · ' + missing.join(' · ')));
+    return;
+  }
+  engine.startGame({
+    onProgress: function (current, total) {
+      if (current > 0 && total > 0) {
+        fill.style.width = (100 * current / total).toFixed(1) + '%';
+        info.textContent = current < total ? `내려받기 ${mb(current)} / ${mb(total)} MB` : '엔진 시작';
+      }
+    },
+  }).then(() => {
+    console.log('[boot] 내려받기·엔진 시작 ' + ((performance.now() - t0) / 1000).toFixed(1) + '초');
+    boot.remove();
+  }, fail);
+}());
+</script>
+</body>
+</html>

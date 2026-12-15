@@ -38,18 +38,15 @@ func bake(m: MapDef, cell_size: float, blur: int, heights: Dictionary) -> void:
 			looks.append(s.look)
 			li = looks.size() - 1
 		var lh := float(heights.get(s.look, 0.0))
-		var x0 := clampi(floori((s.bbox.position.x - origin.x) / cell), 0, w - 1)
-		var x1 := clampi(ceili((s.bbox.end.x - origin.x) / cell), 0, w - 1)
-		var y0 := clampi(floori((s.bbox.position.y - origin.y) / cell), 0, h - 1)
-		var y1 := clampi(ceili((s.bbox.end.y - origin.y) / cell), 0, h - 1)
-		for y in range(y0, y1 + 1):
-			for x in range(x0, x1 + 1):
-				if s.contains(origin + Vector2(x, y) * cell):
-					var i := y * w + x
-					v[i] = 1.0
-					if lh > best[i]:
-						best[i] = lh
-						look[i] = li
+		var sp := s.spans(origin, cell, 0.0, w, h)   # 격자점이 모양 안인 칸(줄 구간)
+		for k in range(0, sp.size(), 3):
+			var row := sp[k] * w
+			for x in range(sp[k + 1], sp[k + 2] + 1):
+				var i := row + x
+				v[i] = 1.0
+				if lh > best[i]:
+					best[i] = lh
+					look[i] = li
 	for _pass in 2:
 		_box_blur(blur)
 

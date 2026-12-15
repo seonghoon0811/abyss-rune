@@ -39,8 +39,8 @@ func setup(w: World, reveal: float) -> void:
 	anchor_right = 1.0
 	offset_left = -SIZE.x - 16
 	offset_right = -16
-	offset_top = 40
-	offset_bottom = 40 + SIZE.y
+	offset_top = 78   # fps 세 줄(시간 나눔·그리는 장치) 아래
+	offset_bottom = 78 + SIZE.y
 	rebuild()
 
 
@@ -59,19 +59,15 @@ func prebuild(m: MapDef) -> void:
 		return _rank(a.look) < _rank(b.look))
 	for s: MapShape in order:
 		var col: Color = LOOK_COL.get(s.look, Color(0.4, 0.4, 0.4))
-		var r0 := Vector2i((s.bbox.position - origin).floor())
-		var r1 := Vector2i((s.bbox.end - origin).ceil())
-		for y in range(maxi(r0.y, 0), mini(r1.y + 1, hpx)):
-			for x in range(maxi(r0.x, 0), mini(r1.x + 1, wpx)):
-				if s.contains(origin + Vector2(x + 0.5, y + 0.5)):
-					base.set_pixel(x, y, col)
+		var sp := s.spans(origin, 1.0, 0.5, wpx, hpx)   # 1화소 = 1m, 화소 가운데가 모양 안인 줄 구간
+		for k in range(0, sp.size(), 3):
+			base.fill_rect(Rect2i(sp[k + 1], sp[k], sp[k + 2] - sp[k + 1] + 1, 1), col)
 	for b in m.blocks:
-		var q0 := Vector2i((b.bbox.position - origin).floor())
-		var q1 := Vector2i((b.bbox.end - origin).ceil())
-		for y in range(maxi(q0.y, 0), mini(q1.y + 1, hpx)):
-			for x in range(maxi(q0.x, 0), mini(q1.x + 1, wpx)):
-				if b.contains(origin + Vector2(x + 0.5, y + 0.5)) and base.get_pixel(x, y).a > 0.0:
-					base.set_pixel(x, y, Color(0.12, 0.11, 0.1))
+		var bp := b.spans(origin, 1.0, 0.5, wpx, hpx)
+		for k in range(0, bp.size(), 3):
+			for x in range(bp[k + 1], bp[k + 2] + 1):
+				if base.get_pixel(x, bp[k]).a > 0.0:
+					base.set_pixel(x, bp[k], Color(0.12, 0.11, 0.1))
 	_bases[m.id] = [base, origin]
 
 
