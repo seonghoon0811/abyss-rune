@@ -154,6 +154,36 @@ const CRYSTALS := [
 	[Vector3(-0.2, 1.47, -0.08), Vector3(-0.6, 0.6, -0.7), 0.27, 0.055],
 ]
 static var _crystal_mesh: ArrayMesh
+static var _crown_mesh := {}     ## 왕관 결정(g1.3.25): "light"(빛 룬 잿불빛) · "twisted"(뒤틀린 룬 탁한 자주) — 모두가 나눠 씀
+
+## 정예·네임드 표식(g1.3.25, 아트 규칙 3-4-1 「룬 결정 왕관」): 정수리 둘레로 솟은 룬 결정 6개(긴 것·짧은 것 번갈아).
+## 정예 = 빛 룬 잿불빛(등 결정과 같은 색, 더 밝게), 네임드·보스 = 뒤틀린 룬 탁한 자주 #9a5a86 → 등 결정의 잿불빛과
+## 「서로 다른 색 2곳」. 머리 뼈에 붙여 동작을 그대로 따라감(그리기 1번).
+func add_rune_crown(twisted: bool) -> void:
+	var bone_name := "Head" if skeleton.find_bone("Head") >= 0 else "head"
+	var bone := skeleton.find_bone(bone_name)
+	if bone < 0:
+		return
+	var key := "twisted" if twisted else "light"
+	if not _crown_mesh.has(key):
+		var rest := skeleton.get_bone_global_rest(bone)
+		var top := rest.origin + Vector3(0, 0.15, -0.01)
+		var list: Array = []
+		for i in 6:
+			var a := TAU * float(i) / 6.0 + 0.5
+			var out := Vector3(cos(a), 0, sin(a))
+			var ln := 0.17 if i % 2 == 0 else 0.1
+			list.append([top + out * 0.075 - Vector3(0, 0.045, 0), (out * 0.6 + Vector3.UP).normalized(), ln, 0.026])
+		var glow := Color(0.6, 0.35, 0.53) if twisted else Color(1.0, 0.42, 0.16)
+		_crown_mesh[key] = _build_crystals(rest.affine_inverse(), list, glow, 0.95 if twisted else 0.5)
+	var att := BoneAttachment3D.new()
+	att.bone_name = bone_name
+	skeleton.add_child(att)
+	var mi := MeshInstance3D.new()
+	mi.mesh = _crown_mesh[key]
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	att.add_child(mi)
+
 
 func add_rune_crystals() -> void:
 	var bone := skeleton.find_bone("spine_03")
@@ -171,11 +201,13 @@ func add_rune_crystals() -> void:
 	att.add_child(mi)
 
 
-static func _build_crystals(to_bone: Transform3D) -> ArrayMesh:
+static func _build_crystals(to_bone: Transform3D, list: Array = CRYSTALS, glow := Color(1.0, 0.42, 0.16),
+		energy := 0.2) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)   # 면마다 꺾인 그늘(g1.3.25) — 매끈한 뿔이 아니라 깨진 결정으로 읽히게
 	var sides := 5
-	for c: Array in CRYSTALS:
+	for c: Array in list:
 		var at: Vector3 = c[0]
 		var dir: Vector3 = (c[1] as Vector3).normalized()
 		var ln: float = c[2]
@@ -209,8 +241,8 @@ static func _build_crystals(to_bone: Transform3D) -> ArrayMesh:
 	mat.roughness = 0.22
 	mat.metallic_specular = 0.85
 	mat.emission_enabled = true
-	mat.emission = Color(1.0, 0.42, 0.16)
-	mat.emission_energy_multiplier = 0.2
+	mat.emission = glow
+	mat.emission_energy_multiplier = energy
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED   # 감는 방향을 따지지 않게(결정 몇 개라 비용 없음)
 	st.set_material(mat)
 	return st.commit()

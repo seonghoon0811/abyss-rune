@@ -294,6 +294,7 @@ func _warm_stage() -> Node3D:
 	var dummy := Enemy.new()
 	dummy.setup("husk", world.data.section("enemies").get("husk", {"radius": 0.4, "height": 1.8, "hp": 10}),
 		Vector2(player_view.position.x + 1.2, player_view.position.z + 1.2))
+	dummy.rank = "named"   # 왕관 결정·발밑 오라 셰이더(g1.3.25)까지 같이 미리 그림
 	_warm_ghoul = EnemyView.new()
 	stage.add_child(_warm_ghoul)
 	_warm_ghoul.setup(dummy, {}, fx)

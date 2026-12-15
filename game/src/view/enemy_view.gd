@@ -32,6 +32,8 @@ var _bar: Node3D
 var _bar_fill: MeshInstance3D
 var _name: Label3D           ## 정예·네임드·보스만: 머리 위 이름(디아블로식 — 강한 적을 멀리서도 알아봄)
 var _fx: CombatFx
+var _aura: MeshInstance3D     ## 정예·네임드·보스 발밑 오라(g1.3.25)
+const AURA_SHADER: Shader = preload("res://src/view/shaders/rank_aura.gdshader")
 
 
 func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
@@ -39,7 +41,7 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 	_fx = fx
 	scale_k = float(cfg.get("scale", 1.0))
 	if e.rank == "named":
-		scale_k *= 1.08
+		scale_k *= 1.12
 	elif e.rank == "boss":
 		scale_k *= 1.25
 	model = CharacterModel.new()
@@ -51,6 +53,14 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 		model.add_rune_crystals()
 	elif e.kind == "lunger":
 		model.scale = Vector3(0.88, 1.0, 0.88) * scale_k
+	# 등급 표식(g1.3.25, 아트 규칙 3-4-1 「보면 안다」): 정예 = 잿불빛 결정 왕관 + 몸 주위 오라,
+	# 네임드·보스 = 뒤틀린 룬(자주) 왕관 + 금빛 룬 눈금 고리. 실루엣 크기 → 빛 개수·색 → 표식 순서로 읽힘
+	if e.rank == "elite":
+		model.add_rune_crown(false)
+		_add_aura(Color(1.0, 0.48, 0.18), 2.3, 0.42, false)
+	elif e.rank == "named" or e.rank == "boss":
+		model.add_rune_crown(true)
+		_add_aura(Color(0.95, 0.68, 0.3), 2.9 if e.rank == "named" else 3.6, 0.45, true)
 	_death_anim = "death_a" if e.id % 2 == 0 else "death_b"
 	_build_bar()
 
@@ -68,6 +78,8 @@ func render(alpha: float, delta: float, dist: float, cam_basis: Basis) -> void:
 	if e.state != Enemy.State.DEAD:
 		rotation.y = -e.interp_facing(alpha)
 	_drive_anim(delta)
+	if _aura != null:
+		_aura.visible = e.state != Enemy.State.DEAD
 	_flash = maxf(_flash - delta * 7.0, 0.0)
 	hover = move_toward(hover, 1.0 if hovered and e.targetable() else 0.0, delta * 8.0)
 	if not _petrified:
@@ -205,3 +217,22 @@ func _update_bar(cam_basis: Basis, delta: float) -> void:
 	_bar.global_position = global_position + Vector3(0, e.height * scale_k + 0.35, 0)
 	_bar_fill.scale = Vector3(maxf(k, 0.001), 1, 1)
 	_bar_fill.position.x = -BAR_W * (1.0 - k) * 0.5
+
+
+## 발밑 오라(g1.3.25): 바닥에 붙은 판 하나(더하기 섞기, 그림자·깊이 쓰기 없음) — 불빛을 늘리지 않고 몸 둘레가 밝아 보이게.
+## glyphs = 네임드·보스의 천천히 도는 룬 눈금 고리. 크기는 몸 배율을 따라감.
+func _add_aura(tint: Color, size: float, strength: float, glyphs: bool) -> void:
+	_aura = MeshInstance3D.new()
+	var q := PlaneMesh.new()
+	q.size = Vector2(size, size)
+	_aura.mesh = q
+	var m := ShaderMaterial.new()
+	m.shader = AURA_SHADER
+	m.set_shader_parameter(&"tint", tint)
+	m.set_shader_parameter(&"strength", strength)
+	m.set_shader_parameter(&"glyphs", 1.0 if glyphs else 0.0)
+	m.set_shader_parameter(&"seed", float(enemy.id % 7))
+	_aura.material_override = m
+	_aura.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_aura.position.y = 0.04
+	add_child(_aura)
