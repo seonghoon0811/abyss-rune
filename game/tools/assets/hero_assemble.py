@@ -775,6 +775,9 @@ def assemble(a) -> None:
             base = slot.material.name.split(".")[0]
             if base in MATERIAL_OF:
                 slot.material = _material(MATERIAL_OF[base])
+    # g1.3.16: 조각(몸·띠·다리·어깨받이·머리·머리카락·망토·방패·흉갑·견갑 …) 17개를 한 덩어리로 → 게임은 재질마다 한 번
+    # 그림(19번 → 재질 수). 주인공은 늘 화면 가운데라 면 수는 줄이지 않는다
+    _join_skinned(arm)
     tris = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in bpy.data.objects if o.type == "MESH")
     print(f"주인공 조립: 메시 {sum(1 for o in bpy.data.objects if o.type == 'MESH')}개 · 삼각형 약 {tris}")
     if a.preview:
