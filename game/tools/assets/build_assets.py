@@ -199,17 +199,9 @@ def _hero_textures(cache: str) -> dict[str, dict[str, str]]:
     return made
 
 
-def build_hero(cache: str) -> None:
-    tex = _hero_textures(cache)
-    glb_path = os.path.join(cache, "hero", "hero_m.glb")
-    py = os.environ.get("BPY_PYTHON", "")
-    if py:
-        roots = {k: os.path.join(cache, repo, rel) for k, (repo, rel) in S.HERO.items()}
-        subprocess.run([py, "-I", os.path.join(os.path.dirname(os.path.abspath(__file__)), "hero_assemble.py"),
-                        "--outfit", roots["outfit"], "--body", roots["body"], "--hair-dir", roots["hair_dir"],
-                        "--hair", *S.HERO_HAIR, "--out", glb_path], check=True)
-    elif not os.path.exists(glb_path):
-        raise SystemExit("BPY_PYTHON 없음: 주인공 몸 조립(Blender)이 필요하다")
+def _pack_body(glb_path: str, mats: dict, tex: dict[str, dict[str, str]]):
+    """Blender가 내보낸 사람 몸 glb → 게임용 glb 바탕(재질에 옆 jpg 질감 연결 · 필요한 꼭짓점 값만 · 노드·피부).
+    돌려주는 것: (새 glb, 원본 glTF json, 원본 읽개, 삼각형 수). 동작은 부르는 쪽이 붙인다."""
     base = glb.GltfIn(glb_path)
     out = glb.GlbOut()
     j = base.j
@@ -222,7 +214,7 @@ def build_hero(cache: str) -> None:
         return tex_index[uri]
 
     for m in j["materials"]:
-        group, rough, metal, double = HERO_MATS[m["name"]]
+        group, rough, metal, double = mats[m["name"]]
         g = tex[group]
         pbr = {"baseColorFactor": [1, 1, 1, 1], "roughnessFactor": rough, "metallicFactor": metal,
                "baseColorTexture": {"index": t(g["diff"])}}
@@ -233,6 +225,9 @@ def build_hero(cache: str) -> None:
                 mat["occlusionTexture"] = {"index": t(g["arm"])}
         if "nor" in g:
             mat["normalTexture"] = {"index": t(g["nor"])}
+        if "emit" in g:   # 빛 지도(감염자 룬 핏줄·눈·결정)
+            mat["emissiveTexture"] = {"index": t(g["emit"])}
+            mat["emissiveFactor"] = [1.0, 1.0, 1.0]
         out.add("materials", mat)
     tris = 0
     for m in j["meshes"]:
@@ -257,6 +252,21 @@ def build_hero(cache: str) -> None:
         s2 = dict(sk)
         s2["inverseBindMatrices"] = out.accessor(base.accessor(sk["inverseBindMatrices"]))
         out.add("skins", s2)
+    return out, j, base, tris
+
+
+def build_hero(cache: str) -> None:
+    tex = _hero_textures(cache)
+    glb_path = os.path.join(cache, "hero", "hero_m.glb")
+    py = os.environ.get("BPY_PYTHON", "")
+    if py:
+        roots = {k: os.path.join(cache, repo, rel) for k, (repo, rel) in S.HERO.items()}
+        subprocess.run([py, "-I", os.path.join(os.path.dirname(os.path.abspath(__file__)), "hero_assemble.py"),
+                        "--outfit", roots["outfit"], "--body", roots["body"], "--hair-dir", roots["hair_dir"],
+                        "--hair", *S.HERO_HAIR, "--out", glb_path], check=True)
+    elif not os.path.exists(glb_path):
+        raise SystemExit("BPY_PYTHON 없음: 주인공 몸 조립(Blender)이 필요하다")
+    out, j, base, tris = _pack_body(glb_path, HERO_MATS, tex)
     name_to_node = {n["name"]: i for i, n in enumerate(j["nodes"])}
     # 동작: 원본 뼈대(UAL1·UAL2·Mesh2Motion)마다 쉬는 자세가 조금씩 달라(목 17°, 가슴 14° …) 전부 세계 회전 기준으로 옮긴다
     srcs: dict[tuple, glb.GltfIn] = {}
@@ -278,6 +288,65 @@ def build_hero(cache: str) -> None:
     out.write(path)
     print(f"주인공: 삼각형 {tris} · 재질 {len(j['materials'])} · 동작 {len(S.ANIMS)}개 · 트랙 {kept} · "
           f"{os.path.getsize(path) / 1e6:.1f} MB")
+
+
+GHOUL_MATS = {   # 재질 이름 → (질감 묶음, 거칠기, 금속, 양면)
+    "ghoul_rags": ("rags", 0.95, 0.0, True),
+    "ghoul_skin": ("skin", 0.75, 0.0, False),
+    "ghoul_face": ("face", 0.75, 0.0, False),
+    "ghoul_eyes": ("eyes", 0.4, 0.0, False),
+    "ghoul_rune": ("rune", 0.3, 0.0, False),
+}
+
+
+def _ghoul_textures(cache: str) -> dict[str, dict[str, str]]:
+    """감염자 질감: 누더기(농부 옷 → 그을린 잿빛) · 재 피부 + 빛나는 룬 핏줄 · 타오르는 눈 · 룬 결정."""
+    import hero_tex as HT
+    roots = {k: os.path.join(cache, repo, rel) for k, (repo, rel) in S.HERO.items()}
+    roots["body_dir"] = os.path.dirname(roots["body"])
+    d = os.path.join(OUT, "characters", "textures")
+    made: dict[str, dict[str, str]] = {}
+
+    def put(group: str, kind: str, im: Image.Image) -> None:
+        fname = f"ghoul_{group}_{kind}.jpg"
+        open(os.path.join(d, fname), "wb").write(HT.jpg(im, None))
+        made.setdefault(group, {})[kind] = f"textures/{fname}"
+
+    for group, spec in S.GHOUL_TEX.items():
+        size = spec["size"]
+        src = {k: Image.open(os.path.join(roots[spec[k][0]], spec[k][1])).convert("RGB").resize((size, size), Image.LANCZOS)
+               for k in ("diff", "nor")}
+        put(group, "nor", src["nor"])
+        if group == "rags":
+            put(group, "diff", HT.ghoul_rags(src["diff"]))
+        else:
+            col, emit = HT.ghoul_skin(src["diff"], seed=61 if group == "skin" else 71)
+            put(group, "diff", col)
+            put(group, "emit", emit)
+    eye = Image.new("RGB", (64, 64), (255, 150, 60))
+    put("eyes", "diff", eye)
+    put("eyes", "emit", eye)
+    rune = Image.new("RGB", (64, 64), (255, 170, 80))
+    put("rune", "diff", Image.new("RGB", (64, 64), (120, 70, 40)))
+    put("rune", "emit", rune)
+    return made
+
+
+def build_ghoul(cache: str) -> None:
+    """룬 감염자 몸(동작 없음 — 게임이 주인공 동작 묶음을 같이 붙인다, 뼈 이름이 같음)."""
+    tex = _ghoul_textures(cache)
+    glb_path = os.path.join(cache, "hero", "ghoul_m.glb")
+    py = os.environ.get("BPY_PYTHON", "")
+    if py:
+        roots = {k: os.path.join(cache, repo, rel) for k, (repo, rel) in S.GHOUL.items()}
+        subprocess.run([py, "-I", os.path.join(os.path.dirname(os.path.abspath(__file__)), "ghoul_assemble.py"),
+                        "--outfit", roots["outfit"], "--body", roots["body"], "--out", glb_path], check=True)
+    elif not os.path.exists(glb_path):
+        raise SystemExit("BPY_PYTHON 없음: 감염자 몸 조립(Blender)이 필요하다")
+    out, j, _base, tris = _pack_body(glb_path, GHOUL_MATS, tex)
+    path = os.path.join(OUT, "characters", "ghoul_m.glb")
+    out.write(path)
+    print(f"감염자: 삼각형 {tris} · 재질 {len(j['materials'])} · {os.path.getsize(path) / 1e6:.1f} MB")
 
 
 # ------------------------------------------------------------------ 환경 모델
@@ -465,7 +534,7 @@ def build_procgen(_cache: str) -> None:
     print(f"대검 · {tris} 삼각형")
 
 
-STEPS = {"hero": build_hero, "ruins": build_ruins, "models": build_models, "textures": build_textures, "procgen": build_procgen}
+STEPS = {"hero": build_hero, "ghoul": build_ghoul, "ruins": build_ruins, "models": build_models, "textures": build_textures, "procgen": build_procgen}
 
 
 def main() -> None:

@@ -19,6 +19,12 @@ var _lantern: OmniLight3D
 var _light_check: float = 0.0
 var _flicker: Array[OmniLight3D] = []
 var _time := 0.0
+var fx: CombatFx
+var _enemy_views: Dictionary = {}      ## 적 id → EnemyView
+var hovered_id := -1                   ## 커서 아래 적(main이 명령에 넣는다)
+var camera: Camera3D                   ## 체력 막대 방향·적 집기에 쓴다(main이 넘김)
+var _shake_req := 0.0                  ## 카메라 흔들기 요청(main이 꺼내 CameraRig에 준다)
+var _warm_ghoul: EnemyView
 
 
 func setup(w: World) -> void:
@@ -28,6 +34,9 @@ func setup(w: World) -> void:
 	add_child(player_view)
 	player_view.setup_character(world.player, true)
 	_add_lantern(player_view)
+	fx = CombatFx.new()
+	add_child(fx)
+	player_view.fx = fx
 	_build_target_marker()
 	_build_vignette()
 	apply_graphics()
@@ -73,6 +82,10 @@ func warmup(progress: Callable) -> void:
 	var roots: Array[Node] = []
 	for v: MapView in _views.values():
 		roots.append(v)
+	# 전투 연출 견본 + 감염자 한 명(뼈대 메시·덧그리기·재 셰이더)을 주인공 옆에 잠깐 세워 같이 그린다
+	var stage := _warm_stage()
+	roots.append(stage)
+	roots.append(fx)
 	var n := w.collect(roots)
 	warm_count = n
 	var lights: Array[Light3D] = [_lantern]
@@ -80,6 +93,9 @@ func warmup(progress: Callable) -> void:
 		lights.append(l)
 	await w.run(player_view.position, lights, func(f: float) -> void:
 		progress.call(f, "그림 준비 %d/%d" % [roundi(f * n), n]))
+	await _warm_skinned()
+	fx.hide_warm()
+	stage.queue_free()
 	w.queue_free()
 
 
@@ -114,14 +130,100 @@ func lower_graphics() -> String:
 
 func on_events(list: Array[Dictionary]) -> void:
 	for e in list:
-		if e["kind"] == &"map_loaded":
-			_rebuild_map()
-		elif e["kind"] == &"lamp_lit" and map_view != null:
-			_add_lamp_light(map_view.light_lamp(str(e["id"]), true))
+		match e["kind"]:
+			&"map_loaded":
+				_rebuild_map()
+				_clear_enemy_views()
+			&"lamp_lit":
+				if map_view != null:
+					_add_lamp_light(map_view.light_lamp(str(e["id"]), true))
+			&"hit":
+				_on_hit(e)
+			&"swing":
+				_on_swing(e)
+			&"player_hurt":
+				var from: Vector2 = e["from"]
+				var at := player_view.position
+				fx.number(at + Vector3(0, 2.1, 0), float(e["dmg"]), false, true)
+				fx.spark(at + Vector3(0, 1.2, 0), (Vector2(at.x, at.z) - from).normalized(), false)
+				_shake_req = maxf(_shake_req, 0.22)
+			&"player_down":
+				_shake_req = maxf(_shake_req, 0.4)
+			&"player_revived":
+				player_view.model.reset_cloak()
+
+
+## 칼이 적에게 닿음: 맞은 적 번쩍·움찔 + 불꽃 + 숫자 + 주인공 동작 잠깐 멈춤(손맛).
+func _on_hit(e: Dictionary) -> void:
+	var id := int(e["id"])
+	var pos: Vector2 = e["pos"]
+	var dir: Vector2 = e["dir"]
+	var crit := bool(e["crit"])
+	var died := bool(e["died"])
+	var ev: EnemyView = _enemy_views.get(id)
+	var h := 1.2
+	if ev != null:
+		ev.on_hit(crit, died)
+		h = ev.enemy.height * ev.scale_k * 0.62
+	var at := Vector3(pos.x, h, pos.y)
+	fx.spark(at - Vector3(dir.x, 0, dir.y) * 0.25, dir, crit or int(e["combo"]) >= 2)
+	fx.number(at + Vector3(0, h * 0.7 + 0.4, 0), float(e["dmg"]), crit)
+	player_view.model.hitstop(0.08 if crit or died else 0.05)
+	if crit or died:
+		_shake_req = maxf(_shake_req, 0.12)
+
+
+## 한 번 휘두름(맞힘 여부와 상관없이): 칼 궤적. 마지막 타는 땅 충격 고리 + 흔들림.
+func _on_swing(e: Dictionary) -> void:
+	var combo := int(e["combo"])
+	var hits: Array = world.player.combo_hits
+	var h: Dictionary = hits[clampi(combo, 0, hits.size() - 1)]
+	var at := player_view.position
+	fx.slash(at, e["dir"], combo, float(h["range"]) + world.player.radius, float(h["arc"]))
+	if combo >= hits.size() - 1:
+		fx.shock(at, float(h["range"]) + 0.3, 0.32)
+		_shake_req = maxf(_shake_req, 0.16 if int(e["hits"]) > 0 else 0.08)
+
+
+## 카메라 흔들기 요청을 꺼낸다(한 번 꺼내면 0).
+func take_shake() -> float:
+	var s := _shake_req
+	_shake_req = 0.0
+	return s
+
+
+## 화면 좌표 아래의 적 id(없으면 -1): 발→머리 선분을 화면에 투영해 커서와의 거리로 고른다(몸 두께 여유 포함).
+## 여럿이면 카메라에 가까운 쪽. 죽은·돌아가는 적은 집지 않는다.
+func pick_enemy(screen_pos: Vector2) -> int:
+	if camera == null:
+		return -1
+	var best := -1
+	var best_depth := INF
+	for id: int in _enemy_views:
+		var v: EnemyView = _enemy_views[id]
+		if not v.visible or not v.enemy.targetable():
+			continue
+		var feet := v.global_position
+		if camera.is_position_behind(feet):
+			continue
+		var head := feet + Vector3(0, v.enemy.height * v.scale_k, 0)
+		var a := camera.unproject_position(feet)
+		var b := camera.unproject_position(head)
+		var side := camera.unproject_position(feet + camera.global_basis.x * (v.enemy.radius * v.scale_k + 0.25))
+		var r := maxf(a.distance_to(side), 14.0)
+		var d := Geometry2D.get_closest_point_to_segment(screen_pos, a, b).distance_to(screen_pos)
+		if d > r:
+			continue
+		var depth := camera.global_position.distance_to(feet)
+		if depth < best_depth:
+			best_depth = depth
+			best = id
+	return best
 
 
 func render(alpha: float) -> void:
 	player_view.render(alpha)
+	_render_enemies(alpha)
 	# 가림 처리 기준점(가슴 높이): 벽·건물·나무 셰이더가 이 둘레를 디더로 옅게 한다(occlude.gdshaderinc)
 	RenderingServer.global_shader_parameter_set(&"player_pos", player_view.position + Vector3(0, 1.0, 0))
 	_time += 1.0 / 60.0
@@ -147,6 +249,69 @@ func render(alpha: float) -> void:
 	if pl.has_target:
 		var t := pl.move_target
 		_target_marker.position = Vector3(t.x, 0.06, t.y)
+
+
+## 규칙 세계의 적 목록과 그림을 맞춘다(새로 생긴 적 → 그림 만들기, 사라진 적 → 지우기) + 그리기.
+func _render_enemies(alpha: float) -> void:
+	var delta := get_process_delta_time()
+	var seen := {}
+	var cfg := world.data.section("enemies")
+	var focus := player_view.position
+	var cam_basis := camera.global_basis if camera != null else Basis()
+	for e: Enemy in world.enemies:
+		seen[e.id] = true
+		var v: EnemyView = _enemy_views.get(e.id)
+		if v == null:
+			v = EnemyView.new()
+			add_child(v)
+			v.setup(e, cfg.get(e.kind, {}), fx)
+			_enemy_views[e.id] = v
+		v.hovered = e.id == hovered_id
+		var p := e.pos
+		v.render(alpha, delta, Vector2(focus.x, focus.z).distance_to(p), cam_basis)
+	for id: int in _enemy_views.keys():
+		if not seen.has(id):
+			(_enemy_views[id] as EnemyView).queue_free()
+			_enemy_views.erase(id)
+
+
+func _clear_enemy_views() -> void:
+	for v: EnemyView in _enemy_views.values():
+		v.queue_free()
+	_enemy_views.clear()
+
+
+## 미리 그리기 무대: 전투 연출 견본 + 감염자 한 명(주인공 옆, 미리 그리기 층이 아닌 보통 층 — 뼈대 메시는
+## ShaderWarmup이 따로 모으지 않고 마지막 전체 그리기에서 컴파일된다).
+func _warm_stage() -> Node3D:
+	var stage := Node3D.new()
+	add_child(stage)
+	for n in fx.warm_nodes():
+		var n3 := n as Node3D
+		n3.position = player_view.position + Vector3(1.5, 1.0, 1.5)
+	var dummy := Enemy.new()
+	dummy.setup("husk", world.data.section("enemies").get("husk", {"radius": 0.4, "height": 1.8, "hp": 10}),
+		Vector2(player_view.position.x + 1.2, player_view.position.z + 1.2))
+	_warm_ghoul = EnemyView.new()
+	stage.add_child(_warm_ghoul)
+	_warm_ghoul.setup(dummy, {}, fx)
+	_warm_ghoul.position = player_view.position + Vector3(1.2, 0, 1.2)
+	return stage
+
+
+## 뼈대 메시(감염자)의 덧그리기·재 셰이더 조합: 켠 상태로 한 프레임씩 그려 컴파일해 둔다.
+func _warm_skinned() -> void:
+	if _warm_ghoul == null:
+		return
+	var m := _warm_ghoul.model
+	m.set_overlay(0.5, 0.5)
+	await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	m.petrify(0.0, 2.0)
+	m.crumble(0.3, 0.5)
+	await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	_warm_ghoul = null
 
 
 ## 보간된 플레이어 위치(카메라가 따라감).

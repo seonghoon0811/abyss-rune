@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.2.5",
+  "version": "g1.3.0",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -32,7 +32,12 @@
     "height": 1.8,
     "hp": 100,
     "speed": 6.4,
-    "regen": 0.5
+    "regen": 0.5,
+    "dmg": 22,
+    "crit": 0.08,
+    "crit_mul": 1.6,
+    "rune_max": 100,
+    "rune_start": 50
   },
   "camera": {
     "_note": "고정 쿼터뷰. pitch = 내려다보는 각도, distance = 캐릭터에서 카메라까지 거리, fov = 세로 시야각. follow_rate 0이면 캐릭터에 완전히 고정.",
@@ -41,5 +46,143 @@
     "distance": 18,
     "fov": 38,
     "follow_rate": 0
+  },
+  "dash": {
+    "_note": "Space 대시(Q2 기준 유지). dist = 거리(m), time = 걸리는 시간, iframe = 무적 시간, cd = 재사용 대기. 대시는 공격의 마무리(후딜)를 끊는다.",
+    "dist": 5.0,
+    "time": 0.15,
+    "iframe": 0.25,
+    "cd": 2.5
+  },
+  "flask": {
+    "_note": "1 물약(디아블로·POE식 충전형, 위임 결정 g1.3.0). charges = 최대 개수, heal = 최대 체력 대비 회복량, time = 회복이 퍼지는 시간(초), kills_per_charge = 이만큼 처치하면 1개 참. 귀환 등불에서 일어나거나 등불을 켜면 가득 참.",
+    "charges": 3,
+    "heal": 0.45,
+    "time": 1.2,
+    "kills_per_charge": 4
+  },
+  "combo": {
+    "_note": "좌클릭 연속 베기(Q3 1-4·1-6). 한 타 = 준비(windup) → 타격(active, 시작 순간 판정) → 마무리(recovery, 이동·대시로 끊김). 누르고 있거나 입력이 기억돼 있으면 chain_at(마무리 시작부터 초)에 다음 타. 3타째 뒤 chain_window 안에 다시 누르면 1타부터. range = 내 중심에서 적 몸 가장자리까지 닿는 거리(m), arc = 부채꼴 각도. 룬빛: 적을 1마리 이상 맞히면 rune_gain, 더 맞힌 적마다 rune_extra, 한 타 최대 rune_max.",
+    "chain_window": 0.5,
+    "approach": 0.85,
+    "rune_gain": 10,
+    "rune_extra": 2,
+    "rune_max": 16,
+    "hits": [
+      {
+        "name": "사선 베기",
+        "windup": 0.08,
+        "active": 0.06,
+        "recovery": 0.2,
+        "chain_at": 0.12,
+        "range": 3.0,
+        "arc": 120,
+        "mul": 1.0,
+        "knock": 0.0
+      },
+      {
+        "name": "역사선 베기",
+        "windup": 0.08,
+        "active": 0.06,
+        "recovery": 0.2,
+        "chain_at": 0.12,
+        "range": 3.0,
+        "arc": 120,
+        "mul": 1.1,
+        "knock": 0.0
+      },
+      {
+        "name": "내려찍기",
+        "windup": 0.14,
+        "active": 0.06,
+        "recovery": 0.3,
+        "chain_at": 0.22,
+        "range": 3.4,
+        "arc": 150,
+        "mul": 1.8,
+        "knock": 1.2
+      }
+    ]
+  },
+  "enemies": {
+    "_note": "적 종류(g1.3.0). 룬 감염자 계통(몬스터 설정 2-1): 망자 = 돌격(느린 무리), 뛰어드는 자 = 갑자기 달려들어 무는 개체, 거구 = 룬이 박혀 부푼 정예(맞아도 공격이 안 끊김). speed = 걷기, run = 쫓을 때, aggro = 알아채는 거리, leash = 집에서 이만큼 끌려가면 돌아감, reach = 몸 가장자리끼리 닿는 거리, arc = 공격 부채꼴, windup = 공격 준비(몸으로 보이는 예고), recover = 공격 뒤 빈틈, cd = 다음 공격까지, lunge = 준비 끝에 뛰어드는 거리, poise = 맞아도 안 끊김, scale = 몸 크기 배율(화면).",
+    "husk": {
+      "name": "굶주린 망자",
+      "role": "돌격",
+      "radius": 0.42,
+      "height": 1.8,
+      "hp": 70,
+      "speed": 1.4,
+      "run": 3.6,
+      "aggro": 11,
+      "leash": 26,
+      "reach": 1.2,
+      "arc": 100,
+      "windup": 0.55,
+      "recover": 0.75,
+      "cd": 1.3,
+      "dmg": 6,
+      "exp": 10,
+      "scale": 1.0
+    },
+    "lunger": {
+      "name": "갈망하는 자",
+      "role": "돌격·뛰어듦",
+      "radius": 0.4,
+      "height": 1.75,
+      "hp": 48,
+      "speed": 1.8,
+      "run": 5.2,
+      "aggro": 13,
+      "leash": 28,
+      "reach": 1.6,
+      "arc": 80,
+      "windup": 0.42,
+      "recover": 0.9,
+      "cd": 1.6,
+      "dmg": 5,
+      "lunge": 1.4,
+      "exp": 12,
+      "scale": 0.95
+    },
+    "brute": {
+      "name": "룬 박힌 거구",
+      "role": "정예",
+      "rank": "elite",
+      "radius": 0.62,
+      "height": 2.35,
+      "hp": 330,
+      "speed": 1.2,
+      "run": 3.0,
+      "aggro": 12,
+      "leash": 26,
+      "reach": 1.7,
+      "arc": 150,
+      "windup": 0.95,
+      "recover": 1.1,
+      "cd": 2.4,
+      "dmg": 15,
+      "poise": true,
+      "exp": 45,
+      "scale": 1.32
+    },
+    "dummy": {
+      "name": "허수아비",
+      "radius": 0.45,
+      "height": 1.8,
+      "hp": 260,
+      "respawn": 3.0
+    }
+  },
+  "spawn": {
+    "_note": "무리 배치(Spawner). min_gap = 무리 사이 최소 거리, safe_r = 등불·출구·쉼터 둘레 빈 반지름, spawn_clear = 시작점 둘레 빈 반지름, per_zone = 구역마다 일반 무리 수. 순위 배율: named·boss는 체력·피해를 곱함.",
+    "min_gap": 20,
+    "safe_r": 12,
+    "spawn_clear": 28,
+    "per_zone": 4,
+    "named_hp": 2.6,
+    "named_dmg": 1.3,
+    "boss_hp": 5.0,
+    "boss_dmg": 1.5
   }
 }

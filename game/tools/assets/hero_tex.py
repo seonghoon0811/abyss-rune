@@ -195,3 +195,40 @@ def fur(size: int = 512, seed: int = 41) -> tuple[Image.Image, Image.Image]:
     height = 0.7 * strands + 0.5 * clump
     return Image.fromarray(np.clip(col, 0, 255).astype(np.uint8)), _normal_from_height(height, 5.0)
 
+
+
+# ------------------------------------------------------------------ 룬 감염자(굶주린 망자)
+
+def _veins(size: int, seed: int) -> np.ndarray:
+    """갈라진 핏줄 같은 선(0~1): 잡음 두 겹의 등고선(값이 0.5 근처인 곳)을 가늘게 뽑아 가지처럼 잇는다."""
+    a = _fbm(size, seed, (6, 12, 24, 48))
+    b = _fbm(size, seed + 101, (10, 20, 40))
+    line = np.maximum(1.0 - np.abs(a - 0.5) * 26.0, 0.0) * _smooth(b, 0.42, 0.62)
+    return np.clip(line, 0.0, 1.0)
+
+
+def ghoul_skin(im: Image.Image, seed: int = 61) -> tuple[Image.Image, Image.Image]:
+    """살 질감 → 재가 된 피부(잿빛 청회색, 얼룩) + 빛나는 룬 핏줄(빛 지도). 돌려주는 것: (색, 빛)."""
+    size = im.size[0]
+    a = np.asarray(im.convert("L"), dtype=np.float32) / 255.0
+    blot = _fbm(size, seed, (4, 8, 16, 32))
+    v = 0.22 + a * 0.28 - (blot - 0.5) * 0.12
+    col = np.stack([v * 0.92, v * 0.93, v * 1.0], -1)
+    veins = _veins(size, seed + 7)
+    col *= (1.0 - veins[..., None] * 0.55)   # 핏줄 둘레는 그을려 어둡게
+    glow = np.clip(veins * 1.4 - 0.25, 0, 1) * _smooth(_fbm(size, seed + 13, (3, 6, 12)), 0.38, 0.6)
+    emit = np.stack([glow, glow * 0.45, glow * 0.12], -1)
+    return (Image.fromarray((np.clip(col, 0, 1) * 255).astype(np.uint8)),
+            Image.fromarray((np.clip(emit, 0, 1) * 255).astype(np.uint8)))
+
+
+def ghoul_rags(im: Image.Image, seed: int = 67) -> Image.Image:
+    """농부 옷 질감 → 바래고 그을린 누더기(채도 거의 없음, 아래로 갈수록 흙·재 얼룩)."""
+    size = im.size[0]
+    a = np.asarray(im.convert("RGB"), dtype=np.float32) / 255.0
+    g = a.mean(-1, keepdims=True)
+    col = g * 0.85 + a * 0.15
+    col = col * np.array([0.62, 0.58, 0.54], np.float32)
+    soot = _fbm(size, seed, (4, 8, 16, 32, 64))
+    col *= (0.75 + 0.35 * soot[..., None])
+    return Image.fromarray((np.clip(col, 0, 1) * 255).astype(np.uint8))

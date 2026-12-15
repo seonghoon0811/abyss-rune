@@ -38,6 +38,19 @@ HERO = {
     "body": ("ubc-assets", UBC_DIR + "Base Characters/Godot - UE/Superhero_Male_FullBody.gltf"),
     "hair_dir": ("ubc-assets", UBC_DIR + "Hairstyles/Rigged to Head Bone/glTF (Godot -Unreal)/"),
 }
+# 룬 감염자(굶주린 망자, g1.3.0): 농부 옷 + 주인공과 같은 머리(목 위) — ghoul_assemble.py
+GHOUL = {
+    "outfit": ("mesh2motion-assets", OUTFIT_DIR + "Exports/glTF (Godot-Unreal)/Outfits/Male_Peasant.gltf"),
+    "body": HERO["body"],
+}
+GHOUL_TEX = {
+    "rags": {"diff": ("outfit_tex", "Peasant/T_Peasant_BaseColor.png"), "nor": ("outfit_tex", "Peasant/T_Peasant_Normal.png"),
+             "size": 512},
+    "skin": {"diff": ("outfit_tex", "Base/T_Regular_Male_Dark_BaseColor.png"),
+             "nor": ("outfit_tex", "Base/T_Regular_Male_Normal.png"), "size": 512},
+    "face": {"diff": ("body_dir", "T_Superhero_Male_Dark.png"), "nor": ("body_dir", "T_Superhero_Male_Normal.png"),
+             "size": 512},
+}
 HERO_HAIR = ["Hair_SimpleParted"]  # 수염 없이(20대 초중반 인상 — 아트 규칙 3-1 「20~30대 방랑자」 중 젊은 쪽)
 # 질감: 게임 안 이름 → (원본 경로(HERO 기준 폴더 안), 크기). 색 바꾸기는 build_assets.build_hero에서.
 HERO_TEX = {

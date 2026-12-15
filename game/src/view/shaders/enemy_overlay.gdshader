@@ -1,0 +1,14 @@
+// 적 덧그리기: 맞은 순간 번쩍(flash) + 커서가 올라간 적의 외곽 빛(hover). 둘 다 0이면 화면이 떼어 낸다.
+// 외곽 빛은 차가운 잿빛 흰색(커서 집기 표시) — 적 공격 붉은색은 공격 예고에만.
+shader_type spatial;
+render_mode blend_add, unshaded, cull_back, depth_draw_never, shadows_disabled, fog_disabled;
+
+uniform float flash = 0.0;
+uniform float hover = 0.0;
+uniform vec4 flash_color : source_color = vec4(1.0, 0.86, 0.68, 1.0);
+uniform vec4 hover_color : source_color = vec4(0.85, 0.82, 0.78, 1.0);
+
+void fragment() {
+	float f = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 2.2);
+	ALBEDO = flash_color.rgb * flash * (0.35 + 0.65 * f) + hover_color.rgb * hover * f * 0.9;
+}

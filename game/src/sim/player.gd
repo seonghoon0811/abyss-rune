@@ -1,7 +1,10 @@
 class_name Player
 extends Entity
 ## 플레이어 규칙. 1단계: 우클릭 이동(누르고 있기·클릭 한 번), 벽 돌아가기(길 찾기), 가속, 즉시 멈춤, 몸 돌리기.
-## 수치는 balance.json의 player·controls·world에서 시작할 때 한 번 읽는다.
+## 2단계(g1.3.0): 좌클릭 3타 연속 베기(준비 → 타격 → 마무리, 마무리는 이동·대시로 끊김) · 적을 누르면 다가가 벰 ·
+## 대시(Space, 무적 시간) · 입력 기억 0.3초 · 체력·자연 회복·룬빛 · 쓰러짐 → 귀환 지점에서 일어남.
+## 수치는 balance.json의 player·controls·world·dash·combo에서 시작할 때 한 번 읽는다.
+## 타격 판정(누가 맞나)은 World가 한다: 타격 순간이면 strike(지금 타 번호, 0부터)가 0 이상.
 
 var speed: float
 var accel_tau: float
@@ -11,6 +14,44 @@ var hold_repath: float
 var snap: float
 var hp: float
 var hp_max: float
+var regen: float
+var base_dmg: float
+var crit: float
+var crit_mul: float
+var rune: float
+var rune_max: float
+
+enum Act { FREE, ATTACK, DASH, DOWN }
+var act: Act = Act.FREE
+var act_t: float = 0.0          ## 지금 행동으로 들어온 뒤 지난 시간
+var combo_i: int = 0            ## 지금(또는 마지막) 타 번호
+var combo_hits: Array = []      ## balance combo.hits
+var chain_window: float = 0.5
+var approach: float = 0.85
+var buffer: float = 0.3
+var strike: int = -1            ## 이번 칸이 타격 순간이면 타 번호(World가 판정 후 -1로)
+var swing_dir := Vector2.RIGHT  ## 이번 타가 향하는 쪽
+var _since_combo: float = 99.0  ## 마지막 타가 끝난 뒤 지난 시간
+var _attack_buf: float = -1.0   ## 기억해 둔 공격 입력 남은 시간
+var _dash_buf: float = -1.0
+var attack_target: int = -1     ## 다가가서 벨 적 id(-1 = 없음)
+var dash_dist: float
+var dash_time: float
+var dash_iframe: float
+var dash_cd: float
+var dash_cd_t: float = 0.0
+var dash_dir := Vector2.RIGHT
+var iframe_t: float = 0.0       ## 남은 무적 시간
+var flask_charges: int = 0
+var flask_max: int = 0
+var flask_heal: float = 0.0     ## 최대 체력 대비
+var flask_time: float = 1.0
+var flask_per_kill: float = 0.25
+var _flask_progress: float = 0.0
+var _heal_left: float = 0.0     ## 퍼져서 들어올 회복량(체력)
+var _heal_rate: float = 0.0
+var down_t: float = 0.0         ## 쓰러진 뒤 지난 시간
+var hurt_flash: float = 99.0    ## 맞은 뒤 지난 시간(화면 연출용)
 
 var nav: NavGrid
 var vel: Vector2 = Vector2.ZERO
@@ -38,6 +79,28 @@ func _init(data: GameData) -> void:
 	snap = data.num("world.snap")
 	var turn_time := float(c["turn_time"])
 	turn_rate = PI / turn_time if turn_time > 0.0 else INF
+	regen = float(p["regen"])
+	base_dmg = float(p.get("dmg", 20.0))
+	crit = float(p.get("crit", 0.0))
+	crit_mul = float(p.get("crit_mul", 1.5))
+	rune_max = float(p.get("rune_max", 100.0))
+	rune = float(p.get("rune_start", 0.0))
+	buffer = float(c.get("buffer", 0.3))
+	var cb := data.section("combo")
+	combo_hits = cb["hits"]
+	chain_window = float(cb["chain_window"])
+	approach = float(cb["approach"])
+	var d := data.section("dash")
+	dash_dist = float(d["dist"])
+	dash_time = float(d["time"])
+	dash_iframe = float(d["iframe"])
+	dash_cd = float(d["cd"])
+	var f := data.section("flask")
+	flask_max = int(f.get("charges", 3))
+	flask_charges = flask_max
+	flask_heal = float(f.get("heal", 0.4))
+	flask_time = float(f.get("time", 1.0))
+	flask_per_kill = 1.0 / maxf(float(f.get("kills_per_charge", 4)), 1.0)
 
 
 var has_target: bool:
@@ -62,10 +125,239 @@ func stop() -> void:
 	_last_goal = Vector2.INF
 
 
-func tick(cmd: PlayerCmd, dt: float) -> void:
+## w: 적 위치를 묻는 데만 쓴다(다가가서 벨 적). 판정은 World.
+func tick(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 	_repath_cd -= dt
+	act_t += dt
+	_since_combo += dt
+	strike = -1
+	dash_cd_t = maxf(dash_cd_t - dt, 0.0)
+	iframe_t = maxf(iframe_t - dt, 0.0)
+	hurt_flash += dt
+	_attack_buf -= dt
+	_dash_buf -= dt
+	if act == Act.DOWN:
+		down_t += dt
+		return
+	if hp < hp_max:
+		hp = minf(hp + regen * dt, hp_max)
+	if _heal_left > 0.0:
+		var h := minf(_heal_rate * dt, _heal_left)
+		hp = minf(hp + h, hp_max)
+		_heal_left -= h
+	if cmd.pressed(&"flask"):
+		drink()
+	if cmd.attack_pressed:
+		_attack_buf = buffer
+	if cmd.pressed(&"dash"):
+		_dash_buf = buffer
+	match act:
+		Act.DASH:
+			_tick_dash(dt, w)
+			return
+		Act.ATTACK:
+			_tick_attack(cmd, dt)
+			if act == Act.ATTACK:
+				return
+	# 자유(이동·공격 시작)
+	if _dash_buf > 0.0 and dash_cd_t <= 0.0:
+		_start_dash(cmd)
+		return
+	if _attack_buf > 0.0 or cmd.attack_held:
+		if _try_attack(cmd, w):
+			return
+	elif cmd.move_held or cmd.move_pressed:
+		attack_target = -1
+	if attack_target >= 0 and w != null:
+		_approach_target(w, dt)
+		return
 	_read_move(cmd)
 	_move(dt)
+
+
+## 공격 입력: 커서 아래 적이 있으면 그 적, 사거리 밖이면 다가간다. 없으면 그 자리에서 커서 쪽으로 벤다.
+func _try_attack(cmd: PlayerCmd, w: World) -> bool:
+	var hit_def: Dictionary = combo_hits[_next_combo()]
+	if cmd.target_id >= 0 and w != null:
+		var e := w.enemy_by_id(cmd.target_id)
+		if e != null and e.targetable():
+			var gap := pos.distance_to(e.pos) - radius - e.radius
+			if gap > float(hit_def["range"]) * approach:
+				attack_target = e.id
+				return false
+			_start_swing((e.pos - pos).normalized())
+			return true
+	if cmd.stand_held or cmd.target_id < 0 or w == null:
+		var d := cmd.cursor - pos
+		_start_swing(d.normalized() if d.length_squared() > 0.01 else Vector2.from_angle(facing))
+		return true
+	return false
+
+
+## 집은 적에게 다가가다 사거리 안이면 벤다(디아블로·로아: 적 클릭 = 다가가 공격).
+func _approach_target(w: World, dt: float) -> void:
+	var e := w.enemy_by_id(attack_target)
+	if e == null or not e.targetable():
+		attack_target = -1
+		stop()
+		return
+	var hit_def: Dictionary = combo_hits[_next_combo()]
+	var gap := pos.distance_to(e.pos) - radius - e.radius
+	if gap <= float(hit_def["range"]) * approach:
+		attack_target = -1
+		_start_swing((e.pos - pos).normalized())
+		return
+	if nav.line_clear(pos, e.pos):
+		path.clear()
+		path.append(e.pos)
+	elif _repath_cd <= 0.0 or path.is_empty():
+		set_path(nav.find_path(pos, e.pos))
+		_repath_cd = hold_repath * 2.0
+	_move(dt)
+
+
+func _next_combo() -> int:
+	return (combo_i + 1) % combo_hits.size() if _since_combo <= chain_window else 0
+
+
+func _start_swing(dir: Vector2) -> void:
+	combo_i = _next_combo()
+	act = Act.ATTACK
+	act_t = 0.0
+	swing_dir = dir
+	_attack_buf = -1.0
+	path.clear()
+	vel = Vector2.ZERO
+	cur_speed = 0.0
+
+
+## 준비(windup) → 타격 순간(strike) → 판정 시간(active) → 마무리(recovery). 마무리 중 chain_at이 지나면
+## 기억한 공격 입력·누르고 있음으로 다음 타, 이동·대시는 마무리를 끊는다.
+func _tick_attack(cmd: PlayerCmd, dt: float) -> void:
+	var h: Dictionary = combo_hits[combo_i]
+	var wu := float(h["windup"])
+	var act_end := wu + float(h["active"])
+	var rec_end := act_end + float(h["recovery"])
+	# 몸 돌리기: 0.05초에 걸쳐 커서 쪽으로, 그 뒤로는 그 방향 유지(Q3 1-5)
+	_turn_toward(swing_dir.angle(), dt)
+	if act_t - dt < wu and act_t >= wu:
+		strike = combo_i
+	if act_t < act_end:
+		return
+	var in_rec := act_t - act_end
+	var wants_attack := _attack_buf > 0.0 or cmd.attack_held
+	if in_rec >= float(h["chain_at"]) and wants_attack and combo_i < combo_hits.size() - 1:
+		var d := cmd.cursor - pos
+		var dir := d.normalized() if d.length_squared() > 0.01 else swing_dir
+		combo_i += 1
+		act_t = 0.0
+		swing_dir = dir
+		_attack_buf = -1.0
+		return
+	if _dash_buf > 0.0 and dash_cd_t <= 0.0:
+		_end_attack()
+		_start_dash(cmd)
+		return
+	if cmd.move_pressed or (cmd.move_held and in_rec > 0.02):
+		_end_attack()
+		return
+	if act_t >= rec_end:
+		_end_attack()
+
+
+func _end_attack() -> void:
+	act = Act.FREE
+	act_t = 0.0
+	_since_combo = 0.0 if combo_i < combo_hits.size() - 1 else chain_window + 1.0
+
+
+func _start_dash(cmd: PlayerCmd) -> void:
+	var d := cmd.cursor - pos
+	dash_dir = d.normalized() if d.length_squared() > 0.04 else Vector2.from_angle(facing)
+	act = Act.DASH
+	act_t = 0.0
+	dash_cd_t = dash_cd
+	iframe_t = dash_iframe
+	_dash_buf = -1.0
+	attack_target = -1
+	path.clear()
+	facing = dash_dir.angle()
+
+
+func _tick_dash(dt: float, _w: World) -> void:
+	var spd := dash_dist / dash_time
+	var step := dash_dir * spd * dt
+	var to := pos + step
+	if nav.walkable(to):
+		pos = to
+	else:   # 벽에 닿으면 벽을 따라 미끄러진다
+		var sx := pos + Vector2(step.x, 0)
+		var sy := pos + Vector2(0, step.y)
+		if nav.walkable(sx):
+			pos = sx
+		elif nav.walkable(sy):
+			pos = sy
+	vel = dash_dir * spd
+	cur_speed = spd
+	if act_t >= dash_time:
+		act = Act.FREE
+		vel = Vector2.ZERO
+		cur_speed = 0.0
+
+
+## 맞음. 돌려주는 것: 실제로 맞았나(무적·쓰러짐이면 false).
+func take_hit(amount: float) -> bool:
+	if act == Act.DOWN or iframe_t > 0.0:
+		return false
+	hp -= amount
+	hurt_flash = 0.0
+	if hp <= 0.0:
+		hp = 0.0
+		act = Act.DOWN
+		down_t = 0.0
+		path.clear()
+		vel = Vector2.ZERO
+		cur_speed = 0.0
+	return true
+
+
+func revive_at(p: Vector2) -> void:
+	hp = hp_max
+	_heal_left = 0.0
+	refill_flask()
+	act = Act.FREE
+	down_t = 0.0
+	iframe_t = 1.5
+	place(p)
+
+
+## 물약: 하나 써서 최대 체력의 flask_heal만큼을 flask_time초에 걸쳐 채운다(행동을 끊지 않음). 돌려주는 것: 썼나.
+func drink() -> bool:
+	if flask_charges <= 0 or act == Act.DOWN or hp >= hp_max:
+		return false
+	flask_charges -= 1
+	_heal_left += hp_max * flask_heal
+	_heal_rate = hp_max * flask_heal / maxf(flask_time, 0.05)
+	return true
+
+
+## 처치 하나마다 물약이 조금 찬다.
+func on_kill() -> void:
+	if flask_charges >= flask_max:
+		return
+	_flask_progress += flask_per_kill
+	if _flask_progress >= 0.999:
+		_flask_progress = 0.0
+		flask_charges += 1
+
+
+func refill_flask() -> void:
+	flask_charges = flask_max
+	_flask_progress = 0.0
+
+
+func add_rune(v: float) -> void:
+	rune = clampf(rune + v, 0.0, rune_max)
 
 
 ## 이동 명령: 새로 누르면 바로 길을 정하고, 누르고 있으면 커서를 따라간다.

@@ -6,6 +6,7 @@ extends Node3D
 ## 동작 이름은 tools/assets/sources.py ANIMS의 오른쪽 이름(idle, walk, heavy_a …).
 
 const SCENE: PackedScene = preload("res://assets/characters/hero_m.glb")
+const GHOUL: PackedScene = preload("res://assets/characters/ghoul_m.glb")   ## 룬 감염자 몸(동작 없음 — 주인공 동작 묶음을 같이 씀)
 const GREATSWORD: PackedScene = preload("res://assets/weapons/greatsword.glb")
 const RIM_SHADER: Shader = preload("res://src/view/shaders/rim.gdshader")
 const METAL_ENV: Shader = preload("res://src/view/shaders/metal_env.gdshader")
@@ -63,14 +64,25 @@ var _model: Node3D
 var _grip_goal := 0.0
 var _stance_goal := 0.0
 var _shoulder_goal := 0.0
+static var _shared_lib: AnimationLibrary   ## 주인공 glb의 동작 묶음(감염자도 같은 뼈 이름이라 그대로 붙인다)
 
 
-func setup(with_sword: bool) -> void:
-	_model = SCENE.instantiate()
-	_model.rotation.y = PI * 0.5
-	add_child(_model)
-	anim = _model.find_child("AnimationPlayer", true, false)
-	skeleton = _model.find_child("Skeleton3D", true, false)
+func setup(with_sword: bool, body := "hero") -> void:
+	if body == "ghoul":
+		_model = GHOUL.instantiate()
+		_model.rotation.y = PI * 0.5
+		add_child(_model)
+		anim = AnimationPlayer.new()
+		_model.add_child(anim)
+		anim.add_animation_library("", _hero_library())
+		skeleton = _model.find_child("Skeleton3D", true, false)
+		_ghoul_glow()
+	else:
+		_model = SCENE.instantiate()
+		_model.rotation.y = PI * 0.5
+		add_child(_model)
+		anim = _model.find_child("AnimationPlayer", true, false)
+		skeleton = _model.find_child("Skeleton3D", true, false)
 	for n: String in LOOPS:
 		if anim.has_animation(n):
 			anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
@@ -84,7 +96,118 @@ func setup(with_sword: bool) -> void:
 		_add_rim()
 		_add_cloak_spring()
 	_add_metal_env(self)
-	play("gs_idle" if with_sword else "idle", 0.0)
+	play("gs_idle" if with_sword else ("z_idle" if body == "ghoul" else "idle"), 0.0)
+
+
+static func _hero_library() -> AnimationLibrary:
+	if _shared_lib == null:
+		var hero := SCENE.instantiate()
+		var ap: AnimationPlayer = hero.find_child("AnimationPlayer", true, false)
+		_shared_lib = ap.get_animation_library("")
+		for n: String in LOOPS:
+			if _shared_lib.has_animation(n):
+				_shared_lib.get_animation(n).loop_mode = Animation.LOOP_LINEAR
+		hero.free()
+	return _shared_lib
+
+
+## 감염자 빛(룬 핏줄·눈·가슴 결정): 가져온 재질의 빛 세기를 맞춘다(가져온 재질은 모든 감염자가 같이 씀 → 한 번만).
+## 빛 색은 호박빛 잿불(룬). 너무 세면 하얗게 날아가 결정 모양이 안 읽힌다(g1.3.0 동작 낱장에서 확인).
+func _ghoul_glow() -> void:
+	for c: Node in _model.find_children("*", "MeshInstance3D", true, false):
+		var mi := c as MeshInstance3D
+		for i in mi.mesh.get_surface_count():
+			var m := mi.mesh.surface_get_material(i) as StandardMaterial3D
+			if m == null or m.has_meta("tuned"):
+				continue
+			m.set_meta("tuned", true)
+			match m.resource_name:
+				"ghoul_rune":
+					m.emission = Color(1.0, 0.5, 0.2)
+					m.emission_energy_multiplier = 1.5
+				"ghoul_eyes":
+					m.emission = Color(1.0, 0.6, 0.3)
+					m.emission_energy_multiplier = 2.2
+				"ghoul_skin", "ghoul_face":
+					m.emission = Color(1.0, 0.55, 0.25)
+					m.emission_energy_multiplier = 1.1
+
+
+## 덧그리기(맞은 순간 번쩍 + 커서 집기 외곽 빛) — 적 하나마다 재질 하나. 둘 다 0이면 떼어 낸다(덧그리기 비용 0).
+const OVERLAY_SHADER: Shader = preload("res://src/view/shaders/enemy_overlay.gdshader")
+const ASH_SHADER: Shader = preload("res://src/view/shaders/ash_dissolve.gdshader")
+var _overlay: ShaderMaterial
+var _overlay_on := false
+var _ash_mat: ShaderMaterial
+var _stop_t := 0.0          ## 타격 멈춤(히트스톱) 남은 시간
+var _speed_req := 1.0       ## 멈춤이 끝나면 돌아갈 재생 속도
+
+
+func set_overlay(flash_amount: float, hover_amount: float) -> void:
+	var on := flash_amount > 0.001 or hover_amount > 0.001
+	if on and _overlay == null:
+		_overlay = ShaderMaterial.new()
+		_overlay.shader = OVERLAY_SHADER
+	if on != _overlay_on:
+		_overlay_on = on
+		for c: Node in _model.find_children("*", "MeshInstance3D", true, false):
+			(c as MeshInstance3D).material_overlay = _overlay if on else null
+	if on:
+		_overlay.set_shader_parameter(&"flash", flash_amount)
+		_overlay.set_shader_parameter(&"hover", hover_amount)
+
+
+## 잿빛 돌로 굳힘(죽음): 몸 전체에 재 셰이더를 씌운다. crumble 0→1로 위에서부터 부서진다.
+func petrify(base_y: float, top_y: float) -> void:
+	if _ash_mat == null:
+		_ash_mat = ShaderMaterial.new()
+		_ash_mat.shader = ASH_SHADER
+	_ash_mat.set_shader_parameter(&"base_y", base_y)
+	_ash_mat.set_shader_parameter(&"top_y", top_y)
+	_ash_mat.set_shader_parameter(&"crumble", 0.0)
+	_ash_mat.set_shader_parameter(&"vein", 1.0)
+	for c: Node in _model.find_children("*", "MeshInstance3D", true, false):
+		var mi := c as MeshInstance3D
+		mi.material_override = _ash_mat
+		mi.material_overlay = null
+	_overlay_on = false
+
+
+func crumble(amount: float, vein: float) -> void:
+	if _ash_mat != null:
+		_ash_mat.set_shader_parameter(&"crumble", amount)
+		_ash_mat.set_shader_parameter(&"vein", vein)
+
+
+## 되살아남: 굳힘을 걷어 낸다.
+func unpetrify() -> void:
+	for c: Node in _model.find_children("*", "MeshInstance3D", true, false):
+		(c as MeshInstance3D).material_override = null
+
+
+## 타격 멈춤: t초 동안 동작을 거의 멈춘다(맞히는 손맛). 규칙 세계는 멈추지 않는다.
+func hitstop(t: float) -> void:
+	if t <= 0.0:
+		return
+	_stop_t = maxf(_stop_t, t)
+	anim.speed_scale = 0.06
+
+
+## 같은 동작이라도 처음부터 다시(맞아 움찔 등).
+func restart(anim_name: String, blend := 0.06, speed := 1.0) -> void:
+	current = ""
+	play(anim_name, blend, speed)
+	anim.seek(0.0, true)
+
+
+## 동작을 중간(offset초)부터 재생하고, 끝나면 next를 이어 붙인다(공격 → 마무리 동작).
+func play_from(anim_name: String, offset: float, speed: float, blend := 0.06, next := "") -> void:
+	current = ""
+	play(anim_name, blend, speed)
+	anim.seek(offset, true)
+	anim.clear_queue()
+	if next != "" and anim.has_animation(next):
+		anim.queue(next)
 
 
 ## 망토 흔들림(엔진 스프링 뼈): 망토 뼈 세 줄(cloak_r/c/l_1~3, hero_assemble.py가 만듦)이 동작 위에서
@@ -202,6 +325,12 @@ func _attach_sword() -> void:
 
 
 func _process(delta: float) -> void:
+	if _stop_t > 0.0:
+		_stop_t -= delta
+		if _stop_t <= 0.0:
+			anim.speed_scale = _speed_req
+	if anim.current_animation != current and anim.current_animation != "":
+		current = anim.current_animation   # 이어 붙인 동작(queue)으로 넘어감
 	if stance != null:
 		stance.weight = move_toward(stance.weight, _stance_goal, delta / STANCE_BLEND)
 		# 메고 내리기는 조금 천천히(대검 무게) — 걸음을 떼면 어깨로 올리고, 서면 앞으로 내려 두 손으로 쥔다
@@ -248,11 +377,15 @@ func play(anim_name: String, blend := 0.12, speed := 1.0) -> void:
 	if not anim.has_animation(anim_name):
 		return
 	if anim_name == current and anim.is_playing():
-		anim.speed_scale = speed
+		_speed_req = speed
+		if _stop_t <= 0.0:
+			anim.speed_scale = speed
 		return
 	current = anim_name
 	anim.play(anim_name, blend)
-	anim.speed_scale = speed
+	_speed_req = speed
+	if _stop_t <= 0.0:
+		anim.speed_scale = speed
 	_grip_goal = 0.0 if anim_name in ONE_HAND else 1.0
 	_stance_goal = 1.0 if weapon != null and anim_name in STANCE_ANIMS else 0.0
 	_shoulder_goal = 1.0 if anim_name in SHOULDER_ANIMS else 0.0
@@ -262,6 +395,11 @@ func play(anim_name: String, blend := 0.12, speed := 1.0) -> void:
 			stance.shoulder = _shoulder_goal
 		if grip != null:
 			grip.influence = _grip_goal if _stance_goal < 0.5 else clampf(1.0 - _shoulder_goal * 1.6, 0.0, 1.0)
+
+
+## 기울임 계산에 쓰는 이동 속도만 알린다(베기·대시처럼 동작을 직접 고를 때).
+func set_speed(speed: float) -> void:
+	_speed = speed
 
 
 ## 이동 속도(m/s)에 맞춰 서기·걷기·뛰기를 고르고 재생 속도를 맞춘다.

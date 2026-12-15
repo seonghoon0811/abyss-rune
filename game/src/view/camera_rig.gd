@@ -8,6 +8,8 @@ var _offset: Vector3
 var _follow_rate: float = 0.0
 var _focus: Vector3 = Vector3.ZERO
 var _started := false
+var _shake := 0.0        ## 흔들림 세기(m) — 매 프레임 빠르게 잦아든다
+var _shake_t := 0.0
 
 
 func setup(cfg: Dictionary) -> void:
@@ -30,8 +32,20 @@ func follow(target: Vector3, delta: float) -> void:
 		_started = true
 	else:
 		_focus = _focus.lerp(target, 1.0 - exp(-delta * _follow_rate))
-	camera.global_position = _focus + _offset
-	camera.look_at(_focus, Vector3.UP)
+	var jitter := Vector3.ZERO
+	if _shake > 0.001:
+		_shake_t += delta
+		_shake = move_toward(_shake, 0.0, delta * (1.2 + _shake * 6.0))
+		# 부드러운 떨림(두 사인파) — 무작위 튐보다 눈이 덜 피곤하다
+		jitter = (camera.global_basis.x * sin(_shake_t * 61.0) + camera.global_basis.y * sin(_shake_t * 47.0 + 1.3)) * _shake
+	camera.global_position = _focus + _offset + jitter
+	camera.look_at(_focus + jitter, Vector3.UP)
+
+
+## 흔들기(타격·피격). 세기 m(0.1 = 작게, 0.4 = 크게). 겹치면 큰 쪽.
+func shake(amount: float) -> void:
+	if amount > _shake:
+		_shake = amount
 
 
 ## 화면 좌표 → 땅(높이 h) 위 점. 하늘을 가리키면 null.

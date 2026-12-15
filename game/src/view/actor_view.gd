@@ -2,10 +2,26 @@ class_name ActorView
 extends Node3D
 ## 규칙 개체 하나를 3D로 그린다. 위치·방향은 prev → 지금을 alpha로 보간.
 ## 사람 모델(CharacterModel)을 쓰거나, 아직 모델이 없는 개체는 캡슐로 그린다.
+## 주인공(Player)은 행동(Act)에 따라 베기 3타·대시·쓰러짐 동작을 고른다(g1.3.0).
+
+## 3타 베기 동작: [동작, 마무리 동작, 타격 순간(초, 손 속도 최고), 재생 속도].
+## 규칙의 준비 시간(combo.hits[i].windup)이 끝나는 순간에 동작의 타격 순간이 오도록 앞부분을 건너뛰고 시작한다.
+## 속도는 (동작 길이 − 타격 순간) ÷ (판정 + 마무리 시간)에 가깝게 — 마무리가 끝날 때 동작도 거의 끝나게.
+const COMBO_ANIMS := [
+	["heavy_a", "heavy_a_rec", 0.40, 1.3],   # 1타: 오른 어깨 위 → 왼쪽 아래 비껴 베기
+	["heavy_b", "heavy_b_rec", 0.40, 1.1],   # 2타: 아래에서 위로 올려 베기
+	["heavy_c", "heavy_c_rec", 0.52, 1.25],  # 3타: 몸을 돌려 넓게 휩쓸기
+]
+const DASH_ANIM := "sprint"
 
 var entity: Entity
 var model: CharacterModel
 var armed := true
+var fx: CombatFx
+var _last_act := -1
+var _last_combo := -1
+var _last_act_t := 0.0
+var _dash_from := Vector3.ZERO
 
 
 ## 사람 모델(주인공 몸 + 동작).
@@ -45,13 +61,50 @@ func setup(e: Entity, height: float, color: Color) -> void:
 func render(alpha: float) -> void:
 	var p := entity.interp_pos(alpha)
 	var jumped := Vector2(position.x, position.z).distance_squared_to(p) > 9.0   # 3m 넘게 = 순간 이동(지도 바꿈)
+	if entity is Player and (entity as Player).act == Player.Act.DASH:
+		jumped = false   # 대시는 순간 이동이 아니다
 	position = Vector3(p.x, 0.0, p.y)
 	rotation.y = -entity.interp_facing(alpha)
 	visible = entity.alive
-	if model != null:
-		if jumped:
-			model.reset_cloak()
-		var spd := 0.0
-		if entity is Player:
-			spd = (entity as Player).cur_speed
-		model.locomote(spd, armed)
+	if model == null:
+		return
+	if jumped:
+		model.reset_cloak()
+	if entity is Player:
+		_drive_player(entity as Player)
+	else:
+		model.locomote(0.0, armed)
+
+
+func _drive_player(pl: Player) -> void:
+	var act := int(pl.act)
+	var new_act := act != _last_act
+	match pl.act:
+		Player.Act.ATTACK:
+			# 새 타: 행동이 바뀌었거나, 타 번호가 바뀌었거나, 같은 번호로 다시 시작(act_t가 되감김)
+			if new_act or pl.combo_i != _last_combo or pl.act_t < _last_act_t:
+				var c: Array = COMBO_ANIMS[clampi(pl.combo_i, 0, COMBO_ANIMS.size() - 1)]
+				var hit: Dictionary = pl.combo_hits[pl.combo_i]
+				var speed := float(c[3])
+				var offset := maxf(float(c[2]) - float(hit["windup"]) * speed, 0.0)
+				model.play_from(str(c[0]), offset, speed, 0.07, str(c[1]))
+			model.set_speed(0.0)
+		Player.Act.DASH:
+			if new_act:
+				_dash_from = position
+				model.play(DASH_ANIM, 0.05, 1.7)
+			model.set_speed(pl.cur_speed)
+		Player.Act.DOWN:
+			if new_act:
+				model.restart("death_a", 0.12, 1.0)
+		_:
+			if _last_act == int(Player.Act.DASH) and fx != null:
+				fx.dash_streak(_dash_from, position)
+			var rec := model.current.begins_with("heavy_")
+			if rec and pl.cur_speed < 0.25 and model.anim.is_playing():
+				pass   # 베기 마무리 동작을 끝까지(서 있을 때만 — 움직이면 바로 걷기로)
+			else:
+				model.locomote(pl.cur_speed, armed)
+	_last_act = act
+	_last_combo = pl.combo_i
+	_last_act_t = pl.act_t

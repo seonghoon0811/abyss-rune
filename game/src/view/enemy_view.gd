@@ -1,0 +1,202 @@
+class_name EnemyView
+extends Node3D
+## 적 하나(룬 감염자 계열)를 그린다: 위치·방향 보간 + 상태(Enemy.State)에 맞는 동작 + 맞음 번쩍·커서 외곽 빛 +
+## 머리 위 체력 막대 + 죽으면 잿빛 돌로 굳어 위에서부터 부서짐(컨셉: 피 대신 재·룬 조각).
+## 규칙은 읽기만 한다. 동작 이름은 주인공 동작 묶음(sources.py ANIMS)의 z_* · hit_chest · death_*.
+
+## 공격 동작: [이름, 타격 순간(초, 손 속도 최고), 길이(초)] — 공격 준비(windup)가 끝나는 순간에 타격 순간이 오도록 재생 속도를 맞춘다.
+const ATTACK_ANIM := {
+	"husk": ["z_scratch", 0.56, 1.8],
+	"brute": ["z_scratch", 0.56, 1.8],
+	"lunger": ["z_bite", 0.42, 1.5],
+}
+const STRIDE_WALK := 0.98    ## z_walk 1배 속도의 실제 걸음 속도(m/s)
+const STRIDE_RUN := 3.86
+const FREEZE_AT := 0.62      ## 죽음 동작을 이 시간(초)에 멈추고 굳힌다(쓰러지는 도중)
+const PETRIFY_TIME := 0.35   ## 굳는 데 걸리는 시간(번쩍 → 잿빛)
+const CRUMBLE_TIME := 1.1    ## 부서져 사라지는 시간
+const BAR_W := 0.9
+const SHOW_DIST := 42.0      ## 이보다 멀면 그리지도 동작을 돌리지도 않는다
+
+var enemy: Enemy
+var model: CharacterModel
+var scale_k := 1.0
+var hover := 0.0              ## 커서가 올라가 있음(0~1, 화면이 부드럽게)
+var hovered := false
+var _flash := 0.0
+var _last_state := -1
+var _dead_t := -1.0
+var _petrified := false
+var _death_anim := "death_a"
+var _bar: Node3D
+var _bar_fill: MeshInstance3D
+var _name: Label3D           ## 정예·네임드·보스만: 머리 위 이름(디아블로식 — 강한 적을 멀리서도 알아봄)
+var _fx: CombatFx
+
+
+func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
+	enemy = e
+	_fx = fx
+	scale_k = float(cfg.get("scale", 1.0))
+	if e.rank == "named":
+		scale_k *= 1.08
+	elif e.rank == "boss":
+		scale_k *= 1.25
+	model = CharacterModel.new()
+	add_child(model)
+	model.setup(false, "ghoul")
+	model.scale = Vector3.ONE * scale_k
+	_death_anim = "death_a" if e.id % 2 == 0 else "death_b"
+	_build_bar()
+
+
+## dist: 플레이어까지 거리(멀면 그리지 않음). cam_basis: 체력 막대를 카메라 쪽으로 돌리는 데 쓴다.
+func render(alpha: float, delta: float, dist: float, cam_basis: Basis) -> void:
+	var e := enemy
+	var near := dist < SHOW_DIST
+	visible = near and (e.state != Enemy.State.DEAD or _dead_t < PETRIFY_TIME + CRUMBLE_TIME + FREEZE_AT)
+	model.anim.active = visible
+	if not visible:
+		return
+	var p := e.interp_pos(alpha)
+	position = Vector3(p.x, 0.0, p.y)
+	if e.state != Enemy.State.DEAD:
+		rotation.y = -e.interp_facing(alpha)
+	_drive_anim(delta)
+	_flash = maxf(_flash - delta * 7.0, 0.0)
+	hover = move_toward(hover, 1.0 if hovered and e.targetable() else 0.0, delta * 8.0)
+	if not _petrified:
+		model.set_overlay(_flash, hover)
+	_update_bar(cam_basis, delta)
+
+
+func on_hit(crit: bool, died: bool) -> void:
+	_flash = 1.0 if not crit else 1.3
+	model.hitstop(0.09 if crit or died else 0.06)
+
+
+func _drive_anim(delta: float) -> void:
+	var e := enemy
+	var st := int(e.state)
+	var entered := st != _last_state
+	_last_state = st
+	match e.state:
+		Enemy.State.IDLE:
+			model.play("z_idle", 0.3)
+		Enemy.State.CHASE, Enemy.State.RETURN:
+			var v := e.speed_now
+			if v > 2.4:
+				model.play("z_run", 0.2, clampf(v / STRIDE_RUN, 0.7, 1.5))
+			elif v > 0.15:
+				model.play("z_walk", 0.2, clampf(v / STRIDE_WALK, 0.6, 1.8))
+			else:
+				model.play("z_idle", 0.25)
+		Enemy.State.WINDUP:
+			if entered:
+				var a: Array = ATTACK_ANIM.get(e.kind, ATTACK_ANIM["husk"])
+				var peak := float(a[1])
+				# 준비 시간 안에 타격 순간까지: 앞부분을 조금 건너뛰어 너무 느리지 않게(최소 0.75배 속도)
+				var speed := clampf(peak / maxf(e.windup, 0.05), 0.75, 2.2)
+				var offset := maxf(peak - e.windup * speed, 0.0)
+				model.play_from(str(a[0]), offset, speed, 0.1)
+				if e.rank == "named" or e.rank == "boss":
+					_fx.telegraph(e.id, position, e.attack_dir, e.reach + e.radius + 0.25, e.arc, e.windup)
+		Enemy.State.RECOVER:
+			if entered:
+				var a: Array = ATTACK_ANIM.get(e.kind, ATTACK_ANIM["husk"])
+				var rest := float(a[2]) - float(a[1])
+				model.play(str(a[0]), 0.1, clampf(rest / maxf(e.recover, 0.1), 0.8, 2.4))
+		Enemy.State.HURT:
+			if entered:
+				model.restart("hit_chest", 0.05, 1.5)
+				_fx.cancel_telegraph(e.id)
+		Enemy.State.DEAD:
+			_drive_death(entered, delta)
+
+
+## 죽음: 쓰러지기 시작 → FREEZE_AT에 멈추며 잿빛 돌로 굳음 → 위에서부터 부서져 재가 흩날림.
+func _drive_death(entered: bool, delta: float) -> void:
+	if entered:
+		_dead_t = 0.0
+		_fx.cancel_telegraph(enemy.id)
+		model.restart(_death_anim, 0.06, 1.2)
+		_bar.visible = false
+		return
+	_dead_t += delta
+	if not _petrified and _dead_t >= FREEZE_AT:
+		_petrified = true
+		model.anim.pause()
+		model.petrify(global_position.y - 0.1, global_position.y + enemy.height * scale_k * 0.95)
+		_fx.ash_burst(global_position, enemy.height * scale_k * 0.8, scale_k)
+	if _petrified:
+		var t := _dead_t - FREEZE_AT
+		var veins := 1.0 - smoothstep(0.0, PETRIFY_TIME, t)
+		var c := smoothstep(PETRIFY_TIME, PETRIFY_TIME + CRUMBLE_TIME, t)
+		model.crumble(c, veins)
+
+
+## 머리 위 체력 막대: 카메라를 향한 얇은 판 두 장(바탕·채움). 맞아서 줄었거나 커서가 올라가면 보인다.
+func _build_bar() -> void:
+	_bar = Node3D.new()
+	add_child(_bar)
+	var bg := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(BAR_W + 0.06, 0.13)
+	bg.mesh = q
+	var bm := StandardMaterial3D.new()
+	bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bm.albedo_color = Color(0.05, 0.045, 0.045)
+	bm.no_depth_test = true
+	bm.render_priority = 5
+	bg.material_override = bm
+	bg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_bar.add_child(bg)
+	_bar_fill = MeshInstance3D.new()
+	var f := QuadMesh.new()
+	f.size = Vector2(BAR_W, 0.08)
+	_bar_fill.mesh = f
+	var fm := StandardMaterial3D.new()
+	fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	fm.no_depth_test = true
+	fm.render_priority = 6
+	match enemy.rank:
+		"elite":
+			fm.albedo_color = Color(0.86, 0.62, 0.3)    # 정예: 호박빛
+		"named", "boss":
+			fm.albedo_color = Color(0.95, 0.74, 0.36)
+		_:
+			fm.albedo_color = Color(0.7, 0.16, 0.1)     # 일반: 검붉은 피빛(적 공격 예고 #d8344c보다 어둡고 누런 붉은색)
+	_bar_fill.material_override = fm
+	_bar_fill.position.z = 0.002
+	_bar_fill.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_bar.add_child(_bar_fill)
+	_bar.visible = false
+	if enemy.rank != "normal":
+		_name = Label3D.new()
+		_name.text = enemy.name
+		_name.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_name.no_depth_test = true
+		_name.pixel_size = 0.006
+		_name.font_size = 40
+		_name.outline_size = 10
+		_name.outline_modulate = Color(0.04, 0.03, 0.03, 0.85)
+		_name.modulate = Color(1.0, 0.8, 0.42) if enemy.rank != "elite" else Color(0.86, 0.66, 0.4)
+		_name.render_priority = 7
+		add_child(_name)
+
+
+func _update_bar(cam_basis: Basis, delta: float) -> void:
+	var e := enemy
+	var k := clampf(e.hp / maxf(e.hp_max, 1.0), 0.0, 1.0)
+	var alive := e.state != Enemy.State.DEAD
+	var show := alive and e.state != Enemy.State.RETURN and (k < 0.999 or hover > 0.5 or _name != null)
+	_bar.visible = show
+	if _name != null:
+		_name.visible = alive
+		_name.position = Vector3(0, e.height * scale_k + 0.68, 0)
+	if not show:
+		return
+	_bar.global_basis = cam_basis
+	_bar.global_position = global_position + Vector3(0, e.height * scale_k + 0.35, 0)
+	_bar_fill.scale = Vector3(maxf(k, 0.001), 1, 1)
+	_bar_fill.position.x = -BAR_W * (1.0 - k) * 0.5

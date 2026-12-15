@@ -14,6 +14,16 @@ var map: MapDef
 var nav: NavGrid
 var zone_id: String = ""
 var player: Player
+var enemies: Array[Enemy] = []
+var hash := SpatialHash.new(2.0)
+var _by_id: Dictionary = {}          ## id → Enemy
+var _packs: Dictionary = {}          ## 무리 번호 → Array[Enemy]
+var kills: int = 0
+var spawn_enabled := true            ## 몹 배치(시험이 끌 수 있음)
+static var spawn_default := true     ## 새 World의 spawn_enabled 처음 값(단위 시험은 끄고 시작)
+const REVIVE_TIME := 3.0             ## 쓰러진 뒤 귀환 지점에서 일어나기까지(초)
+## 네임드 이름(몬스터 설정 2-4 · 첫 조우 대사는 아트 단계): 감염자 계통
+const NAMED_NAMES := ["굶주린 순례자 엘다", "탑의 서기 이온", "갱도의 마지막 광부"]
 ## 밝힌 귀환 등불: "지도id/등불id" → true. 판 안에서 유지(지도를 바꿔 다시 와도 켜져 있음).
 ## 귀환 지점 = 지도 시작점(거점 문 앞) + 밝힌 등불(핵심 루프 3-1 「시설 없음, 이동·귀환만」).
 var lit_lamps: Dictionary = {}
@@ -29,12 +39,19 @@ func _init(game_data: GameData, seed_value: int, map_id: String = "") -> void:
 	dt = 1.0 / data.num("sim.hz")
 	player = Player.new(data)
 	_register(player)
+	spawn_enabled = spawn_default
 	load_map(map_id if map_id != "" else data.str_of("world.start_map"))
 
 
 func step(cmd: PlayerCmd) -> void:
 	player.save_prev()
-	player.tick(cmd, dt)
+	for e in enemies:
+		e.save_prev()
+	player.tick(cmd, dt, self)
+	if player.strike >= 0:
+		_resolve_player_strike()
+	_tick_enemies()
+	_check_down()
 	_check_lamps()
 	_check_exits()
 	_check_zone()
@@ -53,6 +70,8 @@ func load_map(map_id: String) -> void:
 	player.nav = nav
 	var start := nav.nearest_walkable(map.spawn, 6.0)
 	player.place(start if start != Vector2.INF else map.spawn)
+	player.attack_target = -1
+	_spawn_enemies()
 	_exit_cool = 1.0
 	zone_id = ""
 	events.push(&"map_loaded", {"id": map.id, "name": map.name})
@@ -83,6 +102,7 @@ func _check_lamps() -> void:
 		var r := float(mk.get("r", 2.6))
 		if player.pos.distance_squared_to(MapDef.marker_pos(mk)) <= r * r:
 			lit_lamps[key] = true
+			player.refill_flask()
 			events.push(&"lamp_lit", {"id": str(mk["id"]), "name": str(mk.get("name", "")), "map": map.id})
 
 
@@ -112,6 +132,155 @@ func _check_zone() -> void:
 	if zid != "" and zid != zone_id:
 		zone_id = zid
 		events.push(&"zone_entered", {"id": zid, "name": str(z["name"])})
+
+
+# ------------------------------------------------------------------ 몹·전투(g1.3.0)
+
+func enemy_by_id(eid: int) -> Enemy:
+	return _by_id.get(eid)
+
+
+## 무리 하나가 깨면 무리 전체가 쫓아온다(설계서 4장 무리 인식).
+func wake_pack(e: Enemy) -> void:
+	var members: Array = _packs.get(e.pack, [e])
+	for m: Enemy in members:
+		m.wake()
+
+
+## 몹 하나를 바로 놓는다(시험·연출용). 무리는 혼자.
+func add_enemy(kind: String, at: Vector2) -> Enemy:
+	var e := Enemy.new()
+	e.setup(kind, data.section("enemies")[kind], at)
+	e.pack = -100 - enemies.size()
+	_register(e)
+	enemies.append(e)
+	_by_id[e.id] = e
+	_packs[e.pack] = [e]
+	return e
+
+
+func _spawn_enemies() -> void:
+	enemies.clear()
+	_by_id.clear()
+	_packs.clear()
+	if not spawn_enabled:
+		return
+	var cfg := data.section("enemies")
+	var packs := Spawner.packs_for(map, nav, data, rng)
+	for pi in packs.size():
+		var pk: Dictionary = packs[pi]
+		var members: Array[Enemy] = []
+		for m: Dictionary in pk["mobs"]:
+			var kind := str(m["kind"])
+			var e := Enemy.new()
+			e.setup(kind, cfg[kind], m["at"])
+			e.apply_rank(str(m.get("rank", "")), data.section("spawn"), NAMED_NAMES[pi % NAMED_NAMES.size()])
+			e.pack = pi
+			e.facing = float(m.get("facing", 0.0))
+			e.prev_facing = e.facing
+			_register(e)
+			enemies.append(e)
+			_by_id[e.id] = e
+			members.append(e)
+		_packs[pi] = members
+	events.push(&"enemies_spawned", {"count": enemies.size(), "packs": packs.size()})
+
+
+## 플레이어 타격 순간: 부채꼴 안 적을 모두 벤다(공간 해시로 후보만).
+func _resolve_player_strike() -> void:
+	var h: Dictionary = player.combo_hits[player.strike]
+	var rng_m := float(h["range"])
+	var half := deg_to_rad(float(h["arc"])) * 0.5
+	var knock := float(h.get("knock", 0.0))
+	var hit_n := 0
+	var killed := 0
+	for c in hash.query(player.pos, rng_m + player.radius, 1.2):
+		var e := c as Enemy
+		if e == null or not e.targetable():
+			continue
+		var d := e.pos - player.pos
+		if d.length() - e.radius > rng_m + player.radius:
+			continue
+		if d.length_squared() > 0.04 and absf(angle_difference(player.swing_dir.angle(), d.angle())) > half + atan2(e.radius, d.length()):
+			continue
+		var is_crit := rng.chance(player.crit)
+		var amount := player.base_dmg * float(h["mul"]) * (player.crit_mul if is_crit else 1.0)
+		var dir := d.normalized() if d.length_squared() > 1e-6 else player.swing_dir
+		var died := e.take_hit(amount, dir, knock)
+		wake_pack(e)
+		hit_n += 1
+		events.push(&"hit", {"id": e.id, "dmg": amount, "crit": is_crit, "pos": e.pos, "dir": dir, "died": died,
+			"combo": player.strike})
+		if died:
+			killed += 1
+			kills += 1
+			player.on_kill()
+			events.push(&"enemy_died", {"id": e.id, "kind": e.kind, "pos": e.pos, "dir": dir})
+	if hit_n > 0:
+		var cb := data.section("combo")
+		player.add_rune(minf(float(cb["rune_gain"]) + float(cb["rune_extra"]) * float(hit_n - 1), float(cb["rune_max"])))
+	events.push(&"swing", {"combo": player.strike, "dir": player.swing_dir, "hits": hit_n, "kills": killed})
+
+
+func _tick_enemies() -> void:
+	hash.clear()
+	for e in enemies:
+		if e.state != Enemy.State.DEAD:
+			hash.insert(e)
+	for e in enemies:
+		var before := e.state
+		e.tick(dt, self)
+		if e.state == Enemy.State.WINDUP and before != Enemy.State.WINDUP:
+			events.push(&"enemy_windup", {"id": e.id})
+		if e.strike_now:
+			_resolve_enemy_strike(e)
+	# 겹침 풀기: 이웃 몹·플레이어와 몸이 겹치지 않게(밀린 자리가 벽이면 그대로)
+	for e in enemies:
+		if e.state == Enemy.State.DEAD:
+			continue
+		var keep := e.pos
+		for c in hash.query(e.pos, e.radius, 1.2):
+			if c != e and (c as Enemy).state != Enemy.State.DEAD:
+				e.separate(c, 0.5)
+		if player.act != Player.Act.DOWN:
+			e.separate(player, 1.0)
+		if not nav.walkable(e.pos):
+			e.pos = keep
+	# 죽은 몸은 3초 뒤 치운다
+	for i in range(enemies.size() - 1, -1, -1):
+		var e := enemies[i]
+		if e.state == Enemy.State.DEAD and e.respawn < 0.0 and e.dead_t > 3.0:
+			e.alive = false
+			_by_id.erase(e.id)
+			enemies.remove_at(i)
+
+
+## 몹 타격 순간: 닿는 거리·부채꼴 안이면 피해(대시 무적이면 피함).
+func _resolve_enemy_strike(e: Enemy) -> void:
+	var d := player.pos - e.pos
+	var gap := d.length() - e.radius - player.radius
+	var ok := gap <= e.reach + 0.25 and absf(angle_difference(e.attack_dir.angle(), d.angle())) <= deg_to_rad(e.arc) * 0.5 + 0.2
+	var landed := ok and player.take_hit(e.dmg)
+	events.push(&"enemy_strike", {"id": e.id, "landed": landed})
+	if landed:
+		events.push(&"player_hurt", {"dmg": e.dmg, "from": e.pos, "hp": player.hp})
+		if player.act == Player.Act.DOWN:
+			events.push(&"player_down", {})
+
+
+## 쓰러지면 REVIVE_TIME 뒤 가장 가까운 귀환 지점에서 일어나고, 몹은 제자리로 돌아간다.
+func _check_down() -> void:
+	if player.act != Player.Act.DOWN or player.down_t < REVIVE_TIME:
+		return
+	var best := map.spawn
+	for p in return_points():
+		if p.distance_squared_to(player.pos) < best.distance_squared_to(player.pos):
+			best = p
+	var at := nav.nearest_walkable(best + Vector2(1.5, 1.5), 6.0)
+	player.revive_at(at if at != Vector2.INF else best)
+	for e in enemies:
+		e.go_home()
+	events.push(&"player_revived", {"at": player.pos})
 
 
 func _register(e: Entity) -> void:
