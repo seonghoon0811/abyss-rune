@@ -10,6 +10,8 @@
 - traveler_pack: 순례자의 짐 — 땅에 펼쳐진 망토 + 기대 놓은 등짐 + 말아 묶은 깔개 + 쓰러진 지팡이·꺼진 등
 - rune_fountain: 마른 룬 샘(지름 약 4.6m, g1.3.11) — 팔각 돌 둘레(한 칸 빠져 밖으로 쓰러짐) + 마른 바닥 + 가운데 룬 기둥
   (윗부분이 부러져 샘 안에 누움, 앞면 룬이 희미하게 남음) + 둘레 윗면 룬 물길 홈. 성문 앞 마당 한가운데 볼거리
+- ward_post: 룬 말뚝(높이 약 1.8m, g1.3.20) — 야영지 담 밖 경계. 깎은 말뚝 + 묶은 새긴 돌판(희미한 룬 빛) + 헝겊 + 뼈
+- grave_marker: 무덤 말뚝(약 1m, g1.3.20) — 담 밖 무덤 터. 같은 짜임을 낮게, 룬은 꺼진 새긴 홈만
 재질: ruins_kit.MATS 이름. 앞 = -y, 바닥 가운데 = 원점.
 """
 from __future__ import annotations
@@ -382,6 +384,87 @@ def make_rune_fountain(seed: int):
                                            "rubble_stone", "rune_crack"], 0.5)
 
 
+# ------------------------------------------------------------------ 룬 말뚝 · 무덤 말뚝(야영지 문 밖, g1.3.20)
+
+def make_ward_post(seed: int, tall: bool = True):
+    """룬 말뚝(tall, 높이 약 1.8m): 야영지 사람들이 담 밖에 박아 둔 경계 — 휜 통나무를 깎아 끝을 뾰족하게 한 말뚝 +
+    끈으로 묶은 새긴 돌판(앞면 룬이 희미한 호박빛) + 너덜너덜한 헝겊 두 가닥 + 매단 짐승 뼈 + 밑동을 받친 돌.
+    말뚝 빛이 닿는 데까지가 야영지라는 표시(바이블 1-6 '룬의 힘으로 버티는 시대', 아트 규칙: 색은 빛에만).
+    무덤 말뚝(tall=False, 약 1m): 같은 짜임을 낮게, 돌판 룬은 꺼진 새긴 홈만, 헝겊 한 가닥, 밑동은 돌무더기.
+    가로대는 두지 않는다(십자가처럼 보이지 않게 — 세계관에 없는 상징)."""
+    rng = random.Random(seed)
+    bm = bmesh.new()
+    # 0 ruin_wood · 1 rune_slab · 2 rune_faint(무덤: rune_glyph) · 3 tent_rope · 4 banner_cloth · 5 bone · 6 rubble_stone
+    H = 1.8 if tall else 1.0
+    n = 7
+    lean = Vector((rng.uniform(-0.05, 0.05), rng.uniform(0.0, 0.04)))
+    pts = []
+    for i in range(n + 1):
+        t = i / n
+        bend = math.sin(t * math.pi * 1.3 + 0.4) * 0.03
+        pts.append(Vector((lean.x * t * H + bend, lean.y * t * H, -0.05 + t * (H + 0.05))))
+    r0 = 0.075 if tall else 0.06
+    radii = [r0 * (1.0 - 0.25 * i / n) for i in range(n + 1)]
+    radii[-1] = 0.012                                      # 깎은 끝
+    R._tube_line(bm, pts, radii, 7, 0)
+
+    def at(t: float) -> Vector:
+        f = t * n
+        i = min(int(f), n - 1)
+        return pts[i].lerp(pts[i + 1], f - i)
+
+    # 새긴 돌판(앞 = -y) + 끈 두 줄
+    pw, ph = (0.22, 0.3) if tall else (0.17, 0.21)
+    pc = at(0.66 if tall else 0.62) + Vector((0, -r0 - 0.03, 0))
+    tilt = Matrix.Rotation(rng.uniform(-0.08, 0.08), 4, "Y")
+    C._box(bm, pc, (pw, 0.05, ph), tilt, 1, 0.012)
+    y = pc.y - 0.025 - 0.003
+    s = ph / 0.3
+    for (x0, z0), (x1, z1) in (((0, -0.1), (0, 0.11)), ((0, 0.05), (-0.07, 0.11)), ((0, 0.05), (0.07, 0.11)),
+                               ((0, -0.02), (0.06, -0.08)), ((0, -0.06), (-0.05, -0.11))):
+        mid = Vector((pc.x + (x0 + x1) / 2 * s, y, pc.z + (z0 + z1) / 2 * s))
+        ln = math.hypot(x1 - x0, z1 - z0) * s + 0.012
+        C._box(bm, mid, (ln, 0.008, 0.022 * s), Matrix.Rotation(-math.atan2(z1 - z0, x1 - x0), 4, "Y"), 2)
+    for dz in ((ph * 0.42, -ph * 0.42) if tall else (ph * 0.3,)):
+        C._box(bm, pc + Vector((0, -0.004, dz)), (pw + 0.016, 0.058, 0.022), tilt, 3)
+    # 헝겊: 깎은 끝 아래 묶어 늘어뜨린 띠(아래 끝은 너덜너덜)
+    for side in ((-1, 1) if tall else (1,)):
+        top = at(0.86 if tall else 0.8)
+        ln = (0.55 if tall else 0.36) + rng.uniform(-0.08, 0.06)
+        rws = 5
+        rows = []
+        for i in range(rws + 1):
+            t = i / rws
+            x = top.x + side * (r0 + 0.01 + 0.05 * t)
+            w = 0.075 * (1 - 0.25 * t)
+            z = top.z - ln * t
+            yy = top.y - 0.02 * math.sin(t * 3.0 + side)
+            rag = rng.uniform(-0.06, 0.0) if i == rws else 0.0
+            rows.append([Vector((x - side * 0.0, yy - w / 2, z + rag)), Vector((x + side * 0.012, yy + w / 2, z))])
+        _cloth_sheet(bm, rows, Vector((side, 0, 0)), 4)
+        rt = r0 * (1.0 - 0.25 * (0.86 if tall else 0.8)) * 2 + 0.01   # 그 높이 말뚝 굵기 + 끈 두께
+        C._box(bm, top + Vector((0, 0, 0.01)), (rt, rt, 0.026), Matrix.Rotation(0.4, 4, "Z"), 3)
+    # 매단 짐승 뼈(룬 말뚝만)
+    if tall:
+        hook = at(0.5) + Vector((r0 + 0.005, 0, 0))
+        R._rod(bm, hook, hook + Vector((0.03, -0.01, -0.18)), 0.012, 3)
+        b0 = hook + Vector((0.03, -0.01, -0.18))
+        R._rod(bm, b0 + Vector((-0.05, 0, 0.01)), b0 + Vector((0.07, -0.01, -0.03)), 0.024, 5)
+        R._rod(bm, b0 + Vector((0.0, 0, -0.01)), b0 + Vector((0.02, 0.0, -0.15)), 0.02, 5)
+    # 밑동 돌(무덤 말뚝은 작은 돌무더기)
+    k_n = 4 if tall else 6
+    for k in range(k_n):
+        a = math.tau * k / k_n + rng.uniform(-0.3, 0.3)
+        rr = 0.17 if tall else 0.2
+        sz = (0.22, 0.19, 0.16) if tall else (0.2, 0.17, 0.14)
+        _rock(bm, rng, (math.cos(a) * rr, math.sin(a) * rr, 0.06), sz, 6, rng.uniform(0, math.tau))
+    if not tall:
+        _rock(bm, rng, (0.05, -0.12, 0.17), (0.17, 0.15, 0.12), 6, rng.uniform(0, math.tau))
+    name = "ward_post" if tall else "grave_marker"
+    glyph = "rune_faint" if tall else "rune_glyph"
+    return C._finish(name, bm, ["ruin_wood", "rune_slab", glyph, "tent_rope", "banner_cloth", "bone", "rubble_stone"], 0.5)
+
+
 def makers(ruins_kit, camp_kit) -> dict:
     global R, C
     R = ruins_kit
@@ -393,4 +476,6 @@ def makers(ruins_kit, camp_kit) -> dict:
         "banner_pole": lambda: make_banner_pole(64),
         "traveler_pack": lambda: make_traveler_pack(65),
         "rune_fountain": lambda: make_rune_fountain(66),
+        "ward_post": lambda: make_ward_post(67, True),
+        "grave_marker": lambda: make_ward_post(68, False),
     }

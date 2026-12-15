@@ -8,7 +8,7 @@
 
 사용: python3 game/tools/maps/build_maps.py [--preview /tmp/maps]
 """
-import json, math, os, sys
+import json, math, os, random, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.normpath(os.path.join(HERE, '..', '..', 'data', 'maps'))
@@ -176,6 +176,31 @@ ROADSIDE = [
 ]
 
 
+def camp_outskirts():
+    """야영지 문 밖(g1.3.20): 문을 나서자마자 빈 풀밭이던 곳(12-16 점검)에 야영지 사람들의 삶을 둔다.
+    - 룬 말뚝: 담 앞 띠 바깥 줄에 박은 경계(희미한 호박빛 룬). 큰길 양옆 둘은 문을 지키듯 마주 본다.
+      말뚝 빛 밖은 어둠 — '여기까지가 사람이 버티는 곳'(바이블 1-6, 아트 규칙 0장).
+    - 무덤 터: 큰길 북쪽 풀밭에 돌아오지 못한 이들의 무덤 두 줄(흙 봉분 + 무덤 말뚝), 아직 덮지 않은 새 무덤(흙더미),
+      머리 쪽 길가 사당(촛불), 끝에 돌탑. 피·시체는 그리지 않는다(성훈 님: 고어하지 않게)."""
+    rng = random.Random(20)
+    out = []
+    for (x, y), yaw in (((8.7, -24.6), 70), ((9.0, -20.6), 80), ((8.6, -17.0), 100), ((8.8, -6.9), 65), ((9.1, -3.0), 60)):
+        out.append(prop('ward_post', (x, y), yaw, r=0.3, h=1.9))
+    rows = [(-25.2, (24.0, 26.5, 29.0)), (-28.5, (24.6, 27.1))]
+    for y, xs in rows:
+        for x in xs:
+            gx, gy = x + rng.uniform(-0.25, 0.25), y + rng.uniform(-0.2, 0.2)
+            out.append(prop('grave_mound', (gx, gy), round(rng.uniform(-8, 8)), r=0.6, h=0.5))
+            out.append(prop('grave_marker', (gx - 0.85, gy + rng.uniform(-0.12, 0.12)), round(rng.uniform(50, 75)), r=0.25, h=1.1))
+    # 새 무덤: 아직 덮지 않은 흙더미 + 무덤 말뚝만 먼저 박아 둠
+    out.append(prop('dirt_heap', (29.8, -28.6), 10, r=0.7, h=0.7))
+    out.append(prop('grave_marker', (28.85, -28.3), 62, r=0.25, h=1.1))
+    out.append(prop('wayside_shrine', (21.6, -26.8), 90, r=0.65, h=1.5))
+    out.append(prop('cairn', (31.9, -26.4), 20, r=0.7, h=1.5))
+    out.append(prop('ward_post', (22.7, -29.5), 55, r=0.3, h=1.9))
+    return out
+
+
 def roadside_props(road, areas, blocks, props):
     """ROADSIDE 자리를 길을 따라 계산해 넣는다. 걷는 곳 안(길 밖 구역), 막힌 것·다른 소품과 떨어진 곳만 —
     안 맞는 자리는 옆으로 조금씩 밀어 보고, 그래도 안 되면 빼고 알린다."""
@@ -261,7 +286,7 @@ def field_01():
         ruin([(31, -4), (31, -10)], 2.4), ruin([(31.5, -12.6), (34.5, -12.6)], 1.6), ruin([(44, -4), (44, -8.5)], 0.9),
         # z1 들판 북쪽: 옛 병영 터(ㄱ자 벽 + 낮은 담) — 넓은 들판을 둘로 나누는 엄폐 덩어리
         ruin([(17, -31), (12, -31), (12, -25)], 2.6), ruin([(21, -31), (24.5, -31)], 1.2),
-        circle((25, -27), 1.4, 'rock', h=1.4), circle((38, -32), 1.0, 'tree', h=5.0),
+        circle((38, -32), 1.0, 'tree', h=5.0),
         # z2 버려진 농가: 지붕 없는 집(북·서벽 높고, 카메라 쪽 남·동벽은 낮게, 문 자리 비움)
         ruin([(71.5, -15.5), (60.5, -15.5), (60.5, -13)], 3.6), ruin([(60.5, -10.5), (60.5, -8.5)], 2.0),
         ruin([(60.5, -8.5), (64, -8.5)], 1.0), ruin([(67.5, -8.5), (71.5, -8.5), (71.5, -11.5)], 0.9),
@@ -353,7 +378,7 @@ def field_01():
     props += roadside_props(road, areas, blocks, props)
     # 숲길·언덕길에도 길표 돌탑·순례자의 짐(고리 길은 먼저 간 이가 드문 샛길)
     props += [prop('cairn', along(west, 20, -4.6), 0, r=0.7, h=1.5), prop('traveler_pack', along(east, 36, -4.4), 200, r=0.6, h=0.6)]
-    props += camp_props() + camp_npcs()
+    props += camp_props() + camp_npcs() + camp_outskirts()
     markers = [
         dict(id='entrance', type='exit', to='dungeon_01', at=[166, -108], r=2.2, name='잊힌 지하 묘소'),
         dict(id='b1', type='reward', reward='elite_chest', at=[8, -60], name='정예 무리 · 상자'),

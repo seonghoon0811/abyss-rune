@@ -202,6 +202,7 @@ RUINS = {"ruin_wall_tall": 1600, "ruin_wall_half": 1600, "ruin_wall_low": 1200, 
          "dirt_heap": 1800, "wall_slump": 2400, "column_stub": 500, "ledger_stone": 600, "crypt_entrance": 2000, "great_pillar": 4200, "crypt_stair": 6000,
          # 길가 이야기 소품(road_kit.py, g1.3.6)
          "cart_wreck": 3200, "cairn": 900, "wayside_shrine": 1400, "banner_pole": 900, "traveler_pack": 1200,
+         "ward_post": 900, "grave_marker": 700,
          # 성문 앞 마당(g1.3.11)
          "rune_fountain": 1600}
 
