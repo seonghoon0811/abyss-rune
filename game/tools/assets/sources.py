@@ -161,6 +161,7 @@ TEXTURES = {
     "ground_farm": ("polyhaven-textures-ground-and-terrain-2", "farm_soil"),
     "ground_trail": ("polyhaven-textures-ground-and-terrain-2", "dry_ground_rocks"),
     "stone_road": ("polyhaven-textures-stone-2", "grey_stone_path"),
+    "road_cobble": ("polyhaven-textures-stone-2", "mossy_cobblestone"),   # 큰길 포장(길 방향으로 줄 맞춘 돌, g1.2.5)
     "stone_floor": ("polyhaven-textures-stone-2", "monastery_stone_floor"),
     "stone_wall": ("polyhaven-textures-stone-2", "mossy_stone_wall"),
     "plank": ("polyhaven-textures-wood-2", "old_planks_02"),   # 야영지 판자 지붕·벽(삼면 투영)

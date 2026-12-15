@@ -79,6 +79,7 @@ func build(m: MapDef, grid: NavGrid) -> void:
 		_build_dungeon_shell()
 	else:
 		_build_ground()
+		_build_paving()
 	_build_distance()
 	_build_edges()
 	_build_blocks()
@@ -775,6 +776,113 @@ func _wall_run(b: MapShape, h: float, model: String) -> void:
 
 # ------------------------------------------------------------------ 큰길·소품
 
+## 큰길 포장(g1.2.5): look "road" 길 꺾은선을 따라 돌을 깐 띠(road.gdshader). 바닥 look "road"는 그 아래 다진 흙.
+## 길 방향을 따라 UV를 펴서 돌 줄이 길을 가로질러 놓인다 — 세계 좌표로 깐 질감 띠(줄 그은 느낌)와 다르다.
+## 포장 폭은 걷는 폭의 72%(최대 반폭 3m) — 양옆은 흙 갓길. 마디는 꺾인 각의 이등분선으로 이어 틈이 없게,
+## 30m마다 메시를 끊어 화면 밖 조각은 안 그린다. 삼각형: 1.5m × 4칸 = 길 100m에 약 530개.
+const PAVE_STEP := 1.5
+const PAVE_CHUNK := 30.0
+static var _road_mat: ShaderMaterial
+
+func _build_paving() -> void:
+	for a in map.areas:
+		if a.kind != MapShape.Kind.PATH or a.look != "road" or a.pts.size() < 2:
+			continue
+		var hw := minf(a.half_w * 0.72, 3.0)
+		_pave_strip(a.pts, hw, hw + 0.9)
+
+
+func _pave_strip(pts: PackedVector2Array, hw: float, mesh_hw: float) -> void:
+	if _road_mat == null:
+		_road_mat = ShaderMaterial.new()
+		_road_mat.shader = ROAD_SHADER
+		_road_mat.set_shader_parameter("albedo_tex", kit._tex("road_cobble", "diff"))
+		_road_mat.set_shader_parameter("normal_tex", kit._tex("road_cobble", "nor"))
+		_road_mat.set_shader_parameter("arm_tex", kit._tex("road_cobble", "arm"))
+		_road_mat.set_shader_parameter("noise_rg", load(EnvKit.TEX + "noise_rg.png") as Texture2D)
+	# 마디마다 옆 방향(꺾인 곳은 두 선분 옆 방향의 이등분, 길이는 1/cos로 늘려 폭 유지)
+	var n := pts.size()
+	var sides: Array[Vector2] = []
+	for i in n:
+		var d_in := (pts[i] - pts[i - 1]).normalized() if i > 0 else (pts[1] - pts[0]).normalized()
+		var d_out := (pts[i + 1] - pts[i]).normalized() if i < n - 1 else d_in
+		var s_in := Vector2(-d_in.y, d_in.x)
+		var s_out := Vector2(-d_out.y, d_out.x)
+		var sd := (s_in + s_out).normalized()
+		sides.append(sd / clampf(sd.dot(s_out), 0.5, 1.0))
+	var cols: Array[float] = [-1.0, -0.5, 0.0, 0.5, 1.0]
+	var vs := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var uv2s := PackedVector2Array()
+	var tans := PackedFloat32Array()
+	var along := 0.0
+	var chunk_start := 0.0
+	var prev_row: Array = []
+	for i in n - 1:
+		var p0 := pts[i]
+		var p1 := pts[i + 1]
+		var seg := p0.distance_to(p1)
+		var dir := (p1 - p0) / seg
+		var steps := maxi(1, ceili(seg / PAVE_STEP))
+		for k in steps + 1:
+			if k == 0 and i > 0:
+				continue
+			var t := float(k) / float(steps)
+			var c := p0.lerp(p1, t)
+			var side: Vector2 = sides[i].lerp(sides[i + 1], t) if k > 0 and k < steps else (sides[i] if k == 0 else sides[i + 1])
+			var v := along + seg * t
+			var row: Array = []
+			for u: float in cols:
+				var q := c + side * u * mesh_hw
+				row.append([Vector3(q.x, 0.045, q.y), Vector2(u * mesh_hw, v)])
+			if not prev_row.is_empty():
+				var tang := Vector3(side.x, 0, side.y).normalized()
+				for j in cols.size() - 1:
+					var a0: Array = prev_row[j]
+					var a1: Array = prev_row[j + 1]
+					var b0: Array = row[j]
+					var b1: Array = row[j + 1]
+					for e: Array in [a0, b1, a1, a0, b0, b1]:
+						vs.append(e[0])
+						uvs.append(e[1])
+						uv2s.append(Vector2(0, hw))
+						# 접선 = +u(옆), w = 이음 방향 부호(법선 × 접선이 +v(길 따라)와 같은 쪽이면 1)
+						var bi := Vector3.UP.cross(tang)
+						tans.append_array([tang.x, tang.y, tang.z, 1.0 if bi.dot(Vector3(dir.x, 0, dir.y)) > 0.0 else -1.0])
+				if v - chunk_start >= PAVE_CHUNK:
+					_pave_flush(vs, uvs, uv2s, tans)
+					vs = PackedVector3Array()
+					uvs = PackedVector2Array()
+					uv2s = PackedVector2Array()
+					tans = PackedFloat32Array()
+					chunk_start = v
+			prev_row = row
+		along += seg
+	_pave_flush(vs, uvs, uv2s, tans)
+
+
+func _pave_flush(vs: PackedVector3Array, uvs: PackedVector2Array, uv2s: PackedVector2Array, tans: PackedFloat32Array) -> void:
+	if vs.is_empty():
+		return
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	var nrm := PackedVector3Array()
+	nrm.resize(vs.size())
+	nrm.fill(Vector3.UP)
+	arrays[Mesh.ARRAY_VERTEX] = vs
+	arrays[Mesh.ARRAY_NORMAL] = nrm
+	arrays[Mesh.ARRAY_TANGENT] = tans
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_TEX_UV2] = uv2s
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var mi := MeshInstance3D.new()
+	mi.mesh = am
+	mi.material_override = _road_mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+
+
 ## 큰길(look "road" 길 모양) 양옆에 길가 돌을 잇고 흩어진 돌을 둔다 → 줄 그은 띠가 아니라 '돌로 쌓은 길'.
 ## 다른 길(샛길·고리)과 겹치는 곳·꺾이는 마디 둘레는 비워 길이 이어져 보이게 한다.
 func _build_roads() -> void:
@@ -796,8 +904,8 @@ func _build_roads() -> void:
 					var q := c + nrm * side * (a.half_w + 0.05)
 					if _on_other_path(a, q):
 						continue
-					# 깨진 옛길 가장자리: 줄 세운 돌 대신 반쯤 묻힌 판석 무리를 들쭉날쭉(g1.2.0 — 검은 줄로 보였음)
-					if is_road and _vr.randf() < 0.55:
+					# 깨진 옛길 갓길: 포장(_build_paving)에서 떨어져 나온 판석이 반쯤 묻혀 흩어짐(드문드문)
+					if is_road and _vr.randf() < 0.22:
 						var f := q - nrm * side * _vr.randf_range(0.2, 0.9) + dir * _vr.randf_range(-1.0, 1.0)
 						_place_batch("flagstones", f, _vr.randf_range(1.8, 2.6), -1.0, yaw + _vr.randf_range(-0.35, 0.35),
 							-0.06, false)
