@@ -32,11 +32,13 @@ static func audit(data: GameData, map_id: String, seed_value: int) -> Dictionary
 		problems.append("곁방 2개 미만")
 	if int(gen.get("dead_empty", 0)) > 0:
 		problems.append("보상 없는 막다른 방 %d" % int(gen["dead_empty"]))
-	# 3) 안 이은 방끼리 붙었는가(지름길 사고): 방 모양만 칸에 칠해 이어진 덩어리마다 방이 하나여야 한다
-	for pair: String in _merged_rooms(m, nav):
-		problems.append("안 이은 방이 붙어 버림 " + pair)
-	# 4) 통로가 다른 방을 뚫고 지나가는가
+	# 3) 안 이은 방끼리 붙었는가(지름길 사고): 방 모양만 칸에 칠해 이어진 덩어리마다 방이 하나여야 한다.
+	#    통로로 이어진 두 방이 맞닿는 것은 지름길이 아니다(통로가 짧아졌을 뿐) → 빼고 센다(g1.3.15: 예전엔 이것도 문제로 셈)
 	var graph: Array = gen.get("graph", [])
+	for pair: String in _merged_rooms(m, nav):
+		if not _linked_pair(graph, pair):
+			problems.append("안 이은 방이 붙어 버림 " + pair)
+	# 4) 통로가 다른 방을 뚫고 지나가는가
 	for s in m.areas:
 		if not s.id.begins_with("c") or s.kind != MapShape.Kind.PATH:
 			continue
@@ -58,6 +60,25 @@ static func audit(data: GameData, map_id: String, seed_value: int) -> Dictionary
 	return {"ok": problems.is_empty(), "problems": problems, "rooms": int(gen.get("rooms", 0)),
 		"loops": int(gen.get("loops", 0)), "branches": int(gen.get("branches", 0)), "walk_s": walk_s,
 		"area": float(area) * nav.cell * nav.cell, "attempt": int(gen.get("attempt", 0)), "map": m, "nav": nav}
+
+
+## "a ↔ b" 둘이 서로 이어진 방인가(graph의 links는 방 번호).
+static func _linked_pair(graph: Array, pair: String) -> bool:
+	var names := pair.split(" ↔ ")
+	if names.size() != 2:
+		return false
+	var ia := -1
+	var ib := -1
+	for k in graph.size():
+		var rid := str((graph[k] as Dictionary)["id"])
+		if rid == names[0]:
+			ia = k
+		elif rid == names[1]:
+			ib = k
+	if ia < 0 or ib < 0:
+		return false
+	var links: Array = (graph[ia] as Dictionary).get("links", [])
+	return links.has(ib) or links.has(float(ib))
 
 
 static func _room_at(graph: Array, p: Vector2) -> int:
