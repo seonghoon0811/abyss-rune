@@ -76,6 +76,7 @@ func build(m: MapDef, grid: NavGrid) -> void:
 		c.queue_free()
 	_batches.clear()
 	_taken.clear()
+	_pools.clear()
 	_build_inside()
 	_build_void()
 	if map.kind == "dungeon":
@@ -1152,6 +1153,9 @@ func _on_other_path(own: MapShape, q: Vector2) -> bool:
 	return false
 
 
+## 길가 이야기 소품(g1.3.6, road_kit.py — 지도 데이터 build_maps.ROADSIDE가 큰길 따라 놓음)
+const ROADSIDE := ["cart_wreck", "cairn", "traveler_pack", "wayside_shrine", "banner_pole"]
+
 ## 소품(지도 데이터 props): 폐허 조각·석상·룬 비석·도관 파편·등불 기둥·통·상자.
 ## 키 큰 것은 따로 놓는 노드(그림자·가림 처리), 잔해 같은 낮은 것은 묶음.
 func _build_props() -> void:
@@ -1166,6 +1170,13 @@ func _build_props() -> void:
 		if model in ["rubble_a", "rubble_b", "ruin_beam", "curb_stones"]:
 			var bb := kit.aabb(model)
 			_place_batch(model, at, w if w > 0.0 else maxf(bb.size.x, bb.size.z), -1.0, yaw, -0.05)
+			continue
+		if model in ROADSIDE:
+			# 길가 이야기 소품(g1.3.6): 묶음으로(같은 모델은 조각 칸마다 그리기 1번). 사당은 앞 촛불 밑 빛 웅덩이
+			_place_batch(model, at, -1.0, kit.aabb(model).size.y, yaw, -0.02)
+			if model == "wayside_shrine":
+				var front := at + Vector2(sin(yaw), cos(yaw)) * 0.55
+				_pools.append(Vector4(front.x, front.y, 2.4, 0.85))
 			continue
 		var n := _model_node(model, at, w, -1.0 if w > 0.0 else kit.aabb(model).size.y, yaw, 0.0)
 		add_child(n)

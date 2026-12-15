@@ -157,6 +157,54 @@ def camp_npcs():
 
 
 # ---------------------------------------------------------------- 지상 필드
+# 길가 이야기 소품(g1.3.6, road_kit.py): 야영지 → 묘소 입구 큰길은 먼저 내려간 이들이 남긴 흔적의 길.
+# (길 위 거리 m, 길 중심에서 옆으로 m(+ = 진행 방향 왼쪽 = 북쪽, 화면 위), 모델, 막는 반지름, 앞면 비틀기(도))
+# 카메라 쪽(남, -)에는 낮은 것만(수레 1.1m·돌탑·짐), 키 큰 깃발은 북쪽이나 성문 앞 양옆에.
+ROADSIDE = [
+    (12, -6.4, 'cart_wreck', 1.5, 8),       # 야영지 문 나서자마자: 멈춘 수레(밖은 위험하다)
+    (37, 6.2, 'cairn', 0.7, 0),              # 길표 돌탑
+    (52, 6.4, 'traveler_pack', 0.6, -20),    # 돌아오지 못한 순례자의 짐
+    (73, 6.6, 'wayside_shrine', 0.8, 0),     # 농가 앞 길가 사당(촛불)
+    (88, -6.0, 'cairn', 0.7, 0),
+    (93, 5.6, 'banner_pole', 0.35, 10),      # 성문 앞 옛 왕국 깃발 둘(북쪽 길가에 줄지어 — 카메라 쪽엔 키 큰 것 없음)
+    (102, 5.6, 'banner_pole', 0.35, -10),
+    (127, 6.2, 'traveler_pack', 0.6, 25),
+    (148, -6.6, 'cart_wreck', 1.5, -12),
+    (160, 6.4, 'wayside_shrine', 0.8, 0),    # 고원 오르막 사당
+    (178, -5.8, 'cairn', 0.7, 0),
+    (186, 6.0, 'banner_pole', 0.35, 0),      # 묘소 입구 앞 마지막 깃발
+]
+
+
+def roadside_props(road, areas, blocks, props):
+    """ROADSIDE 자리를 길을 따라 계산해 넣는다. 걷는 곳 안(길 밖 구역), 막힌 것·다른 소품과 떨어진 곳만 —
+    안 맞는 자리는 옆으로 조금씩 밀어 보고, 그래도 안 되면 빼고 알린다."""
+    out = []
+    taken = [(pr['at'][0], pr['at'][1], pr.get('r', 0.8)) for pr in props]
+    for s_m, off, model, r, twist in ROADSIDE:
+        placed = False
+        for dd in (0.0, 0.8, -0.8, 1.6, -1.6, 2.4):
+            o = off + (dd if off > 0 else -dd) * 0.5
+            x, y = along(road, s_m + dd, o)
+            x0, y0 = along(road, s_m + dd, 0.0)
+            nx, ny = (x - x0) / abs(o), (y - y0) / abs(o)          # 길 → 소품 방향(단위)
+            ring = [(x + math.cos(a) * (r + 0.6), y + math.sin(a) * (r + 0.6)) for a in [k * math.pi / 4 for k in range(8)]]
+            walk = all(any(contains(a, px, py) for a in areas if a['look'] != 'road' or a.get('id') != 'main_road')
+                       for px, py in ring + [(x, y)])
+            hit = any(contains(b, px, py) for b in blocks for px, py in ring + [(x, y)])
+            near = any((x - tx) ** 2 + (y - ty) ** 2 < (r + tr + 1.4) ** 2 for tx, ty, tr in taken)
+            if walk and not hit and not near:
+                yaw = math.degrees(math.atan2(-nx, -ny)) + twist   # 앞면(+z)이 길을 본다
+                out.append(prop(model, (x, y), round(yaw), r=r, h={'cart_wreck': 1.2, 'cairn': 1.5, 'traveler_pack': 0.6,
+                                                                     'wayside_shrine': 1.6, 'banner_pole': 3.3}[model]))
+                taken.append((x, y, r))
+                placed = True
+                break
+        if not placed:
+            print(f'  길가 소품 자리 없음: {model} @ {s_m}m {off:+}m')
+    return out
+
+
 def field_01():
     """잿빛 들판(세계관 바이블 1-6 '잿빛 평원 + 무너진 나라의 터', 그림 사양서 1장 지상 1스테이지).
     구역마다 분위기 하나(라스트 에포크): 초소 = 무너진 감시탑·돌담 / 농가 = 무너진 집·곳간·밭담 /
@@ -292,6 +340,9 @@ def field_01():
     for lid, at, name in lamp_spots:
         props.append(prop('rune_lamp', at, 45, r=0.45, h=2.6, lit=False, id=lid))
         lamps.append(dict(id=lid, type='lamp', at=list(at), r=2.8, name=name))
+    props += roadside_props(road, areas, blocks, props)
+    # 숲길·언덕길에도 길표 돌탑·순례자의 짐(고리 길은 먼저 간 이가 드문 샛길)
+    props += [prop('cairn', along(west, 20, -4.6), 0, r=0.7, h=1.5), prop('traveler_pack', along(east, 36, -4.4), 200, r=0.6, h=0.6)]
     props += camp_props() + camp_npcs()
     markers = [
         dict(id='entrance', type='exit', to='dungeon_01', at=[166, -108], r=2.2, name='잊힌 지하 묘소'),

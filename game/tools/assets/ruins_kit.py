@@ -64,6 +64,7 @@ MATS = {
     "rubble_stone": ((0.42, 0.41, 0.39), 0.0, 0.92),  # 흙더미 위 깨진 돌(줄눈 없는 돌 질감, g1.3.3)
     "wax": ((0.62, 0.58, 0.5), 0.0, 0.6),             # 묘역 초(누런 잿빛 밀랍)
     "candle_flame": ((1.0, 0.81, 0.48), 0.0, 0.5),    # 촛불 끝(게임: 빛나는 재질 #ffcf7a)
+    "banner_cloth": ((0.2, 0.19, 0.21), 0.0, 1.0),    # 옛 왕국 깃발 천(바랜 잿빛 남색, g1.3.6)
 }
 M: dict = {}
 
@@ -1079,6 +1080,8 @@ def main() -> None:
     makers.update(camp_kit.makers(sys.modules[__name__]))
     import crypt_kit  # 묘역 던전 꾸밈(묘비·봉분·촛불·돌널·부러진 기둥·흙더미·기운 벽)
     makers.update(crypt_kit.makers(sys.modules[__name__], camp_kit))
+    import road_kit  # 길가 이야기 소품(부서진 수레·돌탑·사당·찢긴 깃발·순례자의 짐, g1.3.6)
+    makers.update(road_kit.makers(sys.modules[__name__], camp_kit))
     only = [s for s in a.only.split(",") if s] or list(makers)
     made = [makers[k]() for k in only]
     for o in made:

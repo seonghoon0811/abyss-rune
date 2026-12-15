@@ -48,6 +48,7 @@ const MATS := {
 	"rune_faint": {"color": Color(0.16, 0.09, 0.05), "emit": Color(1.0, 0.5, 0.16), "energy": 0.85},
 	"window_glow": {"color": Color(0.22, 0.12, 0.05), "emit": Color(1.0, 0.52, 0.2), "energy": 0.75},   # g1.3.3: 하얗게 뜨던 창 → 안쪽 불빛처럼 낮게
 	# 묘역 던전(tools/assets/crypt_kit.py, g1.3.2): 밀랍 초 + 촛불 끝(#ffcf7a)
+	"banner_cloth": {"tex": "canvas", "uv": 0.9, "tint": Color(0.3, 0.3, 0.36), "sat": 0.35},   # 옛 왕국 깃발(g1.3.6)
 	"wax": {"color": Color(0.5, 0.46, 0.39), "rough": 0.6, "emit": Color(1.0, 0.62, 0.32), "energy": 0.14},   # g1.3.5: 불빛을 머금은 초(어둠 속에서도 초 모양이 읽히게)
 	"candle_flame": {"color": Color(0.5, 0.4, 0.24), "emit": Color(1.0, 0.81, 0.48), "energy": 3.0},
 }
