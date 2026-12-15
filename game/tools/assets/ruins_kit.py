@@ -12,7 +12,7 @@
 - curb_stones: 길가 돌 한 줄(4m, 다듬은 돌 6~8개, 빠진 자리 있음)
 - rune_stone: 꺼진 룬 비석(아트 규칙 0-4: 회색 돌 + 금, 룬 문법 = 태양핵 + 줄기 + 가지 + 솔렌 빛살)
 - conduit_frag: 고대 도관 파편(이음매 없는 검은 석재 + 흰빛 합금 띠 + 룬 홈), 땅에 반쯤 묻힌 고리
-- rune_lamp: 룬 등불 기둥(돌 기둥 + 쇠 받침 + 룬 결정, 켜면 '안전한 원' 빛 — 아트 규칙 0-6)
+- rune_lamp: camp_kit.make_rune_lantern(돌무더기에 박은 나무 기둥 + 팔에 매단 쇠 등, 켜면 "안전한 원" 빛 — 아트 규칙 0-6)
 - statue_buried: 반쯤 묻혀 기운 석상(두건 쓴 기사가 대검을 세워 쥔 모습, 한쪽 어깨가 깨짐)
 - palisade / camp_gate / camp_tent: 잿불 야영지(폐허 자재로 지은 요새) — 돌 기초 + 말뚝 담, 나무 망루 문, 천막
 재질은 이름만 붙인 단색이다. 게임(EnvKit.MATS)이 이름을 보고 세계 좌표 삼면 투영 질감으로 바꿔 끼운다
@@ -54,6 +54,8 @@ MATS = {
     "plank": ((0.3, 0.24, 0.19), 0.0, 0.9),           # 켠 판자(지붕·윗벽·문) #4f3b2a
     "rune_ember": ((1.0, 0.55, 0.2), 0.0, 0.5),       # 룬 횃불 기둥의 빛나는 홈(게임: 빛나는 재질)
     "forge_coal": ((1.0, 0.35, 0.08), 0.0, 0.8),      # 달군 숯(게임: 빛나는 재질)
+    "ember_bed": ((0.5, 0.14, 0.04), 0.0, 0.9),       # 화톳불 속 숯(게임: 어둡게 빛나는 재질)
+    "rune_faint": ((0.6, 0.32, 0.12), 0.0, 0.7),      # 불가에 세운 룬 선돌의 홈(게임: 희미하게 빛나는 재질)
     "window_glow": ((1.0, 0.7, 0.4), 0.0, 0.8),       # 창·문 안 촛불 빛(게임: 빛나는 재질)
     "water": ((0.03, 0.035, 0.04), 0.0, 0.1),         # 고인 물
     "flag_stone": ((0.34, 0.33, 0.31), 0.0, 0.9),     # 옛길 판석(돌 질감만, 줄눈 없음)
@@ -644,58 +646,6 @@ def _box_into(bm, center, size, rot: Matrix, mat: int, bevel: float = 0.0) -> No
     bpy.data.meshes.remove(me)
 
 
-def make_rune_lamp(seed: int):
-    """룬 등불 기둥(높이 약 2.9m): 팔각 받침 + 가늘어지는 돌 기둥(앞면에 룬 새김) + 머리돌 + 쇠 갈퀴 4개가 받친 룬 결정.
-    결정(lamp_crystal) 면만 따로 재질이라 게임에서 켠 등불은 그 면을 빛나게 하고 둘레에 빛 원을 둔다."""
-    rng = random.Random(seed)
-    bm = bmesh.new()
-    _lathe(bm, [(0.0, 0.5), (0.3, 0.5), (0.36, 0.4), (0.42, 0.3)], 8, 1.0, 1.0, 0)
-    _lathe(bm, [(0.4, 0.26), (2.2, 0.2), (2.26, 0.24)], 8, 1.0, 1.0, 0)
-    _lathe(bm, [(2.24, 0.32), (2.42, 0.34), (2.46, 0.26)], 8, 1.0, 1.0, 0)
-    for k in range(4):  # 쇠 갈퀴: 머리돌 가장자리에서 위로 휘어 결정을 감싼다
-        a = math.tau * k / 4 + math.pi / 4
-        d = Vector((math.cos(a), math.sin(a), 0))
-        for j, (r0, z0, r1, z1) in enumerate(((0.24, 2.44, 0.2, 2.72), (0.2, 2.72, 0.09, 2.92))):
-            p0 = d * r0 + Vector((0, 0, z0))
-            p1 = d * r1 + Vector((0, 0, z1))
-            mid = (p0 + p1) / 2
-            ln = (p1 - p0).length
-            rot = (p1 - p0).to_track_quat("Z", "Y").to_matrix().to_4x4()
-            _box_into(bm, mid, (0.045, 0.045, ln + 0.03), rot, 1)
-    # 룬 결정: 길쭉한 팔면체
-    c = Vector((0, 0, 2.7))
-    top = bm.verts.new(c + Vector((0, 0, 0.3)))
-    bot = bm.verts.new(c - Vector((0, 0, 0.24)))
-    mid = [bm.verts.new(c + Vector((math.cos(a) * 0.12, math.sin(a) * 0.12, 0)))
-           for a in (math.tau * k / 6 + 0.2 for k in range(6))]
-    for k in range(6):
-        f = bm.faces.new((mid[k], mid[(k + 1) % 6], top))
-        f.material_index = 2
-        f = bm.faces.new((mid[(k + 1) % 6], mid[k], bot))
-        f.material_index = 2
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
-    o = _link("rune_lamp", bm)
-    for m in ("ruin_stone", "lamp_iron", "lamp_crystal"):
-        o.data.materials.append(M[m])
-    _cube_uv(o, 0.6)
-    # 앞면(-y) 룬 새김: 태양핵 + 줄기 + 가지 2. 여러 덩어리를 겹친 모양이라 불리언 대신 얇은 어두운 판을 박는다
-    o.data.materials.append(M["rune_glyph"])
-    g = bmesh.new()
-    g.from_mesh(o.data)
-    def face_y(z: float) -> float:
-        return -(0.26 + (0.2 - 0.26) * (z - 0.4) / 1.8) * math.cos(math.pi / 8) - 0.004
-    for (x0, z0), (x1, z1) in (((0, 0.9), (0, 1.75)), ((0, 1.45), (0.1, 1.32)), ((0, 1.2), (-0.1, 1.07))):
-        ln = math.hypot(x1 - x0, z1 - z0)
-        ang = math.atan2(z1 - z0, x1 - x0)
-        zc = (z0 + z1) / 2
-        _box_into(g, ((x0 + x1) / 2, face_y(zc), zc), (ln + 0.03, 0.012, 0.04), Matrix.Rotation(-ang, 4, "Y"), 3)
-    _box_into(g, (0, face_y(1.9), 1.9), (0.1, 0.012, 0.1), Matrix.Rotation(math.pi / 4, 4, "Y"), 3)
-    g.to_mesh(o.data)
-    g.free()
-    o.data.transform(Matrix.Rotation(math.radians(rng.uniform(-2.5, 2.5)), 4, "X"))
-    return o
-
-
 # ------------------------------------------------------------------ 잿불 야영지(바이블 3-2: 폐허 자재로 지은 요새)
 
 def _stake(bm, rng: random.Random, x: float, y: float, h: float, r: float, mat: int) -> None:
@@ -1089,7 +1039,6 @@ def main() -> None:
         "curb_stones": lambda: make_curb(12),
         "rune_stone": lambda: make_rune_stone(7),
         "conduit_frag": lambda: make_conduit(8),
-        "rune_lamp": lambda: make_rune_lamp(13),
         "statue_buried": lambda: make_statue(14),
         "palisade": lambda: make_palisade(15),
         "camp_gate": lambda: make_camp_gate(16),

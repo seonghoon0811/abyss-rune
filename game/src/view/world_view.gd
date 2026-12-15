@@ -224,7 +224,7 @@ func _build_environment() -> void:
 	_env.background_mode = Environment.BG_COLOR
 	_env.background_color = Color(0.02, 0.02, 0.025)
 	_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	_env.ambient_light_color = Color(0.52, 0.55, 0.66)
+	_env.ambient_light_color = Color(0.52, 0.54, 0.6)
 	_env.ambient_light_energy = 0.55
 	_env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	_env.tonemap_exposure = 1.1
@@ -241,7 +241,7 @@ func _build_environment() -> void:
 	_sky_light = DirectionalLight3D.new()
 	_sky_light.rotation_degrees = Vector3(-62.0, -30.0, 0.0)
 	_sky_light.light_energy = 0.55
-	_sky_light.light_color = Color(0.68, 0.72, 0.86)
+	_sky_light.light_color = Color(0.7, 0.72, 0.8)
 	add_child(_sky_light)
 
 

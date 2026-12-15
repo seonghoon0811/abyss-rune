@@ -38,11 +38,13 @@ const MATS := {
 	"plank": {"tex": "plank", "uv": 0.55, "tint": Color(0.62, 0.55, 0.5), "sat": 0.5},
 	"water": {"color": Color(0.03, 0.035, 0.04), "rough": 0.12},
 	"flag_stone": {"tex": "stone_road", "uv": 0.22, "tint": Color(0.5, 0.49, 0.47), "sat": 0.3},
-	"grass_dry": {"color": Color(0.33, 0.31, 0.24)},
-	"grass_dead": {"color": Color(0.22, 0.21, 0.18)},
+	"grass_dry": {"color": Color(0.43, 0.41, 0.33)},
+	"grass_dead": {"color": Color(0.33, 0.31, 0.27)},
 	# 빛나는 재질(빛은 내지 않고 스스로 밝기만 — 불빛 수를 늘리지 않는다)
 	"rune_ember": {"color": Color(0.35, 0.16, 0.05), "emit": Color(1.0, 0.52, 0.18), "energy": 2.6},
 	"forge_coal": {"color": Color(0.3, 0.08, 0.02), "emit": Color(0.95, 0.3, 0.06), "energy": 1.5},
+	"ember_bed": {"color": Color(0.12, 0.04, 0.02), "emit": Color(0.9, 0.24, 0.05), "energy": 0.9},
+	"rune_faint": {"color": Color(0.16, 0.09, 0.05), "emit": Color(1.0, 0.5, 0.16), "energy": 0.85},
 	"window_glow": {"color": Color(0.3, 0.18, 0.08), "emit": Color(1.0, 0.66, 0.36), "energy": 1.6},
 }
 
@@ -194,10 +196,10 @@ func named(mat_name: String) -> Material:
 func lamp_lit() -> StandardMaterial3D:
 	if not _named.has("|lamp_lit"):
 		var m := StandardMaterial3D.new()
-		m.albedo_color = Color(1.0, 0.9, 0.7)
+		m.albedo_color = Color(0.9, 0.62, 0.34)
 		m.emission_enabled = true
-		m.emission = Color(1.0, 0.84, 0.55)
-		m.emission_energy_multiplier = 3.0
+		m.emission = Color(1.0, 0.6, 0.26)
+		m.emission_energy_multiplier = 2.2
 		_named["|lamp_lit"] = m
 	return _named["|lamp_lit"]
 

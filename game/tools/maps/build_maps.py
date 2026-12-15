@@ -84,7 +84,8 @@ def camp_props():
     tx, ty = CAMP_TORCH
     fx, fy = CAMP_FIRE
     out = [
-        prop('rune_torch', CAMP_TORCH, 45, r=2.0, h=5.0, fire=True),
+        # 잿불 화톳불(룬 횃불, g1.2.1): 땅에 놓인 큰 불 + 둘레 룬 선돌 고리(길·시작 자리 방향은 비움)
+        prop('camp_hearth', CAMP_TORCH, 10, r=1.45, h=1.3, fire=True),
         prop('camp_lodge', (-13.5, -23.4), 0),
         prop('archive_hut', (-26.6, -12.5), 90),
         prop('smithy', (-24.6, -22.2), 40, forge=True),
@@ -100,8 +101,8 @@ def camp_props():
         prop('log_bench', (fx + 0.3, fy - 2.0), 5, r=0.45, h=0.5),
         prop('log_bench', (fx + 1.75, fy + 1.1), 130, r=0.45, h=0.5),
         # 등불 통로: 통로 양옆 룬 등불(빛 없이 결정만 밝힘 — 둘레는 횃불·문 횃불 빛이 덮는다)
-        prop('rune_lamp', (-5.2, -14.9), 45, r=0.5, h=3.0, lit=True, glow_only=True),
-        prop('rune_lamp', (-5.2, -9.1), 45, r=0.5, h=3.0, lit=True, glow_only=True),
+        prop('rune_lamp', (-5.2, -14.9), 45, r=0.45, h=2.6, lit=True, glow_only=True),
+        prop('rune_lamp', (-5.2, -9.1), 45, r=0.45, h=2.6, lit=True, glow_only=True),
         # 짐: 수레 둘레 · 대장간 옆 · 숙소 문 옆 · 천막 옆
         prop('crate', (-2.4, -2.2), 20, w=0.9, r=0.5, h=0.9), prop('barrel', (-2.6, -0.6), 0, w=0.7, r=0.4, h=1.0),
         prop('barrel', (-10.6, -1.4), 0, w=0.7, r=0.4, h=1.0), prop('crate', (-11.2, -0.1), 60, w=0.9, r=0.5, h=0.9),
@@ -113,6 +114,11 @@ def camp_props():
         # 담 구석 잔해
         prop('rubble_a', (-29.0, -26.2), 30), prop('rubble_a', (-0.6, -26.4), 0), prop('rubble_a', (-29.2, 0.4), 70),
     ]
+    for deg, hh in ((-62, 1.5), (-28, 1.15), (75, 1.3), (103, 1.0), (155, 1.45), (201, 1.2), (246, 1.35)):
+        a = math.radians(deg)
+        px, py = tx + math.cos(a) * 4.15, ty + math.sin(a) * 4.15
+        yaw = math.degrees(math.atan2(-math.cos(a), -math.sin(a)))     # 앞면(룬)이 불을 보게
+        out.append(prop('rune_menhir', (round(px, 2), round(py, 2)), round(yaw, 1), r=0.42, h=hh))
     return out
 
 # ---------------------------------------------------------------- 지상 필드
@@ -238,18 +244,18 @@ def field_01():
         prop('rune_stone', (91, -90.5), 45, r=0.6, h=2.1), prop('rubble_b', (121, -87.6), 15),
         prop('ruin_wall_low', (118, -77.2), 15), prop('rubble_a', (168, -88), 0),
     ]
-    props.append(prop('rune_lamp', along(west, 66, 4.6), 45, r=0.5, h=3.0, lit=True))
-    props.append(prop('rune_lamp', along(east, 56, 4.6), 45, r=0.5, h=3.0, lit=True))
+    props.append(prop('rune_lamp', along(west, 66, 4.6), 45, r=0.45, h=2.6, lit=True))
+    props.append(prop('rune_lamp', along(east, 56, 4.6), 45, r=0.45, h=2.6, lit=True))
     # 룬 등불 기둥(작은 빛 원): 큰길 북쪽(카메라 반대쪽)으로 띄엄띄엄. 길 위 거리(m) → 자리
     for s_m in (14, 62, 112, 168):
-        props.append(prop('rune_lamp', along(road, s_m, 5.4), 45, r=0.5, h=3.0, lit=True))
+        props.append(prop('rune_lamp', along(road, s_m, 5.4), 45, r=0.45, h=2.6, lit=True))
     # 꺼진 등불: 가까이 가면 밝혀져 귀환 지점이 된다(표식 type 'lamp'와 같은 id). 초소 앞 · 성문 앞 · 고원 오르막.
     # 자리는 지도 균형 시험(test_return_point_spacing)으로 골랐다: 다 밝히면 어디서든 걸어서 80m(약 12초) 안.
     rise = tuple(round(v, 1) for v in along(road, 140, 5.4))
     lamp_spots = [('lamp_post', (27, -6.5), '초소 길'), ('lamp_gate', (81, -53), '성벽 문'), ('lamp_rise', rise, '고원 오르막')]
     lamps = []
     for lid, at, name in lamp_spots:
-        props.append(prop('rune_lamp', at, 45, r=0.5, h=3.0, lit=False, id=lid))
+        props.append(prop('rune_lamp', at, 45, r=0.45, h=2.6, lit=False, id=lid))
         lamps.append(dict(id=lid, type='lamp', at=list(at), r=2.8, name=name))
     props += camp_props()
     markers = [

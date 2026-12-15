@@ -25,7 +25,9 @@ const STYLES := ["rocks", "forest", "ruin", "cliff", "camp"]   ## 가장자리 �
 const FIRE_SHADER := preload("res://src/view/shaders/fire.gdshader")
 const EYES_SHADER := preload("res://src/view/shaders/beast_eyes.gdshader")
 const MIST_SHADER := preload("res://src/view/shaders/dark_mist.gdshader")
-const LAMP_LIGHT := Color(1.0, 0.86, 0.62)              ## 룬 등불 빛(안전한 원)
+const ROAD_SHADER := preload("res://src/view/shaders/road.gdshader")
+const LAMP_LIGHT := Color(1.0, 0.74, 0.46)              ## 룬 등불 빛(안전한 원) — 흰빛이 아닌 따뜻한 등잔 빛
+const LANTERN_AT := Vector3(0.64, 1.9, 0.0)              ## 룬 등불 모델 속 등 자리(camp_kit.LANTERN_AT)
 ## 땅에 붙은 낮은 것: 그림자를 그려도 거의 안 보여서 그림자 그리기에서 뺀다(그림자 비용 약 10%).
 const NO_SHADOW := ["rubble_a", "rubble_b", "curb_stones", "ruin_beam", "ruin_wall_low", "flagstones", "grass_tuft",
 	"grass_short", "log_bench"]
@@ -900,14 +902,21 @@ func _prop_light(model: String, pr: Dictionary, at: Vector2, yaw: float) -> void
 	var root := Node3D.new()
 	root.position = _v3(at)
 	root.rotation.y = yaw
-	if model == "rune_torch" and bool(pr.get("fire", false)):
-		root.add_child(_flame(Vector3(0, 4.72, 0), 0.62, 1.6))
-		_light(root, Vector3(0, 6.4, 0), Color(1.0, 0.6, 0.3), 1.8, 13.0, true)
+	if model == "camp_hearth" and bool(pr.get("fire", false)):
+		# 잿불 화톳불(룬 횃불): 장작 원뿔 둘레로 큰 불 혀 + 위로 날리는 불티 + 옅은 연기. 빛은 어른 키 위(1.9m) —
+		# 땅에 가까워 둘레(광장)는 밝고 담 쪽으로 갈수록 어두워진다(불빛 밖은 어둠)
+		root.add_child(_flame(Vector3(0, 0.22, 0), 0.8, 2.7))
+		root.add_child(_embers(Vector3(0, 0.8, 0), 0.5, 36, 3.2))
+		root.add_child(_smoke(Vector3(0, 2.3, 0), 0.5, 7))
+		_light(root, Vector3(0, 1.9, 0), Color(1.0, 0.57, 0.27), 2.2, 13.0, true)
 	elif model == "fire_pit" and bool(pr.get("fire", false)):
-		root.add_child(_flame(Vector3(0, 0.05, 0), 0.42, 1.0))
-		_light(root, Vector3(0, 1.3, 0), Color(1.0, 0.58, 0.28), 1.7, 9.0, true)
+		root.add_child(_pit_bed(float(pr.get("w", 1.6)), 0.0))
+		root.add_child(_flame(Vector3(0, 0.12, 0), 0.42, 1.0))
+		root.add_child(_embers(Vector3(0, 0.35, 0), 0.25, 12, 1.8))
+		_light(root, Vector3(0, 1.8, 0), Color(1.0, 0.58, 0.28), 1.6, 9.0, true)
 	elif model == "smithy" and bool(pr.get("forge", false)):
 		root.add_child(_flame(Vector3(-1.15, 0.88, -0.95), 0.3, 0.35))
+		root.add_child(_embers(Vector3(-1.15, 1.1, -0.95), 0.18, 8, 1.4))
 		_light(root, Vector3(-1.15, 1.4, -0.2), Color(1.0, 0.45, 0.15), 1.5, 7.0, true)
 	if root.get_child_count() > 0:
 		add_child(root)
@@ -939,9 +948,9 @@ func _light_lamp(n: Node3D, with_light := true) -> OmniLight3D:
 	if not with_light:
 		return null
 	var l := OmniLight3D.new()
-	l.position = Vector3(0, 2.9, 0)
+	l.position = LANTERN_AT + Vector3(0, 0.15, 0)
 	l.light_color = LAMP_LIGHT
-	l.light_energy = 1.5
+	l.light_energy = 1.2
 	l.omni_range = 8.0
 	l.omni_attenuation = 1.3
 	l.shadow_enabled = false
@@ -986,8 +995,9 @@ func _build_landmarks() -> void:
 				# 지붕 없는 집(벽은 막힌 모양 "ruin"이 그림): 안쪽에 꺼져 가는 모닥불 — 누군가 머물다 간 자리
 				var pit := _model_node("fire_pit", Vector2.ZERO, 1.5, -1.0, 0.0, 0.0)
 				root.add_child(pit)
-				root.add_child(_flame(Vector3(0, 0.05, 0), 0.35, 0.6))
-				_light(root, Vector3(0, 1.3, 0), Color(1.0, 0.55, 0.25), 1.5, 9.0, true)
+				root.add_child(_pit_bed(1.5, 0.0))
+				root.add_child(_flame(Vector3(0, 0.12, 0), 0.35, 0.6))
+				_light(root, Vector3(0, 1.8, 0), Color(1.0, 0.55, 0.25), 1.5, 9.0, true)
 			"house":
 				var sz: Array = lm["size"]
 				var sx := float(sz[0])
@@ -1012,7 +1022,10 @@ func _build_landmarks() -> void:
 				var pit := _model_node("fire_pit", Vector2.ZERO, r2 * 2.0, -1.0, 0.0, 0.0)
 				pit.position.y += h * 0.6
 				root.add_child(pit)
+				root.add_child(_pit_bed(r2 * 2.0, h * 0.6))
 				root.add_child(_flame(Vector3(0, h * 0.6, 0), r2 * 0.7, h * 0.8))
+				root.add_child(_embers(Vector3(0, h * 0.9, 0), r2 * 0.5, 30, h * 1.6))
+				root.add_child(_smoke(Vector3(0, h * 1.6, 0), r2 * 0.4, 6))
 				_light(root, Vector3(0, h * 1.4, 0), Color(1.0, 0.55, 0.2), 1.8, maxf(r2 * 6.0, 9.0), true)
 			"altar":
 				var r3 := float(lm.get("r", 2.0))
@@ -1150,8 +1163,9 @@ func _build_markers() -> void:
 				_light(root, Vector3(0, 1.6, 0.4), col, 1.3, 6.0, false)
 			"rest":
 				root.add_child(_model_node("fire_pit", Vector2.ZERO, 1.8, -1.0, 0.0, 0.0))
-				root.add_child(_flame(Vector3(0, 0.05, 0), 0.5, 0.9))
-				_light(root, Vector3(0, 1.4, 0), Color(1.0, 0.62, 0.32), 1.8, 9.0, true)
+				root.add_child(_pit_bed(1.8, 0.0))
+				root.add_child(_flame(Vector3(0, 0.12, 0), 0.5, 0.9))
+				_light(root, Vector3(0, 1.9, 0), Color(1.0, 0.62, 0.32), 1.7, 9.0, true)
 
 
 # ------------------------------------------------------------------ 도우미
@@ -1186,12 +1200,15 @@ func _glow(mi: MeshInstance3D, col: Color, energy: float) -> void:
 ## 불꽃: 세로 판 하나에 불 셰이더(fire.gdshader — 위로 흐르는 잡음 불 혀 + 불똥, Y축 빌보드).
 ## r = 바닥 반지름, h = 불 높이. 판은 불똥 자리까지 h의 1.6배. 재질 하나를 모든 불이 같이 쓴다.
 static var _fire_mat: ShaderMaterial
+static var _fire_mat_big: ShaderMaterial
 static var _fire_quad: QuadMesh
 
 func _flame(at: Vector3, r: float, h: float) -> Node3D:
 	if _fire_mat == null:
 		_fire_mat = ShaderMaterial.new()
 		_fire_mat.shader = FIRE_SHADER
+		_fire_mat_big = _fire_mat.duplicate() as ShaderMaterial
+		_fire_mat_big.set_shader_parameter("gain", 0.62)
 		_fire_quad = QuadMesh.new()
 		_fire_quad.size = Vector2(1.0, 1.0)
 	var root := Node3D.new()
@@ -1208,13 +1225,150 @@ func _flame(at: Vector3, r: float, h: float) -> Node3D:
 	for t: Vector4 in tongues:
 		var mi := MeshInstance3D.new()
 		mi.mesh = _fire_quad
-		mi.material_override = _fire_mat
+		mi.material_override = _fire_mat_big if r > 1.0 else _fire_mat
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var hq := t.w * 1.6
 		mi.scale = Vector3(t.z * 2.8, hq, 1.0)
 		mi.position = Vector3(t.x, hq * 0.5 - t.w * 0.08, t.y)
 		root.add_child(mi)
 	return root
+
+
+## 불구덩이 속 숯 바닥(fire_pit 모델 안쪽): 어둡게 빛나는 숯 원판 + 그을린 장작 3개. wid = 구덩이 폭.
+## 사진 질감의 흰 재가 바로 위 불빛에 하얗게 뜨는 것을 덮는다(높이·반지름은 stone_fire_pit 안쪽 바닥에 맞춤).
+func _pit_bed(wid: float, base_y: float) -> Node3D:
+	var k := wid / 1.45
+	var root := Node3D.new()
+	root.position = Vector3(0, base_y + 0.17 * k, 0)
+	root.add_child(_mesh(_cyl(0.47 * k, 0.5 * k, 0.05 * k), kit.named("ruin_dirt"), Vector3.ZERO))   # 재(어두운 흙빛)
+	var core := _mesh(_sphere(0.24 * k, 0.07 * k), kit.named("ember_bed"), Vector3(0, 0.02 * k, 0))       # 장작 밑 숯불
+	root.add_child(core)
+	var wood := kit.named("ruin_wood")
+	for i in 3:
+		var a := TAU * float(i) / 3.0 + 0.3
+		var lg := _mesh(_box(Vector3(0.62 * k, 0.09 * k, 0.1 * k)), wood, Vector3(cos(a) * 0.12 * k, 0.07 * k, sin(a) * 0.12 * k))
+		lg.rotation = Vector3(0, -a, 0.28)
+		root.add_child(lg)
+	return root
+
+
+## 불티: 불 위로 날아오르며 식는 작은 빛 점(더하기 섞기). 입자 수·크기가 작아 그리기 비용은 판 몇 장 수준.
+## 재질·판은 모든 불이 같이 쓴다(셰이더 미리 그리기 조합 1개).
+static var _ember_mat: StandardMaterial3D
+static var _ember_quad: QuadMesh
+static var _ember_ramp: Gradient
+
+func _embers(at: Vector3, r: float, amount: int, rise: float) -> CPUParticles3D:
+	if _ember_mat == null:
+		_ember_mat = StandardMaterial3D.new()
+		_ember_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_ember_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		_ember_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_ember_mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		_ember_mat.vertex_color_use_as_albedo = true
+		_ember_mat.no_depth_test = false
+		_ember_mat.disable_receive_shadows = true
+		_ember_mat.albedo_texture = _soft_dot()
+		_ember_quad = QuadMesh.new()
+		_ember_quad.size = Vector2(0.12, 0.12)
+		_ember_quad.material = _ember_mat
+		_ember_ramp = Gradient.new()
+		_ember_ramp.set_color(0, Color(1.0, 0.85, 0.5, 1.0))
+		_ember_ramp.set_color(1, Color(0.6, 0.12, 0.02, 0.0))
+		_ember_ramp.add_point(0.35, Color(1.0, 0.5, 0.12, 1.0))
+	var p := CPUParticles3D.new()
+	p.position = at
+	p.amount = amount
+	p.lifetime = rise / 1.4
+	p.preprocess = p.lifetime
+	p.randomness = 0.6
+	p.lifetime_randomness = 0.5
+	p.mesh = _ember_quad
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	p.emission_sphere_radius = r
+	p.direction = Vector3.UP
+	p.spread = 28.0
+	p.initial_velocity_min = 0.8
+	p.initial_velocity_max = 2.0
+	p.gravity = Vector3(0, 0.35, 0)
+	p.damping_min = 0.2
+	p.damping_max = 0.6
+	p.scale_amount_min = 0.5
+	p.scale_amount_max = 1.4
+	p.color_ramp = _ember_ramp
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.visibility_aabb = AABB(Vector3(-2, -0.5, -2), Vector3(4, rise + 2.0, 4))
+	return p
+
+
+## 연기: 불 위로 천천히 오르며 퍼지는 어두운 안개 덩어리 몇 개(불빛 위 하늘을 살짝 가린다).
+static var _smoke_mat: StandardMaterial3D
+static var _smoke_quad: QuadMesh
+static var _smoke_ramp: Gradient
+static var _smoke_scale: Curve
+
+func _smoke(at: Vector3, r: float, amount: int) -> CPUParticles3D:
+	if _smoke_mat == null:
+		_smoke_mat = StandardMaterial3D.new()
+		_smoke_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_smoke_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_smoke_mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		_smoke_mat.vertex_color_use_as_albedo = true
+		_smoke_mat.disable_receive_shadows = true
+		_smoke_mat.albedo_texture = _soft_dot()
+		_smoke_quad = QuadMesh.new()
+		_smoke_quad.size = Vector2(1.6, 1.6)
+		_smoke_quad.material = _smoke_mat
+		_smoke_ramp = Gradient.new()
+		_smoke_ramp.set_color(0, Color(0.16, 0.1, 0.07, 0.0))
+		_smoke_ramp.set_color(1, Color(0.05, 0.05, 0.05, 0.0))
+		_smoke_ramp.add_point(0.25, Color(0.14, 0.1, 0.08, 0.32))
+		_smoke_ramp.add_point(0.7, Color(0.07, 0.065, 0.06, 0.18))
+		_smoke_scale = Curve.new()
+		_smoke_scale.add_point(Vector2(0, 0.5))
+		_smoke_scale.add_point(Vector2(1, 1.6))
+	var p := CPUParticles3D.new()
+	p.position = at
+	p.amount = amount
+	p.lifetime = 5.0
+	p.preprocess = 5.0
+	p.randomness = 0.5
+	p.mesh = _smoke_quad
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	p.emission_sphere_radius = r
+	p.direction = Vector3(0.15, 1, -0.1)
+	p.spread = 12.0
+	p.initial_velocity_min = 0.5
+	p.initial_velocity_max = 0.8
+	p.gravity = Vector3(0.05, 0.05, -0.03)
+	p.angle_min = 0.0
+	p.angle_max = 360.0
+	p.angular_velocity_min = -12.0
+	p.angular_velocity_max = 12.0
+	p.scale_amount_curve = _smoke_scale
+	p.color_ramp = _smoke_ramp
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.visibility_aabb = AABB(Vector3(-3, -0.5, -3), Vector3(6, 7, 6))
+	return p
+
+
+## 가운데가 밝고 가장자리로 흐려지는 동그란 점 질감(불티·연기 공용).
+static var _dot_tex: GradientTexture2D
+
+static func _soft_dot() -> GradientTexture2D:
+	if _dot_tex == null:
+		var g := Gradient.new()
+		g.set_color(0, Color(1, 1, 1, 1))
+		g.set_color(1, Color(1, 1, 1, 0))
+		g.add_point(0.45, Color(1, 1, 1, 0.55))
+		_dot_tex = GradientTexture2D.new()
+		_dot_tex.gradient = g
+		_dot_tex.fill = GradientTexture2D.FILL_RADIAL
+		_dot_tex.fill_from = Vector2(0.5, 0.5)
+		_dot_tex.fill_to = Vector2(1.0, 0.5)
+		_dot_tex.width = 64
+		_dot_tex.height = 64
+	return _dot_tex
 
 
 func _light(parent: Node3D, at: Vector3, col: Color, energy: float, rng: float, flicker: bool) -> void:
@@ -1247,3 +1401,14 @@ func _cyl(top: float, bottom: float, h: float) -> CylinderMesh:
 
 func _cone(r: float, h: float) -> CylinderMesh:
 	return _cyl(0.0, r, h)
+
+
+## 납작한 반구(숯 더미 등): 반지름 r, 높이 h.
+func _sphere(r: float, h: float) -> SphereMesh:
+	var m := SphereMesh.new()
+	m.radius = r
+	m.height = h * 2.0
+	m.is_hemisphere = true
+	m.radial_segments = 12
+	m.rings = 4
+	return m

@@ -22,7 +22,9 @@ var _base_keys: Dictionary = {}   ## 재질 instance id → 기본 재질 기능
 func collect(roots: Array[Node]) -> int:
 	for r in roots:
 		for n in r.find_children("*", "GeometryInstance3D", true, false):
-			if n is MultiMeshInstance3D:
+			if n is CPUParticles3D:
+				_add_particles(n as CPUParticles3D)
+			elif n is MultiMeshInstance3D:
 				var mmi := n as MultiMeshInstance3D
 				if mmi.multimesh != null and mmi.multimesh.mesh != null:
 					_add_multi(mmi.multimesh.mesh, mmi.material_override)
@@ -52,6 +54,19 @@ func _add_single(mi: MeshInstance3D) -> void:
 			p.set_surface_override_material(k, mi.get_surface_override_material(k))
 		p.cast_shadow = mi.cast_shadow
 		_protos.append(p)
+
+
+## 입자(불티·연기): 입자 판 재질은 여러 개 묶음 + 입자 빌보드 + 꼭짓점 색 조합이라 따로 그려 본다.
+func _add_particles(cp: CPUParticles3D) -> void:
+	if cp.mesh == null:
+		return
+	var key := "p|%s|%d" % [shader_key(cp.mesh.surface_get_material(0)), _fmt(cp.mesh, 0)]
+	if seen.has(key):
+		return
+	seen[key] = true
+	var p := cp.duplicate() as CPUParticles3D
+	p.position = Vector3.ZERO
+	_protos.append(p)
 
 
 func _add_multi(mesh: Mesh, override: Material) -> void:
@@ -168,5 +183,7 @@ func _fit(p: Node3D) -> float:
 		box = (p as MeshInstance3D).mesh.get_aabb()
 	elif p is MultiMeshInstance3D:
 		box = (p as MultiMeshInstance3D).multimesh.mesh.get_aabb()
+	elif p is CPUParticles3D:
+		return 0.3
 	var big := maxf(box.size.x, maxf(box.size.y, box.size.z))
 	return 0.5 / maxf(big, 0.01)

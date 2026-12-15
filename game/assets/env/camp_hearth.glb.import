@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://cuceb6i2isxgy"
-path="res://.godot/imported/rune_torch.glb-377c850db48651e669a84523271fda07.scn"
+uid="uid://0ww53cbbj4bv"
+path="res://.godot/imported/camp_hearth.glb-3ae2783e91b88081aac948f4213ab1e5.scn"
 
 [deps]
 
-source_file="res://assets/env/rune_torch.glb"
-dest_files=["res://.godot/imported/rune_torch.glb-377c850db48651e669a84523271fda07.scn"]
+source_file="res://assets/env/camp_hearth.glb"
+dest_files=["res://.godot/imported/camp_hearth.glb-3ae2783e91b88081aac948f4213ab1e5.scn"]
 
 [params]
 

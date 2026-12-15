@@ -2,7 +2,8 @@
 
 세계관 바이블 3-2·3-4, 아트 규칙 0-5: 야영지는 천막촌이 아니라 **무너진 옛 건물의 돌·목재로 지은 쉼터 겸 요새**.
 가운데 거대한 룬 횃불, 둘레로 숙소·기록실·대장간·행상인 수레·우물이 퍼진다(초반 화면 그림 사양서: 요새형 쉼터 안뜰).
-- rune_torch: 룬 횃불(높이 약 5m) — 세 단 팔각 돌 받침 + 룬 홈이 빛나는 돌 기둥 + 쇠 팔이 받친 불 그릇(불꽃은 게임)
+- camp_hearth: 잿불 화톳불(「룬 횃불」, g1.2.1) — 판석 단 + 깬 돌 화덕 고리 + 룬 홈 쇠 띠 + 재·숯 + 기대 세운 장작(불꽃은 게임)
+- rune_menhir: 룬 선돌(높이 약 1.4m) — 화톳불 둘레 고리, 앞면 룬 홈이 희미하게 빛남
 - camp_lodge: 숙소(9 × 4.6m) — 옛 성채 돌로 쌓은 아랫벽 + 나무 기둥·들보 + 판자 윗벽 + 판자 맞배지붕(가죽 덧댐)
 - archive_hut: 기록실(5 × 4.2m) — 통째로 남은 돌벽 + 외쪽 판자 지붕, 열린 문 안과 창에 촛불 빛, 문 옆 꺼진 룬 돌판
 - smithy: 대장간(5.2 × 4m) — 통나무 기둥 헛간 + 돌 화덕(달군 숯) + 굴뚝 + 풀무 + 그루터기 위 모루 + 담금 물통 + 숫돌
@@ -155,56 +156,192 @@ def _finish(name: str, bm, mats: list, uv: float = 0.7):
     return o
 
 
-# ------------------------------------------------------------------ 룬 횃불
+# ------------------------------------------------------------------ 룬 등불(길가 등 기둥 · 귀환 등불)
 
-def make_rune_torch(seed: int):
-    """룬 횃불(높이 약 5m, 야영지 한가운데): 세 단 팔각 돌 받침 → 가늘어지는 룬 돌 기둥(네 면에 빛나는 룬 홈:
-    태양핵 마름모 + 줄기 + 가지 — 아트 규칙 0-4 룬 문법) → 쇠 깃 + 네 팔 → 불 그릇(달군 숯). 불꽃·빛은 게임이 그릇 위
-    (0, 0, 5.0)에 붙인다."""
+LANTERN_AT = (0.64, 0.0, 1.9)   # 등 속 결정 가운데(블렌더 좌표) — map_view.LANTERN_AT(Godot: x, z, -y)와 맞춘다
+
+
+def make_rune_lantern(seed: int):
+    """룬 등불(g1.2.1, 높이 약 2.45m): 돌무더기에 박은 불탄 나무 기둥 + 옆으로 뻗은 팔·버팀목 + 쇠고리에 매단 쇠 등.
+    큰 돌기둥 위 불(어색하다는 지적) 대신 디아블로·POE 길가 등처럼 사람 키 높이에 매단 작은 등.
+    등 속 결정(lamp_crystal)만 따로 재질 — 게임이 켠 등불은 그 면을 빛나게 하고 등 둘레에 빛 원을 둔다.
+    기둥 앞면(-y)에 새긴 룬, 팔에 매단 해진 천 두 가닥(지나간 방랑자들이 묶은 표식)."""
     rng = random.Random(seed)
     bm = bmesh.new()
-    # 0 ruin_block · 1 rune_slab · 2 lamp_iron · 3 rune_ember · 4 forge_coal
-    for z0, z1, r in ((0.0, 0.36, 2.05), (0.36, 0.66, 1.62), (0.66, 0.94, 1.22)):
-        _flat(R._lathe(bm, [(z0, r), (z1, r)], 8, 1, 1, 0))
-    # 맨 아래 단 둘레에 깨진 돌 몇 개(오래된 받침)
+    st, iron, glow, wood, glyph, cloth = range(6)
+    # 돌무더기: 아랫단 7개 고리 + 윗단 3개
     for k in range(7):
-        a = rng.uniform(0, math.tau)
-        rr = rng.uniform(2.0, 2.4)
-        _blk(bm, rng, (math.cos(a) * rr, math.sin(a) * rr, 0.12), (rng.uniform(0.3, 0.55), rng.uniform(0.25, 0.4), 0.26),
-             Matrix.Rotation(a, 4, "Z"), 0)
-    r_at = lambda z: 0.6 + (0.5 - 0.6) * (z - 1.2) / 2.7
-    _flat(R._lathe(bm, [(0.94, 0.68), (1.2, 0.6), (3.9, 0.5), (4.02, 0.6), (4.2, 0.6)], 8, 1, 1, 1))
-    # 룬 홈: 팔각 면 가운데(각 (k+0.5)·45°) 네 면에 빛나는 획
-    for k in (0, 2, 4, 6):
-        a = math.tau * (k + 0.5) / 8
-        nrm = Vector((math.cos(a), math.sin(a), 0))
-        tan = Vector((-math.sin(a), math.cos(a), 0))
-        rot = Matrix.Rotation(a, 4, "Z")
+        a = math.tau * k / 7 + rng.uniform(-0.2, 0.2)
+        r = rng.uniform(0.24, 0.32)
+        sz = (rng.uniform(0.24, 0.34), rng.uniform(0.18, 0.26), rng.uniform(0.14, 0.24))
+        _blk(bm, rng, (math.cos(a) * r, math.sin(a) * r, sz[2] * 0.42), sz, Matrix.Rotation(a + rng.uniform(-0.4, 0.4), 4, "Z"), st)
+    for k in range(3):
+        a = math.tau * k / 3 + 0.5
+        sz = (rng.uniform(0.18, 0.24), rng.uniform(0.14, 0.2), rng.uniform(0.12, 0.17))
+        _blk(bm, rng, (math.cos(a) * 0.17, math.sin(a) * 0.17, 0.25), sz, Matrix.Rotation(a, 4, "Z") @ Matrix.Rotation(0.25, 4, "X"), st)
+    # 기둥(살짝 기운 통나무, 윗머리는 비스듬히 잘림)
+    rings = R._lathe(bm, [(-0.05, 0.105), (1.2, 0.098), (2.3, 0.09), (2.44, 0.088)], 7, 1, 1, wood)
+    for v in rings[-1]:
+        v.co.z += v.co.x * 0.35
+    lean = Matrix.Rotation(0.025, 4, "Y") @ Matrix.Rotation(-0.015, 4, "X")
+    for ring in rings:
+        for v in ring:
+            v.co = lean @ v.co
+    # 팔 + 버팀목 + 쇠띠
+    _beam(bm, (-0.08, 0, 2.27), (0.78, 0, 2.31), 0.085, 0.1, wood)
+    _beam(bm, (0.04, 0, 1.86), (0.46, 0, 2.27), 0.06, 0.07, wood)
+    _box(bm, (0.02, 0, 2.27), (0.24, 0.23, 0.06), I, iron)
+    _box(bm, (0.08, 0, 1.88), (0.07, 0.21, 0.05), Matrix.Rotation(0.75, 4, "Y"), iron)
+    # 쇠고리 + 등
+    lx, _, lz = LANTERN_AT
+    _box(bm, (lx, 0, 2.31), (0.05, 0.11, 0.12), I, iron)
+    _box(bm, (lx, 0, 2.17), (0.022, 0.022, 0.2), I, iron)
+    _box(bm, (lx, 0, lz + 0.27), (0.1, 0.1, 0.06), Matrix.Rotation(math.pi / 4, 4, "Z"), iron)   # 등 꼭지
+    _lantern(bm, Vector((lx, 0, lz)), iron, glow, 1.15)
+    # 앞면 룬 새김: 태양핵 + 줄기 + 가지 2
+    fy = -0.108
+    for (x0, z0), (x1, z1) in (((0, 0.95), (0, 1.62)), ((0, 1.38), (0.075, 1.27)), ((0, 1.16), (-0.075, 1.05))):
+        ln = math.hypot(x1 - x0, z1 - z0)
+        ang = math.atan2(z1 - z0, x1 - x0)
+        _box(bm, ((x0 + x1) / 2, fy, (z0 + z1) / 2), (ln + 0.03, 0.014, 0.035), Matrix.Rotation(-ang, 4, "Y"), glyph)
+    _box(bm, (0, fy, 1.76), (0.08, 0.014, 0.08), Matrix.Rotation(math.pi / 4, 4, "Y"), glyph)
+    # 해진 천 두 가닥(팔에 묶어 늘어뜨림, 끝이 바람에 살짝 젖힘)
+    for x, ln, sw in ((0.3, 0.62, 0.06), (0.4, 0.44, -0.05)):
+        _box(bm, (x, 0, 2.22), (0.07, 0.12, 0.05), I, cloth)
+        segs = 3
+        for j in range(segs):
+            t0, t1 = j / segs, (j + 1) / segs
+            z0, z1 = 2.2 - ln * t0, 2.2 - ln * t1
+            x0, x1 = x + sw * t0 * t0, x + sw * t1 * t1
+            mid = ((x0 + x1) / 2, 0.0, (z0 + z1) / 2)
+            ang = math.atan2(x1 - x0, z0 - z1)
+            _box(bm, mid, (0.075 - 0.012 * j, 0.012, (z0 - z1) + 0.01), Matrix.Rotation(ang, 4, "Y"), cloth)
+    return _finish("rune_lamp", bm, ["ruin_stone", "lamp_iron", "lamp_crystal", "ruin_wood", "rune_glyph", "hide"], 0.6)
 
-        def at(u: float, z: float) -> Vector:
-            return nrm * (r_at(z) * math.cos(math.pi / 8) + 0.004) + tan * u + Vector((0, 0, z))
-        # 줄기
-        for z0, z1 in ((1.45, 2.35), (2.55, 3.4)):
-            c = at(0, (z0 + z1) / 2)
-            _box(bm, c, (0.035, 0.07, z1 - z0), rot, 3)
-        # 태양핵 마름모(줄기 위)
-        c = at(0, 3.58)
-        _box(bm, c, (0.035, 0.16, 0.16), rot @ Matrix.Rotation(math.pi / 4, 4, "X"), 3)
-        # 가지(양쪽으로 비스듬히)
-        for z, side, ln in ((1.75, 1, 0.2), (2.05, -1, 0.22), (2.85, 1, 0.18), (3.15, -1, 0.2)):
-            c = at(side * ln * 0.45, z + 0.06)
-            _box(bm, c, (0.035, ln, 0.05), rot @ Matrix.Rotation(side * 0.6, 4, "X"), 3)
-    # 쇠 깃 + 네 팔 + 불 그릇
-    _flat(R._lathe(bm, [(4.18, 0.66), (4.34, 0.66), (4.34, 0.5)], 12, 1, 1, 2))
-    for k in range(4):
-        a = math.tau * k / 4 + math.pi / 4
+
+# ------------------------------------------------------------------ 잿불 화톳불(룬 횃불)
+
+def make_camp_hearth(seed: int):
+    """잿불 화톳불(야영지 한가운데 「룬 횃불」, 판석 단 지름 약 5.6m) — g1.2.1. 성훈 님 12-16 "큰 기둥 위 횃불 어색"
+    → 땅에 놓인 큰 불(아트 규칙 5장 야영지 「큰 화톳불」). 판석 세 줄로 깐 낮은 단 → 깬 돌 두 단으로 쌓은 화덕 고리
+    (반지름 1.25m, 높이 0.55m) + 윗단을 두른 쇠 띠(빛나는 룬 홈 8개: 이 불이 룬 횃불임을 알리는 표식) → 안에 재 더미 +
+    가운데 숯 + 서로 기대 세운 장작 9개(원뿔) + 눕힌 장작 3개. 불꽃·불티·빛은 게임이 (0, 0.3, 0)에 붙인다."""
+    rng = random.Random(seed)
+    bm = bmesh.new()
+    # 0 flag_stone · 1 ruin_block · 2 ruin_wood · 3 ember_bed · 4 lamp_iron · 5 rune_ember · 6 ruin_dirt(재)
+    # 판석 단: 고리 세 줄, 바깥 줄은 몇 개 빠지고 들뜸(오래 밟힌 단)
+    for ring, (r0, r1) in enumerate(((1.32, 1.88), (1.88, 2.4), (2.4, 2.9))):
+        rc = (r0 + r1) / 2
+        n = max(8, round(math.tau * rc / 0.66))
+        off = rng.uniform(0, math.tau)
+        for k in range(n):
+            if rng.random() < (0.0, 0.1, 0.38)[ring]:     # 바깥으로 갈수록 빠진 돌이 많다(흙에 묻혀 끝이 흐려짐)
+                continue
+            a = off + math.tau * (k + rng.uniform(-0.14, 0.14)) / n
+            w = (math.tau * rc / n - 0.06) * rng.uniform(0.8, 1.05)
+            rr = rc + rng.uniform(-0.07, 0.07) * (1 + ring)
+            sink = (0.0, 0.015, 0.035)[ring]
+            tilt = Matrix.Rotation(rng.uniform(-0.05, 0.05) * (1 + ring), 4, "X") @ Matrix.Rotation(rng.uniform(-0.05, 0.05), 4, "Y")
+            _blk(bm, rng, (math.cos(a) * rr, math.sin(a) * rr, 0.03 - sink + rng.uniform(-0.02, 0.012)),
+                 ((r1 - r0 - 0.07) * rng.uniform(0.75, 1.0), w, 0.1), Matrix.Rotation(a + rng.uniform(-0.12, 0.12), 4, "Z") @ tilt, 0)
+    # 화덕 고리: 깬 돌 두 단(윗단은 반 칸 어긋남, 조금 안쪽)
+    for row, (z0, hgt, rmid, th) in enumerate(((0.0, 0.3, 1.1, 0.4), (0.3, 0.25, 1.07, 0.36))):
+        n = 13 if row == 0 else 12
+        off = rng.uniform(0, math.tau) if row == 0 else math.pi / n
+        for k in range(n):
+            a = off + math.tau * (k + rng.uniform(-0.06, 0.06)) / n
+            ln = math.tau * rmid / n - 0.05
+            h = hgt * rng.uniform(0.88, 1.06)
+            _blk(bm, rng, (math.cos(a) * rmid, math.sin(a) * rmid, z0 + h / 2),
+                 (th * rng.uniform(0.9, 1.05), ln, h), Matrix.Rotation(a + rng.uniform(-0.05, 0.05), 4, "Z"), 1)
+    # 쇠 띠(윗단 바깥 면) + 룬 홈 8개
+    n = 20
+    for k in range(n):
+        a = math.tau * (k + 0.5) / n
+        ln = math.tau * 1.27 / n + 0.02
+        _box(bm, (math.cos(a) * 1.27, math.sin(a) * 1.27, 0.43), (0.035, ln, 0.11), Matrix.Rotation(a, 4, "Z"), 4)
+    for k in range(8):
+        a = math.tau * k / 8 + 0.2
+        rot = Matrix.Rotation(a, 4, "Z")
+        c = Vector((math.cos(a), math.sin(a), 0)) * 1.292
+        _box(bm, c + Vector((0, 0, 0.43)), (0.012, 0.022, 0.075), rot, 5)          # 줄기
+        _box(bm, c + Vector((0, 0, 0.455)) + Vector((-math.sin(a), math.cos(a), 0)) * 0.022,
+             (0.012, 0.04, 0.016), rot @ Matrix.Rotation(0.6, 4, "X"), 5)            # 가지
+    # 재 더미(고리 안을 채움) + 가운데 숯
+    R._lathe(bm, [(0.0, 0.92), (0.16, 0.9), (0.24, 0.7), (0.28, 0.35), (0.29, 0.0)], 14, 1, 1, 6)
+    R._lathe(bm, [(0.2, 0.5), (0.27, 0.46), (0.33, 0.2), (0.34, 0.0)], 12, 1, 1, 3)
+    # 서로 기대 세운 장작(원뿔): 아래는 재에 묻히고 끝이 가운데로 모인다
+    for k in range(9):
+        a = math.tau * k / 9 + rng.uniform(-0.12, 0.12)
         d = Vector((math.cos(a), math.sin(a), 0))
-        pts = [d * 0.55 + Vector((0, 0, 4.26)), d * 0.8 + Vector((0, 0, 4.45)), d * 0.95 + Vector((0, 0, 4.7))]
-        R._tube_line(bm, pts, [0.06, 0.05, 0.045], 6, 2)
-    R._lathe(bm, [(4.5, 0.3), (4.58, 0.72), (4.76, 1.0), (4.92, 1.1), (4.98, 1.04), (4.86, 0.9), (4.74, 0.5), (4.7, 0.05)],
-             18, 1, 1, 2)
-    R._lathe(bm, [(4.7, 0.86), (4.8, 0.76), (4.86, 0.45), (4.9, 0.05)], 14, 1, 1, 4)
-    return _finish("rune_torch", bm, ["ruin_block", "rune_slab", "lamp_iron", "rune_ember", "forge_coal"], 0.6)
+        base = d * rng.uniform(0.58, 0.7) + Vector((0, 0, 0.16))
+        top = d * rng.uniform(0.04, 0.12) + Vector((0, 0, rng.uniform(1.05, 1.3)))
+        mid = base.lerp(top, 0.5) + d * 0.03
+        r = rng.uniform(0.075, 0.1)
+        R._tube_line(bm, [base, mid, top], [r, r * 0.95, r * 0.75], 6, 2)
+    # 눕힌 장작(재 위에 걸친 것)
+    for k in range(3):
+        a = rng.uniform(0, math.pi)
+        d = Vector((math.cos(a), math.sin(a), 0))
+        c = Vector((rng.uniform(-0.15, 0.15), rng.uniform(-0.15, 0.15), 0.34))
+        R._tube_line(bm, [c - d * 0.5, c + d * 0.5], [0.08, 0.07], 6, 2)
+    return _finish("camp_hearth", bm, ["flag_stone", "ruin_block", "ruin_wood", "ember_bed", "lamp_iron", "rune_ember",
+                                       "ruin_dirt"], 0.6)
+
+
+def make_rune_menhir(seed: int):
+    """룬 선돌(높이 약 1.4m): 거칠게 깬 길쭉한 돌, 평평한 앞면(-y)에 새긴 룬(줄기 + 가지 3 + 태양핵 — 아트 규칙 0-4).
+    홈 안은 희미한 잿불빛(rune_faint). 지상에서 주워 온 꺼진 룬 돌을 화톳불 둘레에 고리로 세워 둔 것(바이블 3-2 —
+    불가에 둔 룬이 조금씩 빛을 머금는다). 게임은 높이·방향을 바꿔 여러 개 놓는다."""
+    rng = random.Random(seed)
+    bm = bmesh.new()
+    h = 1.45
+    sec = [(-0.23, -0.17), (0.23, -0.17), (0.34, -0.03), (0.27, 0.16), (0.02, 0.22), (-0.28, 0.15), (-0.35, -0.02)]
+    levels = [(0.0, 1.0), (0.35, 1.0), (0.72, 0.93), (1.08, 0.8), (1.3, 0.6)]
+    rings = []
+    for z, k in levels:
+        ring = []
+        for i, (x, y) in enumerate(sec):
+            j = 0.0 if i < 2 else 0.025
+            ring.append(bm.verts.new((x * k + rng.uniform(-j, j), y * k + rng.uniform(-j, j) * (0 if i < 2 else 1),
+                                      z * h / 1.3 + rng.uniform(-0.02, 0.02) * (z > 0))))
+        rings.append(ring)
+    # 꼭대기: 비스듬히 깨진 면(앞이 높고 뒤가 낮게)
+    for v in rings[-1]:
+        v.co.z -= (v.co.y + 0.2) * 0.35
+    m = len(sec)
+    for r0, r1 in zip(rings, rings[1:]):
+        for i in range(m):
+            f = bm.faces.new((r0[i], r0[(i + 1) % m], r1[(i + 1) % m], r1[i]))
+            f.material_index = 0
+    bm.faces.new(rings[0][::-1]).material_index = 0
+    bm.faces.new(rings[-1]).material_index = 0
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+
+    def front_y(z: float) -> float:
+        t = z / h * 1.3
+        k = 1.0
+        for (z0, k0), (z1, k1) in zip(levels, levels[1:]):
+            if z0 <= t <= z1:
+                k = k0 + (k1 - k0) * (t - z0) / (z1 - z0)
+        return -0.17 * k - 0.004
+    strokes = [((0, 0.3), (0, 1.0)), ((0, 0.78), (0.13, 0.66)), ((0, 0.6), (-0.12, 0.48)), ((0, 0.43), (0.11, 0.34))]
+    for (x0, z0), (x1, z1) in strokes:
+        c = Vector(((x0 + x1) / 2, front_y((z0 + z1) / 2), (z0 + z1) / 2))
+        ln = math.hypot(x1 - x0, z1 - z0)
+        ang = math.atan2(z1 - z0, x1 - x0)
+        _box(bm, c, (ln + 0.025, 0.014, 0.028), Matrix.Rotation(-ang, 4, "Y"), 1)
+    c = Vector((0, front_y(1.1), 1.1))
+    R._lathe(bm, [(-0.008, 0.05), (0.008, 0.05)], 10, 1, 1, 1)
+    for v in bm.verts[-20:]:
+        v.co = Matrix.Rotation(math.pi / 2, 4, "X") @ v.co + c
+    # 살짝 기울고 조금 묻힘
+    tilt = Matrix.Rotation(math.radians(rng.uniform(-5, 5)), 4, "X") @ Matrix.Rotation(math.radians(rng.uniform(-4, 4)), 4, "Y")
+    for v in bm.verts:
+        v.co = tilt @ v.co + Vector((0, 0, -0.08))
+    for f in bm.faces:
+        f.smooth = False
+    return _finish("rune_menhir", bm, ["rune_slab", "rune_faint"], 0.55)
 
 
 # ------------------------------------------------------------------ 숙소
@@ -669,7 +806,9 @@ def makers(ruins_kit) -> dict:
     global R
     R = ruins_kit
     return {
-        "rune_torch": lambda: make_rune_torch(21),
+        "camp_hearth": lambda: make_camp_hearth(21),
+        "rune_menhir": lambda: make_rune_menhir(34),
+        "rune_lamp": lambda: make_rune_lantern(13),
         "camp_lodge": lambda: make_lodge(22),
         "archive_hut": lambda: make_archive(23),
         "smithy": lambda: make_smithy(24),

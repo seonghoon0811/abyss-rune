@@ -6,6 +6,7 @@ render_mode blend_add, unshaded, depth_draw_never, cull_disabled, shadows_disabl
 
 uniform float speed = 1.0;
 uniform float sparks = 1.0;
+uniform float gain = 1.0;   // 큰 불(혀 여러 장이 겹침)은 낮춰 하얗게 타지 않게
 
 varying float v_seed;
 
@@ -45,7 +46,7 @@ vec3 ramp(float t) {
 	vec3 ember = vec3(0.45, 0.12, 0.03);
 	vec3 orange = vec3(1.0, 0.42, 0.08);
 	vec3 yellow = vec3(1.0, 0.76, 0.32);
-	vec3 core = vec3(1.0, 0.95, 0.82);
+	vec3 core = vec3(1.0, 0.86, 0.6);
 	vec3 c = mix(ember, orange, smoothstep(0.0, 0.35, t));
 	c = mix(c, yellow, smoothstep(0.35, 0.7, t));
 	return mix(c, core, smoothstep(0.7, 1.0, t));
@@ -66,7 +67,7 @@ void fragment() {
 	float top = 1.0 - smoothstep(0.45, 1.0, body + (n - 0.5) * 0.55);
 	float flame = side * top;
 	float heat = clamp(flame * (0.55 + n * 0.75) * (1.15 - body * 0.5), 0.0, 1.0);
-	vec3 col = ramp(heat) * heat * 1.7;
+	vec3 col = ramp(heat) * heat * 1.3;   // 1.7이면 위에서 볼 때 흰 삼각형으로 탄다
 
 	// 불똥: 위로 오르며 흔들리는 작은 점(칸마다 하나), 오를수록 사그라든다
 	float spark = 0.0;
@@ -82,6 +83,6 @@ void fragment() {
 	}
 	col += vec3(1.0, 0.62, 0.22) * spark * 1.6;
 	// 더하기 섞기: 밝기를 미리 곱해 두고 ALPHA는 1(안 쓰는 곳은 0을 더함)
-	ALBEDO = col;
+	ALBEDO = col * gain;
 	ALPHA = 1.0;
 }
