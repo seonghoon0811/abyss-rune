@@ -1,0 +1,324 @@
+#!/usr/bin/env python3
+"""바깥 자료(CC0)를 내려받아 게임용으로 줄이고 고쳐 game/assets/에 넣는다.
+
+  python3 game/tools/assets/build_assets.py fetch --cache /tmp/ar-src     # 원본 내려받기(GitHub 사본, 필요한 파일만)
+  python3 game/tools/assets/build_assets.py build --cache /tmp/ar-src     # 줄이기·고치기 → game/assets/
+  python3 game/tools/assets/build_assets.py build --cache /tmp/ar-src --only character,models
+
+하는 일
+- 사람: Quaternius 마네킹(UAL1) 몸 + UAL1·UAL2에서 고른 동작만 한 파일(characters/mannequin.glb)로. 이름은 sources.ANIMS 오른쪽 이름.
+- 환경 모델: 면 수를 목표까지 줄이고(meshoptimizer) 질감을 512로 줄여 env/<이름>.glb 하나로.
+- 바닥·벽 질감: 1k 색·법선·ARM(가림·거칠기·금속) jpg를 textures/<이름>_*.jpg로.
+- 직접 만든 것: 마른 나무 3종, 대검(procgen.py).
+필요한 것: Python 3, numpy, Pillow, meshoptimizer(pip), git.
+"""
+from __future__ import annotations
+
+import argparse
+import io
+import os
+import subprocess
+import sys
+
+import numpy as np
+from PIL import Image
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import glb  # noqa: E402
+import procgen  # noqa: E402
+import sources as S  # noqa: E402
+
+# 질감 색 빼기(0 = 그대로, 1 = 완전 회색)
+DESAT = {"rock_dark_a": 0.7, "rock_dark_b": 0.65, "boulder_big": 0.7, "rock_moss_set": 0.4, "rock_grey": 0.2}
+
+GAME = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+OUT = os.path.join(GAME, "assets")
+
+
+# ------------------------------------------------------------------ 내려받기
+
+def _patterns() -> dict[str, list[str]]:
+    p: dict[str, list[str]] = {}
+    for repo, path in (S.UAL1, S.UAL2):
+        p.setdefault(repo, []).append("/" + path)
+        p[repo].append("/" + os.path.dirname(os.path.dirname(path)) + "/License.txt")
+    for repo, folder, _t, _s in S.MODELS.values():
+        p.setdefault(repo, []).append(f"/{folder}/1k/")
+    for repo, folder in S.TEXTURES.values():
+        p.setdefault(repo, []).append(f"/{folder}/1k/{folder}_diff_1k.jpg")
+        p[repo].append(f"/{folder}/1k/{folder}_nor_gl_1k.jpg")
+        p[repo].append(f"/{folder}/1k/{folder}_arm_1k.jpg")
+    repo, folder = S.BARK
+    for kind in ("Color", "NormalGL", "Roughness", "Displacement"):
+        p.setdefault(repo, []).append(f"/{folder}/1K-JPG/{folder}_1K-JPG_{kind}.jpg")
+    for repo in p:
+        p[repo] += ["/LICENSE", "/README.md"]
+    return p
+
+
+def fetch(cache: str) -> None:
+    os.makedirs(cache, exist_ok=True)
+    for repo, pats in _patterns().items():
+        url = S.REPOS[repo][0]
+        d = os.path.join(cache, repo)
+        if not os.path.isdir(os.path.join(d, ".git")):
+            subprocess.run(["git", "clone", "-q", "--filter=blob:none", "--no-checkout", url, d], check=True)
+        subprocess.run(["git", "-C", d, "sparse-checkout", "set", "--no-cone", *pats], check=True)
+        subprocess.run(["git", "-C", d, "checkout", "-q", "HEAD"], check=True)
+        print("받음", repo, len(pats), "묶음")
+
+
+# ------------------------------------------------------------------ 그림
+
+def _jpg(data_or_img, size: int | None, quality: int = 88, gray: bool = False) -> bytes:
+    im = data_or_img if isinstance(data_or_img, Image.Image) else Image.open(io.BytesIO(data_or_img))
+    im = im.convert("L" if gray else "RGB")
+    if size and max(im.size) > size:
+        im = im.resize((size, size), Image.LANCZOS)
+    b = io.BytesIO()
+    im.save(b, "JPEG", quality=quality)
+    return b.getvalue()
+
+
+# ------------------------------------------------------------------ 사람(마네킹 + 동작)
+
+def build_character(cache: str) -> None:
+    srcs: dict[tuple, glb.GltfIn] = {}
+    for key in (S.UAL1, S.UAL2):
+        srcs[key] = glb.GltfIn(os.path.join(cache, key[0], key[1]))
+    base = srcs[S.UAL1]
+    out = glb.GlbOut()
+    j = base.j
+    # 몸: 노드·메시·스킨·재질을 그대로 옮긴다
+    out.j["nodes"] = []
+    for n in j["nodes"]:
+        out.j["nodes"].append({k: v for k, v in n.items() if k in ("name", "children", "translation", "rotation",
+                                                                      "scale", "mesh", "skin")})
+    out.j["scenes"] = j["scenes"]
+    out.j["scene"] = j.get("scene", 0)
+    out.j["materials"] = j["materials"]
+    for m in j["meshes"]:
+        prims = []
+        for p in m["primitives"]:
+            attrs = {}
+            for name, ai in p["attributes"].items():
+                arr = base.accessor(ai)
+                attrs[name] = out.accessor(arr, glb.ARRAY_BUFFER, minmax=(name == "POSITION"))
+            idx = base.accessor(p["indices"]).astype(np.uint16 if base.accessor(p["attributes"]["POSITION"]).shape[0]
+                                                    < 65535 else np.uint32)
+            prims.append({"attributes": attrs, "indices": out.accessor(idx, glb.ELEMENT_ARRAY_BUFFER),
+                          "material": p.get("material", 0), "mode": 4})
+        out.add("meshes", {"name": m.get("name", "mesh"), "primitives": prims})
+    for sk in j["skins"]:
+        s2 = dict(sk)
+        s2["inverseBindMatrices"] = out.accessor(base.accessor(sk["inverseBindMatrices"]))
+        out.add("skins", s2)
+    name_to_node = {n["name"]: i for i, n in enumerate(j["nodes"])}
+    # 동작: 고른 것만, 다른 파일의 동작은 노드 이름으로 다시 잇는다
+    kept = dropped = 0
+    for src_key, src_name, game_name in S.ANIMS:
+        src = srcs[src_key]
+        anim = next((a for a in src.j["animations"] if a["name"] == src_name), None)
+        if anim is None:
+            raise SystemExit(f"동작 없음: {src_name}")
+        cache_in: dict[int, int] = {}
+        samplers, channels = [], []
+        for ch in anim["channels"]:
+            node_name = src.j["nodes"][ch["target"]["node"]]["name"]
+            path = ch["target"]["path"]
+            if node_name not in name_to_node:
+                continue
+            smp = anim["samplers"][ch["sampler"]]
+            vals = src.accessor(smp["output"])
+            # 늘 같은 크기(1)인 scale, 손가락 끝 뼈(leaf)는 버린다 → 파일 크기 줄이기
+            if path == "scale" and np.allclose(vals, 1.0, atol=1e-4):
+                dropped += 1
+                continue
+            if "_leaf_" in node_name:
+                dropped += 1
+                continue
+            # 전부 같은 값이면 열쇠 프레임 1개로
+            times = src.accessor(smp["input"])
+            if vals.shape[0] > 1 and np.allclose(vals, vals[0], atol=1e-5):
+                vals, times = vals[:1], times[:1]
+                ti = out.accessor(times.astype(np.float32), minmax=True)
+            else:
+                if smp["input"] not in cache_in:
+                    cache_in[smp["input"]] = out.accessor(times.astype(np.float32), minmax=True)
+                ti = cache_in[smp["input"]]
+            oi = out.accessor(vals.astype(np.float32))
+            samplers.append({"input": ti, "output": oi, "interpolation": smp.get("interpolation", "LINEAR")})
+            channels.append({"sampler": len(samplers) - 1, "target": {"node": name_to_node[node_name], "path": path}})
+            kept += 1
+        out.add("animations", {"name": game_name, "samplers": samplers, "channels": channels})
+    os.makedirs(os.path.join(OUT, "characters"), exist_ok=True)
+    path = os.path.join(OUT, "characters", "mannequin.glb")
+    out.write(path)
+    print(f"사람: 동작 {len(S.ANIMS)}개 · 트랙 {kept} (버림 {dropped}) · {os.path.getsize(path) / 1e6:.1f} MB")
+
+
+# ------------------------------------------------------------------ 환경 모델
+
+def _simplify(pos: np.ndarray, idx: np.ndarray, target_tris: int, max_err: float = 0.08) -> np.ndarray:
+    """면 수 줄이기. 질감 이음매(UV 경계)는 지키는 보통 방식만 쓴다(거친 방식은 질감이 번져 보여서 안 씀)."""
+    import meshoptimizer as mo
+    idx32 = np.ascontiguousarray(idx.astype(np.uint32))
+    want = max(3, min(idx32.size, target_tris * 3))
+    if want >= idx32.size:
+        return idx32
+    dest = np.zeros(idx32.size, dtype=np.uint32)
+    n = mo.simplify(dest, idx32, np.ascontiguousarray(pos.astype(np.float32)), target_index_count=want,
+                    target_error=max_err)
+    return dest[:n]
+
+
+def build_model(cache: str, game_name: str, repo: str, folder: str, tris: int, tex: int,
+                out_name: str | None = None) -> None:
+    """out_name이 있으면(가벼운 판) 질감 파일은 새로 쓰지 않고 game_name의 것을 같이 쓴다."""
+    src = glb.GltfIn(os.path.join(cache, repo, folder, "1k", f"{folder}_1k.gltf"))
+    j = src.j
+    out = glb.GlbOut()
+    tex_dir = os.path.join(OUT, "env", "textures")
+    os.makedirs(tex_dir, exist_ok=True)
+    total = sum(src.j["accessors"][p["indices"]]["count"] // 3 for m in j["meshes"] for p in m["primitives"])
+    ratio = min(1.0, tris / max(1, total))
+    tex_map: dict[int, int] = {}
+
+    def tex_of(ti: int) -> int:
+        if ti not in tex_map:
+            im_i = j["textures"][ti]["source"]
+            stem = os.path.splitext(os.path.basename(j["images"][im_i].get("uri", f"{folder}_{im_i}")))[0]
+            stem = stem.replace(folder, game_name).replace("_1k", "")
+            fname = f"{stem}.jpg"
+            if out_name is None:
+                data = src.image_bytes(im_i)
+                if "_diff" in stem and game_name in DESAT:
+                    # 사진 질감의 붉은·노란 기를 빼서 어두운 회색 세계에 맞춘다
+                    im = Image.open(io.BytesIO(data)).convert("RGB")
+                    grey = im.convert("L").convert("RGB")
+                    data = _jpg(Image.blend(im, grey, DESAT[game_name]), tex)
+                    open(os.path.join(tex_dir, fname), "wb").write(data)
+                else:
+                    open(os.path.join(tex_dir, fname), "wb").write(_jpg(data, tex))
+            tex_map[ti] = out.image(None, stem, uri=f"textures/{fname}")
+        return tex_map[ti]
+
+    for m in j.get("materials", []):
+        m2 = {"name": m.get("name", "mat"), "doubleSided": False}
+        pbr = dict(m.get("pbrMetallicRoughness", {}))
+        if "baseColorTexture" in pbr:
+            pbr["baseColorTexture"] = {"index": tex_of(pbr["baseColorTexture"]["index"])}
+        if "metallicRoughnessTexture" in pbr:
+            pbr["metallicRoughnessTexture"] = {"index": tex_of(pbr["metallicRoughnessTexture"]["index"])}
+        m2["pbrMetallicRoughness"] = pbr
+        if "normalTexture" in m:
+            m2["normalTexture"] = {"index": tex_of(m["normalTexture"]["index"])}
+        if "occlusionTexture" in m:
+            m2["occlusionTexture"] = {"index": tex_of(m["occlusionTexture"]["index"])}
+        if m.get("alphaMode"):
+            m2["alphaMode"] = m["alphaMode"]
+            if "alphaCutoff" in m:
+                m2["alphaCutoff"] = m["alphaCutoff"]
+        out.add("materials", m2)
+    made = 0
+    for m in j["meshes"]:
+        prims = []
+        for p in m["primitives"]:
+            a = p["attributes"]
+            pos = src.accessor(a["POSITION"]).astype(np.float32)
+            idx = src.accessor(p["indices"]).astype(np.uint32)
+            new_idx = _simplify(pos, idx, int(idx.size // 3 * ratio), 0.3 if out_name else 0.08)
+            used, remap = np.unique(new_idx, return_inverse=True)
+            attrs = {"POSITION": out.accessor(pos[used], glb.ARRAY_BUFFER, minmax=True)}
+            for name in ("NORMAL", "TEXCOORD_0"):
+                if name in a:
+                    attrs[name] = out.accessor(src.accessor(a[name]).astype(np.float32)[used], glb.ARRAY_BUFFER)
+            dt = np.uint16 if used.size < 65535 else np.uint32
+            prims.append({"attributes": attrs, "indices": out.accessor(remap.astype(dt), glb.ELEMENT_ARRAY_BUFFER),
+                          "material": p.get("material", 0), "mode": 4})
+            made += new_idx.size // 3
+        out.add("meshes", {"name": m.get("name", "mesh"), "primitives": prims})
+    out.j["nodes"] = [{k: v for k, v in n.items() if k in ("name", "children", "translation", "rotation", "scale",
+                                                          "mesh", "matrix")} for n in j["nodes"]]
+    out.j["scenes"] = j["scenes"]
+    out.j["scene"] = j.get("scene", 0)
+    path = os.path.join(OUT, "env", f"{out_name or game_name}.glb")
+    out.write(path)
+    print(f"모델 {out_name or game_name:16s} {total:>7} → {made:>5} 삼각형 · {os.path.getsize(path) / 1e6:.2f} MB")
+
+
+def build_models(cache: str) -> None:
+    for name, (repo, folder, tris, tex) in S.MODELS.items():
+        build_model(cache, name, repo, folder, tris, tex)
+    for out_name, (base, tris) in S.EDGE_MODELS.items():
+        repo, folder, _t, _s = S.MODELS[base]
+        build_model(cache, base, repo, folder, tris, 0, out_name)
+
+
+# ------------------------------------------------------------------ 질감
+
+def build_textures(cache: str) -> None:
+    d = os.path.join(OUT, "textures")
+    os.makedirs(d, exist_ok=True)
+    total = 0
+    # 카메라 거리 24m·1600x900에서 땅 한 장(3~4m)이 화면 약 160px → 512면 화면 점보다 질감 점이 많다.
+    # 1024는 내려받기·그래픽 메모리만 4배로 늘리고 눈에 보이는 차이가 없어 512로 둔다.
+    # 가림·거칠기(arm)는 벽 재질(stone_*)만 쓴다(땅 셰이더는 거칠기 고정).
+    for name, (repo, folder) in S.TEXTURES.items():
+        kinds = [("diff", 512), ("nor_gl", 512)] + ([("arm", 512)] if name in ("stone_wall", "stone_floor") else [])
+        for kind, size in kinds:
+            src = os.path.join(cache, repo, folder, "1k", f"{folder}_{kind}_1k.jpg")
+            dst = os.path.join(d, f"{name}_{kind.split('_')[0]}.jpg")
+            open(dst, "wb").write(_jpg(open(src, "rb").read(), size, quality=90))
+            total += os.path.getsize(dst)
+    repo, folder = S.BARK
+    base = os.path.join(cache, repo, folder, "1K-JPG", f"{folder}_1K-JPG_")
+    open(os.path.join(d, "bark_diff.jpg"), "wb").write(_jpg(open(base + "Color.jpg", "rb").read(), 512))
+    open(os.path.join(d, "bark_nor.jpg"), "wb").write(_jpg(open(base + "NormalGL.jpg", "rb").read(), 512))
+    # ARM = (가림, 거칠기, 금속 0). 가림 지도가 없어서 높이(Displacement)로 대신: 깊은 골일수록 어둡게
+    disp = np.asarray(Image.open(base + "Displacement.jpg").convert("L").resize((512, 512), Image.LANCZOS),
+                      dtype=np.float32) / 255.0
+    lo, hi = np.percentile(disp, 2), np.percentile(disp, 98)
+    ao = Image.fromarray((np.clip((disp - lo) / max(1e-3, hi - lo), 0, 1) * 0.6 + 0.4) .__mul__(255).astype(np.uint8))
+    ro = Image.open(base + "Roughness.jpg").convert("L").resize((512, 512), Image.LANCZOS)
+    arm = Image.merge("RGB", (ao, ro, Image.new("L", (512, 512), 0)))
+    open(os.path.join(d, "bark_arm.jpg"), "wb").write(_jpg(arm, None))
+    print(f"질감 {len(S.TEXTURES)}종 + 나무껍질 · {total / 1e6:.1f} MB")
+
+
+# ------------------------------------------------------------------ 직접 만든 것
+
+def build_procgen(_cache: str) -> None:
+    os.makedirs(os.path.join(OUT, "env"), exist_ok=True)
+    os.makedirs(os.path.join(OUT, "weapons"), exist_ok=True)
+    bark = {k: f"../textures/bark_{k}.jpg" for k in ("diff", "nor", "arm")}
+    for i, seed in enumerate((11, 23, 37)):
+        path = os.path.join(OUT, "env", f"dead_tree_{'abc'[i]}.glb")
+        tris = procgen.dead_tree(path, seed, bark, height=5.5 + i * 1.2)
+        print(f"마른 나무 {'abc'[i]} · {tris} 삼각형 · {os.path.getsize(path) / 1e6:.2f} MB")
+    procgen.noise_rg(os.path.join(OUT, "textures", "noise_rg.png"))
+    print("잡음 무늬 noise_rg.png")
+    path = os.path.join(OUT, "weapons", "greatsword.glb")
+    tris = procgen.greatsword(path)
+    print(f"대검 · {tris} 삼각형")
+
+
+STEPS = {"character": build_character, "models": build_models, "textures": build_textures, "procgen": build_procgen}
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("cmd", choices=["fetch", "build"])
+    ap.add_argument("--cache", default="/tmp/ar-src")
+    ap.add_argument("--only", default="")
+    a = ap.parse_args()
+    if a.cmd == "fetch":
+        fetch(a.cache)
+        return
+    only = [s for s in a.only.split(",") if s] or list(STEPS)
+    for k in only:
+        STEPS[k](a.cache)
+
+
+if __name__ == "__main__":
+    main()

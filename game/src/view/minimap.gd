@@ -21,6 +21,8 @@ var _tex: ImageTexture
 var _origin := Vector2.ZERO
 var _last_reveal := Vector2.INF
 var _seen_cells: Dictionary = {}   ## 지도 id → _seen (다시 돌아오면 이어서)
+var _bases: Dictionary = {}        ## 지도 id → [_base, _origin] (불러오는 화면에서 미리 만든다)
+var _mask: Image                   ## 밝히는 원 모양(흰 원) — 칠하기를 엔진 함수 한 번으로
 
 
 func setup(w: World, reveal: float) -> void:
@@ -38,39 +40,57 @@ func setup(w: World, reveal: float) -> void:
 	rebuild()
 
 
-## 지도가 바뀌면 다시 만든다.
-func rebuild() -> void:
-	var m := world.map
+## 지도 그림을 미리 만들어 둔다(불러오는 화면에서). 지도가 바뀌는 순간에는 꺼내 쓰기만 한다.
+func prebuild(m: MapDef) -> void:
+	if _bases.has(m.id):
+		return
 	var box := m.bounds.grow(4.0)
-	_origin = box.position.floor()
+	var origin := box.position.floor()
 	var wpx := int(ceil(box.size.x)) + 1
 	var hpx := int(ceil(box.size.y)) + 1
-	_base = Image.create(wpx, hpx, false, Image.FORMAT_RGBA8)
-	_base.fill(Color(0, 0, 0, 0))
+	var base := Image.create(wpx, hpx, false, Image.FORMAT_RGBA8)
+	base.fill(Color(0, 0, 0, 0))
 	var order := m.areas.duplicate()
 	order.sort_custom(func(a: MapShape, b: MapShape) -> bool:
 		return _rank(a.look) < _rank(b.look))
 	for s: MapShape in order:
 		var col: Color = LOOK_COL.get(s.look, Color(0.4, 0.4, 0.4))
-		var r0 := Vector2i((s.bbox.position - _origin).floor())
-		var r1 := Vector2i((s.bbox.end - _origin).ceil())
+		var r0 := Vector2i((s.bbox.position - origin).floor())
+		var r1 := Vector2i((s.bbox.end - origin).ceil())
 		for y in range(maxi(r0.y, 0), mini(r1.y + 1, hpx)):
 			for x in range(maxi(r0.x, 0), mini(r1.x + 1, wpx)):
-				if s.contains(_origin + Vector2(x + 0.5, y + 0.5)):
-					_base.set_pixel(x, y, col)
+				if s.contains(origin + Vector2(x + 0.5, y + 0.5)):
+					base.set_pixel(x, y, col)
 	for b in m.blocks:
-		var q0 := Vector2i((b.bbox.position - _origin).floor())
-		var q1 := Vector2i((b.bbox.end - _origin).ceil())
+		var q0 := Vector2i((b.bbox.position - origin).floor())
+		var q1 := Vector2i((b.bbox.end - origin).ceil())
 		for y in range(maxi(q0.y, 0), mini(q1.y + 1, hpx)):
 			for x in range(maxi(q0.x, 0), mini(q1.x + 1, wpx)):
-				if b.contains(_origin + Vector2(x + 0.5, y + 0.5)) and _base.get_pixel(x, y).a > 0.0:
-					_base.set_pixel(x, y, Color(0.12, 0.11, 0.1))
+				if b.contains(origin + Vector2(x + 0.5, y + 0.5)) and base.get_pixel(x, y).a > 0.0:
+					base.set_pixel(x, y, Color(0.12, 0.11, 0.1))
+	_bases[m.id] = [base, origin]
+
+
+## 지도가 바뀌면 그 지도 그림으로 바꾼다.
+func rebuild() -> void:
+	var m := world.map
+	prebuild(m)
+	_base = _bases[m.id][0]
+	_origin = _bases[m.id][1]
 	if _seen_cells.has(m.id):
 		_seen = _seen_cells[m.id]
 	else:
-		_seen = Image.create(wpx, hpx, false, Image.FORMAT_RGBA8)
+		_seen = Image.create(_base.get_width(), _base.get_height(), false, Image.FORMAT_RGBA8)
 		_seen.fill(Color(0, 0, 0, 0))
 		_seen_cells[m.id] = _seen
+	if _mask == null:
+		var r := int(reveal_r)
+		_mask = Image.create(r * 2 + 1, r * 2 + 1, false, Image.FORMAT_RGBA8)
+		_mask.fill(Color(0, 0, 0, 0))
+		for y in r * 2 + 1:
+			for x in r * 2 + 1:
+				if (x - r) * (x - r) + (y - r) * (y - r) <= r * r:
+					_mask.set_pixel(x, y, Color.WHITE)
 	_tex = ImageTexture.create_from_image(_seen)
 	_last_reveal = Vector2.INF
 	tick()
@@ -89,25 +109,18 @@ func tick() -> void:
 	queue_redraw()
 
 
+## 둘레 원만큼 지도 그림을 '가 본 그림'에 옮긴다. 화소 하나씩 GDScript로 돌지 않고 엔진 함수(원 모양 마스크)로.
 func _reveal(p: Vector2) -> void:
-	var c := Vector2i((p - _origin).floor())
 	var r := int(reveal_r)
-	var changed := false
-	for dy in range(-r, r + 1):
-		for dx in range(-r, r + 1):
-			if dx * dx + dy * dy > r * r:
-				continue
-			var x := c.x + dx
-			var y := c.y + dy
-			if x < 0 or y < 0 or x >= _seen.get_width() or y >= _seen.get_height():
-				continue
-			if _seen.get_pixel(x, y).a == 0.0:
-				var col := _base.get_pixel(x, y)
-				if col.a > 0.0:
-					_seen.set_pixel(x, y, col)
-					changed = true
-	if changed:
-		_tex.update(_seen)
+	var c := Vector2i((p - _origin).floor())
+	var src := Rect2i(c - Vector2i(r, r), Vector2i(r * 2 + 1, r * 2 + 1))
+	var clipped := src.intersection(Rect2i(Vector2i.ZERO, _base.get_size()))
+	if clipped.size.x <= 0 or clipped.size.y <= 0:
+		return
+	var piece := _base.get_region(clipped)
+	var mask := _mask.get_region(Rect2i(clipped.position - src.position, clipped.size))
+	_seen.blend_rect_mask(piece, mask, Rect2i(Vector2i.ZERO, clipped.size), clipped.position)
+	_tex.update(_seen)
 
 
 ## 가 본 비율(0~1) — 봇·결과 화면용.

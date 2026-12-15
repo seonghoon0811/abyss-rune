@@ -4,7 +4,9 @@ extends Node3D
 ## 지도가 바뀌면(map_loaded 소식) 지도 그림을 다시 만든다.
 
 var world: World
-var map_view: MapView
+var map_view: MapView                  ## 지금 지도의 그림
+var _views: Dictionary = {}            ## 지도 id → MapView (불러오는 화면에서 전부 미리 짓는다)
+var warm_count := 0                    ## 미리 그린 재질 조합 수(측정용)
 var player_view: ActorView
 var _target_marker: MeshInstance3D
 var _env: Environment
@@ -14,29 +16,72 @@ var graphics := Graphics.new()
 var _lights: Array[OmniLight3D] = []   ## 지도 불빛(등불 제외)
 var _lantern: OmniLight3D
 var _light_check: float = 0.0
+var _flicker: Array[OmniLight3D] = []
+var _time := 0.0
 
 
 func setup(w: World) -> void:
 	world = w
 	_build_environment()
-	map_view = MapView.new()
-	add_child(map_view)
 	player_view = ActorView.new()
 	add_child(player_view)
-	player_view.setup(world.player, world.data.num("player.height"), Color(0.62, 0.55, 0.45))
+	player_view.setup_character(world.player, Color(0.2, 0.19, 0.18), Color(0.1, 0.09, 0.085), true)
 	_add_lantern(player_view)
 	_build_target_marker()
-	_rebuild_map()
 	apply_graphics()
 
 
+## 불러오는 화면: 모든 지도의 걷기 격자·3D 그림·미니맵 그림을 미리 짓는다(지도가 바뀌는 순간 멈춤 없음).
+## 한 지도마다 한 프레임 쉬어 브라우저가 '응답 없음'이 되지 않게 한다. progress(0~1, 글).
+func prepare_maps(ids: Array, minimap: Minimap, progress: Callable) -> void:
+	var cell := world.data.num("world.nav_cell")
+	var clear := world.data.num("world.clearance")
+	for i in ids.size():
+		var id := str(ids[i])
+		progress.call(float(i) / float(ids.size()), "지도 %d/%d" % [i + 1, ids.size()])
+		await get_tree().process_frame
+		var m := world.data.map(id)
+		var nav := NavGrid.for_map(m, cell, clear)
+		var mv := MapView.new()
+		mv.visible = false
+		add_child(mv)
+		mv.build(m, nav)
+		_views[id] = mv
+		minimap.prebuild(m)
+	progress.call(1.0, "지도 %d/%d" % [ids.size(), ids.size()])
+	_rebuild_map()
+
+
+## 불러오는 화면: 게임에 나오는 재질 조합을 미리 그려 셰이더를 컴파일해 둔다(걷다가·들어가다가 멈춤 없음).
+func warmup(progress: Callable) -> void:
+	var w := ShaderWarmup.new()
+	add_child(w)
+	var roots: Array[Node] = []
+	for v: MapView in _views.values():
+		roots.append(v)
+	var n := w.collect(roots)
+	warm_count = n
+	var lights: Array[Light3D] = [_lantern]
+	for l in _lights:
+		lights.append(l)
+	await w.run(player_view.position, lights, func(f: float) -> void:
+		progress.call(f, "그림 준비 %d/%d" % [roundi(f * n), n]))
+	w.queue_free()
+
+
 func apply_graphics() -> void:
-	graphics.apply(get_viewport(), _sky_light)
+	graphics.apply(get_viewport(), _sky_light, _env)
 	_light_check = 0.0
 
 
 func cycle_graphics() -> String:
 	graphics.cycle()
+	apply_graphics()
+	return graphics.label()
+
+
+func lower_graphics() -> String:
+	graphics.lower()
 	apply_graphics()
 	return graphics.label()
 
@@ -49,6 +94,12 @@ func on_events(list: Array[Dictionary]) -> void:
 
 func render(alpha: float) -> void:
 	player_view.render(alpha)
+	_time += 1.0 / 60.0
+	for l in _flicker:
+		if l.visible:
+			var base := float(l.get_meta("flicker"))
+			var ph := float(l.get_instance_id() % 97)
+			l.light_energy = base * (1.0 + 0.07 * sin(_time * 9.0 + ph) + 0.05 * sin(_time * 23.0 + ph * 1.7))
 	_light_check -= 1.0 / 60.0
 	if _light_check <= 0.0:
 		_light_check = 0.2
@@ -69,16 +120,39 @@ func _rebuild_map() -> void:
 	if _built_map == world.map.id:
 		return
 	_built_map = world.map.id
-	map_view.build(world.map, world.nav)
+	if not _views.has(world.map.id):
+		# 미리 짓지 않은 지도(시험 등): 그 자리에서 짓는다
+		var mv := MapView.new()
+		add_child(mv)
+		mv.build(world.map, world.nav)
+		_views[world.map.id] = mv
+	for id: String in _views:
+		(_views[id] as MapView).visible = id == world.map.id
+	map_view = _views[world.map.id]
 	_lights.clear()
+	_flicker.clear()
+	for l in _lights_all():
+		l.visible = false
 	for n in map_view.find_children("*", "OmniLight3D", true, false):
 		_lights.append(n as OmniLight3D)
+		if n.has_meta("flicker"):
+			_flicker.append(n as OmniLight3D)
 	_light_check = 0.0
 	var dungeon := world.map.kind == "dungeon"
-	# 필드: 해 없는 하늘의 흐린 빛 / 던전: 거의 어둠(불빛·랜턴이 주 광원)
-	_env.ambient_light_energy = 0.85 if not dungeon else 0.5
-	_env.fog_light_color = Color(0.08, 0.08, 0.1) if not dungeon else Color(0.02, 0.02, 0.03)
-	_sky_light.light_energy = 0.75 if not dungeon else 0.2
+	# 필드: 해 없는 하늘의 흐린 잿빛 / 던전: 거의 어둠(불빛·랜턴이 주 광원)
+	_env.ambient_light_energy = 0.55 if not dungeon else 0.5
+	_env.fog_light_color = Color(0.06, 0.06, 0.075) if not dungeon else Color(0.015, 0.015, 0.02)
+	_env.fog_density = 0.008 if not dungeon else 0.012
+	_sky_light.light_energy = 0.7 if not dungeon else 0.25
+	_lantern.light_energy = 1.6 if not dungeon else 2.4
+
+
+func _lights_all() -> Array[OmniLight3D]:
+	var out: Array[OmniLight3D] = []
+	for v: MapView in _views.values():
+		for n in v.find_children("*", "OmniLight3D", true, false):
+			out.append(n as OmniLight3D)
+	return out
 
 
 ## 불빛 예산: 웹 그리기 방식은 불빛 하나마다 닿는 물체를 한 번 더 그린다 →
@@ -105,9 +179,13 @@ func _build_environment() -> void:
 	_env.background_mode = Environment.BG_COLOR
 	_env.background_color = Color(0.02, 0.02, 0.025)
 	_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	_env.ambient_light_color = Color(0.55, 0.57, 0.66)
-	_env.ambient_light_energy = 0.42
+	_env.ambient_light_color = Color(0.52, 0.55, 0.66)
+	_env.ambient_light_energy = 0.55
 	_env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	_env.tonemap_exposure = 1.1
+	_env.glow_intensity = 0.6
+	_env.glow_bloom = 0.05
+	_env.glow_hdr_threshold = 1.2
 	_env.fog_enabled = true
 	_env.fog_density = 0.006
 	_env.fog_light_color = Color(0.08, 0.08, 0.1)
@@ -118,7 +196,7 @@ func _build_environment() -> void:
 	_sky_light = DirectionalLight3D.new()
 	_sky_light.rotation_degrees = Vector3(-62.0, -30.0, 0.0)
 	_sky_light.light_energy = 0.55
-	_sky_light.light_color = Color(0.75, 0.78, 0.9)
+	_sky_light.light_color = Color(0.68, 0.72, 0.86)
 	add_child(_sky_light)
 
 
@@ -128,8 +206,8 @@ func _add_lantern(parent: Node3D) -> void:
 	_lantern = l
 	l.position = Vector3(0.0, 2.6, 0.6)
 	l.light_color = Color(1.0, 0.82, 0.6)
-	l.light_energy = 1.3
-	l.omni_range = 11.0
+	l.light_energy = 1.6
+	l.omni_range = 12.0
 	l.omni_attenuation = 1.2
 	l.shadow_enabled = false
 	parent.add_child(l)

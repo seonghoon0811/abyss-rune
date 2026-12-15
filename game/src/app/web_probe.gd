@@ -32,4 +32,6 @@ func _state(_args: Array) -> void:
 		"tick": world.tick, "map": world.map.id, "zone": world.zone_id,
 		"x": p.pos.x, "y": p.pos.y, "facing": p.facing, "speed": p.vel.length(),
 		"path": p.path.size(), "fps": Engine.get_frames_per_second(),
+		"playing": bool(_main.get("playing")),
+		"gfx": (_main.get("view") as WorldView).graphics.level if _main.get("view") != null else -1,
 	}))

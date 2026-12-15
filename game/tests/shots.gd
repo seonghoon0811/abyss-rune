@@ -25,8 +25,12 @@ func _initialize() -> void:
 
 func _run() -> void:
 	_main = (load(MAIN_SCENE) as PackedScene).instantiate()
+	_main.set("auto_graphics", false)
 	root.add_child(_main)
 	var router: InputRouter = _main.get("router")
+	while not bool(_main.get("playing")):
+		await process_frame
+	router = _main.get("router")
 	router.override_cmd = _cmd
 	await _frames(8)
 	await _shot("00_start")

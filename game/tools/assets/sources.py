@@ -1,0 +1,108 @@
+"""게임에 쓰는 바깥 자료 목록 — 출처·라이선스·가져올 파일.
+
+모두 CC0(공개 도메인)이라 상업 판매·수정·재배포가 자유롭다. 그래도 출처는 game/assets/LICENSES.md에 남긴다.
+원본은 저장소에 넣지 않고(무거움), build_assets.py가 줄이고 고친 결과만 game/assets/에 넣는다.
+"""
+
+# 저장소 이름 → (GitHub 주소, 설명)
+REPOS = {
+    "tilakverse-assets": ("https://github.com/tilakpatell/tilakverse-assets.git",
+                          "Quaternius Universal Animation Library 1·2 원본 사본(CC0)"),
+    "polyhaven-models-nature": ("https://github.com/zuujis-cc0/polyhaven-models-nature.git", "Poly Haven 모델 사본(CC0)"),
+    "polyhaven-models-nature-3": ("https://github.com/zuujis-cc0/polyhaven-models-nature-3.git", "Poly Haven 모델 사본(CC0)"),
+    "polyhaven-models-nature-5": ("https://github.com/zuujis-cc0/polyhaven-models-nature-5.git", "Poly Haven 모델 사본(CC0)"),
+    "polyhaven-models-containers-and-storage": (
+        "https://github.com/zuujis-cc0/polyhaven-models-containers-and-storage.git", "Poly Haven 모델 사본(CC0)"),
+    "polyhaven-models-lighting": ("https://github.com/zuujis-cc0/polyhaven-models-lighting.git", "Poly Haven 모델 사본(CC0)"),
+    "polyhaven-models-architecture": ("https://github.com/zuujis-cc0/polyhaven-models-architecture.git",
+                                      "Poly Haven 모델 사본(CC0)"),
+    "polyhaven-textures-ground-and-terrain-2": (
+        "https://github.com/zuujis-cc0/polyhaven-textures-ground-and-terrain-2.git", "Poly Haven 질감 사본(CC0)"),
+    "polyhaven-textures-stone-2": ("https://github.com/zuujis-cc0/polyhaven-textures-stone-2.git", "Poly Haven 질감 사본(CC0)"),
+    "ambientcg-materials-bark": ("https://github.com/zuujis-cc0/ambientcg-materials-bark.git", "ambientCG 질감 사본(CC0)"),
+}
+
+UAL1 = ("tilakverse-assets", "quaternius/universal-animation-library/Unreal-Godot/UAL1.glb")
+UAL2 = ("tilakverse-assets", "quaternius/universal-animation-library-2/Unreal-Godot/UAL2.glb")
+
+# 사람 동작: (출처, 원래 이름) → 게임 안 이름. 게임 코드는 오른쪽 이름만 쓴다.
+ANIMS = [
+    # 주인공 — 서기·걷기·뛰기
+    (UAL1, "Idle_Loop", "idle"),
+    (UAL1, "Sword_Idle", "sword_idle"),
+    (UAL1, "Walk_Loop", "walk"),
+    (UAL1, "Jog_Fwd_Loop", "jog"),
+    (UAL1, "Sprint_Loop", "sprint"),
+    # 주인공 — 대검 베기(준비+타격 / 마무리)
+    (UAL2, "Sword_Heavy_A", "heavy_a"),
+    (UAL2, "Sword_Heavy_A_Rec", "heavy_a_rec"),
+    (UAL2, "Sword_Heavy_B", "heavy_b"),
+    (UAL2, "Sword_Heavy_B_Rec", "heavy_b_rec"),
+    (UAL2, "Sword_Heavy_C", "heavy_c"),
+    (UAL2, "Sword_Heavy_C_Rec", "heavy_c_rec"),
+    (UAL2, "Sword_Regular_A", "regular_a"),
+    (UAL2, "Sword_Regular_A_Rec", "regular_a_rec"),
+    (UAL2, "Sword_Regular_B", "regular_b"),
+    (UAL2, "Sword_Regular_B_Rec", "regular_b_rec"),
+    (UAL2, "Sword_Regular_C", "regular_c"),
+    (UAL2, "Sword_Dash", "sword_dash"),
+    (UAL2, "Sword_GroundPound", "ground_pound"),
+    (UAL2, "Sword_UpperCut", "uppercut"),
+    (UAL1, "Sword_Attack", "sword_spin"),
+    # 주인공 — 피하기·맞기·죽기·쓰기
+    (UAL1, "Roll", "roll"),
+    (UAL1, "Dodge_Left", "dodge_left"),
+    (UAL1, "Dodge_Right", "dodge_right"),
+    (UAL1, "Hit_Chest", "hit_chest"),
+    (UAL1, "Hit_Head", "hit_head"),
+    (UAL2, "Hit_Knockback", "knockback"),
+    (UAL1, "Death01", "death_a"),
+    (UAL1, "Death02", "death_b"),
+    (UAL2, "Consume", "consume"),
+    (UAL2, "Chest_Open", "chest_open"),
+    # 적(망자 계열) — 4단계에서 씀
+    (UAL2, "Zombie_Idle_Loop", "z_idle"),
+    (UAL2, "Zombie_Walk_Fwd_Loop", "z_walk"),
+    (UAL2, "Zombie_Run_Fwd_Loop", "z_run"),
+    (UAL2, "Zombie_Scratch", "z_scratch"),
+    (UAL2, "Zombie_Bite", "z_bite"),
+    (UAL2, "Zombie_Spawn", "z_spawn"),
+    # 적(궁수) — 4단계
+    (UAL2, "Bow_Aim_Neutral", "bow_aim"),
+    (UAL2, "Bow_Shoot", "bow_shoot"),
+    (UAL2, "Bow_Notch", "bow_notch"),
+]
+
+# 환경 모델(Poly Haven 1k): 게임 안 이름 → (저장소, 폴더, 목표 삼각형 수, 질감 크기)
+MODELS = {
+    "rock_dark_a": ("polyhaven-models-nature-5", "rock_09", 1600, 512),
+    "rock_dark_b": ("polyhaven-models-nature-5", "rock_07", 1600, 512),
+    "rock_moss_set": ("polyhaven-models-nature-5", "rock_moss_set_01", 2400, 512),
+    "rock_grey": ("polyhaven-models-nature-3", "moon_rock_03", 1400, 512),
+    "boulder_big": ("polyhaven-models-nature-3", "namaqualand_boulder_04", 1800, 512),
+    "stump": ("polyhaven-models-nature-5", "tree_stump_01", 1400, 512),
+    "fallen_log": ("polyhaven-models-nature", "dead_tree_trunk", 1600, 512),
+    "barrel": ("polyhaven-models-containers-and-storage", "wine_barrel_01", 900, 512),
+    "crate": ("polyhaven-models-containers-and-storage", "wooden_crate_01", 700, 512),
+    "chest": ("polyhaven-models-containers-and-storage", "treasure_chest", 1600, 512),
+    "lantern": ("polyhaven-models-lighting", "wooden_lantern_01", 900, 512),
+    "fire_pit": ("polyhaven-models-architecture", "stone_fire_pit", 1800, 512),
+}
+# 가장자리 바위 띠용 아주 가벼운 판(같은 모델, 삼각형 더 적게)
+EDGE_MODELS = {
+    "rock_dark_a_lo": ("rock_dark_a", 500),
+    "rock_dark_b_lo": ("rock_dark_b", 500),
+    "rock_grey_lo": ("rock_grey", 450),
+}
+
+# 바닥·벽 질감(1k): 게임 안 이름 → (저장소, 폴더)
+TEXTURES = {
+    "ground_dirt": ("polyhaven-textures-ground-and-terrain-2", "forest_ground_04"),
+    "ground_moss": ("polyhaven-textures-ground-and-terrain-2", "forrest_ground_01"),
+    "ground_farm": ("polyhaven-textures-ground-and-terrain-2", "farm_soil"),
+    "ground_trail": ("polyhaven-textures-ground-and-terrain-2", "dry_ground_rocks"),
+    "stone_road": ("polyhaven-textures-stone-2", "grey_stone_path"),
+    "stone_floor": ("polyhaven-textures-stone-2", "monastery_stone_floor"),
+    "stone_wall": ("polyhaven-textures-stone-2", "mossy_stone_wall"),
+}
+BARK = ("ambientcg-materials-bark", "Bark001")

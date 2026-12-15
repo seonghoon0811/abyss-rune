@@ -13,7 +13,10 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var main: Node = (load(MAIN_SCENE) as PackedScene).instantiate()
+	main.set("auto_graphics", false)
 	root.add_child(main)
+	while not bool(main.get("playing")):
+		await process_frame
 	await _frames(10)
 	var world: World = main.get("world")
 	var mode := ""
@@ -39,10 +42,22 @@ func _run() -> void:
 		for n in root.find_children("*", "DirectionalLight3D", true, false):
 			(n as DirectionalLight3D).directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 			(n as DirectionalLight3D).directional_shadow_max_distance = 45.0
+	if mode.contains("plainground"):
+		var pm := StandardMaterial3D.new()
+		pm.albedo_color = Color(0.3, 0.28, 0.25)
+		for n in root.find_children("*", "MeshInstance3D", true, false):
+			if (n as MeshInstance3D).material_override is ShaderMaterial:
+				(n as MeshInstance3D).material_override = pm
+	if mode.contains("nomodels"):
+		for n in root.find_children("*", "MultiMeshInstance3D", true, false):
+			(n as Node3D).visible = false
 	if mode.contains("fxaa"):
 		root.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
 	if mode.contains("nomsaa"):
 		root.msaa_3d = Viewport.MSAA_DISABLED
+	if mode.contains("noglow"):
+		for n in root.find_children("*", "WorldEnvironment", true, false):
+			(n as WorldEnvironment).environment.glow_enabled = false
 	if mode.contains("nofog"):
 		for n in root.find_children("*", "WorldEnvironment", true, false):
 			(n as WorldEnvironment).environment.fog_enabled = false
