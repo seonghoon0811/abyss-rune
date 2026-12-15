@@ -187,7 +187,7 @@ func _draw() -> void:
 		var sp := _to_screen(at, p, scale_px)
 		if not Rect2(Vector2.ZERO, SIZE).has_point(sp):
 			continue
-		var col := Color(0.45, 0.65, 1.0)
+		var col := Color(0.8, 0.85, 0.95)   # 출구(묘소 입구) — 큰 지도 마름모와 같은 색(g1.3.9: 파란 고리 없앰)
 		match str(mk["type"]):
 			"reward":
 				col = Color(1.0, 0.86, 0.5) if str(mk.get("reward", "")) in ["named", "boss"] else Color(0.95, 0.78, 0.43)

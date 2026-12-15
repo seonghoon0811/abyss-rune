@@ -160,6 +160,82 @@ def make_ledger_stone(seed: int):
     return C._finish("ledger_stone", bm, ["statue_stone", "rune_glyph", "rune_crack"], 0.6)
 
 
+def make_crypt_entrance(seed: int):
+    """잊힌 지하 묘소 입구(g1.3.9): 흙 언덕(지름 약 7m, 높이 2.6m)에 박힌 돌 문 — 두 기둥 + 룬 새긴 상인방 + 뒤로 얹힌 덮개돌,
+    문 안은 어둠, 문턱 앞 낮은 단에서 계단이 문 안 어둠으로 내려감. 언덕엔 박힌 돌, 문 양옆에 쇠 등 기둥(게임이 빛을 붙임).
+    앞 = -y(문), 원점 = 문턱 앞 땅. 게임 좌표 등불 자리: (±1.75, 2.05, -0.25) Blender → Godot (±1.75, 2.05, 0.25)."""
+    rng = random.Random(seed)
+    bm = bmesh.new()
+    # 0 ruin_dirt · 1 statue_stone · 2 rune_glyph · 3 rune_faint · 4 tent_inner(어둠) · 5 rubble_stone · 6 lamp_iron · 7 lamp_crystal
+    # 흙 언덕: 20면체를 납작하게 + 잡음, 문 쪽은 파여 들어감
+    b = bmesh.new()
+    bmesh.ops.create_icosphere(b, subdivisions=3, radius=1.0)
+    off = Vector((rng.uniform(0, 30), rng.uniform(0, 30), 0))
+    for v in b.verts:
+        n = R.noise.noise(v.co * 2.2 + off)
+        v.co *= 1.0 + 0.12 * n
+        v.co.x *= 3.6
+        v.co.y *= 3.2
+        v.co.z = max(v.co.z, -0.05) * 2.6
+        v.co.y += 3.0
+        if v.co.y < 1.55 and abs(v.co.x) < 2.0:         # 문 자리는 언덕을 깎아 냄
+            v.co.y = 1.55 + (v.co.y - 1.55) * 0.1
+    me = R.bpy.data.meshes.new("tmp_mound")
+    b.to_mesh(me)
+    b.free()
+    before = set(bm.faces)
+    bm.from_mesh(me)
+    R.bpy.data.meshes.remove(me)
+    for f in bm.faces:
+        if f not in before:
+            f.material_index = 0
+    # 언덕에 박힌 돌
+    for k in range(9):
+        a = rng.uniform(0.15, math.pi - 0.15)
+        rr = rng.uniform(2.4, 3.4)
+        at = Vector((math.cos(a) * rr * 1.0, 3.0 + math.sin(a) * rr * 0.75, 0.0))
+        e = 1.0 - (at.x / 3.6) ** 2 - ((at.y - 3.0) / 3.2) ** 2
+        at.z = 2.6 * math.sqrt(max(e, 0.0)) - 0.12             # 언덕 겉면에 반쯤 묻힘
+        before = set(bm.faces)
+        R._rock(bm, rng, at, Vector((0.6, 0.5, 0.42)) * rng.uniform(0.7, 1.3), Matrix.Rotation(rng.uniform(0, 6), 4, "Z"))
+        for f in bm.faces:
+            if f not in before:
+                f.material_index = 5
+    # 돌 문: 두 기둥 + 상인방(앞면에 룬) + 덮개돌(뒤로 언덕에 얹힘)
+    for x in (-1.3, 1.3):
+        C._box(bm, (x, 0.95, 1.35), (0.62, 0.7, 2.7), Matrix.Rotation(x * -0.01, 4, "Y"), 1, 0.03)
+        C._blk(bm, rng, (x * 1.06, 0.8, 0.12), (0.86, 0.9, 0.26), I, 5)                      # 밑동 받침
+    C._box(bm, (0, 0.95, 2.98), (3.5, 0.82, 0.56), Matrix.Rotation(0.015, 4, "Y"), 1, 0.03)  # 상인방
+    C._box(bm, (0.1, 2.0, 3.06), (3.3, 1.9, 0.3), Matrix.Rotation(-0.2, 4, "X") @ Matrix.Rotation(0.04, 4, "Y"), 1, 0.03)  # 덮개돌(언덕으로 눕힘)
+    C._blk(bm, rng, (1.5, 1.2, 3.35), (0.5, 0.42, 0.3), Matrix.Rotation(0.5, 4, "Z"), 5)   # 덮개돌 위 떨어진 돌
+    # 상인방 앞면 룬(빛나는 홈): 줄기 + 위 갈래 + 가운데 해 + 양옆 짧은 획
+    y = 0.95 - 0.41 - 0.006
+    for (x0, z0), (x1, z1) in (((0, 2.78), (0, 3.18)), ((0, 3.06), (-0.14, 3.2)), ((0, 3.06), (0.14, 3.2)),
+                               ((0, 2.92), (0.12, 2.82)), ((-0.9, 2.92), (-0.5, 2.92)), ((0.5, 2.92), (0.9, 2.92)),
+                               ((-1.25, 2.86), (-1.05, 3.06)), ((1.05, 3.06), (1.25, 2.86))):
+        ln = math.hypot(x1 - x0, z1 - z0) + 0.03
+        C._box(bm, ((x0 + x1) / 2, y, (z0 + z1) / 2), (ln, 0.012, 0.045), Matrix.Rotation(-math.atan2(z1 - z0, x1 - x0), 4, "Y"), 3)
+    before_v = set(bm.verts)
+    R._lathe(bm, [(0.0, 0.075), (0.014, 0.075)], 12, 1, 1, 3)          # 가운데 해(원판)
+    bmesh.ops.transform(bm, matrix=Matrix.Translation((0, y, 2.97)) @ Matrix.Rotation(math.pi / 2, 4, "X"),
+                        verts=[v for v in bm.verts if v not in before_v])
+    # 문 안 어둠(문 틀 안쪽 뒤를 채우는 검은 상자 — 계단이 그 속으로 사라짐)
+    C._box(bm, (0, 2.0, 1.3), (2.0, 1.4, 2.62), I, 4)
+    # 문턱 앞 낮은 단 + 앞 디딤돌 + 문 안으로 내려가는 계단 셋(뒤로 갈수록 낮고 어두움 → 어둠 속으로)
+    C._blk(bm, rng, (0, 0.15, 0.08), (3.0, 0.9, 0.16), I, 5)
+    C._box(bm, (0, -0.55, 0.05), (2.4, 0.5, 0.1), I, 1, 0.02)
+    for k, mat in enumerate((1, 5, 4)):
+        C._box(bm, (0, 0.78 + k * 0.32, 0.12 - k * 0.06), (1.9, 0.32, 0.08), I, mat, 0.01)
+    C._box(bm, (0, 1.12, 0.012), (1.95, 0.9, 0.02), I, 4)   # 계단 밑 어둠(바닥 흙이 비치지 않게)
+    # 양옆 쇠 등 기둥(문 앞, 살짝 바깥)
+    for x in (-1.75, 1.75):
+        C._box(bm, (x, -0.25, 1.0), (0.09, 0.09, 2.0), I, 6)
+        C._box(bm, (x * 0.94, -0.25, 1.98), (0.3, 0.06, 0.06), I, 6)
+        C._lantern(bm, Vector((x * 0.9, -0.25, 1.78)), 6, 7, 1.0)
+    return C._finish("crypt_entrance", bm, ["ruin_dirt", "statue_stone", "rune_glyph", "rune_faint", "tent_inner",
+                                            "rubble_stone", "lamp_iron", "lamp_crystal"], 0.6)
+
+
 def make_sarcophagus(seed: int):
     rng = random.Random(seed)
     bm = bmesh.new()
@@ -246,4 +322,5 @@ def makers(ruins_kit, camp_kit) -> dict:
         "column_stub": lambda: make_column_stub(48),
         "wall_slump": lambda: make_wall_slump(47),
         "ledger_stone": lambda: make_ledger_stone(49),
+        "crypt_entrance": lambda: make_crypt_entrance(50),
     }

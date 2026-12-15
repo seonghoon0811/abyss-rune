@@ -1525,7 +1525,6 @@ func _near_light(p: Vector2, r: float) -> bool:
 # ------------------------------------------------------------------ 표식(입구·보상·쉼터)
 
 func _build_markers() -> void:
-	var stone := kit.wall("stone", Color(0.55, 0.56, 0.62))
 	for mk in map.markers:
 		var at := MapDef.marker_pos(mk)
 		var root := Node3D.new()
@@ -1533,20 +1532,22 @@ func _build_markers() -> void:
 		add_child(root)
 		match str(mk["type"]):
 			"exit":
-				var r := float(mk.get("r", 2.0))
-				var ring := TorusMesh.new()
-				ring.inner_radius = r * 0.8
-				ring.outer_radius = r
-				var rm := _mesh(ring, _plain(Color(0.4, 0.6, 1.0), 0.5), Vector3(0, 0.08, 0))
-				rm.scale = Vector3(1, 0.1, 1)
-				_glow(rm, Color(0.35, 0.55, 1.0), 2.5)
-				root.add_child(rm)
-				var hole := _mesh(_cyl(r * 0.75, r * 0.75, 0.05), _plain(Color(0.0, 0.0, 0.0), 1.0), Vector3(0, 0.05, 0))
-				root.add_child(hole)
-				for side: float in [-1.0, 1.0]:
-					root.add_child(_mesh(_box(Vector3(0.8, 3.6, 0.8)), stone, Vector3(side * (r + 0.6), 1.8, -r * 0.6)))
-				root.add_child(_mesh(_box(Vector3(r * 2.0 + 2.4, 0.8, 0.9)), stone, Vector3(0, 3.8, -r * 0.6)))
-				_light(root, Vector3(0, 2.5, 0), Color(0.45, 0.6, 1.0), 1.8, 10.0, false)
+				# 잊힌 지하 묘소 입구(g1.3.9, crypt_kit.make_crypt_entrance): 흙 언덕에 박힌 돌 문 + 어둠 속으로 내려가는
+				# 계단 + 양옆 쇠 등(호박빛). 문이 카메라 쪽(지도 +1, +1)을 보고, 표식은 문턱 앞 — 문 앞에 서면 들어간다.
+				# 예전 1단계 자리표시(파랗게 빛나는 고리 + 상자 문)는 아트 규칙(색은 빛에만, 룬 = 호박빛)과 어긋났음.
+				var front := Vector2(1.0, 1.0).normalized()
+				var yaw := atan2(front.x, front.y)
+				# 모델 원점 = 문턱 앞(앞 디딤돌 끝 +0.8m) → 0.5m 뒤로 놓아 디딤돌이 표식 바로 앞. 언덕(3.5m 뒤)은 지도 build_maps가 막음
+				var gate := _model_node("crypt_entrance", -front * 0.5, -1.0, kit.aabb("crypt_entrance").size.y, yaw, -0.02)
+				root.add_child(gate)
+				for c: Node in gate.find_children("*", "MeshInstance3D", true, false):
+					var mi := c as MeshInstance3D
+					for i in mi.mesh.get_surface_count():
+						if mi.mesh.surface_get_material(i) == kit.named("lamp_crystal"):
+							mi.set_surface_override_material(i, kit.lamp_lit())
+				var rot := Basis(Vector3.UP, yaw)
+				_light(root, rot * Vector3(0, 2.4, 0.3), Color(1.0, 0.6, 0.3), 1.7, 10.0, true)
+				_pools.append(Vector4(at.x, at.y, 3.2, 1.0))
 			"reward":
 				var kind := str(mk.get("reward", ""))
 				# 주울 것 = 룬 금(#f2c66d). 심연 적색은 적 공격 전용이라 상자에 쓰지 않는다(아트 규칙 2장)
