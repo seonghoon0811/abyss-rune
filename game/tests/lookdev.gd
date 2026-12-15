@@ -45,12 +45,12 @@ func _run() -> void:
 	shots.append(await _shot("heavy_c", 0.4, _orbit(4.5, 25.0, 1.0, 40.0)))
 	shots.append(await _shot("ground_pound", 0.6, _orbit(4.5, 25.0, 1.0, 40.0)))
 	# 8) 대검 들고 뛰기, 9) 등(망토·방패)
-	shots.append(await _shot("gs_run", 0.3, _orbit(4.5, 20.0, 1.0, 60.0)))
+	shots.append(await _shot("jog", 0.3, _orbit(4.5, 20.0, 1.0, 60.0)))
 	shots.append(await _shot("gs_idle", 0.5, _orbit(3.6, 18.0, 1.1, 215.0)))
 	_save_sheet(shots, _out.path_join("lookdev.png"))
 	shots.clear()
 	# 두 손 쥐기 확인(아트 규칙 8-3: 두 손이 같은 손잡이를 쥠): 손 높이에서 가까이
-	for spec: Array in [["gs_idle", 0.5, 0.0], ["gs_idle", 0.5, 40.0], ["gs_run", 0.15, 90.0], ["gs_run", 0.45, 60.0],
+	for spec: Array in [["gs_idle", 0.5, 0.0], ["gs_idle", 0.5, 40.0], ["jog", 0.15, 90.0], ["jog", 0.45, 60.0],
 			["walk", 0.3, 50.0], ["heavy_a", 0.2, 40.0], ["heavy_b", 0.25, 40.0], ["gs_swing", 0.3, 40.0],
 			["ground_pound", 0.3, 40.0]]:
 		shots.append(await _shot(spec[0], spec[1], _orbit(2.2, 10.0, 1.0, spec[2])))

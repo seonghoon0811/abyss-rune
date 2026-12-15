@@ -21,6 +21,10 @@ const ONE_HAND := ["roll", "death_a", "death_b", "chest_open", "consume", "knock
 	"dodge_left", "dodge_right", "bow_aim", "bow_notch", "bow_shoot", "z_bite", "z_idle", "z_run", "z_scratch",
 	"z_spawn", "z_walk", "idle", "jog", "sprint"]
 const GRIP_BLEND := 0.15   ## 왼손을 쥐고 놓는 데 걸리는 시간(초)
+const STANCE_BLEND := 0.12  ## 대검 자세 층(StanceIK)을 켜고 끄는 시간(초) — 베기·구르기로 들어가고 나올 때
+const SHOULDER_BLEND := 0.28  ## 서기(두 손 겨눔) ↔ 어깨에 멤 바꾸는 시간(초)
+const STANCE_ANIMS := ["gs_idle", "walk", "jog", "gs_run", "sprint"]   ## 대검 자세 층을 쓰는 동작
+const SHOULDER_ANIMS := ["walk", "jog", "gs_run", "sprint"]
 const CLOAK_CHAINS := ["r", "c", "l"]
 const CLOAK_RADIUS := 0.03      ## 망토 관절 두께(m) — 충돌 캡슐과의 거리
 const CLOAK_STIFFNESS := 3.0    ## 동작 자세로 돌아가려는 힘
@@ -48,6 +52,7 @@ var skeleton: Skeleton3D
 var weapon: Node3D
 var current := ""
 var grip: GripIK
+var stance: StanceIK
 var cloak: SpringBoneSimulator3D
 var lean: BodyLean
 var _last_yaw := 0.0
@@ -56,6 +61,8 @@ var _speed := 0.0
 var _speed_slow := 0.0
 var _model: Node3D
 var _grip_goal := 0.0
+var _stance_goal := 0.0
+var _shoulder_goal := 0.0
 
 
 func setup(with_sword: bool) -> void:
@@ -181,6 +188,11 @@ func _attach_sword() -> void:
 	var b := Basis(width_dir, blade_dir, flat_dir)
 	weapon.transform = Transform3D(b, palm - blade_dir * 0.1)  # 손잡이 위쪽(날밑 가까이)을 쥔다
 	attach.add_child(weapon)
+	stance = StanceIK.new()   # GripIK보다 먼저: 오른손(대검)을 자세 자리로 옮긴 뒤 왼손이 따라 쥔다
+	if stance.setup(skeleton):
+		skeleton.add_child(stance)
+	else:
+		stance = null
 	grip = GripIK.new()
 	if grip.setup(skeleton):
 		skeleton.add_child(grip)
@@ -190,8 +202,15 @@ func _attach_sword() -> void:
 
 
 func _process(delta: float) -> void:
+	if stance != null:
+		stance.weight = move_toward(stance.weight, _stance_goal, delta / STANCE_BLEND)
+		# 메고 내리기는 조금 천천히(대검 무게) — 걸음을 떼면 어깨로 올리고, 서면 앞으로 내려 두 손으로 쥔다
+		stance.shoulder = move_toward(stance.shoulder, _shoulder_goal, delta / SHOULDER_BLEND)
 	if grip != null:
-		grip.influence = move_toward(grip.influence, _grip_goal, delta / GRIP_BLEND)
+		var goal := _grip_goal
+		if stance != null and _stance_goal > 0.5:
+			goal = clampf(1.0 - stance.shoulder * 1.6, 0.0, 1.0)   # 어깨에 메면 왼손은 놓는다
+		grip.influence = move_toward(grip.influence, goal, delta / GRIP_BLEND)
 	_drive_lean(delta)
 
 
@@ -235,8 +254,14 @@ func play(anim_name: String, blend := 0.12, speed := 1.0) -> void:
 	anim.play(anim_name, blend)
 	anim.speed_scale = speed
 	_grip_goal = 0.0 if anim_name in ONE_HAND else 1.0
-	if blend <= 0.0 and grip != null:
-		grip.influence = _grip_goal   # 섞지 않고 바로 바꾸는 재생(시험 캡처 등)이면 손도 바로
+	_stance_goal = 1.0 if weapon != null and anim_name in STANCE_ANIMS else 0.0
+	_shoulder_goal = 1.0 if anim_name in SHOULDER_ANIMS else 0.0
+	if blend <= 0.0:   # 섞지 않고 바로 바꾸는 재생(시험 캡처 등)이면 손·자세도 바로
+		if stance != null:
+			stance.weight = _stance_goal
+			stance.shoulder = _shoulder_goal
+		if grip != null:
+			grip.influence = _grip_goal if _stance_goal < 0.5 else clampf(1.0 - _shoulder_goal * 1.6, 0.0, 1.0)
 
 
 ## 이동 속도(m/s)에 맞춰 서기·걷기·뛰기를 고르고 재생 속도를 맞춘다.
@@ -247,8 +272,6 @@ func locomote(speed: float, armed: bool) -> void:
 		play("gs_idle" if armed else "idle", 0.2)
 	elif speed < 1.8:
 		play("walk", 0.15, clampf(speed / STRIDE["walk"], 0.6, 1.8))
-	elif armed:
-		play("gs_run", 0.15, clampf(speed / STRIDE["gs_run"], 0.6, 1.75))
 	elif speed < 7.5:
 		play("jog", 0.15, clampf(speed / STRIDE["jog"], 0.55, 1.3))
 	else:
