@@ -10,6 +10,10 @@ var _target_marker: MeshInstance3D
 var _env: Environment
 var _sky_light: DirectionalLight3D
 var _built_map := ""
+var graphics := Graphics.new()
+var _lights: Array[OmniLight3D] = []   ## 지도 불빛(등불 제외)
+var _lantern: OmniLight3D
+var _light_check: float = 0.0
 
 
 func setup(w: World) -> void:
@@ -23,6 +27,18 @@ func setup(w: World) -> void:
 	_add_lantern(player_view)
 	_build_target_marker()
 	_rebuild_map()
+	apply_graphics()
+
+
+func apply_graphics() -> void:
+	graphics.apply(get_viewport(), _sky_light)
+	_light_check = 0.0
+
+
+func cycle_graphics() -> String:
+	graphics.cycle()
+	apply_graphics()
+	return graphics.label()
 
 
 func on_events(list: Array[Dictionary]) -> void:
@@ -33,6 +49,10 @@ func on_events(list: Array[Dictionary]) -> void:
 
 func render(alpha: float) -> void:
 	player_view.render(alpha)
+	_light_check -= 1.0 / 60.0
+	if _light_check <= 0.0:
+		_light_check = 0.2
+		_budget_lights()
 	var pl := world.player
 	_target_marker.visible = pl.has_target
 	if pl.has_target:
@@ -50,11 +70,34 @@ func _rebuild_map() -> void:
 		return
 	_built_map = world.map.id
 	map_view.build(world.map, world.nav)
+	_lights.clear()
+	for n in map_view.find_children("*", "OmniLight3D", true, false):
+		_lights.append(n as OmniLight3D)
+	_light_check = 0.0
 	var dungeon := world.map.kind == "dungeon"
 	# 필드: 해 없는 하늘의 흐린 빛 / 던전: 거의 어둠(불빛·랜턴이 주 광원)
 	_env.ambient_light_energy = 0.85 if not dungeon else 0.5
 	_env.fog_light_color = Color(0.08, 0.08, 0.1) if not dungeon else Color(0.02, 0.02, 0.03)
 	_sky_light.light_energy = 0.75 if not dungeon else 0.2
+
+
+## 불빛 예산: 웹 그리기 방식은 불빛 하나마다 닿는 물체를 한 번 더 그린다 →
+## 카메라 근처 가까운 불빛 몇 개만 켠다(등불은 항상 켬). 0.2초마다 다시 고른다.
+func _budget_lights() -> void:
+	var focus := player_view.position
+	var near: Array[OmniLight3D] = []
+	for l in _lights:
+		var d := l.global_position.distance_to(focus)
+		l.set_meta("d", d)
+		if d < 34.0 + l.omni_range:
+			near.append(l)
+		else:
+			l.visible = false
+	near.sort_custom(func(a: OmniLight3D, b: OmniLight3D) -> bool:
+		return float(a.get_meta("d")) < float(b.get_meta("d")))
+	var keep := graphics.light_budget() - 1
+	for i in near.size():
+		near[i].visible = i < keep
 
 
 func _build_environment() -> void:
@@ -76,14 +119,13 @@ func _build_environment() -> void:
 	_sky_light.rotation_degrees = Vector3(-62.0, -30.0, 0.0)
 	_sky_light.light_energy = 0.55
 	_sky_light.light_color = Color(0.75, 0.78, 0.9)
-	_sky_light.shadow_enabled = true
-	_sky_light.directional_shadow_max_distance = 60.0
 	add_child(_sky_light)
 
 
 ## 룬 방랑자의 등불: 어둠 속에서 내 둘레가 가장 잘 보이게(아트 규칙: 불빛 밖은 어둠).
 func _add_lantern(parent: Node3D) -> void:
 	var l := OmniLight3D.new()
+	_lantern = l
 	l.position = Vector3(0.0, 2.6, 0.6)
 	l.light_color = Color(1.0, 0.82, 0.6)
 	l.light_energy = 1.3

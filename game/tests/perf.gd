@@ -1,0 +1,67 @@
+extends SceneTree
+## 그리기 비용 측정: 정해진 자리에서 프레임 시간(ms)을 잰다. 소프트웨어 렌더(xvfb)라 절대값보다
+## 바꾸기 전후 비교에 쓴다.
+##   xvfb-run -a -s "-screen 0 1600x900x24" godot --path game --rendering-driver opengl3 -s res://tests/perf.gd
+
+const MAIN_SCENE := "res://src/app/main.tscn"
+const SPOTS := [Vector2(14, -8), Vector2(40, -24), Vector2(90, -52), Vector2(146, -94)]
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var main: Node = (load(MAIN_SCENE) as PackedScene).instantiate()
+	root.add_child(main)
+	await _frames(10)
+	var world: World = main.get("world")
+	var mode := ""
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--mode="):
+			mode = arg.substr(7)
+	for lv in 3:
+		if mode.contains("lvl%d" % lv):
+			var wv: WorldView = main.get("view")
+			wv.graphics.level = lv
+			wv.apply_graphics()
+	if mode.contains("nolights"):
+		for n in root.find_children("*", "OmniLight3D", true, false):
+			(n as OmniLight3D).visible = false
+	if mode.contains("noshadow"):
+		for n in root.find_children("*", "DirectionalLight3D", true, false):
+			(n as DirectionalLight3D).shadow_enabled = false
+	if mode.contains("ortho"):
+		for n in root.find_children("*", "DirectionalLight3D", true, false):
+			(n as DirectionalLight3D).directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+			(n as DirectionalLight3D).directional_shadow_max_distance = 40.0
+	if mode.contains("split2"):
+		for n in root.find_children("*", "DirectionalLight3D", true, false):
+			(n as DirectionalLight3D).directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+			(n as DirectionalLight3D).directional_shadow_max_distance = 45.0
+	if mode.contains("fxaa"):
+		root.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
+	if mode.contains("nomsaa"):
+		root.msaa_3d = Viewport.MSAA_DISABLED
+	if mode.contains("nofog"):
+		for n in root.find_children("*", "WorldEnvironment", true, false):
+			(n as WorldEnvironment).environment.fog_enabled = false
+	print("mode=", mode)
+	var total := 0.0
+	for p: Vector2 in SPOTS:
+		world.player.place(p)
+		await _frames(5)
+		var t0 := Time.get_ticks_usec()
+		await _frames(30)
+		var ms := float(Time.get_ticks_usec() - t0) / 1000.0 / 30.0
+		total += ms
+		print("자리 %s  %.1f ms/프레임  그리기 호출 %d  그린 물체 %d" % [p, ms,
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME)])
+	print("평균 %.1f ms" % (total / SPOTS.size()))
+	quit(0)
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await process_frame

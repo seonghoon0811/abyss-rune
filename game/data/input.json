@@ -14,6 +14,7 @@
     "stand": ["key:Shift"],
     "map": ["key:Tab"],
     "fps": ["key:F3"],
+    "graphics": ["key:F4"],
     "pause": ["key:Escape"]
   }
 }

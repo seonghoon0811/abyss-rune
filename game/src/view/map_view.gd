@@ -81,22 +81,31 @@ func _build_void() -> void:
 	add_child(mi)
 
 
+## 바닥은 look별 + CHUNK m 조각별로 나눠 만든다: 화면 밖 조각은 그리지 않고(시야 잘라내기),
+## 불빛도 닿는 조각만 다시 그리게 된다(큰 한 덩어리면 불빛마다 지도 전체를 다시 그림).
+const CHUNK := 24.0
+
 func _build_ground() -> void:
-	var by_look: Dictionary = {}
+	var tools: Dictionary = {}   ## "look|cx|cy" → SurfaceTool
 	for s in map.areas:
-		if not by_look.has(s.look):
-			by_look[s.look] = []
-		(by_look[s.look] as Array).append(s)
-	for look_name: String in by_look:
-		var spec: Array = LOOKS.get(look_name, [Color(0.3, 0.3, 0.3), 0.0])
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		st.set_normal(Vector3.UP)
-		for s: MapShape in by_look[look_name]:
-			_add_shape_tris(st, s, float(spec[1]))
+		var spec: Array = LOOKS.get(s.look, [Color(0.3, 0.3, 0.3), 0.0])
+		var tris := PackedVector2Array()
+		_shape_tris(tris, s)
+		for i in range(0, tris.size(), 3):
+			var c := (tris[i] + tris[i + 1] + tris[i + 2]) / 3.0
+			var key := "%s|%d|%d" % [s.look, floori(c.x / CHUNK), floori(c.y / CHUNK)]
+			if not tools.has(key):
+				var st := SurfaceTool.new()
+				st.begin(Mesh.PRIMITIVE_TRIANGLES)
+				st.set_normal(Vector3.UP)
+				tools[key] = st
+			_tri(tools[key] as SurfaceTool, tris[i], tris[i + 1], tris[i + 2], float(spec[1]))
+	for key: String in tools:
+		var look_name := key.get_slice("|", 0)
+		var spec2: Array = LOOKS.get(look_name, [Color(0.3, 0.3, 0.3), 0.0])
 		var mi := MeshInstance3D.new()
-		mi.mesh = st.commit()
-		mi.material_override = _ground_mat(look_name, spec[0] as Color)
+		mi.mesh = (tools[key] as SurfaceTool).commit()
+		mi.material_override = _ground_mat(look_name, spec2[0] as Color)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
 
@@ -114,24 +123,50 @@ func _ground_mat(look_name: String, col: Color) -> ShaderMaterial:
 	return mat
 
 
-func _add_shape_tris(st: SurfaceTool, s: MapShape, y: float) -> void:
+## 모양 → 2D 삼각형 목록(세 점씩). 큰 다각형은 잘게 나눠야 조각별로 나뉘므로 CHUNK보다 큰 삼각형은 쪼갠다.
+func _shape_tris(out: PackedVector2Array, s: MapShape) -> void:
+	var raw := PackedVector2Array()
 	match s.kind:
 		MapShape.Kind.CIRCLE:
-			_disc(st, s.center, s.r, y)
+			_disc_tris(raw, s.center, s.r)
 		MapShape.Kind.RECT:
-			_quad(st, s.rmin, Vector2(s.rmax.x, s.rmin.y), s.rmax, Vector2(s.rmin.x, s.rmax.y), y)
+			raw.append_array([s.rmin, Vector2(s.rmax.x, s.rmin.y), s.rmax, s.rmin, s.rmax, Vector2(s.rmin.x, s.rmax.y)])
 		MapShape.Kind.POLY:
 			var idx := Geometry2D.triangulate_polygon(s.pts)
-			for i in range(0, idx.size(), 3):
-				_tri(st, s.pts[idx[i]], s.pts[idx[i + 1]], s.pts[idx[i + 2]], y)
+			for i in idx:
+				raw.append(s.pts[i])
 		MapShape.Kind.PATH:
 			for i in s.pts.size() - 1:
 				var a := s.pts[i]
 				var b := s.pts[i + 1]
 				var n := (b - a).normalized().orthogonal() * s.half_w
-				_quad(st, a + n, b + n, b - n, a - n, y)
+				raw.append_array([a + n, b + n, b - n, a + n, b - n, a - n])
 			for p in s.pts:
-				_disc(st, p, s.half_w, y)
+				_disc_tris(raw, p, s.half_w)
+	for i in range(0, raw.size(), 3):
+		_split_tri(out, raw[i], raw[i + 1], raw[i + 2], 0)
+
+
+func _split_tri(out: PackedVector2Array, a: Vector2, b: Vector2, c: Vector2, depth: int) -> void:
+	var longest := maxf(a.distance_to(b), maxf(b.distance_to(c), c.distance_to(a)))
+	if longest <= CHUNK * 0.5 or depth > 8:
+		out.append_array([a, b, c])
+		return
+	var ab := (a + b) * 0.5
+	var bc := (b + c) * 0.5
+	var ca := (c + a) * 0.5
+	_split_tri(out, a, ab, ca, depth + 1)
+	_split_tri(out, ab, b, bc, depth + 1)
+	_split_tri(out, ca, bc, c, depth + 1)
+	_split_tri(out, ab, bc, ca, depth + 1)
+
+
+func _disc_tris(out: PackedVector2Array, c: Vector2, r: float) -> void:
+	var seg := clampi(int(r * 3.0), 12, 48)
+	for i in seg:
+		var a0 := TAU * float(i) / float(seg)
+		var a1 := TAU * float(i + 1) / float(seg)
+		out.append_array([c, c + Vector2(cos(a0), sin(a0)) * r, c + Vector2(cos(a1), sin(a1)) * r])
 
 
 func _tri(st: SurfaceTool, a: Vector2, b: Vector2, c: Vector2, y: float) -> void:
@@ -143,19 +178,6 @@ func _tri(st: SurfaceTool, a: Vector2, b: Vector2, c: Vector2, y: float) -> void
 	st.add_vertex(Vector3(a.x, y, a.y))
 	st.add_vertex(Vector3(b.x, y, b.y))
 	st.add_vertex(Vector3(c.x, y, c.y))
-
-
-func _quad(st: SurfaceTool, a: Vector2, b: Vector2, c: Vector2, d: Vector2, y: float) -> void:
-	_tri(st, a, b, c, y)
-	_tri(st, a, c, d, y)
-
-
-func _disc(st: SurfaceTool, c: Vector2, r: float, y: float) -> void:
-	var seg := clampi(int(r * 3.0), 12, 48)
-	for i in seg:
-		var a0 := TAU * float(i) / float(seg)
-		var a1 := TAU * float(i + 1) / float(seg)
-		_tri(st, c, c + Vector2(cos(a0), sin(a0)) * r, c + Vector2(cos(a1), sin(a1)) * r, y)
 
 
 # ------------------------------------------------------------------ 가장자리(바위·벽)

@@ -68,8 +68,12 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if hud != null and event.is_action_pressed(&"fps"):
+	if hud == null:
+		return
+	if event.is_action_pressed(&"fps"):
 		hud.toggle_fps()
+	elif event.is_action_pressed(&"graphics"):
+		hud.show_banner(view.cycle_graphics())
 
 
 func _seed_from_args() -> int:
