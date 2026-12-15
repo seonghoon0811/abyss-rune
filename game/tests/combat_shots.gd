@@ -87,7 +87,11 @@ func _run() -> void:
 		view.hovered_id = left.id
 		await _frames(20)
 		await _shot("c07_hover_bars")
-	# 5) 적에게 맞는 순간(그대로 서서 맞기)
+	# 5) 적에게 맞는 순간(그대로 서서 맞기). 무리를 다 쓰러뜨렸으면(밤짐승 떼는 3타에 다 쓰러짐, g1.3.27~)
+	#    감염자 하나를 곁에 세워 깨운다 — 남은 적이 없으면 맞는 장면이 안 찍혔음
+	if _closest(pack) == null:
+		var foe := _world.add_enemy("husk", _free_spot(_world.player.pos + Vector2(1.5, -1.5), 2.0))
+		foe.wake()
 	for i in 240:
 		await _frames(1)
 		if _world.player.hurt_flash < 0.05:
