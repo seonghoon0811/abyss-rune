@@ -1,0 +1,38 @@
+; 심연의 룬 — Godot 4 본 게임 프로젝트.
+; 구조 기준: 프로젝트 문서 claude/Godot-기본-구조-설계서.md
+; 입력 동작은 여기 두지 않는다: data/input.json에서 실행 중에 만든다(키 설정·프리셋 저장 대비).
+
+config_version=5
+
+[application]
+
+config/name="심연의 룬"
+config/description="Abyss Rune — quarter-view action RPG"
+config/version="g1.0.0"
+run/main_scene="res://src/app/main.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+config/icon="res://icon.svg"
+
+[debug]
+
+gdscript/warnings/untyped_declaration=2
+gdscript/warnings/unused_variable=2
+gdscript/warnings/shadowed_variable=1
+gdscript/warnings/integer_division=0
+
+[display]
+
+window/size/viewport_width=1600
+window/size/viewport_height=900
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[gui]
+
+theme/custom_font="res://assets/fonts/NotoSansKR-Regular.ttf"
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+anti_aliasing/quality/msaa_3d=2

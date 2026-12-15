@@ -1,0 +1,155 @@
+class_name DataSchema
+extends RefCounted
+## 데이터 파일 검사 기준. 숫자를 데이터로 빼면 오타·빠진 칸이 조용히 0이 되는 위험이 생기므로,
+## 불러올 때 이 기준으로 모두 검사해서 시험(그리고 배포)을 멈춘다.
+##
+## 기준 표기
+##   "num"            아무 숫자          "num:0..1"   0 이상 1 이하
+##   "num:>0"         0 초과             "num:>=0"    0 이상
+##   "int:1..20"      정수 + 범위         "str" "bool"
+##   "vec2"           [x, y] 숫자 2개
+##   { ... }          같은 이름 칸을 가진 사전(모르는 칸은 경고, "_"로 시작하는 칸은 메모라 무시)
+##   [ 기준 ]         목록, 모든 항목이 기준을 만족
+##   "list:str"       글자 목록
+
+const BALANCE: Dictionary = {
+	"version": "str",
+	"sim": {
+		"hz": "int:30..240",
+		"max_steps_per_frame": "int:1..20",
+	},
+	"controls": {
+		"buffer": "num:0..1",
+		"accel_tau": "num:0..0.5",
+		"turn_time": "num:0..0.5",
+		"arrive_dist": "num:0..2",
+		"hold_repath": "num:0..1",
+	},
+	"player": {
+		"name": "str",
+		"radius": "num:0.1..2",
+		"height": "num:0.5..4",
+		"hp": "num:>0",
+		"speed": "num:>0",
+		"regen": "num:>=0",
+	},
+	"camera": {
+		"pitch": "num:10..89",
+		"yaw": "num:-180..180",
+		"distance": "num:2..200",
+		"fov": "num:5..120",
+		"follow_rate": "num:>=0",
+	},
+}
+
+const INPUT: Dictionary = {
+	"preset": "str",
+	"actions": "dict:list:str",
+}
+
+
+## value가 spec을 만족하는지 검사해서 errors(멈춤)·warnings(알림)에 쌓는다.
+static func validate(value: Variant, spec: Variant, path: String, errors: PackedStringArray, warnings: PackedStringArray) -> void:
+	if spec is Dictionary:
+		_validate_dict(value, spec as Dictionary, path, errors, warnings)
+	elif spec is Array:
+		_validate_list(value, spec as Array, path, errors, warnings)
+	elif spec is String:
+		_validate_leaf(value, spec as String, path, errors)
+	else:
+		errors.append("%s: 검사 기준이 잘못됨" % path)
+
+
+static func _validate_dict(value: Variant, spec: Dictionary, path: String, errors: PackedStringArray, warnings: PackedStringArray) -> void:
+	if not value is Dictionary:
+		errors.append("%s: 사전({ })이어야 함" % _p(path))
+		return
+	var dict: Dictionary = value
+	for key: String in spec:
+		var sub := _join(path, key)
+		if not dict.has(key):
+			errors.append("%s: 빠짐" % sub)
+			continue
+		validate(dict[key], spec[key], sub, errors, warnings)
+	for key: Variant in dict:
+		var name := str(key)
+		if name.begins_with("_"):
+			continue
+		if not spec.has(name):
+			warnings.append("%s: 모르는 칸(오타?)" % _join(path, name))
+
+
+static func _validate_list(value: Variant, spec: Array, path: String, errors: PackedStringArray, warnings: PackedStringArray) -> void:
+	if not value is Array:
+		errors.append("%s: 목록([ ])이어야 함" % _p(path))
+		return
+	var items: Array = value
+	for i in items.size():
+		validate(items[i], spec[0], "%s[%d]" % [path, i], errors, warnings)
+
+
+static func _validate_leaf(value: Variant, rule: String, path: String, errors: PackedStringArray) -> void:
+	var kind := rule.get_slice(":", 0)
+	var rest := rule.substr(kind.length() + 1) if rule.contains(":") else ""
+	match kind:
+		"num", "int":
+			if not (value is float or value is int):
+				errors.append("%s: 숫자여야 함" % _p(path))
+				return
+			var n := float(value)
+			if kind == "int" and n != floorf(n):
+				errors.append("%s: 정수여야 함 (%s)" % [_p(path), n])
+				return
+			if rest != "" and not _in_range(n, rest):
+				errors.append("%s: 범위 밖 %s (기준 %s)" % [_p(path), n, rest])
+		"str":
+			if not value is String:
+				errors.append("%s: 글자여야 함" % _p(path))
+		"bool":
+			if not value is bool:
+				errors.append("%s: true/false여야 함" % _p(path))
+		"vec2":
+			if not (value is Array and (value as Array).size() == 2):
+				errors.append("%s: [x, y]여야 함" % _p(path))
+				return
+			for c: Variant in value:
+				if not (c is float or c is int):
+					errors.append("%s: [x, y] 숫자여야 함" % _p(path))
+		"list":
+			if not value is Array:
+				errors.append("%s: 목록이어야 함" % _p(path))
+				return
+			var items: Array = value
+			for i in items.size():
+				_validate_leaf(items[i], rest, "%s[%d]" % [path, i], errors)
+		"dict":
+			if not value is Dictionary:
+				errors.append("%s: 사전이어야 함" % _p(path))
+				return
+			var dict: Dictionary = value
+			for key: Variant in dict:
+				if str(key).begins_with("_"):
+					continue
+				_validate_leaf(dict[key], rest, _join(path, str(key)), errors)
+		_:
+			errors.append("%s: 모르는 검사 기준 '%s'" % [_p(path), rule])
+
+
+static func _in_range(n: float, rest: String) -> bool:
+	if rest.begins_with(">="):
+		return n >= rest.substr(2).to_float()
+	if rest.begins_with(">"):
+		return n > rest.substr(1).to_float()
+	if rest.contains(".."):
+		var lo := rest.get_slice("..", 0).to_float()
+		var hi := rest.get_slice("..", 1).to_float()
+		return n >= lo and n <= hi
+	return true
+
+
+static func _join(path: String, key: String) -> String:
+	return key if path.is_empty() else "%s.%s" % [path, key]
+
+
+static func _p(path: String) -> String:
+	return "(최상위)" if path.is_empty() else path

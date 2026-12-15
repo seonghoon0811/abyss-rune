@@ -1,0 +1,105 @@
+class_name InputRouter
+extends Node
+## 마우스·키 → PlayerCmd. 키 배치는 data/input.json에서 실행 중에 InputMap으로 만든다.
+## 키보드는 물리 키(physical_keycode) 기준 → 한글 입력 상태에서도 Q·W·E·R가 동작(Q2 교훈).
+##
+## '새로 누름'은 화면 프레임이 아니라 규칙 칸 기준으로 전달해야 한다: 144Hz 화면에서는
+## 규칙 칸이 0번 도는 프레임이 있으므로, 누름은 consume()을 부를 때까지 모아 둔다.
+
+const PRESS_ACTIONS: Array[StringName] = [
+	&"skill_q", &"skill_w", &"skill_e", &"skill_r", &"ult", &"dash", &"flask",
+]
+
+var _rig: CameraRig
+var _pending_move := false
+var _pending_attack := false
+var _pending: Dictionary = {}
+var _last_cursor := Vector2.ZERO
+
+## 시험·봇이 화면 입력 대신 넣는 명령(있으면 sample()이 이것을 돌려준다).
+var override_cmd: PlayerCmd = null
+
+
+func setup(rig: CameraRig, input_cfg: Dictionary) -> PackedStringArray:
+	_rig = rig
+	return build_input_map(input_cfg)
+
+
+## input.json의 actions로 InputMap을 다시 만든다. 잘못된 표기는 목록으로 돌려준다.
+static func build_input_map(input_cfg: Dictionary) -> PackedStringArray:
+	var problems: PackedStringArray = []
+	var actions: Dictionary = input_cfg.get("actions", {})
+	for action_key: Variant in actions:
+		var action := StringName(str(action_key))
+		if str(action_key).begins_with("_"):
+			continue
+		if InputMap.has_action(action):
+			InputMap.erase_action(action)
+		InputMap.add_action(action)
+		for binding: Variant in actions[action_key]:
+			var ev := parse_binding(str(binding))
+			if ev == null:
+				problems.append("%s: 모르는 키 표기 '%s'" % [action, binding])
+				continue
+			InputMap.action_add_event(action, ev)
+	return problems
+
+
+## "key:Q" · "key:Space" · "mouse:left" → InputEvent.
+static func parse_binding(text: String) -> InputEvent:
+	var kind := text.get_slice(":", 0)
+	var name := text.substr(kind.length() + 1)
+	match kind:
+		"key":
+			var code := OS.find_keycode_from_string(name)
+			if code == KEY_NONE:
+				return null
+			var k := InputEventKey.new()
+			k.physical_keycode = code
+			return k
+		"mouse":
+			var buttons := {"left": MOUSE_BUTTON_LEFT, "right": MOUSE_BUTTON_RIGHT, "middle": MOUSE_BUTTON_MIDDLE}
+			if not buttons.has(name):
+				return null
+			var m := InputEventMouseButton.new()
+			m.button_index = buttons[name]
+			return m
+	return null
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_echo():
+		return
+	if event.is_action_pressed(&"move"):
+		_pending_move = true
+	if event.is_action_pressed(&"attack"):
+		_pending_attack = true
+	for action in PRESS_ACTIONS:
+		if InputMap.has_action(action) and event.is_action_pressed(action):
+			_pending[action] = true
+
+
+## 지금 입력 상태로 명령을 만든다(누름은 consume() 전까지 유지).
+func sample() -> PlayerCmd:
+	if override_cmd != null:
+		return override_cmd
+	var cmd := PlayerCmd.new()
+	var ground: Variant = _rig.screen_to_ground(get_viewport().get_mouse_position())
+	if ground is Vector3:
+		var g: Vector3 = ground
+		_last_cursor = Vector2(g.x, g.z)
+	cmd.cursor = _last_cursor
+	cmd.move_held = Input.is_action_pressed(&"move")
+	cmd.attack_held = Input.is_action_pressed(&"attack")
+	cmd.stand_held = Input.is_action_pressed(&"stand")
+	cmd.move_pressed = _pending_move
+	cmd.attack_pressed = _pending_attack
+	cmd.presses = _pending.duplicate()
+	return cmd
+
+
+## 규칙 칸이 한 번 이상 돌았으면 모아 둔 누름을 비운다.
+func consume() -> void:
+	_pending_move = false
+	_pending_attack = false
+	_pending.clear()

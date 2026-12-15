@@ -1,0 +1,35 @@
+# 심연의 룬 — Godot 4 본 게임 (`game/`)
+
+엔진: Godot 4.7.2 + GDScript(정적 타입) · 그리기: Compatibility · 결정 2026. 12. 15.
+구조 기준: 프로젝트 문서 `claude/Godot-기본-구조-설계서.md` · 수치 기준: `claude/쿼터뷰-Q2-기준서.md`, `claude/쿼터뷰-Q3-기준서.md`
+
+## 폴더
+| 폴더 | 내용 |
+| --- | --- |
+| `data/` | 모든 숫자(`balance.json`)와 키 배치(`input.json`). 불러올 때 `src/core/data_schema.gd`로 검사 |
+| `src/core/` | 데이터·난수(규칙/연출 분리)·고정 간격 시계·규칙→화면 소식함 |
+| `src/sim/` | 규칙 세계. 노드·화면을 모름 → 화면 없이 봇이 돌림 |
+| `src/view/` | 3D 화면·카메라·HUD. 규칙을 읽기만 함 |
+| `src/app/` | 흐름(Main)과 입력(InputRouter: 마우스·키 → PlayerCmd) |
+| `tests/` | `run_tests.gd` 단위 시험 · `bot.gd` 봇 판 · `shots.gd` 화면 캡처 |
+| `tools/` | `get_godot.sh` 엔진 받기 · `ci.sh` 자동 검사·내보내기(자동 배포와 같은 순서) |
+
+## 실행
+```
+godot --path game                                   # 게임
+godot --headless --path game -s res://tests/run_tests.gd
+godot --headless --path game -s res://tests/bot.gd -- --seeds=5 --seconds=120
+bash game/tools/ci.sh /tmp/build                    # 자동 배포와 같은 전체 검사
+```
+웹 시험판 주소: `https://seonghoon0811.github.io/abyss-rune/g1/` · 윈도우 exe: 자동 배포 실행 결과의 산출물(`abyss-rune-g1-windows`)
+
+## 단계(G1)
+| 단계 | 내용 | 상태 |
+| --- | --- | --- |
+| 0 | 뼈대 · 데이터 검사 · 고정 간격 · 시험·봇·캡처 · 자동 배포 | g1.0.0 |
+| 1 | 지도(필드 + 던전) · 길 찾기 · 카메라 · 우클릭 이동 · 미니맵 | |
+| 2 | 캐릭터 모델·동작 · 좌클릭 공격(적 집기·다가가 때리기·3타) · 대시 | |
+| 3 | 손 스킬 5개 · 룬빛 · 자동 칸 4개 | |
+| 4 | 몹 4종 · 네임드 · 보스 · 피격·죽음 동작 | |
+| 5 | HUD · 큰 지도 · 결과 화면·설문 | |
+| 6 | 전체 점검 → G1 배포 → 사람 플레이 | |

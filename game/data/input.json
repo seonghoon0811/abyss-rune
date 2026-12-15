@@ -1,0 +1,19 @@
+{
+  "_note": "기본 키 배치(로스트아크식: 좌클릭 공격·우클릭 이동, 성훈 님 12. 15.). 키보드는 물리 키 기준이라 한글 입력 상태에서도 같은 자리 키가 동작한다. 형식: key:Q · key:Space · key:1 · mouse:left · mouse:right. 나중에 설정 화면의 키 설정·프리셋 저장이 이 형식을 그대로 쓴다.",
+  "preset": "lostark",
+  "actions": {
+    "attack": ["mouse:left"],
+    "move": ["mouse:right"],
+    "skill_q": ["key:Q"],
+    "skill_w": ["key:W"],
+    "skill_e": ["key:E"],
+    "skill_r": ["key:R"],
+    "ult": ["key:F"],
+    "dash": ["key:Space"],
+    "flask": ["key:1"],
+    "stand": ["key:Shift"],
+    "map": ["key:Tab"],
+    "fps": ["key:F3"],
+    "pause": ["key:Escape"]
+  }
+}
