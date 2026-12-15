@@ -221,6 +221,80 @@ def make_rune_lantern(seed: int):
 
 # ------------------------------------------------------------------ 잿불 화톳불(룬 횃불)
 
+def _poisson_annulus(rng, r0: float, r1: float, gap: float, tries: int = 3000) -> list:
+    """고리(r0~r1) 안에 서로 gap 이상 떨어진 점들(다트 던지기)."""
+    pts: list = []
+    for _ in range(tries):
+        a = rng.uniform(0, math.tau)
+        r = math.sqrt(rng.uniform(r0 * r0, r1 * r1))
+        p = Vector((math.cos(a) * r, math.sin(a) * r))
+        if all((p - q).length >= gap for q in pts):
+            pts.append(p)
+    return pts
+
+
+def _clip_half(poly: list, n: Vector, off: float) -> list:
+    """다각형을 반평면 n·p <= off 로 자른다(서덜랜드-호지먼)."""
+    out: list = []
+    for i, a in enumerate(poly):
+        b = poly[(i + 1) % len(poly)]
+        da, db = n.dot(a) - off, n.dot(b) - off
+        if da <= 0:
+            out.append(a)
+        if (da < 0 < db) or (db < 0 < da):
+            out.append(a + (b - a) * (da / (da - db)))
+    return out
+
+
+def _paving(bm, rng, r0: float, r1: float, size: float, mat: int) -> None:
+    """둥근 판석 단: 고리 안 점들의 보로노이 칸을 줄눈만큼 줄여 판석으로 깐다. 안쪽 경계는 보이지 않는 점 고리
+    (화덕 돌 밑으로 숨음), 바깥은 칸마다 반지름을 조금씩 달리한 원으로 자른다."""
+    sites = _poisson_annulus(rng, r0, r1, size)
+    ghosts = [Vector((math.cos(a), math.sin(a))) * (r0 - 0.5) for a in [math.tau * k / 14 for k in range(14)]]
+    ghosts += [Vector((math.cos(a), math.sin(a))) * (r1 + 0.75) for a in [math.tau * k / 30 for k in range(30)]]
+    allp = sites + ghosts
+    for s in sites:
+        poly = [Vector((s.x - 2, s.y - 2)), Vector((s.x + 2, s.y - 2)), Vector((s.x + 2, s.y + 2)), Vector((s.x - 2, s.y + 2))]
+        for t in allp:
+            if t is s or (t - s).length > size * 3.2:
+                continue
+            d = t - s
+            n = d.normalized()
+            poly = _clip_half(poly, n, n.dot((s + t) / 2) - 0.016)      # 줄눈 3cm(양쪽 1.6cm)
+            if len(poly) < 3:
+                break
+        rr = r1 + rng.uniform(-0.12, 0.1)
+        for k in range(24):
+            a = math.tau * k / 24
+            poly = _clip_half(poly, Vector((math.cos(a), math.sin(a))), rr) if len(poly) >= 3 else poly
+        if len(poly) < 3 or (s.length > r1 - 0.45 and rng.random() < 0.28):
+            continue
+        c = sum(poly, Vector((0, 0))) / len(poly)
+        area = 0.0
+        for i, a in enumerate(poly):
+            b = poly[(i + 1) % len(poly)]
+            area += a.x * b.y - b.x * a.y
+        if abs(area) < 0.03:
+            continue
+        top = rng.uniform(0.03, 0.055) - (0.015 if s.length > r1 - 0.45 else 0.0)
+        tilt = Vector((rng.uniform(-0.02, 0.02), rng.uniform(-0.02, 0.02)))
+        def z_at(p: Vector, base: float) -> float:
+            return base + tilt.dot(p - c)
+        lo = [bm.verts.new((p.x, p.y, -0.05)) for p in poly]
+        mid = [bm.verts.new((p.x, p.y, z_at(p, top - 0.018))) for p in poly]
+        hi = [bm.verts.new((c.x + (p.x - c.x) * 0.93, c.y + (p.y - c.y) * 0.93, z_at(p, top))) for p in poly]
+        m = len(poly)
+        for i in range(m):
+            j = (i + 1) % m
+            for ra, rb in ((lo, mid), (mid, hi)):
+                f = bm.faces.new((ra[i], ra[j], rb[j], rb[i]))
+                f.material_index = mat
+                f.smooth = False
+        f = bm.faces.new(hi)
+        f.material_index = mat
+        f.smooth = False
+
+
 def make_camp_hearth(seed: int):
     """잿불 화톳불(야영지 한가운데 「룬 횃불」, 판석 단 지름 약 5.6m) — g1.2.1. 성훈 님 12-16 "큰 기둥 위 횃불 어색"
     → 땅에 놓인 큰 불(아트 규칙 5장 야영지 「큰 화톳불」). 판석 세 줄로 깐 낮은 단 → 깬 돌 두 단으로 쌓은 화덕 고리
@@ -229,21 +303,10 @@ def make_camp_hearth(seed: int):
     rng = random.Random(seed)
     bm = bmesh.new()
     # 0 flag_stone · 1 ruin_block · 2 ruin_wood · 3 ember_bed · 4 lamp_iron · 5 rune_ember · 6 ruin_dirt(재)
-    # 판석 단: 고리 세 줄, 바깥 줄은 몇 개 빠지고 들뜸(오래 밟힌 단)
-    for ring, (r0, r1) in enumerate(((1.32, 1.88), (1.88, 2.4), (2.4, 2.9))):
-        rc = (r0 + r1) / 2
-        n = max(8, round(math.tau * rc / 0.66))
-        off = rng.uniform(0, math.tau)
-        for k in range(n):
-            if rng.random() < (0.0, 0.1, 0.38)[ring]:     # 바깥으로 갈수록 빠진 돌이 많다(흙에 묻혀 끝이 흐려짐)
-                continue
-            a = off + math.tau * (k + rng.uniform(-0.14, 0.14)) / n
-            w = (math.tau * rc / n - 0.06) * rng.uniform(0.8, 1.05)
-            rr = rc + rng.uniform(-0.07, 0.07) * (1 + ring)
-            sink = (0.0, 0.015, 0.035)[ring]
-            tilt = Matrix.Rotation(rng.uniform(-0.05, 0.05) * (1 + ring), 4, "X") @ Matrix.Rotation(rng.uniform(-0.05, 0.05), 4, "Y")
-            _blk(bm, rng, (math.cos(a) * rr, math.sin(a) * rr, 0.03 - sink + rng.uniform(-0.02, 0.012)),
-                 ((r1 - r0 - 0.07) * rng.uniform(0.75, 1.0), w, 0.1), Matrix.Rotation(a + rng.uniform(-0.12, 0.12), 4, "Z") @ tilt, 0)
+    # 판석 단(g1.4.0): 부채꼴 상자 세 줄은 "흩어진 검은 타일"로 보였다(높이 0.1m 상자마다 불빛 반대편으로 그림자) →
+    # 불규칙한 다각형 판석(보로노이 칸)을 줄눈 3cm로 맞물려 깔고 높이는 3~5cm만(그림자 거의 없음) + 윗모서리 깎음.
+    # 바깥 테두리는 칸마다 들쭉날쭉 + 바깥 줄 몇 개는 빠짐(흙에 묻혀 끝이 흐려짐)
+    _paving(bm, rng, 1.42, 2.88, 0.56, 0)
     # 화덕 고리: 깬 돌 두 단(윗단은 반 칸 어긋남, 조금 안쪽)
     for row, (z0, hgt, rmid, th) in enumerate(((0.0, 0.3, 1.1, 0.4), (0.3, 0.25, 1.07, 0.36))):
         n = 13 if row == 0 else 12
