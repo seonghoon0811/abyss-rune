@@ -19,6 +19,7 @@ const TEX := "res://assets/textures/"
 const MATS := {
 	"ruin_stone": {"tex": "stone_wall", "uv": 0.42, "tint": Color(0.66, 0.65, 0.63), "sat": 0.55},
 	"ruin_block": {"tex": "stone_wall", "uv": 0.6, "tint": Color(0.5, 0.49, 0.48), "sat": 0.45},
+	"rubble_stone": {"tex": "stone_floor", "uv": 0.3, "tint": Color(0.62, 0.6, 0.57), "sat": 0.28},   # 줄눈 없는 깨진 돌(g1.3.3)
 	"ruin_dirt": {"tex": "ground_dirt", "uv": 0.31, "tint": Color(0.6, 0.58, 0.55), "sat": 0.38},
 	"ruin_wood": {"tex": "bark", "uv": 0.8, "tint": Color(0.3, 0.27, 0.25), "sat": 0.4},
 	"rune_slab": {"tex": "stone_floor", "uv": 0.5, "tint": Color(0.62, 0.6, 0.57), "sat": 0.3},

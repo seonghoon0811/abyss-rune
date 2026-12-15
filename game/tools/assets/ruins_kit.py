@@ -61,6 +61,7 @@ MATS = {
     "flag_stone": ((0.34, 0.33, 0.31), 0.0, 0.9),     # 옛길 판석(돌 질감만, 줄눈 없음)
     "grass_dry": ((0.36, 0.34, 0.27), 0.0, 1.0),      # 마른 풀(잿빛 노랑)
     "grass_dead": ((0.25, 0.24, 0.21), 0.0, 1.0),     # 죽은 풀(짙은 잿빛)
+    "rubble_stone": ((0.42, 0.41, 0.39), 0.0, 0.92),  # 흙더미 위 깨진 돌(줄눈 없는 돌 질감, g1.3.3)
     "wax": ((0.62, 0.58, 0.5), 0.0, 0.6),             # 묘역 초(누런 잿빛 밀랍)
     "candle_flame": ((1.0, 0.81, 0.48), 0.0, 0.5),    # 촛불 끝(게임: 빛나는 재질 #ffcf7a)
 }
@@ -340,9 +341,32 @@ def _block(bm, rng: random.Random, at: Vector, size: Vector, rot: Matrix) -> Non
     bpy.data.meshes.remove(me)
 
 
+def _rock(bm, rng: random.Random, at: Vector, size: Vector, rot: Matrix) -> None:
+    """깨진 돌 조각 하나(g1.3.3): 각진 상자 대신 울퉁불퉁한 덩어리 — 깎인 면이 여러 개라 어둠 속에서도 주사위처럼 안 보인다.
+    20면체를 잡음으로 밀고 당긴 뒤 아래는 납작하게(땅에 박힌 쪽)."""
+    b = bmesh.new()
+    bmesh.ops.create_icosphere(b, subdivisions=1, radius=0.5)
+    off = Vector((rng.uniform(0, 50), rng.uniform(0, 50), rng.uniform(0, 50)))
+    for v in b.verts:
+        n = noise.noise(v.co * 2.6 + off)
+        v.co *= 1.0 + 0.32 * n
+        # 큰 깨진 면: 한두 방향으로 평평하게 잘린 듯
+        if v.co.z < -0.18:
+            v.co.z = -0.18 - (v.co.z + 0.18) * 0.25
+        v.co.x *= size.x
+        v.co.y *= size.y
+        v.co.z *= size.z
+    bmesh.ops.transform(b, matrix=Matrix.Translation(at) @ rot, verts=b.verts[:])
+    me = bpy.data.meshes.new("tmp_rock")
+    b.to_mesh(me)
+    b.free()
+    bm.from_mesh(me)
+    bpy.data.meshes.remove(me)
+
+
 def make_rubble(out_name: str, rx: float, ry: float, height: float, count: int, seed: int):
     rng = random.Random(seed)
-    stone_mat, dirt_mat = M["ruin_block"], M["ruin_dirt"]
+    stone_mat, dirt_mat = M["rubble_stone"], M["ruin_dirt"]
     # 흙더미: 원판을 부풀린 모양(가장자리는 땅 아래로)
     bm = bmesh.new()
     rings, segs = 6, 20
@@ -385,7 +409,11 @@ def make_rubble(out_name: str, rx: float, ry: float, height: float, count: int, 
         size = Vector((s * rng.uniform(1.0, 1.9), s * rng.uniform(0.7, 1.2), s * rng.uniform(0.5, 0.9)))
         rot = (Matrix.Rotation(rng.uniform(0, math.tau), 4, "Z") @ Matrix.Rotation(rng.uniform(-0.5, 0.5), 4, "X")
                @ Matrix.Rotation(rng.uniform(-0.5, 0.5), 4, "Y"))
-        _block(bm, rng, Vector((x, y, ground)), size, rot)
+        # 3개 중 2개는 깨진 돌 덩어리, 1개는 무너진 벽의 다듬은 돌(모서리 깎은 상자)
+        if rng.random() < 0.67:
+            _rock(bm, rng, Vector((x, y, ground - size.z * 0.15)), size * 1.15, rot)
+        else:
+            _block(bm, rng, Vector((x, y, ground)), size, rot)
     stones = _link(out_name + "_stones", bm)
     stones.data.materials.append(dirt_mat)
     stones.data.materials.append(stone_mat)
