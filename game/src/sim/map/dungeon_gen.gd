@@ -318,10 +318,26 @@ static func _realize(raw: Dictionary, g: Dictionary, rooms: Array, rng: RandomNu
 				n_room += 1
 		zones.append({"id": "d%d" % i, "name": zname, "areas": zone_areas[i]})
 	var entry := rooms[0] as Room
+	var spawn := entry.center + Vector2(0, 4)
+	# 내려온 계단(g1.3.14): 들판 입구 계단을 내려와 도착한 자리 — 첫 방 대각선(통로가 안 지나는 쪽)에 계단을 두고
+	# 그 발치에서 시작한다. 화면 위(지도 -x -y)로 올라가는 쪽을 먼저, 안 되면 오른쪽 위·왼쪽 아래. 카메라 쪽은 두지 않음(가림)
+	for d0: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1)]:
+		var d := d0.normalized()
+		var clear := true
+		for k: int in entry.links:
+			if ((rooms[k] as Room).center - entry.center).normalized().dot(d) > 0.72:
+				clear = false   # 이 쪽으로 통로가 나 있다(약 44° 안)
+		var c := entry.center + d * entry.r * 0.55
+		if not clear or not _in_room(areas, entry.id, c + d * 2.4) or not _in_room(areas, entry.id, c - d * 3.4):
+			continue
+		landmarks.append({"id": "arrival_stair", "look": "crypt_stair", "at": _v(c), "r": 2.1, "h": 4.0,
+			"yaw": snappedf(rad_to_deg(atan2(-d.x, -d.y)), 0.1)})
+		spawn = c - d * 3.3
+		break
 	return {
 		"_note": "DungeonGen이 조리법(generate)과 시드로 만든 지도",
 		"id": str(raw.get("id", "")), "name": str(raw.get("name", "")), "kind": "dungeon",
-		"spawn": _v(entry.center + Vector2(0, 4)),
+		"spawn": _v(spawn),
 		"areas": areas, "blocks": blocks, "landmarks": landmarks, "markers": markers, "zones": zones, "props": [],
 		"_gen": {"attempt": attempt, "rooms": rooms.size(), "loops": _count_loops(rooms), "branches": n_branch,
 			"dead_empty": _dead_empty(rooms), "graph": _graph(rooms)},
@@ -514,3 +530,21 @@ static func _room_decor(r: Room, blocks: Array, rng: RandomNumberGenerator) -> v
 			if rng.randf() < 0.6:
 				var d3 := diag[rng.randi_range(0, 3)]
 				blocks.append({"shape": "circle", "c": _v(c + d3 * R * 0.45), "r": 1.0, "look": "bones", "h": 1.0})
+
+## 점 p가 방 rid의 걷는 모양(다각형·원) 안인가 — 계단처럼 큰 것을 벽 밖으로 삐져나가지 않게 놓을 때.
+static func _in_room(areas: Array, rid: String, p: Vector2) -> bool:
+	for a: Dictionary in areas:
+		if not str(a.get("id", "")).begins_with(rid + "_"):
+			continue
+		match str(a.get("shape", "")):
+			"poly":
+				var pts := PackedVector2Array()
+				for q: Array in a["pts"]:
+					pts.append(Vector2(float(q[0]), float(q[1])))
+				if Geometry2D.is_point_in_polygon(p, pts):
+					return true
+			"circle":
+				var cc: Array = a["c"]
+				if p.distance_to(Vector2(float(cc[0]), float(cc[1]))) <= float(a["r"]):
+					return true
+	return false

@@ -668,7 +668,7 @@ func _build_dungeon_shell() -> void:
 
 func _build_blocks() -> void:
 	for b in map.blocks:
-		if b.look in ["tower", "house", "gate", "brazier", "altar", "camp_gate"]:
+		if b.look in ["tower", "house", "gate", "brazier", "altar", "camp_gate", "crypt_stair"]:
 			continue  # 랜드마크는 따로 그림
 		var node := _block_node(b)
 		if node != null:
@@ -1362,6 +1362,21 @@ func _build_landmarks() -> void:
 		root.position = _v3(at)
 		add_child(root)
 		match str(lm.get("look", "")):
+			"crypt_stair":
+				# 내려온 계단(g1.3.14, crypt_kit.make_crypt_stair): 들판 입구를 내려와 도착한 자리. 계단이 뒤 위 어둠 속 문으로
+				# 올라가고, 발치 양옆에 입구와 같은 쇠 등(켜짐) — 들어오자마자 "저 위에서 내려왔다"가 읽히게. 빛 하나(그림자 없음)
+				var yaw_s := deg_to_rad(float(lm.get("yaw", 45.0)))
+				var stair := _model_node("crypt_stair", Vector2.ZERO, -1.0, kit.aabb("crypt_stair").size.y, yaw_s, -0.02)
+				root.add_child(stair)
+				for c: Node in stair.find_children("*", "MeshInstance3D", true, false):
+					var mi := c as MeshInstance3D
+					for i in mi.mesh.get_surface_count():
+						if mi.mesh.surface_get_material(i) == kit.named("lamp_crystal"):
+							mi.set_surface_override_material(i, kit.lamp_lit())
+				var rot_s := Basis(Vector3.UP, yaw_s)
+				_light(root, rot_s * Vector3(0, 2.3, 2.6), Color(1.0, 0.6, 0.3), 1.5, 9.0, false)
+				var fw := Vector2(sin(yaw_s), cos(yaw_s))
+				_pools.append(Vector4(at.x + fw.x * 2.9, at.y + fw.y * 2.9, 3.0, 1.0))
 			"tower":
 				# 무너진 감시탑(속이 빈 원통 벽, 북동쪽이 크게 터짐 — ruins_kit.make_tower)
 				var r := float(lm.get("r", 3.0))

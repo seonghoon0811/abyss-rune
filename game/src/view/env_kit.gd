@@ -69,7 +69,7 @@ const TALL := ["dead_tree_a", "dead_tree_b", "dead_tree_c", "dead_pine_a", "dead
 	"statue_buried", "rune_lamp", "camp_lodge", "archive_hut", "smithy", "fort_wall", "palisade",
 	"camp_tent", "camp_well", "weapon_rack", "merchant_wagon",
 	# g1.3.12: 묘역·길가 키 큰 조각도 가림 처리(던전 큰 기둥 뒤에 서면 주인공이 통째로 가려지던 것)
-	"column_stub", "broken_column", "great_pillar", "wall_slump", "crypt_entrance", "banner_pole"]
+	"column_stub", "broken_column", "great_pillar", "wall_slump", "crypt_entrance", "banner_pole", "crypt_stair"]
 
 ## 바닥 모양(look) → 질감 A, 질감 B(섞기), 크기(m), 색 보정, 섞는 양.
 ## 채도(sat)는 잿빛 세계 규칙에 맞춰 낮춘다(g1.1.4): 풀은 마른 회녹, 흙은 회갈, 돌은 회색.

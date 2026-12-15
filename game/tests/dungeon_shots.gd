@@ -17,6 +17,8 @@ func _initialize() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="):
 			_out = arg.substr(6)
+		elif arg.begins_with("--seed="):
+			_seed = arg.substr(7).to_int()
 		elif arg == "--pillar":
 			_pillar = true
 		elif arg.begins_with("--only="):
@@ -25,6 +27,7 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 
+var _seed := -1         # --seed=N: 던전 시드를 정해 찍는다(같은 시드 = 같은 던전)
 var _pillar := false   # --pillar: 대회랑 가운데 납골 기둥(둥근 대회랑)이 나오는 시드를 찾아 그 둘레만 찍는다(g1.3.12)
 
 
@@ -39,6 +42,8 @@ func _run() -> void:
 	router.override_cmd = _cmd
 	await _frames(8)
 	var world: World = _main.get("world")
+	if _seed >= 0:
+		world.data.set_map_seed(_seed)
 	if _pillar:
 		for sd in range(1, 400):
 			world.data.set_map_seed(sd)

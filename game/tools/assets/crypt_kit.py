@@ -10,6 +10,7 @@
 - dirt_heap: 벽이 무너져 쏟아진 큰 흙더미(3.2 × 2.2m, 높이 1.5m) + 박힌 돌
 - wall_slump: 벽에서 떨어져 기운 벽 덩어리(돌을 쌓은 판, 2.6m) + 밑동 흙
 - ledger_stone: 바닥에 박힌 묘석(0.9 × 1.9m) — 깨진 모서리 + 새긴 테두리·룬·비문 + 금(g1.3.5)
+- crypt_stair: 묘소 안 첫 방의 내려온 계단(g1.3.14) — 양옆 쌓은 돌벽 사이로 계단이 뒤 위 어둠 속 문으로 올라감 + 문 위 룬 상인방 + 아래 쇠 등 기둥 둘(들판 입구와 같은 모양)
 - great_pillar: 무너진 대회랑 가운데 납골 기둥(지름 약 5.5m, g1.3.12) — 팔각 두 단 받침 + 북 돌 넷을 쌓은 굵은 기둥(위는
   부러짐) + 두 줄 납골 감실(어두운 안 + 돌 테, 아랫줄 몇 칸에 촛불·윗줄에 유골 단지)
 재질: ruins_kit.MATS 이름(게임 EnvKit.MATS가 질감·빛으로 바꿈). 앞 = -y, 바닥 가운데 = 원점.
@@ -310,6 +311,56 @@ def make_wall_slump(seed: int):
     return C._finish("wall_slump", bm, ["ruin_stone"], 0.6)
 
 
+def make_crypt_stair(seed: int):
+    """묘소 첫 방의 「내려온 계단」(g1.3.14): 들판 입구(crypt_entrance)로 내려와 도착한 자리. 문 안 어둠에서 계단이 방으로
+    내려오고, 양옆은 쌓은 돌벽(뒤로 갈수록 높아짐), 맨 위는 룬 상인방을 얹은 돌 문 + 어둠, 아래 양옆에 입구와 같은 쇠 등 기둥.
+    앞 = -y(방 쪽), 원점 = 발자국 가운데(지도 막힘 원의 가운데). 발자국 약 3.4 × 4.6m, 높이 약 4.5m.
+    등 결정 자리 Blender (±1.5, -2.05, 1.78) → Godot (±1.5, 1.78, 2.05)."""
+    rng = random.Random(seed)
+    bm = bmesh.new()
+    # 0 statue_stone · 1 ruin_stone(쌓은 벽) · 2 rubble_stone · 3 tent_inner(어둠) · 4 rune_faint · 5 lamp_iron · 6 lamp_crystal · 7 ruin_dirt
+    n, run, rise = 9, 0.37, 0.27
+    y0 = -1.95
+    for i in range(n):                                     # 계단: 아래 → 뒤 위
+        top = rise * (i + 1)
+        y = y0 + run * (i + 0.5)
+        C._box(bm, (rng.uniform(-0.02, 0.02), y, top / 2), (2.0, run + 0.01, top), Matrix.Rotation(rng.uniform(-0.01, 0.01), 4, "Z"), 0, 0.02)
+        if rng.random() < 0.3:                             # 닳아 깨진 디딤 모서리
+            C._blk(bm, rng, (rng.uniform(-0.7, 0.7), y - run * 0.3, top + 0.03), (0.3, 0.16, 0.08), Matrix.Rotation(rng.uniform(0, 3), 4, "Z"), 2)
+    land = rise * n
+    yl = y0 + run * n
+    C._box(bm, (0, (yl + 2.3) / 2, land / 2), (2.0, 2.3 - yl, land), I, 0, 0.02)      # 위 층계참
+    # 양옆 쌓은 돌벽: 앞은 낮고 뒤로 갈수록 높아짐(계단을 따라 올라감)
+    for x in (-1.25, 1.25):
+        for (ya, yb, zt) in ((-2.25, -1.2, 0.95), (-1.2, -0.15, 1.75), (-0.15, 0.9, 2.65), (0.9, 2.3, 4.1)):
+            C._course_wall(bm, rng, Vector((x, ya)), Vector((x, yb)), 0.5, 0.0, zt, 1, course=0.42, jag=0.22)
+        C._blk(bm, rng, (x, -2.3, 0.4), (0.7, 0.5, 0.8), Matrix.Rotation(rng.uniform(-0.1, 0.1), 4, "Z"), 2)   # 벽 끝 받침돌
+    # 맨 위 돌 문: 두 기둥 + 룬 상인방 + 문 안 어둠 + 뒤를 막는 바위 덩어리(다른 쪽에서 봐도 안이 비치지 않게)
+    for x in (-1.0, 1.0):
+        C._box(bm, (x, 2.05, land + 0.8), (0.3, 0.4, 1.6), I, 0, 0.02)
+    C._box(bm, (0, 2.05, land + 1.78), (2.6, 0.5, 0.36), Matrix.Rotation(0.012, 4, "Y"), 0, 0.02)
+    yf = 2.05 - 0.25 - 0.006
+    for (x0, z0), (x1, z1) in (((0, -0.12), (0, 0.13)), ((0, 0.05), (-0.1, 0.14)), ((0, 0.05), (0.1, 0.14)),
+                               ((0, -0.03), (0.08, -0.1)), ((-0.75, 0.0), (-0.42, 0.0)), ((0.42, 0.0), (0.75, 0.0))):
+        ln = math.hypot(x1 - x0, z1 - z0) + 0.03
+        C._box(bm, ((x0 + x1) / 2, yf, land + 1.78 + (z0 + z1) / 2), (ln, 0.012, 0.04),
+               Matrix.Rotation(-math.atan2(z1 - z0, x1 - x0), 4, "Y"), 4)
+    C._box(bm, (0, 2.28, land + 0.8), (1.75, 0.2, 1.6), I, 3)                           # 문 안 어둠
+    for _ in range(7):                                                                   # 뒤를 막는 바위
+        C._blk(bm, rng, (rng.uniform(-1.4, 1.4), rng.uniform(2.45, 2.75), rng.uniform(0.4, land + 1.9)),
+               (rng.uniform(0.8, 1.3), rng.uniform(0.4, 0.6), rng.uniform(0.7, 1.2)), Matrix.Rotation(rng.uniform(-0.3, 0.3), 4, "Y"), 2)
+    for _ in range(5):                                                                   # 문 위에 무너져 얹힌 돌
+        C._blk(bm, rng, (rng.uniform(-1.2, 1.2), rng.uniform(2.1, 2.6), land + 2.05 + rng.uniform(0, 0.25)),
+               (rng.uniform(0.5, 0.8), rng.uniform(0.4, 0.6), rng.uniform(0.3, 0.45)), Matrix.Rotation(rng.uniform(0, 3), 4, "Z"), 2)
+    # 아래 양옆 쇠 등 기둥(들판 입구와 같은 모양 — 내려오면 같은 불빛이 맞아 준다)
+    for x in (-1.75, 1.75):
+        C._box(bm, (x, -2.05, 1.0), (0.09, 0.09, 2.0), I, 5)
+        C._box(bm, (x * 0.94, -2.05, 1.98), (0.3, 0.06, 0.06), I, 5)
+        C._lantern(bm, Vector((x * 0.86, -2.05, 1.78)), 5, 6, 1.0)
+    return C._finish("crypt_stair", bm, ["statue_stone", "ruin_stone", "rubble_stone", "tent_inner", "rune_faint",
+                                         "lamp_iron", "lamp_crystal", "ruin_dirt"], 0.55)
+
+
 def make_great_pillar(seed: int):
     """대회랑 가운데 막힌 원(반지름 = 방 반지름 × 0.3)을 채우던 민무늬 원통(6m, '벽돌 굴뚝'처럼 보임) 대신.
     죽은 이를 모시던 납골 기둥: 감실 어둠 + 촛불 점이 무덤 층임을 알리고, 위가 부러져 「무너진」 대회랑이 읽힌다."""
@@ -398,4 +449,5 @@ def makers(ruins_kit, camp_kit) -> dict:
         "ledger_stone": lambda: make_ledger_stone(49),
         "crypt_entrance": lambda: make_crypt_entrance(50),
         "great_pillar": lambda: make_great_pillar(51),
+        "crypt_stair": lambda: make_crypt_stair(52),
     }
