@@ -50,7 +50,12 @@ func _run() -> void:
 	world.load_map("dungeon_01")
 	await _frames(3)
 	_label = "던전 걷기"
-	_cmd.cursor = Vector2(0, -40)
+	var first := world.map.spawn
+	for a in world.map.areas:
+		if a.id.begins_with("r1_"):
+			first = a.bbox.get_center()
+			break
+	_cmd.cursor = first
 	_cmd.move_pressed = true
 	await _frames(2)
 	_cmd.move_pressed = false

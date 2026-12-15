@@ -13,6 +13,8 @@ var input: Dictionary = {}
 var errors: PackedStringArray = []
 var warnings: PackedStringArray = []
 var _maps: Dictionary = {}   ## id → MapDef (한 번 읽으면 재사용)
+var map_seed: int = 1        ## 만들어 쓰는 지도(던전)의 시드. 판(World)마다 정한다
+var _generated: Dictionary = {}   ## 만들어 쓰는 지도 id → true
 
 
 ## 기본 데이터 파일을 읽어 검사한 결과. ok()가 false면 게임을 시작하지 않는다.
@@ -57,6 +59,10 @@ func map(map_id: String) -> MapDef:
 		return _maps[map_id]
 	var path := MAP_DIR.path_join(map_id + ".json")
 	var raw := _read_json(path)
+	if raw.has("generate"):
+		# 조리법 지도: 시드로 지어서 일반 지도와 똑같이 검사한다
+		raw = DungeonGen.generate(raw, map_seed)
+		_generated[map_id] = true
 	DataSchema.validate(raw, DataSchema.MAP, "map " + map_id, errors, warnings)
 	var m := MapDef.parse(raw)
 	errors.append_array(m.errors)
@@ -64,6 +70,16 @@ func map(map_id: String) -> MapDef:
 		errors.append("%s: 파일 이름과 id가 다름(%s)" % [path, m.id])
 	_maps[map_id] = m
 	return m
+
+
+## 만들어 쓰는 지도의 시드를 바꾼다(바뀌면 다음 map() 때 새로 짓는다).
+func set_map_seed(s: int) -> void:
+	if s == map_seed:
+		return
+	map_seed = s
+	for id: String in _generated:
+		_maps.erase(id)
+	_generated.clear()
 
 
 func section(name: String) -> Dictionary:

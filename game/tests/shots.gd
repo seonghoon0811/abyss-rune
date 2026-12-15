@@ -51,12 +51,26 @@ func _run() -> void:
 	var world: World = _main.get("world")
 	world.load_map("dungeon_01")
 	await _frames(4)
-	await _place(Vector2(0, -26), Vector2(0, -40))
-	await _shot("05_dungeon_hall")
-
-	await _place(Vector2(0, -136), Vector2(0, -150))
-	await _shot("06_boss_room")
+	# 던전은 판 시드로 지어지므로 좌표 대신 방 위치(구역 모양 가운데)를 찾아 선다
+	var dm := world.map
+	await _place(dm.spawn, dm.spawn + Vector2(0, -10))
+	await _shot("05_dungeon_entry")
+	var hall := _room_center(dm, "_hall_")
+	await _place(hall + Vector2(0, 6), hall)
+	await _shot("06_dungeon_hall")
+	var boss := MapDef.marker_pos(dm.markers_of("rest")[0])
+	await _place(boss, MapDef.marker_pos(dm.markers_of("boss")[0]))
+	await _shot("07_rest_to_boss")
+	await _place(MapDef.marker_pos(dm.markers_of("boss")[0]) + Vector2(0, 8), MapDef.marker_pos(dm.markers_of("boss")[0]))
+	await _shot("08_boss_room")
 	quit(0)
+
+
+func _room_center(m: MapDef, tag: String) -> Vector2:
+	for s in m.areas:
+		if s.id.contains(tag):
+			return s.bbox.get_center()
+	return m.spawn
 
 
 func _walk_to(p: Vector2, frames: int) -> void:

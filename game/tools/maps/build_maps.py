@@ -92,52 +92,19 @@ def field_01():
 
 # ---------------------------------------------------------------- 지하 던전
 def dungeon_01():
-    areas = [
-        rect((-8, -8), (8, 6), 'crypt', id='r0_entry'),
-        path([(0, -6), (0, -22)], 6, 'crypt', id='c1'),
-        circle((0, -33), 11, 'crypt', id='r1_hall'),
-        path([(-6, -40), (-24, -52)], 6, 'crypt', id='c2'),
-        rect((-38, -66), (-18, -48), 'crypt', id='r2_west'),
-        path([(6, -40), (24, -50)], 6, 'crypt', id='c3'),
-        circle((30, -58), 9, 'crypt', id='r3_east'),
-        path([(-28, -64), (-12, -84)], 6, 'crypt', id='c4'),
-        path([(28, -66), (12, -84)], 6, 'crypt', id='c5'),
-        rect((-16, -98), (16, -80), 'crypt', id='r4_hall'),
-        path([(0, -96), (0, -110)], 5, 'crypt', id='c6'),
-        circle((0, -115), 6, 'crypt', id='r5_rest'),
-        path([(0, -120), (0, -132)], 6, 'crypt', id='c7'),
-        circle((0, -150), 18, 'crypt', id='boss_room'),
-    ]
-    blocks = [
-        circle((-6, -30), 1.0, 'pillar', h=5), circle((6, -30), 1.0, 'pillar', h=5),
-        circle((-6, -38), 1.0, 'pillar', h=5), circle((6, -38), 1.0, 'pillar', h=5),
-        rect((-34, -56), (-31, -54), 'coffin', h=1.0), rect((-25, -56), (-22, -54), 'coffin', h=1.0),
-        rect((-34, -62), (-31, -60), 'coffin', h=1.0), rect((-25, -62), (-22, -60), 'coffin', h=1.0),
-        circle((30, -58), 2.0, 'bones', h=1.2),
-        circle((-10, -86), 1.0, 'pillar', h=5), circle((10, -86), 1.0, 'pillar', h=5),
-        circle((-10, -94), 1.0, 'pillar', h=5), circle((10, -94), 1.0, 'pillar', h=5),
-        circle((-10, -142), 1.2, 'pillar', h=6), circle((10, -142), 1.2, 'pillar', h=6),
-        circle((-10, -158), 1.2, 'pillar', h=6), circle((10, -158), 1.2, 'pillar', h=6),
-    ]
-    landmarks = [
-        dict(id='rest_brazier', look='brazier', at=[0, -115], r=1.2, h=1.6, name='쉼터 화로'),
-        dict(id='boss_altar', look='altar', at=[0, -164], r=2.5, h=2.0, name='심연 제단'),
-    ]
-    markers = [
-        dict(id='rest', type='rest', at=[0, -111], name='보스방 앞 쉼터'),
-        dict(id='boss_gate', type='gate', at=[0, -131], w=6, name='보스방 문'),
-        dict(id='boss', type='reward', reward='boss', at=[0, -152], name='보스'),
-    ]
-    zones = [
-        dict(id='d1', name='묘소 입구', areas=['r0_entry', 'c1', 'r1_hall']),
-        dict(id='d2', name='서쪽 납골실', areas=['c2', 'r2_west', 'c4']),
-        dict(id='d3', name='동쪽 뼈 무덤', areas=['c3', 'r3_east', 'c5']),
-        dict(id='d4', name='무너진 회랑', areas=['r4_hall', 'c6', 'r5_rest']),
-        dict(id='d5', name='심연 제단', areas=['c7', 'boss_room']),
-    ]
-    return dict(_note='지하 던전 1. build_maps.py로 만든 파일 — 직접 고치지 말고 스크립트를 고친다.',
-                id='dungeon_01', name='잊힌 지하 묘소', kind='dungeon', spawn=[0, 2],
-                areas=areas, blocks=blocks, landmarks=landmarks, markers=markers, zones=zones)
+    """던전은 판마다 게임이 짓는다(src/sim/map/dungeon_gen.gd). 여기에는 조리법만 둔다(지도 기준서 3-2)."""
+    return dict(_note='지하 던전 1 조리법. 모양은 DungeonGen이 판 시드로 짓는다 — build_maps.py로 만든 파일.',
+                id='dungeon_01', name='잊힌 지하 묘소', kind='dungeon',
+                generate=dict(
+                    cell=32, jitter=2.5, look='crypt', gap=3.0,
+                    main_rooms=[6, 7], branches=[2, 3], loops=[1, 2],
+                    room_r=[9.5, 12.5], hall_r=15.0, boss_r=17.5, branch_r=[7.0, 9.0], corridor_w=[4.5, 6.0],
+                    rewards=['elite_chest', 'rune_altar', 'named'],
+                    reward_names={'elite_chest': '정예 무리 · 상자', 'rune_altar': '룬 제단', 'named': '네임드'},
+                    names=dict(entry='묘소 입구', rest='보스방 앞 쉼터', boss='심연 제단', hall='무너진 대회랑',
+                               room=['서쪽 납골실', '뼈 무덤', '침수된 묘실', '기둥 묘실', '부서진 예배실', '무너진 회랑', '봉인된 묘실'],
+                               branch=['도굴꾼의 굴', '잊힌 제단', '무너진 곁방', '사제의 방']),
+                ))
 
 
 # ---------------------------------------------------------------- 시험용
@@ -248,6 +215,8 @@ def main():
         d = sys.argv[sys.argv.index('--preview') + 1]
         os.makedirs(d, exist_ok=True)
         for m in maps[:2]:
+            if 'generate' in m:
+                continue  # 던전 미리보기는 game/tests/dungeon_check.gd가 만든다
             preview(m, os.path.join(d, m['id'] + '.png'))
             print('미리보기', m['id'])
 

@@ -7,7 +7,7 @@ extends RefCounted
 ##
 ## 길 찾기: Godot 내장 AStarGrid2D(C++, 8방향, 점프 포인트 탐색) → 시야 검사로 당겨 펴기(string pulling).
 ## 시야: 격자 DDA(선이 지나는 칸을 빠짐없이 검사, 모서리를 스칠 때는 양옆 칸 모두 검사).
-## 같은 지도는 한 번만 굽고 재사용한다(_cache).
+## 같은 지도는 한 번만 굽고 재사용한다(_cache). 던전처럼 판마다 새로 짓는 지도는 MapDef가 바뀌므로 다시 굽는다.
 
 static var _cache: Dictionary = {}
 
@@ -24,11 +24,11 @@ var build_ms: int = 0
 
 static func for_map(m: MapDef, cell_size: float, clearance_m: float) -> NavGrid:
 	var key := "%s|%s|%s" % [m.id, cell_size, clearance_m]
-	if _cache.has(key):
-		return _cache[key]
+	if _cache.has(key) and int((_cache[key] as Array)[0]) == m.get_instance_id():
+		return (_cache[key] as Array)[1]
 	var g := NavGrid.new()
 	g.build(m, cell_size, clearance_m)
-	_cache[key] = g
+	_cache[key] = [m.get_instance_id(), g]   # 지도 id마다 가장 최근 것 하나만 둔다
 	return g
 
 

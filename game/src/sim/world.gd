@@ -21,6 +21,7 @@ var _exit_cool: float = 0.0
 
 func _init(game_data: GameData, seed_value: int, map_id: String = "") -> void:
 	data = game_data
+	data.set_map_seed(seed_value)   # 던전 모양도 판 시드를 따른다(같은 시드 = 같은 던전)
 	rng = Rng.new(seed_value)
 	dt = 1.0 / data.num("sim.hz")
 	player = Player.new(data)
