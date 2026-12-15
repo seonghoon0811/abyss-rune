@@ -47,13 +47,23 @@ func test_stride_matches_animation() -> void:
 
 
 func test_berserker_outfit() -> void:
+	# g1.3.16부터 주인공 조각(망토·방패·머리·어깨받이 …)은 한 덩어리로 합쳐져 이름 대신 재질로 확인한다
+	# (두건은 조립 때 지운다 — hero_assemble.assemble)
 	var h := _hero()
-	for n: String in ["Hero_Cloak", "Hero_Shield", "Hero_Head", "Male_Ranger_Acc_Pauldron", "Male_Ranger_Acc_Pauldron_Mirror"]:
-		check(h.find_child(n, true, false) is MeshInstance3D, "광전사 차림 %s 있음" % n)
-	check(h.find_child("Male_Ranger_Head_Hood", true, false) == null, "두건 없음(사냥꾼 실루엣)")
-	var cloak := h.find_child("Hero_Cloak", true, false) as MeshInstance3D
-	var mat := cloak.mesh.surface_get_material(0) as BaseMaterial3D
-	eq(mat.cull_mode, BaseMaterial3D.CULL_DISABLED, "망토는 양면")
+	var meshes := h.find_children("*", "MeshInstance3D", true, false).filter(
+		func(n: Node) -> bool: return (n as MeshInstance3D).skin != null or not String((n as MeshInstance3D).skeleton).is_empty())
+	var mats := {}
+	for n: Node in meshes:
+		var mi := n as MeshInstance3D
+		for i in mi.mesh.get_surface_count():
+			var m := mi.mesh.surface_get_material(i)
+			if m != null:
+				mats[m.resource_name] = m
+	for want: String in ["hero_cloak", "hero_wood", "hero_iron", "hero_face", "hero_outfit", "hero_hair"]:
+		check(mats.has(want), "광전사 차림 재질 %s 있음(망토·방패 나무·쇠·얼굴·옷·머리카락)" % want)
+	check(meshes.size() <= 2, "몸이 한 덩어리로 합쳐짐(그리기 호출 = 재질 수, %d덩어리)" % meshes.size())
+	if mats.has("hero_cloak"):
+		eq((mats["hero_cloak"] as BaseMaterial3D).cull_mode, BaseMaterial3D.CULL_DISABLED, "망토는 양면")
 	h.free()
 
 
