@@ -30,9 +30,20 @@ const MATS := {
 	"lamp_iron": {"color": Color(0.07, 0.07, 0.075), "metal": 0.6, "rough": 0.5},
 	"lamp_crystal": {"color": Color(0.22, 0.22, 0.24), "rough": 0.3},
 	"statue_stone": {"tex": "stone_floor", "uv": 0.7, "tint": Color(0.6, 0.6, 0.58), "sat": 0.25},
-	"tent_cloth": {"tex": "canvas", "uv": 0.9, "tint": Color(0.64, 0.62, 0.6), "sat": 0.25},
+	"tent_cloth": {"tex": "canvas", "uv": 0.9, "tint": Color(0.5, 0.38, 0.29), "sat": 0.6},   # 가죽 덧댄 천막(갈색)
 	"tent_inner": {"color": Color(0.045, 0.04, 0.036)},
 	"tent_rope": {"color": Color(0.3, 0.28, 0.25)},
+	# 잿불 야영지(tools/assets/camp_kit.py, g1.2.0)
+	"hide": {"tex": "canvas", "uv": 1.1, "tint": Color(0.55, 0.38, 0.27), "sat": 0.7},
+	"plank": {"tex": "plank", "uv": 0.55, "tint": Color(0.62, 0.55, 0.5), "sat": 0.5},
+	"water": {"color": Color(0.03, 0.035, 0.04), "rough": 0.12},
+	"flag_stone": {"tex": "stone_road", "uv": 0.22, "tint": Color(0.5, 0.49, 0.47), "sat": 0.3},
+	"grass_dry": {"color": Color(0.33, 0.31, 0.24)},
+	"grass_dead": {"color": Color(0.22, 0.21, 0.18)},
+	# 빛나는 재질(빛은 내지 않고 스스로 밝기만 — 불빛 수를 늘리지 않는다)
+	"rune_ember": {"color": Color(0.35, 0.16, 0.05), "emit": Color(1.0, 0.52, 0.18), "energy": 2.6},
+	"forge_coal": {"color": Color(0.3, 0.08, 0.02), "emit": Color(0.95, 0.3, 0.06), "energy": 1.5},
+	"window_glow": {"color": Color(0.3, 0.18, 0.08), "emit": Color(1.0, 0.66, 0.36), "energy": 1.6},
 }
 
 ## 사진 질감 모델의 채도(잿빛 세계 규칙: 이끼의 주황·노랑 기를 뺀다). 없는 모델은 그대로(상자·통·등불 등 사람이 만든 것).
@@ -46,27 +57,31 @@ const MODEL_SAT := {
 const TALL := ["dead_tree_a", "dead_tree_b", "dead_tree_c", "boulder_big", "rock_dark_a", "rock_dark_b",
 	"rock_moss_set", "rock_dark_a_lo", "rock_dark_b_lo", "rock_grey_lo",
 	"ruin_wall_tall", "ruin_wall_half", "ruin_wall_window", "ruin_corner", "ruin_tower", "rune_stone",
-	"statue_buried", "rune_lamp"]
+	"statue_buried", "rune_lamp", "rune_torch", "camp_lodge", "archive_hut", "smithy", "fort_wall", "palisade",
+	"camp_tent", "camp_well", "weapon_rack", "merchant_wagon"]
 
 ## 바닥 모양(look) → 질감 A, 질감 B(섞기), 크기(m), 색 보정, 섞는 양.
 ## 채도(sat)는 잿빛 세계 규칙에 맞춰 낮춘다(g1.1.4): 풀은 마른 회녹, 흙은 회갈, 돌은 회색.
 const GROUND := {
-	"grass": {"a": "ground_dirt", "b": "ground_moss", "sa": 3.2, "sb": 4.0, "ta": Color(0.74, 0.73, 0.7),
-		"tb": Color(0.6, 0.62, 0.56), "mix": 0.3, "macro": 0.3, "sat": 0.38},
-	"farm": {"a": "ground_farm", "b": "ground_dirt", "sa": 2.6, "sb": 3.2, "ta": Color(0.7, 0.68, 0.66),
-		"tb": Color(0.74, 0.72, 0.7), "mix": 0.3, "macro": 0.2, "sat": 0.3},
-	"stone": {"a": "stone_floor", "b": "ground_dirt", "sa": 3.4, "sb": 3.2, "ta": Color(0.72, 0.72, 0.74),
-		"tb": Color(0.74, 0.72, 0.7), "mix": 0.4, "macro": 0.22, "sat": 0.45},
-	"ash": {"a": "ground_dirt", "b": "ground_trail", "sa": 3.0, "sb": 3.6, "ta": Color(0.6, 0.58, 0.58),
-		"tb": Color(0.55, 0.53, 0.52), "mix": 0.35, "macro": 0.28, "sat": 0.22},
-	"trail": {"a": "ground_trail", "b": "ground_dirt", "sa": 3.0, "sb": 3.2, "ta": Color(0.68, 0.65, 0.62),
-		"tb": Color(0.74, 0.72, 0.7), "mix": 0.3, "macro": 0.2, "sat": 0.4},
-	"road": {"a": "stone_road", "b": "ground_dirt", "sa": 4.2, "sb": 3.2, "ta": Color(0.76, 0.75, 0.74),
-		"tb": Color(0.72, 0.7, 0.68), "mix": 0.32, "macro": 0.18, "sat": 0.45},
+	"grass": {"a": "ground_dirt", "b": "ground_moss", "sa": 3.2, "sb": 4.0, "ta": Color(0.533, 0.526, 0.504),
+		"tb": Color(0.432, 0.446, 0.403), "mix": 0.3, "macro": 0.3, "sat": 0.38},
+	"farm": {"a": "ground_farm", "b": "ground_dirt", "sa": 2.6, "sb": 3.2, "ta": Color(0.504, 0.49, 0.475),
+		"tb": Color(0.533, 0.518, 0.504), "mix": 0.3, "macro": 0.2, "sat": 0.3},
+	"stone": {"a": "stone_floor", "b": "ground_dirt", "sa": 3.4, "sb": 3.2, "ta": Color(0.518, 0.518, 0.533),
+		"tb": Color(0.533, 0.518, 0.504), "mix": 0.4, "macro": 0.22, "sat": 0.45},
+	"ash": {"a": "ground_dirt", "b": "ground_trail", "sa": 3.0, "sb": 3.6, "ta": Color(0.432, 0.418, 0.418),
+		"tb": Color(0.396, 0.382, 0.374), "mix": 0.35, "macro": 0.28, "sat": 0.22},
+	"trail": {"a": "ground_trail", "b": "ground_dirt", "sa": 3.0, "sb": 3.2, "ta": Color(0.49, 0.468, 0.446),
+		"tb": Color(0.533, 0.518, 0.504), "mix": 0.3, "macro": 0.2, "sat": 0.4},
+	"road": {"a": "stone_road", "b": "ground_dirt", "sa": 4.2, "sb": 3.2, "ta": Color(0.547, 0.54, 0.533),
+		"tb": Color(0.518, 0.504, 0.49), "mix": 0.32, "macro": 0.18, "sat": 0.45},
 	"crypt": {"a": "stone_floor", "b": "ground_dirt", "sa": 3.0, "sb": 3.0, "ta": Color(0.8, 0.82, 0.9),
 		"tb": Color(0.55, 0.55, 0.56), "mix": 0.2, "macro": 0.2, "sat": 0.6},
-	"outer": {"a": "ground_dirt", "b": "ground_moss", "sa": 3.2, "sb": 4.0, "ta": Color(0.58, 0.57, 0.55),
-		"tb": Color(0.48, 0.5, 0.45), "mix": 0.3, "macro": 0.3, "sat": 0.3},
+	# 야영지 마당: 밟아 다진 어두운 흙(사람 발길로 풀이 없음). 빛은 횃불·모닥불이 준다(g1.2.0)
+	"yard": {"a": "ground_dirt", "b": "ground_trail", "sa": 2.8, "sb": 3.4, "ta": Color(0.34, 0.32, 0.3),
+		"tb": Color(0.37, 0.34, 0.31), "mix": 0.45, "macro": 0.38, "sat": 0.4},
+	"outer": {"a": "ground_dirt", "b": "ground_moss", "sa": 3.2, "sb": 4.0, "ta": Color(0.32, 0.315, 0.305),
+		"tb": Color(0.27, 0.28, 0.255), "mix": 0.3, "macro": 0.3, "sat": 0.3},
 }
 
 ## 모델 색 보정(원본 사진 질감이 너무 밝거나 따뜻한 것을 어두운 세계에 맞춘다). 곱하는 색.
@@ -166,6 +181,10 @@ func named(mat_name: String) -> Material:
 		sm.metallic = float(d.get("metal", 0.0))
 		sm.roughness = float(d.get("rough", 0.95))
 		sm.metallic_specular = 0.3
+		if d.has("emit"):
+			sm.emission_enabled = true
+			sm.emission = d["emit"]
+			sm.emission_energy_multiplier = float(d.get("energy", 1.0))
 		m = sm
 	_named[mat_name] = m
 	return m

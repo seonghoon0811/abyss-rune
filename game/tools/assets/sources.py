@@ -20,6 +20,7 @@ REPOS = {
         "https://github.com/zuujis-cc0/polyhaven-textures-ground-and-terrain-2.git", "Poly Haven 질감 사본(CC0)"),
     "polyhaven-textures-stone-2": ("https://github.com/zuujis-cc0/polyhaven-textures-stone-2.git", "Poly Haven 질감 사본(CC0)"),
     "ambientcg-materials-bark": ("https://github.com/zuujis-cc0/ambientcg-materials-bark.git", "ambientCG 질감 사본(CC0)"),
+    "polyhaven-textures-wood-2": ("https://github.com/zuujis-cc0/polyhaven-textures-wood-2.git", "Poly Haven 질감 사본(CC0)"),
     "mesh2motion-assets": ("https://github.com/Mesh2Motion/mesh2motion-assets.git",
                            "Mesh2Motion 동작 모음(Quaternius 뼈대용 .blend, CC0) + Quaternius 옷 모음 무료판 사본"),
     "ubc-assets": ("https://github.com/NafisRayan/Animate-Rigged-Humanoid-No-Blender.git",
@@ -147,7 +148,11 @@ EDGE_MODELS = {
 RUINS = {"ruin_wall_tall": 1600, "ruin_wall_half": 1600, "ruin_wall_low": 1200, "ruin_wall_window": 1600,
          "ruin_corner": 2000, "ruin_tower": 4000, "rubble_a": 1400, "rubble_b": 1800, "ruin_beam": 400,
          "curb_stones": 600, "rune_stone": 1600, "conduit_frag": 2400, "rune_lamp": 1600,
-         "statue_buried": 4000, "palisade": 1800, "camp_gate": 3000, "camp_tent": 700}
+         "statue_buried": 4000, "palisade": 1800, "camp_gate": 3000, "camp_tent": 700,
+         # 잿불 야영지(camp_kit.py, g1.2.0)
+         "rune_torch": 1600, "camp_lodge": 6000, "archive_hut": 5000, "smithy": 4800, "merchant_wagon": 2600,
+         "camp_well": 2000, "fort_wall": 1700, "fort_wall_low": 1000, "weapon_rack": 500,
+         "log_bench": 300, "flagstones": 600, "grass_tuft": 120, "grass_short": 100}
 
 # 바닥·벽 질감(1k): 게임 안 이름 → (저장소, 폴더)
 TEXTURES = {
@@ -158,5 +163,6 @@ TEXTURES = {
     "stone_road": ("polyhaven-textures-stone-2", "grey_stone_path"),
     "stone_floor": ("polyhaven-textures-stone-2", "monastery_stone_floor"),
     "stone_wall": ("polyhaven-textures-stone-2", "mossy_stone_wall"),
+    "plank": ("polyhaven-textures-wood-2", "old_planks_02"),   # 야영지 판자 지붕·벽(삼면 투영)
 }
 BARK = ("ambientcg-materials-bark", "Bark001")

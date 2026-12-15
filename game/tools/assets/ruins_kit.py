@@ -50,6 +50,15 @@ MATS = {
     "tent_cloth": ((0.3, 0.28, 0.26), 0.0, 0.95),     # 야영지 천막 천(잿빛 거친 천)
     "tent_inner": ((0.05, 0.045, 0.04), 0.0, 1.0),    # 천막 안쪽(그늘진 천·깔개)
     "tent_rope": ((0.3, 0.28, 0.25), 0.0, 1.0),       # 밧줄
+    "hide": ((0.42, 0.29, 0.2), 0.0, 0.95),           # 무두질한 가죽(천막·덮개·풀무) #6a4a34
+    "plank": ((0.3, 0.24, 0.19), 0.0, 0.9),           # 켠 판자(지붕·윗벽·문) #4f3b2a
+    "rune_ember": ((1.0, 0.55, 0.2), 0.0, 0.5),       # 룬 횃불 기둥의 빛나는 홈(게임: 빛나는 재질)
+    "forge_coal": ((1.0, 0.35, 0.08), 0.0, 0.8),      # 달군 숯(게임: 빛나는 재질)
+    "window_glow": ((1.0, 0.7, 0.4), 0.0, 0.8),       # 창·문 안 촛불 빛(게임: 빛나는 재질)
+    "water": ((0.03, 0.035, 0.04), 0.0, 0.1),         # 고인 물
+    "flag_stone": ((0.34, 0.33, 0.31), 0.0, 0.9),     # 옛길 판석(돌 질감만, 줄눈 없음)
+    "grass_dry": ((0.36, 0.34, 0.27), 0.0, 1.0),      # 마른 풀(잿빛 노랑)
+    "grass_dead": ((0.25, 0.24, 0.21), 0.0, 1.0),     # 죽은 풀(짙은 잿빛)
 }
 M: dict = {}
 
@@ -729,7 +738,7 @@ def make_palisade(seed: int):
 def make_camp_gate(seed: int):
     """야영지 문(폭 약 6m, 높이 약 5m, 앞 = -y): 돌 기초 위 나무 망루 둘 + 위를 잇는 들보 + 안쪽으로 열린 판자 문 두 짝
     + 들보 가운데 매단 룬 등불 틀 + 문 양옆 횃불 받침(불꽃·빛은 게임이 붙인다: 받침 위치 (±1.45, -0.85, 2.55)).
-    망루 위 난간은 끝을 깎은 말뚝. 문 사이(폭 2.6m)는 열려 있지만 들어갈 수는 없다(야영지 안은 다음 단계)."""
+    망루 위 난간은 끝을 깎은 말뚝. 문 사이(폭 2.6m)로 야영지 안팎을 오간다(g1.2.0)."""
     rng = random.Random(seed)
     bm = bmesh.new()
     for side in (-1, 1):
@@ -791,10 +800,10 @@ def make_camp_gate(seed: int):
         f.material_index = 3
         f = bm.faces.new((mid[(k + 1) % 6], mid[k], bot))
         f.material_index = 3
-    # 판자 문 두 짝: 경첩(±1.3)에서 안쪽(+y)으로 70° 열림
+    # 판자 문 두 짝: 경첩(±1.3)에서 바깥(-y)으로 92° 활짝 열림(문 사이 폭 2.6m를 막지 않게)
     for side in (-1, 1):
         hinge = Vector((side * 1.3, 0.1, 0))
-        ang = side * math.radians(70)
+        ang = side * math.radians(92)
         rot = Matrix.Rotation(ang, 4, "Z")
         for k in range(6):
             w = 1.3 / 6
@@ -1011,37 +1020,37 @@ def make_statue(seed: int):
 # ------------------------------------------------------------------ 확인·내보내기
 
 def preview(objs: list, folder: str) -> None:
+    """조각마다 게임 카메라와 비슷한 비스듬한 위(앞 왼쪽 위)에서 한 장씩 그린다: <폴더>/<이름>.png."""
     os.makedirs(folder, exist_ok=True)
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"
     sc.cycles.samples = 16
-    sc.render.resolution_x, sc.render.resolution_y = 1500, 700
+    sc.render.resolution_x, sc.render.resolution_y = 900, 640
     w = bpy.data.worlds.new("W")
     sc.world = w
     w.use_nodes = True
     w.node_tree.nodes["Background"].inputs[0].default_value = (0.06, 0.06, 0.065, 1)
-    x = 0.0
-    for o in objs:
-        dims = _size(o)
-        o.location = (x + dims.x / 2, 0, 0)
-        x += dims.x + 2.0
-    cx = x / 2
     cam = bpy.data.objects.new("PCam", bpy.data.cameras.new("PCam"))
     sc.collection.objects.link(cam)
     sc.camera = cam
     cam.data.lens = 35
-    dist = max(x, 12.0)   # 조각 하나만 볼 때도 너무 붙지 않게
-    cam.location = (cx, -dist * 0.62, dist * 0.42)
-    cam.rotation_euler = (Vector((cx, 0, 1.5)) - cam.location).to_track_quat("-Z", "Y").to_euler()
-    for i, (loc, e) in enumerate((((cx - 20, -30, 30), 60000), ((cx + 30, 10, 20), 25000))):
+    for i, (loc, e) in enumerate((((-20, -30, 30), 60000), ((30, 10, 20), 25000))):
         lo = bpy.data.objects.new(f"PL{i}", bpy.data.lights.new(f"PL{i}", "POINT"))
         lo.data.energy = e
         lo.location = loc
         sc.collection.objects.link(lo)
-    sc.render.filepath = os.path.join(folder, "ruins.png")
-    bpy.ops.render.render(write_still=True)
     for o in objs:
-        o.location = (0, 0, 0)
+        for other in objs:
+            other.hide_render = other is not o
+        dims = _size(o)
+        r = max(dims.x, dims.y, dims.z * 1.4, 2.0)
+        ctr = Vector((0, 0, dims.z * 0.4))
+        cam.location = ctr + Vector((-0.55, -0.85, 0.75)).normalized() * r * 1.55
+        cam.rotation_euler = (ctr - cam.location).to_track_quat("-Z", "Y").to_euler()
+        sc.render.filepath = os.path.join(folder, o.name + ".png")
+        bpy.ops.render.render(write_still=True)
+    for o in objs:
+        o.hide_render = False
 
 
 def export(o, out_dir: str) -> None:
@@ -1086,6 +1095,9 @@ def main() -> None:
         "camp_gate": lambda: make_camp_gate(16),
         "camp_tent": lambda: make_tent(17),
     }
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # -I(격리)로 돌아 스크립트 폴더가 경로에 없다
+    import camp_kit  # 야영지 건물·시설(같은 재질 표·도구를 쓴다)
+    makers.update(camp_kit.makers(sys.modules[__name__]))
     only = [s for s in a.only.split(",") if s] or list(makers)
     made = [makers[k]() for k in only]
     for o in made:

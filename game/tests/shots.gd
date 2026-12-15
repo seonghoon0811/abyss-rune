@@ -34,8 +34,25 @@ func _run() -> void:
 	router.override_cmd = _cmd
 	await _frames(8)
 	await _shot("00_start")
+	# 야영지 안: 북쪽(숙소·대장간·우물) · 서쪽(기록실·모닥불) · 문 안쪽 · 문 밖에서 본 문
+	await _place(Vector2(-15, -16), Vector2(-15, -22))
+	await _shot("00b_camp_north")
+	await _place(Vector2(-20, -9), Vector2(-24, -12))
+	await _shot("00c_camp_west")
+	await _place(Vector2(-3.0, -12), Vector2(3, -12))
+	await _shot("00d_camp_gate_in")
+	await _place(Vector2(6.5, -12), Vector2(12, -12))
+	await _shot("00e_camp_gate_out")
+	# 담 밖 어둠(북서 구석에서 담 너머: 검은 안개·죽은 숲·밤짐승 눈)
+	await _place(Vector2(-27.5, -16.5), Vector2(-31, -20))
+	await _frames(30)
+	await _shot("00f_camp_dark_nw")
+	if _only.begins_with("00"):
+		quit()
+		return
 
 	# 우클릭 한 번으로 초소 들판을 가로질러 걷는 중
+	await _place(Vector2(6.5, -12), Vector2(12, -12))
 	await _walk_to(Vector2(40, -26), 40)
 	await _shot("01_meadow_walk")
 

@@ -4,7 +4,7 @@ extends SceneTree
 ##   xvfb-run -a -s "-screen 0 1600x900x24" godot --path game --rendering-driver opengl3 -s res://tests/perf.gd
 
 const MAIN_SCENE := "res://src/app/main.tscn"
-const SPOTS := [Vector2(14, -8), Vector2(40, -24), Vector2(66, -18), Vector2(90, -52), Vector2(146, -94)]
+const SPOTS := [Vector2(-10, -10), Vector2(14, -8), Vector2(40, -24), Vector2(66, -18), Vector2(90, -52), Vector2(146, -94)]
 
 
 func _initialize() -> void:
@@ -19,6 +19,10 @@ func _run() -> void:
 			MapView.dressing = false
 		if arg.contains("noedges"):
 			MapView.edges = false
+		if arg.contains("noscatter"):
+			MapView.scatter = false
+		if arg.contains("nodark"):
+			MapView.darkness = false
 	var main: Node = (load(MAIN_SCENE) as PackedScene).instantiate()
 	main.set("auto_graphics", false)
 	root.add_child(main)
@@ -35,6 +39,10 @@ func _run() -> void:
 			var wv: WorldView = main.get("view")
 			wv.graphics.level = lv
 			wv.apply_graphics()
+	if mode.contains("novignette"):
+		for n in root.find_children("*", "CanvasLayer", true, false):
+			if (n as CanvasLayer).layer == -1:
+				(n as CanvasLayer).visible = false
 	if mode.contains("nolights"):
 		for n in root.find_children("*", "OmniLight3D", true, false):
 			(n as OmniLight3D).visible = false
@@ -98,7 +106,10 @@ func _run() -> void:
 			(n as SkeletonModifier3D).active = false
 	print("mode=", mode)
 	var total := 0.0
-	for p: Vector2 in SPOTS:
+	var spots: Array = SPOTS
+	if mode.contains("camp"):
+		spots = [SPOTS[0]]   # 시작 화면(야영지)만
+	for p: Vector2 in spots:
 		world.player.place(p)
 		await _frames(5)
 		var t0 := Time.get_ticks_usec()
@@ -113,7 +124,7 @@ func _run() -> void:
 			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000,
 			Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0,
 			Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0])
-	print("평균 %.1f ms" % (total / SPOTS.size()))
+	print("평균 %.1f ms" % (total / spots.size()))
 	quit(0)
 
 

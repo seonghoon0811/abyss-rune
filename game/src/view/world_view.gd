@@ -29,6 +29,7 @@ func setup(w: World) -> void:
 	player_view.setup_character(world.player, true)
 	_add_lantern(player_view)
 	_build_target_marker()
+	_build_vignette()
 	apply_graphics()
 
 
@@ -183,10 +184,11 @@ func _rebuild_map() -> void:
 	_light_check = 0.0
 	var dungeon := world.map.kind == "dungeon"
 	# 필드: 해 없는 하늘의 흐린 잿빛 / 던전: 거의 어둠(불빛·랜턴이 주 광원)
-	_env.ambient_light_energy = 0.55 if not dungeon else 0.5
-	_env.fog_light_color = Color(0.06, 0.06, 0.075) if not dungeon else Color(0.015, 0.015, 0.02)
-	_env.fog_density = 0.008 if not dungeon else 0.012
-	_sky_light.light_energy = 0.7 if not dungeon else 0.25
+	# g1.2.0: 필드도 더 어둡게(아트 규칙 0-6 「불빛 밖은 어둠」) — 횃불·등불·내 등불 둘레가 밝은 웅덩이가 되게
+	_env.ambient_light_energy = 0.42 if not dungeon else 0.5
+	_env.fog_light_color = Color(0.03, 0.03, 0.04) if not dungeon else Color(0.015, 0.015, 0.02)
+	_env.fog_density = 0.01 if not dungeon else 0.012
+	_sky_light.light_energy = 0.5 if not dungeon else 0.25
 	_lantern.light_energy = 1.6 if not dungeon else 2.4
 
 
@@ -241,6 +243,20 @@ func _build_environment() -> void:
 	_sky_light.light_energy = 0.55
 	_sky_light.light_color = Color(0.68, 0.72, 0.86)
 	add_child(_sky_light)
+
+
+## 화면 가장자리 어둠(덮개 한 장). HUD(층 1)보다 밑, 3D 화면보다 위.
+func _build_vignette() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = -1
+	var rect := ColorRect.new()
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://src/view/shaders/vignette.gdshader")
+	rect.material = mat
+	layer.add_child(rect)
+	add_child(layer)
 
 
 ## 룬 방랑자의 등불: 어둠 속에서 내 둘레가 가장 잘 보이게(아트 규칙: 불빛 밖은 어둠).

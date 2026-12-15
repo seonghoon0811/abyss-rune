@@ -11,7 +11,7 @@ const LOOK_COL := {
 	# 잿빛 세계 규칙(g1.1.6): 바닥은 채도 낮은 회색 계열, 길만 조금 밝게 해 길 안내가 보이게
 	"road": Color(0.66, 0.62, 0.55), "trail": Color(0.52, 0.49, 0.45),
 	"grass": Color(0.33, 0.34, 0.31), "farm": Color(0.38, 0.36, 0.33),
-	"stone": Color(0.45, 0.45, 0.45), "ash": Color(0.3, 0.29, 0.29), "crypt": Color(0.42, 0.42, 0.46),
+	"stone": Color(0.45, 0.45, 0.45), "ash": Color(0.3, 0.29, 0.29), "yard": Color(0.28, 0.26, 0.24), "crypt": Color(0.42, 0.42, 0.46),
 }
 
 var world: World

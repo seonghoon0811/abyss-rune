@@ -12,6 +12,7 @@ extends Node3D
 ## look → 바닥 높이. 겹치는 바닥끼리 깜빡이지 않게 층을 나눈다.
 const LOOKS := {
 	"grass": 0.00, "farm": 0.004, "stone": 0.012, "ash": 0.002, "trail": 0.02, "road": 0.03, "crypt": 0.0,
+	"yard": 0.001,
 }
 const DIST_CELL := 2.0          ## 가장자리 거리장 칸 크기(m)
 const DIST_MAX := 18.0          ## 이 거리까지 꾸민다
@@ -22,14 +23,21 @@ const ROCKS_BIG := ["rock_dark_a", "rock_dark_b", "boulder_big"]
 const STYLES := ["rocks", "forest", "ruin", "cliff", "camp"]   ## 가장자리 꾸밈 방식(MapShape.edge), 번호 = 거리장 칸 값
 ## camp = 잿불 야영지 쪽: 경계는 말뚝 담(막힌 모양 "palisade")이 맡고, 바깥(야영지 안)은 랜드마크가 꾸민다
 const FIRE_SHADER := preload("res://src/view/shaders/fire.gdshader")
+const EYES_SHADER := preload("res://src/view/shaders/beast_eyes.gdshader")
+const MIST_SHADER := preload("res://src/view/shaders/dark_mist.gdshader")
 const LAMP_LIGHT := Color(1.0, 0.86, 0.62)              ## 룬 등불 빛(안전한 원)
 ## 땅에 붙은 낮은 것: 그림자를 그려도 거의 안 보여서 그림자 그리기에서 뺀다(그림자 비용 약 10%).
-const NO_SHADOW := ["rubble_a", "rubble_b", "curb_stones", "ruin_beam", "ruin_wall_low"]
+const NO_SHADOW := ["rubble_a", "rubble_b", "curb_stones", "ruin_beam", "ruin_wall_low", "flagstones", "grass_tuft",
+	"grass_short", "log_bench"]
 
 ## 큰길 길가 돌·소품을 놓나(측정용 스위치: tests/perf.gd --mode=noprops).
 static var dressing := true
 ## 가장자리 꾸밈을 놓나(측정용: --mode=noedges).
 static var edges := true
+## 땅 꾸밈(풀·잔돌)을 놓나(측정용: --mode=noscatter).
+static var scatter := true
+## 담 밖 안개·밤짐승 눈을 놓나(측정용: --mode=nodark).
+static var darkness := true
 
 var map: MapDef
 var nav: NavGrid
@@ -45,6 +53,8 @@ var _style := PackedByteArray()      ## 거리장 칸 → 가장 가까운 걷�
 var _taken: Dictionary = {}          ## 간격 지키기용 공간 해시: "무리|cx|cy" → PackedVector2Array
 var lamps: Dictionary = {}           ## 귀환 등불 id → 등불 노드
 var _inside := PackedByteArray()     ## 0.5m 칸: 걷는 모양(areas) 안이면 1 — map.inside_areas를 칸마다 부르지 않게(웹에서 느림)
+var _in_look := PackedByteArray()    ## 0.5m 칸: 그 칸 바닥 look 번호 + 1(_looks). 길(path)이 넓은 모양 위에 덮인다
+var _looks := PackedStringArray()
 var _in_origin := Vector2.ZERO
 var _in_w := 0
 var _in_h := 0
@@ -72,8 +82,10 @@ func build(m: MapDef, grid: NavGrid) -> void:
 	if dressing:
 		_build_roads()
 		_build_props()
+		_build_scatter()
 	_build_landmarks()
 	_build_markers()
+	_build_dark()
 	_flush_batches()
 
 
@@ -86,12 +98,37 @@ func _build_inside() -> void:
 	_in_h = ceili(box.size.y / IN_CELL)
 	_inside = PackedByteArray()
 	_inside.resize(_in_w * _in_h)
+	_in_look = PackedByteArray()
+	_in_look.resize(_in_w * _in_h)
+	_looks = PackedStringArray()
+	var order: Array[MapShape] = []
 	for a in map.areas:
+		if a.kind != MapShape.Kind.PATH:
+			order.append(a)
+	for a in map.areas:
+		if a.kind == MapShape.Kind.PATH:
+			order.append(a)
+	for a in order:
+		var li := _looks.find(a.look)
+		if li < 0:
+			_looks.append(a.look)
+			li = _looks.size() - 1
 		var sp := a.spans(_in_origin, IN_CELL, 0.5, _in_w, _in_h)
 		for k in range(0, sp.size(), 3):
 			var row := sp[k] * _in_w
 			for x in range(sp[k + 1], sp[k + 2] + 1):
 				_inside[row + x] = 1
+				_in_look[row + x] = li + 1
+
+
+## 점 p의 바닥 look(모양 밖이면 "").
+func _look_at(p: Vector2) -> String:
+	var x := floori((p.x - _in_origin.x) / IN_CELL)
+	var y := floori((p.y - _in_origin.y) / IN_CELL)
+	if x < 0 or y < 0 or x >= _in_w or y >= _in_h:
+		return ""
+	var v := _in_look[y * _in_w + x]
+	return _looks[v - 1] if v > 0 else ""
 
 
 ## 걷는 모양(areas) 안인가(0.5m 칸 근사, 화면 꾸밈용).
@@ -471,8 +508,13 @@ func _edge_rock(p: Vector2, low: bool) -> void:
 
 
 func _outer_piece(p: Vector2, d: float, style: String) -> void:
-	if style == "camp":
-		return
+	var camp := style == "camp"
+	if camp:
+		# 야영지 담 밖: 담(두께 1.2m)에서 조금 떨어져 성긴 죽은 숲(빈터 안 요새). 그 너머는 검은 안개가 덮어서
+		# 나무를 빽빽이 둘 필요가 없고 그림자도 안 보인다(그리기 비용 — 시작 화면이 가장 무거웠음)
+		if d < 4.2 or _vr.randf() < 0.45:
+			return
+		style = "forest"
 	var south := _occludes(p, 11.0)
 	var r := _vr.randf()
 	if south:
@@ -514,7 +556,7 @@ func _outer_piece(p: Vector2, d: float, style: String) -> void:
 	r -= wall_chance
 	if r < tree_chance:
 		var h := _vr.randf_range(5.0, 8.5)
-		_place_batch(TREES[_vr.randi() % TREES.size()], p, -1.0, h, _vr.randf_range(0, TAU), 0.0, d < 9.0)
+		_place_batch(TREES[_vr.randi() % TREES.size()], p, -1.0, h, _vr.randf_range(0, TAU), 0.0, d < 9.0 and not camp)
 	elif r < tree_chance + 0.16:
 		_place_batch(ROCKS_LO[_vr.randi() % ROCKS_LO.size()], p, _vr.randf_range(1.6, 3.4),
 			_vr.randf_range(1.0, 2.8), _vr.randf_range(0, TAU), -0.15)
@@ -638,8 +680,8 @@ func _block_node(b: MapShape) -> Node3D:
 		"rampart":
 			_ruin_run(b, h, 3.0, true)
 			return null
-		"palisade":
-			_palisade_run(b, h)
+		"palisade", "fort_wall", "fort_wall_low":
+			_wall_run(b, h, b.look)
 			return null
 		"prop", "marker":
 			return null   # 소품 자리(_build_props가 그림) · 표식 자리(쉼터 모닥불 — _build_markers가 그림)
@@ -699,8 +741,9 @@ func _ruin_run(b: MapShape, h: float, thick: float, rampart: bool) -> void:
 					-1.0, yaw + _vr.randf_range(-0.4, 0.4), -0.05)
 
 
-## 야영지 말뚝 담: 막힌 사각형의 긴 쪽을 따라 4m 칸(palisade)을 잇는다. 앞면(묶은 띠 쪽)은 걷는 곳을 본다.
-func _palisade_run(b: MapShape, h: float) -> void:
+## 야영지 담: 막힌 사각형의 긴 쪽을 따라 4m 칸(palisade · fort_wall · fort_wall_low)을 잇는다.
+## 앞면(묶은 띠 쪽)은 걷는 곳을 본다. 높은 담은 가림 처리(담 뒤 캐릭터 둘레가 옅어짐).
+func _wall_run(b: MapShape, h: float, model: String) -> void:
 	var size := b.rmax - b.rmin
 	var mid := (b.rmin + b.rmax) * 0.5
 	var a := Vector2(b.rmin.x, mid.y) if size.x >= size.y else Vector2(mid.x, b.rmin.y)
@@ -715,13 +758,13 @@ func _palisade_run(b: MapShape, h: float) -> void:
 	var yaw := atan2(nrm.x, nrm.y)   # 모델 앞(+z) → 지도 (sin yaw, cos yaw)
 	var n := maxi(1, roundi(length / 4.0))
 	var piece := length / float(n)
-	var bb := kit.aabb("palisade")
+	var bb := kit.aabb(model)
+	var occ := h >= 2.0
 	for k in n:
 		var at := a + dir * (piece * (float(k) + 0.5))
-		var sc := Vector3(piece / 4.0 * 1.03, h / bb.size.y * _vr.randf_range(0.9, 1.05), 1.0)
-		var xf := Transform3D(Basis(Vector3.UP, yaw + (PI if _vr.randf() < 0.0 else 0.0)) * Basis.from_scale(sc),
-			Vector3(at.x, -0.05, at.y))
-		_add_batch("palisade", xf, at, true, false)
+		var sc := Vector3(piece / bb.size.x * 1.03, h / bb.size.y * _vr.randf_range(0.92, 1.04), 1.0)
+		var xf := Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(sc), Vector3(at.x, -0.05, at.y))
+		_add_batch(model, xf, at, true, occ)
 
 
 # ------------------------------------------------------------------ 큰길·소품
@@ -730,8 +773,8 @@ func _palisade_run(b: MapShape, h: float) -> void:
 ## 다른 길(샛길·고리)과 겹치는 곳·꺾이는 마디 둘레는 비워 길이 이어져 보이게 한다.
 func _build_roads() -> void:
 	for a in map.areas:
-		if a.kind != MapShape.Kind.PATH:
-			continue
+		if a.kind != MapShape.Kind.PATH or a.id.begins_with("camp"):
+			continue   # 야영지 안 길은 다진 흙·판석만(길가 돌 줄은 담 밖 길에만)
 		var is_road := a.look == "road"
 		for i in a.pts.size() - 1:
 			var p0 := a.pts[i]
@@ -747,14 +790,60 @@ func _build_roads() -> void:
 					var q := c + nrm * side * (a.half_w + 0.05)
 					if _on_other_path(a, q):
 						continue
-					if is_road and _vr.randf() < 0.85:
-						_place_batch("curb_stones", q, 4.1, -1.0, yaw + _vr.randf_range(-0.05, 0.05), 0.0, false)
+					# 깨진 옛길 가장자리: 줄 세운 돌 대신 반쯤 묻힌 판석 무리를 들쭉날쭉(g1.2.0 — 검은 줄로 보였음)
+					if is_road and _vr.randf() < 0.55:
+						var f := q - nrm * side * _vr.randf_range(0.2, 0.9) + dir * _vr.randf_range(-1.0, 1.0)
+						_place_batch("flagstones", f, _vr.randf_range(1.8, 2.6), -1.0, yaw + _vr.randf_range(-0.35, 0.35),
+							-0.06, false)
 					# 흩어진 돌(길가 안팎)
 					if _vr.randf() < (0.55 if is_road else 0.35):
 						var r := q + nrm * side * _vr.randf_range(-1.2, 1.6) + dir * _vr.randf_range(-1.5, 1.5)
 						_place_batch(ROCKS_LO[_vr.randi() % ROCKS_LO.size()], r, _vr.randf_range(0.25, 0.6),
 							_vr.randf_range(0.12, 0.3), _vr.randf_range(0, TAU), -0.05, false)
 				t += 4.1
+
+
+## 땅 꾸밈(g1.2.0): 마른 풀 포기·작은 돌을 바닥 look별 밀도로 흩뿌린다(잡음으로 무리 지게). 묶음·그림자 없음.
+## 풀은 걷는 곳 가장자리(벽·바위 밑)에 더 많다 — 발길이 안 닿는 곳. 야영지 마당·길 가운데는 거의 없다.
+const SCATTER := {"grass": 0.85, "farm": 0.45, "ash": 0.4, "stone": 0.25, "trail": 0.18, "road": 0.08, "yard": 0.12}
+
+func _build_scatter() -> void:
+	if map.kind != "field" or not scatter:
+		return
+	var noise := FastNoiseLite.new()
+	noise.seed = hash(map.id) & 0xffff
+	noise.frequency = 0.06
+	var box := map.bounds
+	var step := 1.35
+	var y := box.position.y
+	while y < box.end.y:
+		var x := box.position.x
+		while x < box.end.x:
+			var p := Vector2(x + _vr.randf_range(-0.6, 0.6), y + _vr.randf_range(-0.6, 0.6))
+			x += step
+			var look := _look_at(p)
+			if look == "" or not nav.inside_raw(p):
+				continue
+			var edge := 0.0
+			for o: Vector2 in [Vector2(2.5, 0), Vector2(-2.5, 0), Vector2(0, 2.5), Vector2(0, -2.5)]:
+				if not nav.inside_raw(p + o):
+					edge = 1.0
+					break
+			var chance := float(SCATTER.get(look, 0.2)) * clampf(noise.get_noise_2dv(p) * 1.4 + 0.55, 0.0, 1.0)
+			chance = clampf(chance + edge * 0.35, 0.0, 0.95)
+			var r := _vr.randf()
+			if r < chance:
+				var tall := look in ["grass", "farm"] and _vr.randf() < 0.6
+				var m := "grass_tuft" if tall else "grass_short"
+				_place_batch(m, p, -1.0, _vr.randf_range(0.85, 1.5) * kit.aabb(m).size.y, _vr.randf_range(0, TAU), 0.0, false)
+				if tall and _vr.randf() < 0.5:   # 포기는 둘셋씩 모여 난다
+					var q := p + Vector2(_vr.randf_range(-0.5, 0.5), _vr.randf_range(-0.5, 0.5))
+					_place_batch("grass_short", q, -1.0, _vr.randf_range(0.8, 1.2) * kit.aabb("grass_short").size.y,
+						_vr.randf_range(0, TAU), 0.0, false)
+			elif r < chance + 0.05 and look != "yard":
+				_place_batch(ROCKS_LO[_vr.randi() % ROCKS_LO.size()], p, _vr.randf_range(0.18, 0.45),
+					_vr.randf_range(0.08, 0.2), _vr.randf_range(0, TAU), -0.04, false)
+		y += step
 
 
 func _on_other_path(own: MapShape, q: Vector2) -> bool:
@@ -778,10 +867,52 @@ func _build_props() -> void:
 			continue
 		var n := _model_node(model, at, w, -1.0 if w > 0.0 else kit.aabb(model).size.y, yaw, 0.0)
 		add_child(n)
+		if model in SHADOW_PROXY:
+			_shadow_proxy(n, model)
 		if pr.has("id"):
 			lamps[str(pr["id"])] = n   # 귀환 등불(규칙의 표식 type "lamp"와 같은 id)
 		if model == "rune_lamp" and bool(pr.get("lit", false)):
-			_light_lamp(n)
+			_light_lamp(n, not bool(pr.get("glow_only", false)))
+		_prop_light(model, pr, at, yaw)
+
+
+## 그림자 대역: 건물(1만 삼각형 안팎)은 그림자 그리기에 상자 하나(12 삼각형)를 대신 쓴다.
+## 해가 높아(62°) 그림자가 짧아서 모양 차이가 거의 안 보이고, 야영지 시작 화면 그리기 비용이 가장 컸던 그림자를 줄인다.
+## 값 = 모델 상자 대비 (가로, 높이, 앞뒤) 비율 — 맞배지붕은 위가 좁아서 높이를 낮춘다.
+const SHADOW_PROXY := {"camp_lodge": Vector3(0.96, 0.82, 0.92), "archive_hut": Vector3(0.94, 0.85, 0.92),
+	"smithy": Vector3(0.96, 0.9, 0.9), "merchant_wagon": Vector3(0.9, 0.85, 0.85)}
+
+func _shadow_proxy(n: Node3D, model: String) -> void:
+	for c: Node in n.find_children("*", "GeometryInstance3D", true, false):
+		(c as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var bb := kit.aabb(model)
+	var k: Vector3 = SHADOW_PROXY[model]
+	var box := MeshInstance3D.new()
+	box.mesh = _box(bb.size * k)
+	box.position = bb.get_center() - Vector3(0, bb.size.y * (1.0 - k.y) * 0.5, 0)
+	box.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	n.add_child(box)
+
+
+## 불을 품은 소품: 룬 횃불(야영지 한가운데 큰 불) · 모닥불 · 대장간 화덕. 불빛은 야영지 전체에 4개 이내로 둔다
+## (호환 렌더러는 불빛 하나마다 닿는 물체를 한 번 더 그린다 — 창·등불 통로는 빛나는 재질만).
+func _prop_light(model: String, pr: Dictionary, at: Vector2, yaw: float) -> void:
+	var root := Node3D.new()
+	root.position = _v3(at)
+	root.rotation.y = yaw
+	if model == "rune_torch" and bool(pr.get("fire", false)):
+		root.add_child(_flame(Vector3(0, 4.72, 0), 0.62, 1.6))
+		_light(root, Vector3(0, 6.4, 0), Color(1.0, 0.6, 0.3), 1.8, 13.0, true)
+	elif model == "fire_pit" and bool(pr.get("fire", false)):
+		root.add_child(_flame(Vector3(0, 0.05, 0), 0.42, 1.0))
+		_light(root, Vector3(0, 1.3, 0), Color(1.0, 0.58, 0.28), 1.7, 9.0, true)
+	elif model == "smithy" and bool(pr.get("forge", false)):
+		root.add_child(_flame(Vector3(-1.15, 0.88, -0.95), 0.3, 0.35))
+		_light(root, Vector3(-1.15, 1.4, -0.2), Color(1.0, 0.45, 0.15), 1.5, 7.0, true)
+	if root.get_child_count() > 0:
+		add_child(root)
+	else:
+		root.free()
 
 
 ## 귀환 등불 밝히기(규칙의 lamp_lit 소식 또는 지도를 다시 볼 때). 새로 만든 빛을 돌려준다(이미 켜졌으면 null).
@@ -797,7 +928,7 @@ func light_lamp(lamp_id: String, animate: bool) -> OmniLight3D:
 
 
 ## 룬 등불 켜기: 결정 면을 빛나게 하고 둘레에 작은 빛 원(안전한 원, 아트 규칙 0-6).
-func _light_lamp(n: Node3D) -> OmniLight3D:
+func _light_lamp(n: Node3D, with_light := true) -> OmniLight3D:
 	n.set_meta("lit", true)
 	for c: Node in n.find_children("*", "MeshInstance3D", true, false):
 		var mi := c as MeshInstance3D
@@ -805,6 +936,8 @@ func _light_lamp(n: Node3D) -> OmniLight3D:
 			var mat := mi.mesh.surface_get_material(i)
 			if mat != null and mat == kit.named("lamp_crystal"):
 				mi.set_surface_override_material(i, kit.lamp_lit())
+	if not with_light:
+		return null
 	var l := OmniLight3D.new()
 	l.position = Vector3(0, 2.9, 0)
 	l.light_color = LAMP_LIGHT
@@ -880,7 +1013,7 @@ func _build_landmarks() -> void:
 				pit.position.y += h * 0.6
 				root.add_child(pit)
 				root.add_child(_flame(Vector3(0, h * 0.6, 0), r2 * 0.7, h * 0.8))
-				_light(root, Vector3(0, h * 1.4, 0), Color(1.0, 0.55, 0.2), 2.4, maxf(r2 * 6.0, 9.0), true)
+				_light(root, Vector3(0, h * 1.4, 0), Color(1.0, 0.55, 0.2), 1.8, maxf(r2 * 6.0, 9.0), true)
 			"altar":
 				var r3 := float(lm.get("r", 2.0))
 				root.add_child(_mesh(_cyl(r3, r3 * 1.1, h * 0.5), kit.wall("floor", Color(0.55, 0.55, 0.62)), Vector3(0, h * 0.25, 0)))
@@ -890,8 +1023,8 @@ func _build_landmarks() -> void:
 				_light(root, Vector3(0, h + 1.0, 0), Color(0.55, 0.4, 1.0), 1.6, 12.0, false)
 
 
-## 잿불 야영지(바이블 3-2: 폐허 자재로 지은 요새 · 등불 통로): 열린 나무 망루 문 + 양옆 횃불 + 들보에 매단 룬 등불,
-## 문 너머(안)에는 천막·모닥불 빛만 보인다(안으로 들어가는 것은 다음 단계). yaw = 문 앞면이 보는 방향.
+## 잿불 야영지 문(바이블 3-2: 폐허 자재로 지은 요새): 열린 나무 망루 문 + 양옆 횃불 + 들보에 매단 룬 등불.
+## 야영지 안(룬 횃불·숙소·대장간 등)은 지도 데이터 props가 놓는다(build_maps.camp_props). yaw = 문 앞면이 보는 방향.
 ## 모델 좌표(Godot): 횃불 받침 (±1.45, 2.55, 0.85), 룬 등불 (0, 3.17, 0.55) — ruins_kit.make_camp_gate와 맞춘다.
 func _build_camp(root: Node3D, yaw: float) -> void:
 	var g := _model_node("camp_gate", Vector2.ZERO, -1.0, kit.aabb("camp_gate").size.y, yaw, 0.0)
@@ -905,30 +1038,79 @@ func _build_camp(root: Node3D, yaw: float) -> void:
 	for side: float in [-1.0, 1.0]:
 		var t := rot * Vector3(side * 1.45, 2.62, 0.85)
 		root.add_child(_flame(t, 0.13, 0.42))
-	_light(root, rot * Vector3(0, 2.7, 1.6), Color(1.0, 0.6, 0.3), 1.6, 10.0, true)
-	_light(root, rot * Vector3(0, 3.1, 0.6), LAMP_LIGHT, 0.9, 6.0, true)
-	# 문 너머: 천막 셋 + 모닥불 둘(빛만 새어 나온다)
-	for spec: Array in [[Vector3(-4.6, 0, -6.5), 0.4], [Vector3(3.8, 0, -8.5), -0.3], [Vector3(-1.2, 0, -12.5), 1.2],
-			[Vector3(6.5, 0, -14.0), 0.9]]:
-		var tp: Vector3 = rot * (spec[0] as Vector3)
-		var tent := _model_node("camp_tent", Vector2(tp.x, tp.z), -1.0, kit.aabb("camp_tent").size.y, yaw + float(spec[1]), 0.0)
-		root.add_child(tent)
-	for fp: Vector3 in [Vector3(-0.4, 0, -7.0), Vector3(-5.5, 0, -12.0)]:
-		var q := rot * fp
-		var pit := _model_node("fire_pit", Vector2(q.x, q.z), 1.6, -1.0, 0.0, 0.0)
-		root.add_child(pit)
-		root.add_child(_flame(q + Vector3(0, 0.05, 0), 0.4, 1.0))
-		_light(root, q + Vector3(0, 1.3, 0), Color(1.0, 0.58, 0.28), 1.7, 9.0, true)
-		# 모닥불 둘레 통나무 의자 둘
-		for k in 2:
-			var a := float(k) * 2.4 + fp.x
-			var lp := q + Vector3(cos(a), 0, sin(a)) * 1.5
-			root.add_child(_model_node("fallen_log", Vector2(lp.x, lp.z), 1.5, -1.0, a + PI * 0.5, 0.0))
-	# 천막 옆 짐(상자·통)
-	for spec: Array in [["crate", Vector3(-3.0, 0, -5.2), 0.9], ["barrel", Vector3(5.2, 0, -8.0), 0.65],
-			["crate", Vector3(4.9, 0, -9.3), 0.9], ["barrel", Vector3(-2.6, 0, -12.8), 0.65]]:
-		var bp: Vector3 = rot * (spec[1] as Vector3)
-		root.add_child(_model_node(str(spec[0]), Vector2(bp.x, bp.z), float(spec[2]), -1.0, yaw + bp.x, 0.0))
+	_light(root, rot * Vector3(0, 2.8, 1.2), Color(1.0, 0.6, 0.3), 1.6, 11.0, true)
+
+
+# ------------------------------------------------------------------ 어둠(담 밖 안개·밤짐승 눈)
+
+## 담 밖·숲 속 어둠(g1.2.0, 아트 규칙 0-6): 야영지 담(화면 위쪽 북·서) 밖에 낮게 깔린 검은 안개,
+## 숲 가장자리 어둠 속에 가끔 보였다 사라지는 밤짐승 눈. 불빛이 없는 곳만 — 빛 웅덩이와 대비.
+const EYES_MAX := 18
+
+func _build_dark() -> void:
+	if map.kind != "field" or not darkness:
+		return
+	var noise_tex := load("res://assets/textures/noise_rg.png") as Texture2D
+	var mist := ShaderMaterial.new()
+	mist.shader = MIST_SHADER
+	mist.set_shader_parameter("noise_rg", noise_tex)
+	for lm in map.landmarks:
+		if str(lm.get("look", "")) != "camp_gate":
+			continue
+		var yard: MapShape = null
+		for a in map.areas:
+			if a.id == "camp_yard":
+				yard = a
+		if yard == null:
+			continue
+		var bb := yard.bbox
+		# 북쪽 띠 · 서쪽 띠(카메라 반대쪽 = 화면 위). 남·동(카메라 쪽)은 비워 길을 가리지 않는다
+		for band: Rect2 in [Rect2(bb.position.x - 14.0, bb.position.y - 15.0, bb.size.x + 18.0, 13.0),
+				Rect2(bb.position.x - 15.0, bb.position.y - 6.0, 13.0, bb.size.y + 12.0)]:
+			var pm := PlaneMesh.new()
+			pm.size = band.size
+			var mi := MeshInstance3D.new()
+			mi.mesh = pm
+			mi.material_override = mist
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.position = Vector3(band.get_center().x, 0.7, band.get_center().y)
+			add_child(mi)
+	# 밤짐승 눈: 숲·야영지 밖 어둠(걷는 곳에서 5~13m, 카메라 반대쪽), 서로 12m 넘게 떨어뜨림
+	var eyes := ShaderMaterial.new()
+	eyes.shader = EYES_SHADER
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.42, 0.16)
+	var count := 0
+	var box := map.bounds.grow(DIST_MAX)
+	var tries := 0
+	while count < EYES_MAX and tries < 4000:
+		tries += 1
+		var p := Vector2(_vr.randf_range(box.position.x, box.end.x), _vr.randf_range(box.position.y, box.end.y))
+		var d := _dist_at(p)
+		if d < 5.0 or d > 13.0:
+			continue
+		var st := _style_at(p)
+		if not (st in ["forest", "camp"]) or _occludes(p, 14.0) or _near_light(p, 12.0):
+			continue
+		if not _claim("eyes", p, 12.0):
+			continue
+		var mi := MeshInstance3D.new()
+		mi.mesh = quad
+		mi.material_override = eyes
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.position = Vector3(p.x, _vr.randf_range(0.45, 1.1), p.y)
+		add_child(mi)
+		count += 1
+
+
+## p 둘레 r 안에 지도 불빛(횃불·모닥불·등불)이 있나.
+func _near_light(p: Vector2, r: float) -> bool:
+	for n in find_children("*", "OmniLight3D", true, false):
+		var l := n as OmniLight3D
+		var q := l.global_position if l.is_inside_tree() else (l.get_parent() as Node3D).position + l.position
+		if Vector2(q.x, q.z).distance_to(p) < r:
+			return true
+	return false
 
 
 # ------------------------------------------------------------------ 표식(입구·보상·쉼터)

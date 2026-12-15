@@ -32,6 +32,15 @@ def prop(m, at, yaw=45, **kw):
     return dict(m=m, at=[round(at[0], 2), round(at[1], 2)], yaw=yaw, **kw)
 
 
+def rot_rect(c, lx, lz, yaw, look='prop', h=3.0):
+    """모델 발자국(모델 좌표 x 범위 lx, 앞뒤 z 범위 lz)을 yaw(도)만큼 돌려 지도에 놓은 막힌 다각형.
+    화면(map_view)과 같은 회전: 모델 앞(+z) → 지도 (sin yaw, cos yaw)."""
+    a = math.radians(yaw); ca, sa = math.cos(a), math.sin(a)
+    pts = [(c[0] + x * ca + z * sa, c[1] - x * sa + z * ca) for x, z in
+           ((lx[0], lz[0]), (lx[1], lz[0]), (lx[1], lz[1]), (lx[0], lz[1]))]
+    return poly([(round(x, 2), round(y, 2)) for x, y in pts], look, h=h)
+
+
 def along(pts, s, off=0.0):
     """꺾은선 위 거리 s(m) 지점을 진행 방향 왼쪽(+)/오른쪽(-)으로 off만큼 민 점."""
     for i in range(len(pts) - 1):
@@ -45,6 +54,67 @@ def along(pts, s, off=0.0):
     return pts[-1]
 
 
+
+# ---------------------------------------------------------------- 잿불 야영지(field_01 서쪽 끝)
+# 담 안 마당 x -30.6..1, y -27.6..1.6. 카메라는 남동쪽에서 북서쪽을 본다 → 북·서쪽(화면 위)은 높은 것,
+# 남쪽(카메라 쪽)은 낮은 담. 한가운데 룬 횃불(바이블 3-2 「잿불」) → 동쪽 문까지 등불 통로.
+CAMP_TORCH = (-14.0, -12.0)
+CAMP_SPAWN = (-9.6, -9.8)
+CAMP_FIRE = (-19.5, -4.5)
+
+
+def camp_blocks():
+    """담(요새 담 = 돌 기초 + 말뚝, 남쪽은 낮은 담)과 건물 발자국. 건물 모양·크기는 camp_kit.py와 맞춘다."""
+    return [
+        rect((-31.2, -28.2), (1.6, -27.0), 'fort_wall', h=3.9),                    # 북
+        rect((-31.2, -28.2), (-30.0, 2.2), 'fort_wall', h=3.9),                     # 서
+        rect((-31.2, 1.0), (0.4, 2.2), 'fort_wall_low', h=1.75),                    # 남(카메라 쪽 낮게)
+        rect((0.4, -28.2), (1.6, -15.1), 'fort_wall', h=3.9),                       # 동(문 북쪽)
+        rect((0.4, -8.9), (1.6, 2.2), 'fort_wall', h=3.9),                          # 동(문 남쪽)
+        rect((0.0, -15.15), (1.8, -13.35), 'prop', h=5.0),                          # 문 망루 기초 둘
+        rect((0.0, -10.65), (1.8, -8.85), 'prop', h=5.0),
+        rot_rect((-13.5, -23.4), (-5.0, 5.0), (-2.6, 2.4), 0, h=4.4),              # 숙소(앞 = 남)
+        rot_rect((-26.6, -12.5), (-2.84, 2.84), (-2.4, 2.4), 90, h=3.1),           # 기록실(앞 = 동)
+        rot_rect((-24.6, -22.2), (-2.7, 2.7), (-2.2, 2.0), 40, h=4.3),             # 대장간(앞 = 남동)
+        rot_rect((-6.5, -2.6), (-3.1, 1.5), (-1.0, 1.0), 8, h=2.2),                # 행상 수레
+    ]
+
+
+def camp_props():
+    tx, ty = CAMP_TORCH
+    fx, fy = CAMP_FIRE
+    out = [
+        prop('rune_torch', CAMP_TORCH, 45, r=2.0, h=5.0, fire=True),
+        prop('camp_lodge', (-13.5, -23.4), 0),
+        prop('archive_hut', (-26.6, -12.5), 90),
+        prop('smithy', (-24.6, -22.2), 40, forge=True),
+        prop('merchant_wagon', (-6.5, -2.6), 8),
+        prop('camp_well', (-7.0, -19.0), 20, r=1.35, h=2.7),
+        prop('weapon_rack', (-20.2, -18.6), 30, r=0.7, h=2.6),
+        # 천막(가죽): 북동 구석 · 모닥불 뒤
+        prop('camp_tent', (-4.0, -22.8), -25, r=2.0, h=2.3),
+        prop('camp_tent', (-25.8, -3.6), 60, r=2.0, h=2.3),
+        # 모닥불 + 통나무 의자 셋(남서): 둘러앉은 자리
+        prop('fire_pit', CAMP_FIRE, 0, w=1.6, r=0.9, h=0.5, fire=True),
+        prop('log_bench', (fx - 1.95, fy - 0.2), 95, r=0.45, h=0.5),
+        prop('log_bench', (fx + 0.3, fy - 2.0), 5, r=0.45, h=0.5),
+        prop('log_bench', (fx + 1.75, fy + 1.1), 130, r=0.45, h=0.5),
+        # 등불 통로: 통로 양옆 룬 등불(빛 없이 결정만 밝힘 — 둘레는 횃불·문 횃불 빛이 덮는다)
+        prop('rune_lamp', (-5.2, -14.9), 45, r=0.5, h=3.0, lit=True, glow_only=True),
+        prop('rune_lamp', (-5.2, -9.1), 45, r=0.5, h=3.0, lit=True, glow_only=True),
+        # 짐: 수레 둘레 · 대장간 옆 · 숙소 문 옆 · 천막 옆
+        prop('crate', (-2.4, -2.2), 20, w=0.9, r=0.5, h=0.9), prop('barrel', (-2.6, -0.6), 0, w=0.7, r=0.4, h=1.0),
+        prop('barrel', (-10.6, -1.4), 0, w=0.7, r=0.4, h=1.0), prop('crate', (-11.2, -0.1), 60, w=0.9, r=0.5, h=0.9),
+        prop('barrel', (-21.4, -25.6), 0, w=0.7, r=0.4, h=1.0), prop('crate', (-28.4, -18.6), 15, w=1.0, r=0.6, h=1.0),
+        prop('crate', (-28.6, -20.0), 40, w=0.8, r=0.5, h=0.8),
+        prop('barrel', (-9.2, -20.6), 0, w=0.7, r=0.4, h=1.0), prop('crate', (-1.6, -25.6), 10, w=0.9, r=0.5, h=0.9),
+        prop('barrel', (-23.4, -1.0), 0, w=0.7, r=0.4, h=1.0),
+        prop('lantern', (-22.6, -2.0), 0, w=0.35),
+        # 담 구석 잔해
+        prop('rubble_a', (-29.0, -26.2), 30), prop('rubble_a', (-0.6, -26.4), 0), prop('rubble_a', (-29.2, 0.4), 70),
+    ]
+    return out
+
 # ---------------------------------------------------------------- 지상 필드
 def field_01():
     """잿빛 들판(세계관 바이블 1-6 '잿빛 평원 + 무너진 나라의 터', 그림 사양서 1장 지상 1스테이지).
@@ -55,7 +125,19 @@ def field_01():
             (104, -78), (126, -84), (146, -92), (160, -103)]
     areas = [
         # 열린 곳(구역 4개)
-        # 잿불 야영지 앞(서쪽 가장자리 띠): 가장자리 꾸밈을 '야영지'로 — 숲 대신 말뚝 담·문이 경계(바이블 3-2)
+        # 잿불 야영지(바이블 3-2 「폐허 자재로 지은 요새 · 등불 통로」, g1.2.0): 담 안 마당에서 시작해
+        # 룬 횃불 광장 → 등불 통로 → 동쪽 문 → 들판으로 걸어 나간다. 담 밖은 죽은 숲 + 어둠(edge 'camp').
+        poly([(-30.6, -24.6), (-27.6, -27.6), (1.0, -27.6), (1.0, 1.6), (-27.8, 1.6), (-30.6, -1.2)], 'yard',
+             id='camp_yard', edge='camp'),
+        circle(CAMP_TORCH, 6.6, 'stone', id='camp_plaza', edge='camp'),
+        path([(CAMP_TORCH[0] + 5.5, CAMP_TORCH[1]), (4.5, -12)], 4.2, 'road', id='camp_road', edge='camp'),
+        # 발길로 다져진 흙길: 광장 → 숙소 문 · 대장간 · 기록실 · 모닥불 · 수레
+        path([(-14.0, -17.5), (-13.0, -20.2)], 2.2, 'trail', id='camp_p_lodge', edge='camp'),
+        path([(-18.5, -16.0), (-22.6, -19.6)], 2.0, 'trail', id='camp_p_smithy', edge='camp'),
+        path([(-20.0, -12.2), (-23.6, -12.5)], 2.0, 'trail', id='camp_p_archive', edge='camp'),
+        path([(-17.6, -7.6), (-19.2, -5.6)], 2.0, 'trail', id='camp_p_fire', edge='camp'),
+        path([(-10.4, -8.0), (-7.4, -4.4)], 2.0, 'trail', id='camp_p_wagon', edge='camp'),
+        # 문 밖 앞마당(들판 서쪽 끝 띠)
         rect((2, -26), (8, -1), 'grass', id='camp_front', edge='camp'),
         poly([(2, -2), (40, -2), (47, -10), (45, -30), (32, -40), (12, -38), (2, -26)], 'grass', id='z1_meadow', edge='forest'),
         poly([(40, -3), (78, -3), (90, -14), (92, -34), (78, -46), (56, -42), (44, -30)], 'farm', id='z2_farm', edge='ruin'),
@@ -82,10 +164,7 @@ def field_01():
         circle((104, -117), 7.5, 'ash', id='b5_pocket', edge='cliff'),
     ]
     blocks = [
-        # 잿불 야영지 담(말뚝 담, 문 = 랜드마크 camp): 들판 서쪽 끝 x≈1, 북쪽 끝은 서쪽으로 꺾임.
-        # 남쪽(카메라 쪽)은 꺾지 않고 낮은 잔해로 끝낸다(화면을 가리지 않게)
-        rect((0.4, -25.5), (1.6, -15.2), 'palisade', h=3.2), rect((0.4, -8.8), (1.6, -1.0), 'palisade', h=3.0),
-        rect((-7.5, -26.1), (1.6, -24.9), 'palisade', h=3.2),
+    ] + camp_blocks() + [
         # 무너진 성벽(두께 3m): 성문(86~94)으로만 남북이 이어짐
         rect((64, -61.5), (86, -58.5), 'rampart', h=4.5),
         rect((94, -61.5), (120, -58.5), 'rampart', h=4.5),
@@ -113,16 +192,15 @@ def field_01():
         ruin([(2, -64), (2, -56.5)], 2.4), ruin([(150, -45.5), (158, -45.5)], 2.2),
     ]
     landmarks = [
-        # 시작 = 잿불 야영지 문 앞(바이블 3-2, 대조표 F-6). 문은 열려 있지만 안은 다음 단계라 막아 둔다
-        dict(id='camp', look='camp_gate', at=[0.9, -12], size=[2.6, 6.4], h=5, yaw=90, name='잿불 야영지'),
+        # 잿불 야영지 문(열림): 망루 두 기초만 막힌다(camp_blocks). 시작은 담 안 룬 횃불 옆
+        dict(id='camp', look='camp_gate', at=[0.9, -12], size=[2.6, 6.4], h=5, yaw=90, solid=False, name='잿불 야영지'),
         dict(id='tower', look='tower', at=[38, -8], r=3.4, h=8, name='무너진 감시탑'),
         dict(id='farmhouse', look='ruin_house', at=[66, -12], size=[11, 7], h=3.6, solid=False, name='버려진 농가'),
         dict(id='gate', look='gate', at=[90, -60], size=[8, 3], h=7, solid=False, name='성벽 문'),
         dict(id='brazier', look='brazier', at=[146, -102], r=3.5, h=4.5, name='거대 화로'),
     ]
     props = [
-        # z1: 시작 자리 옆 반쯤 묻힌 수호 석상 · 초소 잔해 · 꺼진 룬 비석
-        prop('statue_buried', (8.5, -20), 40, r=1.0, h=2.6),
+        # 문 밖: 짐 몇 개 · 초소 잔해 · 꺼진 룬 비석
         prop('barrel', (3.2, -16.6), 0, w=0.7), prop('crate', (3.1, -7.6), 25, w=0.9), prop('rubble_a', (2.6, -0.4), 0),
         prop('rubble_a', (41.5, -12.8), 20), prop('rubble_b', (35.5, -3.4), 0), prop('ruin_beam', (33.5, -14.2), 70),
         prop('rubble_b', (14.5, -28), 90), prop('ruin_beam', (15.5, -26.5), 35), prop('rubble_a', (22.5, -32.5), 0),
@@ -173,6 +251,7 @@ def field_01():
     for lid, at, name in lamp_spots:
         props.append(prop('rune_lamp', at, 45, r=0.5, h=3.0, lit=False, id=lid))
         lamps.append(dict(id=lid, type='lamp', at=list(at), r=2.8, name=name))
+    props += camp_props()
     markers = [
         dict(id='entrance', type='exit', to='dungeon_01', at=[166, -108], r=2.2, name='잊힌 지하 묘소'),
         dict(id='b1', type='reward', reward='elite_chest', at=[8, -60], name='정예 무리 · 상자'),
@@ -182,14 +261,15 @@ def field_01():
         dict(id='b5', type='reward', reward='rune_altar', at=[104, -117], name='룬 제단'),
     ] + lamps
     zones = [
-        dict(id='z0', name='잿불 야영지', areas=['camp_front']),
+        dict(id='z0', name='잿불 야영지', areas=['camp_yard', 'camp_plaza', 'camp_road', 'camp_front', 'camp_p_lodge',
+                                             'camp_p_smithy', 'camp_p_archive', 'camp_p_fire', 'camp_p_wagon']),
         dict(id='z1', name='무너진 초소', areas=['z1_meadow', 'b1_path', 'b1_pocket', 'loop_west']),
         dict(id='z2', name='버려진 농가', areas=['z2_farm', 'b2_path', 'b2_pocket', 'loop_east', 'b4_path', 'b4_pocket']),
         dict(id='z3', name='무너진 성벽', areas=['z3_court', 'z3_north', 'b3_path', 'b3_pocket']),
         dict(id='z4', name='거대 화로 고원', areas=['z4_plateau', 'b5_path', 'b5_pocket']),
     ]
     return dict(_note='지상 필드 1. build_maps.py로 만든 파일 — 직접 고치지 말고 스크립트를 고친다.',
-                id='field_01', name='잿빛 들판', kind='field', spawn=[5.6, -12],
+                id='field_01', name='잿빛 들판', kind='field', spawn=list(CAMP_SPAWN),
                 areas=areas, blocks=blocks, landmarks=landmarks, markers=markers, zones=zones, props=props)
 
 
@@ -257,7 +337,7 @@ def landmark_block(lm):
 
 
 LOOK = {'grass': (58, 62, 44), 'farm': (78, 64, 44), 'stone': (88, 86, 82), 'ash': (72, 66, 64),
-        'road': (150, 126, 90), 'trail': (112, 98, 72), 'crypt': (80, 80, 88)}
+        'road': (150, 126, 90), 'trail': (112, 98, 72), 'crypt': (80, 80, 88), 'yard': (70, 62, 54)}
 
 
 def preview(m, path_png, scale=4):
