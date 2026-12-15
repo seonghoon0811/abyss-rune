@@ -52,14 +52,15 @@ const MATS := {
 const MODEL_SAT := {
 	"rock_dark_a": 0.4, "rock_dark_b": 0.4, "rock_grey": 0.4, "rock_moss_set": 0.45, "boulder_big": 0.4,
 	"rock_dark_a_lo": 0.4, "rock_dark_b_lo": 0.4, "rock_grey_lo": 0.4, "stump": 0.5, "fallen_log": 0.5,
-	"dead_tree_a": 0.6, "dead_tree_b": 0.6, "dead_tree_c": 0.6,
+	"dead_tree_a": 0.45, "dead_tree_b": 0.45, "dead_tree_c": 0.45,
+	"dead_pine_a": 0.4, "dead_pine_b": 0.4, "dead_pine_c": 0.4,
 }
 
 ## 플레이어를 가릴 만큼 큰 모델 → 가림 처리 재질을 쓸 수 있다(배치할 때 occ = true).
-const TALL := ["dead_tree_a", "dead_tree_b", "dead_tree_c", "boulder_big", "rock_dark_a", "rock_dark_b",
+const TALL := ["dead_tree_a", "dead_tree_b", "dead_tree_c", "dead_pine_a", "dead_pine_b", "dead_pine_c", "boulder_big", "rock_dark_a", "rock_dark_b",
 	"rock_moss_set", "rock_dark_a_lo", "rock_dark_b_lo", "rock_grey_lo",
 	"ruin_wall_tall", "ruin_wall_half", "ruin_wall_window", "ruin_corner", "ruin_tower", "rune_stone",
-	"statue_buried", "rune_lamp", "rune_torch", "camp_lodge", "archive_hut", "smithy", "fort_wall", "palisade",
+	"statue_buried", "rune_lamp", "camp_lodge", "archive_hut", "smithy", "fort_wall", "palisade",
 	"camp_tent", "camp_well", "weapon_rack", "merchant_wagon"]
 
 ## 바닥 모양(look) → 질감 A, 질감 B(섞기), 크기(m), 색 보정, 섞는 양.
@@ -91,9 +92,11 @@ const TINT := {
 	"rock_dark_a": Color(0.8, 0.8, 0.82), "rock_dark_b": Color(0.75, 0.74, 0.76),
 	"rock_moss_set": Color(0.55, 0.55, 0.52), "rock_grey": Color(0.42, 0.42, 0.44),
 	"boulder_big": Color(0.62, 0.6, 0.6), "stump": Color(0.6, 0.58, 0.56), "fallen_log": Color(0.55, 0.53, 0.52),
-	"dead_tree_a": Color(0.42, 0.4, 0.4), "dead_tree_b": Color(0.42, 0.4, 0.4), "dead_tree_c": Color(0.42, 0.4, 0.4),
+	"dead_tree_a": Color(0.6, 0.58, 0.56), "dead_tree_b": Color(0.6, 0.58, 0.56), "dead_tree_c": Color(0.6, 0.58, 0.56),
+	"dead_pine_a": Color(0.42, 0.41, 0.4), "dead_pine_b": Color(0.42, 0.41, 0.4), "dead_pine_c": Color(0.42, 0.41, 0.4),
 	"rock_dark_a_lo": Color(0.8, 0.8, 0.82), "rock_dark_b_lo": Color(0.75, 0.74, 0.76), "rock_grey_lo": Color(0.42, 0.42, 0.44),
 	"chest": Color(0.75, 0.7, 0.66), "barrel": Color(0.7, 0.66, 0.62), "crate": Color(0.7, 0.66, 0.62),
+	"fire_pit": Color(0.5, 0.47, 0.45),   # 사진 질감 속 흰 재가 불빛 바로 아래서 하얗게 뜨므로 그을린 돌로
 }
 
 ## 가림 처리 재질을 쓰나(측정용 스위치: tests/perf.gd --mode=noocc).

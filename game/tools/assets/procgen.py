@@ -139,52 +139,109 @@ def _bend(rng: random.Random, d: np.ndarray, amount: float, lift: float) -> np.n
     return n / np.linalg.norm(n)
 
 
-def _branch(b: Builder, rng: random.Random, start, d, length, r0, depth, sides):
-    segs = max(3, int(length / 0.45))
+def _branch(b: Builder, rng: random.Random, start, d, length, r0, depth, sides, max_depth: int = 2):
+    """마른 나무 가지(g1.2.2 다시 만듦 — 성훈 님 "주변 나무 어색": 가늘고 검은 가시가 수없이 뻗은 모양이었다).
+    참고작(디아블로4 스코스글렌·POE2 숲)의 죽은 나무 = 굵은 줄기가 두세 번 갈라지고 끝이 뭉툭하게 부러진 모양 →
+    갈래는 2단까지, 가장 가는 가지도 반지름 4cm 이상, 끝은 뾰족하지 않고 잘린 듯(r_end 45%)."""
+    segs = max(3, int(length / 0.4))
     pts = [np.asarray(start, dtype=np.float64)]
     radii = [r0]
     cur = np.asarray(d, dtype=np.float64)
-    r_end = r0 * (0.18 if depth == 0 else 0.35)
+    r_end = max(r0 * (0.32 if depth == 0 else 0.45), 0.035)
     for k in range(1, segs + 1):
-        cur = _bend(rng, cur, 0.32 if depth else 0.12, 0.05 if depth < 2 else -0.04)
+        cur = _bend(rng, cur, 0.22 if depth else 0.08, 0.06 if depth < 2 else -0.02)
         pts.append(pts[-1] + cur * (length / segs))
         t = k / segs
-        radii.append(r0 + (r_end - r0) * t ** 0.8)
+        radii.append(r0 + (r_end - r0) * t ** 0.9)
     _tube(b, "bark", pts, radii, sides, rng.random(), cap=True)
-    if depth >= 3 or r0 < 0.03:
+    if depth >= max_depth or r0 < 0.06:
         return
-    kids = rng.randint(2, 3) if depth else rng.randint(3, 5)
+    kids = rng.randint(2, 3) if depth else rng.randint(3, 4)
     for c in range(kids):
-        t = rng.uniform(0.35, 0.92) if depth else rng.uniform(0.45, 0.9)
+        t = rng.uniform(0.4, 0.88) if depth else rng.uniform(0.5, 0.86)
         k = min(len(pts) - 2, int(t * segs))
         base = pts[k]
-        rad = radii[k] * rng.uniform(0.55, 0.72)
+        rad = max(radii[k] * rng.uniform(0.55, 0.7), 0.045)
         axis = pts[k + 1] - pts[k]
         axis /= np.linalg.norm(axis)
         side, up = _frame(axis, None)
         ang = rng.uniform(0, 2 * math.pi) + c * 2.1
         out = side * math.cos(ang) + up * math.sin(ang)
-        tilt = math.radians(rng.uniform(30, 62))
+        tilt = math.radians(rng.uniform(28, 55))
         nd = axis * math.cos(tilt) + out * math.sin(tilt)
         nd = nd / np.linalg.norm(nd)
-        _branch(b, rng, base, nd, length * rng.uniform(0.45, 0.65), rad, depth + 1, max(4, sides - 1))
+        _branch(b, rng, base, nd, length * rng.uniform(0.5, 0.7), rad, depth + 1, max(5, sides - 1), max_depth)
+
+
+def _roots(b: Builder, rng: random.Random, trunk_r: float, n: int = 5) -> None:
+    """뿌리 그루: 밑동에서 바깥·아래로 굵게 뻗어 땅에 박힌다(나무가 땅에 서 있게)."""
+    for k in range(n):
+        ang = k * math.tau / n + rng.uniform(-0.35, 0.35)
+        d = np.array([math.cos(ang), 0.0, math.sin(ang)])
+        ln = rng.uniform(0.7, 1.2)
+        pts = [np.array([0.0, 0.45, 0.0]), d * ln * 0.45 + np.array([0, 0.12, 0]), d * ln + np.array([0, -0.12, 0])]
+        _tube(b, "bark", pts, [trunk_r * 0.75, trunk_r * 0.42, trunk_r * 0.18], 6, 0.0, cap=True)
 
 
 def dead_tree(path: str, seed: int, bark: dict[str, str], height: float = 6.0) -> int:
+    """죽은 활엽수(키 5.5~8m): 비스듬히 휜 굵은 줄기 → 굵은 가지 3~4 → 한 번 더 갈라짐, 끝은 부러진 듯 뭉툭.
+    껍질은 비바람에 바랜 잿빛(게임이 색을 낮춰 입힘)."""
     rng = random.Random(seed)
     b = Builder()
     b.material("bark", {"color": (0.62, 0.6, 0.58), "rough": 1.0, "metal": 0.0, "diff": "bark_diff", "nor": "bark_nor",
                         "arm": "bark_arm"})
-    lean = np.array([rng.uniform(-0.15, 0.15), 1.0, rng.uniform(-0.15, 0.15)])
-    trunk_r = 0.24 + height * 0.018
-    _branch(b, rng, (0, -0.15, 0), lean / np.linalg.norm(lean), height * 0.62, trunk_r, 0, 8)
-    # 뿌리 그루: 밑동에서 바깥·아래로 짧게
-    for k in range(4):
-        ang = k * math.pi / 2 + rng.uniform(-0.4, 0.4)
-        d = np.array([math.cos(ang), -0.35, math.sin(ang)])
-        pts = [np.array([0.0, 0.35, 0.0]), np.array([0, 0.35, 0]) + d * 0.5, np.array([0, 0.35, 0]) + d * 1.0]
-        pts[2][1] = -0.12
-        _tube(b, "bark", pts, [trunk_r * 0.7, trunk_r * 0.45, trunk_r * 0.2], 5, 0.0, cap=True)
+    lean = np.array([rng.uniform(-0.22, 0.22), 1.0, rng.uniform(-0.22, 0.22)])
+    trunk_r = 0.26 + height * 0.022
+    _branch(b, rng, (0, -0.15, 0), lean / np.linalg.norm(lean), height * 0.6, trunk_r, 0, 9)
+    _roots(b, rng, trunk_r)
+    b.write(path, {"bark_diff": bark["diff"], "bark_nor": bark["nor"], "bark_arm": bark["arm"]})
+    return b.tris()
+
+
+def dead_pine(path: str, seed: int, bark: dict[str, str], height: float = 9.0) -> int:
+    """죽은 침엽수(키 8~11m, g1.2.2): 곧은 줄기가 위로 갈수록 가늘어지다 꼭대기가 부러졌고, 마디마다 가지 4~6개가
+    바퀴살처럼 아래로 처져 뻗는다(아래 가지는 길고 위로 갈수록 짧다). 숲 가장자리를 빽빽하게 메우는 나무 —
+    위에서 보면 바퀴살 무늬가 겹쳐 '못 들어가는 숲'으로 읽힌다(성훈 님 16:58 「나무들이 모여 있어서 못 가게」)."""
+    rng = random.Random(seed)
+    b = Builder()
+    b.material("bark", {"color": (0.62, 0.6, 0.58), "rough": 1.0, "metal": 0.0, "diff": "bark_diff", "nor": "bark_nor",
+                        "arm": "bark_arm"})
+    top = height * rng.uniform(0.82, 0.95)          # 부러진 꼭대기
+    lean = np.array([rng.uniform(-0.04, 0.04), 1.0, rng.uniform(-0.04, 0.04)])
+    lean /= np.linalg.norm(lean)
+    n = 12
+    pts = [np.array([0.0, -0.15, 0.0]) + lean * (top + 0.15) * k / n for k in range(n + 1)]
+    r0 = 0.2 + height * 0.012
+    radii = [r0 * (1 - 0.82 * (k / n) ** 1.1) for k in range(n + 1)]
+    _tube(b, "bark", pts, radii, 8, rng.random(), cap=True)
+    _roots(b, rng, r0, 4)
+    y = rng.uniform(1.6, 2.2)
+    while y < top - 0.4:
+        f = y / height
+        count = rng.randint(4, 6)
+        off = rng.uniform(0, math.tau)
+        for c in range(count):
+            if rng.random() < 0.22:       # 떨어져 나간 가지
+                continue
+            ang = off + c * math.tau / count + rng.uniform(-0.3, 0.3)
+            out = np.array([math.cos(ang), 0.0, math.sin(ang)])
+            ln = (1.0 - f) * height * 0.26 + 0.35
+            ln *= rng.uniform(0.6, 1.0) if rng.random() < 0.7 else rng.uniform(0.25, 0.45)   # 부러진 가지
+            droop = math.radians(rng.uniform(8, 28)) + f * 0.2
+            d = out * math.cos(droop) - np.array([0, math.sin(droop), 0])
+            base = lean * y + np.array([0, -0.15, 0])
+            mid = base + d * ln * 0.5 + np.array([0, -ln * 0.05, 0])
+            tip = base + d * ln + np.array([0, -ln * 0.18, 0])
+            rb = max(0.035, r0 * (1 - f) * 0.32)
+            _tube(b, "bark", [base, mid, tip], [rb, rb * 0.7, rb * 0.45], 4, rng.random(), cap=True)
+            if ln > 1.0 and rng.random() < 0.6:    # 곁가지 하나
+                s = base + d * ln * 0.55
+                side = np.cross(d, np.array([0, 1.0, 0]))
+                side /= max(np.linalg.norm(side), 1e-6)
+                sd = d * 0.6 + side * rng.choice((-0.8, 0.8))
+                sd /= np.linalg.norm(sd)
+                _tube(b, "bark", [s, s + sd * ln * 0.3 + np.array([0, -0.1, 0])], [rb * 0.55, rb * 0.35], 4, 0.0, cap=True)
+        y += rng.uniform(0.45, 0.65)
     b.write(path, {"bark_diff": bark["diff"], "bark_nor": bark["nor"], "bark_arm": bark["arm"]})
     return b.tris()
 

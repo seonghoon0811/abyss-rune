@@ -19,6 +19,7 @@ const DIST_MAX := 18.0          ## 이 거리까지 꾸민다
 const OCC_REACH := 8.0          ## 걷는 곳에서 이 거리 안의 키 큰 것만 플레이어를 가릴 수 있다(가림 처리 재질)
 const ROCKS_LO := ["rock_dark_a_lo", "rock_dark_b_lo", "rock_grey_lo"]
 const TREES := ["dead_tree_a", "dead_tree_b", "dead_tree_c"]
+const PINES := ["dead_pine_a", "dead_pine_b", "dead_pine_c"]   ## 숲 가장자리를 빽빽하게 메우는 죽은 침엽수(g1.2.2)
 const ROCKS_BIG := ["rock_dark_a", "rock_dark_b", "boulder_big"]
 const STYLES := ["rocks", "forest", "ruin", "cliff", "camp"]   ## 가장자리 꾸밈 방식(MapShape.edge), 번호 = 거리장 칸 값
 ## camp = 잿불 야영지 쪽: 경계는 말뚝 담(막힌 모양 "palisade")이 맡고, 바깥(야영지 안)은 랜드마크가 꾸민다
@@ -557,8 +558,11 @@ func _outer_piece(p: Vector2, d: float, style: String) -> void:
 		return
 	r -= wall_chance
 	if r < tree_chance:
-		var h := _vr.randf_range(5.0, 8.5)
-		_place_batch(TREES[_vr.randi() % TREES.size()], p, -1.0, h, _vr.randf_range(0, TAU), 0.0, d < 9.0 and not camp)
+		# 숲(가장자리·야영지 담 밖)은 키 큰 죽은 침엽수가 대부분(빽빽한 숲 = 못 들어감), 사이사이 마른 활엽수
+		var pine := (style == "forest" or camp) and _vr.randf() < 0.68
+		var h := _vr.randf_range(7.5, 11.0) if pine else _vr.randf_range(5.0, 8.0)
+		var list: Array = PINES if pine else TREES
+		_place_batch(list[_vr.randi() % list.size()], p, -1.0, h, _vr.randf_range(0, TAU), 0.0, d < 9.0 and not camp)
 	elif r < tree_chance + 0.16:
 		_place_batch(ROCKS_LO[_vr.randi() % ROCKS_LO.size()], p, _vr.randf_range(1.6, 3.4),
 			_vr.randf_range(1.0, 2.8), _vr.randf_range(0, TAU), -0.15)

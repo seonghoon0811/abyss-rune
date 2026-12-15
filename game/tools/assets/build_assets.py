@@ -443,6 +443,10 @@ def build_procgen(_cache: str) -> None:
         path = os.path.join(OUT, "env", f"dead_tree_{'abc'[i]}.glb")
         tris = procgen.dead_tree(path, seed, bark, height=5.5 + i * 1.2)
         print(f"마른 나무 {'abc'[i]} · {tris} 삼각형 · {os.path.getsize(path) / 1e6:.2f} MB")
+    for i, seed in enumerate((51, 67, 83)):
+        path = os.path.join(OUT, "env", f"dead_pine_{'abc'[i]}.glb")
+        tris = procgen.dead_pine(path, seed, bark, height=8.0 + i * 1.4)
+        print(f"죽은 침엽수 {'abc'[i]} · {tris} 삼각형 · {os.path.getsize(path) / 1e6:.2f} MB")
     procgen.noise_rg(os.path.join(OUT, "textures", "noise_rg.png"))
     print("잡음 무늬 noise_rg.png")
     procgen.canvas_textures(os.path.join(OUT, "textures", "canvas_diff.jpg"), os.path.join(OUT, "textures", "canvas_nor.jpg"))
