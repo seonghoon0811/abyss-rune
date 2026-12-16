@@ -1,0 +1,29 @@
+// 빛 버섯 갓(g1.3.60, 아트 규칙 0-6 자연 발광). 갓 윗면은 어두운 회청 + 작은 빛 점, 아랫면(주름)이 은은하게 빛나
+// 땅을 물들인다 — 첫 시범의 '통째로 빛나는 청록 원판'(위에서 보면 납작한 동그라미)을 고침.
+shader_type spatial;
+render_mode cull_back;
+
+uniform vec4 cap : source_color = vec4(0.1, 0.15, 0.16, 1.0);
+uniform vec4 glow : source_color = vec4(0.35, 0.95, 0.85, 1.0);
+uniform float energy = 1.0;
+uniform sampler2D noise_tex : hint_default_black, repeat_enable, filter_linear_mipmap;
+
+varying vec3 lpos;
+varying vec3 wnrm;
+
+void vertex() {
+	lpos = VERTEX;
+	wnrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+}
+
+void fragment() {
+	float under = smoothstep(0.15, -0.55, wnrm.y);
+	float top = 1.0 - under;
+	float spots = smoothstep(0.66, 0.74, texture(noise_tex, lpos.xz * 3.2).r) * top;
+	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);
+	float pulse = 0.8 + 0.2 * sin(TIME * 0.9 + lpos.x * 5.0 + lpos.z * 3.0);
+	ALBEDO = mix(cap.rgb, cap.rgb * 1.6, spots);
+	ROUGHNESS = 0.55;
+	SPECULAR = 0.4;
+	EMISSION = glow.rgb * energy * (under * 0.9 + spots * 0.55 + fres * top * 0.18) * pulse;
+}
