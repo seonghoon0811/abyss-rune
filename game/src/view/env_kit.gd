@@ -40,6 +40,10 @@ const MATS := {
 	# 잿불 야영지(tools/assets/camp_kit.py, g1.2.0)
 	"hide": {"tex": "canvas", "uv": 1.1, "tint": Color(0.55, 0.38, 0.27), "sat": 0.7},
 	"plank": {"tex": "plank", "uv": 0.55, "tint": Color(0.62, 0.55, 0.5), "sat": 0.5},
+	# 지붕(g1.3.44): 판자·가죽·서까래와 같은 모양, 집 안에 들어가면 MapView가 이 재질만 옅게 지운다(지붕 사본)
+	"roof_plank": {"tex": "plank", "uv": 0.55, "tint": Color(0.62, 0.55, 0.5), "sat": 0.5},
+	"roof_wood": {"tex": "bark", "uv": 0.8, "tint": Color(0.3, 0.27, 0.25), "sat": 0.4},
+	"roof_hide": {"tex": "canvas", "uv": 1.1, "tint": Color(0.55, 0.38, 0.27), "sat": 0.7},
 	"water": {"color": Color(0.03, 0.035, 0.04), "rough": 0.12},
 	"flag_stone": {"tex": "stone_road", "uv": 0.22, "tint": Color(0.5, 0.49, 0.47), "sat": 0.3},
 	"grass_dry": {"color": Color(0.43, 0.41, 0.33)},

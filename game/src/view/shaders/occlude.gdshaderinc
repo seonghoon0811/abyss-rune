@@ -6,6 +6,7 @@ global uniform vec3 player_pos;
 uniform float occ_radius = 1.9;     // 뚫는 반지름(m, 플레이어 거리에서)
 uniform float occ_soft = 0.9;       // 가장자리 디더로 흐려지는 폭(m)
 uniform float occ_strength = 0.82;  // 가운데에서 지우는 비율(1 = 완전히 뚫림, 0.82 = 옅게 남김)
+uniform float occ_depth = 0.0;      // 플레이어보다 이만큼(m) 뒤까지도 지운다(들어간 집 지붕 = 큰 값 → 지붕 전체, g1.3.44)
 
 float occ_bayer(vec2 p) {
 	// 4×4 바이어 무늬(0~1): 화면 화소마다 다른 문턱값 → 점점이 지워져 반투명처럼 보인다
@@ -20,7 +21,7 @@ void occlude(vec3 vertex_view, mat4 view, vec2 frag) {
 	vec3 pv = (view * vec4(player_pos, 1.0)).xyz;
 	float dp = -pv.z;
 	float df = -vertex_view.z;
-	if (df > dp - 0.7) {
+	if (df > dp - 0.7 + occ_depth) {
 		return;   // 플레이어보다 뒤(또는 거의 같은 깊이) → 가리지 않음
 	}
 	// 조각 방향과 플레이어 방향 사이 거리(플레이어 거리로 환산한 m)

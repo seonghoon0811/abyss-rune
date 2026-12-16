@@ -254,7 +254,7 @@ RUINS = {"ruin_wall_tall": 1600, "ruin_wall_half": 1600, "ruin_wall_low": 1200, 
          "curb_stones": 600, "rune_stone": 1600, "conduit_frag": 1000, "rune_lamp": 1600,
          "statue_buried": 4000, "palisade": 1800, "camp_gate": 3000, "camp_tent": 3000,
          # 잿불 야영지(camp_kit.py, g1.2.0)
-         "camp_hearth": 4200, "rune_menhir": 260, "camp_lodge": 6000, "archive_hut": 5000, "smithy": 4800, "merchant_wagon": 2600,
+         "camp_hearth": 4200, "rune_menhir": 260, "camp_lodge": 6600, "archive_hut": 5600, "smithy": 4800, "merchant_wagon": 2600,
          "camp_well": 2000, "fort_wall": 1700, "fort_wall_low": 1000, "weapon_rack": 500,
          "log_bench": 300, "flagstones": 600, "grass_tuft": 120, "grass_short": 100,
          "firewood": 2000, "hide_rack": 900, "cauldron": 1000, "sacks": 1000,   # 야영지 살림(g1.3.24)

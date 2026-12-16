@@ -421,7 +421,7 @@ def make_lodge(seed: int):
     # 0 ruin_block · 1 ruin_wood · 2 plank · 3 hide · 4 lamp_iron · 5 window_glow · 6 tent_inner
     L, W, H0, H1, HR = 9.0, 4.6, 1.3, 2.7, 4.2
     x0, x1, y0, y1 = -L / 2, L / 2, -W / 2, W / 2
-    door = (L / 2 - 0.75, L / 2 + 0.75)   # 앞벽 길이 방향 t 구간(가운데)
+    door = (L / 2 - 0.95, L / 2 + 0.95)   # 앞벽 길이 방향 t 구간(가운데) — g1.3.44 들어갈 수 있게 1.9m
     win = (L / 2 + 2.0, L / 2 + 3.0)
     _course_wall(bm, rng, Vector((x0, y0)), Vector((x1, y0)), 0.55, 0.0, H0, 0, gaps=[door], jag=0.25)
     _course_wall(bm, rng, Vector((x1, y1)), Vector((x0, y1)), 0.55, 0.0, H0 + 0.2, 0, jag=0.3)
@@ -431,21 +431,21 @@ def make_lodge(seed: int):
     for x in (x0 + 0.1, 0.0, x1 - 0.1):
         for y in (y0 + 0.05, y1 - 0.05):
             _post(bm, rng, x, y, 0.0, H1 + 0.1, 0.15, 1)
-    for x in (-0.82, 0.82):
+    for x in (-1.02, 1.02):
         _post(bm, rng, x, y0, 0.0, H1, 0.11, 1)
     # 들보(앞뒤 · 옆) + 문 위 상인방
     for y in (y0, y1):
         _beam(bm, (x0 - 0.3, y, H1), (x1 + 0.3, y, H1), 0.22, 0.24, 1)
     for x in (x0, x1):
         _beam(bm, (x, y0 - 0.3, H1 - 0.05), (x, y1 + 0.3, H1 - 0.05), 0.2, 0.22, 1)
-    _beam(bm, (-0.9, y0 - 0.02, 2.05), (0.9, y0 - 0.02, 2.05), 0.16, 0.16, 1)
+    _beam(bm, (-1.1, y0 - 0.02, 2.05), (1.1, y0 - 0.02, 2.05), 0.16, 0.16, 1)
     # 판자 윗벽(앞: 문·창 빼고, 뒤·옆: 몇 장 빠짐)
-    _planks(bm, rng, Vector((x0, y0 - 0.02)), Vector((-0.95, y0 - 0.02)), H0 - 0.05, H1 - 0.12, 2, missing=0.05)
-    _planks(bm, rng, Vector((0.95, y0 - 0.02)), Vector((2.0, y0 - 0.02)), H0 - 0.05, H1 - 0.12, 2)
+    _planks(bm, rng, Vector((x0, y0 - 0.02)), Vector((-1.12, y0 - 0.02)), H0 - 0.05, H1 - 0.12, 2, missing=0.05)
+    _planks(bm, rng, Vector((1.12, y0 - 0.02)), Vector((2.0, y0 - 0.02)), H0 - 0.05, H1 - 0.12, 2)
     _planks(bm, rng, Vector((3.0, y0 - 0.02)), Vector((x1, y0 - 0.02)), H0 - 0.05, H1 - 0.12, 2)
     _planks(bm, rng, Vector((2.0, y0 - 0.02)), Vector((3.0, y0 - 0.02)), H0 - 0.05, H0 + 0.2, 2)   # 창 아래
     _planks(bm, rng, Vector((2.0, y0 - 0.02)), Vector((3.0, y0 - 0.02)), H1 - 0.45, H1 - 0.12, 2)  # 창 위
-    _planks(bm, rng, Vector((-0.8, y0 - 0.02)), Vector((0.8, y0 - 0.02)), 2.13, H1 - 0.12, 2)      # 문 위
+    _planks(bm, rng, Vector((-1.0, y0 - 0.02)), Vector((1.0, y0 - 0.02)), 2.13, H1 - 0.12, 2)      # 문 위
     _box(bm, (2.5, y0 + 0.25, (H0 + 0.2 + H1 - 0.45) / 2), (0.98, 0.04, H1 - 0.45 - H0 - 0.2), I, 5)  # 창 안 빛
     _beam(bm, (2.0, y0 - 0.07, (H0 + H1) / 2), (3.0, y0 - 0.07, (H0 + H1) / 2), 0.05, 0.05, 1)        # 창살
     _planks(bm, rng, Vector((x1, y1 + 0.02)), Vector((x0, y1 + 0.02)), H0 + 0.1, H1 - 0.12, 2, missing=0.08)
@@ -454,22 +454,33 @@ def make_lodge(seed: int):
         # 박공(삼각): 들보 위 → 용마루
         _planks(bm, rng, Vector((xs, ys)), Vector((xe, ye)), H1 + 0.08,
                 lambda t: H1 + 0.08 + (HR - 0.15 - H1 - 0.08) * (1 - abs(2 * t - 1)), 2)
-    # 지붕: 처마 0.5m 밖 → 용마루, 판자 + 가죽 덧댐, 용마루 들보
-    _roof_side(bm, rng, x0 - 0.45, x1 + 0.45, y0 - 0.55, H1 - 0.12, 0.0, HR, 2, 3, holes=0.03)
-    _roof_side(bm, rng, x0 - 0.45, x1 + 0.45, y1 + 0.55, H1 - 0.12, 0.0, HR, 2, 3, holes=0.03)
-    _beam(bm, (x0 - 0.5, 0, HR + 0.05), (x1 + 0.5, 0, HR + 0.05), 0.22, 0.22, 1)
-    # 열린 문(안쪽으로 60°) + 문 안 어둠
-    hinge = Vector((-0.75, y0 + 0.1, 0))
-    rot = Matrix.Rotation(math.radians(60), 4, "Z")
-    for k in range(5):
+    # 지붕: 처마 0.5m 밖 → 용마루, 판자 + 가죽 덧댐, 용마루 들보 — 지붕 전용 재질(7·8·9, 집 안에 들면 게임이 옅게 지움)
+    _roof_side(bm, rng, x0 - 0.45, x1 + 0.45, y0 - 0.55, H1 - 0.12, 0.0, HR, 7, 8, holes=0.03)
+    _roof_side(bm, rng, x0 - 0.45, x1 + 0.45, y1 + 0.55, H1 - 0.12, 0.0, HR, 7, 8, holes=0.03)
+    _beam(bm, (x0 - 0.5, 0, HR + 0.05), (x1 + 0.5, 0, HR + 0.05), 0.22, 0.22, 9)
+    # 집 안(g1.3.44, 들어갈 수 있게): 뒷벽 따라 깔개 셋(털가죽 + 둘둘 만 담요) · 오른쪽 낮은 탁자 · 왼쪽 끝 짐 선반
+    for bx in (-3.0, -0.9, 1.2):
+        _box(bm, (bx, y1 - 0.95, 0.06), (1.85, 0.8, 0.1), Matrix.Rotation(rng.uniform(-0.06, 0.06), 4, "Z"), 10)
+        _box(bm, (bx - 0.75, y1 - 0.95, 0.2), (0.32, 0.72, 0.22), I, 3)
+    _box(bm, (3.1, -0.1, 0.62), (1.1, 0.7, 0.07), I, 2)
+    for lx, ly in ((2.65, -0.38), (3.55, -0.38), (2.65, 0.18), (3.55, 0.18)):
+        _box(bm, (lx, ly, 0.3), (0.07, 0.07, 0.6), I, 1)
+    _box(bm, (x0 + 0.55, -0.4, 0.9), (0.35, 1.6, 0.05), I, 2)
+    _box(bm, (x0 + 0.55, -0.4, 1.5), (0.35, 1.6, 0.05), I, 2)
+    for sy in (-1.15, 0.35):
+        _box(bm, (x0 + 0.55, sy, 0.9), (0.38, 0.05, 1.8), I, 1)
+    # 열린 문: 안쪽으로 활짝(앞벽 안쪽에 거의 붙게, 들어가는 길을 막지 않음)
+    hinge = Vector((-0.92, y0 + 0.36, 0))
+    rot = Matrix.Rotation(math.radians(168), 4, "Z")
+    for k in range(6):
         c = hinge + rot @ Vector((0.15 + k * 0.3, 0, 0))
         _box(bm, (c.x, c.y, 1.02), (0.29, 0.06, 1.98), rot, 2)
-    _box(bm, (0, y0 + 0.9, 1.05), (1.6, 0.05, 2.1), I, 6)
     # 문 옆 매단 등
-    _beam(bm, (1.05, y0 - 0.05, 2.25), (1.05, y0 - 0.5, 2.25), 0.05, 0.05, 4)
-    _box(bm, (1.05, y0 - 0.5, 2.15), (0.02, 0.02, 0.2), I, 4)
-    _lantern(bm, Vector((1.05, y0 - 0.5, 1.9)), 4, 5)
-    return _finish("camp_lodge", bm, ["ruin_block", "ruin_wood", "plank", "hide", "lamp_iron", "window_glow", "tent_inner"])
+    _beam(bm, (1.3, y0 - 0.05, 2.25), (1.3, y0 - 0.5, 2.25), 0.05, 0.05, 4)
+    _box(bm, (1.3, y0 - 0.5, 2.15), (0.02, 0.02, 0.2), I, 4)
+    _lantern(bm, Vector((1.3, y0 - 0.5, 1.9)), 4, 5)
+    return _finish("camp_lodge", bm, ["ruin_block", "ruin_wood", "plank", "hide", "lamp_iron", "window_glow", "tent_inner",
+                                      "roof_plank", "roof_hide", "roof_wood", "fur"])
 
 
 # ------------------------------------------------------------------ 기록실
@@ -483,35 +494,48 @@ def make_archive(seed: int):
     L, W = 5.0, 4.2
     x0, x1, y0, y1 = -L / 2, L / 2, -W / 2, W / 2
     hf, hb = 3.0, 2.5
-    _course_wall(bm, rng, Vector((x0, y0)), Vector((x1, y0)), 0.6, 0.0, hf - 0.15, 0, gaps=[(0.9, 2.0), (3.3, 4.1)], jag=0.2)
+    _course_wall(bm, rng, Vector((x0, y0)), Vector((x1, y0)), 0.6, 0.0, hf - 0.15, 0, gaps=[(0.38, 2.45), (3.3, 4.1)], jag=0.2)
     _course_wall(bm, rng, Vector((x1, y1)), Vector((x0, y1)), 0.6, 0.0, hb - 0.15, 0, jag=0.2)
     _course_wall(bm, rng, Vector((x0, y1)), Vector((x0, y0)), 0.6, 0.0, hb, 0, jag=0.15)
     _course_wall(bm, rng, Vector((x1, y0)), Vector((x1, y1)), 0.6, 0.0, hb, 0, jag=0.15)
     # 문(0.9~2.0)·창(3.3~4.1, 1.0~2.0m) 위 돌 + 창 아래 돌
-    _course_wall(bm, rng, Vector((x0 + 0.9, y0)), Vector((x0 + 2.0, y0)), 0.6, 2.15, hf - 0.15, 0)
+    _course_wall(bm, rng, Vector((x0 + 0.38, y0)), Vector((x0 + 2.45, y0)), 0.6, 2.15, hf - 0.15, 0)
     _course_wall(bm, rng, Vector((x0 + 3.3, y0)), Vector((x0 + 4.1, y0)), 0.6, 0.0, 1.0, 0)
     _course_wall(bm, rng, Vector((x0 + 3.3, y0)), Vector((x0 + 4.1, y0)), 0.6, 2.0, hf - 0.15, 0)
-    _beam(bm, (x0 + 0.8, y0 - 0.05, 2.12), (x0 + 2.1, y0 - 0.05, 2.12), 0.2, 0.14, 1)
+    _beam(bm, (x0 + 0.28, y0 - 0.05, 2.12), (x0 + 2.55, y0 - 0.05, 2.12), 0.2, 0.14, 1)
     _beam(bm, (x0 + 3.2, y0 - 0.05, 2.02), (x0 + 4.2, y0 - 0.05, 2.02), 0.2, 0.12, 1)
     # 안쪽 어둠 + 촛불 빛(창 안·문 안 벽)
-    _box(bm, (0, 0, 0.03), (L - 1.2, W - 1.2, 0.04), I, 4)
-    _box(bm, (x0 + 3.7, y0 + 0.32, 1.5), (0.8, 0.04, 1.0), I, 3)
-    _box(bm, (x0 + 1.45, y1 - 0.4, 1.1), (1.1, 0.04, 1.6), I, 3)
+    # (g1.3.44) 벽에 붙인 빛 판 대신 진짜 초: 책상 위·선반 끝 — 집 안이 보이게 되어 판이 어색함
+    for cx, cy, cz in ((1.42, -0.05, 0.9), (1.45, y1 - 0.52, 1.66), (-0.3, y1 - 0.52, 0.56)):
+        _box(bm, (cx, cy, cz + 0.07), (0.06, 0.06, 0.14), I, 9)
+        _box(bm, (cx, cy, cz + 0.17), (0.035, 0.035, 0.06), I, 3)
     # 외쪽 지붕(앞 높고 뒤 낮게): 판자 + 서까래
     n = 16
     for k in range(n):
         x = x0 - 0.35 + (k + 0.5) * (L + 0.7) / n
         if rng.random() < 0.04:
             continue
-        _beam(bm, (x, y0 - 0.55, hf + 0.08 + rng.uniform(-0.02, 0.02)), (x, y1 + 0.45, hb - 0.12), (L + 0.7) / n - 0.012, 0.07, 2)
+        _beam(bm, (x, y0 - 0.55, hf + 0.08 + rng.uniform(-0.02, 0.02)), (x, y1 + 0.45, hb - 0.12), (L + 0.7) / n - 0.012, 0.07, 7)
     for x in (x0 - 0.2, 0, x1 + 0.2):
-        _beam(bm, (x, y0 - 0.6, hf - 0.02), (x, y1 + 0.5, hb - 0.2), 0.14, 0.16, 1)
+        _beam(bm, (x, y0 - 0.6, hf - 0.02), (x, y1 + 0.5, hb - 0.2), 0.14, 0.16, 8)
+    # 집 안(g1.3.44): 뒷벽 두루마리 선반(칸 셋) · 가운데 기울인 책상 + 펼친 기록 · 의자 대신 통
+    for z in (0.5, 1.05, 1.6):
+        _box(bm, (0.6, y1 - 0.52, z), (2.0, 0.42, 0.05), I, 2)
+    for sx in (-0.42, 1.62):
+        _box(bm, (sx, y1 - 0.52, 0.95), (0.06, 0.42, 1.9), I, 1)
+    for k in range(9):
+        _box(bm, (-0.2 + k * 0.2, y1 - 0.52, 1.13 + (k % 3) * 0.55 - 0.55), (0.1, 0.3, 0.1), I, 9)
+    _box(bm, (0.95, 0.15, 0.82), (1.2, 0.75, 0.06), Matrix.Rotation(0.12, 4, "X"), 2)   # 창 밑(문 앞 길은 비움)
+    for lx, ly in ((0.45, -0.15), (1.45, -0.15), (0.45, 0.45), (1.45, 0.45)):
+        _box(bm, (lx, ly, 0.4), (0.07, 0.07, 0.8), I, 1)
+    _box(bm, (1.0, 0.12, 0.87), (0.5, 0.36, 0.01), Matrix.Rotation(0.12, 4, "X"), 9)
     # 문 옆 꺼진 룬 돌판(기대 세움) + 새긴 획
     slab_rot = Matrix.Rotation(-0.12, 4, "X")
-    _box(bm, (x0 + 2.6, y0 - 0.45, 0.75), (0.7, 0.16, 1.5), slab_rot, 5, 0.03)
+    _box(bm, (x0 + 4.55, y0 - 0.45, 0.75), (0.7, 0.16, 1.5), slab_rot, 5, 0.03)
     for z, w, h in ((0.55, 0.05, 0.7), (0.95, 0.3, 0.05), (1.2, 0.14, 0.14)):
-        _box(bm, (x0 + 2.6, y0 - 0.54 + (z - 0.75) * 0.12, z), (w, 0.03, h), slab_rot, 6)
-    return _finish("archive_hut", bm, ["ruin_stone", "ruin_wood", "plank", "window_glow", "tent_inner", "rune_slab", "rune_glyph"])
+        _box(bm, (x0 + 4.55, y0 - 0.54 + (z - 0.75) * 0.12, z), (w, 0.03, h), slab_rot, 6)
+    return _finish("archive_hut", bm, ["ruin_stone", "ruin_wood", "plank", "window_glow", "tent_inner", "rune_slab", "rune_glyph",
+                                        "roof_plank", "roof_wood", "wax"])
 
 
 # ------------------------------------------------------------------ 대장간

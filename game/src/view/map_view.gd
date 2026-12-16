@@ -80,6 +80,7 @@ func build(m: MapDef, grid: NavGrid) -> void:
 	_batches.clear()
 	_taken.clear()
 	_pools.clear()
+	_houses.clear()
 	_build_inside()
 	_build_void()
 	if map.kind == "dungeon":
@@ -1217,6 +1218,8 @@ func _build_props() -> void:
 		add_child(n)
 		if model in SHADOW_PROXY:
 			_shadow_proxy(n, model)
+		if model in ENTERABLE:
+			_register_house(n, model, at, yaw)
 		if pr.has("id"):
 			lamps[str(pr["id"])] = n   # 귀환 등불(규칙의 표식 type "lamp"와 같은 id)
 		if model == "rune_lamp" and bool(pr.get("lit", false)):
@@ -1317,6 +1320,84 @@ func tick_npcs(focus: Vector3) -> void:
 		_npc_next[i] = now + hold
 
 
+## 들어갈 수 있는 집(g1.3.44, 성훈 님 12-16 「건물 안으로 들어가면 천장이 엄청 옅어지고 내부가 훤히 보이게」):
+## 모델 → 집 안 발자국(모델 좌표 x, z — 문턱 조금 포함). 주인공이 안에 들면 이 집의 지붕 재질(roof_*)만 거의 다 지우고
+## (가림 디더 반지름을 집 전체로) 벽의 가림 구멍도 넓힌다. 나오면 되돌린다. 재질은 집마다 사본(다른 집 지붕은 그대로).
+## 새 셰이더 없음 — 원래 쓰던 가림 셰이더(occlude.gdshaderinc)의 값만 바꾼다.
+const ENTERABLE := {"camp_lodge": Rect2(-4.25, -2.05, 8.5, 4.45), "archive_hut": Rect2(-2.25, -1.85, 4.5, 4.05)}
+const ROOF_FADE_RADIUS := 30.0
+const ROOF_FADE_STRENGTH := 1.0   ## 다 들어오면 지붕을 남김없이(점무늬가 남지 않게)
+const WALL_FADE_RADIUS := 6.0   ## 집 안이면 카메라 쪽 벽을 넓게(점무늬 띠가 집 밖으로 밀려나게)
+var _houses: Array[Dictionary] = []
+
+
+func _register_house(n: Node3D, model: String, at: Vector2, yaw: float) -> void:
+	var roof: Array[ShaderMaterial] = []
+	var walls: Array[ShaderMaterial] = []
+	var mine_of := {}
+	for c: Node in n.find_children("*", "MeshInstance3D", true, false):
+		var mi := c as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		for i in mi.mesh.get_surface_count():
+			var src := mi.get_active_material(i)
+			if src == null:
+				continue
+			var occ := kit.occ_variant(src)
+			if not occ is ShaderMaterial:
+				continue
+			var mine: ShaderMaterial = mine_of.get(occ)
+			if mine == null:
+				mine = (occ as ShaderMaterial).duplicate() as ShaderMaterial
+				mine_of[occ] = mine
+				if src.resource_name.begins_with("roof_") or occ.resource_name.begins_with("roof_"):
+					roof.append(mine)
+				else:
+					walls.append(mine)
+			mi.set_surface_override_material(i, mine)
+	# 집 안 촛불 빛(불빛 없이 바닥 빛 웅덩이만 — 지붕이 걷히면 안이 어둡지 않게)
+	var inner: Rect2 = ENTERABLE[model]
+	var ic := inner.get_center()
+	var cw := at + Vector2(ic.x * cos(yaw) + ic.y * sin(yaw), -ic.x * sin(yaw) + ic.y * cos(yaw))
+	_pools.append(Vector4(cw.x, cw.y, minf(inner.size.x, inner.size.y) * 0.9, 0.55))
+	_houses.append({"at": at, "yaw": yaw, "rect": inner, "roof": roof, "walls": walls, "f": 0.0,
+		"proxy": n.get_node_or_null("ShadowProxy")})
+
+
+## 주인공이 어느 집 안에 있나 보고 지붕을 옅게 / 되돌린다(약 0.4초에 걸쳐).
+func tick_houses(focus: Vector3, delta: float) -> void:
+	var p := Vector2(focus.x, focus.z)
+	for h: Dictionary in _houses:
+		var d: Vector2 = p - (h["at"] as Vector2)
+		var yaw := float(h["yaw"])
+		var local := Vector2(d.x * cos(yaw) - d.y * sin(yaw), d.x * sin(yaw) + d.y * cos(yaw))
+		var goal := 1.0 if (h["rect"] as Rect2).has_point(local) else 0.0
+		var f0 := float(h["f"])
+		var f := move_toward(f0, goal, delta * 2.5)
+		if f == f0:
+			continue
+		h["f"] = f
+		var k := smoothstep(0.0, 1.0, f)
+		for m: ShaderMaterial in h["roof"]:
+			m.set_shader_parameter(&"occ_radius", lerpf(1.9, ROOF_FADE_RADIUS, k))
+			m.set_shader_parameter(&"occ_strength", lerpf(0.82, ROOF_FADE_STRENGTH, k))
+			m.set_shader_parameter(&"occ_depth", 40.0 * k)   # 플레이어보다 뒤쪽 지붕(외쪽 지붕 낮은 쪽)도
+		for m: ShaderMaterial in h["walls"]:
+			m.set_shader_parameter(&"occ_radius", lerpf(1.9, WALL_FADE_RADIUS, k))
+			m.set_shader_parameter(&"occ_strength", lerpf(0.82, 1.0, k))
+		var proxy: Node3D = h["proxy"]
+		if proxy != null:
+			proxy.visible = f < 0.5   # 지붕이 걷히면 지붕 그림자(상자 대역)도 걷는다 — 집 안에 화톳불 빛이 든다
+
+
+## 주인공이 집 안에 있나(시험·화면 확인용).
+func house_fade() -> float:
+	var best := 0.0
+	for h: Dictionary in _houses:
+		best = maxf(best, float(h["f"]))
+	return best
+
+
 ## 그림자 대역: 건물(1만 삼각형 안팎)은 그림자 그리기에 상자 하나(12 삼각형)를 대신 쓴다.
 ## 해가 높아(62°) 그림자가 짧아서 모양 차이가 거의 안 보이고, 야영지 시작 화면 그리기 비용이 가장 컸던 그림자를 줄인다.
 ## 값 = 모델 상자 대비 (가로, 높이, 앞뒤) 비율 — 맞배지붕은 위가 좁아서 높이를 낮춘다.
@@ -1332,6 +1413,7 @@ func _shadow_proxy(n: Node3D, model: String) -> void:
 	box.mesh = _box(bb.size * k)
 	box.position = bb.get_center() - Vector3(0, bb.size.y * (1.0 - k.y) * 0.5, 0)
 	box.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	box.name = "ShadowProxy"
 	n.add_child(box)
 
 

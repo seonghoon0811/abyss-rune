@@ -264,6 +264,8 @@ func render(alpha: float) -> void:
 	_render_enemies(alpha)
 	if map_view != null and not map_view.npcs.is_empty():
 		map_view.tick_npcs(player_view.position)
+	if map_view != null:
+		map_view.tick_houses(player_view.position, 1.0 / 60.0)
 	# 가림 처리 기준점(가슴 높이): 벽·건물·나무 셰이더가 이 둘레를 디더로 옅게 한다(occlude.gdshaderinc)
 	RenderingServer.global_shader_parameter_set(&"player_pos", player_view.position + Vector3(0, 1.0, 0))
 	_time += 1.0 / 60.0

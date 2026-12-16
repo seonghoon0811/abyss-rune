@@ -207,3 +207,16 @@ func test_shape_spans_match_contains() -> void:
 							diff += 1
 				check(inside > 20, "%s: 안쪽 칸이 있음" % s.id)
 				check(diff <= ceili(w * h * 0.003), "%s 칸 %.1f·견본 %.1f: 다른 칸 %d개" % [s.id, cell, off, diff])
+
+
+func test_houses_enterable() -> void:
+	# g1.3.44: 야영지 숙소·기록실은 문으로 들어가 안을 걸을 수 있다(벽만 막히고 문 자리는 열림)
+	var w := _world("field_01")
+	for spot: Array in [["숙소 안 가운데", Vector2(-13.5, -23.2)], ["숙소 안 탁자 앞", Vector2(-10.5, -22.3)],
+			["기록실 안 문 옆", Vector2(-26.0, -11.3)]]:
+		var goal: Vector2 = spot[1]
+		check(w.nav.walkable(goal), "%s 걸을 수 있음" % spot[0])
+		var p := w.nav.find_path(w.player.pos, goal)
+		check(not p.is_empty() and p[p.size() - 1].distance_to(goal) < 0.8, "%s까지 문으로 들어가는 길이 있음" % spot[0])
+	check(not w.nav.walkable(Vector2(-13.5, -25.7)), "숙소 뒷벽은 막힘")
+	check(not w.nav.walkable(Vector2(-16.0, -21.1)), "숙소 앞벽(문 옆)은 막힘")
