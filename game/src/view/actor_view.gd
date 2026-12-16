@@ -13,6 +13,15 @@ const COMBO_ANIMS := [
 	["heavy_c", "heavy_c_rec", 0.52, 1.25],  # 3타: 몸을 돌려 넓게 휩쓸기
 ]
 const DASH_ANIM := "sprint"
+## 임시 스킬 동작(g1.3.41): 키 → [동작, 시작 위치(초), 재생 속도]. 판정 순간(balance skills.hits)에 동작의 내려치기·휘두르기 최고 순간이 오게 맞춤.
+const SKILL_ANIMS := {
+	&"skill_q": ["gs_slam", 0.5, 1.8],        # 대지 가르기: 두 손 내려찍기(손 최저 1.07초)
+	&"skill_w": ["sword_spin", 0.0, 1.25],    # 회전베기
+	&"skill_e": ["sword_dash", 0.0, 1.3],     # 돌진 베기(손 최고속 0.33초)
+	&"skill_r": ["power_burst", 0.0, 1.6],    # 전쟁 함성
+	&"ult": ["ground_pound", 0.0, 1.0],       # 룬 폭발: 땅 내려찍기(손 최저 0.43초)
+}
+const SKILL_ANIM_NAMES := ["gs_slam", "sword_spin", "sword_dash", "power_burst", "ground_pound"]
 
 var entity: Entity
 var model: CharacterModel
@@ -89,6 +98,12 @@ func _drive_player(pl: Player) -> void:
 				var offset := maxf(float(c[2]) - float(hit["windup"]) * speed, 0.0)
 				model.play_from(str(c[0]), offset, speed, 0.07, str(c[1]))
 			model.set_speed(0.0)
+		Player.Act.SKILL:
+			if new_act or pl.act_t < _last_act_t:
+				var sa: Array = SKILL_ANIMS.get(pl.skill_key, ["gs_slam", 0.5, 1.8])
+				model.play_from(str(sa[0]), float(sa[1]), float(sa[2]), 0.06)
+				_dash_from = position
+			model.set_speed(pl.cur_speed)
 		Player.Act.DASH:
 			if new_act:
 				_dash_from = position
@@ -100,7 +115,7 @@ func _drive_player(pl: Player) -> void:
 		_:
 			if _last_act == int(Player.Act.DASH) and fx != null:
 				fx.dash_streak(_dash_from, position)
-			var rec := model.current.begins_with("heavy_")
+			var rec := model.current.begins_with("heavy_") or model.current in SKILL_ANIM_NAMES
 			if rec and pl.cur_speed < 0.25 and model.anim.is_playing():
 				pass   # 베기 마무리 동작을 끝까지(서 있을 때만 — 움직이면 바로 걷기로)
 			else:

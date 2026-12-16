@@ -59,6 +59,8 @@ func step(cmd: PlayerCmd) -> void:
 	player.tick(cmd, dt, self)
 	if player.strike >= 0:
 		_resolve_player_strike()
+	if player.skill_strike >= 0:
+		_resolve_skill_strike()
 	_tick_enemies()
 	_check_down()
 	_check_lamps()
@@ -275,7 +277,7 @@ func _resolve_player_strike() -> void:
 		if d.length_squared() > 0.04 and absf(angle_difference(player.swing_dir.angle(), d.angle())) > half + atan2(e.radius, d.length()):
 			continue
 		var is_crit := rng.chance(player.crit)
-		var amount := player.base_dmg * float(h["mul"]) * (player.crit_mul if is_crit else 1.0)
+		var amount := player.base_dmg * float(h["mul"]) * player.dmg_mul() * (player.crit_mul if is_crit else 1.0)
 		var dir := d.normalized() if d.length_squared() > 1e-6 else player.swing_dir
 		var died := e.take_hit(amount, dir, knock)
 		wake_pack(e)
@@ -291,6 +293,63 @@ func _resolve_player_strike() -> void:
 		var cb := data.section("combo")
 		player.add_rune(minf(float(cb["rune_gain"]) + float(cb["rune_extra"]) * float(hit_n - 1), float(cb["rune_max"])))
 	events.push(&"swing", {"combo": player.strike, "dir": player.swing_dir, "hits": hit_n, "kills": killed})
+
+
+## 스킬 판정 순간(임시 Q·W·E·R·F): 원(둘레) 또는 띠(앞으로 뻗음·돌진해 지나온 길) 안의 적을 벤다.
+func _resolve_skill_strike() -> void:
+	var key := player.skill_key
+	var def: Dictionary = player.skills[key]
+	var shape := str(def.get("shape", "circle"))
+	var knock := float(def.get("knock", 0.0))
+	var mul := float(def.get("mul", 1.0))
+	var a := player.pos
+	var b := player.pos
+	var reach := 0.0
+	if shape == "line":
+		if def.has("dash"):   # 돌진 베기: 출발점부터 지금 자리 조금 앞까지 지나온 길
+			a = player.skill_from
+			b = player.pos + player.skill_dir * 1.0
+		else:                 # 대지 가르기: 몸 앞에서 앞으로 뻗는 띠
+			a = player.pos + player.skill_dir * 0.4
+			b = player.pos + player.skill_dir * float(def.get("length", 6.0))
+		reach = float(def.get("width", 2.0)) * 0.5
+	else:
+		reach = float(def.get("radius", 3.0))
+	var center := (a + b) * 0.5
+	var query_r := (b - a).length() * 0.5 + reach + 1.0
+	var hit_n := 0
+	var killed := 0
+	for c in hash.query(center, query_r, 1.2):
+		var e := c as Enemy
+		if e == null or not e.targetable():
+			continue
+		var near := Geometry2D.get_closest_point_to_segment(e.pos, a, b) if shape == "line" else player.pos
+		if e.pos.distance_to(near) - e.radius > reach:
+			continue
+		var is_crit := rng.chance(player.crit)
+		var amount := player.base_dmg * mul * player.dmg_mul() * (player.crit_mul if is_crit else 1.0)
+		var away := e.pos - (near if shape == "line" else player.pos)
+		if shape == "line":   # 띠에 맞으면 앞으로 밀리며 옆으로 비킨다
+			away = player.skill_dir * 0.6 + (away.normalized() if away.length_squared() > 1e-6 else Vector2.ZERO) * 0.4
+		var dir := away.normalized() if away.length_squared() > 1e-6 else player.skill_dir
+		var died := e.take_hit(amount, dir, knock)
+		wake_pack(e)
+		hit_n += 1
+		events.push(&"hit", {"id": e.id, "dmg": amount, "crit": is_crit, "pos": e.pos, "dir": dir, "died": died,
+			"combo": 2, "skill": key})
+		if died:
+			killed += 1
+			kills += 1
+			player.on_kill()
+			events.push(&"enemy_died", {"id": e.id, "kind": e.kind, "pos": e.pos, "dir": dir})
+	if def.has("buff"):
+		player.buff_t = float(def["buff"])
+		player.buff_dmg = float(def.get("buff_dmg", 0.0))
+		player.buff_speed = float(def.get("buff_speed", 0.0))
+	if def.has("gain"):
+		player.add_rune(float(def["gain"]))
+	events.push(&"skill_strike", {"key": key, "i": player.skill_strike, "from": a, "to": b, "pos": player.pos,
+		"dir": player.skill_dir, "radius": reach, "hits": hit_n, "kills": killed})
 
 
 func _tick_enemies() -> void:

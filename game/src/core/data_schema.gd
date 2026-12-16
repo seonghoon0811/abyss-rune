@@ -76,6 +76,7 @@ const BALANCE: Dictionary = {
 			"knock": "num:>=0",
 		}],
 	},
+	"skills": "dict:dict",   # 임시 스킬(g1.3.41) — 칸 이름은 Player._init이 기본값과 함께 읽는다
 	"enemies": "dict:dict",
 	"spawn": {
 		"min_gap": "num:1..200",

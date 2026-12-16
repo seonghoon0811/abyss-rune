@@ -17,12 +17,12 @@ const SLASH_STYLE := [
 	[0.36, 4.0, 1.0, 0.95, 0.11, 0.26],    # 3타: 몸을 돌려 넓게 휩쓸기(heavy_c) + 땅 충격 고리
 ]
 const POOL_SLASH := 4
-const POOL_RING := 3
+const POOL_RING := 10   ## 스킬(대지 가르기 고리 줄·룬 폭발 겹고리)까지 넉넉히
 const POOL_SPARK := 8
 const POOL_ASH := 6
 const POOL_NUM := 24
 const POOL_TELE := 6
-const POOL_STREAK := 3
+const POOL_STREAK := 4
 
 var _slash: Array[MeshInstance3D] = []
 var _slash_t: Array[float] = []
@@ -31,6 +31,7 @@ var _slash_meshes: Dictionary = {}     ## "반지름|각도|기울기|비율" �
 var _ring: Array[MeshInstance3D] = []
 var _ring_t: Array[float] = []
 var _ring_life: Array[float] = []
+var _ring_wait: Array[float] = []     ## 늦게 퍼지는 고리(스킬 연출)의 남은 기다림
 var _sparks: Array[CPUParticles3D] = []
 var _flares: Array[CPUParticles3D] = []
 var _ash: Array[CPUParticles3D] = []
@@ -45,6 +46,8 @@ var _tele_life: Array[float] = []
 var _tele_owner: Array[int] = []
 var _streak: Array[MeshInstance3D] = []
 var _streak_t: Array[float] = []
+var _streak_life: Array[float] = []
+var _streak_glow: Array[float] = []
 var _next := {}                        ## 풀 이름 → 다음 차례
 
 
@@ -74,6 +77,7 @@ func _ready() -> void:
 		_ring.append(mi)
 		_ring_t.append(-1.0)
 		_ring_life.append(0.4)
+		_ring_wait.append(0.0)
 	for i in POOL_SPARK:
 		_sparks.append(_make_sparks())
 		_flares.append(_make_flare())
@@ -128,6 +132,8 @@ func _ready() -> void:
 		add_child(mi)
 		_streak.append(mi)
 		_streak_t.append(-1.0)
+		_streak_life.append(0.28)
+		_streak_glow.append(0.55)
 
 
 ## 셰이더 미리 그리기용 견본(풀의 첫 개체들). 보이게 켜서 돌려준다 — 미리 그리기가 끝나면 hide_warm()로 끈다.
@@ -179,16 +185,40 @@ func slash(at: Vector3, dir: Vector2, combo: int, reach: float, arc: float) -> v
 		mat.set_shader_parameter(&"power", 1.5)
 
 
-## 땅 충격 고리(반지름 m).
-func shock(at: Vector3, radius: float, life := 0.4, color := Color(1.0, 0.62, 0.3)) -> void:
+## 땅 충격 고리(반지름 m). delay초 뒤에 퍼지기 시작(스킬의 잇단 고리).
+func shock(at: Vector3, radius: float, life := 0.4, color := Color(1.0, 0.62, 0.3), delay := 0.0) -> void:
 	var i := _take("ring", POOL_RING)
 	var mi := _ring[i]
 	mi.position = at + Vector3(0, 0.05, 0)
 	mi.scale = Vector3(radius * 2.0, 1, radius * 2.0)
-	mi.visible = true
+	mi.visible = delay <= 0.0
 	(mi.material_override as ShaderMaterial).set_shader_parameter(&"color", color)
+	_param(mi, &"t", 0.0)
 	_ring_t[i] = 0.0
 	_ring_life[i] = life
+	_ring_wait[i] = delay
+
+
+## 땅을 가르는 빛 줄(대지 가르기): from → to를 따라 바닥에 붙은 줄 + 잇단 작은 충격 고리.
+func fissure(from: Vector3, to: Vector3, width: float) -> void:
+	var d := to - from
+	var len := Vector2(d.x, d.z).length()
+	if len < 0.3:
+		return
+	var i := _take("streak", POOL_STREAK)
+	var mi := _streak[i]
+	mi.position = (from + to) * 0.5 + Vector3(0, 0.06, 0)
+	mi.rotation = Vector3(-PI * 0.5, -atan2(d.z, d.x), 0)
+	mi.scale = Vector3(len + 0.6, width * 0.32, 1.0)
+	mi.visible = true
+	(mi.material_override as StandardMaterial3D).albedo_color = Color(1.0, 0.52, 0.18, 0.0)
+	_streak_t[i] = 0.0
+	_streak_life[i] = 0.6
+	_streak_glow[i] = 1.0
+	var n := clampi(int(len / 1.6), 2, 6)
+	for k in n:
+		var f := (float(k) + 0.5) / float(n)
+		shock(from + d * f, width * 0.55 + 0.25 * f, 0.36, Color(1.0, 0.56, 0.24), f * 0.09)
 
 
 ## 타격 불꽃: at = 맞은 자리(가슴 높이), dir = 베는 방향(불꽃이 튀는 쪽), big = 치명타·마지막 타.
@@ -271,7 +301,10 @@ func dash_streak(from: Vector3, to: Vector3) -> void:
 	mi.rotation = Vector3(0, -atan2(d.z, d.x), 0)
 	mi.scale = Vector3(len + 1.2, 1.3, 1.0)
 	mi.visible = true
+	(mi.material_override as StandardMaterial3D).albedo_color = Color(1.0, 0.85, 0.65, 0.0)
 	_streak_t[i] = 0.0
+	_streak_life[i] = 0.28
+	_streak_glow[i] = 0.55
 
 
 func _process(delta: float) -> void:
@@ -291,6 +324,11 @@ func _process(delta: float) -> void:
 	for i in POOL_RING:
 		if _ring_t[i] < 0.0:
 			continue
+		if _ring_wait[i] > 0.0:
+			_ring_wait[i] -= delta
+			if _ring_wait[i] > 0.0:
+				continue
+			_ring[i].visible = true
 		_ring_t[i] += delta
 		var k := _ring_t[i] / _ring_life[i]
 		_param(_ring[i], &"t", minf(k, 1.0))
@@ -329,8 +367,8 @@ func _process(delta: float) -> void:
 			continue
 		_streak_t[i] += delta
 		var m := _streak[i].material_override as StandardMaterial3D
-		m.albedo_color.a = 0.55 * (1.0 - smoothstep(0.0, 0.28, _streak_t[i]))
-		if _streak_t[i] > 0.28:
+		m.albedo_color.a = _streak_glow[i] * (1.0 - smoothstep(0.0, _streak_life[i], _streak_t[i]))
+		if _streak_t[i] > _streak_life[i]:
 			_streak_t[i] = -1.0
 			_streak[i].visible = false
 

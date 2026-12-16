@@ -192,6 +192,9 @@ func _flash_presses(cmd: PlayerCmd) -> void:
 		hud.bar.pressed("dash")
 	if cmd.pressed(&"flask"):
 		hud.bar.pressed("flask")
+	for k: StringName in Player.SKILL_KEYS:
+		if cmd.pressed(k):
+			hud.bar.pressed(str(k))
 
 
 func _input(event: InputEvent) -> void:

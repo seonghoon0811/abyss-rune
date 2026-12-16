@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.40",
+  "version": "g1.3.41",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -103,6 +103,89 @@
         "knock": 1.2
       }
     ]
+  },
+  "skills": {
+    "_note": "임시 스킬(g1.3.41, 성훈 님 12-16 「시범적으로 QWERF에 스킬 임시로」) — 스킬 단계(4-1 칸 역할 → 5단계 해금 방식)에서 다시 짠다. 위임 결정: 대검 광전사 기본형 = 디아블로4 야만용사·POE2 전사·로아 버서커·디스트로이어의 공통 뼈대(앞으로 내려찍어 가르기·제자리 회전베기·돌진 베기·함성 강화·궁극 내려찍기). shape: circle(radius) · line(length·width — dash가 있으면 지나온 길). hits = 판정 순간(초), mul = 기본 공격력 배수, knock = 밀침(m), cost = 룬빛, gain = 쓰면 차는 룬빛, cd = 재사용 대기(초), time = 전체 길이(초), cancel = 이 뒤로 이동·대시·다른 스킬로 끊김. dash = 돌진 거리(m, dash_from~dash_to초 동안), iframe = 무적(초), buff = 강화 시간(초)·buff_dmg 공격력 +비율·buff_speed 이동 속도 +비율. 룬빛은 좌클릭으로 맞혀 채운다(combo.rune_gain) → 좌클릭으로 모으고 스킬로 쓰는 순환.",
+    "skill_q": {
+      "name": "대지 가르기",
+      "shape": "line",
+      "length": 7.5,
+      "width": 2.4,
+      "hits": [
+        0.32
+      ],
+      "mul": 2.6,
+      "knock": 1.4,
+      "cost": 20,
+      "cd": 3.0,
+      "time": 0.72,
+      "cancel": 0.48
+    },
+    "skill_w": {
+      "name": "회전베기",
+      "shape": "circle",
+      "radius": 3.6,
+      "hits": [
+        0.26,
+        0.44
+      ],
+      "mul": 1.25,
+      "knock": 0.6,
+      "cost": 25,
+      "cd": 5.0,
+      "time": 0.78,
+      "cancel": 0.56
+    },
+    "skill_e": {
+      "name": "돌진 베기",
+      "shape": "line",
+      "width": 2.4,
+      "dash": 7.0,
+      "dash_from": 0.04,
+      "dash_to": 0.24,
+      "iframe": 0.3,
+      "hits": [
+        0.24
+      ],
+      "mul": 1.7,
+      "knock": 1.0,
+      "cost": 15,
+      "cd": 6.0,
+      "time": 0.6,
+      "cancel": 0.38
+    },
+    "skill_r": {
+      "name": "전쟁 함성",
+      "shape": "circle",
+      "radius": 6.0,
+      "hits": [
+        0.36
+      ],
+      "mul": 0.4,
+      "knock": 0.0,
+      "cost": 0,
+      "gain": 30,
+      "buff": 8.0,
+      "buff_dmg": 0.3,
+      "buff_speed": 0.12,
+      "cd": 20.0,
+      "time": 0.8,
+      "cancel": 0.5
+    },
+    "ult": {
+      "name": "룬 폭발",
+      "shape": "circle",
+      "radius": 5.5,
+      "hits": [
+        0.43
+      ],
+      "mul": 4.2,
+      "knock": 2.4,
+      "cost": 60,
+      "cd": 12.0,
+      "time": 0.95,
+      "cancel": 0.7
+    }
   },
   "enemies": {
     "_note": "적 종류(g1.3.0). 룬 감염자 계통(몬스터 설정 2-1): 망자 = 돌격(느린 무리), 뛰어드는 자 = 갑자기 달려들어 무는 개체, 거구 = 룬이 박혀 부푼 정예(맞아도 공격이 안 끊김). speed = 걷기, run = 쫓을 때, aggro = 알아채는 거리, leash = 집에서 이만큼 끌려가면 돌아감, reach = 몸 가장자리끼리 닿는 거리, arc = 공격 부채꼴, windup = 공격 준비(몸으로 보이는 예고), recover = 공격 뒤 빈틈, cd = 다음 공격까지, lunge = 준비 끝에 뛰어드는 거리, poise = 맞아도 안 끊김, scale = 몸 크기 배율(화면).",

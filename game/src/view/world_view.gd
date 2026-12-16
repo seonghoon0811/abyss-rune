@@ -141,6 +141,8 @@ func on_events(list: Array[Dictionary]) -> void:
 				_on_hit(e)
 			&"swing":
 				_on_swing(e)
+			&"skill_strike":
+				_on_skill(e)
 			&"player_hurt":
 				var from: Vector2 = e["from"]
 				var at := player_view.position
@@ -183,6 +185,42 @@ func _on_swing(e: Dictionary) -> void:
 	if combo >= hits.size() - 1:
 		fx.shock(at, float(h["range"]) + 0.3, 0.32)
 		_shake_req = maxf(_shake_req, 0.16 if int(e["hits"]) > 0 else 0.08)
+
+
+## 임시 스킬(Q·W·E·R·F) 판정 순간 연출. 주인공 쪽 빛은 잿불·호박색(붉은 #d8344c는 적 공격 전용).
+func _on_skill(e: Dictionary) -> void:
+	var key: StringName = e["key"]
+	var at := player_view.position
+	var dir: Vector2 = e["dir"]
+	var a: Vector2 = e["from"]
+	var b: Vector2 = e["to"]
+	var r := float(e["radius"])
+	var hit := int(e["hits"]) > 0
+	match key:
+		&"skill_q":   # 대지 가르기: 앞으로 땅이 갈라지며 잇단 충격
+			fx.fissure(Vector3(a.x, 0, a.y), Vector3(b.x, 0, b.y), r * 2.0)
+			fx.slash(at, dir, 2, 2.6, 70.0)
+			_shake_req = maxf(_shake_req, 0.22)
+		&"skill_w":   # 회전베기: 둘레 한 바퀴 궤적 두 번
+			fx.slash(at, dir.rotated(PI * float(int(e["i"]))), 2, r, 340.0)
+			if int(e["i"]) >= 1:
+				fx.shock(at, r * 0.85, 0.3)
+			_shake_req = maxf(_shake_req, 0.12 if hit else 0.06)
+		&"skill_e":   # 돌진 베기: 지나온 길에 빛 줄 + 끝에서 베기
+			fx.dash_streak(Vector3(a.x, 0, a.y), at)
+			fx.slash(at, dir, 0, 2.8, 150.0)
+			_shake_req = maxf(_shake_req, 0.14 if hit else 0.06)
+		&"skill_r":   # 전쟁 함성: 금빛 고리 두 겹이 크게 퍼짐
+			fx.shock(at, r, 0.6, Color(1.0, 0.76, 0.36))
+			fx.shock(at, r * 0.6, 0.5, Color(1.0, 0.66, 0.3), 0.12)
+			_shake_req = maxf(_shake_req, 0.1)
+		&"ult":       # 룬 폭발: 내려찍은 자리에서 큰 고리 세 겹 + 불씨
+			fx.shock(at, r, 0.5, Color(1.0, 0.58, 0.24))
+			fx.shock(at, r * 0.55, 0.42, Color(1.0, 0.8, 0.45), 0.08)
+			fx.shock(at, r * 1.05, 0.6, Color(0.95, 0.45, 0.2), 0.18)
+			fx.spark(at + Vector3(0, 0.4, 0), dir, true)
+			fx.spark(at + Vector3(0, 0.4, 0), -dir, true)
+			_shake_req = maxf(_shake_req, 0.35)
 
 
 ## 카메라 흔들기 요청을 꺼낸다(한 번 꺼내면 0).

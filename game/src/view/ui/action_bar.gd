@@ -16,12 +16,13 @@ const IRON_HI := Color(0.42, 0.37, 0.3)
 const BONE := Color(0.86, 0.8, 0.68)
 const DIM := Color(0.42, 0.4, 0.37)
 
-## 칸: [키 표시, 종류, 쓸 수 있나(지금 판)]
+## 칸: [키 표시, 종류, 쓸 수 있나(지금 판)]. Q·W·E·R·F = 임시 스킬(g1.3.41, balance skills).
 const SLOTS := [
 	["1", "flask", true], ["좌", "slash", true], ["우", "move", true],
-	["Q", "locked", false], ["W", "locked", false], ["E", "locked", false], ["R", "locked", false],
-	["F", "locked", false], ["Space", "dash", true],
+	["Q", "skill_q", true], ["W", "skill_w", true], ["E", "skill_e", true], ["R", "skill_r", true],
+	["F", "ult", true], ["Space", "dash", true],
 ]
+const EMBER := Color(1.0, 0.66, 0.28)
 
 var world: World
 var _hp_orb: ColorRect
@@ -34,6 +35,10 @@ var _hp_flash := 0.0
 var _last_hp := -1.0
 var _rune_shown := 0.0
 var _press: Array[float] = []   ## 칸을 누른 뒤 지난 시간(누름 번쩍)
+var _fail: Array[float] = []    ## 룬빛이 모자라 못 쓴 뒤 지난 시간(칸 어둡게 번쩍)
+var _ready: Array[float] = []   ## 재사용 대기가 막 끝난 뒤 지난 시간(테두리 한 번 빛남)
+var _was_cd: Array[bool] = []
+var _fail_n := 0
 
 
 func setup(w: World) -> void:
@@ -60,6 +65,9 @@ func setup(w: World) -> void:
 	_rune_orb = _orb(Vector2(W - ORB_R - 14.0, H - ORB_R - 10.0), _rune_mat)
 	for i in SLOTS.size():
 		_press.append(9.0)
+		_fail.append(9.0)
+		_ready.append(9.0)
+		_was_cd.append(false)
 
 
 func _orb(center: Vector2, mat: ShaderMaterial) -> ColorRect:
@@ -95,6 +103,19 @@ func tick(delta: float) -> void:
 	_rune_mat.set_shader_parameter(&"fill", _rune_shown)
 	for i in _press.size():
 		_press[i] += delta
+		_fail[i] += delta
+		_ready[i] += delta
+		var kind := StringName(str(SLOTS[i][1]))
+		if pl.skills.has(kind):
+			var cd_now := float(pl.skill_cd[kind]) > 0.0
+			if _was_cd[i] and not cd_now:
+				_ready[i] = 0.0
+			_was_cd[i] = cd_now
+	if pl.skill_fail_n != _fail_n:
+		_fail_n = pl.skill_fail_n
+		for i in SLOTS.size():
+			if StringName(str(SLOTS[i][1])) == pl.skill_fail:
+				_fail[i] = 0.0
 	queue_redraw()
 
 
@@ -179,6 +200,34 @@ func _draw_slot(r: Rect2, i: int, pl: Player) -> void:
 			draw_circle(c + Vector2(0, 4), 12.0, Color(0.05, 0.04, 0.04))
 			draw_circle(c + Vector2(0, 6), 9.0, Color(0.6, 0.1, 0.08) if pl.flask_charges > 0 else Color(0.15, 0.1, 0.09))
 			draw_arc(c + Vector2(0, 4), 12.0, 0.0, TAU, 24, col, 1.5)
+		"skill_q":
+			# 대지 가르기: 아래로 꽂히는 칼 + 앞으로 갈라지는 금
+			draw_line(c + Vector2(-8, -15), c + Vector2(-8, 4), col, 3.0)
+			draw_line(c + Vector2(-13, -9), c + Vector2(-3, -9), col, 2.0)
+			draw_polyline(PackedVector2Array([c + Vector2(-8, 8), c + Vector2(-1, 5), c + Vector2(3, 10), c + Vector2(9, 6), c + Vector2(15, 11)]), col, 2.0)
+		"skill_w":
+			# 회전베기: 거의 한 바퀴 도는 호 + 화살 끝
+			draw_arc(c, 13.0, -PI * 0.35, PI * 1.45, 24, col, 3.0)
+			var tip := c + Vector2(cos(-PI * 0.35), sin(-PI * 0.35)) * 13.0
+			draw_polyline(PackedVector2Array([tip + Vector2(-7, -3), tip, tip + Vector2(-1, 7)]), col, 2.0)
+		"skill_e":
+			# 돌진 베기: 속도 줄 + 앞으로 찌르는 칼
+			for k in 3:
+				draw_line(c + Vector2(-16, -7 + k * 7), c + Vector2(-6 + k * 2, -7 + k * 7), Color(col, 0.5 + k * 0.2), 2.0)
+			draw_line(c + Vector2(-4, 0), c + Vector2(15, 0), col, 3.0)
+			draw_line(c + Vector2(-2, -5), c + Vector2(-2, 5), col, 2.0)
+		"skill_r":
+			# 전쟁 함성: 한 점에서 퍼지는 물결 세 겹
+			draw_circle(c + Vector2(-9, 0), 3.5, col)
+			for k in 3:
+				draw_arc(c + Vector2(-9, 0), 7.0 + k * 6.0, -0.75, 0.75, 10, Color(col, 1.0 - k * 0.22), 2.0)
+		"ult":
+			# 룬 폭발: 룬 마름모 + 바깥으로 뻗는 빛
+			var dm := PackedVector2Array([c + Vector2(0, -8), c + Vector2(8, 0), c + Vector2(0, 8), c + Vector2(-8, 0), c + Vector2(0, -8)])
+			draw_polyline(dm, col, 2.5)
+			for k in 8:
+				var a := float(k) * TAU / 8.0
+				draw_line(c + Vector2(cos(a), sin(a)) * 11.0, c + Vector2(cos(a), sin(a)) * (16.0 if k % 2 == 0 else 14.0), col, 2.0)
 		"locked":
 			# 잠긴 칸: 빈 룬 홈(마름모) — 아직 배우지 않은 스킬
 			var d := PackedVector2Array([c + Vector2(0, -11), c + Vector2(11, 0), c + Vector2(0, 11), c + Vector2(-11, 0), c + Vector2(0, -11)])
@@ -189,6 +238,23 @@ func _draw_slot(r: Rect2, i: int, pl: Player) -> void:
 	if kind == "dash":
 		cd = pl.dash_cd_t
 		cd_max = pl.dash_cd
+	var sk := StringName(kind)
+	var def: Dictionary = pl.skills.get(sk, {})
+	if not def.is_empty():
+		cd = float(pl.skill_cd[sk])
+		cd_max = float(def.get("cd", 1.0))
+		var cost := float(def.get("cost", 0.0))
+		if cd <= 0.0 and pl.rune < cost:   # 룬빛 모자람: 칸 전체를 어둡게 + 푸른 잿빛
+			draw_rect(r.grow(-2.0), Color(0.02, 0.03, 0.06, 0.6))
+		if cost > 0.0:   # 룬빛 값(오른쪽 아래, 호박색)
+			var ct := "%d" % roundi(cost)
+			var cw := FONT.get_string_size(ct, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+			var cp := r.end + Vector2(-cw - 3, -3)
+			draw_string_outline(FONT, cp, ct, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, 3, Color(0, 0, 0))
+			draw_string(FONT, cp, ct, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, EMBER if pl.rune >= cost else Color(0.5, 0.45, 0.4))
+		if sk == &"skill_r" and pl.buff_t > 0.0:   # 함성 강화 남은 시간: 칸 아래 호박색 띠
+			var bf := clampf(pl.buff_t / maxf(float(def.get("buff", 1.0)), 0.01), 0.0, 1.0)
+			draw_rect(Rect2(r.position + Vector2(2, r.size.y - 5), Vector2((r.size.x - 4) * bf, 3)), EMBER)
 	if cd > 0.0:
 		var f := clampf(cd / maxf(cd_max, 0.01), 0.0, 1.0)
 		var pts := PackedVector2Array([c])
@@ -207,6 +273,12 @@ func _draw_slot(r: Rect2, i: int, pl: Player) -> void:
 		var t2 := "%d" % pl.flask_charges
 		draw_string_outline(FONT, r.end + Vector2(-13, -4), t2, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(0, 0, 0))
 		draw_string(FONT, r.end + Vector2(-13, -4), t2, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, BONE)
+	# 룬빛 모자람 번쩍(붉은 적 색 대신 어두운 잿빛 + 흔들림 없는 테)
+	if _fail[i] < 0.35:
+		draw_rect(r.grow(-1.0), Color(0.55, 0.6, 0.75, 0.7 * (1.0 - _fail[i] / 0.35)), false, 3.0)
+	# 재사용 대기 끝 — 테두리 한 번 빛남
+	if _ready[i] < 0.3:
+		draw_rect(r.grow(1.0), Color(1.0, 0.75, 0.4, 0.8 * (1.0 - _ready[i] / 0.3)), false, 2.0)
 	# 누름 번쩍
 	if _press[i] < 0.18:
 		draw_rect(r.grow(-1.0), Color(1.0, 0.8, 0.5, 0.5 * (1.0 - _press[i] / 0.18)), false, 3.0)
