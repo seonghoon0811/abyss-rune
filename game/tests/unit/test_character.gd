@@ -59,8 +59,9 @@ func test_berserker_outfit() -> void:
 			var m := mi.mesh.surface_get_material(i)
 			if m != null:
 				mats[m.resource_name] = m
-	for want: String in ["hero_cloak", "hero_wood", "hero_iron", "hero_face", "hero_outfit", "hero_hair"]:
-		check(mats.has(want), "광전사 차림 재질 %s 있음(망토·방패 나무·쇠·얼굴·옷·머리카락)" % want)
+	for want: String in ["hero_cloak", "hero_iron", "hero_face", "hero_outfit", "hero_hair"]:
+		check(mats.has(want), "광전사 차림 재질 %s 있음(망토·쇠·얼굴·옷·머리카락)" % want)
+	check(not mats.has("hero_wood"), "등 방패(나무판) 없음 — g1.3.54 성훈 님 「대검 쓰는 캐릭터는 방패를 안 쓴다」")
 	check(meshes.size() <= 2, "몸이 한 덩어리로 합쳐짐(그리기 호출 = 재질 수, %d덩어리)" % meshes.size())
 	if mats.has("hero_cloak"):
 		eq((mats["hero_cloak"] as BaseMaterial3D).cull_mode, BaseMaterial3D.CULL_DISABLED, "망토는 양면")

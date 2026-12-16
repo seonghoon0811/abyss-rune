@@ -3,7 +3,7 @@
   <bpy python> -I hero_assemble.py --outfit <Male_Ranger.gltf> --body <Superhero_Male_FullBody.gltf>
                                     --hair-dir <머리카락 gltf 폴더> --out <hero_m.glb> [--preview <png 폴더>]
 
-아트 규칙 3-1 광전사: 넓은 역삼각형 · 등에 멘 금 간 방패 + 대검 · 기운 망토 · 주워 입은 강철 조각 · 방랑자 차림.
+아트 규칙 3-1 광전사: 넓은 역삼각형 · 대검(g1.3.53부터 등 방패 없음) · 기운 망토 · 주워 입은 강철 조각 · 방랑자 차림.
 - 옷: Quaternius Modular Character Outfits(Ranger) — 두건은 사냥꾼 실루엣이라 뺀다. 어깨 갑옷은 한쪽뿐이라
   거울로 하나 더 만들어 양어깨에 둔다(넓은 역삼각형).
 - 머리: Quaternius Universal Base Characters 몸에서 목 위만 잘라 옷 뼈대에 다시 잇는다(두 뼈대는 이름·관절 위치가 같다).
@@ -762,7 +762,7 @@ def assemble(a) -> None:
     for name, ratio in DECIMATE.items():
         _decimate(bpy.data.objects[name], ratio)
     pts = _points(body_parts)
-    build_shield(build_cloak(pts, arm), arm)
+    build_cloak(pts, arm)   # g1.3.53: 등 방패 뺌(성훈 님 12-16 「대검 쓰는 캐릭터에 방패는 안 쓴다」) — build_shield는 남겨 둠
     build_breastplate([bpy.data.objects[n] for n in ("Male_Ranger_Body", "Male_Ranger_Body_Belt_1")], arm)
     build_mantle(body_parts + [pauldron, mirror] + [o for o in head_meshes if o.name == "Hero_Head"], arm)
     # 재질 이름 정리(질감은 build_assets.py가 붙인다)
