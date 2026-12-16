@@ -17,7 +17,7 @@ var areas: Array[MapShape] = []
 var blocks: Array[MapShape] = []
 var landmarks: Array[Dictionary] = []
 var markers: Array[Dictionary] = []
-var zones: Array[Dictionary] = []    ## {id, name, areas: PackedStringArray}
+var zones: Array[Dictionary] = []    ## {id, name, areas: PackedStringArray, faction?, gap?, packs?, hold?}
 ## 꾸밈 소품(폐허 조각·룬 비석·등불 기둥 등): {m: 모델, at, yaw(도), h 또는 w(m), r(>0이면 막힘), lit}.
 ## r이 있는 것은 같은 자리에 막힌 원(look "prop")을 더해 걷기 격자가 피해 가게 한다.
 var props: Array[Dictionary] = []
@@ -84,7 +84,13 @@ static func parse(d: Dictionary) -> MapDef:
 			ids.append(str(a))
 			if not m._area_by_id.has(str(a)):
 				m.errors.append("%s.zones.%s: 없는 area '%s'" % [w, z.get("id", "?"), a])
-		m.zones.append({"id": str(z.get("id", "")), "name": str(z.get("name", "")), "areas": ids})
+		# g1.3.69: 구역의 다른 값(faction 적 집단 · gap/packs 무리 밀도 · hold 거점)도 그대로 둔다 — 전에는 셋만 남겨
+		# 들판 새 지역(목책·광산·발굴지·숲·균열)의 적 집단이 사라지고 옛 감염자 무리가 섰다.
+		var zd: Dictionary = z.duplicate(true)
+		zd["id"] = str(z.get("id", ""))
+		zd["name"] = str(z.get("name", ""))
+		zd["areas"] = ids
+		m.zones.append(zd)
 
 	if m.areas.size() > 0:
 		m.bounds = m.areas[0].bbox

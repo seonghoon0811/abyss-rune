@@ -4069,6 +4069,9 @@
    "id": "z5",
    "name": "빛 결정 숲",
    "faction": "beasts",
+   "gap": 11,
+   "packs": 6,
+   "safe": 7,
    "areas": [
     "n_path",
     "n_glade",
@@ -4080,6 +4083,8 @@
    "id": "z6",
    "name": "봉인된 균열",
    "faction": "rift",
+   "gap": 13,
+   "packs": 5,
    "areas": [
     "n_hollow",
     "n_path3"
@@ -4089,6 +4094,9 @@
    "id": "z7",
    "name": "가라앉은 마을",
    "faction": "beasts",
+   "gap": 11,
+   "packs": 5,
+   "safe": 7,
    "areas": [
     "s_path",
     "s_village"
@@ -4098,6 +4106,8 @@
    "id": "z8",
    "name": "사슬 약탈단 목책",
    "faction": "raiders",
+   "gap": 9,
+   "packs": 6,
    "areas": [
     "s_path2",
     "s_stockade"
@@ -4107,6 +4117,9 @@
    "id": "z9",
    "name": "무너진 룬 광산",
    "faction": "raiders",
+   "gap": 11,
+   "packs": 6,
+   "safe": 7,
    "areas": [
     "s_path3",
     "s_minehead",
@@ -4117,6 +4130,9 @@
    "id": "z10",
    "name": "고대 유적 발굴지",
    "faction": "raiders",
+   "gap": 10,
+   "packs": 6,
+   "safe": 7,
    "areas": [
     "e_path",
     "e_dig"
@@ -4126,6 +4142,9 @@
    "id": "z11",
    "name": "대심연 가장자리",
    "faction": "rift",
+   "gap": 11,
+   "packs": 4,
+   "safe": 8,
    "areas": [
     "e_path2",
     "e_edge",

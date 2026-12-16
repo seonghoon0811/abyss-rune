@@ -234,7 +234,12 @@ func _wander(dt: float, w: World) -> void:
 func _follow_leader(dt: float, w: World) -> void:
 	var side := Vector2.from_angle(leader.facing + PI * 0.75) * 1.8
 	var goal := leader.pos + side
-	if pos.distance_to(goal) > 1.2 and w.nav.walkable(goal):
+	if not w.nav.walkable(goal):
+		# g1.3.69: 좁은 길(광산 입구·목책 틈)에선 옆자리가 막혀 따르는 개체가 멈춰 서 뒤처졌다 → 뒤에 붙고, 그것도 막히면 앞 개체 쪽으로
+		goal = leader.pos + Vector2.from_angle(leader.facing + PI) * 1.6
+		if not w.nav.walkable(goal):
+			goal = leader.pos
+	if pos.distance_to(goal) > 1.2:
 		_go_toward(goal, walk_speed * (1.4 if pos.distance_to(goal) > 4.0 else 1.0), dt, w.nav)
 
 

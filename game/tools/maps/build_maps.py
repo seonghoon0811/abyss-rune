@@ -415,8 +415,8 @@ def world_regions():
           dict(id='b6', type='reward', reward='named', at=[-9.0, -84.0], name='네임드')]
     P += [prop('rune_lamp', (-3.0, -42.0), 45, r=0.45, h=2.6, lit=False, id='lamp_glade'),
           prop('rune_lamp', (-1.5, -80.0), 45, r=0.45, h=2.6, lit=False, id='lamp_hollow')]
-    Z += [dict(id='z5', name='빛 결정 숲', faction='beasts', areas=['n_path', 'n_glade', 'n_link_b1', 'n_path2']),
-          dict(id='z6', name='봉인된 균열', faction='rift', areas=['n_hollow', 'n_path3'])]
+    Z += [dict(id='z5', name='빛 결정 숲', faction='beasts', gap=11, packs=6, safe=7, areas=['n_path', 'n_glade', 'n_link_b1', 'n_path2']),
+          dict(id='z6', name='봉인된 균열', faction='rift', gap=13, packs=5, areas=['n_hollow', 'n_path3'])]
     # ------------------------------------------------ 남쪽 쪽문 → 가라앉은 마을(z7) · 사슬 약탈단 목책(z8) · 무너진 룬 광산(z9)
     village = (-7.0, 25.0)
     A += [
@@ -492,9 +492,10 @@ def world_regions():
           dict(id='b8', type='reward', reward='elite_chest', at=[vx - 6.0, vy + 3.0], name='정예 무리 · 상자')]
     P += [prop('rune_lamp', (-3.0, 14.5), 45, r=0.45, h=2.6, lit=False, id='lamp_village'),
           prop('rune_lamp', (55.0, 47.5), 45, r=0.45, h=2.6, lit=False, id='lamp_mine')]
-    Z += [dict(id='z7', name='가라앉은 마을', faction='beasts', areas=['s_path', 's_village']),
-          dict(id='z8', name='사슬 약탈단 목책', faction='raiders', areas=['s_path2', 's_stockade']),
-          dict(id='z9', name='무너진 룬 광산', faction='raiders', areas=['s_path3', 's_minehead', 's_path4'])]
+    # g1.3.69: 구역마다 무리 밀도(gap 무리 사이 m · packs 무리 수) — 새 지역이 좁아 기본(20m · 5)으로는 0~1무리뿐이었다
+    Z += [dict(id='z7', name='가라앉은 마을', faction='beasts', gap=11, packs=5, safe=7, areas=['s_path', 's_village']),
+          dict(id='z8', name='사슬 약탈단 목책', faction='raiders', gap=9, packs=6, areas=['s_path2', 's_stockade']),
+          dict(id='z9', name='무너진 룬 광산', faction='raiders', gap=11, packs=6, safe=7, areas=['s_path3', 's_minehead', 's_path4'])]
     # ------------------------------------------------ 동쪽 끝 → 고대 유적 발굴지(z10) · 대심연 가장자리(z11)
     dig = (212.0, -93.0)
     A += [
@@ -541,8 +542,8 @@ def world_regions():
           dict(id='b9', type='reward', reward='elite_chest', at=[dx + 3.0, dy - 6.0], name='정예 무리 · 상자')]
     P += [prop('rune_lamp', (197.0, -88.5), 45, r=0.45, h=2.6, lit=False, id='lamp_dig'),
           prop('rune_lamp', (226.0, -121.0), 45, r=0.45, h=2.6, lit=False, id='lamp_edge')]
-    Z += [dict(id='z10', name='고대 유적 발굴지', faction='raiders', areas=['e_path', 'e_dig']),
-          dict(id='z11', name='대심연 가장자리', faction='rift', areas=['e_path2', 'e_edge', 'e_ledge'])]
+    Z += [dict(id='z10', name='고대 유적 발굴지', faction='raiders', gap=10, packs=6, safe=7, areas=['e_path', 'e_dig']),
+          dict(id='z11', name='대심연 가장자리', faction='rift', gap=11, packs=4, safe=8, areas=['e_path2', 'e_edge', 'e_ledge'])]
     return A, B, L, P, M, Z
 
 

@@ -44,6 +44,7 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng) -> Ar
 		taken.append(c)
 	# 2) 구역마다 일반 무리
 	var cands := _candidates(map, nav, rng)
+	cands.append_array(_dense_candidates(map, nav))
 	var avoid: Array[Vector2] = [map.spawn]
 	var avoid_r: Array[float] = [spawn_clear]
 	for t: String in ["lamp", "exit", "rest"]:
@@ -58,20 +59,24 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng) -> Ar
 		if map.kind == "field" and zi <= 0:
 			continue   # 야영지(첫 구역) 안에는 없음
 		var bad := false
+		var zsafe := float(z.get("safe", safe)) if not z.is_empty() else safe
 		for i in avoid.size():
-			if p.distance_to(avoid[i]) < avoid_r[i]:
+			if p.distance_to(avoid[i]) < minf(avoid_r[i], zsafe if avoid_r[i] == safe else avoid_r[i]):
 				bad = true
 				break
 		if bad:
 			continue
+		# g1.3.69: 구역마다 무리 밀도(gap = 무리 사이 거리, packs = 무리 수)를 따로 적을 수 있다 —
+		# 들판 새 지역은 좁아(목책 반지름 12m) 기본 20m 간격으로는 무리가 0~1개만 섰다. 거점·좁은 길목은 촘촘하게.
+		var g := float(z.get("gap", gap)) if not z.is_empty() else gap
 		for t2 in taken:
-			if p.distance_to(t2) < gap:
+			if p.distance_to(t2) < g:
 				bad = true
 				break
 		if bad:
 			continue
 		var n := int(count_by_zone.get(zi, 0))
-		if n >= per_zone:
+		if n >= (int(z.get("packs", per_zone)) if not z.is_empty() else per_zone):
 			continue
 		count_by_zone[zi] = n + 1
 		# 들판은 구역마다 순서대로, 던전(구역 하나에 몇 무리뿐)은 지도 전체 순서로 돌려 큰 떼만 몰리지 않게.
@@ -248,6 +253,26 @@ static func _candidates(map: MapDef, nav: NavGrid, rng: Rng) -> Array[Vector2]:
 		var t := out[i]
 		out[i] = out[j]
 		out[j] = t
+	return out
+
+
+## 무리 밀도를 따로 적은 구역(gap)의 덧 후보(g1.3.69): 좁은 길·마당이라 기본 후보(사방 2.5m 비어야 함)가 거의 없다 →
+## 3m 간격, 사방 1.5m만 비면 후보. 기본 후보 뒤에 붙여(난수를 쓰지 않음) 옛 구역의 배치는 그대로 둔다.
+static func _dense_candidates(map: MapDef, nav: NavGrid) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	var b := map.bounds
+	var y := b.position.y + 1.5
+	while y < b.end.y:
+		var x := b.position.x + 1.5
+		while x < b.end.x:
+			var p := Vector2(x, y)
+			if nav.walkable(p) and nav.walkable(p + Vector2(1.5, 0)) and nav.walkable(p - Vector2(1.5, 0)) \
+					and nav.walkable(p + Vector2(0, 1.5)) and nav.walkable(p - Vector2(0, 1.5)):
+				var z := map.zone_at(p)
+				if not z.is_empty() and z.has("gap"):
+					out.append(p)
+			x += 3.0
+		y += 3.0
 	return out
 
 
