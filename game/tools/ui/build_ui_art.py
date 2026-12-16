@@ -619,10 +619,47 @@ def build_icons(icon_dir):
     print("   icons.png", atlas.size)
 
 
+# ---------------------------------------------------------------- 메뉴 단추 그림(g1.3.49)
+MENU_ICONS = [
+    # (종류, game-icons 경로, 크기)
+    ("char", "lorc/visored-helm", 0.82),
+    ("bag", "lorc/knapsack", 0.82),
+    ("skills", "lorc/open-book", 0.86),
+    ("map", "lorc/treasure-map", 0.84),
+    ("menu", "lorc/cog", 0.8),
+]
+
+
+def build_menu_icons(icon_dir):
+    """작은 단추용: 바탕 없이 뼈빛 돋을새김 실루엣 + 어두운 테(어떤 바탕 위에서도 읽히게)."""
+    N = 256
+    atlas = Image.new("RGBA", (ICON_PX * len(MENU_ICONS), ICON_PX), (0, 0, 0, 0))
+    x, y = grid(N, N)
+    for i, (kind, src, scale) in enumerate(MENU_ICONS):
+        m = _silhouette(os.path.join(icon_dir, src + ".svg"), N, scale)
+        h = blur(m, 3) * 14 + blur(m, 0.8) * 4
+        gy, gx = np.gradient(h)
+        inv = 1 / np.sqrt(gx * gx + gy * gy + 1)
+        L = np.array([-0.5, -0.7, 0.5])
+        L /= np.linalg.norm(L)
+        diff = np.clip(-gx * L[0] - gy * L[1] + inv * L[2], 0, 1)
+        t = 0.3 + 0.55 * diff + 0.2 * np.clip(1 - y / N, 0, 1)
+        body = _ramp(t, RAMPS["bone"]) * (0.93 + 0.12 * fbm((N, N), 10, 3, 400 + i))[..., None]
+        edge = np.clip(blur(m, 3.0) * 2.4, 0, 1)
+        a = np.maximum(m, edge * 0.9)
+        rgb = body * m[..., None] + np.array([0.02, 0.016, 0.012]) * ((1 - m) * edge)[..., None]
+        rgb = rgb / np.maximum(a, 1e-4)[..., None]
+        out = np.dstack([np.clip(rgb, 0, 1), np.clip(a, 0, 1)])
+        im = Image.fromarray((out * 255 + 0.5).astype(np.uint8), "RGBA").resize((ICON_PX, ICON_PX), Image.LANCZOS)
+        atlas.paste(im, (i * ICON_PX, 0))
+    atlas.save(os.path.join(OUT, "menu_icons.png"))
+    print("   menu_icons.png", atlas.size)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--icons", default="/tmp/gi", help="game-icons 저장소 경로")
-    ap.add_argument("--only", default="", help="frame,slot,minimap,target,rule,panel,icons")
+    ap.add_argument("--only", default="", help="frame,slot,minimap,target,rule,panel,icons,menu")
     a = ap.parse_args()
     os.makedirs(OUT, exist_ok=True)
     only = set(a.only.split(",")) if a.only else None
@@ -633,6 +670,8 @@ def main():
             fn()
     if only is None or "icons" in only:
         build_icons(a.icons)
+    if only is None or "menu" in only:
+        build_menu_icons(a.icons)
 
 
 if __name__ == "__main__":

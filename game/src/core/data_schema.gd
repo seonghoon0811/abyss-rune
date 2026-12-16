@@ -58,6 +58,15 @@ const BALANCE: Dictionary = {
 		"time": "num:0..10",
 		"kills_per_charge": "num:1..100",
 	},
+	"growth": {
+		"xp_base": "num:>0",
+		"xp_grow": "num:1..3",
+		"named_xp": "num:>=0",
+		"boss_xp": "num:>=0",
+		"hp_per_level": "num:>=0",
+		"dmg_per_level": "num:>=0",
+		"max_level": "int:1..200",
+	},
 	"combo": {
 		"chain_window": "num:0..3",
 		"approach": "num:0.3..1",

@@ -24,6 +24,10 @@ var bar: ActionBar
 var target: TargetFrame
 var world_map: WorldMap
 var menu: GameMenu
+var dock: MenuDock          ## 오른쪽 아래 메뉴 단추(g1.3.49)
+var window: InfoWindow      ## 캐릭터·가방·스킬 창
+
+signal menu_requested       ## 메뉴 단추 → main이 멈춤 메뉴를 연다
 var _world: World
 var _down := ColorRect.new()
 var _down_label := Label.new()
@@ -168,9 +172,27 @@ func setup(version: String, _stage: String, world: World) -> void:
 	add_child(world_map)
 	world_map.setup(world, minimap)
 	minimap.clicked.connect(world_map.toggle)
+	window = InfoWindow.new()
+	add_child(window)
+	window.setup(world, bar)
+	dock = MenuDock.new()
+	add_child(dock)
+	dock.setup()
+	dock.pressed.connect(_on_dock)
 	menu = GameMenu.new()
 	add_child(menu)
 	menu.setup()
+
+
+## 메뉴 단추·키: 캐릭터·가방·스킬 = 창(같은 것을 다시 누르면 닫힘), 지도 = 큰 지도, 메뉴 = 멈춤 메뉴.
+func _on_dock(kind: String) -> void:
+	match kind:
+		"char", "bag", "skills":
+			window.open(kind)
+		"map":
+			world_map.toggle()
+		"menu":
+			menu_requested.emit()
 
 
 ## 장식 줄(구운 청동 줄 그림) 하나.
@@ -190,6 +212,8 @@ func on_events(list: Array[Dictionary]) -> void:
 				minimap.rebuild()
 				show_banner(str(e["name"]))
 				_set_zone(str(e["name"]))
+			&"level_up":
+				show_banner("레벨 %d" % int(e["level"]), 3)
 			&"zone_entered":
 				# 싸우는 중이면 가운데 띠는 띄우지 않는다(화면 위쪽 적 이름·피해 숫자와 겹침) — 지도 아래 이름만 바뀜.
 				# g1.3.26: 이름표가 뜨는 적(정예·네임드·보스)이 화면 안에 있어도 생략(머리 위 이름과 겹침)
@@ -268,7 +292,11 @@ func tick(delta: float) -> void:
 	bar.tick(delta)
 	target.tick(delta)
 	world_map.tick(delta)
-	minimap.visible = not world_map.visible   # 큰 지도를 펴면 작은 지도는 접는다
+	window.tick()
+	dock.active = {"char": window.mode == "char", "bag": window.mode == "bag", "skills": window.mode == "skills",
+		"map": world_map.visible, "menu": menu.visible}
+	dock.queue_redraw()
+	minimap.visible = not world_map.visible and not window.is_right()   # 큰 지도·오른쪽 창을 펴면 작은 지도는 접는다
 	target.visible = not world_map.visible and not menu.visible
 	_zone.visible = minimap.visible
 	_zone_rule.visible = minimap.visible

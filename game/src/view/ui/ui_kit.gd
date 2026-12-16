@@ -11,6 +11,8 @@ const RING: Texture2D = preload("res://assets/ui/minimap_ring.png")
 const TARGET: Texture2D = preload("res://assets/ui/target_bar.png")
 const RULE: Texture2D = preload("res://assets/ui/rule.png")
 const PANEL: Texture2D = preload("res://assets/ui/panel.png")
+const MENU_ICONS: Texture2D = preload("res://assets/ui/menu_icons.png")   ## 메뉴 단추(캐릭터·가방·스킬·지도·메뉴), 바탕 없음
+const MENU_ORDER := ["char", "bag", "skills", "map", "menu"]
 const SANS: Font = preload("res://assets/fonts/NotoSansKR-Bold.ttf")
 const SANS_R: Font = preload("res://assets/fonts/NotoSansKR-Regular.ttf")
 const SERIF_PATH := "res://assets/fonts/NotoSerifKR-Bold.ttf"
@@ -47,6 +49,29 @@ static func icon_region(kind: String) -> Rect2:
 	if i < 0:
 		return Rect2()
 	return Rect2(float(i % 3) * ICON_PX, floorf(float(i) / 3.0) * ICON_PX, ICON_PX, ICON_PX)
+
+
+## 메뉴 단추 그림 한 칸.
+static func menu_icon_region(kind: String) -> Rect2:
+	var i := MENU_ORDER.find(kind)
+	return Rect2(float(maxi(i, 0)) * ICON_PX, 0, ICON_PX, ICON_PX)
+
+
+## 경험치 줄(가는 홈 + 호박빛 채움 + 10칸 눈금). 막대 윗입술·캐릭터 창이 같이 쓴다.
+static func draw_xp_bar(ci: CanvasItem, r: Rect2, k: float, flash: float = 0.0) -> void:
+	ci.draw_rect(r.grow(1.0), Color(0.01, 0.008, 0.006, 0.95))
+	var f := clampf(k, 0.0, 1.0)
+	if f > 0.0:
+		var fr := Rect2(r.position, Vector2(r.size.x * f, r.size.y))
+		ci.draw_rect(fr, Color(0.62, 0.36, 0.1))
+		ci.draw_rect(Rect2(fr.position, Vector2(fr.size.x, r.size.y * 0.45)), Color(1.0, 0.78, 0.42, 0.85))
+		ci.draw_rect(Rect2(fr.end.x - 2.0, r.position.y - 1.0, 2.0, r.size.y + 2.0), Color(1.0, 0.9, 0.7, 0.9))
+	if flash > 0.0:
+		ci.draw_rect(r.grow(2.0), Color(1.0, 0.82, 0.5, 0.5 * flash))
+	for t in range(1, 10):
+		var x := r.position.x + r.size.x * float(t) / 10.0
+		ci.draw_line(Vector2(x, r.position.y), Vector2(x, r.end.y), Color(0, 0, 0, 0.55), 1.0)
+	ci.draw_rect(r.grow(1.0), Color(0.42, 0.32, 0.2, 0.9), false, 1.0)
 
 
 ## 키 표시(칸 아래 작은 검은 쇠 단추). text = "LMB"/"RMB"이면 글자 대신 쥐 모양(누르는 쪽 단추만 호박빛).

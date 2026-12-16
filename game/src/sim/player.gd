@@ -51,6 +51,13 @@ var _flask_progress: float = 0.0
 var _heal_left: float = 0.0     ## 퍼져서 들어올 회복량(체력)
 var _heal_rate: float = 0.0
 var down_t: float = 0.0         ## 쓰러진 뒤 지난 시간
+var level: int = 1              ## 임시 성장(g1.3.49, balance growth)
+var xp: float = 0.0             ## 이번 레벨 안에서 모은 경험치
+var _xp_base := 100.0
+var _xp_grow := 1.3
+var _hp_per_level := 0.0
+var _dmg_per_level := 0.0
+var _max_level := 50
 ## 임시 스킬(g1.3.41, balance skills): Q·W·E·R·F. 룬빛을 써서 쓰고 재사용 대기가 있다. 판정은 World._resolve_skill_strike.
 const SKILL_KEYS: Array[StringName] = [&"skill_q", &"skill_w", &"skill_e", &"skill_r", &"ult"]
 var skills: Dictionary = {}         ## 키 → 정의
@@ -116,6 +123,12 @@ func _init(data: GameData) -> void:
 	flask_heal = float(f.get("heal", 0.4))
 	flask_time = float(f.get("time", 1.0))
 	flask_per_kill = 1.0 / maxf(float(f.get("kills_per_charge", 4)), 1.0)
+	var gr: Dictionary = data.section("growth") if data.balance.has("growth") else {}
+	_xp_base = float(gr.get("xp_base", 100.0))
+	_xp_grow = float(gr.get("xp_grow", 1.3))
+	_hp_per_level = float(gr.get("hp_per_level", 0.0))
+	_dmg_per_level = float(gr.get("dmg_per_level", 0.0))
+	_max_level = int(gr.get("max_level", 50))
 	var sk: Dictionary = data.section("skills") if data.balance.has("skills") else {}
 	for k: StringName in SKILL_KEYS:
 		if sk.has(str(k)):
@@ -483,6 +496,30 @@ func on_kill() -> void:
 	if _flask_progress >= 0.999:
 		_flask_progress = 0.0
 		flask_charges += 1
+
+
+## 다음 레벨까지 필요한 경험치(이번 레벨 기준).
+func xp_next() -> float:
+	return roundf(_xp_base * pow(_xp_grow, float(level - 1)))
+
+
+## 경험치를 더한다. 돌려주는 값 = 오른 레벨 수(0이면 그대로). 오르면 최대 체력·공격력이 늘고 체력이 가득 찬다.
+func add_xp(v: float) -> int:
+	if level >= _max_level or v <= 0.0:
+		return 0
+	xp += v
+	var ups := 0
+	while level < _max_level and xp >= xp_next():
+		xp -= xp_next()
+		level += 1
+		ups += 1
+		hp_max += _hp_per_level
+		base_dmg += _dmg_per_level
+	if level >= _max_level:
+		xp = 0.0
+	if ups > 0 and act != Act.DOWN:
+		hp = hp_max
+	return ups
 
 
 func refill_flask() -> void:

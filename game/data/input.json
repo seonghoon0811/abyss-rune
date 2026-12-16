@@ -42,6 +42,15 @@
       "key:Tab",
       "key:M"
     ],
+    "char_panel": [
+      "key:C"
+    ],
+    "bag": [
+      "key:I"
+    ],
+    "skill_panel": [
+      "key:K"
+    ],
     "fps": [
       "key:F3"
     ],

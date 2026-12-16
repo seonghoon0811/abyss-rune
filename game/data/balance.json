@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.48",
+  "version": "g1.3.49",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -63,6 +63,16 @@
     "heal": 0.45,
     "time": 1.2,
     "kills_per_charge": 4
+  },
+  "growth": {
+    "_note": "임시 성장(위임 결정 g1.3.49 — 성장 단계(5단계)에서 다시 짠다). 처치 경험치 = enemies.*.exp × 순위 배율(named_xp·boss_xp, 정예는 종류 값 그대로). 다음 레벨까지 = xp_base × xp_grow^(레벨-1). 레벨이 오르면 최대 체력 +hp_per_level, 공격력 +dmg_per_level, 체력 가득(디아블로3·라스트 에포크식 레벨업 순간). 들판 + 던전 한 바퀴 ≈ 7~8레벨이 목표.",
+    "xp_base": 100,
+    "xp_grow": 1.3,
+    "named_xp": 5.0,
+    "boss_xp": 15.0,
+    "hp_per_level": 6,
+    "dmg_per_level": 1.0,
+    "max_level": 50
   },
   "combo": {
     "_note": "좌클릭 연속 베기(Q3 1-4·1-6). 한 타 = 준비(windup) → 타격(active, 시작 순간 판정) → 마무리(recovery, 이동·대시로 끊김). 누르고 있거나 입력이 기억돼 있으면 chain_at(마무리 시작부터 초)에 다음 타. 3타째 뒤 chain_window 안에 다시 누르면 1타부터. range = 내 중심에서 적 몸 가장자리까지 닿는 거리(m), arc = 부채꼴 각도. 룬빛: 적을 1마리 이상 맞히면 rune_gain, 더 맞힌 적마다 rune_extra, 한 타 최대 rune_max.",

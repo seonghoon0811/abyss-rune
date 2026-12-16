@@ -27,6 +27,9 @@ const SLOTS := [
 	["F", "ult"], ["Space", "dash"],
 ]
 const GROUP_START := [1, 3, 7, 8]   ## 이 칸 앞에서 무리 사이 틈
+## 경험치 줄: 막대 윗입술(build_ui_art lip y 82.5~93.5) 안의 홈. 왼쪽 끝 = 레벨 표식(라스트 에포크·디아블로4식 막대 위 경험치)
+const XP_RECT := Rect2(196, 86, 608, 5)
+const LEVEL_AT := Vector2(176, 88.5)
 const EMBER := Color(1.0, 0.66, 0.28)
 
 var world: World
@@ -50,6 +53,10 @@ var _slot_rects: Array[Rect2] = []
 var _hover := -1             ## 마우스가 올라간 칸(-1 = 없음) → 툴팁
 var _hover_t := 0.0          ## 같은 칸에 올라가 있은 시간(툴팁이 0.1초에 걸쳐 나타남)
 var _block: Control          ## 칸 줄 위를 누르면 게임으로 넘기지 않는다(막대를 눌러 엉뚱한 곳으로 걷지 않게)
+var _xp_shown := 0.0         ## 경험치 줄(부드럽게 따라감)
+var _xp_flash := 0.0         ## 레벨이 오른 순간 번쩍
+var _last_level := 1
+var _xp_hover := false
 
 
 func setup(w: World) -> void:
@@ -159,7 +166,15 @@ func tick(delta: float) -> void:
 			if _was_cd[i] and not cd_now:
 				_ready[i] = 0.0
 			_was_cd[i] = cd_now
+	var xk := clampf(pl.xp / maxf(pl.xp_next(), 1.0), 0.0, 1.0)
+	if pl.level != _last_level:
+		_last_level = pl.level
+		_xp_flash = 1.0
+		_xp_shown = 0.0
+	_xp_shown = move_toward(_xp_shown, xk, delta * 0.8)
+	_xp_flash = maxf(_xp_flash - delta * 1.2, 0.0)
 	var m := get_local_mouse_position()
+	_xp_hover = XP_RECT.grow_individual(30.0, 8.0, 4.0, 6.0).has_point(m)
 	var h := -1
 	for i in _slot_rects.size():
 		if _slot_rects[i].grow(2.0).has_point(m):
@@ -199,6 +214,7 @@ func _draw_over() -> void:
 	_orb_text(ORB_HP, pl.hp, pl.hp_max)
 	_orb_text(ORB_RUNE, pl.rune, pl.rune_max)
 	_draw_buffs(pl)
+	_draw_xp(pl)
 	if _hover >= 0:
 		_draw_tip(_hover, pl)
 
@@ -325,6 +341,27 @@ func _slot_text(r: Rect2, i: int, st: Dictionary, pl: Player) -> void:
 		var p2 := Vector2(inner.end.x - 11, inner.end.y - 3)
 		_over.draw_string_outline(UiKit.SANS, p2, t2, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(0, 0, 0))
 		_over.draw_string(UiKit.SANS, p2, t2, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UiKit.BONE)
+
+
+## 경험치 홈 + 레벨 표식(작은 쇠 원 + 명조 숫자). 올려 두면 숫자 툴팁.
+func _draw_xp(pl: Player) -> void:
+	UiKit.draw_xp_bar(_over, XP_RECT, _xp_shown, _xp_flash)
+	_over.draw_circle(LEVEL_AT, 13.0, Color(0.02, 0.018, 0.015))
+	_over.draw_arc(LEVEL_AT, 13.0, 0.0, TAU, 28, Color(0.6, 0.46, 0.26), 2.0, true)
+	if _xp_flash > 0.0:
+		_over.draw_arc(LEVEL_AT, 15.0 + (1.0 - _xp_flash) * 10.0, 0.0, TAU, 28, Color(1.0, 0.8, 0.45, _xp_flash), 2.0, true)
+	var t := "%d" % pl.level
+	var sf := UiKit.serif()
+	var tw := sf.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+	_over.draw_string(sf, LEVEL_AT + Vector2(-tw * 0.5, 5.5), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, UiKit.GOLD.lerp(Color.WHITE, _xp_flash))
+	if _xp_hover:
+		var s := "레벨 %d · 경험치 %d / %d (%d%%)" % [pl.level, roundi(pl.xp), roundi(pl.xp_next()), floori(pl.xp / maxf(pl.xp_next(), 1.0) * 100.0)]
+		var f := UiKit.SANS
+		var w := f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 24.0
+		var r := Rect2(XP_RECT.get_center().x - w * 0.5, XP_RECT.position.y - 40.0, w, 28.0)
+		_over.draw_rect(r, Color(0.02, 0.018, 0.015, 0.94))
+		_over.draw_rect(r, Color(0.48, 0.38, 0.24), false, 1.0)
+		_over.draw_string(f, r.position + Vector2(12, 19), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UiKit.BONE)
 
 
 ## 툴팁(디아블로4·POE2 스킬 칸 툴팁): 이름(명조) + 키 · 태그 줄(자원·재사용 대기·범위) · 장식 줄 · 설명 · 수치.

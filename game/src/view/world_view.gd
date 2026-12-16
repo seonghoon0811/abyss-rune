@@ -153,6 +153,11 @@ func on_events(list: Array[Dictionary]) -> void:
 				_shake_req = maxf(_shake_req, 0.4)
 			&"player_revived":
 				player_view.model.reset_cloak()
+			&"level_up":
+				# 레벨업 순간: 발밑에서 금빛 고리 두 겹이 퍼짐(자리 표시 — 스킬·이펙트 다시 만들 때 빛기둥으로)
+				var lp := player_view.position + Vector3(0, 0.05, 0)
+				fx.shock(lp, 2.4, 0.55, Color(1.0, 0.84, 0.5))
+				fx.shock(lp, 4.2, 0.8, Color(1.0, 0.76, 0.4), 0.14)
 
 
 ## 칼이 적에게 닿음: 맞은 적 번쩍·움찔 + 불꽃 + 숫자 + 주인공 동작 잠깐 멈춤(손맛).

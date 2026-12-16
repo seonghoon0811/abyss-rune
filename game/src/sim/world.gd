@@ -286,13 +286,29 @@ func _resolve_player_strike() -> void:
 			"combo": player.strike})
 		if died:
 			killed += 1
-			kills += 1
-			player.on_kill()
-			events.push(&"enemy_died", {"id": e.id, "kind": e.kind, "pos": e.pos, "dir": dir})
+			_on_kill(e, dir)
 	if hit_n > 0:
 		var cb := data.section("combo")
 		player.add_rune(minf(float(cb["rune_gain"]) + float(cb["rune_extra"]) * float(hit_n - 1), float(cb["rune_max"])))
 	events.push(&"swing", {"combo": player.strike, "dir": player.swing_dir, "hits": hit_n, "kills": killed})
+
+
+## 적 하나를 쓰러뜨렸을 때(평타·스킬·자동 칸 공통): 처치 수 · 물약 충전 · 경험치(레벨이 오르면 level_up 사건).
+func _on_kill(e: Enemy, dir: Vector2) -> void:
+	kills += 1
+	player.on_kill()
+	events.push(&"enemy_died", {"id": e.id, "kind": e.kind, "pos": e.pos, "dir": dir})
+	var gr := data.section("growth")
+	var mul := 1.0
+	if e.rank == "named":
+		mul = float(gr["named_xp"])
+	elif e.rank == "boss":
+		mul = float(gr["boss_xp"])
+	var gain := float(e.exp_value) * mul
+	var ups := player.add_xp(gain)
+	if ups > 0:
+		events.push(&"level_up", {"level": player.level, "pos": player.pos, "hp": float(gr["hp_per_level"]) * ups,
+			"dmg": float(gr["dmg_per_level"]) * ups})
 
 
 ## 스킬 판정 순간(임시 Q·W·E·R·F): 원(둘레) 또는 띠(앞으로 뻗음·돌진해 지나온 길) 안의 적을 벤다.
@@ -339,9 +355,7 @@ func _resolve_skill_strike() -> void:
 			"combo": 2, "skill": key})
 		if died:
 			killed += 1
-			kills += 1
-			player.on_kill()
-			events.push(&"enemy_died", {"id": e.id, "kind": e.kind, "pos": e.pos, "dir": dir})
+			_on_kill(e, dir)
 	if def.has("buff"):
 		player.buff_t = float(def["buff"])
 		player.buff_dmg = float(def.get("buff_dmg", 0.0))

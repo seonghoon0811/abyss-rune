@@ -65,6 +65,9 @@ func _boot() -> void:
 	add_child(hud)
 	hud.setup(str(data.balance["version"]), STAGE_LABEL, world)
 	hud.menu.chosen.connect(_on_menu)
+	hud.menu_requested.connect(func() -> void:
+		if not paused:
+			_set_paused(true))
 	hud.info = view.graphics.info(get_viewport())
 	var adapter := Graphics.adapter()
 	hud.set_adapter(adapter)
@@ -202,7 +205,9 @@ func _input(event: InputEvent) -> void:
 	if hud == null or not playing or event.is_echo():
 		return
 	if event.is_action_pressed(&"pause"):
-		if hud.world_map.visible:
+		if hud.window.visible and not paused:
+			hud.window.close()
+		elif hud.world_map.visible and not paused:
 			hud.world_map.toggle()
 		else:
 			_set_paused(not paused)
@@ -210,6 +215,11 @@ func _input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"map") and not paused:
 		hud.world_map.toggle()
 		get_viewport().set_input_as_handled()
+	elif not paused:
+		for pair: Array in [[&"char_panel", "char"], [&"bag", "bag"], [&"skill_panel", "skills"]]:
+			if event.is_action_pressed(pair[0] as StringName):
+				hud.window.open(str(pair[1]))
+				get_viewport().set_input_as_handled()
 
 
 func _set_paused(on: bool) -> void:
