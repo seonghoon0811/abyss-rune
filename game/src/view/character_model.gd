@@ -36,6 +36,10 @@ const NPC_BODIES := {
 }
 const GREATSWORD: PackedScene = preload("res://assets/weapons/greatsword.glb")
 const RIM_SHADER: Shader = preload("res://src/view/shaders/rim.gdshader")
+## g1.3.65: 몸에 박힌 룬 결정도 배경의 빛 결정과 같은 셰이더(어두운 유리 몸 + 모서리·안쪽 결만 빛남)로 —
+## 통째로 빛나는 재질은 고급 그래픽에서 납작한 주황 꽃잎처럼 보였다(실사 몸 캡처)
+const CRYSTAL_SHADER: Shader = preload("res://src/view/shaders/rune_crystal_body.gdshader")
+const CRYSTAL_NOISE: Texture2D = preload("res://assets/fx/trail_noise.png")
 const METAL_ENV: Shader = preload("res://src/view/shaders/metal_env.gdshader")
 const GEAR := [["pauldron_l", "upperarm_l"], ["pauldron_r", "upperarm_r"], ["runebox", "pelvis"]]
 const METAL_MATS := ["hero_iron", "blade", "edge"]   ## 하늘을 비칠 쇠 재질(흉갑·방패 테·문장 / 대검 날 몸·세운 날)
@@ -207,8 +211,8 @@ func _ghoul_glow() -> void:
 			m.set_meta("tuned", true)
 			match m.resource_name:
 				"ghoul_rune":
-					m.emission = Color(1.0, 0.5, 0.2)
-					m.emission_energy_multiplier = 1.5
+					# g1.3.65: 통째로 빛나던 결정이 실사 몸 위에서 납작한 주황 종이처럼 읽혔다 → 빛 결정 셰이더(가장자리·속결만 빛남)
+					mi.mesh.surface_set_material(i, crystal_material(false))
 				"ghoul_eyes":
 					m.emission = Color(1.0, 0.6, 0.3)
 					m.emission_energy_multiplier = 2.2
@@ -396,17 +400,31 @@ static func _build_crystals(to_bone: Transform3D, list: Array = CRYSTALS, glow :
 			for v: Vector3 in [rings[2][i], tip, rings[2][(i + 1) % sides]]:
 				st.add_vertex(v)
 	st.generate_normals()
-	var mat := StandardMaterial3D.new()
-	# 검은 결정 + 속에서 새는 희미한 잿불빛(면마다 반사로 모양이 읽히게) — 통째로 빛나면 "불꽃 왕관"처럼 보임
-	mat.albedo_color = Color(0.13, 0.11, 0.12)
-	mat.roughness = 0.22
-	mat.metallic_specular = 0.85
-	mat.emission_enabled = true
-	mat.emission = glow
-	mat.emission_energy_multiplier = energy
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED   # 감는 방향을 따지지 않게(결정 몇 개라 비용 없음)
-	st.set_material(mat)
+	# 검은 결정 + 속에서 새는 잿불빛(면마다 반사로 모양이 읽히게) — 통째로 빛나면 "불꽃 왕관"처럼 보임.
+	# g1.3.65: 배경 빛 결정과 같은 셰이더로(고급 그래픽에서 표준 재질 빛이 주황 꽃잎처럼 떴다)
+	st.set_material(crystal_material(glow.b > 0.3, energy))
 	return st.commit()
+
+
+static var _crystal_mats := {}
+## 몸에 박힌 룬 결정 재질(같은 세기끼리 나눠 씀): 빛 룬 = 잿불 호박빛, 뒤틀린 룬 = 탁한 자주(#9a5a86 계열).
+## strength = 옛 표준 재질 빛 세기(등 결정 0.2 · 정예 왕관 0.5 · 짐승 가시 0.8 · 뒤틀림 0.9~0.95) — 왕관이 더 밝아
+## 등급이 읽히는 차이(아트 규칙 3-4-1)는 그대로 둔다.
+static func crystal_material(twisted: bool, strength := 0.2) -> ShaderMaterial:
+	var key := "%s|%d" % [twisted, roundi(strength * 20.0)]
+	if not _crystal_mats.has(key):
+		var m := ShaderMaterial.new()
+		m.shader = CRYSTAL_SHADER
+		m.set_shader_parameter(&"noise_tex", CRYSTAL_NOISE)
+		if twisted:
+			m.set_shader_parameter(&"body", Color(0.06, 0.025, 0.06))
+			m.set_shader_parameter(&"glow", Color(0.78, 0.42, 0.7))
+		else:
+			m.set_shader_parameter(&"body", Color(0.07, 0.035, 0.02))
+			m.set_shader_parameter(&"glow", Color(1.0, 0.5, 0.2))
+		m.set_shader_parameter(&"energy", 0.6 + 1.2 * strength)
+		_crystal_mats[key] = m
+	return _crystal_mats[key]
 
 
 ## 덧그리기(맞은 순간 번쩍 + 커서 집기 외곽 빛) — 적 하나마다 재질 하나. 둘 다 0이면 떼어 낸다(덧그리기 비용 0).

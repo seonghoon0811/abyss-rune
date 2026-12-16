@@ -1,0 +1,93 @@
+"""MakeHuman 기본 몸 불러오기(g1.3.65) — bpy 없이도 쓰는 부분(몸 조립 mh_ghoul.py · 피부 질감 mh_skin_tex.py가 같이 씀).
+
+MakeHuman base.obj·targets는 2020년 9월 CC0로 풀린 자료(makehumancommunity/makehuman 저장소 makehuman/data).
+"""
+from __future__ import annotations
+
+import os
+import urllib.request
+
+import numpy as np
+
+MH_COMMIT = "a8bc2d54ff0ac92e78ff71431b1023eda42bf482"   # makehumancommunity/makehuman — 받은 때의 판(고정)
+MH_RAW = f"https://raw.githubusercontent.com/makehumancommunity/makehuman/{MH_COMMIT}/makehuman/data/"
+
+TARGETS = [   # (MakeHuman targets 아래 경로, 세기) — MakeHuman 거시 모양과 같은 섞기: 성별·나이(인종 셋 1/3씩) + 근육·체중
+    ("macrodetails/african-male-young.target", 1 / 3),
+    ("macrodetails/asian-male-young.target", 1 / 3),
+    ("macrodetails/caucasian-male-young.target", 1 / 3),
+    ("macrodetails/universal-male-young-minmuscle-minweight.target", 1.0),
+    ("expression/units/caucasian/mouth-open.target", 0.7),
+    ("expression/units/caucasian/mouth-depression.target", 0.6),
+    ("expression/units/caucasian/mouth-retraction.target", 0.25),
+    ("expression/units/caucasian/eyebrows-left-down.target", 0.8),
+    ("expression/units/caucasian/eyebrows-right-down.target", 0.8),
+    ("expression/units/caucasian/nose-left-elevation.target", 0.5),
+    ("expression/units/caucasian/nose-right-elevation.target", 0.5),
+]
+
+
+def load_obj(path: str):
+    V, VT, faces = [], [], []
+    g = None
+    for line in open(path):
+        if line.startswith("v "):
+            V.append([float(x) for x in line.split()[1:4]])
+        elif line.startswith("vt "):
+            VT.append([float(x) for x in line.split()[1:3]])
+        elif line.startswith("g "):
+            g = line.split()[1]
+        elif line.startswith("f "):
+            idx = []
+            for t in line.split()[1:]:
+                p = t.split("/")
+                idx.append((int(p[0]) - 1, int(p[1]) - 1 if len(p) > 1 and p[1] else -1))
+            faces.append((g, idx))
+    return np.array(V, np.float64), np.array(VT, np.float64), faces
+
+
+def apply_targets(V: np.ndarray, root: str) -> None:
+    for rel, w in TARGETS:
+        path = os.path.join(root, "targets", rel)
+        if not os.path.exists(path):
+            print("목표 없음(건너뜀):", rel)
+            continue
+        for line in open(path):
+            if not line.strip() or line.startswith("#"):
+                continue
+            p = line.split()
+            V[int(p[0])] += w * np.array([float(p[1]), float(p[2]), float(p[3])])
+
+
+def to_blender(V: np.ndarray) -> np.ndarray:
+    """MakeHuman(위 +y, 앞 +z, dm) → Blender(위 +z, 앞 -y, m)."""
+    return np.stack([V[:, 0], -V[:, 2], V[:, 1]], 1) * 0.1
+
+
+def group_ids(faces, name: str) -> list[int]:
+    return sorted({i for g, f in faces if g == name for i, _ in f})
+
+
+def fitted_body(root: str, top: float = 1.81):
+    """목표를 입히고 Blender 좌표(m)로 바꿔 발바닥 0 · 키 top으로 맞춘 꼭짓점 + UV + 면.
+    top = 옛 감염자 키(머리 꼭대기, glb에서 잰 값) — 몸 조립과 질감 굽기가 같은 자리를 쓴다."""
+    V, VT, faces = load_obj(os.path.join(root, "3dobjs", "base.obj"))
+    apply_targets(V, root)
+    Vb = to_blender(V)
+    ids = group_ids(faces, "body")
+    lo, hi = Vb[ids, 2].min(), Vb[ids, 2].max()
+    Vb = (Vb - np.array([0.0, 0.0, lo])) * (top / (hi - lo))
+    return Vb, VT, faces
+
+
+def fetch(root: str) -> None:
+    """필요한 파일만 내려받기(기본 몸 1.7MB + 목표 열몇 개) → root/3dobjs·root/targets."""
+    files = ["3dobjs/base.obj"] + ["targets/" + rel for rel, _w in TARGETS]
+    for rel in files:
+        path = os.path.join(root, rel)
+        if os.path.exists(path):
+            continue
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with urllib.request.urlopen(MH_RAW + rel, timeout=60) as r:
+            open(path, "wb").write(r.read())
+        print("받음", rel)

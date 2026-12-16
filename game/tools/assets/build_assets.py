@@ -656,7 +656,34 @@ def build_procgen(_cache: str) -> None:
     print(f"대검 · {tris} 삼각형")
 
 
-STEPS = {"hero": build_hero, "ghoul": build_ghoul, "npc": build_npc, "ruins": build_ruins, "models": build_models, "textures": build_textures, "procgen": build_procgen}
+def build_ghoul_mh(cache: str) -> None:
+    """룬 감염자 몸 g1.3.65 — MakeHuman CC0 실사 몸(mh_ghoul.py) + 3D 자리에서 구운 재 피부·룬 핏줄 질감(mh_skin_tex.py).
+    뼈대·무게 기준은 옛 감염자 조립 결과(cache/hero/ghoul_m.glb — 없으면 옛 'ghoul' 단계를 먼저 돌린다)."""
+    import mh_base
+    root = os.path.join(cache, "makehuman", "data")
+    mh_base.fetch(root)
+    ref = os.path.join(cache, "hero", "ghoul_m.glb")
+    if not os.path.exists(ref):
+        build_ghoul(cache)
+    here = os.path.dirname(os.path.abspath(__file__))
+    tex_dir = os.path.join(OUT, "characters", "textures")
+    subprocess.run([sys.executable, "-I", os.path.join(here, "mh_skin_tex.py"), "--mh", root, "--out", tex_dir], check=True)
+    py = os.environ.get("BPY_PYTHON", "")
+    if not py:
+        raise SystemExit("BPY_PYTHON 없음: 감염자 몸 조립(Blender)이 필요하다")
+    glb_path = os.path.join(cache, "hero", "ghoul_mh.glb")
+    subprocess.run([py, "-I", os.path.join(here, "mh_ghoul.py"), "--mh", root, "--ref", ref, "--out", glb_path], check=True)
+    tex = {"skin": {k: f"textures/ghoul_skin_{k}.jpg" for k in ("diff", "nor", "emit")},
+           "rags": {k: f"textures/ghoul_rags_{k}.jpg" for k in ("diff", "nor")},
+           "eyes": {k: f"textures/ghoul_eyes_{k}.jpg" for k in ("diff", "emit")},
+           "rune": {k: f"textures/ghoul_rune_{k}.jpg" for k in ("diff", "emit")}}
+    out, j, _base, tris = _pack_body(glb_path, GHOUL_MATS, tex)
+    path = os.path.join(OUT, "characters", "ghoul_m.glb")
+    out.write(path)
+    print(f"감염자(실사 원본): 삼각형 {tris} · 재질 {len(j['materials'])} · {os.path.getsize(path) / 1e6:.1f} MB")
+
+
+STEPS = {"hero": build_hero, "ghoul": build_ghoul, "ghoul_mh": build_ghoul_mh, "npc": build_npc, "ruins": build_ruins, "models": build_models, "textures": build_textures, "procgen": build_procgen}
 
 
 def main() -> None:

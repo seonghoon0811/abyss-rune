@@ -1,0 +1,234 @@
+"""룬 감염자(실사 원본 몸) 피부·누더기 질감 굽기(g1.3.65) — numpy·Pillow만.
+
+  python mh_skin_tex.py --mh <MakeHuman data 폴더> --out <질감 폴더> [--size 1024]
+
+그림을 붙이는 게 아니라 몸의 3D 자리에서 직접 무늬를 만든다: MakeHuman UV 펼침의 텍셀마다 몸 위 3D 점을 찾아
+(삼각형을 UV 평면에 그려 무게중심 좌표로) 그 점에서 잡음을 잰다 → 이음매를 건너도 무늬가 이어지고, 팔·다리 둘레로 감긴다.
+
+세계관·아트 규칙(몬스터-맵-생존자-설정 2-1, 세계관 v0.7): 태양의 룬이 사라진 뒤 룬이 뒤틀려 사람이 재로 굳어 가는 감염자.
+- 재 피부: 잿빛(희뿌연 재 + 그을음 얼룩), 3cm 비늘처럼 갈라진 재 껍질(보로노이 금), 손끝·발끝은 숯처럼 검다.
+- 룬 핏줄: 가슴(결정이 박힌 곳)에서 퍼지는 가는 핏줄 + 그 둘레 갈라진 금 속에서 호박빛 잿불(빛 지도) — 멀어질수록 사그라짐.
+- 붉은 피·속살 없음(아트 규칙: 피 대신 재·결정). 적 공격 색 #d8344c 안 씀.
+만드는 것: ghoul_skin_diff / ghoul_skin_nor / ghoul_skin_emit(.jpg, size²) + ghoul_rags_diff / ghoul_rags_nor(512², 이어 붙는 천).
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import sys
+
+import numpy as np
+from PIL import Image
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from mh_base import fitted_body, group_ids  # noqa: E402
+
+
+# ---------------------------------------------------------------- 잡음(정수 해시 — 어디서 돌려도 같은 값)
+def _hash3(ix: np.ndarray, iy: np.ndarray, iz: np.ndarray, seed: int) -> np.ndarray:
+    h = (ix.astype(np.int64) * 73856093) ^ (iy.astype(np.int64) * 19349663) ^ (iz.astype(np.int64) * 83492791) ^ (seed * 2654435761)
+    h = (h ^ (h >> 13)) * 1274126177
+    h = h ^ (h >> 16)
+    return (h & 0xFFFFFF).astype(np.float64) / float(0xFFFFFF)
+
+
+def vnoise(p: np.ndarray, seed: int) -> np.ndarray:
+    """3D 값 잡음 0~1."""
+    i = np.floor(p).astype(np.int64)
+    f = p - i
+    u = f * f * (3 - 2 * f)
+    out = np.zeros(p.shape[0])
+    for dx in (0, 1):
+        for dy in (0, 1):
+            for dz in (0, 1):
+                w = (u[:, 0] if dx else 1 - u[:, 0]) * (u[:, 1] if dy else 1 - u[:, 1]) * (u[:, 2] if dz else 1 - u[:, 2])
+                out += w * _hash3(i[:, 0] + dx, i[:, 1] + dy, i[:, 2] + dz, seed)
+    return out
+
+
+def fbm(p: np.ndarray, seed: int, octaves: int = 4) -> np.ndarray:
+    a, s, tot = 0.0, 1.0, 0.0
+    out = np.zeros(p.shape[0])
+    for o in range(octaves):
+        out += vnoise(p * s, seed + o * 17) * (0.5 ** o)
+        tot += 0.5 ** o
+        s *= 2.03
+    return out / tot
+
+
+def voronoi(p: np.ndarray, seed: int) -> tuple[np.ndarray, np.ndarray]:
+    """3D 보로노이 F1·F2(칸 단위 거리)."""
+    i = np.floor(p).astype(np.int64)
+    f1 = np.full(p.shape[0], 9.0)
+    f2 = np.full(p.shape[0], 9.0)
+    for dx in (-1, 0, 1):
+        for dy in (-1, 0, 1):
+            for dz in (-1, 0, 1):
+                cx, cy, cz = i[:, 0] + dx, i[:, 1] + dy, i[:, 2] + dz
+                fp = np.stack([cx + _hash3(cx, cy, cz, seed), cy + _hash3(cx, cy, cz, seed + 1), cz + _hash3(cx, cy, cz, seed + 2)], 1)
+                d = np.linalg.norm(fp - p, axis=1)
+                f2 = np.where(d < f1, f1, np.minimum(f2, d))
+                f1 = np.minimum(f1, d)
+    return f1, f2
+
+
+def smooth(a, b, x):
+    t = np.clip((x - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+# ---------------------------------------------------------------- UV 평면에 몸 그리기
+def raster(Vb: np.ndarray, VT: np.ndarray, flist, n: int):
+    """텍셀마다 3D 점(없으면 mask False)."""
+    pos = np.zeros((n, n, 3))
+    mask = np.zeros((n, n), bool)
+    for f in flist:
+        for tri in ((f[0], f[1], f[2]), (f[0], f[2], f[3])) if len(f) == 4 else ((f[0], f[1], f[2]),):
+            uv = np.array([[VT[t][0] * n, (1 - VT[t][1]) * n] for _, t in tri])
+            P = np.array([Vb[v] for v, _ in tri])
+            x0, y0 = np.floor(uv.min(0)).astype(int)
+            x1, y1 = np.ceil(uv.max(0)).astype(int)
+            x0, y0 = max(x0 - 1, 0), max(y0 - 1, 0)
+            x1, y1 = min(x1 + 1, n - 1), min(y1 + 1, n - 1)
+            if x1 < x0 or y1 < y0:
+                continue
+            xs, ys = np.meshgrid(np.arange(x0, x1 + 1) + 0.5, np.arange(y0, y1 + 1) + 0.5)
+            a, b, c = uv
+            den = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1])
+            if abs(den) < 1e-12:
+                continue
+            l1 = ((b[1] - c[1]) * (xs - c[0]) + (c[0] - b[0]) * (ys - c[1])) / den
+            l2 = ((c[1] - a[1]) * (xs - c[0]) + (a[0] - c[0]) * (ys - c[1])) / den
+            l3 = 1 - l1 - l2
+            ins = (l1 >= -0.02) & (l2 >= -0.02) & (l3 >= -0.02)
+            if not ins.any():
+                continue
+            yy, xx = (ys[ins] - 0.5).astype(int), (xs[ins] - 0.5).astype(int)
+            pos[yy, xx] = l1[ins, None] * P[0] + l2[ins, None] * P[1] + l3[ins, None] * P[2]
+            mask[yy, xx] = True
+    return pos, mask
+
+
+def dilate(img: np.ndarray, mask: np.ndarray, steps: int = 6) -> np.ndarray:
+    """UV 섬 밖으로 몇 텍셀 번지게(밉맵·이음매에서 검은 테가 안 보이게)."""
+    img = img.copy()
+    m = mask.copy()
+    for _ in range(steps):
+        acc = np.zeros_like(img)
+        cnt = np.zeros(m.shape)
+        for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+            sm = np.roll(m, (dy, dx), (0, 1))
+            acc += np.roll(img, (dy, dx), (0, 1)) * sm[..., None]
+            cnt += sm
+        grow = (~m) & (cnt > 0)
+        img[grow] = acc[grow] / cnt[grow, None]
+        m = m | grow
+    return img
+
+
+def normal_from_height(h: np.ndarray, strength: float) -> np.ndarray:
+    gx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * 0.5
+    gy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * 0.5
+    nx, ny = -gx * strength, gy * strength   # OpenGL식(초록 = 위) — glTF 노멀 지도
+    nz = np.ones_like(h)
+    ln = np.sqrt(nx * nx + ny * ny + nz * nz)
+    return np.stack([nx / ln, ny / ln, nz / ln], -1) * 0.5 + 0.5
+
+
+def save(img: np.ndarray, path: str) -> None:
+    Image.fromarray((np.clip(img, 0, 1) * 255 + 0.5).astype(np.uint8)).save(path, quality=92)
+    print("씀", path)
+
+
+def skin(root: str, out: str, n: int) -> None:
+    Vb, VT, faces = fitted_body(root)
+    body = [f for g, f in faces if g == "body"]
+    pos, mask = raster(Vb, VT, body, n)
+    P = pos[mask]
+    print(f"피부 텍셀 {P.shape[0]} / {n * n}")
+
+    def jc(name: str) -> np.ndarray:
+        return Vb[group_ids(faces, name)].mean(0)
+    chest = (jc("joint-spine-3") + jc("joint-spine-4")) * 0.5 + np.array([0.0, -0.09, 0.0])
+    # 거리(m): 가슴 결정 자리에서 — 핏줄·잿불이 여기서 퍼져 나감
+    d_chest = np.linalg.norm((P - chest) * np.array([1.0, 1.0, 0.8]), axis=1)
+    # 손끝·발끝(숯): 손목·발목 관절에서 끝 쪽
+    char = np.zeros(P.shape[0])
+    for side in ("l", "r"):
+        hand, elbow = jc(f"joint-{side}-hand"), jc(f"joint-{side}-elbow")
+        ax = (hand - elbow) / np.linalg.norm(hand - elbow)
+        char = np.maximum(char, smooth(-0.02, 0.1, (P - hand) @ ax))
+        ankle = jc(f"joint-{side}-ankle")
+        char = np.maximum(char, smooth(0.04, -0.03, P[:, 2] - ankle[2] + 0.02) * smooth(0.25, 0.1, np.abs(P[:, 0] - ankle[0])))
+    # 얼룩(17cm) · 고운 결(2cm)
+    mott = fbm(P * 6.0, 11, 4)
+    fine = fbm(P * 48.0, 23, 3)
+    soot = smooth(0.48, 0.7, fbm(P * 3.0 + 5.0, 31, 3))
+    # 재 껍질 금: 3cm 칸 — 금은 얼룩 따라 군데군데(전부 갈라지면 뱀 비늘처럼 보임)
+    cell = 1.0 / 0.032
+    f1, f2 = voronoi(P * cell, 41)
+    edge = (f2 - f1) / cell   # m
+    crust = smooth(0.42, 0.62, fbm(P * 4.5 + 2.0, 53, 3)) * (0.35 + 0.65 * smooth(0.5, 0.15, d_chest))
+    crack = smooth(0.0035, 0.0012, edge) * crust
+    # 룬 핏줄: 능선 잡음(가는 선) — 가슴에서 멀수록 가늘고 드묾
+    rid = 1.0 - np.abs(fbm(P * 9.0 + 7.0, 61, 4) * 2.0 - 1.0)
+    reach = smooth(0.62, 0.08, d_chest)
+    vein = smooth(0.955 - 0.03 * reach, 0.99, rid) * smooth(0.02, 0.35, reach + 0.12 * fbm(P * 2.0, 71, 2))
+    # g1.3.65 캡처: 금 속 빛까지 세게 두면 '용암 사람'처럼 읽혔다 → 빛은 가는 핏줄 위주, 금은 가슴 가까이만 옅게
+    glow = np.clip(vein * (0.3 + 0.7 * reach) + crack * smooth(0.4, 0.1, d_chest) * 0.35, 0, 1)
+    # 색
+    ash = np.array([0.46, 0.43, 0.40])
+    dark = np.array([0.17, 0.155, 0.145])
+    col = ash[None] * (0.72 + 0.5 * (mott[:, None] - 0.5) + 0.18 * (fine[:, None] - 0.5))
+    col = col * (1 - 0.45 * soot[:, None]) + dark[None] * 0.45 * soot[:, None] * 0.5
+    col = col * (1 - 0.75 * crack[:, None]) + np.array([0.07, 0.055, 0.05])[None] * 0.75 * crack[:, None]
+    col = col * (1 - 0.8 * char[:, None]) + np.array([0.075, 0.07, 0.068])[None] * 0.8 * char[:, None]
+    hot = np.array([0.55, 0.27, 0.1])   # 빛 나는 곳 바탕색(꺼져도 그을린 호박색)
+    col = col * (1 - 0.6 * glow[:, None]) + hot[None] * 0.6 * glow[:, None]
+    emit = np.array([1.0, 0.62, 0.3])[None] * (glow[:, None] ** 1.3) * 0.8
+    height = 0.55 * (mott - 0.5) + 0.25 * (fine - 0.5) - 1.0 * crack - 0.5 * vein
+    img_c = np.zeros((n, n, 3))
+    img_e = np.zeros((n, n, 3))
+    img_h = np.zeros((n, n, 3))
+    img_c[mask] = col
+    img_e[mask] = emit
+    img_h[mask] = height[:, None]
+    img_c = dilate(img_c, mask)
+    img_e = dilate(img_e, mask)
+    img_h = dilate(img_h, mask)[..., 0]
+    save(img_c, os.path.join(out, "ghoul_skin_diff.jpg"))
+    save(img_e, os.path.join(out, "ghoul_skin_emit.jpg"))
+    save(normal_from_height(img_h, 2.2 * n / 1024), os.path.join(out, "ghoul_skin_nor.jpg"))
+
+
+def rags(out: str, n: int = 512) -> None:
+    """이어 붙는 누더기 천(UV 1 = 약 0.5m): 거친 올 · 얼룩 · 그을린 자리 · 올이 풀린 줄."""
+    ys, xs = np.mgrid[0:n, 0:n] / n
+    # 이어 붙게: 원통(4D 원환)이 아니라 sin·cos로 감은 3D 점에서 잡음
+    P = np.stack([np.cos(xs * 2 * np.pi) * 1.6, np.sin(xs * 2 * np.pi) * 1.6, ys * 10.0], -1).reshape(-1, 3)
+    Pw = np.stack([np.cos(ys * 2 * np.pi) * 1.6, np.sin(ys * 2 * np.pi) * 1.6, xs * 10.0], -1).reshape(-1, 3)
+    weave = 0.5 + 0.25 * np.sin(xs * 2 * np.pi * 90).reshape(-1) * np.sin(ys * 2 * np.pi * 90).reshape(-1)
+    thread = 0.5 * fbm(P * np.array([1, 1, 14.0]), 81, 2) + 0.5 * fbm(Pw * np.array([1, 1, 14.0]), 83, 2)
+    stain = fbm(P * 1.5 + 3.0, 91, 4)
+    burn = smooth(0.6, 0.75, fbm(P * 2.2 + 9.0, 97, 4))
+    base = np.array([0.33, 0.27, 0.2])
+    col = base[None] * (0.7 + 0.35 * (weave[:, None] - 0.5) + 0.5 * (thread[:, None] - 0.5)) * (0.65 + 0.6 * stain[:, None])
+    col = col * (1 - 0.85 * burn[:, None]) + np.array([0.05, 0.045, 0.04])[None] * 0.85 * burn[:, None]
+    h = (0.6 * weave + 0.6 * thread - 0.3 * burn).reshape(n, n)
+    save(col.reshape(n, n, 3), os.path.join(out, "ghoul_rags_diff.jpg"))
+    save(normal_from_height(h, 3.0), os.path.join(out, "ghoul_rags_nor.jpg"))
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--mh", required=True)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--size", type=int, default=1024)
+    a = ap.parse_args()
+    os.makedirs(a.out, exist_ok=True)
+    skin(a.mh, a.out, a.size)
+    rags(a.out)
+
+
+if __name__ == "__main__":
+    main()
