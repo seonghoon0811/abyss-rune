@@ -239,7 +239,11 @@ func _on_menu(action: String) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if hud == null:
 		return
-	if event.is_action_pressed(&"fps"):
+	if playing and not paused and event.is_action_pressed(&"zoom_in"):
+		rig.zoom_by(-1)
+	elif playing and not paused and event.is_action_pressed(&"zoom_out"):
+		rig.zoom_by(1)
+	elif event.is_action_pressed(&"fps"):
 		hud.toggle_fps()
 	elif event.is_action_pressed(&"graphics") and playing:
 		_auto_time = -1.0

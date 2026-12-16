@@ -3,7 +3,7 @@ extends SceneTree
 ## 참고작 화면 구성과 나란히 놓고 비교하는 용도.
 ##   xvfb-run -a -s "-screen 0 1600x900x24" godot --path game --rendering-driver opengl3 --fixed-fps 60 \
 ##     --resolution 1600x900 -s res://tests/ui_shots.gd -- --out=/tmp/ui
-## 결과: u1_start u2_fight u3_menu u4_map(겹쳐 보는 큰 지도)
+## 결과: u1_start u2_fight u3_menu u4_map(겹쳐 보는 큰 지도) u5_zoom_in u6_zoom_out(휠 입력을 실제로 넣어 확인)
 
 const MAIN_SCENE := "res://src/app/main.tscn"
 
@@ -82,7 +82,33 @@ func _run() -> void:
 	_hud.world_map.toggle()
 	await _frames(20)
 	await _shot("u4_map")
+	_hud.world_map.toggle()
+
+	# 휠: 실제 입력 이벤트로 넣는다(키 배치 → main → 카메라까지 이어졌는지)
+	var rig: CameraRig = _main.get("rig")
+	for i in 8:
+		_wheel(MOUSE_BUTTON_WHEEL_UP)
+		await _frames(2)
+	await _frames(40)
+	print("확대 배율 ", rig.zoom)
+	await _shot("u5_zoom_in")
+	for i in 12:
+		_wheel(MOUSE_BUTTON_WHEEL_DOWN)
+		await _frames(2)
+	await _frames(40)
+	print("축소 배율 ", rig.zoom)
+	await _shot("u6_zoom_out")
 	quit()
+
+
+func _wheel(button: MouseButton) -> void:
+	for pressed: bool in [true, false]:
+		var ev := InputEventMouseButton.new()
+		ev.button_index = button
+		ev.pressed = pressed
+		ev.position = Vector2(1100, 300)
+		ev.global_position = ev.position
+		Input.parse_input_event(ev)
 
 
 func _frames(n: int) -> void:

@@ -2,6 +2,7 @@ class_name CameraRig
 extends Node3D
 ## 고정 쿼터뷰 카메라. 각도·거리·시야각은 balance.json camera.
 ## 캐릭터를 화면 가운데에 고정한다(Q2 1-10: 카메라 지연 없음). follow_rate > 0이면 지수 추적.
+## g1.3.47 확대·축소(마우스 휠, POE2·라스트 에포크식): 거리만 zoom_min~zoom_max배로 부드럽게 바꾼다(각도 그대로).
 
 var camera := Camera3D.new()
 var _offset: Vector3
@@ -10,6 +11,12 @@ var _focus: Vector3 = Vector3.ZERO
 var _started := false
 var _shake := 0.0        ## 흔들림 세기(m) — 매 프레임 빠르게 잦아든다
 var _shake_t := 0.0
+var zoom := 1.0           ## 목표 배율(1 = 기본 거리). 휠 한 칸 = zoom_step
+var _zoom_cur := 1.0
+var _zoom_min := 1.0
+var _zoom_max := 1.0
+var _zoom_step := 0.08
+var _base_far := 100.0
 
 
 func setup(cfg: Dictionary) -> void:
@@ -18,9 +25,13 @@ func setup(cfg: Dictionary) -> void:
 	var dist := float(cfg["distance"])
 	_offset = Vector3(0.0, sin(pitch) * dist, cos(pitch) * dist).rotated(Vector3.UP, yaw)
 	_follow_rate = float(cfg["follow_rate"])
+	_zoom_min = float(cfg.get("zoom_min", 1.0))
+	_zoom_max = float(cfg.get("zoom_max", 1.0))
+	_zoom_step = float(cfg.get("zoom_step", 0.08))
 	camera.fov = float(cfg["fov"])
 	camera.near = 0.5
-	camera.far = dist * 6.0
+	_base_far = dist * 6.0
+	camera.far = _base_far * _zoom_max
 	camera.current = true
 	add_child(camera)
 
@@ -38,8 +49,14 @@ func follow(target: Vector3, delta: float) -> void:
 		_shake = move_toward(_shake, 0.0, delta * (1.2 + _shake * 6.0))
 		# 부드러운 떨림(두 사인파) — 무작위 튐보다 눈이 덜 피곤하다
 		jitter = (camera.global_basis.x * sin(_shake_t * 61.0) + camera.global_basis.y * sin(_shake_t * 47.0 + 1.3)) * _shake
-	camera.global_position = _focus + _offset + jitter
+	_zoom_cur = lerpf(_zoom_cur, zoom, 1.0 - exp(-delta * 10.0))
+	camera.global_position = _focus + _offset * _zoom_cur + jitter
 	camera.look_at(_focus + jitter, Vector3.UP)
+
+
+## 휠 한 칸: dir = -1 가까이(확대), +1 멀리(축소).
+func zoom_by(dir: int) -> void:
+	zoom = clampf(zoom + float(dir) * _zoom_step, _zoom_min, _zoom_max)
 
 
 ## 흔들기(타격·피격). 세기 m(0.1 = 작게, 0.4 = 크게). 겹치면 큰 쪽.

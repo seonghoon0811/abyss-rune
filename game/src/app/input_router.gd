@@ -45,7 +45,7 @@ static func build_input_map(input_cfg: Dictionary) -> PackedStringArray:
 	return problems
 
 
-## "key:Q" · "key:Space" · "mouse:left" → InputEvent.
+## "key:Q" · "key:Space" · "mouse:left" · "mouse:wheel_up" → InputEvent.
 static func parse_binding(text: String) -> InputEvent:
 	var kind := text.get_slice(":", 0)
 	var name := text.substr(kind.length() + 1)
@@ -58,7 +58,8 @@ static func parse_binding(text: String) -> InputEvent:
 			k.physical_keycode = code
 			return k
 		"mouse":
-			var buttons := {"left": MOUSE_BUTTON_LEFT, "right": MOUSE_BUTTON_RIGHT, "middle": MOUSE_BUTTON_MIDDLE}
+			var buttons := {"left": MOUSE_BUTTON_LEFT, "right": MOUSE_BUTTON_RIGHT, "middle": MOUSE_BUTTON_MIDDLE,
+				"wheel_up": MOUSE_BUTTON_WHEEL_UP, "wheel_down": MOUSE_BUTTON_WHEEL_DOWN}
 			if not buttons.has(name):
 				return null
 			var m := InputEventMouseButton.new()
