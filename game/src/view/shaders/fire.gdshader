@@ -20,18 +20,16 @@ void vertex() {
 	v_seed = fract(MODEL_MATRIX[3].x * 0.731 + MODEL_MATRIX[3].z * 0.377) * 37.0;
 }
 
-float hash(vec2 p) {
-	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
-}
+#include "res://src/view/shaders/hash.gdshaderinc"
 
 float vnoise(vec2 p) {
 	vec2 i = floor(p);
 	vec2 f = fract(p);
 	f = f * f * (3.0 - 2.0 * f);
-	float a = hash(i);
-	float b = hash(i + vec2(1.0, 0.0));
-	float c = hash(i + vec2(0.0, 1.0));
-	float d = hash(i + vec2(1.0, 1.0));
+	float a = hash21(i);
+	float b = hash21(i + vec2(1.0, 0.0));
+	float c = hash21(i + vec2(0.0, 1.0));
+	float d = hash21(i + vec2(1.0, 1.0));
 	return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
 }
 
@@ -74,7 +72,7 @@ void fragment() {
 	if (sparks > 0.0) {
 		vec2 g = vec2(p.x * 7.0, p.y * 6.0 - t * 1.4);
 		vec2 cell = floor(g);
-		float h = hash(cell + v_seed);
+		float h = hash21(cell + vec2(floor(v_seed * 7.0) * 13.0, 0.0));
 		vec2 c = vec2(0.5 + (h - 0.5) * 0.7 + sin(t * 3.0 + h * 20.0) * 0.12, fract(h * 13.7));
 		float d = length(fract(g) - c);
 		float life = smoothstep(0.25, 0.5, p.y) * (1.0 - smoothstep(0.75, 1.0, p.y));

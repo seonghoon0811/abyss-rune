@@ -8,12 +8,12 @@ uniform vec4 liquid_hi : source_color = vec4(0.95, 0.35, 0.22, 1.0);
 uniform float flash = 0.0;   // 맞거나 차오를 때 잠깐 밝게
 uniform float time_k = 1.0;
 
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+#include "res://src/view/shaders/hash.gdshaderinc"
 float noise(vec2 p) {
 	vec2 i = floor(p);
 	vec2 f = fract(p);
 	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+	return mix(mix(hash21(i), hash21(i + vec2(1, 0)), f.x), mix(hash21(i + vec2(0, 1)), hash21(i + vec2(1, 1)), f.x), f.y);
 }
 
 void fragment() {

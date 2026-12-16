@@ -11,7 +11,7 @@ uniform vec4 core : source_color = vec4(1.0, 0.94, 0.82, 1.0);
 uniform vec4 edge : source_color = vec4(1.0, 0.55, 0.22, 1.0);
 uniform float power = 1.5;
 
-float hash(float n) { return fract(sin(n * 127.1) * 43758.5453); }
+#include "res://src/view/shaders/hash.gdshaderinc"
 
 void fragment() {
 	float u = UV.x;
@@ -27,7 +27,7 @@ void fragment() {
 	float inner = 1.0 - w;
 	float band = smoothstep(inner, inner + w * 0.85, v) * smoothstep(1.0, 0.95, v);
 	float line = smoothstep(0.915, 0.968, v) * smoothstep(1.0, 0.976, v);
-	float streak = 0.4 + 0.6 * hash(floor(v * 58.0));           // 휘두른 결(잔상 줄무늬)
+	float streak = 0.4 + 0.6 * hash11(floor(v * 58.0));           // 휘두른 결(잔상 줄무늬)
 	float heat = smoothstep(inner + w * 0.45, 0.97, v);         // 안쪽 호박색 → 칼날 쪽 흰빛
 	float a = (band * 0.34 * streak + line * 1.1) * k * fade;
 	vec3 c = mix(edge.rgb, core.rgb, clamp(heat * k * 1.1 + line * 0.6, 0.0, 1.0));
