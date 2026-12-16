@@ -6,6 +6,8 @@ extends Node3D
 ## 셰이더 미리 그리기(ShaderWarmup)는 warm_nodes()가 돌려주는 견본으로 한다.
 
 const SLASH_SHADER: Shader = preload("res://src/view/shaders/slash.gdshader")
+const SMOKE_TRAIL_SHADER: Shader = preload("res://src/view/shaders/trail_smoke.gdshader")
+const TRAIL_NOISE: Texture2D = preload("res://assets/fx/trail_noise.png")
 const RING_SHADER: Shader = preload("res://src/view/shaders/shock_ring.gdshader")
 const TELEGRAPH_SHADER: Shader = preload("res://src/view/shaders/telegraph.gdshader")
 
@@ -19,6 +21,7 @@ const SLASH_STYLE := [
 ]
 ## 칸: [안쪽 반지름 비율, 기울기°, 방향(±1), 높이 m, 휩쓰는 초, 남는 초]
 const POOL_SLASH := 4
+const SMOKE_HOLD := 0.4   ## 칼 궤적 연기 꼬리가 빛 겹보다 더 남는 초(g1.3.59)
 const POOL_RING := 10   ## 스킬(대지 가르기 고리 줄·룬 폭발 겹고리)까지 넉넉히
 const POOL_SPARK := 8
 const POOL_ASH := 6
@@ -26,6 +29,7 @@ const POOL_NUM := 24
 const POOL_TELE := 6
 const POOL_STREAK := 4
 
+var impact: GroundImpact   ## 흙먼지 연기 묶음(SkillFx가 넣어 줌) — 적이 재로 부서질 때(g1.3.61)
 var _slash: Array[MeshInstance3D] = []
 var _slash_t: Array[float] = []
 var _slash_style: Array[int] = []
@@ -58,6 +62,14 @@ func _ready() -> void:
 		var mi := MeshInstance3D.new()
 		var m := ShaderMaterial.new()
 		m.shader = SLASH_SHADER
+		m.set_shader_parameter(&"noise_tex", TRAIL_NOISE)
+		m.render_priority = 1
+		var sm := ShaderMaterial.new()   # 연기 꼬리 겹(g1.3.59): 같은 부채꼴을 한 번 더, 어두운 연기로
+		sm.shader = SMOKE_TRAIL_SHADER
+		sm.set_shader_parameter(&"noise_tex", TRAIL_NOISE)
+		sm.set_shader_parameter(&"mode", 1)
+		sm.render_priority = -1
+		m.next_pass = sm
 		mi.material_override = m
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.visible = false
@@ -107,6 +119,7 @@ func _ready() -> void:
 		var mi := MeshInstance3D.new()
 		var m := ShaderMaterial.new()
 		m.shader = TELEGRAPH_SHADER
+		m.render_priority = 6   # g1.3.61: 내 이펙트(반투명)보다 뒤에 그려 늘 위 — 아트 규칙 5장 위계 2
 		mi.material_override = m
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.visible = false
@@ -255,6 +268,8 @@ func ash_burst(at: Vector3, height: float, scale_k: float) -> void:
 	e.position = a.position
 	e.emission_box_extents = a.emission_box_extents
 	e.restart()
+	if impact != null:   # 굳은 몸이 무너지며 발밑에 낮은 재 먼지(g1.3.61 적 이펙트 시범)
+		impact.dust(at + Vector3(0, 0.15, 0), 4, 0.3 * scale_k, 1.1, 1.1 * scale_k, 0.32)
 
 
 ## 피해 숫자. crit = 치명타(금빛·크게), to_player = 내가 맞은 피해(어두운 붉은 잿빛, 작게).
@@ -286,6 +301,9 @@ func telegraph(owner: int, at: Vector3, dir: Vector2, reach: float, arc: float, 
 	var i := _take("tele", POOL_TELE)
 	var mi := _tele[i]
 	mi.mesh = _flat_sector(reach, arc)
+	var m := mi.material_override as ShaderMaterial
+	m.set_shader_parameter(&"reach", reach)
+	m.set_shader_parameter(&"arc_deg", arc)
 	mi.position = at + Vector3(0, 0.04, 0)
 	mi.rotation = Vector3(0, -dir.angle(), 0)
 	mi.visible = true
@@ -328,8 +346,11 @@ func _process(delta: float) -> void:
 		var hold := float(st[5])
 		var t := _slash_t[i]
 		_param(_slash[i], &"head", minf(t / sweep, 1.0) + maxf(t - sweep, 0.0) / hold * 0.7)
-		_param(_slash[i], &"fade", 1.0 - smoothstep(sweep, sweep + hold, t))
-		if t > sweep + hold:
+		var m := _slash[i].material_override as ShaderMaterial
+		m.set_shader_parameter(&"fade", 1.0 - smoothstep(sweep, sweep + hold, t))
+		# 연기 꼬리 겹(g1.3.59)은 빛이 꺼진 뒤 SMOKE_HOLD초 더 남았다 흩어진다
+		(m.next_pass as ShaderMaterial).set_shader_parameter(&"fade", 1.0 - smoothstep(sweep + hold * 0.5, sweep + hold + SMOKE_HOLD, t))
+		if t > sweep + hold + SMOKE_HOLD:
 			_slash_t[i] = -1.0
 			_slash[i].visible = false
 	for i in POOL_RING:
@@ -391,7 +412,10 @@ func _take(pool: String, size: int) -> int:
 
 
 func _param(mi: MeshInstance3D, param: StringName, value: Variant) -> void:
-	(mi.material_override as ShaderMaterial).set_shader_parameter(param, value)
+	var m := mi.material_override as ShaderMaterial
+	m.set_shader_parameter(param, value)
+	if m.next_pass != null:   # 칼 궤적 연기 겹도 같은 head·fade·tail로
+		(m.next_pass as ShaderMaterial).set_shader_parameter(param, value)
 
 
 ## 칼 궤적 띠: 정면 +X 기준 ±arc/2, 기울기 tilt(도, 앞축 둘레로 돌림). UV.x = 오른쪽(+Z)에서 왼쪽으로 0→1.
@@ -576,12 +600,15 @@ static var _streak_tex: Texture2D
 ## 둥근 빛 점(가운데 밝고 바깥 0).
 static func _dot_texture() -> Texture2D:
 	if _dot == null:
+		# 더하기 섞기 전용. Forward+는 선형 공간에서 더해 옅은 가장자리가 훨씬 넓게 번진다(맞을 때 흰 솜 덩어리,
+		# g1.3.59 캡처) → 가장자리 곡선을 2.2제곱만큼 더 가파르게 해 웹(sRGB 더하기)과 같은 크기로 보이게(g1.3.57 add_space와 같은 생각)
+		var fp := Graphics.is_forward_plus()
 		var img := Image.create(32, 32, false, Image.FORMAT_RGBA8)
 		for y in 32:
 			for x in 32:
 				var d := Vector2(x - 15.5, y - 15.5).length() / 15.5
 				var a := clampf(1.0 - d, 0.0, 1.0)
-				img.set_pixel(x, y, Color(1, 1, 1, a * a))
+				img.set_pixel(x, y, Color(1, 1, 1, pow(a * a, 2.2) if fp else a * a))
 		_dot = ImageTexture.create_from_image(img)
 	return _dot
 

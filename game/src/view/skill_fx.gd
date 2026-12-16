@@ -11,6 +11,8 @@ extends Node3D
 ## 모든 조각은 미리 만든 풀에서 돌려 쓴다(새로 만들지 않음 → 끊김 없음). 셰이더는 warm_nodes()로 불러오는 화면에서 미리 그린다.
 
 const TRAIL_SHADER: Shader = preload("res://src/view/shaders/sword_trail.gdshader")
+const TRAIL_SMOKE_SHADER: Shader = preload("res://src/view/shaders/trail_smoke.gdshader")
+const TRAIL_NOISE: Texture2D = preload("res://assets/fx/trail_noise.png")
 const GLYPH_SHADER: Shader = preload("res://src/view/shaders/ground_glyph.gdshader")
 const PUFF_SHADER: Shader = preload("res://src/view/shaders/fx_puff.gdshader")
 const GLOW_SHADER: Shader = preload("res://src/view/shaders/fx_glow.gdshader")
@@ -61,6 +63,13 @@ var _ghost_mat: ShaderMaterial
 var _ghost_t := -1.0
 var _whirl: MeshInstance3D
 var _whirl_fade := 0.0
+var _clock := 0.0   ## 게임 시간(초) — 칼 궤적 나이
+var _step_d := 0.0      ## 지난 발걸음 먼지 뒤로 걸은 거리(m)
+var _step_side := 1.0
+var _last_feet := Vector3.ZERO
+var _was_dash := false
+var _whirl_ang := 0.0   ## 지난 프레임 칼끝 각도(회오리 결이 칼을 따라 돎)
+var _whirl_dir := 1.0
 var _dust_acc := 0.0
 var _spark_acc := 0.0
 var _cue_key: StringName = &""
@@ -118,9 +127,11 @@ var _impact: GroundImpact    ## 땅 충격 묶음(g1.3.56 이펙트 기준 — �
 ## 칼 궤적 띠 하나: 칼밑·칼끝 위치를 쌓아 두고, Catmull-Rom으로 촘촘히 이어 그린다.
 class Trail:
 	var mi: MeshInstance3D
+	var smoke_mi: MeshInstance3D   ## 연기 꼬리 겹(g1.3.59) — 같은 띠를 어두운 연기로 한 번 더(빛 겹을 쓰는 띠에만)
 	var mesh: ImmediateMesh
 	var mat: ShaderMaterial
-	var life := 0.14            ## 띠 길이(초)
+	var smoke_mat: ShaderMaterial
+	var life := 0.14            ## 띠 길이(초) — 연기 겹이 있으면 빛 겹은 앞 glow_frac만 빛남
 	var sub := 4                ## 두 기록 사이를 몇 칸으로 쪼갤지
 	var base: Array[Vector3] = []
 	var tip: Array[Vector3] = []
@@ -136,6 +147,18 @@ class Trail:
 		mi.material_override = mat
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		parent.add_child(mi)
+		if shader == TRAIL_SHADER:
+			mat.set_shader_parameter(&"noise_tex", TRAIL_NOISE)
+			mat.render_priority = 1
+			smoke_mat = ShaderMaterial.new()
+			smoke_mat.shader = TRAIL_SMOKE_SHADER
+			smoke_mat.set_shader_parameter(&"noise_tex", TRAIL_NOISE)
+			smoke_mat.render_priority = -1
+			smoke_mi = MeshInstance3D.new()
+			smoke_mi.mesh = mesh
+			smoke_mi.material_override = smoke_mat
+			smoke_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			parent.add_child(smoke_mi)
 
 	func push(b: Vector3, t: Vector3, now: float, strength: float) -> void:
 		base.append(b)
@@ -313,6 +336,7 @@ func setup(w: World, pv: ActorView, combat_fx: CombatFx) -> void:
 	_trail = Trail.new(self, TRAIL_SHADER)
 	_impact = GroundImpact.new()
 	add_child(_impact)
+	fx.impact = _impact   # 적이 재로 부서질 때 흙먼지(g1.3.61 적 이펙트 시범)도 같은 연기 묶음을 쓴다
 	# 돌 조각
 	_deb = MultiMesh.new()
 	_deb.transform_format = MultiMesh.TRANSFORM_3D
@@ -381,6 +405,7 @@ func setup(w: World, pv: ActorView, combat_fx: CombatFx) -> void:
 	_whirl.mesh = disc
 	var wm := ShaderMaterial.new()
 	wm.shader = WHIRL_SHADER
+	wm.set_shader_parameter(&"noise_tex", TRAIL_NOISE)
 	_whirl.material_override = wm
 	_whirl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_whirl.visible = false
@@ -422,6 +447,8 @@ func setup(w: World, pv: ActorView, combat_fx: CombatFx) -> void:
 		var tr := Trail.new(self, TRAIL_SHADER)
 		tr.life = 0.24
 		tr.sub = 3
+		tr.mat.set_shader_parameter(&"glow_frac", 1.0)   # 룬 칼날은 연기 없이 빛 겹만(자동 스킬 판에서 다시 짬)
+		tr.smoke_mi.visible = false
 		tr.mat.set_shader_parameter(&"power", 1.1)
 		_blade_trails.append(tr)
 	# 잔영 베기: 주인공 몸을 한 벌 더(룬빛 잔상 재질) — 세 번째 타를 조금 늦게 똑같이 다시 벤다
@@ -448,6 +475,7 @@ func warm_nodes() -> Array[Node]:
 	_trail.push(at + Vector3(0.6, 0, 0), at + Vector3(0.8, 1.5, 0), 0.01, 1.0)
 	_trail.build(0.01)
 	out.append(_trail.mi)
+	out.append(_trail.smoke_mi)
 	_dec[0].visible = true
 	_dec[0].position = at
 	(_dec[0].material_override as ShaderMaterial).set_shader_parameter(&"tex", TEX_RADIAL)
@@ -527,9 +555,13 @@ func render(alpha: float) -> void:
 	var dt := get_process_delta_time()
 	if dt <= 0.0:
 		dt = 1.0 / 60.0
-	var now := Time.get_ticks_msec() * 0.001
+	# 칼 궤적 나이는 게임 시간으로 센다(g1.3.59): 벽시계(Time.get_ticks_msec)로 세면 프레임이 느린 캡처·끊김에서
+	# 띠가 그리기도 전에 수명(0.3~0.42초)이 지나 사라졌다 — 캡처 그림에 칼 궤적이 안 보인 원인.
+	_clock += dt
+	var now := _clock
 	var pl := world.player
 	_tick_player_trail(pl, now, dt)
+	_tick_steps(pl, dt)
 	_tick_cues(pl, dt)
 	_tick_whirl(pl, dt)
 	_tick_blades(alpha, now, dt)
@@ -560,11 +592,70 @@ func _tick_player_trail(pl: Player, now: float, dt: float) -> void:
 		var sp := pts[1].distance_to(_trail.tip[_trail.tip.size() - 1]) / maxf(dt, 0.001)
 		k = clampf((sp - 3.0) / 9.0, 0.0, 1.0)
 	var ult := pl.act == Player.Act.SKILL and pl.skill_key == &"ult"
-	_trail.life = 0.2 if pl.act == Player.Act.SKILL else 0.13
+	# g1.3.59 칼 궤적 4겹: 띠 수명을 연기 꼬리까지 늘리고 앞 glow_frac만 빛나게(빛 0.13·0.2초는 옛 판과 같음)
+	var skill := pl.act == Player.Act.SKILL
+	_trail.life = 0.42 if skill else 0.3
+	_trail.mat.set_shader_parameter(&"glow_frac", (0.2 if skill else 0.13) / _trail.life)
 	_trail.mat.set_shader_parameter(&"edge", GOLD if ult else AMBER)
-	_trail.mat.set_shader_parameter(&"power", 1.25 if pl.act == Player.Act.SKILL else 1.0)
+	_trail.mat.set_shader_parameter(&"power", 1.25 if skill else 1.0)
 	_trail.push(pts[0], pts[1], now, k)
 	_trail.build(now)
+	# 불티(L7): 칼끝이 빠르게 지날 때 칼날을 따라 떨어져 나감
+	if k > 0.55 and _trail.tip.size() > 1:
+		var vel := (pts[1] - _trail.tip[_trail.tip.size() - 2]) / maxf(dt, 0.001)
+		var n := 2 if skill else 1
+		for i in n:
+			if _rng.randf() > 0.6:
+				continue
+			var at := pts[0].lerp(pts[1], _rng.randf_range(0.7, 1.0))
+			_glow.emit(at, vel * _rng.randf_range(0.12, 0.25) + Vector3(_rng.randf_range(-0.6, 0.6), _rng.randf_range(0.4, 1.6), _rng.randf_range(-0.6, 0.6)),
+				0.06, 0.02, _rng.randf_range(0.18, 0.35), GOLD if ult else Color(1.0, 0.62, 0.24), -9.0, 1.0, 0.0, _rng)
+
+
+## 이동 이펙트(g1.3.61 시범 — 성훈 님 12-17 01:44 「이동이나 검 휘두를 때 이펙트」):
+## 걷기·달리기 = 발이 땅을 디딜 때마다 작은 흙먼지(뒤로 끌림, 아주 옅게) · 구르기(Space) = 박차는 자리 흙 튐 + 지나간 길에 낮은 먼지 줄.
+## 옛 판의 구르기 자국(빛나는 띠 한 장)은 '붙인 그림'이라 뺐다(ActorView).
+func _tick_steps(pl: Player, dt: float) -> void:
+	var feet := player_view.position
+	var moved := Vector2(feet.x - _last_feet.x, feet.z - _last_feet.z)
+	_last_feet = feet
+	var dist := moved.length()
+	if dist > 2.0 or dt <= 0.0:   # 순간 이동(지도 바뀜·되살아남)
+		return
+	var fwd := Vector3(moved.x, 0, moved.y) / maxf(dist, 0.0001)
+	var dash := pl.act == Player.Act.DASH
+	if dash and not _was_dash:
+		# 박차는 자리: 뒤로 튀는 흙먼지 + 작은 돌
+		_impact.dust(feet - fwd * 0.3, 5, 0.3, 2.6, 1.35, 0.62, -fwd)
+		_debris_burst(feet, 3, -fwd, 50.0, 2.0, 4.0, 1.5, 3.0, 0.03, 0.06, 0.0)
+		_step_d = 0.0
+	_was_dash = dash
+	if pl.act == Player.Act.DOWN or dist < 0.0005:
+		return
+	_step_d += dist
+	var stride := 0.55 if dash else (1.25 if dist / dt > 4.0 else 0.95)
+	if _step_d < stride:
+		return
+	_step_d = 0.0
+	_step_side = -_step_side
+	var side := Vector3(-fwd.z, 0, fwd.x) * 0.14 * _step_side
+	if dash:
+		_impact.dust(feet - fwd * 0.4 + side, 1, 0.1, 1.2, 1.15, 0.5, -fwd)
+	elif dist / dt > 4.0:
+		_impact.dust(feet - fwd * 0.2 + side, 1, 0.05, 0.8, 0.75, 0.36, -fwd * 0.7)   # 뛰기: 발꿈치 뒤로 차인 먼지(어두운 땅에서도 보이게, g1.3.61 캡처)
+	else:
+		_impact.dust(feet - fwd * 0.15 + side, 1, 0.03, 0.5, 0.55, 0.24, -fwd * 0.6)
+
+
+## 평타 마지막 타(몸을 돌려 넓게 휩쓸기) 땅 자국 — 옛 납작한 충격 고리 대신 칼끝이 긁은 작은 호 + 흙먼지 + 작은 돌(기준서 §3-6).
+func swing_kick(at: Vector3, dir: Vector2, reach: float, hit: bool) -> void:
+	var fwd := Vector3(dir.x, 0, dir.y).normalized()
+	_impact.scuff(at, dir, reach)
+	for i in 5:
+		var d := fwd.rotated(Vector3.UP, deg_to_rad(lerpf(-80.0, 80.0, (float(i) + _rng.randf()) / 5.0)))
+		_impact.dust(at + d * reach * _rng.randf_range(0.7, 0.9), 1, 0.08, 2.2, 1.1, 0.36, d.rotated(Vector3.UP, -PI * 0.5) * 0.6 + d * 0.4)
+	if hit:
+		_debris_burst(at + fwd * reach * 0.6, 4, fwd, 70.0, 2.5, 5.0, 1.5, 3.5, 0.04, 0.08, 0.2)
 
 
 ## 스킬 판정 전 순간 연출(CUES) + 이어지는 연출(돌진 먼지, 가르기 끌기 불티, 룬 해방 모으기 불씨).
@@ -595,8 +686,8 @@ func _tick_cues(pl: Player, dt: float) -> void:
 					_spark_acc -= 0.02
 					var v := (-fwd * _rng.randf_range(1.0, 3.0) + Vector3(_rng.randf_range(-1.5, 1.5), _rng.randf_range(2.5, 5.0), _rng.randf_range(-1.5, 1.5)))
 					_glow.emit(tip, v, 0.12, 0.05, _rng.randf_range(0.25, 0.45), AMBER, -14.0, 1.0, 0.0, _rng)
-					if _rng.randf() < 0.4:
-						_puff.emit(tip + Vector3(0, 0.1, 0), Vector3(0, 0.8, 0) - fwd * 0.5, 0.35, 1.0, 0.6, _dust(0.4), 0.2, 2.0, 0.0, _rng)
+					if _rng.randf() < 0.12:   # 끌리는 칼끝 흙먼지(새 연기 — 옛 흰 솜 뭉치는 g1.3.58 캡처에서 튀었다)
+						_impact.dust(tip, 1, 0.1, 0.8, 1.0, 0.4, -fwd)
 		&"ult":
 			if t > 0.22 and t < 0.8 and player_view.model != null and player_view.model.weapon != null:
 				_spark_acc += dt
@@ -623,10 +714,7 @@ func _cue(name: String, pl: Player) -> void:
 					0.12, 0.04, _rng.randf_range(0.3, 0.5), AMBER, 1.0, 1.0, 0.0, _rng)
 			_dust_ring(feet, 6, 0.3, 1.5, 0.4, 1.1, 0.35)
 		"step":        # 내디딤: 앞발 쪽 흙먼지
-			for i in 6:
-				var d := fwd.rotated(Vector3.UP, _rng.randf_range(-1.2, 1.2))
-				_puff.emit(feet + fwd * 0.5 + Vector3(0, 0.15, 0), d * _rng.randf_range(1.5, 3.0) + Vector3(0, 0.5, 0), 0.4, 1.3,
-					0.6, _dust(0.45), 0.3, 3.0, 0.0, _rng)
+			_impact.dust(feet + fwd * 0.5, 4, 0.3, 2.2, 1.2, 0.42, fwd)
 		"sweep":       # 처형 베기 휘두름: 판정 때 설 자리(내디딤이 끝난 곳)를 중심으로 앞쪽 300° 칼 궤적 띠
 			var sk: Dictionary = world.player.skills.get(&"skill_w", {})
 			var st0: Dictionary = (sk.get("strikes", [{}]) as Array)[0]
@@ -636,14 +724,12 @@ func _cue(name: String, pl: Player) -> void:
 			var left := float(sk.get("dash", 0.0)) * clampf((d_to - pl.act_t) / maxf(d_to - d_from, 0.01), 0.0, 1.0)
 			var at := Vector3(feet.x, 0, feet.z) + fwd * left
 			# g1.3.53 캡처: 흰 실선처럼 보였다 → 짙은 호박빛 + 덜 밝게(가산 혼합이라 밝으면 하얗게 날아감)
-			fx.slash(at, pl.skill_dir, 3, float(st0.get("length", 4.4)), float(st0.get("angle", 300.0)), Color(1.0, 0.42, 0.12), 1.45, 0.9)
+			fx.slash(at, pl.skill_dir, 3, float(st0.get("length", 4.4)), float(st0.get("angle", 300.0)), Color(1.0, 0.42, 0.12), 1.45, 0.3)
 		"plunge":      # 칼을 땅에 꽂음: 칼끝 자리에서 불꽃·흙
 			var tip := _blade_points(player_view.model)[1] if player_view.model.weapon != null else feet + fwd
 			tip.y = 0.1
 			fx.spark(tip + Vector3(0, 0.15, 0), pl.skill_dir, true)
-			for i in 7:
-				var d := Vector3.RIGHT.rotated(Vector3.UP, _rng.randf() * TAU)
-				_puff.emit(tip + d * 0.2, d * _rng.randf_range(1.0, 2.5) + Vector3(0, 1.0, 0), 0.4, 1.3, 0.7, _dust(0.5), 0.3, 2.5, 0.0, _rng)
+			_impact.dust(tip, 4, 0.3, 1.8, 1.3, 0.5, Vector3.ZERO, 0.6)
 			_debris_burst(tip, 5, Vector3.ZERO, 0.0, 1.5, 3.0, 3.0, 5.0, 0.05, 0.1, 0.6)
 			shake_req = maxf(shake_req, 0.08)
 		"takeoff":     # 도약: 발밑 먼지 고리 + 작은 돌
@@ -669,7 +755,18 @@ func _tick_whirl(pl: Player, dt: float) -> void:
 	_whirl.position = Vector3(feet.x, 0.55, feet.z)
 	_whirl.scale = Vector3(r * 2.1, 1, r * 2.1)
 	var m := _whirl.material_override as ShaderMaterial
-	m.set_shader_parameter(&"fade", _whirl_fade * 0.75)
+	m.set_shader_parameter(&"fade", _whirl_fade)
+	# 칼끝 각도를 따라 돈다(g1.3.59 기준서 §3-3): 도는 방향은 지난 프레임 각도와 비교해 부드럽게
+	if player_view.model != null and player_view.model.weapon != null:
+		var tip := _blade_points(player_view.model)[1]
+		var a := atan2(tip.z - feet.z, tip.x - feet.x)
+		var d := wrapf(a - _whirl_ang, -PI, PI)
+		if absf(d) > 0.001:
+			_whirl_dir = lerpf(_whirl_dir, signf(d), 0.3)
+		_whirl_ang = a
+		m.set_shader_parameter(&"head_ang", a)
+		m.set_shader_parameter(&"dirn", 1.0 if _whirl_dir >= 0.0 else -1.0)
+		m.set_shader_parameter(&"blade_r", clampf(Vector2(tip.x - feet.x, tip.z - feet.z).length() / (r * 1.05), 0.3, 0.8))
 	if on:
 		_dust_acc += dt
 		while _dust_acc > 0.035:
@@ -678,8 +775,8 @@ func _tick_whirl(pl: Player, dt: float) -> void:
 			var rr := _rng.randf_range(r * 0.45, r * 0.95)
 			var radial := Vector3(cos(a), 0, sin(a))
 			var tang := Vector3(-sin(a), 0, cos(a))
-			_puff.emit(feet + radial * rr + Vector3(0, 0.2, 0), tang * _rng.randf_range(4.0, 7.0) + radial * 1.0 + Vector3(0, 0.7, 0),
-				0.6, 1.7, _rng.randf_range(0.45, 0.7), _dust(0.42), 0.6, 3.5, 0.0, _rng)
+			if _rng.randf() < 0.5:   # 발밑 먼지 소용돌이(새 연기, g1.3.59 — 옛 흰 솜 뭉치 대신)
+				_impact.dust(feet + radial * rr, 1, 0.05, 5.5, 1.5, 0.36, tang)
 			if _rng.randf() < 0.5:
 				_glow.emit(feet + radial * rr * 0.9 + Vector3(0, _rng.randf_range(0.4, 1.4), 0), tang * _rng.randf_range(5.0, 8.0),
 					0.1, 0.04, 0.35, AMBER, 1.0, 2.0, 0.0, _rng)
@@ -855,9 +952,8 @@ func on_skill_strike(e: Dictionary) -> void:
 	var strikes: Array = sk.get("strikes", [{}])
 	var p: Dictionary = strikes[clampi(int(e["i"]), 0, strikes.size() - 1)]
 	match key:
-		&"skill_q":   # 회오리 한 바퀴 판정: 바깥 고리 옅게 + 맞으면 작은 돌
+		&"skill_q":   # 회오리 한 바퀴 판정: 맞으면 작은 돌(g1.3.59: 납작한 충격 고리는 뺌 — 기준서 §3-3, 결이 칼을 따라 도는 것으로 충분)
 			var r := float(p.get("radius", 3.1))
-			fx.shock(at, r, 0.26, Color(0.75, 0.46, 0.24))
 			if hit:
 				_debris_burst(at, 3, Vector3.ZERO, 0.0, 3.0, 6.0, 1.5, 3.0, 0.04, 0.08, 0.0, r * 0.6)
 				shake_req = maxf(shake_req, 0.05)
@@ -866,13 +962,13 @@ func on_skill_strike(e: Dictionary) -> void:
 			var arc := float(p.get("angle", 300.0))
 			# g1.3.53 캡처: 흰 실선처럼 보였다 → 짙은 호박빛 + 덜 밝게(가산 혼합이라 밝으면 하얗게 날아감), 땅 고리도 옅게
 			# 칼 궤적 띠는 칼이 휘두르기 시작할 때(_cue "sweep", 0.42초) 띄운다 — 판정(0.48초)에 띄우면 칼이 이미 다 지나간 뒤라 띠가 반 바퀴 늦게 따라왔다(g1.3.53 연속 장면 확인)
-			fx.shock(at, length * 0.95, 0.3, Color(0.62, 0.34, 0.15))
-			for i in 14:
-				var a := deg_to_rad(_rng.randf_range(-arc * 0.5, arc * 0.5))
+			# g1.3.59 기준서 v1 §3-2: 납작한 충격 고리·흰 솜 먼지 대신 칼끝이 긁고 간 호(땅 자국) + 호를 따라 쓸려 나가는 낮은 먼지 막
+			_impact.scuff(at, dir, length)
+			for i in 12:
+				var a := deg_to_rad(lerpf(-arc * 0.5, arc * 0.5, (float(i) + _rng.randf()) / 12.0))
 				var d := fwd.rotated(Vector3.UP, a)
 				var tang := d.rotated(Vector3.UP, -PI * 0.5)
-				_puff.emit(at + d * _rng.randf_range(1.5, length * 0.9) + Vector3(0, 0.2, 0), tang * _rng.randf_range(2.0, 4.0) + d * 1.5 + Vector3(0, 0.6, 0),
-					0.5, 1.6, _rng.randf_range(0.5, 0.8), _dust(0.5), 0.3, 3.0, 0.0, _rng)
+				_impact.dust(at + d * length * _rng.randf_range(0.75, 0.95), 1, 0.1, 3.2, 1.5, 0.45, (tang + d * 0.4).normalized())
 			if hit:
 				_debris_burst(at, 6, Vector3.ZERO, 0.0, 3.0, 6.0, 2.0, 4.0, 0.05, 0.1, 0.4, length * 0.6)
 			_flash(at + fwd * 1.5 + Vector3(0, 1.2, 0), AMBER, 2.6, 8.0, 0.3, 0.08)
@@ -882,24 +978,23 @@ func on_skill_strike(e: Dictionary) -> void:
 				for i in 16:
 					var d := Vector3.RIGHT.rotated(Vector3.UP, TAU * float(i) / 16.0)
 					_glow.emit(at + d * 0.6 + Vector3(0, 1.0, 0), d * 2.5 + Vector3(0, 2.0, 0), 0.14, 0.05, 0.45, GOLD, -3.0, 2.0, 0.1, _rng)
-		&"skill_e":   # 대지 가르기: 부채꼴로 땅이 찢어지며 바위가 솟구친다(꽂은 자리 → 끝까지 0.2초에 번짐)
+		&"skill_e":   # 대지 가르기(g1.3.58 이펙트 기준서 v1 §3-1 '찢어지는 땅'): 박은 자리에서 앞으로 틈이 0.2초에 열리며 판이 들리고 끝에서 바위가 솟는다
+			# 옛 g1.3.53: 부채꼴 안에 빛나는 선 그림 한 장 + 납작한 틈 띠 → "이미지로만 대충 만들어 붙인 것 같다"(성훈 님 12-16 18:00)
 			var length := float(p.get("length", 7.0))
 			var half := deg_to_rad(float(p.get("angle", 56.0)) * 0.5)
-			_decal(TEX_CONE, at + fwd * 0.2, dir, length * 1.02, length * tan(half) * 2.1, 0.35, 0.9, 2.6, 0.0, 0.0, AMBER)
-			fx.fissure(at + fwd * 0.4, at + fwd * length * 0.9, 1.6)
-			_debris_cone(at, fwd, length, half, 26, 0.2)
-			for i in 16:
-				var d := _rng.randf_range(0.8, length)
-				var dd := fwd.rotated(Vector3.UP, _rng.randf_range(-half, half) * 0.9)
-				_puff.emit(at + dd * d + Vector3(0, 0.3, 0), dd * _rng.randf_range(0.5, 1.5) + Vector3(0, _rng.randf_range(1.0, 2.2), 0),
-					0.8, 2.4, _rng.randf_range(0.8, 1.2), _dust(0.6), 0.3, 2.0, d / length * 0.2, _rng)
-			for i in 14:
-				var d := _rng.randf_range(0.5, length)
-				var dd := fwd.rotated(Vector3.UP, _rng.randf_range(-half, half) * 0.8)
-				_glow.emit(at + dd * d + Vector3(0, 0.1, 0), Vector3(_rng.randf_range(-1, 1), _rng.randf_range(3.0, 6.5), _rng.randf_range(-1, 1)),
-					0.16, 0.05, _rng.randf_range(0.4, 0.7), AMBER, -9.0, 0.6, d / length * 0.2, _rng)
-			_flash(at + fwd * length * 0.45 + Vector3(0, 1.2, 0), AMBER, 3.2, 10.0, 0.45, 0.08)
-			shake_req = maxf(shake_req, 0.34 if hit else 0.22)
+			var tip := at + fwd * 0.9   # 칼끝이 박힌 자리(몸 앞)
+			_impact.rip(tip, dir, length - 0.6, half)
+			# 튀는 돌: 틈을 따라 앞쪽으로(앞일수록 늦게) + 끝에서 큰 것 몇 개
+			_debris_cone(tip, fwd, length - 0.6, half * 0.55, 22, 0.2)
+			_debris_burst(tip + fwd * (length - 0.6) * 0.88, 6, fwd, 70.0, 2.0, 5.0, 5.0, 8.5, 0.1, 0.18, 0.4, 0.5)
+			# 불티: 틈에서 위로 튐(앞일수록 늦게)
+			for i in 18:
+				var d := _rng.randf_range(0.3, length - 0.8)
+				var side := Vector3.UP.cross(fwd) * _rng.randf_range(-0.25, 0.25)
+				_glow.emit(tip + fwd * d + side + Vector3(0, 0.1, 0), Vector3(_rng.randf_range(-1, 1), _rng.randf_range(3.0, 6.5), _rng.randf_range(-1, 1)) + fwd * 1.0,
+					0.09, 0.03, _rng.randf_range(0.35, 0.6), Color(1.0, 0.62, 0.24), -14.0, 1.0, d / length * 0.2, _rng)
+			_flash(tip + fwd * length * 0.35 + Vector3(0, 1.0, 0), Color(1.0, 0.72, 0.4), 3.0, 10.0, 0.35, 0.06)
+			shake_req = maxf(shake_req, 0.36 if hit else 0.26)
 		&"skill_r":   # 도약 내려찍기(g1.3.56 시범 — 이펙트 기준의 '땅 충격' 묶음): 패인 땅·식는 균열·솟는 돌판·흙먼지·충격파 일렁임
 			# 옛 g1.3.53: 빛나는 선 그림 한 장 + 밝은 고리 두 겹 → "이미지로만 대충 만들어 붙인 것 같다"(성훈 님 12-16 18:00)
 			var r := float(p.get("radius", 3.6))
@@ -1121,13 +1216,11 @@ func _debris_one(p: Vector3, v: Vector3, size: float, hot: float, wait: float) -
 
 
 ## 발밑에서 바깥으로 퍼지는 흙먼지 고리.
-func _dust_ring(at: Vector3, n: int, r0: float, speed: float, size0: float, size1: float, a: float) -> void:
+## 바닥 먼지 고리(g1.3.59: 옛 흰 솜 뭉치 fx_puff 대신 GroundImpact의 부피 렌더 연기 — 기준서 v1 §2-2 L6, size0은 이제 안 씀).
+func _dust_ring(at: Vector3, n: int, r0: float, speed: float, _size0: float, size1: float, a: float) -> void:
 	if quality <= 0:
 		n = (n + 1) / 2
-	for j in n:
-		var d := Vector3.RIGHT.rotated(Vector3.UP, TAU * (float(j) + _rng.randf()) / float(n))
-		_puff.emit(at + d * r0 + Vector3(0, 0.2, 0), d * speed * _rng.randf_range(0.7, 1.2) + Vector3(0, _rng.randf_range(0.3, 1.0), 0),
-			size0, size1, _rng.randf_range(0.7, 1.1), _dust(a), 0.4, 3.2, 0.0, _rng)
+	_impact.dust(at, n, r0, speed, size1 * 0.9, a * 0.85)
 
 
 ## 바위 조각 메시: 정이십면체 꼭짓점을 무작위로 밀고 당겨 각진 돌(면마다 평평한 그늘).

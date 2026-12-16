@@ -112,8 +112,7 @@ func _drive_player(pl: Player) -> void:
 			if new_act:
 				model.restart("death_a", 0.12, 1.0)
 		_:
-			if _last_act == int(Player.Act.DASH) and fx != null:
-				fx.dash_streak(_dash_from, position)
+			# g1.3.61: 구르기 뒤 빛나는 띠 한 장(dash_streak)은 '붙인 그림'이라 뺌 — 흙먼지 줄은 SkillFx._tick_steps
 			var rec := model.current.begins_with("heavy_") and model.anim.is_playing()
 			if model.motion_name in SKILL_MOTIONS.values() and model.motion_left() > 0.0:
 				rec = true   # 스킬 동작 마무리(규칙의 행동이 먼저 끝나도 몸은 끝까지 내린다)
