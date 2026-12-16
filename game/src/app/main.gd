@@ -111,7 +111,7 @@ func _process(delta: float) -> void:
 	var t0 := Time.get_ticks_usec()
 	var cmd := router.sample()
 	if router.override_cmd == null:
-		view.hovered_id = -1 if hud.world_map.visible else view.pick_enemy(get_viewport().get_mouse_position())
+		view.hovered_id = view.pick_enemy(get_viewport().get_mouse_position())   # 큰 지도는 겹쳐 보기라 펴 둔 채로도 싸운다
 		cmd.target_id = view.hovered_id
 		hud.target.hover_id = view.hovered_id
 		_flash_presses(cmd)

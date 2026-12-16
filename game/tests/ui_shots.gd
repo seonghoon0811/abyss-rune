@@ -3,7 +3,7 @@ extends SceneTree
 ## 참고작 화면 구성과 나란히 놓고 비교하는 용도.
 ##   xvfb-run -a -s "-screen 0 1600x900x24" godot --path game --rendering-driver opengl3 --fixed-fps 60 \
 ##     --resolution 1600x900 -s res://tests/ui_shots.gd -- --out=/tmp/ui
-## 결과: u1_start u2_fight u3_menu u4_map
+## 결과: u1_start u2_fight u3_menu u4_map(겹쳐 보는 큰 지도)
 
 const MAIN_SCENE := "res://src/app/main.tscn"
 
@@ -70,6 +70,15 @@ func _run() -> void:
 	await _shot("u3_menu")
 	_hud.menu.close()
 
+	# 큰 지도: 들판 전체를 가 본 것으로 칠해 겹쳐 보기 모습을 본다
+	var b := _world.map.bounds
+	var y := b.position.y
+	while y < b.end.y:
+		var x := b.position.x
+		while x < b.end.x:
+			_hud.minimap.call("_reveal", Vector2(x, y))
+			x += 20.0
+		y += 20.0
 	_hud.world_map.toggle()
 	await _frames(20)
 	await _shot("u4_map")

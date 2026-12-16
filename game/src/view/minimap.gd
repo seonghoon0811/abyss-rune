@@ -25,10 +25,13 @@ var rot := 0.0            ## 카메라 yaw(라디안). 지도 방향 → 화면 
 var _base: Image          ## 지도 전체(안개 없음)
 var _seen: Image          ## 가 본 곳만 칠한 그림(화면에 그리는 것)
 var _tex: ImageTexture
+var _edge: Image          ## 갈 수 있는 곳의 가장자리 선(큰 지도 겹쳐 보기용, g1.3.46)
+var _seen_edge: Image     ## 가 본 곳의 가장자리 선만
+var _edge_tex: ImageTexture
 var _origin := Vector2.ZERO
 var _last_reveal := Vector2.INF
-var _seen_cells: Dictionary = {}   ## 지도 id → _seen (다시 돌아오면 이어서)
-var _bases: Dictionary = {}        ## 지도 id → [_base, _origin] (불러오는 화면에서 미리 만든다)
+var _seen_cells: Dictionary = {}   ## 지도 id → [_seen, _seen_edge] (다시 돌아오면 이어서)
+var _bases: Dictionary = {}        ## 지도 id → [_base, _origin, _edge] (불러오는 화면에서 미리 만든다)
 var _mask: Image                   ## 밝히는 원 모양(흰 원) — 칠하기를 엔진 함수 한 번으로
 
 
@@ -44,6 +47,11 @@ func _gui_input(event: InputEvent) -> void:
 ## 큰 지도가 같이 쓰는 것들: 가 본 곳 그림 · 그림 왼쪽 위의 지도 좌표 · 본 곳인지.
 func seen_texture() -> Texture2D:
 	return _tex
+
+
+## 가 본 곳의 가장자리 선(큰 지도가 게임 위에 겹쳐 그릴 때 — 바닥을 칠하지 않고 선만).
+func seen_edge_texture() -> Texture2D:
+	return _edge_tex
 
 
 func map_origin() -> Vector2:
@@ -104,7 +112,33 @@ func prebuild(m: MapDef) -> void:
 			for x in range(bp[k + 1], bp[k + 2] + 1):
 				if base.get_pixel(x, bp[k]).a > 0.0:
 					base.set_pixel(x, bp[k], Color(0.12, 0.11, 0.1))
-	_bases[m.id] = [base, origin]
+	_bases[m.id] = [base, origin, _edges(base)]
+
+
+## 갈 수 있는 화소 중 이웃(위아래·좌우)이 바깥이거나 막힌 곳 = 가장자리. 바이트 배열로 한 번에 돈다.
+static func _edges(base: Image) -> Image:
+	var w := base.get_width()
+	var h := base.get_height()
+	var src := base.get_data()
+	var walk := PackedByteArray()
+	walk.resize(w * h)
+	for i in w * h:
+		walk[i] = 1 if src[i * 4 + 3] > 0 and src[i * 4] > 40 else 0   # 막힌 건물(0.12 ≈ 31)은 갈 수 없는 곳
+	var out := PackedByteArray()
+	out.resize(w * h * 4)
+	out.fill(0)
+	for y in range(1, h - 1):
+		var row := y * w
+		for x in range(1, w - 1):
+			var i := row + x
+			if walk[i] == 0:
+				continue
+			if walk[i - 1] == 0 or walk[i + 1] == 0 or walk[i - w] == 0 or walk[i + w] == 0:
+				out[i * 4] = 255
+				out[i * 4 + 1] = 255
+				out[i * 4 + 2] = 255
+				out[i * 4 + 3] = 255
+	return Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, out)
 
 
 ## 지도가 바뀌면 그 지도 그림으로 바꾼다.
@@ -113,12 +147,16 @@ func rebuild() -> void:
 	prebuild(m)
 	_base = _bases[m.id][0]
 	_origin = _bases[m.id][1]
+	_edge = _bases[m.id][2]
 	if _seen_cells.has(m.id):
-		_seen = _seen_cells[m.id]
+		_seen = _seen_cells[m.id][0]
+		_seen_edge = _seen_cells[m.id][1]
 	else:
 		_seen = Image.create(_base.get_width(), _base.get_height(), false, Image.FORMAT_RGBA8)
 		_seen.fill(Color(0, 0, 0, 0))
-		_seen_cells[m.id] = _seen
+		_seen_edge = Image.create(_base.get_width(), _base.get_height(), false, Image.FORMAT_RGBA8)
+		_seen_edge.fill(Color(0, 0, 0, 0))
+		_seen_cells[m.id] = [_seen, _seen_edge]
 	if _mask == null:
 		var r := int(reveal_r)
 		_mask = Image.create(r * 2 + 1, r * 2 + 1, false, Image.FORMAT_RGBA8)
@@ -128,6 +166,7 @@ func rebuild() -> void:
 				if (x - r) * (x - r) + (y - r) * (y - r) <= r * r:
 					_mask.set_pixel(x, y, Color.WHITE)
 	_tex = ImageTexture.create_from_image(_seen)
+	_edge_tex = ImageTexture.create_from_image(_seen_edge)
 	_last_reveal = Vector2.INF
 	tick()
 
@@ -157,6 +196,8 @@ func _reveal(p: Vector2) -> void:
 	var mask := _mask.get_region(Rect2i(clipped.position - src.position, clipped.size))
 	_seen.blend_rect_mask(piece, mask, Rect2i(Vector2i.ZERO, clipped.size), clipped.position)
 	_tex.update(_seen)
+	_seen_edge.blend_rect_mask(_edge.get_region(clipped), mask, Rect2i(Vector2i.ZERO, clipped.size), clipped.position)
+	_edge_tex.update(_seen_edge)
 
 
 ## 가 본 비율(0~1) — 봇·결과 화면용.
@@ -201,7 +242,7 @@ func _draw() -> void:
 		var col := Color(0.8, 0.85, 0.95)   # 출구(묘소 입구) — 큰 지도 마름모와 같은 색(g1.3.9: 파란 고리 없앰)
 		match str(mk["type"]):
 			"reward":
-				col = Color(1.0, 0.86, 0.5) if str(mk.get("reward", "")) in ["named", "boss"] else Color(0.95, 0.78, 0.43)
+				continue   # g1.3.46: 보상 자리는 지도에 미리 찍지 않는다(샛길 찾는 맛)
 			"rest":
 				col = Color(0.5, 1.0, 0.6)
 			"gate":
@@ -216,12 +257,6 @@ func _draw() -> void:
 				continue
 		draw_circle(sp, 4.5, Color(0, 0, 0, 0.6))
 		draw_circle(sp, 3.5, col)
-	for lm in world.map.landmarks:
-		var at2 := Vector2(float(lm["at"][0]), float(lm["at"][1]))
-		if _is_seen(at2):
-			var sp2 := _to_screen(at2, p, scale_px)
-			if sp2.distance_to(c) < lim:
-				draw_rect(Rect2(sp2 - Vector2(3, 3), Vector2(6, 6)), Color(0.95, 0.75, 0.35), false, 1.5)
 	# 플레이어(바라보는 방향 화살표 + 검은 테)
 	var f := world.player.facing + rot
 	var tip := c + Vector2(cos(f), sin(f)) * 8.0
