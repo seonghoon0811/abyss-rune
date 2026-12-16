@@ -146,6 +146,9 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"lamp_lit":
 				if map_view != null:
 					_add_lamp_light(map_view.light_lamp(str(e["id"]), true))
+			&"hold_freed":
+				if map_view != null:
+					map_view.apply_holds(world)
 			&"hit":
 				_on_hit(e)
 			&"swing":
@@ -394,6 +397,7 @@ func _rebuild_map() -> void:
 	for mk in world.map.markers_of("lamp"):   # 이 지도에서 이미 밝힌 귀환 등불은 켠 채로
 		if world.is_lamp_lit(str(mk["id"])):
 			map_view.light_lamp(str(mk["id"]), false)
+	map_view.apply_holds(world)   # 되찾은 거점(g1.3.70)
 	_lights.clear()
 	_flicker.clear()
 	for l in _lights_all():

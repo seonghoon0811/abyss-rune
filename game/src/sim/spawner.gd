@@ -49,6 +49,8 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng) -> Ar
 	var avoid_r: Array[float] = [spawn_clear]
 	for t: String in ["lamp", "exit", "rest"]:
 		for mk in map.markers_of(t):
+			if t == "lamp" and str(mk.get("hold", "")) != "":
+				continue   # g1.3.70: 약탈단이 지키는 등불(거점)은 안전한 원이 아니다 — 되찾은 뒤에야 켜진다
 			avoid.append(MapDef.marker_pos(mk))
 			avoid_r.append(safe)
 	var count_by_zone: Dictionary = {}

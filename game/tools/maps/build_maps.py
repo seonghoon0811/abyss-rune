@@ -161,7 +161,7 @@ def camp_props():
         out.append(prop('rune_menhir', (round(px, 2), round(py, 2)), round(yaw, 1), r=0.42, h=hh))
     return out
 
-def npc(body, anim, at, face_to, hold=None, tint=None, phase=0.0, name=None, routine=None, look=None, size=1.0):
+def npc(body, anim, at, face_to, hold=None, tint=None, phase=0.0, name=None, routine=None, look=None, size=1.0, after=None):
     """야영지 사람(g1.3.3): 몸·동작·자리, face_to = 바라보는 지점. 화면만(규칙은 r 0.4로 막힌 자리로만 안다).
     g1.3.40: routine = 바탕 동작 사이사이 돌려 가며 하는 동작들, look = [피부 rgb, 머리카락 rgb] 곱하는 색, size = 키 비율."""
     face = round(math.degrees(math.atan2(face_to[1] - at[1], face_to[0] - at[0])), 1)
@@ -178,6 +178,8 @@ def npc(body, anim, at, face_to, hold=None, tint=None, phase=0.0, name=None, rou
         d['tint'] = tint
     if name:
         d['name'] = name
+    if after:
+        d['after'] = after   # g1.3.70: 이 구역(거점)을 해방한 뒤에만 보임
     return d
 
 
@@ -210,6 +212,16 @@ def camp_npcs():
         # 시작 자리 옆: 화톳불을 바라보며 서성이는 방랑자(첫 화면에 사람이 보이게)
         npc('npc_f4', 'look_around', (-11.0, -8.4), CAMP_TORCH, phase=2.2, routine=['idle', 'tired', 'drink'],
             look=[0.96, 0.9, 0.85, 0.6, 0.44, 0.34], size=0.96),
+        # g1.3.70 거점 해방(디아블로4 거점 → 우리 '잿불 야영지 재정착'): 되찾은 곳에서 풀려난 사람이 야영지로 와 자리를 잡는다.
+        # 목책 = 룬 사슬에 묶였던 둘(빈 통나무 의자 · 불가 땅바닥), 광산 = 대장간 곁 광부, 발굴지 = 기록관과 이야기하는 발굴꾼.
+        npc('npc_f', 'sit_idle', (-17.75, -3.4), (fx, fy), phase=0.9, routine=['sit_nod'], tint=[0.55, 0.5, 0.46],
+            look=[0.9, 0.84, 0.8, 0.4, 0.36, 0.34], size=0.94, after='z8', name='풀려난 사람'),
+        npc('npc_m4', 'sit_ground', (-18.4, -1.9), (fx, fy), phase=1.3, tint=[0.5, 0.48, 0.45],
+            look=[0.84, 0.76, 0.7, 0.3, 0.28, 0.27], size=0.97, after='z8'),
+        npc('npc_m2', 'fold_arms', (-21.8, -16.4), (-23.29, -21.5), phase=0.5, routine=['look_around', 'tired'], tint=[0.48, 0.46, 0.44],
+            look=[0.8, 0.72, 0.66, 0.35, 0.33, 0.32], size=1.04, after='z9', name='풀려난 광부'),
+        npc('npc_hood', 'talk', (-21.3, -11.9), (-22.8, -10.4), phase=1.1, routine=['idle', 'look_around'], tint=[0.62, 0.58, 0.5],
+            look=[0.92, 0.86, 0.8, 1.0, 1.0, 1.0], size=0.99, after='z10', name='풀려난 발굴꾼'),
     ]
 
 
@@ -470,8 +482,8 @@ def world_regions():
         prop('cage', (25.0, 33.0), 180, r=1.2, h=2.3), prop('cage', (29.5, 32.8), 170, r=1.2, h=2.3), prop('cage', (34.0, 33.0), 190, r=1.2, h=2.3),
         prop('camp_tent', (24.8, 44.5), 70, r=2.0, h=2.3), prop('camp_tent', (36.0, 45.0), 290, r=2.0, h=2.3),
         prop('fire_pit', (30.5, 39.5), 0, w=1.6, r=0.9, h=0.5, fire=True),
-        prop('weapon_rack', (37.0, 36.5), 250, r=0.7, h=2.6), prop('banner_pole', (19.2, 34.5), 270, r=0.35, h=3.3),
-        prop('banner_pole', (41.5, 36.0), 90, r=0.35, h=3.3),
+        prop('weapon_rack', (37.0, 36.5), 250, r=0.7, h=2.6), prop('banner_pole', (19.2, 34.5), 270, r=0.35, h=3.3, until='z8'),
+        prop('banner_pole', (41.5, 36.0), 90, r=0.35, h=3.3, until='z8'),
         prop('crate', (33.0, 47.0), 20, w=0.9, r=0.5, h=0.9), prop('sacks', (27.5, 47.5), 40, r=0.6, h=0.8),
         prop('barrel', (23.0, 38.5), 0, w=0.7, r=0.4, h=1.0), prop('cauldron', (32.5, 42.0), 30, r=0.7, h=1.5),
         # 광산 길 · 입구: 갱도 버팀목 · 광차 · 드러난 룬 광맥 · 무너진 돌
@@ -487,15 +499,19 @@ def world_regions():
     ]
     M += [dict(id='mine', type='exit', to='dungeon_02', at=[69.2, 49.5], r=2.2, name='무너진 룬 광산', look='mine'),
           dict(id='lamp_village', type='lamp', at=[-3.0, 14.5], r=2.8, name='가라앉은 마을'),
-          dict(id='lamp_mine', type='lamp', at=[55.0, 47.5], r=2.8, name='광산 길'),
+          dict(id='lamp_mine', type='lamp', at=[55.0, 47.5], r=2.8, name='광산 길', hold='z9'),
+          dict(id='lamp_stockade', type='lamp', at=[30.5, 36.2], r=2.8, name='약탈단 목책', hold='z8'),
           dict(id='b7', type='reward', reward='named', at=[30.5, 43.0], name='네임드'),
           dict(id='b8', type='reward', reward='elite_chest', at=[vx - 6.0, vy + 3.0], name='정예 무리 · 상자')]
     P += [prop('rune_lamp', (-3.0, 14.5), 45, r=0.45, h=2.6, lit=False, id='lamp_village'),
-          prop('rune_lamp', (55.0, 47.5), 45, r=0.45, h=2.6, lit=False, id='lamp_mine')]
+          prop('rune_lamp', (55.0, 47.5), 45, r=0.45, h=2.6, lit=False, id='lamp_mine'),
+          prop('rune_lamp', (30.5, 36.2), 45, r=0.45, h=2.6, lit=False, id='lamp_stockade')]
     # g1.3.69: 구역마다 무리 밀도(gap 무리 사이 m · packs 무리 수) — 새 지역이 좁아 기본(20m · 5)으로는 0~1무리뿐이었다
     Z += [dict(id='z7', name='가라앉은 마을', faction='beasts', gap=11, packs=5, safe=7, areas=['s_path', 's_village']),
-          dict(id='z8', name='사슬 약탈단 목책', faction='raiders', gap=9, packs=6, areas=['s_path2', 's_stockade']),
-          dict(id='z9', name='무너진 룬 광산', faction='raiders', gap=11, packs=6, safe=7, areas=['s_path3', 's_minehead', 's_path4'])]
+          dict(id='z8', name='사슬 약탈단 목책', faction='raiders', gap=9, packs=6, areas=['s_path2', 's_stockade'],
+               hold=dict(lamp='lamp_stockade', text='룬 사슬에서 풀린 사람들이 잿불 야영지로 떠났다')),
+          dict(id='z9', name='무너진 룬 광산', faction='raiders', gap=11, packs=6, safe=7, areas=['s_path3', 's_minehead', 's_path4'],
+               hold=dict(lamp='lamp_mine', text='약탈단에 끌려와 광맥을 파던 광부가 풀려나 야영지 대장간으로 갔다'))]
     # ------------------------------------------------ 동쪽 끝 → 고대 유적 발굴지(z10) · 대심연 가장자리(z11)
     dig = (212.0, -93.0)
     A += [
@@ -524,7 +540,7 @@ def world_regions():
         prop('mine_support', (dx - 3.0, dy - 4.5), 45, r=0.3, h=3.5), prop('mine_cart', (dx + 6.0, dy + 1.0), 70, r=0.9, h=1.2),
         prop('camp_tent', (dx - 10.0, dy - 9.5), 110, r=2.0, h=2.3), prop('cage', (dx + 11.0, dy - 9.0), 230, r=1.2, h=2.3),
         prop('crate', (dx - 7.0, dy - 5.0), 15, w=0.9, r=0.5, h=0.9), prop('sacks', (dx + 7.5, dy - 3.5), 60, r=0.6, h=0.8),
-        prop('banner_pole', (dx - 13.5, dy - 5.0), 90, r=0.35, h=3.3), prop('lantern', (dx - 8.5, dy - 6.5), 0, w=0.35),
+        prop('banner_pole', (dx - 13.5, dy - 5.0), 90, r=0.35, h=3.3, until='z10'), prop('lantern', (dx - 8.5, dy - 6.5), 0, w=0.35),
         prop('ore_vein', (dx + 10.0, dy - 11.0), 180), prop('glow_shrooms', (dx + 13.0, dy + 6.0), 30, r=0.8, h=0.7),
         prop('vault_door', (dx + 2.0, dy + 7.0), 10),
         prop('ruin_beam', (183.0, -96.5), 30), prop('cairn', (190.0, -89.5), 0, r=0.7, h=1.5), prop('rune_stone', (178.0, -91.5), 45, r=0.6, h=2.1),
@@ -537,12 +553,13 @@ def world_regions():
     L += [dict(id='abyss_edge', look='abyss_edge', at=[201.8, -149.5], r=18.0, h=0.1, solid=False, name='대심연 가장자리')]
     M += [dict(id='vault', type='exit', to='dungeon_03', at=[round(dx + 2.0 + 2.6 * 0.17, 2), round(dy + 7.0 + 2.6 * 0.98, 2)], r=2.0, name='가라앉은 룬 공방',
                look='vault'),
-          dict(id='lamp_dig', type='lamp', at=[197.0, -88.5], r=2.8, name='유적 발굴지'),
+          dict(id='lamp_dig', type='lamp', at=[197.0, -88.5], r=2.8, name='유적 발굴지', hold='z10'),
           dict(id='lamp_edge', type='lamp', at=[226.0, -121.0], r=2.8, name='대심연 가장자리'),
           dict(id='b9', type='reward', reward='elite_chest', at=[dx + 3.0, dy - 6.0], name='정예 무리 · 상자')]
     P += [prop('rune_lamp', (197.0, -88.5), 45, r=0.45, h=2.6, lit=False, id='lamp_dig'),
           prop('rune_lamp', (226.0, -121.0), 45, r=0.45, h=2.6, lit=False, id='lamp_edge')]
-    Z += [dict(id='z10', name='고대 유적 발굴지', faction='raiders', gap=10, packs=6, safe=7, areas=['e_path', 'e_dig']),
+    Z += [dict(id='z10', name='고대 유적 발굴지', faction='raiders', gap=10, packs=6, safe=7, areas=['e_path', 'e_dig'],
+                hold=dict(lamp='lamp_dig', text='고대 유적을 파헤치던 발굴꾼이 풀려나 야영지 기록관을 찾아갔다')),
           dict(id='z11', name='대심연 가장자리', faction='rift', gap=11, packs=4, safe=8, areas=['e_path2', 'e_edge', 'e_ledge'])]
     return A, B, L, P, M, Z
 

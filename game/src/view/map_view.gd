@@ -31,6 +31,9 @@ const LAMP_LIGHT := Color(1.0, 0.74, 0.46)              ## 룬 등불 빛(안전
 const LANTERN_AT := Vector3(0.64, 1.9, 0.0)              ## 룬 등불 모델 속 등 자리(camp_kit.LANTERN_AT)
 ## 땅에 붙은 낮은 것: 그림자를 그려도 거의 안 보여서 그림자 그리기에서 뺀다(그림자 비용 약 10%).
 var npcs: Array[CharacterModel] = []   ## 야영지 사람들(tick_npcs가 거리로 켜고 끔)
+var _npc_on: Array[bool] = []      ## 보여도 되는 사람인가(거점 해방 뒤에 오는 사람은 처음엔 false, g1.3.70)
+var _npc_after: Array[String] = []  ## 이 구역(거점)을 되찾은 뒤에 오는 사람이면 그 구역 id
+var _hold_props: Array[Array] = []  ## [노드, 구역 id] — 거점을 되찾으면 사라지는 것(약탈단 깃발)
 var _npc_routine: Array[PackedStringArray] = []   ## 사람마다 돌려 가며 하는 동작(첫째가 바탕, g1.3.40)
 var _npc_next: PackedFloat64Array = []             ## 다음에 동작을 바꿀 시각(초)
 var _npc_rng := RandomNumberGenerator.new()
@@ -1592,6 +1595,8 @@ func _build_props() -> void:
 			_register_house(n, model, at, yaw)
 		if pr.has("id"):
 			lamps[str(pr["id"])] = n   # 귀환 등불(규칙의 표식 type "lamp"와 같은 id)
+		if pr.has("until"):
+			_hold_props.append([n, str(pr["until"])])
 		if model == "rune_lamp" and bool(pr.get("lit", false)):
 			_light_lamp(n, not bool(pr.get("glow_only", false)))
 		elif model == "rune_lamp" and map.kind == "dungeon":
@@ -1641,7 +1646,21 @@ func _npc(pr: Dictionary) -> void:
 	_npc_routine.append(routine)
 	_npc_rng.seed = hash(str(pr["at"]))
 	_npc_next.append(0.0)   # 처음 보일 때 정한다(tick_npcs)
+	_npc_after.append(str(pr.get("after", "")))
+	_npc_on.append(not pr.has("after"))
+	if pr.has("after"):
+		cm.visible = false
+		cm.anim.active = false
 	npcs.append(cm)
+
+
+## 거점 해방(g1.3.70): 되찾은 구역에 맞춰 풀려난 사람을 보이고(야영지), 약탈단 깃발을 치운다(거점).
+func apply_holds(w: World) -> void:
+	for i in npcs.size():
+		if _npc_after[i] != "":
+			_npc_on[i] = w.is_freed(_npc_after[i], map.id)
+	for it: Array in _hold_props:
+		(it[0] as Node3D).visible = not w.is_freed(str(it[1]), map.id)
 
 
 ## 빛 웅덩이(g1.3.5): 모든 웅덩이를 판 하나(MultiMesh) — 그리기 호출 1번.
@@ -1680,7 +1699,7 @@ func tick_npcs(focus: Vector3) -> void:
 	var now := Time.get_ticks_msec() * 0.001
 	for i in npcs.size():
 		var cm := npcs[i]
-		var near := cm.position.distance_squared_to(focus) < 36.0 * 36.0
+		var near := _npc_on[i] and cm.position.distance_squared_to(focus) < 36.0 * 36.0
 		if cm.visible != near:
 			cm.visible = near
 			cm.anim.active = near

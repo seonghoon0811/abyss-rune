@@ -314,3 +314,55 @@ func test_flask_heals_over_time_and_refills_on_kills() -> void:
 	for i in 4:
 		p.on_kill()
 	eq(p.flask_charges, start, "4마리 처치로 하나 다시 참")
+
+
+## g1.3.70 거점 해방: 목책(z8)의 무리를 모두 쓰러뜨리면 해방 → 목책 등불이 켜지고(귀환 지점) 약탈단은 다시 생기지 않는다.
+func test_stronghold_frees_after_all_packs_down() -> void:
+	World.spawn_default = true
+	var w := World.new(default_data(), 7, "field_01")
+	World.spawn_default = false
+	var hold: Array[int] = []
+	for pi: int in w._pack_zone:
+		if w._pack_zone[pi] == "z8":
+			hold.append(pi)
+	check(hold.size() >= 3, "목책에 무리가 여럿(%d)" % hold.size())
+	eq(w.hold_left("z8"), hold.size(), "남은 무리 = 처음 무리 수")
+	check(not w.is_lamp_lit("lamp_stockade"), "해방 전 목책 등불은 꺼짐")
+	# 해방 전엔 등불 곁에 가도 켜지지 않고 '지키는 등불' 알림만
+	for e in w.enemies:
+		e.aggro = 0.0
+	var idle := PlayerCmd.new()
+	var lamp_at := Vector2(30.5, 36.2)
+	w.player.place(w.nav.nearest_walkable(lamp_at + Vector2(1.0, 0.0), 3.0))
+	var evs := _run(w, idle, 0.3)
+	eq(_count(evs, &"hold_locked"), 1, "지키는 등불 알림")
+	eq(_count(evs, &"lamp_lit"), 0, "해방 전엔 안 켜짐")
+	# 하나만 남기고 쓰러뜨리면 남은 무리 1 알림, 마지막 무리를 쓰러뜨리면 해방
+	var down := 0
+	for k in hold.size():
+		for m: Enemy in w._packs[hold[k]]:
+			if m.take_hit(99999.0, Vector2.RIGHT, 0.0):
+				w._on_kill(m, Vector2.RIGHT)
+				down += 1
+	check(down >= hold.size(), "목책 몹을 모두 쓰러뜨림(%d)" % down)
+	evs.clear()
+	for e in w.events.drain():
+		evs.append(e)
+	eq(_count(evs, &"hold_progress"), hold.size() - 1, "무리마다 남은 수 알림")
+	eq(_count(evs, &"hold_freed"), 1, "해방 소식 한 번")
+	check(w.is_freed("z8"), "목책 해방")
+	check(w.is_lamp_lit("lamp_stockade"), "목책 등불이 켜짐(귀환 지점)")
+	check(w.return_points().size() >= 2, "귀환 지점에 들어감")
+	# 야영지에 다녀오고 시간이 지나도 목책 무리는 다시 생기지 않는다
+	w.player.place(w.map.spawn)
+	evs = _run(w, idle, 2.5)
+	for pi in hold:
+		check(not w._pack_specs.has(pi), "되찾은 거점 무리는 다시 놓지 않음(%d)" % pi)
+	# 지도를 다시 불러도(지하에 다녀옴) 목책 구역엔 무리가 없다
+	w.load_map("field_01")
+	var in_z8 := 0
+	for pi: int in w._pack_zone:
+		if w._pack_zone[pi] == "z8":
+			in_z8 += 1
+	eq(in_z8, 0, "다시 와도 목책은 비어 있음")
+	check(w.hold_left("z9") > 0, "다른 거점(광산)은 그대로")

@@ -244,8 +244,18 @@ func on_events(list: Array[Dictionary]) -> void:
 				else:
 					_fade_zone_banner()
 				_set_zone(str(e["name"]))
+				if int(e.get("hold_left", -1)) > 0:
+					_say("사슬 약탈단 거점 · 무리를 모두 쓰러뜨리면 되찾는다 · 남은 무리 %d" % int(e["hold_left"]))
+			&"hold_progress":
+				_say("%s · 남은 무리 %d" % [str(e["name"]), int(e["left"])])
+			&"hold_locked":
+				_say("약탈단이 지키는 등불 · 이 거점을 되찾으면 밝힐 수 있다 · 남은 무리 %d" % int(e["left"]))
+			&"hold_freed":
+				show_banner("거점 해방 · %s" % str(e["name"]), 2)
+				_say("%s · 이곳 등불이 귀환 지점이 되었다 · 물약 채움" % str(e["text"]))
 			&"lamp_lit":
-				show_banner("귀환 등불 · %s · 물약 채움" % str(e["name"]), 1)
+				if not bool(e.get("quiet", false)):
+					show_banner("귀환 등불 · %s · 물약 채움" % str(e["name"]), 1)
 			&"hit":
 				target.on_hit(int(e["id"]))
 			&"auto_afterimage":
@@ -257,6 +267,12 @@ func on_events(list: Array[Dictionary]) -> void:
 					bar.auto_pulse("burst")
 			&"player_revived":
 				show_banner("귀환 등불에서 일어남", 1)
+
+
+## 화면 위 설명 줄(지도 about과 같은 자리, 5초).
+func _say(text: String) -> void:
+	_about.text = text
+	_about_t = 5.0
 
 
 func _set_zone(text: String) -> void:

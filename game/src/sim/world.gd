@@ -35,6 +35,12 @@ const NAMED_BY_FACTION := {
 ## 밝힌 귀환 등불: "지도id/등불id" → true. 판 안에서 유지(지도를 바꿔 다시 와도 켜져 있음).
 ## 귀환 지점 = 지도 시작점(거점 문 앞) + 밝힌 등불(핵심 루프 3-1 「시설 없음, 이동·귀환만」).
 var lit_lamps: Dictionary = {}
+## 거점 해방(g1.3.70, 디아블로4 거점 → 우리 '잿불 야영지 재정착'): 구역에 hold가 적힌 곳(사슬 약탈단의 목책·광산·발굴지)은
+## 처음 자리가 그 구역인 무리를 모두 쓰러뜨리면 되찾는다 → 그 구역 등불이 켜져 귀환 지점이 되고, 약탈단은 다시 생기지 않으며,
+## 풀려난 사람이 야영지에 자리를 잡는다(화면). "지도id/구역id" → true, 판 안에서 유지.
+var freed: Dictionary = {}
+var _pack_zone: Dictionary = {}      ## 무리 번호 → 처음 자리의 구역 id
+var _hold_hint_t: Dictionary = {}    ## 구역 id → 마지막 '잠긴 등불' 알림 시각
 var _next_id: int = 1
 var _pending_map: String = ""
 var _pending_arrive := Vector2.INF   ## 출구에 도착 자리가 적혀 있으면 새 지도의 그 자리에서 시작(g1.3.61)
@@ -149,6 +155,14 @@ func _check_lamps() -> void:
 		if lit_lamps.has(key):
 			continue
 		var r := float(mk.get("r", 2.6))
+		var hz := str(mk.get("hold", ""))
+		if hz != "" and not is_freed(hz):
+			# 약탈단이 지키는 등불: 거점을 되찾기 전엔 밝혀지지 않는다(다가가면 15초에 한 번 알림)
+			if player.pos.distance_squared_to(MapDef.marker_pos(mk)) <= r * r \
+					and time - float(_hold_hint_t.get(hz, -99.0)) > 15.0:
+				_hold_hint_t[hz] = time
+				events.push(&"hold_locked", {"id": hz, "name": str(_zone_by_id(hz).get("name", "")), "left": hold_left(hz)})
+			continue
 		if player.pos.distance_squared_to(MapDef.marker_pos(mk)) <= r * r:
 			lit_lamps[key] = true
 			player.refill_flask()
@@ -180,7 +194,8 @@ func _check_zone() -> void:
 	var zid := str(z.get("id", ""))
 	if zid != "" and zid != zone_id:
 		zone_id = zid
-		events.push(&"zone_entered", {"id": zid, "name": str(z["name"])})
+		var left := hold_left(zid) if z.has("hold") and not is_freed(zid) else -1
+		events.push(&"zone_entered", {"id": zid, "name": str(z["name"]), "hold_left": left, "freed": is_freed(zid)})
 	if zid != "" and map.kind == "field" and not map.zones.is_empty() and zid == str(map.zones[0].get("id", "")):
 		_camp_t = time
 
@@ -255,12 +270,17 @@ func _spawn_enemies() -> void:
 	_packs.clear()
 	_pack_specs.clear()
 	_pack_down_t.clear()
+	_pack_zone.clear()
 	_camp_t = -1.0
 	if not spawn_enabled:
 		return
 	var packs := Spawner.packs_for(map, nav, data, rng)
 	for pi in packs.size():
+		var zid := str(map.zone_at(packs[pi]["at"]).get("id", ""))
+		if is_freed(zid):
+			continue   # 되찾은 거점: 약탈단 무리는 다시 서지 않는다
 		_pack_specs[pi] = packs[pi]
+		_pack_zone[pi] = zid
 		_spawn_pack(pi, packs[pi])
 	events.push(&"enemies_spawned", {"count": enemies.size(), "packs": packs.size()})
 
@@ -358,6 +378,86 @@ func _on_kill(e: Enemy, dir: Vector2) -> void:
 	if ups > 0:
 		events.push(&"level_up", {"level": player.level, "pos": player.pos, "hp": float(gr["hp_per_level"]) * ups,
 			"dmg": float(gr["dmg_per_level"]) * ups})
+	_check_hold(e)
+
+
+# ------------------------------------------------------------------ 거점 해방(g1.3.70)
+
+func is_freed(zid: String, map_id: String = "") -> bool:
+	return freed.has((map_id if map_id != "" else map.id) + "/" + zid)
+
+
+func _zone_by_id(zid: String) -> Dictionary:
+	for z in map.zones:
+		if str(z["id"]) == zid:
+			return z
+	return {}
+
+
+## 거점 구역에 아직 남은(한 마리라도 서 있는) 무리 수.
+func hold_left(zid: String) -> int:
+	var n := 0
+	for pi: int in _pack_zone:
+		if _pack_zone[pi] != zid:
+			continue
+		for m: Enemy in _packs.get(pi, []):
+			if m.alive and m.state != Enemy.State.DEAD:
+				n += 1
+				break
+	return n
+
+
+## 적이 쓰러질 때: 그 무리가 다 쓰러졌고 그 구역이 거점이면 남은 무리 수를 알리고, 0이면 해방.
+func _check_hold(e: Enemy) -> void:
+	if not _pack_zone.has(e.pack):
+		return
+	var zid: String = _pack_zone[e.pack]
+	var z := _zone_by_id(zid)
+	if not z.has("hold") or is_freed(zid):
+		return
+	for m: Enemy in _packs.get(e.pack, []):
+		if m.alive and m.state != Enemy.State.DEAD:
+			return
+	var left := hold_left(zid)
+	if left > 0:
+		events.push(&"hold_progress", {"id": zid, "name": str(z["name"]), "left": left})
+		return
+	_free_hold(z)
+
+
+func _free_hold(z: Dictionary) -> void:
+	var zid := str(z["id"])
+	freed[map.id + "/" + zid] = true
+	var h: Dictionary = z["hold"]
+	var lamp := str(h.get("lamp", ""))
+	if lamp != "":
+		lit_lamps[map.id + "/" + lamp] = true
+		var lamp_name := ""
+		for mk in map.markers_of("lamp"):
+			if str(mk["id"]) == lamp:
+				lamp_name = str(mk.get("name", ""))
+		events.push(&"lamp_lit", {"id": lamp, "name": lamp_name, "map": map.id, "quiet": true})
+	player.refill_flask()
+	for pi: int in _pack_zone:
+		if _pack_zone[pi] == zid:
+			_pack_specs.erase(pi)   # 다시 생기지 않음
+			_pack_down_t.erase(pi)
+	events.push(&"hold_freed", {"id": zid, "name": str(z["name"]), "text": str(h.get("text", "")), "lamp": lamp})
+
+
+## 시험·캡처용: 그 거점의 무리를 모두 쓰러뜨린 것으로 치고 해방한다.
+func free_hold_for_test(zid: String) -> void:
+	for pi: int in _pack_zone:
+		if _pack_zone[pi] != zid:
+			continue
+		for m: Enemy in _packs.get(pi, []):
+			if m.state != Enemy.State.DEAD:
+				m.hp = 0.0
+				m.state = Enemy.State.DEAD
+				m.dead_t = 99.0
+	var z := _zone_by_id(zid)
+	if z.has("hold") and not is_freed(zid):
+		_free_hold(z)
 
 
 ## 스킬 판정 순간(g1.3.53): 스킬의 strikes[i] 모양(원·띠·지나온 길·부채꼴)으로 벤다. then이 있으면 늦게 한 번 더(룬 해방).
