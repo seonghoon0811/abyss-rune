@@ -212,7 +212,9 @@ RUINS = {"ruin_wall_tall": 1600, "ruin_wall_half": 1600, "ruin_wall_low": 1200, 
          "cart_wreck": 3200, "cairn": 900, "wayside_shrine": 1400, "banner_pole": 900, "traveler_pack": 1200,
          "ward_post": 900, "grave_marker": 700,
          # 성문 앞 마당(g1.3.11)
-         "rune_fountain": 1600}
+         "rune_fountain": 1600,
+         # 재로 굳은 시체(ash_kit.py, g1.3.39 — UAL1 마네킹 자세를 굳혀 다시 지음)
+         "ash_lying_a": 1700, "ash_lying_b": 1700, "ash_kneel": 1700, "ash_crawl": 1700, "ash_huddle": 1700}
 
 # 바닥·벽 질감(1k): 게임 안 이름 → (저장소, 폴더)
 TEXTURES = {

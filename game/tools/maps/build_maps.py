@@ -239,6 +239,58 @@ def roadside_props(road, areas, blocks, props):
     return out
 
 
+# 재로 굳은 시체(g1.3.39, ash_kit.py): 룬을 빼앗기고 쓰러진 자세 그대로 재가 된 사람들 — 이야기가 있는 자리에 무리로.
+# (자리 또는 ('road'|'west'|'east', 길 위 m, 옆 m), 모델, 바라보는 곳(None이면 길 쪽·무작위)) — 막힌 곳·다른 소품과 겹치면 밀어 보고 뺀다.
+ASH_H = {'ash_lying_a': 0.35, 'ash_lying_b': 0.35, 'ash_crawl': 0.55, 'ash_kneel': 1.0, 'ash_huddle': 1.0}
+ASH = [
+    (('road', 55, 4.4), 'ash_lying_b', None),            # 순례자의 짐 곁에 엎어진 주인
+    (('road', 131, -4.6), 'ash_crawl', (12, -12)),       # 야영지 쪽으로 기어가다 굳음
+    (('west', 46, 3.6), 'ash_kneel', None),              # 숲길 석상 앞에 무릎 꿇은 채
+    ((66.5, -12.2), 'ash_huddle', (66.5, -6)),           # 지붕 없는 농가 안, 북벽에 기대 웅크림
+    ((86.2, -55.4), 'ash_lying_a', None),                # 성문 앞(성벽에서 버티다)
+    ((93.4, -54.6), 'ash_lying_b', None),
+    ((49.5, -100.0), 'ash_lying_a', (54, -104)),         # 네임드 자리 둘레: 먼저 온 이들
+    ((58.6, -99.2), 'ash_kneel', (54, -104)),
+    ((50.6, -109.4), 'ash_crawl', (40, -96)),
+    ((101.0, -113.4), 'ash_huddle', (104, -117)),        # 룬 제단 앞 기도하던 둘
+    ((107.6, -113.8), 'ash_kneel', (104, -117)),
+    ((152.0, -101.0), 'ash_crawl', (166, -108)),         # 묘소 입구까지 기어가다 — 거의 닿았다
+    ((158.4, -104.0), 'ash_crawl', (166, -108)),
+    ((156.6, -96.6), 'ash_lying_a', None),
+]
+
+
+def ash_corpses(road, west, east, areas, blocks, props):
+    rng = random.Random(39)
+    lines = {'road': road, 'west': west, 'east': east}
+    taken = [(pr['at'][0], pr['at'][1], pr.get('r', 0.8)) for pr in props]
+    out = []
+    for spot, model, look in ASH:
+        placed = False
+        for dx, dy in ((0, 0), (0.8, 0), (-0.8, 0), (0, 0.8), (0, -0.8), (1.4, 1.4), (-1.4, -1.4)):
+            if isinstance(spot[0], str):
+                x, y = along(lines[spot[0]], spot[1], spot[2])
+                x0, y0 = along(lines[spot[0]], spot[1], 0.0)
+                x, y = x + dx, y + dy
+                tx, ty = (look if look else (x0, y0))
+            else:
+                x, y = spot[0] + dx, spot[1] + dy
+                tx, ty = look if look else (x + rng.uniform(-1, 1), y + rng.uniform(-1, 1))
+            ring = [(x + math.cos(a) * 1.1, y + math.sin(a) * 1.1) for a in [k * math.pi / 4 for k in range(8)]]
+            walk = all(any(contains(a, px, py) for a in areas) for px, py in ring + [(x, y)])
+            hit = any(contains(b, px, py) for b in blocks for px, py in ring + [(x, y)])
+            near = any((x - qx) ** 2 + (y - qy) ** 2 < (0.6 + qr + 0.9) ** 2 for qx, qy, qr in taken)
+            if walk and not hit and not near:
+                yaw = math.degrees(math.atan2(tx - x, ty - y)) + rng.uniform(-12, 12)   # 앞면(+z)이 바라보는 곳
+                out.append(prop(model, (x, y), round(yaw), r=0.5, h=ASH_H[model]))
+                taken.append((x, y, 0.6))
+                placed = True
+                break
+        if not placed:
+            print(f'  재 시체 자리 없음: {model} @ {spot}')
+    return out
+
+
 def field_01():
     """잿빛 들판(세계관 바이블 1-6 '잿빛 평원 + 무너진 나라의 터', 그림 사양서 1장 지상 1스테이지).
     구역마다 분위기 하나(라스트 에포크): 초소 = 무너진 감시탑·돌담 / 농가 = 무너진 집·곳간·밭담 /
@@ -388,6 +440,7 @@ def field_01():
     # 숲길·언덕길에도 길표 돌탑·순례자의 짐(고리 길은 먼저 간 이가 드문 샛길)
     props += [prop('cairn', along(west, 20, -4.6), 0, r=0.7, h=1.5), prop('traveler_pack', along(east, 36, -4.4), 200, r=0.6, h=0.6)]
     props += camp_props() + camp_npcs() + camp_outskirts()
+    props += ash_corpses(road, west, east, areas, blocks, props)
     markers = [
         dict(id='entrance', type='exit', to='dungeon_01', at=[166, -108], r=2.2, name='잊힌 지하 묘소'),
         dict(id='b1', type='reward', reward='elite_chest', at=[8, -60], name='정예 무리 · 상자'),

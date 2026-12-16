@@ -815,7 +815,7 @@ func _build_crypt_edges() -> void:
 				along + _vr.randf_range(-0.3, 0.3), -0.05)
 		elif roll < 0.8:
 			_place_batch("broken_column", p, _vr.randf_range(2.4, 2.8), -1.0, _vr.randf_range(0, TAU), -0.04)
-		elif roll < 0.95:
+		elif roll < 0.9:
 			# 벽에 붙여 세운 묘비 둘 + 촛불
 			var side := inward.orthogonal()
 			for k in 2:
@@ -825,6 +825,15 @@ func _build_crypt_edges() -> void:
 				_place_batch("crypt_candles", p + inward * 0.5, 0.0, 0.5, _vr.randf_range(0, TAU), -0.02)
 				var cp := p + inward * 0.5
 				_pools.append(Vector4(cp.x, cp.y, 2.4, 0.9))
+		else:
+			# 재로 굳은 시체(g1.3.39): 벽에 기대 웅크리거나 벽 밑에 쓰러진 채 재가 된 먼저 내려간 이
+			var m: String = ["ash_huddle", "ash_kneel", "ash_lying_b"][_vr.randi() % 3]
+			var q := p + n_out * (0.25 if m != "ash_lying_b" else -0.2)
+			var yaw := face_yaw + _vr.randf_range(-0.35, 0.35)
+			if m == "ash_lying_b":
+				yaw = along + (0.0 if _vr.randf() < 0.5 else PI) + _vr.randf_range(-0.3, 0.3)   # 벽을 따라 누움
+			_place_batch(m, q, -1.0, kit.aabb(m).size.y, yaw, -0.02)
+			_pools.append(Vector4(q.x, q.y, 1.5, 0.4))
 
 
 ## 표식(입구·출구·쉼터·보스 자리) 둘레는 비워 둔다.
@@ -1166,7 +1175,9 @@ func _on_other_path(own: MapShape, q: Vector2) -> bool:
 ## g1.3.24: 야영지 살림(장작더미·가죽 틀·솥 걸이·짐 자루)도 같은 방식, 솥 밑 숯은 빛 웅덩이만
 const ROADSIDE := ["cart_wreck", "cairn", "traveler_pack", "wayside_shrine", "banner_pole",
 		"rune_fountain", "broken_column", "column_stub", "ward_post", "grave_marker", "grave_mound", "dirt_heap",
-		"firewood", "hide_rack", "cauldron", "sacks"]
+		"firewood", "hide_rack", "cauldron", "sacks",
+		"ash_lying_a", "ash_lying_b", "ash_kneel", "ash_crawl", "ash_huddle"]   # g1.3.39 재로 굳은 시체(ash_kit.py)
+const ASH := ["ash_lying_a", "ash_lying_b", "ash_kneel", "ash_crawl", "ash_huddle"]
 
 ## 소품(지도 데이터 props): 폐허 조각·석상·룬 비석·도관 파편·등불 기둥·통·상자.
 ## 키 큰 것은 따로 놓는 노드(그림자·가림 처리), 잔해 같은 낮은 것은 묶음.
@@ -1196,6 +1207,8 @@ func _build_props() -> void:
 				_pools.append(Vector4(face.x, face.y, 1.7, 0.6))   # 룬 말뚝 앞 희미한 빛(불빛 없이 웅덩이만)
 			elif model == "cauldron":
 				_pools.append(Vector4(at.x, at.y, 1.8, 0.75))   # 솥 밑 숯불 빛(불빛 수는 그대로)
+			elif model in ASH:
+				_pools.append(Vector4(at.x, at.y, 1.5, 0.4))   # 재 껍질 금 사이 꺼져 가는 불씨(불빛 없이 웅덩이만)
 			continue
 		var n := _model_node(model, at, w, -1.0 if w > 0.0 else kit.aabb(model).size.y, yaw, 0.0)
 		add_child(n)
