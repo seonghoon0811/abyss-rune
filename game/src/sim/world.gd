@@ -297,6 +297,7 @@ func _spawn_pack(pi: int, pk: Dictionary) -> void:
 		var names: Array = NAMED_BY_FACTION.get(str(pk.get("faction", map.faction)), NAMED_NAMES)
 		e.apply_rank(rk, data.section("spawn"), map.boss_name if rk == "boss" else str(names[pi % names.size()]))
 		e.pack = pi
+		e.faction = str(pk.get("faction", map.faction))
 		e.facing = float(m.get("facing", 0.0))
 		e.prev_facing = e.facing
 		_register(e)
@@ -378,6 +379,8 @@ func _on_kill(e: Enemy, dir: Vector2) -> void:
 	if ups > 0:
 		events.push(&"level_up", {"level": player.level, "pos": player.pos, "hp": float(gr["hp_per_level"]) * ups,
 			"dmg": float(gr["dmg_per_level"]) * ups})
+	if e.rank == "named" or e.rank == "boss":
+		events.push(&"enemy_bark", {"id": e.id, "when": "death", "faction": e.faction, "name": e.name})
 	_check_hold(e)
 
 
@@ -408,6 +411,21 @@ func hold_left(zid: String) -> int:
 
 
 ## 적이 쓰러질 때: 그 무리가 다 쓰러졌고 그 구역이 거점이면 남은 무리 수를 알리고, 0이면 해방.
+## 네임드·보스 대사(g1.3.71, 로스트아크·디아블로4 이름 있는 적의 첫 마디 → 우리: 글로 머리 위에): 알아챘을 때 · 체력 반 · 쓰러질 때.
+## 규칙은 '언제'만 알리고 무슨 말인지는 화면(EnemyView·Barks)이 집단·이름으로 고른다.
+func _check_bark(e: Enemy) -> void:
+	if e.rank != "named" and e.rank != "boss":
+		return
+	if e.state == Enemy.State.DEAD:
+		return
+	if (e.barked & 1) == 0 and e.state != Enemy.State.IDLE and e.state != Enemy.State.RETURN:
+		e.barked |= 1
+		events.push(&"enemy_bark", {"id": e.id, "when": "spot", "faction": e.faction, "name": e.name})
+	elif (e.barked & 2) == 0 and e.hp < e.hp_max * 0.5:
+		e.barked |= 2
+		events.push(&"enemy_bark", {"id": e.id, "when": "half", "faction": e.faction, "name": e.name})
+
+
 func _check_hold(e: Enemy) -> void:
 	if not _pack_zone.has(e.pack):
 		return
@@ -689,6 +707,7 @@ func _tick_enemies() -> void:
 			events.push(&"enemy_windup", {"id": e.id})
 		if e.strike_now:
 			_resolve_enemy_strike(e)
+		_check_bark(e)
 	# 겹침 풀기: 이웃 몹·플레이어와 몸이 겹치지 않게(밀린 자리가 벽이면 그대로)
 	for e in enemies:
 		if e.state == Enemy.State.DEAD:

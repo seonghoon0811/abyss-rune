@@ -48,6 +48,8 @@ var _path := PackedVector2Array()
 var _repath: float = 0.0
 ## 배회(g1.3.38): wander_r > 0이면 대기 중에 집 둘레 이 반지름 안을 걷다 서다 한다. leader가 있으면 그 곁을 따른다.
 var wander_r: float = 0.0
+var faction: String = ""        ## 적 집단(g1.3.71 대사 고르기): raiders · miners · vault · rift · beasts · "" = 감염자
+var barked: int = 0             ## 대사 한 것(비트): 1 = 알아챔 · 2 = 반 꺾임
 var leader: Enemy = null
 var _wander_goal := Vector2.INF
 var _wander_wait: float = 0.0

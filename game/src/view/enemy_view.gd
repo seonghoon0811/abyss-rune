@@ -49,6 +49,8 @@ var _death_anim := "death_a"
 var _bar: Node3D
 var _bar_fill: MeshInstance3D
 var _name: Label3D           ## 정예·네임드·보스만: 머리 위 이름(디아블로식 — 강한 적을 멀리서도 알아봄)
+var _bark: Label3D = null    ## 네임드·보스 대사(g1.3.71): 이름 위 한 줄, 3.4초 뒤 사라짐
+var _bark_t: float = 0.0
 var _fx: CombatFx
 var _aura: MeshInstance3D     ## 정예·네임드·보스 발밑 오라(g1.3.25)
 var _body := "ghoul"          ## 몸 모델(g1.3.61)
@@ -280,8 +282,35 @@ func _build_bar() -> void:
 		add_child(_name)
 
 
+## 대사 한 줄을 머리 위에 띄운다(이름보다 위, 쓰러지는 중에도 남음).
+func bark(text: String, col: Color, whisper: bool) -> void:
+	if text == "":
+		return
+	if _bark == null:
+		_bark = Label3D.new()
+		_bark.font = UiKit.serif()
+		_bark.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_bark.no_depth_test = true
+		_bark.pixel_size = 0.0055
+		_bark.font_size = 34
+		_bark.outline_size = 12
+		_bark.outline_modulate = Color(0.03, 0.02, 0.02, 0.9)
+		_bark.render_priority = 8
+		add_child(_bark)
+	_bark.text = ("「%s」" % text) if not whisper else text   # 속삭임·중얼거림은 따옴표 없이
+	_bark.modulate = col
+	_bark_t = 3.4
+	_bark.visible = true
+
+
 func _update_bar(cam_basis: Basis, delta: float) -> void:
 	var e := enemy
+	if _bark != null and _bark.visible:
+		_bark_t -= delta
+		_bark.position = Vector3(0, e.height * scale_k + 1.02, 0)
+		_bark.modulate.a = clampf(_bark_t / 0.6, 0.0, 1.0) * minf(1.0, (3.4 - _bark_t) / 0.2 + 0.2)
+		if _bark_t <= 0.0:
+			_bark.visible = false
 	var k := clampf(e.hp / maxf(e.hp_max, 1.0), 0.0, 1.0)
 	var alive := e.state != Enemy.State.DEAD
 	var show := alive and e.state != Enemy.State.RETURN and (k < 0.999 or hover > 0.5 or _name != null)

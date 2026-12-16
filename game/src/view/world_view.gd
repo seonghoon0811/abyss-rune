@@ -22,6 +22,7 @@ var _time := 0.0
 var fx: CombatFx
 var skill_fx: SkillFx                  ## 스킬·자동 스킬 이펙트(g1.3.53)
 var _enemy_views: Dictionary = {}      ## 적 id → EnemyView
+var _pending_barks: Dictionary = {}    ## 적 id → 그림이 생기기 전에 온 대사 소식(g1.3.71)
 var hovered_id := -1                   ## 커서 아래 적(main이 명령에 넣는다)
 var camera: Camera3D                   ## 체력 막대 방향·적 집기에 쓴다(main이 넘김)
 var _shake_req := 0.0                  ## 카메라 흔들기 요청(main이 꺼내 CameraRig에 준다)
@@ -149,6 +150,12 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"hold_freed":
 				if map_view != null:
 					map_view.apply_holds(world)
+			&"enemy_bark":
+				var bv: EnemyView = _enemy_views.get(int(e["id"]))
+				if bv != null:
+					_say_bark(bv, e)
+				else:
+					_pending_barks[int(e["id"])] = e   # 같은 칸에 막 생긴 적: 그림이 생기면 그때 띄움
 			&"hit":
 				_on_hit(e)
 			&"swing":
@@ -286,6 +293,12 @@ func render(alpha: float) -> void:
 		_target_marker.position = Vector3(t.x, 0.06, t.y)
 
 
+## 네임드·보스 대사 한 줄(g1.3.71)을 그 적 머리 위에.
+func _say_bark(v: EnemyView, e: Dictionary) -> void:
+	var fac := str(e.get("faction", ""))
+	v.bark(Barks.pick(fac, str(e["when"]), int(e["id"])), Barks.color(fac), Barks.whisper(fac))
+
+
 ## 규칙 세계의 적 목록과 그림을 맞춘다(새로 생긴 적 → 그림 만들기, 사라진 적 → 지우기) + 그리기.
 func _render_enemies(alpha: float) -> void:
 	EnemyView.world_time = world.time - (1.0 - alpha) * world.dt
@@ -302,6 +315,9 @@ func _render_enemies(alpha: float) -> void:
 			add_child(v)
 			v.setup(e, cfg.get(e.kind, {}), fx)
 			_enemy_views[e.id] = v
+			if _pending_barks.has(e.id):
+				_say_bark(v, _pending_barks[e.id])
+				_pending_barks.erase(e.id)
 		v.hovered = e.id == hovered_id
 		var p := e.pos
 		v.render(alpha, delta, Vector2(focus.x, focus.z).distance_to(p), cam_basis)
@@ -315,6 +331,7 @@ func _clear_enemy_views() -> void:
 	for v: EnemyView in _enemy_views.values():
 		v.queue_free()
 	_enemy_views.clear()
+	_pending_barks.clear()
 
 
 ## 미리 그리기 무대: 전투 연출 견본 + 감염자 한 명(주인공 옆, 미리 그리기 층이 아닌 보통 층 — 뼈대 메시는
