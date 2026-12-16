@@ -78,6 +78,9 @@
    "to": "dungeon_01",
    "name": "위 지하로"
   },
+  "dark": {
+   "light_r": 7.0
+  },
   "records": [
    {
     "title": "왕국 연합 조사대의 표식",

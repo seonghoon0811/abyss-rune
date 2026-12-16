@@ -43,6 +43,10 @@ var _pack_zone: Dictionary = {}      ## 무리 번호 → 처음 자리의 구�
 var _hold_hint_t: Dictionary = {}    ## 구역 id → 마지막 '잠긴 등불' 알림 시각
 ## 지하 기록 조각(g1.3.74): "지도id/기록id" → true. 다가가면 한 번 읽힌다(판 안에서 유지).
 var records_read: Dictionary = {}
+var taint := 0.0                     ## 작은 심연 잠식 0~1(g1.3.76): 빛 밖에서 차고 빛 안에서 빠진다
+var _taint_full := false
+var _taint_warned := false
+var _taint_hurt_t := 0.0
 var _next_id: int = 1
 var _pending_map: String = ""
 var _pending_arrive := Vector2.INF   ## 출구에 도착 자리가 적혀 있으면 새 지도의 그 자리에서 시작(g1.3.61)
@@ -97,6 +101,7 @@ func step(cmd: PlayerCmd) -> void:
 	_check_down()
 	_check_lamps()
 	_check_records()
+	_tick_dark()
 	_check_exits()
 	_check_zone()
 	_check_respawn()
@@ -183,6 +188,58 @@ func _check_records() -> void:
 			records_read[key] = true
 			events.push(&"record_read", {"id": str(mk["id"]), "title": str(mk.get("title", "")),
 				"text": str(mk.get("text", "")), "place": map.name, "count": records_read.size()})
+
+
+## 작은 심연의 어둠(g1.3.76, 세계 구조 개편안 6장 다음 제안 ② · 기록 「빛 밖에서는 내 목소리가 내 것이 아니다」):
+## 빛(빛 결정·밝힌 등불·쉼터) 밖에 있으면 뒤틀린 룬이 몸에 스며 잠식이 찬다(dark.fill_s초에 가득). 가득 차면
+## dark.hurt_every초마다 최대 체력의 dark.hurt_frac씩 깎인다 — 다만 dark.floor_frac 밑으로는 안 깎음(잠식만으로는 안 쓰러짐).
+## 빛 안에서는 dark.drain_s초에 다 빠진다. 소식: taint_warn(반 넘음) · taint_full · taint_hurt · taint_clear.
+func _tick_dark() -> void:
+	if not map.dark or player.act == Player.Act.DOWN:
+		taint = maxf(0.0, taint - dt / maxf(data.num("dark.drain_s"), 0.1)) if map.dark else 0.0
+		return
+	if in_light(player.pos):
+		taint = maxf(0.0, taint - dt / maxf(data.num("dark.drain_s"), 0.1))
+	else:
+		taint = minf(1.0, taint + dt / maxf(data.num("dark.fill_s"), 0.1))
+	if taint >= 0.5 and not _taint_warned:
+		_taint_warned = true
+		events.push(&"taint_warn", {})
+	if taint >= 1.0:
+		if not _taint_full:
+			_taint_full = true
+			_taint_hurt_t = data.num("dark.hurt_every")
+			events.push(&"taint_full", {})
+		_taint_hurt_t -= dt
+		if _taint_hurt_t <= 0.0:
+			_taint_hurt_t = data.num("dark.hurt_every")
+			var floor_hp := player.hp_max * data.num("dark.floor_frac")
+			var dmg := minf(player.hp_max * data.num("dark.hurt_frac"), player.hp - floor_hp)
+			if dmg > 0.0:
+				player.hp -= dmg
+				events.push(&"taint_hurt", {"amount": dmg})
+	elif taint <= 0.0 and (_taint_full or _taint_warned):
+		_taint_full = false
+		_taint_warned = false
+		events.push(&"taint_clear", {})
+
+
+## 이 자리가 빛 안인가(작은 심연 잠식): 빛 결정(표식 light, 반지름 r) · 밝힌 등불 · 쉼터 · 위로 올라가는 길(반지름 dark.lamp_r).
+func in_light(p: Vector2) -> bool:
+	for mk in map.markers_of("light"):
+		var r := float(mk.get("r", 7.0))
+		if p.distance_squared_to(MapDef.marker_pos(mk)) <= r * r:
+			return true
+	var lr := data.num("dark.lamp_r")
+	for mk in map.markers_of("lamp"):
+		if (bool(mk.get("lit", false)) or lit_lamps.has(map.id + "/" + str(mk["id"]))) \
+				and p.distance_squared_to(MapDef.marker_pos(mk)) <= lr * lr:
+			return true
+	for kind: String in ["rest", "exit"]:
+		for mk in map.markers_of(kind):
+			if p.distance_squared_to(MapDef.marker_pos(mk)) <= lr * lr:
+				return true
+	return false
 
 
 func is_lamp_lit(lamp_id: String, map_id: String = "") -> bool:

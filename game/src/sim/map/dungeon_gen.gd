@@ -387,6 +387,8 @@ static func _realize(raw: Dictionary, g: Dictionary, rooms: Array, rng: RandomNu
 	var props: Array = []
 	_place_lamp(rooms, areas, markers, props, str(names.get("lamp", "묘역 중턱")))
 	_place_records(rooms, areas, markers, props, g.get("records", []) as Array, look)
+	if g.has("dark"):
+		_place_lights(rooms, areas, markers, props, float((g["dark"] as Dictionary).get("light_r", 7.0)))
 	var entry := rooms[0] as Room
 	var spawn := entry.center + Vector2(0, 4)
 	# 내려온 계단(g1.3.14): 들판 입구 계단을 내려와 도착한 자리 — 첫 방 대각선(통로가 안 지나는 쪽)에 계단을 두고
@@ -410,7 +412,7 @@ static func _realize(raw: Dictionary, g: Dictionary, rooms: Array, rng: RandomNu
 	return {
 		"_note": "DungeonGen이 조리법(generate)과 시드로 만든 지도",
 		"id": str(raw.get("id", "")), "name": str(raw.get("name", "")), "kind": "dungeon",
-		"theme": look, "faction": str(g.get("faction", "")), "boss_name": str(g.get("boss_name", "")),
+		"theme": look, "dark": g.has("dark"), "faction": str(g.get("faction", "")), "boss_name": str(g.get("boss_name", "")),
 		"depth": str(raw.get("depth", "")), "about": str(raw.get("about", "")),
 		"spawn": _v(spawn),
 		"areas": areas, "blocks": blocks, "landmarks": landmarks, "markers": markers, "zones": zones, "props": props,
@@ -816,6 +818,52 @@ static func _place_records(rooms: Array, areas: Array, markers: Array, props: Ar
 		# 빛 웅덩이: 호박빛(공방은 청록 w≥100) — 어둠 속에서 찾을 수 있게
 		var pool := [2.2, 100.9] if look == "vault" else [2.2, 0.9]
 		props.append({"m": str(RECORD_LOOK.get(look, "rune_stone")), "at": _v(best), "yaw": 45, "r": 0.5, "h": 1.6, "pool": pool})
+		taken.append(best)
+		n += 1
+
+
+## 작은 심연의 빛 결정(g1.3.76, 세계 구조 개편안 6장 다음 제안 ②): 빛 밖의 잠식(World._tick_dark)을 피할 자리.
+## 쉼터·보스방, 그리고 큰길 방을 하나 걸러 하나(첫 방 다음 방부터) — 통로가 덜 난 쪽 가장자리에 청록 빛 결정 + 빛 반경만 한 빛 웅덩이
+## 첫 방은 결정 없이 '위로 올라가는 길'이 빛(World.in_light — 내려온 계단이 첫 방 가장자리에 놓여 결정과 겹칠 수 있음)
+## (밝은 곳이 바닥에 보이게). 등불·기록과 4m 넘게. 빛 결정 = 아트 규칙 0-6 '룬이 스며든 빛나는 자연'.
+static func _place_lights(rooms: Array, areas: Array, markers: Array, props: Array, light_r: float) -> void:
+	var taken: Array[Vector2] = []
+	for mk: Dictionary in markers:
+		if str(mk.get("type", "")) in ["lamp", "record"]:
+			taken.append(Vector2(float(mk["at"][0]), float(mk["at"][1])))
+	var n := 0
+	for r: Room in rooms:
+		var want := r.role in ["rest", "boss"] or (r.role in ["room", "hall"] and r.main_index % 2 == 1)
+		if not want:
+			continue
+		var best := Vector2.INF
+		var best_score := 9.0
+		var k_r := 0.3 if r.role == "boss" else 0.45
+		for d0: Vector2 in [Vector2(-1, -1), Vector2(-1, 0), Vector2(0, -1), Vector2(1, -1),
+				Vector2(-1, 1), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)]:
+			var d := d0.normalized()
+			var score := -1.0
+			for k: int in r.links:
+				score = maxf(score, ((rooms[k] as Room).center - r.center).normalized().dot(d))
+			if score > 0.8:
+				continue
+			var p := r.center + d * r.r * k_r
+			if not _in_room(areas, r.id, p) or not _in_room(areas, r.id, p + d * 1.2):
+				continue
+			var near := false
+			for t in taken:
+				if p.distance_to(t) < 4.0:
+					near = true
+			if near:
+				continue
+			if score < best_score - 0.05:
+				best_score = score
+				best = p
+		if best == Vector2.INF:
+			continue
+		markers.append({"id": "light_%d" % n, "type": "light", "at": _v(best), "r": light_r})
+		props.append({"m": "crystal_cluster_a" if n % 2 == 0 else "crystal_cluster_b", "at": _v(best),
+			"yaw": (n * 67) % 360, "r": 0.8, "h": 1.8, "pool": [light_r, 100.5]})
 		taken.append(best)
 		n += 1
 

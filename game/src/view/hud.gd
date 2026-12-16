@@ -38,6 +38,8 @@ var _world: World
 var _down := ColorRect.new()
 var _down_label := Label.new()
 var _low := TextureRect.new()
+var _taint_vig := TextureRect.new()   ## 작은 심연 잠식 가장자리 자줏빛(g1.3.76)
+var _taint_pulse := 0.0
 var _fps_time: float = 0.0
 var _fps_frames: int = 0
 var _fps_low: float = 999.0
@@ -163,6 +165,26 @@ func setup(version: String, _stage: String, world: World) -> void:
 	_low.modulate.a = 0.0
 	add_child(_low)
 	move_child(_low, 0)
+	# 작은 심연 잠식(g1.3.76): 화면 가장자리부터 뒤틀린 룬 자줏빛(#9a5a86 — 뒤틀림 색)이 스며든다. 깎일 때 한 번 짙어짐.
+	var tg := Gradient.new()
+	var tw := Color(0.6, 0.35, 0.53)
+	tg.set_color(0, Color(tw, 0.0))
+	tg.set_color(1, Color(tw * 0.55, 0.9))
+	tg.add_point(0.5, Color(tw, 0.0))
+	var tgt := GradientTexture2D.new()
+	tgt.gradient = tg
+	tgt.fill = GradientTexture2D.FILL_RADIAL
+	tgt.fill_from = Vector2(0.5, 0.5)
+	tgt.fill_to = Vector2(1.05, 1.05)
+	tgt.width = 256
+	tgt.height = 256
+	_taint_vig.texture = tgt
+	_taint_vig.stretch_mode = TextureRect.STRETCH_SCALE
+	_taint_vig.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_taint_vig.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_taint_vig.modulate.a = 0.0
+	add_child(_taint_vig)
+	move_child(_taint_vig, 1)
 
 	bar = ActionBar.new()
 	add_child(bar)
@@ -260,6 +282,12 @@ func on_events(list: Array[Dictionary]) -> void:
 				_rec.visible = true
 			&"hold_progress":
 				_say("%s · 남은 무리 %d" % [str(e["name"]), int(e["left"])])
+			&"taint_warn":
+				_say("어둠이 몸에 스민다 · 빛 결정이나 밝힌 등불 곁으로")
+			&"taint_full":
+				_say("뒤틀린 룬의 잠식 · 빛 밖에서는 체력이 깎인다")
+			&"taint_hurt":
+				_taint_pulse = 1.0
 			&"hold_locked":
 				_say("약탈단이 지키는 등불 · 이 거점을 되찾으면 밝힐 수 있다 · 남은 무리 %d" % int(e["left"]))
 			&"hold_freed":
@@ -392,6 +420,9 @@ func tick(delta: float) -> void:
 		_zone_flash = maxf(_zone_flash - delta * 0.5, 0.0)
 	_zone.modulate = Color(1, 1, 1).lerp(Color(1.35, 1.25, 1.05), _zone_flash)
 	_tick_vitals(delta)
+	_taint_pulse = maxf(_taint_pulse - delta * 1.6, 0.0)
+	var tk := _world.taint if _world != null else 0.0
+	_taint_vig.modulate.a = clampf(tk * tk * 0.85 + _taint_pulse * 0.35 * tk, 0.0, 1.0)
 	if _banner_t > 0.0:
 		if target.engaged():
 			_fade_zone_banner()   # g1.3.32: 구역 이름이 떠 있는 사이 싸움이 붙으면 이름 띠는 걷는다(대상 띠와 겹침)

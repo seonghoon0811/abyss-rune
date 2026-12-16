@@ -8,6 +8,7 @@ var id: String = ""
 var name: String = ""
 var kind: String = "field"   ## field | dungeon (화면 분위기)
 var theme: String = ""        ## 던전 성격(g1.3.61): crypt 묘소 · mine 광산 · vault 룬 공방 · rift 작은 심연(화면 꾸밈·빛·안개)
+var dark := false              ## 빛 밖에서 잠식이 쌓이는 지도(g1.3.76, 작은 심연) — World._tick_dark
 var faction: String = ""      ## 기본 적 집단(Spawner): beasts · husks · raiders · miners · vault · rift (구역의 faction이 앞섬)
 var boss_name: String = ""    ## 보스 이름(비면 기본)
 var depth: String = ""        ## 하강 단계 표시: 지상 · 지하 · 작은 심연 · 대심연
@@ -33,6 +34,7 @@ static func parse(d: Dictionary) -> MapDef:
 	m.name = str(d.get("name", m.id))
 	m.kind = str(d.get("kind", "field"))
 	m.theme = str(d.get("theme", ""))
+	m.dark = bool(d.get("dark", false))
 	m.faction = str(d.get("faction", ""))
 	m.boss_name = str(d.get("boss_name", ""))
 	m.depth = str(d.get("depth", ""))

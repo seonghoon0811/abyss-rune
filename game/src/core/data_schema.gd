@@ -108,6 +108,14 @@ const BALANCE: Dictionary = {
 		"boss_hp": "num:>0",
 		"boss_dmg": "num:>0",
 	},
+	"dark": {
+		"fill_s": "num:0.1..600",
+		"drain_s": "num:0.1..600",
+		"hurt_every": "num:0.1..60",
+		"hurt_frac": "num:0..1",
+		"floor_frac": "num:0..1",
+		"lamp_r": "num:0..100",
+	},
 	"camera": {
 		"pitch": "num:10..89",
 		"yaw": "num:-180..180",
@@ -130,6 +138,7 @@ const MAP: Dictionary = {
 	"boss_name": "str",
 	"depth": "str",       # 지상 · 지하 · 작은 심연 · 대심연
 	"about": "str",       # 이 지도가 어떤 곳인지 한 줄
+	"dark": "bool",       # g1.3.76: 빛 밖에서 잠식이 쌓이는 지도(작은 심연) — 지하 조리법은 DungeonGen이 채움
 	"spawn": "vec2",
 	"areas": "list:dict",
 	"blocks": "list:dict",

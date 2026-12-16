@@ -790,7 +790,7 @@ def field_01():
     ] + rz
     return dict(_note='지상 필드 1. build_maps.py로 만든 파일 — 직접 고치지 말고 스크립트를 고친다.',
                 id='field_01', name='잿빛 들판', kind='field', spawn=list(CAMP_SPAWN),
-                theme='field', faction='', boss_name='', depth='지상',
+                theme='field', dark=False, faction='', boss_name='', depth='지상',
                 about='잿불 야영지를 둘러싼 무너진 나라의 터 — 문 셋으로 나가 숲·마을·광산·유적, 그리고 대심연 가장자리까지',
                 areas=areas, blocks=blocks, landmarks=landmarks, markers=markers, zones=zones, props=props)
 
@@ -864,7 +864,7 @@ def rift_01():
                         branch=['먼저 내려온 이의 야영 자리', '결정 무덤', '빛 없는 웅덩이', '뒤틀린 제단']),
                    dict(name='대심연으로 내려가는 길 — 봉인됨'),
                    dict(to='dungeon_01', name='위 지하로'),
-                   main_rooms=[5, 6], room_r=[10.0, 13.5], corridor_w=[5.0, 7.0],
+                   main_rooms=[5, 6], room_r=[10.0, 13.5], corridor_w=[5.0, 7.0], dark=dict(light_r=7.0),
                    records=[dict(title='왕국 연합 조사대의 표식', text='조사대 셋째 날. 균열 벽의 룬이 우리 이름을 부른다. 기록관은 귀를 막고 썼다. 대심연은 이 아래가 아니라, 이 너머에 있다.'),
                             dict(title='바위에 긁힌 글', text='돌아가 돌아가 돌아가. 등불을 꺼뜨리지 마. 빛 밖에서는 내 목소리가 내 것이 아니다.')])
 
@@ -878,7 +878,7 @@ def rift_02():
                         branch=['광부의 마지막 자리', '결정 알 둥지', '뒤틀린 짐승 굴', '숨은 틈']),
                    dict(name='대심연으로 내려가는 길 — 봉인됨'),
                    dict(to='dungeon_02', name='위 지하로'),
-                   main_rooms=[5, 6], room_r=[10.0, 13.5], corridor_w=[5.0, 7.0],
+                   main_rooms=[5, 6], room_r=[10.0, 13.5], corridor_w=[5.0, 7.0], dark=dict(light_r=7.0),
                    records=[dict(title='결정에 갇힌 편지', text='누이에게. 결정이 팔을 타고 오른다. 아프지 않다. 그게 더 무섭다. 잿불 야영지에 닿거든 내 몫까지 불을 쬐어 줘.'),
                             dict(title='봉인된 하강로 앞 비석', text='여러 왕국의 이름으로 이 길을 봉한다. 이 아래 대심연으로 내려가는 자는 어느 왕국의 보호도 받지 못한다.')])
 
@@ -886,7 +886,7 @@ def rift_02():
 # ---------------------------------------------------------------- 시험용
 def test_open():
     return dict(_note='단위 시험용 열린 평지(60 x 60, 가운데 기둥 하나).', id='test_open', name='시험 평지',
-                kind='field', spawn=[0, 0], theme='field', faction='', boss_name='', depth='지상', about='',
+                kind='field', spawn=[0, 0], theme='field', dark=False, faction='', boss_name='', depth='지상', about='',
                 areas=[rect((-30, -30), (30, 30), 'grass', id='all')],
                 blocks=[rect((-2, -14), (2, -10), 'rock', h=2)],
                 landmarks=[], markers=[dict(id='exit', type='exit', to='test_open', at=[25, 25], r=1.5, name='시험 출구')],

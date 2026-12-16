@@ -77,6 +77,9 @@
    "to": "dungeon_02",
    "name": "위 지하로"
   },
+  "dark": {
+   "light_r": 7.0
+  },
   "records": [
    {
     "title": "결정에 갇힌 편지",
