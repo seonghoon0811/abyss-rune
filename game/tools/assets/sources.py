@@ -103,6 +103,13 @@ M2M = {
 UAL1 = ("tilakverse-assets", "quaternius/universal-animation-library/Unreal-Godot/UAL1.glb")
 UAL2 = ("tilakverse-assets", "quaternius/universal-animation-library-2/Unreal-Godot/UAL2.glb")
 
+# 섞어 만드는 동작(anim_blend.py): (게임 안 이름, (출처, 원래 이름) A, (출처, 원래 이름) B, B 비율, 골반 출렁임 배율)
+BLENDS = [
+    # g1.3.35 대검 달리기: 묵직한 장병기 달리기 + 질주 반반 → 제 속도 5.8m/s, 6.4m/s에서 초당 2.9걸음·한 걸음 2.2m,
+    # 엉덩이 출렁 6.5cm(옛 Jog 25cm). 사람이 6m/s로 달릴 때 박자·보폭과 같다.
+    ("run_heavy", (("m2m", "polearm_run"), ""), (UAL1, "Sprint_Loop"), 0.5, 0.7),
+]
+
 # 사람 동작: (출처, 원래 이름) → 게임 안 이름. 게임 코드는 오른쪽 이름만 쓴다.
 ANIMS = [
     # 주인공 — 서기·걷기·뛰기 (대검 두손 서기는 Mesh2Motion 장병기 서기)

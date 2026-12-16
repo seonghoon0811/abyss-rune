@@ -3,8 +3,9 @@ extends SkeletonModifier3D
 ## 대검 자세 층(아트 규칙 8-3 「서기 = 대검을 몸 앞에 세워 두 손으로 쥔 자세, 변형 = 어깨에 멘 자세」, 대조표 C-6·G-9).
 ## 가져온 동작(UAL·Mesh2Motion)에는 대검 서기·어깨에 메고 달리기가 없다 → 동작은 다리·몸통·숨쉬기만 쓰고,
 ## 오른손(대검이 붙은 손)을 가슴 기준 목표 자리로 옮겨 오른팔을 두 뼈 IK로 다시 굽힌다. 왼손은 뒤의 GripIK가 따라 쥔다.
-##  - 서기(shoulder = 0): 배꼽 앞에서 두 손으로 손잡이를 쥐고 칼끝이 앞 위(약 30°)로 선 「가운데 겨눔」
-##  - 걷기·달리기(shoulder = 1): 오른손이 오른쪽 가슴 앞, 칼날이 오른 어깨에 얹혀 뒤 위로 — 왼손은 놓고 흔든다
+##  - 서기(carry = 0): 배꼽 앞에서 두 손으로 손잡이를 쥐고 칼끝이 앞 위(약 30°)로 선 「가운데 겨눔」
+##  - 걷기·달리기(carry = 1, g1.3.35): 오른손이 오른 엉덩이 옆에서 대검을 낮게 쥐고 칼끝이 뒤 아래(땅 위 15cm)로 끌리듯 따라옴
+##    — 왼손은 놓고 흔든다. (g1.3.34까지의 어깨에 멤은 쿼터뷰에서 칼이 머리 위로 솟은 막대처럼 보였다)
 ##  - weight: 0 = 동작 그대로(베기·구르기), 1 = 자세 층. CharacterModel이 동작마다 0.12초에 걸쳐 섞는다.
 ## 목표 자리는 쉬는 자세(뼈대 공간: 위 +Y, 앞 +Z, 캐릭터 왼쪽 +X) 기준으로 적고, 가슴 뼈(spine_03)가 동작으로 움직인
 ## 만큼(회전 GUARD_FOLLOW 비율 + 위치) 따라 옮긴다 → 숨쉬기·달리기 들썩임·몸 기울임(BodyLean)이 손에도 실린다.
@@ -15,17 +16,18 @@ const UP_PALM := Vector3(-0.06, 1.06, 0.3)
 const UP_BLADE := Vector3(-0.2, 0.76, 0.62)
 const UP_FIST := Vector3(0.75, 0.0, 0.65)
 const UP_POLE := Vector3(-0.7, -1.0, -0.15)
-## 어깨에 멤
-const SH_PALM := Vector3(-0.17, 1.42, 0.2)
-const SH_BLADE := Vector3(-0.08, 0.42, -0.9)
-const SH_FIST := Vector3(0.6, 0.55, 0.55)
-const SH_POLE := Vector3(-0.35, -1.0, 0.1)
-## 가슴 회전을 손 목표에 실을 비율(1이면 동작의 가슴 비틀림을 그대로 — 장병기 서기는 몸이 옆으로 틀려 있어 덜 싣는다)
+## 들고 달림(낮게 끌기): 손은 오른 엉덩이 옆 조금 뒤, 팔은 거의 늘어뜨림(가슴 기울임을 덜 따라감)
+const CARRY_PALM := Vector3(-0.28, 0.9, -0.1)
+const CARRY_BLADE := Vector3(-0.3, -0.6, -0.74)
+const CARRY_FIST := Vector3(0.15, -1.0, 0.25)
+const CARRY_POLE := Vector3(-0.6, 0.0, -0.8)
+## 가슴 회전을 손 목표에 실을 비율(1이면 동작의 가슴 비틀림을 그대로 — 장병기 서기는 몸이 옆으로 틀려 있어 덜 싣고,
+## 늘어뜨린 팔은 달리기의 앞 숙임을 덜 따라야 칼끝이 들리지 않는다)
 const GUARD_FOLLOW := 0.55
-const SHOULDER_FOLLOW := 0.85
+const CARRY_FOLLOW := 0.4
 
 var weight := 0.0
-var shoulder := 0.0
+var carry := 0.0
 
 var _spine := -1
 var _upper := -1
@@ -56,16 +58,16 @@ func _process_modification() -> void:
 	var skel := get_skeleton()
 	if skel == null or _spine < 0 or weight < 0.001:
 		return
-	var s := clampf(shoulder, 0.0, 1.0)
+	var s := clampf(carry, 0.0, 1.0)
 	var sp := skel.get_bone_global_pose(_spine)
 	var chest_rot := Quaternion(sp.basis.orthonormalized() * _spine_rest.basis.orthonormalized().inverse())
-	var follow := lerpf(GUARD_FOLLOW, SHOULDER_FOLLOW, s)
+	var follow := lerpf(GUARD_FOLLOW, CARRY_FOLLOW, s)
 	var rot := Basis(Quaternion.IDENTITY.slerp(chest_rot, follow))
-	# 서기 → 멤 사이는 손 자리를 곡선으로(앞으로 조금 내밀었다가 어깨로) — 칼이 얼굴을 지나지 않게
-	var palm_rest := UP_PALM.lerp(SH_PALM, s) + Vector3(-0.08, 0.0, 0.08) * sin(s * PI)
-	var blade_rest := _slerp_dir(UP_BLADE.normalized(), SH_BLADE.normalized(), s)
-	var fist_rest := UP_FIST.normalized().slerp(SH_FIST.normalized(), s)
-	var pole_rest := UP_POLE.normalized().slerp(SH_POLE.normalized(), s)
+	# 서기 ↔ 들고 달림 사이는 손 자리를 곡선으로(바깥 앞으로 조금 내밀었다가) — 칼이 다리를 지나지 않게
+	var palm_rest := UP_PALM.lerp(CARRY_PALM, s) + Vector3(-0.08, 0.0, 0.08) * sin(s * PI)
+	var blade_rest := _slerp_dir(UP_BLADE.normalized(), CARRY_BLADE.normalized(), s)
+	var fist_rest := UP_FIST.normalized().slerp(CARRY_FIST.normalized(), s)
+	var pole_rest := UP_POLE.normalized().slerp(CARRY_POLE.normalized(), s)
 	var palm := sp.origin + rot * (palm_rest - _spine_rest.origin)
 	var blade := (rot * blade_rest).normalized()
 	var fist := rot * fist_rest
@@ -81,11 +83,15 @@ func _process_modification() -> void:
 	_solve_arm(skel, t_pos, Basis(t_rot), (rot * pole_rest).normalized(), w)
 
 
-## 큰 각도도 위로 돌아가게(칼끝이 몸 앞을 지나 위로 → 어깨 뒤로) 위 방향을 거쳐 보간한다.
+## 서기(칼끝 앞) ↔ 들고 달림(칼끝 뒤 아래)은 각이 커서, 오른 옆(SWING_MID)을 거쳐 시계추처럼 옮긴다
+## (곧장 보간하면 칼이 몸통이나 머리 위를 지난다).
+const SWING_MID := Vector3(-0.97, -0.25, 0.0)
+
+
 static func _slerp_dir(a: Vector3, b: Vector3, t: float) -> Vector3:
 	if t < 0.5:
-		return a.slerp(Vector3.UP, t * 2.0).normalized()
-	return Vector3.UP.slerp(b, (t - 0.5) * 2.0).normalized()
+		return a.slerp(SWING_MID.normalized(), t * 2.0).normalized()
+	return SWING_MID.normalized().slerp(b, (t - 0.5) * 2.0).normalized()
 
 
 ## 두 뼈 IK(GripIK와 같은 풀이) — 팔꿈치 쪽은 동작이 굽힌 쪽과 자세 쪽(pole)을 weight만큼 섞는다.

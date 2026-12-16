@@ -30,21 +30,21 @@ const GREATSWORD: PackedScene = preload("res://assets/weapons/greatsword.glb")
 const RIM_SHADER: Shader = preload("res://src/view/shaders/rim.gdshader")
 const METAL_ENV: Shader = preload("res://src/view/shaders/metal_env.gdshader")
 const METAL_MATS := ["hero_iron", "blade"]   ## 하늘을 비칠 쇠 재질(흉갑·방패 테·문장 / 대검 날)
-const LOOPS := ["idle", "sword_idle", "gs_idle", "gs_run", "walk", "jog", "sprint", "z_idle", "z_walk", "z_run",
+const LOOPS := ["idle", "sword_idle", "gs_idle", "gs_run", "run_heavy", "walk", "jog", "sprint", "z_idle", "z_walk", "z_run",
 	"bow_aim", "sit_ground", "sit_talk", "talk", "fold_arms", "lantern", "hammer", "kneel_fix", "look_around"]
 ## 걷기·뛰기 동작이 원래 속도(1배)로 재생될 때 실제 이동 속도(m/s). 발이 미끄러지지 않게 재생 속도를 맞춘다.
 ## 잰 방법: 땅에 닿은 발(가장 낮은 발 1cm 안)이 뒤로 움직이는 속도의 중앙값(240Hz 샘플).
-## 주인공 몸(g1.2.0)에서 다시 잼. 망자 동작(z_*)은 옛 마네킹에서 잰 값 — 망자 몸을 만들 때 다시 잰다.
-const STRIDE := {"walk": 1.03, "jog": 6.14, "gs_run": 3.56, "sprint": 9.75, "z_walk": 0.98, "z_run": 3.86}
+## 주인공 몸(g1.2.0)에서 다시 잼. run_heavy(g1.3.35) = 장병기 달리기 + 질주를 섞어 구운 대검 달리기(tools/assets/anim_blend.py). 망자 동작(z_*)은 옛 마네킹에서 잰 값 — 망자 몸을 만들 때 다시 잰다.
+const STRIDE := {"walk": 1.03, "jog": 6.14, "gs_run": 3.56, "run_heavy": 5.83, "sprint": 9.75, "z_walk": 0.98, "z_run": 3.86}
 ## 대검을 든 채라도 왼손을 손잡이에서 떼는 동작(구르기·쓰러짐·줍기·물약 등). 나머지는 두 손으로 쥔다(GripIK).
 const ONE_HAND := ["roll", "death_a", "death_b", "chest_open", "consume", "knockback", "hit_chest", "hit_head",
 	"dodge_left", "dodge_right", "bow_aim", "bow_notch", "bow_shoot", "z_bite", "z_idle", "z_run", "z_scratch",
 	"z_spawn", "z_walk", "idle", "jog", "sprint"]
 const GRIP_BLEND := 0.15   ## 왼손을 쥐고 놓는 데 걸리는 시간(초)
 const STANCE_BLEND := 0.12  ## 대검 자세 층(StanceIK)을 켜고 끄는 시간(초) — 베기·구르기로 들어가고 나올 때
-const SHOULDER_BLEND := 0.28  ## 서기(두 손 겨눔) ↔ 어깨에 멤 바꾸는 시간(초)
-const STANCE_ANIMS := ["gs_idle", "walk", "jog", "gs_run", "sprint"]   ## 대검 자세 층을 쓰는 동작
-const SHOULDER_ANIMS := ["walk", "jog", "gs_run", "sprint"]
+const CARRY_BLEND := 0.28  ## 서기(두 손 쥠) ↔ 걷고 달릴 때 들고 감 바꾸는 시간(초)
+const STANCE_ANIMS := ["gs_idle", "walk", "jog", "gs_run", "run_heavy", "sprint"]   ## 대검 자세 층을 쓰는 동작
+const CARRY_ANIMS := ["walk", "jog", "gs_run", "run_heavy", "sprint"]   ## 오른손에 대검을 낮게 끌 듯 들고 가는 동작
 const CLOAK_CHAINS := ["r", "c", "l"]
 const CLOAK_RADIUS := 0.03      ## 망토 관절 두께(m) — 충돌 캡슐과의 거리
 const CLOAK_STIFFNESS := 3.0    ## 동작 자세로 돌아가려는 힘
@@ -54,7 +54,7 @@ const CLOAK_WIND := 0.06        ## 달리는 속도(m/s)당 뒤로 미는 힘
 const CLOAK_BRAKE := 0.05       ## 감속(m/s²)당 앞으로 미는 힘
 const CLOAK_SWING := 0.04       ## (회전 라디안/초 × m/s)당 바깥으로 미는 힘
 ## 이동 기울임(BodyLean): 다리가 늦게 따라오는 최대 각·풀리는 시간, 출발·멈춤 기울임, 도는 동안 안쪽 기울임
-const LOCOMOTION := ["gs_idle", "idle", "walk", "jog", "gs_run", "sprint"]
+const LOCOMOTION := ["gs_idle", "idle", "walk", "jog", "gs_run", "run_heavy", "sprint"]
 const LEAN_LAG_MAX := 0.55      ## 라디안(약 32°)
 const LEAN_LAG_TAU := 0.09      ## 초
 const LEAN_SPEED_TAU := 0.25    ## 느린 속도(기울임 기준) 따라붙는 시간
@@ -82,7 +82,7 @@ var _speed_slow := 0.0
 var _model: Node3D
 var _grip_goal := 0.0
 var _stance_goal := 0.0
-var _shoulder_goal := 0.0
+var _carry_goal := 0.0
 static var _shared_lib: AnimationLibrary   ## 주인공 glb의 동작 묶음(감염자도 같은 뼈 이름이라 그대로 붙인다)
 
 
@@ -683,11 +683,11 @@ func _process(delta: float) -> void:
 	if stance != null:
 		stance.weight = move_toward(stance.weight, _stance_goal, delta / STANCE_BLEND)
 		# 메고 내리기는 조금 천천히(대검 무게) — 걸음을 떼면 어깨로 올리고, 서면 앞으로 내려 두 손으로 쥔다
-		stance.shoulder = move_toward(stance.shoulder, _shoulder_goal, delta / SHOULDER_BLEND)
+		stance.carry = move_toward(stance.carry, _carry_goal, delta / CARRY_BLEND)
 	if grip != null:
 		var goal := _grip_goal
 		if stance != null and _stance_goal > 0.5:
-			goal = clampf(1.0 - stance.shoulder * 1.6, 0.0, 1.0)   # 어깨에 메면 왼손은 놓는다
+			goal = clampf(1.0 - stance.carry * 1.6, 0.0, 1.0)   # 들고 가면 왼손은 놓고 흔든다
 		grip.influence = move_toward(grip.influence, goal, delta / GRIP_BLEND)
 	_drive_lean(delta)
 
@@ -737,13 +737,13 @@ func play(anim_name: String, blend := 0.12, speed := 1.0) -> void:
 		anim.speed_scale = speed
 	_grip_goal = 0.0 if anim_name in ONE_HAND else 1.0
 	_stance_goal = 1.0 if weapon != null and anim_name in STANCE_ANIMS else 0.0
-	_shoulder_goal = 1.0 if anim_name in SHOULDER_ANIMS else 0.0
+	_carry_goal = 1.0 if anim_name in CARRY_ANIMS else 0.0
 	if blend <= 0.0:   # 섞지 않고 바로 바꾸는 재생(시험 캡처 등)이면 손·자세도 바로
 		if stance != null:
 			stance.weight = _stance_goal
-			stance.shoulder = _shoulder_goal
+			stance.carry = _carry_goal
 		if grip != null:
-			grip.influence = _grip_goal if _stance_goal < 0.5 else clampf(1.0 - _shoulder_goal * 1.6, 0.0, 1.0)
+			grip.influence = _grip_goal if _stance_goal < 0.5 else clampf(1.0 - _carry_goal * 1.6, 0.0, 1.0)
 
 
 ## 기울임 계산에 쓰는 이동 속도만 알린다(베기·대시처럼 동작을 직접 고를 때).
@@ -752,7 +752,7 @@ func set_speed(speed: float) -> void:
 
 
 ## 이동 속도(m/s)에 맞춰 서기·걷기·뛰기를 고르고 재생 속도를 맞춘다.
-## 대검을 든 사람은 두손으로 대검을 세워 든 서기(gs_idle)·비스듬히 든 달리기(gs_run)를 쓴다.
+## 대검을 든 사람은 두손으로 대검을 쥔 서기(gs_idle)·대검 달리기(run_heavy, 칼은 StanceIK가 낮게 끌 듯 든다)를 쓴다.
 func locomote(speed: float, armed: bool) -> void:
 	_speed = speed
 	if speed < 0.25:
@@ -760,6 +760,6 @@ func locomote(speed: float, armed: bool) -> void:
 	elif speed < 1.8:
 		play("walk", 0.15, clampf(speed / STRIDE["walk"], 0.6, 1.8))
 	elif speed < 7.5:
-		play("jog", 0.15, clampf(speed / STRIDE["jog"], 0.55, 1.3))
+		play("run_heavy", 0.15, clampf(speed / STRIDE["run_heavy"], 0.55, 1.3))
 	else:
 		play("sprint", 0.15, clampf(speed / STRIDE["sprint"], 0.8, 1.3))

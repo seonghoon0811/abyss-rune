@@ -11,7 +11,8 @@
   옷 색은 컨셉(잿빛·흙빛)으로 바꾸고 망토·방패 질감은 코드로 만든다(hero_tex.py). 질감은 characters/textures/.
   동작 이름은 sources.ANIMS 오른쪽 이름. (g1.1.6까지 쓰던 UAL1 마네킹 몸 characters/mannequin.glb는 g1.1.7에서 뺐다.)
   Mesh2Motion 대검 두손 동작(.blend)은 fetch 때 Blender(bpy, 환경 변수 BPY_PYTHON)로 glb로 굽고(m2m_export.py),
-  build 때 뼈대 쉬는 자세 차이를 세계 회전 기준으로 옮겨 붙인다(retarget.py).
+  build 때 뼈대 쉬는 자세 차이를 세계 회전 기준으로 옮겨 붙인다(retarget.py). 두 달리기를 걸음 박자에 맞춰 섞은
+  동작(sources.BLENDS, 대검 달리기 run_heavy)은 anim_blend.py가 굽는다.
 - 환경 모델: 면 수를 목표까지 줄이고(meshoptimizer) 질감을 512로 줄여 env/<이름>.glb 하나로.
 - 바닥·벽 질감: 1k 색·법선·ARM(가림·거칠기·금속) jpg를 textures/<이름>_*.jpg로.
 - 폐허·잔해·룬 유물: 무너진 벽·모서리·탑·흙더미·들보·길가 돌·룬 비석·고대 도관을 Blender로 직접 지어(ruins_kit.py) env/로.
@@ -32,6 +33,7 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import glb  # noqa: E402
 import procgen  # noqa: E402
+import anim_blend  # noqa: E402
 import retarget  # noqa: E402
 import sources as S  # noqa: E402
 
@@ -127,7 +129,11 @@ def _jpg(data_or_img, size: int | None, quality: int = 88, gray: bool = False) -
 def _add_retargeted(out: glb.GlbOut, src: glb.GltfIn, base: glb.GltfIn, name_to_node: dict, game_name: str,
                     anim_index: int = 0) -> int:
     """다른 뼈대 동작을 우리 뼈대로 옮겨(retarget.py) 동작 하나로 넣는다. 손가락 끝 뼈·안 움직이는 뼈는 줄인다."""
-    times, rot, pos = retarget.retarget(src, base, anim_index)
+    return _add_tracks(out, name_to_node, game_name, *retarget.retarget(src, base, anim_index))
+
+
+def _add_tracks(out: glb.GlbOut, name_to_node: dict, game_name: str, times: np.ndarray, rot: dict, pos: dict) -> int:
+    """(시간, 뼈 이름→회전, 뼈 이름→위치)를 동작 하나로 넣는다."""
     ti = out.accessor(times.astype(np.float32), minmax=True)
     t0 = out.accessor(times[:1].astype(np.float32), minmax=True)
     samplers, channels = [], []
@@ -288,6 +294,14 @@ def build_hero(cache: str) -> None:
             if index < 0:
                 raise SystemExit(f"동작 없음: {src_name}")
         kept += _add_retargeted(out, src, base, name_to_node, game_name, index)
+    # 섞어 만든 동작(anim_blend.py): 두 원본을 걸음 박자에 맞춰 섞는다
+    for game_name, (ka, na), (kb, nb), w, bob in S.BLENDS:
+        pair = []
+        for key, nm in ((ka, na), (kb, nb)):
+            src = srcs[key]
+            index = 0 if key[0] == "m2m" else next(i for i, a in enumerate(src.j["animations"]) if a["name"] == nm)
+            pair.append((src, index))
+        kept += _add_tracks(out, name_to_node, game_name, *anim_blend.blend(base, pair[0], pair[1], w, bob=bob))
     os.makedirs(os.path.join(OUT, "characters"), exist_ok=True)
     path = os.path.join(OUT, "characters", "hero_m.glb")
     out.write(path)
