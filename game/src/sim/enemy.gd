@@ -44,6 +44,11 @@ var attack_dir := Vector2.RIGHT
 var strike_now := false         ## 이번 칸에 타격 순간(World가 판정)
 var _path := PackedVector2Array()
 var _repath: float = 0.0
+## 배회(g1.3.38): wander_r > 0이면 대기 중에 집 둘레 이 반지름 안을 걷다 서다 한다. leader가 있으면 그 곁을 따른다.
+var wander_r: float = 0.0
+var leader: Enemy = null
+var _wander_goal := Vector2.INF
+var _wander_wait: float = 0.0
 
 const HURT_TIME := 0.18          ## Q3 4-2: 맞으면 짧게 움찔
 const KNOCK_DECAY := 14.0
@@ -147,6 +152,10 @@ func tick(dt: float, w: World) -> void:
 		State.IDLE:
 			if pl.alive and dist < aggro and w.nav.line_clear(pos, pl.pos):
 				w.wake_pack(self)
+			elif wander_r > 0.0:
+				_wander(dt, w)
+			elif leader != null and leader.state == State.IDLE:
+				_follow_leader(dt, w)
 		State.CHASE:
 			if not pl.alive or pos.distance_to(home) > leash:
 				_enter(State.RETURN)
@@ -180,6 +189,7 @@ func tick(dt: float, w: World) -> void:
 		State.RETURN:
 			if pos.distance_to(home) < 1.0:
 				hp = hp_max
+				_wander_goal = Vector2.INF
 				_enter(State.IDLE)
 			else:
 				_go_toward(home, run_speed * 1.2, dt, w.nav)
@@ -187,6 +197,34 @@ func tick(dt: float, w: World) -> void:
 			dead_t += dt
 			if respawn >= 0.0 and dead_t >= respawn:
 				_revive()
+
+
+## 집 둘레를 걷다 서다(걷기 빠르기). 다음 자리는 집에서 wander_r 안, 지금 자리에서 곧게 보이는 걷는 곳.
+func _wander(dt: float, w: World) -> void:
+	if _wander_goal == Vector2.INF:
+		_wander_wait -= dt
+		if _wander_wait > 0.0:
+			return
+		for _try in 6:
+			var g := home + Vector2.from_angle(w.wander_rng.range_f(-PI, PI)) * w.wander_rng.range_f(wander_r * 0.3, wander_r)
+			if g.distance_to(pos) > 2.0 and w.nav.walkable(g) and w.nav.line_clear(pos, g):
+				_wander_goal = g
+				break
+		if _wander_goal == Vector2.INF:
+			_wander_wait = 1.0
+			return
+	_go_toward(_wander_goal, walk_speed, dt, w.nav)
+	if pos.distance_to(_wander_goal) < 0.4 or speed_now == 0.0:
+		_wander_goal = Vector2.INF
+		_wander_wait = w.wander_rng.range_f(1.5, 4.5)
+
+
+## 배회하는 앞 개체 곁(2m 안팎)을 따라 걷는다.
+func _follow_leader(dt: float, w: World) -> void:
+	var side := Vector2.from_angle(leader.facing + PI * 0.75) * 1.8
+	var goal := leader.pos + side
+	if pos.distance_to(goal) > 1.2 and w.nav.walkable(goal):
+		_go_toward(goal, walk_speed * (1.4 if pos.distance_to(goal) > 4.0 else 1.0), dt, w.nav)
 
 
 func _enter(s: State) -> void:

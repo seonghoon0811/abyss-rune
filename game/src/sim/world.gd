@@ -5,6 +5,7 @@ extends RefCounted
 
 var data: GameData
 var rng: Rng
+var wander_rng: Rng   ## 배회 몹의 다음 자리 고르기(전투 난수와 따로 — 치명타 순서가 바뀌지 않게)
 var events := SimEvents.new()
 var dt: float
 var tick: int = 0
@@ -43,6 +44,7 @@ func _init(game_data: GameData, seed_value: int, map_id: String = "") -> void:
 	data = game_data
 	data.set_map_seed(seed_value)   # 던전 모양도 판 시드를 따른다(같은 시드 = 같은 던전)
 	rng = Rng.new(seed_value)
+	wander_rng = Rng.new(seed_value * 31 + 7)
 	dt = 1.0 / data.num("sim.hz")
 	player = Player.new(data)
 	_register(player)
@@ -246,6 +248,12 @@ func _spawn_pack(pi: int, pk: Dictionary) -> void:
 		enemies.append(e)
 		_by_id[e.id] = e
 		members.append(e)
+	# 배회 무리(g1.3.38): 앞 개체가 집 둘레를 천천히 돌아다니고, 나머지는 그 곁을 따라 걷는다
+	var wander := float(pk.get("wander", 0.0))
+	if wander > 0.0 and not members.is_empty():
+		members[0].wander_r = wander
+		for k in range(1, members.size()):
+			members[k].leader = members[0]
 	_packs[pi] = members
 
 

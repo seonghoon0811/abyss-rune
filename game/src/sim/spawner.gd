@@ -48,6 +48,7 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng) -> Ar
 			avoid.append(MapDef.marker_pos(mk))
 			avoid_r.append(safe)
 	var count_by_zone: Dictionary = {}
+	var placed := 0
 	for p in cands:
 		var z := map.zone_at(p)
 		var zi := map.zones.find(z) if not z.is_empty() else 1
@@ -70,24 +71,45 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng) -> Ar
 		if n >= per_zone:
 			continue
 		count_by_zone[zi] = n + 1
-		out.append(_pack(nav, rng, p, _mix(zi if map.kind == "field" else 3, n), ""))
+		# 들판은 구역마다 순서대로, 던전(구역 하나에 몇 무리뿐)은 지도 전체 순서로 돌려 큰 떼만 몰리지 않게
+		var plan := _mix(zi, n) if map.kind == "field" else _mix(3, placed)
+		placed += 1
+		var pk := _pack(nav, rng, p, plan["mobs"], "")
+		pk["wander"] = float(plan.get("wander", 0.0))
+		out.append(pk)
 		taken.append(p)
 	return out
 
 
-## 구역 번호(1부터) · 그 구역 몇 번째 무리 → 구성.
+## 구역 번호(1부터) · 그 구역 몇 번째 무리 → {"mobs": 구성, "wander": 배회 반지름(0 = 제자리)}.
 ## g1.3.27: 지상 앞 구역(1·2)의 일반 무리 = 밤짐승 떼(바이블 2 「지상 = 덜 뒤틀린 짐승」, 대조표 F-11).
 ## 룬 감염자는 지하에서 올라온 폐허·제단 둘레(보상 표식 무리)와 성벽·고원(3·4구역)·던전에 남는다.
-static func _mix(zi: int, n: int) -> Array:
+## g1.3.38: 늘 3~4마리 무리만 서 있던 것(성훈 님 12-16 「무조건 4마리씩 뭉쳐 있다」) → 참고작처럼 크기를 섞는다:
+##   큰 떼(6~8) · 보통 무리(3~4) · 둘이 함께 배회 · 혼자 배회. 구역 안 순서마다 돌아가며 고른다.
+static func _mix(zi: int, n: int) -> Dictionary:
+	var B := ["beast", ""]
+	var H := ["husk", ""]
+	var L := ["lunger", ""]
 	if zi <= 1:
-		return [["beast", ""], ["beast", ""], ["beast", ""]] if n % 2 == 0 else [["beast", ""], ["beast", ""], ["beast", ""], ["beast", ""]]
+		match n % 5:
+			0: return {"mobs": [B, B, B]}
+			1: return {"mobs": [B], "wander": 9.0}
+			2: return {"mobs": [B, B, B, B, B, B]}
+			3: return {"mobs": [B, B], "wander": 8.0}
+			_: return {"mobs": [B, B, B, B]}
 	if zi == 2:
-		if n % 2 == 0:
-			return [["beast", ""], ["beast", ""], ["beast", ""], ["beast", ""]]
-		return [["husk", ""], ["husk", ""], ["husk", ""], ["lunger", ""]]
-	if n % 3 == 2:
-		return [["brute", "elite"], ["husk", ""], ["husk", ""]]
-	return [["husk", ""], ["husk", ""], ["lunger", ""], ["lunger", ""]]
+		match n % 5:
+			0: return {"mobs": [B, B, B, B, B, B, B]}
+			1: return {"mobs": [H, H, H, L]}
+			2: return {"mobs": [H], "wander": 8.0}
+			3: return {"mobs": [B, B], "wander": 9.0}
+			_: return {"mobs": [B, B, B, B]}
+	match n % 5:
+		0: return {"mobs": [H, H, H, H, H, H, H, L]}
+		1: return {"mobs": [["brute", "elite"], H, H]}
+		2: return {"mobs": [L], "wander": 8.0}
+		3: return {"mobs": [H, H, L, L]}
+		_: return {"mobs": [H, H], "wander": 7.0}
 
 
 static func _pack(nav: NavGrid, rng: Rng, c: Vector2, mobs: Array, label: String) -> Dictionary:
@@ -97,8 +119,13 @@ static func _pack(nav: NavGrid, rng: Rng, c: Vector2, mobs: Array, label: String
 		var spec: Array = mobs[i]
 		var at := c
 		if i > 0:
-			var a := TAU * float(i) / float(mobs.size()) + rng.range_f(-0.4, 0.4)
-			var q := _near_free(nav, c + Vector2.from_angle(a) * rng.range_f(1.6, 2.8), 2.0)
+			# 안쪽 고리 5자리, 그 밖은 바깥 고리(큰 떼가 한 덩어리로 겹치지 않게)
+			var ring := 0 if i <= 5 else 1
+			var slots := mini(mobs.size() - 1, 5) if ring == 0 else mobs.size() - 6
+			var k := (i - 1) if ring == 0 else (i - 6)
+			var a := TAU * float(k) / float(maxi(slots, 1)) + rng.range_f(-0.4, 0.4) + float(ring) * 0.5
+			var dist := rng.range_f(1.6, 2.8) if ring == 0 else rng.range_f(3.2, 4.2)
+			var q := _near_free(nav, c + Vector2.from_angle(a) * dist, 2.0)
 			if q != Vector2.INF:
 				at = q
 		list.append({"kind": spec[0], "rank": spec[1], "at": at, "facing": face + rng.range_f(-0.8, 0.8)})

@@ -181,6 +181,43 @@ func _kill_pack(w: World, pi: int) -> int:
 	return n
 
 
+func test_field_packs_vary_in_size_and_some_wander() -> void:
+	World.spawn_default = true
+	var w := World.new(default_data(), 7, "field_01")
+	World.spawn_default = false
+	var sizes: Dictionary = {}
+	var wanderers: Array[Enemy] = []
+	for e in w.enemies:
+		sizes[e.pack] = int(sizes.get(e.pack, 0)) + 1
+		if e.wander_r > 0.0:
+			wanderers.append(e)
+	var big := 0
+	var small := 0
+	for k: int in sizes:
+		if int(sizes[k]) >= 6:
+			big += 1
+		if int(sizes[k]) <= 2:
+			small += 1
+	check(big >= 2, "큰 떼(6마리 이상)가 있다(%d)" % big)
+	check(small >= 3, "혼자·둘 무리가 있다(%d)" % small)
+	check(wanderers.size() >= 3, "배회하는 몹이 있다(%d)" % wanderers.size())
+	# 배회: 대기 중에도 움직이고, 집에서 반지름 안에 머문다. 따르는 개체는 앞 개체 곁에 있다
+	var e0 := wanderers[0]
+	var start := e0.pos
+	var far := 0.0
+	var idle := PlayerCmd.new()
+	idle.cursor = w.player.pos
+	for i in int(20.0 / w.dt):
+		w.step(idle)
+		far = maxf(far, e0.pos.distance_to(e0.home))
+	check(e0.state == Enemy.State.IDLE, "플레이어가 멀면 계속 대기(배회) 상태")
+	check(e0.pos.distance_to(start) > 1.0 or far > 1.5, "20초 동안 돌아다닌다(최대 %.1fm)" % far)
+	check(far <= e0.wander_r + 1.0, "집에서 배회 반지름 안(%.1f ≤ %.1f)" % [far, e0.wander_r])
+	for e in w.enemies:
+		if e.leader != null and e.state == Enemy.State.IDLE:
+			check(e.pos.distance_to(e.leader.pos) < 6.0, "따르는 개체가 앞 개체 곁(%.1fm)" % e.pos.distance_to(e.leader.pos))
+
+
 func test_field_packs_respawn_after_camp_visit() -> void:
 	World.spawn_default = true
 	var w := World.new(default_data(), 7, "field_01")
