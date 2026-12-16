@@ -16,6 +16,9 @@ var minimap: Minimap
 const SCALE := 3.2        ## 지도 1m = 화면 3.2px(들판 한 장이 화면에 거의 다 들어온다)
 
 var _t := 0.0
+var _dim: Control          ## 아주 옅은 어둠(선 지도 밑)
+var _lines: Control        ## 선 지도(작은 지도와 같은 map_lines 셰이더) — 표식·글자 밑
+var _mat: ShaderMaterial
 
 
 func setup(w: World, mm: Minimap) -> void:
@@ -25,6 +28,28 @@ func setup(w: World, mm: Minimap) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE   # 겹쳐 보기: 누르기·휠은 뒤 게임이 받는다
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	visible = false
+	# g1.3.53: 선은 작은 지도와 같은 셰이더로(두 지도가 같은 모양). 뒤 게임 위에 겹치므로 바닥은 아주 옅게.
+	_mat = ShaderMaterial.new()
+	_mat.shader = Minimap.LINES
+	_mat.set_shader_parameter(&"line_w", 1.7)
+	_mat.set_shader_parameter(&"line_a", 0.88)
+	_mat.set_shader_parameter(&"fill_a", 0.11)
+	_mat.set_shader_parameter(&"road_a", 0.4)
+	_mat.set_shader_parameter(&"glow_a", 0.26)
+	_mat.set_shader_parameter(&"shade_a", 0.55)
+	_mat.set_shader_parameter(&"block_a", 0.45)
+	_dim = Control.new()
+	_dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dim.show_behind_parent = true
+	_dim.draw.connect(func() -> void: _dim.draw_rect(Rect2(Vector2.ZERO, size), Color(0.012, 0.011, 0.014, 0.14)))
+	add_child(_dim)
+	_lines = Control.new()
+	_lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_lines.show_behind_parent = true
+	_lines.material = _mat
+	_lines.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_lines.draw.connect(_draw_lines)
+	add_child(_lines)
 
 
 func toggle() -> void:
@@ -32,25 +57,40 @@ func toggle() -> void:
 	_fit_screen()
 	_t = 0.0
 	queue_redraw()
+	_dim.queue_redraw()
+	_lines.queue_redraw()
 
 
 func tick(delta: float) -> void:
 	if visible:
 		_t += delta
 		queue_redraw()
+		_dim.queue_redraw()
+		_lines.queue_redraw()
+
+
+## 선 지도: 가 본 곳 그림(알파 = 본 곳)을 내 자리 가운데·화면 방향으로 돌려 깐다. 선·바닥은 셰이더가 base_tex에서 뽑는다.
+func _draw_lines() -> void:
+	var tex := minimap.seen_texture()
+	if tex == null:
+		return
+	_lines.size = size
+	_mat.set_shader_parameter(&"base_tex", minimap.base_texture())
+	var mid := world.player.interp_pos(1.0)
+	var trect := Rect2(minimap.map_origin() - mid, Vector2(tex.get_width(), tex.get_height()) / Minimap.RES)
+	_lines.draw_set_transform(size * 0.5, minimap.rot, Vector2(SCALE, SCALE))
+	_lines.draw_texture_rect(tex, trect, false)
+	_lines.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func _draw() -> void:
 	_fit_screen()
 	var vs := size
-	# 화면 전체를 덮지 않고 아주 살짝만 어둡게(지도 선이 읽힐 만큼) — 뒤 게임이 그대로 비친다
-	draw_rect(Rect2(Vector2.ZERO, vs), Color(0.012, 0.011, 0.014, 0.14))
-	var tex := minimap.seen_texture()
-	var edge := minimap.seen_edge_texture()
-	if tex == null or edge == null:
+	# 화면 전체를 덮지 않고 아주 살짝만 어둡게(_dim) + 선 지도(_lines) — 둘 다 이 그림 밑에 깔린다. 뒤 게임이 그대로 비친다
+	_dim.size = vs
+	if minimap.seen_texture() == null:
 		return
 	var m := world.map
-	var origin := minimap.map_origin()
 	# 내 자리 = 화면 가운데(카메라가 캐릭터를 가운데 둔다) → 지도 위 화살표가 실제 캐릭터와 겹친다(디아블로4·POE 겹친 지도)
 	var rot := minimap.rot
 	var mid := world.player.interp_pos(1.0)
@@ -58,16 +98,6 @@ func _draw() -> void:
 	var center := vs * 0.5
 	var to_screen := func(p: Vector2) -> Vector2:
 		return (p - mid).rotated(rot) * k + center
-	# 바닥은 아주 옅게, 가장자리 선은 검은 그늘(네 방향 2px) 위에 뼈빛으로 — 캐릭터·적이 지도에 묻히지 않는다
-	var trect := Rect2(origin - mid, Vector2(tex.get_width(), tex.get_height()))
-	draw_set_transform(center, rot, Vector2(k, k))
-	draw_texture_rect(tex, trect, false, Color(1.2, 1.15, 1.05, 0.13))
-	for d: Vector2 in [Vector2(1.5, 0), Vector2(-1.5, 0), Vector2(0, 1.5), Vector2(0, -1.5)]:
-		draw_set_transform(center + d, rot, Vector2(k, k))
-		draw_texture_rect(edge, trect, false, Color(0, 0, 0, 0.55))
-	draw_set_transform(center, rot, Vector2(k, k))
-	draw_texture_rect(edge, trect, false, Color(0.95, 0.88, 0.72, 0.82))
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	# 구역 이름(가 본 구역만)
 	for z in m.zones:
 		var sum := Vector2.ZERO
