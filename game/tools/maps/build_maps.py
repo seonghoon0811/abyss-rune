@@ -347,14 +347,14 @@ def field_01():
         prop('column_stub', (108.9, -52.8), 140, r=0.55, h=2.3), prop('broken_column', (104.0, -56.4), 120, r=0.9, h=1.8),
         prop('rubble_a', (103, -81.5), 0), prop('rune_stone', (78, -84), 45, r=0.6, h=2.1),
         # z4: 지하 입구로 갈수록 고대 도관 파편·꺼진 룬 비석이 늘어난다(하강 예고, 아트 규칙 0-7)
-        prop('rubble_a', (131, -97.5), 0), prop('conduit_frag', (161.5, -93.5), 25, r=1.6, h=2.0),   # g1.3.17: 길 가장자리(157, -98)에서 길 밖으로
-        prop('conduit_frag', (174, -100), -30, r=1.6, h=2.0), prop('conduit_frag', (150, -113), 75, r=1.6, h=2.0),
+        prop('rubble_a', (131, -97.5), 0), prop('conduit_frag', (161.5, -93.5), 25, r=1.5, h=0.8),   # g1.3.17: 길 가장자리(157, -98)에서 길 밖으로. g1.3.33 돌 수로(낮음)
+        prop('conduit_frag', (174, -100), -30, r=1.5, h=0.8), prop('conduit_frag', (150, -113), 75, r=1.5, h=0.8),
         prop('rune_stone', (158.5, -105.0), 45, r=0.6, h=2.1), prop('rune_stone', (170, -112), 25, r=0.6, h=2.1),
         prop('rune_stone', (163.5, -116), 60, r=0.6, h=2.1), prop('rune_stone', (138, -79), 45, r=0.6, h=2.1),
         # 샛길 끝 공간
         prop('rubble_a', (13, -63), 0), prop('rune_stone', (107, -6), 45, r=0.6, h=2.1),
         prop('rune_stone', (116, -12.5), 20, r=0.6, h=2.1), prop('statue_buried', (48, -108), 45, r=1.0, h=2.6),
-        prop('rubble_b', (60, -100), 30), prop('rubble_a', (156, -36), 0), prop('conduit_frag', (100, -121), 30, r=1.6, h=2.0),
+        prop('rubble_b', (60, -100), 30), prop('rubble_a', (156, -36), 0), prop('conduit_frag', (100, -121), 30, r=1.5, h=0.8),
     ]
     # 숲길·언덕길(고리 2개): 빈손 걷기 5초를 넘지 않게 길가에 볼거리(지도 균형 점검 test_map_balance)
     west = [(24, -36), (26, -52), (44, -70), (60, -78), (76, -80)]
@@ -366,7 +366,7 @@ def field_01():
         prop('rubble_a', along(east, 12, 4.2), 0), prop('rune_stone', along(east, 28, 4.6), 60, r=0.6, h=2.1),
         prop('statue_buried', along(east, 42, -4.9), 70, r=1.0, h=2.6), prop('ruin_wall_half', along(east, 64, 4.8), 0, r=1.2, h=2.4),
         prop('rubble_b', along(east, 52, -3.0), 10), prop('rune_stone', (156, -77), 45, r=0.6, h=2.1),
-        prop('conduit_frag', (117, -99), 120, r=1.6, h=2.0), prop('rubble_a', (119, -108.5), 0),
+        prop('conduit_frag', (117, -99), 120, r=1.5, h=0.8), prop('rubble_a', (119, -108.5), 0),
         prop('rubble_a', (95, -13.5), 0), prop('ruin_beam', (97, -12.6), 15), prop('rubble_a', (39.5, -36), 0),
         prop('rune_stone', (91, -90.5), 45, r=0.6, h=2.1), prop('rubble_b', (121, -87.6), 15),
         prop('ruin_wall_low', (118, -77.2), 15), prop('rubble_a', (168, -88), 0),

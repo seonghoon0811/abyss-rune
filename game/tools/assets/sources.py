@@ -191,7 +191,7 @@ EDGE_MODELS = {
 # 폐허·잔해·룬 유물(ruins_kit.py가 Blender로 직접 지음, 외부 자료 없음): 이름 → 삼각형 상한(넘으면 줄임).
 RUINS = {"ruin_wall_tall": 1600, "ruin_wall_half": 1600, "ruin_wall_low": 1200, "ruin_wall_window": 1600,
          "ruin_corner": 2000, "ruin_tower": 4000, "rubble_a": 1400, "rubble_b": 1800, "ruin_beam": 400,
-         "curb_stones": 600, "rune_stone": 1600, "conduit_frag": 2400, "rune_lamp": 1600,
+         "curb_stones": 600, "rune_stone": 1600, "conduit_frag": 1000, "rune_lamp": 1600,
          "statue_buried": 4000, "palisade": 1800, "camp_gate": 3000, "camp_tent": 3000,
          # 잿불 야영지(camp_kit.py, g1.2.0)
          "camp_hearth": 4200, "rune_menhir": 260, "camp_lodge": 6000, "archive_hut": 5000, "smithy": 4800, "merchant_wagon": 2600,

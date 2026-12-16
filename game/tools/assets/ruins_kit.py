@@ -11,7 +11,7 @@
 - ruin_beam: 불탄 각목(지붕이 무너져 떨어진 들보)
 - curb_stones: 길가 돌 한 줄(4m, 다듬은 돌 6~8개, 빠진 자리 있음)
 - rune_stone: 꺼진 룬 비석(아트 규칙 0-4: 회색 돌 + 금, 룬 문법 = 태양핵 + 줄기 + 가지 + 솔렌 빛살)
-- conduit_frag: 고대 도관 파편(이음매 없는 검은 석재 + 흰빛 합금 띠 + 룬 홈), 땅에 반쯤 묻힌 고리
+- conduit_frag: 옛 룬 수로 조각(깎은 돌로 쌓은 낮은 홈통, 두 동강, 홈 바닥에 꺼져 가는 룬 줄) — g1.3.33
 - rune_lamp: camp_kit.make_rune_lantern(돌무더기에 박은 나무 기둥 + 팔에 매단 쇠 등, 켜면 "안전한 원" 빛 — 아트 규칙 0-6)
 - statue_buried: 반쯤 묻혀 기운 석상(두건 쓴 기사가 대검을 세워 쥔 모습, 한쪽 어깨가 깨짐)
 - palisade / camp_gate / camp_tent: 잿불 야영지(폐허 자재로 지은 요새) — 돌 기초 + 말뚝 담, 나무 망루 문, 천막
@@ -41,8 +41,6 @@ MATS = {
     "rune_slab": ((0.42, 0.4, 0.38), 0.0, 0.85),      # 꺼진 룬 돌 #6b6760
     "rune_glyph": ((0.2, 0.19, 0.18), 0.0, 0.9),      # 새긴 획 안쪽(켜진 비석은 여기가 빛난다)
     "rune_crack": ((0.04, 0.04, 0.04), 0.0, 1.0),     # 금 안쪽
-    "conduit_stone": ((0.035, 0.036, 0.042), 0.0, 0.3),
-    "conduit_alloy": ((0.78, 0.77, 0.74), 0.8, 0.35),
     "conduit_groove": ((0.08, 0.075, 0.09), 0.0, 0.2),
     "lamp_iron": ((0.06, 0.06, 0.065), 0.6, 0.5),     # 등불 쇠 받침
     "lamp_crystal": ((0.2, 0.2, 0.22), 0.0, 0.3),     # 등불 룬 결정(켜진 등불은 게임이 빛나는 재질로 바꾼다)
@@ -528,78 +526,56 @@ def make_rune_stone(seed: int):
 
 
 def make_conduit(seed: int):
-    """고대 도관 파편: 반쯤 묻힌 굽은 관(지름 1.3m). 이음매 없는 검은 석재 + 흰빛 합금 띠 + 꺼진 룬 홈."""
-    stone, alloy, groove = M["conduit_stone"], M["conduit_alloy"], M["conduit_groove"]
-    R, r = 3.2, 0.65
-    a0, a1 = math.radians(-10), math.radians(118)
+    """옛 룬 수로 조각(g1.3.33): 깎은 돌로 쌓은 낮은 홈통(폭 1.3m·높이 0.75m)이 두 동강 나 한쪽은 주저앉았다.
+    홈 바닥을 따라 꺼져 가는 룬 줄(희미한 호박빛)이 끊겼다 이어진다. g1.3.17의 '검은 관 + 흰 합금 띠'는
+    쇠 파이프처럼 보여 컨셉(폐허 자재·고대 왕국 석조)과 어긋났다(성훈 님 12-16 09:45)."""
+    rng = random.Random(seed)
     bm = bmesh.new()
+    BL = 0.74   # 돌 한 덩이 길이
 
-    def tube(r_tube: float, b0: float, b1: float, segs: int, sides: int, mat: int, cap: bool):
-        rings = []
-        for i in range(segs + 1):
-            b = b0 + (b1 - b0) * i / segs
-            c = Vector((math.cos(b) * R, 0, math.sin(b) * R))
-            nrm = Vector((math.cos(b), 0, math.sin(b)))
-            ring = []
-            for k in range(sides):
-                t = math.tau * k / sides
-                p = c + nrm * math.cos(t) * r_tube + Vector((0, 1, 0)) * math.sin(t) * r_tube
-                ring.append(bm.verts.new(p))
-            rings.append(ring)
-        for i in range(segs):
-            for k in range(sides):
-                f = bm.faces.new((rings[i][k], rings[i][(k + 1) % sides], rings[i + 1][(k + 1) % sides],
-                                  rings[i + 1][k]))
-                f.material_index = mat
-                f.smooth = True
-        if cap:
-            for ring, rev in ((rings[0], True), (rings[-1], False)):
-                f = bm.faces.new(ring[::-1] if rev else ring)
-                f.material_index = mat
-        return rings
+    def piece(x0: float, n: int, xf: Matrix, gaps: set):
+        for k in range(n):
+            x = x0 + BL * (k + 0.5)
+            jit = Matrix.Rotation(rng.uniform(-0.04, 0.04), 4, "Z") @ Matrix.Rotation(rng.uniform(-0.03, 0.03), 4, "X")
+            # 바닥 돌(홈 바닥)
+            _box_into(bm, xf @ Vector((x, 0, 0.175)), (BL - 0.03, 1.3, 0.35), xf.to_3x3().to_4x4() @ jit, 0, 0.04)
+            # 양쪽 벽 돌: 가끔 빠지고, 가끔 윗부분이 깨져 낮다
+            for side in (-1, 1):
+                if (k, side) in gaps:
+                    continue
+                h = 0.42 * (rng.uniform(0.55, 0.85) if rng.random() < 0.3 else 1.0)
+                off = Vector((rng.uniform(-0.03, 0.03), side * (0.5 + rng.uniform(-0.02, 0.02)), 0.35 + h * 0.5))
+                rot = Matrix.Rotation(rng.uniform(-0.05, 0.05), 4, "Z") @ Matrix.Rotation(side * rng.uniform(0.0, 0.06), 4, "X")
+                _box_into(bm, xf @ (Vector((x, 0, 0)) + off), (BL - 0.05, 0.3, h), xf.to_3x3().to_4x4() @ rot, 0, 0.04)
+            # 홈 바닥 룬 줄(끊겼다 이어짐)
+            for seg in range(2):
+                if rng.random() < 0.45:
+                    continue
+                ln = BL * rng.uniform(0.15, 0.32)
+                sx = x + (seg - 0.5) * BL * 0.5 + rng.uniform(-0.06, 0.06)
+                _box_into(bm, xf @ Vector((sx, rng.uniform(-0.04, 0.04), 0.353)), (ln, 0.045, 0.008),
+                          xf.to_3x3().to_4x4() @ Matrix.Rotation(rng.uniform(-0.25, 0.25), 4, "Z"), 1)
 
-    tube(r, a0, a1, 40, 20, 0, True)
-    for b in (math.radians(30), math.radians(78)):  # 합금 띠
-        tube(r * 1.07, b - 0.04, b + 0.04, 2, 20, 1, True)
-    # 룬 홈: 관 바깥쪽을 따라 도는 가는 띠(빛 없음)
-    rings = []
-    segs = 40
-    for i in range(segs + 1):
-        b = a0 + (a1 - a0) * i / segs
-        c = Vector((math.cos(b) * R, 0, math.sin(b) * R))
-        nrm = Vector((math.cos(b), 0, math.sin(b)))
-        rings.append([bm.verts.new(c + nrm * (r * 1.005) + Vector((0, w, 0))) for w in (-0.05, 0.05)])
-    for i in range(segs):
-        f = bm.faces.new((rings[i][0], rings[i + 1][0], rings[i + 1][1], rings[i][1]))
-        f.material_index = 2
+    # 앞 조각: 바르게 놓임(돌 3개) · 뒤 조각: 끊긴 끝이 땅에 주저앉고 살짝 비틀림(돌 2개)
+    piece(-1.85, 3, Matrix.Identity(4), {(2, 1)})
+    tilt = Matrix.Translation((0.55, 0.06, -0.16)) @ Matrix.Rotation(0.1, 4, "Y") @ Matrix.Rotation(-0.12, 4, "Z")
+    piece(0.0, 2, tilt, {(0, -1)})
+    # 떨어져 나간 벽 돌·부스러기
+    for at, sz, rz in (((0.25, 0.95, 0.16), (0.62, 0.34, 0.3), 0.5), ((-0.3, -1.05, 0.14), (0.55, 0.32, 0.28), -0.3),
+                       ((1.95, 0.6, 0.12), (0.4, 0.3, 0.24), 0.9)):
+        _block(bm, rng, Vector(at), Vector(sz), Matrix.Rotation(rz, 4, "Z") @ Matrix.Rotation(rng.uniform(-0.2, 0.2), 4, "X"))
+    for f in bm.faces:
+        if f.material_index not in (0, 1):
+            f.material_index = 0
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
     o = _link("conduit_frag", bm)
-    for m in (stone, alloy, groove):
-        o.data.materials.append(m)
+    o.data.materials.append(M["rubble_stone"])   # 줄눈 없는 큰 돌(벽돌 무늬 ruin_block은 돌 하나가 잔 벽돌로 보였다)
+    o.data.materials.append(M["conduit_groove"])
     _cube_uv(o, 0.5)
-    # 땅에 묻기: 원 중심이 땅 아래 1.2m → 고리의 위쪽만 보인다. 깨진 끝은 비스듬히 자른다
-    o.data.transform(Matrix.Translation((0, 0, -1.2)))
-    c = bmesh.new()
-    bmesh.ops.create_cube(c, size=3.0)
-    bmesh.ops.transform(c, matrix=Matrix.Translation((math.cos(a1) * R - 1.0, 0, math.sin(a1) * R - 1.2 + 1.2))
-                        @ Matrix.Rotation(0.6, 4, "Y") @ Matrix.Rotation(0.3, 4, "X"), verts=c.verts[:])
-    cut = _link("break", c)
-    cut.data.materials.append(stone)
-    _bool(o, cut, "DIFFERENCE")
-    # 땅 아래 부분 잘라 내기(그리지 않을 면 줄이기)
-    c = bmesh.new()
-    bmesh.ops.create_cube(c, size=1.0)
-    bmesh.ops.transform(c, matrix=Matrix.Translation((0, 0, -5.15)) @ Matrix.Diagonal((20, 20, 10, 1)), verts=c.verts[:])
-    cut = _link("below", c)
-    cut.data.materials.append(stone)
-    _bool(o, cut, "DIFFERENCE")
-    o.data.transform(Matrix.Translation((0, 0, 0.0)))
     _ground_center(o)
-    o.data.transform(Matrix.Translation((0, 0, -0.15)))
+    o.data.transform(Matrix.Translation((0, 0, -0.08)))   # 땅에 조금 묻힘
     return o
 
-
-# ------------------------------------------------------------------ 나무 들보·길가 돌
 
 def make_beam(seed: int):
     """불탄 들보: 3.6m 각목, 한쪽 끝은 비스듬히 부러짐. 무너진 집 안팎에 기대거나 눕혀 놓는다."""

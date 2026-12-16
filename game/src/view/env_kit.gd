@@ -26,9 +26,7 @@ const MATS := {
 	"rune_slab": {"tex": "stone_floor", "uv": 0.5, "tint": Color(0.62, 0.6, 0.57), "sat": 0.3},
 	"rune_glyph": {"color": Color(0.07, 0.065, 0.06)},
 	"rune_crack": {"color": Color(0.02, 0.02, 0.02)},
-	"conduit_stone": {"tex": "stone_floor", "uv": 0.7, "tint": Color(0.24, 0.24, 0.26), "sat": 0.3},
-	"conduit_alloy": {"color": Color(0.6, 0.6, 0.58), "metal": 0.55, "rough": 0.42},
-	"conduit_groove": {"color": Color(0.12, 0.07, 0.04), "emit": Color(1.0, 0.5, 0.16), "energy": 0.45},   # g1.3.17: 꺼져 가는 룬 홈(희미한 호박빛 — 아트 규칙 "빛나는 혈관 같은 도관", 입구가 가까워짐을 예고)
+	"conduit_groove": {"color": Color(0.06, 0.045, 0.035), "emit": Color(0.95, 0.42, 0.14), "energy": 0.14},   # g1.3.17: 꺼져 가는 룬 홈(희미한 호박빛 — 아트 규칙 "빛나는 혈관 같은 도관", 입구가 가까워짐을 예고). g1.3.33: 돌 수로 바닥의 끊긴 짧은 금, 빛 0.45→0.14(길 위 주황 띠처럼 튀었다)
 	"lamp_iron": {"color": Color(0.07, 0.07, 0.075), "metal": 0.6, "rough": 0.5},
 	"lamp_crystal": {"color": Color(0.22, 0.22, 0.24), "rough": 0.3},
 	"statue_stone": {"tex": "stone_floor", "uv": 0.7, "tint": Color(0.6, 0.6, 0.58), "sat": 0.25},
@@ -73,8 +71,7 @@ const TALL := ["dead_tree_a", "dead_tree_b", "dead_tree_c", "dead_pine_a", "dead
 	"statue_buried", "rune_lamp", "camp_lodge", "archive_hut", "smithy", "fort_wall", "palisade",
 	"camp_tent", "camp_well", "weapon_rack", "merchant_wagon",
 	# g1.3.12: 묘역·길가 키 큰 조각도 가림 처리(던전 큰 기둥 뒤에 서면 주인공이 통째로 가려지던 것)
-	"column_stub", "broken_column", "great_pillar", "wall_slump", "crypt_entrance", "banner_pole", "crypt_stair",
-	"conduit_frag"]   # g1.3.17: 고원 도관 파편(높이 2m) 뒤에 서면 가려지던 것
+	"column_stub", "broken_column", "great_pillar", "wall_slump", "crypt_entrance", "banner_pole", "crypt_stair"]   # g1.3.33: 고원 수로 조각은 높이 1m 아래라 가림 목록에서 뺌
 
 ## 바닥 모양(look) → 질감 A, 질감 B(섞기), 크기(m), 색 보정, 섞는 양.
 ## 채도(sat)는 잿빛 세계 규칙에 맞춰 낮춘다(g1.1.4): 풀은 마른 회녹, 흙은 회갈, 돌은 회색.
