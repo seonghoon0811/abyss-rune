@@ -19,6 +19,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	World.spawn_default = false   # 이동·지도 시험은 몹 없이(전투 시험은 test_combat이 직접 놓는다)
+	World.auto_default = false    # 자동 스킬은 test_auto_skills가 켜서 본다(다른 전투 시험의 피해 계산이 섞이지 않게)
 	var only := ""
 	var verbose := false
 	for arg in OS.get_cmdline_user_args():

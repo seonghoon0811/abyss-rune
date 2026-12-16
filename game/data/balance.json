@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.52",
+  "version": "g1.3.53",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -118,91 +118,164 @@
     ]
   },
   "skills": {
-    "_note": "임시 스킬(g1.3.41, 성훈 님 12-16 「시범적으로 QWERF에 스킬 임시로」) — 스킬 단계(4-1 칸 역할 → 5단계 해금 방식)에서 다시 짠다. 위임 결정: 대검 광전사 기본형 = 디아블로4 야만용사·POE2 전사·로아 버서커·디스트로이어의 공통 뼈대(앞으로 내려찍어 가르기·제자리 회전베기·돌진 베기·함성 강화·궁극 내려찍기). shape: circle(radius) · line(length·width — dash가 있으면 지나온 길). hits = 판정 순간(초), mul = 기본 공격력 배수, knock = 밀침(m), cost = 룬빛, gain = 쓰면 차는 룬빛, cd = 재사용 대기(초), time = 전체 길이(초), cancel = 이 뒤로 이동·대시·다른 스킬로 끊김. dash = 돌진 거리(m, dash_from~dash_to초 동안), iframe = 무적(초), buff = 강화 시간(초)·buff_dmg 공격력 +비율·buff_speed 이동 속도 +비율. 룬빛은 좌클릭으로 맞혀 채운다(combo.rune_gain) → 좌클릭으로 모으고 스킬로 쓰는 순환. desc = 스킬 칸 툴팁 설명(한두 문장, 숫자는 툴팁이 위 값으로 따로 붙임).",
+    "_note": "손 스킬(g1.3.53 다시 짬 — 성훈 님 12-16 「QWER가 대검에 비해 짜침」, 기준서 knowledge/claude/G1-대검-스킬-이펙트-기준서.md §2 · Q3 기준서 §2 구성). 위임 결정: Q 회오리(누르는 동안) · W 처형 베기(성훈 님 15:07 「꼭 돌진보다 대검다운 기술」 → 어깨 돌진 뺌, 300° 휩쓸기, reset_on_kill = 이 일격으로 쓰러뜨리면 재사용 대기 풀림) · E 대지 가르기 · R 도약 내려찍기 · F 룬 해방(궁극). 전쟁 함성은 뺌. strikes = 판정 목록 [{t: 판정 순간(초), shape: circle(radius·at 앞으로 떨어진 중심) | line(from·length·width) | path(지나온 길, width·ahead) | cone(length·angle), mul = 기본 공격력 배수, knock = 밀침(m), stun = 묶음(초, 굳센 몸은 안 묶임), launch = 띄움 높이(m), then = 늦게 한 번 더(delay초 뒤 같은 기준)}]. channel(회오리) = 누르고 있는 동안: drain 룬빛/초, tick초마다 판정, move_k = 걷는 빠르기 비율, min_time = 최소 시간. dash = 돌진 거리(dash_from~dash_to초), leap = 도약 최대 거리(leap_from~leap_to초, leap_min 최소), iframe = 무적(초). cost·cd·time·cancel·desc는 전과 같음.",
     "skill_q": {
-      "name": "대지 가르기",
-      "shape": "line",
-      "length": 7.5,
-      "width": 2.4,
-      "hits": [
-        0.32
+      "name": "회오리",
+      "shape": "channel",
+      "cost": 10,
+      "drain": 16,
+      "cd": 0.3,
+      "tick": 0.24,
+      "first": 0.1,
+      "move_k": 0.55,
+      "min_time": 0.42,
+      "strikes": [
+        {
+          "t": 0.0,
+          "shape": "circle",
+          "radius": 3.1,
+          "mul": 0.62,
+          "knock": 0.35
+        }
       ],
-      "mul": 2.6,
-      "knock": 1.4,
-      "cost": 20,
-      "cd": 3.0,
-      "time": 0.72,
-      "cancel": 0.48,
-      "desc": "대검을 앞으로 내려찍어 앞쪽 땅을 길게 가른다. 맞은 적은 밀려난다."
+      "desc": "누르고 있는 동안 대검을 옆으로 뻗고 몸째 돌며 둘레를 잇달아 벤다. 커서 쪽으로 천천히 움직일 수 있고, 룬빛을 계속 쓴다."
     },
     "skill_w": {
-      "name": "회전베기",
-      "shape": "circle",
-      "radius": 3.6,
-      "hits": [
-        0.26,
-        0.44
-      ],
-      "mul": 1.25,
-      "knock": 0.6,
-      "cost": 25,
-      "cd": 5.0,
-      "time": 0.78,
-      "cancel": 0.56,
-      "desc": "대검을 휘두르며 제자리에서 두 바퀴 돈다. 둘레의 적을 두 번 벤다."
-    },
-    "skill_e": {
-      "name": "돌진 베기",
-      "shape": "line",
-      "width": 2.4,
-      "dash": 7.0,
-      "dash_from": 0.04,
-      "dash_to": 0.24,
-      "iframe": 0.3,
-      "hits": [
-        0.24
-      ],
-      "mul": 1.7,
-      "knock": 1.0,
+      "name": "처형 베기",
       "cost": 15,
       "cd": 6.0,
-      "time": 0.6,
-      "cancel": 0.38,
-      "desc": "커서 쪽으로 돌진하며 지나간 길의 적을 벤다. 돌진하는 동안은 맞지 않는다."
+      "time": 1.0,
+      "cancel": 0.74,
+      "dash": 1.1,
+      "dash_from": 0.36,
+      "dash_to": 0.48,
+      "reset_on_kill": true,
+      "strikes": [
+        {
+          "t": 0.48,
+          "shape": "cone",
+          "length": 4.4,
+          "angle": 300,
+          "mul": 3.0,
+          "knock": 1.8,
+          "stun": 0.35
+        }
+      ],
+      "desc": "대검을 왼쪽 어깨 뒤로 크게 감았다가 반 걸음 내디디며 앞쪽 300°를 한 번에 휩쓸어 벤다. 이 일격으로 적을 쓰러뜨리면 재사용 대기가 바로 풀린다."
+    },
+    "skill_e": {
+      "name": "대지 가르기",
+      "cost": 25,
+      "cd": 4.0,
+      "time": 1.0,
+      "cancel": 0.74,
+      "strikes": [
+        {
+          "t": 0.52,
+          "shape": "cone",
+          "length": 7.0,
+          "angle": 56,
+          "mul": 3.1,
+          "knock": 1.0,
+          "launch": 1.1
+        }
+      ],
+      "desc": "대검을 앞 땅에 박아 끌다가 위로 뽑아 올린다. 앞쪽 부채꼴로 땅이 갈라져 바위가 솟고, 맞은 적은 공중에 띄워진다."
     },
     "skill_r": {
-      "name": "전쟁 함성",
-      "shape": "circle",
-      "radius": 6.0,
-      "hits": [
-        0.36
-      ],
-      "mul": 0.4,
-      "knock": 0.0,
+      "name": "도약 내려찍기",
       "cost": 0,
-      "gain": 30,
-      "buff": 8.0,
-      "buff_dmg": 0.3,
-      "buff_speed": 0.12,
-      "cd": 20.0,
-      "time": 0.8,
-      "cancel": 0.5,
-      "desc": "함성으로 둘레 적을 흔들고 룬빛을 채운다. 잠시 공격력과 이동 속도가 오른다."
+      "cd": 7.0,
+      "time": 0.95,
+      "cancel": 0.74,
+      "leap": 7.5,
+      "leap_min": 2.5,
+      "leap_from": 0.1,
+      "leap_to": 0.52,
+      "iframe": 0.55,
+      "gain": 12,
+      "strikes": [
+        {
+          "t": 0.54,
+          "shape": "circle",
+          "radius": 3.6,
+          "mul": 2.7,
+          "knock": 2.2,
+          "stun": 0.5
+        }
+      ],
+      "desc": "커서 쪽으로 높이 뛰어올라 대검을 내려찍는다. 내린 자리 둘레에 큰 충격파가 퍼진다. 뛰는 동안은 맞지 않고, 룬빛이 조금 찬다."
     },
     "ult": {
-      "name": "룬 폭발",
-      "shape": "circle",
-      "radius": 5.5,
-      "hits": [
-        0.43
-      ],
-      "mul": 4.2,
-      "knock": 2.4,
+      "name": "룬 해방",
       "cost": 60,
       "cd": 12.0,
-      "time": 0.95,
-      "cancel": 0.7,
-      "desc": "대검에 룬을 모아 땅을 내려쳐 둘레를 터뜨린다."
+      "time": 1.3,
+      "cancel": 1.05,
+      "iframe": 0.2,
+      "strikes": [
+        {
+          "t": 0.8,
+          "shape": "cone",
+          "length": 6.5,
+          "angle": 70,
+          "mul": 3.6,
+          "knock": 1.4,
+          "then": {
+            "delay": 0.55,
+            "shape": "circle",
+            "at": 3.4,
+            "radius": 4.4,
+            "mul": 3.4,
+            "knock": 2.6,
+            "launch": 1.4
+          }
+        }
+      ],
+      "desc": "대검을 머리 위로 들어 룬을 모았다가 땅까지 내려벤다. 벤 자리에 룬 원이 새겨지고, 잠시 뒤 한 번 더 크게 터진다."
+    }
+  },
+  "auto": {
+    "_note": "자동 스킬 4종(g1.3.54, Q3 기준서 §2 「자동 칸 = 검·룬 계열」 — G1에서 빠졌던 것, 실수 기록 37행). 평타·스킬과 함께 늘 돈다. 피해 비율 목표 = 전체의 25~40%(Q3). afterimage: 평타 3타째마다 delay초 뒤 같은 궤적을 mul_k배로. blades: count자루가 radius m에서 spin rad/s로 돌며 on초 켜짐/off초 꺼짐, 칼에 hit_r m 안이면 mul배, 같은 칼·같은 적은 rehit초 뒤 다시. wave: period초마다 seek m 안 가장 가까운 적 쪽으로 speed m/s·range m·width m 검기. burst: 처치 때 chance 확률로 delay초 뒤 radius m 폭발.",
+    "afterimage": {
+      "name": "잔영 베기",
+      "delay": 0.15,
+      "mul_k": 0.6,
+      "knock": 0.6,
+      "desc": "평타 3타째마다 룬빛 칼 잔상이 같은 궤적을 한 번 더 벤다."
+    },
+    "blades": {
+      "name": "룬 칼날",
+      "count": 3,
+      "radius": 1.9,
+      "spin": 4.2,
+      "on": 4.0,
+      "off": 1.5,
+      "hit_r": 0.75,
+      "mul": 0.35,
+      "rehit": 0.45,
+      "knock": 0.3,
+      "desc": "룬을 새긴 칼 세 자루가 몸 둘레를 돌며 닿는 적을 벤다. 켜졌다 잠시 꺼지기를 되풀이한다."
+    },
+    "wave": {
+      "name": "검기 파동",
+      "period": 3.0,
+      "seek": 8.0,
+      "range": 9.0,
+      "speed": 15.0,
+      "width": 2.4,
+      "mul": 1.2,
+      "knock": 0.8,
+      "desc": "일정 시간마다 가장 가까운 적 쪽으로 초승달 검기가 땅을 스치며 날아간다."
+    },
+    "burst": {
+      "name": "룬 파열",
+      "chance": 0.4,
+      "delay": 0.12,
+      "radius": 2.4,
+      "mul": 1.1,
+      "knock": 1.4,
+      "desc": "적을 쓰러뜨리면 그 자리에서 확률로 룬 조각이 터져 둘레를 친다."
     }
   },
   "enemies": {

@@ -226,6 +226,13 @@ func on_events(list: Array[Dictionary]) -> void:
 				show_banner("귀환 등불 · %s · 물약 채움" % str(e["name"]), 1)
 			&"hit":
 				target.on_hit(int(e["id"]))
+			&"auto_afterimage":
+				bar.auto_pulse("afterimage")
+			&"auto_wave":
+				bar.auto_pulse("wave")
+			&"delayed_strike":
+				if str(e.get("sub", "")) == "burst":
+					bar.auto_pulse("burst")
 			&"player_revived":
 				show_banner("귀환 등불에서 일어남", 1)
 

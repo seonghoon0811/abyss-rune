@@ -96,6 +96,9 @@ func sample() -> PlayerCmd:
 	cmd.move_pressed = _pending_move
 	cmd.attack_pressed = _pending_attack
 	cmd.presses = _pending.duplicate()
+	for a: StringName in PRESS_ACTIONS:
+		if InputMap.has_action(a) and Input.is_action_pressed(a):
+			cmd.holds[a] = true
 	return cmd
 
 

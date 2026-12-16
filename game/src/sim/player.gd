@@ -64,7 +64,10 @@ var skills: Dictionary = {}         ## 키 → 정의
 var skill_cd: Dictionary = {}       ## 키 → 남은 재사용 대기(초)
 var skill_key: StringName = &""     ## 지금(또는 마지막) 쓴 스킬
 var skill_dir := Vector2.RIGHT
-var skill_from := Vector2.ZERO      ## 쓰기 시작한 자리(돌진 베기의 지나온 길)
+var skill_from := Vector2.ZERO      ## 쓰기 시작한 자리(돌진의 지나온 길·도약 출발점)
+var skill_to := Vector2.ZERO        ## 도약 내려찍기의 내릴 자리
+var skill_tick_n: int = 0           ## 누르는 동안 이어지는 기술(회오리)의 지난 판정 수
+var skill_held := false             ## 회오리: 아직 누르고 있나(화면이 돌기를 멈추는 때)
 var skill_strike: int = -1          ## 이번 칸이 판정 순간이면 판정 번호(World가 판정 후 -1로)
 var skill_fail: StringName = &""    ## 마지막으로 룬빛이 모자라 못 쓴 스킬
 var skill_fail_n: int = 0           ## 못 쓴 횟수(화면이 바뀐 것을 보고 칸을 번쩍 — 한 프레임에 칸이 여러 번 돌아도 안 놓침)
@@ -390,26 +393,46 @@ func _try_skill(cmd: PlayerCmd) -> bool:
 	act = Act.SKILL
 	act_t = 0.0
 	skill_key = k
+	skill_tick_n = 0
+	skill_held = true
 	var d := cmd.cursor - pos
 	skill_dir = d.normalized() if d.length_squared() > 0.04 else Vector2.from_angle(facing)
 	skill_from = pos
+	skill_to = pos
+	if def.has("leap"):
+		# 도약: 커서까지(최소~최대 거리), 내릴 자리가 막혔으면 걸을 수 있는 가장 가까운 곳
+		var dist := clampf(d.length(), float(def.get("leap_min", 2.0)), float(def["leap"]))
+		var to := pos + skill_dir * dist
+		if nav != null and not nav.walkable(to):
+			var near := nav.nearest_walkable(to, 3.0)
+			to = near if near != Vector2.INF else pos
+		skill_to = to
 	attack_target = -1
 	path.clear()
 	vel = Vector2.ZERO
 	cur_speed = 0.0
 	if def.has("iframe"):
 		iframe_t = maxf(iframe_t, float(def["iframe"]))
-	if def.has("dash"):
-		facing = skill_dir.angle()   # 돌진은 바로 그쪽으로
+	if def.has("dash") or def.has("leap"):
+		facing = skill_dir.angle()   # 돌진·도약은 바로 그쪽으로
 	return true
 
 
-## 스킬 진행: 커서 쪽으로 몸 돌림 → (돌진) → 판정 순간들 → cancel 뒤로는 이동·대시·다른 스킬로 끊김 → time에 끝.
+## 판정 목록(balance skills.*.strikes): [{t, shape, …}] — 판정마다 모양·배수·밀침이 다르다.
+func skill_strikes(def: Dictionary) -> Array:
+	return def.get("strikes", [])
+
+
+## 스킬 진행: 커서 쪽으로 몸 돌림 → (돌진·도약) → 판정 순간들 → cancel 뒤로는 이동·대시·다른 스킬로 끊김 → time에 끝.
+## 회오리(channel): 누르고 있는 동안 룬빛을 쓰며 tick마다 판정, 커서 쪽으로 천천히 걸음. 떼거나 룬빛이 다하면 끝.
 func _tick_skill(cmd: PlayerCmd, dt: float) -> void:
 	var def: Dictionary = skills[skill_key]
-	_turn_toward(skill_dir.angle(), dt)
 	vel = Vector2.ZERO
 	cur_speed = 0.0
+	if str(def.get("shape", "")) == "channel":
+		_tick_channel(cmd, def, dt)
+		return
+	_turn_toward(skill_dir.angle(), dt)
 	if def.has("dash"):
 		var t0 := float(def.get("dash_from", 0.0))
 		var t1 := float(def.get("dash_to", 0.2))
@@ -419,9 +442,20 @@ func _tick_skill(cmd: PlayerCmd, dt: float) -> void:
 			_slide(skill_dir * spd * span)
 			vel = skill_dir * spd
 			cur_speed = spd
-	var hits: Array = def.get("hits", [])
-	for i in hits.size():
-		var t := float(hits[i])
+	if def.has("leap"):
+		# 도약: leap_from~leap_to 동안 출발점 → 내릴 자리(가속 없이 곧게, 높이는 화면이 그림)
+		var t0 := float(def.get("leap_from", 0.1))
+		var t1 := float(def.get("leap_to", 0.5))
+		if act_t > t0 and act_t - dt < t1:
+			var u := clampf((act_t - t0) / maxf(t1 - t0, 0.01), 0.0, 1.0)
+			var goal := skill_from.lerp(skill_to, u)
+			var step := goal - pos
+			vel = step / maxf(dt, 1e-4)
+			cur_speed = vel.length()
+			_slide(step)
+	var strikes := skill_strikes(def)
+	for i in strikes.size():
+		var t := float((strikes[i] as Dictionary).get("t", 0.0))
 		if act_t - dt < t and act_t >= t:
 			skill_strike = i
 	if act_t >= float(def.get("cancel", def.get("time", 0.5))):
@@ -438,6 +472,37 @@ func _tick_skill(cmd: PlayerCmd, dt: float) -> void:
 			return
 	if act_t >= float(def.get("time", 0.5)):
 		_end_skill()
+
+
+func _tick_channel(cmd: PlayerCmd, def: Dictionary, dt: float) -> void:
+	var drain := float(def.get("drain", 10.0)) * dt
+	skill_held = skill_held and cmd.held(skill_key)
+	var min_t := float(def.get("min_time", 0.4))
+	if (not skill_held and act_t >= min_t) or (rune <= 0.0 and act_t >= min_t):
+		_end_skill()
+		if _dash_buf > 0.0 and dash_cd_t <= 0.0:
+			_start_dash(cmd)
+		return
+	rune = maxf(rune - drain, 0.0)
+	# 커서 쪽으로 천천히(누르는 동안 끌고 다니는 회오리 — D4·로아 휠윈드)
+	var to := cmd.cursor - pos
+	if to.length() > 0.6:
+		var spd := speed * float(def.get("move_k", 0.5))
+		var step := to.normalized() * minf(spd * dt, to.length() - 0.5)
+		_slide(step)
+		vel = to.normalized() * spd
+		cur_speed = spd
+		skill_dir = to.normalized()
+		facing = skill_dir.angle()
+	var period := float(def.get("tick", 0.25))
+	var first := float(def.get("first", 0.12))
+	var n := int(floorf((act_t - first) / period)) + 1 if act_t >= first else 0
+	if n > skill_tick_n:
+		skill_tick_n = n
+		skill_strike = 0
+	if _dash_buf > 0.0 and dash_cd_t <= 0.0 and act_t >= min_t:
+		_end_skill()
+		_start_dash(cmd)
 
 
 func _end_skill() -> void:

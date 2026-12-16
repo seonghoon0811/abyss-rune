@@ -71,8 +71,7 @@ func _run() -> void:
 	m.setup(true, "hero")
 	for i in 4:
 		await process_frame
-	m.play_motion(_motion, 1.0, 0.0, 0.0)
-	m.anim.speed_scale = 0.0   # 시간은 낱장마다 직접 맞춘다
+	m.play_motion(_motion, 0.0, 0.0, 0.0)   # 재생 속도 0 = 시간은 낱장마다 직접 맞춘다(소프트웨어 그리기는 한 프레임이 길어 시간이 앞서 간다)
 	var cam := Camera3D.new()
 	cam.fov = 30
 	stage.add_child(cam)

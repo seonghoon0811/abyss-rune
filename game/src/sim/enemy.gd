@@ -33,6 +33,8 @@ var lunge: float = 0.0          ## 공격 준비 끝에 앞으로 뛰어드는 �
 var exp_value: int = 0
 
 var hurt_t: float = 0.0
+var launch_t: float = -1.0       ## 띄워진 순간의 세계 시각(화면이 몸을 띄움). 띄워진 동안은 움찔(HURT)로 묶임
+var launch_h: float = 0.0        ## 띄운 높이(m)
 var dead_t: float = 0.0
 var state_t: float = 0.0        ## 지금 상태로 들어온 뒤 지난 시간
 var cd_t: float = 0.0
@@ -82,7 +84,8 @@ func setup(kind_name: String, cfg: Dictionary, at: Vector2) -> void:
 
 
 ## 맞음. 돌려주는 것: 이번에 죽었나.
-func take_hit(amount: float, from_dir: Vector2, knock: float) -> bool:
+## stun = 묶어 둘 시간(초, 굳센 몸(poise)은 안 묶임), launch = 띄울 높이(m, 굳센 몸은 안 뜸), now = 세계 시각(띄운 순간 기록).
+func take_hit(amount: float, from_dir: Vector2, knock: float, stun := 0.0, launch := 0.0, now := 0.0) -> bool:
 	if state == State.DEAD or state == State.RETURN:
 		return false
 	hp -= amount
@@ -90,10 +93,18 @@ func take_hit(amount: float, from_dir: Vector2, knock: float) -> bool:
 	last_hit_dir = from_dir
 	if knock > 0.0 and not poise:
 		knock_v = from_dir * knock * KNOCK_DECAY
+	if launch > 0.0 and not poise:
+		launch_t = now
+		launch_h = launch
+		stun = maxf(stun, 0.35 + launch * 0.4)
 	if hp <= 0.0:
 		hp = 0.0
 		_enter(State.DEAD)
 		return true
+	if stun > HURT_TIME and not poise:   # 굳센 몸(정예·네임드·보스)은 묶이지 않는다
+		_enter(State.HURT)
+		hurt_t = stun
+		return false
 	if not poise or state == State.IDLE:
 		_enter(State.HURT)
 		hurt_t = HURT_TIME

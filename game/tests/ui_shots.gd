@@ -3,7 +3,7 @@ extends SceneTree
 ## 참고작 화면 구성과 나란히 놓고 비교하는 용도.
 ##   xvfb-run -a -s "-screen 0 1600x900x24" godot --path game --rendering-driver opengl3 --fixed-fps 60 \
 ##     --resolution 1600x900 -s res://tests/ui_shots.gd -- --out=/tmp/ui
-## 결과: u1_start u2_fight u3_menu u4_map(겹쳐 보는 큰 지도) u5_zoom_in u6_zoom_out(휠 입력을 실제로 넣어 확인) u7_tip_*(스킬 칸 툴팁) u8_win_*(캐릭터·스킬·가방 창) u9_level_up
+## 결과: u1_start u2_fight u3_menu u4_map(겹쳐 보는 큰 지도) u5_zoom_in u6_zoom_out(휠 입력을 실제로 넣어 확인) u7_tip_*(스킬 칸·자동 스킬 칸 툴팁) u8_win_*(캐릭터·스킬·가방 창) u9_level_up
 
 const MAIN_SCENE := "res://src/app/main.tscn"
 
@@ -33,7 +33,7 @@ func _run() -> void:
 	await _shot("u1_start")
 	print("그리기 호출(시작 화면) ", _hud.draws)
 
-	# 싸움 중: 네임드 하나 + 감염자 둘, 체력 38%·룬빛 30, Q·W 재사용 대기, 함성 강화 5초 남음
+	# 싸움 중: 네임드 하나 + 감염자 둘, 체력 38%·룬빛 30, Q·W 재사용 대기(g1.3.53: 전쟁 함성 강화는 스킬에서 빠져 안 띄움)
 	var p := _world.player.pos
 	var ahead := Vector2(1, 1).normalized()
 	var named := _world.add_enemy("husk", p + ahead * 4.0)
@@ -52,7 +52,6 @@ func _run() -> void:
 	_world.player.rune = 30.0
 	_world.player.skill_cd[&"skill_q"] = 1.6
 	_world.player.skill_cd[&"skill_w"] = 3.4
-	_world.player.buff_t = 5.2
 	_world.player.dash_cd_t = 1.1
 	_hud.target.on_hit(named.id)
 	named.hp = 300.0
@@ -100,8 +99,8 @@ func _run() -> void:
 	await _shot("u6_zoom_out")
 
 	# 툴팁: 마우스를 칸 위에 올린다(실제 마우스 움직임 입력)
-	for kind: String in ["skill_q", "slash", "skill_r", "flask"]:
-		var r: Rect2 = _hud.bar.slot_rect(kind)
+	for kind: String in ["skill_q", "skill_w", "skill_e", "skill_r", "ult", "slash", "flask", "auto_blades", "auto_wave"]:
+		var r: Rect2 = _hud.bar.auto_rect(kind.substr(5)) if kind.begins_with("auto_") else _hud.bar.slot_rect(kind)
 		var at := _hud.bar.get_global_transform() * r.get_center()
 		Input.warp_mouse(at)
 		var mv := InputEventMouseMotion.new()

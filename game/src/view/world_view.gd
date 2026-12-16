@@ -20,6 +20,7 @@ var _light_check: float = 0.0
 var _flicker: Array[OmniLight3D] = []
 var _time := 0.0
 var fx: CombatFx
+var skill_fx: SkillFx                  ## 스킬·자동 스킬 이펙트(g1.3.53)
 var _enemy_views: Dictionary = {}      ## 적 id → EnemyView
 var hovered_id := -1                   ## 커서 아래 적(main이 명령에 넣는다)
 var camera: Camera3D                   ## 체력 막대 방향·적 집기에 쓴다(main이 넘김)
@@ -37,6 +38,9 @@ func setup(w: World) -> void:
 	fx = CombatFx.new()
 	add_child(fx)
 	player_view.fx = fx
+	skill_fx = SkillFx.new()
+	add_child(skill_fx)
+	skill_fx.setup(world, player_view, fx)
 	_build_target_marker()
 	_build_vignette()
 	apply_graphics()
@@ -86,6 +90,7 @@ func warmup(progress: Callable) -> void:
 	var stage := _warm_stage()
 	roots.append(stage)
 	roots.append(fx)
+	roots.append(skill_fx)
 	var n := w.collect(roots)
 	warm_count = n
 	var lights: Array[Light3D] = [_lantern]
@@ -95,6 +100,7 @@ func warmup(progress: Callable) -> void:
 		progress.call(f, "그림 준비 %d/%d" % [roundi(f * n), n]))
 	await _warm_skinned()
 	fx.hide_warm()
+	skill_fx.hide_warm()
 	stage.queue_free()
 	w.queue_free()
 
@@ -108,6 +114,8 @@ func _new_map_view() -> MapView:
 
 func apply_graphics() -> void:
 	graphics.apply(get_viewport(), _sky_light, _env)
+	if skill_fx != null:
+		skill_fx.quality = graphics.level
 	_light_check = 0.0
 
 
@@ -134,6 +142,7 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"map_loaded":
 				_rebuild_map()
 				_clear_enemy_views()
+				skill_fx.clear_all()
 			&"lamp_lit":
 				if map_view != null:
 					_add_lamp_light(map_view.light_lamp(str(e["id"]), true))
@@ -142,7 +151,13 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"swing":
 				_on_swing(e)
 			&"skill_strike":
-				_on_skill(e)
+				skill_fx.on_skill_strike(e)
+			&"delayed_strike":
+				skill_fx.on_delayed_strike(e)
+			&"auto_afterimage":
+				skill_fx.on_afterimage(e, ActorView.COMBO_ANIMS[ActorView.COMBO_ANIMS.size() - 1])
+			&"auto_wave":
+				skill_fx.on_wave(e)
 			&"player_hurt":
 				var from: Vector2 = e["from"]
 				var at := player_view.position
@@ -173,8 +188,11 @@ func _on_hit(e: Dictionary) -> void:
 		ev.on_hit(crit, died)
 		h = ev.enemy.height * ev.scale_k * 0.62
 	var at := Vector3(pos.x, h, pos.y)
-	fx.spark(at - Vector3(dir.x, 0, dir.y) * 0.25, dir, crit or int(e["combo"]) >= 2)
-	fx.number(at + Vector3(0, h * 0.7 + 0.4, 0), float(e["dmg"]), crit)
+	var auto := str(e.get("src", "")) == "auto"
+	fx.spark(at - Vector3(dir.x, 0, dir.y) * 0.25, dir, not auto and (crit or int(e.get("combo", 0)) >= 2))
+	fx.number(at + Vector3(0, h * 0.7 + 0.4, 0), float(e["dmg"]), crit, false, auto)
+	if auto:
+		return   # 자동 스킬은 주인공 손을 멈추지 않는다(손맛 멈춤은 내 손으로 벤 것만)
 	player_view.model.hitstop(0.08 if crit or died else 0.05)
 	if crit or died:
 		_shake_req = maxf(_shake_req, 0.12)
@@ -192,45 +210,9 @@ func _on_swing(e: Dictionary) -> void:
 		_shake_req = maxf(_shake_req, 0.16 if int(e["hits"]) > 0 else 0.08)
 
 
-## 임시 스킬(Q·W·E·R·F) 판정 순간 연출. 주인공 쪽 빛은 잿불·호박색(붉은 #d8344c는 적 공격 전용).
-func _on_skill(e: Dictionary) -> void:
-	var key: StringName = e["key"]
-	var at := player_view.position
-	var dir: Vector2 = e["dir"]
-	var a: Vector2 = e["from"]
-	var b: Vector2 = e["to"]
-	var r := float(e["radius"])
-	var hit := int(e["hits"]) > 0
-	match key:
-		&"skill_q":   # 대지 가르기: 앞으로 땅이 갈라지며 잇단 충격
-			fx.fissure(Vector3(a.x, 0, a.y), Vector3(b.x, 0, b.y), r * 2.0)
-			fx.slash(at, dir, 2, 2.6, 70.0)
-			_shake_req = maxf(_shake_req, 0.22)
-		&"skill_w":   # 회전베기: 둘레 한 바퀴 궤적 두 번
-			fx.slash(at, dir.rotated(PI * float(int(e["i"]))), 2, r, 340.0)
-			if int(e["i"]) >= 1:
-				fx.shock(at, r * 0.85, 0.3)
-			_shake_req = maxf(_shake_req, 0.12 if hit else 0.06)
-		&"skill_e":   # 돌진 베기: 지나온 길에 빛 줄 + 끝에서 베기
-			fx.dash_streak(Vector3(a.x, 0, a.y), at)
-			fx.slash(at, dir, 0, 2.8, 150.0)
-			_shake_req = maxf(_shake_req, 0.14 if hit else 0.06)
-		&"skill_r":   # 전쟁 함성: 금빛 고리 두 겹이 크게 퍼짐
-			fx.shock(at, r, 0.6, Color(1.0, 0.76, 0.36))
-			fx.shock(at, r * 0.6, 0.5, Color(1.0, 0.66, 0.3), 0.12)
-			_shake_req = maxf(_shake_req, 0.1)
-		&"ult":       # 룬 폭발: 내려찍은 자리에서 큰 고리 세 겹 + 불씨
-			fx.shock(at, r, 0.5, Color(1.0, 0.58, 0.24))
-			fx.shock(at, r * 0.55, 0.42, Color(1.0, 0.8, 0.45), 0.08)
-			fx.shock(at, r * 1.05, 0.6, Color(0.95, 0.45, 0.2), 0.18)
-			fx.spark(at + Vector3(0, 0.4, 0), dir, true)
-			fx.spark(at + Vector3(0, 0.4, 0), -dir, true)
-			_shake_req = maxf(_shake_req, 0.35)
-
-
 ## 카메라 흔들기 요청을 꺼낸다(한 번 꺼내면 0).
 func take_shake() -> float:
-	var s := _shake_req
+	var s := maxf(_shake_req, skill_fx.take_shake())
 	_shake_req = 0.0
 	return s
 
@@ -267,6 +249,7 @@ func pick_enemy(screen_pos: Vector2) -> int:
 func render(alpha: float) -> void:
 	player_view.render(alpha)
 	_render_enemies(alpha)
+	skill_fx.render(alpha)
 	if map_view != null and not map_view.npcs.is_empty():
 		map_view.tick_npcs(player_view.position)
 	if map_view != null:
@@ -300,6 +283,7 @@ func render(alpha: float) -> void:
 
 ## 규칙 세계의 적 목록과 그림을 맞춘다(새로 생긴 적 → 그림 만들기, 사라진 적 → 지우기) + 그리기.
 func _render_enemies(alpha: float) -> void:
+	EnemyView.world_time = world.time - (1.0 - alpha) * world.dt
 	var delta := get_process_delta_time()
 	var seen := {}
 	var cfg := world.data.section("enemies")
@@ -336,6 +320,7 @@ func _warm_stage() -> Node3D:
 	for n in fx.warm_nodes():
 		var n3 := n as Node3D
 		n3.position = player_view.position + Vector3(1.5, 1.0, 1.5)
+	skill_fx.warm_nodes()
 	var dummy := Enemy.new()
 	dummy.setup("husk", world.data.section("enemies").get("husk", {"radius": 0.4, "height": 1.8, "hp": 10}),
 		Vector2(player_view.position.x + 1.2, player_view.position.z + 1.2))
@@ -365,6 +350,7 @@ func _warm_skinned() -> void:
 	await RenderingServer.frame_post_draw
 	m.petrify(0.0, 2.0)
 	m.crumble(0.3, 0.5)
+	skill_fx.warm_ghost_on(player_view.position + Vector3(-1.2, 0, -1.2))   # 잔영(뼈대 메시 + 잔상 셰이더)
 	await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	_warm_ghoul = null

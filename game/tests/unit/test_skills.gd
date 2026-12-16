@@ -1,16 +1,19 @@
 extends TestCase
-## 임시 스킬 Q·W·E·R·F(g1.3.41, balance skills): 모양대로 맞힘, 룬빛 값, 재사용 대기, 돌진 거리, 함성 강화.
+## 손 스킬 Q·W·E·R·F(g1.3.53, balance skills): 모양대로 맞힘(부채꼴·지나온 길·원·누르는 동안), 룬빛 값,
+## 재사용 대기, 돌진·도약 거리, 기절·띄움, 룬 해방의 늦은 두 번째 폭발.
 
 
 func _world() -> World:
 	return World.new(default_data(), 1, "test_open")
 
 
-func _cmd(cursor: Vector2, key: StringName = &"") -> PlayerCmd:
+func _cmd(cursor: Vector2, key: StringName = &"", hold := false) -> PlayerCmd:
 	var c := PlayerCmd.new()
 	c.cursor = cursor
 	if key != &"":
 		c.presses[key] = true
+		if hold:
+			c.holds[key] = true
 	return c
 
 
@@ -33,27 +36,145 @@ func _count(evs: Array[Dictionary], kind: StringName) -> int:
 	return n
 
 
+func _hits_of(evs: Array[Dictionary], key: StringName) -> int:
+	var n := 0
+	for e in evs:
+		if e["kind"] == &"hit" and e.get("skill", &"") == key:
+			n += 1
+	return n
+
+
 func _dummy(w: World, at: Vector2) -> Enemy:
 	var e := w.add_enemy("dummy", at)
 	e.aggro = 0.0
 	return e
 
 
-func test_skill_q_line_front_only_and_costs() -> void:
+func test_q_whirlwind_hits_while_held_and_drains() -> void:
 	var w := _world()
 	var p := w.player.pos
-	var front := _dummy(w, p + Vector2(5.5, 0.6))
-	var side := _dummy(w, p + Vector2(2.0, 3.0))
+	w.player.rune = 100.0
+	var a := _dummy(w, p + Vector2(2.0, 0))
+	var b := _dummy(w, p + Vector2(-2.0, 0.5))
+	var far := _dummy(w, p + Vector2(0, 6.0))
+	var c := _cmd(p, &"skill_q", true)
+	var evs := _run(w, c, 1.0)
+	check(w.player.act == Player.Act.SKILL, "누르고 있으면 계속 돈다")
+	var n := _count(evs, &"skill_strike")
+	check(n >= 3 and n <= 5, "1초에 판정 약 4번 (%d)" % n)
+	check(a.hp < a.hp_max and b.hp < b.hp_max, "앞뒤 둘레 적을 모두 벤다")
+	check(far.hp == far.hp_max, "6m 밖은 안 맞는다")
+	var def: Dictionary = w.player.skills[&"skill_q"]
+	var spent := 100.0 - w.player.rune
+	check(spent > float(def["cost"]) + float(def["drain"]) * 0.8, "누르는 동안 룬빛을 쓴다 (%.1f)" % spent)
+	c.holds.clear()
+	_run(w, c, 0.2)
+	check(w.player.act != Player.Act.SKILL, "떼면 멈춘다")
+
+
+func test_q_whirlwind_moves_toward_cursor() -> void:
+	var w := _world()
+	var p := w.player.pos
+	w.player.rune = 100.0
+	_run(w, _cmd(p + Vector2(8, 0), &"skill_q", true), 1.0)
+	var moved := w.player.pos.x - p.x
+	var expect := w.player.speed * float(w.player.skills[&"skill_q"]["move_k"])
+	check(moved > expect * 0.6 and moved < expect * 1.1, "도는 동안 커서 쪽으로 천천히 걷는다 (%.2fm)" % moved)
+
+
+func test_q_stops_when_rune_runs_out() -> void:
+	var w := _world()
+	var p := w.player.pos
+	w.player.rune = 14.0
+	_run(w, _cmd(p, &"skill_q", true), 1.5)
+	check(w.player.act != Player.Act.SKILL, "룬빛이 다하면 멈춘다")
+	check(w.player.rune <= 0.01, "룬빛을 다 썼다")
+
+
+func test_w_execute_sweeps_300_and_resets_on_kill() -> void:
+	var w := _world()
+	var p := w.player.pos
+	var front := _dummy(w, p + Vector2(3.0, 0.5))
+	var side := _dummy(w, p + Vector2(-0.6, 3.2))     # 옆·조금 뒤(100°) — 300° 안
+	var back := _dummy(w, p + Vector2(-3.2, 0.0))     # 바로 뒤 — 빈 60° 안
+	var far := _dummy(w, p + Vector2(6.5, 0.0))
+	var evs := _run(w, _cmd(p + Vector2(6, 0), &"skill_w"), 1.1)
+	check(_count(evs, &"skill_strike") == 1, "W 한 번 = 판정 한 번")
+	check(front.hp < front.hp_max and side.hp < side.hp_max, "앞·옆까지 300°를 벤다")
+	check(back.hp == back.hp_max, "바로 뒤(빈 60°)는 안 맞는다")
+	check(far.hp == far.hp_max, "4.4m 밖은 안 맞는다")
+	check(float(w.player.skill_cd[&"skill_w"]) > 4.0, "못 쓰러뜨리면 재사용 대기 그대로")
+	# 약한 적을 쓰러뜨리면 재사용 대기가 바로 풀린다
+	var w2 := _world()
+	var p2 := w2.player.pos
+	var weak := _dummy(w2, p2 + Vector2(2.5, 0.0))
+	weak.hp = 1.0
+	weak.respawn = -1.0
+	var evs2 := _run(w2, _cmd(p2 + Vector2(6, 0), &"skill_w"), 1.1)
+	check(weak.state == Enemy.State.DEAD, "약한 적은 쓰러진다")
+	check(float(w2.player.skill_cd[&"skill_w"]) <= 0.01, "쓰러뜨리면 재사용 대기가 풀린다")
+	var reset := false
+	for e: Dictionary in evs2:
+		if e["kind"] == &"skill_strike" and bool(e.get("reset", false)):
+			reset = true
+	check(reset, "화면에 알리는 표시(reset)가 사건에 실린다")
+
+
+func test_e_cone_front_launches() -> void:
+	var w := _world()
+	var p := w.player.pos
+	var front := _dummy(w, p + Vector2(5.5, 1.0))
+	var side := _dummy(w, p + Vector2(1.0, 4.0))
 	var back := _dummy(w, p + Vector2(-3.0, 0))
 	var r0 := w.player.rune
-	var evs := _run(w, _cmd(p + Vector2(6, 0), &"skill_q"), 1.0)
-	check(_count(evs, &"skill_strike") == 1, "Q 한 번 = 판정 한 번")
-	check(front.hp < front.hp_max, "앞으로 뻗은 띠 안(5.5m 앞)의 적을 맞힌다")
-	check(side.hp == side.hp_max, "띠 옆(3m 비껴 선) 적은 안 맞는다")
+	var evs := _run(w, _cmd(p + Vector2(6, 0), &"skill_e"), 1.1)
+	check(_count(evs, &"skill_strike") == 1, "E 한 번 = 판정 한 번")
+	check(front.hp < front.hp_max, "앞 부채꼴(5.5m) 적을 맞힌다")
+	check(side.hp == side.hp_max, "옆(76°) 적은 안 맞는다")
 	check(back.hp == back.hp_max, "뒤의 적은 안 맞는다")
-	check(is_equal_approx(w.player.rune, r0 - 20.0), "룬빛 20을 쓴다")
-	evs = _run(w, _cmd(p + Vector2(6, 0), &"skill_q"), 1.0)
-	check(_count(evs, &"skill_strike") == 0, "재사용 대기(3초) 중엔 다시 안 나간다")
+	check(front.launch_t >= 0.0, "맞은 적은 띄워진다")
+	check(is_equal_approx(w.player.rune, r0 - 25.0), "룬빛 25를 쓴다")
+	evs = _run(w, _cmd(p + Vector2(6, 0), &"skill_e"), 1.0)
+	check(_count(evs, &"skill_strike") == 0, "재사용 대기 중엔 다시 안 나간다")
+
+
+func test_r_leap_lands_at_cursor_and_slams() -> void:
+	var w := _world()
+	var p := w.player.pos
+	var land := p + Vector2(5.0, 0)
+	var near := _dummy(w, land + Vector2(2.5, 0.5))
+	var far := _dummy(w, land + Vector2(0, 6.0))
+	var r0 := w.player.rune
+	var evs := _run(w, _cmd(land, &"skill_r"), 0.8)
+	check(w.player.pos.distance_to(land) < 0.5, "커서 자리에 내린다 (%.2fm)" % w.player.pos.distance_to(land))
+	check(near.hp < near.hp_max, "내린 자리 둘레를 친다")
+	check(far.hp == far.hp_max, "6m 밖은 안 맞는다")
+	check(_count(evs, &"skill_strike") == 1, "판정 한 번(내릴 때)")
+	check(w.player.rune > r0, "룬빛이 조금 찬다")
+	var w2 := _world()
+	var p2 := w2.player.pos
+	_run(w2, _cmd(p2 + Vector2(30, 0), &"skill_r"), 0.8)
+	check(w2.player.pos.distance_to(p2) < 7.6, "최대 7.5m까지만 뛴다")
+
+
+func test_ult_cleave_then_delayed_blast() -> void:
+	var w := _world()
+	var p := w.player.pos
+	w.player.rune = 100.0
+	var front := _dummy(w, p + Vector2(4.0, 0.5))
+	var blast_only := _dummy(w, p + Vector2(3.4, 3.6))   # 부채꼴(70°) 밖, 두 번째 폭발(앞 3.4m · 반지름 4.4) 안
+	var back := _dummy(w, p + Vector2(-4.0, 0))
+	var evs := _run(w, _cmd(p + Vector2(6, 0), &"ult"), 0.9)
+	check(front.hp < front.hp_max, "내려벤 부채꼴 안 적을 맞힌다")
+	check(blast_only.hp == blast_only.hp_max, "두 번째 폭발 전엔 옆 적이 멀쩡하다")
+	evs = _run(w, _cmd(p + Vector2(6, 0)), 0.7)
+	check(_count(evs, &"delayed_strike") == 1, "늦게 한 번 더 터진다")
+	for e in evs:
+		if e["kind"] == &"delayed_strike":
+			check(str(e.get("sub", "")) == "then", "늦은 판정 종류가 사건 이름에 덮이지 않는다(화면이 then 폭발을 그림)")
+	check(blast_only.hp < blast_only.hp_max, "두 번째 폭발이 둘레를 친다")
+	check(back.hp == back.hp_max, "뒤 4m 적은 안 맞는다")
+	check(w.player.skill_cd[&"ult"] > 10.0, "재사용 대기 12초")
 
 
 func test_skill_low_rune_fails() -> void:
@@ -61,63 +182,10 @@ func test_skill_low_rune_fails() -> void:
 	var p := w.player.pos
 	w.player.rune = 10.0
 	var evs := _run(w, _cmd(p + Vector2(3, 0), &"ult"), 1.2)
-	check(_count(evs, &"skill_strike") == 0, "룬빛 60이 없으면 룬 폭발이 안 나간다")
+	check(_count(evs, &"skill_strike") == 0, "룬빛 60이 없으면 룬 해방이 안 나간다")
 	check(w.player.skill_fail_n == 1 and w.player.skill_fail == &"ult", "못 쓴 것을 화면에 알린다")
 	check(is_equal_approx(w.player.rune, 10.0), "룬빛을 쓰지 않는다")
 	check(w.player.act == Player.Act.FREE, "멈칫하지 않고 그대로 움직일 수 있다")
-
-
-func test_skill_e_dashes_and_hits_path() -> void:
-	var w := _world()
-	var p := w.player.pos
-	var mid := _dummy(w, p + Vector2(3.5, 0.5))
-	var evs := _run(w, _cmd(p + Vector2(10, 0), &"skill_e"), 0.7)
-	var moved := w.player.pos.x - p.x
-	check(moved > 5.5 and moved < 7.6, "E는 약 7m 돌진한다 (%.2fm)" % moved)
-	check(mid.hp < mid.hp_max, "돌진해 지나온 길의 적을 벤다")
-	check(_count(evs, &"skill_strike") == 1, "판정 한 번")
-
-
-func test_skill_w_spins_twice_all_around() -> void:
-	var w := _world()
-	var p := w.player.pos
-	var back := _dummy(w, p + Vector2(-2.2, 0))
-	var evs := _run(w, _cmd(p + Vector2(3, 0), &"skill_w"), 1.0)
-	var n := 0
-	for e in evs:
-		if e["kind"] == &"hit" and e.get("skill", &"") == &"skill_w":
-			n += 1
-	check(n == 2, "회전베기는 두 번 맞힌다(%d)" % n)
-	check(back.hp < back.hp_max, "뒤에 선 적도 맞는다")
-
-
-func test_skill_r_buff_and_gain() -> void:
-	var w := _world()
-	var p := w.player.pos
-	var r0 := w.player.rune
-	_run(w, _cmd(p + Vector2(3, 0), &"skill_r"), 0.6)
-	check(w.player.buff_t > 7.0, "함성 강화가 8초 걸린다")
-	check(is_equal_approx(w.player.dmg_mul(), 1.3), "강화 중 공격력 ×1.3")
-	check(is_equal_approx(w.player.rune, minf(r0 + 30.0, w.player.rune_max)), "룬빛 30을 채운다")
-	_run(w, _cmd(p + Vector2(3, 0)), 8.0)
-	check(is_equal_approx(w.player.dmg_mul(), 1.0), "8초 뒤 강화가 풀린다")
-
-
-func test_ult_hits_all_around() -> void:
-	var w := _world()
-	var p := w.player.pos
-	w.player.rune = 100.0
-	var ds: Array[Enemy] = []
-	for k in 4:
-		ds.append(_dummy(w, p + Vector2.from_angle(float(k) * PI * 0.5) * 3.5))
-	var far := _dummy(w, p + Vector2(0, 8))
-	_run(w, _cmd(p + Vector2(3, 0), &"ult"), 1.2)
-	var all_hit := true
-	for d in ds:
-		all_hit = all_hit and d.hp < d.hp_max
-	check(all_hit, "둘레 3.5m 네 방향 적을 모두 맞힌다")
-	check(far.hp == far.hp_max, "8m 밖은 안 맞는다")
-	check(w.player.skill_cd[&"ult"] > 10.0, "재사용 대기 12초")
 
 
 func test_skill_cancels_attack_recovery() -> void:
@@ -128,5 +196,5 @@ func test_skill_cancels_attack_recovery() -> void:
 	c.attack_pressed = true
 	_run(w, c, 0.5)
 	check(w.player.act == Player.Act.ATTACK or w.player.act == Player.Act.FREE, "베는 중")
-	var evs := _run(w, _cmd(p + Vector2(3, 0), &"skill_w"), 0.8)
+	var evs := _run(w, _cmd(p + Vector2(3, 0), &"skill_e"), 0.8)
 	check(_count(evs, &"skill_strike") >= 1, "베기 뒤 바로 스킬로 이어진다")

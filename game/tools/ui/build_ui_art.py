@@ -512,12 +512,17 @@ ICONS = [
     ("flask", [("lorc/round-bottom-flask", 0.8, 0, 0, 0)], (0.9, 0.35, 0.2), "bone"),
     ("slash", [("lorc/quick-slash", 0.84, 0.1, 0.02, 0), ("lorc/broadsword", 0.56, -0.13, 0.1, 0)], (1.0, 0.62, 0.25), "bone"),
     ("move", [("lorc/boot-prints", 0.74, 0, 0, 0)], (0.75, 0.6, 0.42), "bone"),
-    ("skill_q", [("lorc/earth-crack", 0.86, 0, 0.02, 0)], (1.0, 0.45, 0.12), "ember"),
-    ("skill_w", [("lorc/spinning-sword", 0.86, 0, 0, 0)], (1.0, 0.6, 0.2), "ember"),
-    ("skill_e", [("lorc/piercing-sword", 0.86, 0, 0, 0)], (1.0, 0.66, 0.3), "ember"),
-    ("skill_r", [("delapouite/mighty-horn", 0.84, 0, 0, 0)], (1.0, 0.7, 0.32), "ember"),
-    ("ult", [("lorc/crowned-explosion", 0.9, 0, 0, 0)], (1.0, 0.82, 0.45), "gold"),
+    ("skill_q", [("lorc/spinning-sword", 0.86, 0, 0, 0)], (1.0, 0.6, 0.2), "ember"),        # 회오리(g1.3.53)
+    ("skill_w", [("lorc/saber-slash", 0.86, 0, 0, 0)], (1.0, 0.5, 0.16), "ember"),           # 처형 베기
+    ("skill_e", [("lorc/earth-crack", 0.86, 0, 0.02, 0)], (1.0, 0.45, 0.12), "ember"),       # 대지 가르기
+    ("skill_r", [("lorc/impact-point", 0.84, 0, 0, 0)], (1.0, 0.66, 0.3), "ember"),          # 도약 내려찍기
+    ("ult", [("lorc/rune-sword", 0.88, 0, 0, 0)], (1.0, 0.82, 0.45), "gold"),                # 룬 해방
     ("dash", [("lorc/sprint", 0.8, 0, 0, 0)], (0.85, 0.7, 0.5), "bone"),
+    # 자동 스킬(g1.3.54) — 검·룬 계열이라 금빛
+    ("auto_afterimage", [("lorc/blade-drag", 0.84, 0, 0, 0)], (1.0, 0.78, 0.4), "gold"),     # 잔영 베기
+    ("auto_blades", [("lorc/spinning-blades", 0.86, 0, 0, 0)], (1.0, 0.78, 0.4), "gold"),    # 룬 칼날
+    ("auto_wave", [("lorc/concentric-crescents", 0.84, 0, 0, 0)], (1.0, 0.78, 0.4), "gold"), # 검기 파동
+    ("auto_burst", [("lorc/shatter", 0.84, 0, 0, 0)], (1.0, 0.78, 0.4), "gold"),             # 룬 파열
 ]
 ICON_PX = 128
 RAMPS = {
@@ -556,7 +561,7 @@ def _silhouette(svg_path, n, scale, dx=0.0, dy=0.0, rot=0.0):
 
 def build_icons(icon_dir):
     N = 512
-    atlas = Image.new("RGBA", (ICON_PX * 3, ICON_PX * 3), (0, 0, 0, 0))
+    atlas = Image.new("RGBA", (ICON_PX * 3, ICON_PX * ((len(ICONS) + 2) // 3)), (0, 0, 0, 0))
     x, y = grid(N, N)
     cx = cy = N / 2
     for i, (kind, parts, glow_c, ramp) in enumerate(ICONS):

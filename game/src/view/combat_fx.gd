@@ -15,7 +15,9 @@ const SLASH_STYLE := [
 	[0.42, 14.0, 1.0, 1.05, 0.075, 0.2],   # 1타: 오른 어깨 위에서 왼쪽 아래로 비껴 베기(heavy_a)
 	[0.42, -16.0, -1.0, 1.0, 0.075, 0.2],  # 2타: 왼쪽 아래에서 오른쪽 위로 올려 베기(heavy_b)
 	[0.36, 4.0, 1.0, 0.95, 0.11, 0.26],    # 3타: 몸을 돌려 넓게 휩쓸기(heavy_c) + 땅 충격 고리
+	[0.3, -6.0, -1.0, 1.0, 0.09, 0.3],     # 처형 베기(W): 왼쪽에서 오른쪽으로 크게 300° 휩쓸기(g1.3.53) — 칼이 휘두르기 시작할 때(0.42초) 띄워 0.09초에 칼을 따라 돈다
 ]
+## 칸: [안쪽 반지름 비율, 기울기°, 방향(±1), 높이 m, 휩쓰는 초, 남는 초]
 const POOL_SLASH := 4
 const POOL_RING := 10   ## 스킬(대지 가르기 고리 줄·룬 폭발 겹고리)까지 넉넉히
 const POOL_SPARK := 8
@@ -162,7 +164,8 @@ func hide_warm() -> void:
 
 
 ## 칼 궤적: at = 주인공 발밑, dir = 휘두르는 쪽(땅 평면), combo = 타 번호, reach = 판정 거리(m), arc = 판정 각도(도).
-func slash(at: Vector3, dir: Vector2, combo: int, reach: float, arc: float) -> void:
+## tint를 주면(알파 > 0) 그 색으로(룬 해방·잔영 베기의 금빛).
+func slash(at: Vector3, dir: Vector2, combo: int, reach: float, arc: float, tint := Color(0, 0, 0, 0), tint_power := 1.9, body := 0.34) -> void:
 	var st: Array = SLASH_STYLE[clampi(combo, 0, SLASH_STYLE.size() - 1)]
 	var i := _take("slash", POOL_SLASH)
 	var mi := _slash[i]
@@ -177,7 +180,11 @@ func slash(at: Vector3, dir: Vector2, combo: int, reach: float, arc: float) -> v
 	_param(mi, &"head", 0.0)
 	_param(mi, &"fade", 1.0)
 	var mat := mi.material_override as ShaderMaterial
-	if combo >= 2:
+	mat.set_shader_parameter(&"body", body)
+	if tint.a > 0.0:
+		mat.set_shader_parameter(&"edge", tint)
+		mat.set_shader_parameter(&"power", tint_power)
+	elif combo >= 2:
 		mat.set_shader_parameter(&"edge", Color(1.0, 0.48, 0.16))
 		mat.set_shader_parameter(&"power", 1.9)
 	else:
@@ -251,13 +258,17 @@ func ash_burst(at: Vector3, height: float, scale_k: float) -> void:
 
 
 ## 피해 숫자. crit = 치명타(금빛·크게), to_player = 내가 맞은 피해(어두운 붉은 잿빛, 작게).
-func number(at: Vector3, value: float, crit: bool, to_player := false) -> void:
+## auto = 자동 스킬 숫자(작고 옅은 금빛 — 평타·스킬 숫자를 가리지 않게).
+func number(at: Vector3, value: float, crit: bool, to_player := false, auto := false) -> void:
 	var i := _take("num", POOL_NUM)
 	var l := _nums[i]
 	l.text = str(roundi(value))
 	if to_player:
 		l.modulate = Color(0.78, 0.4, 0.36)
 		_num_scale[i] = 0.8
+	elif auto:
+		l.modulate = Color(0.95, 0.8, 0.52, 0.85)
+		_num_scale[i] = 1.0 if crit else 0.7
 	elif crit:
 		l.modulate = Color(1.0, 0.76, 0.28)
 		_num_scale[i] = 1.45

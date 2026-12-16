@@ -83,6 +83,9 @@ var current := ""
 var grip: GripIK
 var stance: StanceIK
 var rig: MotionRig          ## 대검 열쇠 자세 동작(g1.3.50) — 켜져 있으면 StanceIK 대신
+var blade_glow := 0.0       ## 대검 룬 빛 더함(0~1, 열쇠 glow — 화면 연출이 읽어 칼 룬 재질을 밝힌다)
+var _rune_mat: BaseMaterial3D            ## 이 칼의 룬 글자 재질(사본)
+var _rune_e0 := 1.0
 var motion_name := ""       ## 지금 열쇠 자세 동작(없으면 "")
 var _rig_goal := 0.0
 var _rig_speed := 1.0
@@ -692,6 +695,19 @@ func _attach_gear() -> void:
 		att.add_child(piece)
 
 
+## 칼 룬 글자 재질을 이 칼만의 사본으로(룬 해방을 모을 때 이 칼만 달아오르게 — blade_glow).
+func _own_rune_mat() -> void:
+	for c: Node in weapon.find_children("*", "MeshInstance3D", true, false):
+		var mi := c as MeshInstance3D
+		for i in mi.mesh.get_surface_count():
+			var m := mi.mesh.surface_get_material(i) as BaseMaterial3D
+			if m != null and m.resource_name == "rune":
+				_rune_mat = m.duplicate() as BaseMaterial3D
+				_rune_e0 = _rune_mat.emission_energy_multiplier
+				mi.set_surface_override_material(i, _rune_mat)
+				return
+
+
 func _attach_sword() -> void:
 	# 손 뼈의 쉬는 자세에서 손가락 위치를 읽어 쥐는 방향을 계산한다(다른 체형에도 그대로 맞음).
 	var hand := skeleton.find_bone("hand_r")
@@ -708,6 +724,7 @@ func _attach_sword() -> void:
 	attach.bone_name = "hand_r"
 	skeleton.add_child(attach)
 	weapon = GREATSWORD.instantiate()
+	_own_rune_mat()
 	var b := Basis(width_dir, blade_dir, flat_dir)
 	weapon.transform = Transform3D(b, palm - blade_dir * 0.1)  # 손잡이 위쪽(날밑 가까이)을 쥔다
 	attach.add_child(weapon)
@@ -780,6 +797,14 @@ func play_motion(name: String, speed := 1.0, from := 0.0, blend := 0.08) -> void
 		rig.weight = 1.0
 
 
+## 지금 열쇠 자세 동작이 끝나기까지 남은 시간(초). 되풀이 동작·동작 없음 = 0.
+func motion_left() -> float:
+	if rig == null or rig.motion.is_empty() or motion_name == "" or bool(rig.motion["loop"]):
+		return 0.0
+	var keys: Array = rig.motion["keys"]
+	return maxf(float(keys[keys.size() - 1]["t"]) - rig.time, 0.0)
+
+
 ## 열쇠 자세를 내린다(가져온 동작으로 돌아감).
 func stop_motion(blend := 0.12) -> void:
 	_rig_goal = 0.0
@@ -800,8 +825,13 @@ func _tick_rig(delta: float) -> void:
 	var spin := 0.0
 	var lift := 0.0
 	if not rig.pose.is_empty():
-		spin = deg_to_rad(float(rig.pose["spin"])) * rig.weight
+		spin = deg_to_rad(float(rig.pose["spin"]) + float(rig.pose["spin_rate"]) * rig.time) * rig.weight
 		lift = float(rig.pose["lift"]) * rig.weight
+		blade_glow = float(rig.pose["glow"]) * rig.weight
+	else:
+		blade_glow = 0.0
+	if _rune_mat != null:
+		_rune_mat.emission_energy_multiplier = _rune_e0 * (1.0 + 2.6 * blade_glow)
 	_model.rotation.y = PI * 0.5 + spin
 	_model.position.y = lift
 

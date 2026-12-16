@@ -6,7 +6,8 @@ extends SkeletonModifier3D
 ##   골반: 위치·회전   등뼈 세 마디: 비틀기·숙이기·옆 기울기   목: 몸 비튼 만큼 되돌려 앞을 봄
 ##   다리: 발 자리(땅 위 x·z·들림·발끝 각)로 두 뼈 IK — 무릎은 발끝 쪽으로   오른손: 손잡이 자리·칼끝 자리·날 방향으로 두 뼈 IK
 ##   왼손: 뒤의 GripIK가 오른손 아래 손잡이를 쥔다(열쇠 two_hand로 떼기도 함)
-##   몸 전체: spin(제자리 돌기)·lift(뛰어오름)는 CharacterModel이 모델 노드에 준다(뼈가 아니라 몸째)
+##   몸 전체: spin(제자리 돌기)·lift(뛰어오름)는 CharacterModel이 모델 노드에 준다(뼈가 아니라 몸째).
+##   spin_rate(°/초) = 계속 도는 기술(회오리) — 되풀이 시간과 상관없이 쌓인다. glow(0~1) = 대검 룬 빛 세기(룬 해방 모으기)
 ## 좌표 = 뼈대 공간: 위 +Y, 앞 +Z, 캐릭터 왼쪽 +X. 각도는 도(°): 비틀기 + = 왼쪽으로, 숙이기 + = 앞으로, 옆 + = 오른쪽으로.
 ## follow(0~1) = 손잡이 목표를 가슴 움직임에 실을 비율(서기·달리기는 숨쉬기·들썩임을 따라감, 기술은 0 = 열쇠 그대로).
 ## weight로 가져온 동작과 섞는다(CharacterModel이 0.08~0.15초에 걸쳐 올리고 내림).
@@ -14,7 +15,7 @@ extends SkeletonModifier3D
 const SPINE_SHARE := [0.4, 0.33, 0.27]
 const ANKLE_H := 0.086           ## 발목 뼈 높이(쉬는 자세)
 const FIELDS_VEC := ["hips", "hips_rot", "spine", "grip", "tip", "edge", "elbow", "foot_l", "foot_r"]
-const FIELDS_NUM := ["spin", "lift", "two_hand", "follow", "legs", "head"]
+const FIELDS_NUM := ["spin", "lift", "two_hand", "follow", "legs", "head", "spin_rate", "glow"]
 
 var weight := 0.0
 var time := 0.0

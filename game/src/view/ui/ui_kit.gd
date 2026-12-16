@@ -20,7 +20,8 @@ const SERIF_PATH := "res://assets/fonts/NotoSerifKR-Bold.ttf"
 ## 그림 배율: 구운 그림은 화면 크기의 2배(build_ui_art.S)
 const ART_SCALE := 2.0
 ## 스킬 그림 묶음 순서(build_ui_art.ICONS와 같게) — 3×3, 한 칸 128px
-const ICON_ORDER := ["flask", "slash", "move", "skill_q", "skill_w", "skill_e", "skill_r", "ult", "dash"]
+const ICON_ORDER := ["flask", "slash", "move", "skill_q", "skill_w", "skill_e", "skill_r", "ult", "dash",
+	"auto_afterimage", "auto_blades", "auto_wave", "auto_burst"]   ## build_ui_art.ICONS 순서
 const ICON_PX := 128.0
 
 const BONE := Color(0.9, 0.84, 0.72)

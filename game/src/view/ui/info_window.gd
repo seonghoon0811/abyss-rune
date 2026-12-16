@@ -11,6 +11,7 @@ const PAD := 34.0
 const EQUIP_L := ["머리", "가슴", "장갑", "다리", "신발"]
 const EQUIP_R := ["목걸이", "반지", "반지"]
 const SKILL_ROWS := ["slash", "skill_q", "skill_w", "skill_e", "skill_r", "ult", "dash", "flask"]
+const AUTO_ROW := 42.0
 
 var world: World
 var bar: ActionBar
@@ -187,7 +188,8 @@ func _draw_bag() -> void:
 func _draw_skills() -> void:
 	var pl := world.player
 	var y := 96.0
-	var row_h := minf(66.0, (size.y - y - 20.0) / float(SKILL_ROWS.size()))
+	var auto_h := 30.0 + float(ActionBar.AUTO_KEYS.size()) * AUTO_ROW   # 아래 '자동 스킬' 묶음 자리
+	var row_h := minf(66.0, (size.y - y - 20.0 - auto_h) / float(SKILL_ROWS.size()))
 	var ic := minf(46.0, row_h - 12.0)
 	for kind: String in SKILL_ROWS:
 		var info := bar.tip_info(kind, pl)
@@ -212,3 +214,21 @@ func _draw_skills() -> void:
 			_text(Vector2(tx, y + 58.0), lines[0] + ("…" if lines.size() > 1 else ""), 12, Color(UiKit.BONE, 0.85))
 		draw_line(Vector2(PAD, y + row_h - 1.0), Vector2(W - PAD, y + row_h - 1.0), Color(0.36, 0.28, 0.18, 0.4), 1.0)
 		y += row_h
+	# 자동 스킬(g1.3.54): 누르지 않아도 늘 도는 검·룬 계열 4종 — 그림·이름·설명 첫 문장
+	UiKit.draw_title(self, W * 0.5, y + 20.0, "자동 스킬 · 늘 켜짐", 15, UiKit.BONE)
+	y += 30.0
+	for key: String in ActionBar.AUTO_KEYS:
+		var ai := bar.auto_tip_info(key)
+		if ai.is_empty():
+			continue
+		var ar := Rect2(PAD + 8.0, y + 5.0, 30.0, 30.0)
+		draw_rect(ar.grow(2.0), Color(0.02, 0.02, 0.02, 0.9))
+		draw_texture_rect_region(UiKit.ICONS, ar, UiKit.icon_region("auto_" + key))
+		draw_rect(ar.grow(2.0), UiKit.KEY_EDGE, false, 1.0)
+		var ax := ar.end.x + 14.0
+		_text(Vector2(ax, y + 18.0), str(ai["name"]), 15, UiKit.GOLD, UiKit.serif())
+		var first2 := str(ai["desc"]).get_slice(". ", 0).trim_suffix(".") + "."
+		var l2 := UiKit.wrap_words(first2, UiKit.SANS_R, 12, W - ax - PAD)
+		if l2.size() > 0:
+			_text(Vector2(ax, y + 35.0), l2[0] + ("…" if l2.size() > 1 else ""), 12, Color(UiKit.BONE, 0.85))
+		y += AUTO_ROW

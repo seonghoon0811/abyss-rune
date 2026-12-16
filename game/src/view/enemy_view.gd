@@ -22,6 +22,7 @@ const CRUMBLE_TIME := 1.1    ## 부서져 사라지는 시간
 const BAR_W := 0.9
 const SHOW_DIST := 42.0      ## 이보다 멀면 그리지도 동작을 돌리지도 않는다
 
+static var world_time := 0.0   ## 세계 시각(WorldView가 매 프레임 넣음 — 띄우기 포물선)
 var enemy: Enemy
 var model: CharacterModel
 var scale_k := 1.0
@@ -80,7 +81,7 @@ func render(alpha: float, delta: float, dist: float, cam_basis: Basis) -> void:
 	if not visible:
 		return
 	var p := e.interp_pos(alpha)
-	position = Vector3(p.x, 0.0, p.y)
+	position = Vector3(p.x, _launch_y(e), p.y)
 	if e.state != Enemy.State.DEAD:
 		rotation.y = -e.interp_facing(alpha)
 	_drive_anim(delta)
@@ -91,6 +92,17 @@ func render(alpha: float, delta: float, dist: float, cam_basis: Basis) -> void:
 	if not _petrified:
 		model.set_overlay(_flash, hover)
 	_update_bar(cam_basis, delta)
+
+
+## 띄우기(대지 가르기·룬 해방, g1.3.53): 맞은 순간부터 포물선으로 떴다 떨어진다(규칙의 묶임 시간 안).
+func _launch_y(e: Enemy) -> float:
+	if e.launch_t < 0.0 or e.launch_h <= 0.0:
+		return 0.0
+	var dur := 0.3 + sqrt(e.launch_h) * 0.32
+	var f := (world_time - e.launch_t) / dur
+	if f >= 1.0 or f < 0.0:
+		return 0.0
+	return e.launch_h * 4.0 * f * (1.0 - f)
 
 
 func on_hit(crit: bool, died: bool) -> void:

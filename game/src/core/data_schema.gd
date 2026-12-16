@@ -85,7 +85,16 @@ const BALANCE: Dictionary = {
 			"knock": "num:>=0",
 		}],
 	},
-	"skills": "dict:dict",   # 임시 스킬(g1.3.41) — 칸 이름은 Player._init이 기본값과 함께 읽는다
+	"skills": "dict:dict",   # 손 스킬(g1.3.53) — strikes 판정 목록은 test_skills.gd가 모양별로 확인
+	"auto": {                # 자동 스킬 4종(g1.3.54)
+		"afterimage": {"name": "str", "delay": "num:0..2", "mul_k": "num:>=0", "knock": "num:>=0", "desc": "str"},
+		"blades": {"name": "str", "count": "int:1..8", "radius": "num:0.5..6", "spin": "num:0..20", "on": "num:0..30",
+			"off": "num:0..30", "hit_r": "num:0.1..3", "mul": "num:>=0", "rehit": "num:0.05..5", "knock": "num:>=0", "desc": "str"},
+		"wave": {"name": "str", "period": "num:0.2..60", "seek": "num:1..30", "range": "num:1..40", "speed": "num:1..60",
+			"width": "num:0.2..10", "mul": "num:>=0", "knock": "num:>=0", "desc": "str"},
+		"burst": {"name": "str", "chance": "num:0..1", "delay": "num:0..2", "radius": "num:0.3..10", "mul": "num:>=0",
+			"knock": "num:>=0", "desc": "str"},
+	},
 	"enemies": "dict:dict",
 	"spawn": {
 		"min_gap": "num:1..200",
