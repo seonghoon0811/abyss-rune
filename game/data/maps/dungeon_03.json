@@ -1,0 +1,86 @@
+{
+ "_note": "지하 조리법. 모양은 DungeonGen이 판 시드로 짓는다 — build_maps.py로 만든 파일.",
+ "id": "dungeon_03",
+ "name": "가라앉은 룬 공방",
+ "kind": "dungeon",
+ "depth": "지하",
+ "about": "땅에 묻힌 고대 룬 공학 문명의 공방. 회로는 아직 살아 있고, 파수병은 주인이 사라진 줄 모른다.",
+ "generate": {
+  "cell": 32,
+  "jitter": 2.5,
+  "gap": 3.0,
+  "main_rooms": [
+   6,
+   7
+  ],
+  "branches": [
+   2,
+   3
+  ],
+  "loops": [
+   1,
+   2
+  ],
+  "room_r": [
+   10.0,
+   13.0
+  ],
+  "hall_r": 16.0,
+  "boss_r": 17.5,
+  "branch_r": [
+   7.0,
+   9.0
+  ],
+  "corridor_w": [
+   5.0,
+   6.4
+  ],
+  "rewards": [
+   "elite_chest",
+   "rune_altar",
+   "named"
+  ],
+  "reward_names": {
+   "elite_chest": "정예 무리 · 상자",
+   "rune_altar": "룬 제단",
+   "named": "네임드"
+  },
+  "look": "vault",
+  "faction": "vault",
+  "boss_name": "공방의 파수 거상",
+  "altar_name": "꺼지지 않는 룬 핵",
+  "names": {
+   "entry": "봉인 문 안 계단",
+   "rest": "꺼진 회로실",
+   "boss": "룬 핵 주조실",
+   "hall": "대도관 회랑",
+   "room": [
+    "룬 회로실",
+    "부서진 공방",
+    "결정 저장고",
+    "도관 통로",
+    "합금 주조실",
+    "관측실",
+    "봉인 회랑"
+   ],
+   "branch": [
+    "기록 보관실",
+    "설계실",
+    "무너진 실험실",
+    "파수병 정비실"
+   ]
+  },
+  "deeper": {
+   "to": "rift_01",
+   "name": "속삭이는 균열로 내려가는 틈"
+  },
+  "back": {
+   "to": "field_01",
+   "at": [
+    211.0,
+    -88.5
+   ],
+   "name": "지상으로"
+  }
+ }
+}

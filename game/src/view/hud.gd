@@ -10,6 +10,8 @@ var _fps := Label.new()
 var _banner_rule := TextureRect.new()
 var _zone_rule := TextureRect.new()
 var _banner := Label.new()
+var _about := Label.new()   ## 지도 이름 밑 한 줄(하강 단계 · 어떤 곳인지, g1.3.61 — 성훈 님 12-16 「어떤 지하인지 보여 주는 게」)
+var _about_t: float = 0.0
 var _banner_pri := 0
 var _zone := Label.new()   ## 작은 지도 아래 지금 구역 이름(늘 보임, g1.3.22 — 디아블로4·POE 지도 머리말)
 var _zone_flash: float = 0.0
@@ -65,6 +67,21 @@ func setup(version: String, _stage: String, world: World) -> void:
 	_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_banner.modulate.a = 0.0
 	add_child(_banner)
+	_about.anchor_left = 0.5
+	_about.anchor_right = 0.5
+	_about.offset_left = -460
+	_about.offset_right = 460
+	_about.offset_top = 150
+	_about.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_about.add_theme_font_override("font", UiKit.serif())
+	_about.add_theme_font_size_override("font_size", 19)
+	_about.add_theme_color_override("font_color", Color(0.82, 0.78, 0.7))
+	_about.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	_about.add_theme_constant_override("outline_size", 5)
+	_about.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_about.modulate.a = 0.0
+	add_child(_about)
 	_rule(_banner_rule, 420.0)
 	_banner_rule.anchor_left = 0.5
 	_banner_rule.anchor_right = 0.5
@@ -212,6 +229,11 @@ func on_events(list: Array[Dictionary]) -> void:
 				minimap.rebuild()
 				show_banner(str(e["name"]))
 				_set_zone(str(e["name"]))
+				var depth := str(e.get("depth", ""))
+				var about := str(e.get("about", ""))
+				if about != "":
+					_about.text = ("%s · %s" % [depth, about]) if depth != "" else about
+					_about_t = 5.0
 			&"level_up":
 				show_banner("레벨 %d" % int(e["level"]), 3)
 			&"zone_entered":
@@ -317,6 +339,9 @@ func tick(delta: float) -> void:
 		_banner_t -= delta
 		_banner.modulate.a = clampf(minf(_banner_t, 2.6 - _banner_t) * 2.5, 0.0, 1.0)
 		_banner_rule.modulate.a = _banner.modulate.a
+	if _about_t > 0.0:
+		_about_t -= delta
+		_about.modulate.a = clampf(minf(_about_t, 5.0 - _about_t) * 1.5, 0.0, 1.0)
 	_fps_time += delta
 	_fps_frames += 1
 	if delta > 0.0:

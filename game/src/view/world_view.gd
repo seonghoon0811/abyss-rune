@@ -204,9 +204,10 @@ func _on_swing(e: Dictionary) -> void:
 	var hits: Array = world.player.combo_hits
 	var h: Dictionary = hits[clampi(combo, 0, hits.size() - 1)]
 	var at := player_view.position
-	fx.slash(at, e["dir"], combo, float(h["range"]) + world.player.radius, float(h["arc"]))
+	# g1.3.60: 평타 바닥 초승달은 옅은 바람 결만(칼 궤적 4겹이 주인공 — 기준서 §3-6, 캡처에서 납작한 띠로 보였음)
+	fx.slash(at, e["dir"], combo, float(h["range"]) + world.player.radius, float(h["arc"]), Color(0, 0, 0, 0), 1.9, 0.2)
 	if combo >= hits.size() - 1:
-		fx.shock(at, float(h["range"]) + 0.3, 0.32)
+		skill_fx.swing_kick(at, e["dir"], float(h["range"]) + world.player.radius, int(e["hits"]) > 0)   # g1.3.60: 납작한 고리 대신 긁힌 호 + 흙먼지
 		_shake_req = maxf(_shake_req, 0.16 if int(e["hits"]) > 0 else 0.08)
 
 
@@ -254,6 +255,7 @@ func render(alpha: float) -> void:
 		map_view.tick_npcs(player_view.position)
 	if map_view != null:
 		map_view.tick_houses(player_view.position, 1.0 / 60.0)
+		map_view.tick_props(1.0 / 60.0)
 	# 가림 처리 기준점(가슴 높이): 벽·건물·나무 셰이더가 이 둘레를 디더로 옅게 한다(occlude.gdshaderinc)
 	RenderingServer.global_shader_parameter_set(&"player_pos", player_view.position + Vector3(0, 1.0, 0))
 	_time += 1.0 / 60.0
@@ -364,9 +366,21 @@ func focus_point() -> Vector3:
 func _add_lamp_light(l: OmniLight3D) -> void:
 	if l == null:
 		return
+	_fp_gain(l)
 	_lights.append(l)
 	_flicker.append(l)
 	_light_check = 0.0
+
+
+## 지도 불빛 하나에 Forward+ 세기 보정을 한 번만(Graphics.light_gain). 깜박이는 불은 기준 세기도 같이.
+func _fp_gain(l: OmniLight3D) -> void:
+	var g := Graphics.light_gain()
+	if g == 1.0 or l.has_meta("fp_gain"):
+		return
+	l.set_meta("fp_gain", true)
+	l.light_energy *= g
+	if l.has_meta("flicker"):
+		l.set_meta("flicker", float(l.get_meta("flicker")) * g)
 
 
 func _rebuild_map() -> void:
@@ -385,6 +399,7 @@ func _rebuild_map() -> void:
 	for l in _lights_all():
 		l.visible = false
 	for n in map_view.find_children("*", "OmniLight3D", true, false):
+		_fp_gain(n as OmniLight3D)
 		_lights.append(n as OmniLight3D)
 		if n.has_meta("flicker"):
 			_flicker.append(n as OmniLight3D)
@@ -395,8 +410,28 @@ func _rebuild_map() -> void:
 	_env.ambient_light_energy = 0.42 if not dungeon else 0.5
 	_env.fog_light_color = Color(0.03, 0.03, 0.04) if not dungeon else Color(0.015, 0.015, 0.02)
 	_env.fog_density = 0.01 if not dungeon else 0.012
+	# 지하 성격별 공기(g1.3.61): 광산 = 흙먼지 낀 따뜻한 어둠 · 룬 공방 = 차가운 청록 어둠 · 작은 심연 = 탁한 자줏빛(뒤틀린 룬 #9a5a86)
+	var amb := Color(0.52, 0.54, 0.6)
+	var vol := Color(1, 1, 1)
+	match world.map.theme:
+		"mine":
+			_env.fog_light_color = Color(0.03, 0.02, 0.012)
+			amb = Color(0.6, 0.52, 0.44)
+			vol = Color(1.0, 0.86, 0.7)
+		"vault":
+			_env.fog_light_color = Color(0.01, 0.022, 0.026)
+			amb = Color(0.44, 0.54, 0.58)
+			vol = Color(0.75, 0.95, 1.0)
+		"rift":
+			_env.fog_light_color = Color(0.03, 0.01, 0.03)
+			_env.fog_density = 0.016
+			amb = Color(0.56, 0.44, 0.6)
+			vol = Color(0.95, 0.7, 1.0)
+	_env.ambient_light_color = amb
+	_env.volumetric_fog_albedo = vol
+	Graphics.map_env(_env, dungeon)
 	_sky_light.light_energy = 0.5 if not dungeon else 0.25
-	_lantern.light_energy = 1.6 if not dungeon else 2.4
+	_lantern.light_energy = (1.6 if not dungeon else 2.4) * Graphics.light_gain()
 
 
 func _lights_all() -> Array[OmniLight3D]:
@@ -441,6 +476,7 @@ func _build_environment() -> void:
 	_env.fog_enabled = true
 	_env.fog_density = 0.006
 	_env.fog_light_color = Color(0.08, 0.08, 0.1)
+	Graphics.setup_env(_env)
 	var we := WorldEnvironment.new()
 	we.environment = _env
 	add_child(we)
@@ -449,6 +485,7 @@ func _build_environment() -> void:
 	_sky_light.rotation_degrees = Vector3(-62.0, -30.0, 0.0)
 	_sky_light.light_energy = 0.55
 	_sky_light.light_color = Color(0.7, 0.72, 0.8)
+	_sky_light.light_volumetric_fog_energy = Graphics.SKY_FOG_ENERGY
 	add_child(_sky_light)
 
 
@@ -476,6 +513,7 @@ func _add_lantern(parent: Node3D) -> void:
 	l.omni_range = 12.0
 	l.omni_attenuation = 1.2
 	l.shadow_enabled = false
+	l.light_volumetric_fog_energy = Graphics.LANTERN_FOG_ENERGY
 	parent.add_child(l)
 
 

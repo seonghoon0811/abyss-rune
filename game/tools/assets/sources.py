@@ -267,7 +267,13 @@ RUINS = {"ruin_wall_tall": 1600, "ruin_wall_half": 1600, "ruin_wall_low": 1200, 
          # 성문 앞 마당(g1.3.11)
          "rune_fountain": 1600,
          # 재로 굳은 시체(ash_kit.py, g1.3.39 — UAL1 마네킹 자세를 굳혀 다시 지음)
-         "ash_lying_a": 1700, "ash_lying_b": 1700, "ash_kneel": 1700, "ash_crawl": 1700, "ash_huddle": 1700}
+         "ash_lying_a": 1700, "ash_lying_b": 1700, "ash_kneel": 1700, "ash_crawl": 1700, "ash_huddle": 1700,
+         # 고대 룬 공학 유적·빛나는 자연(runetech_kit.py, g1.3.59 판타지 배경 시범)
+         "rt_shard": 3000, "rt_ring_gate": 2400, "rt_ring_inner": 1400, "rt_core": 600, "rt_vein": 1600,
+         "crystal_cluster_a": 400, "crystal_cluster_b": 300, "glow_shrooms": 1600,
+         # 세계 넓히기(world_kit.py, g1.3.61): 약탈자 감옥·광산·뒤틀린 땅·작은 심연 균열·봉인 금고·광맥
+         "cage": 2400, "mine_support": 900, "mine_cart": 1800, "mine_entrance": 4200,
+         "twist_spike": 900, "twist_spike_b": 1400, "rift_crack": 3600, "vault_door": 3200, "ore_vein": 1400}
 
 # 바닥·벽 질감(1k): 게임 안 이름 → (저장소, 폴더)
 TEXTURES = {

@@ -345,7 +345,21 @@ static func _realize(raw: Dictionary, g: Dictionary, rooms: Array, rng: RandomNu
 	markers.append({"id": "rest", "type": "rest", "at": _v(rest.center - into_boss * 3.0), "name": "보스방 앞 쉼터"})
 	markers.append({"id": "boss_gate", "type": "gate", "at": _v(boss.center - into_boss * (boss.r + 1.0)), "w": 5, "name": "보스방 문"})
 	markers.append({"id": "boss", "type": "reward", "reward": "boss", "at": _v(boss.center), "name": "보스"})
-	landmarks.append({"id": "boss_altar", "look": "altar", "at": _v(boss.center + into_boss * (boss.r - 4.0)), "r": 2.5, "h": 2.0, "name": "심연 제단"})
+	landmarks.append({"id": "boss_altar", "look": "altar", "at": _v(boss.center + into_boss * (boss.r - 4.0)), "r": 2.5, "h": 2.0,
+		"name": str(g.get("altar_name", "심연 제단"))})
+	# 더 아래로(g1.3.61, 세계관 v0.7 「지상 → 여러 지하 → 여러 작은 심연 → 대심연」): 보스방 안쪽 깊은 곳에 아래로 이어지는 균열.
+	# deeper = {to, name}이면 들어가는 출구, sealed = 이름만 있으면 봉인된 하강로(대심연 — 아직 못 감, 화면이 보여 주기만)
+	var deeper: Dictionary = g.get("deeper", {})
+	if not deeper.is_empty():
+		var side := into_boss.orthogonal()
+		var at_d := boss.center + into_boss * (boss.r * 0.35) + side * (boss.r * 0.55)
+		if str(deeper.get("to", "")) != "":
+			markers.append({"id": "deeper", "type": "exit", "to": str(deeper["to"]), "at": _v(at_d), "r": 2.0,
+				"look": "descent", "name": str(deeper.get("name", "아래로"))})
+		landmarks.append({"id": "descent", "look": str(deeper.get("look", "rift_crack")), "at": _v(at_d), "r": 2.4, "h": 0.4,
+			"solid": false, "sealed": str(deeper.get("to", "")) == "", "name": str(deeper.get("name", "아래로"))})
+	# 돌아가기: 내려온 계단 발치에 위로 나가는 출구(back = {to, at(도착 자리), name})
+	var back: Dictionary = g.get("back", {})
 	var n_branch := 0
 	var n_room := 0
 	for i in rooms.size():
@@ -388,10 +402,15 @@ static func _realize(raw: Dictionary, g: Dictionary, rooms: Array, rng: RandomNu
 		landmarks.append({"id": "arrival_stair", "look": "crypt_stair", "at": _v(c), "r": 2.1, "h": 4.0,
 			"yaw": snappedf(rad_to_deg(atan2(-d.x, -d.y)), 0.1)})
 		spawn = c - d * 3.3
+		if not back.is_empty():
+			markers.append({"id": "back", "type": "exit", "to": str(back.get("to", "field_01")), "at": _v(c - d * 1.2),
+				"r": 1.4, "arrive": back.get("at", []), "look": "stair", "name": str(back.get("name", "위로"))})
 		break
 	return {
 		"_note": "DungeonGen이 조리법(generate)과 시드로 만든 지도",
 		"id": str(raw.get("id", "")), "name": str(raw.get("name", "")), "kind": "dungeon",
+		"theme": look, "faction": str(g.get("faction", "")), "boss_name": str(g.get("boss_name", "")),
+		"depth": str(raw.get("depth", "")), "about": str(raw.get("about", "")),
 		"spawn": _v(spawn),
 		"areas": areas, "blocks": blocks, "landmarks": landmarks, "markers": markers, "zones": zones, "props": props,
 		"_gen": {"attempt": attempt, "rooms": rooms.size(), "loops": _count_loops(rooms), "branches": n_branch,

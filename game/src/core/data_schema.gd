@@ -125,6 +125,11 @@ const MAP: Dictionary = {
 	"id": "str",
 	"name": "str",
 	"kind": "str",
+	"theme": "str",       # g1.3.61: 던전 성격(crypt·mine·vault·rift) · 들판은 field
+	"faction": "str",     # 기본 적 집단(비면 구역 순서 규칙)
+	"boss_name": "str",
+	"depth": "str",       # 지상 · 지하 · 작은 심연 · 대심연
+	"about": "str",       # 이 지도가 어떤 곳인지 한 줄
 	"spawn": "vec2",
 	"areas": "list:dict",
 	"blocks": "list:dict",

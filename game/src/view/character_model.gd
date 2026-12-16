@@ -267,14 +267,18 @@ func add_rune_crown(twisted: bool) -> void:
 static var _beast_shard_mesh: ArrayMesh
 
 
-func add_beast_shards() -> void:
+static var _beast_shard_twist: ArrayMesh
+
+
+## twisted = 작은 심연의 뒤틀린 짐승(g1.3.61): 같은 자리에 뒤틀린 룬(탁한 자주 #9a5a86, 아트 규칙 0-4) 결정이 더 크게 돋음.
+func add_beast_shards(twisted := false) -> void:
 	var b := skeleton.find_bone("spine_2")
 	var head := skeleton.find_bone("head")
 	var hips := skeleton.find_bone("hips")
 	if b < 0 or head < 0 or hips < 0:
 		return
 	var rest := skeleton.get_bone_global_rest(b)
-	if _beast_shard_mesh == null:
+	if (_beast_shard_twist if twisted else _beast_shard_mesh) == null:
 		var span := skeleton.get_bone_global_rest(head).origin - skeleton.get_bone_global_rest(hips).origin
 		var body := span.length()
 		var fwd := Vector3(span.x, 0.0, span.z).normalized()
@@ -284,13 +288,17 @@ func add_beast_shards() -> void:
 				[0.34, 0.3, 0.12, 0.028]]:
 			var at: Vector3 = rest.origin + fwd * body * float(k[0]) + Vector3.UP * body * 0.1 + side * body * 0.04 * float(k[1])
 			var dir: Vector3 = Vector3.UP + side * float(k[1]) - fwd * 0.55
-			list.append([at, dir.normalized(), body * float(k[2]), body * float(k[3])])
-		_beast_shard_mesh = _build_crystals(rest.affine_inverse(), list, Color(1.0, 0.42, 0.16), 0.8)
+			var grow := 1.7 if twisted else 1.0
+			list.append([at, dir.normalized(), body * float(k[2]) * grow, body * float(k[3]) * grow])
+		if twisted:
+			_beast_shard_twist = _build_crystals(rest.affine_inverse(), list, Color(0.6, 0.35, 0.53), 0.95)
+		else:
+			_beast_shard_mesh = _build_crystals(rest.affine_inverse(), list, Color(1.0, 0.42, 0.16), 0.8)
 	var att := BoneAttachment3D.new()
 	att.bone_name = "spine_2"
 	skeleton.add_child(att)
 	var mi := MeshInstance3D.new()
-	mi.mesh = _beast_shard_mesh
+	mi.mesh = _beast_shard_twist if twisted else _beast_shard_mesh
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	att.add_child(mi)
 	_beast_eyes(skeleton.find_bone("head"))
@@ -332,18 +340,24 @@ func _beast_eyes(head: int) -> void:
 		att.add_child(e)
 
 
-func add_rune_crystals() -> void:
+static var _crystal_twist: ArrayMesh
+
+
+## twisted = 뒤틀린 룬 결정(자주, g1.3.61 — 작은 심연의 거구·결정에 먹힌 자).
+func add_rune_crystals(twisted := false) -> void:
 	var bone := skeleton.find_bone("spine_03")
 	if bone < 0:
 		return
 	var rest := skeleton.get_bone_global_rest(bone)
 	if _crystal_mesh == null:
 		_crystal_mesh = _build_crystals(rest.affine_inverse())
+	if twisted and _crystal_twist == null:
+		_crystal_twist = _build_crystals(rest.affine_inverse(), CRYSTALS, Color(0.6, 0.35, 0.53), 0.9)
 	var att := BoneAttachment3D.new()
 	att.bone_name = "spine_03"
 	skeleton.add_child(att)
 	var mi := MeshInstance3D.new()
-	mi.mesh = _crystal_mesh
+	mi.mesh = _crystal_twist if twisted else _crystal_mesh
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	att.add_child(mi)
 
@@ -922,3 +936,45 @@ func locomote(speed: float, armed: bool) -> void:
 		play("run_heavy", 0.15, clampf(speed / STRIDE["run_heavy"], 0.55, 1.3))
 	else:
 		play("sprint", 0.15, clampf(speed / STRIDE["sprint"], 0.8, 1.3))
+
+
+## 몸 색 곱(g1.3.61 — 적 집단마다 몸빛: 광부 먼지·노예 잿빛·뒤틀린 자주). 같은 색끼리 재질 사본을 같이 쓴다.
+static var _tinted: Dictionary = {}
+
+
+func tint_body(c: Color) -> void:
+	if c == Color.WHITE:
+		return
+	for n: Node in _model.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		for i in mi.mesh.get_surface_count():
+			var m := mi.get_active_material(i) as StandardMaterial3D
+			if m == null:
+				continue
+			var key := "%d|%s" % [m.get_instance_id(), c.to_html()]
+			if not _tinted.has(key):
+				var d := m.duplicate() as StandardMaterial3D
+				d.albedo_color = Color(m.albedo_color.r * c.r, m.albedo_color.g * c.g, m.albedo_color.b * c.b, m.albedo_color.a)
+				_tinted[key] = d
+			mi.set_surface_override_material(i, _tinted[key])
+
+
+## 사람 적(룬 약탈자·노예상, g1.3.61)의 한손 무기: 대검을 0.6배로 줄여 손에 쥔 칼(자세 IK·열쇠 동작 없이 손 뼈에만 붙음).
+func hold_blade(scale_k := 0.6) -> void:
+	var hand := skeleton.find_bone("hand_r")
+	if hand < 0:
+		return
+	var inv := skeleton.get_bone_global_rest(hand).affine_inverse()
+	var p_index := inv * skeleton.get_bone_global_rest(skeleton.find_bone("index_01_r")).origin
+	var p_pinky := inv * skeleton.get_bone_global_rest(skeleton.find_bone("pinky_01_r")).origin
+	var p_middle := inv * skeleton.get_bone_global_rest(skeleton.find_bone("middle_01_r")).origin
+	var blade_dir := (p_index - p_pinky).normalized()
+	var finger := p_middle.normalized()
+	var width_dir := (finger - blade_dir * finger.dot(blade_dir)).normalized()
+	var flat_dir := width_dir.cross(blade_dir).normalized()
+	var att := BoneAttachment3D.new()
+	att.bone_name = "hand_r"
+	skeleton.add_child(att)
+	var w := GREATSWORD.instantiate() as Node3D
+	w.transform = Transform3D(Basis(width_dir, blade_dir, flat_dir).scaled(Vector3.ONE * scale_k), p_middle * 0.62 - blade_dir * 0.06)
+	att.add_child(w)

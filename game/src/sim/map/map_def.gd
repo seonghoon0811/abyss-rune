@@ -7,6 +7,11 @@ extends RefCounted
 var id: String = ""
 var name: String = ""
 var kind: String = "field"   ## field | dungeon (화면 분위기)
+var theme: String = ""        ## 던전 성격(g1.3.61): crypt 묘소 · mine 광산 · vault 룬 공방 · rift 작은 심연(화면 꾸밈·빛·안개)
+var faction: String = ""      ## 기본 적 집단(Spawner): beasts · husks · raiders · miners · vault · rift (구역의 faction이 앞섬)
+var boss_name: String = ""    ## 보스 이름(비면 기본)
+var depth: String = ""        ## 하강 단계 표시: 지상 · 지하 · 작은 심연 · 대심연
+var about: String = ""        ## 이 지하가 어떤 곳인지 한 줄(들어갈 때 화면에 띄움 — 성훈 님 12-16 「어떤 지하인지 보여 주는 게」)
 var spawn: Vector2
 var areas: Array[MapShape] = []
 var blocks: Array[MapShape] = []
@@ -27,6 +32,11 @@ static func parse(d: Dictionary) -> MapDef:
 	m.id = str(d.get("id", ""))
 	m.name = str(d.get("name", m.id))
 	m.kind = str(d.get("kind", "field"))
+	m.theme = str(d.get("theme", ""))
+	m.faction = str(d.get("faction", ""))
+	m.boss_name = str(d.get("boss_name", ""))
+	m.depth = str(d.get("depth", ""))
+	m.about = str(d.get("about", ""))
 	var w := "map %s" % m.id
 	m.spawn = MapShape._vec(d.get("spawn"), w + ".spawn", m.errors)
 

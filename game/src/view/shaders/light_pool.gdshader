@@ -6,7 +6,10 @@ render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabl
 
 uniform vec3 tint : source_color = vec3(1.0, 0.62, 0.3);
 uniform vec3 tint_twisted : source_color = vec3(0.62, 0.36, 0.55);   // INSTANCE_CUSTOM.b = 1 → 뒤틀린 룬 빛(심연 제단)
+uniform vec3 tint_teal : source_color = vec3(0.3, 0.9, 0.82);   // INSTANCE_CUSTOM.b = 2 → 자연 발광(룬 광맥·결정, g1.3.61)
 uniform float strength = 0.32;
+
+#include "res://src/view/shaders/add_space.gdshaderinc"
 
 varying float v_phase;
 varying float v_gain;
@@ -24,5 +27,6 @@ void fragment() {
 	float fall = 1.0 - smoothstep(0.0, 1.0, d);
 	fall *= fall;
 	float flick = 0.9 + 0.06 * sin(TIME * 7.0 + v_phase) + 0.04 * sin(TIME * 17.0 + v_phase * 1.7);
-	ALBEDO = mix(tint, tint_twisted, v_kind) * fall * strength * v_gain * flick;
+	vec3 col = v_kind < 0.5 ? tint : (v_kind < 1.5 ? tint_twisted : tint_teal);
+	ALBEDO = add_space_lit(col * fall * strength * v_gain * flick);
 }

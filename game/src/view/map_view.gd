@@ -12,7 +12,7 @@ extends Node3D
 ## look → 바닥 높이. 겹치는 바닥끼리 깜빡이지 않게 층을 나눈다.
 const LOOKS := {
 	"grass": 0.00, "farm": 0.004, "stone": 0.012, "ash": 0.002, "trail": 0.02, "road": 0.03, "crypt": 0.0,
-	"yard": 0.001,
+	"yard": 0.001, "glowmoss": 0.001, "dig": 0.003, "mine": 0.0, "vault": 0.0, "rift": 0.0,
 }
 const DIST_CELL := 2.0          ## 가장자리 거리장 칸 크기(m)
 const DIST_MAX := 18.0          ## 이 거리까지 꾸민다
@@ -96,8 +96,7 @@ func build(m: MapDef, grid: NavGrid) -> void:
 		_build_props()
 		_build_scatter()
 		if map.kind == "dungeon":
-			_build_crypt_edges()
-			_build_crypt_floor()
+			_build_theme_dressing()
 	_build_landmarks()
 	_build_markers()
 	_build_pools()
@@ -449,7 +448,7 @@ func _build_edges() -> void:
 		while x < box.end.x:
 			var p := Vector2(x + _vr.randf_range(-0.4, 0.4), y + _vr.randf_range(-0.4, 0.4))
 			var d := _dist_at(p)
-			if d > 0.2 and d < 2.6 and not _in_areas(p):
+			if d > 0.2 and d < 2.6 and not _in_areas(p) and not _in_abyss(p, 0.0):
 				_edge_band(p, d, _style_at(p), _occludes(p, 6.0))
 			x += step
 		y += step
@@ -461,10 +460,20 @@ func _build_edges() -> void:
 		while x < box.end.x:
 			var p := Vector2(x + _vr.randf_range(-0.9, 0.9), y + _vr.randf_range(-0.9, 0.9))
 			var d := _dist_at(p)
-			if d >= 2.6 and d <= DIST_MAX:
+			if d >= 2.6 and d <= DIST_MAX and not _in_abyss(p, 3.5):
 				_outer_piece(p, d, _style_at(p))
 			x += step
 		y += step
+
+
+## 대심연 전망(abyss_edge 표식) 구덩이 위·둘레 margin 안인가 — 바깥 숲·바위가 구덩이를 덮지 않게(g1.3.62).
+func _in_abyss(p: Vector2, margin: float) -> bool:
+	for lm in map.landmarks:
+		if str(lm.get("look", "")) == "abyss_edge":
+			var at := Vector2(float(lm["at"][0]), float(lm["at"][1]))
+			if p.distance_to(at) < float(lm.get("r", 15.0)) + margin:
+				return true
+	return false
 
 
 func _edge_band(p: Vector2, d: float, style: String, low: bool) -> void:
@@ -664,7 +673,16 @@ func _build_dungeon_shell() -> void:
 		add_child(mi)
 	var wall := MeshInstance3D.new()
 	wall.mesh = cm.wall_mesh(cam_dir, WALL_TALL, WALL_LOW, WALL_THICK, hash(map.id))
-	wall.material_override = kit.wall("stone", Color(0.55, 0.56, 0.6))
+	# 지하 성격별 벽(g1.3.61): 묘소 = 쌓은 돌 · 광산 = 갈색 바위 · 룬 공방 = 이음매 없는 검은 석재(아트 규칙 0-7) · 작은 심연 = 자줏빛 바위
+	match map.theme:
+		"mine":
+			wall.material_override = kit.wall("rock", Color(0.62, 0.5, 0.38))
+		"vault":
+			wall.material_override = kit.wall("floor", Color(0.2, 0.2, 0.23))
+		"rift":
+			wall.material_override = kit.wall("rock", Color(0.42, 0.3, 0.44))
+		_:
+			wall.material_override = kit.wall("stone", Color(0.55, 0.56, 0.6))
 	add_child(wall)
 
 
@@ -691,10 +709,14 @@ func _block_node(b: MapShape) -> Node3D:
 			return _model_node(model, b.center, b.r * 2.2, h, _vr.randf_range(0, TAU), -0.1)
 		"bones":
 			if map.kind == "dungeon":
+				if _theme_block(b, "bones"):
+					return null
 				_grave_group(b.center, b.r)
 				return null
 			return _model_node("rock_grey", b.center, b.r * 2.0, h * 0.8, _vr.randf_range(0, TAU), -0.05)
 		"pillar":
+			if map.kind == "dungeon" and _theme_block(b, "pillar"):
+				return null
 			if map.kind == "dungeon":
 				# 묘역(g1.3.2): 부러진 돌기둥 + 쓰러진 토막(무너진 묘역 컨셉) — 막힌 원 안에 들어가게
 				if b.r <= 1.6:
@@ -725,6 +747,8 @@ func _block_node(b: MapShape) -> Node3D:
 		"prop", "marker":
 			return null   # 소품 자리(_build_props가 그림) · 표식 자리(쉼터 모닥불 — _build_markers가 그림)
 		"coffin":
+			if map.kind == "dungeon" and _theme_block(b, "coffin"):
+				return null
 			if map.kind == "dungeon":
 				var csize := b.rmax - b.rmin
 				_place_batch("sarcophagus", (b.rmin + b.rmax) * 0.5, maxf(csize.x, csize.y) * 0.95, -1.0,
@@ -838,6 +862,292 @@ func _build_crypt_edges() -> void:
 				yaw = along + (0.0 if _vr.randf() < 0.5 else PI) + _vr.randf_range(-0.3, 0.3)   # 벽을 따라 누움
 			_place_batch(m, q, -1.0, kit.aabb(m).size.y, yaw, -0.02)
 			_pools.append(Vector4(q.x, q.y, 1.5, 0.4))
+
+
+## 지하 성격별 꾸밈(g1.3.61, 세계관 v0.7 「지상 → 여러 지하 → 여러 작은 심연 → 대심연」 · 성훈 님 12-16 15:09
+## 「이 지하가 어떤 지하인지 보여 주는 게」 · 12-17 02:15 「예배당 같은 지하 하나만 두지 말고」).
+## 묘소 = 무너진 묘역(벽 밑 흙더미·묘비·바닥 묘석, g1.3.2~5) · 광산 = 버팀목 틀·광차·드러난 청록 룬 광맥·광부 등 ·
+## 룬 공방 = 이음매 없는 검은 석재 + 금빛 회로 도관·청록 결정·떠 있는 룬 핵(아트 규칙 0-7) ·
+## 작은 심연 = 뒤틀린 자줏빛 결정 가시·벌어진 균열·떠 있는 결정 조각(아트 규칙 0-4).
+## 참고작은 가져오지 않고 맞춘다(세계 구조 개편안 v1 3장): 디아블로4의 '던전마다 그 땅의 사연' → 지상 입구의 사연이 지하 꾸밈으로,
+## 라스트 에포크의 '구역마다 하나의 성격' → 지하 하나에 재질·빛 색 하나.
+func _build_theme_dressing() -> void:
+	match map.theme:
+		"mine", "vault", "rift":
+			pass
+		_:
+			_build_crypt_edges()
+			_build_crypt_floor()
+			return
+	var cands := _wall_cands(1.5)
+	for c: Array in cands:
+		var p: Vector2 = c[0]
+		var n_out: Vector2 = c[1]
+		if _near_marker(p, 5.0) or _near_landmark(p, 4.0):
+			continue
+		if not _claim("theme_edge", p, 3.4):
+			continue
+		var cam_side := n_out.dot(cam_dir) > 0.35
+		var inward := -n_out
+		var face_yaw := atan2(inward.x, inward.y)
+		var along := face_yaw + PI * 0.5
+		var roll := _vr.randf()
+		if cam_side:
+			# 카메라 쪽(낮은 벽): 낮은 것만
+			if roll < 0.5:
+				_place_batch("dirt_heap", p + n_out * 0.6, 0.0, _vr.randf_range(0.6, 0.85), along + _vr.randf_range(-0.3, 0.3), -0.12)
+			elif roll < 0.8:
+				var low: String = {"mine": "rubble_a", "vault": "rubble_b", "rift": "twist_spike_b"}[map.theme]
+				_place_sunk(low, p + n_out * 0.3, _vr.randf_range(0.7, 0.9), along)
+			continue
+		match map.theme:
+			"mine":
+				_mine_edge(p, n_out, inward, face_yaw, along, roll)
+			"vault":
+				_vault_edge(p, n_out, inward, face_yaw, along, roll)
+			"rift":
+				_rift_edge(p, n_out, inward, face_yaw, along, roll)
+	_theme_floor()
+
+
+## 벽 밑 후보: 걷는 곳 가장자리(바깥이 1.6m 안에 있는 칸)를 step 간격으로 훑어 [자리, 바깥 방향] — 섞어서 돌려준다.
+func _wall_cands(step: float) -> Array[Array]:
+	var cands: Array[Array] = []
+	var dirs: Array[Vector2] = []
+	for k in 12:
+		dirs.append(Vector2.from_angle(TAU * k / 12.0))
+	var box := map.bounds
+	var y := box.position.y
+	while y < box.end.y:
+		var x := box.position.x
+		while x < box.end.x:
+			var p := Vector2(x, y)
+			if _in_areas(p):
+				var out := Vector2.ZERO
+				for d in dirs:
+					if not _in_areas(p + d * 1.6):
+						out += d
+				if out.length_squared() > 0.01:
+					cands.append([p, out.normalized()])
+			x += step
+		y += step
+	for i in range(cands.size() - 1, 0, -1):
+		var j := _vr.randi() % (i + 1)
+		var t: Array = cands[i]
+		cands[i] = cands[j]
+		cands[j] = t
+	return cands
+
+
+## 땅속까지 지은 조각(WORLD_SUNK)을 묶음으로: 모델 원점(땅)을 땅에 맞추고 크기 배율 k.
+func _place_sunk(model: String, p: Vector2, k: float, yaw: float) -> void:
+	var bb := kit.aabb(model)
+	var sunk := model in WORLD_SUNK or model in RUNETECH_SUNK
+	_place_batch(model, p, maxf(bb.size.x, bb.size.z) * k, bb.size.y * k, yaw, bb.position.y * k if sunk else -0.03)
+
+
+## 광산 벽: 갱도 버팀목 틀(벽을 따라) · 드러난 청록 룬 광맥 · 광차 · 짐 · 흙더미 · 광부 등(호박빛 웅덩이) · 재가 된 광부.
+func _mine_edge(p: Vector2, n_out: Vector2, inward: Vector2, face_yaw: float, along: float, roll: float) -> void:
+	if roll < 0.36:
+		_place_batch("mine_support", p + n_out * 0.15, 0.0, _vr.randf_range(3.1, 3.6), face_yaw + _vr.randf_range(-0.08, 0.08), -0.02)
+		if _vr.randf() < 0.55:
+			var lp := p + inward * 0.5
+			_place_batch("lantern", lp + inward.orthogonal() * 1.4, 0.0, 0.45, 0.0, -0.01)
+			_pools.append(Vector4(lp.x, lp.y, 3.0, 1.0))
+	elif roll < 0.44:
+		_place_sunk("ore_vein", p + n_out * 0.25, _vr.randf_range(0.9, 1.3), face_yaw + _vr.randf_range(-0.4, 0.4))
+		_pools.append(Vector4(p.x + inward.x * 0.6, p.y + inward.y * 0.6, 2.4, 100.8))
+	elif roll < 0.56:
+		_place_batch("mine_cart", p + inward * 0.7, 0.0, 1.19, along + _vr.randf_range(-0.2, 0.2), -0.02)
+	elif roll < 0.68:
+		_place_batch("crate", p + inward * 0.3, 0.9, -1.0, _vr.randf_range(0, TAU), 0.0)
+		_place_batch("barrel", p + inward * 0.4 + inward.orthogonal() * 1.0, 0.7, -1.0, 0.0, 0.0)
+	elif roll < 0.86:
+		_place_batch("dirt_heap", p + n_out * 0.5, 0.0, _vr.randf_range(1.0, 1.5), along + _vr.randf_range(-0.3, 0.3), -0.12)
+		_place_batch("rubble_b", p + inward * 0.4, 0.0, _vr.randf_range(0.7, 1.0), along, -0.05)
+	else:
+		var m: String = ["ash_huddle", "ash_kneel", "ash_lying_b"][_vr.randi() % 3]
+		_place_batch(m, p + n_out * 0.2, -1.0, kit.aabb(m).size.y, face_yaw + _vr.randf_range(-0.35, 0.35), -0.02)
+		_pools.append(Vector4(p.x, p.y, 1.5, 0.4))
+
+
+## 룬 공방 벽: 금빛 회로 도관(벽을 따라 눕힘) · 청록 결정 · 부서진 룬 기둥(룬 공학 조각) · 룬 비석 · 무너진 덩어리.
+func _vault_edge(p: Vector2, n_out: Vector2, inward: Vector2, face_yaw: float, along: float, roll: float) -> void:
+	if roll < 0.26:
+		# 벽을 따라 끊긴 고대 도관(돌 수로 + 꺼져 가는 호박빛 홈) — 줄무늬 합금관(rt_vein)은 어둠 속에서 흰 띠로 튀어 빼냄
+		_place_batch("conduit_frag", p + inward * 0.5, _vr.randf_range(2.6, 3.4), -1.0, along + _vr.randf_range(-0.1, 0.1), -0.03)
+		_pools.append(Vector4(p.x + inward.x * 0.8, p.y + inward.y * 0.8, 3.0, 0.8))
+	elif roll < 0.44:
+		var cm: String = "crystal_cluster_a" if _vr.randf() < 0.5 else "crystal_cluster_b"
+		_place_batch(cm, p + n_out * 0.1, 0.0, _vr.randf_range(1.1, 2.0), _vr.randf_range(0, TAU), -0.05)
+		_pools.append(Vector4(p.x + inward.x * 0.5, p.y + inward.y * 0.5, 2.6, 101.0))
+	elif roll < 0.56:
+		# 부서진 룬 기둥: 거대 구조물 조각을 작게(땅에 박혀 비스듬히)
+		_place_sunk("rt_shard", p + n_out * 0.3, _vr.randf_range(0.28, 0.38), face_yaw + _vr.randf_range(-0.5, 0.5))
+		_pools.append(Vector4(p.x, p.y, 2.0, 0.7))
+	elif roll < 0.68:
+		_place_batch("rune_stone", p + inward * 0.3, 0.0, _vr.randf_range(1.6, 2.2), face_yaw, -0.05)
+	elif roll < 0.88:
+		_place_batch("wall_slump", p + n_out * 0.15, _vr.randf_range(2.6, 3.2), -1.0, face_yaw + _vr.randf_range(-0.25, 0.25), -0.05)
+	else:
+		var m: String = ["ash_huddle", "ash_lying_a"][_vr.randi() % 2]
+		_place_batch(m, p + n_out * 0.2, -1.0, kit.aabb(m).size.y, face_yaw + _vr.randf_range(-0.35, 0.35), -0.02)
+		_pools.append(Vector4(p.x, p.y, 1.5, 0.4))
+
+
+## 작은 심연 벽: 뒤틀린 결정 가시(크고 작게, 자줏빛 웅덩이) · 벽에 벌어진 균열 · 아직 살아 있는 빛 버섯(드물게) · 무너진 흙.
+func _rift_edge(p: Vector2, n_out: Vector2, inward: Vector2, face_yaw: float, along: float, roll: float) -> void:
+	if roll < 0.34:
+		_place_sunk("twist_spike", p + n_out * 0.2, _vr.randf_range(0.9, 1.6), _vr.randf_range(0, TAU))
+		_pools.append(Vector4(p.x + inward.x * 0.5, p.y + inward.y * 0.5, 2.8, -1.0))
+	elif roll < 0.52:
+		for k in 2:
+			_place_sunk("twist_spike_b", p + inward * 0.4 + inward.orthogonal() * (float(k) - 0.5) * 1.3, _vr.randf_range(0.8, 1.3),
+				_vr.randf_range(0, TAU))
+		_pools.append(Vector4(p.x, p.y, 2.0, -0.8))
+	elif roll < 0.62:
+		_place_sunk("rift_crack", p + inward * 0.6, _vr.randf_range(0.45, 0.6), along + _vr.randf_range(-0.2, 0.2))
+		_pools.append(Vector4(p.x + inward.x * 0.6, p.y + inward.y * 0.6, 3.0, -1.1))
+	elif roll < 0.7:
+		_place_batch("glow_shrooms", p + inward * 0.3, 0.0, _vr.randf_range(0.5, 0.8), _vr.randf_range(0, TAU), -0.02)
+		_pools.append(Vector4(p.x, p.y, 1.8, 100.6))
+	elif roll < 0.9:
+		_place_batch("dirt_heap", p + n_out * 0.5, 0.0, _vr.randf_range(1.0, 1.4), along + _vr.randf_range(-0.3, 0.3), -0.12)
+	else:
+		var m: String = ["ash_crawl", "ash_kneel", "ash_lying_b"][_vr.randi() % 3]
+		_place_batch(m, p + n_out * 0.2, -1.0, kit.aabb(m).size.y, face_yaw + _vr.randf_range(-0.35, 0.35), -0.02)
+		_pools.append(Vector4(p.x, p.y, 1.6, -0.5))
+
+
+## 지하 성격별 바닥: 방 안쪽(벽에서 3.6m 안, 표식·랜드마크와 떨어진 곳) 몇 자리에
+## 광산 = 떨어진 광석 무더기 + 호박빛 등 웅덩이 · 룬 공방 = 금빛 회로 웅덩이 고리 + 떠 있는 룬 핵(방마다 하나, 천천히 돎) ·
+## 작은 심연 = 바닥 균열의 자줏빛 + 떠 있는 결정 조각(천천히 돎). 밟고 지나가는 높이·허공이라 길 찾기·전투 공간은 그대로.
+func _theme_floor() -> void:
+	var spots: Array[Vector2] = []
+	var box := map.bounds
+	var y := box.position.y
+	while y < box.end.y:
+		var x := box.position.x
+		while x < box.end.x:
+			var p := Vector2(x, y)
+			if nav.walkable(p) and nav.walkable(p + Vector2(3, 0)) and nav.walkable(p - Vector2(3, 0)) \
+					and nav.walkable(p + Vector2(0, 3)) and nav.walkable(p - Vector2(0, 3)):
+				spots.append(p)
+			x += 3.0
+		y += 3.0
+	for i in range(spots.size() - 1, 0, -1):
+		var j := _vr.randi() % (i + 1)
+		var t := spots[i]
+		spots[i] = spots[j]
+		spots[j] = t
+	var floaters := 0
+	for p in spots:
+		if _near_marker(p, 7.0) or _near_landmark(p, 6.0) or not _claim("theme_floor", p, 9.0):
+			continue
+		match map.theme:
+			"mine":
+				_place_batch("rubble_a", p, 0.0, _vr.randf_range(0.35, 0.5), _vr.randf_range(0, TAU), -0.05)
+				_pools.append(Vector4(p.x, p.y, 3.4, 0.55))
+			"vault":
+				for k in 4:
+					var q := p + Vector2.from_angle(TAU * k / 4.0 + 0.4) * 2.2
+					_pools.append(Vector4(q.x, q.y, 1.4, 0.7))
+				if floaters < 6:
+					floaters += 1
+					var core := kit.instance("rt_core")
+					core.position = Vector3(p.x, 3.0, p.y)
+					core.scale = Vector3.ONE * 0.8
+					add_child(core)
+					_spin.append([core, 1, _vr.randf() * TAU, 3.0])
+					add_child(_motes(Vector3(p.x, 2.6, p.y), 1.8, 6, RUNE_GOLD))
+					_pools.append(Vector4(p.x, p.y, 3.2, 0.9))
+			"rift":
+				_pools.append(Vector4(p.x, p.y, 3.6, -1.0))
+				if floaters < 8:
+					floaters += 1
+					var sh := kit.instance("twist_spike_b")
+					var hy := _vr.randf_range(2.6, 3.6)
+					sh.position = Vector3(p.x, hy, p.y)
+					sh.rotation = Vector3(_vr.randf_range(-0.6, 0.6), _vr.randf() * TAU, _vr.randf_range(2.4, 3.6))
+					sh.scale = Vector3.ONE * _vr.randf_range(0.7, 1.1)
+					add_child(sh)
+					_spin.append([sh, 1, _vr.randf() * TAU, hy])
+					add_child(_motes(Vector3(p.x, 1.2, p.y), 2.0, 6, TWIST))
+
+
+## 기둥·관·뼈 자리(던전 생성기 막힘)를 지하 성격에 맞춰 그린다. 다룬 것이면 true(묘역은 false → 묘역 그림).
+func _theme_block(b: MapShape, kind: String) -> bool:
+	match map.theme:
+		"mine":
+			match kind:
+				"pillar":
+					# 남겨 둔 바위 기둥(갱도를 받치려 파지 않고 둔 덩어리) + 버팀목
+					var big := b.r > 1.6
+					_place_batch("boulder_big" if big else ["rock_dark_a", "rock_dark_b"][_vr.randi() % 2], b.center, b.r * 2.3,
+						-1.0, _vr.randf_range(0, TAU), -0.15)
+					if big:
+						for k in 3:
+							var a := TAU * k / 3.0 + _vr.randf_range(-0.3, 0.3)
+							var q := b.center + Vector2.from_angle(a) * (b.r + 0.6)
+							_place_batch("mine_support", q, 0.0, 3.3, -a + PI * 0.5, -0.02)
+					elif _vr.randf() < 0.5:
+						_place_sunk("ore_vein", b.center + Vector2.from_angle(_vr.randf() * TAU) * b.r, 0.9, _vr.randf() * TAU)
+						_pools.append(Vector4(b.center.x, b.center.y, b.r + 1.6, 100.6))
+				"coffin":
+					var cs := b.rmax - b.rmin
+					_place_batch("mine_cart", (b.rmin + b.rmax) * 0.5, maxf(cs.x, cs.y) * 0.9, -1.0,
+						PI * 0.5 if cs.x >= cs.y else 0.0, -0.02)
+				_:
+					_place_batch("rubble_b", b.center, b.r * 2.2, -1.0, _vr.randf_range(0, TAU), -0.05)
+					_place_sunk("ore_vein", b.center, b.r * 0.6, _vr.randf() * TAU)
+					_pools.append(Vector4(b.center.x, b.center.y, b.r + 1.4, 100.7))
+			return true
+		"vault":
+			match kind:
+				"pillar":
+					_place_sunk("rt_shard", b.center, b.r * 0.3, _vr.randf_range(0, TAU))
+					_pools.append(Vector4(b.center.x, b.center.y, b.r + 2.2, 0.9))
+				"coffin":
+					# 룬 판(바닥에 누운 검은 석판 둘 — 새긴 룬이 희미하게 빛남)
+					var cs2 := b.rmax - b.rmin
+					var mid := (b.rmin + b.rmax) * 0.5
+					var ax := Vector2(1, 0) if cs2.x >= cs2.y else Vector2(0, 1)
+					for k in 2:
+						_place_batch("rune_stone", mid + ax * (float(k) - 0.5) * maxf(cs2.x, cs2.y) * 0.45, 0.0, 1.5,
+							atan2(ax.x, ax.y) + _vr.randf_range(-0.2, 0.2), -0.05)
+					_pools.append(Vector4(mid.x, mid.y, 2.6, 0.8))
+				_:
+					_place_batch("crystal_cluster_a", b.center, b.r * 1.8, -1.0, _vr.randf_range(0, TAU), -0.05)
+					_pools.append(Vector4(b.center.x, b.center.y, b.r + 1.8, 101.0))
+			return true
+		"rift":
+			match kind:
+				"pillar":
+					_place_sunk("twist_spike", b.center, b.r * (1.6 if b.r > 1.6 else 1.3), _vr.randf_range(0, TAU))
+					_pools.append(Vector4(b.center.x, b.center.y, b.r + 2.4, -1.2))
+				"coffin":
+					var mid2 := (b.rmin + b.rmax) * 0.5
+					var cs3 := b.rmax - b.rmin
+					_place_sunk("rift_crack", mid2, maxf(cs3.x, cs3.y) / 7.3, 0.0 if cs3.x >= cs3.y else PI * 0.5)
+					_pools.append(Vector4(mid2.x, mid2.y, 3.0, -1.2))
+				_:
+					for k in 2:
+						_place_sunk("twist_spike_b", b.center + Vector2.from_angle(TAU * k / 2.0 + _vr.randf()) * b.r * 0.4,
+							_vr.randf_range(0.9, 1.3), _vr.randf() * TAU)
+					_pools.append(Vector4(b.center.x, b.center.y, b.r + 1.2, -0.8))
+			return true
+	return false
+
+
+## 봉인: 균열 위에 눕혀 띄운 금빛 룬 고리(룬 공학 고리 문의 안쪽 고리)가 천천히 돈다 — "고대인이 막아 둔 길".
+func _seal_ring(root: Node3D, height: float, k: float) -> void:
+	var ring := kit.instance("rt_ring_inner")
+	ring.position = Vector3(0, height, 0)
+	ring.rotation.x = -PI * 0.5
+	ring.scale = Vector3.ONE * k
+	root.add_child(ring)
+	_spin.append([ring, 0, 0.0, height])
+	_light(root, Vector3(0, height + 0.4, 0), RUNE_GOLD, 0.9, 6.0, false)
 
 
 ## 표식(입구·출구·쉼터·보스 자리) 둘레는 비워 둔다.
@@ -1125,7 +1435,7 @@ func _build_roads() -> void:
 
 ## 땅 꾸밈(g1.2.0): 마른 풀 포기·작은 돌을 바닥 look별 밀도로 흩뿌린다(잡음으로 무리 지게). 묶음·그림자 없음.
 ## 풀은 걷는 곳 가장자리(벽·바위 밑)에 더 많다 — 발길이 안 닿는 곳. 야영지 마당·길 가운데는 거의 없다.
-const SCATTER := {"grass": 0.85, "farm": 0.45, "ash": 0.4, "stone": 0.25, "trail": 0.18, "road": 0.08, "yard": 0.12}
+const SCATTER := {"grass": 0.85, "farm": 0.45, "ash": 0.4, "stone": 0.25, "trail": 0.18, "road": 0.08, "yard": 0.12, "glowmoss": 0.7, "dig": 0.15}
 
 func _build_scatter() -> void:
 	if map.kind != "field" or not scatter:
@@ -1152,6 +1462,21 @@ func _build_scatter() -> void:
 			var chance := float(SCATTER.get(look, 0.2)) * clampf(noise.get_noise_2dv(p) * 1.4 + 0.55, 0.0, 1.0)
 			chance = clampf(chance + edge * 0.35, 0.0, 0.95)
 			var r := _vr.randf()
+			if look == "glowmoss" and r < 0.07 and _claim("glow_scatter", p, 3.0):
+				# 빛 결정 숲 바닥(g1.3.62, 아트 규칙 0-6 「룬이 스며든 자연 = 스스로 빛남」): 작은 빛 버섯·결정이 듬성듬성 +
+				# 그 밑 청록 웅덩이(불빛 수는 그대로). 12m마다 떠다니는 빛 홀씨
+				if _vr.randf() < 0.6:
+					_place_batch("glow_shrooms", p, 0.0, _vr.randf_range(0.3, 0.55), _vr.randf_range(0, TAU), -0.02, false)
+					_pools.append(Vector4(p.x, p.y, 1.5, 100.55))
+				else:
+					_place_batch("crystal_cluster_b", p, 0.0, _vr.randf_range(0.45, 0.85), _vr.randf_range(0, TAU), -0.04, false)
+					_pools.append(Vector4(p.x, p.y, 1.7, 100.65))
+				if _claim("glow_motes", p, 12.0):
+					add_child(_motes(Vector3(p.x, 1.2, p.y), 4.0, 10, RUNE_TEAL))
+				continue
+			if look == "dig" and r < 0.05 and _claim("dig_scatter", p, 4.0):
+				_place_batch("rubble_a", p, 0.0, _vr.randf_range(0.3, 0.5), _vr.randf_range(0, TAU), -0.05, false)
+				continue
 			if r < chance:
 				var tall := look in ["grass", "farm"] and _vr.randf() < 0.6
 				var m := "grass_tuft" if tall else "grass_short"
@@ -1182,6 +1507,17 @@ const ROADSIDE := ["cart_wreck", "cairn", "traveler_pack", "wayside_shrine", "ba
 		"firewood", "hide_rack", "cauldron", "sacks",
 		"ash_lying_a", "ash_lying_b", "ash_kneel", "ash_crawl", "ash_huddle"]   # g1.3.39 재로 굳은 시체(ash_kit.py)
 const ASH := ["ash_lying_a", "ash_lying_b", "ash_kneel", "ash_crawl", "ash_huddle"]
+## 고대 룬 공학 유적·빛나는 자연(g1.3.59 판타지 배경 시범, tools/assets/runetech_kit.py — 아트 규칙 0-6·0-7).
+## 성훈 님 12-16 18:02 「디아블로2에 중세 느낌만」 → 사람이 지은 중세 폐허 밑에서 고대 문명이 땅을 뚫고 나오고, 룬이 스며든 결정·버섯이 빛난다.
+const RUNETECH_SUNK := ["rt_shard", "rt_ring_gate"]
+## 세계 넓히기 조각(g1.3.61, tools/assets/world_kit.py) 중 땅속까지 지은 것: 원점 = 땅
+const WORLD_SUNK := ["rift_crack", "vault_door", "mine_entrance", "ore_vein", "twist_spike", "twist_spike_b"]
+const TWIST := Color(0.72, 0.4, 0.66)   ## 뒤틀린 룬 빛(#9a5a86 계열 — 빛이라 조금 밝게)
+const ABYSS_SHADER: Shader = preload("res://src/view/shaders/abyss_pit.gdshader")
+const RUNE_GOLD := Color(1.0, 0.74, 0.4)
+const RUNE_TEAL := Color(0.3, 0.92, 0.84)   ## 자연 발광(청록) — 적 공격 적색과 겹치지 않음
+var _spin: Array = []   ## [노드, 종류(0 고리 = 앞축 회전 · 1 떠 있는 핵 = 위아래 + 세로축 회전), 위상, 기본 높이]
+var _spin_t := 0.0
 
 ## 소품(지도 데이터 props): 폐허 조각·석상·룬 비석·도관 파편·등불 기둥·통·상자.
 ## 키 큰 것은 따로 놓는 노드(그림자·가림 처리), 잔해 같은 낮은 것은 묶음.
@@ -1215,6 +1551,8 @@ func _build_props() -> void:
 				_pools.append(Vector4(at.x, at.y, 1.5, 0.4))   # 재 껍질 금 사이 꺼져 가는 불씨(불빛 없이 웅덩이만)
 			continue
 		var n := _model_node(model, at, w, -1.0 if w > 0.0 else kit.aabb(model).size.y, yaw, 0.0)
+		if model in RUNETECH_SUNK or model in WORLD_SUNK:
+			n.position.y = 0.0   # 땅속까지 지은 조각(룬 공학 유적): 모델 원점 = 땅(밑면을 땅에 올리면 묻힌 부분이 드러난다)
 		add_child(n)
 		if model in SHADOW_PROXY:
 			_shadow_proxy(n, model)
@@ -1278,7 +1616,10 @@ func _build_pools() -> void:
 	for i in _pools.size():
 		var v := _pools[i]
 		mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3(v.z, 1, v.z)), Vector3(v.x, 0.05, v.y)))
-		mm.set_instance_custom_data(i, Color(_vr.randf(), absf(v.w), 1.0 if v.w < 0.0 else 0.0, 0))
+		# 세기 w: 음수 = 뒤틀린 자주, 100 이상 = 청록(자연 발광, w - 100), 나머지 = 호박빛
+		var kind := 1.0 if v.w < 0.0 else (2.0 if v.w >= 100.0 else 0.0)
+		var gain := absf(v.w) if kind < 2.0 else v.w - 100.0
+		mm.set_instance_custom_data(i, Color(_vr.randf(), gain, kind, 0))
 	var mat := ShaderMaterial.new()
 	mat.shader = POOL_SHADER
 	var mi := MultiMeshInstance3D.new()
@@ -1439,10 +1780,129 @@ func _prop_light(model: String, pr: Dictionary, at: Vector2, yaw: float) -> void
 		root.add_child(_flame(Vector3(-1.15, 0.88, -0.95), 0.3, 0.35))
 		root.add_child(_embers(Vector3(-1.15, 1.1, -0.95), 0.18, 8, 1.4))
 		_light(root, Vector3(-1.15, 1.4, -0.2), Color(1.0, 0.45, 0.15), 1.5, 7.0, true)
+	elif model == "rt_ring_gate":
+		# 룬 고리 문: 안쪽 합금 고리가 천천히 돌고(룬 글자 금빛), 가운데에 룬 핵이 떠서 돈다. 금빛 불빛 하나(그림자 없음)
+		var inner := kit.instance("rt_ring_inner")
+		inner.position = Vector3(0, 3.35, 0)
+		root.add_child(inner)
+		_spin.append([inner, 0, 0.0, 3.35])
+		var core := kit.instance("rt_core")
+		core.position = Vector3(0, 3.35, 0)
+		core.scale = Vector3.ONE * 0.9
+		root.add_child(core)
+		_spin.append([core, 1, 0.7, 3.35])
+		_light(root, Vector3(0, 3.35, 0.6), RUNE_GOLD, 1.5, 10.0, false)
+		root.add_child(_motes(Vector3(0, 2.6, 0), 2.6, 10, RUNE_GOLD))
+		_pools.append(Vector4(at.x, at.y, 4.5, 0.9))
+	elif model == "rt_shard":
+		_pools.append(Vector4(at.x, at.y, 3.6, 0.7))   # 밑동 회로 홈 빛이 흙에 번짐(불빛 없이)
+	elif model in ["crystal_cluster_a", "crystal_cluster_b"]:
+		var big := model == "crystal_cluster_a"
+		_light(root, Vector3(0, 1.3 if big else 0.8, 0), RUNE_TEAL, 0.9 if big else 0.55, 6.5 if big else 4.5, false)
+		root.add_child(_motes(Vector3(0, 1.0, 0), 1.6 if big else 1.0, 8 if big else 5, RUNE_TEAL))
+	elif model == "glow_shrooms":
+		_light(root, Vector3(0, 0.7, 0), RUNE_TEAL, 0.45, 4.0, false)
+		root.add_child(_motes(Vector3(0, 0.6, 0), 1.4, 7, RUNE_TEAL))
+	elif model == "rift_crack":
+		# 땅에 벌어진 작은 균열(g1.3.62): 아래에서 스며 오르는 자줏빛 + 떠오르는 빛 홀씨. 봉인됐으면 위에 금빛 룬 고리가 떠서 돈다
+		_light(root, Vector3(0, 0.6, 0), TWIST, 1.3, 8.0, false)
+		root.add_child(_motes(Vector3(0, 0.4, 0), 2.6, 14, TWIST))
+		_pools.append(Vector4(at.x, at.y, 5.0, -1.2))
+		if bool(pr.get("sealed", false)):
+			_seal_ring(root, 2.3, 0.75)
+	elif model in ["twist_spike", "twist_spike_b"]:
+		_pools.append(Vector4(at.x, at.y, 2.2 if model == "twist_spike" else 1.5, -0.8))
+	elif model == "ore_vein":
+		_pools.append(Vector4(at.x, at.y, 2.2, 100.7))
+	elif model == "vault_door":
+		# 봉인 문(룬 공방 입구): 문 구멍(어둠)에 세로로 선 금빛 룬 고리가 천천히 돌며 막고 있다 — 검은 판으로만 읽히던 것(g1.3.62)
+		# 문틀은 모델에서 뒤로 14° 기울었다(world_kit.make_vault_door) — 고리도 같은 기울기, 구멍 가운데(높이 약 2.25m) 바로 앞
+		var seal := kit.instance("rt_ring_inner")
+		seal.position = Vector3(0, 2.25, 0.05)
+		seal.rotation = Vector3(-deg_to_rad(14.0), 0, 0)
+		seal.scale = Vector3.ONE * 0.78
+		var sp := Node3D.new()
+		sp.rotation.y = yaw
+		sp.add_child(seal)
+		root.add_child(sp)
+		_spin.append([seal, 0, 0.0, 2.25])
+		root.add_child(_motes(Basis(Vector3.UP, yaw) * Vector3(0, 1.4, 1.0), 2.0, 10, RUNE_GOLD))
+		_light(root, Basis(Vector3.UP, yaw) * Vector3(0, 2.2, 1.6), RUNE_GOLD, 1.6, 9.0, false)
+		var fw := Vector2(sin(yaw), cos(yaw))
+		_pools.append(Vector4(at.x + fw.x * 2.4, at.y + fw.y * 2.4, 3.6, 0.9))
+	elif model == "mine_entrance":
+		# 무너진 광산 입구: 문틀에 걸린 광부 등(호박빛) — 안쪽은 어둠
+		var rot := Basis(Vector3.UP, yaw)
+		_light(root, rot * Vector3(1.6, 2.4, 2.6), Color(1.0, 0.6, 0.3), 1.4, 9.0, true)
+		var fw2 := Vector2(sin(yaw), cos(yaw))
+		_pools.append(Vector4(at.x + fw2.x * 3.4, at.y + fw2.y * 3.4, 3.4, 0.9))
 	if root.get_child_count() > 0:
 		add_child(root)
 	else:
 		root.free()
+
+
+## 룬 공학 유적의 도는 고리·떠 있는 핵(g1.3.59). WorldView.render가 매 프레임 부른다.
+func tick_props(delta: float) -> void:
+	if _spin.is_empty():
+		return
+	_spin_t += delta
+	for s: Array in _spin:
+		var n := s[0] as Node3D
+		if int(s[1]) == 0:
+			n.rotation.z += delta * 0.22
+		else:
+			var ph := float(s[2])
+			n.position.y = float(s[3]) + sin(_spin_t * 1.1 + ph) * 0.12
+			n.rotation.y += delta * 0.6
+
+
+## 떠다니는 빛 홀씨(룬이 스며든 자연 — 결정·버섯·고리 문 둘레): 천천히 떠오르며 흔들리는 작은 빛 점.
+static var _mote_mats: Dictionary = {}
+
+func _motes(at: Vector3, r: float, amount: int, col: Color) -> CPUParticles3D:
+	var key := col.to_html()
+	if not _mote_mats.has(key):
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		m.vertex_color_use_as_albedo = true
+		m.albedo_texture = _soft_dot()
+		var q := QuadMesh.new()
+		q.size = Vector2(0.09, 0.09)
+		q.material = m
+		var g := Gradient.new()
+		g.set_color(0, Color(col.r, col.g, col.b, 0.0))
+		g.set_color(1, Color(col.r, col.g, col.b, 0.0))
+		g.add_point(0.25, Color(col.r, col.g, col.b, 0.9))
+		g.add_point(0.75, Color(col.r, col.g, col.b, 0.6))
+		_mote_mats[key] = [q, g]
+	var pair: Array = _mote_mats[key]
+	var p := CPUParticles3D.new()
+	p.position = at
+	p.amount = amount
+	p.lifetime = 5.0
+	p.preprocess = 5.0
+	p.randomness = 0.8
+	p.lifetime_randomness = 0.4
+	p.mesh = pair[0]
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	p.emission_sphere_radius = r
+	p.direction = Vector3.UP
+	p.spread = 60.0
+	p.initial_velocity_min = 0.08
+	p.initial_velocity_max = 0.3
+	p.gravity = Vector3(0, 0.05, 0)
+	p.damping_min = 0.0
+	p.damping_max = 0.1
+	p.scale_amount_min = 0.5
+	p.scale_amount_max = 1.3
+	p.color_ramp = pair[1]
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.visibility_aabb = AABB(Vector3(-r - 1, -1, -r - 1), Vector3(r * 2 + 2, r + 4, r * 2 + 2))
+	return p
 
 
 ## 귀환 등불 밝히기(규칙의 lamp_lit 소식 또는 지도를 다시 볼 때). 새로 만든 빛을 돌려준다(이미 켜졌으면 null).
@@ -1519,6 +1979,23 @@ func _build_landmarks() -> void:
 				_light(root, rot_s * Vector3(0, 2.3, 2.6), Color(1.0, 0.6, 0.3), 1.5, 9.0, false)
 				var fw := Vector2(sin(yaw_s), cos(yaw_s))
 				_pools.append(Vector4(at.x + fw.x * 2.9, at.y + fw.y * 2.9, 3.0, 1.0))
+			"rift_crack", "descent":
+				# 더 아래로 내려가는 균열(g1.3.61, 보스방 안쪽): 벌어진 땅 + 자줏빛 + 떠오르는 빛 홀씨. 봉인(대심연 — 아직 못 감)이면
+				# 위에 금빛 룬 고리가 떠서 돌고, 둘레에 봉인 말뚝 넷
+				var crack := _model_node("rift_crack", Vector2.ZERO, -1.0, kit.aabb("rift_crack").size.y, deg_to_rad(_vr.randf_range(0, 180)), 0.0)
+				crack.position.y = 0.0
+				root.add_child(crack)
+				_light(root, Vector3(0, 0.8, 0), TWIST, 1.6, 10.0, false)
+				root.add_child(_motes(Vector3(0, 0.5, 0), 2.8, 16, TWIST))
+				_pools.append(Vector4(at.x, at.y, 5.5, -1.3))
+				if bool(lm.get("sealed", false)):
+					_seal_ring(root, 2.4, 0.85)
+					for k in 4:
+						var a := TAU * (float(k) + 0.5) / 4.0
+						var wp := _model_node("ward_post", Vector2.from_angle(a) * 4.2, -1.0, 1.9, -a + PI * 0.5, -0.02)
+						root.add_child(wp)
+			"abyss_edge":
+				_build_abyss(root, at, float(lm.get("r", 15.0)))
 			"tower":
 				# 무너진 감시탑(속이 빈 원통 벽, 북동쪽이 크게 터짐 — ruins_kit.make_tower)
 				var r := float(lm.get("r", 3.0))
@@ -1600,6 +2077,57 @@ func _build_landmarks() -> void:
 				_light(root, Vector3(0, h + 1.2, 0), Color(0.62, 0.38, 0.56), 1.4, 12.0, false)
 
 
+## 대심연 가장자리(g1.3.62, 세계관 v0.7 「태양이 떨어져 고대 왕국 대륙이 지층째 무너진 대심연 · 곧장 내려갈 수 없다」):
+## 동쪽 끝 전망 자리 너머로 땅이 끝나고, 소용돌이치는 자줏빛 어둠으로 꺼지는 거대한 구덩이를 내려다본다.
+## 구덩이 원판(abyss_pit 셰이더) + 가장자리를 따라 무너지는 바위·뒤틀린 결정 가시 + 허공에 뜬 고대 구조물 조각·바위(천천히 돎) +
+## 아래에서 올라오는 자줏빛 빛 홀씨 + 끊어진 고대 다리(전망 자리 쪽). 디아블로4·라스트 에포크의 '갈 수 없는 곳을 보여 주는 전망'을
+## 우리 세계관에 맞춰 — 다음 목표(대심연)를 지상에서 처음 눈으로 본다.
+func _build_abyss(root: Node3D, at: Vector2, r: float) -> void:
+	var disc := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(r * 2.0, r * 2.0)
+	disc.mesh = pm
+	var mat := ShaderMaterial.new()
+	mat.shader = ABYSS_SHADER
+	mat.set_shader_parameter("noise_tex", load("res://assets/fx/trail_noise.png") as Texture2D)
+	disc.material_override = mat
+	disc.position = Vector3(0, 0.06, 0)
+	disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(disc)
+	# 가장자리: 무너지는 바위 · 결정 가시(전망 자리 쪽은 낮은 것만)
+	var view_dir := Vector2(1, 1).normalized()   # 전망 자리(남동 = 카메라 쪽)
+	for k in 26:
+		var a := TAU * float(k) / 26.0 + _vr.randf_range(-0.08, 0.08)
+		var d := Vector2.from_angle(a)
+		var q := at + d * r * _vr.randf_range(0.9, 1.02)
+		var facing := d.dot(view_dir) > 0.3
+		if facing:
+			_place_batch("rubble_a", q, _vr.randf_range(2.0, 3.0), -1.0, a, -0.1)
+		elif k % 3 == 0:
+			_place_sunk("twist_spike", q, _vr.randf_range(1.0, 1.8), _vr.randf() * TAU)
+		else:
+			_place_batch(ROCKS_BIG[_vr.randi() % ROCKS_BIG.size()], q, _vr.randf_range(2.6, 4.2), -1.0, _vr.randf() * TAU, -0.4)
+	# 허공에 뜬 조각: 고대 구조물 파편 · 바위(가운데로 갈수록 낮게 — 빨려 드는 듯)
+	for k in 7:
+		var a2 := TAU * float(k) / 7.0 + 0.4
+		var rr := r * _vr.randf_range(0.3, 0.75)
+		var hy := _vr.randf_range(-1.5, 2.5) + rr * 0.15
+		var n: Node3D = kit.instance("rt_shard" if k % 3 == 0 else ROCKS_BIG[k % ROCKS_BIG.size()])
+		n.position = Vector3(cos(a2) * rr, hy, sin(a2) * rr)
+		n.rotation = Vector3(_vr.randf_range(-0.8, 0.8), _vr.randf() * TAU, _vr.randf_range(-0.8, 0.8))
+		n.scale = Vector3.ONE * (_vr.randf_range(0.18, 0.28) if k % 3 == 0 else _vr.randf_range(0.5, 0.9))
+		root.add_child(n)
+		_spin.append([n, 1, _vr.randf() * TAU, hy])
+	# 끊어진 고대 다리: 전망 자리에서 구덩이 쪽으로 뻗다 끊긴 도관
+	var bridge := at + view_dir * r * 0.95
+	_place_batch("rt_vein", bridge - view_dir * 2.6, 7.0, -1.0, atan2(view_dir.x, view_dir.y) + PI * 0.5, -0.05)
+	_light(root, Vector3(0, -1.0, 0), TWIST, 2.4, r * 1.3, false)
+	var up := _motes(Vector3(0, 0.0, 0), r * 0.7, 40, TWIST)
+	up.initial_velocity_min = 0.4
+	up.initial_velocity_max = 0.9
+	root.add_child(up)
+
+
 ## 잿불 야영지 문(바이블 3-2: 폐허 자재로 지은 요새): 열린 나무 망루 문 + 양옆 횃불 + 들보에 매단 룬 등불.
 ## 야영지 안(룬 횃불·숙소·대장간 등)은 지도 데이터 props가 놓는다(build_maps.camp_props). yaw = 문 앞면이 보는 방향.
 ## 모델 좌표(Godot): 횃불 받침 (±1.45, 2.55, 0.85), 룬 등불 (0, 3.17, 0.55) — ruins_kit.make_camp_gate와 맞춘다.
@@ -1641,8 +2169,9 @@ func _build_dark() -> void:
 		if yard == null:
 			continue
 		var bb := yard.bbox
-		# 북쪽 띠 · 서쪽 띠(카메라 반대쪽 = 화면 위). 남·동(카메라 쪽)은 비워 길을 가리지 않는다
-		for band: Rect2 in [Rect2(bb.position.x - 14.0, bb.position.y - 15.0, bb.size.x + 18.0, 13.0),
+		# 북쪽 띠 · 서쪽 띠(카메라 반대쪽 = 화면 위). 남·동(카메라 쪽)은 비워 길을 가리지 않는다.
+		# g1.3.62: 북문이 열려 북쪽 띠는 북문 길(x -8 동쪽) 앞에서 끊는다
+		for band: Rect2 in [Rect2(bb.position.x - 14.0, bb.position.y - 15.0, (-11.0) - (bb.position.x - 14.0), 13.0),
 				Rect2(bb.position.x - 15.0, bb.position.y - 6.0, 13.0, bb.size.y + 12.0)]:
 			var pm := PlaneMesh.new()
 			pm.size = band.size
@@ -1699,6 +2228,14 @@ func _build_markers() -> void:
 		root.position = _v3(at)
 		add_child(root)
 		match str(mk["type"]):
+			"exit" when str(mk.get("look", "")) != "":
+				# 입구 모양이 따로 있는 출구(g1.3.61): 광산·룬 공방 입구는 소품(mine_entrance·vault_door)이, 지하의 균열은 랜드마크(descent)가,
+				# 올라가는 계단은 랜드마크(crypt_stair)가 그린다. 여기서는 발밑 빛만
+				match str(mk["look"]):
+					"descent":
+						_pools.append(Vector4(at.x, at.y, 3.0, -1.0))
+					"stair":
+						_pools.append(Vector4(at.x, at.y, 2.2, 0.8))
 			"exit":
 				# 잊힌 지하 묘소 입구(g1.3.9, crypt_kit.make_crypt_entrance): 흙 언덕에 박힌 돌 문 + 어둠 속으로 내려가는
 				# 계단 + 양옆 쇠 등(호박빛). 문이 카메라 쪽(지도 +1, +1)을 보고, 표식은 문턱 앞 — 문 앞에 서면 들어간다.

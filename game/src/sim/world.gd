@@ -25,11 +25,19 @@ static var spawn_default := true     ## 새 World의 spawn_enabled 처음 값(�
 const REVIVE_TIME := 3.0             ## 쓰러진 뒤 귀환 지점에서 일어나기까지(초)
 ## 네임드 이름(몬스터 설정 2-4 · 첫 조우 대사는 아트 단계): 감염자 계통
 const NAMED_NAMES := ["굶주린 순례자 엘다", "탑의 서기 이온", "갱도의 마지막 광부"]
+## 집단별 네임드 이름(g1.3.61, 세계관 v0.7 · 심연-지층-크리처 3장): 룬을 악용하는 인간 조직 · 광산 · 룬 공방 · 작은 심연
+const NAMED_BY_FACTION := {
+	"raiders": ["사슬 감독 브렌", "룬 낙인꾼 오르사", "약탈단 두목 가르크"],
+	"miners": ["갱도의 마지막 광부", "곡괭이를 놓지 못한 톨", "무너진 갱의 감독관"],
+	"vault": ["공방의 파수병 제7호", "꺼지지 않는 서기 이온", "룬 도관 관리인"],
+	"rift": ["뒤틀린 순례자 엘다", "결정에 먹힌 사냥꾼", "균열을 기는 어미"],
+}
 ## 밝힌 귀환 등불: "지도id/등불id" → true. 판 안에서 유지(지도를 바꿔 다시 와도 켜져 있음).
 ## 귀환 지점 = 지도 시작점(거점 문 앞) + 밝힌 등불(핵심 루프 3-1 「시설 없음, 이동·귀환만」).
 var lit_lamps: Dictionary = {}
 var _next_id: int = 1
 var _pending_map: String = ""
+var _pending_arrive := Vector2.INF   ## 출구에 도착 자리가 적혀 있으면 새 지도의 그 자리에서 시작(g1.3.61)
 var _exit_cool: float = 0.0
 ## 지상 필드 몹 다시 생김(g1.3.29, 핵심 루프 3-2 규칙 C): 무리가 줄면 거점(첫 구역)에 다녀오거나
 ## spawn.respawn_time(출발값 5분)이 지나면 — 먼저 오는 쪽 — 처음 배치 그대로 다시 놓는다.
@@ -87,17 +95,19 @@ func step(cmd: PlayerCmd) -> void:
 	time = float(tick) * dt
 	if _pending_map != "":
 		var next := _pending_map
+		var arrive := _pending_arrive
 		_pending_map = ""
-		load_map(next)
+		_pending_arrive = Vector2.INF
+		load_map(next, arrive)
 
 
 ## 지도 바꾸기(던전 입구 등). 플레이어는 새 지도의 시작점으로.
-func load_map(map_id: String) -> void:
+func load_map(map_id: String, arrive := Vector2.INF) -> void:
 	map = data.map(map_id)
 	nav = NavGrid.for_map(map, data.num("world.nav_cell"), data.num("world.clearance"))
 	player.nav = nav
-	var start_at := map.spawn
-	if map.kind == "dungeon":
+	var start_at := map.spawn if arrive == Vector2.INF else arrive
+	if map.kind == "dungeon" and arrive == Vector2.INF:
 		# 던전에서 밝힌 등불이 있으면 다음엔 거기서 시작(지름길, 핵심 루프 10-2)
 		for mk in map.markers_of("lamp"):
 			if is_lamp_lit(str(mk["id"])):
@@ -111,7 +121,7 @@ func load_map(map_id: String) -> void:
 	_spawn_enemies()
 	_exit_cool = 1.0
 	zone_id = ""
-	events.push(&"map_loaded", {"id": map.id, "name": map.name})
+	events.push(&"map_loaded", {"id": map.id, "name": map.name, "depth": map.depth, "about": map.about})
 	_check_zone()
 
 
@@ -123,6 +133,8 @@ func _check_exits() -> void:
 		var r := float(mk.get("r", 1.5))
 		if player.pos.distance_squared_to(MapDef.marker_pos(mk)) <= r * r:
 			_pending_map = str(mk["to"])
+			var arr: Array = mk.get("arrive", [])
+			_pending_arrive = Vector2(float(arr[0]), float(arr[1])) if arr.size() == 2 else Vector2.INF
 			events.push(&"exit_used", {"to": _pending_map, "name": str(mk.get("name", ""))})
 			return
 
@@ -261,7 +273,9 @@ func _spawn_pack(pi: int, pk: Dictionary) -> void:
 		var kind := str(m["kind"])
 		var e := Enemy.new()
 		e.setup(kind, cfg[kind], m["at"])
-		e.apply_rank(str(m.get("rank", "")), data.section("spawn"), NAMED_NAMES[pi % NAMED_NAMES.size()])
+		var rk := str(m.get("rank", ""))
+		var names: Array = NAMED_BY_FACTION.get(str(pk.get("faction", map.faction)), NAMED_NAMES)
+		e.apply_rank(rk, data.section("spawn"), map.boss_name if rk == "boss" else str(names[pi % names.size()]))
 		e.pack = pi
 		e.facing = float(m.get("facing", 0.0))
 		e.prev_facing = e.facing

@@ -22,22 +22,25 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng) -> Ar
 	for mk in map.markers_of("reward"):
 		var at := MapDef.marker_pos(mk)
 		var kind := str(mk.get("reward", ""))
-		var mobs: Array = []
-		match kind:
-			"elite_chest":
-				mobs = [["brute", "elite"], ["husk", ""], ["husk", ""], ["husk", ""]]
-			"named":
-				mobs = [["brute", "named"], ["husk", ""], ["husk", ""]]
-			"rune_altar":
-				mobs = [["lunger", ""], ["lunger", ""], ["lunger", ""]]
-			"boss":
-				mobs = [["brute", "boss"], ["husk", ""], ["husk", ""], ["lunger", ""]]
-			_:
-				continue
+		var mobs: Array = _reward_faction(kind, _fac_at(map, at))
+		if mobs.is_empty():
+			match kind:
+				"elite_chest":
+					mobs = [["brute", "elite"], ["husk", ""], ["husk", ""], ["husk", ""]]
+				"named":
+					mobs = [["brute", "named"], ["husk", ""], ["husk", ""]]
+				"rune_altar":
+					mobs = [["lunger", ""], ["lunger", ""], ["lunger", ""]]
+				"boss":
+					mobs = [["brute", "boss"], ["husk", ""], ["husk", ""], ["lunger", ""]]
+		if mobs.is_empty():
+			continue
 		var c := _near_free(nav, at + Vector2(0, 3.0), 6.0)
 		if c == Vector2.INF:
 			continue
-		out.append(_pack(nav, rng, c, mobs, str(mk.get("name", ""))))
+		var rp := _pack(nav, rng, c, mobs, str(mk.get("name", "")))
+		rp["faction"] = _fac_at(map, at)
+		out.append(rp)
 		taken.append(c)
 	# 2) 구역마다 일반 무리
 	var cands := _candidates(map, nav, rng)
@@ -71,11 +74,16 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng) -> Ar
 		if n >= per_zone:
 			continue
 		count_by_zone[zi] = n + 1
-		# 들판은 구역마다 순서대로, 던전(구역 하나에 몇 무리뿐)은 지도 전체 순서로 돌려 큰 떼만 몰리지 않게
-		var plan := _mix(zi, n) if map.kind == "field" else _mix(3, placed)
+		# 들판은 구역마다 순서대로, 던전(구역 하나에 몇 무리뿐)은 지도 전체 순서로 돌려 큰 떼만 몰리지 않게.
+		# g1.3.61: 구역(또는 지도)에 적 집단(faction)이 적혀 있으면 그 집단의 조합 — 인간 약탈단·광산·룬 공방·작은 심연
+		var fac := str(z.get("faction", map.faction)) if not z.is_empty() else map.faction
+		var plan := _mix_faction(fac, n if map.kind == "field" else placed)
+		if plan.is_empty():
+			plan = _mix(zi, n) if map.kind == "field" else _mix(3, placed)
 		placed += 1
 		var pk := _pack(nav, rng, p, plan["mobs"], "")
 		pk["wander"] = float(plan.get("wander", 0.0))
+		pk["faction"] = fac
 		out.append(pk)
 		taken.append(p)
 	return out
@@ -110,6 +118,94 @@ static func _mix(zi: int, n: int) -> Dictionary:
 		2: return {"mobs": [L], "wander": 8.0}
 		3: return {"mobs": [H, H, L, L]}
 		_: return {"mobs": [H, H], "wander": 7.0}
+
+
+## 보상 표식 자리의 적 집단: 그 자리 구역의 faction → 없으면 지도의 faction.
+static func _fac_at(map: MapDef, at: Vector2) -> String:
+	var z := map.zone_at(at)
+	if not z.is_empty() and str(z.get("faction", "")) != "":
+		return str(z["faction"])
+	return map.faction
+
+
+## 보상 표식 무리를 적 집단에 맞춘다(g1.3.61): 약탈단 목책의 네임드 = 노예상 우두머리, 작은 심연 보스 = 뒤틀린 거구.
+## 빈 배열 = 집단 없음(옛 규칙: 거구·망자·뛰어드는 자).
+static func _reward_faction(kind: String, fac: String) -> Array:
+	var tbl := {
+		"raiders": {"elite_chest": [["slaver", "elite"], ["raider", ""], ["raider", ""], ["thrall", ""]],
+			"named": [["slaver", "named"], ["raider", ""], ["raider", ""], ["thrall", ""], ["thrall", ""]],
+			"rune_altar": [["thrall", ""], ["thrall", ""], ["thrall", ""], ["raider", ""]],
+			"boss": [["slaver", "boss"], ["raider", ""], ["raider", ""], ["thrall", ""]]},
+		"miners": {"elite_chest": [["brute", "elite"], ["miner", ""], ["miner", ""], ["miner", ""]],
+			"named": [["brute", "named"], ["miner", ""], ["crawler", ""], ["crawler", ""]],
+			"rune_altar": [["crawler", ""], ["crawler", ""], ["crawler", ""]],
+			"boss": [["brute", "boss"], ["miner", ""], ["miner", ""], ["crawler", ""]]},
+		"vault": {"elite_chest": [["warden", "elite"], ["warden", ""], ["husk", ""], ["husk", ""]],
+			"named": [["warden", "named"], ["warden", ""], ["husk", ""]],
+			"rune_altar": [["warden", ""], ["warden", ""], ["husk", ""]],
+			"boss": [["warden", "boss"], ["warden", ""], ["husk", ""], ["husk", ""]]},
+		"rift": {"elite_chest": [["rift_brute", "elite"], ["shardling", ""], ["shardling", ""], ["rift_beast", ""]],
+			"named": [["rift_brute", "named"], ["rift_beast", ""], ["rift_beast", ""], ["shardling", ""]],
+			"rune_altar": [["rift_beast", ""], ["rift_beast", ""], ["rift_beast", ""], ["shardling", ""]],
+			"boss": [["rift_brute", "boss"], ["shardling", ""], ["shardling", ""], ["rift_beast", ""], ["rift_beast", ""]]},
+	}
+	if not tbl.has(fac):
+		return []
+	return (tbl[fac] as Dictionary).get(kind, []) as Array
+
+
+## 적 집단별 조합(g1.3.61). 빈 사전 = 집단 없음(옛 구역 순서 규칙). 크기를 섞는 규칙(g1.3.38)은 같다.
+## raiders = 룬을 악용하는 인간 약탈단(약탈자·노예상 + 룬 사슬에 묶인 노예) · miners = 무너진 광산(광부 망자·갱도를 기는 자) ·
+## vault = 가라앉은 룬 공방(잠식된 파수병·룬 박힌 거구) · rift = 작은 심연(뒤틀린 짐승·결정 망자·뒤틀린 거구)
+static func _mix_faction(fac: String, n: int) -> Dictionary:
+	match fac:
+		"beasts":
+			# 지상 숲(g1.3.61): 밤짐승 떼 + 룬에 뒤틀린 짐승이 섞이기 시작(작은 균열이 가까움)
+			var B := ["beast", ""]
+			var T := ["rift_beast", ""]
+			match n % 5:
+				0: return {"mobs": [B, B, B, B]}
+				1: return {"mobs": [B, B], "wander": 9.0}
+				2: return {"mobs": [B, B, B, T, T]}
+				3: return {"mobs": [T], "wander": 8.0}
+				_: return {"mobs": [B, B, B, B, B, B]}
+		"raiders":
+			var R := ["raider", ""]
+			var T := ["thrall", ""]
+			match n % 5:
+				0: return {"mobs": [R, R, R, T, T]}
+				1: return {"mobs": [["slaver", "elite"], T, T, T, R]}
+				2: return {"mobs": [R, R], "wander": 9.0}
+				3: return {"mobs": [R, R, R, R]}
+				_: return {"mobs": [T, T, T, R], "wander": 6.0}
+		"miners":
+			var M := ["miner", ""]
+			var C := ["crawler", ""]
+			match n % 5:
+				0: return {"mobs": [M, M, M, M, C]}
+				1: return {"mobs": [C, C, C]}
+				2: return {"mobs": [["brute", "elite"], M, M]}
+				3: return {"mobs": [M], "wander": 7.0}
+				_: return {"mobs": [M, M, C, C, C, M]}
+		"vault":
+			var W := ["warden", ""]
+			var H := ["husk", ""]
+			match n % 5:
+				0: return {"mobs": [W, W, W]}
+				1: return {"mobs": [["brute", "elite"], W, W]}
+				2: return {"mobs": [W, H, H, H, H]}
+				3: return {"mobs": [W, W], "wander": 6.0}
+				_: return {"mobs": [H, H, H, W, W, W]}
+		"rift":
+			var B := ["rift_beast", ""]
+			var S := ["shardling", ""]
+			match n % 5:
+				0: return {"mobs": [B, B, B, B, B]}
+				1: return {"mobs": [["rift_brute", "elite"], S, S, S]}
+				2: return {"mobs": [S, S, S, S, B, B]}
+				3: return {"mobs": [B, B], "wander": 9.0}
+				_: return {"mobs": [S, S, S], "wander": 6.0}
+	return {}
 
 
 static func _pack(nav: NavGrid, rng: Rng, c: Vector2, mobs: Array, label: String) -> Dictionary:

@@ -1143,6 +1143,10 @@ def main() -> None:
     makers.update(road_kit.makers(sys.modules[__name__], camp_kit))
     import ash_kit  # 재로 굳은 시체(쓰러짐·무릎 꿇음·기어감·웅크림, g1.3.39)
     makers.update(ash_kit.makers(sys.modules[__name__], a.out))
+    import runetech_kit  # 고대 룬 공학 유적·빛나는 자연(g1.3.59 판타지 배경 시범)
+    makers.update(runetech_kit.makers(sys.modules[__name__]))
+    import world_kit  # 지상 확장·여러 지하·작은 심연(g1.3.61)
+    makers.update(world_kit.makers(sys.modules[__name__], runetech_kit))
     only = [s for s in a.only.split(",") if s] or list(makers)
     made = [makers[k]() for k in only]
     for o in made:

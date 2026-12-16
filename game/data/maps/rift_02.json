@@ -1,0 +1,80 @@
+{
+ "_note": "지하 조리법. 모양은 DungeonGen이 판 시드로 짓는다 — build_maps.py로 만든 파일.",
+ "id": "rift_02",
+ "name": "결정 균열",
+ "kind": "dungeon",
+ "depth": "작은 심연",
+ "about": "광산 밑바닥에서 열린 작은 균열. 룬 광맥이 뒤틀려 자줏빛 결정이 살아 있는 것처럼 자란다.",
+ "generate": {
+  "cell": 32,
+  "jitter": 2.5,
+  "gap": 3.0,
+  "main_rooms": [
+   5,
+   6
+  ],
+  "branches": [
+   2,
+   3
+  ],
+  "loops": [
+   1,
+   2
+  ],
+  "room_r": [
+   10.0,
+   13.5
+  ],
+  "hall_r": 15.0,
+  "boss_r": 17.5,
+  "branch_r": [
+   7.0,
+   9.0
+  ],
+  "corridor_w": [
+   5.0,
+   7.0
+  ],
+  "rewards": [
+   "elite_chest",
+   "rune_altar",
+   "named"
+  ],
+  "reward_names": {
+   "elite_chest": "정예 무리 · 상자",
+   "rune_altar": "룬 제단",
+   "named": "네임드"
+  },
+  "look": "rift",
+  "faction": "rift",
+  "boss_name": "결정 포식자",
+  "altar_name": "자라나는 결정 핵",
+  "names": {
+   "entry": "갱도가 끝난 자리",
+   "rest": "식은 결정 틈",
+   "boss": "결정의 둥지",
+   "hall": "결정 대동굴",
+   "room": [
+    "갈라진 광맥",
+    "결정 가시 골",
+    "빛나는 웅덩이",
+    "무너진 갱도 끝",
+    "자줏빛 숲",
+    "울리는 동굴"
+   ],
+   "branch": [
+    "광부의 마지막 자리",
+    "결정 알 둥지",
+    "뒤틀린 짐승 굴",
+    "숨은 틈"
+   ]
+  },
+  "deeper": {
+   "name": "대심연으로 내려가는 길 — 봉인됨"
+  },
+  "back": {
+   "to": "dungeon_02",
+   "name": "위 지하로"
+  }
+ }
+}

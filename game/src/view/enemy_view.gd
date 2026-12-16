@@ -10,10 +10,23 @@ const ATTACK_ANIM := {
 	"brute": ["z_scratch", 0.56, 1.8],
 	"lunger": ["z_bite", 0.42, 1.5],
 	"beast": ["beast_bite", 0.36, 0.83],
+	# g1.3.61 적 집단: 사람(약탈자·노예상)은 칼 베기, 나머지는 몸 틀이 같은 옛 종류의 동작
+	"raider": ["regular_a", 0.36, 0.9],
+	"slaver": ["heavy_a", 0.5, 1.2],
+	"thrall": ["z_scratch", 0.56, 1.8],
+	"miner": ["z_scratch", 0.56, 1.8],
+	"warden": ["z_scratch", 0.56, 1.8],
+	"crawler": ["z_bite", 0.42, 1.5],
+	"shardling": ["z_bite", 0.42, 1.5],
+	"rift_brute": ["z_scratch", 0.56, 1.8],
+	"rift_beast": ["beast_bite", 0.36, 0.83],
 }
 ## 종류별 걸음 보폭(동작 1배 속도의 실제 속도 m/s, 몸 배율 1 기준) — 밤짐승은 네발이라 따로(g1.3.27).
 ## 값 = 디딘 발이 몸 뒤로 미끄러지는 속도를 동작에서 잰 것(g1.3.28: 걷기 앞발 1.13·뒷발 1.47, 달리기 7.3·10.1)
-const STRIDE := {"beast": [1.3, 8.7]}
+const STRIDE := {"beast": [1.3, 8.7], "rift_beast": [1.3, 8.7]}
+## 사람 걸음(g1.3.61 약탈자·노예상): 걷기 walk 1.03 · 뛰기 jog 6.14(character_model STRIDE와 같은 값)
+const HUMAN_WALK := 1.03
+const HUMAN_RUN := 6.14
 const STRIDE_WALK := 0.98    ## z_walk 1배 속도의 실제 걸음 속도(m/s)
 const STRIDE_RUN := 3.86
 const FREEZE_AT := 0.62      ## 죽음 동작을 이 시간(초)에 멈추고 굳힌다(쓰러지는 도중)
@@ -38,7 +51,16 @@ var _bar_fill: MeshInstance3D
 var _name: Label3D           ## 정예·네임드·보스만: 머리 위 이름(디아블로식 — 강한 적을 멀리서도 알아봄)
 var _fx: CombatFx
 var _aura: MeshInstance3D     ## 정예·네임드·보스 발밑 오라(g1.3.25)
+var _body := "ghoul"          ## 몸 모델(g1.3.61)
+var _human := false           ## 사람 걸음·서기 동작(약탈자·노예상)
 const AURA_SHADER: Shader = preload("res://src/view/shaders/rank_aura.gdshader")
+const NOISE_TEX: Texture2D = preload("res://assets/fx/trail_noise.png")
+const TWIST_COL := Color(0.604, 0.353, 0.525)   ## 뒤틀린 룬 #9a5a86(아트 규칙 0-4)
+var _wisps: CPUParticles3D    ## 네임드·보스: 발밑에서 피어오르는 검자주 그림자 연기(g1.3.60)
+var _sparks: CPUParticles3D   ## 네임드·보스: 몸 둘레를 떠도는 뒤틀린 룬 티끌
+static var _wisp_mat: StandardMaterial3D
+static var _spark_mat: StandardMaterial3D
+static var _wisp_tex: GradientTexture2D
 
 
 func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
@@ -51,14 +73,25 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 		scale_k *= 1.25
 	model = CharacterModel.new()
 	add_child(model)
-	model.setup(false, "beast" if e.kind == "beast" else "ghoul")
+	# g1.3.61: 몸 모델·색·뒤틀림·무기를 적 자료(balance enemies)에서 — 같은 몸 틀 × 집단 × 룬 변형으로 종류를 넓힌다
+	# (세계관 v0.7 「룬 종류 무궁무진 → 크리처도 무궁무진」, 제작은 몸 틀 × 행동 역할 × 룬 변형)
+	var beastly := e.kind == "beast" or e.kind == "rift_beast"
+	_body = str(cfg.get("body", "beast" if beastly else "ghoul"))
+	_human = str(cfg.get("anim", "")) == "human"
+	var twisted := bool(cfg.get("twist", false))
+	model.setup(false, _body)
 	model.scale = Vector3.ONE * scale_k
+	var tint: Array = cfg.get("tint", [])
+	if tint.size() == 3:
+		model.tint_body(Color(float(tint[0]), float(tint[1]), float(tint[2])))
+	if str(cfg.get("weapon", "")) == "blade":
+		model.hold_blade(0.62 if e.kind == "raider" else 0.75)
 	# 종류마다 실루엣(g1.3.7): 거구 = 등에 솟은 룬 결정, 뛰어드는 자 = 마르고 길쭉하게(옆 폭 88%)
-	if e.kind == "beast":
-		model.add_beast_shards()
-	elif e.kind == "brute" or e.rank == "named" or e.rank == "boss":
-		model.add_rune_crystals()
-	elif e.kind == "lunger":
+	if beastly:
+		model.add_beast_shards(twisted)
+	elif e.kind in ["brute", "rift_brute", "warden", "shardling"] or ((e.rank == "named" or e.rank == "boss") and not _human):
+		model.add_rune_crystals(twisted)
+	if e.kind in ["lunger", "crawler", "shardling"]:
 		model.scale = Vector3(0.88, 1.0, 0.88) * scale_k
 	# 등급 표식(g1.3.25, 아트 규칙 3-4-1 「보면 안다」): 정예 = 잿불빛 결정 왕관 + 몸 주위 오라,
 	# 네임드·보스 = 뒤틀린 룬(자주) 왕관 + 금빛 룬 눈금 고리. 실루엣 크기 → 빛 개수·색 → 표식 순서로 읽힘
@@ -67,7 +100,13 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 		_add_aura(Color(1.0, 0.48, 0.18), 2.3, 0.42, false)
 	elif e.rank == "named" or e.rank == "boss":
 		model.add_rune_crown(true)
-		_add_aura(Color(0.95, 0.68, 0.3), 2.9 if e.rank == "named" else 3.6, 0.45, true)
+		# g1.3.60(아트 규칙 0-4·3-4-1): 빛 룬(안쪽 금빛) + 뒤틀린 룬(자주) 두 색, 보스는 땅으로 번지는 룬 금까지
+		_add_aura(Color(0.95, 0.68, 0.3), 2.9 if e.rank == "named" else 3.6, 0.5, true)
+		var am := _aura.material_override as ShaderMaterial
+		am.set_shader_parameter(&"twist", 1.0)
+		am.set_shader_parameter(&"veins", 1.0 if e.rank == "boss" else 0.0)
+		am.set_shader_parameter(&"noise_tex", NOISE_TEX)
+		_add_twist_fx(e.rank == "boss")
 	_death_anim = "death_a" if e.id % 2 == 0 else "death_b"
 	_build_bar()
 
@@ -87,6 +126,10 @@ func render(alpha: float, delta: float, dist: float, cam_basis: Basis) -> void:
 	_drive_anim(delta)
 	if _aura != null:
 		_aura.visible = e.state != Enemy.State.DEAD
+	if _wisps != null:
+		var alive := e.state != Enemy.State.DEAD
+		_wisps.emitting = alive
+		_sparks.emitting = alive
 	_flash = maxf(_flash - delta * 7.0, 0.0)
 	hover = move_toward(hover, 1.0 if hovered and e.targetable() else 0.0, delta * 8.0)
 	if not _petrified:
@@ -117,17 +160,17 @@ func _drive_anim(delta: float) -> void:
 	_last_state = st
 	match e.state:
 		Enemy.State.IDLE:
-			model.play("z_idle", 0.3)
+			model.play("sword_idle" if _human else "z_idle", 0.3)
 		Enemy.State.CHASE, Enemy.State.RETURN:
 			var v := e.speed_now
-			var sw: Array = STRIDE.get(e.kind, [STRIDE_WALK, STRIDE_RUN])
-			var k := scale_k if e.kind == "beast" else 1.0
+			var sw: Array = STRIDE.get(e.kind, [HUMAN_WALK, HUMAN_RUN] if _human else [STRIDE_WALK, STRIDE_RUN])
+			var k := scale_k if _body == "beast" else 1.0
 			if v > 2.4:
-				model.play("z_run", 0.2, clampf(v / (float(sw[1]) * k), 0.7, 1.5))
+				model.play("jog" if _human else "z_run", 0.2, clampf(v / (float(sw[1]) * k), 0.7, 1.5))
 			elif v > 0.15:
-				model.play("z_walk", 0.2, clampf(v / (float(sw[0]) * k), 0.6, 1.8))
+				model.play("walk" if _human else "z_walk", 0.2, clampf(v / (float(sw[0]) * k), 0.6, 1.8))
 			else:
-				model.play("z_idle", 0.25)
+				model.play("sword_idle" if _human else "z_idle", 0.25)
 		Enemy.State.WINDUP:
 			if entered:
 				var a: Array = ATTACK_ANIM.get(e.kind, ATTACK_ANIM["husk"])
@@ -271,3 +314,106 @@ func _add_aura(tint: Color, size: float, strength: float, glyphs: bool) -> void:
 	_aura.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_aura.position.y = 0.04
 	add_child(_aura)
+
+
+## 네임드·보스의 뒤틀린 룬 기운(g1.3.60, 아트 규칙 0-4 「뒤틀린 룬 = 탁한 자주」·3-4-1 「보면 안다」·0-3 공포 = 그림자·뒤틀림):
+## 발밑 둘레에서 검자주 그림자 연기가 천천히 피어올라 흩어지고(덮어 그리기 — 빛이 아니라 어둠), 자주 티끌이 몸 둘레를 떠돈다.
+## 세상 좌표에 남겨(local_coords 끔) 움직이면 연기가 뒤로 끌린다. 보스는 양·크기가 더 큼.
+func _add_twist_fx(boss: bool) -> void:
+	if _wisp_mat == null:
+		_wisp_tex = GradientTexture2D.new()
+		var g := Gradient.new()
+		g.set_color(0, Color(1, 1, 1, 1))
+		g.set_color(1, Color(1, 1, 1, 0))
+		g.add_point(0.5, Color(1, 1, 1, 0.45))
+		_wisp_tex.gradient = g
+		_wisp_tex.fill = GradientTexture2D.FILL_RADIAL
+		_wisp_tex.fill_from = Vector2(0.5, 0.5)
+		_wisp_tex.fill_to = Vector2(1.0, 0.5)
+		_wisp_tex.width = 64
+		_wisp_tex.height = 64
+		_wisp_mat = StandardMaterial3D.new()
+		_wisp_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_wisp_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_wisp_mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		_wisp_mat.vertex_color_use_as_albedo = true
+		_wisp_mat.albedo_texture = _wisp_tex
+		_wisp_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_spark_mat = StandardMaterial3D.new()
+		_spark_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_spark_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		_spark_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_spark_mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		_spark_mat.vertex_color_use_as_albedo = true
+		_spark_mat.albedo_texture = CombatFx._dot_texture()
+	var k := scale_k * (1.25 if boss else 1.0)
+	_wisps = CPUParticles3D.new()
+	var wq := QuadMesh.new()
+	wq.size = Vector2(0.75, 0.75)
+	wq.material = _wisp_mat
+	_wisps.mesh = wq
+	_wisps.amount = 26 if boss else 16
+	_wisps.lifetime = 1.8
+	_wisps.preprocess = 1.8
+	_wisps.local_coords = false
+	_wisps.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+	_wisps.emission_ring_axis = Vector3.UP
+	_wisps.emission_ring_radius = 0.55 * k
+	_wisps.emission_ring_inner_radius = 0.3 * k
+	_wisps.emission_ring_height = 0.1
+	_wisps.direction = Vector3.UP
+	_wisps.spread = 25.0
+	_wisps.initial_velocity_min = 0.25
+	_wisps.initial_velocity_max = 0.55
+	_wisps.gravity = Vector3(0, 0.12, 0)
+	_wisps.damping_min = 0.2
+	_wisps.damping_max = 0.5
+	_wisps.angle_min = -180.0
+	_wisps.angle_max = 180.0
+	_wisps.angular_velocity_min = -25.0
+	_wisps.angular_velocity_max = 25.0
+	_wisps.scale_amount_min = 0.6 * k
+	_wisps.scale_amount_max = 1.2 * k
+	var sc := Curve.new()
+	sc.max_value = 2.0
+	sc.add_point(Vector2(0.0, 0.5))
+	sc.add_point(Vector2(1.0, 1.4))
+	_wisps.scale_amount_curve = sc
+	var wg := Gradient.new()
+	var wc := Color(0.09, 0.055, 0.085)
+	wg.set_color(0, Color(wc.r, wc.g, wc.b, 0.0))
+	wg.set_color(1, Color(wc.r, wc.g, wc.b, 0.0))
+	wg.add_point(0.2, Color(wc.r, wc.g, wc.b, 0.42))
+	wg.add_point(0.6, Color(wc.r * 1.4, wc.g, wc.b * 1.3, 0.22))
+	_wisps.color_ramp = wg
+	_wisps.position = Vector3(0, 0.15, 0)
+	_wisps.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_wisps)
+	_sparks = CPUParticles3D.new()
+	var sq := QuadMesh.new()
+	sq.size = Vector2(0.08, 0.08)
+	sq.material = _spark_mat
+	_sparks.mesh = sq
+	_sparks.amount = 22 if boss else 12
+	_sparks.lifetime = 2.2
+	_sparks.preprocess = 2.2
+	_sparks.local_coords = false
+	_sparks.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	_sparks.emission_sphere_radius = 0.7 * k
+	_sparks.direction = Vector3.UP
+	_sparks.spread = 70.0
+	_sparks.initial_velocity_min = 0.15
+	_sparks.initial_velocity_max = 0.5
+	_sparks.gravity = Vector3(0, 0.1, 0)
+	_sparks.scale_amount_min = 0.6
+	_sparks.scale_amount_max = 1.4
+	var hi := Color(TWIST_COL.r * 1.5, TWIST_COL.g * 1.4, TWIST_COL.b * 1.5)
+	var sg := Gradient.new()
+	sg.set_color(0, Color(hi.r, hi.g, hi.b, 0.0))
+	sg.set_color(1, Color(hi.r, hi.g, hi.b, 0.0))
+	sg.add_point(0.2, Color(hi.r, hi.g, hi.b, 0.95))
+	sg.add_point(0.7, Color(hi.r, hi.g, hi.b, 0.5))
+	_sparks.color_ramp = sg
+	_sparks.position = Vector3(0, 0.9 * scale_k, 0)
+	_sparks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_sparks)

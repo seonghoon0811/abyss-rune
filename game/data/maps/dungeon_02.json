@@ -1,0 +1,86 @@
+{
+ "_note": "지하 조리법. 모양은 DungeonGen이 판 시드로 짓는다 — build_maps.py로 만든 파일.",
+ "id": "dungeon_02",
+ "name": "무너진 룬 광산",
+ "kind": "dungeon",
+ "depth": "지하",
+ "about": "사슬 약탈단이 노예를 부려 룬 광맥을 캐던 갱도. 너무 깊이 판 끝에 균열이 열렸다.",
+ "generate": {
+  "cell": 32,
+  "jitter": 2.5,
+  "gap": 3.0,
+  "main_rooms": [
+   6,
+   7
+  ],
+  "branches": [
+   2,
+   3
+  ],
+  "loops": [
+   1,
+   1
+  ],
+  "room_r": [
+   9.0,
+   12.0
+  ],
+  "hall_r": 15.0,
+  "boss_r": 17.5,
+  "branch_r": [
+   7.0,
+   9.0
+  ],
+  "corridor_w": [
+   4.0,
+   5.2
+  ],
+  "rewards": [
+   "elite_chest",
+   "rune_altar",
+   "named"
+  ],
+  "reward_names": {
+   "elite_chest": "정예 무리 · 상자",
+   "rune_altar": "룬 제단",
+   "named": "네임드"
+  },
+  "look": "mine",
+  "faction": "miners",
+  "boss_name": "갱도의 감독관 모르크",
+  "altar_name": "무너진 채굴 제단",
+  "names": {
+   "entry": "광산 입구 갱도",
+   "rest": "무너진 승강장",
+   "boss": "가장 깊은 채굴장",
+   "hall": "큰 갱도 갈림길",
+   "room": [
+    "광차 정거장",
+    "물 고인 갱도",
+    "버팀목 숲",
+    "룬 광맥 동굴",
+    "광부 숙소",
+    "무너진 채굴장",
+    "쇠사슬 막장"
+   ],
+   "branch": [
+    "광부의 은신처",
+    "화약 창고",
+    "막힌 옆 갱도",
+    "감독관의 방"
+   ]
+  },
+  "deeper": {
+   "to": "rift_02",
+   "name": "결정 균열로 내려가는 틈"
+  },
+  "back": {
+   "to": "field_01",
+   "at": [
+    64.0,
+    46.0
+   ],
+   "name": "지상으로"
+  }
+ }
+}

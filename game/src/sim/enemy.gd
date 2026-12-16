@@ -137,7 +137,7 @@ func apply_rank(r: String, s: Dictionary, label: String) -> void:
 		hp_max *= float(s.get("boss_hp", 5.0))
 		dmg *= float(s.get("boss_dmg", 1.5))
 		poise = true
-		name = "묘역의 문지기"
+		name = label if label != "" else "묘역의 문지기"
 	hp = hp_max
 
 

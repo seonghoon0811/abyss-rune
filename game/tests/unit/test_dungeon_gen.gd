@@ -21,9 +21,11 @@ func test_seeds_pass_audit() -> void:
 	var data := default_data()
 	var bad := 0
 	var notes := PackedStringArray()
-	for s in 12:
-		var r := DungeonAudit.audit(data, "dungeon_01", 1000 + s * 7919)
-		if not bool(r.get("ok", false)):
-			bad += 1
-			notes.append("시드 %d: %s" % [1000 + s * 7919, ", ".join(r.get("problems", PackedStringArray()))])
-	eq(bad, 0, "시드 12개 모두 점검 통과 " + "; ".join(notes))
+	# g1.3.61: 지하 셋 + 작은 심연 둘 — 조리법마다 시드 12개
+	for id: String in ["dungeon_01", "dungeon_02", "dungeon_03", "rift_01", "rift_02"]:
+		for s in 12:
+			var r := DungeonAudit.audit(data, id, 1000 + s * 7919)
+			if not bool(r.get("ok", false)):
+				bad += 1
+				notes.append("%s 시드 %d: %s" % [id, 1000 + s * 7919, ", ".join(r.get("problems", PackedStringArray()))])
+	eq(bad, 0, "지하 다섯 × 시드 12개 모두 점검 통과 " + "; ".join(notes))

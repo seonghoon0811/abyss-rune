@@ -13,6 +13,7 @@ const UV_SHADER: Shader = preload("res://src/view/shaders/env_uv.gdshader")     
 const UV_OCC_SHADER: Shader = preload("res://src/view/shaders/env_occ_uv.gdshader")      ## 나무·큰 바위(가림 처리)
 const FLAT_OCC_SHADER: Shader = preload("res://src/view/shaders/env_occ_flat.gdshader")  ## 무늬 없는 색 재질(가림 처리, g1.3.12)
 const TEX := "res://assets/textures/"
+const NOISE_TEX: Texture2D = preload("res://assets/fx/trail_noise.png")   ## 자연 발광 셰이더 잡음(g1.3.59)
 
 ## 폐허 조각(tools/assets/ruins_kit.py)의 재질 이름 → 게임 재질. 모델에는 질감을 굽지 않고 이름만 두고,
 ## 여기서 세계 좌표 삼면 투영 돌·흙 재질로 바꾼다 → 조각마다 질감 파일이 따로 없고, 벽·땅과 돌 크기가 같다.
@@ -61,6 +62,20 @@ const MATS := {
 	"ash_pile": {"tex": "ground_dirt", "uv": 0.7, "tint": Color(0.66, 0.65, 0.63), "sat": 0.05},
 	"wax": {"color": Color(0.5, 0.46, 0.39), "rough": 0.6, "emit": Color(1.0, 0.62, 0.32), "energy": 0.14},   # g1.3.5: 불빛을 머금은 초(어둠 속에서도 초 모양이 읽히게)
 	"candle_flame": {"color": Color(0.5, 0.4, 0.24), "emit": Color(1.0, 0.81, 0.48), "energy": 3.0},
+	# 고대 룬 공학 유적·빛나는 자연(tools/assets/runetech_kit.py, g1.3.59 — 아트 규칙 0-7 「이음매 없는 검은 석재 + 흰빛 합금」, 0-6 자연 발광)
+	"rt_stone": {"tex": "stone_floor", "uv": 0.16, "tint": Color(0.15, 0.15, 0.165), "sat": 0.05},
+	"rt_alloy": {"color": Color(0.5, 0.49, 0.46), "metal": 0.5, "rough": 0.42},   # g1.3.62: 0.7·금속 0.8 → 0.5·0.5(웹에선 흰 띠, 고급 그래픽에선 비출 것이 없어 새까맣던 합금)
+	"rt_circuit": {"color": Color(0.35, 0.22, 0.06), "emit": Color(1.0, 0.62, 0.22), "energy": 1.7},   # g1.3.62: 2.4 → 1.7(웹에서 하얗게 뜸)
+	"rt_circuit_dead": {"color": Color(0.05, 0.045, 0.04), "rough": 0.7},
+	"rt_core": {"color": Color(0.9, 0.78, 0.5), "emit": Color(1.0, 0.86, 0.56), "energy": 4.0},
+	"crystal_teal": {"shader": "rune_crystal", "energy": 1.0},   # 어두운 유리 몸 + 모서리·안쪽 결만 빛남(셰이더)
+	"shroom_cap": {"shader": "glow_cap", "energy": 0.9},         # 윗면 어둡고 빛 점, 아랫면 주름이 빛남(셰이더)
+	"shroom_stem": {"color": Color(0.42, 0.43, 0.4), "rough": 0.8},
+	# 세계 넓히기(tools/assets/world_kit.py, g1.3.61): 약탈단 쇠·작은 심연(뒤틀린 룬 = 탁한 자주 #9a5a86, 아트 규칙 0-4)
+	"iron_dark": {"color": Color(0.07, 0.068, 0.072), "metal": 0.7, "rough": 0.5},
+	"crystal_violet": {"shader": "rune_crystal", "energy": 0.9, "body": Color(0.06, 0.025, 0.06), "glow": Color(0.78, 0.42, 0.7)},
+	"rift_glow": {"color": Color(0.2, 0.08, 0.18), "emit": Color(0.72, 0.36, 0.64), "energy": 2.2},
+	"void_black": {"color": Color(0.0, 0.0, 0.0), "rough": 1.0},
 }
 
 ## 사진 질감 모델의 채도(잿빛 세계 규칙: 이끼의 주황·노랑 기를 뺀다). 없는 모델은 그대로(상자·통·등불 등 사람이 만든 것).
@@ -78,7 +93,8 @@ const TALL := ["dead_tree_a", "dead_tree_b", "dead_tree_c", "dead_pine_a", "dead
 	"statue_buried", "rune_lamp", "camp_lodge", "archive_hut", "smithy", "fort_wall", "palisade",
 	"camp_tent", "camp_well", "weapon_rack", "merchant_wagon",
 	# g1.3.12: 묘역·길가 키 큰 조각도 가림 처리(던전 큰 기둥 뒤에 서면 주인공이 통째로 가려지던 것)
-	"column_stub", "broken_column", "great_pillar", "wall_slump", "crypt_entrance", "banner_pole", "crypt_stair"]   # g1.3.33: 고원 수로 조각은 높이 1m 아래라 가림 목록에서 뺌
+	"column_stub", "broken_column", "great_pillar", "wall_slump", "crypt_entrance", "banner_pole", "crypt_stair",
+	"rt_shard", "rt_ring_gate"]   # g1.3.59 룬 공학 유적. g1.3.33: 고원 수로 조각은 높이 1m 아래라 가림 목록에서 뺌
 
 ## 바닥 모양(look) → 질감 A, 질감 B(섞기), 크기(m), 색 보정, 섞는 양.
 ## 채도(sat)는 잿빛 세계 규칙에 맞춰 낮춘다(g1.1.4): 풀은 마른 회녹, 흙은 회갈, 돌은 회색.
@@ -101,6 +117,18 @@ const GROUND := {
 	# 야영지 마당: 밟아 다진 어두운 흙(사람 발길로 풀이 없음). 빛은 횃불·모닥불이 준다(g1.2.0)
 	"yard": {"a": "ground_dirt", "b": "ground_trail", "sa": 2.8, "sb": 3.4, "ta": Color(0.34, 0.32, 0.3),
 		"tb": Color(0.37, 0.34, 0.31), "mix": 0.45, "macro": 0.38, "sat": 0.4},
+	# 세계 넓히기(g1.3.61~64): 빛 결정 숲 = 룬이 스며든 이끼(청록 기운) · 발굴지 = 파헤친 황토 · 광산 = 다진 흙과 자갈 ·
+	# 룬 공방 = 이음매 없는 검은 석재 바닥 · 작은 심연 = 자줏빛이 스민 검은 흙
+	"glowmoss": {"a": "ground_moss", "b": "ground_dirt", "sa": 3.6, "sb": 3.2, "ta": Color(0.36, 0.44, 0.42),
+		"tb": Color(0.4, 0.42, 0.4), "mix": 0.35, "macro": 0.32, "sat": 0.5},
+	"dig": {"a": "ground_farm", "b": "ground_trail", "sa": 2.8, "sb": 3.4, "ta": Color(0.56, 0.5, 0.42),
+		"tb": Color(0.5, 0.46, 0.4), "mix": 0.4, "macro": 0.3, "sat": 0.45},
+	"mine": {"a": "ground_trail", "b": "ground_dirt", "sa": 3.0, "sb": 3.0, "ta": Color(0.62, 0.54, 0.46),
+		"tb": Color(0.5, 0.44, 0.38), "mix": 0.35, "macro": 0.25, "sat": 0.55},
+	"vault": {"a": "stone_floor", "b": "stone_floor", "sa": 1.6, "sb": 4.2, "ta": Color(0.36, 0.36, 0.4),
+		"tb": Color(0.3, 0.31, 0.34), "mix": 0.25, "macro": 0.15, "sat": 0.3},
+	"rift": {"a": "ground_dirt", "b": "stone_floor", "sa": 3.0, "sb": 3.4, "ta": Color(0.42, 0.34, 0.44),
+		"tb": Color(0.34, 0.28, 0.36), "mix": 0.35, "macro": 0.35, "sat": 0.55},
 	"outer": {"a": "ground_dirt", "b": "ground_moss", "sa": 3.2, "sb": 4.0, "ta": Color(0.32, 0.315, 0.305),
 		"tb": Color(0.27, 0.28, 0.255), "mix": 0.3, "macro": 0.3, "sat": 0.3},
 }
@@ -174,7 +202,11 @@ func wall(kind := "stone", tint := Color(0.7, 0.7, 0.72), occluder := true) -> S
 	if _walls.has(key):
 		return _walls[key]
 	var name := "stone_wall" if kind == "stone" else "stone_floor"
-	var m := _tri(name, 0.4, tint, 0.6, occluder and occlusion)
+	var uv := 0.4
+	if kind == "rock":
+		name = "ground_trail"   # g1.3.61: 광산·작은 심연 = 쌓은 돌이 아닌 깎인 바위 면(자갈 박힌 흙 질감을 벽에 삼면 투영)
+		uv = 0.22
+	var m := _tri(name, uv, tint, 0.6, occluder and occlusion)
 	_walls[key] = m
 	return m
 
@@ -196,7 +228,18 @@ func named(mat_name: String) -> Material:
 		return _named[mat_name]
 	var d: Dictionary = MATS[mat_name]
 	var m: Material
-	if d.has("tex"):
+	if d.has("shader"):
+		# 자연 발광 재질(g1.3.59): 전용 셰이더 + 잡음 질감. 키 작은 소품이라 가림 처리 사본이 필요 없다
+		var shm := ShaderMaterial.new()
+		shm.shader = load("res://src/view/shaders/%s.gdshader" % str(d["shader"]))
+		shm.set_shader_parameter(&"energy", float(d.get("energy", 1.0)))
+		shm.set_shader_parameter(&"noise_tex", NOISE_TEX)
+		if d.has("body"):
+			shm.set_shader_parameter(&"body", d["body"])
+		if d.has("glow"):
+			shm.set_shader_parameter(&"glow", d["glow"])
+		m = shm
+	elif d.has("tex"):
 		m = _tri(str(d["tex"]), float(d["uv"]), d["tint"], float(d.get("sat", 0.5)), false)
 	else:
 		var sm := StandardMaterial3D.new()
