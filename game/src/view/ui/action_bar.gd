@@ -47,6 +47,9 @@ var _ready: Array[float] = []   ## 재사용 대기가 막 끝난 뒤 지난 시
 var _was_cd: Array[bool] = []
 var _fail_n := 0
 var _slot_rects: Array[Rect2] = []
+var _hover := -1             ## 마우스가 올라간 칸(-1 = 없음) → 툴팁
+var _hover_t := 0.0          ## 같은 칸에 올라가 있은 시간(툴팁이 0.1초에 걸쳐 나타남)
+var _block: Control          ## 칸 줄 위를 누르면 게임으로 넘기지 않는다(막대를 눌러 엉뚱한 곳으로 걷지 않게)
 
 
 func setup(w: World) -> void:
@@ -98,6 +101,13 @@ func setup(w: World) -> void:
 		_fail.append(9.0)
 		_ready.append(9.0)
 		_was_cd.append(false)
+	# 칸 줄(키 단추까지)을 덮는 누르기 막이 — 디아블로4·로스트아크처럼 막대를 누르면 아무 일도 없다
+	var strip := _slot_rects[0].merge(_slot_rects[_slot_rects.size() - 1]).grow_individual(6.0, 4.0, 6.0, 14.0)
+	_block = Control.new()
+	_block.position = strip.position
+	_block.size = strip.size
+	_block.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(_block)
 
 
 func _orb(center: Vector2, mat: ShaderMaterial) -> ColorRect:
@@ -149,6 +159,16 @@ func tick(delta: float) -> void:
 			if _was_cd[i] and not cd_now:
 				_ready[i] = 0.0
 			_was_cd[i] = cd_now
+	var m := get_local_mouse_position()
+	var h := -1
+	for i in _slot_rects.size():
+		if _slot_rects[i].grow(2.0).has_point(m):
+			h = i
+	if h != _hover:
+		_hover = h
+		_hover_t = 0.0
+	else:
+		_hover_t += delta
 	if pl.skill_fail_n != _fail_n:
 		_fail_n = pl.skill_fail_n
 		for i in SLOTS.size():
@@ -179,6 +199,8 @@ func _draw_over() -> void:
 	_orb_text(ORB_HP, pl.hp, pl.hp_max)
 	_orb_text(ORB_RUNE, pl.rune, pl.rune_max)
 	_draw_buffs(pl)
+	if _hover >= 0:
+		_draw_tip(_hover, pl)
 
 
 func _key_at(i: int) -> Vector2:
@@ -303,3 +325,115 @@ func _slot_text(r: Rect2, i: int, st: Dictionary, pl: Player) -> void:
 		var p2 := Vector2(inner.end.x - 11, inner.end.y - 3)
 		_over.draw_string_outline(UiKit.SANS, p2, t2, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(0, 0, 0))
 		_over.draw_string(UiKit.SANS, p2, t2, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UiKit.BONE)
+
+
+## 툴팁(디아블로4·POE2 스킬 칸 툴팁): 이름(명조) + 키 · 태그 줄(자원·재사용 대기·범위) · 장식 줄 · 설명 · 수치.
+## 칸 바로 위, 막대 윗입술보다 위에 띄운다. 화면 밖으로 나가면 안쪽으로 민다.
+func _draw_tip(i: int, pl: Player) -> void:
+	var info := tip_info(str(SLOTS[i][1]), pl)
+	if info.is_empty():
+		return
+	var a := clampf(_hover_t / 0.1, 0.0, 1.0)
+	var pad := 24.0
+	var stats: PackedStringArray = info["stats"]
+	var w := 360.0
+	for line in stats:   # 수치 줄은 줄바꿈하지 않는다 → 가장 긴 줄에 맞춰 창을 넓힘
+		w = maxf(w, UiKit.SANS.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + pad * 2.0 + 4.0)
+	var tw := w - pad * 2.0
+	var f_body := UiKit.SANS_R
+	var lines := UiKit.wrap_words(str(info["desc"]), f_body, 15, tw)   # 한국어는 어절 단위로 줄바꿈(글자 중간에서 끊지 않게)
+	var body_h := lines.size() * 22.0
+	var h := pad + 26.0 + 22.0 + 16.0 + body_h + 8.0 + stats.size() * 21.0 + pad - 6.0
+	var r := _slot_rects[i]
+	var x := clampf(r.get_center().x - w * 0.5, -(get_global_rect().position.x) + 8.0, get_viewport_rect().size.x - get_global_rect().position.x - w - 8.0)
+	var rect := Rect2(x, -h + 30.0 - 8.0 * (1.0 - a), w, h)
+	_over.draw_rect(rect.grow(-6.0), Color(0.02, 0.018, 0.016, 0.93 * a))
+	UiKit.draw_panel(_over, rect)
+	var y := rect.position.y + pad + 20.0
+	var sf := UiKit.serif()
+	var col_a := func(c: Color) -> Color:
+		return Color(c, c.a * a)
+	_over.draw_string_outline(sf, Vector2(rect.position.x + pad, y), str(info["name"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 5, Color(0, 0, 0, 0.8 * a))
+	_over.draw_string(sf, Vector2(rect.position.x + pad, y), str(info["name"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, col_a.call(UiKit.GOLD))
+	UiKit.draw_keycap(_over, Vector2(rect.end.x - pad - 14.0, y - 8.0), str(SLOTS[i][0]), 12, true)
+	y += 24.0
+	_over.draw_string(UiKit.SANS, Vector2(rect.position.x + pad, y), str(info["tags"]), HORIZONTAL_ALIGNMENT_LEFT, tw, 13, col_a.call(UiKit.BONE_DIM))
+	y += 10.0
+	var rw := tw
+	_over.draw_texture_rect(UiKit.RULE, Rect2(rect.position.x + pad, y, rw, 11.0), false, Color(1, 1, 1, 0.8 * a))
+	y += 30.0
+	for ln in lines:
+		_over.draw_string(f_body, Vector2(rect.position.x + pad, y), ln, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, col_a.call(UiKit.BONE))
+		y += 22.0
+	y += 6.0
+	for line in stats:
+		# "이름: 값" → 값만 호박빛(참고작: 수치 강조)
+		var cut := line.find(":")
+		var head := line.substr(0, cut + 1) if cut >= 0 else ""
+		var val := line.substr(cut + 1) if cut >= 0 else line
+		var hw := UiKit.SANS_R.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+		_over.draw_string(UiKit.SANS_R, Vector2(rect.position.x + pad, y), head, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, col_a.call(UiKit.BONE_DIM))
+		_over.draw_string(UiKit.SANS, Vector2(rect.position.x + pad + hw, y), val, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, col_a.call(UiKit.AMBER))
+		y += 21.0
+
+
+## 칸 종류 → 툴팁 내용 {name, tags, desc, stats}. 숫자는 balance.json에서 읽는다(밸런스를 바꾸면 툴팁도 따라감).
+func tip_info(kind: String, pl: Player) -> Dictionary:
+	var data := world.data
+	match kind:
+		"flask":
+			var fl := data.section("flask")
+			return {"name": "빛 플라스크", "tags": "회복 · 충전 %d / %d" % [pl.flask_charges, int(fl["charges"])],
+				"desc": "마시면 몸에 남은 빛을 되살린다. 적을 처치하면 다시 차고, 귀환 등불에서 가득 찬다.",
+				"stats": PackedStringArray(["회복: 최대 체력의 %d%% · %.1f초에 걸쳐" % [roundi(float(fl["heal"]) * 100.0), float(fl["time"])],
+					"충전: 처치 %d마리마다 1개" % int(fl["kills_per_charge"])])}
+		"slash":
+			var co := data.section("combo")
+			var hits: Array = co["hits"]
+			var muls := PackedStringArray()
+			for hd: Dictionary in hits:
+				muls.append("%d%%" % roundi(float(hd["mul"]) * 100.0))
+			return {"name": "연속 베기", "tags": "기본 공격 · 재사용 대기 없음 · 룬빛을 채움",
+				"desc": "누르고 있으면 사선 → 역사선 → 내려찍기로 이어 벤다. 적을 누르면 다가가서 벤다.",
+				"stats": PackedStringArray(["피해: 공격력의 " + " / ".join(muls),
+					"룬빛: 맞히면 +%d · 적 하나 더마다 +%d · 최대 %d" % [int(co["rune_gain"]), int(co["rune_extra"]), int(co["rune_max"])]])}
+		"move":
+			return {"name": "이동", "tags": "누른 곳으로 걷기 · 누르고 있으면 커서를 따라감",
+				"desc": "공격·스킬의 마무리 동작을 끊고 바로 움직인다.", "stats": PackedStringArray()}
+		"dash":
+			var da := data.section("dash")
+			return {"name": "대시", "tags": "회피 · 재사용 대기 %s초" % _num(float(da["cd"])),
+				"desc": "커서 쪽으로 빠르게 몸을 던진다. 공격·스킬의 마무리 동작을 끊는다.",
+				"stats": PackedStringArray(["거리: %sm" % _num(float(da["dist"])), "무적: %s초" % _num(float(da["iframe"]))])}
+	var def: Dictionary = pl.skills.get(StringName(kind), {})
+	if def.is_empty():
+		return {}
+	var tags := PackedStringArray(["궁극기" if kind == "ult" else "스킬"])
+	if float(def.get("cost", 0.0)) > 0.0:
+		tags.append("룬빛 %d" % int(def["cost"]))
+	if float(def.get("gain", 0.0)) > 0.0:
+		tags.append("룬빛 +%d" % int(def["gain"]))
+	tags.append("재사용 대기 %s초" % _num(float(def.get("cd", 0.0))))
+	var stats := PackedStringArray()
+	var hits2: Array = def.get("hits", [])
+	var dmg := "피해: 공격력의 %d%%" % roundi(float(def.get("mul", 0.0)) * 100.0)
+	if hits2.size() > 1:
+		dmg += " × %d번" % hits2.size()
+	stats.append(dmg)
+	match str(def.get("shape", "")):
+		"circle":
+			stats.append("범위: 둘레 %sm" % _num(float(def["radius"])))
+		"line":
+			if def.has("dash"):
+				stats.append("범위: 돌진 %sm · 폭 %sm" % [_num(float(def["dash"])), _num(float(def["width"]))])
+			else:
+				stats.append("범위: 앞 %sm · 폭 %sm" % [_num(float(def["length"])), _num(float(def["width"]))])
+	if float(def.get("buff", 0.0)) > 0.0:
+		stats.append("강화: %s초 · 공격력 +%d%% · 이동 속도 +%d%%" % [_num(float(def["buff"])),
+			roundi(float(def.get("buff_dmg", 0.0)) * 100.0), roundi(float(def.get("buff_speed", 0.0)) * 100.0)])
+	return {"name": str(def.get("name", kind)), "tags": " · ".join(tags), "desc": str(def.get("desc", "")), "stats": stats}
+
+
+## 3.0 → "3", 2.5 → "2.5"
+static func _num(v: float) -> String:
+	return ("%d" % roundi(v)) if is_equal_approx(v, roundf(v)) else ("%.1f" % v)

@@ -136,6 +136,22 @@ static func draw_panel(ci: CanvasItem, rect: Rect2) -> void:
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
+## 어절(띄어쓰기) 단위 줄바꿈. 엔진 줄바꿈은 한글 글자 사이에서도 끊어 "이\n어"처럼 되므로 직접 나눈다.
+static func wrap_words(text: String, font: Font, size_px: int, width: float) -> PackedStringArray:
+	var out := PackedStringArray()
+	var cur := ""
+	for word in text.split(" ", false):
+		var trial := word if cur.is_empty() else cur + " " + word
+		if cur.is_empty() or font.get_string_size(trial, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x <= width:
+			cur = trial
+		else:
+			out.append(cur)
+			cur = word
+	if not cur.is_empty():
+		out.append(cur)
+	return out
+
+
 ## 제목 + 아래 장식 줄(가운데 맞춤). 돌려준 값 = 줄 아래 y.
 static func draw_title(ci: CanvasItem, center_x: float, baseline: float, text: String, size_px: int, col := BONE) -> float:
 	var f := serif()
