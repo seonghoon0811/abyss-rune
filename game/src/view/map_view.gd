@@ -1599,18 +1599,28 @@ func _build_props() -> void:
 		_prop_light(model, pr, at, yaw)
 
 
+## 야영지 사람 옷 색(g1.3.68): 지도 데이터에 tint가 없는 사람의 기본값 — MakeHuman 몸 세 벌을 아홉 명이 나눠 입으니
+## 흙빛 모직에 사람마다 탁한 물색을 곱해 가른다(채도 낮게, 적 공격 적색과 멀게).
+const NPC_CLOTH := {
+	"npc_m2": [0.78, 0.64, 0.46], "npc_m3": [0.58, 0.64, 0.58], "npc_m4": [0.66, 0.58, 0.5],
+	"npc_hood": [0.52, 0.55, 0.62], "npc_f": [0.52, 0.58, 0.7], "npc_f2": [0.64, 0.54, 0.45],
+	"npc_f3": [0.72, 0.58, 0.54], "npc_f4": [0.6, 0.63, 0.5],
+}
+
+
 ## 야영지 사람(g1.3.3, 지도 데이터 props m="npc"): 주인공과 같은 뼈대의 몸 + 할 일 동작(반복) + 손에 든 것.
 ## 옷 색은 사람마다 조금씩(tint). 동작 시작점(phase)을 달리해 여럿이 똑같이 움직이지 않게.
 func _npc(pr: Dictionary) -> void:
 	var cm := CharacterModel.new()
 	add_child(cm)
-	cm.setup(false, str(pr.get("body", "npc_m")))
+	var body := str(pr.get("body", "npc_m"))
+	cm.setup(false, body)
 	cm.position = _v3(Vector2(float(pr["at"][0]), float(pr["at"][1])))
 	cm.rotation.y = -deg_to_rad(float(pr.get("face", 0.0)))
 	if pr.has("hold"):
 		cm.hold(str(pr["hold"]))
-	if pr.has("tint"):
-		var t: Array = pr["tint"]
+	if pr.has("tint") or NPC_CLOTH.has(body):
+		var t: Array = pr.get("tint", NPC_CLOTH.get(body, [1.0, 1.0, 1.0]))
 		cm.tint_cloth(Color(float(t[0]), float(t[1]), float(t[2])))
 	var anim_name := str(pr.get("anim", "idle"))
 	if anim_name.begins_with("sit"):

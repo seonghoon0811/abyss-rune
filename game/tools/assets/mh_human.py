@@ -27,9 +27,17 @@ from mathutils.kdtree import KDTree  # noqa: E402
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import hero_assemble as H  # noqa: E402
 import mh_ghoul as MG  # noqa: E402
-from mh_base import RAIDER_TARGETS, fitted_body  # noqa: E402
+from mh_base import CAMP_F_TARGETS, CAMP_M_TARGETS, RAIDER_TARGETS, fitted_body  # noqa: E402
 
 DECIMATE = 0.42
+# 몸 종류별 재질 이름(g1.3.68 야영지 사람 추가). 야영지 사람은 게임이 사람마다 색을 곱하는 이름을 쓴다:
+# 옷 = npc_cloth*(tint_cloth), 살갗 = hero_skin·머리카락 = hero_hair(tint_look).
+MATS = {
+    "raider": {"skin": "raider_skin", "cloth": "raider_cloth", "leather": "raider_leather", "eyes": "raider_eyes", "hair": "raider_cloth"},
+    "camp_m": {"skin": "hero_skin", "cloth": "npc_cloth_mh", "leather": "camp_leather", "eyes": "camp_eyes", "hair": "hero_hair"},
+    "camp_f": {"skin": "hero_skin", "cloth": "npc_cloth_mh", "leather": "camp_leather", "eyes": "camp_eyes", "hair": "hero_hair"},
+}
+KIND_TARGETS = {"raider": RAIDER_TARGETS, "camp_m": CAMP_M_TARGETS, "camp_f": CAMP_F_TARGETS}
 
 
 def _kd(o):
@@ -58,7 +66,7 @@ def _delete_faces(o, pred) -> None:
     bm.free()
 
 
-def _hood(body, joints: dict, name: str):
+def _hood(body, joints: dict, name: str, mat: str = "raider_cloth", lift0: float = 0.028):
     """머리·목 둘레 껍질(얼굴 앞은 비움) → 두건. 몸 면을 복사해 바깥으로 띄운다."""
     neck_z = joints["neck"].z
     head = joints["head"]
@@ -77,15 +85,61 @@ def _hood(body, joints: dict, name: str):
     bmesh.ops.delete(bm, geom=[f for f in bm.faces if f not in keep], context="FACES")
     bm.normal_update()
     for v in bm.verts:
-        lift = 0.028 + 0.02 * max(0.0, (v.co.z - head.z) / 0.15)   # 정수리 쪽을 더 띄워 천이 뜬 듯
+        lift = lift0 + 0.02 * max(0.0, (v.co.z - head.z) / 0.15)   # 정수리 쪽을 더 띄워 천이 뜬 듯
         v.co += v.normal * lift
     me = bpy.data.meshes.new(name)
     bm.to_mesh(me)
     bm.free()
     o = bpy.data.objects.new(name, me)
     bpy.context.scene.collection.objects.link(o)
-    o.data.materials.append(H._material("raider_cloth"))
+    o.data.materials.append(H._material(mat))
     return o
+
+
+def _hair(body, joints: dict, name: str, mat: str):
+    """짧은 머리(g1.3.68 야영지 남자): 정수리·뒤통수·귀 위 옆머리 면을 복사해 조금 띄운 껍질(이마 선·귀·얼굴은 비움)."""
+    head = joints["head"]
+    bm = bmesh.new()
+    bm.from_mesh(body.data)
+    bm.normal_update()
+    keep = set()
+    for f in bm.faces:
+        c = f.calc_center_median()
+        n = f.normal
+        dz = c.z - head.z
+        if dz < -0.06:
+            continue
+        top = dz > 0.075 and not (n.y < -0.35 and dz < 0.1)             # 정수리(이마 선 앞쪽은 남김)
+        back = dz > -0.045 and n.y > 0.3                                 # 뒤통수 ~ 목덜미 위
+        side = dz > 0.03 and abs(n.x) > 0.55 and n.y > -0.25            # 귀 위 옆머리
+        if top or back or side:
+            keep.add(f)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f not in keep], context="FACES")
+    bm.normal_update()
+    for v in bm.verts:
+        v.co += v.normal * (0.007 + 0.012 * max(0.0, min(1.0, (v.co.z - head.z - 0.04) / 0.08)))
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    o = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(o)
+    o.data.materials.append(H._material(mat))
+    return o
+
+
+def _long_skirt(o, top_z: float, hem_z: float, cx: float, cy: float) -> None:
+    """치마 도우미(허리~무릎)를 발목 위까지 늘이고 아래로 갈수록 퍼지게(g1.3.68 야영지 여자)."""
+    zs = [v.co.z for v in o.data.vertices]
+    z0, z1 = min(zs), max(zs)
+    for v in o.data.vertices:
+        t = (z1 - v.co.z) / max(1e-4, z1 - z0)
+        if v.co.z > top_z:
+            continue
+        nz = top_z - (top_z - hem_z) * ((top_z - v.co.z) / max(1e-4, top_z - z0))
+        k = 1.0 + 0.32 * max(0.0, t) ** 1.6
+        v.co.x = cx + (v.co.x - cx) * k
+        v.co.y = cy + (v.co.y - cy) * k
+        v.co.z = nz
 
 
 def _shell(body, name: str, mat: str, keep, lift) -> object:
@@ -108,6 +162,8 @@ def _shell(body, name: str, mat: str, keep, lift) -> object:
 
 
 def build(a) -> None:
+    kind = a.kind
+    M = MATS[kind]
     bpy.ops.wm.read_factory_settings(use_empty=True)
     objs = H._import(a.ref)
     arm = next(o for o in objs if o.type == "ARMATURE")
@@ -118,7 +174,7 @@ def build(a) -> None:
     for m in list(bpy.data.materials):
         if m.name.startswith("ghoul_"):
             m.name = "_ref_" + m.name
-    Vb, VT, faces = fitted_body(a.mh, 1.8, RAIDER_TARGETS)
+    Vb, VT, faces = fitted_body(a.mh, 1.8, KIND_TARGETS[kind])
     pel = MG.joint(Vb, faces, "joint-pelvis")
     ref_pel = arm.matrix_world @ arm.data.bones["pelvis"].head_local
     Vb[:, 1] += ref_pel.y - pel.y
@@ -127,26 +183,38 @@ def build(a) -> None:
     joints["head"] = MG.joint(Vb, faces, "joint-head")
     for s in ("l", "r"):
         joints[f"hand_{s}"] = MG.joint(Vb, faces, f"joint-{s}-hand")
-    body = MG.build_mesh("Raider_Body", Vb, VT, MG.group_faces(faces, "body"), "raider_skin")
-    eyes = MG.build_mesh("Raider_Eyes", Vb, VT, MG.group_faces(faces, "helper-l-eye") + MG.group_faces(faces, "helper-r-eye"), "raider_eyes")
-    suit = MG.build_mesh("Raider_Suit", Vb, VT, MG.group_faces(faces, "helper-tights"), "raider_cloth")
-    flap = MG.build_mesh("Raider_Flap", Vb, VT, MG.group_faces(faces, "helper-skirt"), "raider_leather")
+    body = MG.build_mesh("Raider_Body", Vb, VT, MG.group_faces(faces, "body"), M["skin"])
+    eyes = MG.build_mesh("Raider_Eyes", Vb, VT, MG.group_faces(faces, "helper-l-eye") + MG.group_faces(faces, "helper-r-eye"), M["eyes"])
+    suit = MG.build_mesh("Raider_Suit", Vb, VT, MG.group_faces(faces, "helper-tights"), M["cloth"])
+    # 자락: 약탈단 = 가죽 앞뒤 자락, 야영지 남자 = 웃옷 아랫단(천), 야영지 여자 = 발목까지 긴 치마(천)
+    flap = MG.build_mesh("Raider_Flap", Vb, VT, MG.group_faces(faces, "helper-skirt"), M["leather"] if kind == "raider" else M["cloth"])
     kd = _kd(body)
     _float_off(suit, body, kd, 0.011)
     _float_off(flap, body, kd, 0.03)
     hl, hr = joints["hand_l"], joints["hand_r"]
     knee_z = joints["joint-l-knee"].z
     ankle_z = joints["joint-l-ankle"].z
-    # 웃옷·바지: 손(손목 7cm 앞)·장화 속(발목 + 13cm 아래)은 비움
-    _delete_faces(suit, lambda c: (c - hl).length < 0.075 or (c - hr).length < 0.075 or c.z < ankle_z + 0.13)
-    # 가죽 자락: 무릎 조금 위에서 찢긴 단
-    MG.tear(flap, knee_z + 0.05, 5, 0.75)
-    # 장화: 무릎 아래 몸 면을 가죽 재질로
-    body.data.materials.append(H._material("raider_leather"))
+    hip_z = joints["joint-l-upper-leg"].z
+    if kind == "camp_f":
+        # 저고리: 허리 아래(치마 속)·손은 비움 / 치마: 발목 위 7cm까지
+        _delete_faces(suit, lambda c: (c - hl).length < 0.075 or (c - hr).length < 0.075 or c.z < hip_z + 0.02)
+        _long_skirt(flap, max(v.co.z for v in flap.data.vertices) - 0.02, ankle_z + 0.07, 0.0, ref_pel.y)
+        boot_z = ankle_z + 0.09
+    else:
+        # 웃옷·바지: 손(손목 7cm 앞)·장화 속(발목 + 13cm 아래)은 비움
+        _delete_faces(suit, lambda c: (c - hl).length < 0.075 or (c - hr).length < 0.075 or c.z < ankle_z + 0.13)
+        if kind == "raider":
+            MG.tear(flap, knee_z + 0.05, 5, 0.75)   # 가죽 자락: 무릎 조금 위에서 찢긴 단
+            boot_z = knee_z - 0.04
+        else:
+            MG.tear(flap, (hip_z + knee_z) * 0.5 + 0.02, 9, 0.95)   # 웃옷 아랫단: 넓적다리 중간(구멍은 거의 없이)
+            boot_z = (knee_z + ankle_z) * 0.5
+    # 장화: 무릎(약탈단)·종아리 중간(야영지 남자)·발목(여자) 아래 몸 면을 가죽 재질로
+    body.data.materials.append(H._material(M["leather"]))
     boots = 0
     for p in body.data.polygons:
         c = p.center
-        if c.z < knee_z - 0.04 + 0.02 * math.sin(c.x * 60):
+        if c.z < boot_z + 0.02 * math.sin(c.x * 60):
             p.material_index = 1
             boots += 1
     print("장화 면", boots, "/", len(body.data.polygons), "무릎", round(knee_z, 3))
@@ -156,13 +224,22 @@ def build(a) -> None:
     waist_z = joints["joint-l-upper-leg"].z + 0.12
     neck_z = joints["neck"].z
     # 허리띠(가죽): 허리 둘레 6cm 띠
-    belt = _shell(body, "Raider_Belt", "raider_leather", lambda c, n: abs(c.z - waist_z) < 0.035 and abs(c.x) < 0.3,
-                  lambda co: 0.022)
+    belt_lift = 0.045 if kind == "camp_f" else 0.022   # 여자는 치마 허리 위에
+    belt = _shell(body, "Raider_Belt", M["leather"], lambda c, n: abs(c.z - waist_z) < 0.035 and abs(c.x) < 0.3,
+                  lambda co: belt_lift)
     parts = [body, eyes, suit, flap, belt]
+    if kind == "camp_m" and not a.hood:
+        # 가죽 조끼(대장장이·상인 등): 허리 ~ 가슴 위, 팔 구멍 밖은 빼고
+        parts.append(_shell(body, "Camp_Vest", M["leather"],
+                            lambda c, n: waist_z - 0.02 < c.z < neck_z - 0.07 and abs(c.x) < 0.165,
+                            lambda co: 0.024))
+        parts.append(_hair(body, joints, "Camp_Hair", M["hair"]))
+    if kind == "camp_f":
+        parts.append(_hood(body, joints, "Camp_Scarf", M["cloth"], 0.02))   # 머릿수건(머리카락은 그 안)
     if a.hood:
-        parts.append(_hood(body, joints, "Raider_Hood"))
+        parts.append(_hood(body, joints, "Raider_Hood", M["cloth"]))
         # 어깨 망토(두건에 붙은 짧은 천): 목 아래 ~ 가슴 위, 팔은 빼고, 단은 들쭉날쭉
-        mant = _shell(body, "Raider_Mantle", "raider_cloth",
+        mant = _shell(body, "Raider_Mantle", M["cloth"],
                       lambda c, n: neck_z - 0.26 + 0.04 * math.sin(math.atan2(c.y, c.x) * 7) < c.z < neck_z + 0.01 and abs(c.x) < 0.27,
                       lambda co: 0.032 + 0.012 * max(0.0, (co.z - (neck_z - 0.2)) / 0.2))
         parts.append(mant)
@@ -189,7 +266,7 @@ def build(a) -> None:
             bpy.data.materials.remove(m)
     H._join_skinned(arm, 1.0)
     tris = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in bpy.data.objects if o.type == "MESH")
-    print(f"약탈단(실사 원본{' · 두건' if a.hood else ''}) 조립: 삼각형 약 {tris}")
+    print(f"{kind}(실사 원본{' · 두건' if a.hood else ''}) 조립: 삼각형 약 {tris}")
     if a.preview:
         MG.preview(a.preview, arm)
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
@@ -205,6 +282,7 @@ def main() -> None:
     ap.add_argument("--ref", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--hood", action="store_true")
+    ap.add_argument("--kind", default="raider", choices=sorted(MATS))
     ap.add_argument("--preview", default="")
     build(ap.parse_args(sys.argv[1:]))
 

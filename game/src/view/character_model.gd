@@ -23,16 +23,21 @@ static var _beast_lib: AnimationLibrary
 static var _beast_mat: StandardMaterial3D
 ## 야영지 사람들(g1.3.3 → g1.3.40 9종): 농부·사냥꾼 옷 조각을 섞어 입고 머리카락·수염·두건·옷 색이 저마다 다름
 ## (tools/assets/sources.py NPCS). 동작은 주인공 묶음(앉기·말하기·망치질 …)
+const CAMP_M: PackedScene = preload("res://assets/characters/camp_m.glb")
+const CAMP_F: PackedScene = preload("res://assets/characters/camp_f.glb")
 const NPC_BODIES := {
-	"npc_m": preload("res://assets/characters/npc_m.glb"),
-	"npc_m2": preload("res://assets/characters/npc_m2.glb"),
-	"npc_m3": preload("res://assets/characters/npc_m3.glb"),
-	"npc_m4": preload("res://assets/characters/npc_m4.glb"),
-	"npc_hood": preload("res://assets/characters/npc_hood.glb"),
-	"npc_f": preload("res://assets/characters/npc_f.glb"),
-	"npc_f2": preload("res://assets/characters/npc_f2.glb"),
-	"npc_f3": preload("res://assets/characters/npc_f3.glb"),
-	"npc_f4": preload("res://assets/characters/npc_f4.glb"),
+	# 야영지 사람(g1.3.68): MakeHuman 실사 몸 세 벌 — 남자(짧은 머리·가죽 조끼) · 두건 쓴 남자 · 여자(머릿수건·긴 치마).
+	# 지도 데이터의 몸 이름(npc_m … npc_f4)은 그대로 두고 새 몸으로 잇는다. 사람마다 옷·살갗·머리 색은 tint·look으로 곱한다.
+	# (옛 Quaternius 몸 npc_*.glb는 build_assets 'npc' 단계 결과로 남아 있으나 게임은 더 쓰지 않는다)
+	"npc_m": CAMP_M,
+	"npc_m2": CAMP_M,
+	"npc_m3": CAMP_M,
+	"npc_m4": CAMP_M,
+	"npc_hood": preload("res://assets/characters/camp_m_hood.glb"),
+	"npc_f": CAMP_F,
+	"npc_f2": CAMP_F,
+	"npc_f3": CAMP_F,
+	"npc_f4": CAMP_F,
 	# 사람 적(g1.3.66): MakeHuman 실사 몸 + 거친 웃옷·가죽 자락·장화 — 약탈자는 두건·어깨 천, 노예상은 맨머리
 	"raider_mh": preload("res://assets/characters/raider_mh.glb"),
 	"slaver_mh": preload("res://assets/characters/slaver_mh.glb"),

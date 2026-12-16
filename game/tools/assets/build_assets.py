@@ -719,7 +719,48 @@ def build_raider_mh(cache: str) -> None:
         print(f"{name}: 삼각형 {tris} · 재질 {len(j['materials'])} · {os.path.getsize(path) / 1e6:.1f} MB")
 
 
-STEPS = {"hero": build_hero, "ghoul": build_ghoul, "ghoul_mh": build_ghoul_mh, "raider_mh": build_raider_mh, "npc": build_npc, "ruins": build_ruins, "models": build_models, "textures": build_textures, "procgen": build_procgen}
+CAMP_MATS = {   # 야영지 사람(g1.3.68) — mh_human.py --kind camp_m·camp_f. 이름은 게임의 사람별 색 곱하기(tint_cloth·tint_look)에 맞춤
+    "hero_skin": ("skin", 0.7, 0.0, False),
+    "npc_cloth_mh": ("cloth", 0.95, 0.0, True),
+    "camp_leather": ("leather", 0.55, 0.0, True),
+    "camp_eyes": ("eyes", 0.3, 0.0, False),
+    "hero_hair": ("hair", 0.75, 0.0, True),
+}
+
+
+def build_camp_mh(cache: str) -> None:
+    """야영지 사람 몸 g1.3.68 — MakeHuman CC0 몸 세 벌(남자 · 두건 쓴 남자 · 여자). 사람마다 옷·살갗·머리 색은 지도 데이터의
+    tint·look으로 곱한다(옷 질감은 물들이지 않은 밝은 모직). 질감은 mh_skin_tex.py camp_gear가 굽는다."""
+    import mh_base
+    root = os.path.join(cache, "makehuman", "data")
+    mh_base.fetch(root)
+    ref = os.path.join(cache, "hero", "ghoul_m.glb")
+    if not os.path.exists(ref):
+        build_ghoul(cache)
+    here = os.path.dirname(os.path.abspath(__file__))
+    tex_dir = os.path.join(OUT, "characters", "textures")
+    subprocess.run([sys.executable, "-I", os.path.join(here, "mh_skin_tex.py"), "--mh", root, "--out", tex_dir], check=True)
+    py = os.environ.get("BPY_PYTHON", "")
+    if not py:
+        raise SystemExit("BPY_PYTHON 없음: 야영지 사람 몸 조립(Blender)이 필요하다")
+    common = {"cloth": {k: f"textures/camp_cloth_{k}.jpg" for k in ("diff", "nor")},
+              "leather": {k: f"textures/camp_leather_{k}.jpg" for k in ("diff", "nor")},
+              "eyes": {"diff": "textures/raider_eyes_diff.jpg"},
+              "hair": {k: f"textures/camp_hair_{k}.jpg" for k in ("diff", "nor")}}
+    for name, args, skin in (("camp_m", ["--kind", "camp_m"], "camp_skin_m"), ("camp_m_hood", ["--kind", "camp_m", "--hood"], "camp_skin_m"),
+                             ("camp_f", ["--kind", "camp_f"], "camp_skin_f")):
+        glb_path = os.path.join(cache, "hero", name + ".glb")
+        subprocess.run([py, "-I", os.path.join(here, "mh_human.py"), "--mh", root, "--ref", ref, "--out", glb_path] + args,
+                       check=True)
+        tex = dict(common)
+        tex["skin"] = {k: f"textures/{skin}_{k}.jpg" for k in ("diff", "nor")}
+        out, j, _base, tris = _pack_body(glb_path, CAMP_MATS, tex)
+        path = os.path.join(OUT, "characters", name + ".glb")
+        out.write(path)
+        print(f"{name}: 삼각형 {tris} · 재질 {len(j['materials'])} · {os.path.getsize(path) / 1e6:.1f} MB")
+
+
+STEPS = {"hero": build_hero, "ghoul": build_ghoul, "ghoul_mh": build_ghoul_mh, "raider_mh": build_raider_mh, "camp_mh": build_camp_mh, "npc": build_npc, "ruins": build_ruins, "models": build_models, "textures": build_textures, "procgen": build_procgen}
 
 
 def main() -> None:

@@ -21,7 +21,7 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from mh_base import RAIDER_TARGETS, fitted_body, group_ids  # noqa: E402
+from mh_base import CAMP_F_TARGETS, CAMP_M_TARGETS, RAIDER_TARGETS, fitted_body, group_ids  # noqa: E402
 
 
 # ---------------------------------------------------------------- 잡음(정수 해시 — 어디서 돌려도 같은 값)
@@ -219,9 +219,11 @@ def rags(out: str, n: int = 512) -> None:
     save(normal_from_height(h, 3.0), os.path.join(out, "ghoul_rags_nor.jpg"))
 
 
-def raider_skin(root: str, out: str, n: int = 1024) -> None:
-    """사슬 약탈단 살갗(g1.3.66): 햇빛 없이 그을린 잿빛 도는 살색 + 얼룩 + 먼지·그을음 + 턱 수염 그늘. 피·상처 없음."""
-    Vb, VT, faces = fitted_body(root, 1.8, RAIDER_TARGETS)
+def raider_skin(root: str, out: str, n: int = 1024, targets=None, name: str = "raider_skin", beard_k: float = 0.55,
+                tone=(0.5, 0.37, 0.3), dirt_k: float = 0.45) -> None:
+    """사슬 약탈단 살갗(g1.3.66): 햇빛 없이 그을린 잿빛 도는 살색 + 얼룩 + 먼지·그을음 + 턱 수염 그늘. 피·상처 없음.
+    야영지 사람(g1.3.68)도 같은 굽기 — 여자는 수염 0, 때 적게(camp_skin_f), 남자는 때 적게(camp_skin_m)."""
+    Vb, VT, faces = fitted_body(root, 1.8, targets or RAIDER_TARGETS)
     body = [f for g, f in faces if g == "body"]
     pos, mask = raster(Vb, VT, body, n)
     P = pos[mask]
@@ -235,17 +237,18 @@ def raider_skin(root: str, out: str, n: int = 1024) -> None:
     # 수염 그늘: 턱·입 둘레 앞쪽
     d_jaw = np.minimum(np.linalg.norm(P - jaw, axis=1), np.linalg.norm(P - mouth - np.array([0, -0.02, -0.03]), axis=1))
     beard = smooth(0.075, 0.035, d_jaw) * smooth(-0.05, -0.1, P[:, 1] - jaw[1] + 0.06) * (0.6 + 0.4 * fine)
-    tone = np.array([0.5, 0.37, 0.3])
+    beard = beard * (beard_k / 0.55)
+    tone = np.array(tone)
     col = tone[None] * (0.82 + 0.35 * (mott[:, None] - 0.5) + 0.12 * (fine[:, None] - 0.5))
-    col = col * (1 - 0.45 * dirt[:, None]) + np.array([0.13, 0.11, 0.1])[None] * 0.45 * dirt[:, None]
-    col = col * (1 - 0.55 * beard[:, None]) + np.array([0.12, 0.1, 0.09])[None] * 0.55 * beard[:, None]
+    col = col * (1 - dirt_k * dirt[:, None]) + np.array([0.13, 0.11, 0.1])[None] * dirt_k * dirt[:, None]
+    col = col * (1 - beard[:, None]) + np.array([0.12, 0.1, 0.09])[None] * beard[:, None]
     height = 0.5 * (mott - 0.5) + 0.35 * (fine - 0.5) + 0.2 * beard
     img_c = np.zeros((n, n, 3))
     img_h = np.zeros((n, n, 3))
     img_c[mask] = col
     img_h[mask] = height[:, None]
-    save(dilate(img_c, mask), os.path.join(out, "raider_skin_diff.jpg"))
-    save(normal_from_height(dilate(img_h, mask)[..., 0], 1.2 * n / 1024), os.path.join(out, "raider_skin_nor.jpg"))
+    save(dilate(img_c, mask), os.path.join(out, f"{name}_diff.jpg"))
+    save(normal_from_height(dilate(img_h, mask)[..., 0], 1.2 * n / 1024), os.path.join(out, f"{name}_nor.jpg"))
 
 
 def _tile_cloth(out: str, name: str, base, seed: int, weave_k: float, stain_k: float, burn_k: float, n: int = 512) -> None:
@@ -271,6 +274,26 @@ def raider_gear(out: str) -> None:
     Image.new("RGB", (64, 64), (40, 30, 24)).save(os.path.join(out, "raider_eyes_diff.jpg"), quality=92)
 
 
+def camp_gear(root: str, out: str) -> None:
+    """야영지 사람(g1.3.68): 살갗 둘(남·여) + 흙빛 모직(게임이 사람마다 색을 곱함 — tint_cloth) + 검은 가죽 +
+    머리카락(결 따라 긴 잡음, 게임이 사람마다 색을 곱함 — tint_look). 눈은 약탈단 것을 같이 쓴다."""
+    raider_skin(root, out, targets=CAMP_M_TARGETS, name="camp_skin_m", beard_k=0.4, tone=(0.56, 0.42, 0.34), dirt_k=0.25)
+    raider_skin(root, out, targets=CAMP_F_TARGETS, name="camp_skin_f", beard_k=0.0, tone=(0.6, 0.46, 0.38), dirt_k=0.18)
+    # 첫 캡처(g1.3.68): 밝은 모직(0.6)은 어두운 야영지에서 하얀 잠옷처럼 떠 보였다 → 흙빛 모직으로 낮추고 사람마다 색을 곱한다
+    _tile_cloth(out, "camp_cloth", (0.5, 0.46, 0.4), 171, 0.5, 0.22, 0.15)
+    # 조끼·장화·허리띠: 약탈단 가죽(붉은 갈색)은 등에서 맨살처럼 읽혔다 → 검게 기름 먹은 가죽
+    _tile_cloth(out, "camp_leather", (0.15, 0.12, 0.095), 191, 0.05, 0.4, 0.2)
+    n = 512
+    ys, xs = np.mgrid[0:n, 0:n] / n
+    P = np.stack([np.cos(xs * 2 * np.pi) * 1.6, np.sin(xs * 2 * np.pi) * 1.6, ys * 3.0], -1).reshape(-1, 3)
+    strand = fbm(P * np.array([24.0, 24.0, 0.6]), 181, 3)          # 세로(머리 결)로 늘인 잡음 = 머리카락 다발
+    clump = fbm(P * np.array([6.0, 6.0, 0.4]) + 2.0, 183, 3)
+    v = 0.55 + 0.7 * (strand - 0.5) + 0.35 * (clump - 0.5)
+    col = np.array([0.42, 0.33, 0.25])[None] * np.clip(v, 0.15, 1.3)[:, None]
+    save(col.reshape(n, n, 3), os.path.join(out, "camp_hair_diff.jpg"))
+    save(normal_from_height((strand * 0.8 + clump * 0.4).reshape(n, n), 2.0), os.path.join(out, "camp_hair_nor.jpg"))
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--mh", required=True)
@@ -282,6 +305,7 @@ def main() -> None:
     rags(a.out)
     raider_skin(a.mh, a.out)
     raider_gear(a.out)
+    camp_gear(a.mh, a.out)
 
 
 if __name__ == "__main__":

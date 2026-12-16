@@ -36,6 +36,15 @@ RAIDER_TARGETS = HUMAN_BASE + [   # 사슬 약탈단(사람 적, g1.3.66): 다�
     ("expression/units/caucasian/eyebrows-right-down.target", 0.5),
     ("expression/units/caucasian/mouth-compression.target", 0.4),
 ]
+CAMP_M_TARGETS = HUMAN_BASE + [   # 야영지 사람(g1.3.68) 남자: 보통 몸 — 버티며 사는 사람(근육·체중 보통)
+    ("macrodetails/universal-male-young-averagemuscle-averageweight.target", 1.0),
+]
+CAMP_F_TARGETS = [   # 야영지 사람(g1.3.68) 여자: 보통 몸
+    ("macrodetails/african-female-young.target", 1 / 3),
+    ("macrodetails/asian-female-young.target", 1 / 3),
+    ("macrodetails/caucasian-female-young.target", 1 / 3),
+    ("macrodetails/universal-female-young-averagemuscle-averageweight.target", 1.0),
+]
 
 
 def load_obj(path: str):
@@ -93,7 +102,7 @@ def fitted_body(root: str, top: float = 1.81, targets: list | None = None):
 
 def fetch(root: str) -> None:
     """필요한 파일만 내려받기(기본 몸 1.7MB + 목표 열몇 개) → root/3dobjs·root/targets."""
-    files = ["3dobjs/base.obj"] + sorted({"targets/" + rel for rel, _w in TARGETS + RAIDER_TARGETS})
+    files = ["3dobjs/base.obj"] + sorted({"targets/" + rel for rel, _w in TARGETS + RAIDER_TARGETS + CAMP_M_TARGETS + CAMP_F_TARGETS})
     for rel in files:
         path = os.path.join(root, rel)
         if os.path.exists(path):
