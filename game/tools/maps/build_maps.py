@@ -20,6 +20,16 @@ def poly(pts, look, **kw): return dict(shape='poly', pts=[list(p) for p in pts],
 def path(pts, w, look, **kw): return dict(shape='path', pts=[list(p) for p in pts], w=w, look=look, **kw)
 
 
+def blob(c, r, look, phase=0.0, **kw):
+    """울퉁불퉁한 빈터(동그란 구석 대신, g1.3.43): 반지름에 부드러운 물결 두 개를 겹친 다각형. phase로 모양을 바꾼다."""
+    pts = []
+    for k in range(20):
+        a = k / 20 * math.tau
+        f = 1.0 + 0.14 * math.sin(3 * a + phase) + 0.07 * math.sin(5 * a + phase * 1.7 + 1.0)
+        pts.append((round(c[0] + math.cos(a) * r * f, 2), round(c[1] + math.sin(a) * r * f, 2)))
+    return poly(pts, look, **kw)
+
+
 # ---------------------------------------------------------------- 꾸밈 도우미
 def ruin(pts, h, w=0.8):
     """무너진 돌벽(막힘): 꺾은선을 따라 벽 조각을 세운다. h = 남은 높이(m) → 화면이 벽 조각 종류를 고른다
@@ -343,17 +353,22 @@ def field_01():
         path([(24, -36), (26, -52), (44, -70), (60, -78), (76, -80)], 7, 'trail', id='loop_west', edge='forest'),
         # 고리 2: 농가 동쪽 → 동쪽 언덕길 → 화로 고원(성문 우회)
         path([(90, -30), (110, -34), (128, -48), (134, -62), (132, -76)], 7, 'trail', id='loop_east', edge='cliff'),
-        # 샛길 + 끝 공간(보상)
-        path([(26, -52), (14, -58)], 6, 'trail', id='b1_path', edge='forest'),
-        circle((8, -60), 8, 'grass', id='b1_pocket', edge='forest'),
-        path([(88, -12), (104, -8)], 6, 'trail', id='b2_path', edge='ruin'),
-        circle((112, -9), 7.5, 'stone', id='b2_pocket', edge='ruin'),
-        path([(80, -86), (64, -98)], 6, 'trail', id='b3_path', edge='forest'),
-        circle((54, -104), 10, 'ash', id='b3_pocket', edge='cliff'),
-        path([(128, -48), (146, -42)], 6, 'trail', id='b4_path', edge='forest'),
-        circle((154, -40), 8, 'grass', id='b4_pocket', edge='forest'),
-        path([(124, -104), (112, -114)], 6, 'trail', id='b5_path', edge='cliff'),
-        circle((104, -117), 7.5, 'ash', id='b5_pocket', edge='cliff'),
+        # 샛길 + 끝 공간(보상). g1.3.43(성훈 님 12-16 「동그란 구석 가는 길이 너무 뻔해」): 곧은 막대 + 동그라미 대신
+        # 굽이진 길(입구에서 보상이 바로 안 보임) + 울퉁불퉁한 빈터, 두 곳은 숲·바위 틈 좁은 길로 뒤쪽 입구가 하나 더 있다.
+        path([(34, -60), (29, -67), (21, -69), (14, -64), (10.9, -62)], 5.5, 'trail', id='b1_path', edge='forest'),
+        path([(14, -36), (9.5, -43), (9, -50), (8.4, -56)], 3.2, 'trail', id='b1_squeeze', edge='forest'),
+        blob((8, -60), 8.5, 'grass', 0.7, id='b1_pocket', edge='forest'),
+        path([(88, -12), (95, -17.5), (103, -17.5), (108, -13.5)], 5.5, 'trail', id='b2_path', edge='ruin'),
+        blob((112, -9), 7.8, 'stone', 2.1, id='b2_pocket', edge='ruin'),
+        path([(80, -86), (76, -94), (69, -97), (65, -104), (61, -105)], 5.5, 'trail', id='b3_path', edge='forest'),
+        path([(56, -76), (51.5, -84), (53, -94), (53.5, -99)], 3.4, 'trail', id='b3_squeeze', edge='cliff'),
+        blob((54, -104), 10, 'ash', 4.0, id='b3_pocket', edge='cliff'),
+        path([(128, -48), (134, -40.5), (141, -36.5), (147, -38)], 5.5, 'trail', id='b4_path', edge='forest'),
+        blob((150, -40), 8.2, 'grass', 0.8, id='b4_pocket', edge='forest'),
+        path([(124, -104), (118.5, -111.5), (116, -119.5), (109, -121), (106.8, -119.2)], 5.5, 'trail', id='b5_path', edge='cliff'),
+        blob((104, -117), 7.8, 'ash', 1.4, id='b5_pocket', edge='cliff'),
+        # 농가 북서쪽 → 숲 사이 좁은 지름길 → 서쪽 숲길(고리 안쪽을 가로지름)
+        path([(52, -36), (49, -48), (46, -60), (44, -68)], 3.6, 'trail', id='cut_west', edge='forest'),
     ]
     blocks = [
     ] + camp_blocks() + [
@@ -383,7 +398,7 @@ def field_01():
         circle((162, -82), 2.6, 'rock', h=3.0), circle((126, -88), 1.8, 'rock', h=2.0), circle((170, -98), 1.2, 'tree', h=5.5),
         circle((118, -40), 1.0, 'tree', h=5.0), circle((40, -60), 1.0, 'tree', h=5.0),
         # 샛길 끝 공간
-        ruin([(2, -64), (2, -56.5)], 2.4), ruin([(150, -45.5), (158, -45.5)], 2.2),
+        ruin([(2, -64), (2, -56.5)], 2.4), ruin([(146, -45.5), (154, -45.5)], 2.2),
     ]
     landmarks = [
         # 잿불 야영지 문(열림): 망루 두 기초만 막힌다(camp_blocks). 시작은 담 안 룬 횃불 옆
@@ -423,7 +438,11 @@ def field_01():
         # 샛길 끝 공간
         prop('rubble_a', (13, -63), 0), prop('rune_stone', (107, -6), 45, r=0.6, h=2.1),
         prop('rune_stone', (116, -12.5), 20, r=0.6, h=2.1), prop('statue_buried', (48, -108), 45, r=1.0, h=2.6),
-        prop('rubble_b', (60, -100), 30), prop('rubble_a', (156, -36), 0), prop('conduit_frag', (100, -121), 30, r=1.5, h=0.8),
+        prop('rubble_b', (60, -100), 30), prop('rubble_a', (152, -36), 0), prop('conduit_frag', (100, -121), 30, r=1.5, h=0.8),
+        # 굽이진 샛길·좁은 틈 길가(g1.3.43): 길표 돌탑·쓰러진 들보·꺼진 비석
+        prop('cairn', (24.5, -71.5), 0, r=0.7, h=1.5), prop('ruin_beam', (12, -45), 60), prop('rubble_b', (99, -20.5), 0),
+        prop('rune_stone', (72, -100.5), 45, r=0.6, h=2.1), prop('rubble_a', (49.5, -86), 0), prop('cairn', (137, -34), 0, r=0.7, h=1.5),
+        prop('ruin_beam', (114.5, -116), 120), prop('rubble_a', (52.5, -44), 0), prop('rune_stone', (49.5, -58), 30, r=0.6, h=2.1),
     ]
     # 숲길·언덕길(고리 2개): 빈손 걷기 5초를 넘지 않게 길가에 볼거리(지도 균형 점검 test_map_balance)
     west = [(24, -36), (26, -52), (44, -70), (60, -78), (76, -80)]
@@ -463,15 +482,15 @@ def field_01():
         dict(id='b1', type='reward', reward='elite_chest', at=[8, -60], name='정예 무리 · 상자'),
         dict(id='b2', type='reward', reward='rune_altar', at=[112, -9], name='룬 제단'),
         dict(id='b3', type='reward', reward='named', at=[54, -104], name='네임드'),
-        dict(id='b4', type='reward', reward='elite_chest', at=[154, -40], name='정예 무리 · 상자'),
+        dict(id='b4', type='reward', reward='elite_chest', at=[150, -40], name='정예 무리 · 상자'),
         dict(id='b5', type='reward', reward='rune_altar', at=[104, -117], name='룬 제단'),
     ] + lamps
     zones = [
         dict(id='z0', name='잿불 야영지', areas=['camp_yard', 'camp_plaza', 'camp_road', 'camp_front', 'camp_p_lodge',
                                              'camp_p_smithy', 'camp_p_archive', 'camp_p_fire', 'camp_p_wagon']),
-        dict(id='z1', name='무너진 초소', areas=['z1_meadow', 'b1_path', 'b1_pocket', 'loop_west']),
-        dict(id='z2', name='버려진 농가', areas=['z2_farm', 'b2_path', 'b2_pocket', 'loop_east', 'b4_path', 'b4_pocket']),
-        dict(id='z3', name='무너진 성벽', areas=['z3_court', 'z3_north', 'b3_path', 'b3_pocket']),
+        dict(id='z1', name='무너진 초소', areas=['z1_meadow', 'b1_path', 'b1_squeeze', 'b1_pocket', 'loop_west']),
+        dict(id='z2', name='버려진 농가', areas=['z2_farm', 'b2_path', 'b2_pocket', 'loop_east', 'b4_path', 'b4_pocket', 'cut_west']),
+        dict(id='z3', name='무너진 성벽', areas=['z3_court', 'z3_north', 'b3_path', 'b3_squeeze', 'b3_pocket']),
         dict(id='z4', name='거대 화로 고원', areas=['z4_plateau', 'b5_path', 'b5_pocket']),
     ]
     return dict(_note='지상 필드 1. build_maps.py로 만든 파일 — 직접 고치지 말고 스크립트를 고친다.',
