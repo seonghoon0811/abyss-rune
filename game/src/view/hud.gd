@@ -10,6 +10,10 @@ var _fps := Label.new()
 var _banner_rule := TextureRect.new()
 var _zone_rule := TextureRect.new()
 var _banner := Label.new()
+var _rec := PanelContainer.new()   ## 지하 기록 조각 한 장(g1.3.74): 제목 + 글, 11초 뒤 사라짐
+var _rec_title := Label.new()
+var _rec_body := Label.new()
+var _rec_t: float = 0.0
 var _about := Label.new()   ## 지도 이름 밑 한 줄(하강 단계 · 어떤 곳인지, g1.3.61 — 성훈 님 12-16 「어떤 지하인지 보여 주는 게」)
 var _about_t: float = 0.0
 var _banner_pri := 0
@@ -82,6 +86,7 @@ func setup(version: String, _stage: String, world: World) -> void:
 	_about.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_about.modulate.a = 0.0
 	add_child(_about)
+	_build_record_panel()
 	_rule(_banner_rule, 420.0)
 	_banner_rule.anchor_left = 0.5
 	_banner_rule.anchor_right = 0.5
@@ -246,6 +251,13 @@ func on_events(list: Array[Dictionary]) -> void:
 				_set_zone(str(e["name"]))
 				if int(e.get("hold_left", -1)) > 0:
 					_say("사슬 약탈단 거점 · 무리를 모두 쓰러뜨리면 되찾는다 · 남은 무리 %d" % int(e["hold_left"]))
+			&"record_read":
+				_rec_title.text = "%s · %s" % [str(e["title"]), str(e["place"])]
+				# 어절 단위로 직접 줄바꿈(엔진 줄바꿈은 한글 글자 사이에서도 끊음 — "두 배\n로")
+				_rec_body.text = "\n".join(UiKit.wrap_words(str(e["text"]), UiKit.serif(), 18, REC_W))
+				_rec.reset_size()
+				_rec_t = 11.0
+				_rec.visible = true
 			&"hold_progress":
 				_say("%s · 남은 무리 %d" % [str(e["name"]), int(e["left"])])
 			&"hold_locked":
@@ -267,6 +279,37 @@ func on_events(list: Array[Dictionary]) -> void:
 					bar.auto_pulse("burst")
 			&"player_revived":
 				show_banner("귀환 등불에서 일어남", 1)
+
+
+## 기록 조각 한 장: 쇠 틀 창(메뉴와 같은 틀) 안에 제목(금빛 명조) + 글(바랜 흰빛). 화면 왼쪽(주인공·기록을 가리지 않게),
+## 클릭을 막지 않음.
+const REC_W := 440.0
+func _build_record_panel() -> void:
+	_rec.anchor_left = 0.0
+	_rec.anchor_right = 0.0
+	_rec.offset_left = 40
+	_rec.offset_right = 40 + REC_W + 80
+	_rec.offset_top = 250
+	_rec.add_theme_stylebox_override("panel", UiKit.panel_box())
+	_rec.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 8)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_rec_title.add_theme_font_override("font", UiKit.serif())
+	_rec_title.add_theme_font_size_override("font_size", 22)
+	_rec_title.add_theme_color_override("font_color", Color(0.93, 0.8, 0.52))
+	_rec_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_rec_body.add_theme_font_override("font", UiKit.serif())
+	_rec_body.add_theme_font_size_override("font_size", 18)
+	_rec_body.add_theme_color_override("font_color", Color(0.84, 0.8, 0.72))
+	_rec_body.add_theme_constant_override("line_spacing", 6)
+	_rec_body.custom_minimum_size = Vector2(REC_W, 0)
+	box.add_child(_rec_title)
+	box.add_child(_rec_body)
+	_rec.add_child(box)
+	_rec.modulate.a = 0.0
+	_rec.visible = false
+	add_child(_rec)
 
 
 ## 화면 위 설명 줄(지도 about과 같은 자리, 5초).
@@ -355,6 +398,10 @@ func tick(delta: float) -> void:
 		_banner_t -= delta
 		_banner.modulate.a = clampf(minf(_banner_t, 2.6 - _banner_t) * 2.5, 0.0, 1.0)
 		_banner_rule.modulate.a = _banner.modulate.a
+	if _rec_t > 0.0:
+		_rec_t -= delta
+		_rec.modulate.a = clampf(minf(_rec_t / 1.2, (11.0 - _rec_t) / 0.4), 0.0, 1.0)
+		_rec.visible = _rec_t > 0.0
 	if _about_t > 0.0:
 		_about_t -= delta
 		_about.modulate.a = clampf(minf(_about_t, 5.0 - _about_t) * 1.5, 0.0, 1.0)

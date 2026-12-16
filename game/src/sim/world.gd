@@ -41,6 +41,8 @@ var lit_lamps: Dictionary = {}
 var freed: Dictionary = {}
 var _pack_zone: Dictionary = {}      ## 무리 번호 → 처음 자리의 구역 id
 var _hold_hint_t: Dictionary = {}    ## 구역 id → 마지막 '잠긴 등불' 알림 시각
+## 지하 기록 조각(g1.3.74): "지도id/기록id" → true. 다가가면 한 번 읽힌다(판 안에서 유지).
+var records_read: Dictionary = {}
 var _next_id: int = 1
 var _pending_map: String = ""
 var _pending_arrive := Vector2.INF   ## 출구에 도착 자리가 적혀 있으면 새 지도의 그 자리에서 시작(g1.3.61)
@@ -94,6 +96,7 @@ func step(cmd: PlayerCmd) -> void:
 	_tick_enemies()
 	_check_down()
 	_check_lamps()
+	_check_records()
 	_check_exits()
 	_check_zone()
 	_check_respawn()
@@ -167,6 +170,19 @@ func _check_lamps() -> void:
 			lit_lamps[key] = true
 			player.refill_flask()
 			events.push(&"lamp_lit", {"id": str(mk["id"]), "name": str(mk.get("name", "")), "map": map.id})
+
+
+## 기록 조각(표식 type "record")에 다가가면 한 번 읽는다 → record_read 소식(화면이 글 한 장을 띄움).
+func _check_records() -> void:
+	for mk in map.markers_of("record"):
+		var key := map.id + "/" + str(mk["id"])
+		if records_read.has(key):
+			continue
+		var r := float(mk.get("r", 2.4))
+		if player.pos.distance_squared_to(MapDef.marker_pos(mk)) <= r * r:
+			records_read[key] = true
+			events.push(&"record_read", {"id": str(mk["id"]), "title": str(mk.get("title", "")),
+				"text": str(mk.get("text", "")), "place": map.name, "count": records_read.size()})
 
 
 func is_lamp_lit(lamp_id: String, map_id: String = "") -> bool:

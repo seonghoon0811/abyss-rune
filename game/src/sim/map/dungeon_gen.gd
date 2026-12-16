@@ -386,6 +386,7 @@ static func _realize(raw: Dictionary, g: Dictionary, rooms: Array, rng: RandomNu
 		zones.append({"id": "d%d" % i, "name": zname, "areas": zone_areas[i]})
 	var props: Array = []
 	_place_lamp(rooms, areas, markers, props, str(names.get("lamp", "묘역 중턱")))
+	_place_records(rooms, areas, markers, props, g.get("records", []) as Array, look)
 	var entry := rooms[0] as Room
 	var spawn := entry.center + Vector2(0, 4)
 	# 내려온 계단(g1.3.14): 들판 입구 계단을 내려와 도착한 자리 — 첫 방 대각선(통로가 안 지나는 쪽)에 계단을 두고
@@ -755,6 +756,68 @@ static func _place_lamp(rooms: Array, areas: Array, markers: Array, props: Array
 		return
 	markers.append({"id": "lamp_mid", "type": "lamp", "at": _v(pick), "r": 2.8, "name": lamp_name})
 	props.append({"m": "rune_lamp", "id": "lamp_mid", "at": _v(pick), "yaw": 45, "r": 0.45, "h": 2.6, "lit": false})
+
+
+## 기록 조각(g1.3.74, 세계의 비밀 축 · 세계 구조 개편안 6장 다음 제안 ③): 조리법 records의 글을 곁방(branch) 먼저,
+## 모자라면 깊은 방부터 가장자리에 둔다(등불·다른 기록과 6m 넘게). 다가가면 읽힌다(World._check_records).
+## 디아블로4·POE2의 '주운 쪽지·비석' → 우리: 줍지 않고 그 자리에서 읽는 한 장(지하마다 그 땅의 사연 둘).
+const RECORD_LOOK := {"crypt": "rune_stone", "mine": "traveler_pack", "vault": "rune_stone", "rift": "ash_kneel"}
+
+
+static func _place_records(rooms: Array, areas: Array, markers: Array, props: Array, records: Array, look: String) -> void:
+	if records.is_empty():
+		return
+	var taken: Array[Vector2] = []
+	for mk: Dictionary in markers:
+		if str(mk.get("type", "")) == "lamp":
+			taken.append(Vector2(float(mk["at"][0]), float(mk["at"][1])))
+	var cands: Array[Room] = []
+	for r: Room in rooms:
+		if r.role == "branch":
+			cands.append(r)
+	var mains: Array[Room] = []
+	for r: Room in rooms:
+		if r.role in ["room", "hall"] and r.main_index > 0:
+			mains.append(r)
+	mains.sort_custom(func(x: Room, y: Room) -> bool: return x.main_index > y.main_index)
+	cands.append_array(mains)
+	var n := 0
+	for r in cands:
+		if n >= records.size():
+			break
+		var best := Vector2.INF
+		var best_score := 9.0
+		for d0: Vector2 in [Vector2(-1, -1), Vector2(-1, 0), Vector2(0, -1), Vector2(1, -1),
+				Vector2(-1, 1), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)]:
+			var d := d0.normalized()
+			var score := -1.0
+			for k: int in r.links:
+				score = maxf(score, ((rooms[k] as Room).center - r.center).normalized().dot(d))
+			if score > 0.7:
+				continue
+			var p := r.center + d * r.r * 0.5
+			if not _in_room(areas, r.id, p) or not _in_room(areas, r.id, p + d * 1.2):
+				continue
+			var near := false
+			for t in taken:
+				if p.distance_to(t) < 6.0:
+					near = true
+			if near:
+				continue
+			if score < best_score - 0.05:
+				best_score = score
+				best = p
+		if best == Vector2.INF:
+			continue
+		var rec: Dictionary = records[n]
+		var rid := "rec_%d" % n
+		markers.append({"id": rid, "type": "record", "at": _v(best), "r": 2.4,
+			"title": str(rec.get("title", "")), "text": str(rec.get("text", ""))})
+		# 빛 웅덩이: 호박빛(공방은 청록 w≥100) — 어둠 속에서 찾을 수 있게
+		var pool := [2.2, 100.9] if look == "vault" else [2.2, 0.9]
+		props.append({"m": str(RECORD_LOOK.get(look, "rune_stone")), "at": _v(best), "yaw": 45, "r": 0.5, "h": 1.6, "pool": pool})
+		taken.append(best)
+		n += 1
 
 
 static func _in_room(areas: Array, rid: String, p: Vector2) -> bool:
