@@ -222,3 +222,31 @@ func test_houses_enterable() -> void:
 		check(not p.is_empty() and p[p.size() - 1].distance_to(goal) < 0.8, "%s까지 문으로 들어가는 길이 있음" % spot[0])
 	check(not w.nav.walkable(Vector2(-13.5, -25.7)), "숙소 뒷벽은 막힘")
 	check(not w.nav.walkable(Vector2(-16.0, -21.1)), "숙소 앞벽(문 옆)은 막힘")
+
+
+## g1.3.75 야영지 사람들이 지나가며 하는 말: 이름 있는 사람은 모두 말이 있고, 머리 위 한 줄로 읽힐 길이,
+## 거점을 되찾은 뒤에 하는 말(more)은 실제 거점(hold 있는 구역) id에 붙는다.
+func test_camp_people_have_lines() -> void:
+	var f := default_data().map("field_01")
+	var holds := {}
+	for z: Dictionary in f.zones:
+		if z.has("hold"):
+			holds[str(z["id"])] = true
+	var people := 0
+	var talking := 0
+	for pr: Dictionary in f.props:
+		if str(pr.get("m", "")) != "npc":
+			continue
+		people += 1
+		var lines: Array = pr.get("lines", [])
+		if not lines.is_empty():
+			talking += 1
+		if pr.has("name"):
+			check(not lines.is_empty(), "이름 있는 사람 %s은 할 말이 있다" % pr["name"])
+		for l: Variant in lines:
+			check(str(l).length() <= 30, "한 줄 30자 이하: %s" % l)
+		var more: Dictionary = pr.get("more", {})
+		for zid: Variant in more:
+			check(holds.has(str(zid)), "되찾은 뒤 말은 거점 구역에: %s" % zid)
+	check(people >= 13, "야영지 사람 13명 이상(풀려난 넷 포함): %d" % people)
+	eq(talking, people, "야영지 사람 모두 말이 있다")

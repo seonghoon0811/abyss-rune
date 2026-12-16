@@ -37,6 +37,23 @@ var _hold_props: Array[Array] = []  ## [노드, 구역 id] — 거점을 되찾�
 var _npc_routine: Array[PackedStringArray] = []   ## 사람마다 돌려 가며 하는 동작(첫째가 바탕, g1.3.40)
 var _npc_next: PackedFloat64Array = []             ## 다음에 동작을 바꿀 시각(초)
 var _npc_rng := RandomNumberGenerator.new()
+## 지나가며 하는 말(g1.3.75, 로스트아크 마을 말풍선 · 디아블로4 마을 사람들 혼잣말 → 우리: 창을 열지 않고 머리 위 한 줄).
+## 한 번에 한 사람만 말한다(여럿이 한꺼번에 떠들면 글자가 겹쳐 읽히지 않음). 시계는 그리는 프레임 수(느린 캡처에서도 같게).
+const SAY_R := 4.2          ## 이만큼(m) 다가가면 말을 건다
+const SAY_SHOW := 4.6       ## 한 줄이 떠 있는 시간(초)
+const SAY_AGAIN := 22.0     ## 같은 사람이 다시 말하기까지(초)
+var _npc_name: Array[String] = []
+var _npc_head: PackedFloat32Array = []             ## 머리 위 높이(앉은 사람은 낮게)
+var _npc_base: Array[PackedStringArray] = []       ## 늘 하는 말
+var _npc_more: Array[Dictionary] = []              ## 구역 id → 그 거점을 되찾은 뒤 먼저 하는 말
+var _npc_lines: Array[PackedStringArray] = []      ## 지금 할 말(apply_holds가 되찾은 구역 말을 앞에 붙임)
+var _npc_say_i: PackedInt32Array = []
+var _npc_say_next: PackedFloat64Array = []
+var _say_who := -1
+var _say_t := 0.0
+var _say_clock := 0.0
+var _say_line: Label3D
+var _say_name: Label3D
 var _pools: Array[Vector4] = []   ## 빛 웅덩이(x, z, 반지름, 세기) — 지도를 다 지은 뒤 한 번에 그린다(_build_pools)
 const POOL_SHADER: Shader = preload("res://src/view/shaders/light_pool.gdshader")
 const NO_SHADOW := ["rubble_a", "rubble_b", "curb_stones", "ruin_beam", "ruin_wall_low", "flagstones", "grass_tuft",
@@ -1651,6 +1668,17 @@ func _npc(pr: Dictionary) -> void:
 	_npc_next.append(0.0)   # 처음 보일 때 정한다(tick_npcs)
 	_npc_after.append(str(pr.get("after", "")))
 	_npc_on.append(not pr.has("after"))
+	_npc_name.append(str(pr.get("name", "")))
+	var low := anim_name.begins_with("sit") or anim_name.begins_with("kneel")
+	_npc_head.append((1.3 if low else 2.0) * float(pr.get("size", 1.0)))
+	var said := PackedStringArray()
+	for l: Variant in pr.get("lines", []):
+		said.append(str(l))
+	_npc_base.append(said)
+	_npc_more.append(pr.get("more", {}) as Dictionary)
+	_npc_lines.append(said)
+	_npc_say_i.append(0)
+	_npc_say_next.append(0.0)
 	if pr.has("after"):
 		cm.visible = false
 		cm.anim.active = false
@@ -1662,6 +1690,17 @@ func apply_holds(w: World) -> void:
 	for i in npcs.size():
 		if _npc_after[i] != "":
 			_npc_on[i] = w.is_freed(_npc_after[i], map.id)
+		# 되찾은 거점 이야기를 먼저(g1.3.75): 새로 붙는 말이 있으면 처음부터 다시 — 다음에 다가가면 그 말부터 한다
+		var fresh := PackedStringArray()
+		for zid: Variant in _npc_more[i]:
+			if w.is_freed(str(zid), map.id):
+				for l: Variant in _npc_more[i][zid]:
+					fresh.append(str(l))
+		var now_lines := fresh + _npc_base[i]
+		if now_lines != _npc_lines[i]:
+			_npc_lines[i] = now_lines
+			_npc_say_i[i] = 0
+			_npc_say_next[i] = 0.0
 	for it: Array in _hold_props:
 		(it[0] as Node3D).visible = not w.is_freed(str(it[1]), map.id)
 
@@ -1700,12 +1739,17 @@ func _build_pools() -> void:
 ## 한 번짜리 동작(마시기 등)은 끝나면 바탕으로. 바꾸는 시각은 사람마다 달라 여럿이 한꺼번에 바뀌지 않는다.
 func tick_npcs(focus: Vector3) -> void:
 	var now := Time.get_ticks_msec() * 0.001
+	_say_clock += 1.0 / 60.0
 	for i in npcs.size():
 		var cm := npcs[i]
 		var near := _npc_on[i] and cm.position.distance_squared_to(focus) < 36.0 * 36.0
 		if cm.visible != near:
 			cm.visible = near
 			cm.anim.active = near
+		if near and _say_who < 0 and not _npc_lines[i].is_empty() and _say_clock >= _npc_say_next[i]:
+			var flat := Vector2(cm.position.x - focus.x, cm.position.z - focus.z)
+			if flat.length_squared() < SAY_R * SAY_R:
+				_start_say(i)
 		var routine := _npc_routine[i]
 		if not near or routine.size() < 2:
 			continue
@@ -1723,6 +1767,54 @@ func tick_npcs(focus: Vector3) -> void:
 		if a.loop_mode == Animation.LOOP_NONE:
 			hold = a.length - 0.5   # 한 번짜리 동작은 끝나기 조금 전에 바탕으로
 		_npc_next[i] = now + hold
+	_tick_say()
+
+
+func _say_label(size: int, col: Color) -> Label3D:
+	var l := Label3D.new()
+	l.font = UiKit.serif()
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.no_depth_test = true
+	l.pixel_size = 0.0055
+	l.font_size = size
+	l.outline_size = 12
+	l.outline_modulate = Color(0.03, 0.02, 0.02, 0.9)
+	l.modulate = col
+	l.render_priority = 8
+	l.visible = false
+	add_child(l)
+	return l
+
+
+func _start_say(i: int) -> void:
+	if _say_line == null:
+		_say_line = _say_label(40, Color(0.96, 0.92, 0.84))
+		_say_name = _say_label(28, Color(0.86, 0.72, 0.46))
+	var lines := _npc_lines[i]
+	_say_line.text = "「%s」" % lines[_npc_say_i[i] % lines.size()]
+	_say_name.text = _npc_name[i]
+	_npc_say_i[i] = (_npc_say_i[i] + 1) % lines.size()
+	_npc_say_next[i] = _say_clock + SAY_AGAIN
+	_say_who = i
+	_say_t = SAY_SHOW
+
+
+func _tick_say() -> void:
+	if _say_who < 0:
+		return
+	_say_t -= 1.0 / 60.0
+	var cm := npcs[_say_who]
+	var top := cm.position + Vector3(0, _npc_head[_say_who], 0)
+	var a := clampf(_say_t / 0.6, 0.0, 1.0) * minf(1.0, (SAY_SHOW - _say_t) / 0.25 + 0.15)
+	var on := _say_t > 0.0 and cm.visible
+	_say_line.visible = on
+	_say_line.position = top
+	_say_line.modulate.a = a
+	_say_name.visible = on and _say_name.text != ""
+	_say_name.position = top + Vector3(0, 0.36, 0)
+	_say_name.modulate.a = a
+	if not on:
+		_say_who = -1
 
 
 ## 들어갈 수 있는 집(g1.3.44, 성훈 님 12-16 「건물 안으로 들어가면 천장이 엄청 옅어지고 내부가 훤히 보이게」):

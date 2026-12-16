@@ -161,9 +161,11 @@ def camp_props():
         out.append(prop('rune_menhir', (round(px, 2), round(py, 2)), round(yaw, 1), r=0.42, h=hh))
     return out
 
-def npc(body, anim, at, face_to, hold=None, tint=None, phase=0.0, name=None, routine=None, look=None, size=1.0, after=None):
+def npc(body, anim, at, face_to, hold=None, tint=None, phase=0.0, name=None, routine=None, look=None, size=1.0, after=None,
+        lines=None, more=None):
     """야영지 사람(g1.3.3): 몸·동작·자리, face_to = 바라보는 지점. 화면만(규칙은 r 0.4로 막힌 자리로만 안다).
-    g1.3.40: routine = 바탕 동작 사이사이 돌려 가며 하는 동작들, look = [피부 rgb, 머리카락 rgb] 곱하는 색, size = 키 비율."""
+    g1.3.40: routine = 바탕 동작 사이사이 돌려 가며 하는 동작들, look = [피부 rgb, 머리카락 rgb] 곱하는 색, size = 키 비율.
+    g1.3.75: lines = 곁을 지나가면 머리 위에 하는 말(차례로), more = {구역 id: 그 거점을 되찾은 뒤 먼저 하는 말}."""
     face = round(math.degrees(math.atan2(face_to[1] - at[1], face_to[0] - at[0])), 1)
     d = dict(m='npc', at=[round(at[0], 2), round(at[1], 2)], body=body, anim=anim, face=face, r=0.4, h=1.8, phase=phase)
     if routine:
@@ -180,6 +182,10 @@ def npc(body, anim, at, face_to, hold=None, tint=None, phase=0.0, name=None, rou
         d['name'] = name
     if after:
         d['after'] = after   # g1.3.70: 이 구역(거점)을 해방한 뒤에만 보임
+    if lines:
+        d['lines'] = lines
+    if more:
+        d['more'] = more
     return d
 
 
@@ -195,33 +201,49 @@ def camp_npcs():
     # 피부·머리카락 색·키를 조금씩 + 바탕 동작 사이사이 다른 동작(쉬기·끄덕임·두리번·마시기)을 돌려 가며.
     return [
         npc('npc_m', 'hammer', smith, anvil, hold='hammer', tint=[0.85, 0.8, 0.75], name='대장장이',
-            routine=['tired', 'look_around'], look=[0.86, 0.78, 0.72, 0.55, 0.5, 0.48], size=1.05),
+            routine=['tired', 'look_around'], look=[0.86, 0.78, 0.72, 0.55, 0.5, 0.48], size=1.05,
+            lines=['불이 꺼지면 쇠도 식는다. 불부터 지켜.', '룬이 뒤틀린 쇠는 내 망치로도 안 펴져.', '날이 무뎌지면 가져와. 공짜는 아니고.'],
+            more={'z9': ['광부가 돌아왔으니 이제 쇳돌 걱정은 덜었군.']}),
         npc('npc_f3', 'sit_talk', (fx - 1.95, fy - 0.2), (fx, fy), phase=0.3, routine=['sit_idle', 'sit_nod'],
-            look=[1.0, 0.95, 0.92, 0.62, 0.46, 0.36], size=0.97),
+            look=[1.0, 0.95, 0.92, 0.62, 0.46, 0.36], size=0.97,
+            lines=['오늘도 해는 안 떴어. 그래도 불은 있지.', '바람길 사람이라고? 거기도 아직 버틴대?'],
+            more={'z8': ['목책에서 온 사람들, 불 곁에 자리 내 줬어.']}),
         npc('npc_hood', 'sit_idle', (fx + 0.3, fy - 2.0), (fx, fy), phase=1.7, routine=['sit_talk', 'sit_nod'],
-            look=[0.92, 0.86, 0.8, 1.0, 1.0, 1.0]),
-        npc('npc_m3', 'sit_ground', (fx - 0.7, fy + 2.0), (fx, fy), look=[1.0, 0.96, 0.92, 0.7, 0.7, 0.72], size=0.98),
+            look=[0.92, 0.86, 0.8, 1.0, 1.0, 1.0],
+            lines=['북쪽 숲 결정은 밤에도 빛나. 너무 가까이 가진 마.', '등불을 하나 밝힐 때마다 길이 조금씩 넓어져.']),
+        npc('npc_m3', 'sit_ground', (fx - 0.7, fy + 2.0), (fx, fy), look=[1.0, 0.96, 0.92, 0.7, 0.7, 0.72], size=0.98,
+            lines=['…다리가 안 움직여. 조금만 쉬자.', '묘소에서 살아 돌아온 건 우리 넷뿐이었어.']),
         npc('npc_m2', 'fold_arms', (-4.8, -5.4), CAMP_TORCH, name='떠돌이 상인', routine=['look_around', 'talk', 'drink'],
-            look=[0.95, 0.88, 0.8, 0.5, 0.48, 0.47], size=1.02),
+            look=[0.95, 0.88, 0.8, 0.5, 0.48, 0.47], size=1.02,
+            lines=['물건은 있어. 값은 목숨값이지.', '약탈단 목책 너머로는 수레가 못 가.'],
+            more={'z8': ['목책이 비었다며? 이제 그 길로 수레가 지나가겠군.']}),
         npc('npc_f2', 'lantern', (-1.4, -16.6), (-1.0, -12.0), hold='lantern', name='문지기', look=[0.9, 0.84, 0.78, 1.0, 1.0, 1.0],
-            size=1.01),
+            size=1.01, lines=['문 밖은 등불 빛이 닿는 데까지만 사람 땅이야.', '돌아오면 이름부터 대. 얼굴은 믿을 게 못 돼.']),
         npc('npc_f', 'talk', (-22.8, -10.4), CAMP_TORCH, name='기록관', routine=['idle', 'look_around', 'drink'],
-            look=[1.0, 0.97, 0.95, 0.72, 0.72, 0.74], size=0.95),
+            look=[1.0, 0.97, 0.95, 0.72, 0.72, 0.74], size=0.95,
+            lines=['태양이 사라진 해의 기록만 통째로 비어 있어.', '지하에서 글귀를 보면 꼭 외워 와 줘.'],
+            more={'z10': ['발굴꾼 말로는 유적 봉인 문 너머가 고대 공방이래.']}),
         npc('npc_m4', 'kneel_fix', (-19.1, -17.4), (-20.2, -18.6), phase=0.8, routine=['crouch'],
-            look=[0.8, 0.72, 0.66, 0.45, 0.42, 0.4], size=1.0),
+            look=[0.8, 0.72, 0.66, 0.45, 0.42, 0.4], size=1.0,
+            lines=['칼날에 뒤틀린 룬이 스며들면 버려야 해. 아깝지만.']),
         # 시작 자리 옆: 화톳불을 바라보며 서성이는 방랑자(첫 화면에 사람이 보이게)
         npc('npc_f4', 'look_around', (-11.0, -8.4), CAMP_TORCH, phase=2.2, routine=['idle', 'tired', 'drink'],
-            look=[0.96, 0.9, 0.85, 0.6, 0.44, 0.34], size=0.96),
+            look=[0.96, 0.9, 0.85, 0.6, 0.44, 0.34], size=0.96,
+            lines=['어디서 왔어? …아니, 말 안 해도 돼.', '대심연 가장자리까지 갔다 온 사람은 말수가 줄어.']),
         # g1.3.70 거점 해방(디아블로4 거점 → 우리 '잿불 야영지 재정착'): 되찾은 곳에서 풀려난 사람이 야영지로 와 자리를 잡는다.
         # 목책 = 룬 사슬에 묶였던 둘(빈 통나무 의자 · 불가 땅바닥), 광산 = 대장간 곁 광부, 발굴지 = 기록관과 이야기하는 발굴꾼.
         npc('npc_f', 'sit_idle', (-17.75, -3.4), (fx, fy), phase=0.9, routine=['sit_nod'], tint=[0.55, 0.5, 0.46],
-            look=[0.9, 0.84, 0.8, 0.4, 0.36, 0.34], size=0.94, after='z8', name='풀려난 사람'),
+            look=[0.9, 0.84, 0.8, 0.4, 0.36, 0.34], size=0.94, after='z8', name='풀려난 사람',
+            lines=['사슬이 풀렸는데도 손목이 아직 무거워.', '고마워. 낙인은 남아도 불은 따뜻하네.']),
         npc('npc_m4', 'sit_ground', (-18.4, -1.9), (fx, fy), phase=1.3, tint=[0.5, 0.48, 0.45],
-            look=[0.84, 0.76, 0.7, 0.3, 0.28, 0.27], size=0.97, after='z8'),
+            look=[0.84, 0.76, 0.7, 0.3, 0.28, 0.27], size=0.97, after='z8',
+            lines=['불이 따뜻하다는 걸 잊고 있었어.']),
         npc('npc_m2', 'fold_arms', (-21.8, -16.4), (-23.29, -21.5), phase=0.5, routine=['look_around', 'tired'], tint=[0.48, 0.46, 0.44],
-            look=[0.8, 0.72, 0.66, 0.35, 0.33, 0.32], size=1.04, after='z9', name='풀려난 광부'),
+            look=[0.8, 0.72, 0.66, 0.35, 0.33, 0.32], size=1.04, after='z9', name='풀려난 광부',
+            lines=['모르크가 할당량을 두 배로 올렸지. 그 밑이 열렸어.', '광산 밑 균열에선 결정이 자라는 소리가 나.']),
         npc('npc_hood', 'talk', (-21.3, -11.9), (-22.8, -10.4), phase=1.1, routine=['idle', 'look_around'], tint=[0.62, 0.58, 0.5],
-            look=[0.92, 0.86, 0.8, 1.0, 1.0, 1.0], size=0.99, after='z10', name='풀려난 발굴꾼'),
+            look=[0.92, 0.86, 0.8, 1.0, 1.0, 1.0], size=0.99, after='z10', name='풀려난 발굴꾼',
+            lines=['유적 문에 새긴 회로가 아직 살아 있었어.', '봉인 문 너머 공방엔 파수병이 아직 서 있어.']),
     ]
 
 
