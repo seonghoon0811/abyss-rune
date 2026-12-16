@@ -176,8 +176,9 @@ def iron(size: int = 256, seed: int = 31) -> Image.Image:
 
 def fur(size: int = 512, seed: int = 41) -> tuple[Image.Image, Image.Image]:
     """어깨 털가죽(광전사, 아트 규칙 3-1 「넓은 역삼각형」 — g1.2.4): 짐승 털이 u 방향으로 결을 이루고(가늘고 긴
-    줄무늬), 끝으로 갈수록(v 큰 쪽 = 아랫단) 어둡고 뭉친다. 잿빛 섞인 짙은 흙빛(#3d342b 안팎), 붉은 기운은 빼고.
-    v = 0 목 쪽, v = 1 아랫단."""
+    줄무늬), 끝으로 갈수록(v 큰 쪽 = 아랫단) 어둡고 뭉친다. 붉은 기운은 빼고. v = 0 목 쪽, v = 1 아랫단.
+    g1.3.52: 짙은 흙빛(#3d342b) → **잿빛 늑대 털**(#7d776e 안팎, 털끝·뭉친 곳은 짙게). 위(쿼터뷰)에서 보면 어깨가
+    주인공 실루엣의 대부분인데, 검은 옷·검은 털이 한 덩어리로 묻혀 '생김새가 별로'의 큰 원인이었다(12-16 13:27)."""
     yy, xx = np.mgrid[0:size, 0:size].astype(np.float32) / size
     rng = np.random.default_rng(seed)
     # 털 줄기: 가로로 촘촘하고 세로로 긴 잡음(한 방향으로 늘인 잡음 두 겹)
@@ -187,11 +188,12 @@ def fur(size: int = 512, seed: int = 41) -> tuple[Image.Image, Image.Image]:
         strands += np.asarray(small.resize((size, size), Image.BICUBIC), np.float32) / 255.0 * amp
     clump = _fbm(size, seed + 3, (6, 12, 24))
     tone = 0.75 + 0.45 * (clump - 0.5) + 0.55 * (strands - 0.5)
-    base = np.array([62, 53, 44], np.float32)
+    base = np.array([128, 122, 112], np.float32)
     tip = _smooth(yy, 0.55, 1.0)          # 아랫단 쪽 털끝: 더 어둡게
     grey = _smooth(_noise(size, 8, seed + 7), 0.55, 0.75)   # 잿빛 얼룩(재를 뒤집어쓴 털)
     col = base[None, None, :] * tone[..., None] * (1 - 0.35 * tip)[..., None]
-    col = col * (1 - 0.3 * grey[..., None]) + np.array([70, 68, 64], np.float32) * 0.3 * grey[..., None]
+    col = col * (1 - 0.3 * grey[..., None]) + np.array([150, 146, 138], np.float32) * 0.3 * grey[..., None]
+    col *= (0.82 + 0.3 * strands[..., None])   # 털 줄기 대비(밝은 털끝·어두운 결 사이)
     height = 0.7 * strands + 0.5 * clump
     return Image.fromarray(np.clip(col, 0, 255).astype(np.uint8)), _normal_from_height(height, 5.0)
 

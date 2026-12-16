@@ -36,6 +36,7 @@ const NPC_BODIES := {
 const GREATSWORD: PackedScene = preload("res://assets/weapons/greatsword.glb")
 const RIM_SHADER: Shader = preload("res://src/view/shaders/rim.gdshader")
 const METAL_ENV: Shader = preload("res://src/view/shaders/metal_env.gdshader")
+const GEAR := [["pauldron_l", "upperarm_l"], ["pauldron_r", "upperarm_r"], ["runebox", "pelvis"]]
 const METAL_MATS := ["hero_iron", "blade", "edge"]   ## 하늘을 비칠 쇠 재질(흉갑·방패 테·문장 / 대검 날 몸·세운 날)
 const LOOPS := ["idle", "sword_idle", "gs_idle", "gs_run", "run_heavy", "walk", "jog", "sprint", "z_idle", "z_walk", "z_run",
 	"bow_aim", "sit_ground", "sit_talk", "talk", "fold_arms", "lantern", "hammer", "kneel_fix", "look_around",
@@ -135,6 +136,8 @@ func setup(with_sword: bool, body := "hero") -> void:
 		lean = null
 	if with_sword:
 		_attach_sword()
+		if body == "hero":
+			_attach_gear()
 		_add_rim()
 		_add_cloak_spring()
 	_add_metal_env(self)
@@ -672,6 +675,21 @@ func _swing_hang(delta: float) -> void:
 	var down := (Vector3.DOWN + _hang_swing).normalized()
 	var b := Basis(Quaternion(Vector3.DOWN, down))
 	_hang.global_transform = Transform3D(b, top)
+
+
+## 광전사 덧장비(g1.3.52, tools/assets/procgen.py hero_gear): 쉬는 자세 뼈대 공간에서 지은 조각을 뼈에 붙인다.
+## 조각 변환 = 그 뼈 쉬는 자세의 역행렬 → 쉬는 자세에서 지은 자리 그대로, 움직이면 뼈를 따라간다(굳은 판·털 깃이라 피부 입힘 불필요).
+func _attach_gear() -> void:
+	for pair: Array in GEAR:
+		var bone := skeleton.find_bone(str(pair[1]))
+		if bone < 0:
+			continue
+		var att := BoneAttachment3D.new()
+		att.bone_name = str(pair[1])
+		skeleton.add_child(att)
+		var piece := (load("res://assets/characters/gear/%s.glb" % pair[0]) as PackedScene).instantiate() as Node3D
+		piece.transform = skeleton.get_bone_global_rest(bone).affine_inverse()
+		att.add_child(piece)
 
 
 func _attach_sword() -> void:

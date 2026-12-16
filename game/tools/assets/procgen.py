@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import math
+import os
 import random
 
 import numpy as np
@@ -49,7 +50,7 @@ class Builder:
         out = glb.GlbOut()
         tex = {k: out.image(None, k, uri=v) for k, v in (images or {}).items()}
         prims = []
-        for mi, (name, part) in enumerate(self.parts.items()):
+        for mi, (name, part) in enumerate([(k, v) for k, v in self.parts.items() if v["i"]]):   # 안 쓴 재질은 뺀다
             spec = self.mats[name]
             mat = {"name": name, "pbrMetallicRoughness": {
                 "baseColorFactor": list(spec.get("color", (0.5, 0.5, 0.5))) + [1.0],
@@ -642,3 +643,177 @@ def noise_rg(path: str, size: int = 256, seed: int = 7) -> None:
         chans.append((np.clip(0.5 + n * 0.17, 0, 1) * 255).astype(np.uint8))
     chans.append(np.zeros((size, size), np.uint8))
     Image.fromarray(np.stack(chans, -1)).save(path)
+
+
+# ------------------------------------------------------------------ 주인공 덧장비(g1.3.52)
+
+def _grid(b: Builder, mat: str, f, nu: int, nv: int, uv=(1.0, 1.0), flip: bool = False):
+    """매개 곡면 f(u, v) → 점(u, v ∈ 0~1)을 (nu+1)×(nv+1) 격자로 — 법선은 이웃 점 차분(매끈한 음영)."""
+    P = [[np.asarray(f(i / nu, j / nv), dtype=np.float64) for j in range(nv + 1)] for i in range(nu + 1)]
+    ids = [[0] * (nv + 1) for _ in range(nu + 1)]
+    for i in range(nu + 1):
+        for j in range(nv + 1):
+            du = P[min(i + 1, nu)][j] - P[max(i - 1, 0)][j]
+            dv = P[i][min(j + 1, nv)] - P[i][max(j - 1, 0)]
+            n = np.cross(du, dv)
+            ln = np.linalg.norm(n)
+            n = n / ln if ln > 1e-12 else np.array((0.0, 1.0, 0.0))
+            if flip:
+                n = -n
+            ids[i][j] = b.vert(mat, P[i][j], n, (i / nu * uv[0], j / nv * uv[1]))
+    for i in range(nu):
+        for j in range(nv):
+            a, c, d, e = ids[i][j], ids[i + 1][j], ids[i + 1][j + 1], ids[i][j + 1]
+            if flip:
+                b.tri(mat, a, d, c)
+                b.tri(mat, a, e, d)
+            else:
+                b.tri(mat, a, c, d)
+                b.tri(mat, a, d, e)
+
+
+def _shell(b: Builder, mat: str, f, nu: int, nv: int, thick: float, uv=(1.0, 1.0), rim_mat: str | None = None):
+    """두께 있는 판: 바깥 곡면 f, 안쪽 = 법선 반대로 thick만큼, 네 가장자리를 띠로 막는다."""
+    def normal(u, v):
+        e = 1e-3
+        p = np.asarray(f(u, v))
+        du = np.asarray(f(min(u + e, 1), v)) - np.asarray(f(max(u - e, 0), v))
+        dv = np.asarray(f(u, min(v + e, 1))) - np.asarray(f(u, max(v - e, 0)))
+        n = np.cross(du, dv)
+        return p, n / (np.linalg.norm(n) + 1e-12)
+
+    def inner(u, v):
+        p, n = normal(u, v)
+        return p - n * thick
+    _grid(b, mat, f, nu, nv, uv)
+    _grid(b, mat, inner, nu, nv, uv, flip=True)
+    rm = rim_mat or mat
+    for side in range(4):
+        pts = []
+        for k in range((nu if side % 2 == 0 else nv) + 1):
+            t = k / (nu if side % 2 == 0 else nv)
+            u, v = [(t, 0.0), (1.0, t), (1 - t, 1.0), (0.0, 1 - t)][side]
+            pts.append((np.asarray(f(u, v)), inner(u, v)))
+        for (o0, i0), (o1, i1) in zip(pts, pts[1:]):
+            b.flat_tri(rm, o0, i0, o1)
+            b.flat_tri(rm, o1, i0, i1)
+
+
+def _rivet(b: Builder, mat: str, p, n, r: float = 0.009):
+    """둥근 못 머리(작은 팔각 뿔)."""
+    n = np.asarray(n, dtype=np.float64)
+    n /= np.linalg.norm(n)
+    a = np.cross(n, (0.0, 1.0, 0.0) if abs(n[1]) < 0.9 else (1.0, 0.0, 0.0))
+    a /= np.linalg.norm(a)
+    c = np.cross(n, a)
+    top = np.asarray(p) + n * r * 0.7
+    ring = [np.asarray(p) + (a * math.cos(k * math.pi / 4) + c * math.sin(k * math.pi / 4)) * r for k in range(8)]
+    for k in range(8):
+        b.flat_tri(mat, ring[k], ring[(k + 1) % 8], top)
+
+
+def hero_gear(out_dir: str) -> dict[str, int]:
+    """광전사 덧장비(아트 규칙 3-1: 넓은 역삼각형 · 주워 입은 강철 조각 · 룬 함). 성훈 님 12-16 13:27 「주인공 생김새 너무 별로」.
+    쉬는 자세(T자) 뼈대 공간에서 짓는다(위 +Y, 앞 +Z, 왼쪽 +X) — 게임이 뼈에 붙이며 쉬는 자세 역행렬을 곱한다.
+    - pauldron_l: 왼 어깨 큰 강철 어깨받이(겹친 판 3장 + 덮개 + 못) — 위에서 볼 때 어깨가 넓어 보이게.
+    - pauldron_r: 오른(칼 쥔) 어깨 가죽 어깨받이 2장 + 쇠 테.
+    (어깨 털가죽은 몸에 이미 있다 → 질감을 잿빛 늑대 털로 바꿈, hero_tex.fur)
+    - runebox: 왼 허리에 찬 룬 함(쇠 함 + 호박빛 룬 창 + 사슬)."""
+    tex = {"iron_diff": "../textures/hero_iron_diff.jpg", "fur_diff": "../textures/hero_fur_diff.jpg",
+           "fur_nor": "../textures/hero_fur_nor.jpg"}
+    out = {}
+    rng = random.Random(23)
+
+    def mats(b):
+        b.material("hero_iron", {"color": (0.92, 0.9, 0.88), "metal": 0.85, "rough": 0.45, "diff": "iron_diff"})
+        b.material("gear_leather", {"color": (0.2, 0.13, 0.085), "metal": 0.0, "rough": 0.8})
+        b.material("gear_fur", {"color": (0.74, 0.7, 0.66), "metal": 0.0, "rough": 1.0, "diff": "fur_diff", "nor": "fur_nor"})
+        b.material("rune", {"color": (1.0, 0.62, 0.25), "metal": 0.0, "rough": 0.4, "emit": (1.0, 0.46, 0.12),
+                            "emit_power": 1.25})
+
+    # ---- 어깨받이: 팔 축(+X 쪽으로 뻗음)을 감싸는 부분 원통 판. 아래로 조금 처지게 축을 기울인다.
+    def pauldron(side: int, plates: list, mat: str, path: str, rune_plate: int = -1):
+        b = Builder()
+        mats(b)
+        jx, jy, jz = 0.19 * side, 1.456, -0.065
+        droop = math.radians(22)
+        for (x0, x1, r, lift, a0, a1) in plates:
+            def f(u, v, x0=x0, x1=x1, r=r, lift=lift, a0=a0, a1=a1):
+                x = x0 + (x1 - x0) * u
+                ang = math.radians(a0 + (a1 - a0) * v)          # 0 = 위, + = 뒤
+                rr = r * (1.0 + 0.12 * math.sin(math.pi * u)) * (1.0 - 0.1 * abs(math.sin(ang)))
+                y = math.cos(ang) * rr + lift
+                z = -math.sin(ang) * rr * 1.05
+                # 처짐: 바깥(x)으로 갈수록 내려감
+                yy = y - math.tan(droop) * x
+                return (jx + side * x, jy + yy, jz + z)
+            _shell(b, mat, f, 6, 12, 0.007, uv=(1.0, 2.0), rim_mat="hero_iron")
+            if plates.index((x0, x1, r, lift, a0, a1)) == rune_plate:
+                # 바깥 판 위쪽에 새긴 룬 두 자(호박빛) — 위에서 보이는 어깨 위 빛점
+                def at(u, v, f=f):
+                    p0 = np.asarray(f(u, v))
+                    du = np.asarray(f(min(u + 1e-3, 1), v)) - np.asarray(f(max(u - 1e-3, 0), v))
+                    dv = np.asarray(f(u, min(v + 1e-3, 1))) - np.asarray(f(u, max(v - 1e-3, 0)))
+                    n = np.cross(du, dv)
+                    return p0 + n / (np.linalg.norm(n) + 1e-12) * 0.0018
+                for gi, (gu, gv) in enumerate(((0.5, 0.36), (0.5, 0.58))):
+                    for (a_, b_) in _GLYPHS[(gi * 3 + 1) % len(_GLYPHS)]:
+                        # 글자 칸: u 0.5폭 × v 0.16폭(판 위쪽 앞~뒤)
+                        ua, va = gu + (a_[1] - 0.5) * 0.55, gv + (a_[0] - 0.5) * 0.14
+                        ub, vb = gu + (b_[1] - 0.5) * 0.55, gv + (b_[0] - 0.5) * 0.14
+                        pa, pb = at(ua, va), at(ub, vb)
+                        d = pb - pa
+                        nrm = at(ua, va) - np.asarray(f(ua, va))
+                        side_v = np.cross(d, nrm)
+                        side_v = side_v / (np.linalg.norm(side_v) + 1e-12) * 0.0035
+                        q = [pa - side_v, pb - side_v, pb + side_v, pa + side_v]
+                        b.flat_tri("rune", q[0], q[1], q[2])
+                        b.flat_tri("rune", q[0], q[2], q[3])
+                        b.flat_tri("rune", q[0], q[2], q[1])
+                        b.flat_tri("rune", q[0], q[3], q[2])
+            # 판 아래 끝 못(앞·위·뒤)
+            for v in (0.12, 0.5, 0.88):
+                p = np.asarray(f(0.85, v))
+                n = p - np.array((p[0], jy + lift - math.tan(droop) * (abs(p[0] - jx)), jz))
+                _rivet(b, "hero_iron", p, n, 0.008)
+        b.write(path, tex)
+        return b.tris()
+
+    gdir = out_dir
+    os.makedirs(gdir, exist_ok=True)
+    # (x0, x1, 반지름, 들림, 앞 각, 뒤 각) — 안쪽(목 쪽) 덮개부터 바깥 판 순서. 바깥 판이 겹쳐 아래로 내려온다.
+    out["pauldron_l"] = pauldron(1, [(-0.04, 0.09, 0.118, 0.035, -105, 115), (0.06, 0.15, 0.128, 0.0, -100, 110),
+                                     (0.12, 0.21, 0.122, -0.022, -95, 105), (0.18, 0.26, 0.112, -0.04, -88, 98)],
+                                 "hero_iron", os.path.join(gdir, "pauldron_l.glb"), rune_plate=1)
+    out["pauldron_r"] = pauldron(-1, [(0.0, 0.1, 0.108, 0.02, -95, 105), (0.08, 0.18, 0.11, -0.012, -88, 98)],
+                                 "gear_leather", os.path.join(gdir, "pauldron_r.glb"))
+
+    # ---- 룬 함(왼 허리): 쇠 함 + 바깥 면 마름모 룬 창 + 위 고리 + 사슬 두 줄
+    b = Builder()
+    mats(b)
+    bx, by, bz = 0.21, 0.9, 0.03
+    hx, hy, hz = 0.038, 0.07, 0.075
+    _box(b, "hero_iron", (bx, by, bz), (hx * 2, hy * 2, hz * 2))
+    _box(b, "hero_iron", (bx, by + hy + 0.006, bz), (hx * 2 + 0.012, 0.012, hz * 2 + 0.012))   # 뚜껑
+    _box(b, "hero_iron", (bx, by - hy - 0.004, bz), (hx * 2 + 0.008, 0.008, hz * 2 + 0.008))   # 밑판
+    win = [(by + 0.038, bz), (by, bz + 0.03), (by - 0.038, bz), (by, bz - 0.03)]
+    for i in range(4):
+        (y0, z0), (y1, z1) = win[i], win[(i + 1) % 4]
+        b.flat_tri("rune", (bx + hx + 0.004, by, bz), (bx + hx + 0.002, y0, z0), (bx + hx + 0.002, y1, z1))
+    for sz in (-1, 1):   # 위 창(위에서 보이게)
+        pass
+    top = [(bz + 0.03, bx), (bz, bx + 0.018), (bz - 0.03, bx), (bz, bx - 0.018)]
+    for i in range(4):
+        (z0, x0), (z1, x1) = top[i], top[(i + 1) % 4]
+        b.flat_tri("rune", (bx, by + hy + 0.014, bz), (x1, by + hy + 0.013, z1), (x0, by + hy + 0.013, z0))
+    for sz in (-1, 1):   # 사슬: 작은 고리 네 개씩 허리띠 쪽으로
+        for k in range(4):
+            yy = by + hy + 0.02 + k * 0.018
+            zz = bz + sz * 0.04
+            ring = [np.array((bx - 0.004 * k + 0.009 * math.cos(t * math.pi / 3), yy + 0.009 * math.sin(t * math.pi / 3), zz))
+                    for t in range(6)]
+            ring = ring if k % 2 == 0 else [np.array((p[0], p[1], zz + (p[0] - bx + 0.004 * k))) for p in ring]
+            _tube(b, "hero_iron", ring + [ring[0]], [0.0025] * 7, 4, 0.0, cap=False)
+    b.write(os.path.join(gdir, "runebox.glb"), tex)
+    out["runebox"] = b.tris()
+    return out
