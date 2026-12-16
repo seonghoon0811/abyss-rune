@@ -130,10 +130,17 @@ def camp_props():
         out.append(prop('rune_menhir', (round(px, 2), round(py, 2)), round(yaw, 1), r=0.42, h=hh))
     return out
 
-def npc(body, anim, at, face_to, hold=None, tint=None, phase=0.0, name=None):
-    """야영지 사람(g1.3.3): 몸·동작·자리, face_to = 바라보는 지점. 화면만(규칙은 r 0.4로 막힌 자리로만 안다)."""
+def npc(body, anim, at, face_to, hold=None, tint=None, phase=0.0, name=None, routine=None, look=None, size=1.0):
+    """야영지 사람(g1.3.3): 몸·동작·자리, face_to = 바라보는 지점. 화면만(규칙은 r 0.4로 막힌 자리로만 안다).
+    g1.3.40: routine = 바탕 동작 사이사이 돌려 가며 하는 동작들, look = [피부 rgb, 머리카락 rgb] 곱하는 색, size = 키 비율."""
     face = round(math.degrees(math.atan2(face_to[1] - at[1], face_to[0] - at[0])), 1)
     d = dict(m='npc', at=[round(at[0], 2), round(at[1], 2)], body=body, anim=anim, face=face, r=0.4, h=1.8, phase=phase)
+    if routine:
+        d['routine'] = routine
+    if look:
+        d['look'] = look
+    if size != 1.0:
+        d['size'] = size
     if hold:
         d['hold'] = hold
     if tint:
@@ -151,17 +158,27 @@ def camp_npcs():
     a = math.radians(40)
     anvil = (-24.6 + 0.55 * math.cos(a) + 0.6 * math.sin(a), -22.2 - 0.55 * math.sin(a) + 0.6 * math.cos(a))
     smith = (anvil[0] + 0.78 * math.sin(a), anvil[1] + 0.78 * math.cos(a))
+    # g1.3.40(성훈 님 「NPC가 다 똑같이 생겼어. 모션도 이상하고」): 아홉 사람 모두 다른 몸(옷 조각·머리·두건·옷 색) +
+    # 피부·머리카락 색·키를 조금씩 + 바탕 동작 사이사이 다른 동작(쉬기·끄덕임·두리번·마시기)을 돌려 가며.
     return [
-        npc('npc_m', 'hammer', smith, anvil, hold='hammer', tint=[0.85, 0.75, 0.65], name='대장장이'),
-        npc('npc_f', 'sit_talk', (fx - 1.95, fy - 0.2), (fx, fy), phase=0.3),
-        npc('npc_hood', 'sit_talk', (fx + 0.3, fy - 2.0), (fx, fy), phase=1.7, tint=[0.8, 0.82, 0.86]),
-        npc('npc_m', 'sit_ground', (fx - 0.7, fy + 2.0), (fx, fy), tint=[0.7, 0.68, 0.66]),
-        npc('npc_m', 'fold_arms', (-4.8, -5.4), CAMP_TORCH, tint=[1.0, 0.86, 0.7], name='떠돌이 상인'),
-        npc('npc_hood', 'lantern', (-1.4, -16.6), (-1.0, -12.0), hold='lantern', name='문지기'),
-        npc('npc_f', 'talk', (-22.8, -10.4), CAMP_TORCH, tint=[0.62, 0.6, 0.62], name='기록관'),
-        npc('npc_m', 'kneel_fix', (-19.1, -17.4), (-20.2, -18.6), tint=[0.78, 0.8, 0.84], phase=0.8),
-        # 시작 자리 옆: 화톳불을 바라보며 서성이는 두건 쓴 방랑자(첫 화면에 사람이 보이게)
-        npc('npc_hood', 'look_around', (-11.0, -8.4), CAMP_TORCH, tint=[0.72, 0.7, 0.68], phase=2.2),
+        npc('npc_m', 'hammer', smith, anvil, hold='hammer', tint=[0.85, 0.8, 0.75], name='대장장이',
+            routine=['tired', 'look_around'], look=[0.86, 0.78, 0.72, 0.55, 0.5, 0.48], size=1.05),
+        npc('npc_f3', 'sit_talk', (fx - 1.95, fy - 0.2), (fx, fy), phase=0.3, routine=['sit_idle', 'sit_nod'],
+            look=[1.0, 0.95, 0.92, 0.62, 0.46, 0.36], size=0.97),
+        npc('npc_hood', 'sit_idle', (fx + 0.3, fy - 2.0), (fx, fy), phase=1.7, routine=['sit_talk', 'sit_nod'],
+            look=[0.92, 0.86, 0.8, 1.0, 1.0, 1.0]),
+        npc('npc_m3', 'sit_ground', (fx - 0.7, fy + 2.0), (fx, fy), look=[1.0, 0.96, 0.92, 0.7, 0.7, 0.72], size=0.98),
+        npc('npc_m2', 'fold_arms', (-4.8, -5.4), CAMP_TORCH, name='떠돌이 상인', routine=['look_around', 'talk', 'drink'],
+            look=[0.95, 0.88, 0.8, 0.5, 0.48, 0.47], size=1.02),
+        npc('npc_f2', 'lantern', (-1.4, -16.6), (-1.0, -12.0), hold='lantern', name='문지기', look=[0.9, 0.84, 0.78, 1.0, 1.0, 1.0],
+            size=1.01),
+        npc('npc_f', 'talk', (-22.8, -10.4), CAMP_TORCH, name='기록관', routine=['idle', 'look_around', 'drink'],
+            look=[1.0, 0.97, 0.95, 0.72, 0.72, 0.74], size=0.95),
+        npc('npc_m4', 'kneel_fix', (-19.1, -17.4), (-20.2, -18.6), phase=0.8, routine=['crouch'],
+            look=[0.8, 0.72, 0.66, 0.45, 0.42, 0.4], size=1.0),
+        # 시작 자리 옆: 화톳불을 바라보며 서성이는 방랑자(첫 화면에 사람이 보이게)
+        npc('npc_f4', 'look_around', (-11.0, -8.4), CAMP_TORCH, phase=2.2, routine=['idle', 'tired', 'drink'],
+            look=[0.96, 0.9, 0.85, 0.6, 0.44, 0.34], size=0.96),
     ]
 
 

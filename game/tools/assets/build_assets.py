@@ -64,6 +64,9 @@ def _patterns() -> dict[str, list[str]]:
     p["mesh2motion-assets"] += [f"/{o}Exports/glTF (Godot-Unreal)/Outfits/Male_Ranger.*",
                                 f"/{o}Exports/glTF (Godot-Unreal)/Outfits/Male_Peasant.*",
                                 f"/{o}Exports/glTF (Godot-Unreal)/Outfits/Female_Peasant.*",
+                                f"/{o}Exports/glTF (Godot-Unreal)/Outfits/Female_Ranger.*",
+                                f"/{o}Exports/glTF (Godot-Unreal)/Modular Parts/*_Peasant_*",
+                                f"/{o}Exports/glTF (Godot-Unreal)/Modular Parts/*_Ranger_*",
                                 f"/{o}Textures/Peasant/T_Peasant_*.png",
                                 f"/{o}Textures/Ranger/T_Ranger_*.png", f"/{o}Textures/Base/T_Regular_Male_*.png",
                                 f"/{o}License_Standard.txt"]
@@ -293,15 +296,20 @@ def build_hero(cache: str) -> None:
             index = next((i for i, a in enumerate(src.j["animations"]) if a["name"] == src_name), -1)
             if index < 0:
                 raise SystemExit(f"동작 없음: {src_name}")
+        if game_name in S.TRIMS:   # 가운데만 떼어 고리로(g1.3.40)
+            kept += _add_tracks(out, name_to_node, game_name,
+                                *anim_blend.trim_loop(*retarget.retarget(src, base, index), *S.TRIMS[game_name]))
+            continue
         kept += _add_retargeted(out, src, base, name_to_node, game_name, index)
     # 섞어 만든 동작(anim_blend.py): 두 원본을 걸음 박자에 맞춰 섞는다
-    for game_name, (ka, na), (kb, nb), w, bob in S.BLENDS:
+    for game_name, (ka, na), (kb, nb), w, bob, *more in S.BLENDS:
         pair = []
         for key, nm in ((ka, na), (kb, nb)):
             src = srcs[key]
             index = 0 if key[0] == "m2m" else next(i for i, a in enumerate(src.j["animations"]) if a["name"] == nm)
             pair.append((src, index))
-        kept += _add_tracks(out, name_to_node, game_name, *anim_blend.blend(base, pair[0], pair[1], w, bob=bob))
+        kept += _add_tracks(out, name_to_node, game_name,
+                            *anim_blend.blend(base, pair[0], pair[1], w, bob=bob, fixed_len=bool(more and more[0])))
     os.makedirs(os.path.join(OUT, "characters"), exist_ok=True)
     path = os.path.join(OUT, "characters", "hero_m.glb")
     out.write(path)
@@ -369,13 +377,42 @@ def build_ghoul(cache: str) -> None:
 
 
 NPC_MATS = {   # 야영지 사람들: 피부·얼굴·머리카락·눈은 주인공 질감을 같이 쓴다
-    "npc_cloth": ("cloth", 0.95, 0.0, True),
+    "npc_cloth": ("cloth", 0.95, 0.0, True),      # 농부 옷 조각
+    "npc_cloth_r": ("cloth_r", 0.95, 0.0, True),  # 사냥꾼 옷 조각(g1.3.40: 섞어 입으면 질감이 둘)
     "npc_face_f": ("face_f", 0.8, 0.0, False),
     "hero_skin": ("skin", 0.8, 0.0, False),
     "hero_face": ("face", 0.8, 0.0, False),
     "hero_hair": ("hair", 0.75, 0.0, True),
     "hero_eyes": ("eyes", 0.25, 0.0, False),
 }
+
+
+def _shade(lum: np.ndarray, mask: np.ndarray, target: tuple) -> np.ndarray:
+    """바꿀 곳의 밝기 무늬(주름)만 남기고 평균을 목표 색으로: 가운데 밝기(확실히 바꿀 곳의 중앙값) 기준 ±, 대비는 0.6~1.3배로 묶음
+    (흰 천의 가장 밝은 곳이 목표 색보다 훨씬 밝게 남아 불빛 아래 하얗게 떴다)."""
+    core = lum[mask > 0.8]
+    ref = float(np.median(core)) if core.size else 0.5
+    return np.clip(np.clip(lum / max(ref, 1e-3), 0.6, 1.3) * np.array(target, np.float32), 0, 1)
+
+
+def _recolor(im: Image.Image, spec: dict) -> Image.Image:
+    """옷 질감 한 부분만 색 바꾸기(g1.3.40): cream = 밝고 채도 낮은 천(셔츠·바지) · green = 사냥꾼 초록 천.
+    밝기 무늬(주름·바늘땀)는 그대로 두고 색만 갈아 끼운다(부드러운 가장자리). 둘 다 주면 둘 다."""
+    a = np.asarray(im).astype(np.float32) / 255.0
+    hsv = np.asarray(im.convert("HSV")).astype(np.float32) / 255.0
+    h, sat, val = hsv[..., 0] * 360.0, hsv[..., 1], hsv[..., 2]
+    out = a
+    if "cream" in spec:   # 흰 셔츠가 어둠 속에서 혼자 떠 보였다(12-16 회사 PC 화면) → 바랜 천 색으로
+        mask = (np.clip((val - 0.4) / 0.1, 0, 1) * np.clip((0.4 - sat) / 0.1, 0, 1))[..., None]
+        lum = a.mean(axis=-1, keepdims=True)
+        new = _shade(lum, mask, spec["cream"])
+        out = out * (1 - mask) + new * mask
+    if "green" in spec:
+        mask = (np.clip(1.0 - np.abs(h - 110.0) / 60.0, 0, 1) * np.clip((sat - 0.1) / 0.1, 0, 1))[..., None]
+        lum = a.max(axis=-1, keepdims=True)
+        new = _shade(lum, mask, spec["green"])
+        out = out * (1 - mask) + new * mask
+    return Image.fromarray((out * 255).astype(np.uint8))
 
 
 def _npc_textures(cache: str) -> dict[str, dict[str, str]]:
@@ -398,6 +435,8 @@ def _npc_textures(cache: str) -> dict[str, dict[str, str]]:
                for k in ("diff", "nor")}
         put(group, "nor", src["nor"])
         diff = src["diff"]
+        if "cream" in spec or "green" in spec:
+            diff = _recolor(diff, spec)
         if group != "face_f":
             diff = ImageEnhance.Brightness(ImageEnhance.Color(diff).enhance(0.5)).enhance(1.15)
         put(group, "diff", diff)
@@ -416,16 +455,16 @@ def build_npc(cache: str) -> None:
         glb_path = os.path.join(cache, "hero", name + ".glb")
         if py:
             cmd = [py, "-I", os.path.join(os.path.dirname(os.path.abspath(__file__)), "npc_assemble.py"),
-                   "--outfit", os.path.join(cache, *spec["outfit"]), "--body", os.path.join(cache, *spec["body"]),
+                   "--outfit", *[os.path.join(cache, *o) for o in spec["outfit"]], "--body", os.path.join(cache, *spec["body"]),
                    "--hair-dir", hair_dir, "--hair", *spec["hair"], "--neck-cut", str(spec["neck"]), "--out", glb_path]
             if spec["hood"]:
                 cmd.append("--keep-hood")
             subprocess.run(cmd, check=True)
         elif not os.path.exists(glb_path):
             raise SystemExit("BPY_PYTHON 없음: 야영지 사람 몸 조립(Blender)이 필요하다")
-        group = "ranger" if "Ranger" in spec["outfit"][1] else "peasant"
         tex_n = dict(tex)
-        tex_n["cloth"] = tex[group]
+        tex_n["cloth"] = tex[spec["tex"].get("cloth", "peasant_2")]
+        tex_n["cloth_r"] = tex[spec["tex"].get("cloth_r", "ranger_3")]
         out, j, _base, tris = _pack_body(glb_path, NPC_MATS, tex_n)
         path = os.path.join(OUT, "characters", name + ".glb")
         out.write(path)

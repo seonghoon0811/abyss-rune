@@ -51,25 +51,66 @@ GHOUL_TEX = {
     "face": {"diff": ("body_dir", "T_Superhero_Male_Dark.png"), "nor": ("body_dir", "T_Superhero_Male_Normal.png"),
              "size": 512},
 }
-# 잿불 야영지 사람들(g1.3.3): 게임 안 이름 → 옷 · 몸(머리) · 머리카락 · 두건 · 목 자르는 높이 — npc_assemble.py
+# 잿불 야영지 사람들(g1.3.3 → g1.3.40 9종 — 야영지 사람 9명이 저마다 다름): 게임 안 이름 → 옷 조각들 · 몸(머리) · 머리카락 · 두건 · 목 자르는 높이 · 옷 질감.
+# g1.3.40(성훈 님 「NPC가 다 똑같이 생겼어」): 모듈 옷 조각(농부·사냥꾼의 몸통·팔·다리·발·어깨받이)을 섞고,
+# 머리카락·수염·두건과 옷 질감 색(아래 NPC_TEX 변형)을 사람마다 다르게. 피부·머리카락 색·키는 게임이 사람마다 조금씩.
 _OUTFITS = OUTFIT_DIR + "Exports/glTF (Godot-Unreal)/Outfits/"
+_PARTS = OUTFIT_DIR + "Exports/glTF (Godot-Unreal)/Modular Parts/"
 _BODIES = UBC_DIR + "Base Characters/Godot - UE/"
+_M, _F = ("ubc-assets", _BODIES + "Superhero_Male_FullBody.gltf"), ("ubc-assets", _BODIES + "Superhero_Female_FullBody.gltf")
+
+
+def _parts(*names: str) -> list:
+    return [("mesh2motion-assets", (_OUTFITS if n.count("_") == 1 else _PARTS) + n + ".gltf") for n in names]
+
+
 NPCS = {
-    "npc_m": {"outfit": ("mesh2motion-assets", _OUTFITS + "Male_Peasant.gltf"),
-              "body": ("ubc-assets", _BODIES + "Superhero_Male_FullBody.gltf"), "hair": ["Hair_Buzzed", "Hair_Beard"],
-              "hood": False, "neck": 1.5},
-    "npc_hood": {"outfit": ("mesh2motion-assets", _OUTFITS + "Male_Ranger.gltf"),
-                 "body": ("ubc-assets", _BODIES + "Superhero_Male_FullBody.gltf"), "hair": ["Hair_Beard"],
-                 "hood": True, "neck": 1.46},
-    "npc_f": {"outfit": ("mesh2motion-assets", _OUTFITS + "Female_Peasant.gltf"),
-              "body": ("ubc-assets", _BODIES + "Superhero_Female_FullBody.gltf"), "hair": ["Hair_Buns"],
-              "hood": False, "neck": 1.46},
+    # 대장장이: 농부 옷(갈색 셔츠) · 민머리 + 수염
+    "npc_m": {"outfit": _parts("Male_Peasant"), "body": _M, "hair": ["Hair_Beard"],
+              "hood": False, "neck": 1.5, "tex": {"cloth": "peasant_2"}},
+    # 떠돌이 상인: 농부 윗옷(잿빛 셔츠) + 사냥꾼 바지·장화·어깨받이 · 가르마 머리 + 수염
+    "npc_m2": {"outfit": _parts("Male_Peasant_Body", "Male_Peasant_Arms", "Male_Ranger_Legs", "Male_Ranger_Feet_Boots",
+                                "Male_Ranger_Acc_Pauldron"),
+               "body": _M, "hair": ["Hair_SimpleParted", "Hair_Beard"], "hood": False, "neck": 1.5,
+               "tex": {"cloth": "peasant_ash", "cloth_r": "ranger_3"}},
+    # 젊은 방랑자: 사냥꾼 윗옷(검붉은 천) + 농부 바지·신 · 가르마 머리, 수염 없음
+    # (긴 머리 Hair_Long은 여자 머리에 맞춘 것이라 남자 머리에 씌우면 정수리가 비어 대머리처럼 보였다)
+    "npc_m3": {"outfit": _parts("Male_Ranger_Body", "Male_Ranger_Arms", "Male_Peasant_Legs", "Male_Peasant_Feet"),
+               "body": _M, "hair": ["Hair_SimpleParted"], "hood": False, "neck": 1.5,
+               "tex": {"cloth": "peasant_2", "cloth_r": "ranger_wine"}},
+    # 무기 손질하는 방랑자: 사냥꾼 윗옷·바지(바랜 흰 천) + 농부 신 · 짧은 머리, 수염 없음
+    "npc_m4": {"outfit": _parts("Male_Ranger_Body", "Male_Ranger_Arms", "Male_Ranger_Legs", "Male_Peasant_Feet"),
+               "body": _M, "hair": ["Hair_Buzzed"], "hood": False, "neck": 1.5, "tex": {"cloth": "peasant_2", "cloth_r": "ranger_3"}},
+    # 두건 쓴 파수꾼(사냥꾼 옷 전부, 잿빛 푸른 천)
+    "npc_hood": {"outfit": _parts("Male_Ranger"), "body": _M, "hair": ["Hair_Beard"], "hood": True, "neck": 1.46,
+                 "tex": {"cloth_r": "ranger_slate"}},
+    # 기록관: 농부 옷(빛바랜 녹슨 빛 셔츠) · 묶은 머리
+    "npc_f": {"outfit": _parts("Female_Peasant"), "body": _F, "hair": ["Hair_Buns"], "hood": False, "neck": 1.46,
+              "tex": {"cloth": "peasant_rust"}},
+    # 두건 쓴 여자 방랑자(사냥꾼 옷 전부 — 어깨받이·띠·팔찌 포함)
+    "npc_f2": {"outfit": _parts("Female_Ranger"), "body": _F, "hair": [], "hood": True,
+               "neck": 1.46, "tex": {"cloth_r": "ranger_3"}},
+    # 짧은 머리 여자 방랑자: 사냥꾼 윗옷(검붉은 천) + 농부 치마·신
+    "npc_f4": {"outfit": _parts("Female_Ranger_Body", "Female_Ranger_Arms", "Female_Peasant_Legs", "Female_Peasant_Feet"),
+               "body": _F, "hair": ["Hair_BuzzedFemale"], "hood": False, "neck": 1.46,
+               "tex": {"cloth": "peasant_rust", "cloth_r": "ranger_wine"}},
+    # 여자 방랑자: 농부 윗옷(갈색) + 사냥꾼 바지·장화 · 긴 머리
+    "npc_f3": {"outfit": _parts("Female_Peasant_Body", "Female_Peasant_Arms", "Female_Ranger_Legs", "Female_Ranger_Feet"),
+               "body": _F, "hair": ["Hair_Long"], "hood": False, "neck": 1.46,
+               "tex": {"cloth": "peasant_2", "cloth_r": "ranger_slate"}},
 }
-NPC_TEX = {   # 옷: 농부(남·여 같은 질감) / 사냥꾼(주인공 옷과 같은 원본, 색은 따로) · 여자 얼굴
-    "peasant": {"diff": ("outfit_tex", "Peasant/T_Peasant_BaseColor.png"), "nor": ("outfit_tex", "Peasant/T_Peasant_Normal.png"),
-                "size": 512},
-    "ranger": {"diff": ("outfit_tex", "Ranger/T_Ranger_3_BaseColor.png"), "nor": ("outfit_tex", "Ranger/T_Ranger_Normal.png"),
-               "size": 512},
+# 옷 질감: 원본 둘(농부·사냥꾼)과 원본 변형(농부 2·사냥꾼 3) + 색 바꾼 것(셔츠 크림색 / 사냥꾼 초록 천만 바꿈) · 여자 얼굴
+_PT, _RT = ("outfit_tex", "Peasant/T_Peasant_BaseColor.png"), ("outfit_tex", "Ranger/T_Ranger_BaseColor.png")
+_PN, _RN = ("outfit_tex", "Peasant/T_Peasant_Normal.png"), ("outfit_tex", "Ranger/T_Ranger_Normal.png")
+NPC_TEX = {
+    "peasant_2": {"diff": ("outfit_tex", "Peasant/T_Peasant_2_BaseColor.png"), "nor": _PN, "size": 512,
+                  "cream": (0.38, 0.33, 0.27)},                                              # 갈색 셔츠 + 짙은 삼베 소매
+    "peasant_ash": {"diff": _PT, "nor": _PN, "size": 512, "cream": (0.24, 0.25, 0.28)},    # 잿빛 셔츠
+    "peasant_rust": {"diff": _PT, "nor": _PN, "size": 512, "cream": (0.5, 0.33, 0.24)},    # 빛바랜 녹슨 빛 셔츠
+    "ranger_3": {"diff": ("outfit_tex", "Ranger/T_Ranger_3_BaseColor.png"), "nor": _RN, "size": 512,
+                 "cream": (0.3, 0.27, 0.23)},                                                # 바랜 삼베 천
+    "ranger_wine": {"diff": _RT, "nor": _RN, "size": 512, "green": (0.42, 0.16, 0.15), "cream": (0.4, 0.36, 0.31)},   # 검붉은 천
+    "ranger_slate": {"diff": _RT, "nor": _RN, "size": 512, "green": (0.2, 0.21, 0.24), "cream": (0.24, 0.23, 0.22)},  # 잿빛 천
     "face_f": {"diff": ("body_dir", "T_Superhero_Female_Dark_BaseColor.png"), "nor": ("body_dir", "T_Superhero_Female_Normal.png"),
                "size": 512},
 }
@@ -108,7 +149,12 @@ BLENDS = [
     # g1.3.35 대검 달리기: 묵직한 장병기 달리기 + 질주 반반 → 제 속도 5.8m/s, 6.4m/s에서 초당 2.9걸음·한 걸음 2.2m,
     # 엉덩이 출렁 6.5cm(옛 Jog 25cm). 사람이 6m/s로 달릴 때 박자·보폭과 같다.
     ("run_heavy", (("m2m", "polearm_run"), ""), (UAL1, "Sprint_Loop"), 0.5, 0.7),
+    # g1.3.40 대장장이 망치질: 곡괭이질(땅까지 내리찍고 몸이 쏠림)에 서기를 45% 섞어 → 모루 높이에서 짧게 내리침, 박자는 곡괭이질 그대로
+    ("hammer", (UAL2, "Mining_Loop"), (UAL1, "Idle_Loop"), 0.45, 1.0, True),
 ]
+# 고리가 아닌 동작에서 가운데만 떼어 고리로(g1.3.40): 게임 안 이름 → (시작, 끝) 비율.
+# 무릎 꿇고 고치기는 서기 → 꿇기 → 고치기 → 일어서기가 한 동작이라, 그대로 되풀이하면 앉았다 섰다 하며 걷는 듯 보였다(성훈 님 「모션도 이상해」).
+TRIMS = {"kneel_fix": (0.24, 0.76)}
 
 # 사람 동작: (출처, 원래 이름) → 게임 안 이름. 게임 코드는 오른쪽 이름만 쓴다.
 ANIMS = [
@@ -151,15 +197,22 @@ ANIMS = [
     (UAL1, "Death02", "death_b"),
     (UAL2, "Consume", "consume"),
     (UAL2, "Chest_Open", "chest_open"),
-    # 야영지 사람들(g1.3.3) — 앉기·말하기·팔짱·등불 들기·망치질·무릎 꿇고 고치기·두리번
+    # 야영지 사람들(g1.3.3) — 앉기·말하기·팔짱·등불 들기·무릎 꿇고 고치기·두리번 (망치질은 BLENDS)
     (UAL1, "GroundSit_Idle_Loop", "sit_ground"),
     (UAL1, "Sitting_Talking_Loop", "sit_talk"),
     (UAL1, "Idle_Talking_Loop", "talk"),
     (UAL2, "Idle_FoldArms_Loop", "fold_arms"),
     (UAL2, "Idle_Lantern_Loop", "lantern"),
-    (UAL2, "Mining_Loop", "hammer"),
     (UAL1, "Fixing_Kneeling", "kneel_fix"),
     (UAL1, "Idle_LookAround_Loop", "look_around"),
+    # g1.3.40 사람마다 할 일 돌려 가며(쉬기 ↔ 몸짓): 앉아 쉼·끄덕임 · 지쳐 섬 · 난간에 기댐 · 마심 · 붕대 감기 · 쪼그려 앉음
+    (UAL1, "Sitting_Idle_Loop", "sit_idle"),
+    (UAL1, "Sitting_Nodding_Loop", "sit_nod"),
+    (UAL1, "Idle_Tired_Loop", "tired"),
+    (UAL2, "Idle_Rail_Loop", "rail"),
+    (UAL1, "Drink", "drink"),
+    (UAL2, "Bandage_Loop", "bandage"),
+    (UAL1, "Crouch_Idle_Loop", "crouch"),
     # 적(망자 계열) — 4단계에서 씀
     (UAL2, "Zombie_Idle_Loop", "z_idle"),
     (UAL2, "Zombie_Walk_Fwd_Loop", "z_walk"),

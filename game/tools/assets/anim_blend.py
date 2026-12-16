@@ -74,14 +74,39 @@ def _contact_phase(base: glb.GltfIn, times: np.ndarray, rot: dict, pos: dict) ->
     return float(np.mod(np.arctan2(np.sin(ang).mean(), np.cos(ang).mean()) / (2.0 * np.pi), 1.0))
 
 
+def trim_loop(times: np.ndarray, rot: dict, pos: dict, t0: float, t1: float, frames: int = 40,
+              fade: float = 0.25) -> tuple[np.ndarray, dict[str, np.ndarray], dict[str, np.ndarray]]:
+    """고리가 아닌 동작(들어가기·나오기가 붙은 무릎 꿇고 고치기 등)에서 가운데 [t0, t1](0~1) 구간만 떼어 고리로(g1.3.40).
+    끝 fade 비율 동안 첫 자세 쪽으로 서서히 섞어 이음매에서 튀지 않게 한다."""
+    L = float(times[-1])
+    ph = t0 + (t1 - t0) * np.arange(frames + 1) / frames
+    k0 = int(frames * (1.0 - fade))
+    wts = np.clip((np.arange(frames + 1) - k0) / max(1, frames - k0), 0.0, 1.0)[:, None]
+    out_r: dict[str, np.ndarray] = {}
+    for name, v in rot.items():
+        q = R._norm(np.stack([np.interp(ph * L, times, v[:, k]) for k in range(v.shape[1])], axis=-1))
+        sign = np.where(np.sum(q * q[:1], axis=-1, keepdims=True) < 0.0, -1.0, 1.0)
+        q = R._norm(q * (1.0 - wts) + q[:1] * sign * wts)
+        for k in range(1, len(q)):
+            if np.dot(q[k], q[k - 1]) < 0:
+                q[k] = -q[k]
+        out_r[name] = q
+    out_p: dict[str, np.ndarray] = {}
+    for name, v in pos.items():
+        p = np.stack([np.interp(ph * L, times, v[:, k]) for k in range(v.shape[1])], axis=-1)
+        out_p[name] = p * (1.0 - wts) + p[:1] * wts
+    return (ph - t0) * L, out_r, out_p
+
+
 def blend(base: glb.GltfIn, a: tuple, b: tuple, w: float, frames: int = 30,
-          bob: float = 1.0) -> tuple[np.ndarray, dict[str, np.ndarray], dict[str, np.ndarray]]:
-    """a·b = (원본 GltfIn, 동작 번호). w = b 비율(0~1). 돌려주는 것은 retarget()과 같은 (시간, 회전, 위치)."""
+          bob: float = 1.0, fixed_len: bool = False) -> tuple[np.ndarray, dict[str, np.ndarray], dict[str, np.ndarray]]:
+    """a·b = (원본 GltfIn, 동작 번호). w = b 비율(0~1). 돌려주는 것은 retarget()과 같은 (시간, 회전, 위치).
+    fixed_len = 길이·박자는 a 그대로(g1.3.40 망치질 = 곡괭이질 박자에 서기를 섞어 휘두름만 작게)."""
     ta, ra, pa = R.retarget(a[0], base, a[1])
     tb, rb, pb = R.retarget(b[0], base, b[1])
     ca = _contact_phase(base, ta, ra, pa)
     cb = _contact_phase(base, tb, rb, pb)
-    L = float(ta[-1]) * (1.0 - w) + float(tb[-1]) * w
+    L = float(ta[-1]) if fixed_len else float(ta[-1]) * (1.0 - w) + float(tb[-1]) * w
     ph = np.arange(frames + 1) / frames            # 마지막 열쇠 = 첫 열쇠(고리)
     times = ph * L
     rot: dict[str, np.ndarray] = {}

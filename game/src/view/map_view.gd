@@ -31,6 +31,9 @@ const LAMP_LIGHT := Color(1.0, 0.74, 0.46)              ## 룬 등불 빛(안전
 const LANTERN_AT := Vector3(0.64, 1.9, 0.0)              ## 룬 등불 모델 속 등 자리(camp_kit.LANTERN_AT)
 ## 땅에 붙은 낮은 것: 그림자를 그려도 거의 안 보여서 그림자 그리기에서 뺀다(그림자 비용 약 10%).
 var npcs: Array[CharacterModel] = []   ## 야영지 사람들(tick_npcs가 거리로 켜고 끔)
+var _npc_routine: Array[PackedStringArray] = []   ## 사람마다 돌려 가며 하는 동작(첫째가 바탕, g1.3.40)
+var _npc_next: PackedFloat64Array = []             ## 다음에 동작을 바꿀 시각(초)
+var _npc_rng := RandomNumberGenerator.new()
 var _pools: Array[Vector4] = []   ## 빛 웅덩이(x, z, 반지름, 세기) — 지도를 다 지은 뒤 한 번에 그린다(_build_pools)
 const POOL_SHADER: Shader = preload("res://src/view/shaders/light_pool.gdshader")
 const NO_SHADOW := ["rubble_a", "rubble_b", "curb_stones", "ruin_beam", "ruin_wall_low", "flagstones", "grass_tuft",
@@ -1241,9 +1244,20 @@ func _npc(pr: Dictionary) -> void:
 		# 앉은 사람은 그림자가 몸 밑에 거의 다 숨는다 → 그림자 그리기를 빼서 그리기 호출을 줄인다
 		for n: Node in cm.find_children("*", "MeshInstance3D", true, false):
 			(n as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if pr.has("look"):
+		var lk: Array = pr["look"]   # [피부 r,g,b, 머리카락 r,g,b]
+		cm.tint_look(Color(float(lk[0]), float(lk[1]), float(lk[2])), Color(float(lk[3]), float(lk[4]), float(lk[5])))
+	cm.scale = Vector3.ONE * float(pr.get("size", 1.0))
 	cm.play(anim_name, 0.0)
 	if cm.anim.has_animation(anim_name):
 		cm.anim.seek(fmod(float(pr.get("phase", 0.0)), cm.anim.get_animation(anim_name).length), true)
+	var routine := PackedStringArray([anim_name])
+	for a: Variant in pr.get("routine", []):
+		if cm.anim.has_animation(str(a)):
+			routine.append(str(a))
+	_npc_routine.append(routine)
+	_npc_rng.seed = hash(str(pr["at"]))
+	_npc_next.append(0.0)   # 처음 보일 때 정한다(tick_npcs)
 	npcs.append(cm)
 
 
@@ -1272,12 +1286,35 @@ func _build_pools() -> void:
 
 
 ## 사람들은 가까이(36m) 있을 때만 움직이고 그린다(멀면 동작 계산도 멈춤).
+##
+## 할 일 돌려 가며(g1.3.40, 성훈 님 「모션도 이상해」): 한 동작만 끝없이 되풀이하면 기계처럼 보인다 →
+## 사람마다 바탕 동작(망치질·이야기·팔짱 …)을 하다가 몇 초마다 쉬기·끄덕임·두리번 같은 다른 동작으로 천천히 넘어갔다 돌아온다.
+## 한 번짜리 동작(마시기 등)은 끝나면 바탕으로. 바꾸는 시각은 사람마다 달라 여럿이 한꺼번에 바뀌지 않는다.
 func tick_npcs(focus: Vector3) -> void:
-	for cm in npcs:
+	var now := Time.get_ticks_msec() * 0.001
+	for i in npcs.size():
+		var cm := npcs[i]
 		var near := cm.position.distance_squared_to(focus) < 36.0 * 36.0
 		if cm.visible != near:
 			cm.visible = near
 			cm.anim.active = near
+		var routine := _npc_routine[i]
+		if not near or routine.size() < 2:
+			continue
+		if _npc_next[i] <= 0.0:
+			_npc_next[i] = now + _npc_rng.randf_range(4.0, 12.0)
+		if now < _npc_next[i]:
+			continue
+		var base := routine[0]
+		var pick := base
+		if cm.current == base:
+			pick = routine[1 + _npc_rng.randi() % (routine.size() - 1)]
+		cm.play(pick, 0.6)
+		var a := cm.anim.get_animation(pick)
+		var hold := _npc_rng.randf_range(6.0, 12.0) if pick == base else _npc_rng.randf_range(3.5, 7.0)
+		if a.loop_mode == Animation.LOOP_NONE:
+			hold = a.length - 0.5   # 한 번짜리 동작은 끝나기 조금 전에 바탕으로
+		_npc_next[i] = now + hold
 
 
 ## 그림자 대역: 건물(1만 삼각형 안팎)은 그림자 그리기에 상자 하나(12 삼각형)를 대신 쓴다.

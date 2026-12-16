@@ -20,18 +20,26 @@ const BEAST_ANIMS := {
 }
 static var _beast_lib: AnimationLibrary
 static var _beast_mat: StandardMaterial3D
-## 야영지 사람들(g1.3.3): 농부 · 두건 쓴 사냥꾼 · 여자 방랑자. 동작은 주인공 묶음(앉기·말하기·망치질 …)
+## 야영지 사람들(g1.3.3 → g1.3.40 9종): 농부·사냥꾼 옷 조각을 섞어 입고 머리카락·수염·두건·옷 색이 저마다 다름
+## (tools/assets/sources.py NPCS). 동작은 주인공 묶음(앉기·말하기·망치질 …)
 const NPC_BODIES := {
 	"npc_m": preload("res://assets/characters/npc_m.glb"),
+	"npc_m2": preload("res://assets/characters/npc_m2.glb"),
+	"npc_m3": preload("res://assets/characters/npc_m3.glb"),
+	"npc_m4": preload("res://assets/characters/npc_m4.glb"),
 	"npc_hood": preload("res://assets/characters/npc_hood.glb"),
 	"npc_f": preload("res://assets/characters/npc_f.glb"),
+	"npc_f2": preload("res://assets/characters/npc_f2.glb"),
+	"npc_f3": preload("res://assets/characters/npc_f3.glb"),
+	"npc_f4": preload("res://assets/characters/npc_f4.glb"),
 }
 const GREATSWORD: PackedScene = preload("res://assets/weapons/greatsword.glb")
 const RIM_SHADER: Shader = preload("res://src/view/shaders/rim.gdshader")
 const METAL_ENV: Shader = preload("res://src/view/shaders/metal_env.gdshader")
 const METAL_MATS := ["hero_iron", "blade"]   ## 하늘을 비칠 쇠 재질(흉갑·방패 테·문장 / 대검 날)
 const LOOPS := ["idle", "sword_idle", "gs_idle", "gs_run", "run_heavy", "walk", "jog", "sprint", "z_idle", "z_walk", "z_run",
-	"bow_aim", "sit_ground", "sit_talk", "talk", "fold_arms", "lantern", "hammer", "kneel_fix", "look_around"]
+	"bow_aim", "sit_ground", "sit_talk", "talk", "fold_arms", "lantern", "hammer", "kneel_fix", "look_around",
+	"sit_idle", "sit_nod", "tired", "rail", "bandage", "crouch"]
 ## 걷기·뛰기 동작이 원래 속도(1배)로 재생될 때 실제 이동 속도(m/s). 발이 미끄러지지 않게 재생 속도를 맞춘다.
 ## 잰 방법: 땅에 닿은 발(가장 낮은 발 1cm 안)이 뒤로 움직이는 속도의 중앙값(240Hz 샘플).
 ## 주인공 몸(g1.2.0)에서 다시 잼. run_heavy(g1.3.35) = 장병기 달리기 + 질주를 섞어 구운 대검 달리기(tools/assets/anim_blend.py). 망자 동작(z_*)은 옛 마네킹에서 잰 값 — 망자 몸을 만들 때 다시 잰다.
@@ -613,10 +621,32 @@ func tint_cloth(c: Color) -> void:
 		var mi := n as MeshInstance3D
 		for i in mi.mesh.get_surface_count():
 			var m := mi.mesh.surface_get_material(i) as StandardMaterial3D
-			if m != null and m.resource_name == "npc_cloth":
+			if m != null and m.resource_name.begins_with("npc_cloth"):   # 농부 조각·사냥꾼 조각(g1.3.40)
 				var m2 := m.duplicate() as StandardMaterial3D
 				m2.albedo_color = c
 				mi.set_surface_override_material(i, m2)
+
+
+## 사람마다 피부·머리카락 색을 조금씩(g1.3.40, 「NPC가 다 똑같이 생겼어」): 얼굴 원본이 남녀 하나씩이라 색·머리 모양으로 가른다.
+func tint_look(skin: Color, hair: Color) -> void:
+	for n: Node in _model.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		for i in mi.mesh.get_surface_count():
+			var m := mi.get_surface_override_material(i) as StandardMaterial3D
+			if m == null:
+				m = mi.mesh.surface_get_material(i) as StandardMaterial3D
+			if m == null:
+				continue
+			var c := Color.WHITE
+			if m.resource_name in ["hero_skin", "hero_face", "npc_face_f"]:
+				c = skin
+			elif m.resource_name == "hero_hair":
+				c = hair
+			else:
+				continue
+			var m2 := m.duplicate() as StandardMaterial3D
+			m2.albedo_color = c
+			mi.set_surface_override_material(i, m2)
 
 
 func _part(mesh: Mesh, mat: Material, t: Transform3D) -> MeshInstance3D:
