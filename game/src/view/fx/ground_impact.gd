@@ -7,6 +7,8 @@ extends Node3D
 ##   ③ 틈 속 열 — 흑체 색 단계로 바깥 가는 틈부터 식고 가운데가 가장 오래 빨갛게 남음 + 식어 가는 불빛
 ##   ④ 솟구친 돌판 — 둘레 땅이 판째로 들려 솟았다가(땅속이던 면은 달궈짐) 몇 초 뒤 가라앉음
 ##   ⑤ 흙먼지 뭉치 — 3D 부피로 렌더한 64장 플립북. 바닥을 따라 밀려 나가는 고리 + 가운데 달아오른 연기 기둥 + 틈에서 오르는 실연기
+## g1.3.58: 같은 묶음에 '찢어지는 땅'(rip — E 대지 가르기, 이펙트 기준서 v1 §3-1)을 더함. 칼 박은 자리에서 앞으로
+##   틈이 0.2초에 걸쳐 열리고(열·돌판·먼지가 앞쪽으로 차례로), 골 양옆 판이 골 쪽으로 들리고, 끝에서 큰 바위가 솟는다.
 ## 돌 조각·불씨·순간 불빛·화면 흔들림은 SkillFx가 함께 낸다. 색은 주인공 쪽 잿불·호박·금빛(#d8344c는 적 전용이라 안 씀).
 
 const ALBEDO: Texture2D = preload("res://assets/fx/crater_albedo.png")
@@ -22,11 +24,28 @@ const DISTORT_SHADER: Shader = preload("res://src/view/shaders/shock_distort.gds
 const SLAB_SHADER: Shader = preload("res://src/view/shaders/slab_rock.gdshader")
 const SMOKE_SHADER: Shader = preload("res://src/view/shaders/fx_smoke.gdshader")
 const CHUNKS: PackedScene = preload("res://assets/fx/slab_chunks.glb")   ## 깨진 땅 덩어리 4종(tools/fx/build_slabs.py)
+const RIP_ALBEDO: Texture2D = preload("res://assets/fx/rip_albedo.png")
+const RIP_NORMAL: Texture2D = preload("res://assets/fx/rip_normal.png")
+const RIP_ORM: Texture2D = preload("res://assets/fx/rip_orm.png")
+const RIP_HEAT: Texture2D = preload("res://assets/fx/rip_heat.png")
+const SCUFF_ALBEDO: Texture2D = preload("res://assets/fx/scuff_albedo.png")
+const SCUFF_NORMAL: Texture2D = preload("res://assets/fx/scuff_normal.png")
+const SCUFF_ORM: Texture2D = preload("res://assets/fx/scuff_orm.png")
 
 const TEX_M := 8.4            ## 패인 땅 그림 한 변(m) — tools/fx/build_crater.py --meters와 같아야 함
-const N_SLOT := 3
+const N_SLOT := 3            ## 패인 땅(slam) 자리 수
+const N_RIP := 2             ## 찢어진 땅(rip) 자리 수 — 자리 번호 N_SLOT부터
+const RIP_W := 6.4           ## 찢어진 땅 그림 옆 너비(m) — tools/fx/build_rip.py --width와 같아야 함
+const RIP_L := 8.0           ## 앞 길이(m) — --length
+const RIP_BACK := 0.5        ## 칼 박은 자리 뒤로 남긴 길이(m) — --back
+const RIP_REF := 7.0         ## 그림을 구운 기준 판정 길이(m, balance skill_e length)
+const RIP_PROP := 0.2        ## 틈이 끝까지 열리는 시간(초)
+const N_SCUFF := 2           ## 긁힌 호(scuff — W 처형 베기, g1.3.59) 자리 수 — 자리 번호 N_SLOT + N_RIP부터
+const SCUFF_M := 10.4        ## 긁힌 호 그림 한 변(m) — tools/fx/build_scuff.py --meters
+const SCUFF_REF := 4.4       ## 그림을 구운 칼끝 반지름(m) — --reach
+const SCUFF_HOLD := 3.0
 const N_SLAB := 12            ## 한 번에 솟는 돌판 수
-const N_SMOKE := 72
+const N_SMOKE := 96
 const HOLD := 5.5             ## 패인 땅이 그대로 있는 시간
 const GONE := 2.0             ## 사라지는 시간
 const SLAB_UP := 0.09         ## 돌판이 솟는 시간
@@ -40,6 +59,9 @@ var _decal_ok := false        ## Forward+·Mobile = Decal, 웹(Compatibility) = 
 var _rng := RandomNumberGenerator.new()
 
 # 자리(슬롯)마다
+var _kind := PackedInt32Array()          ## 0 패인 땅 · 1 찢어진 땅 · 2 긁힌 호
+var _fwd: Array[Vector3] = []            ## 찢어진 땅: 앞 방향
+var _origin: Array[Vector3] = []         ## 찢어진 땅: 칼 박은 자리
 var _surf: Array[Node3D] = []            ## Decal 또는 MeshInstance3D
 var _heat: Array[MeshInstance3D] = []
 var _ring: Array[MeshInstance3D] = []
@@ -49,10 +71,13 @@ var _age := PackedFloat32Array()
 var _radius := PackedFloat32Array()
 var _scale := PackedFloat32Array()
 var _next := 0
+var _rnext := 0
+var _cnext := 0
 
 # 돌판(자리마다 N_SLAB)
 var _slabs: Array[MeshInstance3D] = []
 var _slab_final: Array[Transform3D] = []
+var _slab_delay := PackedFloat32Array()   ## 돌판마다 솟기 시작하는 때(초) — 찢어진 땅은 앞쪽일수록 늦게
 var _slab_meshes: Array[ArrayMesh] = []
 
 # 흙먼지
@@ -88,81 +113,21 @@ func _ready() -> void:
 			_slab_meshes.append(_slab_mesh(100 + k * 7))
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(TEX_M, TEX_M)
+	var rip_plane := PlaneMesh.new()
+	rip_plane.size = Vector2(RIP_W, RIP_L)
+	var scuff_plane := PlaneMesh.new()
+	scuff_plane.size = Vector2(SCUFF_M, SCUFF_M)
 	var ring := _ring_mesh(0.0, 1.0)
-	for i in N_SLOT:
-		if _decal_ok:
-			var d := Decal.new()
-			d.size = Vector3(TEX_M, 1.6, TEX_M)
-			d.texture_albedo = ALBEDO
-			d.texture_normal = NORMAL
-			d.texture_orm = ORM
-			d.albedo_mix = 0.92
-			d.normal_fade = 0.35       # 옆을 향한 면(벽·통나무 옆면)에는 덜 묻게
-			d.cull_mask = 0xFFFFF & ~CharacterModel.ACTOR_LAYER   # 몸·솟은 돌판·튀는 돌에는 안 묻게
-			d.upper_fade = 0.25
-			d.lower_fade = 0.25
-			d.visible = false
-			add_child(d)
-			_surf.append(d)
-		else:
-			var mi := MeshInstance3D.new()
-			mi.mesh = plane
-			var sm := ShaderMaterial.new()
-			sm.shader = SURF_SHADER
-			sm.set_shader_parameter(&"albedo_tex", ALBEDO)
-			sm.set_shader_parameter(&"normal_tex", NORMAL)
-			sm.set_shader_parameter(&"orm_tex", ORM)
-			mi.material_override = sm
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			mi.visible = false
-			add_child(mi)
-			_surf.append(mi)
-		var hm := MeshInstance3D.new()
-		hm.mesh = plane
-		var hmat := ShaderMaterial.new()
-		hmat.shader = HEAT_SHADER
-		hmat.set_shader_parameter(&"heat_tex", HEAT)
-		# 웹(Compatibility)은 빛 번짐·톤 매핑이 달라 같은 세기면 틈이 새빨간 네온처럼 날아간다(g1.3.56 캡처) → 낮춤
-		hmat.set_shader_parameter(&"energy", 4.0 if _decal_ok else 1.6)
-		hm.material_override = hmat
-		hm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		hm.visible = false
-		add_child(hm)
-		_heat.append(hm)
-		var rm := MeshInstance3D.new()
-		rm.mesh = ring
-		var rmat := ShaderMaterial.new()
-		rmat.shader = DISTORT_SHADER
-		rm.material_override = rmat
-		rm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		rm.visible = false
-		add_child(rm)
-		_ring.append(rm)
-		var l := OmniLight3D.new()
-		l.light_color = Color(1.0, 0.45, 0.14)
-		l.omni_attenuation = 1.6
-		l.shadow_enabled = false
-		l.light_specular = 0.2
-		l.visible = false
-		add_child(l)
-		_light.append(l)
-		var slm := ShaderMaterial.new()
-		slm.shader = SLAB_SHADER
-		slm.set_shader_parameter(&"albedo_tex", ROCK_ALB)
-		slm.set_shader_parameter(&"normal_tex", ROCK_NOR)
-		_slab_mat.append(slm)
-		for j in N_SLAB:
-			var s := MeshInstance3D.new()
-			s.mesh = _slab_meshes[j % _slab_meshes.size()]
-			s.material_override = slm
-			s.layers = CharacterModel.ACTOR_LAYER
-			s.visible = false
-			add_child(s)
-			_slabs.append(s)
-			_slab_final.append(Transform3D())
-	_age.resize(N_SLOT)
-	_radius.resize(N_SLOT)
-	_scale.resize(N_SLOT)
+	for i in N_SLOT + N_RIP + N_SCUFF:
+		var kind := 0 if i < N_SLOT else (1 if i < N_SLOT + N_RIP else 2)
+		_kind.append(kind)
+		_fwd.append(Vector3.BACK)
+		_origin.append(Vector3.ZERO)
+		_make_slot(kind, [plane, rip_plane, scuff_plane][kind], ring)
+	_age.resize(N_SLOT + N_RIP + N_SCUFF)
+	_radius.resize(N_SLOT + N_RIP + N_SCUFF)
+	_scale.resize(N_SLOT + N_RIP + N_SCUFF)
+	_slab_delay.resize(_slabs.size())
 	_age.fill(-1.0)
 	# 흙먼지 묶음
 	_sm = MultiMesh.new()
@@ -191,6 +156,84 @@ func _ready() -> void:
 		_sm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ZERO), Vector3.ZERO))
 
 
+func _make_slot(kind: int, mesh: PlaneMesh, ring: ArrayMesh) -> void:
+	var rip := kind == 1
+	var alb: Texture2D = [ALBEDO, RIP_ALBEDO, SCUFF_ALBEDO][kind]
+	var nor: Texture2D = [NORMAL, RIP_NORMAL, SCUFF_NORMAL][kind]
+	var orm: Texture2D = [ORM, RIP_ORM, SCUFF_ORM][kind]
+	if _decal_ok:
+		var d := Decal.new()
+		d.size = Vector3(mesh.size.x, 1.6, mesh.size.y)
+		d.texture_albedo = alb
+		d.texture_normal = nor
+		d.texture_orm = orm
+		d.albedo_mix = 0.92
+		d.normal_fade = 0.35       # 옆을 향한 면(벽·통나무 옆면)에는 덜 묻게
+		d.cull_mask = 0xFFFFF & ~CharacterModel.ACTOR_LAYER   # 몸·솟은 돌판·튀는 돌에는 안 묻게
+		d.upper_fade = 0.25
+		d.lower_fade = 0.25
+		d.visible = false
+		add_child(d)
+		_surf.append(d)
+	else:
+		var mi := MeshInstance3D.new()
+		mi.mesh = mesh
+		var sm := ShaderMaterial.new()
+		sm.shader = SURF_SHADER
+		sm.set_shader_parameter(&"albedo_tex", alb)
+		sm.set_shader_parameter(&"normal_tex", nor)
+		sm.set_shader_parameter(&"orm_tex", orm)
+		mi.material_override = sm
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.visible = false
+		add_child(mi)
+		_surf.append(mi)
+	var hm := MeshInstance3D.new()
+	hm.mesh = mesh
+	var hmat := ShaderMaterial.new()
+	hmat.shader = HEAT_SHADER
+	hmat.set_shader_parameter(&"heat_tex", RIP_HEAT if rip else HEAT)
+	# 웹(Compatibility)은 빛 번짐·톤 매핑이 달라 같은 세기면 틈이 새빨간 네온처럼 날아간다(g1.3.56 캡처) → 낮춤
+	hmat.set_shader_parameter(&"energy", 4.0 if _decal_ok else 1.6)
+	hmat.set_shader_parameter(&"prop", RIP_PROP if rip else 0.0)
+	hm.material_override = hmat
+	hm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	hm.visible = false
+	add_child(hm)
+	_heat.append(hm)
+	var rm := MeshInstance3D.new()
+	rm.mesh = ring
+	var rmat := ShaderMaterial.new()
+	rmat.shader = DISTORT_SHADER
+	rm.material_override = rmat
+	rm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	rm.visible = false
+	add_child(rm)
+	_ring.append(rm)
+	var l := OmniLight3D.new()
+	l.light_color = Color(1.0, 0.45, 0.14)
+	l.omni_attenuation = 1.6
+	l.shadow_enabled = false
+	l.light_specular = 0.2
+	l.visible = false
+	add_child(l)
+	_light.append(l)
+	var slm := ShaderMaterial.new()
+	slm.shader = SLAB_SHADER
+	slm.set_shader_parameter(&"albedo_tex", ROCK_ALB)
+	slm.set_shader_parameter(&"normal_tex", ROCK_NOR)
+	_slab_mat.append(slm)
+	for j in N_SLAB:
+		var sl := MeshInstance3D.new()
+		sl.mesh = _slab_meshes[j % _slab_meshes.size()]
+		sl.material_override = slm
+		sl.layers = CharacterModel.ACTOR_LAYER
+		sl.visible = false
+		add_child(sl)
+		_slabs.append(sl)
+		_slab_final.append(Transform3D())
+
+
 ## 셰이더 미리 그리기용: 조각마다 하나씩 at 둘레에 보이게 켜서 돌려준다(불러오는 화면에서 — 끝나면 clear_all()).
 func warm_show(at: Vector3) -> Array[Node]:
 	_surf[0].position = at
@@ -204,11 +247,17 @@ func warm_show(at: Vector3) -> Array[Node]:
 	_sm.set_instance_transform(0, Transform3D(Basis(), at + Vector3(0, 1, 0)))
 	_sm.set_instance_color(0, Color(1, 1, 1, 0.5))
 	var out: Array[Node] = [_surf[0], _heat[0], _ring[0], _slabs[0], _sm_mi]
+	var r := N_SLOT
+	_surf[r].position = at + Vector3(0.5, 0, 0)
+	_surf[r].visible = true
+	_heat[r].position = at + Vector3(0.5, 0.04, 0)
+	_heat[r].visible = true
+	out.append_array([_surf[r], _heat[r]])
 	return out
 
 
 func clear_all() -> void:
-	for i in N_SLOT:
+	for i in N_SLOT + N_RIP + N_SCUFF:
 		_age[i] = -1.0
 		_surf[i].visible = false
 		_heat[i].visible = false
@@ -263,8 +312,81 @@ func slam(at: Vector3, dir: Vector2, radius: float) -> void:
 	_emit_smoke(at, radius)
 
 
+## 땅을 앞으로 찢음(E 대지 가르기). at = 칼을 박은 자리, dir = 앞, length = 판정 길이(m), half = 부채꼴 반각(라디안).
+## 틈은 박은 자리에서 끝까지 RIP_PROP초에 걸쳐 열린다(열·돌판·먼지가 앞쪽으로 차례로).
+func rip(at: Vector3, dir: Vector2, length: float, half: float) -> void:
+	var i := N_SLOT + _rnext
+	_rnext = (_rnext + 1) % N_RIP
+	var fwd := Vector3(dir.x, 0, dir.y).normalized()
+	var k := length / RIP_REF
+	_age[i] = 0.0
+	_radius[i] = length
+	_scale[i] = k
+	_fwd[i] = fwd
+	_origin[i] = Vector3(at.x, 0.0, at.z)
+	var b := Basis(Vector3.UP.cross(fwd), Vector3.UP, fwd)   # 그림 아래(+Z) = 앞
+	var side := clampf(tan(half) / tan(deg_to_rad(28.0)), 0.8, 1.25) * clampf(k, 0.85, 1.2)
+	var surf := _surf[i]
+	surf.basis = b
+	surf.scale = Vector3(side, 1.0, k * 0.15)
+	surf.position = _rip_center(i, 0.15)
+	surf.visible = true
+	if surf is Decal:
+		(surf as Decal).modulate = Color(1, 1, 1, 1)
+	else:
+		surf.position.y = 0.1
+		((surf as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter(&"fade", 1.0)
+	var hm := _heat[i]
+	hm.basis = b
+	hm.scale = Vector3(side, 1.0, k)
+	hm.position = _rip_center(i, 1.0) + Vector3(0, 0.12, 0)
+	hm.visible = true
+	var hmat := hm.material_override as ShaderMaterial
+	hmat.set_shader_parameter(&"age", 0.0)
+	hmat.set_shader_parameter(&"fade", 1.0)
+	_ring[i].visible = false
+	var l := _light[i]
+	l.position = _origin[i] + fwd * length * 0.55 + Vector3(0, 0.4, 0)
+	l.omni_range = length * 0.8
+	l.light_energy = 0.0
+	l.visible = quality > 0
+	_place_rip_slabs(i, _origin[i], fwd, length)
+	_slab_mat[i].set_shader_parameter(&"heat", 1.0)
+	_emit_rip_smoke(_origin[i], fwd, length)
+
+
+## 칼끝이 긁고 간 호(W 처형 베기, g1.3.59 기준서 v1 §3-2 L4). at = 휘두른 몸 자리, dir = 앞, reach = 칼끝 반지름(m).
+## 열·돌판·불빛 없이 땅 자국만(칼이 긁은 자국이지 터진 땅이 아님).
+func scuff(at: Vector3, dir: Vector2, reach: float) -> void:
+	var i := N_SLOT + N_RIP + _cnext
+	_cnext = (_cnext + 1) % N_SCUFF
+	var fwd := Vector3(dir.x, 0, dir.y).normalized()
+	var k := reach / SCUFF_REF
+	_age[i] = 0.0
+	_radius[i] = reach
+	_scale[i] = k
+	_fwd[i] = fwd
+	_origin[i] = Vector3(at.x, 0.0, at.z)
+	var surf := _surf[i]
+	surf.basis = Basis(Vector3.UP.cross(fwd), Vector3.UP, fwd)
+	surf.scale = Vector3(k, 1.0, k)
+	surf.position = _origin[i]
+	surf.visible = true
+	if surf is Decal:
+		(surf as Decal).modulate = Color(1, 1, 1, 0)
+	else:
+		surf.position.y = 0.08
+		((surf as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter(&"fade", 0.0)
+
+
+## 찢어진 땅 그림의 가운데 자리. open = 앞으로 열린 정도(0~1) — 박은 쪽 끝은 그대로 두고 앞으로만 늘어난다.
+func _rip_center(i: int, open: float) -> Vector3:
+	var k := _scale[i]
+	return _origin[i] + _fwd[i] * ((RIP_L * open * 0.5 - RIP_BACK) * k)
+
+
 func tick(dt: float) -> void:
-	for i in N_SLOT:
+	for i in N_SLOT + N_RIP + N_SCUFF:
 		if _age[i] < 0.0:
 			continue
 		_age[i] += dt
@@ -273,8 +395,23 @@ func tick(dt: float) -> void:
 		var k := _scale[i]
 		# 패인 땅: 박히는 순간 살짝 커지며 자리 잡음 → 그대로 → 흐려짐
 		var surf := _surf[i]
-		var grow := 0.9 + 0.1 * (1.0 - pow(1.0 - clampf(a / 0.07, 0.0, 1.0), 3.0))
-		surf.scale = Vector3(k * grow, 1.0, k * grow)
+		if _kind[i] == 2:   # 긁힌 호: 0.06초에 나타나 SCUFF_HOLD 뒤 흐려짐
+			var f2 := smoothstep(0.0, 0.06, a) * (1.0 - clampf((a - SCUFF_HOLD) / GONE, 0.0, 1.0))
+			if surf is Decal:
+				(surf as Decal).modulate = Color(1, 1, 1, f2)
+			else:
+				((surf as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter(&"fade", f2)
+			if a > SCUFF_HOLD + GONE:
+				_age[i] = -1.0
+				surf.visible = false
+			continue
+		if _kind[i] == 0:
+			var grow := 0.9 + 0.1 * (1.0 - pow(1.0 - clampf(a / 0.07, 0.0, 1.0), 3.0))
+			surf.scale = Vector3(k * grow, 1.0, k * grow)
+		elif a <= RIP_PROP + dt:
+			var open := lerpf(0.15, 1.0, 1.0 - pow(1.0 - clampf(a / RIP_PROP, 0.0, 1.0), 2.0))
+			surf.scale = Vector3(surf.scale.x, 1.0, k * open)
+			surf.position = _rip_center(i, open) + Vector3(0, surf.position.y - _origin[i].y, 0)
 		var fade := 1.0 - clampf((a - HOLD) / GONE, 0.0, 1.0)
 		if surf is Decal:
 			(surf as Decal).modulate = Color(1, 1, 1, fade)
@@ -297,7 +434,7 @@ func tick(dt: float) -> void:
 		# 식어 가는 불빛(틈 속 열과 같이)
 		var l := _light[i]
 		if l.visible:
-			var e := 2.4 * exp(-a * 1.1) * smoothstep(0.0, 0.05, a)
+			var e := (2.4 if _kind[i] == 0 else 2.1) * exp(-a * 1.1) * smoothstep(0.0, 0.05 if _kind[i] == 0 else RIP_PROP, a)
 			l.light_energy = e
 			l.light_color = Color(1.0, lerpf(0.62, 0.32, clampf(a / 1.5, 0.0, 1.0)), lerpf(0.3, 0.08, clampf(a / 1.5, 0.0, 1.0)))
 			if a > 4.0:
@@ -310,8 +447,7 @@ func tick(dt: float) -> void:
 				continue
 			var fin := _slab_final[i * N_SLAB + j]
 			var off := 0.0
-			var delay := float(j % 3) * 0.015
-			var ua := a - delay
+			var ua := a - _slab_delay[i * N_SLAB + j]
 			if ua < SLAB_UP:
 				var u := clampf(ua / SLAB_UP, 0.0, 1.0)
 				# 뒤로 살짝 넘쳤다 자리 잡음(back-out)
@@ -353,6 +489,52 @@ func _place_slabs(i: int, at: Vector3, radius: float) -> void:
 		b = b.scaled(Vector3(sc, sc * _rng.randf_range(0.85, 1.2), sc))
 		var pos := at + outv * dist + Vector3(0, _rng.randf_range(-0.04, 0.1), 0)
 		_slab_final[i * N_SLAB + j] = Transform3D(b, pos)
+		_slab_delay[i * N_SLAB + j] = float(j % 3) * 0.015
+		s.transform = Transform3D(b, pos + Vector3(0, -0.9, 0))
+		s.visible = true
+
+
+## 찢어진 땅의 돌판: 골 양옆에 골 쪽 모서리가 들린 판(앞으로 갈수록 크게 — 디아블로4 업히벌), 끝에 큰 바위 둘.
+## 앞쪽일수록 늦게 솟는다(틈이 열리는 속도 RIP_PROP).
+func _place_rip_slabs(i: int, at: Vector3, fwd: Vector3, length: float) -> void:
+	var right := Vector3.UP.cross(fwd)
+	var n_side := 10 if quality > 0 else 6
+	for j in N_SLAB:
+		var s := _slabs[i * N_SLAB + j]
+		var v: float
+		var lat: float
+		var toward: Vector3
+		var sc: float
+		var tilt: float
+		if j < n_side:
+			var u := (float(j / 2) + _rng.randf_range(0.1, 0.9)) / float(n_side / 2)
+			v = lerpf(1.0, length * 0.8, u)
+			var sgn := -1.0 if j % 2 == 0 else 1.0
+			var tw := 0.05 + 0.055 * v
+			lat = sgn * (tw + _rng.randf_range(0.2, 0.5) * (0.6 + 0.4 * u))
+			toward = -right * sgn                          # 골 쪽
+			toward = (toward + fwd * _rng.randf_range(-0.25, 0.35)).normalized()
+			sc = lerpf(0.5, 1.08, u) * _rng.randf_range(0.85, 1.15)
+			tilt = _rng.randf_range(26.0, 50.0)
+		elif j < n_side + 2:
+			v = length * (0.89 if j == n_side else 0.83)    # 끝에서 터진 자리
+			lat = _rng.randf_range(-0.35, 0.35) if j == n_side else _rng.randf_range(0.6, 0.9) * (1.0 if _rng.randf() < 0.5 else -1.0)
+			toward = (-fwd + right * _rng.randf_range(-0.4, 0.4)).normalized()   # 박은 쪽을 향해 들림(뒤에서 밀어 올린 바위)
+			# g1.3.58 첫 캡처: 1.3~1.6배·38~58°는 비석처럼 곧게 선 기둥으로 보였다 → 낮고 넓게 들린 바위
+			sc = (_rng.randf_range(1.05, 1.25) if j == n_side else _rng.randf_range(0.75, 0.95))
+			tilt = _rng.randf_range(28.0, 42.0)
+		else:
+			s.visible = false
+			continue
+		var outv := toward
+		var tang := Vector3.UP.cross(outv).normalized()
+		var b := Basis(tang, Vector3.UP, outv)
+		b = b * Basis(Vector3.RIGHT, -deg_to_rad(tilt))
+		b = b * Basis(Vector3.BACK, deg_to_rad(_rng.randf_range(-14.0, 14.0)))
+		b = b.scaled(Vector3(sc, sc * _rng.randf_range(0.85, 1.2), sc))
+		var pos := at + fwd * v + right * lat + Vector3(0, _rng.randf_range(-0.05, 0.08), 0)
+		_slab_final[i * N_SLAB + j] = Transform3D(b, pos)
+		_slab_delay[i * N_SLAB + j] = clampf(v / length, 0.0, 1.0) * RIP_PROP + _rng.randf_range(0.0, 0.02)
 		s.transform = Transform3D(b, pos + Vector3(0, -0.9, 0))
 		s.visible = true
 
@@ -441,6 +623,47 @@ func _emit_smoke(at: Vector3, radius: float) -> void:
 		_puff(at + o + Vector3(0, 0.3, 0), Vector3(0, _rng.randf_range(0.7, 1.2), 0),
 			_rng.randf_range(0.5, 0.8), _rng.randf_range(1.4, 2.0), _rng.randf_range(2.2, 3.0), 0.5, 0.25,
 			_rng.randf_range(0.8, 1.2), _rng.randf_range(0.5, 1.6), _rng.randf_range(0.25, 0.38))
+
+
+## 찢어진 땅 먼지: 틈을 따라 옆으로 밀려 나가는 낮은 먼지 벽(앞쪽일수록 늦게) + 끝에서 터진 덩어리 + 늦은 실연기.
+func _emit_rip_smoke(at: Vector3, fwd: Vector3, length: float) -> void:
+	var q := 1.0 if quality > 0 else 0.6
+	var right := Vector3.UP.cross(fwd)
+	var n_wall := int(14 * q)
+	for j in n_wall:
+		var v := lerpf(0.4, length * 0.85, (float(j) + _rng.randf_range(0.0, 1.0)) / float(n_wall))
+		var sgn := -1.0 if j % 2 == 0 else 1.0
+		var u := v / length
+		_puff(at + fwd * v + right * sgn * _rng.randf_range(0.1, 0.35) + Vector3(0, 0.3, 0),
+			right * sgn * _rng.randf_range(1.6, 3.2) + fwd * _rng.randf_range(0.3, 1.2) + Vector3(0, _rng.randf_range(0.5, 1.3), 0),
+			_rng.randf_range(0.6, 0.9), _rng.randf_range(1.5, 2.2) * (0.7 + 0.5 * u), _rng.randf_range(1.1, 1.6), 2.6, 0.15,
+			_rng.randf_range(0.7, 1.1), u * RIP_PROP, _rng.randf_range(0.42, 0.58))
+	var tip := at + fwd * length * 0.88
+	for j in int(4 * q):
+		var o := Vector3(_rng.randf_range(-0.6, 0.6), 0, _rng.randf_range(-0.6, 0.6))
+		_puff(tip + o + Vector3(0, 0.5, 0), o * 1.6 + fwd * _rng.randf_range(0.5, 1.5) + Vector3(0, _rng.randf_range(1.2, 2.2), 0),
+			_rng.randf_range(1.0, 1.4), _rng.randf_range(2.2, 3.0), _rng.randf_range(1.6, 2.4), 1.4, 0.3,
+			_rng.randf_range(1.1, 1.5), RIP_PROP * 0.9, _rng.randf_range(0.45, 0.6))
+	for j in int(5 * q):
+		var v := _rng.randf_range(0.8, length * 0.85)
+		_puff(at + fwd * v + right * _rng.randf_range(-0.2, 0.2) + Vector3(0, 0.25, 0), Vector3(0, _rng.randf_range(0.6, 1.1), 0),
+			_rng.randf_range(0.45, 0.7), _rng.randf_range(1.2, 1.8), _rng.randf_range(2.0, 2.8), 0.5, 0.25,
+			_rng.randf_range(0.8, 1.1), _rng.randf_range(0.5, 1.4), _rng.randf_range(0.22, 0.34))
+
+
+## 작은 흙먼지(칼 박음·발 디딤·도약 등): 같은 부피 렌더 연기로 — 옛 흰 솜 뭉치(fx_puff)를 대신한다(기준서 v1 §2-2 L6).
+## n개를 at 둘레에 퍼지게. dir가 있으면 그쪽으로 치우침. size = 다 퍼졌을 때 크기(m).
+func dust(at: Vector3, n: int, spread: float, speed: float, size: float, alpha: float, dir := Vector3.ZERO, glow := 0.0) -> void:
+	var off := _rng.randf() * TAU
+	for j in n:
+		var a := off + TAU * (float(j) + _rng.randf_range(-0.35, 0.35)) / float(maxi(n, 1))
+		var d := Vector3(cos(a), 0, sin(a))
+		if dir != Vector3.ZERO:
+			d = (d * 0.6 + dir).normalized()
+		_puff(at + d * spread * _rng.randf_range(0.2, 1.0) + Vector3(0, 0.25, 0),
+			d * speed * _rng.randf_range(0.6, 1.2) + Vector3(0, _rng.randf_range(0.3, 0.9), 0),
+			size * 0.4, size * _rng.randf_range(0.85, 1.15), _rng.randf_range(0.9, 1.4), 3.0, 0.15,
+			glow, 0.0, alpha * _rng.randf_range(0.8, 1.1))
 
 
 func _puff(at: Vector3, vel: Vector3, size0: float, size1: float, life: float, drag: float, lift: float,

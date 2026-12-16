@@ -2,15 +2,15 @@ extends SceneTree
 ## 스킬(Q·W·E·R·F, g1.3.53) + 자동 스킬 4종 화면 캡처: 들판에 감염자 무리를 세워 두고 스킬마다 정한 순간들을 찍는다.
 ## 동작(열쇠 자세)과 이펙트(칼 궤적·바닥 균열·룬 원·돌 조각·먼지·불빛)·스킬 칸을 눈으로 확인하는 용도.
 ##   xvfb-run -a -s "-screen 0 1600x900x24" godot --path game --rendering-driver opengl3 --fixed-fps 60 \
-##     --resolution 1600x900 -s res://tests/skill_shots.gd -- --out=/tmp/skills [--at=x,y] [--only=skill_e] [--auto]
+##     --resolution 1600x900 -s res://tests/skill_shots.gd -- --out=/tmp/skills [--at=x,y] [--only=skill_e] [--auto] [--ahead=1,-1]
 ## 결과: s1_q_035(스킬 시작 0.35초) … / --auto: a1_afterimage, a2_blades, a3_wave, a4_burst
 
 const MAIN_SCENE := "res://src/app/main.tscn"
 ## 스킬 → [파일 접두, 찍을 순간들(스킬 시작부터 초), 누르고 있을 시간(회오리)]
 const ORDER := [
-	[&"skill_q", "s1_q", [0.3, 0.62, 0.95], 1.0],
-	[&"skill_w", "s2_w", [0.3, 0.43, 0.45, 0.47, 0.5, 0.6], 0.0],
-	[&"skill_e", "s3_e", [0.3, 0.44, 0.56, 0.72, 1.4], 0.0],
+	[&"skill_q", "s1_q", [0.3, 0.62, 0.95, 1.3], 1.0],
+	[&"skill_w", "s2_w", [0.3, 0.43, 0.45, 0.47, 0.5, 0.6, 0.8, 1.4], 0.0],
+	[&"skill_e", "s3_e", [0.3, 0.5, 0.58, 0.66, 0.8, 1.2, 2.2, 4.0], 0.0],
 	[&"skill_r", "s4_r", [0.3, 0.58, 0.66, 0.8, 1.1, 1.7, 2.6, 4.2], 0.0],
 	[&"ult", "s5_f", [0.5, 0.83, 1.38, 1.6, 2.3], 0.0],
 ]
@@ -23,6 +23,7 @@ var _main: Node
 var _cmd := PlayerCmd.new()
 var _world: World
 var _stand := Vector2.ZERO
+var _ahead := Vector2(1, 1).normalized()   ## 기술을 쓰는 쪽(지도 방향). 기본 = 화면 아래쪽. 이펙트를 다 보려면 --ahead=1,-1(화면 오른쪽)
 
 
 func _initialize() -> void:
@@ -36,6 +37,9 @@ func _initialize() -> void:
 			_only = arg.substr(7)
 		elif arg == "--auto":
 			_auto = true
+		elif arg.begins_with("--ahead="):
+			var v := arg.substr(8).split(",")
+			_ahead = Vector2(float(v[0]), float(v[1])).normalized()
 	DirAccess.make_dir_recursive_absolute(_out)
 	_run.call_deferred()
 
@@ -61,7 +65,7 @@ func _run() -> void:
 	_world.auto_on = false
 	for spec: Array in ORDER:
 		var key: StringName = spec[0]
-		if _only != "" and str(key) != _only:
+		if _only != "" and not _only.split(",").has(str(key)):
 			continue
 		var ahead := _foes(6, 5000.0)
 		_world.player.rune = 100.0
@@ -95,8 +99,8 @@ func _foes(n: int, hp: float) -> Vector2:
 		e.respawn = -1.0
 		e.dead_t = 99.0
 	_world.player.place(_stand)
-	var ahead := Vector2(1, 1).normalized()   # 화면 아래쪽 = 지도 (+1,+1)
-	var side := Vector2(1, -1).normalized()
+	var ahead := _ahead   # 기본 화면 아래쪽 = 지도 (+1,+1)
+	var side := Vector2(ahead.y, -ahead.x)
 	for k in n:
 		var p := _world.player.pos + ahead * (3.0 + 1.3 * float(k % 3)) + side * (float(k / 3) * 2.4 - 1.2)
 		if not _world.nav.walkable(p):
