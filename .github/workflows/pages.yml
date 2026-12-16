@@ -67,7 +67,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: abyss-rune-g1-windows
-          path: build/g1-windows/AbyssRune.exe
+          path: |
+            build/g1-windows/AbyssRune.exe
+            build/g1-windows/*.bat
           retention-days: 30
       - name: Collect site files
         run: |

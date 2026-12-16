@@ -2,6 +2,8 @@
 shader_type spatial;
 render_mode blend_add, unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 
+#include "res://src/view/shaders/add_space.gdshaderinc"   // g1.3.57: Forward+ 선형 더하기 보정
+
 uniform float t = 0.0;      // 0 → 1
 uniform vec4 color : source_color = vec4(1.0, 0.62, 0.3, 1.0);
 
@@ -16,5 +18,5 @@ void fragment() {
 	float ring = smoothstep(width, 0.0, front - r) * step(r, front);   // 앞쪽이 날카롭고 안쪽으로 옅게 끌림
 	float jag = 0.55 + 0.45 * hash11(floor(ang * 22.0));
 	float life = (1.0 - t) * (1.0 - t);
-	ALBEDO = color.rgb * ring * jag * life * 0.9;
+	ALBEDO = add_space(color.rgb * ring * jag * life * 0.9);
 }

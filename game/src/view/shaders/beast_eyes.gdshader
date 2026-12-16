@@ -4,6 +4,8 @@ shader_type spatial;
 // 판마다 세계 위치로 박자를 달리한다(스크립트 없이 셰이더만).
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 
+#include "res://src/view/shaders/add_space.gdshaderinc"   // g1.3.57: Forward+ 선형 더하기 보정
+
 uniform vec3 color : source_color = vec3(0.78, 0.86, 0.48);
 uniform float energy = 1.8;
 varying float phase;
@@ -25,6 +27,6 @@ void fragment() {
 	float on = smoothstep(0.0, 0.04, t) * (1.0 - smoothstep(0.42, 0.48, t));
 	float blink = step(0.03, abs(fract(TIME * 0.27 + phase * 5.0) - 0.5));
 	float a = e * on * blink;
-	ALBEDO = color * energy * a;
+	ALBEDO = add_space(color * energy * a);
 	ALPHA = a;
 }

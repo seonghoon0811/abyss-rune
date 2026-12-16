@@ -5,10 +5,12 @@ render_mode blend_add, unshaded, cull_back, depth_draw_never, shadows_disabled, 
 
 uniform float flash = 0.0;
 uniform float hover = 0.0;
+
+#include "res://src/view/shaders/add_space.gdshaderinc"
 uniform vec4 flash_color : source_color = vec4(1.0, 0.86, 0.68, 1.0);
 uniform vec4 hover_color : source_color = vec4(0.85, 0.82, 0.78, 1.0);
 
 void fragment() {
 	float f = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 2.2);
-	ALBEDO = flash_color.rgb * flash * (0.35 + 0.65 * f) + hover_color.rgb * hover * f * 0.9;
+	ALBEDO = add_space(flash_color.rgb * flash * (0.35 + 0.65 * f) + hover_color.rgb * hover * f * 0.9);
 }

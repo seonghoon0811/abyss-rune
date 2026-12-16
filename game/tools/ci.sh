@@ -34,4 +34,6 @@ echo "== 5 윈도우 내보내기"
 mkdir -p "$OUT/g1-windows"
 "$G" --headless --export-release "Windows" "$OUT/g1-windows/AbyssRune.exe" 2>&1 | grep -iE "error" && exit 1 || true
 test -s "$OUT/g1-windows/AbyssRune.exe"
+# g1.3.57: PC판은 고급 그리기(Forward+). 내장 그래픽(회사 PC UHD 630 등)이 느리면 이 파일로 웹과 같은 가벼운 그리기로 켠다.
+printf '@echo off\r\nstart "" "%%~dp0AbyssRune.exe" --rendering-method gl_compatibility\r\n' > "$OUT/g1-windows/가벼운 그래픽으로 실행.bat"
 echo "== 통과"

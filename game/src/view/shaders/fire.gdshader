@@ -2,7 +2,7 @@ shader_type spatial;
 // 불꽃: 세로로 선 판 하나(카메라 쪽으로 Y축만 돈다)에 위로 흐르는 잡음으로 불 혀·불똥을 그린다.
 // 판 아래 62%가 불 몸통, 위쪽은 불똥만. 더하기 섞기라 겹쳐도 어두워지지 않는다.
 // 색은 빛 색(아트 규칙: 색은 빛에만) — 주황·노랑·흰빛, 적 공격 색(#d8344c)은 쓰지 않는다.
-render_mode blend_add, unshaded, depth_draw_never, cull_disabled, shadows_disabled;
+render_mode blend_add, unshaded, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 
 uniform float speed = 1.0;
 uniform float sparks = 1.0;

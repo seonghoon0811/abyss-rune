@@ -6,8 +6,10 @@ uniform vec4 color : source_color = vec4(1.0, 0.72, 0.3, 1.0);
 uniform float fade = 1.0;
 uniform float core = 0.12;
 
+#include "res://src/view/shaders/add_space.gdshaderinc"
+
 void fragment() {
 	float f = 1.0 - abs(dot(normalize(NORMAL), normalize(VIEW)));
 	float rim = pow(f, 2.2);
-	ALBEDO = color.rgb * (core + rim * 1.3) * fade;
+	ALBEDO = add_space(color.rgb * (core + rim * 1.3) * fade);
 }

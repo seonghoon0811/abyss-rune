@@ -1,6 +1,9 @@
 class_name Graphics
 extends RefCounted
 ## 그래픽 품질 단계(하·중·상). F4로 바꾸고 user://settings.cfg에 저장한다.
+## g1.3.57: PC판은 고급 그리기(Forward+ — 바닥 무늬 Decal·부드러운 입자·주변 가림 SSAO·볼륨 안개),
+## 웹판은 가벼운 그리기(Compatibility, project.godot rendering_method.web). 실제 그리기 방식을 실행 중에 물어
+## 표를 고른다(Forward+를 못 쓰는 PC는 Godot가 알아서 OpenGL로 내려가므로 그때는 웹과 같은 표).
 ## 웹(Compatibility 그리기)에서는 불빛 하나마다 물체를 한 번 더 그리고, 그림자·MSAA가 화면 전체 비용이라
 ## 이 셋을 단계로 묶어 관리한다. 웹 기본 = 중, 윈도우 기본 = 상.
 ## 측정(소프트웨어 렌더, 1600x900): 그림자+MSAA 끔 25ms / 그림자 켬 61ms / 그림자+MSAA 167ms → 기본에서 MSAA를 뺐다.
@@ -17,6 +20,17 @@ const PRESETS := [
 	[-1, 0.0, Viewport.MSAA_DISABLED, 2, 0.7, false, 1024, 0, 80],
 	[DirectionalLight3D.SHADOW_ORTHOGONAL, 36.0, Viewport.MSAA_DISABLED, 4, 0.85, false, 2048, 1, 125],
 	[DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, 60.0, Viewport.MSAA_2X, 7, 1.0, true, 4096, 2, 240],
+]
+
+## 고급 그리기(Forward+) 표: 불빛은 화면을 조각내 한 번에 모아 그리므로(클러스터) 켤 불빛을 늘린다.
+## 단, 32개까지 켜 보니(g1.3.57 첫 캡처) 웹 기준으로 놓은 불빛들이 한꺼번에 켜져 바닥이 주황 원판투성이 → 상 18개.
+## 뒤 두 칸 = [주변 가림(SSAO), 볼륨 안개]. 3D 비율이 1보다 작으면 FSR로 늘린다(Forward+ 전용).
+const FP_LIGHT_GAIN := 1.9
+
+const PRESETS_FP := [
+	[DirectionalLight3D.SHADOW_ORTHOGONAL, 34.0, Viewport.MSAA_DISABLED, 9, 0.8, true, 2048, 1, 110, false, false],
+	[DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, 50.0, Viewport.MSAA_DISABLED, 14, 0.9, true, 4096, 2, 180, true, false],
+	[DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS, 70.0, Viewport.MSAA_2X, 18, 1.0, true, 4096, 3, 400, true, true],
 ]
 
 ## 자동 낮춤: 사람이 고른 적이 없으면 시작 뒤 몇 초의 평균 fps를 재서, 기준보다 낮으면 한 단계 내린다.
@@ -101,25 +115,55 @@ static func short_adapter(adapter_name: String) -> String:
 func info(viewport: Viewport) -> String:
 	var win := DisplayServer.window_get_size()
 	var sc := viewport.scaling_3d_scale
-	return "%s · 3D %d×%d" % [LEVELS[level], roundi(win.x * sc), roundi(win.y * sc)]
+	return "%s · %s · 3D %d×%d" % [method_label(), LEVELS[level], roundi(win.x * sc), roundi(win.y * sc)]
+
+
+## 지금 고급 그리기(Forward+)로 돌고 있나. 웹·OpenGL로 내려간 PC·headless 시험은 false.
+## Forward+ 지도 불빛 세기 보정(g1.3.57). 웹(Compatibility)은 불빛마다 그린 결과를 화면 색 공간(sRGB)에서 더해
+## 등불·횃불 웅덩이가 훨씬 밝게 보였다(등불 밑 밝은 쪽 10% 밝기: 웹 75 → Forward+ 56, 노출·SSAO·안개로는 안 메워짐).
+## 웹에서 맞춘 장면 밝기를 지키려 Forward+에서 지도 불빛(등불·불·주인공 등불)만 이만큼 세게. 이펙트 불빛은 Forward+ 기준으로 새로 맞춘다.
+static func light_gain() -> float:
+	return FP_LIGHT_GAIN if is_forward_plus() else 1.0
+
+
+static func is_forward_plus() -> bool:
+	return RenderingServer.get_current_rendering_method() == "forward_plus"
+
+
+## 그리기 방식 이름(화면 캡처만 보고도 알 수 있게 fps 옆에 붙인다).
+static func method_label() -> String:
+	match RenderingServer.get_current_rendering_method():
+		"forward_plus":
+			return "고급"
+		"mobile":
+			return "모바일"
+	return "가벼움"
+
+
+func _preset() -> Array:
+	return PRESETS_FP[level] if is_forward_plus() else PRESETS[level]
 
 
 func light_budget() -> int:
-	return int(PRESETS[level][3])
+	return int(_preset()[3])
 
 
 ## 화면 화소 수에 맞춘 3D 해상도 비율(단계 비율과 화소 상한 중 낮은 쪽).
 func render_scale(screen: Vector2i) -> float:
-	var p: Array = PRESETS[level]
+	var p: Array = _preset()
 	var px := maxf(1.0, float(screen.x) * float(screen.y))
 	return clampf(minf(float(p[4]), sqrt(float(p[8]) * 10000.0 / px)), 0.5, 1.0)
 
 
 func apply(viewport: Viewport, sun: DirectionalLight3D, env: Environment) -> void:
-	var p: Array = PRESETS[level]
+	var p: Array = _preset()
+	var fp := is_forward_plus()
 	viewport.msaa_3d = p[2] as Viewport.MSAA
-	viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 	viewport.scaling_3d_scale = render_scale(DisplayServer.window_get_size())
+	viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if fp and viewport.scaling_3d_scale < 0.99 \
+		else Viewport.SCALING_3D_MODE_BILINEAR
+	env.ssao_enabled = fp and bool(p[9])
+	env.volumetric_fog_enabled = fp and bool(p[10])
 	RenderingServer.directional_shadow_atlas_set_size(int(p[6]), true)
 	RenderingServer.directional_soft_shadow_filter_set_quality(int(p[7]) as RenderingServer.ShadowQuality)
 	env.glow_enabled = bool(p[5])
@@ -129,3 +173,37 @@ func apply(viewport: Viewport, sun: DirectionalLight3D, env: Environment) -> voi
 		sun.directional_shadow_mode = mode as DirectionalLight3D.ShadowMode
 		sun.directional_shadow_max_distance = float(p[1])
 		sun.directional_shadow_blend_splits = false
+
+
+## 고급 그리기 전용 화면 효과의 고정 값(단계와 상관없이). 켜고 끄기는 apply()가 단계로 정한다.
+## 주변 가림: 바닥과 닿는 몸·돌·벽 밑동을 어둡게 눌러 '떠 보임'을 없앤다(아트 규칙: 접지감).
+## 볼륨 안개: 등불·횃불·룬 빛 둘레에 빛 기둥·번짐이 서게(불빛 밖은 어둠 + 빛나는 것이 공기를 물들임).
+static func setup_env(env: Environment) -> void:
+	env.ssao_radius = 1.3
+	env.ssao_intensity = 1.8
+	env.ssao_power = 1.6
+	env.ssao_detail = 0.6
+	env.ssao_horizon = 0.06
+	env.ssao_sharpness = 0.98
+	env.ssao_light_affect = 0.2
+	env.volumetric_fog_albedo = Color(0.72, 0.74, 0.8)
+	env.volumetric_fog_emission = Color(0, 0, 0)
+	env.volumetric_fog_anisotropy = 0.45
+	env.volumetric_fog_length = 48.0
+	env.volumetric_fog_detail_spread = 1.6
+	env.volumetric_fog_ambient_inject = 0.0
+	env.volumetric_fog_sky_affect = 0.0
+	env.volumetric_fog_temporal_reprojection_enabled = true
+	env.volumetric_fog_temporal_reprojection_amount = 0.85
+
+
+## 지도 종류별 볼륨 안개 짙기(들판은 옅게, 던전은 조금 짙게 — 빛 기둥이 잘 서도록).
+## g1.3.57 첫 캡처: 0.012~0.018은 화면 전체에 잿빛 막이 껴 바닥 질감이 흐려졌다 → 반쯤으로, 하늘빛은 안개를 거의 안 비추게(sky_fog_energy).
+static func map_env(env: Environment, dungeon: bool) -> void:
+	env.volumetric_fog_density = 0.009 if dungeon else 0.006
+
+
+## 하늘빛(방향광)이 볼륨 안개를 얼마나 비추나 — 크면 화면 전체가 뿌옇게 된다. 등불·횃불 둘레만 빛무리가 서게 낮춘다.
+const SKY_FOG_ENERGY := 0.15
+## 내 등불이 볼륨 안개를 비추는 세기 — 주인공 머리 위라 크면 주인공 둘레가 하얗게 뜬다.
+const LANTERN_FOG_ENERGY := 0.35

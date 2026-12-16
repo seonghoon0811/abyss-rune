@@ -2,13 +2,15 @@
 // 몸 위에 한 번 더 그리는 덧그리기(material_overlay): 화면과 비스듬한 면(외곽)일수록 더해지는 빛.
 // 어두운 배경·디더 구멍 속에서도 실루엣이 먼저 읽히게 한다. 그림자·깊이 쓰기 없음.
 shader_type spatial;
-render_mode blend_add, unshaded, cull_back, depth_draw_never, shadows_disabled;
+render_mode blend_add, unshaded, cull_back, depth_draw_never, shadows_disabled, fog_disabled;
 
 uniform vec4 rim_color : source_color = vec4(1.0, 0.87, 0.7, 1.0);
 uniform float rim_power = 2.6;
 uniform float rim_strength = 0.5;
 
+#include "res://src/view/shaders/add_space.gdshaderinc"
+
 void fragment() {
 	float f = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), rim_power);
-	ALBEDO = rim_color.rgb * f * rim_strength;
+	ALBEDO = add_space(rim_color.rgb * f * rim_strength);
 }
