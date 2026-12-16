@@ -1,5 +1,5 @@
 // 체력·룬빛 구슬(디아블로·POE식 둥근 병): 어두운 유리 속에서 액체가 차오른 높이(fill)만큼 출렁인다.
-// 액체 윗면 물결 + 안쪽 소용돌이 결 + 유리 반사 한 점 + 가장자리 그늘. 쇠 테두리는 ActionBar가 따로 그린다.
+// 액체 윗면 물결 + 안쪽 소용돌이 결 + 가장자리 그늘. 쇠 받침·유리 반사는 ActionBar가 틀 그림으로 위에 덮는다.
 shader_type canvas_item;
 
 uniform float fill : hint_range(0.0, 1.0) = 1.0;
@@ -36,9 +36,8 @@ void fragment() {
 	col += liquid_hi.rgb * surface * 0.8;
 	vec3 glass = vec3(0.025, 0.022, 0.024) + vec3(0.03) * noise(c * 6.0);
 	vec3 o = mix(glass, col, in_liquid);
-	// 가장자리 그늘 + 반사 한 점(왼쪽 위)
-	o *= 1.0 - smoothstep(0.55, 1.0, r) * 0.65;
-	float spec = smoothstep(0.32, 0.0, length(c - vec2(-0.38, -0.46))) * 0.35;
-	o += vec3(spec) + liquid_hi.rgb * flash * 0.5;
+	// 가장자리 그늘(유리 반사·테 그늘은 g1.3.45부터 틀 그림 hud_frame.png에 구워 둠)
+	o *= 1.0 - smoothstep(0.6, 1.0, r) * 0.4;
+	o += liquid_hi.rgb * flash * 0.5;
 	COLOR = vec4(o, 1.0);
 }

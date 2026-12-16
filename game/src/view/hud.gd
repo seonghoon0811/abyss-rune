@@ -1,9 +1,14 @@
 class_name Hud
 extends CanvasLayer
-## 화면 위 글자·막대. 규칙을 읽기만 한다. 이름·버전, 프레임 표시(Q3 1-7, F3로 끔/켬), 구역 이름, 미니맵.
+## 화면 위 글자·막대. 규칙을 읽기만 한다. 프레임 표시(Q3 1-7), 구역 이름, 미니맵.
+## g1.3.45: 개발 정보는 왼쪽 위 흐린 한 줄(판·fps·그래픽·장치)로 줄이고 F3로 자세히 → 숨김을 돈다(참고작엔 없음).
+## 구역 이름·쓰러짐 글은 명조 + 장식 줄(UiKit).
 
-var _title := Label.new()
+var _version := ""
+var _fps_mode := 0       ## 0 = 한 줄(흐림), 1 = 자세히(시간 나눔·장치 전체 이름), 2 = 숨김
 var _fps := Label.new()
+var _banner_rule := TextureRect.new()
+var _zone_rule := TextureRect.new()
 var _banner := Label.new()
 var _banner_pri := 0
 var _zone := Label.new()   ## 작은 지도 아래 지금 구역 이름(늘 보임, g1.3.22 — 디아블로4·POE 지도 머리말)
@@ -31,21 +36,13 @@ var _warn := Label.new()
 var info := ""   ## fps 옆 설정 요약(그래픽 단계·3D 해상도). main이 그래픽을 바꿀 때 채운다
 
 
-func setup(version: String, stage: String, world: World) -> void:
-	_title.text = "심연의 룬  ·  %s  ·  %s" % [version, stage]
-	_title.position = Vector2(16, 10)
-	_title.add_theme_font_size_override("font_size", 18)
-	_title.add_theme_color_override("font_color", Color(0.85, 0.78, 0.62))
-	_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_title)
-
-	_fps.anchor_left = 1.0
-	_fps.anchor_right = 1.0
-	_fps.offset_left = -560
-	_fps.offset_right = -16
-	_fps.offset_top = 10
-	_fps.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_fps.add_theme_font_size_override("font_size", 16)
+func setup(version: String, _stage: String, world: World) -> void:
+	_version = version
+	_fps.position = Vector2(12, 6)
+	_fps.add_theme_font_override("font", UiKit.SANS_R)
+	_fps.add_theme_font_size_override("font_size", 13)
+	_fps.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	_fps.add_theme_constant_override("outline_size", 3)
 	_fps.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_fps)
 
@@ -54,31 +51,48 @@ func setup(version: String, stage: String, world: World) -> void:
 	_banner.anchor_right = 0.5
 	_banner.offset_left = -400
 	_banner.offset_right = 400
-	_banner.offset_top = 90
+	_banner.offset_top = 96
 	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_banner.add_theme_font_override("font", load("res://assets/fonts/NotoSansKR-Bold.ttf") as Font)
-	_banner.add_theme_font_size_override("font_size", 30)
-	_banner.add_theme_color_override("font_color", Color(0.92, 0.82, 0.6))
+	_banner.add_theme_font_override("font", UiKit.serif())
+	_banner.add_theme_font_size_override("font_size", 34)
+	_banner.add_theme_color_override("font_color", Color(0.93, 0.84, 0.64))
 	_banner.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
-	_banner.add_theme_constant_override("outline_size", 6)
+	_banner.add_theme_constant_override("outline_size", 7)
 	_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_banner.modulate.a = 0.0
 	add_child(_banner)
+	_rule(_banner_rule, 420.0)
+	_banner_rule.anchor_left = 0.5
+	_banner_rule.anchor_right = 0.5
+	_banner_rule.offset_left = -210
+	_banner_rule.offset_right = 210
+	_banner_rule.offset_top = 148
+	_banner_rule.offset_bottom = 148 + 22
+	_banner_rule.modulate.a = 0.0
 
-	# 지금 구역 이름: 작은 지도 바로 아래 오른쪽 맞춤. 새 구역에 들어서면 잠깐 밝아진다.
+	# 지금 구역 이름: 둥근 지도 바로 아래 가운데(명조 + 짧은 장식 줄). 새 구역에 들어서면 잠깐 밝아진다.
+	var mm_cx := -6.0 - Minimap.SIZE.x * 0.5   # 둥근 지도 가운데(오른쪽 끝 기준)
+	var mm_b := Minimap.TOP + Minimap.SIZE.y - 14.0
 	_zone.anchor_left = 1.0
 	_zone.anchor_right = 1.0
-	_zone.offset_left = -Minimap.SIZE.x - 16
-	_zone.offset_right = -18
-	_zone.offset_top = 78 + Minimap.SIZE.y + 4
-	_zone.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_zone.add_theme_font_override("font", load("res://assets/fonts/NotoSansKR-Bold.ttf") as Font)
-	_zone.add_theme_font_size_override("font_size", 17)
-	_zone.add_theme_color_override("font_color", Color(0.85, 0.77, 0.6))
-	_zone.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
-	_zone.add_theme_constant_override("outline_size", 4)
+	_zone.offset_left = mm_cx - 140.0
+	_zone.offset_right = mm_cx + 140.0
+	_zone.offset_top = mm_b
+	_zone.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_zone.add_theme_font_override("font", UiKit.serif())
+	_zone.add_theme_font_size_override("font_size", 19)
+	_zone.add_theme_color_override("font_color", Color(0.9, 0.8, 0.6))
+	_zone.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	_zone.add_theme_constant_override("outline_size", 5)
 	_zone.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_zone)
+	_rule(_zone_rule, 220.0)
+	_zone_rule.anchor_left = 1.0
+	_zone_rule.anchor_right = 1.0
+	_zone_rule.offset_left = mm_cx - 110.0
+	_zone_rule.offset_right = mm_cx + 110.0
+	_zone_rule.offset_top = mm_b + 30.0
+	_zone_rule.offset_bottom = mm_b + 30.0 + 14.0
 
 	# 소프트웨어 그리기 경고(그래픽 카드를 안 쓰면 fps·불러오기가 몇 배 느리다) — set_adapter가 켠다
 	_warn.anchor_left = 0.5
@@ -88,9 +102,10 @@ func setup(version: String, stage: String, world: World) -> void:
 	_warn.offset_left = -480
 	_warn.offset_right = 480
 	_warn.offset_top = -250
-	_warn.offset_bottom = -190
+	_warn.offset_bottom = -200
 	_warn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_warn.add_theme_font_size_override("font_size", 17)
+	_warn.add_theme_font_override("font", UiKit.SANS_R)
+	_warn.add_theme_font_size_override("font_size", 14)
 	_warn.add_theme_color_override("font_color", Color(1.0, 0.5, 0.42))
 	_warn.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
 	_warn.add_theme_constant_override("outline_size", 5)
@@ -141,8 +156,8 @@ func setup(version: String, stage: String, world: World) -> void:
 	_down_label.offset_top = -40
 	_down_label.offset_bottom = 40
 	_down_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_down_label.add_theme_font_override("font", load("res://assets/fonts/NotoSansKR-Bold.ttf") as Font)
-	_down_label.add_theme_font_size_override("font_size", 34)
+	_down_label.add_theme_font_override("font", UiKit.serif())
+	_down_label.add_theme_font_size_override("font_size", 38)
 	_down_label.add_theme_color_override("font_color", Color(0.9, 0.82, 0.66))
 	_down_label.add_theme_color_override("font_outline_color", Color(0, 0, 0))
 	_down_label.add_theme_constant_override("outline_size", 6)
@@ -156,6 +171,16 @@ func setup(version: String, stage: String, world: World) -> void:
 	menu = GameMenu.new()
 	add_child(menu)
 	menu.setup()
+
+
+## 장식 줄(구운 청동 줄 그림) 하나.
+func _rule(r: TextureRect, _w: float) -> void:
+	r.texture = UiKit.RULE
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_SCALE
+	r.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(r)
 
 
 func on_events(list: Array[Dictionary]) -> void:
@@ -230,8 +255,11 @@ func add_script_time(us: int) -> void:
 	_script_us += us
 
 
+## F3: 한 줄 → 자세히 → 숨김 → 한 줄.
 func toggle_fps() -> void:
-	_fps.visible = not _fps.visible
+	_fps_mode = (_fps_mode + 1) % 3
+	_fps.visible = _fps_mode != 2
+	_fps_time = 0.5   # 다음 프레임에 바로 다시 씀
 
 
 ## 0.5초마다 평균 프레임 수와 그 사이 최저를 표시. 60 아래면 노랑, 40 아래면 빨강.
@@ -243,6 +271,7 @@ func tick(delta: float) -> void:
 	minimap.visible = not world_map.visible   # 큰 지도를 펴면 작은 지도는 접는다
 	target.visible = not world_map.visible and not menu.visible
 	_zone.visible = minimap.visible
+	_zone_rule.visible = minimap.visible
 	if _zone_flash > 0.0:
 		_zone_flash = maxf(_zone_flash - delta * 0.5, 0.0)
 	_zone.modulate = Color(1, 1, 1).lerp(Color(1.35, 1.25, 1.05), _zone_flash)
@@ -252,6 +281,7 @@ func tick(delta: float) -> void:
 			_fade_zone_banner()   # g1.3.32: 구역 이름이 떠 있는 사이 싸움이 붙으면 이름 띠는 걷는다(대상 띠와 겹침)
 		_banner_t -= delta
 		_banner.modulate.a = clampf(minf(_banner_t, 2.6 - _banner_t) * 2.5, 0.0, 1.0)
+		_banner_rule.modulate.a = _banner.modulate.a
 	_fps_time += delta
 	_fps_frames += 1
 	if delta > 0.0:
@@ -268,12 +298,15 @@ func tick(delta: float) -> void:
 	draws = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
 	var split := "프레임 %.1fms = 스크립트 %.1f · 그리기 준비 %.1f · GPU %s · 호출 %d" % [
 		1000.0 / maxf(avg, 1.0), cpu_ms, draw_ms, ("%.1f" % gpu_ms) if gpu_ms > 0.0 else "-", draws]
-	_fps.text = "%d fps · 최저 %d%s\n%s\n%s" % [roundi(avg), roundi(_fps_low), ("  ·  " + info) if info != "" else "", split, gpu]
-	var col := Color(0.6, 0.85, 0.6)
+	var line := "%s · %d fps · 최저 %d%s · %s" % [_version, roundi(avg), roundi(_fps_low), (" · " + info) if info != "" else "", gpu if gpu != "" else "-"]
+	_fps.text = line if _fps_mode == 0 else "%s\n%s" % [line, split]
+	var col := Color(0.72, 0.8, 0.68, 0.62)
 	if avg < 40.0:
-		col = Color(0.95, 0.4, 0.35)
+		col = Color(0.95, 0.5, 0.42, 0.8)
 	elif avg < 58.0:
-		col = Color(0.95, 0.8, 0.35)
+		col = Color(0.92, 0.8, 0.45, 0.72)
+	if _fps_mode == 1:
+		col.a = 0.95
 	_fps.add_theme_color_override("font_color", col)
 	_fps_time = 0.0
 	_fps_frames = 0

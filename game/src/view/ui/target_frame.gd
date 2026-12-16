@@ -2,9 +2,9 @@ class_name TargetFrame
 extends Control
 ## 화면 위 가운데 대상 띠(디아블로4식): 커서 아래 적, 없으면 마지막으로 벤 적(2.5초)의 이름·등급·체력.
 ## 네임드·보스는 더 넓고 굵은 띠 + 금빛 이름. 줄어든 체력은 밝은 띠가 천천히 따라 내려온다(맞힌 양이 보이게).
+## g1.3.45: 쇠 틀(창날 마개) 그림 + 명조 이름, 등급은 이름 아래 작은 고딕 태그.
 
-const FONT: Font = preload("res://assets/fonts/NotoSansKR-Bold.ttf")
-const BONE := Color(0.88, 0.82, 0.68)
+const BONE := Color(0.9, 0.84, 0.72)
 const RANK_TAG := {"normal": "", "elite": "정예", "named": "네임드", "boss": "수문장"}
 
 var world: World
@@ -23,8 +23,9 @@ func setup(w: World) -> void:
 	anchor_right = 0.5
 	offset_left = -260
 	offset_right = 260
-	offset_top = 14
-	offset_bottom = 70
+	offset_top = 10
+	offset_bottom = 84
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 
 ## 지금 적 머리 막대가 떠 있나(싸우는 중) — 구역 이름 띠가 화면 위쪽 적 이름과 겹치지 않게 HUD가 묻는다(g1.3.22).
@@ -65,24 +66,36 @@ func _draw() -> void:
 	if e == null:
 		return
 	var big := e.rank == "named" or e.rank == "boss"
-	var w := size.x if big else size.x * 0.7
-	var bar_h := 14.0 if big else 9.0
+	var w := size.x if big else size.x * 0.68
+	var fh := 34.0 if big else 27.0          ## 틀 높이(그림 30px 기준 늘림)
+	var k := fh / 30.0
 	var x0 := (size.x - w) * 0.5
 	var y := 30.0
-	var k := clampf(e.hp / maxf(e.hp_max, 1.0), 0.0, 1.0)
-	draw_rect(Rect2(x0 - 2, y - 2, w + 4, bar_h + 4), Color(0.02, 0.02, 0.02, 0.9))
-	draw_rect(Rect2(x0, y, w * _lag, bar_h), Color(0.9, 0.78, 0.6, 0.55))
-	var fill := Color(0.62, 0.12, 0.08) if big else Color(0.5, 0.1, 0.07)
-	draw_rect(Rect2(x0, y, w * k, bar_h), fill)
-	draw_rect(Rect2(x0, y, w * k, bar_h * 0.35), Color(1, 1, 1, 0.08))
-	draw_rect(Rect2(x0 - 2, y - 2, w + 4, bar_h + 4), Color(0.42, 0.37, 0.3), false, 1.0)
-	if big:
-		for sx: float in [x0 - 8.0, x0 + w + 8.0]:
-			draw_colored_polygon(PackedVector2Array([Vector2(sx, y - 3), Vector2(sx + 5, y + bar_h * 0.5), Vector2(sx, y + bar_h + 3), Vector2(sx - 5, y + bar_h * 0.5)]), Color(0.95, 0.74, 0.36))
+	var hp := clampf(e.hp / maxf(e.hp_max, 1.0), 0.0, 1.0)
+	# 체력 홈(틀 그림 build_ui_art.build_target_bar: 양옆 26px 안, 세로 9.5~20.5px)
+	var hole := Rect2(x0 + 26.0 * k, y + 9.5 * k, w - 52.0 * k, 11.0 * k)
+	draw_rect(hole.grow(1.0), Color(0.03, 0.025, 0.022, 0.92))
+	draw_rect(Rect2(hole.position, Vector2(hole.size.x * _lag, hole.size.y)), Color(0.92, 0.8, 0.62, 0.5))
+	var fill := Color(0.58, 0.1, 0.07) if big else Color(0.48, 0.09, 0.06)
+	var bar := Rect2(hole.position, Vector2(hole.size.x * hp, hole.size.y))
+	draw_rect(bar, fill)
+	draw_rect(Rect2(bar.position, Vector2(bar.size.x, bar.size.y * 0.4)), Color(1, 0.7, 0.6, 0.12))
+	draw_rect(Rect2(bar.position + Vector2(0, bar.size.y * 0.75), Vector2(bar.size.x, bar.size.y * 0.25)), Color(0, 0, 0, 0.25))
+	if bar.size.x > 2.0:
+		draw_line(Vector2(bar.end.x, bar.position.y), Vector2(bar.end.x, bar.end.y), Color(1, 0.75, 0.55, 0.7), 1.5)
+	UiKit.draw_3slice(self, UiKit.TARGET, Rect2(x0, y, w, fh), 40.0)
+	# 이름(명조) + 등급 태그
+	var f := UiKit.serif()
+	var fs := 21 if big else 17
+	var tw := f.get_string_size(e.name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var col := UiKit.GOLD if big else (Color(0.92, 0.72, 0.44) if e.rank == "elite" else BONE)
+	var np := Vector2(size.x * 0.5 - tw * 0.5, y - 3)
+	draw_string_outline(f, np, e.name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, Color(0, 0, 0, 0.9))
+	draw_string(f, np, e.name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 	var tag := str(RANK_TAG.get(e.rank, ""))
-	var name := e.name if tag == "" else "%s · %s" % [e.name, tag]
-	var fs := 19 if big else 16
-	var tw := FONT.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	var col := Color(1.0, 0.8, 0.42) if big else (Color(0.9, 0.7, 0.42) if e.rank == "elite" else BONE)
-	draw_string_outline(FONT, Vector2(size.x * 0.5 - tw * 0.5, y - 7), name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5, Color(0, 0, 0, 0.9))
-	draw_string(FONT, Vector2(size.x * 0.5 - tw * 0.5, y - 7), name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+	if tag != "":
+		var ts := 12
+		var gw := UiKit.SANS.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, ts).x
+		var gp := Vector2(size.x * 0.5 - gw * 0.5, y + fh + 13)
+		draw_string_outline(UiKit.SANS, gp, tag, HORIZONTAL_ALIGNMENT_LEFT, -1, ts, 4, Color(0, 0, 0, 0.9))
+		draw_string(UiKit.SANS, gp, tag, HORIZONTAL_ALIGNMENT_LEFT, -1, ts, Color(col, 0.85))

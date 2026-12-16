@@ -164,9 +164,23 @@ func _drive_death(entered: bool, delta: float) -> void:
 func _build_bar() -> void:
 	_bar = Node3D.new()
 	add_child(_bar)
+	# g1.3.45: 가는 청동 테(맨 뒤) — 화면 아래 대상 띠·행동 막대와 같은 쇠·청동 결
+	var edge := MeshInstance3D.new()
+	var eq := QuadMesh.new()
+	eq.size = Vector2(BAR_W + 0.1, 0.165)
+	edge.mesh = eq
+	var em := StandardMaterial3D.new()
+	em.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	em.albedo_color = Color(0.36, 0.28, 0.18) if enemy.rank == "normal" else Color(0.62, 0.48, 0.28)
+	em.no_depth_test = true
+	em.render_priority = 4
+	edge.material_override = em
+	edge.position.z = -0.002
+	edge.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_bar.add_child(edge)
 	var bg := MeshInstance3D.new()
 	var q := QuadMesh.new()
-	q.size = Vector2(BAR_W + 0.06, 0.13)
+	q.size = Vector2(BAR_W + 0.05, 0.125)
 	bg.mesh = q
 	var bm := StandardMaterial3D.new()
 	bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -190,7 +204,7 @@ func _build_bar() -> void:
 		"named", "boss":
 			fm.albedo_color = Color(0.95, 0.74, 0.36)
 		_:
-			fm.albedo_color = Color(0.7, 0.16, 0.1)     # 일반: 검붉은 피빛(적 공격 예고 #d8344c보다 어둡고 누런 붉은색)
+			fm.albedo_color = Color(0.6, 0.12, 0.07)    # 일반: 검붉은 피빛(적 공격 예고 #d8344c보다 어둡고 누런 붉은색)
 	_bar_fill.material_override = fm
 	_bar_fill.position.z = 0.002
 	_bar_fill.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -198,6 +212,7 @@ func _build_bar() -> void:
 	_bar.visible = false
 	if enemy.rank != "normal":
 		_name = Label3D.new()
+		_name.font = UiKit.serif()
 		_name.text = enemy.name
 		_name.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		_name.no_depth_test = true

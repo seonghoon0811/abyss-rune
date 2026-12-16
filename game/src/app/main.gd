@@ -4,7 +4,7 @@ extends Node
 ## 프레임 순서: 입력 읽기 → 규칙 n칸(고정 1/hz초) → 규칙 소식 전달 → 화면 보간 그리기 → 카메라 → HUD.
 ## 실행 인자(-- 뒤): --seed=123 (같은 판 다시 보기)
 
-const STAGE_LABEL := "G1 2단계 · 전투·크리처"
+const STAGE_LABEL := "G1 2단계 · 전투·크리처"   ## 단계 이름(g1.3.45부터 화면 위 줄에는 판 번호만)
 
 var data: GameData
 var world: World

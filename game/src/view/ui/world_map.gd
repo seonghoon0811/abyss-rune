@@ -5,7 +5,6 @@ extends Control
 ## 표시: 나(화살표)·귀환 등불(밝힘 금빛 / 꺼짐 잿빛 고리)·출구·볼거리·구역 이름. 아래 줄에 범례(개조식).
 ## 열려 있는 동안 화면 클릭을 먹는다(지도 보다가 엉뚱한 곳으로 걸어가지 않게). 닫기: 같은 키·Esc·아무 곳 누르기.
 
-const FONT: Font = preload("res://assets/fonts/NotoSansKR-Bold.ttf")
 const FONT_R: Font = preload("res://assets/fonts/NotoSansKR-Regular.ttf")
 const BONE := Color(0.88, 0.82, 0.68)
 const GOLD := Color(1.0, 0.84, 0.5)
@@ -106,9 +105,10 @@ func _draw() -> void:
 			continue
 		var name := str(z.get("name", ""))
 		var sp: Vector2 = to_screen.call(zc)
-		var tw := FONT.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
-		draw_string_outline(FONT, sp + Vector2(-tw * 0.5, 0), name, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 5, Color(0, 0, 0, 0.9))
-		draw_string(FONT, sp + Vector2(-tw * 0.5, 0), name, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(0.78, 0.72, 0.6))
+		var zf := UiKit.serif()
+		var tw := zf.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+		draw_string_outline(zf, sp + Vector2(-tw * 0.5, 0), name, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 5, Color(0, 0, 0, 0.9))
+		draw_string(zf, sp + Vector2(-tw * 0.5, 0), name, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.82, 0.75, 0.6))
 	# 표식
 	for mk in m.markers:
 		var at := MapDef.marker_pos(mk)
@@ -143,11 +143,8 @@ func _draw() -> void:
 	draw_colored_polygon(PackedVector2Array([tip, l, r]), Color(1, 1, 1))
 	draw_arc(pp, 15.0, 0.0, TAU, 24, Color(1, 1, 1, 0.35 + 0.25 * sin(_t * 4.0)), 1.5)
 	# 제목·범례
-	var title := m.name
-	var tw2 := FONT.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
-	draw_string_outline(FONT, Vector2(vs.x * 0.5 - tw2 * 0.5, 58), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, 6, Color(0, 0, 0))
-	draw_string(FONT, Vector2(vs.x * 0.5 - tw2 * 0.5, 58), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, BONE)
-	var y := 92.0
+	UiKit.draw_title(self, vs.x * 0.5, 54, m.name, 32)
+	var y := 100.0
 	var x := vs.x * 0.5 - 360.0
 	draw_colored_polygon(PackedVector2Array([Vector2(x + 10, y - 12), Vector2(x + 4, y + 2), Vector2(x + 16, y + 2)]), Color.WHITE)
 	x = _legend(x + 24, y, "나")

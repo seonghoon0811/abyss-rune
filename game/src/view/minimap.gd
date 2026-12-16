@@ -3,10 +3,14 @@ extends Control
 ## 오른쪽 위 미니맵(Q3 3-8). 가 본 곳만 밝힌다(안개). 1픽셀 = 1m 지도 그림을 만들어 두고,
 ## 플레이어 둘레(reveal m)를 지날 때마다 그 부분만 칠한다 → 매 프레임 비용 거의 없음.
 ## 화면과 같은 방향으로 돌려 그린다(카메라 yaw만큼) → 미니맵 위쪽 = 화면 위쪽. 큰 지도(Tab, 5단계)도 같은 그림을 쓴다.
+## g1.3.45: 둥근 지도 + 깎은 쇠 고리(라스트 에포크·디아블로식 모서리 지도). 원 안만 그리려고 지도 그림을
+## 원 모양 다각형에 입혀 그린다(새 셰이더 없이 — 셰이더 미리 그리기 수를 늘리지 않음).
 
-const SIZE := Vector2(230, 230)
-const SPAN_M := 110.0
-const TAG_FONT: Font = preload("res://assets/fonts/NotoSansKR-Regular.ttf")            ## 미니맵 한 변이 보여 주는 거리(m)
+const RADIUS := 118.0                   ## 지도 원 반지름(화면 px) — build_ui_art.MM_R
+const PAD := 26.0                       ## 고리·장식 여백 — build_ui_art.MM_PAD
+const SIZE := Vector2(RADIUS + PAD, RADIUS + PAD) * 2.0
+const SPAN_M := 110.0                   ## 지도 원 지름이 보여 주는 거리(m)
+const TOP := 6.0                        ## 화면 위에서 떨어진 거리
 
 const LOOK_COL := {
 	# 잿빛 세계 규칙(g1.1.6): 바닥은 채도 낮은 회색 계열, 길만 조금 밝게 해 길 안내가 보이게
@@ -62,17 +66,17 @@ func setup(w: World, reveal: float) -> void:
 	world = w
 	reveal_r = reveal
 	rot = deg_to_rad(w.data.num("camera.yaw"))
-	clip_contents = true
 	custom_minimum_size = SIZE
 	size = SIZE
 	mouse_filter = Control.MOUSE_FILTER_STOP   # 누르면 큰 지도(Hud가 clicked를 받는다)
 	tooltip_text = ""
 	anchor_left = 1.0
 	anchor_right = 1.0
-	offset_left = -SIZE.x - 16
-	offset_right = -16
-	offset_top = 78   # fps 세 줄(시간 나눔·그리는 장치) 아래
-	offset_bottom = 78 + SIZE.y
+	offset_left = -SIZE.x - 6
+	offset_right = -6
+	offset_top = TOP
+	offset_bottom = TOP + SIZE.y
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	rebuild()
 
 
@@ -169,23 +173,30 @@ func seen_ratio() -> float:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, SIZE), Color(0.03, 0.03, 0.035, 0.82))
-	var scale_px := SIZE.x / SPAN_M
+	var scale_px := RADIUS * 2.0 / SPAN_M
 	var p := world.player.interp_pos(1.0)
 	var c := SIZE * 0.5
-	# 돌려 그려도 네모 칸 모서리까지 차도록 대각선 길이만큼 넓게 그린다(칸 밖은 clip_contents가 자름)
-	var span := SPAN_M * 1.42
-	draw_set_transform(c, rot, Vector2.ONE)
-	draw_texture_rect_region(_tex, Rect2(-Vector2(span, span) * 0.5 * scale_px, Vector2(span, span) * scale_px),
-		Rect2(p - _origin - Vector2(span, span) * 0.5, Vector2(span, span)))
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	draw_circle(c, RADIUS + 1.0, Color(0.03, 0.028, 0.03, 0.86))
+	# 지도 그림을 원 다각형에 입힌다: 화면 점 → 지도 좌표(카메라만큼 거꾸로 돌림) → 그림 UV
+	var n := 56
+	var pts := PackedVector2Array()
+	var uvs := PackedVector2Array()
+	var tex_size := Vector2(_tex.get_width(), _tex.get_height())
+	for k in n:
+		var a := float(k) * TAU / float(n)
+		var sp := c + Vector2(cos(a), sin(a)) * RADIUS
+		pts.append(sp)
+		var at := p + ((sp - c) / scale_px).rotated(-rot)
+		uvs.append((at - _origin) / tex_size)
+	draw_polygon(pts, PackedColorArray([Color(1, 1, 1, 0.95)]), uvs, _tex)
+	var lim := RADIUS - 5.0
 	# 표식: 본 곳에 있는 것만
 	for mk in world.map.markers:
 		var at := MapDef.marker_pos(mk)
 		if not _is_seen(at):
 			continue
 		var sp := _to_screen(at, p, scale_px)
-		if not Rect2(Vector2.ZERO, SIZE).has_point(sp):
+		if sp.distance_to(c) > lim:
 			continue
 		var col := Color(0.8, 0.85, 0.95)   # 출구(묘소 입구) — 큰 지도 마름모와 같은 색(g1.3.9: 파란 고리 없앰)
 		match str(mk["type"]):
@@ -203,21 +214,24 @@ func _draw() -> void:
 				else:
 					draw_arc(sp, 4.0, 0.0, TAU, 14, Color(0.55, 0.53, 0.5), 1.5)
 				continue
-		draw_circle(sp, 4.0, col)
+		draw_circle(sp, 4.5, Color(0, 0, 0, 0.6))
+		draw_circle(sp, 3.5, col)
 	for lm in world.map.landmarks:
 		var at2 := Vector2(float(lm["at"][0]), float(lm["at"][1]))
 		if _is_seen(at2):
 			var sp2 := _to_screen(at2, p, scale_px)
-			if Rect2(Vector2.ZERO, SIZE).has_point(sp2):
+			if sp2.distance_to(c) < lim:
 				draw_rect(Rect2(sp2 - Vector2(3, 3), Vector2(6, 6)), Color(0.95, 0.75, 0.35), false, 1.5)
-	# 플레이어(바라보는 방향 화살표)
+	# 플레이어(바라보는 방향 화살표 + 검은 테)
 	var f := world.player.facing + rot
-	var tip := c + Vector2(cos(f), sin(f)) * 7.0
-	var l := c + Vector2(cos(f + 2.5), sin(f + 2.5)) * 5.0
-	var r := c + Vector2(cos(f - 2.5), sin(f - 2.5)) * 5.0
-	draw_colored_polygon(PackedVector2Array([tip, l, r]), Color(1, 1, 1))
-	draw_rect(Rect2(Vector2.ZERO, SIZE), Color(0.6, 0.5, 0.35, 0.8), false, 1.5)
-	draw_string(TAG_FONT, Vector2(SIZE.x - 64, SIZE.y - 8), "Tab 지도", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.62, 0.57, 0.48, 0.9))
+	var tip := c + Vector2(cos(f), sin(f)) * 8.0
+	var l := c + Vector2(cos(f + 2.5), sin(f + 2.5)) * 6.0
+	var r := c + Vector2(cos(f - 2.5), sin(f - 2.5)) * 6.0
+	draw_colored_polygon(PackedVector2Array([tip, l, r]), Color(0, 0, 0, 0.7))
+	draw_colored_polygon(PackedVector2Array([c + (tip - c) * 0.8, c + (l - c) * 0.75, c + (r - c) * 0.75]), Color(1.0, 0.95, 0.85))
+	# 쇠 고리(안쪽 그늘 포함) + 큰 지도 키
+	draw_texture_rect(UiKit.RING, Rect2(Vector2.ZERO, SIZE), false)
+	UiKit.draw_keycap(self, c + Vector2(-RADIUS * 0.74, RADIUS * 0.74), "Tab", 10)
 
 
 ## 지도 좌표 → 미니맵 화면 좌표(플레이어가 가운데, 카메라만큼 돌림).

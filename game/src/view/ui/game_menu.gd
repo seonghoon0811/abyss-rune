@@ -2,17 +2,22 @@ class_name GameMenu
 extends Control
 ## Esc 메뉴(멈춤): 계속 · 그래픽 단계 · 프레임 표시 · 조작 안내 · 처음부터. 열려 있는 동안 규칙 세계가 멈춘다(main).
 ## 글은 개조식 태그(서술 안내 금지 — UI 문구 원칙). 검은 쇠·잿빛 돌 틀, 고른 줄은 호박빛.
+## g1.3.45: 구운 쇠 틀(UiKit.draw_panel) + 명조 제목·장식 줄, 조작표에 Q·W·E·R·F 임시 스킬.
 
 signal chosen(action: String)
 
-const FONT: Font = preload("res://assets/fonts/NotoSansKR-Bold.ttf")
 const FONT_R: Font = preload("res://assets/fonts/NotoSansKR-Regular.ttf")
 const BONE := Color(0.88, 0.82, 0.68)
 const AMBER := Color(1.0, 0.74, 0.38)
 const ITEMS := [["resume", "계속"], ["graphics", "그래픽 단계"], ["fps", "프레임 표시"], ["keys", "조작"], ["restart", "처음부터"]]
 const KEYS := [
-	["좌클릭", "베기 · 적 누르면 다가가 베기 · 누르고 있으면 3타"],
-	["우클릭", "이동 · 누르고 있으면 따라 걷기"],
+	["LMB", "베기 · 적 누르면 다가가 베기 · 누르고 있으면 3타"],
+	["RMB", "이동 · 누르고 있으면 따라 걷기"],
+	["Q", "대지 가르기 · 앞으로 땅을 가름"],
+	["W", "회전베기 · 둘레 두 번"],
+	["E", "돌진 베기 · 지나온 길 벰 · 무적"],
+	["R", "전쟁 함성 · 피해·속도 강화 · 룬빛 채움"],
+	["F", "룬 폭발 · 큰 원 · 룬빛 60"],
 	["Space", "대시 · 무적 0.25초 · 대기 2.5초"],
 	["1", "물약 · 3개 · 4마리 처치마다 1개"],
 	["Shift", "제자리 베기"],
@@ -81,16 +86,20 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, vs), Color(0, 0, 0, 0.62))
 	var w := 380.0
 	var h := 78.0 + ITEMS.size() * 52.0 + 20.0
-	_panel = Rect2(vs.x * 0.5 - w * 0.5 - (220.0 if _show_keys else 0.0), vs.y * 0.5 - h * 0.5, w, h)
+	_panel = Rect2(vs.x * 0.5 - w * 0.5 - (240.0 if _show_keys else 0.0), vs.y * 0.5 - h * 0.5, w, h)
 	_frame(_panel)
-	var title := "멈춤"
-	var tw := FONT.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
-	draw_string(FONT, Vector2(_panel.get_center().x - tw * 0.5, _panel.position.y + 50), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, BONE)
+	UiKit.draw_title(self, _panel.get_center().x, _panel.position.y + 52, "멈춤", 28)
 	for i in ITEMS.size():
 		var r := _item_rect(i)
 		var on := i == _hover
-		draw_rect(r, Color(0.09, 0.08, 0.07, 0.95) if on else Color(0.05, 0.045, 0.04, 0.9))
-		draw_rect(r, AMBER if on else Color(0.3, 0.27, 0.22), false, 1.5 if on else 1.0)
+		# 줄: 어두운 홈 + 고르면 호박빛 띠가 왼쪽에서 번짐
+		draw_rect(r, Color(0.06, 0.054, 0.048, 0.92))
+		if on:
+			for k in 6:
+				var a := 0.16 * (1.0 - float(k) / 6.0)
+				draw_rect(Rect2(r.position + Vector2(r.size.x * float(k) / 6.0, 0), Vector2(r.size.x / 6.0, r.size.y)), Color(1.0, 0.62, 0.25, a))
+			draw_rect(Rect2(r.position, Vector2(3, r.size.y)), AMBER)
+		draw_line(r.position + Vector2(0, r.size.y), r.end, Color(0.36, 0.29, 0.2, 0.8), 1.0)
 		var label := str(ITEMS[i][1])
 		var value := ""
 		match str(ITEMS[i][0]):
@@ -100,27 +109,25 @@ func _draw() -> void:
 				value = "F3"
 			"keys":
 				value = "닫기" if _show_keys else "보기"
-		draw_string(FONT, r.position + Vector2(18, 29), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, AMBER if on else BONE)
+		draw_string(UiKit.serif(), r.position + Vector2(18, 29), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, AMBER if on else BONE)
 		if value != "":
 			var vw := FONT_R.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
 			draw_string(FONT_R, r.position + Vector2(r.size.x - vw - 16, 28), value, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.62, 0.58, 0.52))
 	if _show_keys:
-		var kr := Rect2(_panel.end.x + 20, _panel.position.y, 440, _panel.size.y)
+		var kh := 96.0 + KEYS.size() * 31.0 + 18.0
+		var kr := Rect2(_panel.end.x + 20, vs.y * 0.5 - kh * 0.5, 480, kh)
 		_frame(kr)
-		draw_string(FONT, kr.position + Vector2(24, 50), "조작", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, BONE)
+		UiKit.draw_title(self, kr.get_center().x, kr.position.y + 50, "조작", 24)
 		for i in KEYS.size():
-			var y := kr.position.y + 92 + i * 38
-			draw_string(FONT, Vector2(kr.position.x + 24, y), str(KEYS[i][0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, AMBER)
-			draw_string(FONT_R, Vector2(kr.position.x + 120, y), str(KEYS[i][1]), HORIZONTAL_ALIGNMENT_LEFT, 300, 15, BONE)
+			var y := kr.position.y + 96 + i * 31
+			var key := str(KEYS[i][0])
+			UiKit.draw_keycap(self, Vector2(kr.position.x + 70, y - 5), key, 12)
+			draw_string(FONT_R, Vector2(kr.position.x + 128, y), str(KEYS[i][1]), HORIZONTAL_ALIGNMENT_LEFT, 330, 15, BONE)
 
 
-## 검은 쇠 틀: 바탕 + 이중 테 + 네 모서리 쇠 장식.
+## 쇠 틀(구운 9조각 그림).
 func _frame(r: Rect2) -> void:
-	draw_rect(r, Color(0.035, 0.032, 0.03, 0.97))
-	draw_rect(r, Color(0.42, 0.37, 0.3), false, 2.0)
-	draw_rect(r.grow(-6.0), Color(0.2, 0.18, 0.15), false, 1.0)
-	for c: Vector2 in [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]:
-		draw_colored_polygon(PackedVector2Array([c + Vector2(0, -7), c + Vector2(7, 0), c + Vector2(0, 7), c + Vector2(-7, 0)]), Color(0.55, 0.47, 0.36))
+	UiKit.draw_panel(self, r)
 
 
 ## 화면 전체를 덮는다(부모가 CanvasLayer라 앵커만으로는 크기가 늦게 맞는 경우가 있어 직접 맞춘다).

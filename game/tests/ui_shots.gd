@@ -1,0 +1,89 @@
+extends SceneTree
+## 화면 틀(UI) 캡처(g1.3.45): 시작 화면 · 싸움 중(체력 낮음·재사용 대기·강화·룬빛 모자람·네임드 대상 띠) · 멈춤 메뉴+조작표 · 큰 지도.
+## 참고작 화면 구성과 나란히 놓고 비교하는 용도.
+##   xvfb-run -a -s "-screen 0 1600x900x24" godot --path game --rendering-driver opengl3 --fixed-fps 60 \
+##     --resolution 1600x900 -s res://tests/ui_shots.gd -- --out=/tmp/ui
+## 결과: u1_start u2_fight u3_menu u4_map
+
+const MAIN_SCENE := "res://src/app/main.tscn"
+
+var _out := "/tmp/ui"
+var _main: Node
+var _world: World
+var _hud: Hud
+
+
+func _initialize() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--out="):
+			_out = arg.substr(6)
+	DirAccess.make_dir_recursive_absolute(_out)
+	_run.call_deferred()
+
+
+func _run() -> void:
+	_main = (load(MAIN_SCENE) as PackedScene).instantiate()
+	_main.set("auto_graphics", false)
+	root.add_child(_main)
+	while not bool(_main.get("playing")):
+		await process_frame
+	_world = _main.get("world")
+	_hud = _main.get("hud")
+	await _frames(90)
+	await _shot("u1_start")
+	print("그리기 호출(시작 화면) ", _hud.draws)
+
+	# 싸움 중: 네임드 하나 + 감염자 둘, 체력 38%·룬빛 30, Q·W 재사용 대기, 함성 강화 5초 남음
+	var p := _world.player.pos
+	var ahead := Vector2(1, 1).normalized()
+	var named := _world.add_enemy("husk", p + ahead * 4.0)
+	named.rank = "named"
+	named.name = "잿불 망자 우두머리"
+	named.hp_max = 900.0
+	named.hp = 520.0
+	named.aggro = 0.0
+	for k in 2:
+		var e := _world.add_enemy("husk", p + ahead * 5.5 + Vector2(1, -1).normalized() * (float(k) * 3.0 - 1.5))
+		e.aggro = 0.0
+	await _frames(10)
+	_world.player.hp = _world.player.hp_max * 0.38
+	await _frames(4)
+	_world.player.hp = _world.player.hp_max * 0.3
+	_world.player.rune = 30.0
+	_world.player.skill_cd[&"skill_q"] = 1.6
+	_world.player.skill_cd[&"skill_w"] = 3.4
+	_world.player.buff_t = 5.2
+	_world.player.dash_cd_t = 1.1
+	_hud.target.on_hit(named.id)
+	named.hp = 300.0
+	await _frames(20)
+	_hud.target.on_hit(named.id)
+	await _frames(2)
+	await _shot("u2_fight")
+
+	_hud.menu.graphics_label = "상"
+	_hud.menu.open()
+	_hud.menu.set("_show_keys", true)
+	_hud.menu.set("_hover", 1)
+	_hud.menu.queue_redraw()
+	await _frames(4)
+	await _shot("u3_menu")
+	_hud.menu.close()
+
+	_hud.world_map.toggle()
+	await _frames(20)
+	await _shot("u4_map")
+	quit()
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await process_frame
+
+
+func _shot(name: String) -> void:
+	await RenderingServer.frame_post_draw
+	var img := root.get_texture().get_image()
+	var path := _out.path_join(name + ".png")
+	img.save_png(path)
+	print("캡처 ", path)
