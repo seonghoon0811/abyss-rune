@@ -21,10 +21,11 @@ void vertex() {
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
+// 정수 해시 — 내장 그래픽(Intel·ANGLE)에서 칸 경계가 끊기지 않게(g1.3.37 교훈)
+#include "res://src/view/shaders/hash.gdshaderinc"
+
 float h21(vec2 p) {
-	p = fract(p * vec2(123.34, 456.21));
-	p += dot(p, p + 45.32);
-	return fract(p.x * p.y);
+	return hash21(p);
 }
 
 float vnoise(vec2 p) {
@@ -39,16 +40,16 @@ vec2 circuit(vec2 x) {
 	vec2 g = x / 2.1;
 	vec2 f2 = fract(g + 0.5) - 0.5;      // 가장 가까운 격자선까지
 	float w = 0.014;
-	float hs = step(h21(vec2(floor(g.x), round(g.y)) + 0.37), 0.3);
-	float vs = step(h21(vec2(round(g.x), floor(g.y)) + 7.91), 0.3);
+	float hs = step(h21(vec2(floor(g.x), round(g.y))), 0.3);
+	float vs = step(h21(vec2(round(g.x), floor(g.y)) + vec2(101.0, 7.0)), 0.3);
 	float lh = hs * (1.0 - smoothstep(w, w * 1.9, abs(f2.y)));
 	float lv = vs * (1.0 - smoothstep(w, w * 1.9, abs(f2.x)));
 	float r = length(f2);
-	float node = step(h21(round(g) + 3.3), 0.2) * (1.0 - smoothstep(0.01, 0.025, abs(r - 0.06)));
-	float pad = step(h21(round(g) + 9.1), 0.08) * (1.0 - smoothstep(0.02, 0.035, r));
+	float node = step(h21(round(g) + vec2(13.0, 3.0)), 0.2) * (1.0 - smoothstep(0.01, 0.025, abs(r - 0.06)));
+	float pad = step(h21(round(g) + vec2(29.0, 9.0)), 0.08) * (1.0 - smoothstep(0.02, 0.035, r));
 	float line = max(max(lh, lv), max(node, pad));
 	// 흐름: 선을 따라 지나가는 밝은 맥(격자 대각 방향으로 천천히)
-	float flow = 0.55 + 0.45 * sin(TIME * 1.4 - (g.x + g.y) * 0.9 + h21(floor(g)) * 6.0);
+	float flow = 0.55 + 0.45 * sin(TIME * 1.4 - (g.x + g.y) * 0.9 + h21(floor(g) + vec2(53.0, 17.0)) * 6.0);
 	return vec2(line, flow);
 }
 
@@ -62,7 +63,7 @@ vec2 cracks(vec2 x) {
 	for (int yy = -1; yy <= 1; yy++) {
 		for (int xx = -1; xx <= 1; xx++) {
 			vec2 o = vec2(float(xx), float(yy));
-			vec2 pt = o + vec2(h21(i + o), h21(i + o + 19.7)) * 0.85 + 0.075 - f;
+			vec2 pt = o + vec2(h21(i + o), h21(i + o + vec2(19.0, 71.0))) * 0.85 + 0.075 - f;
 			float d = dot(pt, pt);
 			if (d < d1) {
 				d2 = d1;

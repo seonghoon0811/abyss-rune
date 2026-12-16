@@ -22,7 +22,8 @@ const WAVE_SHADER: Shader = preload("res://src/view/shaders/wave.gdshader")
 const WHIRL_SHADER: Shader = preload("res://src/view/shaders/whirl_wind.gdshader")
 const TEX_RADIAL: Texture2D = preload("res://assets/fx/crack_radial.png")
 const TEX_CONE: Texture2D = preload("res://assets/fx/crack_cone.png")
-const TEX_RUNE: Texture2D = preload("res://assets/fx/rune_circle.png")
+const TEX_RUNE: Texture2D = preload("res://assets/fx/rune_circle.png")   ## 표식으로만 씀 — 룬 원은 RUNE_SEAL_SHADER가 그린다(g1.3.64)
+const RUNE_SEAL_SHADER: Shader = preload("res://src/view/shaders/rune_seal.gdshader")
 const TEX_PUFF: Texture2D = preload("res://assets/fx/puff.png")
 const GREATSWORD: PackedScene = preload("res://assets/weapons/greatsword.glb")
 
@@ -75,6 +76,9 @@ var _spark_acc := 0.0
 var _cue_key: StringName = &""
 var _cue_last := -1.0
 var _rune_decal := -1          ## 룬 해방 모으기 원(내려찍은 뒤 폭발 자리 원으로 넘어감)
+var _dec_glyph: Array[ShaderMaterial] = []   ## 자리마다 갈라진 땅 그림 재질
+var _dec_seal: Array[ShaderMaterial] = []    ## 자리마다 새기는 룬 원 재질(g1.3.64 — 그림 한 장 대신 셰이더가 홈을 그림)
+var _ghost_trail: Trail                      ## 잔영 베기 잔상 칼의 궤적(g1.3.64 — 옛 판은 빛 부채 그림 fx.slash)
 var _blast_decal := -1
 
 # 돌 조각(여러 개 묶음): 자리·속도·돌림 축·각·각속도·크기(xyz)·남은 시간·달궈짐·기다림
@@ -119,6 +123,7 @@ var _wave_dir: Array[Vector3] = []
 var _wave_speed := PackedFloat32Array()
 var _wave_left := PackedFloat32Array()
 var _wave_t := PackedFloat32Array()
+var _wave_dust := PackedFloat32Array()   ## 지난 흙먼지 뒤로 간 거리(m)
 var _wave_next := 0
 var _rng := RandomNumberGenerator.new()
 var _impact: GroundImpact    ## 땅 충격 묶음(g1.3.56 이펙트 기준 — 패인 땅·식는 균열·솟는 돌판·흙먼지 플립북·충격파 일렁임)
@@ -381,6 +386,10 @@ func setup(w: World, pv: ActorView, combat_fx: CombatFx) -> void:
 		mi.visible = false
 		add_child(mi)
 		_dec.append(mi)
+		_dec_glyph.append(m)
+		var rm := ShaderMaterial.new()
+		rm.shader = RUNE_SEAL_SHADER
+		_dec_seal.append(rm)
 	for a: PackedFloat32Array in [_dec_t, _dec_hold, _dec_cool, _dec_stay, _dec_reveal]:
 		a.resize(N_DECAL)
 	_dec_base.resize(N_DECAL)
@@ -417,6 +426,7 @@ func setup(w: World, pv: ActorView, combat_fx: CombatFx) -> void:
 		mi.mesh = arc
 		var m := ShaderMaterial.new()
 		m.shader = WAVE_SHADER
+		m.set_shader_parameter(&"noise_tex", TRAIL_NOISE)
 		mi.material_override = m
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.visible = false
@@ -425,6 +435,7 @@ func setup(w: World, pv: ActorView, combat_fx: CombatFx) -> void:
 		_wave_dir.append(Vector3.RIGHT)
 	for a: PackedFloat32Array in [_wave_speed, _wave_left, _wave_t]:
 		a.resize(N_WAVE)
+	_wave_dust.resize(N_WAVE)
 	for i in N_WAVE:
 		_wave_t[i] = -1.0
 	# 룬 칼날 3자루(룬빛 잔상 재질의 작은 대검) + 칼마다 궤적
@@ -465,6 +476,11 @@ func setup(w: World, pv: ActorView, combat_fx: CombatFx) -> void:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_ghost.visible = false
 	_ghost.process_mode = Node.PROCESS_MODE_DISABLED
+	_ghost_trail = Trail.new(self, TRAIL_SHADER)
+	_ghost_trail.life = 0.36
+	_ghost_trail.mat.set_shader_parameter(&"glow_frac", 0.22 / 0.36)
+	_ghost_trail.mat.set_shader_parameter(&"edge", GOLD)
+	_ghost_trail.mat.set_shader_parameter(&"power", 1.15)
 
 
 ## 셰이더 미리 그리기 견본(보이게 켜서 돌려준다 — 끝나면 hide_warm()).
@@ -530,6 +546,7 @@ func take_shake() -> float:
 ## 지도가 바뀜: 남은 연출을 모두 걷는다.
 func clear_all() -> void:
 	_trail.clear()
+	_ghost_trail.clear()
 	for tr: Trail in _blade_trails:
 		tr.clear()
 	for i in N_DECAL:
@@ -824,7 +841,17 @@ func _tick_blades(alpha: float, now: float, dt: float) -> void:
 
 func _tick_ghost(dt: float) -> void:
 	if _ghost_t < 0.0:
+		if not _ghost_trail.at.is_empty():
+			_ghost_trail.build(_clock)   # 잔상이 사라진 뒤에도 궤적은 수명만큼 남아 식는다
 		return
+	if _ghost.weapon != null:
+		var pts := _blade_points(_ghost)
+		var k := 0.0
+		if _ghost_trail.tip.size() > 0:
+			var sp := pts[1].distance_to(_ghost_trail.tip[_ghost_trail.tip.size() - 1]) / maxf(dt, 0.001)
+			k = clampf((sp - 3.0) / 9.0, 0.0, 1.0) * (1.0 - smoothstep(0.3, 0.5, _ghost_t))
+		_ghost_trail.push(pts[0], pts[1], _clock, k)
+		_ghost_trail.build(_clock)
 	_ghost_t += dt
 	var f := 1.0
 	if _ghost_t < 0.06:
@@ -934,6 +961,12 @@ func _tick_waves(dt: float) -> void:
 			var side := Vector3(-_wave_dir[i].z, 0, _wave_dir[i].x) * _rng.randf_range(-1.0, 1.0)
 			_glow.emit(mi.position + side + Vector3(0, -0.2, 0), -_wave_dir[i] * 2.0 + Vector3(0, 1.0, 0), 0.1, 0.04, 0.3,
 				AMBER, 0.5, 2.0, 0.0, _rng)
+		# g1.3.64: 칼바람이 땅을 쓸고 지나간 자리 — 0.7m마다 낮은 흙먼지가 양옆으로 갈라진다(기준서 §2-2 L6 같은 연기)
+		_wave_dust[i] += step
+		if _wave_dust[i] >= 0.7 and quality > 0:
+			_wave_dust[i] -= 0.7
+			var gp := Vector3(mi.position.x, 0.0, mi.position.z) - _wave_dir[i] * 0.4
+			_impact.dust(gp, 2, 0.5, 1.3, 0.95, 0.3, -_wave_dir[i] * 0.5, 0.25)
 		if _wave_left[i] <= 0.0:
 			_wave_t[i] = -1.0
 			mi.visible = false
@@ -1016,8 +1049,12 @@ func on_skill_strike(e: Dictionary) -> void:
 		&"ult":       # 룬 해방 1박: 금빛 가르기 + 앞에 큰 룬 원(곧 터질 자리)이 그려진다
 			var length := float(p.get("length", 6.5))
 			var half := deg_to_rad(float(p.get("angle", 70.0)) * 0.5)
-			fx.slash(at, dir, 2, length, rad_to_deg(half * 2.0), GOLD)
-			_decal(TEX_CONE, at + fwd * 0.2, dir, length * 1.02, length * tan(half) * 2.0, 0.3, 0.7, 2.2, 0.0, 0.0, GOLD)
+			# g1.3.64: 빛 부채 그림(fx.slash)·갈라진 부채꼴 그림(TEX_CONE) 뺌 — 금빛 칼 궤적(4겹)이 가르기를 그리고,
+			# 땅은 칼끝이 지난 부채꼴을 따라 쓸려 나가는 낮은 먼지 + 돌 조각
+			for i in 10:
+				var a := lerpf(-half, half, (float(i) + _rng.randf()) / 10.0)
+				var d := fwd.rotated(Vector3.UP, a)
+				_impact.dust(at + d * length * _rng.randf_range(0.55, 0.9), 1, 0.1, 2.6, 1.3, 0.4, d, 0.25)
 			_debris_cone(at, fwd, length, half, 12, 0.12)
 			var then: Dictionary = p.get("then", {})
 			var ahead := float(then.get("at", 3.4))
@@ -1038,16 +1075,12 @@ func on_delayed_strike(e: Dictionary) -> void:
 	var r := float(e["radius"])
 	var hit := int(e["hits"]) > 0
 	match kind:
-		"then":        # 룬 해방 폭발: 금빛 불빛·고리 세 겹·돌·불씨 기둥
-			_decal(TEX_RADIAL, center, dir, r * 2.2, r * 2.2, 0.3, 1.0, 2.6, 0.0, 0.0, GOLD)
+		"then":        # 룬 해방 폭발(g1.3.64): 새겨진 룬 원이 타오르다 터짐 → 패인 땅·식는 틈·솟는 돌판(땅 충격 묶음) + 금빛 불씨 기둥
+			# 옛 판: 갈라진 원 그림(TEX_RADIAL) + 납작한 고리 세 겹 + 불꽃 부채 그림 → "이미지로 붙인 것 같다"
 			if _blast_decal >= 0:
 				_dec_hold[_blast_decal] = _dec_t[_blast_decal] + 0.15
-				_dec_stay[_blast_decal] = _dec_t[_blast_decal] + 0.5
-			fx.shock(center, r, 0.5, GOLD)
-			fx.shock(center, r * 0.55, 0.4, Color(1.0, 0.9, 0.62), 0.06)
-			fx.shock(center, r * 1.08, 0.62, Color(1.0, 0.6, 0.26), 0.14)
-			fx.spark(center + Vector3(0, 0.6, 0), dir, true)
-			fx.spark(center + Vector3(0, 0.6, 0), -dir, true)
+				_dec_stay[_blast_decal] = _dec_t[_blast_decal] + 0.9
+			_impact.slam(center, dir, r * 0.8)
 			_debris_burst(center, 26, Vector3.ZERO, 0.0, 4.0, 10.0, 5.0, 10.0, 0.06, 0.17, 1.0, 1.0)
 			_dust_ring(center, 18, 1.0, 7.5, 1.0, 2.8, 0.65)
 			for i in 30:
@@ -1059,11 +1092,16 @@ func on_delayed_strike(e: Dictionary) -> void:
 		"afterimage":  # 잔영 베기가 벤다: 금빛 칼 궤적
 			var p2: Vector2 = e["pos"]
 			var sk_len := maxf(r, 2.5)
-			fx.slash(Vector3(p2.x, 0, p2.y), dir, 2, sk_len, 160.0, GOLD)
+			# g1.3.64: 빛 부채 그림(fx.slash) 대신 잔상 칼이 그린 금빛 궤적(_ghost_trail) + 칼끝이 스친 자리 먼지
+			var gf := Vector3(dir.x, 0, dir.y)
+			for i in 5:
+				var d := gf.rotated(Vector3.UP, deg_to_rad(lerpf(-70.0, 70.0, float(i) / 4.0)))
+				_impact.dust(Vector3(p2.x, 0, p2.y) + d * sk_len * 0.8, 1, 0.08, 1.6, 0.9, 0.32, d, 0.3)
 			shake_req = maxf(shake_req, 0.05 if hit else 0.0)
 		"burst":       # 룬 파열: 쓰러진 자리에서 작은 룬 원이 번쩍 + 고리 + 불씨
-			_decal(TEX_RUNE, center, dir, r * 2.1, r * 2.1, 0.12, 0.35, 0.7, 0.12, 1.0, AMBER)
-			fx.shock(center, r, 0.32, Color(1.0, 0.7, 0.34))
+			# g1.3.64: 룬 원은 셰이더가 새김(그림 아님), 납작한 충격 고리 대신 바닥을 밀고 나가는 먼지
+			_decal(TEX_RUNE, center, dir, r * 1.6, r * 1.6, 0.12, 0.35, 0.7, 0.12, 1.0, AMBER)
+			_impact.dust(center, 6, 0.4, 3.2, 1.1, 0.42, Vector3.ZERO, 0.35)
 			for i in 14:
 				var d := Vector3.RIGHT.rotated(Vector3.UP, TAU * float(i) / 14.0)
 				_glow.emit(center + d * 0.3 + Vector3(0, 0.6, 0), d * _rng.randf_range(4.0, 7.0) + Vector3(0, 1.5, 0),
@@ -1095,8 +1133,10 @@ func on_wave(e: Dictionary) -> void:
 	var p: Vector2 = e["pos"]
 	var d: Vector2 = e["dir"]
 	var mi := _waves[i]
-	mi.position = Vector3(p.x, 0.75, p.y)
+	mi.position = Vector3(p.x, 0.5, p.y)   # g1.3.64: 0.75 → 0.5 — 땅을 스치듯(먼지와 붙어 보이게)
 	mi.rotation = Vector3(0, -d.angle(), 0)
+	(mi.material_override as ShaderMaterial).set_shader_parameter(&"seed", _rng.randf() * 10.0)
+	_wave_dust[i] = 0.35
 	mi.scale = Vector3.ONE
 	_wave_dir[i] = Vector3(d.x, 0, d.y)
 	_wave_speed[i] = float(e["speed"])
@@ -1130,14 +1170,17 @@ func _decal(tex: Texture2D, at: Vector3, dir: Vector2, length: float, width: flo
 	mi.rotation = Vector3(0, -dir.angle(), 0)
 	_dec_base[i] = Vector3(length, 1.0, width)
 	mi.scale = _dec_base[i]
+	mi.material_override = _dec_seal[i] if tex == TEX_RUNE else _dec_glyph[i]
 	var m := mi.material_override as ShaderMaterial
 	m.set_shader_parameter(&"tex", tex)
+	if tex == TEX_RUNE:
+		m.set_shader_parameter(&"seed", _rng.randf() * 10.0)
 	m.set_shader_parameter(&"hot", color)
 	m.set_shader_parameter(&"rune", rune)
 	m.set_shader_parameter(&"reveal", 0.0 if reveal > 0.0 else 1.0)
 	m.set_shader_parameter(&"heat", 1.0)
 	m.set_shader_parameter(&"fade", 1.0)
-	m.set_shader_parameter(&"scorch", 0.55 if tex == TEX_RUNE else 0.85)
+	m.set_shader_parameter(&"scorch", 0.75 if tex == TEX_RUNE else 0.85)
 	mi.visible = true
 	_dec_t[i] = 0.0
 	_dec_hold[i] = hold

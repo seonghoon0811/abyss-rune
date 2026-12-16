@@ -17,6 +17,7 @@ uniform float veins = 0.0;
 uniform sampler2D noise_tex : hint_default_black, repeat_enable, filter_linear_mipmap;
 
 #include "res://src/view/shaders/add_space.gdshaderinc"
+#include "res://src/view/shaders/hash.gdshaderinc"
 
 void fragment() {
 	vec2 p = UV * 2.0 - 1.0;
@@ -35,7 +36,7 @@ void fragment() {
 	// 룬 눈금(네임드·보스): 안쪽 고리에 짧은 획 10개가 바깥 고리와 반대로 돈다. 뒤틀리면 하나씩 깜박
 	float seg = fract(a / 6.2831853 * 10.0 + t * 0.06);
 	float cell = floor(a01 * 10.0 + t * 0.06);
-	float blink = mix(1.0, step(0.35, fract(sin(cell * 12.9898 + floor(t * 3.0)) * 43758.5453)), twist * 0.6);
+	float blink = mix(1.0, step(0.35, hash11(cell * 17.0 + floor(t * 3.0) * 131.0)), twist * 0.6);
 	float tick = glyphs * step(abs(seg - 0.5), 0.1 + 0.04 * twist * sin(t * 5.0 + cell)) * smoothstep(0.07, 0.0, abs(r - 0.66 - wob * 0.6)) * blink;
 	float inner = glyphs * smoothstep(0.022, 0.0, abs(r - 0.74 + wob * 0.5)) * 0.6;
 	// 보스: 땅으로 번지는 뒤틀린 룬 금 — 극좌표로 늘인 잡음의 능선(바퀴살처럼 밖으로 뻗음)
