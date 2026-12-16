@@ -125,6 +125,11 @@ func apply_rank(r: String, s: Dictionary, label: String) -> void:
 	hp = hp_max
 
 
+## 주인공이 몸으로 밀 수 없는 무거운 몸: 정예(거구)·네임드·보스(g1.3.34).
+func heavy() -> bool:
+	return poise or rank != "normal"
+
+
 func targetable() -> bool:
 	return state != State.DEAD and state != State.RETURN
 

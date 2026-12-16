@@ -306,7 +306,10 @@ func _tick_enemies() -> void:
 			if c != e and (c as Enemy).state != Enemy.State.DEAD:
 				e.separate(c, 0.5)
 		if player.act != Player.Act.DOWN:
-			e.separate(player, 1.0)
+			if e.heavy() and player.act != Player.Act.DASH:
+				_block_player(e)
+			else:
+				e.separate(player, 1.0)
 		if not nav.walkable(e.pos):
 			e.pos = keep
 	# 죽은 몸은 3초 뒤 치운다
@@ -316,6 +319,24 @@ func _tick_enemies() -> void:
 			e.alive = false
 			_by_id.erase(e.id)
 			enemies.remove_at(i)
+
+
+## 무거운 몸(정예·네임드·보스, g1.3.34): 주인공이 몸으로 밀어도 꿈쩍하지 않고, 주인공이 막힌다.
+## 주인공을 밀어낼 자리가 벽이면 그때만 적을 민다(벽과 거구 사이에 끼어 겹친 채 남지 않게).
+## 대시 중에는 막지 않는다(구르기가 몸에 걸려 멈추지 않게) — 대시가 끝나면 그 자리에서 밀려난다.
+func _block_player(e: Enemy) -> void:
+	var d := player.pos - e.pos
+	var min_d := e.radius + player.radius
+	var l2 := d.length_squared()
+	if l2 >= min_d * min_d:
+		return
+	var l := sqrt(l2)
+	var n := d / l if l > 1e-4 else Vector2.from_angle(e.facing + PI)
+	var to := e.pos + n * min_d
+	if nav.walkable(to):
+		player.pos = to
+	else:
+		e.separate(player, 1.0)
 
 
 ## 몹 타격 순간: 닿는 거리·부채꼴 안이면 피해(대시 무적이면 피함).

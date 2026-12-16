@@ -72,6 +72,33 @@ func test_click_enemy_walks_then_attacks() -> void:
 	check(_count(evs, &"hit") >= 1, "닿으면 벤다")
 
 
+func _walk_into(w: World, e: Enemy, seconds: float) -> void:
+	var c := PlayerCmd.new()
+	c.cursor = e.pos + (e.pos - w.player.pos).normalized() * 3.0
+	c.move_held = true
+	c.move_pressed = true
+	_run(w, c, seconds)
+
+
+func test_boss_and_named_are_not_pushed_by_player_body() -> void:
+	for r: String in ["boss", "named"]:
+		var w := _world()
+		var p := w.player.pos
+		var e := w.add_enemy("husk", p + Vector2(2.0, 0))
+		e.apply_rank(r, w.data.section("spawn"), "")
+		e.aggro = 0.0   # 제자리에 둠(쫓아오지 않게)
+		var home := e.pos
+		_walk_into(w, e, 2.0)
+		check(e.pos.distance_to(home) < 0.05, "%s: 몸으로 밀어도 제자리(움직인 거리 %.2fm)" % [r, e.pos.distance_to(home)])
+		check(w.player.pos.distance_to(e.pos) >= e.radius + w.player.radius - 0.02, "%s: 주인공이 몸에 막혀 겹치지 않는다" % r)
+	var w2 := _world()
+	var n := w2.add_enemy("husk", w2.player.pos + Vector2(2.0, 0))
+	n.aggro = 0.0
+	var home2 := n.pos
+	_walk_into(w2, n, 2.0)
+	check(n.pos.distance_to(home2) > 0.3, "일반 망자는 몸으로 밀고 지나갈 수 있다(무리에 갇히지 않게)")
+
+
 func test_enemy_windup_then_hits_player() -> void:
 	var w := _world()
 	var p := w.player.pos
