@@ -36,7 +36,7 @@ const NPC_BODIES := {
 const GREATSWORD: PackedScene = preload("res://assets/weapons/greatsword.glb")
 const RIM_SHADER: Shader = preload("res://src/view/shaders/rim.gdshader")
 const METAL_ENV: Shader = preload("res://src/view/shaders/metal_env.gdshader")
-const METAL_MATS := ["hero_iron", "blade"]   ## 하늘을 비칠 쇠 재질(흉갑·방패 테·문장 / 대검 날)
+const METAL_MATS := ["hero_iron", "blade", "edge"]   ## 하늘을 비칠 쇠 재질(흉갑·방패 테·문장 / 대검 날 몸·세운 날)
 const LOOPS := ["idle", "sword_idle", "gs_idle", "gs_run", "run_heavy", "walk", "jog", "sprint", "z_idle", "z_walk", "z_run",
 	"bow_aim", "sit_ground", "sit_talk", "talk", "fold_arms", "lantern", "hammer", "kneel_fix", "look_around",
 	"sit_idle", "sit_nod", "tired", "rail", "bandage", "crouch"]

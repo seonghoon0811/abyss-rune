@@ -431,83 +431,196 @@ def canvas_textures(diff_path: str, nor_path: str, size: int = 512, seed: int = 
     Image.fromarray(((nor * 0.5 + 0.5) * 255).astype(np.uint8)).save(nor_path, quality=92)
 
 
+def _loft_mats(b: Builder, mats: list, sections: list, uv_of, cap_start: bool = True):
+    """_loft와 같되 단면의 면(i → i+1)마다 재질을 따로(날 세운 면 = 밝은 쇠, 평평한 면 = 검게 그을린 쇠)."""
+    m = len(sections[0])
+    for k in range(len(sections) - 1):
+        s0, s1 = sections[k], sections[k + 1]
+        for i in range(m):
+            a, bb, c, d = s0[i], s0[(i + 1) % m], s1[(i + 1) % m], s1[i]
+            for tri in ((a, bb, c), (a, c, d)):
+                if np.linalg.norm(np.cross(tri[1] - tri[0], tri[2] - tri[0])) < 1e-12:
+                    continue
+                b.flat_tri(mats[i], *tri, uvs=tuple(uv_of(p) for p in tri))
+    if cap_start:
+        s0 = sections[0]
+        cen = np.mean(np.asarray(s0), axis=0)
+        for i in range(m):
+            tri = (cen, s0[(i + 1) % m], s0[i])
+            b.flat_tri(mats[i], *tri, uvs=tuple(uv_of(p) for p in tri))
+
+
+# 룬 글자 획(칸 안 0~1 좌표, 선분 목록) — 직접 지은 각진 획(실제 문자 아님). 세로 기둥 + 가지·꺾쇠 조합.
+_GLYPHS = [
+    [((0.5, 0.0), (0.5, 1.0)), ((0.5, 0.7), (0.9, 0.95)), ((0.5, 0.45), (0.1, 0.2))],
+    [((0.3, 0.0), (0.3, 1.0)), ((0.3, 1.0), (0.85, 0.65)), ((0.85, 0.65), (0.3, 0.35))],
+    [((0.5, 0.0), (0.5, 1.0)), ((0.1, 0.8), (0.9, 0.55)), ((0.1, 0.55), (0.9, 0.8))],
+    [((0.2, 0.0), (0.2, 1.0)), ((0.8, 0.0), (0.8, 1.0)), ((0.2, 0.75), (0.8, 0.4))],
+    [((0.5, 0.0), (0.5, 1.0)), ((0.1, 0.65), (0.5, 1.0)), ((0.9, 0.65), (0.5, 1.0)), ((0.5, 0.3), (0.85, 0.1))],
+    [((0.5, 0.15), (0.15, 0.5)), ((0.15, 0.5), (0.5, 0.85)), ((0.5, 0.85), (0.85, 0.5)), ((0.85, 0.5), (0.5, 0.15)),
+     ((0.5, 0.0), (0.5, 0.15)), ((0.5, 0.85), (0.5, 1.0))],
+    [((0.35, 0.0), (0.35, 1.0)), ((0.35, 0.6), (0.85, 0.85)), ((0.35, 0.3), (0.85, 0.55))],
+    [((0.5, 0.0), (0.5, 1.0)), ((0.15, 1.0), (0.5, 0.6)), ((0.85, 1.0), (0.5, 0.6))],
+]
+
+
 def greatsword(path: str, images: dict[str, str] | None = None) -> int:
-    """손잡이 가운데가 원점, 날은 +Y. 전체 약 1.82m(날 1.28m) — 두 손 대검.
-    g1.3.36: 날 폭 10cm → 17.6cm·두께 2.2cm → 3.6cm, 날밑 폭 52cm → 66cm(쿼터뷰 화면에서 실제 폭의 대검은
-    가는 막대로 보였다 — 성훈 님 12-16 09:48 「검을 잡고 있는 모습이 바보같다」. 참고작 대검처럼 과장한 폭).
-    날: 가운데 홈(풀러)이 날 길이 2/3까지, 날밑 위는 날을 세우지 않은 리카소 + 양쪽 걸쇠(패링 돌기).
-    날밑: 끝이 날 쪽으로 살짝 휜 두 갈래 + 끝 마디. 가운데 = 룬 함(아트 규칙 3-1): 팔각 쇠 함 앞뒤의 마름모 창으로
-    안에 담긴 룬이 보인다(처음은 잿불 금, 계열 색은 게임이 바꾼다). 손잡이는 감은 가죽 + 배 모양 폼멜."""
+    """손잡이 가운데가 원점, 날은 +Y. 전체 약 1.97m(날 1.15m + 리카소 0.18m) — 두 손 대검(광전사의 룬 대검).
+    g1.3.51 다시 지음(성훈 님 12-16 13:27 「대검 생김새 너무 별로」): 쿼터뷰에서 읽히는 실루엣·색 대비를 먼저.
+    - 날: 검게 그을린 쇠 몸 + 갈아 세운 밝은 날(따로 재질) → 위에서 볼 때 밝은 테두리가 날 모양을 그림.
+      가운데 홈(풀러)에 **호박빛 룬 글자**가 날 2/3까지 새겨져 빛남(룬 새긴 대검 — 세계관의 '꺼진 룬'을 다시 깨운 칼).
+      끝은 각진 끌 모양(클립 포인트)으로 꺾어 일반 장검과 다른 무게감.
+    - 리카소: 가죽 감은 반손 잡이 + 쇠 고리 두 개 + 큰 걸쇠(패링 돌기).
+    - 날밑: 두껍고 각진 막대가 끝에서 날 쪽으로 꺾여 넓어짐 + 가운데 큰 룬 함(팔각, 앞뒤 마름모 창에 룬 돌).
+    - 손잡이: 감은 가죽(비스듬한 골) + 쇠 덧띠, 폼멜 = 둥근 바퀴(앞뒤에 룬 돌).
+    붉은색 없음(적 공격 전용)."""
     b = Builder()
-    b.material("blade", {"color": (0.7, 0.69, 0.68), "metal": 1.0, "rough": 1.0, "diff": "blade_diff", "arm": "blade_arm"})   # g1.3.36: 넓어진 날이 하늘빛을 크게 받아 하얗게 떠서 낡은 쇳빛으로 낮춤
-    b.material("rune", {"color": (0.95, 0.77, 0.43), "metal": 0.0, "rough": 0.4, "emit": (1.0, 0.76, 0.4),
-                        "emit_power": 1.3})
-    b.material("iron", {"color": (0.85, 0.83, 0.8), "metal": 0.85, "rough": 0.5, "diff": "iron_diff"})
-    b.material("grip", {"color": (0.15, 0.1, 0.075), "metal": 0.0, "rough": 0.8})
-    y_r0, y_r1, y_b0, y_tip = 0.29, 0.43, 0.47, 1.57
+    b.material("blade", {"color": (0.36, 0.355, 0.35), "metal": 0.9, "rough": 1.0, "diff": "blade_diff", "arm": "blade_arm"})
+    b.material("edge", {"color": (0.9, 0.9, 0.92), "metal": 1.0, "rough": 0.3})
+    b.material("rune", {"color": (1.0, 0.62, 0.25), "metal": 0.0, "rough": 0.4, "emit": (1.0, 0.46, 0.12),
+                        "emit_power": 1.25})
+    b.material("iron", {"color": (0.62, 0.6, 0.58), "metal": 0.85, "rough": 0.55, "diff": "iron_diff"})
+    b.material("grip", {"color": (0.085, 0.058, 0.042), "metal": 0.0, "rough": 0.9})
 
     def uv_blade(p):
-        return (float(0.5 + p[0] / 0.2), float((p[1] - y_r0) / (y_tip - y_r0)))
+        return (float(0.5 + p[0] / 0.22), float((p[1] - 0.29) / 1.4))
 
     def uv_iron(p):
         return (float(p[0] * 4 + 0.5), float(p[1] * 4 + p[2] * 4))
 
-    # 날: 리카소(좁고 두꺼운 네모에 가까움) → 걸쇠 → 날 몸통(홈) → 끝으로 모임
-    secs = [_blade_section(y_r0, 0.05, 0.02, 0.0, 0.96), _blade_section(y_r1, 0.05, 0.02, 0.0, 0.96),
-            _blade_section(y_b0, 0.088, 0.018, 0.006), _blade_section(0.85, 0.086, 0.0175, 0.006),
-            _blade_section(1.12, 0.081, 0.016, 0.0045), _blade_section(1.3, 0.07, 0.014, 0.0),
-            _blade_section(1.47, 0.042, 0.011, 0.0)]
-    tip = [np.array((0.0, y_tip, 0.0))] * len(secs[0])
-    _loft(b, "blade", secs + [tip], uv_blade)
-    # 걸쇠(패링 돌기): 리카소 끝 양쪽으로 짧게 뻗은 쇠 가시
+    # ---- 날 몸통: 단면표(y, 반폭, 반두께, 홈 깊이). 끝은 클립 포인트(앞날만 꺾여 들어감)
+    table = [(0.47, 0.104, 0.021, 0.006), (0.73, 0.1, 0.02, 0.006), (1.0, 0.096, 0.018, 0.0055),
+             (1.24, 0.09, 0.016, 0.004), (1.34, 0.084, 0.015, 0.0), (1.44, 0.07, 0.013, 0.0)]
+    secs = [_blade_section(y, hw, t, f, bevel=0.74) for y, hw, t, f in table]
+    # 끝: 마지막 단면 → 한 번 좁힌 어깨(날이 꺾이는 곳) → 끝점. 각진 끝이 무게감을 준다(둥근 장검 끝과 다르게).
+    y_tip = 1.62
+    last = secs[-1]
+    secs.append([np.array((q[0] * 0.55, 1.53, q[2] * 0.75)) for q in last])
+    secs.append([np.array((0.0, y_tip, 0.0))] * len(last))
+    face_mat = ["edge", "blade", "blade", "blade", "blade", "blade", "edge",
+                "edge", "blade", "blade", "blade", "blade", "blade", "edge"]
+    _loft_mats(b, face_mat, secs, uv_blade, cap_start=True)
+
+    # ---- 홈 안 룬 글자(앞뒤): 홈 바닥 위로 0.8mm 띄운 얇은 획. 날밑 쪽부터 위로 9글자.
+    def t_at(y):
+        for (y0, _h0, t0, f0), (y1, _h1, t1, f1) in zip(table, table[1:]):
+            if y0 <= y <= y1:
+                u = (y - y0) / (y1 - y0)
+                return t0 + (t1 - t0) * u, f0 + (f1 - f0) * u
+        return table[-1][2], table[-1][3]
+
+    gw, gh, gap, sw = 0.026, 0.05, 0.022, 0.0042
+    y = 0.53
+    gi = 0
+    while y + gh < 1.19:
+        strokes = _GLYPHS[(gi * 5 + 3) % len(_GLYPHS)]
+        for sz in (-1, 1):
+            for (u0, v0), (u1, v1) in strokes:
+                xa, ya = (u0 - 0.5) * gw, y + v0 * gh
+                xb, yb = (u1 - 0.5) * gw, y + v1 * gh
+                d = np.array((xb - xa, yb - ya))
+                ln = np.linalg.norm(d)
+                if ln < 1e-6:
+                    continue
+                nx, ny = -d[1] / ln * sw * 0.5, d[0] / ln * sw * 0.5
+                ext = d / ln * sw * 0.5
+                pts = [(xa - ext[0] + nx, ya - ext[1] + ny), (xb + ext[0] + nx, yb + ext[1] + ny),
+                       (xb + ext[0] - nx, yb + ext[1] - ny), (xa - ext[0] - nx, ya - ext[1] - ny)]
+                p3 = []
+                for px, py in pts:
+                    t, f = t_at(py)
+                    p3.append(np.array((px, py, sz * (t - f + 0.0008))))
+                if sz < 0:
+                    p3 = list(reversed(p3))
+                b.flat_tri("rune", p3[0], p3[2], p3[1])
+                b.flat_tri("rune", p3[0], p3[3], p3[2])
+        y += gh + gap
+        gi += 1
+
+    # ---- 리카소(반손 잡이): 납작한 팔각 가죽 감기 + 쇠 고리 둘
+    def flat_oct(yy, hw, ht):
+        return [np.array((hw * c, yy, ht * s)) for c, s in
+                ((1, 0.45), (0.6, 1), (-0.6, 1), (-1, 0.45), (-1, -0.45), (-0.6, -1), (0.6, -1), (1, -0.45))]
+    _prism(b, "blade", [flat_oct(0.28, 0.05, 0.02), flat_oct(0.47, 0.05, 0.02)], closed_tip=False)
+    for k in range(6):
+        yy = 0.31 + k * 0.024
+        _prism(b, "grip", [flat_oct(yy, 0.056, 0.026), flat_oct(yy + 0.018, 0.057, 0.027)], closed_tip=False)
+    for yy in (0.295, 0.455):
+        _prism(b, "iron", [flat_oct(yy - 0.009, 0.061, 0.03), flat_oct(yy + 0.009, 0.061, 0.03)], closed_tip=False)
+    # 걸쇠(패링 돌기): 리카소 끝 양쪽, 날 쪽으로 휜 쇠 뿔
     for sx in (-1, 1):
-        lug = [(sx * 0.045, y_r1 - 0.05), (sx * 0.115, y_r1 - 0.022), (sx * 0.125, y_r1 + 0.006), (sx * 0.045, y_r1 + 0.012)]
+        lug = [(sx * 0.055, 0.445), (sx * 0.15, 0.468), (sx * 0.172, 0.5), (sx * 0.16, 0.515), (sx * 0.055, 0.478)]
         if sx < 0:
             lug = list(reversed(lug))
-        _slab(b, "iron", lug, -0.013, 0.013, uv_iron)
-    # 날밑: 가운데에서 양쪽으로, 끝이 날 쪽(+Y)으로 휘고 끝 마디가 있는 관
+        _slab(b, "iron", lug, -0.014, 0.014, uv_iron)
+
+    # ---- 날밑: 가운데 막대(두껍고 각짐) → 끝에서 날 쪽으로 꺾여 넓어지는 머리
+    yc = 0.245
     for sx in (-1, 1):
-        pts = [np.array((sx * x, 0.245 + 0.11 * (x / 0.33) ** 2.2, 0.0)) for x in (0.05, 0.11, 0.17, 0.235, 0.285, 0.315, 0.33)]
-        radii = [0.026, 0.023, 0.02, 0.019, 0.025, 0.026, 0.014]
-        _tube(b, "iron", pts, radii, 8, 0.0, cap=True)
-    # 룬 함: 팔각 쇠 함(두께 = z) + 앞뒤 마름모 창 테두리 + 그 안의 룬
-    oct_pts = [(0.068 * math.cos(math.pi / 8 + i * math.pi / 4), 0.255 + 0.075 * math.sin(math.pi / 8 + i * math.pi / 4))
+        # 팔: 가운데에서 바깥으로 가늘어지며 날 쪽(+Y)으로 조금 올라감
+        arm = [(sx * 0.07, yc - 0.034), (sx * 0.25, yc - 0.004), (sx * 0.262, yc + 0.03), (sx * 0.07, yc + 0.036)]
+        # 머리: 날 쪽으로 꺾여 뾰족해지는 갈고리(쿼터뷰에서 날밑 끝이 읽히게)
+        head = [(sx * 0.24, yc - 0.008), (sx * 0.3, yc + 0.0), (sx * 0.34, yc + 0.05), (sx * 0.335, yc + 0.115),
+                (sx * 0.295, yc + 0.06), (sx * 0.25, yc + 0.034)]
+        if sx < 0:
+            arm = list(reversed(arm))
+            head = list(reversed(head))
+        _slab(b, "iron", arm, -0.024, 0.024, uv_iron)
+        _slab(b, "iron", head, -0.02, 0.02, uv_iron)
+        # 팔 앞뒤 가운데 덧댄 등줄(두께감)
+        band = [(sx * 0.09, yc - 0.012), (sx * 0.235, yc + 0.004), (sx * 0.235, yc + 0.016), (sx * 0.09, yc + 0.014)]
+        if sx < 0:
+            band = list(reversed(band))
+        _slab(b, "iron", band, 0.024, 0.03, uv_iron)
+        _slab(b, "iron", band, -0.03, -0.024, uv_iron)
+    # 룬 함: 팔각 쇠 함 + 앞뒤 마름모 창 테두리 + 그 안의 룬 돌
+    R = 0.088
+    oct_pts = [(R * math.cos(math.pi / 8 + i * math.pi / 4), yc + 0.004 + R * 0.95 * math.sin(math.pi / 8 + i * math.pi / 4))
                for i in range(8)]
-    _slab(b, "iron", oct_pts, -0.036, 0.036, uv_iron)
+    _slab(b, "iron", oct_pts, -0.042, 0.042, uv_iron)
+    cy = yc + 0.004
     for sz in (-1, 1):
-        outer = [(0.0, 0.255 + 0.058), (0.04, 0.255), (0.0, 0.255 - 0.058), (-0.04, 0.255)]
-        inner = [(0.0, 0.255 + 0.043), (0.028, 0.255), (0.0, 0.255 - 0.043), (-0.028, 0.255)]
-        for i in range(4):  # 창 테두리(돋은 쇠)
+        outer = [(0.0, cy + 0.07), (0.05, cy), (0.0, cy - 0.07), (-0.05, cy)]
+        inner = [(0.0, cy + 0.052), (0.035, cy), (0.0, cy - 0.052), (-0.035, cy)]
+        for i in range(4):
             q = [outer[i], outer[(i + 1) % 4], inner[(i + 1) % 4], inner[i]]
-            pts3 = [np.array((x, y, sz * 0.042)) for x, y in q]
+            pts3 = [np.array((x, yy, sz * 0.049)) for x, yy in q]
             if sz < 0:
                 pts3 = list(reversed(pts3))
             b.flat_tri("iron", pts3[0], pts3[1], pts3[2], tuple(uv_iron(p) for p in pts3[:3]))
             b.flat_tri("iron", pts3[0], pts3[2], pts3[3], tuple(uv_iron(p) for p in (pts3[0], pts3[2], pts3[3])))
             for (x0, y0), (x1, y1) in ((outer[i], outer[(i + 1) % 4]), (inner[(i + 1) % 4], inner[i])):
-                w = [np.array((x0, y0, sz * 0.036)), np.array((x1, y1, sz * 0.036)), np.array((x1, y1, sz * 0.042)),
-                     np.array((x0, y0, sz * 0.042))]
+                w = [np.array((x0, y0, sz * 0.042)), np.array((x1, y1, sz * 0.042)), np.array((x1, y1, sz * 0.049)),
+                     np.array((x0, y0, sz * 0.049))]
                 if sz < 0:
                     w = list(reversed(w))
                 b.flat_tri("iron", w[0], w[1], w[2], tuple(uv_iron(p) for p in w[:3]))
                 b.flat_tri("iron", w[0], w[2], w[3], tuple(uv_iron(p) for p in (w[0], w[2], w[3])))
-        rune = [np.array((x, y, sz * 0.038)) for x, y in inner]
-        cen = np.array((0.0, 0.255, sz * 0.04))  # 살짝 볼록한 룬 돌
+        rune = [np.array((x, yy, sz * 0.044)) for x, yy in inner]
+        cen = np.array((0.0, cy, sz * 0.05))
         for i in range(4):
-            tri = (cen, rune[i], rune[(i + 1) % 4]) if sz > 0 else (cen, rune[(i + 1) % 4], rune[i])
+            tri = (cen, rune[(i + 1) % 4], rune[i]) if sz > 0 else (cen, rune[i], rune[(i + 1) % 4])
             b.flat_tri("rune", *tri)
-    # 손잡이(두 손) + 감은 가죽 띠 + 날밑 아래 쇠 고리
-    _prism(b, "grip", _cyl_sections(-0.2, 0.19, 0.0185, 0.021, n=8, steps=3), closed_tip=False)
-    for k in range(9):
-        yy = -0.185 + k * 0.042
-        _prism(b, "grip", _cyl_sections(yy, yy + 0.014, 0.0215, 0.0225, n=8), closed_tip=False)
-    _prism(b, "iron", _cyl_sections(0.17, 0.2, 0.024, 0.03, n=8), closed_tip=False)
-    # 폼멜(배 모양 팔각)
-    pom = []
-    for yy, r in ((-0.2, 0.02), (-0.215, 0.03), (-0.24, 0.037), (-0.265, 0.034), (-0.285, 0.024), (-0.297, 0.012)):
-        pom.append([np.array((math.cos(2 * math.pi * i / 8 + math.pi / 8) * r, yy,
-                              math.sin(2 * math.pi * i / 8 + math.pi / 8) * r)) for i in range(8)])
-    _prism(b, "iron", pom, closed_tip=False)
+
+    # ---- 손잡이(두 손, 42cm): 가죽 + 비스듬한 감김 골 + 쇠 덧띠 + 날밑 아래 쇠 목
+    _prism(b, "grip", _cyl_sections(-0.235, 0.19, 0.0195, 0.0215, n=8, steps=3), closed_tip=False)
+    for k in range(11):
+        yy = -0.225 + k * 0.038
+        ring = _cyl_sections(yy, yy + 0.016, 0.0225, 0.0232, n=8)
+        # 감김 골을 비스듬히: 위 단면을 x 쪽으로 조금 밀어 기울인다
+        ring[1] = [p + np.array((0.0, 0.006 * math.cos(2 * math.pi * i / 8), 0.0)) for i, p in enumerate(ring[1])]
+        _prism(b, "grip", ring, closed_tip=False)
+    _prism(b, "iron", _cyl_sections(-0.02, 0.005, 0.0245, 0.0245, n=8), closed_tip=False)
+    _prism(b, "iron", _cyl_sections(0.165, 0.2, 0.024, 0.032, n=8), closed_tip=False)
+    # ---- 폼멜: 둥근 바퀴(앞뒤 = 날 면 방향) + 가운데 룬 돌
+    yp = -0.29
+    rim = [(0.055 * math.cos(2 * math.pi * i / 12), yp + 0.055 * math.sin(2 * math.pi * i / 12)) for i in range(12)]
+    _slab(b, "iron", rim, -0.024, 0.024, uv_iron)
+    _prism(b, "iron", _cyl_sections(-0.245, -0.232, 0.026, 0.02, n=8), closed_tip=False)
+    for sz in (-1, 1):
+        stone = [(0.025 * math.cos(2 * math.pi * i / 8 + math.pi / 8), yp + 0.025 * math.sin(2 * math.pi * i / 8 + math.pi / 8))
+                 for i in range(8)]
+        _slab(b, "rune", stone, sz * 0.024, sz * 0.03, uv_iron) if sz > 0 else _slab(b, "rune", stone, -0.03, -0.024, uv_iron)
     b.write(path, images)
     return b.tris()
 

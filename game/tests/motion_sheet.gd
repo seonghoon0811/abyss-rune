@@ -9,6 +9,8 @@ var _motion := "guard_idle"
 var _times := PackedFloat32Array([0.0])
 var _views := PackedStringArray(["q", "qd", "ql", "qu", "side", "front"])
 var _tile := Vector2i(360, 400)
+var _dist := 0.0      ## 0 = 보기마다 기본(쿼터뷰 4.4m·옆 5.2m)
+var _aim_y := 1.0
 
 
 func _initialize() -> void:
@@ -19,6 +21,10 @@ func _initialize() -> void:
 			_motion = arg.substr(9)
 		elif arg.begins_with("--times="):
 			_times = PackedFloat32Array(Array(arg.substr(8).split(",")).map(func(x: String) -> float: return x.to_float()))
+		elif arg.begins_with("--dist="):
+			_dist = arg.substr(7).to_float()
+		elif arg.begins_with("--aim="):
+			_aim_y = arg.substr(6).to_float()
 		elif arg.begins_with("--views="):
 			_views = arg.substr(8).split(",")
 	DirAccess.make_dir_recursive_absolute(_out)
@@ -97,8 +103,8 @@ func _run() -> void:
 					yaw = deg_to_rad(90.0)
 					face = 0.0
 			holder.rotation.y = face
-			var dist := 4.4 if v.begins_with("q") else 5.2
-			var aim := Vector3(0, 1.0, 0)
+			var dist := _dist if _dist > 0.0 else (4.4 if v.begins_with("q") else 5.2)
+			var aim := Vector3(0, _aim_y, 0)
 			cam.position = Vector3(0.0, sin(pitch) * dist, cos(pitch) * dist).rotated(Vector3.UP, yaw) + aim
 			cam.look_at(aim)
 			m.rig.time = t
