@@ -99,7 +99,7 @@ void fragment() {
 		vec2 k = cracks(wp.xz);
 		float spread = smoothstep(0.5, 0.7, vnoise(wp.xz * 0.06 + 7.7));    // 균열이 번진 자리만(약 3할)
 		float breath = 0.55 + 0.45 * sin(TIME * 0.9 + vnoise(wp.xz * 0.3) * 6.28);
-		vec3 glow = rift_col * energy * (0.4 + 0.5 * breath);
+		vec3 glow = rift_col * energy * (0.3 + 0.4 * breath);   // 고급 그래픽(선형·빛 번짐)에서 거미줄처럼 밝게 뜨지 않게
 		col = mix(vec3(0.01, 0.004, 0.01), glow, k.x);
 		a = max(k.x * 0.9, k.y * 0.45) * spread;
 	}

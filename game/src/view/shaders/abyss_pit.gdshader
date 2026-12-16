@@ -30,7 +30,7 @@ void fragment() {
 	vec3 col = mix(rim_color.rgb, vec3(0.0), smoothstep(0.92, 0.55, r));
 	// 자줏빛은 가장자리 안쪽 중간 깊이에서 가장 세고, 한가운데는 빛도 없는 칠흑
 	float violet = (swirl * 0.8 + rings * 0.3) * smoothstep(0.99, 0.72, r) * smoothstep(0.05, 0.45, r);
-	col += glow_color.rgb * violet * glow * 0.9;
+	col += glow_color.rgb * violet * glow * 0.7;   // 고급 그래픽(빛 번짐·안개)에서 분홍빛으로 뜨지 않게 — 탁한 자주
 	// 가장자리 바로 안쪽에서 올라오는 옅은 자줏빛 번짐(벼랑 아래에서 비치는 빛)
 	col += glow_color.rgb * smoothstep(0.99, 0.9, r) * smoothstep(0.7, 0.9, r) * 0.18 * glow;
 	col *= 1.0 - depth * 0.55;
