@@ -161,7 +161,10 @@ func _make_slot(kind: int, mesh: PlaneMesh, ring: ArrayMesh) -> void:
 	var alb: Texture2D = [ALBEDO, RIP_ALBEDO, SCUFF_ALBEDO][kind]
 	var nor: Texture2D = [NORMAL, RIP_NORMAL, SCUFF_NORMAL][kind]
 	var orm: Texture2D = [ORM, RIP_ORM, SCUFF_ORM][kind]
-	if _decal_ok:
+	# 긁힌 호(kind 2)는 고급 그래픽에서도 빛 받는 판으로(g1.3.67): Decal로 그리면 평타 3타 자국 위에 대지 가르기를 쓴 뒤
+	# 화면 32px 칸 단위로 자국 상자 일부가 밝은 네모로 떴다(소프트웨어 그리기 캡처, Forward+ 칸 나눔 쪽 문제로 좁힘 — 원인 미확정).
+	# 긁힌 자국은 평평한 땅에만 남는 옅은 자국이라 판으로도 충분하다. 패인 땅·찢어진 땅은 그대로 Decal.
+	if _decal_ok and kind != 2:
 		var d := Decal.new()
 		d.size = Vector3(mesh.size.x, 1.6, mesh.size.y)
 		d.texture_albedo = alb
