@@ -81,6 +81,11 @@ var weapon: Node3D
 var current := ""
 var grip: GripIK
 var stance: StanceIK
+var rig: MotionRig          ## 대검 열쇠 자세 동작(g1.3.50) — 켜져 있으면 StanceIK 대신
+var motion_name := ""       ## 지금 열쇠 자세 동작(없으면 "")
+var _rig_goal := 0.0
+var _rig_speed := 1.0
+var _rig_blend := 0.1
 var cloak: SpringBoneSimulator3D
 var lean: BodyLean
 var _last_yaw := 0.0
@@ -693,6 +698,11 @@ func _attach_sword() -> void:
 		skeleton.add_child(stance)
 	else:
 		stance = null
+	rig = MotionRig.new()     # 열쇠 자세 동작(대검 자세·기술): StanceIK 뒤, GripIK 앞
+	if rig.setup(skeleton):
+		skeleton.add_child(rig)
+	else:
+		rig = null
 	grip = GripIK.new()
 	if grip.setup(skeleton):
 		skeleton.add_child(grip)
@@ -710,16 +720,72 @@ func _process(delta: float) -> void:
 			anim.speed_scale = _speed_req
 	if anim.current_animation != current and anim.current_animation != "":
 		current = anim.current_animation   # 이어 붙인 동작(queue)으로 넘어감
+	_tick_rig(delta)
 	if stance != null:
-		stance.weight = move_toward(stance.weight, _stance_goal, delta / STANCE_BLEND)
+		stance.weight = move_toward(stance.weight, _stance_goal if _rig_goal < 0.5 else 0.0, delta / STANCE_BLEND)
 		# 메고 내리기는 조금 천천히(대검 무게) — 걸음을 떼면 어깨로 올리고, 서면 앞으로 내려 두 손으로 쥔다
 		stance.carry = move_toward(stance.carry, _carry_goal, delta / CARRY_BLEND)
 	if grip != null:
 		var goal := _grip_goal
-		if stance != null and _stance_goal > 0.5:
+		if rig != null and _rig_goal > 0.5 and not rig.pose.is_empty():
+			goal = float(rig.pose["two_hand"])   # 열쇠 자세가 정한다(어깨 돌진처럼 한 손으로 끄는 구간)
+		elif stance != null and _stance_goal > 0.5:
 			goal = clampf(1.0 - stance.carry * 1.6, 0.0, 1.0)   # 들고 가면 왼손은 놓고 흔든다
 		grip.influence = move_toward(grip.influence, goal, delta / GRIP_BLEND)
 	_drive_lean(delta)
+
+
+## 열쇠 자세 동작 재생: 동작 아래에 깔 가져온 동작(base)을 틀고, 열쇠 자세를 blend초에 걸쳐 올린다.
+## from = 시작 시간(초), speed = 재생 속도. 같은 동작을 다시 부르면 처음부터(기술을 연달아 쓸 때).
+func play_motion(name: String, speed := 1.0, from := 0.0, blend := 0.08) -> void:
+	if rig == null or not MotionLib.has(name):
+		return
+	var m := MotionLib.get_motion(name)
+	var restart_same := name == motion_name and not bool(m["loop"])
+	if name != motion_name or restart_same:
+		rig.motion = m
+		rig.time = from
+	motion_name = name
+	_rig_speed = speed
+	_rig_goal = 1.0
+	_rig_blend = maxf(blend, 0.001)
+	var base := str(m["base"])
+	if anim.has_animation(base) and current != base:
+		current = base
+		anim.play(base, blend)
+	_speed_req = speed
+	if _stop_t <= 0.0:
+		anim.speed_scale = speed
+	_stance_goal = 0.0
+	_grip_goal = 1.0
+	if blend <= 0.0:
+		rig.weight = 1.0
+
+
+## 열쇠 자세를 내린다(가져온 동작으로 돌아감).
+func stop_motion(blend := 0.12) -> void:
+	_rig_goal = 0.0
+	_rig_blend = maxf(blend, 0.001)
+	motion_name = ""
+
+
+func _tick_rig(delta: float) -> void:
+	if rig == null:
+		return
+	var stopped := _stop_t > 0.0
+	if not rig.motion.is_empty():
+		rig.time += delta * _rig_speed * (0.06 if stopped else 1.0)
+	rig.weight = move_toward(rig.weight, _rig_goal, delta / _rig_blend)
+	if rig.weight <= 0.0 and _rig_goal <= 0.0:
+		rig.motion = {}
+	# 몸째 돌기·뛰어오름은 모델 노드에(뼈가 아니라) — 망토·그림자가 같이 간다
+	var spin := 0.0
+	var lift := 0.0
+	if not rig.pose.is_empty():
+		spin = deg_to_rad(float(rig.pose["spin"])) * rig.weight
+		lift = float(rig.pose["lift"]) * rig.weight
+	_model.rotation.y = PI * 0.5 + spin
+	_model.position.y = lift
 
 
 ## 몸 방향·속도 변화에서 기울임 값을 만든다(BodyLean). 몸 방향은 ActorView가 돌린 이 노드의 세계 회전.
@@ -762,6 +828,8 @@ func play(anim_name: String, blend := 0.12, speed := 1.0) -> void:
 		return
 	current = anim_name
 	anim.play(anim_name, blend)
+	if _rig_goal > 0.0:
+		stop_motion(maxf(blend, 0.06))
 	_speed_req = speed
 	if _stop_t <= 0.0:
 		anim.speed_scale = speed
@@ -782,13 +850,22 @@ func set_speed(speed: float) -> void:
 
 
 ## 이동 속도(m/s)에 맞춰 서기·걷기·뛰기를 고르고 재생 속도를 맞춘다.
-## 대검을 든 사람은 두손으로 대검을 쥔 서기(gs_idle)·대검 달리기(run_heavy, 칼은 StanceIK가 낮게 끌 듯 든다)를 쓴다.
+## 대검을 든 사람: 서기·걷기 = 두 손 가운데 겨눔(MotionRig 열쇠 자세 guard_idle·guard_walk, g1.3.50 — 이전 '낮은 겨눔'은
+## 성훈 님 12-16 「너무 별로」), 달리기 = 대검 달리기(run_heavy, 칼은 StanceIK가 낮게 끌 듯 든다).
 func locomote(speed: float, armed: bool) -> void:
 	_speed = speed
+	var guard := armed and rig != null
 	if speed < 0.25:
-		play("gs_idle" if armed else "idle", 0.2)
+		if guard:
+			play_motion("guard_idle", 1.0, 0.0, 0.22)   # 두 손 가운데 겨눔(열쇠 자세, g1.3.50)
+		else:
+			play("gs_idle" if armed else "idle", 0.2)
 	elif speed < 1.8:
-		play("walk", 0.15, clampf(speed / STRIDE["walk"], 0.6, 1.8))
+		var k := clampf(speed / STRIDE["walk"], 0.6, 1.8)
+		if guard:
+			play_motion("guard_walk", k, 0.0, 0.18)    # 겨눈 채 걷기(다리는 가져온 걷기)
+		else:
+			play("walk", 0.15, k)
 	elif speed < 7.5:
 		play("run_heavy", 0.15, clampf(speed / STRIDE["run_heavy"], 0.55, 1.3))
 	else:
