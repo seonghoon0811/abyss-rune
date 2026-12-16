@@ -16,7 +16,7 @@ vec3 add_space(vec3 c) {
 #endif
 }
 
-// 거꾸로: 고급 그리기(Forward+) 기준으로 맞춘 새 이펙트(g1.3.59~, 이펙트 기준서 v1)를 웹(Compatibility)에서도 비슷한 밝기로.
+// 거꾸로: 고급 그리기(Forward+) 기준으로 맞춘 새 이펙트(g1.3.58~, 이펙트 기준서 v1)를 웹(Compatibility)에서도 비슷한 밝기로.
 vec3 fx_space(vec3 c) {
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
 	float m = max(max(c.r, c.g), c.b);

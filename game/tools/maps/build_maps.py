@@ -89,9 +89,13 @@ CAMP_FIRE = (-19.5, -4.5)
 def camp_blocks():
     """담(요새 담 = 돌 기초 + 말뚝, 남쪽은 낮은 담)과 건물 발자국. 건물 모양·크기는 camp_kit.py와 맞춘다."""
     return [
-        rect((-31.2, -28.2), (1.6, -27.0), 'fort_wall', h=3.9),                    # 북
+        rect((-31.2, -28.2), (-7.0, -27.0), 'fort_wall', h=3.9),                   # 북(북문 서쪽, g1.3.62)
+        rect((-1.0, -28.2), (1.6, -27.0), 'fort_wall', h=3.9),                     # 북(북문 동쪽)
+        rect((-7.15, -28.5), (-5.35, -26.7), 'prop', h=5.0),                       # 북문 망루 기초 둘
+        rect((-2.65, -28.5), (-0.85, -26.7), 'prop', h=5.0),
         rect((-31.2, -28.2), (-30.0, 2.2), 'fort_wall', h=3.9),                     # 서
-        rect((-31.2, 1.0), (0.4, 2.2), 'fort_wall_low', h=1.75),                    # 남(카메라 쪽 낮게)
+        rect((-31.2, 1.0), (-15.4, 2.2), 'fort_wall_low', h=1.75),                  # 남(카메라 쪽 낮게) — 쪽문 서쪽
+        rect((-11.6, 1.0), (0.4, 2.2), 'fort_wall_low', h=1.75),                    # 쪽문 동쪽(g1.3.62)
         rect((0.4, -28.2), (1.6, -15.1), 'fort_wall', h=3.9),                       # 동(문 북쪽)
         rect((0.4, -8.9), (1.6, 2.2), 'fort_wall', h=3.9),                          # 동(문 남쪽)
         rect((0.0, -15.15), (1.8, -13.35), 'prop', h=5.0),                          # 문 망루 기초 둘
@@ -121,7 +125,6 @@ def camp_props():
         prop('camp_well', (-7.0, -19.0), 20, r=1.35, h=2.7),
         prop('weapon_rack', (-20.2, -18.6), 30, r=0.7, h=2.6),
         # 천막(가죽): 북동 구석 · 모닥불 뒤
-        prop('camp_tent', (-4.0, -22.8), -25, r=2.0, h=2.3),
         prop('camp_tent', (-25.8, -3.6), 60, r=2.0, h=2.3),
         # 모닥불 + 통나무 의자 셋(남서): 둘러앉은 자리
         prop('fire_pit', CAMP_FIRE, 0, w=1.6, r=0.9, h=0.5, fire=True),
@@ -136,7 +139,7 @@ def camp_props():
         prop('barrel', (-10.6, -1.4), 0, w=0.7, r=0.4, h=1.0), prop('crate', (-11.2, -0.1), 60, w=0.9, r=0.5, h=0.9),
         prop('barrel', (-21.4, -25.6), 0, w=0.7, r=0.4, h=1.0), prop('crate', (-28.4, -18.6), 15, w=1.0, r=0.6, h=1.0),
         prop('crate', (-28.6, -20.0), 40, w=0.8, r=0.5, h=0.8),
-        prop('barrel', (-9.2, -20.6), 0, w=0.7, r=0.4, h=1.0), prop('crate', (-1.6, -25.6), 10, w=0.9, r=0.5, h=0.9),
+        prop('barrel', (-9.2, -20.6), 0, w=0.7, r=0.4, h=1.0), prop('crate', (-7.6, -26.0), 10, w=0.9, r=0.5, h=0.9),
         prop('barrel', (-23.4, -1.0), 0, w=0.7, r=0.4, h=1.0),
         prop('lantern', (-22.6, -2.0), 0, w=0.35),
         # 야영지 살림(g1.3.24, 대조표 G-5): 숙소 앞·모닥불 옆 장작더미(자른 면이 카메라 쪽), 기록실 앞 가죽 말리는 틀, 모닥불 곁 솥 걸이,
@@ -147,7 +150,7 @@ def camp_props():
         prop('cauldron', (-16.6, -1.2), 30, r=0.7, h=1.5),
         prop('sacks', (-4.6, -0.2), 20, r=0.6, h=0.8),
         prop('sacks', (-7.6, -21.9), -40, r=0.6, h=0.8),
-        prop('banner_pole', (-2.6, -15.4), 45, r=0.35, h=3.0),
+        prop('banner_pole', (-6.8, -16.6), 45, r=0.35, h=3.0),
         # 담 구석 잔해
         prop('rubble_a', (-29.0, -26.2), 30), prop('rubble_a', (-0.6, -26.4), 0), prop('rubble_a', (-29.2, 0.4), 70),
     ]
@@ -336,6 +339,194 @@ def ash_corpses(road, west, east, areas, blocks, props):
     return out
 
 
+def world_regions():
+    """지상 넓히기(g1.3.62, 성훈 님 12-16 15:09 「야영지에서 나가는 곳은 여러 곳 · 가고 싶은 대로 · 여러 지하를 찾아 들어가」,
+    12-17 02:15 「지상에 볼거리·동선·맵 밸런스 · 지하 → 작은 심연 → 대심연을 기조로」). 세계 구조 개편안 v1(knowledge/claude/세계-구조-개편안-v1.md).
+    야영지 문 셋(동 = 큰길 · 북 = 빛 결정 숲 · 남 쪽문 = 가라앉은 마을)에서 갈래가 나뉘고, 갈래끼리 다시 이어져 고리를 이룬다
+    (라스트 에포크·디아블로4: 한 길로만 가지 않고 돌아 나올 수 있게). 구역마다 하나의 성격(라스트 에포크), 들어가는 지하마다
+    그 땅의 사연(디아블로4 「던전은 그 자리에 묶인 이야기」): 묘소 = 옛 왕국 무덤 · 광산 = 약탈단이 노예를 부려 캐던 룬 광맥 ·
+    룬 공방 = 땅에 묻힌 고대 문명. 작은 심연은 지상에서 들어가지 못하고(봉인된 균열로 '아래에 무언가 있다'만 보여 줌),
+    지하 깊은 곳에서만 내려간다. 대심연은 동쪽 끝 가장자리에서 내려다보기만 한다(바이블 v0.7 「곧장 못 감」)."""
+    A, B, L, P, M, Z = [], [], [], [], [], []
+    # ------------------------------------------------ 북문 → 빛 결정 숲(z5) · 봉인된 균열(z6)
+    A += [
+        path([(-3.6, -13.0), (-3.8, -24.0), (-4.0, -29.0)], 3.0, 'trail', id='camp_p_north', edge='camp'),
+        path([(-4.0, -27.6), (-4.6, -35.0), (-8.5, -42.0)], 4.6, 'trail', id='n_path', edge='forest'),
+        blob((-11, -53), 12.5, 'glowmoss', 1.3, id='n_glade', edge='forest'),
+        path([(-1.0, -56.0), (4.5, -58.5)], 4.4, 'trail', id='n_link_b1', edge='forest'),
+        path([(-14.0, -64.0), (-17.0, -72.0), (-13.0, -80.0)], 5.0, 'trail', id='n_path2', edge='forest'),
+        blob((-9, -91), 12.0, 'glowmoss', 2.4, id='n_hollow', edge='cliff'),
+        path([(1.0, -94.0), (16.0, -99.0), (31.0, -104.5), (45.0, -105.0)], 5.0, 'trail', id='n_path3', edge='cliff'),
+    ]
+    B += [
+        ruin([(-21.5, -46.5), (-17.5, -46.5), (-17.5, -43.0)], 2.2),          # 사냥꾼 오두막 터
+        ruin([(-3.0, -47.5), (-3.0, -51.0)], 1.0),
+        circle((-4.5, -60.5), 1.0, 'tree', h=5.5), circle((-19.5, -57.0), 1.0, 'tree', h=5.0),
+        circle((-13.0, -48.5), 1.0, 'tree', h=6.0), circle((-7.0, -86.0), 1.1, 'rock', h=1.6),
+        circle((-17.0, -95.5), 1.6, 'rock', h=2.4), circle((-2.5, -97.0), 1.0, 'tree', h=5.0),
+        circle((22.0, -97.5), 1.2, 'rock', h=1.8), circle((38.0, -101.0), 1.0, 'tree', h=5.0),
+        rot_rect((-10.5, -95.5), (-3.7, 3.7), (-1.6, 1.6), 20, 'prop', 0.8),   # 봉인된 균열(막힘)
+    ]
+    P += [
+        prop('crystal_cluster_a', (-16.5, -55.5), 30, r=0.9, h=2.0), prop('crystal_cluster_a', (-5.0, -46.0), 160, r=0.9, h=2.0),
+        prop('crystal_cluster_b', (-9.5, -60.0), 80, r=0.6, h=1.2), prop('crystal_cluster_b', (-20.0, -50.5), 220, r=0.6, h=1.2),
+        prop('glow_shrooms', (-14.5, -59.5), 0, r=0.8, h=0.7), prop('glow_shrooms', (-6.5, -52.5), 120, r=0.8, h=0.7),
+        prop('glow_shrooms', (-18.0, -45.0), 60, r=0.8, h=0.7),
+        prop('rt_shard', (-19.0, -62.0), 70), prop('rubble_a', (-20.5, -44.0), 0), prop('ruin_beam', (-18.5, -49.0), 60),
+        prop('cairn', along([(-4.0, -27.6), (-4.6, -35.0), (-8.5, -42.0)], 6, 2.6), 0, r=0.7, h=1.5),
+        prop('ward_post', (-1.9, -31.0), 200, r=0.3, h=1.9), prop('ward_post', (-6.4, -31.5), 160, r=0.3, h=1.9),
+        prop('camp_tent', (-9.5, -33.2), 150, r=2.0, h=2.3),                    # 북문 밖 사냥꾼 천막
+        prop('firewood', (-6.8, -36.8), 30, r=0.8, h=0.8),
+        prop('rune_stone', (-17.0, -68.0), 45, r=0.6, h=2.1), prop('glow_shrooms', (-12.5, -73.0), 30, r=0.8, h=0.7),
+        prop('crystal_cluster_b', (-19.0, -76.5), 0, r=0.6, h=1.2),
+        # 봉인된 균열: 땅이 벌어진 자리(작은 심연이 아래에서 스며 올라옴) + 뒤틀린 결정 가시 + 봉인 말뚝
+        prop('rift_crack', (-10.5, -95.5), 20, sealed=True),
+        prop('twist_spike', (-15.5, -91.5), 40, r=0.9, h=2.5), prop('twist_spike_b', (-5.0, -99.0), 200, r=0.5, h=1.5),
+        prop('twist_spike_b', (-14.5, -99.5), 110, r=0.5, h=1.5), prop('twist_spike', (-3.5, -90.5), 300, r=0.9, h=2.5),
+        prop('ward_post', (-12.5, -90.0), 20, r=0.3, h=1.9), prop('ward_post', (-6.0, -94.0), 300, r=0.3, h=1.9),
+        prop('ash_kneel', (-9.0, -89.0), 200, r=0.5, h=1.0),
+        prop('crystal_cluster_a', (-1.5, -85.0), 90, r=0.9, h=2.0), prop('glow_shrooms', (-18.5, -86.0), 10, r=0.8, h=0.7),
+        prop('rubble_b', (9.0, -95.5), 20), prop('cairn', (24.5, -104.5), 0, r=0.7, h=1.5),
+        prop('twist_spike_b', (32.0, -101.0), 60, r=0.5, h=1.5), prop('rune_stone', (16.5, -102.5), 30, r=0.6, h=2.1),
+        prop('traveler_pack', (38.5, -107.5), 10, r=0.6, h=0.6),
+    ]
+    L += [dict(id='camp_n', look='camp_gate', at=[-4.0, -27.6], size=[6.4, 2.6], h=5, yaw=180, solid=False, name='잿불 야영지 북문')]
+    M += [dict(id='lamp_glade', type='lamp', at=[-3.0, -42.0], r=2.8, name='빛 결정 숲'),
+          dict(id='lamp_hollow', type='lamp', at=[-1.5, -80.0], r=2.8, name='봉인된 균열'),
+          dict(id='b6', type='reward', reward='named', at=[-9.0, -84.0], name='네임드')]
+    P += [prop('rune_lamp', (-3.0, -42.0), 45, r=0.45, h=2.6, lit=False, id='lamp_glade'),
+          prop('rune_lamp', (-1.5, -80.0), 45, r=0.45, h=2.6, lit=False, id='lamp_hollow')]
+    Z += [dict(id='z5', name='빛 결정 숲', faction='beasts', areas=['n_path', 'n_glade', 'n_link_b1', 'n_path2']),
+          dict(id='z6', name='봉인된 균열', faction='rift', areas=['n_hollow', 'n_path3'])]
+    # ------------------------------------------------ 남쪽 쪽문 → 가라앉은 마을(z7) · 사슬 약탈단 목책(z8) · 무너진 룬 광산(z9)
+    village = (-7.0, 25.0)
+    A += [
+        path([(-13.5, -6.0), (-13.5, 1.6), (-13.0, 4.0)], 3.0, 'trail', id='camp_p_south', edge='camp'),
+        path([(-13.0, 1.6), (-12.0, 9.0), (-9.5, 14.0)], 4.4, 'trail', id='s_path', edge='forest'),
+        blob(village, 13.5, 'ash', 0.4, id='s_village', edge='ruin'),
+        path([(5.0, 28.0), (13.0, 33.0), (19.5, 38.5)], 5.0, 'trail', id='s_path2', edge='forest'),
+        blob((30.5, 40.0), 12.5, 'yard', 0.9, id='s_stockade', edge='ruin'),
+        path([(41.5, 39.0), (50.0, 42.0), (57.0, 46.0)], 5.0, 'trail', id='s_path3', edge='cliff'),
+        blob((65.0, 49.0), 9.5, 'trail', 2.0, id='s_minehead', edge='cliff'),
+        path([(63.0, 40.0), (63.5, 28.0), (60.5, 14.0), (58.0, -3.5)], 5.0, 'trail', id='s_path4', edge='forest'),
+    ]
+    vx, vy = village
+    B += [
+        # 가라앉은 마을: 땅이 꺼지며 기운 집 셋(지붕 없음, 북·서벽 높고 남·동벽 낮게) — 문 자리는 비움
+        ruin([(vx - 11.0, vy - 6.5), (vx - 5.0, vy - 6.5), (vx - 5.0, vy - 2.5)], 2.8), ruin([(vx - 11.0, vy - 6.5), (vx - 11.0, vy - 1.5)], 2.0),
+        ruin([(vx + 2.0, vy - 9.5), (vx + 8.5, vy - 9.5)], 3.2), ruin([(vx + 8.5, vy - 9.5), (vx + 8.5, vy - 4.5)], 1.2),
+        ruin([(vx - 8.0, vy + 6.0), (vx - 3.5, vy + 6.0)], 0.9), ruin([(vx - 9.5, vy + 2.0), (vx - 9.5, vy + 4.5)], 1.6),
+        ruin([(vx + 5.0, vy + 4.5), (vx + 9.0, vy + 4.5)], 0.9),
+        circle((vx + 0.5, vy - 1.0), 1.35, 'prop', h=2.7),                       # 마을 우물
+        # 목책(말뚝 담): 서·동에 드나드는 틈, 남(카메라 쪽)은 낮게
+        rect((21.0, 29.0), (40.0, 30.2), 'palisade', h=3.2),
+        rect((20.0, 30.0), (21.2, 35.6), 'palisade', h=3.2), rect((20.0, 41.6), (21.2, 50.0), 'palisade', h=3.0),
+        rect((39.6, 30.0), (40.8, 36.4), 'palisade', h=3.2), rect((39.6, 42.4), (40.8, 50.0), 'palisade', h=3.0),
+        rect((21.0, 49.4), (40.0, 50.6), 'palisade', h=1.7),
+        circle((72.3, 44.1), 3.2, 'prop', h=3.2),                               # 광산 입구 바위 언덕(문틀 뒤)
+        circle((74.1, 47.0), 1.6, 'prop', h=2.6), circle((68.9, 44.0), 1.6, 'prop', h=2.6),   # 언덕 양옆 자락
+        circle((57.5, 54.5), 1.4, 'rock', h=2.0), circle((66.5, 33.0), 1.2, 'rock', h=1.8),
+        circle((59.0, 22.0), 1.0, 'tree', h=5.0), circle((-17.0, 15.0), 1.0, 'tree', h=5.5), circle((4.0, 18.0), 1.0, 'tree', h=5.0),
+        circle((10.0, 36.5), 1.0, 'tree', h=5.0),
+    ]
+    P += [
+        prop('rune_lamp', (-16.2, 3.6), 45, r=0.45, h=2.6, lit=True, glow_only=True),   # 쪽문 양옆 등불
+        prop('rune_lamp', (-10.6, 3.6), 45, r=0.45, h=2.6, lit=True, glow_only=True),
+        prop('banner_pole', (-16.8, 7.5), 20, r=0.35, h=3.0),
+        prop('camp_well', (vx + 0.5, vy - 1.0), 20),
+        prop('rubble_a', (vx - 7.5, vy - 4.0), 0), prop('ruin_beam', (vx - 6.0, vy - 3.5), 70), prop('barrel', (vx - 9.6, vy - 5.0), 0, w=0.7),
+        prop('rubble_b', (vx + 5.0, vy - 7.5), 20), prop('ruin_beam', (vx + 6.5, vy - 6.5), 120), prop('crate', (vx + 3.0, vy - 8.2), 15, w=0.9),
+        prop('cart_wreck', (vx - 3.0, vy + 9.0), 80, r=1.5, h=1.2), prop('sacks', (vx + 1.0, vy + 8.5), 30, r=0.6, h=0.8),
+        prop('statue_buried', (vx + 10.0, vy + 1.0), 250, r=1.0, h=2.6),
+        prop('grave_mound', (vx - 12.0, vy + 4.0), 5, r=0.6, h=0.5), prop('grave_marker', (vx - 12.8, vy + 4.0), 60, r=0.25, h=1.1),
+        prop('grave_mound', (vx - 12.0, vy + 7.0), -6, r=0.6, h=0.5), prop('grave_marker', (vx - 12.8, vy + 7.1), 70, r=0.25, h=1.1),
+        prop('ash_huddle', (vx - 9.0, vy - 5.0), 30, r=0.5, h=1.0), prop('ash_lying_a', (vx + 4.0, vy + 2.5), 200, r=0.5, h=0.35),
+        prop('wayside_shrine', (vx - 2.0, vy - 11.0), 0, r=0.65, h=1.5),
+        prop('fire_pit', (vx - 7.6, vy - 2.6), 0, w=1.4, r=0.8, h=0.5, fire=True),   # 무너진 집 안 꺼져 가는 불 — 누군가 아직 버틴다
+        prop('log_bench', (vx - 9.4, vy - 2.2), 80, r=0.45, h=0.5),
+        prop('cage', (vx + 6.0, vy + 7.5), 300, r=1.2, h=2.3),                  # 약탈단이 두고 간 빈 우리 — 목책 쪽을 예고
+        prop('cairn', along([(-13.0, 1.6), (-12.0, 9.0), (-9.5, 14.0)], 7, -2.8), 0, r=0.7, h=1.5),
+        prop('cairn', (9.0, 29.5), 0, r=0.7, h=1.5), prop('traveler_pack', (15.0, 36.5), 230, r=0.6, h=0.6),
+        # 목책 안: 노예 우리 셋(북쪽 담을 따라) · 천막 둘 · 모닥불 · 무기 걸이 · 깃발 · 빼앗은 짐
+        prop('cage', (25.0, 33.0), 180, r=1.2, h=2.3), prop('cage', (29.5, 32.8), 170, r=1.2, h=2.3), prop('cage', (34.0, 33.0), 190, r=1.2, h=2.3),
+        prop('camp_tent', (24.8, 44.5), 70, r=2.0, h=2.3), prop('camp_tent', (36.0, 45.0), 290, r=2.0, h=2.3),
+        prop('fire_pit', (30.5, 39.5), 0, w=1.6, r=0.9, h=0.5, fire=True),
+        prop('weapon_rack', (37.0, 36.5), 250, r=0.7, h=2.6), prop('banner_pole', (19.2, 34.5), 270, r=0.35, h=3.3),
+        prop('banner_pole', (41.5, 36.0), 90, r=0.35, h=3.3),
+        prop('crate', (33.0, 47.0), 20, w=0.9, r=0.5, h=0.9), prop('sacks', (27.5, 47.5), 40, r=0.6, h=0.8),
+        prop('barrel', (23.0, 38.5), 0, w=0.7, r=0.4, h=1.0), prop('cauldron', (32.5, 42.0), 30, r=0.7, h=1.5),
+        # 광산 길 · 입구: 갱도 버팀목 · 광차 · 드러난 룬 광맥 · 무너진 돌
+        prop('mine_support', (52.0, 39.0), 160, r=0.3, h=3.5), prop('mine_cart', (60.5, 44.0), 110, r=0.9, h=1.2),
+        prop('ore_vein', (69.0, 53.0), 20), prop('ore_vein', (60.0, 52.5), 300),
+        prop('rubble_b', (68.5, 41.0), 0), prop('crate', (61.0, 50.5), 40, w=0.9, r=0.5, h=0.9), prop('barrel', (59.0, 47.5), 0, w=0.7, r=0.4, h=1.0),
+        prop('lantern', (63.0, 45.5), 0, w=0.35),
+        prop('mine_entrance', (71.5, 45.5), -30),
+        # 광산 → 농가 길(고리)
+        prop('cairn', (65.5, 35.0), 0, r=0.7, h=1.5), prop('ruin_wall_half', (66.5, 22.0), 270, r=1.2, h=2.4),
+        prop('rubble_a', (57.0, 18.0), 0), prop('traveler_pack', (61.5, 6.0), 100, r=0.6, h=0.6), prop('rune_stone', (55.0, 4.0), 45, r=0.6, h=2.1),
+        prop('mine_cart', (64.0, 12.0), 20, r=0.9, h=1.2),
+    ]
+    M += [dict(id='mine', type='exit', to='dungeon_02', at=[69.2, 49.5], r=2.2, name='무너진 룬 광산', look='mine'),
+          dict(id='lamp_village', type='lamp', at=[-3.0, 14.5], r=2.8, name='가라앉은 마을'),
+          dict(id='lamp_mine', type='lamp', at=[55.0, 47.5], r=2.8, name='광산 길'),
+          dict(id='b7', type='reward', reward='named', at=[30.5, 43.0], name='네임드'),
+          dict(id='b8', type='reward', reward='elite_chest', at=[vx - 6.0, vy + 3.0], name='정예 무리 · 상자')]
+    P += [prop('rune_lamp', (-3.0, 14.5), 45, r=0.45, h=2.6, lit=False, id='lamp_village'),
+          prop('rune_lamp', (55.0, 47.5), 45, r=0.45, h=2.6, lit=False, id='lamp_mine')]
+    Z += [dict(id='z7', name='가라앉은 마을', faction='beasts', areas=['s_path', 's_village']),
+          dict(id='z8', name='사슬 약탈단 목책', faction='raiders', areas=['s_path2', 's_stockade']),
+          dict(id='z9', name='무너진 룬 광산', faction='raiders', areas=['s_path3', 's_minehead', 's_path4'])]
+    # ------------------------------------------------ 동쪽 끝 → 고대 유적 발굴지(z10) · 대심연 가장자리(z11)
+    dig = (212.0, -93.0)
+    A += [
+        path([(173.0, -97.0), (186.0, -93.0), (198.0, -93.0)], 6.0, 'trail', id='e_path', edge='cliff'),
+        blob(dig, 15.0, 'dig', 3.1, id='e_dig', edge='cliff'),
+        path([(213.0, -100.0), (216.0, -112.0), (219.5, -119.0)], 5.0, 'trail', id='e_path2', edge='cliff'),
+        blob((222.0, -126.0), 9.0, 'ash', 0.2, id='e_edge', edge='rocks'),
+        blob((215.5, -133.6), 2.4, 'ash', 0.15, id='e_ledge', edge='rocks'),   # 전망 턱: 구덩이 바로 앞까지 걸어 나가 내려다봄
+    ]
+    dx, dy = dig
+    B += [
+        # 발굴지: 고대 구조물 조각이 땅 위로 드러남 · 흙더미 · 약탈단의 발굴 천막
+        circle((dx - 6.0, dy - 9.0), 2.0, 'prop', h=8.0),                        # rt_shard 밑동
+        circle((dx + 8.0, dy - 7.0), 2.0, 'prop', h=8.0),
+        circle((dx - 1.63, dy + 1.63), 1.3, 'prop', h=1.6), circle((dx + 1.63, dy - 1.63), 1.3, 'prop', h=1.6),   # 반쯤 파낸 고리 문 받침
+        rot_rect((dx + 2.0, dy + 7.0), (-3.7, 3.7), (-1.2, 1.4), 10, 'prop', 3.0),    # 봉인 문(룬 공방 입구) 문틀
+        ruin([(dx - 13.0, dy + 2.0), (dx - 13.0, dy + 6.0)], 1.2),
+        circle((196.0, -99.5), 1.3, 'rock', h=2.0), circle((228.0, -90.0), 1.4, 'rock', h=2.0),
+    ]
+    P += [
+        prop('rt_shard', (dx - 6.0, dy - 9.0), 30), prop('rt_shard', (dx + 8.0, dy - 7.0), 300),
+        prop('rt_ring_gate', (dx, dy), 45),
+        prop('conduit_frag', (dx - 9.0, dy + 3.0), 70, r=0.0), prop('conduit_frag', (dx + 9.5, dy + 2.0), -30, r=0.0),   # 긴 도관(rt_vein)은 검정·금 줄무늬로 읽혀 조각으로
+        prop('crystal_cluster_a', (dx - 11.0, dy - 3.0), 20, r=0.9, h=2.0), prop('crystal_cluster_b', (dx + 12.0, dy - 2.0), 200, r=0.6, h=1.2),
+        prop('dirt_heap', (dx - 6.0, dy + 6.0), 30, r=1.2, h=0.9), prop('dirt_heap', (dx + 9.0, dy + 5.0), 110, r=1.2, h=0.9),
+        prop('mine_support', (dx - 3.0, dy - 4.5), 45, r=0.3, h=3.5), prop('mine_cart', (dx + 6.0, dy + 1.0), 70, r=0.9, h=1.2),
+        prop('camp_tent', (dx - 10.0, dy - 9.5), 110, r=2.0, h=2.3), prop('cage', (dx + 11.0, dy - 9.0), 230, r=1.2, h=2.3),
+        prop('crate', (dx - 7.0, dy - 5.0), 15, w=0.9, r=0.5, h=0.9), prop('sacks', (dx + 7.5, dy - 3.5), 60, r=0.6, h=0.8),
+        prop('banner_pole', (dx - 13.5, dy - 5.0), 90, r=0.35, h=3.3), prop('lantern', (dx - 8.5, dy - 6.5), 0, w=0.35),
+        prop('ore_vein', (dx + 10.0, dy - 11.0), 180), prop('glow_shrooms', (dx + 13.0, dy + 6.0), 30, r=0.8, h=0.7),
+        prop('vault_door', (dx + 2.0, dy + 7.0), 10),
+        prop('ruin_beam', (183.0, -96.5), 30), prop('cairn', (190.0, -89.5), 0, r=0.7, h=1.5), prop('rune_stone', (178.0, -91.5), 45, r=0.6, h=2.1),
+        # 대심연 가장자리: 끊어진 다리 · 뒤틀린 가시 · 먼저 내려다본 이들
+        prop('twist_spike', (219.5, -110.5), 90, r=0.9, h=2.5), prop('twist_spike_b', (212.5, -114.0), 0, r=0.5, h=1.5),
+        prop('rubble_b', (226.0, -118.5), 30), prop('crystal_cluster_b', (229.5, -129.0), 300, r=0.6, h=1.2),
+        prop('twist_spike_b', (214.5, -131.0), 40, r=0.5, h=1.5), prop('ash_kneel', (217.5, -130.5), 225, r=0.5, h=1.0),
+        prop('ash_lying_b', (221.5, -131.5), 230, r=0.5, h=0.35), prop('ward_post', (225.5, -133.5), 220, r=0.3, h=1.9),
+    ]
+    L += [dict(id='abyss_edge', look='abyss_edge', at=[201.8, -149.5], r=18.0, h=0.1, solid=False, name='대심연 가장자리')]
+    M += [dict(id='vault', type='exit', to='dungeon_03', at=[round(dx + 2.0 + 2.6 * 0.17, 2), round(dy + 7.0 + 2.6 * 0.98, 2)], r=2.0, name='가라앉은 룬 공방',
+               look='vault'),
+          dict(id='lamp_dig', type='lamp', at=[197.0, -88.5], r=2.8, name='유적 발굴지'),
+          dict(id='lamp_edge', type='lamp', at=[226.0, -121.0], r=2.8, name='대심연 가장자리'),
+          dict(id='b9', type='reward', reward='elite_chest', at=[dx + 3.0, dy - 6.0], name='정예 무리 · 상자')]
+    P += [prop('rune_lamp', (197.0, -88.5), 45, r=0.45, h=2.6, lit=False, id='lamp_dig'),
+          prop('rune_lamp', (226.0, -121.0), 45, r=0.45, h=2.6, lit=False, id='lamp_edge')]
+    Z += [dict(id='z10', name='고대 유적 발굴지', faction='raiders', areas=['e_path', 'e_dig']),
+          dict(id='z11', name='대심연 가장자리', faction='rift', areas=['e_path2', 'e_edge', 'e_ledge'])]
+    return A, B, L, P, M, Z
+
+
 def field_01():
     """잿빛 들판(세계관 바이블 1-6 '잿빛 평원 + 무너진 나라의 터', 그림 사양서 1장 지상 1스테이지).
     구역마다 분위기 하나(라스트 에포크): 초소 = 무너진 감시탑·돌담 / 농가 = 무너진 집·곳간·밭담 /
@@ -490,6 +681,30 @@ def field_01():
     for lid, at, name in lamp_spots:
         props.append(prop('rune_lamp', at, 45, r=0.45, h=2.6, lit=False, id=lid))
         lamps.append(dict(id=lid, type='lamp', at=list(at), r=2.8, name=name))
+    # 판타지 배경 시범(g1.3.59, 성훈 님 12-16 18:02 「디아블로2에 중세 느낌만」 · 12-17 01:44 「우리 게임의 판타지를 살려서」):
+    # 초소 들판 = 사람이 지은 중세 폐허(감시탑·돌담) 밑에서 고대 룬 공학 문명이 땅을 뚫고 나온 자리(아트 규칙 0-7 「위는 중세, 아래는 고대」).
+    # 큰길 바로 옆 룬 고리 문(안쪽 고리가 돌고 룬 핵이 뜸) · 북쪽 가장자리에 비스듬히 박힌 거대 구조물 조각 · 둘을 잇듯 기어가는 도관 ·
+    # 룬이 스며든 청록 결정·빛 버섯(아트 규칙 0-6 자연 발광). 고리 문은 받침 사이(2m)로 지나갈 수 있다.
+    props += [
+        prop('rt_ring_gate', (29, -25), 45), prop('rt_shard', (22, -36), 45), prop('conduit_frag', (30.5, -33.0), -14),
+        prop('crystal_cluster_a', (8.5, -30.5), 20), prop('crystal_cluster_a', (41, -27), 140),
+        prop('crystal_cluster_b', (34.5, -35.5), 70), prop('crystal_cluster_b', (13.5, -35), 200),
+        prop('glow_shrooms', (10, -28), 0), prop('glow_shrooms', (43.5, -18.5), 90), prop('glow_shrooms', (36, -29.5), 30),
+    ]
+    blocks += [
+        circle((27.37, -23.37), 1.3, 'prop', h=1.6), circle((30.63, -26.63), 1.3, 'prop', h=1.6),   # 고리 문 받침 둘
+        circle((33.5, -27.0), 1.0, 'prop', h=1.0),                                                     # 떨어진 고리 마디
+        circle((22, -36), 2.0, 'prop', h=8.0),                                                         # 구조물 조각 밑동
+        rot_rect((30.5, -33.0), (-3.6, 3.6), (-0.45, 0.45), -14, 'prop', 0.6),                       # 도관(자리는 귀환 간격 시험으로 고름)
+        circle((8.5, -30.5), 0.9, 'prop', h=2.0), circle((41, -27), 0.9, 'prop', h=2.0),
+        circle((34.5, -35.5), 0.6, 'prop', h=1.2), circle((13.5, -35), 0.6, 'prop', h=1.2),
+        circle((10, -28), 0.8, 'prop', h=0.7), circle((43.5, -18.5), 0.8, 'prop', h=0.7), circle((36, -29.5), 0.8, 'prop', h=0.7),
+    ]
+    ra, rb, rl, rp, rm, rz = world_regions()
+    areas += ra
+    blocks += rb
+    landmarks += rl
+    props += rp
     props += roadside_props(road, areas, blocks, props)
     # 숲길·언덕길에도 길표 돌탑·순례자의 짐(고리 길은 먼저 간 이가 드문 샛길)
     props += [prop('cairn', along(west, 20, -4.6), 0, r=0.7, h=1.5), prop('traveler_pack', along(east, 36, -4.4), 200, r=0.6, h=0.6)]
@@ -502,41 +717,105 @@ def field_01():
         dict(id='b3', type='reward', reward='named', at=[54, -104], name='네임드'),
         dict(id='b4', type='reward', reward='elite_chest', at=[150, -40], name='정예 무리 · 상자'),
         dict(id='b5', type='reward', reward='rune_altar', at=[104, -117], name='룬 제단'),
-    ] + lamps
+    ] + lamps + rm
     zones = [
         dict(id='z0', name='잿불 야영지', areas=['camp_yard', 'camp_plaza', 'camp_road', 'camp_front', 'camp_p_lodge',
-                                             'camp_p_smithy', 'camp_p_archive', 'camp_p_fire', 'camp_p_wagon']),
+                                             'camp_p_smithy', 'camp_p_archive', 'camp_p_fire', 'camp_p_wagon',
+                                             'camp_p_north', 'camp_p_south']),
         dict(id='z1', name='무너진 초소', areas=['z1_meadow', 'b1_path', 'b1_squeeze', 'b1_pocket', 'loop_west']),
         dict(id='z2', name='버려진 농가', areas=['z2_farm', 'b2_path', 'b2_pocket', 'loop_east', 'b4_path', 'b4_pocket', 'cut_west']),
         dict(id='z3', name='무너진 성벽', areas=['z3_court', 'z3_north', 'b3_path', 'b3_squeeze', 'b3_pocket']),
         dict(id='z4', name='거대 화로 고원', areas=['z4_plateau', 'b5_path', 'b5_pocket']),
-    ]
+    ] + rz
     return dict(_note='지상 필드 1. build_maps.py로 만든 파일 — 직접 고치지 말고 스크립트를 고친다.',
                 id='field_01', name='잿빛 들판', kind='field', spawn=list(CAMP_SPAWN),
+                theme='field', faction='', boss_name='', depth='지상',
+                about='잿불 야영지를 둘러싼 무너진 나라의 터 — 문 셋으로 나가 숲·마을·광산·유적, 그리고 대심연 가장자리까지',
                 areas=areas, blocks=blocks, landmarks=landmarks, markers=markers, zones=zones, props=props)
 
 
-# ---------------------------------------------------------------- 지하 던전
-def dungeon_01():
-    """던전은 판마다 게임이 짓는다(src/sim/map/dungeon_gen.gd). 여기에는 조리법만 둔다(지도 기준서 3-2)."""
-    return dict(_note='지하 던전 1 조리법. 모양은 DungeonGen이 판 시드로 짓는다 — build_maps.py로 만든 파일.',
-                id='dungeon_01', name='잊힌 지하 묘소', kind='dungeon',
-                generate=dict(
-                    cell=32, jitter=2.5, look='crypt', gap=3.0,
-                    main_rooms=[6, 7], branches=[2, 3], loops=[1, 2],
+# ---------------------------------------------------------------- 지하 던전 · 작은 심연
+# 하강(세계관 v0.7 1-8): 지상 → 여러 지하 → 여러 작은 심연 → 대심연. 지하 셋은 지상의 서로 다른 입구에서 들어가고
+# (그 땅의 사연이 지하의 성격), 지하 깊은 곳(보스방 안쪽)의 균열로 작은 심연에 내려간다. 작은 심연 맨 끝에는
+# 대심연으로 이어지는 하강로가 있지만 봉인돼 있다(아직 못 감 — 보여 주기만).
+# 던전 모양은 판마다 게임이 짓는다(src/sim/map/dungeon_gen.gd). 여기에는 조리법만 둔다(지도 기준서 3-2).
+DUNGEON_BASE = dict(cell=32, jitter=2.5, gap=3.0, main_rooms=[6, 7], branches=[2, 3], loops=[1, 2],
                     room_r=[9.5, 12.5], hall_r=15.0, boss_r=17.5, branch_r=[7.0, 9.0], corridor_w=[4.5, 6.0],
                     rewards=['elite_chest', 'rune_altar', 'named'],
-                    reward_names={'elite_chest': '정예 무리 · 상자', 'rune_altar': '룬 제단', 'named': '네임드'},
-                    names=dict(entry='묘소 입구', rest='보스방 앞 쉼터', boss='심연 제단', hall='무너진 대회랑',
-                               room=['서쪽 납골실', '뼈 무덤', '침수된 묘실', '기둥 묘실', '부서진 예배실', '무너진 회랑', '봉인된 묘실'],
-                               branch=['도굴꾼의 굴', '잊힌 제단', '무너진 곁방', '사제의 방']),
-                ))
+                    reward_names={'elite_chest': '정예 무리 · 상자', 'rune_altar': '룬 제단', 'named': '네임드'})
+
+
+def dungeon(id_, name, depth, about, look, faction, boss_name, altar_name, names, deeper, back, **over):
+    g = dict(DUNGEON_BASE, look=look, faction=faction, boss_name=boss_name, altar_name=altar_name, names=names,
+             deeper=deeper, back=back)
+    g.update(over)
+    return dict(_note='지하 조리법. 모양은 DungeonGen이 판 시드로 짓는다 — build_maps.py로 만든 파일.',
+                id=id_, name=name, kind='dungeon', depth=depth, about=about, generate=g)
+
+
+def dungeon_01():
+    return dungeon('dungeon_01', '잊힌 지하 묘소', '지하',
+                   '옛 왕국이 죽은 이를 묻던 묘역. 아래에서 스며 오른 뒤틀린 룬에 망자가 일어났다.',
+                   'crypt', '', '묘역의 문지기', '심연 제단',
+                   dict(entry='묘소 입구', rest='보스방 앞 쉼터', boss='심연 제단', hall='무너진 대회랑',
+                        room=['서쪽 납골실', '뼈 무덤', '침수된 묘실', '기둥 묘실', '부서진 예배실', '무너진 회랑', '봉인된 묘실'],
+                        branch=['도굴꾼의 굴', '잊힌 제단', '무너진 곁방', '사제의 방']),
+                   dict(to='rift_01', name='속삭이는 균열로 내려가는 틈'),
+                   dict(to='field_01', at=[161.5, -103.5], name='지상으로'))
+
+
+def dungeon_02():
+    return dungeon('dungeon_02', '무너진 룬 광산', '지하',
+                   '사슬 약탈단이 노예를 부려 룬 광맥을 캐던 갱도. 너무 깊이 판 끝에 균열이 열렸다.',
+                   'mine', 'miners', '갱도의 감독관 모르크', '무너진 채굴 제단',
+                   dict(entry='광산 입구 갱도', rest='무너진 승강장', boss='가장 깊은 채굴장', hall='큰 갱도 갈림길',
+                        room=['광차 정거장', '물 고인 갱도', '버팀목 숲', '룬 광맥 동굴', '광부 숙소', '무너진 채굴장', '쇠사슬 막장'],
+                        branch=['광부의 은신처', '화약 창고', '막힌 옆 갱도', '감독관의 방']),
+                   dict(to='rift_02', name='결정 균열로 내려가는 틈'),
+                   dict(to='field_01', at=[64.0, 46.0], name='지상으로'),
+                   room_r=[9.0, 12.0], corridor_w=[4.0, 5.2], loops=[1, 1])
+
+
+def dungeon_03():
+    return dungeon('dungeon_03', '가라앉은 룬 공방', '지하',
+                   '땅에 묻힌 고대 룬 공학 문명의 공방. 회로는 아직 살아 있고, 파수병은 주인이 사라진 줄 모른다.',
+                   'vault', 'vault', '공방의 파수 거상', '꺼지지 않는 룬 핵',
+                   dict(entry='봉인 문 안 계단', rest='꺼진 회로실', boss='룬 핵 주조실', hall='대도관 회랑',
+                        room=['룬 회로실', '부서진 공방', '결정 저장고', '도관 통로', '합금 주조실', '관측실', '봉인 회랑'],
+                        branch=['기록 보관실', '설계실', '무너진 실험실', '파수병 정비실']),
+                   dict(to='rift_01', name='속삭이는 균열로 내려가는 틈'),
+                   dict(to='field_01', at=[211.0, -88.5], name='지상으로'),
+                   room_r=[10.0, 13.0], hall_r=16.0, corridor_w=[5.0, 6.4])
+
+
+def rift_01():
+    return dungeon('rift_01', '속삭이는 균열', '작은 심연',
+                   '대심연에서 갈라져 올라온 작은 균열. 위 지하를 물들인 뒤틀린 룬이 여기서 흘러나온다.',
+                   'rift', 'rift', '균열의 어미', '뒤틀린 룬 덩어리',
+                   dict(entry='균열 어귀', rest='빛이 남은 바위 틈', boss='균열의 심장', hall='속삭이는 동굴',
+                        room=['자줏빛 결정 동굴', '뒤틀린 뿌리 굴', '떠 있는 바위 터', '메아리 골', '부서진 고대 다리', '가시 숲', '숨 쉬는 벽'],
+                        branch=['먼저 내려온 이의 야영 자리', '결정 무덤', '빛 없는 웅덩이', '뒤틀린 제단']),
+                   dict(name='대심연으로 내려가는 길 — 봉인됨'),
+                   dict(to='dungeon_01', name='위 지하로'),
+                   main_rooms=[5, 6], room_r=[10.0, 13.5], corridor_w=[5.0, 7.0])
+
+
+def rift_02():
+    return dungeon('rift_02', '결정 균열', '작은 심연',
+                   '광산 밑바닥에서 열린 작은 균열. 룬 광맥이 뒤틀려 자줏빛 결정이 살아 있는 것처럼 자란다.',
+                   'rift', 'rift', '결정 포식자', '자라나는 결정 핵',
+                   dict(entry='갱도가 끝난 자리', rest='식은 결정 틈', boss='결정의 둥지', hall='결정 대동굴',
+                        room=['갈라진 광맥', '결정 가시 골', '빛나는 웅덩이', '무너진 갱도 끝', '자줏빛 숲', '울리는 동굴'],
+                        branch=['광부의 마지막 자리', '결정 알 둥지', '뒤틀린 짐승 굴', '숨은 틈']),
+                   dict(name='대심연으로 내려가는 길 — 봉인됨'),
+                   dict(to='dungeon_02', name='위 지하로'),
+                   main_rooms=[5, 6], room_r=[10.0, 13.5], corridor_w=[5.0, 7.0])
 
 
 # ---------------------------------------------------------------- 시험용
 def test_open():
     return dict(_note='단위 시험용 열린 평지(60 x 60, 가운데 기둥 하나).', id='test_open', name='시험 평지',
-                kind='field', spawn=[0, 0],
+                kind='field', spawn=[0, 0], theme='field', faction='', boss_name='', depth='지상', about='',
                 areas=[rect((-30, -30), (30, 30), 'grass', id='all')],
                 blocks=[rect((-2, -14), (2, -10), 'rock', h=2)],
                 landmarks=[], markers=[dict(id='exit', type='exit', to='test_open', at=[25, 25], r=1.5, name='시험 출구')],
@@ -636,7 +915,7 @@ def preview(m, path_png, scale=4):
 
 
 def main():
-    maps = [field_01(), dungeon_01(), test_open()]
+    maps = [field_01(), dungeon_01(), dungeon_02(), dungeon_03(), rift_01(), rift_02(), test_open()]
     os.makedirs(OUT, exist_ok=True)
     for m in maps:
         with open(os.path.join(OUT, m['id'] + '.json'), 'w', encoding='utf-8') as f:

@@ -22,13 +22,15 @@ func test_maps_load_clean() -> void:
 	var dn := d.map("dungeon_01")
 	check(f.markers_of("reward").size() >= 4, "필드 샛길 보상 4곳 이상(Q3 3-3)")
 	check(f.landmarks.size() >= 4, "필드 랜드마크 4개 이상(Q3 3-6)")
-	eq(f.markers_of("exit").size(), 1, "필드 → 던전 입구 1개")
+	eq(f.markers_of("exit").size(), 3, "필드 → 지하 입구 3개(묘소·광산·룬 공방, g1.3.62)")
+	for mk in f.markers_of("exit"):
+		check(d.map(str(mk["to"])) != null, "입구 %s → 지도 %s 있음" % [mk["id"], mk["to"]])
 	check(dn.markers_of("rest").size() == 1 and dn.markers_of("gate").size() == 1, "던전: 보스방 앞 쉼터·문")
 	check(f.bounds.size.x >= 150.0 and f.bounds.size.y >= 100.0, "필드 크기(Q3 3-1, 약 175 x 112m)")
 
 
 func test_spawn_and_markers_reachable() -> void:
-	for map_id: String in ["field_01", "dungeon_01"]:
+	for map_id: String in ["field_01", "dungeon_01", "dungeon_02", "dungeon_03", "rift_01", "rift_02"]:
 		var w := _world(map_id)
 		check(w.nav.walkable(w.player.pos), "%s 시작점 걸을 수 있음" % map_id)
 		var targets: Array[Dictionary] = []

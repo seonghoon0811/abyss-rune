@@ -127,7 +127,7 @@ var _impact: GroundImpact    ## 땅 충격 묶음(g1.3.56 이펙트 기준 — �
 ## 칼 궤적 띠 하나: 칼밑·칼끝 위치를 쌓아 두고, Catmull-Rom으로 촘촘히 이어 그린다.
 class Trail:
 	var mi: MeshInstance3D
-	var smoke_mi: MeshInstance3D   ## 연기 꼬리 겹(g1.3.59) — 같은 띠를 어두운 연기로 한 번 더(빛 겹을 쓰는 띠에만)
+	var smoke_mi: MeshInstance3D   ## 연기 꼬리 겹(g1.3.58) — 같은 띠를 어두운 연기로 한 번 더(빛 겹을 쓰는 띠에만)
 	var mesh: ImmediateMesh
 	var mat: ShaderMaterial
 	var smoke_mat: ShaderMaterial
@@ -336,7 +336,7 @@ func setup(w: World, pv: ActorView, combat_fx: CombatFx) -> void:
 	_trail = Trail.new(self, TRAIL_SHADER)
 	_impact = GroundImpact.new()
 	add_child(_impact)
-	fx.impact = _impact   # 적이 재로 부서질 때 흙먼지(g1.3.61 적 이펙트 시범)도 같은 연기 묶음을 쓴다
+	fx.impact = _impact   # 적이 재로 부서질 때 흙먼지(g1.3.60 적 이펙트 시범)도 같은 연기 묶음을 쓴다
 	# 돌 조각
 	_deb = MultiMesh.new()
 	_deb.transform_format = MultiMesh.TRANSFORM_3D
@@ -555,7 +555,7 @@ func render(alpha: float) -> void:
 	var dt := get_process_delta_time()
 	if dt <= 0.0:
 		dt = 1.0 / 60.0
-	# 칼 궤적 나이는 게임 시간으로 센다(g1.3.59): 벽시계(Time.get_ticks_msec)로 세면 프레임이 느린 캡처·끊김에서
+	# 칼 궤적 나이는 게임 시간으로 센다(g1.3.58): 벽시계(Time.get_ticks_msec)로 세면 프레임이 느린 캡처·끊김에서
 	# 띠가 그리기도 전에 수명(0.3~0.42초)이 지나 사라졌다 — 캡처 그림에 칼 궤적이 안 보인 원인.
 	_clock += dt
 	var now := _clock
@@ -592,7 +592,7 @@ func _tick_player_trail(pl: Player, now: float, dt: float) -> void:
 		var sp := pts[1].distance_to(_trail.tip[_trail.tip.size() - 1]) / maxf(dt, 0.001)
 		k = clampf((sp - 3.0) / 9.0, 0.0, 1.0)
 	var ult := pl.act == Player.Act.SKILL and pl.skill_key == &"ult"
-	# g1.3.59 칼 궤적 4겹: 띠 수명을 연기 꼬리까지 늘리고 앞 glow_frac만 빛나게(빛 0.13·0.2초는 옛 판과 같음)
+	# g1.3.58 칼 궤적 4겹: 띠 수명을 연기 꼬리까지 늘리고 앞 glow_frac만 빛나게(빛 0.13·0.2초는 옛 판과 같음)
 	var skill := pl.act == Player.Act.SKILL
 	_trail.life = 0.42 if skill else 0.3
 	_trail.mat.set_shader_parameter(&"glow_frac", (0.2 if skill else 0.13) / _trail.life)
@@ -612,7 +612,7 @@ func _tick_player_trail(pl: Player, now: float, dt: float) -> void:
 				0.06, 0.02, _rng.randf_range(0.18, 0.35), GOLD if ult else Color(1.0, 0.62, 0.24), -9.0, 1.0, 0.0, _rng)
 
 
-## 이동 이펙트(g1.3.61 시범 — 성훈 님 12-17 01:44 「이동이나 검 휘두를 때 이펙트」):
+## 이동 이펙트(g1.3.60 시범 — 성훈 님 12-17 01:44 「이동이나 검 휘두를 때 이펙트」):
 ## 걷기·달리기 = 발이 땅을 디딜 때마다 작은 흙먼지(뒤로 끌림, 아주 옅게) · 구르기(Space) = 박차는 자리 흙 튐 + 지나간 길에 낮은 먼지 줄.
 ## 옛 판의 구르기 자국(빛나는 띠 한 장)은 '붙인 그림'이라 뺐다(ActorView).
 func _tick_steps(pl: Player, dt: float) -> void:
@@ -642,7 +642,7 @@ func _tick_steps(pl: Player, dt: float) -> void:
 	if dash:
 		_impact.dust(feet - fwd * 0.4 + side, 1, 0.1, 1.2, 1.15, 0.5, -fwd)
 	elif dist / dt > 4.0:
-		_impact.dust(feet - fwd * 0.2 + side, 1, 0.05, 0.8, 0.75, 0.36, -fwd * 0.7)   # 뛰기: 발꿈치 뒤로 차인 먼지(어두운 땅에서도 보이게, g1.3.61 캡처)
+		_impact.dust(feet - fwd * 0.2 + side, 1, 0.05, 0.8, 0.75, 0.36, -fwd * 0.7)   # 뛰기: 발꿈치 뒤로 차인 먼지(어두운 땅에서도 보이게, g1.3.60 캡처)
 	else:
 		_impact.dust(feet - fwd * 0.15 + side, 1, 0.03, 0.5, 0.55, 0.24, -fwd * 0.6)
 
@@ -756,7 +756,7 @@ func _tick_whirl(pl: Player, dt: float) -> void:
 	_whirl.scale = Vector3(r * 2.1, 1, r * 2.1)
 	var m := _whirl.material_override as ShaderMaterial
 	m.set_shader_parameter(&"fade", _whirl_fade)
-	# 칼끝 각도를 따라 돈다(g1.3.59 기준서 §3-3): 도는 방향은 지난 프레임 각도와 비교해 부드럽게
+	# 칼끝 각도를 따라 돈다(g1.3.58 기준서 §3-3): 도는 방향은 지난 프레임 각도와 비교해 부드럽게
 	if player_view.model != null and player_view.model.weapon != null:
 		var tip := _blade_points(player_view.model)[1]
 		var a := atan2(tip.z - feet.z, tip.x - feet.x)
@@ -775,7 +775,7 @@ func _tick_whirl(pl: Player, dt: float) -> void:
 			var rr := _rng.randf_range(r * 0.45, r * 0.95)
 			var radial := Vector3(cos(a), 0, sin(a))
 			var tang := Vector3(-sin(a), 0, cos(a))
-			if _rng.randf() < 0.5:   # 발밑 먼지 소용돌이(새 연기, g1.3.59 — 옛 흰 솜 뭉치 대신)
+			if _rng.randf() < 0.5:   # 발밑 먼지 소용돌이(새 연기, g1.3.58 — 옛 흰 솜 뭉치 대신)
 				_impact.dust(feet + radial * rr, 1, 0.05, 5.5, 1.5, 0.36, tang)
 			if _rng.randf() < 0.5:
 				_glow.emit(feet + radial * rr * 0.9 + Vector3(0, _rng.randf_range(0.4, 1.4), 0), tang * _rng.randf_range(5.0, 8.0),
@@ -952,7 +952,7 @@ func on_skill_strike(e: Dictionary) -> void:
 	var strikes: Array = sk.get("strikes", [{}])
 	var p: Dictionary = strikes[clampi(int(e["i"]), 0, strikes.size() - 1)]
 	match key:
-		&"skill_q":   # 회오리 한 바퀴 판정: 맞으면 작은 돌(g1.3.59: 납작한 충격 고리는 뺌 — 기준서 §3-3, 결이 칼을 따라 도는 것으로 충분)
+		&"skill_q":   # 회오리 한 바퀴 판정: 맞으면 작은 돌(g1.3.58: 납작한 충격 고리는 뺌 — 기준서 §3-3, 결이 칼을 따라 도는 것으로 충분)
 			var r := float(p.get("radius", 3.1))
 			if hit:
 				_debris_burst(at, 3, Vector3.ZERO, 0.0, 3.0, 6.0, 1.5, 3.0, 0.04, 0.08, 0.0, r * 0.6)
@@ -962,7 +962,7 @@ func on_skill_strike(e: Dictionary) -> void:
 			var arc := float(p.get("angle", 300.0))
 			# g1.3.53 캡처: 흰 실선처럼 보였다 → 짙은 호박빛 + 덜 밝게(가산 혼합이라 밝으면 하얗게 날아감), 땅 고리도 옅게
 			# 칼 궤적 띠는 칼이 휘두르기 시작할 때(_cue "sweep", 0.42초) 띄운다 — 판정(0.48초)에 띄우면 칼이 이미 다 지나간 뒤라 띠가 반 바퀴 늦게 따라왔다(g1.3.53 연속 장면 확인)
-			# g1.3.59 기준서 v1 §3-2: 납작한 충격 고리·흰 솜 먼지 대신 칼끝이 긁고 간 호(땅 자국) + 호를 따라 쓸려 나가는 낮은 먼지 막
+			# g1.3.58 기준서 v1 §3-2: 납작한 충격 고리·흰 솜 먼지 대신 칼끝이 긁고 간 호(땅 자국) + 호를 따라 쓸려 나가는 낮은 먼지 막
 			_impact.scuff(at, dir, length)
 			for i in 12:
 				var a := deg_to_rad(lerpf(-arc * 0.5, arc * 0.5, (float(i) + _rng.randf()) / 12.0))
@@ -1216,7 +1216,7 @@ func _debris_one(p: Vector3, v: Vector3, size: float, hot: float, wait: float) -
 
 
 ## 발밑에서 바깥으로 퍼지는 흙먼지 고리.
-## 바닥 먼지 고리(g1.3.59: 옛 흰 솜 뭉치 fx_puff 대신 GroundImpact의 부피 렌더 연기 — 기준서 v1 §2-2 L6, size0은 이제 안 씀).
+## 바닥 먼지 고리(g1.3.58: 옛 흰 솜 뭉치 fx_puff 대신 GroundImpact의 부피 렌더 연기 — 기준서 v1 §2-2 L6, size0은 이제 안 씀).
 func _dust_ring(at: Vector3, n: int, r0: float, speed: float, _size0: float, size1: float, a: float) -> void:
 	if quality <= 0:
 		n = (n + 1) / 2

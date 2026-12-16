@@ -448,7 +448,7 @@ func _build_edges() -> void:
 		while x < box.end.x:
 			var p := Vector2(x + _vr.randf_range(-0.4, 0.4), y + _vr.randf_range(-0.4, 0.4))
 			var d := _dist_at(p)
-			if d > 0.2 and d < 2.6 and not _in_areas(p) and not _in_abyss(p, 0.0):
+			if d > 0.2 and d < 2.6 and not _in_areas(p) and not _in_abyss(p, 5.0):
 				_edge_band(p, d, _style_at(p), _occludes(p, 6.0))
 			x += step
 		y += step
@@ -460,7 +460,7 @@ func _build_edges() -> void:
 		while x < box.end.x:
 			var p := Vector2(x + _vr.randf_range(-0.9, 0.9), y + _vr.randf_range(-0.9, 0.9))
 			var d := _dist_at(p)
-			if d >= 2.6 and d <= DIST_MAX and not _in_abyss(p, 3.5):
+			if d >= 2.6 and d <= DIST_MAX and not _in_abyss(p, 6.0):
 				_outer_piece(p, d, _style_at(p))
 			x += step
 		y += step
@@ -908,6 +908,39 @@ func _build_theme_dressing() -> void:
 			"rift":
 				_rift_edge(p, n_out, inward, face_yaw, along, roll)
 	_theme_floor()
+	if map.theme == "vault":
+		_build_floor_runes(0)
+	elif map.theme == "rift":
+		_build_floor_runes(1)
+
+
+## 지하 바닥 룬 무늬(g1.3.62): 걷는 곳에만 얇은 덧판 하나(floor_runes.gdshader).
+## 공방 = 검은 석재 바닥에 새긴 회로 홈(대부분 죽고 군데군데 금빛으로 살아 흐름), 균열 = 자줏빛 실금이 번진 땅.
+## 걷는 곳 가리개 = 1m 한 칸 흑백 그림(nav.walkable) — 벽 밖 어둠에는 무늬가 뜨지 않는다.
+func _build_floor_runes(kind: int) -> void:
+	var box := map.bounds
+	var w := int(ceil(box.size.x)) + 2
+	var h := int(ceil(box.size.y)) + 2
+	var img := Image.create(w, h, false, Image.FORMAT_L8)
+	var b_pos := box.position - Vector2.ONE
+	for j in h:
+		for i in w:
+			var p := b_pos + Vector2(float(i) + 0.5, float(j) + 0.5)
+			img.set_pixel(i, j, Color.WHITE if nav.walkable(p) else Color.BLACK)
+	var mat := ShaderMaterial.new()
+	mat.shader = FLOOR_RUNES_SHADER
+	mat.set_shader_parameter("walk_mask", ImageTexture.create_from_image(img))
+	mat.set_shader_parameter("b_pos", b_pos)
+	mat.set_shader_parameter("b_size", Vector2(w, h))
+	mat.set_shader_parameter("kind", kind)
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(w, h)
+	var mi := MeshInstance3D.new()
+	mi.mesh = pm
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position = Vector3(b_pos.x + w * 0.5, 0.018, b_pos.y + h * 0.5)
+	add_child(mi)
 
 
 ## 벽 밑 후보: 걷는 곳 가장자리(바깥이 1.6m 안에 있는 칸)를 step 간격으로 훑어 [자리, 바깥 방향] — 섞어서 돌려준다.
@@ -1049,9 +1082,7 @@ func _theme_floor() -> void:
 				_place_batch("rubble_a", p, 0.0, _vr.randf_range(0.35, 0.5), _vr.randf_range(0, TAU), -0.05)
 				_pools.append(Vector4(p.x, p.y, 3.4, 0.55))
 			"vault":
-				for k in 4:
-					var q := p + Vector2.from_angle(TAU * k / 4.0 + 0.4) * 2.2
-					_pools.append(Vector4(q.x, q.y, 1.4, 0.7))
+				# 바닥 무늬는 _build_floor_runes(회로 홈) — 둘레 빛 웅덩이 넷은 불빛 없는 주황 얼룩으로 읽혀 뺌(g1.3.62)
 				if floaters < 6:
 					floaters += 1
 					var core := kit.instance("rt_core")
@@ -1514,6 +1545,7 @@ const RUNETECH_SUNK := ["rt_shard", "rt_ring_gate"]
 const WORLD_SUNK := ["rift_crack", "vault_door", "mine_entrance", "ore_vein", "twist_spike", "twist_spike_b"]
 const TWIST := Color(0.72, 0.4, 0.66)   ## 뒤틀린 룬 빛(#9a5a86 계열 — 빛이라 조금 밝게)
 const ABYSS_SHADER: Shader = preload("res://src/view/shaders/abyss_pit.gdshader")
+const FLOOR_RUNES_SHADER: Shader = preload("res://src/view/shaders/floor_runes.gdshader")
 const RUNE_GOLD := Color(1.0, 0.74, 0.4)
 const RUNE_TEAL := Color(0.3, 0.92, 0.84)   ## 자연 발광(청록) — 적 공격 적색과 겹치지 않음
 var _spin: Array = []   ## [노드, 종류(0 고리 = 앞축 회전 · 1 떠 있는 핵 = 위아래 + 세로축 회전), 위상, 기본 높이]
@@ -2118,9 +2150,16 @@ func _build_abyss(root: Node3D, at: Vector2, r: float) -> void:
 		n.scale = Vector3.ONE * (_vr.randf_range(0.18, 0.28) if k % 3 == 0 else _vr.randf_range(0.5, 0.9))
 		root.add_child(n)
 		_spin.append([n, 1, _vr.randf() * TAU, hy])
-	# 끊어진 고대 다리: 전망 자리에서 구덩이 쪽으로 뻗다 끊긴 도관
-	var bridge := at + view_dir * r * 0.95
-	_place_batch("rt_vein", bridge - view_dir * 2.6, 7.0, -1.0, atan2(view_dir.x, view_dir.y) + PI * 0.5, -0.05)
+	# 끊어진 고대 다리: 전망 자리에서 구덩이 쪽으로 뻗다 끊긴 돌 수로 조각 둘(끝 조각은 구덩이로 기울어 떨어지는 중)
+	var b_yaw := atan2(view_dir.x, view_dir.y) + PI * 0.5
+	_place_batch("conduit_frag", at + view_dir * (r - 1.2), 4.5, -1.0, b_yaw, -0.05)
+	var tip: Node3D = kit.instance("conduit_frag")
+	var tq := view_dir * (r - 4.2)
+	tip.position = Vector3(tq.x, -0.7, tq.y)
+	tip.rotation = Vector3(0.0, b_yaw, 0.0)
+	tip.rotate_object_local(Vector3.RIGHT, 0.35)
+	tip.scale = Vector3.ONE * 1.4
+	root.add_child(tip)
 	_light(root, Vector3(0, -1.0, 0), TWIST, 2.4, r * 1.3, false)
 	var up := _motes(Vector3(0, 0.0, 0), r * 0.7, 40, TWIST)
 	up.initial_velocity_min = 0.4

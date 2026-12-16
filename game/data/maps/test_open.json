@@ -7,6 +7,11 @@
   0,
   0
  ],
+ "theme": "field",
+ "faction": "",
+ "boss_name": "",
+ "depth": "지상",
+ "about": "",
  "areas": [
   {
    "shape": "rect",

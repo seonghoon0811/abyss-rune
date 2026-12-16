@@ -21,7 +21,7 @@ const SLASH_STYLE := [
 ]
 ## 칸: [안쪽 반지름 비율, 기울기°, 방향(±1), 높이 m, 휩쓰는 초, 남는 초]
 const POOL_SLASH := 4
-const SMOKE_HOLD := 0.4   ## 칼 궤적 연기 꼬리가 빛 겹보다 더 남는 초(g1.3.59)
+const SMOKE_HOLD := 0.4   ## 칼 궤적 연기 꼬리가 빛 겹보다 더 남는 초(g1.3.58)
 const POOL_RING := 10   ## 스킬(대지 가르기 고리 줄·룬 폭발 겹고리)까지 넉넉히
 const POOL_SPARK := 8
 const POOL_ASH := 6
@@ -29,7 +29,7 @@ const POOL_NUM := 24
 const POOL_TELE := 6
 const POOL_STREAK := 4
 
-var impact: GroundImpact   ## 흙먼지 연기 묶음(SkillFx가 넣어 줌) — 적이 재로 부서질 때(g1.3.61)
+var impact: GroundImpact   ## 흙먼지 연기 묶음(SkillFx가 넣어 줌) — 적이 재로 부서질 때(g1.3.60)
 var _slash: Array[MeshInstance3D] = []
 var _slash_t: Array[float] = []
 var _slash_style: Array[int] = []
@@ -64,7 +64,7 @@ func _ready() -> void:
 		m.shader = SLASH_SHADER
 		m.set_shader_parameter(&"noise_tex", TRAIL_NOISE)
 		m.render_priority = 1
-		var sm := ShaderMaterial.new()   # 연기 꼬리 겹(g1.3.59): 같은 부채꼴을 한 번 더, 어두운 연기로
+		var sm := ShaderMaterial.new()   # 연기 꼬리 겹(g1.3.58): 같은 부채꼴을 한 번 더, 어두운 연기로
 		sm.shader = SMOKE_TRAIL_SHADER
 		sm.set_shader_parameter(&"noise_tex", TRAIL_NOISE)
 		sm.set_shader_parameter(&"mode", 1)
@@ -119,7 +119,7 @@ func _ready() -> void:
 		var mi := MeshInstance3D.new()
 		var m := ShaderMaterial.new()
 		m.shader = TELEGRAPH_SHADER
-		m.render_priority = 6   # g1.3.61: 내 이펙트(반투명)보다 뒤에 그려 늘 위 — 아트 규칙 5장 위계 2
+		m.render_priority = 6   # g1.3.60: 내 이펙트(반투명)보다 뒤에 그려 늘 위 — 아트 규칙 5장 위계 2
 		mi.material_override = m
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.visible = false
@@ -268,7 +268,7 @@ func ash_burst(at: Vector3, height: float, scale_k: float) -> void:
 	e.position = a.position
 	e.emission_box_extents = a.emission_box_extents
 	e.restart()
-	if impact != null:   # 굳은 몸이 무너지며 발밑에 낮은 재 먼지(g1.3.61 적 이펙트 시범)
+	if impact != null:   # 굳은 몸이 무너지며 발밑에 낮은 재 먼지(g1.3.60 적 이펙트 시범)
 		impact.dust(at + Vector3(0, 0.15, 0), 4, 0.3 * scale_k, 1.1, 1.1 * scale_k, 0.32)
 
 
@@ -348,7 +348,7 @@ func _process(delta: float) -> void:
 		_param(_slash[i], &"head", minf(t / sweep, 1.0) + maxf(t - sweep, 0.0) / hold * 0.7)
 		var m := _slash[i].material_override as ShaderMaterial
 		m.set_shader_parameter(&"fade", 1.0 - smoothstep(sweep, sweep + hold, t))
-		# 연기 꼬리 겹(g1.3.59)은 빛이 꺼진 뒤 SMOKE_HOLD초 더 남았다 흩어진다
+		# 연기 꼬리 겹(g1.3.58)은 빛이 꺼진 뒤 SMOKE_HOLD초 더 남았다 흩어진다
 		(m.next_pass as ShaderMaterial).set_shader_parameter(&"fade", 1.0 - smoothstep(sweep + hold * 0.5, sweep + hold + SMOKE_HOLD, t))
 		if t > sweep + hold + SMOKE_HOLD:
 			_slash_t[i] = -1.0
@@ -601,7 +601,7 @@ static var _streak_tex: Texture2D
 static func _dot_texture() -> Texture2D:
 	if _dot == null:
 		# 더하기 섞기 전용. Forward+는 선형 공간에서 더해 옅은 가장자리가 훨씬 넓게 번진다(맞을 때 흰 솜 덩어리,
-		# g1.3.59 캡처) → 가장자리 곡선을 2.2제곱만큼 더 가파르게 해 웹(sRGB 더하기)과 같은 크기로 보이게(g1.3.57 add_space와 같은 생각)
+		# g1.3.58 캡처) → 가장자리 곡선을 2.2제곱만큼 더 가파르게 해 웹(sRGB 더하기)과 같은 크기로 보이게(g1.3.57 add_space와 같은 생각)
 		var fp := Graphics.is_forward_plus()
 		var img := Image.create(32, 32, false, Image.FORMAT_RGBA8)
 		for y in 32:

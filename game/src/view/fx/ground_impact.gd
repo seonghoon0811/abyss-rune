@@ -40,7 +40,7 @@ const RIP_L := 8.0           ## 앞 길이(m) — --length
 const RIP_BACK := 0.5        ## 칼 박은 자리 뒤로 남긴 길이(m) — --back
 const RIP_REF := 7.0         ## 그림을 구운 기준 판정 길이(m, balance skill_e length)
 const RIP_PROP := 0.2        ## 틈이 끝까지 열리는 시간(초)
-const N_SCUFF := 2           ## 긁힌 호(scuff — W 처형 베기, g1.3.59) 자리 수 — 자리 번호 N_SLOT + N_RIP부터
+const N_SCUFF := 2           ## 긁힌 호(scuff — W 처형 베기, g1.3.58) 자리 수 — 자리 번호 N_SLOT + N_RIP부터
 const SCUFF_M := 10.4        ## 긁힌 호 그림 한 변(m) — tools/fx/build_scuff.py --meters
 const SCUFF_REF := 4.4       ## 그림을 구운 칼끝 반지름(m) — --reach
 const SCUFF_HOLD := 3.0
@@ -355,7 +355,7 @@ func rip(at: Vector3, dir: Vector2, length: float, half: float) -> void:
 	_emit_rip_smoke(_origin[i], fwd, length)
 
 
-## 칼끝이 긁고 간 호(W 처형 베기, g1.3.59 기준서 v1 §3-2 L4). at = 휘두른 몸 자리, dir = 앞, reach = 칼끝 반지름(m).
+## 칼끝이 긁고 간 호(W 처형 베기, g1.3.58 기준서 v1 §3-2 L4). at = 휘두른 몸 자리, dir = 앞, reach = 칼끝 반지름(m).
 ## 열·돌판·불빛 없이 땅 자국만(칼이 긁은 자국이지 터진 땅이 아님).
 func scuff(at: Vector3, dir: Vector2, reach: float) -> void:
 	var i := N_SLOT + N_RIP + _cnext
