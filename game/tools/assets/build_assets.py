@@ -683,7 +683,43 @@ def build_ghoul_mh(cache: str) -> None:
     print(f"감염자(실사 원본): 삼각형 {tris} · 재질 {len(j['materials'])} · {os.path.getsize(path) / 1e6:.1f} MB")
 
 
-STEPS = {"hero": build_hero, "ghoul": build_ghoul, "ghoul_mh": build_ghoul_mh, "npc": build_npc, "ruins": build_ruins, "models": build_models, "textures": build_textures, "procgen": build_procgen}
+RAIDER_MATS = {   # 사슬 약탈단(사람 적, g1.3.66) — mh_human.py
+    "raider_skin": ("skin", 0.72, 0.0, False),
+    "raider_cloth": ("cloth", 0.95, 0.0, True),
+    "raider_leather": ("leather", 0.55, 0.0, True),
+    "raider_eyes": ("eyes", 0.3, 0.0, False),
+}
+
+
+def build_raider_mh(cache: str) -> None:
+    """사람 적 몸 g1.3.66 — 약탈자(두건)·노예상(맨머리) 두 벌. 질감은 mh_skin_tex.py가 감염자와 같이 굽는다."""
+    import mh_base
+    root = os.path.join(cache, "makehuman", "data")
+    mh_base.fetch(root)
+    ref = os.path.join(cache, "hero", "ghoul_m.glb")
+    if not os.path.exists(ref):
+        build_ghoul(cache)
+    here = os.path.dirname(os.path.abspath(__file__))
+    tex_dir = os.path.join(OUT, "characters", "textures")
+    subprocess.run([sys.executable, "-I", os.path.join(here, "mh_skin_tex.py"), "--mh", root, "--out", tex_dir], check=True)
+    py = os.environ.get("BPY_PYTHON", "")
+    if not py:
+        raise SystemExit("BPY_PYTHON 없음: 사람 적 몸 조립(Blender)이 필요하다")
+    tex = {"skin": {k: f"textures/raider_skin_{k}.jpg" for k in ("diff", "nor")},
+           "cloth": {k: f"textures/raider_cloth_{k}.jpg" for k in ("diff", "nor")},
+           "leather": {k: f"textures/raider_leather_{k}.jpg" for k in ("diff", "nor")},
+           "eyes": {"diff": "textures/raider_eyes_diff.jpg"}}
+    for name, extra in (("raider_mh", ["--hood"]), ("slaver_mh", [])):
+        glb_path = os.path.join(cache, "hero", name + ".glb")
+        subprocess.run([py, "-I", os.path.join(here, "mh_human.py"), "--mh", root, "--ref", ref, "--out", glb_path] + extra,
+                       check=True)
+        out, j, _base, tris = _pack_body(glb_path, RAIDER_MATS, tex)
+        path = os.path.join(OUT, "characters", name + ".glb")
+        out.write(path)
+        print(f"{name}: 삼각형 {tris} · 재질 {len(j['materials'])} · {os.path.getsize(path) / 1e6:.1f} MB")
+
+
+STEPS = {"hero": build_hero, "ghoul": build_ghoul, "ghoul_mh": build_ghoul_mh, "raider_mh": build_raider_mh, "npc": build_npc, "ruins": build_ruins, "models": build_models, "textures": build_textures, "procgen": build_procgen}
 
 
 def main() -> None:

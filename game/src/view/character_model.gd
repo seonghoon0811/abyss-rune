@@ -33,6 +33,9 @@ const NPC_BODIES := {
 	"npc_f2": preload("res://assets/characters/npc_f2.glb"),
 	"npc_f3": preload("res://assets/characters/npc_f3.glb"),
 	"npc_f4": preload("res://assets/characters/npc_f4.glb"),
+	# 사람 적(g1.3.66): MakeHuman 실사 몸 + 거친 웃옷·가죽 자락·장화 — 약탈자는 두건·어깨 천, 노예상은 맨머리
+	"raider_mh": preload("res://assets/characters/raider_mh.glb"),
+	"slaver_mh": preload("res://assets/characters/slaver_mh.glb"),
 }
 const GREATSWORD: PackedScene = preload("res://assets/weapons/greatsword.glb")
 const RIM_SHADER: Shader = preload("res://src/view/shaders/rim.gdshader")

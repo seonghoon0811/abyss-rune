@@ -266,7 +266,9 @@ def preview(folder: str, arm) -> None:
     cam.data.ortho_scale = 2.1
     for m in bpy.data.materials:
         m.diffuse_color = {"ghoul_skin": (0.55, 0.5, 0.47, 1), "ghoul_rags": (0.3, 0.26, 0.2, 1),
-                           "ghoul_eyes": (1, 0.5, 0.2, 1), "ghoul_rune": (1, 0.6, 0.2, 1)}.get(m.name.split(".")[0], (0.5, 0.5, 0.5, 1))
+                           "ghoul_eyes": (1, 0.5, 0.2, 1), "ghoul_rune": (1, 0.6, 0.2, 1),
+                           "raider_skin": (0.62, 0.47, 0.4, 1), "raider_cloth": (0.22, 0.19, 0.16, 1),
+                           "raider_leather": (0.3, 0.2, 0.13, 1), "raider_eyes": (0.1, 0.1, 0.1, 1)}.get(m.name.split(".")[0], (0.5, 0.5, 0.5, 1))
 
     def shot(name: str, yaw: float) -> None:
         d = Vector((math.sin(yaw), -math.cos(yaw), 0.0))

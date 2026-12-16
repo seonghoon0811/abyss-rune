@@ -12,7 +12,7 @@ import numpy as np
 MH_COMMIT = "a8bc2d54ff0ac92e78ff71431b1023eda42bf482"   # makehumancommunity/makehuman — 받은 때의 판(고정)
 MH_RAW = f"https://raw.githubusercontent.com/makehumancommunity/makehuman/{MH_COMMIT}/makehuman/data/"
 
-TARGETS = [   # (MakeHuman targets 아래 경로, 세기) — MakeHuman 거시 모양과 같은 섞기: 성별·나이(인종 셋 1/3씩) + 근육·체중
+TARGETS = [   # 감염자 — (MakeHuman targets 아래 경로, 세기) — MakeHuman 거시 모양과 같은 섞기: 성별·나이(인종 셋 1/3씩) + 근육·체중
     ("macrodetails/african-male-young.target", 1 / 3),
     ("macrodetails/asian-male-young.target", 1 / 3),
     ("macrodetails/caucasian-male-young.target", 1 / 3),
@@ -24,6 +24,17 @@ TARGETS = [   # (MakeHuman targets 아래 경로, 세기) — MakeHuman 거시 �
     ("expression/units/caucasian/eyebrows-right-down.target", 0.8),
     ("expression/units/caucasian/nose-left-elevation.target", 0.5),
     ("expression/units/caucasian/nose-right-elevation.target", 0.5),
+]
+
+
+HUMAN_BASE = [("macrodetails/african-male-young.target", 1 / 3), ("macrodetails/asian-male-young.target", 1 / 3),
+              ("macrodetails/caucasian-male-young.target", 1 / 3)]
+RAIDER_TARGETS = HUMAN_BASE + [   # 사슬 약탈단(사람 적, g1.3.66): 다부진 몸 + 찌푸린 얼굴
+    ("macrodetails/universal-male-young-averagemuscle-averageweight.target", 0.45),
+    ("macrodetails/universal-male-young-maxmuscle-averageweight.target", 0.55),
+    ("expression/units/caucasian/eyebrows-left-down.target", 0.5),
+    ("expression/units/caucasian/eyebrows-right-down.target", 0.5),
+    ("expression/units/caucasian/mouth-compression.target", 0.4),
 ]
 
 
@@ -46,8 +57,8 @@ def load_obj(path: str):
     return np.array(V, np.float64), np.array(VT, np.float64), faces
 
 
-def apply_targets(V: np.ndarray, root: str) -> None:
-    for rel, w in TARGETS:
+def apply_targets(V: np.ndarray, root: str, targets: list | None = None) -> None:
+    for rel, w in (TARGETS if targets is None else targets):
         path = os.path.join(root, "targets", rel)
         if not os.path.exists(path):
             print("목표 없음(건너뜀):", rel)
@@ -68,11 +79,11 @@ def group_ids(faces, name: str) -> list[int]:
     return sorted({i for g, f in faces if g == name for i, _ in f})
 
 
-def fitted_body(root: str, top: float = 1.81):
+def fitted_body(root: str, top: float = 1.81, targets: list | None = None):
     """목표를 입히고 Blender 좌표(m)로 바꿔 발바닥 0 · 키 top으로 맞춘 꼭짓점 + UV + 면.
     top = 옛 감염자 키(머리 꼭대기, glb에서 잰 값) — 몸 조립과 질감 굽기가 같은 자리를 쓴다."""
     V, VT, faces = load_obj(os.path.join(root, "3dobjs", "base.obj"))
-    apply_targets(V, root)
+    apply_targets(V, root, targets)
     Vb = to_blender(V)
     ids = group_ids(faces, "body")
     lo, hi = Vb[ids, 2].min(), Vb[ids, 2].max()
@@ -82,7 +93,7 @@ def fitted_body(root: str, top: float = 1.81):
 
 def fetch(root: str) -> None:
     """필요한 파일만 내려받기(기본 몸 1.7MB + 목표 열몇 개) → root/3dobjs·root/targets."""
-    files = ["3dobjs/base.obj"] + ["targets/" + rel for rel, _w in TARGETS]
+    files = ["3dobjs/base.obj"] + sorted({"targets/" + rel for rel, _w in TARGETS + RAIDER_TARGETS})
     for rel in files:
         path = os.path.join(root, rel)
         if os.path.exists(path):
