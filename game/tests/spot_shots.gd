@@ -12,6 +12,9 @@ var _map := ""
 var _main: Node
 
 
+var _corridors := 0
+
+
 func _initialize() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="):
@@ -20,6 +23,8 @@ func _initialize() -> void:
 			_near = float(arg.substr(7))
 		elif arg.begins_with("--map="):
 			_map = arg.substr(6)
+		elif arg.begins_with("--corridors="):
+			_corridors = int(arg.substr(12))
 		elif arg.begins_with("--at="):
 			for s: String in arg.substr(5).split(";", false):
 				var xy := s.split(",")
@@ -41,6 +46,21 @@ func _run() -> void:
 		while (world.map.id != _map or not bool(_main.get("playing"))) and waited < 600:
 			await process_frame
 			waited += 1
+	if _corridors > 0:   # 던전(시드마다 모양이 달라 자리를 미리 모름): 통로 가운데 자리를 고른다 — 대각선·꺾인 것 먼저
+		var diag: Array[Vector2] = []
+		var other: Array[Vector2] = []
+		for a in world.map.areas:
+			if a.kind != MapShape.Kind.PATH or not a.id.begins_with("c"):
+				continue
+			var d := a.pts[a.pts.size() - 1] - a.pts[0]
+			var mid := a.pts[a.pts.size() / 2]
+			if absf(absf(d.x) - absf(d.y)) < 0.4 * d.length() or a.pts.size() > 3:
+				diag.append(mid)
+			else:
+				other.append(mid)
+		_spots.clear()
+		_spots.append_array(diag.slice(0, _corridors))
+		print("통로 자리: 대각선·꺾임 %d · 곧은 %d" % [diag.size(), other.size()])
 	var rig: CameraRig = _main.get("rig")
 	rig.set("_offset", (rig.get("_offset") as Vector3) * _near)
 	var k := 0

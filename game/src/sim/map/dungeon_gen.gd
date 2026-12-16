@@ -7,12 +7,19 @@ extends RefCounted
 ## 3) 격자에서 이웃한 방끼리 이어 고리를 만든다(되돌아가기 줄이기).
 ## 4) 방마다 모양(7종, 같은 모양 연달아 금지)·꾸밈·표식·구역 이름을 붙인다.
 ## 카메라가 45° 돌아 있어 격자에 맞춰 지은 방·통로가 화면에서는 마름모·사선으로 보인다.
+## g1.3.42(성훈 님 12-16 「너무 마름모 형태 — 대각선으로 길이 있거나」): 격자 대각선 걸음(화면에서는 곧게 위·옆으로 뻗는
+## 긴 회랑)·꺾인 통로(옆으로 비껴 가는 ㄹ자)·45° 돌린 방(화면에서 반듯한 네모·십자)을 섞는다.
+## 대각선 통로 둘이 같은 2×2 칸에서 엇갈리지 않게 막고, 통로가 남의 방·통로에 닿으면 방을 줄이거나 곧은 통로로 되돌린다.
 ## 같은 시드 = 같은 지도. 조건(고리 수 등)을 못 채우면 시드를 바꿔 다시 짓는다(최대 TRIES번).
 
 const TRIES := 64
 const SHAPES_MAIN: Array[String] = ["rounded", "circle", "octagon", "cross", "ell", "cave"]
 const SHAPES_BRANCH: Array[String] = ["circle", "cave", "rounded", "octagon"]
 const STEP_N := Vector2i(0, -1)
+const DIAG_N: Array[Vector2i] = [Vector2i(1, -1), Vector2i(-1, -1)]
+const DIRS4: Array[Vector2i] = [Vector2i(0, -1), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1)]
+const DIRS8: Array[Vector2i] = [Vector2i(0, -1), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1),
+	Vector2i(1, -1), Vector2i(-1, -1), Vector2i(1, 1), Vector2i(-1, 1)]
 
 
 class Room:
@@ -20,6 +27,7 @@ class Room:
 	var center := Vector2.ZERO
 	var role := "room"        ## entry | room | hall | rest | boss | branch
 	var shape := "circle"
+	var rot := 0.0            ## 방 모양을 돌린 각(라디안) — 45°면 화면에서 반듯한 네모
 	var r := 8.0
 	var links: Array[int] = []
 	var main_index := -1      ## 주 경로 순서(곁방은 -1)
@@ -53,6 +61,7 @@ static func _range_i(g: Dictionary, key: String, lo: int, hi: int, rng: RandomNu
 static func _layout(g: Dictionary, rng: RandomNumberGenerator) -> Array:
 	var rooms: Array = []
 	var at: Dictionary = {}   ## Vector2i → 방 번호
+	var diag: Dictionary = {}  ## 대각선 통로가 지나는 2×2 칸(왼쪽 위 칸) → true. 한 칸에 하나만(엇갈림 금지)
 	var n_main := _range_i(g, "main_rooms", 6, 8, rng)
 	var cur := Vector2i.ZERO
 	var e := Room.new()
@@ -63,15 +72,22 @@ static func _layout(g: Dictionary, rng: RandomNumberGenerator) -> Array:
 	for i in range(1, n_main):
 		var options: Array[Vector2i] = []
 		var weights: Array[float] = []
-		for d: Vector2i in [STEP_N, Vector2i(1, 0), Vector2i(-1, 0)]:
+		for d: Vector2i in [STEP_N, Vector2i(1, 0), Vector2i(-1, 0), DIAG_N[0], DIAG_N[1]]:
 			if at.has(cur + d):
 				continue
+			if d.x != 0 and d.y != 0 and diag.has(_diag_key(cur, d)):
+				continue
 			options.append(d)
-			# 북쪽이 기본, 옆걸음은 같은 쪽으로 두 번까지만 자연스럽게
-			weights.append(3.0 if d == STEP_N else (0.8 if d == last_dir else 1.5))
+			# 북쪽이 기본, 옆걸음은 같은 쪽으로 두 번까지만 자연스럽게. 대각선(화면에서 곧은 긴 회랑)은 가끔
+			if d.x != 0 and d.y != 0:
+				weights.append(0.5 if last_dir.x != 0 and last_dir.y != 0 else 1.3)
+			else:
+				weights.append(3.0 if d == STEP_N else (0.8 if d == last_dir else 1.5))
 		if options.is_empty():
 			return []
 		var d2 := options[_pick(weights, rng)]
+		if d2.x != 0 and d2.y != 0:
+			diag[_diag_key(cur, d2)] = true
 		cur += d2
 		last_dir = d2
 		var r := Room.new()
@@ -106,7 +122,7 @@ static func _layout(g: Dictionary, rng: RandomNumberGenerator) -> Array:
 			blocked[c + d] = true
 	var spots: Array = []   ## [부모 번호, 칸]
 	for i in range(1, n_main):
-		for d: Vector2i in [STEP_N, Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1)]:
+		for d: Vector2i in DIRS8:
 			var c2 := (rooms[i] as Room).cell + d
 			if not at.has(c2) and not blocked.has(c2) and c2.y <= 0:
 				spots.append([i, c2])
@@ -118,6 +134,12 @@ static func _layout(g: Dictionary, rng: RandomNumberGenerator) -> Array:
 		var c3: Vector2i = s[1]
 		if at.has(c3):
 			continue
+		var pc := (rooms[int(s[0])] as Room).cell
+		var dd := c3 - pc
+		if dd.x != 0 and dd.y != 0:
+			if diag.has(_diag_key(pc, dd)):
+				continue
+			diag[_diag_key(pc, dd)] = true
 		var b := Room.new()
 		b.role = "branch"
 		b.parent = int(s[0])
@@ -133,7 +155,7 @@ static func _layout(g: Dictionary, rng: RandomNumberGenerator) -> Array:
 		var a := rooms[i] as Room
 		if a.role in ["rest", "boss"]:
 			continue
-		for d: Vector2i in [Vector2i(1, 0), Vector2i(0, 1)]:
+		for d: Vector2i in [Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(1, -1)]:
 			if not at.has(a.cell + d):
 				continue
 			var j := int(at[a.cell + d])
@@ -148,11 +170,22 @@ static func _layout(g: Dictionary, rng: RandomNumberGenerator) -> Array:
 	for p: Array in pairs:
 		if loops >= n_loop:
 			break
+		var ca := (rooms[int(p[0])] as Room).cell
+		var dl := (rooms[int(p[1])] as Room).cell - ca
+		if dl.x != 0 and dl.y != 0:
+			if diag.has(_diag_key(ca, dl)):
+				continue
+			diag[_diag_key(ca, dl)] = true
 		_link(rooms, int(p[0]), int(p[1]))
 		loops += 1
 	if loops < int((g.get("loops", [1, 2]) as Array)[0]):
 		return []
 	return rooms
+
+
+## 대각선 걸음 c → c+d가 지나는 2×2 칸의 이름(왼쪽 위 칸).
+static func _diag_key(c: Vector2i, d: Vector2i) -> Vector2i:
+	return Vector2i(mini(c.x, c.x + d.x), mini(c.y, c.y + d.y))
 
 
 static func _add(rooms: Array, at: Dictionary, r: Room, c: Vector2i) -> void:
@@ -254,36 +287,56 @@ static func _realize(raw: Dictionary, g: Dictionary, rooms: Array, rng: RandomNu
 						pool.append(s)
 				r.shape = pool[rng.randi_range(0, pool.size() - 1)]
 				r.r = rng.randf_range(float(rr[0]), float(rr[1]))
+		# 반쯤은 45° 돌려 화면에서 반듯하게(네모·십자·ㄱ자), 팔각은 22.5°(화면에서 평평한 변이 위·옆)
+		if r.role in ["room", "branch", "hall"] and rng.randf() < 0.5:
+			if r.shape in ["rounded", "cross", "ell"]:
+				r.rot = PI * 0.25
+			elif r.shape == "octagon":
+				r.rot = PI * 0.125
 		if r.main_index >= 0:
 			prev_shape = r.shape
 	# 안 이은 방끼리 벽이 뚫려 붙지 않게: 너무 가까우면 둘 다 줄인다(통로 없는 지름길 방지)
-	_shrink_to_fit(rooms, float(g.get("gap", 3.0)))
-	for i in rooms.size():
-		var r2 := rooms[i] as Room
-		zone_areas[i] = []
-		_room_areas(r2, look, areas, blocks, rng, zone_areas[i] as Array)
-		_room_decor(r2, blocks, rng)
-	# 통로: 이어진 두 방 가운데를 잇는 굽은 길(가운데 점을 옆으로 조금 밀어 곧은 자 모양을 피함)
+	var gap := float(g.get("gap", 3.0))
+	_shrink_to_fit(rooms, gap)
+	# 통로 계획: 이어진 두 방 가운데를 잇는다. 모양 = 굽은 길(가운데를 옆으로 조금) 또는 ㄹ자(옆으로 비껴 갔다 돌아옴).
 	var cw: Array = g.get("corridor_w", [4.5, 6.0])
-	var n_corr := 0
+	var corr: Array = []   ## [{a, b, w, pts, style}]
 	for i in rooms.size():
 		var a := rooms[i] as Room
 		for k: int in a.links:
 			if k < i:
 				continue
 			var b := rooms[k] as Room
-			var mid := (a.center + b.center) * 0.5
-			var side := (b.center - a.center).normalized().orthogonal()
-			mid += side * rng.randf_range(-2.5, 2.5)
 			var w := rng.randf_range(float(cw[0]), float(cw[1]))
 			if a.role == "rest" or b.role == "rest":
 				w = 5.0
-			var cid := "c%d" % n_corr
-			n_corr += 1
-			areas.append({"shape": "path", "pts": [_v(a.center), _v(mid), _v(b.center)], "w": snappedf(w, 0.1), "look": look, "id": cid})
-			# 통로는 더 깊은 쪽 방(주 경로 뒤쪽, 곁방)의 구역에 넣는다
-			var deeper := k if (b.main_index > a.main_index or b.role == "branch") else i
-			(zone_areas[deeper] as Array).append(cid)
+			var style := "curve"
+			var straight := absf(b.cell.x - a.cell.x) + absf(b.cell.y - a.cell.y) == 1
+			if straight and not (a.role in ["rest", "boss"] or b.role in ["rest", "boss"]) and rng.randf() < 0.55:
+				style = "jog"
+			var c := {"a": i, "b": k, "w": w, "style": style, "bend": rng.randf_range(-1.0, 1.0)}
+			c["pts"] = _corridor_pts(a, b, c)
+			corr.append(c)
+	_fit_corridors(rooms, corr, gap)
+	for i in rooms.size():
+		var r2 := rooms[i] as Room
+		zone_areas[i] = []
+		_room_areas(r2, look, areas, blocks, rng, zone_areas[i] as Array)
+		_room_decor(r2, rooms, blocks, rng)
+	var n_corr := 0
+	for c2: Dictionary in corr:
+		var cid := "c%d" % n_corr
+		n_corr += 1
+		var pv: Array = []
+		for q: Vector2 in (c2["pts"] as PackedVector2Array):
+			pv.append(_v(q))
+		areas.append({"shape": "path", "pts": pv, "w": snappedf(float(c2["w"]), 0.1), "look": look, "id": cid})
+		# 통로는 더 깊은 쪽 방(주 경로 뒤쪽, 곁방)의 구역에 넣는다
+		var ia := int(c2["a"])
+		var ib := int(c2["b"])
+		var rb := rooms[ib] as Room
+		var deeper := ib if (rb.main_index > (rooms[ia] as Room).main_index or rb.role == "branch") else ia
+		(zone_areas[deeper] as Array).append(cid)
 	# 표식·랜드마크·구역
 	var rest := _find(rooms, "rest")
 	var boss := _find(rooms, "boss")
@@ -355,8 +408,99 @@ const EXTENT := {
 
 static func _extent(r: Room, dir: Vector2) -> float:
 	var f: Array = EXTENT.get(r.shape, [1.0, 1.0])
-	var t := absf(sin(2.0 * dir.angle()))
+	var t := absf(sin(2.0 * (dir.angle() - r.rot)))
 	return r.r * lerpf(float(f[0]), float(f[1]), t)
+
+
+## 통로 꺾임점들. curve = 가운데를 옆으로 bend×2.5m, jog = 한쪽으로 bend 방향 5~7m 비껴 나란히 갔다가 돌아옴(ㄹ자),
+## line = 곧게(다른 방·통로에 닿을 때 되돌리는 모양).
+static func _corridor_pts(a: Room, b: Room, c: Dictionary) -> PackedVector2Array:
+	var ab := b.center - a.center
+	var u := ab.normalized()
+	var v := u.orthogonal()
+	var L := ab.length()
+	var bend := float(c["bend"])
+	match str(c["style"]):
+		"jog":
+			var sd := (5.0 + 2.0 * absf(bend)) * (1.0 if bend >= 0.0 else -1.0)
+			return PackedVector2Array([a.center, a.center + u * L * 0.3, a.center + u * L * 0.46 + v * sd,
+				a.center + u * L * 0.7 + v * sd, b.center])
+		"line":
+			return PackedVector2Array([a.center, b.center])
+	return PackedVector2Array([a.center, (a.center + b.center) * 0.5 + v * bend * 2.5, b.center])
+
+
+## 통로 맞추기: ① 남의 통로에 닿는 ㄹ자·굽은 길은 곧게 되돌린다(뜻밖의 갈림길·지름길 방지)
+## ② 남의 방 옆을 지나는 통로는 그 방을 줄이고, 그래도 닿으면 곧게 되돌린다.
+static func _fit_corridors(rooms: Array, corr: Array, gap: float) -> void:
+	for _pass in 3:
+		var changed := false
+		for i in corr.size():
+			var ci: Dictionary = corr[i]
+			for j in corr.size():
+				if j == i or str(ci["style"]) == "line":
+					continue
+				var cj: Dictionary = corr[j]
+				if _corr_dist(rooms, ci, cj) < (float(ci["w"]) + float(cj["w"])) * 0.5 + 2.0:
+					ci["style"] = "line"
+					ci["pts"] = _corridor_pts(rooms[int(ci["a"])], rooms[int(ci["b"])], ci)
+					changed = true
+					break
+		for ci: Dictionary in corr:
+			var pts: PackedVector2Array = ci["pts"]
+			for k in rooms.size():
+				if k == int(ci["a"]) or k == int(ci["b"]):
+					continue
+				var rk := rooms[k] as Room
+				var near := _closest_on(pts, rk.center)
+				var room := rk.center.distance_to(near) - float(ci["w"]) * 0.5 - gap
+				var ext := _extent(rk, near - rk.center)
+				if ext <= room:
+					continue
+				if room > ext * 0.6 and not rk.role in ["boss", "rest", "entry"]:
+					rk.r *= room / ext
+				elif str(ci["style"]) != "line":
+					ci["style"] = "line"
+					ci["pts"] = _corridor_pts(rooms[int(ci["a"])], rooms[int(ci["b"])], ci)
+				else:
+					rk.r *= maxf(room / ext, 0.5)
+				changed = true
+		if not changed:
+			return
+
+
+## 두 통로 사이 가장 가까운 거리 — 같은 방에서 나가는 두 통로는 그 방 안(반지름 + 2m) 부분을 빼고 잰다.
+static func _corr_dist(rooms: Array, ci: Dictionary, cj: Dictionary) -> float:
+	var pi: PackedVector2Array = ci["pts"]
+	var pj: PackedVector2Array = cj["pts"]
+	var ends: Array[Room] = [rooms[int(ci["a"])], rooms[int(ci["b"])], rooms[int(cj["a"])], rooms[int(cj["b"])]]
+	var best := INF
+	for q in pi.size() - 1:
+		var seg := pi[q + 1] - pi[q]
+		var n := maxi(int(seg.length() / 1.0), 1)
+		for t in n + 1:
+			var p := pi[q] + seg * (float(t) / float(n))
+			var inside := false
+			for r: Room in ends:
+				if p.distance_to(r.center) < r.r + 2.0:
+					inside = true
+					break
+			if inside:
+				continue
+			best = minf(best, p.distance_to(_closest_on(pj, p)))
+	return best
+
+
+static func _closest_on(pts: PackedVector2Array, p: Vector2) -> Vector2:
+	var best := pts[0]
+	var bd := INF
+	for q in pts.size() - 1:
+		var c := Geometry2D.get_closest_point_to_segment(p, pts[q], pts[q + 1])
+		var d := c.distance_squared_to(p)
+		if d < bd:
+			bd = d
+			best = c
+	return best
 
 
 static func _shrink_to_fit(rooms: Array, gap: float) -> void:
@@ -427,24 +571,25 @@ static func _room_areas(r: Room, look: String, areas: Array, blocks: Array, rng:
 	var c := r.center
 	var R := r.r
 	var parts: Array = []
+	var rt := r.rot
 	match r.shape:
 		"circle":
 			parts.append({"shape": "circle", "c": _v(c), "r": snappedf(R, 0.01)})
 		"rounded":
 			var ax := R * rng.randf_range(0.95, 1.05)
 			var ay := R * rng.randf_range(0.8, 1.0)
-			parts.append(_poly(_rounded_rect(c, ax, ay, minf(ax, ay) * 0.45)))
+			parts.append(_poly(_turn(_rounded_rect(c, ax, ay, minf(ax, ay) * 0.45), c, rt)))
 		"octagon":
-			parts.append(_poly(_octagon(c, R)))
+			parts.append(_poly(_turn(_octagon(c, R), c, rt)))
 		"cross":
-			parts.append(_poly(_rounded_rect(c, R, R * 0.5, R * 0.3)))
-			parts.append(_poly(_rounded_rect(c, R * 0.5, R, R * 0.3)))
+			parts.append(_poly(_turn(_rounded_rect(c, R, R * 0.5, R * 0.3), c, rt)))
+			parts.append(_poly(_turn(_rounded_rect(c, R * 0.5, R, R * 0.3), c, rt)))
 		"ell":
 			# ㄱ자: 두 막대가 가운데에서 겹친다(통로가 가운데로 들어오므로 가운데는 늘 걷는 곳)
 			var sx := -1.0 if rng.randf() < 0.5 else 1.0
 			var sy := -1.0 if rng.randf() < 0.5 else 1.0
-			parts.append(_poly(_rounded_rect(c + Vector2(0, sy * R * 0.35), R, R * 0.6, R * 0.35)))
-			parts.append(_poly(_rounded_rect(c + Vector2(sx * R * 0.35, 0), R * 0.6, R, R * 0.35)))
+			parts.append(_poly(_turn(_rounded_rect(c + Vector2(0, sy * R * 0.35), R, R * 0.6, R * 0.35), c, rt)))
+			parts.append(_poly(_turn(_rounded_rect(c + Vector2(sx * R * 0.35, 0), R * 0.6, R, R * 0.35), c, rt)))
 		"ring":
 			parts.append({"shape": "circle", "c": _v(c), "r": snappedf(R, 0.01)})
 			blocks.append({"shape": "circle", "c": _v(c), "r": snappedf(R * 0.3, 0.01), "look": "pillar", "h": 6})
@@ -456,6 +601,16 @@ static func _room_areas(r: Room, look: String, areas: Array, blocks: Array, rng:
 		p["id"] = "%s_%d" % [r.id, k]
 		areas.append(p)
 		ids.append(p["id"])
+
+
+## 점들을 c 둘레로 a만큼 돌린다(방 모양 돌리기).
+static func _turn(pts: PackedVector2Array, c: Vector2, a: float) -> PackedVector2Array:
+	if a == 0.0:
+		return pts
+	var out := PackedVector2Array()
+	for p in pts:
+		out.append(c + (p - c).rotated(a))
+	return out
 
 
 static func _poly(pts: PackedVector2Array) -> Dictionary:
@@ -498,11 +653,19 @@ static func _blob(c: Vector2, R: float, rng: RandomNumberGenerator) -> PackedVec
 	return pts
 
 
-## 꾸밈(막힌 것): 통로는 방 가운데로 축을 따라 들어오므로 대각선 자리에만 둔다.
-static func _room_decor(r: Room, blocks: Array, rng: RandomNumberGenerator) -> void:
+## 꾸밈(막힌 것): 방 모양의 모서리 쪽(돌린 방은 돌린 만큼) 네 자리에 두되, 통로가 들어오는 쪽(약 37° 안)은 비운다.
+static func _room_decor(r: Room, rooms: Array, blocks: Array, rng: RandomNumberGenerator) -> void:
 	var c := r.center
 	var R := r.r
-	var diag: Array[Vector2] = [Vector2(1, 1), Vector2(1, -1), Vector2(-1, 1), Vector2(-1, -1)]
+	var diag: Array[Vector2] = []
+	for d0: Vector2 in [Vector2(1, 1), Vector2(1, -1), Vector2(-1, 1), Vector2(-1, -1)]:
+		var d1 := d0.rotated(r.rot)
+		var free := true
+		for k: int in r.links:
+			if ((rooms[k] as Room).center - c).normalized().dot(d1.normalized()) > 0.8:
+				free = false
+		if free:
+			diag.append(d1)
 	match r.role:
 		"hall":
 			for d in diag:
@@ -529,8 +692,8 @@ static func _room_decor(r: Room, blocks: Array, rng: RandomNumberGenerator) -> v
 						if rng.randf() < 0.7:
 							blocks.append({"shape": "circle", "c": _v(c + d * R * rng.randf_range(0.4, 0.55)), "r": rng.randf_range(1.0, 1.6), "look": "bones", "h": 1.2})
 		"branch":
-			if rng.randf() < 0.6:
-				var d3 := diag[rng.randi_range(0, 3)]
+			if rng.randf() < 0.6 and not diag.is_empty():
+				var d3 := diag[rng.randi_range(0, diag.size() - 1)]
 				blocks.append({"shape": "circle", "c": _v(c + d3 * R * 0.45), "r": 1.0, "look": "bones", "h": 1.0})
 
 ## 점 p가 방 rid의 걷는 모양(다각형·원) 안인가 — 계단처럼 큰 것을 벽 밖으로 삐져나가지 않게 놓을 때.
@@ -541,25 +704,33 @@ static func _place_lamp(rooms: Array, areas: Array, markers: Array, props: Array
 	for r: Room in rooms:
 		last = maxi(last, r.main_index)
 	var want := int(float(last) * 0.5)
-	var best: Room = null
+	# 가운데쯤 방부터 차례로: 통로가 가장 덜 나 있는 쪽(축·대각선 8방향) 가장자리에 놓을 자리가 있는 첫 방
+	var cands: Array[Room] = []
 	for r: Room in rooms:
 		if r.role in ["room", "hall"] and r.main_index > 0:
-			if best == null or absi(r.main_index - want) < absi(best.main_index - want):
-				best = r
-	if best == null:
-		return
+			cands.append(r)
+	cands.sort_custom(func(x: Room, y: Room) -> bool:
+		return absi(x.main_index - want) < absi(y.main_index - want) or \
+			(absi(x.main_index - want) == absi(y.main_index - want) and x.main_index < y.main_index))
 	var pick := Vector2.INF
-	var pick_score := 9.0
-	for d: Vector2 in [Vector2(-1, 0), Vector2(0, -1), Vector2(1, 0), Vector2(0, 1)]:
-		var score := -1.0
-		for k: int in best.links:
-			score = maxf(score, ((rooms[k] as Room).center - best.center).normalized().dot(d))
-		var p := best.center + d * best.r * 0.55
-		if not _in_room(areas, best.id, p) or not _in_room(areas, best.id, p + d * 1.5):
-			continue
-		if score < pick_score - 0.05:
-			pick_score = score
-			pick = p
+	for best in cands:
+		var pick_score := 9.0
+		for d0: Vector2 in [Vector2(-1, 0), Vector2(0, -1), Vector2(1, 0), Vector2(0, 1),
+				Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+			var d := d0.normalized()
+			var score := -1.0
+			for k: int in best.links:
+				score = maxf(score, ((rooms[k] as Room).center - best.center).normalized().dot(d))
+			if score > 0.8:
+				continue
+			var p := best.center + d * best.r * 0.55
+			if not _in_room(areas, best.id, p) or not _in_room(areas, best.id, p + d * 1.5):
+				continue
+			if score < pick_score - 0.05:
+				pick_score = score
+				pick = p
+		if pick != Vector2.INF:
+			break
 	if pick == Vector2.INF:
 		return
 	markers.append({"id": "lamp_mid", "type": "lamp", "at": _v(pick), "r": 2.8, "name": "묘역 중턱"})
