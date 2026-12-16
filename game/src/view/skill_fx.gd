@@ -112,6 +112,7 @@ var _wave_left := PackedFloat32Array()
 var _wave_t := PackedFloat32Array()
 var _wave_next := 0
 var _rng := RandomNumberGenerator.new()
+var _impact: GroundImpact    ## 땅 충격 묶음(g1.3.56 이펙트 기준 — 패인 땅·식는 균열·솟는 돌판·흙먼지 플립북·충격파 일렁임)
 
 
 ## 칼 궤적 띠 하나: 칼밑·칼끝 위치를 쌓아 두고, Catmull-Rom으로 촘촘히 이어 그린다.
@@ -310,6 +311,8 @@ func setup(w: World, pv: ActorView, combat_fx: CombatFx) -> void:
 	fx = combat_fx
 	_rng.seed = 7
 	_trail = Trail.new(self, TRAIL_SHADER)
+	_impact = GroundImpact.new()
+	add_child(_impact)
 	# 돌 조각
 	_deb = MultiMesh.new()
 	_deb.transform_format = MultiMesh.TRANSFORM_3D
@@ -319,10 +322,12 @@ func setup(w: World, pv: ActorView, combat_fx: CombatFx) -> void:
 	_deb.instance_count = N_DEBRIS
 	var dmat := ShaderMaterial.new()
 	dmat.shader = DEBRIS_SHADER
+	dmat.set_shader_parameter(&"rock_tex", preload("res://assets/textures/ground_trail_diff.jpg"))
 	_deb_mmi = MultiMeshInstance3D.new()
 	_deb_mmi.multimesh = _deb
 	_deb_mmi.material_override = dmat
 	_deb_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_deb_mmi.layers = CharacterModel.ACTOR_LAYER   # 바닥 자국이 튀는 돌에 묻지 않게(g1.3.56)
 	_deb_mmi.custom_aabb = AABB(Vector3(-4000, -50, -4000), Vector3(8000, 200, 8000))
 	add_child(_deb_mmi)
 	for a: PackedVector3Array in [_deb_p, _deb_v, _deb_ax, _deb_sz]:
@@ -462,6 +467,7 @@ func warm_nodes() -> Array[Node]:
 		out.append(pr.mmi)
 	_deb.set_instance_transform(0, Transform3D(Basis().scaled(Vector3.ONE * 0.3), at + Vector3(0, 0.3, 0)))
 	out.append(_deb_mmi)
+	out.append_array(_impact.warm_show(at))
 	return out
 
 
@@ -484,6 +490,7 @@ func hide_warm() -> void:
 		pr.mm.set_instance_transform(0, Transform3D(Basis().scaled(Vector3.ZERO), Vector3.ZERO))
 		pr.mm.set_instance_color(0, Color(0, 0, 0, 0))
 	_deb.set_instance_transform(0, Transform3D(Basis().scaled(Vector3.ZERO), Vector3.ZERO))
+	_impact.clear_all()
 
 
 func take_shake() -> float:
@@ -512,6 +519,7 @@ func clear_all() -> void:
 		pr.tick(0.0)
 	_rune_decal = -1
 	_blast_decal = -1
+	_impact.clear_all()
 
 
 # ------------------------------------------------------------------ 매 프레임
@@ -532,6 +540,8 @@ func render(alpha: float) -> void:
 	_tick_decals(dt)
 	_tick_lights(dt)
 	_tick_waves(dt)
+	_impact.quality = quality
+	_impact.tick(dt)
 
 
 func _blade_points(m: CharacterModel) -> Array[Vector3]:
@@ -890,17 +900,24 @@ func on_skill_strike(e: Dictionary) -> void:
 					0.16, 0.05, _rng.randf_range(0.4, 0.7), AMBER, -9.0, 0.6, d / length * 0.2, _rng)
 			_flash(at + fwd * length * 0.45 + Vector3(0, 1.2, 0), AMBER, 3.2, 10.0, 0.45, 0.08)
 			shake_req = maxf(shake_req, 0.34 if hit else 0.22)
-		&"skill_r":   # 도약 내려찍기: 떨어진 자리에 움푹 패인 갈라짐 + 사방으로 돌·먼지
+		&"skill_r":   # 도약 내려찍기(g1.3.56 시범 — 이펙트 기준의 '땅 충격' 묶음): 패인 땅·식는 균열·솟는 돌판·흙먼지·충격파 일렁임
+			# 옛 g1.3.53: 빛나는 선 그림 한 장 + 밝은 고리 두 겹 → "이미지로만 대충 만들어 붙인 것 같다"(성훈 님 12-16 18:00)
 			var r := float(p.get("radius", 3.6))
-			_decal(TEX_RADIAL, at, dir, r * 2.3, r * 2.3, 0.25, 0.9, 2.4, 0.0, 0.0, AMBER)
-			fx.shock(at, r, 0.36, AMBER)
-			fx.shock(at, r * 0.62, 0.3, Color(1.0, 0.8, 0.5), 0.05)
-			fx.spark(at + Vector3(0, 0.5, 0), dir, true)
-			fx.spark(at + Vector3(0, 0.5, 0), -dir, true)
-			_debris_burst(at, 22, Vector3.ZERO, 0.0, 3.5, 8.5, 4.0, 8.0, 0.06, 0.16, 0.9, 0.7)
-			_dust_ring(at, 16, 0.8, 6.5, 0.8, 2.4, 0.6)
-			_flash(at + Vector3(0, 1.0, 0), AMBER, 3.4, 9.0, 0.42, 0.06)
-			shake_req = maxf(shake_req, 0.44 if hit else 0.32)
+			_impact.slam(at, dir, r)
+			# 돌 조각: 큰 것 몇 개는 높이·멀리, 잔돌은 많이 낮게(땅을 긁고 굴러감). 가운데 것은 달궈져 있음
+			_debris_burst(at, 10, Vector3.ZERO, 0.0, 4.0, 9.0, 5.0, 9.5, 0.1, 0.2, 0.45, r * 0.25)
+			_debris_burst(at, 26, Vector3.ZERO, 0.0, 5.0, 11.0, 1.5, 4.5, 0.035, 0.07, 0.2, r * 0.35)
+			# 불티: 빠르게 튀고(중력) 짧게 식음 + 느리게 떠오르는 불씨
+			for i in 26:
+				var d := Vector3.RIGHT.rotated(Vector3.UP, _rng.randf() * TAU)
+				_glow.emit(at + d * _rng.randf_range(0.2, 1.0) + Vector3(0, 0.25, 0), d * _rng.randf_range(5.0, 11.0) + Vector3(0, _rng.randf_range(3.0, 8.0), 0),
+					0.09, 0.03, _rng.randf_range(0.35, 0.65), Color(1.0, 0.62, 0.24), -16.0, 1.2, 0.0, _rng)
+			for i in 12:
+				var d := Vector3.RIGHT.rotated(Vector3.UP, _rng.randf() * TAU) * _rng.randf_range(0.2, r * 0.5)
+				_glow.emit(at + d + Vector3(0, 0.2, 0), Vector3(d.x * 0.2, _rng.randf_range(0.8, 1.8), d.z * 0.2),
+					0.08, 0.03, _rng.randf_range(1.2, 2.2), AMBER, 0.6, 0.8, _rng.randf_range(0.1, 0.9), _rng)
+			_flash(at + Vector3(0, 1.0, 0), Color(1.0, 0.72, 0.4), 4.2, 11.0, 0.3, 0.05)
+			shake_req = maxf(shake_req, 0.48 if hit else 0.36)
 		&"ult":       # 룬 해방 1박: 금빛 가르기 + 앞에 큰 룬 원(곧 터질 자리)이 그려진다
 			var length := float(p.get("length", 6.5))
 			var half := deg_to_rad(float(p.get("angle", 70.0)) * 0.5)

@@ -1,0 +1,499 @@
+class_name GroundImpact
+extends Node3D
+## 땅을 내려찍는 큰 일격(g1.3.56 이펙트 기준 '땅 충격' 묶음) — 첫 적용: R 도약 내려찍기.
+## 성훈 님 12-16 18:00 지적("이미지로만 대충 만들어 붙인 것 같다")에 대한 답: 그림 한 장 대신 여러 겹의 '진짜 재료'.
+##   ① 충격파 일렁임 — 공기가 휘어 뒤 화면이 바깥으로 밀림(색 없음)
+##   ② 패인 땅 — 높이에서 만든 법선·가림 + 실사 불탄 땅 질감(Forward+는 Decal로 바닥·돌길에 투영, 웹은 빛 받는 판)
+##   ③ 틈 속 열 — 흑체 색 단계로 바깥 가는 틈부터 식고 가운데가 가장 오래 빨갛게 남음 + 식어 가는 불빛
+##   ④ 솟구친 돌판 — 둘레 땅이 판째로 들려 솟았다가(땅속이던 면은 달궈짐) 몇 초 뒤 가라앉음
+##   ⑤ 흙먼지 뭉치 — 3D 부피로 렌더한 64장 플립북. 바닥을 따라 밀려 나가는 고리 + 가운데 달아오른 연기 기둥 + 틈에서 오르는 실연기
+## 돌 조각·불씨·순간 불빛·화면 흔들림은 SkillFx가 함께 낸다. 색은 주인공 쪽 잿불·호박·금빛(#d8344c는 적 전용이라 안 씀).
+
+const ALBEDO: Texture2D = preload("res://assets/fx/crater_albedo.png")
+const NORMAL: Texture2D = preload("res://assets/fx/crater_normal.png")
+const ORM: Texture2D = preload("res://assets/fx/crater_orm.png")
+const HEAT: Texture2D = preload("res://assets/fx/crater_heat.png")
+const SMOKE: Texture2D = preload("res://assets/fx/smoke_puff.png")
+const ROCK_ALB: Texture2D = preload("res://assets/textures/ground_trail_diff.jpg")
+const ROCK_NOR: Texture2D = preload("res://assets/textures/ground_trail_nor.jpg")
+const HEAT_SHADER: Shader = preload("res://src/view/shaders/crater_heat.gdshader")
+const SURF_SHADER: Shader = preload("res://src/view/shaders/crater_surface.gdshader")
+const DISTORT_SHADER: Shader = preload("res://src/view/shaders/shock_distort.gdshader")
+const SLAB_SHADER: Shader = preload("res://src/view/shaders/slab_rock.gdshader")
+const SMOKE_SHADER: Shader = preload("res://src/view/shaders/fx_smoke.gdshader")
+const CHUNKS: PackedScene = preload("res://assets/fx/slab_chunks.glb")   ## 깨진 땅 덩어리 4종(tools/fx/build_slabs.py)
+
+const TEX_M := 8.4            ## 패인 땅 그림 한 변(m) — tools/fx/build_crater.py --meters와 같아야 함
+const N_SLOT := 3
+const N_SLAB := 12            ## 한 번에 솟는 돌판 수
+const N_SMOKE := 72
+const HOLD := 5.5             ## 패인 땅이 그대로 있는 시간
+const GONE := 2.0             ## 사라지는 시간
+const SLAB_UP := 0.09         ## 돌판이 솟는 시간
+const SLAB_STAY := 3.4
+const SLAB_DOWN := 1.0
+const RING_T := 0.26          ## 충격파 일렁임이 다 퍼지는 시간
+const DISTORT_ON := false
+
+var quality := 1
+var _decal_ok := false        ## Forward+·Mobile = Decal, 웹(Compatibility) = 빛 받는 판
+var _rng := RandomNumberGenerator.new()
+
+# 자리(슬롯)마다
+var _surf: Array[Node3D] = []            ## Decal 또는 MeshInstance3D
+var _heat: Array[MeshInstance3D] = []
+var _ring: Array[MeshInstance3D] = []
+var _light: Array[OmniLight3D] = []
+var _slab_mat: Array[ShaderMaterial] = []
+var _age := PackedFloat32Array()
+var _radius := PackedFloat32Array()
+var _scale := PackedFloat32Array()
+var _next := 0
+
+# 돌판(자리마다 N_SLAB)
+var _slabs: Array[MeshInstance3D] = []
+var _slab_final: Array[Transform3D] = []
+var _slab_meshes: Array[ArrayMesh] = []
+
+# 흙먼지
+var _sm: MultiMesh
+var _sm_mi: MultiMeshInstance3D
+var _sp := PackedVector3Array()
+var _sv := PackedVector3Array()
+var _s0 := PackedFloat32Array()
+var _s1 := PackedFloat32Array()
+var _sage := PackedFloat32Array()
+var _slife := PackedFloat32Array()
+var _sdrag := PackedFloat32Array()
+var _slift := PackedFloat32Array()
+var _sglow := PackedFloat32Array()
+var _srot := PackedFloat32Array()
+var _srw := PackedFloat32Array()
+var _sflip := PackedFloat32Array()
+var _swait := PackedFloat32Array()
+var _salpha := PackedFloat32Array()
+var _snext := 0
+
+
+func _ready() -> void:
+	_rng.seed = 41
+	var method := RenderingServer.get_current_rendering_method()
+	_decal_ok = method == "forward_plus" or method == "mobile"
+	var chunks := CHUNKS.instantiate()
+	for c: Node in chunks.find_children("*", "MeshInstance3D", true, false):
+		_slab_meshes.append((c as MeshInstance3D).mesh as ArrayMesh)
+	chunks.free()
+	if _slab_meshes.is_empty():
+		for k in 4:
+			_slab_meshes.append(_slab_mesh(100 + k * 7))
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(TEX_M, TEX_M)
+	var ring := _ring_mesh(0.0, 1.0)
+	for i in N_SLOT:
+		if _decal_ok:
+			var d := Decal.new()
+			d.size = Vector3(TEX_M, 1.6, TEX_M)
+			d.texture_albedo = ALBEDO
+			d.texture_normal = NORMAL
+			d.texture_orm = ORM
+			d.albedo_mix = 0.92
+			d.normal_fade = 0.35       # 옆을 향한 면(벽·통나무 옆면)에는 덜 묻게
+			d.cull_mask = 0xFFFFF & ~CharacterModel.ACTOR_LAYER   # 몸·솟은 돌판·튀는 돌에는 안 묻게
+			d.upper_fade = 0.25
+			d.lower_fade = 0.25
+			d.visible = false
+			add_child(d)
+			_surf.append(d)
+		else:
+			var mi := MeshInstance3D.new()
+			mi.mesh = plane
+			var sm := ShaderMaterial.new()
+			sm.shader = SURF_SHADER
+			sm.set_shader_parameter(&"albedo_tex", ALBEDO)
+			sm.set_shader_parameter(&"normal_tex", NORMAL)
+			sm.set_shader_parameter(&"orm_tex", ORM)
+			mi.material_override = sm
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.visible = false
+			add_child(mi)
+			_surf.append(mi)
+		var hm := MeshInstance3D.new()
+		hm.mesh = plane
+		var hmat := ShaderMaterial.new()
+		hmat.shader = HEAT_SHADER
+		hmat.set_shader_parameter(&"heat_tex", HEAT)
+		# 웹(Compatibility)은 빛 번짐·톤 매핑이 달라 같은 세기면 틈이 새빨간 네온처럼 날아간다(g1.3.56 캡처) → 낮춤
+		hmat.set_shader_parameter(&"energy", 4.0 if _decal_ok else 1.6)
+		hm.material_override = hmat
+		hm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		hm.visible = false
+		add_child(hm)
+		_heat.append(hm)
+		var rm := MeshInstance3D.new()
+		rm.mesh = ring
+		var rmat := ShaderMaterial.new()
+		rmat.shader = DISTORT_SHADER
+		rm.material_override = rmat
+		rm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		rm.visible = false
+		add_child(rm)
+		_ring.append(rm)
+		var l := OmniLight3D.new()
+		l.light_color = Color(1.0, 0.45, 0.14)
+		l.omni_attenuation = 1.6
+		l.shadow_enabled = false
+		l.light_specular = 0.2
+		l.visible = false
+		add_child(l)
+		_light.append(l)
+		var slm := ShaderMaterial.new()
+		slm.shader = SLAB_SHADER
+		slm.set_shader_parameter(&"albedo_tex", ROCK_ALB)
+		slm.set_shader_parameter(&"normal_tex", ROCK_NOR)
+		_slab_mat.append(slm)
+		for j in N_SLAB:
+			var s := MeshInstance3D.new()
+			s.mesh = _slab_meshes[j % _slab_meshes.size()]
+			s.material_override = slm
+			s.layers = CharacterModel.ACTOR_LAYER
+			s.visible = false
+			add_child(s)
+			_slabs.append(s)
+			_slab_final.append(Transform3D())
+	_age.resize(N_SLOT)
+	_radius.resize(N_SLOT)
+	_scale.resize(N_SLOT)
+	_age.fill(-1.0)
+	# 흙먼지 묶음
+	_sm = MultiMesh.new()
+	_sm.transform_format = MultiMesh.TRANSFORM_3D
+	_sm.use_colors = true
+	_sm.use_custom_data = true
+	var q := QuadMesh.new()
+	q.size = Vector2(1, 1)
+	_sm.mesh = q
+	_sm.instance_count = N_SMOKE
+	var smat := ShaderMaterial.new()
+	smat.shader = SMOKE_SHADER
+	smat.set_shader_parameter(&"atlas", SMOKE)
+	_sm_mi = MultiMeshInstance3D.new()
+	_sm_mi.multimesh = _sm
+	_sm_mi.material_override = smat
+	_sm_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_sm_mi.custom_aabb = AABB(Vector3(-4000, -50, -4000), Vector3(8000, 200, 8000))
+	add_child(_sm_mi)
+	for a: PackedVector3Array in [_sp, _sv]:
+		a.resize(N_SMOKE)
+	for a: PackedFloat32Array in [_s0, _s1, _sage, _slife, _sdrag, _slift, _sglow, _srot, _srw, _sflip, _swait, _salpha]:
+		a.resize(N_SMOKE)
+	_slife.fill(0.0)
+	for i in N_SMOKE:
+		_sm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ZERO), Vector3.ZERO))
+
+
+## 셰이더 미리 그리기용: 조각마다 하나씩 at 둘레에 보이게 켜서 돌려준다(불러오는 화면에서 — 끝나면 clear_all()).
+func warm_show(at: Vector3) -> Array[Node]:
+	_surf[0].position = at
+	_surf[0].visible = true
+	_heat[0].position = at + Vector3(0, 0.04, 0)
+	_heat[0].visible = true
+	_ring[0].position = at + Vector3(0, 0.35, 0)
+	_ring[0].visible = true
+	_slabs[0].position = at
+	_slabs[0].visible = true
+	_sm.set_instance_transform(0, Transform3D(Basis(), at + Vector3(0, 1, 0)))
+	_sm.set_instance_color(0, Color(1, 1, 1, 0.5))
+	var out: Array[Node] = [_surf[0], _heat[0], _ring[0], _slabs[0], _sm_mi]
+	return out
+
+
+func clear_all() -> void:
+	for i in N_SLOT:
+		_age[i] = -1.0
+		_surf[i].visible = false
+		_heat[i].visible = false
+		_ring[i].visible = false
+		_light[i].visible = false
+	for s in _slabs:
+		s.visible = false
+	_slife.fill(0.0)
+	for i in N_SMOKE:
+		_sm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ZERO), Vector3.ZERO))
+
+
+## 내려찍음. at = 땅 위 자리, dir = 바라보는 방향, radius = 판정 반지름(m).
+func slam(at: Vector3, dir: Vector2, radius: float) -> void:
+	var i := _next
+	_next = (_next + 1) % N_SLOT
+	var k := radius / 3.6                   # 그림은 R 3.6m 기준으로 구웠다
+	_age[i] = 0.0
+	_radius[i] = radius
+	_scale[i] = k
+	var yaw := _rng.randf() * TAU            # 매번 다른 틈 모양처럼 보이게 돌림
+	var surf := _surf[i]
+	surf.position = Vector3(at.x, 0.0, at.z)
+	surf.rotation = Vector3(0, yaw, 0)
+	surf.scale = Vector3(k, 1.0, k) * 0.9
+	surf.visible = true
+	if surf is Decal:
+		(surf as Decal).modulate = Color(1, 1, 1, 1)
+	else:
+		surf.position.y = 0.1   # 돌길(포장 돌)보다 위 — 비스듬히 내려다봐서 10cm 뜬 차이는 안 보인다
+		((surf as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter(&"fade", 1.0)
+	var hm := _heat[i]
+	hm.position = Vector3(at.x, 0.12, at.z)   # 돌길 위로(낮으면 포장 돌에 가려 틈 빛이 안 보였다 — g1.3.56 첫 캡처)
+	hm.rotation = surf.rotation
+	hm.scale = Vector3(k, 1.0, k)
+	hm.visible = true
+	var hmat := hm.material_override as ShaderMaterial
+	hmat.set_shader_parameter(&"age", 0.0)
+	hmat.set_shader_parameter(&"fade", 1.0)
+	var rm := _ring[i]
+	rm.position = Vector3(at.x, 0.35, at.z)
+	rm.scale = Vector3.ONE * 0.2
+	# g1.3.56 시범 캡처(Forward+): 일렁임 띠가 둘레보다 밝은 원판으로 보였다(화면 복사 색 차이) → 원인 잡을 때까지 끔
+	rm.visible = DISTORT_ON
+	var l := _light[i]
+	l.position = at + Vector3(0, 0.35, 0)   # 틈 가까이 낮게 — 높으면 가운데 선 주인공을 하얗게 비춤
+	l.omni_range = radius * 2.0
+	l.light_energy = 0.0
+	l.visible = quality > 0
+	_place_slabs(i, at, radius)
+	_slab_mat[i].set_shader_parameter(&"heat", 1.0)
+	_emit_smoke(at, radius)
+
+
+func tick(dt: float) -> void:
+	for i in N_SLOT:
+		if _age[i] < 0.0:
+			continue
+		_age[i] += dt
+		var a := _age[i]
+		var r := _radius[i]
+		var k := _scale[i]
+		# 패인 땅: 박히는 순간 살짝 커지며 자리 잡음 → 그대로 → 흐려짐
+		var surf := _surf[i]
+		var grow := 0.9 + 0.1 * (1.0 - pow(1.0 - clampf(a / 0.07, 0.0, 1.0), 3.0))
+		surf.scale = Vector3(k * grow, 1.0, k * grow)
+		var fade := 1.0 - clampf((a - HOLD) / GONE, 0.0, 1.0)
+		if surf is Decal:
+			(surf as Decal).modulate = Color(1, 1, 1, fade)
+		else:
+			((surf as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter(&"fade", fade)
+		var hmat := _heat[i].material_override as ShaderMaterial
+		hmat.set_shader_parameter(&"age", a)
+		hmat.set_shader_parameter(&"fade", fade)
+		# 충격파 일렁임
+		var rm := _ring[i]
+		if a < RING_T:
+			var u := a / RING_T
+			var rr := lerpf(0.4, r * 1.35, 1.0 - pow(1.0 - u, 2.4))
+			rm.scale = Vector3(rr, 1.0, rr)
+			var rmat := rm.material_override as ShaderMaterial
+			rmat.set_shader_parameter(&"strength", 0.03 * (1.0 - u) * (1.0 - u))
+			rmat.set_shader_parameter(&"width", lerpf(0.55, 0.18, u))
+		elif rm.visible:
+			rm.visible = false
+		# 식어 가는 불빛(틈 속 열과 같이)
+		var l := _light[i]
+		if l.visible:
+			var e := 2.4 * exp(-a * 1.1) * smoothstep(0.0, 0.05, a)
+			l.light_energy = e
+			l.light_color = Color(1.0, lerpf(0.62, 0.32, clampf(a / 1.5, 0.0, 1.0)), lerpf(0.3, 0.08, clampf(a / 1.5, 0.0, 1.0)))
+			if a > 4.0:
+				l.visible = false
+		# 돌판
+		_slab_mat[i].set_shader_parameter(&"heat", clampf(1.0 - a / 2.4, 0.0, 1.0))
+		for j in N_SLAB:
+			var s := _slabs[i * N_SLAB + j]
+			if not s.visible:
+				continue
+			var fin := _slab_final[i * N_SLAB + j]
+			var off := 0.0
+			var delay := float(j % 3) * 0.015
+			var ua := a - delay
+			if ua < SLAB_UP:
+				var u := clampf(ua / SLAB_UP, 0.0, 1.0)
+				# 뒤로 살짝 넘쳤다 자리 잡음(back-out)
+				var c1 := 1.9
+				var e := 1.0 + (c1 + 1.0) * pow(u - 1.0, 3.0) + c1 * pow(u - 1.0, 2.0)
+				off = lerpf(-0.9, 0.0, e)
+			elif ua > SLAB_STAY:
+				var u := clampf((ua - SLAB_STAY) / SLAB_DOWN, 0.0, 1.0)
+				off = -0.95 * u * u
+				if u >= 1.0:
+					s.visible = false
+			s.transform = Transform3D(fin.basis, fin.origin + Vector3(0, off, 0))
+		if a > HOLD + GONE:
+			_age[i] = -1.0
+			surf.visible = false
+			_heat[i].visible = false
+			rm.visible = false
+			l.visible = false
+	_tick_smoke(dt)
+
+
+# ------------------------------------------------------------------ 돌판
+func _place_slabs(i: int, at: Vector3, radius: float) -> void:
+	var n := N_SLAB if quality > 0 else N_SLAB / 2
+	var off := _rng.randf() * TAU
+	for j in N_SLAB:
+		var s := _slabs[i * N_SLAB + j]
+		if j >= n:
+			s.visible = false
+			continue
+		var a := off + TAU * (float(j) + _rng.randf_range(-0.3, 0.3)) / float(n)
+		var outv := Vector3(cos(a), 0, sin(a))
+		var tang := Vector3(-sin(a), 0, cos(a))
+		var dist := radius * _rng.randf_range(0.3, 0.72)
+		var b := Basis(tang, Vector3.UP, outv)
+		b = b * Basis(Vector3.RIGHT, -deg_to_rad(_rng.randf_range(16.0, 42.0)))
+		b = b * Basis(Vector3.BACK, deg_to_rad(_rng.randf_range(-12.0, 12.0)))
+		var sc := (_rng.randf_range(0.75, 1.05) if j % 3 == 0 else _rng.randf_range(0.45, 0.75)) * clampf(radius / 3.6, 0.7, 1.4)
+		b = b.scaled(Vector3(sc, sc * _rng.randf_range(0.85, 1.2), sc))
+		var pos := at + outv * dist + Vector3(0, _rng.randf_range(-0.04, 0.1), 0)
+		_slab_final[i * N_SLAB + j] = Transform3D(b, pos)
+		s.transform = Transform3D(b, pos + Vector3(0, -0.9, 0))
+		s.visible = true
+
+
+## 돌판 하나: 길쭉한 볼록 다각형(위 = 원래 땅 겉, y 0)을 두께만큼 아래로 민 덩어리. 면마다 평평한 그늘(깨진 돌).
+## 위 겉면은 조금 울퉁불퉁, 아래는 더 들쭉날쭉(땅속에서 뜯겨 나온 쪽).
+static func _slab_mesh(seed: int) -> ArrayMesh:
+	var r := RandomNumberGenerator.new()
+	r.seed = seed
+	var n := r.randi_range(6, 8)
+	var top: Array[Vector3] = []
+	var bot: Array[Vector3] = []
+	var thick := r.randf_range(0.24, 0.34)
+	for i in n:
+		var a := TAU * (float(i) + r.randf_range(-0.28, 0.28)) / float(n)
+		var rad := r.randf_range(0.72, 1.0)
+		var p := Vector2(cos(a) * rad * 0.7, sin(a) * rad * 0.42)
+		top.append(Vector3(p.x, r.randf_range(-0.025, 0.02), p.y))
+		var shrink := r.randf_range(0.7, 0.92)
+		bot.append(Vector3(p.x * shrink, -thick * r.randf_range(0.75, 1.25), p.y * shrink))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var ct := Vector3(0, 0.01, 0)
+	var cb := Vector3(0, -thick * 1.1, 0)
+	for i in n:
+		var j := (i + 1) % n
+		_tri(st, ct, top[j], top[i])        # 위(바깥에서 볼 때 시계 반대 → 앞면이 위)
+		_tri(st, cb, bot[i], bot[j])        # 아래
+		_tri(st, top[i], top[j], bot[j])    # 옆
+		_tri(st, top[i], bot[j], bot[i])
+	return st.commit()
+
+
+static func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3) -> void:
+	var nrm := (b - a).cross(c - a).normalized()
+	for p: Vector3 in [a, b, c]:
+		st.set_normal(nrm)
+		st.add_vertex(p)
+
+
+## 고리 판(땅과 나란히): 안 반지름 r0, 바깥 r1. UV.x = 둘레 0→1, UV.y = 안 0 → 바깥 1.
+static func _ring_mesh(r0: float, r1: float) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var segs := 48
+	for s in segs:
+		var u0 := float(s) / segs
+		var u1 := float(s + 1) / segs
+		var a0 := u0 * TAU
+		var a1 := u1 * TAU
+		var p00 := Vector3(cos(a0) * r0, 0, sin(a0) * r0)
+		var p01 := Vector3(cos(a0) * r1, 0, sin(a0) * r1)
+		var p10 := Vector3(cos(a1) * r0, 0, sin(a1) * r0)
+		var p11 := Vector3(cos(a1) * r1, 0, sin(a1) * r1)
+		for v: Array in [[p00, Vector2(u0, 0)], [p01, Vector2(u0, 1)], [p11, Vector2(u1, 1)],
+				[p00, Vector2(u0, 0)], [p11, Vector2(u1, 1)], [p10, Vector2(u1, 0)]]:
+			st.set_uv(v[1])
+			st.add_vertex(v[0])
+	return st.commit()
+
+
+# ------------------------------------------------------------------ 흙먼지
+func _emit_smoke(at: Vector3, radius: float) -> void:
+	var q := 1.0 if quality > 0 else 0.6
+	# 바닥을 따라 밀려 나가는 고리(땅에 부딪힌 공기가 먼지를 쓸어 냄)
+	var n_ring := int(11 * q)
+	var off := _rng.randf() * TAU
+	for j in n_ring:
+		var a := off + TAU * (float(j) + _rng.randf_range(-0.35, 0.35)) / float(n_ring)
+		var d := Vector3(cos(a), 0, sin(a))
+		var sp := radius * _rng.randf_range(2.0, 2.8)
+		_puff(at + d * radius * 0.22 + Vector3(0, 0.35, 0), d * sp + Vector3(0, _rng.randf_range(0.2, 0.9), 0),
+			_rng.randf_range(1.0, 1.4), _rng.randf_range(2.2, 3.0) * radius / 3.6, _rng.randf_range(1.2, 1.8), 3.0, 0.1,
+			_rng.randf_range(1.0, 1.4), 0.0, _rng.randf_range(0.5, 0.7))
+	# 가운데 달아오른 연기 기둥(아래 불빛을 받음)
+	var back := Vector3(-0.7, 0, -0.7)    # 화면 위쪽(카메라 반대) — 가운데 선 주인공을 연기가 덮지 않게
+	for j in int(3 * q):
+		var o := back * _rng.randf_range(0.6, 1.4) + Vector3(_rng.randf_range(-0.5, 0.5), 0, _rng.randf_range(-0.5, 0.5))
+		_puff(at + o + Vector3(0, 0.5, 0), Vector3(o.x * 0.5, _rng.randf_range(1.2, 2.0), o.z * 0.5),
+			_rng.randf_range(1.2, 1.6), _rng.randf_range(2.4, 3.2), _rng.randf_range(2.0, 2.8), 0.9, 0.4,
+			_rng.randf_range(1.2, 1.6), _rng.randf_range(0.04, 0.18), _rng.randf_range(0.38, 0.5))
+	# 식어 가는 틈에서 늦게 오르는 실연기
+	for j in int(6 * q):
+		var a := _rng.randf() * TAU
+		var o := Vector3(cos(a), 0, sin(a)) * radius * _rng.randf_range(0.1, 0.55)
+		_puff(at + o + Vector3(0, 0.3, 0), Vector3(0, _rng.randf_range(0.7, 1.2), 0),
+			_rng.randf_range(0.5, 0.8), _rng.randf_range(1.4, 2.0), _rng.randf_range(2.2, 3.0), 0.5, 0.25,
+			_rng.randf_range(0.8, 1.2), _rng.randf_range(0.5, 1.6), _rng.randf_range(0.25, 0.38))
+
+
+func _puff(at: Vector3, vel: Vector3, size0: float, size1: float, life: float, drag: float, lift: float,
+		glow: float, wait: float, alpha: float) -> void:
+	var i := _snext
+	_snext = (_snext + 1) % N_SMOKE
+	_sp[i] = at
+	_sv[i] = vel
+	_s0[i] = size0
+	_s1[i] = size1
+	_sage[i] = 0.0
+	_slife[i] = life
+	_sdrag[i] = drag
+	_slift[i] = lift
+	_sglow[i] = glow
+	_srot[i] = _rng.randf_range(-0.6, 0.6)
+	_srw[i] = _rng.randf_range(-0.35, 0.35)
+	_sflip[i] = 1.0 if _rng.randf() < 0.5 else -1.0
+	_swait[i] = wait
+	_salpha[i] = alpha
+
+
+func _tick_smoke(dt: float) -> void:
+	var cam := get_viewport().get_camera_3d()
+	var cam_pos := cam.global_position if cam != null else Vector3.ZERO
+	var live: Array[Vector2] = []    # (거리, 번호) — 먼 것부터 그리게 정렬
+	for i in N_SMOKE:
+		if _slife[i] <= 0.0:
+			continue
+		if _swait[i] > 0.0:
+			_swait[i] -= dt
+			continue
+		_sage[i] += dt
+		if _sage[i] >= _slife[i]:
+			_slife[i] = 0.0
+			continue
+		var v := _sv[i] * exp(-_sdrag[i] * dt)
+		v.y += _slift[i] * dt
+		_sv[i] = v
+		_sp[i] += v * dt
+		_srot[i] += _srw[i] * dt
+		live.append(Vector2(-_sp[i].distance_squared_to(cam_pos), float(i)))
+	live.sort()
+	var k := 0
+	for e: Vector2 in live:
+		var i := int(e.y)
+		var f := _sage[i] / _slife[i]
+		var g := 1.0 - pow(1.0 - f, 2.2)
+		var sz := lerpf(_s0[i], _s1[i], g)
+		_sm.set_instance_transform(k, Transform3D(Basis().scaled(Vector3(sz, sz, sz)), _sp[i]))
+		var a := _salpha[i] * smoothstep(0.0, 0.06, f) * (1.0 - smoothstep(0.75, 1.0, f))
+		_sm.set_instance_color(k, Color(0.95, 0.92, 0.88, a))
+		_sm.set_instance_custom_data(k, Color(f, _srot[i], _sglow[i] * pow(maxf(1.0 - f * 1.6, 0.0), 2.0), _sflip[i]))
+		k += 1
+	for i in range(k, N_SMOKE):
+		_sm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ZERO), Vector3.ZERO))

@@ -5,6 +5,7 @@ extends Node3D
 ## 모델 정면은 +Z라서 안쪽에서 90° 돌려 ActorView 규칙(정면 +X)에 맞춘다.
 ## 동작 이름은 tools/assets/sources.py ANIMS의 오른쪽 이름(idle, walk, heavy_a …).
 
+const ACTOR_LAYER := 1 << 1   ## 몸 층(2번, g1.3.56): 바닥 자국(Decal)은 이 층을 칠하지 않는다
 const SCENE: PackedScene = preload("res://assets/characters/hero_m.glb")
 const GHOUL: PackedScene = preload("res://assets/characters/ghoul_m.glb")   ## 룬 감염자 몸(동작 없음 — 주인공 동작 묶음을 같이 씀)
 ## 지상 밤짐승(g1.3.27): Mesh2Motion 여우 뼈대·동작(CC0). 몸 glb + 동작 glb 하나씩(같은 뼈대라 트랙 경로가 같다) →
@@ -144,6 +145,9 @@ func setup(with_sword: bool, body := "hero") -> void:
 		_add_rim()
 		_add_cloak_spring()
 	_add_metal_env(self)
+	# g1.3.56: 몸은 '몸 층'(2번)에만 — 바닥 자국(Decal)이 어깨·머리 윗면에 묻어 하얗게 보였다(도약 내려찍기 시범 캡처)
+	for c: Node in find_children("*", "VisualInstance3D", true, false):
+		(c as VisualInstance3D).layers = ACTOR_LAYER
 	play("gs_idle" if with_sword else ("z_idle" if body == "ghoul" or body == "beast" else "idle"), 0.0)
 
 
