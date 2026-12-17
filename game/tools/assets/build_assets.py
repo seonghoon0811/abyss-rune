@@ -560,6 +560,16 @@ def bake_gltf(path: str, game_name: str, tris: int, tex: int, out_name: str | No
             for name in ("NORMAL", "TEXCOORD_0"):
                 if name in a:
                     attrs[name] = out.accessor(src.accessor(a[name]).astype(np.float32)[used], glb.ARRAY_BUFFER)
+            if "COLOR_0" in a:
+                # g1.3.79: 꼭짓점 색(가림 × 부품 색 차이, weather.py) — 선형 값을 8비트로(게임 셰이더가 ALBEDO에 곱함)
+                ca = j["accessors"][a["COLOR_0"]]
+                col = src.accessor(a["COLOR_0"]).astype(np.float32)
+                if ca["componentType"] != 5126:
+                    col /= 255.0 if ca["componentType"] == 5121 else 65535.0
+                if col.shape[1] == 3:
+                    col = np.concatenate([col, np.ones((col.shape[0], 1), np.float32)], axis=1)
+                attrs["COLOR_0"] = out.accessor(np.clip(np.round(col[used] * 255.0), 0, 255).astype(np.uint8),
+                                                glb.ARRAY_BUFFER, normalized=True)
             dt = np.uint16 if used.size < 65535 else np.uint32
             prims.append({"attributes": attrs, "indices": out.accessor(remap.astype(dt), glb.ELEMENT_ARRAY_BUFFER),
                           "material": p.get("material", 0), "mode": 4})
@@ -605,9 +615,9 @@ def build_textures(cache: str) -> None:
     total = 0
     # 카메라 거리 24m·1600x900에서 땅 한 장(3~4m)이 화면 약 160px → 512면 화면 점보다 질감 점이 많다.
     # 1024는 내려받기·그래픽 메모리만 4배로 늘리고 눈에 보이는 차이가 없어 512로 둔다.
-    # 가림·거칠기(arm)는 벽 재질(stone_*)만 쓴다(땅 셰이더는 거칠기 고정).
+    # 가림·거칠기(arm)는 벽 재질(stone_*)·결 재질(plank·rough_wood, g1.3.79)만 쓴다(땅 셰이더는 거칠기 고정).
     for name, (repo, folder) in S.TEXTURES.items():
-        kinds = [("diff", 512), ("nor_gl", 512)] + ([("arm", 512)] if name in ("stone_wall", "stone_floor", "road_cobble") else [])
+        kinds = [("diff", 512), ("nor_gl", 512)] + ([("arm", 512)] if name in ("stone_wall", "stone_floor", "road_cobble", "plank", "rough_wood", "stone_block") else [])
         for kind, size in kinds:
             src = os.path.join(cache, repo, folder, "1k", f"{folder}_{kind}_1k.jpg")
             dst = os.path.join(d, f"{name}_{kind.split('_')[0]}.jpg")

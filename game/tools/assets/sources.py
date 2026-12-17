@@ -288,6 +288,8 @@ TEXTURES = {
     "road_cobble": ("polyhaven-textures-stone-2", "mossy_cobblestone"),   # 큰길 포장(길 방향으로 줄 맞춘 돌, g1.2.5)
     "stone_floor": ("polyhaven-textures-stone-2", "monastery_stone_floor"),
     "stone_wall": ("polyhaven-textures-stone-2", "mossy_stone_wall"),
-    "plank": ("polyhaven-textures-wood-2", "old_planks_02"),   # 야영지 판자 지붕·벽(삼면 투영)
+    "plank": ("polyhaven-textures-wood-2", "old_planks_02"),   # 야영지 판자 지붕·벽(g1.3.79부터 모델 UV — 결 방향)
+    "rough_wood": ("polyhaven-textures-wood-3", "rough_wood"),   # 깎은 목재 기둥·들보(g1.3.79, 나무껍질 대신)
+    "stone_block": ("polyhaven-textures-stone-3", "rock_08"),    # 따로 쌓은 돌 하나 = 통돌(g1.3.79, 돌벽 질감은 '돌 안의 돌')
 }
 BARK = ("ambientcg-materials-bark", "Bark001")

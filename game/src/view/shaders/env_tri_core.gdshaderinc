@@ -9,6 +9,7 @@ uniform float sharpness = 4.0;
 uniform float roughness = 0.9;
 uniform float specular = 0.3;
 uniform float saturation = 1.0;
+#include "res://src/view/shaders/env_grime.gdshaderinc"
 
 varying vec3 wpos;
 varying vec3 wnrm;
@@ -16,6 +17,8 @@ varying vec3 wnrm;
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wnrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	g_wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	g_wnrm = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz;
 }
 
 void fragment() {
@@ -31,6 +34,8 @@ void fragment() {
 	vec3 cz = texture(albedo_tex, p.xy).rgb;
 	vec3 col = (cx * w.x + cy * w.y + cz * w.z) * albedo_color.rgb;
 	col = mix(vec3(dot(col, vec3(0.299, 0.587, 0.114))), col, saturation);
+	// g1.3.79: 꼭짓점 색(가림 × 돌 덩이마다 색 차이, tools/assets/weather.py) + 아랫단 때 — 꼭짓점 색 없는 메시는 흰색(1)
+	col *= COLOR.rgb * grime_factor(dot(col, vec3(0.333)) / max(dot(albedo_color.rgb, vec3(0.333)), 0.05));
 	vec3 tx = texture(normal_tex, p.zy).xyz * 2.0 - 1.0;
 	vec3 ty = texture(normal_tex, p.xz).xyz * 2.0 - 1.0;
 	vec3 tz = texture(normal_tex, p.xy).xyz * 2.0 - 1.0;

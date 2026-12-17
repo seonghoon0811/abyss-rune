@@ -14,7 +14,7 @@ uniform float emission_energy = 0.0;
 
 void fragment() {
 	occlude(VERTEX, VIEW_MATRIX, FRAGCOORD.xy);
-	ALBEDO = albedo_color.rgb;
+	ALBEDO = albedo_color.rgb * COLOR.rgb;   // g1.3.79: 꼭짓점 색(가림)
 	ROUGHNESS = roughness;
 	METALLIC = metallic;
 	SPECULAR = specular;

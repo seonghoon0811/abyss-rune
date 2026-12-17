@@ -1094,6 +1094,8 @@ def preview(objs: list, folder: str) -> None:
 
 
 def export(o, out_dir: str) -> None:
+    import weather  # g1.3.79: 결 방향 UV·가림·덩어리 색 차이(꼭짓점 색 Col) — 찰흙처럼 보이던 건물
+    weather.weather(o)
     for ob in bpy.data.objects:
         ob.select_set(ob == o)
     bpy.context.view_layer.objects.active = o
@@ -1102,7 +1104,7 @@ def export(o, out_dir: str) -> None:
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLTF_SEPARATE", use_selection=True,
                               export_animations=False, export_skins=False, export_yup=True,
                               export_image_format="JPEG", export_texture_dir="textures", export_cameras=False,
-                              export_lights=False)
+                              export_lights=False, export_vertex_color="ACTIVE")
     tris = sum(len(p.vertices) - 2 for p in o.data.polygons)
     print(f"조각 {o.name:14s} 삼각형 {tris:6d} · 크기 {tuple(round(v, 1) for v in _size(o))}")
 

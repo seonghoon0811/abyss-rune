@@ -20,11 +20,13 @@ const NOISE_TEX: Texture2D = preload("res://assets/fx/trail_noise.png")   ## 자
 ## tex = assets/textures 질감 이름(없으면 단색), uv = 1m에 질감 몇 장, tint = 곱하는 색, sat = 채도.
 const MATS := {
 	"ruin_stone": {"tex": "stone_wall", "uv": 0.42, "tint": Color(0.66, 0.65, 0.63), "sat": 0.55},
-	"ruin_block": {"tex": "stone_wall", "uv": 0.6, "tint": Color(0.5, 0.49, 0.48), "sat": 0.45},
+	# g1.3.79: 돌 하나 = 통돌 질감(Poly Haven rock_08). 쌓은 돌벽 질감(stone_wall)은 덩이마다 작은 돌·줄눈이 비쳐 '돌 안의 돌' — 베개·찰흙처럼 읽혔다
+	"ruin_block": {"tex": "stone_block", "uv": 0.5, "tint": Color(0.42, 0.41, 0.4), "sat": 0.3},
 	"rubble_stone": {"tex": "stone_floor", "uv": 0.3, "tint": Color(0.62, 0.6, 0.57), "sat": 0.28},   # 줄눈 없는 깨진 돌(g1.3.3)
-	"ruin_dirt": {"tex": "ground_dirt", "uv": 0.31, "tint": Color(0.6, 0.58, 0.55), "sat": 0.38},
-	"ruin_wood": {"tex": "bark", "uv": 0.8, "tint": Color(0.3, 0.27, 0.25), "sat": 0.4},
-	"rune_slab": {"tex": "stone_floor", "uv": 0.5, "tint": Color(0.62, 0.6, 0.57), "sat": 0.3},
+	"ruin_dirt": {"tex": "ground_dirt", "uv": 0.31, "tint": Color(0.6, 0.58, 0.55), "sat": 0.38, "grime": 0.0},
+	# g1.3.79: 깎은 목재(나무껍질 질감은 들보·기둥을 통나무 덩어리로 보이게 했다) — 모델 UV가 결을 따른다(weather.py)
+	"ruin_wood": {"uvtex": "rough_wood", "tint": Color(0.55, 0.48, 0.42), "sat": 0.6},
+	"rune_slab": {"tex": "stone_floor", "uv": 0.5, "tint": Color(0.62, 0.6, 0.57), "sat": 0.3, "grime": 0.0},
 	"rune_glyph": {"color": Color(0.07, 0.065, 0.06)},
 	"rune_crack": {"color": Color(0.02, 0.02, 0.02)},
 	"conduit_groove": {"color": Color(0.06, 0.045, 0.035), "emit": Color(0.95, 0.42, 0.14), "energy": 0.14},   # g1.3.17: 꺼져 가는 룬 홈(희미한 호박빛 — 아트 규칙 "빛나는 혈관 같은 도관", 입구가 가까워짐을 예고). g1.3.33: 돌 수로 바닥의 끊긴 짧은 금, 빛 0.45→0.14(길 위 주황 띠처럼 튀었다)
@@ -40,13 +42,13 @@ const MATS := {
 	"wood_cut": {"tex": "plank", "uv": 0.35, "tint": Color(0.78, 0.62, 0.45), "sat": 0.55},   # g1.3.24: 장작 자른 면(밝은 나이테)
 	# 잿불 야영지(tools/assets/camp_kit.py, g1.2.0)
 	"hide": {"tex": "canvas", "uv": 1.1, "tint": Color(0.55, 0.38, 0.27), "sat": 0.7},
-	"plank": {"tex": "plank", "uv": 0.55, "tint": Color(0.62, 0.55, 0.5), "sat": 0.5},
+	"plank": {"uvtex": "plank", "tint": Color(0.82, 0.72, 0.64), "sat": 0.6},
 	# 지붕(g1.3.44): 판자·가죽·서까래와 같은 모양, 집 안에 들어가면 MapView가 이 재질만 옅게 지운다(지붕 사본)
-	"roof_plank": {"tex": "plank", "uv": 0.55, "tint": Color(0.62, 0.55, 0.5), "sat": 0.5},
-	"roof_wood": {"tex": "bark", "uv": 0.8, "tint": Color(0.3, 0.27, 0.25), "sat": 0.4},
+	"roof_plank": {"uvtex": "plank", "tint": Color(0.82, 0.72, 0.64), "sat": 0.6},
+	"roof_wood": {"uvtex": "rough_wood", "tint": Color(0.55, 0.48, 0.42), "sat": 0.6},
 	"roof_hide": {"tex": "canvas", "uv": 1.1, "tint": Color(0.55, 0.38, 0.27), "sat": 0.7},
 	"water": {"color": Color(0.03, 0.035, 0.04), "rough": 0.12},
-	"flag_stone": {"tex": "stone_road", "uv": 0.22, "tint": Color(0.5, 0.49, 0.47), "sat": 0.3},
+	"flag_stone": {"tex": "stone_road", "uv": 0.22, "tint": Color(0.5, 0.49, 0.47), "sat": 0.3, "grime": 0.0},
 	"grass_dry": {"color": Color(0.43, 0.41, 0.33)},
 	"grass_dead": {"color": Color(0.33, 0.31, 0.27)},
 	# 빛나는 재질(빛은 내지 않고 스스로 밝기만 — 불빛 수를 늘리지 않는다)
@@ -58,8 +60,8 @@ const MATS := {
 	# 묘역 던전(tools/assets/crypt_kit.py, g1.3.2): 밀랍 초 + 촛불 끝(#ffcf7a)
 	"banner_cloth": {"tex": "canvas", "uv": 0.9, "tint": Color(0.3, 0.3, 0.36), "sat": 0.35},   # 옛 왕국 깃발(g1.3.6)
 	# 재로 굳은 시체(tools/assets/ash_kit.py, g1.3.39): 땅보다 희끗한 잿빛 — 어둠 속에서도 사람 모양이 읽히게
-	"ash_body": {"tex": "stone_floor", "uv": 1.3, "tint": Color(0.74, 0.72, 0.69), "sat": 0.08},
-	"ash_pile": {"tex": "ground_dirt", "uv": 0.7, "tint": Color(0.66, 0.65, 0.63), "sat": 0.05},
+	"ash_body": {"tex": "stone_floor", "uv": 1.3, "tint": Color(0.74, 0.72, 0.69), "sat": 0.08, "grime": 0.0},
+	"ash_pile": {"tex": "ground_dirt", "uv": 0.7, "tint": Color(0.66, 0.65, 0.63), "sat": 0.05, "grime": 0.0},
 	"wax": {"color": Color(0.5, 0.46, 0.39), "rough": 0.6, "emit": Color(1.0, 0.62, 0.32), "energy": 0.14},   # g1.3.5: 불빛을 머금은 초(어둠 속에서도 초 모양이 읽히게)
 	# g1.3.78: 모델 속 촛불 모양은 자리 표시만 — 진짜 불은 MapView._build_candles가 그 자리에 촛불 묶음 판으로(굳은 빛 덩이는 숨김)
 	"candle_flame": {"color": Color(0.5, 0.4, 0.24), "emit": Color(1.0, 0.81, 0.48), "energy": 3.0, "hidden": true},
@@ -82,12 +84,12 @@ const MATS := {
 	"roof_alloy": {"color": Color(0.25, 0.245, 0.23), "metal": 0.45, "rough": 0.6},   # 0.44는 고급 그래픽에서 지붕 위 흰 종이처럼 떴음(g1.3.77 캡처)
 	"parchment": {"color": Color(0.36, 0.32, 0.26), "rough": 0.9},
 	# 고리 바닥 판: 바닥에선 새까만 판이 '판 위 그림'처럼 떠 보여(g1.3.77 첫 캡처) 돌 질감 있는 짙은 회색으로 · 바닥 룬 빛은 선돌 홈의 절반
-	"rt_floor": {"tex": "stone_floor", "uv": 0.3, "tint": Color(0.3, 0.3, 0.32), "sat": 0.1},
+	"rt_floor": {"tex": "stone_floor", "uv": 0.3, "tint": Color(0.3, 0.3, 0.32), "sat": 0.1, "grime": 0.0},
 	"rune_floor_glow": {"color": Color(0.12, 0.07, 0.04), "emit": Color(1.0, 0.5, 0.16), "energy": 0.42},
 	"leaf_ash": {"color": Color(0.11, 0.13, 0.1), "rough": 0.9},
 	"alloy_worn": {"color": Color(0.27, 0.265, 0.25), "metal": 0.45, "rough": 0.58},   # 담을 기운 닳은 합금 판(rt_alloy 판은 불빛을 받아 종이처럼 하얬음)
 	"herb_dry": {"color": Color(0.2, 0.18, 0.11), "rough": 0.95},
-	"soil_tilled": {"tex": "ground_dirt", "uv": 0.5, "tint": Color(0.34, 0.27, 0.21), "sat": 0.55},
+	"soil_tilled": {"tex": "ground_dirt", "uv": 0.5, "tint": Color(0.34, 0.27, 0.21), "sat": 0.55, "grime": 0.0},
 }
 
 ## 사진 질감 모델의 채도(잿빛 세계 규칙: 이끼의 주황·노랑 기를 뺀다). 없는 모델은 그대로(상자·통·등불 등 사람이 만든 것).
@@ -253,14 +255,31 @@ func named(mat_name: String) -> Material:
 		if d.has("glow"):
 			shm.set_shader_parameter(&"glow", d["glow"])
 		m = shm
+	elif d.has("uvtex"):
+		# g1.3.79 결 재질: 모델 UV(굽기에서 부품의 긴 축 = 결로 편 것, tools/assets/weather.py) + 색·법선·ARM(가림·거칠기)
+		var um := ShaderMaterial.new()
+		um.shader = UV_SHADER
+		var tn := str(d["uvtex"])
+		um.set_shader_parameter("albedo_tex", _tex(tn, "diff"))
+		um.set_shader_parameter("normal_tex", _tex(tn, "nor"))
+		um.set_shader_parameter("arm_tex", _tex(tn, "arm"))
+		um.set_shader_parameter("arm_mix", 1.0)
+		um.set_shader_parameter("albedo_color", d["tint"])
+		um.set_shader_parameter("saturation", float(d.get("sat", 0.5)))
+		um.set_shader_parameter("normal_depth", float(d.get("normal", 1.0)))
+		um.set_shader_parameter("grime", float(d.get("grime", 1.0)))
+		m = um
 	elif d.has("tex"):
-		m = _tri(str(d["tex"]), float(d["uv"]), d["tint"], float(d.get("sat", 0.5)), false)
+		var tm := _tri(str(d["tex"]), float(d["uv"]), d["tint"], float(d.get("sat", 0.5)), false)
+		tm.set_shader_parameter("grime", float(d.get("grime", 1.0)))   # g1.3.79 아랫단 때(땅에 닿는 세운 면)
+		m = tm
 	else:
 		var sm := StandardMaterial3D.new()
 		sm.albedo_color = d["color"]
 		sm.metallic = float(d.get("metal", 0.0))
 		sm.roughness = float(d.get("rough", 0.95))
 		sm.metallic_specular = 0.3
+		sm.vertex_color_use_as_albedo = true   # g1.3.79: 모델 굽기의 가림(꼭짓점 색) — 꼭짓점 색 없는 메시는 흰색이라 그대로
 		if d.has("emit"):
 			sm.emission_enabled = true
 			sm.emission = d["emit"]
