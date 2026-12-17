@@ -1147,6 +1147,8 @@ def main() -> None:
     makers.update(runetech_kit.makers(sys.modules[__name__]))
     import world_kit  # 지상 확장·여러 지하·작은 심연(g1.3.61)
     makers.update(world_kit.makers(sys.modules[__name__], runetech_kit))
+    import camp_kit2  # 잿불 야영지 2판(g1.3.77): 고대 룬 고리 위 요새 — 같은 이름은 덮어씀
+    makers.update(camp_kit2.makers(sys.modules[__name__], camp_kit, runetech_kit))
     only = [s for s in a.only.split(",") if s] or list(makers)
     made = [makers[k]() for k in only]
     for o in made:

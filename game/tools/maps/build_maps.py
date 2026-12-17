@@ -83,11 +83,22 @@ def along(pts, s, off=0.0):
 # 남쪽(카메라 쪽)은 낮은 담. 한가운데 룬 횃불(바이블 3-2 「잿불」) → 동쪽 문까지 등불 통로.
 CAMP_TORCH = (-14.0, -12.0)
 CAMP_SPAWN = (-9.6, -9.8)
-CAMP_FIRE = (-19.5, -4.5)
+CAMP_FIRE = (-20.6, -4.0)      # g1.3.77: 고대 고리 바깥(반지름 8.5m)으로 — 모닥불 둘레 = 캐릭터 고르는 자리(바이블 3-2)
+CAMP_TENT = (-4.6, -5.6)       # 가면 쓴 행상인의 천막(고리 동남쪽, 큰 문 길 남쪽)
+CAMP_TENT_YAW = 60.0            # 앞이 동남동 = 카메라 쪽(카메라는 지도 +x+y 쪽 45°에서 봄). 고리 가운데를 보게 두면
+                                # 카메라엔 덮개·뒤 천만 보였다 — 쿼터뷰에선 고리 남동쪽 시설은 카메라 쪽으로 연다
+ARCHIVE = ((-26.6, -12.5), 90)
+SMITHY = ((-24.6, -22.2), 40)
+
+
+def local_at(c, yaw, x, z):
+    """모델 좌표(x, 앞 z)를 지도로(rot_rect와 같은 회전: 모델 앞 +z → 지도 (sin yaw, cos yaw))."""
+    a = math.radians(yaw)
+    return (round(c[0] + x * math.cos(a) + z * math.sin(a), 2), round(c[1] - x * math.sin(a) + z * math.cos(a), 2))
 
 
 def camp_blocks():
-    """담(요새 담 = 돌 기초 + 말뚝, 남쪽은 낮은 담)과 건물 발자국. 건물 모양·크기는 camp_kit.py와 맞춘다."""
+    """담(요새 담 = 고대 석재·옛 돌 기초 + 말뚝 + 걷는 판, 남쪽은 낮은 담)과 건물 발자국. 모양·크기는 camp_kit2.py와 맞춘다."""
     return [
         rect((-31.2, -28.2), (-7.0, -27.0), 'fort_wall', h=3.9),                   # 북(북문 서쪽, g1.3.62)
         rect((-1.0, -28.2), (1.6, -27.0), 'fort_wall', h=3.9),                     # 북(북문 동쪽)
@@ -100,15 +111,27 @@ def camp_blocks():
         rect((0.4, -8.9), (1.6, 2.2), 'fort_wall', h=3.9),                          # 동(문 남쪽)
         rect((0.0, -15.15), (1.8, -13.35), 'prop', h=5.0),                          # 문 망루 기초 둘
         rect((0.0, -10.65), (1.8, -8.85), 'prop', h=5.0),
+        # 모서리 망루 둘(g1.3.77: 고대 석재 받침 2.6m 위 통나무 망대). 남동 모서리는 카메라 바로 앞이라 6m 망루가
+        # 행상 천막 자리를 통째로 가림(카메라 쪽 담을 낮게 둔 g1.3.62 규칙과 같은 까닭) → 두지 않음
+        rect((-30.0, -27.0), (-28.2, -25.2), 'prop', h=7.0),
+        rect((-30.0, -0.8), (-28.2, 1.0), 'prop', h=7.0),
     ] + hollow((-13.5, -23.4), (-4.8, 4.8), (-2.6, 2.58), 0, 0.6, (-0.98, 0.98), 4.4) + [      # 숙소(앞 = 남, 들어감)
-    ] + hollow((-26.6, -12.5), (-2.82, 2.82), (-2.42, 2.42), 90, 0.62, (-2.12, -0.05), 3.1) + [  # 기록실(앞 = 동, 들어감)
-        # 집 안 가구(camp_kit와 맞춤): 숙소 탁자·짐 선반, 기록실 책상·두루마리 선반
+    ] + hollow(ARCHIVE[0], (-2.82, 2.82), (-2.42, 2.42), ARCHIVE[1], 0.62, (-2.12, -0.05), 3.1) + [  # 기록실(앞 = 동, 들어감)
+        # 집 안 가구(camp_kit2와 맞춤): 숙소 탁자·짐 선반, 기록실 책상·두루마리 선반
         rot_rect((-13.5, -23.4), (2.5, 3.7), (-0.3, 0.5), 0, h=0.7),
         rot_rect((-13.5, -23.4), (-4.2, -3.7), (-0.45, 1.25), 0, h=1.8),
-        rot_rect((-26.6, -12.5), (0.3, 1.6), (-0.65, 0.3), 90, h=0.9),
-        rot_rect((-26.6, -12.5), (-0.5, 1.7), (-1.8, -1.32), 90, h=1.9),
-        rot_rect((-24.6, -22.2), (-2.7, 2.7), (-2.2, 2.0), 40, h=4.3),             # 대장간(앞 = 남동)
-        rot_rect((-6.5, -2.6), (-3.1, 1.5), (-1.0, 1.0), 8, h=2.2),                # 행상 수레
+        rot_rect(ARCHIVE[0], (0.3, 1.6), (-0.65, 0.3), ARCHIVE[1], h=0.9),
+        rot_rect(ARCHIVE[0], (-0.5, 1.7), (-1.8, -1.32), ARCHIVE[1], h=1.9),
+        rot_rect(ARCHIVE[0], (1.5, 2.6), (2.5, 3.05), ARCHIVE[1], h=1.8),          # 해독 중인 고대 비석
+        rot_rect(ARCHIVE[0], (0.85, 1.55), (3.2, 3.9), ARCHIVE[1], h=1.4),         # 청록 결정 렌즈 삼발이
+        rot_rect((-13.5, -23.4), (-5.1, -4.4), (-1.4, 0.9), 0, h=1.0),            # 숙소 서쪽 벽에 기댄 장작
+        rot_rect((-13.5, -23.4), (4.5, 5.35), (-1.45, -0.55), 0, h=5.0),          # 숙소 굴뚝
+        rot_rect(SMITHY[0], (-2.7, 2.7), (-2.2, 2.0), SMITHY[1], h=4.3),           # 대장간(앞 = 남동)
+        rot_rect(SMITHY[0], (-2.35, -1.55), (1.9, 2.65), SMITHY[1], h=1.0),        # 룬 핵 조각 받침
+        rot_rect((-7.4, -1.6), (-3.1, 1.5), (-1.0, 1.0), 188, h=2.2),              # 행상 수레(천막 뒤, 끌채가 동쪽)
+        rot_rect(CAMP_TENT, (-1.85, 1.85), (-1.3, 0.9), CAMP_TENT_YAW, h=2.5),     # 가면 쓴 행상인의 천막(판매대 앞까지)
+        rot_rect((-1.1, -24.4), (-0.85, 0.85), (-0.55, 0.45), -90, h=1.0),         # 순례자의 제단
+        rect((-27.4, -2.1), (-23.0, 0.7), 'prop', h=0.5),                          # 텃밭
     ]
 
 
@@ -116,16 +139,20 @@ def camp_props():
     tx, ty = CAMP_TORCH
     fx, fy = CAMP_FIRE
     out = [
-        # 잿불 화톳불(룬 횃불, g1.2.1): 땅에 놓인 큰 불 + 둘레 룬 선돌 고리(길·시작 자리 방향은 비움)
-        prop('camp_hearth', CAMP_TORCH, 10, r=1.45, h=1.3, fire=True),
-        prop('camp_lodge', (-13.5, -23.4), 0),
-        prop('archive_hut', (-26.6, -12.5), 90),
-        prop('smithy', (-24.6, -22.2), 40, forge=True),
-        prop('merchant_wagon', (-6.5, -2.6), 8),
-        prop('camp_well', (-7.0, -19.0), 20, r=1.35, h=2.7),
-        prop('weapon_rack', (-20.2, -18.6), 30, r=0.7, h=2.6),
-        # 천막(가죽): 북동 구석 · 모닥불 뒤
-        prop('camp_tent', (-25.8, -3.6), 60, r=2.0, h=2.3),
+        # 고대 룬 고리(g1.3.77, 지름 17m — 걷는 바닥): 땅에 반쯤 묻힌 고대 기관. 가운데 룬 핵 위에 피운 불 = 룬 횃불
+        prop('camp_ring', CAMP_TORCH, 0, sunk=True),
+        prop('camp_hearth', CAMP_TORCH, 10, r=2.05, h=1.3, fire=True, sunk=True),
+        prop('camp_lodge', (-13.5, -23.4), 0, sunk=True),
+        prop('archive_hut', ARCHIVE[0], ARCHIVE[1], sunk=True),
+        prop('smithy', SMITHY[0], SMITHY[1], forge=True, sunk=True),
+        prop('merchant_tent', CAMP_TENT, CAMP_TENT_YAW, sunk=True),
+        prop('merchant_wagon', (-7.4, -1.6), 188),
+        prop('camp_well', (-6.2, -20.4), 20, r=1.35, h=2.7),
+        prop('weapon_rack', (-21.6, -17.6), 30, r=0.7, h=2.6),
+        prop('pilgrim_shrine', (-1.1, -24.4), -90, sunk=True),
+        prop('fort_tower', (-29.1, -26.1), 45, sunk=True),
+        prop('fort_tower', (-29.1, 0.1), 135, sunk=True),
+        prop('sacks', (-1.2, -0.4), 200, r=0.6, h=0.8),
         # 모닥불 + 통나무 의자 셋(남서): 둘러앉은 자리
         prop('fire_pit', CAMP_FIRE, 0, w=1.6, r=0.9, h=0.5, fire=True),
         prop('log_bench', (fx - 1.95, fy - 0.2), 95, r=0.45, h=0.5),
@@ -134,35 +161,38 @@ def camp_props():
         # 등불 통로: 통로 양옆 룬 등불(빛 없이 결정만 밝힘 — 둘레는 횃불·문 횃불 빛이 덮는다)
         prop('rune_lamp', (-5.2, -14.9), 45, r=0.45, h=2.6, lit=True, glow_only=True),
         prop('rune_lamp', (-5.2, -9.1), 45, r=0.45, h=2.6, lit=True, glow_only=True),
-        # 짐: 수레 둘레 · 대장간 옆 · 숙소 문 옆 · 천막 옆
-        prop('crate', (-2.4, -2.2), 20, w=0.9, r=0.5, h=0.9), prop('barrel', (-2.6, -0.6), 0, w=0.7, r=0.4, h=1.0),
+        # 짐: 천막·수레 둘레 · 대장간 옆 · 숙소 문 옆
+        prop('crate', (-2.4, -2.2), 20, w=0.9, r=0.5, h=0.9), prop('barrel', (-3.4, -0.5), 0, w=0.7, r=0.4, h=1.0),
         prop('barrel', (-10.6, -1.4), 0, w=0.7, r=0.4, h=1.0), prop('crate', (-11.2, -0.1), 60, w=0.9, r=0.5, h=0.9),
-        prop('barrel', (-21.4, -25.6), 0, w=0.7, r=0.4, h=1.0), prop('crate', (-28.4, -18.6), 15, w=1.0, r=0.6, h=1.0),
+        prop('barrel', (-22.4, -26.4), 0, w=0.7, r=0.4, h=1.0), prop('crate', (-28.4, -18.6), 15, w=1.0, r=0.6, h=1.0),
         prop('crate', (-28.6, -20.0), 40, w=0.8, r=0.5, h=0.8),
         prop('barrel', (-9.2, -20.6), 0, w=0.7, r=0.4, h=1.0), prop('crate', (-7.6, -26.0), 10, w=0.9, r=0.5, h=0.9),
-        prop('barrel', (-23.4, -1.0), 0, w=0.7, r=0.4, h=1.0),
+        prop('barrel', (-22.4, 0.2), 0, w=0.7, r=0.4, h=1.0),
         prop('lantern', (-22.6, -2.0), 0, w=0.35),
-        # 야영지 살림(g1.3.24, 대조표 G-5): 숙소 앞·모닥불 옆 장작더미(자른 면이 카메라 쪽), 기록실 앞 가죽 말리는 틀, 모닥불 곁 솥 걸이,
-        # 상인 수레 옆·우물 옆 짐 자루, 등불 통로 어귀의 야영지 깃발
-        prop('firewood', (-17.0, -19.5), 40, r=0.8, h=0.8),
-        prop('firewood', (-22.6, -7.4), 30, r=0.8, h=0.8),
-        prop('hide_rack', (-25.7, -8.1), 50, r=0.5, h=2.0),
-        prop('cauldron', (-16.6, -1.2), 30, r=0.7, h=1.5),
-        prop('sacks', (-4.6, -0.2), 20, r=0.6, h=0.8),
-        prop('sacks', (-7.6, -21.9), -40, r=0.6, h=0.8),
-        prop('banner_pole', (-6.8, -16.6), 45, r=0.35, h=3.0),
+        # 살림(g1.3.24 · g1.3.77): 장작더미, 가죽 말리는 틀, 솥 걸이, 짐 자루, 깃발, 대장간 곁 룬 광석, 빨래 줄, 텃밭
+        prop('firewood', (-20.4, -19.8), 40, r=0.8, h=0.8),
+        prop('firewood', (-23.8, -6.4), 30, r=0.8, h=0.8),
+        prop('hide_rack', (-28.6, -8.4), 70, r=0.5, h=2.0),
+        prop('cauldron', (-17.4, -1.4), 30, r=0.7, h=1.5),
+        prop('sacks', (-2.3, -7.9), 20, r=0.6, h=0.8),
+        prop('sacks', (-7.4, -22.6), -40, r=0.6, h=0.8),
+        prop('banner_pole', (-5.8, -16.8), 45, r=0.35, h=3.0),
+        prop('ore_pile', (-20.3, -25.9), 10, r=1.0, h=0.6, pool=[1.8, 100.55]),
+        prop('laundry_line', (-27.0, -5.6), 0),
+        prop('garden_rows', (-25.2, -0.7), 0, sunk=True),
         # 담 구석 잔해
-        prop('rubble_a', (-29.0, -26.2), 30), prop('rubble_a', (-0.6, -26.4), 0), prop('rubble_a', (-29.2, 0.4), 70),
+        prop('rubble_a', (-0.6, -26.4), 0),
     ]
-    for deg, hh in ((-62, 1.5), (-28, 1.15), (75, 1.3), (103, 1.0), (155, 1.45), (201, 1.2), (246, 1.35)):
+    # 룬 선돌(고대 석재 조각을 세운 비석): 고리 바퀴살 사이(22.5° + 45°k), 시작 자리 쪽(337.5°)은 비움
+    for deg in (22.5, 67.5, 112.5, 157.5, 202.5, 247.5, 292.5):
         a = math.radians(deg)
-        px, py = tx + math.cos(a) * 4.15, ty + math.sin(a) * 4.15
-        yaw = math.degrees(math.atan2(-math.cos(a), -math.sin(a)))     # 앞면(룬)이 불을 보게
-        out.append(prop('rune_menhir', (round(px, 2), round(py, 2)), round(yaw, 1), r=0.42, h=hh))
+        px, py = tx + math.cos(a) * 4.15, ty - math.sin(a) * 4.15
+        yaw = math.degrees(math.atan2(-math.cos(a), math.sin(a)))     # 앞면(룬)이 불을 보게
+        out.append(prop('rune_menhir', (round(px, 2), round(py, 2)), round(yaw, 1), r=0.42, h=1.5, sunk=True))
     return out
 
 def npc(body, anim, at, face_to, hold=None, tint=None, phase=0.0, name=None, routine=None, look=None, size=1.0, after=None,
-        lines=None, more=None):
+        lines=None, more=None, wear=None):
     """야영지 사람(g1.3.3): 몸·동작·자리, face_to = 바라보는 지점. 화면만(규칙은 r 0.4로 막힌 자리로만 안다).
     g1.3.40: routine = 바탕 동작 사이사이 돌려 가며 하는 동작들, look = [피부 rgb, 머리카락 rgb] 곱하는 색, size = 키 비율.
     g1.3.75: lines = 곁을 지나가면 머리 위에 하는 말(차례로), more = {구역 id: 그 거점을 되찾은 뒤 먼저 하는 말}."""
@@ -186,6 +216,8 @@ def npc(body, anim, at, face_to, hold=None, tint=None, phase=0.0, name=None, rou
         d['lines'] = lines
     if more:
         d['more'] = more
+    if wear:
+        d['wear'] = wear   # g1.3.77: 'mask' = 가면 쓴 행상인
     return d
 
 
@@ -194,15 +226,24 @@ def camp_npcs():
     대장장이(모루 앞 망치질) · 모닥불 둘레 셋(앉아 이야기 · 땅에 앉아 쉼) · 상인(수레 옆 팔짱) · 문지기(등불) ·
     기록관(기록실 앞) · 무기 걸이 앞에서 무릎 꿇고 손질하는 방랑자."""
     fx, fy = CAMP_FIRE
-    a = math.radians(40)
-    anvil = (-24.6 + 0.55 * math.cos(a) + 0.6 * math.sin(a), -22.2 - 0.55 * math.sin(a) + 0.6 * math.cos(a))
+    a = math.radians(SMITHY[1])
+    anvil = local_at(SMITHY[0], SMITHY[1], 0.55, 0.6)
     smith = (anvil[0] + 0.78 * math.sin(a), anvil[1] + 0.78 * math.cos(a))
+    stele = local_at(ARCHIVE[0], ARCHIVE[1], 2.05, 2.8)
+    sera = (CAMP_TORCH[0] + math.cos(math.radians(35)) * 2.9, CAMP_TORCH[1] + math.sin(math.radians(35)) * 2.9)
     # g1.3.40(성훈 님 「NPC가 다 똑같이 생겼어. 모션도 이상하고」): 아홉 사람 모두 다른 몸(옷 조각·머리·두건·옷 색) +
     # 피부·머리카락 색·키를 조금씩 + 바탕 동작 사이사이 다른 동작(쉬기·끄덕임·두리번·마시기)을 돌려 가며.
     return [
-        npc('npc_m', 'hammer', smith, anvil, hold='hammer', tint=[0.85, 0.8, 0.75], name='대장장이',
-            routine=['tired', 'look_around'], look=[0.86, 0.78, 0.72, 0.55, 0.5, 0.48], size=1.05,
-            lines=['불이 꺼지면 쇠도 식는다. 불부터 지켜.', '룬이 뒤틀린 쇠는 내 망치로도 안 펴져.', '날이 무뎌지면 가져와. 공짜는 아니고.'],
+        # g1.3.77 바이블 5장 NPC 셋: 횃불지기 세라(룬 핵 화톳불 곁) · 대장장이 두르간(서리 거인 혼혈 — 큰 몸) · 가면 쓴 행상인(천막)
+        npc('npc_f2', 'talk', sera, CAMP_TORCH, name='횃불지기 세라', routine=['idle', 'look_around', 'tired'],
+            tint=[0.42, 0.38, 0.44], look=[0.92, 0.86, 0.82, 0.86, 0.84, 0.8], size=0.9,
+            lines=['따뜻하구나. 어둠이 한 뼘 물러났어.', '이 불 밑엔 옛 왕국의 심장이 묻혀 있단다.',
+                   '잿불을 가져와 먹이렴. 원이 한 뼘씩 넓어져.'],
+            more={'z8': ['사슬에서 풀린 이들이 불을 쬐러 왔구나. 잘했다.']}),
+        npc('npc_m', 'hammer', smith, anvil, hold='hammer', tint=[0.85, 0.8, 0.75], name='대장장이 두르간',
+            routine=['tired', 'look_around'], look=[0.8, 0.8, 0.84, 0.62, 0.62, 0.66], size=1.12,
+            lines=['불 닿는 데까진 내 망치도 닿지. 쇠 가져와.', '룬이 뒤틀린 쇠는 내 망치로도 안 펴져.',
+                   '날이 무뎌지면 가져와. 공짜는 아니고.'],
             more={'z9': ['광부가 돌아왔으니 이제 쇳돌 걱정은 덜었군.']}),
         npc('npc_f3', 'sit_talk', (fx - 1.95, fy - 0.2), (fx, fy), phase=0.3, routine=['sit_idle', 'sit_nod'],
             look=[1.0, 0.95, 0.92, 0.62, 0.46, 0.36], size=0.97,
@@ -213,21 +254,24 @@ def camp_npcs():
             lines=['북쪽 숲 결정은 밤에도 빛나. 너무 가까이 가진 마.', '등불을 하나 밝힐 때마다 길이 조금씩 넓어져.']),
         npc('npc_m3', 'sit_ground', (fx - 0.7, fy + 2.0), (fx, fy), look=[1.0, 0.96, 0.92, 0.7, 0.7, 0.72], size=0.98,
             lines=['…다리가 안 움직여. 조금만 쉬자.', '묘소에서 살아 돌아온 건 우리 넷뿐이었어.']),
-        npc('npc_m2', 'fold_arms', (-4.8, -5.4), CAMP_TORCH, name='떠돌이 상인', routine=['look_around', 'talk', 'drink'],
-            look=[0.95, 0.88, 0.8, 0.5, 0.48, 0.47], size=1.02,
-            lines=['물건은 있어. 값은 목숨값이지.', '약탈단 목책 너머로는 수레가 못 가.'],
+        npc('npc_hood', 'idle', local_at(CAMP_TENT, CAMP_TENT_YAW, 0.0, -0.2), local_at(CAMP_TENT, CAMP_TENT_YAW, 0.0, 3.0),
+            name='가면 쓴 행상인', routine=['talk', 'look_around', 'fold_arms'], wear='mask', tint=[0.34, 0.3, 0.36],
+            look=[0.95, 0.88, 0.8, 1.0, 1.0, 1.0], size=1.02,
+            lines=['방울 소리 들었지? 물건이 주인을 고르는 소리야.', '이 병? 저 아래 균열에서 건졌지. 열지는 마.',
+                   '대심연으로 가는 길? 값만 맞으면… 언젠가.'],
             more={'z8': ['목책이 비었다며? 이제 그 길로 수레가 지나가겠군.']}),
         npc('npc_f2', 'lantern', (-1.4, -16.6), (-1.0, -12.0), hold='lantern', name='문지기', look=[0.9, 0.84, 0.78, 1.0, 1.0, 1.0],
             size=1.01, lines=['문 밖은 등불 빛이 닿는 데까지만 사람 땅이야.', '돌아오면 이름부터 대. 얼굴은 믿을 게 못 돼.']),
-        npc('npc_f', 'talk', (-22.8, -10.4), CAMP_TORCH, name='기록관', routine=['idle', 'look_around', 'drink'],
+        npc('npc_f', 'talk', (stele[0] + 1.25, stele[1] + 0.35), stele, name='해독가', routine=['idle', 'look_around', 'drink'],
             look=[1.0, 0.97, 0.95, 0.72, 0.72, 0.74], size=0.95,
-            lines=['태양이 사라진 해의 기록만 통째로 비어 있어.', '지하에서 글귀를 보면 꼭 외워 와 줘.'],
+            lines=['렌즈로 비추면 꺼진 룬도 한 줄씩 깨어나.', '태양이 사라진 해의 기록만 통째로 비어 있어.', '지하에서 글귀를 보면 꼭 외워 와 줘.'],
             more={'z10': ['발굴꾼 말로는 유적 봉인 문 너머가 고대 공방이래.']}),
-        npc('npc_m4', 'kneel_fix', (-19.1, -17.4), (-20.2, -18.6), phase=0.8, routine=['crouch'],
+        npc('npc_m4', 'kneel_fix', (-20.5, -16.4), (-21.6, -17.6), phase=0.8, routine=['crouch'],
             look=[0.8, 0.72, 0.66, 0.45, 0.42, 0.4], size=1.0,
             lines=['칼날에 뒤틀린 룬이 스며들면 버려야 해. 아깝지만.']),
-        # 시작 자리 옆: 화톳불을 바라보며 서성이는 방랑자(첫 화면에 사람이 보이게)
-        npc('npc_f4', 'look_around', (-11.0, -8.4), CAMP_TORCH, phase=2.2, routine=['idle', 'tired', 'drink'],
+        # 행상인 천막 앞에서 물건을 고르는 방랑자(g1.3.77: 시작 자리 옆은 세라가 지킨다)
+        npc('npc_f4', 'look_around', local_at(CAMP_TENT, CAMP_TENT_YAW, 0.5, 1.75), local_at(CAMP_TENT, CAMP_TENT_YAW, 0.2, 0.5),
+            phase=2.2, routine=['idle', 'tired', 'drink'],
             look=[0.96, 0.9, 0.85, 0.6, 0.44, 0.34], size=0.96,
             lines=['어디서 왔어? …아니, 말 안 해도 돼.', '대심연 가장자리까지 갔다 온 사람은 말수가 줄어.']),
         # g1.3.70 거점 해방(디아블로4 거점 → 우리 '잿불 야영지 재정착'): 되찾은 곳에서 풀려난 사람이 야영지로 와 자리를 잡는다.
@@ -238,10 +282,11 @@ def camp_npcs():
         npc('npc_m4', 'sit_ground', (-18.4, -1.9), (fx, fy), phase=1.3, tint=[0.5, 0.48, 0.45],
             look=[0.84, 0.76, 0.7, 0.3, 0.28, 0.27], size=0.97, after='z8',
             lines=['불이 따뜻하다는 걸 잊고 있었어.']),
-        npc('npc_m2', 'fold_arms', (-21.8, -16.4), (-23.29, -21.5), phase=0.5, routine=['look_around', 'tired'], tint=[0.48, 0.46, 0.44],
+        npc('npc_m2', 'fold_arms', (-19.3, -24.6), (-20.3, -25.9), phase=0.5, routine=['look_around', 'tired'], tint=[0.48, 0.46, 0.44],
             look=[0.8, 0.72, 0.66, 0.35, 0.33, 0.32], size=1.04, after='z9', name='풀려난 광부',
             lines=['모르크가 할당량을 두 배로 올렸지. 그 밑이 열렸어.', '광산 밑 균열에선 결정이 자라는 소리가 나.']),
-        npc('npc_hood', 'talk', (-21.3, -11.9), (-22.8, -10.4), phase=1.1, routine=['idle', 'look_around'], tint=[0.62, 0.58, 0.5],
+        npc('npc_hood', 'talk', (stele[0] + 1.6, stele[1] + 1.6), (stele[0] + 1.25, stele[1] + 0.35), phase=1.1,
+            routine=['idle', 'look_around'], tint=[0.62, 0.58, 0.5],
             look=[0.92, 0.86, 0.8, 1.0, 1.0, 1.0], size=0.99, after='z10', name='풀려난 발굴꾼',
             lines=['유적 문에 새긴 회로가 아직 살아 있었어.', '봉인 문 너머 공방엔 파수병이 아직 서 있어.']),
     ]
@@ -599,7 +644,7 @@ def field_01():
         # 룬 횃불 광장 → 등불 통로 → 동쪽 문 → 들판으로 걸어 나간다. 담 밖은 죽은 숲 + 어둠(edge 'camp').
         poly([(-30.6, -24.6), (-27.6, -27.6), (1.0, -27.6), (1.0, 1.6), (-27.8, 1.6), (-30.6, -1.2)], 'yard',
              id='camp_yard', edge='camp'),
-        circle(CAMP_TORCH, 6.6, 'stone', id='camp_plaza', edge='camp'),
+        circle(CAMP_TORCH, 6.6, 'yard', id='camp_plaza', edge='camp'),
         path([(CAMP_TORCH[0] + 5.5, CAMP_TORCH[1]), (4.5, -12)], 4.2, 'road', id='camp_road', edge='camp'),
         # 발길로 다져진 흙길: 광장 → 숙소 문 · 대장간 · 기록실 · 모닥불 · 수레
         path([(-14.0, -17.5), (-13.0, -20.2)], 2.2, 'trail', id='camp_p_lodge', edge='camp'),

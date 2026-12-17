@@ -76,6 +76,17 @@ const MATS := {
 	"crystal_violet": {"shader": "rune_crystal", "energy": 0.9, "body": Color(0.06, 0.025, 0.06), "glow": Color(0.78, 0.42, 0.7)},
 	"rift_glow": {"color": Color(0.2, 0.08, 0.18), "emit": Color(0.72, 0.36, 0.64), "energy": 2.2},
 	"void_black": {"color": Color(0.0, 0.0, 0.0), "rough": 1.0},
+	# 잿불 야영지 2판(tools/assets/camp_kit2.py, g1.3.77): 폐허에서 걷어 온 판돌 기와 · 지붕을 기운 고대 합금 판(집 안에 들면 옅게) · 쪽지·빨래 천
+	"roof_slate": {"tex": "stone_floor", "uv": 0.7, "tint": Color(0.34, 0.33, 0.33), "sat": 0.2},
+	"roof_alloy": {"color": Color(0.25, 0.245, 0.23), "metal": 0.45, "rough": 0.6},   # 0.44는 고급 그래픽에서 지붕 위 흰 종이처럼 떴음(g1.3.77 캡처)
+	"parchment": {"color": Color(0.36, 0.32, 0.26), "rough": 0.9},
+	# 고리 바닥 판: 바닥에선 새까만 판이 '판 위 그림'처럼 떠 보여(g1.3.77 첫 캡처) 돌 질감 있는 짙은 회색으로 · 바닥 룬 빛은 선돌 홈의 절반
+	"rt_floor": {"tex": "stone_floor", "uv": 0.3, "tint": Color(0.3, 0.3, 0.32), "sat": 0.1},
+	"rune_floor_glow": {"color": Color(0.12, 0.07, 0.04), "emit": Color(1.0, 0.5, 0.16), "energy": 0.42},
+	"leaf_ash": {"color": Color(0.11, 0.13, 0.1), "rough": 0.9},
+	"alloy_worn": {"color": Color(0.27, 0.265, 0.25), "metal": 0.45, "rough": 0.58},   # 담을 기운 닳은 합금 판(rt_alloy 판은 불빛을 받아 종이처럼 하얬음)
+	"herb_dry": {"color": Color(0.2, 0.18, 0.11), "rough": 0.95},
+	"soil_tilled": {"tex": "ground_dirt", "uv": 0.5, "tint": Color(0.34, 0.27, 0.21), "sat": 0.55},
 }
 
 ## 사진 질감 모델의 채도(잿빛 세계 규칙: 이끼의 주황·노랑 기를 뺀다). 없는 모델은 그대로(상자·통·등불 등 사람이 만든 것).
@@ -94,7 +105,8 @@ const TALL := ["dead_tree_a", "dead_tree_b", "dead_tree_c", "dead_pine_a", "dead
 	"camp_tent", "camp_well", "weapon_rack", "merchant_wagon",
 	# g1.3.12: 묘역·길가 키 큰 조각도 가림 처리(던전 큰 기둥 뒤에 서면 주인공이 통째로 가려지던 것)
 	"column_stub", "broken_column", "great_pillar", "wall_slump", "crypt_entrance", "banner_pole", "crypt_stair",
-	"rt_shard", "rt_ring_gate"]   # g1.3.59 룬 공학 유적. g1.3.33: 고원 수로 조각은 높이 1m 아래라 가림 목록에서 뺌
+	"rt_shard", "rt_ring_gate",
+	"fort_wall_b", "fort_tower", "merchant_tent", "pilgrim_shrine"]   # g1.3.77 야영지 2판   # g1.3.59 룬 공학 유적. g1.3.33: 고원 수로 조각은 높이 1m 아래라 가림 목록에서 뺌
 
 ## 바닥 모양(look) → 질감 A, 질감 B(섞기), 크기(m), 색 보정, 섞는 양.
 ## 채도(sat)는 잿빛 세계 규칙에 맞춰 낮춘다(g1.1.4): 풀은 마른 회녹, 흙은 회갈, 돌은 회색.
@@ -115,8 +127,9 @@ const GROUND := {
 	"crypt": {"a": "stone_floor", "b": "ground_dirt", "sa": 3.0, "sb": 3.0, "ta": Color(0.8, 0.82, 0.9),
 		"tb": Color(0.55, 0.55, 0.56), "mix": 0.2, "macro": 0.2, "sat": 0.6},
 	# 야영지 마당: 밟아 다진 어두운 흙(사람 발길로 풀이 없음). 빛은 횃불·모닥불이 준다(g1.2.0)
-	"yard": {"a": "ground_dirt", "b": "ground_trail", "sa": 2.8, "sb": 3.4, "ta": Color(0.34, 0.32, 0.3),
-		"tb": Color(0.37, 0.34, 0.31), "mix": 0.45, "macro": 0.38, "sat": 0.4},
+	# g1.3.77: 아트 규칙 5장 야영지 팔레트(#1c1714 · #2a221c · #3a2f26 — 따뜻한 흙갈색)로 — 잿빛 마당이 들판과 구분되지 않았다
+	"yard": {"a": "ground_dirt", "b": "ground_trail", "sa": 2.8, "sb": 3.4, "ta": Color(0.4, 0.34, 0.29),
+		"tb": Color(0.42, 0.35, 0.29), "mix": 0.45, "macro": 0.38, "sat": 0.62},
 	# 세계 넓히기(g1.3.61~62): 빛 결정 숲 = 룬이 스며든 이끼(청록 기운) · 발굴지 = 파헤친 황토 · 광산 = 다진 흙과 자갈 ·
 	# 룬 공방 = 이음매 없는 검은 석재 바닥 · 작은 심연 = 자줏빛이 스민 검은 흙
 	"glowmoss": {"a": "ground_moss", "b": "ground_dirt", "sa": 3.6, "sb": 3.2, "ta": Color(0.36, 0.44, 0.42),

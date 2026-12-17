@@ -704,6 +704,57 @@ func tint_look(skin: Color, hair: Color) -> void:
 			mi.set_surface_override_material(i, m2)
 
 
+## 얼굴 가면(g1.3.77, 바이블 5장 「가면 쓴 행상인」 — 심연 깊은 곳에서 올라온 존재): 머리 뼈에 붙인 뼈빛 타원 가면 +
+## 눈구멍 둘 + 이마에서 내려오는 뒤틀린 룬 한 획(#9a5a86 — 적 공격 적색과 다른 탁한 자주). 몸(뼈대) 기준 위치 MASK_AT.
+const MASK_AT := Vector3(0.0, 0.06, 0.085)
+
+func wear_mask() -> void:
+	var hb := skeleton.find_bone("Head")
+	if hb < 0:
+		return
+	var rest := skeleton.get_bone_global_rest(hb)
+	# 모델 공간(앞 = +Z, 게임 앞 +X로 돌리기 전) → 뼈대 공간. 이 노드 공간은 앞이 +X라 가면이 머리 옆에
+	# 붙었다(g1.3.77 가까이 캡처) → _model에서 뼈대까지 부모 사슬의 local transform만 곱한다.
+	var rel := Transform3D.IDENTITY
+	var n: Node = skeleton
+	while n != null and n != _model:
+		rel = (n as Node3D).transform * rel
+		n = n.get_parent()
+	var to_skel := rel.affine_inverse()
+	var face := Transform3D(to_skel.basis, rest.origin + to_skel.basis * MASK_AT)
+	var att := BoneAttachment3D.new()
+	att.bone_name = "Head"
+	skeleton.add_child(att)
+	var holder := Node3D.new()
+	holder.transform = rest.affine_inverse() * face
+	att.add_child(holder)
+	var bone_mat := StandardMaterial3D.new()
+	bone_mat.albedo_color = Color(0.74, 0.7, 0.62)
+	bone_mat.roughness = 0.55
+	var shell := SphereMesh.new()
+	shell.radius = 0.1
+	shell.height = 0.1
+	shell.is_hemisphere = true
+	shell.radial_segments = 14
+	shell.rings = 5
+	holder.add_child(_part(shell, bone_mat, Transform3D(Basis(Vector3.RIGHT, PI * 0.5).scaled(Vector3(0.78, 1.05, 0.62)), Vector3.ZERO)))   # 이마~턱 21cm · 폭 16cm · 얼굴 앞 2~3cm
+	var dark := StandardMaterial3D.new()
+	dark.albedo_color = Color(0.02, 0.018, 0.02)
+	dark.roughness = 1.0
+	var eye := BoxMesh.new()
+	eye.size = Vector3(0.034, 0.014, 0.02)
+	for sx: float in [-1.0, 1.0]:
+		holder.add_child(_part(eye, dark, Transform3D(Basis(Vector3.BACK, sx * 0.18), Vector3(sx * 0.03, 0.022, 0.058))))
+	var twist := StandardMaterial3D.new()
+	twist.albedo_color = Color(0.6, 0.35, 0.53)
+	twist.emission_enabled = true
+	twist.emission = Color(0.6, 0.35, 0.53)
+	twist.emission_energy_multiplier = 0.6
+	var stroke := BoxMesh.new()
+	stroke.size = Vector3(0.008, 0.07, 0.01)
+	holder.add_child(_part(stroke, twist, Transform3D(Basis(Vector3.RIGHT, -0.55), Vector3(0.0, 0.066, 0.05))))
+
+
 func _part(mesh: Mesh, mat: Material, t: Transform3D) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh

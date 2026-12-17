@@ -1338,7 +1338,9 @@ func _wall_run(b: MapShape, h: float, model: String) -> void:
 		var at := a + dir * (piece * (float(k) + 0.5))
 		var sc := Vector3(piece / bb.size.x * 1.03, h / bb.size.y * _vr.randf_range(0.92, 1.04), 1.0)
 		var xf := Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(sc), Vector3(at.x, -0.05, at.y))
-		_add_batch(model, xf, at, true, occ)
+		# g1.3.77 요새 담 두 가지(고대 석재 덩어리 왼쪽·오른쪽, 매단 등·가죽 / 합금 판·방패)를 섞어 4m마다 같은 칸이 되풀이되지 않게
+		var m := "fort_wall_b" if model == "fort_wall" and _vr.randf() < 0.45 else model
+		_add_batch(m, xf, at, true, occ)
 
 
 # ------------------------------------------------------------------ 큰길·소품
@@ -1606,8 +1608,9 @@ func _build_props() -> void:
 				_pools.append(Vector4(at.x, at.y, 1.5, 0.4))   # 재 껍질 금 사이 꺼져 가는 불씨(불빛 없이 웅덩이만)
 			continue
 		var n := _model_node(model, at, w, -1.0 if w > 0.0 else kit.aabb(model).size.y, yaw, 0.0)
-		if model in RUNETECH_SUNK or model in WORLD_SUNK:
-			n.position.y = 0.0   # 땅속까지 지은 조각(룬 공학 유적): 모델 원점 = 땅(밑면을 땅에 올리면 묻힌 부분이 드러난다)
+		if model in RUNETECH_SUNK or model in WORLD_SUNK or bool(pr.get("sunk", false)):
+			# 땅속까지 지은 조각(룬 공학 유적 · g1.3.77 야영지 2판의 고대 석재 받침·묻힌 룬 핵): 모델 원점 = 땅
+			n.position.y = 0.0
 		add_child(n)
 		if model in SHADOW_PROXY:
 			_shadow_proxy(n, model)
@@ -1644,6 +1647,8 @@ func _npc(pr: Dictionary) -> void:
 	cm.rotation.y = -deg_to_rad(float(pr.get("face", 0.0)))
 	if pr.has("hold"):
 		cm.hold(str(pr["hold"]))
+	if str(pr.get("wear", "")) == "mask":
+		cm.wear_mask()
 	if pr.has("tint") or NPC_CLOTH.has(body):
 		var t: Array = pr.get("tint", NPC_CLOTH.get(body, [1.0, 1.0, 1.0]))
 		cm.tint_cloth(Color(float(t[0]), float(t[1]), float(t[2])))
@@ -1927,6 +1932,8 @@ func _prop_light(model: String, pr: Dictionary, at: Vector2, yaw: float) -> void
 		root.add_child(_embers(Vector3(0, 0.8, 0), 0.5, 36, 3.2))
 		root.add_child(_smoke(Vector3(0, 2.3, 0), 0.5, 7))
 		_light(root, Vector3(0, 1.9, 0), Color(1.0, 0.57, 0.27), 2.2, 13.0, true)
+		# g1.3.77 룬 핵 화톳불: 받침 금빛 회로·갈퀴 조각 둘레에 떠오르는 금빛 티끌(불티와 다른 느린 빛)
+		root.add_child(_motes(Vector3(0, 1.3, 0), 2.3, 9, RUNE_GOLD))
 	elif model == "fire_pit" and bool(pr.get("fire", false)):
 		root.add_child(_pit_bed(float(pr.get("w", 1.6)), 0.0))
 		root.add_child(_flame(Vector3(0, 0.12, 0), 0.42, 1.0))
@@ -1936,6 +1943,48 @@ func _prop_light(model: String, pr: Dictionary, at: Vector2, yaw: float) -> void
 		root.add_child(_flame(Vector3(-1.15, 0.88, -0.95), 0.3, 0.35))
 		root.add_child(_embers(Vector3(-1.15, 1.1, -0.95), 0.18, 8, 1.4))
 		_light(root, Vector3(-1.15, 1.4, -0.2), Color(1.0, 0.45, 0.15), 1.5, 7.0, true)
+		root.add_child(_smoke(Vector3(-1.15, 5.15, -1.0), 0.3, 5))   # g1.3.77 지붕 위로 높인 굴뚝
+		var rs := Basis(Vector3.UP, yaw)
+		var anvil := rs * Vector3(0.55, 0, 0.6)
+		_pools.append(Vector4(at.x + anvil.x, at.y + anvil.z, 2.6, 0.8))   # 모루 둘레 쇳물빛
+		var core_at := rs * Vector3(-1.95, 0, 2.25)
+		_pools.append(Vector4(at.x + core_at.x, at.y + core_at.z, 1.4, 0.75))   # 받침 위 룬 핵 조각
+	elif model == "camp_lodge":
+		# 숙소 2판(g1.3.77): 처마 등 둘(빛나는 재질) 밑 빛 웅덩이 + 문 앞 불빛 하나 + 동쪽 굴뚝 연기
+		var rl := Basis(Vector3.UP, yaw)
+		for lx: float in [1.3, -3.4]:
+			var q := rl * Vector3(lx, 0, 2.8)
+			_pools.append(Vector4(at.x + q.x, at.y + q.z, 2.3, 0.75))
+		_light(root, rl * Vector3(1.3, 1.95, 3.0), Color(1.0, 0.6, 0.3), 0.8, 6.0, true)
+		root.add_child(_smoke(rl * Vector3(4.92, 5.3, -1.0), 0.3, 5))
+	elif model == "archive_hut":
+		# 기록실 2판: 비석 앞 삼발이의 청록 결정 렌즈(작은 빛) · 창턱 촛불 · 처마 등 밑 웅덩이
+		var ra := Basis(Vector3.UP, yaw)
+		_light(root, ra * Vector3(1.2, 1.35, 3.55), RUNE_TEAL, 0.55, 4.5, false)
+		root.add_child(_motes(ra * Vector3(1.2, 1.3, 3.55), 0.5, 4, RUNE_TEAL))
+		for pp: Vector4 in [Vector4(1.2, 3.6, 1.7, 100.6), Vector4(1.3, 2.9, 1.8, 0.6), Vector4(-1.05, 2.7, 2.0, 0.7)]:
+			var q2 := ra * Vector3(pp.x, 0, pp.y)
+			_pools.append(Vector4(at.x + q2.x, at.y + q2.z, pp.z, pp.w))
+	elif model == "merchant_tent":
+		# 가면 쓴 행상인의 천막(바이블 3-4 「기묘한 방울 소리, 심연에서 온 물건」): 앞 기둥 등불 + 판매대 병들의 청록·자줏빛
+		var rm := Basis(Vector3.UP, yaw)
+		_light(root, rm * Vector3(1.8, 2.0, 1.45), Color(1.0, 0.6, 0.3), 1.0, 6.5, true)
+		# 판매대 병빛이 덮개 밑 행상인의 뼈 가면을 아래에서 비춤(덮개 그늘에 가려 사람이 안 읽혔음, g1.3.77 캡처)
+		_light(root, rm * Vector3(0, 1.25, 0.3), Color(0.5, 0.85, 0.82), 0.5, 2.8, false)
+		root.add_child(_motes(rm * Vector3(0, 1.15, 0.55), 0.9, 4, TWIST))
+		for pp2: Vector4 in [Vector4(0, 1.2, 2.6, 0.8), Vector4(0, 0.55, 1.4, 100.5), Vector4(1.8, 1.45, 1.6, 0.6)]:
+			var q3 := rm * Vector3(pp2.x, 0, pp2.y)
+			_pools.append(Vector4(at.x + q3.x, at.y + q3.z, pp2.z, pp2.w))
+	elif model == "pilgrim_shrine":
+		# 순례자의 문 제단: 초 무리 불빛(작게, 깜빡임) + 웅덩이
+		var rp := Basis(Vector3.UP, yaw)
+		_light(root, rp * Vector3(0, 1.25, 0.5), Color(1.0, 0.68, 0.36), 0.7, 4.5, true)
+		var q4 := rp * Vector3(0, 0, 0.6)
+		_pools.append(Vector4(at.x + q4.x, at.y + q4.z, 2.0, 0.9))
+	elif model == "fort_tower":
+		var rt := Basis(Vector3.UP, yaw)
+		var q5 := rt * Vector3(1.65, 0, 1.65)
+		_pools.append(Vector4(at.x + q5.x, at.y + q5.z, 2.0, 0.6))   # 처마에 매단 등 밑
 	elif model == "rt_ring_gate":
 		# 룬 고리 문: 안쪽 합금 고리가 천천히 돌고(룬 글자 금빛), 가운데에 룬 핵이 떠서 돈다. 금빛 불빛 하나(그림자 없음)
 		var inner := kit.instance("rt_ring_inner")
