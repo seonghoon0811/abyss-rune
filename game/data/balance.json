@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "1.3.79",
+  "version": "1.3.80",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -118,27 +118,27 @@
     ]
   },
   "skills": {
-    "_note": "손 스킬(g1.3.53 다시 짬 — 성훈 님 12-16 「QWER가 대검에 비해 짜침」, 기준서 knowledge/claude/G1-대검-스킬-이펙트-기준서.md §2 · Q3 기준서 §2 구성). 위임 결정: Q 회오리(누르는 동안) · W 처형 베기(성훈 님 15:07 「꼭 돌진보다 대검다운 기술」 → 어깨 돌진 뺌, 300° 휩쓸기, reset_on_kill = 이 일격으로 쓰러뜨리면 재사용 대기 풀림) · E 대지 가르기 · R 도약 내려찍기 · F 룬 해방(궁극). 전쟁 함성은 뺌. strikes = 판정 목록 [{t: 판정 순간(초), shape: circle(radius·at 앞으로 떨어진 중심) | line(from·length·width) | path(지나온 길, width·ahead) | cone(length·angle), mul = 기본 공격력 배수, knock = 밀침(m), stun = 묶음(초, 굳센 몸은 안 묶임), launch = 띄움 높이(m), then = 늦게 한 번 더(delay초 뒤 같은 기준)}]. channel(회오리) = 누르고 있는 동안: drain 룬빛/초, tick초마다 판정, move_k = 걷는 빠르기 비율, min_time = 최소 시간. dash = 돌진 거리(dash_from~dash_to초), leap = 도약 최대 거리(leap_from~leap_to초, leap_min 최소), iframe = 무적(초). cost·cd·time·cancel·desc는 전과 같음.",
+    "_note": "손 스킬(g1.3.53 다시 짬 — 성훈 님 12-16 「QWER가 대검에 비해 짜침」, 기준서 knowledge/claude/G1-대검-스킬-이펙트-기준서.md §2 · Q3 기준서 §2 구성). 위임 결정: Q 회오리(g1.3.80 성훈 님 12-17 18:02 「한 번 누르면 2초 돌게, 코스트를 계속 쓰지 말고, 빠르게 도는 느낌」 → 한 번 누름·2초) · W 처형 베기(성훈 님 15:07 「꼭 돌진보다 대검다운 기술」 → 어깨 돌진 뺌, 300° 휩쓸기, reset_on_kill = 이 일격으로 쓰러뜨리면 재사용 대기 풀림) · E 대지 가르기 · R 도약 내려찍기 · F 룬 해방(궁극). 전쟁 함성은 뺌. strikes = 판정 목록 [{t: 판정 순간(초), shape: circle(radius·at 앞으로 떨어진 중심) | line(from·length·width) | path(지나온 길, width·ahead) | cone(length·angle), mul = 기본 공격력 배수, knock = 밀침(m), stun = 묶음(초, 굳센 몸은 안 묶임), launch = 띄움 높이(m), then = 늦게 한 번 더(delay초 뒤 같은 기준)}]. spin(회오리) = 한 번 누르면 time초 동안 돈다(룬빛은 cost만 처음 한 번): tick초마다 판정(first초에 첫 판정), move_k = 도는 동안 걷는 빠르기 비율, min_time = 이 뒤로 대시로 끊을 수 있음. dash = 돌진 거리(dash_from~dash_to초), leap = 도약 최대 거리(leap_from~leap_to초, leap_min 최소), iframe = 무적(초). cost·cd·time·cancel·desc는 전과 같음.",
     "skill_q": {
       "name": "회오리",
-      "shape": "channel",
-      "cost": 10,
-      "drain": 16,
-      "cd": 0.3,
-      "tick": 0.24,
-      "first": 0.1,
-      "move_k": 0.55,
-      "min_time": 0.42,
+      "shape": "spin",
+      "cost": 24,
+      "cd": 0.4,
+      "time": 2.0,
+      "tick": 0.2,
+      "first": 0.08,
+      "move_k": 1.0,
+      "min_time": 0.3,
       "strikes": [
         {
           "t": 0.0,
           "shape": "circle",
           "radius": 3.1,
-          "mul": 0.62,
-          "knock": 0.35
+          "mul": 0.5,
+          "knock": 0.3
         }
       ],
-      "desc": "누르고 있는 동안 대검을 옆으로 뻗고 몸째 돌며 둘레를 잇달아 벤다. 커서 쪽으로 천천히 움직일 수 있고, 룬빛을 계속 쓴다."
+      "desc": "한 번 누르면 2초 동안 대검을 옆으로 뻗고 몸째 빠르게 돌며 둘레를 잇달아 벤다. 도는 동안 커서 쪽으로 제 빠르기로 걷는다."
     },
     "skill_w": {
       "name": "처형 베기",

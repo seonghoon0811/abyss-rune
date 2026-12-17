@@ -442,7 +442,7 @@ func _draw_tip(i: int, pl: Player) -> void:
 	var w := 360.0
 	for line in stats:   # 수치 줄은 줄바꿈하지 않는다 → 가장 긴 줄에 맞춰 창을 넓힘
 		w = maxf(w, UiKit.SANS.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + pad * 2.0 + 4.0)
-	# 태그 줄도 잘리지 않게(회오리 '누르고 있는 동안'처럼 길어질 때)
+	# 태그 줄도 잘리지 않게(태그가 많아 길어질 때)
 	w = maxf(w, UiKit.SANS.get_string_size(str(info["tags"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + pad * 2.0 + 4.0)
 	var tw := w - pad * 2.0
 	var f_body := UiKit.SANS_R
@@ -517,20 +517,20 @@ func tip_info(kind: String, pl: Player) -> Dictionary:
 	var def: Dictionary = pl.skills.get(StringName(kind), {})
 	if def.is_empty():
 		return {}
-	var channel := str(def.get("shape", "")) == "channel"
+	var spin := str(def.get("shape", "")) == "spin"
 	var tags := PackedStringArray(["궁극기" if kind == "ult" else "스킬"])
 	if float(def.get("cost", 0.0)) > 0.0:
-		tags.append(("룬빛 %d + 초당 %d" % [int(def["cost"]), int(def.get("drain", 0.0))]) if channel else ("룬빛 %d" % int(def["cost"])))
+		tags.append("룬빛 %d" % int(def["cost"]))
 	if float(def.get("gain", 0.0)) > 0.0:
 		tags.append("룬빛 +%d" % int(def["gain"]))
-	if channel:
-		tags.append("누르고 있는 동안")
+	if spin:
+		tags.append("%s초 동안 돎" % _num(float(def.get("time", 2.0))))
 	tags.append("재사용 대기 %s초" % _num(float(def.get("cd", 0.0))))
 	var stats := PackedStringArray()
 	var strikes: Array = def.get("strikes", [])
 	for st: Dictionary in strikes:
 		var dmg := "피해: 공격력의 %d%%" % roundi(float(st.get("mul", 0.0)) * 100.0)
-		if channel:
+		if spin:
 			dmg += " · %s초마다" % _num(float(def.get("tick", 0.0)))
 		stats.append(dmg)
 		stats.append("범위: " + _area_text(st))
@@ -542,8 +542,8 @@ func tip_info(kind: String, pl: Player) -> Dictionary:
 			var more := "%s초 뒤: 공격력의 %d%% · %s" % [_num(float(th.get("delay", 0.0))), roundi(float(th.get("mul", 0.0)) * 100.0), _area_text(th)]
 			var fx2 := _effect_text(th)
 			stats.append("한 번 더: " + more + ((" · " + fx2) if fx2 != "" else ""))
-	if channel:
-		stats.append("움직임: 걷는 빠르기의 %d%%" % roundi(float(def.get("move_k", 0.0)) * 100.0))
+	if spin:
+		stats.append("움직임: 도는 동안 커서 쪽으로 걷는 빠르기의 %d%%" % roundi(float(def.get("move_k", 0.0)) * 100.0))
 	if float(def.get("leap", 0.0)) > 0.0:
 		stats.append("도약: 커서 쪽 %s~%sm · 뛰는 동안 맞지 않음" % [_num(float(def.get("leap_min", 0.0))), _num(float(def["leap"]))])
 	if float(def.get("dash", 0.0)) > 0.0:

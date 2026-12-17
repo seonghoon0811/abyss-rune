@@ -1,5 +1,5 @@
 extends TestCase
-## 손 스킬 Q·W·E·R·F(g1.3.53, balance skills): 모양대로 맞힘(부채꼴·지나온 길·원·누르는 동안), 룬빛 값,
+## 손 스킬 Q·W·E·R·F(g1.3.53, balance skills): 모양대로 맞힘(부채꼴·지나온 길·원·2초 회오리), 룬빛 값,
 ## 재사용 대기, 돌진·도약 거리, 기절·띄움, 룬 해방의 늦은 두 번째 폭발.
 
 
@@ -50,45 +50,53 @@ func _dummy(w: World, at: Vector2) -> Enemy:
 	return e
 
 
-func test_q_whirlwind_hits_while_held_and_drains() -> void:
+func test_q_whirlwind_spins_two_seconds_on_one_press() -> void:
+	# g1.3.80 성훈 님 12-17 18:02: 한 번 누르면 2초 돈다, 룬빛은 처음 한 번만
 	var w := _world()
 	var p := w.player.pos
 	w.player.rune = 100.0
 	var a := _dummy(w, p + Vector2(2.0, 0))
 	var b := _dummy(w, p + Vector2(-2.0, 0.5))
 	var far := _dummy(w, p + Vector2(0, 6.0))
-	var c := _cmd(p, &"skill_q", true)
+	var c := _cmd(p, &"skill_q")   # 누르고 있지 않음 — 한 번 누름
 	var evs := _run(w, c, 1.0)
-	check(w.player.act == Player.Act.SKILL, "누르고 있으면 계속 돈다")
+	check(w.player.act == Player.Act.SKILL, "한 번 누르면 손을 떼도 계속 돈다")
 	var n := _count(evs, &"skill_strike")
-	check(n >= 3 and n <= 5, "1초에 판정 약 4번 (%d)" % n)
+	check(n >= 4 and n <= 6, "1초에 판정 약 5번 (%d)" % n)
 	check(a.hp < a.hp_max and b.hp < b.hp_max, "앞뒤 둘레 적을 모두 벤다")
 	check(far.hp == far.hp_max, "6m 밖은 안 맞는다")
 	var def: Dictionary = w.player.skills[&"skill_q"]
-	var spent := 100.0 - w.player.rune
-	check(spent > float(def["cost"]) + float(def["drain"]) * 0.8, "누르는 동안 룬빛을 쓴다 (%.1f)" % spent)
-	c.holds.clear()
-	_run(w, c, 0.2)
-	check(w.player.act != Player.Act.SKILL, "떼면 멈춘다")
+	check(absf((100.0 - w.player.rune) - float(def["cost"])) < 0.01, "룬빛은 처음 한 번만 쓴다 (%.1f)" % (100.0 - w.player.rune))
+	evs.append_array(_run(w, c, 1.2))
+	check(w.player.act != Player.Act.SKILL, "2초가 지나면 멈춘다")
+	var total := _count(evs, &"skill_strike")
+	check(total >= 9 and total <= 11, "2초 동안 판정 약 10번 (%d)" % total)
 
 
-func test_q_whirlwind_moves_toward_cursor() -> void:
+func test_q_whirlwind_moves_toward_cursor_at_full_speed() -> void:
 	var w := _world()
 	var p := w.player.pos
 	w.player.rune = 100.0
-	_run(w, _cmd(p + Vector2(8, 0), &"skill_q", true), 1.0)
+	_run(w, _cmd(p + Vector2(8, 0), &"skill_q"), 1.0)
 	var moved := w.player.pos.x - p.x
 	var expect := w.player.speed * float(w.player.skills[&"skill_q"]["move_k"])
-	check(moved > expect * 0.6 and moved < expect * 1.1, "도는 동안 커서 쪽으로 천천히 걷는다 (%.2fm)" % moved)
+	check(float(w.player.skills[&"skill_q"]["move_k"]) >= 1.0, "도는 동안 걸음이 느려지지 않는다")
+	check(moved > expect * 0.6 and moved < expect * 1.1, "도는 동안 커서 쪽으로 걷는다 (%.2fm)" % moved)
 
 
-func test_q_stops_when_rune_runs_out() -> void:
+func test_q_needs_cost_and_dash_cancels() -> void:
 	var w := _world()
 	var p := w.player.pos
-	w.player.rune = 14.0
-	_run(w, _cmd(p, &"skill_q", true), 1.5)
-	check(w.player.act != Player.Act.SKILL, "룬빛이 다하면 멈춘다")
-	check(w.player.rune <= 0.01, "룬빛을 다 썼다")
+	var def: Dictionary = w.player.skills[&"skill_q"]
+	w.player.rune = float(def["cost"]) - 1.0
+	_run(w, _cmd(p, &"skill_q"), 0.2)
+	check(w.player.act != Player.Act.SKILL, "룬빛이 모자라면 못 쓴다")
+	var w2 := _world()
+	w2.player.rune = 100.0
+	_run(w2, _cmd(w2.player.pos, &"skill_q"), 0.5)
+	var c := _cmd(w2.player.pos + Vector2(5, 0), &"dash")
+	_run(w2, c, 0.1)
+	check(w2.player.act != Player.Act.SKILL, "도는 중에도 대시로 끊는다")
 
 
 func test_w_execute_sweeps_300_and_resets_on_kill() -> void:

@@ -15,7 +15,7 @@ const COMBO_ANIMS := [
 const DASH_ANIM := "sprint"
 ## 스킬 동작(g1.3.53): 키 → 열쇠 자세 동작(data/motions.json). 동작의 시간 = 규칙의 시간(판정 순간 strikes[i].t에 내려찍기·가르기가 온다).
 const SKILL_MOTIONS := {
-	&"skill_q": "whirl",           # 회오리: 칼을 옆으로 뻗고 몸째 돈다(누르는 동안 이어짐)
+	&"skill_q": "whirl",           # 회오리: 칼을 옆으로 뻗고 몸째 빠르게 돈다(한 번 누르면 2초, g1.3.80)
 	&"skill_w": "execute",         # 처형 베기: 왼 어깨 뒤로 감았다가 앞쪽 300°를 휩쓸며 몸이 돌아간다
 	&"skill_e": "upheaval",        # 대지 가르기: 뒤로 들어 땅에 꽂고 끌다가 앞으로 찢어 올린다
 	&"skill_r": "leap",            # 도약 내려찍기: 웅크렸다 머리 위로 들고 뛰어 떨어지며 내려찍는다
