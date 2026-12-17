@@ -280,8 +280,16 @@ func render(alpha: float) -> void:
 					l.remove_meta("ignite")
 				else:
 					l.set_meta("ignite", it)
+			# 불빛 일렁임(g1.3.78): 맞물리지 않는 빠르기 넷을 겹쳐 고르게 도는 사인 대신 불처럼 들쭉날쭉 + 가끔 잦아듦,
+			# 빛 자리도 몇 cm 흔들려 그림자·밝은 면이 같이 떤다(불이 살아 있게)
 			var ph := float(l.get_instance_id() % 97)
-			l.light_energy = base * (1.0 + 0.07 * sin(_time * 9.0 + ph) + 0.05 * sin(_time * 23.0 + ph * 1.7))
+			var n1 := sin(_time * 7.3 + ph) * 0.5 + sin(_time * 12.9 + ph * 1.7) * 0.3 + sin(_time * 21.1 + ph * 0.6) * 0.2
+			var dip := clampf(sin(_time * 1.9 + ph * 2.3) * 1.6 - 1.0, 0.0, 0.6)
+			l.light_energy = base * (1.0 + 0.1 * n1 - 0.12 * dip)
+			if not l.has_meta("flick_at"):
+				l.set_meta("flick_at", l.position)
+			var at0: Vector3 = l.get_meta("flick_at")
+			l.position = at0 + Vector3(sin(_time * 5.3 + ph) * 0.05, sin(_time * 8.7 + ph * 1.3) * 0.035, sin(_time * 6.1 + ph * 0.7) * 0.05)
 	_light_check -= 1.0 / 60.0
 	if _light_check <= 0.0:
 		_light_check = 0.2

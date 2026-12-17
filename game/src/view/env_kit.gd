@@ -61,7 +61,8 @@ const MATS := {
 	"ash_body": {"tex": "stone_floor", "uv": 1.3, "tint": Color(0.74, 0.72, 0.69), "sat": 0.08},
 	"ash_pile": {"tex": "ground_dirt", "uv": 0.7, "tint": Color(0.66, 0.65, 0.63), "sat": 0.05},
 	"wax": {"color": Color(0.5, 0.46, 0.39), "rough": 0.6, "emit": Color(1.0, 0.62, 0.32), "energy": 0.14},   # g1.3.5: 불빛을 머금은 초(어둠 속에서도 초 모양이 읽히게)
-	"candle_flame": {"color": Color(0.5, 0.4, 0.24), "emit": Color(1.0, 0.81, 0.48), "energy": 3.0},
+	# g1.3.78: 모델 속 촛불 모양은 자리 표시만 — 진짜 불은 MapView._build_candles가 그 자리에 촛불 묶음 판으로(굳은 빛 덩이는 숨김)
+	"candle_flame": {"color": Color(0.5, 0.4, 0.24), "emit": Color(1.0, 0.81, 0.48), "energy": 3.0, "hidden": true},
 	# 고대 룬 공학 유적·빛나는 자연(tools/assets/runetech_kit.py, g1.3.59 — 아트 규칙 0-7 「이음매 없는 검은 석재 + 흰빛 합금」, 0-6 자연 발광)
 	"rt_stone": {"tex": "stone_floor", "uv": 0.16, "tint": Color(0.15, 0.15, 0.165), "sat": 0.05},
 	"rt_alloy": {"color": Color(0.5, 0.49, 0.46), "metal": 0.5, "rough": 0.42},   # g1.3.62: 0.7·금속 0.8 → 0.5·0.5(웹에선 흰 띠, 고급 그래픽에선 비출 것이 없어 새까맣던 합금)
@@ -264,6 +265,11 @@ func named(mat_name: String) -> Material:
 			sm.emission_enabled = true
 			sm.emission = d["emit"]
 			sm.emission_energy_multiplier = float(d.get("energy", 1.0))
+		if bool(d.get("hidden", false)):
+			sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			sm.albedo_color = Color(0, 0, 0, 0)
+			sm.emission_enabled = false
+			sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		m = sm
 	# 이름표: 모델 메시는 지도마다 같이 쓰는 자원이라 먼저 지은 지도의 재질이 붙어 있다.
 	# 이름이 있어야 다음 지도의 EnvKit도 알아보고(scene) 자기 재질로 바꾼다 — g1.3.5 제단 룬 색 버그.

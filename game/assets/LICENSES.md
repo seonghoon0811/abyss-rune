@@ -38,3 +38,4 @@ Mixamo 원본 파일은 재배포가 금지라 이 공개 저장소에 올리지
 | fx/rip_albedo.png, fx/rip_normal.png, fx/rip_orm.png, fx/rip_heat.png (g1.3.58) | 색 바탕: Poly Haven 질감 **burned_ground_01**, 틈 속 빛 얼룩: ambientCG **Lava004** 빛 지도 (위와 같은 `zuujis-cc0` GitHub 사본) | CC0 1.0 | 대지 가르기 찢어진 땅. 높이(V자 골·둔덕·골 쪽으로 들린 판·가지 틈·끝에서 터진 자리·부스러기)는 Claude가 만들고(`tools/fx/build_rip.py`) 법선·가림·열 지도를 계산 |
 | fx/scuff_albedo.png, fx/scuff_normal.png, fx/scuff_orm.png (g1.3.58) | 색 바탕: Poly Haven 질감 **burned_ground_01** (위와 같은 `zuujis-cc0` GitHub 사본) | CC0 1.0 | 처형 베기 칼끝이 긁고 간 호. 홈·밀려난 흙·흙덩이 높이는 Claude가 만듦(`tools/fx/build_scuff.py`) |
 | fx/trail_noise.png (g1.3.58) | Claude 작성(`tools/fx/build_trail_noise.py`) | 이 프로젝트 | 칼 궤적 잡음(덩어리·가로 결·셀 가장자리) |
+| fx/fire_bonfire.png, fx/fire_campfire.png, fx/fire_torch.png, fx/fire_candle.png (g1.3.78) | Claude 작성(`tools/fx/fire_sim.py`) | 이 프로젝트 | 불꽃 묶음 4종: 2D 연소 유체(연료·온도·부력·소용돌이·식힘)를 직접 계산해 8×8칸 64장 고리로 구움 — 외부 이미지 없음 |

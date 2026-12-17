@@ -23,7 +23,6 @@ const PINES := ["dead_pine_a", "dead_pine_b", "dead_pine_c"]   ## 숲 가장자�
 const ROCKS_BIG := ["rock_dark_a", "rock_dark_b", "boulder_big"]
 const STYLES := ["rocks", "forest", "ruin", "cliff", "camp"]   ## 가장자리 꾸밈 방식(MapShape.edge), 번호 = 거리장 칸 값
 ## camp = 잿불 야영지 쪽: 경계는 말뚝 담(막힌 모양 "palisade")이 맡고, 바깥(야영지 안)은 랜드마크가 꾸민다
-const FIRE_SHADER := preload("res://src/view/shaders/fire.gdshader")
 const EYES_SHADER := preload("res://src/view/shaders/beast_eyes.gdshader")
 const MIST_SHADER := preload("res://src/view/shaders/dark_mist.gdshader")
 const ROAD_SHADER := preload("res://src/view/shaders/road.gdshader")
@@ -78,6 +77,7 @@ var _dist_origin := Vector2.ZERO
 var _dist_w := 0
 var _dist_h := 0
 var _batches: Dictionary = {}        ## "모델|cx|cy|그림자|가림" → Array[Transform3D]
+var _candle_xfs: Array[Transform3D] = []   ## 촛불 판 자리(지도 기준) — _build_candles가 MultiMesh 하나로
 var _style := PackedByteArray()      ## 거리장 칸 → 가장 가까운 걷는 곳의 꾸밈 방식(STYLES 번호)
 var _taken: Dictionary = {}          ## 간격 지키기용 공간 해시: "무리|cx|cy" → PackedVector2Array
 var lamps: Dictionary = {}           ## 귀환 등불 id → 등불 노드
@@ -98,6 +98,7 @@ func build(m: MapDef, grid: NavGrid) -> void:
 		remove_child(c)  # 바로 떼어 내야 새 불빛 목록에 옛 불빛이 섞이지 않는다
 		c.queue_free()
 	_batches.clear()
+	_candle_xfs.clear()
 	_taken.clear()
 	_pools.clear()
 	_houses.clear()
@@ -122,6 +123,7 @@ func build(m: MapDef, grid: NavGrid) -> void:
 	_build_pools()
 	_build_dark()
 	_flush_batches()
+	_build_candles()
 
 
 # ------------------------------------------------------------------ 바닥
@@ -660,6 +662,12 @@ func _flush_batches() -> void:
 	for key: String in _batches:
 		var model := key.get_slice("|", 0)
 		var list: Array[Transform3D] = _batches[key]
+		# 촛불 끝(candle_flame 면)마다 진짜 촛불 판 하나(g1.3.78) — 가림 처리 사본은 재질 이름이 달라 원래 메시로 찾는다
+		for src in kit.meshes(model):
+			for tip in FireFx.flame_tips(src):
+				var cx := FireFx.candle_xf(tip)
+				for xf in list:
+					_candle_xfs.append(xf * cx)
 		var meshes := kit.meshes(model, key.get_slice("|", 4) == "1")
 		for mesh in meshes:
 			var mm := MultiMesh.new()
@@ -898,6 +906,7 @@ func _build_theme_dressing() -> void:
 		_:
 			_build_crypt_edges()
 			_build_crypt_floor()
+			_wall_torches("ember", 11.0)
 			return
 	var cands := _wall_cands(1.5)
 	for c: Array in cands:
@@ -928,6 +937,8 @@ func _build_theme_dressing() -> void:
 			"rift":
 				_rift_edge(p, n_out, inward, face_yaw, along, roll)
 	_theme_floor()
+	if map.theme in ["mine", "vault"]:
+		_wall_torches("ember" if map.theme == "mine" else "rune", 12.0)
 	if map.theme == "vault":
 		_build_floor_runes(0)
 	elif map.theme == "rift":
@@ -1005,7 +1016,10 @@ func _mine_edge(p: Vector2, n_out: Vector2, inward: Vector2, face_yaw: float, al
 		_place_batch("mine_support", p + n_out * 0.15, 0.0, _vr.randf_range(3.1, 3.6), face_yaw + _vr.randf_range(-0.08, 0.08), -0.02)
 		if _vr.randf() < 0.55:
 			var lp := p + inward * 0.5
-			_place_batch("lantern", lp + inward.orthogonal() * 1.4, 0.0, 0.45, 0.0, -0.01)
+			var lq := lp + inward.orthogonal() * 1.4
+			_place_batch("lantern", lq, 0.0, 0.45, 0.0, -0.01)
+			# 등 속 심지 불(g1.3.78): 나무 등(wooden_lantern_01) 유리 안 가운데
+			_candle_xfs.append(FireFx.candle_xf(AABB(Vector3(lq.x - 0.012, 0.15, lq.y - 0.012), Vector3(0.024, 0.06, 0.024))))
 			_pools.append(Vector4(lp.x, lp.y, 3.0, 1.0))
 	elif roll < 0.44:
 		_place_sunk("ore_vein", p + n_out * 0.25, _vr.randf_range(0.9, 1.3), face_yaw + _vr.randf_range(-0.4, 0.4))
@@ -1059,7 +1073,11 @@ func _rift_edge(p: Vector2, n_out: Vector2, inward: Vector2, face_yaw: float, al
 				_vr.randf_range(0, TAU))
 		_pools.append(Vector4(p.x, p.y, 2.0, -0.8))
 	elif roll < 0.62:
-		_place_sunk("rift_crack", p + inward * 0.6, _vr.randf_range(0.45, 0.6), along + _vr.randf_range(-0.2, 0.2))
+		var ck := _vr.randf_range(0.45, 0.6)
+		var cy := along + _vr.randf_range(-0.2, 0.2)
+		var cq := p + inward * 0.6
+		_place_sunk("rift_crack", cq, ck, cy)
+		_rift_flames(self, cy, ck, _v3(cq))
 		_pools.append(Vector4(p.x + inward.x * 0.6, p.y + inward.y * 0.6, 3.0, -1.1))
 	elif roll < 0.7:
 		_place_batch("glow_shrooms", p + inward * 0.3, 0.0, _vr.randf_range(0.5, 0.8), _vr.randf_range(0, TAU), -0.02)
@@ -1180,6 +1198,7 @@ func _theme_block(b: MapShape, kind: String) -> bool:
 					var mid2 := (b.rmin + b.rmax) * 0.5
 					var cs3 := b.rmax - b.rmin
 					_place_sunk("rift_crack", mid2, maxf(cs3.x, cs3.y) / 7.3, 0.0 if cs3.x >= cs3.y else PI * 0.5)
+					_rift_flames(self, 0.0 if cs3.x >= cs3.y else PI * 0.5, maxf(cs3.x, cs3.y) / 7.3, _v3(mid2))
 					_pools.append(Vector4(mid2.x, mid2.y, 3.0, -1.2))
 				_:
 					for k in 2:
@@ -1924,11 +1943,11 @@ func _shadow_proxy(n: Node3D, model: String) -> void:
 func _prop_light(model: String, pr: Dictionary, at: Vector2, yaw: float) -> void:
 	var root := Node3D.new()
 	root.position = _v3(at)
-	root.rotation.y = yaw
+	root.rotation.y = yaw   # 아래 불빛·불·티끌 자리는 모델 기준(root가 이미 돈다). 웅덩이(_pools)만 지도 좌표라 돌려서 더한다
 	if model == "camp_hearth" and bool(pr.get("fire", false)):
 		# 잿불 화톳불(룬 횃불): 장작 원뿔 둘레로 큰 불 혀 + 위로 날리는 불티 + 옅은 연기. 빛은 어른 키 위(1.9m) —
 		# 땅에 가까워 둘레(광장)는 밝고 담 쪽으로 갈수록 어두워진다(불빛 밖은 어둠)
-		root.add_child(_flame(Vector3(0, 0.22, 0), 0.8, 2.7))
+		root.add_child(_flame(Vector3(0, 0.45, 0), 0.75, 2.7))   # 장작 원뿔(1.1m) 위로 솟게 — 불 밑은 재 위
 		root.add_child(_embers(Vector3(0, 0.8, 0), 0.5, 36, 3.2))
 		root.add_child(_smoke(Vector3(0, 2.3, 0), 0.5, 7))
 		_light(root, Vector3(0, 1.9, 0), Color(1.0, 0.57, 0.27), 2.2, 13.0, true)
@@ -1936,12 +1955,12 @@ func _prop_light(model: String, pr: Dictionary, at: Vector2, yaw: float) -> void
 		root.add_child(_motes(Vector3(0, 1.3, 0), 2.3, 9, RUNE_GOLD))
 	elif model == "fire_pit" and bool(pr.get("fire", false)):
 		root.add_child(_pit_bed(float(pr.get("w", 1.6)), 0.0))
-		root.add_child(_flame(Vector3(0, 0.12, 0), 0.42, 1.0))
+		root.add_child(_flame(Vector3(0, 0.15, 0), 0.45, 1.3))
 		root.add_child(_embers(Vector3(0, 0.35, 0), 0.25, 12, 1.8))
 		_light(root, Vector3(0, 1.8, 0), Color(1.0, 0.58, 0.28), 1.6, 9.0, true)
 	elif model == "smithy" and bool(pr.get("forge", false)):
-		root.add_child(_flame(Vector3(-1.15, 0.88, -0.95), 0.3, 0.35))
-		root.add_child(_embers(Vector3(-1.15, 1.1, -0.95), 0.18, 8, 1.4))
+		root.add_child(_flame(Vector3(-1.15, 0.88, -0.95), 0.2, 0.42, "forge", "campfire"))
+		root.add_child(_embers(Vector3(-1.15, 1.1, -0.95), 0.18, 10, 1.4, "forge"))
 		_light(root, Vector3(-1.15, 1.4, -0.2), Color(1.0, 0.45, 0.15), 1.5, 7.0, true)
 		root.add_child(_smoke(Vector3(-1.15, 5.15, -1.0), 0.3, 5))   # g1.3.77 지붕 위로 높인 굴뚝
 		var rs := Basis(Vector3.UP, yaw)
@@ -1955,30 +1974,30 @@ func _prop_light(model: String, pr: Dictionary, at: Vector2, yaw: float) -> void
 		for lx: float in [1.3, -3.4]:
 			var q := rl * Vector3(lx, 0, 2.8)
 			_pools.append(Vector4(at.x + q.x, at.y + q.z, 2.3, 0.75))
-		_light(root, rl * Vector3(1.3, 1.95, 3.0), Color(1.0, 0.6, 0.3), 0.8, 6.0, true)
-		root.add_child(_smoke(rl * Vector3(4.92, 5.3, -1.0), 0.3, 5))
+		_light(root, Vector3(1.3, 1.95, 3.0), Color(1.0, 0.6, 0.3), 0.8, 6.0, true)
+		root.add_child(_smoke(Vector3(4.92, 5.3, -1.0), 0.3, 5))
 	elif model == "archive_hut":
 		# 기록실 2판: 비석 앞 삼발이의 청록 결정 렌즈(작은 빛) · 창턱 촛불 · 처마 등 밑 웅덩이
 		var ra := Basis(Vector3.UP, yaw)
-		_light(root, ra * Vector3(1.2, 1.35, 3.55), RUNE_TEAL, 0.55, 4.5, false)
-		root.add_child(_motes(ra * Vector3(1.2, 1.3, 3.55), 0.5, 4, RUNE_TEAL))
+		_light(root, Vector3(1.2, 1.35, 3.55), RUNE_TEAL, 0.55, 4.5, false)
+		root.add_child(_motes(Vector3(1.2, 1.3, 3.55), 0.5, 4, RUNE_TEAL))
 		for pp: Vector4 in [Vector4(1.2, 3.6, 1.7, 100.6), Vector4(1.3, 2.9, 1.8, 0.6), Vector4(-1.05, 2.7, 2.0, 0.7)]:
 			var q2 := ra * Vector3(pp.x, 0, pp.y)
 			_pools.append(Vector4(at.x + q2.x, at.y + q2.z, pp.z, pp.w))
 	elif model == "merchant_tent":
 		# 가면 쓴 행상인의 천막(바이블 3-4 「기묘한 방울 소리, 심연에서 온 물건」): 앞 기둥 등불 + 판매대 병들의 청록·자줏빛
 		var rm := Basis(Vector3.UP, yaw)
-		_light(root, rm * Vector3(1.8, 2.0, 1.45), Color(1.0, 0.6, 0.3), 1.0, 6.5, true)
+		_light(root, Vector3(1.8, 2.0, 1.45), Color(1.0, 0.6, 0.3), 1.0, 6.5, true)
 		# 판매대 병빛이 덮개 밑 행상인의 뼈 가면을 아래에서 비춤(덮개 그늘에 가려 사람이 안 읽혔음, g1.3.77 캡처)
-		_light(root, rm * Vector3(0, 1.25, 0.3), Color(0.5, 0.85, 0.82), 0.5, 2.8, false)
-		root.add_child(_motes(rm * Vector3(0, 1.15, 0.55), 0.9, 4, TWIST))
+		_light(root, Vector3(0, 1.25, 0.3), Color(0.5, 0.85, 0.82), 0.5, 2.8, false)
+		root.add_child(_motes(Vector3(0, 1.15, 0.55), 0.9, 4, TWIST))
 		for pp2: Vector4 in [Vector4(0, 1.2, 2.6, 0.8), Vector4(0, 0.55, 1.4, 100.5), Vector4(1.8, 1.45, 1.6, 0.6)]:
 			var q3 := rm * Vector3(pp2.x, 0, pp2.y)
 			_pools.append(Vector4(at.x + q3.x, at.y + q3.z, pp2.z, pp2.w))
 	elif model == "pilgrim_shrine":
 		# 순례자의 문 제단: 초 무리 불빛(작게, 깜빡임) + 웅덩이
 		var rp := Basis(Vector3.UP, yaw)
-		_light(root, rp * Vector3(0, 1.25, 0.5), Color(1.0, 0.68, 0.36), 0.7, 4.5, true)
+		_light(root, Vector3(0, 1.25, 0.5), Color(1.0, 0.68, 0.36), 0.7, 4.5, true)
 		var q4 := rp * Vector3(0, 0, 0.6)
 		_pools.append(Vector4(at.x + q4.x, at.y + q4.z, 2.0, 0.9))
 	elif model == "fort_tower":
@@ -2012,6 +2031,8 @@ func _prop_light(model: String, pr: Dictionary, at: Vector2, yaw: float) -> void
 		# 땅에 벌어진 작은 균열(g1.3.62): 아래에서 스며 오르는 자줏빛 + 떠오르는 빛 홀씨. 봉인됐으면 위에 금빛 룬 고리가 떠서 돈다
 		_light(root, Vector3(0, 0.6, 0), TWIST, 1.3, 8.0, false)
 		root.add_child(_motes(Vector3(0, 0.4, 0), 2.6, 14, TWIST))
+		var cw := float(pr.get("w", -1.0))
+		_rift_flames(root, 0.0, cw / kit.aabb("rift_crack").size.x if cw > 0.0 else 1.0)
 		_pools.append(Vector4(at.x, at.y, 5.0, -1.2))
 		if bool(pr.get("sealed", false)):
 			_seal_ring(root, 2.3, 0.75)
@@ -2026,19 +2047,18 @@ func _prop_light(model: String, pr: Dictionary, at: Vector2, yaw: float) -> void
 		seal.position = Vector3(0, 2.25, 0.05)
 		seal.rotation = Vector3(-deg_to_rad(14.0), 0, 0)
 		seal.scale = Vector3.ONE * 0.78
-		var sp := Node3D.new()
-		sp.rotation.y = yaw
-		sp.add_child(seal)
-		root.add_child(sp)
+		root.add_child(seal)
 		_spin.append([seal, 0, 0.0, 2.25])
-		root.add_child(_motes(Basis(Vector3.UP, yaw) * Vector3(0, 1.4, 1.0), 2.0, 10, RUNE_GOLD))
-		_light(root, Basis(Vector3.UP, yaw) * Vector3(0, 2.2, 1.6), RUNE_GOLD, 1.6, 9.0, false)
+		root.add_child(_motes(Vector3(0, 1.4, 1.0), 2.0, 10, RUNE_GOLD))
+		_light(root, Vector3(0, 2.2, 1.6), RUNE_GOLD, 1.6, 9.0, false)
 		var fw := Vector2(sin(yaw), cos(yaw))
 		_pools.append(Vector4(at.x + fw.x * 2.4, at.y + fw.y * 2.4, 3.6, 0.9))
 	elif model == "mine_entrance":
-		# 무너진 광산 입구: 문틀에 걸린 광부 등(호박빛) — 안쪽은 어둠
-		var rot := Basis(Vector3.UP, yaw)
-		_light(root, rot * Vector3(1.6, 2.4, 2.6), Color(1.0, 0.6, 0.3), 1.4, 9.0, true)
+		# 무너진 광산 입구: 앞 버팀목 기둥 둘(모델 x ±1.45, 앞면 z 0.15 — world_kit.make_mine_entrance)에 박은 횃불 — 안쪽은 어둠.
+		# (g1.3.77까지는 불 없는 빛만 허공에 있었음)
+		for sx: float in [-1.0, 1.0]:
+			_wall_torch(root, Vector3(sx * 1.45, 1.85, 0.27), sx * 0.25)
+		_light(root, Vector3(0, 2.3, 1.1), Color(1.0, 0.6, 0.3), 1.4, 9.0, true)
 		var fw2 := Vector2(sin(yaw), cos(yaw))
 		_pools.append(Vector4(at.x + fw2.x * 3.4, at.y + fw2.y * 3.4, 3.4, 0.9))
 	if root.get_child_count() > 0:
@@ -2192,6 +2212,7 @@ func _build_landmarks() -> void:
 				root.add_child(crack)
 				_light(root, Vector3(0, 0.8, 0), TWIST, 1.6, 10.0, false)
 				root.add_child(_motes(Vector3(0, 0.5, 0), 2.8, 16, TWIST))
+				_rift_flames(root, crack.rotation.y, crack.scale.x)
 				_pools.append(Vector4(at.x, at.y, 5.5, -1.3))
 				if bool(lm.get("sealed", false)):
 					_seal_ring(root, 2.4, 0.85)
@@ -2214,7 +2235,8 @@ func _build_landmarks() -> void:
 				var pit := _model_node("fire_pit", Vector2.ZERO, 1.5, -1.0, 0.0, 0.0)
 				root.add_child(pit)
 				root.add_child(_pit_bed(1.5, 0.0))
-				root.add_child(_flame(Vector3(0, 0.12, 0), 0.35, 0.6))
+				root.add_child(_flame(Vector3(0, 0.12, 0), 0.22, 0.5, "ember", "campfire"))   # 꺼져 가는 불(작은 묶음)
+				root.add_child(_embers(Vector3(0, 0.3, 0), 0.15, 4, 1.0))
 				_light(root, Vector3(0, 1.8, 0), Color(1.0, 0.55, 0.25), 1.5, 9.0, true)
 			"house":
 				var sz: Array = lm["size"]
@@ -2231,6 +2253,9 @@ func _build_landmarks() -> void:
 					_ruin_piece(pier, PI * 0.5, gd + 0.6, h * (1.0 if side < 0 else 0.82), 1.8, true)
 				_place_batch("rubble_b", at + Vector2(-1.5, gd * 0.8), 4.0, -1.0, 0.2, -0.05)
 				_place_batch("ruin_beam", at + Vector2(1.2, -gd * 0.9), 3.6, -1.0, 0.5, 0.0)
+				# 성문을 지키는 횃불대 둘(g1.3.78): 불빛만 있고 불이 없던 자리
+				for side2: float in [-1.0, 1.0]:
+					_torch_stand(root, Vector3(side2 * (gw * 0.5 + 0.1), 0, gd * 0.5 + 0.9), 2.1)
 				_light(root, Vector3(0, 3.0, 2.2), Color(1.0, 0.6, 0.3), 1.0, 9.0, true)
 			"camp_gate":
 				_build_camp(root, deg_to_rad(float(lm.get("yaw", 90.0))))
@@ -2241,10 +2266,13 @@ func _build_landmarks() -> void:
 				pit.position.y += h * 0.6
 				root.add_child(pit)
 				root.add_child(_pit_bed(r2 * 2.0, h * 0.6))
-				root.add_child(_flame(Vector3(0, h * 0.6, 0), r2 * 0.7, h * 0.8))
-				root.add_child(_embers(Vector3(0, h * 0.9, 0), r2 * 0.5, 30, h * 1.6))
+				# 화로 불 색(g1.3.78): 룬 공방 = 룬 금빛 · 작은 심연 = 뒤틀린 자줏빛 · 그 밖(묘소·광산·지상) = 잿불
+				var bp: String = {"vault": "rune", "rift": "twist"}.get(map.theme, "ember")
+				# 불 밑은 그릇 속(테 높이 ≈ 그릇 폭의 0.24 — stone_fire_pit 비율), 높이는 테 위로 솟게(g1.3.78 첫 캡처: 테에 가려 납작했음)
+				root.add_child(_flame(Vector3(0, h * 0.6 + r2 * 0.3, 0), r2 * 0.55, h * 1.15, bp, "bonfire"))
+				root.add_child(_embers(Vector3(0, h * 0.9, 0), r2 * 0.5, 30, h * 1.6, bp))
 				root.add_child(_smoke(Vector3(0, h * 1.6, 0), r2 * 0.4, 6))
-				_light(root, Vector3(0, h * 1.4, 0), Color(1.0, 0.55, 0.2), 1.8, maxf(r2 * 6.0, 9.0), true)
+				_light(root, Vector3(0, h * 1.4, 0), FireFx.LIGHT[bp], 1.8, maxf(r2 * 6.0, 9.0), true)
 				if map.kind == "dungeon":
 					_pools.append(Vector4(at.x, at.y, r2 * 4.5, 1.2))
 			"altar":
@@ -2333,6 +2361,18 @@ func _build_abyss(root: Node3D, at: Vector2, r: float) -> void:
 	tip.rotate_object_local(Vector3.RIGHT, 0.35)
 	tip.scale = Vector3.ONE * 1.4
 	root.add_child(tip)
+	# 대심연의 검은 불(g1.3.78): 구덩이 바닥에서 솟는 빛을 먹는 불기둥 몇 + 가장자리 바위 틈에서 새는 뒤틀린 자줏빛 불
+	for k in 5:
+		var a3 := TAU * float(k) / 5.0 + 1.1 + _vr.randf_range(-0.3, 0.3)
+		var rr3 := r * _vr.randf_range(0.25, 0.62)
+		var pr3 := _vr.randf_range(0.8, 1.6)
+		root.add_child(_flame(Vector3(cos(a3) * rr3, -1.2, sin(a3) * rr3), pr3, pr3 * _vr.randf_range(4.0, 6.0), "abyss"))
+	for k in 7:
+		var a4 := TAU * float(k) / 7.0 + 0.2 + _vr.randf_range(-0.15, 0.15)
+		var q4 := Vector2.from_angle(a4) * r * _vr.randf_range(0.82, 0.92)
+		if q4.normalized().dot(view_dir) > 0.5:
+			continue   # 전망 자리(카메라 쪽)는 비움 — 다리 조각이 가리지 않게
+		root.add_child(_flame(Vector3(q4.x, -0.1, q4.y), _vr.randf_range(0.25, 0.45), _vr.randf_range(1.0, 1.8), "twist", "bonfire"))
 	_light(root, Vector3(0, -1.0, 0), TWIST, 2.4, r * 1.3, false)
 	var up := _motes(Vector3(0, 0.0, 0), r * 0.7, 40, TWIST)
 	up.initial_velocity_min = 0.4
@@ -2354,7 +2394,8 @@ func _build_camp(root: Node3D, yaw: float) -> void:
 	var rot := Basis(Vector3.UP, yaw)
 	for side: float in [-1.0, 1.0]:
 		var t := rot * Vector3(side * 1.45, 2.62, 0.85)
-		root.add_child(_flame(t, 0.13, 0.42))
+		root.add_child(_flame(t, 0.08, 0.55, "ember", "torch"))
+		root.add_child(_embers(t + Vector3(0, 0.15, 0), 0.05, 5, 1.2))
 	_light(root, rot * Vector3(0, 2.8, 1.2), Color(1.0, 0.6, 0.3), 1.6, 11.0, true)
 
 
@@ -2478,7 +2519,7 @@ func _build_markers() -> void:
 			"rest":
 				root.add_child(_model_node("fire_pit", Vector2.ZERO, 1.8, -1.0, 0.0, 0.0))
 				root.add_child(_pit_bed(1.8, 0.0))
-				root.add_child(_flame(Vector3(0, 0.12, 0), 0.5, 0.9))
+				root.add_child(_flame(Vector3(0, 0.15, 0), 0.5, 1.4))
 				_light(root, Vector3(0, 1.9, 0), Color(1.0, 0.62, 0.32), 1.7, 9.0, true)
 
 
@@ -2511,41 +2552,119 @@ func _glow(mi: MeshInstance3D, col: Color, energy: float) -> void:
 	mi.material_override = mat
 
 
-## 불꽃: 세로 판 하나에 불 셰이더(fire.gdshader — 위로 흐르는 잡음 불 혀 + 불똥, Y축 빌보드).
-## r = 바닥 반지름, h = 불 높이. 판은 불똥 자리까지 h의 1.6배. 재질 하나를 모든 불이 같이 쓴다.
-static var _fire_mat: ShaderMaterial
-static var _fire_mat_big: ShaderMaterial
-static var _fire_quad: QuadMesh
+## 불(g1.3.78): FireFx(src/view/fx/fire_fx.gd)가 연소 시뮬레이션 묶음 판 여러 겹 + 빛무리로 짓는다.
+## r = 불 밑 반지름, h = 보이는 불 높이, pal = 색(ember 잿불·forge 대장간·rune 룬 금빛·twist 뒤틀린 자줏빛·abyss 대심연 검은 불),
+## motion = 묶음(비면 크기로: bonfire·campfire·torch). 촛불은 _build_candles가 지도 하나에 MultiMesh 하나로.
+func _flame(at: Vector3, r: float, h: float, pal := "ember", motion := "") -> Node3D:
+	return FireFx.flame(at, r, h, pal, motion)
 
-func _flame(at: Vector3, r: float, h: float) -> Node3D:
-	if _fire_mat == null:
-		_fire_mat = ShaderMaterial.new()
-		_fire_mat.shader = FIRE_SHADER
-		_fire_mat_big = _fire_mat.duplicate() as ShaderMaterial
-		_fire_mat_big.set_shader_parameter("gain", 0.62)
-		_fire_quad = QuadMesh.new()
-		_fire_quad.size = Vector2(1.0, 1.0)
-	var root := Node3D.new()
-	root.position = at
-	# 큰 불은 혀 여러 개(가운데 큰 것 + 둘레 작은 것들)로 나눈다 — 판 하나를 키우면 한 덩어리 빛으로 보인다
-	var tongues: Array[Vector4] = [Vector4(0, 0, r, h)]
-	if r > 0.5:
-		var n := clampi(int(round(r / 0.3)), 3, 7)
-		tongues = [Vector4(0, 0, r * 0.55, h)]
-		for k in n:
-			var a := TAU * float(k) / float(n) + 0.4
-			var d := r * 0.5
-			tongues.append(Vector4(cos(a) * d, sin(a) * d, r * 0.4, h * (0.55 + 0.25 * float((k * 7) % 3) / 2.0)))
-	for t: Vector4 in tongues:
-		var mi := MeshInstance3D.new()
-		mi.mesh = _fire_quad
-		mi.material_override = _fire_mat_big if r > 1.0 else _fire_mat
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var hq := t.w * 1.6
-		mi.scale = Vector3(t.z * 2.8, hq, 1.0)
-		mi.position = Vector3(t.x, hq * 0.5 - t.w * 0.08, t.y)
-		root.add_child(mi)
-	return root
+
+## 횃불 한 자루(g1.3.78): 쇠 받침 + 나무 자루(앞으로 25° 기울임) + 기름 먹인 천 머리 + 횃불 묶음 불 + 불티.
+## at = 받침이 붙는 벽 자리(부모 기준, 높이 포함), yaw = 횃불이 내다보는 쪽(모델 앞 +z). pal = 불 색.
+func _wall_torch(parent: Node3D, at: Vector3, yaw: float, pal := "ember") -> Node3D:
+	var t := Node3D.new()
+	t.name = "Torch"
+	t.position = at
+	t.rotation.y = yaw
+	var iron := kit.named("iron_dark") if pal != "rune" else kit.named("alloy_worn")
+	t.add_child(_mesh(_box(Vector3(0.12, 0.22, 0.05)), iron, Vector3(0, 0, 0.0)))          # 벽 판
+	t.add_child(_mesh(_box(Vector3(0.04, 0.04, 0.2)), iron, Vector3(0, -0.04, 0.1)))        # 팔
+	var stick := Node3D.new()
+	stick.position = Vector3(0, 0.0, 0.2)
+	stick.rotation.x = deg_to_rad(25.0)
+	t.add_child(stick)
+	stick.add_child(_mesh(_cyl(0.028, 0.022, 0.55), kit.named("ruin_wood"), Vector3(0, 0.05, 0)))
+	stick.add_child(_mesh(_cyl(0.045, 0.04, 0.13), kit.named("tent_inner") if pal != "rune" else kit.named("rt_alloy"), Vector3(0, 0.36, 0)))
+	stick.add_child(_mesh(_cyl(0.05, 0.05, 0.025), iron, Vector3(0, 0.3, 0)))               # 머리를 죈 쇠 고리
+	var head := Vector3(0, 0.4, 0)
+	var fl := _flame(head, 0.07, 0.56, pal, "torch")   # 쿼터뷰 거리에서 점이 아니라 불로 읽히게(실제 횃불보다 조금 크게)
+	fl.rotation.x = -deg_to_rad(25.0)   # 불은 늘 위로
+	stick.add_child(fl)
+	var e := _embers(head + Vector3(0, 0.1, 0), 0.04, 4, 1.0, pal)
+	e.rotation.x = -deg_to_rad(25.0)
+	stick.add_child(e)
+	parent.add_child(t)
+	return t
+
+
+## 세워 두는 횃불대(지상 성문 앞 등): 쇠 기둥(높이 ht) + 위 불 그릇 + 작은 화톳불.
+func _torch_stand(parent: Node3D, at: Vector3, ht: float, pal := "ember") -> void:
+	var iron := kit.named("iron_dark")
+	parent.add_child(_mesh(_cyl(0.035, 0.05, ht), iron, at + Vector3(0, ht * 0.5, 0)))
+	parent.add_child(_mesh(_cyl(0.11, 0.16, 0.05), iron, at + Vector3(0, 0.025, 0)))
+	parent.add_child(_mesh(_cyl(0.2, 0.08, 0.16), iron, at + Vector3(0, ht + 0.06, 0)))     # 불 그릇
+	parent.add_child(_mesh(_sphere(0.17, 0.05), kit.named("ember_bed"), at + Vector3(0, ht + 0.12, 0)))
+	parent.add_child(_flame(at + Vector3(0, ht + 0.12, 0), 0.2, 1.2, pal, "bonfire"))   # 쿼터뷰 거리에서 빨간 점이 아니라 불로 읽히게
+	parent.add_child(_embers(at + Vector3(0, ht + 0.3, 0), 0.08, 6, 1.4, pal))
+
+
+## 작은 심연 균열에서 새어 오르는 뒤틀린 자줏빛 불(g1.3.78): rift_crack 모델(x 방향 7m, 가운데가 넓게 벌어짐 — world_kit.make_rift_crack)의
+## 틈을 따라 불 혀 넷. yaw·s = 균열 모델의 돌림·크기, at = 균열 자리(부모 기준).
+func _rift_flames(parent: Node3D, yaw: float, s: float, at := Vector3.ZERO) -> void:
+	var n := Node3D.new()
+	n.name = "RiftFire"
+	n.position = at
+	n.rotation.y = yaw
+	for t: float in [0.3, 0.45, 0.6, 0.76]:
+		var x := (-3.5 + 7.0 * t) * s
+		var z := -sin(t * 5.1 + 1.0) * 0.35 * s
+		var w := (pow(sin(t * PI), 0.7) * 0.75 + 0.08) * s
+		n.add_child(_flame(Vector3(x, 0.0, z), w * 0.5, (1.0 + 0.45 * sin(t * 11.0)) * 1.5 * s, "twist", "bonfire"))
+	parent.add_child(n)
+
+
+## 지하 벽 횃불(g1.3.78, 성훈 님 12-17 「횃불·지하에서도 불이 얼마나 중요한데」): 높은 벽(화면 위쪽 — 카메라 쪽 낮은 벽 말고)의
+## 벽 면에 spacing 간격으로 횃불 — 묘소·광산 = 잿불, 룬 공방 = 합금 받침에 룬 금빛 불. 벽 면은 걷는 곳에서 바깥으로 걸어 나가 찾는다.
+## 횃불마다 바닥 빛 웅덩이 + 일렁이는 불빛(가까운 것만 켜짐 — WorldView._budget_lights).
+func _wall_torches(pal: String, spacing: float) -> void:
+	for c: Array in _wall_cands(1.0):
+		var p: Vector2 = c[0]
+		var n_out: Vector2 = c[1]
+		if n_out.dot(cam_dir) > -0.3:
+			continue
+		if _near_marker(p, 4.0) or _near_landmark(p, 3.0):
+			continue
+		var q := p
+		var hit := false
+		for k in 20:
+			q += n_out * 0.1
+			if not _in_areas(q):
+				hit = true
+				break
+		if not hit:
+			continue
+		var w := q - n_out * 0.16
+		if not _claim("wall_torch", w, spacing):
+			continue
+		_wall_torch(self, Vector3(w.x, 1.8, w.y), atan2(-n_out.x, -n_out.y), pal)
+		var f := w - n_out * 1.1
+		_pools.append(Vector4(f.x, f.y, 3.6, 1.0))
+		var l := OmniLight3D.new()
+		l.position = Vector3(w.x - n_out.x * 0.45, 2.05, w.y - n_out.y * 0.45)
+		l.light_color = FireFx.LIGHT[pal]
+		l.light_energy = 1.1
+		l.omni_range = 7.0
+		l.omni_attenuation = 1.4
+		l.shadow_enabled = false
+		l.set_meta("flicker", 1.1)
+		add_child(l)
+
+
+## 지도의 촛불을 한 번에(g1.3.78): 모델(crypt_candles·wayside_shrine·great_pillar·archive_hut·pilgrim_shrine) 속 빛나는 촛불 모양
+## 자리마다 촛불 묶음 판 하나 — 묶음(MultiMesh) 자리는 _flush_batches가, 따로 놓은 모델은 여기서 모은다.
+func _build_candles() -> void:
+	for c: Node in find_children("*", "MeshInstance3D", true, false):
+		var mi := c as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var tips := FireFx.flame_tips(mi.mesh)
+		if tips.is_empty():
+			continue
+		var xf := kit._local_xform(mi, self)
+		for tip in tips:
+			_candle_xfs.append(xf * FireFx.candle_xf(tip))
+	if not _candle_xfs.is_empty():
+		add_child(FireFx.candles(_candle_xfs))
 
 
 ## 불구덩이 속 숯 바닥(fire_pit 모델 안쪽): 어둡게 빛나는 숯 원판 + 그을린 장작 3개. wid = 구덩이 폭.
@@ -2570,9 +2689,9 @@ func _pit_bed(wid: float, base_y: float) -> Node3D:
 ## 재질·판은 모든 불이 같이 쓴다(셰이더 미리 그리기 조합 1개).
 static var _ember_mat: StandardMaterial3D
 static var _ember_quad: QuadMesh
-static var _ember_ramp: Gradient
+static var _ember_ramps: Dictionary = {}   ## 불 색(FireFx.SPARK) → 식어 가는 색 띠
 
-func _embers(at: Vector3, r: float, amount: int, rise: float) -> CPUParticles3D:
+func _embers(at: Vector3, r: float, amount: int, rise: float, pal := "ember") -> CPUParticles3D:
 	if _ember_mat == null:
 		_ember_mat = StandardMaterial3D.new()
 		_ember_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -2584,12 +2703,15 @@ func _embers(at: Vector3, r: float, amount: int, rise: float) -> CPUParticles3D:
 		_ember_mat.disable_receive_shadows = true
 		_ember_mat.albedo_texture = _soft_dot()
 		_ember_quad = QuadMesh.new()
-		_ember_quad.size = Vector2(0.12, 0.12)
+		_ember_quad.size = Vector2(0.06, 0.06)   # g1.3.78: 0.12는 가까이서 흰 솜 덩이로 보였다(불티는 점)
 		_ember_quad.material = _ember_mat
-		_ember_ramp = Gradient.new()
-		_ember_ramp.set_color(0, Color(1.0, 0.85, 0.5, 1.0))
-		_ember_ramp.set_color(1, Color(0.6, 0.12, 0.02, 0.0))
-		_ember_ramp.add_point(0.35, Color(1.0, 0.5, 0.12, 1.0))
+	if not _ember_ramps.has(pal):
+		var sc: Array = FireFx.SPARK[pal]
+		var gr := Gradient.new()
+		gr.set_color(0, Color(sc[0], 1.0))
+		gr.set_color(1, Color(sc[2], 0.0))
+		gr.add_point(0.35, Color(sc[1], 1.0))
+		_ember_ramps[pal] = gr
 	var p := CPUParticles3D.new()
 	p.position = at
 	p.amount = amount
@@ -2607,9 +2729,9 @@ func _embers(at: Vector3, r: float, amount: int, rise: float) -> CPUParticles3D:
 	p.gravity = Vector3(0, 0.35, 0)
 	p.damping_min = 0.2
 	p.damping_max = 0.6
-	p.scale_amount_min = 0.5
-	p.scale_amount_max = 1.4
-	p.color_ramp = _ember_ramp
+	p.scale_amount_min = 0.6
+	p.scale_amount_max = 1.3
+	p.color_ramp = _ember_ramps[pal]
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	p.visibility_aabb = AABB(Vector3(-2, -0.5, -2), Vector3(4, rise + 2.0, 4))
 	return p
