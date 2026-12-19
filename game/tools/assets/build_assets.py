@@ -38,7 +38,8 @@ import retarget  # noqa: E402
 import sources as S  # noqa: E402
 
 # 질감 색 빼기(0 = 그대로, 1 = 완전 회색)
-DESAT = {"rock_dark_a": 0.7, "rock_dark_b": 0.65, "boulder_big": 0.7, "rock_moss_set": 0.4, "rock_grey": 0.2}
+# g1.3.82: 질감에 색 빼기를 구워 넣지 않는다(원인 기준서 6번) — 채도는 게임이 모델마다(EnvKit.MODEL_SAT × SAT_K) 정한다.
+DESAT: dict[str, float] = {}
 
 GAME = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 OUT = os.path.join(GAME, "assets")

@@ -226,20 +226,23 @@ ANIMS = [
     (UAL2, "Bow_Notch", "bow_notch"),
 ]
 
-# 환경 모델(Poly Haven 1k): 게임 안 이름 → (저장소, 폴더, 목표 삼각형 수, 질감 크기)
+# 환경 모델(Poly Haven 1k): 게임 안 이름 → (저장소, 폴더, 삼각형 상한, 질감 크기)
+# g1.3.82(원인 기준서 6번): 예전엔 700~2400개로 깎아(원본의 1~10%) 모서리가 각지고 스캔 모양이 뭉개졌다 →
+# 원본이 상한보다 적으면 원본 그대로, 큰 스캔(수만~수십만 개)만 상한까지. 먼 거리는 Godot 자동 LOD(generate_lods)가 줄인다.
+# 질감은 512 → 1024(가까이 당기면 512는 흐림 — 실험상 기본 줌에서는 +4%라 화면 전체 수치보다 확대 화면을 위해서).
 MODELS = {
-    "rock_dark_a": ("polyhaven-models-nature-5", "rock_09", 1600, 512),
-    "rock_dark_b": ("polyhaven-models-nature-5", "rock_07", 1600, 512),
-    "rock_moss_set": ("polyhaven-models-nature-5", "rock_moss_set_01", 2400, 512),
-    "rock_grey": ("polyhaven-models-nature-3", "moon_rock_03", 1400, 512),
-    "boulder_big": ("polyhaven-models-nature-3", "namaqualand_boulder_04", 1800, 512),
-    "stump": ("polyhaven-models-nature-5", "tree_stump_01", 1400, 512),
-    "fallen_log": ("polyhaven-models-nature", "dead_tree_trunk", 1600, 512),
-    "barrel": ("polyhaven-models-containers-and-storage", "wine_barrel_01", 900, 512),
-    "crate": ("polyhaven-models-containers-and-storage", "wooden_crate_01", 700, 512),
-    "chest": ("polyhaven-models-containers-and-storage", "treasure_chest", 1600, 512),
-    "lantern": ("polyhaven-models-lighting", "wooden_lantern_01", 900, 512),
-    "fire_pit": ("polyhaven-models-architecture", "stone_fire_pit", 1800, 512),
+    "rock_dark_a": ("polyhaven-models-nature-5", "rock_09", 12500, 1024),
+    "rock_dark_b": ("polyhaven-models-nature-5", "rock_07", 15000, 1024),
+    "rock_moss_set": ("polyhaven-models-nature-5", "rock_moss_set_01", 16000, 1024),
+    "rock_grey": ("polyhaven-models-nature-3", "moon_rock_03", 5600, 1024),
+    "boulder_big": ("polyhaven-models-nature-3", "namaqualand_boulder_04", 16000, 1024),
+    "stump": ("polyhaven-models-nature-5", "tree_stump_01", 12000, 1024),
+    "fallen_log": ("polyhaven-models-nature", "dead_tree_trunk", 12000, 1024),
+    "barrel": ("polyhaven-models-containers-and-storage", "wine_barrel_01", 10900, 1024),
+    "crate": ("polyhaven-models-containers-and-storage", "wooden_crate_01", 6600, 1024),
+    "chest": ("polyhaven-models-containers-and-storage", "treasure_chest", 20000, 1024),
+    "lantern": ("polyhaven-models-lighting", "wooden_lantern_01", 8400, 1024),
+    "fire_pit": ("polyhaven-models-architecture", "stone_fire_pit", 3900, 1024),
 }
 # 가장자리 바위 띠용 아주 가벼운 판(같은 모델, 삼각형 더 적게)
 EDGE_MODELS = {

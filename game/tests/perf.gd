@@ -99,7 +99,8 @@ func _run() -> void:
 	if mode.contains("nofire"):
 		for n in root.find_children("*", "MeshInstance3D", true, false):
 			var mi := n as MeshInstance3D
-			if mi.material_override is ShaderMaterial and (mi.material_override as ShaderMaterial).shader == MapView.FIRE_SHADER:
+			var sm := mi.material_override as ShaderMaterial
+			if sm != null and sm.shader != null and sm.shader.resource_path.contains("fire"):
 				mi.visible = false
 	if mode.contains("nospring"):
 		for n in root.find_children("*", "SkeletonModifier3D", true, false):
