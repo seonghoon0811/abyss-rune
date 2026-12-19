@@ -172,7 +172,7 @@ func _make_slot(kind: int, mesh: PlaneMesh, ring: ArrayMesh) -> void:
 		d.texture_orm = orm
 		d.albedo_mix = 0.92
 		d.normal_fade = 0.35       # 옆을 향한 면(벽·통나무 옆면)에는 덜 묻게
-		d.cull_mask = 0xFFFFF & ~CharacterModel.ACTOR_LAYER   # 몸·솟은 돌판·튀는 돌에는 안 묻게
+		d.cull_mask = 0xFFFFF & ~(CharacterModel.ACTOR_LAYER | CharacterModel.HERO_LAYER)   # 몸·솟은 돌판·튀는 돌에는 안 묻게
 		d.upper_fade = 0.25
 		d.lower_fade = 0.25
 		d.visible = false

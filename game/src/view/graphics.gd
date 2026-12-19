@@ -213,8 +213,10 @@ static func setup_env(env: Environment) -> void:
 ## 지도 종류별 볼륨 안개 짙기(들판은 옅게, 던전은 조금 짙게 — 빛 기둥이 잘 서도록).
 ## g1.3.57 첫 캡처: 0.012~0.018은 화면 전체에 잿빛 막이 껴 바닥 질감이 흐려졌다 → 반쯤으로, 하늘빛은 안개를 거의 안 비추게(sky_fog_energy).
 ## g1.3.81: 불빛 범위를 넓히자 들판 안개가 불빛을 받아 화면이 뿌옇게 떴다 → 들판 0.006 → 0.003(국소 대비 3.9 → 4.3, 야영지 5자리).
+## g1.3.83: 들판 0.003 → 0.015 — 시안(b01·b01_s101·p05)의 잿빛 공기. 대신 하늘빛이 안개를 비추고(world_view SKY_FOG_FIELD),
+## 불빛은 덜 비춘다(FIRE_FOG_ENERGY) — 예전에 뿌옇게 뜬 것은 넓힌 불빛이 안개를 주황으로 비춘 탓이었다(c83f3·f6 캡처).
 static func map_env(env: Environment, dungeon: bool) -> void:
-	env.volumetric_fog_density = 0.009 if dungeon else 0.003
+	env.volumetric_fog_density = 0.009 if dungeon else 0.015
 
 
 ## 하늘빛(방향광)이 볼륨 안개를 얼마나 비추나 — 크면 화면 전체가 뿌옇게 된다. 등불·횃불 둘레만 빛무리가 서게 낮춘다.

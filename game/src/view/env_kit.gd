@@ -278,7 +278,12 @@ static func to_srgb(v: float) -> float:
 
 
 ## 채도 배율(g1.3.81): 바탕색이 밝아지자 같은 채도 값이 더 진한 갈색으로 읽혀(화면 채도 21, 참고작 10~20) 한꺼번에 낮춘다.
-const SAT_K := 0.6
+## g1.3.83(컨셉 대조표 1줄 「잿빛 판화, 룬의 빛」 — 세상은 채도 뺀 잿빛, 색은 빛에만): 0.6 → 0.3.
+## 시안(b01 요새·b02 광장·b03 계단·a02 숲·p05 빛 반경)의 어두운 절반 채도 2~7 · 지금 11~17 → 바탕 색은 거의 빼고 불빛이 색을 준다.
+const SAT_K := 0.3
+## 사진 질감 모델 중 MODEL_SAT에 없는 것(수레·통·상자·자루 등 사람이 만든 것)도 잿빛 세계에 맞춰 뺀다(g1.3.83).
+## 빛나는 재질(등불 유리·초)·투명 재질은 그대로.
+const MODEL_SAT_DEFAULT := 0.8
 
 
 static func sat_k(v: float) -> float:
@@ -523,6 +528,8 @@ func scene(model: String) -> PackedScene:
 					mat.roughness = 0.92
 				if MODEL_SAT.has(model):
 					mi.mesh.surface_set_material(i, _uv_mat(mat, float(MODEL_SAT[model])))
+				elif not mat.emission_enabled:
+					mi.mesh.surface_set_material(i, _uv_mat(mat, MODEL_SAT_DEFAULT))
 		_aabbs[model] = box
 		node.free()
 	return _scenes[model]

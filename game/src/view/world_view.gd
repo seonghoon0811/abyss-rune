@@ -35,7 +35,9 @@ func setup(w: World) -> void:
 	player_view = ActorView.new()
 	add_child(player_view)
 	player_view.setup_character(world.player, true)
-	_add_lantern(player_view)
+	var socket := player_view.model.add_belt_lantern()
+	player_view.model.set_layers(CharacterModel.HERO_LAYER)
+	_add_lantern(socket if socket != null else player_view)
 	fx = CombatFx.new()
 	add_child(fx)
 	player_view.fx = fx
@@ -440,10 +442,15 @@ func _rebuild_map() -> void:
 	# g1.2.0: 필드도 더 어둡게(아트 규칙 0-6 「불빛 밖은 어둠」) — 횃불·등불·내 등불 둘레가 밝은 웅덩이가 되게
 	# g1.3.81: 어둠은 바탕색이 아니라 빛으로(원인 기준서) — 바탕빛을 거의 끄고, 들판은 낮은 달빛이 긴 그림자로 모양을 세운다.
 	# 예전 0.42·0.5는 화면 90%를 고르게 덮어(빛만 본 화면 sRGB 160~190) 불빛 웅덩이·그림자가 서지 않았다.
+	# g1.3.83: 시안 대조(그래픽-컨셉-대조표-v1) — 단단한 달그림자는 '달밤'으로 읽혀 흐리고 옅게, 대신 잿빛 공기(볼륨 안개)가 깊이를 준다.
 	var fp := Graphics.is_forward_plus()
 	_env.ambient_light_energy = (AMBIENT_FIELD if fp else AMBIENT_FIELD_GL) if not dungeon else (AMBIENT_DUNGEON if fp else AMBIENT_DUNGEON_GL)
 	_env.fog_light_color = Color(0.03, 0.03, 0.04) if not dungeon else Color(0.015, 0.015, 0.02)
 	_env.fog_density = 0.01 if not dungeon else 0.012
+	if not dungeon and not fp:
+		# g1.3.83 웹(가벼운 그리기)엔 볼륨 안개가 없다 → 거리 안개를 잿빛으로 조금 짙게 해서 같은 '잿빛 공기'를 흉내 낸다(g83c 캡처)
+		_env.fog_light_color = FOG_GL_FIELD
+		_env.fog_density = 0.02
 	# 지하 성격별 공기(g1.3.61): 광산 = 흙먼지 낀 따뜻한 어둠 · 룬 공방 = 차가운 청록 어둠 · 작은 심연 = 탁한 자줏빛(뒤틀린 룬 #9a5a86)
 	var amb := Color(0.52, 0.54, 0.6)
 	var vol := Color(1, 1, 1)
@@ -465,10 +472,12 @@ func _rebuild_map() -> void:
 	_env.volumetric_fog_albedo = vol
 	Graphics.map_env(_env, dungeon)
 	_sky_light.light_energy = (MOON_FIELD if fp else MOON_FIELD_GL) if not dungeon else MOON_DUNGEON
+	_sky_light.light_volumetric_fog_energy = SKY_FOG_FIELD if not dungeon else Graphics.SKY_FOG_ENERGY
 	# 내 등불: 들판만 키운다. 지하는 예전 세기·범위(바탕색이 밝아진 만큼 이미 더 밝다 — 3배면 방 전체가 베이지로 떴다)
-	_lantern.light_energy = 2.4 * Graphics.light_gain() if dungeon else \
-		1.6 * Graphics.light_gain() * (LANTERN_FP_GAIN if fp else FIRE_GL_GAIN)
-	_lantern.omni_range = LANTERN_RANGE * (FIRE_FP_RANGE if fp and not dungeon else 1.0)
+	# g1.3.83: 등불이 허리(결정 높이 약 0.8m)로 내려와 가까운 바닥이 세게 밝아진다 → 세기는 낮추고, 들판 범위는 '내 둘레 작은 빛무리'로
+	_lantern.light_energy = 2.4 * Graphics.light_gain() * LANTERN_DUNGEON_K if dungeon else \
+		1.6 * Graphics.light_gain() * (LANTERN_FP_GAIN if fp else LANTERN_GL_GAIN)
+	_lantern.omni_range = LANTERN_RANGE if dungeon else LANTERN_FIELD_RANGE
 
 
 ## g1.3.81 빛 구조(원인 기준서 4장): 바탕빛 거의 0 · 화면 왼쪽에서 비스듬히 드는 약한 잿빛 달빛(해·파란 하늘 없음 — 아트 규칙 0-5) ·
@@ -479,19 +488,30 @@ func _rebuild_map() -> void:
 ## — 들판처럼 거의 끄면 공기 색이 사라지고 내 등불만 남는다(지하 캡처로 확인).
 const AMBIENT_FIELD := 0.04
 const AMBIENT_FIELD_GL := 0.08
-const AMBIENT_DUNGEON := 0.25
-const AMBIENT_DUNGEON_GL := 0.28
+const AMBIENT_DUNGEON := 0.15     ## g1.3.83: 0.25 → 0.15 — 방 전체가 고르게 떠 시안 b03(어둠 속 횃불 웅덩이, L* 중앙 6.5)보다 훨씬 밝았다(지하 입구 L* 27)
+const AMBIENT_DUNGEON_GL := 0.2
 const LANTERN_RANGE := 12.0
-const MOON_FIELD := 0.35
-const MOON_FIELD_GL := 0.32
+const MOON_FIELD := 0.24     ## g1.3.83: 0.3 → 0.24 — 잿빛 공기(볼륨 안개)가 하늘빛을 받아 밝기를 보탠다(0.2는 야영지 밖 들판 L* 13~15로 시안 15~24 아래)
+const MOON_FIELD_GL := 0.14  ## 웹(가벼운 그리기): 그림자가 흐려지지 않고 볼륨 안개도 없어 같은 세기면 바닥이 베이지 모래로 뜬다(g83 L* 23~29) → 0.14(g83c 15~22)
+const FOG_GL_FIELD := Color(0.07, 0.07, 0.078)
+const MOON_SHADOW_OPACITY := 0.6   ## g1.3.83: 흐린 하늘빛 = 흐릿하고 옅은 그림자(시안 b01·p05엔 달그림자 같은 단단한 그림자가 없다)
+const MOON_SHADOW_BLUR := 2.5
+const SKY_FOG_FIELD := 1.0   ## g1.3.83: 들판 하늘빛이 볼륨 안개를 비추는 세기(0.15 → 1.0) — 시안 b01·b01_s101의 잿빛 공기
 const MOON_DUNGEON := 0.1
-const MOON_COLOR := Color(0.8, 0.84, 0.95)
+const MOON_COLOR := Color(0.78, 0.8, 0.85)   ## 남은 하늘빛 = 흐린 잿빛(파란 달빛 아님, 아트 규칙 0-5·0-6) — g1.3.83
 const MOON_ROT := Vector3(-35.0, 315.0, 0.0)   # 카메라(지도 +x+z 쪽 45°)에서 보아 왼쪽 뒤 → 그림자가 오른쪽으로 길게 보인다
 const FIRE_WHITE := Color(1.0, 0.84, 0.66)
-const FIRE_DESAT := 0.55
+const FIRE_DESAT := 0.2   ## g1.3.83: 0.55 → 0.2 — 불빛이 흰 베이지 조명이 아니라 잿불 주황(아트 규칙 5장 #e8843a)으로 색을 준다
 const FIRE_FP_GAIN := 1.25    ## 고급 그리기 따뜻한 불빛 세기 배율(Graphics.light_gain 1.9 위에) — 3.0은 볼륨 안개가 불빛을 받아 화면이 뿌옇게 떴다
-const LANTERN_FP_GAIN := 3.0  ## 고급 그리기 내 등불 세기 배율(아트 규칙 0-6: 어둠 속에서 내 둘레가 가장 잘 보이게)
-const FIRE_FP_RANGE := 1.45   ## 고급 그리기 따뜻한 불빛 범위 배율
+const LANTERN_FP_GAIN := 0.45 ## 고급 그리기 들판 내 등불 세기 배율(g1.3.81의 3.0 = 세기 9.1·17m → 행상 자리처럼 이유 없이 밝은 원, g1.3.83)
+const LANTERN_GL_GAIN := 1.0  ## 가벼운 그리기(웹) 들판 내 등불 세기 배율
+const LANTERN_FIELD_RANGE := 9.0   ## 들판 내 등불 범위(시안 p05 「빛 반경 — 바닥 원」: 내 둘레 작은 원)
+const LANTERN_COLOR := Color(1.0, 0.76, 0.52)   ## g1.3.83: 호박 결정이 내는 빛(결정 유리보다 옅게 — 지하에선 이 빛이 주 광원이라 진하면 방 전체가 주황)
+const LANTERN_DUNGEON_K := 0.5     ## 지하 내 등불 세기 배율(허리 높이로 내려와 발밑이 타지 않게)
+const FIRE_DESAT_DUNGEON := 0.35   ## 지하 횃불 색: 들판보다 조금 덜 진하게(방 전체를 비추는 주 광원이라)
+const FIRE_DUNGEON_RANGE := 0.75   ## 지하 횃불 범위 배율(g1.3.83)
+const FIRE_FOG_ENERGY := 0.4   ## g1.3.83: 들판 불빛이 볼륨 안개를 비추는 세기(1 → 0.4) — 안개를 짙게 한 만큼 불 둘레가 주황 김으로 뜨지 않게(시안 공기는 잿빛)
+const FIRE_FP_RANGE := 1.15   ## 고급 그리기 따뜻한 불빛 범위 배율(g1.3.83: 1.45 → 1.15 — 불빛이 화면을 고르게 덮지 않고 원으로 서게)
 const FIRE_GL_GAIN := 1.8     ## 가벼운 그리기(웹) 따뜻한 불빛 세기 배율(범위는 그대로 — 화소 비용)
 
 
@@ -504,10 +524,15 @@ static func soften_fire(l: OmniLight3D, field := true) -> void:
 	var c := l.light_color
 	if not (c.r > c.g and c.g > c.b):
 		return
-	l.light_color = c.lerp(FIRE_WHITE, FIRE_DESAT)
-	if not field:
-		return
+	l.light_color = c.lerp(FIRE_WHITE, FIRE_DESAT if field else FIRE_DESAT_DUNGEON)
 	var fp := Graphics.is_forward_plus()
+	if fp:
+		l.light_volumetric_fog_energy = FIRE_FOG_ENERGY   # 지하도 — 주황 불빛이 방 공기 전체를 주황 김으로 채우지 않게(we83 캡처)
+	if not field:
+		# 지하는 횃불이 주 광원 — 방 바닥 전체를 덮으면 방이 통째로 주황(wd83 입구 색 화소 31%, g1.3.81 7%) →
+		# 시안 b03처럼 어둠 속 '웅덩이'로 범위를 줄인다
+		l.omni_range *= FIRE_DUNGEON_RANGE
+		return
 	var k := FIRE_FP_GAIN if fp else FIRE_GL_GAIN
 	l.light_energy *= k
 	if fp:
@@ -574,6 +599,8 @@ func _build_environment() -> void:
 	_sky_light.light_energy = MOON_FIELD
 	_sky_light.light_color = MOON_COLOR
 	_sky_light.light_volumetric_fog_energy = Graphics.SKY_FOG_ENERGY
+	_sky_light.shadow_opacity = MOON_SHADOW_OPACITY
+	_sky_light.shadow_blur = MOON_SHADOW_BLUR
 	add_child(_sky_light)
 
 
@@ -592,14 +619,19 @@ func _build_vignette() -> void:
 
 
 ## 룬 방랑자의 등불: 어둠 속에서 내 둘레가 가장 잘 보이게(아트 규칙: 불빛 밖은 어둠).
+## g1.3.83: 빛은 허리에 찬 보이는 등불(CharacterModel.add_belt_lantern)의 결정 자리에서 나온다(예전 머리 위 2.6m의 안 보이는 빛 →
+## 행상 자리처럼 '이유 없이 밝은 곳'). 등불 빛은 주인공 몸(HERO_LAYER)은 비추지 않는다 — 0.1m 옆이라 다리·허리가 하얗게 탄다.
+## 빛 색(LANTERN_COLOR)은 호박 결정(시안 o01) 쪽 따뜻한 빛 — 예전 흰 베이지(1, 0.82, 0.6)·센 세기는 발밑에 손전등 같은 흰 원을 그렸고,
+## 진한 호박(1, 0.72, 0.44)은 지하 방 전체를 주황으로 물들였다(we83 캡처) → 그 사이.
 func _add_lantern(parent: Node3D) -> void:
 	var l := OmniLight3D.new()
 	_lantern = l
-	l.position = Vector3(0.0, 2.6, 0.6)
-	l.light_color = Color(1.0, 0.82, 0.6)
+	l.position = Vector3.ZERO if parent != player_view else Vector3(0.0, 0.9, 0.0)
+	l.light_cull_mask = 0xFFFFF & ~CharacterModel.HERO_LAYER
+	l.light_color = LANTERN_COLOR
 	l.light_energy = 1.6
 	l.omni_range = LANTERN_RANGE
-	l.omni_attenuation = 1.2
+	l.omni_attenuation = 0.9
 	l.shadow_enabled = false
 	l.light_volumetric_fog_energy = Graphics.LANTERN_FOG_ENERGY
 	parent.add_child(l)

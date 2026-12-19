@@ -6,6 +6,7 @@ extends Node3D
 ## 동작 이름은 tools/assets/sources.py ANIMS의 오른쪽 이름(idle, walk, heavy_a …).
 
 const ACTOR_LAYER := 1 << 1   ## 몸 층(2번, g1.3.56): 바닥 자국(Decal)은 이 층을 칠하지 않는다
+const HERO_LAYER := 1 << 2    ## 주인공 층(3번, g1.3.83): 허리 등불 빛이 제 몸(0.1m 옆)을 하얗게 태우지 않게 — 등불 빛만 이 층을 뺀다. 바닥 자국도 안 묻음
 const SCENE: PackedScene = preload("res://assets/characters/hero_m.glb")
 const GHOUL: PackedScene = preload("res://assets/characters/ghoul_m.glb")   ## 룬 감염자 몸(동작 없음 — 주인공 동작 묶음을 같이 씀)
 ## 지상 밤짐승(g1.3.27): Mesh2Motion 여우 뼈대·동작(CC0). 몸 glb + 동작 glb 하나씩(같은 뼈대라 트랙 경로가 같다) →
@@ -668,6 +669,97 @@ func hold(item: String) -> void:
 			bail.rings = 8
 			bail.ring_segments = 4
 			_hang.add_child(_part(bail, iron, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, -0.06, 0))))
+
+
+## 이 몸의 모든 그림 층을 바꾼다(주인공 = HERO_LAYER).
+func set_layers(mask: int) -> void:
+	for c: Node in find_children("*", "VisualInstance3D", true, false):
+		(c as VisualInstance3D).layers = mask
+
+
+const BELT_LANTERN_SCALE := 1.4   ## 허리 등불 크기 배율(아래 add_belt_lantern)
+
+
+## 룬 방랑자의 허리 등불(g1.3.83, 컨셉 대조표 3줄 · 시안 i02b 「광전사 — 손에 든 등불」 · o01 「룬 등불 — 호박 결정」):
+## 예전엔 주인공 머리 위 2.6m에 안 보이는 빛만 있어 '이유 없이 밝은 곳'이 생겼다 → 빛은 보이는 등불에서 나온다.
+## 왼 허리 뒤(룬 함 뒤쪽)에 사슬로 매달아 늘 아래로 처지고 걸음에 흔들린다(_swing_hang). 돌려주는 자리 = 결정 가운데(빛을 붙일 곳).
+func add_belt_lantern() -> Node3D:
+	var hip := skeleton.find_bone("pelvis")
+	if hip < 0 or _hang != null:
+		return null
+	var att := BoneAttachment3D.new()
+	att.bone_name = "pelvis"
+	skeleton.add_child(att)
+	var hook := Node3D.new()
+	# 쉬는 자세 뼈대 공간: 앞 +Z, 왼쪽 +X(룬 함이 x 0.21에 있음) → 룬 함 뒤, 허리띠 높이
+	hook.transform = skeleton.get_bone_global_rest(hip).affine_inverse() * Transform3D(Basis(), Vector3(0.17, 0.98, -0.11))
+	att.add_child(hook)
+	_hang_from = hook
+	_hang = Node3D.new()
+	_hang.top_level = true
+	add_child(_hang)
+	var brass := StandardMaterial3D.new()   # 오래된 놋쇠(검게 삭은 금빛) — 새 금속 광택 금지(아트 규칙 6장)
+	brass.albedo_color = Color(0.2, 0.15, 0.09)
+	brass.metallic = 0.7
+	brass.roughness = 0.5
+	var glass := StandardMaterial3D.new()   # 호박빛 유리
+	glass.albedo_color = Color(0.3, 0.17, 0.06)
+	glass.emission_enabled = true
+	glass.emission = Color(1.0, 0.55, 0.2)
+	glass.emission_energy_multiplier = 1.8
+	glass.roughness = 0.25
+	var crystal := StandardMaterial3D.new()  # 안에서 타는 빛 룬 결정(핵은 흰빛에 가깝게, 아트 규칙 0-4 「빛 룬」)
+	crystal.albedo_color = Color(1.0, 0.8, 0.5)
+	crystal.emission_enabled = true
+	crystal.emission = Color(1.0, 0.72, 0.36)
+	crystal.emission_energy_multiplier = 4.0
+	crystal.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	# 실제 크기(높이 0.22m)는 기본 줌에서 5화소 남짓이라 '빛이 나오는 곳'으로 안 읽혔다(z83 가까이 캡처) → 1.4배로 키운다
+	# (디아블로·POE류 주인공 소품처럼 읽히게 과장). 빛(socket)은 키운 몸통 밖에 둬 빛 범위가 크기에 끌려가지 않게 한다.
+	var body := Node3D.new()
+	body.scale = Vector3.ONE * BELT_LANTERN_SCALE
+	_hang.add_child(body)
+	var bail := TorusMesh.new()
+	bail.inner_radius = 0.022
+	bail.outer_radius = 0.03
+	bail.rings = 8
+	bail.ring_segments = 4
+	body.add_child(_part(bail, brass, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, -0.035, 0))))
+	var cap := CylinderMesh.new()            # 지붕(육각 뿔)
+	cap.top_radius = 0.012
+	cap.bottom_radius = 0.06
+	cap.height = 0.045
+	cap.radial_segments = 6
+	cap.rings = 1
+	body.add_child(_part(cap, brass, Transform3D(Basis(), Vector3(0, -0.075, 0))))
+	var pane := CylinderMesh.new()           # 육각 유리 몸통
+	pane.top_radius = 0.042
+	pane.bottom_radius = 0.046
+	pane.height = 0.11
+	pane.radial_segments = 6
+	pane.rings = 1
+	body.add_child(_part(pane, glass, Transform3D(Basis(), Vector3(0, -0.155, 0))))
+	for k in 6:                              # 놋쇠 기둥 여섯(유리 모서리)
+		var a := TAU * (float(k) + 0.5) / 6.0
+		var bar := BoxMesh.new()
+		bar.size = Vector3(0.008, 0.12, 0.008)
+		body.add_child(_part(bar, brass, Transform3D(Basis(), Vector3(cos(a) * 0.046, -0.155, sin(a) * 0.046))))
+	var base := CylinderMesh.new()
+	base.top_radius = 0.05
+	base.bottom_radius = 0.036
+	base.height = 0.03
+	base.radial_segments = 6
+	base.rings = 1
+	body.add_child(_part(base, brass, Transform3D(Basis(), Vector3(0, -0.225, 0))))
+	var gem := PrismMesh.new()               # 결정: 위아래로 뾰족한 두 뿔
+	gem.size = Vector3(0.03, 0.05, 0.03)
+	body.add_child(_part(gem, crystal, Transform3D(Basis(), Vector3(0, -0.13, 0))))
+	body.add_child(_part(gem, crystal, Transform3D(Basis(Vector3.RIGHT, PI), Vector3(0, -0.18, 0))))
+	var socket := Node3D.new()
+	socket.position = Vector3(0, -0.155 * BELT_LANTERN_SCALE, 0)
+	_hang.add_child(socket)
+	_swing_hang(0.016)
+	return socket
 
 
 ## 옷 색 바꾸기(야영지 사람마다 조금씩): 옷 재질만 이 사람 것으로 복사해 색을 곱한다.

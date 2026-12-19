@@ -2407,42 +2407,49 @@ func _build_camp(root: Node3D, yaw: float) -> void:
 
 # ------------------------------------------------------------------ 어둠(담 밖 안개·밤짐승 눈)
 
-## 담 밖·숲 속 어둠(g1.2.0, 아트 규칙 0-6): 야영지 담(화면 위쪽 북·서) 밖에 낮게 깔린 검은 안개,
+## 담 밖·숲 속 어둠(g1.2.0, 아트 규칙 0-6): 걷는 곳 밖에 낮게 깔린 검은 안개,
 ## 숲 가장자리 어둠 속에 가끔 보였다 사라지는 밤짐승 눈. 불빛이 없는 곳만 — 빛 웅덩이와 대비.
-const EYES_MAX := 18
+## g1.3.83 「둘레 어둠」(바이블 3-1 「어둠이 사방에서 밀려오는 빛의 원」, 시안 p05·b01): 예전엔 야영지 북·서 판 두 장뿐이라
+## 담 밖 남·동과 들판 가장자리가 달빛 받은 맨땅으로 보였다 → 걷는 곳 바깥 전부에 깐다. 짙기는 거리장(_dist, 2m 칸)을
+## 그대로 작은 그림(R)으로 굽고 — 걷는 곳 가장자리에서 2m 밖부터 짙어져 7m에서 가득 —, 높이가 다른 판 두 장이 흐르는 무늬로 그린다.
+## 주인공 둘레는 걷어 낸다(dark_mist.gdshader). 깊이 텍스처를 안 써서 웹(가벼운 그리기)에서도 같다.
+const EYES_MAX := 26
+const MIST_NEAR := 2.0    ## 걷는 곳에서 이 거리(m)부터 안개가 서기 시작
+const MIST_FULL := 7.0    ## 이 거리에서 가득
+const MIST_LAYERS := [Vector3(0.35, 0.78, 1.0), Vector3(1.15, 0.5, -0.7)]   ## (높이 m, 짙기, 흐름 빠르기·방향)
 
 func _build_dark() -> void:
 	if map.kind != "field" or not darkness:
 		return
 	var noise_tex := load("res://assets/textures/noise_rg.png") as Texture2D
-	var mist := ShaderMaterial.new()
-	mist.shader = MIST_SHADER
-	mist.set_shader_parameter("noise_rg", noise_tex)
-	for lm in map.landmarks:
-		if str(lm.get("look", "")) != "camp_gate":
-			continue
-		var yard: MapShape = null
-		for a in map.areas:
-			if a.id == "camp_yard":
-				yard = a
-		if yard == null:
-			continue
-		var bb := yard.bbox
-		# 북쪽 띠 · 서쪽 띠(카메라 반대쪽 = 화면 위). 남·동(카메라 쪽)은 비워 길을 가리지 않는다.
-		# g1.3.62: 북문이 열려 북쪽 띠는 북문 길(x -8 동쪽) 앞에서 끊는다
-		for band: Rect2 in [Rect2(bb.position.x - 14.0, bb.position.y - 15.0, (-11.0) - (bb.position.x - 14.0), 13.0),
-				Rect2(bb.position.x - 15.0, bb.position.y - 6.0, 13.0, bb.size.y + 12.0)]:
-			var pm := PlaneMesh.new()
-			pm.size = band.size
-			var mi := MeshInstance3D.new()
-			mi.mesh = pm
-			mi.material_override = mist
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			mi.position = Vector3(band.get_center().x, 0.7, band.get_center().y)
-			add_child(mi)
+	var img := Image.create(_dist_w, _dist_h, false, Image.FORMAT_L8)
+	for y in _dist_h:
+		for x in _dist_w:
+			var d := minf(_dist[y * _dist_w + x], 99.0) - DIST_CELL * 0.5
+			img.set_pixel(x, y, Color(smoothstep(MIST_NEAR, MIST_FULL, d), 0, 0))
+	var mask := ImageTexture.create_from_image(img)
+	var size := Vector2(_dist_w, _dist_h) * DIST_CELL
+	for layer: Vector3 in MIST_LAYERS:
+		var mist := ShaderMaterial.new()
+		mist.shader = MIST_SHADER
+		mist.render_priority = -2   # 다른 반투명(불·불티·빛 웅덩이·이펙트)보다 먼저 — 안개가 불을 덮지 않게
+		mist.set_shader_parameter("noise_rg", noise_tex)
+		mist.set_shader_parameter("mask", mask)
+		mist.set_shader_parameter("mask_rect", Vector4(_dist_origin.x, _dist_origin.y, size.x, size.y))
+		mist.set_shader_parameter("density", layer.y)
+		mist.set_shader_parameter("flow", layer.z)
+		var pm := PlaneMesh.new()
+		pm.size = size
+		var mi := MeshInstance3D.new()
+		mi.mesh = pm
+		mi.material_override = mist
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.position = Vector3(_dist_origin.x + size.x * 0.5, layer.x, _dist_origin.y + size.y * 0.5)
+		add_child(mi)
 	# 밤짐승 눈: 숲·야영지 밖 어둠(걷는 곳에서 5~13m, 카메라 반대쪽), 서로 12m 넘게 떨어뜨림
 	var eyes := ShaderMaterial.new()
 	eyes.shader = EYES_SHADER
+	eyes.render_priority = 1   # 안개(-2) 뒤에 그려 안개 속에서 빛나게
 	var quad := QuadMesh.new()
 	quad.size = Vector2(0.42, 0.16)
 	var count := 0
@@ -2452,8 +2459,8 @@ func _build_dark() -> void:
 		tries += 1
 		var p := Vector2(_vr.randf_range(box.position.x, box.end.x), _vr.randf_range(box.position.y, box.end.y))
 		var d := _dist_at(p)
-		if d < 5.0 or d > 13.0:
-			continue
+		if d < MIST_FULL - 1.0 or d > 14.0:
+			continue   # 안개가 가득한 곳(카메라에 보이는 둘레)
 		var st := _style_at(p)
 		if not (st in ["forest", "camp"]) or _occludes(p, 14.0) or _near_light(p, 12.0):
 			continue
