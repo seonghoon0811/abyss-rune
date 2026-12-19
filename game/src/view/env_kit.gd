@@ -85,6 +85,18 @@ const MATS := {
 	"parchment": {"color": Color(0.62, 0.56, 0.45), "rough": 0.9},
 	# 고리 바닥 판: 바닥에선 새까만 판이 '판 위 그림'처럼 떠 보여(g1.3.77 첫 캡처) 돌 질감 있는 짙은 회색으로 · 바닥 룬 빛은 선돌 홈의 절반
 	"rt_floor": {"alb": 80, "tex": "stone_floor", "uv": 0.3, "tint": Color(0.3, 0.3, 0.32), "sat": 0.1, "grime": 0.0},
+	# g1.3.84 고대 룬 고리·화톳불 받침·선돌(tools/assets/camp_kit2.py): 돌 한 덩이 = 이끼 낀 검은 바위 면(덩이마다 UV를 어긋나게),
+	# 땅 높이 윗면은 마당 흙이 덮음(dust), 끌로 판 홈은 같은 돌의 어두운 면 · 살아 있는 홈만 바닥에 잿불빛.
+	# 선돌은 스캔 바위(Poly Haven rock_09·rock_07, 모델 질감 그대로 — 모델 UV)
+	# g1.3.84 R02(그래픽-컨셉-대조표 2줄): 「갈라진 검은 돌에 새긴 가는 발광선」 — 돌은 검게(바탕 목표 72 — 시험 아래 끝 70 바로 위), 흙 덮임은 덜(1 → 0.4),
+	# 살아 있는 홈은 고대 청록(바깥 줄 R02 글자·선돌 B)과 불이 깨운 잿불(안쪽 띠·바퀴살·화톳불 받침·선돌 A) 두 계열
+	"ring_stone": {"alb": 72, "uvtex": "ancient_stone", "tint": Color(0.5, 0.5, 0.52), "sat": 0.15, "grime": 0.6, "dust": 0.4},
+	"ring_groove": {"alb": 72, "uvtex": "ancient_stone", "tint": Color(0.5, 0.5, 0.5), "sat": 0.1, "grime": 0.0},
+	"rune_groove_glow": {"color": Color(0.14, 0.07, 0.03), "emit": Color(1.0, 0.48, 0.15), "energy": 3.0},
+	"rune_groove_teal": {"color": Color(0.03, 0.1, 0.09), "emit": Color(0.3, 0.95, 0.82), "energy": 3.0},
+	"menhir_rock": {"alb": 72, "uvtex": "env:rock_dark_a", "tint": Color(0.55, 0.55, 0.56), "sat": 0.15, "grime": 0.8},
+	"menhir_rock_b": {"alb": 72, "uvtex": "env:rock_dark_b", "tint": Color(0.55, 0.55, 0.56), "sat": 0.15, "grime": 0.8},
+	"menhir_groove": {"color": Color(0.2, 0.195, 0.19), "rough": 0.95},
 	"rune_floor_glow": {"color": Color(0.12, 0.07, 0.04), "emit": Color(1.0, 0.5, 0.16), "energy": 0.42},
 	"leaf_ash": {"color": Color(0.3, 0.33, 0.27), "rough": 0.9},
 	"alloy_worn": {"color": Color(0.4, 0.39, 0.37), "metal": 0.45, "rough": 0.58},   # 담을 기운 닳은 합금 판(rt_alloy 판은 불빛을 받아 종이처럼 하얬음)
@@ -304,7 +316,7 @@ static func albedo_tint(tex: String, hue: Color, target: float) -> Color:
 
 ## 재질 d의 곱색(alb 목표가 있으면 목표로, 없으면 예전 tint 그대로 — 시험이 alb 빠짐을 막는다).
 static func mat_tint(d: Dictionary) -> Color:
-	var tex := str(d.get("uvtex", d.get("tex", "")))
+	var tex := str(d.get("uvtex", d.get("tex", ""))).trim_prefix("env:")
 	if d.has("alb") and tex != "":
 		return albedo_tint(tex, d.get("tint", Color.WHITE), float(d["alb"]))
 	return d.get("tint", Color.WHITE)
@@ -363,6 +375,15 @@ func named(mat_name: String) -> Material:
 		um.set_shader_parameter("saturation", sat_k(float(d.get("sat", 0.5))))
 		um.set_shader_parameter("normal_depth", float(d.get("normal", 1.0)))
 		um.set_shader_parameter("grime", float(d.get("grime", 1.0)))
+		if d.has("dust"):
+			var yard: Dictionary = GROUND["yard"]
+			um.set_shader_parameter("dust", float(d["dust"]))
+			um.set_shader_parameter("dust_tex", _tex(str(yard["a"]), "diff"))
+			um.set_shader_parameter("dust_noise", load(TEX + "noise_rg.png") as Texture2D)
+			um.set_shader_parameter("dust_tint", ground_tints(yard)[0])
+			um.set_shader_parameter("dust_scale", float(yard["sa"]))
+			um.set_shader_parameter("dust_sat", sat_k(float(yard["sat"])))
+			um.set_shader_parameter("dust_macro", float(yard["macro"]))
 		m = um
 	elif d.has("tex"):
 		var tm := _tri(str(d["tex"]), float(d["uv"]), mat_tint(d), float(d.get("sat", 0.5)), false)
@@ -561,4 +582,6 @@ func instance(model: String, occ := false) -> Node3D:
 
 
 func _tex(name: String, kind: String) -> Texture2D:
+	if name.begins_with("env:"):   # 스캔 모델 질감(assets/env/textures, 법선은 _nor_gl) — g1.3.84 선돌
+		return load("res://assets/env/textures/%s_%s.jpg" % [name.trim_prefix("env:"), "nor_gl" if kind == "nor" else kind]) as Texture2D
 	return load("%s%s_%s.jpg" % [TEX, name, kind]) as Texture2D

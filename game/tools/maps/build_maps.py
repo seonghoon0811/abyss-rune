@@ -183,12 +183,15 @@ def camp_props():
         # 담 구석 잔해
         prop('rubble_a', (-0.6, -26.4), 0),
     ]
-    # 룬 선돌(고대 석재 조각을 세운 비석): 고리 바퀴살 사이(22.5° + 45°k), 시작 자리 쪽(337.5°)은 비움
-    for deg in (22.5, 67.5, 112.5, 157.5, 202.5, 247.5, 292.5):
+    # 룬 선돌: 고리 바퀴살 사이(22.5° + 45°k), 시작 자리 쪽(337.5°)은 비움. g1.3.84부터 스캔 바위를 세운 두 가지
+    # (A rock_09 판 바위 1.65m · R02 룬 홈에 잿불빛, B rock_07 굵은 기둥 1.85m · 고대 청록 룬 — g1.3.84)를 번갈아 — 같은 돌 일곱 개가 되풀이되지 않게
+    for i, deg in enumerate((22.5, 67.5, 112.5, 157.5, 202.5, 247.5, 292.5)):
         a = math.radians(deg)
         px, py = tx + math.cos(a) * 4.15, ty - math.sin(a) * 4.15
         yaw = math.degrees(math.atan2(-math.cos(a), math.sin(a)))     # 앞면(룬)이 불을 보게
-        out.append(prop('rune_menhir', (round(px, 2), round(py, 2)), round(yaw, 1), r=0.42, h=1.5, sunk=True))
+        b = i % 2 == 1
+        out.append(prop('rune_menhir_b' if b else 'rune_menhir', (round(px, 2), round(py, 2)), round(yaw, 1),
+                        r=0.5 if b else 0.42, h=1.85 if b else 1.65, sunk=True))
     return out
 
 def npc(body, anim, at, face_to, hold=None, tint=None, phase=0.0, name=None, routine=None, look=None, size=1.0, after=None,

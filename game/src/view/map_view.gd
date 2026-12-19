@@ -1372,6 +1372,14 @@ func _wall_run(b: MapShape, h: float, model: String) -> void:
 const PAVE_STEP := 1.5
 const PAVE_CHUNK := 30.0
 static var _road_mat: ShaderMaterial
+## 큰길 포장 돌 바탕색 목표(sRGB 중간, g1.3.84) — 셰이더 기본 곱색(0.45, sRGB로 읽혀 선형 0.17배)이라 화면 바탕색이 51이었다.
+## 마당 흙(110)보다 어둡게: 시안 b02·a01r·a07의 포장 길은 흙보다 짙은 잿빛 돌(g1.3.84: 51 → 88 — 참고작 밝기 숫자 100이 아니라 시안 기준).
+## 줄눈은 흙으로 채워(road.gdshader sand_*) 돌이 흙 위 검은 격자로 뜨지 않게.
+const ROAD_ALB := 88.0
+
+
+static func road_tint() -> Color:
+	return EnvKit.albedo_tint("road_cobble", Color(0.5, 0.49, 0.47), ROAD_ALB)
 
 func _build_paving() -> void:
 	for a in map.areas:
@@ -1389,6 +1397,13 @@ func _pave_strip(pts: PackedVector2Array, hw: float, mesh_hw: float) -> void:
 		_road_mat.set_shader_parameter("normal_tex", kit._tex("road_cobble", "nor"))
 		_road_mat.set_shader_parameter("arm_tex", kit._tex("road_cobble", "arm"))
 		_road_mat.set_shader_parameter("noise_rg", load(EnvKit.TEX + "noise_rg.png") as Texture2D)
+		_road_mat.set_shader_parameter("tint", road_tint())
+		var rg: Dictionary = EnvKit.GROUND["road"]
+		_road_mat.set_shader_parameter("sand_tex", kit._tex(str(rg["a"]), "diff"))
+		_road_mat.set_shader_parameter("sand_tint", EnvKit.ground_tints(rg)[0])
+		_road_mat.set_shader_parameter("sand_scale", float(rg["sa"]))
+		_road_mat.set_shader_parameter("sand_sat", EnvKit.sat_k(float(rg["sat"])))
+		_road_mat.set_shader_parameter("sand_fill", 0.85)
 	# 마디마다 옆 방향(꺾인 곳은 두 선분 옆 방향의 이등분, 길이는 1/cos로 늘려 폭 유지)
 	var n := pts.size()
 	var sides: Array[Vector2] = []
@@ -2305,7 +2320,7 @@ func _build_landmarks() -> void:
 				for c2: Node in menhir.find_children("*", "MeshInstance3D", true, false):
 					var mi2 := c2 as MeshInstance3D
 					for i in mi2.mesh.get_surface_count():
-						if mi2.mesh.surface_get_material(i) == kit.named("rune_faint"):
+						if mi2.mesh.surface_get_material(i) == kit.named("rune_groove_glow"):   # g1.3.84: 선돌 A 룬 홈 재질
 							mi2.set_surface_override_material(i, twisted)
 				for k in 4:
 					var a := TAU * (float(k) + 0.5) / 4.0

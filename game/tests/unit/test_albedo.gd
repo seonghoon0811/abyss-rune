@@ -25,7 +25,7 @@ func test_stats_cover_textures() -> void:
 	check(st.size() >= 20, "albedo_stats.json이 있다(%d)" % st.size())
 	for k: String in EnvKit.MATS:
 		var d: Dictionary = EnvKit.MATS[k]
-		var tex := str(d.get("uvtex", d.get("tex", "")))
+		var tex := str(d.get("uvtex", d.get("tex", ""))).trim_prefix("env:")
 		if tex != "":
 			check(st.has(tex), "%s의 질감 %s 밝기가 albedo_stats.json에 있다" % [k, tex])
 			check(d.has("alb"), "%s에 바탕색 목표(alb)가 있다" % k)
@@ -37,7 +37,7 @@ func test_stats_cover_textures() -> void:
 func test_textured_mats_in_range() -> void:
 	for k: String in EnvKit.MATS:
 		var d: Dictionary = EnvKit.MATS[k]
-		var tex := str(d.get("uvtex", d.get("tex", "")))
+		var tex := str(d.get("uvtex", d.get("tex", ""))).trim_prefix("env:")
 		if tex == "":
 			continue
 		var v := _final(tex, EnvKit.mat_tint(d))
@@ -67,3 +67,9 @@ func test_model_tint_clamped() -> void:
 		between(v, EnvKit.MODEL_ALB_MIN - 3.0, EnvKit.MODEL_ALB_MAX + 3.0, "사진 질감 %s 모델 바탕색" % stem)
 	for m: String in EnvKit.MODEL_ALB:
 		check(float(EnvKit.MODEL_ALB[m]) >= 60.0, "모델 %s 목표가 60 이상" % m)
+
+
+## g1.3.84: 큰길 포장 돌(road.gdshader)은 MATS 밖이라 g1.3.81에서 빠졌다(화면 바탕색 중간 51) — 목표로 맞춘 곱색을 쓴다.
+func test_road_paving_albedo() -> void:
+	between(MapView.ROAD_ALB, TEX_LO, 130.0, "큰길 포장 돌 바탕색 목표")
+	near(_final("road_cobble", MapView.road_tint()), MapView.ROAD_ALB, 6.0, "큰길 포장 돌 곱색이 목표에 맞다")

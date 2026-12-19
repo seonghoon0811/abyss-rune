@@ -20,6 +20,13 @@ uniform float holes_near = 0.31;     // 야영지 쪽 빠진 돌 문턱(약 12%)
 uniform float holes_far = 0.43;      // 먼 옛길 빠진 돌 문턱(약 30%)
 uniform vec2 decay_range = vec2(25.0, 150.0);   // 길 따라 거리(m): 여기서부터 여기까지 점점 버려진 길
 uniform float rut_off = 0.9;         // 바퀴 자국 자리(가운데에서 m)
+// g1.3.84 줄눈의 모래·흙(POE2 모래 덮인 포장): 바탕색을 올리자(51 → 88) 돌 사이 어두운 줄눈이 타일 격자처럼 떴다 →
+// 줄눈(가림 지도가 어두운 곳)과 군데군데 얼룩을 길 밑 바닥(look "road")의 흙으로 채운다. sand_fill = 0이면 꺼짐.
+uniform sampler2D sand_tex : source_color, filter_linear_mipmap, repeat_enable, hint_default_white;
+uniform vec3 sand_tint : source_color = vec3(0.5);
+uniform float sand_scale = 3.0;
+uniform float sand_sat = 0.3;
+uniform float sand_fill = 0.0;
 
 varying vec2 wxz;
 
@@ -49,6 +56,16 @@ void fragment() {
 	vec3 arm = texture(arm_tex, uv).rgb;
 	vec3 nrm = texture(normal_tex, uv).rgb;
 	col = mix(vec3(dot(col, vec3(0.299, 0.587, 0.114))), col, saturation);
+	float sm = 0.0;
+	if (sand_fill > 0.0) {
+		float joint = smoothstep(0.91, 0.8, arm.r);
+		float drift = smoothstep(0.55, 0.78, texture(noise_rg, wxz / 2.3 + vec2(0.13, 0.57)).r * 0.75 + grain * 0.5) * 0.7;
+		sm = clamp(max(joint, drift) * sand_fill, 0.0, 1.0);
+		vec3 sc = texture(sand_tex, wxz / sand_scale).rgb * sand_tint;
+		sc = mix(vec3(dot(sc, vec3(0.299, 0.587, 0.114))), sc, sand_sat);
+		col = mix(col, sc, sm);
+		nrm = mix(nrm, vec3(0.5, 0.5, 1.0), sm * 0.8);
+	}
 	// 바퀴 자국: 닳아 매끈하고 조금 어두운 두 줄
 	float rut = exp(-pow((across - rut_off) / 0.24, 2.0));
 	col *= 1.0 - rut * 0.16;
@@ -57,7 +74,7 @@ void fragment() {
 	float soil = 1.0 - smoothstep(0.0, 0.45, edge) * smoothstep(thr, thr + 0.07, hole);
 	col = mix(col, col * 0.62, soil);
 	float big = texture(noise_rg, wxz / 260.0).g;
-	ALBEDO = col * mix(0.82, 1.06, big) * mix(1.0, arm.r, 0.75);
+	ALBEDO = col * mix(0.82, 1.06, big) * mix(1.0, arm.r, 0.75 * (1.0 - sm));
 	NORMAL_MAP = mix(nrm, vec3(0.5, 0.5, 1.0), soil * 0.6);
 	NORMAL_MAP_DEPTH = 1.4;
 	ROUGHNESS = clamp(arm.g * 0.9 + rut * 0.1, 0.4, 1.0);

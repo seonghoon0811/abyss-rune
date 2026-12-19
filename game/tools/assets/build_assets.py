@@ -618,7 +618,7 @@ def build_textures(cache: str) -> None:
     # 1024는 내려받기·그래픽 메모리만 4배로 늘리고 눈에 보이는 차이가 없어 512로 둔다.
     # 가림·거칠기(arm)는 벽 재질(stone_*)·결 재질(plank·rough_wood, g1.3.79)만 쓴다(땅 셰이더는 거칠기 고정).
     for name, (repo, folder) in S.TEXTURES.items():
-        kinds = [("diff", 512), ("nor_gl", 512)] + ([("arm", 512)] if name in ("stone_wall", "stone_floor", "road_cobble", "plank", "rough_wood", "stone_block") else [])
+        kinds = [("diff", 512), ("nor_gl", 512)] + ([("arm", 512)] if name in ("stone_wall", "stone_floor", "road_cobble", "plank", "rough_wood", "stone_block", "ancient_stone") else [])
         for kind, size in kinds:
             src = os.path.join(cache, repo, folder, "1k", f"{folder}_{kind}_1k.jpg")
             dst = os.path.join(d, f"{name}_{kind.split('_')[0]}.jpg")
