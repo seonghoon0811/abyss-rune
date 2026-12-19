@@ -785,6 +785,9 @@ def main() -> None:
     only = [s for s in a.only.split(",") if s] or list(STEPS)
     for k in only:
         STEPS[k](a.cache)
+    if "textures" in only or "models" in only:
+        # g1.3.81: 질감·모델 질감이 바뀌면 바탕색 통계도 다시(EnvKit이 재질 바탕색 목표를 이 값으로 맞춘다)
+        subprocess.run([sys.executable, "-I", os.path.join(os.path.dirname(os.path.abspath(__file__)), "albedo_stats.py")], check=True)
 
 
 if __name__ == "__main__":

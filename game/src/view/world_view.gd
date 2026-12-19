@@ -395,6 +395,7 @@ func _add_lamp_light(l: OmniLight3D) -> void:
 	if l == null:
 		return
 	_fp_gain(l)
+	soften_fire(l, world.map.kind != "dungeon")
 	_lights.append(l)
 	_flicker.append(l)
 	_light_check = 0.0
@@ -427,16 +428,20 @@ func _rebuild_map() -> void:
 	_flicker.clear()
 	for l in _lights_all():
 		l.visible = false
+	var dungeon := world.map.kind == "dungeon"
 	for n in map_view.find_children("*", "OmniLight3D", true, false):
 		_fp_gain(n as OmniLight3D)
+		soften_fire(n as OmniLight3D, not dungeon)
 		_lights.append(n as OmniLight3D)
 		if n.has_meta("flicker"):
 			_flicker.append(n as OmniLight3D)
 	_light_check = 0.0
-	var dungeon := world.map.kind == "dungeon"
 	# 필드: 해 없는 하늘의 흐린 잿빛 / 던전: 거의 어둠(불빛·랜턴이 주 광원)
 	# g1.2.0: 필드도 더 어둡게(아트 규칙 0-6 「불빛 밖은 어둠」) — 횃불·등불·내 등불 둘레가 밝은 웅덩이가 되게
-	_env.ambient_light_energy = 0.42 if not dungeon else 0.5
+	# g1.3.81: 어둠은 바탕색이 아니라 빛으로(원인 기준서) — 바탕빛을 거의 끄고, 들판은 낮은 달빛이 긴 그림자로 모양을 세운다.
+	# 예전 0.42·0.5는 화면 90%를 고르게 덮어(빛만 본 화면 sRGB 160~190) 불빛 웅덩이·그림자가 서지 않았다.
+	var fp := Graphics.is_forward_plus()
+	_env.ambient_light_energy = (AMBIENT_FIELD if fp else AMBIENT_FIELD_GL) if not dungeon else (AMBIENT_DUNGEON if fp else AMBIENT_DUNGEON_GL)
 	_env.fog_light_color = Color(0.03, 0.03, 0.04) if not dungeon else Color(0.015, 0.015, 0.02)
 	_env.fog_density = 0.01 if not dungeon else 0.012
 	# 지하 성격별 공기(g1.3.61): 광산 = 흙먼지 낀 따뜻한 어둠 · 룬 공방 = 차가운 청록 어둠 · 작은 심연 = 탁한 자줏빛(뒤틀린 룬 #9a5a86)
@@ -459,8 +464,56 @@ func _rebuild_map() -> void:
 	_env.ambient_light_color = amb
 	_env.volumetric_fog_albedo = vol
 	Graphics.map_env(_env, dungeon)
-	_sky_light.light_energy = 0.5 if not dungeon else 0.25
-	_lantern.light_energy = (1.6 if not dungeon else 2.4) * Graphics.light_gain()
+	_sky_light.light_energy = (MOON_FIELD if fp else MOON_FIELD_GL) if not dungeon else MOON_DUNGEON
+	# 내 등불: 들판만 키운다. 지하는 예전 세기·범위(바탕색이 밝아진 만큼 이미 더 밝다 — 3배면 방 전체가 베이지로 떴다)
+	_lantern.light_energy = 2.4 * Graphics.light_gain() if dungeon else \
+		1.6 * Graphics.light_gain() * (LANTERN_FP_GAIN if fp else FIRE_GL_GAIN)
+	_lantern.omni_range = LANTERN_RANGE * (FIRE_FP_RANGE if fp and not dungeon else 1.0)
+
+
+## g1.3.81 빛 구조(원인 기준서 4장): 바탕빛 거의 0 · 화면 왼쪽에서 비스듬히 드는 약한 잿빛 달빛(해·파란 하늘 없음 — 아트 규칙 0-5) ·
+## 불빛이 주 광원(아트 규칙 0-6 「불빛 밖은 어둠」) — 고급 그리기(Forward+)에선 큰 불이 넓고 세게 비추고 그림자를 드리운다.
+## 후보 8개를 같은 다섯 자리에서 찍어 고름(tests/_exp.gd --set, 기준서 7장 표): 밝기 폭 25 → 53(POE2 46·라스트 에포크 50·드래곤킨 58),
+## 국소 대비 2.4 → 5.0. 웹(가벼운 그리기)은 그림자·간접광이 없어 바탕빛을 조금 더 두고, 불빛은 범위 대신 세기만 키운다(_GL).
+## 지하는 성격별 공기 색(광산 흙먼지·공방 청록·균열 자주)을 바탕빛이 실어 나르므로 예전 0.5의 절반(바탕색이 약 2배 밝아져 어두운 곳 밝기는 비슷)
+## — 들판처럼 거의 끄면 공기 색이 사라지고 내 등불만 남는다(지하 캡처로 확인).
+const AMBIENT_FIELD := 0.04
+const AMBIENT_FIELD_GL := 0.08
+const AMBIENT_DUNGEON := 0.25
+const AMBIENT_DUNGEON_GL := 0.28
+const LANTERN_RANGE := 12.0
+const MOON_FIELD := 0.35
+const MOON_FIELD_GL := 0.32
+const MOON_DUNGEON := 0.1
+const MOON_COLOR := Color(0.8, 0.84, 0.95)
+const MOON_ROT := Vector3(-35.0, 315.0, 0.0)   # 카메라(지도 +x+z 쪽 45°)에서 보아 왼쪽 뒤 → 그림자가 오른쪽으로 길게 보인다
+const FIRE_WHITE := Color(1.0, 0.84, 0.66)
+const FIRE_DESAT := 0.55
+const FIRE_FP_GAIN := 1.25    ## 고급 그리기 따뜻한 불빛 세기 배율(Graphics.light_gain 1.9 위에) — 3.0은 볼륨 안개가 불빛을 받아 화면이 뿌옇게 떴다
+const LANTERN_FP_GAIN := 3.0  ## 고급 그리기 내 등불 세기 배율(아트 규칙 0-6: 어둠 속에서 내 둘레가 가장 잘 보이게)
+const FIRE_FP_RANGE := 1.45   ## 고급 그리기 따뜻한 불빛 범위 배율
+const FIRE_GL_GAIN := 1.8     ## 가벼운 그리기(웹) 따뜻한 불빛 세기 배율(범위는 그대로 — 화소 비용)
+
+
+## 따뜻한 불빛(주황 계열)만: 색에서 주황을 덜어 내고(웅덩이가 온통 주황이면 흙·돌·나무가 한 색 = 찰흙),
+## 들판(field)에선 세기·범위를 키운다(어둠은 바탕색이 아니라 빛으로). 청록·자줏빛 불은 그대로.
+static func soften_fire(l: OmniLight3D, field := true) -> void:
+	if l.has_meta("softened"):
+		return
+	l.set_meta("softened", true)
+	var c := l.light_color
+	if not (c.r > c.g and c.g > c.b):
+		return
+	l.light_color = c.lerp(FIRE_WHITE, FIRE_DESAT)
+	if not field:
+		return
+	var fp := Graphics.is_forward_plus()
+	var k := FIRE_FP_GAIN if fp else FIRE_GL_GAIN
+	l.light_energy *= k
+	if fp:
+		l.omni_range *= FIRE_FP_RANGE
+	if l.has_meta("flicker"):
+		l.set_meta("flicker", float(l.get_meta("flicker")) * k)
 
 
 func _lights_all() -> Array[OmniLight3D]:
@@ -486,8 +539,14 @@ func _budget_lights() -> void:
 	near.sort_custom(func(a: OmniLight3D, b: OmniLight3D) -> bool:
 		return float(a.get_meta("d")) < float(b.get_meta("d")))
 	var keep := graphics.light_budget() - 1
+	var shadows := graphics.fire_shadows()
 	for i in near.size():
 		near[i].visible = i < keep
+		# g1.3.81: 가까운 큰 불(화톳불·화로·모닥불 — 범위 8.5m 이상) 몇 개만 그림자: 불빛 웅덩이 안에서 사람·소품 모양이 선다
+		var big := near[i].omni_range >= 8.5 and near[i].light_energy >= 1.2
+		near[i].shadow_enabled = near[i].visible and big and shadows > 0
+		if near[i].shadow_enabled:
+			shadows -= 1
 
 
 func _build_environment() -> void:
@@ -496,9 +555,9 @@ func _build_environment() -> void:
 	_env.background_color = Color(0.02, 0.02, 0.025)
 	_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	_env.ambient_light_color = Color(0.52, 0.54, 0.6)
-	_env.ambient_light_energy = 0.55
-	_env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	_env.tonemap_exposure = 1.1
+	_env.ambient_light_energy = AMBIENT_FIELD
+	_env.tonemap_mode = Environment.TONE_MAPPER_FILMIC   # g1.3.81: AgX는 자줏빛 균열·청록 결정·스킬 이펙트 색을 흐리게 바꿔 그대로 둠(지하 캡처)
+	_env.tonemap_exposure = 1.0   # g1.3.81: 1.1 → 1.0(바탕색이 밝아진 만큼)
 	_env.glow_intensity = 0.6
 	_env.glow_bloom = 0.05
 	_env.glow_hdr_threshold = 1.2
@@ -511,9 +570,9 @@ func _build_environment() -> void:
 	add_child(we)
 
 	_sky_light = DirectionalLight3D.new()
-	_sky_light.rotation_degrees = Vector3(-62.0, -30.0, 0.0)
-	_sky_light.light_energy = 0.55
-	_sky_light.light_color = Color(0.7, 0.72, 0.8)
+	_sky_light.rotation_degrees = MOON_ROT
+	_sky_light.light_energy = MOON_FIELD
+	_sky_light.light_color = MOON_COLOR
 	_sky_light.light_volumetric_fog_energy = Graphics.SKY_FOG_ENERGY
 	add_child(_sky_light)
 
@@ -539,7 +598,7 @@ func _add_lantern(parent: Node3D) -> void:
 	l.position = Vector3(0.0, 2.6, 0.6)
 	l.light_color = Color(1.0, 0.82, 0.6)
 	l.light_energy = 1.6
-	l.omni_range = 12.0
+	l.omni_range = LANTERN_RANGE
 	l.omni_attenuation = 1.2
 	l.shadow_enabled = false
 	l.light_volumetric_fog_energy = Graphics.LANTERN_FOG_ENERGY

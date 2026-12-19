@@ -148,6 +148,13 @@ func light_budget() -> int:
 	return int(_preset()[3])
 
 
+## 그림자를 켤 가까운 큰 불 수(g1.3.81): 고급 그리기 상 3 · 중 1, 가벼운 그리기(웹)는 0(불빛마다 물체를 다시 그려 비싸다).
+func fire_shadows() -> int:
+	if not is_forward_plus():
+		return 0
+	return [0, 1, 3][level]
+
+
 ## 화면 화소 수에 맞춘 3D 해상도 비율(단계 비율과 화소 상한 중 낮은 쪽).
 func render_scale(screen: Vector2i) -> float:
 	var p: Array = _preset()
@@ -163,6 +170,8 @@ func apply(viewport: Viewport, sun: DirectionalLight3D, env: Environment) -> voi
 	viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if fp and viewport.scaling_3d_scale < 0.99 \
 		else Viewport.SCALING_3D_MODE_BILINEAR
 	env.ssao_enabled = fp and bool(p[9])
+	# g1.3.81 화면 공간 간접광(SSIL): 불빛이 바닥·벽에서 한 번 튀어 둘레를 은은히 물들인다(POE2의 화면 공간 간접광과 같은 계열) — 상만
+	env.ssil_enabled = fp and level == 2
 	env.volumetric_fog_enabled = fp and bool(p[10])
 	RenderingServer.directional_shadow_atlas_set_size(int(p[6]), true)
 	RenderingServer.directional_soft_shadow_filter_set_quality(int(p[7]) as RenderingServer.ShadowQuality)
@@ -186,6 +195,10 @@ static func setup_env(env: Environment) -> void:
 	env.ssao_horizon = 0.06
 	env.ssao_sharpness = 0.98
 	env.ssao_light_affect = 0.2
+	env.ssil_radius = 4.0
+	env.ssil_intensity = 1.2
+	env.ssil_sharpness = 0.98
+	env.ssil_normal_rejection = 1.0
 	env.volumetric_fog_albedo = Color(0.72, 0.74, 0.8)
 	env.volumetric_fog_emission = Color(0, 0, 0)
 	env.volumetric_fog_anisotropy = 0.45
@@ -199,8 +212,9 @@ static func setup_env(env: Environment) -> void:
 
 ## 지도 종류별 볼륨 안개 짙기(들판은 옅게, 던전은 조금 짙게 — 빛 기둥이 잘 서도록).
 ## g1.3.57 첫 캡처: 0.012~0.018은 화면 전체에 잿빛 막이 껴 바닥 질감이 흐려졌다 → 반쯤으로, 하늘빛은 안개를 거의 안 비추게(sky_fog_energy).
+## g1.3.81: 불빛 범위를 넓히자 들판 안개가 불빛을 받아 화면이 뿌옇게 떴다 → 들판 0.006 → 0.003(국소 대비 3.9 → 4.3, 야영지 5자리).
 static func map_env(env: Environment, dungeon: bool) -> void:
-	env.volumetric_fog_density = 0.009 if dungeon else 0.006
+	env.volumetric_fog_density = 0.009 if dungeon else 0.003
 
 
 ## 하늘빛(방향광)이 볼륨 안개를 얼마나 비추나 — 크면 화면 전체가 뿌옇게 된다. 등불·횃불 둘레만 빛무리가 서게 낮춘다.

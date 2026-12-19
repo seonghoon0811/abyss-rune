@@ -55,6 +55,7 @@ var _say_line: Label3D
 var _say_name: Label3D
 var _pools: Array[Vector4] = []   ## 빛 웅덩이(x, z, 반지름, 세기) — 지도를 다 지은 뒤 한 번에 그린다(_build_pools)
 const POOL_SHADER: Shader = preload("res://src/view/shaders/light_pool.gdshader")
+const POOL_FP := 0.35   ## 고급 그리기에서 그린 빛 웅덩이 세기 배율(g1.3.81)
 const NO_SHADOW := ["rubble_a", "rubble_b", "curb_stones", "ruin_beam", "ruin_wall_low", "flagstones", "grass_tuft",
 	"grass_short", "log_bench", "grave_mound", "crypt_candles", "dirt_heap", "grave_slab"]
 
@@ -1733,6 +1734,7 @@ func apply_holds(w: World) -> void:
 func _build_pools() -> void:
 	if _pools.is_empty():
 		return
+	var fp := Graphics.is_forward_plus()
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
@@ -1746,9 +1748,13 @@ func _build_pools() -> void:
 		# 세기 w: 음수 = 뒤틀린 자주, 100 이상 = 청록(자연 발광, w - 100), 나머지 = 호박빛
 		var kind := 1.0 if v.w < 0.0 else (2.0 if v.w >= 100.0 else 0.0)
 		var gain := absf(v.w) if kind < 2.0 else v.w - 100.0
+		if kind == 0.0 and fp:
+			gain *= POOL_FP   # 호박빛만(진짜 불빛이 있다) — 청록·자줏빛 웅덩이는 빛 결정·균열의 얼굴이라 그대로
 		mm.set_instance_custom_data(i, Color(_vr.randf(), gain, kind, 0))
 	var mat := ShaderMaterial.new()
 	mat.shader = POOL_SHADER
+	# g1.3.81: 고급 그리기에선 진짜 불빛·그림자·간접광이 웅덩이를 만든다 → 그린 호박빛 웅덩이(더하기 주황)는 옅게만(위 gain).
+	# 바탕색과 상관없이 더해지는 주황이 흙·돌·나무를 한 색으로 덮던 것(원인 기준서 ①②)
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
 	mi.material_override = mat
