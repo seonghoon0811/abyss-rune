@@ -21,6 +21,17 @@ uniform vec3 dust_tint : source_color = vec3(0.5);
 uniform float dust_scale = 2.8;
 uniform float dust_sat = 0.4;
 uniform float dust_macro = 0.3;
+// g1.3.96 거목 이끼(시안 a02): 꼭짓점 색 알파 = 모델이 적은 이끼 몫(tools/assets/tree_kit.py). 잡음으로 가장자리를 흩뜨려
+// 직접 만든 쿠션 이끼 질감(삼면 투영)을 덮는다 — 면마다 재질을 나누면 이끼 가장자리가 계단(픽셀 위장무늬)으로 보였다.
+// 윗면 이끼는 흐린 하늘빛을 조금 받아(moss_fill) 어둠 속 껍질과 갈린다(시안: 볕 든 이끼 L* 약 32, 껍질 약 9). moss = 0이면 꺼짐.
+uniform float moss = 0.0;
+uniform sampler2D moss_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white;
+uniform sampler2D moss_nor : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D moss_noise : filter_linear_mipmap, repeat_enable, hint_default_white;
+uniform vec3 moss_tint : source_color = vec3(0.5);
+uniform float moss_scale = 1.0;
+uniform float moss_sat = 0.8;
+uniform float moss_fill = 0.0;
 
 void vertex() {
 	g_wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -57,7 +68,36 @@ void fragment() {
 			ao = mix(ao, 1.0, m);
 		}
 	}
+	vec3 memit = vec3(0.0);
+	if (moss > 0.0) {
+		vec3 wn = normalize(g_wnrm);
+		float up = wn.y;
+		float n1 = texture(moss_noise, vec2(g_wpos.x + g_wpos.z, g_wpos.y * 0.55) / 2.3).r;   // 세운 면(줄기): 세로로 긴 얼룩
+		float n2 = texture(moss_noise, g_wpos.xz / 1.6 + vec2(0.21, 0.57)).g;               // 누운 면(뿌리 등)
+		float n3 = texture(moss_noise, (g_wpos.xz + vec2(g_wpos.y)) / 0.45).r;              // 잔 얼룩
+		float nz = mix(n1, n2, smoothstep(0.2, 0.7, abs(up)));
+		float k = COLOR.a * 1.1 + (nz - 0.5) * 1.1 + (n3 - 0.5) * 0.35 + up * 0.15;
+		float m = smoothstep(0.55, 0.72, k) * moss;
+		if (m > 0.003) {
+			vec3 w = pow(abs(wn), vec3(4.0));
+			w /= (w.x + w.y + w.z);
+			vec3 p = g_wpos * moss_scale;
+			vec3 mc = (texture(moss_tex, p.zy).rgb * w.x + texture(moss_tex, p.xz).rgb * w.y + texture(moss_tex, p.xy).rgb * w.z) * moss_tint;
+			mc = mix(vec3(dot(mc, vec3(0.299, 0.587, 0.114))), mc, moss_sat) * COLOR.rgb;
+			// 큰 쿠션 덩이(0.4~1.5m) 밝기 차 + 옆면·아랫면은 어둡게 — 질감 잔무늬만으로는 게임 거리에서 민 초록 판으로 읽혔다
+			float macro = texture(moss_noise, (g_wpos.xz + vec2(g_wpos.y * 0.7)) / 1.1 + vec2(0.63, 0.29)).r * 0.6
+				+ texture(moss_noise, (g_wpos.xz - vec2(g_wpos.y * 0.5)) / 0.42 + vec2(0.17, 0.81)).g * 0.4;
+			mc *= mix(0.5, 1.1, smoothstep(0.25, 0.75, macro)) * mix(0.62, 1.0, smoothstep(-0.3, 0.7, up));
+			alb = mix(alb, mc, m);
+			vec3 mn = texture(moss_nor, p.zy).rgb * w.x + texture(moss_nor, p.xz).rgb * w.y + texture(moss_nor, p.xy).rgb * w.z;
+			nmap = mix(nmap, mn, m);
+			rough = mix(rough, 0.97, m);
+			ao = mix(ao, 1.0, m);
+			memit = mc * m * moss_fill * clamp(0.5 + 1.2 * up, 0.15, 1.2);
+		}
+	}
 	ALBEDO = alb;
+	EMISSION = memit;
 	NORMAL_MAP = nmap;
 	NORMAL_MAP_DEPTH = normal_depth;
 	ROUGHNESS = rough;

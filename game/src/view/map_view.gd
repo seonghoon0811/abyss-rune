@@ -24,6 +24,7 @@ const PINES := ["dead_pine_a", "dead_pine_b", "dead_pine_c"]   ## 숲 가장자�
 const ROCKS_BIG := ["rock_dark_a", "rock_dark_b", "boulder_big"]
 const STYLES := ["rocks", "forest", "ruin", "cliff", "camp"]   ## 가장자리 꾸밈 방식(MapShape.edge), 번호 = 거리장 칸 값
 ## camp = 잿불 야영지 쪽: 경계는 말뚝 담(막힌 모양 "palisade")이 맡고, 바깥(야영지 안)은 랜드마크가 꾸민다
+const TREE_ROOTS := 7.0   ## 이끼 낀 거목 뿌리가 닿는 반지름(m, tree_kit 판뿌리 + 기는 뿌리)
 const EYES_SHADER := preload("res://src/view/shaders/beast_eyes.gdshader")
 const MIST_SHADER := preload("res://src/view/shaders/dark_mist.gdshader")
 const ROAD_SHADER := preload("res://src/view/shaders/road.gdshader")
@@ -514,7 +515,10 @@ func compute_terrain() -> void:
 		if lm.has("r"):
 			var at := Vector2(float(lm["at"][0]), float(lm["at"][1]))
 			var abyss := str(lm.get("look", "")) == "abyss_edge"
-			flat.append(Vector3(at.x, at.y, float(lm["r"]) + (6.0 if abyss else 2.0)))
+			var pad := 6.0 if abyss else 2.0
+			if str(lm.get("look", "")) == "giant_tree":
+				pad = TREE_ROOTS - float(lm["r"]) + 1.0   # g1.3.96 거목: 땅 위 뿌리가 떠 있거나 묻히지 않게 뿌리 끝까지 평지
+			flat.append(Vector3(at.x, at.y, float(lm["r"]) + pad))
 			if abyss:
 				pits.append(Vector3(at.x, at.y, float(lm["r"])))   # g1.3.94: 자주 원판 대신 진짜 구덩이
 	terrain = FieldTerrain.new()
@@ -533,7 +537,7 @@ func _build_edges() -> void:
 		while x < box.end.x:
 			var p := Vector2(x + _vr.randf_range(-0.4, 0.4), y + _vr.randf_range(-0.4, 0.4))
 			var d := _dist_at(p)
-			if d > 0.2 and d < 2.6 and not _in_areas(p) and not _in_abyss(p, 5.0) and not _in_keep(p, 1.5):
+			if d > 0.2 and d < 2.6 and not _in_areas(p) and not _in_abyss(p, 5.0) and not _in_keep(p, 1.5) and not _in_tree(p, 0.0):
 				_edge_band(p, d, _style_at(p), _occludes(p, 6.0) or _in_keep(p, 8.0))   # 성 둘레는 낮은 것만(성을 가리지 않게)
 			x += step
 		y += step
@@ -545,7 +549,7 @@ func _build_edges() -> void:
 		while x < box.end.x:
 			var p := Vector2(x + _vr.randf_range(-0.9, 0.9), y + _vr.randf_range(-0.9, 0.9))
 			var d := _dist_at(p)
-			if d >= 2.6 and d <= DIST_MAX and not _in_abyss(p, 6.0) and not _in_keep(p, 2.5):
+			if d >= 2.6 and d <= DIST_MAX and not _in_abyss(p, 6.0) and not _in_keep(p, 2.5) and not _in_tree(p, 0.5):
 				_outer_piece(p, d, _style_at(p))
 			x += step
 		y += step
@@ -568,6 +572,17 @@ func _in_keep(p: Vector2, margin: float) -> bool:
 			var c := Vector2(float(lm["at"][0]), float(lm["at"][1]))
 			var half := Vector2(float(lm["size"][0]), float(lm["size"][1])) * 0.5 + Vector2(margin, margin)
 			if absf(p.x - c.x) < half.x and absf(p.y - c.y) < half.y:
+				return true
+	return false
+
+
+## 이끼 낀 거목(giant_tree 표식, g1.3.96) 뿌리 자리(줄기에서 TREE_ROOTS m) + margin 안인가 — 뿌리 위에 바위·그루터기·죽은 나무가 서지 않게.
+func _in_tree(p: Vector2, margin: float) -> bool:
+	for lm in map.landmarks:
+		if str(lm.get("look", "")) == "giant_tree":
+			var c := Vector2(float(lm["at"][0]), float(lm["at"][1]))
+			var rr := TREE_ROOTS + margin
+			if c.distance_squared_to(p) < rr * rr:
 				return true
 	return false
 
@@ -803,7 +818,7 @@ func _build_dungeon_shell() -> void:
 
 func _build_blocks() -> void:
 	for b in map.blocks:
-		if b.look in ["tower", "house", "gate", "brazier", "altar", "camp_gate", "crypt_stair", "giant_keep"]:
+		if b.look in ["tower", "house", "gate", "brazier", "altar", "camp_gate", "crypt_stair", "giant_keep", "giant_tree"]:
 			continue  # 랜드마크는 따로 그림
 		var node := _block_node(b)
 		if node != null:
@@ -2451,6 +2466,14 @@ func _build_landmarks() -> void:
 						root.add_child(wp)
 			"abyss_edge":
 				_build_abyss(root, at, float(lm.get("r", 15.0)))
+			"giant_tree":
+				# 이끼 낀 거목(g1.3.96, 시안 a02 — tree_kit.make_giant_tree): 판뿌리·땅 위로 기는 뿌리·쿠션 이끼, 줄기 20~25m.
+				# 원점 = 줄기 가운데, 크기 그대로. 가림 목록(EnvKit.TALL)이라 뒤에 선 주인공 앞은 뚫린다.
+				var gm := str(lm.get("model", "giant_tree_a"))
+				var gt := _model_node(gm, Vector2.ZERO, -1.0, kit.aabb(gm).size.y, deg_to_rad(float(lm.get("yaw", 0.0))), -0.04)
+				# 모델 z 0 = 땅(뿌리는 절반 묻히게 지음, 줄기 관 아래 끝 -0.5) — 바닥 맞춤(_model_node)을 쓰면 0.65m 떠 버린다
+				gt.position.y = (terrain.height_at(at) if terrain else 0.0) - 0.03
+				root.add_child(gt)
 			"giant_keep":
 				# 무너진 성(g1.3.95, 시안 a05 — castle_kit.make_giant_keep): 서쪽 작은 탑 13m · 뾰족 아치 성벽 · 동쪽 큰 탑 18m ·
 				# 팔각 계단탑 원뿔 지붕. 모델 원점 = 발자국 가운데, 크기 그대로(1배). 카메라 반대쪽(북)이라 가림 처리 없음

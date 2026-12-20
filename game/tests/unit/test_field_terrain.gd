@@ -134,3 +134,26 @@ func test_giant_keep() -> void:
 				hit += 1
 	check(hit == 0, "큰 탑 뒤(북서) 가림 띠에 걷는 곳 없음(%d)" % hit)
 	mv.free()
+
+
+func test_giant_trees() -> void:
+	# g1.3.96 이끼 낀 거목(시안 a02, giant_tree 표식): 빛 결정 숲에 여럿, 줄기는 막히고, 뿌리 끝까지 땅은 평평(뿌리가 뜨거나 묻히지 않게),
+	# 숲길·빈터는 그대로 걷는다(뿌리 끝만 길가에 닿음).
+	var mv := _terrain_view("field_01")
+	var trees: Array[Dictionary] = []
+	for l: Dictionary in mv.map.landmarks:
+		if str(l.get("look", "")) == "giant_tree":
+			trees.append(l)
+	check(trees.size() >= 5, "빛 결정 숲에 거목이 다섯 넘게(%d)" % trees.size())
+	for l in trees:
+		var c := Vector2(float(l["at"][0]), float(l["at"][1]))
+		check(str(l.get("model", "")).begins_with("giant_tree_"), "거목 모델 이름 %s" % l.get("id"))
+		check(not mv.map.walkable_exact(c), "거목 줄기 %s는 못 걷는다" % c)
+		for k in 8:
+			var p := c + Vector2.from_angle(TAU * float(k) / 8.0) * (MapView.TREE_ROOTS - 0.5)
+			near(mv.terrain.height_at(p), 0.0, 0.08, "거목 %s 뿌리 끝 %s 땅 높이 0" % [c, p])
+		check(mv._in_tree(c + Vector2(MapView.TREE_ROOTS - 1.0, 0), 0.0), "뿌리 자리 판정")
+	check(mv.map.walkable_exact(Vector2(-12.0, -54.0)), "빈터 가운데는 그대로 걷는다")
+	check(mv.map.walkable_exact(Vector2(-4.6, -35.0)), "북문 숲길은 그대로 걷는다")
+	check(not mv._in_tree(Vector2(-12.0, -54.0), 0.0), "빈터 가운데는 뿌리 자리 아님")
+	mv.free()

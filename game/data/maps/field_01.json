@@ -4017,6 +4017,71 @@
    "name": "잿불 야영지 북문"
   },
   {
+   "id": "gtree_0",
+   "look": "giant_tree",
+   "model": "giant_tree_c",
+   "at": [
+    -27.0,
+    -52.0
+   ],
+   "r": 2.4,
+   "h": 22,
+   "yaw": 20,
+   "name": "이끼 낀 거목"
+  },
+  {
+   "id": "gtree_1",
+   "look": "giant_tree",
+   "model": "giant_tree_a",
+   "at": [
+    -27.0,
+    -63.5
+   ],
+   "r": 2.3,
+   "h": 22,
+   "yaw": 140,
+   "name": "이끼 낀 거목"
+  },
+  {
+   "id": "gtree_2",
+   "look": "giant_tree",
+   "model": "giant_tree_b",
+   "at": [
+    -22.5,
+    -71.0
+   ],
+   "r": 2.1,
+   "h": 22,
+   "yaw": 260,
+   "name": "이끼 낀 거목"
+  },
+  {
+   "id": "gtree_3",
+   "look": "giant_tree",
+   "model": "giant_tree_a",
+   "at": [
+    -5.0,
+    -69.0
+   ],
+   "r": 2.3,
+   "h": 22,
+   "yaw": 300,
+   "name": "이끼 낀 거목"
+  },
+  {
+   "id": "gtree_4",
+   "look": "giant_tree",
+   "model": "giant_tree_c",
+   "at": [
+    -15.0,
+    -38.0
+   ],
+   "r": 2.4,
+   "h": 22,
+   "yaw": 200,
+   "name": "이끼 낀 거목"
+  },
+  {
    "id": "abyss_edge",
    "look": "abyss_edge",
    "at": [

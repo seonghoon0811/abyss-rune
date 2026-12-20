@@ -42,6 +42,8 @@ VARY = {
 # 가림을 건너뛰는 재질(빛나는 것·숨기는 촛불 끝 — 빛이 어두워지면 안 됨)
 NO_AO = {"candle_flame", "rune_ember", "forge_coal", "rt_circuit", "rt_core", "rift_glow", "window_glow", "lamp_crystal",
          "rune_floor_glow", "rune_groove_glow", "rune_faint", "crystal_teal", "crystal_violet", "shroom_cap"}
+# 매끈한 몸(거목 줄기·뿌리, g1.3.96): 면마다 가림을 따로 재면 둥근 관에 면 조각 얼룩이 진다 → 꼭짓점 법선으로 한 번 재서 같이 쓴다
+SMOOTH_AO = {"tree_bark"}
 AO_RAYS = 12
 AO_DIST = 0.7
 AO_STRENGTH = 0.55
@@ -151,6 +153,24 @@ def weather(o) -> None:
         tint = Vector([min(1.0, x) for x in tint])
         # --- 가림(꼭짓점·면 법선마다)
         do_ao = mat not in NO_AO
+        if mat in SMOOTH_AO:
+            moss_l = bm.verts.layers.float.get("moss")   # 거목 이끼 몫(tree_kit) → 꼭짓점 색 알파(게임 셰이더가 이끼를 덮는 자리)
+            seen: dict = {}
+            for f in faces:
+                for lp in f.loops:
+                    vv = lp.vert
+                    if vv.index not in seen:
+                        vn = vv.normal
+                        hit = 0
+                        for d in _hemi(vn, AO_RAYS, rng):
+                            loc, _nn, _i, _dist = bvh.ray_cast(vv.co + vn * 0.02, d, AO_DIST * 1.6)
+                            if loc is not None:
+                                hit += 1
+                        seen[vv.index] = 1.0 - AO_STRENGTH * (hit / AO_RAYS) ** AO_CURVE
+                    ao = seen[vv.index]
+                    a = vv[moss_l] if moss_l is not None else 1.0
+                    lp[col_l] = (tint.x * ao, tint.y * ao, tint.z * ao, a)
+            continue
         for f in faces:
             n = f.normal
             dirs = _hemi(n, AO_RAYS, rng) if do_ao else []

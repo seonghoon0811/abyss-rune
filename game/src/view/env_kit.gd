@@ -30,6 +30,9 @@ const MATS := {
 	"ruin_dirt": {"alb": 108, "tex": "ground_dirt", "uv": 0.31, "tint": Color(0.6, 0.58, 0.55), "sat": 0.38, "grime": 0.0},
 	# g1.3.79: 깎은 목재(나무껍질 질감은 들보·기둥을 통나무 덩어리로 보이게 했다) — 모델 UV가 결을 따른다(weather.py)
 	"ruin_wood": {"alb": 100, "uvtex": "rough_wood", "tint": Color(0.55, 0.48, 0.42), "sat": 0.6},
+	# g1.3.96 이끼 낀 거목(시안 a02): 어두운 껍질(모델 UV 결) + 꼭짓점 알파 자리에 쿠션 이끼(직접 만든 질감, 삼면 투영)
+	"tree_bark": {"alb": 72, "uvtex": "bark", "tint": Color(0.5, 0.52, 0.5), "sat": 0.25, "grime": 0.5, "normal": 0.8,
+		"moss": 1.0, "moss_tex": "tree_moss", "moss_alb": 104, "moss_hue": Color(0.43, 0.54, 0.19), "moss_sat": 0.82, "moss_fill": 0.07},
 	"rune_slab": {"alb": 115, "tex": "stone_floor", "uv": 0.5, "tint": Color(0.62, 0.6, 0.57), "sat": 0.3, "grime": 0.0},
 	"rune_glyph": {"color": Color(0.22, 0.21, 0.2)},
 	"rune_crack": {"color": Color(0.16, 0.16, 0.16), "dark_ok": true},
@@ -128,7 +131,8 @@ const TALL := ["dead_tree_a", "dead_tree_b", "dead_tree_c", "dead_pine_a", "dead
 	# g1.3.12: 묘역·길가 키 큰 조각도 가림 처리(던전 큰 기둥 뒤에 서면 주인공이 통째로 가려지던 것)
 	"column_stub", "broken_column", "great_pillar", "wall_slump", "crypt_entrance", "banner_pole", "crypt_stair",
 	"rt_shard", "rt_ring_gate",
-	"fort_wall_b", "fort_tower", "merchant_tent", "pilgrim_shrine"]   # g1.3.77 야영지 2판   # g1.3.59 룬 공학 유적. g1.3.33: 고원 수로 조각은 높이 1m 아래라 가림 목록에서 뺌
+	"fort_wall_b", "fort_tower", "merchant_tent", "pilgrim_shrine",
+	"giant_tree_a", "giant_tree_b", "giant_tree_c"]   # g1.3.96 이끼 낀 거목   # g1.3.77 야영지 2판   # g1.3.59 룬 공학 유적. g1.3.33: 고원 수로 조각은 높이 1m 아래라 가림 목록에서 뺌
 
 ## 바닥 모양(look) → 질감 A, 질감 B(섞기), 크기(m), 색 보정, 섞는 양.
 ## 채도(sat)는 잿빛 세계 규칙에 맞춰 낮춘다(g1.1.4): 풀은 마른 회녹, 흙은 회갈, 돌은 회색.
@@ -410,6 +414,16 @@ func named(mat_name: String) -> Material:
 		um.set_shader_parameter("saturation", sat_k(float(d.get("sat", 0.5))))
 		um.set_shader_parameter("normal_depth", float(d.get("normal", 1.0)))
 		um.set_shader_parameter("grime", float(d.get("grime", 1.0)))
+		if d.has("moss"):
+			var mt := str(d["moss_tex"])
+			um.set_shader_parameter("moss", float(d["moss"]))
+			um.set_shader_parameter("moss_tex", _tex(mt, "diff"))
+			um.set_shader_parameter("moss_nor", _tex(mt, "nor"))
+			um.set_shader_parameter("moss_noise", load(TEX + "noise_rg.png") as Texture2D)
+			um.set_shader_parameter("moss_tint", albedo_tint(mt, d["moss_hue"], float(d["moss_alb"])))
+			um.set_shader_parameter("moss_scale", float(d.get("moss_uv", 1.0)))
+			um.set_shader_parameter("moss_sat", float(d["moss_sat"]))
+			um.set_shader_parameter("moss_fill", float(d.get("moss_fill", 0.0)))
 		if d.has("dust"):
 			var yard: Dictionary = GROUND["yard"]
 			um.set_shader_parameter("dust", float(d["dust"]))

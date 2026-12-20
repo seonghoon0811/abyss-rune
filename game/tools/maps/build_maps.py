@@ -513,6 +513,17 @@ def world_regions():
         prop('traveler_pack', (38.5, -107.5), 10, r=0.6, h=0.6),
     ]
     L += [dict(id='camp_n', look='camp_gate', at=[-4.0, -27.6], size=[6.4, 2.6], h=5, yaw=180, solid=False, name='잿불 야영지 북문')]
+    # g1.3.96 이끼 낀 거목(시안 a02 「숲길 양옆 굵은 줄기·땅 위로 기는 뿌리·두꺼운 이끼」, tools/assets/tree_kit.py):
+    # 빛 결정 숲 빈터 서·북 가장자리와 북문 숲길 들목 서쪽. 줄기(판뿌리 포함 r)만 막히고 땅 위 뿌리는 낮아 지나간다.
+    # 자리: 걷는 곳에서 4.5~6m 바깥(뿌리 끝이 길가에 닿게), 뒤(북서)에 걷는 곳이 없는 쪽 — 20m 넘는 줄기는 화면 위(북서)로
+    # 높이의 0.7배만큼 걸쳐 보인다(55° 카메라). 걷는 곳의 남동쪽(카메라 쪽)에 두면 줄기가 화면 가운데를 덮었다(첫 캡처 — 빈터 안·숲길 동쪽은 뺌).
+    for i, (x, y, model, r, yaw) in enumerate((
+            (-27.0, -52.0, 'giant_tree_c', 2.4, 20),   # 빈터 서쪽(가장 큰 것)
+            (-27.0, -63.5, 'giant_tree_a', 2.3, 140),  # 빈터 서북쪽
+            (-22.5, -71.0, 'giant_tree_b', 2.1, 260),  # 북쪽 숲길 서쪽
+            (-5.0, -69.0, 'giant_tree_a', 2.3, 300),   # 빈터 북쪽(두 길 사이)
+            (-15.0, -38.0, 'giant_tree_c', 2.4, 200))):  # 북문 숲길 들목 서쪽
+        L.append(dict(id=f'gtree_{i}', look='giant_tree', model=model, at=[x, y], r=r, h=22, yaw=yaw, name='이끼 낀 거목'))
     M += [dict(id='lamp_glade', type='lamp', at=[-3.0, -42.0], r=2.8, name='빛 결정 숲'),
           dict(id='lamp_hollow', type='lamp', at=[-1.5, -80.0], r=2.8, name='봉인된 균열'),
           dict(id='b6', type='reward', reward='named', at=[-9.0, -84.0], name='네임드')]
