@@ -21,7 +21,7 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from mh_base import CAMP_F_TARGETS, CAMP_M_TARGETS, ELDER_F_TARGETS, RAIDER_TARGETS, fitted_body, group_ids  # noqa: E402
+from mh_base import CAMP_F_TARGETS, CAMP_M_TARGETS, ELDER_F_TARGETS, HERO_TARGETS, RAIDER_TARGETS, eye_uv, fitted_body, group_ids  # noqa: E402
 
 
 # ---------------------------------------------------------------- 잡음(정수 해시 — 어디서 돌려도 같은 값)
@@ -220,7 +220,7 @@ def rags(out: str, n: int = 512) -> None:
 
 
 def raider_skin(root: str, out: str, n: int = 1024, targets=None, name: str = "raider_skin", beard_k: float = 0.55,
-                tone=(0.5, 0.37, 0.3), dirt_k: float = 0.45) -> None:
+                tone=(0.5, 0.37, 0.3), dirt_k: float = 0.45, brow_k: float = 0.0, scalp=None) -> None:
     """사슬 약탈단 살갗(g1.3.66): 햇빛 없이 그을린 잿빛 도는 살색 + 얼룩 + 먼지·그을음 + 턱 수염 그늘. 피·상처 없음.
     야영지 사람(g1.3.68)도 같은 굽기 — 여자는 수염 0, 때 적게(camp_skin_f), 남자는 때 적게(camp_skin_m)."""
     Vb, VT, faces = fitted_body(root, 1.8, targets or RAIDER_TARGETS)
@@ -243,6 +243,31 @@ def raider_skin(root: str, out: str, n: int = 1024, targets=None, name: str = "r
     col = col * (1 - dirt_k * dirt[:, None]) + np.array([0.13, 0.11, 0.1])[None] * dirt_k * dirt[:, None]
     col = col * (1 - beard[:, None]) + np.array([0.12, 0.1, 0.09])[None] * beard[:, None]
     height = 0.5 * (mott - 0.5) + 0.35 * (fine - 0.5) + 0.2 * beard
+    if brow_k > 0:   # 눈썹(g1.3.88 주인공): 눈알 가운데 위 2.4~3cm, 안쪽 끝 → 바깥으로 살짝 아치 · 결 잡음 · 앞면만
+        brow = np.zeros(len(P))
+        hairs = fbm(P * np.array([900.0, 300.0, 300.0]), 119, 2)
+        for side in ("l", "r"):
+            e = jc(f"joint-{side}-eye")
+            u = (P[:, 0] - e[0]) * np.sign(e[0])             # 바깥쪽 +
+            arch = 0.025 + 0.005 * np.clip(1 - ((u - 0.006) / 0.024) ** 2, 0, 1) - 0.004 * smooth(0.012, 0.03, u)
+            half = 0.0045 * (1 - 0.5 * smooth(0.0, 0.03, u))   # 꼬리로 갈수록 가늘게(2판: 0.006은 붓 자국처럼 굵었다)
+            d = np.abs(P[:, 2] - e[2] - arch)
+            brow = np.maximum(brow, smooth(half + 0.003, half - 0.0015, d) * smooth(-0.02, -0.012, u)
+                              * smooth(0.034, 0.026, u) * smooth(e[1] + 0.004, e[1] - 0.006, P[:, 1]))
+        brow = brow * brow_k * (0.75 + 0.5 * hairs)
+        col = col * (1 - brow[:, None]) + np.array([0.075, 0.06, 0.05])[None] * brow[:, None]
+        height = height + 0.25 * brow
+    if scalp is not None:   # 두피를 머리색으로(g1.3.88 주인공): 짧은 머리 껍질 가장자리가 살갗에서 머리털로 이어지게
+        head = jc("joint-head")
+        dz = P[:, 2] - head[2]
+        nyb = (P[:, 1] - head[1]) / np.maximum(1e-4, np.linalg.norm(P - head, axis=1))   # 앞(-) ~ 뒤(+)
+        hair_m = np.maximum(smooth(0.045, 0.07, dz) * smooth(-0.6, -0.35, nyb) * 0 + smooth(0.05, 0.075, dz) * (nyb > -0.45),
+                            smooth(-0.08, -0.05, dz) * smooth(0.15, 0.35, nyb))
+        side = smooth(0.005, 0.03, dz) * smooth(0.5, 0.7, np.abs(P[:, 0] - head[0]) / np.maximum(1e-4, np.linalg.norm(P - head, axis=1)))
+        hair_m = np.maximum(hair_m, side * (nyb > -0.35))
+        strands = fbm(P * np.array([400.0, 400.0, 120.0]), 121, 2)
+        hair_m = np.clip(hair_m * (0.8 + 0.4 * strands), 0, 1)
+        col = col * (1 - hair_m[:, None]) + np.array(scalp)[None] * (0.7 + 0.6 * strands[:, None]) * hair_m[:, None]
     img_c = np.zeros((n, n, 3))
     img_h = np.zeros((n, n, 3))
     img_c[mask] = col
@@ -298,18 +323,143 @@ def camp_gear(root: str, out: str) -> None:
     save(normal_from_height((strand * 0.8 + clump * 0.4).reshape(n, n), 2.0), os.path.join(out, "camp_hair_nor.jpg"))
 
 
+def _quilt(out: str, name: str, base, seed: int, lanes: int = 14, n: int = 512, burn_k: float = 0.6) -> None:
+    """누빈 천(g1.3.88 주인공 웃옷, 시안 full_warrior_m 「누빈 웃옷」): 세로 골(누빔 줄 사이가 솜으로 불룩) + 박음질 점선 +
+    거친 올 + 얼룩·그을음. u = 몸 둘레(rag_uv), v = 높이 → 골이 세로로 선다."""
+    ys, xs = np.mgrid[0:n, 0:n] / n
+    P = np.stack([np.cos(xs * 2 * np.pi) * 1.6, np.sin(xs * 2 * np.pi) * 1.6, ys * 10.0], -1).reshape(-1, 3)
+    f = (xs * lanes) % 1.0
+    wob = 0.04 * np.sin(ys * 2 * np.pi * 3 + xs * 7)                  # 손바느질이라 줄이 살짝 구불
+    lane = np.clip(np.sin(np.pi * np.clip(f + wob, 0, 1)), 0, 1) ** 0.6   # 골 가운데 1 → 박음질 줄 0
+    stitch = (smooth(0.06, 0.0, np.minimum(f, 1 - f)) * (np.sin(ys * 2 * np.pi * 140) > -0.2)).reshape(-1)
+    thread = fbm(P * np.array([1, 1, 22.0]), seed, 2)
+    weave = 0.5 + 0.25 * (np.sin(xs * 2 * np.pi * 110) * np.sin(ys * 2 * np.pi * 110)).reshape(-1)
+    stain = fbm(P * 1.5 + 3.0, seed + 4, 4)
+    burn = smooth(0.64, 0.78, fbm(P * 2.2 + 9.0, seed + 6, 4)) * burn_k
+    b = np.array(base)
+    lane1 = lane.reshape(-1)
+    # 첫 게임 캡처: 골 밝기 차(0.42)가 굵은 세로 줄무늬로 읽혔다 → 색 차는 작게, 골 모양은 법선이 맡는다
+    col = b[None] * (0.9 + 0.08 * lane1[:, None] + 0.25 * (thread[:, None] - 0.5) + 0.12 * (weave[:, None] - 0.5))
+    col = col * (0.8 + 0.4 * stain[:, None])
+    col = col * (1 - 0.18 * stitch[:, None])
+    col = col * (1 - 0.8 * burn[:, None]) + np.array([0.05, 0.045, 0.04])[None] * 0.8 * burn[:, None]
+    h = (1.0 * lane1 - 0.3 * stitch + 0.25 * thread + 0.1 * weave - 0.3 * burn).reshape(n, n)
+    save(col.reshape(n, n, 3), os.path.join(out, f"{name}_diff.jpg"))
+    save(normal_from_height(h, 1.8), os.path.join(out, f"{name}_nor.jpg"))
+
+
+def _felt(out: str, name: str, base, seed: int, n: int = 512) -> None:
+    """눌린 모직(g1.3.88 주인공 두건 목도리, 시안 full_warrior_m): 올 무늬 없이 큰 얼룩 + 고운 보풀 + 닳아 옅어진 자리.
+    올 잡음을 한 방향으로 늘이면(_tile_cloth) 돌려 보기에서 나뭇결처럼 읽혔다 → 모든 방향으로 같은 잡음."""
+    ys, xs = np.mgrid[0:n, 0:n] / n
+    P = np.stack([np.cos(xs * 2 * np.pi) * 1.6, np.sin(xs * 2 * np.pi) * 1.6,
+                  np.cos(ys * 2 * np.pi) * 1.6, np.sin(ys * 2 * np.pi) * 1.6], -1).reshape(-1, 4)
+    P3 = P[:, :3] + P[:, 3:4] * np.array([0.37, 0.71, 0.29])     # 4차원 고리 → 3차원(두 방향 모두 이어 붙음)
+    mott = fbm(P3 * 1.4, seed, 4)
+    fuzz = fbm(P3 * 30.0, seed + 2, 3)
+    pill = smooth(0.62, 0.74, fbm(P3 * 9.0 + 4.0, seed + 4, 3))      # 보풀 뭉친 자리
+    worn = smooth(0.58, 0.75, fbm(P3 * 2.6 + 7.0, seed + 6, 4))       # 닳아 옅어진 자리(바랜 갈색)
+    b = np.array(base)
+    col = b[None] * (0.82 + 0.36 * (mott[:, None] - 0.5) + 0.16 * (fuzz[:, None] - 0.5) - 0.08 * pill[:, None])
+    col = col * (1 - 0.25 * worn[:, None]) + np.array([0.3, 0.28, 0.26])[None] * 0.25 * worn[:, None]
+    h = (0.35 * fuzz + 0.25 * pill + 0.4 * mott).reshape(n, n)   # 보풀 법선이 세면 털가죽처럼 읽혔다
+    save(col.reshape(n, n, 3), os.path.join(out, f"{name}_diff.jpg"))
+    save(normal_from_height(h, 0.8), os.path.join(out, f"{name}_nor.jpg"))
+
+
+def _steel(out: str, name: str, seed: int, n: int = 512) -> None:
+    """두드려 편 짙은 쇠(g1.3.88 주인공 무릎 덮개·버클·고리, 시안 full_warrior_m 「주워 입은 강철 조각」): 망치 자국(보로노이 오목)
+    + 긁힌 자국 + 기름때·녹 얼룩. 예전 주인공 쇠(밝기 118)는 불빛 아래 반짝이는 크롬 공처럼 읽혔다 → 시안처럼 무딘 짙은 쇠."""
+    ys, xs = np.mgrid[0:n, 0:n] / n
+    P = np.stack([np.cos(xs * 2 * np.pi) * 1.6, np.sin(xs * 2 * np.pi) * 1.6,
+                  np.cos(ys * 2 * np.pi) * 1.6 + np.sin(ys * 2 * np.pi) * 0.9], -1).reshape(-1, 3)
+    f1, _f2 = voronoi(P * 5.0, seed)
+    dent = smooth(0.0, 0.55, f1)                      # 자국 가운데 0 → 가장자리 1
+    scratch = smooth(0.82, 0.9, fbm(P * np.array([2.0, 2.0, 60.0]), seed + 2, 2))
+    grime = smooth(0.48, 0.72, fbm(P * 2.0 + 5.0, seed + 4, 4))
+    rust = smooth(0.66, 0.8, fbm(P * 3.2 + 11.0, seed + 6, 4))
+    col = np.array([0.33, 0.325, 0.32])[None] * (0.85 + 0.2 * dent[:, None] + 0.35 * scratch[:, None])
+    col = col * (1 - 0.45 * grime[:, None]) + np.array([0.08, 0.075, 0.07])[None] * 0.45 * grime[:, None]
+    col = col * (1 - 0.5 * rust[:, None]) + np.array([0.22, 0.14, 0.09])[None] * 0.5 * rust[:, None]
+    h = (0.8 * dent - 0.2 * scratch).reshape(n, n)
+    save(col.reshape(n, n, 3), os.path.join(out, f"{name}_diff.jpg"))
+    save(normal_from_height(h, 2.5), os.path.join(out, f"{name}_nor.jpg"))
+
+
+def hero_eyes(root: str, out: str, n: int = 256) -> None:
+    """주인공 눈알(g1.3.88): 흰자(어두운 곳에서 튀지 않게 탁하게) + 짙은 갈색 홍채(바깥 테 더 짙게) + 동공.
+    약탈단·야영지 눈(한 가지 갈색)을 쓰면 가까이서 눈 전체가 검은 틈으로 보였다. 눈 도우미 UV는 한 귀퉁이라
+    mh_base.eye_uv로 0~1로 늘여 굽는다(hero_mh.py도 눈 UV를 같이 늘임) — 텍셀마다 눈알 가운데에서 본 방향(앞 = -y)으로 칠한다."""
+    Vb, VT, faces = fitted_body(root, 1.8, HERO_TARGETS)
+    VT = [eye_uv(u, v) for u, v in VT]
+    img = np.zeros((n, n, 3))
+    m = np.zeros((n, n), bool)
+    for side in ("l", "r"):
+        fl = [f for g, f in faces if g == f"helper-{side}-eye"]
+        pos, mask = raster(Vb, VT, fl, n)
+        c = Vb[group_ids(faces, f"helper-{side}-eye")].mean(0)
+        d = pos[mask] - c
+        d = d / np.maximum(1e-6, np.linalg.norm(d, axis=1))[:, None]
+        ang = np.arccos(np.clip(-d[:, 1], -1, 1))
+        rad = np.arctan2(d[:, 2], d[:, 0])
+        streak = 0.5 + 0.5 * np.sin(rad * 23 + 3 * side.count("l")) * np.sin(rad * 9 + 1.0)
+        iris = smooth(0.42, 0.36, ang)
+        limb = smooth(0.26, 0.38, ang) * iris
+        pupil = smooth(0.17, 0.13, ang)
+        sclera = np.array([0.5, 0.46, 0.42])[None] * (1 - 0.35 * smooth(0.9, 1.5, ang))[:, None]
+        ic = np.array([0.22, 0.15, 0.1])[None] * (0.8 + 0.35 * streak[:, None]) * (1 - 0.45 * limb[:, None])
+        col = sclera * (1 - iris[:, None]) + ic * iris[:, None]
+        col = col * (1 - pupil[:, None]) + 0.02 * pupil[:, None]
+        img[mask] = col
+        m |= mask
+    save(dilate(img, m, 8), os.path.join(out, "hero_mh_eyes_diff.jpg"))
+
+
+def hero_gear(root: str, out: str) -> None:
+    """주인공 광전사(g1.3.88, 시안 full_warrior_m · 아트 규칙 3-1 「옷은 흙빛·잿빛」): 살갗(옅은 수염 그늘 + 눈썹) · 잿빛 누빈 웃옷 ·
+    검은 바지 · 갈색 가죽(장화·허리띠·팔 보호대·주머니) · 갈색 모직 두건 목도리 · 짙은 머리카락. 끈·장갑은 야영지 검은 가죽을 같이 쓴다."""
+    # 2판: 눈썹 1.0은 굵은 붓 자국(만화 얼굴)으로 읽혔다 → 옅게 · 수염 그늘은 시안처럼 거뭇하게
+    raider_skin(root, out, targets=HERO_TARGETS, name="hero_mh_skin", beard_k=0.5, tone=(0.6, 0.45, 0.37), dirt_k=0.16, brow_k=0.42,
+                scalp=(0.11, 0.085, 0.07))
+    hero_eyes(root, out)
+    # 돌려 보기 캡처: 밝은 잿빛 + 촘촘한 골은 줄무늬 옷처럼 읽혔다 → 시안처럼 짙은 숯빛 + 넓고 옅은 누빔.
+    # 2판: 그을음 얼룩(0.6)이 검은 구멍·곰팡이처럼 읽혔다 → 옅게 · 따뜻한 불빛 아래 갈색으로 뜨지 않게 살짝 찬 잿빛
+    _quilt(out, "hero_tunic", (0.205, 0.207, 0.2), 221, burn_k=0.22)
+    _tile_cloth(out, "hero_trousers", (0.16, 0.15, 0.14), 231, 0.4, 0.25, 0.2)
+    # 장화·허리띠·팔 보호대: 첫 게임 캡처에서 불빛 아래 살갗과 같은 색이라 맨다리처럼 읽혔다 → 짙고 탁한 갈색
+    _tile_cloth(out, "hero_leather", (0.22, 0.16, 0.115), 241, 0.05, 0.4, 0.18)
+    # 두건 목도리: 올이 굵게 보이면 바구니·그물처럼, 한 방향 올 잡음은 나뭇결처럼 읽혔다 → 눌린 모직(_felt).
+    # 시안 두건 r:g:b = 1 : 0.81 : 0.68 — 불빛 아래 주황으로 뜨지 않게 그보다 조금 탁하게
+    _felt(out, "hero_cowl", (0.27, 0.228, 0.2), 251)
+    _steel(out, "hero_mh_iron", 271)
+    n = 512
+    ys, xs = np.mgrid[0:n, 0:n] / n
+    P = np.stack([np.cos(xs * 2 * np.pi) * 1.6, np.sin(xs * 2 * np.pi) * 1.6, ys * 3.0], -1).reshape(-1, 3)
+    strand = fbm(P * np.array([30.0, 30.0, 0.6]), 261, 3)
+    clump = fbm(P * np.array([7.0, 7.0, 0.4]) + 2.0, 263, 3)
+    v = 0.55 + 0.8 * (strand - 0.5) + 0.4 * (clump - 0.5)
+    col = np.array([0.13, 0.1, 0.085])[None] * np.clip(v, 0.2, 1.5)[:, None]
+    save(col.reshape(n, n, 3), os.path.join(out, "hero_mh_hair_diff.jpg"))
+    save(normal_from_height((strand * 0.8 + clump * 0.4).reshape(n, n), 2.0), os.path.join(out, "hero_mh_hair_nor.jpg"))
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--mh", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--size", type=int, default=1024)
+    ap.add_argument("--only", default="", help="hero = 주인공 질감만(g1.3.88)")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
+    if a.only == "hero":
+        hero_gear(a.mh, a.out)
+        return
     skin(a.mh, a.out, a.size)
     rags(a.out)
     raider_skin(a.mh, a.out)
     raider_gear(a.out)
     camp_gear(a.mh, a.out)
+    hero_gear(a.mh, a.out)
 
 
 if __name__ == "__main__":

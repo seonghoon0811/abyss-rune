@@ -784,7 +784,51 @@ def build_camp_mh(cache: str) -> None:
         print(f"{name}: 삼각형 {tris} · 재질 {len(j['materials'])} · {os.path.getsize(path) / 1e6:.1f} MB")
 
 
-STEPS = {"hero": build_hero, "ghoul": build_ghoul, "ghoul_mh": build_ghoul_mh, "raider_mh": build_raider_mh, "camp_mh": build_camp_mh, "npc": build_npc, "ruins": build_ruins, "models": build_models, "textures": build_textures, "procgen": build_procgen}
+# 주인공 광전사 실사 몸(g1.3.88, 컨셉 대조표 6줄 · 시안 full_warrior_m) — hero_mh.py가 붙이는 재질 이름 → (질감 묶음, 거칠기, 금속, 양면)
+HERO_MH_MATS = {
+    "hero_mh_skin": ("skin", 0.7, 0.0, False),
+    "hero_mh_eyes": ("eyes", 0.3, 0.0, False),
+    "hero_mh_hair": ("hair", 0.75, 0.0, True),
+    "hero_tunic": ("tunic", 0.95, 0.0, True),
+    "hero_trousers": ("trousers", 0.95, 0.0, True),
+    "hero_leather": ("leather", 0.6, 0.0, True),
+    "hero_strap": ("strap", 0.55, 0.0, True),
+    "hero_cowl": ("cowl", 0.95, 0.0, True),
+    "hero_cloak": ("cloak", 0.95, 0.0, True),
+    "hero_iron": ("iron", 0.62, 0.75, False),   # 2판: 0.45·0.85는 불빛 아래 반짝이는 공(크롬)처럼 — 시안은 무딘 짙은 쇠
+}
+
+
+def build_hero_mh(cache: str) -> None:
+    """주인공 몸(g1.3.88): MakeHuman CC0 실사 몸 + 방랑자 차림(hero_mh.py). 동작은 hero_m.glb 묶음을 게임이 붙인다
+    (같은 뼈대) — 이 파일엔 몸·옷·망토 뼈만. 질감은 mh_skin_tex.py --only hero, 망토·쇠는 예전 주인공 질감을 같이 쓴다."""
+    import mh_base
+    root = os.path.join(cache, "makehuman", "data")
+    mh_base.fetch(root)
+    ref = os.path.join(cache, "hero", "ghoul_m.glb")
+    if not os.path.exists(ref):
+        build_ghoul(cache)
+    here = os.path.dirname(os.path.abspath(__file__))
+    tex_dir = os.path.join(OUT, "characters", "textures")
+    subprocess.run([sys.executable, "-I", os.path.join(here, "mh_skin_tex.py"), "--mh", root, "--out", tex_dir, "--only", "hero"],
+                   check=True)
+    py = os.environ.get("BPY_PYTHON", "")
+    if not py:
+        raise SystemExit("BPY_PYTHON 없음: 주인공 몸 조립(Blender)이 필요하다")
+    glb_path = os.path.join(cache, "hero", "hero_mh.glb")
+    subprocess.run([py, "-I", os.path.join(here, "hero_mh.py"), "--mh", root, "--ref", ref, "--out", glb_path], check=True)
+    pair = lambda n: {k: f"textures/{n}_{k}.jpg" for k in ("diff", "nor")}   # noqa: E731
+    tex = {"skin": pair("hero_mh_skin"), "eyes": {"diff": "textures/hero_mh_eyes_diff.jpg"}, "hair": pair("hero_mh_hair"),
+           "tunic": pair("hero_tunic"), "trousers": pair("hero_trousers"), "leather": pair("hero_leather"),
+           "strap": pair("camp_leather"), "cowl": pair("hero_cowl"), "cloak": pair("hero_cloak"),
+           "iron": pair("hero_mh_iron")}
+    out, j, _base, tris = _pack_body(glb_path, HERO_MH_MATS, tex)
+    path = os.path.join(OUT, "characters", "hero_mh.glb")
+    out.write(path)
+    print(f"hero_mh: 삼각형 {tris} · 재질 {len(j['materials'])} · {os.path.getsize(path) / 1e6:.1f} MB")
+
+
+STEPS = {"hero": build_hero, "hero_mh": build_hero_mh, "ghoul": build_ghoul, "ghoul_mh": build_ghoul_mh, "raider_mh": build_raider_mh, "camp_mh": build_camp_mh, "npc": build_npc, "ruins": build_ruins, "models": build_models, "textures": build_textures, "procgen": build_procgen}
 
 
 def main() -> None:

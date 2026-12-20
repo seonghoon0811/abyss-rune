@@ -1,13 +1,16 @@
 class_name CharacterModel
 extends Node3D
-## 주인공 모델(광전사·남: Quaternius 옷·머리 CC0 + 직접 만든 망토·방패) + 동작 + 손에 든 대검.
-## 몸·질감은 tools/assets/build_assets.py build --only hero 로 굽는다(옷 색은 잿빛·흙빛으로 바꿔 둠).
+## 주인공 모델(광전사·남: g1.3.88부터 MakeHuman 실사 몸 + 방랑자 차림 + 기운 망토) + 동작 + 손에 든 대검.
+## 몸·질감은 tools/assets/build_assets.py build --only hero_mh 로 굽는다(동작 묶음은 예전 hero_m.glb — --only hero).
 ## 모델 정면은 +Z라서 안쪽에서 90° 돌려 ActorView 규칙(정면 +X)에 맞춘다.
 ## 동작 이름은 tools/assets/sources.py ANIMS의 오른쪽 이름(idle, walk, heavy_a …).
 
 const ACTOR_LAYER := 1 << 1   ## 몸 층(2번, g1.3.56): 바닥 자국(Decal)은 이 층을 칠하지 않는다
 const HERO_LAYER := 1 << 2    ## 주인공 층(3번, g1.3.83): 허리 등불 빛이 제 몸(0.1m 옆)을 하얗게 태우지 않게 — 등불 빛만 이 층을 뺀다. 바닥 자국도 안 묻음
-const SCENE: PackedScene = preload("res://assets/characters/hero_m.glb")
+const SCENE: PackedScene = preload("res://assets/characters/hero_m.glb")   ## 동작 묶음(예전 주인공 몸 + 동작 61개) — 모든 사람 몸이 같이 씀
+## 주인공 몸(g1.3.88, 컨셉 대조표 6줄 · 시안 full_warrior_m): MakeHuman CC0 실사 몸 + 방랑자 차림(두건 목도리·누빈 웃옷·가죽끈·
+## 팔 보호대·쇠 무릎 덮개·긴 장화) + 기운 망토(망토 뼈). tools/assets/hero_mh.py. 뼈대가 hero_m과 같아 동작은 SCENE 묶음을 붙인다
+const HERO_BODY: PackedScene = preload("res://assets/characters/hero_mh.glb")
 const GHOUL: PackedScene = preload("res://assets/characters/ghoul_m.glb")   ## 룬 감염자 몸(동작 없음 — 주인공 동작 묶음을 같이 씀)
 ## 지상 밤짐승(g1.3.27): Mesh2Motion 여우 뼈대·동작(CC0). 몸 glb + 동작 glb 하나씩(같은 뼈대라 트랙 경로가 같다) →
 ## 우리 동작 이름(z_idle·z_walk·z_run·beast_bite·hit_chest·death_a/b)으로 묶음 하나를 지어 모든 짐승이 같이 씀.
@@ -58,7 +61,9 @@ const RIM_SHADER: Shader = preload("res://src/view/shaders/rim.gdshader")
 const CRYSTAL_SHADER: Shader = preload("res://src/view/shaders/rune_crystal_body.gdshader")
 const CRYSTAL_NOISE: Texture2D = preload("res://assets/fx/trail_noise.png")
 const METAL_ENV: Shader = preload("res://src/view/shaders/metal_env.gdshader")
-const GEAR := [["pauldron_l", "upperarm_l"], ["pauldron_r", "upperarm_r"], ["runebox", "pelvis"]]
+## 뼈에 다는 장비. g1.3.88: 예전 어깨 강철(pauldron_l·r)은 뺐다 — 시안 full_warrior_m은 두 어깨를 갈색 두건 목도리가 덮고,
+## 강철은 무릎 덮개뿐(아트 규칙 3-1-1 시작 단계 「주워 입은 철 조각」). 어깨·팔 보호대는 고대 장비를 얻으며 붙는다(3-1-1 2단계)
+const GEAR := [["runebox", "pelvis"]]
 const METAL_MATS := ["hero_iron", "blade", "edge"]   ## 하늘을 비칠 쇠 재질(흉갑·방패 테·문장 / 대검 날 몸·세운 날)
 const LOOPS := ["idle", "sword_idle", "gs_idle", "gs_run", "run_heavy", "walk", "jog", "sprint", "z_idle", "z_walk", "z_run",
 	"bow_aim", "sit_ground", "sit_talk", "talk", "fold_arms", "lantern", "hammer", "kneel_fix", "look_around",
@@ -146,10 +151,12 @@ func setup(with_sword: bool, body := "hero") -> void:
 		skeleton = _model.find_child("Skeleton3D", true, false)
 		_beast_look()
 	else:
-		_model = SCENE.instantiate()
+		_model = HERO_BODY.instantiate()
 		_model.rotation.y = PI * 0.5
 		add_child(_model)
-		anim = _model.find_child("AnimationPlayer", true, false)
+		anim = AnimationPlayer.new()
+		_model.add_child(anim)
+		anim.add_animation_library("", _hero_library())
 		skeleton = _model.find_child("Skeleton3D", true, false)
 	for n: String in LOOPS:
 		if anim.has_animation(n):

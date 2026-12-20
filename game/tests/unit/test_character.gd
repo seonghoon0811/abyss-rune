@@ -59,12 +59,16 @@ func test_berserker_outfit() -> void:
 			var m := mi.mesh.surface_get_material(i)
 			if m != null:
 				mats[m.resource_name] = m
-	for want: String in ["hero_cloak", "hero_iron", "hero_face", "hero_outfit", "hero_hair"]:
-		check(mats.has(want), "광전사 차림 재질 %s 있음(망토·쇠·얼굴·옷·머리카락)" % want)
+	# g1.3.88부터 실사 몸(hero_mh.glb) 방랑자 차림(시안 full_warrior_m): 두건 목도리·누빈 웃옷·가죽·쇠 무릎·망토
+	for want: String in ["hero_cloak", "hero_iron", "hero_mh_skin", "hero_mh_eyes", "hero_mh_hair", "hero_tunic",
+			"hero_trousers", "hero_leather", "hero_cowl"]:
+		check(mats.has(want), "광전사 방랑자 차림 재질 %s 있음" % want)
+	check(not mats.has("hero_face"), "예전 만화풍 얼굴(Quaternius) 안 씀")
 	check(not mats.has("hero_wood"), "등 방패(나무판) 없음 — g1.3.54 성훈 님 「대검 쓰는 캐릭터는 방패를 안 쓴다」")
 	check(meshes.size() <= 2, "몸이 한 덩어리로 합쳐짐(그리기 호출 = 재질 수, %d덩어리)" % meshes.size())
-	if mats.has("hero_cloak"):
-		eq((mats["hero_cloak"] as BaseMaterial3D).cull_mode, BaseMaterial3D.CULL_DISABLED, "망토는 양면")
+	for two: String in ["hero_cloak", "hero_cowl", "hero_tunic"]:
+		if mats.has(two):
+			eq((mats[two] as BaseMaterial3D).cull_mode, BaseMaterial3D.CULL_DISABLED, "%s 양면(자락 안쪽이 비어 보이지 않게)" % two)
 	h.free()
 
 

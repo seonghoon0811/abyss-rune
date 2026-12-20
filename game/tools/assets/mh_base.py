@@ -55,6 +55,28 @@ ELDER_F_TARGETS = [   # 횃불지기 세라(g1.3.87, 시안 j01 「나이를 알
 ]
 
 
+HERO_TARGETS = HUMAN_BASE + [   # 주인공 광전사(g1.3.88, 시안 full_warrior_m·port_warrior_m · 아트 규칙 3-1 「넓은 역삼각형」):
+    # 20~30대 · 근육 많고 마른 편(싸우며 떠도는 몸) · 이상적 비율 · 넓은 어깨(V자 몸통) · 각진 턱·굵은 목 · 굳은 눈썹
+    ("macrodetails/universal-male-young-maxmuscle-averageweight.target", 0.6),
+    ("macrodetails/universal-male-young-maxmuscle-minweight.target", 0.4),
+    ("macrodetails/proportions/male-young-maxmuscle-averageweight-idealproportions.target", 0.8),
+    ("torso/torso-vshape-incr.target", 0.5),
+    ("chin/chin-width-incr.target", 0.35),
+    ("head/head-square.target", 0.3),
+    ("neck/neck-scale-horiz-incr.target", 0.3),
+    ("expression/units/caucasian/eyebrows-left-down.target", 0.3),
+    ("expression/units/caucasian/eyebrows-right-down.target", 0.3),
+    # 2판(돌려 보기: 앳된 소년 얼굴로 읽혔다 — 시안은 30대 거친 얼굴): 얼굴 나이 · 광대 · 꺼진 볼 · 앞으로 나온 턱
+    ("head/head-age-incr.target", 0.55),
+    ("cheek/l-cheek-bones-incr.target", 0.45),
+    ("cheek/r-cheek-bones-incr.target", 0.45),
+    ("cheek/l-cheek-inner-decr.target", 0.4),
+    ("cheek/r-cheek-inner-decr.target", 0.4),
+    ("chin/chin-prominent-incr.target", 0.3),
+    ("eyebrows/eyebrows-trans-down.target", 0.25),
+]
+
+
 def load_obj(path: str):
     V, VT, faces = [], [], []
     g = None
@@ -92,6 +114,16 @@ def to_blender(V: np.ndarray) -> np.ndarray:
     return np.stack([V[:, 0], -V[:, 2], V[:, 1]], 1) * 0.1
 
 
+# 눈 도우미 UV(두 눈 모두 0.76~0.813 · 0.932~0.957 한 귀퉁이)를 0~1로 늘이는 상자(g1.3.88 주인공 눈알 질감):
+# 그대로면 1024 질감에서 눈 하나가 약 280텍셀이라 홍채가 4텍셀뿐 → hero_mh.py(눈 UV)와 mh_skin_tex.hero_eyes(굽기)가 같이 쓴다
+EYE_UV_BOX = (0.758, 0.930, 0.058, 0.029)
+
+
+def eye_uv(u: float, v: float) -> tuple[float, float]:
+    x0, y0, w, h = EYE_UV_BOX
+    return (u - x0) / w, (v - y0) / h
+
+
 def group_ids(faces, name: str) -> list[int]:
     return sorted({i for g, f in faces if g == name for i, _ in f})
 
@@ -111,7 +143,7 @@ def fitted_body(root: str, top: float = 1.81, targets: list | None = None):
 def fetch(root: str) -> None:
     """필요한 파일만 내려받기(기본 몸 1.7MB + 목표 열몇 개) → root/3dobjs·root/targets."""
     files = ["3dobjs/base.obj"] + sorted({"targets/" + rel for rel, _w in TARGETS + RAIDER_TARGETS + CAMP_M_TARGETS + CAMP_F_TARGETS
-                                           + ELDER_F_TARGETS})
+                                           + ELDER_F_TARGETS + HERO_TARGETS})
     for rel in files:
         path = os.path.join(root, rel)
         if os.path.exists(path):
