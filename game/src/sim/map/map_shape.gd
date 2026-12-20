@@ -19,6 +19,7 @@ var rmax: Vector2
 var pts: PackedVector2Array  ## 다각형 꼭짓점 · 길 중심선
 var half_w: float = 0.0   ## 길 폭의 절반
 var edge: String = ""     ## 걷는 곳(areas)의 가장자리 꾸밈 방식: forest · ruin · cliff · rocks(화면 전용, 규칙과 무관)
+var cover: String = ""    ## 땅 덮개(g1.3.98, 화면 전용): grass 마른 풀 · moss 이끼 · gravel 자갈 · "" 없음(다진 흙·돌)
 
 
 static func parse(d: Dictionary, where: String, errors: PackedStringArray) -> MapShape:
@@ -27,6 +28,7 @@ static func parse(d: Dictionary, where: String, errors: PackedStringArray) -> Ma
 	s.look = str(d.get("look", ""))
 	s.height = float(d.get("h", 0.0))
 	s.edge = str(d.get("edge", ""))
+	s.cover = str(d.get("cover", ""))
 	match str(d.get("shape", "")):
 		"circle":
 			s.kind = Kind.CIRCLE

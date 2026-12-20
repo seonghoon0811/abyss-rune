@@ -59,8 +59,8 @@ const MATS := {
 	"roof_hide": {"alb": 90, "tex": "canvas", "uv": 1.1, "tint": Color(0.55, 0.38, 0.27), "sat": 0.7},
 	"water": {"shader": "water_still", "energy": 1.0, "dark_ok": true},   # g1.3.91: 검은 거울 + 잔물결 + 물방울 고리(셰이더)
 	"flag_stone": {"alb": 112, "tex": "stone_road", "uv": 0.22, "tint": Color(0.5, 0.49, 0.47), "sat": 0.3, "grime": 0.0},
-	"grass_dry": {"color": Color(0.55, 0.52, 0.4)},
-	"grass_dead": {"color": Color(0.46, 0.43, 0.37)},
+	"grass_dry": {"color": Color(0.6, 0.53, 0.34)},   # g1.3.98 땅 덮개 마른 풀(시안 a01 누런 황토)과 같은 빛깔
+	"grass_dead": {"color": Color(0.5, 0.45, 0.33)},
 	# 빛나는 재질(빛은 내지 않고 스스로 밝기만 — 불빛 수를 늘리지 않는다)
 	"rune_ember": {"color": Color(0.35, 0.16, 0.05), "emit": Color(1.0, 0.52, 0.18), "energy": 2.6},
 	"forge_coal": {"color": Color(0.3, 0.08, 0.02), "emit": Color(0.95, 0.3, 0.06), "energy": 1.5},
@@ -141,30 +141,30 @@ const TALL := ["dead_tree_a", "dead_tree_b", "dead_tree_c", "dead_pine_a", "dead
 ## 채도(sat)는 잿빛 세계 규칙에 맞춰 낮춘다(g1.1.4): 풀은 마른 회녹, 흙은 회갈, 돌은 회색.
 const GROUND := {
 	"grass": {"alb": 105, "a": "ground_dirt", "b": "ground_moss", "sa": 3.2, "sb": 4.0, "ta": Color(0.533, 0.526, 0.504),
-		"tb": Color(0.432, 0.446, 0.403), "mix": 0.3, "macro": 0.3, "sat": 0.38},
+		"tb": Color(0.432, 0.446, 0.403), "mix": 0.3, "macro": 0.3, "sat": 0.38, "cover": 0.9},
 	"farm": {"alb": 95, "a": "ground_farm", "b": "ground_dirt", "sa": 2.6, "sb": 3.2, "ta": Color(0.504, 0.49, 0.475),
-		"tb": Color(0.533, 0.518, 0.504), "mix": 0.3, "macro": 0.2, "sat": 0.3},
+		"tb": Color(0.533, 0.518, 0.504), "mix": 0.3, "macro": 0.2, "sat": 0.3, "cover": 0.4, "cover_rim": 0.3},
 	"stone": {"alb": 115, "a": "stone_floor", "b": "ground_dirt", "sa": 3.4, "sb": 3.2, "ta": Color(0.518, 0.518, 0.533),
-		"tb": Color(0.533, 0.518, 0.504), "mix": 0.4, "macro": 0.22, "sat": 0.45},
+		"tb": Color(0.533, 0.518, 0.504), "mix": 0.4, "macro": 0.22, "sat": 0.45, "cover": 0.18, "cover_rim": 0.5},
 	"ash": {"alb": 110, "a": "ground_dirt", "b": "ground_trail", "sa": 3.0, "sb": 3.6, "ta": Color(0.432, 0.418, 0.418),
-		"tb": Color(0.396, 0.382, 0.374), "mix": 0.35, "macro": 0.28, "sat": 0.22},
+		"tb": Color(0.396, 0.382, 0.374), "mix": 0.35, "macro": 0.28, "sat": 0.22, "cover": 0.45, "cover_rim": 0.3},
 	"trail": {"alb": 115, "a": "ground_trail", "b": "ground_dirt", "sa": 3.0, "sb": 3.2, "ta": Color(0.49, 0.468, 0.446),
-		"tb": Color(0.533, 0.518, 0.504), "mix": 0.3, "macro": 0.2, "sat": 0.4},
+		"tb": Color(0.533, 0.518, 0.504), "mix": 0.3, "macro": 0.2, "sat": 0.4, "cover": 0.04, "cover_rim": 0.75},
 	# 큰길 바닥 = 포장 돌(MapView._build_paving) 아래·갓길의 다진 흙(g1.2.5: 질감 띠 대신 돌을 깐 길)
 	"road": {"alb": 105, "a": "ground_trail", "b": "ground_dirt", "sa": 3.0, "sb": 3.2, "ta": Color(0.38, 0.365, 0.35),
-		"tb": Color(0.44, 0.425, 0.41), "mix": 0.35, "macro": 0.2, "sat": 0.35},
+		"tb": Color(0.44, 0.425, 0.41), "mix": 0.35, "macro": 0.2, "sat": 0.35, "cover": 0.03, "cover_rim": 0.6},
 	"crypt": {"alb": 105, "a": "stone_floor", "b": "ground_dirt", "sa": 3.0, "sb": 3.0, "ta": Color(0.8, 0.82, 0.9),
 		"tb": Color(0.55, 0.55, 0.56), "mix": 0.2, "macro": 0.2, "sat": 0.6},
 	# 야영지 마당: 밟아 다진 어두운 흙(사람 발길로 풀이 없음). 빛은 횃불·모닥불이 준다(g1.2.0)
 	# g1.3.77: 아트 규칙 5장 야영지 팔레트(#1c1714 · #2a221c · #3a2f26 — 따뜻한 흙갈색)로 — 잿빛 마당이 들판과 구분되지 않았다
 	"yard": {"alb": 110, "a": "ground_dirt", "b": "ground_trail", "sa": 2.8, "sb": 3.4, "ta": Color(0.4, 0.34, 0.29),
-		"tb": Color(0.42, 0.35, 0.29), "mix": 0.45, "macro": 0.38, "sat": 0.62},
+		"tb": Color(0.42, 0.35, 0.29), "mix": 0.45, "macro": 0.38, "sat": 0.62, "cover": 0.35, "cover_rim": 0.3},
 	# 세계 넓히기(g1.3.61~62): 빛 결정 숲 = 룬이 스며든 이끼(청록 기운) · 발굴지 = 파헤친 황토 · 광산 = 다진 흙과 자갈 ·
 	# 룬 공방 = 이음매 없는 검은 석재 바닥 · 작은 심연 = 자줏빛이 스민 검은 흙
 	"glowmoss": {"alb": 95, "a": "ground_moss", "b": "ground_dirt", "sa": 3.6, "sb": 3.2, "ta": Color(0.36, 0.44, 0.42),
-		"tb": Color(0.4, 0.42, 0.4), "mix": 0.35, "macro": 0.32, "sat": 0.5, "glow": 1.4},   # g1.3.85 땅 자체가 빛남(ground_core glow)
+		"tb": Color(0.4, 0.42, 0.4), "mix": 0.35, "macro": 0.32, "sat": 0.5, "glow": 1.4, "cover": 0.8, "cover_rim": 0.15},   # g1.3.85 땅 자체가 빛남(ground_core glow)
 	"dig": {"alb": 120, "a": "ground_farm", "b": "ground_trail", "sa": 2.8, "sb": 3.4, "ta": Color(0.56, 0.5, 0.42),
-		"tb": Color(0.5, 0.46, 0.4), "mix": 0.4, "macro": 0.3, "sat": 0.45},
+		"tb": Color(0.5, 0.46, 0.4), "mix": 0.4, "macro": 0.3, "sat": 0.45, "cover": 0.45, "cover_rim": 0.3},
 	"mine": {"alb": 110, "a": "ground_trail", "b": "ground_dirt", "sa": 3.0, "sb": 3.0, "ta": Color(0.62, 0.54, 0.46),
 		"tb": Color(0.5, 0.44, 0.38), "mix": 0.35, "macro": 0.25, "sat": 0.55},
 	# g1.3.85 룬 공방 = 이음매 없는 검은 석재(아트 규칙 0-7): 줄눈 있는 판석(stone_floor) → 통돌 면(stone_block), 더 어둡게.
@@ -176,6 +176,38 @@ const GROUND := {
 	"outer": {"alb": 95, "a": "ground_dirt", "b": "ground_moss", "sa": 3.2, "sb": 4.0, "ta": Color(0.32, 0.315, 0.305),
 		"tb": Color(0.27, 0.28, 0.255), "mix": 0.3, "macro": 0.3, "sat": 0.3},
 }
+
+## 땅 덮개(g1.3.98 — 시안 a01 「잿빛 들판」 누렇게 시든 풀 · a02 룬 이끼 숲의 어두운 이끼 바닥 · a08 광산 길 자갈,
+## 6단계 월드 설계 「들판 마른 풀·흙길 / 숲 이끼 / 광산 자갈」): 지도 구역(areas cover)마다 바닥 위에 덮는 질감(cover.gdshaderinc).
+## tex = 질감(cover_grass·cover_gravel은 tools/assets/cover_tex.py로 직접 그림, 이끼는 거목 이끼 질감), alb = 바탕색 목표(sRGB 중간),
+## hue = 색조, s = 질감 한 장 길이(m), sat = 채도(SAT_K를 거치지 않음 — 시안 풀은 누런빛이 남아 있다),
+## floor = 바닥 look이 적게 덮어도 이만큼은(흙길 가운데도 — 광산 길은 자갈길, 숲길은 군데군데 이끼. 풀은 0 = 들판 흙길은 맨흙).
+## 얼마나 덮는지는 바닥 look마다 GROUND의 cover(없으면 0 — 지하 바닥은 늘 0) + 모양 가장자리에 더 덮는 cover_rim
+## (흙길은 가운데 맨흙·길섶은 풀), 걷는 곳 밖 평평한 땅은 COVER_TERRAIN.
+const COVER := {
+	"grass": {"tex": "cover_grass", "alb": 76.0, "hue": Color(0.62, 0.57, 0.2), "s": 2.2, "sat": 1.0},
+	"moss": {"tex": "tree_moss", "alb": 78.0, "hue": Color(0.33, 0.46, 0.41), "s": 1.5, "sat": 0.45, "floor": 0.5},
+	"gravel": {"tex": "cover_gravel", "alb": 96.0, "hue": Color(0.5, 0.49, 0.47), "s": 1.8, "sat": 0.4, "floor": 0.55},
+}
+const COVER_TERRAIN := 0.9
+
+
+## 바닥·지형 재질에 덮개 질감 셋과 덮는 양을 넣는다(amount 0이면 셰이더가 덮개를 건너뜀).
+func _cover_params(m: ShaderMaterial, amount: float, rim := 0.0) -> void:
+	m.set_shader_parameter("cover", amount)
+	m.set_shader_parameter("cover_rim", rim)
+	if amount <= 0.0:
+		return
+	for k: String in COVER:
+		var c: Dictionary = COVER[k]
+		m.set_shader_parameter(k + "_alb", _tex(str(c["tex"]), "diff"))
+		m.set_shader_parameter(k + "_nor", _tex(str(c["tex"]), "nor"))
+		m.set_shader_parameter(k + "_tint", albedo_tint(str(c["tex"]), c["hue"], float(c["alb"])))
+		m.set_shader_parameter(k + "_s", float(c["s"]))
+		m.set_shader_parameter(k + "_sat", float(c["sat"]))
+		if c.has("floor"):
+			m.set_shader_parameter(k + "_floor", float(c["floor"]))
+
 
 ## 모델 바탕색 목표(g1.3.81, sRGB 중간값 0~255). 없으면 사진 질감 그대로(Poly Haven 스캔은 실제 바탕색으로 맞춰져 있다),
 ## 다만 MODEL_ALB_MIN보다 어두우면 그만큼 올린다. 아래 TINT는 색조(hue)로만 쓴다(밝기는 목표가 정함).
@@ -208,7 +240,7 @@ var _occ_mats: Dictionary = {}       ## 원래 재질 id → 가림 처리 재�
 var _named: Dictionary = {}          ## MATS 이름 → 재질
 
 
-## 바닥 재질. part = "edge"(가장자리 칸, 잘라 냄) · "solid"(안쪽 칸) · "far"(지도 바깥 판, 가장 쌈).
+## 바닥 재질. part = "edge"(가장자리 칸, 잘라 냄) · "solid"(안쪽 칸) · "solid_nc"(지하 바닥 — 덮개 없음) · "far"(지도 바깥 판, 가장 쌈).
 ## 같은 look이면 세 재질의 질감·색이 같아서 이어 붙여도 이음매가 안 보인다.
 ## g1.3.93 들판 높낮이 땅(FieldTerrain): 평평한 곳은 바깥 흙(ground "outer"와 같은 질감·색), 가파른 면은 절벽 바위
 ## (Poly Haven rock_face_03 — 시안 a08·b03의 층진 잿빛 바위). 채도는 다른 바닥과 같은 규칙(sat_k).
@@ -228,6 +260,7 @@ func terrain_material() -> ShaderMaterial:
 	m.set_shader_parameter("macro", g["macro"])
 	m.set_shader_parameter("saturation", sat_k(g.get("sat", 1.0)))
 	m.set_shader_parameter("rock_tint", TERRAIN_ROCK_TINT)
+	_cover_params(m, COVER_TERRAIN)
 	_ground["terrain"] = m
 	return m
 
@@ -254,6 +287,9 @@ func ground(look: String, part := "edge") -> ShaderMaterial:
 		_ground[key] = m
 		return m
 	m.shader = GROUND_SHADER if part == "edge" else GROUND_SOLID_SHADER
+	# 지하 바닥(part "solid_nc", 꼭짓점 색 없는 메시)은 덮개 없음 — 덮개 무게는 들판 바닥 꼭짓점 색에만 있다
+	if not part.ends_with("_nc"):
+		_cover_params(m, float(g.get("cover", 0.0)), float(g.get("cover_rim", 0.0)))
 	m.set_shader_parameter("albedo_a", _tex(g["a"], "diff"))
 	m.set_shader_parameter("normal_a", _tex(g["a"], "nor"))
 	m.set_shader_parameter("noise_rg", load(TEX + "noise_rg.png") as Texture2D)

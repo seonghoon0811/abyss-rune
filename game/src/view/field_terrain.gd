@@ -34,6 +34,7 @@ var origin := Vector2.ZERO
 var w := 0
 var h := 0
 var hgt := PackedFloat32Array()
+var cover := PackedColorArray()   ## 칸마다 땅 덮개 무게(g1.3.98, MapView._cover_w — r 풀 · g 이끼 · b 자갈). 비면 덮개 없음
 
 
 ## dist·src·style = MapView 거리장(칸 가운데 값). flat = 높낮이를 주지 않을 둥근 자리(Vector3 x,z = 가운데, z = 반지름).
@@ -243,6 +244,8 @@ func build_meshes(chunk: float, mat: Material) -> Array[MeshInstance3D]:
 func _chunk(x0: int, y0: int, x1: int, y1: int, mat: Material) -> MeshInstance3D:
 	var verts := PackedVector3Array()
 	var norms := PackedVector3Array()
+	var cols := PackedColorArray()   # 땅 덮개 무게(없으면 0 — 꼭짓점 색이 없으면 셰이더 COLOR가 흰색 = 덮개 셋 다가 된다)
+	var has_cov := cover.size() == w * h
 	var idx := PackedInt32Array()
 	var vmap := {}
 	for y in range(y0, y1):
@@ -261,6 +264,7 @@ func _chunk(x0: int, y0: int, x1: int, y1: int, mat: Material) -> MeshInstance3D
 						p += Vector2(_vnoise(p * 0.61) - 0.5, _vnoise(p * 0.61 + Vector2(17.3, 5.1)) - 0.5) * 2.0 * jag
 					verts.append(Vector3(p.x, BASE_Y + hgt[key], p.y))
 					norms.append(nv)
+					cols.append(cover[key] if has_cov else Color(0, 0, 0, 0))
 				ids.append(int(vmap[key]))
 			# 대각선은 높이 차가 작은 쪽으로(절벽 모서리가 톱니로 안 꺾이게)
 			if absf(hgt[c[0].y * w + c[0].x] - hgt[c[3].y * w + c[3].x]) <= absf(hgt[c[1].y * w + c[1].x] - hgt[c[2].y * w + c[2].x]):
@@ -273,6 +277,7 @@ func _chunk(x0: int, y0: int, x1: int, y1: int, mat: Material) -> MeshInstance3D
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = verts
 	arr[Mesh.ARRAY_NORMAL] = norms
+	arr[Mesh.ARRAY_COLOR] = cols
 	arr[Mesh.ARRAY_INDEX] = idx
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)

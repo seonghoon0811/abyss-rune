@@ -30,8 +30,10 @@ uniform vec3 glow_col2 : source_color = vec3(0.58, 0.42, 0.9);
 
 varying vec2 wxz;
 varying float edge;
+varying vec3 cov;   // 땅 덮개 무게(g1.3.98, 꼭짓점 색 g·b·a = 풀·이끼·자갈)
 
 #include "res://src/view/shaders/hash.gdshaderinc"
+#include "res://src/view/shaders/cover.gdshaderinc"
 
 // 빛 알갱이(g1.3.85): 0.22m 칸마다 한 알(칸 안쪽에 흩어 둠 — 칸 경계를 안 넘어 이웃 칸을 안 봐도 됨).
 // 질감 그림을 작게 되풀이하면 물방울무늬 격자로 보여서(첫 시험 캡처) 칸 해시로 그린다.
@@ -47,6 +49,7 @@ float glow_speck(vec2 x, float dens) {
 void vertex() {
 	wxz = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
 	edge = COLOR.r;
+	cov = COLOR.gba;
 	TANGENT = vec3(1.0, 0.0, 0.0);
 	BINORMAL = vec3(0.0, 0.0, 1.0);
 }
@@ -77,6 +80,11 @@ void fragment() {
 	}
 	float big = texture(noise_rg, wxz / 260.0).g;
 	col = mix(vec3(dot(col, vec3(0.299, 0.587, 0.114))), col, saturation);
+	vec3 cc;
+	vec3 cn;
+	float ck = cover_layer(wxz, cov, cover + cover_rim * (1.0 - smoothstep(0.55, 0.95, edge)), cc, cn);
+	col = mix(col, cc, ck);
+	nrm = mix(nrm, cn, ck);
 	ALBEDO = col * mix(1.0 - macro, 1.0 + macro * 0.35, big) * rim;
 	if (glow > 0.0) {
 		float moss = smoothstep(0.42, 0.66, texture(noise_rg, wxz / 24.0).r) * rim;

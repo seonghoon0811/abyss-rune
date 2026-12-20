@@ -86,6 +86,9 @@ var _candle_xfs: Array[Transform3D] = []   ## 촛불 판 자리(지도 기준) �
 var _style := PackedByteArray()      ## 거리장 칸 → 가장 가까운 걷는 곳의 꾸밈 방식(STYLES 번호)
 var _src := PackedInt32Array()       ## 거리장 칸 → 가장 가까운 걷는 곳 칸 번호(g1.3.93 지형 — 바깥 방향 재기)
 var terrain: FieldTerrain            ## 들판 높낮이(g1.3.93). 지하·들판 외엔 null
+var _cover := PackedByteArray()      ## 거리장 칸 → 가장 가까운 걷는 곳 구역의 땅 덮개(COVERS 번호, g1.3.98)
+var _cover_w := PackedColorArray()   ## 거리장 칸 → 흐린 덮개 무게(r 풀 · g 이끼 · b 자갈) — 바닥·지형 꼭짓점 색
+const COVERS := ["", "grass", "moss", "gravel"]   ## MapShape.cover 이름, 번호 = _cover 값
 static var relief := true            ## 지형 높낮이 켜기(시험·비교용)
 var _taken: Dictionary = {}          ## 간격 지키기용 공간 해시: "무리|cx|cy" → PackedVector2Array
 var lamps: Dictionary = {}           ## 귀환 등불 id → 등불 노드
@@ -112,12 +115,12 @@ func build(m: MapDef, grid: NavGrid) -> void:
 	_houses.clear()
 	_build_inside()
 	_build_void()
+	_build_distance()   # g1.3.98: 바닥보다 먼저 — 바닥 꼭짓점 색에 땅 덮개 무게(_cover_w)를 넣는다
 	if map.kind == "dungeon":
 		_build_dungeon_shell()
 	else:
 		_build_ground()
 		_build_paving()
-	_build_distance()
 	_build_terrain()
 	_build_edges()
 	_build_blocks()
@@ -253,8 +256,33 @@ func _build_ground() -> void:
 	order.sort_custom(func(a: String, b: String) -> bool: return float(LOOKS.get(a, 0.0)) > float(LOOKS.get(b, 0.0)))
 	var covered := PackedByteArray()
 	covered.resize(gw * gh)
+	var cov := PackedColorArray()   # 격자점마다 땅 덮개 무게(g1.3.98)
+	cov.resize(gw * gh)
+	cov.fill(Color(0, 0, 0, 0))
+	if not _cover_w.is_empty():
+		for y in gh:
+			for x in gw:
+				cov[y * gw + x] = cover_at(org + Vector2(x, y) * GROUND_CELL)
 	for look_name: String in order:
-		_emit_ground(look_name, masks[look_name], gw, spans[look_name], org, covered)
+		_emit_ground(look_name, masks[look_name], gw, spans[look_name], org, covered, cov)
+
+
+## 덮개 무게가 거의 같은가(바닥 띠를 이어 붙여도 되는가).
+static func _same_cov(p: Color, q: Color) -> bool:
+	return absf(p.r - q.r) < 0.02 and absf(p.g - q.g) < 0.02 and absf(p.b - q.b) < 0.02
+
+
+## 점 p의 땅 덮개 무게(r 풀 · g 이끼 · b 자갈, 거리장 칸 사이는 섞음). 들판이 아니거나 덮개가 없으면 0.
+func cover_at(p: Vector2) -> Color:
+	if _cover_w.is_empty():
+		return Color(0, 0, 0, 0)
+	var q := (p - _dist_origin) / DIST_CELL - Vector2(0.5, 0.5)
+	var x := clampi(floori(q.x), 0, _dist_w - 2)
+	var y := clampi(floori(q.y), 0, _dist_h - 2)
+	var fx := clampf(q.x - x, 0.0, 1.0)
+	var fy := clampf(q.y - y, 0.0, 1.0)
+	var i := y * _dist_w + x
+	return _cover_w[i].lerp(_cover_w[i + 1], fx).lerp(_cover_w[i + _dist_w].lerp(_cover_w[i + _dist_w + 1], fx), fy)
 
 
 ## 범위 안만 가로·세로 상자 흐림(미끄러지는 합으로 칸마다 일정한 비용).
@@ -287,7 +315,7 @@ func _blur_span(v: PackedFloat32Array, gw: int, span: Rect2i, r: int) -> void:
 ##  - 가장자리 칸: 잡음으로 잘라 내는 셰이더(edge)
 ##  - 위층이 이미 완전히 덮은 칸(covered): 건너뜀. 이 look이 완전히 덮은 칸은 covered에 표시해 아래층이 건너뛰게
 func _emit_ground(look_name: String, v: PackedFloat32Array, gw: int, span: Rect2i, org: Vector2,
-		covered: PackedByteArray) -> void:
+		covered: PackedByteArray, cov: PackedColorArray) -> void:
 	var y_off := float(LOOKS.get(look_name, 0.0))
 	var per_chunk := maxi(1, roundi(CHUNK / GROUND_CELL))
 	var tools: Dictionary = {}   ## "cx|cy|part" → [정점 PackedVector3Array, 색 PackedColorArray] (SurfaceTool보다 몇 배 빠름)
@@ -310,6 +338,8 @@ func _emit_ground(look_name: String, v: PackedFloat32Array, gw: int, span: Rect2
 					var j := y * gw + x_end
 					if covered[j] == 1 or v[j + 1] <= 0.999 or v[j + gw + 1] <= 0.999:
 						break
+					if not (_same_cov(cov[i], cov[j + 1]) and _same_cov(cov[i + gw], cov[j + gw + 1])):
+						break   # 덮개 무게가 바뀌는 곳(구역 경계)에서는 긴 띠를 끊는다 — 꼭짓점 색이 띠 끝에만 있으므로
 					covered[j] = 1
 					x_end += 1
 				b = 1.0
@@ -327,7 +357,14 @@ func _emit_ground(look_name: String, v: PackedFloat32Array, gw: int, span: Rect2
 			var v2 := Vector3(p1.x, y_off, p1.y)
 			var v3 := Vector3(p0.x, y_off, p1.y)
 			vs.append_array([v0, v1, v2, v0, v2, v3])
-			cs.append_array([Color(a, 0, 0), Color(b, 0, 0), Color(c, 0, 0), Color(a, 0, 0), Color(c, 0, 0), Color(d, 0, 0)])
+			# 꼭짓점 색: r = 모양 안쪽 정도(가장자리 자르기), g·b·a = 땅 덮개 무게(풀·이끼·자갈, g1.3.98)
+			var k0 := cov[i]
+			var k1 := cov[y * gw + x_end]
+			var k2 := cov[(y + 1) * gw + x_end]
+			var k3 := cov[(y + 1) * gw + x]
+			var c0 := Color(a, k0.r, k0.g, k0.b)
+			var c2 := Color(c, k2.r, k2.g, k2.b)
+			cs.append_array([c0, Color(b, k1.r, k1.g, k1.b), c2, c0, c2, Color(d, k3.r, k3.g, k3.b)])
 			tools[key][0] = vs   # 묶음 배열은 값으로 다뤄지므로 다시 넣는다
 			tools[key][1] = cs
 			x = x_end
@@ -368,16 +405,21 @@ func _build_distance() -> void:
 	_src = PackedInt32Array()
 	_src.resize(_dist_w * _dist_h)
 	_src.fill(-1)
+	_cover = PackedByteArray()
+	_cover.resize(_dist_w * _dist_h)
 	# 걷는 곳 칸 = 거리 0. 꾸밈 방식은 edge가 적힌 모양이 먼저(목록 앞 것), 없으면 0(rocks).
 	var edge_set := PackedByteArray()
 	edge_set.resize(_dist_w * _dist_h)
 	for a in map.areas:
 		var code := maxi(STYLES.find(a.edge), 0) if a.edge != "" else -1
+		var cc := maxi(COVERS.find(a.cover), 0)
 		var sp := a.spans(_dist_origin, DIST_CELL, 0.5, _dist_w, _dist_h)
 		for k in range(0, sp.size(), 3):
 			var row := sp[k] * _dist_w
 			for x in range(sp[k + 1], sp[k + 2] + 1):
 				var i := row + x
+				if cc > 0 and _cover[i] == 0:
+					_cover[i] = cc   # 덮개는 먼저 적힌 구역 것(꾸밈 방식과 같이)
 				if edge_set[i] == 0:
 					if code >= 0:
 						_style[i] = code
@@ -412,7 +454,38 @@ func _build_distance() -> void:
 				_dist[j] = nd
 				_style[j] = _style[i]   # 가장 가까운 걷는 곳의 꾸밈 방식을 함께 퍼뜨린다(보로노이 칠하기)
 				_src[j] = _src[i]
+				_cover[j] = _cover[i]
 				queue.append(j)
+	_build_cover_weights()
+
+
+## g1.3.98 땅 덮개 무게: 칸마다 덮개 번호(_cover)를 풀·이끼·자갈 세 값으로 펴고 두 번 흐린다(약 4m) —
+## 구역 경계에서 풀밭이 이끼·자갈로 부드럽게 바뀌게. 들판만(지하는 덮개 없음 — 빈 배열).
+func _build_cover_weights() -> void:
+	_cover_w = PackedColorArray()
+	if map.kind != "field":
+		return
+	var n := _dist_w * _dist_h
+	var ch: Array[PackedFloat32Array] = []
+	var any := false
+	for c in 3:
+		var arr := PackedFloat32Array()
+		arr.resize(n)
+		ch.append(arr)
+	for i in n:
+		var c := int(_cover[i]) - 1
+		if c >= 0:
+			ch[c][i] = 1.0
+			any = true
+	if not any:
+		return
+	var full := Rect2i(0, 0, _dist_w, _dist_h)
+	for c in 3:
+		for _pass in 2:
+			_blur_span(ch[c], _dist_w, full, 1)
+	_cover_w.resize(n)
+	for i in n:
+		_cover_w[i] = Color(ch[0][i], ch[1][i], ch[2][i], 0.0)
 
 
 ## 칸 p의 꾸밈 방식 이름.
@@ -486,6 +559,7 @@ func _build_terrain() -> void:
 	var mat := kit.terrain_material()
 	var pit := _abyss_pit()
 	mat.set_shader_parameter("pit", Vector4(pit.x, pit.y, pit.z, 0.0))
+	terrain.cover = _cover_w   # g1.3.98 땅 덮개 무게(같은 2m 칸) → 지형 꼭짓점 색
 	for mi: MeshInstance3D in terrain.build_meshes(CHUNK, mat):
 		add_child(mi)
 
@@ -797,7 +871,7 @@ func _build_dungeon_shell() -> void:
 	for item: Array in cm.floor_meshes(CHUNK, LOOKS):
 		var mi := MeshInstance3D.new()
 		mi.mesh = item[1]
-		mi.material_override = kit.ground(str(item[0]), "solid")
+		mi.material_override = kit.ground(str(item[0]), "solid_nc")
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
 	var wall := MeshInstance3D.new()
@@ -1665,6 +1739,8 @@ func _build_scatter() -> void:
 	var noise := FastNoiseLite.new()
 	noise.seed = hash(map.id) & 0xffff
 	noise.frequency = 0.06
+	var rg := RandomNumberGenerator.new()   # g1.3.98 땅 덮개 풀 포기 — _vr과 따로(다른 꾸밈 자리를 바꾸지 않게)
+	rg.seed = hash(map.id) + 98
 	var box := map.bounds
 	var step := 1.35
 	var y := box.position.y
@@ -1700,8 +1776,9 @@ func _build_scatter() -> void:
 			if look == "dig" and r < 0.05 and _claim("dig_scatter", p, 4.0):
 				_place_batch("rubble_a", p, 0.0, _vr.randf_range(0.3, 0.5), _vr.randf_range(0, TAU), -0.05, false)
 				continue
+			var grassy := _cover_w.size() > 0 and cover_at(p).r > 0.5   # g1.3.98 마른 풀 덮개 구역(들판·성벽·마을)
 			if r < chance:
-				var tall := look in ["grass", "farm"] and _vr.randf() < 0.6
+				var tall := (look in ["grass", "farm"] or grassy) and _vr.randf() < 0.6
 				var m := "grass_tuft" if tall else "grass_short"
 				_place_batch(m, p, -1.0, _vr.randf_range(0.85, 1.5) * kit.aabb(m).size.y, _vr.randf_range(0, TAU), 0.0, false)
 				if tall and _vr.randf() < 0.5:   # 포기는 둘셋씩 모여 난다
@@ -1711,6 +1788,44 @@ func _build_scatter() -> void:
 			elif r < chance + 0.05 and look != "yard":
 				_place_batch(ROCKS_LO[_vr.randi() % ROCKS_LO.size()], p, _vr.randf_range(0.18, 0.45),
 					_vr.randf_range(0.08, 0.2), _vr.randf_range(0, TAU), -0.04, false)
+			elif grassy and look in ["grass", "ash", "stone", "farm"] and rg.randf() < 0.5:
+				_tuft(rg, p, 0.7)   # 풀 덮개 구역은 포기를 더(따로 뽑는 수 — 다른 꾸밈 자리는 그대로)
+		y += step
+	_fringe_tufts(rg, noise)
+
+
+## g1.3.98 땅 덮개: 풀 포기 하나(키 큰 것 tall 몫, 둘셋씩 모여 남). rg = 꾸밈 자리와 따로 뽑는 수.
+func _tuft(rg: RandomNumberGenerator, p: Vector2, tall_k: float) -> void:
+	var tall := rg.randf() < tall_k
+	var m := "grass_tuft" if tall else "grass_short"
+	_place_batch(m, p, -1.0, rg.randf_range(0.85, 1.5) * kit.aabb(m).size.y, rg.randf_range(0, TAU), 0.0, false)
+	if tall and rg.randf() < 0.5:
+		var q := p + Vector2(rg.randf_range(-0.5, 0.5), rg.randf_range(-0.5, 0.5))
+		_place_batch("grass_short", q, -1.0, rg.randf_range(0.8, 1.2) * kit.aabb("grass_short").size.y, rg.randf_range(0, TAU), 0.0, false)
+
+
+## g1.3.98 길섶 풀(시안 a01: 흙길 양옆이 누런 풀숲): 걷는 곳 밖 5m 띠의 평평한 땅, 마른 풀 덮개 구역에만 포기를 놓는다.
+## 낭떠러지 밑·가파른 비탈·벼랑 위는 건너뜀.
+func _fringe_tufts(rg: RandomNumberGenerator, noise: FastNoiseLite) -> void:
+	if _cover_w.is_empty():
+		return
+	var box := map.bounds.grow(6.0)
+	var step := 1.5
+	var y := box.position.y
+	while y < box.end.y:
+		var x := box.position.x
+		while x < box.end.x:
+			var p := Vector2(x + rg.randf_range(-0.6, 0.6), y + rg.randf_range(-0.6, 0.6))
+			x += step
+			var d := _dist_at(p)
+			if d < 0.4 or d > 5.0 or _in_areas(p) or cover_at(p).r < 0.5:
+				continue
+			if terrain and (terrain.slope_at(p) > 0.3 or absf(terrain.height_at(p)) > 1.5):
+				continue
+			if _in_keep(p, 1.0) or _in_tree(p, 0.5):
+				continue
+			if rg.randf() < 0.5 * clampf(noise.get_noise_2dv(p) * 1.4 + 0.75, 0.0, 1.0):
+				_tuft(rg, p, 0.75)
 		y += step
 
 

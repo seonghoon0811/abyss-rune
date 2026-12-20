@@ -30,10 +30,14 @@ uniform float ledge = 2.8;          // 층 높이(FieldTerrain.LEDGE)
 
 varying vec3 wpos;
 varying vec3 wnrm;
+varying vec3 cov;   // 땅 덮개 무게(g1.3.98, 꼭짓점 색 r·g·b = 풀·이끼·자갈 — 가장 가까운 걷는 곳 구역에서)
+
+#include "res://src/view/shaders/cover.gdshaderinc"
 
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wnrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	cov = COLOR.rgb;
 }
 
 void fragment() {
@@ -62,8 +66,14 @@ void fragment() {
 	// 흙·바위 경계는 잡음으로 들쭉날쭉
 	float jag = texture(noise_rg, wpos.xz / 9.0 + wpos.y / 13.0).r - 0.5;
 	float r = 1.0 - smoothstep(steep_lo, steep_hi, n.y + jag * 0.18);
+	soil = mix(vec3(dot(soil, vec3(0.299, 0.587, 0.114))), soil, saturation);
+	rock = mix(vec3(dot(rock, vec3(0.299, 0.587, 0.114))), rock, saturation);
+	// 땅 덮개(g1.3.98): 평평한 흙에만(가파른 바위 면은 그대로) — 덮개 채도는 cover.gdshaderinc가 따로
+	vec3 cc;
+	vec3 cn;
+	float ck = cover_layer(wpos.xz, cov, cover, cc, cn) * (1.0 - r);
+	soil = mix(soil, cc * mix(1.0 - macro, 1.0 + macro * 0.35, big), ck);
 	vec3 col = mix(soil, rock, r);
-	col = mix(vec3(dot(col, vec3(0.299, 0.587, 0.114))), col, saturation);
 	col *= mix(1.0, deep_dark, smoothstep(-0.5, -deep_len, wpos.y));
 	ALBEDO = col;
 	if (pit.z > 0.0) {
@@ -79,7 +89,7 @@ void fragment() {
 	vec3 ny = vec3(ty.x, 0.0, ty.y) + vec3(0.0, n.y, 0.0);
 	vec3 nz = vec3(tz.x, tz.y, 0.0) + vec3(0.0, 0.0, n.z);
 	vec3 rn = normalize(nx * bw.x + ny * bw.y + nz * bw.z);
-	vec3 sn = texture(normal_a, uv).xyz * 2.0 - 1.0;
+	vec3 sn = mix(texture(normal_a, uv).xyz, cn, ck) * 2.0 - 1.0;
 	vec3 soil_n = normalize(vec3(sn.x * 0.6, 1.0, sn.y * 0.6) + n - vec3(0.0, 1.0, 0.0));
 	vec3 wn = normalize(mix(soil_n, rn, r));
 	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
