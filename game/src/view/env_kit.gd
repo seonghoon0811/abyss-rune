@@ -68,7 +68,8 @@ const MATS := {
 	# 고대 룬 공학 유적·빛나는 자연(tools/assets/runetech_kit.py, g1.3.59 — 아트 규칙 0-7 「이음매 없는 검은 석재 + 흰빛 합금」, 0-6 자연 발광)
 	"rt_stone": {"alb": 85, "tex": "stone_floor", "uv": 0.16, "tint": Color(0.15, 0.15, 0.165), "sat": 0.05},
 	"rt_alloy": {"color": Color(0.5, 0.49, 0.46), "metal": 0.5, "rough": 0.42},   # g1.3.62: 0.7·금속 0.8 → 0.5·0.5(웹에선 흰 띠, 고급 그래픽에선 비출 것이 없어 새까맣던 합금)
-	"rt_circuit": {"color": Color(0.35, 0.22, 0.06), "emit": Color(1.0, 0.62, 0.22), "energy": 1.7},   # g1.3.62: 2.4 → 1.7(웹에서 하얗게 뜸)
+	# g1.3.62: 2.4 → 1.7(웹에서 하얗게 뜸). g1.3.85: 주황(잿불 색) → 흰빛 금(아트 규칙 0-7 「흰빛 합금·빛나는 혈관 같은 도관」 — 불과 구분)
+	"rt_circuit": {"color": Color(0.4, 0.34, 0.24), "emit": Color(1.0, 0.85, 0.6), "energy": 1.4},
 	"rt_circuit_dead": {"color": Color(0.2, 0.19, 0.18), "rough": 0.7},
 	"rt_core": {"color": Color(0.9, 0.78, 0.5), "emit": Color(1.0, 0.86, 0.56), "energy": 4.0},
 	"crystal_teal": {"shader": "rune_crystal", "energy": 1.0},   # 어두운 유리 몸 + 모서리·안쪽 결만 빛남(셰이더)
@@ -76,8 +77,8 @@ const MATS := {
 	"shroom_stem": {"color": Color(0.55, 0.56, 0.52), "rough": 0.8},
 	# 세계 넓히기(tools/assets/world_kit.py, g1.3.61): 약탈단 쇠·작은 심연(뒤틀린 룬 = 탁한 자주 #9a5a86, 아트 규칙 0-4)
 	"iron_dark": {"color": Color(0.28, 0.27, 0.28), "metal": 0.55, "rough": 0.55},
-	"crystal_violet": {"shader": "rune_crystal", "energy": 0.9, "body": Color(0.06, 0.025, 0.06), "glow": Color(0.78, 0.42, 0.7)},
-	"rift_glow": {"color": Color(0.2, 0.08, 0.18), "emit": Color(0.72, 0.36, 0.64), "energy": 2.2},
+	"crystal_violet": {"shader": "rune_crystal", "energy": 0.9, "body": Color(0.06, 0.025, 0.06), "glow": Color(0.68, 0.38, 0.6)},   # g1.3.85: 분홍기 → 탁한 자주(#9a5a86 쪽)
+	"rift_glow": {"color": Color(0.2, 0.08, 0.18), "emit": Color(0.64, 0.36, 0.56), "energy": 1.9},   # g1.3.85: 탁한 자주 쪽으로
 	"void_black": {"color": Color(0.0, 0.0, 0.0), "rough": 1.0, "dark_ok": true},
 	# 잿불 야영지 2판(tools/assets/camp_kit2.py, g1.3.77): 폐허에서 걷어 온 판돌 기와 · 지붕을 기운 고대 합금 판(집 안에 들면 옅게) · 쪽지·빨래 천
 	"roof_slate": {"alb": 78, "tex": "stone_floor", "uv": 0.7, "tint": Color(0.34, 0.33, 0.33), "sat": 0.2},
@@ -148,13 +149,15 @@ const GROUND := {
 	# 세계 넓히기(g1.3.61~62): 빛 결정 숲 = 룬이 스며든 이끼(청록 기운) · 발굴지 = 파헤친 황토 · 광산 = 다진 흙과 자갈 ·
 	# 룬 공방 = 이음매 없는 검은 석재 바닥 · 작은 심연 = 자줏빛이 스민 검은 흙
 	"glowmoss": {"alb": 95, "a": "ground_moss", "b": "ground_dirt", "sa": 3.6, "sb": 3.2, "ta": Color(0.36, 0.44, 0.42),
-		"tb": Color(0.4, 0.42, 0.4), "mix": 0.35, "macro": 0.32, "sat": 0.5},
+		"tb": Color(0.4, 0.42, 0.4), "mix": 0.35, "macro": 0.32, "sat": 0.5, "glow": 1.4},   # g1.3.85 땅 자체가 빛남(ground_core glow)
 	"dig": {"alb": 120, "a": "ground_farm", "b": "ground_trail", "sa": 2.8, "sb": 3.4, "ta": Color(0.56, 0.5, 0.42),
 		"tb": Color(0.5, 0.46, 0.4), "mix": 0.4, "macro": 0.3, "sat": 0.45},
 	"mine": {"alb": 110, "a": "ground_trail", "b": "ground_dirt", "sa": 3.0, "sb": 3.0, "ta": Color(0.62, 0.54, 0.46),
 		"tb": Color(0.5, 0.44, 0.38), "mix": 0.35, "macro": 0.25, "sat": 0.55},
-	"vault": {"alb": 75, "a": "stone_floor", "b": "stone_floor", "sa": 1.6, "sb": 4.2, "ta": Color(0.36, 0.36, 0.4),
-		"tb": Color(0.3, 0.31, 0.34), "mix": 0.25, "macro": 0.15, "sat": 0.3},
+	# g1.3.85 룬 공방 = 이음매 없는 검은 석재(아트 규칙 0-7): 줄눈 있는 판석(stone_floor) → 통돌 면(stone_block), 더 어둡게.
+	# 큰 판 테두리·상감은 floor_runes.gdshader가 그린다
+	"vault": {"alb": 64, "a": "stone_block", "b": "stone_block", "sa": 3.2, "sb": 5.0, "ta": Color(0.33, 0.33, 0.36),
+		"tb": Color(0.3, 0.3, 0.33), "mix": 0.3, "macro": 0.15, "sat": 0.2},
 	"rift": {"alb": 85, "a": "ground_dirt", "b": "stone_floor", "sa": 3.0, "sb": 3.4, "ta": Color(0.42, 0.34, 0.44),
 		"tb": Color(0.34, 0.28, 0.36), "mix": 0.35, "macro": 0.35, "sat": 0.55},
 	"outer": {"alb": 95, "a": "ground_dirt", "b": "ground_moss", "sa": 3.2, "sb": 4.0, "ta": Color(0.32, 0.315, 0.305),
@@ -226,6 +229,7 @@ func ground(look: String, part := "edge") -> ShaderMaterial:
 	m.set_shader_parameter("mix_b", g["mix"])
 	m.set_shader_parameter("macro", g["macro"])
 	m.set_shader_parameter("saturation", sat_k(g.get("sat", 1.0)))
+	m.set_shader_parameter("glow", float(g.get("glow", 0.0)))
 	_ground[key] = m
 	return m
 

@@ -22,9 +22,27 @@ uniform float roughness = 0.9;
 uniform float saturation = 1.0;   // 0 = 회색, 1 = 원래 색
 uniform float edge_noise = 0.55;  // 가장자리 흔들림 세기
 uniform float edge_size = 7.0;    // 가장자리 굽이 크기(m)
+// g1.3.85 자연 발광 이끼(아트 규칙 0-6 「룬이 스며든 자연 = 스스로 빛남」 · 시안 a02 룬 이끼 숲): 땅 자체가 빛난다.
+// 이끼가 덮인 얼룩(약 4할)은 어둡고 푸른 융단 + 그 안의 작은 빛 알갱이·이끼 결이 청록으로, 드물게 보랏빛. 0이면 꺼짐
+uniform float glow = 0.0;
+uniform vec3 glow_col : source_color = vec3(0.3, 0.92, 0.84);
+uniform vec3 glow_col2 : source_color = vec3(0.58, 0.42, 0.9);
 
 varying vec2 wxz;
 varying float edge;
+
+#include "res://src/view/shaders/hash.gdshaderinc"
+
+// 빛 알갱이(g1.3.85): 0.22m 칸마다 한 알(칸 안쪽에 흩어 둠 — 칸 경계를 안 넘어 이웃 칸을 안 봐도 됨).
+// 질감 그림을 작게 되풀이하면 물방울무늬 격자로 보여서(첫 시험 캡처) 칸 해시로 그린다.
+float glow_speck(vec2 x, float dens) {
+	vec2 g = x / 0.22;
+	vec2 i = floor(g);
+	vec2 f = fract(g);
+	vec2 c = vec2(hash21(i + vec2(3.0, 7.0)), hash21(i + vec2(11.0, 5.0))) * 0.56 + 0.22;
+	float rr = 0.07 + 0.13 * hash21(i + vec2(17.0, 1.0));
+	return step(hash21(i), dens) * (1.0 - smoothstep(rr * 0.35, rr, length(f - c)));
+}
 
 void vertex() {
 	wxz = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
@@ -60,6 +78,15 @@ void fragment() {
 	float big = texture(noise_rg, wxz / 260.0).g;
 	col = mix(vec3(dot(col, vec3(0.299, 0.587, 0.114))), col, saturation);
 	ALBEDO = col * mix(1.0 - macro, 1.0 + macro * 0.35, big) * rim;
+	if (glow > 0.0) {
+		float moss = smoothstep(0.42, 0.66, texture(noise_rg, wxz / 24.0).r) * rim;
+		float clump = texture(noise_rg, wxz / 5.3 + vec2(0.21, 0.4)).r;          // 알갱이가 모인 덩이(약 5m)
+		float soft = smoothstep(0.5, 0.85, texture(noise_rg, wxz / 7.9 + vec2(0.6, 0.2)).g);   // 이끼 결이 옅게 빛나는 곳
+		float speck = glow_speck(wxz, moss * smoothstep(0.35, 0.75, clump) * 0.55);
+		float violet = smoothstep(0.68, 0.82, texture(noise_rg, wxz / 46.0 + vec2(0.52, 0.13)).g);
+		ALBEDO *= mix(vec3(1.0), vec3(0.5, 0.68, 0.64), moss * 0.75);
+		EMISSION = mix(glow_col, glow_col2, violet) * glow * (speck * 0.9 + moss * soft * 0.1);
+	}
 	NORMAL_MAP = nrm;
 	NORMAL_MAP_DEPTH = normal_depth;
 	ROUGHNESS = roughness;

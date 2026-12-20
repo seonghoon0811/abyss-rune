@@ -25,5 +25,6 @@ void fragment() {
 	ALBEDO = mix(cap.rgb, cap.rgb * 1.6, spots);
 	ROUGHNESS = 0.55;
 	SPECULAR = 0.4;
-	EMISSION = glow.rgb * energy * (under * 0.9 + spots * 0.55 + fres * top * 0.18) * pulse;
+	// g1.3.85(시안 g01 버섯 숲·a02): 쿼터뷰는 갓 윗면만 보여 어두운 원판으로 읽혔다 → 윗면도 은은하게 + 빛 점 더 밝게
+	EMISSION = glow.rgb * energy * (under * 0.9 + top * 0.2 + spots * 0.85 + fres * top * 0.28) * pulse;
 }

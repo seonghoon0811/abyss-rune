@@ -123,6 +123,7 @@ func build(m: MapDef, grid: NavGrid) -> void:
 	_build_markers()
 	_build_pools()
 	_build_dark()
+	_build_glow_mist()
 	_flush_batches()
 	_build_candles()
 
@@ -1550,10 +1551,11 @@ func _build_scatter() -> void:
 			var chance := float(SCATTER.get(look, 0.2)) * clampf(noise.get_noise_2dv(p) * 1.4 + 0.55, 0.0, 1.0)
 			chance = clampf(chance + edge * 0.35, 0.0, 0.95)
 			var r := _vr.randf()
-			if look == "glowmoss" and r < 0.07 and _claim("glow_scatter", p, 3.0):
-				# 빛 결정 숲 바닥(g1.3.62, 아트 규칙 0-6 「룬이 스며든 자연 = 스스로 빛남」): 작은 빛 버섯·결정이 듬성듬성 +
-				# 그 밑 청록 웅덩이(불빛 수는 그대로). 12m마다 떠다니는 빛 홀씨
-				if _vr.randf() < 0.6:
+			if look == "glowmoss" and r < 0.16 and _claim("glow_scatter", p, 1.8):
+				# 빛 결정 숲 바닥(g1.3.62, 아트 규칙 0-6 「룬이 스며든 자연 = 스스로 빛남」): 작은 빛 버섯·결정 +
+				# 그 밑 청록 웅덩이(불빛 수는 그대로). 12m마다 떠다니는 빛 홀씨.
+				# g1.3.85(시안 a02 룬 이끼 숲): 땅 자체가 빛나고(ground_core glow) 빛 버섯을 두 배 넘게 — 결정은 드물게(15%)
+				if _vr.randf() < 0.85:
 					_place_batch("glow_shrooms", p, 0.0, _vr.randf_range(0.3, 0.55), _vr.randf_range(0, TAU), -0.02, false)
 					_pools.append(Vector4(p.x, p.y, 1.5, 100.55))
 				else:
@@ -2432,6 +2434,33 @@ const EYES_MAX := 26
 const MIST_NEAR := 2.0    ## 걷는 곳에서 이 거리(m)부터 안개가 서기 시작
 const MIST_FULL := 7.0    ## 이 거리에서 가득
 const MIST_LAYERS := [Vector3(0.35, 0.78, 1.0), Vector3(1.15, 0.5, -0.7)]   ## (높이 m, 짙기, 흐름 빠르기·방향)
+
+## 룬 이끼 숲 안개(g1.3.85, 시안 a02 — 빛나는 이끼 위에 청록 김이 낮게 깔림): 발광 이끼 바닥(look "glowmoss") 하나마다
+## 낮고 납작한 안개 덩이 하나. 볼륨 안개가 있는 고급 그리기에서만(웹은 볼륨 안개가 없어 안 보인다 — 땅 빛·웅덩이로 대신).
+func _build_glow_mist() -> void:
+	if not Graphics.is_forward_plus():
+		return
+	for a in map.areas:
+		if a.look != "glowmoss" or a.pts.size() < 3:
+			continue
+		var lo := a.pts[0]
+		var hi := a.pts[0]
+		for q in a.pts:
+			lo = lo.min(q)
+			hi = hi.max(q)
+		var fv := FogVolume.new()
+		fv.shape = RenderingServer.FOG_VOLUME_SHAPE_ELLIPSOID
+		fv.size = Vector3((hi.x - lo.x) * 1.1, 3.2, (hi.y - lo.y) * 1.1)
+		fv.position = Vector3((lo.x + hi.x) * 0.5, 0.4, (lo.y + hi.y) * 0.5)
+		var fm := FogMaterial.new()
+		fm.density = 0.08
+		fm.albedo = Color(0.55, 0.75, 0.72)
+		fm.emission = Color(0.05, 0.16, 0.15)
+		fm.height_falloff = 0.6
+		fm.edge_fade = 0.6
+		fv.material = fm
+		add_child(fv)
+
 
 func _build_dark() -> void:
 	if map.kind != "field" or not darkness:
