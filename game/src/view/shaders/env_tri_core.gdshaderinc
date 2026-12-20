@@ -9,6 +9,7 @@ uniform float sharpness = 4.0;
 uniform float roughness = 0.9;
 uniform float specular = 0.3;
 uniform float saturation = 1.0;
+uniform float sky_fill = 0.0;        // g1.3.95: 흐린 하늘빛 채움(달이 안 닿는 세운 면이 검게 죽지 않게) — 무너진 성 돌만 씀
 #include "res://src/view/shaders/env_grime.gdshaderinc"
 
 varying vec3 wpos;
@@ -45,6 +46,8 @@ void fragment() {
 	vec3 wn = normalize(tx.zyx * w.x + ty.xzy * w.y + tz.xyz * w.z);
 	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
 	ALBEDO = col;
+	// 하늘빛은 위에서 온다 — 법선 지도 결(wn.y)로 세기를 바꿔 그늘 면에서도 돌 결·줄이 읽히게(평평한 채움은 민판처럼 보였다)
+	EMISSION = col * sky_fill * clamp(0.5 + 1.5 * wn.y, 0.1, 1.2);   // 0이면 다른 돌 재질은 그대로
 	ROUGHNESS = roughness;
 	SPECULAR = specular;
 }

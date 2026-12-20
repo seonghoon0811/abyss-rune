@@ -102,3 +102,35 @@ func test_no_relief_elsewhere() -> void:
 	MapView.relief = true
 	check(flat.terrain == null, "relief 끄면 예전 평지")
 	flat.free()
+
+
+func test_giant_keep() -> void:
+	# g1.3.95 무너진 성(시안 a05, giant_keep 표식): 발자국은 막히고 땅은 평평, 앞마당은 성 앞 1m 남짓까지 걷는 곳,
+	# 성 둘레에는 바깥 숲·큰 바위가 서지 않는다(낮은 것만).
+	var mv := _terrain_view("field_01")
+	var lm: Dictionary = {}
+	for l: Dictionary in mv.map.landmarks:
+		if str(l.get("look", "")) == "giant_keep":
+			lm = l
+	check(not lm.is_empty(), "들판에 무너진 성 표식이 있다")
+	var c := Vector2(float(lm["at"][0]), float(lm["at"][1]))
+	var half := Vector2(float(lm["size"][0]), float(lm["size"][1])) * 0.5
+	for k: Vector2 in [Vector2(0, 0), Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1), Vector2(-0.5, 0), Vector2(0.5, 0)]:
+		var p := c + half * k * 0.95
+		near(mv.terrain.height_at(p), 0.0, 0.05, "성 발자국 %s 땅 높이 0" % p)
+		check(not mv.map.walkable_exact(p), "성 발자국 %s은 못 걷는다" % p)
+	check(mv.map.walkable_exact(Vector2(92.0, -95.6)), "앞마당: 성 정면 앞까지 걷는다")
+	check(mv.map.walkable_exact(Vector2(80.0, -96.0)), "앞마당 서쪽 끝(작은 탑 앞)")
+	check(mv._in_keep(c, 0.0) and mv._in_keep(c + Vector2(half.x + 2.0, 0), 2.5), "성 둘레 판정")
+	check(not mv._in_keep(Vector2(84.0, -50.0), 8.0), "성벽 문 마당은 성 둘레 아님")
+	# 뒤(화면 위·북서)에 걷는 곳이 있으면 18m 탑이 주인공을 가린다 — 큰 탑 북서 14m 띠는 걷는 곳 없음
+	var keep := c + Vector2(7.5, 0)
+	var nw := Vector2(-0.7071, -0.7071)
+	var side := Vector2(0.7071, -0.7071)
+	var hit := 0
+	for s in range(5, 15):
+		for o in range(-4, 5):
+			if mv.map.walkable_exact(keep + nw * float(s) + side * float(o)):
+				hit += 1
+	check(hit == 0, "큰 탑 뒤(북서) 가림 띠에 걷는 곳 없음(%d)" % hit)
+	mv.free()

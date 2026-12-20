@@ -448,7 +448,8 @@ def old_zone_fantasy():
     무리(아트 규칙 0-6 빛원 4종 중 '자연 발광'). 자리는 /tmp/probe/scan.gd 방식(걷는 곳 밖·북서쪽·서로 24m 넘게)으로 고름.
     전부 막힘 없음(r 없음) — 걷는 곳 밖이라 동선·지도 균형에 영향 없음."""
     P = []
-    for (x, y), w, yaw in (((126.0, -113.0), 10.0, 200), ((54.0, -119.0), 8.6, 120), ((90.0, -98.0), 9.2, 30),
+    # g1.3.95: 성벽 마당 북쪽(90, -98) 조각은 뺌 — 그 자리에 무너진 성(giant_keep)이 선다(이 구역의 큰 표식)
+    for (x, y), w, yaw in (((126.0, -113.0), 10.0, 200), ((54.0, -119.0), 8.6, 120),
                            ((150.0, -53.0), 7.8, 300)):   # w = 모델 폭 7.6m 기준 → 높이 약 8~10m
         P.append(prop('rt_shard', (x, y), yaw, w=w))
     P.append(prop('rt_ring_inner', (70.1, -84.9), 60))   # 반쯤 묻힌 룬 고리(원점 = 고리 가운데 → 아래 반은 땅속)
@@ -681,6 +682,9 @@ def field_01():
         poly([(40, -3), (78, -3), (90, -14), (92, -34), (78, -46), (56, -42), (44, -30)], 'farm', id='z2_farm', edge='ruin'),
         poly([(70, -40), (106, -40), (112, -62), (70, -62)], 'stone', id='z3_court', edge='ruin'),
         poly([(70, -58), (114, -58), (120, -86), (98, -94), (74, -88)], 'grass', id='z3_north', edge='forest'),
+        # 무너진 성 앞마당(g1.3.95): 마당 북쪽 끝에서 성 정면 1m 앞까지 — 성벽 밑까지 걸어가 올려다보게(카메라가 북쪽을 위로
+        # 10m 남짓만 보여 줘서, 멀리서는 성 밑동이 화면 위 끝에 걸린다). 서쪽 끝은 샛길(b3)과 이어짐
+        poly([(76.5, -88.4), (98, -93.9), (106, -94.6), (106, -95.9), (78.0, -96.5)], 'stone', id='z3_keep', edge='ruin'),
         poly([(112, -70), (150, -72), (176, -88), (178, -112), (150, -120), (122, -106), (110, -90)], 'ash',
              id='z4_plateau', edge='cliff'),
         # 큰길(돌로 깐 길: 길가 돌은 화면이 길 모양을 따라 놓는다)
@@ -742,6 +746,9 @@ def field_01():
         dict(id='tower', look='tower', at=[38, -8], r=3.4, h=8, name='무너진 감시탑'),
         dict(id='farmhouse', look='ruin_house', at=[66, -12], size=[11, 7], h=3.6, solid=False, name='버려진 농가'),
         dict(id='gate', look='gate', at=[90, -60], size=[8, 3], h=7, solid=False, name='성벽 문'),
+        # 무너진 성(g1.3.95, 시안 a05 · castle_kit.make_giant_keep): 성벽 문 너머 마당(z3_north) 북쪽 끝 — 마당에서 북쪽을 보면
+        # 정면(남쪽 면)이 서고, 뒤(화면 위)는 걷는 곳이 없어 주인공을 가리지 않는다. 서쪽 작은 탑 · 아치 성벽 · 동쪽 큰 탑 18m
+        dict(id='keep', look='giant_keep', at=[91, -101], size=[26, 8.6], h=19.4, name='무너진 성'),
         dict(id='brazier', look='brazier', at=[146, -102], r=3.5, h=4.5, name='거대 화로'),
     ]
     props = [
@@ -854,7 +861,7 @@ def field_01():
                                              'camp_p_north', 'camp_p_south']),
         dict(id='z1', name='무너진 초소', areas=['z1_meadow', 'b1_path', 'b1_squeeze', 'b1_pocket', 'loop_west']),
         dict(id='z2', name='버려진 농가', areas=['z2_farm', 'b2_path', 'b2_pocket', 'loop_east', 'b4_path', 'b4_pocket', 'cut_west']),
-        dict(id='z3', name='무너진 성벽', areas=['z3_court', 'z3_north', 'b3_path', 'b3_squeeze', 'b3_pocket']),
+        dict(id='z3', name='무너진 성벽', areas=['z3_court', 'z3_north', 'z3_keep', 'b3_path', 'b3_squeeze', 'b3_pocket']),
         dict(id='z4', name='거대 화로 고원', areas=['z4_plateau', 'b5_path', 'b5_pocket']),
     ] + rz
     return dict(_note='지상 필드 1. build_maps.py로 만든 파일 — 직접 고치지 말고 스크립트를 고친다.',

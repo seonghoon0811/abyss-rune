@@ -505,6 +505,12 @@ func compute_terrain() -> void:
 	var flat: Array[Vector3] = []
 	var pits: Array[Vector3] = []
 	for lm in map.landmarks:
+		if str(lm.get("look", "")) == "giant_keep":
+			# 무너진 성(g1.3.95): 긴 네모 발자국(동서 26m) — 서·가운데·동 둥근 평지 셋(뒤 언덕은 남긴다)
+			var c := Vector2(float(lm["at"][0]), float(lm["at"][1]))
+			var hx := float(lm["size"][0]) * 0.5 - 4.5
+			for k in 3:
+				flat.append(Vector3(c.x + hx * float(k - 1), c.y, 5.5))
 		if lm.has("r"):
 			var at := Vector2(float(lm["at"][0]), float(lm["at"][1]))
 			var abyss := str(lm.get("look", "")) == "abyss_edge"
@@ -527,8 +533,8 @@ func _build_edges() -> void:
 		while x < box.end.x:
 			var p := Vector2(x + _vr.randf_range(-0.4, 0.4), y + _vr.randf_range(-0.4, 0.4))
 			var d := _dist_at(p)
-			if d > 0.2 and d < 2.6 and not _in_areas(p) and not _in_abyss(p, 5.0):
-				_edge_band(p, d, _style_at(p), _occludes(p, 6.0))
+			if d > 0.2 and d < 2.6 and not _in_areas(p) and not _in_abyss(p, 5.0) and not _in_keep(p, 1.5):
+				_edge_band(p, d, _style_at(p), _occludes(p, 6.0) or _in_keep(p, 8.0))   # 성 둘레는 낮은 것만(성을 가리지 않게)
 			x += step
 		y += step
 	# 2) 바깥 꾸밈: 거리가 멀수록 키 큰 것(숲·벽·절벽)
@@ -539,7 +545,7 @@ func _build_edges() -> void:
 		while x < box.end.x:
 			var p := Vector2(x + _vr.randf_range(-0.9, 0.9), y + _vr.randf_range(-0.9, 0.9))
 			var d := _dist_at(p)
-			if d >= 2.6 and d <= DIST_MAX and not _in_abyss(p, 6.0):
+			if d >= 2.6 and d <= DIST_MAX and not _in_abyss(p, 6.0) and not _in_keep(p, 2.5):
 				_outer_piece(p, d, _style_at(p))
 			x += step
 		y += step
@@ -551,6 +557,17 @@ func _in_abyss(p: Vector2, margin: float) -> bool:
 		if str(lm.get("look", "")) == "abyss_edge":
 			var at := Vector2(float(lm["at"][0]), float(lm["at"][1]))
 			if p.distance_to(at) < float(lm.get("r", 15.0)) + margin:
+				return true
+	return false
+
+
+## 무너진 성(giant_keep 표식, 축 맞춘 네모 발자국) 위·둘레 margin 안인가 — 바깥 숲·바위·담 조각이 성벽을 뚫고 서지 않게(g1.3.95).
+func _in_keep(p: Vector2, margin: float) -> bool:
+	for lm in map.landmarks:
+		if str(lm.get("look", "")) == "giant_keep":
+			var c := Vector2(float(lm["at"][0]), float(lm["at"][1]))
+			var half := Vector2(float(lm["size"][0]), float(lm["size"][1])) * 0.5 + Vector2(margin, margin)
+			if absf(p.x - c.x) < half.x and absf(p.y - c.y) < half.y:
 				return true
 	return false
 
@@ -619,7 +636,7 @@ func _outer_piece(p: Vector2, d: float, style: String) -> void:
 		if d < 4.2 or _vr.randf() < 0.45:
 			return
 		style = "forest"
-	var south := _occludes(p, 11.0)
+	var south := _occludes(p, 11.0) or _in_keep(p, 8.0)   # g1.3.95: 무너진 성 둘레 8m도 낮은 것만(큰 바위·나무가 성벽을 가렸다)
 	var r := _vr.randf()
 	if south:
 		# 카메라 쪽: 낮은 것만 드문드문(폐허면 낮은 담·흙더미)
@@ -786,7 +803,7 @@ func _build_dungeon_shell() -> void:
 
 func _build_blocks() -> void:
 	for b in map.blocks:
-		if b.look in ["tower", "house", "gate", "brazier", "altar", "camp_gate", "crypt_stair"]:
+		if b.look in ["tower", "house", "gate", "brazier", "altar", "camp_gate", "crypt_stair", "giant_keep"]:
 			continue  # 랜드마크는 따로 그림
 		var node := _block_node(b)
 		if node != null:
@@ -2434,6 +2451,11 @@ func _build_landmarks() -> void:
 						root.add_child(wp)
 			"abyss_edge":
 				_build_abyss(root, at, float(lm.get("r", 15.0)))
+			"giant_keep":
+				# 무너진 성(g1.3.95, 시안 a05 — castle_kit.make_giant_keep): 서쪽 작은 탑 13m · 뾰족 아치 성벽 · 동쪽 큰 탑 18m ·
+				# 팔각 계단탑 원뿔 지붕. 모델 원점 = 발자국 가운데, 크기 그대로(1배). 카메라 반대쪽(북)이라 가림 처리 없음
+				var keep := _model_node("giant_keep", Vector2.ZERO, -1.0, kit.aabb("giant_keep").size.y, deg_to_rad(float(lm.get("yaw", 0.0))), -0.06)
+				root.add_child(keep)
 			"tower":
 				# 무너진 감시탑(속이 빈 원통 벽, 북동쪽이 크게 터짐 — ruins_kit.make_tower)
 				var r := float(lm.get("r", 3.0))

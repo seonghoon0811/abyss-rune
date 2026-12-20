@@ -1173,6 +1173,8 @@ def main() -> None:
     makers.update(camp_kit2.makers(sys.modules[__name__], camp_kit, runetech_kit))
     import ring_kit  # 고대 룬 고리·룬 핵 화톳불·룬 선돌 3판(g1.3.84): 돌덩이·판 홈·스캔 바위 — 같은 이름은 덮어씀
     makers.update(ring_kit.makers(sys.modules[__name__], camp_kit, camp_kit2, runetech_kit, a.out))
+    import castle_kit  # 무너진 성(g1.3.95, 시안 a05): 큰 탑·작은 탑·뾰족 아치 성벽
+    makers.update(castle_kit.makers(sys.modules[__name__], camp_kit, camp_kit2))
     only = [s for s in a.only.split(",") if s] or list(makers)
     made = [makers[k]() for k in only]
     for o in made:

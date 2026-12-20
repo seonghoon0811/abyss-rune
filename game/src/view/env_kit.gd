@@ -24,6 +24,8 @@ const MATS := {
 	"ruin_stone": {"alb": 120, "tex": "stone_wall", "uv": 0.42, "tint": Color(0.66, 0.65, 0.63), "sat": 0.55},
 	# g1.3.79: 돌 하나 = 통돌 질감(Poly Haven rock_08). 쌓은 돌벽 질감(stone_wall)은 덩이마다 작은 돌·줄눈이 비쳐 '돌 안의 돌' — 베개·찰흙처럼 읽혔다
 	"ruin_block": {"alb": 125, "tex": "stone_block", "uv": 0.5, "tint": Color(0.42, 0.41, 0.4), "sat": 0.3},
+	# g1.3.95 무너진 성(시안 a05): 같은 통돌 + 흐린 하늘빛 채움 — 18m 탑의 달 안 닿는 동쪽 면이 L* 8(검정)이었다(시안 그늘 면 18.5)
+	"keep_block": {"alb": 145, "tex": "stone_block", "uv": 0.5, "tint": Color(0.42, 0.41, 0.4), "sat": 0.3, "fill": 0.12},
 	"rubble_stone": {"alb": 115, "tex": "stone_floor", "uv": 0.3, "tint": Color(0.62, 0.6, 0.57), "sat": 0.28},   # 줄눈 없는 깨진 돌(g1.3.3)
 	"ruin_dirt": {"alb": 108, "tex": "ground_dirt", "uv": 0.31, "tint": Color(0.6, 0.58, 0.55), "sat": 0.38, "grime": 0.0},
 	# g1.3.79: 깎은 목재(나무껍질 질감은 들보·기둥을 통나무 덩어리로 보이게 했다) — 모델 UV가 결을 따른다(weather.py)
@@ -421,6 +423,7 @@ func named(mat_name: String) -> Material:
 	elif d.has("tex"):
 		var tm := _tri(str(d["tex"]), float(d["uv"]), mat_tint(d), float(d.get("sat", 0.5)), false)
 		tm.set_shader_parameter("grime", float(d.get("grime", 1.0)))   # g1.3.79 아랫단 때(땅에 닿는 세운 면)
+		tm.set_shader_parameter("sky_fill", float(d.get("fill", 0.0)))
 		m = tm
 	else:
 		var sm := StandardMaterial3D.new()
