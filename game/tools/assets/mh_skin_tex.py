@@ -21,7 +21,7 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from mh_base import CAMP_F_TARGETS, CAMP_M_TARGETS, RAIDER_TARGETS, fitted_body, group_ids  # noqa: E402
+from mh_base import CAMP_F_TARGETS, CAMP_M_TARGETS, ELDER_F_TARGETS, RAIDER_TARGETS, fitted_body, group_ids  # noqa: E402
 
 
 # ---------------------------------------------------------------- 잡음(정수 해시 — 어디서 돌려도 같은 값)
@@ -283,6 +283,10 @@ def camp_gear(root: str, out: str) -> None:
     _tile_cloth(out, "camp_cloth", (0.5, 0.46, 0.4), 171, 0.5, 0.22, 0.15)
     # 조끼·장화·허리띠: 약탈단 가죽(붉은 갈색)은 등에서 맨살처럼 읽혔다 → 검게 기름 먹은 가죽
     _tile_cloth(out, "camp_leather", (0.15, 0.12, 0.095), 191, 0.05, 0.4, 0.2)
+    # g1.3.87 방랑자 긴 외투(시안 i04b·i05b·j03 덧옷): 기름 먹인 갈색 천 — 촘촘한 올(무늬 약하게) + 얼룩 + 닳아 그을린 자리
+    _tile_cloth(out, "camp_coat", (0.34, 0.27, 0.2), 211, 0.2, 0.35, 0.12)
+    # g1.3.87 세라(늙은 여자 몸): 핏기 없는 살갗 + 얼룩 많게(검버섯 대신 잡음 얼룩)
+    raider_skin(root, out, targets=ELDER_F_TARGETS, name="camp_skin_old", beard_k=0.0, tone=(0.6, 0.5, 0.45), dirt_k=0.12)
     n = 512
     ys, xs = np.mgrid[0:n, 0:n] / n
     P = np.stack([np.cos(xs * 2 * np.pi) * 1.6, np.sin(xs * 2 * np.pi) * 1.6, ys * 3.0], -1).reshape(-1, 3)

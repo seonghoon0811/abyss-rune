@@ -47,6 +47,14 @@ CAMP_F_TARGETS = [   # 야영지 사람(g1.3.68) 여자: 보통 몸
 ]
 
 
+ELDER_F_TARGETS = [   # 횃불지기 세라(g1.3.87, 시안 j01 「나이를 알 수 없는 노파」): 늙은 여자 몸 — 마른 편
+    ("macrodetails/african-female-old.target", 1 / 3),
+    ("macrodetails/asian-female-old.target", 1 / 3),
+    ("macrodetails/caucasian-female-old.target", 1 / 3),
+    ("macrodetails/universal-female-old-averagemuscle-minweight.target", 1.0),
+]
+
+
 def load_obj(path: str):
     V, VT, faces = [], [], []
     g = None
@@ -102,7 +110,8 @@ def fitted_body(root: str, top: float = 1.81, targets: list | None = None):
 
 def fetch(root: str) -> None:
     """필요한 파일만 내려받기(기본 몸 1.7MB + 목표 열몇 개) → root/3dobjs·root/targets."""
-    files = ["3dobjs/base.obj"] + sorted({"targets/" + rel for rel, _w in TARGETS + RAIDER_TARGETS + CAMP_M_TARGETS + CAMP_F_TARGETS})
+    files = ["3dobjs/base.obj"] + sorted({"targets/" + rel for rel, _w in TARGETS + RAIDER_TARGETS + CAMP_M_TARGETS + CAMP_F_TARGETS
+                                           + ELDER_F_TARGETS})
     for rel in files:
         path = os.path.join(root, rel)
         if os.path.exists(path):

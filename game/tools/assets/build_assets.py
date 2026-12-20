@@ -736,11 +736,24 @@ CAMP_MATS = {   # 야영지 사람(g1.3.68) — mh_human.py --kind camp_m·camp_
     "camp_leather": ("leather", 0.55, 0.0, True),
     "camp_eyes": ("eyes", 0.3, 0.0, False),
     "hero_hair": ("hair", 0.75, 0.0, True),
+    "camp_coat": ("coat", 0.85, 0.0, True),
 }
+# 야영지 사람 몸 갈래(g1.3.87 컨셉 대조표 6줄 — 예전 세 벌은 모두 타이츠 '쫄쫄이'): (파일 이름, mh_human.py 인자, 살갗 질감)
+CAMP_BODIES = (
+    ("camp_m", ["--kind", "camp_m"], "camp_skin_m"),                                     # 짧은 머리·가죽 조끼(광부·앉은 사람)
+    ("camp_m_hood", ["--kind", "camp_m", "--hood"], "camp_skin_m"),                      # 두건·어깨 천(불가에 앉은 사람)
+    ("camp_f", ["--kind", "camp_f"], "camp_skin_f"),                                     # 머릿수건·긴 치마
+    ("camp_m_coat", ["--kind", "camp_m", "--coat"], "camp_skin_m"),                      # 방랑자 긴 외투(시안 i05b)
+    ("camp_f_coat", ["--kind", "camp_f", "--coat"], "camp_skin_f"),                      # 방랑자 긴 외투(시안 i04b)
+    ("camp_m_hood_coat", ["--kind", "camp_m", "--hood", "--coat"], "camp_skin_m"),       # 두건 + 외투(발굴꾼)
+    ("camp_smith", ["--kind", "camp_m", "--apron"], "camp_skin_m"),                      # 가죽 앞치마(대장장이 두르간)
+    ("camp_merchant", ["--kind", "camp_m", "--hood", "--robe", "--deep"], "camp_skin_m"),  # 깊은 두건·긴 옷(가면 행상인, 시안 j03)
+    ("camp_elder", ["--kind", "elder_f"], "camp_skin_old"),                              # 늙은 여자·긴 옷(횃불지기 세라, 시안 j01)
+)
 
 
 def build_camp_mh(cache: str) -> None:
-    """야영지 사람 몸 g1.3.68 — MakeHuman CC0 몸 세 벌(남자 · 두건 쓴 남자 · 여자). 사람마다 옷·살갗·머리 색은 지도 데이터의
+    """야영지 사람 몸 g1.3.68 → g1.3.87 아홉 벌(CAMP_BODIES) — MakeHuman CC0 몸. 사람마다 옷·살갗·머리 색은 지도 데이터의
     tint·look으로 곱한다(옷 질감은 물들이지 않은 밝은 모직). 질감은 mh_skin_tex.py camp_gear가 굽는다."""
     import mh_base
     root = os.path.join(cache, "makehuman", "data")
@@ -757,9 +770,9 @@ def build_camp_mh(cache: str) -> None:
     common = {"cloth": {k: f"textures/camp_cloth_{k}.jpg" for k in ("diff", "nor")},
               "leather": {k: f"textures/camp_leather_{k}.jpg" for k in ("diff", "nor")},
               "eyes": {"diff": "textures/raider_eyes_diff.jpg"},
-              "hair": {k: f"textures/camp_hair_{k}.jpg" for k in ("diff", "nor")}}
-    for name, args, skin in (("camp_m", ["--kind", "camp_m"], "camp_skin_m"), ("camp_m_hood", ["--kind", "camp_m", "--hood"], "camp_skin_m"),
-                             ("camp_f", ["--kind", "camp_f"], "camp_skin_f")):
+              "hair": {k: f"textures/camp_hair_{k}.jpg" for k in ("diff", "nor")},
+              "coat": {k: f"textures/camp_coat_{k}.jpg" for k in ("diff", "nor")}}
+    for name, args, skin in CAMP_BODIES:
         glb_path = os.path.join(cache, "hero", name + ".glb")
         subprocess.run([py, "-I", os.path.join(here, "mh_human.py"), "--mh", root, "--ref", ref, "--out", glb_path] + args,
                        check=True)

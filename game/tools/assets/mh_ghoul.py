@@ -270,7 +270,7 @@ def preview(folder: str, arm) -> None:
                            "raider_skin": (0.62, 0.47, 0.4, 1), "raider_cloth": (0.22, 0.19, 0.16, 1),
                            "raider_leather": (0.3, 0.2, 0.13, 1), "raider_eyes": (0.1, 0.1, 0.1, 1),
                            "hero_skin": (0.66, 0.51, 0.43, 1), "npc_cloth_mh": (0.52, 0.47, 0.4, 1),
-                           "camp_leather": (0.3, 0.2, 0.13, 1), "hero_hair": (0.28, 0.2, 0.14, 1), "camp_eyes": (0.1, 0.1, 0.1, 1)}.get(m.name.split(".")[0], (0.5, 0.5, 0.5, 1))
+                           "camp_leather": (0.3, 0.2, 0.13, 1), "camp_coat": (0.34, 0.25, 0.17, 1), "hero_hair": (0.28, 0.2, 0.14, 1), "camp_eyes": (0.1, 0.1, 0.1, 1)}.get(m.name.split(".")[0], (0.5, 0.5, 0.5, 1))
 
     def shot(name: str, yaw: float) -> None:
         d = Vector((math.sin(yaw), -math.cos(yaw), 0.0))

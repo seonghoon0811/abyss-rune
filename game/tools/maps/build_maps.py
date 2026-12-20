@@ -195,7 +195,7 @@ def camp_props():
     return out
 
 def npc(body, anim, at, face_to, hold=None, tint=None, phase=0.0, name=None, routine=None, look=None, size=1.0, after=None,
-        lines=None, more=None, wear=None):
+        lines=None, more=None, wear=None, coat=None):
     """야영지 사람(g1.3.3): 몸·동작·자리, face_to = 바라보는 지점. 화면만(규칙은 r 0.4로 막힌 자리로만 안다).
     g1.3.40: routine = 바탕 동작 사이사이 돌려 가며 하는 동작들, look = [피부 rgb, 머리카락 rgb] 곱하는 색, size = 키 비율.
     g1.3.75: lines = 곁을 지나가면 머리 위에 하는 말(차례로), more = {구역 id: 그 거점을 되찾은 뒤 먼저 하는 말}."""
@@ -220,7 +220,9 @@ def npc(body, anim, at, face_to, hold=None, tint=None, phase=0.0, name=None, rou
     if more:
         d['more'] = more
     if wear:
-        d['wear'] = wear   # g1.3.77: 'mask' = 가면 쓴 행상인
+        d['wear'] = wear   # g1.3.77: 'mask' = 가면 쓴 행상인 · g1.3.87: 'beads' = 구슬 장신구(쉼표로 여럿)
+    if coat:
+        d['coat'] = coat   # g1.3.87: 외투·덧옷 색(camp_coat 재질에 곱함)
     return d
 
 
@@ -238,12 +240,15 @@ def camp_npcs():
     # 피부·머리카락 색·키를 조금씩 + 바탕 동작 사이사이 다른 동작(쉬기·끄덕임·두리번·마시기)을 돌려 가며.
     return [
         # g1.3.77 바이블 5장 NPC 셋: 횃불지기 세라(룬 핵 화톳불 곁) · 대장장이 두르간(서리 거인 혼혈 — 큰 몸) · 가면 쓴 행상인(천막)
-        npc('npc_f2', 'talk', sera, CAMP_TORCH, name='횃불지기 세라', routine=['idle', 'look_around', 'tired'],
-            tint=[0.42, 0.38, 0.44], look=[0.92, 0.86, 0.82, 0.86, 0.84, 0.8], size=0.9,
+        # g1.3.87 사람 모습(컨셉 대조표 6줄): 세라 = 시안 j01(늙은 여자 몸·잿빛 긴 옷·등으로 넘긴 두건·흰 머리 + 룬 불꽃 지팡이),
+        # 행상인 = 시안 j03(깊은 두건·긴 옷·덧옷 + 은빛 뼈 가면·구슬 장신구·등불), 두르간 = 가죽 앞치마, 서서 일하는 방랑자들 = 긴 외투
+        # (시안 i04b·i05b). 앉은 사람은 예전 몸(긴 외투 자락이 앉은 넓적다리를 따라 접힘) — 대신 바지·소매를 헐렁하게 다시 지음.
+        npc('npc_elder', 'talk', sera, CAMP_TORCH, hold='staff', name='횃불지기 세라', routine=['idle', 'look_around', 'tired'],
+            tint=[0.56, 0.6, 0.7], look=[0.92, 0.86, 0.82, 0.86, 0.85, 0.83, 1], size=0.9,
             lines=['따뜻하구나. 어둠이 한 뼘 물러났어.', '이 불 밑엔 옛 왕국의 심장이 묻혀 있단다.',
                    '잿불을 가져와 먹이렴. 원이 한 뼘씩 넓어져.'],
             more={'z8': ['사슬에서 풀린 이들이 불을 쬐러 왔구나. 잘했다.']}),
-        npc('npc_m', 'hammer', smith, anvil, hold='hammer', tint=[0.85, 0.8, 0.75], name='대장장이 두르간',
+        npc('npc_smith', 'hammer', smith, anvil, hold='hammer', tint=[0.7, 0.66, 0.62], name='대장장이 두르간',
             routine=['tired', 'look_around'], look=[0.8, 0.8, 0.84, 0.62, 0.62, 0.66], size=1.12,
             lines=['불 닿는 데까진 내 망치도 닿지. 쇠 가져와.', '룬이 뒤틀린 쇠는 내 망치로도 안 펴져.',
                    '날이 무뎌지면 가져와. 공짜는 아니고.'],
@@ -257,19 +262,21 @@ def camp_npcs():
             lines=['북쪽 숲 결정은 밤에도 빛나. 너무 가까이 가진 마.', '등불을 하나 밝힐 때마다 길이 조금씩 넓어져.']),
         npc('npc_m3', 'sit_ground', (fx - 0.7, fy + 2.0), (fx, fy), look=[1.0, 0.96, 0.92, 0.7, 0.7, 0.72], size=0.98,
             lines=['…다리가 안 움직여. 조금만 쉬자.', '묘소에서 살아 돌아온 건 우리 넷뿐이었어.']),
-        npc('npc_hood', 'idle', local_at(CAMP_TENT, CAMP_TENT_YAW, 0.0, -0.2), local_at(CAMP_TENT, CAMP_TENT_YAW, 0.0, 3.0),
-            name='가면 쓴 행상인', routine=['talk', 'look_around', 'fold_arms'], wear='mask', tint=[0.34, 0.3, 0.36],
-            look=[0.95, 0.88, 0.8, 1.0, 1.0, 1.0], size=1.02,
+        npc('npc_merchant', 'idle', local_at(CAMP_TENT, CAMP_TENT_YAW, 0.0, -0.2), local_at(CAMP_TENT, CAMP_TENT_YAW, 0.0, 3.0),
+            name='가면 쓴 행상인', routine=['talk', 'look_around'], wear='mask,beads', hold='lantern', tint=[0.3, 0.28, 0.31],
+            coat=[0.5, 0.47, 0.47], look=[0.32, 0.3, 0.33, 0.2, 0.2, 0.2], size=1.02,
             lines=['방울 소리 들었지? 물건이 주인을 고르는 소리야.', '이 병? 저 아래 균열에서 건졌지. 열지는 마.',
                    '대심연으로 가는 길? 값만 맞으면… 언젠가.'],
             more={'z8': ['목책이 비었다며? 이제 그 길로 수레가 지나가겠군.']}),
-        npc('npc_f2', 'lantern', (-1.4, -16.6), (-1.0, -12.0), hold='lantern', name='문지기', look=[0.9, 0.84, 0.78, 1.0, 1.0, 1.0],
+        npc('npc_coat_f', 'lantern', (-1.4, -16.6), (-1.0, -12.0), hold='lantern', name='문지기', look=[0.9, 0.84, 0.78, 1.0, 1.0, 1.0],
+            tint=[0.52, 0.56, 0.6], coat=[0.85, 0.8, 0.74],
             size=1.01, lines=['문 밖은 등불 빛이 닿는 데까지만 사람 땅이야.', '돌아오면 이름부터 대. 얼굴은 믿을 게 못 돼.']),
-        npc('npc_f', 'talk', (stele[0] + 1.25, stele[1] + 0.35), stele, name='해독가', routine=['idle', 'look_around', 'drink'],
+        npc('npc_coat_f', 'talk', (stele[0] + 1.25, stele[1] + 0.35), stele, name='해독가', routine=['idle', 'look_around', 'drink'],
+            tint=[0.7, 0.62, 0.5], coat=[0.66, 0.68, 0.72],
             look=[1.0, 0.97, 0.95, 0.72, 0.72, 0.74], size=0.95,
             lines=['렌즈로 비추면 꺼진 룬도 한 줄씩 깨어나.', '태양이 사라진 해의 기록만 통째로 비어 있어.', '지하에서 글귀를 보면 꼭 외워 와 줘.'],
             more={'z10': ['발굴꾼 말로는 유적 봉인 문 너머가 고대 공방이래.']}),
-        npc('npc_m4', 'kneel_fix', (-20.5, -16.4), (-21.6, -17.6), phase=0.8, routine=['crouch'],
+        npc('npc_coat_m', 'kneel_fix', (-20.5, -16.4), (-21.6, -17.6), phase=0.8, routine=['crouch'], tint=[0.56, 0.6, 0.56],
             look=[0.8, 0.72, 0.66, 0.45, 0.42, 0.4], size=1.0,
             lines=['칼날에 뒤틀린 룬이 스며들면 버려야 해. 아깝지만.']),
         # 행상인 천막 앞에서 물건을 고르는 방랑자(g1.3.77: 시작 자리 옆은 세라가 지킨다)
@@ -288,8 +295,8 @@ def camp_npcs():
         npc('npc_m2', 'fold_arms', (-19.3, -24.6), (-20.3, -25.9), phase=0.5, routine=['look_around', 'tired'], tint=[0.48, 0.46, 0.44],
             look=[0.8, 0.72, 0.66, 0.35, 0.33, 0.32], size=1.04, after='z9', name='풀려난 광부',
             lines=['모르크가 할당량을 두 배로 올렸지. 그 밑이 열렸어.', '광산 밑 균열에선 결정이 자라는 소리가 나.']),
-        npc('npc_hood', 'talk', (stele[0] + 1.6, stele[1] + 1.6), (stele[0] + 1.25, stele[1] + 0.35), phase=1.1,
-            routine=['idle', 'look_around'], tint=[0.62, 0.58, 0.5],
+        npc('npc_dig', 'talk', (stele[0] + 1.6, stele[1] + 1.6), (stele[0] + 1.25, stele[1] + 0.35), phase=1.1,
+            routine=['idle', 'look_around'], tint=[0.62, 0.58, 0.5], coat=[0.8, 0.74, 0.66],
             look=[0.92, 0.86, 0.8, 1.0, 1.0, 1.0], size=0.99, after='z10', name='풀려난 발굴꾼',
             lines=['유적 문에 새긴 회로가 아직 살아 있었어.', '봉인 문 너머 공방엔 파수병이 아직 서 있어.']),
     ]

@@ -1673,6 +1673,9 @@ const NPC_CLOTH := {
 	"npc_m2": [0.78, 0.64, 0.46], "npc_m3": [0.58, 0.64, 0.58], "npc_m4": [0.66, 0.58, 0.5],
 	"npc_hood": [0.52, 0.55, 0.62], "npc_f": [0.52, 0.58, 0.7], "npc_f2": [0.64, 0.54, 0.45],
 	"npc_f3": [0.72, 0.58, 0.54], "npc_f4": [0.6, 0.63, 0.5],
+	# g1.3.87 새 몸: 외투 속 옷·목도리(외투 색은 지도 데이터 coat) · 앞치마 아래 옷 · 행상인 긴 옷(거의 검정) · 세라 잿빛 긴 옷
+	"npc_coat_m": [0.6, 0.6, 0.58], "npc_coat_f": [0.66, 0.6, 0.55], "npc_dig": [0.55, 0.56, 0.6],
+	"npc_smith": [0.62, 0.58, 0.54], "npc_merchant": [0.3, 0.28, 0.31], "npc_elder": [0.62, 0.62, 0.64],
 }
 
 
@@ -1687,17 +1690,24 @@ func _npc(pr: Dictionary) -> void:
 	cm.rotation.y = -deg_to_rad(float(pr.get("face", 0.0)))
 	if pr.has("hold"):
 		cm.hold(str(pr["hold"]))
-	if str(pr.get("wear", "")) == "mask":
+	var wear := str(pr.get("wear", "")).split(",")
+	if "mask" in wear:
 		cm.wear_mask()
+	if "beads" in wear:
+		cm.wear_beads()
 	if pr.has("tint") or NPC_CLOTH.has(body):
 		var t: Array = pr.get("tint", NPC_CLOTH.get(body, [1.0, 1.0, 1.0]))
 		cm.tint_cloth(Color(float(t[0]), float(t[1]), float(t[2])))
+	if pr.has("coat"):   # g1.3.87 방랑자 외투·행상인 덧옷 색(없으면 질감 그대로 — 기름 먹인 갈색 천)
+		var k: Array = pr["coat"]
+		cm.tint_coat(Color(float(k[0]), float(k[1]), float(k[2])))
 	var anim_name := str(pr.get("anim", "idle"))
 	# g1.3.86: 예전엔 앉은 사람의 그림자 그리기를 껐다(달그림자는 몸 밑에 숨는다고 봄) → 모닥불 곁에 앉은 사람이 불빛에
 	# 그림자를 안 드리웠다(성훈 님 12-20 「모닥불 쐬는 인간을 보면 그림자도 없음」). 다시 켠다.
 	if pr.has("look"):
-		var lk: Array = pr["look"]   # [피부 r,g,b, 머리카락 r,g,b]
-		cm.tint_look(Color(float(lk[0]), float(lk[1]), float(lk[2])), Color(float(lk[3]), float(lk[4]), float(lk[5])))
+		var lk: Array = pr["look"]   # [피부 r,g,b, 머리카락 r,g,b(, 1 = 흰 머리 g1.3.87)]
+		cm.tint_look(Color(float(lk[0]), float(lk[1]), float(lk[2])), Color(float(lk[3]), float(lk[4]), float(lk[5])),
+			lk.size() > 6 and float(lk[6]) > 0.5)
 	cm.scale = Vector3.ONE * float(pr.get("size", 1.0))
 	cm.play(anim_name, 0.0)
 	if cm.anim.has_animation(anim_name):

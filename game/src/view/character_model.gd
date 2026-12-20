@@ -39,6 +39,14 @@ const NPC_BODIES := {
 	"npc_f2": CAMP_F,
 	"npc_f3": CAMP_F,
 	"npc_f4": CAMP_F,
+	# g1.3.87(컨셉 대조표 6줄 — 예전엔 모두 타이츠 '쫄쫄이' 몸): 방랑자 긴 외투(시안 i04b·i05b) · 두건 + 외투(발굴꾼) ·
+	# 가죽 앞치마(대장장이) · 깊은 두건·긴 옷(가면 행상인, 시안 j03) · 늙은 여자·긴 옷(횃불지기 세라, 시안 j01)
+	"npc_coat_m": preload("res://assets/characters/camp_m_coat.glb"),
+	"npc_coat_f": preload("res://assets/characters/camp_f_coat.glb"),
+	"npc_dig": preload("res://assets/characters/camp_m_hood_coat.glb"),
+	"npc_smith": preload("res://assets/characters/camp_smith.glb"),
+	"npc_merchant": preload("res://assets/characters/camp_merchant.glb"),
+	"npc_elder": preload("res://assets/characters/camp_elder.glb"),
 	# 사람 적(g1.3.66): MakeHuman 실사 몸 + 거친 웃옷·가죽 자락·장화 — 약탈자는 두건·어깨 천, 노예상은 맨머리
 	"raider_mh": preload("res://assets/characters/raider_mh.glb"),
 	"slaver_mh": preload("res://assets/characters/slaver_mh.glb"),
@@ -447,6 +455,10 @@ var _speed_req := 1.0       ## 멈춤이 끝나면 돌아갈 재생 속도
 var _hang: Node3D           ## 손에 매단 등불(늘 아래로 늘어지게 매 프레임 맞춤)
 var _hang_from: Node3D      ## 등불 고리를 쥔 주먹 자리(뼈에 붙음)
 var _hang_swing := Vector3.ZERO
+var _staff: Node3D          ## 짚은 지팡이(g1.3.87 세라): 땅 짚은 끝에서 손을 지나 위로 — 매 프레임 맞춤(_plant_staff)
+var _staff_tip: Node3D      ## 지팡이 끝 불(늘 위로 서게 지팡이와 따로 둠)
+var _staff_grip: Node3D     ## 지팡이를 쥔 주먹 자리(뼈에 붙음)
+var _staff_foot := Vector3.ZERO   ## 이 몸 공간(앞 +X)의 짚는 자리
 
 
 func set_overlay(flash_amount: float, hover_amount: float) -> void:
@@ -599,7 +611,8 @@ func _add_metal_env(root: Node) -> void:
 
 
 ## 손에 드는 것(야영지 사람들, g1.3.3): "hammer" = 대장장이 망치(오른손, 자루가 주먹을 꿰뚫음),
-## "lantern" = 등불(왼손 고리에 매달려 늘 아래로 늘어짐 — 손 자세와 상관없이 무게로 처진다).
+## "lantern" = 등불(왼손 고리에 매달려 늘 아래로 늘어짐 — 손 자세와 상관없이 무게로 처진다),
+## "staff" = 세라의 룬 불꽃 지팡이(g1.3.87, 시안 j01: 오른손, 땅을 짚은 채 손이 움직이면 기울고 끝에 룬 불꽃).
 func hold(item: String) -> void:
 	var side := "l" if item == "lantern" else "r"
 	var hand := skeleton.find_bone("hand_" + side)
@@ -639,6 +652,8 @@ func hold(item: String) -> void:
 			var head := BoxMesh.new()
 			head.size = Vector3(0.17, 0.065, 0.065)   # 망치 머리는 자루와 직각(손가락 쪽으로 내려침)
 			grip_at.add_child(_part(head, iron, Transform3D(Basis(), Vector3(0.02, 0.29, 0))))
+		"staff":
+			_hold_staff(grip_at)
 		"lantern":
 			_hang_from = grip_at
 			_hang = Node3D.new()
@@ -774,8 +789,20 @@ func tint_cloth(c: Color) -> void:
 				mi.set_surface_override_material(i, m2)
 
 
+## 외투 색(g1.3.87): 방랑자 긴 외투·행상인 덧옷(camp_coat)만 이 사람 것으로 복사해 색을 곱한다(안 옷·목도리는 tint_cloth).
+func tint_coat(c: Color) -> void:
+	for n: Node in _model.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		for i in mi.mesh.get_surface_count():
+			var m := mi.mesh.surface_get_material(i) as StandardMaterial3D
+			if m != null and m.resource_name == "camp_coat":
+				var m2 := m.duplicate() as StandardMaterial3D
+				m2.albedo_color = c
+				mi.set_surface_override_material(i, m2)
+
+
 ## 사람마다 피부·머리카락 색을 조금씩(g1.3.40, 「NPC가 다 똑같이 생겼어」): 얼굴 원본이 남녀 하나씩이라 색·머리 모양으로 가른다.
-func tint_look(skin: Color, hair: Color) -> void:
+func tint_look(skin: Color, hair: Color, grey := false) -> void:
 	for n: Node in _model.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
 		for i in mi.mesh.get_surface_count():
@@ -789,6 +816,12 @@ func tint_look(skin: Color, hair: Color) -> void:
 				c = skin
 			elif m.resource_name == "hero_hair":
 				c = hair
+				if grey:   # g1.3.87 세라의 흰 머리: 머리카락 질감이 갈색이라 곱하기로는 안 희어진다 → 질감 빼고 색만(결은 법선 지도로)
+					var mg := m.duplicate() as StandardMaterial3D
+					mg.albedo_texture = null
+					mg.albedo_color = Color(hair.r * 0.62, hair.g * 0.62, hair.b * 0.62)
+					mi.set_surface_override_material(i, mg)
+					continue
 			else:
 				continue
 			var m2 := m.duplicate() as StandardMaterial3D
@@ -796,9 +829,91 @@ func tint_look(skin: Color, hair: Color) -> void:
 			mi.set_surface_override_material(i, m2)
 
 
-## 얼굴 가면(g1.3.77, 바이블 5장 「가면 쓴 행상인」 — 심연 깊은 곳에서 올라온 존재): 머리 뼈에 붙인 뼈빛 타원 가면 +
-## 눈구멍 둘 + 이마에서 내려오는 뒤틀린 룬 한 획(#9a5a86 — 적 공격 적색과 다른 탁한 자주). 몸(뼈대) 기준 위치 MASK_AT.
-const MASK_AT := Vector3(0.0, 0.06, 0.085)
+const STAFF_LEN := 1.62     ## 세라 지팡이 길이(m, 세라 키 약 1.6m — 시안 j01처럼 머리 위로 조금 솟게)
+
+
+## 뼈대 공간 → 이 몸(CharacterModel, 앞 +X) 공간.
+func _skel_to_self() -> Transform3D:
+	var rel := Transform3D.IDENTITY
+	var n: Node = skeleton
+	while n != null and n != self:
+		rel = (n as Node3D).transform * rel
+		n = n.get_parent()
+	return rel
+
+
+## 세라의 지팡이(g1.3.87, 시안 j01 「룬 불꽃 지팡이」): 비틀린 나무 자루 + 끝의 쇠테에 박힌 호박 룬 돌 + 룬 불꽃(FireFx "rune").
+## 자루는 손에 박아 두지 않고 '땅을 짚은 끝 → 주먹'을 잇는 선 위에 세운다 — 말하며 손짓해도 끝은 땅에 붙어 있고 자루만 기운다.
+## 짚는 자리 = 쉬는 자세 오른 어깨를 땅에 내린 곳에서 바깥 0.12m·앞 0.1m(손을 늘어뜨린 손 밑).
+func _hold_staff(grip_at: Node3D) -> void:
+	_staff_grip = grip_at
+	var sh := _skel_to_self() * skeleton.get_bone_global_rest(skeleton.find_bone("upperarm_r")).origin
+	var side := Vector3(0.0, 0.0, sh.z).normalized()
+	_staff_foot = Vector3(0.1, 0.0, sh.z) + side * 0.12
+	_staff = Node3D.new()
+	_staff.top_level = true
+	add_child(_staff)
+	var wood := StandardMaterial3D.new()   # 손때 묻은 검은 나무(바탕색은 잿빛 판화 — 짙은 갈색)
+	wood.albedo_color = Color(0.13, 0.095, 0.07)
+	wood.roughness = 0.8
+	for k in 2:   # 두 가닥을 꼬아 올린 자루(가닥마다 반 바퀴씩 비틀린 얇은 기둥 여러 마디)
+		for i in 8:
+			var t0 := float(i) / 8.0
+			var seg := CylinderMesh.new()
+			seg.top_radius = 0.014
+			seg.bottom_radius = 0.016
+			seg.height = STAFF_LEN / 8.0 + 0.01
+			seg.radial_segments = 5
+			seg.rings = 1
+			var a := TAU * (t0 * 2.5 + float(k) * 0.5)
+			var off := Vector3(cos(a), 0.0, sin(a)) * 0.008
+			_staff.add_child(_part(seg, wood, Transform3D(Basis(Vector3.UP, a), off + Vector3(0, (t0 + 0.0625) * STAFF_LEN, 0))))
+	var iron := StandardMaterial3D.new()
+	iron.albedo_color = Color(0.09, 0.08, 0.075)
+	iron.metallic = 0.6
+	iron.roughness = 0.5
+	var ring := TorusMesh.new()   # 돌을 죈 쇠테 둘
+	ring.inner_radius = 0.026
+	ring.outer_radius = 0.034
+	ring.rings = 10
+	ring.ring_segments = 4
+	_staff.add_child(_part(ring, iron, Transform3D(Basis(), Vector3(0, STAFF_LEN - 0.05, 0))))
+	_staff.add_child(_part(ring, iron, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, STAFF_LEN - 0.02, 0))))
+	var stone := StandardMaterial3D.new()   # 호박 룬 돌(빛 룬 — 핵은 흰빛에 가깝게, 아트 규칙 0-4)
+	stone.albedo_color = Color(0.5, 0.3, 0.1)
+	stone.emission_enabled = true
+	stone.emission = Color(1.0, 0.64, 0.28)
+	stone.emission_energy_multiplier = 2.2
+	var gem := PrismMesh.new()
+	gem.size = Vector3(0.036, 0.05, 0.036)
+	_staff.add_child(_part(gem, stone, Transform3D(Basis(), Vector3(0, STAFF_LEN - 0.005, 0))))
+	_staff.add_child(_part(gem, stone, Transform3D(Basis(Vector3.RIGHT, PI), Vector3(0, STAFF_LEN - 0.055, 0))))
+	_staff_tip = Node3D.new()
+	_staff_tip.top_level = true
+	add_child(_staff_tip)
+	# 쿼터뷰 거리에서 점이 아니라 불로 읽히게 벽 횃불(r 0.07·h 0.56)보다 조금 작게
+	_staff_tip.add_child(FireFx.flame(Vector3.ZERO, 0.06, 0.44, "rune", "torch"))
+	_plant_staff()
+
+
+## 지팡이 세우기: 짚은 끝(이 몸 공간 → 세계)에서 주먹을 잇는 방향으로. 너무 누우면(손을 크게 휘저을 때) 세로에서 25°까지만.
+func _plant_staff() -> void:
+	var foot := global_transform * _staff_foot
+	var up := _staff_grip.global_position - foot
+	if up.length() < 0.2:
+		up = Vector3.UP
+	up = up.normalized()
+	var tilt := up.angle_to(Vector3.UP)
+	if tilt > deg_to_rad(25.0):
+		up = Vector3.UP.slerp(up, deg_to_rad(25.0) / tilt).normalized()
+	_staff.global_transform = Transform3D(Basis(Quaternion(Vector3.UP, up)), foot)
+	_staff_tip.global_position = foot + up * (STAFF_LEN + 0.015)
+
+
+## 얼굴 가면(g1.3.77 → g1.3.87 다시, 시안 j03 「가면 행상인 — 두건·뼈 가면」): 깊은 두건 그늘 속에 뜨는 창백한 은빛 뼈 가면.
+## 예전 가면(흰 반구 + 분홍 빛 한 획)은 '흰 빵'으로 읽혔다(성훈 님 12-20) → 긴 얼굴(이마 넓고 턱 쪽으로 좁게) + 콧날 능선 +
+## 검게 파인 아몬드 눈구멍 + 입 자리 가는 홈, 빛나는 획은 뺐다(시안 j03에 없음). 바탕색은 삭은 은·뼈(새 금속 광택 금지, 아트 6장).
+const MASK_AT := Vector3(0.0, 0.06, 0.1)   ## g1.3.87: 0.085는 깊은 두건 몸(camp_merchant)의 코끝이 가면을 뚫었다
 
 func wear_mask() -> void:
 	var hb := skeleton.find_bone("Head")
@@ -821,30 +936,163 @@ func wear_mask() -> void:
 	holder.transform = rest.affine_inverse() * face
 	att.add_child(holder)
 	var bone_mat := StandardMaterial3D.new()
-	bone_mat.albedo_color = Color(0.74, 0.7, 0.62)
-	bone_mat.roughness = 0.55
+	bone_mat.albedo_color = Color(0.5, 0.49, 0.46)
+	bone_mat.metallic = 0.35
+	bone_mat.roughness = 0.42
 	var shell := SphereMesh.new()
 	shell.radius = 0.1
 	shell.height = 0.1
 	shell.is_hemisphere = true
-	shell.radial_segments = 14
-	shell.rings = 5
-	holder.add_child(_part(shell, bone_mat, Transform3D(Basis(Vector3.RIGHT, PI * 0.5).scaled(Vector3(0.78, 1.05, 0.62)), Vector3.ZERO)))   # 이마~턱 21cm · 폭 16cm · 얼굴 앞 2~3cm
+	shell.radial_segments = 16
+	shell.rings = 6
+	# 위(이마) 넓고 아래(턱) 좁은 긴 얼굴: 반구 둘을 겹친다 — 위는 넓고 얕게, 아래는 좁고 길게 내려 뾰족한 턱
+	holder.add_child(_part(shell, bone_mat, Transform3D(Basis(Vector3.RIGHT, PI * 0.5).scaled(Vector3(0.74, 0.9, 0.6)),
+		Vector3(0, 0.022, 0))))
+	holder.add_child(_part(shell, bone_mat, Transform3D(Basis(Vector3.RIGHT, PI * 0.5).scaled(Vector3(0.5, 1.15, 0.52)),
+		Vector3(0, -0.018, 0.004))))
+	var ridge := PrismMesh.new()   # 콧날: 이마에서 내려와 코끝에서 끝나는 세모 능선
+	ridge.size = Vector3(0.03, 0.085, 0.03)
+	holder.add_child(_part(ridge, bone_mat, Transform3D(Basis(Vector3.RIGHT, PI * 0.5) * Basis(Vector3.UP, PI * 0.25),
+		Vector3(0, 0.0, 0.05)).rotated_local(Vector3.RIGHT, -0.12)))
 	var dark := StandardMaterial3D.new()
-	dark.albedo_color = Color(0.02, 0.018, 0.02)
+	dark.albedo_color = Color(0.015, 0.013, 0.015)
 	dark.roughness = 1.0
-	var eye := BoxMesh.new()
-	eye.size = Vector3(0.034, 0.014, 0.02)
+	var eye := SphereMesh.new()   # 아몬드 눈구멍(납작한 타원 — 그늘 속에서도 해골처럼 읽히게 크게)
+	eye.radius = 0.024
+	eye.height = 0.02
+	eye.radial_segments = 8
+	eye.rings = 3
 	for sx: float in [-1.0, 1.0]:
-		holder.add_child(_part(eye, dark, Transform3D(Basis(Vector3.BACK, sx * 0.18), Vector3(sx * 0.03, 0.022, 0.058))))
-	var twist := StandardMaterial3D.new()
-	twist.albedo_color = Color(0.6, 0.35, 0.53)
-	twist.emission_enabled = true
-	twist.emission = Color(0.6, 0.35, 0.53)
-	twist.emission_energy_multiplier = 0.6
-	var stroke := BoxMesh.new()
-	stroke.size = Vector3(0.008, 0.07, 0.01)
-	holder.add_child(_part(stroke, twist, Transform3D(Basis(Vector3.RIGHT, -0.55), Vector3(0.0, 0.066, 0.05))))
+		holder.add_child(_part(eye, dark, Transform3D(Basis(Vector3.BACK, sx * 0.32).scaled(Vector3(1.0, 0.72, 0.5)),
+			Vector3(sx * 0.032, 0.022, 0.054))))
+	var slit := BoxMesh.new()   # 입 자리 가는 홈
+	slit.size = Vector3(0.03, 0.004, 0.01)
+	holder.add_child(_part(slit, dark, Transform3D(Basis(), Vector3(0, -0.05, 0.05))))
+
+
+## 행상인 장신구(g1.3.87, 시안 j03 「등불·장신구」): 가슴에 늘어뜨린 구슬 줄 셋(청록·호박 유리 + 뼈·나무 구슬) + 줄 끝 매단 것
+## (작은 병·놋 원판·뼈 이빨). 쉬는 자세 몸 앞면(camp_merchant.glb에서 잰 앞 겉면 + 2cm)을 따라 늘어진 줄을 가슴뼈(spine_03)에 붙인다.
+## 유리 구슬만 아주 조금 빛나게(어두운 천막에서 색 점으로 읽히게, 바탕은 잿빛 — 색은 빛에만).
+func wear_beads() -> void:
+	var sb := skeleton.find_bone("spine_03")
+	if sb < 0:
+		return
+	var rel := Transform3D.IDENTITY
+	var n: Node = skeleton
+	while n != null and n != _model:
+		rel = (n as Node3D).transform * rel
+		n = n.get_parent()
+	var to_skel := rel.affine_inverse()
+	var att := BoneAttachment3D.new()
+	att.bone_name = "spine_03"
+	skeleton.add_child(att)
+	var holder := Node3D.new()
+	holder.transform = skeleton.get_bone_global_rest(sb).affine_inverse() * Transform3D(to_skel.basis, to_skel.origin)
+	att.add_child(holder)
+	# 줄: [목 옆 x, 가장 낮은 곳 높이, 가운데 치우침, 구슬 수]
+	var strands := [[0.07, 1.27, 0.0, 22], [0.085, 1.17, 0.02, 28], [0.1, 1.07, -0.025, 34]]
+	var cols := [Color(0.16, 0.38, 0.35, 1.0), Color(0.5, 0.3, 0.12, 1.0), Color(0.5, 0.47, 0.41, 0.0), Color(0.24, 0.16, 0.1, 0.0),
+		Color(0.3, 0.26, 0.34, 0.0), Color(0.42, 0.4, 0.36, 0.0)]
+	var xfs: Array[Transform3D] = []
+	var cs: Array[Color] = []
+	var ends: Array[Vector3] = []
+	for si in strands.size():
+		var st: Array = strands[si]
+		var cnt := int(st[3])
+		for i in cnt + 1:
+			var t := float(i) / float(cnt)
+			var u := t * 2.0 - 1.0                       # -1(왼 목) ~ 1(오른 목)
+			var y := lerpf(1.47, float(st[1]), 1.0 - u * u)   # 늘어진 줄(포물선)
+			var x := u * float(st[0]) + float(st[2]) * (1.0 - u * u)
+			var p := Vector3(x, y, _chest_front(y) + 0.02)
+			xfs.append(Transform3D(Basis().scaled(Vector3.ONE * float(BEAD_K[(i * 7 + si * 3) % 4])), p))
+			cs.append(cols[(i * 5 + si * 3) % cols.size()])
+			if i == cnt >> 1:
+				ends.append(p)
+	var bead := SphereMesh.new()
+	bead.radius = 0.0085
+	bead.height = 0.016
+	bead.radial_segments = 6
+	bead.rings = 3
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = bead
+	mm.instance_count = xfs.size()
+	for i in xfs.size():
+		mm.set_instance_transform(i, xfs[i])
+		mm.set_instance_color(i, cs[i])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mmi.material_override = _bead_material()
+	holder.add_child(mmi)
+	# 줄 끝 매단 것: 작은 병(청록 유리) · 놋 원판 · 뼈 이빨
+	var glass := StandardMaterial3D.new()
+	glass.albedo_color = Color(0.12, 0.3, 0.28)
+	glass.emission_enabled = true
+	glass.emission = Color(0.25, 0.6, 0.55)
+	glass.emission_energy_multiplier = 0.5
+	glass.roughness = 0.2
+	var bottle := CylinderMesh.new()
+	bottle.top_radius = 0.008
+	bottle.bottom_radius = 0.016
+	bottle.height = 0.045
+	bottle.radial_segments = 6
+	bottle.rings = 1
+	holder.add_child(_part(bottle, glass, Transform3D(Basis(), ends[0] + Vector3(0, -0.03, 0.005))))
+	var brass := StandardMaterial3D.new()
+	brass.albedo_color = Color(0.24, 0.18, 0.1)
+	brass.metallic = 0.7
+	brass.roughness = 0.45
+	var disc := CylinderMesh.new()
+	disc.top_radius = 0.022
+	disc.bottom_radius = 0.022
+	disc.height = 0.005
+	disc.radial_segments = 10
+	disc.rings = 1
+	holder.add_child(_part(disc, brass, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), ends[1] + Vector3(0, -0.028, 0.008))))
+	var tooth_mat := StandardMaterial3D.new()
+	tooth_mat.albedo_color = Color(0.55, 0.52, 0.46)
+	tooth_mat.roughness = 0.6
+	var tooth := PrismMesh.new()
+	tooth.size = Vector3(0.018, 0.045, 0.012)
+	holder.add_child(_part(tooth, tooth_mat, Transform3D(Basis(Vector3.RIGHT, PI), ends[2] + Vector3(0, -0.03, 0.006))))
+
+
+## 쉬는 자세 행상인 몸(camp_merchant.glb, 어깨 망토 포함) 앞 겉면 z(모델 공간, 앞 +Z) — x 0·0.08에서 잰 값 중 큰 쪽.
+func _chest_front(y: float) -> float:
+	var ys := [1.0, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3, 1.35, 1.4, 1.45, 1.5]
+	var zs := [0.148, 0.157, 0.142, 0.14, 0.145, 0.146, 0.156, 0.154, 0.137, 0.116, 0.103]
+	if y <= ys[0]:
+		return zs[0]
+	for i in ys.size() - 1:
+		if y <= ys[i + 1]:
+			return lerpf(zs[i], zs[i + 1], (y - ys[i]) / (ys[i + 1] - ys[i]))
+	return zs[zs.size() - 1]
+
+
+const BEAD_K := [1.0, 1.5, 0.8, 1.2]   ## 구슬 크기 섞기(고른 크기는 전구 줄처럼 읽혔다)
+static var _bead_mat: ShaderMaterial
+
+## 구슬 재질: 색은 인스턴스 색(rgb), 빛남은 알파(유리 1 · 뼈·나무 0).
+static func _bead_material() -> ShaderMaterial:
+	if _bead_mat == null:
+		var sh := Shader.new()
+		sh.code = """shader_type spatial;
+render_mode cull_back;
+varying vec4 col;
+void vertex() { col = COLOR; }
+void fragment() {
+	ALBEDO = col.rgb;
+	ROUGHNESS = mix(0.6, 0.25, col.a);
+	METALLIC = 0.1;
+	EMISSION = col.rgb * col.a * 0.12;
+}
+"""
+		_bead_mat = ShaderMaterial.new()
+		_bead_mat.shader = sh
+	return _bead_mat
 
 
 func _part(mesh: Mesh, mat: Material, t: Transform3D) -> MeshInstance3D:
@@ -936,6 +1184,8 @@ func _attach_sword() -> void:
 func _process(delta: float) -> void:
 	if _hang != null:
 		_swing_hang(delta)
+	if _staff != null:
+		_plant_staff()
 	if _stop_t > 0.0:
 		_stop_t -= delta
 		if _stop_t <= 0.0:
