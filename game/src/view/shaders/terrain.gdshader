@@ -22,6 +22,10 @@ uniform float steep_hi = 0.86;      // 이보다 크면 다 흙
 uniform float deep_dark = 0.45;     // 가장 깊은 곳 밝기 배율
 uniform float deep_len = 18.0;      // 이 깊이(m)에서 가장 어둡다
 uniform float streak_k = 0.45;      // 세로 결 세기
+// 대심연 구덩이(g1.3.94): xz 가운데·반지름(z<0 = 없음). 깊은 벽은 아래에서 올라오는 뒤틀린 룬 자줏빛(#9a5a86)을 받는다.
+uniform vec4 pit = vec4(0.0, 0.0, -1.0, 0.0);
+uniform vec3 pit_glow : source_color = vec3(0.6, 0.35, 0.53);
+uniform float pit_glow_k = 0.22;
 uniform float ledge = 2.8;          // 층 높이(FieldTerrain.LEDGE)
 
 varying vec3 wpos;
@@ -62,6 +66,11 @@ void fragment() {
 	col = mix(vec3(dot(col, vec3(0.299, 0.587, 0.114))), col, saturation);
 	col *= mix(1.0, deep_dark, smoothstep(-0.5, -deep_len, wpos.y));
 	ALBEDO = col;
+	if (pit.z > 0.0) {
+		float inpit = 1.0 - smoothstep(pit.z * 0.9, pit.z * 1.2, distance(wpos.xz, pit.xy));
+		float lift = smoothstep(-3.0, -15.0, wpos.y);
+		EMISSION = pit_glow * inpit * lift * pit_glow_k * col * 4.0;   // 바닥 가까운 벽만, 바위 결 따라(평평한 자주 판이 되지 않게)
+	}
 	// 법선: 흙은 위 투영 법선 지도, 바위는 whiteout 섞기
 	vec3 tx = texture(rock_normal, p.zy).xyz * 2.0 - 1.0;
 	vec3 ty = texture(rock_normal, p.xz).xyz * 2.0 - 1.0;

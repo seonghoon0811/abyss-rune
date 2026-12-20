@@ -194,7 +194,7 @@ func _build_void() -> void:
 	mi.mesh = mesh
 	mi.position = Vector3(map.bounds.get_center().x, -0.04, map.bounds.get_center().y)
 	if map.kind == "field" and relief:
-		mi.position.y = -FieldTerrain.DOWN_MAX - 2.0   # g1.3.93: 높낮이 땅(_build_terrain)이 덮는다 — 그 밖 먼 바닥은 낭떠러지 밑
+		mi.position.y = FieldTerrain.FLOOR_Y   # g1.3.93: 높낮이 땅(_build_terrain)이 덮는다 — 그 밖 먼 바닥은 낭떠러지·대심연 구덩이 밑
 	if map.kind == "field":
 		mi.material_override = kit.ground("outer", "far")
 	else:
@@ -483,8 +483,18 @@ func _build_terrain() -> void:
 	if terrain == null:
 		return
 	var mat := kit.terrain_material()
+	var pit := _abyss_pit()
+	mat.set_shader_parameter("pit", Vector4(pit.x, pit.y, pit.z, 0.0))
 	for mi: MeshInstance3D in terrain.build_meshes(CHUNK, mat):
 		add_child(mi)
+
+
+## 대심연 구덩이(abyss_edge 표식) 가운데 xz·반지름. 없으면 z = -1.
+func _abyss_pit() -> Vector3:
+	for lm in map.landmarks:
+		if str(lm.get("look", "")) == "abyss_edge" and lm.has("r"):
+			return Vector3(float(lm["at"][0]), float(lm["at"][1]), float(lm["r"]))
+	return Vector3(0, 0, -1)
 
 
 ## 거리장(_build_distance 뒤)에서 들판 높낮이만 굽는다(메시 없이 — 시험도 이걸 부른다). 지하·relief 끔이면 terrain = null.
@@ -493,12 +503,16 @@ func compute_terrain() -> void:
 	if map.kind != "field" or not relief:
 		return
 	var flat: Array[Vector3] = []
+	var pits: Array[Vector3] = []
 	for lm in map.landmarks:
 		if lm.has("r"):
 			var at := Vector2(float(lm["at"][0]), float(lm["at"][1]))
-			flat.append(Vector3(at.x, at.y, float(lm["r"]) + (6.0 if str(lm.get("look", "")) == "abyss_edge" else 2.0)))
+			var abyss := str(lm.get("look", "")) == "abyss_edge"
+			flat.append(Vector3(at.x, at.y, float(lm["r"]) + (6.0 if abyss else 2.0)))
+			if abyss:
+				pits.append(Vector3(at.x, at.y, float(lm["r"])))   # g1.3.94: 자주 원판 대신 진짜 구덩이
 	terrain = FieldTerrain.new()
-	terrain.compute(_dist, _src, _style, _dist_origin, _dist_w, _dist_h, STYLES.find("camp"), STYLES.find("forest"), flat, TERRAIN_REACH)
+	terrain.compute(_dist, _src, _style, _dist_origin, _dist_w, _dist_h, STYLES.find("camp"), STYLES.find("forest"), flat, TERRAIN_REACH, pits)
 
 
 func _build_edges() -> void:
@@ -2513,24 +2527,34 @@ func _build_landmarks() -> void:
 ## 구덩이 원판(abyss_pit 셰이더) + 가장자리를 따라 무너지는 바위·뒤틀린 결정 가시 + 허공에 뜬 고대 구조물 조각·바위(천천히 돎) +
 ## 아래에서 올라오는 자줏빛 빛 홀씨 + 끊어진 고대 다리(전망 자리 쪽). 디아블로4·라스트 에포크의 '갈 수 없는 곳을 보여 주는 전망'을
 ## 우리 세계관에 맞춰 — 다음 목표(대심연)를 지상에서 처음 눈으로 본다.
+const ABYSS_VORTEX_Y := -15.0   ## g1.3.94: 구덩이 속 자줏빛 소용돌이 높이(벽 아래쪽 층이 그 위로 보이고, 그 밑은 끝없이)
+
 func _build_abyss(root: Node3D, at: Vector2, r: float) -> void:
+	# g1.3.94: 구덩이는 이제 땅을 판 진짜 낭떠러지(FieldTerrain._carve_pit, 깊이 46m) — 자주 소용돌이 원판은 바닥으로 내려
+	# 끝없이 먼 밑바닥의 소용돌이가 된다(시안 b03 「끝없이 내려가는 낭떠러지」). 높낮이를 끈 비교용 지도에선 예전 자리(땅 위).
+	var deep := terrain != null
+	var bottom := ABYSS_VORTEX_Y if deep else 0.06
 	var disc := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
-	pm.size = Vector2(r * 2.0, r * 2.0)
+	pm.size = Vector2(r * 2.0, r * 2.0) * (1.25 if deep else 1.0)   # 깊으면 구덩이 단면(들쭉날쭉한 벽)이 가장자리를 자른다
 	disc.mesh = pm
 	var mat := ShaderMaterial.new()
 	mat.shader = ABYSS_SHADER
 	mat.set_shader_parameter("noise_tex", load("res://assets/fx/trail_noise.png") as Texture2D)
+	if deep:
+		mat.set_shader_parameter("rim_color", Color(0.05, 0.035, 0.05))
+		mat.set_shader_parameter("glow", 0.95)   # 탁한 자주(아트 규칙 0-4 #9a5a86) — 더 세면 분홍빛으로 뜸
 	disc.material_override = mat
-	disc.position = Vector3(0, 0.06, 0)
+	disc.position = Vector3(0, bottom, 0)
 	disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(disc)
-	# 가장자리: 무너지는 바위 · 결정 가시(전망 자리 쪽은 낮은 것만)
+	# 가장자리: 무너지는 바위 · 결정 가시(전망 자리 쪽은 낮은 것만) — 구덩이 테두리 바로 밖 땅 위
 	var view_dir := Vector2(1, 1).normalized()   # 전망 자리(남동 = 카메라 쪽)
+	var rim_lo := 1.0 if deep else 0.9
 	for k in 26:
 		var a := TAU * float(k) / 26.0 + _vr.randf_range(-0.08, 0.08)
 		var d := Vector2.from_angle(a)
-		var q := at + d * r * _vr.randf_range(0.9, 1.02)
+		var q := at + d * r * _vr.randf_range(rim_lo, rim_lo + 0.12)
 		var facing := d.dot(view_dir) > 0.3
 		if facing:
 			_place_batch("rubble_a", q, _vr.randf_range(2.0, 3.0), -1.0, a, -0.1)
@@ -2538,22 +2562,26 @@ func _build_abyss(root: Node3D, at: Vector2, r: float) -> void:
 			_place_sunk("twist_spike", q, _vr.randf_range(1.0, 1.8), _vr.randf() * TAU)
 		else:
 			_place_batch(ROCKS_BIG[_vr.randi() % ROCKS_BIG.size()], q, _vr.randf_range(2.6, 4.2), -1.0, _vr.randf() * TAU, -0.4)
-	# 허공에 뜬 조각: 고대 구조물 파편 · 바위(가운데로 갈수록 낮게 — 빨려 드는 듯)
-	for k in 7:
-		var a2 := TAU * float(k) / 7.0 + 0.4
+	# 허공에 뜬 조각: 고대 구조물 파편 · 바위(가운데로 갈수록 낮게 — 빨려 드는 듯). 깊은 구덩이면 몇은 벼랑 속 깊이에도(층이 보이게)
+	var floaters := 11 if deep else 7
+	for k in floaters:
+		var a2 := TAU * float(k) / float(floaters) + 0.4
 		var rr := r * _vr.randf_range(0.3, 0.75)
 		var hy := _vr.randf_range(-1.5, 2.5) + rr * 0.15
+		if deep and k >= 7:
+			hy = _vr.randf_range(ABYSS_VORTEX_Y + 3.0, -4.0)
+			rr = r * _vr.randf_range(0.15, 0.45)
 		var n: Node3D = kit.instance("rt_shard" if k % 3 == 0 else ROCKS_BIG[k % ROCKS_BIG.size()])
 		n.position = Vector3(cos(a2) * rr, hy, sin(a2) * rr)
 		n.rotation = Vector3(_vr.randf_range(-0.8, 0.8), _vr.randf() * TAU, _vr.randf_range(-0.8, 0.8))
 		n.scale = Vector3.ONE * (_vr.randf_range(0.18, 0.28) if k % 3 == 0 else _vr.randf_range(0.5, 0.9))
 		root.add_child(n)
 		_spin.append([n, 1, _vr.randf() * TAU, hy])
-	# 끊어진 고대 다리: 전망 자리에서 구덩이 쪽으로 뻗다 끊긴 돌 수로 조각 둘(끝 조각은 구덩이로 기울어 떨어지는 중)
+	# 끊어진 고대 다리: 전망 자리 테두리에서 구덩이 쪽으로 뻗다 끊긴 돌 수로 조각 둘(끝 조각은 구덩이로 기울어 떨어지는 중)
 	var b_yaw := atan2(view_dir.x, view_dir.y) + PI * 0.5
-	_place_batch("conduit_frag", at + view_dir * (r - 1.2), 4.5, -1.0, b_yaw, -0.05)
+	_place_batch("conduit_frag", at + view_dir * (r + (1.0 if deep else -1.2)), 4.5, -1.0, b_yaw, -0.05)
 	var tip: Node3D = kit.instance("conduit_frag")
-	var tq := view_dir * (r - 4.2)
+	var tq := view_dir * (r - (2.6 if deep else 4.2))
 	tip.position = Vector3(tq.x, -0.7, tq.y)
 	tip.rotation = Vector3(0.0, b_yaw, 0.0)
 	tip.rotate_object_local(Vector3.RIGHT, 0.35)
@@ -2562,19 +2590,23 @@ func _build_abyss(root: Node3D, at: Vector2, r: float) -> void:
 	# 대심연의 검은 불(g1.3.78): 구덩이 바닥에서 솟는 빛을 먹는 불기둥 몇 + 가장자리 바위 틈에서 새는 뒤틀린 자줏빛 불
 	for k in 5:
 		var a3 := TAU * float(k) / 5.0 + 1.1 + _vr.randf_range(-0.3, 0.3)
-		var rr3 := r * _vr.randf_range(0.25, 0.62)
-		var pr3 := _vr.randf_range(0.8, 1.6)
-		root.add_child(_flame(Vector3(cos(a3) * rr3, -1.2, sin(a3) * rr3), pr3, pr3 * _vr.randf_range(4.0, 6.0), "abyss"))
+		var rr3 := r * (_vr.randf_range(0.1, 0.4) if deep else _vr.randf_range(0.25, 0.62))
+		var pr3 := _vr.randf_range(0.8, 1.6) * (0.85 if deep else 1.0)
+		var fy := ABYSS_VORTEX_Y + 0.2 if deep else -1.2
+		root.add_child(_flame(Vector3(cos(a3) * rr3, fy, sin(a3) * rr3), pr3, pr3 * _vr.randf_range(4.0, 6.0), "abyss"))
 	for k in 7:
 		var a4 := TAU * float(k) / 7.0 + 0.2 + _vr.randf_range(-0.15, 0.15)
-		var q4 := Vector2.from_angle(a4) * r * _vr.randf_range(0.82, 0.92)
+		var q4 := Vector2.from_angle(a4) * r * (_vr.randf_range(1.03, 1.1) if deep else _vr.randf_range(0.82, 0.92))
 		if q4.normalized().dot(view_dir) > 0.5:
 			continue   # 전망 자리(카메라 쪽)는 비움 — 다리 조각이 가리지 않게
 		root.add_child(_flame(Vector3(q4.x, -0.1, q4.y), _vr.randf_range(0.25, 0.45), _vr.randf_range(1.0, 1.8), "twist", "bonfire"))
-	_light(root, Vector3(0, -1.0, 0), TWIST, 2.4, r * 1.3, false)
-	var up := _motes(Vector3(0, 0.0, 0), r * 0.7, 40, TWIST)
-	up.initial_velocity_min = 0.4
-	up.initial_velocity_max = 0.9
+	if deep:
+		_light(root, Vector3(0, ABYSS_VORTEX_Y + 2.0, 0), TWIST, 2.4, r * 1.6, false)   # 소용돌이에서 올라와 벽을 비추는 자줏빛
+	else:
+		_light(root, Vector3(0, -1.0, 0), TWIST, 2.4, r * 1.3, false)
+	var up := _motes(Vector3(0, ABYSS_VORTEX_Y + 1.0 if deep else 0.0, 0), r * 0.7, 40, TWIST)
+	up.initial_velocity_min = 0.4 if not deep else 1.2
+	up.initial_velocity_max = 0.9 if not deep else 2.4
 	root.add_child(up)
 
 
@@ -2723,7 +2755,35 @@ const FOG_SEA_SHADER := preload("res://src/view/shaders/fog_sea.gdshader")
 const FOG_SEA := [Vector3(-3.0, 0.07, 0.6), Vector3(-9.0, 0.16, -0.45)]   ## (높이 m, 두께 1m당 짙기, 흐름)
 const FOG_SEA_GL := [0.45, 0.8]   ## 웹: 깊이 그림이 없어 판마다 고정 짙기
 
+## 대심연 구덩이 속 자줏빛 김(g1.3.94): 잿빛 안개 바다는 구덩이에서 비우고, 구덩이 안만 깊이에 따라 탁한 자주 김 두 장.
+const PIT_HAZE := []   ## (g1.3.94 시험: 깊은 김은 구덩이를 평평한 자주·검은 판으로 덮어 뺌 — 소용돌이가 깊이를 맡음)
+const PIT_HAZE_GL := []
+const PIT_HAZE_LIT := Color(0.12, 0.07, 0.11)
+const PIT_HAZE_DEEP := Color(0.03, 0.02, 0.035)
+
 func _build_fog_sea(noise_tex: Texture2D, size: Vector2) -> void:
+	var pit := _abyss_pit()
+	if pit.z > 0.0:
+		for li in PIT_HAZE.size():
+			var hz: Vector3 = PIT_HAZE[li]
+			var hm := ShaderMaterial.new()
+			hm.shader = FOG_SEA_SHADER
+			hm.render_priority = -2
+			hm.set_shader_parameter("noise_rg", noise_tex)
+			hm.set_shader_parameter("density", hz.y)
+			hm.set_shader_parameter("flow", hz.z)
+			hm.set_shader_parameter("fallback_alpha", PIT_HAZE_GL[li])
+			hm.set_shader_parameter("color_lit", PIT_HAZE_LIT)
+			hm.set_shader_parameter("color_deep", PIT_HAZE_DEEP)
+			hm.set_shader_parameter("hole", Vector4(pit.x, pit.y, pit.z, -1.0))
+			var hp := PlaneMesh.new()
+			hp.size = Vector2(pit.z, pit.z) * 2.6
+			var hmi := MeshInstance3D.new()
+			hmi.mesh = hp
+			hmi.material_override = hm
+			hmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			hmi.position = Vector3(pit.x, hz.x, pit.y)
+			add_child(hmi)
 	for li in FOG_SEA.size():
 		var layer: Vector3 = FOG_SEA[li]
 		var mat := ShaderMaterial.new()
@@ -2733,6 +2793,7 @@ func _build_fog_sea(noise_tex: Texture2D, size: Vector2) -> void:
 		mat.set_shader_parameter("density", layer.y)
 		mat.set_shader_parameter("flow", layer.z)
 		mat.set_shader_parameter("fallback_alpha", FOG_SEA_GL[li])
+		mat.set_shader_parameter("hole", Vector4(pit.x, pit.y, pit.z, 1.0))
 		var pm := PlaneMesh.new()
 		pm.size = size
 		var mi := MeshInstance3D.new()

@@ -13,6 +13,8 @@ uniform float max_alpha = 0.97;
 uniform float cloud = 0.55;         // 구름 잡음이 짙기를 흔드는 정도
 uniform float flow = 1.0;           // 흐름 빠르기·방향(판마다 다르게)
 uniform float fallback_alpha = 0.6;
+// 대심연 구덩이(g1.3.94): xz 가운데, z = 반지름(<0 = 없음), w = 1 구덩이 안을 비움(잿빛 안개 바다) / -1 구덩이 안만(자줏빛 김)
+uniform vec4 hole = vec4(0.0, 0.0, -1.0, 1.0);
 #if CURRENT_RENDERER != RENDERER_COMPATIBILITY
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 #endif
@@ -40,6 +42,10 @@ void fragment() {
 #else
 	a = fallback_alpha * k;
 #endif
+	if (hole.z > 0.0) {
+		float kh = smoothstep(hole.z * 0.85, hole.z * 1.15, distance(wpos.xz, hole.xy));
+		a *= hole.w > 0.0 ? kh : 1.0 - kh;
+	}
 	ALBEDO = mix(color_deep, color_lit, n);
 	ALPHA = clamp(a, 0.0, max_alpha);
 }

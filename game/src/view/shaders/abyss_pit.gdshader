@@ -3,7 +3,7 @@ shader_type spatial;
 // 가장자리 = 무너지는 흙빛 → 안쪽으로 갈수록 탁한 자줏빛(뒤틀린 룬 #9a5a86) 소용돌이 → 한가운데 칠흑.
 // 깊이감: 고리(층)마다 시간에 따라 안쪽으로 빨려 드는 띠 + 비스듬히 도는 잡음 결 + 가운데로 갈수록 빛이 빠짐.
 // 아트 규칙 0-4(뒤틀린 룬 = 탁한 자주), 0-5(해·하늘 없음). 적 공격색(#d8344c)은 쓰지 않는다.
-render_mode blend_mix, unshaded, cull_disabled, depth_draw_never, shadows_disabled;
+render_mode blend_mix, unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;   // g1.3.94: 구덩이 속 소용돌이 — 잿빛 거리 안개에 묻히지 않게
 
 uniform sampler2D noise_tex : hint_default_black, repeat_enable, filter_linear_mipmap;
 uniform vec4 rim_color : source_color = vec4(0.16, 0.12, 0.11, 1.0);

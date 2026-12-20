@@ -41,6 +41,9 @@ func test_relief_exists() -> void:
 	check(lo < -10.0, "낭떠러지가 있다(가장 낮은 곳 %.1fm)" % lo)
 	check(hi > 6.0, "솟은 절벽이 있다(가장 높은 곳 %.1fm)" % hi)
 	check(tr.height_at(Vector2(-40.0, -12.0)) < -5.0, "야영지 서쪽 담 밖은 낭떠러지(시안 b01 s202)")
+	# g1.3.94 대심연 구덩이(abyss_edge 표식, 반지름 18): 가운데는 깊고, 전망 자리(걷는 곳)는 평지
+	check(tr.height_at(Vector2(201.8, -149.5)) < -30.0, "대심연 구덩이 가운데가 깊다(%.1fm)" % tr.height_at(Vector2(201.8, -149.5)))
+	near(tr.height_at(Vector2(213.8, -135.5)), 0.0, 0.3, "대심연 전망 자리는 평지(옆 칸과 섞인 값 0.3m 안)")
 	mv.free()
 
 

@@ -16,6 +16,10 @@ const UP_MIN := 4.0
 const UP_MAX := 12.0
 const DOWN_MIN := 10.0
 const DOWN_MAX := 26.0
+const PIT_DEPTH := 46.0    ## 대심연 구덩이 바닥 깊이(m)
+const PIT_RING := 4.2      ## 구덩이 고리 층 너비(m) — 벼랑 + 턱
+const PIT_STEP := 9.0      ## 고리 층 하나가 꺼지는 높이(m)
+const FLOOR_Y := -PIT_DEPTH - 6.0   ## 지형 격자 밖 먼 바닥 판 높이
 const FOREST_K := 0.32     ## 숲은 높낮이를 낮게(언덕) — 나무가 서 있을 땅
 const LEDGE := 2.8         ## 층 절벽 한 층 높이(m)
 const CAM_DIR := Vector2(0.70710678, 0.70710678)   ## 땅에서 카메라 쪽(카메라 yaw 45 — 남동, +x+z)
@@ -34,7 +38,7 @@ var hgt := PackedFloat32Array()
 
 ## dist·src·style = MapView 거리장(칸 가운데 값). flat = 높낮이를 주지 않을 둥근 자리(Vector3 x,z = 가운데, z = 반지름).
 func compute(dist: PackedFloat32Array, src: PackedInt32Array, style: PackedByteArray, o: Vector2, gw: int, gh: int,
-		camp_code: int, forest_code: int, flat: Array[Vector3], reach: float) -> void:
+		camp_code: int, forest_code: int, flat: Array[Vector3], reach: float, pits: Array[Vector3] = []) -> void:
 	origin = o
 	w = gw
 	h = gh
@@ -93,6 +97,34 @@ func compute(dist: PackedFloat32Array, src: PackedInt32Array, style: PackedByteA
 			for f: Vector3 in flat:
 				keep = minf(keep, smoothstep(f.z, f.z + 6.0, p.distance_to(Vector2(f.x, f.y))))
 			hgt[i] *= keep
+	for f: Vector3 in pits:
+		_carve_pit(Vector2(f.x, f.y), f.z, dist)
+
+
+## 대심연 구덩이(g1.3.94, 시안 b03 「끝없이 내려가는 낭떠러지」 · 세계관 v0.7 「대륙이 지층째 무너진 대심연」):
+## 가운데 c 반지름 r(가장자리는 각도 잡음으로 ±12% 들쭉날쭉) 안을 층 절벽으로 PIT_DEPTH까지 판다.
+## 고리 층(PIT_RING m마다 PIT_STEP m 벼랑 + 턱)으로 내려간다 — 먼 쪽 벽이 카메라를 보고 서서 층진 벼랑이 보인다.
+func _carve_pit(c: Vector2, r: float, dist: PackedFloat32Array) -> void:
+	for y in h:
+		for x in w:
+			var p := _pos(x, y)
+			var dc := p.distance_to(c)
+			if dc > r * 1.2:
+				continue
+			var dir := (p - c) / maxf(dc, 0.001)
+			var rj := r * (0.88 + 0.24 * _fbm(dir * 2.3 + Vector2(7.1, 3.3)))
+			var inside := rj - dc
+			if inside <= 0.0:
+				continue
+			# 고리 층: PIT_RING m 들어갈 때마다 PIT_STEP m 꺼지는 벼랑(앞 40%) + 평평한 턱(뒤 60%) — 턱은 빛을 받아 밝은 띠,
+			# 벼랑 면은 어두운 띠가 번갈아 깊이가 읽힌다(층층이 무너져 내린 대륙). 바닥은 PIT_DEPTH.
+			var t := inside / PIT_RING
+			var k := floorf(t)
+			var depth := (k + smoothstep(0.0, 0.4, t - k)) * PIT_STEP
+			depth += (_fbm(p / 5.0 + Vector2(2.2, 8.8)) - 0.5) * 2.4 * smoothstep(0.0, 3.0, inside)
+			var i := y * w + x
+			depth *= smoothstep(2.0, 4.5, dist[i])   # 걷는 곳(전망 자리)과 그 옆 칸은 파지 않는다 — 발밑이 바로 벼랑이 되지 않게
+			hgt[i] = minf(hgt[i], -clampf(depth, 0.0, PIT_DEPTH))
 
 
 ## 칸마다 '걷는 곳에 둘러싸인 정도'(0 바깥 ~ 1 안쪽): 8방향으로 ENC_REACH m 안에 걷는 칸(dist 0)을 만나는 방향 수.
