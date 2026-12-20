@@ -138,13 +138,30 @@ def _roof_side(bm, rng, x0: float, x1: float, y_eave: float, z_eave: float, y_ri
 
 
 def _lantern(bm, at: Vector, iron: int, glow: int, s: float = 1.0) -> None:
-    """작은 쇠 등(네 기둥 + 위아래 판 + 빛나는 속)."""
-    _box(bm, at + Vector((0, 0, 0.17 * s)), (0.2 * s, 0.2 * s, 0.04 * s), I, iron)
-    _box(bm, at - Vector((0, 0, 0.13 * s)), (0.18 * s, 0.18 * s, 0.035 * s), I, iron)
-    for px in (-0.08, 0.08):
-        for py in (-0.08, 0.08):
-            _box(bm, at + Vector((px * s, py * s, 0.02 * s)), (0.025 * s, 0.025 * s, 0.3 * s), I, iron)
-    _box(bm, at + Vector((0, 0, 0.02 * s)), (0.12 * s, 0.12 * s, 0.2 * s), I, glow)
+    """룬 등불(g1.3.90, 시안 o01 「룬 등불 — 호박색 결정」): 여섯 모 쇠 등 — 아래로 좁아지는 받침 + 속 호박 결정 빛이 비치는
+    여섯 면 유리(빛나는 재질) + 모서리 쇠 기둥 + 벌어진 여섯 모 갓 + 꼭지 고리. 예전 네 기둥 상자 등(g1.2.0)은 멀리서
+    네모 판으로만 읽혔다. at = 유리 가운데, 크기 약 0.24 × 0.47m(s = 1)."""
+    before = set(bm.faces)
+
+    def hexp(prof: list, mat: int) -> None:
+        rings = R._lathe(bm, [(at.z + z * s, r * s) for z, r in prof], 6, 1, 1, mat)
+        for ring in rings:
+            for v in ring:
+                v.co.x += at.x
+                v.co.y += at.y
+
+    hexp([(-0.165, 0.07), (-0.145, 0.108), (-0.118, 0.108)], iron)               # 받침
+    hexp([(-0.118, 0.084), (0.112, 0.084)], glow)                                 # 유리(속 결정 빛)
+    for k in range(6):                                                            # 모서리 기둥
+        t = math.tau * k / 6
+        _box(bm, at + Vector((math.cos(t) * 0.088 * s, math.sin(t) * 0.088 * s, -0.003 * s)),
+             (0.022 * s, 0.022 * s, 0.235 * s), Matrix.Rotation(t, 4, "Z"), iron)
+    hexp([(0.11, 0.104), (0.13, 0.122), (0.146, 0.122), (0.232, 0.046), (0.248, 0.034)], iron)   # 갓
+    hexp([(0.248, 0.021), (0.29, 0.021), (0.3, 0.03)], iron)                      # 꼭지
+    _box(bm, at + Vector((0, 0, 0.33 * s)), (0.06 * s, 0.014 * s, 0.06 * s), I, iron)   # 고리
+    for f in bm.faces:
+        if f not in before:
+            f.smooth = False
 
 
 def _finish(name: str, bm, mats: list, uv: float = 0.7):

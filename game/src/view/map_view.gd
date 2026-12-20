@@ -2075,6 +2075,12 @@ func _prop_light(model: String, pr: Dictionary, at: Vector2, yaw: float) -> void
 		for lx: float in [1.3, -3.4]:
 			var q := rl * Vector3(lx, 0, 2.8)
 			_pools.append(Vector4(at.x + q.x, at.y + q.z, 2.3, 0.75))
+		# g1.3.90 창빛이 땅에 번짐(시안 b02): 앞 창 둘(x 2.5 · -2.1) + 동쪽 박공 창 — 불빛 수를 쓰지 않는 그린 웅덩이.
+		# 창 밑엔 진짜 불빛이 없으니 고급 그리기의 웅덩이 낮춤(POOL_FP)을 되돌려 같은 세기로
+		var wg := 0.5 / POOL_FP if Graphics.is_forward_plus() else 0.5
+		for wq: Vector3 in [Vector3(2.5, 1.5, 3.2), Vector3(-2.12, 1.5, 3.2), Vector3(5.5, 1.4, 0.92)]:
+			var q6 := rl * Vector3(wq.x, 0, wq.z)
+			_pools.append(Vector4(at.x + q6.x, at.y + q6.z, wq.y, wg))
 		_light(root, Vector3(1.3, 1.95, 3.0), Color(1.0, 0.6, 0.3), 0.8, 6.0, true)
 		root.add_child(_smoke(Vector3(4.92, 5.3, -1.0), 0.3, 5))
 	elif model == "archive_hut":

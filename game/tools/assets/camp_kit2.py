@@ -454,7 +454,7 @@ def _chimney(bm, rng, x: float, y: float, z0: float, z1: float, w: float, mat: i
 
 
 def make_lodge(seed: int):
-    """숙소 2판: 발자국·문·창·집 안은 1판(camp_kit.make_lodge)과 같다(build_maps hollow·ENTERABLE).
+    """숙소 2판: 발자국·문·집 안은 1판(camp_kit.make_lodge)과 같다(build_maps hollow·ENTERABLE). 창은 g1.3.90에 둘 더(앞 서쪽·동쪽 박공).
     바뀐 것: 아랫벽 한 모퉁이에 고대 석재 덩어리, 겹친 널 지붕(판돌·합금 판으로 기운 곳), 용마루 덮개, 동쪽 박공 밖 돌 굴뚝,
     처마 등 둘, 처마 밑 말린 풀 다발, 옆벽에 기댄 장작."""
     rng = random.Random(seed)
@@ -484,7 +484,15 @@ def make_lodge(seed: int):
     for x in (x0, x1):
         C._beam(bm, (x, y0 - 0.3, H1 - 0.05), (x, y1 + 0.3, H1 - 0.05), 0.2, 0.22, 1)
     C._beam(bm, (-1.1, y0 - 0.02, 2.05), (1.1, y0 - 0.02, 2.05), 0.16, 0.16, 1)
-    C._planks(bm, rng, Vector((x0, y0 - 0.02)), Vector((-1.12, y0 - 0.02)), H0 - 0.05, H1 - 0.12, 2, missing=0.05)
+    # g1.3.90 창 하나 더(문 서쪽, x -2.6 ~ -1.65 — 시안 b02 「불 켜진 창이 늘어선 광장」): 처마 밑 말린 풀 다발이 창빛 앞에 그림자로 선다
+    C._planks(bm, rng, Vector((x0, y0 - 0.02)), Vector((-2.6, y0 - 0.02)), H0 - 0.05, H1 - 0.12, 2, missing=0.05)
+    C._planks(bm, rng, Vector((-1.65, y0 - 0.02)), Vector((-1.12, y0 - 0.02)), H0 - 0.05, H1 - 0.12, 2)
+    C._planks(bm, rng, Vector((-2.6, y0 - 0.02)), Vector((-1.65, y0 - 0.02)), H0 - 0.05, H0 + 0.25, 2)
+    C._planks(bm, rng, Vector((-2.6, y0 - 0.02)), Vector((-1.65, y0 - 0.02)), H1 - 0.42, H1 - 0.12, 2)
+    C._box(bm, (-2.125, y0 + 0.25, (H0 + 0.25 + H1 - 0.42) / 2), (0.93, 0.04, H1 - 0.42 - H0 - 0.25), I, 5)
+    C._beam(bm, (-2.6, y0 - 0.07, (H0 + H1) / 2 + 0.05), (-1.65, y0 - 0.07, (H0 + H1) / 2 + 0.05), 0.05, 0.05, 1)
+    C._beam(bm, (-2.125, y0 - 0.07, H0 + 0.25), (-2.125, y0 - 0.07, H1 - 0.42), 0.05, 0.05, 1)
+    C._box(bm, (-2.125, y0 - 0.12, H0 + 0.22), (1.1, 0.16, 0.06), I, 1)   # 창턱
     C._planks(bm, rng, Vector((1.12, y0 - 0.02)), Vector((2.0, y0 - 0.02)), H0 - 0.05, H1 - 0.12, 2)
     C._planks(bm, rng, Vector((3.0, y0 - 0.02)), Vector((x1, y0 - 0.02)), H0 - 0.05, H1 - 0.12, 2)
     C._planks(bm, rng, Vector((2.0, y0 - 0.02)), Vector((3.0, y0 - 0.02)), H0 - 0.05, H0 + 0.2, 2)
@@ -495,7 +503,19 @@ def make_lodge(seed: int):
     C._beam(bm, (2.5, y0 - 0.07, H0 + 0.2), (2.5, y0 - 0.07, H1 - 0.45), 0.05, 0.05, 1)
     C._planks(bm, rng, Vector((x1, y1 + 0.02)), Vector((x0, y1 + 0.02)), H0 + 0.1, H1 - 0.12, 2, missing=0.08)
     for xs, ys, xe, ye in ((x0 - 0.02, y1, x0 - 0.02, y0), (x1 + 0.02, y0, x1 + 0.02, y1)):
-        C._planks(bm, rng, Vector((xs, ys)), Vector((xe, ye)), H0 - 0.05, H1 - 0.12, 2, missing=0.06)
+        if xs > 0:
+            # g1.3.90 동쪽 박공 벽 창(y -1.35 ~ -0.5): 카메라(남동쪽 위)에서 보이는 면 — 굴뚝 앞
+            wy0, wy1 = -1.35, -0.5
+            C._planks(bm, rng, Vector((xs, ys)), Vector((xs, wy0)), H0 - 0.05, H1 - 0.12, 2, missing=0.06)
+            C._planks(bm, rng, Vector((xs, wy1)), Vector((xs, ye)), H0 - 0.05, H1 - 0.12, 2, missing=0.06)
+            C._planks(bm, rng, Vector((xs, wy0)), Vector((xs, wy1)), H0 - 0.05, H0 + 0.25, 2)
+            C._planks(bm, rng, Vector((xs, wy0)), Vector((xs, wy1)), H1 - 0.42, H1 - 0.12, 2)
+            C._box(bm, (x1 - 0.25, (wy0 + wy1) / 2, (H0 + 0.25 + H1 - 0.42) / 2), (0.04, wy1 - wy0 - 0.02, H1 - 0.42 - H0 - 0.25), I, 5)
+            C._beam(bm, (x1 + 0.07, wy0, (H0 + H1) / 2 + 0.05), (x1 + 0.07, wy1, (H0 + H1) / 2 + 0.05), 0.05, 0.05, 1)
+            C._beam(bm, (x1 + 0.07, (wy0 + wy1) / 2, H0 + 0.25), (x1 + 0.07, (wy0 + wy1) / 2, H1 - 0.42), 0.05, 0.05, 1)
+            C._box(bm, (x1 + 0.12, (wy0 + wy1) / 2, H0 + 0.22), (0.16, wy1 - wy0 + 0.15, 0.06), I, 1)
+        else:
+            C._planks(bm, rng, Vector((xs, ys)), Vector((xe, ye)), H0 - 0.05, H1 - 0.12, 2, missing=0.06)
         C._planks(bm, rng, Vector((xs, ys)), Vector((xe, ye)), H1 + 0.08,
                   lambda t: H1 + 0.08 + (HR - 0.15 - H1 - 0.08) * (1 - abs(2 * t - 1)), 2)
     # 겹친 널 지붕(판돌로 기운 곳 8%) + 합금 판 덧댐 둘 + 가죽 덧댐 하나 + 용마루 덮개

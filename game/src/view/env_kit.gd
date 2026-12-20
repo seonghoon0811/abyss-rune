@@ -12,6 +12,8 @@ const TRI_OCC_SHADER: Shader = preload("res://src/view/shaders/env_occ_tri.gdsha
 const UV_SHADER: Shader = preload("res://src/view/shaders/env_uv.gdshader")              ## 사진 질감 모델(채도 조절)
 const UV_OCC_SHADER: Shader = preload("res://src/view/shaders/env_occ_uv.gdshader")      ## 나무·큰 바위(가림 처리)
 const FLAT_OCC_SHADER: Shader = preload("res://src/view/shaders/env_occ_flat.gdshader")  ## 무늬 없는 색 재질(가림 처리, g1.3.12)
+const WINDOW_SHADER: Shader = preload("res://src/view/shaders/window_glow.gdshader")      ## 불 켜진 창·등불 유리(g1.3.90)
+const WINDOW_OCC_SHADER: Shader = preload("res://src/view/shaders/window_glow_occ.gdshader")   ## 같은 것의 가림 처리 사본
 const TEX := "res://assets/textures/"
 const NOISE_TEX: Texture2D = preload("res://assets/fx/trail_noise.png")   ## 자연 발광 셰이더 잡음(g1.3.59)
 
@@ -56,7 +58,9 @@ const MATS := {
 	"forge_coal": {"color": Color(0.3, 0.08, 0.02), "emit": Color(0.95, 0.3, 0.06), "energy": 1.5},
 	"ember_bed": {"color": Color(0.12, 0.04, 0.02), "emit": Color(0.9, 0.24, 0.05), "energy": 0.9},
 	"rune_faint": {"color": Color(0.16, 0.09, 0.05), "emit": Color(1.0, 0.5, 0.16), "energy": 0.85},
-	"window_glow": {"color": Color(0.22, 0.12, 0.05), "emit": Color(1.0, 0.52, 0.2), "energy": 0.75},   # g1.3.3: 하얗게 뜨던 창 → 안쪽 불빛처럼 낮게
+	# g1.3.3: 하얗게 뜨던 창 → 안쪽 불빛처럼 낮게(단색 0.75). g1.3.90: 단색은 가까이서 주황 판지·멀리서 어두운 점 → 방 안 불빛 셰이더
+	# (아래 노란 불가·위 붉은 그늘·창마다 다른 밝기와 깜박임, 시안 b02·o01). 등불 유리도 같은 재질
+	"window_glow": {"shader": "window_glow", "energy": 1.5},
 	# 묘역 던전(tools/assets/crypt_kit.py, g1.3.2): 밀랍 초 + 촛불 끝(#ffcf7a)
 	"banner_cloth": {"alb": 75, "tex": "canvas", "uv": 0.9, "tint": Color(0.3, 0.3, 0.36), "sat": 0.35},   # 옛 왕국 깃발(g1.3.6)
 	# 재로 굳은 시체(tools/assets/ash_kit.py, g1.3.39): 땅보다 희끗한 잿빛 — 어둠 속에서도 사람 모양이 읽히게
@@ -458,7 +462,11 @@ func occ_variant(mat: Material) -> Material:
 	if _occ_mats.has(id):
 		return _occ_mats[id]
 	var out: Material = mat
-	if mat is ShaderMaterial and (mat as ShaderMaterial).shader in [TRI_SHADER, UV_SHADER]:
+	if mat is ShaderMaterial and (mat as ShaderMaterial).shader == WINDOW_SHADER:
+		var wm := (mat as ShaderMaterial).duplicate() as ShaderMaterial   # g1.3.90: 건물 앞에 서면 창도 벽과 함께 뚫린다
+		wm.shader = WINDOW_OCC_SHADER
+		out = wm
+	elif mat is ShaderMaterial and (mat as ShaderMaterial).shader in [TRI_SHADER, UV_SHADER]:
 		var sm := (mat as ShaderMaterial).duplicate() as ShaderMaterial
 		sm.shader = TRI_OCC_SHADER if sm.shader == TRI_SHADER else UV_OCC_SHADER
 		out = sm
