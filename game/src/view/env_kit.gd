@@ -49,7 +49,7 @@ const MATS := {
 	"roof_plank": {"alb": 105, "uvtex": "plank", "tint": Color(0.82, 0.72, 0.64), "sat": 0.6},
 	"roof_wood": {"alb": 88, "uvtex": "rough_wood", "tint": Color(0.55, 0.48, 0.42), "sat": 0.6},
 	"roof_hide": {"alb": 90, "tex": "canvas", "uv": 1.1, "tint": Color(0.55, 0.38, 0.27), "sat": 0.7},
-	"water": {"color": Color(0.12, 0.13, 0.14), "rough": 0.12, "dark_ok": true},
+	"water": {"shader": "water_still", "energy": 1.0, "dark_ok": true},   # g1.3.91: 검은 거울 + 잔물결 + 물방울 고리(셰이더)
 	"flag_stone": {"alb": 112, "tex": "stone_road", "uv": 0.22, "tint": Color(0.5, 0.49, 0.47), "sat": 0.3, "grime": 0.0},
 	"grass_dry": {"color": Color(0.55, 0.52, 0.4)},
 	"grass_dead": {"color": Color(0.46, 0.43, 0.37)},

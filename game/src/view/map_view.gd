@@ -31,6 +31,7 @@ const LANTERN_AT := Vector3(0.64, 1.9, 0.0)              ## 룬 등불 모델 �
 ## 땅에 붙은 낮은 것: 그림자를 그려도 거의 안 보여서 그림자 그리기에서 뺀다(그림자 비용 약 10%).
 var npcs: Array[CharacterModel] = []   ## 야영지 사람들(tick_npcs가 거리로 켜고 끔)
 var _npc_on: Array[bool] = []      ## 보여도 되는 사람인가(거점 해방 뒤에 오는 사람은 처음엔 false, g1.3.70)
+var animals: Array[CampAnimal] = []   ## 야영지 짐승(g1.3.91, 지도 데이터 props m="animal") — 사람처럼 가까이만 움직임
 var _npc_after: Array[String] = []  ## 이 구역(거점)을 되찾은 뒤에 오는 사람이면 그 구역 id
 var _hold_props: Array[Array] = []  ## [노드, 구역 id] — 거점을 되찾으면 사라지는 것(약탈단 깃발)
 var _npc_routine: Array[PackedStringArray] = []   ## 사람마다 돌려 가며 하는 동작(첫째가 바탕, g1.3.40)
@@ -1635,6 +1636,9 @@ func _build_props() -> void:
 		if model == "npc":
 			_npc(pr)
 			continue
+		if model == "animal":
+			_animal(pr)
+			continue
 		var at := Vector2(float(pr["at"][0]), float(pr["at"][1]))
 		var yaw := deg_to_rad(float(pr.get("yaw", 45.0)))
 		var w := float(pr.get("w", -1.0))
@@ -1691,6 +1695,16 @@ const NPC_CLOTH := {
 	"npc_coat_m": [0.6, 0.6, 0.58], "npc_coat_f": [0.66, 0.6, 0.55], "npc_dig": [0.55, 0.56, 0.6],
 	"npc_smith": [0.62, 0.58, 0.54], "npc_merchant": [0.3, 0.28, 0.31], "npc_elder": [0.62, 0.62, 0.64],
 }
+
+
+## 야영지 짐승(g1.3.91): kind(mule·crow), at, yaw(앞 = 원본 +z), y(통 위 등 앉은 높이, 없으면 땅).
+func _animal(pr: Dictionary) -> void:
+	var an := CampAnimal.new()
+	add_child(an)
+	an.setup(str(pr.get("kind", "crow")), animals.size() * 7919 + 13)
+	var at := Vector2(float(pr["at"][0]), float(pr["at"][1]))
+	an.place(Vector3(at.x, float(pr.get("y", 0.0)), at.y), deg_to_rad(float(pr.get("yaw", 0.0))))
+	animals.append(an)
 
 
 ## 야영지 사람(g1.3.3, 지도 데이터 props m="npc"): 주인공과 같은 뼈대의 몸 + 할 일 동작(반복) + 손에 든 것.
@@ -1839,6 +1853,14 @@ func tick_npcs(focus: Vector3) -> void:
 		if a.loop_mode == Animation.LOOP_NONE:
 			hold = a.length - 0.5   # 한 번짜리 동작은 끝나기 조금 전에 바탕으로
 		_npc_next[i] = now + hold
+	var adt := minf(get_process_delta_time(), 0.05)   # 까마귀가 날아가는 거리는 실제 프레임 시간으로
+	for an: CampAnimal in animals:
+		var near_a := an.position.distance_squared_to(focus) < 36.0 * 36.0
+		if an.visible != near_a:
+			an.visible = near_a
+			an.anim.active = near_a
+		if near_a:
+			an.tick(adt, focus)
 	for fs: Array in _fire_shadows:
 		var l: OmniLight3D = fs[1]
 		(fs[0] as Node3D).visible = npcs[int(fs[2])].visible and not l.shadow_enabled
