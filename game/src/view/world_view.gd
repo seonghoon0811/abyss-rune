@@ -12,6 +12,8 @@ var player_view: ActorView
 var _target_marker: MeshInstance3D
 var _env: Environment
 var _sky_light: DirectionalLight3D
+var _vignette: ShaderMaterial
+var _zone_k := -1.0   ## g1.3.92 야영지 빛 구역 섞기(0 = 들판 잿빛 황혼, 1 = 야영지 빛의 원). -1 = 다음 그림에 바로 맞춤
 var _built_map := ""
 var graphics := Graphics.new()
 var _lights: Array[OmniLight3D] = []   ## 지도 불빛(등불 제외)
@@ -270,6 +272,7 @@ func render(alpha: float) -> void:
 		map_view.tick_props(1.0 / 60.0)
 	# 가림 처리 기준점(가슴 높이): 벽·건물·나무 셰이더가 이 둘레를 디더로 옅게 한다(occlude.gdshaderinc)
 	RenderingServer.global_shader_parameter_set(&"player_pos", player_view.position + Vector3(0, 1.0, 0))
+	_zone_light()
 	_time += 1.0 / 60.0
 	for l in _flicker:
 		if l.visible:
@@ -445,8 +448,8 @@ func _rebuild_map() -> void:
 	# g1.3.83: 시안 대조(그래픽-컨셉-대조표-v1) — 단단한 달그림자는 '달밤'으로 읽혀 흐리고 옅게, 대신 잿빛 공기(볼륨 안개)가 깊이를 준다.
 	var fp := Graphics.is_forward_plus()
 	_env.ambient_light_energy = (AMBIENT_FIELD if fp else AMBIENT_FIELD_GL) if not dungeon else (AMBIENT_DUNGEON if fp else AMBIENT_DUNGEON_GL)
-	_env.fog_light_color = Color(0.03, 0.03, 0.04) if not dungeon else Color(0.015, 0.015, 0.02)
-	_env.fog_density = 0.01 if not dungeon else 0.012
+	_env.fog_light_color = FOG_FIELD if not dungeon else Color(0.015, 0.015, 0.02)
+	_env.fog_density = FOG_FIELD_DENSITY if not dungeon else 0.012
 	if not dungeon and not fp:
 		# g1.3.83 웹(가벼운 그리기)엔 볼륨 안개가 없다 → 거리 안개를 잿빛으로 조금 짙게 해서 같은 '잿빛 공기'를 흉내 낸다(g83c 캡처)
 		_env.fog_light_color = FOG_GL_FIELD
@@ -478,6 +481,27 @@ func _rebuild_map() -> void:
 	_lantern.light_energy = 2.4 * Graphics.light_gain() * LANTERN_DUNGEON_K if dungeon else \
 		1.6 * Graphics.light_gain() * (LANTERN_FP_GAIN if fp else LANTERN_GL_GAIN)
 	_lantern.omni_range = LANTERN_RANGE if dungeon else LANTERN_FIELD_RANGE
+	if _vignette:
+		_vignette.set_shader_parameter("strength", VIGNETTE_DUNGEON if dungeon else VIGNETTE_FIELD)
+	_zone_k = -1.0
+	_zone_light()
+
+
+## g1.3.92 야영지 빛 구역(map_view.camp_light_weight): 들판(잿빛 황혼) ↔ 야영지(어둠 속 빛의 원) 하늘빛·바탕빛·가장자리 어둠을
+## 주인공 자리로 섞는다 — 담 밖으로 나가 14m 사이에 서서히 바뀐다(디아블로4 마을·지역 조명처럼). 지하는 건드리지 않는다.
+func _zone_light() -> void:
+	if map_view == null or world.map.kind == "dungeon":
+		return
+	var want := map_view.camp_light_weight(Vector2(player_view.position.x, player_view.position.z))
+	var k := want if _zone_k < 0.0 else move_toward(_zone_k, want, 1.5 / 60.0)
+	if absf(k - _zone_k) < 0.0005:
+		return
+	_zone_k = k
+	var fp := Graphics.is_forward_plus()
+	_sky_light.light_energy = lerpf(MOON_FIELD if fp else MOON_FIELD_GL, MOON_CAMP if fp else MOON_CAMP_GL, k)
+	_env.ambient_light_energy = lerpf(AMBIENT_FIELD if fp else AMBIENT_FIELD_GL, AMBIENT_CAMP if fp else AMBIENT_CAMP_GL, k)
+	if _vignette:
+		_vignette.set_shader_parameter("strength", lerpf(VIGNETTE_FIELD, VIGNETTE_CAMP, k))
 
 
 ## g1.3.81 빛 구조(원인 기준서 4장): 바탕빛 거의 0 · 화면 왼쪽에서 비스듬히 드는 약한 잿빛 달빛(해·파란 하늘 없음 — 아트 규칙 0-5) ·
@@ -486,14 +510,30 @@ func _rebuild_map() -> void:
 ## 국소 대비 2.4 → 5.0. 웹(가벼운 그리기)은 그림자·간접광이 없어 바탕빛을 조금 더 두고, 불빛은 범위 대신 세기만 키운다(_GL).
 ## 지하는 성격별 공기 색(광산 흙먼지·공방 청록·균열 자주)을 바탕빛이 실어 나르므로 예전 0.5의 절반(바탕색이 약 2배 밝아져 어두운 곳 밝기는 비슷)
 ## — 들판처럼 거의 끄면 공기 색이 사라지고 내 등불만 남는다(지하 캡처로 확인).
-const AMBIENT_FIELD := 0.04
-const AMBIENT_FIELD_GL := 0.08
+## g1.3.92 「지상 잿빛 황혼」(성훈 님 12-20 19:23 「배경 컨셉과 아직 너무 부족」, 시안 a01·a05·a08, 아트 규칙 0-6·4-2):
+## 83이 야영지의 「어둠 속 빛의 원」(바이블 3-1)을 지상 전체에 깔아 들판이 L* 11~19·검정 13~36%였다(시안 들판 L* 22~36, 검정 0~9%).
+## 남은 하늘빛을 흐린 잿빛 황혼으로 되돌림 — 달 0.24 → 0.6, 바탕빛 0.04 → 0.14, 거리 안개는 검정 대신 잿빛(먼 곳이 옅어짐),
+## 화면 가장자리 어둠은 들판만 0.68 → 0.3(옆 가장자리가 66% 어두워져 빛 밖 밝기가 하한 45% 아래였다). 지하·작은 심연은 그대로.
+## 후보 6개를 같은 다섯 자리에서 찍어 고름(tests/_exp.gd, /tmp/e92): 들판 L* 15 → 23~26, 빛 밖 39~62% → 57~76%, 검정 0%.
+const AMBIENT_FIELD := 0.14
+const AMBIENT_FIELD_GL := 0.14   ## g1.3.92: 0.08 → 0.14(웹 캡처 L* 11 → 25, 고급 그리기와 같은 자리 ±1)
 const AMBIENT_DUNGEON := 0.15     ## g1.3.83: 0.25 → 0.15 — 방 전체가 고르게 떠 시안 b03(어둠 속 횃불 웅덩이, L* 중앙 6.5)보다 훨씬 밝았다(지하 입구 L* 27)
 const AMBIENT_DUNGEON_GL := 0.2
 const LANTERN_RANGE := 12.0
-const MOON_FIELD := 0.24     ## g1.3.83: 0.3 → 0.24 — 잿빛 공기(볼륨 안개)가 하늘빛을 받아 밝기를 보탠다(0.2는 야영지 밖 들판 L* 13~15로 시안 15~24 아래)
-const MOON_FIELD_GL := 0.14  ## 웹(가벼운 그리기): 그림자가 흐려지지 않고 볼륨 안개도 없어 같은 세기면 바닥이 베이지 모래로 뜬다(g83 L* 23~29) → 0.14(g83c 15~22)
-const FOG_GL_FIELD := Color(0.07, 0.07, 0.078)
+const MOON_FIELD := 0.6      ## g1.3.92: 0.24 → 0.6 — 흐린 잿빛 황혼(시안 a01·a05). 83의 0.24는 밤 시안(b01·b02)에 맞춘 값이었다
+const MOON_FIELD_GL := 0.35  ## 웹(가벼운 그리기): 그림자가 흐려지지 않고 볼륨 안개도 없어 같은 세기면 바닥이 더 밝다 → 고급 그리기 0.6의 약 0.6배(g1.3.92, 0.14 → 0.35)
+const FOG_GL_FIELD := Color(0.16, 0.16, 0.165)   ## g1.3.92: 웹도 같은 잿빛 거리 안개(0.07 → 0.16, 짙기 0.02 — 볼륨 안개 대신)
+const FOG_FIELD := Color(0.16, 0.16, 0.165)   ## g1.3.92: 들판 거리 안개 = 잿빛(예전 0.03 검정 — 먼 곳이 어두워졌다). 시안은 먼 곳이 옅어진다
+const FOG_FIELD_DENSITY := 0.016
+const VIGNETTE_FIELD := 0.3     ## g1.3.92 화면 가장자리 어둠 세기(지상)
+const VIGNETTE_DUNGEON := 0.68  ## 지하·작은 심연(시안 b03 — 어둠 속 횃불 웅덩이)은 그대로
+## 야영지 빛 구역(_zone_light): 담 안은 시안 b01 s202(L* 24)·바이블 3-1 「어둠 속 빛의 원」 — 83~91 값 그대로(캡처 L* 23, 빛 밖 69%로
+## 시안·아트 규칙 0-6 안이었다 — 들판과 같이 밝히면 L* 33으로 불빛 원이 묻혔다). 가장자리 어둠만 0.68 → 0.5(화면 네 귀가 검정).
+const MOON_CAMP := 0.24
+const MOON_CAMP_GL := 0.14
+const AMBIENT_CAMP := 0.04
+const AMBIENT_CAMP_GL := 0.08
+const VIGNETTE_CAMP := 0.5
 const MOON_SHADOW_OPACITY := 0.6   ## g1.3.83: 흐린 하늘빛 = 흐릿하고 옅은 그림자(시안 b01·p05엔 달그림자 같은 단단한 그림자가 없다)
 const MOON_SHADOW_BLUR := 2.5
 const SKY_FOG_FIELD := 1.0   ## g1.3.83: 들판 하늘빛이 볼륨 안개를 비추는 세기(0.15 → 1.0) — 시안 b01·b01_s101의 잿빛 공기
@@ -614,6 +654,7 @@ func _build_vignette() -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://src/view/shaders/vignette.gdshader")
 	rect.material = mat
+	_vignette = mat
 	layer.add_child(rect)
 	add_child(layer)
 

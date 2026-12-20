@@ -1339,6 +1339,26 @@ func _ruin_run(b: MapShape, h: float, thick: float, rampart: bool) -> void:
 					-1.0, yaw + _vr.randf_range(-0.4, 0.4), -0.05)
 
 
+## g1.3.92 야영지 빛 구역: 지상은 흐린 잿빛 황혼(아트 규칙 0-6)이지만 야영지는 「어둠 속 빛의 원」(바이블 3-1, 시안 b01 s202 L* 24) —
+## 주인공이 담 안 마당(camp_yard) 둘레 상자에 있으면 1, 상자 밖으로 CAMP_LIGHT_FADE m 멀어지면 0. world_view가 하늘빛·바탕빛·가장자리 어둠을 섞는다.
+const CAMP_LIGHT_FADE := 14.0
+var _camp_box := Rect2()
+var _camp_box_done := false
+
+func camp_light_weight(p: Vector2) -> float:
+	if not _camp_box_done:
+		_camp_box_done = true
+		for a in map.areas:
+			if a.id == "camp_yard" and a.pts.size() >= 3:
+				_camp_box = Rect2(a.pts[0], Vector2.ZERO)
+				for q in a.pts:
+					_camp_box = _camp_box.expand(q)
+	if _camp_box.size == Vector2.ZERO:
+		return 0.0
+	var c := p.clamp(_camp_box.position, _camp_box.end)
+	return 1.0 - smoothstep(0.0, CAMP_LIGHT_FADE, p.distance_to(c))
+
+
 ## 야영지 광장 가운데(걷는 곳 camp_plaza 원). 없으면 INF.
 func _camp_center() -> Vector2:
 	for a in map.areas:
@@ -2536,10 +2556,18 @@ func _build_camp(root: Node3D, yaw: float) -> void:
 ## 담 밖 남·동과 들판 가장자리가 달빛 받은 맨땅으로 보였다 → 걷는 곳 바깥 전부에 깐다. 짙기는 거리장(_dist, 2m 칸)을
 ## 그대로 작은 그림(R)으로 굽고 — 걷는 곳 가장자리에서 2m 밖부터 짙어져 7m에서 가득 —, 높이가 다른 판 두 장이 흐르는 무늬로 그린다.
 ## 주인공 둘레는 걷어 낸다(dark_mist.gdshader). 깊이 텍스처를 안 써서 웹(가벼운 그리기)에서도 같다.
+## g1.3.92 「지상 잿빛 황혼」(성훈 님 12-20 「배경 컨셉과 아직 너무 부족」, 시안 a01·a05·a08, 아트 규칙 0-6·4-2):
+## 83은 야영지의 「어둠 속 빛의 원」을 지상 전체에 깔아 들판이 검은 흙바닥(L* 11~19, 검정 13~36%)이 됐다.
+## 시안 들판은 흐린 잿빛 황혼(L* 22~36) — 먼 곳이 잿빛 안개로 옅어지고, 땅 위에 안개가 낮게 깔린다.
+## → 들판 안개는 잿빛(MIST_COLOR)으로, 걷는 곳에도 옅게(MIST_FLOOR) 흐르게. 야영지 둘레(꾸밈 방식 camp)만 어두운 안개(MIST_CAMP_COLOR).
 const EYES_MAX := 26
 const MIST_NEAR := 2.0    ## 걷는 곳에서 이 거리(m)부터 안개가 서기 시작
-const MIST_FULL := 7.0    ## 이 거리에서 가득
-const MIST_LAYERS := [Vector3(0.35, 0.78, 1.0), Vector3(1.15, 0.5, -0.7)]   ## (높이 m, 짙기, 흐름 빠르기·방향)
+const MIST_FULL := 9.0    ## 이 거리에서 가득(g1.3.92: 7 → 9 — 걷는 곳 둘레 땅·나무가 안개 속 모양으로 보이게)
+const MIST_FLOOR := 0.16  ## 들판 걷는 곳 위 옅은 땅안개(야영지 안은 0)
+const MIST_LAYERS := [Vector3(0.35, 0.5, 1.0), Vector3(1.15, 0.32, -0.7)]   ## (높이 m, 짙기, 흐름 빠르기·방향) — g1.3.92: 0.78·0.5 → 0.5·0.32
+const MIST_COLOR := Color(0.3, 0.3, 0.3)          ## 들판 잿빛 안개(sRGB)
+const MIST_CAMP_COLOR := Color(0.012, 0.013, 0.016)   ## 야영지 둘레 어둠(바이블 3-1, 83 그대로)
+const MIST_CAMP_DENSITY := 1.56   ## 야영지 둘레 짙기 배율(83의 0.78·0.5를 지킴)
 
 ## 룬 이끼 숲 안개(g1.3.85, 시안 a02 — 빛나는 이끼 위에 청록 김이 낮게 깔림): 발광 이끼 바닥(look "glowmoss") 하나마다
 ## 낮고 납작한 안개 덩이 하나. 볼륨 안개가 있는 고급 그리기에서만(웹은 볼륨 안개가 없어 안 보인다 — 땅 빛·웅덩이로 대신).
@@ -2572,11 +2600,15 @@ func _build_dark() -> void:
 	if map.kind != "field" or not darkness:
 		return
 	var noise_tex := load("res://assets/textures/noise_rg.png") as Texture2D
-	var img := Image.create(_dist_w, _dist_h, false, Image.FORMAT_L8)
+	var img := Image.create(_dist_w, _dist_h, false, Image.FORMAT_RG8)   # R = 짙기, G = 야영지 둘레
+	var camp_code := STYLES.find("camp")
 	for y in _dist_h:
 		for x in _dist_w:
-			var d := minf(_dist[y * _dist_w + x], 99.0) - DIST_CELL * 0.5
-			img.set_pixel(x, y, Color(smoothstep(MIST_NEAR, MIST_FULL, d), 0, 0))
+			var i := y * _dist_w + x
+			var d := minf(_dist[i], 99.0) - DIST_CELL * 0.5
+			var camp := 1.0 if _style[i] == camp_code else 0.0
+			var m := smoothstep(MIST_NEAR, MIST_FULL, d)
+			img.set_pixel(x, y, Color(maxf(m, MIST_FLOOR * (1.0 - camp)), camp, 0))
 	var mask := ImageTexture.create_from_image(img)
 	var size := Vector2(_dist_w, _dist_h) * DIST_CELL
 	for layer: Vector3 in MIST_LAYERS:
@@ -2588,6 +2620,9 @@ func _build_dark() -> void:
 		mist.set_shader_parameter("mask_rect", Vector4(_dist_origin.x, _dist_origin.y, size.x, size.y))
 		mist.set_shader_parameter("density", layer.y)
 		mist.set_shader_parameter("flow", layer.z)
+		mist.set_shader_parameter("color", MIST_COLOR)
+		mist.set_shader_parameter("camp_color", MIST_CAMP_COLOR)
+		mist.set_shader_parameter("camp_density", MIST_CAMP_DENSITY)
 		var pm := PlaneMesh.new()
 		pm.size = size
 		var mi := MeshInstance3D.new()
