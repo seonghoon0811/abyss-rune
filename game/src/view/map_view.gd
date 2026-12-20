@@ -48,6 +48,7 @@ var _npc_more: Array[Dictionary] = []              ## 구역 id → 그 거점�
 var _npc_lines: Array[PackedStringArray] = []      ## 지금 할 말(apply_holds가 되찾은 구역 말을 앞에 붙임)
 var _npc_say_i: PackedInt32Array = []
 var _npc_say_next: PackedFloat64Array = []
+var _fire_shadows: Array = []   ## [그림자 판, 불빛, 사람 번호] — 불이 진짜 그림자를 안 드리울 때만 보인다(g1.3.86)
 var _say_who := -1
 var _say_t := 0.0
 var _say_clock := 0.0
@@ -120,6 +121,7 @@ func build(m: MapDef, grid: NavGrid) -> void:
 		if map.kind == "dungeon":
 			_build_theme_dressing()
 	_build_landmarks()
+	_build_fire_shadows()
 	_build_markers()
 	_build_pools()
 	_build_dark()
@@ -1605,6 +1607,7 @@ const WORLD_SUNK := ["rift_crack", "vault_door", "mine_entrance", "ore_vein", "t
 const TWIST := Color(0.72, 0.4, 0.66)   ## 뒤틀린 룬 빛(#9a5a86 계열 — 빛이라 조금 밝게)
 const ABYSS_SHADER: Shader = preload("res://src/view/shaders/abyss_pit.gdshader")
 const FLOOR_RUNES_SHADER: Shader = preload("res://src/view/shaders/floor_runes.gdshader")
+const FIRE_SHADOW_SHADER: Shader = preload("res://src/view/shaders/fire_shadow.gdshader")
 const RUNE_GOLD := Color(1.0, 0.74, 0.4)
 const RUNE_TEAL := Color(0.3, 0.92, 0.84)   ## 자연 발광(청록) — 적 공격 적색과 겹치지 않음
 var _spin: Array = []   ## [노드, 종류(0 고리 = 앞축 회전 · 1 떠 있는 핵 = 위아래 + 세로축 회전), 위상, 기본 높이]
@@ -1690,10 +1693,8 @@ func _npc(pr: Dictionary) -> void:
 		var t: Array = pr.get("tint", NPC_CLOTH.get(body, [1.0, 1.0, 1.0]))
 		cm.tint_cloth(Color(float(t[0]), float(t[1]), float(t[2])))
 	var anim_name := str(pr.get("anim", "idle"))
-	if anim_name.begins_with("sit"):
-		# 앉은 사람은 그림자가 몸 밑에 거의 다 숨는다 → 그림자 그리기를 빼서 그리기 호출을 줄인다
-		for n: Node in cm.find_children("*", "MeshInstance3D", true, false):
-			(n as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# g1.3.86: 예전엔 앉은 사람의 그림자 그리기를 껐다(달그림자는 몸 밑에 숨는다고 봄) → 모닥불 곁에 앉은 사람이 불빛에
+	# 그림자를 안 드리웠다(성훈 님 12-20 「모닥불 쐬는 인간을 보면 그림자도 없음」). 다시 켠다.
 	if pr.has("look"):
 		var lk: Array = pr["look"]   # [피부 r,g,b, 머리카락 r,g,b]
 		cm.tint_look(Color(float(lk[0]), float(lk[1]), float(lk[2])), Color(float(lk[3]), float(lk[4]), float(lk[5])))
@@ -1814,7 +1815,60 @@ func tick_npcs(focus: Vector3) -> void:
 		if a.loop_mode == Animation.LOOP_NONE:
 			hold = a.length - 0.5   # 한 번짜리 동작은 끝나기 조금 전에 바탕으로
 		_npc_next[i] = now + hold
+	for fs: Array in _fire_shadows:
+		var l: OmniLight3D = fs[1]
+		(fs[0] as Node3D).visible = npcs[int(fs[2])].visible and not l.shadow_enabled
 	_tick_say()
+
+
+## 불빛 그림자 판(g1.3.86): 큰 불(범위 8.5m·세기 1.2 이상의 따뜻한 빛 — world_view가 그림자를 주는 불과 같은 기준) 곁의
+## 사람마다 발밑에서 불 반대쪽으로 길게 눕는 그림자 판 하나. 길이 = 사람 키 × 불까지 거리 ÷ (불 높이 − 사람 키),
+## 진하기는 불에서 멀수록 옅게. 앉은 사람은 키 1.0m·폭 0.6m, 선 사람 1.7m·0.45m.
+func _build_fire_shadows() -> void:
+	if npcs.is_empty():
+		return
+	var fires: Array[OmniLight3D] = []
+	for n: Node in find_children("*", "OmniLight3D", true, false):
+		var l := n as OmniLight3D
+		var c := l.light_color
+		if l.omni_range >= 8.5 and l.light_energy >= 1.2 and c.r > c.b + 0.3:
+			fires.append(l)
+	if fires.is_empty():
+		return
+	for i in npcs.size():
+		var cm := npcs[i]
+		var p := Vector2(cm.global_position.x, cm.global_position.z)
+		var best: OmniLight3D = null
+		var bd := INF
+		for l in fires:
+			var d := p.distance_to(Vector2(l.global_position.x, l.global_position.z))
+			if d < bd:
+				bd = d
+				best = l
+		if best == null or bd > best.omni_range * 0.75 or bd < 0.3:
+			continue
+		var low := _npc_head[i] < 1.5
+		var h := (1.0 if low else 1.7) * cm.scale.y
+		var hl := best.global_position.y
+		var length := clampf(h * bd / maxf(hl - h, 0.35), 0.7, 3.2)
+		var width := (0.6 if low else 0.45) * cm.scale.x
+		var f := Vector2(best.global_position.x, best.global_position.z)
+		var dir := (p - f).normalized()
+		var pm := PlaneMesh.new()
+		pm.size = Vector2(width, length)
+		var mat := ShaderMaterial.new()
+		mat.shader = FIRE_SHADOW_SHADER
+		mat.set_shader_parameter("strength", 0.7 * clampf(1.25 - bd / (best.omni_range * 0.6), 0.0, 1.0))
+		mat.render_priority = -1
+		var mi := MeshInstance3D.new()
+		mi.mesh = pm
+		mi.material_override = mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var z := Vector3(dir.x, 0.0, dir.y)
+		mi.transform = Transform3D(Basis(Vector3(dir.y, 0.0, -dir.x), Vector3.UP, z), Vector3(p.x, 0.035, p.y) + z * (length * 0.5 - 0.12))
+		mi.visible = false
+		add_child(mi)
+		_fire_shadows.append([mi, best, i])
 
 
 func _say_label(size: int, col: Color) -> Label3D:
