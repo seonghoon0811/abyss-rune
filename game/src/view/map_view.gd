@@ -16,6 +16,7 @@ const LOOKS := {
 }
 const DIST_CELL := 2.0          ## 가장자리 거리장 칸 크기(m)
 const DIST_MAX := 18.0          ## 이 거리까지 꾸민다
+const TERRAIN_REACH := 40.0     ## 들판 거리장·지형 높낮이를 이 거리까지(g1.3.93 — 꾸밈 DIST_MAX보다 멀리, 화면 가장자리까지 땅이 이어지게)
 const OCC_REACH := 8.0          ## 걷는 곳에서 이 거리 안의 키 큰 것만 플레이어를 가릴 수 있다(가림 처리 재질)
 const ROCKS_LO := ["rock_dark_a_lo", "rock_dark_b_lo", "rock_grey_lo"]
 const TREES := ["dead_tree_a", "dead_tree_b", "dead_tree_c"]
@@ -82,6 +83,9 @@ var _dist_h := 0
 var _batches: Dictionary = {}        ## "모델|cx|cy|그림자|가림" → Array[Transform3D]
 var _candle_xfs: Array[Transform3D] = []   ## 촛불 판 자리(지도 기준) — _build_candles가 MultiMesh 하나로
 var _style := PackedByteArray()      ## 거리장 칸 → 가장 가까운 걷는 곳의 꾸밈 방식(STYLES 번호)
+var _src := PackedInt32Array()       ## 거리장 칸 → 가장 가까운 걷는 곳 칸 번호(g1.3.93 지형 — 바깥 방향 재기)
+var terrain: FieldTerrain            ## 들판 높낮이(g1.3.93). 지하·들판 외엔 null
+static var relief := true            ## 지형 높낮이 켜기(시험·비교용)
 var _taken: Dictionary = {}          ## 간격 지키기용 공간 해시: "무리|cx|cy" → PackedVector2Array
 var lamps: Dictionary = {}           ## 귀환 등불 id → 등불 노드
 var _inside := PackedByteArray()     ## 0.5m 칸: 걷는 모양(areas) 안이면 1 — map.inside_areas를 칸마다 부르지 않게(웹에서 느림)
@@ -113,6 +117,7 @@ func build(m: MapDef, grid: NavGrid) -> void:
 		_build_ground()
 		_build_paving()
 	_build_distance()
+	_build_terrain()
 	_build_edges()
 	_build_blocks()
 	if dressing:
@@ -188,6 +193,8 @@ func _build_void() -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
 	mi.position = Vector3(map.bounds.get_center().x, -0.04, map.bounds.get_center().y)
+	if map.kind == "field" and relief:
+		mi.position.y = -FieldTerrain.DOWN_MAX - 2.0   # g1.3.93: 높낮이 땅(_build_terrain)이 덮는다 — 그 밖 먼 바닥은 낭떠러지 밑
 	if map.kind == "field":
 		mi.material_override = kit.ground("outer", "far")
 	else:
@@ -347,7 +354,8 @@ func _emit_ground(look_name: String, v: PackedFloat32Array, gw: int, span: Rect2
 ## 지도 바깥 칸마다 "가장 가까운 걷는 곳까지 거리"를 2m 칸으로 구한다(안쪽 칸에서 출발한 너비 우선 퍼짐).
 ## 장애물(블록)은 안쪽으로 치므로 들판 한가운데 나무 둘레에는 꾸밈이 생기지 않는다.
 func _build_distance() -> void:
-	var box := map.bounds.grow(DIST_MAX + 4.0)
+	var reach := TERRAIN_REACH if map.kind == "field" and relief else DIST_MAX
+	var box := map.bounds.grow(reach + 4.0)
 	_dist_origin = box.position
 	_dist_w = int(ceil(box.size.x / DIST_CELL))
 	_dist_h = int(ceil(box.size.y / DIST_CELL))
@@ -356,6 +364,9 @@ func _build_distance() -> void:
 	_dist.fill(INF)
 	_style = PackedByteArray()
 	_style.resize(_dist_w * _dist_h)
+	_src = PackedInt32Array()
+	_src.resize(_dist_w * _dist_h)
+	_src.fill(-1)
 	# 걷는 곳 칸 = 거리 0. 꾸밈 방식은 edge가 적힌 모양이 먼저(목록 앞 것), 없으면 0(rocks).
 	var edge_set := PackedByteArray()
 	edge_set.resize(_dist_w * _dist_h)
@@ -377,6 +388,7 @@ func _build_distance() -> void:
 	for i in _dist.size():
 		if _dist[i] == 0.0:
 			queue.append(i)
+			_src[i] = i
 	var head := 0
 	var steps := [Vector3i(1, 0, 10), Vector3i(-1, 0, 10), Vector3i(0, 1, 10), Vector3i(0, -1, 10),
 		Vector3i(1, 1, 14), Vector3i(-1, 1, 14), Vector3i(1, -1, 14), Vector3i(-1, -1, 14)]
@@ -386,7 +398,7 @@ func _build_distance() -> void:
 		var cx := i % _dist_w
 		var cy := i / _dist_w
 		var d := _dist[i]
-		if d >= DIST_MAX:
+		if d >= reach:
 			continue
 		for s: Vector3i in steps:
 			var nx := cx + s.x
@@ -398,6 +410,7 @@ func _build_distance() -> void:
 			if nd < _dist[j]:
 				_dist[j] = nd
 				_style[j] = _style[i]   # 가장 가까운 걷는 곳의 꾸밈 방식을 함께 퍼뜨린다(보로노이 칠하기)
+				_src[j] = _src[i]
 				queue.append(j)
 
 
@@ -462,6 +475,31 @@ func _occludes(p: Vector2, reach: float) -> bool:
 
 
 # ------------------------------------------------------------------ 가장자리 꾸미기
+
+## g1.3.93 들판 높낮이(FieldTerrain): 거리장(_dist·_src·_style)으로 걷는 곳 밖 땅 높이를 굽고, 조각 메시로 깐다.
+## 탑·화로·심연 전망 같은 큰 표식 둘레는 평지로 둔다.
+func _build_terrain() -> void:
+	compute_terrain()
+	if terrain == null:
+		return
+	var mat := kit.terrain_material()
+	for mi: MeshInstance3D in terrain.build_meshes(CHUNK, mat):
+		add_child(mi)
+
+
+## 거리장(_build_distance 뒤)에서 들판 높낮이만 굽는다(메시 없이 — 시험도 이걸 부른다). 지하·relief 끔이면 terrain = null.
+func compute_terrain() -> void:
+	terrain = null
+	if map.kind != "field" or not relief:
+		return
+	var flat: Array[Vector3] = []
+	for lm in map.landmarks:
+		if lm.has("r"):
+			var at := Vector2(float(lm["at"][0]), float(lm["at"][1]))
+			flat.append(Vector3(at.x, at.y, float(lm["r"]) + (6.0 if str(lm.get("look", "")) == "abyss_edge" else 2.0)))
+	terrain = FieldTerrain.new()
+	terrain.compute(_dist, _src, _style, _dist_origin, _dist_w, _dist_h, STYLES.find("camp"), STYLES.find("forest"), flat, TERRAIN_REACH)
+
 
 func _build_edges() -> void:
 	if map.kind == "dungeon" or not edges:
@@ -635,7 +673,7 @@ func _ruin_piece(p: Vector2, yaw: float, length: float, h: float, thick: float, 
 	if _vr.randf() < 0.5:
 		yaw += PI   # 반 바퀴 돌려 같은 조각이 반복돼 보이지 않게(거울 뒤집기는 묶음 그리기에서 면 방향이 뒤집혀 안 씀)
 	var basis := Basis(Vector3.UP, yaw) * Basis.from_scale(sc)
-	var origin := Vector3(p.x, -0.02, p.y)
+	var origin := Vector3(p.x, -0.02 + (terrain.height_at(p) if terrain else 0.0), p.y)
 	var near := _dist_at(p)
 	_add_batch(model, Transform3D(basis, origin), p, h >= 1.0 and near < 12.0, h >= 1.6 and near < OCC_REACH)
 
@@ -648,7 +686,18 @@ func _place_batch(model: String, p: Vector2, wid: float, hgt: float, yaw: float,
 	var sx := wid / base_w if wid > 0.0 else hgt / bb.size.y
 	var sy := hgt / bb.size.y if hgt > 0.0 else sx
 	var basis := Basis(Vector3.UP, yaw).scaled(Vector3(sx, sy, sx))
-	var origin := Vector3(p.x, sink - bb.position.y * sy, p.y)
+	var ty := 0.0
+	if terrain:
+		# g1.3.93: 높낮이 땅 위에 — 가파른 절벽 면엔 나무·그루터기·통나무를 세우지 않는다(바위는 박아 넣음)
+		if model in TREES or model in PINES or model in ["stump", "fallen_log"]:
+			if terrain.slope_at(p) > 0.55:
+				return
+		ty = terrain.height_at(p)
+		if ty < -2.5:
+			return   # 안개 바다 밑(낭떠러지 속)엔 아무것도 두지 않는다 — 안개 위로 끝만 삐죽 뜬 나무가 안 보이게
+		if ty < -0.5 or terrain.slope_at(p) > 0.4:
+			ty -= 0.25 * wid if wid > 0.0 else 0.0   # 비탈·낭떠러지에선 더 묻어 밑이 뜨지 않게
+	var origin := Vector3(p.x, sink - bb.position.y * sy + ty, p.y)
 	var tall := bb.size.y * sy
 	# 걷는 곳 가까이 있는 키 큰 모델만 가림 처리 재질(잘라 내기 셰이더는 조금 비싸서 먼 숲은 보통 재질)
 	_add_batch(model, Transform3D(basis, origin), p, shadow and tall >= 1.0, tall >= 1.6 and _dist_at(p) < OCC_REACH)
@@ -2608,7 +2657,9 @@ func _build_dark() -> void:
 			var d := minf(_dist[i], 99.0) - DIST_CELL * 0.5
 			var camp := 1.0 if _style[i] == camp_code else 0.0
 			var m := smoothstep(MIST_NEAR, MIST_FULL, d)
-			img.set_pixel(x, y, Color(maxf(m, MIST_FLOOR * (1.0 - camp)), camp, 0))
+			# g1.3.93: 낭떠러지 위엔 땅안개를 두지 않는다 — 벼랑 테두리·바위 면이 보이고, 안개는 벼랑 아래(안개 바다 판)에
+			var drop := smoothstep(-0.4, -2.5, terrain.hgt[i]) if terrain else 0.0
+			img.set_pixel(x, y, Color(maxf(m, MIST_FLOOR * (1.0 - camp)) * (1.0 - drop), camp, 0))
 	var mask := ImageTexture.create_from_image(img)
 	var size := Vector2(_dist_w, _dist_h) * DIST_CELL
 	for layer: Vector3 in MIST_LAYERS:
@@ -2631,6 +2682,8 @@ func _build_dark() -> void:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.position = Vector3(_dist_origin.x + size.x * 0.5, layer.x, _dist_origin.y + size.y * 0.5)
 		add_child(mi)
+	if terrain:
+		_build_fog_sea(noise_tex, size)
 	# 밤짐승 눈: 숲·야영지 밖 어둠(걷는 곳에서 5~13m, 카메라 반대쪽), 서로 12m 넘게 떨어뜨림
 	var eyes := ShaderMaterial.new()
 	eyes.shader = EYES_SHADER
@@ -2649,15 +2702,45 @@ func _build_dark() -> void:
 		var st := _style_at(p)
 		if not (st in ["forest", "camp"]) or _occludes(p, 14.0) or _near_light(p, 12.0):
 			continue
+		var gy: float = terrain.height_at(p) if terrain else 0.0
+		if gy < -0.5:
+			continue   # g1.3.93: 낭떠러지 위 허공엔 눈을 두지 않는다
 		if not _claim("eyes", p, 12.0):
 			continue
 		var mi := MeshInstance3D.new()
 		mi.mesh = quad
 		mi.material_override = eyes
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.position = Vector3(p.x, _vr.randf_range(0.45, 1.1), p.y)
+		mi.position = Vector3(p.x, gy + _vr.randf_range(0.45, 1.1), p.y)
 		add_child(mi)
 		count += 1
+
+
+## g1.3.93 안개 바다(시안 b01 s202 — 절벽 끝 요새 아래 밝은 잿빛 안개 L* 42~47, a01·a05 낮게 깔린 안개): 낭떠러지 속에 판 두 장.
+## 땅보다 낮아 걷는 곳·솟은 땅 밑에선 깊이 검사로 가려지고 벼랑 속에서만 보인다. 판 뒤 땅까지 두께만큼 짙어져(fog_sea.gdshader)
+## 벼랑 윗단은 비치고 깊은 곳은 밑이 안 보인다. 위 판은 옅게·아래 판은 짙게, 서로 다른 쪽으로 흐른다.
+const FOG_SEA_SHADER := preload("res://src/view/shaders/fog_sea.gdshader")
+const FOG_SEA := [Vector3(-3.0, 0.07, 0.6), Vector3(-9.0, 0.16, -0.45)]   ## (높이 m, 두께 1m당 짙기, 흐름)
+const FOG_SEA_GL := [0.45, 0.8]   ## 웹: 깊이 그림이 없어 판마다 고정 짙기
+
+func _build_fog_sea(noise_tex: Texture2D, size: Vector2) -> void:
+	for li in FOG_SEA.size():
+		var layer: Vector3 = FOG_SEA[li]
+		var mat := ShaderMaterial.new()
+		mat.shader = FOG_SEA_SHADER
+		mat.render_priority = -2
+		mat.set_shader_parameter("noise_rg", noise_tex)
+		mat.set_shader_parameter("density", layer.y)
+		mat.set_shader_parameter("flow", layer.z)
+		mat.set_shader_parameter("fallback_alpha", FOG_SEA_GL[li])
+		var pm := PlaneMesh.new()
+		pm.size = size
+		var mi := MeshInstance3D.new()
+		mi.mesh = pm
+		mi.material_override = mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.position = Vector3(_dist_origin.x + size.x * 0.5, layer.x, _dist_origin.y + size.y * 0.5)
+		add_child(mi)
 
 
 ## p 둘레 r 안에 지도 불빛(횃불·모닥불·등불)이 있나.

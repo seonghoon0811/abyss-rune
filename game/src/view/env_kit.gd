@@ -201,6 +201,31 @@ var _named: Dictionary = {}          ## MATS 이름 → 재질
 
 ## 바닥 재질. part = "edge"(가장자리 칸, 잘라 냄) · "solid"(안쪽 칸) · "far"(지도 바깥 판, 가장 쌈).
 ## 같은 look이면 세 재질의 질감·색이 같아서 이어 붙여도 이음매가 안 보인다.
+## g1.3.93 들판 높낮이 땅(FieldTerrain): 평평한 곳은 바깥 흙(ground "outer"와 같은 질감·색), 가파른 면은 절벽 바위
+## (Poly Haven rock_face_03 — 시안 a08·b03의 층진 잿빛 바위). 채도는 다른 바닥과 같은 규칙(sat_k).
+func terrain_material() -> ShaderMaterial:
+	if _ground.has("terrain"):
+		return _ground["terrain"]
+	var g: Dictionary = GROUND["outer"]
+	var m := ShaderMaterial.new()
+	m.shader = load("res://src/view/shaders/terrain.gdshader") as Shader
+	m.set_shader_parameter("albedo_a", _tex(g["a"], "diff"))
+	m.set_shader_parameter("normal_a", _tex(g["a"], "nor"))
+	m.set_shader_parameter("rock_albedo", _tex("cliff_rock", "diff"))
+	m.set_shader_parameter("rock_normal", _tex("cliff_rock", "nor"))
+	m.set_shader_parameter("noise_rg", load(TEX + "noise_rg.png") as Texture2D)
+	m.set_shader_parameter("scale_a", g["sa"])
+	m.set_shader_parameter("tint_a", ground_tints(g)[0])
+	m.set_shader_parameter("macro", g["macro"])
+	m.set_shader_parameter("saturation", sat_k(g.get("sat", 1.0)))
+	m.set_shader_parameter("rock_tint", TERRAIN_ROCK_TINT)
+	_ground["terrain"] = m
+	return m
+
+
+const TERRAIN_ROCK_TINT := Color(0.95, 0.94, 0.92)   ## 절벽 바위 곱색(원본 바위가 누런 갈색 — 채도는 sat_k로 뺌)
+
+
 func ground(look: String, part := "edge") -> ShaderMaterial:
 	var key := look + "|" + part
 	if _ground.has(key):
