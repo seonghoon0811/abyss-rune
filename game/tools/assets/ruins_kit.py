@@ -1177,6 +1177,8 @@ def main() -> None:
     makers.update(castle_kit.makers(sys.modules[__name__], camp_kit, camp_kit2))
     import tree_kit  # 이끼 낀 거목(g1.3.96, 시안 a02): 판뿌리·땅 위 뿌리·쿠션 이끼
     makers.update(tree_kit.makers(sys.modules[__name__]))
+    import cliff_kit  # 광맥 절벽(g1.3.97, 시안 a08): 세로 결 바위 기둥 무더기 + 주황 광맥
+    makers.update(cliff_kit.makers(sys.modules[__name__]))
     only = [s for s in a.only.split(",") if s] or list(makers)
     made = [makers[k]() for k in only]
     for o in made:

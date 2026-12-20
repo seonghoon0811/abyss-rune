@@ -3780,32 +3780,12 @@
   {
    "shape": "circle",
    "c": [
-    59.0,
-    22.0
-   ],
-   "r": 1.0,
-   "look": "tree",
-   "h": 5.0
-  },
-  {
-   "shape": "circle",
-   "c": [
     -17.0,
     15.0
    ],
    "r": 1.0,
    "look": "tree",
    "h": 5.5
-  },
-  {
-   "shape": "circle",
-   "c": [
-    4.0,
-    18.0
-   ],
-   "r": 1.0,
-   "look": "tree",
-   "h": 5.0
   },
   {
    "shape": "circle",
@@ -4080,6 +4060,21 @@
    "h": 22,
    "yaw": 200,
    "name": "이끼 낀 거목"
+  },
+  {
+   "id": "ore_cliff",
+   "look": "ore_cliff",
+   "at": [
+    50.0,
+    20.0
+   ],
+   "size": [
+    15.0,
+    29.0
+   ],
+   "h": 30,
+   "solid": false,
+   "name": "광맥 절벽"
   },
   {
    "id": "abyss_edge",

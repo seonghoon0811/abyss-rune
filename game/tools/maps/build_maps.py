@@ -559,7 +559,7 @@ def world_regions():
         circle((72.3, 44.1), 3.2, 'prop', h=3.2),                               # 광산 입구 바위 언덕(문틀 뒤)
         circle((74.1, 47.0), 1.6, 'prop', h=2.6), circle((68.9, 44.0), 1.6, 'prop', h=2.6),   # 언덕 양옆 자락
         circle((57.5, 54.5), 1.4, 'rock', h=2.0), circle((66.5, 33.0), 1.2, 'rock', h=1.8),
-        circle((59.0, 22.0), 1.0, 'tree', h=5.0), circle((-17.0, 15.0), 1.0, 'tree', h=5.5), circle((4.0, 18.0), 1.0, 'tree', h=5.0),
+        circle((-17.0, 15.0), 1.0, 'tree', h=5.5),   # g1.3.97: (59, 22) 죽은 나무는 뺌 — 광맥 절벽 밑동을 가렸다 circle((4.0, 18.0), 1.0, 'tree', h=5.0),
         circle((10.0, 36.5), 1.0, 'tree', h=5.0),
     ]
     P += [
@@ -605,6 +605,10 @@ def world_regions():
           dict(id='lamp_stockade', type='lamp', at=[30.5, 36.2], r=2.8, name='약탈단 목책', hold='z8'),
           dict(id='b7', type='reward', reward='named', at=[30.5, 43.0], name='네임드'),
           dict(id='b8', type='reward', reward='elite_chest', at=[vx - 6.0, vy + 3.0], name='정예 무리 · 상자')]
+    # 광맥 절벽(g1.3.97, 시안 a08 · cliff_kit.make_ore_cliff): 두 광산 길(서 s_path3 · 북 s_path4) 사이 솟은 땅에 선 세로 결 바위 기둥
+    # 무더기(높이 15~30m), 동·남 면 틈에 주황 광맥 — 길을 걸으면 화면 위·왼쪽으로 벽이 솟는다. 걷는 곳 밖이라 막힘 없음.
+    # 처음엔 광산 입구 북동쪽 낭떠러지에 세웠으나 광산 마당에선 화면 오른쪽 끝에만 걸리고, 북쪽 길에선 카메라 쪽 덩어리였다.
+    L += [dict(id='ore_cliff', look='ore_cliff', at=[50.0, 20.0], size=[15.0, 29.0], h=30, solid=False, name='광맥 절벽')]
     P += [prop('rune_lamp', (-3.0, 14.5), 45, r=0.45, h=2.6, lit=False, id='lamp_village'),
           prop('rune_lamp', (55.0, 47.5), 45, r=0.45, h=2.6, lit=False, id='lamp_mine'),
           prop('rune_lamp', (30.5, 36.2), 45, r=0.45, h=2.6, lit=False, id='lamp_stockade')]

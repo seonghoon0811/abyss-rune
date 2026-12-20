@@ -565,10 +565,11 @@ func _in_abyss(p: Vector2, margin: float) -> bool:
 	return false
 
 
-## 무너진 성(giant_keep 표식, 축 맞춘 네모 발자국) 위·둘레 margin 안인가 — 바깥 숲·바위·담 조각이 성벽을 뚫고 서지 않게(g1.3.95).
+## 무너진 성(giant_keep, g1.3.95)·광맥 절벽(ore_cliff, g1.3.97) 표식(축 맞춘 네모 발자국) 위·둘레 margin 안인가 —
+## 바깥 숲·바위·담 조각이 성벽·바위 기둥을 뚫고 서거나 앞을 가리지 않게.
 func _in_keep(p: Vector2, margin: float) -> bool:
 	for lm in map.landmarks:
-		if str(lm.get("look", "")) == "giant_keep":
+		if str(lm.get("look", "")) in ["giant_keep", "ore_cliff"]:
 			var c := Vector2(float(lm["at"][0]), float(lm["at"][1]))
 			var half := Vector2(float(lm["size"][0]), float(lm["size"][1])) * 0.5 + Vector2(margin, margin)
 			if absf(p.x - c.x) < half.x and absf(p.y - c.y) < half.y:
@@ -818,7 +819,7 @@ func _build_dungeon_shell() -> void:
 
 func _build_blocks() -> void:
 	for b in map.blocks:
-		if b.look in ["tower", "house", "gate", "brazier", "altar", "camp_gate", "crypt_stair", "giant_keep", "giant_tree"]:
+		if b.look in ["tower", "house", "gate", "brazier", "altar", "camp_gate", "crypt_stair", "giant_keep", "giant_tree", "ore_cliff"]:
 			continue  # 랜드마크는 따로 그림
 		var node := _block_node(b)
 		if node != null:
@@ -2474,6 +2475,14 @@ func _build_landmarks() -> void:
 				# 모델 z 0 = 땅(뿌리는 절반 묻히게 지음, 줄기 관 아래 끝 -0.5) — 바닥 맞춤(_model_node)을 쓰면 0.65m 떠 버린다
 				gt.position.y = (terrain.height_at(at) if terrain else 0.0) - 0.03
 				root.add_child(gt)
+			"ore_cliff":
+				# 광맥 절벽(g1.3.97, 시안 a08 — cliff_kit.make_ore_cliff): 기둥 밑은 -8m(솟은 땅 속), 원점 = 걷는 곳 높이 0.
+				# 주황 광맥은 스스로 밝기만 — 앞 밑동 두 곳에 주황 빛(그림자 없음)을 둬 바위 면과 광산 마당 쪽이 물든다(시안: 광맥 빛이 벽을 적심)
+				var oc := _model_node("ore_cliff", Vector2.ZERO, -1.0, kit.aabb("ore_cliff").size.y, deg_to_rad(float(lm.get("yaw", 0.0))), 0.0)
+				oc.position.y = 0.0
+				root.add_child(oc)
+				for lp: Vector3 in [Vector3(6.6, 3.2, -4.0), Vector3(2.0, 3.0, 15.5)]:   # 북쪽 길 쪽 동쪽 면 · 서쪽 길 쪽 남쪽 면
+					_light(root, lp, Color(1.0, 0.52, 0.2), 1.3, 9.0, false)
 			"giant_keep":
 				# 무너진 성(g1.3.95, 시안 a05 — castle_kit.make_giant_keep): 서쪽 작은 탑 13m · 뾰족 아치 성벽 · 동쪽 큰 탑 18m ·
 				# 팔각 계단탑 원뿔 지붕. 모델 원점 = 발자국 가운데, 크기 그대로(1배). 카메라 반대쪽(북)이라 가림 처리 없음

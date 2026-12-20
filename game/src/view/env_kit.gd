@@ -26,6 +26,9 @@ const MATS := {
 	"ruin_block": {"alb": 125, "tex": "stone_block", "uv": 0.5, "tint": Color(0.42, 0.41, 0.4), "sat": 0.3},
 	# g1.3.95 무너진 성(시안 a05): 같은 통돌 + 흐린 하늘빛 채움 — 18m 탑의 달 안 닿는 동쪽 면이 L* 8(검정)이었다(시안 그늘 면 18.5)
 	"keep_block": {"alb": 145, "tex": "stone_block", "uv": 0.5, "tint": Color(0.42, 0.41, 0.4), "sat": 0.3, "fill": 0.12},
+	# g1.3.97 광맥 절벽(시안 a08): 벼랑 바위 질감(지형과 같은 cliff_rock, 같은 크기) + 흐린 하늘빛 채움 — 시안 바위 벽 L* 16~22
+	"cliff_stone": {"alb": 100, "tex": "cliff_rock", "uv": 0.16, "tint": Color(0.36, 0.385, 0.4), "sat": 0.1, "fill": 0.3},
+	"ore_glow": {"color": Color(0.3, 0.1, 0.03), "emit": Color(1.0, 0.42, 0.1), "energy": 1.4},   # 주황 광맥(시안 a08 L* 49)
 	"rubble_stone": {"alb": 115, "tex": "stone_floor", "uv": 0.3, "tint": Color(0.62, 0.6, 0.57), "sat": 0.28},   # 줄눈 없는 깨진 돌(g1.3.3)
 	"ruin_dirt": {"alb": 108, "tex": "ground_dirt", "uv": 0.31, "tint": Color(0.6, 0.58, 0.55), "sat": 0.38, "grime": 0.0},
 	# g1.3.79: 깎은 목재(나무껍질 질감은 들보·기둥을 통나무 덩어리로 보이게 했다) — 모델 UV가 결을 따른다(weather.py)
@@ -132,7 +135,7 @@ const TALL := ["dead_tree_a", "dead_tree_b", "dead_tree_c", "dead_pine_a", "dead
 	"column_stub", "broken_column", "great_pillar", "wall_slump", "crypt_entrance", "banner_pole", "crypt_stair",
 	"rt_shard", "rt_ring_gate",
 	"fort_wall_b", "fort_tower", "merchant_tent", "pilgrim_shrine",
-	"giant_tree_a", "giant_tree_b", "giant_tree_c"]   # g1.3.96 이끼 낀 거목   # g1.3.77 야영지 2판   # g1.3.59 룬 공학 유적. g1.3.33: 고원 수로 조각은 높이 1m 아래라 가림 목록에서 뺌
+	"giant_tree_a", "giant_tree_b", "giant_tree_c", "ore_cliff"]   # g1.3.96 이끼 낀 거목   # g1.3.77 야영지 2판   # g1.3.59 룬 공학 유적. g1.3.33: 고원 수로 조각은 높이 1m 아래라 가림 목록에서 뺌
 
 ## 바닥 모양(look) → 질감 A, 질감 B(섞기), 크기(m), 색 보정, 섞는 양.
 ## 채도(sat)는 잿빛 세계 규칙에 맞춰 낮춘다(g1.1.4): 풀은 마른 회녹, 흙은 회갈, 돌은 회색.

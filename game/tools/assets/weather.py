@@ -35,13 +35,14 @@ VARY = {
     "statue_stone": (0.88, 1.0, 0.02), "flag_stone": (0.82, 1.0, 0.03), "rune_slab": (0.84, 1.0, 0.02),
     "roof_slate": (0.78, 1.0, 0.03), "rt_stone": (0.84, 1.0, 0.02), "rt_floor": (0.8, 1.0, 0.02),
     "ring_stone": (0.78, 1.0, 0.025),
+    "cliff_stone": (0.72, 1.0, 0.03),   # g1.3.97 광맥 절벽: 기둥마다 얼룩(시안 a08 — 어떤 기둥은 더 검다)
     "tent_cloth": (0.86, 1.0, 0.04), "hide": (0.84, 1.0, 0.05), "roof_hide": (0.84, 1.0, 0.05),
     "banner_cloth": (0.86, 1.0, 0.03), "fur": (0.86, 1.0, 0.03), "tent_dirt": (0.88, 1.0, 0.03),
     "soil_tilled": (0.86, 1.0, 0.03), "alloy_worn": (0.86, 1.0, 0.0), "roof_alloy": (0.86, 1.0, 0.0),
 }
 # 가림을 건너뛰는 재질(빛나는 것·숨기는 촛불 끝 — 빛이 어두워지면 안 됨)
 NO_AO = {"candle_flame", "rune_ember", "forge_coal", "rt_circuit", "rt_core", "rift_glow", "window_glow", "lamp_crystal",
-         "rune_floor_glow", "rune_groove_glow", "rune_faint", "crystal_teal", "crystal_violet", "shroom_cap"}
+         "rune_floor_glow", "rune_groove_glow", "rune_faint", "crystal_teal", "crystal_violet", "shroom_cap", "ore_glow"}
 # 매끈한 몸(거목 줄기·뿌리, g1.3.96): 면마다 가림을 따로 재면 둥근 관에 면 조각 얼룩이 진다 → 꼭짓점 법선으로 한 번 재서 같이 쓴다
 SMOOTH_AO = {"tree_bark"}
 AO_RAYS = 12

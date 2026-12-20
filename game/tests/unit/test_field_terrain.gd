@@ -136,6 +136,38 @@ func test_giant_keep() -> void:
 	mv.free()
 
 
+func test_ore_cliff() -> void:
+	# g1.3.97 광맥 절벽(시안 a08, ore_cliff 표식): 두 광산 길 사이 솟은 땅의 바위 기둥 무더기. 발자국 안은 걷는 곳이 아니고,
+	# 두 길은 그대로 걷는다. 벽이 화면 위(북서)로 뻗어 걷는 곳을 덮지 않게 — 발자국 북서 6m 띠(12m 벽의 그림자 몫)에 걷는 곳 없음.
+	var mv := _terrain_view("field_01")
+	var lm: Dictionary = {}
+	for l: Dictionary in mv.map.landmarks:
+		if str(l.get("look", "")) == "ore_cliff":
+			lm = l
+	check(not lm.is_empty(), "들판에 광맥 절벽 표식이 있다")
+	var c := Vector2(float(lm["at"][0]), float(lm["at"][1]))
+	var half := Vector2(float(lm["size"][0]), float(lm["size"][1])) * 0.5
+	var inside := 0
+	var shadow := 0
+	var nw := Vector2(-0.7071, -0.7071)
+	for ix in range(-3, 4):
+		for iy in range(-6, 7):
+			var p := c + Vector2(half.x * float(ix) / 3.0, half.y * float(iy) / 6.0) * 0.9
+			if mv.map.walkable_exact(p):
+				inside += 1
+			for s in range(1, 7):
+				if mv.map.walkable_exact(p + nw * float(s)):
+					shadow += 1
+	check(inside == 0, "절벽 발자국 안에 걷는 곳 없음(%d)" % inside)
+	check(shadow == 0, "절벽 북서 6m 띠(화면 위로 뻗는 벽 몫)에 걷는 곳 없음(%d)" % shadow)
+	for q: Vector2 in [Vector2(62.0, 20.0), Vector2(58.0, 8.0), Vector2(62.5, 33.0), Vector2(50.0, 42.0), Vector2(43.5, 38.5)]:
+		check(mv.map.walkable_exact(q), "광산 길 %s 그대로 걷는다" % q)
+	check(mv._in_keep(c, 0.0) and not mv._in_keep(Vector2(65.0, 49.0), 2.5), "절벽 둘레 판정(광산 마당은 아님)")
+	var kit := EnvKit.new()
+	check(kit.aabb("ore_cliff").size.y > 30.0, "기둥 무더기 높이(밑 -8m 포함) %.1f" % kit.aabb("ore_cliff").size.y)
+	mv.free()
+
+
 func test_giant_trees() -> void:
 	# g1.3.96 이끼 낀 거목(시안 a02, giant_tree 표식): 빛 결정 숲에 여럿, 줄기는 막히고, 뿌리 끝까지 땅은 평평(뿌리가 뜨거나 묻히지 않게),
 	# 숲길·빈터는 그대로 걷는다(뿌리 끝만 길가에 닿음).
