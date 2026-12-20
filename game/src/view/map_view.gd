@@ -1338,6 +1338,14 @@ func _ruin_run(b: MapShape, h: float, thick: float, rampart: bool) -> void:
 					-1.0, yaw + _vr.randf_range(-0.4, 0.4), -0.05)
 
 
+## 야영지 광장 가운데(걷는 곳 camp_plaza 원). 없으면 INF.
+func _camp_center() -> Vector2:
+	for a in map.areas:
+		if a.id == "camp_plaza":
+			return a.center
+	return Vector2.INF
+
+
 ## 야영지 담: 막힌 사각형의 긴 쪽을 따라 4m 칸(palisade · fort_wall · fort_wall_low)을 잇는다.
 ## 앞면(묶은 띠 쪽)은 걷는 곳을 본다. 높은 담은 가림 처리(담 뒤 캐릭터 둘레가 옅어짐).
 func _wall_run(b: MapShape, h: float, model: String) -> void:
@@ -1348,7 +1356,13 @@ func _wall_run(b: MapShape, h: float, model: String) -> void:
 	var length := a.distance_to(c)
 	var dir := (c - a) / length
 	var nrm := dir.orthogonal()
-	if _in_areas(mid - nrm * 4.0) and not _in_areas(mid + nrm * 4.0):
+	var camp_c := _camp_center()
+	if model != "palisade" and camp_c != Vector2.INF:
+		# g1.3.89: 야영지 담은 안팎이 모두 걷는 곳(마당 · 들판)이라 아래 판별이 방향을 못 정해 동쪽 담의 걷는 판이
+		# 바깥(들판 쪽)을 보고 있었다 → 걷는 판·앞면은 늘 야영지 광장 쪽
+		if nrm.dot(camp_c - mid) < 0.0:
+			nrm = -nrm
+	elif _in_areas(mid - nrm * 4.0) and not _in_areas(mid + nrm * 4.0):
 		nrm = -nrm
 	elif not _in_areas(mid + nrm * 4.0) and not _in_areas(mid - nrm * 4.0):
 		nrm = -nrm if nrm.dot(map.bounds.get_center() - mid) < 0.0 else nrm   # 꺾인 끝 칸: 지도 가운데 쪽

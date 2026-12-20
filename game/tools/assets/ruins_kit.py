@@ -702,73 +702,91 @@ def make_palisade(seed: int):
 
 
 def make_camp_gate(seed: int):
-    """야영지 문(폭 약 6m, 높이 약 5m, 앞 = -y): 돌 기초 위 나무 망루 둘 + 위를 잇는 들보 + 안쪽으로 열린 판자 문 두 짝
-    + 들보 가운데 매단 룬 등불 틀 + 문 양옆 횃불 받침(불꽃·빛은 게임이 붙인다: 받침 위치 (±1.45, -0.85, 2.55)).
-    망루 위 난간은 끝을 깎은 말뚝. 문 사이(폭 2.6m)로 야영지 안팎을 오간다(g1.2.0)."""
+    """야영지 문(g1.3.89, 폭 약 6.2m, 높이 약 6m, 앞 = -y): 시안 b01 s101(돌 아치 담)·s202(돌 요새) — 2판(작은 돌 기초 위
+    나무 망루 둘 + 들보)은 비계처럼 읽혔다 → 쌓은 돌 문탑 둘 + 그 사이 돌 아치(쐐기돌) + 아치 위 걷는 길·성가퀴 +
+    안쪽으로 열린 판자 문 두 짝 + 아치 밑 매단 룬 등불 틀 + 문 양옆 횃불 받침(불꽃·빛은 게임이 붙인다: 받침 위치
+    (±1.45, -0.85, 2.55), 룬 등불 (0, -0.55, 3.17) — map_view._build_camp와 맞춤). 문 사이(폭 2.8m)로 오간다."""
+    import camp_kit as C   # camp_kit가 이 파일을 불러 쓰므로 여기서만
     rng = random.Random(seed)
     bm = bmesh.new()
+    BL, WD, IR, CR = 0, 1, 2, 3
+    th = 1.6
+    h = 4.6
     for side in (-1, 1):
         cx = side * 2.25
-        # 돌 기초(1.6 × 1.6 × 1.1)
-        for k in range(10):
-            _block(bm, rng, Vector((cx + rng.uniform(-0.55, 0.55), rng.uniform(-0.55, 0.55), rng.uniform(0.25, 0.85))),
-                   Vector((rng.uniform(0.5, 0.8), rng.uniform(0.5, 0.8), rng.uniform(0.35, 0.55))),
-                   Matrix.Rotation(rng.uniform(-0.2, 0.2), 4, "Z"))
-        _box_into(bm, (cx, 0, 0.5), (1.5, 1.5, 1.0), Matrix.Identity(4), 0)
-        # 네 모서리 기둥 + 가새 + 망루 바닥 + 난간 말뚝
-        for px in (-0.62, 0.62):
-            for py in (-0.62, 0.62):
-                _box_into(bm, (cx + px, py, 2.85), (0.2, 0.2, 3.7), Matrix.Identity(4), 1)
-        for py in (-0.66, 0.66):
-            _box_into(bm, (cx, py, 2.1), (1.55, 0.09, 0.12), Matrix.Rotation(0.62, 4, "Y"), 1)
-        for px in (-0.66, 0.66):
-            _box_into(bm, (cx + px, 0, 2.1), (0.09, 1.55, 0.12), Matrix.Rotation(-0.62, 4, "X"), 1)
-        _box_into(bm, (cx, 0, 3.75), (1.75, 1.75, 0.14), Matrix.Identity(4), 1)
-        for k in range(12):
-            t = k / 12
-            if t < 0.25:
-                px, py = -0.82 + t / 0.25 * 1.64, -0.82
-            elif t < 0.5:
-                px, py = 0.82, -0.82 + (t - 0.25) / 0.25 * 1.64
-            elif t < 0.75:
-                px, py = 0.82 - (t - 0.5) / 0.25 * 1.64, 0.82
-            else:
-                px, py = -0.82, 0.82 - (t - 0.75) / 0.25 * 1.64
-            b2 = bmesh.new()
-            _stake(b2, rng, 0.0, 0.0, rng.uniform(0.75, 1.0), 0.07, 1)
-            bmesh.ops.translate(b2, vec=Vector((cx + px, py, 3.82)), verts=b2.verts[:])
-            me = bpy.data.meshes.new("tmp_stake")
-            b2.to_mesh(me)
-            b2.free()
-            bm.from_mesh(me)
-            bpy.data.meshes.remove(me)
-        # 횃불 받침(쇠 바구니): 문 쪽 기둥 앞
+        # 문탑: 굽 + 쌓은 돌(속이 찬 덩어리) — 모서리 큰 돌
+        C._course_wall(bm, rng, Vector((cx - 0.95, 0)), Vector((cx + 0.95, 0)), th + 0.2, -0.05, 0.45, BL, course=0.5)
+        C._course_wall(bm, rng, Vector((cx - 0.85, 0)), Vector((cx + 0.85, 0)), th, 0.45, h, BL, course=0.38)
+        z = 0.45
+        k = 0
+        while z < h - 0.1:
+            hh = min(0.44, h - z)
+            for sx in (-1, 1):
+                for sy in (-1, 1):
+                    long_x = (k + (sx > 0)) % 2 == 0
+                    sz = (0.6, 0.44, hh) if long_x else (0.44, 0.6, hh)
+                    C._blk(bm, rng, (cx + sx * (0.85 - sz[0] / 2 + 0.03), sy * (th / 2 - sz[1] / 2 + 0.03), z + hh / 2),
+                           (sz[0], sz[1], hh), Matrix.Identity(4), BL)
+            z += hh
+            k += 1
+        # 성가퀴(탑 위 네 귀퉁이 + 앞뒤)
+        for sy in (-1, 1):
+            x = cx - 0.85
+            while x < cx + 0.75:
+                C._blk(bm, rng, (x + 0.24, sy * (th / 2 - 0.15), h + 0.36), (0.48, 0.3, 0.72 * rng.uniform(0.92, 1.04)),
+                       Matrix.Identity(4), BL)
+                x += 0.82
+        # 불 켜진 화살 구멍(앞면, 바깥쪽 탑 높이 3.4)
+        C._box(bm, (cx + side * 0.35, -th / 2 - 0.02, 3.4), (0.13, 0.04, 0.6), Matrix.Identity(4), CR)
+        # 횃불 받침(쇠 바구니): 문 쪽 탑 앞 모서리
         bx = side * 1.45
-        _box_into(bm, (bx, -0.72, 2.45), (0.06, 0.32, 0.06), Matrix.Identity(4), 2)
-        _box_into(bm, (bx, -0.85, 2.55), (0.2, 0.2, 0.16), Matrix.Identity(4), 2)
-    # 들보(망루 사이) + 그 위 받침 + 가운데 매단 룬 등불 틀
-    _box_into(bm, (0, -0.55, 4.05), (6.1, 0.32, 0.36), Matrix.Rotation(0.015, 4, "Y"), 1)
-    _box_into(bm, (0, 0.55, 4.05), (6.1, 0.32, 0.36), Matrix.Rotation(-0.01, 4, "Y"), 1)
-    for x in (-0.9, 0.0, 0.9):
-        _box_into(bm, (x, 0, 4.28), (0.24, 1.4, 0.12), Matrix.Identity(4), 1)
-    _box_into(bm, (0, -0.55, 3.65), (0.04, 0.04, 0.42), Matrix.Identity(4), 2)
-    _box_into(bm, (0, -0.55, 3.32), (0.3, 0.3, 0.06), Matrix.Identity(4), 2)
-    _box_into(bm, (0, -0.55, 3.02), (0.3, 0.3, 0.06), Matrix.Identity(4), 2)
+        _box_into(bm, (bx, -0.72 - 0.08, 2.45), (0.06, 0.24, 0.06), Matrix.Identity(4), IR)
+        _box_into(bm, (bx, -0.85, 2.55), (0.2, 0.2, 0.16), Matrix.Identity(4), IR)
+    # 돌 아치: 문탑 안쪽 면(±1.4) 사이, 기둥선 높이 3.0 → 꼭대기 4.4 (쐐기돌 11개, 깊이 = 탑 두께)
+    r_in, r_out = 1.4, 2.0
+    zs = 3.0
+    n = 11
+    for kk in range(n):
+        a0 = math.pi * kk / n
+        a1 = math.pi * (kk + 1) / n
+        am = (a0 + a1) / 2
+        rm = (r_in + r_out) / 2
+        c = Vector((math.cos(am) * rm, 0, zs + math.sin(am) * rm * 0.72))
+        rot = Matrix.Rotation(-(am - math.pi / 2), 4, "Y")
+        ln = 2 * rm * math.sin((a1 - a0) / 2) - 0.03
+        C._blk(bm, rng, (c.x, c.y, c.z), (ln, th - 0.04, r_out - r_in), rot, BL)
+    # 아치 위 벽(아치 등과 탑 사이를 채움) + 걷는 길 판 + 앞뒤 성가퀴
+    C._course_wall(bm, rng, Vector((-1.42, 0)), Vector((1.42, 0)), th - 0.1, zs + 1.0, h, BL, course=0.34)
+    for sxx in (-1, 1):
+        C._course_wall(bm, rng, Vector((sxx * 1.42, 0)), Vector((sxx * 0.95, 0)), th - 0.1, zs, zs + 1.0, BL, course=0.33)
+    for kk in range(12):
+        x = -1.4 + (kk + 0.5) * (2.8 / 12)
+        _box_into(bm, (x, 0, h + 0.03), (2.8 / 12 - 0.015, th - 0.5, 0.05), Matrix.Rotation(rng.uniform(-0.02, 0.02), 4, "Z"), WD)
+    for sy in (-1, 1):
+        x = -1.35
+        while x < 1.3:
+            C._blk(bm, rng, (x + 0.24, sy * (th / 2 - 0.15), h + 0.34), (0.48, 0.3, 0.68 * rng.uniform(0.9, 1.04)),
+                   Matrix.Identity(4), BL)
+            x += 0.84
+    # 아치 꼭대기에서 매단 룬 등불 틀(사슬 + 쇠 틀 + 호박 결정)
+    _box_into(bm, (0, -0.55, 3.88), (0.04, 0.04, 0.88), Matrix.Identity(4), IR)
+    _box_into(bm, (0, -0.55, 3.32), (0.3, 0.3, 0.06), Matrix.Identity(4), IR)
+    _box_into(bm, (0, -0.55, 3.02), (0.3, 0.3, 0.06), Matrix.Identity(4), IR)
     for px in (-0.13, 0.13):
         for py in (-0.13, 0.13):
-            _box_into(bm, (px, -0.55 + py, 3.17), (0.035, 0.035, 0.34), Matrix.Identity(4), 2)
+            _box_into(bm, (px, -0.55 + py, 3.17), (0.035, 0.035, 0.34), Matrix.Identity(4), IR)
     c = Vector((0, -0.55, 3.17))
     top = bm.verts.new(c + Vector((0, 0, 0.14)))
     bot = bm.verts.new(c - Vector((0, 0, 0.12)))
     mid = [bm.verts.new(c + Vector((math.cos(a) * 0.07, math.sin(a) * 0.07, 0))) for a in (math.tau * k / 6 for k in range(6))]
     for k in range(6):
         f = bm.faces.new((mid[k], mid[(k + 1) % 6], top))
-        f.material_index = 3
+        f.material_index = CR
         f = bm.faces.new((mid[(k + 1) % 6], mid[k], bot))
-        f.material_index = 3
-    # 판자 문 두 짝: 경첩(±1.3)에서 바깥(-y)으로 92° 활짝 열림(문 사이 폭 2.6m를 막지 않게)
+        f.material_index = CR
+    # 판자 문 두 짝: 경첩(±1.3)에서 바깥(-y)으로 92° 활짝 열림
     for side in (-1, 1):
-        hinge = Vector((side * 1.3, 0.1, 0))
+        hinge = Vector((side * 1.3, -th / 2 + 0.15, 0))
         ang = side * math.radians(92)
         rot = Matrix.Rotation(ang, 4, "Z")
         for k in range(6):
@@ -776,10 +794,12 @@ def make_camp_gate(seed: int):
             x_local = -side * (k + 0.5) * w
             hgt = 3.05 + rng.uniform(-0.12, 0.08)
             ctr = hinge + rot @ Vector((x_local, 0, 0))
-            _box_into(bm, (ctr.x, ctr.y, hgt / 2 + 0.05), (w - 0.015, 0.08, hgt), rot, 1)
+            _box_into(bm, (ctr.x, ctr.y, hgt / 2 + 0.05), (w - 0.015, 0.08, hgt), rot, WD)
         for z in (0.7, 2.4):
             ctr = hinge + rot @ Vector((-side * 0.65, 0.07, 0))
-            _box_into(bm, (ctr.x, ctr.y, z), (1.25, 0.06, 0.16), rot, 1)
+            _box_into(bm, (ctr.x, ctr.y, z), (1.25, 0.06, 0.16), rot, WD)
+            ctr2 = hinge + rot @ Vector((-side * 0.65, 0.1, 0))
+            _box_into(bm, (ctr2.x, ctr2.y, z), (1.2, 0.02, 0.06), rot, IR)   # 쇠 띠
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
     o = _link("camp_gate", bm)
     for m in ("ruin_block", "ruin_wood", "lamp_iron", "lamp_crystal"):

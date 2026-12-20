@@ -9,9 +9,10 @@
 고리 홈은 대부분 꺼진 채 끊기고, 빛나는 곳은 새긴 룬 글자와 불 가까운 짧은 마디만(잿불빛 rune_faint).
 
 - camp_ring · camp_hearth · rune_menhir는 g1.3.84부터 ring_kit.py(돌덩이·판 홈·스캔 바위 선돌)가 짓는다.
-- fort_wall / fort_wall_b: 요새 담 4m — 고대 석재 덩어리 + 옛 성채 돌 기초, 말뚝, 안쪽 걷는 판·버팀, 매단 등·가죽·합금 판.
-- fort_wall_low: 카메라 쪽 낮은 담 — 기초 + 부러진 말뚝 + 쓰러진 합금 판.
-- fort_tower: 모서리 망루 — 고대 석재 받침 위 통나무 틀, 망대, 가죽 지붕, 매단 등, 사다리.
+- fort_wall / fort_wall_b: 요새 담 4m(g1.3.89 돌 성벽) — 굽 + 쌓은 돌 + 위 걷는 판 + 성가퀴 + 안쪽 버팀 돌기둥,
+  고대 석재 덩어리 박음·매단 등 / 무너진 틈을 말뚝·합금 판으로 기움·사다리.
+- fort_wall_low: 카메라 쪽 낮은 돌담 — 깨진 성가퀴 + 고대 덩어리 + 무너진 곳 말뚝 + 쓰러진 합금 판.
+- fort_tower: 모서리 망루(g1.3.89 돌 탑) — 고대 석재 받침 위 쌓은 돌 탑, 화살 구멍(불 켜진 창 하나), 성가퀴, 가죽 지붕, 매단 등.
 - camp_lodge / archive_hut / smithy: 같은 발자국(build_maps hollow·rot_rect)에 겹친 널 지붕·용마루·굴뚝·처마 등·고대 잔해 덧댐.
 - merchant_tent: 가면 쓴 행상인의 천막 — 가죽 차양, 판매대 위 청록·자줏빛 병(심연에서 온 물건), 방울 줄, 새장, 가면 판.
 - pilgrim_shrine: 순례자의 문(북문) 제단 — 고대 석재 받침 + 초 무리 + 매단 천 조각 + 바친 돌.
@@ -174,137 +175,203 @@ def _ancient_block(bm, rng, x0: float, x1: float, z1: float, thick: float, ST: i
                    z1 - 0.16, z1 - 0.04, AL, 0.01, xf)
 
 
+def _merlons(bm, rng, x0: float, x1: float, y: float, z0: float, h: float, thick: float, mat: int,
+             w: float = 0.62, gap: float = 0.4, broken: float = 0.0) -> None:
+    """성가퀴(흉벽 위 들쭉날쭉한 돌 턱) — x0 → x1을 따라 w 너비 돌덩이, gap 간격. broken = 깨져 낮아진 비율."""
+    x = x0 + gap * 0.5
+    while x + w * 0.6 < x1:
+        ww = min(w, x1 - x - 0.02)
+        hh = h * (rng.uniform(0.35, 0.6) if rng.random() < broken else rng.uniform(0.92, 1.04))
+        C._blk(bm, rng, (x + ww / 2, y + rng.uniform(-0.02, 0.02), z0 + hh / 2), (ww, thick, hh),
+               Matrix.Rotation(rng.uniform(-0.03, 0.03), 4, "Z"), mat)
+        x += ww + gap
+
+
+def _ladder(bm, rng, x: float, y0: float, y1: float, z1: float, mat: int) -> None:
+    """기댄 사다리(바닥 y0 → 위 y1·z1)."""
+    for side in (-0.26, 0.26):
+        C._beam(bm, (x + side, y0, 0.0), (x + side, y1, z1), 0.07, 0.07, mat)
+    n = int(z1 / 0.34)
+    for k in range(1, n):
+        t = k / n
+        C._box(bm, (x, y0 + (y1 - y0) * t, z1 * t), (0.58, 0.05, 0.05), I, mat)
+
+
 def make_fort_wall(seed: int, variant: int = 0):
+    """요새 담 4m(g1.3.89): 시안 b01(폐허 쉼터의 높은 돌담 · 절벽 끝 요새) — 말뚝 울타리로 읽히던 2판(돌 기초 1.35m + 말뚝 2.4m,
+    걷는 판이 기초를 가림)을 **돌 성벽이 주가 되게** 다시: 아래 굽(넓은 줄) + 쌓은 돌 2.5m + 위 넓적 돌 걷는 길 + 바깥 테 성가퀴.
+    안쪽(-y, 걷는 쪽)에 버팀 돌기둥. 0 = 고대 석재 덩어리를 박아 쌓음(꺼진 회로·새긴 글자) + 매단 등,
+    1 = 무너진 틈을 말뚝·고대 합금 판으로 기움 + 기댄 사다리. 게임이 높이를 3.9m로 늘인다(약 1.2배)."""
     rng = random.Random(seed)
     bm = bmesh.new()
     BL, WD, ST, AL, GL, FA, PL, IR, GW, HD, AW = range(11)
     # ruin_block · ruin_wood · rt_stone · rt_alloy · rune_glyph · rune_faint · plank · lamp_iron · window_glow · hide · alloy_worn
-    hb = 1.35
-    # 기초: 고대 덩어리 하나 + 옛 성채 돌 줄(변형마다 좌우 바꿈)
+    hs = 2.5
+    th = 1.1
     if variant == 0:
-        _ancient_block(bm, rng, -2.0, -0.35, hb, 1.0, ST, AL, GL, FA, plate=False)
-        C._course_wall(bm, rng, Vector((-0.33, 0)), Vector((2.0, 0)), 1.0, 0.0, hb - 0.1, BL, course=0.4, jag=0.25)
+        body_gaps = [(0.0, 1.55)]          # 왼쪽 1.55m = 고대 덩어리
+        breach = None
     else:
-        C._course_wall(bm, rng, Vector((-2.0, 0)), Vector((0.55, 0)), 1.0, 0.0, hb - 0.08, BL, course=0.4, jag=0.25)
-        _ancient_block(bm, rng, 0.57, 2.0, hb + 0.05, 1.0, ST, AL, GL, FA, plate=True)
-    # 말뚝(기초 위, 조금 뒤로)
-    n = 14
-    for k in range(n):
-        x = -2.0 + (k + 0.5) * 4.0 / n + rng.uniform(-0.03, 0.03)
-        h = rng.uniform(2.2, 2.6)
-        b2 = bmesh.new()
-        R._stake(b2, rng, 0.0, 0.0, h, rng.uniform(0.11, 0.14), WD)
-        bmesh.ops.translate(b2, vec=Vector((x, rng.uniform(0.08, 0.2), hb - 0.3)), verts=b2.verts[:])
-        _merge(bm, b2)
-    # 안쪽 가로대 둘
-    for z in (hb + 0.7, hb + 1.75):
-        C._box(bm, (0, -0.06, z + rng.uniform(-0.04, 0.04)), (4.05, 0.1, 0.14), Matrix.Rotation(rng.uniform(-0.02, 0.02), 4, "Y"), WD)
-    # 걷는 판(안쪽, 높이 2.35): 판자를 담에 직각으로 깔고 버팀목 둘 + 바깥 테 각목
-    zd = 2.35
-    for k in range(16):
-        x = -2.0 + (k + 0.5) * 0.25
-        if rng.random() < 0.06:
-            continue
-        C._box(bm, (x, -0.55, zd + rng.uniform(-0.01, 0.01)), (0.235, 0.78, 0.05), Matrix.Rotation(rng.uniform(-0.03, 0.03), 4, "Z"), PL)
-    C._beam(bm, (-2.02, -0.95, zd - 0.06), (2.02, -0.95, zd - 0.06), 0.1, 0.12, WD)
-    for x in (-1.3, 1.3):
-        C._beam(bm, (x, -0.95, zd - 0.12), (x, -0.5, hb - 0.05), 0.09, 0.09, WD)   # 버팀(기초 위에서 비스듬히)
-        C._beam(bm, (x, -0.92, zd - 0.1), (x, -0.16, zd - 0.1), 0.1, 0.1, WD)     # 받침 각목
-    # 변형별 살림: 0 = 말뚝에 걸어 말리는 가죽 · 매단 등, 1 = 말뚝을 기운 고대 합금 판 · 걸린 방패
+        body_gaps = [(2.55, 3.55)]         # x 0.55 ~ 1.55 무너진 틈
+        breach = (0.55, 1.55)
+    C._course_wall(bm, rng, Vector((-2.0, 0)), Vector((2.0, 0)), th + 0.22, -0.05, 0.42, BL, course=0.47)   # 굽
+    C._course_wall(bm, rng, Vector((-2.0, 0)), Vector((2.0, 0)), th, 0.42, hs, BL, course=0.36, gaps=body_gaps)
     if variant == 0:
-        C._box(bm, (0.9, -0.08, hb + 1.15), (0.95, 0.04, 1.1), Matrix.Rotation(0.05, 4, "Y"), HD)
-        C._beam(bm, (-0.6, -0.95, zd + 0.4), (-0.6, -1.25, zd + 0.4), 0.04, 0.04, IR)
-        C._box(bm, (-0.6, -1.25, zd + 0.3), (0.02, 0.02, 0.18), I, IR)
-        C._lantern(bm, Vector((-0.6, -1.25, zd + 0.06)), IR, GW, 0.9)
-        C._beam(bm, (-0.6, -0.95, zd + 0.4), (-0.6, -0.95, zd - 0.02), 0.05, 0.05, WD)
+        _ancient_block(bm, rng, -2.0, -0.45, hs + 0.12, th + 0.06, ST, AL, GL, FA, plate=True)
     else:
-        plate = Matrix.Translation((-0.9, -0.04, hb + 1.05)) @ Matrix.Rotation(0.06, 4, "Y")
-        _poly_slab(bm, [(-0.6, -0.55), (0.6, -0.55), (0.66, 0.62), (-0.62, 0.62)], -0.02, 0.02, AW, 0.008,
+        x0, x1 = breach
+        C._course_wall(bm, rng, Vector((x0, 0)), Vector((x1, 0)), th, 0.42, 1.05, BL, course=0.32, jag=0.3)
+        for k in range(5):   # 틈을 메운 말뚝(끝을 깎음)
+            b2 = bmesh.new()
+            R._stake(b2, rng, 0.0, 0.0, rng.uniform(1.75, 2.15), rng.uniform(0.11, 0.13), WD)
+            bmesh.ops.translate(b2, vec=Vector((x0 + (k + 0.5) * (x1 - x0) / 5, rng.uniform(0.1, 0.25), 0.85)), verts=b2.verts[:])
+            _merge(bm, b2)
+        plate = Matrix.Translation(((x0 + x1) / 2, -0.62, 1.75)) @ Matrix.Rotation(0.05, 4, "Y")
+        _poly_slab(bm, [(-0.62, -0.55), (0.6, -0.5), (0.66, 0.6), (-0.6, 0.62)], -0.02, 0.02, AW, 0.008,
                    plate @ Matrix.Rotation(math.pi / 2, 4, "X"))
         for px in (-0.45, 0.45):
-            C._box(bm, (-0.9 + px, -0.1, hb + 1.05), (0.05, 0.05, 0.05), I, IR)
-        sh = R._lathe(bm, [(-0.03, 0.34), (0.02, 0.34), (0.05, 0.12), (0.07, 0.04)], 12, 1, 1, PL)
-        for ring in sh:
-            for v in ring:
-                v.co = Matrix.Translation((1.2, -0.12, hb + 1.2)) @ Matrix.Rotation(math.pi / 2 + 0.1, 4, "X") @ v.co
+            C._box(bm, ((x0 + x1) / 2 + px, -0.66, 1.75), (0.05, 0.05, 0.05), I, IR)
+    # 걷는 길(g1.3.89 다듬기): 위에서 내려다보는 카메라에 판자 길이 담 윗면을 다 덮어 '나무 울타리 윗판'으로 읽혔다
+    # → 쌓은 돌 위에 깐 넓적 돌(길이 제각각, 몇 장은 깨져 빠짐). 무너진 틈 위만 판자로 건너 놓음(나무로 기운 자리).
+    x = -2.0
+    while x < 1.98:
+        ln = min(rng.uniform(0.42, 0.7), 2.0 - x)
+        cx = x + ln / 2
+        x += ln
+        if breach and breach[0] - 0.08 < cx < breach[1] + 0.08:
+            continue
+        if variant == 0 and cx < -0.45:
+            continue   # 고대 덩어리 윗면이 곧 길
+        if rng.random() < 0.07:
+            continue
+        C._blk(bm, rng, (cx, -0.16 + rng.uniform(-0.02, 0.02), hs + 0.04 + rng.uniform(-0.012, 0.012)),
+               (ln - 0.03, 0.7, 0.09), Matrix.Rotation(rng.uniform(-0.04, 0.04), 4, "Z"), BL)
+    if breach:
+        for k in range(5):
+            xb = breach[0] - 0.12 + (k + 0.5) * (breach[1] - breach[0] + 0.24) / 5
+            C._box(bm, (xb, -0.18, hs + 0.05 + rng.uniform(-0.01, 0.01)), ((breach[1] - breach[0] + 0.24) / 5 - 0.02, 0.74, 0.05),
+                   Matrix.Rotation(rng.uniform(-0.04, 0.04), 4, "Z"), PL)
+        C._beam(bm, (breach[0] - 0.2, -0.58, hs - 0.02), (breach[1] + 0.2, -0.58, hs - 0.02), 0.08, 0.1, WD)
+    # 바깥 테 성가퀴(돌 턱): 틈 위는 말뚝이 대신함
+    segs = [(-2.0, 2.0)] if not breach else [(-2.0, breach[0] - 0.05), (breach[1] + 0.05, 2.0)]
+    for sx0, sx1 in segs:
+        _merlons(bm, rng, sx0, sx1, th / 2 - 0.16, hs, 0.72, 0.32, BL, broken=0.18)
+    # 안쪽 버팀 돌기둥(위가 비스듬히 깎임)
+    bx = 1.3 if variant == 0 else -1.25
+    C._course_wall(bm, rng, Vector((bx, -th / 2 + 0.05)), Vector((bx, -th / 2 - 0.42)), 0.62, -0.05, hs - 0.55, BL, course=0.42)
+    C._box(bm, (bx, -th / 2 - 0.2, hs - 0.4), (0.66, 0.6, 0.16), Matrix.Rotation(0.5, 4, "X"), BL)
+    if variant == 0:   # 안쪽 면에 매단 등(쇠 받침)
+        lx = 0.35
+        C._beam(bm, (lx, -th / 2, 2.05), (lx, -th / 2 - 0.38, 2.05), 0.05, 0.05, IR)
+        C._box(bm, (lx, -th / 2 - 0.38, 1.98), (0.02, 0.02, 0.14), I, IR)
+        C._lantern(bm, Vector((lx, -th / 2 - 0.38, 1.76)), IR, GW, 0.9)
+        # (성가퀴에 넌 가죽 판은 뺌: 카메라가 담 바깥에서 보면 그늘진 뒷면이 검은 판으로 섰다)
+    else:
+        _ladder(bm, rng, -0.35, -th / 2 - 0.95, -th / 2 - 0.05, hs + 0.1, WD)
     name = "fort_wall" if variant == 0 else "fort_wall_b"
     return C._finish(name, bm, ["ruin_block", "ruin_wood", "rt_stone", "rt_alloy", "rune_glyph", "rune_faint", "plank",
                                 "lamp_iron", "window_glow", "hide", "alloy_worn"], 0.6)
 
 
 def make_fort_wall_low(seed: int):
+    """카메라 쪽(남쪽) 낮은 담(g1.3.89): 높으면 야영지 안을 가린다 → 허리 높이 돌담 + 깨진 성가퀴 + 고대 덩어리 하나 +
+    무너진 곳을 메운 짧은 말뚝 몇 + 안쪽에 쓰러진 합금 판. 2판(낮은 돌 줄 + 말뚝 토막)은 부서진 울타리처럼 읽혔다."""
     rng = random.Random(seed)
     bm = bmesh.new()
     BL, WD, ST, AL, GL, FA, AW = range(7)
-    hb = 0.78
-    _ancient_block(bm, rng, -2.0, -0.6, hb + 0.06, 1.0, ST, AL, GL, FA, plate=False)
-    C._course_wall(bm, rng, Vector((-0.58, 0)), Vector((2.0, 0)), 1.0, 0.0, hb, BL, course=0.38, jag=0.3)
-    for k in range(14):
-        if rng.random() < 0.45:
-            continue
-        x = -2.0 + (k + 0.5) * 4.0 / 14 + rng.uniform(-0.03, 0.03)
+    hb = 1.0
+    th = 1.0
+    C._course_wall(bm, rng, Vector((-2.0, 0)), Vector((2.0, 0)), th + 0.18, -0.05, 0.38, BL, course=0.43)
+    C._course_wall(bm, rng, Vector((-2.0, 0)), Vector((2.0, 0)), th, 0.38, hb, BL, course=0.31, gaps=[(0.0, 1.3), (2.75, 3.4)], jag=0.12)
+    _ancient_block(bm, rng, -2.0, -0.72, hb + 0.18, th + 0.05, ST, AL, GL, FA, plate=False)
+    C._course_wall(bm, rng, Vector((0.75, 0)), Vector((1.4, 0)), th, 0.38, 0.62, BL, course=0.24, jag=0.15)   # 무너진 곳
+    for k in range(3):
         b2 = bmesh.new()
-        R._stake(b2, rng, 0.0, 0.0, rng.uniform(0.35, 0.95), rng.uniform(0.11, 0.14), WD)
-        bmesh.ops.translate(b2, vec=Vector((x, rng.uniform(0.05, 0.18), hb - 0.22)), verts=b2.verts[:])
+        R._stake(b2, rng, 0.0, 0.0, rng.uniform(0.6, 0.95), rng.uniform(0.1, 0.12), WD)
+        bmesh.ops.translate(b2, vec=Vector((0.85 + k * 0.22, rng.uniform(0.05, 0.2), 0.5)), verts=b2.verts[:])
         _merge(bm, b2)
+    _merlons(bm, rng, -0.68, 0.7, th / 2 - 0.15, hb, 0.42, 0.3, BL, w=0.55, gap=0.38, broken=0.35)
+    _merlons(bm, rng, 1.45, 2.0, th / 2 - 0.15, hb, 0.42, 0.3, BL, w=0.5, gap=0.3, broken=0.3)
     # 쓰러진 합금 판(담 안쪽에 기대 누움)
-    xf = Matrix.Translation((1.1, -0.62, 0.32)) @ Matrix.Rotation(-1.15, 4, "X") @ Matrix.Rotation(0.2, 4, "Z")
+    xf = Matrix.Translation((0.2, -0.78, 0.3)) @ Matrix.Rotation(-1.15, 4, "X") @ Matrix.Rotation(0.2, 4, "Z")
     _poly_slab(bm, [(-0.5, -0.35), (0.5, -0.35), (0.56, 0.35), (-0.46, 0.35)], -0.025, 0.025, AW, 0.01, xf)
+    for _ in range(3):   # 무너진 돌 몇 개(담 밑)
+        C._blk(bm, rng, (rng.uniform(0.5, 1.6), rng.uniform(-0.85, -0.6), 0.12), (rng.uniform(0.3, 0.5), 0.3, 0.24),
+               Matrix.Rotation(rng.uniform(-0.6, 0.6), 4, "Z"), BL)
     return C._finish("fort_wall_low", bm, ["ruin_block", "ruin_wood", "rt_stone", "rt_alloy", "rune_glyph", "rune_faint", "alloy_worn"], 0.6)
 
 
 # ------------------------------------------------------------------ 모서리 망루
 
 def make_tower(seed: int):
+    """모서리 망루(g1.3.89): 시안 b01 s202(절벽 끝 요새의 돌 탑) — 2판(고대 받침 위 통나무 틀)은 짓다 만 비계처럼 읽혔다 →
+    고대 석재 받침 위에 쌓은 돌 탑(4.4m) + 화살 구멍(하나는 불 켜진 창) + 성가퀴 + 네 기둥 가죽 지붕 + 처마에 매단 등."""
     rng = random.Random(seed)
     bm = bmesh.new()
-    ST, AL, WD, PL, HD, IR, GW, GL, FA, CL = range(10)
-    # 받침: 고대 석재 덩어리(2.6 × 2.6, 높이 2.1, 머리가 비스듬히 깨짐) + 합금 띠
-    s = 1.3
-    sq = [(-s, -s), (s, -s), (s, s), (-s, s)]
+    ST, AL, WD, PL, HD, IR, GW, GL, FA, CL, BL = range(11)
+    s = 1.45
     ch = 0.16
     oct_ = [(-s + ch, -s), (s - ch, -s), (s, -s + ch), (s, s - ch), (s - ch, s), (-s + ch, s), (-s, s - ch), (-s, -s + ch)]
-    rings = [[Vector((x, y, -0.15)) for x, y in oct_], [Vector((x, y, 1.6)) for x, y in oct_],
-             [Vector((x * 0.97, y * 0.97, 2.1 - 0.12 * (x + s) / (2 * s))) for x, y in oct_]]
+    rings = [[Vector((x, y, -0.15)) for x, y in oct_], [Vector((x, y, 0.75)) for x, y in oct_],
+             [Vector((x * 0.97, y * 0.97, 0.95 - 0.1 * (x + s) / (2 * s))) for x, y in oct_]]
     _loft(bm, rings, ST)
-    _loft(bm, [[Vector((x * 1.03, y * 1.03, 0.55)) for x, y in oct_], [Vector((x * 1.03, y * 1.03, 0.7)) for x, y in oct_]], AL)
-    for fx, fy, nx, ny in ((0, -s, 0, -1), (-s, 0, -1, 0)):   # 앞·왼쪽 면에 새긴 글자(하나는 희미하게 빛남)
-        at = _frame(Vector((fx, fy, 1.15)) + Vector((nx, ny, 0)) * 0.003, Vector((-ny, nx, 0)) if nx else Vector((1, 0, 0)),
+    _loft(bm, [[Vector((x * 1.03, y * 1.03, 0.4)) for x, y in oct_], [Vector((x * 1.03, y * 1.03, 0.52)) for x, y in oct_]], AL)
+    for fx, fy, nx, ny in ((0, -s, 0, -1), (-s, 0, -1, 0)):
+        at = _frame(Vector((fx, fy, 0.5)) + Vector((nx, ny, 0)) * 0.003, Vector((-ny, nx, 0)) if nx else Vector((1, 0, 0)),
                     Vector((nx, ny, 0)))
-        _glyph(bm, at, 0.5, rng, FA if fy else GL, 0.08, 0.006)
-    # 통나무 기둥 넷(받침 위 → 6.2m) + X자 버팀
-    pz0, pz1 = 1.95, 6.2
-    cs = 1.05
+        _glyph(bm, at, 0.36, rng, FA if fy else GL, 0.07, 0.006)
+    # 쌓은 돌 몸(벽 두께 0.55, 네 면)
+    h = 4.4
+    w = 1.3
+    t = 0.55
+    for p0, p1 in (((-w, -w + t / 2), (w, -w + t / 2)), ((-w, w - t / 2), (w, w - t / 2)),
+                   ((-w + t / 2, -w + t), (-w + t / 2, w - t)), ((w - t / 2, -w + t), (w - t / 2, w - t))):
+        C._course_wall(bm, rng, Vector(p0), Vector(p1), t, 0.85, h, BL, course=0.36)
+    # 모서리 돌(큰 돌을 번갈아 쌓아 모서리를 세움)
+    z = 0.85
+    k = 0
+    while z < h - 0.1:
+        hh = min(0.42, h - z)
+        for cx, cy in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+            long_x = (k % 2 == 0)
+            sz = (0.62, 0.42, hh) if long_x else (0.42, 0.62, hh)
+            C._blk(bm, rng, (cx * (w - sz[0] / 2 + 0.03), cy * (w - sz[1] / 2 + 0.03), z + hh / 2), (sz[0], sz[1], hh), I, BL)
+        z += hh
+        k += 1
+    # 화살 구멍: 앞(-y)·왼쪽(-x) 면 — 앞 위쪽 하나는 불 켜진 창
+    for (px, py, nx, ny, zz, lit) in ((0.0, -w - 0.02, 0, -1, 3.3, True), (0.0, -w - 0.02, 0, -1, 1.9, False),
+                                      (-w - 0.02, 0.0, -1, 0, 2.8, False)):
+        rot = Matrix.Rotation(math.atan2(nx, -ny), 4, "Z")
+        C._box(bm, (px, py, zz), (0.14, 0.04, 0.62), rot, GW if lit else IR)
+        C._box(bm, (px, py + ny * 0.01, zz + 0.36), (0.36, 0.06, 0.1), rot, BL)   # 위 상인방 돌
+    # 망대 바닥(판자) + 성가퀴(네 면)
+    for kk in range(10):
+        x = -w + (kk + 0.5) * (2 * w / 10)
+        C._box(bm, (x, 0, h + 0.03), (2 * w / 10 - 0.015, 2 * w - 0.1, 0.06), Matrix.Rotation(rng.uniform(-0.02, 0.02), 4, "Z"), PL)
+    mt = 0.3
+    _merlons(bm, rng, -w, w, -w + mt / 2, h, 0.7, mt, BL, w=0.5, gap=0.36)
+    _merlons(bm, rng, -w, w, w - mt / 2, h, 0.7, mt, BL, w=0.5, gap=0.36)
+    for side in (-1, 1):   # 옆 두 면: 돌을 90° 돌려 쌓음
+        b2 = bmesh.new()
+        _merlons_side = random.Random(seed + side)
+        x = -w + 0.4
+        while x < w - 0.4:
+            hh = 0.7 * _merlons_side.uniform(0.92, 1.04)
+            C._blk(b2, _merlons_side, (side * (w - mt / 2), x + 0.25, h + hh / 2), (mt, 0.5, hh), I, BL)
+            x += 0.86
+        _merge(bm, b2)
+    # 지붕: 네 기둥 + 네모뿔 가죽 덮개
+    pz0 = h
+    zr0, zr1 = h + 1.55, h + 2.7
+    cs = 1.0
     corners = [(-cs, -cs), (cs, -cs), (cs, cs), (-cs, cs)]
     for x, y in corners:
-        C._post(bm, rng, x, y, pz0, pz1, 0.13, WD)
-    for i in range(4):
-        (x0, y0), (x1, y1) = corners[i], corners[(i + 1) % 4]
-        if i == 0:
-            continue   # 앞면(카메라 쪽)은 비워 망대가 보이게
-        C._beam(bm, (x0, y0, pz0 + 0.2), (x1, y1, 4.3), 0.08, 0.08, WD)
-        C._beam(bm, (x1, y1, pz0 + 0.2), (x0, y0, 4.3), 0.08, 0.08, WD)
-    # 망대(높이 4.4): 판자 바닥 + 가장자리 판자 난간(앞은 낮게) + 가죽 두른 쪽
-    zp = 4.4
-    for k in range(10):
-        x = -1.3 + (k + 0.5) * 0.26
-        C._box(bm, (x, 0, zp), (0.245, 2.6, 0.06), Matrix.Rotation(rng.uniform(-0.02, 0.02), 4, "Z"), PL)
-    for y in (-1.3, 1.3):
-        C._beam(bm, (-1.4, y, zp - 0.1), (1.4, y, zp - 0.1), 0.14, 0.16, WD)
-    for x in (-1.3, 1.3):
-        C._beam(bm, (x, -1.4, zp - 0.1), (x, 1.4, zp - 0.1), 0.14, 0.16, WD)
-    C._planks(bm, rng, Vector((-1.3, 1.32)), Vector((1.3, 1.32)), zp, zp + 1.0, PL, missing=0.1)
-    C._planks(bm, rng, Vector((-1.32, -1.3)), Vector((-1.32, 1.3)), zp, zp + 1.0, PL, missing=0.15)
-    C._planks(bm, rng, Vector((1.32, 1.3)), Vector((1.32, -1.3)), zp, zp + 1.0, PL, missing=0.15)
-    C._beam(bm, (-1.35, -1.32, zp + 0.95), (1.35, -1.32, zp + 0.95), 0.08, 0.08, WD)   # 앞 난간(가로대 하나)
-    C._box(bm, (0.55, -1.36, zp + 0.55), (1.1, 0.03, 0.75), Matrix.Rotation(0.04, 4, "Y"), HD)   # 난간에 건 가죽
-    # 지붕: 네모뿔(가죽 덮개) — 기둥 위 들보 + 사면
-    zr0, zr1 = pz1, pz1 + 1.25
+        C._post(bm, rng, x, y, pz0, zr0, 0.11, WD)
     for i in range(4):
         (x0, y0), (x1, y1) = corners[i], corners[(i + 1) % 4]
         C._beam(bm, (x0 * 1.1, y0 * 1.1, zr0), (x1 * 1.1, y1 * 1.1, zr0), 0.14, 0.14, WD)
-        e0 = Vector((x0 * 1.45, y0 * 1.45, zr0 - 0.2))
-        e1 = Vector((x1 * 1.45, y1 * 1.45, zr0 - 0.2))
+        e0 = Vector((x0 * 1.6, y0 * 1.6, zr0 - 0.25))
+        e1 = Vector((x1 * 1.6, y1 * 1.6, zr0 - 0.25))
         apex = Vector((0, 0, zr1))
         f = bm.faces.new((bm.verts.new(e0), bm.verts.new(e1), bm.verts.new(apex)))
         f.material_index = HD
@@ -321,19 +388,13 @@ def make_tower(seed: int):
         if f2.normal.dot(out) > 0:
             f2.normal_flip()
         f2.tag = True
-        C._beam(bm, e0, apex, 0.08, 0.08, WD)   # 지붕 모서리 서까래
-    # 매단 등(앞 오른쪽 처마) + 사다리(오른쪽 면)
-    C._beam(bm, (1.2, -1.2, zr0 - 0.1), (1.65, -1.65, zr0 - 0.1), 0.06, 0.06, IR)
-    C._box(bm, (1.65, -1.65, zr0 - 0.3), (0.02, 0.02, 0.35), I, IR)
-    C._lantern(bm, Vector((1.65, -1.65, zr0 - 0.62)), IR, GW, 1.1)
-    for side in (-0.28, 0.28):
-        C._beam(bm, (1.55, side, 0.0), (1.38, side, zp + 0.9), 0.07, 0.07, WD)
-    for k in range(13):
-        z = 0.3 + k * 0.36
-        t = z / (zp + 0.9)
-        C._box(bm, (1.55 - 0.17 * t, 0, z), (0.05, 0.6, 0.05), I, WD)
+        C._beam(bm, e0, apex, 0.08, 0.08, WD)
+    # 매단 등(앞 오른쪽 모서리 밖, 게임이 밑에 빛 웅덩이를 둔다: (1.65, -1.65))
+    C._beam(bm, (1.2, -1.2, h - 0.5), (1.65, -1.65, h - 0.5), 0.06, 0.06, IR)
+    C._box(bm, (1.65, -1.65, h - 0.7), (0.02, 0.02, 0.35), I, IR)
+    C._lantern(bm, Vector((1.65, -1.65, h - 1.02)), IR, GW, 1.1)
     return C._finish("fort_tower", bm, ["rt_stone", "rt_alloy", "ruin_wood", "plank", "hide", "lamp_iron", "window_glow",
-                                        "rune_glyph", "rune_faint", "tent_inner"], 0.6)
+                                        "rune_glyph", "rune_faint", "tent_inner", "ruin_block"], 0.6)
 
 
 # ------------------------------------------------------------------ 겹친 널 지붕(숙소·기록실·대장간)
