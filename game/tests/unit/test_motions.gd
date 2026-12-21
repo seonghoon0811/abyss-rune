@@ -47,24 +47,24 @@ func test_loop_wraps() -> void:
 	check((a["grip"] as Vector3).is_equal_approx(b["grip"]), "되풀이 동작은 길이만큼 지나면 같은 자세")
 
 
-## g1.3.107: 평타 열쇠 자세는 규칙 시간과 1:1 — hit 열쇠 = 준비(windup), 길이 = 준비 + 판정 + 마무리(어긋나면 칼이 앞을 지나기 전에 맞는다).
-func test_combo_motions_match_rules() -> void:
-	MotionLib.load_all()
+## g1.3.111: 평타 작가 동작의 박자(감기 빠르게·정점 버팀·휘두름) — 시작에서 칼이 앞을 지나는 순간까지의 실제 시간 = 규칙의 준비 시간
+## (어긋나면 칼이 앞을 지나기 전·후에 맞는다). 1·2타는 한 손, 3타는 두 손.
+func test_combo_clips_match_rules() -> void:
 	var hits: Array = default_data().section("combo")["hits"]
-	for i in ActorView.COMBO_MOTIONS.size():
-		var name := str(ActorView.COMBO_MOTIONS[i])
-		check(MotionLib.has(name), "%s 동작이 있다" % name)
-		var m := MotionLib.get_motion(name)
-		var h: Dictionary = hits[i]
-		check(absf(MotionLib.mark_time(m, "hit") - float(h["windup"])) < 0.005, "%s: hit 열쇠 = 준비 %.2f초" % [name, float(h["windup"])])
-		var total := float(h["windup"]) + float(h["active"]) + float(h["recovery"])
-		check(absf(float(m["length"]) - total) < 0.005, "%s: 길이 = 준비 + 판정 + 마무리 %.2f초" % [name, total])
+	check(ActorView.COMBO_CLIPS.size() == hits.size(), "평타 동작 수 = 규칙 타 수")
+	for i in ActorView.COMBO_CLIPS.size():
+		var c: Dictionary = ActorView.COMBO_CLIPS[i]
+		var t := ActorView.clip_real_time(c, float(c["from"]), float(c["hit"]))
+		check(absf(t - float(hits[i]["windup"])) < 0.015, "%s: 시작→칼 지남 %.3f초 = 준비 %.2f초" % [c["anim"], t, float(hits[i]["windup"])])
+		check(float(c["from"]) < float(c["hit"]), "%s: 시작 < 칼 지남" % c["anim"])
+	check(bool(ActorView.COMBO_CLIPS[0]["one_hand"]) and bool(ActorView.COMBO_CLIPS[1]["one_hand"]), "1·2타 한 손")
+	check(not bool(ActorView.COMBO_CLIPS[2]["one_hand"]), "3타 두 손")
 
 
 ## g1.3.107: 동작 바꿈 섞기 — 바뀐 순간 자세가 튀지 않고, 섞기 시간이 지나면 새 동작 그대로.
 func test_motion_crossfade_no_pop() -> void:
 	MotionLib.load_all()
-	var a := MotionLib.get_motion("slash_1")
+	var a := MotionLib.get_motion("execute")
 	var b := MotionLib.get_motion("guard_idle")
 	var pa := MotionRig.sample(a, 0.3)
 	var pb := MotionRig.sample(b, 0.0)

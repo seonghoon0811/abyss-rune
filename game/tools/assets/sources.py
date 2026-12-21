@@ -141,6 +141,26 @@ M2M = {
     "power_burst": "abilities/animation-human-power-burst.blend",
 }
 
+# g1.3.111 평타·대시·스킬 동작 더하기(성훈 님 12-21 「다른 모션들을 보고 더 만들어 봐」): Mesh2Motion 칼·도끼·지팡이 동작.
+# tools/assets/add_anims.py가 이미 구운 hero_m.glb에 옮겨 붙인다(m2m_export.py로 먼저 glb로 굽기).
+M2M_EXTRA = {
+    "jump_attack": "combat/melee/animation-human-jump-attack.blend",
+    "air_vertical": "combat/melee/animation-human-sword-attack-air-vertical.blend",
+    "one_hand_combo": "combat/melee/animation-human-one-hand-slash-combo.blend",
+    "sword_dash_rm": "combat/melee/animation-human-sword-dash_RM.blend",
+    "sword_combo": "combat/melee/animation-human-sword-regular-combo.blend",
+    "staff_spin": "combat/melee/animation-human-staff-spin.blend",
+    "staff_combo": "combat/melee/animation-human-staff-combo.blend",
+    "dual_cross": "combat/melee/animation-human-dual-wield-cross-slash.blend",
+    "sword_attack_rm": "combat/melee/animation-human-sword-attack_RM.blend",
+    "chop_tree": "activities/animation-human-chop-tree.blend",
+    "chop_wood": "activities/animation-human-chop-wood.blend",
+    "dodge_back": "combat/defense/animation-human-dodge-back_RM.blend",
+    "m2m_ground_pound": "abilities/animation-human-attack-ground-pound.blend",
+    "two_hand_blast": "abilities/animation-human-two-hand-blast.blend",
+}
+ANIMS_EXTRA = [(k, "m_" + k) for k in M2M_EXTRA]
+
 UAL1 = ("tilakverse-assets", "quaternius/universal-animation-library/Unreal-Godot/UAL1.glb")
 UAL2 = ("tilakverse-assets", "quaternius/universal-animation-library-2/Unreal-Godot/UAL2.glb")
 
