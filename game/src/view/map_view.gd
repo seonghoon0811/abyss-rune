@@ -145,6 +145,7 @@ func build(m: MapDef, grid: NavGrid) -> void:
 	_build_pools()
 	_build_dark()
 	_build_glow_mist()
+	_seal_edges()
 	_flush_batches()
 	_build_candles()
 
@@ -835,6 +836,252 @@ func _ruin_piece(p: Vector2, yaw: float, length: float, h: float, thick: float, 
 	_add_batch(model, Transform3D(basis, origin), p, h >= 1.0 and near < 12.0, h >= 1.6 and near < OCC_REACH)
 
 
+## g1.3.120 가장자리 틈 메우기(성훈 님 12-21 15:28 「아직도 막히는 길이 너무 많아, 안 보이는 벽에 막혀」):
+## 걷는 곳 바로 바깥(못 가는 첫 칸)마다 몸 높이(0.45m 넘음)의 무엇이 서 있는지 보고, 비었으면 그 자리 꾸밈 방식대로
+## 바위·그루터기·무너진 담 토막을 놓아 '여기서 막힌다'가 보이게 한다. 전에는 가장자리 띠가 마구잡이(1.4m 간격·확률)라
+## 카메라 쪽 가장자리는 낮은 돌만 드문드문 → 풀밭이 그대로 이어지는데 못 가는 곳이 들판에서만 약 870㎡였다(tests/wall_audit.gd).
+const SEAL_CELL := 0.5
+var _seal_cov: Dictionary = {}   ## 0.5m 칸 → true: 몸 높이 무엇이 서 있음
+var seal_count := 0           ## 마지막으로 메운 조각 수(점검용)
+var seal_ms := 0              ## 틈 메우기에 든 시간(점검용)
+var _batch_n := 0             ## 묶음에 넣은 모델 수(지도마다)
+
+
+func _seal_edges() -> void:
+	seal_count = 0
+	if not edges or nav == null:
+		return
+	var dungeon := map.kind == "dungeon"
+	_seal_cov.clear()
+	var t0 := Time.get_ticks_msec()
+	for key: String in _batches:
+		var bb := kit.aabb(key.get_slice("|", 0))
+		for xf: Transform3D in _batches[key]:
+			_cover_box(xf, bb)
+	_cover_nodes(self, Transform3D.IDENTITY)
+	var keep_out: Array[Vector3] = []
+	for mk in map.markers:
+		if str(mk.get("type", "")) == "exit":
+			var at := MapDef.marker_pos(mk)
+			keep_out.append(Vector3(at.x, at.y, 4.5))
+	for lm in map.landmarks:
+		if str(lm.get("look", "")) in ["gate", "camp_gate"]:
+			keep_out.append(Vector3(float(lm["at"][0]), float(lm["at"][1]), 3.5))
+	var near := _near_walk(ceili(0.75 / nav.cell))
+	for y in nav.h:
+		for x in nav.w:
+			var i := y * nav.w + x
+			# 걷는 칸이 0.75m 안에 있는 첫 바깥 칸만
+			if nav.walk[i] == 1 or nav.raw[i] == 1 or near[i] == 0:
+				continue
+			var p := nav.center_of(Vector2i(x, y))
+			# 들판 = 걷는 곳 바깥 가장자리 · 지하 = 바닥 안 막힘(관·기둥 자리에 놓은 테마 꾸밈이 막힘보다 작은 곳). 지하 벽은 등고선 벽이 막는다
+			if _covered(p) or _in_areas_exact(p) != dungeon:
+				continue
+			var skip := false
+			for k in keep_out:
+				if p.distance_squared_to(Vector2(k.x, k.y)) < k.z * k.z:
+					skip = true
+					break
+			if skip or _in_abyss(p, 3.0) or _in_keep(p, 0.5) or _in_tree(p, 0.0):
+				continue
+			if dungeon:
+				_seal_inner(p)
+				continue
+			var style := _style_at(p)
+			if style == "camp":
+				continue
+			_seal_piece(p, style, _occludes(p, 6.0) or _in_keep(p, 8.0))
+	seal_ms = Time.get_ticks_msec() - t0
+
+
+func _seal_piece(p: Vector2, style: String, low: bool) -> void:
+	var out := _out_dir(p)
+	var tan := Vector2(-out.y, out.x)
+	var r := _vr.randf()
+	var wid := _vr.randf_range(1.5, 2.3)
+	var at := p + out * (wid * 0.18)
+	var before := _batch_total()
+	match style:
+		"ruin":
+			if r < 0.55:
+				var length := _vr.randf_range(2.4, 3.4)
+				var h := _vr.randf_range(0.7, 1.0) if low else _vr.randf_range(1.1, 2.0)
+				_ruin_piece(p + out * 0.45, atan2(-tan.y, tan.x), length, h, _vr.randf_range(0.7, 0.9))
+				_cover_disc(p + out * 0.45, tan, length * 0.5, 0.6)
+				seal_count += 1
+				return
+			_place_batch(ROCKS_LO[_vr.randi() % ROCKS_LO.size()], at, wid, _vr.randf_range(0.6, 1.0) if low else _vr.randf_range(0.9, 1.6),
+				_vr.randf_range(0, TAU), -0.1, not low)
+		"forest":
+			if r < 0.16:
+				# 가장자리를 따라 눕힌 쓰러진 통나무 — 바위만 줄지어 담처럼 보이지 않게
+				var length := _vr.randf_range(3.0, 4.2)
+				_place_batch("fallen_log", p + out * 0.35, length, -1.0, atan2(-tan.y, tan.x) + _vr.randf_range(-0.2, 0.2), 0.0, not low)
+				if _batch_total() > before:
+					seal_count += 1
+					_cover_disc(p + out * 0.35, tan, length * 0.48, 0.5)
+				else:
+					_cover_disc(p, tan, 0.4, 0.4)
+				return
+			elif r < 0.34:
+				_place_batch("stump", at, _vr.randf_range(1.1, 1.5), -1.0, _vr.randf_range(0, TAU), 0.0, not low)
+				wid = 1.2
+			elif r < 0.46 and not low:
+				_place_batch(PINES[_vr.randi() % PINES.size()], p + out * 0.6, -1.0, _vr.randf_range(4.5, 7.0), _vr.randf_range(0, TAU), 0.0)
+				wid = 1.1
+			else:
+				_place_batch(ROCKS_LO[_vr.randi() % ROCKS_LO.size()], at, wid, _vr.randf_range(0.6, 0.95) if low else _vr.randf_range(0.9, 1.7),
+					_vr.randf_range(0, TAU), -0.1, not low)
+		_:
+			_place_batch(ROCKS_LO[_vr.randi() % ROCKS_LO.size()], at, wid, _vr.randf_range(0.6, 1.0) if low else _vr.randf_range(1.2, 2.4),
+				_vr.randf_range(0, TAU), -0.12, not low)
+	if _batch_total() > before:
+		seal_count += 1
+		_cover_disc(at, tan, wid * 0.48, wid * 0.42)
+	else:
+		_cover_disc(at, tan, 0.4, 0.4)   # 비탈 등으로 못 놓은 자리 — 다시 시도하지 않게
+
+
+## 지하 바닥 안 막힘의 빈 가장자리: 테마에 맞는 작은 덩어리(묘역 돌무더기 · 광산 바위 · 공방 룬 결정 · 균열 비틀린 가시)
+func _seal_inner(p: Vector2) -> void:
+	var before := _batch_total()
+	var wid := _vr.randf_range(0.9, 1.3)
+	match map.theme:
+		"vault":
+			_place_batch("crystal_cluster_a", p, wid, -1.0, _vr.randf_range(0, TAU), -0.05)
+		"rift":
+			_place_sunk("twist_spike_b", p, _vr.randf_range(0.6, 0.8), _vr.randf() * TAU)
+		"mine":
+			_place_batch(ROCKS_LO[_vr.randi() % ROCKS_LO.size()], p, wid, _vr.randf_range(0.5, 0.8), _vr.randf_range(0, TAU), -0.08)
+		_:
+			_place_batch("rubble_a", p, wid * 1.3, -1.0, _vr.randf_range(0, TAU), -0.05)
+	if _batch_total() > before:
+		seal_count += 1
+	_cover_disc(p, Vector2.RIGHT, wid * 0.5, wid * 0.5)
+
+
+func _in_areas_exact(p: Vector2) -> bool:
+	for a in map.areas:
+		if a.bbox.has_point(p) and a.contains(p):
+			return true
+	return false
+
+
+func _batch_total() -> int:
+	return _batch_n
+
+
+## 걷는 칸에서 k칸 안인 칸 = 1 (가로·세로 두 번 넓히기)
+func _near_walk(k: int) -> PackedByteArray:
+	var w := nav.w
+	var h := nav.h
+	var tmp := PackedByteArray()
+	tmp.resize(w * h)
+	tmp.fill(0)
+	for y in h:
+		var last := -100000
+		var row := y * w
+		for x in w:
+			if nav.walk[row + x] == 1:
+				last = x
+			if x - last <= k:
+				tmp[row + x] = 1
+		last = 100000
+		for x in range(w - 1, -1, -1):
+			if nav.walk[row + x] == 1:
+				last = x
+			if last - x <= k:
+				tmp[row + x] = 1
+	var out := PackedByteArray()
+	out.resize(w * h)
+	out.fill(0)
+	for x in w:
+		var last := -100000
+		for y in h:
+			if tmp[y * w + x] == 1:
+				last = y
+			if y - last <= k:
+				out[y * w + x] = 1
+		last = 100000
+		for y in range(h - 1, -1, -1):
+			if tmp[y * w + x] == 1:
+				last = y
+			if last - y <= k:
+				out[y * w + x] = 1
+	return out
+
+
+func _covered(p: Vector2) -> bool:
+	return _seal_cov.has(Vector2i(floori(p.x / SEAL_CELL), floori(p.y / SEAL_CELL)))
+
+
+## 가장자리 방향(tan)으로 half_a, 바깥쪽으로 half_b인 둥근 네모를 덮었다고 적는다
+func _cover_disc(c: Vector2, tan: Vector2, half_a: float, half_b: float) -> void:
+	var nrm := Vector2(-tan.y, tan.x)
+	var rr := maxf(half_a, half_b)
+	var a := ((c - Vector2(rr, rr)) / SEAL_CELL).floor()
+	var b := ((c + Vector2(rr, rr)) / SEAL_CELL).floor()
+	for y in range(int(a.y), int(b.y) + 1):
+		for x in range(int(a.x), int(b.x) + 1):
+			var q := (Vector2(x, y) + Vector2(0.5, 0.5)) * SEAL_CELL - c
+			var u := q.dot(tan) / half_a
+			var v := q.dot(nrm) / half_b
+			if u * u + v * v <= 1.3:
+				_seal_cov[Vector2i(x, y)] = true
+
+
+## 모델 상자(bb)를 xf로 놓았을 때 바닥 발자국(안쪽 85%)을 덮었다고 적는다. 몸 높이가 안 되는 것·땅 판처럼 큰 것은 뺀다.
+func _cover_box(xf: Transform3D, bb: AABB) -> void:
+	var tall := (xf.basis * Vector3(0, bb.size.y, 0)).length()
+	if tall < 0.45:
+		return
+	var cy := bb.position.y + bb.size.y * 0.5
+	# 키 큰 둥근 것(나무): 상자는 가지까지 덮는다 → 몸 높이에 실제로 서 있는 건 줄기뿐 → 가운데 30%만
+	var sx := (xf.basis * Vector3(bb.size.x, 0, 0)).length()
+	var sz := (xf.basis * Vector3(0, 0, bb.size.z)).length()
+	var e := 0.075
+	if tall > 3.0 and maxf(sx, sz) < 1.6 * minf(sx, sz):
+		e = 0.35
+	var pts := PackedVector2Array()
+	for k: Vector2 in [Vector2(e, e), Vector2(1.0 - e, e), Vector2(1.0 - e, 1.0 - e), Vector2(e, 1.0 - e)]:
+		var w := xf * Vector3(bb.position.x + bb.size.x * k.x, cy, bb.position.z + bb.size.z * k.y)
+		pts.append(Vector2(w.x, w.z))
+	var box := Rect2(pts[0], Vector2.ZERO)
+	for q in pts:
+		box = box.expand(q)
+	if minf(box.size.x, box.size.y) > 8.0:
+		return   # 땅 판·높낮이 조각
+	var a := (box.position / SEAL_CELL).floor()
+	var b := (box.end / SEAL_CELL).floor()
+	for y in range(int(a.y), int(b.y) + 1):
+		for x in range(int(a.x), int(b.x) + 1):
+			var q := (Vector2(x, y) + Vector2(0.5, 0.5)) * SEAL_CELL
+			if Geometry2D.is_point_in_polygon(q, pts):
+				_seal_cov[Vector2i(x, y)] = true
+	# 작은 것(칸보다 작아 칸 가운데를 못 덮는 것)도 그 칸은 덮은 것으로
+	var mid := (pts[0] + pts[2]) * 0.5
+	_seal_cov[Vector2i(floori(mid.x / SEAL_CELL), floori(mid.y / SEAL_CELL))] = true
+
+
+func _cover_nodes(node: Node, xf: Transform3D) -> void:
+	for ch in node.get_children():
+		if not (ch is Node3D):
+			continue
+		var n3 := ch as Node3D
+		if not n3.visible:
+			continue
+		var cx := xf * n3.transform
+		if ch is MeshInstance3D and (ch as MeshInstance3D).mesh != null:
+			_cover_box(cx, (ch as MeshInstance3D).mesh.get_aabb())
+		elif ch is MultiMeshInstance3D:
+			var mm := (ch as MultiMeshInstance3D).multimesh
+			if mm != null and mm.mesh != null and mm.mesh.get_aabb().size.y > 0.05:
+				for k in mm.instance_count:
+					_cover_box(cx * mm.get_instance_transform(k), mm.mesh.get_aabb())
+		_cover_nodes(ch, cx)
+
+
 ## 모델 하나를 MultiMesh 묶음에 넣는다. wid = 가로 크기(m, -1이면 hgt 비율로), hgt = 높이(m, -1이면 wid 비율로).
 ## shadow: 해 그림자를 드리우나. 낮은 것(1m 밑)·걷는 곳에서 먼 것은 끈다 — 그림자 그리기 비용(g1.1.8 측정 25%)을 줄인다.
 func _place_batch(model: String, p: Vector2, wid: float, hgt: float, yaw: float, sink: float, shadow := true) -> void:
@@ -876,6 +1123,7 @@ func _add_batch(model: String, xf: Transform3D, p: Vector2, casts: bool, occ: bo
 	if not _batches.has(key):
 		_batches[key] = [] as Array[Transform3D]
 	(_batches[key] as Array[Transform3D]).append(xf)
+	_batch_n += 1
 
 
 func _flush_batches() -> void:
@@ -2691,6 +2939,11 @@ func _build_landmarks() -> void:
 			"brazier":
 				var r2 := float(lm.get("r", 2.0))
 				root.add_child(_mesh(_cyl(r2 * 0.45, r2 * 0.6, h * 0.6), stone, Vector3(0, h * 0.3, 0)))
+				# g1.3.120 두 단 돌 받침: 막힌 원(r) 끝까지 땅 위에 돌이 보이게 — 전에는 기둥(0.6r) 밖 1m 남짓이 맨땅인데 막혔다
+				for st: Array in [[r2 * 0.98, 0.42], [r2 * 0.8, 0.8]]:
+					var c8 := _cyl(float(st[0]) * 0.94, float(st[0]), float(st[1]))
+					c8.radial_segments = 8
+					root.add_child(_mesh(c8, stone, Vector3(0, float(st[1]) * 0.5, 0)))
 				var pit := _model_node("fire_pit", Vector2.ZERO, r2 * 2.0, -1.0, 0.0, 0.0)
 				pit.position.y += h * 0.6
 				root.add_child(pit)
