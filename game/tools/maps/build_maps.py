@@ -296,7 +296,7 @@ def camp_npcs():
         npc('npc_f4', 'look_around', local_at(CAMP_TENT, CAMP_TENT_YAW, 0.5, 1.75), local_at(CAMP_TENT, CAMP_TENT_YAW, 0.2, 0.5),
             phase=2.2, routine=['idle', 'tired', 'drink'],
             look=[0.96, 0.9, 0.85, 0.6, 0.44, 0.34], size=0.96,
-            lines=['어디서 왔어? …아니, 말 안 해도 돼.', '대심연 가장자리까지 갔다 온 사람은 말수가 줄어.']),
+            lines=['어디서 왔어? …아니, 말 안 해도 돼.', '균열 아래까지 내려갔다 온 사람은 말수가 줄어.']),
         # g1.3.70 거점 해방(디아블로4 거점 → 우리 '잿불 야영지 재정착'): 되찾은 곳에서 풀려난 사람이 야영지로 와 자리를 잡는다.
         # 목책 = 룬 사슬에 묶였던 둘(빈 통나무 의자 · 불가 땅바닥), 광산 = 대장간 곁 광부, 발굴지 = 기록관과 이야기하는 발굴꾼.
         npc('npc_f', 'sit_idle', (-17.75, -3.4), (fx, fy), phase=0.9, routine=['sit_nod'], tint=[0.55, 0.5, 0.46],
@@ -468,69 +468,70 @@ def world_regions():
     (라스트 에포크·디아블로4: 한 길로만 가지 않고 돌아 나올 수 있게). 구역마다 하나의 성격(라스트 에포크), 들어가는 지하마다
     그 땅의 사연(디아블로4 「던전은 그 자리에 묶인 이야기」): 묘소 = 옛 왕국 무덤 · 광산 = 약탈단이 노예를 부려 캐던 룬 광맥 ·
     룬 공방 = 땅에 묻힌 고대 문명. 작은 심연은 지상에서 들어가지 못하고(봉인된 균열로 '아래에 무언가 있다'만 보여 줌),
-    지하 깊은 곳에서만 내려간다. 대심연은 동쪽 끝 가장자리에서 내려다보기만 한다(바이블 v0.7 「곧장 못 감」)."""
+    지하 깊은 곳에서만 내려간다. g1.3.99(6단계 월드 설계안 v2): 북문 밖은 버려진 밭 → 숲 어귀(빛 결정 숲은 다른 지도), 대심연은 지상에서 보이지 않는다."""
     A, B, L, P, M, Z = [], [], [], [], [], []
-    # ------------------------------------------------ 북문 → 빛 결정 숲(z5) · 봉인된 균열(z6)
+    # ------------------------------------------------ 북문 → 북쪽 밭둑(z5) · 숲 어귀(z6)
+    # g1.3.99(6단계 월드 설계안 v2, 성훈 님 12-21 11:16 「야영지에서 위는 바로 숲 — 이상함, 탐험하며 빛 결정 숲으로」·
+    # 11:28 「둘레가 꼭 폐허가 아니어도 됨, 인근이 폐허여도 됨」): 북문 밖은 빛 결정 숲이 아니라 버려진 밭과 무너진 농막 —
+    # 북쪽으로 갈수록 죽은 나무가 짙어지고, 맨 끝 '숲 어귀'의 무너진 관문 너머로 처음 청록 빛이 새어 나온다(빛 결정 숲 = R2,
+    # 다른 지도 — 아직 길이 막힘). 봉인된 균열은 R2로 옮김(지상 R1엔 작은 심연 예고 없음). 이끼 낀 거목(g1.3.96)도 R2로.
+    # 걷는 곳 모양(길·빈터)은 그대로 둬 동선·귀환 간격·지도 균형은 바뀌지 않는다.
     A += [
         path([(-3.6, -13.0), (-3.8, -24.0), (-4.0, -29.0)], 3.0, 'trail', id='camp_p_north', edge='camp'),
-        path([(-4.0, -27.6), (-4.6, -35.0), (-8.5, -42.0)], 4.6, 'trail', id='n_path', edge='forest'),
-        blob((-11, -53), 12.5, 'glowmoss', 1.3, id='n_glade', edge='forest'),
+        path([(-4.0, -27.6), (-4.6, -35.0), (-8.5, -42.0)], 4.6, 'trail', id='n_path', edge='ruin'),
+        blob((-11, -53), 12.5, 'farm', 1.3, id='n_glade', edge='ruin'),
         path([(-1.0, -56.0), (4.5, -58.5)], 4.4, 'trail', id='n_link_b1', edge='forest'),
         path([(-14.0, -64.0), (-17.0, -72.0), (-13.0, -80.0)], 5.0, 'trail', id='n_path2', edge='forest'),
-        blob((-9, -91), 12.0, 'glowmoss', 2.4, id='n_hollow', edge='cliff'),
-        path([(1.0, -94.0), (16.0, -99.0), (31.0, -104.5), (45.0, -105.0)], 5.0, 'trail', id='n_path3', edge='cliff'),
+        blob((-9, -91), 12.0, 'grass', 2.4, id='n_hollow', edge='forest'),
+        path([(1.0, -94.0), (16.0, -99.0), (31.0, -104.5), (45.0, -105.0)], 5.0, 'trail', id='n_path3', edge='forest'),
     ]
     B += [
-        ruin([(-21.5, -46.5), (-17.5, -46.5), (-17.5, -43.0)], 2.2),          # 사냥꾼 오두막 터
+        # 북쪽 밭둑: 무너진 농막 두 채(ㄱ자 벽, 카메라 쪽은 낮게) · 밭담 · 우물 · 죽은 나무
+        ruin([(-21.5, -46.5), (-17.5, -46.5), (-17.5, -43.0)], 2.2),
         ruin([(-3.0, -47.5), (-3.0, -51.0)], 1.0),
-        circle((-4.5, -60.5), 1.0, 'tree', h=5.5), circle((-19.5, -57.0), 1.0, 'tree', h=5.0),
-        circle((-13.0, -48.5), 1.0, 'tree', h=6.0), circle((-7.0, -86.0), 1.1, 'rock', h=1.6),
-        circle((-17.0, -95.5), 1.6, 'rock', h=2.4), circle((-2.5, -97.0), 1.0, 'tree', h=5.0),
+        ruin([(-20.5, -60.0), (-14.5, -60.0), (-14.5, -57.0)], 2.6),
+        ruin([(-6.0, -63.0), (-1.5, -63.0)], 0.9),
+        circle((-4.5, -60.5), 1.0, 'tree', h=5.5), circle((-19.5, -55.0), 1.0, 'tree', h=5.0),
+        circle((-13.0, -48.5), 1.35, 'prop', h=2.7),                           # 밭 우물
+        # 숲 어귀: 죽은 나무가 짙어짐 · 바위
+        circle((-7.0, -86.0), 1.1, 'rock', h=1.6), circle((-17.0, -95.5), 1.6, 'rock', h=2.4),
+        circle((-2.5, -97.0), 1.0, 'tree', h=5.0), circle((-19.0, -86.5), 1.0, 'tree', h=5.5),
         circle((22.0, -97.5), 1.2, 'rock', h=1.8), circle((38.0, -101.0), 1.0, 'tree', h=5.0),
-        rot_rect((-10.5, -95.5), (-3.7, 3.7), (-1.6, 1.6), 20, 'prop', 0.8),   # 봉인된 균열(막힘)
     ]
     P += [
-        prop('crystal_cluster_a', (-16.5, -55.5), 30, r=0.9, h=2.0), prop('crystal_cluster_a', (-5.0, -46.0), 160, r=0.9, h=2.0),
-        prop('crystal_cluster_b', (-9.5, -60.0), 80, r=0.6, h=1.2), prop('crystal_cluster_b', (-20.0, -50.5), 220, r=0.6, h=1.2),
-        prop('glow_shrooms', (-14.5, -59.5), 0, r=0.8, h=0.7), prop('glow_shrooms', (-6.5, -52.5), 120, r=0.8, h=0.7),
-        prop('glow_shrooms', (-18.0, -45.0), 60, r=0.8, h=0.7),
-        prop('rt_shard', (-19.0, -62.0), 70), prop('rubble_a', (-20.5, -44.0), 0), prop('ruin_beam', (-18.5, -49.0), 60),
+        # 북문 밖 들머리: 길표 돌탑 · 경계 말뚝 · 사냥꾼 천막(숲에서 돌아온 사냥꾼이 머무는 자리)
         prop('cairn', along([(-4.0, -27.6), (-4.6, -35.0), (-8.5, -42.0)], 6, 2.6), 0, r=0.7, h=1.5),
         prop('ward_post', (-1.9, -31.0), 200, r=0.3, h=1.9), prop('ward_post', (-6.4, -31.5), 160, r=0.3, h=1.9),
-        prop('camp_tent', (-9.5, -33.2), 150, r=2.0, h=2.3),                    # 북문 밖 사냥꾼 천막
+        prop('camp_tent', (-9.5, -33.2), 150, r=2.0, h=2.3),
         prop('firewood', (-6.8, -36.8), 30, r=0.8, h=0.8),
-        prop('rune_stone', (-17.0, -68.0), 45, r=0.6, h=2.1), prop('glow_shrooms', (-12.5, -73.0), 30, r=0.8, h=0.7),
-        prop('crystal_cluster_b', (-19.0, -76.5), 0, r=0.6, h=1.2),
-        # 봉인된 균열: 땅이 벌어진 자리(작은 심연이 아래에서 스며 올라옴) + 뒤틀린 결정 가시 + 봉인 말뚝
-        prop('rift_crack', (-10.5, -95.5), 20, sealed=True),
-        prop('twist_spike', (-15.5, -91.5), 40, r=0.9, h=2.5), prop('twist_spike_b', (-5.0, -99.0), 200, r=0.5, h=1.5),
-        prop('twist_spike_b', (-14.5, -99.5), 110, r=0.5, h=1.5), prop('twist_spike', (-3.5, -90.5), 300, r=0.9, h=2.5),
-        prop('ward_post', (-12.5, -90.0), 20, r=0.3, h=1.9), prop('ward_post', (-6.0, -94.0), 300, r=0.3, h=1.9),
-        prop('ash_kneel', (-9.0, -89.0), 200, r=0.5, h=1.0),
-        prop('crystal_cluster_a', (-1.5, -85.0), 90, r=0.9, h=2.0), prop('glow_shrooms', (-18.5, -86.0), 10, r=0.8, h=0.7),
+        # 버려진 밭: 농막 안 잔해 · 수레 · 짐 · 무덤 · 길가 사당 · 재로 굳은 농부
+        prop('rubble_a', (-20.5, -44.0), 0), prop('ruin_beam', (-18.5, -49.0), 60), prop('barrel', (-19.8, -45.2), 0, w=0.7),
+        prop('rubble_b', (-16.0, -58.5), 20), prop('ruin_beam', (-18.0, -58.2), 120), prop('crate', (-19.4, -58.6), 15, w=0.9),
+        prop('camp_well', (-13.0, -48.5), 20),
+        prop('cart_wreck', (-5.0, -46.5), 70, r=1.5, h=1.2), prop('sacks', (-6.6, -44.8), 30, r=0.6, h=0.8),
+        prop('grave_mound', (-21.0, -53.0), 5, r=0.6, h=0.5), prop('grave_marker', (-21.8, -53.0), 60, r=0.25, h=1.1),
+        prop('wayside_shrine', (-7.0, -61.5), 20, r=0.65, h=1.5),
+        prop('ash_kneel', (-10.0, -57.5), 200, r=0.5, h=1.0), prop('ash_lying_a', (-15.5, -51.5), 120, r=0.5, h=0.35),
+        prop('rune_stone', (-17.0, -68.0), 45, r=0.6, h=2.1), prop('traveler_pack', (-12.5, -73.0), 30, r=0.6, h=0.6),
+        # 숲 어귀: 무너진 관문(길이 막힘) — 관문 너머(걷는 곳 밖)로 청록 빛이 새어 나온다(빛 결정 숲 예고)
+        prop('rubble_b', (-11.0, -101.5), 20), prop('rubble_a', (-6.5, -102.0), 0), prop('ruin_beam', (-9.0, -101.0), 80),
+        prop('ward_post', (-14.0, -99.5), 20, r=0.3, h=1.9), prop('ward_post', (-4.5, -100.0), 300, r=0.3, h=1.9),
+        prop('crystal_cluster_a', (-14.0, -110.0), 30), prop('crystal_cluster_b', (-6.0, -111.5), 160),
+        prop('glow_shrooms', (-10.0, -112.0), 0), prop('crystal_cluster_b', (-18.5, -108.0), 250),
+        prop('ash_lying_b', (-12.5, -97.5), 230, r=0.5, h=0.35),
         prop('rubble_b', (9.0, -95.5), 20), prop('cairn', (24.5, -104.5), 0, r=0.7, h=1.5),
-        prop('twist_spike_b', (32.0, -101.0), 60, r=0.5, h=1.5), prop('rune_stone', (16.5, -102.5), 30, r=0.6, h=2.1),
-        prop('traveler_pack', (38.5, -107.5), 10, r=0.6, h=0.6),
+        prop('rune_stone', (16.5, -102.5), 30, r=0.6, h=2.1), prop('traveler_pack', (38.5, -107.5), 10, r=0.6, h=0.6),
     ]
-    L += [dict(id='camp_n', look='camp_gate', at=[-4.0, -27.6], size=[6.4, 2.6], h=5, yaw=180, solid=False, name='잿불 야영지 북문')]
-    # g1.3.96 이끼 낀 거목(시안 a02 「숲길 양옆 굵은 줄기·땅 위로 기는 뿌리·두꺼운 이끼」, tools/assets/tree_kit.py):
-    # 빛 결정 숲 빈터 서·북 가장자리와 북문 숲길 들목 서쪽. 줄기(판뿌리 포함 r)만 막히고 땅 위 뿌리는 낮아 지나간다.
-    # 자리: 걷는 곳에서 4.5~6m 바깥(뿌리 끝이 길가에 닿게), 뒤(북서)에 걷는 곳이 없는 쪽 — 20m 넘는 줄기는 화면 위(북서)로
-    # 높이의 0.7배만큼 걸쳐 보인다(55° 카메라). 걷는 곳의 남동쪽(카메라 쪽)에 두면 줄기가 화면 가운데를 덮었다(첫 캡처 — 빈터 안·숲길 동쪽은 뺌).
-    for i, (x, y, model, r, yaw) in enumerate((
-            (-27.0, -52.0, 'giant_tree_c', 2.4, 20),   # 빈터 서쪽(가장 큰 것)
-            (-27.0, -63.5, 'giant_tree_a', 2.3, 140),  # 빈터 서북쪽
-            (-22.5, -71.0, 'giant_tree_b', 2.1, 260),  # 북쪽 숲길 서쪽
-            (-5.0, -69.0, 'giant_tree_a', 2.3, 300),   # 빈터 북쪽(두 길 사이)
-            (-15.0, -38.0, 'giant_tree_c', 2.4, 200))):  # 북문 숲길 들목 서쪽
-        L.append(dict(id=f'gtree_{i}', look='giant_tree', model=model, at=[x, y], r=r, h=22, yaw=yaw, name='이끼 낀 거목'))
-    M += [dict(id='lamp_glade', type='lamp', at=[-3.0, -42.0], r=2.8, name='빛 결정 숲'),
-          dict(id='lamp_hollow', type='lamp', at=[-1.5, -80.0], r=2.8, name='봉인된 균열'),
+    L += [dict(id='camp_n', look='camp_gate', at=[-4.0, -27.6], size=[6.4, 2.6], h=5, yaw=180, solid=False, name='잿불 야영지 북문'),
+          # 숲 어귀 관문(무너져 막힘): 빛 결정 숲(R2)으로 가는 지역 문 자리 — R2 지도가 생기면 여기에 지역 문을 둔다
+          dict(id='forest_mouth', look='gate', at=[-9.0, -105.0], size=[8, 3], h=7, solid=False, name='숲 어귀 — 빛 결정 숲 가는 길(막힘)')]
+    M += [dict(id='lamp_glade', type='lamp', at=[-3.0, -42.0], r=2.8, name='북쪽 밭둑'),
+          dict(id='lamp_hollow', type='lamp', at=[-1.5, -80.0], r=2.8, name='숲 어귀'),
           dict(id='b6', type='reward', reward='named', at=[-9.0, -84.0], name='네임드')]
     P += [prop('rune_lamp', (-3.0, -42.0), 45, r=0.45, h=2.6, lit=False, id='lamp_glade'),
           prop('rune_lamp', (-1.5, -80.0), 45, r=0.45, h=2.6, lit=False, id='lamp_hollow')]
-    Z += [dict(id='z5', name='빛 결정 숲', faction='beasts', gap=11, packs=6, safe=7, areas=['n_path', 'n_glade', 'n_link_b1', 'n_path2']),
-          dict(id='z6', name='봉인된 균열', faction='rift', gap=13, packs=5, areas=['n_hollow', 'n_path3'])]
+    Z += [dict(id='z5', name='북쪽 밭둑', faction='beasts', gap=11, packs=6, safe=7, areas=['n_path', 'n_glade', 'n_link_b1', 'n_path2']),
+          dict(id='z6', name='숲 어귀', faction='beasts', gap=13, packs=5, areas=['n_hollow', 'n_path3'])]
     # ------------------------------------------------ 남쪽 쪽문 → 가라앉은 마을(z7) · 사슬 약탈단 목책(z8) · 무너진 룬 광산(z9)
     village = (-7.0, 25.0)
     A += [
@@ -618,14 +619,13 @@ def world_regions():
                hold=dict(lamp='lamp_stockade', text='룬 사슬에서 풀린 사람들이 잿불 야영지로 떠났다')),
           dict(id='z9', name='무너진 룬 광산', faction='raiders', gap=11, packs=6, safe=7, areas=['s_path3', 's_minehead', 's_path4'],
                hold=dict(lamp='lamp_mine', text='약탈단에 끌려와 광맥을 파던 광부가 풀려나 야영지 대장간으로 갔다'))]
-    # ------------------------------------------------ 동쪽 끝 → 고대 유적 발굴지(z10) · 대심연 가장자리(z11)
+    # ------------------------------------------------ 동쪽 끝 → 고대 유적 발굴지(z10)
+    # g1.3.99: 대심연 가장자리(z11)는 뺌 — 대심연은 엔드 콘텐츠라 지상에서 보이지 않는다(6단계 월드 설계안 v2 3장).
+    # 발굴지는 R4 지도가 생길 때까지 여기 둔다.
     dig = (212.0, -93.0)
     A += [
-        path([(173.0, -97.0), (186.0, -93.0), (198.0, -93.0)], 6.0, 'trail', id='e_path', edge='cliff'),
-        blob(dig, 15.0, 'dig', 3.1, id='e_dig', edge='cliff'),
-        path([(213.0, -100.0), (216.0, -112.0), (219.5, -119.0)], 5.0, 'trail', id='e_path2', edge='cliff'),
-        blob((222.0, -126.0), 9.0, 'ash', 0.2, id='e_edge', edge='rocks'),
-        blob((215.5, -133.6), 2.4, 'ash', 0.15, id='e_ledge', edge='rocks'),   # 전망 턱: 구덩이 바로 앞까지 걸어 나가 내려다봄
+        path([(173.0, -97.0), (186.0, -93.0), (198.0, -93.0)], 6.0, 'trail', id='e_path', edge='rocks'),
+        blob(dig, 15.0, 'dig', 3.1, id='e_dig', edge='rocks'),
     ]
     dx, dy = dig
     B += [
@@ -650,23 +650,14 @@ def world_regions():
         prop('ore_vein', (dx + 10.0, dy - 11.0), 180), prop('glow_shrooms', (dx + 13.0, dy + 6.0), 30, r=0.8, h=0.7),
         prop('vault_door', (dx + 2.0, dy + 7.0), 10),
         prop('ruin_beam', (183.0, -96.5), 30), prop('cairn', (190.0, -89.5), 0, r=0.7, h=1.5), prop('rune_stone', (178.0, -91.5), 45, r=0.6, h=2.1),
-        # 대심연 가장자리: 끊어진 다리 · 뒤틀린 가시 · 먼저 내려다본 이들
-        prop('twist_spike', (219.5, -110.5), 90, r=0.9, h=2.5), prop('twist_spike_b', (212.5, -114.0), 0, r=0.5, h=1.5),
-        prop('rubble_b', (226.0, -118.5), 30), prop('crystal_cluster_b', (229.5, -129.0), 300, r=0.6, h=1.2),
-        prop('twist_spike_b', (214.5, -131.0), 40, r=0.5, h=1.5), prop('ash_kneel', (217.5, -130.5), 225, r=0.5, h=1.0),
-        prop('ash_lying_b', (221.5, -131.5), 230, r=0.5, h=0.35), prop('ward_post', (225.5, -133.5), 220, r=0.3, h=1.9),
     ]
-    L += [dict(id='abyss_edge', look='abyss_edge', at=[201.8, -149.5], r=18.0, h=0.1, solid=False, name='대심연 가장자리')]
     M += [dict(id='vault', type='exit', to='dungeon_03', at=[round(dx + 2.0 + 2.6 * 0.17, 2), round(dy + 7.0 + 2.6 * 0.98, 2)], r=2.0, name='가라앉은 룬 공방',
                look='vault'),
           dict(id='lamp_dig', type='lamp', at=[197.0, -88.5], r=2.8, name='유적 발굴지', hold='z10'),
-          dict(id='lamp_edge', type='lamp', at=[226.0, -121.0], r=2.8, name='대심연 가장자리'),
           dict(id='b9', type='reward', reward='elite_chest', at=[dx + 3.0, dy - 6.0], name='정예 무리 · 상자')]
-    P += [prop('rune_lamp', (197.0, -88.5), 45, r=0.45, h=2.6, lit=False, id='lamp_dig'),
-          prop('rune_lamp', (226.0, -121.0), 45, r=0.45, h=2.6, lit=False, id='lamp_edge')]
+    P += [prop('rune_lamp', (197.0, -88.5), 45, r=0.45, h=2.6, lit=False, id='lamp_dig')]
     Z += [dict(id='z10', name='고대 유적 발굴지', faction='raiders', gap=10, packs=6, safe=7, areas=['e_path', 'e_dig'],
-                hold=dict(lamp='lamp_dig', text='고대 유적을 파헤치던 발굴꾼이 풀려나 야영지 기록관을 찾아갔다')),
-          dict(id='z11', name='대심연 가장자리', faction='rift', gap=11, packs=4, safe=8, areas=['e_path2', 'e_edge', 'e_ledge'])]
+                hold=dict(lamp='lamp_dig', text='고대 유적을 파헤치던 발굴꾼이 풀려나 야영지 기록관을 찾아갔다'))]
     return A, B, L, P, M, Z
 
 
@@ -701,13 +692,13 @@ def field_01():
         # 10m 남짓만 보여 줘서, 멀리서는 성 밑동이 화면 위 끝에 걸린다). 서쪽 끝은 샛길(b3)과 이어짐
         poly([(76.5, -88.4), (98, -93.9), (106, -94.6), (106, -95.9), (78.0, -96.5)], 'stone', id='z3_keep', edge='ruin'),
         poly([(112, -70), (150, -72), (176, -88), (178, -112), (150, -120), (122, -106), (110, -90)], 'ash',
-             id='z4_plateau', edge='cliff'),
+             id='z4_plateau', edge='rocks'),
         # 큰길(돌로 깐 길: 길가 돌은 화면이 길 모양을 따라 놓는다)
         path(road, 8, 'road', id='main_road', edge='rocks'),
         # 고리 1: 초소 들판 북쪽 → 서쪽 숲길 → 성벽 북쪽(성문 우회)
         path([(24, -36), (26, -52), (44, -70), (60, -78), (76, -80)], 7, 'trail', id='loop_west', edge='forest'),
         # 고리 2: 농가 동쪽 → 동쪽 언덕길 → 화로 고원(성문 우회)
-        path([(90, -30), (110, -34), (128, -48), (134, -62), (132, -76)], 7, 'trail', id='loop_east', edge='cliff'),
+        path([(90, -30), (110, -34), (128, -48), (134, -62), (132, -76)], 7, 'trail', id='loop_east', edge='rocks'),
         # 샛길 + 끝 공간(보상). g1.3.43(성훈 님 12-16 「동그란 구석 가는 길이 너무 뻔해」): 곧은 막대 + 동그라미 대신
         # 굽이진 길(입구에서 보상이 바로 안 보임) + 울퉁불퉁한 빈터, 두 곳은 숲·바위 틈 좁은 길로 뒤쪽 입구가 하나 더 있다.
         path([(34, -60), (29, -67), (21, -69), (14, -64), (10.9, -62)], 5.5, 'trail', id='b1_path', edge='forest'),
@@ -716,12 +707,12 @@ def field_01():
         path([(88, -12), (95, -17.5), (103, -17.5), (108, -13.5)], 5.5, 'trail', id='b2_path', edge='ruin'),
         blob((112, -9), 7.8, 'stone', 2.1, id='b2_pocket', edge='ruin'),
         path([(80, -86), (76, -94), (69, -97), (65, -104), (61, -105)], 5.5, 'trail', id='b3_path', edge='forest'),
-        path([(56, -76), (51.5, -84), (53, -94), (53.5, -99)], 3.4, 'trail', id='b3_squeeze', edge='cliff'),
-        blob((54, -104), 10, 'ash', 4.0, id='b3_pocket', edge='cliff'),
+        path([(56, -76), (51.5, -84), (53, -94), (53.5, -99)], 3.4, 'trail', id='b3_squeeze', edge='rocks'),
+        blob((54, -104), 10, 'ash', 4.0, id='b3_pocket', edge='rocks'),
         path([(128, -48), (134, -40.5), (141, -36.5), (147, -38)], 5.5, 'trail', id='b4_path', edge='forest'),
         blob((150, -40), 8.2, 'grass', 0.8, id='b4_pocket', edge='forest'),
-        path([(124, -104), (118.5, -111.5), (116, -119.5), (109, -121), (106.8, -119.2)], 5.5, 'trail', id='b5_path', edge='cliff'),
-        blob((104, -117), 7.8, 'ash', 1.4, id='b5_pocket', edge='cliff'),
+        path([(124, -104), (118.5, -111.5), (116, -119.5), (109, -121), (106.8, -119.2)], 5.5, 'trail', id='b5_path', edge='rocks'),
+        blob((104, -117), 7.8, 'ash', 1.4, id='b5_pocket', edge='rocks'),
         # 농가 북서쪽 → 숲 사이 좁은 지름길 → 서쪽 숲길(고리 안쪽을 가로지름)
         path([(52, -36), (49, -48), (46, -60), (44, -68)], 3.6, 'trail', id='cut_west', edge='forest'),
     ]
@@ -882,8 +873,8 @@ def field_01():
     # g1.3.98 땅 덮개(시안 a01 마른 풀 들판 · a02 이끼 숲 바닥 · a08 광산 자갈, 6단계 월드 설계안 「들판 마른 풀·흙길 /
     # 숲 빛 이끼 / 광산 자갈 / 동쪽 터 깨진 돌·재」): 구역마다 덮개 하나. 얼마나 덮는지는 바닥 look(EnvKit.GROUND cover)이 정한다
     # (흙길은 조금 — 길 가장자리만 풀). 야영지 마당은 발길에 다져진 흙(덮개 없음), 문 밖 앞마당만 풀
-    zone_cover = {'z1': 'grass', 'z2': 'grass', 'z3': 'grass', 'z4': 'gravel', 'z5': 'moss', 'z6': 'moss', 'z7': 'grass',
-                  'z8': 'gravel', 'z9': 'gravel', 'z10': 'gravel', 'z11': 'gravel'}
+    zone_cover = {'z1': 'grass', 'z2': 'grass', 'z3': 'grass', 'z4': 'gravel', 'z5': 'grass', 'z6': 'grass', 'z7': 'grass',
+                  'z8': 'gravel', 'z9': 'gravel', 'z10': 'gravel'}
     zone_of = {aid: z['id'] for z in zones for aid in z['areas']}
     for a in areas:
         c = 'grass' if a.get('id') == 'camp_front' else zone_cover.get(zone_of.get(a.get('id')), '' if zone_of.get(a.get('id')) == 'z0' else 'grass')
@@ -892,7 +883,7 @@ def field_01():
     return dict(_note='지상 필드 1. build_maps.py로 만든 파일 — 직접 고치지 말고 스크립트를 고친다.',
                 id='field_01', name='잿빛 들판', kind='field', spawn=list(CAMP_SPAWN),
                 theme='field', dark=False, faction='', boss_name='', depth='지상',
-                about='잿불 야영지를 둘러싼 무너진 나라의 터 — 문 셋으로 나가 숲·마을·광산·유적, 그리고 대심연 가장자리까지',
+                about='잿불 야영지 둘레의 잿빛 들판과 인근 외성 폐허 — 문 셋으로 나가 밭·초소·성벽·마을·광산·유적, 북쪽 끝은 빛 결정 숲 어귀',
                 areas=areas, blocks=blocks, landmarks=landmarks, markers=markers, zones=zones, props=props)
 
 

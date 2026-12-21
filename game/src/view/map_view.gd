@@ -2883,7 +2883,7 @@ func _build_dark() -> void:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.position = Vector3(_dist_origin.x + size.x * 0.5, layer.x, _dist_origin.y + size.y * 0.5)
 		add_child(mi)
-	if terrain:
+	if terrain and (terrain.deep_drops() or _abyss_pit().z > 0.0):   # g1.3.99: 들판엔 깊은 낭떠러지가 없어 안개 바다도 없음
 		_build_fog_sea(noise_tex, size)
 	# 밤짐승 눈: 숲·야영지 밖 어둠(걷는 곳에서 5~13m, 카메라 반대쪽), 서로 12m 넘게 떨어뜨림
 	var eyes := ShaderMaterial.new()

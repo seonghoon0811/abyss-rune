@@ -29,7 +29,7 @@ func test_camp_light_zone() -> void:
 	var plaza := Vector2(-14.0, -12.0)
 	near(mv.camp_light_weight(plaza), 1.0, 0.001, "야영지 광장 = 야영지 빛")
 	near(mv.camp_light_weight(Vector2(84.0, -50.0)), 0.0, 0.001, "멀리 무너진 성벽 = 들판 빛")
-	near(mv.camp_light_weight(Vector2(-6.0, -48.0)), 0.0, 0.001, "빛 결정 숲 = 들판 빛")
+	near(mv.camp_light_weight(Vector2(-6.0, -48.0)), 0.0, 0.001, "북쪽 밭둑 = 들판 빛")
 	# 담 밖으로 나가며 서서히(뚝 끊기지 않게)
 	var prev := 1.0
 	for i in 12:
