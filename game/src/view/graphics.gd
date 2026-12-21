@@ -180,6 +180,10 @@ func apply(viewport: Viewport, sun: DirectionalLight3D, env: Environment) -> voi
 	env.ssao_enabled = fp and bool(p[9])
 	# g1.3.81 화면 공간 간접광(SSIL): 불빛이 바닥·벽에서 한 번 튀어 둘레를 은은히 물들인다(POE2의 화면 공간 간접광과 같은 계열) — 상만
 	env.ssil_enabled = fp and level == 2
+	# 12-21 살갗 속 번짐(사람 살갗 재질만, character_model._skin_look): 하는 끔(UHD 630), 중 낮음, 상 중간
+	RenderingServer.sub_surface_scattering_set_quality(
+		[RenderingServer.SUB_SURFACE_SCATTERING_QUALITY_DISABLED, RenderingServer.SUB_SURFACE_SCATTERING_QUALITY_LOW,
+		RenderingServer.SUB_SURFACE_SCATTERING_QUALITY_MEDIUM][level] as RenderingServer.SubSurfaceScatteringQuality)
 	env.volumetric_fog_enabled = fp and bool(p[10])
 	RenderingServer.directional_shadow_atlas_set_size(int(p[6]), true)
 	RenderingServer.directional_soft_shadow_filter_set_quality(int(p[7]) as RenderingServer.ShadowQuality)

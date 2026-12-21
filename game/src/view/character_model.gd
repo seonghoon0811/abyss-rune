@@ -65,6 +65,8 @@ const METAL_ENV: Shader = preload("res://src/view/shaders/metal_env.gdshader")
 ## 강철은 무릎 덮개뿐(아트 규칙 3-1-1 시작 단계 「주워 입은 철 조각」). 어깨·팔 보호대는 고대 장비를 얻으며 붙는다(3-1-1 2단계)
 const GEAR := [["runebox", "pelvis"]]
 const METAL_MATS := ["hero_iron", "blade", "edge"]   ## 하늘을 비칠 쇠 재질(흉갑·방패 테·문장 / 대검 날 몸·세운 날)
+const SKIN_SSS := 0.45   # 살갗 속 번짐 세기(0~1) — 얼굴 가까이 보기로 정함
+const SKIN_RIM := 0.12   # 솜털 가장자리 빛
 const LOOPS := ["idle", "sword_idle", "gs_idle", "gs_run", "run_heavy", "walk", "jog", "sprint", "z_idle", "z_walk", "z_run",
 	"bow_aim", "sit_ground", "sit_talk", "talk", "fold_arms", "lantern", "hammer", "kneel_fix", "look_around",
 	"sit_idle", "sit_nod", "tired", "rail", "bandage", "crouch"]
@@ -173,6 +175,7 @@ func setup(with_sword: bool, body := "hero") -> void:
 		_add_rim()
 		_add_cloak_spring()
 	_add_metal_env(self)
+	_skin_look(self)
 	# g1.3.56: 몸은 '몸 층'(2번)에만 — 바닥 자국(Decal)이 어깨·머리 윗면에 묻어 하얗게 보였다(도약 내려찍기 시범 캡처)
 	for c: Node in find_children("*", "VisualInstance3D", true, false):
 		(c as VisualInstance3D).layers = ACTOR_LAYER
@@ -615,6 +618,29 @@ func _add_metal_env(root: Node) -> void:
 			p.set_shader_parameter("metallic", m.metallic)
 			p.set_shader_parameter("roughness", m.roughness)
 			m.next_pass = p
+
+
+## 사람 살갗(주인공·야영지 사람, 12-21 주인공 다시 짓기): 빛이 살 속으로 번지는 표면 아래 산란(Forward+만, 웹은 무시)과
+## 솜털 가장자리 빛(rim). 살갗은 금속이 아니라 반사율이 낮다(F0 ≈ 0.028 → specular 0.35). 감염자 살갗은 빛 재질이라 뺀다.
+## 가져온 재질은 같은 몸을 쓰는 모든 인스턴스가 같이 쓰므로 한 번만 바꾼다(meta "skin_look").
+func _skin_look(root: Node) -> void:
+	for c: Node in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := c as MeshInstance3D
+		for i in mi.mesh.get_surface_count():
+			var m := mi.mesh.surface_get_material(i) as StandardMaterial3D
+			if m == null or m.has_meta("skin_look"):
+				continue
+			var n := m.resource_name.to_lower()
+			if not (n.ends_with("_skin") or n.contains("skin_")) or n.begins_with("ghoul"):
+				continue
+			m.set_meta("skin_look", true)
+			m.subsurf_scatter_enabled = true
+			m.subsurf_scatter_skin_mode = true
+			m.subsurf_scatter_strength = SKIN_SSS
+			m.specular = 0.35
+			m.rim_enabled = true
+			m.rim = SKIN_RIM
+			m.rim_tint = 0.6
 
 
 ## 손에 드는 것(야영지 사람들, g1.3.3): "hammer" = 대장장이 망치(오른손, 자루가 주먹을 꿰뚫음),
