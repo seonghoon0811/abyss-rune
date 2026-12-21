@@ -132,6 +132,7 @@ const BALANCE: Dictionary = {
 	"interact": {            # 탐험 상호작용(g1.3.126, Interacts)
 		"reach": "num:0.3..5",
 		"key_r": "num:0.5..20",
+		"talk_far": "num:1..30",
 		"guard_r": "num:0..60",
 		"time": "dict:num",
 		"block_r": "dict:num",

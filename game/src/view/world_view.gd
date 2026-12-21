@@ -170,6 +170,13 @@ func on_events(list: Array[Dictionary]) -> void:
 				if map_view != null and str(e["what"]) == "cage":
 					map_view.apply_holds(world)   # 갇힌 사람이 사라지고 야영지에 나타남
 				_shake_req = maxf(_shake_req, 0.18)
+			&"npc_talk":
+				if map_view != null:
+					map_view.talk_begin(str(e["who"]), player_view.position)
+			&"npc_talk_end":
+				if map_view != null:
+					map_view.talk_end()
+				_mark_t = 0.0
 			&"enemy_bark":
 				var bv: EnemyView = _enemy_views.get(int(e["id"]))
 				if bv != null:
@@ -248,6 +255,19 @@ func take_shake() -> float:
 	return s
 
 
+## 말 걸 수 있는 사람 이름표 앞 ◆(안 읽은 화제가 있음) — 0.5초마다(조건: 거점 해방·가 본 지도·기록 수가 바뀔 때 열린다).
+var _mark_t := 0.0
+func _tick_person_marks() -> void:
+	_mark_t -= 1.0 / 60.0
+	if _mark_t > 0.0:
+		return
+	_mark_t = 0.5
+	for it in world.inter.items:
+		if str(it["what"]) == "npc":
+			var who := str(it["talk"])
+			map_view.inter_view.set_person_mark(who, NpcTalk.unseen(world.data.person(who), world, who) > 0)
+
+
 ## 화면 좌표 아래의 상호작용 항목 번호(없으면 -1, g1.3.126).
 func pick_interact(screen_pos: Vector2) -> int:
 	if map_view == null or map_view.inter_view == null:
@@ -296,6 +316,9 @@ func render(alpha: float) -> void:
 		if map_view.inter_view != null:
 			map_view.inter_view.set_hover(hovered_use)
 			map_view.inter_view.tick(player_view.position, 1.0 / 60.0)
+			_tick_person_marks()
+		if world.talking != "":
+			map_view.talk_follow(player_view.position)
 	# 가림 처리 기준점(가슴 높이): 벽·건물·나무 셰이더가 이 둘레를 디더로 옅게 한다(occlude.gdshaderinc)
 	RenderingServer.global_shader_parameter_set(&"player_pos", player_view.position + Vector3(0, 1.0, 0))
 	_zone_light()

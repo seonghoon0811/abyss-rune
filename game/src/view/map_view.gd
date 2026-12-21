@@ -51,6 +51,11 @@ const SAY_R := 4.2          ## 이만큼(m) 다가가면 말을 건다
 const SAY_SHOW := 4.6       ## 한 줄이 떠 있는 시간(초)
 const SAY_AGAIN := 22.0     ## 같은 사람이 다시 말하기까지(초)
 var _npc_name: Array[String] = []
+var _npc_talk: Array[String] = []   ## 말 걸 수 있는 사람의 talk 키(data/npcs.json, NPC 상호작용 기준서 v1 — 없으면 "")
+var _talk_i := -1                   ## 지금 주인공과 말하는 사람(-1 = 없음)
+var _talk_to := Vector3.ZERO        ## 그 사람이 바라볼 곳(주인공 자리)
+var _talk_yaw0 := 0.0               ## 말 걸기 전 몸 방향(끝나면 천천히 되돌림)
+var _talk_back := -1                ## 몸을 되돌리는 중인 사람
 var _npc_head: PackedFloat32Array = []             ## 머리 위 높이(앉은 사람은 낮게)
 var _npc_base: Array[PackedStringArray] = []       ## 늘 하는 말
 var _npc_more: Array[Dictionary] = []              ## 구역 id → 그 거점을 되찾은 뒤 먼저 하는 말
@@ -2573,6 +2578,7 @@ func _npc(pr: Dictionary) -> void:
 	_npc_until.append(str(pr.get("until", "")))
 	_npc_on.append(not pr.has("after"))
 	_npc_name.append(str(pr.get("name", "")))
+	_npc_talk.append(str(pr.get("talk", "")))
 	var low := anim_name.begins_with("sit") or anim_name.begins_with("kneel")
 	_npc_head.append((1.3 if low else 2.0) * float(pr.get("size", 1.0)))
 	var said := PackedStringArray()
@@ -2587,6 +2593,68 @@ func _npc(pr: Dictionary) -> void:
 		cm.visible = false
 		cm.anim.active = false
 	npcs.append(cm)
+
+
+## 말 걸 수 있는 사람의 모델(talk 키로, InteractView가 테두리·이름표를 붙인다). 없으면 null.
+func npc_model(talk: String) -> CharacterModel:
+	var i := _npc_talk.find(talk)
+	return npcs[i] if i >= 0 else null
+
+
+## 말 걸기 시작(NPC 상호작용 기준서 v1): 그 사람이 하던 일을 멈추고 주인공 쪽으로 몸을 돌려 이야기 동작.
+## 혼잣말 풍선은 접는다(창에 인사말이 뜨므로 겹치지 않게).
+func talk_begin(talk: String, hero_at: Vector3) -> void:
+	var i := _npc_talk.find(talk)
+	if i < 0:
+		return
+	if _talk_i >= 0 and _talk_i != i:
+		talk_end()
+	if _talk_i != i:
+		_talk_yaw0 = npcs[i].rotation.y
+	_talk_i = i
+	_talk_to = hero_at
+	if _talk_back == i:
+		_talk_back = -1
+	if _say_who == i:
+		_say_t = minf(_say_t, 0.3)
+	var cm := npcs[i]
+	var sitting := cm.current.begins_with("sit") or cm.current.begins_with("kneel")
+	var a := "sit_talk" if sitting else "talk"
+	if cm.anim.has_animation(a):
+		cm.play(a, 0.4)
+	_npc_next[i] = Time.get_ticks_msec() * 0.001 + 9999.0   # 말하는 동안은 하던 일 돌려 가기를 멈춤
+
+
+## 말 걸기 끝: 몸을 원래 방향으로 천천히 되돌리고, 하던 바탕 동작으로.
+func talk_end() -> void:
+	if _talk_i < 0:
+		return
+	var i := _talk_i
+	_talk_i = -1
+	_talk_back = i
+	var base := _npc_routine[i][0]
+	if npcs[i].anim.has_animation(base):
+		npcs[i].play(base, 0.6)
+	_npc_next[i] = 0.0
+
+
+func talk_follow(hero_at: Vector3) -> void:
+	_talk_to = hero_at
+
+
+## 말하는 사람 몸 돌리기(매 프레임, tick_npcs가 부름) — 어깨부터 돌아보듯 빠르지 않게.
+func _tick_talk_turn(dt: float) -> void:
+	if _talk_i >= 0:
+		var cm := npcs[_talk_i]
+		var d := _talk_to - cm.position
+		if Vector2(d.x, d.z).length_squared() > 0.01:
+			var want := -atan2(d.z, d.x)   # 지도 face와 같은 셈(rotation.y = -face, face = atan2(dz, dx))
+			cm.rotation.y = rotate_toward(cm.rotation.y, want, 4.0 * dt)
+	elif _talk_back >= 0:
+		var cb := npcs[_talk_back]
+		cb.rotation.y = rotate_toward(cb.rotation.y, _talk_yaw0, 2.5 * dt)
+		if is_equal_approx(cb.rotation.y, _talk_yaw0):
+			_talk_back = -1
 
 
 ## 거점 해방(g1.3.70): 되찾은 구역에 맞춰 풀려난 사람을 보이고(야영지), 약탈단 깃발을 치운다(거점).
@@ -2657,7 +2725,7 @@ func tick_npcs(focus: Vector3) -> void:
 		if cm.visible != near:
 			cm.visible = near
 			cm.anim.active = near
-		if near and _say_who < 0 and not _npc_lines[i].is_empty() and _say_clock >= _npc_say_next[i]:
+		if near and _say_who < 0 and i != _talk_i and not _npc_lines[i].is_empty() and _say_clock >= _npc_say_next[i]:
 			var flat := Vector2(cm.position.x - focus.x, cm.position.z - focus.z)
 			if flat.length_squared() < SAY_R * SAY_R:
 				_start_say(i)
@@ -2689,6 +2757,7 @@ func tick_npcs(focus: Vector3) -> void:
 	for fs: Array in _fire_shadows:
 		var l: OmniLight3D = fs[1]
 		(fs[0] as Node3D).visible = npcs[int(fs[2])].visible and not l.shadow_enabled
+	_tick_talk_turn(adt)
 	_tick_say()
 
 
@@ -2782,8 +2851,10 @@ func _tick_say() -> void:
 	_say_line.visible = on
 	_say_line.position = top
 	_say_line.modulate.a = a
-	_say_name.visible = on and _say_name.text != ""
+	_say_name.visible = on and _say_name.text != "" and _npc_talk[_say_who] == ""   # 말 걸 수 있는 사람은 이름표가 따로 떠 있다
 	_say_name.position = top + Vector3(0, 0.36, 0)
+	if _npc_talk[_say_who] != "":
+		_say_line.position = top + Vector3(0, 0.75, 0)
 	_say_name.modulate.a = a
 	if not on:
 		_say_who = -1
