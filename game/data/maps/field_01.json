@@ -1946,23 +1946,6 @@
    "shape": "path",
    "pts": [
     [
-     58.0,
-     50.0
-    ],
-    [
-     55.0,
-     52.2
-    ]
-   ],
-   "w": 3.6,
-   "look": "trail",
-   "id": "sink_mine_p",
-   "cover": "gravel"
-  },
-  {
-   "shape": "path",
-   "pts": [
-    [
      204.0,
      -99.6
     ],
@@ -3753,29 +3736,6 @@
    "h": 1.6
   },
   {
-   "shape": "poly",
-   "pts": [
-    [
-     210.15,
-     -86.54
-    ],
-    [
-     217.44,
-     -87.82
-    ],
-    [
-     217.89,
-     -85.26
-    ],
-    [
-     210.6,
-     -83.98
-    ]
-   ],
-   "look": "prop",
-   "h": 3.0
-  },
-  {
    "shape": "path",
    "pts": [
     [
@@ -3954,18 +3914,6 @@
    "name": "꺼진 구멍 — 들판 밑 지하로"
   },
   {
-   "id": "sink_mine",
-   "look": "sinkhole",
-   "at": [
-    52.0,
-    54.0
-   ],
-   "r": 3.6,
-   "h": 8.0,
-   "solid": false,
-   "name": "갱도 옆 꺼진 굴 — 들판 밑 지하로"
-  },
-  {
    "id": "sink_dig",
    "look": "sinkhole",
    "at": [
@@ -3975,7 +3923,7 @@
    "r": 3.8,
    "h": 8.0,
    "solid": false,
-   "name": "발굴 갱 — 들판 밑 지하로"
+   "name": "무너진 발굴 갱 — 고대 석축으로"
   }
  ],
  "markers": [
@@ -4107,18 +4055,18 @@
   {
    "id": "mine",
    "type": "exit",
-   "to": "dungeon_02",
+   "to": "under_01",
    "at": [
     69.2,
     49.5
    ],
    "r": 2.2,
-   "name": "무너진 룬 광산",
-   "look": "mine",
-   "back_at": [
-    64.0,
-    46.0
-   ]
+   "arrive": [
+    53.0,
+    -17.0
+   ],
+   "name": "무너진 룬 광산 갱도 — 광부 야영지로",
+   "look": "mine"
   },
   {
    "id": "lamp_village",
@@ -4173,22 +4121,6 @@
    "name": "정예 무리",
    "look": "cellar",
    "cache_name": "무너진 창고 더미"
-  },
-  {
-   "id": "vault",
-   "type": "exit",
-   "to": "dungeon_03",
-   "at": [
-    214.44,
-    -83.45
-   ],
-   "r": 2.0,
-   "name": "가라앉은 룬 공방",
-   "look": "vault",
-   "back_at": [
-    211.0,
-    -88.5
-   ]
   },
   {
    "id": "lamp_dig",
@@ -4420,22 +4352,6 @@
    "name": "꺼진 구멍 — 들판 밑 지하로"
   },
   {
-   "id": "sink_mine",
-   "type": "exit",
-   "to": "under_01",
-   "at": [
-    55.0,
-    52.2
-   ],
-   "r": 2.0,
-   "arrive": [
-    53.0,
-    -17.0
-   ],
-   "look": "sinkhole",
-   "name": "갱도 옆 꺼진 굴 — 들판 밑 지하로"
-  },
-  {
    "id": "sink_dig",
    "type": "exit",
    "to": "under_01",
@@ -4445,11 +4361,11 @@
    ],
    "r": 2.0,
    "arrive": [
-    43.0,
-    -93.0
+    35.5,
+    -76.5
    ],
    "look": "sinkhole",
-   "name": "발굴 갱 — 들판 밑 지하로"
+   "name": "무너진 발굴 갱 — 고대 석축으로"
   }
  ],
  "zones": [
@@ -4578,8 +4494,7 @@
    "areas": [
     "s_path3",
     "s_minehead",
-    "s_path4",
-    "sink_mine_p"
+    "s_path4"
    ],
    "hold": {
     "lamp": "lamp_mine",
@@ -6566,12 +6481,23 @@
    "h": 0.7
   },
   {
-   "m": "vault_door",
+   "m": "dirt_heap",
    "at": [
     214.0,
-    -86.0
+    -85.5
    ],
-   "yaw": 10
+   "yaw": 10,
+   "r": 1.2,
+   "h": 0.9
+  },
+  {
+   "m": "conduit_frag",
+   "at": [
+    216.5,
+    -85.0
+   ],
+   "yaw": 80,
+   "r": 0.0
   },
   {
    "m": "ruin_beam",

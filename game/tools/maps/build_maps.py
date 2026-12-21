@@ -618,7 +618,10 @@ def world_regions():
         prop('rubble_a', (57.0, 18.0), 0), prop('traveler_pack', (61.5, 6.0), 100, r=0.6, h=0.6), prop('rune_stone', (55.0, 4.0), 45, r=0.6, h=2.1),
         prop('mine_cart', (64.0, 12.0), 20, r=0.9, h=1.2),
     ]
-    M += [dict(id='mine', type='exit', to='dungeon_02', at=[69.2, 49.5], r=2.2, name='무너진 룬 광산', look='mine', back_at=[64.0, 46.0]),
+    # g1.3.163(6단계 v2 4-0 · 성훈 님 12-21 「던전 바로 옆에 또 다른 입구」): 지상 광산 갱구는 던전 직행이 아니라
+    # 꺼진 들판 밑 광부 야영지로 내려간다(광산 던전은 그 야영지 끝 깊은 갱도). 예전 곁의 '갱도 옆 꺼진 굴'(14.5m)은 뺐다.
+    M += [dict(id='mine', type='exit', to='under_01', at=[69.2, 49.5], r=2.2, arrive=list(UNDER_ARRIVE_MINE),
+               name='무너진 룬 광산 갱도 — 광부 야영지로', look='mine'),
           dict(id='lamp_village', type='lamp', at=[-3.0, 14.5], r=2.8, name='가라앉은 마을'),
           dict(id='lamp_mine', type='lamp', at=[55.0, 47.5], r=2.8, name='광산 길', hold='z9'),
           dict(id='lamp_stockade', type='lamp', at=[30.5, 36.2], r=2.8, name='약탈단 목책', hold='z8'),
@@ -651,7 +654,6 @@ def world_regions():
         circle((dx - 6.0, dy - 9.0), 2.0, 'prop', h=8.0),                        # rt_shard 밑동
         circle((dx + 8.0, dy - 7.0), 2.0, 'prop', h=8.0),
         circle((dx - 1.63, dy + 1.63), 1.3, 'prop', h=1.6), circle((dx + 1.63, dy - 1.63), 1.3, 'prop', h=1.6),   # 반쯤 파낸 고리 문 받침
-        rot_rect((dx + 2.0, dy + 7.0), (-3.7, 3.7), (-1.2, 1.4), 10, 'prop', 3.0),    # 봉인 문(룬 공방 입구) 문틀
         ruin([(dx - 13.0, dy + 2.0), (dx - 13.0, dy + 6.0)], 1.2),
         circle((196.0, -99.5), 1.3, 'rock', h=2.0), circle((228.0, -90.0), 1.4, 'rock', h=2.0),
     ]
@@ -666,12 +668,11 @@ def world_regions():
         prop('crate', (dx - 7.0, dy - 5.0), 15, w=0.9, r=0.5, h=0.9), prop('sacks', (dx + 7.5, dy - 3.5), 60, r=0.6, h=0.8),
         prop('banner_pole', (dx - 13.5, dy - 5.0), 90, r=0.35, h=3.3, until='z10'), prop('lantern', (dx - 8.5, dy - 6.5), 0, w=0.35),
         prop('ore_vein', (dx + 10.0, dy - 11.0), 180), prop('glow_shrooms', (dx + 13.0, dy + 6.0), 30, r=0.8, h=0.7),
-        prop('vault_door', (dx + 2.0, dy + 7.0), 10),
+        # g1.3.163: 공방 고대 문은 지하 고대 석축 끝으로(6단계 v2 4-0 — 지상 입구는 지하 필드로). 여기엔 파다 만 흙과 도관 조각만
+        prop('dirt_heap', (dx + 2.0, dy + 7.5), 10, r=1.2, h=0.9), prop('conduit_frag', (dx + 4.5, dy + 8.0), 80, r=0.0),
         prop('ruin_beam', (183.0, -96.5), 30), prop('cairn', (190.0, -89.5), 0, r=0.7, h=1.5), prop('rune_stone', (178.0, -91.5), 45, r=0.6, h=2.1),
     ]
-    M += [dict(id='vault', type='exit', to='dungeon_03', at=[round(dx + 2.0 + 2.6 * 0.17, 2), round(dy + 7.0 + 2.6 * 0.98, 2)], r=2.0, name='가라앉은 룬 공방',
-               look='vault', back_at=[211.0, -88.5]),
-          dict(id='lamp_dig', type='lamp', at=[197.0, -88.5], r=2.8, name='유적 발굴지', hold='z10'),
+    M += [dict(id='lamp_dig', type='lamp', at=[197.0, -88.5], r=2.8, name='유적 발굴지', hold='z10'),
           dict(id='b9', type='reward', reward='elite_chest', at=[dx + 3.0, dy - 6.0], name='정예 무리', look='raider_crate', cache_name='약탈단 궤짝')]
     P += [prop('rune_lamp', (197.0, -88.5), 45, r=0.45, h=2.6, lit=False, id='lamp_dig')]
     Z += [dict(id='z10', name='고대 유적 발굴지', faction='raiders', gap=10, packs=6, safe=7, areas=['e_path', 'e_dig'],
@@ -755,8 +756,12 @@ def field_finds():
 SINK_VILLAGE_AT, SINK_VILLAGE_EXIT, SINK_VILLAGE_BACK = (-27.5, 27.0), (-22.3, 26.6), (-18.0, 25.2)
 SINK_MINE_AT, SINK_MINE_EXIT, SINK_MINE_BACK = (52.0, 54.0), (55.0, 52.2), (58.6, 49.6)
 SINK_DIG_AT, SINK_DIG_EXIT, SINK_DIG_BACK = (197.0, -106.5), (200.4, -103.4), (204.0, -99.6)
+# under_01 던전 문(g1.3.163 — 올라가는 길에서 40m 넘게, 구역 맨 끝)
+MINE_DEEP_EXIT, MINE_DEEP_BACK = [65.3, -53.5], [63.0, -47.5]
+VAULT_DOOR_AT, VAULT_DOOR_YAW = (61.6, -94.2), -60
+VAULT_DOOR_EXIT, VAULT_DOOR_BACK = [59.3, -92.9], [56.8, -91.5]
 # under_01에 내려가 서는 자리(지하 쪽 up_* 출구 옆)
-UNDER_ARRIVE_VILLAGE, UNDER_ARRIVE_MINE, UNDER_ARRIVE_DIG = (5.5, 5.5), (53.0, -17.0), (43.0, -93.0)
+UNDER_ARRIVE_VILLAGE, UNDER_ARRIVE_MINE, UNDER_ARRIVE_DIG = (5.5, 5.5), (53.0, -17.0), (35.5, -76.5)
 
 
 def sinkhole(id_, at, exit_at, r, to_arrive, name, lead_from):
@@ -985,8 +990,7 @@ def field_01():
     zone_by = {z['id']: z for z in zones}
     for sid, at, ex, r, arr, nm, lead, zid in [
             ('village', SINK_VILLAGE_AT, SINK_VILLAGE_EXIT, 4.6, UNDER_ARRIVE_VILLAGE, '꺼진 구멍 — 들판 밑 지하로', (-17.5, 25.6), 'z7'),
-            ('mine', SINK_MINE_AT, SINK_MINE_EXIT, 3.6, UNDER_ARRIVE_MINE, '갱도 옆 꺼진 굴 — 들판 밑 지하로', (58.0, 50.0), 'z9'),
-            ('dig', SINK_DIG_AT, SINK_DIG_EXIT, 3.8, UNDER_ARRIVE_DIG, '발굴 갱 — 들판 밑 지하로', (204.0, -99.6), 'z10')]:
+            ('dig', SINK_DIG_AT, SINK_DIG_EXIT, 3.8, UNDER_ARRIVE_DIG, '무너진 발굴 갱 — 고대 석축으로', (204.0, -99.6), 'z10')]:
         a_, l_, m_ = sinkhole(sid, at, ex, r, arr, nm, lead)
         areas.append(a_)
         landmarks.append(l_)
@@ -1043,7 +1047,7 @@ def under_01():
         poly([(38, -70), (58, -74), (66, -86), (58, -100), (38, -100), (32, -86)], 'ancient', id='u6_ancient', **E),
         blob((74, -68), 7.0, 'ancient', 0.9, id='u6_nook', **E),
         path([(56.5, -78.5), (62, -75.5), (69, -71)], 4.2, 'ancient', id='u6_nook_p', **E),
-        path([(56, -30), (62, -38), (63, -45)], 5.0, 'cave', id='u5_deep', **E),   # 광산 깊은 갱도로
+        path([(56, -30), (62, -38), (64, -46), (65.5, -53)], 5.0, 'cave', id='u5_deep', **E),   # 광산 깊은 갱도로
     ]
     # ------------------------------------------------ 막힌 것
     B += [
@@ -1052,8 +1056,8 @@ def under_01():
         circle((-46, -1), 2.6, 'prop', h=3.5),
         circle((-14, -49), 1.6, 'prop', h=3.0), circle((-26, -60), 1.4, 'prop', h=3.0), circle((-10, -62), 1.2, 'prop', h=2.5),   # 큰 버섯
         circle((47, -86), 1.4, 'prop', h=8.0),                          # 고대 돌기둥(rt_shard)
-        circle((64.8, -51.4), 3.0, 'prop', h=3.2),                        # 깊은 갱도 입구 바위(문틀 뒤)
-        rot_rect((55.5, -100.0), (-3.7, 3.7), (-1.2, 1.4), -20, 'prop', 3.0),   # 고대 문틀
+        circle((66.8, -59.4), 3.0, 'prop', h=3.2),                        # 깊은 갱도 입구 바위(문틀 뒤)
+        rot_rect(VAULT_DOOR_AT, (-3.7, 3.7), (-1.2, 1.4), VAULT_DOOR_YAW, 'prop', 3.0),   # 고대 문틀
     ]
     # ------------------------------------------------ 하늘 틈 빛 기둥(지상 꺼진 구멍 · 무너진 천장)
     L += [
@@ -1117,27 +1121,29 @@ def under_01():
     # ------------------------------------------------ u6 고대 석축(d03b·e04): 검은 석재 · 도관 · 금 상감 · 고대 문 · 사람의 발판
     P += [
         prop('great_conduit', (44, -73), 100), prop('great_conduit', (58, -90), 15), prop('rt_shard', (47, -86), 20),
-        prop('rt_vein', (40, -92), 60), prop('rt_core', (50, -80), 0), prop('scaffold', (40, -97), 45),
+        prop('rt_vein', (40, -92), 60), prop('rt_core', (50, -80), 0), prop('scaffold', (31.0, -71.0), 45),
         prop('conduit_frag', (35, -82), 120), prop('rubble_b', (62, -80), 40), prop('crypt_candles', (43, -96), 0),
         prop('rune_lamp', (36, -75), 45, r=0.45, h=2.6, lit=False, id='lamp_u6'),
-        prop('vault_door', (55.5, -100.0), -20),                          # 고대 문(룬 공방 입구) — 석축 북쪽 벽에 박힘
-        prop('mine_entrance', (64.0, -49.5), -10),                        # 깊은 갱도 입구(버팀목 문틀)
-        prop('scaffold', (60.0, -48.0), 300),
+        prop('vault_door', VAULT_DOOR_AT, VAULT_DOOR_YAW),                # 고대 문(룬 공방 입구) — 석축 남동 벽에 박힘
+        prop('mine_entrance', (66.0, -57.5), -10),                        # 깊은 갱도 입구(버팀목 문틀)
+        prop('scaffold', (62.0, -56.0), 300),
     ]
     # ------------------------------------------------ 표식
     M += [
         # 위로: 들판의 꺼진 구멍 셋(field_01 sink_*)과 짝 — 비탈·발판을 타고 오른다(도착 자리는 구멍 둘레 걷는 곳)
         dict(id='up_hole', type='exit', to='field_01', at=[9.0, 9.0], r=2.4, arrive=list(SINK_VILLAGE_BACK), look='slope', name='꺼진 구멍 위로 — 가라앉은 마을'),
-        dict(id='up_mine', type='exit', to='field_01', at=[56.5, -13.5], r=2.2, arrive=list(SINK_MINE_BACK), look='slope', name='갱도 옆 굴 위로 — 무너진 룬 광산 길'),
-        dict(id='up_dig', type='exit', to='field_01', at=[40.5, -97.0], r=2.2, arrive=list(SINK_DIG_BACK), look='slope', name='발굴 갱 위로 — 고대 유적 발굴지'),
+        dict(id='up_mine', type='exit', to='field_01', at=[56.5, -13.5], r=2.2, arrive=[64.0, 46.0], look='slope', name='갱도 위로 — 무너진 룬 광산 길'),
+        dict(id='up_dig', type='exit', to='field_01', at=[32.5, -73.5], r=2.2, arrive=list(SINK_DIG_BACK), look='slope', name='무너진 발굴 갱 위로 — 고대 유적 발굴지'),
         # 던전으로: 돌아 나오면 이 자리로(back_at — World.return_point)
-        dict(id='mine_deep', type='exit', to='dungeon_02', at=[63.3, -45.5], r=2.2, look='mine', back_at=[61.0, -39.5], name='무너진 룬 광산 — 깊은 갱도'),
-        dict(id='vault_door', type='exit', to='dungeon_03', at=[54.8, -97.0], r=2.0, look='vault', back_at=[52.0, -92.0], name='가라앉은 룬 공방 — 고대 문'),
+        # g1.3.163(성훈 님 12-21 「지하 안에서 던전 바로 옆에 또 다른 던전 입구」): 던전 문은 올라가는 길·다른 던전 문과 30m 넘게
+        # 떨어진 그 구역 맨 끝에 — 광산 깊은 갱도는 야영지 남쪽 갱도 끝, 공방 고대 문은 석축 남동 벽(발굴 갱 비탈은 샘 → 석축 길목)
+        dict(id='mine_deep', type='exit', to='dungeon_02', at=MINE_DEEP_EXIT, r=2.2, look='mine', back_at=MINE_DEEP_BACK, name='무너진 룬 광산 — 깊은 갱도'),
+        dict(id='vault_door', type='exit', to='dungeon_03', at=VAULT_DOOR_EXIT, r=2.0, look='vault', back_at=VAULT_DOOR_BACK, name='가라앉은 룬 공방 — 고대 문'),
         dict(id='lamp_u5', type='lamp', at=[40.0, -24.0], r=2.8, name='광부 야영지'),
         dict(id='lamp_u6', type='lamp', at=[36.0, -75.0], r=2.8, name='고대 석축'),
         dict(id='ub1', type='reward', reward='elite_chest', at=[-62.0, -2.0], name='정예 무리 · 묻힌 지하실'),
         dict(id='ub2', type='reward', reward='rune_altar', at=[-34.0, -76.0], name='룬 제단'),
-        dict(id='ub3', type='reward', reward='named', at=[74.0, -68.0], name='네임드'),
+        dict(id='ub3', type='reward', reward='named', at=[71.0, -70.0], name='네임드'),
     ]
     Z += [
         dict(id='u1', name='꺼진 구멍 아래', areas=['u1_hole', 'u1_u2', 'u1_u5'], safe=7),
@@ -1254,7 +1260,7 @@ def dungeon_02():
                         room=['광차 정거장', '물 고인 갱도', '버팀목 숲', '룬 광맥 동굴', '광부 숙소', '무너진 채굴장', '쇠사슬 막장'],
                         branch=['광부의 은신처', '화약 창고', '막힌 옆 갱도', '감독관의 방']),
                    dict(to='rift_02', name='결정 균열로 내려가는 틈'),
-                   dict(to='field_01', at=[64.0, 46.0], name='지상으로'),
+                   dict(to='under_01', at=MINE_DEEP_BACK, name='광부 야영지로'),
                    # g1.3.113 뼈대: 큰 광맥 바위 둘레 고리 갱도 + 바깥으로 뻗은 막장 갱도(굽은 굴)
                    layout='pillar', ring_r=34.0, corridor_w=[3.8, 4.8], loops=[1, 1],
                    records=[dict(title='광부 조합 장부', text='셋째 갱도의 룬 광맥이 숨을 쉰다는 보고. 감독관 모르크는 할당량을 두 배로 올렸다. 그 주에 갱도 둘이 무너졌다.'),
@@ -1271,8 +1277,9 @@ def dungeon_03():
                         room=['원석 창고', '분쇄실', '정제로', '각인실', '조립장'],
                         gallery=['서쪽 감독 회랑', '동쪽 감독 회랑'],
                         branch=['설계실', '결정 저장고', '공방장의 방', '파수병 정비실']),
-                   dict(to='rift_01', name='속삭이는 균열로 내려가는 틈'),
-                   dict(to='field_01', at=[211.0, -88.5], name='지상으로'),
+                   # g1.3.163: 공방 끝엔 균열이 없다(6단계 v2 4-1 — 작은 균열은 묘소·광산 끝에서만, 공방은 대성당 하층과 이어질 곁길)
+                   {},
+                   dict(to='under_01', at=VAULT_DOOR_BACK, name='고대 석축으로'),
                    layout='spine', cell=27.0, main_rooms=[4, 5], gallery_up=22.0, corridor_w=[5.5, 6.5],
                    records=[dict(title='공방 명령판', text='제7 파수병에게. 태양 룬 공급 끊김. 봉인 절차 유지. 공방장이 돌아올 때까지 누구도 들이지 말 것. — 명령판의 날짜는 수백 해 전이다.'),
                             dict(title='공방장의 마지막 기록', text='태양의 룬은 저절로 사라진 것이 아니다. 무언가가 그것을 아래로 끌어내렸다. 우리 도관이 그 길을 열어 주었는지도 모른다. 도관을 닫아라.')])
