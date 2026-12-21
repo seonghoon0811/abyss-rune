@@ -63,8 +63,20 @@ const MATS := {
 	"grass_dead": {"color": Color(0.5, 0.45, 0.33)},
 	# 빛나는 재질(빛은 내지 않고 스스로 밝기만 — 불빛 수를 늘리지 않는다)
 	"rune_ember": {"color": Color(0.35, 0.16, 0.05), "emit": Color(1.0, 0.52, 0.18), "energy": 2.6},
-	"forge_coal": {"color": Color(0.3, 0.08, 0.02), "emit": Color(0.95, 0.3, 0.06), "energy": 1.5},
-	"ember_bed": {"color": Color(0.12, 0.04, 0.02), "emit": Color(0.9, 0.24, 0.05), "energy": 0.9},
+	# 대장간 화덕 숯(g1.3.99 숯불 셰이더): 화덕 가운데 = 모델 좌표 (-1.15, -0.95)(camp_kit2.make_smithy fx·fy), 풀무 바람으로 더 뜨거움
+	# 판판한 화덕 바닥이라 조각을 잘게(3cm 숯 부스러기) — 큰 조각은 위에서 표범 무늬로 읽혔다
+	"forge_coal": {"shader": "ember_bed", "energy": 1.8, "params": {"hot_c": Vector2(-1.15, -0.95), "hot_r": 0.55, "heat_min": 0.1,
+		"glow": Color(1.0, 0.55, 0.2), "ash_cover": 0.05, "fill_glow": 0.4, "cell": 0.03, "crack_w": 0.24}},
+	# g1.3.99 숯불(셰이더): 검은 숯 조각 + 빛나는 금 + 윗면 흰 재 + 가운데가 뜨거움. 예전 단색 발광은 위에서 '납작한 주황 원판'(12-21 지적).
+	# 불 색(FireFx.PALS)마다 사본: 룬 공방 = 룬 금빛, 작은 심연 = 뒤틀린 자주(같은 세기면 어둡게 읽혀 ×1.5 — 불 교훈 ⑥)
+	"ember_bed": {"shader": "ember_bed", "energy": 1.0},
+	"ember_ash": {"shader": "ember_bed", "energy": 1.0, "params": {"bed": true, "fill_glow": 1.0, "hot_r": 0.34}},
+	"ember_bed_rune": {"shader": "ember_bed", "energy": 1.0, "params": {"cool": Color(0.5, 0.28, 0.06), "glow": Color(1.0, 0.68, 0.24), "hot": Color(1.0, 0.92, 0.7)}},
+	"ember_ash_rune": {"shader": "ember_bed", "energy": 1.0, "params": {"bed": true, "fill_glow": 1.0, "hot_r": 0.34,
+		"cool": Color(0.5, 0.28, 0.06), "glow": Color(1.0, 0.68, 0.24), "hot": Color(1.0, 0.92, 0.7)}},
+	"ember_bed_twist": {"shader": "ember_bed", "energy": 1.5, "params": {"cool": Color(0.3, 0.08, 0.28), "glow": Color(0.7, 0.34, 0.64), "hot": Color(0.95, 0.8, 0.95)}},
+	"ember_ash_twist": {"shader": "ember_bed", "energy": 1.5, "params": {"bed": true, "fill_glow": 1.0, "hot_r": 0.34,
+		"cool": Color(0.3, 0.08, 0.28), "glow": Color(0.7, 0.34, 0.64), "hot": Color(0.95, 0.8, 0.95)}},
 	"rune_faint": {"color": Color(0.16, 0.09, 0.05), "emit": Color(1.0, 0.5, 0.16), "energy": 0.85},
 	# g1.3.3: 하얗게 뜨던 창 → 안쪽 불빛처럼 낮게(단색 0.75). g1.3.90: 단색은 가까이서 주황 판지·멀리서 어두운 점 → 방 안 불빛 셰이더
 	# (아래 노란 불가·위 붉은 그늘·창마다 다른 밝기와 깜박임, 시안 b02·o01). 등불 유리도 같은 재질
@@ -439,6 +451,9 @@ func named(mat_name: String) -> Material:
 			shm.set_shader_parameter(&"body", d["body"])
 		if d.has("glow"):
 			shm.set_shader_parameter(&"glow", d["glow"])
+		var prm: Dictionary = d.get("params", {})
+		for key: String in prm:
+			shm.set_shader_parameter(StringName(key), prm[key])
 		m = shm
 	elif d.has("uvtex"):
 		# g1.3.79 결 재질: 모델 UV(굽기에서 부품의 긴 축 = 결로 편 것, tools/assets/weather.py) + 색·법선·ARM(가림·거칠기)

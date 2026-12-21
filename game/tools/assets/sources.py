@@ -263,7 +263,7 @@ RUINS = {"ruin_wall_tall": 1600, "ruin_wall_half": 1600, "ruin_wall_low": 1200, 
          "camp_hearth": 16000, "rune_menhir": 14000, "rune_menhir_b": 16500, "camp_lodge": 15200, "archive_hut": 12650, "smithy": 7000, "merchant_wagon": 2600,
          "camp_well": 2000, "fort_wall": 2700, "fort_wall_low": 1350, "weapon_rack": 500,
          "log_bench": 300, "flagstones": 600, "grass_tuft": 120, "grass_short": 100,
-         "firewood": 2000, "hide_rack": 900, "cauldron": 1000, "sacks": 1000,   # 야영지 살림(g1.3.24)
+         "firewood": 2000, "hide_rack": 900, "cauldron": 1400, "sacks": 1000,   # 야영지 살림(g1.3.24)
          # 묘역 던전 꾸밈(crypt_kit.py, g1.3.2)
          "grave_slab": 300, "grave_mound": 700, "crypt_candles": 700, "sarcophagus": 600, "broken_column": 900,
          "dirt_heap": 1800, "wall_slump": 2400, "column_stub": 500, "ledger_stone": 600, "crypt_entrance": 2000, "great_pillar": 4200, "crypt_stair": 6900,

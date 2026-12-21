@@ -1021,7 +1021,7 @@ def make_cauldron(seed: int):
     어둡게 빛나는 숯(빛은 내지 않음 — 불빛 수를 늘리지 않음). 솥 안은 어두운 국물."""
     rng = random.Random(seed)
     bm = bmesh.new()
-    # 0 ruin_wood · 1 lamp_iron · 2 tent_inner(국물) · 3 ember_bed · 4 rubble_stone · 5 tent_rope
+    # 0 ruin_wood · 1 lamp_iron · 2 tent_inner(국물) · 3 ember_bed · 4 rubble_stone · 5 tent_rope · 6 ember_ash
     apex = Vector((0, 0, 1.5))
     for k in range(3):
         a = math.tau * k / 3 + 0.3
@@ -1044,12 +1044,27 @@ def make_cauldron(seed: int):
                 Vector((0.2, 0.17, 0.14)), Matrix.Rotation(rng.uniform(0, math.tau), 4, "Z"))
         for f in set(bm.faces) - before:
             f.material_index = 4
+    # 숯불(g1.3.99): 재 둔덕 + 숯 조각 무더기 + 안쪽 끝이 타 들어간 장작 넷. 예전 = 납작한 숯 원판 + 통째로 빛나는 장작
+    # (게임 화면에서 솥 밑 '고른 주황 원판', 12-21 성훈 님 지적). 숯·재는 게임의 숯불 셰이더(원점 = 숯불 가운데)가 빛을 입힌다.
+    R._lathe(bm, [(0.0, 0.37), (0.012, 0.34), (0.03, 0.24), (0.045, 0.1), (0.05, 0.0)], 14, 1, 1, 6)   # 재 둔덕
+    for k in range(11):
+        r = 0.16 * math.sqrt(rng.random())
+        a = rng.uniform(0, math.tau)
+        s = rng.uniform(0.035, 0.06) * (1.1 - r * 2.0)
+        before = set(bm.faces)
+        R._rock(bm, rng, Vector((math.cos(a) * r, math.sin(a) * r, 0.045 + s * 0.15)), Vector((s * 1.25, s, s * 0.75)),
+                Matrix.Rotation(rng.uniform(0, math.tau), 4, "Z"))
+        for f in set(bm.faces) - before:
+            f.material_index = 3
     for k in range(4):
-        a = math.tau * k / 4 + 0.6
-        p0 = Vector((math.cos(a) * 0.32, math.sin(a) * 0.32, 0.05))
-        _log(bm, rng, p0, p0 * -0.25 + Vector((0, 0, 0.08)), 0.045, 3, 3)
-    R._lathe(bm, [(0.0, 0.3), (0.03, 0.26)], 10, 1, 1, 3)                          # 숯 바닥
-    return _finish("cauldron", bm, ["ruin_wood", "lamp_iron", "tent_inner", "ember_bed", "rubble_stone", "tent_rope"])
+        a = math.tau * k / 4 + 0.6 + rng.uniform(-0.15, 0.15)
+        d = Vector((math.cos(a), math.sin(a), 0))
+        p0 = d * 0.34 + Vector((0, 0, 0.05))
+        mid = d * 0.17 + Vector((0, 0, 0.085))
+        _log(bm, rng, p0, mid, 0.045, 0, 0)                                          # 그을린 껍질 쪽
+        R._tube_line(bm, [mid, d * 0.04 + Vector((0, 0, 0.1))], [0.04, 0.027], 6, 3)  # 타 들어간 숯 끝
+    return _finish("cauldron", bm, ["ruin_wood", "lamp_iron", "tent_inner", "ember_bed", "rubble_stone", "tent_rope",
+                                    "ember_ash"])
 
 
 def make_sacks(seed: int):

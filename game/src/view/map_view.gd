@@ -36,6 +36,7 @@ var _npc_on: Array[bool] = []      ## 보여도 되는 사람인가(거점 해�
 var animals: Array[CampAnimal] = []   ## 야영지 짐승(g1.3.91, 지도 데이터 props m="animal") — 사람처럼 가까이만 움직임
 var _npc_after: Array[String] = []  ## 이 구역(거점)을 되찾은 뒤에 오는 사람이면 그 구역 id
 var _hold_props: Array[Array] = []  ## [노드, 구역 id] — 거점을 되찾으면 사라지는 것(약탈단 깃발)
+var _pit_n := 0                     ## 숯불 바닥 수(자리마다 다른 숯 모양 씨앗, g1.3.99)
 var _npc_routine: Array[PackedStringArray] = []   ## 사람마다 돌려 가며 하는 동작(첫째가 바탕, g1.3.40)
 var _npc_next: PackedFloat64Array = []             ## 다음에 동작을 바꿀 시각(초)
 var _npc_rng := RandomNumberGenerator.new()
@@ -2646,9 +2647,9 @@ func _build_landmarks() -> void:
 				var pit := _model_node("fire_pit", Vector2.ZERO, r2 * 2.0, -1.0, 0.0, 0.0)
 				pit.position.y += h * 0.6
 				root.add_child(pit)
-				root.add_child(_pit_bed(r2 * 2.0, h * 0.6))
 				# 화로 불 색(g1.3.78): 룬 공방 = 룬 금빛 · 작은 심연 = 뒤틀린 자줏빛 · 그 밖(묘소·광산·지상) = 잿불
 				var bp: String = {"vault": "rune", "rift": "twist"}.get(map.theme, "ember")
+				root.add_child(_pit_bed(r2 * 2.0, h * 0.6, bp))
 				# 불 밑은 그릇 속(테 높이 ≈ 그릇 폭의 0.24 — stone_fire_pit 비율), 높이는 테 위로 솟게(g1.3.78 첫 캡처: 테에 가려 납작했음)
 				root.add_child(_flame(Vector3(0, h * 0.6 + r2 * 0.3, 0), r2 * 0.55, h * 1.15, bp, "bonfire"))
 				root.add_child(_embers(Vector3(0, h * 0.9, 0), r2 * 0.5, 30, h * 1.6, bp))
@@ -3178,22 +3179,13 @@ func _build_candles() -> void:
 		add_child(FireFx.candles(_candle_xfs))
 
 
-## 불구덩이 속 숯 바닥(fire_pit 모델 안쪽): 어둡게 빛나는 숯 원판 + 그을린 장작 3개. wid = 구덩이 폭.
-## 사진 질감의 흰 재가 바로 위 불빛에 하얗게 뜨는 것을 덮는다(높이·반지름은 stone_fire_pit 안쪽 바닥에 맞춤).
-func _pit_bed(wid: float, base_y: float) -> Node3D:
-	var k := wid / 1.45
-	var root := Node3D.new()
-	root.position = Vector3(0, base_y + 0.17 * k, 0)
-	root.add_child(_mesh(_cyl(0.47 * k, 0.5 * k, 0.05 * k), kit.named("ruin_dirt"), Vector3.ZERO))   # 재(어두운 흙빛)
-	var core := _mesh(_sphere(0.24 * k, 0.07 * k), kit.named("ember_bed"), Vector3(0, 0.02 * k, 0))       # 장작 밑 숯불
-	root.add_child(core)
-	var wood := kit.named("ruin_wood")
-	for i in 3:
-		var a := TAU * float(i) / 3.0 + 0.3
-		var lg := _mesh(_box(Vector3(0.62 * k, 0.09 * k, 0.1 * k)), wood, Vector3(cos(a) * 0.12 * k, 0.07 * k, sin(a) * 0.12 * k))
-		lg.rotation = Vector3(0, -a, 0.28)
-		root.add_child(lg)
-	return root
+## 불구덩이 속 숯불 바닥(fire_pit 모델 안쪽, g1.3.99 EmberBed): 재 둔덕 + 숯 조각 무더기 + 타 들어간 통나무 셋. wid = 구덩이 폭,
+## pal = 불 색(화로가 룬 금빛·뒤틀린 자주면 숯 빛도 같이). 재 둔덕이 사진 질감의 흰 재(불빛에 하얗게 뜸)를 덮는다.
+func _pit_bed(wid: float, base_y: float, pal := "ember") -> Node3D:
+	_pit_n += 1
+	var bed := EmberBed.build(kit, wid, pal, hash(map.id) + _pit_n * 7919)
+	bed.position = Vector3(0, base_y + 0.185 * wid / EmberBed.UNIT, 0)
+	return bed
 
 
 ## 불티: 불 위로 날아오르며 식는 작은 빛 점(더하기 섞기). 입자 수·크기가 작아 그리기 비용은 판 몇 장 수준.
