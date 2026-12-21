@@ -69,8 +69,8 @@ func test_q_whirlwind_spins_two_seconds_on_one_press() -> void:
 	check(far.hp == far.hp_max, "6m 밖은 안 맞는다")
 	var def: Dictionary = w.player.skills[&"skill_q"]
 	check(absf((100.0 - w.player.rune) - float(def["cost"])) < 0.01, "룬빛은 처음 한 번만 쓴다 (%.1f)" % (100.0 - w.player.rune))
-	evs.append_array(_run(w, c, 1.2))
-	check(w.player.act != Player.Act.SKILL, "2초가 지나면 멈춘다")
+	evs.append_array(_run(w, c, 1.25))   # g1.3.109: 감았다 풀기(0.2초) 뒤 2초 → 2.2초에 끝
+	check(w.player.act != Player.Act.SKILL, "약 2초 돌고 멈춘다")
 	var total := _count(evs, &"skill_strike")
 	check(total >= 9 and total <= 11, "2초 동안 판정 약 10번 (%d)" % total)
 
