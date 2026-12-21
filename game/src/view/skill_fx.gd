@@ -925,7 +925,9 @@ func _tick_dash(pl: Player, dt: float, now: float) -> void:
 			g.visible = true
 			g.process_mode = Node.PROCESS_MODE_INHERIT
 			g.global_transform = player_view.global_transform
-			g.play_motion("dash", 0.0, pl.act_t, 0.0)
+			var dc: Dictionary = ActorView.DASH_CLIP
+			g.play_from(str(dc["anim"]), pl.act_t * float(dc["warp"][0][1]), 0.0, 0.0)
+			g.set_one_hand(true)
 			g.anim.speed_scale = 0.0
 			g.reset_cloak()
 			_dash_gt[_dash_n] = 0.0
@@ -1204,7 +1206,7 @@ func on_delayed_strike(e: Dictionary) -> void:
 
 
 ## 잔영 베기 시작: 룬빛 잔상이 세 번째 타를 delay초 늦게 똑같이 벤다(평타 3타 열쇠 자세를 판정 조금 앞부터, g1.3.107).
-func on_afterimage(e: Dictionary, motion: String) -> void:
+func on_afterimage(e: Dictionary, clip: Dictionary) -> void:
 	var p: Vector2 = e["pos"]
 	var dir: Vector2 = e["dir"]
 	var delay := float(e["delay"])
@@ -1212,9 +1214,9 @@ func on_afterimage(e: Dictionary, motion: String) -> void:
 	_ghost.process_mode = Node.PROCESS_MODE_INHERIT
 	_ghost.position = Vector3(p.x, 0, p.y) - Vector3(dir.x, 0, dir.y) * 0.25
 	_ghost.rotation.y = -dir.angle()
-	var m := MotionLib.get_motion(motion)
-	var hit_t := MotionLib.mark_time(m, "hit")
-	_ghost.play_motion(motion, 1.0, maxf(hit_t - delay, 0.0), 0.0)   # 잔상 칼이 판정(delay초 뒤)에 앞을 지나게
+	var hit_t := float(clip["hit"])
+	_ghost.play_from(str(clip["anim"]), maxf(hit_t - delay, float(clip["from"])), 1.0, 0.0)   # 잔상 칼이 판정(delay초 뒤)에 앞을 지나게
+	_ghost.set_one_hand(bool(clip["one_hand"]))
 	_ghost_t = 0.0
 
 

@@ -518,6 +518,11 @@ func hitstop(t: float) -> void:
 	anim.speed_scale = 0.06
 
 
+## 대검을 한 손으로 휘두르는 동작(평타 1·2타): 왼손을 손잡이에서 놓는다(play 뒤에 부름).
+func set_one_hand(on: bool) -> void:
+	_grip_goal = 0.0 if on else 1.0
+
+
 ## 지금 동작의 빠르기만 바꾼다(보스 기술의 준비 버팀 → 내려침, g1.3.110).
 func set_anim_speed(speed: float) -> void:
 	_speed_req = speed

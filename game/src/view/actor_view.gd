@@ -4,12 +4,46 @@ extends Node3D
 ## 사람 모델(CharacterModel)을 쓰거나, 아직 모델이 없는 개체는 캡슐로 그린다.
 ## 주인공(Player)은 행동(Act)에 따라 베기 3타·대시·쓰러짐 동작을 고른다(g1.3.0).
 
-## 평타 3타 동작(g1.3.107): 대검 열쇠 자세(data/motions.json slash_1~3). 동작의 hit 열쇠 = 규칙의 준비 시간(combo.hits[i].windup),
-## 동작 길이 = 준비 + 판정 + 마무리 — 규칙 시간과 1:1로 재생한다(옛 판 = 한손 검 동작 heavy_a~c를 준비 0.08초만 남기고 빨리 돌림
-## → 성훈 님 12-21 「휙휙 파리채 휘두르는 것 같다」).
-const COMBO_MOTIONS := ["slash_1", "slash_2", "slash_3"]
-## 대시(g1.3.108): 열쇠 자세 dash(낮게 박차고 미끄러지듯 — 옛 판 = 달리기 동작 1.7배).
-const DASH_MOTION := "dash"
+## 평타 3타(g1.3.111): 작가가 만든 동작(UAL2 Sword_Heavy_A·C = 한 손 무거운 베기, Sword_GroundPound = 두 손 뛰어 내려찍기)을
+## 제 박자로 튼다. 옛 판 둘 다 어색: g1.3.98 = 같은 동작의 준비를 0.08초만 남기고 빨리 돌림(「휙휙 파리채」),
+## g1.3.107 = 손으로 짠 열쇠 자세(「너무 어색 — 두 손으로도, 한 손으로도 무겁게 휘두르게, 다른 게임 참고」).
+## 성훈 님 12-21 요청대로 1·2타는 한 손(왼손 놓음, 몸을 낮춰 감았다 휩쓺), 3타는 두 손으로 뛰어올라 땅을 내려찍는다
+## (디아블로4 야만용사 두손 무기·로아 버서커 마무리·POE2 대검 마무리 박자).
+## from = 시작 초(앞의 가만히 선 몇 프레임 건너뜀), hit = 칼이 앞을 지나는 순간(손 속도 최고 — 잼),
+## warp = [[이 초까지, 재생 속도], ...] — 감기는 조금 빠르게, 정점 버팀은 느리게, 휘두름은 제 속도.
+## 시작부터 hit까지 걸리는 실제 시간 = 규칙의 준비 시간(combo.hits[i].windup) — test_motions가 맞춰 본다.
+const COMBO_CLIPS := [
+	{"anim": "heavy_a", "from": 0.08, "hit": 0.42, "one_hand": true, "warp": [[0.33, 1.25], [0.42, 0.9], [9.0, 1.0]]},
+	{"anim": "heavy_c", "from": 0.12, "hit": 0.50, "one_hand": true, "warp": [[0.43, 1.4], [0.50, 1.0], [9.0, 1.0]]},
+	{"anim": "ground_pound", "from": 0.0, "hit": 0.33, "one_hand": false, "warp": [[0.17, 0.55], [0.33, 1.0], [0.70, 1.0], [9.0, 1.3]]},
+]
+
+
+## 동작 시간 t에서의 재생 속도.
+static func clip_rate(c: Dictionary, t: float) -> float:
+	for seg: Array in c["warp"]:
+		if t < float(seg[0]):
+			return float(seg[1])
+	return 1.0
+
+
+## 동작 시간 a → b까지 걸리는 실제 시간(재생 속도를 따라).
+static func clip_real_time(c: Dictionary, a: float, b: float) -> float:
+	var total := 0.0
+	var t := a
+	for seg: Array in c["warp"]:
+		var end := minf(float(seg[0]), b)
+		if end > t:
+			total += (end - t) / float(seg[1])
+			t = end
+		if t >= b:
+			break
+	return total
+## 대시(g1.3.111): Mesh2Motion 칼 돌진(Sword_Dash_RM) — 몸을 낮게 숙여 박차고 칼을 뒤로 끌며 파고든 뒤 버팀.
+## 옛 판 g1.3.98 = 달리기 1.7배, g1.3.108 = 손으로 짠 열쇠 자세(「너무 어색」). 박차기~파고듦(0~0.4초)을 규칙의 대시 시간(0.22초)에
+## 맞춰 빨리, 버팀·일어섬(0.4~0.75초)은 제 속도로 마무리.
+const DASH_CLIP := {"anim": "m_sword_dash_rm", "from": 0.0, "hit": 0.4, "one_hand": true, "warp": [[0.4, 1.8], [9.0, 1.0]], "until": 0.75}
+const DASH_MOTION := "dash"   ## 옛 열쇠 자세(지금은 안 씀 — data/motions.json에 남김)
 ## 스킬 동작(g1.3.53): 키 → 열쇠 자세 동작(data/motions.json). 동작의 시간 = 규칙의 시간(판정 순간 strikes[i].t에 내려찍기·가르기가 온다).
 const SKILL_MOTIONS := {
 	&"skill_q": "whirl",           # 회오리: 칼을 옆으로 뻗고 몸째 빠르게 돈다(한 번 누르면 2초, g1.3.80)
@@ -81,6 +115,16 @@ func render(alpha: float) -> void:
 		model.locomote(0.0, armed)
 
 
+var _clip: Dictionary = {}   ## 지금 틀고 있는 평타 동작(COMBO_CLIPS 한 칸)
+
+
+## 평타 동작 박자: 지금 재생 위치에 맞는 속도로(맞힌 순간 멈춤은 CharacterModel이 따로).
+func _tick_clip() -> void:
+	if _clip.is_empty() or model.current != str(_clip["anim"]):
+		return
+	model.set_anim_speed(clip_rate(_clip, model.anim.current_animation_position))
+
+
 func _drive_player(pl: Player) -> void:
 	var act := int(pl.act)
 	var new_act := act != _last_act
@@ -88,8 +132,11 @@ func _drive_player(pl: Player) -> void:
 		Player.Act.ATTACK:
 			# 새 타: 행동이 바뀌었거나, 타 번호가 바뀌었거나, 같은 번호로 다시 시작(act_t가 되감김)
 			if new_act or pl.combo_i != _last_combo or pl.act_t < _last_act_t:
-				var mn := str(COMBO_MOTIONS[clampi(pl.combo_i, 0, COMBO_MOTIONS.size() - 1)])
-				model.play_motion(mn, 1.0, pl.act_t, 0.06)
+				var c: Dictionary = COMBO_CLIPS[clampi(pl.combo_i, 0, COMBO_CLIPS.size() - 1)]
+				model.play_from(str(c["anim"]), float(c["from"]), clip_rate(c, float(c["from"])), 0.08)
+				model.set_one_hand(bool(c["one_hand"]))
+				_clip = c
+			_tick_clip()
 			model.set_speed(pl.cur_speed)
 		Player.Act.SKILL:
 			var mname := str(SKILL_MOTIONS.get(pl.skill_key, "upheaval"))
@@ -100,7 +147,10 @@ func _drive_player(pl: Player) -> void:
 		Player.Act.DASH:
 			if new_act:
 				_dash_from = position
-				model.play_motion(DASH_MOTION, 1.0, 0.0, 0.04)
+				model.play_from(str(DASH_CLIP["anim"]), 0.0, clip_rate(DASH_CLIP, 0.0), 0.04)
+				model.set_one_hand(true)
+				_clip = DASH_CLIP
+			_tick_clip()
 			model.set_speed(pl.cur_speed)
 		Player.Act.DOWN:
 			if new_act:
@@ -109,12 +159,18 @@ func _drive_player(pl: Player) -> void:
 			# g1.3.60: 구르기 뒤 빛나는 띠 한 장(dash_streak)은 '붙인 그림'이라 뺌 — 흙먼지 줄은 SkillFx._tick_steps
 			var rec := false
 			var mn := model.motion_name
-			if (mn in SKILL_MOTIONS.values() or mn in COMBO_MOTIONS or mn == DASH_MOTION) and model.motion_left() > 0.0:
-				rec = true   # 평타·스킬·대시 마무리(규칙의 행동이 먼저 끝나도 몸은 끝까지 내린다)
+			if (mn in SKILL_MOTIONS.values() or mn == DASH_MOTION) and model.motion_left() > 0.0:
+				rec = true
+			if not _clip.is_empty() and model.current == str(_clip["anim"]) and model.anim.is_playing() \
+					and model.anim.current_animation_position < float(_clip.get("until", 99.0)):
+				rec = true   # 평타·대시 마무리(칼이 몸을 지나 내려오고 겨눔으로 — 작가 동작 끝까지)
+				_tick_clip()   # 평타·스킬·대시 마무리(규칙의 행동이 먼저 끝나도 몸은 끝까지 내린다)
 			if rec and pl.cur_speed < 0.25:
 				pass   # 베기 마무리 동작을 끝까지(서 있을 때만 — 움직이면 바로 걷기로)
 			else:
 				model.locomote(pl.cur_speed, armed)
+	if pl.act != Player.Act.ATTACK and pl.act != Player.Act.DASH and not (not _clip.is_empty() and model.current == str(_clip["anim"])):
+		_clip = {}
 	_last_act = act
 	_last_combo = pl.combo_i
 	_last_act_t = pl.act_t

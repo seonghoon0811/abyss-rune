@@ -171,7 +171,7 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"delayed_strike":
 				skill_fx.on_delayed_strike(e)
 			&"auto_afterimage":
-				skill_fx.on_afterimage(e, str(ActorView.COMBO_MOTIONS[ActorView.COMBO_MOTIONS.size() - 1]))
+				skill_fx.on_afterimage(e, ActorView.COMBO_CLIPS[ActorView.COMBO_CLIPS.size() - 1])
 			&"auto_wave":
 				skill_fx.on_wave(e)
 			&"enemy_tele":
@@ -282,7 +282,12 @@ func _on_swing(e: Dictionary) -> void:
 	fx.slash(at, e["dir"], combo, float(h["range"]) + world.player.radius, float(h["arc"]), Color(0, 0, 0, 0), 1.9, 0.2)
 	if combo >= hits.size() - 1:
 		skill_fx.swing_kick(at, e["dir"], float(h["range"]) + world.player.radius, int(e["hits"]) > 0)   # g1.3.60: 납작한 고리 대신 긁힌 호 + 흙먼지
-		_shake_req = maxf(_shake_req, 0.16 if int(e["hits"]) > 0 else 0.08)
+		# g1.3.111: 마지막 타 = 두 손 뛰어 내려찍기 → 칼이 박힌 앞 땅이 갈라지고 충격이 퍼진다
+		var d: Vector2 = e["dir"]
+		var fwd := Vector3(d.x, 0, d.y)
+		fx.fissure(at + fwd * 0.7, at + fwd * (float(h["range"]) + 0.3), 0.55)
+		fx.shock(at + fwd * 1.4, 2.0, 0.35)
+		_shake_req = maxf(_shake_req, 0.2 if int(e["hits"]) > 0 else 0.12)
 
 
 ## 카메라 흔들기 요청을 꺼낸다(한 번 꺼내면 0).
