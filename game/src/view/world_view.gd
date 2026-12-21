@@ -485,7 +485,8 @@ func _rebuild_map() -> void:
 	_flicker.clear()
 	for l in _lights_all():
 		l.visible = false
-	var dungeon := world.map.kind == "dungeon"
+	# g1.3.126 지하 필드(theme under): 들판처럼 넓지만 하늘이 없다 — 공기·바탕빛·하늘빛은 지하 것(빛은 하늘 틈 빛 기둥·불)
+	var dungeon := world.map.kind == "dungeon" or world.map.theme == "under"
 	for n in map_view.find_children("*", "OmniLight3D", true, false):
 		_fp_gain(n as OmniLight3D)
 		soften_fire(n as OmniLight3D, not dungeon)
@@ -518,6 +519,12 @@ func _rebuild_map() -> void:
 			_env.fog_light_color = Color(0.01, 0.022, 0.026)
 			amb = Color(0.44, 0.54, 0.58)
 			vol = Color(0.75, 0.95, 1.0)
+		"under":
+			# 젖은 흙·이끼 냄새 나는 서늘한 어둠(시안 c01·g01): 바탕빛은 흙 회갈, 볼륨 안개는 하늘 틈 빛줄기가 서게 조금 짙게
+			_env.fog_light_color = Color(0.018, 0.02, 0.02)
+			_env.fog_density = 0.01
+			amb = Color(0.54, 0.55, 0.52)
+			vol = Color(0.92, 0.95, 1.0)
 		"rift":
 			_env.fog_light_color = Color(0.03, 0.01, 0.03)
 			_env.fog_density = 0.016
@@ -526,8 +533,23 @@ func _rebuild_map() -> void:
 	_env.ambient_light_color = amb
 	_env.volumetric_fog_albedo = vol
 	Graphics.map_env(_env, dungeon)
+	# 높이 안개(g1.3.128 지하 필드, 웹만): 키 큰 지층 벽 윗단이 어둠 속으로 사라진다 — 위에서 내려다보는 카메라에 벽 윗면(평평한 흙)이
+	# 밝게 드러나 '책상 위 블록'처럼 읽혔다(첫 캡처). 음수 = 높이 오를수록 짙어짐. 다른 지도는 끈다
+	_env.fog_height = 3.0
+	_env.fog_height_density = 0.0
+	if world.map.theme == "under":
+		_env.volumetric_fog_density = 0.007   # 0.014는 화면 전체가 잿빛으로 뿌옜다(Forward+ 캡처) — 빛 기둥 둘레만 줄기가 서게
+		# 높이 안개는 웹(가벼운 그리기)만: 고급 그리기(Forward+)에선 높이 안개가 잿빛으로 칠해져 솟은 바위가 잿빛 판이 됐다
+		# (같은 자리 켬·끔 캡처 비교). 고급 그리기는 하늘빛을 끈 것만으로 벽 윗단이 어둠에 묻힌다
+		if not fp:
+			_env.fog_height_density = -0.45
 	_sky_light.light_energy = (MOON_FIELD if fp else MOON_FIELD_GL) if not dungeon else MOON_DUNGEON
 	_sky_light.light_volumetric_fog_energy = SKY_FOG_FIELD if not dungeon else Graphics.SKY_FOG_ENERGY
+	if world.map.theme == "under":
+		# 지하 필드엔 하늘이 없다 — 하늘빛(방향광)이 솟은 바위 윗면·볼륨 안개를 고르게 비춰 잿빛 판·잿빛 막이 떴다(Forward+ 캡처).
+		# 빛은 하늘 틈 빛 기둥(스폿)·불·자연 발광만
+		_sky_light.light_energy = 0.0
+		_sky_light.light_volumetric_fog_energy = 0.0
 	# 내 등불: 들판만 키운다. 지하는 예전 세기·범위(바탕색이 밝아진 만큼 이미 더 밝다 — 3배면 방 전체가 베이지로 떴다)
 	# g1.3.83: 등불이 허리(결정 높이 약 0.8m)로 내려와 가까운 바닥이 세게 밝아진다 → 세기는 낮추고, 들판 범위는 '내 둘레 작은 빛무리'로
 	_lantern.light_energy = 2.4 * Graphics.light_gain() * LANTERN_DUNGEON_K if dungeon else \
@@ -542,7 +564,7 @@ func _rebuild_map() -> void:
 ## g1.3.92 야영지 빛 구역(map_view.camp_light_weight): 들판(잿빛 황혼) ↔ 야영지(어둠 속 빛의 원) 하늘빛·바탕빛·가장자리 어둠을
 ## 주인공 자리로 섞는다 — 담 밖으로 나가 14m 사이에 서서히 바뀐다(디아블로4 마을·지역 조명처럼). 지하는 건드리지 않는다.
 func _zone_light() -> void:
-	if map_view == null or world.map.kind == "dungeon":
+	if map_view == null or world.map.kind == "dungeon" or world.map.theme == "under":
 		return
 	var want := map_view.camp_light_weight(Vector2(player_view.position.x, player_view.position.z))
 	var k := want if _zone_k < 0.0 else move_toward(_zone_k, want, 1.5 / 60.0)

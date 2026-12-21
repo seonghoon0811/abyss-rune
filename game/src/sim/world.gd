@@ -224,6 +224,8 @@ func _check_portal() -> void:
 
 
 var _pending_restore := false
+## 던전 id → {map, at}: 그 던전에 마지막으로 들어간 출구가 정한 돌아갈 자리(_check_exits)
+var return_point: Dictionary = {}
 
 
 ## 지금 지도의 적·무리 상태를 접어 둔다(귀환으로 떠날 때).
@@ -275,6 +277,15 @@ func _check_exits() -> void:
 			_pending_map = str(mk["to"])
 			var arr: Array = mk.get("arrive", [])
 			_pending_arrive = Vector2(float(arr[0]), float(arr[1])) if arr.size() == 2 else Vector2.INF
+			# 들어온 곳으로 돌아 나오기(지하 필드 g1.3.126): 같은 던전에 들판·지하 필드 두 곳에서 들어갈 수 있다 —
+			# 출구에 back_at이 있으면 그 던전의 '위로'(id back) 출구가 이 지도 이 자리로 돌려보낸다
+			var ba: Array = mk.get("back_at", [])
+			if ba.size() == 2:
+				return_point[_pending_map] = {"map": map.id, "at": Vector2(float(ba[0]), float(ba[1]))}
+			elif str(mk.get("id", "")) == "back" and return_point.has(map.id):
+				var rp: Dictionary = return_point[map.id]
+				_pending_map = str(rp["map"])
+				_pending_arrive = rp["at"]
 			events.push(&"exit_used", {"to": _pending_map, "name": str(mk.get("name", ""))})
 			return
 

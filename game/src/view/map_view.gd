@@ -13,6 +13,7 @@ extends Node3D
 const LOOKS := {
 	"grass": 0.00, "farm": 0.004, "stone": 0.012, "ash": 0.002, "trail": 0.02, "road": 0.03, "crypt": 0.0,
 	"yard": 0.001, "glowmoss": 0.001, "dig": 0.003, "mine": 0.0, "vault": 0.0, "rift": 0.0,
+	"cave": 0.0015, "cavegrass": 0.0, "ancient": 0.006,   # g1.3.126 지하 필드
 }
 const DIST_CELL := 2.0          ## 가장자리 거리장 칸 크기(m)
 const DIST_MAX := 18.0          ## 이 거리까지 꾸민다
@@ -23,7 +24,7 @@ const TREES := ["dead_tree_a", "dead_tree_b", "dead_tree_c"]
 const PINES := ["dead_pine_a", "dead_pine_b", "dead_pine_c"]   ## 숲 가장자리를 빽빽하게 메우는 죽은 침엽수(g1.2.2)
 const ROCKS_BIG := ["rock_dark_a", "rock_dark_b", "boulder_big"]
 const ROCKS_OUTCROP := ["boulder_big", "rock_grey"]   ## 바위 고원 노두(g1.3.129) — 잿빛 바위 둘
-const STYLES := ["rocks", "forest", "ruin", "cliff", "camp", "town", "farm"]   ## 가장자리 꾸밈 방식(MapShape.edge), 번호 = 거리장 칸 값
+const STYLES := ["rocks", "forest", "ruin", "cliff", "camp", "town", "farm", "cave"]   # g1.3.131 cave = 지하 필드 지층 벽   ## 가장자리 꾸밈 방식(MapShape.edge), 번호 = 거리장 칸 값
 ## g1.3.129 R1 잿빛 폐허(월드 설계 v2 8장 · 시안 a01·a07): 성읍(town) = 지붕 무너진 집·골목 아치·거리 등·우물,
 ## 농가(farm) = 말라 죽은 밭·부서진 울타리·짚더미·외딴 맨가지 나무. 숲(forest)은 북쪽 숲 어귀(R2 문)에만.
 const TOWN_HOUSES := ["town_house_a", "town_house_b", "town_corner"]
@@ -225,7 +226,7 @@ func _build_void() -> void:
 	if map.kind == "field" and relief:
 		mi.position.y = FieldTerrain.FLOOR_Y   # g1.3.93: 높낮이 땅(_build_terrain)이 덮는다 — 그 밖 먼 바닥은 낭떠러지·대심연 구덩이 밑
 	if map.kind == "field":
-		mi.material_override = kit.ground("outer", "far")
+		mi.material_override = kit.ground("cave_outer" if _under() else "outer", "far")
 	else:
 		var mat := StandardMaterial3D.new()
 		mat.albedo_color = Color(0.02, 0.02, 0.025)
@@ -605,12 +606,17 @@ func _build_terrain() -> void:
 	compute_terrain()
 	if terrain == null:
 		return
-	var mat := kit.terrain_material()
+	var mat := kit.terrain_material("cave_outer", Color(0.62, 0.6, 0.58), 0.0) if _under() else kit.terrain_material()
 	var pit := _abyss_pit()
 	mat.set_shader_parameter("pit", Vector4(pit.x, pit.y, pit.z, 0.0))
 	terrain.cover = _cover_w   # g1.3.98 땅 덮개 무게(같은 2m 칸) → 지형 꼭짓점 색
 	for mi: MeshInstance3D in terrain.build_meshes(CHUNK, mat):
 		add_child(mi)
+
+
+## 지하 필드(g1.3.126, theme "under"): 들판처럼 넓게 짓지만 하늘이 없다 — 바깥 땅·벽·빛이 동굴 것.
+func _under() -> bool:
+	return map.kind == "field" and map.theme == "under"
 
 
 ## 대심연 구덩이(abyss_edge 표식) 가운데 xz·반지름. 없으면 z = -1.
@@ -645,9 +651,13 @@ func compute_terrain() -> void:
 			flat.append(Vector3(at.x, at.y, float(lm["r"]) + pad))
 			if abyss:
 				pits.append(Vector3(at.x, at.y, float(lm["r"])))   # g1.3.94: 자주 원판 대신 진짜 구덩이
+		if str(lm.get("look", "")) == "sinkhole":
+			# g1.3.126 꺼진 구멍(들판 → 지하 필드): 걷는 곳 바로 밖 땅을 판다(평지로 두지 않음 — 위 flat에서 빼고 구덩이로)
+			flat.pop_back()
+			pits.append(Vector3(float(lm["at"][0]), float(lm["at"][1]), float(lm["r"])))
 	terrain = FieldTerrain.new()
 	terrain.compute(_dist, _src, _style, _dist_origin, _dist_w, _dist_h, STYLES.find("camp"),
-		PackedInt32Array([STYLES.find("forest"), STYLES.find("town"), STYLES.find("farm")]), flat, TERRAIN_REACH, pits)
+		PackedInt32Array([STYLES.find("forest"), STYLES.find("town"), STYLES.find("farm")]), flat, TERRAIN_REACH, pits, STYLES.find("cave"))
 
 
 func _build_edges() -> void:
@@ -758,6 +768,19 @@ func _edge_band(p: Vector2, d: float, style: String, low: bool) -> void:
 			_farm_band(p, d, low, r)
 		"rocks":
 			_rocks_band(p, d, low, r)
+		"cave":
+			# 지하 필드 벽 발치(g1.3.126): 무너져 내린 돌·흙 + 군데군데 빛 버섯(자연 발광 — 시안 g01) · 카메라 쪽은 낮은 돌만
+			if low:
+				if r < 0.45:
+					_place_batch(CAVE_ROCKS[_vr.randi() % CAVE_ROCKS.size()], p, _vr.randf_range(1.2, 2.2), _vr.randf_range(0.4, 0.8),
+						_vr.randf_range(0, TAU), -0.12)
+				return
+			# 벽 앞을 바위 무더기로 두르지 않는다(첫 캡처: 바위 고리가 지층 벽을 다 가려 '돌무더기 굴'로 읽혔다) — 드문드문 낮은 돌만
+			if r < 0.1 and _claim("shroom", p, 5.0):
+				_place_batch("glow_shrooms", p, _vr.randf_range(0.9, 1.5), -1.0, _vr.randf_range(0, TAU), 0.0)
+			elif r < 0.6:
+				_place_batch(CAVE_ROCKS[_vr.randi() % CAVE_ROCKS.size()], p, _vr.randf_range(1.3, 2.4), _vr.randf_range(0.6, 1.3),
+					_vr.randf_range(0, TAU), -0.12)
 		"cliff":
 			if low:
 				_edge_rock(p, true)
@@ -993,6 +1016,9 @@ func _outer_piece(p: Vector2, d: float, style: String) -> void:
 			return
 		style = "forest"
 	var south := _occludes(p, 11.0) or _in_keep(p, 8.0)   # g1.3.95: 무너진 성 둘레 8m도 낮은 것만(큰 바위·나무가 성벽을 가렸다)
+	if style == "cave":
+		_cave_piece(p, d, south)
+		return
 	var r := _vr.randf()
 	if style == "town" or style == "farm":
 		_r1_outer(p, d, style, south, r)
@@ -1067,6 +1093,67 @@ func _outer_piece(p: Vector2, d: float, style: String) -> void:
 		_place_batch("stump", p, _vr.randf_range(0.9, 1.6), -1.0, _vr.randf_range(0, TAU), 0.0)
 	elif r < tree_chance + 0.26:
 		_place_batch("fallen_log", p, _vr.randf_range(3.0, 5.0), -1.0, _vr.randf_range(0, TAU), 0.0)
+
+
+## 지하 필드 벽(g1.3.126, 지하 컨셉 기준서 v1 2장 「벽 = 시대 단면」 · 시안 board_strata): 솟은 땅(FieldTerrain cave) 앞에
+## 지층 벽(흙·뿌리 → 나중 나라 돌 → 밑동 고대 검은 석재)을 걷는 곳을 보고 세운다. 고대 석축(바닥 look ancient) 가까이는
+## 고대 층이 두꺼운 벽(b), 꺼진 구멍 둘레는 고대 층 없는 흙벽(c). 카메라 쪽은 낮은 돌·흙더미만.
+const CAVE_ROCKS := ["rock_dark_a_lo", "rock_dark_b_lo"]   ## 지하 필드 돌: 잿빛 돌(rock_grey)은 어둠 속에서 하얗게 떠 뺌
+
+func _cave_piece(p: Vector2, d: float, south: bool) -> void:
+	var r := _vr.randf()
+	if south:
+		if r < 0.3:
+			_place_batch(CAVE_ROCKS[_vr.randi() % CAVE_ROCKS.size()], p, _vr.randf_range(1.2, 2.6), _vr.randf_range(0.4, 1.0),
+				_vr.randf_range(0, TAU), -0.1)
+		elif r < 0.36 and _claim("shroom", p, 6.0):
+			_place_batch("glow_shrooms", p, _vr.randf_range(0.8, 1.3), -1.0, _vr.randf_range(0, TAU), 0.0)
+		return
+	var out0 := _out_dir(p)
+	# 지층 벽은 화면 위쪽 절반(벽 바깥 방향이 카메라 반대쪽)에만 — 옆쪽 벽이 화면 아래 모서리에서 검은 판으로 앞을 막았다(3차 캡처)
+	var far := out0.dot(cam_dir) < -0.15
+	if far and d >= 2.6 and d < 4.8 and _claim("strata", p, 6.6):
+		var out := out0
+		var yaw := atan2(-out.x, -out.y) + _vr.randf_range(-0.22, 0.22)   # 모델 앞(+z)이 걷는 곳을 본다
+		var src := _src_pos(p)
+		var lk := _look_at(src)
+		var m := "strata_wall_a"
+		if lk == "ancient":
+			m = "strata_wall_b"
+		elif lk == "cavegrass" or (lk != "ancient" and _vr.randf() < 0.3):
+			m = "strata_wall_c"
+		var bb := kit.aabb(m)
+		var wid := _vr.randf_range(8.5, 11.5)
+		var ty := terrain.height_at(p) if terrain else 0.0
+		var sx := wid / bb.size.x
+		var sy := _vr.randf_range(0.9, 1.15) * sx
+		var basis := Basis(Vector3.UP, yaw).scaled(Vector3(sx, sy, sx))
+		_add_batch(m, Transform3D(basis, Vector3(p.x, ty - 1.2 - bb.position.y * sy, p.y)), p, true, d < OCC_REACH)
+		if m != "strata_wall_b" and _vr.randf() < 0.45:
+			# 벽 위에서 늘어진 지상 나무뿌리(시안 board_strata — 맨 위 흙층에서 뿌리가 내려온다): 흙 덩이가 벽 윗단에 오게
+			var fp := p - out * 0.9 + Vector2(-out.y, out.x) * _vr.randf_range(-3.0, 3.0)
+			var top := ty - 1.2 + bb.size.y * sy * 0.92
+			var gy := terrain.height_at(fp) if terrain else 0.0
+			if top - gy > 4.0:
+				_place_batch("hang_roots", fp, -1.0, top - gy, yaw + _vr.randf_range(-0.4, 0.4), 0.0)
+		return
+	if not far and d >= 2.6 and d < 6.0 and r < 0.4 and _claim("cliff", p, 3.2):
+		# 옆쪽 벽: 무너진 큰 바위(어두운 돌) — 키를 낮게 해 화면 옆 모서리를 막지 않게
+		_place_batch(ROCKS_BIG[_vr.randi() % ROCKS_BIG.size()], p, _vr.randf_range(3.0, 4.6), _vr.randf_range(2.0, 3.6),
+			_vr.randf_range(0, TAU), -0.4)
+	elif d > 6.0 and d < 10.0 and r < 0.12 and _claim("cliff", p, 4.0):
+		_place_batch(ROCKS_BIG[_vr.randi() % ROCKS_BIG.size()], p, _vr.randf_range(3.0, 5.0), _vr.randf_range(2.4, 5.0),
+			_vr.randf_range(0, TAU), -0.4)
+
+
+## 거리장 칸 p에서 가장 가까운 걷는 곳 칸의 자리(지도 좌표).
+func _src_pos(p: Vector2) -> Vector2:
+	var q := ((p - _dist_origin) / DIST_CELL).floor()
+	var i := clampi(int(q.y), 0, _dist_h - 1) * _dist_w + clampi(int(q.x), 0, _dist_w - 1)
+	var s := _src[i]
+	if s < 0:
+		return p
+	return _dist_origin + (Vector2(s % _dist_w, s / _dist_w) + Vector2(0.5, 0.5)) * DIST_CELL
 
 
 ## 무너진 벽 조각 하나: 가운데 p, yaw(벽 길이 방향 = 모델 x축), 길이·높이·두께(m)에 맞춰 늘린다.
@@ -1236,6 +1323,14 @@ func _seal_piece(p: Vector2, style: String, low: bool) -> void:
 			else:
 				_place_batch(ROCKS_LO[_vr.randi() % ROCKS_LO.size()], at, wid, _vr.randf_range(0.6, 1.0) if low else _vr.randf_range(0.9, 1.5),
 					_vr.randf_range(0, TAU), -0.1, not low)
+		"cave":
+			# 지하 필드(g1.3.128): 어두운 돌만(잿빛 돌은 어둠 속에서 하얗게 뜬다) · 가끔 빛 버섯 덤불
+			if r < 0.12 and not low:
+				_place_batch("glow_shrooms", at, _vr.randf_range(1.0, 1.4), -1.0, _vr.randf_range(0, TAU), 0.0)
+				wid = 1.1
+			else:
+				_place_batch(CAVE_ROCKS[_vr.randi() % CAVE_ROCKS.size()], at, wid, _vr.randf_range(0.6, 1.0) if low else _vr.randf_range(0.9, 1.6),
+					_vr.randf_range(0, TAU), -0.12, not low)
 		_:
 			_place_batch(ROCKS_LO[_vr.randi() % ROCKS_LO.size()], at, wid, _vr.randf_range(0.6, 1.0) if low else _vr.randf_range(1.2, 2.4),
 				_vr.randf_range(0, TAU), -0.12, not low)
@@ -3049,6 +3144,28 @@ func _prop_light(model: String, pr: Dictionary, at: Vector2, yaw: float) -> void
 		var big := model == "crystal_cluster_a"
 		_light(root, Vector3(0, 1.3 if big else 0.8, 0), RUNE_TEAL, 0.9 if big else 0.55, 6.5 if big else 4.5, false)
 		root.add_child(_motes(Vector3(0, 1.0, 0), 1.6 if big else 1.0, 8 if big else 5, RUNE_TEAL))
+	elif model == "cave_pool":
+		# 지하 샘(g1.3.126, 시안 c04·g02): 물 밑 청록 빛 + 물 위 떠도는 빛 홀씨. 웅덩이(바닥 청록)는 지도 데이터 pool
+		_light(root, Vector3(0, 1.2, 0), RUNE_TEAL, 1.1, 13.0, false)
+		root.add_child(_motes(Vector3(0, 0.8, 0), 5.0, 14, RUNE_TEAL))
+	elif model in ["big_shroom_a", "big_shroom_b"]:
+		# 큰 빛 버섯(시안 g01): 갓 아래 주름이 빛남(glow_cap) — 둘레 바닥·뿌리를 청록으로 물들인다
+		_light(root, Vector3(0, 2.4, 0), RUNE_TEAL, 0.8 if model == "big_shroom_a" else 0.55, 8.0, false)
+		root.add_child(_motes(Vector3(0, 1.6, 0), 2.2, 8, RUNE_TEAL))
+		_pools.append(Vector4(at.x, at.y, 4.0, 100.5))
+	elif model == "scaffold":
+		# 사람이 고대 벽에 덧댄 발판(지하 컨셉 기준서 2장 대표 장면): 위층 끝에 매단 등 — 사람 불(빛 넷 ④)
+		_light(root, Vector3(-1.9, 4.2, 0.5), Color(1.0, 0.6, 0.3), 0.9, 7.5, true)
+		var rsc := Basis(Vector3.UP, yaw) * Vector3(-1.9, 0, 0.9)
+		_pools.append(Vector4(at.x + rsc.x, at.y + rsc.z, 2.2, 0.7))
+	elif model == "great_conduit":
+		# 고대 도관(기준서 2장 「도관 = 혈관처럼 맥동」): 등줄기 금빛 홈의 약한 빛
+		_light(root, Vector3(0, 1.8, 0), RUNE_GOLD, 0.55, 7.0, false)
+		root.add_child(_motes(Vector3(0, 1.4, 0), 2.6, 6, RUNE_GOLD))
+	elif model == "rt_core" and map.theme == "under":
+		_light(root, Vector3(0, 1.6, 0), RUNE_GOLD, 0.9, 8.0, false)
+		root.add_child(_motes(Vector3(0, 1.4, 0), 1.6, 8, RUNE_GOLD))
+		_pools.append(Vector4(at.x, at.y, 3.0, 0.8))
 	elif model == "glow_shrooms":
 		_light(root, Vector3(0, 0.7, 0), RUNE_TEAL, 0.45, 4.0, false)
 		root.add_child(_motes(Vector3(0, 0.6, 0), 1.4, 7, RUNE_TEAL))
@@ -3205,6 +3322,77 @@ func _model_node(model: String, p: Vector2, wid: float, hgt: float, yaw: float, 
 
 # ------------------------------------------------------------------ 랜드마크
 
+const SHAFT_SHADER: Shader = preload("res://src/view/shaders/light_shaft.gdshader")
+const SKY_GREY := Color(0.78, 0.8, 0.86)   ## 하늘 틈으로 드는 잿빛 하늘빛(해 없는 흐린 낮 — 아트 규칙 0-5)
+
+## 하늘 틈 빛 기둥(g1.3.126, 지하 컨셉 기준서 v1 2장 빛 넷 ① · 시안 board_strata 「꺼진 틈에서 내려오는 빛」·g01):
+## 지하 필드의 주 빛. 위에서 곧게 내리꽂는 스폿 빛(고급 그리기: 그림자 + 볼륨 안개에 빛줄기) + 원뿔 빛 기둥(덧그리기 —
+## 웹에서도 보임) + 빛 속을 천천히 떠도는 먼지. 바닥에는 풀이 자란다(지도 look cavegrass).
+func _sky_shaft(root: Node3D, at: Vector2, r: float, h: float) -> void:
+	var fp := Graphics.is_forward_plus()
+	var sp := SpotLight3D.new()
+	sp.position = Vector3(0, h, 0)
+	sp.rotation = Vector3(-PI * 0.5, 0, 0)
+	sp.light_color = SKY_GREY
+	sp.light_energy = (3.6 if fp else 1.9) * (r / 9.0 + 0.4)
+	sp.spot_range = h + 6.0
+	sp.spot_angle = clampf(rad_to_deg(atan((r * 1.15) / h)), 6.0, 40.0)
+	sp.spot_angle_attenuation = 0.6
+	sp.spot_attenuation = 0.15
+	sp.shadow_enabled = fp and r >= 4.0
+	sp.light_volumetric_fog_energy = 0.8   # 첫 고급 그리기 캡처(1.6): 빛 기둥이 하얀 원기둥으로 화면을 덮었다 — 안개를 옅게 한 만큼 조금 되돌림
+	root.add_child(sp)
+	var cone := CylinderMesh.new()
+	cone.top_radius = r * 0.45
+	cone.bottom_radius = r * 1.05
+	cone.height = h * 0.8
+	cone.radial_segments = 20
+	cone.rings = 1
+	cone.cap_top = false
+	cone.cap_bottom = false
+	var mat := ShaderMaterial.new()
+	mat.shader = SHAFT_SHADER
+	mat.set_shader_parameter("tint", SKY_GREY)
+	mat.set_shader_parameter("strength", 0.035 if fp else 0.2)   # 고급 그리기는 볼륨 안개가 빛줄기를 만든다 — 원뿔은 거의 끔
+	mat.set_shader_parameter("noise_rg", load("res://assets/textures/noise_rg.png") as Texture2D)
+	var mi := _mesh(cone, mat, Vector3(0, h * 0.4, 0))
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(mi)
+	root.add_child(_motes(Vector3(0, 2.5, 0), r * 0.8, int(clampf(r * 2.0, 6.0, 18.0)), Color(0.85, 0.86, 0.9)))
+
+
+## 꺼진 구멍(g1.3.126, 들판 → 지하 필드): 땅은 FieldTerrain이 파 두었다(구덩이). 가장자리에 무너진 흙더미 ·
+## 사람이 걸어 둔 나무 발판·밧줄(내려가는 길) · 구멍 속 어둠 밑에서 희미한 불빛(아래 사람들의 불 — 「밑에 누가 산다」).
+func _sinkhole(root: Node3D, at: Vector2, r: float) -> void:
+	for k in 5:
+		var a := TAU * float(k) / 5.0 + _vr.randf_range(-0.3, 0.3)
+		var q := at + Vector2(cos(a), sin(a)) * (r + _vr.randf_range(0.4, 1.4))
+		_place_batch("dirt_heap", q, _vr.randf_range(2.2, 3.4), -1.0, a, -0.15)
+	# 발판: 구멍 가장자리(걷는 곳 쪽)에서 안으로 — 모델 앞(+z)이 구멍 가운데를 본다
+	var src := _src_pos(at)
+	var to_in := (at - src).normalized() if src.distance_to(at) > 0.1 else Vector2(-1, 0)
+	var edge := at - to_in * (r * 0.75)
+	var sc := _model_node("scaffold", Vector2.ZERO, -1.0, kit.aabb("scaffold").size.y, atan2(to_in.x, to_in.y), 0.0)
+	sc.position = Vector3(edge.x - at.x, sc.position.y + (terrain.height_at(edge) if terrain else 0.0) - 2.6, edge.y - at.y)
+	root.add_child(sc)
+	var deep := terrain.height_at(at) if terrain else -6.0
+	# 구멍 속 어둠: 깊이별로 검은 둥근 막 셋(가장자리 흐림) — 바닥이 달빛에 잿빛 접시처럼 떴다(Forward+ 캡처)
+	var shade := StandardMaterial3D.new()
+	shade.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	shade.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	shade.albedo_color = Color(0.0, 0.0, 0.0, 0.75)
+	shade.albedo_texture = _soft_dot()
+	shade.disable_receive_shadows = true
+	for k in 3:
+		var t := float(k + 1) / 3.0
+		var pm := PlaneMesh.new()
+		pm.size = Vector2.ONE * r * (2.3 - 0.5 * t)
+		var disc := _mesh(pm, shade, Vector3(0, lerpf(-1.2, deep + 0.4, t), 0))
+		disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(disc)
+	_light(root, Vector3(0, deep + 0.6, 0), Color(1.0, 0.55, 0.25), 0.9, r * 1.6, true)
+
+
 func _build_landmarks() -> void:
 	var stone := kit.wall("stone", Color(0.66, 0.64, 0.62))
 	for lm in map.landmarks:
@@ -3247,6 +3435,10 @@ func _build_landmarks() -> void:
 						root.add_child(wp)
 			"abyss_edge":
 				_build_abyss(root, at, float(lm.get("r", 15.0)))
+			"sky_shaft":
+				_sky_shaft(root, at, float(lm.get("r", 6.0)), h)
+			"sinkhole":
+				_sinkhole(root, at, float(lm.get("r", 4.0)))
 			"giant_tree":
 				# 이끼 낀 거목(g1.3.96, 시안 a02 — tree_kit.make_giant_tree): 판뿌리·땅 위로 기는 뿌리·쿠션 이끼, 줄기 20~25m.
 				# 원점 = 줄기 가운데, 크기 그대로. 가림 목록(EnvKit.TALL)이라 뒤에 선 주인공 앞은 뚫린다.
@@ -3673,6 +3865,8 @@ func _build_markers() -> void:
 						_pools.append(Vector4(at.x, at.y, 3.0, -1.0))
 					"stair":
 						_pools.append(Vector4(at.x, at.y, 2.2, 0.8))
+					"slope", "sinkhole":
+						_pools.append(Vector4(at.x, at.y, 2.0, 0.55))   # 오르내리는 자리(발판·구멍 가장자리) 발밑 희미한 빛
 			"exit":
 				# 잊힌 지하 묘소 입구(g1.3.9, crypt_kit.make_crypt_entrance): 흙 언덕에 박힌 돌 문 + 어둠 속으로 내려가는
 				# 계단 + 양옆 쇠 등(호박빛). 문이 카메라 쪽(지도 +1, +1)을 보고, 표식은 문턱 앞 — 문 앞에 서면 들어간다.

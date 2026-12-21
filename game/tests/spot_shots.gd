@@ -13,6 +13,7 @@ var _main: Node
 
 
 var _corridors := 0
+var _rooms := 0
 
 
 func _initialize() -> void:
@@ -23,6 +24,8 @@ func _initialize() -> void:
 			_near = float(arg.substr(7))
 		elif arg.begins_with("--map="):
 			_map = arg.substr(6)
+		elif arg.begins_with("--rooms="):   # 던전 방 가운데(입구·대회랑·보스방·방 몇) — 내부 모습 비교용
+			_rooms = int(arg.substr(8))
 		elif arg.begins_with("--corridors="):
 			_corridors = int(arg.substr(12))
 		elif arg.begins_with("--at="):
@@ -61,6 +64,16 @@ func _run() -> void:
 		_spots.clear()
 		_spots.append_array(diag.slice(0, _corridors))
 		print("통로 자리: 대각선·꺾임 %d · 곧은 %d" % [diag.size(), other.size()])
+	if _rooms > 0:
+		_spots.clear()
+		var seen := {}
+		for want: String in ["_entry_", "_hall_", "_boss_", "_room_", "_branch_", "_room_", "_room_"]:
+			for a in world.map.areas:
+				if a.id.contains(want) and a.id.ends_with("_0") and not seen.has(a.id) and _spots.size() < _rooms:
+					seen[a.id] = true
+					var c := a.center if a.kind == MapShape.Kind.CIRCLE else _centroid(a.pts)
+					_spots.append(c + Vector2(2.5, 2.5))
+					break
 	var rig: CameraRig = _main.get("rig")
 	rig.set("_offset", (rig.get("_offset") as Vector3) * _near)
 	var k := 0
@@ -74,3 +87,10 @@ func _run() -> void:
 		print("캡처 ", path)
 		k += 1
 	quit(0)
+
+
+func _centroid(pts: PackedVector2Array) -> Vector2:
+	var c := Vector2.ZERO
+	for q in pts:
+		c += q
+	return c / maxf(1.0, float(pts.size()))

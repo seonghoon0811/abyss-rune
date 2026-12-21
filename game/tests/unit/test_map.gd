@@ -22,7 +22,23 @@ func test_maps_load_clean() -> void:
 	var dn := d.map("dungeon_01")
 	check(f.markers_of("reward").size() >= 4, "필드 샛길 보상 4곳 이상(Q3 3-3)")
 	check(f.landmarks.size() >= 4, "필드 랜드마크 4개 이상(Q3 3-6)")
-	eq(f.markers_of("exit").size(), 3, "필드 → 지하 입구 3개(묘소·광산·룬 공방, g1.3.62)")
+	eq(f.markers_of("exit").size(), 6, "필드 → 지하 입구 6개(던전 묘소·광산·룬 공방 g1.3.62 + 지하 필드로 꺼진 구멍 셋 g1.3.126)")
+	var sinks := 0
+	for mk in f.markers_of("exit"):
+		if str(mk["to"]) == "under_01":
+			sinks += 1
+	eq(sinks, 3, "꺼진 구멍 셋 → 꺼진 들판 밑")
+	var u := d.map("under_01")
+	for mk in u.markers_of("exit"):
+		check(d.map(str(mk["to"])) != null, "지하 필드 출구 %s → %s 있음" % [mk["id"], mk["to"]])
+		var arr: Array = mk.get("arrive", [])
+		if arr.size() == 2:
+			check(d.map(str(mk["to"])).inside_areas(Vector2(arr[0], arr[1])), "지하 필드 출구 %s 도착 자리가 걷는 곳" % mk["id"])
+	for mk in f.markers_of("exit"):
+		var arr2: Array = mk.get("arrive", [])
+		if str(mk["to"]) == "under_01":
+			check(u.inside_areas(Vector2(arr2[0], arr2[1])), "꺼진 구멍 %s 도착 자리가 지하 필드 걷는 곳" % mk["id"])
+		check(f.inside_areas(MapDef.marker_pos(mk)), "들판 출구 %s가 걷는 곳 안" % mk["id"])
 	for mk in f.markers_of("exit"):
 		check(d.map(str(mk["to"])) != null, "입구 %s → 지도 %s 있음" % [mk["id"], mk["to"]])
 	check(dn.markers_of("rest").size() == 1 and dn.markers_of("gate").size() == 1, "던전: 보스방 앞 쉼터·문")
@@ -30,7 +46,7 @@ func test_maps_load_clean() -> void:
 
 
 func test_spawn_and_markers_reachable() -> void:
-	for map_id: String in ["field_01", "dungeon_01", "dungeon_02", "dungeon_03", "rift_01", "rift_02"]:
+	for map_id: String in ["field_01", "under_01", "dungeon_01", "dungeon_02", "dungeon_03", "rift_01", "rift_02"]:
 		var w := _world(map_id)
 		check(w.nav.walkable(w.player.pos), "%s 시작점 걸을 수 있음" % map_id)
 		var targets: Array[Dictionary] = []
