@@ -1,0 +1,189 @@
+extends SceneTree
+## 성장 측정 봇(5단계 성장 v2 8-3 「G1용 측정 시험: 분당 경험치·등급별 처치 시간·시간당 사망」).
+## 화면 없이 잿빛 들판에서 사냥한다: 가장 가까운 적에게 가서 평타 · 배운 기술(쿨이 돌면) · 생명 40% 밑이면 물약 ·
+## 단련 점은 열리는 대로 배우고 남으면 Q→W→E→R→F 차례로 랭크 · 3레벨이 되면 야영지로 가서 세라의 첫 룬을 받는다.
+##   godot --headless --path game -s res://tests/growth_bot.gd -- --minutes=20 --seeds=3 [--open-all] [--set=growth.enemy_hp_lv=1.0]
+## 결과: 레벨에 닿은 시각 · 분당 경험치 · 순위별 처치 시간(첫 피해 → 쓰러짐) · 일반 적 한 마리에 든 평타 타수 ·
+##       사망 수 · 자동 칸(그릇 룬) 피해 비율. 20판 미만 비율은 참고 수준(운영 규칙).
+
+var _minutes := 20.0
+var _seeds := 3
+var _open_all := false
+var _sets: Array[String] = []
+
+
+func _initialize() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--minutes="):
+			_minutes = arg.substr(10).to_float()
+		elif arg.begins_with("--seeds="):
+			_seeds = arg.substr(8).to_int()
+		elif arg == "--open-all":
+			_open_all = true
+		elif arg.begins_with("--set="):
+			_sets.append(arg.substr(6))
+	var base := GameData.load_default()
+	var bal := base.balance.duplicate(true)
+	for st in _sets:
+		var kv := st.split("=")
+		var path := kv[0].split(".")
+		var node: Dictionary = bal
+		for i in path.size() - 1:
+			node = node[path[i]]
+		node[path[path.size() - 1]] = kv[1].to_float()
+	var data := GameData.from_dicts(bal, base.input)
+	for m: String in bal["world"]["maps"]:
+		data.map(m)
+	Growth.open_all_default = _open_all
+	var runs: Array = []
+	for s in _seeds:
+		runs.append(_run(data, 2000 + s))
+	print(JSON.stringify({"minutes": _minutes, "open_all": _open_all, "sets": _sets, "runs": runs, "sum": _sum(runs)}, "  "))
+	quit()
+
+
+func _run(data: GameData, seed_value: int) -> Dictionary:
+	var w := World.new(data, seed_value, "field_01")
+	var pl := w.player
+	var cmd := PlayerCmd.new()
+	var ticks := int(_minutes * 60.0 / w.dt)
+	var lv_at: Dictionary = {}
+	var first_hit: Dictionary = {}     # 적 id → [첫 피해 시각, 순위, 레벨, 평타 수]
+	var kill_t: Dictionary = {"normal": [], "elite": [], "named": [], "boss": []}
+	var combo_hits: Array = []
+	var deaths := 0
+	var last_lv := 1
+	for i in ticks:
+		_spend(pl)
+		cmd.clear_presses()
+		cmd.attack_held = false
+		cmd.move_held = false
+		cmd.target_id = -1
+		var g := pl.growth
+		if pl.act == Player.Act.DOWN:
+			pass
+		elif not g.open_all and g.level >= 3 and not g.flags.has("sera_gift"):
+			cmd.cursor = w.map.spawn   # 세라에게(야영지)
+			cmd.move_held = true
+			if pl.pos.distance_to(w.map.spawn) > 3.0 and not pl.has_target:
+				cmd.move_pressed = true
+		else:
+			if pl.hp < pl.hp_max * 0.4 and pl.flask_charges > 0:
+				cmd.presses[&"flask"] = true
+			var e := _nearest(w)
+			if e != null:
+				cmd.cursor = e.pos
+				cmd.target_id = e.id
+				cmd.attack_held = true
+				if not pl.attack_target == e.id:
+					cmd.attack_pressed = true
+				if pl.pos.distance_to(e.pos) < 6.0:
+					for k: StringName in Player.SKILL_KEYS:
+						if pl._skill_ready(k):
+							cmd.presses[k] = true
+							break
+		w.step(cmd)
+		for ev in w.events.drain():
+			match ev["kind"]:
+				&"hit":
+					var id := int(ev["id"])
+					var en := w.enemy_by_id(id)
+					if not first_hit.has(id) and en != null:
+						first_hit[id] = [w.time, _rank(en), en.level, 0]
+					if first_hit.has(id) and str(ev.get("src", "combo")) == "combo":
+						first_hit[id][3] += 1
+				&"enemy_died":
+					var id2 := int(ev["id"])
+					if first_hit.has(id2):
+						var fh: Array = first_hit[id2]
+						(kill_t[fh[1]] as Array).append(w.time - float(fh[0]))
+						if fh[1] == "normal":
+							combo_hits.append(int(fh[3]))
+						first_hit.erase(id2)
+				&"player_down":
+					deaths += 1
+				&"level_up":
+					for l in range(last_lv + 1, int(ev["level"]) + 1):
+						lv_at[str(l)] = snappedf(w.time / 60.0, 0.01)
+					last_lv = int(ev["level"])
+	for k: String in kill_t:
+		var a: Array = kill_t[k]
+		kill_t[k] = {"n": a.size(), "avg_s": snappedf(_avg(a), 0.01)}
+	var xp_sum := 0.0
+	for l in range(1, pl.level):
+		xp_sum += pl.growth.xp_need(l)
+	xp_sum += pl.xp
+	var dmg_all := 0.0
+	for k: String in w.dmg_by:
+		dmg_all += float(w.dmg_by[k])
+	return {"seed": seed_value, "level": pl.level, "lv_at_min": lv_at, "xp_per_min": snappedf(xp_sum / _minutes, 0.1),
+		"kills": w.kills, "kill_time": kill_t, "normal_combo_hits": snappedf(_avg(combo_hits), 0.01), "deaths": deaths,
+		"auto_share": snappedf(float(w.dmg_by.get("auto", 0.0)) / maxf(dmg_all, 1.0), 0.001),
+		"learned": pl.growth.learned, "vessel": pl.growth.vessel, "shards": pl.growth.shards}
+
+
+func _rank(e: Enemy) -> String:
+	if e.rank == "named" or e.rank == "boss":
+		return e.rank
+	if e.rank == "elite" or e.heavy():
+		return "elite"
+	return "normal"
+
+
+func _nearest(w: World) -> Enemy:
+	var best: Enemy = null
+	var bd := INF
+	for e in w.enemies:
+		if not e.targetable():
+			continue
+		var d := e.pos.distance_squared_to(w.player.pos)
+		if d < bd:
+			bd = d
+			best = e
+	return best
+
+
+## 단련 점: 열린 기술 배우기 → 남으면 랭크(Q 먼저).
+func _spend(pl: Player) -> void:
+	var g := pl.growth
+	if g.open_all or g.train_pts() <= 0:
+		return
+	for k: StringName in Player.SKILL_KEYS:
+		if pl.skills.has(k) and g.learn(k, pl.skills[k]):
+			return
+	for k: StringName in Player.SKILL_KEYS:
+		if g.rank_up(k):
+			return
+
+
+func _avg(a: Array) -> float:
+	if a.is_empty():
+		return 0.0
+	var t := 0.0
+	for v: Variant in a:
+		t += float(v)
+	return t / float(a.size())
+
+
+func _sum(runs: Array) -> Dictionary:
+	var lv := 0.0
+	var xpm := 0.0
+	var de := 0
+	var hits := 0.0
+	var share := 0.0
+	var lv2 := []
+	var lv5 := []
+	for r: Dictionary in runs:
+		lv += float(r["level"])
+		xpm += float(r["xp_per_min"])
+		de += int(r["deaths"])
+		hits += float(r["normal_combo_hits"])
+		share += float(r["auto_share"])
+		if (r["lv_at_min"] as Dictionary).has("2"):
+			lv2.append(float(r["lv_at_min"]["2"]))
+		if (r["lv_at_min"] as Dictionary).has("5"):
+			lv5.append(float(r["lv_at_min"]["5"]))
+	var n := float(maxi(runs.size(), 1))
+	return {"level": snappedf(lv / n, 0.01), "xp_per_min": snappedf(xpm / n, 0.1), "deaths_per_hour": snappedf(float(de) / n / (_minutes / 60.0), 0.1),
+		"normal_combo_hits": snappedf(hits / n, 0.01), "auto_share": snappedf(share / n, 0.001),
+		"lv2_min": snappedf(_avg(lv2), 0.01), "lv5_min": snappedf(_avg(lv5), 0.01)}

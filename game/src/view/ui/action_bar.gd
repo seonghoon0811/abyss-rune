@@ -291,6 +291,14 @@ func _draw_auto() -> void:
 		var key := str(keys[k])
 		var dim := 1.0
 		var clock := -1.0   # 0~1: 위에서부터 어두운 막이 걷히는 정도(-1 = 시계 없음)
+		# 성장: 그릇에 담긴 룬만 돈다. 가졌지만 안 담은 룬 = 흐리게, 아직 못 찾은 룬 = 빈 홈
+		var gid := Growth.rune_id(world.player.class_id, key)
+		if not world.player.growth.vessel_has(key):
+			_over.draw_rect(r.grow(2.0), Color(0.02, 0.02, 0.02, 0.92))
+			if world.player.growth.runes.has(gid):
+				_over.draw_texture_rect_region(UiKit.ICONS, r, UiKit.icon_region(icon_key("auto_" + key)), Color(0.3, 0.3, 0.3, 1.0))
+			_over.draw_rect(r.grow(2.0), UiKit.KEY_EDGE, false, 1.0)
+			continue
 		match key:
 			"blades":
 				var bs := world.blades_state()
@@ -393,19 +401,27 @@ func _slot_state(i: int, pl: Player) -> Dictionary:
 		cd_max = pl.dash_cd
 	var sk := StringName(kind)
 	var def: Dictionary = pl.skills.get(sk, {})
+	var locked := ""      # 성장: 닫힌 칸이면 그 까닭(「Lv 5」), 열렸지만 안 배웠으면 "learn"
 	if not def.is_empty():
 		cd = float(pl.skill_cd[sk])
 		cd_max = float(def.get("cd", 1.0))
 		dim = cd <= 0.0 and pl.rune < float(def.get("cost", 0.0))
+		if not pl.skill_usable(sk):
+			var why := pl.growth.blocked_reason(sk, def)
+			locked = ("Lv %d" % pl.growth.unlock_level(sk)) if why.begins_with("레벨") else ("learn" if why == "" else "rune")
+			cd = 0.0
+			dim = true
 	if kind == "flask" and pl.flask_charges <= 0:
 		dim = true
 	# 그림 색: 룬빛 모자람 = 푸른 잿빛, 재사용 대기 중 = 어둡게(남은 부채꼴은 더 어둡게)
 	var tint := Color.WHITE
-	if dim:
+	if locked != "":
+		tint = Color(0.16, 0.15, 0.14) if locked != "learn" else Color(0.38, 0.36, 0.33)
+	elif dim:
 		tint = Color(0.42, 0.45, 0.55)
 	elif cd > 0.0:
 		tint = Color(0.62, 0.6, 0.58)
-	return {"cd": cd, "cd_max": cd_max, "dim": dim, "tint": tint}
+	return {"cd": cd, "cd_max": cd_max, "dim": dim, "tint": tint, "locked": locked}
 
 
 func _slot_shapes(r: Rect2, _i: int, st: Dictionary, _pl: Player) -> void:
@@ -453,6 +469,23 @@ func _slot_text(r: Rect2, i: int, st: Dictionary, pl: Player) -> void:
 		var tw := sf.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
 		_over.draw_string_outline(sf, c + Vector2(-tw * 0.5, 6), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 5, Color(0, 0, 0))
 		_over.draw_string(sf, c + Vector2(-tw * 0.5, 6), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, UiKit.BONE)
+	var lk := str(st.get("locked", ""))
+	if lk != "":
+		# 닫힌 칸 = 열리는 레벨, 글자가 없는 칸 = 룬 표, 열렸지만 안 배운 칸 = 단련 점이 있으면 금빛 「+」(K 스킬 창에서 배움)
+		var sf2 := UiKit.serif()
+		var t3 := lk
+		var col := UiKit.BONE_DIM
+		var size := 14
+		if lk == "learn":
+			t3 = "+" if pl.growth.train_pts() > 0 else ""
+			col = UiKit.GOLD
+			size = 26
+		elif lk == "rune":
+			t3 = "ᚱ"
+		var w3 := sf2.get_string_size(t3, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		var p3 := c + Vector2(-w3 * 0.5, size * 0.36)
+		_over.draw_string_outline(sf2, p3, t3, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 5, Color(0, 0, 0))
+		_over.draw_string(sf2, p3, t3, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
 	if str(SLOTS[i][1]) == "flask":
 		var t2 := "%d" % pl.flask_charges
 		var p2 := Vector2(inner.end.x - 11, inner.end.y - 3)
@@ -625,6 +658,13 @@ func tip_info(kind: String, pl: Player) -> Dictionary:
 	if float(def.get("buff", 0.0)) > 0.0:
 		stats.append("강화: %s초 · 공격력 +%d%% · 이동 속도 +%d%%" % [_num(float(def["buff"])),
 			roundi(float(def.get("buff_dmg", 0.0)) * 100.0), roundi(float(def.get("buff_speed", 0.0)) * 100.0)])
+	var sk := StringName(kind)
+	var g := pl.growth
+	if not pl.skill_usable(sk):
+		var why := g.blocked_reason(sk, def)
+		stats.insert(0, "배우기: " + (why if why != "" else ("K 스킬 창에서 단련 점 1" if g.train_pts() > 0 else "단련 점이 없음(레벨이 오르면 1점)")))
+	elif not g.open_all:
+		stats.insert(0, "랭크: %d / %d · 피해 +%d%%" % [g.rank(sk), g.rank_max(), roundi((g.rank_k(sk) - 1.0) * 100.0)])
 	return {"name": str(def.get("name", kind)), "tags": " · ".join(tags), "desc": str(def.get("desc", "")), "stats": stats}
 
 
@@ -718,7 +758,11 @@ func auto_tip_info(key: String) -> Dictionary:
 		"spark":
 			stats.append("피해: 공격력의 %d%%" % roundi(float(d.get("mul", 0.0)) * 100.0))
 			stats.append("범위: 쓰러진 자리에서 %sm 안 가까운 적 하나" % _num(float(d.get("range", 7.0))))
-	return {"name": str(d.get("name", key)), "tags": "자동 스킬 · 늘 켜짐 · 룬빛 안 씀", "desc": str(d.get("desc", "")), "stats": stats}
+	var g := world.player.growth
+	var tag := "그릇 룬 · 그릇에 담겨 스스로 터짐 · 룬빛 안 씀"
+	if not g.vessel_has(key):
+		tag = "그릇 룬 · 가졌지만 그릇에 안 담음(K 스킬 창)" if g.runes.has(Growth.rune_id(world.player.class_id, key)) else "그릇 룬 · 아직 찾지 못함 · 탐험(세라·거점·네임드·보스)으로 얻음"
+	return {"name": str(d.get("name", key)), "tags": tag, "desc": str(d.get("desc", "")), "stats": stats}
 
 
 ## 3.0 → "3", 2.5 → "2.5", 0.24 → "0.24"(소수 둘째 자리까지, 끝의 0은 뺌)

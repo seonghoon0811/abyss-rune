@@ -31,6 +31,7 @@ var dmg: float = 6.0
 var poise: bool = false         ## true면 맞아도 공격 준비가 끊기지 않음(정예·네임드)
 var lunge: float = 0.0          ## 공격 준비 끝에 앞으로 뛰어드는 거리(m)
 var exp_value: int = 0
+var level: int = 1               ## 적 레벨(5단계 성장 v2 8-3 — World.level_enemy가 지도 범위로 정함)
 
 var hurt_t: float = 0.0
 var slow_t: float = 0.0          ## 남은 느려짐 시간(g1.3.113 — 신호 화살·서리 문자·등불 결계·물러서며 쏘기)
@@ -191,6 +192,14 @@ func apply_rank(r: String, s: Dictionary, label: String) -> void:
 		poise = true
 		name = label if label != "" else "묘역의 문지기"
 	hp = hp_max
+
+
+## 레벨을 정하고 체력·피해에 배수를 곱한다(종류·순위 값 위에). 한 번만 부른다.
+func set_level(lv: int, hp_k: float, dmg_k: float) -> void:
+	level = maxi(lv, 1)
+	hp_max *= hp_k
+	hp = hp_max
+	dmg *= dmg_k
 
 
 ## 주인공이 몸으로 밀 수 없는 무거운 몸: 정예(거구)·네임드·보스(g1.3.34).

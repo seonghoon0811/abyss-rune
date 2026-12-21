@@ -74,14 +74,149 @@
     "kills_per_charge": 4
   },
   "growth": {
-    "_note": "임시 성장(위임 결정 g1.3.49 — 성장 단계(5단계)에서 다시 짠다). 처치 경험치 = enemies.*.exp × 순위 배율(named_xp·boss_xp, 정예는 종류 값 그대로). 다음 레벨까지 = xp_base × xp_grow^(레벨-1). 레벨이 오르면 최대 체력 +hp_per_level, 공격력 +dmg_per_level, 체력 가득(디아블로3·라스트 에포크식 레벨업 순간). 들판 + 던전 한 바퀴 ≈ 7~8레벨이 목표.",
-    "xp_base": 100,
-    "xp_grow": 1.3,
+    "_note": "성장(5단계 성장 설계 v2 — knowledge/claude/5단계-성장-설계안-v2.md, 위임 결정 값 · g1.3.13x 성장 틀). 규칙 = src/sim/growth.gd. 경험치: 다음 레벨까지 = round(xp_k × L^xp_pow), 상한 max_level. 처치 경험치 = enemies.*.exp × 순위(named_xp·boss_xp) × (1 + enemy_xp_lv × (적 레벨 − 1)). 적 레벨 = data/world.json 마디의 lv 범위 안에서 지도 시작점에서 멀수록 높음(네임드 +named_lv, 보스 = 범위 끝 + boss_lv). 적 체력 × enemy_hp_lv^(L−1), 피해 × enemy_dmg_lv^(L−1). 레벨 차 d(적 − 나): 주는 피해 −diff_k×d, 받는 피해 +diff_k×d(±diff_cap). 능력치(분배 없음): stats = 직업별 레벨당 근력 str · 기민 agi · 룬 감응 aff, prime = 직업 주 능력치 → 모든 피해 × (1+prime_k)^점수(레벨 몫 ≈ 적 체력 오름의 0.4제곱), 생명의 빛 = 직업 체력 × life_lv^(L−1), 기민 1점 = 치명 +agi_crit, 룬 감응 1점 = 룬빛 최대 +aff_rune · 그릇 룬 피해 +aff_vessel. 단련 점: 레벨마다 1 → 열린 칸(unlock: 키 → 레벨) 기술 배우기 1점 · 랭크 올리기 1점(최대 rank_max, 랭크마다 그 기술 피해 +rank_k). 그릇 칸이 열리는 레벨 = vessel. 첫 그릇 룬 = rune_gift_lv가 되고 야영지에 있을 때 세라가 줌, 다음 룬 = 첫 네임드·첫 보스 처치(이미 다 가졌으면 빛 조각 dup_shards). 빛 조각: 처치마다 shard_kill(네임드 ×named_shards, 보스 ×boss_shards). 잿불 바치기: 바친 누계가 camp_light 문턱을 넘을 때마다 빛 단계 +1 → 맹세 칸 = oath_base + 빛 단계. 맹세(oaths) = 옛 영구 강화 16 중 지금 규칙에 닿는 12(effect 이름 = Player가 읽는 칸, val = 크기). 총합 상한(성장 v2 7장 '처음보다 1.3배')은 칸 6 × 약 5%로 지킴.",
+    "xp_k": 120,
+    "xp_pow": 1.85,
+    "max_level": 60,
+    "enemy_xp_lv": 0.12,
     "named_xp": 5.0,
     "boss_xp": 15.0,
-    "hp_per_level": 6,
-    "dmg_per_level": 1.0,
-    "max_level": 50
+    "enemy_hp_lv": 1.09,
+    "enemy_dmg_lv": 1.065,
+    "named_lv": 1,
+    "boss_lv": 2,
+    "diff_k": 0.04,
+    "diff_cap": 0.4,
+    "stats": {
+      "berserker": {
+        "str": 3,
+        "agi": 1,
+        "aff": 1
+      },
+      "hunter": {
+        "str": 1,
+        "agi": 3,
+        "aff": 1
+      },
+      "mage": {
+        "str": 1,
+        "agi": 1,
+        "aff": 3
+      }
+    },
+    "prime": {
+      "berserker": "str",
+      "hunter": "agi",
+      "mage": "aff"
+    },
+    "prime_k": 0.0115,
+    "life_lv": 1.025,
+    "agi_crit": 0.0005,
+    "aff_rune": 0.5,
+    "aff_vessel": 0.005,
+    "unlock": {
+      "skill_q": 2,
+      "skill_w": 5,
+      "skill_e": 8,
+      "skill_r": 12,
+      "ult": 18
+    },
+    "rank_max": 5,
+    "rank_k": 0.1,
+    "vessel": [
+      3,
+      8,
+      16,
+      24,
+      40
+    ],
+    "rune_gift_lv": 3,
+    "dup_shards": 25,
+    "shard_kill": 1,
+    "named_shards": 8,
+    "boss_shards": 30,
+    "camp_light": [
+      60,
+      180,
+      400,
+      800
+    ],
+    "oath_base": 2,
+    "bag_size": 40,
+    "oaths": {
+      "might": {
+        "name": "전투의 맹세",
+        "desc": "주는 피해 +5%",
+        "effect": "dmg",
+        "val": 0.05
+      },
+      "life": {
+        "name": "생명의 맹세",
+        "desc": "생명의 빛 +8%",
+        "effect": "hp",
+        "val": 0.08
+      },
+      "guard": {
+        "name": "수호의 맹세",
+        "desc": "받는 피해 −5%",
+        "effect": "guard",
+        "val": 0.05
+      },
+      "mend": {
+        "name": "재생의 맹세",
+        "desc": "초당 생명 회복 +0.4%",
+        "effect": "regen",
+        "val": 0.004
+      },
+      "gale": {
+        "name": "질풍의 맹세",
+        "desc": "이동 속도 +4%",
+        "effect": "speed",
+        "val": 0.04
+      },
+      "time": {
+        "name": "시간의 맹세",
+        "desc": "기술 재사용 대기 −5%",
+        "effect": "cd",
+        "val": 0.05
+      },
+      "edge": {
+        "name": "예리함의 맹세",
+        "desc": "치명 확률 +3%",
+        "effect": "crit",
+        "val": 0.03
+      },
+      "wisdom": {
+        "name": "지혜의 맹세",
+        "desc": "경험치 +8%",
+        "effect": "xp",
+        "val": 0.08
+      },
+      "kindle": {
+        "name": "등불의 맹세",
+        "desc": "룬빛 최대 +15",
+        "effect": "rune",
+        "val": 15
+      },
+      "hero": {
+        "name": "영웅의 맹세",
+        "desc": "F 낱말 재사용 대기 −10%",
+        "effect": "ult_cd",
+        "val": 0.1
+      },
+      "alchemy": {
+        "name": "연금술의 맹세",
+        "desc": "물약 +1",
+        "effect": "flask",
+        "val": 1
+      },
+      "greed": {
+        "name": "탐욕의 맹세",
+        "desc": "빛 조각 +20%",
+        "effect": "shards",
+        "val": 0.2
+      }
+    }
   },
   "combo": {
     "_note": "좌클릭 연속 베기(Q3 1-4·1-6). 한 타 = 준비(windup) → 타격(active, 시작 순간 판정) → 마무리(recovery, 이동·대시로 끊김). 누르고 있거나 입력이 기억돼 있으면 chain_at(마무리 시작부터 초)에 다음 타. 3타째 뒤 chain_window 안에 다시 누르면 1타부터. range = 내 중심에서 적 몸 가장자리까지 닿는 거리(m), arc = 부채꼴 각도. 룬빛: 적을 1마리 이상 맞히면 rune_gain, 더 맞힌 적마다 rune_extra, 한 타 최대 rune_max. g1.3.107(성훈 님 12-21 「평타가 휙휙 파리채」): 대검 무게 — 준비 0.08 → 0.18·0.16·0.30초, 마무리 길게, 타마다 앞으로 내딛기 step(m, 준비 40%부터 판정까지). 한 바퀴(3타) 1.02 → 1.6초라 초당 피해·룬빛이 같게 배수(3.9 → 6.1)와 룬빛(rune_gain 10 → 16·extra 2 → 3·max 16 → 25)을 같은 비율로 올림. g1.3.111(성훈 님 12-21 「너무 어색 — 두 손으로도, 한 손으로도 무겁게」): 작가 동작을 제 박자로(view ActorView.COMBO_CLIPS) — 1·2타 한 손 무거운 베기, 3타 두 손 내려찍기(g1.3.117 제자리 — 뛰어오르지 않음, step 0.6 → 0.3). 준비 = 동작의 감기 그대로 0.30·0.29·0.47초, 한 바퀴 1.46 → 1.92초라 배수(1.9·2.05·3.45)·룬빛(16 → 20·3 → 4·25 → 33)을 다시 맞춤(같은 15초 허수아비 시험: 옛 초당 피해 82.5·룬빛 28.9 → 새 83.7·29.2 — 새 판은 21번 다 맞음, 옛 판은 28번 중 26).",

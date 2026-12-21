@@ -21,6 +21,15 @@ var auto_graphics := true   ## 시험 도구는 끈다(소프트웨어 그리기
 var _auto_time := -1.0   ## 자동 그래픽 낮춤용 측정(-1 = 측정 안 함)
 var _auto_frames := 0
 var _boot_ms := 0   ## 불러오기 단계별 시간(콘솔 [boot] 줄 — 웹은 브라우저 개발자 도구 콘솔에 찍힌다)
+## 캐릭터 슬롯(g1.3.13x, 5단계 성장 v2): 사람이 켤 때는 캐릭터 고르기 → (새로면 직업 → 이름) → 저장 지점에서 시작.
+## 시험·촬영 도구(auto_graphics = false)와 --class= 바로 시작은 슬롯 없이 '모두 열기' 성장으로 돈다(지금까지와 같음).
+var slot := -1               ## 지금 캐릭터의 슬롯(-1 = 저장 안 함)
+var _created_at := 0
+var _creating := -1          ## 새 캐릭터를 만드는 중인 슬롯
+var _save_t := 0.0
+const AUTOSAVE_SEC := 60.0
+## 이 소식이 오면 바로 저장(레벨 · 지도 옮김 · 귀환 · 등불 · 거점 · 룬 · 기록 = 저장 지점)
+const SAVE_EVENTS := [&"level_up", &"map_loaded", &"recall_done", &"lamp_lit", &"hold_freed", &"rune_gained", &"record_read", &"class_changed"]
 
 
 func _ready() -> void:
@@ -44,8 +53,9 @@ func _boot() -> void:
 	for w in data.warnings:
 		push_warning("데이터 경고: " + w)
 
-	world = World.new(data, _seed_from_args())
 	var arg_class := _class_from_args()
+	Growth.open_all_default = not _human_start()   # 사람: 레벨 1 평타만 · 도구: 모두 열기
+	world = World.new(data, _seed_from_args())
 	if arg_class != "":
 		world.set_class(arg_class)   # 시험 도구·바로 시작: --class=hunter|mage|berserker
 		world.events.drain()
@@ -72,7 +82,21 @@ func _boot() -> void:
 	hud.class_select.chosen.connect(_on_class_chosen)
 	hud.class_select.closed.connect(func() -> void:
 		hud.class_select.close()
+		if _creating >= 0:   # 새 캐릭터 직업 고르기에서 Esc → 캐릭터 고르기로
+			_creating = -1
+			hud.slots.open()
+			return
 		_set_paused(false))
+	hud.slots.play.connect(_load_slot)
+	hud.slots.create.connect(func(i: int) -> void:
+		_creating = i
+		hud.slots.close()
+		hud.class_select.open("", true))
+	hud.slots.named.connect(_new_character)
+	hud.slots.back_to_class.connect(func(i: int) -> void:
+		_creating = i
+		hud.slots.close()
+		hud.class_select.open("", true))
 	hud.menu_requested.connect(func() -> void:
 		if not paused:
 			_set_paused(true))
@@ -100,8 +124,85 @@ func _boot() -> void:
 	ready_to_play.emit()
 	await loading.finish()
 	_auto_time = 0.0 if auto_graphics and not view.graphics.chosen else -1.0
-	if auto_graphics and arg_class == "":
-		_open_class_select(false)   # 사람이 켤 때: 처음에 직업 고르기(시험 도구는 auto_graphics를 꺼서 건너뜀)
+	if _human_start():
+		_open_slots()   # 사람이 켤 때: 캐릭터 고르기(시험 도구는 auto_graphics를 꺼서 건너뜀)
+
+
+## 사람이 켠 게임인가(시험·촬영 도구·--class= 바로 시작·--open-all이 아님).
+func _human_start() -> bool:
+	return auto_graphics and _class_from_args() == "" and not OS.get_cmdline_user_args().has("--open-all")
+
+
+## 캐릭터 고르기 열기(멈춤).
+func _open_slots() -> void:
+	paused = true
+	hud.menu.close()
+	hud.window.close()
+	hud.slots.open()
+
+
+## 찬 슬롯 이어 하기: 직업 → 성장 → 세계(지도·저장 지점·등불·거점·기록).
+func _load_slot(i: int) -> void:
+	var d := SaveStore.read(i)
+	if d.is_empty():
+		hud.slots.open()
+		return
+	var cid := world.player.class_id
+	SaveStore.apply(world, d)
+	if world.player.class_id != cid:
+		view.rebuild_player()
+	slot = i
+	_created_at = int((d.get("meta", {}) as Dictionary).get("created_at", 0))
+	_start_playing("%s · 레벨 %d" % [world.save_name, world.player.level])
+
+
+## 새 캐릭터: 고른 직업 · 지은 이름 · 레벨 1 성장으로 야영지 안뜰에서 시작하고 바로 저장.
+func _new_character(i: int, name: String) -> void:
+	var cid := str(hud.class_select.get_meta("picked", world.player.class_id))
+	if cid != world.player.class_id:
+		world.set_class(cid)
+		view.rebuild_player()
+	var g := Growth.new(data.balance.get("growth", {}) as Dictionary, cid)
+	g.set_open_all(false)
+	world.player.set_growth(g)
+	world.save_name = name
+	slot = i
+	_creating = -1
+	_created_at = int(Time.get_unix_time_from_system())
+	_save()
+	_start_playing("%s · %s" % [name, str(data.class_info().get("name", ""))])
+
+
+func _start_playing(banner: String) -> void:
+	hud.slots.close()
+	hud.class_select.close()
+	world.events.drain()
+	world.events.push(&"map_loaded", {"id": world.map.id, "name": world.map.name, "depth": world.map.depth, "about": world.map.about})
+	rig.follow(view.focus_point(), 1.0)
+	paused = false
+	clock.advance(0.0)
+	hud.show_banner(banner, 2)
+
+
+## 지금 캐릭터를 슬롯에 저장(슬롯이 없으면 아무것도 안 함).
+func _save() -> void:
+	if slot < 0 or world == null:
+		return
+	_save_t = 0.0
+	SaveStore.write(slot, SaveStore.pack(world, str(data.balance["version"]), _created_at, _place_name()))
+
+
+## 저장 목록에 보일 자리 이름: 지도 이름 · 구역 이름.
+func _place_name() -> String:
+	for z: Dictionary in world.map.zones:
+		if str(z.get("id", "")) == world.zone_id:
+			return "%s · %s" % [world.map.name, str(z.get("name", ""))] if str(z.get("name", "")) != world.map.name else world.map.name
+	return world.map.name
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		_save()
 
 
 ## 직업 고르기 열기(멈춤). closable = Esc로 닫을 수 있나(메뉴의 「직업 바꾸기」).
@@ -113,6 +214,10 @@ func _open_class_select(closable: bool) -> void:
 
 func _on_class_chosen(cid: String) -> void:
 	hud.class_select.close()
+	if _creating >= 0:   # 새 캐릭터: 직업을 고른 뒤 이름 짓기
+		hud.class_select.set_meta("picked", cid)
+		hud.slots.ask_name(_creating, cid)
+		return
 	if cid != world.player.class_id:
 		world.set_class(cid)
 		view.rebuild_player()
@@ -191,6 +296,13 @@ func _process(delta: float) -> void:
 			return
 		view.on_events(events)
 		hud.on_events(events)
+		for e in events:
+			if SAVE_EVENTS.has(e["kind"]):
+				_save()
+				break
+	_save_t += delta
+	if _save_t >= AUTOSAVE_SEC:
+		_save()
 	view.render(clock.alpha)
 	rig.shake(view.take_shake())
 	rig.follow(view.focus_point(), delta)
@@ -267,11 +379,12 @@ func _input(event: InputEvent) -> void:
 	if not paused and hud.world_map.handle_input(event):
 		get_viewport().set_input_as_handled()
 		return
+	if hud.slots.visible:   # 캐릭터 고르기·이름 짓기: 게임 키를 받지 않음(누르기·숫자 키·글자는 CharacterSlots)
+		return
 	if hud.class_select.visible:   # 직업 고르기: Esc는 바꾸기로 열었을 때만 닫음(숫자 키·누르기는 ClassSelect)
 		if event.is_action_pressed(&"pause"):
 			if hud.class_select.can_close:
-				hud.class_select.close()
-				_set_paused(false)
+				hud.class_select.closed.emit()   # 닫기 뒤 할 일(게임으로 · 새 캐릭터면 캐릭터 고르기로)은 한곳에서
 			get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed(&"pause"):
@@ -323,8 +436,9 @@ func _on_menu(action: String) -> void:
 			else:
 				_set_paused(false)
 				hud.show_banner("직업은 잿불 야영지에서 바꿀 수 있다", 1)
-		"restart":
-			get_tree().reload_current_scene()
+		"restart", "slots":
+			_save()
+			get_tree().reload_current_scene()   # 처음 화면(캐릭터 고르기)으로 — 판 초기화 없음, 저장한 곳에서 이어 함
 
 
 func _unhandled_input(event: InputEvent) -> void:

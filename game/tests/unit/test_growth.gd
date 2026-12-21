@@ -1,9 +1,19 @@
 extends TestCase
-## 임시 성장(g1.3.49, balance growth): 처치 경험치 · 순위 배율 · 레벨업(최대 체력·공격력·체력 가득·사건).
+## 성장(5단계 성장 v2, src/sim/growth.gd): 경험치 곡선 · 처치 경험치(순위·적 레벨) · 능력치 자동 성장 · 단련 점 · 칸 열림 ·
+## 그릇 룬(담겨야 터짐) · 적 레벨(지도 범위·체력·피해·레벨 차) · 빛 조각·잿불·맹세 · 저장(to_dict ↔ load_dict).
 
 
-func _world() -> World:
-	return World.new(default_data(), 1, "test_open")
+## 사람이 켜는 게임처럼 칸이 닫힌 성장(시험 기본은 '모두 열기').
+func _grow(cid := "berserker") -> Growth:
+	var g := Growth.new(default_data().balance["growth"], cid)
+	g.set_open_all(false)
+	return g
+
+
+func _world(map_id := "test_open") -> World:
+	var w := World.new(default_data(), 1, map_id)
+	w.player.growth.set_open_all(false)
+	return w
 
 
 func _cmd(cursor: Vector2, key: StringName = &"") -> PlayerCmd:
@@ -24,52 +34,211 @@ func _run(w: World, cmd: PlayerCmd, seconds: float) -> Array[Dictionary]:
 	return evs
 
 
-func test_xp_curve_and_level_up_stats() -> void:
+func _kinds(evs: Array[Dictionary], kind: StringName) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for e in evs:
+		if e["kind"] == kind:
+			out.append(e)
+	return out
+
+
+func test_xp_curve_matches_design() -> void:
+	var g := _grow()
+	check(g.xp_need(1) == 120.0, "1 → 2레벨 = 120 × 1^1.85 = 120 (%.0f)" % g.xp_need(1))
+	check(g.xp_need(20) == roundf(120.0 * pow(20.0, 1.85)), "20레벨 = round(120 × 20^1.85) (%.0f)" % g.xp_need(20))
+	check(g.xp_need(30) < 100000.0, "30레벨 필요량이 옛 공식(19만)처럼 폭주하지 않음 (%.0f)" % g.xp_need(30))
+	check(g.max_level() == 60, "상한 60")
+	var ups := g.add_xp(g.xp_need() + 7.0)
+	check(ups == 1 and g.level == 2 and is_equal_approx(g.xp, 7.0), "넘친 경험치는 다음 레벨로")
+	g.add_xp(1e12)
+	check(g.level == 60 and g.xp == 0.0, "상한에서 멈추고 경험치 0")
+
+
+func test_level_up_raises_stats_and_gives_training_point() -> void:
 	var w := _world()
 	var pl := w.player
-	var gr := w.data.section("growth")
-	check(pl.level == 1 and pl.xp == 0.0, "레벨 1, 경험치 0에서 시작")
-	check(is_equal_approx(pl.xp_next(), float(gr["xp_base"])), "1 → 2레벨 필요 경험치 = xp_base")
 	var hp0 := pl.hp_max
-	var dmg0 := pl.base_dmg
+	var k0 := pl.dmg_mul()
 	pl.hp = 10.0
-	var ups := pl.add_xp(pl.xp_next() + 5.0)
-	check(ups == 1 and pl.level == 2, "필요량을 넘기면 한 레벨 오른다")
-	check(is_equal_approx(pl.xp, 5.0), "넘친 경험치는 다음 레벨로 이어진다")
-	check(is_equal_approx(pl.hp_max, hp0 + float(gr["hp_per_level"])), "최대 체력이 오른다")
-	check(is_equal_approx(pl.base_dmg, dmg0 + float(gr["dmg_per_level"])), "공격력이 오른다")
-	check(is_equal_approx(pl.hp, pl.hp_max), "레벨이 오르면 체력이 가득 찬다")
-	check(pl.xp_next() > float(gr["xp_base"]), "다음 레벨은 더 많이 필요하다")
-	ups = pl.add_xp(100000.0)
-	check(ups > 1, "한 번에 큰 경험치면 여러 레벨이 오른다(%d)" % ups)
+	w.gain_xp(pl.xp_next())
+	var ups := _kinds(w.events.drain(), &"level_up")
+	check(pl.level == 2 and ups.size() == 1, "레벨 2와 level_up 사건 하나")
+	check(pl.growth.train_pts() == 1 and int(ups[0]["pts"]) == 1, "단련 점 1")
+	check(pl.hp_max > hp0 and is_equal_approx(pl.hp, pl.hp_max), "생명의 빛이 오르고 가득 찬다(%.1f → %.1f)" % [hp0, pl.hp_max])
+	check(pl.dmg_mul() > k0, "주 능력치(근력)로 피해 배수가 오른다(%.3f → %.3f)" % [k0, pl.dmg_mul()])
+	check(ups[0]["opened"].has("skill_q"), "2레벨에 Q 칸이 열렸다고 알린다")
 
 
-func test_kill_gives_xp_with_rank_mul() -> void:
+func test_level1_basic_attack_only_then_learn_with_points() -> void:
 	var w := _world()
-	var p := w.player.pos
-	var e := w.add_enemy("husk", p + Vector2(1.6, 0))
-	e.aggro = 0.0
-	e.hp = 1.0
-	var evs := _run(w, _cmd(p + Vector2(1.6, 0), &"skill_w"), 1.0)
-	var died := false
-	for ev in evs:
-		if ev["kind"] == &"enemy_died":
-			died = true
-	check(died, "감염자를 쓰러뜨린다")
-	check(is_equal_approx(w.player.xp, float(e.exp_value)), "처치 경험치 = 종류 값(%.0f)" % w.player.xp)
-	var n := w.add_enemy("husk", w.player.pos + Vector2(1.6, 0))
-	n.apply_rank("named", w.data.section("spawn"), "시험 우두머리")
-	n.aggro = 0.0
-	n.hp = 1.0
-	w.player.xp = 60.0
-	w.player.skill_cd[&"skill_w"] = 0.0
-	w.player.rune = 100.0
-	evs = _run(w, _cmd(w.player.pos + Vector2(1.6, 0), &"skill_w"), 1.0)
-	var lv := 0
-	for ev in evs:
-		if ev["kind"] == &"level_up":
-			lv += 1
-	var want := 60.0 + float(n.exp_value) * float(w.data.section("growth")["named_xp"]) - w.player.xp_next() / float(w.data.section("growth")["xp_grow"])
-	check(w.player.level == 2, "네임드 처치(경험치 × 배율)로 2레벨이 된다")
-	check(is_equal_approx(w.player.xp, want), "넘친 만큼 이어짐(%.1f, 기대 %.1f)" % [w.player.xp, want])
-	check(lv == 1, "level_up 사건이 한 번 나온다")
+	var pl := w.player
+	check(not pl.skill_usable(&"skill_q") and not pl.skill_usable(&"ult"), "1레벨은 평타만 — 손 기술 못 씀")
+	var p := pl.pos
+	_run(w, _cmd(p + Vector2(2, 0), &"skill_q"), 0.3)
+	check(pl.act != Player.Act.SKILL, "배우지 않은 Q를 눌러도 기술이 나가지 않는다")
+	check(not pl.growth.learn(&"skill_q", pl.skills[&"skill_q"]), "단련 점이 없으면 못 배운다")
+	w.gain_xp(pl.xp_next())
+	check(pl.growth.learn(&"skill_q", pl.skills[&"skill_q"]), "2레벨 단련 점 1로 Q를 배운다")
+	check(pl.skill_usable(&"skill_q") and pl.growth.train_pts() == 0, "배운 Q는 쓸 수 있고 점은 0")
+	check(not pl.growth.learn(&"skill_w", pl.skills[&"skill_w"]), "W 칸은 아직 닫힘(5레벨)")
+	check(pl.growth.blocked_reason(&"skill_w", pl.skills[&"skill_w"]).contains("5"), "닫힌 까닭 = 레벨 5")
+	_run(w, _cmd(pl.pos + Vector2(2, 0), &"skill_q"), 0.1)
+	check(pl.act == Player.Act.SKILL and pl.skill_key == &"skill_q", "배운 뒤엔 Q가 나간다")
+
+
+func test_rank_up_and_reset() -> void:
+	var g := _grow()
+	g.add_xp(1e9)   # 60레벨 = 59점
+	var def := {}
+	check(not g.learn(&"ult", def), "E·R 없이는 F(낱말)를 못 배운다")
+	for k: StringName in [&"skill_q", &"skill_w", &"skill_e", &"skill_r"]:
+		check(g.learn(k, def), "%s 배움" % k)
+	check(g.learn(&"ult", def), "E·R을 배운 뒤에야 F(낱말)를 배운다")
+	for i in 4:
+		g.rank_up(&"skill_q")
+	check(g.rank(&"skill_q") == 5 and not g.rank_up(&"skill_q"), "랭크 5에서 멈춤")
+	check(is_equal_approx(g.rank_k(&"skill_q"), 1.4), "랭크 5 = 피해 +40%")
+	check(g.train_pts() == 59 - 5 - 4, "쓴 점 = 배움 5 + 랭크 4")
+	g.reset_training()
+	check(g.train_pts() == 59 and g.rank(&"skill_q") == 0, "되돌리기는 점을 다 돌려준다")
+
+
+func test_glyph_gate_for_rune_letters() -> void:
+	var g := _grow()
+	g.add_xp(1e9)
+	var def := {"glyph": "garum"}
+	check(g.blocked_reason(&"skill_e", def) != "", "글자 정의가 있는 E는 그 글자를 가져야 함(룬 문자 기준서 v3)")
+	g.glyphs.append("garum")
+	check(g.learn(&"skill_e", def), "글자를 찾으면 배운다")
+
+
+func test_vessel_gates_auto_runes() -> void:
+	World.auto_default = true
+	var w := _world()
+	World.auto_default = false
+	var g := w.player.growth
+	check(g.vessel_slots() == 0, "1레벨 그릇 닫힘")
+	check(not w.auto_ready("afterimage") and not w.auto_ready("blades"), "그릇에 없으면 자동 칸이 터지지 않는다")
+	check(not w.blades_state()["active"], "칼날 룬도 꺼짐")
+	w.gain_xp(w.player.xp_next())
+	w.gain_xp(w.player.xp_next())
+	check(g.level == 3 and g.vessel_slots() == 1 and g.vessel == [""], "3레벨 그릇 1칸(빈 칸)")
+	w.events.drain()
+	w.player.teleport(w.map.spawn)
+	_run(w, _cmd(w.player.pos), 0.1)
+	if w.in_camp():
+		var got := _kinds(w.events.drain(), &"rune_gained")
+		check(not got.is_empty(), "야영지에서 세라의 첫 룬")
+	else:
+		w._give_class_rune("sera_gift")   # 시험 지도에 야영지가 없으면 같은 길을 바로 부른다
+	var first := Growth.rune_id("berserker", "afterimage")
+	check(g.runes.has(first) and g.vessel[0] == first, "첫 룬 = 직업 auto 칸 첫 번째(잔영 룬), 빈 칸에 바로 담김")
+	check(w.auto_ready("afterimage") and not w.auto_ready("blades"), "담긴 룬만 터진다")
+	w._give_class_rune("first_named")
+	check(g.runes.size() == 2 and g.vessel.size() == 1, "두 번째 룬은 칸이 없어 가방(가진 룬)에만")
+	check(g.set_vessel(0, g.runes[1]) and w.auto_ready("blades") and not w.auto_ready("afterimage"), "그릇 룬을 바꿔 담는다")
+
+
+func test_enemy_level_scales_hp_dmg_xp_and_diff() -> void:
+	var w := _world()
+	var r := w.map_lv_range("dungeon_02")
+	check(r == Vector2i(8, 12), "무너진 룬 광산 = world.json 8~12 (%s)" % r)
+	var e := w.add_enemy("husk", w.player.pos + Vector2(5, 0))
+	var hp1 := e.hp_max
+	var dmg1 := e.dmg
+	var gr: Dictionary = w.data.balance["growth"]
+	e.set_level(11, pow(float(gr["enemy_hp_lv"]), 10.0), pow(float(gr["enemy_dmg_lv"]), 10.0))
+	check(is_equal_approx(e.hp_max, hp1 * pow(1.09, 10.0)), "체력 × 1.09^(L−1)")
+	check(is_equal_approx(e.dmg, dmg1 * pow(1.065, 10.0)), "피해 × 1.065^(L−1)")
+	check(is_equal_approx(w.out_k(e, "combo", &""), 0.6), "10레벨 위 적: 주는 피해 −40%(상한)")
+	check(is_equal_approx(w.in_k(e), 1.4), "받는 피해 +40%(상한)")
+	var xp := w.player.growth.kill_xp(10.0, "", 11)
+	check(is_equal_approx(xp, 10.0 * 2.2), "경험치 × (1 + 0.12 × 10)")
+
+
+func test_spawned_enemies_get_map_levels() -> void:
+	World.spawn_default = true
+	var w := _world("field_01")
+	World.spawn_default = false
+	var lo := 99
+	var hi := 0
+	for e in w.enemies:
+		lo = mini(lo, e.level)
+		hi = maxi(hi, e.level)
+	check(not w.enemies.is_empty(), "들판에 적이 선다")
+	check(lo >= 1 and hi <= 6 + 1, "잿빛 들판 적 레벨 1~6(네임드 +1) 안 (%d~%d)" % [lo, hi])
+	check(hi > lo, "시작점에서 멀수록 높다")
+
+
+func test_shards_camp_light_oaths() -> void:
+	var w := _world()
+	var g := w.player.growth
+	var e := w.add_enemy("husk", w.player.pos + Vector2(1.5, 0))
+	e.hp = 0.5
+	w.hit_enemy(e, 1.0, 0.0, Vector2.RIGHT, "combo", &"")
+	check(g.shards == int(g.cfg["shard_kill"]), "처치하면 빛 조각")
+	g.add_shards(1000)
+	check(g.oath_slots() == 2, "맹세 칸 2에서 시작")
+	check(g.offer_shards(60) == 1 and g.camp_light() == 1 and g.oath_slots() == 3, "잿불 60을 바치면 빛 단계 1 → 칸 3")
+	check(g.offer_shards(99999) == -1, "가진 것보다 많이는 못 바침")
+	var hp0 := w.player.hp_max
+	check(g.set_oath("life", true) and g.set_oath("might", true) and g.set_oath("guard", true), "맹세 셋 켬")
+	check(not g.set_oath("gale", true), "칸이 차면 더 못 켬")
+	w.player.refresh_stats()
+	check(is_equal_approx(w.player.hp_max, hp0 * 1.08), "생명의 맹세 +8%")
+	check(g.set_oath("guard", false) and g.set_oath("gale", true), "바꿔 켜기는 무료")
+
+
+func test_save_dict_roundtrip() -> void:
+	var g := _grow("mage")
+	g.add_xp(5000.0)
+	g.learn(&"skill_q", {})
+	g.give_rune(Growth.rune_id("mage", "wave"))
+	g.add_shards(77)
+	g.flags["sera_gift"] = true
+	g.bag_add({"id": "x", "kind": "test"})
+	var d := JSON.parse_string(JSON.stringify(g.to_dict())) as Dictionary   # 파일에 쓰고 읽는 것과 같게
+	var h := _grow("mage")
+	h.load_dict(d)
+	check(h.level == g.level and is_equal_approx(h.xp, g.xp), "레벨·경험치")
+	check(h.rank(&"skill_q") == 1 and h.train_pts() == g.train_pts(), "배운 기술·남은 점")
+	check(h.vessel == g.vessel and h.runes == g.runes, "그릇·가진 룬")
+	check(h.shards == 77 and h.flags.has("sera_gift") and h.bag.size() == 1, "빛 조각·한 번뿐인 일·가방")
+	d["learned"] = {"skill_q": 5, "skill_w": 5, "skill_e": 5, "skill_r": 5, "ult": 5}
+	h.load_dict(d)
+	check(h.spent() <= h.level - 1, "점보다 많이 쓴 저장은 되돌린다")
+
+
+func test_save_slot_roundtrip_world() -> void:
+	SaveStore.dir = "user://test_saves"
+	for i in SaveStore.SLOTS:
+		SaveStore.erase(i)
+	check(SaveStore.list().all(func(m: Dictionary) -> bool: return m.is_empty()), "빈 슬롯 넷")
+	var w := _world("field_01")
+	w.save_name = "시험 방랑자"
+	w.set_class("hunter")
+	w.player.growth.set_open_all(false)
+	w.gain_xp(5000.0)
+	w.player.growth.learn(&"skill_q", w.player.skills[&"skill_q"])
+	var lamp := ""
+	for mk in w.map.markers_of("lamp"):
+		if str(mk.get("hold", "")) == "":
+			lamp = str(mk["id"])
+			w.lit_lamps[w.map.id + "/" + lamp] = true
+			w.player.place(MapDef.marker_pos(mk) + Vector2(3, 0))
+			break
+	check(SaveStore.write(1, SaveStore.pack(w, "시험", 123, "들판")), "슬롯 2에 씀")
+	var metas := SaveStore.list()
+	check(metas[0].is_empty() and str(metas[1]["name"]) == "시험 방랑자" and int(metas[1]["level"]) == w.player.level, "목록에 이름·레벨")
+	var w2 := World.new(default_data(), 7, "test_open")
+	SaveStore.apply(w2, SaveStore.read(1))
+	check(w2.player.class_id == "hunter" and w2.save_name == "시험 방랑자", "직업·이름")
+	check(w2.player.level == w.player.level and w2.player.growth.rank(&"skill_q") == 1, "레벨·배운 기술")
+	check(not w2.player.growth.open_all, "불러온 캐릭터는 칸이 닫힌 성장")
+	check(w2.map.id == "field_01", "들판 지도에서")
+	if lamp != "":
+		check(w2.is_lamp_lit(lamp), "밝힌 등불이 남음")
+		check(w2.player.pos.distance_to(w.player.pos) < 8.0, "저장 지점(밝힌 등불) 곁에서 다시 시작 (%.1fm)" % w2.player.pos.distance_to(w.player.pos))
+	SaveStore.erase(1)
+	check(not SaveStore.exists(1), "지우기")
+	SaveStore.dir = SaveStore.DIR
