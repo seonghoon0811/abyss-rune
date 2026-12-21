@@ -116,6 +116,7 @@ var ward_k: float = 1.0         ## 차는 배수(등불 결계 안 — World가 
 var _ward_wait: float = 0.0     ## 맞은 뒤 다시 차기 시작할 때까지 남은 시간
 var ward_broke_n: int = 0       ## 등불막이 깨진 수(화면 연출)
 var _ward_frac: float = 0.0
+var use_anim: String = ""       ## 상호작용 손 쓰는 중 몸 동작(g1.3.126, Interacts가 정함 — 화면만 읽음)
 
 var nav: NavGrid
 var vel: Vector2 = Vector2.ZERO
@@ -215,6 +216,13 @@ var move_target: Vector2:
 func place(p: Vector2) -> void:
 	teleport(p)
 	stop()
+
+
+## 그 자리를 바라본다(상호작용 손 쓰기 시작 — 돌리는 동작 없이 바로).
+func face_to(p: Vector2) -> void:
+	var d := p - pos
+	if d.length_squared() > 1e-4:
+		facing = d.angle()
 
 
 func stop() -> void:

@@ -78,6 +78,10 @@ func _run() -> void:
 	if _cam == "profile":   # 몸 왼쪽 옆에서 정확히(앞 +X에 직각 — 활 겨눔·지팡이 쏘기 보기, g1.3.114)
 		cam.fov = 30.0
 		cam.position = focus + cm.global_basis.z.normalized() * -9.0 * _zoom / 0.72 + Vector3(0, 0.3, 0)
+	elif _cam == "near":   # 가까운 3/4(앞 오른쪽 위 25°) — 동작 대장간(g1.3.127) 다듬기 확인용
+		cam.fov = 30.0
+		var dn := (-cm.global_basis.z.normalized().rotated(Vector3.UP, deg_to_rad(-40.0)) * cos(deg_to_rad(22.0)) + Vector3(0, sin(deg_to_rad(22.0)), 0)) * 6.2 * _zoom / 0.72
+		cam.position = focus + dn
 	elif _cam == "side":
 		cam.fov = 30.0
 		var d := Vector3(1, 0, -1).normalized() * 9.0 * _zoom / 0.72   # 몸 오른쪽 옆에서
@@ -107,7 +111,12 @@ func _run() -> void:
 		if bool(s["one_hand"]):
 			cm.set("_grip_goal", 0.0)
 		print("%s 길이 %.2f · %.2f~%.2f초 · 속도 %.2f" % [s["name"], a.length, s["from"], to, s["speed"]])
+		var last := -1.0
 		while cm.anim.current_animation_position < to - 0.001 and cm.anim.is_playing():
+			var now := cm.anim.current_animation_position
+			if now < last - 0.001:   # 고리 동작이 감겼다 = 한 바퀴 끝
+				break
+			last = now
 			await _shot(cm, "%s ×%.2f" % [s["name"], s["speed"]])
 			n += 1
 			if n > 900:

@@ -126,6 +126,9 @@ const MATS := {
 	"leaf_ash": {"color": Color(0.3, 0.33, 0.27), "rough": 0.9},
 	"alloy_worn": {"color": Color(0.4, 0.39, 0.37), "metal": 0.45, "rough": 0.58},   # 담을 기운 닳은 합금 판(rt_alloy 판은 불빛을 받아 종이처럼 하얬음)
 	"herb_dry": {"color": Color(0.42, 0.38, 0.26), "rough": 0.95},
+	# g1.3.129 성읍 집 위층 나무 뼈대 사이 흙벽(시안 a07 밝은 회벽 — 잿빛·그을음으로 눌러 바랜 흙빛)
+	"daub": {"alb": 112, "tex": "ground_dirt", "uv": 0.55, "tint": Color(0.7, 0.67, 0.62), "sat": 0.28, "grime": 0.0},
+	"hay_straw": {"alb": 104, "tex": "cover_grass", "uv": 0.8, "tint": Color(0.74, 0.64, 0.42), "sat": 0.6, "grime": 0.0},   # g1.3.129 썩은 짚더미(마른 풀 질감)
 	"soil_tilled": {"alb": 72, "tex": "ground_dirt", "uv": 0.5, "tint": Color(0.34, 0.27, 0.21), "sat": 0.55, "grime": 0.0},
 }
 
@@ -147,7 +150,8 @@ const TALL := ["dead_tree_a", "dead_tree_b", "dead_tree_c", "dead_pine_a", "dead
 	"column_stub", "broken_column", "great_pillar", "wall_slump", "crypt_entrance", "banner_pole", "crypt_stair",
 	"rt_shard", "rt_ring_gate",
 	"fort_wall_b", "fort_tower", "merchant_tent", "pilgrim_shrine",
-	"giant_tree_a", "giant_tree_b", "giant_tree_c", "ore_cliff"]   # g1.3.96 이끼 낀 거목   # g1.3.77 야영지 2판   # g1.3.59 룬 공학 유적. g1.3.33: 고원 수로 조각은 높이 1m 아래라 가림 목록에서 뺌
+	"giant_tree_a", "giant_tree_b", "giant_tree_c", "ore_cliff",
+	"town_house_a", "town_house_b", "town_corner", "town_arch", "town_lamp", "town_well"]   # g1.3.129 R1 성읍   # g1.3.96 이끼 낀 거목   # g1.3.77 야영지 2판   # g1.3.59 룬 공학 유적. g1.3.33: 고원 수로 조각은 높이 1m 아래라 가림 목록에서 뺌
 
 ## 바닥 모양(look) → 질감 A, 질감 B(섞기), 크기(m), 색 보정, 섞는 양.
 ## 채도(sat)는 잿빛 세계 규칙에 맞춰 낮춘다(g1.1.4): 풀은 마른 회녹, 흙은 회갈, 돌은 회색.
@@ -223,7 +227,7 @@ func _cover_params(m: ShaderMaterial, amount: float, rim := 0.0) -> void:
 
 ## 모델 바탕색 목표(g1.3.81, sRGB 중간값 0~255). 없으면 사진 질감 그대로(Poly Haven 스캔은 실제 바탕색으로 맞춰져 있다),
 ## 다만 MODEL_ALB_MIN보다 어두우면 그만큼 올린다. 아래 TINT는 색조(hue)로만 쓴다(밝기는 목표가 정함).
-const MODEL_ALB := {"fire_pit": 70.0, "rock_grey": 105.0, "dead_pine_a": 70.0, "dead_pine_b": 70.0, "dead_pine_c": 70.0}
+const MODEL_ALB := {"fire_pit": 70.0, "rock_grey": 92.0, "rock_grey_lo": 92.0, "dead_pine_a": 70.0, "dead_pine_b": 70.0, "dead_pine_c": 70.0}
 const MODEL_ALB_MIN := 62.0
 const MODEL_ALB_MAX := 150.0
 

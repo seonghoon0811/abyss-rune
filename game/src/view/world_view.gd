@@ -29,6 +29,7 @@ var glyph_fx: RuneGlyphFx              ## 룬 문자 쓰기·새겨짐·남음(g
 var _enemy_views: Dictionary = {}      ## 적 id → EnemyView
 var _pending_barks: Dictionary = {}    ## 적 id → 그림이 생기기 전에 온 대사 소식(g1.3.71)
 var hovered_id := -1                   ## 커서 아래 적(main이 명령에 넣는다)
+var hovered_use := -1                  ## 커서 아래 상호작용 항목(g1.3.126, main이 명령에 넣는다)
 var camera: Camera3D                   ## 체력 막대 방향·적 집기에 쓴다(main이 넘김)
 var _shake_req := 0.0                  ## 카메라 흔들기 요청(main이 꺼내 CameraRig에 준다)
 var _warm_ghoul: EnemyView
@@ -203,6 +204,19 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"hold_freed":
 				if map_view != null:
 					map_view.apply_holds(world)
+			&"interact_done":
+				if map_view != null and map_view.inter_view != null:
+					map_view.inter_view.on_done(str(e["id"]))
+			&"interact_hit":
+				if map_view != null and map_view.inter_view != null:
+					map_view.inter_view.on_hit(str(e["id"]))
+				_shake_req = maxf(_shake_req, 0.06)
+			&"interact_broken":
+				if map_view != null and map_view.inter_view != null:
+					map_view.inter_view.on_broken(str(e["id"]), world.inter)
+				if map_view != null and str(e["what"]) == "cage":
+					map_view.apply_holds(world)   # 갇힌 사람이 사라지고 야영지에 나타남
+				_shake_req = maxf(_shake_req, 0.18)
 			&"enemy_bark":
 				var bv: EnemyView = _enemy_views.get(int(e["id"]))
 				if bv != null:
@@ -351,6 +365,13 @@ func take_shake() -> float:
 	return s
 
 
+## 화면 좌표 아래의 상호작용 항목 번호(없으면 -1, g1.3.126).
+func pick_interact(screen_pos: Vector2) -> int:
+	if map_view == null or map_view.inter_view == null:
+		return -1
+	return map_view.inter_view.pick(camera, screen_pos, world.inter)
+
+
 ## 화면 좌표 아래의 적 id(없으면 -1): 발→머리 선분을 화면에 투영해 커서와의 거리로 고른다(몸 두께 여유 포함).
 ## 여럿이면 카메라에 가까운 쪽. 죽은·돌아가는 적은 집지 않는다.
 func pick_enemy(screen_pos: Vector2) -> int:
@@ -391,6 +412,9 @@ func render(alpha: float) -> void:
 	if map_view != null:
 		map_view.tick_houses(player_view.position, 1.0 / 60.0)
 		map_view.tick_props(1.0 / 60.0)
+		if map_view.inter_view != null:
+			map_view.inter_view.set_hover(hovered_use)
+			map_view.inter_view.tick(player_view.position, 1.0 / 60.0)
 	# 가림 처리 기준점(가슴 높이): 벽·건물·나무 셰이더가 이 둘레를 디더로 옅게 한다(occlude.gdshaderinc)
 	RenderingServer.global_shader_parameter_set(&"player_pos", player_view.position + Vector3(0, 1.0, 0))
 	_zone_light()
@@ -554,6 +578,8 @@ func _rebuild_map() -> void:
 		if world.is_lamp_lit(str(mk["id"])):
 			map_view.light_lamp(str(mk["id"]), false)
 	map_view.apply_holds(world)   # 되찾은 거점(g1.3.70)
+	if map_view.inter_view != null:
+		map_view.inter_view.sync(world.inter)   # 열어 본 그릇·부순 잔해(g1.3.126)
 	_lights.clear()
 	_flicker.clear()
 	for l in _lights_all():
