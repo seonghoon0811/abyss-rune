@@ -63,6 +63,11 @@ const SKILL_CLIPS := {
 	&"skill_r": {"anim": "m_jump_attack", "from": 0.30, "hit": 1.30, "one_hand": false, "warp": [[0.55, 1.8], [1.05, 2.1], [1.30, 1.55], [9.0, 1.2]], "until": 1.75, "glow": 0.5},
 	&"ult": {"anim": "m_air_vertical", "from": 0.0, "hit": 0.45, "one_hand": false, "warp": [[0.25, 0.43], [0.45, 0.9], [9.0, 1.0]], "until": 1.1, "glow": 1.0},
 }
+## 룬 문자 동작(g1.3.125): 규칙에 glyph가 있으면 키 대신 글자로 고름. 가름 = 엇갈린 두 획 → Mesh2Motion 쌍검 엇갈려 베기
+## (Dual_Wield_Cross_Slash, 대검을 두 손으로): 큰 사선 베기(손 속도 최고 0.55) → 되돌려 반대 사선(1.10). 첫 획 0.36초·둘째 0.56초.
+const GLYPH_CLIPS := {
+	"garum": {"anim": "m_dual_cross", "from": 0.10, "hit": 0.55, "one_hand": false, "warp": [[0.55, 1.25], [1.10, 2.75], [9.0, 1.0]], "until": 1.45},
+}
 const SKILL_MOTIONS := {   ## 옛 열쇠 자세(g1.3.53~111) — 지금은 안 씀, data/motions.json에 남김
 	&"skill_q": "whirl", &"skill_w": "execute", &"skill_e": "upheaval", &"skill_r": "leap", &"ult": "rune_release",
 }
@@ -224,6 +229,9 @@ func _drive_player(pl: Player) -> void:
 			model.set_speed(pl.cur_speed)
 		Player.Act.SKILL:
 			var sc: Dictionary = SKILL_CLIPS.get(pl.skill_key, SKILL_CLIPS[&"skill_w"])
+			var gl := str((pl.skills.get(pl.skill_key, {}) as Dictionary).get("glyph", ""))
+			if GLYPH_CLIPS.has(gl):
+				sc = GLYPH_CLIPS[gl]
 			if new_act or pl.act_t < _last_act_t or (_clip != sc and _clip != sc.get("then", {})):
 				model.play_from(str(sc["anim"]), float(sc["from"]), clip_rate(sc, float(sc["from"])), 0.06)
 				model.set_one_hand(bool(sc["one_hand"]))

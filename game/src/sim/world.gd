@@ -884,6 +884,14 @@ func strike_area(p: Dictionary, origin: Vector2, dir: Vector2, src: String, key:
 			b = player.pos + dir * float(p.get("ahead", 1.0))
 			reach = float(p.get("width", 2.0)) * 0.5
 			center = (a + b) * 0.5
+		"stroke":   # 룬 문자의 한 획(g1.3.125 룬 문자 시험): a·b = [앞(m), 오른쪽(m)] — 바라보는 쪽 기준 선분, width = 획 굵기
+			var side := Vector2(-dir.y, dir.x)
+			var pa: Array = p.get("a", [1.0, 0.0])
+			var pb: Array = p.get("b", [4.0, 0.0])
+			a = origin + dir * float(pa[0]) + side * float(pa[1])
+			b = origin + dir * float(pb[0]) + side * float(pb[1])
+			reach = float(p.get("width", 1.4)) * 0.5
+			center = (a + b) * 0.5
 		"line":
 			a = origin + dir * float(p.get("from", 0.4))
 			b = origin + dir * float(p.get("length", 6.0))
@@ -913,7 +921,7 @@ func strike_area(p: Dictionary, origin: Vector2, dir: Vector2, src: String, key:
 		if e == null or not e.targetable() or once.has(e.id):
 			continue
 		var from_pt := center
-		if shape == "line" or shape == "path":
+		if shape == "line" or shape == "path" or shape == "stroke":
 			from_pt = Geometry2D.get_closest_point_to_segment(e.pos, a, b)
 			if e.pos.distance_to(from_pt) - e.radius > reach:
 				continue
@@ -933,7 +941,7 @@ func strike_area(p: Dictionary, origin: Vector2, dir: Vector2, src: String, key:
 			if player.guard_hits > 0 and float(p.get("counter_k", 0.0)) > 0.0:
 				amount *= float(p["counter_k"])   # 잿빛 방벽: 버틴 뒤 받아치기
 		var away := e.pos - from_pt
-		if shape == "line" or shape == "path":   # 띠에 맞으면 앞으로 밀리며 옆으로 비킨다
+		if shape == "line" or shape == "path" or shape == "stroke":   # 띠에 맞으면 앞으로 밀리며 옆으로 비킨다
 			away = dir * 0.6 + (away.normalized() if away.length_squared() > 1e-6 else Vector2.ZERO) * 0.4
 		var hdir := away.normalized() if away.length_squared() > 1e-6 else dir
 		var died := e.take_hit(amount, hdir, knock, stun, launch, time)

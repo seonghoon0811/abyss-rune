@@ -15,6 +15,7 @@ var _seconds := 2.4
 var _crop := 640
 var _boss := "brute"
 var _phase2 := false
+var _proto := ""      ## --proto=garum 룬 문자 시험: 파수꾼 spare_skills의 그 글자를 R 칸에 끼우고 --act=skill_r로 찍음
 var _embers := 0      ## --embers=N 시작 불씨(파수꾼 — 무거운 기술이 태우는 모습)
 var _at := Vector2.INF   ## --at=x,y 촬영 자리(지도 좌표) — 없으면 둘레가 트인 곳을 찾음
 var _main: Node
@@ -27,6 +28,8 @@ func _initialize() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="):
 			_out = arg.substr(6)
+		elif arg.begins_with("--proto="):
+			_proto = arg.substr(8)
 		elif arg.begins_with("--embers="):
 			_embers = arg.substr(9).to_int()
 		elif arg.begins_with("--act="):
@@ -87,6 +90,8 @@ func _run() -> void:
 			e.aggro = 0.0
 	await _frames(20)
 	_world.player.add_ember(_embers)
+	if _proto != "":
+		_world.player.skills[&"skill_r"] = (_world.data.section("spare_skills") as Dictionary)[_proto]
 	_cmd.cursor = _world.player.pos + ahead * 3.0
 	match _act:
 		"combo":

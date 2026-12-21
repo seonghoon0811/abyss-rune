@@ -726,7 +726,7 @@ func swing_kick(at: Vector3, dir: Vector2, reach: float, hit: bool) -> void:
 
 ## 스킬 판정 전 순간 연출(CUES) + 이어지는 연출(돌진 먼지, 가르기 끌기 불티, 룬 해방 모으기 불씨).
 func _tick_cues(pl: Player, dt: float) -> void:
-	if pl.act != Player.Act.SKILL:
+	if pl.act != Player.Act.SKILL or (pl.skills.get(pl.skill_key, {}) as Dictionary).has("glyph"):   # 룬 문자는 RuneGlyphFx
 		_cue_key = &""
 		_cue_last = -1.0
 		return
@@ -1102,6 +1102,9 @@ func _tick_waves(dt: float) -> void:
 ## 스킬 판정 순간(규칙 사건 skill_strike). 돌려줌 없음 — 흔들림은 shake_req.
 func on_skill_strike(e: Dictionary) -> void:
 	var key: StringName = e["key"]
+	if (world.player.skills.get(key, {}) as Dictionary).has("glyph"):
+		_glyph_strike(e)
+		return
 	var pos: Vector2 = e["pos"]
 	var dir: Vector2 = e["dir"]
 	var at := Vector3(pos.x, 0, pos.y)
@@ -1188,6 +1191,43 @@ func on_skill_strike(e: Dictionary) -> void:
 			_blast_decal = _decal(TEX_RUNE, at + fwd * ahead, dir, br * 2.15, br * 2.15, 0.6, 0.5, 1.6, 0.32, 1.0, GOLD)
 			_flash(at + fwd * 2.0 + Vector3(0, 1.4, 0), GOLD, 3.0, 9.0, 0.35, 0.08)
 			shake_req = maxf(shake_req, 0.3)
+
+
+## 룬 문자 한 획이 땅에 새겨짐(g1.3.125): 획을 따라 불티·흙먼지·작은 돌, 맞았으면 흔들림. 빛 띠는 RuneGlyphFx.
+func _glyph_strike(e: Dictionary) -> void:
+	var a2: Vector2 = e["from"]
+	var b2: Vector2 = e["to"]
+	var a := Vector3(a2.x, 0, a2.y)
+	var b := Vector3(b2.x, 0, b2.y)
+	var hit := int(e["hits"]) > 0
+	var n := 18
+	for i in n:
+		var p := a.lerp(b, (float(i) + _rng.randf()) / float(n))
+		_glow.emit(p + Vector3(0, 0.1, 0), Vector3(_rng.randf_range(-1.2, 1.2), _rng.randf_range(2.5, 6.0), _rng.randf_range(-1.2, 1.2)),
+			0.1, 0.03, _rng.randf_range(0.35, 0.7), Color(1.0, 0.6, 0.22), -12.0, 1.1, float(i) / float(n) * 0.06, _rng)
+		if i % 3 == 0:
+			_impact.dust(p, 1, 0.1, 1.6, 1.0, 0.4, Vector3.ZERO, 0.4)
+	if hit:
+		_debris_burst((a + b) * 0.5, 6, Vector3.ZERO, 0.0, 2.0, 5.0, 2.0, 4.5, 0.04, 0.08, 0.5, a.distance_to(b) * 0.35)
+	_flash((a + b) * 0.5 + Vector3(0, 0.8, 0), Color(1.0, 0.65, 0.3), 2.8, 8.0, 0.22, 0.04)
+	shake_req = maxf(shake_req, 0.3 if hit else 0.18)
+	# 마지막 획: 글자가 다 새겨짐 — 글자 둘레에 룬 고리(인장)가 그려졌다 식는다(「글자로 싸운다」를 한눈에)
+	var strikes: Array = (world.player.skills.get(e["key"], {}) as Dictionary).get("strikes", [])
+	if int(e["i"]) == strikes.size() - 1:
+		var lo := Vector2(INF, INF)
+		var hi := -lo
+		var dirv: Vector2 = e["dir"]
+		var side := Vector2(-dirv.y, dirv.x)
+		var o: Vector2 = e["pos"]
+		for st: Dictionary in strikes:
+			for key2: String in ["a", "b"]:
+				var pp: Array = st.get(key2, [0, 0])
+				var w2 := o + dirv * float(pp[0]) + side * float(pp[1])
+				lo = Vector2(minf(lo.x, w2.x), minf(lo.y, w2.y))
+				hi = Vector2(maxf(hi.x, w2.x), maxf(hi.y, w2.y))
+		var c2 := (lo + hi) * 0.5
+		var size := maxf(hi.x - lo.x, hi.y - lo.y) * 1.35
+		_decal(TEX_RUNE, Vector3(c2.x, 0.03, c2.y), dirv, size, size, 0.12, 0.5, 1.6, 0.45, 1.0, AMBER)
 
 
 ## 늦게 터지는 판정(룬 해방 2박·잔영 베기·룬 파열).
