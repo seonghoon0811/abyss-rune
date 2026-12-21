@@ -79,6 +79,15 @@ var _rune_decal := -1          ## 룬 해방 모으기 원(내려찍은 뒤 폭�
 var _dec_glyph: Array[ShaderMaterial] = []   ## 자리마다 갈라진 땅 그림 재질
 var _dec_seal: Array[ShaderMaterial] = []    ## 자리마다 새기는 룬 원 재질(g1.3.64 — 그림 한 장 대신 셰이더가 홈을 그림)
 var _ghost_trail: Trail                      ## 잔영 베기 잔상 칼의 궤적(g1.3.64 — 옛 판은 빛 부채 그림 fx.slash)
+## 대시 연출(g1.3.108, 성훈 님 12-21 「스페이스(대쉬) 모션이나 이펙트가 너무 빈약」 — 옛 판 = 박차는 흙먼지·낮은 먼지 줄뿐):
+## 잔상 몸 두 벌(박찬 순간·미끄러지는 중의 자세를 굳혀 잿불빛으로 남기고 0.3초에 사그라짐 — 로아 이동기 잔상),
+## 몸 높이 바람 띠(허리~어깨를 잇는 칼 궤적 재질 띠가 지나간 길에 남음 = 몸의 움직임 흐림), 칼끝 불티, 멈출 때 앞발 흙 튐.
+const N_DASH_GHOST := 2
+var _dash_ghosts: Array[CharacterModel] = []
+var _dash_gmat: Array[ShaderMaterial] = []
+var _dash_gt := PackedFloat32Array()
+var _dash_trail: Trail
+var _dash_n := 0          ## 이번 대시에 남긴 잔상 수
 var _blast_decal := -1
 
 # 돌 조각(여러 개 묶음): 자리·속도·돌림 축·각·각속도·크기(xyz)·남은 시간·달궈짐·기다림
@@ -481,6 +490,30 @@ func setup(w: World, pv: ActorView, combat_fx: CombatFx) -> void:
 	_ghost_trail.mat.set_shader_parameter(&"glow_frac", 0.22 / 0.36)
 	_ghost_trail.mat.set_shader_parameter(&"edge", GOLD)
 	_ghost_trail.mat.set_shader_parameter(&"power", 1.15)
+	for i in N_DASH_GHOST:
+		var dgm := ShaderMaterial.new()
+		dgm.shader = GHOST_SHADER
+		dgm.set_shader_parameter(&"color", Color(1.0, 0.6, 0.26))
+		dgm.set_shader_parameter(&"core", 0.08)
+		var g := CharacterModel.new()
+		add_child(g)
+		g.setup(true)
+		for c: Node in g.find_children("*", "MeshInstance3D", true, false):
+			var mi := c as MeshInstance3D
+			mi.material_overlay = null
+			mi.material_override = dgm
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		g.visible = false
+		g.process_mode = Node.PROCESS_MODE_DISABLED
+		_dash_ghosts.append(g)
+		_dash_gmat.append(dgm)
+		_dash_gt.append(-1.0)
+	_dash_trail = Trail.new(self, TRAIL_SHADER)
+	_dash_trail.life = 0.3
+	_dash_trail.sub = 3
+	_dash_trail.mat.set_shader_parameter(&"glow_frac", 0.35)
+	_dash_trail.mat.set_shader_parameter(&"edge", Color(1.0, 0.46, 0.16))
+	_dash_trail.mat.set_shader_parameter(&"power", 0.35)
 
 
 ## 셰이더 미리 그리기 견본(보이게 켜서 돌려준다 — 끝나면 hide_warm()).
@@ -547,6 +580,11 @@ func take_shake() -> float:
 func clear_all() -> void:
 	_trail.clear()
 	_ghost_trail.clear()
+	_dash_trail.clear()
+	for i in N_DASH_GHOST:
+		_dash_gt[i] = -1.0
+		_dash_ghosts[i].visible = false
+		_dash_ghosts[i].process_mode = Node.PROCESS_MODE_DISABLED
 	for tr: Trail in _blade_trails:
 		tr.clear()
 	for i in N_DECAL:
@@ -583,6 +621,7 @@ func render(alpha: float) -> void:
 	_tick_whirl(pl, dt)
 	_tick_blades(alpha, now, dt)
 	_tick_ghost(dt)
+	_tick_dash(pl, dt, now)
 	_tick_debris(dt)
 	_puff.tick(dt)
 	_glow.tick(dt)
@@ -646,6 +685,11 @@ func _tick_steps(pl: Player, dt: float) -> void:
 		_impact.dust(feet - fwd * 0.3, 5, 0.3, 2.6, 1.35, 0.62, -fwd)
 		_debris_burst(feet, 3, -fwd, 50.0, 2.0, 4.0, 1.5, 3.0, 0.03, 0.06, 0.0)
 		_step_d = 0.0
+	if _was_dash and not dash:
+		# 멈춤(g1.3.108): 앞발로 제동 — 앞쪽으로 흙이 밀려 튀고 작은 돌
+		var df := Vector3(pl.dash_dir.x, 0, pl.dash_dir.y)
+		_impact.dust(feet + df * 0.35, 4, 0.25, 2.2, 1.2, 0.55, df)
+		_debris_burst(feet + df * 0.3, 3, df, 40.0, 1.5, 3.0, 1.0, 2.2, 0.03, 0.05, 0.0)
 	_was_dash = dash
 	if pl.act == Player.Act.DOWN or dist < 0.0005:
 		return
@@ -863,6 +907,55 @@ func _tick_ghost(dt: float) -> void:
 		_ghost_t = -1.0
 		_ghost.visible = false
 		_ghost.process_mode = Node.PROCESS_MODE_DISABLED
+
+
+## 대시 연출(g1.3.108): 잔상 두 벌 · 몸 바람 띠 · 칼끝 불티. 박차기·멈춤 흙은 _tick_steps.
+func _tick_dash(pl: Player, dt: float, now: float) -> void:
+	var dash := pl.act == Player.Act.DASH
+	var feet := player_view.position
+	if dash:
+		if pl.act_t < 0.03:
+			_dash_n = 0
+		# 잔상: 박찬 직후(0.03초)·미끄러지는 가운데(0.12초)의 자세를 굳혀 남긴다
+		var want := 1 if pl.act_t >= 0.03 else 0
+		if pl.act_t >= 0.12:
+			want = 2
+		while _dash_n < mini(want, N_DASH_GHOST):
+			var g := _dash_ghosts[_dash_n]
+			g.visible = true
+			g.process_mode = Node.PROCESS_MODE_INHERIT
+			g.global_transform = player_view.global_transform
+			g.play_motion("dash", 0.0, pl.act_t, 0.0)
+			g.anim.speed_scale = 0.0
+			g.reset_cloak()
+			_dash_gt[_dash_n] = 0.0
+			_dash_n += 1
+		# 칼끝 불티: 끌리는 칼끝에서 뒤로 흩날림
+		if player_view.model != null and player_view.model.weapon != null:
+			var tip := _blade_points(player_view.model)[1]
+			for i in 2:
+				_glow.emit(tip + Vector3(_rng.randf_range(-0.1, 0.1), 0.05, _rng.randf_range(-0.1, 0.1)),
+					Vector3(-pl.dash_dir.x, 0, -pl.dash_dir.y) * _rng.randf_range(1.0, 3.0) + Vector3(0, _rng.randf_range(0.3, 1.4), 0),
+					0.07, 0.02, _rng.randf_range(0.2, 0.4), Color(1.0, 0.58, 0.22), -6.0, 1.5, 0.0, _rng)
+	# 몸 바람 띠: 대시 동안만 쌓고, 끝난 뒤엔 남은 띠가 수명만큼 식는다
+	var side := Vector3(-sin(player_view.rotation.y + PI * 0.5), 0, -cos(player_view.rotation.y + PI * 0.5))
+	if dash:
+		_dash_trail.push(feet + Vector3(0, 0.45, 0), feet + Vector3(0, 1.45, 0) + side * 0.05, now, clampf(pl.act_t / 0.04, 0.0, 1.0))
+	if not _dash_trail.at.is_empty():
+		if not dash and now - _dash_trail.at[_dash_trail.at.size() - 1] > _dash_trail.life:
+			_dash_trail.clear()
+		else:
+			_dash_trail.build(now)
+	for i in N_DASH_GHOST:
+		if _dash_gt[i] < 0.0:
+			continue
+		_dash_gt[i] += dt
+		var f := 1.0 - smoothstep(0.04, 0.34, _dash_gt[i])
+		_dash_gmat[i].set_shader_parameter(&"fade", f * (0.5 if i == 0 else 0.38))   # 1차 캡처: 더 밝으면 하얀 덩어리
+		if _dash_gt[i] > 0.34:
+			_dash_gt[i] = -1.0
+			_dash_ghosts[i].visible = false
+			_dash_ghosts[i].process_mode = Node.PROCESS_MODE_DISABLED
 
 
 func _tick_debris(dt: float) -> void:
