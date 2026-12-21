@@ -7,7 +7,7 @@ extends Node
 ## 규칙 칸이 0번 도는 프레임이 있으므로, 누름은 consume()을 부를 때까지 모아 둔다.
 
 const PRESS_ACTIONS: Array[StringName] = [
-	&"skill_q", &"skill_w", &"skill_e", &"skill_r", &"ult", &"dash", &"flask",
+	&"skill_q", &"skill_w", &"skill_e", &"skill_r", &"ult", &"dash", &"flask", &"recall",
 ]
 
 var _rig: CameraRig

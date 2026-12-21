@@ -299,6 +299,7 @@ func render(alpha: float) -> void:
 	if _light_check <= 0.0:
 		_light_check = 0.2
 		_budget_lights()
+	_tick_recall_fx(1.0 / 60.0)
 	var pl := world.player
 	_target_marker.visible = pl.has_target
 	if pl.has_target:
@@ -692,3 +693,63 @@ func _build_target_marker() -> void:
 	_target_marker.scale = Vector3(1.0, 0.15, 1.0)
 	_target_marker.visible = false
 	add_child(_target_marker)
+
+
+# ------------------------------------------------------------------ 귀환(g1.3.102)
+
+var _portal: Node3D            ## 야영지의 돌아가는 문(세로로 선 룬 고리 + 안쪽 빛 막 + 빛 하나)
+var _portal_light: OmniLight3D
+var _recall_ring_t := 0.0
+
+
+## 귀환 모으는 동안 발밑에서 금빛 고리가 안으로 모여들고(끝에 크게 한 번), 야영지에 돌아가는 문이 있으면 세운다.
+func _tick_recall_fx(dt: float) -> void:
+	if world.recall_t >= 0.0:
+		_recall_ring_t -= dt
+		if _recall_ring_t <= 0.0:
+			_recall_ring_t = 0.45
+			var k := world.recall_t / maxf(world.recall_time(), 0.01)
+			fx.shock(player_view.position + Vector3(0, 0.06, 0), lerpf(2.6, 1.2, k), 0.5, Color(1.0, 0.8, 0.45))
+	else:
+		_recall_ring_t = 0.0
+	var show := not world.portal.is_empty() and world.map.id == world.data.str_of("world.start_map")
+	if show and _portal == null:
+		_portal = _make_portal()
+		add_child(_portal)
+	if _portal != null:
+		_portal.visible = show
+		if show:
+			var at: Vector2 = world.portal["at"]
+			_portal.position = Vector3(at.x, 0.0, at.y)
+			var breathe := 1.0 + 0.04 * sin(_time * 2.3)
+			(_portal.get_child(1) as Node3D).scale = Vector3(breathe, 1.0, 1.55 * breathe)
+			_portal_light.light_energy = 1.6 + 0.25 * sin(_time * 3.1)
+
+
+func _make_portal() -> Node3D:
+	var root := Node3D.new()
+	root.rotation.y = deg_to_rad(45.0)   # 카메라 쪽으로 면을 돌린다
+	var lit := map_view.kit.lamp_lit() if map_view != null else StandardMaterial3D.new()
+	# 세로로 긴 고리 둘(바깥 굵게·안쪽 가늘게, 안쪽이 숨 쉬듯 커졌다 작아짐) — 쿼터뷰(내려다봄 55°)에서 둥근 문으로 읽히게 위아래로 늘임
+	for k in 2:
+		var ring := MeshInstance3D.new()
+		var tm := TorusMesh.new()
+		tm.inner_radius = 0.95 if k == 0 else 0.72
+		tm.outer_radius = 1.1 if k == 0 else 0.8
+		tm.rings = 40
+		tm.ring_segments = 8
+		ring.mesh = tm
+		ring.material_override = lit
+		ring.rotation.x = PI * 0.5
+		ring.scale = Vector3(1.0, 1.0, 1.55)
+		ring.position.y = 1.75
+		ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(ring)
+	_portal_light = OmniLight3D.new()
+	_portal_light.light_color = Color(1.0, 0.78, 0.45)
+	_portal_light.omni_range = 6.0
+	_portal_light.light_energy = 1.6
+	_portal_light.shadow_enabled = false
+	_portal_light.position = Vector3(0, 1.4, 0.6)
+	root.add_child(_portal_light)
+	return root

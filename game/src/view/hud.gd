@@ -46,6 +46,29 @@ var _fps_low: float = 999.0
 var gpu := ""    ## 그리는 장치 짧은 이름(Graphics.short_adapter)
 var _warn := Label.new()
 var info := ""   ## fps 옆 설정 요약(그래픽 단계·3D 해상도). main이 그래픽을 바꿀 때 채운다
+var _cast := Control.new()   ## 귀환 모으기 막대(g1.3.102): 행동 막대 위 가운데
+
+
+## 귀환 모으기 막대: "귀환 · 잿불 야영지" + 금빛 막대(끝으로 갈수록 밝게) + 끊기는 조건 한 줄.
+func _draw_cast() -> void:
+	if _world == null or _world.recall_t < 0.0:
+		return
+	var k := clampf(_world.recall_t / maxf(_world.recall_time(), 0.01), 0.0, 1.0)
+	var w := 320.0
+	var c := _cast.size * 0.5
+	var r := Rect2(c.x - w * 0.5, c.y - 6.0, w, 12.0)
+	_cast.draw_rect(r.grow(3.0), Color(0.02, 0.018, 0.016, 0.85))
+	_cast.draw_rect(r.grow(1.0), Color(0.48, 0.38, 0.24), false, 1.5)
+	_cast.draw_rect(Rect2(r.position, Vector2(r.size.x * k, r.size.y)), Color(1.0, 0.72, 0.32).lerp(Color(1.0, 0.92, 0.7), k))
+	var f := UiKit.serif()
+	var title := "귀환 · 잿불 야영지"
+	var tw := f.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+	_cast.draw_string_outline(f, Vector2(c.x - tw * 0.5, r.position.y - 10.0), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 5, Color(0, 0, 0, 0.85))
+	_cast.draw_string(f, Vector2(c.x - tw * 0.5, r.position.y - 10.0), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, UiKit.GOLD)
+	var hint := "움직이거나 공격하거나 맞으면 끊김"
+	var hw := UiKit.SANS_R.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+	_cast.draw_string_outline(UiKit.SANS_R, Vector2(c.x - hw * 0.5, r.end.y + 20.0), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color(0, 0, 0, 0.8))
+	_cast.draw_string(UiKit.SANS_R, Vector2(c.x - hw * 0.5, r.end.y + 20.0), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UiKit.BONE_DIM)
 
 
 func setup(version: String, _stage: String, world: World) -> void:
@@ -73,6 +96,17 @@ func setup(version: String, _stage: String, world: World) -> void:
 	_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_banner.modulate.a = 0.0
 	add_child(_banner)
+	_cast.anchor_left = 0.5
+	_cast.anchor_right = 0.5
+	_cast.anchor_top = 1.0
+	_cast.anchor_bottom = 1.0
+	_cast.offset_left = -220
+	_cast.offset_right = 220
+	_cast.offset_top = -300
+	_cast.offset_bottom = -230
+	_cast.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cast.draw.connect(_draw_cast)
+	add_child(_cast)
 	_about.anchor_left = 0.5
 	_about.anchor_right = 0.5
 	_about.offset_left = -460
@@ -307,6 +341,16 @@ func on_events(list: Array[Dictionary]) -> void:
 					bar.auto_pulse("burst")
 			&"player_revived":
 				show_banner("귀환 등불에서 일어남", 1)
+			&"recall_denied":
+				_say(str(e["why"]))
+			&"recall_cancelled":
+				_say("귀환이 끊겼다")
+			&"recall_done":
+				show_banner("잿불 야영지", 1)
+				_set_zone("잿불 야영지")
+				_say("떠난 자리로 돌아가는 문이 열려 있다 · %s" % str(e["name"]))
+			&"portal_used":
+				show_banner(str(e["name"]), 1)
 
 
 ## 기록 조각 한 장: 쇠 틀 창(메뉴와 같은 틀) 안에 제목(금빛 명조) + 글(바랜 흰빛). 화면 왼쪽(주인공·기록을 가리지 않게),
@@ -404,6 +448,7 @@ func toggle_fps() -> void:
 
 ## 0.5초마다 평균 프레임 수와 그 사이 최저를 표시. 60 아래면 노랑, 40 아래면 빨강.
 func tick(delta: float) -> void:
+	_cast.queue_redraw()
 	minimap.tick()
 	bar.tick(delta)
 	target.tick(delta)

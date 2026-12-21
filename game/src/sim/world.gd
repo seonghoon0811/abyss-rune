@@ -70,6 +70,13 @@ var wave_t: float = 1.0              ## 다음 검기 파동까지
 var waves: Array[Dictionary] = []    ## 날아가는 검기 {pos, dir, left, hit: {적 id: true}}
 var _blade_hit: Dictionary = {}      ## "칼번호|적id" → 다시 맞힐 수 있는 시각
 var dmg_by: Dictionary = {}          ## 출처(combo·skill·auto) → 준 피해 합(자동 칸 비율 재기)
+## 귀환(g1.3.102, balance recall): T로 모아 야영지로 → 야영지에 '돌아가는 문'이 서고, 들어가면 떠난 자리로.
+## 떠난 지도의 적·무리 상태는 _stash에 그대로 두었다가 문으로 돌아가면 되돌린다(디아블로4 마을 귀환처럼 그 자리 그대로).
+var recall_t: float = -1.0           ## 모으는 중이면 지난 시간(-1 = 아님)
+var recall_cd: float = 0.0
+var portal: Dictionary = {}          ## {map, pos, name, at(야영지 문 자리)} — 비면 문 없음
+var _stash: Dictionary = {}          ## 지도 id → 떠날 때의 적·무리 상태
+var _recall_hp: float = 0.0
 
 
 func _init(game_data: GameData, seed_value: int, map_id: String = "") -> void:
@@ -90,7 +97,8 @@ func step(cmd: PlayerCmd) -> void:
 	player.save_prev()
 	for e in enemies:
 		e.save_prev()
-	player.tick(cmd, dt, self)
+	_tick_recall(cmd)
+	player.tick(cmd if recall_t < 0.0 else PlayerCmd.new(), dt, self)
 	if player.strike >= 0:
 		_resolve_player_strike()
 	if player.skill_strike >= 0:
@@ -103,6 +111,7 @@ func step(cmd: PlayerCmd) -> void:
 	_check_records()
 	_tick_dark()
 	_check_exits()
+	_check_portal()
 	_check_zone()
 	_check_respawn()
 	tick += 1
@@ -113,6 +122,103 @@ func step(cmd: PlayerCmd) -> void:
 		_pending_map = ""
 		_pending_arrive = Vector2.INF
 		load_map(next, arrive)
+
+
+# ------------------------------------------------------------------ 귀환(g1.3.102)
+
+## 야영지(시작 지도의 첫 구역) 안인가.
+func in_camp() -> bool:
+	return map.id == data.str_of("world.start_map") and not map.zones.is_empty() \
+		and zone_id == str(map.zones[0].get("id", ""))
+
+
+## 귀환 키를 눌렀을 때: 모으기 시작(돌려주는 것: 시작했나). 못 쓰면 이유를 소식으로.
+func start_recall() -> bool:
+	if recall_t >= 0.0 or player.act == Player.Act.DOWN:
+		return false
+	if in_camp():
+		events.push(&"recall_denied", {"why": "이미 야영지입니다"})
+		return false
+	if recall_cd > 0.0:
+		events.push(&"recall_denied", {"why": "아직 귀환할 수 없습니다"})
+		return false
+	recall_t = 0.0
+	_recall_hp = player.hp
+	player.stop()
+	player.attack_target = -1
+	events.push(&"recall_started", {"time": data.num("recall.time")})
+	return true
+
+
+func recall_time() -> float:
+	return data.num("recall.time")
+
+
+func _tick_recall(cmd: PlayerCmd) -> void:
+	recall_cd = maxf(recall_cd - dt, 0.0)
+	if cmd.pressed(&"recall") and recall_t < 0.0:
+		start_recall()
+		return
+	if recall_t < 0.0:
+		return
+	# 움직이거나 다른 행동을 하거나 맞으면 끊긴다(디아블로4·POE 귀환과 같은 규칙)
+	var acted := cmd.move_pressed or cmd.attack_pressed or not cmd.presses.is_empty()
+	if acted or player.hp < _recall_hp - 0.01 or player.act == Player.Act.DOWN:
+		recall_t = -1.0
+		recall_cd = 0.5
+		events.push(&"recall_cancelled", {})
+		return
+	_recall_hp = player.hp
+	recall_t += dt
+	if recall_t >= recall_time():
+		recall_t = -1.0
+		recall_cd = data.num("recall.cd")
+		_do_recall()
+
+
+func _do_recall() -> void:
+	var from_map := map.id
+	var from_pos := player.pos
+	var z := map.zone_at(from_pos)
+	var place_name := str(z.get("name", map.name))
+	_stash_map()
+	var camp_map := data.str_of("world.start_map")
+	var cm := data.map(camp_map)
+	var off: Array = data.section("recall").get("portal_off", [3.0, 2.0])
+	portal = {"map": from_map, "pos": from_pos, "name": place_name, "map_name": map.name,
+		"at": cm.spawn + Vector2(float(off[0]), float(off[1]))}
+	load_map(camp_map)
+	var near := nav.nearest_walkable(portal["at"], 4.0)
+	if near != Vector2.INF:
+		portal["at"] = near
+	events.push(&"recall_done", {"from": from_map, "name": place_name, "portal": portal["at"]})
+
+
+## 야영지의 돌아가는 문에 들어가면 떠난 자리로(그 지도 상태 그대로). 문은 쓰면 닫힌다.
+func _check_portal() -> void:
+	if portal.is_empty() or map.id != data.str_of("world.start_map") or _exit_cool > 0.0:
+		return
+	var at: Vector2 = portal["at"]
+	var r := data.num("recall.portal_r")
+	if player.pos.distance_squared_to(at) > r * r:
+		return
+	var to_map := str(portal["map"])
+	var to_pos: Vector2 = portal["pos"]
+	var nm := str(portal["name"])
+	portal = {}
+	events.push(&"portal_used", {"to": to_map, "name": nm})
+	_pending_map = to_map
+	_pending_arrive = to_pos
+	_pending_restore = true
+
+
+var _pending_restore := false
+
+
+## 지금 지도의 적·무리 상태를 접어 둔다(귀환으로 떠날 때).
+func _stash_map() -> void:
+	_stash[map.id] = {"enemies": enemies.duplicate(), "by_id": _by_id.duplicate(), "packs": _packs.duplicate(),
+		"specs": _pack_specs.duplicate(), "down_t": _pack_down_t.duplicate(), "pzone": _pack_zone.duplicate()}
 
 
 ## 지도 바꾸기(던전 입구 등). 플레이어는 새 지도의 시작점으로.
@@ -132,7 +238,13 @@ func load_map(map_id: String, arrive := Vector2.INF) -> void:
 	_pending.clear()
 	waves.clear()
 	_blade_hit.clear()
-	_spawn_enemies()
+	recall_t = -1.0
+	if _pending_restore and _stash.has(map.id):
+		_restore_map(_stash[map.id])
+	else:
+		_spawn_enemies()
+	_pending_restore = false
+	_stash.erase(map.id)
 	_exit_cool = 1.0
 	zone_id = ""
 	events.push(&"map_loaded", {"id": map.id, "name": map.name, "depth": map.depth, "about": map.about})
@@ -357,6 +469,24 @@ func _spawn_enemies() -> void:
 		_pack_zone[pi] = zid
 		_spawn_pack(pi, packs[pi])
 	events.push(&"enemies_spawned", {"count": enemies.size(), "packs": packs.size()})
+
+
+## 귀환 문으로 돌아왔을 때: 접어 둔 적·무리를 그대로 되돌린다(쫓던 적은 제자리로).
+func _restore_map(st: Dictionary) -> void:
+	enemies.clear()
+	for e: Enemy in st["enemies"]:
+		if e.alive and e.state != Enemy.State.DEAD:
+			enemies.append(e)   # 쓰러진 적은 되돌리지 않는다(무리 기록엔 남아 다시 생김 규칙이 그대로 돈다)
+	_by_id = st["by_id"]
+	_packs = st["packs"]
+	_pack_specs = st["specs"]
+	_pack_down_t = st["down_t"]
+	_pack_zone = st["pzone"]
+	_camp_t = -1.0
+	for e in enemies:
+		if e.alive and e.state != Enemy.State.DEAD:
+			e.go_home()
+	events.push(&"enemies_spawned", {"count": enemies.size(), "packs": _packs.size(), "restored": true})
 
 
 ## 무리 하나를 처음 배치대로 놓는다(처음 생김·다시 생김 같은 길).

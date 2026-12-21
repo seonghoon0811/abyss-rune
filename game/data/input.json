@@ -29,6 +29,9 @@
     "flask": [
       "key:1"
     ],
+    "recall": [
+      "key:T"
+    ],
     "stand": [
       "key:Shift"
     ],

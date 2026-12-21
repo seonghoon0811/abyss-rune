@@ -100,6 +100,12 @@ const BALANCE: Dictionary = {
 			"knock": "num:>=0", "desc": "str"},
 	},
 	"enemies": "dict:dict",
+	"recall": {
+		"time": "num:0..20",
+		"cd": "num:0..120",
+		"portal_r": "num:0.3..5",
+		"portal_off": "vec2",
+	},
 	"spawn": {
 		"min_gap": "num:1..200",
 		"safe_r": "num:0..100",
