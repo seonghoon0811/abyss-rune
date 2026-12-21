@@ -319,7 +319,8 @@ func _on_hit(e: Dictionary) -> void:
 	fx.spark(at - Vector3(dir.x, 0, dir.y) * 0.25, dir, big)
 	# g1.3.130 타격 묶음(VfxKit): 네 갈래 번쩍 + 속도 방향 불티 줄 + 그 자리를 밝히는 빛 — 직업 빛 색으로
 	vfx.impact(at - Vector3(dir.x, 0, dir.y) * 0.2, Vector3(dir.x, 0, dir.y), _hit_color(e), big)
-	fx.number(at + Vector3(0, h * 0.7 + 0.4, 0), float(e["dmg"]), crit, false, auto)
+	# g1.3.168(지적 13): 머리 위 이름·체력 막대·대사와 겹치지 않게 몸 가운데 높이에서 옆으로 튄다
+	fx.number(at + Vector3(0, h * 0.5 + 0.2, 0), float(e["dmg"]), crit, false, auto)
 	if auto:
 		return   # 자동 스킬은 주인공 손을 멈추지 않는다(손맛 멈춤은 내 손으로 벤 것만)
 	if world.player.class_id != "berserker":

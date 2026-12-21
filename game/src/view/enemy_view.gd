@@ -342,7 +342,7 @@ func _update_bar(cam_basis: Basis, delta: float) -> void:
 	var e := enemy
 	if _bark != null and _bark.visible:
 		_bark_t -= delta
-		_bark.position = Vector3(0, e.height * scale_k + 1.02, 0)
+		_bark.position = Vector3(0, e.height * scale_k + 1.2, 0)   # g1.3.168: 이름과 한 줄 띄움(지적 13)
 		_bark.modulate.a = clampf(_bark_t / 0.6, 0.0, 1.0) * minf(1.0, (3.4 - _bark_t) / 0.2 + 0.2)
 		if _bark_t <= 0.0:
 			_bark.visible = false

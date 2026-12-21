@@ -136,6 +136,7 @@ const BALANCE: Dictionary = {
 		"kits": "dict:list:str",
 		"kits_by_map": "dict:list:str",   # 지도마다 그 보스만의 기술(g1.3.129)
 		"named_kit": "list:str",
+		"named_kits": "dict:list:str",   # 몸마다 네임드 기술(g1.3.168)
 		"tempo_by_kind": "dict:num:0.3..3",
 		"moves": "dict:dict",
 	},
