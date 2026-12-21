@@ -77,6 +77,28 @@ HERO_TARGETS = HUMAN_BASE + [   # 주인공 광전사(g1.3.88, 시안 full_warri
 ]
 
 
+# g1.3.129 사람 뼈대 적 새 몸(mh_foes.py): 묘역의 문지기(늙은 거인)·갱도의 감독관 모르크(살찐 거구)
+OLD_BASE = [("macrodetails/african-male-old.target", 1 / 3), ("macrodetails/asian-male-old.target", 1 / 3),
+            ("macrodetails/caucasian-male-old.target", 1 / 3)]
+GATE_TARGETS = OLD_BASE + [   # 늙고 거대한 몸: 근육·살 최대, 두꺼운 몸통·목
+    ("macrodetails/universal-male-old-maxmuscle-maxweight.target", 1.0),
+    ("torso/torso-scale-depth-incr.target", 0.45),
+    ("neck/neck-scale-horiz-incr.target", 0.6),
+    ("armslegs/r-upperarm-scale-horiz-incr.target", 0.4),
+    ("armslegs/l-upperarm-scale-horiz-incr.target", 0.4),
+]
+MORC_TARGETS = HUMAN_BASE + [   # 살찐 거구 감독: 근육·살 최대 + 불룩한 배 + 굵은 목, 찌푸린 얼굴
+    ("macrodetails/universal-male-young-maxmuscle-maxweight.target", 1.0),
+    ("stomach/stomach-pregnant-incr.target", 0.4),
+    ("torso/torso-scale-depth-incr.target", 0.3),
+    ("neck/neck-scale-horiz-incr.target", 0.7),
+    ("head/head-age-incr.target", 0.5),
+    ("expression/units/caucasian/eyebrows-left-down.target", 0.7),
+    ("expression/units/caucasian/eyebrows-right-down.target", 0.7),
+    ("expression/units/caucasian/mouth-open.target", 0.35),
+]
+
+
 def load_obj(path: str):
     V, VT, faces = [], [], []
     g = None
@@ -143,7 +165,7 @@ def fitted_body(root: str, top: float = 1.81, targets: list | None = None):
 def fetch(root: str) -> None:
     """필요한 파일만 내려받기(기본 몸 1.7MB + 목표 열몇 개) → root/3dobjs·root/targets."""
     files = ["3dobjs/base.obj"] + sorted({"targets/" + rel for rel, _w in TARGETS + RAIDER_TARGETS + CAMP_M_TARGETS + CAMP_F_TARGETS
-                                           + ELDER_F_TARGETS + HERO_TARGETS})
+                                           + ELDER_F_TARGETS + HERO_TARGETS + GATE_TARGETS + MORC_TARGETS})
     for rel in files:
         path = os.path.join(root, rel)
         if os.path.exists(path):

@@ -24,6 +24,8 @@ var _time := 0.0
 var fx: CombatFx
 var skill_fx: SkillFx                  ## 스킬·자동 스킬 이펙트(g1.3.53)
 var _enemy_views: Dictionary = {}      ## 적 id → EnemyView
+var enemy_shots: EnemyShots            ## 적 투사체 그림(g1.3.129)
+var _shot_looks: Dictionary = {}       ## 적 종류 → 투사체 모양(bolt·orb·ray)
 var _pending_barks: Dictionary = {}    ## 적 id → 그림이 생기기 전에 온 대사 소식(g1.3.71)
 var hovered_id := -1                   ## 커서 아래 적(main이 명령에 넣는다)
 var camera: Camera3D                   ## 체력 막대 방향·적 집기에 쓴다(main이 넘김)
@@ -46,6 +48,12 @@ func setup(w: World) -> void:
 	skill_fx = SkillFx.new()
 	add_child(skill_fx)
 	skill_fx.setup(world, player_view, fx)
+	enemy_shots = EnemyShots.new()   # g1.3.129 적 투사체(원거리 역할)
+	add_child(enemy_shots)
+	for k: String in world.data.section("enemies"):
+		var c: Variant = world.data.section("enemies")[k]
+		if c is Dictionary and (c as Dictionary).has("shot"):
+			_shot_looks[k] = str(((c as Dictionary)["shot"] as Dictionary).get("look", "bolt"))
 	_build_target_marker()
 	_build_vignette()
 	apply_graphics()
@@ -147,6 +155,7 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"map_loaded":
 				_rebuild_map()
 				_clear_enemy_views()
+				enemy_shots.clear_all()
 				skill_fx.clear_all()
 			&"recall_done", &"portal_used":
 				_on_recall_arrive()
@@ -180,6 +189,17 @@ func on_events(list: Array[Dictionary]) -> void:
 				fx.number(at + Vector3(0, 2.1, 0), float(e["dmg"]), false, true)
 				fx.spark(at + Vector3(0, 1.2, 0), (Vector2(at.x, at.z) - from).normalized(), false)
 				_shake_req = maxf(_shake_req, 0.22)
+			&"enemy_blast":
+				# 자폭(g1.3.129): 붉은 충격 고리 + 불꽃 — 적 공격 색(아트 규칙 2장)
+				var bp: Vector2 = e["pos"]
+				var at := Vector3(bp.x, 0.08, bp.y)
+				fx.shock(at, float(e["r"]) * 1.1, 0.45, Color(0.85, 0.2, 0.3))
+				fx.spark(at + Vector3(0, 0.8, 0), Vector2.RIGHT, true)
+				_shake_req = maxf(_shake_req, 0.14)
+			&"shot_end":
+				if str(e["why"]) != "fade":
+					var sp: Vector2 = e["pos"]
+					fx.spark(Vector3(sp.x, 1.15, sp.y), Vector2.RIGHT, false)
 			&"player_down":
 				_shake_req = maxf(_shake_req, 0.4)
 			&"player_revived":
@@ -266,6 +286,7 @@ func pick_enemy(screen_pos: Vector2) -> int:
 func render(alpha: float) -> void:
 	player_view.render(alpha)
 	_render_enemies(alpha)
+	enemy_shots.render(world, alpha, _shot_looks)
 	skill_fx.render(alpha)
 	if map_view != null and not map_view.npcs.is_empty():
 		map_view.tick_npcs(player_view.position)

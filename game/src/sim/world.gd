@@ -27,6 +27,7 @@ const REVIVE_TIME := 3.0             ## 쓰러진 뒤 귀환 지점에서 일어
 const NAMED_NAMES := ["굶주린 순례자 엘다", "탑의 서기 이온", "갱도의 마지막 광부"]
 ## 집단별 네임드 이름(g1.3.61, 세계관 v0.7 · 심연-지층-크리처 3장): 룬을 악용하는 인간 조직 · 광산 · 룬 공방 · 작은 심연
 const NAMED_BY_FACTION := {
+	"beasts": ["잿빛 갈기", "밤을 우는 것", "들판 끝의 굶주림"],   # g1.3.129 밤짐승 우두머리(전엔 광부 이름이 붙었다)
 	"raiders": ["사슬 감독 브렌", "룬 낙인꾼 오르사", "약탈단 두목 가르크"],
 	"miners": ["갱도의 마지막 광부", "곡괭이를 놓지 못한 톨", "무너진 갱의 감독관"],
 	"vault": ["공방의 파수병 제7호", "꺼지지 않는 서기 이온", "룬 도관 관리인"],
@@ -78,6 +79,10 @@ var portal: Dictionary = {}          ## {map, pos, name, at(야영지 문 자리
 var _stash: Dictionary = {}          ## 지도 id → 떠날 때의 적·무리 상태
 var _recall_hp: float = 0.0
 var visited: Dictionary = {}         ## 가 본 지도 id → true(세계 지도가 밝힘)
+## 적 투사체(g1.3.129 원거리 역할 — 석궁 볼트·룬 사제의 빛 덩이·룬 핵 드론의 빛살):
+## {id, kind(쏜 적 종류), pos, prev, vel, r, dmg, life} — 벽에 닿거나 시간이 다하면 사라지고, 주인공 몸에 닿으면 피해(대시 무적이면 지나감).
+var shots: Array[Dictionary] = []
+var _shot_id: int = 0
 
 
 func _init(game_data: GameData, seed_value: int, map_id: String = "") -> void:
@@ -107,6 +112,7 @@ func step(cmd: PlayerCmd) -> void:
 	_tick_pending()
 	_tick_auto()
 	_tick_enemies()
+	_tick_shots()
 	_check_down()
 	_check_lamps()
 	_check_records()
@@ -454,6 +460,7 @@ func add_enemy(kind: String, at: Vector2) -> Enemy:
 
 func _spawn_enemies() -> void:
 	enemies.clear()
+	shots.clear()
 	_by_id.clear()
 	_packs.clear()
 	_pack_specs.clear()
@@ -476,6 +483,7 @@ func _spawn_enemies() -> void:
 ## 귀환 문으로 돌아왔을 때: 접어 둔 적·무리를 그대로 되돌린다(쫓던 적은 제자리로).
 func _restore_map(st: Dictionary) -> void:
 	enemies.clear()
+	shots.clear()
 	for e: Enemy in st["enemies"]:
 		if e.alive and e.state != Enemy.State.DEAD:
 			enemies.append(e)   # 쓰러진 적은 되돌리지 않는다(무리 기록엔 남아 다시 생김 규칙이 그대로 돈다)
@@ -956,8 +964,14 @@ func _block_player(e: Enemy) -> void:
 		e.separate(player, 1.0)
 
 
-## 몹 타격 순간: 닿는 거리·부채꼴 안이면 피해(대시 무적이면 피함).
+## 몹 타격 순간: 닿는 거리·부채꼴 안이면 피해(대시 무적이면 피함). 원거리는 투사체를 띄우고, 자폭은 둘레를 치고 부서진다(g1.3.129).
 func _resolve_enemy_strike(e: Enemy) -> void:
+	if not e.shot.is_empty():
+		_fire_shot(e)
+		return
+	if e.blast_r > 0.0:
+		_blast(e)
+		return
 	var d := player.pos - e.pos
 	var gap := d.length() - e.radius - player.radius
 	var ok := gap <= e.reach + 0.25 and absf(angle_difference(e.attack_dir.angle(), d.angle())) <= deg_to_rad(e.arc) * 0.5 + 0.2
@@ -967,6 +981,59 @@ func _resolve_enemy_strike(e: Enemy) -> void:
 		events.push(&"player_hurt", {"dmg": e.dmg, "from": e.pos, "hp": player.hp})
 		if player.act == Player.Act.DOWN:
 			events.push(&"player_down", {})
+
+
+func _fire_shot(e: Enemy) -> void:
+	var sh := e.shot
+	var dir := e.attack_dir.normalized()
+	_shot_id += 1
+	var at := e.pos + dir * (e.radius + 0.35)
+	var spd := float(sh.get("speed", 14.0))
+	shots.append({"id": _shot_id, "kind": e.kind, "pos": at, "prev": at, "vel": dir * spd, "r": float(sh.get("r", 0.25)),
+		"dmg": e.dmg, "life": float(sh.get("life", 1.6)), "fly": e.fly})
+	events.push(&"enemy_strike", {"id": e.id, "landed": false})
+	events.push(&"shot_fired", {"id": _shot_id, "from": e.id, "kind": e.kind, "pos": at, "dir": dir})
+
+
+func _tick_shots() -> void:
+	for i in range(shots.size() - 1, -1, -1):
+		var s: Dictionary = shots[i]
+		var p: Vector2 = s["pos"]
+		s["prev"] = p
+		var nxt: Vector2 = p + (s["vel"] as Vector2) * dt
+		s["life"] = float(s["life"]) - dt
+		var end := ""
+		# 몸에 닿음: 이번 칸에 지나간 선분과 주인공 원(대시 무적이면 그대로 지나감)
+		var r := float(s["r"]) + player.radius
+		if player.act != Player.Act.DOWN and Geometry2D.get_closest_point_to_segment(player.pos, p, nxt).distance_to(player.pos) <= r:
+			if player.take_hit(float(s["dmg"])):
+				events.push(&"player_hurt", {"dmg": float(s["dmg"]), "from": p, "hp": player.hp})
+				if player.act == Player.Act.DOWN:
+					events.push(&"player_down", {})
+				end = "hit"
+		if end == "" and not nav.walkable(nxt):
+			end = "wall"
+		if end == "" and float(s["life"]) <= 0.0:
+			end = "fade"
+		s["pos"] = nxt
+		if end != "":
+			events.push(&"shot_end", {"id": int(s["id"]), "pos": nxt, "why": end, "kind": str(s["kind"])})
+			shots.remove_at(i)
+
+
+## 자폭: 둘레 blast_r 안이면 피해(대시 무적이면 피함) → 스스로 부서짐(처치로 친다 — 경험치·거점 해방 그대로).
+func _blast(e: Enemy) -> void:
+	var landed := false
+	if e.pos.distance_to(player.pos) <= e.blast_r + player.radius:
+		landed = player.take_hit(e.dmg)
+	events.push(&"enemy_strike", {"id": e.id, "landed": landed})
+	events.push(&"enemy_blast", {"id": e.id, "pos": e.pos, "r": e.blast_r, "kind": e.kind})
+	if landed:
+		events.push(&"player_hurt", {"dmg": e.dmg, "from": e.pos, "hp": player.hp})
+		if player.act == Player.Act.DOWN:
+			events.push(&"player_down", {})
+	e.blow_up()
+	_on_kill(e, Vector2.ZERO)
 
 
 ## 쓰러지면 REVIVE_TIME 뒤 가장 가까운 귀환 지점에서 일어나고, 몹은 제자리로 돌아간다.

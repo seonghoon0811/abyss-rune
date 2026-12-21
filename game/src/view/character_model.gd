@@ -25,6 +25,23 @@ const BEAST_ANIMS := {
 }
 static var _beast_lib: AnimationLibrary
 static var _beast_mat: StandardMaterial3D
+## 여우 뼈대 몸 변형(g1.3.129, 6단계 월드 v1 세력표 · 몬스터 종류 전수표 v1): 같은 뼈대라 밤짐승 동작 묶음을 같이 쓴다.
+## 몸 모양·덧붙인 것(쇠 목줄·뼈판 갈기·결정 비늘)은 tools/assets/beast_variants.py가 여우 몸을 고쳐 굽는다.
+const BEAST_DIR := "res://assets/characters/beast/"
+const BEAST_VARIANTS := ["hound", "chain_hound", "beast_alpha", "crystal_predator"]
+## 새 몸 틀(g1.3.129): 몸·뼈대·동작이 glb 하나에 든 몸 — ⑥ 고대 기계(파수병·룬 핵 드론·공명 기계·파수 거상),
+## ⑦ 결정·그림자 덩어리(공명체·균열의 어미). tools/assets/creature_kit.py가 Blender로 짓고 동작까지 굽는다.
+## 동작 이름은 감염자와 같은 이름(z_idle·z_walk·z_run·hit_chest·death_a·death_b) + 몸마다 공격(atk_*)·기술(skill_*).
+const RIG_DIR := "res://assets/characters/creatures/"
+const RIG_BODIES := ["drone", "resonator", "resonant", "rift_mother"]   # tools/assets/creature_kit.py
+## 시체 까마귀(g1.3.129, 비행): 야영지 까마귀와 같은 Mesh2Motion 새 뼈대·동작 — 날갯짓 하나로 날고, 덮칠 때 내려앉기 동작
+const CROW_ANIMS := {
+	"z_idle": "anim_crow_flap.glb", "z_walk": "anim_crow_flap.glb", "z_run": "anim_crow_flap.glb",
+	"crow_dive": "anim_crow_land.glb", "hit_chest": "anim_crow_hop.glb", "death_a": "anim_crow_takeoff.glb",
+	"death_b": "anim_crow_takeoff.glb",
+}
+static var _crow_lib: AnimationLibrary
+static var _crow_mat: StandardMaterial3D
 ## 야영지 사람들(g1.3.3 → g1.3.40 9종): 농부·사냥꾼 옷 조각을 섞어 입고 머리카락·수염·두건·옷 색이 저마다 다름
 ## (tools/assets/sources.py NPCS). 동작은 주인공 묶음(앉기·말하기·망치질 …)
 const CAMP_M: PackedScene = preload("res://assets/characters/camp_m.glb")
@@ -53,6 +70,14 @@ const NPC_BODIES := {
 	# 사람 적(g1.3.66): MakeHuman 실사 몸 + 거친 웃옷·가죽 자락·장화 — 약탈자는 두건·어깨 천, 노예상은 맨머리
 	"raider_mh": preload("res://assets/characters/raider_mh.glb"),
 	"slaver_mh": preload("res://assets/characters/slaver_mh.glb"),
+	# 사람 뼈대 적 새 몸(g1.3.129, tools/assets/mh_foes.py): 묘역의 문지기·갱도의 감독관 모르크(보스) · 룬 사제 망자 · 석궁수
+	"foe_gatekeeper": preload("res://assets/characters/foe_gatekeeper.glb"),
+	"foe_morc": preload("res://assets/characters/foe_morc.glb"),
+	"foe_priest": preload("res://assets/characters/foe_priest.glb"),
+	"foe_xbow": preload("res://assets/characters/foe_xbow.glb"),
+	# 고대 룬 기계(살 없는 몸, tools/assets/machine_foes.py): 파수병·파수 거상 — 사람 동작 그대로
+	"foe_sentinel": preload("res://assets/characters/foe_sentinel.glb"),
+	"foe_colossus": preload("res://assets/characters/foe_colossus.glb"),
 }
 const GREATSWORD: PackedScene = preload("res://assets/weapons/greatsword.glb")
 const RIM_SHADER: Shader = preload("res://src/view/shaders/rim.gdshader")
@@ -139,10 +164,31 @@ func setup(with_sword: bool, body := "hero") -> void:
 		_model.add_child(anim)
 		anim.add_animation_library("", _hero_library())
 		skeleton = _model.find_child("Skeleton3D", true, false)
-		if body == "ghoul":
-			_ghoul_glow()
-	elif body == "beast":
-		_model = BEAST.instantiate()
+		if body == "ghoul" or body.begins_with("foe_"):
+			_ghoul_glow(FOE_RAGS_TINT.get(body, Color.WHITE))
+	elif RIG_BODIES.has(body):
+		# 동작이 몸 glb 안에 있다(AnimationPlayer를 그대로 씀)
+		_model = (load(RIG_DIR + body + ".glb") as PackedScene).instantiate()
+		_model.rotation.y = PI * 0.5
+		add_child(_model)
+		anim = _model.find_child("AnimationPlayer", true, false)
+		skeleton = _model.find_child("Skeleton3D", true, false)
+		for n: String in LOOPS:
+			if anim.has_animation(n):
+				anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
+		_tune_creature_mats()
+		_ghoul_glow()   # 고대 석재·합금·금빛 핵 재질(foe_*)
+	elif body == "crow":
+		_model = (load("res://assets/characters/animals/crow.glb") as PackedScene).instantiate()
+		_model.rotation.y = PI * 0.5
+		add_child(_model)
+		anim = AnimationPlayer.new()
+		_model.add_child(anim)
+		anim.add_animation_library("", _crow_library())
+		skeleton = _model.find_child("Skeleton3D", true, false)
+		_crow_look()
+	elif body == "beast" or BEAST_VARIANTS.has(body):
+		_model = (BEAST if body == "beast" else load(BEAST_DIR + body + ".glb") as PackedScene).instantiate()
 		_model.rotation.y = PI * 0.5   # 여우 뼈대는 +Z가 앞 → 게임 앞(+X)으로
 		add_child(_model)
 		anim = AnimationPlayer.new()
@@ -176,7 +222,7 @@ func setup(with_sword: bool, body := "hero") -> void:
 	# g1.3.56: 몸은 '몸 층'(2번)에만 — 바닥 자국(Decal)이 어깨·머리 윗면에 묻어 하얗게 보였다(도약 내려찍기 시범 캡처)
 	for c: Node in find_children("*", "VisualInstance3D", true, false):
 		(c as VisualInstance3D).layers = ACTOR_LAYER
-	play("gs_idle" if with_sword else ("z_idle" if body == "ghoul" or body == "beast" else "idle"), 0.0)
+	play("gs_idle" if with_sword else ("z_idle" if body == "ghoul" or anim.has_animation("z_idle") else "idle"), 0.0)
 
 
 static func _beast_library() -> AnimationLibrary:
@@ -193,22 +239,167 @@ static func _beast_library() -> AnimationLibrary:
 	return _beast_lib
 
 
+static func _crow_library() -> AnimationLibrary:
+	if _crow_lib == null:
+		_crow_lib = AnimationLibrary.new()
+		for n: String in CROW_ANIMS:
+			var inst := (load("res://assets/characters/animals/" + CROW_ANIMS[n]) as PackedScene).instantiate()
+			var ap: AnimationPlayer = inst.find_child("AnimationPlayer", true, false)
+			if ap != null and not ap.get_animation_list().is_empty():
+				var a := ap.get_animation(ap.get_animation_list()[0]).duplicate() as Animation
+				a.loop_mode = Animation.LOOP_LINEAR if n in ["z_idle", "z_walk", "z_run"] else Animation.LOOP_NONE
+				_crow_lib.add_animation(n, a)
+			inst.free()
+	return _crow_lib
+
+
+## 시체 까마귀 깃털: 야영지 까마귀와 같은 검은 청회색 질감(camp_animal.gd와 같은 파일) + 잿불 눈 둘.
+func _crow_look() -> void:
+	if _crow_mat == null:
+		_crow_mat = StandardMaterial3D.new()
+		_crow_mat.albedo_texture = load("res://assets/characters/animals/crow_feather.png")
+		_crow_mat.roughness = 0.9
+		_crow_mat.metallic_specular = 0.35
+	for c: Node in _model.find_children("*", "MeshInstance3D", true, false):
+		var mi := c as MeshInstance3D
+		for i in mi.mesh.get_surface_count():
+			mi.set_surface_override_material(i, _crow_mat)
+	var head := skeleton.find_bone("head")
+	if head < 0:
+		return
+	if _eye_mesh == null:
+		_make_eye_mesh()
+	var hr := skeleton.get_bone_global_rest(head)
+	var att := BoneAttachment3D.new()
+	att.bone_name = skeleton.get_bone_name(head)
+	skeleton.add_child(att)
+	for sgn: float in [-1.0, 1.0]:
+		var e := MeshInstance3D.new()
+		e.mesh = _eye_mesh
+		e.scale = Vector3.ONE * 0.6
+		e.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		e.position = hr.affine_inverse() * (hr.origin + Vector3(0.07 * sgn, 0.06, -0.1))
+		att.add_child(e)
+
+
+## 새 몸 틀 재질(g1.3.129): glb 안 재질 이름으로 게임 재질을 끼운다 — 결정은 몸에 박힌 룬 결정 셰이더(빛 룬 호박·뒤틀린 자주·
+## 흰 결정), 빛 재질(이름이 glow_로 시작)은 빛 세기를 맞춘다. 같은 재질은 모든 같은 몸이 나눠 씀.
+func _tune_creature_mats() -> void:
+	for c: Node in _model.find_children("*", "MeshInstance3D", true, false):
+		var mi := c as MeshInstance3D
+		for i in mi.mesh.get_surface_count():
+			var m := mi.mesh.surface_get_material(i)
+			if m == null:
+				continue
+			var nm := m.resource_name
+			if nm.begins_with("crystal_twist"):
+				mi.set_surface_override_material(i, crystal_material(true, 0.9))
+			elif nm.begins_with("crystal_light"):
+				mi.set_surface_override_material(i, crystal_material(false, 0.5))
+			elif nm.begins_with("crystal_pale"):
+				mi.set_surface_override_material(i, pale_crystal_material())
+			elif nm.begins_with("fox_material") or nm.begins_with("beast_fur"):
+				if _beast_mat == null:
+					_beast_look_mat()
+				mi.set_surface_override_material(i, _beast_mat)
+			elif nm.begins_with("fur_"):
+				mi.set_surface_override_material(i, _variant_fur(nm))
+			elif PART_MATS.has(nm):
+				mi.set_surface_override_material(i, _part_mat(nm))
+			elif nm == "glow_twist":   # 균열 몸 안쪽 빛·알주머니(탁한 자주 — 균열의 어미 고유 색)
+				mi.set_surface_override_material(i, _twist_glow_mat())
+
+
+## 짐승 변형 털 색(짐승 털 질감에 곱함, g1.3.129): 들개 = 잿빛 황토 · 사냥개 = 검은 갈색 · 우두머리 = 거의 검정 · 포식자 = 검푸른 잿빛
+const BEAST_FUR_TINT := {"fur_hound": Color(1.12, 1.02, 0.86), "fur_chain_hound": Color(0.72, 0.6, 0.5),
+	"fur_beast_alpha": Color(0.36, 0.36, 0.38), "fur_crystal_predator": Color(0.42, 0.46, 0.55)}
+static var _fur_mats: Dictionary = {}
+
+
+static func _variant_fur(nm: String) -> StandardMaterial3D:
+	if not _fur_mats.has(nm):
+		if _beast_mat == null:
+			_beast_look_mat()
+		var m := _beast_mat.duplicate() as StandardMaterial3D
+		m.resource_name = nm
+		m.albedo_color = BEAST_FUR_TINT.get(nm, Color.WHITE)
+		_fur_mats[nm] = m
+	return _fur_mats[nm]
+
+
+## 새 몸에 덧붙인 것 재질(쇠·가죽·뼈·고대 석재·흰빛 합금): [색, 거칠기, 쇠 느낌]
+const PART_MATS := {
+	"beast_iron": [Color(0.2, 0.19, 0.18), 0.55, 0.85], "beast_leather": [Color(0.24, 0.16, 0.11), 0.8, 0.0],
+	"beast_bone": [Color(0.44, 0.41, 0.35), 0.75, 0.0],
+	"rift_flesh": [Color(0.17, 0.11, 0.16), 0.55, 0.0],   # 균열 살(검자주, 젖은 윤)
+}
+static var _part_mats: Dictionary = {}
+
+
+static func _part_mat(nm: String) -> StandardMaterial3D:
+	if not _part_mats.has(nm):
+		var spec: Array = PART_MATS[nm]
+		var m := StandardMaterial3D.new()
+		m.resource_name = nm
+		m.albedo_color = spec[0]
+		m.roughness = spec[1]
+		m.metallic = spec[2]
+		_part_mats[nm] = m
+	return _part_mats[nm]
+
+
+static var _twist_glow: StandardMaterial3D
+
+
+static func _twist_glow_mat() -> StandardMaterial3D:
+	if _twist_glow == null:
+		_twist_glow = StandardMaterial3D.new()
+		_twist_glow.resource_name = "glow_twist"
+		_twist_glow.albedo_color = Color(0.45, 0.22, 0.4)
+		_twist_glow.emission_enabled = true
+		_twist_glow.emission = Color(0.72, 0.36, 0.66)
+		_twist_glow.emission_energy_multiplier = 1.6
+		_twist_glow.roughness = 0.35
+	return _twist_glow
+
+
+static var _pale_mat: ShaderMaterial
+## 흰 청빛 결정(결정 포식자 — 보스끼리 같은 색 금지, 아트 규칙 3-4): 몸에 박힌 결정 셰이더를 흰 청빛으로.
+static func pale_crystal_material() -> ShaderMaterial:
+	if _pale_mat == null:
+		_pale_mat = ShaderMaterial.new()
+		_pale_mat.shader = CRYSTAL_SHADER
+		_pale_mat.set_shader_parameter(&"noise_tex", CRYSTAL_NOISE)
+		_pale_mat.set_shader_parameter(&"body", Color(0.05, 0.06, 0.08))
+		_pale_mat.set_shader_parameter(&"glow", Color(0.62, 0.8, 0.95))
+		_pale_mat.set_shader_parameter(&"energy", 1.5)
+	return _pale_mat
+
+
+static func _beast_look_mat() -> void:
+	_beast_mat = StandardMaterial3D.new()
+	_beast_mat.resource_name = "beast_fur"
+	_beast_mat.albedo_texture = BEAST_FUR
+	_beast_mat.roughness = 1.0
+	_beast_mat.metallic_specular = 0.25
+	_beast_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+
+
 ## 밤짐승 털(g1.3.27): 여우 색 질감 → 잿빛 털(빛을 받으면 따뜻하게, 아니면 잿빛 — 아트 규칙 0장). 모든 짐승이 같은 재질.
 func _beast_look() -> void:
 	if _beast_mat == null:
-		_beast_mat = StandardMaterial3D.new()
-		_beast_mat.resource_name = "beast_fur"
-		_beast_mat.albedo_texture = BEAST_FUR
-		_beast_mat.roughness = 1.0
-		_beast_mat.metallic_specular = 0.25
-		_beast_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		_beast_look_mat()
 	for c: Node in _model.find_children("*", "MeshInstance3D", true, false):
 		var mi := c as MeshInstance3D
 		if mi.name.begins_with("Icosphere"):
 			mi.visible = false
 			continue
 		for i in mi.mesh.get_surface_count():
-			mi.set_surface_override_material(i, _beast_mat)
+			# 변형 몸(g1.3.129)의 덧붙인 것(쇠·가죽·결정)은 제 재질 — 여우 털 재질만 잿빛 털로
+			var m := mi.mesh.surface_get_material(i)
+			if m == null or m.resource_name.begins_with("fox") or m.resource_name.begins_with("beast_fur"):
+				mi.set_surface_override_material(i, _beast_mat)
+	_tune_creature_mats()
 
 
 static func _hero_library() -> AnimationLibrary:
@@ -225,7 +416,13 @@ static func _hero_library() -> AnimationLibrary:
 
 ## 감염자 빛(룬 핏줄·눈·가슴 결정): 가져온 재질의 빛 세기를 맞춘다(가져온 재질은 모든 감염자가 같이 씀 → 한 번만).
 ## 빛 색은 호박빛 잿불(룬). 너무 세면 하얗게 날아가 결정 모양이 안 읽힌다(g1.3.0 동작 낱장에서 확인).
-func _ghoul_glow() -> void:
+## 사람 뼈대 적 몸마다 누더기 색(같은 감염자 천을 같이 쓰되 보스는 제 색으로): 문지기 = 녹회 수의
+const ANCIENT_STONE: Texture2D = preload("res://assets/textures/ancient_stone_diff.jpg")
+const ANCIENT_STONE_NOR: Texture2D = preload("res://assets/textures/ancient_stone_nor.jpg")
+const FOE_RAGS_TINT := {"foe_gatekeeper": Color(0.42, 0.47, 0.43)}
+
+
+func _ghoul_glow(rags_tint := Color.WHITE) -> void:
 	for c: Node in _model.find_children("*", "MeshInstance3D", true, false):
 		var mi := c as MeshInstance3D
 		for i in mi.mesh.get_surface_count():
@@ -240,6 +437,38 @@ func _ghoul_glow() -> void:
 				"ghoul_eyes":
 					m.emission = Color(1.0, 0.6, 0.3)
 					m.emission_energy_multiplier = 2.2
+				"foe_lamp":   # 모르크 투구의 깨진 갱도 등불
+					m.emission = Color(1.0, 0.62, 0.3)
+					m.emission_energy_multiplier = 3.0
+				"foe_stone":   # 고대 검은 석재(이음매 없이 매끈, 살짝 윤)
+					m.albedo_color = Color(0.2, 0.2, 0.22)
+					m.roughness = 0.42
+					if m.albedo_texture == null:   # 기계 몸(질감 없이 구움) — 고대 석재 결을 삼면 투영으로(윤은 낮게: 첫 판이 검은 플라스틱 같았다)
+						m.albedo_texture = ANCIENT_STONE
+						m.albedo_color = Color(0.3, 0.3, 0.32)
+						m.normal_enabled = true
+						m.normal_texture = ANCIENT_STONE_NOR
+						m.normal_scale = 0.35
+						m.roughness = 0.5
+						m.uv1_triplanar = true
+						m.uv1_scale = Vector3.ONE * 0.9
+				"foe_alloy":   # 흰빛 합금
+					m.albedo_texture = null
+					m.albedo_color = Color(0.86, 0.85, 0.8)
+					m.metallic = 0.85
+					m.roughness = 0.28
+				"foe_glow_gold":   # 고대 기계 금빛 회로·룬 핵(공방 = 금빛 회로, 아트 규칙 0-4)
+					m.albedo_color = Color(0.9, 0.78, 0.5)
+					m.emission_enabled = true
+					m.emission = Color(1.0, 0.8, 0.45)
+					m.emission_energy_multiplier = 1.1
+				"foe_glow_gk":   # 문지기 룬 홈 — 녹회빛으로 희미하게 숨 쉼(보스 고유 색)
+					m.albedo_color = Color(0.5, 0.62, 0.54)
+					m.emission_enabled = true
+					m.emission = Color(0.42, 0.66, 0.5)
+					m.emission_energy_multiplier = 1.1
+				"ghoul_rags":
+					m.albedo_color = rags_tint
 				"ghoul_skin", "ghoul_face":
 					m.emission = Color(1.0, 0.55, 0.25)
 					m.emission_energy_multiplier = 1.1
@@ -337,20 +566,18 @@ func add_beast_shards(twisted := false) -> void:
 static var _eye_mesh: SphereMesh
 
 
-func _beast_eyes(head: int) -> void:
+## 제 결정을 가진 변형 몸(결정 포식자 등, g1.3.129)은 등 가시 없이 눈만.
+## col·size: 보스는 제 눈빛(결정 포식자 = 흰 청빛)·작은 눈(몸이 크면 눈도 같이 커져 장난감처럼 보였다).
+func add_beast_eyes(col := Color(0, 0, 0, 0), size := 1.0) -> void:
+	_beast_eyes(skeleton.find_bone("head"), col, size)
+
+
+func _beast_eyes(head: int, col := Color(0, 0, 0, 0), size := 1.0) -> void:
 	var hips := skeleton.find_bone("hips")
 	if head < 0 or hips < 0:
 		return
 	if _eye_mesh == null:
-		_eye_mesh = SphereMesh.new()
-		_eye_mesh.radius = 0.05
-		_eye_mesh.height = 0.07
-		_eye_mesh.radial_segments = 6
-		_eye_mesh.rings = 3
-		var m := StandardMaterial3D.new()
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.albedo_color = Color(1.0, 0.62, 0.26)
-		_eye_mesh.material = m
+		_make_eye_mesh()
 	var hr := skeleton.get_bone_global_rest(head)
 	var span := hr.origin - skeleton.get_bone_global_rest(hips).origin
 	var body := span.length()
@@ -365,7 +592,25 @@ func _beast_eyes(head: int) -> void:
 		e.mesh = _eye_mesh
 		e.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		e.position = to_bone * (hr.origin + fwd * body * 0.2 + Vector3.UP * body * 0.035 + side * body * 0.055 * sgn)
+		e.scale = Vector3.ONE * size
+		if col.a > 0.0:
+			var m := StandardMaterial3D.new()
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			m.albedo_color = col
+			e.material_override = m
 		att.add_child(e)
+
+
+static func _make_eye_mesh() -> void:
+	_eye_mesh = SphereMesh.new()
+	_eye_mesh.radius = 0.05
+	_eye_mesh.height = 0.07
+	_eye_mesh.radial_segments = 6
+	_eye_mesh.rings = 3
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = Color(1.0, 0.62, 0.26)
+	_eye_mesh.material = m
 
 
 static var _crystal_twist: ArrayMesh

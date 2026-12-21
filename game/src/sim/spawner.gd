@@ -8,6 +8,16 @@ extends RefCounted
 ## 규칙 난수(rng.sim)만 써서 같은 시드 = 같은 배치.
 
 const STEP := 4.0
+## 지도마다 제 보스와 호위(g1.3.129, 성훈 님 12-21 「보스 다 똑같이 생겼다」 — 예전엔 모든 보스가 감염자 몸 ×1.25였다).
+## 몸·크기·색이 서로 다르다: 문지기 녹회 수의+비석(4.2m) · 모르크 잿불 호박 광부(3.6m) · 파수 거상 흰 금 고대 기계(5m) ·
+## 균열의 어미 탁한 자주 다리 여섯(폭 5m) · 결정 포식자 흰 청빛 결정 짐승(6m). 기술 묶음은 전투 쪽(balance boss)이 지도별로.
+const BOSS_BY_MAP := {
+	"dungeon_01": [["gatekeeper", "boss"], ["husk_priest", ""], ["husk", ""], ["husk", ""]],
+	"dungeon_02": [["morc", "boss"], ["miner", ""], ["miner", ""], ["crawler", ""]],
+	"dungeon_03": [["colossus", "boss"], ["warden", ""], ["drone", ""], ["drone", ""]],
+	"rift_01": [["rift_mother", "boss"], ["resonant", ""], ["resonant", ""], ["rift_beast", ""]],
+	"rift_02": [["crystal_predator", "boss"], ["shardling", ""], ["shardling", ""], ["rift_beast", ""]],
+}
 
 
 static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng) -> Array[Dictionary]:
@@ -23,6 +33,8 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng) -> Ar
 		var at := MapDef.marker_pos(mk)
 		var kind := str(mk.get("reward", ""))
 		var mobs: Array = _reward_faction(kind, _fac_at(map, at))
+		if kind == "boss" and BOSS_BY_MAP.has(map.id):
+			mobs = BOSS_BY_MAP[map.id]
 		if mobs.is_empty():
 			match kind:
 				"elite_chest":
@@ -105,25 +117,31 @@ static func _mix(zi: int, n: int) -> Dictionary:
 	var B := ["beast", ""]
 	var H := ["husk", ""]
 	var L := ["lunger", ""]
+	var D := ["hound", ""]          # g1.3.129 잿빛 들개(마른 들개 무리, 빠름)
+	var C := ["carrion_crow", ""]   # g1.3.129 시체 까마귀(위에서 내리꽂음)
 	if zi <= 1:
-		match n % 5:
-			0: return {"mobs": [B, B, B]}
+		match n % 6:
+			0: return {"mobs": [D, D, D]}
 			1: return {"mobs": [B], "wander": 9.0}
-			2: return {"mobs": [B, B, B, B, B, B]}
-			3: return {"mobs": [B, B], "wander": 8.0}
-			_: return {"mobs": [B, B, B, B]}
+			2: return {"mobs": [D, D, B, B, B, B]}
+			3: return {"mobs": [C, C], "wander": 8.0}
+			4: return {"mobs": [B, B, B, B]}
+			_: return {"mobs": [D, D], "wander": 9.0}
 	if zi == 2:
-		match n % 5:
-			0: return {"mobs": [B, B, B, B, B, B, B]}
+		match n % 6:
+			0: return {"mobs": [B, B, B, B, D, D, D]}
 			1: return {"mobs": [H, H, H, L]}
 			2: return {"mobs": [H], "wander": 8.0}
-			3: return {"mobs": [B, B], "wander": 9.0}
+			3: return {"mobs": [C, C, C], "wander": 9.0}
+			4: return {"mobs": [["beast_alpha", "elite"], D, D, B]}
 			_: return {"mobs": [B, B, B, B]}
-	match n % 5:
+	var P := ["husk_priest", ""]   # g1.3.129 룬 사제 망자(뒤에서 꺼진 룬 덩이를 던짐)
+	match n % 6:
 		0: return {"mobs": [H, H, H, H, H, H, H, L]}
-		1: return {"mobs": [["brute", "elite"], H, H]}
+		1: return {"mobs": [["brute", "elite"], H, H, P]}
 		2: return {"mobs": [L], "wander": 8.0}
-		3: return {"mobs": [H, H, L, L]}
+		3: return {"mobs": [H, H, L, L, P]}
+		4: return {"mobs": [P, P, H, H, H]}
 		_: return {"mobs": [H, H], "wander": 7.0}
 
 
@@ -139,21 +157,25 @@ static func _fac_at(map: MapDef, at: Vector2) -> String:
 ## 빈 배열 = 집단 없음(옛 규칙: 거구·망자·뛰어드는 자).
 static func _reward_faction(kind: String, fac: String) -> Array:
 	var tbl := {
-		"raiders": {"elite_chest": [["slaver", "elite"], ["raider", ""], ["raider", ""], ["thrall", ""]],
-			"named": [["slaver", "named"], ["raider", ""], ["raider", ""], ["thrall", ""], ["thrall", ""]],
-			"rune_altar": [["thrall", ""], ["thrall", ""], ["thrall", ""], ["raider", ""]],
+		"beasts": {"elite_chest": [["beast_alpha", "elite"], ["hound", ""], ["hound", ""], ["beast", ""]],
+			"named": [["beast_alpha", "named"], ["hound", ""], ["hound", ""], ["hound", ""], ["carrion_crow", ""]],
+			"rune_altar": [["carrion_crow", ""], ["carrion_crow", ""], ["carrion_crow", ""], ["hound", ""]],
+			"boss": [["beast_alpha", "boss"], ["hound", ""], ["hound", ""], ["beast", ""]]},
+		"raiders": {"elite_chest": [["slaver", "elite"], ["raider", ""], ["xbow", ""], ["chain_hound", ""]],
+			"named": [["slaver", "named"], ["xbow", ""], ["raider", ""], ["chain_hound", ""], ["thrall", ""]],
+			"rune_altar": [["thrall", ""], ["thrall", ""], ["xbow", ""], ["raider", ""]],
 			"boss": [["slaver", "boss"], ["raider", ""], ["raider", ""], ["thrall", ""]]},
 		"miners": {"elite_chest": [["brute", "elite"], ["miner", ""], ["miner", ""], ["miner", ""]],
 			"named": [["brute", "named"], ["miner", ""], ["crawler", ""], ["crawler", ""]],
 			"rune_altar": [["crawler", ""], ["crawler", ""], ["crawler", ""]],
 			"boss": [["brute", "boss"], ["miner", ""], ["miner", ""], ["crawler", ""]]},
-		"vault": {"elite_chest": [["warden", "elite"], ["warden", ""], ["husk", ""], ["husk", ""]],
-			"named": [["warden", "named"], ["warden", ""], ["husk", ""]],
-			"rune_altar": [["warden", ""], ["warden", ""], ["husk", ""]],
+		"vault": {"elite_chest": [["warden", "elite"], ["warden", ""], ["drone", ""], ["resonator", ""]],
+			"named": [["warden", "named"], ["drone", ""], ["drone", ""], ["resonator", ""]],
+			"rune_altar": [["drone", ""], ["drone", ""], ["resonator", ""]],
 			"boss": [["warden", "boss"], ["warden", ""], ["husk", ""], ["husk", ""]]},
 		"rift": {"elite_chest": [["rift_brute", "elite"], ["shardling", ""], ["shardling", ""], ["rift_beast", ""]],
-			"named": [["rift_brute", "named"], ["rift_beast", ""], ["rift_beast", ""], ["shardling", ""]],
-			"rune_altar": [["rift_beast", ""], ["rift_beast", ""], ["rift_beast", ""], ["shardling", ""]],
+			"named": [["rift_brute", "named"], ["resonant", ""], ["rift_beast", ""], ["shardling", ""]],
+			"rune_altar": [["resonant", ""], ["resonant", ""], ["rift_beast", ""], ["shardling", ""]],
 			"boss": [["rift_brute", "boss"], ["shardling", ""], ["shardling", ""], ["rift_beast", ""], ["rift_beast", ""]]},
 	}
 	if not tbl.has(fac):
@@ -165,26 +187,33 @@ static func _reward_faction(kind: String, fac: String) -> Array:
 ## raiders = 룬을 악용하는 인간 약탈단(약탈자·노예상 + 룬 사슬에 묶인 노예) · miners = 무너진 광산(광부 망자·갱도를 기는 자) ·
 ## vault = 가라앉은 룬 공방(잠식된 파수병·룬 박힌 거구) · rift = 작은 심연(뒤틀린 짐승·결정 망자·뒤틀린 거구)
 static func _mix_faction(fac: String, n: int) -> Dictionary:
+	# g1.3.129: 집단마다 새 종류(들개·까마귀·우두머리 / 석궁수·사냥개 / 드론·공명 기계 / 공명체)를 섞어 6가지 짜임 —
+	# 같은 짜임이 이웃 무리에 겹치지 않게 순서대로 돈다(참고작: 근접 떼 + 원거리 + 돌진 + 자폭이 섞인 무리).
 	match fac:
 		"beasts":
-			# 지상 숲(g1.3.61): 밤짐승 떼 + 룬에 뒤틀린 짐승이 섞이기 시작(작은 균열이 가까움)
+			var H := ["hound", ""]
 			var B := ["beast", ""]
 			var T := ["rift_beast", ""]
-			match n % 5:
-				0: return {"mobs": [B, B, B, B]}
-				1: return {"mobs": [B, B], "wander": 9.0}
-				2: return {"mobs": [B, B, B, T, T]}
-				3: return {"mobs": [T], "wander": 8.0}
-				_: return {"mobs": [B, B, B, B, B, B]}
+			var C := ["carrion_crow", ""]
+			match n % 6:
+				0: return {"mobs": [H, H, H, H, H]}
+				1: return {"mobs": [C, C, C], "wander": 8.0}
+				2: return {"mobs": [["beast_alpha", "elite"], B, B, H, H]}
+				3: return {"mobs": [H, H], "wander": 9.0}
+				4: return {"mobs": [B, B, B, T, T]}
+				_: return {"mobs": [H, H, H, C, C]}
 		"raiders":
 			var R := ["raider", ""]
 			var T := ["thrall", ""]
-			match n % 5:
-				0: return {"mobs": [R, R, R, T, T]}
-				1: return {"mobs": [["slaver", "elite"], T, T, T, R]}
-				2: return {"mobs": [R, R], "wander": 9.0}
-				3: return {"mobs": [R, R, R, R]}
-				_: return {"mobs": [T, T, T, R], "wander": 6.0}
+			var X := ["xbow", ""]
+			var D := ["chain_hound", ""]
+			match n % 6:
+				0: return {"mobs": [R, R, X, T, T]}
+				1: return {"mobs": [["slaver", "elite"], D, D, T, R]}
+				2: return {"mobs": [X, X, R], "wander": 6.0}
+				3: return {"mobs": [D, D, R], "wander": 9.0}
+				4: return {"mobs": [R, R, R, X]}
+				_: return {"mobs": [T, T, T, R, X], "wander": 6.0}
 		"miners":
 			var M := ["miner", ""]
 			var C := ["crawler", ""]
@@ -196,21 +225,26 @@ static func _mix_faction(fac: String, n: int) -> Dictionary:
 				_: return {"mobs": [M, M, C, C, C, M]}
 		"vault":
 			var W := ["warden", ""]
+			var D := ["drone", ""]
+			var Z := ["resonator", ""]
 			var H := ["husk", ""]
-			match n % 5:
-				0: return {"mobs": [W, W, W]}
-				1: return {"mobs": [["brute", "elite"], W, W]}
-				2: return {"mobs": [W, H, H, H, H]}
-				3: return {"mobs": [W, W], "wander": 6.0}
-				_: return {"mobs": [H, H, H, W, W, W]}
+			match n % 6:
+				0: return {"mobs": [W, W, D]}
+				1: return {"mobs": [["warden", "elite"], D, D, Z]}
+				2: return {"mobs": [Z, Z, Z, W]}
+				3: return {"mobs": [D, D], "wander": 6.0}
+				4: return {"mobs": [W, W, Z, Z]}
+				_: return {"mobs": [H, H, H, W, D]}
 		"rift":
 			var B := ["rift_beast", ""]
 			var S := ["shardling", ""]
-			match n % 5:
+			var O := ["resonant", ""]
+			match n % 6:
 				0: return {"mobs": [B, B, B, B, B]}
-				1: return {"mobs": [["rift_brute", "elite"], S, S, S]}
-				2: return {"mobs": [S, S, S, S, B, B]}
+				1: return {"mobs": [["rift_brute", "elite"], S, S, O]}
+				2: return {"mobs": [O, O, O, S]}
 				3: return {"mobs": [B, B], "wander": 9.0}
+				4: return {"mobs": [S, S, O, O, B]}
 				_: return {"mobs": [S, S, S], "wander": 6.0}
 	return {}
 

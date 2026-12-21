@@ -31,6 +31,13 @@ var dmg: float = 6.0
 var poise: bool = false         ## true면 맞아도 공격 준비가 끊기지 않음(정예·네임드)
 var lunge: float = 0.0          ## 공격 준비 끝에 앞으로 뛰어드는 거리(m)
 var exp_value: int = 0
+## 역할(g1.3.129, 몬스터 설정 2-0 — 돌격·도약·버팀만 있던 것에 원거리·자폭·비행을 더함, 6단계 월드 v1 6장 세력표):
+## shot = 원거리 {range 쏘는 거리, speed 투사체 빠르기, r 투사체 반지름, life 날아가는 시간, keep 이보다 가까우면 물러섬}.
+## 타격 순간에 World가 투사체를 띄운다(적 색 + 꼬리, 대시로 피함). blast = 자폭 반지름(타격 순간 둘레를 치고 스스로 부서짐).
+## fly = 나는 높이(m, 화면만 — 규칙상 걷는 곳은 같다: 쿼터뷰에서 떠 있는 몸 + 땅에 따로 떨어진 그림자로 읽힘).
+var shot: Dictionary = {}
+var blast_r: float = 0.0
+var fly: float = 0.0
 
 var hurt_t: float = 0.0
 var launch_t: float = -1.0       ## 띄워진 순간의 세계 시각(화면이 몸을 띄움). 띄워진 동안은 움찔(HURT)로 묶임
@@ -81,6 +88,9 @@ func setup(kind_name: String, cfg: Dictionary, at: Vector2) -> void:
 	poise = bool(cfg.get("poise", false))
 	lunge = float(cfg.get("lunge", 0.0))
 	exp_value = int(cfg.get("exp", 0))
+	shot = cfg.get("shot", {}) as Dictionary
+	blast_r = float(cfg.get("blast", 0.0))
+	fly = float(cfg.get("fly", 0.0))
 	home = at
 	teleport(at)
 
@@ -172,13 +182,8 @@ func tick(dt: float, w: World) -> void:
 		State.CHASE:
 			if not pl.alive or pos.distance_to(home) > leash:
 				_enter(State.RETURN)
-			elif dist <= reach and cd_t <= 0.0:
-				attack_dir = to_pl.normalized()
-				_enter(State.WINDUP)
-			elif dist > reach * 0.85:
-				_go_toward(pl.pos, run_speed, dt, w.nav)
 			else:
-				_turn(to_pl.angle(), dt, 10.0)
+				_chase(dist, to_pl, dt, w)
 		State.WINDUP:
 			# 준비 동작 동안 몸을 상대 쪽으로 천천히 튼다(마지막 30%는 고정 — 피할 틈)
 			if state_t < windup * 0.7 and pl.alive:
@@ -210,6 +215,36 @@ func tick(dt: float, w: World) -> void:
 			dead_t += dt
 			if respawn >= 0.0 and dead_t >= respawn:
 				_revive()
+
+
+## 쫓기(g1.3.129): 근접 = 닿으면 공격 준비. 원거리 = 쏘는 거리 안이고 곧게 보이면 멈춰 겨눔, 너무 가까우면 뒤로 물러섬,
+## 벽에 가려 안 보이면 보이는 곳까지 다가감.
+func _chase(dist: float, to_pl: Vector2, dt: float, w: World) -> void:
+	var r := attack_reach()
+	var clear := shot.is_empty() or w.nav.line_clear(pos, w.player.pos)
+	if dist <= r and cd_t <= 0.0 and clear:
+		attack_dir = to_pl.normalized()
+		_enter(State.WINDUP)
+	elif not shot.is_empty() and clear and dist < float(shot.get("keep", 0.0)):
+		var back := pos - to_pl.normalized() * 2.0
+		if w.nav.walkable(back) and w.nav.line_clear(pos, back):
+			_go_toward(back, walk_speed * 1.3, dt, w.nav)
+		_turn(to_pl.angle(), dt, 10.0)
+	elif dist > r * 0.85 or not clear:
+		_go_toward(w.player.pos, run_speed, dt, w.nav)
+	else:
+		_turn(to_pl.angle(), dt, 10.0)
+
+
+## 공격을 시작하는 거리: 원거리면 쏘는 거리, 아니면 닿는 거리.
+func attack_reach() -> float:
+	return float(shot.get("range", reach)) if not shot.is_empty() else reach
+
+
+## 자폭(g1.3.129): 터진 뒤 그 자리에서 바로 부서진다(경험치는 World가 처치처럼 준다).
+func blow_up() -> void:
+	hp = 0.0
+	_enter(State.DEAD)
 
 
 ## 집 둘레를 걷다 서다(걷기 빠르기). 다음 자리는 집에서 wander_r 안, 지금 자리에서 곧게 보이는 걷는 곳.
