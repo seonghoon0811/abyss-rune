@@ -7,7 +7,7 @@ signal pressed(kind: String)
 
 const BTN := 42.0
 const GAP := 6.0
-const ITEMS := [["char", "캐릭터", "C"], ["bag", "가방", "I"], ["skills", "스킬", "K"], ["map", "지도", "M"], ["menu", "메뉴", "Esc"]]
+const ITEMS := [["char", "캐릭터", "C"], ["bag", "짐", "I"], ["skills", "스킬", "K"], ["map", "지도", "M"], ["menu", "메뉴", "Esc"]]
 
 var active: Dictionary = {}     ## 종류 → 열려 있나(호박빛 테)
 var _hover := -1

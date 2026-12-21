@@ -141,6 +141,50 @@ M2M = {
     "power_burst": "abilities/animation-human-power-burst.blend",
 }
 
+# g1.3.111 평타·대시·스킬 동작 더하기(성훈 님 12-21 「다른 모션들을 보고 더 만들어 봐」): Mesh2Motion 칼·도끼·지팡이 동작.
+# tools/assets/add_anims.py가 이미 구운 hero_m.glb에 옮겨 붙인다(m2m_export.py로 먼저 glb로 굽기).
+M2M_EXTRA = {
+    "jump_attack": "combat/melee/animation-human-jump-attack.blend",
+    "air_vertical": "combat/melee/animation-human-sword-attack-air-vertical.blend",
+    "one_hand_combo": "combat/melee/animation-human-one-hand-slash-combo.blend",
+    "sword_dash_rm": "combat/melee/animation-human-sword-dash_RM.blend",
+    "sword_combo": "combat/melee/animation-human-sword-regular-combo.blend",
+    "staff_spin": "combat/melee/animation-human-staff-spin.blend",
+    "staff_combo": "combat/melee/animation-human-staff-combo.blend",
+    "dual_cross": "combat/melee/animation-human-dual-wield-cross-slash.blend",
+    "sword_attack_rm": "combat/melee/animation-human-sword-attack_RM.blend",
+    "chop_tree": "activities/animation-human-chop-tree.blend",
+    "chop_wood": "activities/animation-human-chop-wood.blend",
+    "dodge_back": "combat/defense/animation-human-dodge-back_RM.blend",
+    "m2m_ground_pound": "abilities/animation-human-attack-ground-pound.blend",
+    "two_hand_blast": "abilities/animation-human-two-hand-blast.blend",
+    # g1.3.114 길잡이(활)·점등사(지팡이) 동작
+    "bow_idle": "combat/ranged/animation-human-bow.blend",
+    "bow_pull": "combat/ranged/animation-human-bow-pull.blend",
+    "bow_hold": "combat/ranged/animation-human-bow-pull-hold.blend",
+    "bow_release": "combat/ranged/animation-human-bow-release.blend",
+    "spell_enter": "abilities/animation-human-spell-simple-enter.blend",
+    "spell_idle": "abilities/animation-human-spell-simple-idle.blend",
+    "spell_shoot": "abilities/animation-human-spell-simple-shoot.blend",
+    "spell_exit": "abilities/animation-human-spell-simple-exit.blend",
+    "power_up": "abilities/animation-human-power-up.blend",
+    "levitate_idle": "abilities/animation-human-levitate-idle.blend",
+    "roll_rm": "locomotion/animation-human-roll_RM.blend",
+    "backflip": "locomotion/animation-human-backflip.blend",
+    # g1.3.115 파수꾼 E 잿빛 방벽: 대검을 앞에 세워 버팀
+    "defend": "combat/defense/animation-human-defend.blend",
+    # g1.3.124 길잡이·점등사 달리기·피하기 후보(성훈 님 12-21 「뛰는 모션 심각, 구르는 거 좀 그런데」)
+    "rifle_run": "combat/ranged/animation-human-rifle-run.blend",
+    "m2m_sprint": "locomotion/animation-human-sprint.blend",
+    "run_stealth": "locomotion/animation-human-run-stealth.blend",
+    "slide_start": "locomotion/animation-human-slide-start.blend",
+    "slide": "locomotion/animation-human-slide.blend",
+    "slide_exit": "locomotion/animation-human-slide-exit.blend",
+    "dodge_left_rm": "combat/defense/animation-human-dodge-left_RM.blend",
+    "m2m_jog": "locomotion/animation-human-jog.blend",
+}
+ANIMS_EXTRA = [(k, "m_" + k) for k in M2M_EXTRA]
+
 UAL1 = ("tilakverse-assets", "quaternius/universal-animation-library/Unreal-Godot/UAL1.glb")
 UAL2 = ("tilakverse-assets", "quaternius/universal-animation-library-2/Unreal-Godot/UAL2.glb")
 

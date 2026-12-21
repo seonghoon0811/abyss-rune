@@ -4,23 +4,123 @@ extends Node3D
 ## 사람 모델(CharacterModel)을 쓰거나, 아직 모델이 없는 개체는 캡슐로 그린다.
 ## 주인공(Player)은 행동(Act)에 따라 베기 3타·대시·쓰러짐 동작을 고른다(g1.3.0).
 
-## 3타 베기 동작: [동작, 마무리 동작, 타격 순간(초, 손 속도 최고), 재생 속도].
-## 규칙의 준비 시간(combo.hits[i].windup)이 끝나는 순간에 동작의 타격 순간이 오도록 앞부분을 건너뛰고 시작한다.
-## 속도는 (동작 길이 − 타격 순간) ÷ (판정 + 마무리 시간)에 가깝게 — 마무리가 끝날 때 동작도 거의 끝나게.
-const COMBO_ANIMS := [
-	["heavy_a", "heavy_a_rec", 0.40, 1.3],   # 1타: 오른 어깨 위 → 왼쪽 아래 비껴 베기
-	["heavy_b", "heavy_b_rec", 0.40, 1.1],   # 2타: 아래에서 위로 올려 베기
-	["heavy_c", "heavy_c_rec", 0.52, 1.25],  # 3타: 몸을 돌려 넓게 휩쓸기
+## 평타 3타(g1.3.111): 작가가 만든 동작(UAL2 Sword_Heavy_A·C = 한 손 무거운 베기, Sword_GroundPound = 두 손 뛰어 내려찍기)을
+## 제 박자로 튼다. 옛 판 둘 다 어색: g1.3.98 = 같은 동작의 준비를 0.08초만 남기고 빨리 돌림(「휙휙 파리채」),
+## g1.3.107 = 손으로 짠 열쇠 자세(「너무 어색 — 두 손으로도, 한 손으로도 무겁게 휘두르게, 다른 게임 참고」).
+## 성훈 님 12-21 요청대로 1·2타는 한 손(왼손 놓음, 몸을 낮춰 감았다 휩쓺), 3타는 제자리에서 두 손으로 크게 들어 땅을 내려찍는다
+## (g1.3.128: 뛰어오르는 Sword_GroundPound → Mesh2Motion Sword_Attack_RM — 성훈 님 「뛰어오르지 않더라도 제자리에서 두 손으로 크게」)
+## (디아블로4 야만용사 두손 무기·로아 버서커 마무리·POE2 대검 마무리 박자).
+## from = 시작 초(앞의 가만히 선 몇 프레임 건너뜀), hit = 칼이 앞을 지나는 순간(손 속도 최고 — 잼),
+## warp = [[이 초까지, 재생 속도], ...] — 감기는 조금 빠르게, 정점 버팀은 느리게, 휘두름은 제 속도.
+## 시작부터 hit까지 걸리는 실제 시간 = 규칙의 준비 시간(combo.hits[i].windup) — test_motions가 맞춰 본다.
+const COMBO_CLIPS := [
+	{"anim": "heavy_a", "from": 0.08, "hit": 0.42, "one_hand": true, "warp": [[0.33, 1.25], [0.42, 0.9], [9.0, 1.0]]},
+	{"anim": "heavy_c", "from": 0.12, "hit": 0.50, "one_hand": true, "warp": [[0.43, 1.4], [0.50, 1.0], [9.0, 1.0]]},
+	{"anim": "m_sword_attack_rm", "from": 0.1, "hit": 0.55, "one_hand": false, "warp": [[0.40, 0.95], [0.55, 1.0], [0.90, 1.0], [9.0, 1.3]], "until": 1.5},
 ]
-const DASH_ANIM := "sprint"
-## 스킬 동작(g1.3.53): 키 → 열쇠 자세 동작(data/motions.json). 동작의 시간 = 규칙의 시간(판정 순간 strikes[i].t에 내려찍기·가르기가 온다).
-const SKILL_MOTIONS := {
-	&"skill_q": "whirl",           # 회오리: 칼을 옆으로 뻗고 몸째 빠르게 돈다(한 번 누르면 2초, g1.3.80)
-	&"skill_w": "execute",         # 처형 베기: 왼 어깨 뒤로 감았다가 앞쪽 300°를 휩쓸며 몸이 돌아간다
-	&"skill_e": "upheaval",        # 대지 가르기: 뒤로 들어 땅에 꽂고 끌다가 앞으로 찢어 올린다
-	&"skill_r": "leap",            # 도약 내려찍기: 웅크렸다 머리 위로 들고 뛰어 떨어지며 내려찍는다
-	&"ult": "rune_release",        # 룬 해방: 머리 위로 들어 룬을 깨우고 뒤로 젖혔다 내려찍는다
+
+
+## 동작 시간 t에서의 재생 속도.
+static func clip_rate(c: Dictionary, t: float) -> float:
+	for seg: Array in c["warp"]:
+		if t < float(seg[0]):
+			return float(seg[1])
+	return 1.0
+
+
+## 동작 시간 a → b까지 걸리는 실제 시간(재생 속도를 따라).
+static func clip_real_time(c: Dictionary, a: float, b: float) -> float:
+	var total := 0.0
+	var t := a
+	for seg: Array in c["warp"]:
+		var end := minf(float(seg[0]), b)
+		if end > t:
+			total += (end - t) / float(seg[1])
+			t = end
+		if t >= b:
+			break
+	return total
+## 대시(g1.3.111): Mesh2Motion 칼 돌진(Sword_Dash_RM) — 몸을 낮게 숙여 박차고 칼을 뒤로 끌며 파고든 뒤 버팀.
+## 옛 판 g1.3.98 = 달리기 1.7배, g1.3.108 = 손으로 짠 열쇠 자세(「너무 어색」). 박차기~파고듦(0~0.4초)을 규칙의 대시 시간(0.22초)에
+## 맞춰 빨리, 버팀·일어섬(0.4~0.75초)은 제 속도로 마무리.
+const DASH_CLIP := {"anim": "m_sword_dash_rm", "from": 0.0, "hit": 0.4, "one_hand": true, "warp": [[0.4, 1.8], [9.0, 1.0]], "until": 0.75}
+const DASH_MOTION := "dash"   ## 옛 열쇠 자세(지금은 안 씀 — data/motions.json에 남김)
+## 스킬 동작(g1.3.128): 키 → 작가가 만든 동작(평타·대시처럼 COMBO_CLIPS 꼴). 옛 판 = 손으로 짠 열쇠 자세(data/motions.json —
+## 평타·대시와 같은 「어색함」). hit = 칼이 맞는 순간(손 속도 최고), 시작→hit 실제 시간 = 규칙의 판정 순간(skills.*.strikes[0].t,
+## test_skill_clips_match_rules). loop = [시작, 끝] 이 구간을 되풀이(회오리: 스킬이 끝날 때까지 몸째 돈다).
+##   Q 회오리 = Mesh2Motion Sword_Combo의 한 바퀴 돌며 베기(1.10~1.50초, 골반이 한 바퀴)를 되풀이 — 디아블로4 휠윈드처럼 몸 전체가 돈다
+##     (옛 판은 자세 하나를 노드째 1080°/초로 돌림 → 「붕쯔붕쯔」).
+##   W 처형 베기 = 같은 묶음 첫 동작: 몸을 바닥까지 낮춰 감았다(0~0.2초) 일어서며 칼을 낮게 120° 휩쓴다.
+##   E 잿빛 방벽(g1.3.115 파수꾼 A안) = Mesh2Motion Defend(몸을 낮추고 대검을 가로로 앞에 세워 버팀, 0.6초) → 대검 두 손 넓게
+##     휩쓸기(gs_swing 0.30~, 손 속도 최고 0.55초)로 둘레를 받아친다. 뛰어오르지 않음. then = 이어 트는 동작(dict면 from·hit·warp째).
+##   R 도약 내려찍기 = Mesh2Motion Jump_Attack: 웅크렸다 뛰어올라 머리 위로 든 칼을 떨어지며 내려찍는다.
+##   F 룬 해방 = UAL 대검 내려찍기(GS_Slam): 두 손으로 칼을 머리 위로 천천히 들어(룬이 차오름) 앞 땅을 내려찍는다.
+const SKILL_CLIPS := {
+	# g1.3.152 파수꾼 전용(tools/assets/forge/berserker.py): Q = 0.2초에 감았다 풀며 칼을 옆으로 뻗고 그 자세로 돎(노드가 돌림),
+	# W = 뒤로 크게 감고(0~0.36) 몸을 낮춰 내디디며 300° 휩쓸기(0.48) → 윗몸이 반대로 끌려가며 멈춤. 예전엔 둘 다 칼 연속베기 토막을 빌림.
+	&"skill_q": {"anim": "b_whirl", "from": 0.0, "hit": 0.0, "one_hand": true, "loop": [0.2, 0.77], "warp": [[9.0, 1.0]], "until": 0.0},
+	&"skill_w": {"anim": "b_exec", "from": 0.0, "hit": 0.48, "one_hand": true, "warp": [[9.0, 1.0]], "until": 1.0},
+	&"skill_e": {"anim": "m_defend", "from": 0.0, "hit": 0.60, "one_hand": false, "warp": [[9.0, 1.0]],
+		"then": {"anim": "gs_swing", "from": 0.30, "hit": 0.55, "one_hand": false, "warp": [[9.0, 1.0]], "until": 1.0}},
+	&"skill_r": {"anim": "m_jump_attack", "from": 0.30, "hit": 1.30, "one_hand": false, "warp": [[0.55, 1.8], [1.05, 2.1], [1.30, 1.55], [9.0, 1.2]], "until": 1.75, "glow": 0.5},
+	&"ult": {"anim": "m_air_vertical", "from": 0.0, "hit": 0.45, "one_hand": false, "warp": [[0.25, 0.43], [0.45, 0.9], [9.0, 1.0]], "until": 1.1, "glow": 1.0},
 }
+## 룬 문자 동작(g1.3.125): 규칙에 glyph가 있으면 키 대신 글자로 고름. 글자 = 칼이 실제로 그은 궤적(성훈 님 15:55 「모션에 맞게」).
+## 가름 = 칼 연속베기(Sword_Combo) 앞 두 베기: 바깥으로 휩쓸고(0.27) 되돌려 낮게 휩씀(0.62) → 엇갈린 두 초승달 획.
+const GLYPH_CLIPS := {
+	"garum": {"anim": "m_sword_combo", "from": 0.0, "hit": 0.27, "one_hand": true, "warp": [[0.27, 1.35], [0.62, 1.4], [9.0, 1.0]], "until": 0.95},
+}
+const SKILL_MOTIONS := {   ## 옛 열쇠 자세(g1.3.53~111) — 지금은 안 씀, data/motions.json에 남김
+	&"skill_q": "whirl", &"skill_w": "execute", &"skill_e": "upheaval", &"skill_r": "leap", &"ult": "rune_release",
+}
+
+## 직업 몸 동작(g1.3.114, 직업 기준서 v2): 길잡이 = UAL 활 동작(시위 걸고 당김 bow_notch → 놓음 bow_shoot — 몸이 앞을 보고
+## 쏜다. Mesh2Motion 활 당기기는 몸이 옆으로 돌아 화살이 오른쪽으로 나가 안 씀), 점등사 = Mesh2Motion 주문(왼손 뻗어 쏘기)·
+## 지팡이 찌르기(staff_combo 1.2초 두 손 내지름)·기 모으기(power_up) → 두 손 내뿜기(two_hand_blast).
+## hit = 화살이 시위를 떠나는(탄이 손을 떠나는) 동작 시간, then = hit에 닿으면 이어 트는 동작(놓음 → 따라 내림).
+## 평타는 시작→hit 실제 시간 = 규칙 windup(test_motions가 맞춰 봄), 스킬은 = 첫 판정 시간 strikes[0].t.
+## g1.3.127 동작 대장간(tools/assets/motion_forge.py — 성훈 님 12-21 「스킬 하나에 같은 활 쏘기만」「겉보기용」):
+## 직업마다 평타 셋·스킬 다섯·피하기를 각각 다른 동작으로 새로 구웠다(빌린 동작·되풀이 없음). 동작 자체를 규칙 시간에 맞춰
+## 구웠으므로 from 0 · 빠르기 1 · hit = 규칙의 windup / strikes[0].t (test_skill_clips_match_rules가 확인).
+const CLASS_CLIPS := {
+	"hunter": {
+		"combo": [
+			{"anim": "h_atk1", "from": 0.0, "hit": 0.17, "one_hand": true, "warp": [[9.0, 1.0]]},   # 허리에서 채어 짧게 당겨 쏨
+			{"anim": "h_atk2", "from": 0.0, "hit": 0.15, "one_hand": true, "warp": [[9.0, 1.0]]},   # 오른쪽으로 비켜 디디며 활을 눕혀 쏨
+			{"anim": "h_atk3", "from": 0.0, "hit": 0.36, "one_hand": true, "warp": [[9.0, 1.0]]},   # 다리를 벌려 낮추고 끝까지 당겨 꿰기 → 반동
+		],
+		# 피하기: 몸을 낮게 숙여 박차고 나가 → 오른손으로 땅을 짚고 옆으로 미끄러지며 멈춤 → 활을 든 채 일어남
+		"dash": {"anim": "h_dash", "from": 0.0, "hit": 0.22, "one_hand": true, "warp": [[9.0, 1.0]]},
+		"skills": {
+			&"skill_q": {"anim": "h_fan", "from": 0.0, "hit": 0.26, "warp": [[9.0, 1.0]]},      # 활을 눕혀 당기고 놓으며 몸통을 쓸어 부채꼴
+			&"skill_w": {"anim": "h_sky", "from": 0.0, "hit": 0.34, "warp": [[9.0, 1.0]]},      # 몸을 젖혀 하늘로 신호 화살
+			&"skill_e": {"anim": "h_leap", "from": 0.0, "hit": 0.22, "warp": [[9.0, 1.0]]},     # 뒤로 뛰며 공중에서 당겨 쏨
+			&"skill_r": {"anim": "h_pierce", "from": 0.0, "hit": 0.6, "warp": [[9.0, 1.0]]},    # 무릎을 꿇으며 끝까지 당김 → 반동으로 밀림
+			&"ult": {"anim": "h_dawn", "from": 0.0, "hit": 0.5, "warp": [[9.0, 1.0]]},          # 웅크렸다 튀어 오르며 하늘 높이 쏘아 올림
+		},
+	},
+	"mage": {
+		"combo": [
+			{"anim": "l_atk1", "from": 0.0, "hit": 0.2, "one_hand": true, "warp": [[9.0, 1.0]]},    # 지팡이를 한 손으로 찔러 등불 끝을 앞으로
+			{"anim": "l_atk2", "from": 0.0, "hit": 0.2, "one_hand": true, "warp": [[9.0, 1.0]]},    # 지팡이를 눕혀 오른쪽→왼쪽으로 휘두름
+			{"anim": "l_atk3", "from": 0.0, "hit": 0.4, "one_hand": true, "warp": [[9.0, 1.0]]},    # 왼손으로 허공에 세 획 → 두 손으로 내지름
+		],
+		# 빛 건너기(점멸 0.12초): 몸을 웅크려 빛으로 접혔다가 건너편에서 팔을 펼치며 내려섬
+		"dash": {"anim": "l_dash", "from": 0.0, "hit": 0.12, "one_hand": true, "warp": [[9.0, 1.0]]},
+		"skills": {
+			&"skill_q": {"anim": "l_frost", "from": 0.0, "hit": 0.52, "warp": [[9.0, 1.0]]},    # 왼손으로 허공에 글자를 쓰고 손바닥을 내던짐
+			&"skill_w": {"anim": "l_ember", "from": 0.0, "hit": 0.44, "warp": [[9.0, 1.0]]},    # 낮춰 지팡이 끝으로 땅에 호를 긋고 내리쳐 새김
+			&"skill_e": {"anim": "l_ward", "from": 0.0, "hit": 0.45, "warp": [[9.0, 1.0]]},     # 두 손으로 들어 올렸다 땅에 내리꽂아 세움
+			&"skill_r": {"anim": "l_read", "from": 0.0, "hit": 0.5, "warp": [[9.0, 1.0]]},      # 들고 읽다가 두 팔을 활짝 펼침
+			&"ult": {"anim": "l_sunset", "from": 0.0, "hit": 1.15, "warp": [[9.0, 1.0]]},       # 머리 위로 해를 부름 → 앞으로 내려쳐 떨어뜨림
+		},
+	},
+}
+
+
+## 이 직업의 평타 동작 목록(파수꾼 = COMBO_CLIPS).
+static func combo_clips(cid: String) -> Array:
+	return (CLASS_CLIPS[cid]["combo"] as Array) if CLASS_CLIPS.has(cid) else COMBO_CLIPS
 
 var entity: Entity
 var model: CharacterModel
@@ -30,15 +130,18 @@ var _last_act := -1
 var _last_combo := -1
 var _last_act_t := 0.0
 var _dash_from := Vector3.ZERO
+var recall_on := false          ## 귀환 모으는 중(WorldView가 매 칸 넣음) — 무릎 꿇고 빈손을 머리 위 귀환 문자로(g1.3.152)
+var _getup_t := 0.0             ## 쓰러졌다 일어나는 동작 남은 시간(움직이면 바로 끊김)
+const GETUP_CLIP := "x_getup"
 
 
 ## 사람 모델(주인공 몸 + 동작).
-func setup_character(e: Entity, with_sword: bool) -> void:
+func setup_character(e: Entity, with_sword: bool, kind := "greatsword") -> void:
 	entity = e
 	armed = with_sword
 	model = CharacterModel.new()
 	add_child(model)
-	model.setup(with_sword)
+	model.setup(with_sword, "hero", kind)
 
 
 ## 모델이 아직 없는 개체용 캡슐(+ 앞쪽 표시).
@@ -84,29 +187,80 @@ func render(alpha: float) -> void:
 		model.locomote(0.0, armed)
 
 
+var _clip: Dictionary = {}   ## 지금 틀고 있는 평타 동작(COMBO_CLIPS 한 칸)
+
+
+## 평타 동작 박자: 지금 재생 위치에 맞는 속도로(맞힌 순간 멈춤은 CharacterModel이 따로).
+func _tick_clip() -> void:
+	if _clip.is_empty() or model.current != str(_clip["anim"]):
+		return
+	var pos := model.anim.current_animation_position
+	if _clip.has("then") and pos >= float(_clip["hit"]):   # 놓는 순간: 이어지는 동작(활 놓음·주문 마무리·방벽 받아치기)으로
+		if _clip["then"] is Dictionary:
+			_start_clip(_clip["then"], 0.08)
+			return
+		var nx := {"anim": str(_clip["then"]), "from": 0.0, "hit": 99.0, "one_hand": bool(_clip.get("one_hand", true)),
+			"warp": [[9.0, 1.0]]}
+		model.play_from(str(nx["anim"]), 0.0, 1.0, 0.04)
+		_clip = nx
+		return
+	if _clip.has("loop") and pos >= float(_clip["loop"][1]):
+		pos = float(_clip["loop"][0]) + fmod(pos - float(_clip["loop"][0]), float(_clip["loop"][1]) - float(_clip["loop"][0]))
+		model.anim.seek(pos, true)   # 회오리: 한 바퀴 구간을 되풀이
+	model.set_anim_speed(clip_rate(_clip, pos))
+
+
+## 직업 동작 하나를 처음부터(평타·스킬·구르기 공용).
+func _start_clip(c: Dictionary, blend := 0.06) -> void:
+	model.play_from(str(c["anim"]), float(c["from"]), clip_rate(c, float(c["from"])), blend)
+	model.set_one_hand(bool(c.get("one_hand", true)))
+	_clip = c
+
+
 func _drive_player(pl: Player) -> void:
 	var act := int(pl.act)
 	var new_act := act != _last_act
+	if _body_override(pl, act):
+		_last_act = act
+		_last_combo = pl.combo_i
+		_last_act_t = pl.act_t
+		return
+	if CLASS_CLIPS.has(pl.class_id):
+		_drive_class(pl, CLASS_CLIPS[pl.class_id], new_act)
+		_last_act = act
+		_last_combo = pl.combo_i
+		_last_act_t = pl.act_t
+		return
 	match pl.act:
 		Player.Act.ATTACK:
 			# 새 타: 행동이 바뀌었거나, 타 번호가 바뀌었거나, 같은 번호로 다시 시작(act_t가 되감김)
 			if new_act or pl.combo_i != _last_combo or pl.act_t < _last_act_t:
-				var c: Array = COMBO_ANIMS[clampi(pl.combo_i, 0, COMBO_ANIMS.size() - 1)]
-				var hit: Dictionary = pl.combo_hits[pl.combo_i]
-				var speed := float(c[3])
-				var offset := maxf(float(c[2]) - float(hit["windup"]) * speed, 0.0)
-				model.play_from(str(c[0]), offset, speed, 0.07, str(c[1]))
-			model.set_speed(0.0)
+				var c: Dictionary = COMBO_CLIPS[clampi(pl.combo_i, 0, COMBO_CLIPS.size() - 1)]
+				model.play_from(str(c["anim"]), float(c["from"]), clip_rate(c, float(c["from"])), 0.08)
+				model.set_one_hand(bool(c["one_hand"]))
+				_clip = c
+			_tick_clip()
+			model.set_speed(pl.cur_speed)
 		Player.Act.SKILL:
-			var mname := str(SKILL_MOTIONS.get(pl.skill_key, "upheaval"))
-			if new_act or pl.act_t < _last_act_t or model.motion_name != mname:
-				model.play_motion(mname, 1.0, 0.0, 0.06)
+			var sc: Dictionary = SKILL_CLIPS.get(pl.skill_key, SKILL_CLIPS[&"skill_w"])
+			var gl := str((pl.skills.get(pl.skill_key, {}) as Dictionary).get("glyph", ""))
+			if GLYPH_CLIPS.has(gl):
+				sc = GLYPH_CLIPS[gl]
+			if new_act or pl.act_t < _last_act_t or (_clip != sc and _clip != sc.get("then", {})):
+				model.play_from(str(sc["anim"]), float(sc["from"]), clip_rate(sc, float(sc["from"])), 0.06)
+				model.set_one_hand(bool(sc["one_hand"]))
+				_clip = sc
 				_dash_from = position
+			_tick_clip()
+			model.glow_req = float(sc.get("glow", 0.0)) * minf(pl.act_t / 0.4, 1.0)   # 들어 올리며 룬이 차오른다
 			model.set_speed(pl.cur_speed)
 		Player.Act.DASH:
 			if new_act:
 				_dash_from = position
-				model.play(DASH_ANIM, 0.05, 1.7)
+				model.play_from(str(DASH_CLIP["anim"]), 0.0, clip_rate(DASH_CLIP, 0.0), 0.04)
+				model.set_one_hand(true)
+				_clip = DASH_CLIP
+			_tick_clip()
 			model.set_speed(pl.cur_speed)
 		Player.Act.DOWN:
 			if new_act:
@@ -118,13 +272,86 @@ func _drive_player(pl: Player) -> void:
 			model.set_speed(0.0)
 		_:
 			# g1.3.60: 구르기 뒤 빛나는 띠 한 장(dash_streak)은 '붙인 그림'이라 뺌 — 흙먼지 줄은 SkillFx._tick_steps
-			var rec := model.current.begins_with("heavy_") and model.anim.is_playing()
-			if model.motion_name in SKILL_MOTIONS.values() and model.motion_left() > 0.0:
-				rec = true   # 스킬 동작 마무리(규칙의 행동이 먼저 끝나도 몸은 끝까지 내린다)
+			var rec := false
+			var mn := model.motion_name
+			if (mn in SKILL_MOTIONS.values() or mn == DASH_MOTION) and model.motion_left() > 0.0:
+				rec = true
+			if not _clip.is_empty() and model.current == str(_clip["anim"]) and model.anim.is_playing() \
+					and model.anim.current_animation_position < float(_clip.get("until", 99.0)):
+				rec = true   # 평타·대시 마무리(칼이 몸을 지나 내려오고 겨눔으로 — 작가 동작 끝까지)
+				_tick_clip()   # 평타·스킬·대시 마무리(규칙의 행동이 먼저 끝나도 몸은 끝까지 내린다)
 			if rec and pl.cur_speed < 0.25:
 				pass   # 베기 마무리 동작을 끝까지(서 있을 때만 — 움직이면 바로 걷기로)
 			else:
 				model.locomote(pl.cur_speed, armed)
+	if pl.act != Player.Act.ATTACK and pl.act != Player.Act.DASH and pl.act != Player.Act.SKILL and not (not _clip.is_empty() and model.current == str(_clip["anim"])):
+		_clip = {}
+	if pl.act != Player.Act.SKILL:
+		model.glow_req = move_toward(model.glow_req, 0.0, 0.05)
 	_last_act = act
 	_last_combo = pl.combo_i
 	_last_act_t = pl.act_t
+
+
+## 직업 공통 몸(g1.3.152 — 성훈 님 16:14 「피격·귀환 다 대충」): 귀환 모으기 = 무릎 꿇고 빈손을 머리 위 문자로 뻗음
+## (길잡이는 왼손에 활이라 오른손), 쓰러졌다 귀환 자리에서 일어날 때 = 누운 자세에서 몸을 일으켜 섬. 처리했으면 true.
+func _body_override(pl: Player, act: int) -> bool:
+	if _last_act == Player.Act.DOWN and act != Player.Act.DOWN:
+		_getup_t = 1.2
+		model.restart(GETUP_CLIP, 0.0, 1.0)
+		model.set_one_hand(true)
+		_clip = {}
+	if _getup_t > 0.0:
+		_getup_t -= get_process_delta_time()
+		if act == Player.Act.FREE and pl.cur_speed < 0.25 and not recall_on:
+			model.set_speed(0.0)
+			return true
+		_getup_t = 0.0
+	if recall_on and act == Player.Act.FREE:
+		var rc: String = {"hunter": "x_recall_r", "mage": "x_recall_m"}.get(pl.class_id, "x_recall_l")
+		if model.current != rc:
+			model.restart(rc, 0.2, 1.0)
+			model.set_one_hand(true)
+			_clip = {}
+		model.set_speed(0.0)
+		return true
+	return false
+
+
+## 길잡이·점등사 몸: 작가 동작만(대검 열쇠 자세 없음). 행동이 끝나도 동작은 hit 뒤 마무리까지(until) 서 있으면 둔다.
+func _drive_class(pl: Player, cc: Dictionary, new_act: bool) -> void:
+	match pl.act:
+		Player.Act.ATTACK:
+			if new_act or pl.combo_i != _last_combo or pl.act_t < _last_act_t:
+				var list: Array = cc["combo"]
+				_start_clip(list[clampi(pl.combo_i, 0, list.size() - 1)], 0.06)
+			_tick_clip()
+			model.set_speed(pl.cur_speed)
+		Player.Act.SKILL:
+			var sc: Dictionary = (cc["skills"] as Dictionary).get(pl.skill_key, {})
+			if (new_act or pl.act_t < _last_act_t) and not sc.is_empty():
+				_start_clip(sc, 0.06)
+			_tick_clip()
+			model.set_speed(pl.cur_speed)
+		Player.Act.DASH:
+			if new_act and cc.has("dash"):
+				_start_clip(cc["dash"], 0.04)
+			elif not cc.has("dash"):
+				model.locomote(0.0, armed)   # 점멸: 몸은 그대로 서 있고 자리만 바뀐다(빛 알갱이는 ClassFx)
+			_tick_clip()
+			model.set_speed(pl.cur_speed)
+		Player.Act.DOWN:
+			if new_act:
+				model.restart("death_a", 0.12, 1.0)
+		_:
+			var rec := false
+			if not _clip.is_empty() and model.current == str(_clip["anim"]) and model.anim.is_playing():
+				var until := float(_clip.get("until", model.anim.current_animation_length))
+				if model.anim.current_animation_position < until - 0.02:
+					rec = true
+					_tick_clip()
+			if rec and pl.cur_speed < 0.25:
+				pass
+			else:
+				_clip = {}
+				model.locomote(pl.cur_speed, armed)

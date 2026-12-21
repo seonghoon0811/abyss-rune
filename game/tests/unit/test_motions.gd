@@ -45,3 +45,80 @@ func test_loop_wraps() -> void:
 	var a := MotionRig.sample(m, 0.3)
 	var b := MotionRig.sample(m, 0.3 + float(m["length"]))
 	check((a["grip"] as Vector3).is_equal_approx(b["grip"]), "되풀이 동작은 길이만큼 지나면 같은 자세")
+
+
+## g1.3.111: 평타 작가 동작의 박자(감기 빠르게·정점 버팀·휘두름) — 시작에서 칼이 앞을 지나는 순간까지의 실제 시간 = 규칙의 준비 시간
+## (어긋나면 칼이 앞을 지나기 전·후에 맞는다). 1·2타는 한 손, 3타는 두 손.
+func test_combo_clips_match_rules() -> void:
+	var hits: Array = default_data().section("combo")["hits"]
+	check(ActorView.COMBO_CLIPS.size() == hits.size(), "평타 동작 수 = 규칙 타 수")
+	for i in ActorView.COMBO_CLIPS.size():
+		var c: Dictionary = ActorView.COMBO_CLIPS[i]
+		var t := ActorView.clip_real_time(c, float(c["from"]), float(c["hit"]))
+		check(absf(t - float(hits[i]["windup"])) < 0.015, "%s: 시작→칼 지남 %.3f초 = 준비 %.2f초" % [c["anim"], t, float(hits[i]["windup"])])
+		check(float(c["from"]) < float(c["hit"]), "%s: 시작 < 칼 지남" % c["anim"])
+	check(bool(ActorView.COMBO_CLIPS[0]["one_hand"]) and bool(ActorView.COMBO_CLIPS[1]["one_hand"]), "1·2타 한 손")
+	check(not bool(ActorView.COMBO_CLIPS[2]["one_hand"]), "3타 두 손")
+
+
+
+## g1.3.117: 스킬 동작(작가 동작) — 칼이 맞는 순간이 규칙의 판정 순간(strikes[0].t)과 맞는다. 회오리는 한 바퀴 구간을 되풀이.
+func test_skill_clips_match_rules() -> void:
+	var skills: Dictionary = default_data().section("skills")
+	for key: StringName in ActorView.SKILL_CLIPS:
+		var c: Dictionary = ActorView.SKILL_CLIPS[key]
+		check(skills.has(str(key)), "%s: 규칙에 있는 스킬" % key)
+		if c.has("loop"):
+			check(float(c["loop"][0]) < float(c["loop"][1]), "%s: 되풀이 구간" % key)
+			check(float(c.get("until", 99.0)) <= 0.0, "%s: 끝나면 바로 걷기(되풀이 멈춤)" % key)
+			continue
+		var t := ActorView.clip_real_time(c, float(c["from"]), float(c["hit"]))
+		if c.get("then") is Dictionary:   # 버티다 받아치기(E): 앞 동작 길이 + 이어 동작의 맞는 순간
+			var nx: Dictionary = c["then"]
+			t += ActorView.clip_real_time(nx, float(nx["from"]), float(nx["hit"]))
+		var st := float(skills[str(key)]["strikes"][0]["t"])
+		check(absf(t - st) < 0.015, "%s: 시작→맞음 %.3f초 = 판정 %.2f초" % [key, t, st])
+
+## g1.3.107: 동작 바꿈 섞기 — 바뀐 순간 자세가 튀지 않고, 섞기 시간이 지나면 새 동작 그대로.
+func test_motion_crossfade_no_pop() -> void:
+	MotionLib.load_all()
+	var a := MotionLib.get_motion("execute")
+	var b := MotionLib.get_motion("guard_idle")
+	var pa := MotionRig.sample(a, 0.3)
+	var pb := MotionRig.sample(b, 0.0)
+	var mid := MotionRig._mix(pa, pb, 0.0)
+	check((mid["grip"] as Vector3).is_equal_approx(pa["grip"]), "섞기 0 = 앞 동작 자세")
+	var end := MotionRig._mix(pa, pb, 1.0)
+	check((end["grip"] as Vector3).is_equal_approx(pb["grip"]), "섞기 1 = 새 동작 자세")
+	var sa := pa.duplicate()
+	sa["spin"] = 350.0
+	var sb := pb.duplicate()
+	sb["spin"] = 0.0
+	var half := MotionRig._mix(sa, sb, 0.5)
+	check(absf(float(half["spin"]) - (-5.0)) < 0.01, "몸째 돌기는 가까운 쪽으로 섞는다(350° → 0°는 10°만)")
+
+
+## g1.3.114: 길잡이·점등사 평타 동작 — 시작→놓는 순간 실제 시간 = 규칙 windup, 스킬 동작 = 첫 판정 시간, 동작이 묶음에 있음.
+func test_class_clips_match_rules() -> void:
+	var lib := CharacterModel._hero_library()
+	for cid: String in ["hunter", "mage"]:
+		var d := default_data()
+		d.class_id = cid
+		var hits: Array = d.section("combo")["hits"]
+		var clips := ActorView.combo_clips(cid)
+		check(clips.size() == hits.size(), "%s 평타 동작 수 = 규칙 타 수" % cid)
+		for i in clips.size():
+			var c: Dictionary = clips[i]
+			var t := ActorView.clip_real_time(c, float(c["from"]), float(c["hit"]))
+			check(absf(t - float(hits[i]["windup"])) < 0.015, "%s %d타 %s: 시작→놓음 %.3f초 = 준비 %.2f초" % [cid, i + 1, c["anim"], t, float(hits[i]["windup"])])
+			check(lib.has_animation(StringName(str(c["anim"]))), "%s 동작 %s 있음" % [cid, c["anim"]])
+			if c.has("then"):
+				check(lib.has_animation(StringName(str(c["then"]))), "%s 이어 동작 %s 있음" % [cid, c["then"]])
+		var skills: Dictionary = d.section("skills")
+		var sc: Dictionary = ActorView.CLASS_CLIPS[cid]["skills"]
+		for key: StringName in sc.keys():
+			var c: Dictionary = sc[key]
+			var first := float((skills[key]["strikes"] as Array)[0]["t"])
+			var t := ActorView.clip_real_time(c, float(c["from"]), float(c["hit"]))
+			check(absf(t - first) < 0.03, "%s %s: 동작 %.3f초 = 첫 판정 %.2f초" % [cid, key, t, first])
+			check(lib.has_animation(StringName(str(c["anim"]))), "%s %s 동작 %s 있음" % [cid, key, c["anim"]])

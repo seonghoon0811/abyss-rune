@@ -312,11 +312,7 @@ func _give_xp(w: World, gain: float, ev: Dictionary) -> void:
 	if gain <= 0.0:
 		return
 	ev["xp"] = gain
-	var gr := w.data.section("growth")
-	var ups := w.player.add_xp(gain)
-	if ups > 0:
-		w.events.push(&"level_up", {"level": w.player.level, "pos": w.player.pos, "hp": float(gr["hp_per_level"]) * ups,
-			"dmg": float(gr["dmg_per_level"]) * ups})
+	w.gain_xp(gain)   # 성장 v2: 레벨이 오르면 World가 level_up 사건(단련 점·열린 칸)을 낸다
 
 
 ## 이 지도에서 뜬 탁본 수(룬 제단 축복이 이만큼 세짐 — 연계).
