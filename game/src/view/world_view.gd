@@ -24,6 +24,7 @@ var _flicker: Array[OmniLight3D] = []
 var _time := 0.0
 var fx: CombatFx
 var skill_fx: SkillFx                  ## 스킬·자동 스킬 이펙트(g1.3.53)
+var vfx: VfxKit                       ## 타격 번쩍·불티 줄·잔상 띠·빛(g1.3.130)
 var class_fx: ClassFx                  ## 길잡이·점등사 화살·탄·바닥 빛·표식·등불막(g1.3.114)
 var glyph_fx: RuneGlyphFx              ## 룬 문자 쓰기·새겨짐·남음(g1.3.125, 기준서 v3)
 var _enemy_views: Dictionary = {}      ## 적 id → EnemyView
@@ -45,9 +46,12 @@ func setup(w: World) -> void:
 	skill_fx = SkillFx.new()
 	add_child(skill_fx)
 	skill_fx.setup(world, player_view, fx)
+	vfx = VfxKit.new()
+	add_child(vfx)
 	class_fx = ClassFx.new()
 	add_child(class_fx)
 	class_fx.setup(world, player_view, skill_fx, fx)
+	class_fx.vfx = vfx
 	glyph_fx = RuneGlyphFx.new()
 	add_child(glyph_fx)
 	glyph_fx.setup(world, player_view)
@@ -166,6 +170,7 @@ func apply_graphics() -> void:
 		skill_fx.quality = graphics.level
 	if class_fx != null:
 		class_fx.quality = graphics.level
+		vfx.quality = graphics.level
 	_light_check = 0.0
 
 
@@ -289,7 +294,10 @@ func _on_hit(e: Dictionary) -> void:
 		h = ev.enemy.height * ev.scale_k * 0.62
 	var at := Vector3(pos.x, h, pos.y)
 	var auto := str(e.get("src", "")) == "auto"
-	fx.spark(at - Vector3(dir.x, 0, dir.y) * 0.25, dir, not auto and (crit or int(e.get("combo", 0)) >= 2))
+	var big := not auto and (crit or died or int(e.get("combo", 0)) >= 2 or str(e.get("src", "")) == "skill")
+	fx.spark(at - Vector3(dir.x, 0, dir.y) * 0.25, dir, big)
+	# g1.3.130 타격 묶음(VfxKit): 네 갈래 번쩍 + 속도 방향 불티 줄 + 그 자리를 밝히는 빛 — 직업 빛 색으로
+	vfx.impact(at - Vector3(dir.x, 0, dir.y) * 0.2, Vector3(dir.x, 0, dir.y), _hit_color(e), big)
 	fx.number(at + Vector3(0, h * 0.7 + 0.4, 0), float(e["dmg"]), crit, false, auto)
 	if auto:
 		return   # 자동 스킬은 주인공 손을 멈추지 않는다(손맛 멈춤은 내 손으로 벤 것만)
@@ -300,6 +308,17 @@ func _on_hit(e: Dictionary) -> void:
 	player_view.model.hitstop(0.08 if crit or died else 0.05)
 	if crit or died:
 		_shake_req = maxf(_shake_req, 0.12)
+
+
+## 직업·기술마다 타격 빛 색(아트 0-4: 붉은색은 적 공격 전용).
+func _hit_color(e: Dictionary) -> Color:
+	var k := str(e.get("skill", ""))
+	match world.player.class_id:
+		"hunter":
+			return Color(1.0, 0.82, 0.45)
+		"mage":
+			return Color(0.6, 0.85, 1.0) if k == "skill_q" or k == "skill_r" else Color(1.0, 0.6, 0.25)
+	return Color(1.0, 0.55, 0.22)
 
 
 ## 보스·네임드 기술이 땅에 떨어짐(g1.3.110): 모양·연출 이름(fx)에 맞게 땅 충격·먼지·돌·흔들림(가까울수록 세게).
@@ -472,10 +491,44 @@ func render(alpha: float) -> void:
 		_budget_lights()
 	_tick_recall_fx(1.0 / 60.0)
 	var pl := world.player
+	_cast_cue(pl)
 	_target_marker.visible = pl.has_target
 	if pl.has_target:
 		var t := pl.move_target
 		_target_marker.position = Vector3(t.x, 0.06, t.y)
+
+
+## 스킬을 쓰는 순간의 신호(QA 12-21 #5 「내가 스킬을 썼다는 걸 더 알 수 있게」): 발밑 빛 고리 + 가슴 빛 번쩍 + 둘레를 밝히는 순간 광원.
+## 색은 스킬마다 다르다(CAST_TINT) — 평타와 한눈에 갈리고, 스킬끼리도 갈린다. 궁극기는 고리 둘 + 흔들림.
+const CAST_TINT := {
+	"berserker": {&"skill_q": Color(1.0, 0.62, 0.25), &"skill_w": Color(1.0, 0.36, 0.16), &"skill_e": Color(0.86, 0.82, 0.74),
+		&"skill_r": Color(1.0, 0.5, 0.18), &"ult": Color(1.0, 0.86, 0.55)},
+	"hunter": {&"skill_q": Color(1.0, 0.84, 0.42), &"skill_w": Color(1.0, 0.95, 0.75), &"skill_e": Color(0.62, 0.95, 0.82),
+		&"skill_r": Color(1.0, 0.78, 0.35), &"ult": Color(1.0, 0.7, 0.55)},
+	"mage": {&"skill_q": Color(0.55, 0.82, 1.0), &"skill_w": Color(1.0, 0.52, 0.2), &"skill_e": Color(1.0, 0.8, 0.45),
+		&"skill_r": Color(0.82, 0.72, 1.0), &"ult": Color(1.0, 0.45, 0.28)},
+}
+var _cast_act := -1
+var _cast_t := 0.0
+
+
+func _cast_cue(pl: Player) -> void:
+	var act := int(pl.act)
+	var fresh := act == Player.Act.SKILL and (_cast_act != act or pl.act_t < _cast_t)
+	_cast_act = act
+	_cast_t = pl.act_t
+	if not fresh or vfx == null:
+		return
+	var tint: Color = (CAST_TINT.get(pl.class_id, CAST_TINT["berserker"]) as Dictionary).get(pl.skill_key, Color(1.0, 0.7, 0.4))
+	var ult := pl.skill_key == &"ult"
+	var at := player_view.position
+	fx.shock(at, 2.4 if ult else 1.5, 0.34, tint)
+	if ult:
+		fx.shock(at, 4.2, 0.5, tint, 0.08)
+		_shake_req = maxf(_shake_req, 0.22)
+	vfx.light(at + Vector3(0, 1.2, 0), tint, 9.0 if ult else 5.0, 7.0 if ult else 5.0, 0.4 if ult else 0.28)
+	vfx.star(at + Vector3(0, 1.15, 0), tint, 1.6 if ult else 0.9, 0.12, 3.5)
+	vfx.sparks(at + Vector3(0, 0.15, 0), Vector3.UP, tint, 14 if ult else 7, 4.0, 80.0, 0.3, 0.3, 4.0)
 
 
 ## 네임드·보스 대사 한 줄(g1.3.71)을 그 적 머리 위에.
@@ -528,6 +581,8 @@ func _warm_stage() -> Node3D:
 		var n3 := n as Node3D
 		n3.position = player_view.position + Vector3(1.5, 1.0, 1.5)
 	skill_fx.warm_nodes()
+	vfx.star(player_view.position + Vector3(1.5, 1.0, 1.5), Color.BLACK, 0.01, 0.05, 0.0)   # 번쩍·불티 줄 셰이더 미리 그리기
+	vfx.sparks(player_view.position + Vector3(1.5, 1.0, 1.5), Vector3.UP, Color.BLACK, 1, 0.1)
 	var dummy := Enemy.new()
 	dummy.setup("husk", world.data.section("enemies").get("husk", {"radius": 0.4, "height": 1.8, "hp": 10}),
 		Vector2(player_view.position.x + 1.2, player_view.position.z + 1.2))
