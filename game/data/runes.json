@@ -1,89 +1,126 @@
 {
-  "_note": "룬 글자·낱말 자료(g1.3.155, 직업-기술-전체-목록-v1 3·4장). 글자는 정해진 곳에서 확정으로 얻는다(성훈 님 12-21 21:20). 직업마다 글씨체(동작·판정)는 balance classes.<직업>.letters · words.",
+  "_note": "룬 글자·낱말 자료(g1.3.163, 직업-기술-전체-목록-v1 3·4장). 글자는 정해진 곳에서 확정으로 얻는다(성훈 님 12-21 21:20). 직업마다 글씨체(동작·판정)는 balance classes.<직업>.letters · words. get(g1.3.165) = 얻는 길: how sera(야영지에서 E 칸이 열린 레벨이면 세라가 건넴) · stele(map의 비석 id 탁본) · altar(map의 룬 제단 축복) · named · boss(map에서 쓰러뜨림). where = 스킬 창에 보이는 얻는 곳.",
   "letters": {
     "jat": {
       "name": "잣",
       "gloss": "성",
       "desc": "옛말로 성(城). 쓰면 둘레가 성벽처럼 막힌다.",
-      "map": "field_01",
-      "where": "야영지 — 세라가 건네는 첫 글자"
+      "where": "잿불 야영지 — 레벨 8이 되면 세라가 건네는 첫 글자",
+      "get": {
+        "how": "sera"
+      }
     },
     "salbyeol": {
       "name": "살별",
       "gloss": "혜성",
       "desc": "꼬리를 끌며 떨어지는 별. 쓰면 하늘에서 무언가 떨어진다.",
-      "map": "field_01",
-      "where": "잿빛 들판 첫 거점의 쓰러진 비석"
+      "where": "잿빛 들판 — 성벽 수호 비석 탁본",
+      "get": {
+        "how": "stele",
+        "map": "field_01",
+        "id": "f_stele1"
+      }
     },
     "matbaram": {
       "name": "맞바람",
       "gloss": "마주 부는 바람",
       "desc": "마주 불어오는 바람. 쓰면 몸이 바람을 타고 물러나며 친다.",
-      "map": "field_01",
-      "where": "잿빛 들판 바람 고개의 바위 탁본"
+      "where": "잿빛 들판 — 화로 고원 이정 비석 탁본",
+      "get": {
+        "how": "stele",
+        "map": "field_01",
+        "id": "f_stele3"
+      }
     },
     "sal": {
       "name": "살",
       "gloss": "빛살",
       "desc": "해에서 뻗는 빛줄기. 쓰면 한 줄을 끝까지 꿰뚫는다.",
-      "map": "dungeon_01",
-      "where": "잊힌 지하 묘소 — 묘지기의 관 뚜껑"
+      "where": "잊힌 지하 묘소 — 깊은 곳의 문지기를 쓰러뜨리면",
+      "get": {
+        "how": "boss",
+        "map": "dungeon_01"
+      }
     },
     "chorong": {
       "name": "초롱",
       "gloss": "등",
       "desc": "불을 담는 등. 쓰면 둘레가 밝아져 어둠이 걷힌다.",
-      "map": "under_01",
-      "where": "꺼진 들판 밑 — 광부 야영지의 꺼진 등"
+      "where": "꺼진 들판 밑 — 룬 제단",
+      "get": {
+        "how": "altar",
+        "map": "under_01"
+      }
     },
     "daenggim": {
       "name": "댕김",
       "gloss": "불을 붙임",
       "desc": "불을 옮겨 붙임. 쓰면 맞힌 것에서 다음 것으로 번진다.",
-      "map": "dungeon_02",
-      "where": "무너진 룬 광산 — 불씨 갱도 끝"
+      "where": "무너진 룬 광산 — 깊은 곳의 문지기를 쓰러뜨리면",
+      "get": {
+        "how": "boss",
+        "map": "dungeon_02"
+      }
     },
     "okmae": {
       "name": "옭매",
       "gloss": "단단히 묶음",
       "desc": "풀리지 않게 묶음. 쓰면 그 자리에 적을 묶는다.",
-      "map": "dungeon_01",
-      "where": "잊힌 지하 묘소 — 숨은 방의 사슬 제단"
+      "where": "잊힌 지하 묘소 — 룬 제단",
+      "get": {
+        "how": "altar",
+        "map": "dungeon_01"
+      }
     },
     "sotdae": {
       "name": "솟대",
       "gloss": "세운 장대",
       "desc": "하늘로 세운 장대. 쓰면 땅에서 기둥이 솟아 띄운다.",
-      "map": "under_01",
-      "where": "꺼진 들판 밑 — 고대 석축의 기둥"
+      "where": "꺼진 들판 밑 — 이름 있는 적을 쓰러뜨리면",
+      "get": {
+        "how": "named",
+        "map": "under_01"
+      }
     },
     "geumeum": {
       "name": "그믐",
       "gloss": "가장 어두운 밤",
       "desc": "달이 없는 밤. 쓰면 빛을 꺼 몸을 감춘다.",
-      "map": "rift_01",
-      "where": "속삭이는 균열 — 가장 깊은 틈"
+      "where": "속삭이는 균열 — 깊은 곳의 문지기를 쓰러뜨리면",
+      "get": {
+        "how": "boss",
+        "map": "rift_01"
+      }
     },
     "neoul": {
       "name": "너울",
       "gloss": "큰 물결",
       "desc": "크게 일렁이는 물결. 쓰면 앞으로 밀려가는 물결이 친다.",
-      "map": "dungeon_03",
-      "where": "가라앉은 룬 공방 — 물에 잠긴 작업대"
+      "where": "가라앉은 룬 공방 — 깊은 곳의 문지기를 쓰러뜨리면",
+      "get": {
+        "how": "boss",
+        "map": "dungeon_03"
+      }
     },
     "meari": {
       "name": "메아리",
       "gloss": "되울림",
       "desc": "되울려 오는 소리. 쓰면 방금 쓴 것이 한 번 더 울린다.",
-      "map": "dungeon_02",
-      "where": "무너진 룬 광산 — 메아리 굴"
+      "where": "무너진 룬 광산 — 룬 제단",
+      "get": {
+        "how": "altar",
+        "map": "dungeon_02"
+      }
     },
     "um": {
       "name": "움",
       "gloss": "새싹",
       "desc": "땅에서 돋는 싹. 쓰면 심은 것이 자라 터진다.",
-      "map": "rift_02",
-      "where": "결정 균열 — 빛 결정 속"
+      "where": "결정 균열 — 깊은 곳의 문지기를 쓰러뜨리면",
+      "get": {
+        "how": "boss",
+        "map": "rift_02"
+      }
     }
   },
   "words": {

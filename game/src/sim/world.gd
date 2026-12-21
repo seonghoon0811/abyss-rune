@@ -772,15 +772,44 @@ func gain_xp(v: float) -> void:
 		"opened": opened, "vessel": player.growth.vessel_slots()})
 
 
-## 매 칸: 논 시간 · 세라의 첫 룬(레벨이 되고 야영지 안에 있으면 받음).
+## 매 칸: 논 시간 · 세라의 첫 룬(레벨이 되고 야영지 안에 있으면 받음) · 세라의 첫 룬 글자(E 칸이 열린 레벨).
 func _tick_growth() -> void:
 	var g := player.growth
 	g.play_time += dt
-	if g.open_all or g.flags.has("sera_gift") or g.level < int(g.cfg.get("rune_gift_lv", 3)):
+	if g.open_all or not in_camp():
 		return
-	if in_camp():
+	if not g.flags.has("sera_gift") and g.level >= int(g.cfg.get("rune_gift_lv", 3)):
 		g.flags["sera_gift"] = true
 		_give_class_rune("sera_gift")
+	if g.level >= g.unlock_level(&"skill_e"):
+		letter_found("sera", {})
+
+
+## 룬 글자를 정해진 곳에서 얻는다(g1.3.165, data/runes.json letters.*.get — 성훈 님 12-21 21:20 「글자는 확정, 변형만 무작위」).
+## how = sera · stele · altar · named · boss, info = {id(항목·표식 id)}. 이 지도·방법에 맞는 글자 중 아직 없는 것을 준다(사건 glyph_gained).
+func letter_found(how: String, info: Dictionary) -> void:
+	var g := player.growth
+	if g.open_all:
+		return
+	var letters: Dictionary = data.runes.get("letters", {})
+	for lid: String in letters:
+		if lid.begins_with("_") or g.glyphs.has(lid):
+			continue
+		var lt: Dictionary = letters[lid]
+		var gt: Dictionary = lt.get("get", {})
+		if str(gt.get("how", "")) != how:
+			continue
+		if gt.has("map") and str(gt["map"]) != map.id:
+			continue
+		if gt.has("id") and str(gt["id"]) != str(info.get("id", "")):
+			continue
+		g.glyphs.append(lid)
+		var form: Dictionary = {}
+		for d: Dictionary in data.skill_pool(player.class_id).values():
+			if str(d.get("letter", "")) == lid:
+				form = d
+		events.push(&"glyph_gained", {"id": lid, "name": str(lt.get("name", lid)), "gloss": str(lt.get("gloss", "")),
+			"desc": str(lt.get("desc", "")), "how": how, "form": str(form.get("name", "")), "pos": player.pos})
 
 
 ## 첫 거점 해방·첫 네임드·첫 보스 = 그릇 룬 하나(탐험으로 얻는 빛 — 성장 v2 2-1).
@@ -895,6 +924,7 @@ func _on_kill(e: Enemy, dir: Vector2) -> void:
 		events.push(&"shards_gained", {"n": sh, "pos": e.pos, "source": "kill"})
 	_on_first_kill(e)
 	if e.rank == "named" or e.rank == "boss":
+		letter_found(e.rank, {"id": e.id})   # 정해진 네임드·보스가 지키던 룬 글자(g1.3.165)
 		events.push(&"enemy_bark", {"id": e.id, "when": "death", "faction": e.faction, "name": e.name})
 	_check_hold(e)
 

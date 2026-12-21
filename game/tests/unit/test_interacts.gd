@@ -140,3 +140,78 @@ func test_rubble_reveals_and_cage_frees() -> void:
 	# 우리: 부수면 야영지 사람(after)이 나타날 자리(freed)에 적힘
 	w.inter.finish_for_test(w, "cage_stockade")
 	check(w.is_freed("cage_stockade"), "우리를 부수면 갇힌 사람이 풀려남")
+
+
+## g1.3.165 룬 글자는 정해진 곳에서 확정으로(runes.json letters.*.get): 비석 탁본 · 룬 제단 · 네임드 · 보스 · 세라.
+func test_letters_found_at_fixed_places() -> void:
+	var w := _world()
+	var g := w.player.growth
+	g.set_open_all(false)
+	# 정해진 비석(f_stele1 = 살별)만 글자를 준다 — 다른 비석(f_stele4)은 탁본만
+	for sid: String in ["f_stele4", "f_stele1"]:
+		var st := w.inter.items[w.inter.index_of(sid)]
+		w.player.place(w.nav.nearest_walkable(st["pos"] + Vector2(1.5, 1.5), 3.0))
+		var evs := _use(w, sid)
+		var gl := _first(evs, &"glyph_gained")
+		if sid == "f_stele4":
+			check(gl.is_empty() and g.glyphs.is_empty(), "다른 비석은 글자 없음")
+		else:
+			check(str(gl.get("id", "")) == "salbyeol" and g.glyphs == ["salbyeol"], "성벽 수호 비석 = 살별")
+			check(str(gl.get("form", "")) == "낙성", "파수꾼 손의 살별 = 낙성")
+	# 같은 글자를 두 번 주지 않는다
+	w.letter_found("stele", {"id": "f_stele1"})
+	eq(g.glyphs.size(), 1, "같은 글자는 한 번")
+	# 지도가 다르면 안 준다: 묘소 보스의 살은 들판 보스에게서 나오지 않는다
+	w.letter_found("boss", {})
+	check(not g.glyphs.has("sal"), "다른 지도의 보스 글자는 없음")
+	# 세라: 야영지에서 E 칸이 열린 레벨이 되면
+	w.letter_found("sera", {})
+	check(g.glyphs.has("jat"), "세라의 첫 글자 = 잣")
+	# 배우기 → E에 끼우기 → 쓸 수 있음
+	w.player.set_level(12, 0.0)
+	var pool := w.data.skill_pool("berserker")
+	check(g.learn(&"jat", pool["jat"]) and g.learn(&"salbyeol", pool["salbyeol"]), "찾은 글자 배우기")
+	check(w.player.skill_usable(&"skill_e") and w.player.skill_usable(&"skill_r"), "E·R 칸을 쓸 수 있음")
+
+
+## 세라는 야영지 안에서, E 칸이 열린 레벨부터 첫 글자를 건넨다(그 전엔 주지 않음).
+func test_sera_letter_needs_camp_and_level() -> void:
+	var w := World.new(default_data(), 1, "field_01")
+	var g := w.player.growth
+	g.set_open_all(false)
+	w.player.teleport(w.map.spawn)
+	_run(w, PlayerCmd.new(), 0.1)
+	check(w.in_camp(), "시작 자리 = 야영지")
+	check(g.glyphs.is_empty(), "1레벨엔 글자 없음")
+	w.player.set_level(g.unlock_level(&"skill_e"), 0.0)
+	var evs := _run(w, PlayerCmd.new(), 0.1)
+	check(str(_first(evs, &"glyph_gained").get("id", "")) == "jat", "E 칸 레벨 + 야영지 = 세라의 잣")
+
+
+## 글자마다 얻는 곳이 그 지도에 실제로 있다(비석 id · 룬 제단 · 네임드 · 보스 표식).
+func test_every_letter_place_exists() -> void:
+	var data := default_data()
+	var letters: Dictionary = data.runes.get("letters", {})
+	for lid: String in letters:
+		if lid.begins_with("_"):
+			continue
+		var gt: Dictionary = (letters[lid] as Dictionary).get("get", {})
+		var how := str(gt.get("how", ""))
+		check(how in ["sera", "stele", "altar", "named", "boss"], "%s 얻는 길 %s" % [lid, how])
+		if how == "sera":
+			continue
+		var m := data.map(str(gt.get("map", "")))
+		check(m != null, "%s 지도 %s" % [lid, gt.get("map", "")])
+		if m == null:
+			continue
+		var ok := false
+		match how:
+			"stele", "altar":
+				for it in Interacts.items_of(m):
+					if str(it["what"]) == how and (not gt.has("id") or str(it["id"]) == str(gt["id"])):
+						ok = true
+			"named", "boss":
+				for mk in m.markers:
+					if str(mk.get("type", "")) == "reward" and str(mk.get("reward", "")) == how:
+						ok = true
+		check(ok, "%s: %s에 %s가 있음" % [lid, m.id, how])

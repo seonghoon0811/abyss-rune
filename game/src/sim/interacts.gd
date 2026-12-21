@@ -306,6 +306,8 @@ func _finish(w: World, i: int) -> void:
 		ev["rubbings"] = n
 	_give_xp(w, gain, ev)
 	w.events.push(&"interact_done", ev)
+	if what == "stele" or what == "altar":   # 정해진 비석·제단에 새겨진 룬 글자(g1.3.165, runes.json letters.*.get)
+		w.letter_found(what, {"id": str(it["id"])})
 
 
 func _give_xp(w: World, gain: float, ev: Dictionary) -> void:
