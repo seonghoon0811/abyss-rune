@@ -1111,8 +1111,8 @@ func on_delayed_strike(e: Dictionary) -> void:
 			shake_req = maxf(shake_req, 0.06)
 
 
-## 잔영 베기 시작: 룬빛 잔상이 세 번째 타를 delay초 늦게 똑같이 벤다(heavy_c 동작을 늦춰 재생).
-func on_afterimage(e: Dictionary, combo_anim: Array) -> void:
+## 잔영 베기 시작: 룬빛 잔상이 세 번째 타를 delay초 늦게 똑같이 벤다(평타 3타 열쇠 자세를 판정 조금 앞부터, g1.3.107).
+func on_afterimage(e: Dictionary, motion: String) -> void:
 	var p: Vector2 = e["pos"]
 	var dir: Vector2 = e["dir"]
 	var delay := float(e["delay"])
@@ -1120,9 +1120,9 @@ func on_afterimage(e: Dictionary, combo_anim: Array) -> void:
 	_ghost.process_mode = Node.PROCESS_MODE_INHERIT
 	_ghost.position = Vector3(p.x, 0, p.y) - Vector3(dir.x, 0, dir.y) * 0.25
 	_ghost.rotation.y = -dir.angle()
-	var speed := float(combo_anim[3])
-	var offset := maxf(float(combo_anim[2]) - delay * speed - 0.12, 0.0)
-	_ghost.play_from(str(combo_anim[0]), offset, speed, 0.0)
+	var m := MotionLib.get_motion(motion)
+	var hit_t := MotionLib.mark_time(m, "hit")
+	_ghost.play_motion(motion, 1.0, maxf(hit_t - delay, 0.0), 0.0)   # 잔상 칼이 판정(delay초 뒤)에 앞을 지나게
 	_ghost_t = 0.0
 
 
