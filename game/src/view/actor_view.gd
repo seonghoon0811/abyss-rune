@@ -8,8 +8,8 @@ extends Node3D
 ## 동작 길이 = 준비 + 판정 + 마무리 — 규칙 시간과 1:1로 재생한다(옛 판 = 한손 검 동작 heavy_a~c를 준비 0.08초만 남기고 빨리 돌림
 ## → 성훈 님 12-21 「휙휙 파리채 휘두르는 것 같다」).
 const COMBO_MOTIONS := ["slash_1", "slash_2", "slash_3"]
-const DASH_ANIM := "sprint"
-const DASH_MOTION := "dash"   ## 대시 열쇠 자세(다음 판 g1.3.108에서 씀)
+## 대시(g1.3.108): 열쇠 자세 dash(낮게 박차고 미끄러지듯 — 옛 판 = 달리기 동작 1.7배).
+const DASH_MOTION := "dash"
 ## 스킬 동작(g1.3.53): 키 → 열쇠 자세 동작(data/motions.json). 동작의 시간 = 규칙의 시간(판정 순간 strikes[i].t에 내려찍기·가르기가 온다).
 const SKILL_MOTIONS := {
 	&"skill_q": "whirl",           # 회오리: 칼을 옆으로 뻗고 몸째 빠르게 돈다(한 번 누르면 2초, g1.3.80)
@@ -100,7 +100,7 @@ func _drive_player(pl: Player) -> void:
 		Player.Act.DASH:
 			if new_act:
 				_dash_from = position
-				model.play(DASH_ANIM, 0.05, 1.7)
+				model.play_motion(DASH_MOTION, 1.0, 0.0, 0.04)
 			model.set_speed(pl.cur_speed)
 		Player.Act.DOWN:
 			if new_act:
