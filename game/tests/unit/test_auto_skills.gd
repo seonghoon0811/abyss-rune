@@ -49,7 +49,7 @@ func test_afterimage_after_third_hit() -> void:
 	c.cursor = d.pos
 	c.attack_held = true
 	c.target_id = d.id
-	var evs := _run(w, c, 1.05)
+	var evs := _run(w, c, 1.85)   # g1.3.111 작가 동작 박자: 3타 판정 = 0.54 + 0.53 + 0.47초, 잔영 +0.15초
 	var swings := 0
 	var third := false
 	for e in evs:

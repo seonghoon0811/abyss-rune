@@ -518,6 +518,18 @@ func hitstop(t: float) -> void:
 	anim.speed_scale = 0.06
 
 
+## 대검을 한 손으로 휘두르는 동작(평타 1·2타): 왼손을 손잡이에서 놓는다(play 뒤에 부름).
+func set_one_hand(on: bool) -> void:
+	_grip_goal = 0.0 if on else 1.0
+
+
+## 지금 동작의 빠르기만 바꾼다(보스 기술의 준비 버팀 → 내려침, g1.3.110).
+func set_anim_speed(speed: float) -> void:
+	_speed_req = speed
+	if _stop_t <= 0.0:
+		anim.speed_scale = speed
+
+
 ## 같은 동작이라도 처음부터 다시(맞아 움찔 등).
 func restart(anim_name: String, blend := 0.06, speed := 1.0) -> void:
 	current = ""
@@ -1222,8 +1234,7 @@ func play_motion(name: String, speed := 1.0, from := 0.0, blend := 0.08) -> void
 	var m := MotionLib.get_motion(name)
 	var restart_same := name == motion_name and not bool(m["loop"])
 	if name != motion_name or restart_same:
-		rig.motion = m
-		rig.time = from
+		rig.set_motion(m, from, blend)
 	motion_name = name
 	_rig_speed = speed
 	_rig_goal = 1.0
@@ -1262,6 +1273,7 @@ func _tick_rig(delta: float) -> void:
 	var stopped := _stop_t > 0.0
 	if not rig.motion.is_empty():
 		rig.time += delta * _rig_speed * (0.06 if stopped else 1.0)
+	rig.xf_t += delta
 	rig.weight = move_toward(rig.weight, _rig_goal, delta / _rig_blend)
 	if rig.weight <= 0.0 and _rig_goal <= 0.0:
 		rig.motion = {}
@@ -1269,7 +1281,7 @@ func _tick_rig(delta: float) -> void:
 	var spin := 0.0
 	var lift := 0.0
 	if not rig.pose.is_empty():
-		spin = deg_to_rad(float(rig.pose["spin"]) + float(rig.pose["spin_rate"]) * rig.time) * rig.weight
+		spin = deg_to_rad(float(rig.pose["spin"])) * rig.weight   # spin_rate는 MotionRig가 지금 각도로 접어 둠(g1.3.107)
 		lift = float(rig.pose["lift"]) * rig.weight
 		blade_glow = float(rig.pose["glow"]) * rig.weight
 	else:

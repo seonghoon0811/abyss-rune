@@ -5,7 +5,7 @@ extends Entity
 ## 피해는 공격 동작의 타격 순간에만 준다(게임 규칙: 닿기만 해서는 피해 없음). 예고 장판은 네임드·보스만.
 ## 수치는 balance.json enemies.<종류>. 규칙 세계(World)가 매 칸 tick()을 부르고, 타격·소식은 World가 처리한다.
 
-enum State { IDLE, CHASE, WINDUP, RECOVER, HURT, RETURN, DEAD }
+enum State { IDLE, CHASE, WINDUP, RECOVER, HURT, RETURN, DEAD, MOVE, GROGGY }
 
 var kind: String = "husk"
 var name: String = ""
@@ -51,6 +51,32 @@ var wander_r: float = 0.0
 var faction: String = ""        ## 적 집단(g1.3.71 대사 고르기): raiders · miners · vault · rift · beasts · "" = 감염자
 var barked: int = 0             ## 대사 한 것(비트): 1 = 알아챔 · 2 = 반 꺾임
 var leader: Enemy = null
+## 보스·네임드 기술 패턴(g1.3.110, 성훈 님 12-21 「보스 패턴이 멍때리다 한 대 크게 휘두르는 것 말곤 없다」):
+## balance boss.moves의 기술 여럿을 거리·대기·단계로 골라 쓴다. 기술 = 시간표(판정마다 예고 시간 lead·모양·피해 배수 +
+## 내딛기·돌진·도약 구간 + 동작). 판정은 '예고를 띄운 순간' 자리가 굳고(lead초 뒤 그 자리에 떨어짐) — 로스트아크·디아블로4 보스처럼
+## 붉은 장판이 차오르는 걸 보고 대시로 피한다. 기술 사이는 쉬지 않고 옆걸음으로 거리를 잰다(멍하게 서 있지 않음).
+## 체력이 phase2 비율 아래로 내려가면 포효(2단계) — 빨라지고 새 기술(충격파 고리·룬 분출)이 열린다.
+## 무력화(로아): 큰 기술·연타로 쌓인 무력화 수치가 차면 groggy초 동안 무릎 꿇고 아무것도 못 한다.
+var moves: Array = []            ## 쓸 수 있는 기술 정의(이름 붙은 사전)
+var move: Dictionary = {}        ## 지금 하는 기술
+var move_cd: Dictionary = {}     ## 기술 이름 → 남은 대기(초)
+var phase: int = 1
+var phase2_at: float = 0.0       ## 0이면 2단계 없음
+var tempo: float = 1.0           ## 기술 시간 배율(2단계 = 더 빠름)
+var stagger: float = 0.0
+var stagger_max: float = 0.0     ## 0이면 무력화 없음
+var groggy_time: float = 2.5
+var orders: Array = []           ## 이번 칸에 낸 공격(World가 예고를 띄우고 lead초 뒤 판정)
+var air: float = 0.0             ## 도약 높이(m, 화면)
+var move_n: int = 0              ## 지금까지 시작한 기술 수(화면이 새 기술을 알아봄)
+var _gap: float = 0.0
+var _gap_range := Vector2(0.4, 0.9)
+var _strafe: float = 1.0
+var _lunge_done: Array = []
+var _sent: int = 0               ## 이번 기술에서 낸 판정 수
+var _leap_from := Vector2.ZERO
+var _leap_to := Vector2.ZERO
+var _locked := false
 var _wander_goal := Vector2.INF
 var _wander_wait: float = 0.0
 
@@ -101,8 +127,20 @@ func take_hit(amount: float, from_dir: Vector2, knock: float, stun := 0.0, launc
 		stun = maxf(stun, 0.35 + launch * 0.4)
 	if hp <= 0.0:
 		hp = 0.0
+		air = 0.0
 		_enter(State.DEAD)
 		return true
+	if stagger_max > 0.0 and state != State.GROGGY:
+		stagger += amount * (1.0 + stun * 2.0 + launch)
+		if stagger >= stagger_max:
+			stagger = 0.0
+			air = 0.0
+			move = {}
+			_enter(State.GROGGY)
+			hurt_t = groggy_time
+			return false
+	if state == State.GROGGY or state == State.MOVE:
+		return false
 	if stun > HURT_TIME and not poise:   # 굳센 몸(정예·네임드·보스)은 묶이지 않는다
 		_enter(State.HURT)
 		hurt_t = stun
@@ -121,6 +159,8 @@ func wake() -> void:
 
 ## 쫓던 것을 그만두고 집으로(플레이어가 쓰러졌을 때 등).
 func go_home() -> void:
+	air = 0.0
+	move = {}
 	if state != State.DEAD and state != State.IDLE:
 		_enter(State.RETURN)
 
@@ -154,6 +194,9 @@ func targetable() -> bool:
 
 func tick(dt: float, w: World) -> void:
 	strike_now = false
+	orders.clear()
+	for k: String in move_cd:
+		move_cd[k] = maxf(float(move_cd[k]) - dt, 0.0)
 	state_t += dt
 	cd_t = maxf(cd_t - dt, 0.0)
 	speed_now = 0.0
@@ -172,6 +215,8 @@ func tick(dt: float, w: World) -> void:
 		State.CHASE:
 			if not pl.alive or pos.distance_to(home) > leash:
 				_enter(State.RETURN)
+			elif not moves.is_empty():
+				_boss_think(dt, w, dist, to_pl)
 			elif dist <= reach and cd_t <= 0.0:
 				attack_dir = to_pl.normalized()
 				_enter(State.WINDUP)
@@ -195,6 +240,13 @@ func tick(dt: float, w: World) -> void:
 		State.RECOVER:
 			if state_t >= recover:
 				_enter(State.CHASE)
+		State.MOVE:
+			_tick_move(dt, w)
+		State.GROGGY:
+			hurt_t -= dt
+			if hurt_t <= 0.0:
+				_gap = 0.2
+				_enter(State.CHASE)
 		State.HURT:
 			hurt_t -= dt
 			if hurt_t <= 0.0:
@@ -210,6 +262,192 @@ func tick(dt: float, w: World) -> void:
 			dead_t += dt
 			if respawn >= 0.0 and dead_t >= respawn:
 				_revive()
+
+
+# ------------------------------------------------------------------ 보스·네임드 기술(g1.3.110)
+
+## 기술 묶음을 단다. defs = 이름 → 정의(balance boss.moves), names = 이 개체가 쓰는 기술 이름들.
+func set_moves(defs: Dictionary, names: Array, cfg: Dictionary) -> void:
+	moves.clear()
+	for n: String in names:
+		if defs.has(n):
+			var d: Dictionary = (defs[n] as Dictionary).duplicate()
+			d["id"] = n
+			moves.append(d)
+			move_cd[n] = float(d.get("first_cd", 0.0))
+	phase2_at = float(cfg.get("phase2_at", 0.0))
+	tempo = float(cfg.get("tempo", 1.0))
+	var g: Array = cfg.get("gap", [0.4, 0.9])
+	_gap_range = Vector2(float(g[0]), float(g[1]))
+	stagger_max = hp_max * float(cfg.get("stagger", 0.0))
+	groggy_time = float(cfg.get("groggy", 2.5))
+
+
+## 쫓는 중(기술 쓰는 개체): 2단계 문턱 → 포효. 쉬는 틈이면 옆걸음, 아니면 거리에 맞는 기술을 고른다(없으면 다가감).
+func _boss_think(dt: float, w: World, dist: float, to_pl: Vector2) -> void:
+	if phase == 1 and phase2_at > 0.0 and hp < hp_max * phase2_at:
+		phase = 2
+		tempo *= 0.86
+		_gap_range *= 0.55
+		var roar := _move_def("roar")
+		if not roar.is_empty():
+			_start_move(roar, w)
+			return
+	_gap -= dt
+	if _gap > 0.0:
+		# 옆걸음: 상대를 보며 둘레를 돈다(너무 멀면 다가가며, 너무 가까우면 물러나며)
+		var n := to_pl.normalized() if to_pl.length_squared() > 1e-4 else Vector2.RIGHT
+		var side := Vector2(-n.y, n.x) * _strafe
+		var want := side * 0.8 + n * clampf((dist - 2.6) * 0.5, -0.6, 0.8)
+		var goal := pos + want.normalized() * 1.5
+		if not w.nav.walkable(goal):
+			_strafe = -_strafe
+		else:
+			var step := want.normalized() * walk_speed * 1.1 * dt
+			if w.nav.walkable(pos + step):
+				pos += step
+				speed_now = walk_speed * 1.1
+		_turn(to_pl.angle(), dt, 8.0)
+		return
+	var pick := _pick_move(w, dist)
+	if pick.is_empty():
+		if dist > 1.0:
+			_go_toward(w.player.pos, run_speed, dt, w.nav)
+		else:
+			_turn(to_pl.angle(), dt, 10.0)
+		return
+	_start_move(pick, w)
+
+
+func _move_def(id: String) -> Dictionary:
+	for m: Dictionary in moves:
+		if str(m["id"]) == id:
+			return m
+	return {}
+
+
+## 거리·대기·단계가 맞는 기술 가운데 무게(weight)로 하나(같은 기술 연달아 덜 나오게 무게 절반).
+func _pick_move(w: World, dist: float) -> Dictionary:
+	var cands: Array = []
+	var total := 0.0
+	for m: Dictionary in moves:
+		if str(m["id"]) == "roar" or float(move_cd.get(m["id"], 0.0)) > 0.0 or int(m.get("phase", 1)) > phase:
+			continue
+		var r: Array = m.get("range", [0.0, 99.0])
+		if dist < float(r[0]) or dist > float(r[1]):
+			continue
+		var wt := float(m.get("weight", 1.0)) * (0.5 if not move.is_empty() and str(move.get("id", "")) == str(m["id"]) else 1.0)
+		cands.append([m, wt])
+		total += wt
+	if cands.is_empty():
+		return {}
+	var x := w.rng.range_f(0.0, total)
+	for c: Array in cands:
+		x -= float(c[1])
+		if x <= 0.0:
+			return c[0]
+	return cands[cands.size() - 1][0]
+
+
+func _start_move(m: Dictionary, w: World) -> void:
+	move = m
+	move_cd[str(m["id"])] = float(m.get("cd", 4.0))
+	_sent = 0
+	_lunge_done = []
+	_locked = false
+	air = 0.0
+	move_n += 1
+	attack_dir = (w.player.pos - pos).normalized() if w.player.pos.distance_squared_to(pos) > 1e-4 else Vector2.from_angle(facing)
+	_enter(State.MOVE)
+
+
+## 기술 진행: 시간(tempo 배율)에 따라 몸 돌리기 → 내딛기·돌진·도약 → 판정마다 lead초 앞서 예고를 낸다 → 끝나면 쉬는 틈.
+func _tick_move(dt: float, w: World) -> void:
+	var t := state_t / tempo
+	var t0 := (state_t - dt) / tempo
+	var pl := w.player
+	var strikes: Array = move.get("strikes", [])
+	# 몸 돌리기: 판정 예고가 굳은 동안(예고 ~ 판정 + 0.1초)은 그 방향 그대로, 나머지는 상대 쪽으로
+	var frozen := false
+	for st: Dictionary in strikes:
+		var hit := float(st["t"])
+		if t >= hit - float(st.get("lead", 0.4)) and t <= hit + 0.1:
+			frozen = true
+	if not frozen and not _locked and pl.alive:
+		var want := (pl.pos - pos).normalized()
+		attack_dir = Vector2.from_angle(rotate_toward(attack_dir.angle(), want.angle(), float(move.get("turn", 5.0)) * dt))
+	_turn(attack_dir.angle(), dt, 14.0)
+	# 내딛기·돌진(lunges: [[시작, 끝, 거리]])
+	for lg: Array in move.get("lunges", []):
+		var a := float(lg[0])
+		var b := float(lg[1])
+		if t > a and t0 < b:
+			var span := (minf(t, b) - maxf(t0, a)) / maxf(b - a, 0.01)
+			var step := attack_dir * float(lg[2]) * span
+			if w.nav.walkable(pos + step):
+				pos += step
+				speed_now = float(lg[2]) / maxf((b - a) * tempo, 0.01)
+	# 도약(leap: {lock, from, to, max, h}): lock 순간 상대 자리로 내릴 곳을 굳히고, from~to 동안 날아간다
+	if move.has("leap"):
+		var lp: Dictionary = move["leap"]
+		if not _locked and t >= float(lp.get("lock", 0.4)):
+			_locked = true
+			_leap_from = pos
+			var goal := pl.pos
+			var d := goal - pos
+			if d.length() > float(lp.get("max", 11.0)):
+				goal = pos + d.normalized() * float(lp.get("max", 11.0))
+			if not w.nav.walkable(goal):
+				var nw := w.nav.nearest_walkable(goal, 3.0)
+				goal = nw if nw != Vector2.INF else pos
+			_leap_to = goal
+			if goal.distance_squared_to(pos) > 0.01:
+				attack_dir = (goal - pos).normalized()
+		var a := float(lp.get("from", 0.5))
+		var b := float(lp.get("to", 1.1))
+		if _locked and t >= a and t <= b + dt:
+			var u := clampf((t - a) / maxf(b - a, 0.01), 0.0, 1.0)
+			pos = _leap_from.lerp(_leap_to, u)
+			air = float(lp.get("h", 2.0)) * 4.0 * u * (1.0 - u)
+		elif t > b:
+			air = 0.0
+	# 판정 예고: hit - lead 순간에 모양·자리를 굳혀 World에 넘긴다
+	while _sent < strikes.size():
+		var st: Dictionary = strikes[_sent]
+		var at := float(st["t"]) - float(st.get("lead", 0.4))
+		if t < at:
+			break
+		orders.append(_order(st, pl))
+		_sent += 1
+	if t >= float(move.get("time", 2.0)):
+		air = 0.0
+		var nxt := str(move.get("next", ""))
+		if nxt != "" and w.rng.chance(float(move.get("next_p", 0.0))):
+			var nd := _move_def(nxt)
+			if not nd.is_empty() and int(nd.get("phase", 1)) <= phase:
+				_start_move(nd, w)
+				return
+		_gap = w.rng.range_f(_gap_range.x, _gap_range.y)
+		_strafe = 1.0 if w.rng.chance(0.5) else -1.0
+		_enter(State.CHASE)
+
+
+## 판정 하나를 굳힌다: on = self(내 앞 at m) · player(상대 발밑) · leap(내릴 자리).
+func _order(st: Dictionary, pl: Player) -> Dictionary:
+	var shape := str(st.get("shape", "circle"))
+	var on := str(st.get("on", "self"))
+	var center := pos + attack_dir * float(st.get("at", 0.0))
+	if on == "player":
+		center = pl.pos
+	elif on == "leap":
+		center = _leap_to
+	var o := {"shape": shape, "center": center, "dir": attack_dir, "delay": float(st.get("lead", 0.4)) * tempo,
+		"dmg": dmg * float(st.get("dmg", 1.0)), "r": float(st.get("r", 2.5)), "r0": float(st.get("r0", 0.0)),
+		"length": float(st.get("length", 4.0)), "width": float(st.get("width", 2.0)), "angle": float(st.get("angle", 120.0)),
+		"fx": str(st.get("fx", "slam"))}
+	if shape == "cone":
+		o["length"] = float(st.get("length", reach + radius + 1.0))
+	return o
 
 
 ## 집 둘레를 걷다 서다(걷기 빠르기). 다음 자리는 집에서 wander_r 안, 지금 자리에서 곧게 보이는 걷는 곳.

@@ -169,9 +169,22 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"delayed_strike":
 				skill_fx.on_delayed_strike(e)
 			&"auto_afterimage":
-				skill_fx.on_afterimage(e, ActorView.COMBO_ANIMS[ActorView.COMBO_ANIMS.size() - 1])
+				skill_fx.on_afterimage(e, ActorView.COMBO_CLIPS[ActorView.COMBO_CLIPS.size() - 1])
 			&"auto_wave":
 				skill_fx.on_wave(e)
+			&"enemy_tele":
+				var o: Dictionary = e["o"]
+				fx.telegraph_order(int(e["id"]), o, float(o["delay"]))
+			&"enemy_tele_cancel":
+				fx.cancel_telegraph(int(e["id"]))
+			&"boss_strike":
+				_on_boss_strike(e)
+			&"boss_groggy":
+				var gv: EnemyView = _enemy_views.get(int(e["id"]))
+				if gv != null:
+					gv.bark("무력화!", Color(1.0, 0.84, 0.5), false)
+					fx.shock(gv.position + Vector3(0, 0.1, 0), 3.0, 0.5, Color(1.0, 0.8, 0.45))
+				_shake_req = maxf(_shake_req, 0.25)
 			&"player_hurt":
 				var from: Vector2 = e["from"]
 				var at := player_view.position
@@ -207,9 +220,54 @@ func _on_hit(e: Dictionary) -> void:
 	fx.number(at + Vector3(0, h * 0.7 + 0.4, 0), float(e["dmg"]), crit, false, auto)
 	if auto:
 		return   # 자동 스킬은 주인공 손을 멈추지 않는다(손맛 멈춤은 내 손으로 벤 것만)
+	if e.get("skill", &"") == &"skill_q":
+		return   # 회오리(g1.3.109): 0.2초마다 맞힐 때마다 몸이 멈추면 박자 맞춰 끊겨 '붕쯔붕쯔'(성훈 님 12-21) — 도는 몸은 멈추지 않는다
 	player_view.model.hitstop(0.08 if crit or died else 0.05)
 	if crit or died:
 		_shake_req = maxf(_shake_req, 0.12)
+
+
+## 보스·네임드 기술이 땅에 떨어짐(g1.3.110): 모양·연출 이름(fx)에 맞게 땅 충격·먼지·돌·흔들림(가까울수록 세게).
+func _on_boss_strike(e: Dictionary) -> void:
+	var o: Dictionary = e["o"]
+	var c: Vector2 = o["center"]
+	var dir: Vector2 = o["dir"]
+	var at := Vector3(c.x, 0.0, c.y)
+	var near := clampf(1.0 - Vector2(player_view.position.x, player_view.position.z).distance_to(c) / 16.0, 0.0, 1.0)
+	var impact := fx.impact
+	match str(o.get("fx", "slam")):
+		"slam":
+			if impact != null:
+				impact.slam(at, dir, float(o.get("r", 2.5)) * (1.0 if str(o["shape"]) != "cone" else 0.6))
+			_shake_req = maxf(_shake_req, 0.38 * near)
+		"ring":
+			var r0 := float(o.get("r0", 0.0))
+			var r1 := float(o.get("r", 3.0))
+			fx.shock(at + Vector3(0, 0.08, 0), r1, 0.35, Color(0.85, 0.3, 0.32))
+			if impact != null:
+				for i in 14:
+					var d := Vector3.RIGHT.rotated(Vector3.UP, TAU * float(i) / 14.0)
+					impact.dust(at + d * lerpf(r0, r1, 0.6), 1, 0.3, 2.5, 1.4, 0.5, d)
+			_shake_req = maxf(_shake_req, 0.3 * near)
+		"erupt":
+			fx.spark(at + Vector3(0, 0.3, 0), Vector2.ZERO, true)
+			if impact != null:
+				impact.dust(at, 6, 0.6, 2.6, 1.3, 0.55, Vector3.UP, 0.4)
+			_shake_req = maxf(_shake_req, 0.2 * near)
+		"rush":
+			if impact != null:
+				var fwd := Vector3(dir.x, 0, dir.y)
+				for i in 8:
+					impact.dust(at + fwd * float(o["length"]) * (float(i) + 0.5) / 8.0, 1, 0.3, 1.6, 1.2, 0.45, fwd)
+			_shake_req = maxf(_shake_req, 0.22 * near)
+		"roar":
+			fx.shock(at + Vector3(0, 0.1, 0), float(o.get("r", 4.0)) * 1.4, 0.6, Color(0.75, 0.3, 0.5))
+			fx.shock(at + Vector3(0, 0.1, 0), float(o.get("r", 4.0)) * 2.2, 0.9, Color(0.6, 0.25, 0.45), 0.12)
+			_shake_req = maxf(_shake_req, 0.45 * near)
+		_:   # swipe
+			if impact != null:
+				impact.scuff(at, dir, float(o.get("length", 3.0)) * 0.8)
+			_shake_req = maxf(_shake_req, 0.12 * near)
 
 
 ## 한 번 휘두름(맞힘 여부와 상관없이): 칼 궤적. 마지막 타는 땅 충격 고리 + 흔들림.
@@ -222,7 +280,12 @@ func _on_swing(e: Dictionary) -> void:
 	fx.slash(at, e["dir"], combo, float(h["range"]) + world.player.radius, float(h["arc"]), Color(0, 0, 0, 0), 1.9, 0.2)
 	if combo >= hits.size() - 1:
 		skill_fx.swing_kick(at, e["dir"], float(h["range"]) + world.player.radius, int(e["hits"]) > 0)   # g1.3.60: 납작한 고리 대신 긁힌 호 + 흙먼지
-		_shake_req = maxf(_shake_req, 0.16 if int(e["hits"]) > 0 else 0.08)
+		# g1.3.111: 마지막 타 = 두 손 뛰어 내려찍기 → 칼이 박힌 앞 땅이 갈라지고 충격이 퍼진다
+		var d: Vector2 = e["dir"]
+		var fwd := Vector3(d.x, 0, d.y)
+		fx.fissure(at + fwd * 0.7, at + fwd * (float(h["range"]) + 0.3), 0.55)
+		fx.shock(at + fwd * 1.4, 2.0, 0.35)
+		_shake_req = maxf(_shake_req, 0.2 if int(e["hits"]) > 0 else 0.12)
 
 
 ## 카메라 흔들기 요청을 꺼낸다(한 번 꺼내면 0).

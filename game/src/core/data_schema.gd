@@ -87,6 +87,7 @@ const BALANCE: Dictionary = {
 			"arc": "num:1..360",
 			"mul": "num:>=0",
 			"knock": "num:>=0",
+			"step": "num:0..3",
 		}],
 	},
 	"skills": "dict:dict",   # 손 스킬(g1.3.53) — strikes 판정 목록은 test_skills.gd가 모양별로 확인
@@ -98,6 +99,14 @@ const BALANCE: Dictionary = {
 			"width": "num:0.2..10", "mul": "num:>=0", "knock": "num:>=0", "desc": "str"},
 		"burst": {"name": "str", "chance": "num:0..1", "delay": "num:0..2", "radius": "num:0.3..10", "mul": "num:>=0",
 			"knock": "num:>=0", "desc": "str"},
+	},
+	"boss": {                # 보스·네임드 기술 패턴(g1.3.110) — moves 안은 test_boss.gd가 확인
+		"boss_cfg": {"phase2_at": "num:0..1", "gap": "vec2", "stagger": "num:0..2", "groggy": "num:0..10"},
+		"named_cfg": {"phase2_at": "num:0..1", "gap": "vec2", "stagger": "num:0..2", "groggy": "num:0..10"},
+		"kits": "dict:list:str",
+		"named_kit": "list:str",
+		"tempo_by_kind": "dict:num:0.3..3",
+		"moves": "dict:dict",
 	},
 	"enemies": "dict:dict",
 	"recall": {

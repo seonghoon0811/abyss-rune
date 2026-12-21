@@ -45,3 +45,36 @@ func test_loop_wraps() -> void:
 	var a := MotionRig.sample(m, 0.3)
 	var b := MotionRig.sample(m, 0.3 + float(m["length"]))
 	check((a["grip"] as Vector3).is_equal_approx(b["grip"]), "되풀이 동작은 길이만큼 지나면 같은 자세")
+
+
+## g1.3.111: 평타 작가 동작의 박자(감기 빠르게·정점 버팀·휘두름) — 시작에서 칼이 앞을 지나는 순간까지의 실제 시간 = 규칙의 준비 시간
+## (어긋나면 칼이 앞을 지나기 전·후에 맞는다). 1·2타는 한 손, 3타는 두 손.
+func test_combo_clips_match_rules() -> void:
+	var hits: Array = default_data().section("combo")["hits"]
+	check(ActorView.COMBO_CLIPS.size() == hits.size(), "평타 동작 수 = 규칙 타 수")
+	for i in ActorView.COMBO_CLIPS.size():
+		var c: Dictionary = ActorView.COMBO_CLIPS[i]
+		var t := ActorView.clip_real_time(c, float(c["from"]), float(c["hit"]))
+		check(absf(t - float(hits[i]["windup"])) < 0.015, "%s: 시작→칼 지남 %.3f초 = 준비 %.2f초" % [c["anim"], t, float(hits[i]["windup"])])
+		check(float(c["from"]) < float(c["hit"]), "%s: 시작 < 칼 지남" % c["anim"])
+	check(bool(ActorView.COMBO_CLIPS[0]["one_hand"]) and bool(ActorView.COMBO_CLIPS[1]["one_hand"]), "1·2타 한 손")
+	check(not bool(ActorView.COMBO_CLIPS[2]["one_hand"]), "3타 두 손")
+
+
+## g1.3.107: 동작 바꿈 섞기 — 바뀐 순간 자세가 튀지 않고, 섞기 시간이 지나면 새 동작 그대로.
+func test_motion_crossfade_no_pop() -> void:
+	MotionLib.load_all()
+	var a := MotionLib.get_motion("execute")
+	var b := MotionLib.get_motion("guard_idle")
+	var pa := MotionRig.sample(a, 0.3)
+	var pb := MotionRig.sample(b, 0.0)
+	var mid := MotionRig._mix(pa, pb, 0.0)
+	check((mid["grip"] as Vector3).is_equal_approx(pa["grip"]), "섞기 0 = 앞 동작 자세")
+	var end := MotionRig._mix(pa, pb, 1.0)
+	check((end["grip"] as Vector3).is_equal_approx(pb["grip"]), "섞기 1 = 새 동작 자세")
+	var sa := pa.duplicate()
+	sa["spin"] = 350.0
+	var sb := pb.duplicate()
+	sb["spin"] = 0.0
+	var half := MotionRig._mix(sa, sb, 0.5)
+	check(absf(float(half["spin"]) - (-5.0)) < 0.01, "몸째 돌기는 가까운 쪽으로 섞는다(350° → 0°는 10°만)")
