@@ -20,6 +20,8 @@ func _has(evs: Array[Dictionary], kind: StringName) -> bool:
 
 func test_recall_to_camp_and_back() -> void:
 	var w := World.new(default_data(), 1, "field_01")
+	w.spawn_enabled = false   # 귀환 규칙만 본다(g1.3.112 뒤 동쪽 들판 적이 와서 때리면 맞아서 끊겨 시험이 흔들렸다)
+	w.enemies.clear()
 	# 야영지 안에서는 못 씀
 	var cmd := PlayerCmd.new()
 	cmd.presses[&"recall"] = true
