@@ -46,7 +46,7 @@ func build(w: World, terrain: FieldTerrain) -> void:
 		var lab := Label3D.new()
 		lab.text = ("▼ " if down else "▲ ") + str(mk.get("name", ""))
 		lab.font = UiKit.serif()
-		lab.font_size = 34
+		lab.font_size = 28
 		lab.outline_size = 5
 		lab.pixel_size = 0.0075
 		lab.modulate = Color(1.0, 0.86, 0.6, 0.0)
@@ -54,7 +54,7 @@ func build(w: World, terrain: FieldTerrain) -> void:
 		lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		lab.no_depth_test = true
 		lab.render_priority = 5
-		lab.position = Vector3(0, ARROW_Y - 0.9, 0)
+		lab.position = Vector3(0, ARROW_Y - 0.55, 0)
 		root.add_child(lab)
 		_marks.append([root, chev, lab, down, float(_marks.size()) * 0.37])
 
@@ -70,7 +70,7 @@ func tick(focus: Vector3, delta: float) -> void:
 		# 두 갈매기가 1.2초마다 가는 쪽으로 흘러내리며(오르며) 나타났다 사라진다
 		for k in 2:
 			var ph := fmod(_t / 1.2 + float(k) * 0.5 + float(m[4]), 1.0)
-			var y := ARROW_Y + (0.45 - ph * 0.9) * (1.0 if down else -1.0)
+			var y := ARROW_Y + (0.16 - ph * 0.32) * (1.0 if down else -1.0)
 			chev[k].position = Vector3(0, y, 0)
 			var a := sin(ph * PI)
 			chev[k].transparency = 1.0 - a * 0.9
@@ -83,13 +83,13 @@ func tick(focus: Vector3, delta: float) -> void:
 static func _chevron_mesh(sgn: float) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var w := 0.8
-	var h := 0.5
-	var t := 0.17
+	var w := 0.26
+	var h := 0.15
+	var t := 0.028
 	var tip := Vector3(0, h * 0.5 * sgn, 0)
 	var arms := [Vector3(-w, -h * 0.5 * sgn, 0), Vector3(w, -h * 0.5 * sgn, 0)]
-	var hot := Color(1.0, 0.86, 0.55, 1.0)
-	var cool := Color(AMBER.r, AMBER.g * 0.7, AMBER.b * 0.4, 0.7)
+	var hot := Color(1.0, 0.82, 0.5, 0.9)
+	var cool := Color(AMBER.r, AMBER.g * 0.7, AMBER.b * 0.4, 0.15)
 	for e: Vector3 in arms:
 		var dir := (e - tip).normalized()
 		var n := Vector3(-dir.y, dir.x, 0) * t
