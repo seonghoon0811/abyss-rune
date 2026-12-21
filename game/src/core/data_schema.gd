@@ -134,6 +134,7 @@ const BALANCE: Dictionary = {
 		"boss_cfg": {"phase2_at": "num:0..1", "gap": "vec2", "stagger": "num:0..2", "groggy": "num:0..10"},
 		"named_cfg": {"phase2_at": "num:0..1", "gap": "vec2", "stagger": "num:0..2", "groggy": "num:0..10"},
 		"kits": "dict:list:str",
+		"kits_by_map": "dict:list:str",   # 지도마다 그 보스만의 기술(g1.3.129)
 		"named_kit": "list:str",
 		"tempo_by_kind": "dict:num:0.3..3",
 		"moves": "dict:dict",

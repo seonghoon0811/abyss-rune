@@ -1351,6 +1351,8 @@ func _tick_enemies() -> void:
 			_resolve_enemy_strike(e)
 		for o: Dictionary in e.orders:
 			_enemy_order(e, o)
+		for rq: Dictionary in e.requests:
+			_boss_act(e, rq)
 		if e.move_n != before_n:
 			events.push(&"boss_move", {"id": e.id, "move": str(e.move.get("id", "")), "phase": e.phase})
 		if e.state == Enemy.State.GROGGY and before != Enemy.State.GROGGY:
@@ -1420,10 +1422,60 @@ func give_moves(e: Enemy) -> void:
 	var b := data.section("boss")
 	var kits: Dictionary = b.get("kits", {})
 	var key := e.kind if kits.has(e.kind) else "default"
+	var by_map: Dictionary = b.get("kits_by_map", {})
+	if e.rank == "boss" and map != null and by_map.has(map.id):
+		kits = by_map   # 지도마다 그 보스만의 기술 묶음(g1.3.129)
+		key = map.id
 	var names: Array = (kits.get(key, []) as Array) if e.rank == "boss" else (b.get("named_kit", []) as Array)
 	var cfg: Dictionary = (b.get("boss_cfg", {}) as Dictionary).duplicate() if e.rank == "boss" else (b.get("named_cfg", {}) as Dictionary).duplicate()
 	cfg["tempo"] = float(cfg.get("tempo", 1.0)) * float((b.get("tempo_by_kind", {}) as Dictionary).get(e.kind, 1.0))
 	e.set_moves(b.get("moves", {}), names, cfg)
+
+
+## 보스 기술 행동(g1.3.129): summon = 졸개 부르기(kind, n, r, cap = 동시에 살아 있는 최대), blink = 순간이동
+## (to: behind = 상대 등 뒤 dist m · player = 상대 곁 · back = 뒤로 물러남).
+func _boss_act(e: Enemy, rq: Dictionary) -> void:
+	match str(rq.get("do", "")):
+		"summon":
+			var kind := str(rq.get("kind", "husk"))
+			if not data.section("enemies").has(kind):
+				return
+			var alive := 0
+			for o in enemies:
+				if o.summoner == e.id and o.state != Enemy.State.DEAD:
+					alive += 1
+			var n := mini(int(rq.get("n", 2)), int(rq.get("cap", 6)) - alive)
+			var r := float(rq.get("r", 3.0))
+			for i in n:
+				var a := TAU * float(i) / float(maxi(n, 1)) + rng.range_f(-0.4, 0.4)
+				var at := nav.nearest_walkable(e.pos + Vector2.from_angle(a) * r, 2.5)
+				if at == Vector2.INF:
+					continue
+				var m := add_enemy(kind, at)
+				m.summoner = e.id
+				m.faction = e.faction
+				m.aggro = 99.0
+				m.wake()
+				events.push(&"enemy_summoned", {"id": m.id, "by": e.id, "pos": at})
+		"blink":
+			var to_pl := player.pos - e.pos
+			var n := to_pl.normalized() if to_pl.length_squared() > 1e-4 else Vector2.from_angle(e.facing)
+			var dist := float(rq.get("dist", 2.5))
+			var goal := player.pos + n * dist
+			match str(rq.get("to", "behind")):
+				"player":
+					goal = player.pos - n * dist
+				"back":
+					goal = e.pos - n * dist
+			var at := nav.nearest_walkable(goal, 3.0)
+			if at == Vector2.INF:
+				return
+			var from := e.pos
+			e.teleport(at)
+			e.attack_dir = (player.pos - at).normalized() if player.pos.distance_squared_to(at) > 1e-4 else e.attack_dir
+			e.facing = e.attack_dir.angle()
+			e.prev_facing = e.facing
+			events.push(&"enemy_blink", {"id": e.id, "from": from, "to": at})
 
 
 ## 기술이 굳힌 공격 하나: 예고 사건을 내고 delay초 뒤 판정(0이면 바로).
@@ -1481,6 +1533,31 @@ static func order_hits(o: Dictionary, p: Vector2, pr: float) -> bool:
 func _resolve_order(eid: int, o: Dictionary) -> void:
 	var landed := order_hits(o, player.pos, player.radius) and player.take_hit(float(o["dmg"]) * in_k(enemy_by_id(eid)))
 	events.push(&"boss_strike", {"id": eid, "o": o, "landed": landed})
+	# 끌어당김(사슬 갈고리): 맞으면 기술 쓴 자리 쪽으로 pull m(벽 앞에서 멈춤)
+	if landed and float(o.get("pull", 0.0)) > 0.0 and player.alive:
+		var to: Vector2 = o.get("from", o["center"])
+		var d := to - player.pos
+		var go := minf(float(o["pull"]), maxf(d.length() - 1.6, 0.0))
+		var n := d.normalized() if d.length_squared() > 1e-4 else Vector2.ZERO
+		var step := 0.0
+		while step + 0.25 <= go and nav.walkable(player.pos + n * (step + 0.25)):
+			step += 0.25
+		if step > 0.0:
+			player.teleport(player.pos + n * step)
+			events.push(&"player_pulled", {"from": to, "to": player.pos})
+	# 남는 장판: tick초마다 같은 자리 다시 판정(예고 없이 짧게 깜박이며) — linger초 동안
+	var lg := float(o.get("linger", 0.0))
+	if lg > 0.0:
+		var nx := o.duplicate()
+		var tk := maxf(float(o.get("tick", 0.5)), 0.2)
+		nx["linger"] = lg - tk
+		nx["delay"] = tk
+		nx["dmg"] = float(o["dmg"]) * (0.35 if not o.has("lingering") else 1.0)
+		nx["lingering"] = true
+		nx["pull"] = 0.0
+		var e := enemy_by_id(eid)
+		if e != null and e.state != Enemy.State.DEAD:
+			_enemy_order(e, nx)
 	if landed:
 		events.push(&"player_hurt", {"dmg": float(o["dmg"]), "from": o["center"], "hp": player.hp})
 		if player.act == Player.Act.DOWN:

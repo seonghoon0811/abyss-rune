@@ -26,7 +26,7 @@ const POOL_RING := 10   ## 스킬(대지 가르기 고리 줄·룬 폭발 겹고
 const POOL_SPARK := 8
 const POOL_ASH := 6
 const POOL_NUM := 24
-const POOL_TELE := 16   ## g1.3.110 보스 기술: 고리 셋·분출 넷이 한꺼번에 뜬다
+const POOL_TELE := 48   ## g1.3.110 보스 기술: 고리 셋·분출 넷 → g1.3.129 결정 가시 18·빛줄기 12·남는 장판이 한꺼번에
 const POOL_STREAK := 4
 
 var impact: GroundImpact   ## 흙먼지 연기 묶음(SkillFx가 넣어 줌) — 적이 재로 부서질 때(g1.3.60)

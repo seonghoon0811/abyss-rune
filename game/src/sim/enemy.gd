@@ -70,6 +70,10 @@ var stagger: float = 0.0
 var stagger_max: float = 0.0     ## 0이면 무력화 없음
 var groggy_time: float = 2.5
 var orders: Array = []           ## 이번 칸에 낸 공격(World가 예고를 띄우고 lead초 뒤 판정)
+var summoner := -1               ## 불러낸 보스 id(부르기로 나온 졸개, g1.3.129)
+var requests: Array = []         ## 이번 칸에 낸 기술 행동(부르기·순간이동 — World가 처리, g1.3.129)
+var _acted := 0                  ## 지금 기술에서 낸 행동 수(acts)
+var _last_center := Vector2.ZERO ## 앞 판정 자리(on = prev)
 var air: float = 0.0             ## 도약 높이(m, 화면)
 var move_n: int = 0              ## 지금까지 시작한 기술 수(화면이 새 기술을 알아봄)
 var _gap: float = 0.0
@@ -215,6 +219,7 @@ func tick(dt: float, w: World) -> void:
 	strike_now = false
 	slow_t = maxf(slow_t - dt, 0.0)
 	orders.clear()
+	requests.clear()
 	for k: String in move_cd:
 		move_cd[k] = maxf(float(move_cd[k]) - dt, 0.0)
 	state_t += dt
@@ -373,6 +378,7 @@ func _start_move(m: Dictionary, w: World) -> void:
 	move = m
 	move_cd[str(m["id"])] = float(m.get("cd", 4.0))
 	_sent = 0
+	_acted = 0
 	_lunge_done = []
 	_locked = false
 	air = 0.0
@@ -431,13 +437,21 @@ func _tick_move(dt: float, w: World) -> void:
 			air = float(lp.get("h", 2.0)) * 4.0 * u * (1.0 - u)
 		elif t > b:
 			air = 0.0
+	# 기술 행동(g1.3.129, acts: [{t, do: summon·blink, ...}]): 부르기·순간이동은 World가 처리
+	var acts: Array = move.get("acts", [])
+	while _acted < acts.size():
+		var ac: Dictionary = acts[_acted]
+		if t < float(ac["t"]):
+			break
+		requests.append(ac)
+		_acted += 1
 	# 판정 예고: hit - lead 순간에 모양·자리를 굳혀 World에 넘긴다
 	while _sent < strikes.size():
 		var st: Dictionary = strikes[_sent]
 		var at := float(st["t"]) - float(st.get("lead", 0.4))
 		if t < at:
 			break
-		orders.append(_order(st, pl))
+		orders.append(_order(st, pl, w.rng))
 		_sent += 1
 	if t >= float(move.get("time", 2.0)):
 		air = 0.0
@@ -453,15 +467,26 @@ func _tick_move(dt: float, w: World) -> void:
 
 
 ## 판정 하나를 굳힌다: on = self(내 앞 at m) · player(상대 발밑) · leap(내릴 자리).
-func _order(st: Dictionary, pl: Player) -> Dictionary:
+## g1.3.129: ang = 내 앞에서 돌린 각도(도 — 도는 빛줄기·부채꼴 여러 갈래), side = 옆으로(m), scatter = 이 반지름 안 아무 데나
+## (무너지는 바위), linger = 남는 장판(초, tick마다 다시 판정), pull = 맞으면 나 쪽으로 끌어옴(m), on = prev는 앞 판정 자리.
+func _order(st: Dictionary, pl: Player, rng: Rng = null) -> Dictionary:
 	var shape := str(st.get("shape", "circle"))
 	var on := str(st.get("on", "self"))
-	var center := pos + attack_dir * float(st.get("at", 0.0))
+	var dir := attack_dir.rotated(deg_to_rad(float(st.get("ang", 0.0))))
+	var center := pos + dir * float(st.get("at", 0.0)) + Vector2(-dir.y, dir.x) * float(st.get("side", 0.0))
 	if on == "player":
-		center = pl.pos
+		center = pl.pos + dir * float(st.get("at", 0.0))
 	elif on == "leap":
 		center = _leap_to
-	var o := {"shape": shape, "center": center, "dir": attack_dir, "delay": float(st.get("lead", 0.4)) * tempo,
+	elif on == "prev":
+		center = _last_center
+	var sc := float(st.get("scatter", 0.0))
+	if sc > 0.0 and rng != null:
+		center += Vector2.from_angle(rng.range_f(-PI, PI)) * rng.range_f(0.0, sc)
+	_last_center = center
+	var o := {"shape": shape, "center": center, "dir": dir, "delay": float(st.get("lead", 0.4)) * tempo,
+		"linger": float(st.get("linger", 0.0)), "tick": float(st.get("tick", 0.5)), "pull": float(st.get("pull", 0.0)),
+		"from": pos,
 		"dmg": dmg * float(st.get("dmg", 1.0)), "r": float(st.get("r", 2.5)), "r0": float(st.get("r0", 0.0)),
 		"length": float(st.get("length", 4.0)), "width": float(st.get("width", 2.0)), "angle": float(st.get("angle", 120.0)),
 		"fx": str(st.get("fx", "slam"))}

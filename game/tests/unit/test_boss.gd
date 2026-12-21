@@ -143,3 +143,94 @@ func test_named_uses_small_kit() -> void:
 	var n := w.add_enemy("husk", w.player.pos + Vector2(-6, 0))
 	w.give_moves(n)
 	check(n.moves.is_empty(), "일반 몹은 기술 패턴 없음(옛 공격 그대로)")
+
+
+## g1.3.129(성훈 님 12-21 「보스 다 똑같고 패턴도 똑같다」): 지도마다 그 보스만의 기술 — 기본 묶음에 없는 기술이 둘 이상.
+func test_boss_kits_by_map_are_unique() -> void:
+	var b := default_data().section("boss")
+	var moves: Dictionary = b["moves"]
+	var base: Array = b["kits"]["default"]
+	var by_map: Dictionary = b["kits_by_map"]
+	var seen := {}
+	for k: String in by_map:
+		if k.begins_with("_"):
+			continue
+		var own := 0
+		for n: Variant in by_map[k]:
+			check(moves.has(str(n)), "%s: 기술 %s가 정의돼 있다" % [k, n])
+			if not base.has(n) and not seen.has(n):
+				own += 1
+		for n: Variant in by_map[k]:
+			if not base.has(n):
+				seen[n] = true
+		check(own >= 2, "%s: 이 보스만의 기술 %d개(2개 이상)" % [k, own])
+
+
+func _kit_boss(w: World, map_id: String, kind := "brute") -> Enemy:
+	var e := _boss(w, kind)
+	var b := w.data.section("boss")
+	e.set_moves(b["moves"], b["kits_by_map"][map_id], b["boss_cfg"])
+	return e
+
+
+func _force(w: World, e: Enemy, id: String) -> void:
+	e.move_cd.clear()
+	e._start_move(e._move_def(id), w)
+
+
+## 부르기: 졸개가 곁에 나오고(최대 cap), 순간이동: 상대 뒤로, 갈고리: 맞으면 끌려옴, 남는 장판: 여러 번 판정.
+func test_boss_new_mechanics() -> void:
+	var w := _world()
+	w.player.hp_max = 99999.0
+	w.player.hp = 99999.0
+	var c := PlayerCmd.new()
+	c.cursor = w.player.pos
+	var e := _kit_boss(w, "dungeon_01")
+	_force(w, e, "grave_call")
+	_run(w, c, 2.2)
+	var adds := 0
+	for o in w.enemies:
+		if o.summoner == e.id:
+			adds += 1
+	check(adds == 3, "망자 부르기: 졸개 3 (%d)" % adds)
+	_force(w, e, "grave_call")
+	_run(w, c, 2.2)
+	adds = 0
+	for o in w.enemies:
+		if o.summoner == e.id and o.state != Enemy.State.DEAD:
+			adds += 1
+	check(adds == 5, "부르기 최대 5 (%d)" % adds)
+	# 순간이동
+	var w2 := _world()
+	w2.player.hp_max = 99999.0
+	w2.player.hp = 99999.0
+	var e2 := _kit_boss(w2, "rift_01")
+	e2.teleport(w2.player.pos + Vector2(9, 0))
+	_force(w2, e2, "rift_blink")
+	var evs := _run(w2, c, 0.7)
+	var blinked := false
+	for ev in evs:
+		blinked = blinked or ev["kind"] == &"enemy_blink"
+	check(blinked and e2.pos.distance_to(w2.player.pos) < 4.0, "균열 넘어 베기: 상대 곁으로 순간이동 (%.1fm)" % e2.pos.distance_to(w2.player.pos))
+	# 갈고리
+	var w3 := _world()
+	w3.player.hp_max = 99999.0
+	w3.player.hp = 99999.0
+	var e3 := _kit_boss(w3, "dungeon_02", "slaver")
+	e3.teleport(w3.player.pos + Vector2(7, 0))
+	var p0 := w3.player.pos
+	_force(w3, e3, "chain_hook")
+	_run(w3, c, 1.0)
+	check(w3.player.pos.distance_to(e3.pos) < p0.distance_to(e3.pos) - 2.0, "사슬 갈고리: 맞으면 끌려옴 (%.1f → %.1fm)" % [p0.distance_to(e3.pos), w3.player.pos.distance_to(e3.pos)])
+	# 남는 장판
+	var w4 := _world()
+	w4.player.hp_max = 99999.0
+	w4.player.hp = 99999.0
+	var e4 := _kit_boss(w4, "rift_01")
+	_force(w4, e4, "void_pool")
+	var ev4 := _run(w4, c, 5.0)
+	var strikes := 0
+	for ev in ev4:
+		if ev["kind"] == &"boss_strike":
+			strikes += 1
+	check(strikes >= 12, "공허 웅덩이: 남아서 여러 번 판정 (%d)" % strikes)

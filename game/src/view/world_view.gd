@@ -255,6 +255,20 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"enemy_tele":
 				var o: Dictionary = e["o"]
 				fx.telegraph_order(int(e["id"]), o, float(o["delay"]))
+			&"enemy_blink":   # 보스 순간이동(g1.3.129): 떠난 자리·나타난 자리에 검은 충격
+				var bf: Vector2 = e["from"]
+				var bt: Vector2 = e["to"]
+				fx.shock(Vector3(bf.x, 0.1, bf.y), 2.2, 0.35, Color(0.55, 0.35, 0.9))
+				fx.shock(Vector3(bt.x, 0.1, bt.y), 2.6, 0.45, Color(0.6, 0.4, 1.0))
+				_shake_req = maxf(_shake_req, 0.12)
+			&"enemy_summoned":   # 부르기: 졸개가 땅에서 솟는 자리
+				var sp: Vector2 = e["pos"]
+				fx.shock(Vector3(sp.x, 0.1, sp.y), 1.6, 0.5, Color(0.9, 0.5, 0.3))
+			&"player_pulled":   # 사슬 갈고리에 끌려옴
+				var pf: Vector2 = e["from"]
+				var pt: Vector2 = e["to"]
+				fx.fissure(Vector3(pt.x, 0.05, pt.y), Vector3(pf.x, 0.05, pf.y), 0.25)
+				_shake_req = maxf(_shake_req, 0.2)
 			&"enemy_tele_cancel":
 				fx.cancel_telegraph(int(e["id"]))
 			&"boss_strike":
