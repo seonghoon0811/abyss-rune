@@ -32,6 +32,9 @@ const BALANCE: Dictionary = {
 		"turn_time": "num:0..0.5",
 		"arrive_dist": "num:0..2",
 		"hold_repath": "num:0..1",
+		"corner_look": "num:0..3",
+		"slide_reach": "num:0..10",
+		"slide_detour": "num:1..10",
 	},
 	"player": {
 		"name": "str",

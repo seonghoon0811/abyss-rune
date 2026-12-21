@@ -24,7 +24,11 @@
     "accel_tau": 0.015,
     "turn_time": 0.05,
     "arrive_dist": 0.12,
-    "hold_repath": 0.1
+    "hold_repath": 0.1,
+    "corner_look": 0.8,
+    "slide_reach": 8.0,
+    "slide_detour": 2.5,
+    "_note2": "g1.3.113 이동 다듬기: corner_look = 길 꺾임점 앞 이만큼(m)부터 다음 길을 보며 둥글게 돈다(0 = 꺾임점에서 딱 꺾음). slide_reach = 벽·바위 쪽으로 누르고 있어 제자리에 막혔을 때 커서에서 이 거리 안의 가장 가까운 걸을 곳으로 미끄러져 간다. slide_detour = 그 길이 곧은 거리의 이 배를 넘게 돌아가면 가지 않는다(긴 담 반대편으로 빙 도는 것 막기)."
   },
   "player": {
     "name": "광전사",
