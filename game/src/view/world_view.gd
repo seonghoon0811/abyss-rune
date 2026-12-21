@@ -172,6 +172,19 @@ func on_events(list: Array[Dictionary]) -> void:
 				skill_fx.on_afterimage(e, str(ActorView.COMBO_MOTIONS[ActorView.COMBO_MOTIONS.size() - 1]))
 			&"auto_wave":
 				skill_fx.on_wave(e)
+			&"enemy_tele":
+				var o: Dictionary = e["o"]
+				fx.telegraph_order(int(e["id"]), o, float(o["delay"]))
+			&"enemy_tele_cancel":
+				fx.cancel_telegraph(int(e["id"]))
+			&"boss_strike":
+				_on_boss_strike(e)
+			&"boss_groggy":
+				var gv: EnemyView = _enemy_views.get(int(e["id"]))
+				if gv != null:
+					gv.bark("무력화!", Color(1.0, 0.84, 0.5), false)
+					fx.shock(gv.position + Vector3(0, 0.1, 0), 3.0, 0.5, Color(1.0, 0.8, 0.45))
+				_shake_req = maxf(_shake_req, 0.25)
 			&"player_hurt":
 				var from: Vector2 = e["from"]
 				var at := player_view.position
@@ -212,6 +225,49 @@ func _on_hit(e: Dictionary) -> void:
 	player_view.model.hitstop(0.08 if crit or died else 0.05)
 	if crit or died:
 		_shake_req = maxf(_shake_req, 0.12)
+
+
+## 보스·네임드 기술이 땅에 떨어짐(g1.3.110): 모양·연출 이름(fx)에 맞게 땅 충격·먼지·돌·흔들림(가까울수록 세게).
+func _on_boss_strike(e: Dictionary) -> void:
+	var o: Dictionary = e["o"]
+	var c: Vector2 = o["center"]
+	var dir: Vector2 = o["dir"]
+	var at := Vector3(c.x, 0.0, c.y)
+	var near := clampf(1.0 - Vector2(player_view.position.x, player_view.position.z).distance_to(c) / 16.0, 0.0, 1.0)
+	var impact := fx.impact
+	match str(o.get("fx", "slam")):
+		"slam":
+			if impact != null:
+				impact.slam(at, dir, float(o.get("r", 2.5)) * (1.0 if str(o["shape"]) != "cone" else 0.6))
+			_shake_req = maxf(_shake_req, 0.38 * near)
+		"ring":
+			var r0 := float(o.get("r0", 0.0))
+			var r1 := float(o.get("r", 3.0))
+			fx.shock(at + Vector3(0, 0.08, 0), r1, 0.35, Color(0.85, 0.3, 0.32))
+			if impact != null:
+				for i in 14:
+					var d := Vector3.RIGHT.rotated(Vector3.UP, TAU * float(i) / 14.0)
+					impact.dust(at + d * lerpf(r0, r1, 0.6), 1, 0.3, 2.5, 1.4, 0.5, d)
+			_shake_req = maxf(_shake_req, 0.3 * near)
+		"erupt":
+			fx.spark(at + Vector3(0, 0.3, 0), Vector2.ZERO, true)
+			if impact != null:
+				impact.dust(at, 6, 0.6, 2.6, 1.3, 0.55, Vector3.UP, 0.4)
+			_shake_req = maxf(_shake_req, 0.2 * near)
+		"rush":
+			if impact != null:
+				var fwd := Vector3(dir.x, 0, dir.y)
+				for i in 8:
+					impact.dust(at + fwd * float(o["length"]) * (float(i) + 0.5) / 8.0, 1, 0.3, 1.6, 1.2, 0.45, fwd)
+			_shake_req = maxf(_shake_req, 0.22 * near)
+		"roar":
+			fx.shock(at + Vector3(0, 0.1, 0), float(o.get("r", 4.0)) * 1.4, 0.6, Color(0.75, 0.3, 0.5))
+			fx.shock(at + Vector3(0, 0.1, 0), float(o.get("r", 4.0)) * 2.2, 0.9, Color(0.6, 0.25, 0.45), 0.12)
+			_shake_req = maxf(_shake_req, 0.45 * near)
+		_:   # swipe
+			if impact != null:
+				impact.scuff(at, dir, float(o.get("length", 3.0)) * 0.8)
+			_shake_req = maxf(_shake_req, 0.12 * near)
 
 
 ## 한 번 휘두름(맞힘 여부와 상관없이): 칼 궤적. 마지막 타는 땅 충격 고리 + 흔들림.

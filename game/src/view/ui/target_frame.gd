@@ -84,6 +84,13 @@ func _draw() -> void:
 	if bar.size.x > 2.0:
 		draw_line(Vector2(bar.end.x, bar.position.y), Vector2(bar.end.x, bar.end.y), Color(1, 0.75, 0.55, 0.7), 1.5)
 	UiKit.draw_3slice(self, UiKit.TARGET, Rect2(x0, y, w, fh), 40.0)
+	# 무력화 띠(g1.3.110, 로아 무력화 게이지): 큰 기술·연타가 쌓이면 금빛이 차고, 가득 차면 무력화(그동안 밝게 깜박)
+	if e.stagger_max > 0.0:
+		var sg := Rect2(hole.position.x + hole.size.x * 0.2, y + fh + 2.0, hole.size.x * 0.6, 4.0)
+		draw_rect(sg.grow(1.0), Color(0.03, 0.025, 0.022, 0.85))
+		var sk := 1.0 if e.state == Enemy.State.GROGGY else clampf(e.stagger / e.stagger_max, 0.0, 1.0)
+		var sc := Color(1.0, 0.86, 0.5, 0.75 + 0.25 * sin(Time.get_ticks_msec() * 0.02)) if e.state == Enemy.State.GROGGY else Color(0.95, 0.72, 0.32)
+		draw_rect(Rect2(sg.position, Vector2(sg.size.x * sk, sg.size.y)), sc)
 	# 이름(명조) + 등급 태그
 	var f := UiKit.serif()
 	var fs := 21 if big else 17
@@ -96,6 +103,6 @@ func _draw() -> void:
 	if tag != "":
 		var ts := 12
 		var gw := UiKit.SANS.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, ts).x
-		var gp := Vector2(size.x * 0.5 - gw * 0.5, y + fh + 13)
+		var gp := Vector2(size.x * 0.5 - gw * 0.5, y + fh + (19 if e.stagger_max > 0.0 else 13))
 		draw_string_outline(UiKit.SANS, gp, tag, HORIZONTAL_ALIGNMENT_LEFT, -1, ts, 4, Color(0, 0, 0, 0.9))
 		draw_string(UiKit.SANS, gp, tag, HORIZONTAL_ALIGNMENT_LEFT, -1, ts, Color(col, 0.85))
