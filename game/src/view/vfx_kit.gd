@@ -259,6 +259,21 @@ func light(at: Vector3, color: Color, energy: float, rng: float, life: float) ->
 	_light_e[i] = energy
 
 
+## 빛 줄기 하나(from → to, 한꺼번에 나타나 life초에 사라짐): 하늘에서 내리꽂는 빛·솟는 기둥·관통선.
+## color.a = 세기(2~3이면 심이 하얗게 탄다). 띠 하나를 쓰고 곧 닫는다.
+func beam(from: Vector3, to: Vector3, color: Color, width: float, life: float) -> void:
+	var id := ribbon_begin(color, width, life)
+	var n := maxi(2, int(from.distance_to(to) / 0.8))
+	for k in n + 1:
+		ribbon_add(id, from.lerp(to, float(k) / float(n)))
+	ribbon_end(id)
+
+
+## 땅에서 사방으로 튀는 불티 고리(큰 폭발).
+func ring_burst(at: Vector3, color: Color, n: int, speed: float) -> void:
+	sparks(at + Vector3(0, 0.2, 0), Vector3.UP, color, n, speed, 88.0, 0.7, 0.45, 14.0)
+
+
 ## 타격 한 번(모든 직업 공통 묶음): 번쩍 + 불티 줄 + 빛. big = 치명타·마지막 타·큰 기술.
 func impact(at: Vector3, dir: Vector3, color: Color, big := false) -> void:
 	star(at, color, 1.9 if big else 1.15, 0.14 if big else 0.1, 5.0 if big else 3.6)

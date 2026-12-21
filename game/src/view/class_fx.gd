@@ -314,6 +314,19 @@ func _make_zone(z: Dictionary) -> Dictionary:
 	rec["extra"] = extra
 	# 놓는 순간: 빛이 번쩍 + 둘레로 알갱이
 	_burst(Vector3(pos.x, 0.3, pos.y), look[0], 14 if quality > 0 else 6, 3.0, 0.5)
+	if vfx != null:   # 놓는 순간의 빛 줄기(신호탄은 하늘로 솟고, 화살비는 하늘에서 쏟아짐)
+		var base := Vector3(pos.x, 0.1, pos.y)
+		var col: Color = look[0]
+		match str(z["kind"]):
+			"flare":
+				vfx.beam(base, base + Vector3(0, 16.0, 0), Color(col, 2.4), 0.7, 0.45)
+				vfx.ring_burst(base, col, 20, 7.0)
+			"rain":
+				for k in 5:
+					var off := Vector3(_rng.randf_range(-r, r), 0, _rng.randf_range(-r, r)) * 0.7
+					vfx.beam(base + off + Vector3(-1.5, 14.0, -1.0), base + off, Color(col, 2.0), 0.22, 0.25)
+			"glyph", "lantern":
+				vfx.star(base + Vector3(0, 1.0, 0), col, r * 0.8, 0.14, 4.0)
 	return rec
 
 
@@ -350,6 +363,9 @@ func _tick_zone(rec: Dictionary, dt: float) -> void:
 				_glow.emit(top, Vector3(1.2, -7.0, 1.2) * 3.2, 0.2, 0.12, 0.32, PALE, 0.0, 0.0, 0.0, _rng)
 				if _rng.randf() < 0.25:
 					sfx._impact.dust(at + d, 1, 0.1, 1.2, 0.7, 0.3, Vector3.ZERO, 0.2)
+				if vfx != null and _rng.randf() < 0.18:   # 몇 발은 빛 꼬리를 단 화살 + 꽂힌 자리 불티
+					vfx.beam(top, at + d + Vector3(0, 0.05, 0), Color(GOLD, 1.8), 0.14, 0.14)
+					vfx.sparks(at + d + Vector3(0, 0.1, 0), Vector3.UP, GOLD, 4, 4.0, 70.0, 0.3, 0.2, 10.0)
 		"lantern":
 			var ex := rec["extra"] as Node3D
 			if ex != null:
@@ -400,6 +416,12 @@ func on_event(e: Dictionary) -> void:
 			for i in (8 if big else 3):
 				var v := Vector3(d.x, 0, d.y).rotated(Vector3.UP, _rng.randf_range(-0.7, 0.7)) * _rng.randf_range(1.0, 3.5)
 				_glow.emit(at, v + Vector3(0, _rng.randf_range(0.0, 1.0), 0), 0.14 if big else 0.1, 0.03, 0.25, c, 0.0, 3.0, 0.0, _rng)
+			if vfx != null:   # 활시위·지팡이 끝 번쩍(쏘는 순간이 보이게)
+				var fwd := Vector3(d.x, 0, d.y)
+				vfx.star(at + fwd * 0.4, c, 1.6 if big else 0.7, 0.1, 4.0 if big else 2.5)
+				if big:
+					vfx.sparks(at, fwd, c, 16, 14.0, 22.0, 0.8, 0.22, 2.0)
+					vfx.sparks(at, -fwd + Vector3(0, 0.4, 0), c, 8, 5.0, 60.0, 0.4, 0.3, 6.0)
 			if big:
 				_flash(at, c, 1.6, 5.0, 0.18, 0.1)
 				if style == "arrow_pierce":
@@ -429,6 +451,10 @@ func on_event(e: Dictionary) -> void:
 			var at := Vector3(p.x, 0.0, p.y)
 			fx.shock(at + Vector3(0, 0.1, 0), r * 1.3, 0.4, c)
 			fx.shock(at + Vector3(0, 0.1, 0), r * 0.7, 0.3, FROST_W if frost else GOLD, 0.06)
+			if vfx != null:   # 문자가 읽히며 하늘로 솟는 빛 기둥 + 사방 불티
+				vfx.beam(at + Vector3(0, 0.1, 0), at + Vector3(0, 7.0, 0), Color(c, 2.6), r * 0.55, 0.32)
+				vfx.star(at + Vector3(0, 1.0, 0), c, r * 1.1, 0.16, 5.0)
+				vfx.ring_burst(at, c, 30, 9.0)
 			for i in (26 if quality > 0 else 12):
 				var d := Vector3.RIGHT.rotated(Vector3.UP, _rng.randf() * TAU) * _rng.randf_range(0.0, r * 0.8)
 				_glow.emit(at + d + Vector3(0, 0.2, 0), Vector3(d.x * 1.2, _rng.randf_range(4.0, 9.0), d.z * 1.2), 0.24, 0.06,
@@ -507,7 +533,15 @@ func _on_skill_strike(e: Dictionary) -> void:
 		fx.shock(at + Vector3(0, 0.1, 0), r, 0.4, c)
 		_burst(at + Vector3(0, 0.5, 0), c, 18 if r > 4.0 else 10, r * 1.4, 0.45)
 		sfx._impact.dust(at, 5, r * 0.5, 2.8, 1.1, 0.4, Vector3.ZERO, 0.3)
-		if key == &"ult":   # 대일몰: 하늘에서 해가 떨어지듯 — 큰 빛 + 땅 충격
+		if vfx != null:
+			vfx.star(at + Vector3(0, 0.8, 0), c, r * (0.55 if key == &"ult" else 0.6), 0.16, 3.5 if key == &"ult" else 4.5)
+			vfx.ring_burst(at, c, 40 if key == &"ult" else 18, r * 3.0)
+		if key == &"ult":   # 대일몰: 하늘에서 해가 떨어지듯 — 내리꽂는 빛 줄기 + 큰 빛 + 땅 충격
+			if vfx != null:
+				var sky := at + Vector3(-3.0, 16.0, -2.5)   # 화면 왼쪽 위 하늘에서 비스듬히(+z는 카메라 쪽 = 화면 아래라 땅을 가르는 막대처럼 보였다)
+				vfx.beam(sky, at, Color(GOLD, 2.2), r * 0.12, 0.3)
+				vfx.beam(sky, at, Color(EMBER, 1.0), r * 0.3, 0.4)
+				vfx.light(at + Vector3(0, 2.5, 0), GOLD, 7.0, r * 3.0 + 6.0, 0.6)
 			sfx._impact.slam(at, e["dir"], r * 0.7)
 			for i in (40 if quality > 0 else 18):
 				var d := Vector3.RIGHT.rotated(Vector3.UP, _rng.randf() * TAU) * _rng.randf_range(0.0, r * 0.7)
