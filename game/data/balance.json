@@ -84,45 +84,48 @@
     "max_level": 50
   },
   "combo": {
-    "_note": "좌클릭 연속 베기(Q3 1-4·1-6). 한 타 = 준비(windup) → 타격(active, 시작 순간 판정) → 마무리(recovery, 이동·대시로 끊김). 누르고 있거나 입력이 기억돼 있으면 chain_at(마무리 시작부터 초)에 다음 타. 3타째 뒤 chain_window 안에 다시 누르면 1타부터. range = 내 중심에서 적 몸 가장자리까지 닿는 거리(m), arc = 부채꼴 각도. 룬빛: 적을 1마리 이상 맞히면 rune_gain, 더 맞힌 적마다 rune_extra, 한 타 최대 rune_max.",
+    "_note": "좌클릭 연속 베기(Q3 1-4·1-6). 한 타 = 준비(windup) → 타격(active, 시작 순간 판정) → 마무리(recovery, 이동·대시로 끊김). 누르고 있거나 입력이 기억돼 있으면 chain_at(마무리 시작부터 초)에 다음 타. 3타째 뒤 chain_window 안에 다시 누르면 1타부터. range = 내 중심에서 적 몸 가장자리까지 닿는 거리(m), arc = 부채꼴 각도. 룬빛: 적을 1마리 이상 맞히면 rune_gain, 더 맞힌 적마다 rune_extra, 한 타 최대 rune_max. g1.3.107(성훈 님 12-21 「평타가 휙휙 파리채」): 대검 무게 — 준비 0.08 → 0.18·0.16·0.30초, 마무리 길게, 타마다 앞으로 내딛기 step(m, 준비 40%부터 판정까지). 한 바퀴(3타) 1.02 → 1.6초라 초당 피해·룬빛이 같게 배수(3.9 → 6.1)와 룬빛(rune_gain 10 → 16·extra 2 → 3·max 16 → 25)을 같은 비율로 올림.",
     "chain_window": 0.5,
     "approach": 0.85,
-    "rune_gain": 10,
-    "rune_extra": 2,
-    "rune_max": 16,
+    "rune_gain": 16,
+    "rune_extra": 3,
+    "rune_max": 25,
     "hits": [
       {
         "name": "사선 베기",
-        "windup": 0.08,
-        "active": 0.06,
-        "recovery": 0.2,
-        "chain_at": 0.12,
+        "windup": 0.18,
+        "active": 0.08,
+        "recovery": 0.3,
+        "chain_at": 0.14,
         "range": 3.0,
         "arc": 120,
-        "mul": 1.0,
-        "knock": 0.0
+        "mul": 1.55,
+        "knock": 0.0,
+        "step": 0.35
       },
       {
-        "name": "역사선 베기",
-        "windup": 0.08,
-        "active": 0.06,
-        "recovery": 0.2,
-        "chain_at": 0.12,
+        "name": "가로 올려베기",
+        "windup": 0.16,
+        "active": 0.08,
+        "recovery": 0.3,
+        "chain_at": 0.14,
         "range": 3.0,
         "arc": 120,
-        "mul": 1.1,
-        "knock": 0.0
+        "mul": 1.7,
+        "knock": 0.0,
+        "step": 0.25
       },
       {
         "name": "내려찍기",
-        "windup": 0.14,
-        "active": 0.06,
-        "recovery": 0.3,
-        "chain_at": 0.22,
+        "windup": 0.3,
+        "active": 0.08,
+        "recovery": 0.44,
+        "chain_at": 0.3,
         "range": 3.4,
         "arc": 150,
-        "mul": 1.8,
-        "knock": 1.2
+        "mul": 2.85,
+        "knock": 1.2,
+        "step": 0.55
       }
     ]
   },

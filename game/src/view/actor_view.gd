@@ -4,15 +4,12 @@ extends Node3D
 ## 사람 모델(CharacterModel)을 쓰거나, 아직 모델이 없는 개체는 캡슐로 그린다.
 ## 주인공(Player)은 행동(Act)에 따라 베기 3타·대시·쓰러짐 동작을 고른다(g1.3.0).
 
-## 3타 베기 동작: [동작, 마무리 동작, 타격 순간(초, 손 속도 최고), 재생 속도].
-## 규칙의 준비 시간(combo.hits[i].windup)이 끝나는 순간에 동작의 타격 순간이 오도록 앞부분을 건너뛰고 시작한다.
-## 속도는 (동작 길이 − 타격 순간) ÷ (판정 + 마무리 시간)에 가깝게 — 마무리가 끝날 때 동작도 거의 끝나게.
-const COMBO_ANIMS := [
-	["heavy_a", "heavy_a_rec", 0.40, 1.3],   # 1타: 오른 어깨 위 → 왼쪽 아래 비껴 베기
-	["heavy_b", "heavy_b_rec", 0.40, 1.1],   # 2타: 아래에서 위로 올려 베기
-	["heavy_c", "heavy_c_rec", 0.52, 1.25],  # 3타: 몸을 돌려 넓게 휩쓸기
-]
+## 평타 3타 동작(g1.3.107): 대검 열쇠 자세(data/motions.json slash_1~3). 동작의 hit 열쇠 = 규칙의 준비 시간(combo.hits[i].windup),
+## 동작 길이 = 준비 + 판정 + 마무리 — 규칙 시간과 1:1로 재생한다(옛 판 = 한손 검 동작 heavy_a~c를 준비 0.08초만 남기고 빨리 돌림
+## → 성훈 님 12-21 「휙휙 파리채 휘두르는 것 같다」).
+const COMBO_MOTIONS := ["slash_1", "slash_2", "slash_3"]
 const DASH_ANIM := "sprint"
+const DASH_MOTION := "dash"   ## 대시 열쇠 자세(다음 판 g1.3.108에서 씀)
 ## 스킬 동작(g1.3.53): 키 → 열쇠 자세 동작(data/motions.json). 동작의 시간 = 규칙의 시간(판정 순간 strikes[i].t에 내려찍기·가르기가 온다).
 const SKILL_MOTIONS := {
 	&"skill_q": "whirl",           # 회오리: 칼을 옆으로 뻗고 몸째 빠르게 돈다(한 번 누르면 2초, g1.3.80)
@@ -91,12 +88,9 @@ func _drive_player(pl: Player) -> void:
 		Player.Act.ATTACK:
 			# 새 타: 행동이 바뀌었거나, 타 번호가 바뀌었거나, 같은 번호로 다시 시작(act_t가 되감김)
 			if new_act or pl.combo_i != _last_combo or pl.act_t < _last_act_t:
-				var c: Array = COMBO_ANIMS[clampi(pl.combo_i, 0, COMBO_ANIMS.size() - 1)]
-				var hit: Dictionary = pl.combo_hits[pl.combo_i]
-				var speed := float(c[3])
-				var offset := maxf(float(c[2]) - float(hit["windup"]) * speed, 0.0)
-				model.play_from(str(c[0]), offset, speed, 0.07, str(c[1]))
-			model.set_speed(0.0)
+				var mn := str(COMBO_MOTIONS[clampi(pl.combo_i, 0, COMBO_MOTIONS.size() - 1)])
+				model.play_motion(mn, 1.0, pl.act_t, 0.06)
+			model.set_speed(pl.cur_speed)
 		Player.Act.SKILL:
 			var mname := str(SKILL_MOTIONS.get(pl.skill_key, "upheaval"))
 			if new_act or pl.act_t < _last_act_t or model.motion_name != mname:
@@ -113,9 +107,10 @@ func _drive_player(pl: Player) -> void:
 				model.restart("death_a", 0.12, 1.0)
 		_:
 			# g1.3.60: 구르기 뒤 빛나는 띠 한 장(dash_streak)은 '붙인 그림'이라 뺌 — 흙먼지 줄은 SkillFx._tick_steps
-			var rec := model.current.begins_with("heavy_") and model.anim.is_playing()
-			if model.motion_name in SKILL_MOTIONS.values() and model.motion_left() > 0.0:
-				rec = true   # 스킬 동작 마무리(규칙의 행동이 먼저 끝나도 몸은 끝까지 내린다)
+			var rec := false
+			var mn := model.motion_name
+			if (mn in SKILL_MOTIONS.values() or mn in COMBO_MOTIONS or mn == DASH_MOTION) and model.motion_left() > 0.0:
+				rec = true   # 평타·스킬·대시 마무리(규칙의 행동이 먼저 끝나도 몸은 끝까지 내린다)
 			if rec and pl.cur_speed < 0.25:
 				pass   # 베기 마무리 동작을 끝까지(서 있을 때만 — 움직이면 바로 걷기로)
 			else:

@@ -225,7 +225,7 @@ func tick(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 			_tick_dash(dt, w)
 			return
 		Act.ATTACK:
-			_tick_attack(cmd, dt)
+			_tick_attack(cmd, dt, w)
 			if act == Act.ATTACK:
 				return
 		Act.SKILL:
@@ -308,13 +308,26 @@ func _start_swing(dir: Vector2) -> void:
 
 ## 준비(windup) → 타격 순간(strike) → 판정 시간(active) → 마무리(recovery). 마무리 중 chain_at이 지나면
 ## 기억한 공격 입력·누르고 있음으로 다음 타, 이동·대시는 마무리를 끊는다.
-func _tick_attack(cmd: PlayerCmd, dt: float) -> void:
+func _tick_attack(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 	var h: Dictionary = combo_hits[combo_i]
 	var wu := float(h["windup"])
 	var act_end := wu + float(h["active"])
 	var rec_end := act_end + float(h["recovery"])
 	# 몸 돌리기: 0.05초에 걸쳐 커서 쪽으로, 그 뒤로는 그 방향 유지(Q3 1-5)
 	_turn_toward(swing_dir.angle(), dt)
+	# 내딛기(g1.3.107): 준비 40%부터 판정까지 앞으로 step m — 대검 무게를 몸이 싣는다(제자리 팔 휘두름 = '파리채')
+	var step := float(h.get("step", 0.0))
+	if step > 0.0 and w != null and _blocked_ahead(w):
+		step = 0.0   # 앞에 적 몸이 칼끝 거리 안에 있으면 그 자리에서 벤다(지나쳐 뒤를 베지 않게)
+	if step > 0.0 and act_t > wu * 0.4 and act_t - dt < wu:
+		var span := minf(act_t, wu) - maxf(act_t - dt, wu * 0.4)
+		var spd := step / maxf(wu * 0.6, 0.01)
+		_slide(swing_dir * spd * span)
+		vel = swing_dir * spd
+		cur_speed = spd
+	else:
+		vel = Vector2.ZERO
+		cur_speed = 0.0
 	if act_t - dt < wu and act_t >= wu:
 		strike = combo_i
 	if act_t < act_end:
@@ -342,6 +355,19 @@ func _tick_attack(cmd: PlayerCmd, dt: float) -> void:
 		return
 	if act_t >= rec_end:
 		_end_attack()
+
+
+## 내딛기 멈춤(g1.3.107): 휘두르는 쪽 ±60° 안, 몸 가장자리끼리 1.2m 안에 적이 있나.
+func _blocked_ahead(w: World) -> bool:
+	for e in w.enemies:
+		if not e.targetable():
+			continue
+		var d := e.pos - pos
+		if d.length() - e.radius - radius > 1.2:
+			continue
+		if d.length_squared() < 0.01 or absf(angle_difference(swing_dir.angle(), d.angle())) < deg_to_rad(60.0):
+			return true
+	return false
 
 
 func _end_attack() -> void:
