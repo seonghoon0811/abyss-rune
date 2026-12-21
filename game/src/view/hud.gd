@@ -433,7 +433,7 @@ func _on_interact_done(e: Dictionary) -> void:
 	if float(e.get("xp", 0.0)) > 0.0:
 		got.append("경험치 %d" % int(e["xp"]))
 	if int(e.get("flask", 0)) > 0:
-		got.append("물약 %d" % int(e["flask"]))
+		got.append("빛 플라스크 %d" % int(e["flask"]))
 	var what := str(e["what"])
 	match what:
 		"stele":
@@ -441,7 +441,7 @@ func _on_interact_done(e: Dictionary) -> void:
 			var extra := " · 이 땅 룬 제단이 탁본 %d장만큼 더 세게 공명한다" % n if int(e.get("altars", 0)) > 0 else ""
 			_say("탁본을 떴다%s%s" % [(" · " + ", ".join(got)) if not got.is_empty() else "", extra])
 		"altar":
-			_say("룬 제단의 축복 · 공격력 +%d%% · %d초%s" % [roundi(float(e["buff"]) * 100.0), roundi(float(e["buff_time"])),
+			_say("룬 제단의 축복 · 무기 피해 +%d%% · %d초%s" % [roundi(float(e["buff"]) * 100.0), roundi(float(e["buff_time"])),
 				(" · 탁본 %d장이 공명함" % int(e["rubbings"])) if int(e.get("rubbings", 0)) > 0 else ""])
 		_:
 			_say("%s%s" % [str(e["name"]), (" · " + ", ".join(got)) if not got.is_empty() else " · 빈손"])
