@@ -26,7 +26,7 @@ const POOL_RING := 10   ## 스킬(대지 가르기 고리 줄·룬 폭발 겹고
 const POOL_SPARK := 8
 const POOL_ASH := 6
 const POOL_NUM := 24
-const POOL_TELE := 6
+const POOL_TELE := 16   ## g1.3.110 보스 기술: 고리 셋·분출 넷이 한꺼번에 뜬다
 const POOL_STREAK := 4
 
 var impact: GroundImpact   ## 흙먼지 연기 묶음(SkillFx가 넣어 줌) — 적이 재로 부서질 때(g1.3.60)
@@ -304,12 +304,77 @@ func telegraph(owner: int, at: Vector3, dir: Vector2, reach: float, arc: float, 
 	var m := mi.material_override as ShaderMaterial
 	m.set_shader_parameter(&"reach", reach)
 	m.set_shader_parameter(&"arc_deg", arc)
+	m.set_shader_parameter(&"inner", 0.0)
+	m.set_shader_parameter(&"rect_w", 0.0)
 	mi.position = at + Vector3(0, 0.04, 0)
 	mi.rotation = Vector3(0, -dir.angle(), 0)
 	mi.visible = true
 	_tele_t[i] = 0.0
 	_tele_life[i] = maxf(life, 0.05)
 	_tele_owner[i] = owner
+
+
+## 보스·네임드 기술 예고(g1.3.110): 굳힌 공격 모양 그대로 땅에 — 원·고리(안쪽 안전)·부채꼴·돌진 띠. life초에 가득 차면 판정.
+func telegraph_order(owner: int, o: Dictionary, life: float) -> void:
+	var i := _take("tele", POOL_TELE)
+	var mi := _tele[i]
+	var c: Vector2 = o["center"]
+	var dir: Vector2 = o["dir"]
+	var m := mi.material_override as ShaderMaterial
+	var shape := str(o["shape"])
+	var inner := 0.0
+	var rect_w := 0.0
+	var reach := float(o.get("r", 2.5))
+	var arc := 360.0
+	match shape:
+		"ring":
+			inner = float(o["r0"])
+			mi.mesh = _sector_mesh(inner, reach, 360.0, 0.0)
+		"cone":
+			reach = float(o["length"])
+			arc = float(o["angle"])
+			mi.mesh = _flat_sector(reach, arc)
+		"line":
+			reach = float(o["length"])
+			rect_w = float(o["width"])
+			mi.mesh = _flat_rect(reach, rect_w)
+		_:
+			mi.mesh = _flat_sector(reach, 360.0)
+	m.set_shader_parameter(&"reach", reach)
+	m.set_shader_parameter(&"arc_deg", arc)
+	m.set_shader_parameter(&"inner", inner)
+	m.set_shader_parameter(&"rect_w", rect_w)
+	mi.position = Vector3(c.x, 0.05, c.y)
+	mi.rotation = Vector3(0, -dir.angle(), 0)
+	mi.visible = true
+	_tele_t[i] = 0.0
+	_tele_life[i] = maxf(life, 0.05)
+	_tele_owner[i] = owner
+
+
+## 땅에 붙은 띠(돌진 예고): 몸 쪽 0 → 끝 1(UV.y), 폭 방향 UV.x. +X가 앞.
+func _flat_rect(length: float, width: float) -> ArrayMesh:
+	var key := "R%.2f|%.2f" % [length, width]
+	if _slash_meshes.has(key):
+		return _slash_meshes[key]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var segs := 12
+	var hw := width * 0.5
+	for k in segs:
+		var v0 := float(k) / segs
+		var v1 := float(k + 1) / segs
+		var p00 := Vector3(v0 * length, 0, -hw)
+		var p01 := Vector3(v1 * length, 0, -hw)
+		var p10 := Vector3(v0 * length, 0, hw)
+		var p11 := Vector3(v1 * length, 0, hw)
+		for v: Array in [[p00, Vector2(0, v0)], [p01, Vector2(0, v1)], [p11, Vector2(1, v1)],
+				[p00, Vector2(0, v0)], [p11, Vector2(1, v1)], [p10, Vector2(1, v0)]]:
+			st.set_uv(v[1])
+			st.add_vertex(v[0])
+	var mesh := st.commit()
+	_slash_meshes[key] = mesh
+	return mesh
 
 
 func cancel_telegraph(owner: int) -> void:

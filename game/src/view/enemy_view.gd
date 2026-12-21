@@ -55,6 +55,10 @@ var _fx: CombatFx
 var _aura: MeshInstance3D     ## 정예·네임드·보스 발밑 오라(g1.3.25)
 var _body := "ghoul"          ## 몸 모델(g1.3.61)
 var _human := false           ## 사람 걸음·서기 동작(약탈자·노예상)
+var _air := 0.0               ## 보스 도약 높이(화면, 규칙 air를 부드럽게)
+var _move_n := -1             ## 동작을 건 기술 번호(g1.3.110)
+var _anim_i := 0              ## 기술 동작 목록에서 다음에 걸 칸
+var _groggy_t := 0.0
 const AURA_SHADER: Shader = preload("res://src/view/shaders/rank_aura.gdshader")
 const NOISE_TEX: Texture2D = preload("res://assets/fx/trail_noise.png")
 const TWIST_COL := Color(0.604, 0.353, 0.525)   ## 뒤틀린 룬 #9a5a86(아트 규칙 0-4)
@@ -122,7 +126,8 @@ func render(alpha: float, delta: float, dist: float, cam_basis: Basis) -> void:
 	if not visible:
 		return
 	var p := e.interp_pos(alpha)
-	position = Vector3(p.x, _launch_y(e), p.y)
+	_air = lerpf(_air, e.air, 0.6) if e.air > 0.0 or _air > 0.01 else 0.0
+	position = Vector3(p.x, _launch_y(e) + _air, p.y)
 	if e.state != Enemy.State.DEAD:
 		rotation.y = -e.interp_facing(alpha)
 	_drive_anim(delta)
@@ -188,12 +193,42 @@ func _drive_anim(delta: float) -> void:
 				var a: Array = ATTACK_ANIM.get(e.kind, ATTACK_ANIM["husk"])
 				var rest := float(a[2]) - float(a[1])
 				model.play(str(a[0]), 0.1, clampf(rest / maxf(e.recover, 0.1), 0.8, 2.4))
+		Enemy.State.MOVE:
+			_drive_move(e)
+		Enemy.State.GROGGY:
+			# 무력화(g1.3.110): 크게 휘청였다가 무릎 꿇고 버팀(로아 무력화) — 머리 위에 「무력화」
+			if entered:
+				model.restart("knockback", 0.06, 1.0)
+				_groggy_t = 0.0
+			_groggy_t += delta
+			if _groggy_t > 0.7:
+				model.play("crouch", 0.25, 1.0)
 		Enemy.State.HURT:
 			if entered:
 				model.restart("hit_chest", 0.05, 1.5)
 				_fx.cancel_telegraph(e.id)
 		Enemy.State.DEAD:
 			_drive_death(entered, delta)
+
+
+## 보스·네임드 기술 동작(g1.3.110): balance boss.moves.<기술>.anim(사람 몸)·anim_claw(감염자 몸) = [[시작, 동작, 빠르기, 처음 자리]].
+## 처음 자리 -1 = 같은 동작을 이어서 빠르기만 바꿈 → '들어 올려 멈칫(0.08배) → 확 내려침' 같은 준비 버팀을 가져온 동작으로 만든다.
+## 시간은 규칙 기술 시간 ÷ tempo(2단계는 빨라짐).
+func _drive_move(e: Enemy) -> void:
+	if e.move_n != _move_n:
+		_move_n = e.move_n
+		_anim_i = 0
+	var list: Array = e.move.get("anim" if _human else "anim_claw", e.move.get("anim", []))
+	var t := e.state_t / maxf(e.tempo, 0.01)
+	while _anim_i < list.size() and t >= float(list[_anim_i][0]):
+		var a: Array = list[_anim_i]
+		var nm := str(a[1])
+		var sp := float(a[2]) / maxf(e.tempo, 0.01)
+		if float(a[3]) < 0.0 and model.current == nm:
+			model.set_anim_speed(sp)
+		else:
+			model.play_from(nm, maxf(float(a[3]), 0.0), sp, 0.08)
+		_anim_i += 1
 
 
 ## 죽음: 쓰러지기 시작 → FREEZE_AT에 멈추며 잿빛 돌로 굳음 → 위에서부터 부서져 재가 흩날림.

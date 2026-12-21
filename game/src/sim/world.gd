@@ -61,6 +61,8 @@ var _respawn_t: float = 0.0
 ## 늦게 터지는 판정(g1.3.53): 룬 해방의 두 번째 폭발 · 잔영 베기 · 룬 파열.
 ## {t: 남은 초, p: 판정 정의(strike_area), origin, dir, src, key, kind}
 var _pending: Array[Dictionary] = []
+## 보스·네임드가 굳힌 공격(g1.3.110): 예고 장판이 떠 있는 동안 기다렸다가 판정. {id, left, o(모양·자리·피해)}
+var _enemy_pending: Array[Dictionary] = []
 ## 자동 스킬 4종(g1.3.54, Q3 기준서 §2 · balance auto) — 평타·스킬과 함께 늘 돈다.
 var auto_on := true
 static var auto_default := true      ## 새 World의 auto_on 처음 값(단위 시험은 끄고 시작 — 자동 칸 시험만 켬)
@@ -250,6 +252,7 @@ func load_map(map_id: String, arrive := Vector2.INF) -> void:
 	player.place(start if start != Vector2.INF else map.spawn)
 	player.attack_target = -1
 	_pending.clear()
+	_enemy_pending.clear()
 	waves.clear()
 	_blade_hit.clear()
 	recall_t = -1.0
@@ -525,6 +528,7 @@ func _spawn_pack(pi: int, pk: Dictionary) -> void:
 		var rk := str(m.get("rank", ""))
 		var names: Array = NAMED_BY_FACTION.get(str(pk.get("faction", map.faction)), NAMED_NAMES)
 		e.apply_rank(rk, data.section("spawn"), map.boss_name if rk == "boss" else str(names[pi % names.size()]))
+		give_moves(e)
 		e.pack = pi
 		e.faction = str(pk.get("faction", map.faction))
 		e.facing = float(m.get("facing", 0.0))
@@ -970,12 +974,21 @@ func _tick_enemies() -> void:
 			hash.insert(e)
 	for e in enemies:
 		var before := e.state
+		var before_n := e.move_n
 		e.tick(dt, self)
 		if e.state == Enemy.State.WINDUP and before != Enemy.State.WINDUP:
 			events.push(&"enemy_windup", {"id": e.id})
 		if e.strike_now:
 			_resolve_enemy_strike(e)
+		for o: Dictionary in e.orders:
+			_enemy_order(e, o)
+		if e.move_n != before_n:
+			events.push(&"boss_move", {"id": e.id, "move": str(e.move.get("id", "")), "phase": e.phase})
+		if e.state == Enemy.State.GROGGY and before != Enemy.State.GROGGY:
+			events.push(&"boss_groggy", {"id": e.id, "pos": e.pos, "time": e.groggy_time})
+			_drop_enemy_pending(e.id)
 		_check_bark(e)
+	_tick_enemy_pending()
 	# 겹침 풀기: 이웃 몹·플레이어와 몸이 겹치지 않게(밀린 자리가 벽이면 그대로)
 	for e in enemies:
 		if e.state == Enemy.State.DEAD:
@@ -1027,6 +1040,80 @@ func _resolve_enemy_strike(e: Enemy) -> void:
 	events.push(&"enemy_strike", {"id": e.id, "landed": landed})
 	if landed:
 		events.push(&"player_hurt", {"dmg": e.dmg, "from": e.pos, "hp": player.hp})
+		if player.act == Player.Act.DOWN:
+			events.push(&"player_down", {})
+
+
+## 보스·네임드 기술 묶음 달기(g1.3.110, balance boss): 등급·종류에 맞는 기술 이름들 + 단계·무력화 설정.
+func give_moves(e: Enemy) -> void:
+	if not data.balance.has("boss") or (e.rank != "boss" and e.rank != "named"):
+		return
+	var b := data.section("boss")
+	var kits: Dictionary = b.get("kits", {})
+	var key := e.kind if kits.has(e.kind) else "default"
+	var names: Array = (kits.get(key, []) as Array) if e.rank == "boss" else (b.get("named_kit", []) as Array)
+	var cfg: Dictionary = (b.get("boss_cfg", {}) as Dictionary).duplicate() if e.rank == "boss" else (b.get("named_cfg", {}) as Dictionary).duplicate()
+	cfg["tempo"] = float(cfg.get("tempo", 1.0)) * float((b.get("tempo_by_kind", {}) as Dictionary).get(e.kind, 1.0))
+	e.set_moves(b.get("moves", {}), names, cfg)
+
+
+## 기술이 굳힌 공격 하나: 예고 사건을 내고 delay초 뒤 판정(0이면 바로).
+func _enemy_order(e: Enemy, o: Dictionary) -> void:
+	events.push(&"enemy_tele", {"id": e.id, "o": o})
+	if float(o["delay"]) <= 0.0:
+		_resolve_order(e.id, o)
+	else:
+		_enemy_pending.append({"id": e.id, "left": float(o["delay"]), "o": o})
+
+
+func _drop_enemy_pending(eid: int) -> void:
+	for j in range(_enemy_pending.size() - 1, -1, -1):
+		if int(_enemy_pending[j]["id"]) == eid:
+			_enemy_pending.remove_at(j)
+	events.push(&"enemy_tele_cancel", {"id": eid})
+
+
+func _tick_enemy_pending() -> void:
+	for j in range(_enemy_pending.size() - 1, -1, -1):
+		var pd: Dictionary = _enemy_pending[j]
+		pd["left"] = float(pd["left"]) - dt
+		if float(pd["left"]) > 0.0:
+			continue
+		_enemy_pending.remove_at(j)
+		var e := enemy_by_id(int(pd["id"]))
+		if e == null or e.state == Enemy.State.DEAD:
+			continue
+		_resolve_order(e.id, pd["o"])
+
+
+## 모양 안에 주인공이 있나(몸 반지름 포함). circle·ring(r0~r) · cone(자리에서 dir로 length, angle) · line(자리에서 dir로 length, 폭 width).
+static func order_hits(o: Dictionary, p: Vector2, pr: float) -> bool:
+	var c: Vector2 = o["center"]
+	var d := p - c
+	match str(o["shape"]):
+		"ring":
+			var l := d.length()
+			return l <= float(o["r"]) + pr and l >= float(o["r0"]) - pr
+		"cone":
+			var l := d.length()
+			if l - pr > float(o["length"]):
+				return false
+			if l < 0.3:
+				return true
+			var dir: Vector2 = o["dir"]
+			return absf(angle_difference(dir.angle(), d.angle())) <= deg_to_rad(float(o["angle"])) * 0.5 + atan2(pr, l)
+		"line":
+			var dir: Vector2 = o["dir"]
+			var q := Geometry2D.get_closest_point_to_segment(p, c, c + dir * float(o["length"]))
+			return p.distance_to(q) <= float(o["width"]) * 0.5 + pr
+	return d.length() <= float(o["r"]) + pr
+
+
+func _resolve_order(eid: int, o: Dictionary) -> void:
+	var landed := order_hits(o, player.pos, player.radius) and player.take_hit(float(o["dmg"]))
+	events.push(&"boss_strike", {"id": eid, "o": o, "landed": landed})
+	if landed:
+		events.push(&"player_hurt", {"dmg": float(o["dmg"]), "from": o["center"], "hp": player.hp})
 		if player.act == Player.Act.DOWN:
 			events.push(&"player_down", {})
 
