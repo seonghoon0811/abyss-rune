@@ -9,8 +9,9 @@ permissions:
   contents: read
   pages: write
   id-token: write
+# PR 검사는 PR마다 따로 묶는다(예전엔 PR 검사가 main 배포를 끊었음). main 배포끼리는 최신 것만 남김.
 concurrency:
-  group: pages
+  group: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.ref) || 'pages' }}
   cancel-in-progress: true
 jobs:
   check:
