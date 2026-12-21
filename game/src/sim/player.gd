@@ -88,6 +88,7 @@ var buff_t: float = 0.0             ## 남은 강화 시간(전쟁 함성)
 var buff_dmg: float = 0.0
 var buff_speed: float = 0.0
 var hurt_flash: float = 99.0    ## 맞은 뒤 지난 시간(화면 연출용)
+var use_anim: String = ""       ## 상호작용 손 쓰는 중 몸 동작(g1.3.126, Interacts가 정함 — 화면만 읽음)
 
 var nav: NavGrid
 var vel: Vector2 = Vector2.ZERO
@@ -170,6 +171,13 @@ var move_target: Vector2:
 func place(p: Vector2) -> void:
 	teleport(p)
 	stop()
+
+
+## 그 자리를 바라본다(상호작용 손 쓰기 시작 — 돌리는 동작 없이 바로).
+func face_to(p: Vector2) -> void:
+	var d := p - pos
+	if d.length_squared() > 1e-4:
+		facing = d.angle()
 
 
 func stop() -> void:

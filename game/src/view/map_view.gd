@@ -34,6 +34,7 @@ const LANTERN_AT := Vector3(0.64, 1.9, 0.0)              ## 룬 등불 모델 �
 var npcs: Array[CharacterModel] = []   ## 야영지 사람들(tick_npcs가 거리로 켜고 끔)
 var _npc_on: Array[bool] = []      ## 보여도 되는 사람인가(거점 해방 뒤에 오는 사람은 처음엔 false, g1.3.70)
 var animals: Array[CampAnimal] = []   ## 야영지 짐승(g1.3.91, 지도 데이터 props m="animal") — 사람처럼 가까이만 움직임
+var _npc_until: Array[String] = []  ## 이 일(사슬 우리 부수기 등, g1.3.126)이 일어나면 사라지는 사람(갇힌 사람)
 var _npc_after: Array[String] = []  ## 이 구역(거점)을 되찾은 뒤에 오는 사람이면 그 구역 id
 var _hold_props: Array[Array] = []  ## [노드, 구역 id] — 거점을 되찾으면 사라지는 것(약탈단 깃발)
 var _pit_n := 0                     ## 숯불 바닥 수(자리마다 다른 숯 모양 씨앗, g1.3.99)
@@ -84,6 +85,7 @@ static var darkness := true
 var map: MapDef
 var nav: NavGrid
 var kit := EnvKit.new()
+var inter_view: InteractView          ## 탐험 상호작용 그림(g1.3.126)
 var cam_dir := Vector2(0, 1)   ## 땅 위에서 본 '카메라 쪽' 방향(지도 좌표, y = 남쪽). 카메라 yaw로 정한다
 var _vr := RandomNumberGenerator.new()
 var _dist := PackedFloat32Array()   ## 바깥 칸 → 가장 가까운 걷는 곳까지 거리(m)
@@ -142,6 +144,9 @@ func build(m: MapDef, grid: NavGrid) -> void:
 	_build_landmarks()
 	_build_fire_shadows()
 	_build_markers()
+	inter_view = InteractView.new()
+	add_child(inter_view)
+	inter_view.build(self, map)
 	_build_pools()
 	_build_dark()
 	_build_glow_mist()
@@ -2024,6 +2029,7 @@ func _npc(pr: Dictionary) -> void:
 	_npc_rng.seed = hash(str(pr["at"]))
 	_npc_next.append(0.0)   # 처음 보일 때 정한다(tick_npcs)
 	_npc_after.append(str(pr.get("after", "")))
+	_npc_until.append(str(pr.get("until", "")))
 	_npc_on.append(not pr.has("after"))
 	_npc_name.append(str(pr.get("name", "")))
 	var low := anim_name.begins_with("sit") or anim_name.begins_with("kneel")
@@ -2047,6 +2053,8 @@ func apply_holds(w: World) -> void:
 	for i in npcs.size():
 		if _npc_after[i] != "":
 			_npc_on[i] = w.is_freed(_npc_after[i], map.id)
+		if _npc_until[i] != "" and w.is_freed(_npc_until[i], map.id):
+			_npc_on[i] = false
 		# 되찾은 거점 이야기를 먼저(g1.3.75): 새로 붙는 말이 있으면 처음부터 다시 — 다음에 다가가면 그 말부터 한다
 		var fresh := PackedStringArray()
 		for zid: Variant in _npc_more[i]:
@@ -3066,15 +3074,9 @@ func _build_markers() -> void:
 				_light(root, rot * Vector3(0, 2.4, 0.3), Color(1.0, 0.6, 0.3), 1.7, 10.0, true)
 				_pools.append(Vector4(at.x, at.y, 3.2, 1.0))
 			"reward":
-				var kind := str(mk.get("reward", ""))
-				# 주울 것 = 룬 금(#f2c66d). 심연 적색은 적 공격 전용이라 상자에 쓰지 않는다(아트 규칙 2장)
-				var col := Color(0.95, 0.78, 0.43)
-				if kind == "rune_altar":
-					col = Color(0.55, 0.45, 1.0)
-				elif kind == "named" or kind == "boss":
-					col = Color(1.0, 0.84, 0.5)
-				root.add_child(_model_node("chest", Vector2.ZERO, 1.3, -1.0, PI, 0.0))
-				_light(root, Vector3(0, 1.6, 0.4), col, 1.3, 6.0, false)
+				# g1.3.126: 보상 표식마다 같은 보물상자를 두던 것(성훈 님 12-21 「냅다 같은 모양의 보물상자만 덕지덕지」)을 없앰.
+				# 정예·보스 = 곳마다 다른 그릇, 룬 제단 = 제단 모양 — 둘 다 InteractView가 짓는다. 네임드 = 무리만.
+				pass
 			"rest":
 				root.add_child(_model_node("fire_pit", Vector2.ZERO, 1.8, -1.0, 0.0, 0.0))
 				root.add_child(_pit_bed(1.8, 0.0))

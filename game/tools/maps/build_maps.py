@@ -208,7 +208,7 @@ def camp_animals():
 
 
 def npc(body, anim, at, face_to, hold=None, tint=None, phase=0.0, name=None, routine=None, look=None, size=1.0, after=None,
-        lines=None, more=None, wear=None, coat=None):
+        lines=None, more=None, wear=None, coat=None, until=None):
     """야영지 사람(g1.3.3): 몸·동작·자리, face_to = 바라보는 지점. 화면만(규칙은 r 0.4로 막힌 자리로만 안다).
     g1.3.40: routine = 바탕 동작 사이사이 돌려 가며 하는 동작들, look = [피부 rgb, 머리카락 rgb] 곱하는 색, size = 키 비율.
     g1.3.75: lines = 곁을 지나가면 머리 위에 하는 말(차례로), more = {구역 id: 그 거점을 되찾은 뒤 먼저 하는 말}."""
@@ -227,7 +227,9 @@ def npc(body, anim, at, face_to, hold=None, tint=None, phase=0.0, name=None, rou
     if name:
         d['name'] = name
     if after:
-        d['after'] = after   # g1.3.70: 이 구역(거점)을 해방한 뒤에만 보임
+        d['after'] = after   # g1.3.70: 이 구역(거점)을 해방한 뒤에만 보임 · g1.3.126: 부순 우리 id도
+    if until:
+        d['until'] = until   # g1.3.126: 이 우리를 부수면 사라짐(갇힌 사람)
     if lines:
         d['lines'] = lines
     if more:
@@ -605,7 +607,7 @@ def world_regions():
           dict(id='lamp_mine', type='lamp', at=[55.0, 47.5], r=2.8, name='광산 길', hold='z9'),
           dict(id='lamp_stockade', type='lamp', at=[30.5, 36.2], r=2.8, name='약탈단 목책', hold='z8'),
           dict(id='b7', type='reward', reward='named', at=[30.5, 43.0], name='네임드'),
-          dict(id='b8', type='reward', reward='elite_chest', at=[vx - 6.0, vy + 3.0], name='정예 무리 · 상자')]
+          dict(id='b8', type='reward', reward='elite_chest', at=[vx - 6.0, vy + 3.0], name='정예 무리', look='cellar', cache_name='무너진 창고 더미')]
     # 광맥 절벽(g1.3.97, 시안 a08 · cliff_kit.make_ore_cliff): 두 광산 길(서 s_path3 · 북 s_path4) 사이 솟은 땅에 선 세로 결 바위 기둥
     # 무더기(높이 15~30m), 동·남 면 틈에 주황 광맥 — 길을 걸으면 화면 위·왼쪽으로 벽이 솟는다. 걷는 곳 밖이라 막힘 없음.
     # 처음엔 광산 입구 북동쪽 낭떠러지에 세웠으나 광산 마당에선 화면 오른쪽 끝에만 걸리고, 북쪽 길에선 카메라 쪽 덩어리였다.
@@ -654,11 +656,81 @@ def world_regions():
     M += [dict(id='vault', type='exit', to='dungeon_03', at=[round(dx + 2.0 + 2.6 * 0.17, 2), round(dy + 7.0 + 2.6 * 0.98, 2)], r=2.0, name='가라앉은 룬 공방',
                look='vault'),
           dict(id='lamp_dig', type='lamp', at=[197.0, -88.5], r=2.8, name='유적 발굴지', hold='z10'),
-          dict(id='b9', type='reward', reward='elite_chest', at=[dx + 3.0, dy - 6.0], name='정예 무리 · 상자')]
+          dict(id='b9', type='reward', reward='elite_chest', at=[dx + 3.0, dy - 6.0], name='정예 무리', look='raider_crate', cache_name='약탈단 궤짝')]
     P += [prop('rune_lamp', (197.0, -88.5), 45, r=0.45, h=2.6, lit=False, id='lamp_dig')]
     Z += [dict(id='z10', name='고대 유적 발굴지', faction='raiders', gap=10, packs=6, safe=7, areas=['e_path', 'e_dig'],
                 hold=dict(lamp='lamp_dig', text='고대 유적을 파헤치던 발굴꾼이 풀려나 야영지 기록관을 찾아갔다'))]
     return A, B, L, P, M, Z
+
+
+# ---------------------------------------------------------------- 탐험 상호작용(g1.3.126)
+# 성훈 님 12-21 「보물상자만 냅다 박아두지 말고 궤짝·부서진 더미에서 줍거나, 룬비석을 건드리는 등 여러 상호작용·획득·연계」
+# → 6단계 월드 설계안 v2 7장. 표식 type 'interact': what = cache(그릇 — 곳마다 모양) · remains(주검·짐 뒤지기) · stele(꺼진 룬 비석 탁본)
+#   · rubble(부수면 밑에 묻힌 것이 드러남 — hidden_by) · cage(부수면 갇힌 사람이 야영지로). 규칙 src/sim/interacts.gd, 그림 interact_view.gd.
+# 자리는 tests/interact_spots.gd로 걸을 수 있고 소품·표식과 떨어진 곳을 골랐다.
+def find(id_, what, at, name='', title='', text='', yaw=45, **kw):
+    d = dict(id=id_, type='interact', what=what, at=[round(at[0], 2), round(at[1], 2)], yaw=yaw)
+    if name:
+        d['name'] = name
+    if title:
+        d['title'] = title
+    if text:
+        d['text'] = text
+    d.update(kw)
+    return d
+
+
+FIELD_CAGES = [(29.5, 32.8), (223.0, -102.0)]   # 원래 빈 우리 소품 자리 → 갇힌 사람이 든 우리(상호작용)로 바꿈
+
+
+def field_finds():
+    """잿빛 들판 상호작용 15곳(설계안 v2 7-2: 지상 지역 그릇 2~3 + 다른 것 12~18, R1 고유 = 갇힌 사람).
+    그릇은 보상 표식 넷(정예가 지킴, 모양 넷 모두 다름) + 잔해 밑 하나. 주검 5 · 비석 4 · 잔해 2 · 우리 2."""
+    M = [
+        # 주검·짐(사연 한 줄 + 작은 보상)
+        find('f_rem1', 'remains', (73.5, -5.2), '밭둑에 쓰러진 농부', '밭둑에 쓰러진 농부',
+             '재가 된 손이 아직 괭이 자루를 쥐고 있다. 품 안 주머니에 씨앗 한 줌 — 태양이 돌아오면 심으려 했던 것일까. 씨앗마저 잿빛이다.', yaw=200),
+        find('f_rem2', 'remains', (-11.5, -51.4), '길을 나선 전령', '길을 나선 전령',
+             '봉인된 편지 통이 비어 있다. 통 안쪽에 급히 긁은 글씨 — 「북문 밖 숲이 빛난다. 그 빛은 따뜻하지 않다.」', yaw=120),
+        find('f_rem3', 'remains', (-4.0, 20.8), '우물가에 굳은 사람', '우물가에 굳은 사람',
+             '아이 신발 한 짝을 끌어안은 채 굳었다. 물이 차오르던 날 마을 사람들은 우물의 룬을 꺼 버렸다고 한다. 그날부터 이 마을은 가라앉았다.', yaw=330),
+        find('f_rem4', 'remains', (63.3, 27.0), '도망친 광부', '도망친 광부',
+             '발목에 끊긴 룬 사슬이 감겨 있다. 고리마다 사슬 약탈단의 낙인 — 사람의 룬을 묶어 걸음을 무겁게 하는 것. 그는 여기까지 와서 쓰러졌다.', yaw=60),
+        find('f_rem5', 'remains', (139.4, -93.8), '화로지기의 마지막 자리', '화로지기의 마지막 자리',
+             '부싯돌, 기름 먹인 심지, 그리고 나무패 하나. 「불을 꺼뜨리지 마라. 꺼지면 아래 것들이 올라온다.」 화로는 꺼져 있다.', yaw=250),
+        # 꺼진 룬 비석 탁본(룬 + 기록 조각 · 탁본 수만큼 이 땅 룬 제단 축복이 세짐 — 연계)
+        find('f_stele1', 'stele', (93.5, -74.2), '성벽 수호 비석', '성벽 수호 비석 탁본',
+             '「이 성벽은 태양의 룬으로 굳혔으니 무너지지 않으리라.」 성벽은 무너졌다. 밑돌에 덧새긴 글 — 룬이 꺼지자 돌은 그냥 돌이 되었다.', yaw=20),
+        find('f_stele2', 'stele', (-9.0, -94.2), '숲 경계 비석', '숲 경계 비석 탁본',
+             '「여기서부터 빛 결정 숲. 결정의 빛을 따라 걷되, 빛이 너를 따라오거든 돌아서라.」', yaw=60),
+        find('f_stele3', 'stele', (153.5, -86.8), '화로 고원 이정 비석', '화로 고원 이정 비석 탁본',
+             '옛 왕국의 길 표식. 동쪽 화살 밑에 「룬 공방 — 허가받은 자만」. 누군가 칼로 덧그었다. 「허가할 자가 남지 않았다.」', yaw=30),
+        find('f_stele4', 'stele', (45.8, -23.8), '밭머리 풍요 비석', '밭머리 풍요 비석 탁본',
+             '「해마다 첫 이삭을 이 돌에 바친다.」 풍요의 룬은 꺼졌는데, 비석 밑에는 누군가 올려 둔 마른 이삭 한 줌이 아직 있다.', yaw=70),
+        # 무너질 잔해(때려 부수면 밑에 묻힌 것이 드러남)
+        find('f_rub1', 'rubble', (103.5, -66.8), '금 간 성벽 잔해', yaw=10),
+        find('f_hid1', 'cache', (103.5, -66.8), '잔해에 묻힌 수비대 궤짝', look='raider_crate', hidden_by='f_rub1', yaw=10),
+        find('f_rub2', 'rubble', (-16.8, 33.0), '내려앉은 지붕 더미', yaw=300),
+        find('f_hid2', 'remains', (-16.8, 33.0), '지붕에 깔린 사람', '지붕에 깔린 사람',
+             '지붕이 내려앉을 때 누군가를 밖으로 밀어낸 모양이다. 문턱 너머 작은 발자국이 굳어 있다 — 살아서 나갔기를.', hidden_by='f_rub2', yaw=300),
+        # 사슬 우리(부수면 갇힌 사람이 풀려 잿불 야영지로 — 야영지에 나타남)
+        find('cage_stockade', 'cage', FIELD_CAGES[0], '사슬 우리', text='풀려난 사람이 잿불 야영지 쪽으로 비틀비틀 달려갔다', yaw=170),
+        find('cage_dig', 'cage', FIELD_CAGES[1], '발굴꾼의 우리', text='풀려난 발굴꾼이 잿불 야영지로 떠났다', yaw=230),
+    ]
+    P = [
+        # 우리 안 갇힌 사람(부수면 사라짐) · 풀려나 야영지 화톳불 곁에 앉은 사람(부순 뒤에만)
+        npc('npc_f', 'sit_idle', (FIELD_CAGES[0][0], FIELD_CAGES[0][1] + 0.1), (29.5, 40.0), phase=0.4, routine=['sit_nod'],
+            tint=[0.5, 0.46, 0.42], until='cage_stockade', name='갇힌 사람',
+            lines=['…누구요. 약탈단이 아니면, 이 우리 좀….']),
+        npc('npc_hood', 'sit_idle', (FIELD_CAGES[1][0], FIELD_CAGES[1][1] + 0.1), (212.0, -93.0), phase=1.2, routine=['sit_nod'],
+            until='cage_dig', name='갇힌 발굴꾼', lines=['고대 문을 열 줄 안다 했더니 가뒀소.', '꺼내 주시오.']),
+        npc('npc_f', 'sit_idle', (-14.0, -17.0), CAMP_TORCH, phase=2.1, routine=['sit_nod', 'sit_talk'], tint=[0.5, 0.46, 0.42],
+            after='cage_stockade', name='목책에서 풀려난 사람',
+            lines=['사슬을 부숴 준 사람이로군. 고맙소.', '목책엔 아직 갇힌 이가 많소.', '사슬 감독 브렌을 조심하시오.']),
+        npc('npc_hood', 'sit_idle', (-19.0, -11.7), CAMP_TORCH, phase=0.6, routine=['sit_nod'], after='cage_dig', name='풀려난 발굴꾼',
+            lines=['발굴지 고리 문 밑에 계단이 있었소.', '공방 사람들은 그걸 「도관」이라 불렀지.']),
+    ]
+    return M, P
 
 
 def field_01():
@@ -853,14 +925,16 @@ def field_01():
     props += ash_corpses(road, west, east, areas, blocks, props)
     props += old_zone_fantasy()   # g1.3.63: 맨 뒤에 — 길가 소품·재 시체 자리 고르기(앞 소품을 봄)에 끼지 않게
     props += camp_animals()       # g1.3.91: 맨 뒤에 — 앞 소품 자리 고르기를 바꾸지 않게
+    fm, fp = field_finds()        # g1.3.126 탐험 상호작용: 빈 우리 소품 두 곳은 상호작용 우리로 바꿈
+    props = [p for p in props if not (p.get('m') == 'cage' and tuple(p['at']) in FIELD_CAGES)] + fp
     markers = [
         dict(id='entrance', type='exit', to='dungeon_01', at=[166, -108], r=2.2, name='잊힌 지하 묘소'),
-        dict(id='b1', type='reward', reward='elite_chest', at=[8, -60], name='정예 무리 · 상자'),
+        dict(id='b1', type='reward', reward='elite_chest', at=[8, -60], name='정예 무리', look='cart_pile', cache_name='무너진 초소의 짐수레'),
         dict(id='b2', type='reward', reward='rune_altar', at=[112, -9], name='룬 제단'),
         dict(id='b3', type='reward', reward='named', at=[54, -104], name='네임드'),
-        dict(id='b4', type='reward', reward='elite_chest', at=[150, -40], name='정예 무리 · 상자'),
+        dict(id='b4', type='reward', reward='elite_chest', at=[150, -40], name='정예 무리', look='traveler_pack', cache_name='순례자 무리의 짐'),
         dict(id='b5', type='reward', reward='rune_altar', at=[104, -117], name='룬 제단'),
-    ] + lamps + rm
+    ] + lamps + rm + fm
     zones = [
         dict(id='z0', name='잿불 야영지', areas=['camp_yard', 'camp_plaza', 'camp_road', 'camp_front', 'camp_p_lodge',
                                              'camp_p_smithy', 'camp_p_archive', 'camp_p_fire', 'camp_p_wagon',
@@ -895,13 +969,65 @@ def field_01():
 DUNGEON_BASE = dict(cell=32, jitter=2.5, gap=3.0, main_rooms=[6, 7], branches=[2, 3], loops=[1, 2],
                     room_r=[9.5, 12.5], hall_r=15.0, boss_r=17.5, branch_r=[7.0, 9.0], corridor_w=[4.5, 6.0],
                     rewards=['elite_chest', 'rune_altar', 'named'],
-                    reward_names={'elite_chest': '정예 무리 · 상자', 'rune_altar': '룬 제단', 'named': '네임드'})
+                    reward_names={'elite_chest': '정예 무리', 'rune_altar': '룬 제단', 'named': '네임드'})
+
+
+# g1.3.126 지하마다 탐험 상호작용(설계안 v2 7장): 주검·짐 뒤지기(사연) · 꺼진 비석 탁본 · 무너질 잔해(밑에 그 땅의 그릇)
+# — DungeonGen._place_finds가 큰길 방 가장자리에 하나씩 둔다. 그릇 모양은 지하 성격(석관·광차·룬 공구함·결정에 먹힌 짐).
+def rem(name, text, **kw): return dict(what='remains', name=name, title=name, text=text, **kw)
+def stele(name, text, **kw): return dict(what='stele', name=name, title=name + ' 탁본', text=text, **kw)
+def rubble(name, hides): return dict(what='rubble', name=name, hides=hides)
+
+
+DUNGEON_FINDS = {
+    'dungeon_01': [
+        rem('도굴꾼의 주검', '곡괭이와 빈 자루. 석관 뚜껑을 반쯤 밀다 멈췄다. 손가락 끝이 룬에 닿은 자리부터 재로 바뀌어 있다.'),
+        stele('묘역 수호 비석', '「망자는 룬과 함께 잠든다. 깨우지 마라.」 그 밑에 다른 손으로 — 「우리가 깨운 게 아니다.」'),
+        rubble('무너진 벽감', dict(what='cache', name='벽감 속 석관')),
+        rem('순례자의 짐', '엘다라는 이름을 새긴 지팡이. 짐 속 지도에 묘소 아래로 그은 선 하나, 끝에 물음표 — 「빛?」'),
+        stele('봉인된 묘실 문패', '「이 묘실의 망자는 대일몰 전에 묻혔다.」 문패의 룬이 꺼진 뒤로, 그 망자들이 가장 먼저 일어났다.'),
+        rem('묘지기의 등불', '기름이 다 탄 등불과 열쇠 꾸러미. 열쇠 하나가 없다 — 일지에 적힌 대로 문을 안에서 잠근 것이다.'),
+    ],
+    'dungeon_02': [
+        rem('사슬에 묶인 광부', '곡괭이를 쥔 손과 발목이 한 사슬에 묶였다. 사슬은 벽의 룬 광맥으로 이어진다 — 광맥이 사람을 붙잡고 캔 것처럼.'),
+        rubble('무너진 갱도 버팀목', dict(what='cache', name='갱도에 묻힌 광차')),
+        stele('갱도 표석', '「셋째 갱도 — 광맥이 숨 쉼. 들어가지 말 것.」 그 위로 감독관 인장을 눌러 지운 자국.'),
+        rem('감독관의 사환', '장부 한 쪽. 「오늘 할당을 못 채운 자 넷, 광맥에 넣음.」 그 밑에 떨리는 글씨 — 「다음은 나다.」'),
+        rubble('막힌 옆 갱도', dict(what='remains', name='갇힌 광부들', title='갇힌 광부들',
+                                    text='셋이 서로 기대어 굳었다. 벽에 손톱으로 센 날이 열하루. 밖에서 아무도 파내러 오지 않았다.')),
+        rem('화약 상자 곁의 짐', '빈 화약 상자에 약탈단 낙인. 안쪽 뚜껑에 「목책으로 보낼 것 — 브렌」.'),
+    ],
+    'dungeon_03': [
+        stele('공정 명판', '「분쇄 → 정제 → 각인 → 조립. 태양 룬 없이 가동하지 말 것.」 명판의 룬은 아직 미세하게 따뜻하다.', look='stele_ledger'),
+        rem('공방 견습공', '각인 바늘을 쥔 손이 바닥 도관 홈에 박혀 있다. 마지막까지 도관을 막으려 했던 걸까. 홈은 반쯤만 막혔다.'),
+        rubble('무너진 도관 덮개', dict(what='cache', name='덮개 밑 룬 공구함')),
+        stele('파수병 정비 기록판', '「제7호 — 명령 갱신 없음. 대기 유지.」 갱신 날짜 칸은 수백 해째 비어 있다.', look='stele_ledger'),
+        rem('설계실 서기의 자리', '도면 한 장. 거대한 원통이 땅 밑 깊이 꽂혀 있고, 맨 아래에 태양 문양 — 그리고 그 문양을 아래로 당기는 화살표.'),
+        rubble('내려앉은 감독 회랑', dict(what='remains', name='회랑에 깔린 감독관', title='회랑에 깔린 감독관',
+                                       text='손에 든 열쇠판에 공방장의 인장. 그는 문을 닫으러 가던 길이었다.')),
+    ],
+    'rift_01': [
+        rem('먼저 내려온 조사대원', '왕국 연합 조사대 휘장. 기록판에 같은 줄이 열두 번 — 「등불을 켜 두어라」.'),
+        stele('뒤틀린 경계석', '연합의 봉인 문양 위로 자줏빛 결정이 자라 문양을 비틀었다. 읽을 수 있는 건 한 낱말 — 「너머」.'),
+        rubble('결정 무더기', dict(what='cache', name='결정 밑에 묻힌 짐')),
+        rem('빛을 쫓던 순례자', '꺼진 등불을 꼭 쥐었다. 등불 유리에 손가락으로 쓴 글씨가 아직 남아 있다 — 「돌아가」.'),
+        rem('조사대 기록관', '귀를 막은 천 조각과 붓. 마지막 장은 글자가 아니라 같은 룬 하나를 끝없이 그린 것이다.'),
+    ],
+    'rift_02': [
+        rem('결정에 먹힌 광부', '반쪽은 이미 결정이 되었다. 품속의 편지는 누이에게 — 「팔이 가볍다」.'),
+        rubble('자라난 결정 가시', dict(what='cache', name='결정에 먹힌 광부의 짐')),
+        stele('봉인 표식', '여러 왕국의 문장이 겹쳐 새겨진 돌. 문장마다 깨진 금이 하나씩 — 누가 먼저 약속을 어겼는지 서로 탓한 흔적이다.'),
+        rem('둥지 곁의 사냥꾼', '활은 부러졌고 화살통은 결정 알로 가득하다. 그는 사냥하러 온 게 아니라 무언가를 훔치러 왔다.'),
+        rem('식은 결정 틈의 야영 자리', '재가 된 모닥불, 그 곁에 누운 자리 둘. 하나는 비어 있다.'),
+    ],
+}
 
 
 def dungeon(id_, name, depth, about, look, faction, boss_name, altar_name, names, deeper, back, **over):
     g = dict(DUNGEON_BASE, look=look, faction=faction, boss_name=boss_name, altar_name=altar_name, names=names,
              deeper=deeper, back=back)
     g.update(over)
+    g.setdefault('finds', DUNGEON_FINDS.get(id_, []))
     return dict(_note='지하 조리법. 모양은 DungeonGen이 판 시드로 짓는다 — build_maps.py로 만든 파일.',
                 id=id_, name=name, kind='dungeon', depth=depth, about=about, generate=g)
 

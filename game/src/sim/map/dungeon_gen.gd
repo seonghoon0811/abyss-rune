@@ -816,6 +816,7 @@ static func _realize(raw: Dictionary, g: Dictionary, rooms: Array, rng: RandomNu
 	var props: Array = []
 	_place_lamp(rooms, areas, markers, props, str(names.get("lamp", "묘역 중턱")))
 	_place_records(rooms, areas, markers, props, g.get("records", []) as Array, look)
+	_place_finds(rooms, areas, markers, g.get("finds", []) as Array)
 	if g.has("dark"):
 		_place_lights(rooms, areas, markers, props, float((g["dark"] as Dictionary).get("light_r", 7.0)))
 	var entry := rooms[0] as Room
@@ -1277,6 +1278,80 @@ static func _place_records(rooms: Array, areas: Array, markers: Array, props: Ar
 		props.append({"m": str(RECORD_LOOK.get(look, "rune_stone")), "at": _v(best), "yaw": 45, "r": 0.5, "h": 1.6, "pool": pool})
 		taken.append(best)
 		n += 1
+
+
+## 탐험 상호작용(g1.3.126, 6단계 월드 설계안 v2 7-2 「던전 한 판 = 보스 1 + 곁길 1~2 그릇, 다른 것 6~10」): 조리법 finds의
+## 주검·비석·잔해(밑에 묻힌 것 hides)를 큰길 방(입구·쉼터·보스방 빼고) 앞쪽부터 하나씩, 통로가 덜 난 가장자리에 둔다.
+## 등불·기록·다른 상호작용과 6m 넘게. 모자라면 곁방에도. 표식 type 'interact' — 규칙 Interacts, 그림 InteractView.
+static func _place_finds(rooms: Array, areas: Array, markers: Array, finds: Array) -> void:
+	if finds.is_empty():
+		return
+	var taken: Array[Vector2] = []
+	for mk: Dictionary in markers:
+		if str(mk.get("type", "")) in ["lamp", "record", "reward", "exit"]:
+			taken.append(Vector2(float(mk["at"][0]), float(mk["at"][1])))
+	var cands: Array[Room] = []
+	for r: Room in rooms:
+		if r.role in ["room", "hall", "gallery"] and r.main_index > 0:
+			cands.append(r)
+	cands.sort_custom(func(x: Room, y: Room) -> bool: return x.main_index < y.main_index)
+	for r: Room in rooms:
+		if r.role == "branch":
+			cands.append(r)
+	var n := 0
+	# 한 바퀴에 방마다 하나씩 — 모자라면 다음 바퀴(큰 방은 둘째·셋째 자리), 가장자리 거리도 바꿔 가며
+	for pass_i: int in 4:
+		for r in cands:
+			if n >= finds.size():
+				break
+			var best := _find_spot(rooms, areas, r, taken, float([0.55, 0.42, 0.68, 0.3][pass_i]))
+			if best == Vector2.INF:
+				continue
+			_add_find(markers, finds[n], "x%d" % n, best, r)
+			taken.append(best)
+			n += 1
+
+
+static func _find_spot(rooms: Array, areas: Array, r: Room, taken: Array[Vector2], k: float) -> Vector2:
+	var best := Vector2.INF
+	var best_score := 9.0
+	for d0: Vector2 in [Vector2(1, -1), Vector2(-1, -1), Vector2(1, 0), Vector2(0, -1), Vector2(-1, 0),
+			Vector2(1, 1), Vector2(0, 1), Vector2(-1, 1)]:
+		var d := d0.normalized()
+		var score := -1.0
+		for j: int in r.links:
+			score = maxf(score, ((rooms[j] as Room).center - r.center).normalized().dot(d))
+		if score > 0.75:
+			continue
+		var p := r.center + d * r.r * k
+		if not _in_room(areas, r.id, p) or not _in_room(areas, r.id, p + d * 1.6):
+			continue
+		var near := false
+		for t in taken:
+			if p.distance_to(t) < 5.0:
+				near = true
+		if near:
+			continue
+		if score < best_score - 0.05:
+			best_score = score
+			best = p
+	return best
+
+
+static func _add_find(markers: Array, f: Dictionary, fid: String, best: Vector2, r: Room) -> void:
+	var yaw := rad_to_deg(atan2(r.center.x - best.x, r.center.y - best.y))   # 방 가운데를 봄
+	var mk := {"id": fid, "type": "interact", "what": str(f.get("what", "remains")), "at": _v(best), "yaw": yaw,
+		"name": str(f.get("name", "")), "title": str(f.get("title", "")), "text": str(f.get("text", ""))}
+	if f.has("look"):
+		mk["look"] = str(f["look"])
+	markers.append(mk)
+	if f.has("hides"):
+		var h: Dictionary = f["hides"]
+		var hk := {"id": fid + "h", "type": "interact", "what": str(h.get("what", "cache")), "at": _v(best), "yaw": yaw,
+			"name": str(h.get("name", "")), "title": str(h.get("title", "")), "text": str(h.get("text", "")), "hidden_by": fid}
+		if h.has("look"):
+			hk["look"] = str(h["look"])
+		markers.append(hk)
 
 
 ## 작은 심연의 빛 결정(g1.3.76, 세계 구조 개편안 6장 다음 제안 ②): 빛 밖의 잠식(World._tick_dark)을 피할 자리.
