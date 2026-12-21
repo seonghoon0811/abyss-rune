@@ -15,6 +15,7 @@ var _sky_light: DirectionalLight3D
 var _vignette: ShaderMaterial
 var _zone_k := -1.0   ## g1.3.92 야영지 빛 구역 섞기(0 = 들판 잿빛 황혼, 1 = 야영지 빛의 원). -1 = 다음 그림에 바로 맞춤
 var _built_map := ""
+var _travel: TravelMarks          ## 다른 지도로 가는 곳 표시(g1.3.132)
 var graphics := Graphics.new()
 var _lights: Array[OmniLight3D] = []   ## 지도 불빛(등불 제외)
 var _lantern: OmniLight3D
@@ -452,6 +453,8 @@ func render(alpha: float) -> void:
 	if map_view != null:
 		map_view.tick_houses(player_view.position, 1.0 / 60.0)
 		map_view.tick_props(1.0 / 60.0)
+		if _travel != null:
+			_travel.tick(player_view.position, 1.0 / 60.0)
 		if map_view.inter_view != null:
 			map_view.inter_view.set_hover(hovered_use)
 			map_view.inter_view.tick(player_view.position, 1.0 / 60.0)
@@ -653,6 +656,10 @@ func _rebuild_map() -> void:
 	for id: String in _views:
 		(_views[id] as MapView).visible = id == world.map.id
 	map_view = _views[world.map.id]
+	if _travel == null:
+		_travel = TravelMarks.new()
+		add_child(_travel)
+	_travel.build(world, map_view.terrain)   # 다른 지도로 가는 곳 위 갈매기·이름(g1.3.132)
 	for mk in world.map.markers_of("lamp"):   # 이 지도에서 이미 밝힌 귀환 등불은 켠 채로
 		if world.is_lamp_lit(str(mk["id"])):
 			map_view.light_lamp(str(mk["id"]), false)
