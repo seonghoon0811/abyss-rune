@@ -403,6 +403,10 @@ func on_events(list: Array[Dictionary]) -> void:
 				bar.auto_pulse("wave")
 			&"auto_chain":
 				bar.auto_pulse("chain")
+			&"enemy_tele":
+				var o: Dictionary = e["o"]
+				if float(o.get("delay", 0.0)) > 0.25 and World.order_hits(o, _world.player.pos, _world.player.radius + 0.4):
+					bar.nudge_dodge()
 			&"auto_dash_mark":
 				bar.auto_pulse("dash_mark")
 			&"delayed_strike":

@@ -598,6 +598,12 @@ func _tick_skill(cmd: PlayerCmd, dt: float) -> void:
 	if str(def.get("shape", "")) == "spin":
 		_tick_spin(cmd, def, dt)
 		return
+	# 회피는 스킬 어디서든 끊는다(QA 12-21 「가까이 있는 장판은 그냥 맞게 됨」 — 로스트아크·D4 회피처럼, 재사용 대기는 그대로 씀).
+	# 예전엔 cancel초 전엔 막혀 있어 느린 스킬(R·F) 도중 장판을 못 피했다. no_dodge인 스킬만 예외.
+	if _dash_buf > 0.0 and dash_cd_t <= 0.0 and not bool(def.get("no_dodge", false)):
+		_end_skill()
+		_start_dash(cmd)
+		return
 	_turn_toward(skill_dir.angle(), dt)
 	if def.has("dash"):
 		var t0 := float(def.get("dash_from", 0.0))
