@@ -8,7 +8,7 @@ extends RefCounted
 ##   "num:>0"         0 초과             "num:>=0"    0 이상
 ##   "int:1..20"      정수 + 범위         "str" "bool"
 ##   "vec2"           [x, y] 숫자 2개
-##   { ... }          같은 이름 칸을 가진 사전(모르는 칸은 경고, "_"로 시작하는 칸은 메모라 무시)
+##   { ... }          같은 이름 칸을 가진 사전(모르는 칸은 경고, "_"로 시작하는 칸은 메모라 무시, 이름 끝 "?" = 없어도 됨)
 ##   [ 기준 ]         목록, 모든 항목이 기준을 만족
 ##   "list:str"       글자 목록
 
@@ -55,6 +55,7 @@ const BALANCE: Dictionary = {
 		"time": "num:0.01..2",
 		"iframe": "num:0..3",
 		"cd": "num:0..60",
+		"blink?": "bool",    # 점등사 점멸(g1.3.113)
 	},
 	"flask": {
 		"charges": "num:0..10",
@@ -87,17 +88,18 @@ const BALANCE: Dictionary = {
 			"arc": "num:1..360",
 			"mul": "num:>=0",
 			"knock": "num:>=0",
-			"step": "num:0..3",
+			"step?": "num:0..3",
+			"proj?": "dict",     # 활·지팡이 평타(g1.3.113) — 칸은 test_classes.gd가 확인
 		}],
 	},
 	"skills": "dict:dict",   # 손 스킬(g1.3.53) — strikes 판정 목록은 test_skills.gd가 모양별로 확인
 	"auto": {                # 자동 스킬 4종(g1.3.54)
-		"afterimage": {"name": "str", "delay": "num:0..2", "mul_k": "num:>=0", "knock": "num:>=0", "desc": "str"},
-		"blades": {"name": "str", "count": "int:1..8", "radius": "num:0.5..6", "spin": "num:0..20", "on": "num:0..30",
+		"afterimage": {"type": "str", "name": "str", "delay": "num:0..2", "mul_k": "num:>=0", "knock": "num:>=0", "desc": "str"},
+		"blades": {"type": "str", "name": "str", "count": "int:1..8", "radius": "num:0.5..6", "spin": "num:0..20", "on": "num:0..30",
 			"off": "num:0..30", "hit_r": "num:0.1..3", "mul": "num:>=0", "rehit": "num:0.05..5", "knock": "num:>=0", "desc": "str"},
-		"wave": {"name": "str", "period": "num:0.2..60", "seek": "num:1..30", "range": "num:1..40", "speed": "num:1..60",
+		"wave": {"type": "str", "name": "str", "period": "num:0.2..60", "seek": "num:1..30", "range": "num:1..40", "speed": "num:1..60",
 			"width": "num:0.2..10", "mul": "num:>=0", "knock": "num:>=0", "desc": "str"},
-		"burst": {"name": "str", "chance": "num:0..1", "delay": "num:0..2", "radius": "num:0.3..10", "mul": "num:>=0",
+		"burst": {"type": "str", "name": "str", "chance": "num:0..1", "delay": "num:0..2", "radius": "num:0.3..10", "mul": "num:>=0",
 			"knock": "num:>=0", "desc": "str"},
 	},
 	"boss": {                # 보스·네임드 기술 패턴(g1.3.110) — moves 안은 test_boss.gd가 확인
@@ -109,6 +111,7 @@ const BALANCE: Dictionary = {
 		"moves": "dict:dict",
 	},
 	"enemies": "dict:dict",
+	"classes": "dict",       # 직업 3종(g1.3.113) — 직업마다 player·combo·dash·skills·auto·직업 장치. GameData.section이 지금 직업 칸을 먼저 본다
 	"recall": {
 		"time": "num:0..20",
 		"cd": "num:0..120",
@@ -190,17 +193,19 @@ static func _validate_dict(value: Variant, spec: Dictionary, path: String, error
 		errors.append("%s: 사전({ })이어야 함" % _p(path))
 		return
 	var dict: Dictionary = value
-	for key: String in spec:
+	for skey: String in spec:
+		var key := skey.trim_suffix("?")
 		var sub := _join(path, key)
 		if not dict.has(key):
-			errors.append("%s: 빠짐" % sub)
+			if not skey.ends_with("?"):
+				errors.append("%s: 빠짐" % sub)
 			continue
-		validate(dict[key], spec[key], sub, errors, warnings)
+		validate(dict[key], spec[skey], sub, errors, warnings)
 	for key: Variant in dict:
 		var name := str(key)
 		if name.begins_with("_"):
 			continue
-		if not spec.has(name):
+		if not spec.has(name) and not spec.has(name + "?"):
 			warnings.append("%s: 모르는 칸(오타?)" % _join(path, name))
 
 

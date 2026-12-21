@@ -15,6 +15,9 @@ var warnings: PackedStringArray = []
 var _maps: Dictionary = {}   ## id → MapDef (한 번 읽으면 재사용)
 var map_seed: int = 1        ## 만들어 쓰는 지도(던전)의 시드. 판(World)마다 정한다
 var _generated: Dictionary = {}   ## 만들어 쓰는 지도 id → true
+## 지금 직업(g1.3.113, 직업 3종 기준서): balance classes.<직업>에 같은 이름 칸(player·combo·dash·skills·auto·ward…)이 있으면
+## section()이 그 칸을 돌려준다 — 직업마다 다른 수치를 규칙 코드를 고치지 않고 바꿔 끼운다. 광전사는 맨 위 칸 그대로.
+var class_id: String = "berserker"
 
 
 ## 기본 데이터 파일을 읽어 검사한 결과. ok()가 false면 게임을 시작하지 않는다.
@@ -83,7 +86,20 @@ func set_map_seed(s: int) -> void:
 
 
 func section(name: String) -> Dictionary:
+	var cl: Dictionary = (balance.get("classes", {}) as Dictionary).get(class_id, {})
+	if cl.has(name) and cl[name] is Dictionary:
+		return cl[name]
 	return balance.get(name, {})
+
+
+## 직업 목록(고르는 차례대로)과 직업 하나의 정보(이름·출신·말·특색·무기).
+func class_ids() -> Array:
+	return (balance.get("classes", {}) as Dictionary).get("order", ["berserker"])
+
+
+func class_info(cid: String = "") -> Dictionary:
+	return (balance.get("classes", {}) as Dictionary).get(cid if cid != "" else class_id, {})
+
 
 
 ## 점으로 이은 경로의 숫자. 시작할 때 한 번 읽는 용도(매 프레임 쓰지 않는다).
@@ -108,6 +124,14 @@ func describe_problems() -> String:
 
 func _check() -> void:
 	DataSchema.validate(balance, DataSchema.BALANCE, "", errors, warnings)
+	# 직업 칸: 맨 위와 같은 이름 칸은 같은 기준으로 검사(직업 전용 칸은 test_classes.gd가 확인)
+	var classes: Dictionary = balance.get("classes", {})
+	for cid: Variant in classes:
+		if str(cid).begins_with("_") or not classes[cid] is Dictionary:
+			continue
+		for name: String in ["player", "dash", "combo"]:
+			if (classes[cid] as Dictionary).has(name):
+				DataSchema.validate(classes[cid][name], DataSchema.BALANCE[name], "classes.%s.%s" % [cid, name], errors, warnings)
 	if not input.is_empty():
 		DataSchema.validate(input, DataSchema.INPUT, "input", errors, warnings)
 

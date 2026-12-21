@@ -33,6 +33,8 @@ var lunge: float = 0.0          ## 공격 준비 끝에 앞으로 뛰어드는 �
 var exp_value: int = 0
 
 var hurt_t: float = 0.0
+var slow_t: float = 0.0          ## 남은 느려짐 시간(g1.3.113 — 신호 화살·서리 문자·등불 결계·물러서며 쏘기)
+var slow_k: float = 0.0          ## 느려짐 정도(0~0.8, 이동 빠르기에서 뺌)
 var launch_t: float = -1.0       ## 띄워진 순간의 세계 시각(화면이 몸을 띄움). 띄워진 동안은 움찔(HURT)로 묶임
 var launch_h: float = 0.0        ## 띄운 높이(m)
 var dead_t: float = 0.0
@@ -152,6 +154,14 @@ func take_hit(amount: float, from_dir: Vector2, knock: float, stun := 0.0, launc
 
 
 ## 무리가 깨움(플레이어를 봤거나 맞았다).
+## 느려짐(더 센 쪽·더 긴 쪽을 남김).
+func slow(k: float, t: float) -> void:
+	if state == State.DEAD:
+		return
+	slow_k = maxf(slow_k if slow_t > 0.0 else 0.0, clampf(k, 0.0, 0.8))
+	slow_t = maxf(slow_t, t)
+
+
 func wake() -> void:
 	if state == State.IDLE:
 		_enter(State.CHASE)
@@ -194,6 +204,7 @@ func targetable() -> bool:
 
 func tick(dt: float, w: World) -> void:
 	strike_now = false
+	slow_t = maxf(slow_t - dt, 0.0)
 	orders.clear()
 	for k: String in move_cd:
 		move_cd[k] = maxf(float(move_cd[k]) - dt, 0.0)
@@ -510,6 +521,8 @@ func _go_toward(goal: Vector2, spd: float, dt: float, nav: NavGrid) -> void:
 	var ln := d.length()
 	if ln < 1e-4:
 		return
+	if slow_t > 0.0:
+		spd *= 1.0 - slow_k
 	var step := minf(spd * dt, ln)
 	var nxt := pos + d / ln * step
 	if nav.walkable(nxt):

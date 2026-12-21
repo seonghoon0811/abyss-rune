@@ -72,6 +72,8 @@ var wave_t: float = 1.0              ## 다음 검기 파동까지
 var waves: Array[Dictionary] = []    ## 날아가는 검기 {pos, dir, left, hit: {적 id: true}}
 var _blade_hit: Dictionary = {}      ## "칼번호|적id" → 다시 맞힐 수 있는 시각
 var dmg_by: Dictionary = {}          ## 출처(combo·skill·auto) → 준 피해 합(자동 칸 비율 재기)
+## 직업 전투 장치(g1.3.113): 화살·룬 탄 · 바닥에 남는 것 · 사냥감 표식 · 새긴 문자 · 대시 자리 룬
+var combat: ClassCombat
 ## 귀환(g1.3.102, balance recall): T로 모아 야영지로 → 야영지에 '돌아가는 문'이 서고, 들어가면 떠난 자리로.
 ## 떠난 지도의 적·무리 상태는 _stash에 그대로 두었다가 문으로 돌아가면 되돌린다(디아블로4 마을 귀환처럼 그 자리 그대로).
 var recall_t: float = -1.0           ## 모으는 중이면 지난 시간(-1 = 아님)
@@ -91,6 +93,7 @@ func _init(game_data: GameData, seed_value: int, map_id: String = "") -> void:
 	dt = 1.0 / data.num("sim.hz")
 	player = Player.new(data)
 	_register(player)
+	combat = ClassCombat.new(self)
 	spawn_enabled = spawn_default
 	auto_on = auto_default
 	load_map(map_id if map_id != "" else data.str_of("world.start_map"))
@@ -107,6 +110,7 @@ func step(cmd: PlayerCmd) -> void:
 	if player.skill_strike >= 0:
 		_resolve_skill_strike()
 	_tick_pending()
+	combat.tick(dt)
 	_tick_auto()
 	_tick_enemies()
 	_check_down()
@@ -242,6 +246,7 @@ func load_map(map_id: String, arrive := Vector2.INF) -> void:
 	_pending.clear()
 	_enemy_pending.clear()
 	waves.clear()
+	combat.clear()
 	_blade_hit.clear()
 	recall_t = -1.0
 	if _pending_restore and _stash.has(map.id):
@@ -344,6 +349,8 @@ func _tick_dark() -> void:
 
 ## 이 자리가 빛 안인가(작은 심연 잠식): 빛 결정(표식 light, 반지름 r) · 밝힌 등불 · 쉼터 · 위로 올라가는 길(반지름 dark.lamp_r).
 func in_light(p: Vector2) -> bool:
+	if combat != null and combat.lit(p):
+		return true   # 직업이 놓은 빛(신호 화살·새벽 화살비·등불 결계·대일몰 불길)
 	for mk in map.markers_of("light"):
 		var r := float(mk.get("r", 7.0))
 		if p.distance_squared_to(MapDef.marker_pos(mk)) <= r * r:
@@ -526,6 +533,9 @@ func _spawn_pack(pi: int, pk: Dictionary) -> void:
 ## 플레이어 타격 순간: 부채꼴 안 적을 모두 벤다(공간 해시로 후보만).
 func _resolve_player_strike() -> void:
 	var h: Dictionary = player.combo_hits[player.strike]
+	if h.has("proj"):
+		_fire_combo(h)
+		return
 	var rng_m := float(h["range"])
 	var half := deg_to_rad(float(h["arc"])) * 0.5
 	var knock := float(h.get("knock", 0.0))
@@ -541,7 +551,7 @@ func _resolve_player_strike() -> void:
 		if d.length_squared() > 0.04 and absf(angle_difference(player.swing_dir.angle(), d.angle())) > half + atan2(e.radius, d.length()):
 			continue
 		var is_crit := rng.chance(player.crit)
-		var amount := player.base_dmg * float(h["mul"]) * player.dmg_mul() * (player.crit_mul if is_crit else 1.0)
+		var amount := player.base_dmg * float(h["mul"]) * player.dmg_mul() * (player.crit_mul if is_crit else 1.0) * combat.dmg_k(e)
 		var dir := d.normalized() if d.length_squared() > 1e-6 else player.swing_dir
 		var died := e.take_hit(amount, dir, knock)
 		wake_pack(e)
@@ -556,14 +566,88 @@ func _resolve_player_strike() -> void:
 		var cb := data.section("combo")
 		player.add_rune(minf(float(cb["rune_gain"]) + float(cb["rune_extra"]) * float(hit_n - 1), float(cb["rune_max"])))
 	events.push(&"swing", {"combo": player.strike, "dir": player.swing_dir, "hits": hit_n, "kills": killed})
+	combat.read_glyphs_in(player.pos + player.swing_dir * rng_m * 0.5, rng_m * 0.5, &"combo")
 	# 자동 1 · 잔영 베기: 3타째마다 룬빛 칼 잔상이 같은 궤적을 조금 늦게 한 번 더 벤다
-	if auto_on and player.strike == player.combo_hits.size() - 1 and data.balance.has("auto"):
+	if auto_on and player.strike == player.combo_hits.size() - 1 and data.section("auto").has("afterimage"):
 		var ai: Dictionary = data.section("auto")["afterimage"]
 		var q := {"shape": "cone", "length": rng_m + player.radius + 0.4, "angle": float(h["arc"]) + 20.0,
 			"mul": float(h["mul"]) * float(ai["mul_k"]), "knock": float(ai.get("knock", 0.0))}
 		_pending.append({"t": float(ai["delay"]), "p": q, "origin": player.pos, "dir": player.swing_dir,
 			"src": "auto", "key": &"afterimage", "kind": "afterimage"})
 		events.push(&"auto_afterimage", {"pos": player.pos, "dir": player.swing_dir, "delay": float(ai["delay"])})
+
+
+## 활·지팡이 평타(g1.3.113): 부채꼴 대신 화살·룬 탄을 쏜다. 룬빛은 맞힌 순간(ClassCombat). 마지막 타면 메아리 화살 룬.
+func _fire_combo(h: Dictionary) -> void:
+	var p: Dictionary = (h["proj"] as Dictionary).duplicate()
+	p["mul"] = float(h["mul"])
+	p["knock"] = float(h.get("knock", 0.0))
+	var from := player.pos + player.swing_dir * 0.5
+	combat.fire(from, player.swing_dir, p, "combo", &"combo")
+	events.push(&"swing", {"combo": player.strike, "dir": player.swing_dir, "hits": 0, "kills": 0, "ranged": true})
+	if auto_on and player.strike == player.combo_hits.size() - 1 and data.section("auto").has("afterimage"):
+		var ai: Dictionary = data.section("auto")["afterimage"]
+		var q := p.duplicate()
+		q["mul"] = float(h["mul"]) * float(ai["mul_k"])
+		q["knock"] = float(ai.get("knock", 0.0))
+		q["mark"] = false
+		q["rune"] = 0.0
+		q["style"] = "shadow_" + str(p.get("style", "arrow"))
+		_pending.append({"t": float(ai["delay"]), "proj": q, "origin": from, "dir": player.swing_dir, "src": "auto",
+			"key": &"afterimage", "kind": "afterimage"})
+		events.push(&"auto_afterimage", {"pos": player.pos, "dir": player.swing_dir, "delay": float(ai["delay"]), "ranged": true})
+
+
+## 늦게 터지는 판정 하나를 건다(덫 룬 등 — ClassCombat이 씀).
+func add_pending(t: float, p: Dictionary, origin: Vector2, dir: Vector2, src: String, key: StringName, kind: String) -> void:
+	_pending.append({"t": t, "p": p, "origin": origin, "dir": dir, "src": src, "key": key, "kind": kind})
+
+
+## 적 하나에게 피해(화살·탄·자동 칸 공통): 치명타·표식·빛 기둥 배수 · 묶음 · 사건 · 쓰러짐 · 번개 사슬 룬.
+func hit_enemy(e: Enemy, mul: float, knock: float, dir: Vector2, src: String, key: StringName, stun := 0.0) -> bool:
+	var r := auto_rng if src == "auto" else rng
+	var is_crit := r.chance(player.crit)
+	var amount := player.base_dmg * mul * player.dmg_mul() * (player.crit_mul if is_crit else 1.0) * combat.dmg_k(e)
+	var died := e.take_hit(amount, dir, knock, stun, 0.0, time)
+	wake_pack(e)
+	dmg_by[src] = float(dmg_by.get(src, 0.0)) + amount
+	events.push(&"hit", {"id": e.id, "dmg": amount, "crit": is_crit, "pos": e.pos, "dir": dir, "died": died,
+		"combo": 2 if src != "combo" else 0, "skill": key, "src": src, "auto": key if src == "auto" else &""})
+	if died:
+		_on_kill(e, dir)
+	if is_crit and src != "auto":
+		_crit_chain(e)
+	return died
+
+
+## 자동 · 번개 사슬 룬(사냥꾼): 치명타가 나면 번개가 가까운 적 jumps마리에게 튄다.
+func _crit_chain(from: Enemy) -> void:
+	var au := data.section("auto")
+	if not auto_on or not au.has("chain"):
+		return
+	var ch: Dictionary = au["chain"]
+	var pts: Array = [from.pos]
+	var done := {from.id: true}
+	var at := from.pos
+	for k in int(ch.get("jumps", 2)):
+		var best: Enemy = null
+		var best_d := float(ch.get("range", 6.0))
+		for c in hash.query(at, best_d, 1.2):
+			var e := c as Enemy
+			if e == null or not e.targetable() or done.has(e.id):
+				continue
+			var dd := e.pos.distance_to(at)
+			if dd < best_d:
+				best_d = dd
+				best = e
+		if best == null:
+			break
+		done[best.id] = true
+		pts.append(best.pos)
+		_auto_hit(best, float(ch["mul"]), float(ch.get("knock", 0.0)), (best.pos - at).normalized(), &"chain", float(ch.get("stun", 0.0)))
+		at = best.pos
+	if pts.size() > 1:
+		events.push(&"auto_chain", {"pts": pts})
 
 
 ## 적 하나를 쓰러뜨렸을 때(평타·스킬·자동 칸 공통): 처치 수 · 물약 충전 · 경험치(레벨이 오르면 level_up 사건).
@@ -579,7 +663,24 @@ func _on_kill(e: Enemy, dir: Vector2) -> void:
 		mul = float(gr["boss_xp"])
 	var gain := float(e.exp_value) * mul
 	# 자동 4 · 룬 파열: 쓰러진 자리에서 확률로 룬 조각이 터진다
-	if auto_on and data.balance.has("auto"):
+	combat.on_kill(e)
+	if auto_on and data.section("auto").has("spark"):
+		# 자동 · 잿불 자국 룬(마법사): 쓰러진 자리에서 불씨가 가까운 적 하나에게 튄다
+		var sp: Dictionary = data.section("auto")["spark"]
+		var tgt: Enemy = null
+		var best := float(sp.get("range", 7.0))
+		for c in hash.query(e.pos, best, 1.2):
+			var o := c as Enemy
+			if o == null or o == e or not o.targetable():
+				continue
+			if o.pos.distance_to(e.pos) < best:
+				best = o.pos.distance_to(e.pos)
+				tgt = o
+		if tgt != null:
+			_pending.append({"t": float(sp.get("delay", 0.15)), "p": {"shape": "circle", "radius": 0.9, "mul": float(sp["mul"]),
+				"knock": float(sp.get("knock", 0.0))}, "origin": tgt.pos, "dir": (tgt.pos - e.pos).normalized(), "src": "auto",
+				"key": &"spark", "kind": "spark", "from": e.pos})
+	if auto_on and data.section("auto").has("burst"):
 		var bu: Dictionary = data.section("auto")["burst"]
 		if auto_rng.chance(float(bu["chance"])):
 			var q := {"shape": "circle", "radius": float(bu["radius"]), "mul": float(bu["mul"]), "knock": float(bu["knock"])}
@@ -697,7 +798,25 @@ func _resolve_skill_strike() -> void:
 	if i < 0 or i >= strikes.size():
 		return
 	var p: Dictionary = strikes[i]
-	var res := strike_area(p, player.pos, player.skill_dir, "skill", key, {})
+	var origin := player.skill_to if bool(p.get("aim", false)) else player.pos
+	var shp := str(p.get("shape", "circle"))
+	if shp == "proj":   # 화살·탄을 부채꼴로(갈래 화살·물러서며 쏘기·관통 사격)
+		combat.fire_fan(player.pos, player.skill_dir, p, "skill", key)
+		events.push(&"skill_strike", {"key": key, "i": i, "tick": player.skill_tick_n, "pos": player.pos, "dir": player.skill_dir,
+			"from": player.pos, "to": player.pos, "center": player.pos, "radius": 0.0, "shape": shp, "hits": 0, "kills": 0,
+			"reset": false, "aim": player.skill_to})
+		return
+	if shp == "zone":   # 바닥에 남는 것(빛 기둥·화살비·문자·등불·불길) — 놓는 자리에 다른 문자가 있으면 읽힘
+		var at := origin
+		combat.read_glyphs_in(at, float(p.get("r", 3.0)) * 0.5, key)
+		combat.add_zone(p, at, "skill", key)
+		events.push(&"skill_strike", {"key": key, "i": i, "tick": player.skill_tick_n, "pos": player.pos, "dir": player.skill_dir,
+			"from": at, "to": at, "center": at, "radius": float(p.get("r", 3.0)), "shape": shp, "hits": 0, "kills": 0,
+			"reset": false, "aim": player.skill_to})
+		return
+	var res := strike_area(p, origin, player.skill_dir, "skill", key, {})
+	if p.has("read"):   # 서리 낭독: 둘레 문자를 모두 읽음
+		combat.read_all(player.pos, float(p["read"]))
 	if def.has("gain") and i == 0:
 		player.add_rune(float(def["gain"]))
 	var reset := bool(def.get("reset_on_kill", false)) and int(res["kills"]) > 0
@@ -705,7 +824,7 @@ func _resolve_skill_strike() -> void:
 		player.skill_cd[key] = 0.0
 	events.push(&"skill_strike", {"key": key, "i": i, "tick": player.skill_tick_n, "pos": player.pos,
 		"dir": player.skill_dir, "from": res["a"], "to": res["b"], "center": res["center"], "radius": res["r"],
-		"shape": str(p.get("shape", "circle")), "hits": res["hits"], "kills": res["kills"], "reset": reset})
+		"shape": str(p.get("shape", "circle")), "hits": res["hits"], "kills": res["kills"], "reset": reset, "aim": player.skill_to})
 	if p.has("then"):
 		var q: Dictionary = p["then"]
 		_pending.append({"t": float(q.get("delay", 0.5)), "p": q, "origin": player.pos, "dir": player.skill_dir,
@@ -714,7 +833,8 @@ func _resolve_skill_strike() -> void:
 
 ## 판정 하나: p = {shape: circle|line|path|cone, radius|length|width|angle|at|from|ahead, mul, knock, stun, launch}.
 ## origin·dir = 판정 기준(보통 플레이어 자리·바라보는 쪽). once = 이미 맞은 적 id(한 번만 맞게). 돌려줌 = 모양·맞은 수.
-func strike_area(p: Dictionary, origin: Vector2, dir: Vector2, src: String, key: StringName, once: Dictionary) -> Dictionary:
+## read = 이 판정이 새긴 문자를 덮치면 읽어 터뜨리나(문자 폭발·장판 자신은 false — 끝없이 이어지지 않게).
+func strike_area(p: Dictionary, origin: Vector2, dir: Vector2, src: String, key: StringName, once: Dictionary, read := true) -> Dictionary:
 	var shape := str(p.get("shape", "circle"))
 	var mul := float(p.get("mul", 1.0))
 	var knock := float(p.get("knock", 0.0))
@@ -750,6 +870,9 @@ func strike_area(p: Dictionary, origin: Vector2, dir: Vector2, src: String, key:
 			b = center
 			reach = float(p.get("radius", 3.0))
 	var query_r := a.distance_to(b) * 0.5 + reach + 1.5
+	var slow_k := float(p.get("slow", 0.0))
+	if read and combat != null:
+		combat.read_glyphs_in(center, a.distance_to(b) * 0.5 + reach, key)
 	var hit_n := 0
 	var killed := 0
 	for c in hash.query(center, query_r, 1.2):
@@ -771,12 +894,14 @@ func strike_area(p: Dictionary, origin: Vector2, dir: Vector2, src: String, key:
 		elif e.pos.distance_to(center) - e.radius > reach:
 			continue
 		var is_crit := (auto_rng if src == "auto" else rng).chance(player.crit)
-		var amount := player.base_dmg * mul * player.dmg_mul() * (player.crit_mul if is_crit else 1.0)
+		var amount := player.base_dmg * mul * player.dmg_mul() * (player.crit_mul if is_crit else 1.0) * combat.dmg_k(e)
 		var away := e.pos - from_pt
 		if shape == "line" or shape == "path":   # 띠에 맞으면 앞으로 밀리며 옆으로 비킨다
 			away = dir * 0.6 + (away.normalized() if away.length_squared() > 1e-6 else Vector2.ZERO) * 0.4
 		var hdir := away.normalized() if away.length_squared() > 1e-6 else dir
 		var died := e.take_hit(amount, hdir, knock, stun, launch, time)
+		if slow_k > 0.0:
+			e.slow(slow_k, 1.5)
 		once[e.id] = true
 		wake_pack(e)
 		hit_n += 1
@@ -786,6 +911,8 @@ func strike_area(p: Dictionary, origin: Vector2, dir: Vector2, src: String, key:
 		if died:
 			killed += 1
 			_on_kill(e, hdir)
+		if is_crit and src != "auto":
+			_crit_chain(e)
 	return {"a": a, "b": b, "r": reach, "center": center, "hits": hit_n, "kills": killed}
 
 
@@ -796,6 +923,9 @@ func _tick_pending() -> void:
 		if float(pd["t"]) > 0.0:
 			continue
 		_pending.remove_at(j)
+		if pd.has("proj"):   # 늦게 나가는 화살(메아리 화살 룬)
+			combat.fire(pd["origin"], pd["dir"], pd["proj"], str(pd["src"]), pd["key"])
+			continue
 		var once: Dictionary = pd.get("once", {})
 		var p: Dictionary = pd["p"]
 		var origin: Vector2 = pd["origin"]
@@ -803,16 +933,22 @@ func _tick_pending() -> void:
 		var res := strike_area(p, origin, dir, str(pd["src"]), pd["key"], once)
 		events.push(&"delayed_strike", {"key": pd["key"], "sub": str(pd["kind"]), "src": str(pd["src"]),   # "kind"는 사건 이름 자리라 덮어써짐 → "sub"
 			"pos": origin, "dir": dir, "center": res["center"], "radius": res["r"], "shape": str(p.get("shape", "circle")),
-			"hits": res["hits"], "kills": res["kills"]})
+			"hits": res["hits"], "kills": res["kills"], "from": pd.get("from", origin)})
 
 
 ## 자동 2 · 룬 칼날(켜짐/꺼짐 주기로 몸 둘레를 도는 칼 3자루) · 자동 3 · 검기 파동(주기마다 가까운 적 쪽으로 날아감).
 func _tick_auto() -> void:
-	if not auto_on or not data.balance.has("auto") or player.act == Player.Act.DOWN:
+	if not auto_on or data.section("auto").is_empty() or player.act == Player.Act.DOWN:
 		waves.clear()
 		return
 	var au: Dictionary = data.section("auto")
-	var bl: Dictionary = au["blades"]
+	if au.has("blades"):
+		_tick_blades(au["blades"])
+	if au.has("wave"):
+		_tick_wave(au["wave"])
+
+
+func _tick_blades(bl: Dictionary) -> void:
 	var on := float(bl["on"])
 	blades_t = fposmod(blades_t + dt, on + float(bl["off"]))
 	if blades_t < on:
@@ -828,8 +964,26 @@ func _tick_auto() -> void:
 					continue
 				_blade_hit[hk] = time + float(bl["rehit"])
 				_auto_hit(e, float(bl["mul"]), float(bl.get("knock", 0.0)), (e.pos - player.pos).normalized(), &"blades")
-	var wv: Dictionary = au["wave"]
+
+
+## 자동 · 파동 룬(광전사 초승달) / 추적 깃 룬(사냥꾼) / 떠도는 책 룬(마법사): 주기마다 가까운 적 쪽으로 날아감.
+## style이 있으면 화살·탄(ClassCombat — count마리에게 하나씩, homing이면 휘어 감), 없으면 땅을 스치는 초승달(waves).
+func _tick_wave(wv: Dictionary) -> void:
 	wave_t -= dt
+	if wave_t <= 0.0 and wv.has("style"):
+		var tg := _wave_targets(float(wv["seek"]), int(wv.get("count", 1)))
+		if tg.is_empty():
+			wave_t = 0.2
+		else:
+			wave_t = float(wv["period"])
+			var p := wv.duplicate()
+			p["pierce"] = 0
+			for e: Enemy in tg:
+				var d := (e.pos - player.pos).normalized()
+				combat.fire(player.pos + d * 0.4, d, p, "auto", &"wave", e.id if bool(wv.get("homing", false)) else -1)
+			events.push(&"auto_wave", {"pos": player.pos, "dir": (tg[0].pos - player.pos).normalized(), "speed": float(wv["speed"]),
+				"range": float(wv["range"]), "width": float(wv["width"]), "style": str(wv["style"])})
+		return
 	if wave_t <= 0.0:
 		var tgt := _wave_target(float(wv["seek"]))
 		if tgt != null:
@@ -877,6 +1031,20 @@ func blades_state() -> Dictionary:
 		"len": on if active else float(bl["off"])}
 
 
+## 가까운 적 n마리(쉬고 있는 먼 무리는 깨우지 않음).
+func _wave_targets(seek: float, n: int) -> Array:
+	var list: Array = []
+	for c in hash.query(player.pos, seek, 1.2):
+		var e := c as Enemy
+		if e == null or not e.targetable() or e.pos.distance_squared_to(player.pos) > seek * seek:
+			continue
+		if e.state == Enemy.State.IDLE and e.pos.distance_squared_to(player.pos) > 25.0:
+			continue
+		list.append(e)
+	list.sort_custom(func(x: Enemy, y: Enemy) -> bool: return x.pos.distance_squared_to(player.pos) < y.pos.distance_squared_to(player.pos))
+	return list.slice(0, n)
+
+
 func _wave_target(seek: float) -> Enemy:
 	var best: Enemy = null
 	var best_d := seek * seek
@@ -893,10 +1061,10 @@ func _wave_target(seek: float) -> Enemy:
 	return best
 
 
-func _auto_hit(e: Enemy, mul: float, knock: float, dir: Vector2, key: StringName) -> void:
+func _auto_hit(e: Enemy, mul: float, knock: float, dir: Vector2, key: StringName, stun := 0.0) -> void:
 	var is_crit := auto_rng.chance(player.crit)
-	var amount := player.base_dmg * mul * player.dmg_mul() * (player.crit_mul if is_crit else 1.0)
-	var died := e.take_hit(amount, dir, knock)
+	var amount := player.base_dmg * mul * player.dmg_mul() * (player.crit_mul if is_crit else 1.0) * combat.dmg_k(e)
+	var died := e.take_hit(amount, dir, knock, stun, 0.0, time)
 	wake_pack(e)
 	dmg_by["auto"] = float(dmg_by.get("auto", 0.0)) + amount
 	events.push(&"hit", {"id": e.id, "dmg": amount, "crit": is_crit, "pos": e.pos, "dir": dir, "died": died,

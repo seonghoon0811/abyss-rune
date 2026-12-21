@@ -84,6 +84,20 @@ var buff_t: float = 0.0             ## 남은 강화 시간(전쟁 함성)
 var buff_dmg: float = 0.0
 var buff_speed: float = 0.0
 var hurt_flash: float = 99.0    ## 맞은 뒤 지난 시간(화면 연출용)
+## 직업(g1.3.113, 직업 3종 기준서): 무기 · 대시 방식(점멸) · 등불막(마법사 마력 보호막)
+var class_id: String = "berserker"
+var weapon: String = "greatsword"
+var dash_blink := false         ## 점멸: 대시가 순간이동(마법사)
+var dash_n: int = 0             ## 지금까지 한 대시 수(World가 새 대시를 알아봄 — 덫 룬·서린 발자국 룬)
+var dash_from := Vector2.ZERO   ## 마지막 대시를 시작한 자리
+var ward: float = 0.0           ## 등불막 남은 양(체력보다 먼저 깎임)
+var ward_max: float = 0.0
+var ward_delay: float = 6.0
+var ward_rate: float = 0.12     ## 초당 최대치 대비
+var ward_k: float = 1.0         ## 차는 배수(등불 결계 안 — World가 매 칸 정함)
+var _ward_wait: float = 0.0     ## 맞은 뒤 다시 차기 시작할 때까지 남은 시간
+var ward_broke_n: int = 0       ## 등불막이 깨진 수(화면 연출)
+var _ward_frac: float = 0.0
 
 var nav: NavGrid
 var vel: Vector2 = Vector2.ZERO
@@ -101,6 +115,8 @@ var path_searches: int = 0
 func _init(data: GameData) -> void:
 	var p := data.section("player")
 	var c := data.section("controls")
+	class_id = data.class_id
+	weapon = str(data.class_info().get("weapon", "greatsword"))
 	radius = float(p["radius"])
 	speed = float(p["speed"])
 	hp_max = float(p["hp"])
@@ -131,6 +147,14 @@ func _init(data: GameData) -> void:
 	dash_time = float(d["time"])
 	dash_iframe = float(d["iframe"])
 	dash_cd = float(d["cd"])
+	dash_blink = bool(d.get("blink", false))
+	if (data.class_info() as Dictionary).has("ward"):
+		var wd := data.section("ward")
+		_ward_frac = float(wd.get("frac", 0.5))
+		ward_max = hp_max * _ward_frac
+		ward = ward_max
+		ward_delay = float(wd.get("delay", 6.0))
+		ward_rate = float(wd.get("rate", 0.12))
 	var f := data.section("flask")
 	flask_max = int(f.get("charges", 3))
 	flask_charges = flask_max
@@ -199,6 +223,10 @@ func tick(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 		hp = minf(hp + hp_regen_per_sec() * calm * dt, hp_max)
 	if rune < rune_max:
 		rune = minf(rune + rune_regen_per_sec() * calm * dt, rune_max)
+	if ward_max > 0.0:
+		_ward_wait = maxf(_ward_wait - dt * ward_k, 0.0)
+		if _ward_wait <= 0.0 and ward < ward_max:
+			ward = minf(ward + ward_max * ward_rate * ward_k * dt, ward_max)
 	if _heal_left > 0.0:
 		var h := minf(_heal_rate * dt, _heal_left)
 		hp = minf(hp + h, hp_max)
@@ -380,9 +408,33 @@ func _start_dash(cmd: PlayerCmd) -> void:
 	attack_target = -1
 	path.clear()
 	facing = dash_dir.angle()
+	dash_from = pos
+	dash_n += 1
+	if dash_blink:
+		_blink(dash_dir, minf(dash_dist, maxf(d.length(), 1.5)))
+
+
+## 점멸(마법사): 앞으로 dist m 안에서 곧게 닿는 가장 먼 걸을 수 있는 자리로 순간이동(벽 너머로는 안 넘음).
+func _blink(dir: Vector2, dist: float) -> void:
+	var best := pos
+	var k := dist
+	while k > 0.4:
+		var to := pos + dir * k
+		if nav == null or (nav.walkable(to) and nav.line_clear(pos, to)):
+			best = to
+			break
+		k -= 0.4
+	teleport(best)
+	prev_facing = facing
 
 
 func _tick_dash(dt: float, _w: World) -> void:
+	if dash_blink:
+		vel = Vector2.ZERO
+		cur_speed = 0.0
+		if act_t >= dash_time:
+			act = Act.FREE
+		return
 	var spd := dash_dist / dash_time
 	_slide(dash_dir * spd * dt)
 	vel = dash_dir * spd
@@ -441,6 +493,13 @@ func _try_skill(cmd: PlayerCmd) -> bool:
 	skill_dir = d.normalized() if d.length_squared() > 0.04 else Vector2.from_angle(facing)
 	skill_from = pos
 	skill_to = pos
+	if def.has("aim"):
+		# 커서 자리(최대 aim m) — 신호 화살·문자·대일몰처럼 그 자리에 떨어뜨리는 기술. 막힌 곳이면 가장 가까운 걸을 수 있는 곳
+		var to_aim := pos + skill_dir * minf(d.length(), float(def["aim"]))
+		if nav != null and not nav.walkable(to_aim):
+			var near_aim := nav.nearest_walkable(to_aim, 3.0)
+			to_aim = near_aim if near_aim != Vector2.INF else pos
+		skill_to = to_aim
 	if def.has("leap"):
 		# 도약: 커서까지(최소~최대 거리), 내릴 자리가 막혔으면 걸을 수 있는 가장 가까운 곳
 		var dist := clampf(d.length(), float(def.get("leap_min", 2.0)), float(def["leap"]))
@@ -455,8 +514,8 @@ func _try_skill(cmd: PlayerCmd) -> bool:
 	cur_speed = 0.0
 	if def.has("iframe"):
 		iframe_t = maxf(iframe_t, float(def["iframe"]))
-	if def.has("dash") or def.has("leap"):
-		facing = skill_dir.angle()   # 돌진·도약은 바로 그쪽으로
+	if def.has("dash") or def.has("leap") or def.has("aim") or str(def.get("fx", "")) != "":
+		facing = skill_dir.angle()   # 돌진·도약·쏘기는 바로 그쪽으로
 	return true
 
 
@@ -481,8 +540,9 @@ func _tick_skill(cmd: PlayerCmd, dt: float) -> void:
 		if act_t > t0 and act_t - dt < t1:
 			var span := minf(act_t, t1) - maxf(act_t - dt, t0)
 			var spd := float(def["dash"]) / maxf(t1 - t0, 0.01)
-			_slide(skill_dir * spd * span)
-			vel = skill_dir * spd
+			var ddir := -skill_dir if bool(def.get("dash_back", false)) else skill_dir   # 물러서며 쏘기: 바라보는 쪽은 그대로, 몸은 뒤로
+			_slide(ddir * spd * span)
+			vel = ddir * spd
 			cur_speed = spd
 	if def.has("leap"):
 		# 도약: leap_from~leap_to 동안 출발점 → 내릴 자리(가속 없이 곧게, 높이는 화면이 그림)
@@ -575,6 +635,14 @@ func is_calm() -> bool:
 func take_hit(amount: float) -> bool:
 	if act == Act.DOWN or iframe_t > 0.0:
 		return false
+	if ward_max > 0.0:
+		_ward_wait = ward_delay
+		if ward > 0.0:
+			var soak := minf(ward, amount)
+			ward -= soak
+			amount -= soak
+			if ward <= 0.0:
+				ward_broke_n += 1
 	hp -= amount
 	since_fight = 0.0
 	hurt_flash = 0.0
@@ -590,6 +658,7 @@ func take_hit(amount: float) -> bool:
 
 func revive_at(p: Vector2) -> void:
 	hp = hp_max
+	ward = ward_max
 	_heal_left = 0.0
 	refill_flask()
 	act = Act.FREE
@@ -635,6 +704,7 @@ func add_xp(v: float) -> int:
 		ups += 1
 		hp_max += _hp_per_level
 		base_dmg += _dmg_per_level
+		ward_max = hp_max * _ward_frac
 	if level >= _max_level:
 		xp = 0.0
 	if ups > 0 and act != Act.DOWN:

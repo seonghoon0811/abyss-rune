@@ -1,0 +1,299 @@
+extends TestCase
+## 직업 3종(g1.3.113, knowledge/claude/직업-3종-스킬-기준서-v1.md): 직업 수치 바꿔 끼우기 · 활·지팡이 평타(날아가는 판정) ·
+## 사냥감 표식(옮아감) · 신호 화살 빛(잠식) · 점멸 · 물러서며 쏘기 · 새긴 문자(겹치면 터짐·서리 낭독) · 등불막 · 자동 룬.
+
+
+func _data(cid: String) -> GameData:
+	var d := default_data()
+	d.class_id = cid
+	return d
+
+
+func _world(cid: String, auto := false) -> World:
+	World.auto_default = auto
+	var w := World.new(_data(cid), 1, "test_open")
+	World.auto_default = false
+	w.player.rune_regen = 0.0
+	return w
+
+
+func _cmd(cursor: Vector2, key: StringName = &"") -> PlayerCmd:
+	var c := PlayerCmd.new()
+	c.cursor = cursor
+	if key != &"":
+		c.presses[key] = true
+	return c
+
+
+func _run(w: World, cmd: PlayerCmd, seconds: float) -> Array[Dictionary]:
+	var evs: Array[Dictionary] = []
+	for i in int(seconds / w.dt):
+		w.step(cmd)
+		cmd.clear_presses()
+		for e in w.events.drain():
+			evs.append(e)
+	return evs
+
+
+func _dummy(w: World, at: Vector2, hp := 5000.0) -> Enemy:
+	var e := w.add_enemy("dummy", at)
+	e.aggro = 0.0
+	e.hp_max = hp
+	e.hp = hp
+	return e
+
+
+func _count(evs: Array[Dictionary], kind: StringName, key := &"") -> int:
+	var n := 0
+	for e in evs:
+		if e["kind"] == kind and (key == &"" or e.get("skill", e.get("key", &"")) == key):
+			n += 1
+	return n
+
+
+func test_class_data_complete() -> void:
+	var d := default_data()
+	check(d.ok(), "데이터 검사 통과: " + d.describe_problems())
+	check(d.class_ids() == ["berserker", "hunter", "mage"], "직업 차례 셋")
+	for cid: String in d.class_ids():
+		var info := d.class_info(cid)
+		for k: String in ["name", "origin", "role", "verb", "quote", "card", "weapon", "vessel", "light", "bark"]:
+			check(info.has(k), "%s.%s 있음" % [cid, k])
+		d.class_id = cid
+		var sk := d.section("skills")
+		for k: String in ["skill_q", "skill_w", "skill_e", "skill_r", "ult"]:
+			check(sk.has(k), "%s 손 칸 %s" % [cid, k])
+			for st: Dictionary in (sk[k] as Dictionary).get("strikes", []):
+				check(str(st.get("shape", "circle")) in ["circle", "cone", "line", "path", "proj", "zone"], "%s %s 모양" % [cid, k])
+		check(d.section("auto").size() >= 4, "%s 그릇 룬 4" % cid)
+	d.class_id = "berserker"
+	check(d.section("player")["name"] == "파수꾼", "광전사 자리 이름 = 파수꾼(12-21)")
+
+
+func test_class_stats_swap() -> void:
+	var b := _world("berserker").player
+	var h := _world("hunter").player
+	var m := _world("mage").player
+	check(b.weapon == "greatsword" and h.weapon == "bow" and m.weapon == "staff", "무기")
+	check(b.hp_max > h.hp_max and h.hp_max > m.hp_max, "생명: 파수꾼 > 길잡이 > 필경사 (%d·%d·%d)" % [b.hp_max, h.hp_max, m.hp_max])
+	check(h.speed > b.speed and b.speed > m.speed, "빠르기: 길잡이가 가장 빠름")
+	check(m.ward_max > 0.0 and b.ward_max == 0.0 and h.ward_max == 0.0, "등불막은 필경사만")
+	check(m.dash_blink and not h.dash_blink, "점멸은 필경사")
+
+
+func test_hunter_combo_shoots_and_marks() -> void:
+	var w := _world("hunter")
+	var p := w.player.pos
+	var d := _dummy(w, p + Vector2(10, 0))
+	var c := _cmd(d.pos)
+	c.attack_held = true
+	c.target_id = d.id
+	var evs := _run(w, c, 2.0)
+	check(_count(evs, &"proj_fire") >= 3, "화살을 쏜다 (%d)" % _count(evs, &"proj_fire"))
+	var hits := 0
+	for e in evs:
+		if e["kind"] == &"hit" and int(e["id"]) == d.id:
+			hits += 1
+	check(hits >= 3, "10m 떨어진 적을 다가가지 않고 맞힌다 (%d)" % hits)
+	check(w.player.pos.distance_to(p) < 0.5, "제자리에서 쏨")
+	check(w.combat.mark_id == d.id, "3타 꿰는 화살이 표식을 남긴다")
+	# 표식 적은 25% 더 아프게
+	var k := w.combat.dmg_k(d)
+	check(is_equal_approx(k, 1.25), "표식 배수 1.25 (%.2f)" % k)
+
+
+func test_mark_hops_on_kill() -> void:
+	var w := _world("hunter")
+	var a := _dummy(w, w.player.pos + Vector2(8, 0), 10.0)
+	var b := _dummy(w, w.player.pos + Vector2(12, 3))
+	w.step(PlayerCmd.new())   # 공간 해시에 넣음
+	w.combat.set_mark(a)
+	var before := w.player.rune
+	w.hit_enemy(a, 5.0, 0.0, Vector2.RIGHT, "combo", &"combo")
+	check(not a.targetable(), "표식 적 쓰러짐")
+	check(w.combat.mark_id == b.id, "표식이 가까운 적에게 옮아감")
+	check(w.player.rune > before, "룬빛이 참")
+
+
+func test_hunter_fan_hits_crowd() -> void:
+	var w := _world("hunter")
+	var p := w.player.pos
+	var ds: Array[Enemy] = []
+	for i in 5:
+		ds.append(_dummy(w, p + Vector2(6, 0).rotated(deg_to_rad(-20 + 10 * i))))
+	var evs := _run(w, _cmd(p + Vector2(10, 0), &"skill_q"), 1.2)
+	var hit := {}
+	for e in evs:
+		if e["kind"] == &"hit" and e.get("skill", &"") == &"skill_q":
+			hit[int(e["id"])] = true
+	check(hit.size() >= 4, "갈래 화살 다섯 대가 앞 무리를 맞힘 (%d)" % hit.size())
+
+
+func test_flare_lights_dark_and_slows() -> void:
+	var w := _world("hunter")
+	var p := w.player.pos
+	var aim := p + Vector2(8, 0)
+	var d := _dummy(w, aim + Vector2(2, 0))
+	check(not w.in_light(aim), "처음엔 빛 밖")
+	_run(w, _cmd(aim, &"skill_w"), 0.6)
+	check(w.in_light(aim), "신호 화살 자리가 빛 안")
+	check(w.combat.dmg_k(d) > 1.1, "빛 기둥 안 적은 더 아프게")
+	_run(w, PlayerCmd.new(), 0.2)
+	check(d.slow_t > 0.0, "빛 기둥 안 적은 느려짐")
+	_run(w, PlayerCmd.new(), 8.5)
+	check(not w.in_light(aim), "8초 뒤 꺼짐")
+
+
+func test_disengage_jumps_back() -> void:
+	var w := _world("hunter")
+	var p := w.player.pos
+	_dummy(w, p + Vector2(4, 0))
+	_run(w, _cmd(p + Vector2(10, 0), &"skill_e"), 0.7)
+	check(w.player.pos.x < p.x - 3.5, "커서 반대로 뜀 (%.1fm)" % (p.x - w.player.pos.x))
+
+
+func test_pierce_shot_goes_through() -> void:
+	var w := _world("hunter")
+	var p := w.player.pos
+	var ds: Array[Enemy] = []
+	for i in 4:
+		ds.append(_dummy(w, p + Vector2(4 + i * 3, 0)))
+	var evs := _run(w, _cmd(p + Vector2(20, 0), &"skill_r"), 1.6)
+	var hit := {}
+	for e in evs:
+		if e["kind"] == &"hit" and e.get("skill", &"") == &"skill_r":
+			hit[int(e["id"])] = true
+	check(hit.size() == 4, "관통 사격이 한 줄 넷을 다 꿰뚫음 (%d)" % hit.size())
+	check(w.combat.mark_id == ds[0].id, "처음 맞은 적에게 표식")
+
+
+func test_mage_bolt_explodes() -> void:
+	var w := _world("mage")
+	var p := w.player.pos
+	var d := _dummy(w, p + Vector2(9, 0))
+	var side := _dummy(w, p + Vector2(9, 0.9))
+	var c := _cmd(d.pos)
+	c.attack_held = true
+	c.target_id = d.id
+	var evs := _run(w, c, 1.4)
+	var side_hit := false
+	for e in evs:
+		if e["kind"] == &"hit" and int(e["id"]) == side.id:
+			side_hit = true
+	check(_count(evs, &"proj_burst") >= 1, "룬 탄이 터짐")
+	check(side_hit, "곁의 적도 폭발에 맞음")
+
+
+func test_blink() -> void:
+	var w := _world("mage")
+	var p := w.player.pos
+	var c := _cmd(p + Vector2(10, 0), &"dash")
+	_run(w, c, 0.05)
+	check(absf(w.player.pos.x - p.x - 6.0) < 0.5, "점멸 6m 순간이동 (%.1f)" % (w.player.pos.x - p.x))
+
+
+func test_glyph_read_by_other_skill() -> void:
+	var w := _world("mage")
+	var p := w.player.pos
+	var aim := p + Vector2(7, 0)
+	var d := _dummy(w, aim)
+	_run(w, _cmd(aim, &"skill_q"), 0.8)   # 서리 문자 새김
+	check(w.combat.zones.size() == 1, "문자 하나 남음")
+	var evs := _run(w, _cmd(aim, &"skill_w"), 0.8)   # 잿불 문자가 덮침 → 서리 문자 읽힘
+	check(_count(evs, &"glyph_read") == 1, "다른 기술이 덮친 문자가 읽혀 터짐")
+	var got := false
+	for e in evs:
+		if e["kind"] == &"hit" and e.get("src", "") == "glyph" and int(e["id"]) == d.id:
+			got = true
+	check(got, "문자 폭발이 적을 침")
+	check(w.combat.zones.size() == 1, "남은 건 잿불 문자 하나")
+
+
+func test_recital_reads_all_glyphs() -> void:
+	var w := _world("mage")
+	w.player.rune = 200.0
+	w.player.rune_max = 200.0
+	var p := w.player.pos
+	_run(w, _cmd(p + Vector2(6, 0), &"skill_q"), 0.8)
+	w.player.skill_cd[&"skill_q"] = 0.0
+	_run(w, _cmd(p + Vector2(-6, 2), &"skill_w"), 0.8)
+	check(w.combat.zones.size() == 2, "문자 둘")
+	var evs := _run(w, _cmd(p, &"skill_r"), 1.0)
+	check(_count(evs, &"glyph_read") == 2, "서리 낭독이 둘 다 읽음 (%d)" % _count(evs, &"glyph_read"))
+
+
+func test_glyph_cap() -> void:
+	var w := _world("mage")
+	w.player.rune = 500.0
+	w.player.rune_max = 500.0
+	for i in 4:
+		w.player.skill_cd[&"skill_q"] = 0.0
+		_run(w, _cmd(w.player.pos + Vector2(4, -9 + i * 6), &"skill_q"), 0.8)
+	check(w.combat.zones.size() == 3, "문자는 최대 셋 (%d)" % w.combat.zones.size())
+
+
+func test_ward_soaks_first() -> void:
+	var w := _world("mage")
+	var pl := w.player
+	var hp0 := pl.hp
+	pl.take_hit(pl.ward_max * 0.5)
+	check(pl.hp == hp0, "등불막이 먼저 깎임")
+	pl.take_hit(pl.ward_max)
+	check(pl.ward == 0.0 and pl.hp < hp0, "막이 깨지면 생명이 깎임")
+	_run(w, PlayerCmd.new(), 3.0)
+	check(pl.ward == 0.0, "맞은 뒤 잠깐은 안 참")
+	_run(w, PlayerCmd.new(), 6.0)
+	check(pl.ward > 0.0, "delay 뒤 다시 참")
+
+
+func test_lantern_lights_and_boosts_ward() -> void:
+	var w := _world("mage")
+	var pl := w.player
+	_run(w, _cmd(pl.pos, &"skill_e"), 0.7)
+	check(w.in_light(pl.pos), "등불 결계 안은 빛")
+	check(pl.ward_k > 1.0, "등불막이 빨리 참")
+
+
+func test_hunter_auto_runes() -> void:
+	var w := _world("hunter", true)
+	var p := w.player.pos
+	var c := PlayerCmd.new()
+	c.cursor = p + Vector2(-5, 0)
+	c.presses[&"dash"] = true
+	var evs := _run(w, c, 0.5)
+	check(_count(evs, &"auto_dash_mark") == 1, "구르면 덫 룬")
+	var q := w.player.pos
+	_dummy(w, q + Vector2(4, 1))
+	_dummy(w, q + Vector2(3.5, -2))
+	evs = _run(w, PlayerCmd.new(), 3.5)
+	var wave_hits := 0
+	for e in evs:
+		if e["kind"] == &"hit" and e.get("auto", &"") == &"wave":
+			wave_hits += 1
+	check(wave_hits >= 2, "추적 깃 화살이 둘을 맞힘 (%d)" % wave_hits)
+
+
+func test_mage_auto_runes() -> void:
+	var w := _world("mage", true)
+	var p := w.player.pos
+	var a := _dummy(w, p + Vector2(2.2, 0), 30.0)
+	var b := _dummy(w, p + Vector2(5, 3))
+	var evs := _run(w, PlayerCmd.new(), 3.0)
+	var orbit := 0
+	var spark := false
+	for e in evs:
+		if e["kind"] == &"hit" and e.get("auto", &"") == &"blades":
+			orbit += 1
+		if e["kind"] == &"delayed_strike" and e["key"] == &"spark":
+			spark = true
+	check(orbit >= 1, "등불 궤도가 곁의 적을 태움 (%d)" % orbit)
+	check(not a.targetable() and spark, "쓰러지면 잿불 자국이 튐")
+	check(b.hp < b.hp_max, "튄 불씨·책이 다른 적을 맞힘")
+
+
+func test_projectile_stops_at_wall() -> void:
+	var w := _world("hunter")
+	var p := w.player.pos
+	var pr := w.combat.fire(p, Vector2.RIGHT, {"speed": 40, "range": 500, "width": 0.4}, "combo", &"combo")
+	_run(w, PlayerCmd.new(), 20.0)
+	check(not w.combat.projectiles.has(pr), "벽·끝에서 사라짐")
