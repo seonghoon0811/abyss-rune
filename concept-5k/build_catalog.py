@@ -58,7 +58,7 @@ CREA_SHOTS = [
 ]
 OBJ_SHOTS = [
     ("단독", "single object isolated, seen from 45-degree above, lying on dark stone floor, soft rim light", "SQUARE_1_1"),
-    ("자리", "placed in its environment, isometric 45-degree game view", "LANDSCAPE_4_3"),
+    ("자리", "the same object small in the foreground on the ground, isometric 45-degree game view, simple dark surroundings", "LANDSCAPE_4_3"),
 ]
 MAT_SHOTS = [
     ("재질 정사각", "orthographic flat texture swatch of this surface filling the entire frame edge to edge, seen straight from above, even lighting", "SQUARE_1_1"),
@@ -73,6 +73,9 @@ LIGHTS = {
     "불": "flickering firelight and embers",
 }
 
+OBJ_NOW = "rough handmade survivor craft of dark wood, hide, rope and salvaged riveted pale metal plates, worn and ash-stained"
+BLD_NOW = "small rough survivor building of stacked black stone slabs, ash brick and riveted pale metal plates, low flat roof, simple heavy shapes"
+PROP_BASE = "dark semi-realistic painterly game asset concept art for an original dark fantasy action RPG, desaturated grey tones, strong color only from glowing light, highly detailed"
 items = []
 def add(cat, sub, ko, desc, shots, style, lights=None, extra=""):
     lights = lights or [None]
@@ -81,6 +84,8 @@ def add(cat, sub, ko, desc, shots, style, lights=None, extra=""):
             ltxt = LIGHTS[lk] if lk else ""
             if cat.startswith("14"):
                 p = ", ".join(x for x in [desc, stext, "photographic PBR texture scan, dark muted grey tones, high detail", extra] if x)
+            elif cat.startswith("12") or cat.startswith("13"):
+                p = ", ".join(x for x in [desc, stext, ltxt, PROP_BASE, style, extra] if x)
             else:
                 p = ", ".join(x for x in [desc, stext, ltxt, BASE, style, extra] if x)
             items.append(dict(cat=cat, sub=sub, ko=f"{ko} · {sname}" + (f" · {lk}" if lk else ""),
@@ -194,9 +199,9 @@ camp = [
  ("룬 횃불", "colossal central rune torch: a tall alloy-ribbed brazier tower holding an amber rune flame, offerings around"),
  ("모닥불 둘레", "small campfire circle where three wanderers sit, long shadows, warm light"),
  ("대장간", "forge built from an ancient alloy furnace shell, molten metal glow, anvils of black stone"),
- ("기록실", "record room: candlelit hall with shelves of rubbings of extinguished runes, decoding tables"),
+ ("기록실", "record room: cramped low room with shelves of rubbings of extinguished runes, decoding tables"),
  ("행상인 천막", "masked trader's tent of layered patched cloth with strange abyss goods, chimes"),
- ("순례자의 문", "pilgrims gate: ring-shaped stone gate leading toward the depths, cold wind"),
+ ("순례자의 문", "pilgrims gate: a heavy round stone ring standing on the ground, leading toward the depths, cold wind"),
  ("숙소", "sleeping quarters built into the old wall, hammocks, small lamps"),
  ("외벽과 망루", "camp outer wall of stacked salvaged stone and alloy plates, round watchtowers with lamps"),
  ("동문", "east gate of the camp, heavy stone gatehouse ring"),
@@ -489,7 +494,7 @@ for d in npc_bg:
 # =========================================================
 # 12. 건물·구조물 (종류 × 지역 양식)
 # =========================================================
-btypes = ["round dwelling", "two-story house", "lamp tower", "watchtower", "gatehouse", "wall segment", "storehouse", "shrine", "workshop",
+btypes = ["round dwelling", "two-story house", "lamp tower", "watchtower", "gatehouse", "wall segment", "storehouse", "lantern hut", "workshop",
           "bridge", "well house", "stable", "market stall", "tent", "ruined house", "stairway", "gate frame", "fence and palisade"]
 bstyles = {
  "잿불 야영지": NOW, "잿빛 들판 폐허": NOW + ", ruined and ash-covered", "성채령": NOW + ", frost highland, black stone and alloy ribs, snow",
@@ -497,7 +502,7 @@ bstyles = {
  "사슬 약탈단": NOW + ", crude, chains, cages, sharpened timber", "지하 거점": NOW + ", built against cave walls on scaffolds",
 }
 for (sk, st), b in itertools.product(bstyles.items(), btypes):
-    add("12 건물", sk, f"{sk} · {b}", b, OBJ_SHOTS, st)
+    add("12 건물", sk, f"{sk} · {b}", f"one single {b} standing alone, {BLD_NOW}", OBJ_SHOTS, st.replace(NOW, ""))
 ancient_struct = ["conduit pylon", "rune ring gate", "seamless black stone wall section", "alloy colossus remains", "sealed vault", "rune engine core",
                   "floating rune core", "ancient stair", "ancient lift shaft", "ancient bridge", "guardian machine frame", "circuit floor plate",
                   "lens tower", "broken aqueduct", "observatory dome"]
@@ -518,9 +523,9 @@ chests = ["coffin chest of the tomb", "mine cart loot", "tool chest of the ancie
           "raider loot crate", "pack frozen in ice", "pack consumed by crystal"]
 for p in props:
     for era_k, st in [("지금", NOW), ("고대", ANCIENT)]:
-        add("13 물건", era_k, f"{era_k} · {p}", p, OBJ_SHOTS, st, lights=["등불"] if era_k == "지금" else ["도관"])
+        add("13 물건", era_k, f"{era_k} · {p}", f"a single {p}, one small prop object only, " + (OBJ_NOW if era_k == "지금" else "ancient pale alloy and black stone with glowing rune grooves"), OBJ_SHOTS, "", lights=["등불"] if era_k == "지금" else ["도관"])
 for c in chests:
-    add("13 물건", "보물 그릇", c, c + ", treasure container", OBJ_SHOTS, NOW, lights=["등불", "발광"])
+    add("13 물건", "보물 그릇", c, f"a single {c}, one treasure container prop only, {OBJ_NOW}", OBJ_SHOTS, "", lights=["등불", "발광"])
 weapons = ["greatsword", "bow", "heavy crossbow", "staff with lantern cage", "spellbook", "orb", "axe", "spear", "dagger", "shield (round alloy disc)", "gauntlet", "hammer"]
 for w in weapons:
     for tk in ["wanderer crude", "salvaged alloy", "ancient rune-engineered", "kingdom set: frost bastion", "kingdom set: lamp academy", "kingdom set: windpath"]:
