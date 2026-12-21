@@ -626,7 +626,7 @@ static func combo_tip(co: Dictionary, cid: String) -> Dictionary:
 			cdesc = "누르고 있으면 화살 → 화살 → 꿰는 화살로 이어 쏜다. 세 번째 화살은 적 셋을 꿰고 사냥감 표식을 남긴다."
 		"mage":
 			cname = "룬 탄"
-			cdesc = "누르고 있으면 룬 탄 둘 → 세 글자 탄을 쏜다. 맞은 자리에서 작게 터지고, 새긴 문자에 닿으면 문자를 읽어 터뜨린다."
+			cdesc = "누르고 있으면 룬 탄 둘 → 큰 룬 탄을 쏜다. 맞은 자리에서 작게 터지고, 새긴 문자에 닿으면 문자를 읽어 터뜨린다."
 	var st := PackedStringArray(["피해: 공격력의 " + " / ".join(muls)])
 	if ranged:
 		var pj: Dictionary = (hits[0] as Dictionary)["proj"]
