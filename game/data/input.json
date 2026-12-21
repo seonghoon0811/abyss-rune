@@ -32,6 +32,9 @@
     "recall": [
       "key:T"
     ],
+    "interact": [
+      "key:G"
+    ],
     "stand": [
       "key:Shift"
     ],

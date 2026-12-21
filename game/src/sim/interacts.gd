@@ -1,0 +1,392 @@
+class_name Interacts
+extends RefCounted
+## 탐험 상호작용(g1.3.126, 6단계 월드 설계안 v2 7장 · 성훈 님 12-21 「보물상자만 냅다 박아두지 말고 궤짝·부서진 더미에서
+## 줍거나, 룬비석을 건드리는 등 여러 상호작용·획득·연계가 되는 오브젝트로」).
+## 예전 = 보상 표식(정예 상자·룬 제단·네임드·보스)마다 같은 보물상자 모델 하나. 이제:
+##  - 손으로 하는 것(G 또는 좌클릭): 보물 그릇(cache, 곳마다 모양이 다름) · 주검·짐 뒤지기(remains) · 꺼진 룬 비석 탁본(stele) · 룬 제단(altar)
+##  - 때려서 부수는 것(평타·스킬): 무너질 잔해(rubble → 묻혀 있던 그릇이 드러남) · 사슬 우리(cage → 갇힌 사람이 풀려 야영지로)
+##  - 연계: 비석 탁본 수만큼 그 지도 룬 제단 축복이 세짐 · 잔해 밑 숨은 그릇 · 우리에서 풀린 사람이 야영지에 나타남
+##  - 지키는 무리가 곁에 살아 있는 그릇은 열리지 않는다(정예·보스 보상)
+## 항목은 지도 데이터만으로 정해진다(items_of) → 화면(InteractView)과 규칙이 같은 목록을 본다. 상태(열림·부서짐)는 판 안에서 유지.
+
+const HAND := ["cache", "remains", "stele", "altar"]
+const BREAK := ["rubble", "cage"]
+## 보상 표식 → 그릇 모양(곳·세력마다 다름, v2 7-1 15번)
+const CACHE_BY_FACTION := {"raiders": "raider_crate", "miners": "ore_cart", "vault": "rune_case", "rift": "crystal_pack"}
+const CACHE_BY_THEME := {"crypt": "coffin", "mine": "ore_cart", "vault": "rune_case", "rift": "crystal_pack"}
+const CACHE_NAMES := {
+	"raider_crate": "약탈 궤짝", "cart_pile": "부서진 수레 짐", "traveler_pack": "순례자의 짐 꾸러미", "coffin": "덮개가 밀린 석관",
+	"ore_cart": "버려진 광차", "rune_case": "룬 공구함", "crystal_pack": "결정에 먹힌 짐", "cellar": "무너진 창고 더미",
+}
+const ALTAR_LOOK := {"crypt": "altar_crypt", "vault": "altar_vault", "rift": "altar_rift"}
+
+var items: Array[Dictionary] = []    ## 지금 지도의 항목(items_of + 상태)
+var done: Dictionary = {}            ## "지도id/항목id" → true(열었음·부서짐·탁본함·축복 받음)
+var hits: Dictionary = {}            ## "지도id/항목id" → 맞은 횟수(부수는 것)
+var want := -1                       ## 다가가는 중인 항목 번호(-1 = 없음)
+var use_i := -1                      ## 손 쓰는 중인 항목 번호
+var use_t := -1.0                    ## 손 쓴 시간(-1 = 아님)
+var _map_id := ""
+var _last_pos := Vector2.INF
+
+
+## 지도 하나의 상호작용 목록. 표식 type "interact"(build_maps·DungeonGen) + 보상 표식(정예 상자·보스 → 그릇, 룬 제단 → 제단).
+static func items_of(map: MapDef) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for mk in map.markers:
+		var t := str(mk.get("type", ""))
+		var at := MapDef.marker_pos(mk)
+		if t == "interact":
+			var it := {"id": str(mk["id"]), "what": str(mk.get("what", "cache")), "look": str(mk.get("look", "")),
+				"name": str(mk.get("name", "")), "pos": at, "yaw": float(mk.get("yaw", 45.0)),
+				"title": str(mk.get("title", "")), "text": str(mk.get("text", "")),
+				"hidden_by": str(mk.get("hidden_by", "")), "guard": bool(mk.get("guard", false)),
+				"grade": str(mk.get("grade", "small"))}
+			if it["what"] == "cache" and str(it["look"]) == "":
+				it["look"] = _cache_look(map, at)
+			if it["what"] == "cache" and str(it["name"]) == "":
+				it["name"] = str(CACHE_NAMES.get(it["look"], "짐"))
+			out.append(it)
+		elif t == "reward":
+			var kind := str(mk.get("reward", ""))
+			var rid := str(mk["id"])
+			match kind:
+				"elite_chest", "boss":
+					var look := str(mk.get("look", "")) if str(mk.get("look", "")) != "" else _cache_look(map, at)
+					var nm := str(mk.get("cache_name", CACHE_NAMES.get(look, "짐")))
+					out.append({"id": rid, "what": "cache", "look": look, "name": nm, "pos": at + Vector2(-1.6, -1.6),
+						"yaw": 45.0, "title": "", "text": "", "hidden_by": "", "guard": true,
+						"grade": "boss" if kind == "boss" else "elite"})
+				"rune_altar":
+					out.append({"id": rid, "what": "altar", "look": str(ALTAR_LOOK.get(map.theme, "altar_field")),
+						"name": "룬 제단", "pos": at, "yaw": 45.0, "title": "", "text": "", "hidden_by": "", "guard": false,
+						"grade": ""})
+				# "named": 이름 있는 적 무리만(상자 없음 — 쓰러뜨리면 경험치·말)
+	return out
+
+
+static func _cache_look(map: MapDef, at: Vector2) -> String:
+	if CACHE_BY_THEME.has(map.theme):
+		return str(CACHE_BY_THEME[map.theme])
+	var z := map.zone_at(at)
+	var fac := str(z.get("faction", map.faction)) if not z.is_empty() else map.faction
+	if CACHE_BY_FACTION.has(fac):
+		return str(CACHE_BY_FACTION[fac])
+	return "cart_pile"
+
+
+## 손으로 하는 것인가(부수는 것이 아니라).
+static func is_hand(it: Dictionary) -> bool:
+	return str(it["what"]) in HAND
+
+
+func load_map(w: World) -> void:
+	_map_id = w.map.id
+	items = items_of(w.map)
+	want = -1
+	use_i = -1
+	use_t = -1.0
+
+
+func key_of(it: Dictionary) -> String:
+	return _map_id + "/" + str(it["id"])
+
+
+func is_done(it: Dictionary) -> bool:
+	return done.has(key_of(it))
+
+
+## 보이고 쓸 수 있는가: 잔해 밑 그릇은 잔해를 부순 뒤에야 드러난다.
+func is_open_to_use(it: Dictionary) -> bool:
+	if is_done(it):
+		return false
+	var hb := str(it["hidden_by"])
+	return hb == "" or done.has(_map_id + "/" + hb)
+
+
+func index_of(id: String) -> int:
+	for i in items.size():
+		if str(items[i]["id"]) == id:
+			return i
+	return -1
+
+
+## 한 칸 전: 플레이어 명령을 보고 다가가기·손 쓰기를 정한다. 돌려줌 = 플레이어에게 넘길 명령(손 쓰는 중이면 빈 명령).
+func pre_tick(w: World, cmd: PlayerCmd) -> PlayerCmd:
+	var cfg := w.data.section("interact")
+	var p := w.player
+	# 좌클릭으로 상호작용을 집었다(커서 아래 적이 없을 때만 — main이 그렇게 채움)
+	var asked := -1
+	if cmd.attack_pressed and cmd.use_id >= 0 and cmd.target_id < 0:
+		asked = cmd.use_id
+	elif cmd.pressed(&"interact"):
+		asked = cmd.use_id if cmd.use_id >= 0 else nearest(p.pos, float(cfg.get("key_r", 3.5)))
+		if asked < 0:
+			w.events.push(&"interact_none", {})
+	if asked >= 0 and asked < items.size() and is_open_to_use(items[asked]):
+		_request(w, asked)
+		var c := cmd.copy()
+		c.attack_pressed = false
+		c.attack_held = false
+		c.presses.erase(&"interact")
+		return c if use_i < 0 else PlayerCmd.new()
+	# 다른 입력이 오면 그만둔다
+	var other := cmd.move_pressed or cmd.attack_pressed or cmd.pressed(&"dash") or cmd.pressed(&"recall")
+	for k: StringName in Player.SKILL_KEYS:
+		if cmd.pressed(k):
+			other = true
+	if other or p.act == Player.Act.DOWN:
+		if use_i >= 0:
+			w.events.push(&"interact_cancel", {"id": str(items[use_i]["id"])})
+		want = -1
+		use_i = -1
+		use_t = -1.0
+		p.use_anim = ""
+		return cmd
+	if use_i >= 0:
+		return _tick_use(w, cfg)
+	if want >= 0:
+		return _tick_approach(w, cmd, cfg)
+	return cmd
+
+
+## 다가가기 시작. 이미 손이 닿으면 바로 손을 쓰거나(손으로 하는 것) 그쪽으로 벤다(부수는 것).
+func _request(w: World, i: int) -> void:
+	var p := w.player
+	want = i
+	use_i = -1
+	use_t = -1.0
+	p.attack_target = -1
+	var it := items[i]
+	var goal := w.nav.nearest_walkable(it["pos"] as Vector2, 3.0)
+	if goal == Vector2.INF:
+		goal = it["pos"]
+	if p.pos.distance_to(it["pos"]) > _reach(w, it):
+		p.set_path(w.nav.find_path(p.pos, goal))
+
+
+func _reach(w: World, it: Dictionary) -> float:
+	var cfg := w.data.section("interact")
+	return float(cfg.get("reach", 1.9)) + (float(cfg.get("block_r", {}).get(str(it["what"]), 0.0)) if cfg.has("block_r") else 0.0)
+
+
+func _tick_approach(w: World, cmd: PlayerCmd, _cfg: Dictionary) -> PlayerCmd:
+	var p := w.player
+	var it := items[want]
+	if not is_open_to_use(it):
+		want = -1
+		return cmd
+	if p.pos.distance_to(it["pos"]) > _reach(w, it):
+		if p.path.is_empty() and p.act == Player.Act.FREE:
+			want = -1   # 갈 길이 없다
+			return cmd
+		var walk := cmd.copy()
+		walk.attack_held = false   # 누른 채로 있어도 가는 길에 허공을 베지 않게
+		return walk
+	# 닿았다
+	var i := want
+	want = -1
+	p.stop()
+	if is_hand(it):
+		var guard := _guarded(w, it)
+		if guard > 0:
+			w.events.push(&"interact_guarded", {"id": str(it["id"]), "name": str(it["name"]), "left": guard})
+			return cmd
+		use_i = i
+		use_t = 0.0
+		p.face_to(it["pos"])
+		p.use_anim = "chest_open" if str(it["what"]) in ["cache", "remains"] else "consume"
+		w.events.push(&"interact_start", {"id": str(it["id"]), "what": str(it["what"]), "name": str(it["name"]),
+			"time": use_time(w, it)})
+		return PlayerCmd.new()
+	# 부수는 것: 그쪽으로 한 번 벤다(커서를 그 자리에 둔 공격 누름)
+	var c := cmd.copy()
+	c.cursor = it["pos"]
+	c.target_id = -1
+	c.attack_pressed = true
+	c.stand_held = true
+	return c
+
+
+func use_time(w: World, it: Dictionary) -> float:
+	var times: Dictionary = w.data.section("interact").get("time", {})
+	return float(times.get(str(it["what"]), 0.8))
+
+
+func _tick_use(w: World, _cfg: Dictionary) -> PlayerCmd:
+	var it := items[use_i]
+	use_t += w.dt
+	if use_t >= use_time(w, it):
+		var i := use_i
+		use_i = -1
+		use_t = -1.0
+		w.player.use_anim = ""
+		_finish(w, i)
+	return PlayerCmd.new()
+
+
+## 그릇 곁(guard_r)에 살아 있는 적 수 — 지키는 무리를 쓰러뜨리기 전엔 열리지 않는다(guard 표식).
+func _guarded(w: World, it: Dictionary) -> int:
+	if not bool(it.get("guard", false)):
+		return 0
+	var r := float(w.data.section("interact").get("guard_r", 10.0))
+	var n := 0
+	for e in w.enemies:
+		if e.alive and e.pos.distance_to(it["pos"]) <= r:
+			n += 1
+	return n
+
+
+## 손 쓰기를 마쳤다 → 보상·소식.
+func _finish(w: World, i: int) -> void:
+	var it := items[i]
+	var cfg := w.data.section("interact")
+	var what := str(it["what"])
+	done[key_of(it)] = true
+	var rw: Dictionary = (cfg.get("reward", {}) as Dictionary).get(what, {})
+	if what == "cache":
+		rw = (cfg.get("reward", {}) as Dictionary).get("cache_" + str(it.get("grade", "small")), rw)
+	var ev := {"id": str(it["id"]), "what": what, "look": str(it["look"]), "name": str(it["name"]), "pos": it["pos"],
+		"title": str(it["title"]), "text": str(it["text"]), "place": w.map.name}
+	var gain := float(rw.get("xp", 0.0))
+	var fl := int(rw.get("flask", 0))
+	if fl > 0:
+		var before := w.player.flask_charges
+		w.player.flask_charges = mini(w.player.flask_charges + fl, w.player.flask_max)
+		ev["flask"] = w.player.flask_charges - before
+	if float(rw.get("rune", 0.0)) > 0.0:
+		w.player.add_rune(float(rw["rune"]))
+	if what == "stele":
+		ev["rubbings"] = rubbings(w.map.id)
+		ev["altars"] = _altars_left(w)
+	if what == "altar":
+		var ab: Dictionary = cfg.get("altar", {})
+		var n := rubbings(w.map.id)
+		var amount := minf(float(ab.get("dmg", 0.1)) + float(ab.get("per_stele", 0.05)) * n, float(ab.get("max", 0.3)))
+		w.player.buff_t = maxf(w.player.buff_t, float(ab.get("time", 60.0)))
+		w.player.buff_dmg = maxf(w.player.buff_dmg if w.player.buff_t > 0.0 else 0.0, amount)
+		ev["buff"] = amount
+		ev["buff_time"] = float(ab.get("time", 60.0))
+		ev["rubbings"] = n
+	_give_xp(w, gain, ev)
+	w.events.push(&"interact_done", ev)
+
+
+func _give_xp(w: World, gain: float, ev: Dictionary) -> void:
+	if gain <= 0.0:
+		return
+	ev["xp"] = gain
+	var gr := w.data.section("growth")
+	var ups := w.player.add_xp(gain)
+	if ups > 0:
+		w.events.push(&"level_up", {"level": w.player.level, "pos": w.player.pos, "hp": float(gr["hp_per_level"]) * ups,
+			"dmg": float(gr["dmg_per_level"]) * ups})
+
+
+## 이 지도에서 뜬 탁본 수(룬 제단 축복이 이만큼 세짐 — 연계).
+func rubbings(map_id: String) -> int:
+	var n := 0
+	for k: String in done:
+		if k.begins_with(map_id + "/"):
+			var id := k.substr(map_id.length() + 1)
+			var i := index_of(id) if map_id == _map_id else -1
+			if i >= 0 and str(items[i]["what"]) == "stele":
+				n += 1
+	return n
+
+
+func _altars_left(w: World) -> int:
+	var n := 0
+	for it in items:
+		if str(it["what"]) == "altar" and not done.has(w.map.id + "/" + str(it["id"])):
+			n += 1
+	return n
+
+
+## 플레이어 둘레 r 안에서 쓸 수 있는 가장 가까운 항목(G 키).
+func nearest(p: Vector2, r: float) -> int:
+	var best := -1
+	var bd := r
+	for i in items.size():
+		var it := items[i]
+		if not is_open_to_use(it):
+			continue
+		var d := p.distance_to(it["pos"])
+		if d <= bd:
+			bd = d
+			best = i
+	return best
+
+
+## 한 칸 뒤: 부수는 것·그릇에 몸이 파고들지 않게 밀어낸다.
+func post_tick(w: World) -> void:
+	var br: Dictionary = w.data.section("interact").get("block_r", {})
+	var p := w.player
+	for it in items:
+		var r := float(br.get(str(it["what"]), 0.0))
+		if r <= 0.0 or (str(it["what"]) in BREAK and is_done(it)) or not is_open_to_use(it) and str(it["hidden_by"]) != "":
+			continue
+		var d := p.pos - (it["pos"] as Vector2)
+		var need := r + p.radius
+		if d.length_squared() < need * need and d.length_squared() > 1e-6:
+			var np := (it["pos"] as Vector2) + d.normalized() * need
+			if w.nav.walkable(np):
+				p.pos = np
+
+
+## 평타·스킬 판정이 부수는 것에 닿았나. shape = "cone"(origin·dir·reach·half) 또는 "seg"(a·b·reach).
+func strike(w: World, shape: String, origin: Vector2, dir: Vector2, a: Vector2, b: Vector2, reach: float, half: float, power: int) -> void:
+	var cfg := w.data.section("interact")
+	var need: Dictionary = cfg.get("break_hits", {})
+	var br: Dictionary = cfg.get("block_r", {})
+	for it in items:
+		var what := str(it["what"])
+		if not (what in BREAK) or is_done(it):
+			continue
+		var pos: Vector2 = it["pos"]
+		var rr := float(br.get(what, 0.8))
+		var touched := false
+		if shape == "cone":
+			var d := pos - origin
+			if d.length() - rr <= reach and (d.length_squared() < 0.04 or absf(angle_difference(dir.angle(), d.angle())) <= half + atan2(rr, maxf(d.length(), 0.01))):
+				touched = true
+		else:
+			var q := Geometry2D.get_closest_point_to_segment(pos, a, b)
+			touched = pos.distance_to(q) - rr <= reach
+		if not touched:
+			continue
+		var k := key_of(it)
+		hits[k] = int(hits.get(k, 0)) + power
+		var total := int(need.get(what, 3))
+		w.events.push(&"interact_hit", {"id": str(it["id"]), "what": what, "pos": pos, "left": maxi(total - int(hits[k]), 0)})
+		if int(hits[k]) >= total:
+			_break(w, it)
+
+
+func _break(w: World, it: Dictionary) -> void:
+	var cfg := w.data.section("interact")
+	var what := str(it["what"])
+	done[key_of(it)] = true
+	var ev := {"id": str(it["id"]), "what": what, "look": str(it["look"]), "name": str(it["name"]), "pos": it["pos"],
+		"title": str(it["title"]), "text": str(it["text"]), "place": w.map.name}
+	if what == "cage":
+		# 갇힌 사람이 풀려 야영지로 간다 → 거점 해방과 같은 자리(freed)에 적어 야영지 사람이 나타난다(map_view after)
+		w.freed[w.map.id + "/" + str(it["id"])] = true
+	var reveals: Array[String] = []
+	for o in items:
+		if str(o["hidden_by"]) == str(it["id"]):
+			reveals.append(str(o["id"]))
+	ev["reveals"] = reveals
+	var rw: Dictionary = (cfg.get("reward", {}) as Dictionary).get(what, {})
+	_give_xp(w, float(rw.get("xp", 0.0)), ev)
+	w.events.push(&"interact_broken", ev)
+
+
+## 저장·되돌리기 없는 시험용: 바로 마친 것으로.
+func finish_for_test(w: World, id: String) -> void:
+	var i := index_of(id)
+	if i >= 0:
+		if is_hand(items[i]):
+			_finish(w, i)
+		else:
+			_break(w, items[i])
