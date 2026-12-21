@@ -8,6 +8,7 @@
 - DX12 + SM6: 메타휴먼 가닥 머리카락·편집기가 요구(GTX 16 계열도 SM6 됨).
 - 가상 텍스처 끔: 조립 때 램을 32GB 넘게 먹을 수 있다는 에픽 안내 — 집 PC 램은 16GB.
 - 플러그인 이름은 엔진 폴더(Engine/Plugins)를 뒤져 실제 있는 것만 켠다(판마다 이름이 바뀐 적 있음).
+- 5.9 집 PC에 있는 MetaHuman 플러그인 14개 중 얼굴 만들기에 쓰는 셋(Character·CoreTech·SDK)만 켠다.
 """
 from __future__ import annotations
 
@@ -16,8 +17,8 @@ import json
 import os
 import pathlib
 
-WANT = ("MetaHumanCharacter", "MetaHumanCoreTech", "MetaHumanCoreTechLib", "MetaHumanSDK", "RigLogic",
-        "HairStrands", "PythonScriptPlugin", "EditorScriptingUtilities", "LiveLink")
+WANT = ("MetaHumanCharacter", "MetaHumanCoreTech", "MetaHumanSDK", "RigLogic",
+        "HairStrands", "PythonScriptPlugin", "EditorScriptingUtilities")
 
 ENGINE_INI = """[/Script/WindowsTargetPlatform.WindowsTargetSettings]
 DefaultGraphicsRHI=DefaultGraphicsRHI_DX12
@@ -56,10 +57,9 @@ def main() -> None:
     for n in WANT:
         if not have or n in have:
             plugins.append({"Name": n, "Enabled": True})
+    # 다른 MetaHuman* 플러그인(Animator·보정·군중·실험판 Generator·Runtime 등)은 켜지 않는다 — 얼굴 만들기엔 필요 없고,
+    # 처음 열 때 셰이더 굽기·램만 늘린다(집 PC 램 16GB). 필요한 의존 플러그인은 MetaHumanCharacter가 스스로 켠다.
     meta = sorted(k for k in have if k.lower().startswith("metahuman"))
-    for n in meta:   # 판마다 새로 생긴 MetaHuman* 플러그인도 다 켠다(편집기·조립·내보내기가 나뉘어 있음)
-        if n not in WANT:
-            plugins.append({"Name": n, "Enabled": True})
     proj = pathlib.Path(a.dir)
     (proj / "Config").mkdir(parents=True, exist_ok=True)
     (proj / "Content").mkdir(exist_ok=True)
