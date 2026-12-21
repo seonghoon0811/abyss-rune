@@ -58,7 +58,12 @@ func _init() -> void:
 
 
 func cycle() -> void:
-	level = (level + 1) % LEVELS.size()
+	set_level((level + 1) % LEVELS.size())
+
+
+## 사람이 고른 단계(설정 쪽 ◀ ▶ · F4). 저장하고 자동 낮춤을 끈다.
+func set_level(l: int) -> void:
+	level = clampi(l, 0, LEVELS.size() - 1)
 	chosen = true
 	_save()
 

@@ -734,7 +734,7 @@ static func combo_tip(co: Dictionary, cid: String) -> Dictionary:
 		var pj: Dictionary = (hits[0] as Dictionary)["proj"]
 		st.append("사거리: %sm" % _num(float(pj.get("range", 0.0))))
 	st.append("룬빛: 맞히면 +%d · 적 하나 더마다 +%d · 최대 %d" % [int(co["rune_gain"]), int(co["rune_extra"]), int(co["rune_max"])])
-	return {"name": cname, "tags": "기본 공격 · 재사용 대기 없음 · 룬빛을 채움", "desc": cdesc, "stats": st}
+	return {"name": cname, "tags": "기본 공격 · 재사용 대기 없음 · 룬빛 충전", "desc": cdesc, "stats": st}
 
 
 ## 스킬 정의(balance skills.*) → 툴팁 내용. 주인공 없이도 쓴다(직업 고르기에서 다른 직업 스킬 설명).

@@ -187,6 +187,12 @@ func cycle_graphics() -> String:
 	return graphics.label()
 
 
+func set_graphics(l: int) -> String:
+	graphics.set_level(l)
+	apply_graphics()
+	return graphics.label()
+
+
 func lower_graphics() -> String:
 	graphics.lower()
 	apply_graphics()
@@ -896,7 +902,9 @@ func _budget_lights() -> void:
 	# 그림자: 가까운 큰 불(화톳불·화로·모닥불·켜진 등불 — 범위 8.5m 이상) 몇 개만, 이미 그림자인 불은 SHADOW_KEEP_M 덤
 	var big: Array[OmniLight3D] = []
 	for l in near:
-		if l.visible and l.omni_range >= 8.5 and l.light_energy >= 1.2:
+		# g1.3.174(QA 3): 크기는 떨리기 전 기준 밝기로 — 떨리는 밝기(±20%)로 재면 1.2 언저리 불이 0.2초마다 그림자를 켰다 껐다 했다
+		var base_e := float(l.get_meta("flicker")) if l.has_meta("flicker") else l.light_energy
+		if l.visible and l.omni_range >= 8.5 and base_e >= 1.2:
 			l.set_meta("sd", l.global_position.distance_to(focus) - (SHADOW_KEEP_M if l.shadow_enabled else 0.0))
 			big.append(l)
 		else:
