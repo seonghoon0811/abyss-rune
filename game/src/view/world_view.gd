@@ -49,7 +49,7 @@ func setup(w: World) -> void:
 	class_fx.setup(world, player_view, skill_fx, fx)
 	glyph_fx = RuneGlyphFx.new()
 	add_child(glyph_fx)
-	glyph_fx.setup(world)
+	glyph_fx.setup(world, player_view)
 	_build_target_marker()
 	_build_vignette()
 	apply_graphics()
@@ -87,6 +87,7 @@ func rebuild_player() -> void:
 	player_view.rotation = old.rotation
 	skill_fx.player_view = player_view
 	class_fx.player_view = player_view
+	glyph_fx.player_view = player_view
 	skill_fx.clear_all()
 	class_fx.clear_all()
 	old.queue_free()

@@ -1,73 +1,79 @@
 class_name RuneGlyphFx
 extends Node3D
-## 룬 문자 연출(g1.3.125, 룬 문자 스킬 기준서 v3 4-2): 스킬 규칙에 glyph가 있으면
-##   1) 쓰기 — 판정 WRITE초 전부터 획이 공중(가슴 높이)에 빛으로 그어지고(끝에 불꽃 머리),
-##   2) 새겨짐 — 판정 순간 그 획이 땅으로 내려앉아 밝게 번쩍이며 판정 자리(획 = 판정, World 'stroke')를 그대로 그리고,
-##   3) 남음 — 잿불 자국으로 STAY초 남아 깜박이다 재로 식는다.
-## 획 자리 = 규칙의 strikes[i].a·b(바라보는 쪽 기준 [앞, 오른쪽] m). 겉모양만 — 판정은 World.strike_area.
+## 룬 문자 연출(g1.3.125, 룬 문자 스킬 기준서 v3 4-2 — 성훈 님 12-21 15:55 「한 번 휘둘렀는데 선이 따로 두 개? 모션에 맞게,
+## 두 번 긋고 땅 터지는 건 개연성이 없다」로 다시 지음):
+##   1) 새김 — 베기 하나 = 획 하나. 규칙 strikes 중 stroke: true인 판정의 앞뒤(WRITE초 전 ~ 판정 + TAIL초) 동안
+##      **실제 칼날이 지나간 자리**(칼끝 쪽 띠)를 프레임마다 받아 적어, 그 궤적 그대로 공중에 빛 획이 남는다.
+##   2) 다 새겨짐 — 마지막 획 뒤 글자 전체가 한 번 번쩍(완성).
+##   3) 날아감 — 규칙의 proj(style glyph_*) 탄이 나가면, 새긴 글자가 통째로 그 탄을 따라 앞으로 날아가며 지나는 적을 가른다.
+##      탄이 끝나면 글자가 불티로 흩어진다. 땅을 터뜨리지 않는다(글자가 한 일만 보인다).
 
-const WRITE := 0.16        ## 한 획을 공중에 긋는 시간(초)
-const DROP := 0.07         ## 공중 → 땅으로 내려앉는 시간
-const STAY := 2.2          ## 땅에 남는 시간
-const AIR_Y := 1.45
-const HOT := Color(1.0, 0.78, 0.42)
-const EMBER := Color(1.0, 0.42, 0.1)
+const WRITE := 0.2         ## 판정 몇 초 전부터 칼날 궤적을 적나(감는 끝 ~ 휘두름)
+const TAIL := 0.06         ## 판정 뒤 조금 더(칼이 끝까지 지나감)
+const HOT := Color(1.0, 0.8, 0.48)
+const EMBER := Color(1.0, 0.45, 0.12)
+const LO_K := 0.72         ## 칼날 위 획 띠 아래 끝(칼밑 0 ~ 칼끝 1)
+const BLADE_LO := 0.55
+const BLADE_HI := 1.6
 
 var world: World
+var player_view: ActorView
 var _tex: Texture2D
-var _strokes: Array[Dictionary] = []   ## {core, glow, a, b, t_hit, born, width}
-var _cast_id := -1                       ## 지금 연출 중인 시전(행동이 다시 시작되면 새로)
+var _strokes: Array[Dictionary] = []   ## {pts: [[inner, outer]...], core: MeshInstance3D, glow, t0, t1}
+var _glyph_t := -1.0                    ## 다 새겨진 뒤 흐른 초(-1 = 아직)
+var _fly_id := -1                       ## 따라가는 탄 id
+var _fly_from := Vector2.ZERO
+var _fly_off := Vector3.ZERO
+var _fade := 0.0                        ## 1 = 밝음, 흩어지며 0
+var _active_key: StringName = &""
 var _last_act_t := 0.0
 var _light: OmniLight3D
-var _lit := 0.0
 
 
-func setup(w: World) -> void:
+func setup(w: World, pv: ActorView) -> void:
 	world = w
+	player_view = pv
 	_tex = _make_tex()
 	_light = OmniLight3D.new()
 	_light.light_color = EMBER
-	_light.omni_range = 7.0
-	_light.light_energy = 0.0
+	_light.omni_range = 6.5
 	_light.shadow_enabled = false
+	_light.visible = false
 	add_child(_light)
 
 
-## 획 결: 가로(길이) 끝은 가늘게, 세로(폭)는 가운데가 밝은 부드러운 띠.
+## 획 결: 길이(u) 끝은 가늘게, 폭(v)은 칼끝 쪽(v=1)이 밝게.
 func _make_tex() -> Texture2D:
-	var w := 128
+	var w := 64
 	var h := 32
 	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
 	for x in w:
 		var u := float(x) / float(w - 1)
-		var taper := clampf(minf(u, 1.0 - u) / 0.08, 0.0, 1.0)
+		var taper := clampf(minf(u, 1.0 - u) / 0.12, 0.0, 1.0)
 		for y in h:
-			var v := absf(float(y) / float(h - 1) - 0.5) * 2.0
-			var k := exp(-v * v * 5.0) * taper
+			var v := float(y) / float(h - 1)
+			var k := exp(-pow((v - 0.7) / 0.28, 2.0)) * taper
 			img.set_pixel(x, y, Color(1, 1, 1, k))
 	return ImageTexture.create_from_image(img)
 
 
-func _ribbon(col: Color) -> MeshInstance3D:
+func _strip() -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
-	var pm := PlaneMesh.new()
-	pm.size = Vector2(1, 1)
-	mi.mesh = pm
+	mi.mesh = ImmediateMesh.new()
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	m.albedo_texture = _tex
-	m.albedo_color = col
-	m.no_depth_test = false
+	m.vertex_color_use_as_albedo = true
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 	return mi
 
 
-func _glyph_def(pl: Player) -> Dictionary:
+func _def(pl: Player) -> Dictionary:
 	if pl.act != Player.Act.SKILL:
 		return {}
 	var d: Dictionary = pl.skills.get(pl.skill_key, {})
@@ -75,97 +81,128 @@ func _glyph_def(pl: Player) -> Dictionary:
 
 
 func render(_alpha: float) -> void:
-	if world == null:
+	if world == null or player_view == null:
 		return
 	var dt := 1.0 / 60.0
 	var pl := world.player
-	var def := _glyph_def(pl)
+	var def := _def(pl)
+	if not def.is_empty() and (_active_key != pl.skill_key or pl.act_t < _last_act_t):
+		clear_all()
+		_active_key = pl.skill_key
+		for st: Dictionary in def.get("strikes", []):
+			if bool(st.get("stroke", false)):
+				_strokes.append({"pts": [], "core": _strip(), "glow": _strip(), "t0": float(st["t"]) - WRITE, "t1": float(st["t"]) + TAIL})
+		_fade = 1.0
 	if not def.is_empty():
-		if _cast_id < 0 or pl.act_t < _last_act_t:
-			_begin(pl, def)
 		_last_act_t = pl.act_t
-	else:
-		_cast_id = -1
+		_record(pl.act_t)
+		if _glyph_t < 0.0 and not _strokes.is_empty() and pl.act_t > float(_strokes[-1]["t1"]):
+			_glyph_t = 0.0
+	elif pl.act != Player.Act.SKILL:
+		_active_key = &""
 		_last_act_t = 0.0
-	var sum := 0.0
-	var keep: Array[Dictionary] = []
-	for s in _strokes:
-		s["age"] = float(s["age"]) + dt
-		var since_hit := float(s["age"]) - float(s["t_hit"])   # 새겨진 뒤 흐른 초(음수 = 아직 쓰는 중)
-		var a: Vector3 = s["a"]
-		var b: Vector3 = s["b"]
-		var core: MeshInstance3D = s["core"]
-		var glow: MeshInstance3D = s["glow"]
-		var w := float(s["width"])
-		if since_hit < 0.0:
-			# 쓰기: 공중에 획이 a → b로 자라남
-			var k := clampf((float(s["age"]) - (float(s["t_hit"]) - WRITE - DROP)) / WRITE, 0.0, 1.0)
-			if k <= 0.0:
-				core.visible = false
-				glow.visible = false
-				keep.append(s)
-				continue
-			var y := AIR_Y
-			if float(s["age"]) > float(s["t_hit"]) - DROP:   # 내려앉음
-				y = lerpf(AIR_Y, 0.06, clampf((float(s["age"]) - (float(s["t_hit"]) - DROP)) / DROP, 0.0, 1.0))
-			_place(core, a, a.lerp(b, k), y, w * 0.14, HOT, 1.4)
-			_place(glow, a, a.lerp(b, k), y, w * 0.6, EMBER, 0.5)
-			sum += 0.6
-		else:
-			if since_hit > STAY:
-				core.queue_free()
-				glow.queue_free()
-				continue
-			# 새겨짐: 처음 0.12초 크게 번쩍 → 잿불로 식으며 깜박
-			var flash := clampf(1.0 - since_hit / 0.18, 0.0, 1.0)
-			var cool := clampf(1.0 - since_hit / STAY, 0.0, 1.0)
-			var flick := 0.85 + 0.15 * sin(since_hit * 23.0 + float(s["seed"]))
-			var hot := HOT.lerp(EMBER, clampf(since_hit / 0.5, 0.0, 1.0))
-			_place(core, a, b, 0.05, w * (0.12 + 0.2 * flash), hot, (0.9 + 2.2 * flash) * cool * flick)
-			_place(glow, a, b, 0.04, w * (0.55 + 0.7 * flash), EMBER, (0.22 + 1.0 * flash) * cool * cool * flick)
-			sum += (0.4 + 2.5 * flash) * cool
-		keep.append(s)
-	_strokes = keep
-	_lit = move_toward(_lit, minf(sum, 3.0), dt * 12.0)
-	_light.light_energy = _lit * 1.6
-	_light.visible = _lit > 0.02
-	if not _strokes.is_empty():
-		var c := Vector3.ZERO
-		for s in _strokes:
-			c += ((s["a"] as Vector3) + (s["b"] as Vector3)) * 0.5
-		_light.position = c / float(_strokes.size()) + Vector3(0, 1.0, 0)
-
-
-func _begin(pl: Player, def: Dictionary) -> void:
-	_cast_id = maxi(_cast_id, 0) + 1
-	var dir := pl.skill_dir.normalized()
-	var side := Vector2(-dir.y, dir.x)
-	var o := pl.pos
-	var i := 0
-	for st: Dictionary in def.get("strikes", []):
-		if str(st.get("shape", "")) != "stroke":
-			continue
-		var pa: Array = st["a"]
-		var pb: Array = st["b"]
-		var a2 := o + dir * float(pa[0]) + side * float(pa[1])
-		var b2 := o + dir * float(pb[0]) + side * float(pb[1])
-		_strokes.append({"core": _ribbon(HOT), "glow": _ribbon(EMBER), "a": Vector3(a2.x, 0, a2.y), "b": Vector3(b2.x, 0, b2.y),
-			"t_hit": float(st["t"]), "age": pl.act_t, "width": float(st.get("width", 1.4)), "seed": float(i) * 1.7})
-		i += 1
-
-
-func _place(mi: MeshInstance3D, a: Vector3, b: Vector3, y: float, width: float, col: Color, energy: float) -> void:
-	var d := b - a
-	var length := Vector2(d.x, d.z).length()
-	if length < 0.02:
-		mi.visible = false
+	if _strokes.is_empty():
+		_light.visible = false
 		return
-	mi.visible = true
-	mi.position = (a + b) * 0.5 + Vector3(0, y, 0)
-	mi.rotation = Vector3(0, -atan2(d.z, d.x), 0)
-	mi.scale = Vector3(length, 1, maxf(width, 0.01))
-	var m := mi.material_override as StandardMaterial3D
-	m.albedo_color = Color(col.r * energy, col.g * energy, col.b * energy, clampf(energy, 0.0, 1.0))
+	if _glyph_t >= 0.0:
+		_glyph_t += dt
+	_follow_projectile(def)
+	var flash := clampf(1.0 - _glyph_t / 0.2, 0.0, 1.0) if _glyph_t >= 0.0 else 0.0
+	for s in _strokes:
+		_draw(s, flash)
+	_light.visible = _fade > 0.02
+	var c := _center()
+	_light.position = c + _fly_off
+	_light.light_energy = (1.2 + 2.5 * flash) * _fade
+	if _fade <= 0.0:
+		clear_all()
+
+
+## 칼날 궤적 받아 적기: 이 획의 시간 창 안이면 지금 칼끝 쪽 띠 두 점을 더한다.
+func _record(t: float) -> void:
+	var m := player_view.model
+	if m == null or m.weapon == null:
+		return
+	var tr := m.weapon.global_transform
+	var lo := tr * Vector3(0, lerpf(BLADE_LO, BLADE_HI, LO_K), 0)
+	var hi := tr * Vector3(0, BLADE_HI + 0.08, 0)
+	for s in _strokes:
+		if t >= float(s["t0"]) and t <= float(s["t1"]):
+			var pts: Array = s["pts"]
+			if pts.is_empty() or (pts[-1][1] as Vector3).distance_to(hi) > 0.03:
+				pts.append([lo, hi])
+
+
+## 날아감: 글자의 탄(style glyph_*)을 찾아 그 움직임만큼 글자를 옮긴다. 탄이 사라지면 흩어짐.
+func _follow_projectile(_def_now: Dictionary) -> void:
+	if _glyph_t < 0.0:
+		return
+	var found := false
+	for pr: Dictionary in world.combat.projectiles:
+		if not str(pr["style"]).begins_with("glyph"):
+			continue
+		var p: Vector2 = pr["pos"]
+		if _fly_id < 0:
+			_fly_id = int(pr["id"])
+			_fly_from = p
+		if int(pr["id"]) == _fly_id:
+			found = true
+			_fly_off = Vector3(p.x - _fly_from.x, 0, p.y - _fly_from.y)
+	if _fly_id >= 0 and not found:
+		_fade = move_toward(_fade, 0.0, 1.0 / 60.0 / 0.25)   # 탄 끝 — 불티로 흩어짐
+	elif _fly_id < 0 and _glyph_t > 0.8:
+		_fade = move_toward(_fade, 0.0, 1.0 / 60.0 / 0.4)   # 탄 없는 글자(아직 없음)
+
+
+func _center() -> Vector3:
+	var c := Vector3.ZERO
+	var n := 0
+	for s in _strokes:
+		for pp: Array in s["pts"]:
+			c += pp[1]
+			n += 1
+	return c / float(maxi(n, 1))
+
+
+func _draw(s: Dictionary, flash: float) -> void:
+	var pts: Array = s["pts"]
+	var core := s["core"] as MeshInstance3D
+	var glow := s["glow"] as MeshInstance3D
+	var im := core.mesh as ImmediateMesh
+	var ig := glow.mesh as ImmediateMesh
+	im.clear_surfaces()
+	ig.clear_surfaces()
+	if pts.size() < 2:
+		return
+	var e := _fade * (1.0 + 1.6 * flash)
+	var hot := Color(HOT.r * e, HOT.g * e, HOT.b * e, clampf(e, 0.0, 1.0))
+	var em := Color(EMBER.r * e * 0.6, EMBER.g * e * 0.6, EMBER.b * e * 0.6, clampf(e * 0.6, 0.0, 1.0))
+	var n := pts.size()
+	im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	for i in n:
+		var u := float(i) / float(n - 1)
+		var a: Vector3 = pts[i][0]
+		var b: Vector3 = pts[i][1]
+		im.surface_set_color(hot)
+		im.surface_set_uv(Vector2(u, 0.35))
+		im.surface_add_vertex(a.lerp(b, 0.45) + _fly_off)
+		im.surface_set_color(hot)
+		im.surface_set_uv(Vector2(u, 1.0))
+		im.surface_add_vertex(b + _fly_off)
+	im.surface_end()
+	ig.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	for i in n:
+		var u := float(i) / float(n - 1)
+		var a: Vector3 = pts[i][0]
+		var b: Vector3 = pts[i][1]
+		var out := (b - a).normalized() * (0.18 + 0.25 * flash)
+		ig.surface_set_color(em)
+		ig.surface_set_uv(Vector2(u, 0.0))
+		ig.surface_add_vertex(a - out + _fly_off)
+		ig.surface_set_color(em)
+		ig.surface_set_uv(Vector2(u, 1.0))
+		ig.surface_add_vertex(b + out + _fly_off)
+	ig.surface_end()
 
 
 func clear_all() -> void:
@@ -173,4 +210,7 @@ func clear_all() -> void:
 		(s["core"] as Node).queue_free()
 		(s["glow"] as Node).queue_free()
 	_strokes.clear()
-	_cast_id = -1
+	_glyph_t = -1.0
+	_fly_id = -1
+	_fly_off = Vector3.ZERO
+	_fade = 0.0

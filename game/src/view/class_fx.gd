@@ -119,6 +119,8 @@ func _sync_projectiles(alpha: float, dt: float) -> void:
 		var id := int(pr["id"])
 		seen[id] = true
 		var style := str(pr["style"])
+		if style.begins_with("glyph"):
+			continue   # 날아가는 룬 문자는 RuneGlyphFx가 그린다(칼이 새긴 글자 그대로)
 		if not _proj.has(id):
 			var n := _make_proj(style)
 			add_child(n)
@@ -339,7 +341,7 @@ func _free_zone(rec: Dictionary) -> void:
 # ------------------------------------------------------------------ 사건
 
 func on_event(e: Dictionary) -> void:
-	if not active():
+	if not active() or str(e.get("style", "")).begins_with("glyph"):
 		return
 	match e["kind"]:
 		&"proj_fire":
