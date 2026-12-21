@@ -118,6 +118,12 @@ func skill_info(cid: String, slot: String) -> Dictionary:
 	return ActionBar.skill_tip(skills.get(slot, {}), slot)
 
 
+func _skill_rune(cid: String, slot: String) -> String:
+	var cl: Dictionary = data.class_info(cid)
+	var skills: Dictionary = cl.get("skills", data.balance.get("skills", {}))
+	return str((skills.get(slot, {}) as Dictionary).get("rune", ""))
+
+
 func _skill_name(cid: String, slot: String) -> String:
 	var cl: Dictionary = data.class_info(cid)
 	var skills: Dictionary = cl.get("skills", data.balance.get("skills", {}))
@@ -187,6 +193,10 @@ func _draw_card(i: int) -> void:
 			draw_rect(row, Color(1.0, 0.62, 0.25, 0.16))
 		draw_string(UiKit.SANS, Vector2(r.position.x + 34.0 * k, y), str(KEY_LABEL[j]), HORIZONTAL_ALIGNMENT_LEFT, -1, int(13 * k), AMBER)
 		draw_string(UiKit.SANS_R, Vector2(r.position.x + 62.0 * k, y), _skill_name(cid, str(SKILL_KEYS[j])), HORIZONTAL_ALIGNMENT_LEFT, -1, int(14 * k), UiKit.GOLD if hot else UiKit.BONE)
+		var rn := _skill_rune(cid, str(SKILL_KEYS[j]))
+		if rn != "":   # 새기는 룬 글자를 이름 옆에 작게
+			var nw := UiKit.SANS_R.get_string_size(_skill_name(cid, str(SKILL_KEYS[j])), HORIZONTAL_ALIGNMENT_LEFT, -1, int(14 * k)).x
+			draw_string(UiKit.SANS_R, Vector2(r.position.x + 70.0 * k + nw, y), "「%s」" % rn, HORIZONTAL_ALIGNMENT_LEFT, -1, int(12 * k), UiKit.BONE_DIM)
 		y += 21.0 * k
 	y += 6.0 * k
 	var autos := PackedStringArray()

@@ -641,6 +641,8 @@ static func skill_tip(def: Dictionary, kind: String) -> Dictionary:
 		return {}
 	var spin := str(def.get("shape", "")) == "spin"
 	var tags := PackedStringArray(["궁극기" if kind == "ult" else "스킬"])
+	if def.has("rune"):   # 새기는 룬 글자(스킬 이름 방식 C — 큰 이름 + 글자 이름, knowledge/claude/스킬-이름-후보-v1.md)
+		tags.insert(0, "룬 글자 「%s」" % str(def["rune"]))
 	if float(def.get("cost", 0.0)) > 0.0:
 		tags.append("룬빛 %d" % int(def["cost"]))
 	if float(def.get("gain", 0.0)) > 0.0:
