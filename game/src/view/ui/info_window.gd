@@ -156,7 +156,8 @@ func _draw_char() -> void:
 		["체력", "%d / %d" % [roundi(pl.hp), roundi(pl.hp_max)]], ["공격력", "%d" % roundi(pl.base_dmg * pl.dmg_mul())],
 		["치명타 확률", "%d%%" % roundi(pl.crit * 100.0)], ["치명타 피해", "%d%%" % roundi(pl.crit_mul * 100.0)],
 		["이동 속도", "%.1fm/초" % spd], ["룬빛 최대", "%d" % roundi(pl.rune_max)],
-		["체력 회복", "초당 %.1f" % pl.regen], ["처치", "%d" % world.kills],
+		["체력 회복", "초당 %.1f%s" % [pl.hp_regen_per_sec(), " (싸움 밖 ×%.0f)" % pl.calm_mul if pl.calm_mul > 1.0 else ""]],
+		["룬빛 회복", "초당 %.1f" % pl.rune_regen_per_sec()], ["처치", "%d" % world.kills],
 	]
 	var colw := (W - PAD * 2.0 - 20.0) * 0.5
 	for i in rows.size():
@@ -165,7 +166,7 @@ func _draw_char() -> void:
 		_text(Vector2(cx, ry), str(rows[i][0]), 14, UiKit.BONE_DIM)
 		_text_right(cx + colw, ry, str(rows[i][1]), 14, UiKit.AMBER)
 		draw_line(Vector2(cx, ry + 8.0), Vector2(cx + colw, ry + 8.0), Color(0.36, 0.28, 0.18, 0.35), 1.0)
-	var fy := minf(y + 4.0 * 26.0 + 22.0, size.y - 30.0)
+	var fy := minf(y + 5.0 * 26.0 + 22.0, size.y - 30.0)
 	_text_center(W * 0.5, fy, "장비 칸 · 아이템 단계에서 채움", 12, Color(UiKit.BONE_DIM, 0.6))
 
 

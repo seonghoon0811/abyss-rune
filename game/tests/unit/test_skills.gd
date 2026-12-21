@@ -4,7 +4,9 @@ extends TestCase
 
 
 func _world() -> World:
-	return World.new(default_data(), 1, "test_open")
+	var w := World.new(default_data(), 1, "test_open")
+	w.player.rune_regen = 0.0   # 룬빛 값을 정확히 세는 시험(서서히 회복 g1.3.101은 test_player_regen이 본다)
+	return w
 
 
 func _cmd(cursor: Vector2, key: StringName = &"", hold := false) -> PlayerCmd:

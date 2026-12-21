@@ -195,6 +195,7 @@ func _check_records() -> void:
 ## dark.hurt_every초마다 최대 체력의 dark.hurt_frac씩 깎인다 — 다만 dark.floor_frac 밑으로는 안 깎음(잠식만으로는 안 쓰러짐).
 ## 빛 안에서는 dark.drain_s초에 다 빠진다. 소식: taint_warn(반 넘음) · taint_full · taint_hurt · taint_clear.
 func _tick_dark() -> void:
+	player.regen_blocked = map.dark and taint >= 1.0
 	if not map.dark or player.act == Player.Act.DOWN:
 		taint = maxf(0.0, taint - dt / maxf(data.num("dark.drain_s"), 0.1)) if map.dark else 0.0
 		return

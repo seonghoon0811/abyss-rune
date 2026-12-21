@@ -15,6 +15,14 @@ var snap: float
 var hp: float
 var hp_max: float
 var regen: float
+var regen_pct: float = 0.0      ## 초당 최대 생명 대비 회복(g1.3.101)
+var rune_regen: float = 0.0     ## 초당 룬빛 회복(g1.3.101)
+var regen_bonus: float = 0.0    ## 장비·성장이 더하는 초당 생명(아이템 옵션 '생명 재생' 자리)
+var rune_regen_bonus: float = 0.0   ## 장비·성장이 더하는 초당 룬빛(아이템 옵션 '룬빛 재생' 자리)
+var calm_time: float = 5.0      ## 이만큼 맞지도 때리지도 않으면 '싸움 밖'
+var calm_mul: float = 1.0       ## 싸움 밖 회복 배수
+var since_fight: float = 99.0   ## 마지막으로 맞거나 때린 뒤 지난 시간
+var regen_blocked := false      ## 작은 심연 잠식이 가득하면 생명이 저절로 차지 않는다(World._tick_dark가 켬)
 var base_dmg: float
 var crit: float
 var crit_mul: float
@@ -104,6 +112,10 @@ func _init(data: GameData) -> void:
 	var turn_time := float(c["turn_time"])
 	turn_rate = PI / turn_time if turn_time > 0.0 else INF
 	regen = float(p["regen"])
+	regen_pct = float(p.get("regen_pct", 0.0))
+	rune_regen = float(p.get("rune_regen", 0.0))
+	calm_time = float(p.get("calm_time", 5.0))
+	calm_mul = float(p.get("calm_mul", 1.0))
 	base_dmg = float(p.get("dmg", 20.0))
 	crit = float(p.get("crit", 0.0))
 	crit_mul = float(p.get("crit_mul", 1.5))
@@ -179,8 +191,14 @@ func tick(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 	if act == Act.DOWN:
 		down_t += dt
 		return
-	if hp < hp_max:
-		hp = minf(hp + regen * dt, hp_max)
+	since_fight += dt
+	if act == Act.ATTACK or act == Act.SKILL:
+		since_fight = 0.0
+	var calm := calm_mul if since_fight >= calm_time else 1.0
+	if hp < hp_max and not regen_blocked:
+		hp = minf(hp + hp_regen_per_sec() * calm * dt, hp_max)
+	if rune < rune_max:
+		rune = minf(rune + rune_regen_per_sec() * calm * dt, rune_max)
 	if _heal_left > 0.0:
 		var h := minf(_heal_rate * dt, _heal_left)
 		hp = minf(hp + h, hp_max)
@@ -513,11 +531,26 @@ func dmg_mul() -> float:
 	return 1.0 + (buff_dmg if buff_t > 0.0 else 0.0)
 
 
+## 초당 생명·룬빛 회복(싸움 밖 배수 전). 정보 창·툴팁이 같은 값을 읽는다.
+func hp_regen_per_sec() -> float:
+	return regen + hp_max * regen_pct + regen_bonus
+
+
+func rune_regen_per_sec() -> float:
+	return rune_regen + rune_regen_bonus
+
+
+## 싸움 밖(회복 배수 적용 중)인가.
+func is_calm() -> bool:
+	return since_fight >= calm_time
+
+
 ## 맞음. 돌려주는 것: 실제로 맞았나(무적·쓰러짐이면 false).
 func take_hit(amount: float) -> bool:
 	if act == Act.DOWN or iframe_t > 0.0:
 		return false
 	hp -= amount
+	since_fight = 0.0
 	hurt_flash = 0.0
 	if hp <= 0.0:
 		hp = 0.0
