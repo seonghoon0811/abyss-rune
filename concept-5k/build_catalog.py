@@ -13,7 +13,7 @@ BASE = ("dark semi-realistic painterly concept art for an original dark fantasy 
         "ashen grey desaturated world where strong color comes only from light sources, "
         "no sun, sky is a dim overcast ashen twilight, moody volumetric haze, highly detailed")
 # 지금 사람들의 시대 양식 = '잿빛 황혼 시대'(대일몰 후 800년). 중세 유럽이 아님.
-NOW = ("original post-sunfall culture 800 years after the sun fell: people build with salvaged slabs of seamless black "
+NOW = ("(curved pale whitish ancient alloy plates and black stone slabs salvaged and reused in every human structure:1.2), original post-sunfall culture 800 years after the sun fell: people build with salvaged slabs of seamless black "
        "ancient stone and curved plates of pale whitish ancient alloy reused as roofs and walls, ash-fired clay brick, "
        "bone-white lime plaster, dark weathered timber, hide and woven ash-dyed cloth; round and ring-shaped plans gathered "
        "around tall rune-lantern spires that cast warm amber circles of light; eclipse-ring and lost-sun disc motifs; "
@@ -26,7 +26,7 @@ TWIST = ("twisted runes: murky magenta-violet crystal growths, warped geometry, 
          "no gore, no blood")
 NEG = ("medieval european castle, gothic cathedral, knight in plate armor, heraldry, tabard, tudor timber-frame house, viking, "
        "roman temple, greek columns, samurai, pagoda, sun, blue sky, sunset, sunrise, rainbow, spaceship, sci-fi city, neon, robot, "
-       "modern clothes, cars, guns, anime, cartoon, chibi, cute, low poly, text, letters, watermark, signature, logo, frame, "
+       "modern clothes, cars, guns, anime, cartoon, chibi, cute, low poly, text, letters, watermark, signature, scribbles, handwriting, logo, frame, border, letterbox, grey bars, "
        "blood, gore, guts, bright saturated colors everywhere, red monster eyes")
 
 RUNE_FAM = {  # 룬 계열 = 빛 색
