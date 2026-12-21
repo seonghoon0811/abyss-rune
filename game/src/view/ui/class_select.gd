@@ -166,16 +166,19 @@ func _draw_card(i: int) -> void:
 	y += 40.0 * k   # 제목 장식 줄 아래로
 	_center(cx, y, "%s · %s" % [str(info.get("origin", "")), str(info.get("role", ""))], int(15 * k), UiKit.BONE_DIM)
 	y += 30.0 * k
-	_center(cx, y, str(info.get("verb", "")), int(20 * k), AMBER, UiKit.serif())
-	y += 30.0 * k
+	# g1.3.149 혼잣말 한 줄(성훈 님 C안): 문장마다 줄을 나눠 카드 너비 안에
+	for part in str(info.get("verb", "")).replace(". ", ".\n").split("\n"):
+		_center(cx, y, part, int(18 * k), AMBER, UiKit.serif())
+		y += 25.0 * k
+	y += 5.0 * k
 	_center(cx, y, "「%s」" % str(info.get("quote", "")), int(15 * k), UiKit.BONE)
 	y += 20.0 * k
 	draw_line(Vector2(r.position.x + 30.0 * k, y), Vector2(r.end.x - 30.0 * k, y), Color(0.5, 0.38, 0.22, 0.7), 1.0)
-	y += 26.0 * k
+	y += 22.0 * k
 	for line in UiKit.wrap_words(str(info.get("card", "")), UiKit.SANS_R, int(14 * k), r.size.x - 56.0 * k):
 		draw_string(UiKit.SANS_R, Vector2(r.position.x + 28.0 * k, y), line, HORIZONTAL_ALIGNMENT_LEFT, -1, int(14 * k), UiKit.BONE)
-		y += 21.0 * k
-	y += 8.0 * k
+		y += 20.0 * k
+	y += 6.0 * k
 	_row(r, y, k, "무기", "%s · 룬 그릇: %s" % [WEAPON_NAME.get(str(info.get("weapon", "")), "-"), str(info.get("vessel", ""))])
 	y += 30.0 * k
 	# 스킬 이름(Q W E R F) + 자동 룬 — 직업의 결을 글로도
@@ -187,7 +190,7 @@ func _draw_card(i: int) -> void:
 			draw_rect(row, Color(1.0, 0.62, 0.25, 0.16))
 		draw_string(UiKit.SANS, Vector2(r.position.x + 34.0 * k, y), str(KEY_LABEL[j]), HORIZONTAL_ALIGNMENT_LEFT, -1, int(13 * k), AMBER)
 		draw_string(UiKit.SANS_R, Vector2(r.position.x + 62.0 * k, y), _skill_name(cid, str(SKILL_KEYS[j])), HORIZONTAL_ALIGNMENT_LEFT, -1, int(14 * k), UiKit.GOLD if hot else UiKit.BONE)
-		y += 21.0 * k
+		y += 20.0 * k
 	y += 6.0 * k
 	var autos := PackedStringArray()
 	var cl: Dictionary = data.class_info(cid)
