@@ -15,13 +15,15 @@ func test_ember_materials_are_shader() -> void:
 	var ash := kit.named("ember_ash") as ShaderMaterial
 	check(bool(ash.get_shader_parameter("bed")), "재 바닥은 bed 방식(금 없이 재 밑에서 달아오름)")
 	var coal := kit.named("ember_bed") as ShaderMaterial
-	check(not bool(coal.get_shader_parameter("bed")), "숯 조각은 금 방식")
+	# 따로 넣지 않은 값은 셰이더 기본값(false) — 머리 없는 시험에선 기본값을 못 읽어 null이 온다
+	check(coal.get_shader_parameter("bed") != true, "숯 조각은 금 방식")
 	# 불 색: 작은 심연 = 뒤틀린 자주(파랑 > 초록), 룬 공방 = 룬 금빛(초록 > 파랑), 기본 = 잿불 주황 — 심연 적색 #d8344c 쪽이 아님
 	var tw: Color = (kit.named("ember_bed_twist") as ShaderMaterial).get_shader_parameter("glow")
 	check(tw.b > tw.g, "뒤틀린 숯 빛은 자주(%s)" % tw)
 	var ru: Color = (kit.named("ember_bed_rune") as ShaderMaterial).get_shader_parameter("glow")
 	check(ru.g > 0.6 and ru.g > ru.b * 2.0, "룬 숯 빛은 금빛(%s)" % ru)
-	var em: Color = coal.get_shader_parameter("glow")
+	# 기본 숯은 glow를 따로 넣지 않아 셰이더 기본값을 쓴다 → 머리 없는 시험에선 셰이더 글에서 읽는다
+	var em := _shader_default_color(coal.shader, "glow")
 	check(em.g > 0.45, "잿불 숯 빛은 주황(초록 %.2f > 0.45 — 붉은 원판 아님)" % em.g)
 	var fg := kit.named("forge_coal") as ShaderMaterial
 	var hc: Vector2 = fg.get_shader_parameter("hot_c")
@@ -55,3 +57,13 @@ func test_pit_bed_shape() -> void:
 	check((tw.get_child(1) as MeshInstance3D).material_override == kit.named("ember_bed_twist"), "작은 심연 화로 숯 = 뒤틀린 자주")
 	for n: Node in [b1, b2, tw]:
 		n.free()
+
+
+## 셰이더 글에서 `uniform vec4 NAME : source_color = vec4(r, g, b, a)` 기본값을 읽는다(못 찾으면 검정).
+func _shader_default_color(sh: Shader, uname: String) -> Color:
+	var re := RegEx.new()
+	re.compile("uniform vec4 " + uname + r" : source_color = vec4\(([0-9.]+), ([0-9.]+), ([0-9.]+)")
+	var m := re.search(sh.code)
+	if m == null:
+		return Color.BLACK
+	return Color(float(m.get_string(1)), float(m.get_string(2)), float(m.get_string(3)))

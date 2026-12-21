@@ -25,13 +25,21 @@ const PRESETS := [
 ## 고급 그리기(Forward+) 표: 불빛은 화면을 조각내 한 번에 모아 그리므로(클러스터) 켤 불빛을 늘린다.
 ## 단, 32개까지 켜 보니(g1.3.57 첫 캡처) 웹 기준으로 놓은 불빛들이 한꺼번에 켜져 바닥이 주황 원판투성이 → 상 18개.
 ## 뒤 두 칸 = [주변 가림(SSAO), 볼륨 안개]. 3D 비율이 1보다 작으면 FSR로 늘린다(Forward+ 전용).
+## g1.3.106 하 단계 그림자 거르기 1(매우 낮음) → 2(낮음): '매우 낮음'은 화소마다 그림자 표본을 한 개만, 화면 좌표로 돌린 자리에서 뜬다
+## (Godot 4 directional_soft_shadow_samples = 1, 회전 = 화면 좌표 잡음). 시간 누적(TAA)이 없으니 반그림자·돌 뒷면이 화소 단위 점무늬로 남고,
+## FSR로 늘리면 '마름모 철망'처럼 보였다(12-21 성훈 님 UHD 630 '고급·하' 스샷 12·13). '낮음' = 표본 4개 → 점무늬가 흐린 띠로.
 const FP_LIGHT_GAIN := 1.9
 
 const PRESETS_FP := [
-	[DirectionalLight3D.SHADOW_ORTHOGONAL, 34.0, Viewport.MSAA_DISABLED, 9, 0.8, true, 2048, 1, 110, false, false],
+	[DirectionalLight3D.SHADOW_ORTHOGONAL, 34.0, Viewport.MSAA_DISABLED, 9, 0.8, true, 2048, 2, 110, false, false],
 	[DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, 50.0, Viewport.MSAA_DISABLED, 14, 0.9, true, 4096, 2, 180, true, false],
 	[DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS, 70.0, Viewport.MSAA_2X, 18, 1.0, true, 4096, 3, 400, true, true],
 ]
+
+## 단계별 달그림자 법선 밀어내기(텍셀 단위, Godot 기본 2.0). 하 단계는 그림자 지도 한 장(2048)을 34m에 펴서 텍셀이 굵다 →
+## 매끈한 꼭짓점 법선의 낮은 바위가 달 반대쪽 면에서 제 그림자를 얼룩지게 받았다(굳은 그림자로 찍으면 바위 반쪽에 검은 조각).
+## 3.0이면 그 얼룩이 거의 사라지고 바닥에 닿는 그림자는 그대로 붙어 있다(12-21 캡처 w3 바위·수레·망루 밑동).
+const FP_NORMAL_BIAS := [3.0, 2.0, 2.0]
 
 ## 자동 낮춤: 사람이 고른 적이 없으면 시작 뒤 몇 초의 평균 fps를 재서, 기준보다 낮으면 한 단계 내린다.
 const AUTO_MIN_FPS := 40.0
@@ -178,6 +186,7 @@ func apply(viewport: Viewport, sun: DirectionalLight3D, env: Environment) -> voi
 	env.glow_enabled = bool(p[5])
 	var mode := int(p[0])
 	sun.shadow_enabled = mode >= 0
+	sun.shadow_normal_bias = float(FP_NORMAL_BIAS[level]) if fp else 2.0
 	if mode >= 0:
 		sun.directional_shadow_mode = mode as DirectionalLight3D.ShadowMode
 		sun.directional_shadow_max_distance = float(p[1])
