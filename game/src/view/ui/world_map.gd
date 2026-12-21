@@ -58,6 +58,7 @@ func setup(w: World, mm: Minimap) -> void:
 	_lines.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_lines.draw.connect(_draw_lines)
 	add_child(_lines)
+	_setup_world_layers()
 	var f := FileAccess.open(WORLD_PATH, FileAccess.READ)
 	if f != null:
 		var parsed: Variant = JSON.parse_string(f.get_as_text())
@@ -154,6 +155,9 @@ func _redraw() -> void:
 	queue_redraw()
 	_dim.queue_redraw()
 	_lines.queue_redraw()
+	if _inset != null:
+		_inset.queue_redraw()
+		_thumb.queue_redraw()
 
 
 # ------------------------------------------------------------------ 입력
@@ -163,12 +167,16 @@ func _redraw() -> void:
 func handle_input(event: InputEvent) -> bool:
 	if mode == Mode.OFF:
 		return false
+	var world_tab := mode == Mode.FULL and tab == "world"
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		match mb.button_index:
 			MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
+				var f := 1.15 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.15
 				if mb.pressed and _area_view():
-					_zoom_at(mb.position, 1.15 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.15)
+					_zoom_at(mb.position, f)
+				elif mb.pressed and world_tab and _box.has_point(mb.position):
+					_wzoom_at(mb.position, f)
 				return true
 			MOUSE_BUTTON_LEFT:
 				if mb.pressed:
@@ -177,20 +185,34 @@ func handle_input(event: InputEvent) -> bool:
 					if mb.double_click and _area_view():
 						_recenter()
 						return true
-					_drag = _area_view()
+					if mb.double_click and world_tab:
+						_wzoom = 1.0
+						_wpan = Vector2(500, 300)
+						_redraw()
+						return true
+					_drag = _area_view() or (world_tab and _box.has_point(mb.position))
 					_dragged = 0.0
 				else:
+					if world_tab and _drag and _dragged < 6.0:
+						_world_pick(mb.position)
 					_drag = false
 				return true
 			_:
 				return mode == Mode.FULL
 	if event is InputEventMouseMotion:
+		var mm := event as InputEventMouseMotion
 		if _drag:
-			var mm := event as InputEventMouseMotion
 			_dragged += mm.relative.length()
-			var d := mm.relative.rotated(-minimap.rot) / (SCALE * zoom)
-			pan -= d
+			if world_tab:
+				_wpan -= mm.relative / _wsc()
+				_wclamp()
+			else:
+				var d := mm.relative.rotated(-minimap.rot) / (SCALE * zoom)
+				pan -= d
 			_redraw()
+			return true
+		if world_tab:
+			_world_hover(mm.position)
 			return true
 		return false
 	return false
@@ -225,9 +247,12 @@ func _click(at: Vector2) -> bool:
 			if what.begins_with("tab:"):
 				tab = what.substr(4)
 				if tab == "world":
-					layer = _layer_of(world.map)
+					_open_world()
 			elif what.begins_with("layer:"):
 				layer = what.substr(6)
+				_sel = ""
+				_wzoom = 1.0
+				_wpan = Vector2(500, 300)
 			elif what == "me":
 				_recenter()
 			elif what == "close":
@@ -259,6 +284,10 @@ func _to_map(sp: Vector2) -> Vector2:
 
 func _draw_dim() -> void:
 	_dim.size = size
+	if mode == Mode.FULL and tab == "world":
+		_dim.draw_rect(Rect2(Vector2.ZERO, size), Color(0.018, 0.016, 0.018, 0.96))
+		_draw_world_art()
+		return
 	if mode == Mode.FULL:
 		_dim.draw_rect(Rect2(Vector2.ZERO, size), Color(0.018, 0.016, 0.018, 0.93))
 		# 가장자리 어둡게(지도가 화면 가운데 떠 보이게)
@@ -392,147 +421,812 @@ func _draw_frame() -> void:
 	var hint := "끌기 지도 옮기기 · 휠 확대·축소 · 두 번 누르기 내 자리 · M 전체 지도 · Tab·Esc 닫기"
 	if full:
 		hint = "끌기 지도 옮기기 · 휠 확대·축소 · 두 번 누르기 내 자리 · Tab 겹친 지도 · M·Esc 닫기" if _area_view() \
-			else "위 단추로 장 바꾸기 · 밝은 곳 = 가 본 곳 · 흐린 곳 = 아직 길이 없음 · M·Esc 닫기"
+			else "휠 확대·축소 · 끌기 옮기기 · 누르기 = 자세히 · 두 번 누르기 = 처음 크기 · 왼쪽 깊이 판 = 장 바꾸기 · M·Esc 닫기"
 	var hw := FONT_R.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
-	var hy := vs.y - (30.0 if full else 192.0)
+	var hy := vs.y - ((12.0 if tab == "world" else 30.0) if full else 192.0)
 	draw_string_outline(FONT_R, Vector2(vs.x * 0.5 - hw * 0.5, hy), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, Color(0, 0, 0, 0.85))
 	draw_string(FONT_R, Vector2(vs.x * 0.5 - hw * 0.5, hy), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.7, 0.66, 0.58))
 
 
 # ------------------------------------------------------------------ 세계 지도
 
-## 세계 지도 한 장(장 하나): 지역·지하·작은 심연을 마디로, 지역 문·계단은 선으로. 가 본 곳은 밝게, 아직 지어지지 않은 곳은 안개.
-func _draw_world() -> void:
+## g1.3.115 세계 지도 다시 짓기(성훈 님 12-21 13:23 「월드맵 UI/UX 디자인 보완 및 더 세부적으로」).
+## 화면: 왼쪽 = 깊이 판(지상 → 지하 → 작은 심연 → ??? 네 장을 위에서 아래로, 누르면 그 장) ·
+##       가운데 = 판화 지도(바탕 그림 assets/ui/worldmap_*.png 위에 지역 모양·길·아이콘·안개, 휠 확대·끌기) ·
+##       오른쪽 = 고른 곳 정보(이름·레벨·상태·설명·이어진 곳·탐험 비율·귀환 등불·가 본 모습 작은 지도).
+## 참고: 디아블로4 지도(지역 경계 + 거점·던전 아이콘 + 고른 곳 정보), POE2 지역 목록(막·레벨), 로스트아크 대륙 지도(지역 칸 → 정보),
+## 라스트 에포크 시대 지도(층·시대를 단추로 바꿈). 우리 것: 지상에서 지하로 내려가는 '깊이'가 세계의 뼈대라 장 바꾸기를 깊이 판으로.
+const ART := {
+	"surface": preload("res://assets/ui/worldmap_surface.png"),
+	"under": preload("res://assets/ui/worldmap_under.png"),
+	"rift": preload("res://assets/ui/worldmap_rift.png"),
+}
+const KIND_NAME := {
+	"region": "지상 지역", "camp": "거점", "entrance": "지하 입구", "landmark": "랜드마크",
+	"dungeon": "던전", "hub": "열린 지하 · 대공동", "rift": "작은 심연", "seal": "봉인",
+}
+const W_ZOOM_MAX := 3.0
+
+var _wzoom := 1.0
+var _wpan := Vector2(500, 300)        ## 세계 지도에서 보는 가운데(장 좌표 0~1000 × 0~600)
+var _sel := ""                        ## 고른 마디 id(빈칸 = 지금 있는 곳)
+var _hover := ""
+var _whit: Array = []                 ## [화면 가운데, 반지름, id] — 이번에 그린 마디
+var _box := Rect2()                   ## 지도 칸(화면)
+var _inset: Control                   ## 지역 모양 안에 가 본 곳 선 지도(map_lines)
+var _inset_mat: ShaderMaterial
+var _thumb: Control                   ## 정보 패널의 가 본 모습 작은 지도
+var _thumb_mat: ShaderMaterial
+var _thumb_rect := Rect2()
+var _arts: Dictionary = {}            ## 지도 id → minimap.map_art(연 순간 한 번)
+var _placed: Array[Rect2] = []        ## 세계 지도에 이미 놓은 이름 상자(겹치면 작은 이름은 뺌)
+
+
+func _setup_world_layers() -> void:
+	_inset_mat = ShaderMaterial.new()
+	_inset_mat.shader = Minimap.LINES
+	_inset = Control.new()
+	_inset.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_inset.show_behind_parent = true
+	_inset.material = _inset_mat
+	_inset.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_inset.draw.connect(_draw_inset)
+	add_child(_inset)
+	_thumb_mat = ShaderMaterial.new()
+	_thumb_mat.shader = Minimap.LINES
+	_thumb = Control.new()
+	_thumb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_thumb.material = _thumb_mat
+	_thumb.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_thumb.draw.connect(_draw_thumb)
+	add_child(_thumb)
+	for m: ShaderMaterial in [_inset_mat, _thumb_mat]:
+		m.set_shader_parameter(&"line_w", 1.3)
+		m.set_shader_parameter(&"line_a", 0.9)
+		m.set_shader_parameter(&"fill_a", 0.5)
+		m.set_shader_parameter(&"road_a", 0.5)
+		m.set_shader_parameter(&"glow_a", 0.3)
+		m.set_shader_parameter(&"shade_a", 0.6)
+		m.set_shader_parameter(&"block_a", 0.5)
+
+
+## 세계 지도 탭을 열 때: 지금 장·지금 있는 곳을 고르고, 가 본 지도들의 그림·탐험 비율을 한 번 잰다.
+func _open_world() -> void:
+	layer = _layer_of(world.map)
+	_wzoom = 1.0
+	_wpan = Vector2(500, 300)
+	_sel = ""
+	_arts.clear()
+	for id: String in world.visited:
+		var a := minimap.map_art(id, true)
+		if not a.is_empty():
+			_arts[id] = a
+
+
+func _w2s(p: Vector2) -> Vector2:
+	return _box.get_center() + (p - _wpan) * _wsc()
+
+
+func _s2w(sp: Vector2) -> Vector2:
+	return _wpan + (sp - _box.get_center()) / _wsc()
+
+
+func _wsc() -> float:
+	return minf(_box.size.x / 1000.0, _box.size.y / 600.0) * _wzoom
+
+
+func _wlayout() -> void:
 	var vs := size
-	var layers: Array = _wdata.get("layers", [])
-	# 장 단추
-	var lx := vs.x * 0.5 - float(layers.size()) * 85.0
-	for ly: Dictionary in layers:
-		_button(Rect2(lx, 84, 160, 38), str(ly["name"]), layer == str(ly["id"]), "layer:" + str(ly["id"]), 18)
-		lx += 170.0
-	var box := Rect2(vs.x * 0.5 - 520.0, 150.0, 1040.0, vs.y - 230.0)
-	var sx := box.size.x / 1000.0
-	var sy := box.size.y / 600.0
-	var to_s := func(a: Array) -> Vector2:
-		return box.position + Vector2(float(a[0]) * sx, float(a[1]) * sy)
-	var locked := false
-	for ly: Dictionary in layers:
-		if str(ly["id"]) == layer and bool(ly.get("locked", false)):
-			locked = true
-	if locked:
-		var t1 := "아직 아무도 그 아래까지 내려가 본 적 없다"
-		var t2 := "작은 심연 가장 깊은 곳 너머 — 이곳의 이름을 아는 사람은 없다"
-		_center_text(box.get_center() + Vector2(0, -14), t1, 26, Color(0.78, 0.72, 0.62))
-		_center_text(box.get_center() + Vector2(0, 24), t2, 16, DIM)
+	_box = Rect2(Vector2(236, 96), Vector2(vs.x - 236 - 380, vs.y - 96 - 64))
+
+
+## 끌기·확대 뒤 지도가 칸 밖으로 다 나가지 않게.
+func _wclamp() -> void:
+	var half := _box.size * 0.5 / _wsc()
+	_wpan.x = clampf(_wpan.x, minf(half.x, 500.0), maxf(1000.0 - half.x, 500.0))
+	_wpan.y = clampf(_wpan.y, minf(half.y, 300.0), maxf(600.0 - half.y, 300.0))
+
+
+func _wzoom_at(at: Vector2, f: float) -> void:
+	var before := _s2w(at)
+	_wzoom = clampf(_wzoom * f, 1.0, W_ZOOM_MAX)
+	_wpan += before - _s2w(at)
+	_wclamp()
+	_redraw()
+
+
+## 바탕(뒤): 판화 지도 그림을 지도 칸에 보이는 만큼만 잘라 깐다 + 칸 테두리 그늘.
+func _draw_world_art() -> void:
+	_wlayout()
+	var tex: Texture2D = ART.get(layer)
+	var d := _dim
+	d.draw_rect(_box.grow(6), Color(0.0, 0.0, 0.0, 0.6))
+	if tex == null:
+		# ??? : 빈 어둠 + 가운데 봉인 고리
+		d.draw_rect(_box, Color(0.012, 0.008, 0.014))
+		var c := _box.get_center()
+		for k in 5:
+			d.draw_arc(c, 90.0 + k * 22.0, 0.0, TAU, 72, Color(0.35, 0.22, 0.32, 0.25 - k * 0.04), 2.0)
 		return
-	var nodes := _nodes_in(layer)
-	var by_id := {}
-	for n: Dictionary in _wdata.get("nodes", []):
-		by_id[str(n["id"])] = n
-	# 바탕 모양 먼저(지역 덩어리) → 길 → 마디·글자(길이 덩어리 밑에 묻히지 않게)
-	for n: Dictionary in nodes:
-		if str(n.get("kind", "")) in ["region", "hub"]:
-			var sa := 1.0 if _visited(n) else (0.55 if _is_ready(n) else 0.3)
-			_blob(to_s.call(n["at"]), float(n.get("r", 80)) * sx, Color(0.15, 0.13, 0.11, 0.7 * sa), Color(0.75, 0.66, 0.5, sa), int(hash(str(n["name"]))))
-	# 설계상 이어질 길(점선) — 숨김(이음 굴)은 양쪽을 다 가 봤을 때만
-	for ln: Dictionary in _wdata.get("links", []):
-		var a: Dictionary = by_id.get(str(ln["a"]), {})
-		var b: Dictionary = by_id.get(str(ln["b"]), {})
-		if a.is_empty() or b.is_empty() or str(a["layer"]) != layer or str(b["layer"]) != layer:
+	var sc := _wsc()
+	var src_tl := (_s2w(_box.position)) * 2.0
+	var src_sz := _box.size / sc * 2.0
+	d.draw_texture_rect_region(tex, _box, Rect2(src_tl, src_sz))
+	d.draw_rect(_box, Color(0.45, 0.38, 0.28, 0.8), false, 1.5)
+
+
+## 지역 모양 안의 가 본 곳(실제 지도가 있는 지역 — 지금은 잿빛 들판).
+func _draw_inset() -> void:
+	_inset.size = size
+	if mode != Mode.FULL or tab != "world":
+		return
+	for n: Dictionary in _nodes_in(layer):
+		if str(n.get("kind", "")) != "region" or not n.has("map") or not _arts.has(str(n["map"])):
 			continue
-		if bool(ln.get("hidden", false)) and not (_visited(a) and _visited(b)):
+		var a: Dictionary = _arts[str(n["map"])]
+		var xf := _region_xf(n)
+		if xf.is_empty():
 			continue
-		var pa: Vector2 = to_s.call(a["at"])
-		var pb: Vector2 = to_s.call(b["at"])
-		var ready := _is_ready(a) and _is_ready(b)
-		_dashed(pa, pb, Color(0.8, 0.72, 0.56, 0.55 if ready else 0.25), 2.0)
-		if ln.has("name"):
-			_center_text((pa + pb) * 0.5 + Vector2(0, -8), str(ln["name"]), 13, Color(0.7, 0.64, 0.54, 0.8 if ready else 0.45))
-	# 실제로 이어진 길(지도 출구) — 같은 장 안
+		_inset_mat.set_shader_parameter(&"base_tex", a["base"])
+		var org: Vector2 = a["origin"]
+		var sm: Vector2 = a["size_m"]
+		var tl := _w2s(_rxf(xf, org))
+		var br := _w2s(_rxf(xf, org + sm))
+		_inset.draw_texture_rect(a["seen"], Rect2(tl, br - tl), false)
+
+
+## 실제 지도 좌표(m) → 그 지역 안 세계 지도 자리. 지역 모양(가로 1.45 r × 세로 r) 안 85%에 지도 전체가 들어가게, 북이 위.
+func _region_xf(n: Dictionary) -> Dictionary:
+	var m := world.data.map(str(n["map"]))
+	if m == null:
+		return {}
+	var r := float(n.get("r", 80))
+	var b := m.bounds
+	var k := minf(r * 1.45 * 2.0 * 0.85 / maxf(b.size.x, 1.0), r * 2.0 * 0.85 / maxf(b.size.y, 1.0))
+	return {"c": Vector2(n["at"][0], n["at"][1]), "mc": b.get_center(), "k": k}
+
+
+func _rxf(xf: Dictionary, p: Vector2) -> Vector2:
+	return (xf["c"] as Vector2) + (p - (xf["mc"] as Vector2)) * float(xf["k"])
+
+
+## 마디의 장 좌표. 실제 지도가 있는 지역 안의 거점·입구는 그 지도 속 실제 자리(야영지 = 지도 시작점, 입구 = 출구 표식).
+func _node_at(n: Dictionary, by_id: Dictionary) -> Vector2:
+	var at := Vector2(n["at"][0], n["at"][1])
+	var par: Dictionary = by_id.get(str(n.get("parent", "")), {})
+	if par.is_empty() or not par.has("map"):
+		return at
+	var xf := _region_xf(par)
+	if xf.is_empty():
+		return at
+	var m := world.data.map(str(par["map"]))
+	match str(n.get("kind", "")):
+		"camp":
+			return _rxf(xf, m.spawn)
+		"entrance":
+			var to: Dictionary = by_id.get(str(n.get("to", "")), {})
+			for mk in m.markers_of("exit"):
+				if to.has("map") and str(mk.get("to", "")) == str(to["map"]):
+					return _rxf(xf, MapDef.marker_pos(mk))
+	return at
+
+
+## 실제 지도 출구로 이어진 입구가 없는데 아래 장 던전이 실제로 이 지역 지도에서 열려 있으면(지금 광산·공방 입구가 들판에 있음)
+## 그 입구도 그린다 — 지도에 있는데 세계 지도에 없으면 거짓이 된다.
+func _extra_entrances(nodes: Array, by_id: Dictionary) -> Array:
+	var out: Array = []
 	for n: Dictionary in nodes:
-		if not n.has("map") or not _visited(n):
+		if str(n.get("kind", "")) != "region" or not n.has("map"):
 			continue
 		var m := world.data.map(str(n["map"]))
 		if m == null:
 			continue
+		var xf := _region_xf(n)
 		for mk in m.markers_of("exit"):
-			for n2: Dictionary in nodes:
-				if n2 != n and str(n2.get("map", "")) == str(mk.get("to", "")):
-					draw_line(to_s.call(n["at"]), to_s.call(n2["at"]), Color(0.95, 0.82, 0.55, 0.8), 3.0, true)
-	# 마디
+			var to := str(mk.get("to", ""))
+			var shown := false
+			for o: Dictionary in nodes:
+				if str(o.get("kind", "")) == "entrance" and by_id.has(str(o.get("to", ""))) \
+						and str((by_id[str(o["to"])] as Dictionary).get("map", "")) == to:
+					shown = true
+			if shown or to == "":
+				continue
+			var dn: Dictionary = {}
+			for o2: Dictionary in by_id.values():
+				if str(o2.get("map", "")) == to:
+					dn = o2
+			if dn.is_empty() or str(dn.get("layer", "")) == str(n["layer"]):
+				continue
+			var p := _rxf(xf, MapDef.marker_pos(mk))
+			out.append({"id": "x_" + to, "layer": n["layer"], "kind": "entrance", "name": str(mk.get("name", dn["name"])),
+				"to": dn["id"], "parent": n["id"], "at": [p.x, p.y], "_real": true,
+				"about": "지금은 이 들판에 입구가 있다(설계상 자리: %s — 그 지역이 생기면 옮김)." % _design_home(dn, by_id)})
+	return out
+
+
+func _design_home(dn: Dictionary, by_id: Dictionary) -> String:
+	var f: Dictionary = by_id.get(str(dn.get("from", "")), {})
+	return str(f.get("name", "?"))
+
+
+## 세계 지도 한 장.
+func _draw_world() -> void:
+	_wlayout()
+	_whit.clear()
+	_placed.clear()
+	var by_id := {}
+	for n: Dictionary in _wdata.get("nodes", []):
+		by_id[str(n["id"])] = n
+	var nodes := _nodes_in(layer)
+	nodes.append_array(_extra_entrances(nodes, by_id))
 	for n: Dictionary in nodes:
-		_world_node(n, to_s.call(n["at"]), sx, by_id)
+		by_id[str(n["id"])] = n
+	var sc := _wsc()
+	var locked := _layer_locked(layer)
+	if locked:
+		var c := _box.get_center()
+		_center_text(c + Vector2(0, -14), "아직 아무도 그 아래까지 내려가 본 적 없다", 26, Color(0.78, 0.72, 0.62))
+		_center_text(c + Vector2(0, 24), "작은 심연 가장 깊은 곳 너머 — 이곳의 이름을 아는 사람은 없다", 16, DIM)
+	else:
+		# 1) 지역·대공동 모양(안 가 본 곳은 안개)
+		for n: Dictionary in nodes:
+			if str(n.get("kind", "")) in ["region", "hub"]:
+				_draw_region(n, sc)
+		# 2) 길: 설계상(점선) · 가 본 길(실선) · 지역 문 아이콘
+		for ln: Dictionary in _wdata.get("links", []):
+			var a: Dictionary = by_id.get(str(ln["a"]), {})
+			var b: Dictionary = by_id.get(str(ln["b"]), {})
+			if a.is_empty() or b.is_empty() or str(a["layer"]) != layer or str(b["layer"]) != layer:
+				continue
+			if bool(ln.get("hidden", false)) and not (_visited(a) and _visited(b)):
+				continue
+			_draw_link(ln, a, b, by_id, sc)
+		# 3) 마디
+		for n: Dictionary in nodes:
+			if str(n.get("kind", "")) in ["region", "hub"]:
+				continue
+			_draw_node(n, _w2s(_node_at(n, by_id)), by_id)
+		# 4) 지역 이름(아이콘 위에 — 지역 모양 위쪽 가장자리)
+		for n: Dictionary in nodes:
+			if str(n.get("kind", "")) in ["region", "hub"]:
+				_region_label(n, sc)
+		# 5) 지금 여기
+		_draw_here(nodes, by_id)
+	_draw_gauge()
+	_draw_info(by_id)
+	_draw_world_legend()
 
 
-func _world_node(n: Dictionary, p: Vector2, sx: float, by_id: Dictionary) -> void:
-	var kind := str(n.get("kind", "region"))
-	var ready := _is_ready(n)
+func _layer_locked(ly: String) -> bool:
+	for l: Dictionary in _wdata.get("layers", []):
+		if str(l["id"]) == ly:
+			return bool(l.get("locked", false))
+	return false
+
+
+func _region_pts(n: Dictionary, sc: float, grow := 0.0) -> PackedVector2Array:
+	var c := _w2s(Vector2(n["at"][0], n["at"][1]))
+	var r := float(n.get("r", 80)) * sc + grow
+	var seed_v := int(hash(str(n["name"])))
+	var pts := PackedVector2Array()
+	for i in 48:
+		var ang := float(i) / 48.0 * TAU
+		var k := 1.0 + 0.07 * sin(ang * 3.0 + float(seed_v % 17)) + 0.045 * sin(ang * 7.0 + float(seed_v % 23)) + 0.02 * sin(ang * 13.0)
+		pts.append(c + Vector2(cos(ang) * 1.45, sin(ang)) * r * k)
+	return pts
+
+
+## 지역 모양: 가 본 곳 = 금빛 두 줄 경계(그을린 바깥 선 + 밝은 안 선) + 옅은 칠 · 갈 수 있으나 안 가 본 곳 = 흐린 경계 + 옅은 안개 ·
+## 아직 길이 없는 곳 = 짙은 잿빛 안개(이름만). 고르거나 마우스를 올리면 경계가 밝아진다.
+func _draw_region(n: Dictionary, sc: float) -> void:
 	var seen := _visited(n)
-	var here := str(n.get("map", "")) == world.map.id and kind != "camp"
-	var a := 1.0 if seen else (0.55 if ready else 0.28)
+	var ready := _is_ready(n)
+	var id := str(n["id"])
+	var hot := id == _hover or id == _sel_id()
+	var pts := _region_pts(n, sc)
+	var closed := pts.duplicate()
+	closed.append(pts[0])
+	if seen:
+		draw_colored_polygon(pts, Color(0.95, 0.8, 0.5, 0.05))
+	else:
+		draw_colored_polygon(pts, Color(0.02, 0.02, 0.02, 0.35 if ready else 0.55))
+	draw_polyline(closed, Color(0, 0, 0, 0.75), 5.0, true)
+	var edge := Color(0.95, 0.78, 0.48, 0.95) if seen else (Color(0.72, 0.64, 0.5, 0.7) if ready else Color(0.5, 0.47, 0.42, 0.45))
+	if hot:
+		edge = Color(1.0, 0.88, 0.6, 1.0)
+		draw_polyline(closed, Color(1.0, 0.7, 0.3, 0.25), 9.0, true)
+	draw_polyline(closed, edge, 2.0 if seen or hot else 1.4, true)
+	if not seen:
+		# 안개: 연기 조각이 지역 모양 위를 천천히 떠돈다
+		var c := _w2s(Vector2(n["at"][0], n["at"][1]))
+		var r := float(n.get("r", 80)) * sc
+		var a := 0.5 if ready else 0.75
+		for i in 9:
+			var ang := float(i) * 2.399 + _t * 0.05 * (1.0 if i % 2 == 0 else -1.0)
+			var d := r * (0.15 + 0.6 * fmod(float(i) * 0.37, 1.0))
+			var p := c + Vector2(cos(ang) * 1.45, sin(ang)) * d
+			var s := r * (0.9 + 0.3 * sin(_t * 0.3 + float(i)))
+			draw_texture_rect(_fog_tex(), Rect2(p - Vector2(s, s * 0.7), Vector2(s * 2.0, s * 1.4)), false, Color(0.5, 0.48, 0.45, a * 0.6))
+	_whit.append([_w2s(Vector2(n["at"][0], n["at"][1])), float(n.get("r", 80)) * sc, id, true])
+
+
+func _region_label(n: Dictionary, sc: float) -> void:
+	var seen := _visited(n)
+	var ready := _is_ready(n)
+	var c := _w2s(Vector2(n["at"][0], n["at"][1]))
+	var r := float(n.get("r", 80)) * sc
+	var top := c + Vector2(0, -r * 1.02)
 	var name := str(n["name"])
+	var px := 26 if str(n["kind"]) == "region" else 22
+	var col := Color(0.98, 0.88, 0.64) if seen else (Color(0.85, 0.78, 0.64, 0.85) if ready else Color(0.66, 0.62, 0.56, 0.7))
+	# 이름 띠(어두운 바탕 + 양옆 마름모)
+	var f := UiKit.serif()
+	var tw := f.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	var band := Rect2(top.x - tw * 0.5 - 22, top.y - px * 0.95, tw + 44, px * 1.35)
+	draw_rect(band, Color(0.03, 0.025, 0.02, 0.78))
+	draw_line(band.position + Vector2(10, band.size.y), band.end - Vector2(10, 0), Color(col, 0.6), 1.0)
+	_diamond(Vector2(band.position.x + 9, band.get_center().y), 4.0, Color(col, 0.8))
+	_diamond(Vector2(band.end.x - 9, band.get_center().y), 4.0, Color(col, 0.8))
+	_center_text(top + Vector2(0, px * 0.05), name, px, col)
+	var sub := ("Lv " + str(n["lv"])) if n.has("lv") else ""
+	if not ready:
+		sub += ("  ·  " if sub != "" else "") + "아직 길이 없음"
+	elif not seen:
+		sub += ("  ·  " if sub != "" else "") + "가 보지 않은 곳"
+	_center_text(top + Vector2(0, px * 0.05 + 20), sub, 14, Color(0.78, 0.72, 0.62, 0.9 if ready else 0.6))
+
+
+## 길 하나. 지역 문(gate)은 두 지역 경계 사이 가운데에 문 아이콘 + 이름. 숨은 굴은 양쪽을 다 가 본 뒤에만.
+func _draw_link(ln: Dictionary, a: Dictionary, b: Dictionary, by_id: Dictionary, sc: float) -> void:
+	var pa := _w2s(_node_at(a, by_id))
+	var pb := _w2s(_node_at(b, by_id))
+	var ready := _is_ready(a) and _is_ready(b)
+	var walked := _visited(a) and _visited(b)
+	var kind := str(ln.get("kind", "road"))
+	# 지역 모양 경계에서 끊어 그린다(가운데 이름·아이콘과 겹치지 않게)
+	var ra := (float(a.get("r", 0)) * sc * 0.9) if str(a.get("kind", "")) in ["region", "hub"] else 16.0
+	var rb := (float(b.get("r", 0)) * sc * 0.9) if str(b.get("kind", "")) in ["region", "hub"] else 16.0
+	var dir := (pb - pa).normalized()
+	var ea := pa + dir * _blob_reach(dir, ra)
+	var eb := pb - dir * _blob_reach(-dir, rb)
+	var col := Color(0.95, 0.8, 0.5, 0.9) if walked else Color(0.8, 0.72, 0.56, 0.5 if ready else 0.28)
+	if walked:
+		draw_line(ea, eb, Color(0, 0, 0, 0.6), 5.0, true)
+		draw_line(ea, eb, col, 2.2, true)
+	else:
+		_dashed(ea, eb, col, 2.0)
+	var mid := (ea + eb) * 0.5
+	if kind == "gate":
+		_gate_icon(mid, col)
+		if ln.has("name"):
+			_center_text(mid + Vector2(0, 30), str(ln["name"]), 14, Color(0.86, 0.78, 0.62, 0.95 if ready else 0.6))
+	elif ln.has("name"):
+		var ic := "⇣ " if kind == "stairs" else ""
+		_center_text(mid + Vector2(0, -8), ic + str(ln["name"]), 13, Color(0.78, 0.72, 0.62, 0.9 if ready else 0.5))
+
+
+## 지역 모양(가로 1.45배 타원)의 가운데에서 dir 쪽 경계까지 거리.
+func _blob_reach(dir: Vector2, r: float) -> float:
+	if r <= 20.0:
+		return r
+	var ex := r * 1.45
+	return 1.0 / sqrt((dir.x * dir.x) / (ex * ex) + (dir.y * dir.y) / (r * r))
+
+
+## 안개 조각 그림(한 번 만듦): 가장자리로 사라지는 구름 덩어리, 흰색 + 알파.
+static var _fog: Texture2D
+static func _fog_tex() -> Texture2D:
+	if _fog != null:
+		return _fog
+	var n := FastNoiseLite.new()
+	n.seed = 7
+	n.frequency = 0.045
+	n.fractal_octaves = 4
+	var img := Image.create(128, 128, false, Image.FORMAT_RGBA8)
+	for y in 128:
+		for x in 128:
+			var d := Vector2(x - 63.5, y - 63.5).length() / 64.0
+			var fall := clampf(1.0 - d, 0.0, 1.0)
+			var v := clampf(n.get_noise_2d(x, y) * 0.8 + 0.55, 0.0, 1.0)
+			img.set_pixel(x, y, Color(1, 1, 1, fall * fall * v))
+	_fog = ImageTexture.create_from_image(img)
+	return _fog
+
+
+## 지역 문: 두 기둥 + 아치(동판화 선).
+func _gate_icon(c: Vector2, col: Color) -> void:
+	draw_circle(c, 15.0, Color(0.03, 0.025, 0.02, 0.9))
+	draw_arc(c, 15.0, 0.0, TAU, 32, Color(col, 0.8), 1.2)
+	var l := c + Vector2(-6, 8)
+	var r := c + Vector2(6, 8)
+	draw_line(l, l + Vector2(0, -10), col, 2.0)
+	draw_line(r, r + Vector2(0, -10), col, 2.0)
+	draw_arc(c + Vector2(0, -2), 6.0, PI, TAU, 12, col, 2.0)
+	draw_line(c + Vector2(-9, 8), c + Vector2(9, 8), col, 1.5)
+
+
+## 마디 아이콘 + 이름. 고를 수 있게 판정 원을 남긴다.
+func _draw_node(n: Dictionary, p: Vector2, by_id: Dictionary) -> void:
+	if not _box.grow(-4).has_point(p):
+		return
+	var kind := str(n.get("kind", ""))
+	var ready := _is_ready(n)
+	var seen := _visited(n) or (kind in ["camp", "entrance", "landmark"] and _visited(by_id.get(str(n.get("parent", "")), {})) and ready)
+	var a := 1.0 if seen else (0.7 if ready else 0.42)
+	var id := str(n["id"])
+	var hot := id == _hover or id == _sel_id()
+	var gold := Color(1.0, 0.84, 0.5, a)
+	var bone := Color(0.9, 0.84, 0.7, a)
+	var r := 13.0
+	if hot:
+		draw_circle(p, r + 9.0, Color(1.0, 0.75, 0.35, 0.18))
+		draw_arc(p, r + 6.0, 0.0, TAU, 32, Color(1.0, 0.85, 0.55, 0.9), 1.5)
 	match kind:
-		"region", "hub":
-			var r := float(n.get("r", 80)) * sx
-			_center_text(p + Vector2(0, -r * 0.3), name, 24 if kind == "region" else 20, Color(0.95, 0.86, 0.64, a))
-			var sub := ("Lv " + str(n["lv"])) if n.has("lv") else ""
-			if here:
-				sub += "  ·  지금 여기"
-			_center_text(p + Vector2(0, -r * 0.3 + 22), sub, 14, GOLD if here else Color(0.75, 0.7, 0.6, a))
-			if not ready:
-				_center_text(p + Vector2(0, -r * 0.3 + 42), "아직 길이 없음", 13, Color(0.6, 0.56, 0.5, 0.6))
-			elif not seen:
-				_center_text(p + Vector2(0, -r * 0.3 + 42), "가 보지 않은 곳", 13, Color(0.7, 0.64, 0.54, 0.8))
-			# 이 지역에서 내려가는 지하(아래 장) 이름
-			var downs: PackedStringArray = []
-			for o: Dictionary in by_id.values():
-				if str(o.get("from", "")) == str(n["id"]):
-					downs.append(str(o["name"]))
-			if not downs.is_empty():
-				_center_text(p + Vector2(0, r + 22), "▼ 지하 · " + " · ".join(downs), 13, Color(0.78, 0.84, 1.0, a))
-			if n.has("about"):
-				_center_text(p + Vector2(0, r + (41 if not downs.is_empty() else 22)), str(n["about"]), 12, Color(0.7, 0.66, 0.58, a * 0.9))
 		"camp":
-			# 거점: 모닥불 표시(불꽃 세모 둘)
-			draw_circle(p, 13.0, Color(0.05, 0.04, 0.03, 0.9))
-			draw_colored_polygon(PackedVector2Array([p + Vector2(-6, 6), p + Vector2(0, -10), p + Vector2(6, 6)]), Color(1.0, 0.6, 0.25))
-			draw_colored_polygon(PackedVector2Array([p + Vector2(-3, 6), p + Vector2(0, -3), p + Vector2(3, 6)]), Color(1.0, 0.9, 0.6))
-			draw_arc(p, 13.0, 0.0, TAU, 24, GOLD, 1.5)
-			_center_text(p + Vector2(0, 30), name, 16, GOLD)
+			draw_circle(p, r, Color(0.05, 0.04, 0.03, 0.92))
+			draw_colored_polygon(PackedVector2Array([p + Vector2(-6, 6), p + Vector2(0, -10), p + Vector2(6, 6)]), Color(1.0, 0.6, 0.25, a))
+			draw_colored_polygon(PackedVector2Array([p + Vector2(-3, 6), p + Vector2(0, -3), p + Vector2(3, 6)]), Color(1.0, 0.9, 0.6, a))
+			draw_line(p + Vector2(-8, 8), p + Vector2(8, 5), Color(0.5, 0.35, 0.2, a), 2.0)
+			draw_arc(p, r, 0.0, TAU, 24, gold, 1.5)
+			_label(p + Vector2(0, 36), str(n["name"]), 16, gold, _placed, true)
+		"entrance":
+			# 내려가는 계단: 어두운 마름모 + 층계 세 줄 + 아래 화살
+			_diamond(p, r + 1.0, Color(0.04, 0.04, 0.05, 0.92))
+			_diamond_line(p, r + 1.0, Color(0.78, 0.85, 1.0, a), 1.4)
+			for k in 3:
+				var y := -5.0 + k * 4.0
+				var w := 7.0 - k * 2.0
+				draw_line(p + Vector2(-w, y), p + Vector2(w, y), Color(0.85, 0.9, 1.0, a), 1.5)
+			_label(p + Vector2(0, 34), "▼ " + str(n["name"]), 14, Color(0.82, 0.88, 1.0, a), _placed, hot)
+		"landmark":
+			# 첨탑: 가는 세모 + 십자
+			draw_circle(p, r + 2.0, Color(0.04, 0.035, 0.03, 0.92))
+			draw_colored_polygon(PackedVector2Array([p + Vector2(-5, 9), p + Vector2(0, -12), p + Vector2(5, 9)]), Color(0.75, 0.7, 0.62, a))
+			draw_line(p + Vector2(-4, -6), p + Vector2(4, -6), bone, 1.5)
+			draw_arc(p, r + 2.0, 0.0, TAU, 24, bone, 1.4)
+			_label(p + Vector2(0, 40), str(n["name"]), 15, bone, _placed, true)
 		"dungeon":
+			# 아치 문
+			draw_circle(p, r + 1.0, Color(0.04, 0.04, 0.05, 0.92))
 			var col := Color(0.8, 0.85, 0.95, a)
-			_diamond(p, 14.0, Color(0.05, 0.05, 0.06, 0.9))
-			_diamond(p, 11.0, col)
-			_center_text(p + Vector2(0, 34), name, 17, Color(0.9, 0.9, 0.95, a))
-			var sub := ("Lv " + str(n["lv"])) if n.has("lv") else ""
-			if n.has("from") and by_id.has(str(n["from"])):
-				sub += "  ·  ▲ " + str((by_id[str(n["from"])] as Dictionary)["name"])
-			_center_text(p + Vector2(0, 54), sub, 13, Color(0.7, 0.7, 0.75, a))
-			if n.has("about"):
-				_center_text(p + Vector2(0, 72), str(n["about"]), 12, Color(0.65, 0.64, 0.6, a))
-			if not ready:
-				_center_text(p + Vector2(0, 90 if n.has("about") else 72), "아직 길이 없음", 12, Color(0.6, 0.56, 0.5, 0.6))
+			draw_line(p + Vector2(-6, 8), p + Vector2(-6, -1), col, 2.0)
+			draw_line(p + Vector2(6, 8), p + Vector2(6, -1), col, 2.0)
+			draw_arc(p + Vector2(0, -1), 6.0, PI, TAU, 12, col, 2.0)
+			draw_rect(Rect2(p + Vector2(-3.5, 0), Vector2(7, 8)), Color(0, 0, 0, 0.9))
+			draw_arc(p, r + 1.0, 0.0, TAU, 24, Color(col, a * 0.8), 1.3)
+			_center_text(p + Vector2(0, 32), str(n["name"]), 15, Color(0.9, 0.9, 0.95, a))
+			if n.has("lv"):
+				_center_text(p + Vector2(0, 49), "Lv " + str(n["lv"]), 12, Color(0.7, 0.7, 0.75, a))
 		"rift":
 			var pts := PackedVector2Array()
 			for i in 10:
-				var ang := float(i) / 10.0 * TAU
-				pts.append(p + Vector2(cos(ang), sin(ang)) * (22.0 if i % 2 == 0 else 11.0))
-			draw_colored_polygon(pts, Color(RIFT, 0.85 * a))
-			_center_text(p + Vector2(0, 46), name, 18, Color(0.9, 0.8, 1.0, a))
+				var ang := float(i) / 10.0 * TAU + _t * 0.15
+				pts.append(p + Vector2(cos(ang), sin(ang)) * ((r + 7.0) if i % 2 == 0 else (r - 3.0)))
+			draw_colored_polygon(pts, Color(0.6, 0.36, 0.53, 0.9 * a))
+			draw_circle(p, 5.0, Color(0.08, 0.04, 0.07, 1.0))
+			_center_text(p + Vector2(0, 40), str(n["name"]), 17, Color(0.92, 0.8, 0.92, a))
 			if n.has("lv"):
-				_center_text(p + Vector2(0, 66), "Lv " + str(n["lv"]), 13, Color(0.75, 0.68, 0.82, a))
-			# 실제로 어느 지하에서 갈라졌나(지도 출구 back)
-			var up := _rift_from(n)
-			if up != "":
-				_center_text(p + Vector2(0, 86), "▲ " + up, 13, Color(0.75, 0.7, 0.8, a))
-			elif n.has("about"):
-				_center_text(p + Vector2(0, 86), str(n["about"]), 12, Color(0.65, 0.6, 0.7, a))
-			if not ready:
-				_center_text(p + Vector2(0, 104), "아직 길이 없음", 12, Color(0.6, 0.56, 0.5, 0.6))
-	if here and not (kind in ["region", "hub"]):
-		var pulse := 0.5 + 0.5 * sin(_t * 3.0)
-		draw_arc(p, 30.0 + pulse * 4.0, 0.0, TAU, 40, Color(GOLD, 0.8), 2.5)
-		_center_text(p + Vector2(0, -38), "지금 여기", 15, GOLD)
+				_center_text(p + Vector2(0, 58), "Lv " + str(n["lv"]), 12, Color(0.75, 0.66, 0.75, a))
+		"seal":
+			draw_arc(p, r + 6.0, 0.0, TAU, 36, Color(0.6, 0.45, 0.58, 0.6), 2.0)
+			_center_text(p + Vector2(0, 5), "???", 15, Color(0.7, 0.6, 0.68, 0.8))
+	_whit.append([p, r + 8.0, id, false])
+
+
+func _diamond_line(c: Vector2, r: float, col: Color, w: float) -> void:
+	draw_polyline(PackedVector2Array([c + Vector2(0, -r), c + Vector2(r, 0), c + Vector2(0, r), c + Vector2(-r, 0), c + Vector2(0, -r)]), col, w, true)
+
+
+## 지금 있는 곳: 실제 지도가 지역 안에 그려지면 그 안 내 자리, 아니면 그 마디 위에 룬 고리가 숨 쉰다.
+func _draw_here(nodes: Array, by_id: Dictionary) -> void:
+	if _layer_of(world.map) != layer:
+		return
+	var at := Vector2.INF
+	for n: Dictionary in nodes:
+		if str(n.get("map", "")) != world.map.id:
+			continue
+		if str(n.get("kind", "")) == "region":
+			var xf := _region_xf(n)
+			if not xf.is_empty():
+				at = _rxf(xf, world.player.interp_pos(1.0))
+		elif str(n.get("kind", "")) != "camp":
+			at = _node_at(n, by_id)
+	if at == Vector2.INF:
+		return
+	var p := _w2s(at)
+	var pulse := 0.5 + 0.5 * sin(_t * 3.0)
+	draw_arc(p, 16.0 + pulse * 5.0, 0.0, TAU, 40, Color(1.0, 0.8, 0.45, 0.85), 2.2)
+	for i in 4:
+		var ang := float(i) * PI * 0.5 + _t * 0.6
+		draw_line(p + Vector2(cos(ang), sin(ang)) * 20.0, p + Vector2(cos(ang), sin(ang)) * 27.0, Color(1.0, 0.85, 0.55, 0.9), 2.0)
+	draw_circle(p, 4.5, Color(1.0, 0.95, 0.85))
+	var tw := FONT_R.get_string_size("지금 여기", HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+	draw_rect(Rect2(p + Vector2(-tw * 0.5 - 6, -50), Vector2(tw + 12, 20)), Color(0.05, 0.035, 0.02, 0.85))
+	_center_text(p + Vector2(0, -35), "지금 여기", 14, GOLD)
+
+
+## 깊이 판(왼쪽): 네 장을 위에서 아래로. 장 이름·레벨·가 본 곳 수, 지금 장 표시, 누르면 바꿈.
+func _draw_gauge() -> void:
+	var layers: Array = _wdata.get("layers", [])
+	var x := 22.0
+	var w := 196.0
+	var y0 := _box.position.y
+	var h := (_box.size.y - 12.0 * float(layers.size() - 1)) / float(maxi(layers.size(), 1))
+	h = minf(h, 150.0)
+	var here := _layer_of(world.map)
+	# 내려가는 줄(판 사이)
+	var cx := x + 18.0
+	draw_line(Vector2(cx, y0 + 20), Vector2(cx, y0 + (h + 12.0) * float(layers.size() - 1) + 20), Color(0.55, 0.45, 0.3, 0.7), 2.0)
+	for i in layers.size():
+		var ly: Dictionary = layers[i]
+		var id := str(ly["id"])
+		var r := Rect2(x, y0 + float(i) * (h + 12.0), w, h)
+		var on := id == layer
+		var locked := bool(ly.get("locked", false))
+		draw_rect(r, Color(0.06, 0.05, 0.04, 0.94) if not on else Color(0.16, 0.12, 0.07, 0.96))
+		draw_rect(r, Color(0.7, 0.55, 0.32) if on else Color(0.32, 0.27, 0.2), false, 1.5 if on else 1.0)
+		if on:
+			draw_rect(Rect2(r.position, Vector2(3, r.size.y)), GOLD)
+		# 깊이 마디(마름모) — 지금 장이면 빛남
+		var dc := Vector2(cx, r.position.y + 22)
+		_diamond(dc, 8.0, Color(0.04, 0.03, 0.02))
+		_diamond_line(dc, 8.0, GOLD if id == here else Color(0.6, 0.5, 0.36), 1.5)
+		if id == here:
+			_diamond(dc, 4.0, GOLD)
+		var tx := x + 38.0
+		var name_col := GOLD if on else (DIM if locked else BONE)
+		draw_string(UiKit.serif(), Vector2(tx, r.position.y + 30), str(ly["name"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, name_col)
+		var yy := r.position.y + 54
+		if ly.has("lv"):
+			draw_string(FONT_R, Vector2(tx, yy), "Lv " + str(ly["lv"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.78, 0.72, 0.62))
+			yy += 20
+		if not locked:
+			var tot := 0
+			var got := 0
+			for n: Dictionary in _nodes_in(id):
+				if str(n.get("kind", "")) in ["region", "hub", "dungeon", "rift"]:
+					tot += 1
+					if _visited(n):
+						got += 1
+			draw_string(FONT_R, Vector2(tx, yy), "가 본 곳 %d / %d" % [got, tot], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.7, 0.66, 0.58))
+			yy += 20
+		if id == here:
+			draw_string(FONT_R, Vector2(tx, yy), "◆ 지금 이 장", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, GOLD)
+		if i < layers.size() - 1:
+			_center_text(Vector2(cx, r.end.y + 10), "▼", 12, Color(0.6, 0.5, 0.36))
+		_hit.append([r, "layer:" + id])
+
+
+func _sel_id() -> String:
+	if _sel != "":
+		return _sel
+	# 지금 있는 곳
+	for n: Dictionary in _wdata.get("nodes", []):
+		if str(n.get("map", "")) == world.map.id and str(n.get("kind", "")) != "camp":
+			return str(n["id"])
+	return ""
+
+
+## 정보 패널(오른쪽): 고른 곳(없으면 지금 있는 곳).
+func _draw_info(by_id: Dictionary) -> void:
+	var r := Rect2(size.x - 362.0, _box.position.y, 340.0, _box.size.y)
+	UiKit.draw_panel(self, r)
+	_thumb_rect = Rect2()
+	var n: Dictionary = by_id.get(_sel_id(), {})
+	var x := r.position.x + 24.0
+	var w := r.size.x - 48.0
+	var y := r.position.y + 40.0
+	if n.is_empty() or str(n.get("layer", "")) != layer:
+		var ly: Dictionary = {}
+		for l: Dictionary in _wdata.get("layers", []):
+			if str(l["id"]) == layer:
+				ly = l
+		draw_string(UiKit.serif(), Vector2(x, y + 6), str(ly.get("name", "")), HORIZONTAL_ALIGNMENT_LEFT, w, 28, GOLD)
+		y += 34
+		if ly.has("lv"):
+			draw_string(FONT_R, Vector2(x, y), "Lv " + str(ly["lv"]), HORIZONTAL_ALIGNMENT_LEFT, w, 15, BONE)
+			y += 26
+		y = _para(x, y, w, str(ly.get("about", "아직 아무도 모른다.")), Color(0.78, 0.74, 0.66))
+		y += 12
+		_para(x, y, w, "지도 위 지역·아이콘을 누르면 여기에 자세히 나온다.", DIM)
+		return
+	var kind := str(n.get("kind", ""))
+	var ready := _is_ready(n)
+	var here := str(n.get("map", "")) == world.map.id and kind != "camp"
+	var seen := _visited(n)
+	# 갈래·이름·레벨
+	draw_string(FONT_R, Vector2(x, y - 12), str(KIND_NAME.get(kind, "")), HORIZONTAL_ALIGNMENT_LEFT, w, 13, Color(0.7, 0.62, 0.48))
+	var nm := str(n["name"]) if kind != "seal" else "???"
+	var lines := UiKit.wrap_words(nm, UiKit.serif(), 26, w)
+	for ln: String in lines:
+		draw_string(UiKit.serif(), Vector2(x, y + 16), ln, HORIZONTAL_ALIGNMENT_LEFT, w, 26, GOLD if here else Color(0.96, 0.88, 0.7))
+		y += 32
+	if n.has("lv"):
+		draw_string(FONT_R, Vector2(x, y + 6), "권장 Lv " + str(n["lv"]), HORIZONTAL_ALIGNMENT_LEFT, w, 15, BONE)
+		y += 24
+	# 상태 칩
+	var chip := "지금 여기" if here else ("가 본 곳" if seen else ("가 보지 않은 곳" if ready else "아직 길이 없음 · 짓는 중"))
+	var cc := GOLD if here else (Color(0.85, 0.8, 0.65) if seen else (Color(0.7, 0.66, 0.58) if ready else Color(0.58, 0.54, 0.5)))
+	var cw := FONT_R.get_string_size(chip, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 20.0
+	draw_rect(Rect2(x, y, cw, 22), Color(cc, 0.12))
+	draw_rect(Rect2(x, y, cw, 22), Color(cc, 0.7), false, 1.0)
+	draw_string(FONT_R, Vector2(x + 10, y + 16), chip, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, cc)
+	y += 38
+	if n.has("about"):
+		y = _para(x, y, w, str(n["about"]), Color(0.8, 0.76, 0.68))
+		y += 8
+	# 이어진 곳
+	var links := _links_of(n, by_id)
+	if not links.is_empty():
+		draw_line(Vector2(x, y), Vector2(x + w, y), Color(0.45, 0.38, 0.28, 0.8), 1.0)
+		y += 22
+		draw_string(FONT_R, Vector2(x, y), "이어진 곳", HORIZONTAL_ALIGNMENT_LEFT, w, 13, Color(0.7, 0.62, 0.48))
+		y += 20
+		for t: String in links:
+			if y > r.end.y - 30:
+				break
+			draw_string(FONT_R, Vector2(x + 4, y), t, HORIZONTAL_ALIGNMENT_LEFT, w - 4, 14, Color(0.86, 0.82, 0.74))
+			y += 21
+	# 가 본 지도: 탐험 비율·귀환 등불·작은 그림
+	if n.has("map") and _arts.has(str(n["map"])):
+		var a: Dictionary = _arts[str(n["map"])]
+		var m := world.data.map(str(n["map"]))
+		y += 8
+		draw_line(Vector2(x, y), Vector2(x + w, y), Color(0.45, 0.38, 0.28, 0.8), 1.0)
+		y += 22
+		var ex := float(a["explored"])
+		draw_string(FONT_R, Vector2(x, y), "탐험 %d%%" % int(round(ex * 100.0)), HORIZONTAL_ALIGNMENT_LEFT, w, 14, BONE)
+		var bar := Rect2(x + 86, y - 10, w - 86, 8)
+		draw_rect(bar, Color(0.1, 0.09, 0.08))
+		draw_rect(Rect2(bar.position, Vector2(bar.size.x * ex, bar.size.y)), Color(0.85, 0.66, 0.36))
+		y += 22
+		var lamps := m.markers_of("lamp")
+		if not lamps.is_empty():
+			var lit := 0
+			for mk in lamps:
+				if world.is_lamp_lit(str(mk["id"]), m.id):
+					lit += 1
+			draw_string(FONT_R, Vector2(x, y), "귀환 등불 %d / %d" % [lit, lamps.size()], HORIZONTAL_ALIGNMENT_LEFT, w, 14, BONE)
+			y += 22
+		var room := r.end.y - 20.0 - y
+		if room > 80.0 and kind != "region":
+			_thumb_rect = Rect2(x, y, w, minf(room, w * 0.8))
+			draw_rect(_thumb_rect, Color(0.02, 0.02, 0.02, 0.85))
+			draw_rect(_thumb_rect, Color(0.4, 0.34, 0.25), false, 1.0)
+	_thumb_n = n
+
+
+var _thumb_n: Dictionary = {}
+
+
+## 정보 패널 작은 지도(가 본 곳). 지도 전체가 칸에 들어가게, 북이 위.
+func _draw_thumb() -> void:
+	_thumb.size = size
+	if mode != Mode.FULL or tab != "world" or _thumb_rect.size.x < 10.0 or not _thumb_n.has("map"):
+		return
+	var a: Dictionary = _arts.get(str(_thumb_n["map"]), {})
+	if a.is_empty():
+		return
+	_thumb_mat.set_shader_parameter(&"base_tex", a["base"])
+	var sm: Vector2 = a["size_m"]
+	var k := minf(_thumb_rect.size.x / sm.x, _thumb_rect.size.y / sm.y) * 0.94
+	var sz := sm * k
+	_thumb.draw_texture_rect(a["seen"], Rect2(_thumb_rect.get_center() - sz * 0.5, sz), false)
+
+
+func _links_of(n: Dictionary, by_id: Dictionary) -> PackedStringArray:
+	var out: PackedStringArray = []
+	var id := str(n["id"])
+	for ln: Dictionary in _wdata.get("links", []):
+		var other := ""
+		if str(ln["a"]) == id:
+			other = str(ln["b"])
+		elif str(ln["b"]) == id:
+			other = str(ln["a"])
+		if other == "" or not by_id.has(other):
+			continue
+		var o: Dictionary = by_id[other]
+		if bool(ln.get("hidden", false)) and not (_visited(n) and _visited(o)):
+			out.append("? 숨은 길")
+			continue
+		var how := str({"gate": "지역 문", "stairs": "계단", "road": "길", "tunnel": "굴"}.get(str(ln.get("kind", "")), "길"))
+		var lname := (" · " + str(ln["name"])) if ln.has("name") else ""
+		out.append("⇄ %s%s → %s" % [how, lname, str(o["name"]) if str(o.get("kind", "")) != "seal" else "???"])
+	# 아래 장으로(이 지역에 딸린 지하) · 위 장으로(이 던전이 딸린 지역)
+	for o: Dictionary in by_id.values():
+		if str(o.get("from", "")) == id:
+			out.append("▼ 지하 · " + str(o["name"]))
+		if str(o.get("parent", "")) == id and str(o.get("kind", "")) in ["camp", "entrance", "landmark", "dungeon"]:
+			out.append(("● " if str(o["kind"]) == "camp" else "· ") + str(o["name"]))
+	if n.has("from") and by_id.has(str(n["from"])):
+		out.append("▲ 위 · " + str((by_id[str(n["from"])] as Dictionary)["name"]))
+	if n.has("to") and by_id.has(str(n["to"])):
+		out.append("▼ 아래 · " + str((by_id[str(n["to"])] as Dictionary)["name"]))
+	if n.has("source"):
+		out.append("▲ 갈라진 곳 · " + str(n["source"]))
+	var up := _rift_from(n)
+	if up != "" and str(n.get("kind", "")) == "rift":
+		out.append("▲ 지금 입구 · " + up)
+	return out
+
+
+func _para(x: float, y: float, w: float, text: String, col: Color) -> float:
+	for ln: String in UiKit.wrap_words(text, FONT_R, 14, w):
+		draw_string(FONT_R, Vector2(x, y + 14), ln, HORIZONTAL_ALIGNMENT_LEFT, w, 14, col)
+		y += 21
+	return y
+
+
+## 지도 칸 아래 범례.
+func _draw_world_legend() -> void:
+	var y := _box.end.y + 22.0
+	var x := _box.position.x + 8.0
+	var items := [["camp", "거점"], ["entrance", "지하 입구"], ["dungeon", "던전"], ["landmark", "랜드마크"], ["rift", "작은 심연"], ["gate", "지역 문"]]
+	for it: Array in items:
+		var p := Vector2(x + 8, y - 5)
+		match str(it[0]):
+			"camp":
+				draw_colored_polygon(PackedVector2Array([p + Vector2(-5, 5), p + Vector2(0, -8), p + Vector2(5, 5)]), Color(1.0, 0.6, 0.25))
+			"entrance":
+				_diamond_line(p, 7.0, Color(0.78, 0.85, 1.0), 1.3)
+			"dungeon":
+				draw_arc(p + Vector2(0, 1), 5.0, PI, TAU, 10, Color(0.8, 0.85, 0.95), 1.6)
+				draw_line(p + Vector2(-5, 1), p + Vector2(-5, 6), Color(0.8, 0.85, 0.95), 1.6)
+				draw_line(p + Vector2(5, 1), p + Vector2(5, 6), Color(0.8, 0.85, 0.95), 1.6)
+			"landmark":
+				draw_colored_polygon(PackedVector2Array([p + Vector2(-4, 6), p + Vector2(0, -9), p + Vector2(4, 6)]), Color(0.75, 0.7, 0.62))
+			"rift":
+				draw_circle(p, 5.0, Color(0.6, 0.36, 0.53))
+			"gate":
+				draw_arc(p, 5.0, PI, TAU, 10, GOLD, 1.6)
+		x = _legend(x + 20, y, str(it[1]))
+	x = _legend(x + 6, y, "─ 가 본 길", Color(0.95, 0.8, 0.5))
+	x = _legend(x, y, "┄ 아직 안 간 길", Color(0.75, 0.68, 0.55))
+	_legend(x, y, "안개 = 가 보지 않은 곳", DIM)
+
+
+## 세계 지도 입력: 휠 확대, 끌기, 누르기 = 고르기.
+func _world_pick(at: Vector2) -> void:
+	var best := ""
+	var best_d := INF
+	for h: Array in _whit:
+		var c: Vector2 = h[0]
+		var rr: float = h[1]
+		var d := at.distance_to(c)
+		if bool(h[3]):
+			# 지역 모양: 타원 안이면 고름(아이콘이 우선)
+			var q := (at - c) / Vector2(rr * 1.45, rr)
+			if q.length() <= 1.0 and best == "":
+				best = str(h[2])
+				best_d = 1e6
+			continue
+		if d <= rr and d < best_d:
+			best = str(h[2])
+			best_d = d
+	_sel = best
+	_redraw()
+
+
+func _world_hover(at: Vector2) -> void:
+	var prev := _hover
+	_hover = ""
+	if not _box.has_point(at):
+		if prev != "":
+			_redraw()
+		return
+	for h: Array in _whit:
+		if not bool(h[3]) and at.distance_to(h[0]) <= float(h[1]):
+			_hover = str(h[2])
+			break
+	if _hover == "":
+		for h: Array in _whit:
+			if bool(h[3]):
+				var q := (at - (h[0] as Vector2)) / Vector2(float(h[1]) * 1.45, float(h[1]))
+				if q.length() <= 1.0:
+					_hover = str(h[2])
+					break
+	if prev != _hover:
+		_redraw()
 
 
 func _rift_from(n: Dictionary) -> String:
