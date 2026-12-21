@@ -387,6 +387,8 @@ func _draw_area() -> void:
 				_label(sp2 + Vector2(0, -16), ("▼ " if down else "▲ ") + txt, 15, Color(0.82, 0.88, 1.0), placed, false)
 			"rest":
 				draw_circle(sp2, 5.0, Color(0.5, 1.0, 0.6))
+	# 적 점(g1.3.132 QA): 작은 지도와 같은 규칙(가까운 적만)
+	Minimap.draw_enemy_dots(self, world, _to_screen, Vector2.ZERO, 0.0, 1.4)
 	# 돌아가는 문(귀환)
 	if not world.portal.is_empty() and m.id == world.data.str_of("world.start_map"):
 		var pp := _to_screen(world.portal["at"])

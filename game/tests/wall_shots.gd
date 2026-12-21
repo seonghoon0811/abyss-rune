@@ -10,6 +10,7 @@ var _out := "/tmp/ws"
 var _map := "field_01"
 var _ats: Array[Vector2] = []
 var _looks := PackedStringArray()   ## --looks=coffin,pillar → 그 막힘 앞에서 하나씩
+var _plain := false   ## --plain: 빨강 판 없이 HUD·적 그대로 한 장씩(작은 지도·출구 표시 확인용)
 var _main: Node
 var _world: World
 
@@ -20,6 +21,8 @@ func _initialize() -> void:
 			_out = arg.substr(6)
 		elif arg.begins_with("--map="):
 			_map = arg.substr(6)
+		elif arg == "--plain":
+			_plain = true
 		elif arg.begins_with("--looks="):
 			_looks = arg.substr(8).split(",")
 		elif arg.begins_with("--at="):
@@ -31,18 +34,20 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	World.spawn_default = false
+	World.spawn_default = _plain
 	_main = (load(MAIN_SCENE) as PackedScene).instantiate()
 	_main.set("auto_graphics", false)
 	root.add_child(_main)
 	while not bool(_main.get("playing")):
 		await process_frame
 	_world = _main.get("world")
-	_world.spawn_enabled = false
-	_world.enemies.clear()
+	if not _plain:
+		_world.spawn_enabled = false
+		_world.enemies.clear()
 	if _world.map.id != _map:
 		_world.load_map(_map)
-		_world.enemies.clear()
+		if not _plain:
+			_world.enemies.clear()
 	await _frames(30)
 	for lk in _looks:
 		for b in _world.map.blocks:
@@ -55,6 +60,10 @@ func _run() -> void:
 		if p == Vector2.INF:
 			p = _ats[i]
 		_world.player.place(p)
+		if _plain:
+			await _frames(40)
+			await _shot("%s_%d_%d_plain" % [_map, roundi(_ats[i].x), roundi(_ats[i].y)])
+			continue
 		_world.enemies.clear()
 		await _frames(40)
 		hud.visible = false

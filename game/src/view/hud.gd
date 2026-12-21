@@ -364,10 +364,12 @@ func on_events(list: Array[Dictionary]) -> void:
 					parts.append("Lv " + lv)
 				if not parts.is_empty():
 					_about.text = "  ·  ".join(parts)
-					_about_t = 3.5
+					_about_t = 2.6   # g1.3.132: 이름 띠(2.6초)와 함께 사라지게 — 3.5초면 이름이 사라진 뒤 이 줄만 남았다
 			&"level_up":
 				show_banner("레벨 %d" % int(e["level"]), 3)
 			&"zone_entered":
+				if _about_t < 2.0:
+					_about_t = 0.0   # 지도 들어갈 때의 깊이·레벨 줄이 나중 다른 구역 이름 밑에 남지 않게(들어간 바로 그 순간의 첫 구역은 그대로)
 				# 싸우는 중이면 가운데 띠는 띄우지 않는다(화면 위쪽 적 이름·피해 숫자와 겹침) — 지도 아래 이름만 바뀜.
 				# g1.3.26: 이름표가 뜨는 적(정예·네임드·보스)이 화면 안에 있어도 생략(머리 위 이름과 겹침)
 				if not target.engaged() and not _named_on_screen():
