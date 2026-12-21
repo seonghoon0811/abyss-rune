@@ -75,8 +75,12 @@ func _run() -> void:
 		await _boss_fight(ahead)
 		quit()
 		return
-	# 앞 2.2~4m에 감염자 셋(맞는 반응·튐까지 보이게)
 	var side := Vector2(ahead.y, -ahead.x)
+	if _act == "hurt":
+		await _hurt_film(ahead, side)
+		quit()
+		return
+	# 앞 2.2~4m에 감염자 셋(맞는 반응·튐까지 보이게)
 	for k in 3:
 		var p := _world.player.pos + ahead * (2.2 + 0.9 * float(k)) + side * (float(k) - 1.0) * 1.4
 		if _world.nav.walkable(p):
@@ -113,6 +117,25 @@ func _run() -> void:
 			_cmd.cursor = _world.player.pos + Vector2.from_angle(a) * 3.0
 		await _shot()
 	quit()
+
+
+## 맞은 반응(g1.3.142): 뛰어드는 몹(lunger·beast)과 감염자가 서 있는 주인공을 친다 — 몸 꺾임·붉은 번쩍·뛰어들기가 순간이동 아닌지.
+func _hurt_film(ahead: Vector2, side: Vector2) -> void:
+	_world.player.hp_max = 150.0
+	_world.player.hp = 150.0
+	var kinds := ["lunger", "beast", "husk"]
+	for k in 3:
+		var p := _world.player.pos + ahead * 4.5 + side * (float(k) - 1.0) * 2.0
+		if _world.nav.walkable(p):
+			var e := _world.add_enemy(kinds[k], p)
+			e.hp_max = 9000.0
+			e.hp = 9000.0
+			e.wake()
+	await _frames(2)
+	_cmd.cursor = _world.player.pos + ahead * 3.0
+	for i in int(_seconds * 30.0):
+		_world.player.hp = maxf(_world.player.hp, 60.0)
+		await _shot()
 
 
 ## 보스 한 마리(그 종류 + 보스 등급)와 싸움: 주인공은 서서 가끔 피하고 벤다 — 보스 패턴이 어떻게 이어지는지 본다.

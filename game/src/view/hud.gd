@@ -39,6 +39,8 @@ var _world: World
 var _down := ColorRect.new()
 var _down_label := Label.new()
 var _low := TextureRect.new()
+var _hurt := TextureRect.new()   ## 맞은 순간 가장자리 붉은 번쩍(g1.3.142)
+var _hurt_a := 0.0
 var _taint_vig := TextureRect.new()   ## 작은 심연 잠식 가장자리 자줏빛(g1.3.76)
 var _taint_pulse := 0.0
 var _fps_time: float = 0.0
@@ -238,6 +240,24 @@ func setup(version: String, _stage: String, world: World) -> void:
 	gt.width = 256
 	gt.height = 256
 	_low.texture = gt
+	var hg := Gradient.new()
+	hg.set_color(0, Color(0.85, 0.08, 0.04, 0.0))
+	hg.set_color(1, Color(0.85, 0.08, 0.04, 0.9))
+	hg.add_point(0.62, Color(0.85, 0.08, 0.04, 0.0))
+	var hgt := GradientTexture2D.new()
+	hgt.gradient = hg
+	hgt.fill = GradientTexture2D.FILL_RADIAL
+	hgt.fill_from = Vector2(0.5, 0.5)
+	hgt.fill_to = Vector2(1.05, 1.05)
+	hgt.width = 256
+	hgt.height = 256
+	_hurt.texture = hgt
+	_hurt.stretch_mode = TextureRect.STRETCH_SCALE
+	_hurt.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_hurt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hurt.modulate.a = 0.0
+	add_child(_hurt)
+	move_child(_hurt, 0)
 	_low.stretch_mode = TextureRect.STRETCH_SCALE
 	_low.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_low.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -383,6 +403,10 @@ func on_events(list: Array[Dictionary]) -> void:
 				_say("뒤틀린 룬의 잠식 · 빛 밖에서는 체력이 깎인다")
 			&"taint_hurt":
 				_taint_pulse = 1.0
+			&"player_hurt":
+				# 체력 대비 피해만큼(최대 체력 6% → 반, 17% 이상 → 가득) 가장자리가 붉게 번쩍
+				var hk := clampf(float(e["dmg"]) / maxf(_world.player.hp_max, 1.0) * 6.0, 0.0, 1.0)
+				_hurt_a = maxf(_hurt_a, 0.35 + 0.55 * hk)
 			&"hold_locked":
 				_say("약탈단이 지키는 등불 · 이 거점을 되찾으면 밝힐 수 있다 · 남은 무리 %d" % int(e["left"]))
 			&"hold_freed":
@@ -533,6 +557,8 @@ func _tick_vitals(delta: float) -> void:
 	if pl.hurt_flash < 0.25:
 		want = maxf(want, 0.55 * (1.0 - pl.hurt_flash / 0.25))
 	_low.modulate.a = move_toward(_low.modulate.a, want, delta * 4.0)
+	_hurt_a = maxf(_hurt_a - delta * 2.6, 0.0)
+	_hurt.modulate.a = _hurt_a
 
 
 func add_script_time(us: int) -> void:
