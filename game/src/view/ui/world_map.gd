@@ -66,6 +66,14 @@ func setup(w: World, mm: Minimap) -> void:
 			_wdata = parsed
 
 
+## 지도 id → 세계 지도에 적힌 권장 레벨("1~6"), 없으면 빈칸(화면 위 지도 이름 밑 한 줄에 씀).
+func level_of(map_id: String) -> String:
+	for n: Dictionary in _wdata.get("nodes", []):
+		if str(n.get("map", "")) == map_id and n.has("lv") and str(n.get("kind", "")) != "camp":
+			return str(n["lv"])
+	return ""
+
+
 func is_full() -> bool:
 	return mode == Mode.FULL
 

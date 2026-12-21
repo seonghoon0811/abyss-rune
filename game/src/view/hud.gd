@@ -115,7 +115,7 @@ func setup(version: String, _stage: String, world: World) -> void:
 	_about.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_about.add_theme_font_override("font", UiKit.serif())
-	_about.add_theme_font_size_override("font_size", 19)
+	_about.add_theme_font_size_override("font_size", 17)
 	_about.add_theme_color_override("font_color", Color(0.82, 0.78, 0.7))
 	_about.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 	_about.add_theme_constant_override("outline_size", 5)
@@ -290,11 +290,18 @@ func on_events(list: Array[Dictionary]) -> void:
 				minimap.rebuild()
 				show_banner(str(e["name"]))
 				_set_zone(str(e["name"]))
+				# g1.3.117 성훈 님 12-21 「이렇게 길게 표기되어 있는데 너무 별로」: 들어갈 때는 참고작처럼 이름(띠) + 짧은 한 줄
+				# (깊이 · 권장 레벨)만. 어떤 곳인지 긴 설명은 세계 지도(M) 정보 패널로 옮김.
 				var depth := str(e.get("depth", ""))
-				var about := str(e.get("about", ""))
-				if about != "":
-					_about.text = ("%s · %s" % [depth, about]) if depth != "" else about
-					_about_t = 5.0
+				var lv := world_map.level_of(str(e.get("id", _world.map.id if _world != null else "")))
+				var parts: PackedStringArray = []
+				if depth != "":
+					parts.append(depth)
+				if lv != "":
+					parts.append("Lv " + lv)
+				if not parts.is_empty():
+					_about.text = "  ·  ".join(parts)
+					_about_t = 3.5
 			&"level_up":
 				show_banner("레벨 %d" % int(e["level"]), 3)
 			&"zone_entered":
