@@ -82,6 +82,8 @@ var portal: Dictionary = {}          ## {map, pos, name, at(야영지 문 자리
 var _stash: Dictionary = {}          ## 지도 id → 떠날 때의 적·무리 상태
 var _recall_hp: float = 0.0
 var visited: Dictionary = {}         ## 가 본 지도 id → true(세계 지도가 밝힘)
+## 탐험 상호작용(g1.3.126): 곳마다 다른 그릇·주검 뒤지기·룬 비석 탁본·룬 제단·부술 잔해·사슬 우리(Interacts)
+var inter := Interacts.new()
 
 
 func _init(game_data: GameData, seed_value: int, map_id: String = "") -> void:
@@ -129,8 +131,10 @@ func step(cmd: PlayerCmd) -> void:
 	player.save_prev()
 	for e in enemies:
 		e.save_prev()
+	cmd = inter.pre_tick(self, cmd)
 	_tick_recall(cmd)
 	player.tick(cmd if recall_t < 0.0 else PlayerCmd.new(), dt, self)
+	inter.post_tick(self)
 	if player.strike >= 0:
 		_resolve_player_strike()
 	if player.skill_strike >= 0:
@@ -283,6 +287,7 @@ func load_map(map_id: String, arrive := Vector2.INF) -> void:
 	_stash.erase(map.id)
 	_exit_cool = 1.0
 	zone_id = ""
+	inter.load_map(self)
 	events.push(&"map_loaded", {"id": map.id, "name": map.name, "depth": map.depth, "about": map.about})
 	_check_zone()
 
@@ -588,6 +593,7 @@ func _resolve_player_strike() -> void:
 		if died:
 			killed += 1
 			_on_kill(e, dir)
+	inter.strike(self, "cone", player.pos, player.swing_dir, Vector2.ZERO, Vector2.ZERO, rng_m + player.radius, half, 1)
 	if hit_n > 0:
 		player.add_ember(1)
 		var cb := data.section("combo")
@@ -958,6 +964,11 @@ func strike_area(p: Dictionary, origin: Vector2, dir: Vector2, src: String, key:
 			_on_kill(e, hdir)
 		if is_crit and src != "auto":
 			_crit_chain(e)
+	if src != "auto":
+		if shape == "cone":
+			inter.strike(self, "cone", origin, dir, a, b, reach, half, 2)
+		else:
+			inter.strike(self, "seg", origin, dir, a, b, reach, half, 2)
 	return {"a": a, "b": b, "r": reach, "center": center, "hits": hit_n, "kills": killed}
 
 

@@ -176,6 +176,9 @@ func _process(delta: float) -> void:
 		view.hovered_id = view.pick_enemy(get_viewport().get_mouse_position())   # 큰 지도는 겹쳐 보기라 펴 둔 채로도 싸운다
 		cmd.target_id = view.hovered_id
 		hud.target.hover_id = view.hovered_id
+		# 탐험 상호작용(g1.3.126): 커서 아래 적이 없을 때만 그릇·비석·잔해를 집는다(좌클릭 = 다가가 손 쓰기·부수기)
+		view.hovered_use = view.pick_interact(get_viewport().get_mouse_position()) if view.hovered_id < 0 else -1
+		cmd.use_id = view.hovered_use
 		_flash_presses(cmd)
 	var steps := clock.advance(delta)
 	for i in steps:

@@ -326,7 +326,10 @@ RUINS = {"ruin_wall_tall": 3800, "ruin_wall_half": 3200, "ruin_wall_mid": 1800, 
          "twist_spike": 900, "twist_spike_b": 1400, "rift_crack": 3600, "vault_door": 3200, "ore_vein": 1400,
          # 잿불 야영지 2판(camp_kit2.py, g1.3.77): 고대 룬 고리 바닥·담 변형·모서리 망루·행상인 천막·순례자 제단·살림 — g1.3.89 담·망루·문은 쌓은 돌 성벽(삼각형 늘림)
          "camp_ring": 40000, "fort_wall_b": 2950, "fort_tower": 9900, "merchant_tent": 3400, "pilgrim_shrine": 1250,
-         "ore_pile": 720, "laundry_line": 260, "garden_rows": 1250}
+         "ore_pile": 720, "laundry_line": 260, "garden_rows": 1250,
+         # R1 잿빛 폐허 성읍·농가 가장자리(town_kit.py, g1.3.129 — 시안 a01·a07, 월드 설계 v2 8장)
+         "town_house_a": 11000, "town_house_b": 7300, "town_corner": 2700, "town_arch": 1600, "town_lamp": 450,
+         "town_lamp_b": 560, "town_well": 1650, "town_fence": 460, "field_dead": 4600, "hay_rot": 520, "ash_brazier": 600}
 
 # 바닥·벽 질감(1k): 게임 안 이름 → (저장소, 폴더)
 TEXTURES = {

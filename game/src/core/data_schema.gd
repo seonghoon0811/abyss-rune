@@ -141,6 +141,16 @@ const BALANCE: Dictionary = {
 		"floor_frac": "num:0..1",
 		"lamp_r": "num:0..100",
 	},
+	"interact": {            # 탐험 상호작용(g1.3.126, Interacts)
+		"reach": "num:0.3..5",
+		"key_r": "num:0.5..20",
+		"guard_r": "num:0..60",
+		"time": "dict:num",
+		"block_r": "dict:num",
+		"break_hits": "dict:num",
+		"reward": "dict:dict",
+		"altar": {"time": "num:0..600", "dmg": "num:0..5", "per_stele": "num:0..5", "max": "num:0..5"},
+	},
 	"camera": {
 		"pitch": "num:10..89",
 		"yaw": "num:-180..180",

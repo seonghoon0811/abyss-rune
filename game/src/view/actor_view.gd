@@ -255,6 +255,11 @@ func _drive_player(pl: Player) -> void:
 		Player.Act.DOWN:
 			if new_act:
 				model.restart("death_a", 0.12, 1.0)
+		_ when pl.use_anim != "":
+			# 탐험 상호작용 손 쓰기(g1.3.126): 그릇·주검 = 몸을 숙여 뒤짐, 비석·제단 = 손을 댐
+			if model.current != pl.use_anim:
+				model.restart(pl.use_anim, 0.15, 1.0)
+			model.set_speed(0.0)
 		_:
 			# g1.3.60: 구르기 뒤 빛나는 띠 한 장(dash_streak)은 '붙인 그림'이라 뺌 — 흙먼지 줄은 SkillFx._tick_steps
 			var rec := false
