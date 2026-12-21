@@ -103,6 +103,14 @@ const BALANCE: Dictionary = {
 		"burst": {"name": "str", "chance": "num:0..1", "delay": "num:0..2", "radius": "num:0.3..10", "mul": "num:>=0",
 			"knock": "num:>=0", "desc": "str"},
 	},
+	"boss": {                # 보스·네임드 기술 패턴(g1.3.110) — moves 안은 test_boss.gd가 확인
+		"boss_cfg": {"phase2_at": "num:0..1", "gap": "vec2", "stagger": "num:0..2", "groggy": "num:0..10"},
+		"named_cfg": {"phase2_at": "num:0..1", "gap": "vec2", "stagger": "num:0..2", "groggy": "num:0..10"},
+		"kits": "dict:list:str",
+		"named_kit": "list:str",
+		"tempo_by_kind": "dict:num:0.3..3",
+		"moves": "dict:dict",
+	},
 	"enemies": "dict:dict",
 	"recall": {
 		"time": "num:0..20",
