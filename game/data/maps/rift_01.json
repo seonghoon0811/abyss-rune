@@ -10,8 +10,8 @@
   "jitter": 2.5,
   "gap": 3.0,
   "main_rooms": [
-   5,
-   6
+   6,
+   7
   ],
   "branches": [
    2,
@@ -22,8 +22,8 @@
    2
   ],
   "room_r": [
-   10.0,
-   13.5
+   9.5,
+   12.5
   ],
   "hall_r": 15.0,
   "boss_r": 17.5,
@@ -32,8 +32,8 @@
    9.0
   ],
   "corridor_w": [
-   5.0,
-   7.0
+   4.5,
+   6.0
   ],
   "rewards": [
    "elite_chest",
@@ -78,6 +78,8 @@
    "to": "dungeon_01",
    "name": "위 지하로"
   },
+  "layout": "figure8",
+  "ring_r": 27.0,
   "dark": {
    "light_r": 7.0
   },
