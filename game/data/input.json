@@ -42,7 +42,9 @@
       "mouse:wheel_down"
     ],
     "map": [
-      "key:Tab",
+      "key:Tab"
+    ],
+    "big_map": [
       "key:M"
     ],
     "char_panel": [

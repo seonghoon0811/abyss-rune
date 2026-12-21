@@ -61,6 +61,20 @@ func is_seen(at: Vector2) -> bool:
 	return _is_seen(at)
 
 
+## 가 본 곳의 점들(지도 좌표, step m 간격으로 성기게) — 전체 지도를 열 때 배율 맞추기용.
+func seen_points(step: float) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	if _seen == null:
+		return out
+	var st := maxi(int(step * RES), 1)
+	var r := _seen.get_used_rect()
+	for y in range(r.position.y, r.end.y, st):
+		for x in range(r.position.x, r.end.x, st):
+			if _seen.get_pixel(x, y).a > 0.5 and _base.get_pixel(x, y).r > 0.5:
+				out.append(_origin + Vector2(x, y) / RES)
+	return out
+
+
 ## 가 본 곳을 감싸는 지도 좌표 상자(아직 아무 데도 안 봤으면 크기 0).
 func seen_rect() -> Rect2:
 	if _seen == null:
@@ -317,11 +331,34 @@ func _draw_overlay() -> void:
 					Color(0, 0, 0, 0.6))
 				o.draw_colored_polygon(PackedVector2Array([sp + Vector2(0, -r), sp + Vector2(r, 0), sp + Vector2(0, r), sp + Vector2(-r, 0)]),
 					Color(0.8, 0.85, 0.95))
+				_small_label(sp + Vector2(0, -9), str(mk.get("name", "")), Color(0.8, 0.86, 1.0))
 			"rest":
 				o.draw_circle(sp, 4.5, Color(0, 0, 0, 0.6))
 				o.draw_circle(sp, 3.2, Color(0.5, 1.0, 0.6))
 			_:
 				pass   # 보상 자리는 지도에 미리 찍지 않는다(g1.3.46, 샛길 찾는 맛)
+	# 거점 이름(g1.3.103, 성훈 님 12-21 「시작 지점 ~야영지 표기」): 시작 지도 첫 구역(잿불 야영지)
+	if world.map.kind == "field" and not world.map.zones.is_empty():
+		var z: Dictionary = world.map.zones[0]
+		var zc := Vector2.ZERO
+		var zn := 0
+		for aid: String in z.get("areas", []):
+			for a in world.map.areas:
+				if a.id == aid:
+					zc += a.bbox.get_center()
+					zn += 1
+		if zn > 0:
+			var sz := _to_screen(zc / zn, p, scale_px)
+			if sz.distance_to(c) < lim - 12.0:
+				o.draw_circle(sz, 4.0, Color(0, 0, 0, 0.6))
+				o.draw_colored_polygon(PackedVector2Array([sz + Vector2(-3, 3), sz + Vector2(0, -4), sz + Vector2(3, 3)]), Color(1.0, 0.7, 0.3))
+				_small_label(sz + Vector2(0, -8), str(z.get("name", "")), Color(1.0, 0.86, 0.55))
+	# 돌아가는 문(귀환)
+	if not world.portal.is_empty() and world.map.id == world.data.str_of("world.start_map"):
+		var spp := _to_screen(world.portal["at"], p, scale_px)
+		if spp.distance_to(c) < lim:
+			o.draw_arc(spp, 5.0, 0.0, TAU, 18, Color(1.0, 0.8, 0.45), 2.0)
+			o.draw_circle(spp, 2.4, Color(1.0, 0.92, 0.7))
 	# 나: 앞이 뾰족한 화살촉(검은 테 + 뼈빛) + 앞쪽 옅은 빛 부채(바라보는 쪽이 한눈에)
 	var f := world.player.facing + rot
 	var fd := Vector2(cos(f), sin(f))
@@ -342,6 +379,20 @@ func _draw_overlay() -> void:
 	# 쇠 고리(안쪽 그늘 포함) + 큰 지도 키
 	o.draw_texture_rect(UiKit.RING, Rect2(Vector2.ZERO, SIZE), false)
 	UiKit.draw_keycap(o, c + Vector2(-RADIUS * 0.74, RADIUS * 0.74), "Tab", 10)
+
+
+## 작은 지도 위 작은 이름(원 밖으로 나가면 안 그림).
+func _small_label(at: Vector2, text: String, col: Color) -> void:
+	if text == "":
+		return
+	var f := UiKit.SANS_R
+	var tw := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+	var c := SIZE * 0.5
+	if at.distance_to(c) + tw * 0.5 > RADIUS - 8.0:
+		return
+	var base := at + Vector2(-tw * 0.5, 0)
+	_overlay.draw_string_outline(f, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, 3, Color(0, 0, 0, 0.9))
+	_overlay.draw_string(f, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, col)
 
 
 ## 지도 좌표 → 미니맵 화면 좌표(플레이어가 가운데, 카메라만큼 돌림).

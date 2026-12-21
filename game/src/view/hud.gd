@@ -249,7 +249,7 @@ func setup(version: String, _stage: String, world: World) -> void:
 	world_map = WorldMap.new()
 	add_child(world_map)
 	world_map.setup(world, minimap)
-	minimap.clicked.connect(world_map.toggle)
+	minimap.clicked.connect(world_map.toggle_full)
 	window = InfoWindow.new()
 	add_child(window)
 	window.setup(world, bar)
@@ -268,7 +268,7 @@ func _on_dock(kind: String) -> void:
 		"char", "bag", "skills":
 			window.open(kind)
 		"map":
-			world_map.toggle()
+			world_map.toggle_full()
 		"menu":
 			menu_requested.emit()
 

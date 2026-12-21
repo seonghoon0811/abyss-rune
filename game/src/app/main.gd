@@ -204,16 +204,23 @@ func _input(event: InputEvent) -> void:
 	# 메뉴·큰 지도 키는 화면 위 조각(미니맵·메뉴)이 먼저 먹기 전에 받는다
 	if hud == null or not playing or event.is_echo():
 		return
+	# 큰 지도가 펴져 있으면 마우스(끌기·휠)는 지도가 먼저 받는다(g1.3.103)
+	if not paused and hud.world_map.handle_input(event):
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed(&"pause"):
 		if hud.window.visible and not paused:
 			hud.window.close()
 		elif hud.world_map.visible and not paused:
-			hud.world_map.toggle()
+			hud.world_map.close()
 		else:
 			_set_paused(not paused)
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(&"map") and not paused:
 		hud.world_map.toggle()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed(&"big_map") and not paused:
+		hud.world_map.toggle_full()
 		get_viewport().set_input_as_handled()
 	elif not paused:
 		for pair: Array in [[&"char_panel", "char"], [&"bag", "bag"], [&"skill_panel", "skills"]]:
