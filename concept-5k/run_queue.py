@@ -60,14 +60,14 @@ def get(path, raw=False):
 items = [json.loads(l) for l in open(a.catalog, encoding="utf-8")]
 if a.only: items = [i for i in items if i["cat"] == a.only]
 if a.skip: items = [i for i in items if i["cat"] not in set(x.strip() for x in a.skip.split(","))]
+if a.shuffle:
+    random.Random(7).shuffle(items)
 if a.bench:
     from collections import defaultdict
     per = defaultdict(list)
     for i in items:
         if len(per[i["cat"]]) < a.bench_n: per[i["cat"]].append(i)
     items = [x for v in per.values() for x in v]
-if a.shuffle:
-    random.Random(7).shuffle(items)
 if a.limit: items = items[:a.limit]
 os.makedirs(a.outdir, exist_ok=True)
 log = open(os.path.join(a.outdir, "log.jsonl"), "a", encoding="utf-8")
