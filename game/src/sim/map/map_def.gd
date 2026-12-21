@@ -68,7 +68,7 @@ static func parse(d: Dictionary) -> MapDef:
 		var pr_r := float(pr.get("r", 0.0))
 		if pr_r > 0.0:
 			var at := MapShape._vec(pr["at"], "%s.props.at" % w, m.errors)
-			m.blocks.append(MapShape.make_circle(at, pr_r, "prop", float(pr.get("h", 1.0))))
+			m.blocks.append(prop_block(pr, at, pr_r))
 
 	for mk: Dictionary in d.get("markers", []):
 		m.markers.append(mk)
@@ -99,6 +99,56 @@ static func parse(d: Dictionary) -> MapDef:
 		for s in m.areas:
 			m.bounds = m.bounds.merge(s.bbox)
 	return m
+
+
+## 소품 막힘(g1.3.100): 발자국 표(data/footprints.json, tests/footprints.gd가 굽는다)에 있는 모델은 모델 바닥 모양을
+## 화면과 같이 돌린 네모로 막는다. 전에는 모델 원점에 반지름 r 원 하나였다 → 수레(길이 4.7m, 원점이 한쪽 끝)는
+## 원이 옆 빈 땅까지 막고 정작 수레 반쪽은 뚫려 있었다(성훈 님 12-21 「마차와 건물 사이 공간이 있는데 막힘」).
+## 둥근 소품(가로세로 비 1.35 미만)은 원으로 두되 모델보다 크게 막지 않는다. 낮은 것(0.6m 밑: 누운 재 껍질 등)은 r 그대로.
+const FOOT_SKIP := ["mine_support"]   ## 기둥 둘 + 들보(문틀): 네모로 막으면 문이 닫힌다 → r 원(가운데 안 막음)대로
+const FOOT_PAD := 0.08                ## 모델 윤곽은 바닥에서 안으로 굽는다 → 상자보다 조금 안쪽까지만 막는다
+static var _feet: Dictionary = {}
+
+
+static func footprints() -> Dictionary:
+	if _feet.is_empty():
+		var f := FileAccess.open("res://data/footprints.json", FileAccess.READ)
+		_feet = {"_": true}
+		if f != null:
+			var parsed: Variant = JSON.parse_string(f.get_as_text())
+			if parsed is Dictionary:
+				_feet = parsed
+				_feet["_"] = true
+	return _feet
+
+
+static func prop_block(pr: Dictionary, at: Vector2, pr_r: float) -> MapShape:
+	var h := float(pr.get("h", 1.0))
+	var model := str(pr.get("m", ""))
+	var fp: Dictionary = footprints().get(model, {})
+	if fp.is_empty() or model in FOOT_SKIP or float(fp.get("y", 0.0)) < 0.6:
+		return MapShape.make_circle(at, pr_r, "prop", h)
+	var wid := float(pr.get("w", -1.0))
+	var k := wid / float(fp["base"]) if wid > 0.0 else 1.0
+	var xr: Array = fp["x"]
+	var zr: Array = fp["z"]
+	var x0 := float(xr[0]) * k + FOOT_PAD
+	var x1 := float(xr[1]) * k - FOOT_PAD
+	var z0 := float(zr[0]) * k + FOOT_PAD
+	var z1 := float(zr[1]) * k - FOOT_PAD
+	var sx := maxf(x1 - x0, 0.3)
+	var sz := maxf(z1 - z0, 0.3)
+	var yaw := deg_to_rad(float(pr.get("yaw", 45.0)))
+	var ca := cos(yaw)
+	var sa := sin(yaw)
+	var mid := Vector2((x0 + x1) * 0.5, (z0 + z1) * 0.5)
+	var c := at + Vector2(mid.x * ca + mid.y * sa, -mid.x * sa + mid.y * ca)
+	if maxf(sx, sz) / minf(sx, sz) < 1.35:
+		return MapShape.make_circle(c, minf(pr_r, (sx + sz) * 0.25 + 0.05), "prop", h)
+	var pts := PackedVector2Array()
+	for q: Vector2 in [Vector2(x0, z0), Vector2(x1, z0), Vector2(x1, z1), Vector2(x0, z1)]:
+		pts.append(at + Vector2(q.x * ca + q.y * sa, -q.x * sa + q.y * ca))
+	return MapShape.make_poly(pts, "prop", h)
 
 
 static func _landmark_block(lm: Dictionary, errors: PackedStringArray, w: String) -> MapShape:

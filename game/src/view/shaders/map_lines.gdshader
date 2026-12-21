@@ -60,6 +60,14 @@ void fragment() {
 	a = max(a, shade * shade_a);
 	col = mix(col, block_col.rgb, bl);
 	a = max(a, bl * 0.8);
+	// g1.3.100 벽은 실선으로(성훈 님 12-21 「미니맵엔 갈 수 있는 길처럼 보이는데 못 가」): 얇은 돌담·목책이 둘레 윤곽선
+	// 두 줄 + 빈 속으로 그려져 '좁은 길'처럼 읽혔다. 막힌 곳 가장자리 2칸 안은 선 색으로 꽉 채운다 → 얇은 벽은 굵은 한 줄,
+	// 큰 건물은 굵은 테 + 어두운 속(건물 칸).
+	float b_blur = (texture(base_tex, UV + vec2(px.x, 0)).b + texture(base_tex, UV - vec2(px.x, 0)).b
+		+ texture(base_tex, UV + vec2(0, px.y)).b + texture(base_tex, UV - vec2(0, px.y)).b) * 0.25;
+	float wall_rim = smoothstep(0.3, 0.6, s.b) * (1.0 - smoothstep(0.7, 1.0, b_blur));
+	col = mix(col, line_col.rgb * 0.92, wall_rim * line_a);
+	a = max(a, wall_rim * line_a);
 	col = mix(col, line_col.rgb, line * line_a);
 	a = max(a, line * line_a);
 	COLOR = vec4(col, a * seen * COLOR.a);

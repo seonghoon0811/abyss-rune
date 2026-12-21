@@ -127,16 +127,52 @@ func prebuild(m: MapDef) -> void:
 		var sp := s.spans(origin, cell, 0.5, wpx, hpx)   # 화소 가운데가 모양 안인 줄 구간
 		for k in range(0, sp.size(), 3):
 			base.fill_rect(Rect2i(sp[k + 1], sp[k], sp[k + 2] - sp[k + 1] + 1, 1), col)
+	var small: Array[MapShape] = []
 	for b in m.blocks:
 		# 작은 소품·표식(통·상자·바위 하나)은 지도에 찍지 않는다 — 점박이 지도가 된다(디아블로4: 벽·건물만 선)
 		if (b.look == "prop" or b.look == "marker") and b.bbox.get_area() < SMALL_BLOCK_M2:
+			small.append(b)
 			continue
 		var bp := b.spans(origin, cell, 0.5, wpx, hpx)
 		for k in range(0, bp.size(), 3):
 			for x in range(bp[k + 1], bp[k + 2] + 1):
 				if base.get_pixel(x, bp[k]).r > 0.5:
 					base.set_pixel(x, bp[k], Color(0.0, 0.0, 1.0, 1.0))
+	_carve_unreachable(m, base, origin, small)
 	_bases[m.id] = [base, origin, ImageTexture.create_from_image(base)]
+
+
+## g1.3.100: 지도에는 '실제로 갈 수 있는 곳'만 길로 그린다(성훈 님 12-21 「미니맵엔 갈 수 있는 길처럼 보이는데 못 가」).
+## 모양(areas)은 길인데 걷기 격자에선 못 가는 칸 — 소품·벽 사이에 갇힌 빈 땅(섬), 몸이 안 들어가는 좁은 틈, 막힌 샛길 끝 —
+## 을 지도에서 지운다. 걷기 격자는 벽에서 몸 반지름만큼 깎여 있으므로 둘레 0.5m 안에 걷는 칸이 있으면 갈 수 있는 곳으로 본다.
+## 작은 소품 막힘(지도에 안 그리는 것) 자리는 그대로 둔다(점박이 지도 방지).
+const REACH_PROBE: Array[Vector2] = [Vector2.ZERO, Vector2(0.5, 0), Vector2(-0.5, 0), Vector2(0, 0.5), Vector2(0, -0.5),
+	Vector2(0.36, 0.36), Vector2(-0.36, 0.36), Vector2(0.36, -0.36), Vector2(-0.36, -0.36)]
+
+
+func _carve_unreachable(m: MapDef, base: Image, origin: Vector2, small: Array[MapShape]) -> void:
+	if world == null:
+		return
+	var nav := NavGrid.for_map(m, world.data.num("world.nav_cell"), world.data.num("world.clearance"))
+	var cell := 1.0 / RES
+	for y in base.get_height():
+		for x in base.get_width():
+			var c := base.get_pixel(x, y)
+			if c.r < 0.5:
+				continue
+			var p := origin + (Vector2(x, y) + Vector2(0.5, 0.5)) * cell
+			var ok := false
+			for o in REACH_PROBE:
+				if nav.walkable(p + o):
+					ok = true
+					break
+			if not ok:
+				for b in small:
+					if b.bbox.grow(0.6).has_point(p):
+						ok = true
+						break
+			if not ok:
+				base.set_pixel(x, y, Color(0.0, 0.0, 0.0, 1.0))
 
 
 ## 지도가 바뀌면 그 지도 그림으로 바꾼다.

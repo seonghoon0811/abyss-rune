@@ -84,6 +84,16 @@ static func make_rect(mn: Vector2, mx: Vector2, look_name: String, h: float) -> 
 	return s
 
 
+static func make_poly(points: PackedVector2Array, look_name: String, h: float) -> MapShape:
+	var s := MapShape.new()
+	s.kind = Kind.POLY
+	s.pts = points
+	s.look = look_name
+	s.height = h
+	s.bbox = _bbox_of(points)
+	return s
+
+
 func contains(p: Vector2) -> bool:
 	if not bbox.has_point(p):
 		return false

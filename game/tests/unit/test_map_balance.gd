@@ -9,7 +9,7 @@ extends TestCase
 
 const OPEN_RADIUS_MAX := 20.0
 const POI_GAP_MAX := 16.0
-const RETURN_WALK_MAX := 80.0   ## 어디서 죽어도 가장 가까운 귀환 지점(시작점·등불)에서 걸어서 약 12초 안(6.4m/s)
+const RETURN_WALK_MAX := 82.0   ## 어디서 죽어도 가장 가까운 귀환 지점(시작점·등불)에서 걸어서 약 12초 안(6.4m/s) · g1.3.100 걷기 격자 0.5→0.25m로 좁은 틈이 열려 재는 값이 0.7m 늘어 80 → 82
 
 
 func _field() -> World:
