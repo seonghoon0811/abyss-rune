@@ -86,7 +86,7 @@ func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
 	draw_rect(r.grow(-8.0), Color(0.02, 0.018, 0.016, 0.95))
 	UiKit.draw_panel(self, r)
-	var titles := {"char": "광전사", "bag": "가방", "skills": "스킬"}
+	var titles := {"char": str(world.data.section("player").get("name", "")), "bag": "가방", "skills": "스킬"}   ## g1.3.126: 직업 이름을 박아 두지 않고 지금 직업 이름(balance player.name)으로
 	UiKit.draw_title(self, W * 0.5, 58.0, str(titles.get(mode, "")), 28)
 	var cr := _close_rect()
 	var xc := UiKit.AMBER if _close_hover else UiKit.BONE_DIM
