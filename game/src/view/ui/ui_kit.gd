@@ -24,7 +24,10 @@ const ICON_ORDER := ["flask", "slash", "move", "skill_q", "skill_w", "skill_e", 
 	"auto_afterimage", "auto_blades", "auto_wave", "auto_burst",
 	"h_shot", "h_fan", "h_flare", "h_disengage", "h_pierce", "h_dawn_rain", "h_auto_wave", "h_auto_afterimage", "h_auto_chain",
 	"h_auto_dash_mark", "m_bolt", "m_frost_glyph", "m_ember_glyph", "m_lantern", "m_recital", "m_sunset", "m_blink", "m_auto_wave",
-	"m_auto_dash_mark", "m_auto_spark", "m_auto_blades"]   ## build_ui_art.ICONS 순서(g1.3.114 직업 그림 21칸 더함)
+	"m_auto_dash_mark", "m_auto_spark", "m_auto_blades",
+	"r_jat", "r_salbyeol", "r_matbaram", "r_sal", "r_chorong", "r_daenggim", "r_okmae", "r_sotdae", "r_geumeum", "r_neoul",
+	"r_meari", "r_um", "w_haeneomi", "w_gatbalgi", "w_sareum", "w_gaduri", "w_eoseureum", "w_mulmaru"]
+	## build_ui_art.ICONS 순서(g1.3.114 직업 그림 21칸, g1.3.164 룬 글자 12 · 낱말 6)
 const ICON_PX := 128.0
 
 const BONE := Color(0.9, 0.84, 0.72)

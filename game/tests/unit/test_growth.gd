@@ -277,3 +277,62 @@ func test_save_slot_roundtrip_world() -> void:
 	SaveStore.erase(1)
 	check(not SaveStore.exists(1), "지우기")
 	SaveStore.dir = SaveStore.DIR
+
+
+## g1.3.164 스킬 창: 모든 기술이 그림·이름·글자를 가졌고, 룬 글자 12·낱말 6이 다 그림을 가지며, 직업 고르기 화면이 기본 칸을 읽는다.
+func test_skill_book_items_have_icons_and_names() -> void:
+	var data := default_data()
+	var letters: Dictionary = data.runes.get("letters", {})
+	var words: Dictionary = data.runes.get("words", {})
+	var nl := 0
+	for lid: String in letters:
+		if not lid.begins_with("_"):
+			nl += 1
+			check(UiKit.ICON_ORDER.has("r_" + lid), "룬 글자 그림 r_%s" % lid)
+			check(str((letters[lid] as Dictionary).get("where", "")) != "", "룬 글자 %s 얻는 곳" % lid)
+	eq(nl, 12, "룬 글자 수")
+	var nw := 0
+	for wid: String in words:
+		if not wid.begins_with("_"):
+			nw += 1
+			check(UiKit.ICON_ORDER.has("w_" + wid), "낱말 그림 w_%s" % wid)
+	eq(nw, 6, "낱말 수")
+	for cid: String in data.class_ids():
+		var pool := data.skill_pool(cid)
+		for id: String in pool:
+			var def: Dictionary = pool[id]
+			check(ActionBar.def_icon(def) != "", "%s.%s 그림" % [cid, id])
+			check(str(def.get("name", "")) != "" and str(def.get("rune", "")) != "", "%s.%s 이름·글자" % [cid, id])
+			if str(def["kind"]) == "art":
+				check(str(def.get("gloss", "")) != "", "%s.%s 글자 뜻" % [cid, id])
+				check(int(def.get("lv", 0)) >= 2, "%s.%s 열리는 레벨" % [cid, id])
+			if str(def["kind"]) == "letter":
+				check(letters.has(str(def.get("letter", ""))), "%s.%s 글자가 runes.json에" % [cid, id])
+			if str(def["kind"]) == "word":
+				check((def.get("pair", []) as Array).size() == 2, "%s.%s 두 글자 짝" % [cid, id])
+		# 직업 고르기 화면(주인공 없이 balance에서 바로) — g1.3.163 뒤 빈 이름이 나오던 것
+		var cs := ClassSelect.new()
+		cs.data = data
+		for k: String in ["skill_q", "skill_w", "skill_e", "skill_r", "ult"]:
+			check(data.loadout_skills(cid).has(k), "%s 기본 칸 %s" % [cid, k])
+			check(str(cs.skill_info(cid, k).get("name", "")) != "", "%s %s 직업 고르기 설명" % [cid, k])
+			check(cs.call("_skill_rune", cid, k) != "", "%s %s 직업 고르기 글자" % [cid, k])
+			check(UiKit.ICON_ORDER.has(str(cs.call("_icon", cid, k))), "%s %s 직업 고르기 그림" % [cid, k])
+		cs.free()
+
+
+## 스킬 창 단추가 부르는 길: 기술 id로 배우기 → 칸에 끼우기(맞바꿈) → 랭크 올리기.
+func test_skill_book_learn_equip_by_id() -> void:
+	var w := _world()
+	var pl := w.player
+	pl.set_level(10, 0.0)
+	var pool := w.data.skill_pool("berserker")
+	var g := pl.growth
+	check(g.learn(&"gareum", pool["gareum"]), "id로 몸 기술 배우기")
+	check(g.learn(&"hoeri", pool["hoeri"]), "다른 몸 기술 배우기")
+	check(pl.equip_skill(&"skill_q", "gareum"), "Q에 단죄")
+	eq(str(pl.skills[&"skill_q"]["id"]), "gareum", "Q = 단죄")
+	eq(str(pl.skills[&"skill_w"]["id"]), "hoeri", "W = 잿불 폭풍(맞바꿈)")
+	check(g.rank_up(&"gareum", pool["gareum"]), "랭크 올리기")
+	eq(g.rank(&"skill_q", pl.skills[&"skill_q"]), 2, "칸으로 읽어도 같은 랭크")
+	check(not pl.equip_skill(&"skill_e", "gareum"), "몸 기술은 E에 못 끼움")
