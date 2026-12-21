@@ -208,7 +208,7 @@
    ],
    "look": "grass",
    "id": "z1_meadow",
-   "edge": "forest",
+   "edge": "farm",
    "cover": "grass"
   },
   {
@@ -245,7 +245,7 @@
    ],
    "look": "farm",
    "id": "z2_farm",
-   "edge": "ruin",
+   "edge": "farm",
    "cover": "grass"
   },
   {
@@ -270,7 +270,7 @@
    ],
    "look": "stone",
    "id": "z3_court",
-   "edge": "ruin",
+   "edge": "town",
    "cover": "grass"
   },
   {
@@ -299,7 +299,7 @@
    ],
    "look": "grass",
    "id": "z3_north",
-   "edge": "forest",
+   "edge": "ruin",
    "cover": "grass"
   },
   {
@@ -419,7 +419,7 @@
    "w": 8,
    "look": "road",
    "id": "main_road",
-   "edge": "rocks",
+   "edge": "town",
    "cover": "grass"
   },
   {
@@ -449,7 +449,7 @@
    "w": 7,
    "look": "trail",
    "id": "loop_west",
-   "edge": "forest",
+   "edge": "farm",
    "cover": "grass"
   },
   {
@@ -509,7 +509,7 @@
    "w": 5.5,
    "look": "trail",
    "id": "b1_path",
-   "edge": "forest",
+   "edge": "farm",
    "cover": "grass"
   },
   {
@@ -535,7 +535,7 @@
    "w": 3.2,
    "look": "trail",
    "id": "b1_squeeze",
-   "edge": "forest",
+   "edge": "farm",
    "cover": "grass"
   },
   {
@@ -624,7 +624,7 @@
    ],
    "look": "grass",
    "id": "b1_pocket",
-   "edge": "forest",
+   "edge": "farm",
    "cover": "grass"
   },
   {
@@ -650,7 +650,7 @@
    "w": 5.5,
    "look": "trail",
    "id": "b2_path",
-   "edge": "ruin",
+   "edge": "farm",
    "cover": "grass"
   },
   {
@@ -739,7 +739,7 @@
    ],
    "look": "stone",
    "id": "b2_pocket",
-   "edge": "ruin",
+   "edge": "farm",
    "cover": "grass"
   },
   {
@@ -769,7 +769,7 @@
    "w": 5.5,
    "look": "trail",
    "id": "b3_path",
-   "edge": "forest",
+   "edge": "ruin",
    "cover": "grass"
   },
   {
@@ -910,7 +910,7 @@
    "w": 5.5,
    "look": "trail",
    "id": "b4_path",
-   "edge": "forest",
+   "edge": "farm",
    "cover": "grass"
   },
   {
@@ -999,7 +999,7 @@
    ],
    "look": "grass",
    "id": "b4_pocket",
-   "edge": "forest",
+   "edge": "farm",
    "cover": "grass"
   },
   {
@@ -1144,7 +1144,7 @@
    "w": 3.6,
    "look": "trail",
    "id": "cut_west",
-   "edge": "forest",
+   "edge": "farm",
    "cover": "grass"
   },
   {
@@ -1187,7 +1187,7 @@
    "w": 4.6,
    "look": "trail",
    "id": "n_path",
-   "edge": "ruin",
+   "edge": "farm",
    "cover": "grass"
   },
   {
@@ -1276,7 +1276,7 @@
    ],
    "look": "farm",
    "id": "n_glade",
-   "edge": "ruin",
+   "edge": "farm",
    "cover": "grass"
   },
   {
@@ -1474,7 +1474,7 @@
    "w": 4.4,
    "look": "trail",
    "id": "s_path",
-   "edge": "forest",
+   "edge": "town",
    "cover": "grass"
   },
   {
@@ -1563,7 +1563,7 @@
    ],
    "look": "ash",
    "id": "s_village",
-   "edge": "ruin",
+   "edge": "town",
    "cover": "grass"
   },
   {
@@ -1585,7 +1585,7 @@
    "w": 5.0,
    "look": "trail",
    "id": "s_path2",
-   "edge": "forest",
+   "edge": "farm",
    "cover": "gravel"
   },
   {
@@ -1811,7 +1811,7 @@
    "w": 5.0,
    "look": "trail",
    "id": "s_path4",
-   "edge": "forest",
+   "edge": "farm",
    "cover": "gravel"
   },
   {
