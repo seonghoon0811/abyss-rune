@@ -26,7 +26,8 @@ const ICON_ORDER := ["flask", "slash", "move", "skill_q", "skill_w", "skill_e", 
 	"h_auto_dash_mark", "m_bolt", "m_frost_glyph", "m_ember_glyph", "m_lantern", "m_recital", "m_sunset", "m_blink", "m_auto_wave",
 	"m_auto_dash_mark", "m_auto_spark", "m_auto_blades",
 	"r_jat", "r_salbyeol", "r_matbaram", "r_sal", "r_chorong", "r_daenggim", "r_okmae", "r_sotdae", "r_geumeum", "r_neoul",
-	"r_meari", "r_um", "w_haeneomi", "w_gatbalgi", "w_sareum", "w_gaduri", "w_eoseureum", "w_mulmaru"]
+	"r_meari", "r_um", "w_haeneomi", "w_gatbalgi", "w_sareum", "w_gaduri", "w_eoseureum", "w_mulmaru",
+	"b_neoseol", "b_chidaleum", "b_paengi", "b_kalbaram", "b_me", "b_dorikkae"]
 	## build_ui_art.ICONS 순서(g1.3.114 직업 그림 21칸, g1.3.164 룬 글자 12 · 낱말 6)
 const ICON_PX := 128.0
 

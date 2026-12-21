@@ -586,6 +586,24 @@ def sink(c: Clip, keys: list) -> Clip:
     return plant(c, move(c, "pelvis", keys))
 
 
+def hip_yaw(c: Clip) -> np.ndarray:
+    """엉덩이 정면 방향(°) — 위에서 본 각, 0 = 앞(+z), + = 왼쪽(+x)으로 돈 쪽. 이어진 값(한 바퀴 넘으면 ±360 넘게)."""
+    _, P = fk(c)
+    left = P["thigh_l"] - P["thigh_r"]
+    return np.degrees(np.unwrap(np.arctan2(-left[:, 2], left[:, 0])))
+
+
+def face(c: Clip, keys: list) -> Clip:
+    """엉덩이가 keys = [(t, 원하는 °)] 곡선을 따라 보게 골반을 세로축으로 돌린다(다리·윗몸이 함께 돎, g1.3.166).
+    작가 동작은 뿌리째 몸을 90°·한 바퀴씩 돌려 끝나는 것이 많아(uppercut −82°, heavy_c 한 바퀴), 게임에선 옆을 보고 서거나
+    토막 이음매에서 몸이 확 돈다 — 엉덩이 방향을 매 프레임 원하는 곡선으로 덮어 판정 순간 앞을 보게 한다.
+    윗몸·팔의 엉덩이 대비 비틀림은 그대로 남는다. 원하는 ° 도 이어진 값(−360 = 오른쪽으로 한 바퀴 돌아 다시 앞)."""
+    y = hip_yaw(c)
+    want = _keys_curve(c.times, keys, 1)[:, 0]
+    d = want - y
+    return turn(c, "pelvis", [(t, (0.0, float(d[i]), 0.0)) for i, t in enumerate(c.times)])
+
+
 def compact() -> None:
     """쓰이지 않는 바이너리 조각(바뀐 동작의 옛 자료)을 걷어 내 파일을 다시 쓴다."""
     g = glb.GltfIn(HERO)

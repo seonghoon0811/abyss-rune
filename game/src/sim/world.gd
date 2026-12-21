@@ -1187,7 +1187,7 @@ func strike_area(p: Dictionary, origin: Vector2, dir: Vector2, src: String, key:
 		if shape == "line" or shape == "path" or shape == "stroke":   # 띠에 맞으면 앞으로 밀리며 옆으로 비킨다
 			away = dir * 0.6 + (away.normalized() if away.length_squared() > 1e-6 else Vector2.ZERO) * 0.4
 		var hdir := away.normalized() if away.length_squared() > 1e-6 else dir
-		var died := e.take_hit(amount, hdir, knock, stun, launch, time)
+		var died := e.take_hit(amount, hdir, knock, stun, launch, time, float(p.get("break", 1.0)))
 		if slow_k > 0.0:
 			e.slow(slow_k, 1.5)
 		once[e.id] = true

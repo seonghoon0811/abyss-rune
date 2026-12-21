@@ -3518,6 +3518,257 @@
           ],
           "desc": "대검을 뒤로 크게 감았다가 몸을 낮춰 반 걸음 내디디며 앞쪽 300°를 한 번에 휩쓸어 벤다. 이 일격으로 적을 쓰러뜨리면 재사용 대기가 바로 풀린다. 불씨를 모두 태워 하나에 피해 +12%.",
           "burn": true
+        },
+        "neoseol": {
+          "lv": 2,
+          "name": "대지 분쇄",
+          "rune": "너설",
+          "gloss": "삐죽삐죽 솟은 바위",
+          "icon": "b_neoseol",
+          "cost": 20,
+          "cd": 5.0,
+          "time": 1.0,
+          "cancel": 0.74,
+          "strikes": [
+            {
+              "t": 0.36,
+              "shape": "circle",
+              "at": 1.9,
+              "radius": 1.5,
+              "mul": 0.8,
+              "knock": 0.3,
+              "launch": 0.6
+            },
+            {
+              "t": 0.46,
+              "shape": "circle",
+              "at": 3.5,
+              "radius": 1.7,
+              "mul": 0.9,
+              "knock": 0.4,
+              "launch": 0.8
+            },
+            {
+              "t": 0.56,
+              "shape": "circle",
+              "at": 5.3,
+              "radius": 2.0,
+              "mul": 1.2,
+              "knock": 0.6,
+              "launch": 1.1
+            }
+          ],
+          "desc": "대검을 앞 땅에 내리박고 끌어 올린다. 칼끝이 지나는 줄을 따라 바위가 세 번 차례로 솟아 앞으로 번지고, 맞은 적을 공중에 띄운다. 맞힐 때마다 불씨가 찬다."
+        },
+        "chidaleum": {
+          "lv": 5,
+          "name": "성문 돌파",
+          "rune": "치달음",
+          "gloss": "힘차게 내달림",
+          "icon": "b_chidaleum",
+          "cost": 18,
+          "cd": 7.0,
+          "time": 0.95,
+          "cancel": 0.76,
+          "dash": 8.0,
+          "dash_from": 0.1,
+          "dash_to": 0.45,
+          "strikes": [
+            {
+              "t": 0.45,
+              "shape": "path",
+              "width": 2.6,
+              "ahead": 1.0,
+              "mul": 1.0,
+              "knock": 2.6,
+              "stun": 0.3
+            },
+            {
+              "t": 0.6,
+              "shape": "cone",
+              "length": 3.4,
+              "angle": 150,
+              "mul": 1.9,
+              "knock": 0.8,
+              "launch": 1.0
+            }
+          ],
+          "desc": "대검을 앞세워 몸을 낮추고 8m를 단숨에 내달린다. 길 위의 적은 성문을 부수듯 밀쳐 내고, 다 달린 자리에서 칼을 아래에서 위로 크게 올려 베어 띄운다."
+        },
+        "paengi": {
+          "lv": 8,
+          "name": "선회검",
+          "rune": "팽이",
+          "gloss": "도는 팽이",
+          "icon": "b_paengi",
+          "cost": 22,
+          "cd": 6.0,
+          "time": 1.15,
+          "cancel": 1.15,
+          "strikes": [
+            {
+              "t": 0.3,
+              "shape": "proj",
+              "count": 1,
+              "spread": 0,
+              "speed": 21.0,
+              "range": 8.5,
+              "width": 2.6,
+              "pierce": -1,
+              "mul": 1.2,
+              "back": true,
+              "back_mul": 1.2,
+              "knock": 0.6,
+              "style": "spin_blade"
+            }
+          ],
+          "desc": "대검을 팽이처럼 눕혀 돌려 던진다. 칼은 앞으로 날아가며 지나는 모든 적을 베고, 끝에서 꺾여 손으로 되돌아오며 한 번 더 벤다. 칼이 돌아올 때까지 빈손으로 기다렸다가 받는다."
+        },
+        "kalbaram": {
+          "lv": 12,
+          "name": "검풍 일섬",
+          "rune": "칼바람",
+          "gloss": "살을 에는 매서운 바람",
+          "icon": "b_kalbaram",
+          "cost": 26,
+          "cd": 8.0,
+          "time": 1.3,
+          "cancel": 1.05,
+          "strikes": [
+            {
+              "t": 0.25,
+              "shape": "proj",
+              "count": 1,
+              "spread": 0,
+              "speed": 17.0,
+              "range": 10.0,
+              "width": 3.0,
+              "pierce": -1,
+              "mul": 0.9,
+              "knock": 0.8,
+              "style": "crescent"
+            },
+            {
+              "t": 0.55,
+              "shape": "proj",
+              "count": 1,
+              "spread": 0,
+              "speed": 17.0,
+              "range": 10.0,
+              "width": 3.0,
+              "pierce": -1,
+              "mul": 0.9,
+              "knock": 0.8,
+              "style": "crescent_r"
+            },
+            {
+              "t": 0.95,
+              "shape": "proj",
+              "count": 1,
+              "spread": 0,
+              "speed": 15.0,
+              "range": 11.0,
+              "width": 4.2,
+              "pierce": -1,
+              "mul": 1.6,
+              "knock": 1.8,
+              "stun": 0.3,
+              "style": "crescent_big"
+            }
+          ],
+          "desc": "대검을 크게 세 번 휘둘러 잿불 초승달 검기를 차례로 날린다 — 오른쪽에서, 왼쪽에서, 마지막은 위에서 내려 그은 큰 검기. 검기는 지나는 모든 적을 가르고 마지막 것은 밀쳐 낸다."
+        },
+        "me": {
+          "lv": 16,
+          "name": "파성추",
+          "rune": "메",
+          "gloss": "떡메·쇠메처럼 내리치는 큰 방망이",
+          "icon": "b_me",
+          "cost": 30,
+          "cd": 10.0,
+          "time": 1.45,
+          "cancel": 1.2,
+          "burn": true,
+          "strikes": [
+            {
+              "t": 0.95,
+              "shape": "circle",
+              "at": 1.6,
+              "radius": 3.2,
+              "mul": 4.2,
+              "knock": 2.4,
+              "stun": 0.8,
+              "break": 3.0,
+              "then": {
+                "delay": 0.22,
+                "shape": "circle",
+                "at": 1.6,
+                "radius": 5.4,
+                "mul": 0.8,
+                "knock": 1.4,
+                "break": 1.5
+              }
+            }
+          ],
+          "desc": "대검을 머리 위로 들어 0.8초 동안 불씨를 칼에 모았다가 성벽을 치는 쇠메처럼 내리찍는다. 내리친 자리는 크게 무너지고, 곧 땅이 한 번 더 울려 둘레를 밀어낸다. 정예·보스의 무력화를 크게 쌓는다. 불씨를 모두 태워 하나에 피해 +12%."
+        },
+        "dorikkae": {
+          "lv": 20,
+          "name": "잿불 난무",
+          "rune": "도리깨",
+          "gloss": "곡식을 두드려 터는 도리깨질",
+          "icon": "b_dorikkae",
+          "cost": 28,
+          "cd": 9.0,
+          "time": 1.35,
+          "cancel": 1.15,
+          "dash": 3.6,
+          "dash_from": 0.05,
+          "dash_to": 0.8,
+          "strikes": [
+            {
+              "t": 0.15,
+              "shape": "cone",
+              "length": 3.2,
+              "angle": 150,
+              "mul": 0.6,
+              "knock": 0.3
+            },
+            {
+              "t": 0.3,
+              "shape": "cone",
+              "length": 3.2,
+              "angle": 150,
+              "mul": 0.6,
+              "knock": 0.3
+            },
+            {
+              "t": 0.45,
+              "shape": "cone",
+              "length": 3.2,
+              "angle": 150,
+              "mul": 0.6,
+              "knock": 0.3
+            },
+            {
+              "t": 0.62,
+              "shape": "cone",
+              "length": 3.4,
+              "angle": 160,
+              "mul": 0.7,
+              "knock": 0.4
+            },
+            {
+              "t": 0.92,
+              "shape": "circle",
+              "at": 1.0,
+              "radius": 3.4,
+              "mul": 1.8,
+              "knock": 2.0,
+              "stun": 0.5
+            }
+          ],
+          "desc": "도리깨질하듯 대검을 좌우로 네 번 빠르게 내리치며 앞으로 밀고 나간 뒤, 몸을 한 바퀴 돌려 크게 휩쓸어 마무리한다. 벨 때마다 잿불 잔상이 남는다. 맞힐 때마다 불씨가 찬다."
         }
       },
       "letters": {

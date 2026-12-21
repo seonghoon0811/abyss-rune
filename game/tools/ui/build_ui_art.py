@@ -639,6 +639,13 @@ ICONS = [
     ("w_gaduri", [("delapouite/cage", 0.6, 0, 0, 0)], (1.0, 0.75, 0.4), "gold"),              # 가두리
     ("w_eoseureum", [("lorc/moon-claws", 0.64, 0, 0, 0)], (0.78, 0.66, 0.95), "shadow"),      # 어스름
     ("w_mulmaru", [("lorc/big-wave", 0.64, 0, 0, 0)], (0.6, 0.85, 1.0), "frost"),             # 물마루
+    # g1.3.166 파수꾼 몸 기술 새 여섯(잿불 — 몸 기술은 고리 없이 큰 그림)
+    ("b_neoseol", [("lorc/earth-spit", 0.86, 0, 0.02, 0)], (1.0, 0.5, 0.16), "ember"),       # 대지 분쇄「너설」
+    ("b_chidaleum", [("lorc/fire-dash", 0.86, 0, 0, 0)], (1.0, 0.56, 0.2), "ember"),         # 성문 돌파「치달음」
+    ("b_paengi", [("lorc/sword-spin", 0.86, 0, 0, 0)], (1.0, 0.6, 0.22), "ember"),           # 선회검「팽이」
+    ("b_kalbaram", [("lorc/crescent-blade", 0.84, 0, 0, 0)], (1.0, 0.62, 0.26), "ember"),    # 검풍 일섬「칼바람」
+    ("b_me", [("lorc/hammer-drop", 0.86, 0, 0, 0)], (1.0, 0.45, 0.12), "ember"),             # 파성추「메」
+    ("b_dorikkae", [("lorc/dervish-swords", 0.86, 0, 0, 0)], (1.0, 0.52, 0.18), "ember"),    # 잿불 난무「도리깨」
 ]
 ICON_PX = 128
 RAMPS = {

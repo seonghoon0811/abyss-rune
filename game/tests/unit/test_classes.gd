@@ -316,3 +316,50 @@ func test_set_class_keeps_world_links() -> void:
 		w.step(c)
 		c.clear_presses()
 	check(w.player.pos.distance_to(p) > 2.0, "물러서며 쏘기가 뒤로 뛴다 (%.1fm)" % w.player.pos.distance_to(p))
+
+
+## g1.3.166 파수꾼 몸 기술 새 여섯(직업-기술-전체-목록-v1 2장): W에 끼워 쓰면 판정이 나가고 앞 적을 맞힌다.
+func test_berserker_new_arts_hit() -> void:
+	for id: String in ["neoseol", "chidaleum", "paengi", "kalbaram", "me", "dorikkae"]:
+		var w := _world("berserker")
+		w.player.rune = w.player.rune_max
+		check(w.player.equip_skill(&"skill_w", id), "%s: W에 끼움" % id)
+		check(str((w.player.skills[&"skill_w"] as Dictionary).get("id", "")) == id, "%s: W = 이 기술" % id)
+		var p := w.player.pos
+		var d := _dummy(w, p + Vector2(3.0, 0))
+		var evs := _run(w, _cmd(p + Vector2(10, 0), &"skill_w"), 2.2)
+		check(_count(evs, &"skill_strike") >= 1, "%s: 판정이 나감" % id)
+		check(d.hp < d.hp_max, "%s: 앞 3m 적을 맞힘 (%.0f/%.0f)" % [id, d.hp, d.hp_max])
+
+
+## 선회검「팽이」: 사거리 끝에서 꺾여 돌아오며 다시 베고, 손에 닿으면 끝(받음).
+func test_spin_blade_returns_and_hits_twice() -> void:
+	var w := _world("berserker")
+	w.player.rune = w.player.rune_max
+	check(w.player.equip_skill(&"skill_w", "paengi"), "W에 선회검")
+	var p := w.player.pos
+	var d := _dummy(w, p + Vector2(4.0, 0))
+	var evs := _run(w, _cmd(p + Vector2(10, 0), &"skill_w"), 2.5)
+	var hits := 0
+	var caught := false
+	for e in evs:
+		if e["kind"] == &"hit" and int(e.get("id", -1)) == d.id:
+			hits += 1
+		if e["kind"] == &"proj_end" and bool(e.get("caught", false)):
+			caught = true
+	check(hits == 2, "가며 한 번 · 돌아오며 한 번 (%d)" % hits)
+	check(_count(evs, &"proj_turn") == 1, "사거리 끝에서 한 번 꺾임")
+	check(caught, "돌아와 손에 닿아 끝남")
+	check(w.combat.projectiles.is_empty(), "남은 칼 없음")
+
+
+## 파성추「메」의 break: 같은 피해라도 무력화 게이지가 break배 찬다.
+func test_break_multiplies_stagger() -> void:
+	var w := _world("berserker")
+	var a := _dummy(w, w.player.pos + Vector2(20, 0), 100000.0)
+	var b := _dummy(w, w.player.pos + Vector2(-20, 0), 100000.0)
+	a.stagger_max = 1.0e9
+	b.stagger_max = 1.0e9
+	a.take_hit(100.0, Vector2.RIGHT, 0.0, 0.0, 0.0, 0.0, 1.0)
+	b.take_hit(100.0, Vector2.RIGHT, 0.0, 0.0, 0.0, 0.0, 3.0)
+	check(absf(b.stagger - a.stagger * 3.0) < 0.01, "break 3 = 게이지 세 배 (%.1f · %.1f)" % [a.stagger, b.stagger])

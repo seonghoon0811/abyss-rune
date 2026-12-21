@@ -58,6 +58,8 @@ func fire(from: Vector2, dir: Vector2, p: Dictionary, src: String, key: StringNa
 		"slow": float(p.get("slow", 0.0)), "mark": bool(p.get("mark", false)), "rune": float(p.get("rune", 0.0)),
 		"src": src, "key": key, "style": str(p.get("style", "arrow")), "explode_r": float(p.get("explode_r", 0.0)),
 		"explode_mul": float(p.get("explode_mul", 0.0)), "target": target, "gave_rune": false,
+		# 되돌아오는 것(g1.3.166 선회검「팽이」): 사거리 끝(또는 벽)에서 몸 쪽으로 꺾어 돌아오며 다시 벤다, 손에 닿으면 끝
+		"back": bool(p.get("back", false)), "back_mul": float(p.get("back_mul", p.get("mul", 1.0))), "returning": false, "age": 0.0,
 	}
 	_next += 1
 	projectiles.append(pr)
@@ -78,6 +80,16 @@ func _tick_projectiles(dt: float) -> void:
 	for j in range(projectiles.size() - 1, -1, -1):
 		var pr: Dictionary = projectiles[j]
 		var dir: Vector2 = pr["dir"]
+		pr["age"] = float(pr["age"]) + dt
+		if bool(pr["returning"]):   # 돌아오는 칼: 주인공 쪽으로 곧게(벽은 넘어 옴), 손에 닿거나 너무 오래면 끝
+			var to: Vector2 = w.player.pos - (pr["pos"] as Vector2)
+			if to.length() <= 0.9 or float(pr["age"]) > 4.0:
+				w.events.push(&"proj_end", {"id": pr["id"], "pos": pr["pos"], "style": pr["style"], "caught": true})
+				projectiles.remove_at(j)
+				continue
+			dir = to.normalized()
+			pr["dir"] = dir
+			pr["left"] = maxf(to.length(), 0.5)
 		var tid := int(pr["target"])
 		if tid >= 0:   # 휘어 날아감(추적 깃·떠도는 책)
 			var te := w.enemy_by_id(tid)
@@ -92,6 +104,11 @@ func _tick_projectiles(dt: float) -> void:
 		var ended := _sweep(pr, a, b)
 		pr["pos"] = b
 		pr["left"] = float(pr["left"]) - step
+		if bool(pr["back"]) and not bool(pr["returning"]) and (float(pr["left"]) <= 0.0 or (w.nav != null and not w.nav.walkable(b))):
+			_turn_back(pr)   # 사거리 끝·벽에서 꺾어 돌아옴(끝나지 않음)
+			continue
+		if bool(pr["returning"]):
+			continue
 		if not ended and w.nav != null and not w.nav.walkable(b):
 			ended = true   # 벽·바위에 꽂힘
 			_explode(pr, b, null)
@@ -102,6 +119,15 @@ func _tick_projectiles(dt: float) -> void:
 		if ended:
 			w.events.push(&"proj_end", {"id": pr["id"], "pos": pr["pos"], "style": pr["style"]})
 			projectiles.remove_at(j)
+
+
+## 되돌아오는 것이 꺾인다: 맞은 적 기록을 비워 돌아오는 길에 다시 벤다(배수 back_mul).
+func _turn_back(pr: Dictionary) -> void:
+	pr["returning"] = true
+	pr["hit"] = {}
+	pr["mul"] = float(pr["back_mul"])
+	pr["pierce"] = -1
+	w.events.push(&"proj_turn", {"id": pr["id"], "pos": pr["pos"], "style": pr["style"]})
 
 
 ## a → b 사이에 닿은 적을 가까운 차례로 맞힌다. 돌려줌: 이 탄이 끝났나.
