@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://cpe031fupo311"
-path="res://.godot/imported/NotoSerifKR-Bold.ttf-a26ef408115b34fa5d9ddeec83a73cf3.fontdata"
+uid="uid://dk7vbnc62ebgm"
+path="res://.godot/imported/NEXON_Warhaven_Bold.ttf-04b8b036128df4507cb1d73b6ce680fd.fontdata"
 
 [deps]
 
-source_file="res://assets/fonts/NotoSerifKR-Bold.ttf"
-dest_files=["res://.godot/imported/NotoSerifKR-Bold.ttf-a26ef408115b34fa5d9ddeec83a73cf3.fontdata"]
+source_file="res://assets/fonts/NEXON_Warhaven_Bold.ttf"
+dest_files=["res://.godot/imported/NEXON_Warhaven_Bold.ttf-04b8b036128df4507cb1d73b6ce680fd.fontdata"]
 
 [params]
 
