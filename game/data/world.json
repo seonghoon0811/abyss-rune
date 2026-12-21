@@ -1,17 +1,23 @@
 {
-  "_note": "세계 지도(월드맵, g1.3.104) 내용. 6단계 월드 설계안 v2 1장·9장을 따른다(세계 구조 스레드와 같이 고침). 장(layer) 넷: 지상 · 지하 · 작은 심연 · ??? (대심연, 잠김). 지역(nodes): at = 그 장 안 자리(가로 0~1000, 세로 0~600), map = 실제 지도 id(있으면 가 본 뒤 밝혀짐), ready = false면 아직 지어지지 않은 곳(안개 속에 이름만, 길 없음), hidden = true면 찾기 전엔 아예 안 그림(이음 굴 등). kind: region 지상 지역 · camp 거점 · dungeon 던전·얕은 지하 · hub 열린 지하(대공동) · rift 작은 심연. 실제로 걸어서 이어진 길은 지도 데이터의 출구(exit)에서 자동으로 그리고, links는 설계상 이어질 길(점선).",
+  "_note": "세계 지도(월드맵) 내용(g1.3.104, g1.3.115에서 늘림). 6단계 월드 설계안 v2 1장·9장을 따른다(세계 구조 스레드와 같이 고침). 장(layer) 넷: 지상 · 지하 · 작은 심연 · ??? (대심연, 잠김). 마디(nodes): at = 그 장 안 자리(가로 0~1000, 세로 0~600, 위 = 북), map = 실제 지도 id(가 본 뒤 밝혀짐), ready = false면 아직 지어지지 않은 곳(안개 속에 이름만), hidden = 찾기 전엔 안 그림. kind: region 지상 지역 · camp 거점 · entrance 지하 입구(to = 아래 장 마디) · landmark 랜드마크 · dungeon 던전·얕은 지하 · hub 열린 지하(대공동) · rift 작은 심연 · seal 봉인. parent = 그 안에 든 지역·대공동. 실제 지도가 있는 지역(map)은 가 본 곳을 지역 모양 안에 그대로 그리고, 그 지도 안의 거점·입구는 실제 자리에 놓는다. links = 설계상 이어질 길(가 보면 실선). 바탕 그림 assets/ui/worldmap_*.png는 tools/ui/build_worldmap_art.py가 이 파일의 자리로 굽는다 → 자리를 바꾸면 다시 굽는다.",
   "layers": [
     {
       "id": "surface",
-      "name": "지상"
+      "name": "지상",
+      "lv": "1~14",
+      "about": "잿불 야영지가 선 들판과 네 지역. 지역 문으로 이어진다."
     },
     {
       "id": "under",
-      "name": "지하"
+      "name": "지하",
+      "lv": "6~28",
+      "about": "지역마다 딸린 얕은 지하와, 그 아래 열린 지하(대공동 둘)."
     },
     {
       "id": "rift",
-      "name": "작은 심연"
+      "name": "작은 심연",
+      "lv": "26~45",
+      "about": "가장 깊은 던전 바닥이 갈라진 곳. 룬이 뒤틀려 빛을 삼킨다."
     },
     {
       "id": "abyss",
@@ -24,7 +30,7 @@
       "id": "r1",
       "layer": "surface",
       "kind": "region",
-      "name": "잿빛 폐허",
+      "name": "잿빛 들판",
       "lv": "1~6",
       "map": "field_01",
       "at": [
@@ -32,7 +38,7 @@
         310
       ],
       "r": 80,
-      "about": "무너진 외성 성읍. 잿불 야영지가 한가운데 옛 성채 터에 섰다."
+      "about": "들판·농가·초소와 인근의 무너진 외성 폐허. 잿불 야영지가 들판 길목의 옛 성채 터에 섰다."
     },
     {
       "id": "camp",
@@ -58,7 +64,7 @@
         75
       ],
       "r": 62,
-      "about": "룬이 스민 나무와 결정이 스스로 빛나는 숲."
+      "about": "룬이 스민 나무와 이끼가 스스로 빛나는 숲. 숲 어귀부터 청록 빛이 새어 나온다."
     },
     {
       "id": "r3",
@@ -72,7 +78,7 @@
         505
       ],
       "r": 62,
-      "about": "광맥 협곡. 사슬 약탈단의 성채가 있다."
+      "about": "주황 광맥이 드러난 협곡. 사슬 약탈단의 성채가 있다. 절벽은 이 지역에만."
     },
     {
       "id": "r4",
@@ -86,73 +92,155 @@
         300
       ],
       "r": 80,
-      "about": "무너진 나라의 성채 도시. 가운데 솔렌의 룬 대성당."
+      "about": "R1보다 크고 오래된 성채 도시의 폐허. 가운데 솔렌의 룬 대성당 첨탑이 어디서나 보인다."
+    },
+    {
+      "id": "crypt_gate",
+      "layer": "surface",
+      "kind": "entrance",
+      "name": "묘소 입구",
+      "to": "crypt",
+      "parent": "r1",
+      "at": [
+        400,
+        330
+      ]
+    },
+    {
+      "id": "well",
+      "layer": "surface",
+      "kind": "entrance",
+      "name": "닫힌 우물 계단",
+      "to": "cavern1",
+      "parent": "r1",
+      "ready": false,
+      "at": [
+        452,
+        356
+      ],
+      "about": "야영지 안 닫힌 우물. 잔광 도시에 닿으면 열리는 지름길."
+    },
+    {
+      "id": "spring_gate",
+      "layer": "surface",
+      "kind": "entrance",
+      "name": "뿌리 굴",
+      "to": "spring",
+      "parent": "r2",
+      "ready": false,
+      "at": [
+        470,
+        85
+      ]
+    },
+    {
+      "id": "mine_gate",
+      "layer": "surface",
+      "kind": "entrance",
+      "name": "광산 갱구",
+      "to": "mine",
+      "parent": "r3",
+      "ready": false,
+      "at": [
+        395,
+        515
+      ]
+    },
+    {
+      "id": "spire",
+      "layer": "surface",
+      "kind": "landmark",
+      "name": "솔렌의 룬 대성당",
+      "to": "cathedral",
+      "parent": "r4",
+      "ready": false,
+      "at": [
+        820,
+        300
+      ]
+    },
+    {
+      "id": "vault_gate",
+      "layer": "surface",
+      "kind": "entrance",
+      "name": "발굴지 구덩이",
+      "to": "vault",
+      "parent": "r4",
+      "ready": false,
+      "at": [
+        880,
+        350
+      ]
     },
     {
       "id": "crypt",
       "layer": "under",
       "kind": "dungeon",
       "name": "잊힌 지하 묘소",
-      "lv": "4~7",
+      "lv": "3~6",
       "map": "dungeon_01",
       "at": [
         130,
         90
       ],
-      "from": "r1"
+      "from": "r1",
+      "about": "무너진 예배당 바닥 계단 아래, 오래된 묘소."
     },
     {
       "id": "spring",
       "layer": "under",
       "kind": "dungeon",
       "name": "뿌리 아래 샘굴",
-      "lv": "7~10",
+      "lv": "6~9",
       "ready": false,
       "at": [
         320,
         90
       ],
-      "from": "r2"
+      "from": "r2",
+      "about": "거목 뿌리 굴 아래 샘. 물길이 대공동으로 흘러간다."
     },
     {
       "id": "mine",
       "layer": "under",
       "kind": "dungeon",
       "name": "무너진 룬 광산",
-      "lv": "9~12",
+      "lv": "8~12",
       "map": "dungeon_02",
       "at": [
         510,
         90
       ],
-      "from": "r3"
+      "from": "r3",
+      "about": "절벽 갱구와 도르래. 깊은 갱도는 대공동 1에 닿는다."
     },
     {
       "id": "vault",
       "layer": "under",
       "kind": "dungeon",
       "name": "가라앉은 룬 공방",
-      "lv": "12~14",
+      "lv": "11~14",
       "map": "dungeon_03",
       "at": [
         700,
         90
       ],
-      "from": "r4"
+      "from": "r4",
+      "about": "발굴지 구덩이 바닥의 고대 금빛 문틀 너머. 대성당 하층과 굴로 이어진다."
     },
     {
       "id": "cathedral",
       "layer": "under",
       "kind": "dungeon",
       "name": "솔렌의 룬 대성당",
-      "lv": "12~16",
+      "lv": "12~14",
       "ready": false,
       "at": [
         880,
         90
       ],
       "from": "r4",
-      "about": "본당 · 상층 · 하층 1 · 하층 2"
+      "about": "본당·상층·하층 둘, 네 층. 하층 아래 고대 승강로가 대공동 1로 내려간다."
     },
     {
       "id": "cavern1",
@@ -166,7 +254,7 @@
         270
       ],
       "r": 70,
-      "about": "잔광 도시(큰 거점) · 외곽 요새 · 잠긴 수로 · 꺼진 빛 교단 성소"
+      "about": "땅에 묻힌 외곽 도시. 큰 거점 잔광 도시가 있다."
     },
     {
       "id": "cavern2",
@@ -180,7 +268,110 @@
         480
       ],
       "r": 70,
-      "about": "발굴꾼 쉼터 · 거상 공장 · 얼음 갇힌 저수조 · 무너진 왕실 묘역"
+      "about": "고대 룬 기관이 늘어선 홀. 발굴꾼 쉼터가 있다."
+    },
+    {
+      "id": "embertown",
+      "layer": "under",
+      "kind": "camp",
+      "name": "잔광 도시",
+      "parent": "cavern1",
+      "ready": false,
+      "at": [
+        560,
+        262
+      ],
+      "about": "지하의 큰 거점. 야영지 우물 계단과 이어진다."
+    },
+    {
+      "id": "fort",
+      "layer": "under",
+      "kind": "dungeon",
+      "name": "외곽 요새",
+      "parent": "cavern1",
+      "ready": false,
+      "lv": "14~18",
+      "at": [
+        420,
+        230
+      ]
+    },
+    {
+      "id": "aqueduct",
+      "layer": "under",
+      "kind": "dungeon",
+      "name": "잠긴 수로",
+      "parent": "cavern1",
+      "ready": false,
+      "lv": "16~20",
+      "at": [
+        690,
+        330
+      ]
+    },
+    {
+      "id": "shrine",
+      "layer": "under",
+      "kind": "dungeon",
+      "name": "꺼진 빛 교단 성소",
+      "parent": "cavern1",
+      "ready": false,
+      "lv": "16~20",
+      "at": [
+        440,
+        330
+      ]
+    },
+    {
+      "id": "camp2",
+      "layer": "under",
+      "kind": "camp",
+      "name": "발굴꾼 쉼터",
+      "parent": "cavern2",
+      "ready": false,
+      "at": [
+        560,
+        475
+      ]
+    },
+    {
+      "id": "foundry",
+      "layer": "under",
+      "kind": "dungeon",
+      "name": "거상 공장",
+      "parent": "cavern2",
+      "ready": false,
+      "lv": "22~26",
+      "at": [
+        420,
+        470
+      ]
+    },
+    {
+      "id": "cistern",
+      "layer": "under",
+      "kind": "dungeon",
+      "name": "얼음 갇힌 저수조",
+      "parent": "cavern2",
+      "ready": false,
+      "lv": "22~26",
+      "at": [
+        700,
+        470
+      ]
+    },
+    {
+      "id": "tomb",
+      "layer": "under",
+      "kind": "dungeon",
+      "name": "무너진 왕실 묘역",
+      "parent": "cavern2",
+      "ready": false,
+      "lv": "24~28",
+      "at": [
+        560,
+        560
+      ]
     },
     {
       "id": "rift_whisper",
@@ -192,7 +383,9 @@
       "at": [
         170,
         300
-      ]
+      ],
+      "about": "무너진 왕실 묘역 바닥이 갈라진 곳.",
+      "source": "무너진 왕실 묘역 바닥"
     },
     {
       "id": "rift_crystal",
@@ -204,7 +397,9 @@
       "at": [
         400,
         300
-      ]
+      ],
+      "about": "얼음 갇힌 저수조 바닥의 결정 틈.",
+      "source": "얼음 갇힌 저수조 바닥"
     },
     {
       "id": "rift_ember",
@@ -216,7 +411,9 @@
       "at": [
         630,
         300
-      ]
+      ],
+      "about": "거상 공장 용광로 아래, 잿불을 삼킨 균열.",
+      "source": "거상 공장 용광로 아래"
     },
     {
       "id": "rift_echo",
@@ -229,7 +426,20 @@
         860,
         300
       ],
-      "about": "맨 바닥: 봉인된 대심연 하강로"
+      "about": "잠긴 수로 가장 깊은 곳. 바닥에 봉인된 하강로가 있다.",
+      "source": "잠긴 수로 가장 깊은 곳"
+    },
+    {
+      "id": "seal",
+      "layer": "rift",
+      "kind": "seal",
+      "name": "봉인된 하강로",
+      "ready": false,
+      "at": [
+        500,
+        515
+      ],
+      "about": "울리는 균열 맨 바닥. 이 너머의 이름을 아는 사람은 없다."
     }
   ],
   "links": [
@@ -275,7 +485,7 @@
       "b": "cavern1",
       "kind": "tunnel",
       "hidden": true,
-      "name": "옛 수직갱"
+      "name": "깊은 갱도"
     },
     {
       "a": "spring",
@@ -283,6 +493,18 @@
       "kind": "tunnel",
       "hidden": true,
       "name": "물길"
+    },
+    {
+      "a": "crypt",
+      "b": "cavern1",
+      "kind": "tunnel",
+      "hidden": true
+    },
+    {
+      "a": "rift_echo",
+      "b": "seal",
+      "kind": "stairs",
+      "name": "맨 바닥"
     }
   ]
 }

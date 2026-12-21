@@ -57,6 +57,33 @@ func map_origin() -> Vector2:
 	return _origin
 
 
+## 다른 지도(가 본 곳)의 그림(g1.3.115 세계 지도: 지역 모양 안·정보 패널 작은 그림). 안 가 봤으면 빈 사전.
+## {seen: 가 본 곳 그림, base: 구조 그림, origin: 왼쪽 위 지도 좌표, size_m: 크기(m), explored: 걸을 곳 중 본 비율(0~1)}
+## explored는 무거워서(화소 훑기) 지도마다 한 번 재고, 다음엔 세계 지도를 열 때 다시 잰다(fresh = true).
+var _explored_cache: Dictionary = {}
+
+
+func map_art(id: String, fresh := false) -> Dictionary:
+	if not _bases.has(id) or not _seen_cells.has(id):
+		return {}
+	var base: Image = _bases[id][0]
+	var seen: Image = _seen_cells[id]
+	var tex: Texture2D = _tex if seen == _seen else ImageTexture.create_from_image(seen)
+	if fresh or not _explored_cache.has(id):
+		var bd := base.get_data()
+		var sd := seen.get_data()
+		var walk := 0
+		var got := 0
+		for i in range(0, bd.size(), 4 * 3):   # 3화소마다(1.5m) — 비율만 보면 충분
+			if bd[i] > 127:
+				walk += 1
+				if sd[i + 3] > 127:
+					got += 1
+		_explored_cache[id] = float(got) / maxf(float(walk), 1.0)
+	return {"seen": tex, "base": _bases[id][2], "origin": _bases[id][1],
+		"size_m": Vector2(base.get_width(), base.get_height()) / RES, "explored": _explored_cache[id]}
+
+
 func is_seen(at: Vector2) -> bool:
 	return _is_seen(at)
 

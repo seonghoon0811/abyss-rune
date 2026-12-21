@@ -18,6 +18,7 @@ var _built_map := ""
 var graphics := Graphics.new()
 var _lights: Array[OmniLight3D] = []   ## 지도 불빛(등불 제외)
 var _lantern: OmniLight3D
+var _lantern_base := 0.0   ## 지도 빛 범위(불씨가 있으면 그만큼 넓어짐 — 파수꾼 불씨 = 빛 반경, g1.3.115)
 var _light_check: float = 0.0
 var _flicker: Array[OmniLight3D] = []
 var _time := 0.0
@@ -188,6 +189,8 @@ func on_events(list: Array[Dictionary]) -> void:
 				_clear_enemy_views()
 				skill_fx.clear_all()
 				class_fx.clear_all()
+			&"recall_done", &"portal_used":
+				_on_recall_arrive()
 			&"lamp_lit":
 				if map_view != null:
 					_add_lamp_light(map_view.light_lamp(str(e["id"]), true))
@@ -384,6 +387,9 @@ func render(alpha: float) -> void:
 	# 가림 처리 기준점(가슴 높이): 벽·건물·나무 셰이더가 이 둘레를 디더로 옅게 한다(occlude.gdshaderinc)
 	RenderingServer.global_shader_parameter_set(&"player_pos", player_view.position + Vector3(0, 1.0, 0))
 	_zone_light()
+	if _lantern != null and _lantern_base > 0.0:
+		var want := _lantern_base + 0.5 * float(world.player.embers)
+		_lantern.omni_range = move_toward(_lantern.omni_range, want, 3.0 / 60.0)
 	_time += 1.0 / 60.0
 	for l in _flicker:
 		if l.visible:
@@ -593,6 +599,7 @@ func _rebuild_map() -> void:
 	_lantern.light_energy = 2.4 * Graphics.light_gain() * LANTERN_DUNGEON_K if dungeon else \
 		1.6 * Graphics.light_gain() * (LANTERN_FP_GAIN if fp else LANTERN_GL_GAIN)
 	_lantern.omni_range = LANTERN_RANGE if dungeon else LANTERN_FIELD_RANGE
+	_lantern_base = _lantern.omni_range
 	if _vignette:
 		_vignette.set_shader_parameter("strength", VIGNETTE_DUNGEON if dungeon else VIGNETTE_FIELD)
 	_zone_k = -1.0
@@ -808,59 +815,274 @@ func _build_target_marker() -> void:
 
 # ------------------------------------------------------------------ 귀환(g1.3.102)
 
-var _portal: Node3D            ## 야영지의 돌아가는 문(세로로 선 룬 고리 + 안쪽 빛 막 + 빛 하나)
+var _portal: Node3D            ## 야영지의 룬 귀환문(g1.3.114): 검은 룬 선돌 둘 + 사이에 뜬 R02 룬 문양 + 땅의 룬 원
 var _portal_light: OmniLight3D
-var _recall_ring_t := 0.0
+var _portal_sigil: ShaderMaterial
+var _portal_seal: ShaderMaterial
+var _portal_t := 0.0             ## 문이 선 뒤 지난 시간(처음 1.2초는 문양이 그려지며 열린다)
+var _recall_disc: MeshInstance3D ## 귀환을 모으는 동안 발밑에 새겨지는 룬 원(rune_seal, reveal = 모은 양)
+var _recall_sigil: MeshInstance3D
+var _recall_motes: CPUParticles3D
+var _recall_light: OmniLight3D
+var _arrive_flash := -1.0        ## 귀환·문 통과 직후 도착 자리 빛(초)
+
+const SIGIL_SHADER: Shader = preload("res://src/view/shaders/rune_sigil.gdshader")
+const SEAL_SHADER: Shader = preload("res://src/view/shaders/rune_seal.gdshader")
+const RUNE_EMBER := Color(1.0, 0.62, 0.28)
 
 
-## 귀환 모으는 동안 발밑에서 금빛 고리가 안으로 모여들고(끝에 크게 한 번), 야영지에 돌아가는 문이 있으면 세운다.
+## 귀환 모으는 동안: 발밑에 잿불 룬 원이 둘레를 따라 새겨지고(3초 = 한 바퀴), 머리 위에 R02 룬 문양이 획 순서대로
+## 그려지며, 룬 불티가 원에서 솟는다. 다 모이면 빛기둥(도착 자리에서 한 번 더). 야영지에 돌아가는 문이 있으면 세운다.
+## 예전(g1.3.102) = 금빛 고리 파동 + 세로 토러스 둘 → 성훈 님 12-21 「귀환 포털 느낌이 아닌 룬 느낌으로 컨셉 맞춰서」.
 func _tick_recall_fx(dt: float) -> void:
 	if world.recall_t >= 0.0:
-		_recall_ring_t -= dt
-		if _recall_ring_t <= 0.0:
-			_recall_ring_t = 0.45
-			var k := world.recall_t / maxf(world.recall_time(), 0.01)
-			fx.shock(player_view.position + Vector3(0, 0.06, 0), lerpf(2.6, 1.2, k), 0.5, Color(1.0, 0.8, 0.45))
-	else:
-		_recall_ring_t = 0.0
+		if _recall_disc == null:
+			_build_recall_fx()
+		var k := clampf(world.recall_t / maxf(world.recall_time(), 0.01), 0.0, 1.0)
+		var at := player_view.position
+		_recall_disc.visible = true
+		_recall_disc.position = at + Vector3(0, 0.05, 0)
+		var dm := _recall_disc.material_override as ShaderMaterial
+		dm.set_shader_parameter("reveal", minf(k * 1.08, 1.0))
+		dm.set_shader_parameter("heat", lerpf(0.35, 1.0, k * k))
+		dm.set_shader_parameter("fade", minf(k * 6.0, 1.0))
+		_recall_sigil.visible = true
+		_recall_sigil.position = at + Vector3(0, 2.55 + 0.1 * sin(_time * 2.0), 0)
+		var sm := _recall_sigil.material_override as ShaderMaterial
+		sm.set_shader_parameter("reveal", k)
+		sm.set_shader_parameter("glow", 0.6 + 0.9 * k)
+		_recall_motes.position = at
+		_recall_motes.emitting = true
+		_recall_light.visible = true
+		_recall_light.position = at + Vector3(0, 1.2, 0)
+		_recall_light.light_energy = 0.4 + 1.6 * k
+	elif _recall_disc != null and _recall_disc.visible:
+		# 끊기면 원이 식어 꺼진다(짧게)
+		var dm2 := _recall_disc.material_override as ShaderMaterial
+		var f := float(dm2.get_shader_parameter("fade")) - dt * 3.0
+		dm2.set_shader_parameter("fade", f)
+		dm2.set_shader_parameter("heat", 0.2)
+		_recall_sigil.visible = false
+		_recall_light.visible = false
+		_recall_motes.emitting = false
+		if f <= 0.0:
+			_recall_disc.visible = false
+	if _arrive_flash >= 0.0:
+		_arrive_flash += dt
+		if _arrive_flash < dt * 1.5:
+			var p := player_view.position
+			fx.shock(p + Vector3(0, 0.06, 0), 2.4, 0.55, RUNE_EMBER)
+			fx.shock(p + Vector3(0, 0.06, 0), 1.2, 0.35, Color(1.0, 0.9, 0.7), 0.08)
+		if _recall_light != null:
+			_recall_light.visible = _arrive_flash < 0.6
+			_recall_light.position = player_view.position + Vector3(0, 1.4, 0)
+			_recall_light.light_energy = 3.0 * (1.0 - _arrive_flash / 0.6)
+		if _arrive_flash > 0.6:
+			_arrive_flash = -1.0
 	var show := not world.portal.is_empty() and world.map.id == world.data.str_of("world.start_map")
 	if show and _portal == null:
-		_portal = _make_portal()
-		add_child(_portal)
+		_portal = _make_portal()   # 안에서 add_child(불티가 나무에 들어간 뒤 켜져야 함)
 	if _portal != null:
+		if show and not _portal.visible:
+			_portal_t = 0.0
 		_portal.visible = show
 		if show:
-			var at: Vector2 = world.portal["at"]
-			_portal.position = Vector3(at.x, 0.0, at.y)
-			var breathe := 1.0 + 0.04 * sin(_time * 2.3)
-			(_portal.get_child(1) as Node3D).scale = Vector3(breathe, 1.0, 1.55 * breathe)
-			_portal_light.light_energy = 1.6 + 0.25 * sin(_time * 3.1)
+			_portal_t += dt
+			var at2: Vector2 = world.portal["at"]
+			_portal.position = Vector3(at2.x, 0.0, at2.y)
+			var open := clampf(_portal_t / 1.2, 0.0, 1.0)
+			_portal_sigil.set_shader_parameter("reveal", open)
+			_portal_sigil.set_shader_parameter("glow", 0.72 + 0.12 * sin(_time * 1.9))
+			_portal_seal.set_shader_parameter("reveal", open)
+			_portal_seal.set_shader_parameter("heat", 0.45 + 0.08 * sin(_time * 1.3))
+			(_portal.get_node("seal") as Node3D).rotation.y = _time * 0.08
+			(_portal.get_node("sigil") as Node3D).position.y = 1.55 + 0.06 * sin(_time * 1.4)
+			_portal_light.light_energy = (1.3 + 0.2 * sin(_time * 3.1)) * open
 
 
+func _on_recall_arrive() -> void:
+	_arrive_flash = 0.0
+
+
+func _build_recall_fx() -> void:
+	_recall_disc = MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(3.0, 3.0)
+	_recall_disc.mesh = pm
+	var dm := ShaderMaterial.new()
+	dm.shader = SEAL_SHADER
+	dm.set_shader_parameter("seed", 0.37)
+	dm.set_shader_parameter("scorch", 0.55)
+	_recall_disc.material_override = dm
+	_recall_disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_recall_disc)
+	_recall_sigil = _sigil_quad(1.15)
+	add_child(_recall_sigil)
+	_recall_motes = _rune_motes(1.3, 28)
+	add_child(_recall_motes)   # emitting은 나무에 들어간 뒤(_tick에서) 켠다
+	_recall_light = OmniLight3D.new()
+	_recall_light.light_color = RUNE_EMBER
+	_recall_light.omni_range = 5.0
+	_recall_light.shadow_enabled = false
+	add_child(_recall_light)
+
+
+## 카메라를 마주 보는 R02 룬 문양 판.
+func _sigil_quad(size: float) -> MeshInstance3D:
+	var q := MeshInstance3D.new()
+	var qm := QuadMesh.new()
+	qm.size = Vector2(size, size)
+	q.mesh = qm
+	var m := ShaderMaterial.new()
+	m.shader = SIGIL_SHADER
+	q.material_override = m
+	q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	q.extra_cull_margin = 2.0
+	return q
+
+
+## 룬 원에서 솟는 잿불 불티(작은 사각 빛 조각 — 룬 획 부스러기).
+func _rune_motes(radius: float, amount: int) -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.amount = amount
+	p.lifetime = 1.6
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+	p.emission_ring_axis = Vector3.UP
+	p.emission_ring_radius = radius
+	p.emission_ring_inner_radius = radius * 0.6
+	p.emission_ring_height = 0.05
+	p.direction = Vector3.UP
+	p.spread = 12.0
+	p.gravity = Vector3(0, 0.35, 0)
+	p.initial_velocity_min = 0.5
+	p.initial_velocity_max = 1.1
+	p.scale_amount_min = 0.5
+	p.scale_amount_max = 1.0
+	var curve := Curve.new()
+	curve.add_point(Vector2(0, 0.2))
+	curve.add_point(Vector2(0.2, 1.0))
+	curve.add_point(Vector2(1, 0))
+	p.scale_amount_curve = curve
+	var qm := QuadMesh.new()
+	qm.size = Vector2(0.05, 0.09)
+	var mm := StandardMaterial3D.new()
+	mm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	mm.albedo_color = Color(1.0, 0.7, 0.35)
+	mm.vertex_color_use_as_albedo = true
+	qm.material = mm
+	p.mesh = qm
+	var g := Gradient.new()
+	g.set_color(0, Color(1.0, 0.9, 0.7, 1.0))
+	g.set_color(1, Color(1.0, 0.45, 0.12, 0.0))
+	p.color_ramp = g
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.emitting = false
+	return p
+
+
+## 룬 귀환문: 낮은 팔각 검은 돌 단 + 단에 새긴 잿불 룬 원(천천히 돎) + 양옆 검은 룬 선돌 둘(안으로 살짝 기욺, 룬 홈이 빛남)
+## + 사이 허공에 R02 룬 문양(열릴 때 획 순서대로 그려짐) + 문양 밑 옅은 빛 막 + 솟는 룬 불티 + 호박빛 하나.
+## 세계관: 야영지는 고대 룬 고리 위 요새 — 귀환은 '룬이 길을 접어 주는 것'이지 마법 문(포털)이 아니다.
 func _make_portal() -> Node3D:
 	var root := Node3D.new()
-	root.rotation.y = deg_to_rad(45.0)   # 카메라 쪽으로 면을 돌린다
-	var lit := map_view.kit.lamp_lit() if map_view != null else StandardMaterial3D.new()
-	# 세로로 긴 고리 둘(바깥 굵게·안쪽 가늘게, 안쪽이 숨 쉬듯 커졌다 작아짐) — 쿼터뷰(내려다봄 55°)에서 둥근 문으로 읽히게 위아래로 늘임
-	for k in 2:
-		var ring := MeshInstance3D.new()
-		var tm := TorusMesh.new()
-		tm.inner_radius = 0.95 if k == 0 else 0.72
-		tm.outer_radius = 1.1 if k == 0 else 0.8
-		tm.rings = 40
-		tm.ring_segments = 8
-		ring.mesh = tm
-		ring.material_override = lit
-		ring.rotation.x = PI * 0.5
-		ring.scale = Vector3(1.0, 1.0, 1.55)
-		ring.position.y = 1.75
-		ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		root.add_child(ring)
+	add_child(root)
+	var face := deg_to_rad(45.0)   # 화면 가로로 두 선돌이 서게(카메라 yaw 45°)
+	# 단
+	var dais := MeshInstance3D.new()
+	var cy := CylinderMesh.new()
+	cy.top_radius = 1.55
+	cy.bottom_radius = 1.7
+	cy.height = 0.16
+	cy.radial_segments = 8
+	dais.mesh = cy
+	dais.position.y = 0.06
+	dais.rotation.y = PI / 8.0
+	var dark := StandardMaterial3D.new()
+	dark.albedo_color = Color(0.11, 0.105, 0.1)
+	dark.roughness = 0.92
+	if map_view != null:
+		var wm := map_view.kit.wall("floor", Color(0.32, 0.31, 0.31))
+		if wm != null:
+			dais.material_override = wm
+		else:
+			dais.material_override = dark
+	else:
+		dais.material_override = dark
+	root.add_child(dais)
+	# 땅 룬 원
+	var seal := MeshInstance3D.new()
+	seal.name = "seal"
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(3.0, 3.0)
+	seal.mesh = pm
+	_portal_seal = ShaderMaterial.new()
+	_portal_seal.shader = SEAL_SHADER
+	_portal_seal.set_shader_parameter("seed", 0.61)
+	_portal_seal.set_shader_parameter("scorch", 0.4)
+	_portal_seal.set_shader_parameter("heat", 0.45)
+	seal.material_override = _portal_seal
+	seal.position.y = 0.15
+	seal.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(seal)
+	# 선돌 둘
+	if map_view != null:
+		for k: int in [-1, 1]:
+			var side := Vector2(cos(face), -sin(face)) * 1.12 * float(k)
+			var m := map_view._model_node("rune_menhir", side, -1.0, 2.25, face + (PI if k > 0 else 0.0), 0.02)
+			m.rotation.z = deg_to_rad(6.0) * float(k)   # 안으로 기욺
+			m.rotation.x = 0.0
+			root.add_child(m)
+	# 문양
+	var sigil := _sigil_quad(1.25)
+	sigil.name = "sigil"
+	sigil.position.y = 1.55
+	_portal_sigil = sigil.material_override as ShaderMaterial
+	_portal_sigil.set_shader_parameter("spin", 0.06)
+	root.add_child(sigil)
+	# 빛 막: 선돌 사이 옅은 세로 빛(아래가 진하고 위로 사라짐)
+	var veil := MeshInstance3D.new()
+	var vq := QuadMesh.new()
+	vq.size = Vector2(1.7, 2.6)
+	veil.mesh = vq
+	var vm := StandardMaterial3D.new()
+	vm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	vm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	vm.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+	vm.albedo_texture = _veil_tex()
+	vm.albedo_color = Color(0.5, 0.28, 0.1)
+	vm.disable_receive_shadows = true
+	veil.material_override = vm
+	veil.position.y = 1.3
+	veil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(veil)
+	var motes := _rune_motes(0.9, 18)
+	motes.position.y = 0.16
+	root.add_child(motes)
+	motes.emitting = true
 	_portal_light = OmniLight3D.new()
-	_portal_light.light_color = Color(1.0, 0.78, 0.45)
-	_portal_light.omni_range = 6.0
-	_portal_light.light_energy = 1.6
+	_portal_light.light_color = RUNE_EMBER
+	_portal_light.omni_range = 6.5
+	_portal_light.light_energy = 1.3
 	_portal_light.shadow_enabled = false
-	_portal_light.position = Vector3(0, 1.4, 0.6)
+	_portal_light.position = Vector3(0, 1.5, 0.4)
 	root.add_child(_portal_light)
 	return root
+
+
+## 빛 막 그림: 가운데 세로로 진하고 양옆·위로 사라지는 64×128 그림(한 번 만듦).
+static var _veil: Texture2D
+func _veil_tex() -> Texture2D:
+	if _veil != null:
+		return _veil
+	var img := Image.create(64, 128, false, Image.FORMAT_RGBA8)
+	for y in 128:
+		var v := float(y) / 127.0          # 0 위 → 1 아래
+		var vy := pow(v, 1.6) * (1.0 - smoothstep(0.92, 1.0, v))
+		for x in 64:
+			var u := absf(float(x) / 63.0 - 0.5) * 2.0
+			var a := pow(1.0 - u, 2.2) * vy
+			img.set_pixel(x, y, Color(a, a, a, 1.0))   # 더하기 섞기는 알파를 안 보므로 밝기에 미리 곱함
+	_veil = ImageTexture.create_from_image(img)
+	return _veil

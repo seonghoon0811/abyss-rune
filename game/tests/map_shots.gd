@@ -7,6 +7,7 @@ extends SceneTree
 const MAIN_SCENE := "res://src/app/main.tscn"
 
 var _out := "/tmp/maps"
+var _only := ""   ## recall = 귀환·룬 귀환문만 · world = 세계 지도만 (빈칸 = 전부)
 var _main: Node
 var _world: World
 var _hud: Hud
@@ -16,6 +17,8 @@ func _initialize() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="):
 			_out = arg.substr(6)
+		elif arg.begins_with("--only="):
+			_only = arg.substr(7)
 	DirAccess.make_dir_recursive_absolute(_out)
 	_run.call_deferred()
 
@@ -32,6 +35,14 @@ func _run() -> void:
 	_world.spawn_enabled = false
 	_world.enemies.clear()
 	await _frames(60)
+	if _only == "recall":
+		await _recall_only()
+		quit()
+		return
+	if _only == "world":
+		await _world_only()
+		quit()
+		return
 	await _shot("m1_camp_minimap")
 	# 탐험한 것처럼: 시작점에서 입구·등불 몇 곳까지 실제 길을 따라 밝힌다
 	var mm := _hud.minimap
@@ -104,6 +115,44 @@ func _run() -> void:
 	await _frames(30)
 	await _shot("m11_village_cart")
 	quit()
+
+
+## 귀환 모으기(1초·2.4초)·도착·룬 귀환문(멀리·가까이).
+func _recall_only() -> void:
+	_world.player.place(_world.nav.nearest_walkable(Vector2(70, -40), 6.0))
+	await _frames(20)
+	_key(KEY_T)
+	await _frames(60)
+	await _shot("r1_recall_1s")
+	await _frames(int(60 * 1.4))
+	await _shot("r2_recall_2s4")
+	await _frames(int(60 * 0.75))
+	await _shot("r3_arrive")
+	await _frames(int(60 * 1.5))
+	await _shot("r4_gate")
+	for i in 6:
+		_wheel(MOUSE_BUTTON_WHEEL_UP, Vector2(800, 450))
+		await _frames(2)
+	var at: Vector2 = _world.portal.get("at", _world.player.pos)
+	_world.player.place(_world.nav.nearest_walkable(at + Vector2(-1.8, 1.8), 3.0))
+	await _frames(40)
+	await _shot("r5_gate_close")
+
+
+## 세계 지도 장마다(가 본 곳을 늘려서).
+func _world_only() -> void:
+	for id: String in ["dungeon_01", "dungeon_02"]:
+		_world.visited[id] = true
+	_key(KEY_M)
+	await _frames(6)
+	_click(Vector2(1000, 47))   # [세계 지도] 탭
+	await _frames(8)
+	await _shot("w1_world_surface")
+	var hud_wm: Control = _hud.world_map
+	for ly: String in ["under", "rift", "abyss"]:
+		hud_wm.set("layer", ly)
+		await _frames(6)
+		await _shot("w_world_" + ly)
 
 
 func _key(code: Key) -> void:

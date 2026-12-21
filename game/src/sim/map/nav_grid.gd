@@ -171,7 +171,9 @@ func resolve_target(target: Vector2, from: Vector2, snap: float) -> Vector2:
 		if walkable(q):
 			return q
 		t += cell
-	return Vector2.INF
+	# 출발점까지 다 막힘(벽·허공 가장자리에 붙어 서서 바깥을 누름) → 제자리. 예전엔 INF라 누르고 있어도
+	# 아무 일도 안 일어났다(g1.3.113 이동 점검에서 찾음) — 제자리를 돌려주면 플레이어가 벽을 따라 미끄러질 곳을 고른다.
+	return from if walkable(from) else Vector2.INF
 
 
 # ------------------------------------------------------------------ 길 찾기

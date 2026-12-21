@@ -272,6 +272,7 @@ func _draw_over() -> void:
 		_slot_text(_slot_rects[i], i, st[i], pl)
 	_orb_text(ORB_HP, pl.hp, pl.hp_max)
 	_orb_text(ORB_RUNE, pl.rune, pl.rune_max)
+	_draw_embers(pl)
 	_draw_buffs(pl)
 	_draw_auto()
 	_draw_xp(pl)
@@ -327,6 +328,26 @@ func _orb_lag(c: Vector2, v: float, vmax: float, lag: float) -> void:
 		var a0 := asin(clampf(1.0 - now * 2.0, -1.0, 1.0))
 		var a1 := asin(clampf(1.0 - lag * 2.0, -1.0, 1.0))
 		_over.draw_arc(c, ORB_R - 3.0, minf(a0, a1), maxf(a0, a1), 16, Color(0.98, 0.78, 0.52, 0.6), 3.0)
+
+
+## 불씨(g1.3.115 파수꾼): 생명 구슬 위 테를 따라 마름모 ember_max개 — 찬 것은 잿불빛으로 깜박이고, 빈 것은 식은 쇳빛.
+func _draw_embers(pl: Player) -> void:
+	if pl.ember_max <= 0:
+		return
+	var n := pl.ember_max
+	var t := Time.get_ticks_msec() / 1000.0
+	for i in n:
+		var a := deg_to_rad(lerpf(-140.0, -40.0, float(i) / maxf(float(n - 1), 1.0)))
+		var c := ORB_HP + Vector2(cos(a), sin(a)) * (ORB_R + 11.0)
+		var sz := 6.0
+		var pts := PackedVector2Array([c + Vector2(0, -sz), c + Vector2(sz * 0.7, 0), c + Vector2(0, sz), c + Vector2(-sz * 0.7, 0)])
+		_over.draw_colored_polygon(pts, Color(0.03, 0.02, 0.02, 0.9))
+		if i < pl.embers:
+			var fl := 0.8 + 0.2 * sin(t * 7.0 + float(i) * 1.7)
+			_over.draw_circle(c, sz * 1.6, Color(1.0, 0.45, 0.12, 0.18 * fl))
+			var inner := PackedVector2Array([c + Vector2(0, -sz + 1.5), c + Vector2(sz * 0.7 - 1.2, 0), c + Vector2(0, sz - 1.5), c + Vector2(-sz * 0.7 + 1.2, 0)])
+			_over.draw_colored_polygon(inner, Color(1.0, 0.55 * fl + 0.1, 0.18, 1.0))
+		_over.draw_polyline(pts + PackedVector2Array([pts[0]]), UiKit.KEY_EDGE, 1.0)
 
 
 ## 구슬 안 수치(작게, 가운데).

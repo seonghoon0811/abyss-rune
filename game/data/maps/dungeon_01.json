@@ -6,20 +6,20 @@
  "depth": "지하",
  "about": "옛 왕국이 죽은 이를 묻던 묘역. 아래에서 스며 오른 뒤틀린 룬에 망자가 일어났다.",
  "generate": {
-  "cell": 32,
+  "cell": 22.0,
   "jitter": 2.5,
   "gap": 3.0,
   "main_rooms": [
-   6,
-   7
+   7,
+   8
   ],
   "branches": [
    2,
    3
   ],
   "loops": [
-   1,
-   2
+   2,
+   4
   ],
   "room_r": [
    9.5,
@@ -32,8 +32,8 @@
    9.0
   ],
   "corridor_w": [
-   4.5,
-   6.0
+   3.2,
+   4.2
   ],
   "rewards": [
    "elite_chest",
@@ -83,6 +83,7 @@
    ],
    "name": "지상으로"
   },
+  "layout": "catacomb",
   "records": [
    {
     "title": "묘지기의 일지",

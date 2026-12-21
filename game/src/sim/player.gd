@@ -10,6 +10,10 @@ var speed: float
 var accel_tau: float
 var turn_rate: float      ## 라디안/초. 반 바퀴(π)를 turn_time에 돈다.
 var arrive_dist: float
+var corner_look: float   ## 꺾임점 앞 이만큼부터 다음 길을 보며 둥글게 돈다(g1.3.113)
+var slide_reach: float   ## 벽 쪽으로 누르고 막혔을 때 커서 둘레 이 안의 걸을 곳으로 미끄러짐
+var slide_detour: float
+const HOLD_DEAD := 0.45  ## 누르고 끌 때 커서가 몸에서 이 안이면 따라가지 않음
 var hold_repath: float
 var snap: float
 var hp: float
@@ -138,6 +142,9 @@ func _init(data: GameData) -> void:
 	accel_tau = float(c["accel_tau"])
 	arrive_dist = float(c["arrive_dist"])
 	hold_repath = float(c["hold_repath"])
+	corner_look = float(c.get("corner_look", 0.0))
+	slide_reach = float(c.get("slide_reach", 0.0))
+	slide_detour = float(c.get("slide_detour", 2.5))
 	snap = data.num("world.snap")
 	var turn_time := float(c["turn_time"])
 	turn_rate = PI / turn_time if turn_time > 0.0 else INF
@@ -791,12 +798,19 @@ func add_rune(v: float) -> void:
 
 ## 이동 명령: 새로 누르면 바로 길을 정하고, 누르고 있으면 커서를 따라간다.
 ## 곧게 갈 수 있으면 매 칸 바로 갱신(가벼움), 벽을 돌아가야 하면 hold_repath 간격으로만 길을 다시 찾는다.
+## g1.3.113: 바위·건물 쪽으로 누르고 있어 고른 곳이 바로 발밑이면(벽에 비비며 제자리) 커서 둘레의 가장 가까운
+## 걸을 곳으로 미끄러져 간다(디아블로4·POE식 — 벽을 따라 커서 쪽으로). 너무 빙 도는 길이면 그대로 선다.
 func _read_move(cmd: PlayerCmd) -> void:
 	if not (cmd.move_held or cmd.move_pressed):
+		return
+	# 누르고 있는 커서가 발밑 가까이면(몸 위) 그 자리에서 빙글빙글 떨지 않게 움직이지 않는다.
+	if not cmd.move_pressed and cmd.cursor.distance_squared_to(pos) < HOLD_DEAD * HOLD_DEAD:
 		return
 	var goal := nav.resolve_target(cmd.cursor, pos, snap)
 	if goal == Vector2.INF:
 		return
+	if slide_reach > 0.0 and goal.distance_squared_to(pos) < 0.09 and cmd.cursor.distance_squared_to(pos) > 1.0:
+		goal = _slide_goal(cmd.cursor, goal)
 	if nav.line_clear(pos, goal):
 		path.clear()
 		path.append(goal)
@@ -807,6 +821,31 @@ func _read_move(cmd: PlayerCmd) -> void:
 		set_path(nav.find_path(pos, goal))
 		_last_goal = goal
 		_repath_cd = hold_repath
+
+
+## 막혔을 때 미끄러질 곳: 커서에서 가장 가까운 걸을 곳(slide_reach 안). 길이가 곧은 거리 × slide_detour를 넘으면 원래 자리.
+func _slide_goal(cursor: Vector2, fallback: Vector2) -> Vector2:
+	var near := nav.nearest_walkable(cursor, minf(slide_reach, cursor.distance_to(pos)))
+	if near == Vector2.INF or near.distance_squared_to(pos) < 0.25:
+		return fallback
+	if near.distance_to(cursor) >= cursor.distance_to(pos) - 0.3:
+		return fallback   # 커서 쪽으로 더 가까워지지 않으면 의미 없음
+	if nav.line_clear(pos, near):
+		return near
+	if _repath_cd > 0.0 and _last_goal != Vector2.INF:
+		return _last_goal
+	var p := nav.find_path(pos, near)
+	path_searches += 1
+	if p.is_empty() or p[p.size() - 1].distance_squared_to(near) > 0.25:
+		return fallback
+	var length := 0.0
+	var prev := pos
+	for q in p:
+		length += prev.distance_to(q)
+		prev = q
+	if length > pos.distance_to(near) * slide_detour + 1.0:
+		return fallback
+	return near
 
 
 func set_path(p: PackedVector2Array) -> void:
@@ -825,13 +864,26 @@ func _move(dt: float) -> void:
 	var budget := cur_speed * dt
 	var start := pos
 	# 한 칸 안에서 여러 꺾임점을 지나도 속도를 잃지 않게 남은 거리만큼 이어서 간다.
-	while budget > 0.0 and not path.is_empty():
-		var seg := path[0] - pos
+	# g1.3.113 꺾임점 둥글게: 꺾임점 corner_look 앞부터는 길을 따라 그만큼 앞선 점(당근)을 보고 가서
+	# 꺾임점에서 몸이 '딱' 꺾이지 않고 짧은 호를 그린다. 당근까지 곧게 갈 수 없으면(벽 모서리) 꺾임점 그대로.
+	var guard := 8
+	while budget > 1e-6 and not path.is_empty() and guard > 0:
+		guard -= 1
+		_pop_passed()
+		var tgt := path[0]
+		var carrot := false
+		if corner_look > 0.0 and path.size() >= 2 and pos.distance_squared_to(path[0]) < corner_look * corner_look:
+			var c := _carrot(corner_look)
+			if nav.line_clear(pos, c):
+				tgt = c
+				carrot = true
+		var seg := tgt - pos
 		var dist := seg.length()
 		if dist <= maxf(budget, 1e-6):
-			pos = path[0]
+			pos = tgt
 			budget -= dist
-			path.remove_at(0)
+			if not carrot:
+				path.remove_at(0)
 		else:
 			pos += seg / dist * budget
 			budget = 0.0
@@ -843,6 +895,28 @@ func _move(dt: float) -> void:
 	if path.is_empty():
 		vel = Vector2.ZERO
 		cur_speed = 0.0
+
+
+## 지나간 꺾임점 버리기: 꺾임점 가까이(corner_look 안)이고 다음 점이 곧게 보이면 이미 돈 것.
+func _pop_passed() -> void:
+	if corner_look <= 0.0:
+		return
+	var r2 := corner_look * corner_look
+	while path.size() >= 2 and pos.distance_squared_to(path[0]) < r2 * 0.25 and nav.line_clear(pos, path[1]):
+		path.remove_at(0)
+
+
+## 지금 자리에서 길을 따라 look만큼 앞선 점.
+func _carrot(look: float) -> Vector2:
+	var cur := pos
+	var left := look
+	for q in path:
+		var d := cur.distance_to(q)
+		if d >= left:
+			return cur + (q - cur) / d * left
+		left -= d
+		cur = q
+	return cur
 
 
 func _turn_toward(target_angle: float, dt: float) -> void:

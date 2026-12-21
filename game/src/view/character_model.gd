@@ -126,6 +126,7 @@ var rig: MotionRig          ## 대검 열쇠 자세 동작(g1.3.50) — 켜져 �
 var blade_glow := 0.0       ## 대검 룬 빛 더함(0~1, 열쇠 glow — 화면 연출이 읽어 칼 룬 재질을 밝힌다)
 var _rune_mat: BaseMaterial3D            ## 이 칼의 룬 글자 재질(사본)
 var _rune_e0 := 1.0
+var glow_req := 0.0          ## 칼 룬 빛 세기 요청(작가 동작 스킬 — 룬 해방 등, ActorView가 정함)
 var motion_name := ""       ## 지금 열쇠 자세 동작(없으면 "")
 var _rig_goal := 0.0
 var _rig_speed := 1.0
@@ -1332,6 +1333,7 @@ func _tick_rig(delta: float) -> void:
 		blade_glow = float(rig.pose["glow"]) * rig.weight
 	else:
 		blade_glow = 0.0
+	blade_glow = maxf(blade_glow, glow_req)   # 작가 동작 스킬(g1.3.117)은 ActorView가 정한다
 	if _rune_mat != null:
 		_rune_mat.emission_energy_multiplier = _rune_e0 * (1.0 + 2.6 * blade_glow)
 	_model.rotation.y = PI * 0.5 + spin

@@ -171,6 +171,8 @@ M2M_EXTRA = {
     "levitate_idle": "abilities/animation-human-levitate-idle.blend",
     "roll_rm": "locomotion/animation-human-roll_RM.blend",
     "backflip": "locomotion/animation-human-backflip.blend",
+    # g1.3.115 파수꾼 E 잿빛 방벽: 대검을 앞에 세워 버팀
+    "defend": "combat/defense/animation-human-defend.blend",
 }
 ANIMS_EXTRA = [(k, "m_" + k) for k in M2M_EXTRA]
 

@@ -3,6 +3,7 @@ extends SceneTree
 ## 열쇠 자세 그림 한 장으로는 '휙휙 파리채'·'붕쯔붕쯔' 같은 움직임 문제를 볼 수 없다 → 이어진 프레임으로 본다.
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path game --rendering-driver opengl3 --fixed-fps 30 \
 ##     --resolution 1280x720 -s res://tests/combat_film.gd -- --out=/tmp/film --act=combo [--seconds=2.4] [--crop=640]
+## --embers=N 시작 불씨 · skill_e는 버티는 동안 두 번 맞는다.
 ## act: combo(평타 3타) · dash(Space) · whirl(Q) · skill_w · skill_e · skill_r · ult · boss(보스와 싸움, --seconds 길게)
 ## 결과: <out>/<act>_0000.jpg … (crop = 주인공 둘레 정사각형 크기 px, 0 = 화면 전체)
 
@@ -14,6 +15,7 @@ var _seconds := 2.4
 var _crop := 640
 var _boss := "brute"
 var _phase2 := false
+var _embers := 0      ## --embers=N 시작 불씨(파수꾼 — 무거운 기술이 태우는 모습)
 var _at := Vector2.INF   ## --at=x,y 촬영 자리(지도 좌표) — 없으면 둘레가 트인 곳을 찾음
 var _main: Node
 var _cmd := PlayerCmd.new()
@@ -25,6 +27,8 @@ func _initialize() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="):
 			_out = arg.substr(6)
+		elif arg.begins_with("--embers="):
+			_embers = arg.substr(9).to_int()
 		elif arg.begins_with("--act="):
 			_act = arg.substr(6)
 		elif arg.begins_with("--seconds="):
@@ -82,6 +86,7 @@ func _run() -> void:
 			e.hp = 9000.0
 			e.aggro = 0.0
 	await _frames(20)
+	_world.player.add_ember(_embers)
 	_cmd.cursor = _world.player.pos + ahead * 3.0
 	match _act:
 		"combo":
@@ -104,6 +109,8 @@ func _run() -> void:
 	for i in total:
 		if _act == "combo" and _world.player.act == Player.Act.ATTACK and _world.player.combo_i == _world.player.combo_hits.size() - 1:
 			_cmd.attack_held = false
+		if _act == "skill_e" and (i == 7 or i == 14):
+			_world.player.take_hit(12.0)   # 버티는 중 맞음(감염자는 가만히 서 있음 — 맞는 모습·불씨 가득 참을 보이게)
 		if _act == "whirl":
 			# 커서를 천천히 돌려 끌고 다니는 모습까지
 			var a := ahead.angle() + float(i) * 0.04

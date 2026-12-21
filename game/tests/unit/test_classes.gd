@@ -297,3 +297,22 @@ func test_projectile_stops_at_wall() -> void:
 	var pr := w.combat.fire(p, Vector2.RIGHT, {"speed": 40, "range": 500, "width": 0.4}, "combo", &"combo")
 	_run(w, PlayerCmd.new(), 20.0)
 	check(not w.combat.projectiles.has(pr), "벽·끝에서 사라짐")
+
+
+func test_set_class_keeps_world_links() -> void:
+	# g1.3.115: 게임 중 직업을 바꾸면 새 몸이 길(nav)을 잃어 물러서며 쏘기(미끄러지는 스킬)에서 멈췄다
+	var w := World.new(default_data(), 1, "test_open")
+	w.player.set_level(4, 0.0)
+	w.set_class("hunter")
+	check(w.player.class_id == "hunter", "길잡이로 바뀜")
+	check(w.player.nav != null, "새 몸도 길을 안다")
+	check(w.player.level == 4, "레벨은 그대로")
+	var p := w.player.pos
+	w.player.rune = 100.0
+	var c := PlayerCmd.new()
+	c.cursor = p + Vector2(4, 0)
+	c.presses[&"skill_e"] = true
+	for i in 40:
+		w.step(c)
+		c.clear_presses()
+	check(w.player.pos.distance_to(p) > 2.0, "물러서며 쏘기가 뒤로 뛴다 (%.1fm)" % w.player.pos.distance_to(p))

@@ -114,6 +114,8 @@ func set_class(cid: String) -> void:
 	np.prev_facing = old.prev_facing
 	np.set_level(old.level, old.xp)
 	np.flask_charges = old.flask_charges
+	np.nav = old.nav   # 길·벽(없으면 미끄러지는 스킬 — 길잡이 E 물러서며 쏘기 — 에서 멈췄다)
+	np.regen_blocked = old.regen_blocked
 	player = np
 	combat.clear()
 	blades_t = 0.0
