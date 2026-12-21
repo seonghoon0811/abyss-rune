@@ -24,11 +24,15 @@ from scipy import ndimage as ndi
 S = 2  # 굽는 배율(화면 1px = 그림 2px)
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "ui")
 
-IRON = np.array([0.105, 0.098, 0.092], np.float32)
-IRON_DK = np.array([0.06, 0.056, 0.053], np.float32)
-BRONZE = np.array([0.36, 0.25, 0.14], np.float32)
-EDGE = np.array([0.62, 0.52, 0.38], np.float32)     # 닳은 모서리(밝은 청동빛 쇠)
+# g1.3.130 재질 바꿈(7단계 UI·UX 기준서 3장 「주워 든 고대 룬 기구」): 쇠·청동(중세 대장간) → 고대 룬 공학
+#   바탕 = 검은 이음매 없는 돌(거의 검정, 매끈, 모서리만 닳음), 테 = 흰빛 합금(바랜 은백), 빛 = 룬 홈 도관.
+#   변수 이름(IRON·BRONZE)은 다른 굽기 함수가 그대로 쓰도록 두고 뜻만 바꾼다: IRON = 검은 돌, BRONZE = 흰빛 합금.
+IRON = np.array([0.062, 0.061, 0.066], np.float32)      # 검은 돌(아주 옅은 푸른 잿빛)
+IRON_DK = np.array([0.036, 0.035, 0.039], np.float32)
+BRONZE = np.array([0.5, 0.5, 0.49], np.float32)          # 흰빛 합금(바랜 은백 — 채도 0)
+EDGE = np.array([0.46, 0.46, 0.45], np.float32)          # 닳은 모서리(돌 모서리가 하얗게 바램)
 EMBER = np.array([1.0, 0.56, 0.18], np.float32)
+GLOW_W = np.array([1.0, 0.9, 0.72], np.float32)          # 룬 홈 기본 빛(따뜻한 흰빛) — 색은 게임이 빛 그림을 물들여 정한다
 
 
 # ---------------------------------------------------------------- 기본 도구
@@ -135,7 +139,7 @@ def paint_metal(h, alb, bronze, emis=None, k=1.0, seed=1, wear=1.0):
     Hv = L + np.array([0, 0, 1], np.float32)
     Hv /= np.linalg.norm(Hv)
     spec = np.clip(nx * Hv[0] + ny * Hv[1] + nz * Hv[2], 0, 1)
-    spec_i = spec ** 28 * (0.18 + 0.75 * bronze) + spec ** 6 * 0.05
+    spec_i = spec ** 28 * (0.1 + 0.8 * bronze) + spec ** 5 * (0.035 + 0.06 * bronze)
     # 홈 그늘(주변보다 낮은 곳) · 모서리 닳음(주변보다 높은 곳)
     cav = np.clip((blur(h, 3.0 * S) - h) * 0.22, 0, 1)
     conv = np.clip((h - blur(h, 1.2 * S)) * 0.55 * wear, 0, 1)
@@ -143,14 +147,14 @@ def paint_metal(h, alb, bronze, emis=None, k=1.0, seed=1, wear=1.0):
     col = alb * (0.16 + 1.0 * diff)[..., None]
     col *= (1.0 - 0.7 * cav)[..., None] * (0.82 + 0.3 * grime)[..., None]
     col += (conv * (0.5 + 0.5 * grime))[..., None] * EDGE[None, None, :] * 0.55
-    spec_col = (1 - bronze)[..., None] * np.array([0.85, 0.82, 0.76]) + bronze[..., None] * np.array([1.0, 0.78, 0.45])
+    spec_col = (1 - bronze)[..., None] * np.array([0.7, 0.72, 0.76]) + bronze[..., None] * np.array([0.95, 0.95, 0.93])
     col += spec_i[..., None] * spec_col
     # 아래쪽에서 오는 아주 옅은 불빛(세계가 불빛으로만 색을 가진다 — 아트 규칙)
     under = np.clip(-ny, 0, 1) * 0.06
     col += under[..., None] * EMBER[None, None, :]
     if emis is not None:
         glow = blur(emis, 2.5 * S) * 0.9 + blur(emis, 7 * S) * 0.5
-        col += emis[..., None] * EMBER * 0.9 + glow[..., None] * EMBER * 0.6
+        col += emis[..., None] * GLOW_W * 0.9 + glow[..., None] * GLOW_W * 0.45
     return col
 
 
@@ -161,7 +165,25 @@ def albedo(shape, bronze, seed):
 
 
 def hammered(shape, seed, amp):
-    return (fbm(shape, 5 * S, 3, seed) - 0.5) * amp
+    """g1.3.130: 두드린 쇠 결 → 매끈한 돌의 아주 옅은 결(망치 자국 금지). 진폭을 1/4로."""
+    return (fbm(shape, 9 * S, 3, seed) - 0.5) * amp * 0.25
+
+
+def cracks(x, y, seed, n, region, width=0.55):
+    """오래된 유물의 가는 금(crack) 깊이 0~1. region = (x0, y0, x1, y1) 화면 단위 안에서 n개, 꺾인 짧은 선."""
+    rng = np.random.default_rng(seed)
+    d = np.full(x.shape, 1e9, np.float32)
+    x0, y0, x1, y1 = region
+    for _ in range(n):
+        px, py = rng.uniform(x0, x1), rng.uniform(y0, y1)
+        a = rng.uniform(0, math.tau)
+        for _k in range(rng.integers(2, 5)):
+            L = rng.uniform(4, 11)
+            qx, qy = px + math.cos(a) * L, py + math.sin(a) * L
+            d = np.minimum(d, sd_seg(x, y, px, py, qx, qy))
+            px, py = qx, qy
+            a += rng.uniform(-0.9, 0.9)
+    return np.clip(1 - d / width, 0, 1)
 
 
 # 새긴 룬(지어낸 각진 글자) — 획 목록(0~1 칸 안 좌표)
@@ -193,124 +215,172 @@ ORB_R = 62
 ORB_C = [(86, 98), (FRAME_W - 86, 98)]
 
 
+def _octagon(cx, cy, r):
+    """45° 모서리를 깎은 팔각(꼭짓점이 위·아래·옆이 아니라 면이 위·아래·옆을 보게)."""
+    return [(cx + math.cos(math.radians(22.5 + 45 * k)) * r, cy + math.sin(math.radians(22.5 + 45 * k)) * r) for k in range(8)]
+
+
+def r02_groove(x, y, cx, cy, size, width):
+    """R02 룬 문양(작게): 마름모 핵 + 대각선 네 살 + 위·아래 줄기 — 홈 깊이 0~1(아트 규칙 0-4, rune_sigil.gdshader와 같은 문법)."""
+    d = np.full(x.shape, 1e9, np.float32)
+    h = size * 0.5
+    core = [(cx, cy - h * 0.26), (cx + h * 0.18, cy), (cx, cy + h * 0.26), (cx - h * 0.18, cy)]
+    for i in range(4):
+        ax, ay = core[i]
+        bx, by = core[(i + 1) % 4]
+        d = np.minimum(d, sd_seg(x, y, ax, ay, bx, by))
+    for sx, sy in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
+        d = np.minimum(d, sd_seg(x, y, cx + sx * h * 0.22, cy + sy * h * 0.22, cx + sx * h * 0.72, cy + sy * h * 0.72))
+    d = np.minimum(d, sd_seg(x, y, cx, cy - h * 0.4, cx, cy - h))
+    d = np.minimum(d, sd_seg(x, y, cx, cy + h * 0.4, cx, cy + h))
+    # 계열 표식(잿불 = 위로 튀는 꺾임) — 줄기 끝 옆으로
+    d = np.minimum(d, sd_seg(x, y, cx, cy - h, cx + h * 0.28, cy - h * 0.72))
+    return np.clip(1 - d / width, 0, 1)
+
+
+def sd_chamfer(x, y, cx, cy, hw, hh, c):
+    """네 모서리를 45°로 c만큼 깎은 네모(고대 룬 기구의 기하 모서리 — 둥근 모서리 대신)."""
+    return sd_poly(x, y, [(cx - hw + c, cy - hh), (cx + hw - c, cy - hh), (cx + hw, cy - hh + c), (cx + hw, cy + hh - c),
+                          (cx + hw - c, cy + hh), (cx - hw + c, cy + hh), (cx - hw, cy + hh - c), (cx - hw, cy - hh + c)])
+
+
 def build_frame():
+    """g1.3.130 HUD 틀 — 「주워 든 고대 룬 기구」(7단계 UI·UX 기준서 3장).
+    검은 이음매 없는 돌 판 + 흰빛 합금 얇은 테 + 팔각 그릇 받침(45° 깎음, 갈퀴·리벳 없음) + 룬 홈 도관.
+    도관의 빛은 틀에 굽지 않고 따로 hud_glow_life.png·hud_glow_rune.png(알파 = 홈)로 구워 게임이 색을 입힌다
+    (생명의 빛 = 따뜻한 흰빛, 룬빛 = 공명 계열 색 — 성장 v2 3-5)."""
     W, H = FRAME_W * S, FRAME_H * S
     x, y = grid(W, H)
     x /= S
-    y /= S  # 아래 계산은 화면 단위, 결과는 2배 그림
+    y /= S
+    cxm = FRAME_W / 2
     hgt = np.zeros(x.shape, np.float32)
-    bronze = np.zeros(x.shape, np.float32)
-    emis = np.zeros(x.shape, np.float32)
+    alloy = np.zeros(x.shape, np.float32)
+    glow_l = np.zeros(x.shape, np.float32)
+    glow_r = np.zeros(x.shape, np.float32)
 
-    # 1) 가운데 판: 아래로 넉넉히 내려가는 두꺼운 쇠판 + 위 테두리 둥근 입술
-    plate = sd_box(x, y, FRAME_W / 2, 136, 370, 52, 10)
-    hgt = np.maximum(hgt, bevel(plate, 7, 9))
-    # 판 윗변 입술(청동 띠) — 위로 살짝 솟음
-    lip = sd_box(x, y, FRAME_W / 2, 88, 372, 5.5, 5)
-    lip_h = bevel(lip, 4.5, 4) + 9
-    lip_m = cover(lip, 1.0 / S)
-    hgt = np.where(lip_m > 0, np.maximum(hgt, lip_h * lip_m + hgt * (1 - lip_m)), hgt)
-    bronze = np.maximum(bronze, lip_m * 0.85)
-    # 칸이 앉는 홈(가운데 오목)
-    recess = sd_box(x, y, FRAME_W / 2, 128, 300, 33, 6)
-    hgt -= bevel(recess, 3, 4.5) * cover(plate, 1.0)
-    # 판 아래쪽 새긴 띠 + 룬
-    band = sd_box(x, y, FRAME_W / 2, 166, 330, 3.2, 2)
-    hgt -= cover(band, 0.6) * 1.6
-    for i, rx in enumerate(np.linspace(FRAME_W / 2 - 340, FRAME_W / 2 + 340, 2)):
-        pass
-    # 홈 양 끝 룬(작게, 은은한 불씨)
-    for side in (-1, 1):
+    # 1) 가운데 판: 낮고 긴 검은 돌 덩이, 양 끝은 45° 깎음. 윗변에 흰빛 합금 띠 한 줄
+    top_y, bot_y = 92.0, 200.0
+    half = 384.0
+    plate = sd_poly(x, y, [(cxm - half + 22, top_y), (cxm + half - 22, top_y), (cxm + half, top_y + 22),
+                           (cxm + half, bot_y), (cxm - half, bot_y), (cxm - half, top_y + 22)])
+    hgt = np.maximum(hgt, bevel(plate, 6, 8))
+    band = sd_poly(x, y, [(cxm - half + 24, top_y + 1.0), (cxm + half - 24, top_y + 1.0), (cxm + half - 21.5, top_y + 4.0),
+                          (cxm - half + 21.5, top_y + 4.0)])
+    bm = cover(band, 1.0 / S)
+    hgt += bm * 2.0
+    alloy = np.maximum(alloy, bm)
+    # 칸이 앉는 낮은 홈
+    recess = sd_box(x, y, cxm, 128, 302, 33, 2)
+    hgt -= bevel(recess, 2.5, 4.0) * cover(plate, 1.0)
+    # 홈 둘레 합금 실선(얇게)
+    alloy = np.maximum(alloy, np.clip(1 - np.abs(recess - 1.4) / 0.7, 0, 1) * 0.8 * cover(plate, 1.0))
+    # 2) 도관: 합금 띠 바로 아래 가는 홈 — 왼쪽 그릇에서 가운데까지 = 생명, 가운데에서 오른쪽 그릇까지 = 룬빛
+    duct_y = top_y + 8.5
+    for side, tgt in ((-1, glow_l), (1, glow_r)):
+        d = sd_seg(x, y, cxm + side * 6, duct_y, cxm + side * (half - 30), duct_y)
+        g = np.clip(1 - d / 0.9, 0, 1)
+        # 도관 가운데 끝: R02 작은 마디(위로 솟은 줄기)
+        hgt -= g * 1.6
+        tgt += g
+    # 가운데 R02 문양(두 빛이 만나는 곳) — 양쪽 빛 반씩
+    g = r02_groove(x, y, cxm, duct_y + 0.5, 15, 0.9)
+    hgt -= g * 1.6
+    glow_l += g * (x < cxm)
+    glow_r += g * (x >= cxm)
+    # 홈 양 끝 세로 도관 세 줄(칸 줄 바깥)
+    for side, tgt in ((-1, glow_l), (1, glow_r)):
         for k in range(3):
-            cx = FRAME_W / 2 + side * (318 + k * 0)
-            cy = 108 + k * 18
-            g = rune_groove(x, y, cx, cy, 11, k + (0 if side < 0 else 4), 1.1)
-            hgt -= g * 1.8
-            emis = np.maximum(emis, g * 0.55)
+            gx = cxm + side * (318 + k * 7)
+            d = sd_seg(x, y, gx, 108 + k * 3, gx, 152 - k * 3)
+            gg = np.clip(1 - d / 0.8, 0, 1)
+            hgt -= gg * 1.4
+            tgt += gg * (0.85 - 0.2 * k)
 
-    # 2) 구슬 받침: 두꺼운 고리 + 안쪽 청동 입술 + 리벳 + 위쪽 발톱 둘
-    for (ox, oy) in ORB_C:
+    # 3) 그릇 받침: 팔각 검은 돌 고리(45° 깎음) + 안쪽 흰빛 합금 입술 + 고리 위 도관 원호 + 위쪽 R02
+    for ci, (ox, oy) in enumerate(ORB_C):
+        tgt = glow_l if ci == 0 else glow_r
         r = np.hypot(x - ox, y - oy)
         ang = np.arctan2(y - oy, x - ox)
-        ring = torus(r, ORB_R + 10, 10.5, 11)
-        hgt = np.maximum(hgt, ring)
-        inner = torus(r, ORB_R + 1.5, 2.6, 13) * (r > ORB_R - 1)
-        hgt = np.maximum(hgt, inner)
-        bronze = np.maximum(bronze, np.clip(1 - np.abs(r - (ORB_R + 1.5)) / 3.0, 0, 1) * 0.9)
-        # 고리 바깥 새긴 줄 + 눈금
-        hgt -= np.clip(1 - np.abs(r - (ORB_R + 16.5)) / 0.9, 0, 1) * 1.2
-        for k in range(16):
-            a = k * math.tau / 16
-            if abs(math.sin(a)) > 0.92 and math.sin(a) > 0:
-                continue  # 아래쪽(판과 만나는 곳)은 비움
-            px, py = ox + math.cos(a) * (ORB_R + 10), oy + math.sin(a) * (ORB_R + 10)
-            if k % 2 == 0:
-                hgt = np.maximum(hgt, bump(x, y, px, py, 3.4, 15))
-                bronze = np.maximum(bronze, cover(sd_circle(x, y, px, py, 3.4), 0.6) * 0.95)
-            else:
-                g = np.clip(1 - sd_seg(x, y, ox + math.cos(a) * (ORB_R + 6), oy + math.sin(a) * (ORB_R + 6),
-                                       ox + math.cos(a) * (ORB_R + 14), oy + math.sin(a) * (ORB_R + 14)) / 0.9, 0, 1)
-                hgt -= g * 1.5
-        # 위쪽 발톱(구슬을 움켜쥔 쇠 갈퀴) 둘
-        for a_deg in (-118, -62):
-            a = math.radians(a_deg)
-            base_r = ORB_R + 16
-            tip_r = ORB_R + 36
-            w = 0.16
-            pts = [
-                (ox + math.cos(a - w) * base_r, oy + math.sin(a - w) * base_r),
-                (ox + math.cos(a) * tip_r, oy + math.sin(a) * tip_r),
-                (ox + math.cos(a + w) * base_r, oy + math.sin(a + w) * base_r),
-                (ox + math.cos(a) * (ORB_R + 8), oy + math.sin(a) * (ORB_R + 8)),
-            ]
-            claw = sd_poly(x, y, pts)
-            hgt = np.maximum(hgt, bevel(claw, 4.5, 12))
-        # 받침 팔: 고리에서 판으로 이어지는 두꺼운 목
-        side = 1 if ox < FRAME_W / 2 else -1
-        arm = sd_poly(x, y, [
-            (ox + side * 40, oy + 18), (ox + side * 118, 96), (ox + side * 118, 186), (ox + side * 30, 186)])
-        hgt = np.maximum(hgt, bevel(arm, 8, 8.5))
-        # 구슬 구멍(안쪽은 비운다)
+        octo = sd_poly(x, y, _octagon(ox, oy, ORB_R + 24))
+        hgt = np.maximum(hgt, bevel(octo, 7, 10))
+        # 팔각 바깥 테 합금 실선
+        alloy = np.maximum(alloy, np.clip(1 - np.abs(octo + 1.6) / 0.8, 0, 1) * 0.75)
+        # 안쪽 합금 입술(둥근, 얇음)
+        lip = torus(r, ORB_R + 1.4, 2.0, 12.5) * (r > ORB_R - 1)
+        hgt = np.maximum(hgt, lip)
+        alloy = np.maximum(alloy, np.clip(1 - np.abs(r - (ORB_R + 1.4)) / 2.2, 0, 1))
+        # 도관 원호: 고리 둘레 반지름 ORB_R+11, 위쪽 3/4만(아래는 판과 만남), 8마디로 끊김
+        ring = np.clip(1 - np.abs(r - (ORB_R + 11)) / 0.85, 0, 1)
+        a01 = (ang + math.pi) / math.tau
+        seg_on = (np.mod(a01 * 16, 2.0) < 1.72)
+        lower = np.sin(ang) > 0.55
+        rg = ring * seg_on * (~lower)
+        hgt -= rg * 1.6
+        tgt += rg
+        # 위쪽 R02 문양(고리 위 꼭대기)
+        g = r02_groove(x, y, ox, oy - ORB_R - 13, 13, 0.85)
+        hgt -= g * 1.5
+        tgt += g
+        # 받침 팔: 팔각에서 판으로 이어지는 낮은 각진 돌
+        side = 1 if ox < cxm else -1
+        arm = sd_poly(x, y, [(ox + side * 46, oy - 6), (ox + side * 120, top_y + 22), (ox + side * 120, bot_y),
+                             (ox + side * 20, bot_y), (ox + side * 20, oy + 40)])
+        hgt = np.maximum(hgt, bevel(arm, 7, 8.5))
+        # 그릇 구멍(안쪽은 비운다)
         hole = r < ORB_R
         hgt = np.where(hole, 0, hgt)
-        bronze = np.where(hole, 0, bronze)
+        alloy = np.where(hole, 0, alloy)
+        tgt *= ~hole
 
+    # 오래된 유물의 가는 금(읽기를 막지 않게 판 아래쪽·받침 바깥에만)
+    cr = cracks(x, y, 71, 9, (cxm - 360, 150, cxm + 360, 175)) + cracks(x, y, 73, 4, (10, 120, 60, 168)) \
+        + cracks(x, y, 79, 4, (FRAME_W - 60, 120, FRAME_W - 10, 168))
+    hgt -= np.clip(cr, 0, 1) * 1.3 * (hgt > 0.5)
     hgt += hammered(hgt.shape, 3, 0.9) * (hgt > 0.3)
-    # 모양 가림(알파)
+
     solid = np.clip(hgt * 2.0, 0, 1)
     for (ox, oy) in ORB_C:
         solid = np.where(np.hypot(x - ox, y - oy) < ORB_R, 0, solid)
     solid = np.clip(blur(solid, 0.35 * S), 0, 1)
-    alb = albedo(hgt.shape, bronze, 5)
-    col = paint_metal(hgt, alb, bronze, emis, k=0.9, seed=7)
+    alb = albedo(hgt.shape, alloy, 5)
+    col = paint_metal(hgt, alb, alloy, None, k=0.9, seed=7)
+    # 홈 속은 빛이 없을 때 더 검게(게임이 빛 그림을 위에 더한다)
+    gsum = np.clip(glow_l + glow_r, 0, 1)
+    col *= (1 - 0.6 * gsum)[..., None]
 
-    # 구슬 유리(구멍 안: 반 투명 반사·가장자리 그늘만 — 액체는 게임 셰이더가 아래에 그린다)
+    # 그릇 유리(구멍 안: 반 투명 반사·가장자리 그늘만 — 빛은 게임 셰이더가 아래에 그린다)
     glass_a = np.zeros(x.shape, np.float32)
     glass_c = np.zeros(x.shape + (3,), np.float32)
     for (ox, oy) in ORB_C:
         dx, dy = (x - ox) / ORB_R, (y - oy) / ORB_R
         rr = np.hypot(dx, dy)
         inside = rr < 1.0
-        edge_dark = np.clip((rr - 0.72) / 0.28, 0, 1) ** 2 * 0.78
-        # 왼쪽 위 굽은 창 반사(초승달)
+        edge_dark = np.clip((rr - 0.74) / 0.26, 0, 1) ** 2 * 0.8
         cres = np.clip(1 - np.hypot(dx + 0.22, dy + 0.3) / 0.78, 0, 1) - np.clip(1 - np.hypot(dx + 0.05, dy + 0.12) / 0.74, 0, 1)
         cres = np.clip(cres * 3.2, 0, 1) * np.clip(-dy * 1.6 + 0.2, 0, 1)
-        dot = np.clip(1 - np.hypot(dx + 0.42, dy + 0.5) / 0.13, 0, 1) ** 1.5
-        rim = np.clip(1 - np.abs(rr - 0.93) / 0.05, 0, 1) * np.clip(dy + dx * 0.3 + 0.2, 0, 1) * 0.5
-        hi = np.clip(cres * 0.22 + dot * 0.75 + rim * 0.35, 0, 1)
+        rim = np.clip(1 - np.abs(rr - 0.94) / 0.04, 0, 1) * np.clip(dy + dx * 0.3 + 0.2, 0, 1) * 0.4
+        hi = np.clip(cres * 0.16 + rim * 0.3, 0, 1)
         a = np.maximum(edge_dark, hi)
-        c = np.where(hi[..., None] > edge_dark[..., None], np.array([1.0, 0.95, 0.88]) * (hi / np.maximum(a, 1e-4))[..., None], 0.0)
+        c = np.where(hi[..., None] > edge_dark[..., None], np.array([0.92, 0.94, 0.98]) * (hi / np.maximum(a, 1e-4))[..., None], 0.0)
         glass_a = np.where(inside, a, glass_a)
         glass_c = np.where(inside[..., None], c, glass_c)
     glass_a = blur(glass_a, 0.4 * S)
 
-    # 그림자(틀 뒤 바닥으로 깔리는 어둠 — 장면과 떨어져 보이게)
     shadow = np.clip(blur(solid, 9 * S) * 0.85, 0, 1)
     out_a = solid + (1 - solid) * np.maximum(glass_a, shadow * 0.75)
     out_c = col * solid[..., None]
     out_c += glass_c * (glass_a * (1 - solid))[..., None]
     out_c = out_c / np.maximum(out_a, 1e-4)[..., None]
     save(out_c, out_a, "hud_frame.png")
+    # 도관 빛 그림: 흰 심 + 번짐(알파). 게임이 색을 곱해 더하기로 그린다.
+    for name, gm in (("hud_glow_life.png", glow_l), ("hud_glow_rune.png", glow_r)):
+        gm = np.clip(gm, 0, 1)
+        halo = np.clip(blur(gm, 1.6 * S) * 1.6 + blur(gm, 5 * S) * 0.9, 0, 1)
+        a = np.clip(gm * 0.95 + halo * 0.55, 0, 1)
+        core = np.clip(gm * 1.2, 0, 1)[..., None]
+        rgb = np.ones(x.shape + (3,), np.float32) * (0.72 + 0.28 * core)
+        save(rgb, a, name)
 
 
 # ---------------------------------------------------------------- 칸 틀
@@ -324,17 +394,16 @@ def build_slot():
     x /= S
     y /= S
     c = n / 2
-    outer = sd_box(x, y, c, c, n / 2 - 0.5, n / 2 - 0.5, 4)
-    inner = sd_box(x, y, c, c, n / 2 - 5.5, n / 2 - 5.5, 2)
+    outer = sd_chamfer(x, y, c, c, n / 2 - 0.5, n / 2 - 0.5, 7)
+    inner = sd_chamfer(x, y, c, c, n / 2 - 5.5, n / 2 - 5.5, 4)
     frame_m = (outer < 0) & (inner > 0)
     hgt = bevel(outer, 3.2, 5) - bevel(inner, 2.0, 5)
     hgt = np.where(inner < 0, 0, hgt)
     hgt += hammered(hgt.shape, 11, 0.5) * frame_m
     bronze = np.clip(1 - np.abs(-outer - 1.6) / 1.4, 0, 1) * 0.55
-    # 네 모서리 리벳
-    for (px, py) in [(4.2, 4.2), (n - 4.2, 4.2), (4.2, n - 4.2), (n - 4.2, n - 4.2)]:
-        hgt = np.maximum(hgt, bump(x, y, px, py, 2.4, 7))
-        bronze = np.maximum(bronze, cover(sd_circle(x, y, px, py, 2.4), 0.5))
+    # g1.3.130: 리벳 대신 깎은 모서리 네 곳에 합금 빗금 한 줄씩(고대 기구 — 쇠못 없음)
+    for (px, py, sx, sy) in [(5.6, 5.6, 1, 1), (n - 5.6, 5.6, -1, 1), (5.6, n - 5.6, 1, -1), (n - 5.6, n - 5.6, -1, -1)]:
+        bronze = np.maximum(bronze, np.clip(1 - sd_seg(x, y, px - sx * 2.2, py + sy * 2.2, px + sx * 2.2, py - sy * 2.2) / 0.6, 0, 1))
     alb = albedo(hgt.shape, bronze, 13)
     col = paint_metal(hgt, alb, bronze, k=1.0, seed=17)
     solid = cover(outer, 1.0 / S) * (1 - cover(inner, 1.0 / S))
@@ -371,9 +440,11 @@ def build_minimap_ring():
     for k in range(24):
         a = k * math.tau / 24
         px, py = c + math.cos(a) * (MM_R + 8), c + math.sin(a) * (MM_R + 8)
-        if k % 6 == 3:
-            hgt = np.maximum(hgt, bump(x, y, px, py, 3.6, 14))
-            bronze = np.maximum(bronze, cover(sd_circle(x, y, px, py, 3.6), 0.6))
+        if k % 6 == 3:   # g1.3.130: 리벳 → 빛나는 짧은 룬 홈
+            g = np.clip(1 - sd_seg(x, y, c + math.cos(a) * (MM_R + 3), c + math.sin(a) * (MM_R + 3),
+                                   c + math.cos(a) * (MM_R + 14), c + math.sin(a) * (MM_R + 14)) / 0.9, 0, 1)
+            hgt -= g * 1.5
+            emis = np.maximum(emis, g * 0.7)
         elif k % 6 == 0:
             continue
         else:
@@ -410,7 +481,7 @@ def build_target_bar():
     y /= S
     cy = TB_H / 2
     # 가운데 칸(체력 들어갈 홈)
-    body = sd_box(x, y, TB_W / 2, cy, TB_W / 2 - 22, 9, 3)
+    body = sd_chamfer(x, y, TB_W / 2, cy, TB_W / 2 - 22, 9, 5)
     hole = sd_box(x, y, TB_W / 2, cy, TB_W / 2 - 26, 5.5, 1.5)
     hgt = bevel(body, 2.6, 5)
     # 양 끝 창날 모양 마개
@@ -418,11 +489,11 @@ def build_target_bar():
         ex = TB_W / 2 + side * (TB_W / 2 - 4)
         cap = sd_poly(x, y, [(ex, cy), (ex - side * 22, cy - 12), (ex - side * 34, cy), (ex - side * 22, cy + 12)])
         hgt = np.maximum(hgt, bevel(cap, 4, 9))
-        hgt = np.maximum(hgt, bump(x, y, ex - side * 22, cy, 3.4, 12))
     bronze = np.zeros(x.shape, np.float32)
     for side in (-1, 1):
         ex = TB_W / 2 + side * (TB_W / 2 - 4)
-        bronze = np.maximum(bronze, cover(sd_circle(x, y, ex - side * 22, cy, 3.4), 0.5))
+        cap = sd_poly(x, y, [(ex, cy), (ex - side * 22, cy - 12), (ex - side * 34, cy), (ex - side * 22, cy + 12)])
+        bronze = np.maximum(bronze, np.clip(1 - np.abs(cap + 1.3) / 0.7, 0, 1))
     bronze = np.maximum(bronze, np.clip(1 - np.abs(-body - 1.2) / 1.2, 0, 1) * 0.5)
     hgt = np.where(hole < 0, 0, hgt)
     hgt += hammered(hgt.shape, 31, 0.4) * (hgt > 0.3)
@@ -465,7 +536,7 @@ def build_rule():
         solid = np.maximum(solid, cover(sd_poly(x, y, [(cx + side * 16, cy - 4), (cx + side * 20, cy), (cx + side * 16, cy + 4), (cx + side * 12, cy)]), 0.5))
     glow = blur(solid, 3 * S) * 0.5 * fade
     a = np.clip(solid + glow * 0.6, 0, 1)
-    rgb = (col * solid[..., None] + EMBER * 0.35 * (glow * (1 - solid))[..., None]) / np.maximum(a, 1e-4)[..., None]
+    rgb = (col * solid[..., None] + GLOW_W * 0.3 * (glow * (1 - solid))[..., None]) / np.maximum(a, 1e-4)[..., None]
     save(rgb, a, "rule.png")
 
 
@@ -480,21 +551,23 @@ def build_panel():
     x /= S
     y /= S
     c = n / 2
-    outer = sd_box(x, y, c, c, c - 1, c - 1, 6)
-    inner = sd_box(x, y, c, c, c - 12, c - 12, 3)
+    outer = sd_chamfer(x, y, c, c, c - 1, c - 1, 14)
+    inner = sd_chamfer(x, y, c, c, c - 12, c - 12, 9)
     hgt = bevel(outer, 4, 7) - bevel(inner, 2.5, 7)
     hgt = np.where(inner < 0, 0, hgt)
     # 안쪽 둘레 가는 청동 줄
     bronze = np.clip(1 - np.abs(inner - 2.0) / 1.0, 0, 1) * 0.9
     hgt += np.clip(1 - np.abs(inner - 2.0) / 1.0, 0, 1) * 1.5
-    for (px, py) in [(7, 7), (n - 7, 7), (7, n - 7), (n - 7, n - 7)]:
-        hgt = np.maximum(hgt, bump(x, y, px, py, 3.6, 12))
-        bronze = np.maximum(bronze, cover(sd_circle(x, y, px, py, 3.6), 0.5))
-        dia = sd_poly(x, y, [(px, py - 6.5), (px + 6.5, py), (px, py + 6.5), (px - 6.5, py)])
-        hgt = np.maximum(hgt, bevel(dia, 2.5, 8))
+    # g1.3.130: 리벳·마름모 장식 대신 깎은 모서리마다 짧은 룬 홈 도관(따뜻한 흰빛) + 바깥 합금 실선
+    emis = np.zeros(x.shape, np.float32)
+    bronze = np.maximum(bronze, np.clip(1 - np.abs(outer + 1.4) / 0.7, 0, 1) * 0.8)
+    for (px, py, sx, sy) in [(7.5, 7.5, 1, 1), (n - 7.5, 7.5, -1, 1), (7.5, n - 7.5, 1, -1), (n - 7.5, n - 7.5, -1, -1)]:
+        g = np.clip(1 - sd_seg(x, y, px - sx * 3.5, py + sy * 3.5, px + sx * 3.5, py - sy * 3.5) / 0.75, 0, 1)
+        hgt -= g * 1.4
+        emis = np.maximum(emis, g * 0.7)
     hgt += hammered(hgt.shape, 51, 0.6) * (hgt > 0.3)
     alb = albedo(hgt.shape, bronze, 53)
-    col = paint_metal(hgt, alb, bronze, k=1.0, seed=57)
+    col = paint_metal(hgt, alb, bronze, emis, k=1.0, seed=57)
     solid = np.clip(hgt * 2, 0, 1) * (inner >= -0.5)
     solid = np.clip(blur(solid, 0.3 * S), 0, 1)
     # 안쪽 바탕: 거의 검은 반 투명 + 가장자리 그늘

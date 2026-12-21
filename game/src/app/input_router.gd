@@ -107,3 +107,8 @@ func consume() -> void:
 	_pending_move = false
 	_pending_attack = false
 	_pending.clear()
+
+
+## 화면(메뉴 등)에서 누름 하나를 넣는다 — 키를 누른 것과 같다(예: 메뉴 「야영지로 돌아가기」 = recall).
+func press(action: StringName) -> void:
+	_pending[action] = true

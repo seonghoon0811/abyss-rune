@@ -16,6 +16,7 @@ uniform float inner = 0.0;        // 고리 안쪽 반지름(m, g1.3.110 충격�
 uniform float rect_w = 0.0;       // 0보다 크면 곧은 띠(돌진 예고): 길이 reach, 폭 rect_w
 uniform vec4 color : source_color = vec4(0.847, 0.204, 0.298, 1.0);
 uniform vec4 edge_color : source_color = vec4(1.0, 0.94, 0.9, 1.0);
+uniform float edge_w = 1.0;       // 흰 테 굵기 배율(설정 「적 공격 테두리 강조」 = 2.2, g1.3.131)
 
 varying vec3 wpos;
 
@@ -33,7 +34,7 @@ void fragment() {
 		d_side = min(u, 1.0 - u) * rect_w;
 	}
 	float d = min(d_side, min(reach - r, inner > 0.0 ? r - inner : 99.0));   // 가장자리까지 거리(m)
-	float white = smoothstep(0.075, 0.035, d);
+	float white = smoothstep(0.075 * edge_w, 0.035 * edge_w, d);
 	float band = smoothstep(0.34, 0.08, d);
 	// 땅에 고정된 빗금: z가 같은 줄(세계 x축 방향) = 카메라 45°에서 화면 대각선 — 천천히 흐름
 	float s = fract(wpos.z * 2.0 - TIME * 0.55);

@@ -19,6 +19,18 @@ const GROUP_GAP := 12.0
 const SLOT_Y := 100.0
 const ICON_INSET := 5.5
 const ORB_SHADER: Shader = preload("res://src/view/ui/orb.gdshader")
+const GLOW_LIFE: Texture2D = preload("res://assets/ui/hud_glow_life.png")
+const GLOW_RUNE: Texture2D = preload("res://assets/ui/hud_glow_rune.png")
+const LIFE_CORE := Color(1.0, 0.94, 0.8)     ## 생명의 빛 심(잿불 흰빛)
+const LIFE_DEEP := Color(0.86, 0.56, 0.24)   ## 아래쪽 호박(붉은 기 없음)
+## 공명 계열 빛 색(심, 바탕) — 아트 0-4 계열 색, 성장 v2 3-5. 심연 적색 #d8344c 금지
+const FAMILY := {
+	"blade": [Color(0.9, 0.95, 1.0), Color(0.46, 0.56, 0.66)],
+	"ember": [Color(1.0, 0.8, 0.5), Color(0.9, 0.4, 0.1)],
+	"frost": [Color(0.86, 0.96, 1.0), Color(0.32, 0.6, 0.82)],
+	"storm": [Color(1.0, 0.98, 0.78), Color(0.78, 0.7, 0.28)],
+	"shadow": [Color(0.86, 0.74, 0.96), Color(0.42, 0.3, 0.56)],
+}
 
 ## 칸: [키 표시, 종류]. Q·W·E·R·F = 임시 스킬(g1.3.41, balance skills). LMB·RMB = 쥐 단추 그림.
 const SLOTS := [
@@ -52,6 +64,8 @@ var _hp_shown := 1.0
 var _hp_lag := 1.0          ## 줄어든 체력이 천천히 따라오는 띠(맞은 양이 보이게)
 var _hp_flash := 0.0
 var _last_hp := -1.0
+var _glows: Array[TextureRect] = []
+var _rune_col := Color(1.0, 0.8, 0.5)
 var _rune_shown := 0.0
 var _press: Array[float] = []   ## 칸을 누른 뒤 지난 시간(누름 번쩍)
 var _fail: Array[float] = []    ## 룬빛이 모자라 못 쓴 뒤 지난 시간(칸 어둡게 번쩍)
@@ -84,15 +98,17 @@ func setup(w: World) -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_hp_mat = ShaderMaterial.new()
 	_hp_mat.shader = ORB_SHADER
-	_hp_mat.set_shader_parameter(&"liquid", Color(0.3, 0.04, 0.04))
-	_hp_mat.set_shader_parameter(&"liquid_hi", Color(0.74, 0.16, 0.1))
+	# g1.3.130 두 그릇(7단계 UI·UX 기준서 3-1): 생명의 빛 = 따뜻한 흰빛(붉은 피 액체 X), 룬빛 = 공명 계열 색 + R02
+	_hp_mat.set_shader_parameter(&"mode", 0)
+	_hp_mat.set_shader_parameter(&"core", LIFE_CORE)
+	_hp_mat.set_shader_parameter(&"deep", LIFE_DEEP)
 	_hp_orb = _orb(ORB_HP, _hp_mat)
 	_rune_mat = ShaderMaterial.new()
 	_rune_mat.shader = ORB_SHADER
-	_rune_mat.set_shader_parameter(&"liquid", Color(0.4, 0.2, 0.04))
-	_rune_mat.set_shader_parameter(&"liquid_hi", Color(1.0, 0.64, 0.24))
+	_rune_mat.set_shader_parameter(&"mode", 1)
 	_rune_mat.set_shader_parameter(&"time_k", 0.7)
 	_rune_orb = _orb(ORB_RUNE, _rune_mat)
+	set_rune_family(_family_of(w))
 	_frame = TextureRect.new()
 	_frame.texture = UiKit.FRAME
 	_frame.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -101,6 +117,19 @@ func setup(w: World) -> void:
 	_frame.size = Vector2(W, H)
 	_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_frame)
+	# 틀 위 룬 홈 도관 빛(g1.3.130): 왼쪽 = 생명의 빛, 오른쪽 = 룬빛. 색·밝기는 tick에서
+	for tex: Texture2D in [GLOW_LIFE, GLOW_RUNE]:
+		var g := TextureRect.new()
+		g.texture = tex
+		g.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		g.stretch_mode = TextureRect.STRETCH_SCALE
+		g.size = Vector2(W, H)
+		g.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var am := CanvasItemMaterial.new()
+		am.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		g.material = am
+		add_child(g)
+		_glows.append(g)
 	_over = Control.new()
 	_over.position = Vector2.ZERO
 	_over.size = Vector2(W, H)
@@ -130,6 +159,23 @@ func setup(w: World) -> void:
 	_block.size = strip.size
 	_block.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_block)
+
+
+## 룬빛 그릇 색 = 공명 계열(성장 v2 3-5). 계열: blade·ember·frost·storm·shadow. 공명이 아직 없으면 직업 그릇 기본 계열.
+func set_rune_family(fam: String) -> void:
+	var pair: Array = FAMILY.get(fam, FAMILY["ember"])
+	_rune_col = pair[0]
+	_rune_mat.set_shader_parameter(&"core", pair[0])
+	_rune_mat.set_shader_parameter(&"deep", pair[1])
+
+
+## 지금 내 빛 계열: 플레이어에 resonance(공명) 값이 있으면 그것, 없으면 잿불(G1 대검 그릇 기본).
+static func _family_of(w: World) -> String:
+	if w != null and w.player != null and "resonance" in w.player:
+		var r := str(w.player.get("resonance"))
+		if FAMILY.has(r):
+			return r
+	return "ember"
 
 
 func _orb(center: Vector2, mat: ShaderMaterial) -> ColorRect:
@@ -235,6 +281,12 @@ func tick(delta: float) -> void:
 	_hp_mat.set_shader_parameter(&"flash", _hp_flash)
 	_rune_shown = move_toward(_rune_shown, clampf(pl.rune / maxf(pl.rune_max, 1.0), 0.0, 1.0), delta * 1.5)
 	_rune_mat.set_shader_parameter(&"fill", _rune_shown)
+	# 낮을 때(30% 아래) 빛이 가늘어지며 깜빡임 — 붉은 비네트 대신(아트 2장)
+	_hp_mat.set_shader_parameter(&"low", clampf((0.3 - k) / 0.3, 0.0, 1.0))
+	# 도관 빛: 찬 양만큼 밝게(비면 거의 꺼진 홈), 맞으면 잠깐 번쩍
+	if _glows.size() == 2:
+		_glows[0].modulate = Color(LIFE_CORE, 0.25 + 0.75 * _hp_shown + 0.5 * _hp_flash)
+		_glows[1].modulate = Color(_rune_col, 0.2 + 0.8 * _rune_shown)
 	for i in _press.size():
 		_press[i] += delta
 		_fail[i] += delta
@@ -361,7 +413,7 @@ func _orb_lag(c: Vector2, v: float, vmax: float, lag: float) -> void:
 	if lag > now + 0.005:
 		var a0 := asin(clampf(1.0 - now * 2.0, -1.0, 1.0))
 		var a1 := asin(clampf(1.0 - lag * 2.0, -1.0, 1.0))
-		_over.draw_arc(c, ORB_R - 3.0, minf(a0, a1), maxf(a0, a1), 16, Color(0.98, 0.78, 0.52, 0.6), 3.0)
+		_over.draw_arc(c, ORB_R - 3.0, minf(a0, a1), maxf(a0, a1), 16, Color(0.62, 0.6, 0.56, 0.55), 3.0)   # 잃은 양 = 잿빛 재(g1.3.130)
 
 
 ## 불씨(g1.3.115 파수꾼): 생명 구슬 위 테를 따라 마름모 ember_max개 — 찬 것은 잿불빛으로 깜박이고, 빈 것은 식은 쇳빛.
@@ -384,13 +436,16 @@ func _draw_embers(pl: Player) -> void:
 		_over.draw_polyline(pts + PackedVector2Array([pts[0]]), UiKit.KEY_EDGE, 1.0)
 
 
-## 구슬 안 수치(작게, 가운데).
+## 그릇 안 수치(작게, 가운데 아래 — 룬빛 그릇 가운데 R02를 가리지 않게). 설정 「그릇 숫자」: 숫자 · 백분율 · 끔.
 func _orb_text(c: Vector2, v: float, vmax: float) -> void:
-	var f := UiKit.serif()
-	var s := "%d / %d" % [roundi(v), roundi(vmax)]
-	var fs := 15
+	var mode := Settings.orb_numbers
+	if mode == 2:
+		return
+	var f := UiKit.SANS
+	var s := ("%d / %d" % [roundi(v), roundi(vmax)]) if mode == 0 else ("%d%%" % roundi(100.0 * v / maxf(vmax, 1.0)))
+	var fs := 14
 	var tw := f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	var p := c + Vector2(-tw * 0.5, 6)
+	var p := c + Vector2(-tw * 0.5, ORB_R * 0.62)
 	_over.draw_string_outline(f, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5, Color(0, 0, 0, 0.85))
 	_over.draw_string(f, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.97, 0.92, 0.82, 0.92))
 

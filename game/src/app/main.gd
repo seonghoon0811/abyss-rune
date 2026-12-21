@@ -33,6 +33,7 @@ const SAVE_EVENTS := [&"level_up", &"map_loaded", &"recall_done", &"lamp_lit", &
 
 
 func _ready() -> void:
+	Settings.load_all()   # 화면을 짓기 전에(밝기·키·피해 숫자)
 	loading = LoadingScreen.new()
 	add_child(loading)
 	# 프레임 시간 나눠 보기(HUD 오른쪽 위): 그리기 준비(CPU)·GPU 시간을 엔진이 재게 한다
@@ -72,7 +73,8 @@ func _boot() -> void:
 
 	router = InputRouter.new()
 	add_child(router)
-	for p in router.setup(rig, data.input):
+	Settings.load_all()
+	for p in router.setup(rig, Settings.merged_input(data.input)):
 		push_warning("키 설정: " + p)
 
 	hud = Hud.new()
@@ -306,7 +308,7 @@ func _process(delta: float) -> void:
 	if _save_t >= AUTOSAVE_SEC:
 		_save()
 	view.render(clock.alpha)
-	rig.shake(view.take_shake())
+	rig.shake(view.take_shake() * Settings.shake)
 	rig.follow(view.focus_point(), delta)
 	hud.tick(delta)
 	_auto_check(delta)
@@ -390,12 +392,14 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed(&"pause"):
-		if hud.talk.visible and not paused:
+		if paused and hud.menu.back():
+			pass   # 메뉴 안 창(설정·조작·확인 창·키 기다림)부터 닫는다(7단계 기준서 7장 3)
+		elif hud.talk.visible and not paused:
 			world.end_talk("esc")   # 말 거는 창이 먼저 닫힌다(NPC 상호작용 기준서 v1)
 		elif hud.window.visible and not paused:
 			hud.window.close()
-		elif hud.world_map.visible and not paused:
-			hud.world_map.close()
+		elif hud.world_map.visible and hud.world_map.is_full() and not paused:
+			hud.world_map.close()   # 전체 지도(M)만 닫는다 — 겹친 지도(Tab)는 펴 둔 채 바로 일시 정지(QA 17)
 		else:
 			_set_paused(not paused)
 		get_viewport().set_input_as_handled()
@@ -419,7 +423,7 @@ func _set_paused(on: bool) -> void:
 	if on:
 		hud.menu.graphics_label = view.graphics.label()
 		hud.menu.class_label = str(data.class_info().get("name", ""))
-		hud.menu.key_rows = _key_rows()
+		hud.menu.fps_mode = hud.fps_mode()
 		hud.menu.open()
 	else:
 		hud.menu.close()
@@ -431,11 +435,18 @@ func _on_menu(action: String) -> void:
 		"resume":
 			_set_paused(false)
 		"graphics":
-			_set_paused(false)
+			# g1.3.131: 설정 창 안에서 바꾸므로 메뉴는 열어 둔다
 			_auto_time = -1.0
-			_change_graphics(false, "")
+			await _change_graphics(false, "")
+			hud.menu.graphics_label = view.graphics.label()
+			hud.menu.queue_redraw()
 		"fps":
-			hud.toggle_fps()
+			hud.set_fps_mode(hud.menu.fps_mode)
+		"brightness":
+			view.apply_brightness()
+		"recall":
+			_set_paused(false)
+			router.press(&"recall")
 		"class":
 			if world.map.id == data.str_of("world.start_map"):
 				_open_class_select(true)
@@ -445,6 +456,9 @@ func _on_menu(action: String) -> void:
 		"restart", "slots":
 			_save()
 			get_tree().reload_current_scene()   # 처음 화면(캐릭터 고르기)으로 — 판 초기화 없음, 저장한 곳에서 이어 함
+		"quit":
+			_save()
+			get_tree().quit()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -456,6 +470,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		rig.zoom_by(1)
 	elif event.is_action_pressed(&"fps"):
 		hud.toggle_fps()
+		hud.menu.fps_mode = hud.fps_mode()   # 메뉴 「프레임 표시」 값도 같이(QA 10)
+		hud.menu.queue_redraw()
 	elif event.is_action_pressed(&"graphics") and playing:
 		_auto_time = -1.0
 		_change_graphics(false, "")

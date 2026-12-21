@@ -275,6 +275,8 @@ func ash_burst(at: Vector3, height: float, scale_k: float) -> void:
 ## 피해 숫자. crit = 치명타(금빛·크게), to_player = 내가 맞은 피해(어두운 붉은 잿빛, 작게).
 ## auto = 자동 스킬 숫자(작고 옅은 금빛 — 평타·스킬 숫자를 가리지 않게).
 func number(at: Vector3, value: float, crit: bool, to_player := false, auto := false) -> void:
+	if not Settings.show_number(crit, to_player):   # 설정 「피해 숫자」(g1.3.131)
+		return
 	var i := _take("num", POOL_NUM)
 	var l := _nums[i]
 	l.text = str(roundi(value))
@@ -306,6 +308,7 @@ func telegraph(owner: int, at: Vector3, dir: Vector2, reach: float, arc: float, 
 	m.set_shader_parameter(&"arc_deg", arc)
 	m.set_shader_parameter(&"inner", 0.0)
 	m.set_shader_parameter(&"rect_w", 0.0)
+	m.set_shader_parameter(&"edge_w", 2.2 if Settings.enemy_outline else 1.0)
 	mi.position = at + Vector3(0, 0.04, 0)
 	mi.rotation = Vector3(0, -dir.angle(), 0)
 	mi.visible = true
