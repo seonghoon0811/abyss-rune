@@ -76,6 +76,13 @@ LIGHTS = {
 OBJ_NOW = "rough handmade survivor craft of dark wood, hide, rope and salvaged riveted pale metal plates, worn and ash-stained"
 BLD_NOW = "small rough survivor building of stacked black stone slabs, ash brick and riveted pale metal plates, low flat roof, simple heavy shapes"
 PROP_BASE = "dark semi-realistic painterly game asset concept art for an original dark fantasy action RPG, desaturated grey tones, strong color only from glowing light, highly detailed"
+FIXES = [
+ ("tall slender rune-lantern towers that cast warm amber circles of light", "tall iron beacon masts burning amber rune fire that cast warm circles of light"),
+ ("low flat roofs of riveted pale metal plates", "walls and flat slab tops of riveted pale metal plates"),
+ ("rune lantern light pools", "rune lamp light pools"), ("lantern tower", "beacon mast"), ("lamp towers", "beacon masts"), ("lamp tower", "beacon mast"),
+ ("lens glass domes", "lens glass panels"), ("lens domes", "lens panels"), ("glass domes", "glass panels"), (" domes", " slabs"), ("dome", "slab"),
+ ("lantern", "lamp"), ("Lantern", "Lamp"), (", speaks, organized", ", armed and hostile"),
+]
 items = []
 def add(cat, sub, ko, desc, shots, style, lights=None, extra=""):
     lights = lights or [None]
@@ -88,6 +95,8 @@ def add(cat, sub, ko, desc, shots, style, lights=None, extra=""):
                 p = ", ".join(x for x in [desc, stext, ltxt, PROP_BASE, style, extra] if x)
             else:
                 p = ", ".join(x for x in [desc, stext, ltxt, BASE, style, extra] if x)
+            if cat[:2] in ("00","01","02","03","09","13","15","16","17"):
+                for x, y in FIXES: p = p.replace(x, y)
             items.append(dict(cat=cat, sub=sub, ko=f"{ko} · {sname}" + (f" · {lk}" if lk else ""),
                               prompt=p, negative=NEG, ar=ar))
 
@@ -554,7 +563,7 @@ nature = ["grey dead tree", "ash shrub", "giant moss tree", "glowing fern", "glo
           "hanging roots", "vines", "grass patch", "dry reeds", "rune-infused flower", "lichen covered rock", "fallen log", "fungus shelf"]
 for n in nature:
     for z in ["surface grey plains", "glowing forest", "underground", "small abyss twisted"]:
-        add("15 자연", z, f"{n} · {z}", f"{n}, {z} variant", OBJ_SHOTS, TWIST if "abyss" in z else NOW)
+        add("15 자연", z, f"{n} · {z}", f"natural element outdoors, a {n}, {z} variant, untouched wilderness", OBJ_SHOTS, TWIST if "abyss" in z else "")
 
 # =========================================================
 # 16. 전투·이펙트·화면 분위기
@@ -564,8 +573,8 @@ fx = ["greatsword three-hit combo slam", "whirlwind spin for two seconds", "leap
       "boss phase change", "rune resonance", "death and return to torch", "level up glow", "skill shower many skills at once"]
 for f in fx:
     for fam in RUNE_FAM:
-        add("16 전투·이펙트", "스킬·연출", f"{f} · {fam}", f"action RPG gameplay screenshot, a hero performs {f}, bright glowing skill effect is the focus, {RUNE_FAM[fam]}",
-            [("쿼터뷰", "isometric 45-degree game screenshot style, readable", "LANDSCAPE_16_9")], NOW)
+        add("16 전투·이펙트", "스킬·연출", f"{f} · {fam}", f"spectacular glowing magic skill effect: {f}, {RUNE_FAM[fam]}, bright particles, light trails and shockwave rings around a small armored warrior in the center, enemies around, dark ruined ground",
+            [("쿼터뷰", "isometric 45-degree top-down action RPG gameplay screenshot, effect fills the center", "LANDSCAPE_16_9")], "")
 
 # =========================================================
 # 17. 기존 5차 시안 보완 (약했던 것)
