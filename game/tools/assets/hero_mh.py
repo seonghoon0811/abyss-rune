@@ -41,12 +41,17 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import hero_assemble as H  # noqa: E402
 import mh_ghoul as MG  # noqa: E402
 import mh_human as U  # noqa: E402
+import drape as D  # noqa: E402
 from mh_base import HERO_TARGETS, eye_uv, fitted_body  # noqa: E402
 
 M = {"skin": "hero_mh_skin", "eyes": "hero_mh_eyes", "hair": "hero_mh_hair", "tunic": "hero_tunic",
      "trousers": "hero_trousers", "leather": "hero_leather", "strap": "hero_strap", "cowl": "hero_cowl", "iron": "hero_iron"}
 DECIMATE_BODY = 0.5    # 주인공은 화면에 하나 — 야영지 사람(0.42)보다 촘촘하게
 DECIMATE_CLOTH = 0.6
+DRAPED = ("Hero_Cowl", "Hero_CowlRoll", "Hero_Skirt")   # 천 시뮬레이션으로 지은 옷(UV는 지을 때 펼친 판 그대로)
+# 재질별 질감 한 장 = 몇 m(scan_tex.py 스캔 질감의 실제 크기에 맞춤 — 누빔 칸 약 7cm, 가죽 결, 쇠 긁힘)
+UV_TILE = {"hero_tunic": 0.28, "hero_trousers": 0.3, "hero_leather": 0.32, "hero_strap": 0.25, "hero_iron": 0.3,
+           "hero_cowl": 0.34, "hero_mh_skin": 0.3}
 
 
 def _obj(name: str, bm, mat: str, smooth: bool = True):
@@ -134,7 +139,28 @@ def _arc_plate(name: str, cx: float, cy: float, z: float, rad: float, h: float, 
     return o
 
 
-def _limb_uv(o, joints: dict) -> None:
+def _meter_uv(o, tile: float, hip_z: float, cy: float) -> None:
+    """옷 UV를 실제 크기(m)로: 몸통은 몸 축, 엉덩이 아래는 다리 축 둘레 원통 펼침 — u = 각 × 그 꼭짓점 반지름, v = 높이.
+    한 장 = tile m. 이음매는 등 가운데(망토가 덮음). 예전 rag_uv는 한 바퀴 = 1 · 0.5m = 1이라 스캔 질감이 옆으로 늘어났다."""
+    uv = o.data.uv_layers.active.data
+    for poly in o.data.polygons:
+        c = poly.center
+        ax = (0.0, cy) if c.z > hip_z - 0.04 else ((0.09 if c.x > 0 else -0.09), cy)
+        ang, rad, vs = [], [], []
+        for li in poly.loop_indices:
+            co = o.data.vertices[o.data.loops[li].vertex_index].co
+            dx, dy = co.x - ax[0], co.y - ax[1]
+            rad.append(max(0.03, math.hypot(dx, dy)))
+            ang.append(math.atan2(-dx, -dy))
+            vs.append(co.z / tile)
+        if max(ang) - min(ang) > math.pi:   # 등 가운데 이음매를 걸친 면: 한 바퀴 돌려 붙인다
+            ang = [a + math.tau if a < 0 else a for a in ang]
+        us = [a * r / tile for a, r in zip(ang, rad)]
+        for li, u, v in zip(poly.loop_indices, us, vs):
+            uv[li].uv = (u, v)
+
+
+def _limb_uv(o, joints: dict, tile: float = 0.28) -> None:
     """소매 UV(누빈 골이 팔을 따라 서게): 팔 위 꼭짓점은 u = 팔 둘레 각(한 바퀴 = 1/3, 골 8줄), v = 어깨에서 잰 길이 ×2.
     몸통은 rag_uv(몸 둘레 펼침) 그대로."""
     uv = o.data.uv_layers.active.data
@@ -144,6 +170,7 @@ def _limb_uv(o, joints: dict) -> None:
             continue
         s = "l" if c.x > 0 else "r"
         a, b, w = (joints[f"joint-{s}-{n}"] for n in ("shoulder", "elbow", "hand"))
+        angs = []
         for li in poly.loop_indices:
             co = o.data.vertices[o.data.loops[li].vertex_index].co
             d1, t1 = U._seg(co, a, b)
@@ -155,7 +182,11 @@ def _limb_uv(o, joints: dict) -> None:
             ref = Vector((0, -1, 0))
             ref = (ref - ax * ref.dot(ax)).normalized()
             ang = math.atan2(ax.cross(ref).dot(r), ref.dot(r))
-            uv[li].uv = ((ang / math.tau + 0.5) / 3.0, (base + (p1 - p0).length * t) * 2.0)
+            angs.append((li, ang, max(0.02, r.length), base + (p1 - p0).length * t))
+        if max(a for _l, a, _r, _v in angs) - min(a for _l, a, _r, _v in angs) > math.pi:
+            angs = [(li, a + math.tau if a < 0 else a, r, v) for li, a, r, v in angs]
+        for li, a, r, v in angs:   # 다시 짓기: 실제 크기(m) — 한 장 = tile m(몸통 _meter_uv와 같은 누빔 크기)
+            uv[li].uv = (a * r / tile, v / tile)
 
 
 def _torso_bvh(objs: list, joints: dict, z_lo: float, z_hi: float):
@@ -332,6 +363,231 @@ def _cowl(name: str, body, kd, joints: dict, cy: float, edge, lift, nt: int = 18
     o.data.materials[0].use_backface_culling = False
     return o
 
+
+
+def _debug_stop(tag: str) -> None:
+    """개발용: 환경 변수 HERO_DEBUG_STOP=tag면 지금 장면(쉬는 자세 전 MakeHuman 자세)을 glb로 쓰고 끝낸다."""
+    if os.environ.get("HERO_DEBUG_STOP") != tag:
+        return
+    path = os.environ.get("HERO_DEBUG_OUT", f"/tmp/hero_debug_{tag}.glb")
+    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", export_yup=True, export_animations=False,
+                              export_skins=False, export_image_format="NONE")
+    print("디버그 멈춤", path)
+    sys.exit(0)
+
+
+def _ray_radius(tree, cx: float, cy: float, z: float, th: float, ry: float = 1.0) -> float:
+    """높이 z에서 축(cx, cy)으로부터 각 th 방향 몸 겉면까지 거리(밖에서 안으로 쏜 광선)."""
+    d = Vector((math.cos(th), math.sin(th) * ry, 0.0)).normalized()
+    o = Vector((cx, cy, z)) + d * 0.6
+    hit, _n, _i, _dist = tree.ray_cast(o, -d, 0.8)
+    if hit is None:
+        return 0.12
+    return (Vector((hit.x - cx, hit.y - cy, 0.0))).length
+
+
+def _grid_faces(bm, grid, uvl, uvs, wrap: bool):
+    rows, cols = len(grid), len(grid[0])
+    for k in range(rows - 1):
+        for i in range(cols if wrap else cols - 1):
+            j = (i + 1) % cols
+            f = bm.faces.new((grid[k][i], grid[k][j], grid[k + 1][j], grid[k + 1][i]))
+            for loop, (kk, ii) in zip(f.loops, ((k, i), (k, j), (k + 1, j), (k + 1, i))):
+                u, v = uvs[kk][ii]
+                if wrap and j == 0 and ii == 0:   # 이음매: 마지막 칸은 한 바퀴 뒤 u로
+                    u = uvs[kk][cols - 1][0] + (uvs[kk][cols - 1][0] - uvs[kk][cols - 2][0])
+                loop[uvl].uv = (u, v)
+
+
+def _cowl_drape(name: str, colliders: list, joints: dict, tile: float = 0.34, na: int = 96, nr: int = 24):
+    """두건 목도리 어깨 덮개(시안 full_warrior_m): 목 둘레 고리(못 박음)에서 바깥으로 퍼진 원판을 몸 위에 천 시뮬레이션으로
+    떨어뜨린다 → 어깨에 걸려 처지고 목 쪽에 모인 주름이 저절로 생긴다(g1.3.88은 몸에서 일정하게 띄운 껍데기 = 어깨 갑옷처럼
+    읽혔다). 앞·뒤는 길게(가슴 앞·등 뒤로 뾰족), 단은 조금 닳아 들쭉날쭉. UV = 펼친 원판 평면(천 결이 이어짐)."""
+    neck = joints["neck"]
+    nz = neck.z
+    rng = random.Random(142)
+    ph = [rng.uniform(0, math.tau) for _ in range(4)]
+    bm = bmesh.new()
+    uvl = bm.loops.layers.uv.new("UVMap")
+    grid, uvs = [], []
+    for k in range(nr + 1):
+        t = k / nr
+        row, urow = [], []
+        for i in range(na):
+            th = math.tau * i / na
+            fr = max(0.0, -math.sin(th))
+            bk = max(0.0, math.sin(th))
+            rin = 0.08 + 0.012 * abs(math.cos(th))
+            rout = 0.285 + 0.11 * fr ** 4 + 0.1 * bk ** 2 + 0.012 * math.sin(th * 7 + ph[0]) + 0.008 * math.sin(th * 13 + ph[1])
+            r = rin + (rout - rin) * t
+            z = nz + 0.03 - 0.02 * fr - 0.16 * t
+            row.append(bm.verts.new((math.cos(th) * r, neck.y + math.sin(th) * r * 0.92, z)))
+            urow.append((math.cos(th) * r / tile, math.sin(th) * r / tile))
+        grid.append(row)
+        uvs.append(urow)
+    for k in range(nr):
+        for i in range(na):
+            j = (i + 1) % na
+            f = bm.faces.new((grid[k][i], grid[k][j], grid[k + 1][j], grid[k + 1][i]))
+            for loop, (kk, ii) in zip(f.loops, ((k, i), (k, j), (k + 1, j), (k + 1, i))):
+                loop[uvl].uv = uvs[kk][ii]
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    o = _obj(name, bm, M["cowl"])
+    pin = {}
+    for v in o.data.vertices:
+        k = v.index // na
+        if k <= 1:
+            pin[v.index] = 1.0
+        elif k == 2:
+            pin[v.index] = 0.5
+    col = D.collider(colliders, thick=0.011)
+    D.simulate(o, pin, 80, mass=0.45, tension=15, bending=0.8, self_collide=True)
+    D.remove(col)
+    D.solidify(o, 0.007)
+    o.data.materials[0].use_backface_culling = True
+    return o
+
+
+def _neck_roll(name: str, tree, joints: dict, tile: float = 0.34, na: int = 64, nphi: int = 14):
+    """두건 목도리 목둘레 말린 단(시안: 목을 두툼하게 감고 뒤는 접힌 두건이 뭉침). 목 겉면을 따라 도는 굵은 고리 —
+    단면은 둥근 천 뭉치(비틀린 주름 골). 어깨 덮개의 못 박은 고리를 덮는다."""
+    neck = joints["neck"]
+    nz = neck.z
+    bm = bmesh.new()
+    uvl = bm.loops.layers.uv.new("UVMap")
+    grid, uvs = [], []
+    for p in range(nphi + 1):
+        phi = math.tau * p / nphi
+        row, urow = [], []
+        for i in range(na):
+            th = math.tau * i / na
+            fr = max(0.0, -math.sin(th))
+            bk = max(0.0, math.sin(th))
+            zc = nz - 0.012 + 0.03 * bk ** 1.5 - 0.012 * fr
+            rn = _ray_radius(tree, 0.0, neck.y, zc, th)
+            rt = 0.026 + 0.034 * bk ** 1.6 + 0.004 * math.sin(th * 5 + 1.1)
+            fold = 1.0 + 0.16 * math.sin(phi * 3 + th * 6) + 0.06 * math.sin(phi * 5 - th * 11)
+            rc = rn + rt * 0.78
+            d = Vector((math.cos(th), math.sin(th), 0.0))
+            pos = Vector((0.0, neck.y, zc)) + d * (rc + math.cos(phi) * rt * fold * 1.05) \
+                + Vector((0, 0, 1)) * (math.sin(phi) * rt * fold * (0.85 + 0.35 * bk))
+            row.append(bm.verts.new(pos))
+            urow.append((th * rc / tile, phi * rt / tile))
+        grid.append(row)
+        uvs.append(urow)
+    for p in range(nphi):
+        for i in range(na):
+            j = (i + 1) % na
+            f = bm.faces.new((grid[p][i], grid[p][j], grid[p + 1][j], grid[p + 1][i]))
+            for loop, (pp, ii) in zip(f.loops, ((p, i), (p, j), (p + 1, j), (p + 1, i))):
+                u, v = uvs[pp][ii]
+                if j == 0 and ii == 0:
+                    u = uvs[pp][na - 1][0] * na / (na - 1)
+                loop[uvl].uv = (u, v)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-5)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    for f in bm.faces:
+        f.normal_update()
+        c = f.calc_center_median()
+        th = math.atan2(c.y - neck.y, c.x)
+        cen = Vector((0.0, neck.y, c.z)) + Vector((math.cos(th), math.sin(th), 0.0)) * (_ray_radius(tree, 0.0, neck.y, c.z, th) + 0.03)
+        if f.normal.dot(c - cen) < 0:
+            f.normal_flip()
+    return _obj(name, bm, M["cowl"])
+
+
+def _no_arm(joints: dict):
+    """팔·손이 아닌 면(A자 자세 손이 엉덩이 높이라 자락·망토가 손에 걸려 터졌다) — 충돌체·광선 판정에서 뺀다."""
+    hl, hr = joints["hand_l"], joints["hand_r"]
+    return lambda c: U._on_arm(c, joints) < 0.3 and min((c - hl).length, (c - hr).length) > 0.2
+
+
+def _tree_of(objs: list, keep):
+    bm = bmesh.new()
+    for o in objs:
+        bm.from_mesh(o.data)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if not keep(f.calc_center_median())], context="FACES")
+    t = BVHTree.FromBMesh(bm)
+    bm.free()
+    return t
+
+
+def _skirt_drape(name: str, colliders: list, tree, joints: dict, cy: float, top_z: float, hem_z: float, hip_z: float,
+                 tile: float = 0.3, na: int = 88, nr: int = 18):
+    """웃옷 아랫자락(시안: 넓적다리 중간까지 곧게 떨어지는 누빈 자락, 앞 가운데·양옆 트임): 허리 둘레 관에서 아래로 조금 벌어진
+    천을 다리 위에 떨어뜨린다(g1.3.88 자락은 판때기처럼 뻣뻣). 트임 선은 꼭짓점을 갈라 따로 흔들리게 한다."""
+    rng = random.Random(143)
+    ph = [rng.uniform(0, math.tau) for _ in range(3)]
+    r0 = [_ray_radius(tree, 0.0, cy, top_z, math.tau * i / na) + 0.03 for i in range(na)]
+    bm = bmesh.new()
+    uvl = bm.loops.layers.uv.new("UVMap")
+    grid, uvs = [], []
+    for k in range(nr + 1):
+        t = k / nr
+        row, urow = [], []
+        for i in range(na):
+            th = math.tau * i / na
+            z = top_z + (hem_z - top_z) * t
+            if k == nr:
+                z += 0.008 * math.sin(th * 9 + ph[0]) + 0.006 * math.sin(th * 17 + ph[1])
+            r = max(r0[i] * (1.0 + 0.32 * t) + 0.02 * t, _ray_radius(tree, 0.0, cy, z, th) + 0.035)
+            row.append(bm.verts.new((math.cos(th) * r, cy + math.sin(th) * r, z)))
+            urow.append((th * 0.17 / tile, (top_z - z) / tile))
+        grid.append(row)
+        uvs.append(urow)
+    _grid_faces(bm, grid, uvl, uvs, True)
+    # 트임: 앞 가운데(-Y, th = 3/2π)는 엉덩이 아래부터, 양옆(th = 0, π)은 더 아래부터 — 그 세로 모서리를 가른다
+    cut = []
+    for k in range(nr):
+        z = top_z + (hem_z - top_z) * (k + 0.5) / nr
+        for i, z0 in ((3 * na // 4, hip_z + 0.0), (0, hip_z - 0.05), (na // 2, hip_z - 0.05)):
+            if z < z0:
+                e = bm.edges.get((grid[k][i], grid[k + 1][i]))
+                if e is not None:
+                    cut.append(e)
+    bmesh.ops.split_edges(bm, edges=cut)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    for f in bm.faces:
+        f.normal_update()
+        c = f.calc_center_median()
+        if f.normal.dot(Vector((c.x, c.y - cy, 0.0))) < 0:
+            f.normal_flip()
+    o = _obj(name, bm, M["tunic"])
+    pin = {}
+    top_rows = {v.index for v in o.data.vertices if v.co.z > top_z - 0.001}
+    for v in o.data.vertices:
+        if v.index in top_rows:
+            pin[v.index] = 1.0
+        elif v.co.z > top_z - (top_z - hem_z) / nr * 1.5:
+            pin[v.index] = 0.55
+    col = D.collider(colliders, thick=0.006, keep=_no_arm(joints))
+    D.simulate(o, pin, 90, mass=0.4, tension=15, bending=0.9, self_collide=False)
+    D.remove(col)
+    D.solidify(o, 0.006)
+    o.data.materials[0].use_backface_culling = True
+    return o
+
+
+def drape_cloak(arm, colliders: list) -> None:
+    """망토(hero_assemble.build_cloak, 쉬는 자세)를 몸 뒤에 천 시뮬레이션으로 늘어뜨린다 — 윗단(어깨·목 뒤)은 못 박고
+    아래는 무게로 처지며 세로 주름이 생긴다(g1.3.88은 등 모양을 따른 각진 판). 꼭짓점 순서·뼈 무게는 그대로."""
+    o = bpy.data.objects["Hero_Cloak"]
+    uv = o.data.uv_layers.active.data   # 늘어뜨리기 전 판 그대로 펼친 UV(한 장 0.5m — 예전 k/nc는 세로로 1.7배 늘어남)
+    for li, lp in enumerate(o.data.loops):
+        co = o.data.vertices[lp.vertex_index].co
+        uv[li].uv = (co.x / 0.5, co.z / 0.5)
+    zs = [v.co.z for v in o.data.vertices]
+    top, bot = max(zs), min(zs)
+    pin = {}
+    for v in o.data.vertices:
+        t = (top - v.co.z) / (top - bot)
+        if t < 0.1:
+            pin[v.index] = 1.0
+        elif t < 0.2:
+            pin[v.index] = 0.5
+    col = D.collider(colliders, thick=0.012)
+    D.simulate(o, pin, 70, mass=0.5, tension=18, bending=0.9, self_collide=False)
+    D.remove(col)
 
 def _hero_hair(body, joints: dict, name: str):
     """짙은 짧은 머리(시안 full_warrior_m·port_warrior_m): 옆·뒤는 짧게, 정수리는 조금 부풀고 헝클어짐, 이마 앞머리.
@@ -592,23 +848,12 @@ def build(a) -> None:
         if p.center.z < hip_z - 0.02 and U._on_arm(p.center, joints) < 0.5:
             p.material_index = 1
 
-    # ---- 웃옷 아랫자락(치마 도우미): 넓적다리 중간까지, 앞 가운데·양옆 트임, 닳은 단
-    U._float_radial(flap, body, kd, cy, 0.034, 0.034)
-    U._subdivide(flap)
-    top = max(v.co.z for v in flap.data.vertices) - 0.02
+    # ---- 웃옷 아랫자락: 허리 둘레에서 넓적다리 중간까지 천 시뮬레이션으로 늘어뜨림(다시 짓기 — 판때기 자락 → 실제 처진 주름)
+    bpy.data.objects.remove(flap)
+    body_tree = _tree_of([body], _no_arm(joints))
     hem = (hip_z + knee_z) * 0.5 - 0.035
-    U._long_skirt(flap, top, hem, 0.0, cy, 0.08)   # 2판: 0.14는 펄럭이는 원피스처럼 읽혔다(시안: 곧게 떨어지는 자락)
-    split = lambda z: 0.006 + 0.026 * U._smooth(hip_z, hem, z)   # noqa: E731
-    U._delete_faces(flap, lambda c: c.y < cy - 0.02 and abs(c.x) < split(c.z) and c.z < hip_z + 0.02)
-    side = lambda z: 0.01 + 0.03 * U._smooth(hip_z - 0.04, hem, z)   # noqa: E731
-    U._delete_faces(flap, lambda c: abs(c.x) > 0.1 and abs(c.y - cy) < side(c.z) and c.z < hip_z - 0.04)
-    U._hem(flap, hem + 0.008, 13, 0.004)
-    U._snap_boundary(flap, lambda q: Vector((q.x, q.y, hem + 0.004 * math.sin(math.atan2(q.y - cy, q.x) * 5)))
-                     if q.z < hem + 0.03 else (Vector((math.copysign(split(q.z), q.x), q.y, q.z))
-                                               if q.y < cy - 0.02 and abs(q.x) < split(q.z) + 0.025 and q.z < hip_z + 0.02 else
-                                               (Vector((q.x, cy + math.copysign(side(q.z), q.y - cy), q.z))
-                                                if abs(q.x) > 0.1 and abs(q.y - cy) < side(q.z) + 0.03 and q.z < hip_z - 0.03 else None)))
-    flap.data.materials[0].use_backface_culling = False
+    flap = _skirt_drape("Hero_Skirt", [body, suit], body_tree, joints, cy, waist_z - 0.005, hem, hip_z)
+    _debug_stop("skirt")
     suit.data.materials[0].use_backface_culling = False
 
     # ---- 장화: 무릎 아래 몸 면을 복사해 띄운 가죽(윗단은 벌어짐) + 접힌 윗단 + 끈 두 줄. 장화 속 몸은 지운다
@@ -745,18 +990,23 @@ def build(a) -> None:
         roll = U._smooth(0.3, 0.0, t) * (1.0 - 0.55 * fr)
         hood = bk * U._smooth(0.05, 0.3, t) * U._smooth(0.85, 0.45, t)
         return 0.058 + 0.022 * roll + 0.034 * hood + 0.008 * math.sin(th * 9) * t + 0.02 * t
-    parts.append(_cowl("Hero_Cowl", body, kd, joints, cy, cowl_edge, cowl_lift))
+    # 다시 짓기: 몸에서 띄운 껍데기(_cowl) → 천 시뮬레이션 어깨 덮개 + 목둘레 말린 단
+    parts.append(_cowl_drape("Hero_Cowl", [body, suit, belt, hipb, strap2, bald], joints))
+    parts.append(_neck_roll("Hero_CowlRoll", BVHTree.FromObject(body, bpy.context.evaluated_depsgraph_get()), joints))
+    _debug_stop("cowl")
     hair = _hero_hair(body, joints, "Hero_Hair")
     eye_z = sum(v.co.z for v in eyes.data.vertices) / len(eyes.data.vertices)
     parts += [hair, _hair_locks(hair, body, joints, eye_z, "Hero_HairLocks")]
 
     for o in parts[2:]:
-        if not o.name.startswith("Hero_HairLocks"):   # 뭉치 UV는 결 방향으로 이미 폄
-            MG.rag_uv(o)
+        base = o.name.split(".")[0]
+        if base.startswith("Hero_HairLocks") or base in DRAPED:   # 뭉치 UV는 결 방향, 천 시뮬레이션 옷은 펼친 판 UV
+            continue
+        _meter_uv(o, UV_TILE.get(o.data.materials[0].name, 0.3), hip_z, cy)
     _limb_uv(suit, joints)
     H._decimate(body, DECIMATE_BODY)
     for o in parts[2:]:
-        if len(o.data.polygons) > 600 and o.name.split(".")[0] in ("Hero_Suit", "Hero_Skirt", "Hero_Boots"):
+        if len(o.data.polygons) > 600 and o.name.split(".")[0] in ("Hero_Suit", "Hero_Boots"):   # 천 시뮬레이션 옷은 줄이면 주름이 구겨진 종이처럼
             H._decimate(o, DECIMATE_CLOTH)
     MG.pose_to_mh(arm, joints)
     pts, ws = MG.posed_reference(ref_body, arm)
@@ -777,8 +1027,9 @@ def build(a) -> None:
         pb.matrix_basis = Matrix.Identity(4)
     bpy.context.view_layer.update()
     # 망토(쉬는 자세에서): 두건 목도리·머리는 빼고 몸·옷 등 모양을 따라 늘어뜨린다 → 목도리가 망토 윗단을 덮는다
-    back_pts = H._points([o for o in parts if o.name.split(".")[0] not in ("Hero_Cowl", "Hero_Hair", "Hero_HairLocks", "Hero_Eyes")])
+    back_pts = H._points([o for o in parts if o.name.split(".")[0] not in ("Hero_Cowl", "Hero_CowlRoll", "Hero_Hair", "Hero_HairLocks", "Hero_Eyes")])
     H.build_cloak(back_pts, arm)
+    drape_cloak(arm, [o for o in parts if o.name.split(".")[0] not in DRAPED + ("Hero_Hair", "Hero_HairLocks", "Hero_Eyes")])
     for m in list(bpy.data.materials):
         if m.name.startswith("_ref_"):
             bpy.data.materials.remove(m)

@@ -71,6 +71,9 @@ def _patterns() -> dict[str, list[str]]:
                                 f"/{o}Textures/Peasant/T_Peasant_*.png",
                                 f"/{o}Textures/Ranger/T_Ranger_*.png", f"/{o}Textures/Base/T_Regular_Male_*.png",
                                 f"/{o}License_Standard.txt"]
+    import scan_tex   # 주인공 옷·가죽·쇠 스캔 질감(다시 짓기)
+    for repo, pats in scan_tex.patterns().items():
+        p.setdefault(repo, []).extend(pats)
     body_dir = _esc(os.path.dirname(S.HERO["body"][1]))
     hair_dir = _esc(S.HERO["hair_dir"][1])
     p["ubc-assets"] = [f"/{body_dir}/Superhero_Male_FullBody.*", f"/{body_dir}/T_Superhero_Male_*",
@@ -789,13 +792,13 @@ HERO_MH_MATS = {
     "hero_mh_skin": ("skin", 0.7, 0.0, False),
     "hero_mh_eyes": ("eyes", 0.3, 0.0, False),
     "hero_mh_hair": ("hair", 0.75, 0.0, True),
-    "hero_tunic": ("tunic", 0.95, 0.0, True),
-    "hero_trousers": ("trousers", 0.95, 0.0, True),
-    "hero_leather": ("leather", 0.6, 0.0, True),
-    "hero_strap": ("strap", 0.55, 0.0, True),
-    "hero_cowl": ("cowl", 0.95, 0.0, True),
-    "hero_cloak": ("cloak", 0.95, 0.0, True),
-    "hero_iron": ("iron", 0.62, 0.75, False),   # 2판: 0.45·0.85는 불빛 아래 반짝이는 공(크롬)처럼 — 시안은 무딘 짙은 쇠
+    "hero_tunic": ("tunic", 1.0, 0.0, True),
+    "hero_trousers": ("trousers", 1.0, 0.0, True),
+    "hero_leather": ("leather", 1.0, 0.0, True),
+    "hero_strap": ("strap", 1.0, 0.0, True),
+    "hero_cowl": ("cowl", 1.0, 0.0, True),
+    "hero_cloak": ("cloak", 1.0, 0.0, True),
+    "hero_iron": ("iron", 1.0, 1.0, False),   # 다시 짓기: 거칠기·쇠는 스캔 arm 질감(G·B)이 정한다(인자는 곱). 2판 교훈: 매끈한 쇠는 불빛 아래 크롬 공처럼
 }
 
 
@@ -812,16 +815,19 @@ def build_hero_mh(cache: str) -> None:
     tex_dir = os.path.join(OUT, "characters", "textures")
     subprocess.run([sys.executable, "-I", os.path.join(here, "mh_skin_tex.py"), "--mh", root, "--out", tex_dir, "--only", "hero"],
                    check=True)
+    # 다시 짓기: 옷·가죽·쇠는 실제 스캔 사진 질감(코드 잡음 질감은 나뭇결·판자처럼 읽혔다) — 같은 이름으로 덮어쓴다
+    subprocess.run([sys.executable, "-I", os.path.join(here, "scan_tex.py"), "--src", cache, "--out", tex_dir], check=True)
     py = os.environ.get("BPY_PYTHON", "")
     if not py:
         raise SystemExit("BPY_PYTHON 없음: 주인공 몸 조립(Blender)이 필요하다")
     glb_path = os.path.join(cache, "hero", "hero_mh.glb")
     subprocess.run([py, "-I", os.path.join(here, "hero_mh.py"), "--mh", root, "--ref", ref, "--out", glb_path], check=True)
     pair = lambda n: {k: f"textures/{n}_{k}.jpg" for k in ("diff", "nor")}   # noqa: E731
+    scan = lambda n: {k: f"textures/{n}_{k}.jpg" for k in ("diff", "nor", "arm")}   # noqa: E731  (scan_tex.py)
     tex = {"skin": pair("hero_mh_skin"), "eyes": {"diff": "textures/hero_mh_eyes_diff.jpg"}, "hair": pair("hero_mh_hair"),
-           "tunic": pair("hero_tunic"), "trousers": pair("hero_trousers"), "leather": pair("hero_leather"),
-           "strap": pair("camp_leather"), "cowl": pair("hero_cowl"), "cloak": pair("hero_cloak"),
-           "iron": pair("hero_mh_iron")}
+           "tunic": scan("hero_tunic"), "trousers": scan("hero_trousers"), "leather": scan("hero_leather"),
+           "strap": scan("hero_strap"), "cowl": scan("hero_cowl"), "cloak": scan("hero_cloak"),
+           "iron": scan("hero_mh_iron")}
     out, j, _base, tris = _pack_body(glb_path, HERO_MH_MATS, tex)
     path = os.path.join(OUT, "characters", "hero_mh.glb")
     out.write(path)

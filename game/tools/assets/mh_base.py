@@ -55,25 +55,70 @@ ELDER_F_TARGETS = [   # 횃불지기 세라(g1.3.87, 시안 j01 「나이를 알
 ]
 
 
-HERO_TARGETS = HUMAN_BASE + [   # 주인공 광전사(g1.3.88, 시안 full_warrior_m·port_warrior_m · 아트 규칙 3-1 「넓은 역삼각형」):
-    # 20~30대 · 근육 많고 마른 편(싸우며 떠도는 몸) · 이상적 비율 · 넓은 어깨(V자 몸통) · 각진 턱·굵은 목 · 굳은 눈썹
-    ("macrodetails/universal-male-young-maxmuscle-averageweight.target", 0.6),
-    ("macrodetails/universal-male-young-maxmuscle-minweight.target", 0.4),
-    ("macrodetails/proportions/male-young-maxmuscle-averageweight-idealproportions.target", 0.8),
-    ("torso/torso-vshape-incr.target", 0.5),
-    ("chin/chin-width-incr.target", 0.35),
-    ("head/head-square.target", 0.3),
-    ("neck/neck-scale-horiz-incr.target", 0.3),
-    ("expression/units/caucasian/eyebrows-left-down.target", 0.3),
-    ("expression/units/caucasian/eyebrows-right-down.target", 0.3),
-    # 2판(돌려 보기: 앳된 소년 얼굴로 읽혔다 — 시안은 30대 거친 얼굴): 얼굴 나이 · 광대 · 꺼진 볼 · 앞으로 나온 턱
-    ("head/head-age-incr.target", 0.55),
-    ("cheek/l-cheek-bones-incr.target", 0.45),
-    ("cheek/r-cheek-bones-incr.target", 0.45),
-    ("cheek/l-cheek-inner-decr.target", 0.4),
-    ("cheek/r-cheek-inner-decr.target", 0.4),
-    ("chin/chin-prominent-incr.target", 0.3),
-    ("eyebrows/eyebrows-trans-down.target", 0.25),
+HERO_TARGETS = HUMAN_BASE + [   # 주인공 파수꾼(다시 짓기 12-21, 성훈 님 「잘생기고 이쁘게 — 로스트아크 캐릭터처럼」):
+    # 20대 미형 · 8등신(작은 머리·긴 다리·긴 목) · 넓은 어깨 V자 · 날렵한 턱선 · 곧고 좁은 코 · 또렷한 큰 눈.
+    # g1.3.88의 얼굴 나이·꺼진 볼·튀어나온 턱(거친 30대)은 가까이서 유인원처럼 읽혔다 → 뺌.
+    ("macrodetails/universal-male-young-maxmuscle-averageweight.target", 0.65),
+    ("macrodetails/universal-male-young-maxmuscle-minweight.target", 0.35),
+    ("macrodetails/proportions/male-young-maxmuscle-averageweight-idealproportions.target", 1.0),
+    ("armslegs/l-upperarm-shoulder-muscle-incr.target", 0.3),
+    ("armslegs/r-upperarm-shoulder-muscle-incr.target", 0.3),
+    ("torso/torso-muscle-pectoral-incr.target", 0.25),
+    ("torso/torso-vshape-incr.target", 0.6),
+    ("hip/hip-scale-horiz-decr.target", 0.15),
+    ("armslegs/upperlegs-height-incr.target", 0.35),
+    ("armslegs/lowerlegs-height-incr.target", 0.3),
+    ("neck/neck-scale-vert-incr.target", 0.35),
+    ("head/head-scale-horiz-decr.target", 0.2),
+    ("head/head-scale-vert-decr.target", 0.1),
+    ("head/head-scale-depth-decr.target", 0.1),
+    # 얼굴: 어리게 · 갸름한 달걀형 + 역삼각 턱(V선) · 광대 살짝 · 볼살 빼기
+    ("head/head-age-decr.target", 0.35),
+    ("head/head-oval.target", 0.6),
+    ("head/head-invertedtriangular.target", 0.25),
+    ("chin/chin-width-decr.target", 0.25),
+    ("chin/chin-height-incr.target", 0.15),
+    ("chin/chin-prominent-incr.target", 0.2),
+    ("chin/chin-bones-incr.target", 0.25),
+    ("cheek/l-cheek-bones-incr.target", 0.25),
+    ("cheek/r-cheek-bones-incr.target", 0.25),
+    ("cheek/l-cheek-volume-decr.target", 0.3),
+    ("cheek/r-cheek-volume-decr.target", 0.3),
+    ("forehead/forehead-scale-vert-decr.target", 0.15),
+    # 눈: 조금 크고 바깥 끝이 살짝 올라간 아몬드 눈 · 눈 밑 처짐 없음
+    ("eyes/l-eye-scale-incr.target", 0.25),
+    ("eyes/r-eye-scale-incr.target", 0.25),
+    ("eyes/l-eye-corner2-up.target", 0.2),
+    ("eyes/r-eye-corner2-up.target", 0.2),
+    ("eyes/l-eye-bag-decr.target", 0.6),
+    ("eyes/r-eye-bag-decr.target", 0.6),
+    ("eyes/l-eye-height2-incr.target", 0.35),
+    ("eyes/r-eye-height2-incr.target", 0.35),
+    ("eyes/l-eye-height1-incr.target", 0.2),
+    ("eyes/r-eye-height1-incr.target", 0.2),
+    ("eyes/l-eye-push1-in.target", 0.2),
+    ("eyes/r-eye-push1-in.target", 0.2),
+    # 코: 좁고 곧게 · 콧볼 작게 · 콧날 혹 없음
+    ("nose/nose-scale-horiz-decr.target", 0.3),
+    ("nose/nose-width1-decr.target", 0.25),
+    ("nose/nose-width2-decr.target", 0.3),
+    ("nose/nose-width3-decr.target", 0.3),
+    ("nose/nose-flaring-decr.target", 0.45),
+    ("nose/nose-point-width-decr.target", 0.35),
+    ("nose/nose-hump-decr.target", 0.4),
+    ("nose/nose-scale-vert-incr.target", 0.1),
+    ("nose/nose-scale-depth-incr.target", 0.2),
+    ("nose/nose-point-up.target", 0.1),
+    # 입: 조금 좁고 윗입술 활 또렷
+    ("mouth/mouth-scale-horiz-decr.target", 0.12),
+    ("mouth/mouth-cupidsbow-incr.target", 0.35),
+    ("mouth/mouth-lowerlip-volume-incr.target", 0.15),
+    ("mouth/mouth-upperlip-volume-incr.target", 0.1),
+    ("mouth/mouth-angles-up.target", 0.25),
+    # 눈썹: 낮고 곧게(또렷한 눈매)
+    ("eyebrows/eyebrows-trans-down.target", 0.15),
+    ("eyebrows/eyebrows-trans-forward.target", 0.3),   # 눈두덩이 깊게(또렷한 눈매)
+    ("forehead/forehead-trans-forward.target", 0.15),
 ]
 
 
@@ -146,9 +191,10 @@ def fetch(root: str) -> None:
                                            + ELDER_F_TARGETS + HERO_TARGETS})
     for rel in files:
         path = os.path.join(root, rel)
-        if os.path.exists(path):
+        if os.path.exists(path) and os.path.getsize(path) > 0:
             continue
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with urllib.request.urlopen(MH_RAW + rel, timeout=60) as r:
-            open(path, "wb").write(r.read())
+            data = r.read()   # 다 받은 뒤에 쓴다(받다 끊기면 빈 파일이 남아 다음 굽기가 조용히 틀렸다)
+        open(path, "wb").write(data)
         print("받음", rel)
