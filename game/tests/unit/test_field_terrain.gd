@@ -36,9 +36,22 @@ func test_relief_exists() -> void:
 	var tr := mv.terrain
 	var lo := 0.0
 	var hi := 0.0
-	for v in tr.hgt:
+	var sinks: Array[Vector3] = []   # g1.3.126 꺼진 구멍(지하 필드로 내려가는 곳)은 일부러 판 구덩이 — 빼고 잰다
+	for l: Dictionary in mv.map.landmarks:
+		if str(l.get("look", "")) == "sinkhole":
+			sinks.append(Vector3(float(l["at"][0]), float(l["at"][1]), float(l["r"]) * 1.3 + 2.0))
+	for i in tr.hgt.size():
+		var v := tr.hgt[i]
+		var p := tr.origin + (Vector2(i % tr.w, i / tr.w) + Vector2(0.5, 0.5)) * FieldTerrain.CELL
+		var in_sink := false
+		for sk: Vector3 in sinks:
+			if p.distance_to(Vector2(sk.x, sk.y)) < sk.z:
+				in_sink = true
+		if in_sink:
+			continue
 		lo = minf(lo, v)
 		hi = maxf(hi, v)
+	check(sinks.size() == 3, "꺼진 구멍 셋(%d)" % sinks.size())
 	check(lo > -3.0, "낭떠러지가 없다(가장 낮은 곳 %.1fm)" % lo)
 	check(lo < -0.3, "얕게 꺼진 땅은 있다(%.1fm)" % lo)
 	check(hi > 4.0, "솟은 언덕이 있다(가장 높은 곳 %.1fm)" % hi)

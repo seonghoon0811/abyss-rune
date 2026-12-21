@@ -87,6 +87,12 @@ var _recall_hp: float = 0.0
 var visited: Dictionary = {}         ## 가 본 지도 id → true(세계 지도가 밝힘)
 ## 탐험 상호작용(g1.3.126): 곳마다 다른 그릇·주검 뒤지기·룬 비석 탁본·룬 제단·부술 잔해·사슬 우리(Interacts)
 var inter := Interacts.new()
+## 야영지 사람과 말 걸기(NPC 상호작용 기준서 v1, NpcTalk): 지금 말하는 사람(talk 키, "" = 없음)과 그 자리,
+## 만난 사람·읽은 화제("사람/화제" → true) — 판 안에서 유지(저장이 생기면 같이 싣는다).
+var talking: String = ""
+var talk_pos := Vector2.ZERO
+var talk_met: Dictionary = {}
+var talk_seen: Dictionary = {}
 
 
 func _init(game_data: GameData, seed_value: int, map_id: String = "") -> void:
@@ -255,6 +261,8 @@ func _check_portal() -> void:
 
 
 var _pending_restore := false
+## 던전 id → {map, at}: 그 던전에 마지막으로 들어간 출구가 정한 돌아갈 자리(_check_exits)
+var return_point: Dictionary = {}
 
 
 ## 지금 지도의 적·무리 상태를 접어 둔다(귀환으로 떠날 때).
@@ -293,6 +301,7 @@ func load_map(map_id: String, arrive := Vector2.INF) -> void:
 	_exit_cool = 1.0
 	zone_id = ""
 	inter.load_map(self)
+	end_talk("map")
 	events.push(&"map_loaded", {"id": map.id, "name": map.name, "depth": map.depth, "about": map.about})
 	_check_zone()
 
@@ -307,6 +316,15 @@ func _check_exits() -> void:
 			_pending_map = str(mk["to"])
 			var arr: Array = mk.get("arrive", [])
 			_pending_arrive = Vector2(float(arr[0]), float(arr[1])) if arr.size() == 2 else Vector2.INF
+			# 들어온 곳으로 돌아 나오기(지하 필드 g1.3.126): 같은 던전에 들판·지하 필드 두 곳에서 들어갈 수 있다 —
+			# 출구에 back_at이 있으면 그 던전의 '위로'(id back) 출구가 이 지도 이 자리로 돌려보낸다
+			var ba: Array = mk.get("back_at", [])
+			if ba.size() == 2:
+				return_point[_pending_map] = {"map": map.id, "at": Vector2(float(ba[0]), float(ba[1]))}
+			elif str(mk.get("id", "")) == "back" and return_point.has(map.id):
+				var rp: Dictionary = return_point[map.id]
+				_pending_map = str(rp["map"])
+				_pending_arrive = rp["at"]
 			events.push(&"exit_used", {"to": _pending_map, "name": str(mk.get("name", ""))})
 			return
 
@@ -879,6 +897,39 @@ func _on_kill(e: Enemy, dir: Vector2) -> void:
 
 
 # ------------------------------------------------------------------ 거점 해방(g1.3.70)
+
+## 말 걸기 시작(Interacts가 사람 곁에 닿았을 때). 소식 npc_talk에 인사말을 실어 보낸다 — 화면이 창을 연다.
+func start_talk(who: String, at: Vector2) -> void:
+	var person := data.person(who)
+	if person.is_empty():
+		return
+	if talking != "" and talking != who:
+		end_talk("switch")
+	talking = who
+	talk_pos = at
+	player.face_to(at)
+	events.push(&"npc_talk", {"who": who, "name": str(person["name"]), "greet": NpcTalk.greet(person, self, who), "pos": at})
+	talk_met[who] = true
+
+
+## 말 걸기 끝(멀어짐·다른 입력·Esc·작별). why는 화면이 연출을 고를 때만 쓴다.
+func end_talk(why: String = "") -> void:
+	if talking == "":
+		return
+	events.push(&"npc_talk_end", {"who": talking, "why": why})
+	talking = ""
+
+
+## 화제 하나를 읽었다(창에서 골랐을 때). 돌려줌 = 답 글("" = 지금 열리지 않은 화제).
+func read_topic(topic_id: String) -> String:
+	if talking == "":
+		return ""
+	for t in NpcTalk.topics(data.person(talking), self, talking):
+		if str(t["id"]) == topic_id:
+			talk_seen[talking + "/" + topic_id] = true
+			return str(t["text"])
+	return ""
+
 
 func is_freed(zid: String, map_id: String = "") -> bool:
 	return freed.has((map_id if map_id != "" else map.id) + "/" + zid)
