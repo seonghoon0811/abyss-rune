@@ -149,6 +149,19 @@ func _world_only() -> void:
 	await _frames(8)
 	await _shot("w1_world_surface")
 	var hud_wm: Control = _hud.world_map
+	# 마우스 올리기(무너진 나라의 터) → 이름 풍선
+	var p4: Vector2 = hud_wm.call("_w2s", Vector2(820, 300))
+	_motion(p4, Vector2(2, 0))
+	await _frames(6)
+	await _shot("w2_hover")
+	# 잿빛 들판 누르기 → 그 지역으로 다가감
+	var p1: Vector2 = hud_wm.call("_w2s", Vector2(470, 300))
+	_motion(p1, Vector2(2, 0))
+	_click(p1)
+	await _frames(50)
+	await _shot("w3_zoom_region")
+	_click(p1 + Vector2(0, 0))
+	await _frames(4)
 	for ly: String in ["under", "rift", "abyss"]:
 		hud_wm.set("layer", ly)
 		await _frames(6)
