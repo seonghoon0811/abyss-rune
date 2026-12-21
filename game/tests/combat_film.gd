@@ -109,6 +109,9 @@ func _run() -> void:
 			_cmd.presses[&"recall"] = true
 		"down":   # 쓰러짐 → 귀환 자리에서 일어남 — g1.3.152
 			_world.player.take_hit(_world.player.hp + 999.0)
+		"read":   # 점등사: 서리 문자·잿불 문자를 새기고 → 연쇄 점화로 한꺼번에 읽음(g1.3.154)
+			_cmd.cursor = _world.player.pos + ahead.rotated(-0.7) * 5.0
+			_cmd.presses[&"skill_q"] = true
 		_:
 			_cmd.presses[StringName(_act)] = true
 	await _shot()
@@ -122,6 +125,13 @@ func _run() -> void:
 			_cmd.attack_held = false
 		if _act == "skill_e" and (i == 7 or i == 14):
 			_world.player.take_hit(12.0)   # 버티는 중 맞음(감염자는 가만히 서 있음 — 맞는 모습·불씨 가득 참을 보이게)
+		if _act == "read" and i == 22:
+			_cmd.cursor = _world.player.pos + ahead.rotated(0.8) * 6.0
+			_cmd.presses[&"skill_w"] = true
+		elif _act == "read" and i == 46:
+			_cmd.presses[&"skill_r"] = true
+		elif _act == "read":
+			_cmd.presses.clear()
 		if _act == "whirl":
 			# 커서를 천천히 돌려 끌고 다니는 모습까지
 			var a := ahead.angle() + float(i) * 0.04

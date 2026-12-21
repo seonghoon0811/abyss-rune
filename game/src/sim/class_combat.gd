@@ -251,12 +251,13 @@ func read_all(center: Vector2, radius: float) -> int:
 	var n := 0
 	for z: Dictionary in zones.duplicate():
 		if str(z["glyph"]) != "" and center.distance_to(z["pos"]) <= radius:
-			_burst_glyph(z)
+			_burst_glyph(z, center)
 			n += 1
 	return n
 
 
-func _burst_glyph(z: Dictionary) -> void:
+## from = 읊어서 한꺼번에 읽은 자리(연쇄 점화) — 화면이 그 자리에서 문자까지 불길이 댕겨 가는 호를 그린다. 아니면 INF.
+func _burst_glyph(z: Dictionary, from := Vector2.INF) -> void:
 	if not zones.has(z):
 		return
 	zones.erase(z)
@@ -268,7 +269,7 @@ func _burst_glyph(z: Dictionary) -> void:
 	var res := w.strike_area(q, z["pos"], Vector2.RIGHT, "glyph", &"glyph", {}, false)
 	w.events.push(&"zone_end", {"id": z["id"], "kind": z["kind"], "read": true})
 	w.events.push(&"glyph_read", {"pos": z["pos"], "r": float(z["r"]) + 0.4, "glyph": z["glyph"], "hits": res["hits"],
-		"kills": res["kills"]})
+		"kills": res["kills"], "from": from})
 
 
 # ------------------------------------------------------------------ 사냥감 표식(사냥꾼)

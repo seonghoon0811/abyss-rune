@@ -325,8 +325,16 @@ func _make_zone(z: Dictionary) -> Dictionary:
 				for k in 5:
 					var off := Vector3(_rng.randf_range(-r, r), 0, _rng.randf_range(-r, r)) * 0.7
 					vfx.beam(base + off + Vector3(-1.5, 14.0, -1.0), base + off, Color(col, 2.0), 0.22, 0.25)
-			"glyph", "lantern":
+			"glyph":
 				vfx.star(base + Vector3(0, 1.0, 0), col, r * 0.8, 0.14, 4.0)
+			"lantern":   # 꺼지지 않는 등「초롱」(g1.3.154): 땅에서 등까지 빛이 타고 올라 불이 붙고, 등 위로 가는 기둥 + 밝아질 둘레 고리
+				var lamp := base + Vector3(0, 2.3, 0)
+				vfx.beam(base, lamp, Color(AMBER, 1.8), 0.32, 0.45)
+				vfx.beam(lamp, lamp + Vector3(0, 9.0, 0), Color(col, 1.6), 0.16, 0.5)
+				vfx.star(lamp, col, 2.4, 0.2, 4.0)
+				vfx.ring_burst(base, col, 18, r * 1.4)
+				vfx.light(lamp, col, 4.0, r + 4.0, 0.5)
+				fx.shock(base, r, 0.7, AMBER)
 	return rec
 
 
@@ -371,6 +379,13 @@ func _tick_zone(rec: Dictionary, dt: float) -> void:
 			if ex != null:
 				ex.position.y = 2.4 + 0.12 * sin(_clock * 2.0)
 				ex.rotation.y += dt * 0.8
+			# 등불이 숨 쉬듯 1.6초마다 둘레(밝아진 땅 끝)까지 빛 고리를 민다 — 안이 지켜지는 곳임을 보이게(g1.3.154)
+			var beat := int(t / 1.6)
+			if beat != int(rec.get("beat", 0)) and float(rec["left"]) > 0.5:
+				rec["beat"] = beat
+				fx.shock(at + Vector3(0, 0.05, 0), r, 0.9, Color(AMBER, 0.7))
+				if vfx != null:
+					vfx.star(at + Vector3(0, 2.4, 0), AMBER, 1.2, 0.18, 2.5)
 			while float(rec["acc"]) > 0.12 / k:
 				rec["acc"] = float(rec["acc"]) - 0.12 / k
 				var d := Vector3.RIGHT.rotated(Vector3.UP, _rng.randf() * TAU) * _rng.randf_range(r * 0.6, r)
@@ -453,6 +468,15 @@ func on_event(e: Dictionary) -> void:
 			fx.shock(at + Vector3(0, 0.1, 0), r * 0.7, 0.3, FROST_W if frost else GOLD, 0.06)
 			if vfx != null:   # 문자가 읽히며 하늘로 솟는 빛 기둥 + 사방 불티
 				vfx.beam(at + Vector3(0, 0.1, 0), at + Vector3(0, 7.0, 0), Color(c, 2.6), r * 0.55, 0.32)
+				var from: Vector2 = e.get("from", Vector2.INF)
+				var pl := world.player
+				if from == Vector2.INF and pl.act == Player.Act.SKILL and pl.skill_key == &"skill_r" and pl.skills.get(&"skill_r", {}).has("strikes") \
+						and ((pl.skills[&"skill_r"]["strikes"] as Array)[0] as Dictionary).has("read"):
+					from = pl.pos   # 6m 둘레 문자는 R의 서리 판정이 먼저 읽는다 — 그것도 읊어서 댕긴 것
+				if from != Vector2.INF:   # 연쇄 점화「댕김」(g1.3.154): 읊은 자리(지팡이)에서 문자까지 불길이 호를 그리며 댕겨 간다
+					var src := Vector3(from.x, 1.7, from.y)
+					vfx.arc(src, at + Vector3(0, 0.6, 0), Color(c, 2.2), 0.16, 0.34, 1.2 + 0.08 * src.distance_to(at))
+					vfx.arc(src, at + Vector3(0, 0.6, 0), Color(c, 0.8), 0.5, 0.42, 1.2 + 0.08 * src.distance_to(at))
 				vfx.star(at + Vector3(0, 1.0, 0), c, r * 1.1, 0.16, 5.0)
 				vfx.ring_burst(at, c, 30, 9.0)
 			for i in (26 if quality > 0 else 12):

@@ -53,6 +53,7 @@ func setup(w: World) -> void:
 	add_child(class_fx)
 	class_fx.setup(world, player_view, skill_fx, fx)
 	class_fx.vfx = vfx
+	skill_fx.vfx = vfx
 	glyph_fx = RuneGlyphFx.new()
 	add_child(glyph_fx)
 	glyph_fx.setup(world, player_view)

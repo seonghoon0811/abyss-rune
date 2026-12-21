@@ -269,6 +269,16 @@ func beam(from: Vector3, to: Vector3, color: Color, width: float, life: float) -
 	ribbon_end(id)
 
 
+## 들린 호 하나(from → to, 가운데가 lift m 솟음): 불길이 댕겨 건너가는 줄·튀는 사슬.
+func arc(from: Vector3, to: Vector3, color: Color, width: float, life: float, lift := 1.5) -> void:
+	var id := ribbon_begin(color, width, life)
+	var n := maxi(6, int(from.distance_to(to) / 0.5))
+	for k in n + 1:
+		var f := float(k) / float(n)
+		ribbon_add(id, from.lerp(to, f) + Vector3(0, lift * 4.0 * f * (1.0 - f), 0))
+	ribbon_end(id)
+
+
 ## 땅에서 사방으로 튀는 불티 고리(큰 폭발).
 func ring_burst(at: Vector3, color: Color, n: int, speed: float) -> void:
 	sparks(at + Vector3(0, 0.2, 0), Vector3.UP, color, n, speed, 88.0, 0.7, 0.45, 14.0)
