@@ -234,3 +234,41 @@ func test_boss_new_mechanics() -> void:
 		if ev["kind"] == &"boss_strike":
 			strikes += 1
 	check(strikes >= 12, "공허 웅덩이: 남아서 여러 번 판정 (%d)" % strikes)
+
+
+## g1.3.143(성훈 님 「보스 패턴이 너무 빠르다」): 다섯 지도 보스 모두 — 예고는 판정보다 0.8초 이상 먼저,
+## 기술이 끝나고 다음 기술까지 평균 1.3초 이상 숨 돌릴 틈(쉬는 동안엔 옆걸음이라 멍하니 서 있지는 않음).
+func test_boss_pacing_leaves_room() -> void:
+	var bb := default_data().section("boss")
+	for map_id: String in (bb["kits_by_map"] as Dictionary):
+		if map_id.begins_with("_"):
+			continue
+		var w := _world()
+		w.player.hp_max = 99999.0
+		w.player.hp = 99999.0
+		var e := _boss(w)
+		e.set_moves(bb["moves"], bb["kits_by_map"][map_id], bb["boss_cfg"])
+		e.hp_max *= 50.0
+		e.hp = e.hp_max
+		e.stagger_max = e.hp_max * 9.0
+		var min_delay := 99.0
+		var rests: Array[float] = []
+		var rest := 0.0
+		var was_move := false
+		var c := PlayerCmd.new()
+		for i in int(40.0 / w.dt):
+			w.step(c)
+			for ev in w.events.drain():
+				if ev["kind"] == &"enemy_tele" and int(ev["id"]) == e.id and float(ev["o"].get("linger_left", 0.0)) <= 0.0 and not bool(ev["o"].get("lingering", false)):
+					min_delay = minf(min_delay, float(ev["o"]["delay"]))
+			var mv := e.state == Enemy.State.MOVE
+			if mv and not was_move and rest > 0.0:
+				rests.append(rest)
+			rest = 0.0 if mv else rest + w.dt
+			was_move = mv
+		var avg := 0.0
+		for r in rests:
+			avg += r
+		avg /= maxf(float(rests.size()), 1.0)
+		check(min_delay >= 0.8, "%s 보스 예고가 가장 짧아도 %.2f초 ≥ 0.8초" % [map_id, min_delay])
+		check(rests.size() >= 4 and avg >= 1.3, "%s 보스 기술 사이 평균 %.2f초 ≥ 1.3초(%d번)" % [map_id, avg, rests.size()])

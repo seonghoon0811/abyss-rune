@@ -131,8 +131,8 @@ const BALANCE: Dictionary = {
 			"knock": "num:>=0", "desc": "str"},
 	},
 	"boss": {                # 보스·네임드 기술 패턴(g1.3.110) — moves 안은 test_boss.gd가 확인
-		"boss_cfg": {"phase2_at": "num:0..1", "gap": "vec2", "stagger": "num:0..2", "groggy": "num:0..10"},
-		"named_cfg": {"phase2_at": "num:0..1", "gap": "vec2", "stagger": "num:0..2", "groggy": "num:0..10"},
+		"boss_cfg": {"phase2_at": "num:0..1", "gap": "vec2", "stagger": "num:0..2", "groggy": "num:0..10", "tempo": "num:0.5..2", "min_lead": "num:0..2", "phase2_gap": "num:0..2", "phase2_tempo": "num:0.5..1.5", "_note": "str"},
+		"named_cfg": {"phase2_at": "num:0..1", "gap": "vec2", "stagger": "num:0..2", "groggy": "num:0..10", "tempo": "num:0.5..2", "min_lead": "num:0..2", "phase2_gap": "num:0..2", "phase2_tempo": "num:0.5..1.5", "_note": "str"},
 		"kits": "dict:list:str",
 		"kits_by_map": "dict:list:str",   # 지도마다 그 보스만의 기술(g1.3.129)
 		"named_kit": "list:str",

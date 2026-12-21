@@ -67,6 +67,9 @@ var move_cd: Dictionary = {}     ## 기술 이름 → 남은 대기(초)
 var phase: int = 1
 var phase2_at: float = 0.0       ## 0이면 2단계 없음
 var tempo: float = 1.0           ## 기술 시간 배율(2단계 = 더 빠름)
+var min_lead: float = 0.0        ## 예고가 판정보다 적어도 이만큼 먼저(초, g1.3.143)
+var _p2_gap := 0.55              ## 2단계 쉬는 틈 배율
+var _p2_tempo := 0.86            ## 2단계 기술 시간 배율
 var stagger: float = 0.0
 var stagger_max: float = 0.0     ## 0이면 무력화 없음
 var groggy_time: float = 2.5
@@ -309,6 +312,9 @@ func set_moves(defs: Dictionary, names: Array, cfg: Dictionary) -> void:
 			move_cd[n] = float(d.get("first_cd", 0.0))
 	phase2_at = float(cfg.get("phase2_at", 0.0))
 	tempo = float(cfg.get("tempo", 1.0))
+	min_lead = float(cfg.get("min_lead", 0.0))
+	_p2_gap = float(cfg.get("phase2_gap", 0.55))
+	_p2_tempo = float(cfg.get("phase2_tempo", 0.86))
 	var g: Array = cfg.get("gap", [0.4, 0.9])
 	_gap_range = Vector2(float(g[0]), float(g[1]))
 	stagger_max = hp_max * float(cfg.get("stagger", 0.0))
@@ -319,8 +325,8 @@ func set_moves(defs: Dictionary, names: Array, cfg: Dictionary) -> void:
 func _boss_think(dt: float, w: World, dist: float, to_pl: Vector2) -> void:
 	if phase == 1 and phase2_at > 0.0 and hp < hp_max * phase2_at:
 		phase = 2
-		tempo *= 0.86
-		_gap_range *= 0.55
+		tempo *= _p2_tempo
+		_gap_range *= _p2_gap
 		var roar := _move_def("roar")
 		if not roar.is_empty():
 			_start_move(roar, w)
@@ -404,7 +410,7 @@ func _tick_move(dt: float, w: World) -> void:
 	var frozen := false
 	for st: Dictionary in strikes:
 		var hit := float(st["t"])
-		if t >= hit - float(st.get("lead", 0.4)) and t <= hit + 0.1:
+		if t >= hit - _lead(st) and t <= hit + 0.1:
 			frozen = true
 	if not frozen and not _locked and pl.alive:
 		var want := (pl.pos - pos).normalized()
@@ -455,7 +461,7 @@ func _tick_move(dt: float, w: World) -> void:
 	# 판정 예고: hit - lead 순간에 모양·자리를 굳혀 World에 넘긴다
 	while _sent < strikes.size():
 		var st: Dictionary = strikes[_sent]
-		var at := float(st["t"]) - float(st.get("lead", 0.4))
+		var at := float(st["t"]) - _lead(st)
 		if t < at:
 			break
 		orders.append(_order(st, pl, w.rng))
@@ -471,6 +477,11 @@ func _tick_move(dt: float, w: World) -> void:
 		_gap = w.rng.range_f(_gap_range.x, _gap_range.y)
 		_strafe = 1.0 if w.rng.chance(0.5) else -1.0
 		_enter(State.CHASE)
+
+
+## 예고 시간(기술 시간 기준): 기술마다 정한 lead, 단 min_lead보다 짧지 않게(g1.3.143 — 성훈 님 「너무 빠르다」).
+func _lead(st: Dictionary) -> float:
+	return maxf(float(st.get("lead", 0.4)), min_lead)
 
 
 ## 판정 하나를 굳힌다: on = self(내 앞 at m) · player(상대 발밑) · leap(내릴 자리).
@@ -491,7 +502,7 @@ func _order(st: Dictionary, pl: Player, rng: Rng = null) -> Dictionary:
 	if sc > 0.0 and rng != null:
 		center += Vector2.from_angle(rng.range_f(-PI, PI)) * rng.range_f(0.0, sc)
 	_last_center = center
-	var o := {"shape": shape, "center": center, "dir": dir, "delay": float(st.get("lead", 0.4)) * tempo,
+	var o := {"shape": shape, "center": center, "dir": dir, "delay": _lead(st) * tempo,
 		"linger": float(st.get("linger", 0.0)), "tick": float(st.get("tick", 0.5)), "pull": float(st.get("pull", 0.0)),
 		"from": pos,
 		"dmg": dmg * float(st.get("dmg", 1.0)), "r": float(st.get("r", 2.5)), "r0": float(st.get("r0", 0.0)),
