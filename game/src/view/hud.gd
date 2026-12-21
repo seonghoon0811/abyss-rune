@@ -31,6 +31,7 @@ var target: TargetFrame
 var world_map: WorldMap
 var menu: GameMenu
 var class_select: ClassSelect   ## 직업 고르기(g1.3.114)
+var slots: CharacterSlots       ## 캐릭터 고르기·만들기(g1.3.13x)
 var dock: MenuDock          ## 오른쪽 아래 메뉴 단추(g1.3.49)
 var window: InfoWindow      ## 캐릭터·가방·스킬 창
 var talk: TalkWindow        ## 야영지 사람과 말 걸기 창(NPC 상호작용 기준서 v1)
@@ -312,6 +313,9 @@ func setup(version: String, _stage: String, world: World) -> void:
 	class_select = ClassSelect.new()
 	add_child(class_select)
 	class_select.setup(world.data)
+	slots = CharacterSlots.new()
+	add_child(slots)
+	slots.setup(world.data)
 
 
 ## 메뉴 단추·키: 캐릭터·가방·스킬 = 창(같은 것을 다시 누르면 닫힘), 지도 = 큰 지도, 메뉴 = 멈춤 메뉴.
@@ -362,6 +366,13 @@ func on_events(list: Array[Dictionary]) -> void:
 					_about_t = 2.6   # g1.3.132: 이름 띠(2.6초)와 함께 사라지게 — 3.5초면 이름이 사라진 뒤 이 줄만 남았다
 			&"level_up":
 				show_banner("레벨 %d" % int(e["level"]), 3)
+				_on_level_up(e)
+			&"rune_gained":
+				var src := {"sera_gift": "횃불지기 세라가 첫 룬을 건넨다", "first_hold": "되찾은 거점의 등불 곁에서 룬을 찾았다",
+					"first_named": "쓰러진 자의 몸에서 룬이 흩어지지 않고 남았다", "first_boss": "문지기의 몸에 박혀 있던 룬"}
+				show_banner("새 그릇 룬 · %s" % str(e["name"]), 2)
+				_say("%s · %s" % [str(src.get(str(e["source"]), "룬을 얻었다")),
+					"그릇에 담겨 스스로 터진다" if bool(e["in_vessel"]) else "그릇 칸이 차 있다 · K 스킬 창에서 바꿔 담기"])
 			&"zone_entered":
 				if _about_t < 2.0:
 					_about_t = 0.0   # 지도 들어갈 때의 깊이·레벨 줄이 나중 다른 구역 이름 밑에 남지 않게(들어간 바로 그 순간의 첫 구역은 그대로)
@@ -386,17 +397,17 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"taint_warn":
 				_say("어둠이 몸에 스민다 · 빛 결정이나 밝힌 등불 곁으로")
 			&"taint_full":
-				_say("뒤틀린 룬의 잠식 · 빛 밖에서는 체력이 깎인다")
+				_say("뒤틀린 룬의 잠식 · 빛 밖에서는 생명의 빛이 깎인다")
 			&"taint_hurt":
 				_taint_pulse = 1.0
 			&"hold_locked":
 				_say("약탈단이 지키는 등불 · 이 거점을 되찾으면 밝힐 수 있다 · 남은 무리 %d" % int(e["left"]))
 			&"hold_freed":
 				show_banner("거점 해방 · %s" % str(e["name"]), 2)
-				_say("%s · 이곳 등불이 귀환 지점이 되었다 · 물약 채움" % str(e["text"]))
+				_say("%s · 이곳 등불이 귀환 지점이 되었다 · 빛 플라스크 채움" % str(e["text"]))
 			&"lamp_lit":
 				if not bool(e.get("quiet", false)):
-					show_banner("귀환 등불 · %s · 물약 채움" % str(e["name"]), 1)
+					show_banner("귀환 등불 · %s · 빛 플라스크 채움" % str(e["name"]), 1)
 			&"hit":
 				target.on_hit(int(e["id"]))
 			&"auto_afterimage":
@@ -449,7 +460,7 @@ func _on_interact_done(e: Dictionary) -> void:
 	if float(e.get("xp", 0.0)) > 0.0:
 		got.append("경험치 %d" % int(e["xp"]))
 	if int(e.get("flask", 0)) > 0:
-		got.append("물약 %d" % int(e["flask"]))
+		got.append("빛 플라스크 %d" % int(e["flask"]))
 	var what := str(e["what"])
 	match what:
 		"stele":
@@ -457,7 +468,7 @@ func _on_interact_done(e: Dictionary) -> void:
 			var extra := " · 이 땅 룬 제단이 탁본 %d장만큼 더 세게 공명한다" % n if int(e.get("altars", 0)) > 0 else ""
 			_say("탁본을 떴다%s%s" % [(" · " + ", ".join(got)) if not got.is_empty() else "", extra])
 		"altar":
-			_say("룬 제단의 축복 · 공격력 +%d%% · %d초%s" % [roundi(float(e["buff"]) * 100.0), roundi(float(e["buff_time"])),
+			_say("룬 제단의 축복 · 무기 피해 +%d%% · %d초%s" % [roundi(float(e["buff"]) * 100.0), roundi(float(e["buff_time"])),
 				(" · 탁본 %d장이 공명함" % int(e["rubbings"])) if int(e.get("rubbings", 0)) > 0 else ""])
 		_:
 			_say("%s%s" % [str(e["name"]), (" · " + ", ".join(got)) if not got.is_empty() else " · 빈손"])
@@ -467,6 +478,24 @@ func _on_interact_done(e: Dictionary) -> void:
 		_rec.reset_size()
 		_rec_t = 11.0
 		_rec.visible = true
+
+
+## 레벨이 오른 순간: 단련 점 · 새로 열린 칸 · 그릇 칸 · 세라의 첫 룬 안내(5단계 성장 v2).
+func _on_level_up(e: Dictionary) -> void:
+	var g := _world.player.growth
+	if g.open_all:
+		return
+	var names := {"skill_q": "Q", "skill_w": "W", "skill_e": "E", "skill_r": "R", "ult": "F"}
+	var parts: PackedStringArray = []
+	for k: Variant in e.get("opened", []):
+		parts.append("%s 칸이 열렸다" % str(names.get(str(k), str(k))))
+	if int(e.get("pts", 0)) > 0:
+		parts.append("단련 점 %d · K 스킬 창에서 배우기" % int(e["pts"]))
+	var gift_lv := int(g.cfg.get("rune_gift_lv", 3))
+	if int(e["level"]) >= gift_lv and not g.flags.has("sera_gift") and not _world.in_camp():
+		parts.append("그릇이 열렸다 · 야영지의 횃불지기 세라에게")
+	if not parts.is_empty():
+		_say(" · ".join(parts))
 
 
 ## 기록 조각 한 장: 쇠 틀 창(메뉴와 같은 틀) 안에 제목(금빛 명조) + 글(바랜 흰빛). 화면 왼쪽(주인공·기록을 가리지 않게),
@@ -575,7 +604,7 @@ func tick(delta: float) -> void:
 		"map": world_map.visible, "menu": menu.visible, "class": class_select.visible}
 	dock.queue_redraw()
 	minimap.visible = not world_map.visible and not window.is_right()   # 큰 지도·오른쪽 창을 펴면 작은 지도는 접는다
-	target.visible = not world_map.visible and not menu.visible and not class_select.visible
+	target.visible = not world_map.visible and not menu.visible and not class_select.visible and not slots.visible
 	_zone.visible = minimap.visible
 	_zone_rule.visible = minimap.visible
 	if _zone_flash > 0.0:

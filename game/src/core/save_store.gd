@@ -1,0 +1,100 @@
+class_name SaveStore
+extends RefCounted
+## 캐릭터 슬롯 저장(5단계 성장 v2 9-13 「레벨·단련·룬·도감·장비 저장」 · 옛 웹판 v0.10.59 로비 = 슬롯 4).
+## 슬롯 하나 = user://saves/slot_N.json 하나. 윈도우판은 %APPDATA%/Godot/app_userdata/심연의 룬/saves,
+## 웹판은 브라우저 저장소(IndexedDB). 쓰는 동안 꺼져도 깨지지 않게 임시 파일에 쓴 뒤 이름을 바꾼다.
+##
+## 파일 모양: {"v": 1, "game": 판 번호, "meta": {name, class, level, place, play_time, saved_at, created_at},
+##             "growth": Growth.to_dict(), "world": World.save_state()}
+
+const DIR := "user://saves"
+const SLOTS := 4
+const VERSION := 1
+
+static var dir := DIR   ## 시험은 다른 폴더를 쓴다
+
+
+static func path(i: int) -> String:
+	return "%s/slot_%d.json" % [dir, i]
+
+
+static func exists(i: int) -> bool:
+	return FileAccess.file_exists(path(i))
+
+
+## 슬롯 i 전체(없거나 깨졌으면 {}).
+static func read(i: int) -> Dictionary:
+	if not exists(i):
+		return {}
+	var v: Variant = JSON.parse_string(FileAccess.get_file_as_string(path(i)))
+	if not v is Dictionary or int((v as Dictionary).get("v", 0)) < 1:
+		return {}
+	return v
+
+
+## 슬롯 목록 화면용: 슬롯마다 meta({} = 빈 슬롯, {"broken": true} = 읽을 수 없는 파일).
+static func list() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for i in SLOTS:
+		if not exists(i):
+			out.append({})
+			continue
+		var d := read(i)
+		out.append(d.get("meta", {}) as Dictionary if not d.is_empty() else {"broken": true})
+	return out
+
+
+static func first_empty() -> int:
+	for i in SLOTS:
+		if not exists(i):
+			return i
+	return -1
+
+
+## 쓰기. 성공하면 true.
+static func write(i: int, d: Dictionary) -> bool:
+	if i < 0 or i >= SLOTS:
+		return false
+	DirAccess.make_dir_recursive_absolute(dir)
+	var tmp := path(i) + ".tmp"
+	var f := FileAccess.open(tmp, FileAccess.WRITE)
+	if f == null:
+		push_warning("저장 실패: %s (%d)" % [tmp, FileAccess.get_open_error()])
+		return false
+	f.store_string(JSON.stringify(d, "\t"))
+	f.close()
+	var da := DirAccess.open(dir)
+	if da == null:
+		return false
+	if da.file_exists(path(i).get_file()):
+		da.remove(path(i).get_file())
+	return da.rename(tmp.get_file(), path(i).get_file()) == OK
+
+
+static func erase(i: int) -> void:
+	var da := DirAccess.open(dir)
+	if da != null and da.file_exists(path(i).get_file()):
+		da.remove(path(i).get_file())
+
+
+## 지금 세계를 저장 묶음으로(장소 이름은 화면에 보이는 구역 이름).
+static func pack(w: World, version: String, created_at: int, place: String) -> Dictionary:
+	var g := w.player.growth
+	return {"v": VERSION, "game": version,
+		"meta": {"name": w.save_name, "class": w.player.class_id, "level": g.level, "place": place,
+			"play_time": g.play_time, "saved_at": int(Time.get_unix_time_from_system()), "created_at": created_at},
+		"growth": g.to_dict(), "world": w.save_state()}
+
+
+## 저장 묶음으로 세계를 되살린다: 직업 → 성장 → 세계 상태(지도·자리·등불·거점·기록) 순서.
+static func apply(w: World, d: Dictionary) -> void:
+	var meta: Dictionary = d.get("meta", {})
+	w.save_name = str(meta.get("name", ""))
+	var cid := str(meta.get("class", w.player.class_id))
+	if cid != w.player.class_id:
+		w.set_class(cid)
+	var g := Growth.new(w.data.balance.get("growth", {}) as Dictionary, w.player.class_id)
+	g.set_open_all(false)
+	g.load_dict(d.get("growth", {}) as Dictionary)
+	w.player.set_growth(g)
+	w.load_state(d.get("world", {}) as Dictionary)

@@ -77,13 +77,26 @@ var burned: int = 0                ## 지금 스킬이 태운 불씨 수(화면 
 var guard_hits: int = 0            ## 잿빛 방벽 동안 버틴 수
 var trail_t: float = 0.0           ## 잿불 회오리 자국 다음까지
 
-var level: int = 1              ## 임시 성장(g1.3.49, balance growth)
-var xp: float = 0.0             ## 이번 레벨 안에서 모은 경험치
-var _xp_base := 100.0
-var _xp_grow := 1.3
-var _hp_per_level := 0.0
-var _dmg_per_level := 0.0
-var _max_level := 50
+## 성장(5단계 성장 v2): 레벨·경험치·단련 점·칸 열림·그릇 룬·도감·빛 조각은 Growth가 가진다(저장 단위).
+## 직업 기본 수치(_hp_base 등)는 1레벨 값이고, refresh_stats가 레벨 능력치를 얹어 hp_max·rune_max·crit을 다시 정한다.
+var growth: Growth
+var _hp_base := 100.0
+var _rune_base := 100.0
+var _crit_base := 0.0
+var _speed_base := 5.0
+var _flask_base := 3
+var level: int:
+	get:
+		return growth.level
+var xp: float:
+	get:
+		return growth.xp
+	set(v):
+		growth.xp = v
+## 가진 룬 글자 id(룬 문자 기준서 v3 — 직업 스레드와 맞춘 이름)
+var known_glyphs: Array:
+	get:
+		return growth.glyphs
 ## 임시 스킬(g1.3.41, balance skills): Q·W·E·R·F. 룬빛을 써서 쓰고 재사용 대기가 있다. 판정은 World._resolve_skill_strike.
 const SKILL_KEYS: Array[StringName] = [&"skill_q", &"skill_w", &"skill_e", &"skill_r", &"ult"]
 var skills: Dictionary = {}         ## 키 → 정의
@@ -139,7 +152,9 @@ func _init(data: GameData) -> void:
 	weapon = str(data.class_info().get("weapon", "greatsword"))
 	radius = float(p["radius"])
 	speed = float(p["speed"])
-	hp_max = float(p["hp"])
+	_speed_base = speed
+	_hp_base = float(p["hp"])
+	hp_max = _hp_base
 	hp = hp_max
 	accel_tau = float(c["accel_tau"])
 	arrive_dist = float(c["arrive_dist"])
@@ -156,9 +171,11 @@ func _init(data: GameData) -> void:
 	calm_time = float(p.get("calm_time", 5.0))
 	calm_mul = float(p.get("calm_mul", 1.0))
 	base_dmg = float(p.get("dmg", 20.0))
-	crit = float(p.get("crit", 0.0))
+	_crit_base = float(p.get("crit", 0.0))
+	crit = _crit_base
 	crit_mul = float(p.get("crit_mul", 1.5))
-	rune_max = float(p.get("rune_max", 100.0))
+	_rune_base = float(p.get("rune_max", 100.0))
+	rune_max = _rune_base
 	rune = float(p.get("rune_start", 0.0))
 	buffer = float(c.get("buffer", 0.3))
 	var cb := data.section("combo")
@@ -187,21 +204,42 @@ func _init(data: GameData) -> void:
 		ward_rate = float(wd.get("rate", 0.12))
 	var f := data.section("flask")
 	flask_max = int(f.get("charges", 3))
+	_flask_base = flask_max
 	flask_charges = flask_max
 	flask_heal = float(f.get("heal", 0.4))
 	flask_time = float(f.get("time", 1.0))
 	flask_per_kill = 1.0 / maxf(float(f.get("kills_per_charge", 4)), 1.0)
-	var gr: Dictionary = data.section("growth") if data.balance.has("growth") else {}
-	_xp_base = float(gr.get("xp_base", 100.0))
-	_xp_grow = float(gr.get("xp_grow", 1.3))
-	_hp_per_level = float(gr.get("hp_per_level", 0.0))
-	_dmg_per_level = float(gr.get("dmg_per_level", 0.0))
-	_max_level = int(gr.get("max_level", 50))
+	growth = Growth.new(data.balance.get("growth", {}) as Dictionary, class_id)
 	var sk: Dictionary = data.section("skills") if data.balance.has("skills") else {}
 	for k: StringName in SKILL_KEYS:
 		if sk.has(str(k)):
 			skills[k] = sk[str(k)]
 			skill_cd[k] = 0.0
+	refresh_stats(true)
+
+
+## 레벨 능력치를 직업 기본 수치에 얹는다(생명의 빛 · 룬빛 최대 · 치명). full = 체력·룬빛 비율 대신 가득 채움.
+func refresh_stats(full: bool = false) -> void:
+	var hp_frac := hp / hp_max if hp_max > 0.0 else 1.0
+	hp_max = _hp_base * growth.life_k() * (1.0 + growth.oath("hp"))
+	rune_max = _rune_base + growth.rune_bonus() + growth.oath("rune")
+	crit = _crit_base + growth.crit_bonus() + growth.oath("crit")
+	speed = _speed_base * (1.0 + growth.oath("speed"))
+	flask_max = _flask_base + roundi(growth.oath("flask"))
+	flask_charges = mini(flask_charges, flask_max)
+	ward_max = hp_max * _ward_frac
+	if full:
+		hp = hp_max
+		ward = ward_max
+	else:
+		hp = clampf(hp_max * hp_frac, 0.0, hp_max)
+		ward = minf(ward, ward_max)
+	rune = minf(rune, rune_max)
+
+
+## 이 기술을 지금 쓸 수 있나(성장: 칸이 열렸고 배웠나). 정의가 없으면 false.
+func skill_usable(k: StringName) -> bool:
+	return skills.has(k) and growth.can_use(k, skills[k])
 
 
 var has_target: bool:
@@ -504,7 +542,7 @@ func _slide(step: Vector2) -> void:
 
 ## 스킬을 지금 쓸 수 있나(재사용 대기·룬빛).
 func _skill_ready(k: StringName) -> bool:
-	if not skills.has(k):
+	if not skill_usable(k):
 		return false
 	var def: Dictionary = skills[k]
 	return float(skill_cd[k]) <= 0.0 and rune >= float(def.get("cost", 0.0))
@@ -513,7 +551,7 @@ func _skill_ready(k: StringName) -> bool:
 ## 기억해 둔 스킬 입력을 쓴다. 룬빛이 모자라면 skill_fail로 알리고 입력을 버린다. 재사용 대기 중이면 입력을 잠깐 기억해 둔다.
 func _try_skill(cmd: PlayerCmd) -> bool:
 	var k := _skill_buf_key
-	if not skills.has(k):
+	if not skill_usable(k):
 		_skill_buf = -1.0
 		return false
 	var def: Dictionary = skills[k]
@@ -526,7 +564,7 @@ func _try_skill(cmd: PlayerCmd) -> bool:
 		_skill_buf = -1.0
 		return false
 	rune -= cost
-	skill_cd[k] = float(def.get("cd", 1.0))
+	skill_cd[k] = float(def.get("cd", 1.0)) * maxf(1.0 - growth.oath("cd") - (growth.oath("ult_cd") if k == &"ult" else 0.0), 0.3)
 	_skill_buf = -1.0
 	act = Act.SKILL
 	act_t = 0.0
@@ -690,12 +728,12 @@ func _end_skill() -> void:
 
 ## 공격력 배수(전쟁 함성 강화 중이면 더 셈).
 func dmg_mul() -> float:
-	return 1.0 + (buff_dmg if buff_t > 0.0 else 0.0)
+	return (1.0 + (buff_dmg if buff_t > 0.0 else 0.0)) * growth.prime_k() * (1.0 + growth.oath("dmg"))
 
 
 ## 초당 생명·룬빛 회복(싸움 밖 배수 전). 정보 창·툴팁이 같은 값을 읽는다.
 func hp_regen_per_sec() -> float:
-	return regen + hp_max * regen_pct + regen_bonus
+	return regen + hp_max * (regen_pct + growth.oath("regen")) + regen_bonus
 
 
 func rune_regen_per_sec() -> float:
@@ -711,6 +749,7 @@ func is_calm() -> bool:
 func take_hit(amount: float) -> bool:
 	if act == Act.DOWN or iframe_t > 0.0:
 		return false
+	amount *= maxf(1.0 - growth.oath("guard"), 0.1)   # 수호의 맹세
 	if guarding():   # 잿빛 방벽(파수꾼 E): 받는 피해를 줄이고, 버티는 만큼 불씨가 가득 찬다(받아치기 세짐)
 		amount *= 1.0 - float(skills[skill_key].get("guard_reduce", 0.7))
 		guard_hits += 1
@@ -771,38 +810,29 @@ func on_kill() -> void:
 
 ## 다음 레벨까지 필요한 경험치(이번 레벨 기준).
 func xp_next() -> float:
-	return roundf(_xp_base * pow(_xp_grow, float(level - 1)))
+	return growth.xp_need()
 
 
-## 레벨·경험치를 그대로 옮긴다(직업 바꾸기 — 레벨마다 오르는 체력·공격력을 이 직업 수치로 다시 쌓는다).
+## 성장 상태를 통째로 바꿔 끼운다(직업 바꾸기·저장 불러오기). 능력치를 다시 얹고 체력을 채운다.
+func set_growth(g: Growth) -> void:
+	growth = g
+	growth.set_class(class_id)
+	refresh_stats(true)
+
+
+## 레벨을 바로 정한다(시험·캡처 도구). 단련 점은 새 레벨 기준으로 남는다.
 func set_level(lv: int, xp_left: float) -> void:
-	while level < mini(lv, _max_level):
-		level += 1
-		hp_max += _hp_per_level
-		base_dmg += _dmg_per_level
-	ward_max = hp_max * _ward_frac
-	ward = ward_max
-	hp = hp_max
-	xp = xp_left
+	growth.level = clampi(lv, 1, growth.max_level())
+	growth.xp = xp_left
+	growth.set_open_all(growth.open_all)
+	refresh_stats(true)
 
 
-## 경험치를 더한다. 돌려주는 값 = 오른 레벨 수(0이면 그대로). 오르면 최대 체력·공격력이 늘고 체력이 가득 찬다.
+## 경험치를 더한다. 돌려주는 값 = 오른 레벨 수(0이면 그대로). 오르면 능력치가 다시 얹히고 체력이 가득 찬다.
 func add_xp(v: float) -> int:
-	if level >= _max_level or v <= 0.0:
-		return 0
-	xp += v
-	var ups := 0
-	while level < _max_level and xp >= xp_next():
-		xp -= xp_next()
-		level += 1
-		ups += 1
-		hp_max += _hp_per_level
-		base_dmg += _dmg_per_level
-		ward_max = hp_max * _ward_frac
-	if level >= _max_level:
-		xp = 0.0
-	if ups > 0 and act != Act.DOWN:
-		hp = hp_max
+	var ups := growth.add_xp(v)
+	if ups > 0:
+		refresh_stats(act != Act.DOWN)
 	return ups
 
 

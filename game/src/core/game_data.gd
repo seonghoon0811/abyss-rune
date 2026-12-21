@@ -36,6 +36,37 @@ static func load_default() -> GameData:
 	return data
 
 
+## 지도 id → 적 레벨 범위 Vector2i(낮음, 높음). data/world.json 마디의 map·lv("3~6")를 읽는다(세계 구조 스레드가 정하는 값 —
+## 여기서는 읽기만). 같은 지도가 여러 마디에 있으면 처음 것. 한 번 읽고 기억한다.
+static var _map_lv: Dictionary = {}
+static var _map_lv_read := false
+const WORLD_PATH := "res://data/world.json"
+
+
+static func map_levels() -> Dictionary:
+	if _map_lv_read:
+		return _map_lv
+	_map_lv_read = true
+	if not FileAccess.file_exists(WORLD_PATH):
+		return _map_lv
+	var w: Variant = JSON.parse_string(FileAccess.get_file_as_string(WORLD_PATH))
+	if not w is Dictionary:
+		return _map_lv
+	for n: Variant in (w as Dictionary).get("nodes", []):
+		if not n is Dictionary:
+			continue
+		var m := str((n as Dictionary).get("map", ""))
+		var lv := str((n as Dictionary).get("lv", ""))
+		if m == "" or lv == "" or _map_lv.has(m):
+			continue
+		var parts := lv.split("~")
+		var lo := parts[0].strip_edges().to_int()
+		var hi := parts[parts.size() - 1].strip_edges().to_int()
+		if lo >= 1 and hi >= lo:
+			_map_lv[m] = Vector2i(lo, hi)
+	return _map_lv
+
+
 ## 시험용: 사전을 바로 넣어 만든다(수치를 바꾼 판을 돌릴 때).
 static func from_dicts(balance_dict: Dictionary, input_dict: Dictionary = {}) -> GameData:
 	var data := GameData.new()

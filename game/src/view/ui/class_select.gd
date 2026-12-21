@@ -139,7 +139,7 @@ func _draw() -> void:
 		var r := vs.y * (0.25 + 0.1 * float(k))
 		draw_circle(Vector2(vs.x * 0.5, vs.y * 1.05), r, Color(1.0, 0.55, 0.2, 0.018))
 	UiKit.draw_title(self, vs.x * 0.5, _card_rect(0).position.y - 64.0, "누구의 빛으로 걷는가", 34, UiKit.GOLD)
-	var sub := "스킬 이름·그림에 마우스를 올리면 설명 · 카드를 누르거나 1 · 2 · 3으로 고름" + ("  ·  Esc 닫기" if can_close else "")
+	var sub := "스킬에 마우스를 올리면 설명 · 손 기술은 레벨로, 그릇 룬은 탐험으로 얻는다 · 1 · 2 · 3으로 고름" + ("  ·  Esc 닫기" if can_close else "")
 	var sw := UiKit.SANS_R.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
 	draw_string(UiKit.SANS_R, Vector2(vs.x * 0.5 - sw * 0.5, minf(_card_rect(0).end.y + 34.0, vs.y - 12.0)), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, UiKit.BONE_DIM)
 	_skill_hot.clear()

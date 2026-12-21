@@ -318,7 +318,7 @@ func on_kill(e: Enemy) -> void:
 # ------------------------------------------------------------------ 대시 자리 룬(덫 룬 · 서린 발자국 룬)
 
 func _on_dash() -> void:
-	if not w.auto_on:
+	if not w.auto_ready("dash_mark"):   # 그릇에 담긴 룬만 터진다(성장 v2)
 		return
 	var au := w.data.section("auto")
 	if not au.has("dash_mark"):

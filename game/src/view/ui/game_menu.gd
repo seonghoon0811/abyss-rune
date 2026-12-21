@@ -10,7 +10,7 @@ const FONT_R: Font = preload("res://assets/fonts/NotoSansKR-Regular.ttf")
 const BONE := Color(0.88, 0.82, 0.68)
 const AMBER := Color(1.0, 0.74, 0.38)
 const ITEMS := [["resume", "계속"], ["class", "직업 바꾸기"], ["graphics", "그래픽 단계"], ["fps", "프레임 표시"], ["keys", "조작"],
-	["restart", "처음부터"]]
+	["slots", "캐릭터 고르기"]]   ## g1.3.13x: 「처음부터」 → 저장하고 캐릭터 고르기로(캐릭터 슬롯 — 판 초기화 없음)
 const KEYS := [
 	["LMB", "베기 · 적 누르면 다가가 베기 · 누르고 있으면 3타"],
 	["RMB", "이동 · 누르고 있으면 따라 걷기"],
@@ -20,7 +20,7 @@ const KEYS := [
 	["R", "전쟁 함성 · 피해·속도 강화 · 룬빛 채움"],
 	["F", "룬 폭발 · 큰 원 · 룬빛 60"],
 	["Space", "대시 · 무적 0.25초 · 대기 2.5초"],
-	["1", "물약 · 3개 · 4마리 처치마다 1개"],
+	["1", "빛 플라스크 · 3칸 · 4마리 쓰러뜨릴 때마다 1칸"],
 	["Shift", "제자리 베기"],
 	["Tab · M", "큰 지도"],
 	["F3 · F4", "프레임 표시 · 그래픽 단계"],
@@ -114,6 +114,8 @@ func _draw() -> void:
 				value = "F3"
 			"keys":
 				value = "닫기" if _show_keys else "보기"
+			"slots":
+				value = "저장됨"
 		draw_string(UiKit.serif(), r.position + Vector2(18, 29), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, AMBER if on else BONE)
 		if value != "":
 			var vw := FONT_R.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
