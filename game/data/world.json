@@ -1,0 +1,288 @@
+{
+  "_note": "세계 지도(월드맵, g1.3.104) 내용. 6단계 월드 설계안 v2 1장·9장을 따른다(세계 구조 스레드와 같이 고침). 장(layer) 넷: 지상 · 지하 · 작은 심연 · ??? (대심연, 잠김). 지역(nodes): at = 그 장 안 자리(가로 0~1000, 세로 0~600), map = 실제 지도 id(있으면 가 본 뒤 밝혀짐), ready = false면 아직 지어지지 않은 곳(안개 속에 이름만, 길 없음), hidden = true면 찾기 전엔 아예 안 그림(이음 굴 등). kind: region 지상 지역 · camp 거점 · dungeon 던전·얕은 지하 · hub 열린 지하(대공동) · rift 작은 심연. 실제로 걸어서 이어진 길은 지도 데이터의 출구(exit)에서 자동으로 그리고, links는 설계상 이어질 길(점선).",
+  "layers": [
+    {
+      "id": "surface",
+      "name": "지상"
+    },
+    {
+      "id": "under",
+      "name": "지하"
+    },
+    {
+      "id": "rift",
+      "name": "작은 심연"
+    },
+    {
+      "id": "abyss",
+      "name": "???",
+      "locked": true
+    }
+  ],
+  "nodes": [
+    {
+      "id": "r1",
+      "layer": "surface",
+      "kind": "region",
+      "name": "잿빛 폐허",
+      "lv": "1~6",
+      "map": "field_01",
+      "at": [
+        430,
+        310
+      ],
+      "r": 80,
+      "about": "무너진 외성 성읍. 잿불 야영지가 한가운데 옛 성채 터에 섰다."
+    },
+    {
+      "id": "camp",
+      "layer": "surface",
+      "kind": "camp",
+      "name": "잿불 야영지",
+      "map": "field_01",
+      "at": [
+        430,
+        352
+      ],
+      "parent": "r1"
+    },
+    {
+      "id": "r2",
+      "layer": "surface",
+      "kind": "region",
+      "name": "빛 결정 숲",
+      "lv": "5~9",
+      "ready": false,
+      "at": [
+        430,
+        75
+      ],
+      "r": 62,
+      "about": "룬이 스민 나무와 결정이 스스로 빛나는 숲."
+    },
+    {
+      "id": "r3",
+      "layer": "surface",
+      "kind": "region",
+      "name": "사슬 황무지",
+      "lv": "8~12",
+      "ready": false,
+      "at": [
+        430,
+        505
+      ],
+      "r": 62,
+      "about": "광맥 협곡. 사슬 약탈단의 성채가 있다."
+    },
+    {
+      "id": "r4",
+      "layer": "surface",
+      "kind": "region",
+      "name": "무너진 나라의 터",
+      "lv": "11~14",
+      "ready": false,
+      "at": [
+        820,
+        300
+      ],
+      "r": 80,
+      "about": "무너진 나라의 성채 도시. 가운데 솔렌의 룬 대성당."
+    },
+    {
+      "id": "crypt",
+      "layer": "under",
+      "kind": "dungeon",
+      "name": "잊힌 지하 묘소",
+      "lv": "4~7",
+      "map": "dungeon_01",
+      "at": [
+        130,
+        90
+      ],
+      "from": "r1"
+    },
+    {
+      "id": "spring",
+      "layer": "under",
+      "kind": "dungeon",
+      "name": "뿌리 아래 샘굴",
+      "lv": "7~10",
+      "ready": false,
+      "at": [
+        320,
+        90
+      ],
+      "from": "r2"
+    },
+    {
+      "id": "mine",
+      "layer": "under",
+      "kind": "dungeon",
+      "name": "무너진 룬 광산",
+      "lv": "9~12",
+      "map": "dungeon_02",
+      "at": [
+        510,
+        90
+      ],
+      "from": "r3"
+    },
+    {
+      "id": "vault",
+      "layer": "under",
+      "kind": "dungeon",
+      "name": "가라앉은 룬 공방",
+      "lv": "12~14",
+      "map": "dungeon_03",
+      "at": [
+        700,
+        90
+      ],
+      "from": "r4"
+    },
+    {
+      "id": "cathedral",
+      "layer": "under",
+      "kind": "dungeon",
+      "name": "솔렌의 룬 대성당",
+      "lv": "12~16",
+      "ready": false,
+      "at": [
+        880,
+        90
+      ],
+      "from": "r4",
+      "about": "본당 · 상층 · 하층 1 · 하층 2"
+    },
+    {
+      "id": "cavern1",
+      "layer": "under",
+      "kind": "hub",
+      "name": "대공동 1 · 묻힌 외곽 도시",
+      "lv": "12~20",
+      "ready": false,
+      "at": [
+        560,
+        270
+      ],
+      "r": 70,
+      "about": "잔광 도시(큰 거점) · 외곽 요새 · 잠긴 수로 · 꺼진 빛 교단 성소"
+    },
+    {
+      "id": "cavern2",
+      "layer": "under",
+      "kind": "hub",
+      "name": "대공동 2 · 고대 룬 기관 홀",
+      "lv": "20~28",
+      "ready": false,
+      "at": [
+        560,
+        480
+      ],
+      "r": 70,
+      "about": "발굴꾼 쉼터 · 거상 공장 · 얼음 갇힌 저수조 · 무너진 왕실 묘역"
+    },
+    {
+      "id": "rift_whisper",
+      "layer": "rift",
+      "kind": "rift",
+      "name": "속삭이는 균열",
+      "lv": "26~32",
+      "map": "rift_01",
+      "at": [
+        170,
+        300
+      ]
+    },
+    {
+      "id": "rift_crystal",
+      "layer": "rift",
+      "kind": "rift",
+      "name": "결정 균열",
+      "lv": "30~36",
+      "map": "rift_02",
+      "at": [
+        400,
+        300
+      ]
+    },
+    {
+      "id": "rift_ember",
+      "layer": "rift",
+      "kind": "rift",
+      "name": "잿불 삼킨 균열",
+      "lv": "34~40",
+      "ready": false,
+      "at": [
+        630,
+        300
+      ]
+    },
+    {
+      "id": "rift_echo",
+      "layer": "rift",
+      "kind": "rift",
+      "name": "울리는 균열",
+      "lv": "38~45",
+      "ready": false,
+      "at": [
+        860,
+        300
+      ],
+      "about": "맨 바닥: 봉인된 대심연 하강로"
+    }
+  ],
+  "links": [
+    {
+      "a": "r1",
+      "b": "r2",
+      "kind": "gate",
+      "name": "숲 어귀"
+    },
+    {
+      "a": "r1",
+      "b": "r3",
+      "kind": "gate",
+      "name": "남쪽 성문 터"
+    },
+    {
+      "a": "r1",
+      "b": "r4",
+      "kind": "gate",
+      "name": "동쪽 관문 터"
+    },
+    {
+      "a": "cathedral",
+      "b": "cavern1",
+      "kind": "stairs",
+      "name": "고대 승강로"
+    },
+    {
+      "a": "cavern1",
+      "b": "cavern2",
+      "kind": "road",
+      "name": "무너진 대로 · 수로 폭포"
+    },
+    {
+      "a": "vault",
+      "b": "cathedral",
+      "kind": "tunnel",
+      "hidden": true,
+      "name": "고대 문"
+    },
+    {
+      "a": "mine",
+      "b": "cavern1",
+      "kind": "tunnel",
+      "hidden": true,
+      "name": "옛 수직갱"
+    },
+    {
+      "a": "spring",
+      "b": "cavern1",
+      "kind": "tunnel",
+      "hidden": true,
+      "name": "물길"
+    }
+  ]
+}

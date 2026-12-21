@@ -77,6 +77,7 @@ var recall_cd: float = 0.0
 var portal: Dictionary = {}          ## {map, pos, name, at(야영지 문 자리)} — 비면 문 없음
 var _stash: Dictionary = {}          ## 지도 id → 떠날 때의 적·무리 상태
 var _recall_hp: float = 0.0
+var visited: Dictionary = {}         ## 가 본 지도 id → true(세계 지도가 밝힘)
 
 
 func _init(game_data: GameData, seed_value: int, map_id: String = "") -> void:
@@ -224,6 +225,7 @@ func _stash_map() -> void:
 ## 지도 바꾸기(던전 입구 등). 플레이어는 새 지도의 시작점으로.
 func load_map(map_id: String, arrive := Vector2.INF) -> void:
 	map = data.map(map_id)
+	visited[map.id] = true
 	nav = NavGrid.for_map(map, data.num("world.nav_cell"), data.num("world.clearance"))
 	player.nav = nav
 	var start_at := map.spawn if arrive == Vector2.INF else arrive
