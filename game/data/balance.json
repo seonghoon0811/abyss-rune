@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.164",
+  "version": "g1.3.165",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -781,9 +781,11 @@
     ]
   },
   "spawn": {
-    "_note": "무리 배치(Spawner). min_gap = 무리 사이 최소 거리, safe_r = 등불·출구·쉼터 둘레 빈 반지름, spawn_clear = 시작점 둘레 빈 반지름, per_zone = 구역마다 일반 무리 수. respawn_time = 지상 무리가 줄어든 뒤 다시 생기기까지(초, 거점에 다녀오면 바로), respawn_far = 플레이어가 이보다 멀 때만 다시 놓음(m). 순위 배율: named·boss는 체력·피해를 곱함.",
+    "_note": "무리 배치(Spawner). min_gap = 무리 사이 최소 거리, safe_r = 등불·출구·쉼터 둘레 빈 반지름, spawn_clear = 시작점 둘레 빈 반지름, npc_clear = 사람(NPC, 갇힌 사람 빼고) 둘레 빈 반지름, npc_guard = 쫓던 적이 그 둘레 안으로는 안 들어오고 돌아가는 반지름(g1.3.165), per_zone = 구역마다 일반 무리 수. respawn_time = 지상 무리가 줄어든 뒤 다시 생기기까지(초, 거점에 다녀오면 바로), respawn_far = 플레이어가 이보다 멀 때만 다시 놓음(m). 순위 배율: named·boss는 체력·피해를 곱함.",
     "min_gap": 20,
     "safe_r": 12,
+    "npc_clear": 16,
+    "npc_guard": 10,
     "spawn_clear": 28,
     "per_zone": 5,
     "respawn_time": 300,

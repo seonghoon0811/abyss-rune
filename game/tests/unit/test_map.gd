@@ -266,3 +266,32 @@ func test_camp_people_have_lines() -> void:
 			check(holds.has(str(zid)), "되찾은 뒤 말은 거점 구역에: %s" % zid)
 	check(people >= 13, "야영지 사람 13명 이상(풀려난 넷 포함): %d" % people)
 	eq(talking, people, "야영지 사람 모두 말이 있다")
+
+
+## 지적 2·19번: 의자에 앉는 동작은 통나무 의자 위에서, 「이야기」 바탕 동작은 마주한 사람이 있을 때만.
+func test_npc_poses_have_their_object() -> void:
+	for id: String in ["field_01", "under_01"]:
+		var m := default_data().map(id)
+		var benches: Array[Vector2] = []
+		var people: Array[Dictionary] = []
+		for pr: Dictionary in m.props:
+			if str(pr["m"]) == "log_bench":
+				benches.append(Vector2(float(pr["at"][0]), float(pr["at"][1])))
+			elif str(pr["m"]) == "npc":
+				people.append(pr)
+		for pr in people:
+			var at := Vector2(float(pr["at"][0]), float(pr["at"][1]))
+			var anim := str(pr["anim"])
+			if anim == "sit_idle" or anim == "sit_talk":
+				var near := 99.0
+				for b in benches:
+					near = minf(near, b.distance_to(at))
+				check(near <= 0.7, "%s %s: 앉은 자리 밑에 의자(가장 가까운 의자 %.1fm)" % [id, pr.get("name", anim), near])
+			if anim == "talk":
+				var f := deg_to_rad(float(pr["face"]))
+				var partner := false
+				for o in people:
+					var d := Vector2(float(o["at"][0]), float(o["at"][1])) - at
+					if o != pr and d.length() > 0.3 and d.length() < 4.0 and d.normalized().dot(Vector2.from_angle(f)) > 0.55:
+						partner = true
+				check(partner, "%s %s: 이야기하는 상대가 앞에 있다" % [id, pr.get("name", anim)])

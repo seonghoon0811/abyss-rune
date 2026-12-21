@@ -415,3 +415,34 @@ func test_blocked_approach_still_swings() -> void:
 		for ev in w.events.drain():
 			evs.append(ev)
 	check(_count(evs, &"swing") >= 1, "막혀서 못 다가가도 0.3초 뒤에는 적 쪽으로 벤다")
+
+
+## 지적 1·19번: 사람(NPC) 곁에는 적이 서지 않고, 쫓던 적도 거점 안까지 들어오지 않는다.
+func test_no_enemies_near_people() -> void:
+	for id: String in ["field_01", "under_01"]:
+		var w := World.new(default_data(), 1, id)
+		var spots := Spawner.npc_spots(w.map)
+		check(not spots.is_empty(), "%s 사람 자리가 있다" % id)
+		var near := 0
+		for e in w.enemies:
+			for c in spots:
+				if e.pos.distance_to(c) < 12.0:
+					near += 1
+		eq(near, 0, "%s: 사람 12m 안에 적이 없다(우리에 갇힌 사람 빼고)" % id)
+
+
+func test_chasing_enemy_stops_at_camp() -> void:
+	var w := World.new(default_data(), 1, "under_01")
+	var c: Vector2 = Spawner.npc_spots(w.map)[0]
+	w.player.pos = c
+	var e := w.add_enemy("husk", c + Vector2(14.0, 0))
+	e.home = e.pos
+	e.leash = 100.0
+	e._enter(Enemy.State.CHASE)
+	var cmd := PlayerCmd.new()
+	var closest := 99.0
+	for i in int(6.0 / w.dt):
+		w.player.pos = c
+		w.step(cmd)
+		closest = minf(closest, e.pos.distance_to(c))
+	check(closest > 8.5, "쫓던 적이 사람 둘레 10m 안으로 거의 안 들어온다 (가장 가까이 %.1fm)" % closest)

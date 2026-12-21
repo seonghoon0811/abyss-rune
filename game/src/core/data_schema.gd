@@ -153,6 +153,8 @@ const BALANCE: Dictionary = {
 		"spawn_clear": "num:0..200",
 		"respawn_time": "num:1..3600",
 		"respawn_far": "num:0..200",
+		"npc_clear": "num:0..100",
+		"npc_guard": "num:0..100",
 		"per_zone": "num:0..50",
 		"named_hp": "num:>0",
 		"named_dmg": "num:>0",

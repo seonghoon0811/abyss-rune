@@ -13,6 +13,9 @@ var time: float = 0.0
 
 var map: MapDef
 var nav: NavGrid
+## 사람(NPC) 자리 — 적은 이 둘레(spawn.npc_guard) 안으로 쫓아 들어오지 않는다(g1.3.165, 지적 1·19번).
+var safe_spots: Array[Vector2] = []
+var safe_r: float = 10.0
 var zone_id: String = ""
 var player: Player
 var enemies: Array[Enemy] = []
@@ -175,6 +178,14 @@ func step(cmd: PlayerCmd) -> void:
 		load_map(next, arrive)
 
 
+## 사람이 있는 거점 안인가(적이 쫓아 들어오지 않는 곳).
+func in_safe(p: Vector2) -> bool:
+	for c in safe_spots:
+		if p.distance_squared_to(c) < safe_r * safe_r:
+			return true
+	return false
+
+
 # ------------------------------------------------------------------ 귀환(g1.3.102)
 
 ## 야영지(시작 지도의 첫 구역) 안인가.
@@ -280,6 +291,8 @@ func load_map(map_id: String, arrive := Vector2.INF) -> void:
 	visited[map.id] = true
 	nav = NavGrid.for_map(map, data.num("world.nav_cell"), data.num("world.clearance"))
 	player.nav = nav
+	safe_spots = Spawner.npc_spots(map)
+	safe_r = float(data.section("spawn").get("npc_guard", 10.0))
 	var start_at := map.spawn if arrive == Vector2.INF else arrive
 	if map.kind == "dungeon" and arrive == Vector2.INF:
 		# 던전에서 밝힌 등불이 있으면 다음엔 거기서 시작(지름길, 핵심 루프 10-2)

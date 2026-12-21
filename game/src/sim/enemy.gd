@@ -237,14 +237,14 @@ func tick(dt: float, w: World) -> void:
 	var dist := to_pl.length() - radius - pl.radius
 	match state:
 		State.IDLE:
-			if pl.alive and dist < aggro and w.nav.line_clear(pos, pl.pos):
+			if pl.alive and dist < aggro and not w.in_safe(pl.pos) and w.nav.line_clear(pos, pl.pos):
 				w.wake_pack(self)
 			elif wander_r > 0.0:
 				_wander(dt, w)
 			elif leader != null and leader.state == State.IDLE:
 				_follow_leader(dt, w)
 		State.CHASE:
-			if not pl.alive or pos.distance_to(home) > leash:
+			if not pl.alive or pos.distance_to(home) > leash or w.in_safe(pos):
 				_enter(State.RETURN)
 			elif not moves.is_empty():
 				_boss_think(dt, w, dist, to_pl)

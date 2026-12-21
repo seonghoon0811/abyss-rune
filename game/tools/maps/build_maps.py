@@ -280,7 +280,7 @@ def camp_npcs():
         npc('npc_m3', 'sit_ground', (fx - 0.7, fy + 2.0), (fx, fy), look=[1.0, 0.96, 0.92, 0.7, 0.7, 0.72], size=0.98,
             lines=['…다리가 안 움직여. 조금만 쉬자.', '묘소에서 살아 돌아온 건 우리 넷뿐이었어.']),
         # NPC 상호작용 v1: 판매대 뒤(덮개 밑)는 45° 카메라에서 몸이 안 보여 말 걸 대상을 못 찾음 → 판매대 앞 왼쪽 모서리, 손님 쪽을 봄
-        npc('npc_merchant', 'idle', local_at(CAMP_TENT, CAMP_TENT_YAW, -2.35, 1.25), local_at(CAMP_TENT, CAMP_TENT_YAW, 0.3, 3.2),
+        npc('npc_merchant', 'idle', local_at(CAMP_TENT, CAMP_TENT_YAW, -2.35, 1.25), local_at(CAMP_TENT, CAMP_TENT_YAW, 0.5, 1.75),   # 물건 고르는 손님 쪽
             name='가면 쓴 행상인', talk='masked', routine=['talk', 'look_around'], wear='mask,beads', hold='lantern', tint=[0.3, 0.28, 0.31],
             coat=[0.5, 0.47, 0.47], look=[0.32, 0.3, 0.33, 0.2, 0.2, 0.2], size=1.02,
             lines=['방울 소리 들었지? 물건이 주인을 고르는 소리야.', '이 병? 저 아래 균열에서 건졌지. 열지는 마.',
@@ -289,7 +289,8 @@ def camp_npcs():
         npc('npc_coat_f', 'lantern', (-1.4, -16.6), (-1.0, -12.0), hold='lantern', name='문지기', talk='gatekeeper', look=[0.9, 0.84, 0.78, 1.0, 1.0, 1.0],
             tint=[0.52, 0.56, 0.6], coat=[0.85, 0.8, 0.74],
             size=1.01, lines=['문 밖은 등불 빛이 닿는 데까지만 사람 땅이야.', '돌아오면 이름부터 대. 얼굴은 믿을 게 못 돼.']),
-        npc('npc_coat_f', 'talk', (stele[0] + 1.25, stele[1] + 0.35), stele, name='해독가', talk='reader', routine=['idle', 'look_around', 'drink'],
+        npc('npc_coat_f', 'idle', (stele[0] + 1.25, stele[1] + 0.35), (stele[0] + 0.1, stele[1] + 0.75),
+            name='해독가', talk='reader', routine=['look_around', 'drink', 'talk'],   # 비석을 읽다가, 발굴꾼이 오면 그쪽과 이야기
             tint=[0.7, 0.62, 0.5], coat=[0.66, 0.68, 0.72],
             look=[1.0, 0.97, 0.95, 0.72, 0.72, 0.74], size=0.95,
             lines=['렌즈로 비추면 꺼진 룬도 한 줄씩 깨어나.', '태양이 사라진 해의 기록만 통째로 비어 있어.', '지하에서 글귀를 보면 꼭 외워 와 줘.'],
@@ -313,7 +314,7 @@ def camp_npcs():
         npc('npc_m2', 'fold_arms', (-19.3, -24.6), (-20.3, -25.9), phase=0.5, routine=['look_around', 'tired'], tint=[0.48, 0.46, 0.44],
             look=[0.8, 0.72, 0.66, 0.35, 0.33, 0.32], size=1.04, after='z9', name='풀려난 광부', talk='freed_miner',
             lines=['모르크가 할당량을 두 배로 올렸지. 그 밑이 열렸어.', '광산 밑 균열에선 결정이 자라는 소리가 나.']),
-        npc('npc_dig', 'talk', (stele[0] + 1.6, stele[1] + 1.6), (stele[0] + 1.25, stele[1] + 0.35), phase=1.1,
+        npc('npc_dig', 'talk', (stele[0] + 0.2, stele[1] + 1.5), (stele[0] + 1.25, stele[1] + 0.35), phase=1.1,   # 비석 곁에서 해독가와 마주 봄
             routine=['idle', 'look_around'], tint=[0.62, 0.58, 0.5], coat=[0.8, 0.74, 0.66],
             look=[0.92, 0.86, 0.8, 1.0, 1.0, 1.0], size=0.99, after='z10', name='풀려난 발굴꾼', talk='freed_digger',
             lines=['유적 문에 새긴 회로가 아직 살아 있었어.', '봉인 문 너머 공방엔 파수병이 아직 서 있어.']),
@@ -1114,9 +1115,10 @@ def under_01():
         prop('rune_lamp', (40, -24), 45, r=0.45, h=2.6, lit=False, id='lamp_u5'),
         prop('scaffold', (58.8, -11.2), 225), prop('hang_roots', (59.5, -9.5), 200),   # 갱도 옆 굴로 오르는 발판
     ]
-    P += [npc('npc_dig', 'talk', (47.2, -21.6), (45, -20), name='광부 반', tint=[0.5, 0.44, 0.36],
+    # g1.3.165: 반이 빈 허공에 손짓하던 것 → 의자에 앉은 광부를 마주 보고 이야기
+    P += [npc('npc_dig', 'talk', (44.3, -22.7), (42.5, -21.5), name='광부 반', tint=[0.5, 0.44, 0.36],
               lines=['위 갱도는 약탈단 놈들 차지요.', '깊은 갱도 끝에서 소리가 나. 돌이 숨을 쉬는 소리.']),
-          npc('npc_hood', 'sit_idle', (43.2, -18.6), (45, -20), tint=[0.44, 0.4, 0.36]),
+          npc('npc_hood', 'sit_talk', (42.5, -21.5), (45, -20), tint=[0.44, 0.4, 0.36], routine=['sit_idle', 'sit_nod']),
           npc('npc_coat_m', 'kneel_fix', (55.2, -23.0), (56, -22), tint=[0.4, 0.38, 0.35])]
     # ------------------------------------------------ u6 고대 석축(d03b·e04): 검은 석재 · 도관 · 금 상감 · 고대 문 · 사람의 발판
     P += [
@@ -1417,10 +1419,96 @@ def preview(m, path_png, scale=4):
     img.save(path_png)
 
 
+# g1.3.165 거점 사람 자세(성훈 님 지적 2·19번 「허공에 앉은 사람」·「혼자 허공에 손짓」): 지도를 저장하기 전에 모든 사람을 훑는다.
+#  · 의자에 앉는 동작(sit_idle·sit_talk)은 통나무 의자 위에. 1.6m 안 빈 자리가 있으면 그 자리로 옮기고, 없으면 그 자리에 의자를 놓는다.
+#    몸은 의자 긴 축에 직각(원래 보던 쪽에 가까운 면)을 본다. 통나무 의자 축 = 모델 +x → 지도 (cos ψ, -sin ψ).
+#  · 우리에 갇힌 사람(until)은 의자 없이 바닥에 주저앉음(sit_ground).
+#  · 「이야기」 동작은 앞(±55°, 4m 안)에 상대 사람이 있을 때만. 없으면 서서 쉬는 동작으로.
+SEAT_SNAP = 1.6
+
+
+def _bench_axis(b):
+    a = math.radians(b.get('yaw', 0))
+    return math.cos(a), -math.sin(a)
+
+
+def settle_npcs(props):
+    benches = [p for p in props if p['m'] == 'log_bench']
+    # 모닥불 곁 의자는 긴 축이 불과 직각이 되게(불을 향해 앉게) — 불 쪽으로 세로로 놓인 의자가 있었다
+    fires = [p for p in props if p['m'] == 'fire_pit']
+    for b in benches:
+        near = [f for f in fires if math.dist(f['at'], b['at']) < 3.5]
+        if near:
+            f = min(near, key=lambda q: math.dist(q['at'], b['at']))
+            ang = math.degrees(math.atan2(f['at'][1] - b['at'][1], f['at'][0] - b['at'][0]))
+            b['yaw'] = round((-(ang + 90.0)) % 360.0, 1)
+    people = [p for p in props if p['m'] == 'npc']
+    taken = []
+    for s in people:
+        if s['anim'] not in ('sit_idle', 'sit_talk'):
+            continue
+        if s.get('until'):
+            s['anim'] = 'sit_ground'
+            s.pop('routine', None)
+            continue
+        f = math.radians(s['face'])
+        fd = (math.cos(f), math.sin(f))
+        best, best_d = None, SEAT_SNAP
+        for b in benches:
+            ax = _bench_axis(b)
+            rx, ry = s['at'][0] - b['at'][0], s['at'][1] - b['at'][1]
+            t = max(-0.65, min(0.65, rx * ax[0] + ry * ax[1]))
+            seat = (b['at'][0] + ax[0] * t, b['at'][1] + ax[1] * t)
+            if any(math.dist(seat, q) < 0.75 for q in taken):
+                # 같은 의자 다른 끝
+                t = -0.65 if t > 0 else 0.65
+                seat = (b['at'][0] + ax[0] * t, b['at'][1] + ax[1] * t)
+                if any(math.dist(seat, q) < 0.75 for q in taken):
+                    continue
+            d = math.dist(seat, s['at'])
+            if d < best_d:
+                best, best_d = (b, seat), d
+        if best is None:
+            yaw = round(90.0 - s['face'], 1)
+            b = dict(m='log_bench', at=list(s['at']), yaw=yaw, r=0.45, h=0.5)
+            props.append(b)
+            benches.append(b)
+            best = (b, tuple(s['at']))
+        b, seat = best
+        ax = _bench_axis(b)
+        n = (-ax[1], ax[0])
+        if n[0] * fd[0] + n[1] * fd[1] < 0:
+            n = (-n[0], -n[1])
+        s['at'] = [round(seat[0], 2), round(seat[1], 2)]
+        s['face'] = round(math.degrees(math.atan2(n[1], n[0])), 1)
+        taken.append(seat)
+    for s in people:
+        talks = s['anim'] == 'talk' or 'talk' in s.get('routine', [])
+        if not talks:
+            continue
+        f = math.radians(s['face'])
+        partner = False
+        for o in people:
+            if o is s:
+                continue
+            dx, dy = o['at'][0] - s['at'][0], o['at'][1] - s['at'][1]
+            d = math.hypot(dx, dy)
+            if 0.3 < d < 4.0 and (dx * math.cos(f) + dy * math.sin(f)) / d > math.cos(math.radians(55)):
+                partner = True
+        if not partner:
+            if s['anim'] == 'talk':
+                s['anim'] = 'idle'
+            if 'routine' in s:
+                s['routine'] = [r for r in s['routine'] if r != 'talk'] or ['look_around']
+    return props
+
+
 def main():
     maps = [field_01(), under_01(), dungeon_01(), dungeon_02(), dungeon_03(), rift_01(), rift_02(), test_open()]
     os.makedirs(OUT, exist_ok=True)
     for m in maps:
+        if 'props' in m:
+            settle_npcs(m['props'])
         with open(os.path.join(OUT, m['id'] + '.json'), 'w', encoding='utf-8') as f:
             json.dump(m, f, ensure_ascii=False, indent=1)
         print('저장', m['id'])
