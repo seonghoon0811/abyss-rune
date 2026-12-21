@@ -130,6 +130,12 @@ const MATS := {
 	"daub": {"alb": 112, "tex": "ground_dirt", "uv": 0.55, "tint": Color(0.7, 0.67, 0.62), "sat": 0.28, "grime": 0.0},
 	"hay_straw": {"alb": 104, "tex": "cover_grass", "uv": 0.8, "tint": Color(0.74, 0.64, 0.42), "sat": 0.6, "grime": 0.0},   # g1.3.129 썩은 짚더미(마른 풀 질감)
 	"soil_tilled": {"alb": 72, "tex": "ground_dirt", "uv": 0.5, "tint": Color(0.34, 0.27, 0.21), "sat": 0.55, "grime": 0.0},
+	# g1.3.131 잿빛 황혼 시대 사람 건축(성훈 님 12-21 16:03 「중세 느낌 금지」 · 컨셉 시안 NOW): 직접 그린 질감(tools/assets/era_tex.py)
+	# 재로 구운 손 벽돌(1.2m에 4장 × 10줄) · 뼈처럼 흰 석회 회벽(잿빛에 눌러 종이처럼 뜨지 않게) · 주워 온 고대 합금판(판마다 자기 UV, 가림·거칠기 지도)
+	"ash_brick": {"alb": 96, "tex": "ash_brick", "uv": 0.833, "tint": Color(0.6, 0.55, 0.5), "sat": 0.45},
+	"lime_plaster": {"alb": 136, "tex": "lime_plaster", "uv": 0.5, "tint": Color(0.8, 0.78, 0.74), "sat": 0.3},
+	"alloy_plate": {"alb": 116, "uvtex": "alloy_plate", "tint": Color(0.7, 0.7, 0.68), "sat": 0.12, "grime": 0.4},
+	"ash_cloth": {"alb": 84, "tex": "canvas", "uv": 1.1, "tint": Color(0.46, 0.43, 0.4), "sat": 0.3},
 }
 
 ## 사진 질감 모델의 채도(잿빛 세계 규칙: 이끼의 주황·노랑 기를 뺀다). 없는 모델은 그대로(상자·통·등불 등 사람이 만든 것).

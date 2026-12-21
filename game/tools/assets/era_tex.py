@@ -1,0 +1,252 @@
+"""지금 사람 시대 양식 질감(g1.3.131, 잿빛 황혼 시대 = 대일몰 800년 뒤) — 직접 만든 질감(사진 자료 없음, 라이선스 = 우리 것).
+
+성훈 님 12-21 16:03 「중세시대 느낌이 아니라고 몇 번을 말하냐」 — 시대 양식(concept-5k build_catalog.py NOW):
+  주워 온 고대 검은 석판·휜 흰빛 합금판을 지붕·벽으로 다시 쓰고, 재로 구운 벽돌·뼈처럼 흰 석회 회벽·검은 목재·잿빛 천.
+여기서는 그중 지금까지 게임에 없던 세 겉면을 그린다(검은 석판 = ring_stone(ancient_stone), 검은 목재 = ruin_wood가 이미 있음).
+
+  - ash_brick: 재로 구운 손 벽돌. 한 장 = 1.2m(가로 4장 × 12줄, 벽돌 약 30 × 8.5cm, 줄눈 1.4cm). 손으로 빚어 줄이 살짝 물결치고
+    길이·높이가 고르지 않다. 벽돌마다 잿빛 담황 · 붉은 흙빛 · 짙게 구운 갈색 · 그을린 검은 갈색 · 재 유약 흰빛 중 하나 + 얼룩·곰보,
+    모서리는 깨져 둥글다. 줄눈은 석회(옅은 잿빛)인데 안으로 들어가 어둡다. 큰 얼룩(그을음·재)이 여러 장에 걸친다.
+  - lime_plaster: 뼈처럼 흰 석회 회벽. 한 장 = 2m. 흙손 자국(옅은 호), 재·그을음 얼룩, 위에서 흘러내린 빗물 줄, 머리카락 금, 곰보.
+  - alloy_plate: 주워 온 고대 합금판(모델 UV = 판 하나마다 자기 좌표, 아래 = v가 커지는 쪽). 한 장 = 1m.
+    흐린 흰빛 바탕 + 우윳빛 산화 꽃 · 잿빛 먼지 얼룩 · 아래로 흐른 줄 · 곰보 · 짧은 긁힘(밝음). ARM(가림·거칠기·금속)도 굽는다.
+이음매 없음(모든 무늬를 가장자리 너머로 감아 그린다). 법선은 높이 지도에서(OpenGL, 초록 = 위 — 다른 질감과 같게).
+
+    /tmp/uienv/bin/python -I tools/assets/era_tex.py     → assets/textures/ash_brick_*·lime_plaster_*·alloy_plate_* (.jpg)
+    그다음 albedo_stats.py로 바탕색 통계를 다시 굽는다.
+"""
+from __future__ import annotations
+
+import os
+
+import numpy as np
+from PIL import Image, ImageDraw
+from scipy.ndimage import gaussian_filter
+
+ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+OUT = os.path.join(ROOT, "assets", "textures")
+N = 512
+
+
+def band_noise(rng: np.random.Generator, lo: float, hi: float, n: int = N) -> np.ndarray:
+    """주기(이음매 없는) 잡음: 파장 lo~hi 화소 띠, -1~1."""
+    f = np.fft.fftfreq(n)
+    fx, fy = np.meshgrid(f, f)
+    r = np.sqrt(fx * fx + fy * fy) + 1e-9
+    lam = 1.0 / r
+    mask = np.exp(-((np.log(lam) - np.log(np.sqrt(lo * hi))) ** 2) / (2 * (np.log(hi / lo) / 2.2) ** 2))
+    w = np.fft.ifft2(np.fft.fft2(rng.standard_normal((n, n))) * mask).real
+    return (w / (np.abs(w).max() + 1e-9)).astype(np.float32)
+
+
+def aniso_noise(rng: np.random.Generator, lx: float, ly: float, n: int = N) -> np.ndarray:
+    """가로 lx · 세로 ly 화소로 늘인 주기 잡음(흘러내린 줄은 ly ≫ lx)."""
+    f = np.fft.fftfreq(n)
+    fx, fy = np.meshgrid(f, f)
+    mask = np.exp(-((fx * lx) ** 2 + (fy * ly) ** 2) * 6.0)
+    w = np.fft.ifft2(np.fft.fft2(rng.standard_normal((n, n))) * mask).real
+    return (w / (np.abs(w).max() + 1e-9)).astype(np.float32)
+
+
+def normal_from(h: np.ndarray, k: float) -> Image.Image:
+    dx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * 0.5 * k
+    dy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * 0.5 * k
+    nz = 1.0 / np.sqrt(dx * dx + dy * dy + 1.0)
+    nx, ny = -dx * nz, dy * nz
+    rgb = np.stack([nx * 0.5 + 0.5, ny * 0.5 + 0.5, nz * 0.5 + 0.5], -1)
+    return Image.fromarray((np.clip(rgb, 0, 1) * 255).astype(np.uint8))
+
+
+def blur_wrap(a: np.ndarray, r: float) -> np.ndarray:
+    """감아서(이음매 없이) 흐리기."""
+    return gaussian_filter(a.astype(np.float32), r, mode="wrap")
+
+
+def crack_lines(rng: np.random.Generator, n: int, step: tuple, length: tuple, width: int, n_px: int = N) -> np.ndarray:
+    """머리카락 금: 꺾이며 걷는 선(가끔 갈라짐), 3×3 감아 그려 이음매 없게. 0~1."""
+    im = Image.new("L", (n_px, n_px), 0)
+    d = ImageDraw.Draw(im)
+    for _ in range(n):
+        x, y = rng.uniform(0, n_px), rng.uniform(0, n_px)
+        a = rng.uniform(0, np.pi * 2)
+        pts = [(x, y)]
+        for _ in range(int(rng.uniform(*length))):
+            a += rng.normal(0, 0.5)
+            s = rng.uniform(*step)
+            x, y = x + np.cos(a) * s, y + np.sin(a) * s
+            pts.append((x, y))
+            if rng.random() < 0.06:   # 갈래
+                b = a + rng.choice([-1, 1]) * rng.uniform(0.6, 1.2)
+                bx, by = x, y
+                br = [(bx, by)]
+                for _ in range(int(rng.uniform(2, 6))):
+                    b += rng.normal(0, 0.4)
+                    bx, by = bx + np.cos(b) * s, by + np.sin(b) * s
+                    br.append((bx, by))
+                for ox in (-n_px, 0, n_px):
+                    for oy in (-n_px, 0, n_px):
+                        d.line([(px + ox, py + oy) for px, py in br], fill=170, width=max(1, width - 1))
+        for ox in (-n_px, 0, n_px):
+            for oy in (-n_px, 0, n_px):
+                d.line([(px + ox, py + oy) for px, py in pts], fill=255, width=width)
+    return np.asarray(im, np.float32) / 255.0
+
+
+def save(name: str, col: np.ndarray, h: np.ndarray, k: float, arm: np.ndarray | None = None) -> None:
+    Image.fromarray(np.clip(col, 0, 255).astype(np.uint8)).save(os.path.join(OUT, name + "_diff.jpg"), quality=92)
+    normal_from(h, k).save(os.path.join(OUT, name + "_nor.jpg"), quality=92)
+    if arm is not None:
+        Image.fromarray(np.clip(arm * 255, 0, 255).astype(np.uint8)).save(os.path.join(OUT, name + "_arm.jpg"), quality=92)
+
+
+# ------------------------------------------------------------------ 재 벽돌
+
+def ash_brick() -> None:
+    rng = np.random.default_rng(1311)
+    S = 2
+    M = N * S
+    rows, per_row = 10, 4
+    ch = M / rows                       # 한 줄 높이(화소, 2배)
+    joint = 0.02 / 1.2 * M              # 줄눈 2cm(손으로 바른 석회)
+    pal = np.array([[118, 110, 100], [122, 104, 90], [96, 86, 78], [72, 66, 60], [138, 132, 124], [110, 98, 88]], np.float32)
+    pal = pal * 0.65 + pal.mean(1, keepdims=True) * 0.35   # 잿빛 세계: 벽돌 빛깔도 재에 눌림
+    wpal = np.array([0.26, 0.24, 0.2, 0.1, 0.08, 0.12])
+    ids = np.full((M, M), -1, np.int32)          # 화소 → 벽돌 번호(-1 = 줄눈)
+    edge = np.zeros((M, M), np.float32)          # 벽돌 안쪽까지 거리(모서리 둥글림)
+    cols, lifts = [], []
+    yy, xx = np.mgrid[0:M, 0:M].astype(np.float32)
+    bid = 0
+    for r in range(rows):
+        # 한 줄 벽돌 길이(합 = M, 손 벽돌이라 0.8~1.2배) + 줄마다 엇갈림
+        cuts = rng.dirichlet(np.full(per_row, 14.0)) * M
+        off = rng.uniform(0, M)
+        x0 = off
+        for c in range(per_row):
+            ln = cuts[c]
+            y0 = r * ch + rng.uniform(-0.05, 0.05) * ch        # 손으로 쌓아 줄이 물결침
+            hh = ch - joint + rng.uniform(-0.06, 0.04) * ch
+            xa, xb = x0 + joint / 2, x0 + ln - joint / 2
+            ya, yb = y0 + joint / 2, y0 + hh
+            # 감은 좌표에서 벽돌 안쪽까지 거리(둥근 모서리 + 깨진 가장자리는 아래 잡음으로)
+            dxa = (xx - xa) % M
+            inside_x = dxa < (xb - xa)
+            dxl = np.minimum(dxa, (xb - xa) - dxa)
+            dya = (yy - ya) % M
+            inside_y = dya < (yb - ya)
+            dyl = np.minimum(dya, (yb - ya) - dya)
+            m = inside_x & inside_y
+            dd = 2.0 * dxl * dyl / (dxl + dyl + 1e-3)   # 모서리가 둥근 거리
+            ids[m] = bid
+            edge[m] = dd[m]
+            k = rng.choice(len(pal), p=wpal)
+            cols.append(pal[k] * rng.uniform(0.9, 1.06) + rng.normal(0, 1.5, 3))
+            lifts.append(rng.uniform(-0.12, 0.12))
+            bid += 1
+            x0 += ln
+    cols = np.array(cols, np.float32)
+    lifts = np.array(lifts, np.float32)
+    # 깨진 가장자리: 거리장에 잡음을 더해 모서리를 갉음
+    chip = np.kron(band_noise(rng, 4, 22), np.ones((S, S), np.float32))
+    e = edge + chip * 9.0 - 1.5
+    brick = (ids >= 0) & (e > 0.8)
+    idx = np.where(ids >= 0, ids, 0)
+    base = cols[idx]
+    # 벽돌 얼굴: 곰보·얼룩(작은 잡음) + 큰 그을음·재 얼룩(여러 장에 걸침)
+    fine = np.kron(band_noise(rng, 2, 8), np.ones((S, S), np.float32))
+    mott = np.kron(band_noise(rng, 6, 20), np.ones((S, S), np.float32))
+    big = np.kron(band_noise(rng, 90, 260), np.ones((S, S), np.float32))
+    soot = np.clip(np.kron(band_noise(rng, 120, 300), np.ones((S, S), np.float32)) * 1.3 - 0.1, 0, 1)
+    shade = (1.0 + 0.06 * fine + 0.04 * mott + 0.08 * big) * (1.0 - 0.2 * soot)
+    round_k = np.clip(edge / 7.0, 0, 1)   # 둥근 모서리 그늘은 참 거리로(깨짐 잡음까지 넣으면 벽돌 속에 검은 얼룩)
+    face = base * shade[..., None] * (0.82 + 0.18 * round_k)[..., None]
+    # 깨져 떨어진 얼굴(속살이 밝고 거친 곳)
+    spall = np.clip(np.kron(band_noise(rng, 14, 50), np.ones((S, S), np.float32)) * 2.2 - 1.3, 0, 1) * (ids % 5 == 2)
+    face = face * (1 - spall[..., None] * 0.25) + np.array([150, 132, 112], np.float32) * spall[..., None] * 0.25
+    # 줄눈: 석회 모르타르(옅은 잿빛)지만 안쪽으로 들어가 어둡고 더러움
+    mort = np.array([112, 108, 100], np.float32) * (1.0 + 0.1 * fine[..., None] + 0.08 * mott[..., None]) * (1 - 0.3 * soot[..., None])
+    col = np.where(brick[..., None], face, mort)
+    hgt = np.where(brick, 0.55 + 0.45 * np.clip(np.minimum(e, edge) / 6.0, 0, 1) + lifts[idx] * 0.4 + 0.08 * fine + 0.12 * spall * -1, 0.1 + 0.05 * fine)
+    col = np.asarray(Image.fromarray(np.clip(col, 0, 255).astype(np.uint8)).resize((N, N), Image.LANCZOS), np.float32)
+    h = np.asarray(Image.fromarray(hgt.astype(np.float32), mode="F").resize((N, N), Image.BILINEAR), np.float32)
+    save("ash_brick", col, h * 10.0, 1.2)
+
+
+# ------------------------------------------------------------------ 석회 회벽
+
+def lime_plaster() -> None:
+    rng = np.random.default_rng(1312)
+    base = np.array([196, 190, 178], np.float32)
+    low = band_noise(rng, 120, 400)
+    mid = band_noise(rng, 20, 70)
+    fine = band_noise(rng, 2, 6)
+    # 흙손 자국: 옅은 호(밝기 ±)를 감아 찍음
+    tr = Image.new("F", (N, N), 0.0)
+    d = ImageDraw.Draw(tr)
+    for _ in range(260):
+        cx, cy = rng.uniform(0, N), rng.uniform(0, N)
+        rx, ry = rng.uniform(25, 70), rng.uniform(12, 40)
+        a0 = rng.uniform(0, 360)
+        v = rng.uniform(-1, 1)
+        w = int(rng.uniform(6, 16))
+        for ox in (-N, 0, N):
+            for oy in (-N, 0, N):
+                d.arc([cx - rx + ox, cy - ry + oy, cx + rx + ox, cy + ry + oy], a0, a0 + rng.uniform(40, 120), fill=v, width=w)
+    trowel = blur_wrap(np.asarray(tr, np.float32), 3.0)
+    trowel /= np.abs(trowel).max() + 1e-6
+    # 재·그을음 얼룩 + 흘러내린 빗물 줄(세로로 늘인 잡음) + 머리카락 금 + 곰보
+    stain = np.clip(band_noise(rng, 90, 280) * 1.3 - 0.1, 0, 1)
+    streak = np.clip(aniso_noise(rng, 16, 220) * 1.6 - 0.45, 0, 1)
+    cracks = crack_lines(rng, 12, (3, 7), (10, 30), 1)
+    pits = np.clip(band_noise(rng, 1.5, 3) * 3.0 - 2.4, 0, 1)
+    shade = (1.0 + 0.05 * low + 0.035 * mid + 0.025 * fine + 0.04 * trowel)
+    shade *= (1.0 - 0.16 * stain) * (1.0 - 0.09 * streak) * (1.0 - 0.28 * cracks) * (1.0 - 0.18 * pits)
+    col = base * shade[..., None]
+    col = col * np.array([1.0, 0.995, 0.985], np.float32)   # 재·흙이 앉아 조금 누렇게
+    h = 0.6 * trowel + 0.4 * mid + 0.15 * fine - 2.0 * cracks - 0.8 * pits
+    save("lime_plaster", col, h, 1.6)
+
+
+# ------------------------------------------------------------------ 주워 온 고대 합금판
+
+def alloy_plate() -> None:
+    rng = np.random.default_rng(1313)
+    base = np.array([168, 166, 160], np.float32)
+    low = band_noise(rng, 100, 380)
+    mid = band_noise(rng, 18, 60)
+    fine = band_noise(rng, 2, 5)
+    bloom = np.clip(band_noise(rng, 80, 260) * 1.4 - 0.25, 0, 1)          # 우윳빛 산화 꽃(밝고 거침)
+    dust = np.clip(band_noise(rng, 160, 450) * 1.1 + 0.15, 0, 1)           # 잿빛 먼지·그을음(어두움, 넓고 부드럽게)
+    brush = aniso_noise(rng, 30, 1.5)                                       # 한쪽으로 닳은 결
+    runs = np.clip(aniso_noise(rng, 12, 180) * 1.7 - 0.45, 0, 1)           # 아래로 흐른 줄(v = 아래)
+    pits = np.clip(band_noise(rng, 1.5, 3.5) * 3.2 - 2.4, 0, 1)
+    # 긁힘: 짧고 곧은 밝은 선(방향은 대체로 비슷 — 한쪽으로 끌린 판)
+    sc = Image.new("L", (N, N), 0)
+    d = ImageDraw.Draw(sc)
+    main = rng.uniform(0, np.pi)
+    for _ in range(140):
+        x, y = rng.uniform(0, N), rng.uniform(0, N)
+        a = main + rng.normal(0, 0.35)
+        ln = rng.uniform(10, 60)
+        v = int(rng.uniform(90, 230))
+        for ox in (-N, 0, N):
+            for oy in (-N, 0, N):
+                d.line([(x + ox, y + oy), (x + np.cos(a) * ln + ox, y + np.sin(a) * ln + oy)], fill=v, width=1)
+    scratch = np.asarray(sc, np.float32) / 255.0
+    shade = (1.0 + 0.06 * low + 0.03 * mid + 0.03 * fine + 0.04 * brush)
+    col = base * shade[..., None]
+    col = col * (1 - 0.18 * dust[..., None]) * (1 - 0.1 * runs[..., None]) * (1 - 0.15 * pits[..., None])
+    col = col * (1 - 0.2 * bloom[..., None]) + np.array([192, 192, 186], np.float32) * 0.2 * bloom[..., None]
+    col = col * (1 - 0.3 * scratch[..., None]) + np.array([205, 204, 198], np.float32) * 0.3 * scratch[..., None]
+    col = col * np.array([1.0, 0.995, 0.975], np.float32) * (1 - 0.1 * dust[..., None] * np.array([0.0, 0.3, 0.7], np.float32))
+    h = 0.4 * low + 0.25 * mid + 0.4 * bloom - 1.4 * pits - 0.3 * scratch
+    ao = 1.0 - 0.35 * pits - 0.12 * dust
+    rough = np.clip(0.42 + 0.3 * dust + 0.22 * bloom + 0.08 * fine - 0.18 * scratch, 0.2, 0.95)
+    metal = np.clip(0.55 - 0.4 * dust - 0.3 * bloom + 0.3 * scratch, 0, 1)
+    save("alloy_plate", col, h, 1.4, np.stack([ao, rough, metal], -1))
+
+
+if __name__ == "__main__":
+    ash_brick()
+    lime_plaster()
+    alloy_plate()
+    print("구움: ash_brick · lime_plaster · alloy_plate →", OUT)

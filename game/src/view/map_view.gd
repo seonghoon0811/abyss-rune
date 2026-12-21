@@ -24,8 +24,10 @@ const PINES := ["dead_pine_a", "dead_pine_b", "dead_pine_c"]   ## 숲 가장자�
 const ROCKS_BIG := ["rock_dark_a", "rock_dark_b", "boulder_big"]
 const ROCKS_OUTCROP := ["boulder_big", "rock_grey"]   ## 바위 고원 노두(g1.3.129) — 잿빛 바위 둘
 const STYLES := ["rocks", "forest", "ruin", "cliff", "camp", "town", "farm"]   ## 가장자리 꾸밈 방식(MapShape.edge), 번호 = 거리장 칸 값
-## g1.3.129 R1 잿빛 폐허(월드 설계 v2 8장 · 시안 a01·a07): 성읍(town) = 지붕 무너진 집·골목 아치·거리 등·우물,
+## g1.3.129 R1 잿빛 폐허(월드 설계 v2 8장 · 시안 a01): 성읍(town) = 무너진 집·성문 터 고리·룬 등탑·우물,
 ## 농가(farm) = 말라 죽은 밭·부서진 울타리·짚더미·외딴 맨가지 나무. 숲(forest)은 북쪽 숲 어귀(R2 문)에만.
+## g1.3.131: 집·등·우물·아치는 잿빛 황혼 시대 양식(둥근 돔 집·판 지붕 긴 농가 — 주운 고대 석판·합금판, 재 벽돌·석회 회벽).
+## 129의 목골조 집(시안 a07)은 중세 양식이라 뺐다(성훈 님 12-21 16:03 「중세 느낌 금지」).
 const TOWN_HOUSES := ["town_house_a", "town_house_b", "town_corner"]
 ## camp = 잿불 야영지 쪽: 경계는 말뚝 담(막힌 모양 "palisade")이 맡고, 바깥(야영지 안)은 랜드마크가 꾸민다
 const TREE_ROOTS := 7.0   ## 이끼 낀 거목 뿌리가 닿는 반지름(m, tree_kit 판뿌리 + 기는 뿌리)
@@ -76,7 +78,7 @@ const NO_SHADOW := ["rubble_a", "rubble_b", "curb_stones", "ruin_beam", "ruin_wa
 
 ## 밑이 평평해 낭떠러지 가장자리에 걸치면 한쪽이 뜨는 꾸밈(g1.3.119) — _place_batch가 걸치면 놓지 않는다.
 const FLAT_BASE := ["rubble_a", "rubble_b", "ruin_beam", "curb_stones", "flagstones", "dirt_heap", "fallen_log",
-	"field_dead", "town_fence", "town_lamp_b"]
+	"field_dead", "town_fence", "town_fence_b", "town_lamp_b"]
 
 ## 큰길 길가 돌·소품을 놓나(측정용 스위치: tests/perf.gd --mode=noprops).
 static var dressing := true
@@ -768,23 +770,29 @@ func _edge_band(p: Vector2, d: float, style: String, low: bool) -> void:
 
 # ------------------------------------------------------------------ R1 잿빛 폐허: 성읍·농가 가장자리(g1.3.129)
 # 성훈 님 12-21 「너무 똑같은 오브젝트만 활용 — 특색에 맞게 레퍼런스로 종류를 더 다양하게」. 걷는 곳 곁 12m 안에 같은 바위 3종
-# 2,274개·죽은 나무 3종 523개·그루터기 324개였다(가장자리 48곳 중 17곳이 숲). 월드 설계 v2 8장 R1 목록 + 시안 a01(쇠 등 기둥·
-# 외딴 맨가지 나무·흙길·울타리 말뚝)·a07(아래층 돌 + 위층 나무 뼈대 집)로: 바위·그루터기는 드문 양념만.
+# 2,274개·죽은 나무 3종 523개·그루터기 324개였다(가장자리 48곳 중 17곳이 숲). 월드 설계 v2 8장 R1 목록 + 시안 a01(등 기둥·
+# 외딴 맨가지 나무·흙길·울타리 말뚝)로: 바위·그루터기는 드문 양념만. 집·등의 모양은 g1.3.131 시대 양식(tools/assets/town_kit.py).
 
 ## 모델 +x를 지도 방향 v로 돌리는 yaw(Basis(UP, yaw) · +x → (cos, -sin)).
 func _yaw_x(v: Vector2) -> float:
 	return atan2(-v.y, v.x)
 
 
-## 성읍 길가 띠: 거리 등(13m마다) · 집 앞 낮은 담 · 무너진 돌 · 떨어진 들보 · 식은 화로.
+## 울타리 둘 중 하나(g1.3.131): 나무 말뚝 울타리 · 말뚝 사이를 주운 합금판으로 막은 울타리 — 한 모델만 564번 되풀이되던 것.
+func _fence_model() -> String:
+	return "town_fence_b" if _vr.randf() < 0.38 else "town_fence"
+
+
+## 성읍 길가 띠: 룬 등탑(13m마다) · 집 앞 낮은 담 · 무너진 돌 · 떨어진 들보 · 식은 화로.
 func _town_band(p: Vector2, d: float, low: bool, _r: float) -> void:
 	var out := _out_dir(p)
 	var tan := Vector2(-out.y, out.x)
 	if not low and d > 0.45 and d < 1.2 and _spaced("lamp", p, 13.0):
-		if _vr.randf() < 0.78:   # 팔(+x)이 길 쪽으로
-			_place_batch("town_lamp", p, -1.0, _vr.randf_range(3.3, 3.8), _yaw_x(-out) + _vr.randf_range(-0.2, 0.2), 0.0)
+		# g1.3.131 룬 등탑(꺼짐, 약 5m) — 129의 쇠 거리 등은 중세 거리 등이라 시대 양식(룬 등탑)으로 바꿈
+		if _vr.randf() < 0.78:
+			_place_batch("town_lamp", p, -1.0, _vr.randf_range(4.4, 5.2), _yaw_x(-out) + _vr.randf_range(-0.2, 0.2), 0.0)
 		else:
-			_place_batch("town_lamp_b", p, _vr.randf_range(2.9, 3.4), -1.0, _vr.randf_range(0, TAU), 0.0)
+			_place_batch("town_lamp_b", p, _vr.randf_range(4.2, 5.0), -1.0, _vr.randf_range(0, TAU), 0.0)
 		return
 	if d > 0.9 and d < 2.3 and _claim("bwall", p, 5.0):   # 길가 담은 따로 센다(집은 띠 뒤 2.4m부터라 겹치지 않음)
 		var h := _vr.randf_range(0.45, 0.9) if low else _vr.randf_range(0.6, 1.5)
@@ -802,20 +810,20 @@ func _town_band(p: Vector2, d: float, low: bool, _r: float) -> void:
 				_vr.randf_range(0, TAU), -0.1)
 
 
-## 농가 길가 띠: 드문 쇠 등 기둥(24m 넘게) · 길을 따라 부서진 울타리(시안 a01 말뚝) · 드문 바위·그루터기.
+## 농가 길가 띠: 드문 룬 등탑(24m 넘게) · 길을 따라 부서진 울타리(시안 a01 말뚝 · 합금판) · 드문 바위·그루터기.
 func _farm_band(p: Vector2, d: float, low: bool, r: float) -> void:
 	var out := _out_dir(p)
 	var tan := Vector2(-out.y, out.x)
 	if not low and d > 0.45 and d < 1.2 and _vr.randf() < 0.3 and _spaced("lamp", p, 24.0):
-		# 시안 a01: 들판 흙길 가에 드문 쇠 등 기둥(성읍보다 성기게)
+		# 시안 a01: 들판 흙길 가에 드문 등(성읍보다 성기게) — g1.3.131 룬 등탑
 		if _vr.randf() < 0.8:
-			_place_batch("town_lamp", p, -1.0, _vr.randf_range(3.3, 3.8), _yaw_x(-out) + _vr.randf_range(-0.2, 0.2), 0.0)
+			_place_batch("town_lamp", p, -1.0, _vr.randf_range(4.2, 4.9), _yaw_x(-out) + _vr.randf_range(-0.2, 0.2), 0.0)
 		else:
-			_place_batch("town_lamp_b", p, _vr.randf_range(2.9, 3.4), -1.0, _vr.randf_range(0, TAU), 0.0)
+			_place_batch("town_lamp_b", p, _vr.randf_range(4.2, 5.0), -1.0, _vr.randf_range(0, TAU), 0.0)
 		return
 	if d > 0.5 and d < 1.4 and _claim("fence", p, 4.4):
 		if _vr.randf() < 0.82:
-			_place_batch("town_fence", p, _vr.randf_range(4.8, 5.6), -1.0, _yaw_x(tan) + _vr.randf_range(-0.12, 0.12), 0.0)
+			_place_batch(_fence_model(), p, _vr.randf_range(4.8, 5.6), -1.0, _yaw_x(tan) + _vr.randf_range(-0.12, 0.12), 0.0)
 		return
 	if r < 0.12 and _claim("rubble", p, 3.0):
 		_place_batch(ROCKS_LO[_vr.randi() % ROCKS_LO.size()], p, _vr.randf_range(0.8, 1.5), _vr.randf_range(0.3, 0.6),
@@ -871,7 +879,7 @@ func _r1_outer(p: Vector2, d: float, style: String, south: bool, r: float) -> vo
 		_place_batch("cart_wreck", p, _vr.randf_range(4.2, 4.8), -1.0, _vr.randf_range(0, TAU), 0.0)
 		_claim("house", p, 0.1)
 	elif r < 0.68 and _claim("fence", p, 5.0):
-		_place_batch("town_fence", p, _vr.randf_range(4.8, 5.6), -1.0, _yaw_x(tan) + _vr.randf_range(-0.5, 0.5), 0.0)
+		_place_batch(_fence_model(), p, _vr.randf_range(4.8, 5.6), -1.0, _yaw_x(tan) + _vr.randf_range(-0.5, 0.5), 0.0)
 	elif r < 0.72:
 		_place_batch(ROCKS_LO[_vr.randi() % ROCKS_LO.size()], p, _vr.randf_range(1.0, 2.0), _vr.randf_range(0.4, 1.0),
 			_vr.randf_range(0, TAU), -0.12)
@@ -1219,7 +1227,7 @@ func _seal_piece(p: Vector2, style: String, low: bool) -> void:
 			if r < 0.8:
 				var length := _vr.randf_range(4.2, 5.2)
 				var c := p + out * 0.3
-				_place_batch("town_fence", c, length, -1.0, atan2(-tan.y, tan.x) + _vr.randf_range(-0.1, 0.1), 0.0, not low)
+				_place_batch(_fence_model(), c, length, -1.0, atan2(-tan.y, tan.x) + _vr.randf_range(-0.1, 0.1), 0.0, not low)
 				if _batch_total() > before:
 					seal_count += 1
 					_cover_disc(c, tan, length * 0.48, 0.45)
