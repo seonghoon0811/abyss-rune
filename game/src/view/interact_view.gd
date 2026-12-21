@@ -3,6 +3,8 @@ extends Node3D
 ## 탐험 상호작용 그림(g1.3.126). 규칙(Interacts.items_of)과 같은 목록으로 지도마다 한 번 짓고, 상태(열림·부서짐·드러남)를 맞춘다.
 ## 예전엔 보상 표식마다 같은 보물상자 + 금빛 불빛 → 이제 곳마다 다른 그릇(약탈 궤짝 더미·부서진 수레 짐·순례자 짐·석관·광차·
 ## 룬 공구함·결정에 먹힌 짐), 재로 굳은 주검과 짐, 꺼진 룬 비석, 룬 제단, 무너질 잔해, 사슬 우리.
+## 사람(npc, NPC 상호작용 기준서 v1): 모델은 MapView의 야영지 사람을 그대로 쓰고 이 목록엔 이름표·테두리만 붙인다
+## (커서 올림 = 몸 테두리 + 이름·칭호, 가까우면 이름표만 옅게, 안 읽은 화제가 있으면 이름 앞 ◆).
 ## 표시: 아직 안 한 것엔 작은 룬 금빛 티끌이 오르고(불빛 수는 늘리지 않음), 커서가 올라가면 겉 테두리가 빛나며 이름이 뜬다.
 
 const RIM_SHADER: Shader = preload("res://src/view/shaders/interact_rim.gdshader")
@@ -60,6 +62,8 @@ var _labels: Array[Label3D] = []
 var _meshes: Array = []           ## 항목마다 MeshInstance3D 목록(테두리 덧그리기)
 var _lights: Array = []           ## 항목마다 불빛(없으면 null)
 var _hover := -1
+var _people: Dictionary = {}      ## 항목 번호 → 사람 모델(CharacterModel, 보일 때만 집힘·이름표)
+const PERSON_COL := Color(0.96, 0.9, 0.76)   ## 사람 이름표(바랜 흰빛 — 물건의 금빛과 가름)
 var _rim: ShaderMaterial
 var _mv: MapView
 var _state: Array[int] = []       ## 0 = 보통, 1 = 마침(열림·탁본·축복·부서짐), -1 = 숨음(잔해 밑)
@@ -72,6 +76,9 @@ func build(mv: MapView, map: MapDef) -> void:
 	_rim = ShaderMaterial.new()
 	_rim.shader = RIM_SHADER
 	for it in items:
+		if str(it["what"]) == "npc":
+			_add_person(mv, it)
+			continue
 		var root := Node3D.new()
 		var at: Vector2 = it["pos"]
 		root.position = Vector3(at.x, 0.0, at.y)
@@ -127,6 +134,53 @@ func build(mv: MapView, map: MapDef) -> void:
 		_state.append(0)
 
 
+## 말 걸 수 있는 사람: 자리(root)·이름표만 짓고 몸은 MapView 사람 모델을 테두리 대상으로 쓴다.
+func _add_person(mv: MapView, it: Dictionary) -> void:
+	var root := Node3D.new()
+	var at: Vector2 = it["pos"]
+	root.position = Vector3(at.x, 0.0, at.y)
+	add_child(root)
+	var cm := mv.npc_model(str(it["talk"]))
+	var meshes: Array = []
+	if cm != null:
+		for c: Node in cm.find_children("*", "MeshInstance3D", true, false):
+			meshes.append(c)
+	var lab := Label3D.new()
+	lab.text = str(it["name"])
+	lab.font = UiKit.serif()
+	lab.font_size = 34
+	lab.pixel_size = 0.0045
+	lab.outline_size = 10
+	lab.outline_modulate = Color(0, 0, 0, 0.85)
+	lab.modulate = PERSON_COL
+	lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	lab.no_depth_test = true
+	lab.position = Vector3(0, person_height(it) + 0.35, 0)
+	lab.visible = false
+	root.add_child(lab)
+	roots.append(root)
+	_whole.append(root)
+	_broken.append(null)
+	_glints.append(null)
+	_labels.append(lab)
+	_meshes.append(meshes)
+	_lights.append(null)
+	_state.append(0)
+	_people[items.find(it)] = cm
+
+
+## 사람 머리 위 높이(앉은 사람은 낮게).
+static func person_height(it: Dictionary) -> float:
+	return (1.15 if bool(it.get("low", false)) else 1.8) * float(it.get("size", 1.0))
+
+
+## 이름표 글(안 읽은 화제가 있으면 앞에 ◆ — 로스트아크·POE2의 머리 위 표시를 글 하나로).
+func set_person_mark(talk: String, fresh: bool) -> void:
+	for i in items.size():
+		if str(items[i]["what"]) == "npc" and str(items[i]["talk"]) == talk:
+			_labels[i].text = ("◆ " if fresh else "") + str(items[i]["name"])
+
+
 func _look_key(it: Dictionary, map: MapDef) -> String:
 	var what := str(it["what"])
 	var look := str(it["look"])
@@ -179,8 +233,9 @@ func _apply_state(i: int, st: int) -> void:
 	var it := items[i]
 	var what := str(it["what"])
 	roots[i].visible = st >= 0
-	_glints[i].emitting = st == 0
-	_glints[i].visible = st == 0
+	if _glints[i] != null:
+		_glints[i].emitting = st == 0
+		_glints[i].visible = st == 0
 	if what in Interacts.BREAK:
 		_whole[i].visible = st != 1
 		if _broken[i] != null:
@@ -234,10 +289,14 @@ func pick(camera: Camera3D, screen: Vector2, inter: Interacts) -> int:
 		if camera.is_position_behind(base):
 			continue
 		var what := str(items[i]["what"])
+		if what == "npc" and not _person_shown(i):
+			continue
 		var h := 0.8 if what in ["cache", "remains"] else (1.6 if what in ["stele", "altar", "cage"] else 0.9)
+		if what == "npc":
+			h = person_height(items[i])
 		var a := camera.unproject_position(base + Vector3(0, 0.1, 0))
 		var b := camera.unproject_position(base + Vector3(0, h, 0))
-		var side := camera.unproject_position(base + camera.global_basis.x * (1.0 if what in ["cache", "rubble", "altar"] else 0.7))
+		var side := camera.unproject_position(base + camera.global_basis.x * (1.0 if what in ["cache", "rubble", "altar"] else (0.45 if what == "npc" else 0.7)))
 		var r := maxf(a.distance_to(side), 16.0)
 		var d := Geometry2D.get_closest_point_to_segment(screen, a, b).distance_to(screen)
 		if d > r:
@@ -253,12 +312,21 @@ func set_hover(i: int) -> void:
 	if i == _hover:
 		return
 	if _hover >= 0 and _hover < items.size():
-		for mi: MeshInstance3D in _meshes[_hover]:
-			mi.material_overlay = null
+		if _people.has(_hover):
+			(_people[_hover] as CharacterModel).set_overlay(0.0, 0.0)
+		else:
+			for mi: MeshInstance3D in _meshes[_hover]:
+				mi.material_overlay = null
 	_hover = i
 	if i >= 0:
-		for mi: MeshInstance3D in _meshes[i]:
-			mi.material_overlay = _rim
+		if _people.has(i):
+			# 사람: 적에게 커서를 올릴 때와 같은 몸 덧그리기(가장자리 빛) — 물건용 테두리는 옷 전체를 하얗게 덮었다
+			var cm: CharacterModel = _people[i]
+			cm.set_overlay(0.0, 1.0)
+			cm._overlay.set_shader_parameter(&"hover_color", Color(1.0, 0.8, 0.52))   # 호박빛(적은 잿빛 흰색)
+		else:
+			for mi: MeshInstance3D in _meshes[i]:
+				mi.material_overlay = _rim
 
 
 ## 이름표: 커서가 올라갔거나 가까이(6m) 있으면.
@@ -267,6 +335,9 @@ func tick(focus: Vector3, delta: float) -> void:
 		if not roots[i].visible:
 			continue
 		var near := roots[i].global_position.distance_squared_to(focus) < 36.0
+		if _people.has(i) and not _person_shown(i):
+			_labels[i].visible = false
+			continue
 		_labels[i].visible = (i == _hover) or (near and _state[i] == 0)
 		_labels[i].modulate.a = 1.0 if i == _hover else 0.7
 	for j in range(_fx.size() - 1, -1, -1):
@@ -308,6 +379,11 @@ func on_hit(id: String) -> void:
 	tw.tween_property(w, "position", Vector3(0.06, 0, 0.04), 0.04)
 	tw.tween_property(w, "position", Vector3(-0.05, 0, -0.03), 0.05)
 	tw.tween_property(w, "position", Vector3.ZERO, 0.06)
+
+
+func _person_shown(i: int) -> bool:
+	var cm: CharacterModel = _people.get(i)
+	return cm != null and cm.visible
 
 
 func _index(id: String) -> int:

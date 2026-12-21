@@ -303,6 +303,10 @@ RUINS = {"ruin_wall_tall": 3800, "ruin_wall_half": 3200, "ruin_wall_mid": 1800, 
          "giant_keep": 29000,   # 무너진 성(castle_kit.py, g1.3.95 시안 a05)
          "giant_tree_a": 19000, "giant_tree_b": 19000, "giant_tree_c": 19000,   # 이끼 낀 거목(tree_kit.py, g1.3.96 시안 a02)
          "ore_cliff": 32000,   # 광맥 절벽(cliff_kit.py, g1.3.97 시안 a08)
+         # 지하 필드(under_kit.py, 12-21 지하 컨셉 기준서 v1)
+         "strata_wall_a": 9000, "strata_wall_b": 10000, "strata_wall_c": 7000, "great_conduit": 3200,
+         "scaffold": 2600, "hang_roots": 4200, "sunken_house": 4500,
+         "cave_pool": 5000, "big_shroom_a": 3000, "big_shroom_b": 2000,
          # 잿불 야영지(camp_kit.py, g1.2.0)
          "camp_hearth": 16000, "rune_menhir": 14000, "rune_menhir_b": 16500, "camp_lodge": 15200, "archive_hut": 12650, "smithy": 7000, "merchant_wagon": 2600,
          "camp_well": 2000, "fort_wall": 2700, "fort_wall_low": 1350, "weapon_rack": 500,

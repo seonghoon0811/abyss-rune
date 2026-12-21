@@ -173,6 +173,20 @@
       ]
     },
     {
+      "id": "under1",
+      "layer": "under",
+      "kind": "hub",
+      "name": "꺼진 들판 밑",
+      "lv": "3~8",
+      "map": "under_01",
+      "at": [
+        250,
+        330
+      ],
+      "r": 70,
+      "about": "잿빛 들판이 꺼져 내려앉은 땅 밑. 묻힌 마을·뿌리 굴·지하 샘·광부 야영지, 동쪽 끝에 처음 드러나는 고대 석축. 들판의 꺼진 구멍 셋으로 내려간다."
+    },
+    {
       "id": "crypt",
       "layer": "under",
       "kind": "dungeon",
@@ -505,6 +519,18 @@
       "b": "seal",
       "kind": "stairs",
       "name": "맨 바닥"
+    },
+    {
+      "a": "under1",
+      "b": "mine",
+      "kind": "tunnel",
+      "name": "깊은 갱도"
+    },
+    {
+      "a": "under1",
+      "b": "vault",
+      "kind": "tunnel",
+      "name": "고대 문"
     }
   ]
 }

@@ -7,7 +7,8 @@ shader_type spatial;
 uniform float energy = 1.0;
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform vec3 sky = vec3(0.085, 0.095, 0.115);   // 비친 밤하늘(달빛 색 0.8,0.84,0.95 쪽, 어둡게 — 우물 속은 그늘)
-uniform float ripple = 0.22;                 // 잔물결 기울기
+uniform float ripple = 0.22;
+uniform vec3 deep_glow = vec3(0.0);           // 물 밑에서 올라오는 빛(g1.3.126 지하 샘 — 청록 결정이 비친 물, 시안 c04·g02)                 // 잔물결 기울기
 uniform float drip_every = 3.6;              // 물방울 고리 사이(초)
 uniform float drip_r = 0.75;                 // 고리가 퍼지는 끝 반지름(m)
 
@@ -47,5 +48,6 @@ void fragment() {
 	ROUGHNESS = 0.05;
 	METALLIC = 0.0;
 	SPECULAR = 0.6;
-	EMISSION = sky * (0.06 + 0.6 * fr) * energy;
+	float caust = hgt(p * 0.6, t * 0.6);
+	EMISSION = (sky * (0.06 + 0.6 * fr) + deep_glow * (1.0 - fr) * (0.65 + 0.7 * caust)) * energy;
 }
