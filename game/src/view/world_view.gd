@@ -237,6 +237,8 @@ func on_events(list: Array[Dictionary]) -> void:
 				if map_view != null:
 					map_view.talk_end()
 				_mark_t = 0.0
+			&"embers_offered":
+				_camp_light(true)
 			&"enemy_bark":
 				var bv: EnemyView = _enemy_views.get(int(e["id"]))
 				if bv != null:
@@ -666,6 +668,22 @@ func _add_lamp_light(l: OmniLight3D) -> void:
 	_light_check = 0.0
 
 
+## 야영지 빛 단계(잿불 바치기, Growth.camp_light): 룬 횃불 불빛이 단계마다 CAMP_LIGHT_RANGE씩 넓어진다
+## (바이블 1-5 「잿불을 바치면 빛의 원이 넓어진다」). flare = 방금 바침 → 귀환 등불처럼 확 일었다 가라앉음.
+func _camp_light(flare: bool) -> void:
+	if map_view == null or world.player.growth == null:
+		return
+	var stage := world.player.growth.camp_light()
+	for l in _lights:
+		if not l.has_meta("camp_hearth"):
+			continue
+		if not l.has_meta("range0"):
+			l.set_meta("range0", l.omni_range)
+		l.omni_range = float(l.get_meta("range0")) * (1.0 + CAMP_LIGHT_RANGE * stage)
+		if flare and l.has_meta("flicker"):
+			l.set_meta("ignite", 0.0)
+
+
 ## 지도 불빛 하나에 Forward+ 세기 보정을 한 번만(Graphics.light_gain). 깜박이는 불은 기준 세기도 같이.
 func _fp_gain(l: OmniLight3D) -> void:
 	var g := Graphics.light_gain()
@@ -708,6 +726,7 @@ func _rebuild_map() -> void:
 		if n.has_meta("flicker"):
 			_flicker.append(n as OmniLight3D)
 	_light_check = 0.0
+	_camp_light(false)
 	# 필드: 해 없는 하늘의 흐린 잿빛 / 던전: 거의 어둠(불빛·랜턴이 주 광원)
 	# g1.2.0: 필드도 더 어둡게(아트 규칙 0-6 「불빛 밖은 어둠」) — 횃불·등불·내 등불 둘레가 밝은 웅덩이가 되게
 	# g1.3.81: 어둠은 바탕색이 아니라 빛으로(원인 기준서) — 바탕빛을 거의 끄고, 들판은 낮은 달빛이 긴 그림자로 모양을 세운다.
@@ -804,6 +823,7 @@ func _zone_light() -> void:
 ## 남은 하늘빛을 흐린 잿빛 황혼으로 되돌림 — 달 0.24 → 0.6, 바탕빛 0.04 → 0.14, 거리 안개는 검정 대신 잿빛(먼 곳이 옅어짐),
 ## 화면 가장자리 어둠은 들판만 0.68 → 0.3(옆 가장자리가 66% 어두워져 빛 밖 밝기가 하한 45% 아래였다). 지하·작은 심연은 그대로.
 ## 후보 6개를 같은 다섯 자리에서 찍어 고름(tests/_exp.gd, /tmp/e92): 들판 L* 15 → 23~26, 빛 밖 39~62% → 57~76%, 검정 0%.
+const CAMP_LIGHT_RANGE := 0.12   ## 야영지 빛 단계 하나에 룬 횃불 불빛 반경 +12%(g1.3.176)
 const AMBIENT_FIELD := 0.14
 const AMBIENT_FIELD_GL := 0.14   ## g1.3.92: 0.08 → 0.14(웹 캡처 L* 11 → 25, 고급 그리기와 같은 자리 ±1)
 const AMBIENT_DUNGEON := 0.15     ## g1.3.83: 0.25 → 0.15 — 방 전체가 고르게 떠 시안 b03(어둠 속 횃불 웅덩이, L* 중앙 6.5)보다 훨씬 밝았다(지하 입구 L* 27)
