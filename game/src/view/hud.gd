@@ -413,7 +413,7 @@ func on_events(list: Array[Dictionary]) -> void:
 				if str(e.get("sub", "")) in ["burst", "spark"]:
 					bar.auto_pulse(str(e["sub"]))
 			&"class_changed":
-				show_banner("%s · %s" % [str(e["name"]), str(_world.data.class_info().get("verb", ""))], 2)
+				show_banner(str(e["name"]), 2)   # 직업 이름만(설명 문장은 길어 지역 띠와 겹침)
 			&"player_revived":
 				show_banner("귀환 등불에서 일어남", 1)
 			&"recall_denied":

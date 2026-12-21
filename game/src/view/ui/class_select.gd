@@ -14,7 +14,7 @@ const CARD_H := 560.0
 const GAP := 34.0
 const SKILL_KEYS := ["slash", "skill_q", "skill_w", "skill_e", "skill_r", "ult"]
 const KEY_LABEL := ["좌", "Q", "W", "E", "R", "F"]
-const WEAPON_NAME := {"greatsword": "룬 새긴 대검", "bow": "유리 그릇 장궁", "staff": "등불 지팡이"}
+const WEAPON_NAME := {"greatsword": "룬 대검", "bow": "장궁", "staff": "등불 지팡이"}
 
 var data: GameData
 var current := ""      ## 지금 직업(바꾸기로 열었을 때 표시)
@@ -176,7 +176,7 @@ func _draw_card(i: int) -> void:
 		draw_string(UiKit.SANS_R, Vector2(r.position.x + 28.0 * k, y), line, HORIZONTAL_ALIGNMENT_LEFT, -1, int(14 * k), UiKit.BONE)
 		y += 21.0 * k
 	y += 8.0 * k
-	_row(r, y, k, "무기", "%s · 그릇: %s" % [WEAPON_NAME.get(str(info.get("weapon", "")), "-"), str(info.get("vessel", ""))])
+	_row(r, y, k, "무기", "%s · 룬 그릇: %s" % [WEAPON_NAME.get(str(info.get("weapon", "")), "-"), str(info.get("vessel", ""))])
 	y += 30.0 * k
 	# 스킬 이름(Q W E R F) + 자동 룬 — 직업의 결을 글로도
 	for j in range(1, SKILL_KEYS.size()):
