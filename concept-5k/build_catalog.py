@@ -110,7 +110,11 @@ def add(cat, sub, ko, desc, shots, style, lights=None, extra=""):
                 for x, y in FIXES: p = p.replace(x, y)
             if cat[:2] in ("00","01","02","03"):
                 for x, y in FIXES6: p = p.replace(x, y)
-                p = "nomadic stone-and-hide survivor architecture of low heavy stone huts, hide tents, stone rings and stacked black slabs, " + p
+                if cat[:2] in ("01","02"):
+                    p = ("conical dry-stone huts and steep triangular hide tents with straight edges, ring walls of stacked black slabs, "
+                         "wide flat grey plain under low grey cloud, full-bleed single image edge to edge, " + p)
+                else:
+                    p = "nomadic stone-and-hide survivor architecture of low heavy stone huts, hide tents, stone rings and stacked black slabs, " + p
             items.append(dict(cat=cat, sub=sub, ko=f"{ko} · {sname}" + (f" · {lk}" if lk else ""),
                               prompt=p, negative=NEG, ar=ar))
 
@@ -587,7 +591,7 @@ fx = ["greatsword three-hit combo slam", "whirlwind spin for two seconds", "leap
       "boss phase change", "rune resonance", "death and return to torch", "level up glow", "skill shower many skills at once"]
 for f in fx:
     for fam in RUNE_FAM:
-        add("16 전투·이펙트", "스킬·연출", f"{f} · {fam}", f"spectacular glowing magic skill effect: {f}, {RUNE_FAM[fam]}, bright particles, light trails and shockwave rings around a small armored warrior in the center, enemies around, huge bright effect dominating the image, dark rocky wasteland ground seen from high above filling the frame",
+        add("16 전투·이펙트", "스킬·연출", f"{f} · {fam}", f"full-bleed single game screenshot edge to edge, huge glowing magic skill effect: {f}, {RUNE_FAM[fam]}, bright particles, light trails and shockwave rings around a small armored warrior in the center of bare dark rock ground seen from high above, the ground fills the whole image",
             [("쿼터뷰", "isometric 45-degree top-down action RPG gameplay screenshot, effect fills the center", "LANDSCAPE_16_9")], "")
 
 # =========================================================
