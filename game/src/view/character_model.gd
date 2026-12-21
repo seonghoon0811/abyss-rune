@@ -92,7 +92,7 @@ const LOOPS := ["idle", "sword_idle", "gs_idle", "gs_run", "run_heavy", "walk", 
 const STRIDE := {"walk": 1.03, "jog": 6.14, "m_rifle_run": 5.1, "gs_run": 3.56, "run_heavy": 5.83, "sprint": 9.75, "z_walk": 0.98, "z_run": 3.86,
 	"h_run": 6.44, "l_run": 6.44, "h_walk": 1.03, "l_walk": 1.03}
 ## 대검을 든 채라도 왼손을 손잡이에서 떼는 동작(구르기·쓰러짐·줍기·물약 등). 나머지는 두 손으로 쥔다(GripIK).
-const ONE_HAND := ["roll", "death_a", "death_b", "chest_open", "consume", "knockback", "hit_chest", "hit_head",
+const ONE_HAND := ["x_recall_l", "x_recall_r", "x_recall_m", "x_getup", "b_whirl", "b_exec", "roll", "death_a", "death_b", "chest_open", "consume", "knockback", "hit_chest", "hit_head",
 	"dodge_left", "dodge_right", "bow_aim", "bow_notch", "bow_shoot", "z_bite", "z_idle", "z_run", "z_scratch",
 	"z_spawn", "z_walk", "idle", "jog", "sprint", "h_idle", "h_walk", "h_run", "l_idle", "l_walk", "l_run"]
 const GRIP_BLEND := 0.15   ## 왼손을 쥐고 놓는 데 걸리는 시간(초)

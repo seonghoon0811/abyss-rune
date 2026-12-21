@@ -441,6 +441,7 @@ func pick_enemy(screen_pos: Vector2) -> int:
 
 
 func render(alpha: float) -> void:
+	player_view.recall_on = world.recall_t >= 0.0
 	player_view.render(alpha)
 	_render_enemies(alpha)
 	skill_fx.render(alpha)

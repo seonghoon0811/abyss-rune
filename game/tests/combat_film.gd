@@ -4,7 +4,7 @@ extends SceneTree
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path game --rendering-driver opengl3 --fixed-fps 30 \
 ##     --resolution 1280x720 -s res://tests/combat_film.gd -- --out=/tmp/film --act=combo [--seconds=2.4] [--crop=640]
 ## --embers=N 시작 불씨 · skill_e는 버티는 동안 두 번 맞는다.
-## act: combo(평타 3타) · dash(Space) · whirl(Q) · skill_w · skill_e · skill_r · ult · boss(보스와 싸움, --seconds 길게)
+## act: combo(평타 3타) · dash(Space) · whirl(Q) · skill_w · skill_e · skill_r · ult · recall(귀환 모으기) · down(쓰러짐→일어남) · boss(보스와 싸움, --seconds 길게)
 ## 결과: <out>/<act>_0000.jpg … (crop = 주인공 둘레 정사각형 크기 px, 0 = 화면 전체)
 
 const MAIN_SCENE := "res://src/app/main.tscn"
@@ -103,6 +103,12 @@ func _run() -> void:
 			_cmd.presses[&"dash"] = true
 		"whirl":
 			_cmd.presses[&"skill_q"] = true
+		"recall":   # 귀환 모으기(무릎 꿇고 손을 문자로) — g1.3.152
+			for e2 in _world.enemies:
+				e2.aggro = 0.0
+			_cmd.presses[&"recall"] = true
+		"down":   # 쓰러짐 → 귀환 자리에서 일어남 — g1.3.152
+			_world.player.take_hit(_world.player.hp + 999.0)
 		_:
 			_cmd.presses[StringName(_act)] = true
 	await _shot()

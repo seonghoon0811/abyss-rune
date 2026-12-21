@@ -56,8 +56,10 @@ const DASH_MOTION := "dash"   ## 옛 열쇠 자세(지금은 안 씀 — data/mo
 ##   R 도약 내려찍기 = Mesh2Motion Jump_Attack: 웅크렸다 뛰어올라 머리 위로 든 칼을 떨어지며 내려찍는다.
 ##   F 룬 해방 = UAL 대검 내려찍기(GS_Slam): 두 손으로 칼을 머리 위로 천천히 들어(룬이 차오름) 앞 땅을 내려찍는다.
 const SKILL_CLIPS := {
-	&"skill_q": {"anim": "m_sword_combo", "from": 1.10, "hit": 1.10, "one_hand": true, "loop": [1.10, 1.50], "warp": [[9.0, 1.15]], "until": 0.0},
-	&"skill_w": {"anim": "m_sword_combo", "from": 0.0, "hit": 0.27, "one_hand": true, "warp": [[0.2, 0.5], [0.35, 1.0], [9.0, 0.9]], "until": 0.42},
+	# g1.3.152 파수꾼 전용(tools/assets/forge/berserker.py): Q = 0.2초에 감았다 풀며 칼을 옆으로 뻗고 그 자세로 돎(노드가 돌림),
+	# W = 뒤로 크게 감고(0~0.36) 몸을 낮춰 내디디며 300° 휩쓸기(0.48) → 윗몸이 반대로 끌려가며 멈춤. 예전엔 둘 다 칼 연속베기 토막을 빌림.
+	&"skill_q": {"anim": "b_whirl", "from": 0.0, "hit": 0.0, "one_hand": true, "loop": [0.2, 0.77], "warp": [[9.0, 1.0]], "until": 0.0},
+	&"skill_w": {"anim": "b_exec", "from": 0.0, "hit": 0.48, "one_hand": true, "warp": [[9.0, 1.0]], "until": 1.0},
 	&"skill_e": {"anim": "m_defend", "from": 0.0, "hit": 0.60, "one_hand": false, "warp": [[9.0, 1.0]],
 		"then": {"anim": "gs_swing", "from": 0.30, "hit": 0.55, "one_hand": false, "warp": [[9.0, 1.0]], "until": 1.0}},
 	&"skill_r": {"anim": "m_jump_attack", "from": 0.30, "hit": 1.30, "one_hand": false, "warp": [[0.55, 1.8], [1.05, 2.1], [1.30, 1.55], [9.0, 1.2]], "until": 1.75, "glow": 0.5},
@@ -128,6 +130,9 @@ var _last_act := -1
 var _last_combo := -1
 var _last_act_t := 0.0
 var _dash_from := Vector3.ZERO
+var recall_on := false          ## 귀환 모으는 중(WorldView가 매 칸 넣음) — 무릎 꿇고 빈손을 머리 위 귀환 문자로(g1.3.152)
+var _getup_t := 0.0             ## 쓰러졌다 일어나는 동작 남은 시간(움직이면 바로 끊김)
+const GETUP_CLIP := "x_getup"
 
 
 ## 사람 모델(주인공 몸 + 동작).
@@ -215,6 +220,11 @@ func _start_clip(c: Dictionary, blend := 0.06) -> void:
 func _drive_player(pl: Player) -> void:
 	var act := int(pl.act)
 	var new_act := act != _last_act
+	if _body_override(pl, act):
+		_last_act = act
+		_last_combo = pl.combo_i
+		_last_act_t = pl.act_t
+		return
 	if CLASS_CLIPS.has(pl.class_id):
 		_drive_class(pl, CLASS_CLIPS[pl.class_id], new_act)
 		_last_act = act
@@ -281,6 +291,31 @@ func _drive_player(pl: Player) -> void:
 	_last_act = act
 	_last_combo = pl.combo_i
 	_last_act_t = pl.act_t
+
+
+## 직업 공통 몸(g1.3.152 — 성훈 님 16:14 「피격·귀환 다 대충」): 귀환 모으기 = 무릎 꿇고 빈손을 머리 위 문자로 뻗음
+## (길잡이는 왼손에 활이라 오른손), 쓰러졌다 귀환 자리에서 일어날 때 = 누운 자세에서 몸을 일으켜 섬. 처리했으면 true.
+func _body_override(pl: Player, act: int) -> bool:
+	if _last_act == Player.Act.DOWN and act != Player.Act.DOWN:
+		_getup_t = 1.2
+		model.restart(GETUP_CLIP, 0.0, 1.0)
+		model.set_one_hand(true)
+		_clip = {}
+	if _getup_t > 0.0:
+		_getup_t -= get_process_delta_time()
+		if act == Player.Act.FREE and pl.cur_speed < 0.25 and not recall_on:
+			model.set_speed(0.0)
+			return true
+		_getup_t = 0.0
+	if recall_on and act == Player.Act.FREE:
+		var rc: String = {"hunter": "x_recall_r", "mage": "x_recall_m"}.get(pl.class_id, "x_recall_l")
+		if model.current != rc:
+			model.restart(rc, 0.2, 1.0)
+			model.set_one_hand(true)
+			_clip = {}
+		model.set_speed(0.0)
+		return true
+	return false
 
 
 ## 길잡이·점등사 몸: 작가 동작만(대검 열쇠 자세 없음). 행동이 끝나도 동작은 hit 뒤 마무리까지(until) 서 있으면 둔다.
