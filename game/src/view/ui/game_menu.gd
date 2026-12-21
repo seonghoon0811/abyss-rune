@@ -9,7 +9,7 @@ signal chosen(action: String)
 const FONT_R: Font = preload("res://assets/fonts/NotoSansKR-Regular.ttf")
 const BONE := Color(0.88, 0.82, 0.68)
 const AMBER := Color(1.0, 0.74, 0.38)
-const ITEMS := [["resume", "계속"], ["class", "직업 바꾸기"], ["graphics", "그래픽 단계"], ["fps", "프레임 표시"], ["keys", "조작"],
+const ITEMS := [["resume", "계속"], ["class", "직업 바꾸기"], ["graphics", "그래픽 단계"], ["fps", "프레임 표시"], ["sound", "소리 크기"], ["music", "배경음"], ["keys", "조작"],
 	["restart", "처음부터"]]
 const KEYS := [
 	["LMB", "베기 · 적 누르면 다가가 베기 · 누르고 있으면 3타"],
@@ -28,6 +28,8 @@ const KEYS := [
 
 var graphics_label := ""
 var class_label := ""      ## 지금 직업 이름(「직업 바꾸기」 줄 오른쪽)
+var sound_label := ""      ## 소리 크기(크게/보통/작게/끔)
+var music_label := ""      ## 배경음 켬/끔
 var key_rows: Array = []   ## 조작표(main이 지금 직업 스킬 이름으로 채움, g1.3.114) — 비면 KEYS
 var _hover := -1
 var _show_keys := false
@@ -112,6 +114,10 @@ func _draw() -> void:
 				value = class_label
 			"fps":
 				value = "F3"
+			"sound":
+				value = sound_label
+			"music":
+				value = music_label
 			"keys":
 				value = "닫기" if _show_keys else "보기"
 		draw_string(UiKit.serif(), r.position + Vector2(18, 29), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, AMBER if on else BONE)

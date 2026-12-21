@@ -1,0 +1,6687 @@
+{
+ "_note": "소리 목록 — game/tools/audio/build.py가 만든다(손으로 고치지 말 것). 출처·라이선스: assets/LICENSES.md 「소리」.",
+ "count": 399,
+ "files": 1493,
+ "sounds": {
+  "amb/bed/abyss_edge": {
+   "files": [
+    "res://assets/audio/amb/bed/abyss_edge/0.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": false,
+   "loop": true,
+   "dist": 30.0,
+   "cat": "amb",
+   "desc": "바탕 소리(반복) — 대심연 가장자리"
+  },
+  "amb/bed/brazier": {
+   "files": [
+    "res://assets/audio/amb/bed/brazier/0.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": false,
+   "loop": true,
+   "dist": 30.0,
+   "cat": "amb",
+   "desc": "바탕 소리(반복) — 거대 화로 고원"
+  },
+  "amb/bed/camp": {
+   "files": [
+    "res://assets/audio/amb/bed/camp/0.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": false,
+   "loop": true,
+   "dist": 30.0,
+   "cat": "amb",
+   "desc": "바탕 소리(반복) — 잿불 야영지"
+  },
+  "amb/bed/crypt": {
+   "files": [
+    "res://assets/audio/amb/bed/crypt/0.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": false,
+   "loop": true,
+   "dist": 30.0,
+   "cat": "amb",
+   "desc": "바탕 소리(반복) — 잊힌 지하 묘소"
+  },
+  "amb/bed/dig": {
+   "files": [
+    "res://assets/audio/amb/bed/dig/0.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": false,
+   "loop": true,
+   "dist": 30.0,
+   "cat": "amb",
+   "desc": "바탕 소리(반복) — 고대 유적 발굴지"
+  },
+  "amb/bed/farm": {
+   "files": [
+    "res://assets/audio/amb/bed/farm/0.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": false,
+   "loop": true,
+   "dist": 30.0,
+   "cat": "amb",
+   "desc": "바탕 소리(반복) — 버려진 농가"
+  },
+  "amb/bed/field": {
+   "files": [
+    "res://assets/audio/amb/bed/field/0.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": false,
+   "loop": true,
+   "dist": 30.0,
+   "cat": "amb",
+   "desc": "바탕 소리(반복) — 잿빛 들판(열린 곳)"
+  },
+  "amb/bed/forest": {
+   "files": [
+    "res://assets/audio/amb/bed/forest/0.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": false,
+   "loop": true,
+   "dist": 30.0,
+   "cat": "amb",
+   "desc": "바탕 소리(반복) — 숲 어귀"
+  },
+  "amb/bed/foundry": {
+   "files": [
+    "res://assets/audio/amb/bed/foundry/0.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": false,
+   "loop": true,
+   "dist": 30.0,
+   "cat": "amb",
+   "desc": "바탕 소리(반복) — 가라앉은 룬 공방"
+  },
+  "amb/bed/house": {
+   "files": [
+    "res://assets/audio/amb/bed/house/0.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": false,
+   "loop": true,
+   "dist": 30.0,
+   "cat": "amb",
+   "desc": "바탕 소리(반복) — 집 안"
+  },
+  "amb/bed/mine": {
+   "files": [
+    "res://assets/audio/amb/bed/mine/0.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": false,
+   "loop": true,
+   "dist": 30.0,
+   "cat": "amb",
+   "desc": "바탕 소리(반복) — 무너진 룬 광산(지하)"
+  },
+  "amb/bed/mine_mouth": {
+   "files": [
+    "res://assets/audio/amb/bed/mine_mouth/0.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": false,
+   "loop": true,
+   "dist": 30.0,
+   "cat": "amb",
+   "desc": "바탕 소리(반복) — 무너진 룬 광산 입구"
+  },
+  "amb/bed/raider": {
+   "files": [
+    "res://assets/audio/amb/bed/raider/0.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": false,
+   "loop": true,
+   "dist": 30.0,
+   "cat": "amb",
+   "desc": "바탕 소리(반복) — 사슬 약탈단 목책"
+  },
+  "amb/bed/rift_crystal": {
+   "files": [
+    "res://assets/audio/amb/bed/rift_crystal/0.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": false,
+   "loop": true,
+   "dist": 30.0,
+   "cat": "amb",
+   "desc": "바탕 소리(반복) — 결정 균열"
+  },
+  "amb/bed/rift_whisper": {
+   "files": [
+    "res://assets/audio/amb/bed/rift_whisper/0.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": false,
+   "loop": true,
+   "dist": 30.0,
+   "cat": "amb",
+   "desc": "바탕 소리(반복) — 속삭이는 균열"
+  },
+  "amb/bed/ruin_wall": {
+   "files": [
+    "res://assets/audio/amb/bed/ruin_wall/0.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": false,
+   "loop": true,
+   "dist": 30.0,
+   "cat": "amb",
+   "desc": "바탕 소리(반복) — 무너진 성벽·감시탑·성"
+  },
+  "amb/bed/sunken": {
+   "files": [
+    "res://assets/audio/amb/bed/sunken/0.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": false,
+   "loop": true,
+   "dist": 30.0,
+   "cat": "amb",
+   "desc": "바탕 소리(반복) — 가라앉은 마을"
+  },
+  "amb/bed/taint": {
+   "files": [
+    "res://assets/audio/amb/bed/taint/0.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": -4,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": false,
+   "loop": true,
+   "dist": 30.0,
+   "cat": "amb",
+   "desc": "어둠 잠식이 차는 동안 겹치는 압력(심장 아래 낮은 웅 + 속삭임)"
+  },
+  "amb/bed/wind_high": {
+   "files": [
+    "res://assets/audio/amb/bed/wind_high/0.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": false,
+   "loop": true,
+   "dist": 30.0,
+   "cat": "amb",
+   "desc": "높은 곳·벼랑 바람(바탕에 겹침)"
+  },
+  "amb/one/chain": {
+   "files": [
+    "res://assets/audio/amb/one/chain/0.ogg",
+    "res://assets/audio/amb/one/chain/1.ogg",
+    "res://assets/audio/amb/one/chain/2.ogg",
+    "res://assets/audio/amb/one/chain/3.ogg",
+    "res://assets/audio/amb/one/chain/4.ogg",
+    "res://assets/audio/amb/one/chain/5.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 60,
+   "cat": "sweet",
+   "desc": "가끔 — 먼 사슬"
+  },
+  "amb/one/creak": {
+   "files": [
+    "res://assets/audio/amb/one/creak/0.ogg",
+    "res://assets/audio/amb/one/creak/1.ogg",
+    "res://assets/audio/amb/one/creak/2.ogg",
+    "res://assets/audio/amb/one/creak/3.ogg",
+    "res://assets/audio/amb/one/creak/4.ogg",
+    "res://assets/audio/amb/one/creak/5.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 60,
+   "cat": "sweet",
+   "desc": "가끔 — 나무 삐걱"
+  },
+  "amb/one/crow": {
+   "files": [
+    "res://assets/audio/amb/one/crow/0.ogg",
+    "res://assets/audio/amb/one/crow/1.ogg",
+    "res://assets/audio/amb/one/crow/2.ogg",
+    "res://assets/audio/amb/one/crow/3.ogg",
+    "res://assets/audio/amb/one/crow/4.ogg",
+    "res://assets/audio/amb/one/crow/5.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 60,
+   "cat": "sweet",
+   "desc": "가끔 — 까마귀 까악(멀리·가까이)"
+  },
+  "amb/one/crystal": {
+   "files": [
+    "res://assets/audio/amb/one/crystal/0.ogg",
+    "res://assets/audio/amb/one/crystal/1.ogg",
+    "res://assets/audio/amb/one/crystal/2.ogg",
+    "res://assets/audio/amb/one/crystal/3.ogg",
+    "res://assets/audio/amb/one/crystal/4.ogg",
+    "res://assets/audio/amb/one/crystal/5.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 60,
+   "cat": "sweet",
+   "desc": "가끔 — 결정이 우는 소리"
+  },
+  "amb/one/drip": {
+   "files": [
+    "res://assets/audio/amb/one/drip/0.ogg",
+    "res://assets/audio/amb/one/drip/1.ogg",
+    "res://assets/audio/amb/one/drip/2.ogg",
+    "res://assets/audio/amb/one/drip/3.ogg",
+    "res://assets/audio/amb/one/drip/4.ogg",
+    "res://assets/audio/amb/one/drip/5.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 60,
+   "cat": "sweet",
+   "desc": "가끔 — 물방울"
+  },
+  "amb/one/howl": {
+   "files": [
+    "res://assets/audio/amb/one/howl/0.ogg",
+    "res://assets/audio/amb/one/howl/1.ogg",
+    "res://assets/audio/amb/one/howl/2.ogg",
+    "res://assets/audio/amb/one/howl/3.ogg",
+    "res://assets/audio/amb/one/howl/4.ogg",
+    "res://assets/audio/amb/one/howl/5.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 60,
+   "cat": "sweet",
+   "desc": "가끔 — 먼 밤짐승 울음"
+  },
+  "amb/one/pick": {
+   "files": [
+    "res://assets/audio/amb/one/pick/0.ogg",
+    "res://assets/audio/amb/one/pick/1.ogg",
+    "res://assets/audio/amb/one/pick/2.ogg",
+    "res://assets/audio/amb/one/pick/3.ogg",
+    "res://assets/audio/amb/one/pick/4.ogg",
+    "res://assets/audio/amb/one/pick/5.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 60,
+   "cat": "sweet",
+   "desc": "가끔 — 먼 곡괭이질"
+  },
+  "amb/one/rumble": {
+   "files": [
+    "res://assets/audio/amb/one/rumble/0.ogg",
+    "res://assets/audio/amb/one/rumble/1.ogg",
+    "res://assets/audio/amb/one/rumble/2.ogg",
+    "res://assets/audio/amb/one/rumble/3.ogg",
+    "res://assets/audio/amb/one/rumble/4.ogg",
+    "res://assets/audio/amb/one/rumble/5.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 60,
+   "cat": "sweet",
+   "desc": "가끔 — 땅 밑 먼 굉음(대심연)"
+  },
+  "amb/one/scream": {
+   "files": [
+    "res://assets/audio/amb/one/scream/0.ogg",
+    "res://assets/audio/amb/one/scream/1.ogg",
+    "res://assets/audio/amb/one/scream/2.ogg",
+    "res://assets/audio/amb/one/scream/3.ogg",
+    "res://assets/audio/amb/one/scream/4.ogg",
+    "res://assets/audio/amb/one/scream/5.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 60,
+   "cat": "sweet",
+   "desc": "가끔 — 먼 비명"
+  },
+  "amb/one/steam": {
+   "files": [
+    "res://assets/audio/amb/one/steam/0.ogg",
+    "res://assets/audio/amb/one/steam/1.ogg",
+    "res://assets/audio/amb/one/steam/2.ogg",
+    "res://assets/audio/amb/one/steam/3.ogg",
+    "res://assets/audio/amb/one/steam/4.ogg",
+    "res://assets/audio/amb/one/steam/5.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 60,
+   "cat": "sweet",
+   "desc": "가끔 — 틈에서 새는 김"
+  },
+  "amb/one/stone": {
+   "files": [
+    "res://assets/audio/amb/one/stone/0.ogg",
+    "res://assets/audio/amb/one/stone/1.ogg",
+    "res://assets/audio/amb/one/stone/2.ogg",
+    "res://assets/audio/amb/one/stone/3.ogg",
+    "res://assets/audio/amb/one/stone/4.ogg",
+    "res://assets/audio/amb/one/stone/5.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 60,
+   "cat": "sweet",
+   "desc": "가끔 — 돌 굴러떨어짐"
+  },
+  "amb/one/tick": {
+   "files": [
+    "res://assets/audio/amb/one/tick/0.ogg",
+    "res://assets/audio/amb/one/tick/1.ogg",
+    "res://assets/audio/amb/one/tick/2.ogg",
+    "res://assets/audio/amb/one/tick/3.ogg",
+    "res://assets/audio/amb/one/tick/4.ogg",
+    "res://assets/audio/amb/one/tick/5.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 60,
+   "cat": "sweet",
+   "desc": "가끔 — 식는 쇠 똑딱"
+  },
+  "amb/one/whisper": {
+   "files": [
+    "res://assets/audio/amb/one/whisper/0.ogg",
+    "res://assets/audio/amb/one/whisper/1.ogg",
+    "res://assets/audio/amb/one/whisper/2.ogg",
+    "res://assets/audio/amb/one/whisper/3.ogg",
+    "res://assets/audio/amb/one/whisper/4.ogg",
+    "res://assets/audio/amb/one/whisper/5.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 60,
+   "cat": "sweet",
+   "desc": "가끔 — 속삭임"
+  },
+  "amb/one/wings": {
+   "files": [
+    "res://assets/audio/amb/one/wings/0.ogg",
+    "res://assets/audio/amb/one/wings/1.ogg",
+    "res://assets/audio/amb/one/wings/2.ogg",
+    "res://assets/audio/amb/one/wings/3.ogg",
+    "res://assets/audio/amb/one/wings/4.ogg",
+    "res://assets/audio/amb/one/wings/5.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 60,
+   "cat": "sweet",
+   "desc": "가끔 — 새 날갯짓"
+  },
+  "auto/afterimage": {
+   "files": [
+    "res://assets/audio/auto/afterimage/0.ogg",
+    "res://assets/audio/auto/afterimage/1.ogg",
+    "res://assets/audio/auto/afterimage/2.ogg",
+    "res://assets/audio/auto/afterimage/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -4,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill",
+   "desc": "잔영 베기: 룬빛 칼 잔상이 같은 궤적을 다시 벰(유리 같은 바람)"
+  },
+  "auto/blade_hit": {
+   "files": [
+    "res://assets/audio/auto/blade_hit/0.ogg",
+    "res://assets/audio/auto/blade_hit/1.ogg",
+    "res://assets/audio/auto/blade_hit/2.ogg",
+    "res://assets/audio/auto/blade_hit/3.ogg",
+    "res://assets/audio/auto/blade_hit/4.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -4,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "룬 칼날이 적을 스침"
+  },
+  "auto/blades_loop": {
+   "files": [
+    "res://assets/audio/auto/blades_loop/0.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -12,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": true,
+   "dist": 30.0,
+   "cat": "skill",
+   "desc": "룬 칼날 3자루가 몸 둘레를 도는 동안(낮은 웅웅 + 맴도는 바람)"
+  },
+  "auto/burst": {
+   "files": [
+    "res://assets/audio/auto/burst/0.ogg",
+    "res://assets/audio/auto/burst/1.ogg",
+    "res://assets/audio/auto/burst/2.ogg",
+    "res://assets/audio/auto/burst/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -1,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill",
+   "desc": "처치 폭발(룬 파열): 쓰러진 자리에서 룬빛이 터짐"
+  },
+  "auto/hunter/chain_bolt": {
+   "files": [
+    "res://assets/audio/auto/hunter/chain_bolt/0.ogg",
+    "res://assets/audio/auto/hunter/chain_bolt/1.ogg",
+    "res://assets/audio/auto/hunter/chain_bolt/2.ogg",
+    "res://assets/audio/auto/hunter/chain_bolt/3.ogg",
+    "res://assets/audio/auto/hunter/chain_bolt/4.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -2,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill",
+   "desc": "(길잡이) 사슬 룬: 치명타에서 번개가 둘에게 튐(딱 찢는 빛)"
+  },
+  "auto/hunter/seek_arrow": {
+   "files": [
+    "res://assets/audio/auto/hunter/seek_arrow/0.ogg",
+    "res://assets/audio/auto/hunter/seek_arrow/1.ogg",
+    "res://assets/audio/auto/hunter/seek_arrow/2.ogg",
+    "res://assets/audio/auto/hunter/seek_arrow/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -4,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill",
+   "desc": "(길잡이) 파동 룬: 휘어 날아가는 깃 화살"
+  },
+  "auto/hunter/shadow_arrow": {
+   "files": [
+    "res://assets/audio/auto/hunter/shadow_arrow/0.ogg",
+    "res://assets/audio/auto/hunter/shadow_arrow/1.ogg",
+    "res://assets/audio/auto/hunter/shadow_arrow/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -5,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill",
+   "desc": "(길잡이) 잔영 룬: 그림자 화살이 같은 길로(낮고 속삭이는 바람)"
+  },
+  "auto/hunter/trap_blast": {
+   "files": [
+    "res://assets/audio/auto/hunter/trap_blast/0.ogg",
+    "res://assets/audio/auto/hunter/trap_blast/1.ogg",
+    "res://assets/audio/auto/hunter/trap_blast/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill",
+   "desc": "(길잡이) 덫 룬 터짐"
+  },
+  "auto/hunter/trap_set": {
+   "files": [
+    "res://assets/audio/auto/hunter/trap_set/0.ogg",
+    "res://assets/audio/auto/hunter/trap_set/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "rune",
+   "desc": "(길잡이) 덫 룬 놓임(땅에 작은 빛 고리가 찰칵)"
+  },
+  "auto/mage/book_bolt": {
+   "files": [
+    "res://assets/audio/auto/mage/book_bolt/0.ogg",
+    "res://assets/audio/auto/mage/book_bolt/1.ogg",
+    "res://assets/audio/auto/mage/book_bolt/2.ogg",
+    "res://assets/audio/auto/mage/book_bolt/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -5,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill",
+   "desc": "(점등사) 파동 룬: 어깨 위 책이 넘겨지며 룬 탄 둘"
+  },
+  "auto/mage/frost_glyph": {
+   "files": [
+    "res://assets/audio/auto/mage/frost_glyph/0.ogg",
+    "res://assets/audio/auto/mage/frost_glyph/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "rune",
+   "desc": "(점등사) 덫 룬: 점멸 자리에 작은 서리 문자"
+  },
+  "auto/mage/orbit_loop": {
+   "files": [
+    "res://assets/audio/auto/mage/orbit_loop/0.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -14,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": true,
+   "dist": 30.0,
+   "cat": "skill",
+   "desc": "(점등사) 궤도 룬: 작은 등불 둘이 몸 둘레를 도는 동안"
+  },
+  "auto/mage/spark_jump": {
+   "files": [
+    "res://assets/audio/auto/mage/spark_jump/0.ogg",
+    "res://assets/audio/auto/mage/spark_jump/1.ogg",
+    "res://assets/audio/auto/mage/spark_jump/2.ogg",
+    "res://assets/audio/auto/mage/spark_jump/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -4,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill",
+   "desc": "(점등사) 파열 룬: 불씨가 튀어 옆 적에게 옮겨 붙음"
+  },
+  "auto/wave": {
+   "files": [
+    "res://assets/audio/auto/wave/0.ogg",
+    "res://assets/audio/auto/wave/1.ogg",
+    "res://assets/audio/auto/wave/2.ogg",
+    "res://assets/audio/auto/wave/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -3,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill",
+   "desc": "검기(파동 룬): 칼바람이 앞으로 날아감"
+  },
+  "boss/appear": {
+   "files": [
+    "res://assets/audio/boss/appear/0.ogg"
+   ],
+   "bus": "Music",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "sting",
+   "desc": "보스·네임드 등장 알림(북 둘 + 낮은 금관 + 사슬)"
+  },
+  "boss/groggy": {
+   "files": [
+    "res://assets/audio/boss/groggy/0.ogg",
+    "res://assets/audio/boss/groggy/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "boss",
+   "desc": "보스 무력화: 무릎 꿇음 + 쇠 울림 + 거친 숨"
+  },
+  "boss/move_charge": {
+   "files": [
+    "res://assets/audio/boss/move_charge/0.ogg",
+    "res://assets/audio/boss/move_charge/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 44,
+   "cat": "boss",
+   "desc": "보스 돌진: 땅을 울리는 발 여럿 + 바람"
+  },
+  "boss/move_cleave3": {
+   "files": [
+    "res://assets/audio/boss/move_cleave3/0.ogg",
+    "res://assets/audio/boss/move_cleave3/1.ogg",
+    "res://assets/audio/boss/move_cleave3/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "보스 세 번 베기: 무거운 칼바람 셋"
+  },
+  "boss/move_erupt": {
+   "files": [
+    "res://assets/audio/boss/move_erupt/0.ogg",
+    "res://assets/audio/boss/move_erupt/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 44,
+   "cat": "boss",
+   "desc": "보스 룬 분출: 땅 밑 뒤틀린 룬이 기둥으로 솟음(어긋난 음 — 적 쪽 룬)"
+  },
+  "boss/move_leap": {
+   "files": [
+    "res://assets/audio/boss/move_leap/0.ogg",
+    "res://assets/audio/boss/move_leap/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 44,
+   "cat": "boss",
+   "desc": "보스 도약 강타: 뛰어오름 → 착지 충격"
+  },
+  "boss/move_quake": {
+   "files": [
+    "res://assets/audio/boss/move_quake/0.ogg",
+    "res://assets/audio/boss/move_quake/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 3,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 50,
+   "cat": "boss",
+   "desc": "보스 충격파 고리: 땅이 둥글게 퍼지며 울림"
+  },
+  "boss/move_roar": {
+   "files": [
+    "res://assets/audio/boss/move_roar/0.ogg",
+    "res://assets/audio/boss/move_roar/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 3,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 60,
+   "cat": "boss",
+   "desc": "보스 포효"
+  },
+  "boss/move_smash": {
+   "files": [
+    "res://assets/audio/boss/move_smash/0.ogg",
+    "res://assets/audio/boss/move_smash/1.ogg",
+    "res://assets/audio/boss/move_smash/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 44,
+   "cat": "boss",
+   "desc": "보스 내려찍기"
+  },
+  "boss/move_whirl": {
+   "files": [
+    "res://assets/audio/boss/move_whirl/0.ogg",
+    "res://assets/audio/boss/move_whirl/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "보스 회전 베기"
+  },
+  "boss/phase2": {
+   "files": [
+    "res://assets/audio/boss/phase2/0.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 3,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "boss",
+   "desc": "보스 2단계: 몸의 룬이 깨지며 격노(유리 깨짐 + 포효 + 낮은 굉음)"
+  },
+  "boss/strike_land": {
+   "files": [
+    "res://assets/audio/boss/strike_land/0.ogg",
+    "res://assets/audio/boss/strike_land/1.ogg",
+    "res://assets/audio/boss/strike_land/2.ogg",
+    "res://assets/audio/boss/strike_land/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "boss",
+   "desc": "보스 기술이 주인공 자리에 내리꽂힘(맞든 안 맞든)"
+  },
+  "death/ash": {
+   "files": [
+    "res://assets/audio/death/ash/0.ogg",
+    "res://assets/audio/death/ash/1.ogg",
+    "res://assets/audio/death/ash/2.ogg",
+    "res://assets/audio/death/ash/3.ogg",
+    "res://assets/audio/death/ash/4.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -3,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "감염자 처치: 재 껍데기가 무너져 흩날림"
+  },
+  "death/crystal": {
+   "files": [
+    "res://assets/audio/death/crystal/0.ogg",
+    "res://assets/audio/death/crystal/1.ogg",
+    "res://assets/audio/death/crystal/2.ogg",
+    "res://assets/audio/death/crystal/3.ogg",
+    "res://assets/audio/death/crystal/4.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -3,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "작은 심연 적 처치: 결정이 깨져 쏟아짐"
+  },
+  "death/rune_shard": {
+   "files": [
+    "res://assets/audio/death/rune_shard/0.ogg",
+    "res://assets/audio/death/rune_shard/1.ogg",
+    "res://assets/audio/death/rune_shard/2.ogg",
+    "res://assets/audio/death/rune_shard/3.ogg",
+    "res://assets/audio/death/rune_shard/4.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -10,
+   "pitch": 0.03,
+   "max": 6,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "rune",
+   "desc": "쓰러진 적에게서 룬빛 조각이 주인공에게 흡수됨(5음계)"
+  },
+  "death/shadow": {
+   "files": [
+    "res://assets/audio/death/shadow/0.ogg",
+    "res://assets/audio/death/shadow/1.ogg",
+    "res://assets/audio/death/shadow/2.ogg",
+    "res://assets/audio/death/shadow/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -4,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "뒤틀린 것 처치: 그림자 연기가 빨려 사라짐(거꾸로 감긴 숨)"
+  },
+  "emit/abyss_mist": {
+   "files": [
+    "res://assets/audio/emit/abyss_mist/0.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -4,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": true,
+   "dist": 40,
+   "cat": "emit",
+   "desc": "낭떠러지 아래 안개 바다에서 올라오는 깊은 바람"
+  },
+  "emit/cage": {
+   "files": [
+    "res://assets/audio/emit/cage/0.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -10,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": true,
+   "dist": 12,
+   "cat": "emit",
+   "desc": "빈 우리·매달린 쇠사슬이 바람에 삐걱·짤랑"
+  },
+  "emit/cauldron": {
+   "files": [
+    "res://assets/audio/emit/cauldron/0.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": true,
+   "dist": 10,
+   "cat": "emit",
+   "desc": "솥이 끓음(보글보글)"
+  },
+  "emit/conduit": {
+   "files": [
+    "res://assets/audio/emit/conduit/0.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": true,
+   "loop": true,
+   "dist": 16,
+   "cat": "emit",
+   "desc": "고대 도관·룬 기관 조각: 혈관처럼 맥동"
+  },
+  "emit/creek": {
+   "files": [
+    "res://assets/audio/emit/creek/0.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": true,
+   "dist": 20,
+   "cat": "emit",
+   "desc": "흐르는 물(도랑·지하 물길)"
+  },
+  "emit/crows": {
+   "files": [
+    "res://assets/audio/emit/crows/0.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": true,
+   "dist": 22,
+   "cat": "emit",
+   "desc": "앉은 까마귀 몇 마리(가끔 까악·푸드덕)"
+  },
+  "emit/crystal": {
+   "files": [
+    "res://assets/audio/emit/crystal/0.ogg",
+    "res://assets/audio/emit/crystal/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -12,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": true,
+   "loop": true,
+   "dist": 10,
+   "cat": "emit",
+   "desc": "빛 결정 무더기: 맑게 우는 소리"
+  },
+  "emit/embers": {
+   "files": [
+    "res://assets/audio/emit/embers/0.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -8,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": true,
+   "loop": true,
+   "dist": 10,
+   "cat": "emit",
+   "desc": "숯불(화로·솥 밑·대장간 숯): 낮게 지글"
+  },
+  "emit/fire_big": {
+   "files": [
+    "res://assets/audio/emit/fire_big/0.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": true,
+   "dist": 40,
+   "cat": "emit",
+   "desc": "큰 화로·야영지 큰 화덕(큰 불)"
+  },
+  "emit/fire_camp": {
+   "files": [
+    "res://assets/audio/emit/fire_camp/0.ogg",
+    "res://assets/audio/emit/fire_camp/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -2,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": true,
+   "loop": true,
+   "dist": 20,
+   "cat": "emit",
+   "desc": "모닥불·화덕(중간 불)"
+  },
+  "emit/fire_torch": {
+   "files": [
+    "res://assets/audio/emit/fire_torch/0.ogg",
+    "res://assets/audio/emit/fire_torch/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 6,
+   "pos": true,
+   "loop": true,
+   "dist": 12,
+   "cat": "emit",
+   "desc": "횃불·등불 불꽃(작은 불)"
+  },
+  "emit/flag": {
+   "files": [
+    "res://assets/audio/emit/flag/0.ogg",
+    "res://assets/audio/emit/flag/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -8,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": true,
+   "loop": true,
+   "dist": 14,
+   "cat": "emit",
+   "desc": "깃발·빨래·천막 자락 펄럭"
+  },
+  "emit/forge": {
+   "files": [
+    "res://assets/audio/emit/forge/0.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -2,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": true,
+   "dist": 30,
+   "cat": "emit",
+   "desc": "대장간: 모루 두드림(간격 두고) + 풀무 숨 + 숯"
+  },
+  "emit/mule": {
+   "files": [
+    "res://assets/audio/emit/mule/0.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": true,
+   "dist": 16,
+   "cat": "emit",
+   "desc": "노새: 가끔 콧김·투레질·발 구름"
+  },
+  "emit/npc_murmur": {
+   "files": [
+    "res://assets/audio/emit/npc_murmur/0.ogg",
+    "res://assets/audio/emit/npc_murmur/1.ogg",
+    "res://assets/audio/emit/npc_murmur/2.ogg",
+    "res://assets/audio/emit/npc_murmur/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -12,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": true,
+   "loop": true,
+   "dist": 8,
+   "cat": "emit",
+   "desc": "야영지 사람 곁: 낮은 혼잣말 웅얼·기침·한숨(말 안 들리게)"
+  },
+  "emit/rune_gate": {
+   "files": [
+    "res://assets/audio/emit/rune_gate/0.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -4,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": true,
+   "dist": 24,
+   "cat": "emit",
+   "desc": "고대 룬 고리 문·귀환문: 큰 고리가 웅웅 돌며 빛이 흐름"
+  },
+  "emit/rune_lamp": {
+   "files": [
+    "res://assets/audio/emit/rune_lamp/0.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -12,
+   "pitch": 0.03,
+   "max": 6,
+   "pos": true,
+   "loop": true,
+   "dist": 9,
+   "cat": "emit",
+   "desc": "룬 등불: 유리 속 불꽃 + 낮은 룬 웅"
+  },
+  "emit/shrooms": {
+   "files": [
+    "res://assets/audio/emit/shrooms/0.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -14,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": true,
+   "dist": 7,
+   "cat": "emit",
+   "desc": "빛 버섯: 아주 작은 보글거림"
+  },
+  "emit/water_pool": {
+   "files": [
+    "res://assets/audio/emit/water_pool/0.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -8,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": true,
+   "dist": 12,
+   "cat": "emit",
+   "desc": "고인 물·룬 샘 찰랑"
+  },
+  "emit/wind_ruin": {
+   "files": [
+    "res://assets/audio/emit/wind_ruin/0.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -8,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": true,
+   "dist": 20,
+   "cat": "emit",
+   "desc": "무너진 탑·성 틈 휘파람 바람"
+  },
+  "enemy/beast/attack": {
+   "files": [
+    "res://assets/audio/enemy/beast/attack/0.ogg",
+    "res://assets/audio/enemy/beast/attack/1.ogg",
+    "res://assets/audio/enemy/beast/attack/2.ogg",
+    "res://assets/audio/enemy/beast/attack/3.ogg",
+    "res://assets/audio/enemy/beast/attack/4.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "enemy_act",
+   "desc": "beast 공격 휘두름"
+  },
+  "enemy/beast/vo_attack": {
+   "files": [
+    "res://assets/audio/enemy/beast/vo_attack/0.ogg",
+    "res://assets/audio/enemy/beast/vo_attack/1.ogg",
+    "res://assets/audio/enemy/beast/vo_attack/2.ogg",
+    "res://assets/audio/enemy/beast/vo_attack/3.ogg",
+    "res://assets/audio/enemy/beast/vo_attack/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -1,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "beast 목소리 — attack"
+  },
+  "enemy/beast/vo_death": {
+   "files": [
+    "res://assets/audio/enemy/beast/vo_death/0.ogg",
+    "res://assets/audio/enemy/beast/vo_death/1.ogg",
+    "res://assets/audio/enemy/beast/vo_death/2.ogg",
+    "res://assets/audio/enemy/beast/vo_death/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "beast 목소리 — death"
+  },
+  "enemy/beast/vo_hurt": {
+   "files": [
+    "res://assets/audio/enemy/beast/vo_hurt/0.ogg",
+    "res://assets/audio/enemy/beast/vo_hurt/1.ogg",
+    "res://assets/audio/enemy/beast/vo_hurt/2.ogg",
+    "res://assets/audio/enemy/beast/vo_hurt/3.ogg",
+    "res://assets/audio/enemy/beast/vo_hurt/4.ogg",
+    "res://assets/audio/enemy/beast/vo_hurt/5.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -3,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "beast 목소리 — hurt"
+  },
+  "enemy/beast/vo_idle": {
+   "files": [
+    "res://assets/audio/enemy/beast/vo_idle/0.ogg",
+    "res://assets/audio/enemy/beast/vo_idle/1.ogg",
+    "res://assets/audio/enemy/beast/vo_idle/2.ogg",
+    "res://assets/audio/enemy/beast/vo_idle/3.ogg",
+    "res://assets/audio/enemy/beast/vo_idle/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "beast 목소리 — idle"
+  },
+  "enemy/beast/vo_spot": {
+   "files": [
+    "res://assets/audio/enemy/beast/vo_spot/0.ogg",
+    "res://assets/audio/enemy/beast/vo_spot/1.ogg",
+    "res://assets/audio/enemy/beast/vo_spot/2.ogg",
+    "res://assets/audio/enemy/beast/vo_spot/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "beast 목소리 — spot"
+  },
+  "enemy/brute/attack": {
+   "files": [
+    "res://assets/audio/enemy/brute/attack/0.ogg",
+    "res://assets/audio/enemy/brute/attack/1.ogg",
+    "res://assets/audio/enemy/brute/attack/2.ogg",
+    "res://assets/audio/enemy/brute/attack/3.ogg",
+    "res://assets/audio/enemy/brute/attack/4.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "enemy_act",
+   "desc": "brute 공격 휘두름"
+  },
+  "enemy/brute/step": {
+   "files": [
+    "res://assets/audio/enemy/brute/step/0.ogg",
+    "res://assets/audio/enemy/brute/step/1.ogg",
+    "res://assets/audio/enemy/brute/step/2.ogg",
+    "res://assets/audio/enemy/brute/step/3.ogg",
+    "res://assets/audio/enemy/brute/step/4.ogg",
+    "res://assets/audio/enemy/brute/step/5.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 26,
+   "cat": "foot",
+   "desc": "brute 무거운 발"
+  },
+  "enemy/brute/vo_attack": {
+   "files": [
+    "res://assets/audio/enemy/brute/vo_attack/0.ogg",
+    "res://assets/audio/enemy/brute/vo_attack/1.ogg",
+    "res://assets/audio/enemy/brute/vo_attack/2.ogg",
+    "res://assets/audio/enemy/brute/vo_attack/3.ogg",
+    "res://assets/audio/enemy/brute/vo_attack/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -1,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 34,
+   "cat": "enemy_vox",
+   "desc": "brute 목소리 — attack"
+  },
+  "enemy/brute/vo_death": {
+   "files": [
+    "res://assets/audio/enemy/brute/vo_death/0.ogg",
+    "res://assets/audio/enemy/brute/vo_death/1.ogg",
+    "res://assets/audio/enemy/brute/vo_death/2.ogg",
+    "res://assets/audio/enemy/brute/vo_death/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 34,
+   "cat": "enemy_vox",
+   "desc": "brute 목소리 — death"
+  },
+  "enemy/brute/vo_hurt": {
+   "files": [
+    "res://assets/audio/enemy/brute/vo_hurt/0.ogg",
+    "res://assets/audio/enemy/brute/vo_hurt/1.ogg",
+    "res://assets/audio/enemy/brute/vo_hurt/2.ogg",
+    "res://assets/audio/enemy/brute/vo_hurt/3.ogg",
+    "res://assets/audio/enemy/brute/vo_hurt/4.ogg",
+    "res://assets/audio/enemy/brute/vo_hurt/5.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -3,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 34,
+   "cat": "enemy_vox",
+   "desc": "brute 목소리 — hurt"
+  },
+  "enemy/brute/vo_idle": {
+   "files": [
+    "res://assets/audio/enemy/brute/vo_idle/0.ogg",
+    "res://assets/audio/enemy/brute/vo_idle/1.ogg",
+    "res://assets/audio/enemy/brute/vo_idle/2.ogg",
+    "res://assets/audio/enemy/brute/vo_idle/3.ogg",
+    "res://assets/audio/enemy/brute/vo_idle/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 34,
+   "cat": "enemy_vox",
+   "desc": "brute 목소리 — idle"
+  },
+  "enemy/brute/vo_spot": {
+   "files": [
+    "res://assets/audio/enemy/brute/vo_spot/0.ogg",
+    "res://assets/audio/enemy/brute/vo_spot/1.ogg",
+    "res://assets/audio/enemy/brute/vo_spot/2.ogg",
+    "res://assets/audio/enemy/brute/vo_spot/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 34,
+   "cat": "enemy_vox",
+   "desc": "brute 목소리 — spot"
+  },
+  "enemy/collapse": {
+   "files": [
+    "res://assets/audio/enemy/collapse/0.ogg",
+    "res://assets/audio/enemy/collapse/1.ogg",
+    "res://assets/audio/enemy/collapse/2.ogg",
+    "res://assets/audio/enemy/collapse/3.ogg",
+    "res://assets/audio/enemy/collapse/4.ogg",
+    "res://assets/audio/enemy/collapse/5.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -2,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "적이 쓰러져 땅에 닿음(몸 + 무기 떨어짐)"
+  },
+  "enemy/crawler/attack": {
+   "files": [
+    "res://assets/audio/enemy/crawler/attack/0.ogg",
+    "res://assets/audio/enemy/crawler/attack/1.ogg",
+    "res://assets/audio/enemy/crawler/attack/2.ogg",
+    "res://assets/audio/enemy/crawler/attack/3.ogg",
+    "res://assets/audio/enemy/crawler/attack/4.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "enemy_act",
+   "desc": "crawler 공격 휘두름"
+  },
+  "enemy/crawler/vo_attack": {
+   "files": [
+    "res://assets/audio/enemy/crawler/vo_attack/0.ogg",
+    "res://assets/audio/enemy/crawler/vo_attack/1.ogg",
+    "res://assets/audio/enemy/crawler/vo_attack/2.ogg",
+    "res://assets/audio/enemy/crawler/vo_attack/3.ogg",
+    "res://assets/audio/enemy/crawler/vo_attack/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -1,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "crawler 목소리 — attack"
+  },
+  "enemy/crawler/vo_death": {
+   "files": [
+    "res://assets/audio/enemy/crawler/vo_death/0.ogg",
+    "res://assets/audio/enemy/crawler/vo_death/1.ogg",
+    "res://assets/audio/enemy/crawler/vo_death/2.ogg",
+    "res://assets/audio/enemy/crawler/vo_death/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "crawler 목소리 — death"
+  },
+  "enemy/crawler/vo_hurt": {
+   "files": [
+    "res://assets/audio/enemy/crawler/vo_hurt/0.ogg",
+    "res://assets/audio/enemy/crawler/vo_hurt/1.ogg",
+    "res://assets/audio/enemy/crawler/vo_hurt/2.ogg",
+    "res://assets/audio/enemy/crawler/vo_hurt/3.ogg",
+    "res://assets/audio/enemy/crawler/vo_hurt/4.ogg",
+    "res://assets/audio/enemy/crawler/vo_hurt/5.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -3,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "crawler 목소리 — hurt"
+  },
+  "enemy/crawler/vo_idle": {
+   "files": [
+    "res://assets/audio/enemy/crawler/vo_idle/0.ogg",
+    "res://assets/audio/enemy/crawler/vo_idle/1.ogg",
+    "res://assets/audio/enemy/crawler/vo_idle/2.ogg",
+    "res://assets/audio/enemy/crawler/vo_idle/3.ogg",
+    "res://assets/audio/enemy/crawler/vo_idle/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "crawler 목소리 — idle"
+  },
+  "enemy/crawler/vo_spot": {
+   "files": [
+    "res://assets/audio/enemy/crawler/vo_spot/0.ogg",
+    "res://assets/audio/enemy/crawler/vo_spot/1.ogg",
+    "res://assets/audio/enemy/crawler/vo_spot/2.ogg",
+    "res://assets/audio/enemy/crawler/vo_spot/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "crawler 목소리 — spot"
+  },
+  "enemy/dummy/creak": {
+   "files": [
+    "res://assets/audio/enemy/dummy/creak/0.ogg",
+    "res://assets/audio/enemy/dummy/creak/1.ogg",
+    "res://assets/audio/enemy/dummy/creak/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "enemy_act",
+   "desc": "허수아비 맞고 삐걱"
+  },
+  "enemy/husk/attack": {
+   "files": [
+    "res://assets/audio/enemy/husk/attack/0.ogg",
+    "res://assets/audio/enemy/husk/attack/1.ogg",
+    "res://assets/audio/enemy/husk/attack/2.ogg",
+    "res://assets/audio/enemy/husk/attack/3.ogg",
+    "res://assets/audio/enemy/husk/attack/4.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "enemy_act",
+   "desc": "husk 공격 휘두름"
+  },
+  "enemy/husk/vo_attack": {
+   "files": [
+    "res://assets/audio/enemy/husk/vo_attack/0.ogg",
+    "res://assets/audio/enemy/husk/vo_attack/1.ogg",
+    "res://assets/audio/enemy/husk/vo_attack/2.ogg",
+    "res://assets/audio/enemy/husk/vo_attack/3.ogg",
+    "res://assets/audio/enemy/husk/vo_attack/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -1,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "husk 목소리 — attack"
+  },
+  "enemy/husk/vo_death": {
+   "files": [
+    "res://assets/audio/enemy/husk/vo_death/0.ogg",
+    "res://assets/audio/enemy/husk/vo_death/1.ogg",
+    "res://assets/audio/enemy/husk/vo_death/2.ogg",
+    "res://assets/audio/enemy/husk/vo_death/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "husk 목소리 — death"
+  },
+  "enemy/husk/vo_hurt": {
+   "files": [
+    "res://assets/audio/enemy/husk/vo_hurt/0.ogg",
+    "res://assets/audio/enemy/husk/vo_hurt/1.ogg",
+    "res://assets/audio/enemy/husk/vo_hurt/2.ogg",
+    "res://assets/audio/enemy/husk/vo_hurt/3.ogg",
+    "res://assets/audio/enemy/husk/vo_hurt/4.ogg",
+    "res://assets/audio/enemy/husk/vo_hurt/5.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -3,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "husk 목소리 — hurt"
+  },
+  "enemy/husk/vo_idle": {
+   "files": [
+    "res://assets/audio/enemy/husk/vo_idle/0.ogg",
+    "res://assets/audio/enemy/husk/vo_idle/1.ogg",
+    "res://assets/audio/enemy/husk/vo_idle/2.ogg",
+    "res://assets/audio/enemy/husk/vo_idle/3.ogg",
+    "res://assets/audio/enemy/husk/vo_idle/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "husk 목소리 — idle"
+  },
+  "enemy/husk/vo_spot": {
+   "files": [
+    "res://assets/audio/enemy/husk/vo_spot/0.ogg",
+    "res://assets/audio/enemy/husk/vo_spot/1.ogg",
+    "res://assets/audio/enemy/husk/vo_spot/2.ogg",
+    "res://assets/audio/enemy/husk/vo_spot/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "husk 목소리 — spot"
+  },
+  "enemy/lunger/attack": {
+   "files": [
+    "res://assets/audio/enemy/lunger/attack/0.ogg",
+    "res://assets/audio/enemy/lunger/attack/1.ogg",
+    "res://assets/audio/enemy/lunger/attack/2.ogg",
+    "res://assets/audio/enemy/lunger/attack/3.ogg",
+    "res://assets/audio/enemy/lunger/attack/4.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "enemy_act",
+   "desc": "lunger 공격 휘두름"
+  },
+  "enemy/lunger/vo_attack": {
+   "files": [
+    "res://assets/audio/enemy/lunger/vo_attack/0.ogg",
+    "res://assets/audio/enemy/lunger/vo_attack/1.ogg",
+    "res://assets/audio/enemy/lunger/vo_attack/2.ogg",
+    "res://assets/audio/enemy/lunger/vo_attack/3.ogg",
+    "res://assets/audio/enemy/lunger/vo_attack/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -1,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "lunger 목소리 — attack"
+  },
+  "enemy/lunger/vo_death": {
+   "files": [
+    "res://assets/audio/enemy/lunger/vo_death/0.ogg",
+    "res://assets/audio/enemy/lunger/vo_death/1.ogg",
+    "res://assets/audio/enemy/lunger/vo_death/2.ogg",
+    "res://assets/audio/enemy/lunger/vo_death/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "lunger 목소리 — death"
+  },
+  "enemy/lunger/vo_hurt": {
+   "files": [
+    "res://assets/audio/enemy/lunger/vo_hurt/0.ogg",
+    "res://assets/audio/enemy/lunger/vo_hurt/1.ogg",
+    "res://assets/audio/enemy/lunger/vo_hurt/2.ogg",
+    "res://assets/audio/enemy/lunger/vo_hurt/3.ogg",
+    "res://assets/audio/enemy/lunger/vo_hurt/4.ogg",
+    "res://assets/audio/enemy/lunger/vo_hurt/5.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -3,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "lunger 목소리 — hurt"
+  },
+  "enemy/lunger/vo_idle": {
+   "files": [
+    "res://assets/audio/enemy/lunger/vo_idle/0.ogg",
+    "res://assets/audio/enemy/lunger/vo_idle/1.ogg",
+    "res://assets/audio/enemy/lunger/vo_idle/2.ogg",
+    "res://assets/audio/enemy/lunger/vo_idle/3.ogg",
+    "res://assets/audio/enemy/lunger/vo_idle/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "lunger 목소리 — idle"
+  },
+  "enemy/lunger/vo_spot": {
+   "files": [
+    "res://assets/audio/enemy/lunger/vo_spot/0.ogg",
+    "res://assets/audio/enemy/lunger/vo_spot/1.ogg",
+    "res://assets/audio/enemy/lunger/vo_spot/2.ogg",
+    "res://assets/audio/enemy/lunger/vo_spot/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "lunger 목소리 — spot"
+  },
+  "enemy/miner/attack": {
+   "files": [
+    "res://assets/audio/enemy/miner/attack/0.ogg",
+    "res://assets/audio/enemy/miner/attack/1.ogg",
+    "res://assets/audio/enemy/miner/attack/2.ogg",
+    "res://assets/audio/enemy/miner/attack/3.ogg",
+    "res://assets/audio/enemy/miner/attack/4.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "enemy_act",
+   "desc": "miner 공격 휘두름"
+  },
+  "enemy/miner/vo_attack": {
+   "files": [
+    "res://assets/audio/enemy/miner/vo_attack/0.ogg",
+    "res://assets/audio/enemy/miner/vo_attack/1.ogg",
+    "res://assets/audio/enemy/miner/vo_attack/2.ogg",
+    "res://assets/audio/enemy/miner/vo_attack/3.ogg",
+    "res://assets/audio/enemy/miner/vo_attack/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -1,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "miner 목소리 — attack"
+  },
+  "enemy/miner/vo_death": {
+   "files": [
+    "res://assets/audio/enemy/miner/vo_death/0.ogg",
+    "res://assets/audio/enemy/miner/vo_death/1.ogg",
+    "res://assets/audio/enemy/miner/vo_death/2.ogg",
+    "res://assets/audio/enemy/miner/vo_death/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "miner 목소리 — death"
+  },
+  "enemy/miner/vo_hurt": {
+   "files": [
+    "res://assets/audio/enemy/miner/vo_hurt/0.ogg",
+    "res://assets/audio/enemy/miner/vo_hurt/1.ogg",
+    "res://assets/audio/enemy/miner/vo_hurt/2.ogg",
+    "res://assets/audio/enemy/miner/vo_hurt/3.ogg",
+    "res://assets/audio/enemy/miner/vo_hurt/4.ogg",
+    "res://assets/audio/enemy/miner/vo_hurt/5.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -3,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "miner 목소리 — hurt"
+  },
+  "enemy/miner/vo_idle": {
+   "files": [
+    "res://assets/audio/enemy/miner/vo_idle/0.ogg",
+    "res://assets/audio/enemy/miner/vo_idle/1.ogg",
+    "res://assets/audio/enemy/miner/vo_idle/2.ogg",
+    "res://assets/audio/enemy/miner/vo_idle/3.ogg",
+    "res://assets/audio/enemy/miner/vo_idle/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "miner 목소리 — idle"
+  },
+  "enemy/miner/vo_spot": {
+   "files": [
+    "res://assets/audio/enemy/miner/vo_spot/0.ogg",
+    "res://assets/audio/enemy/miner/vo_spot/1.ogg",
+    "res://assets/audio/enemy/miner/vo_spot/2.ogg",
+    "res://assets/audio/enemy/miner/vo_spot/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "miner 목소리 — spot"
+  },
+  "enemy/raider/attack": {
+   "files": [
+    "res://assets/audio/enemy/raider/attack/0.ogg",
+    "res://assets/audio/enemy/raider/attack/1.ogg",
+    "res://assets/audio/enemy/raider/attack/2.ogg",
+    "res://assets/audio/enemy/raider/attack/3.ogg",
+    "res://assets/audio/enemy/raider/attack/4.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "enemy_act",
+   "desc": "raider 공격 휘두름"
+  },
+  "enemy/raider/vo_attack": {
+   "files": [
+    "res://assets/audio/enemy/raider/vo_attack/0.ogg",
+    "res://assets/audio/enemy/raider/vo_attack/1.ogg",
+    "res://assets/audio/enemy/raider/vo_attack/2.ogg",
+    "res://assets/audio/enemy/raider/vo_attack/3.ogg",
+    "res://assets/audio/enemy/raider/vo_attack/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -1,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "raider 목소리 — attack"
+  },
+  "enemy/raider/vo_death": {
+   "files": [
+    "res://assets/audio/enemy/raider/vo_death/0.ogg",
+    "res://assets/audio/enemy/raider/vo_death/1.ogg",
+    "res://assets/audio/enemy/raider/vo_death/2.ogg",
+    "res://assets/audio/enemy/raider/vo_death/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "raider 목소리 — death"
+  },
+  "enemy/raider/vo_hurt": {
+   "files": [
+    "res://assets/audio/enemy/raider/vo_hurt/0.ogg",
+    "res://assets/audio/enemy/raider/vo_hurt/1.ogg",
+    "res://assets/audio/enemy/raider/vo_hurt/2.ogg",
+    "res://assets/audio/enemy/raider/vo_hurt/3.ogg",
+    "res://assets/audio/enemy/raider/vo_hurt/4.ogg",
+    "res://assets/audio/enemy/raider/vo_hurt/5.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -3,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "raider 목소리 — hurt"
+  },
+  "enemy/raider/vo_idle": {
+   "files": [
+    "res://assets/audio/enemy/raider/vo_idle/0.ogg",
+    "res://assets/audio/enemy/raider/vo_idle/1.ogg",
+    "res://assets/audio/enemy/raider/vo_idle/2.ogg",
+    "res://assets/audio/enemy/raider/vo_idle/3.ogg",
+    "res://assets/audio/enemy/raider/vo_idle/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "raider 목소리 — idle"
+  },
+  "enemy/raider/vo_spot": {
+   "files": [
+    "res://assets/audio/enemy/raider/vo_spot/0.ogg",
+    "res://assets/audio/enemy/raider/vo_spot/1.ogg",
+    "res://assets/audio/enemy/raider/vo_spot/2.ogg",
+    "res://assets/audio/enemy/raider/vo_spot/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "raider 목소리 — spot"
+  },
+  "enemy/rift_beast/attack": {
+   "files": [
+    "res://assets/audio/enemy/rift_beast/attack/0.ogg",
+    "res://assets/audio/enemy/rift_beast/attack/1.ogg",
+    "res://assets/audio/enemy/rift_beast/attack/2.ogg",
+    "res://assets/audio/enemy/rift_beast/attack/3.ogg",
+    "res://assets/audio/enemy/rift_beast/attack/4.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "enemy_act",
+   "desc": "rift_beast 공격 휘두름"
+  },
+  "enemy/rift_beast/vo_attack": {
+   "files": [
+    "res://assets/audio/enemy/rift_beast/vo_attack/0.ogg",
+    "res://assets/audio/enemy/rift_beast/vo_attack/1.ogg",
+    "res://assets/audio/enemy/rift_beast/vo_attack/2.ogg",
+    "res://assets/audio/enemy/rift_beast/vo_attack/3.ogg",
+    "res://assets/audio/enemy/rift_beast/vo_attack/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -1,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "rift_beast 목소리 — attack"
+  },
+  "enemy/rift_beast/vo_death": {
+   "files": [
+    "res://assets/audio/enemy/rift_beast/vo_death/0.ogg",
+    "res://assets/audio/enemy/rift_beast/vo_death/1.ogg",
+    "res://assets/audio/enemy/rift_beast/vo_death/2.ogg",
+    "res://assets/audio/enemy/rift_beast/vo_death/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "rift_beast 목소리 — death"
+  },
+  "enemy/rift_beast/vo_hurt": {
+   "files": [
+    "res://assets/audio/enemy/rift_beast/vo_hurt/0.ogg",
+    "res://assets/audio/enemy/rift_beast/vo_hurt/1.ogg",
+    "res://assets/audio/enemy/rift_beast/vo_hurt/2.ogg",
+    "res://assets/audio/enemy/rift_beast/vo_hurt/3.ogg",
+    "res://assets/audio/enemy/rift_beast/vo_hurt/4.ogg",
+    "res://assets/audio/enemy/rift_beast/vo_hurt/5.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -3,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "rift_beast 목소리 — hurt"
+  },
+  "enemy/rift_beast/vo_idle": {
+   "files": [
+    "res://assets/audio/enemy/rift_beast/vo_idle/0.ogg",
+    "res://assets/audio/enemy/rift_beast/vo_idle/1.ogg",
+    "res://assets/audio/enemy/rift_beast/vo_idle/2.ogg",
+    "res://assets/audio/enemy/rift_beast/vo_idle/3.ogg",
+    "res://assets/audio/enemy/rift_beast/vo_idle/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "rift_beast 목소리 — idle"
+  },
+  "enemy/rift_beast/vo_spot": {
+   "files": [
+    "res://assets/audio/enemy/rift_beast/vo_spot/0.ogg",
+    "res://assets/audio/enemy/rift_beast/vo_spot/1.ogg",
+    "res://assets/audio/enemy/rift_beast/vo_spot/2.ogg",
+    "res://assets/audio/enemy/rift_beast/vo_spot/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "rift_beast 목소리 — spot"
+  },
+  "enemy/rift_brute/attack": {
+   "files": [
+    "res://assets/audio/enemy/rift_brute/attack/0.ogg",
+    "res://assets/audio/enemy/rift_brute/attack/1.ogg",
+    "res://assets/audio/enemy/rift_brute/attack/2.ogg",
+    "res://assets/audio/enemy/rift_brute/attack/3.ogg",
+    "res://assets/audio/enemy/rift_brute/attack/4.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "enemy_act",
+   "desc": "rift_brute 공격 휘두름"
+  },
+  "enemy/rift_brute/step": {
+   "files": [
+    "res://assets/audio/enemy/rift_brute/step/0.ogg",
+    "res://assets/audio/enemy/rift_brute/step/1.ogg",
+    "res://assets/audio/enemy/rift_brute/step/2.ogg",
+    "res://assets/audio/enemy/rift_brute/step/3.ogg",
+    "res://assets/audio/enemy/rift_brute/step/4.ogg",
+    "res://assets/audio/enemy/rift_brute/step/5.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 26,
+   "cat": "foot",
+   "desc": "rift_brute 무거운 발"
+  },
+  "enemy/rift_brute/vo_attack": {
+   "files": [
+    "res://assets/audio/enemy/rift_brute/vo_attack/0.ogg",
+    "res://assets/audio/enemy/rift_brute/vo_attack/1.ogg",
+    "res://assets/audio/enemy/rift_brute/vo_attack/2.ogg",
+    "res://assets/audio/enemy/rift_brute/vo_attack/3.ogg",
+    "res://assets/audio/enemy/rift_brute/vo_attack/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -1,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 34,
+   "cat": "enemy_vox",
+   "desc": "rift_brute 목소리 — attack"
+  },
+  "enemy/rift_brute/vo_death": {
+   "files": [
+    "res://assets/audio/enemy/rift_brute/vo_death/0.ogg",
+    "res://assets/audio/enemy/rift_brute/vo_death/1.ogg",
+    "res://assets/audio/enemy/rift_brute/vo_death/2.ogg",
+    "res://assets/audio/enemy/rift_brute/vo_death/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 34,
+   "cat": "enemy_vox",
+   "desc": "rift_brute 목소리 — death"
+  },
+  "enemy/rift_brute/vo_hurt": {
+   "files": [
+    "res://assets/audio/enemy/rift_brute/vo_hurt/0.ogg",
+    "res://assets/audio/enemy/rift_brute/vo_hurt/1.ogg",
+    "res://assets/audio/enemy/rift_brute/vo_hurt/2.ogg",
+    "res://assets/audio/enemy/rift_brute/vo_hurt/3.ogg",
+    "res://assets/audio/enemy/rift_brute/vo_hurt/4.ogg",
+    "res://assets/audio/enemy/rift_brute/vo_hurt/5.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -3,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 34,
+   "cat": "enemy_vox",
+   "desc": "rift_brute 목소리 — hurt"
+  },
+  "enemy/rift_brute/vo_idle": {
+   "files": [
+    "res://assets/audio/enemy/rift_brute/vo_idle/0.ogg",
+    "res://assets/audio/enemy/rift_brute/vo_idle/1.ogg",
+    "res://assets/audio/enemy/rift_brute/vo_idle/2.ogg",
+    "res://assets/audio/enemy/rift_brute/vo_idle/3.ogg",
+    "res://assets/audio/enemy/rift_brute/vo_idle/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 34,
+   "cat": "enemy_vox",
+   "desc": "rift_brute 목소리 — idle"
+  },
+  "enemy/rift_brute/vo_spot": {
+   "files": [
+    "res://assets/audio/enemy/rift_brute/vo_spot/0.ogg",
+    "res://assets/audio/enemy/rift_brute/vo_spot/1.ogg",
+    "res://assets/audio/enemy/rift_brute/vo_spot/2.ogg",
+    "res://assets/audio/enemy/rift_brute/vo_spot/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 34,
+   "cat": "enemy_vox",
+   "desc": "rift_brute 목소리 — spot"
+  },
+  "enemy/shardling/attack": {
+   "files": [
+    "res://assets/audio/enemy/shardling/attack/0.ogg",
+    "res://assets/audio/enemy/shardling/attack/1.ogg",
+    "res://assets/audio/enemy/shardling/attack/2.ogg",
+    "res://assets/audio/enemy/shardling/attack/3.ogg",
+    "res://assets/audio/enemy/shardling/attack/4.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "enemy_act",
+   "desc": "shardling 공격 휘두름"
+  },
+  "enemy/shardling/vo_attack": {
+   "files": [
+    "res://assets/audio/enemy/shardling/vo_attack/0.ogg",
+    "res://assets/audio/enemy/shardling/vo_attack/1.ogg",
+    "res://assets/audio/enemy/shardling/vo_attack/2.ogg",
+    "res://assets/audio/enemy/shardling/vo_attack/3.ogg",
+    "res://assets/audio/enemy/shardling/vo_attack/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -1,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "shardling 목소리 — attack"
+  },
+  "enemy/shardling/vo_death": {
+   "files": [
+    "res://assets/audio/enemy/shardling/vo_death/0.ogg",
+    "res://assets/audio/enemy/shardling/vo_death/1.ogg",
+    "res://assets/audio/enemy/shardling/vo_death/2.ogg",
+    "res://assets/audio/enemy/shardling/vo_death/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "shardling 목소리 — death"
+  },
+  "enemy/shardling/vo_hurt": {
+   "files": [
+    "res://assets/audio/enemy/shardling/vo_hurt/0.ogg",
+    "res://assets/audio/enemy/shardling/vo_hurt/1.ogg",
+    "res://assets/audio/enemy/shardling/vo_hurt/2.ogg",
+    "res://assets/audio/enemy/shardling/vo_hurt/3.ogg",
+    "res://assets/audio/enemy/shardling/vo_hurt/4.ogg",
+    "res://assets/audio/enemy/shardling/vo_hurt/5.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -3,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "shardling 목소리 — hurt"
+  },
+  "enemy/shardling/vo_idle": {
+   "files": [
+    "res://assets/audio/enemy/shardling/vo_idle/0.ogg",
+    "res://assets/audio/enemy/shardling/vo_idle/1.ogg",
+    "res://assets/audio/enemy/shardling/vo_idle/2.ogg",
+    "res://assets/audio/enemy/shardling/vo_idle/3.ogg",
+    "res://assets/audio/enemy/shardling/vo_idle/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "shardling 목소리 — idle"
+  },
+  "enemy/shardling/vo_spot": {
+   "files": [
+    "res://assets/audio/enemy/shardling/vo_spot/0.ogg",
+    "res://assets/audio/enemy/shardling/vo_spot/1.ogg",
+    "res://assets/audio/enemy/shardling/vo_spot/2.ogg",
+    "res://assets/audio/enemy/shardling/vo_spot/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "shardling 목소리 — spot"
+  },
+  "enemy/slaver/attack": {
+   "files": [
+    "res://assets/audio/enemy/slaver/attack/0.ogg",
+    "res://assets/audio/enemy/slaver/attack/1.ogg",
+    "res://assets/audio/enemy/slaver/attack/2.ogg",
+    "res://assets/audio/enemy/slaver/attack/3.ogg",
+    "res://assets/audio/enemy/slaver/attack/4.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "enemy_act",
+   "desc": "slaver 공격 휘두름"
+  },
+  "enemy/slaver/step": {
+   "files": [
+    "res://assets/audio/enemy/slaver/step/0.ogg",
+    "res://assets/audio/enemy/slaver/step/1.ogg",
+    "res://assets/audio/enemy/slaver/step/2.ogg",
+    "res://assets/audio/enemy/slaver/step/3.ogg",
+    "res://assets/audio/enemy/slaver/step/4.ogg",
+    "res://assets/audio/enemy/slaver/step/5.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 26,
+   "cat": "foot",
+   "desc": "slaver 무거운 발"
+  },
+  "enemy/slaver/vo_attack": {
+   "files": [
+    "res://assets/audio/enemy/slaver/vo_attack/0.ogg",
+    "res://assets/audio/enemy/slaver/vo_attack/1.ogg",
+    "res://assets/audio/enemy/slaver/vo_attack/2.ogg",
+    "res://assets/audio/enemy/slaver/vo_attack/3.ogg",
+    "res://assets/audio/enemy/slaver/vo_attack/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -1,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 34,
+   "cat": "enemy_vox",
+   "desc": "slaver 목소리 — attack"
+  },
+  "enemy/slaver/vo_death": {
+   "files": [
+    "res://assets/audio/enemy/slaver/vo_death/0.ogg",
+    "res://assets/audio/enemy/slaver/vo_death/1.ogg",
+    "res://assets/audio/enemy/slaver/vo_death/2.ogg",
+    "res://assets/audio/enemy/slaver/vo_death/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 34,
+   "cat": "enemy_vox",
+   "desc": "slaver 목소리 — death"
+  },
+  "enemy/slaver/vo_hurt": {
+   "files": [
+    "res://assets/audio/enemy/slaver/vo_hurt/0.ogg",
+    "res://assets/audio/enemy/slaver/vo_hurt/1.ogg",
+    "res://assets/audio/enemy/slaver/vo_hurt/2.ogg",
+    "res://assets/audio/enemy/slaver/vo_hurt/3.ogg",
+    "res://assets/audio/enemy/slaver/vo_hurt/4.ogg",
+    "res://assets/audio/enemy/slaver/vo_hurt/5.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -3,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 34,
+   "cat": "enemy_vox",
+   "desc": "slaver 목소리 — hurt"
+  },
+  "enemy/slaver/vo_idle": {
+   "files": [
+    "res://assets/audio/enemy/slaver/vo_idle/0.ogg",
+    "res://assets/audio/enemy/slaver/vo_idle/1.ogg",
+    "res://assets/audio/enemy/slaver/vo_idle/2.ogg",
+    "res://assets/audio/enemy/slaver/vo_idle/3.ogg",
+    "res://assets/audio/enemy/slaver/vo_idle/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 34,
+   "cat": "enemy_vox",
+   "desc": "slaver 목소리 — idle"
+  },
+  "enemy/slaver/vo_spot": {
+   "files": [
+    "res://assets/audio/enemy/slaver/vo_spot/0.ogg",
+    "res://assets/audio/enemy/slaver/vo_spot/1.ogg",
+    "res://assets/audio/enemy/slaver/vo_spot/2.ogg",
+    "res://assets/audio/enemy/slaver/vo_spot/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 34,
+   "cat": "enemy_vox",
+   "desc": "slaver 목소리 — spot"
+  },
+  "enemy/step_light": {
+   "files": [
+    "res://assets/audio/enemy/step_light/0.ogg",
+    "res://assets/audio/enemy/step_light/1.ogg",
+    "res://assets/audio/enemy/step_light/2.ogg",
+    "res://assets/audio/enemy/step_light/3.ogg",
+    "res://assets/audio/enemy/step_light/4.ogg",
+    "res://assets/audio/enemy/step_light/5.ogg",
+    "res://assets/audio/enemy/step_light/6.ogg",
+    "res://assets/audio/enemy/step_light/7.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -4,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 16,
+   "cat": "foot",
+   "desc": "사람만 한 적의 발(맨발·넝마 신)"
+  },
+  "enemy/step_paw": {
+   "files": [
+    "res://assets/audio/enemy/step_paw/0.ogg",
+    "res://assets/audio/enemy/step_paw/1.ogg",
+    "res://assets/audio/enemy/step_paw/2.ogg",
+    "res://assets/audio/enemy/step_paw/3.ogg",
+    "res://assets/audio/enemy/step_paw/4.ogg",
+    "res://assets/audio/enemy/step_paw/5.ogg",
+    "res://assets/audio/enemy/step_paw/6.ogg",
+    "res://assets/audio/enemy/step_paw/7.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 16,
+   "cat": "foot",
+   "desc": "밤짐승 발톱 디딤"
+  },
+  "enemy/thrall/attack": {
+   "files": [
+    "res://assets/audio/enemy/thrall/attack/0.ogg",
+    "res://assets/audio/enemy/thrall/attack/1.ogg",
+    "res://assets/audio/enemy/thrall/attack/2.ogg",
+    "res://assets/audio/enemy/thrall/attack/3.ogg",
+    "res://assets/audio/enemy/thrall/attack/4.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "enemy_act",
+   "desc": "thrall 공격 휘두름"
+  },
+  "enemy/thrall/vo_attack": {
+   "files": [
+    "res://assets/audio/enemy/thrall/vo_attack/0.ogg",
+    "res://assets/audio/enemy/thrall/vo_attack/1.ogg",
+    "res://assets/audio/enemy/thrall/vo_attack/2.ogg",
+    "res://assets/audio/enemy/thrall/vo_attack/3.ogg",
+    "res://assets/audio/enemy/thrall/vo_attack/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -1,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "thrall 목소리 — attack"
+  },
+  "enemy/thrall/vo_death": {
+   "files": [
+    "res://assets/audio/enemy/thrall/vo_death/0.ogg",
+    "res://assets/audio/enemy/thrall/vo_death/1.ogg",
+    "res://assets/audio/enemy/thrall/vo_death/2.ogg",
+    "res://assets/audio/enemy/thrall/vo_death/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "thrall 목소리 — death"
+  },
+  "enemy/thrall/vo_hurt": {
+   "files": [
+    "res://assets/audio/enemy/thrall/vo_hurt/0.ogg",
+    "res://assets/audio/enemy/thrall/vo_hurt/1.ogg",
+    "res://assets/audio/enemy/thrall/vo_hurt/2.ogg",
+    "res://assets/audio/enemy/thrall/vo_hurt/3.ogg",
+    "res://assets/audio/enemy/thrall/vo_hurt/4.ogg",
+    "res://assets/audio/enemy/thrall/vo_hurt/5.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -3,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "thrall 목소리 — hurt"
+  },
+  "enemy/thrall/vo_idle": {
+   "files": [
+    "res://assets/audio/enemy/thrall/vo_idle/0.ogg",
+    "res://assets/audio/enemy/thrall/vo_idle/1.ogg",
+    "res://assets/audio/enemy/thrall/vo_idle/2.ogg",
+    "res://assets/audio/enemy/thrall/vo_idle/3.ogg",
+    "res://assets/audio/enemy/thrall/vo_idle/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "thrall 목소리 — idle"
+  },
+  "enemy/thrall/vo_spot": {
+   "files": [
+    "res://assets/audio/enemy/thrall/vo_spot/0.ogg",
+    "res://assets/audio/enemy/thrall/vo_spot/1.ogg",
+    "res://assets/audio/enemy/thrall/vo_spot/2.ogg",
+    "res://assets/audio/enemy/thrall/vo_spot/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "thrall 목소리 — spot"
+  },
+  "enemy/warden/attack": {
+   "files": [
+    "res://assets/audio/enemy/warden/attack/0.ogg",
+    "res://assets/audio/enemy/warden/attack/1.ogg",
+    "res://assets/audio/enemy/warden/attack/2.ogg",
+    "res://assets/audio/enemy/warden/attack/3.ogg",
+    "res://assets/audio/enemy/warden/attack/4.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "enemy_act",
+   "desc": "warden 공격 휘두름"
+  },
+  "enemy/warden/step": {
+   "files": [
+    "res://assets/audio/enemy/warden/step/0.ogg",
+    "res://assets/audio/enemy/warden/step/1.ogg",
+    "res://assets/audio/enemy/warden/step/2.ogg",
+    "res://assets/audio/enemy/warden/step/3.ogg",
+    "res://assets/audio/enemy/warden/step/4.ogg",
+    "res://assets/audio/enemy/warden/step/5.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 26,
+   "cat": "foot",
+   "desc": "warden 무거운 발"
+  },
+  "enemy/warden/vo_attack": {
+   "files": [
+    "res://assets/audio/enemy/warden/vo_attack/0.ogg",
+    "res://assets/audio/enemy/warden/vo_attack/1.ogg",
+    "res://assets/audio/enemy/warden/vo_attack/2.ogg",
+    "res://assets/audio/enemy/warden/vo_attack/3.ogg",
+    "res://assets/audio/enemy/warden/vo_attack/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -1,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 34,
+   "cat": "enemy_vox",
+   "desc": "warden 목소리 — attack"
+  },
+  "enemy/warden/vo_death": {
+   "files": [
+    "res://assets/audio/enemy/warden/vo_death/0.ogg",
+    "res://assets/audio/enemy/warden/vo_death/1.ogg",
+    "res://assets/audio/enemy/warden/vo_death/2.ogg",
+    "res://assets/audio/enemy/warden/vo_death/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 34,
+   "cat": "enemy_vox",
+   "desc": "warden 목소리 — death"
+  },
+  "enemy/warden/vo_hurt": {
+   "files": [
+    "res://assets/audio/enemy/warden/vo_hurt/0.ogg",
+    "res://assets/audio/enemy/warden/vo_hurt/1.ogg",
+    "res://assets/audio/enemy/warden/vo_hurt/2.ogg",
+    "res://assets/audio/enemy/warden/vo_hurt/3.ogg",
+    "res://assets/audio/enemy/warden/vo_hurt/4.ogg",
+    "res://assets/audio/enemy/warden/vo_hurt/5.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -3,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 34,
+   "cat": "enemy_vox",
+   "desc": "warden 목소리 — hurt"
+  },
+  "enemy/warden/vo_idle": {
+   "files": [
+    "res://assets/audio/enemy/warden/vo_idle/0.ogg",
+    "res://assets/audio/enemy/warden/vo_idle/1.ogg",
+    "res://assets/audio/enemy/warden/vo_idle/2.ogg",
+    "res://assets/audio/enemy/warden/vo_idle/3.ogg",
+    "res://assets/audio/enemy/warden/vo_idle/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 34,
+   "cat": "enemy_vox",
+   "desc": "warden 목소리 — idle"
+  },
+  "enemy/warden/vo_spot": {
+   "files": [
+    "res://assets/audio/enemy/warden/vo_spot/0.ogg",
+    "res://assets/audio/enemy/warden/vo_spot/1.ogg",
+    "res://assets/audio/enemy/warden/vo_spot/2.ogg",
+    "res://assets/audio/enemy/warden/vo_spot/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 34,
+   "cat": "enemy_vox",
+   "desc": "warden 목소리 — spot"
+  },
+  "hero/berserker/dash": {
+   "files": [
+    "res://assets/audio/hero/berserker/dash/0.ogg",
+    "res://assets/audio/hero/berserker/dash/1.ogg",
+    "res://assets/audio/hero/berserker/dash/2.ogg",
+    "res://assets/audio/hero/berserker/dash/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "weapon",
+   "desc": "파수꾼 돌진 피하기: 무거운 발 디딤 + 망토 펄럭 + 대검 끌리는 바람"
+  },
+  "hero/berserker/ember_burn": {
+   "files": [
+    "res://assets/audio/hero/berserker/ember_burn/0.ogg",
+    "res://assets/audio/hero/berserker/ember_burn/1.ogg",
+    "res://assets/audio/hero/berserker/ember_burn/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill",
+   "desc": "불씨를 모두 태움(W·R·F): 몸에서 불길이 확 일어 칼로 빨려듦"
+  },
+  "hero/berserker/ember_fade": {
+   "files": [
+    "res://assets/audio/hero/berserker/ember_fade/0.ogg",
+    "res://assets/audio/hero/berserker/ember_fade/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -10,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "rune",
+   "desc": "불씨가 식어 하나 꺼짐"
+  },
+  "hero/berserker/ember_full": {
+   "files": [
+    "res://assets/audio/hero/berserker/ember_full/0.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -4,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "rune",
+   "desc": "불씨 가득(5): 낮게 타오르는 화음"
+  },
+  "hero/berserker/ember_gain": {
+   "files": [
+    "res://assets/audio/hero/berserker/ember_gain/0.ogg",
+    "res://assets/audio/hero/berserker/ember_gain/1.ogg",
+    "res://assets/audio/hero/berserker/ember_gain/2.ogg",
+    "res://assets/audio/hero/berserker/ember_gain/3.ogg",
+    "res://assets/audio/hero/berserker/ember_gain/4.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "rune",
+   "desc": "불씨 하나 참(맞힐 때마다): 숯이 톡 붙음, 칸마다 음이 오름"
+  },
+  "hero/berserker/slam3": {
+   "files": [
+    "res://assets/audio/hero/berserker/slam3/0.ogg",
+    "res://assets/audio/hero/berserker/slam3/1.ogg",
+    "res://assets/audio/hero/berserker/slam3/2.ogg",
+    "res://assets/audio/hero/berserker/slam3/3.ogg",
+    "res://assets/audio/hero/berserker/slam3/4.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 1,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "3타 칼끝이 땅에 박힘: 쿵 + 흙 튐 + 불씨"
+  },
+  "hero/berserker/swing1": {
+   "files": [
+    "res://assets/audio/hero/berserker/swing1/0.ogg",
+    "res://assets/audio/hero/berserker/swing1/1.ogg",
+    "res://assets/audio/hero/berserker/swing1/2.ogg",
+    "res://assets/audio/hero/berserker/swing1/3.ogg",
+    "res://assets/audio/hero/berserker/swing1/4.ogg",
+    "res://assets/audio/hero/berserker/swing1/5.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "weapon",
+   "desc": "파수꾼 평타 1타: 한 손 대각 베기 바람"
+  },
+  "hero/berserker/swing2": {
+   "files": [
+    "res://assets/audio/hero/berserker/swing2/0.ogg",
+    "res://assets/audio/hero/berserker/swing2/1.ogg",
+    "res://assets/audio/hero/berserker/swing2/2.ogg",
+    "res://assets/audio/hero/berserker/swing2/3.ogg",
+    "res://assets/audio/hero/berserker/swing2/4.ogg",
+    "res://assets/audio/hero/berserker/swing2/5.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "weapon",
+   "desc": "파수꾼 평타 2타: 되베기(조금 더 무거움)"
+  },
+  "hero/berserker/swing3": {
+   "files": [
+    "res://assets/audio/hero/berserker/swing3/0.ogg",
+    "res://assets/audio/hero/berserker/swing3/1.ogg",
+    "res://assets/audio/hero/berserker/swing3/2.ogg",
+    "res://assets/audio/hero/berserker/swing3/3.ogg",
+    "res://assets/audio/hero/berserker/swing3/4.ogg",
+    "res://assets/audio/hero/berserker/swing3/5.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "weapon",
+   "desc": "파수꾼 평타 3타: 제자리 두 손 내려찍기(감는 바람 + 쿵)"
+  },
+  "hero/berserker/vo_attack": {
+   "files": [
+    "res://assets/audio/hero/berserker/vo_attack/0.ogg",
+    "res://assets/audio/hero/berserker/vo_attack/1.ogg",
+    "res://assets/audio/hero/berserker/vo_attack/2.ogg",
+    "res://assets/audio/hero/berserker/vo_attack/3.ogg",
+    "res://assets/audio/hero/berserker/vo_attack/4.ogg",
+    "res://assets/audio/hero/berserker/vo_attack/5.ogg",
+    "res://assets/audio/hero/berserker/vo_attack/6.ogg",
+    "res://assets/audio/hero/berserker/vo_attack/7.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -4,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "berserker 평타·짧은 힘 줌(헙·핫)"
+  },
+  "hero/berserker/vo_breath_tired": {
+   "files": [
+    "res://assets/audio/hero/berserker/vo_breath_tired/0.ogg",
+    "res://assets/audio/hero/berserker/vo_breath_tired/1.ogg",
+    "res://assets/audio/hero/berserker/vo_breath_tired/2.ogg",
+    "res://assets/audio/hero/berserker/vo_breath_tired/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -10,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "berserker 생명 적을 때 거친 숨"
+  },
+  "hero/berserker/vo_dash": {
+   "files": [
+    "res://assets/audio/hero/berserker/vo_dash/0.ogg",
+    "res://assets/audio/hero/berserker/vo_dash/1.ogg",
+    "res://assets/audio/hero/berserker/vo_dash/2.ogg",
+    "res://assets/audio/hero/berserker/vo_dash/3.ogg",
+    "res://assets/audio/hero/berserker/vo_dash/4.ogg",
+    "res://assets/audio/hero/berserker/vo_dash/5.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -8,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "berserker 피하기 숨(훅)"
+  },
+  "hero/berserker/vo_down": {
+   "files": [
+    "res://assets/audio/hero/berserker/vo_down/0.ogg",
+    "res://assets/audio/hero/berserker/vo_down/1.ogg",
+    "res://assets/audio/hero/berserker/vo_down/2.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "berserker 쓰러짐"
+  },
+  "hero/berserker/vo_drink": {
+   "files": [
+    "res://assets/audio/hero/berserker/vo_drink/0.ogg",
+    "res://assets/audio/hero/berserker/vo_drink/1.ogg",
+    "res://assets/audio/hero/berserker/vo_drink/2.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -8,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "berserker 물약 마신 뒤 숨 돌림(하아)"
+  },
+  "hero/berserker/vo_heavy": {
+   "files": [
+    "res://assets/audio/hero/berserker/vo_heavy/0.ogg",
+    "res://assets/audio/hero/berserker/vo_heavy/1.ogg",
+    "res://assets/audio/hero/berserker/vo_heavy/2.ogg",
+    "res://assets/audio/hero/berserker/vo_heavy/3.ogg",
+    "res://assets/audio/hero/berserker/vo_heavy/4.ogg",
+    "res://assets/audio/hero/berserker/vo_heavy/5.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -2,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "berserker 큰 기술 힘 줌(흐읍 — 하!)"
+  },
+  "hero/berserker/vo_hurt": {
+   "files": [
+    "res://assets/audio/hero/berserker/vo_hurt/0.ogg",
+    "res://assets/audio/hero/berserker/vo_hurt/1.ogg",
+    "res://assets/audio/hero/berserker/vo_hurt/2.ogg",
+    "res://assets/audio/hero/berserker/vo_hurt/3.ogg",
+    "res://assets/audio/hero/berserker/vo_hurt/4.ogg",
+    "res://assets/audio/hero/berserker/vo_hurt/5.ogg",
+    "res://assets/audio/hero/berserker/vo_hurt/6.ogg",
+    "res://assets/audio/hero/berserker/vo_hurt/7.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -3,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "berserker 맞음(윽·크)"
+  },
+  "hero/berserker/vo_hurt_big": {
+   "files": [
+    "res://assets/audio/hero/berserker/vo_hurt_big/0.ogg",
+    "res://assets/audio/hero/berserker/vo_hurt_big/1.ogg",
+    "res://assets/audio/hero/berserker/vo_hurt_big/2.ogg",
+    "res://assets/audio/hero/berserker/vo_hurt_big/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -1,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "berserker 크게 맞음(생명 많이 깎임)"
+  },
+  "hero/berserker/vo_revive": {
+   "files": [
+    "res://assets/audio/hero/berserker/vo_revive/0.ogg",
+    "res://assets/audio/hero/berserker/vo_revive/1.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -4,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "berserker 다시 일어남(깊은 들숨)"
+  },
+  "hero/berserker/vo_shout": {
+   "files": [
+    "res://assets/audio/hero/berserker/vo_shout/0.ogg",
+    "res://assets/audio/hero/berserker/vo_shout/1.ogg",
+    "res://assets/audio/hero/berserker/vo_shout/2.ogg",
+    "res://assets/audio/hero/berserker/vo_shout/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "berserker 궁극기 외침(짧게 끊은 함성)"
+  },
+  "hero/cloth": {
+   "files": [
+    "res://assets/audio/hero/cloth/0.ogg",
+    "res://assets/audio/hero/cloth/1.ogg",
+    "res://assets/audio/hero/cloth/2.ogg",
+    "res://assets/audio/hero/cloth/3.ogg",
+    "res://assets/audio/hero/cloth/4.ogg",
+    "res://assets/audio/hero/cloth/5.ogg",
+    "res://assets/audio/hero/cloth/6.ogg",
+    "res://assets/audio/hero/cloth/7.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 12,
+   "cat": "cloth",
+   "desc": "겹친 두건 망토·가죽 옷 스침(몸을 돌리거나 멈출 때)"
+  },
+  "hero/dash_ready": {
+   "files": [
+    "res://assets/audio/hero/dash_ready/0.ogg"
+   ],
+   "bus": "UI",
+   "vol": -12,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "ui",
+   "desc": "피하기 다시 쓸 수 있음(아주 작은 딸깍)"
+  },
+  "hero/down": {
+   "files": [
+    "res://assets/audio/hero/down/0.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "쓰러짐: 무릎 꿇고 칼이 땅에 떨어짐 + 빛이 꺼짐"
+  },
+  "hero/flask_charge": {
+   "files": [
+    "res://assets/audio/hero/flask_charge/0.ogg",
+    "res://assets/audio/hero/flask_charge/1.ogg"
+   ],
+   "bus": "UI",
+   "vol": -10,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "ui",
+   "desc": "처치로 물약 한 칸 다시 참(병 속 불씨가 톡)"
+  },
+  "hero/flask_drink": {
+   "files": [
+    "res://assets/audio/hero/flask_drink/0.ogg",
+    "res://assets/audio/hero/flask_drink/1.ogg",
+    "res://assets/audio/hero/flask_drink/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "interact",
+   "desc": "잿불 물약: 마개 뽑음 → 꿀꺽 두 번 → 몸에 따뜻한 빛 번짐"
+  },
+  "hero/flask_empty": {
+   "files": [
+    "res://assets/audio/hero/flask_empty/0.ogg"
+   ],
+   "bus": "UI",
+   "vol": -4,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "ui",
+   "desc": "물약 없음: 빈 병 흔듦"
+  },
+  "hero/gear_rattle": {
+   "files": [
+    "res://assets/audio/hero/gear_rattle/0.ogg",
+    "res://assets/audio/hero/gear_rattle/1.ogg",
+    "res://assets/audio/hero/gear_rattle/2.ogg",
+    "res://assets/audio/hero/gear_rattle/3.ogg",
+    "res://assets/audio/hero/gear_rattle/4.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 12,
+   "cat": "cloth",
+   "desc": "등불 멜빵·버클·칼집이 흔들리는 소리(뛰기 시작·멈춤)"
+  },
+  "hero/heartbeat": {
+   "files": [
+    "res://assets/audio/hero/heartbeat/0.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": false,
+   "loop": true,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "생명 30% 아래: 낮은 심장 박동(반복)"
+  },
+  "hero/hunter/dash": {
+   "files": [
+    "res://assets/audio/hero/hunter/dash/0.ogg",
+    "res://assets/audio/hero/hunter/dash/1.ogg",
+    "res://assets/audio/hero/hunter/dash/2.ogg",
+    "res://assets/audio/hero/hunter/dash/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "weapon",
+   "desc": "길잡이 파고드는 돌진: 가벼운 발 두 번 + 바람 가르는 소리"
+  },
+  "hero/hunter/shot": {
+   "files": [
+    "res://assets/audio/hero/hunter/shot/0.ogg",
+    "res://assets/audio/hero/hunter/shot/1.ogg",
+    "res://assets/audio/hero/hunter/shot/2.ogg",
+    "res://assets/audio/hero/hunter/shot/3.ogg",
+    "res://assets/audio/hero/hunter/shot/4.ogg",
+    "res://assets/audio/hero/hunter/shot/5.ogg",
+    "res://assets/audio/hero/hunter/shot/6.ogg",
+    "res://assets/audio/hero/hunter/shot/7.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "weapon",
+   "desc": "길잡이 평타 화살: 당김 → 놓음"
+  },
+  "hero/hunter/shot_pierce": {
+   "files": [
+    "res://assets/audio/hero/hunter/shot_pierce/0.ogg",
+    "res://assets/audio/hero/hunter/shot_pierce/1.ogg",
+    "res://assets/audio/hero/hunter/shot_pierce/2.ogg",
+    "res://assets/audio/hero/hunter/shot_pierce/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "weapon",
+   "desc": "길잡이 3타 꿰는 화살: 끝까지 당겨 세게 놓음"
+  },
+  "hero/hunter/vo_attack": {
+   "files": [
+    "res://assets/audio/hero/hunter/vo_attack/0.ogg",
+    "res://assets/audio/hero/hunter/vo_attack/1.ogg",
+    "res://assets/audio/hero/hunter/vo_attack/2.ogg",
+    "res://assets/audio/hero/hunter/vo_attack/3.ogg",
+    "res://assets/audio/hero/hunter/vo_attack/4.ogg",
+    "res://assets/audio/hero/hunter/vo_attack/5.ogg",
+    "res://assets/audio/hero/hunter/vo_attack/6.ogg",
+    "res://assets/audio/hero/hunter/vo_attack/7.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -4,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "hunter 평타·짧은 힘 줌(헙·핫)"
+  },
+  "hero/hunter/vo_breath_tired": {
+   "files": [
+    "res://assets/audio/hero/hunter/vo_breath_tired/0.ogg",
+    "res://assets/audio/hero/hunter/vo_breath_tired/1.ogg",
+    "res://assets/audio/hero/hunter/vo_breath_tired/2.ogg",
+    "res://assets/audio/hero/hunter/vo_breath_tired/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -10,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "hunter 생명 적을 때 거친 숨"
+  },
+  "hero/hunter/vo_dash": {
+   "files": [
+    "res://assets/audio/hero/hunter/vo_dash/0.ogg",
+    "res://assets/audio/hero/hunter/vo_dash/1.ogg",
+    "res://assets/audio/hero/hunter/vo_dash/2.ogg",
+    "res://assets/audio/hero/hunter/vo_dash/3.ogg",
+    "res://assets/audio/hero/hunter/vo_dash/4.ogg",
+    "res://assets/audio/hero/hunter/vo_dash/5.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -8,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "hunter 피하기 숨(훅)"
+  },
+  "hero/hunter/vo_down": {
+   "files": [
+    "res://assets/audio/hero/hunter/vo_down/0.ogg",
+    "res://assets/audio/hero/hunter/vo_down/1.ogg",
+    "res://assets/audio/hero/hunter/vo_down/2.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "hunter 쓰러짐"
+  },
+  "hero/hunter/vo_drink": {
+   "files": [
+    "res://assets/audio/hero/hunter/vo_drink/0.ogg",
+    "res://assets/audio/hero/hunter/vo_drink/1.ogg",
+    "res://assets/audio/hero/hunter/vo_drink/2.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -8,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "hunter 물약 마신 뒤 숨 돌림(하아)"
+  },
+  "hero/hunter/vo_heavy": {
+   "files": [
+    "res://assets/audio/hero/hunter/vo_heavy/0.ogg",
+    "res://assets/audio/hero/hunter/vo_heavy/1.ogg",
+    "res://assets/audio/hero/hunter/vo_heavy/2.ogg",
+    "res://assets/audio/hero/hunter/vo_heavy/3.ogg",
+    "res://assets/audio/hero/hunter/vo_heavy/4.ogg",
+    "res://assets/audio/hero/hunter/vo_heavy/5.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -2,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "hunter 큰 기술 힘 줌(흐읍 — 하!)"
+  },
+  "hero/hunter/vo_hurt": {
+   "files": [
+    "res://assets/audio/hero/hunter/vo_hurt/0.ogg",
+    "res://assets/audio/hero/hunter/vo_hurt/1.ogg",
+    "res://assets/audio/hero/hunter/vo_hurt/2.ogg",
+    "res://assets/audio/hero/hunter/vo_hurt/3.ogg",
+    "res://assets/audio/hero/hunter/vo_hurt/4.ogg",
+    "res://assets/audio/hero/hunter/vo_hurt/5.ogg",
+    "res://assets/audio/hero/hunter/vo_hurt/6.ogg",
+    "res://assets/audio/hero/hunter/vo_hurt/7.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -3,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "hunter 맞음(윽·크)"
+  },
+  "hero/hunter/vo_hurt_big": {
+   "files": [
+    "res://assets/audio/hero/hunter/vo_hurt_big/0.ogg",
+    "res://assets/audio/hero/hunter/vo_hurt_big/1.ogg",
+    "res://assets/audio/hero/hunter/vo_hurt_big/2.ogg",
+    "res://assets/audio/hero/hunter/vo_hurt_big/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -1,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "hunter 크게 맞음(생명 많이 깎임)"
+  },
+  "hero/hunter/vo_revive": {
+   "files": [
+    "res://assets/audio/hero/hunter/vo_revive/0.ogg",
+    "res://assets/audio/hero/hunter/vo_revive/1.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -4,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "hunter 다시 일어남(깊은 들숨)"
+  },
+  "hero/hunter/vo_shout": {
+   "files": [
+    "res://assets/audio/hero/hunter/vo_shout/0.ogg",
+    "res://assets/audio/hero/hunter/vo_shout/1.ogg",
+    "res://assets/audio/hero/hunter/vo_shout/2.ogg",
+    "res://assets/audio/hero/hunter/vo_shout/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "hunter 궁극기 외침(짧게 끊은 함성)"
+  },
+  "hero/hurt_body": {
+   "files": [
+    "res://assets/audio/hero/hurt_body/0.ogg",
+    "res://assets/audio/hero/hurt_body/1.ogg",
+    "res://assets/audio/hero/hurt_body/2.ogg",
+    "res://assets/audio/hero/hurt_body/3.ogg",
+    "res://assets/audio/hero/hurt_body/4.ogg",
+    "res://assets/audio/hero/hurt_body/5.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "주인공이 맞음: 가죽 옷 위로 둔탁한 타격(목소리와 따로)"
+  },
+  "hero/land_ancient": {
+   "files": [
+    "res://assets/audio/hero/land_ancient/0.ogg",
+    "res://assets/audio/hero/land_ancient/1.ogg",
+    "res://assets/audio/hero/land_ancient/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 3,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "foot",
+   "desc": "도약·구르기 끝 착지 — ancient"
+  },
+  "hero/land_ash": {
+   "files": [
+    "res://assets/audio/hero/land_ash/0.ogg",
+    "res://assets/audio/hero/land_ash/1.ogg",
+    "res://assets/audio/hero/land_ash/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 3,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "foot",
+   "desc": "도약·구르기 끝 착지 — ash"
+  },
+  "hero/land_crystal": {
+   "files": [
+    "res://assets/audio/hero/land_crystal/0.ogg",
+    "res://assets/audio/hero/land_crystal/1.ogg",
+    "res://assets/audio/hero/land_crystal/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 3,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "foot",
+   "desc": "도약·구르기 끝 착지 — crystal"
+  },
+  "hero/land_gravel": {
+   "files": [
+    "res://assets/audio/hero/land_gravel/0.ogg",
+    "res://assets/audio/hero/land_gravel/1.ogg",
+    "res://assets/audio/hero/land_gravel/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 3,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "foot",
+   "desc": "도약·구르기 끝 착지 — gravel"
+  },
+  "hero/land_stone": {
+   "files": [
+    "res://assets/audio/hero/land_stone/0.ogg",
+    "res://assets/audio/hero/land_stone/1.ogg",
+    "res://assets/audio/hero/land_stone/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 3,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "foot",
+   "desc": "도약·구르기 끝 착지 — stone"
+  },
+  "hero/land_wood": {
+   "files": [
+    "res://assets/audio/hero/land_wood/0.ogg",
+    "res://assets/audio/hero/land_wood/1.ogg",
+    "res://assets/audio/hero/land_wood/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 3,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "foot",
+   "desc": "도약·구르기 끝 착지 — wood"
+  },
+  "hero/mage/blink": {
+   "files": [
+    "res://assets/audio/hero/mage/blink/0.ogg",
+    "res://assets/audio/hero/mage/blink/1.ogg",
+    "res://assets/audio/hero/mage/blink/2.ogg",
+    "res://assets/audio/hero/mage/blink/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill",
+   "desc": "점등사 점멸: 등불이 꺼졌다 켜지듯 빛이 빨려들었다가 터짐(유리 숨)"
+  },
+  "hero/mage/bolt_cast": {
+   "files": [
+    "res://assets/audio/hero/mage/bolt_cast/0.ogg",
+    "res://assets/audio/hero/mage/bolt_cast/1.ogg",
+    "res://assets/audio/hero/mage/bolt_cast/2.ogg",
+    "res://assets/audio/hero/mage/bolt_cast/3.ogg",
+    "res://assets/audio/hero/mage/bolt_cast/4.ogg",
+    "res://assets/audio/hero/mage/bolt_cast/5.ogg",
+    "res://assets/audio/hero/mage/bolt_cast/6.ogg",
+    "res://assets/audio/hero/mage/bolt_cast/7.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill",
+   "desc": "점등사 룬 탄 쏨: 지팡이 끝 등불이 톡 튀며 빛 덩이가 떠남"
+  },
+  "hero/mage/vo_attack": {
+   "files": [
+    "res://assets/audio/hero/mage/vo_attack/0.ogg",
+    "res://assets/audio/hero/mage/vo_attack/1.ogg",
+    "res://assets/audio/hero/mage/vo_attack/2.ogg",
+    "res://assets/audio/hero/mage/vo_attack/3.ogg",
+    "res://assets/audio/hero/mage/vo_attack/4.ogg",
+    "res://assets/audio/hero/mage/vo_attack/5.ogg",
+    "res://assets/audio/hero/mage/vo_attack/6.ogg",
+    "res://assets/audio/hero/mage/vo_attack/7.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -4,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "mage 평타·짧은 힘 줌(헙·핫)"
+  },
+  "hero/mage/vo_breath_tired": {
+   "files": [
+    "res://assets/audio/hero/mage/vo_breath_tired/0.ogg",
+    "res://assets/audio/hero/mage/vo_breath_tired/1.ogg",
+    "res://assets/audio/hero/mage/vo_breath_tired/2.ogg",
+    "res://assets/audio/hero/mage/vo_breath_tired/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -10,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "mage 생명 적을 때 거친 숨"
+  },
+  "hero/mage/vo_dash": {
+   "files": [
+    "res://assets/audio/hero/mage/vo_dash/0.ogg",
+    "res://assets/audio/hero/mage/vo_dash/1.ogg",
+    "res://assets/audio/hero/mage/vo_dash/2.ogg",
+    "res://assets/audio/hero/mage/vo_dash/3.ogg",
+    "res://assets/audio/hero/mage/vo_dash/4.ogg",
+    "res://assets/audio/hero/mage/vo_dash/5.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -8,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "mage 피하기 숨(훅)"
+  },
+  "hero/mage/vo_down": {
+   "files": [
+    "res://assets/audio/hero/mage/vo_down/0.ogg",
+    "res://assets/audio/hero/mage/vo_down/1.ogg",
+    "res://assets/audio/hero/mage/vo_down/2.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "mage 쓰러짐"
+  },
+  "hero/mage/vo_drink": {
+   "files": [
+    "res://assets/audio/hero/mage/vo_drink/0.ogg",
+    "res://assets/audio/hero/mage/vo_drink/1.ogg",
+    "res://assets/audio/hero/mage/vo_drink/2.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -8,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "mage 물약 마신 뒤 숨 돌림(하아)"
+  },
+  "hero/mage/vo_heavy": {
+   "files": [
+    "res://assets/audio/hero/mage/vo_heavy/0.ogg",
+    "res://assets/audio/hero/mage/vo_heavy/1.ogg",
+    "res://assets/audio/hero/mage/vo_heavy/2.ogg",
+    "res://assets/audio/hero/mage/vo_heavy/3.ogg",
+    "res://assets/audio/hero/mage/vo_heavy/4.ogg",
+    "res://assets/audio/hero/mage/vo_heavy/5.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -2,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "mage 큰 기술 힘 줌(흐읍 — 하!)"
+  },
+  "hero/mage/vo_hurt": {
+   "files": [
+    "res://assets/audio/hero/mage/vo_hurt/0.ogg",
+    "res://assets/audio/hero/mage/vo_hurt/1.ogg",
+    "res://assets/audio/hero/mage/vo_hurt/2.ogg",
+    "res://assets/audio/hero/mage/vo_hurt/3.ogg",
+    "res://assets/audio/hero/mage/vo_hurt/4.ogg",
+    "res://assets/audio/hero/mage/vo_hurt/5.ogg",
+    "res://assets/audio/hero/mage/vo_hurt/6.ogg",
+    "res://assets/audio/hero/mage/vo_hurt/7.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -3,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "mage 맞음(윽·크)"
+  },
+  "hero/mage/vo_hurt_big": {
+   "files": [
+    "res://assets/audio/hero/mage/vo_hurt_big/0.ogg",
+    "res://assets/audio/hero/mage/vo_hurt_big/1.ogg",
+    "res://assets/audio/hero/mage/vo_hurt_big/2.ogg",
+    "res://assets/audio/hero/mage/vo_hurt_big/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -1,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "mage 크게 맞음(생명 많이 깎임)"
+  },
+  "hero/mage/vo_revive": {
+   "files": [
+    "res://assets/audio/hero/mage/vo_revive/0.ogg",
+    "res://assets/audio/hero/mage/vo_revive/1.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -4,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "mage 다시 일어남(깊은 들숨)"
+  },
+  "hero/mage/vo_shout": {
+   "files": [
+    "res://assets/audio/hero/mage/vo_shout/0.ogg",
+    "res://assets/audio/hero/mage/vo_shout/1.ogg",
+    "res://assets/audio/hero/mage/vo_shout/2.ogg",
+    "res://assets/audio/hero/mage/vo_shout/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "voice",
+   "desc": "mage 궁극기 외침(짧게 끊은 함성)"
+  },
+  "hero/revive": {
+   "files": [
+    "res://assets/audio/hero/revive/0.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "rune",
+   "desc": "귀환 지점에서 일어남: 등불이 다시 켜짐"
+  },
+  "hero/step_ancient_run": {
+   "files": [
+    "res://assets/audio/hero/step_ancient_run/0.ogg",
+    "res://assets/audio/hero/step_ancient_run/1.ogg",
+    "res://assets/audio/hero/step_ancient_run/2.ogg",
+    "res://assets/audio/hero/step_ancient_run/3.ogg",
+    "res://assets/audio/hero/step_ancient_run/4.ogg",
+    "res://assets/audio/hero/step_ancient_run/5.ogg",
+    "res://assets/audio/hero/step_ancient_run/6.ogg",
+    "res://assets/audio/hero/step_ancient_run/7.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.05,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 18,
+   "cat": "foot",
+   "desc": "주인공 발소리 — ancient 뛰기"
+  },
+  "hero/step_ancient_walk": {
+   "files": [
+    "res://assets/audio/hero/step_ancient_walk/0.ogg",
+    "res://assets/audio/hero/step_ancient_walk/1.ogg",
+    "res://assets/audio/hero/step_ancient_walk/2.ogg",
+    "res://assets/audio/hero/step_ancient_walk/3.ogg",
+    "res://assets/audio/hero/step_ancient_walk/4.ogg",
+    "res://assets/audio/hero/step_ancient_walk/5.ogg",
+    "res://assets/audio/hero/step_ancient_walk/6.ogg",
+    "res://assets/audio/hero/step_ancient_walk/7.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.05,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 18,
+   "cat": "foot",
+   "desc": "주인공 발소리 — ancient 걷기"
+  },
+  "hero/step_ash_run": {
+   "files": [
+    "res://assets/audio/hero/step_ash_run/0.ogg",
+    "res://assets/audio/hero/step_ash_run/1.ogg",
+    "res://assets/audio/hero/step_ash_run/2.ogg",
+    "res://assets/audio/hero/step_ash_run/3.ogg",
+    "res://assets/audio/hero/step_ash_run/4.ogg",
+    "res://assets/audio/hero/step_ash_run/5.ogg",
+    "res://assets/audio/hero/step_ash_run/6.ogg",
+    "res://assets/audio/hero/step_ash_run/7.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.05,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 18,
+   "cat": "foot",
+   "desc": "주인공 발소리 — ash 뛰기"
+  },
+  "hero/step_ash_walk": {
+   "files": [
+    "res://assets/audio/hero/step_ash_walk/0.ogg",
+    "res://assets/audio/hero/step_ash_walk/1.ogg",
+    "res://assets/audio/hero/step_ash_walk/2.ogg",
+    "res://assets/audio/hero/step_ash_walk/3.ogg",
+    "res://assets/audio/hero/step_ash_walk/4.ogg",
+    "res://assets/audio/hero/step_ash_walk/5.ogg",
+    "res://assets/audio/hero/step_ash_walk/6.ogg",
+    "res://assets/audio/hero/step_ash_walk/7.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.05,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 18,
+   "cat": "foot",
+   "desc": "주인공 발소리 — ash 걷기"
+  },
+  "hero/step_crystal_run": {
+   "files": [
+    "res://assets/audio/hero/step_crystal_run/0.ogg",
+    "res://assets/audio/hero/step_crystal_run/1.ogg",
+    "res://assets/audio/hero/step_crystal_run/2.ogg",
+    "res://assets/audio/hero/step_crystal_run/3.ogg",
+    "res://assets/audio/hero/step_crystal_run/4.ogg",
+    "res://assets/audio/hero/step_crystal_run/5.ogg",
+    "res://assets/audio/hero/step_crystal_run/6.ogg",
+    "res://assets/audio/hero/step_crystal_run/7.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.05,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 18,
+   "cat": "foot",
+   "desc": "주인공 발소리 — crystal 뛰기"
+  },
+  "hero/step_crystal_walk": {
+   "files": [
+    "res://assets/audio/hero/step_crystal_walk/0.ogg",
+    "res://assets/audio/hero/step_crystal_walk/1.ogg",
+    "res://assets/audio/hero/step_crystal_walk/2.ogg",
+    "res://assets/audio/hero/step_crystal_walk/3.ogg",
+    "res://assets/audio/hero/step_crystal_walk/4.ogg",
+    "res://assets/audio/hero/step_crystal_walk/5.ogg",
+    "res://assets/audio/hero/step_crystal_walk/6.ogg",
+    "res://assets/audio/hero/step_crystal_walk/7.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.05,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 18,
+   "cat": "foot",
+   "desc": "주인공 발소리 — crystal 걷기"
+  },
+  "hero/step_grass_run": {
+   "files": [
+    "res://assets/audio/hero/step_grass_run/0.ogg",
+    "res://assets/audio/hero/step_grass_run/1.ogg",
+    "res://assets/audio/hero/step_grass_run/2.ogg",
+    "res://assets/audio/hero/step_grass_run/3.ogg",
+    "res://assets/audio/hero/step_grass_run/4.ogg",
+    "res://assets/audio/hero/step_grass_run/5.ogg",
+    "res://assets/audio/hero/step_grass_run/6.ogg",
+    "res://assets/audio/hero/step_grass_run/7.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.05,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 18,
+   "cat": "foot",
+   "desc": "주인공 발소리 — grass 뛰기"
+  },
+  "hero/step_grass_walk": {
+   "files": [
+    "res://assets/audio/hero/step_grass_walk/0.ogg",
+    "res://assets/audio/hero/step_grass_walk/1.ogg",
+    "res://assets/audio/hero/step_grass_walk/2.ogg",
+    "res://assets/audio/hero/step_grass_walk/3.ogg",
+    "res://assets/audio/hero/step_grass_walk/4.ogg",
+    "res://assets/audio/hero/step_grass_walk/5.ogg",
+    "res://assets/audio/hero/step_grass_walk/6.ogg",
+    "res://assets/audio/hero/step_grass_walk/7.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.05,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 18,
+   "cat": "foot",
+   "desc": "주인공 발소리 — grass 걷기"
+  },
+  "hero/step_gravel_run": {
+   "files": [
+    "res://assets/audio/hero/step_gravel_run/0.ogg",
+    "res://assets/audio/hero/step_gravel_run/1.ogg",
+    "res://assets/audio/hero/step_gravel_run/2.ogg",
+    "res://assets/audio/hero/step_gravel_run/3.ogg",
+    "res://assets/audio/hero/step_gravel_run/4.ogg",
+    "res://assets/audio/hero/step_gravel_run/5.ogg",
+    "res://assets/audio/hero/step_gravel_run/6.ogg",
+    "res://assets/audio/hero/step_gravel_run/7.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.05,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 18,
+   "cat": "foot",
+   "desc": "주인공 발소리 — gravel 뛰기"
+  },
+  "hero/step_gravel_walk": {
+   "files": [
+    "res://assets/audio/hero/step_gravel_walk/0.ogg",
+    "res://assets/audio/hero/step_gravel_walk/1.ogg",
+    "res://assets/audio/hero/step_gravel_walk/2.ogg",
+    "res://assets/audio/hero/step_gravel_walk/3.ogg",
+    "res://assets/audio/hero/step_gravel_walk/4.ogg",
+    "res://assets/audio/hero/step_gravel_walk/5.ogg",
+    "res://assets/audio/hero/step_gravel_walk/6.ogg",
+    "res://assets/audio/hero/step_gravel_walk/7.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.05,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 18,
+   "cat": "foot",
+   "desc": "주인공 발소리 — gravel 걷기"
+  },
+  "hero/step_stone_run": {
+   "files": [
+    "res://assets/audio/hero/step_stone_run/0.ogg",
+    "res://assets/audio/hero/step_stone_run/1.ogg",
+    "res://assets/audio/hero/step_stone_run/2.ogg",
+    "res://assets/audio/hero/step_stone_run/3.ogg",
+    "res://assets/audio/hero/step_stone_run/4.ogg",
+    "res://assets/audio/hero/step_stone_run/5.ogg",
+    "res://assets/audio/hero/step_stone_run/6.ogg",
+    "res://assets/audio/hero/step_stone_run/7.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.05,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 18,
+   "cat": "foot",
+   "desc": "주인공 발소리 — stone 뛰기"
+  },
+  "hero/step_stone_walk": {
+   "files": [
+    "res://assets/audio/hero/step_stone_walk/0.ogg",
+    "res://assets/audio/hero/step_stone_walk/1.ogg",
+    "res://assets/audio/hero/step_stone_walk/2.ogg",
+    "res://assets/audio/hero/step_stone_walk/3.ogg",
+    "res://assets/audio/hero/step_stone_walk/4.ogg",
+    "res://assets/audio/hero/step_stone_walk/5.ogg",
+    "res://assets/audio/hero/step_stone_walk/6.ogg",
+    "res://assets/audio/hero/step_stone_walk/7.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.05,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 18,
+   "cat": "foot",
+   "desc": "주인공 발소리 — stone 걷기"
+  },
+  "hero/step_wood_run": {
+   "files": [
+    "res://assets/audio/hero/step_wood_run/0.ogg",
+    "res://assets/audio/hero/step_wood_run/1.ogg",
+    "res://assets/audio/hero/step_wood_run/2.ogg",
+    "res://assets/audio/hero/step_wood_run/3.ogg",
+    "res://assets/audio/hero/step_wood_run/4.ogg",
+    "res://assets/audio/hero/step_wood_run/5.ogg",
+    "res://assets/audio/hero/step_wood_run/6.ogg",
+    "res://assets/audio/hero/step_wood_run/7.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.05,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 18,
+   "cat": "foot",
+   "desc": "주인공 발소리 — wood 뛰기"
+  },
+  "hero/step_wood_walk": {
+   "files": [
+    "res://assets/audio/hero/step_wood_walk/0.ogg",
+    "res://assets/audio/hero/step_wood_walk/1.ogg",
+    "res://assets/audio/hero/step_wood_walk/2.ogg",
+    "res://assets/audio/hero/step_wood_walk/3.ogg",
+    "res://assets/audio/hero/step_wood_walk/4.ogg",
+    "res://assets/audio/hero/step_wood_walk/5.ogg",
+    "res://assets/audio/hero/step_wood_walk/6.ogg",
+    "res://assets/audio/hero/step_wood_walk/7.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.05,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 18,
+   "cat": "foot",
+   "desc": "주인공 발소리 — wood 걷기"
+  },
+  "hit/arrow_crystal": {
+   "files": [
+    "res://assets/audio/hit/arrow_crystal/0.ogg",
+    "res://assets/audio/hit/arrow_crystal/1.ogg",
+    "res://assets/audio/hit/arrow_crystal/2.ogg",
+    "res://assets/audio/hit/arrow_crystal/3.ogg",
+    "res://assets/audio/hit/arrow_crystal/4.ogg",
+    "res://assets/audio/hit/arrow_crystal/5.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -1,
+   "pitch": 0.06,
+   "max": 5,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "화살이 crystal 몸에 박힘"
+  },
+  "hit/arrow_flesh": {
+   "files": [
+    "res://assets/audio/hit/arrow_flesh/0.ogg",
+    "res://assets/audio/hit/arrow_flesh/1.ogg",
+    "res://assets/audio/hit/arrow_flesh/2.ogg",
+    "res://assets/audio/hit/arrow_flesh/3.ogg",
+    "res://assets/audio/hit/arrow_flesh/4.ogg",
+    "res://assets/audio/hit/arrow_flesh/5.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -1,
+   "pitch": 0.06,
+   "max": 5,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "화살이 flesh 몸에 박힘"
+  },
+  "hit/arrow_husk": {
+   "files": [
+    "res://assets/audio/hit/arrow_husk/0.ogg",
+    "res://assets/audio/hit/arrow_husk/1.ogg",
+    "res://assets/audio/hit/arrow_husk/2.ogg",
+    "res://assets/audio/hit/arrow_husk/3.ogg",
+    "res://assets/audio/hit/arrow_husk/4.ogg",
+    "res://assets/audio/hit/arrow_husk/5.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -1,
+   "pitch": 0.06,
+   "max": 5,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "화살이 husk 몸에 박힘"
+  },
+  "hit/arrow_metal": {
+   "files": [
+    "res://assets/audio/hit/arrow_metal/0.ogg",
+    "res://assets/audio/hit/arrow_metal/1.ogg",
+    "res://assets/audio/hit/arrow_metal/2.ogg",
+    "res://assets/audio/hit/arrow_metal/3.ogg",
+    "res://assets/audio/hit/arrow_metal/4.ogg",
+    "res://assets/audio/hit/arrow_metal/5.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -1,
+   "pitch": 0.06,
+   "max": 5,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "화살이 metal 몸에 박힘"
+  },
+  "hit/arrow_stone": {
+   "files": [
+    "res://assets/audio/hit/arrow_stone/0.ogg",
+    "res://assets/audio/hit/arrow_stone/1.ogg",
+    "res://assets/audio/hit/arrow_stone/2.ogg",
+    "res://assets/audio/hit/arrow_stone/3.ogg",
+    "res://assets/audio/hit/arrow_stone/4.ogg",
+    "res://assets/audio/hit/arrow_stone/5.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -1,
+   "pitch": 0.06,
+   "max": 5,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "화살이 stone 몸에 박힘"
+  },
+  "hit/arrow_wood": {
+   "files": [
+    "res://assets/audio/hit/arrow_wood/0.ogg",
+    "res://assets/audio/hit/arrow_wood/1.ogg",
+    "res://assets/audio/hit/arrow_wood/2.ogg",
+    "res://assets/audio/hit/arrow_wood/3.ogg",
+    "res://assets/audio/hit/arrow_wood/4.ogg",
+    "res://assets/audio/hit/arrow_wood/5.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -1,
+   "pitch": 0.06,
+   "max": 5,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "화살이 wood 몸에 박힘"
+  },
+  "hit/blade_crystal": {
+   "files": [
+    "res://assets/audio/hit/blade_crystal/0.ogg",
+    "res://assets/audio/hit/blade_crystal/1.ogg",
+    "res://assets/audio/hit/blade_crystal/2.ogg",
+    "res://assets/audio/hit/blade_crystal/3.ogg",
+    "res://assets/audio/hit/blade_crystal/4.ogg",
+    "res://assets/audio/hit/blade_crystal/5.ogg",
+    "res://assets/audio/hit/blade_crystal/6.ogg",
+    "res://assets/audio/hit/blade_crystal/7.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.06,
+   "max": 5,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "대검·칼이 crystal 몸에 맞음"
+  },
+  "hit/blade_crystal_crit": {
+   "files": [
+    "res://assets/audio/hit/blade_crystal_crit/0.ogg",
+    "res://assets/audio/hit/blade_crystal_crit/1.ogg",
+    "res://assets/audio/hit/blade_crystal_crit/2.ogg",
+    "res://assets/audio/hit/blade_crystal_crit/3.ogg",
+    "res://assets/audio/hit/blade_crystal_crit/4.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 3,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "치명타 — crystal"
+  },
+  "hit/blade_flesh": {
+   "files": [
+    "res://assets/audio/hit/blade_flesh/0.ogg",
+    "res://assets/audio/hit/blade_flesh/1.ogg",
+    "res://assets/audio/hit/blade_flesh/2.ogg",
+    "res://assets/audio/hit/blade_flesh/3.ogg",
+    "res://assets/audio/hit/blade_flesh/4.ogg",
+    "res://assets/audio/hit/blade_flesh/5.ogg",
+    "res://assets/audio/hit/blade_flesh/6.ogg",
+    "res://assets/audio/hit/blade_flesh/7.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.06,
+   "max": 5,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "대검·칼이 flesh 몸에 맞음"
+  },
+  "hit/blade_flesh_crit": {
+   "files": [
+    "res://assets/audio/hit/blade_flesh_crit/0.ogg",
+    "res://assets/audio/hit/blade_flesh_crit/1.ogg",
+    "res://assets/audio/hit/blade_flesh_crit/2.ogg",
+    "res://assets/audio/hit/blade_flesh_crit/3.ogg",
+    "res://assets/audio/hit/blade_flesh_crit/4.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 3,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "치명타 — flesh"
+  },
+  "hit/blade_husk": {
+   "files": [
+    "res://assets/audio/hit/blade_husk/0.ogg",
+    "res://assets/audio/hit/blade_husk/1.ogg",
+    "res://assets/audio/hit/blade_husk/2.ogg",
+    "res://assets/audio/hit/blade_husk/3.ogg",
+    "res://assets/audio/hit/blade_husk/4.ogg",
+    "res://assets/audio/hit/blade_husk/5.ogg",
+    "res://assets/audio/hit/blade_husk/6.ogg",
+    "res://assets/audio/hit/blade_husk/7.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.06,
+   "max": 5,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "대검·칼이 husk 몸에 맞음"
+  },
+  "hit/blade_husk_crit": {
+   "files": [
+    "res://assets/audio/hit/blade_husk_crit/0.ogg",
+    "res://assets/audio/hit/blade_husk_crit/1.ogg",
+    "res://assets/audio/hit/blade_husk_crit/2.ogg",
+    "res://assets/audio/hit/blade_husk_crit/3.ogg",
+    "res://assets/audio/hit/blade_husk_crit/4.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 3,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "치명타 — husk"
+  },
+  "hit/blade_metal": {
+   "files": [
+    "res://assets/audio/hit/blade_metal/0.ogg",
+    "res://assets/audio/hit/blade_metal/1.ogg",
+    "res://assets/audio/hit/blade_metal/2.ogg",
+    "res://assets/audio/hit/blade_metal/3.ogg",
+    "res://assets/audio/hit/blade_metal/4.ogg",
+    "res://assets/audio/hit/blade_metal/5.ogg",
+    "res://assets/audio/hit/blade_metal/6.ogg",
+    "res://assets/audio/hit/blade_metal/7.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.06,
+   "max": 5,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "대검·칼이 metal 몸에 맞음"
+  },
+  "hit/blade_metal_crit": {
+   "files": [
+    "res://assets/audio/hit/blade_metal_crit/0.ogg",
+    "res://assets/audio/hit/blade_metal_crit/1.ogg",
+    "res://assets/audio/hit/blade_metal_crit/2.ogg",
+    "res://assets/audio/hit/blade_metal_crit/3.ogg",
+    "res://assets/audio/hit/blade_metal_crit/4.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 3,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "치명타 — metal"
+  },
+  "hit/blade_stone": {
+   "files": [
+    "res://assets/audio/hit/blade_stone/0.ogg",
+    "res://assets/audio/hit/blade_stone/1.ogg",
+    "res://assets/audio/hit/blade_stone/2.ogg",
+    "res://assets/audio/hit/blade_stone/3.ogg",
+    "res://assets/audio/hit/blade_stone/4.ogg",
+    "res://assets/audio/hit/blade_stone/5.ogg",
+    "res://assets/audio/hit/blade_stone/6.ogg",
+    "res://assets/audio/hit/blade_stone/7.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.06,
+   "max": 5,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "대검·칼이 stone 몸에 맞음"
+  },
+  "hit/blade_stone_crit": {
+   "files": [
+    "res://assets/audio/hit/blade_stone_crit/0.ogg",
+    "res://assets/audio/hit/blade_stone_crit/1.ogg",
+    "res://assets/audio/hit/blade_stone_crit/2.ogg",
+    "res://assets/audio/hit/blade_stone_crit/3.ogg",
+    "res://assets/audio/hit/blade_stone_crit/4.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 3,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "치명타 — stone"
+  },
+  "hit/blade_wood": {
+   "files": [
+    "res://assets/audio/hit/blade_wood/0.ogg",
+    "res://assets/audio/hit/blade_wood/1.ogg",
+    "res://assets/audio/hit/blade_wood/2.ogg",
+    "res://assets/audio/hit/blade_wood/3.ogg",
+    "res://assets/audio/hit/blade_wood/4.ogg",
+    "res://assets/audio/hit/blade_wood/5.ogg",
+    "res://assets/audio/hit/blade_wood/6.ogg",
+    "res://assets/audio/hit/blade_wood/7.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.06,
+   "max": 5,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "대검·칼이 wood 몸에 맞음"
+  },
+  "hit/blade_wood_crit": {
+   "files": [
+    "res://assets/audio/hit/blade_wood_crit/0.ogg",
+    "res://assets/audio/hit/blade_wood_crit/1.ogg",
+    "res://assets/audio/hit/blade_wood_crit/2.ogg",
+    "res://assets/audio/hit/blade_wood_crit/3.ogg",
+    "res://assets/audio/hit/blade_wood_crit/4.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 3,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "치명타 — wood"
+  },
+  "hit/rune_crystal": {
+   "files": [
+    "res://assets/audio/hit/rune_crystal/0.ogg",
+    "res://assets/audio/hit/rune_crystal/1.ogg",
+    "res://assets/audio/hit/rune_crystal/2.ogg",
+    "res://assets/audio/hit/rune_crystal/3.ogg",
+    "res://assets/audio/hit/rune_crystal/4.ogg",
+    "res://assets/audio/hit/rune_crystal/5.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -1,
+   "pitch": 0.06,
+   "max": 5,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "룬 탄·룬빛이 crystal 몸에 터짐"
+  },
+  "hit/rune_flesh": {
+   "files": [
+    "res://assets/audio/hit/rune_flesh/0.ogg",
+    "res://assets/audio/hit/rune_flesh/1.ogg",
+    "res://assets/audio/hit/rune_flesh/2.ogg",
+    "res://assets/audio/hit/rune_flesh/3.ogg",
+    "res://assets/audio/hit/rune_flesh/4.ogg",
+    "res://assets/audio/hit/rune_flesh/5.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -1,
+   "pitch": 0.06,
+   "max": 5,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "룬 탄·룬빛이 flesh 몸에 터짐"
+  },
+  "hit/rune_husk": {
+   "files": [
+    "res://assets/audio/hit/rune_husk/0.ogg",
+    "res://assets/audio/hit/rune_husk/1.ogg",
+    "res://assets/audio/hit/rune_husk/2.ogg",
+    "res://assets/audio/hit/rune_husk/3.ogg",
+    "res://assets/audio/hit/rune_husk/4.ogg",
+    "res://assets/audio/hit/rune_husk/5.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -1,
+   "pitch": 0.06,
+   "max": 5,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "룬 탄·룬빛이 husk 몸에 터짐"
+  },
+  "hit/rune_metal": {
+   "files": [
+    "res://assets/audio/hit/rune_metal/0.ogg",
+    "res://assets/audio/hit/rune_metal/1.ogg",
+    "res://assets/audio/hit/rune_metal/2.ogg",
+    "res://assets/audio/hit/rune_metal/3.ogg",
+    "res://assets/audio/hit/rune_metal/4.ogg",
+    "res://assets/audio/hit/rune_metal/5.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -1,
+   "pitch": 0.06,
+   "max": 5,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "룬 탄·룬빛이 metal 몸에 터짐"
+  },
+  "hit/rune_stone": {
+   "files": [
+    "res://assets/audio/hit/rune_stone/0.ogg",
+    "res://assets/audio/hit/rune_stone/1.ogg",
+    "res://assets/audio/hit/rune_stone/2.ogg",
+    "res://assets/audio/hit/rune_stone/3.ogg",
+    "res://assets/audio/hit/rune_stone/4.ogg",
+    "res://assets/audio/hit/rune_stone/5.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -1,
+   "pitch": 0.06,
+   "max": 5,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "룬 탄·룬빛이 stone 몸에 터짐"
+  },
+  "hit/rune_wood": {
+   "files": [
+    "res://assets/audio/hit/rune_wood/0.ogg",
+    "res://assets/audio/hit/rune_wood/1.ogg",
+    "res://assets/audio/hit/rune_wood/2.ogg",
+    "res://assets/audio/hit/rune_wood/3.ogg",
+    "res://assets/audio/hit/rune_wood/4.ogg",
+    "res://assets/audio/hit/rune_wood/5.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -1,
+   "pitch": 0.06,
+   "max": 5,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "룬 탄·룬빛이 wood 몸에 터짐"
+  },
+  "loot/drop_common": {
+   "files": [
+    "res://assets/audio/loot/drop_common/0.ogg",
+    "res://assets/audio/loot/drop_common/1.ogg",
+    "res://assets/audio/loot/drop_common/2.ogg",
+    "res://assets/audio/loot/drop_common/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": true,
+   "loop": false,
+   "dist": 20,
+   "cat": "loot",
+   "desc": "평범한 물건 떨어짐(가죽·나무 툭)"
+  },
+  "loot/drop_legendary": {
+   "files": [
+    "res://assets/audio/loot/drop_legendary/0.ogg",
+    "res://assets/audio/loot/drop_legendary/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 4,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 50,
+   "cat": "loot",
+   "desc": "전설(고대) 물건 떨어짐: 땅이 울리고 고대 기관 화음 + 빛 기둥"
+  },
+  "loot/drop_magic": {
+   "files": [
+    "res://assets/audio/loot/drop_magic/0.ogg",
+    "res://assets/audio/loot/drop_magic/1.ogg",
+    "res://assets/audio/loot/drop_magic/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 1,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 24,
+   "cat": "loot",
+   "desc": "룬 깃든 물건(마법) 떨어짐: 툭 + 맑은 한 음"
+  },
+  "loot/drop_metal": {
+   "files": [
+    "res://assets/audio/loot/drop_metal/0.ogg",
+    "res://assets/audio/loot/drop_metal/1.ogg",
+    "res://assets/audio/loot/drop_metal/2.ogg",
+    "res://assets/audio/loot/drop_metal/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": true,
+   "loop": false,
+   "dist": 20,
+   "cat": "loot",
+   "desc": "무기·쇠 장비 떨어짐(쇠 쨍그랑)"
+  },
+  "loot/drop_rare": {
+   "files": [
+    "res://assets/audio/loot/drop_rare/0.ogg",
+    "res://assets/audio/loot/drop_rare/1.ogg",
+    "res://assets/audio/loot/drop_rare/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 30,
+   "cat": "loot",
+   "desc": "드문 물건 떨어짐: 두 음 화음 + 빛 기둥 쉿"
+  },
+  "loot/pickup": {
+   "files": [
+    "res://assets/audio/loot/pickup/0.ogg",
+    "res://assets/audio/loot/pickup/1.ogg",
+    "res://assets/audio/loot/pickup/2.ogg",
+    "res://assets/audio/loot/pickup/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -4,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "loot",
+   "desc": "물건 주움(가방에 넣음)"
+  },
+  "loot/pickup_coin": {
+   "files": [
+    "res://assets/audio/loot/pickup_coin/0.ogg",
+    "res://assets/audio/loot/pickup_coin/1.ogg",
+    "res://assets/audio/loot/pickup_coin/2.ogg",
+    "res://assets/audio/loot/pickup_coin/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -4,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "loot",
+   "desc": "잿불 동전 주움(무거운 옛 동전 짤랑)"
+  },
+  "loot/pickup_rune": {
+   "files": [
+    "res://assets/audio/loot/pickup_rune/0.ogg",
+    "res://assets/audio/loot/pickup_rune/1.ogg",
+    "res://assets/audio/loot/pickup_rune/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -2,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "loot",
+   "desc": "룬 조각·고대 물건 주움(빛이 손에 스며듦)"
+  },
+  "music/abyss_edge": {
+   "files": [
+    "res://assets/audio/music/abyss_edge/0.ogg"
+   ],
+   "bus": "Music",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": true,
+   "dist": 30.0,
+   "cat": "music",
+   "desc": "배경음 — 대심연 가장자리"
+  },
+  "music/boss": {
+   "files": [
+    "res://assets/audio/music/boss/0.ogg"
+   ],
+   "bus": "Music",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": true,
+   "dist": 30.0,
+   "cat": "music",
+   "desc": "배경음 — 보스·네임드 싸움"
+  },
+  "music/camp": {
+   "files": [
+    "res://assets/audio/music/camp/0.ogg"
+   ],
+   "bus": "Music",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": true,
+   "dist": 30.0,
+   "cat": "music",
+   "desc": "배경음 — 잿불 야영지: 모닥불 곁 나일론 기타"
+  },
+  "music/crypt": {
+   "files": [
+    "res://assets/audio/music/crypt/0.ogg"
+   ],
+   "bus": "Music",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": true,
+   "dist": 30.0,
+   "cat": "music",
+   "desc": "배경음 — 잊힌 지하 묘소"
+  },
+  "music/field": {
+   "files": [
+    "res://assets/audio/music/field/0.ogg"
+   ],
+   "bus": "Music",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": true,
+   "dist": 30.0,
+   "cat": "music",
+   "desc": "배경음 — 잿빛 들판(야영지 둘레·밭·농가): 성긴 피아노 + 긴 현"
+  },
+  "music/field_dark": {
+   "files": [
+    "res://assets/audio/music/field_dark/0.ogg"
+   ],
+   "bus": "Music",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": true,
+   "dist": 30.0,
+   "cat": "music",
+   "desc": "배경음 — 들판 깊은 곳(약탈단·성·광산 입구·발굴지): 더 낮고 불안"
+  },
+  "music/foundry": {
+   "files": [
+    "res://assets/audio/music/foundry/0.ogg"
+   ],
+   "bus": "Music",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": true,
+   "dist": 30.0,
+   "cat": "music",
+   "desc": "배경음 — 가라앉은 룬 공방(고대 기관 7박)"
+  },
+  "music/mine": {
+   "files": [
+    "res://assets/audio/music/mine/0.ogg"
+   ],
+   "bus": "Music",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": true,
+   "dist": 30.0,
+   "cat": "music",
+   "desc": "배경음 — 무너진 룬 광산"
+  },
+  "music/rift_crystal": {
+   "files": [
+    "res://assets/audio/music/rift_crystal/0.ogg"
+   ],
+   "bus": "Music",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": true,
+   "dist": 30.0,
+   "cat": "music",
+   "desc": "배경음 — 결정 균열"
+  },
+  "music/rift_whisper": {
+   "files": [
+    "res://assets/audio/music/rift_whisper/0.ogg"
+   ],
+   "bus": "Music",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": true,
+   "dist": 30.0,
+   "cat": "music",
+   "desc": "배경음 — 속삭이는 균열"
+  },
+  "music/sting_death": {
+   "files": [
+    "res://assets/audio/music/sting_death/0.ogg"
+   ],
+   "bus": "Music",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "sting",
+   "desc": "쓰러짐: 낮은 피아노 덩이 + 현이 꺼짐"
+  },
+  "music/sting_discover": {
+   "files": [
+    "res://assets/audio/music/sting_discover/0.ogg"
+   ],
+   "bus": "Music",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "sting",
+   "desc": "새 곳 발견·기록 조각: 룬 동기 한 번(피아노 높게)"
+  },
+  "music/sting_dungeon": {
+   "files": [
+    "res://assets/audio/music/sting_dungeon/0.ogg"
+   ],
+   "bus": "Music",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "sting",
+   "desc": "지하·던전에 들어섬: 낮은 북 + 프리지안 반음 현"
+  },
+  "music/sting_victory": {
+   "files": [
+    "res://assets/audio/music/sting_victory/0.ogg"
+   ],
+   "bus": "Music",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "sting",
+   "desc": "보스·네임드 쓰러뜨림: 북 셋 + 현이 D로 풀림"
+  },
+  "music/title": {
+   "files": [
+    "res://assets/audio/music/title/0.ogg"
+   ],
+   "bus": "Music",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": true,
+   "dist": 30.0,
+   "cat": "music",
+   "desc": "배경음 — 제목·직업 고르기: 룬 동기 피아노 + 현 + 합창 결"
+  },
+  "proj/arrow_fly": {
+   "files": [
+    "res://assets/audio/proj/arrow_fly/0.ogg",
+    "res://assets/audio/proj/arrow_fly/1.ogg",
+    "res://assets/audio/proj/arrow_fly/2.ogg",
+    "res://assets/audio/proj/arrow_fly/3.ogg",
+    "res://assets/audio/proj/arrow_fly/4.ogg",
+    "res://assets/audio/proj/arrow_fly/5.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -8,
+   "pitch": 0.08,
+   "max": 4,
+   "pos": true,
+   "loop": false,
+   "dist": 22,
+   "cat": "weapon",
+   "desc": "화살이 지나가는 바람(깃이 우는 소리)"
+  },
+  "proj/arrow_ground": {
+   "files": [
+    "res://assets/audio/proj/arrow_ground/0.ogg",
+    "res://assets/audio/proj/arrow_ground/1.ogg",
+    "res://assets/audio/proj/arrow_ground/2.ogg",
+    "res://assets/audio/proj/arrow_ground/3.ogg",
+    "res://assets/audio/proj/arrow_ground/4.ogg",
+    "res://assets/audio/proj/arrow_ground/5.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -4,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "빗나간 화살이 땅·돌에 박힘"
+  },
+  "proj/bolt_burst": {
+   "files": [
+    "res://assets/audio/proj/bolt_burst/0.ogg",
+    "res://assets/audio/proj/bolt_burst/1.ogg",
+    "res://assets/audio/proj/bolt_burst/2.ogg",
+    "res://assets/audio/proj/bolt_burst/3.ogg",
+    "res://assets/audio/proj/bolt_burst/4.ogg",
+    "res://assets/audio/proj/bolt_burst/5.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill",
+   "desc": "룬 탄이 터짐(작은 둘레 폭발)"
+  },
+  "proj/bolt_fly": {
+   "files": [
+    "res://assets/audio/proj/bolt_fly/0.ogg",
+    "res://assets/audio/proj/bolt_fly/1.ogg",
+    "res://assets/audio/proj/bolt_fly/2.ogg",
+    "res://assets/audio/proj/bolt_fly/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -10,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": true,
+   "loop": false,
+   "dist": 22,
+   "cat": "skill",
+   "desc": "룬 탄이 나는 소리(작은 불꽃 덩이가 웅)"
+  },
+  "rune/glyph_fly": {
+   "files": [
+    "res://assets/audio/rune/glyph_fly/0.ogg",
+    "res://assets/audio/rune/glyph_fly/1.ogg",
+    "res://assets/audio/rune/glyph_fly/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "rune",
+   "desc": "새긴 글자가 탄으로 날아가 벰(빛 칼바람)"
+  },
+  "rune/glyph_read": {
+   "files": [
+    "res://assets/audio/rune/glyph_read/0.ogg",
+    "res://assets/audio/rune/glyph_read/1.ogg",
+    "res://assets/audio/rune/glyph_read/2.ogg",
+    "res://assets/audio/rune/glyph_read/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 1,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "rune",
+   "desc": "새겨 둔 문자를 읽어 터뜨림(빛이 갈라지며 터짐)"
+  },
+  "rune/glyph_seal": {
+   "files": [
+    "res://assets/audio/rune/glyph_seal/0.ogg",
+    "res://assets/audio/rune/glyph_seal/1.ogg",
+    "res://assets/audio/rune/glyph_seal/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "rune",
+   "desc": "룬 문자 다 새김(인장): 획들이 한 글자로 잠기며 화음"
+  },
+  "rune/glyph_stroke": {
+   "files": [
+    "res://assets/audio/rune/glyph_stroke/0.ogg",
+    "res://assets/audio/rune/glyph_stroke/1.ogg",
+    "res://assets/audio/rune/glyph_stroke/2.ogg",
+    "res://assets/audio/rune/glyph_stroke/3.ogg",
+    "res://assets/audio/rune/glyph_stroke/4.ogg",
+    "res://assets/audio/rune/glyph_stroke/5.ogg",
+    "res://assets/audio/rune/glyph_stroke/6.ogg",
+    "res://assets/audio/rune/glyph_stroke/7.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "rune",
+   "desc": "룬 문자 한 획: 칼날이 허공에 빛 글자를 긋는 긁힘 + 획 끝 맑은 음(획마다 음이 다름)"
+  },
+  "skill/berserker/e_block": {
+   "files": [
+    "res://assets/audio/skill/berserker/e_block/0.ogg",
+    "res://assets/audio/skill/berserker/e_block/1.ogg",
+    "res://assets/audio/skill/berserker/e_block/2.ogg",
+    "res://assets/audio/skill/berserker/e_block/3.ogg",
+    "res://assets/audio/skill/berserker/e_block/4.ogg",
+    "res://assets/audio/skill/berserker/e_block/5.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 1,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "E 버티는 동안 막음: 적 공격이 칼등에 맞고 튕김(쇠 + 불씨 튐)"
+  },
+  "skill/berserker/e_counter": {
+   "files": [
+    "res://assets/audio/skill/berserker/e_counter/0.ogg",
+    "res://assets/audio/skill/berserker/e_counter/1.ogg",
+    "res://assets/audio/skill/berserker/e_counter/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill_big",
+   "desc": "E 받아치기: 막은 힘을 둘레로 터뜨림(쿵 + 둥근 바람 + 재 폭풍)"
+  },
+  "skill/berserker/e_guard": {
+   "files": [
+    "res://assets/audio/skill/berserker/e_guard/0.ogg",
+    "res://assets/audio/skill/berserker/e_guard/1.ogg",
+    "res://assets/audio/skill/berserker/e_guard/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill",
+   "desc": "E 잿빛 방벽 세움: 대검을 앞에 꽂듯 세움(쇠 쿵 + 재가 막처럼 일어남)"
+  },
+  "skill/berserker/q_spin_end": {
+   "files": [
+    "res://assets/audio/skill/berserker/q_spin_end/0.ogg",
+    "res://assets/audio/skill/berserker/q_spin_end/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill",
+   "desc": "Q 회오리 끝: 칼을 멈추며 끌리는 소리 + 숨"
+  },
+  "skill/berserker/q_spin_loop": {
+   "files": [
+    "res://assets/audio/skill/berserker/q_spin_loop/0.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -2,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": true,
+   "dist": 30.0,
+   "cat": "skill",
+   "desc": "Q 회오리 도는 동안(0.2초마다 한 바퀴 — 반복): 대검이 원을 그리는 바람 + 잿불 꼬리"
+  },
+  "skill/berserker/q_spin_start": {
+   "files": [
+    "res://assets/audio/skill/berserker/q_spin_start/0.ogg",
+    "res://assets/audio/skill/berserker/q_spin_start/1.ogg",
+    "res://assets/audio/skill/berserker/q_spin_start/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill",
+   "desc": "Q 회오리 시작: 몸을 감았다 푸는 무거운 바람 + 불씨 일어남"
+  },
+  "skill/berserker/q_trail": {
+   "files": [
+    "res://assets/audio/skill/berserker/q_trail/0.ogg",
+    "res://assets/audio/skill/berserker/q_trail/1.ogg",
+    "res://assets/audio/skill/berserker/q_trail/2.ogg",
+    "res://assets/audio/skill/berserker/q_trail/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -8,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "emit",
+   "desc": "Q 지나간 자리 잿불 자국이 붙음(지글)"
+  },
+  "skill/berserker/r_jump": {
+   "files": [
+    "res://assets/audio/skill/berserker/r_jump/0.ogg",
+    "res://assets/audio/skill/berserker/r_jump/1.ogg",
+    "res://assets/audio/skill/berserker/r_jump/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill",
+   "desc": "R 도약: 땅을 박차고 뛰어오름(흙 차임 + 망토 펄럭 + 위로 솟는 바람)"
+  },
+  "skill/berserker/r_slam": {
+   "files": [
+    "res://assets/audio/skill/berserker/r_slam/0.ogg",
+    "res://assets/audio/skill/berserker/r_slam/1.ogg",
+    "res://assets/audio/skill/berserker/r_slam/2.ogg",
+    "res://assets/audio/skill/berserker/r_slam/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 3,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill_big",
+   "desc": "R 내려찍기 착지: 큰 쿵 + 땅 갈라짐 + 충격파 + 흙비"
+  },
+  "skill/berserker/ult_blast": {
+   "files": [
+    "res://assets/audio/skill/berserker/ult_blast/0.ogg",
+    "res://assets/audio/skill/berserker/ult_blast/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 4,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill_big",
+   "desc": "F 룬 원이 다시 크게 터짐(빛 폭발 + 낮은 울림이 퍼짐)"
+  },
+  "skill/berserker/ult_gather": {
+   "files": [
+    "res://assets/audio/skill/berserker/ult_gather/0.ogg",
+    "res://assets/audio/skill/berserker/ult_gather/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill_big",
+   "desc": "F 룬 해방 모음: 칼을 머리 위로 — 룬빛이 빨려들며 낮은 화음이 차오름"
+  },
+  "skill/berserker/ult_strike": {
+   "files": [
+    "res://assets/audio/skill/berserker/ult_strike/0.ogg",
+    "res://assets/audio/skill/berserker/ult_strike/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 4,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill_big",
+   "desc": "F 룬 해방 내려벰: 땅까지 베어 룬 원이 새겨짐(거대한 쿵 + 룬 종)"
+  },
+  "skill/berserker/upheaval": {
+   "files": [
+    "res://assets/audio/skill/berserker/upheaval/0.ogg",
+    "res://assets/audio/skill/berserker/upheaval/1.ogg",
+    "res://assets/audio/skill/berserker/upheaval/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill_big",
+   "desc": "(예비) 대지 가르기: 칼끝으로 땅을 갈라 앞으로 균열이 달림"
+  },
+  "skill/berserker/w_reset": {
+   "files": [
+    "res://assets/audio/skill/berserker/w_reset/0.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -2,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "rune",
+   "desc": "W 처치로 재사용 대기 풀림: 칼날이 잿불로 다시 달아오름"
+  },
+  "skill/berserker/w_sweep": {
+   "files": [
+    "res://assets/audio/skill/berserker/w_sweep/0.ogg",
+    "res://assets/audio/skill/berserker/w_sweep/1.ogg",
+    "res://assets/audio/skill/berserker/w_sweep/2.ogg",
+    "res://assets/audio/skill/berserker/w_sweep/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill_big",
+   "desc": "W 처형 베기 휩쓸기(300°): 길고 두꺼운 바람 + 불씨 꼬리 + 쇠 울림"
+  },
+  "skill/berserker/w_windup": {
+   "files": [
+    "res://assets/audio/skill/berserker/w_windup/0.ogg",
+    "res://assets/audio/skill/berserker/w_windup/1.ogg",
+    "res://assets/audio/skill/berserker/w_windup/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill",
+   "desc": "W 처형 베기: 대검을 어깨 뒤로 크게 감음(가죽 삐걱 + 낮게 끌어올리는 바람)"
+  },
+  "skill/cooldown_ready": {
+   "files": [
+    "res://assets/audio/skill/cooldown_ready/0.ogg"
+   ],
+   "bus": "UI",
+   "vol": -14,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "ui",
+   "desc": "큰 기술(F) 다시 쓸 수 있음: 작은 불씨 화음"
+  },
+  "skill/hunter/e_leap_shot": {
+   "files": [
+    "res://assets/audio/skill/hunter/e_leap_shot/0.ogg",
+    "res://assets/audio/skill/hunter/e_leap_shot/1.ogg",
+    "res://assets/audio/skill/hunter/e_leap_shot/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill",
+   "desc": "E 물러서며 쏘기: 뒤로 뛰는 발 + 망토 + 세 대 연달아 놓음"
+  },
+  "skill/hunter/mark_clear": {
+   "files": [
+    "res://assets/audio/skill/hunter/mark_clear/0.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -8,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "rune",
+   "desc": "표식 사라짐"
+  },
+  "skill/hunter/mark_hop": {
+   "files": [
+    "res://assets/audio/skill/hunter/mark_hop/0.ogg",
+    "res://assets/audio/skill/hunter/mark_hop/1.ogg",
+    "res://assets/audio/skill/hunter/mark_hop/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -3,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "rune",
+   "desc": "표식이 다음 사냥감으로 옮겨 감(빛이 휙 건너뜀)"
+  },
+  "skill/hunter/mark_set": {
+   "files": [
+    "res://assets/audio/skill/hunter/mark_set/0.ogg",
+    "res://assets/audio/skill/hunter/mark_set/1.ogg",
+    "res://assets/audio/skill/hunter/mark_set/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -2,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "rune",
+   "desc": "사냥감 표식 붙음: 맑은 딸깍 + 위로 올라가는 두 음"
+  },
+  "skill/hunter/q_fan": {
+   "files": [
+    "res://assets/audio/skill/hunter/q_fan/0.ogg",
+    "res://assets/audio/skill/hunter/q_fan/1.ogg",
+    "res://assets/audio/skill/hunter/q_fan/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill",
+   "desc": "Q 갈래 화살: 다섯 대를 한꺼번에 놓음(시위 여럿 + 깃 바람 부채)"
+  },
+  "skill/hunter/r_draw": {
+   "files": [
+    "res://assets/audio/skill/hunter/r_draw/0.ogg",
+    "res://assets/audio/skill/hunter/r_draw/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill",
+   "desc": "R 관통 사격 당김: 활을 끝까지 — 활대가 길게 삐걱이며 긴장"
+  },
+  "skill/hunter/r_release": {
+   "files": [
+    "res://assets/audio/skill/hunter/r_release/0.ogg",
+    "res://assets/audio/skill/hunter/r_release/1.ogg",
+    "res://assets/audio/skill/hunter/r_release/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill_big",
+   "desc": "R 관통 사격 놓음: 큰 화살이 공기를 찢고 곧게 꿰뚫어 감"
+  },
+  "skill/hunter/ult_launch": {
+   "files": [
+    "res://assets/audio/skill/hunter/ult_launch/0.ogg",
+    "res://assets/audio/skill/hunter/ult_launch/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill_big",
+   "desc": "F 새벽 화살비: 하늘 높이 한 묶음을 쏘아 올림"
+  },
+  "skill/hunter/ult_rain_loop": {
+   "files": [
+    "res://assets/audio/skill/hunter/ult_rain_loop/0.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -3,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": true,
+   "dist": 30.0,
+   "cat": "skill_big",
+   "desc": "F 화살비가 쏟아지는 동안(빛 화살이 촘촘히 떨어져 박힘 — 반복)"
+  },
+  "skill/hunter/w_flare_land": {
+   "files": [
+    "res://assets/audio/skill/hunter/w_flare_land/0.ogg",
+    "res://assets/audio/skill/hunter/w_flare_land/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill_big",
+   "desc": "W 신호 화살 꽂힘: 신호탄이 확 피어남(밝은 쉿 + 맑은 화음)"
+  },
+  "skill/hunter/w_flare_loop": {
+   "files": [
+    "res://assets/audio/skill/hunter/w_flare_loop/0.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -10,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": true,
+   "dist": 20,
+   "cat": "emit",
+   "desc": "W 신호탄이 타는 동안(마그네슘 불꽃 지글 — 반복)"
+  },
+  "skill/hunter/w_flare_shot": {
+   "files": [
+    "res://assets/audio/skill/hunter/w_flare_shot/0.ogg",
+    "res://assets/audio/skill/hunter/w_flare_shot/1.ogg",
+    "res://assets/audio/skill/hunter/w_flare_shot/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill",
+   "desc": "W 신호 화살 쏨: 하늘로 솟는 빛 화살(쉿 하고 올라감)"
+  },
+  "skill/mage/e_lamp_end": {
+   "files": [
+    "res://assets/audio/skill/mage/e_lamp_end/0.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -4,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill",
+   "desc": "E 등불 결계 꺼짐(심지 쉭 + 유리 음 내려감)"
+  },
+  "skill/mage/e_lamp_loop": {
+   "files": [
+    "res://assets/audio/skill/mage/e_lamp_loop/0.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -10,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": true,
+   "dist": 20,
+   "cat": "emit",
+   "desc": "E 등불 결계가 켜진 동안(유리 웅웅 + 작은 불꽃 — 반복)"
+  },
+  "skill/mage/e_lamp_place": {
+   "files": [
+    "res://assets/audio/skill/mage/e_lamp_place/0.ogg",
+    "res://assets/audio/skill/mage/e_lamp_place/1.ogg",
+    "res://assets/audio/skill/mage/e_lamp_place/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill",
+   "desc": "E 등불 결계: 학원식 룬 등불을 땅에 세움(쇠 받침 쿵 + 심지 켜짐 + 유리 웅)"
+  },
+  "skill/mage/q_frost_burst": {
+   "files": [
+    "res://assets/audio/skill/mage/q_frost_burst/0.ogg",
+    "res://assets/audio/skill/mage/q_frost_burst/1.ogg",
+    "res://assets/audio/skill/mage/q_frost_burst/2.ogg",
+    "res://assets/audio/skill/mage/q_frost_burst/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill_big",
+   "desc": "Q 서리 문자 터짐: 얼음이 사방으로 갈라져 묶음"
+  },
+  "skill/mage/q_frost_write": {
+   "files": [
+    "res://assets/audio/skill/mage/q_frost_write/0.ogg",
+    "res://assets/audio/skill/mage/q_frost_write/1.ogg",
+    "res://assets/audio/skill/mage/q_frost_write/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill",
+   "desc": "Q 서리 문자 새김: 철필 긁힘 + 차가운 유리 음 + 서리 내려앉음"
+  },
+  "skill/mage/r_chant": {
+   "files": [
+    "res://assets/audio/skill/mage/r_chant/0.ogg",
+    "res://assets/audio/skill/mage/r_chant/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill_big",
+   "desc": "R 서리 낭독: 지팡이 땅 짚음 + 문자를 읊는 낮은 숨소리 화음 + 서리 파동"
+  },
+  "skill/mage/ult_burn_loop": {
+   "files": [
+    "res://assets/audio/skill/mage/ult_burn_loop/0.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -4,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": true,
+   "dist": 26,
+   "cat": "emit",
+   "desc": "F 대일몰 자리가 3초 불타는 동안(반복)"
+  },
+  "skill/mage/ult_impact": {
+   "files": [
+    "res://assets/audio/skill/mage/ult_impact/0.ogg",
+    "res://assets/audio/skill/mage/ult_impact/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 5,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill_big",
+   "desc": "F 대일몰 떨어짐: 7m 큰 폭발(쿵 + 불 폭풍 + 흙비)"
+  },
+  "skill/mage/ult_summon": {
+   "files": [
+    "res://assets/audio/skill/mage/ult_summon/0.ogg",
+    "res://assets/audio/skill/mage/ult_summon/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill_big",
+   "desc": "F 대일몰 부름: 하늘에서 잿불 덩이가 내려옴(낮게 차오르는 불 소리 + 떨어지는 바람)"
+  },
+  "skill/mage/w_ember_burn_loop": {
+   "files": [
+    "res://assets/audio/skill/mage/w_ember_burn_loop/0.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": true,
+   "dist": 18,
+   "cat": "emit",
+   "desc": "W 잿불 문자 위가 타오르는 동안(반복)"
+  },
+  "skill/mage/w_ember_burst": {
+   "files": [
+    "res://assets/audio/skill/mage/w_ember_burst/0.ogg",
+    "res://assets/audio/skill/mage/w_ember_burst/1.ogg",
+    "res://assets/audio/skill/mage/w_ember_burst/2.ogg",
+    "res://assets/audio/skill/mage/w_ember_burst/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill_big",
+   "desc": "W 잿불 문자 덮쳐 크게 터짐(밀쳐냄)"
+  },
+  "skill/mage/w_ember_write": {
+   "files": [
+    "res://assets/audio/skill/mage/w_ember_write/0.ogg",
+    "res://assets/audio/skill/mage/w_ember_write/1.ogg",
+    "res://assets/audio/skill/mage/w_ember_write/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill",
+   "desc": "W 잿불 문자 새김: 철필 긁힘 + 숯이 달아오름"
+  },
+  "skill/mage/ward_absorb": {
+   "files": [
+    "res://assets/audio/skill/mage/ward_absorb/0.ogg",
+    "res://assets/audio/skill/mage/ward_absorb/1.ogg",
+    "res://assets/audio/skill/mage/ward_absorb/2.ogg",
+    "res://assets/audio/skill/mage/ward_absorb/3.ogg",
+    "res://assets/audio/skill/mage/ward_absorb/4.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -2,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "등불막이 맞음을 받아냄(유리막 웅 하고 튕김)"
+  },
+  "skill/mage/ward_break": {
+   "files": [
+    "res://assets/audio/skill/mage/ward_break/0.ogg",
+    "res://assets/audio/skill/mage/ward_break/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill_big",
+   "desc": "등불막 깨짐(유리 와장창 + 불빛 꺼짐)"
+  },
+  "skill/mage/ward_full": {
+   "files": [
+    "res://assets/audio/skill/mage/ward_full/0.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -8,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "rune",
+   "desc": "등불막 다시 가득"
+  },
+  "skill/no_rune": {
+   "files": [
+    "res://assets/audio/skill/no_rune/0.ogg",
+    "res://assets/audio/skill/no_rune/1.ogg"
+   ],
+   "bus": "UI",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "ui",
+   "desc": "룬빛 모자람: 꺼진 심지 픽"
+  },
+  "skill/zone_slow_loop": {
+   "files": [
+    "res://assets/audio/skill/zone_slow_loop/0.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -16,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": true,
+   "dist": 18,
+   "cat": "emit",
+   "desc": "느려지는 자리(서리·빛 장판) 위의 낮은 쉬익(반복)"
+  },
+  "tell/charge": {
+   "files": [
+    "res://assets/audio/tell/charge/0.ogg",
+    "res://assets/audio/tell/charge/1.ogg",
+    "res://assets/audio/tell/charge/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 1,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "tell",
+   "desc": "적 돌진 예고(선 장판)"
+  },
+  "tell/ground": {
+   "files": [
+    "res://assets/audio/tell/ground/0.ogg",
+    "res://assets/audio/tell/ground/1.ogg",
+    "res://assets/audio/tell/ground/2.ogg",
+    "res://assets/audio/tell/ground/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 1,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "tell",
+   "desc": "적 땅 공격 예고(장판): 금관 으르렁 + 땅이 차오르는 낮은 울림"
+  },
+  "tell/named": {
+   "files": [
+    "res://assets/audio/tell/named/0.ogg",
+    "res://assets/audio/tell/named/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "tell",
+   "desc": "네임드·보스가 알아챔(화면 밖에서도 들리는 낮은 경고)"
+  },
+  "tell/swing": {
+   "files": [
+    "res://assets/audio/tell/swing/0.ogg",
+    "res://assets/audio/tell/swing/1.ogg",
+    "res://assets/audio/tell/swing/2.ogg",
+    "res://assets/audio/tell/swing/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -3,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "tell",
+   "desc": "적 공격 준비(무기를 들어 올림 — 작은 예고)"
+  },
+  "ui/back": {
+   "files": [
+    "res://assets/audio/ui/back/0.ogg",
+    "res://assets/audio/ui/back/1.ogg"
+   ],
+   "bus": "UI",
+   "vol": -7,
+   "pitch": 0.02,
+   "max": 2,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "ui",
+   "desc": "뒤로·취소(낮은 딸깍)"
+  },
+  "ui/banner": {
+   "files": [
+    "res://assets/audio/ui/banner/0.ogg",
+    "res://assets/audio/ui/banner/1.ogg"
+   ],
+   "bus": "UI",
+   "vol": -8,
+   "pitch": 0.02,
+   "max": 2,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "ui",
+   "desc": "화면 위 알림 글이 뜸(바람 한 번)"
+  },
+  "ui/class_confirm": {
+   "files": [
+    "res://assets/audio/ui/class_confirm/0.ogg",
+    "res://assets/audio/ui/class_confirm/1.ogg",
+    "res://assets/audio/ui/class_confirm/2.ogg"
+   ],
+   "bus": "UI",
+   "vol": 0,
+   "pitch": 0.02,
+   "max": 2,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "ui",
+   "desc": "직업 정함(그 직업 무기 소리 + 화음)"
+  },
+  "ui/class_hover": {
+   "files": [
+    "res://assets/audio/ui/class_hover/0.ogg",
+    "res://assets/audio/ui/class_hover/1.ogg",
+    "res://assets/audio/ui/class_hover/2.ogg"
+   ],
+   "bus": "UI",
+   "vol": -10,
+   "pitch": 0.02,
+   "max": 2,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "ui",
+   "desc": "직업 고르기: 직업 위에 올림(그 직업 결 한 방울)"
+  },
+  "ui/click": {
+   "files": [
+    "res://assets/audio/ui/click/0.ogg",
+    "res://assets/audio/ui/click/1.ogg",
+    "res://assets/audio/ui/click/2.ogg",
+    "res://assets/audio/ui/click/3.ogg"
+   ],
+   "bus": "UI",
+   "vol": -6,
+   "pitch": 0.02,
+   "max": 2,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "ui",
+   "desc": "누름(나무 딸깍)"
+  },
+  "ui/confirm": {
+   "files": [
+    "res://assets/audio/ui/confirm/0.ogg",
+    "res://assets/audio/ui/confirm/1.ogg"
+   ],
+   "bus": "UI",
+   "vol": -4,
+   "pitch": 0.02,
+   "max": 2,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "ui",
+   "desc": "확인(딸깍 + 작은 룬 음)"
+  },
+  "ui/equip_cloth": {
+   "files": [
+    "res://assets/audio/ui/equip_cloth/0.ogg",
+    "res://assets/audio/ui/equip_cloth/1.ogg",
+    "res://assets/audio/ui/equip_cloth/2.ogg"
+   ],
+   "bus": "UI",
+   "vol": -5,
+   "pitch": 0.02,
+   "max": 2,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "ui",
+   "desc": "가죽·천 장비 낌"
+  },
+  "ui/equip_metal": {
+   "files": [
+    "res://assets/audio/ui/equip_metal/0.ogg",
+    "res://assets/audio/ui/equip_metal/1.ogg",
+    "res://assets/audio/ui/equip_metal/2.ogg"
+   ],
+   "bus": "UI",
+   "vol": -4,
+   "pitch": 0.02,
+   "max": 2,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "ui",
+   "desc": "쇠 장비 낌(버클·고리 철컥)"
+  },
+  "ui/equip_weapon": {
+   "files": [
+    "res://assets/audio/ui/equip_weapon/0.ogg",
+    "res://assets/audio/ui/equip_weapon/1.ogg",
+    "res://assets/audio/ui/equip_weapon/2.ogg"
+   ],
+   "bus": "UI",
+   "vol": -3,
+   "pitch": 0.02,
+   "max": 2,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "ui",
+   "desc": "무기 쥠(칼집에서 뽑듯 쇠 쓸림)"
+  },
+  "ui/error": {
+   "files": [
+    "res://assets/audio/ui/error/0.ogg",
+    "res://assets/audio/ui/error/1.ogg"
+   ],
+   "bus": "UI",
+   "vol": -6,
+   "pitch": 0.02,
+   "max": 2,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "ui",
+   "desc": "안 됨(무딘 쇠 둔탁)"
+  },
+  "ui/hover": {
+   "files": [
+    "res://assets/audio/ui/hover/0.ogg",
+    "res://assets/audio/ui/hover/1.ogg",
+    "res://assets/audio/ui/hover/2.ogg",
+    "res://assets/audio/ui/hover/3.ogg"
+   ],
+   "bus": "UI",
+   "vol": -14,
+   "pitch": 0.02,
+   "max": 2,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "ui",
+   "desc": "단추 위에 올림(아주 작은 가죽 스침)"
+  },
+  "ui/item_move": {
+   "files": [
+    "res://assets/audio/ui/item_move/0.ogg",
+    "res://assets/audio/ui/item_move/1.ogg",
+    "res://assets/audio/ui/item_move/2.ogg"
+   ],
+   "bus": "UI",
+   "vol": -10,
+   "pitch": 0.02,
+   "max": 2,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "ui",
+   "desc": "짐 칸에서 물건 옮김(가죽 주머니)"
+  },
+  "ui/level_up": {
+   "files": [
+    "res://assets/audio/ui/level_up/0.ogg"
+   ],
+   "bus": "UI",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "ui_big",
+   "desc": "레벨 오름: 발밑에서 금빛 고리 — 현 + 룬 화음이 올라감"
+  },
+  "ui/map_close": {
+   "files": [
+    "res://assets/audio/ui/map_close/0.ogg",
+    "res://assets/audio/ui/map_close/1.ogg"
+   ],
+   "bus": "UI",
+   "vol": -5,
+   "pitch": 0.02,
+   "max": 2,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "ui",
+   "desc": "지도 접음"
+  },
+  "ui/map_open": {
+   "files": [
+    "res://assets/audio/ui/map_open/0.ogg",
+    "res://assets/audio/ui/map_open/1.ogg"
+   ],
+   "bus": "UI",
+   "vol": -4,
+   "pitch": 0.02,
+   "max": 2,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "ui",
+   "desc": "지도 펼침(양피지 펴는 소리)"
+  },
+  "ui/map_place": {
+   "files": [
+    "res://assets/audio/ui/map_place/0.ogg",
+    "res://assets/audio/ui/map_place/1.ogg"
+   ],
+   "bus": "UI",
+   "vol": -8,
+   "pitch": 0.02,
+   "max": 2,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "ui",
+   "desc": "세계 지도에서 지역 고름(핀 꽂음)"
+  },
+  "ui/map_zoom": {
+   "files": [
+    "res://assets/audio/ui/map_zoom/0.ogg",
+    "res://assets/audio/ui/map_zoom/1.ogg",
+    "res://assets/audio/ui/map_zoom/2.ogg"
+   ],
+   "bus": "UI",
+   "vol": -14,
+   "pitch": 0.02,
+   "max": 2,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "ui",
+   "desc": "지도 확대·축소(종이 스침)"
+  },
+  "ui/menu_close": {
+   "files": [
+    "res://assets/audio/ui/menu_close/0.ogg"
+   ],
+   "bus": "UI",
+   "vol": -5,
+   "pitch": 0.02,
+   "max": 2,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "ui",
+   "desc": "멈춤 메뉴 닫힘"
+  },
+  "ui/menu_open": {
+   "files": [
+    "res://assets/audio/ui/menu_open/0.ogg"
+   ],
+   "bus": "UI",
+   "vol": -4,
+   "pitch": 0.02,
+   "max": 2,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "ui",
+   "desc": "멈춤 메뉴 열림(바람이 잦아들며 낮은 음)"
+  },
+  "ui/skill_assign": {
+   "files": [
+    "res://assets/audio/ui/skill_assign/0.ogg",
+    "res://assets/audio/ui/skill_assign/1.ogg"
+   ],
+   "bus": "UI",
+   "vol": -6,
+   "pitch": 0.02,
+   "max": 2,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "ui",
+   "desc": "스킬을 칸에 넣음(돌판에 룬 새김 딸깍)"
+  },
+  "ui/slider": {
+   "files": [
+    "res://assets/audio/ui/slider/0.ogg",
+    "res://assets/audio/ui/slider/1.ogg",
+    "res://assets/audio/ui/slider/2.ogg"
+   ],
+   "bus": "UI",
+   "vol": -14,
+   "pitch": 0.02,
+   "max": 2,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "ui",
+   "desc": "소리 크기 등 밀대 움직임"
+  },
+  "ui/start_game": {
+   "files": [
+    "res://assets/audio/ui/start_game/0.ogg"
+   ],
+   "bus": "UI",
+   "vol": 0,
+   "pitch": 0.02,
+   "max": 2,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "ui",
+   "desc": "게임 시작(제목 화면 → 야영지): 깊은 숨 같은 바람 + 불이 붙음"
+  },
+  "ui/tab": {
+   "files": [
+    "res://assets/audio/ui/tab/0.ogg",
+    "res://assets/audio/ui/tab/1.ogg",
+    "res://assets/audio/ui/tab/2.ogg"
+   ],
+   "bus": "UI",
+   "vol": -8,
+   "pitch": 0.02,
+   "max": 2,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "ui",
+   "desc": "창 안 쪽 넘김(책장 한 장)"
+  },
+  "ui/toggle": {
+   "files": [
+    "res://assets/audio/ui/toggle/0.ogg",
+    "res://assets/audio/ui/toggle/1.ogg"
+   ],
+   "bus": "UI",
+   "vol": -8,
+   "pitch": 0.02,
+   "max": 2,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "ui",
+   "desc": "설정 켬·끔(쇠 걸쇠)"
+  },
+  "ui/tooltip": {
+   "files": [
+    "res://assets/audio/ui/tooltip/0.ogg",
+    "res://assets/audio/ui/tooltip/1.ogg"
+   ],
+   "bus": "UI",
+   "vol": -16,
+   "pitch": 0.02,
+   "max": 2,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "ui",
+   "desc": "설명 풍선 뜸(아주 작은 종이)"
+  },
+  "ui/window_close": {
+   "files": [
+    "res://assets/audio/ui/window_close/0.ogg",
+    "res://assets/audio/ui/window_close/1.ogg",
+    "res://assets/audio/ui/window_close/2.ogg"
+   ],
+   "bus": "UI",
+   "vol": -5,
+   "pitch": 0.02,
+   "max": 2,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "ui",
+   "desc": "창 닫힘(책을 덮음)"
+  },
+  "ui/window_open": {
+   "files": [
+    "res://assets/audio/ui/window_open/0.ogg",
+    "res://assets/audio/ui/window_open/1.ogg",
+    "res://assets/audio/ui/window_open/2.ogg"
+   ],
+   "bus": "UI",
+   "vol": -4,
+   "pitch": 0.02,
+   "max": 2,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "ui",
+   "desc": "창 열림(가죽 장정 책을 펼침)"
+  },
+  "ui/xp_gain": {
+   "files": [
+    "res://assets/audio/ui/xp_gain/0.ogg",
+    "res://assets/audio/ui/xp_gain/1.ogg",
+    "res://assets/audio/ui/xp_gain/2.ogg"
+   ],
+   "bus": "UI",
+   "vol": -18,
+   "pitch": 0.02,
+   "max": 2,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "ui",
+   "desc": "경험치가 참(아주 작은 불씨 톡)"
+  },
+  "world/chest_open": {
+   "files": [
+    "res://assets/audio/world/chest_open/0.ogg",
+    "res://assets/audio/world/chest_open/1.ogg",
+    "res://assets/audio/world/chest_open/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "interact",
+   "desc": "보물 상자 열림: 걸쇠 → 무거운 뚜껑 삐걱 → 안의 빛"
+  },
+  "world/denied": {
+   "files": [
+    "res://assets/audio/world/denied/0.ogg",
+    "res://assets/audio/world/denied/1.ogg"
+   ],
+   "bus": "UI",
+   "vol": -4,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "ui",
+   "desc": "할 수 없음(귀환 못 함 등): 낮은 둔탁 두 번"
+  },
+  "world/door_close": {
+   "files": [
+    "res://assets/audio/world/door_close/0.ogg",
+    "res://assets/audio/world/door_close/1.ogg",
+    "res://assets/audio/world/door_close/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 14,
+   "cat": "interact",
+   "desc": "집 문 닫힘"
+  },
+  "world/door_open": {
+   "files": [
+    "res://assets/audio/world/door_open/0.ogg",
+    "res://assets/audio/world/door_open/1.ogg",
+    "res://assets/audio/world/door_open/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 14,
+   "cat": "interact",
+   "desc": "집 문 열림(무거운 나무문 + 경첩 삐걱)"
+  },
+  "world/exit_use": {
+   "files": [
+    "res://assets/audio/world/exit_use/0.ogg",
+    "res://assets/audio/world/exit_use/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "interact",
+   "desc": "지하·밖으로 나가는 길에 들어섬(발소리 + 공간이 바뀌는 바람)"
+  },
+  "world/gate_enter": {
+   "files": [
+    "res://assets/audio/world/gate_enter/0.ogg",
+    "res://assets/audio/world/gate_enter/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 1,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "interact",
+   "desc": "귀환문에 들어감: 빛에 빨려듦 → 다른 곳 공기"
+  },
+  "world/gate_open": {
+   "files": [
+    "res://assets/audio/world/gate_open/0.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "interact",
+   "desc": "귀환문(룬 고리) 열림: 고리가 돌며 빛이 차오름"
+  },
+  "world/hold_freed": {
+   "files": [
+    "res://assets/audio/world/hold_freed/0.ogg"
+   ],
+   "bus": "Music",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "sting",
+   "desc": "거점 해방: 등불이 다시 켜지는 짧은 곡(북 + 현 + 룬 화음)"
+  },
+  "world/hold_locked": {
+   "files": [
+    "res://assets/audio/world/hold_locked/0.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -2,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "interact",
+   "desc": "아직 해방 안 된 거점의 등불에 다가감(꺼진 심지·막힘)"
+  },
+  "world/hold_progress": {
+   "files": [
+    "res://assets/audio/world/hold_progress/0.ogg",
+    "res://assets/audio/world/hold_progress/1.ogg",
+    "res://assets/audio/world/hold_progress/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "interact",
+   "desc": "거점 무리 하나 남김없이 줄어듦(북 한 번 + 낮은 현)"
+  },
+  "world/lamp_lit": {
+   "files": [
+    "res://assets/audio/world/lamp_lit/0.ogg",
+    "res://assets/audio/world/lamp_lit/1.ogg",
+    "res://assets/audio/world/lamp_lit/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "interact",
+   "desc": "귀환 등불(룬 등불) 밝힘: 심지가 확 붙고 유리 속에서 룬 화음"
+  },
+  "world/npc_greet": {
+   "files": [
+    "res://assets/audio/world/npc_greet/0.ogg",
+    "res://assets/audio/world/npc_greet/1.ogg",
+    "res://assets/audio/world/npc_greet/2.ogg",
+    "res://assets/audio/world/npc_greet/3.ogg",
+    "res://assets/audio/world/npc_greet/4.ogg",
+    "res://assets/audio/world/npc_greet/5.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 10,
+   "cat": "interact",
+   "desc": "야영지 사람에게 말 걺(짧은 흠·응 같은 추임새)"
+  },
+  "world/pack_wake": {
+   "files": [
+    "res://assets/audio/world/pack_wake/0.ogg",
+    "res://assets/audio/world/pack_wake/1.ogg",
+    "res://assets/audio/world/pack_wake/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -4,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "interact",
+   "desc": "근처 무리가 다시 일어남(먼 데서 겹친 신음)"
+  },
+  "world/recall_arrive": {
+   "files": [
+    "res://assets/audio/world/recall_arrive/0.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 1,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "interact",
+   "desc": "귀환 도착: 빛 기둥에서 내려섬 + 야영지 불빛"
+  },
+  "world/recall_cancel": {
+   "files": [
+    "res://assets/audio/world/recall_cancel/0.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -4,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "interact",
+   "desc": "귀환 끊김(맞거나 움직임): 빛이 흩어짐"
+  },
+  "world/recall_cast": {
+   "files": [
+    "res://assets/audio/world/recall_cast/0.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -2,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": true,
+   "dist": 30.0,
+   "cat": "interact",
+   "desc": "귀환 시전 중(룬이 모이는 소리 — 반복)"
+  },
+  "world/record_read": {
+   "files": [
+    "res://assets/audio/world/record_read/0.ogg",
+    "res://assets/audio/world/record_read/1.ogg",
+    "res://assets/audio/world/record_read/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "interact",
+   "desc": "기록 조각 읽음: 돌판·가죽 두루마리 펼침 + 낮은 발견 음"
+  },
+  "world/rune_stone_touch": {
+   "files": [
+    "res://assets/audio/world/rune_stone_touch/0.ogg",
+    "res://assets/audio/world/rune_stone_touch/1.ogg",
+    "res://assets/audio/world/rune_stone_touch/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -4,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "interact",
+   "desc": "룬 돌·비석에 손 댐(손바닥 + 낮은 룬 응답)"
+  },
+  "world/taint_clear": {
+   "files": [
+    "res://assets/audio/world/taint_clear/0.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -2,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "interact",
+   "desc": "빛 안으로 돌아옴: 숨 돌림 + 따뜻한 화음"
+  },
+  "world/taint_full": {
+   "files": [
+    "res://assets/audio/world/taint_full/0.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 1,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "interact",
+   "desc": "어둠이 다 참: 낮은 쿵 + 숨 막히는 압력"
+  },
+  "world/taint_hurt": {
+   "files": [
+    "res://assets/audio/world/taint_hurt/0.ogg",
+    "res://assets/audio/world/taint_hurt/1.ogg",
+    "res://assets/audio/world/taint_hurt/2.ogg",
+    "res://assets/audio/world/taint_hurt/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -3,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "interact",
+   "desc": "어둠이 살을 깎음(차가운 바늘 + 속삭임 숨)"
+  },
+  "world/taint_warn": {
+   "files": [
+    "res://assets/audio/world/taint_warn/0.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -2,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "interact",
+   "desc": "어둠 잠식 경고: 빛이 줄며 속삭임이 다가옴"
+  },
+  "world/zone_enter": {
+   "files": [
+    "res://assets/audio/world/zone_enter/0.ogg",
+    "res://assets/audio/world/zone_enter/1.ogg",
+    "res://assets/audio/world/zone_enter/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "interact",
+   "desc": "새 구역에 들어섬(이름이 뜰 때): 바람이 한 번 스치며 낮은 음"
+  }
+ }
+}

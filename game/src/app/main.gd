@@ -14,6 +14,7 @@ var view: WorldView
 var rig: CameraRig
 var hud: Hud
 var loading: LoadingScreen
+var sound: SoundDirector
 var playing := false   ## 불러오기가 끝나 규칙이 돌기 시작했나(시험 도구도 이것을 기다린다)
 var paused := false    ## Esc 메뉴가 열려 규칙이 멈춤
 signal ready_to_play
@@ -84,6 +85,10 @@ func _boot() -> void:
 		view.fit_render_scale()
 		hud.info = view.graphics.info(get_viewport()))
 
+	sound = SoundDirector.new()
+	add_child(sound)
+	sound.setup(world, view, hud)
+
 	var probe := WebProbe.new()
 	add_child(probe)
 	probe.setup(self)
@@ -92,6 +97,8 @@ func _boot() -> void:
 	var ids: Array = data.section("world").get("maps", [world.map.id])
 	await view.prepare_maps(ids, hud.minimap, func(f: float, t: String) -> void: loading.set_progress(f * 0.35, t))
 	_mark("지도 짓기")
+	sound.refresh_place()
+	sound.rebuild_emitters()
 	rig.follow(view.focus_point(), 1.0)
 	await view.warmup(func(f: float, t: String) -> void: loading.set_progress(0.35 + f * 0.65, t))
 	_mark("셰이더 미리 그리기 %d" % view.warm_count)
@@ -163,6 +170,8 @@ func _mark(label: String) -> void:
 func _process(delta: float) -> void:
 	if world == null or view == null or hud == null:
 		return
+	if sound != null:
+		sound.tick(delta, paused or not playing)
 	if not playing:
 		view.render(1.0)
 		return
@@ -191,6 +200,7 @@ func _process(delta: float) -> void:
 			return
 		view.on_events(events)
 		hud.on_events(events)
+		sound.on_events(events)
 	view.render(clock.alpha)
 	rig.shake(view.take_shake())
 	rig.follow(view.focus_point(), delta)
@@ -218,6 +228,8 @@ func _enter_new_map(id: String, events: Array[Dictionary]) -> void:
 	view.build_map(id)
 	view.on_events(events)
 	hud.on_events(events)
+	sound.on_events(events)
+	sound.rebuild_emitters()
 	_mark("지도 짓기 %s" % id)
 	rig.follow(view.focus_point(), 1.0)
 	await view.warmup(func(f: float, t: String) -> void: loading.set_progress(f, t))
@@ -301,6 +313,8 @@ func _set_paused(on: bool) -> void:
 		hud.menu.graphics_label = view.graphics.label()
 		hud.menu.class_label = str(data.class_info().get("name", ""))
 		hud.menu.key_rows = _key_rows()
+		hud.menu.sound_label = sound.level_name()
+		hud.menu.music_label = "켬" if sound.music_on else "끔"
 		hud.menu.open()
 	else:
 		hud.menu.close()
@@ -317,6 +331,14 @@ func _on_menu(action: String) -> void:
 			_change_graphics(false, "")
 		"fps":
 			hud.toggle_fps()
+		"sound":
+			sound.cycle_level()
+			hud.menu.sound_label = sound.level_name()
+			hud.menu.queue_redraw()
+		"music":
+			sound.toggle_music()
+			hud.menu.music_label = "켬" if sound.music_on else "끔"
+			hud.menu.queue_redraw()
 		"class":
 			if world.map.id == data.str_of("world.start_map"):
 				_open_class_select(true)
