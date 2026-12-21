@@ -192,7 +192,7 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"delayed_strike":
 				skill_fx.on_delayed_strike(e)
 			&"auto_afterimage":
-				skill_fx.on_afterimage(e, ActorView.COMBO_ANIMS[ActorView.COMBO_ANIMS.size() - 1])
+				skill_fx.on_afterimage(e, str(ActorView.COMBO_MOTIONS[ActorView.COMBO_MOTIONS.size() - 1]))
 			&"auto_wave":
 				skill_fx.on_wave(e)
 			&"player_hurt":
