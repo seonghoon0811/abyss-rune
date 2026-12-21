@@ -1080,9 +1080,8 @@ func on_skill_strike(e: Dictionary) -> void:
 	match key:
 		&"skill_q":   # 회오리 한 바퀴 판정: 맞으면 작은 돌(g1.3.58: 납작한 충격 고리는 뺌 — 기준서 §3-3, 결이 칼을 따라 도는 것으로 충분)
 			var r := float(p.get("radius", 3.1))
-			if hit:
+			if hit:   # 판정마다 흔들면 0.2초 박자로 화면이 들썩였다(g1.3.109) — 흔들림은 _tick_whirl의 낮은 떨림 하나로
 				_debris_burst(at, 3, Vector3.ZERO, 0.0, 3.0, 6.0, 1.5, 3.0, 0.04, 0.08, 0.0, r * 0.6)
-				shake_req = maxf(shake_req, 0.05)
 		&"skill_w":   # 처형 베기: 앞쪽 300°를 한 번에 휩쓰는 큰 칼 궤적 + 땅을 쓸고 간 먼지 + 맞은 수만큼 묵직하게
 			var length := float(p.get("length", 4.4))
 			var arc := float(p.get("angle", 300.0))
