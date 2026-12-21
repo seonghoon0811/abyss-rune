@@ -177,6 +177,10 @@ const BALANCE: Dictionary = {
 		"reward": "dict:dict",
 		"altar": {"time": "num:0..600", "dmg": "num:0..5", "per_stele": "num:0..5", "max": "num:0..5"},
 	},
+	"vendor": {              # 야영지 시설 숫자(g1.3.139, Vendor · TalkWindow)
+		"rune_price": "list:int:0..1000000",
+		"offer_step": "int:1..10000",
+	},
 	"camera": {
 		"pitch": "num:10..89",
 		"yaw": "num:-180..180",

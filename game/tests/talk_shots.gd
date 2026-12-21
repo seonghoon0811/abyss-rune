@@ -4,6 +4,7 @@ extends SceneTree
 ##   VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a -s "-screen 0 1600x900x24" godot --path game --resolution 1600x900 \
 ##     -s res://tests/talk_shots.gd -- --out=/tmp/talk --who=sera,masked,reader [--freed] [--near=0.6]
 ## --freed = 목책·광산·발굴지를 되찾고 묘소·공방을 다녀온 판(풀려난 사람·새 화제·◆ 표시 보기).
+## g1.3.139 시설: 세라 ⑤ 잿불 바치기 ⑥ 바친 뒤(빛 단계 1) ⑦ 맹세 · 0/8 야영지 빛 0단계와 4단계 · 행상인 ⑤ 물건 ⑥ 고름 ⑦ 산 뒤.
 
 const MAIN_SCENE := "res://src/app/main.tscn"
 
@@ -102,6 +103,58 @@ func _run() -> void:
 				hud.talk.choose(0)
 			await _frames(10, view, -1)
 			_shot("%s_4_records" % who)
+		if who == "sera":
+			await _sera_services(world, hud, view)
+		elif who == "masked":
+			await _shop(world, hud, view)
 		world.end_talk("bye")
 		await _frames(20, view, -1)
 	quit(0)
+
+
+func _sera_services(world: World, hud: Hud, view: WorldView) -> void:
+	var g := world.player.growth
+	g.add_shards(140 - g.shards)
+	hud.talk.choose_label("돌아가기")
+	hud.talk.choose_label("offer")
+	await _frames(10, view, -1)
+	_shot("sera_5_offer")
+	hud.talk.choose_label("60")
+	await _frames(14, view, -1)   # 횃불이 확 이는 중
+	_shot("sera_6_offered")
+	hud.talk.choose_label("돌아가기")
+	hud.talk.choose_label("oath")
+	hud.talk.choose_label("life")
+	hud.talk.choose_label("might")
+	await _frames(10, view, -1)
+	_shot("sera_7_oath")
+	# 야영지 빛 단계 0 ↔ 4: 창을 닫고 같은 자리에서
+	world.end_talk("bye")
+	g.offered = 0
+	view.call("_camp_light", false)
+	await _frames(30, view, -1)
+	_shot("sera_0_light0")
+	g.offered = int((g.cfg["camp_light"] as Array).back())
+	view.call("_camp_light", false)
+	await _frames(30, view, -1)
+	_shot("sera_8_light4")
+	world.start_talk("sera", world.player.pos)
+
+
+func _shop(world: World, hud: Hud, view: WorldView) -> void:
+	var g := world.player.growth
+	g.set_open_all(false)
+	g.level = 5
+	g.flags["sera_gift"] = true
+	g.give_rune(g.next_rune(Vendor.auto_keys(world)))
+	g.add_shards(230 - g.shards)
+	hud.talk.choose_label("돌아가기")
+	hud.talk.choose_label("shop")
+	await _frames(10, view, -1)
+	_shot("masked_5_shop")
+	hud.talk.choose(0)
+	await _frames(10, view, -1)
+	_shot("masked_6_item")
+	hud.talk.choose(1)
+	await _frames(20, view, -1)
+	_shot("masked_7_bought")

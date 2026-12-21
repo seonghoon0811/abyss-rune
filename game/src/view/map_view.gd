@@ -3065,6 +3065,7 @@ func _prop_light(model: String, pr: Dictionary, at: Vector2, yaw: float) -> void
 		root.add_child(_embers(Vector3(0, 0.8, 0), 0.5, 36, 3.2))
 		root.add_child(_smoke(Vector3(0, 2.3, 0), 0.5, 7))
 		_light(root, Vector3(0, 1.9, 0), Color(1.0, 0.57, 0.27), 2.2, 13.0, true)
+		root.get_child(root.get_child_count() - 1).set_meta("camp_hearth", true)   # 야영지 빛 단계가 넓히는 불빛(WorldView)
 		# g1.3.77 룬 핵 화톳불: 받침 금빛 회로·갈퀴 조각 둘레에 떠오르는 금빛 티끌(불티와 다른 느린 빛)
 		root.add_child(_motes(Vector3(0, 1.3, 0), 2.3, 9, RUNE_GOLD))
 	elif model == "fire_pit" and bool(pr.get("fire", false)):
