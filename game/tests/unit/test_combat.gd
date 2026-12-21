@@ -398,3 +398,20 @@ func test_enemy_lunge_is_not_a_teleport() -> void:
 func e_gap(w: World, kind: String) -> float:
 	var cfg: Dictionary = w.data.section("enemies")[kind]
 	return float(cfg.get("reach", 1.0)) + 1.0
+
+
+## 지적 4번: 좁은 틈에 막혀 더 못 다가가면 제자리에서 적 쪽으로 벤다(멈춰 서 있지 않는다).
+func test_blocked_approach_still_swings() -> void:
+	var w := _world()
+	var p := w.player.pos
+	var e := w.add_enemy("husk", p + Vector2(3.2, 0))
+	e.aggro = 0.0
+	var evs: Array[Dictionary] = []
+	var cmd := _attack(e.pos, true, e.id)
+	for i in int(1.2 / w.dt):
+		w.player.pos = p   # 틈에 끼어 앞으로 못 나가는 상태
+		w.step(cmd)
+		cmd.clear_presses()
+		for ev in w.events.drain():
+			evs.append(ev)
+	check(_count(evs, &"swing") >= 1, "막혀서 못 다가가도 0.3초 뒤에는 적 쪽으로 벤다")
