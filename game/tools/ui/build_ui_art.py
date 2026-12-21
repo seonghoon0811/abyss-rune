@@ -768,8 +768,32 @@ def build_equip_glyphs(icon_dir):
     print("   equip_glyphs.png", atlas.size)
 
 
+CLASS_EMBLEMS = ["greatsword", "bow", "staff"]   # InfoWindow.EMBLEM_ORDER와 같게
+
+
+def build_class_emblems(icon_dir):
+    """캐릭터 창 가운데 직업 문장(g1.3.135): 쥔 무기 실루엣이 홈 속에서 빛나는 모양. 흰빛으로 구워 두고 게임이 직업 빛으로 물들인다.
+    홈 가장자리(빛이 넘치는 테)가 가장 밝고 안은 조금 어둡게, 바깥에 번짐."""
+    N = 256
+    src = {k: (p, sc) for k, p, sc in EQUIP_GLYPHS}
+    atlas = Image.new("RGBA", (N * len(CLASS_EMBLEMS), N), (0, 0, 0, 0))
+    for i, kind in enumerate(CLASS_EMBLEMS):
+        path, scale = src[kind]
+        m = _silhouette(os.path.join(icon_dir, path + ".svg"), N, scale * 0.92)
+        core = np.clip(blur(m, 0.6), 0, 1)
+        edge = np.clip(core - np.clip(blur(m, 2.4) * 1.25 - 0.25, 0, 1), 0, 1)   # 테
+        halo = blur(m, 7.0) * 0.55 + blur(m, 18.0) * 0.35
+        lum = np.clip(0.62 * core + 0.6 * edge, 0, 1)
+        a = np.clip(np.maximum(lum, halo), 0, 1)
+        v = np.where(a > 1e-4, np.clip((lum + halo * 0.7) / np.maximum(a, 1e-4), 0, 1), 0)
+        rgb = np.dstack([v, v * 0.97, v * 0.93])
+        atlas.paste(Image.fromarray((np.dstack([rgb, a]) * 255 + 0.5).astype(np.uint8), "RGBA"), (i * N, 0))
+    atlas.save(os.path.join(OUT, "class_emblems.png"))
+    print("   class_emblems.png", atlas.size)
+
+
 def build_rune_circle():
-    """3D 몸 발밑의 새긴 룬 원(R02 고리 문법: 겹 고리 + 룬 홈 12 — 홈 속에만 잿불 빛). 위에서 비스듬히 본 모양은 게임이 납작하게 그린다."""
+    """캐릭터 창 가운데 직업 문장 둘레의 새긴 룬 원(처음엔 3D 몸 발밑 — g1.3.135에 몸을 빼고 정면으로 그림)(R02 고리 문법: 겹 고리 + 룬 홈 12 — 홈 속에만 잿불 빛). 위에서 비스듬히 본 모양은 게임이 납작하게 그린다."""
     n = 256
     W = n * S
     x, y = grid(W, W)
@@ -791,7 +815,7 @@ def build_rune_circle():
     # 홈 속 빛: 안쪽일수록 조금 밝게, 고르지 않게 꺼져 가는(fbm) 잿불
     flick = 0.55 + 0.6 * fbm(x.shape, 14 * S, 3, 91)
     glow = blur(m, 2.0 * S) * 0.7 + blur(m, 6 * S) * 0.35
-    col = np.array([1.0, 0.62, 0.26])
+    col = np.array([1.0, 0.95, 0.88])   # g1.3.135: 거의 흰빛으로 굽고 게임이 직업 빛으로 물들임(파수꾼 잿불·길잡이·점등사)
     a = np.clip(m * flick + glow * 0.5, 0, 1) * (r < 124)
     rgb = np.ones(x.shape + (3,)) * col
     save(rgb, a, "rune_circle.png")
@@ -800,7 +824,7 @@ def build_rune_circle():
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--icons", default="/tmp/gi", help="game-icons 저장소 경로")
-    ap.add_argument("--only", default="", help="frame,slot,minimap,target,rule,panel,icons,menu,socket,glyphs,circle")
+    ap.add_argument("--only", default="", help="frame,slot,minimap,target,rule,panel,icons,menu,socket,glyphs,circle,emblem")
     a = ap.parse_args()
     os.makedirs(OUT, exist_ok=True)
     only = set(a.only.split(",")) if a.only else None
@@ -819,6 +843,8 @@ def main():
         build_equip_glyphs(a.icons)
     if only is None or "circle" in only:
         build_rune_circle()
+    if only is None or "emblem" in only:
+        build_class_emblems(a.icons)
 
 
 if __name__ == "__main__":

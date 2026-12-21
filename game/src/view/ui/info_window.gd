@@ -3,20 +3,24 @@ extends Control
 ## 캐릭터(C)·짐(I)·스킬(K) 창(g1.3.49, 디아블로4식: 게임은 멈추지 않고 화면 옆에 펼친다).
 ## 캐릭터 = 왼쪽, 짐·스킬 = 오른쪽(오른쪽 창이 열리면 작은 지도는 접는다 — Hud). 같은 키·Esc·× 로 닫음.
 ## g1.3.133 캐릭터·짐 창 다시 짓기(기준서 knowledge/claude/캐릭터-짐-창-기준서-v1.md, 성훈 님 12-21 「모바일 게임 가져다 쓴 것 같다」):
-##   캐릭터 = 제 등불로만 비춘 3D 몸(HeroPreview) + 장비 칸 8(돌에 판 홈 · 부위 실루엣 새김, 이름은 풍선) + 무기 = 룬 그릇(담긴 그릇 룬)
+##   캐릭터 = 가운데 새긴 룬 원 + 직업 문장(쥔 무기 새김을 직업 빛으로) + 장비 칸 8(돌에 판 홈 · 부위 실루엣 새김, 이름은 풍선)
+##   + 무기 = 룬 그릇(담긴 그릇 룬). g1.3.135: 3D 몸은 뺌(성훈 님 12-21 「저 쓰레기는?」 → 「몸 빼고 칸 중심으로」) —
+##   주인공을 가까이 봐도 되는 모델로 다시 지은 뒤 돌려놓는다.
 ##   + 설정 이름 능력치(생명의 빛·온기·무기 피해…). 짐 = 장비·룬·기록 탭 + 빛 플라스크·빛 조각 줄.
 ## 아이템 체계는 아직 없다 → 장비·주운 룬 칸은 비어 있고 「아직 없음」이라고만 적는다(가짜 수치 금지). 수치는 지금 규칙 세계에서 읽는다.
 
 signal closed
 
 const W := 440.0          ## 짐·스킬 창 너비
-const W_CHAR := 500.0     ## 캐릭터 창 너비(가운데 3D 몸 자리)
+const W_CHAR := 480.0     ## 캐릭터 창 너비(가운데 룬 원 자리)
 const PAD := 34.0
 const SKILL_ROWS := ["slash", "skill_q", "skill_w", "skill_e", "skill_r", "ult", "dash", "flask"]
 const AUTO_ROW := 42.0
 const SOCKET: Texture2D = preload("res://assets/ui/socket.png")
 const GLYPHS: Texture2D = preload("res://assets/ui/equip_glyphs.png")
 const CIRCLE: Texture2D = preload("res://assets/ui/rune_circle.png")
+const EMBLEMS: Texture2D = preload("res://assets/ui/class_emblems.png")
+const EMBLEM_ORDER := ["greatsword", "bow", "staff"]   ## build_ui_art.CLASS_EMBLEMS와 같게(한 칸 256px)
 ## 부위 실루엣 묶음 순서(build_ui_art.EQUIP_GLYPHS와 같게) — 4열, 한 칸 128px
 const GLYPH_ORDER := ["helm", "armor", "gloves", "boots", "amulet", "ring", "greatsword", "bow", "staff", "record", "rune", "bag"]
 ## 장비 칸 8(성장 설계 v2 6-1): 무기(= 룬 그릇) · 투구 · 갑옷 · 장갑 · 장화 · 목걸이 · 반지 2
@@ -30,13 +34,10 @@ var world: World
 var bar: ActionBar
 var mode := ""
 var bag_tab := "gear"
-var preview: HeroPreview
 var _close_hover := false
 var _mouse := Vector2(-1, -1)
 var _hits: Array = []        ## 이번에 그린 풍선 자리 [Rect2, 제목, 설명 줄들]
 var _tab_rects: Array = []   ## [Rect2, 탭 id]
-var _doll_rect := Rect2()
-var _dragging := false
 ## 누를 수 있는 곳(그릴 때 모아 둠): [Rect2, 할 일 이름, 값]. 스킬 창 = 배우기·랭크·되돌리기·그릇 칸(5단계 성장 v2).
 var _buttons: Array = []
 var _hover_btn := -1
@@ -48,9 +49,6 @@ func setup(w: World, b: ActionBar) -> void:
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	preview = HeroPreview.new()
-	add_child(preview)
-	preview.setup()
 
 
 ## 같은 창을 다시 열면 닫는다(키 토글).
@@ -61,7 +59,6 @@ func open(m: String) -> void:
 	mode = m
 	visible = true
 	_place()
-	preview.set_live(mode == "char")
 	queue_redraw()
 
 
@@ -70,8 +67,6 @@ func close() -> void:
 		return
 	visible = false
 	mode = ""
-	_dragging = false
-	preview.set_live(false)
 	closed.emit()
 
 
@@ -106,8 +101,6 @@ func _gui_input(event: InputEvent) -> void:
 		_mouse = mm.position
 		_close_hover = _close_rect().has_point(_mouse)
 		_hover_btn = _button_at(_mouse)
-		if _dragging:
-			preview.spin(mm.relative.x)
 		queue_redraw()
 	elif event is InputEventMouseButton:
 		accept_event()   # 창 위 누르기·휠은 게임으로 넘기지 않는다
@@ -115,7 +108,6 @@ func _gui_input(event: InputEvent) -> void:
 		if mb.button_index != MOUSE_BUTTON_LEFT:
 			return
 		if not mb.pressed:
-			_dragging = false
 			return
 		if _close_rect().has_point(mb.position):
 			close()
@@ -130,8 +122,6 @@ func _gui_input(event: InputEvent) -> void:
 				bag_tab = str(t[1])
 				queue_redraw()
 				return
-		if mode == "char" and _doll_rect.has_point(mb.position):
-			_dragging = true   # 몸을 끌어 돌려 본다(디아블로4·로스트아크 캐릭터 창)
 
 
 func _button_at(p: Vector2) -> int:
@@ -288,36 +278,44 @@ func _draw_char() -> void:
 	var xr := Rect2(PAD + 6.0, 125.0, ww - (PAD + 6.0) * 2.0, 6.0)
 	UiKit.draw_xp_bar(self, xr, pl.xp / maxf(pl.xp_next(), 1.0))
 	_text_right(xr.end.x, 145.0, "경험치 %d / %d" % [roundi(pl.xp), roundi(pl.xp_next())], 12, Color(UiKit.BONE_DIM, 0.8), UiKit.SANS_R)
-	# --- 가운데 3D 몸: 등불 하나로 비춤, 발밑에 새긴 룬 원
-	var kind := WorldView.weapon_kind(pl.weapon)
+	# --- 가운데 = 직업 문장: 새긴 룬 원 안에 쥔 무기 새김, 직업 빛으로 은은히 숨쉰다
+	var wglyph := str(WEAPON_GLYPH.get(pl.weapon, "greatsword"))
 	var lc: Array = ci.get("light", [1.0, 0.6, 0.25])
 	var light := Color(float(lc[0]), float(lc[1]), float(lc[2])) if lc.size() >= 3 else Color(1.0, 0.6, 0.25)
-	preview.build(pl.class_id, kind, light)
 	var top := 154.0
-	var s := 52.0
-	var gap := 9.0
-	var doll_h := 4.0 * s + 3.0 * gap + 4.0
-	_doll_rect = Rect2(PAD + s + 18.0, top - 6.0, ww - 2.0 * (PAD + s + 18.0), doll_h)
-	var feet := Vector2(ww * 0.5, _doll_rect.end.y - 16.0)
-	draw_texture_rect(CIRCLE, Rect2(feet - Vector2(110.0, 26.0), Vector2(220.0, 52.0)), false, Color(light, 0.5))
-	var ph := _doll_rect.size.y + 10.0
-	var pr := Rect2(_doll_rect.get_center().x - ph * 0.5 * float(HeroPreview.SIZE.x) / float(HeroPreview.SIZE.y), _doll_rect.position.y - 8.0,
-		ph * float(HeroPreview.SIZE.x) / float(HeroPreview.SIZE.y), ph)
-	draw_texture_rect(preview.get_texture(), pr, false)
-	# 몸 둘레 어둠(가장자리로 갈수록 창 바탕에 녹아듦)
-	_text_center(ww * 0.5, _doll_rect.position.y + 10.0, "끌어서 돌려 보기", 11, Color(UiKit.BONE_DIM, 0.35 if _doll_rect.has_point(_mouse) else 0.0))
-	# --- 장비 칸 8: 왼쪽 방어구 4 · 오른쪽 장신구 3 · 아래 가운데 무기(룬 그릇)
+	var s := 56.0
+	var gap := 10.0
+	var col_h := 4.0 * s + 3.0 * gap
+	var mid := Vector2(ww * 0.5, top + col_h * 0.5)
+	var rad := minf(col_h * 0.5, ww * 0.5 - PAD - s - 22.0)
+	var breath := 0.5 + 0.5 * sin(float(Time.get_ticks_msec()) * 0.0016)
+	for k in 6:   # 빛 번짐(가운데가 가장 밝고 바깥으로 꺼짐)
+		draw_circle(mid, rad * (1.0 - float(k) * 0.14), Color(light, 0.018 + 0.006 * breath))
+	draw_texture_rect(CIRCLE, Rect2(mid - Vector2(rad, rad), Vector2(rad, rad) * 2.0), false, Color(light, 0.42 + 0.1 * breath))
+	draw_arc(mid, rad * 0.56, 0.0, TAU, 64, Color(light, 0.22), 1.2, true)
+	var gr := Rect2(mid - Vector2(rad, rad) * 0.56, Vector2(rad, rad) * 1.12)
+	var ei := maxi(EMBLEM_ORDER.find(wglyph), 0)
+	var bright := light.lerp(Color(1.0, 0.95, 0.85), 0.3)
+	draw_texture_rect_region(EMBLEMS, gr, Rect2(float(ei) * 256.0, 0.0, 256.0, 256.0), Color(bright, 0.82 + 0.18 * breath))
+	var emblem := Rect2(mid - Vector2(rad, rad) * 0.62, Vector2(rad, rad) * 1.24)
+	var etip := PackedStringArray()
+	for l: String in [role, str(ci.get("verb", ""))]:
+		if l != "":
+			etip.append(l)
+	_hits.append([emblem, str(ci.get("name", "")), etip])
+	# --- 장비 칸 8: 왼쪽 방어구 4 · 오른쪽 장신구 3 · 아래 무기(룬 그릇)
 	var empty := PackedStringArray(["비어 있음"])
 	for i in EQUIP_L.size():
 		var r := Rect2(PAD + 4.0, top + float(i) * (s + gap), s, s)
 		_socket(r, str(EQUIP_L[i][0]), str(EQUIP_L[i][1]), empty)
+	var ry0 := top + (col_h - (3.0 * s + 2.0 * gap)) * 0.5
 	for i in EQUIP_R.size():
-		var r := Rect2(ww - PAD - 4.0 - s, top + float(i) * (s + gap), s, s)
+		var r := Rect2(ww - PAD - 4.0 - s, ry0 + float(i) * (s + gap), s, s)
 		_socket(r, str(EQUIP_R[i][0]), str(EQUIP_R[i][1]), empty)
 	# 무기 = 룬 그릇: 쥔 무기를 채운 넓은 칸 + 그 아래 그릇 홈에 담긴 그릇 룬(자동)
 	var wname: String = {"hunter": "유리 그릇 장궁", "mage": "등불 지팡이"}.get(pl.class_id, "룬 새긴 대검")
 	var vessel := str(ci.get("vessel", "룬 그릇"))
-	var wide := Rect2(PAD + 4.0, top + 4.0 * (s + gap) + 6.0, ww - 2.0 * (PAD + 4.0), 64.0)
+	var wide := Rect2(PAD + 4.0, top + col_h + 18.0, ww - 2.0 * (PAD + 4.0), 64.0)
 	draw_rect(wide, Color(0.03, 0.026, 0.022, 0.9))
 	draw_rect(wide, Color(0.8, 0.6, 0.32, 0.75), false, 1.2)
 	var wslot := Rect2(wide.position + Vector2(6.0, 4.0), Vector2(56.0, 56.0))
