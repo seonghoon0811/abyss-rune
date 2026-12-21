@@ -118,6 +118,10 @@ const LEAN_FWD_MAX := 0.1
 const LEAN_PER_SPEED := 0.004   ## 달리는 동안 늘 조금 앞으로(6.4 m/s → 약 1.5°)
 const LEAN_BANK := 0.018        ## (회전 라디안/초 × m/s) 당 안쪽 기울임
 const LEAN_SIDE_MAX := 0.13
+const HURT_BEND_MIN := 0.16     ## 맞은 반응 윗몸 꺾임(라디안, 약한 맞음 ~9°)
+const HURT_BEND_MAX := 0.42     ## 큰 맞음 ~24°
+const HURT_SLIDE_MIN := 0.06    ## 몸이 밀리는 거리(m, 보이는 것만)
+const HURT_SLIDE_MAX := 0.2
 ## 망토가 뚫지 않을 몸: [뼈, 반지름, 길이(0이면 구)]
 const CLOAK_COLLIDERS := [["thigh_l", 0.09, 0.42], ["thigh_r", 0.09, 0.42], ["calf_l", 0.07, 0.44],
 	["calf_r", 0.07, 0.44], ["pelvis", 0.16, 0.0], ["spine_02", 0.15, 0.0]]
@@ -141,6 +145,11 @@ var _rig_blend := 0.1
 var cloak: SpringBoneSimulator3D
 var lean: BodyLean
 var _last_yaw := 0.0
+var _hurt_age := 99.0       ## 맞은 뒤 지난 시간(g1.3.142 맞은 반응 — 보이는 것만)
+var _hurt_amp := 0.0        ## 이번 맞음의 세기(0~1)
+var _hurt_dir := Vector2.ZERO   ## 몸 기준 밀린 쪽(x = 앞 +, y = 왼쪽 +)
+var _hurt_mat_red := false
+var _hurt_lean := Vector2.ZERO  ## 지난 프레임에 기울임에 얹은 몫(다음 프레임 계산 전에 걷어 낸다)
 var _turn_rate := 0.0
 var _speed := 0.0
 var _speed_slow := 0.0
@@ -541,6 +550,57 @@ func hitstop(t: float) -> void:
 		return
 	_stop_t = maxf(_stop_t, t)
 	anim.speed_scale = 0.06
+
+
+## 맞은 반응(g1.3.142, QA 12-21 「내가 맞았는지 모르겠음」): 몸이 붉게 번쩍 + 윗몸이 맞은 반대쪽으로 꺾였다
+## 돌아옴 + 몸이 한 뼘 밀렸다 돌아옴. push = 세계 바닥 좌표(x, z)에서 밀리는 쪽, k = 세기 0~1(체력 대비 피해).
+## 동작(클립)은 건드리지 않는다 — 어떤 동작 위에도 얹힌다(직업별 피격 동작은 따로).
+func hurt(push: Vector2, k: float) -> void:
+	k = clampf(k, 0.0, 1.0)
+	if _hurt_age < 0.12:
+		k = maxf(k, _hurt_amp)   # 연달아 맞으면 큰 쪽
+	_hurt_age = 0.0
+	_hurt_amp = k
+	var f := Vector3(push.x, 0.0, push.y)
+	var fwd := _model.global_basis.z.normalized() if _model != null else Vector3.FORWARD
+	var left := _model.global_basis.x.normalized() if _model != null else Vector3.LEFT
+	_hurt_dir = Vector2(f.dot(fwd), f.dot(left)).normalized() if f.length_squared() > 1e-6 else Vector2(-1, 0)
+	if _overlay == null:
+		set_overlay(0.01, 0.0)
+	_overlay.set_shader_parameter(&"flash_color", Color(1.0, 0.16, 0.08))
+	_hurt_mat_red = true
+	if k > 0.5:
+		hitstop(0.05)
+	if cloak != null:
+		cloak.external_force = f * (2.0 + 3.0 * k)
+
+
+func _tick_hurt(delta: float) -> void:
+	if _hurt_age > 0.6:
+		return
+	if _hurt_age + delta > 0.6 and _model != null:
+		_model.position.x = 0.0
+		_model.position.z = 0.0
+	_hurt_age += delta
+	var t := _hurt_age
+	# 꺾임 곡선: 0.03초 만에 차오르고 0.15초 시정수로 풀림
+	var c := (1.0 - exp(-t / 0.03)) * exp(-t / 0.15)
+	var amp := c * (HURT_BEND_MIN + (HURT_BEND_MAX - HURT_BEND_MIN) * _hurt_amp)
+	if lean != null:
+		_hurt_lean = Vector2(_hurt_dir.x * amp, _hurt_dir.y * amp * 0.8)
+		lean.lean_fwd += _hurt_lean.x
+		lean.lean_side += _hurt_lean.y
+	if _model != null:
+		var slide := c * (HURT_SLIDE_MIN + (HURT_SLIDE_MAX - HURT_SLIDE_MIN) * _hurt_amp)
+		var off := _model.global_basis.z.normalized() * _hurt_dir.x + _model.global_basis.x.normalized() * _hurt_dir.y
+		var loc := global_basis.inverse() * (Vector3(off.x, 0.0, off.z) * slide)
+		_model.position.x = loc.x
+		_model.position.z = loc.z
+	var fl := clampf(1.0 - t / 0.22, 0.0, 1.0)
+	set_overlay(fl * fl * (0.4 + 0.35 * _hurt_amp), 0.0)
+	if fl <= 0.0 and _hurt_mat_red:
+		_hurt_mat_red = false
+		set_overlay(0.0, 0.0)
 
 
 ## 대검을 한 손으로 휘두르는 동작(평타 1·2타): 왼손을 손잡이에서 놓는다(play 뒤에 부름).
@@ -1351,6 +1411,9 @@ func _tick_rig(delta: float) -> void:
 func _drive_lean(delta: float) -> void:
 	if lean == null or delta <= 0.0:
 		return
+	lean.lean_fwd -= _hurt_lean.x
+	lean.lean_side -= _hurt_lean.y
+	_hurt_lean = Vector2.ZERO
 	var yaw := global_rotation.y
 	var dyaw := wrapf(yaw - _last_yaw, -PI, PI)
 	_last_yaw = yaw
@@ -1375,6 +1438,7 @@ func _drive_lean(delta: float) -> void:
 		var wind := -fwd_dir * (_speed_slow * CLOAK_WIND + clampf(accel, -8.0, 0.0) * CLOAK_BRAKE)
 		wind += -left_dir * clampf(_turn_rate * _speed_slow * CLOAK_SWING, -0.6, 0.6)
 		cloak.external_force = wind
+	_tick_hurt(delta)
 
 
 func play(anim_name: String, blend := 0.12, speed := 1.0) -> void:

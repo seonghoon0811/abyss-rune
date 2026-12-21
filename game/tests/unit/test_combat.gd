@@ -366,3 +366,35 @@ func test_stronghold_frees_after_all_packs_down() -> void:
 			in_z8 += 1
 	eq(in_z8, 0, "다시 와도 목책은 비어 있음")
 	check(w.hold_left("z9") > 0, "다른 거점(광산)은 그대로")
+
+
+## g1.3.142(QA 12-21 「몬스터들이 공격할 때 순간이동」): 뛰어드는 몹은 한 틱에 통째로 옮겨지지 않고
+## 준비 끝 구간에 걸쳐 미끄러진다 — 한 틱 움직임이 달리기 한 틱 + 뛰어들기 거리 ÷ LUNGE_T × dt 를 넘지 않고, 거리는 다 간다.
+func test_enemy_lunge_is_not_a_teleport() -> void:
+	var w := World.new(default_data(), 3, "test_open")
+	var cmd := PlayerCmd.new()
+	for kind: String in ["lunger", "beast"]:
+		var e := w.add_enemy(kind, w.player.pos + Vector2(e_gap(w, kind), 0))
+		e.wake()
+		var max_step := 0.0
+		var prev := e.pos
+		var lunged := false
+		for i in int(4.0 / w.dt):
+			w.step(cmd)
+			w.events.drain()
+			var st := e.pos.distance_to(prev)
+			if e.state == Enemy.State.WINDUP or e.state == Enemy.State.RECOVER:
+				max_step = maxf(max_step, st)
+				if e.state == Enemy.State.RECOVER:
+					lunged = true
+			prev = e.pos
+			w.player.hp = w.player.hp_max
+		var bound := e.lunge / minf(Enemy.LUNGE_T, e.windup * 0.5) * w.dt + 0.05
+		check(lunged, "%s가 공격까지 갔다" % kind)
+		check(max_step <= bound, "%s 한 틱 움직임 %.2fm ≤ %.2fm(예전엔 %.1fm 한 번에)" % [kind, max_step, bound, e.lunge])
+		e.state = Enemy.State.DEAD
+
+
+func e_gap(w: World, kind: String) -> float:
+	var cfg: Dictionary = w.data.section("enemies")[kind]
+	return float(cfg.get("reach", 1.0)) + 1.0

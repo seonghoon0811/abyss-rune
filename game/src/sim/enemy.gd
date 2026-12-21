@@ -30,6 +30,7 @@ var cooldown: float = 1.2
 var dmg: float = 6.0
 var poise: bool = false         ## true면 맞아도 공격 준비가 끊기지 않음(정예·네임드)
 var lunge: float = 0.0          ## 공격 준비 끝에 앞으로 뛰어드는 거리(m)
+const LUNGE_T := 0.16           ## 뛰어드는 데 드는 시간(준비 마지막 구간, 초)
 var exp_value: int = 0
 var level: int = 1               ## 적 레벨(5단계 성장 v2 8-3 — World.level_enemy가 지도 범위로 정함)
 
@@ -254,11 +255,17 @@ func tick(dt: float, w: World) -> void:
 			if state_t < windup * 0.7 and pl.alive:
 				attack_dir = attack_dir.slerp(to_pl.normalized(), clampf(dt * 6.0, 0.0, 1.0))
 			_turn(attack_dir.angle(), dt, 12.0)
-			if state_t >= windup:
-				if lunge > 0.0:
-					var to := pos + attack_dir * lunge
+			# 뛰어들기: 준비 끝 LUNGE_T초 동안 미끄러지듯 앞으로(g1.3.142 — 예전엔 판정 순간 한 틱에 1.4~1.8m를 옮겨
+			# 「공격할 때 순간이동」으로 보였다, QA 12-21). 막히면 거기서 멈춘다.
+			if lunge > 0.0:
+				var lt := minf(LUNGE_T, windup * 0.5)
+				var t0 := maxf(state_t - dt, windup - lt)
+				var t1 := minf(state_t, windup)
+				if t1 > t0:
+					var to := pos + attack_dir * lunge * (t1 - t0) / lt
 					if w.nav.walkable(to) and w.nav.line_clear(pos, to):
 						pos = to
+			if state_t >= windup:
 				strike_now = true
 				cd_t = cooldown
 				_enter(State.RECOVER)

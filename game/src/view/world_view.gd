@@ -283,8 +283,13 @@ func on_events(list: Array[Dictionary]) -> void:
 				var from: Vector2 = e["from"]
 				var at := player_view.position
 				fx.number(at + Vector3(0, 2.1, 0), float(e["dmg"]), false, true)
-				fx.spark(at + Vector3(0, 1.2, 0), (Vector2(at.x, at.z) - from).normalized(), false)
-				_shake_req = maxf(_shake_req, 0.22)
+				var push := (Vector2(at.x, at.z) - from).normalized()
+				fx.spark(at + Vector3(0, 1.2, 0), push, false)
+				# 맞은 반응(g1.3.142): 체력 대비 피해 세기로 몸 꺾임·밀림·붉은 번쩍, 흔들림도 세기만큼
+				var hk := clampf(float(e["dmg"]) / maxf(world.player.hp_max, 1.0) * 6.0, 0.0, 1.0)
+				player_view.model.hurt(push, hk)
+				fx.spark(at + Vector3(0, 1.0, 0), push, hk > 0.6)
+				_shake_req = maxf(_shake_req, 0.22 + 0.2 * hk)
 			&"player_down":
 				_shake_req = maxf(_shake_req, 0.4)
 			&"player_revived":
