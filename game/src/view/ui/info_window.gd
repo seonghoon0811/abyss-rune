@@ -14,7 +14,7 @@ signal closed
 const W := 440.0          ## 짐·스킬 창 너비
 const W_CHAR := 480.0     ## 캐릭터 창 너비(가운데 룬 원 자리)
 const PAD := 34.0
-const SKILL_ROWS := ["slash", "skill_q", "skill_w", "skill_e", "skill_r", "ult", "dash", "flask"]
+const SKILL_ROWS := ["slash", "skill_q", "skill_w", "skill_e", "skill_r", "ult"]   ## 플라스크·회피는 스킬이 아니라 행동 막대에만(성훈 님 12-21 21:13)
 const AUTO_ROW := 42.0
 const SOCKET: Texture2D = preload("res://assets/ui/socket.png")
 const GLYPHS: Texture2D = preload("res://assets/ui/equip_glyphs.png")
