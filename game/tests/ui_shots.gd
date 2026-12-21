@@ -123,7 +123,7 @@ func _run() -> void:
 		_hud.dock.set_hover(["char", "bag", "skills"].find(k2))
 		await _frames(6)
 		await _shot("u8_win_" + k2)
-	# g1.3.127: 캐릭터 창 풍선(무기 = 룬 그릇 칸 · 투구 칸) · 짐 창 탭(룬 · 기록 — 읽은 기록 둘을 넣어 봄)
+	# g1.3.133: 캐릭터 창 풍선(무기 = 룬 그릇 칸 · 투구 칸) · 짐 창 탭(룬 · 기록 — 읽은 기록 둘을 넣어 봄)
 	_hud.window.open("char")
 	await _frames(4)
 	for hv: Array in [["u8_char_tip_weapon", Vector2(64, 446)], ["u8_char_tip_helm", Vector2(64, 160)]]:
