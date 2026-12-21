@@ -69,6 +69,9 @@ const RUIN_WALLS := {
 const NO_SHADOW := ["rubble_a", "rubble_b", "curb_stones", "ruin_beam", "ruin_wall_low", "flagstones", "grass_tuft",
 	"grass_short", "log_bench", "grave_mound", "crypt_candles", "dirt_heap", "grave_slab"]
 
+## 밑이 평평해 낭떠러지 가장자리에 걸치면 한쪽이 뜨는 꾸밈(g1.3.119) — _place_batch가 걸치면 놓지 않는다.
+const FLAT_BASE := ["rubble_a", "rubble_b", "ruin_beam", "curb_stones", "flagstones", "dirt_heap", "fallen_log"]
+
 ## 큰길 길가 돌·소품을 놓나(측정용 스위치: tests/perf.gd --mode=noprops).
 static var dressing := true
 ## 가장자리 꾸밈을 놓나(측정용: --mode=noedges).
@@ -788,15 +791,29 @@ func _outer_piece(p: Vector2, d: float, style: String) -> void:
 
 ## 무너진 벽 조각 하나: 가운데 p, yaw(벽 길이 방향 = 모델 x축), 길이·높이·두께(m)에 맞춰 늘린다.
 ## 높이로 조각 종류를 고른다(높은 벽·창 벽 / 반쯤 남은 벽 / 낮은 담). 세계 좌표 질감이라 늘려도 돌 크기는 같다.
-func _ruin_piece(p: Vector2, yaw: float, length: float, h: float, thick: float, rampart := false) -> void:
-	# g1.3.107 돌을 쌓은 담: 남은 높이에 가장 가까운 높이 단계를 골라 늘림을 0.7~1.3배로(예전엔 3단계라 낮은 담이 1.8배까지
+func _ruin_piece(p: Vector2, yaw: float, length: float, h: float, thick: float, rampart := false, solid := false) -> void:
+	# g1.3.119 낭떠러지에 걸친 담(성훈 님 12-21 「건물이 절벽보다 튀어나와 어색」): 담 몸 네 모서리·양 끝 아래 땅을 재서
+	# 가운데보다 0.5m 넘게 꺼진 곳이 있으면 — 꾸밈 담은 놓지 않고, 막힘 담(지도 블록·solid)은 밑을 가장 낮은 땅까지 내려 쌓는다
+	# (축대처럼). 들판 전체에서 22곳이 0.6~2.4m 떠 있었다(tests/_cliffwall 탐침).
+	var base := terrain.height_at(p) if terrain else 0.0
+	var low := base
+	if terrain:
+		var dir := Vector2(cos(yaw), -sin(yaw))
+		var nrm := Vector2(-dir.y, dir.x)
+		for a: float in [-0.5, 0.0, 0.5]:
+			for b: float in [-0.5, 0.5]:
+				# 담 몸 + 밑에 흩은 무너진 돌(담 가운데서 두께 반 + 0.5m)까지
+				low = minf(low, terrain.height_at(p + dir * (length * a) + nrm * ((thick + 1.0) * b)))
+	var drop := base - low
+	var h_eff := h + (drop if solid and drop > 0.5 else 0.0)
+	# g1.3.112 돌을 쌓은 담: 남은 높이에 가장 가까운 높이 단계를 골라 늘림을 0.7~1.3배로(예전엔 3단계라 낮은 담이 1.8배까지
 	# 늘어 돌 사진이 길쭉해졌다). 길이·두께는 모델 담 몸 크기로 잰다 — 둘레에 흩은 무너진 돌이 aabb에 들어가 담이 얇아지지 않게.
 	var model := "ruin_wall_low"
 	var best := INF
 	for m: String in RUIN_WALLS:
 		if m == "ruin_wall_window":
 			continue
-		var d := absf(log(h / kit.aabb(m).size.y))
+		var d := absf(log(h_eff / kit.aabb(m).size.y))
 		if d < best:
 			best = d
 			model = m
@@ -807,11 +824,13 @@ func _ruin_piece(p: Vector2, yaw: float, length: float, h: float, thick: float, 
 	var dims: Vector2 = RUIN_WALLS[model]
 	var bb := kit.aabb(model)
 	# 모델 높이는 윗단이 들쭉날쭉한 최고점 → 남은 높이 h가 최고점이 되게
-	var sc := Vector3(length / dims.x * 1.04, h / bb.size.y, thick / dims.y)
+	var sc := Vector3(length / dims.x * 1.04, h_eff / bb.size.y, thick / dims.y)
 	if _vr.randf() < 0.5:
 		yaw += PI   # 반 바퀴 돌려 같은 조각이 반복돼 보이지 않게(거울 뒤집기는 묶음 그리기에서 면 방향이 뒤집혀 안 씀)
+	if drop > 0.5 and not solid:
+		return   # 꾸밈 담이 낭떠러지에 걸침(무작위 수는 위에서 다 뽑아 둬 다른 꾸밈 자리는 그대로)
 	var basis := Basis(Vector3.UP, yaw) * Basis.from_scale(sc)
-	var origin := Vector3(p.x, -0.02 + (terrain.height_at(p) if terrain else 0.0), p.y)
+	var origin := Vector3(p.x, -0.02 + (base - (drop if solid and drop > 0.5 else 0.0)), p.y)
 	var near := _dist_at(p)
 	_add_batch(model, Transform3D(basis, origin), p, h >= 1.0 and near < 12.0, h >= 1.6 and near < OCC_REACH)
 
@@ -833,6 +852,15 @@ func _place_batch(model: String, p: Vector2, wid: float, hgt: float, yaw: float,
 		ty = terrain.height_at(p)
 		if ty < -2.5:
 			return   # 안개 바다 밑(낭떠러지 속)엔 아무것도 두지 않는다 — 안개 위로 끝만 삐죽 뜬 나무가 안 보이게
+		if model in FLAT_BASE:
+			# g1.3.119: 밑이 평평한 무더기·들보·쓰러진 통나무가 낭떠러지 가장자리에 걸쳐 한쪽이 허공에 뜨지 않게(탐침에서 0.7~1.3m)
+			var half := Vector2(bb.size.x * sx, bb.size.z * sx) * 0.5
+			var rot := Vector2(cos(yaw), -sin(yaw))
+			var side := Vector2(-rot.y, rot.x)
+			for a: float in [-1.0, 1.0]:
+				for b: float in [-1.0, 1.0]:
+					if ty - terrain.height_at(p + rot * (half.x * a) + side * (half.y * b)) > 0.6:
+						return
 		if ty < -0.5 or terrain.slope_at(p) > 0.4:
 			ty -= 0.25 * wid if wid > 0.0 else 0.0   # 비탈·낭떠러지에선 더 묻어 밑이 뜨지 않게
 	var origin := Vector3(p.x, sink - bb.position.y * sy + ty, p.y)
@@ -1517,7 +1545,7 @@ func _ruin_run(b: MapShape, h: float, thick: float, rampart: bool) -> void:
 			var hk := h * _vr.randf_range(0.75, 1.05)
 			if rampart and _vr.randf() < 0.22:
 				hk = h * _vr.randf_range(0.35, 0.55)
-			_ruin_piece(at, yaw, piece + 0.3, hk, thick, rampart)
+			_ruin_piece(at, yaw, piece + 0.3, hk, thick, rampart, true)
 		# 끝·이음매: 무너져 내린 돌·흙
 		for q: Vector2 in [a, c]:
 			if _vr.randf() < (0.8 if rampart else 0.45) and _claim("rubble", q, 2.0):
@@ -2651,7 +2679,7 @@ func _build_landmarks() -> void:
 				var gd := float(sz3[1])
 				for side: float in [-1.0, 1.0]:
 					var pier := at + Vector2(side * (gw * 0.5 + 0.8), 0)
-					_ruin_piece(pier, PI * 0.5, gd + 0.6, h * (1.0 if side < 0 else 0.82), 1.8, true)
+					_ruin_piece(pier, PI * 0.5, gd + 0.6, h * (1.0 if side < 0 else 0.82), 1.8, true, true)
 				_place_batch("rubble_b", at + Vector2(-1.5, gd * 0.8), 4.0, -1.0, 0.2, -0.05)
 				_place_batch("ruin_beam", at + Vector2(1.2, -gd * 0.9), 3.6, -1.0, 0.5, 0.0)
 				# 성문을 지키는 횃불대 둘(g1.3.78): 불빛만 있고 불이 없던 자리

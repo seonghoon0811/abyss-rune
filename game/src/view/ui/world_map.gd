@@ -66,6 +66,14 @@ func setup(w: World, mm: Minimap) -> void:
 			_wdata = parsed
 
 
+## 지도 id → 세계 지도에 적힌 권장 레벨("1~6"), 없으면 빈칸(화면 위 지도 이름 밑 한 줄에 씀).
+func level_of(map_id: String) -> String:
+	for n: Dictionary in _wdata.get("nodes", []):
+		if str(n.get("map", "")) == map_id and n.has("lv") and str(n.get("kind", "")) != "camp":
+			return str(n["lv"])
+	return ""
+
+
 func is_full() -> bool:
 	return mode == Mode.FULL
 
@@ -148,6 +156,14 @@ func _fit_seen() -> void:
 func tick(delta: float) -> void:
 	if visible:
 		_t += delta
+		if _wz_to > 0.0:
+			var k := 1.0 - exp(-delta * 9.0)
+			_wzoom = lerpf(_wzoom, _wz_to, k)
+			_wpan = _wpan.lerp(_wp_to, k)
+			_wclamp()
+			if absf(_wzoom - _wz_to) < 0.005 and _wpan.distance_to(_wp_to) < 0.5:
+				_wzoom = _wz_to
+				_wz_to = -1.0
 		_redraw()
 
 
@@ -186,8 +202,8 @@ func handle_input(event: InputEvent) -> bool:
 						_recenter()
 						return true
 					if mb.double_click and world_tab:
-						_wzoom = 1.0
-						_wpan = Vector2(500, 300)
+						_wz_to = 1.0
+						_wp_to = Vector2(500, 300)
 						_redraw()
 						return true
 					_drag = _area_view() or (world_tab and _box.has_point(mb.position))
@@ -204,6 +220,7 @@ func handle_input(event: InputEvent) -> bool:
 		if _drag:
 			_dragged += mm.relative.length()
 			if world_tab:
+				_wz_to = -1.0
 				_wpan -= mm.relative / _wsc()
 				_wclamp()
 			else:
@@ -460,6 +477,9 @@ var _thumb_mat: ShaderMaterial
 var _thumb_rect := Rect2()
 var _arts: Dictionary = {}            ## 지도 id → minimap.map_art(연 순간 한 번)
 var _placed: Array[Rect2] = []        ## 세계 지도에 이미 놓은 이름 상자(겹치면 작은 이름은 뺌)
+var _wz_to := -1.0                    ## 지역을 누르면 그쪽으로 부드럽게 다가감(목표 배율·가운데, -1 = 안 움직임)
+var _wp_to := Vector2.ZERO
+var _by_id: Dictionary = {}
 
 
 func _setup_world_layers() -> void:
@@ -528,6 +548,7 @@ func _wclamp() -> void:
 
 
 func _wzoom_at(at: Vector2, f: float) -> void:
+	_wz_to = -1.0
 	var before := _s2w(at)
 	_wzoom = clampf(_wzoom * f, 1.0, W_ZOOM_MAX)
 	_wpan += before - _s2w(at)
@@ -661,6 +682,7 @@ func _draw_world() -> void:
 	nodes.append_array(_extra_entrances(nodes, by_id))
 	for n: Dictionary in nodes:
 		by_id[str(n["id"])] = n
+	_by_id = by_id
 	var sc := _wsc()
 	var locked := _layer_locked(layer)
 	if locked:
@@ -695,6 +717,7 @@ func _draw_world() -> void:
 	_draw_gauge()
 	_draw_info(by_id)
 	_draw_world_legend()
+	_draw_tip(by_id)
 
 
 func _layer_locked(ly: String) -> bool:
@@ -1204,7 +1227,43 @@ func _world_pick(at: Vector2) -> void:
 			best = str(h[2])
 			best_d = d
 	_sel = best
+	# 지역·대공동을 누르면 그 지역이 지도 칸을 채우게 부드럽게 다가감(다시 누르거나 두 번 누르면 처음 크기)
+	var n: Dictionary = _by_id.get(best, {})
+	if not n.is_empty() and str(n.get("kind", "")) in ["region", "hub"]:
+		var base := minf(_box.size.x / 1000.0, _box.size.y / 600.0)
+		var r := float(n.get("r", 80))
+		var want := clampf(minf(_box.size.x / (r * 1.45 * 2.0 * 1.3), _box.size.y / (r * 2.0 * 1.5)) / base, 1.0, W_ZOOM_MAX)
+		if absf(_wzoom - want) < 0.05:
+			want = 1.0
+		_wz_to = want
+		_wp_to = Vector2(n["at"][0], n["at"][1]) if want > 1.0 else Vector2(500, 300)
 	_redraw()
+
+
+## 마우스를 올린 곳 이름 풍선: 이름 · 갈래 · 상태(누르면 자세히).
+func _draw_tip(by_id: Dictionary) -> void:
+	if _hover == "" or _drag:
+		return
+	var n: Dictionary = by_id.get(_hover, {})
+	if n.is_empty():
+		return
+	var mp := get_local_mouse_position()
+	var name := str(n["name"]) if str(n.get("kind", "")) != "seal" else "???"
+	var ready := _is_ready(n)
+	var st := "지금 여기" if str(n.get("map", "")) == world.map.id and str(n.get("kind", "")) != "camp" \
+		else ("가 본 곳" if _visited(n) else ("가 보지 않은 곳" if ready else "아직 길이 없음"))
+	var sub := str(KIND_NAME.get(str(n.get("kind", "")), "")) + ("  ·  Lv " + str(n["lv"]) if n.has("lv") else "") + "  ·  " + st
+	var f := UiKit.serif()
+	var w := maxf(f.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x, FONT_R.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x) + 24.0
+	var r := Rect2(mp + Vector2(18, 14), Vector2(w, 52))
+	if r.end.x > _box.end.x:
+		r.position.x = mp.x - 18 - w
+	if r.end.y > _box.end.y:
+		r.position.y = mp.y - 14 - r.size.y
+	draw_rect(r, Color(0.03, 0.025, 0.02, 0.94))
+	draw_rect(r, Color(0.62, 0.48, 0.28), false, 1.2)
+	draw_string(f, r.position + Vector2(12, 23), name, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, GOLD)
+	draw_string(FONT_R, r.position + Vector2(12, 42), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.78, 0.72, 0.62))
 
 
 func _world_hover(at: Vector2) -> void:

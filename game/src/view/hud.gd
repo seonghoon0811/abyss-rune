@@ -50,26 +50,56 @@ var info := ""   ## fps 옆 설정 요약(그래픽 단계·3D 해상도). main�
 var _cast := Control.new()   ## 귀환 모으기 막대(g1.3.102): 행동 막대 위 가운데
 
 
-## 귀환 모으기 막대: "귀환 · 잿불 야영지" + 금빛 막대(끝으로 갈수록 밝게) + 끊기는 조건 한 줄.
+## 귀환 모으기 막대(g1.3.117 룬 모양): 돌에 판 홈(어두운 띠 + 룬 눈금 12개) 속을 잿불 빛이 채워 가고, 앞머리에 흰 불꽃,
+## 양 끝은 R02 마름모 끝. 눈금은 빛이 지나가면 켜진다. 위 "귀환 · 잿불 야영지", 아래 끊기는 조건 한 줄.
 func _draw_cast() -> void:
 	if _world == null or _world.recall_t < 0.0:
 		return
 	var k := clampf(_world.recall_t / maxf(_world.recall_time(), 0.01), 0.0, 1.0)
 	var w := 320.0
 	var c := _cast.size * 0.5
-	var r := Rect2(c.x - w * 0.5, c.y - 6.0, w, 12.0)
-	_cast.draw_rect(r.grow(3.0), Color(0.02, 0.018, 0.016, 0.85))
-	_cast.draw_rect(r.grow(1.0), Color(0.48, 0.38, 0.24), false, 1.5)
-	_cast.draw_rect(Rect2(r.position, Vector2(r.size.x * k, r.size.y)), Color(1.0, 0.72, 0.32).lerp(Color(1.0, 0.92, 0.7), k))
+	var r := Rect2(c.x - w * 0.5, c.y - 4.0, w, 8.0)
+	var ember := Color(1.0, 0.6, 0.24)
+	var hot := Color(1.0, 0.92, 0.72)
+	# 홈(그을린 둘레 + 검은 속)
+	_cast.draw_rect(r.grow(4.0), Color(0.02, 0.018, 0.016, 0.82))
+	_cast.draw_line(Vector2(r.position.x, r.position.y - 2), Vector2(r.end.x, r.position.y - 2), Color(0.42, 0.33, 0.2, 0.9), 1.0)
+	_cast.draw_line(Vector2(r.position.x, r.end.y + 2), Vector2(r.end.x, r.end.y + 2), Color(0.42, 0.33, 0.2, 0.9), 1.0)
+	# 채움 + 번짐
+	var fx := r.position.x + r.size.x * k
+	_cast.draw_rect(Rect2(r.position.x, r.position.y - 3, fx - r.position.x, r.size.y + 6), Color(ember, 0.18))
+	_cast.draw_rect(Rect2(r.position, Vector2(fx - r.position.x, r.size.y)), ember.lerp(hot, k * 0.6))
+	# 룬 눈금(빛이 지나가면 켜짐) — 짧은 세로 획 + 갈래 하나씩 번갈아
+	for i in range(1, 12):
+		var x := r.position.x + r.size.x * float(i) / 12.0
+		var lit := x <= fx
+		var col := hot if lit else Color(0.5, 0.4, 0.26, 0.8)
+		_cast.draw_line(Vector2(x, r.position.y - 7), Vector2(x, r.end.y + 7), col, 1.5 if lit else 1.0)
+		var dy := -4.0 if i % 2 == 0 else 4.0
+		_cast.draw_line(Vector2(x, r.get_center().y + dy), Vector2(x + 4, r.get_center().y + dy - 3), col, 1.0)
+	# 앞머리 불꽃
+	if k > 0.0 and k < 1.0:
+		var t := Time.get_ticks_msec() * 0.001
+		var fl := 6.0 + 2.0 * sin(t * 18.0)
+		_cast.draw_circle(Vector2(fx, r.get_center().y), fl, Color(hot, 0.35))
+		_cast.draw_circle(Vector2(fx, r.get_center().y), 3.0, hot)
+	# 양 끝 마름모
+	for ex: float in [r.position.x - 10.0, r.end.x + 10.0]:
+		var e := Vector2(ex, r.get_center().y)
+		var on := (ex < c.x) or k >= 1.0
+		var pts := PackedVector2Array([e + Vector2(0, -8), e + Vector2(7, 0), e + Vector2(0, 8), e + Vector2(-7, 0)])
+		_cast.draw_colored_polygon(pts, Color(0.04, 0.03, 0.02))
+		pts.append(pts[0])
+		_cast.draw_polyline(pts, ember if on else Color(0.5, 0.4, 0.26), 1.5)
 	var f := UiKit.serif()
 	var title := "귀환 · 잿불 야영지"
 	var tw := f.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
-	_cast.draw_string_outline(f, Vector2(c.x - tw * 0.5, r.position.y - 10.0), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 5, Color(0, 0, 0, 0.85))
-	_cast.draw_string(f, Vector2(c.x - tw * 0.5, r.position.y - 10.0), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, UiKit.GOLD)
+	_cast.draw_string_outline(f, Vector2(c.x - tw * 0.5, r.position.y - 14.0), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 5, Color(0, 0, 0, 0.85))
+	_cast.draw_string(f, Vector2(c.x - tw * 0.5, r.position.y - 14.0), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, UiKit.GOLD)
 	var hint := "움직이거나 공격하거나 맞으면 끊김"
 	var hw := UiKit.SANS_R.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-	_cast.draw_string_outline(UiKit.SANS_R, Vector2(c.x - hw * 0.5, r.end.y + 20.0), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color(0, 0, 0, 0.8))
-	_cast.draw_string(UiKit.SANS_R, Vector2(c.x - hw * 0.5, r.end.y + 20.0), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UiKit.BONE_DIM)
+	_cast.draw_string_outline(UiKit.SANS_R, Vector2(c.x - hw * 0.5, r.end.y + 24.0), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color(0, 0, 0, 0.8))
+	_cast.draw_string(UiKit.SANS_R, Vector2(c.x - hw * 0.5, r.end.y + 24.0), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UiKit.BONE_DIM)
 
 
 func setup(version: String, _stage: String, world: World) -> void:
@@ -116,7 +146,7 @@ func setup(version: String, _stage: String, world: World) -> void:
 	_about.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_about.add_theme_font_override("font", UiKit.serif())
-	_about.add_theme_font_size_override("font_size", 19)
+	_about.add_theme_font_size_override("font_size", 17)
 	_about.add_theme_color_override("font_color", Color(0.82, 0.78, 0.7))
 	_about.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 	_about.add_theme_constant_override("outline_size", 5)
@@ -294,11 +324,18 @@ func on_events(list: Array[Dictionary]) -> void:
 				minimap.rebuild()
 				show_banner(str(e["name"]))
 				_set_zone(str(e["name"]))
+				# g1.3.117 성훈 님 12-21 「이렇게 길게 표기되어 있는데 너무 별로」: 들어갈 때는 참고작처럼 이름(띠) + 짧은 한 줄
+				# (깊이 · 권장 레벨)만. 어떤 곳인지 긴 설명은 세계 지도(M) 정보 패널로 옮김.
 				var depth := str(e.get("depth", ""))
-				var about := str(e.get("about", ""))
-				if about != "":
-					_about.text = ("%s · %s" % [depth, about]) if depth != "" else about
-					_about_t = 5.0
+				var lv := world_map.level_of(str(e.get("id", _world.map.id if _world != null else "")))
+				var parts: PackedStringArray = []
+				if depth != "":
+					parts.append(depth)
+				if lv != "":
+					parts.append("Lv " + lv)
+				if not parts.is_empty():
+					_about.text = "  ·  ".join(parts)
+					_about_t = 3.5
 			&"level_up":
 				show_banner("레벨 %d" % int(e["level"]), 3)
 			&"zone_entered":

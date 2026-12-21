@@ -206,12 +206,34 @@ def tree(ink: Ink, x, y, s, col, shade):
     ink.line([(x - s * 0.5, y + s * 0.1), (x + s * 0.4, y - s * 0.4)], col, 0.5)
 
 
-def mountain(ink: Ink, x, y, s, col, shade):
-    ink.poly([(x - s, y + s * 0.5), (x, y - s * 0.7), (x + s, y + s * 0.5)], fill=(34, 32, 29, 255), outline=col, w=0.9)
-    ink.poly([(x, y - s * 0.7), (x + s, y + s * 0.5), (x + s * 0.15, y + s * 0.5)], fill=shade)
-    for k in range(3):
-        t = 0.3 + k * 0.2
-        ink.line([(x + s * t * 0.9, y - s * 0.7 + s * 1.2 * t), (x + s * 0.15 + s * t * 0.4, y + s * 0.5)], col, 0.4)
+def mountain(ink: Ink, x, y, s, col, shade, rng=None):
+    """동판화 산: 울퉁불퉁한 봉우리 윤곽(어두운 칠) + 빛 받는 왼쪽 능선 굵은 선 + 그늘진 오른쪽 면에 능선과 나란한 빗금."""
+    rng = rng or random.Random(int(x * 7 + y * 13))
+    peak = (x + rng.uniform(-0.15, 0.15) * s, y - s * rng.uniform(0.7, 1.0))
+    left = [(x - s * 1.1, y + s * 0.5)]
+    for t in (0.35, 0.7):
+        left.append((left[0][0] + (peak[0] - left[0][0]) * t + rng.uniform(-0.08, 0.08) * s,
+                     left[0][1] + (peak[1] - left[0][1]) * t + rng.uniform(-0.1, 0.05) * s))
+    right = []
+    for t in (0.3, 0.65):
+        rx = peak[0] + (x + s * 1.1 - peak[0]) * t + rng.uniform(-0.08, 0.08) * s
+        ry = peak[1] + (y + s * 0.5 - peak[1]) * t + rng.uniform(-0.05, 0.1) * s
+        right.append((rx, ry))
+    right.append((x + s * 1.1, y + s * 0.5))
+    outline = left + [peak] + right
+    ink.poly(outline, fill=(30, 28, 25, 255))
+    ink.line(left + [peak], col, 1.3)                       # 빛 받는 능선
+    ink.line([peak] + right, (col[0], col[1], col[2], 110), 0.7)
+    # 그늘 면 빗금: 봉우리 → 바닥 여러 줄
+    base_mid = (peak[0] + s * 0.25, y + s * 0.5)
+    for k in range(1, 6):
+        t = k / 6
+        bx = peak[0] + (x + s * 1.1 - peak[0]) * t
+        ink.line([(peak[0] + (bx - peak[0]) * 0.25, peak[1] + (y + s * 0.5 - peak[1]) * 0.25), (bx * 0.6 + base_mid[0] * 0.4, y + s * 0.5)],
+                 (col[0], col[1], col[2], 70), 0.5)
+    # 눈금 같은 작은 바위 점 몇 개
+    for k in range(2):
+        ink.circle(x + rng.uniform(-0.6, 0.6) * s, y + s * rng.uniform(0.2, 0.45), 0.8, fill=(col[0], col[1], col[2], 90))
 
 
 def house(ink: Ink, x, y, s, rot, col, broken):
@@ -305,7 +327,7 @@ def surface(world: dict) -> np.ndarray:
                 continue
             peaks.append((y, x, 16 + rng.random() * 12 - row * 1.5))
     for y, x, sz in sorted(peaks):
-        mountain(ink, x, y, sz, bone, (12, 11, 10, 200))
+        mountain(ink, x, y, sz, bone, (12, 11, 10, 200), rng)
     for k in range(5):
         a = (cx - 220 + k * 110, cy - 60 + rng.random() * 40)
         b = (a[0] + 60 + rng.random() * 60, cy + 120 + rng.random() * 40)

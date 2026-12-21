@@ -856,7 +856,7 @@ func _tick_recall_fx(dt: float) -> void:
 		_recall_light.visible = true
 		_recall_light.position = at + Vector3(0, 1.2, 0)
 		_recall_light.light_energy = 0.4 + 1.6 * k
-	elif _recall_disc != null and _recall_disc.visible:
+	elif _recall_disc != null and _recall_disc.visible and _arrive_flash < 0.0:
 		# 끊기면 원이 식어 꺼진다(짧게)
 		var dm2 := _recall_disc.material_override as ShaderMaterial
 		var f := float(dm2.get_shader_parameter("fade")) - dt * 3.0
@@ -868,17 +868,38 @@ func _tick_recall_fx(dt: float) -> void:
 		if f <= 0.0:
 			_recall_disc.visible = false
 	if _arrive_flash >= 0.0:
+		# 도착: 발밑에 다 새겨진 룬 원이 흰빛으로 한 번 타오르고 0.9초에 식으며 퍼진다 + 룬 빛 파동
+		if _recall_disc == null:
+			_build_recall_fx()
 		_arrive_flash += dt
+		var p := player_view.position
+		var k2 := clampf(_arrive_flash / 0.9, 0.0, 1.0)
 		if _arrive_flash < dt * 1.5:
-			var p := player_view.position
-			fx.shock(p + Vector3(0, 0.06, 0), 2.4, 0.55, RUNE_EMBER)
-			fx.shock(p + Vector3(0, 0.06, 0), 1.2, 0.35, Color(1.0, 0.9, 0.7), 0.08)
-		if _recall_light != null:
-			_recall_light.visible = _arrive_flash < 0.6
-			_recall_light.position = player_view.position + Vector3(0, 1.4, 0)
-			_recall_light.light_energy = 3.0 * (1.0 - _arrive_flash / 0.6)
-		if _arrive_flash > 0.6:
+			fx.shock(p + Vector3(0, 0.06, 0), 2.6, 0.55, RUNE_EMBER)
+			_recall_motes.position = p
+			_recall_motes.emitting = true
+		_recall_disc.visible = true
+		_recall_disc.position = p + Vector3(0, 0.05, 0)
+		_recall_disc.scale = Vector3.ONE * (1.0 + 0.35 * k2)
+		var am := _recall_disc.material_override as ShaderMaterial
+		am.set_shader_parameter("reveal", 1.0)
+		am.set_shader_parameter("heat", 1.0 - k2 * 0.8)
+		am.set_shader_parameter("fade", 1.0 - k2 * k2)
+		_recall_sigil.visible = k2 < 0.6
+		_recall_sigil.position = p + Vector3(0, 2.4 + k2 * 0.8, 0)
+		var sm2 := _recall_sigil.material_override as ShaderMaterial
+		sm2.set_shader_parameter("reveal", 1.0)
+		sm2.set_shader_parameter("glow", 1.6 * (1.0 - k2 / 0.6))
+		_recall_light.visible = true
+		_recall_light.position = p + Vector3(0, 1.4, 0)
+		_recall_light.light_energy = 3.0 * (1.0 - k2)
+		if k2 >= 1.0:
 			_arrive_flash = -1.0
+			_recall_disc.visible = false
+			_recall_disc.scale = Vector3.ONE
+			_recall_sigil.visible = false
+			_recall_light.visible = false
+			_recall_motes.emitting = false
 	var show := not world.portal.is_empty() and world.map.id == world.data.str_of("world.start_map")
 	if show and _portal == null:
 		_portal = _make_portal()   # 안에서 add_child(불티가 나무에 들어간 뒤 켜져야 함)
