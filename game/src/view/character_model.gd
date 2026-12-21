@@ -66,8 +66,12 @@ const CLASS_WEAPONS := {
 const KIND_MOVES := {
 	# 달리기(g1.3.124, 성훈 님 12-21 「뛰는 모션 궁수 법사 심각」): 팔을 크게 흔드는 맨손 뛰기(jog)는 활·지팡이가 함께 휘둘려
 	# 날뛰었다 → 두 손으로 무기를 가슴 앞에 쥔 채 뛰는 Mesh2Motion Rifle_Run(로스트아크 원거리 직업처럼 무기를 붙들고 뛴다).
-	"bow": {"idle": "m_bow_idle", "walk": "walk", "run": "m_rifle_run"},
-	"lamp_staff": {"idle": "idle", "walk": "walk", "run": "m_rifle_run"},
+	# g1.3.127 동작 대장간(tools/assets/motion_forge.py, 성훈 님 12-21 「궁수 뛰는 모션 산책 나가는 느낌」「다 겉보기용」):
+	# 빌린 소총 달리기(m_rifle_run — 제 속도 3.2m/s를 1.25배로 돌려 종종걸음 + 발 미끄러짐)를 버리고 직업마다 새로 구움.
+	# 길잡이 = 몸을 숙인 빠른 달리기(조깅·질주를 왼발 디딤에 맞춰 8:2로 섞음, 6.44m/s) + 활을 왼손에 비스듬히 붙든 상체(IK).
+	# 점등사 = 같은 다리, 몸은 곧게, 등불 지팡이를 오른손에 세워 듦. 서기·걷기도 무기를 제대로 쥔 자세로.
+	"bow": {"idle": "h_idle", "walk": "h_walk", "run": "h_run"},
+	"lamp_staff": {"idle": "l_idle", "walk": "l_walk", "run": "l_run"},
 }
 const RIM_SHADER: Shader = preload("res://src/view/shaders/rim.gdshader")
 ## g1.3.65: 몸에 박힌 룬 결정도 배경의 빛 결정과 같은 셰이더(어두운 유리 몸 + 모서리·안쪽 결만 빛남)로 —
@@ -81,15 +85,16 @@ const GEAR := [["runebox", "pelvis"]]
 const METAL_MATS := ["hero_iron", "blade", "edge"]   ## 하늘을 비칠 쇠 재질(흉갑·방패 테·문장 / 대검 날 몸·세운 날)
 const LOOPS := ["idle", "sword_idle", "gs_idle", "gs_run", "run_heavy", "walk", "jog", "sprint", "z_idle", "z_walk", "z_run",
 	"bow_aim", "sit_ground", "sit_talk", "talk", "fold_arms", "lantern", "hammer", "kneel_fix", "look_around",
-	"sit_idle", "sit_nod", "tired", "rail", "bandage", "crouch"]
+	"sit_idle", "sit_nod", "tired", "rail", "bandage", "crouch", "h_idle", "h_walk", "h_run", "l_idle", "l_walk", "l_run"]
 ## 걷기·뛰기 동작이 원래 속도(1배)로 재생될 때 실제 이동 속도(m/s). 발이 미끄러지지 않게 재생 속도를 맞춘다.
 ## 잰 방법: 땅에 닿은 발(가장 낮은 발 1cm 안)이 뒤로 움직이는 속도의 중앙값(240Hz 샘플).
 ## 주인공 몸(g1.2.0)에서 다시 잼. run_heavy(g1.3.35) = 장병기 달리기 + 질주를 섞어 구운 대검 달리기(tools/assets/anim_blend.py). 망자 동작(z_*)은 옛 마네킹에서 잰 값 — 망자 몸을 만들 때 다시 잰다.
-const STRIDE := {"walk": 1.03, "jog": 6.14, "m_rifle_run": 5.1, "gs_run": 3.56, "run_heavy": 5.83, "sprint": 9.75, "z_walk": 0.98, "z_run": 3.86}
+const STRIDE := {"walk": 1.03, "jog": 6.14, "m_rifle_run": 5.1, "gs_run": 3.56, "run_heavy": 5.83, "sprint": 9.75, "z_walk": 0.98, "z_run": 3.86,
+	"h_run": 6.44, "l_run": 6.44, "h_walk": 1.03, "l_walk": 1.03}
 ## 대검을 든 채라도 왼손을 손잡이에서 떼는 동작(구르기·쓰러짐·줍기·물약 등). 나머지는 두 손으로 쥔다(GripIK).
 const ONE_HAND := ["roll", "death_a", "death_b", "chest_open", "consume", "knockback", "hit_chest", "hit_head",
 	"dodge_left", "dodge_right", "bow_aim", "bow_notch", "bow_shoot", "z_bite", "z_idle", "z_run", "z_scratch",
-	"z_spawn", "z_walk", "idle", "jog", "sprint"]
+	"z_spawn", "z_walk", "idle", "jog", "sprint", "h_idle", "h_walk", "h_run", "l_idle", "l_walk", "l_run"]
 const GRIP_BLEND := 0.15   ## 왼손을 쥐고 놓는 데 걸리는 시간(초)
 const STANCE_BLEND := 0.12  ## 대검 자세 층(StanceIK)을 켜고 끄는 시간(초) — 베기·구르기로 들어가고 나올 때
 const CARRY_BLEND := 0.28  ## 서기(두 손 쥠) ↔ 걷고 달릴 때 들고 감 바꾸는 시간(초)
@@ -104,7 +109,7 @@ const CLOAK_WIND := 0.06        ## 달리는 속도(m/s)당 뒤로 미는 힘
 const CLOAK_BRAKE := 0.05       ## 감속(m/s²)당 앞으로 미는 힘
 const CLOAK_SWING := 0.04       ## (회전 라디안/초 × m/s)당 바깥으로 미는 힘
 ## 이동 기울임(BodyLean): 다리가 늦게 따라오는 최대 각·풀리는 시간, 출발·멈춤 기울임, 도는 동안 안쪽 기울임
-const LOCOMOTION := ["gs_idle", "idle", "walk", "jog", "gs_run", "run_heavy", "sprint"]
+const LOCOMOTION := ["gs_idle", "idle", "walk", "jog", "gs_run", "run_heavy", "sprint", "h_idle", "h_walk", "h_run", "l_idle", "l_walk", "l_run"]
 const LEAN_LAG_MAX := 0.55      ## 라디안(약 32°)
 const LEAN_LAG_TAU := 0.09      ## 초
 const LEAN_SPEED_TAU := 0.25    ## 느린 속도(기울임 기준) 따라붙는 시간

@@ -77,36 +77,40 @@ const SKILL_MOTIONS := {   ## 옛 열쇠 자세(g1.3.53~111) — 지금은 안 �
 ## 지팡이 찌르기(staff_combo 1.2초 두 손 내지름)·기 모으기(power_up) → 두 손 내뿜기(two_hand_blast).
 ## hit = 화살이 시위를 떠나는(탄이 손을 떠나는) 동작 시간, then = hit에 닿으면 이어 트는 동작(놓음 → 따라 내림).
 ## 평타는 시작→hit 실제 시간 = 규칙 windup(test_motions가 맞춰 봄), 스킬은 = 첫 판정 시간 strikes[0].t.
+## g1.3.127 동작 대장간(tools/assets/motion_forge.py — 성훈 님 12-21 「스킬 하나에 같은 활 쏘기만」「겉보기용」):
+## 직업마다 평타 셋·스킬 다섯·피하기를 각각 다른 동작으로 새로 구웠다(빌린 동작·되풀이 없음). 동작 자체를 규칙 시간에 맞춰
+## 구웠으므로 from 0 · 빠르기 1 · hit = 규칙의 windup / strikes[0].t (test_skill_clips_match_rules가 확인).
 const CLASS_CLIPS := {
 	"hunter": {
 		"combo": [
-			{"anim": "bow_notch", "from": 0.75, "hit": 1.1, "one_hand": true, "warp": [[1.1, 2.0588], [9.0, 1.0]], "then": "bow_shoot"},
-			{"anim": "bow_notch", "from": 0.75, "hit": 1.1, "one_hand": true, "warp": [[1.1, 2.3333], [9.0, 1.0]], "then": "bow_shoot"},
-			{"anim": "bow_notch", "from": 0.45, "hit": 1.1, "one_hand": true, "warp": [[1.1, 1.8056], [9.0, 1.0]], "then": "bow_shoot"},
+			{"anim": "h_atk1", "from": 0.0, "hit": 0.17, "one_hand": true, "warp": [[9.0, 1.0]]},   # 허리에서 채어 짧게 당겨 쏨
+			{"anim": "h_atk2", "from": 0.0, "hit": 0.15, "one_hand": true, "warp": [[9.0, 1.0]]},   # 오른쪽으로 비켜 디디며 활을 눕혀 쏨
+			{"anim": "h_atk3", "from": 0.0, "hit": 0.36, "one_hand": true, "warp": [[9.0, 1.0]]},   # 다리를 벌려 낮추고 끝까지 당겨 꿰기 → 반동
 		],
-		# 피하기(g1.3.124, 성훈 님 12-21 「구르는 거 좀 그런데」): 공중돌기 구르기 → 몸을 낮춰 박차고 앞으로 미끄러지듯 파고드는 돌진
-		# (Mesh2Motion Sword_Dash_RM — 파수꾼 대시와 같은 결, 활은 왼손에 든 채). 규칙 0.3초에 박차기~파고듦(0~0.4초)을 맞춤.
-		"dash": {"anim": "m_sword_dash_rm", "from": 0.0, "hit": 0.4, "one_hand": true, "warp": [[0.4, 1.333], [9.0, 1.0]], "until": 0.75},
+		# 피하기: 몸을 낮게 숙여 박차고 나가 → 오른손으로 땅을 짚고 옆으로 미끄러지며 멈춤 → 활을 든 채 일어남
+		"dash": {"anim": "h_dash", "from": 0.0, "hit": 0.22, "one_hand": true, "warp": [[9.0, 1.0]]},
 		"skills": {
-			&"skill_q": {"anim": "bow_notch", "from": 0.75, "hit": 1.1, "warp": [[1.1, 1.3462], [9.0, 1.0]], "then": "bow_shoot"},
-			&"skill_w": {"anim": "bow_notch", "from": 0.6, "hit": 1.1, "warp": [[1.1, 1.4706], [9.0, 1.0]], "then": "bow_shoot"},
-			&"skill_e": {"anim": "m_dodge_back", "from": 0.0, "hit": 0.22, "warp": [[9.0, 1.0]], "until": 0.95},
-			&"skill_r": {"anim": "bow_notch", "from": 0.3, "hit": 1.1, "warp": [[1.1, 1.3333], [9.0, 1.0]], "then": "bow_shoot"},
-			&"ult": {"anim": "bow_notch", "from": 0.45, "hit": 1.1, "warp": [[1.1, 1.3], [9.0, 1.0]], "then": "bow_shoot"},
+			&"skill_q": {"anim": "h_fan", "from": 0.0, "hit": 0.26, "warp": [[9.0, 1.0]]},      # 활을 눕혀 당기고 놓으며 몸통을 쓸어 부채꼴
+			&"skill_w": {"anim": "h_sky", "from": 0.0, "hit": 0.34, "warp": [[9.0, 1.0]]},      # 몸을 젖혀 하늘로 신호 화살
+			&"skill_e": {"anim": "h_leap", "from": 0.0, "hit": 0.22, "warp": [[9.0, 1.0]]},     # 뒤로 뛰며 공중에서 당겨 쏨
+			&"skill_r": {"anim": "h_pierce", "from": 0.0, "hit": 0.6, "warp": [[9.0, 1.0]]},    # 무릎을 꿇으며 끝까지 당김 → 반동으로 밀림
+			&"ult": {"anim": "h_dawn", "from": 0.0, "hit": 0.5, "warp": [[9.0, 1.0]]},          # 웅크렸다 튀어 오르며 하늘 높이 쏘아 올림
 		},
 	},
 	"mage": {
 		"combo": [
-			{"anim": "m_spell_enter", "from": 0.15, "hit": 0.5, "one_hand": true, "warp": [[0.5, 1.75], [9.0, 1.0]], "then": "m_spell_exit"},
-			{"anim": "m_spell_enter", "from": 0.15, "hit": 0.5, "one_hand": true, "warp": [[0.5, 1.75], [9.0, 1.0]], "then": "m_spell_exit"},
-			{"anim": "m_staff_combo", "from": 0.7, "hit": 1.2, "one_hand": false, "warp": [[1.2, 1.25], [9.0, 1.0]], "until": 1.8},
+			{"anim": "l_atk1", "from": 0.0, "hit": 0.2, "one_hand": true, "warp": [[9.0, 1.0]]},    # 지팡이를 한 손으로 찔러 등불 끝을 앞으로
+			{"anim": "l_atk2", "from": 0.0, "hit": 0.2, "one_hand": true, "warp": [[9.0, 1.0]]},    # 지팡이를 눕혀 오른쪽→왼쪽으로 휘두름
+			{"anim": "l_atk3", "from": 0.0, "hit": 0.4, "one_hand": true, "warp": [[9.0, 1.0]]},    # 왼손으로 허공에 세 획 → 두 손으로 내지름
 		],
+		# 빛 건너기(점멸 0.12초): 몸을 웅크려 빛으로 접혔다가 건너편에서 팔을 펼치며 내려섬
+		"dash": {"anim": "l_dash", "from": 0.0, "hit": 0.12, "one_hand": true, "warp": [[9.0, 1.0]]},
 		"skills": {
-			&"skill_q": {"anim": "m_spell_enter", "from": 0.0, "hit": 0.5, "warp": [[0.5, 0.9615], [9.0, 1.0]], "then": "m_spell_shoot"},
-			&"skill_w": {"anim": "m_staff_combo", "from": 0.7, "hit": 1.2, "warp": [[1.2, 1.1364], [9.0, 1.0]], "until": 1.8},
-			&"skill_e": {"anim": "m_power_up", "from": 0.0, "hit": 0.45, "warp": [[9.0, 1.0]], "then": "m_two_hand_blast"},
-			&"skill_r": {"anim": "m_spell_enter", "from": 0.0, "hit": 0.5, "warp": [[9.0, 1.0]], "then": "m_spell_shoot"},
-			&"ult": {"anim": "m_power_up", "from": 0.0, "hit": 0.71, "warp": [[0.71, 0.6174], [9.0, 1.0]], "then": "m_two_hand_blast"},
+			&"skill_q": {"anim": "l_frost", "from": 0.0, "hit": 0.52, "warp": [[9.0, 1.0]]},    # 왼손으로 허공에 글자를 쓰고 손바닥을 내던짐
+			&"skill_w": {"anim": "l_ember", "from": 0.0, "hit": 0.44, "warp": [[9.0, 1.0]]},    # 낮춰 지팡이 끝으로 땅에 호를 긋고 내리쳐 새김
+			&"skill_e": {"anim": "l_ward", "from": 0.0, "hit": 0.45, "warp": [[9.0, 1.0]]},     # 두 손으로 들어 올렸다 땅에 내리꽂아 세움
+			&"skill_r": {"anim": "l_read", "from": 0.0, "hit": 0.5, "warp": [[9.0, 1.0]]},      # 들고 읽다가 두 팔을 활짝 펼침
+			&"ult": {"anim": "l_sunset", "from": 0.0, "hit": 1.15, "warp": [[9.0, 1.0]]},       # 머리 위로 해를 부름 → 앞으로 내려쳐 떨어뜨림
 		},
 	},
 }
