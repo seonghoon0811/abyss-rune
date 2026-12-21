@@ -173,6 +173,15 @@ M2M_EXTRA = {
     "backflip": "locomotion/animation-human-backflip.blend",
     # g1.3.115 파수꾼 E 잿빛 방벽: 대검을 앞에 세워 버팀
     "defend": "combat/defense/animation-human-defend.blend",
+    # g1.3.124 길잡이·점등사 달리기·피하기 후보(성훈 님 12-21 「뛰는 모션 심각, 구르는 거 좀 그런데」)
+    "rifle_run": "combat/ranged/animation-human-rifle-run.blend",
+    "m2m_sprint": "locomotion/animation-human-sprint.blend",
+    "run_stealth": "locomotion/animation-human-run-stealth.blend",
+    "slide_start": "locomotion/animation-human-slide-start.blend",
+    "slide": "locomotion/animation-human-slide.blend",
+    "slide_exit": "locomotion/animation-human-slide-exit.blend",
+    "dodge_left_rm": "combat/defense/animation-human-dodge-left_RM.blend",
+    "m2m_jog": "locomotion/animation-human-jog.blend",
 }
 ANIMS_EXTRA = [(k, "m_" + k) for k in M2M_EXTRA]
 

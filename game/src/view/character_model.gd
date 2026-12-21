@@ -64,8 +64,10 @@ const CLASS_WEAPONS := {
 }
 ## 무기 종류별 서기·걷기·뛰기 동작(대검은 열쇠 자세 겨눔 — locomote 참고).
 const KIND_MOVES := {
-	"bow": {"idle": "m_bow_idle", "walk": "walk", "run": "jog"},
-	"lamp_staff": {"idle": "idle", "walk": "walk", "run": "jog"},
+	# 달리기(g1.3.124, 성훈 님 12-21 「뛰는 모션 궁수 법사 심각」): 팔을 크게 흔드는 맨손 뛰기(jog)는 활·지팡이가 함께 휘둘려
+	# 날뛰었다 → 두 손으로 무기를 가슴 앞에 쥔 채 뛰는 Mesh2Motion Rifle_Run(로스트아크 원거리 직업처럼 무기를 붙들고 뛴다).
+	"bow": {"idle": "m_bow_idle", "walk": "walk", "run": "m_rifle_run"},
+	"lamp_staff": {"idle": "idle", "walk": "walk", "run": "m_rifle_run"},
 }
 const RIM_SHADER: Shader = preload("res://src/view/shaders/rim.gdshader")
 ## g1.3.65: 몸에 박힌 룬 결정도 배경의 빛 결정과 같은 셰이더(어두운 유리 몸 + 모서리·안쪽 결만 빛남)로 —
@@ -83,7 +85,7 @@ const LOOPS := ["idle", "sword_idle", "gs_idle", "gs_run", "run_heavy", "walk", 
 ## 걷기·뛰기 동작이 원래 속도(1배)로 재생될 때 실제 이동 속도(m/s). 발이 미끄러지지 않게 재생 속도를 맞춘다.
 ## 잰 방법: 땅에 닿은 발(가장 낮은 발 1cm 안)이 뒤로 움직이는 속도의 중앙값(240Hz 샘플).
 ## 주인공 몸(g1.2.0)에서 다시 잼. run_heavy(g1.3.35) = 장병기 달리기 + 질주를 섞어 구운 대검 달리기(tools/assets/anim_blend.py). 망자 동작(z_*)은 옛 마네킹에서 잰 값 — 망자 몸을 만들 때 다시 잰다.
-const STRIDE := {"walk": 1.03, "jog": 6.14, "gs_run": 3.56, "run_heavy": 5.83, "sprint": 9.75, "z_walk": 0.98, "z_run": 3.86}
+const STRIDE := {"walk": 1.03, "jog": 6.14, "m_rifle_run": 5.1, "gs_run": 3.56, "run_heavy": 5.83, "sprint": 9.75, "z_walk": 0.98, "z_run": 3.86}
 ## 대검을 든 채라도 왼손을 손잡이에서 떼는 동작(구르기·쓰러짐·줍기·물약 등). 나머지는 두 손으로 쥔다(GripIK).
 const ONE_HAND := ["roll", "death_a", "death_b", "chest_open", "consume", "knockback", "hit_chest", "hit_head",
 	"dodge_left", "dodge_right", "bow_aim", "bow_notch", "bow_shoot", "z_bite", "z_idle", "z_run", "z_scratch",

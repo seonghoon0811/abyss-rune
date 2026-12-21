@@ -79,7 +79,9 @@ const CLASS_CLIPS := {
 			{"anim": "bow_notch", "from": 0.75, "hit": 1.1, "one_hand": true, "warp": [[1.1, 2.3333], [9.0, 1.0]], "then": "bow_shoot"},
 			{"anim": "bow_notch", "from": 0.45, "hit": 1.1, "one_hand": true, "warp": [[1.1, 1.8056], [9.0, 1.0]], "then": "bow_shoot"},
 		],
-		"dash": {"anim": "roll", "from": 0.05, "hit": 0.7, "one_hand": true, "warp": [[0.7, 2.2], [9.0, 1.3]], "until": 1.25},
+		# 피하기(g1.3.124, 성훈 님 12-21 「구르는 거 좀 그런데」): 공중돌기 구르기 → 몸을 낮춰 박차고 앞으로 미끄러지듯 파고드는 돌진
+		# (Mesh2Motion Sword_Dash_RM — 파수꾼 대시와 같은 결, 활은 왼손에 든 채). 규칙 0.3초에 박차기~파고듦(0~0.4초)을 맞춤.
+		"dash": {"anim": "m_sword_dash_rm", "from": 0.0, "hit": 0.4, "one_hand": true, "warp": [[0.4, 1.333], [9.0, 1.0]], "until": 0.75},
 		"skills": {
 			&"skill_q": {"anim": "bow_notch", "from": 0.75, "hit": 1.1, "warp": [[1.1, 1.3462], [9.0, 1.0]], "then": "bow_shoot"},
 			&"skill_w": {"anim": "bow_notch", "from": 0.6, "hit": 1.1, "warp": [[1.1, 1.4706], [9.0, 1.0]], "then": "bow_shoot"},
