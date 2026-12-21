@@ -18,8 +18,8 @@ ap.add_argument("--steps", type=int, default=8)
 ap.add_argument("--cfg", type=float, default=1.0)
 ap.add_argument("--sampler", default="euler"); ap.add_argument("--scheduler", default="sgm_uniform")
 ap.add_argument("--scale", type=float, default=0.75, help="1.0 = 약 1MP, 0.75 = 약 0.56MP")
-ap.add_argument("--only", default=None); ap.add_argument("--limit", type=int, default=0)
-ap.add_argument("--bench", action="store_true", help="분야마다 1장씩만")
+ap.add_argument("--only", default=None); ap.add_argument("--skip", default="", help="쉼표로 뺄 분야(예: 00 시대 양식,16 전투·이펙트)"); ap.add_argument("--limit", type=int, default=0)
+ap.add_argument("--bench", action="store_true", help="분야마다 N장씩만"); ap.add_argument("--bench-n", type=int, default=1)
 ap.add_argument("--shuffle", action="store_true", help="분야를 섞어 고르게 진행")
 a = ap.parse_args()
 
@@ -59,11 +59,13 @@ def get(path, raw=False):
 
 items = [json.loads(l) for l in open(a.catalog, encoding="utf-8")]
 if a.only: items = [i for i in items if i["cat"] == a.only]
+if a.skip: items = [i for i in items if i["cat"] not in set(x.strip() for x in a.skip.split(","))]
 if a.bench:
-    seen = set(); b = []
+    from collections import defaultdict
+    per = defaultdict(list)
     for i in items:
-        if i["cat"] not in seen: seen.add(i["cat"]); b.append(i)
-    items = b
+        if len(per[i["cat"]]) < a.bench_n: per[i["cat"]].append(i)
+    items = [x for v in per.values() for x in v]
 if a.shuffle:
     random.Random(7).shuffle(items)
 if a.limit: items = items[:a.limit]
