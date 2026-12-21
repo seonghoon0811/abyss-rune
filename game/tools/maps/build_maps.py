@@ -546,6 +546,19 @@ def world_regions():
         blob((65.0, 49.0), 9.5, 'trail', 2.0, id='s_minehead', edge='cliff'),
         path([(63.0, 40.0), (63.5, 28.0), (60.5, 14.0), (58.0, -3.5)], 5.0, 'trail', id='s_path4', edge='farm'),
     ]
+    # g1.3.127 마을 남쪽을 수레 너머 무너진 담(y≈40)까지 넓힘 — 성훈 님 12-21 「마차 사이 공간이 있는데 막힘·안 보이는 벽」.
+    # 둥근 빈터의 남쪽 점 다섯(수레 바로 앞 y≈36.5)만 옮긴다.
+    south = {(-3.04, 37.19): (-3.0, 39.6), (-7.0, 36.66): (-7.0, 40.4), (-10.75, 36.54): (-11.0, 40.6),
+             (-15.72, 37.01): (-15.6, 40.0), (-20.21, 34.59): (-20.4, 37.0)}
+    for a in A:
+        if a.get('id') == 's_village':
+            moved = 0
+            for i, q in enumerate(a['pts']):
+                k = (round(q[0], 2), round(q[1], 2))
+                if k in south:
+                    a['pts'][i] = list(south[k]) if isinstance(q, list) else south[k]
+                    moved += 1
+            assert moved == 5, f's_village 남쪽 점을 {moved}개만 찾음 — blob 모양이 바뀌었으면 south 표를 고칠 것'
     vx, vy = village
     B += [
         # 가라앉은 마을: 땅이 꺼지며 기운 집 셋(지붕 없음, 북·서벽 높고 남·동벽 낮게) — 문 자리는 비움
