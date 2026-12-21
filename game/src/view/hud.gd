@@ -38,6 +38,7 @@ var world_map: WorldMap
 var menu: GameMenu
 var dock: MenuDock          ## 오른쪽 아래 메뉴 단추(g1.3.49)
 var window: InfoWindow      ## 캐릭터·가방·스킬 창
+var talk: TalkWindow        ## 야영지 사람과 말 걸기 창(NPC 상호작용 기준서 v1)
 
 signal menu_requested       ## 메뉴 단추 → main이 멈춤 메뉴를 연다
 var _world: World
@@ -55,12 +56,28 @@ var info := ""   ## fps 옆 설정 요약(그래픽 단계·3D 해상도). main�
 var _cast := Control.new()   ## 귀환 모으기 막대(g1.3.102): 행동 막대 위 가운데
 
 
+## 탐험 상호작용 손 쓰기 이름(g1.3.126)
+const USE_VERB := {"cache": "뒤지기", "remains": "주검 살피기", "stele": "탁본 뜨기", "altar": "룬 제단에 손 얹기"}
+
+
 ## 귀환 모으기 막대(g1.3.117 룬 모양): 돌에 판 홈(어두운 띠 + 룬 눈금 12개) 속을 잿불 빛이 채워 가고, 앞머리에 흰 불꽃,
 ## 양 끝은 R02 마름모 끝. 눈금은 빛이 지나가면 켜진다. 위 "귀환 · 잿불 야영지", 아래 끊기는 조건 한 줄.
 func _draw_cast() -> void:
-	if _world == null or _world.recall_t < 0.0:
+	if _world == null:
 		return
-	var k := clampf(_world.recall_t / maxf(_world.recall_time(), 0.01), 0.0, 1.0)
+	var title := "귀환 · 잿불 야영지"
+	var hint := "움직이거나 공격하거나 맞으면 끊김"
+	var k := 0.0
+	if _world.recall_t >= 0.0:
+		k = clampf(_world.recall_t / maxf(_world.recall_time(), 0.01), 0.0, 1.0)
+	elif _world.inter.use_i >= 0:
+		# 탐험 상호작용 손 쓰기(g1.3.126): 같은 룬 홈 막대, 위에 하는 일 · 이름
+		var it: Dictionary = _world.inter.items[_world.inter.use_i]
+		k = clampf(_world.inter.use_t / maxf(_world.inter.use_time(_world, it), 0.01), 0.0, 1.0)
+		title = "%s · %s" % [str(USE_VERB.get(str(it["what"]), "살피기")), str(it["name"])]
+		hint = "움직이면 끊김"
+	else:
+		return
 	var w := 320.0
 	var c := _cast.size * 0.5
 	var r := Rect2(c.x - w * 0.5, c.y - 4.0, w, 8.0)
@@ -97,11 +114,9 @@ func _draw_cast() -> void:
 		pts.append(pts[0])
 		_cast.draw_polyline(pts, ember if on else Color(0.5, 0.4, 0.26), 1.5)
 	var f := UiKit.serif()
-	var title := "귀환 · 잿불 야영지"
 	var tw := f.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
 	_cast.draw_string_outline(f, Vector2(c.x - tw * 0.5, r.position.y - 14.0), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 5, Color(0, 0, 0, 0.85))
 	_cast.draw_string(f, Vector2(c.x - tw * 0.5, r.position.y - 14.0), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, UiKit.GOLD)
-	var hint := "움직이거나 공격하거나 맞으면 끊김"
 	var hw := UiKit.SANS_R.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
 	_cast.draw_string_outline(UiKit.SANS_R, Vector2(c.x - hw * 0.5, r.end.y + 24.0), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color(0, 0, 0, 0.8))
 	_cast.draw_string(UiKit.SANS_R, Vector2(c.x - hw * 0.5, r.end.y + 24.0), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UiKit.BONE_DIM)
@@ -292,6 +307,9 @@ func setup(version: String, _stage: String, world: World) -> void:
 	window = InfoWindow.new()
 	add_child(window)
 	window.setup(world, bar)
+	talk = TalkWindow.new()
+	add_child(talk)
+	talk.setup(world)
 	dock = MenuDock.new()
 	add_child(dock)
 	dock.setup()
@@ -325,6 +343,12 @@ func _rule(r: TextureRect, _w: float) -> void:
 func on_events(list: Array[Dictionary]) -> void:
 	for e in list:
 		match e["kind"]:
+			&"npc_talk":
+				if window.mode == "char":
+					window.close()   # 같은 왼쪽 자리 — 말 거는 창이 앞선다
+				talk.open(e)
+			&"npc_talk_end":
+				talk.close()
 			&"map_loaded":
 				minimap.rebuild()
 				show_banner(str(e["name"]))
@@ -397,6 +421,45 @@ func on_events(list: Array[Dictionary]) -> void:
 				_say("떠난 자리로 돌아가는 문이 열려 있다 · %s" % str(e["name"]))
 			&"portal_used":
 				show_banner(str(e["name"]), 1)
+			&"interact_done":
+				_on_interact_done(e)
+			&"interact_broken":
+				if str(e["what"]) == "cage":
+					_say("사슬 우리가 부서졌다 · %s" % str(e["text"]) if str(e["text"]) != "" else "사슬 우리가 부서졌다 · 풀려난 사람이 잿불 야영지로 떠났다")
+				elif not (e["reveals"] as Array).is_empty():
+					_say("무너진 잔해 밑에서 묻혀 있던 것이 드러났다")
+				else:
+					_say("잔해를 무너뜨렸다")
+			&"interact_guarded":
+				_say("%s · 곁을 지키는 무리가 아직 있다 · 남은 적 %d" % [str(e["name"]), int(e["left"])])
+			&"interact_none":
+				_say("곁에 살필 것이 없다")
+
+
+## 탐험 상호작용을 마침(g1.3.126): 얻은 것 한 줄 + 글이 있으면 기록 창(주검의 사연·비석 탁본).
+func _on_interact_done(e: Dictionary) -> void:
+	var got: PackedStringArray = []
+	if float(e.get("xp", 0.0)) > 0.0:
+		got.append("경험치 %d" % int(e["xp"]))
+	if int(e.get("flask", 0)) > 0:
+		got.append("물약 %d" % int(e["flask"]))
+	var what := str(e["what"])
+	match what:
+		"stele":
+			var n := int(e.get("rubbings", 0))
+			var extra := " · 이 땅 룬 제단이 탁본 %d장만큼 더 세게 공명한다" % n if int(e.get("altars", 0)) > 0 else ""
+			_say("탁본을 떴다%s%s" % [(" · " + ", ".join(got)) if not got.is_empty() else "", extra])
+		"altar":
+			_say("룬 제단의 축복 · 공격력 +%d%% · %d초%s" % [roundi(float(e["buff"]) * 100.0), roundi(float(e["buff_time"])),
+				(" · 탁본 %d장이 공명함" % int(e["rubbings"])) if int(e.get("rubbings", 0)) > 0 else ""])
+		_:
+			_say("%s%s" % [str(e["name"]), (" · " + ", ".join(got)) if not got.is_empty() else " · 빈손"])
+	if str(e.get("text", "")) != "":
+		_rec_title.text = "%s · %s" % [str(e["title"]) if str(e["title"]) != "" else str(e["name"]), str(e["place"])]
+		_rec_body.text = "\n".join(UiKit.wrap_words(str(e["text"]), UiKit.serif(), 18, REC_W))
+		_rec.reset_size()
+		_rec_t = 11.0
+		_rec.visible = true
 
 
 ## 기록 조각 한 장: 쇠 틀 창(메뉴와 같은 틀) 안에 제목(금빛 명조) + 글(바랜 흰빛). 화면 왼쪽(주인공·기록을 가리지 않게),
@@ -525,6 +588,7 @@ func tick(delta: float) -> void:
 	target.tick(delta)
 	world_map.tick(delta)
 	window.tick()
+	talk.tick()
 	dock.active = {"char": window.mode == "char", "bag": window.mode == "bag", "skills": window.mode == "skills",
 		"map": world_map.visible, "menu": menu.visible}
 	dock.queue_redraw()

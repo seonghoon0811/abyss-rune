@@ -259,6 +259,10 @@ RUINS = {"ruin_wall_tall": 3800, "ruin_wall_half": 3200, "ruin_wall_mid": 1800, 
          "giant_keep": 29000,   # 무너진 성(castle_kit.py, g1.3.95 시안 a05)
          "giant_tree_a": 19000, "giant_tree_b": 19000, "giant_tree_c": 19000,   # 이끼 낀 거목(tree_kit.py, g1.3.96 시안 a02)
          "ore_cliff": 32000,   # 광맥 절벽(cliff_kit.py, g1.3.97 시안 a08)
+         # 지하 필드(under_kit.py, 12-21 지하 컨셉 기준서 v1)
+         "strata_wall_a": 9000, "strata_wall_b": 10000, "strata_wall_c": 7000, "great_conduit": 3200,
+         "scaffold": 2600, "hang_roots": 4200, "sunken_house": 4500,
+         "cave_pool": 5000, "big_shroom_a": 3000, "big_shroom_b": 2000,
          # 잿불 야영지(camp_kit.py, g1.2.0)
          "camp_hearth": 16000, "rune_menhir": 14000, "rune_menhir_b": 16500, "camp_lodge": 15200, "archive_hut": 12650, "smithy": 7000, "merchant_wagon": 2600,
          "camp_well": 2000, "fort_wall": 2700, "fort_wall_low": 1350, "weapon_rack": 500,
@@ -282,7 +286,10 @@ RUINS = {"ruin_wall_tall": 3800, "ruin_wall_half": 3200, "ruin_wall_mid": 1800, 
          "twist_spike": 900, "twist_spike_b": 1400, "rift_crack": 3600, "vault_door": 3200, "ore_vein": 1400,
          # 잿불 야영지 2판(camp_kit2.py, g1.3.77): 고대 룬 고리 바닥·담 변형·모서리 망루·행상인 천막·순례자 제단·살림 — g1.3.89 담·망루·문은 쌓은 돌 성벽(삼각형 늘림)
          "camp_ring": 40000, "fort_wall_b": 2950, "fort_tower": 9900, "merchant_tent": 3400, "pilgrim_shrine": 1250,
-         "ore_pile": 720, "laundry_line": 260, "garden_rows": 1250}
+         "ore_pile": 720, "laundry_line": 260, "garden_rows": 1250,
+         # R1 잿빛 폐허 성읍·농가 가장자리(town_kit.py, g1.3.129 — 시안 a01·a07, 월드 설계 v2 8장)
+         "town_house_a": 11000, "town_house_b": 7300, "town_corner": 2700, "town_arch": 1600, "town_lamp": 450,
+         "town_lamp_b": 560, "town_well": 1650, "town_fence": 460, "field_dead": 4600, "hay_rot": 520, "ash_brazier": 600}
 
 # 바닥·벽 질감(1k): 게임 안 이름 → (저장소, 폴더)
 TEXTURES = {

@@ -9,6 +9,7 @@ extends Control
 
 signal chosen(action: String)
 
+## 0번(이어 하기) = 가장 크게 강조(QA 12·13)
 const ITEMS := [["resume", "이어 하기"], ["settings", "설정"], ["keys", "조작"], ["recall", "야영지로 돌아가기"],
 	["restart", "처음부터"], ["quit", "게임 끝내기"]]
 const TABS := [["screen", "화면"], ["combat", "전투 보기"], ["bind", "키"]]
@@ -274,8 +275,24 @@ func _action_name(action: String, fallback: String) -> String:
 	return action
 
 
+## 「이어 하기」: 가장 크게 — 룬 빛 바탕 + 흰빛 합금 테 + Esc 키(QA 12·13). 다른 줄보다 높고, 아래 줄들과 틈을 둔다.
+func _draw_resume(r: Rect2, hover: bool) -> void:
+	draw_rect(r, Color(0.07, 0.065, 0.06, 0.95))
+	for k in 8:
+		var a := (0.2 if hover else 0.14) * (1.0 - absf(float(k) - 3.5) / 4.5)
+		draw_rect(Rect2(r.position + Vector2(r.size.x * float(k) / 8.0, 0), Vector2(r.size.x / 8.0, r.size.y)), Color(UiKit.LIGHT, a))
+	draw_rect(r, UiKit.LIGHT if hover else Color(UiKit.ALLOY, 0.9), false, 1.5)
+	var t := "이어 하기"
+	var tw := UiKit.serif().get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
+	draw_string(UiKit.serif(), Vector2(r.get_center().x - tw * 0.5 - 16, r.get_center().y + 8.5), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 24,
+		UiKit.LIGHT if hover else UiKit.GOLD)
+	UiKit.draw_keycap(self, Vector2(r.get_center().x + tw * 0.5 + 12, r.get_center().y), "Esc", 11, true)
+
+
 func _item_rect(i: int) -> Rect2:
-	return Rect2(_panel.position.x + 24, _panel.position.y + 86 + i * 50, _panel.size.x - 48, 42)
+	if i == 0:
+		return Rect2(_panel.position.x + 24, _panel.position.y + 82, _panel.size.x - 48, 56)
+	return Rect2(_panel.position.x + 24, _panel.position.y + 82 + 56 + 18 + (i - 1) * 50, _panel.size.x - 48, 42)
 
 
 func _item_at(p: Vector2) -> int:
@@ -294,15 +311,20 @@ func _draw() -> void:
 	_grey.size = vs
 	draw_rect(Rect2(Vector2.ZERO, vs), Color(0, 0, 0, 0.18))
 	var w := 340.0
-	var h := 86.0 + ITEMS.size() * 50.0 + 24.0
+	var h := 82.0 + 56.0 + 18.0 + (ITEMS.size() - 1) * 50.0 + 24.0
 	var total := w + (24.0 + 720.0 if _page != "" else 0.0)
 	_panel = Rect2(vs.x * 0.5 - total * 0.5, vs.y * 0.5 - h * 0.5, w, h)
 	UiKit.draw_panel(self, _panel)
-	UiKit.draw_title(self, _panel.get_center().x, _panel.position.y + 52, "멈춤", 28)
+	UiKit.draw_title(self, _panel.get_center().x, _panel.position.y + 52, "일시 정지", 28)   # QA 1
 	for i in ITEMS.size():
 		var r := _item_rect(i)
 		var a := str(ITEMS[i][0])
+		if a == "resume":
+			_draw_resume(r, i == _hover)
+			continue
 		UiKit.draw_row(self, r, str(ITEMS[i][1]), i == _hover, 19, a == _page)
+		if a == "restart" or a == "quit":   # 되돌릴 수 없는 일 = 붉은 글 왼쪽 표식(아트 10장)
+			draw_rect(Rect2(r.position + Vector2(0, 6), Vector2(2, r.size.y - 12)), Color(UiKit.DANGER_EDGE, 0.9))
 		if a == "recall" and _world != null:
 			UiKit.draw_keycap(self, Vector2(r.end.x - 28, r.get_center().y), key_label(_binding_of("recall")), 11, i == _hover)
 	_rows.clear()

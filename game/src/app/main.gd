@@ -119,6 +119,9 @@ func _process(delta: float) -> void:
 		view.hovered_id = view.pick_enemy(get_viewport().get_mouse_position())   # 큰 지도는 겹쳐 보기라 펴 둔 채로도 싸운다
 		cmd.target_id = view.hovered_id
 		hud.target.hover_id = view.hovered_id
+		# 탐험 상호작용(g1.3.126): 커서 아래 적이 없을 때만 그릇·비석·잔해를 집는다(좌클릭 = 다가가 손 쓰기·부수기)
+		view.hovered_use = view.pick_interact(get_viewport().get_mouse_position()) if view.hovered_id < 0 else -1
+		cmd.use_id = view.hovered_use
 		_flash_presses(cmd)
 	var steps := clock.advance(delta)
 	for i in steps:
@@ -213,10 +216,12 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"pause"):
 		if paused and hud.menu.back():
 			pass   # 메뉴 안 창(설정·조작·확인 창·키 기다림)부터 닫는다(7단계 기준서 7장 3)
+		elif hud.talk.visible and not paused:
+			world.end_talk("esc")   # 말 거는 창이 먼저 닫힌다(NPC 상호작용 기준서 v1)
 		elif hud.window.visible and not paused:
 			hud.window.close()
-		elif hud.world_map.visible and not paused:
-			hud.world_map.close()
+		elif hud.world_map.visible and hud.world_map.is_full() and not paused:
+			hud.world_map.close()   # 전체 지도(M)만 닫는다 — 겹친 지도(Tab)는 펴 둔 채 바로 일시 정지(QA 17)
 		else:
 			_set_paused(not paused)
 		get_viewport().set_input_as_handled()
@@ -229,6 +234,8 @@ func _input(event: InputEvent) -> void:
 	elif not paused:
 		for pair: Array in [[&"char_panel", "char"], [&"bag", "bag"], [&"skill_panel", "skills"]]:
 			if event.is_action_pressed(pair[0] as StringName):
+				if str(pair[1]) == "char" and hud.talk.visible:
+					world.end_talk("panel")   # 같은 왼쪽 자리
 				hud.window.open(str(pair[1]))
 				get_viewport().set_input_as_handled()
 
@@ -276,6 +283,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		rig.zoom_by(1)
 	elif event.is_action_pressed(&"fps"):
 		hud.toggle_fps()
+		hud.menu.fps_mode = hud.fps_mode()   # 메뉴 「프레임 표시」 값도 같이(QA 10)
+		hud.menu.queue_redraw()
 	elif event.is_action_pressed(&"graphics") and playing:
 		_auto_time = -1.0
 		_change_graphics(false, "")

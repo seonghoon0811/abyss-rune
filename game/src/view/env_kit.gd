@@ -97,7 +97,12 @@ const MATS := {
 	"rt_circuit_dead": {"color": Color(0.2, 0.19, 0.18), "rough": 0.7},
 	"rt_core": {"color": Color(0.9, 0.78, 0.5), "emit": Color(1.0, 0.86, 0.56), "energy": 4.0},
 	"crystal_teal": {"shader": "rune_crystal", "energy": 1.0},   # 어두운 유리 몸 + 모서리·안쪽 결만 빛남(셰이더)
-	"shroom_cap": {"shader": "glow_cap", "energy": 0.9},         # 윗면 어둡고 빛 점, 아랫면 주름이 빛남(셰이더)
+	"shroom_cap": {"shader": "glow_cap", "energy": 0.9},
+	# g1.3.126 지하 필드: 큰 빛 버섯 갓(잔 점·윗면 조금 밝게) · 지하 샘 물(물 밑 청록 빛)
+	"shroom_cap_big": {"shader": "glow_cap", "energy": 0.85, "params": {"spot_k": 10.0, "spot_amt": 0.18, "top_glow": 0.1,
+		"cap": Color(0.13, 0.17, 0.17)}},
+	"water_glow": {"shader": "water_still", "energy": 1.0, "dark_ok": true, "params": {"deep_glow": Vector3(0.03, 0.17, 0.16),
+		"sky": Vector3(0.08, 0.13, 0.14), "drip_every": 2.4, "drip_r": 1.6}},         # 윗면 어둡고 빛 점, 아랫면 주름이 빛남(셰이더)
 	"shroom_stem": {"color": Color(0.55, 0.56, 0.52), "rough": 0.8},
 	# 세계 넓히기(tools/assets/world_kit.py, g1.3.61): 약탈단 쇠·작은 심연(뒤틀린 룬 = 탁한 자주 #9a5a86, 아트 규칙 0-4)
 	"iron_dark": {"color": Color(0.28, 0.27, 0.28), "metal": 0.55, "rough": 0.55},
@@ -126,6 +131,9 @@ const MATS := {
 	"leaf_ash": {"color": Color(0.3, 0.33, 0.27), "rough": 0.9},
 	"alloy_worn": {"color": Color(0.4, 0.39, 0.37), "metal": 0.45, "rough": 0.58},   # 담을 기운 닳은 합금 판(rt_alloy 판은 불빛을 받아 종이처럼 하얬음)
 	"herb_dry": {"color": Color(0.42, 0.38, 0.26), "rough": 0.95},
+	# g1.3.129 성읍 집 위층 나무 뼈대 사이 흙벽(시안 a07 밝은 회벽 — 잿빛·그을음으로 눌러 바랜 흙빛)
+	"daub": {"alb": 112, "tex": "ground_dirt", "uv": 0.55, "tint": Color(0.7, 0.67, 0.62), "sat": 0.28, "grime": 0.0},
+	"hay_straw": {"alb": 104, "tex": "cover_grass", "uv": 0.8, "tint": Color(0.74, 0.64, 0.42), "sat": 0.6, "grime": 0.0},   # g1.3.129 썩은 짚더미(마른 풀 질감)
 	"soil_tilled": {"alb": 72, "tex": "ground_dirt", "uv": 0.5, "tint": Color(0.34, 0.27, 0.21), "sat": 0.55, "grime": 0.0},
 }
 
@@ -147,7 +155,10 @@ const TALL := ["dead_tree_a", "dead_tree_b", "dead_tree_c", "dead_pine_a", "dead
 	"column_stub", "broken_column", "great_pillar", "wall_slump", "crypt_entrance", "banner_pole", "crypt_stair",
 	"rt_shard", "rt_ring_gate",
 	"fort_wall_b", "fort_tower", "merchant_tent", "pilgrim_shrine",
-	"giant_tree_a", "giant_tree_b", "giant_tree_c", "ore_cliff"]   # g1.3.96 이끼 낀 거목   # g1.3.77 야영지 2판   # g1.3.59 룬 공학 유적. g1.3.33: 고원 수로 조각은 높이 1m 아래라 가림 목록에서 뺌
+	"giant_tree_a", "giant_tree_b", "giant_tree_c", "ore_cliff",
+	"town_house_a", "town_house_b", "town_corner", "town_arch", "town_lamp", "town_well",   # g1.3.129 R1 성읍
+	# g1.3.131 지하 필드 조각(under_kit)
+	"strata_wall_a", "strata_wall_b", "strata_wall_c", "sunken_house", "scaffold", "great_conduit", "big_shroom_a", "big_shroom_b"]   # g1.3.96 이끼 낀 거목   # g1.3.77 야영지 2판   # g1.3.59 룬 공학 유적. g1.3.33: 고원 수로 조각은 높이 1m 아래라 가림 목록에서 뺌
 
 ## 바닥 모양(look) → 질감 A, 질감 B(섞기), 크기(m), 색 보정, 섞는 양.
 ## 채도(sat)는 잿빛 세계 규칙에 맞춰 낮춘다(g1.1.4): 풀은 마른 회녹, 흙은 회갈, 돌은 회색.
@@ -185,6 +196,16 @@ const GROUND := {
 		"tb": Color(0.3, 0.3, 0.33), "mix": 0.3, "macro": 0.15, "sat": 0.2},
 	"rift": {"alb": 85, "a": "ground_dirt", "b": "stone_floor", "sa": 3.0, "sb": 3.4, "ta": Color(0.42, 0.34, 0.44),
 		"tb": Color(0.34, 0.28, 0.36), "mix": 0.35, "macro": 0.35, "sat": 0.55},
+	# g1.3.126 지하 필드(꺼진 들판 밑, 지하 컨셉 기준서 v1): 동굴 바닥 = 축축한 어두운 흙과 돌가루(시안 c01·c03 갱도 바닥) ·
+	# 꺼진 구멍 밑 = 빛 받아 풀이 자란 흙(시안 g01 — 하늘 틈 밑만) · 고대 석축 = 이음매 없는 검은 석재(공방 바닥과 같은 통돌, 조금 더 닳음)
+	"cave": {"alb": 88, "a": "ground_trail", "b": "ground_dirt", "sa": 3.0, "sb": 3.6, "ta": Color(0.36, 0.33, 0.3),
+		"tb": Color(0.3, 0.29, 0.27), "mix": 0.4, "macro": 0.34, "sat": 0.35, "cover": 0.12, "cover_rim": 0.35},
+	"cavegrass": {"alb": 88, "a": "ground_dirt", "b": "ground_moss", "sa": 3.2, "sb": 4.0, "ta": Color(0.4, 0.4, 0.37),
+		"tb": Color(0.34, 0.37, 0.32), "mix": 0.45, "macro": 0.32, "sat": 0.4, "cover": 0.45, "cover_rim": 0.1},
+	"ancient": {"alb": 70, "a": "stone_block", "b": "ground_dirt", "sa": 3.2, "sb": 3.4, "ta": Color(0.32, 0.32, 0.34),
+		"tb": Color(0.3, 0.28, 0.27), "mix": 0.22, "macro": 0.2, "sat": 0.25},
+	"cave_outer": {"alb": 72, "a": "ground_dirt", "b": "ground_trail", "sa": 3.2, "sb": 3.6, "ta": Color(0.27, 0.255, 0.24),
+		"tb": Color(0.24, 0.23, 0.22), "mix": 0.3, "macro": 0.3, "sat": 0.3},
 	"outer": {"alb": 95, "a": "ground_dirt", "b": "ground_moss", "sa": 3.2, "sb": 4.0, "ta": Color(0.32, 0.315, 0.305),
 		"tb": Color(0.27, 0.28, 0.255), "mix": 0.3, "macro": 0.3, "sat": 0.3},
 }
@@ -223,7 +244,7 @@ func _cover_params(m: ShaderMaterial, amount: float, rim := 0.0) -> void:
 
 ## 모델 바탕색 목표(g1.3.81, sRGB 중간값 0~255). 없으면 사진 질감 그대로(Poly Haven 스캔은 실제 바탕색으로 맞춰져 있다),
 ## 다만 MODEL_ALB_MIN보다 어두우면 그만큼 올린다. 아래 TINT는 색조(hue)로만 쓴다(밝기는 목표가 정함).
-const MODEL_ALB := {"fire_pit": 70.0, "rock_grey": 105.0, "dead_pine_a": 70.0, "dead_pine_b": 70.0, "dead_pine_c": 70.0}
+const MODEL_ALB := {"fire_pit": 70.0, "rock_grey": 92.0, "rock_grey_lo": 92.0, "dead_pine_a": 70.0, "dead_pine_b": 70.0, "dead_pine_c": 70.0}
 const MODEL_ALB_MIN := 62.0
 const MODEL_ALB_MAX := 150.0
 
@@ -256,10 +277,12 @@ var _named: Dictionary = {}          ## MATS 이름 → 재질
 ## 같은 look이면 세 재질의 질감·색이 같아서 이어 붙여도 이음매가 안 보인다.
 ## g1.3.93 들판 높낮이 땅(FieldTerrain): 평평한 곳은 바깥 흙(ground "outer"와 같은 질감·색), 가파른 면은 절벽 바위
 ## (Poly Haven rock_face_03 — 시안 a08·b03의 층진 잿빛 바위). 채도는 다른 바닥과 같은 규칙(sat_k).
-func terrain_material() -> ShaderMaterial:
-	if _ground.has("terrain"):
-		return _ground["terrain"]
-	var g: Dictionary = GROUND["outer"]
+## look = 평평한 땅 바닥 모양(들판 "outer" · 지하 필드 "cave_outer"), rock_tint = 가파른 면 바위 곱색.
+func terrain_material(look := "outer", rock_tint := TERRAIN_ROCK_TINT, cover := COVER_TERRAIN) -> ShaderMaterial:
+	var key := "terrain|" + look
+	if _ground.has(key):
+		return _ground[key]
+	var g: Dictionary = GROUND[look]
 	var m := ShaderMaterial.new()
 	m.shader = load("res://src/view/shaders/terrain.gdshader") as Shader
 	m.set_shader_parameter("albedo_a", _tex(g["a"], "diff"))
@@ -271,9 +294,9 @@ func terrain_material() -> ShaderMaterial:
 	m.set_shader_parameter("tint_a", ground_tints(g)[0])
 	m.set_shader_parameter("macro", g["macro"])
 	m.set_shader_parameter("saturation", sat_k(g.get("sat", 1.0)))
-	m.set_shader_parameter("rock_tint", TERRAIN_ROCK_TINT)
-	_cover_params(m, COVER_TERRAIN)
-	_ground["terrain"] = m
+	m.set_shader_parameter("rock_tint", rock_tint)
+	_cover_params(m, cover)
+	_ground[key] = m
 	return m
 
 

@@ -1418,10 +1418,14 @@ def main() -> None:
     makers.update(ring_kit.makers(sys.modules[__name__], camp_kit, camp_kit2, runetech_kit, a.out))
     import castle_kit  # 무너진 성(g1.3.95, 시안 a05): 큰 탑·작은 탑·뾰족 아치 성벽
     makers.update(castle_kit.makers(sys.modules[__name__], camp_kit, camp_kit2))
+    import town_kit  # R1 잿빛 폐허 성읍·농가 가장자리(g1.3.129, 시안 a01·a07, 월드 설계 v2 8장)
+    makers.update(town_kit.makers(sys.modules[__name__], camp_kit, camp_kit2, castle_kit))
     import tree_kit  # 이끼 낀 거목(g1.3.96, 시안 a02): 판뿌리·땅 위 뿌리·쿠션 이끼
     makers.update(tree_kit.makers(sys.modules[__name__]))
     import cliff_kit  # 광맥 절벽(g1.3.97, 시안 a08): 세로 결 바위 기둥 무더기 + 주황 광맥
     makers.update(cliff_kit.makers(sys.modules[__name__]))
+    import under_kit  # 지하 필드(12-21 지하 컨셉 기준서 v1): 지층 벽·고대 도관·나무 발판·뿌리·내려앉은 집
+    makers.update(under_kit.makers(sys.modules[__name__], runetech_kit))
     only = [s for s in a.only.split(",") if s] or list(makers)
     made = [makers[k]() for k in only]
     for o in made:
