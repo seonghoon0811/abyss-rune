@@ -60,6 +60,10 @@ OBJ_SHOTS = [
     ("단독", "single object isolated, seen from 45-degree above, lying on dark stone floor, soft rim light", "SQUARE_1_1"),
     ("자리", "the same object small in the foreground on the ground, isometric 45-degree game view, simple dark surroundings", "LANDSCAPE_4_3"),
 ]
+OBJ13 = [
+    ("단독", "exactly one object centered on a plain dark charcoal background, three-quarter view from slightly above, soft rim light, fine glowing rune details", "SQUARE_1_1"),
+    ("자리", "the same object small in the foreground on the ground, isometric 45-degree game view, simple dark surroundings", "LANDSCAPE_4_3"),
+]
 MAT_SHOTS = [
     ("재질 정사각", "orthographic flat texture swatch of this surface filling the entire frame edge to edge, seen straight from above, even lighting", "SQUARE_1_1"),
     ("재질 쓰임", "the material used on a wall and floor corner, isometric game view, lit by a lamp", "LANDSCAPE_4_3"),
@@ -83,6 +87,13 @@ FIXES = [
  ("lens glass domes", "lens glass panels"), ("lens domes", "lens panels"), ("glass domes", "glass panels"), (" domes", " slabs"), ("dome", "slab"),
  ("lantern", "lamp"), ("Lantern", "Lamp"), (", speaks, organized", ", armed and hostile"),
 ]
+FIXES6 = [
+ ("dark weathered timber, ", ""), ("timber", "bone poles"), ("taverns", "drinking tents"), ("tavern", "drinking tent"),
+ ("inn interior with hearth and travelers", "travelers rest tent with a fire pit and travelers"),
+ ("houses", "stone huts"), ("house", "stone hut"), ("windows", "slits"), ("window", "slit"), ("halls", "chambers"), ("hall", "chamber"),
+ ("villages", "settlements"), ("village", "settlement"), ("streets", "lanes"), ("street", "lane"), ("farmstead", "farm huts"),
+ ("castle", "stone ring fort"), ("fortress", "stone ring fort"), ("palace", "great stone ring"), ("watch post", "lookout platform"),
+]
 items = []
 def add(cat, sub, ko, desc, shots, style, lights=None, extra=""):
     lights = lights or [None]
@@ -97,6 +108,9 @@ def add(cat, sub, ko, desc, shots, style, lights=None, extra=""):
                 p = ", ".join(x for x in [desc, stext, ltxt, BASE, style, extra] if x)
             if cat[:2] in ("00","01","02","03","09","13","15","16","17"):
                 for x, y in FIXES: p = p.replace(x, y)
+            if cat[:2] in ("00","01","02","03"):
+                for x, y in FIXES6: p = p.replace(x, y)
+                p = "nomadic stone-and-hide survivor architecture of low heavy stone huts, hide tents, stone rings and stacked black slabs, " + p
             items.append(dict(cat=cat, sub=sub, ko=f"{ko} · {sname}" + (f" · {lk}" if lk else ""),
                               prompt=p, negative=NEG, ar=ar))
 
@@ -532,16 +546,16 @@ chests = ["coffin chest of the tomb", "mine cart loot", "tool chest of the ancie
           "raider loot crate", "pack frozen in ice", "pack consumed by crystal"]
 for p in props:
     for era_k, st in [("지금", NOW), ("고대", ANCIENT)]:
-        add("13 물건", era_k, f"{era_k} · {p}", f"a single {p}, one small prop object only, " + (OBJ_NOW if era_k == "지금" else "ancient pale alloy and black stone with glowing rune grooves"), OBJ_SHOTS, "", lights=["등불"] if era_k == "지금" else ["도관"])
+        add("13 물건", era_k, f"{era_k} · {p}", f"a single {p}, one small prop object only, " + (OBJ_NOW if era_k == "지금" else "ancient pale alloy and black stone with glowing rune grooves"), OBJ13, "", lights=["등불"] if era_k == "지금" else ["도관"])
 for c in chests:
-    add("13 물건", "보물 그릇", c, f"a single {c}, one treasure container prop only, {OBJ_NOW}", OBJ_SHOTS, "", lights=["등불", "발광"])
+    add("13 물건", "보물 그릇", c, f"a single {c}, one treasure container prop only, {OBJ_NOW}", OBJ13, "", lights=["등불", "발광"])
 weapons = ["greatsword", "bow", "heavy crossbow", "staff with lantern cage", "spellbook", "orb", "axe", "spear", "dagger", "shield (round alloy disc)", "gauntlet", "hammer"]
 for w in weapons:
     for tk in ["wanderer crude", "salvaged alloy", "ancient rune-engineered", "kingdom set: frost bastion", "kingdom set: lamp academy", "kingdom set: windpath"]:
-        add("13 물건", "무기", f"무기 · {w} · {tk}", f"{w}, {tk} version, with a rune vessel socket", [OBJ_SHOTS[0]], NOW + "; " + ANCIENT)
+        add("13 물건", "무기", f"무기 · {w} · {tk}", f"{w}, {tk} version, with a rune vessel socket", [OBJ13[0]], NOW + "; " + ANCIENT)
 for f, fd in RUNE_FAM.items():
     for s in ["light rune on altar", "extinguished rune stone", "twisted rune growth", "rune vessel filled", "rune shard drop on ground"]:
-        add("13 물건", "룬", f"룬 · {f} · {s}", f"{s}, {fd}", OBJ_SHOTS, ANCIENT)
+        add("13 물건", "룬", f"룬 · {f} · {s}", f"{s}, {fd}", OBJ13, ANCIENT)
 
 # =========================================================
 # 14. 바닥·벽 재질
@@ -573,7 +587,7 @@ fx = ["greatsword three-hit combo slam", "whirlwind spin for two seconds", "leap
       "boss phase change", "rune resonance", "death and return to torch", "level up glow", "skill shower many skills at once"]
 for f in fx:
     for fam in RUNE_FAM:
-        add("16 전투·이펙트", "스킬·연출", f"{f} · {fam}", f"spectacular glowing magic skill effect: {f}, {RUNE_FAM[fam]}, bright particles, light trails and shockwave rings around a small armored warrior in the center, enemies around, dark ruined ground",
+        add("16 전투·이펙트", "스킬·연출", f"{f} · {fam}", f"spectacular glowing magic skill effect: {f}, {RUNE_FAM[fam]}, bright particles, light trails and shockwave rings around a small armored warrior in the center, enemies around, huge bright effect dominating the image, dark rocky wasteland ground seen from high above filling the frame",
             [("쿼터뷰", "isometric 45-degree top-down action RPG gameplay screenshot, effect fills the center", "LANDSCAPE_16_9")], "")
 
 # =========================================================
