@@ -94,6 +94,7 @@ var skill_from := Vector2.ZERO      ## 쓰기 시작한 자리(돌진의 지나�
 var skill_to := Vector2.ZERO        ## 도약 내려찍기의 내릴 자리
 var skill_tick_n: int = 0           ## 도는 기술(회오리)의 지난 판정 수
 var skill_strike: int = -1          ## 이번 칸이 판정 순간이면 판정 번호(World가 판정 후 -1로)
+var skill_strike_more: Array[int] = []   ## 같은 칸에 겹친 판정(같은 t의 판정이 둘 이상 — 예전엔 마지막 것만 나갔다, 대일몰 본 폭발이 빠짐)
 var skill_fail: StringName = &""    ## 마지막으로 룬빛이 모자라 못 쓴 스킬
 var skill_fail_n: int = 0           ## 못 쓴 횟수(화면이 바뀐 것을 보고 칸을 번쩍 — 한 프레임에 칸이 여러 번 돌아도 안 놓침)
 var _skill_buf: float = -1.0
@@ -239,6 +240,7 @@ func tick(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 	_since_combo += dt
 	strike = -1
 	skill_strike = -1
+	skill_strike_more.clear()
 	for k: StringName in skill_cd:
 		skill_cd[k] = maxf(float(skill_cd[k]) - dt, 0.0)
 	buff_t = maxf(buff_t - dt, 0.0)
@@ -630,7 +632,10 @@ func _tick_skill(cmd: PlayerCmd, dt: float) -> void:
 	for i in strikes.size():
 		var t := float((strikes[i] as Dictionary).get("t", 0.0))
 		if act_t - dt < t and act_t >= t:
-			skill_strike = i
+			if skill_strike < 0:
+				skill_strike = i
+			else:
+				skill_strike_more.append(i)
 	if act_t >= float(def.get("cancel", def.get("time", 0.5))):
 		if _dash_buf > 0.0 and dash_cd_t <= 0.0:
 			_end_skill()

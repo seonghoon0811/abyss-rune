@@ -272,3 +272,19 @@ func test_dodge_cancels_skill_windup_any_class() -> void:
 		_run(w, _cmd(p + Vector2(-5, 0), &"dash"), 0.04)
 		check(w.player.act == Player.Act.DASH or w.player.act == Player.Act.FREE, "%s R 시작 순간에도 회피로 끊는다" % cid)
 		check(w.player.iframe_t > 0.0 or w.player.act == Player.Act.FREE, "%s 회피 무적" % cid)
+
+
+## 같은 순간(t)에 판정이 둘인 스킬은 둘 다 나간다(g1.3.148 — 예전엔 마지막 판정만 나가 대일몰 본 폭발·서리 문자 피해·신호탄 첫 피해가 빠졌다).
+func test_same_time_strikes_all_fire() -> void:
+	for pair: Array in [["mage", &"ult"], ["mage", &"skill_q"], ["hunter", &"skill_w"]]:
+		var w := _world()
+		w.set_class(str(pair[0]))
+		w.player.rune = 200.0
+		var key: StringName = pair[1]
+		var strikes: Array = (w.player.skills[key] as Dictionary)["strikes"]
+		var evs := _run(w, _cmd(w.player.pos + Vector2(4, 0), key), 2.0)
+		var seen := {}
+		for e in evs:
+			if e["kind"] == &"skill_strike" and e["key"] == key:
+				seen[int(e["i"])] = true
+		check(seen.size() == strikes.size(), "%s %s 판정 %d개 모두(본 것 %s)" % [pair[0], key, strikes.size(), str(seen.keys())])

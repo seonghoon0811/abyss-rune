@@ -145,6 +145,9 @@ func step(cmd: PlayerCmd) -> void:
 		_resolve_player_strike()
 	if player.skill_strike >= 0:
 		_resolve_skill_strike()
+		for j in player.skill_strike_more:
+			player.skill_strike = j
+			_resolve_skill_strike()
 	_tick_pending()
 	combat.tick(dt)
 	_tick_auto()
