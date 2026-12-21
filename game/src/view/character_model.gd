@@ -67,6 +67,11 @@ const GEAR := [["runebox", "pelvis"]]
 const METAL_MATS := ["hero_iron", "blade", "edge"]   ## 하늘을 비칠 쇠 재질(흉갑·방패 테·문장 / 대검 날 몸·세운 날)
 const SKIN_SSS := 0.45   # 살갗 속 번짐 세기(0~1) — 얼굴 가까이 보기로 정함
 const SKIN_RIM := 0.12   # 솜털 가장자리 빛
+## 판(카드) 머리카락(메타휴먼 머리·눈썹·수염 카드, 재질 이름에 "_card"): 결 따라 두 겹 윤기 셰이더. 부드러운 가장자리 덧그림은 상 단계만
+const HAIR_SHADER: Shader = preload("res://src/view/shaders/hair_cards.gdshader")
+const HAIR_SOFT_SHADER: Shader = preload("res://src/view/shaders/hair_cards_soft.gdshader")
+static var hair_soft := true          ## Graphics.apply 가 단계에 맞춰 바꾼다
+static var _hair_mats: Array[WeakRef] = []
 const LOOPS := ["idle", "sword_idle", "gs_idle", "gs_run", "run_heavy", "walk", "jog", "sprint", "z_idle", "z_walk", "z_run",
 	"bow_aim", "sit_ground", "sit_talk", "talk", "fold_arms", "lantern", "hammer", "kneel_fix", "look_around",
 	"sit_idle", "sit_nod", "tired", "rail", "bandage", "crouch"]
@@ -176,6 +181,7 @@ func setup(with_sword: bool, body := "hero") -> void:
 		_add_cloak_spring()
 	_add_metal_env(self)
 	_skin_look(self)
+	_hair_look(self)
 	# g1.3.56: 몸은 '몸 층'(2번)에만 — 바닥 자국(Decal)이 어깨·머리 윗면에 묻어 하얗게 보였다(도약 내려찍기 시범 캡처)
 	for c: Node in find_children("*", "VisualInstance3D", true, false):
 		(c as VisualInstance3D).layers = ACTOR_LAYER
@@ -641,6 +647,49 @@ func _skin_look(root: Node) -> void:
 			m.rim_enabled = true
 			m.rim = SKIN_RIM
 			m.rim_tint = 0.6
+
+
+## 판(카드) 머리카락: 보통 재질(알파 = 덮임)을 hair_cards 셰이더로 바꾼다. 색은 재질 색(+ 질감 색이 있으면 질감).
+## 재질 이름 = <무엇>_card(s)… (tools/assets/mh_import.py 가 메타휴먼 카드에 붙인다).
+func _hair_look(root: Node) -> void:
+	for c: Node in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := c as MeshInstance3D
+		for i in mi.mesh.get_surface_count():
+			var m := mi.mesh.surface_get_material(i) as StandardMaterial3D
+			if m == null or not m.resource_name.to_lower().contains("_card"):
+				continue
+			var hm := ShaderMaterial.new()
+			hm.shader = HAIR_SHADER
+			hm.resource_name = m.resource_name
+			var cov := m.albedo_texture
+			if cov != null:
+				hm.set_shader_parameter("coverage_tex", cov)
+				hm.set_shader_parameter("coverage_channel", 3)
+			hm.set_shader_parameter("hair_color", m.albedo_color)
+			if m.has_meta("hair_albedo") and cov != null:   # 카드 질감이 색까지 가진 경우(mh_import 가 표시)
+				hm.set_shader_parameter("albedo_tex", cov)
+				hm.set_shader_parameter("use_albedo_tex", true)
+			var soft := ShaderMaterial.new()
+			soft.shader = HAIR_SOFT_SHADER
+			for p: String in ["coverage_tex", "coverage_channel", "hair_color", "albedo_tex", "use_albedo_tex"]:
+				soft.set_shader_parameter(p, hm.get_shader_parameter(p))
+			hm.set_meta("soft", soft)
+			hm.next_pass = soft if hair_soft else null
+			mi.set_surface_override_material(i, hm)
+			_hair_mats.append(weakref(hm))
+
+
+## 그래픽 단계가 바뀔 때(Graphics.apply): 이미 만든 머리카락에도 부드러운 가장자리를 켜고 끈다.
+static func set_hair_soft(on: bool) -> void:
+	hair_soft = on
+	var alive: Array[WeakRef] = []
+	for w: WeakRef in _hair_mats:
+		var hm := w.get_ref() as ShaderMaterial
+		if hm == null:
+			continue
+		hm.next_pass = hm.get_meta("soft") if on else null
+		alive.append(w)
+	_hair_mats = alive
 
 
 ## 손에 드는 것(야영지 사람들, g1.3.3): "hammer" = 대장장이 망치(오른손, 자루가 주먹을 꿰뚫음),

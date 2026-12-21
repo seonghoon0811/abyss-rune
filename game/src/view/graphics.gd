@@ -184,6 +184,8 @@ func apply(viewport: Viewport, sun: DirectionalLight3D, env: Environment) -> voi
 	RenderingServer.sub_surface_scattering_set_quality(
 		[RenderingServer.SUB_SURFACE_SCATTERING_QUALITY_DISABLED, RenderingServer.SUB_SURFACE_SCATTERING_QUALITY_LOW,
 		RenderingServer.SUB_SURFACE_SCATTERING_QUALITY_MEDIUM][level] as RenderingServer.SubSurfaceScatteringQuality)
+	# 12-21 판 머리카락 가장자리 덧그림(반투명 한 판 더): 상만 — 1060급 중 단계는 가위 알파 한 판
+	CharacterModel.set_hair_soft(level == 2)
 	env.volumetric_fog_enabled = fp and bool(p[10])
 	RenderingServer.directional_shadow_atlas_set_size(int(p[6]), true)
 	RenderingServer.directional_soft_shadow_filter_set_quality(int(p[7]) as RenderingServer.ShadowQuality)
