@@ -24,6 +24,7 @@ var _boot_ms := 0   ## 불러오기 단계별 시간(콘솔 [boot] 줄 — 웹�
 
 
 func _ready() -> void:
+	Settings.load_all()   # 화면을 짓기 전에(밝기·키·피해 숫자)
 	loading = LoadingScreen.new()
 	add_child(loading)
 	# 프레임 시간 나눠 보기(HUD 오른쪽 위): 그리기 준비(CPU)·GPU 시간을 엔진이 재게 한다
@@ -58,7 +59,8 @@ func _boot() -> void:
 
 	router = InputRouter.new()
 	add_child(router)
-	for p in router.setup(rig, data.input):
+	Settings.load_all()
+	for p in router.setup(rig, Settings.merged_input(data.input)):
 		push_warning("키 설정: " + p)
 
 	hud = Hud.new()
@@ -133,7 +135,7 @@ func _process(delta: float) -> void:
 		view.on_events(events)
 		hud.on_events(events)
 	view.render(clock.alpha)
-	rig.shake(view.take_shake())
+	rig.shake(view.take_shake() * Settings.shake)
 	rig.follow(view.focus_point(), delta)
 	hud.tick(delta)
 	_auto_check(delta)
@@ -209,7 +211,9 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed(&"pause"):
-		if hud.window.visible and not paused:
+		if paused and hud.menu.back():
+			pass   # 메뉴 안 창(설정·조작·확인 창·키 기다림)부터 닫는다(7단계 기준서 7장 3)
+		elif hud.window.visible and not paused:
 			hud.window.close()
 		elif hud.world_map.visible and not paused:
 			hud.world_map.close()
@@ -233,6 +237,7 @@ func _set_paused(on: bool) -> void:
 	paused = on
 	if on:
 		hud.menu.graphics_label = view.graphics.label()
+		hud.menu.fps_mode = hud.fps_mode()
 		hud.menu.open()
 	else:
 		hud.menu.close()
@@ -244,13 +249,22 @@ func _on_menu(action: String) -> void:
 		"resume":
 			_set_paused(false)
 		"graphics":
-			_set_paused(false)
+			# g1.3.131: 설정 창 안에서 바꾸므로 메뉴는 열어 둔다
 			_auto_time = -1.0
-			_change_graphics(false, "")
+			await _change_graphics(false, "")
+			hud.menu.graphics_label = view.graphics.label()
+			hud.menu.queue_redraw()
 		"fps":
-			hud.toggle_fps()
+			hud.set_fps_mode(hud.menu.fps_mode)
+		"brightness":
+			view.apply_brightness()
+		"recall":
+			_set_paused(false)
+			router.press(&"recall")
 		"restart":
 			get_tree().reload_current_scene()
+		"quit":
+			get_tree().quit()
 
 
 func _unhandled_input(event: InputEvent) -> void:

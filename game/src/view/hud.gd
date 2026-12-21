@@ -298,7 +298,7 @@ func setup(version: String, _stage: String, world: World) -> void:
 	dock.pressed.connect(_on_dock)
 	menu = GameMenu.new()
 	add_child(menu)
-	menu.setup()
+	menu.setup(world, bar)
 
 
 ## 메뉴 단추·키: 캐릭터·가방·스킬 = 창(같은 것을 다시 누르면 닫힘), 지도 = 큰 지도, 메뉴 = 멈춤 메뉴.
@@ -501,6 +501,16 @@ func add_script_time(us: int) -> void:
 
 
 ## F3: 한 줄 → 자세히 → 숨김 → 한 줄.
+## 설정 「프레임 표시」(g1.3.131): 0 한 줄 · 1 자세히 · 2 끔.
+func set_fps_mode(m: int) -> void:
+	_fps_mode = posmod(m, 3)
+	_fps.visible = _fps_mode != 2
+
+
+func fps_mode() -> int:
+	return _fps_mode
+
+
 func toggle_fps() -> void:
 	_fps_mode = (_fps_mode + 1) % 3
 	_fps.visible = _fps_mode != 2

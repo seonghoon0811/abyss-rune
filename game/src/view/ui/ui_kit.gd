@@ -189,3 +189,113 @@ static func draw_title(ci: CanvasItem, center_x: float, baseline: float, text: S
 	var y := baseline + size_px * 0.35
 	ci.draw_texture_rect(RULE, Rect2(center_x - rw * 0.5, y, rw, rh), false)
 	return y + rh
+
+
+# ---------------------------------------------------------------- 공용 부품(g1.3.131, 7단계 UI·UX 기준서 6장)
+# 창마다 따로 그리지 않는다. 모양: 검은 돌 바탕 + 흰빛 합금 실선 + 빛나는 룬 홈. 색은 빛에만.
+
+const ALLOY := Color(0.72, 0.72, 0.7)          ## 흰빛 합금 실선
+const ALLOY_DIM := Color(0.36, 0.36, 0.35)
+const STONE := Color(0.035, 0.035, 0.04, 0.94) ## 검은 돌 바탕
+const LIGHT := Color(1.0, 0.86, 0.6)           ## 룬 홈 빛(따뜻한 흰빛)
+const DANGER_EDGE := Color(0.85, 0.2, 0.3)     ## 되돌릴 수 없는 일 단추 테(심연 적색 계열 — 아트 10장 「위험한 동작은 붉은 테두리」)
+
+
+## 줄 단추(메뉴 항목·설정 줄): 어두운 홈 + 아래 합금 실선. 올리면 왼쪽 룬 홈에 빛이 흐르고 바탕이 옅게 밝아짐.
+static func draw_row(ci: CanvasItem, r: Rect2, label: String, hover: bool, size_px: int = 19, active: bool = false) -> void:
+	ci.draw_rect(r, Color(0.05, 0.05, 0.055, 0.92))
+	if hover or active:
+		for k in 6:
+			var a := (0.13 if hover else 0.08) * (1.0 - float(k) / 6.0)
+			ci.draw_rect(Rect2(r.position + Vector2(r.size.x * float(k) / 6.0, 0), Vector2(r.size.x / 6.0, r.size.y)), Color(LIGHT, a))
+	# 왼쪽 룬 홈(세로 짧은 선 + 마름모 핵)
+	var gx := r.position.x + 9.0
+	var cy := r.get_center().y
+	var gc := LIGHT if (hover or active) else ALLOY_DIM
+	ci.draw_line(Vector2(gx, cy - 9.0), Vector2(gx, cy + 9.0), gc, 1.5)
+	ci.draw_colored_polygon(PackedVector2Array([Vector2(gx, cy - 4), Vector2(gx + 3, cy), Vector2(gx, cy + 4), Vector2(gx - 3, cy)]), gc)
+	ci.draw_line(r.position + Vector2(0, r.size.y), r.end, Color(ALLOY_DIM, 0.8), 1.0)
+	if label != "":
+		ci.draw_string(serif(), r.position + Vector2(24, r.size.y * 0.5 + size_px * 0.36), label, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px,
+			LIGHT if hover else BONE)
+
+
+## 고르기 「◀ 값 ▶」(줄 오른쪽 끝). 돌려줌 = [왼쪽 화살 칸, 오른쪽 화살 칸](누르기 판정용).
+static func draw_choice(ci: CanvasItem, r: Rect2, value: String, hover: bool) -> Array[Rect2]:
+	var w := 190.0
+	var box := Rect2(r.end.x - w - 12.0, r.position.y + 6.0, w, r.size.y - 12.0)
+	var left := Rect2(box.position, Vector2(26, box.size.y))
+	var right := Rect2(box.end.x - 26.0, box.position.y, 26, box.size.y)
+	var col := LIGHT if hover else BONE_DIM
+	for pair: Array in [[left, -1.0], [right, 1.0]]:
+		var ar: Rect2 = pair[0]
+		var s: float = pair[1]
+		var c := ar.get_center()
+		ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-5 * s, -6), c + Vector2(5 * s, 0), c + Vector2(-5 * s, 6)]), col)
+	var tw := SANS.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+	ci.draw_string(SANS, Vector2(box.get_center().x - tw * 0.5, box.get_center().y + 5.5), value, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, BONE)
+	return [left, right]
+
+
+## 풍선(마우스 올림 설명): 검은 판 + 합금 1px 테 + 이름(워헤이븐) + 태그 줄 + 본문 줄들. at = 마우스, 화면 밖이면 뒤집는다.
+## data = {name, tags?, lines?(PackedStringArray)}. 그린 자리를 돌려준다.
+static func draw_tip(ci: CanvasItem, at: Vector2, data: Dictionary, screen: Vector2) -> Rect2:
+	var name := str(data.get("name", ""))
+	var tags := str(data.get("tags", ""))
+	var lines: PackedStringArray = data.get("lines", PackedStringArray())
+	var w := serif().get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+	w = maxf(w, SANS_R.get_string_size(tags, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x)
+	for l in lines:
+		w = maxf(w, SANS_R.get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x)
+	w += 28.0
+	var h := 14.0 + 22.0 + (18.0 if tags != "" else 0.0) + lines.size() * 20.0 + 12.0
+	var p := at + Vector2(18, 18)
+	if p.x + w > screen.x - 6.0:
+		p.x = at.x - w - 12.0
+	if p.y + h > screen.y - 6.0:
+		p.y = at.y - h - 12.0
+	var r := Rect2(p, Vector2(w, h))
+	ci.draw_rect(r, STONE)
+	ci.draw_rect(r, Color(ALLOY, 0.55), false, 1.0)
+	ci.draw_line(r.position + Vector2(10, 0), r.position + Vector2(r.size.x - 10, 0), Color(LIGHT, 0.5), 1.0)
+	var y := r.position.y + 14.0 + 16.0
+	ci.draw_string(serif(), Vector2(r.position.x + 14, y), name, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, GOLD)
+	if tags != "":
+		y += 18.0
+		ci.draw_string(SANS_R, Vector2(r.position.x + 14, y), tags, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, BONE_DIM)
+	for l in lines:
+		y += 20.0
+		ci.draw_string(SANS_R, Vector2(r.position.x + 14, y), l, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, BONE)
+	return r
+
+
+## 확인 창(가운데 작은 창): 제목 + 한 줄 + 단추 둘(왼쪽 = 하기, 붉은 테면 되돌릴 수 없음 / 오른쪽 = 그만). 키 Enter / Esc.
+## 돌려줌 = [하기 단추, 그만 단추].
+static func draw_confirm(ci: CanvasItem, screen: Vector2, title: String, line: String, yes: String, no: String,
+		danger: bool, hover: int) -> Array[Rect2]:
+	var w := 460.0
+	var h := 200.0
+	var r := Rect2(screen * 0.5 - Vector2(w, h) * 0.5, Vector2(w, h))
+	ci.draw_rect(Rect2(Vector2.ZERO, screen), Color(0, 0, 0, 0.45))
+	draw_panel(ci, r)
+	draw_title(ci, r.get_center().x, r.position.y + 50.0, title, 24)
+	var lw := SANS_R.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+	ci.draw_string(SANS_R, Vector2(r.get_center().x - lw * 0.5, r.position.y + 104.0), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, BONE)
+	var by := r.end.y - 62.0
+	var b_yes := Rect2(r.get_center().x - 180.0, by, 170.0, 38.0)
+	var b_no := Rect2(r.get_center().x + 10.0, by, 170.0, 38.0)
+	for k in 2:
+		var b := b_yes if k == 0 else b_no
+		var on := hover == k
+		ci.draw_rect(b, Color(0.06, 0.06, 0.065, 0.95))
+		if on:
+			ci.draw_rect(b, Color(LIGHT, 0.1))
+		var edge := DANGER_EDGE if (k == 0 and danger) else (LIGHT if on else ALLOY_DIM)
+		ci.draw_rect(b, edge, false, 1.5 if (k == 0 and danger) else 1.0)
+		var t := yes if k == 0 else no
+		var key := "Enter" if k == 0 else "Esc"
+		var tw := serif().get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+		ci.draw_string(serif(), Vector2(b.get_center().x - tw * 0.5 - 18.0, b.get_center().y + 6.0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 18,
+			LIGHT if on else BONE)
+		draw_keycap(ci, Vector2(b.get_center().x + tw * 0.5 + 8.0, b.get_center().y), key, 10, on)
+	return [b_yes, b_no]

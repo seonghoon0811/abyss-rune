@@ -60,13 +60,32 @@ func _run() -> void:
 	await _frames(2)
 	await _shot("u2_fight")
 
-	_hud.menu.graphics_label = "상"
+	# g1.3.131 메뉴: 설정(화면·전투 보기·키) · 조작 · 확인 창
+	_hud.menu.graphics_label = "그래픽 상"
 	_hud.menu.open()
-	_hud.menu.set("_show_keys", true)
 	_hud.menu.set("_hover", 1)
-	_hud.menu.queue_redraw()
-	await _frames(4)
+	await _frames(3)
 	await _shot("u3_menu")
+	_hud.menu.set("_page", "settings")
+	for t: String in ["screen", "combat", "bind"]:
+		_hud.menu.set("_tab", t)
+		_hud.menu.queue_redraw()
+		await _frames(3)
+		await _shot("u3_set_" + t)
+	_hud.menu.set("_capture", "skill_q")
+	_hud.menu.queue_redraw()
+	await _frames(3)
+	await _shot("u3_set_bind_wait")
+	_hud.menu.set("_capture", "")
+	_hud.menu.set("_page", "keys")
+	_hud.menu.queue_redraw()
+	await _frames(3)
+	await _shot("u3_keys")
+	_hud.menu.set("_page", "")
+	_hud.menu.set("_confirm", "restart")
+	_hud.menu.queue_redraw()
+	await _frames(3)
+	await _shot("u3_confirm")
 	_hud.menu.close()
 
 	# 큰 지도: 들판 전체를 가 본 것으로 칠해 겹쳐 보기 모습을 본다

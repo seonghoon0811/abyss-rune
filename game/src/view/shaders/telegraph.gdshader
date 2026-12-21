@@ -14,6 +14,7 @@ uniform float reach = 3.0;        // 부채꼴 반지름(m)
 uniform float arc_deg = 100.0;    // 부채꼴 각도(°), 360이면 옆 가장자리 없음
 uniform vec4 color : source_color = vec4(0.847, 0.204, 0.298, 1.0);
 uniform vec4 edge_color : source_color = vec4(1.0, 0.94, 0.9, 1.0);
+uniform float edge_w = 1.0;       // 흰 테 굵기 배율(설정 「적 공격 테두리 강조」 = 2.2, g1.3.131)
 
 varying vec3 wpos;
 
@@ -28,7 +29,7 @@ void fragment() {
 	float arc = radians(arc_deg);
 	float d_side = arc_deg >= 359.0 ? 99.0 : min(u, 1.0 - u) * arc * r;
 	float d = min(d_side, reach - r);                      // 가장자리까지 거리(m)
-	float white = smoothstep(0.075, 0.035, d);
+	float white = smoothstep(0.075 * edge_w, 0.035 * edge_w, d);
 	float band = smoothstep(0.34, 0.08, d);
 	// 땅에 고정된 빗금: z가 같은 줄(세계 x축 방향) = 카메라 45°에서 화면 대각선 — 천천히 흐름
 	float s = fract(wpos.z * 2.0 - TIME * 0.55);

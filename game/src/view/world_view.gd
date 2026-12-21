@@ -617,6 +617,12 @@ func _budget_lights() -> void:
 			shadows -= 1
 
 
+## 설정 「밝기」(g1.3.131): 노출만 바꾼다 — 빛·바탕색 값은 그대로라 컨셉 명도 서열은 같고 화면 전체만 밝아지거나 어두워짐.
+func apply_brightness() -> void:
+	if _env != null:
+		_env.tonemap_exposure = float(Settings.BRIGHTNESS_EXPOSURE[clampi(Settings.brightness, 0, 2)])
+
+
 func _build_environment() -> void:
 	_env = Environment.new()
 	_env.background_mode = Environment.BG_COLOR
@@ -625,7 +631,8 @@ func _build_environment() -> void:
 	_env.ambient_light_color = Color(0.52, 0.54, 0.6)
 	_env.ambient_light_energy = AMBIENT_FIELD
 	_env.tonemap_mode = Environment.TONE_MAPPER_FILMIC   # g1.3.81: AgX는 자줏빛 균열·청록 결정·스킬 이펙트 색을 흐리게 바꿔 그대로 둠(지하 캡처)
-	_env.tonemap_exposure = 1.0   # g1.3.81: 1.1 → 1.0(바탕색이 밝아진 만큼)
+	_env.tonemap_exposure = 1.0   # g1.3.81: 1.1 → 1.0(바탕색이 밝아진 만큼). 설정 밝기는 apply_brightness가 곱한다
+	apply_brightness()
 	_env.glow_intensity = 0.6
 	_env.glow_bloom = 0.05
 	_env.glow_hdr_threshold = 1.2
