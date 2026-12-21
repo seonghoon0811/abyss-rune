@@ -12,6 +12,8 @@ uniform float fill = 0.0;
 uniform float fade = 1.0;
 uniform float reach = 3.0;        // 부채꼴 반지름(m)
 uniform float arc_deg = 100.0;    // 부채꼴 각도(°), 360이면 옆 가장자리 없음
+uniform float inner = 0.0;        // 고리 안쪽 반지름(m, g1.3.110 충격파 고리) — 0이면 꽉 찬 원·부채꼴
+uniform float rect_w = 0.0;       // 0보다 크면 곧은 띠(돌진 예고): 길이 reach, 폭 rect_w
 uniform vec4 color : source_color = vec4(0.847, 0.204, 0.298, 1.0);
 uniform vec4 edge_color : source_color = vec4(1.0, 0.94, 0.9, 1.0);
 
@@ -24,16 +26,19 @@ void vertex() {
 void fragment() {
 	float v = UV.y;     // 0 = 몸 쪽, 1 = 끝
 	float u = UV.x;     // 0~1 각도
-	float r = v * reach;
+	float r = mix(inner, reach, v);
 	float arc = radians(arc_deg);
 	float d_side = arc_deg >= 359.0 ? 99.0 : min(u, 1.0 - u) * arc * r;
-	float d = min(d_side, reach - r);                      // 가장자리까지 거리(m)
+	if (rect_w > 0.0) {
+		d_side = min(u, 1.0 - u) * rect_w;
+	}
+	float d = min(d_side, min(reach - r, inner > 0.0 ? r - inner : 99.0));   // 가장자리까지 거리(m)
 	float white = smoothstep(0.075, 0.035, d);
 	float band = smoothstep(0.34, 0.08, d);
 	// 땅에 고정된 빗금: z가 같은 줄(세계 x축 방향) = 카메라 45°에서 화면 대각선 — 천천히 흐름
 	float s = fract(wpos.z * 2.0 - TIME * 0.55);
 	float hatch = smoothstep(0.0, 0.06, s) * smoothstep(0.36, 0.3, s);
-	float fr = fill * reach;
+	float fr = mix(inner, reach, fill);
 	float filled = 1.0 - smoothstep(fr - 0.06, fr + 0.02, r);
 	float front = smoothstep(0.32, 0.0, abs(r - fr)) * step(fill, 0.995) * step(0.02, fill);
 	float hit = smoothstep(0.92, 1.0, fill);              // 타격 직전 한 번 더 진해짐
