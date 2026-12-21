@@ -440,10 +440,19 @@ func _draw_skills() -> void:
 	var auto_h := 30.0 + float(bar.auto_keys().size()) * AUTO_ROW   # 아래 '자동 스킬' 묶음 자리
 	var row_h := minf(66.0, (size.y - y - 20.0 - auto_h) / float(SKILL_ROWS.size()))
 	var ic := minf(46.0, row_h - 12.0)
+	var m := get_local_mouse_position()
+	var hot_info: Dictionary = {}
+	var hot_key := ""
+	var hot_y := 0.0
 	for kind: String in SKILL_ROWS:
 		var info := bar.tip_info(kind, pl)
 		if info.is_empty():
 			continue
+		var row := Rect2(PAD - 6.0, y, W - PAD * 2.0 + 12.0, row_h)
+		if row.has_point(m):
+			draw_rect(row, Color(1.0, 0.62, 0.25, 0.1))
+			hot_info = info
+			hot_y = y
 		var ir := Rect2(PAD, y + (row_h - ic) * 0.5, ic, ic)
 		draw_texture_rect_region(UiKit.ICONS, ir.grow(-3.0), UiKit.icon_region(bar.icon_key(kind)))
 		draw_texture_rect(UiKit.SLOT, ir, false)
@@ -452,6 +461,8 @@ func _draw_skills() -> void:
 		for sl: Array in ActionBar.SLOTS:
 			if str(sl[1]) == kind:
 				key = str(sl[0])
+		if hot_info == info:
+			hot_key = key
 		_text(Vector2(tx, y + 22.0), str(info["name"]), 17, UiKit.GOLD, UiKit.serif())
 		UiKit.draw_keycap(self, Vector2(W - PAD - 16.0, y + 16.0), key, 11, true)
 		var tags := str(info["tags"])
@@ -481,3 +492,9 @@ func _draw_skills() -> void:
 		if l2.size() > 0:
 			_text(Vector2(ax, y + 35.0), l2[0] + ("…" if l2.size() > 1 else ""), 12, Color(UiKit.BONE, 0.85))
 		y += AUTO_ROW
+	# 줄에 마우스를 올리면 전체 설명(QA 12-21 #14 — 첫 문장만 보여 무슨 효과인지 몰랐다)
+	if not hot_info.is_empty():
+		ActionBar.draw_info_panel(self, hot_info, hot_key, m.x, hot_y + 4.0, -position.x + 8.0, W, 1.0)
+
+
+

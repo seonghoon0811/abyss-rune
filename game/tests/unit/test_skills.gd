@@ -258,3 +258,17 @@ func test_skill_cancels_attack_recovery() -> void:
 	check(w.player.act == Player.Act.ATTACK or w.player.act == Player.Act.FREE, "베는 중")
 	var evs := _run(w, _cmd(p + Vector2(3, 0), &"skill_e"), 1.0)
 	check(_count(evs, &"skill_strike") >= 1, "베기 뒤 바로 스킬로 이어진다")
+
+
+## QA 12-21 #6 「가까이 있는 장판은 그냥 맞게 됨」: 회피(Space)는 느린 스킬의 첫 순간에도 끊고 나가며 무적이 붙는다(직업 셋 모두).
+func test_dodge_cancels_skill_windup_any_class() -> void:
+	for cid: String in ["berserker", "hunter", "mage"]:
+		var w := _world()
+		w.set_class(cid)
+		w.player.rune = 200.0
+		var p := w.player.pos
+		_run(w, _cmd(p + Vector2(5, 0), &"skill_r"), 0.05)
+		check(w.player.act == Player.Act.SKILL, "%s R 시작" % cid)
+		_run(w, _cmd(p + Vector2(-5, 0), &"dash"), 0.04)
+		check(w.player.act == Player.Act.DASH or w.player.act == Player.Act.FREE, "%s R 시작 순간에도 회피로 끊는다" % cid)
+		check(w.player.iframe_t > 0.0 or w.player.act == Player.Act.FREE, "%s 회피 무적" % cid)

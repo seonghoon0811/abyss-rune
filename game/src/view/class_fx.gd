@@ -45,6 +45,7 @@ var _ward: MeshInstance3D
 var _ward_mat: StandardMaterial3D
 var _ward_broke := 0
 var _lanterns: Array[Node3D] = []
+var vfx: VfxKit   ## 잔상 띠·번쩍·불티 줄(g1.3.130, WorldView가 넣음)
 var _lights: Array[OmniLight3D] = []
 var _light_t: PackedFloat32Array = PackedFloat32Array()
 var _light_life: PackedFloat32Array = PackedFloat32Array()
@@ -124,7 +125,7 @@ func _sync_projectiles(alpha: float, dt: float) -> void:
 		if not _proj.has(id):
 			var n := _make_proj(style)
 			add_child(n)
-			_proj[id] = {"node": n, "style": style, "last": Vector3.INF}
+			_proj[id] = {"node": n, "style": style, "last": Vector3.INF, "rib": _ribbon_for(style)}
 		var rec: Dictionary = _proj[id]
 		var node := rec["node"] as Node3D
 		var a: Vector2 = pr["prev"]
@@ -137,11 +138,54 @@ func _sync_projectiles(alpha: float, dt: float) -> void:
 		if style.begins_with("bolt") or style == "book":
 			node.rotate_object_local(Vector3.RIGHT, _clock * 9.0)
 		_trail(style, rec, at, Vector3(d.x, 0, d.y), dt)
+		if vfx != null:
+			vfx.ribbon_add(int(rec["rib"]), at)
 		rec["last"] = at
 	for id: int in _proj.keys():
 		if not seen.has(id):
 			(_proj[id]["node"] as Node3D).queue_free()
+			if vfx != null:
+				vfx.ribbon_end(int(_proj[id]["rib"]))
 			_proj.erase(id)
+
+
+## 날아가는 것 뒤의 잔상 띠(g1.3.130): 화살 = 가늘고 긴 흰 금빛, 꿰는 화살 = 굵고 오래, 룬 탄 = 호박빛 굵은 띠.
+## 참고작처럼 점 알갱이가 아니라 이어진 띠 — 흰 핵은 HDR이라 빛이 번진다(fx_ribbon.gdshader).
+func _ribbon_for(style: String) -> int:
+	if vfx == null:
+		return -1
+	var s := style.trim_prefix("shadow_")
+	var c := PALE
+	var w := 0.16
+	var life := 0.16
+	match s:
+		"arrow_heavy":
+			c = GOLD
+			w = 0.24
+			life = 0.2
+		"arrow_pierce":
+			c = Color(GOLD.r, GOLD.g, GOLD.b, 2.2)
+			w = 0.55
+			life = 0.4
+		"feather":
+			c = GOLD
+			w = 0.2
+			life = 0.3
+		"bolt":
+			c = Color(AMBER.r, AMBER.g, AMBER.b, 1.4)
+			w = 0.34
+			life = 0.18
+		"bolt_big":
+			c = Color(AMBER.r, AMBER.g, AMBER.b, 2.0)
+			w = 0.6
+			life = 0.26
+		"book":
+			c = AMBER
+			w = 0.2
+			life = 0.3
+	if style.begins_with("shadow_"):
+		c = Color(SHADOW.r, SHADOW.g, SHADOW.b, 0.8)
+	return vfx.ribbon_begin(c, w, life)
 
 
 ## 날아가는 동안 뒤로 흩어지는 빛 알갱이(간격 0.18m 안팎).

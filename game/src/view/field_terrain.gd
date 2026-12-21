@@ -25,6 +25,7 @@ const FLOOR_Y := -PIT_DEPTH - 6.0   ## 지형 격자 밖 먼 바닥 판 높이
 const CAMP_K := 0.35       ## 야영지 둘레는 낮은 둔덕(성채 터 흙더미)
 const DEEP_DROP := 6.0     ## 이보다 깊이 꺼지는 땅이 있을 때만 안개 바다를 깐다
 const FOREST_K := 0.32     ## 숲은 높낮이를 낮게(언덕) — 나무가 서 있을 땅
+const CAVE_K := 1.8        ## 지하 필드 벽(g1.3.126): 솟음 최대 7 × 1.8 ≈ 12.6m — 지층 벽 모델(11~12.5m)과 같은 키
 const LEDGE := 2.8         ## 층 절벽 한 층 높이(m)
 const CAM_DIR := Vector2(0.70710678, 0.70710678)   ## 땅에서 카메라 쪽(카메라 yaw 45 — 남동, +x+z)
 const BASE_Y := -0.05      ## 평지 높이(걷는 곳 바닥 밑 — 예전 바깥 판 -0.04 자리)
@@ -43,7 +44,7 @@ var cover := PackedColorArray()   ## 칸마다 땅 덮개 무게(g1.3.98, MapVie
 
 ## dist·src·style = MapView 거리장(칸 가운데 값). flat = 높낮이를 주지 않을 둥근 자리(Vector3 x,z = 가운데, z = 반지름).
 func compute(dist: PackedFloat32Array, src: PackedInt32Array, style: PackedByteArray, o: Vector2, gw: int, gh: int,
-		camp_code: int, low_codes: PackedInt32Array, flat: Array[Vector3], reach: float, pits: Array[Vector3] = []) -> void:
+		camp_code: int, low_codes: PackedInt32Array, flat: Array[Vector3], reach: float, pits: Array[Vector3] = [], cave_code := -1) -> void:
 	origin = o
 	w = gw
 	h = gh
@@ -72,6 +73,10 @@ func compute(dist: PackedFloat32Array, src: PackedInt32Array, style: PackedByteA
 				ks[i] = CAMP_K
 			elif low_codes.has(style[i]):   # 숲·성읍·농가(g1.3.129): 낮은 언덕 — 집·밭이 설 땅
 				ks[i] = FOREST_K
+			elif style[i] == cave_code:
+				# g1.3.126 지하 필드: 먼 쪽은 동굴 벽(층 절벽이 높이 솟음), 카메라 쪽은 낮게 꺼짐(벽이 주인공을 가리지 않게)
+				ks[i] = CAVE_K
+				downs[i] = minf(1.0, downs[i] * 1.15)
 			downs[i] *= 1.0 - enc[i]
 			ks[i] *= lerpf(1.0, ENC_K, enc[i])
 	for _pass in 2:
@@ -93,6 +98,10 @@ func compute(dist: PackedFloat32Array, src: PackedInt32Array, style: PackedByteA
 			up_h += (n2 - 0.5) * 1.6 * k * smoothstep(START, START + 3.0, d)
 			var dn_h := lerpf(DOWN_MIN, DOWN_MAX, n) * (k if k < 1.0 else 1.0) * smoothstep(START + 0.3, START + 0.3 + DROP_LEN, d)
 			hgt[i] = lerpf(_ledges(maxf(up_h, 0.0)), -dn_h, down)   # 꺼진 땅은 층 없이 완만하게(벼랑 아님)
+			if style[i] == cave_code and cave_code >= 0:
+				# 지하 필드: 카메라 쪽도 걷는 곳에서 10m 넘게 떨어지면 다시 바위 덩어리로 솟는다 — 구역 사이 빈 땅이 낮은 회색 판으로
+				# 드러났다(Forward+ 캡처). 10m 밖이라 카메라 시선(그 자리 높이 약 15m)을 가리지 않는다
+				hgt[i] = lerpf(hgt[i], _ledges(lerpf(UP_MIN, UP_MAX, n) * CAVE_K), smoothstep(10.0, 18.0, d))
 	# 평지 띠·둥근 자리(탑·화로·심연 전망)는 다시 0으로(흐림이 걷는 곳으로 번지지 않게)
 	for y in h:
 		for x in w:

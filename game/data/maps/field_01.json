@@ -1924,6 +1924,57 @@
    "id": "e_dig",
    "edge": "rocks",
    "cover": "gravel"
+  },
+  {
+   "shape": "path",
+   "pts": [
+    [
+     -17.5,
+     25.6
+    ],
+    [
+     -22.3,
+     26.6
+    ]
+   ],
+   "w": 3.6,
+   "look": "trail",
+   "id": "sink_village_p",
+   "cover": "grass"
+  },
+  {
+   "shape": "path",
+   "pts": [
+    [
+     58.0,
+     50.0
+    ],
+    [
+     55.0,
+     52.2
+    ]
+   ],
+   "w": 3.6,
+   "look": "trail",
+   "id": "sink_mine_p",
+   "cover": "gravel"
+  },
+  {
+   "shape": "path",
+   "pts": [
+    [
+     204.0,
+     -99.6
+    ],
+    [
+     200.4,
+     -103.4
+    ]
+   ],
+   "w": 3.6,
+   "look": "trail",
+   "id": "sink_dig_p",
+   "cover": "gravel"
   }
  ],
  "blocks": [
@@ -3889,6 +3940,42 @@
    "h": 30,
    "solid": false,
    "name": "광맥 절벽"
+  },
+  {
+   "id": "sink_village",
+   "look": "sinkhole",
+   "at": [
+    -27.5,
+    27.0
+   ],
+   "r": 4.6,
+   "h": 8.0,
+   "solid": false,
+   "name": "꺼진 구멍 — 들판 밑 지하로"
+  },
+  {
+   "id": "sink_mine",
+   "look": "sinkhole",
+   "at": [
+    52.0,
+    54.0
+   ],
+   "r": 3.6,
+   "h": 8.0,
+   "solid": false,
+   "name": "갱도 옆 꺼진 굴 — 들판 밑 지하로"
+  },
+  {
+   "id": "sink_dig",
+   "look": "sinkhole",
+   "at": [
+    197.0,
+    -106.5
+   ],
+   "r": 3.8,
+   "h": 8.0,
+   "solid": false,
+   "name": "발굴 갱 — 들판 밑 지하로"
   }
  ],
  "markers": [
@@ -4027,7 +4114,11 @@
    ],
    "r": 2.2,
    "name": "무너진 룬 광산",
-   "look": "mine"
+   "look": "mine",
+   "back_at": [
+    64.0,
+    46.0
+   ]
   },
   {
    "id": "lamp_village",
@@ -4093,7 +4184,11 @@
    ],
    "r": 2.0,
    "name": "가라앉은 룬 공방",
-   "look": "vault"
+   "look": "vault",
+   "back_at": [
+    211.0,
+    -88.5
+   ]
   },
   {
    "id": "lamp_dig",
@@ -4307,6 +4402,54 @@
    "yaw": 230,
    "name": "발굴꾼의 우리",
    "text": "풀려난 발굴꾼이 잿불 야영지로 떠났다"
+  },
+  {
+   "id": "sink_village",
+   "type": "exit",
+   "to": "under_01",
+   "at": [
+    -22.3,
+    26.6
+   ],
+   "r": 2.0,
+   "arrive": [
+    5.5,
+    5.5
+   ],
+   "look": "sinkhole",
+   "name": "꺼진 구멍 — 들판 밑 지하로"
+  },
+  {
+   "id": "sink_mine",
+   "type": "exit",
+   "to": "under_01",
+   "at": [
+    55.0,
+    52.2
+   ],
+   "r": 2.0,
+   "arrive": [
+    53.0,
+    -17.0
+   ],
+   "look": "sinkhole",
+   "name": "갱도 옆 꺼진 굴 — 들판 밑 지하로"
+  },
+  {
+   "id": "sink_dig",
+   "type": "exit",
+   "to": "under_01",
+   "at": [
+    200.4,
+    -103.4
+   ],
+   "r": 2.0,
+   "arrive": [
+    43.0,
+    -93.0
+   ],
+   "look": "sinkhole",
+   "name": "발굴 갱 — 들판 밑 지하로"
   }
  ],
  "zones": [
@@ -4406,7 +4549,8 @@
    "safe": 7,
    "areas": [
     "s_path",
-    "s_village"
+    "s_village",
+    "sink_village_p"
    ]
   },
   {
@@ -4434,7 +4578,8 @@
    "areas": [
     "s_path3",
     "s_minehead",
-    "s_path4"
+    "s_path4",
+    "sink_mine_p"
    ],
    "hold": {
     "lamp": "lamp_mine",
@@ -4450,7 +4595,8 @@
    "safe": 7,
    "areas": [
     "e_path",
-    "e_dig"
+    "e_dig",
+    "sink_dig_p"
    ],
    "hold": {
     "lamp": "lamp_dig",
@@ -7144,7 +7290,8 @@
     "z8": [
      "사슬에서 풀린 이들이 불을 쬐러 왔구나. 잘했다."
     ]
-   }
+   },
+   "talk": "sera"
   },
   {
    "m": "npc",
@@ -7187,7 +7334,8 @@
     "z9": [
      "광부가 돌아왔으니 이제 쇳돌 걱정은 덜었군."
     ]
-   }
+   },
+   "talk": "durgan"
   },
   {
    "m": "npc",
@@ -7282,12 +7430,12 @@
   {
    "m": "npc",
    "at": [
-    -4.77,
-    -5.7
+    -4.69,
+    -2.94
    ],
    "body": "npc_merchant",
    "anim": "idle",
-   "face": 30.0,
+   "face": -23.7,
    "r": 0.4,
    "h": 1.8,
    "phase": 0.0,
@@ -7326,7 +7474,8 @@
     0.5,
     0.47,
     0.47
-   ]
+   ],
+   "talk": "masked"
   },
   {
    "m": "npc",
@@ -7364,7 +7513,8 @@
     0.85,
     0.8,
     0.74
-   ]
+   ],
+   "talk": "gatekeeper"
   },
   {
    "m": "npc",
@@ -7412,7 +7562,8 @@
     0.66,
     0.68,
     0.72
-   ]
+   ],
+   "talk": "reader"
   },
   {
    "m": "npc",
@@ -7511,7 +7662,8 @@
    "lines": [
     "사슬이 풀렸는데도 손목이 아직 무거워.",
     "고마워. 낙인은 남아도 불은 따뜻하네."
-   ]
+   ],
+   "talk": "freed_one"
   },
   {
    "m": "npc",
@@ -7579,7 +7731,8 @@
    "lines": [
     "모르크가 할당량을 두 배로 올렸지. 그 밑이 열렸어.",
     "광산 밑 균열에선 결정이 자라는 소리가 나."
-   ]
+   ],
+   "talk": "freed_miner"
   },
   {
    "m": "npc",
@@ -7621,7 +7774,8 @@
     0.8,
     0.74,
     0.66
-   ]
+   ],
+   "talk": "freed_digger"
   },
   {
    "m": "ward_post",

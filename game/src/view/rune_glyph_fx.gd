@@ -57,9 +57,23 @@ func _make_tex() -> Texture2D:
 	return ImageTexture.create_from_image(img)
 
 
-func _strip() -> MeshInstance3D:
+## g1.3.130: 핵 띠는 빛 띠 셰이더(HDR 흰 핵 + 색 가장자리, VfxKit 잔상 띠와 같은 것) — 옛 판은 밝기 1 아래 평평한 띠라 번지지 않았다.
+const RIBBON_SHADER: Shader = preload("res://src/view/shaders/fx_ribbon.gdshader")
+const NOISE: Texture2D = preload("res://assets/fx/trail_noise.png")
+
+
+func _strip(core := false) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = ImmediateMesh.new()
+	if core:
+		var sm := ShaderMaterial.new()
+		sm.shader = RIBBON_SHADER
+		sm.set_shader_parameter(&"noise_tex", NOISE)
+		sm.set_shader_parameter(&"core_k", 6.0)
+		mi.material_override = sm
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
+		return mi
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -91,7 +105,7 @@ func render(_alpha: float) -> void:
 		_active_key = pl.skill_key
 		for st: Dictionary in def.get("strikes", []):
 			if bool(st.get("stroke", false)):
-				_strokes.append({"pts": [], "core": _strip(), "glow": _strip(), "t0": float(st["t"]) - WRITE, "t1": float(st["t"]) + TAIL})
+				_strokes.append({"pts": [], "core": _strip(true), "glow": _strip(), "t0": float(st["t"]) - WRITE, "t1": float(st["t"]) + TAIL})
 		_fade = 1.0
 	if not def.is_empty():
 		_last_act_t = pl.act_t
@@ -175,7 +189,6 @@ func _draw(s: Dictionary, flash: float) -> void:
 	if pts.size() < 2:
 		return
 	var e := _fade * (1.0 + 1.6 * flash)
-	var hot := Color(HOT.r * e, HOT.g * e, HOT.b * e, clampf(e, 0.0, 1.0))
 	var em := Color(EMBER.r * e * 0.6, EMBER.g * e * 0.6, EMBER.b * e * 0.6, clampf(e * 0.6, 0.0, 1.0))
 	var n := pts.size()
 	im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
@@ -183,12 +196,13 @@ func _draw(s: Dictionary, flash: float) -> void:
 		var u := float(i) / float(n - 1)
 		var a: Vector3 = pts[i][0]
 		var b: Vector3 = pts[i][1]
-		im.surface_set_color(hot)
-		im.surface_set_uv(Vector2(u, 0.35))
-		im.surface_add_vertex(a.lerp(b, 0.45) + _fly_off)
-		im.surface_set_color(hot)
-		im.surface_set_uv(Vector2(u, 1.0))
-		im.surface_add_vertex(b + _fly_off)
+		var age := (1.0 - u) * 0.45 * (1.0 - flash)   # 새긴 쪽(끝)이 가장 밝다, 다 새기면(번쩍) 획 전체가 백열
+		im.surface_set_color(Color(EMBER.r, EMBER.g, EMBER.b, e))
+		im.surface_set_uv(Vector2(age, 0.0))
+		im.surface_add_vertex(a.lerp(b, 0.35) + _fly_off)
+		im.surface_set_color(Color(EMBER.r, EMBER.g, EMBER.b, e))
+		im.surface_set_uv(Vector2(age, 1.0))
+		im.surface_add_vertex(b + (b - a).normalized() * 0.08 + _fly_off)
 	im.surface_end()
 	ig.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 	for i in n:

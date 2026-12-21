@@ -33,6 +33,7 @@ var menu: GameMenu
 var class_select: ClassSelect   ## 직업 고르기(g1.3.114)
 var dock: MenuDock          ## 오른쪽 아래 메뉴 단추(g1.3.49)
 var window: InfoWindow      ## 캐릭터·가방·스킬 창
+var talk: TalkWindow        ## 야영지 사람과 말 걸기 창(NPC 상호작용 기준서 v1)
 
 signal menu_requested       ## 메뉴 단추 → main이 멈춤 메뉴를 연다
 var _world: World
@@ -298,6 +299,9 @@ func setup(version: String, _stage: String, world: World) -> void:
 	window = InfoWindow.new()
 	add_child(window)
 	window.setup(world, bar)
+	talk = TalkWindow.new()
+	add_child(talk)
+	talk.setup(world)
 	dock = MenuDock.new()
 	add_child(dock)
 	dock.setup()
@@ -334,6 +338,12 @@ func _rule(r: TextureRect, _w: float) -> void:
 func on_events(list: Array[Dictionary]) -> void:
 	for e in list:
 		match e["kind"]:
+			&"npc_talk":
+				if window.mode == "char":
+					window.close()   # 같은 왼쪽 자리 — 말 거는 창이 앞선다
+				talk.open(e)
+			&"npc_talk_end":
+				talk.close()
 			&"map_loaded":
 				minimap.rebuild()
 				show_banner(str(e["name"]))
@@ -393,6 +403,10 @@ func on_events(list: Array[Dictionary]) -> void:
 				bar.auto_pulse("wave")
 			&"auto_chain":
 				bar.auto_pulse("chain")
+			&"enemy_tele":
+				var o: Dictionary = e["o"]
+				if float(o.get("delay", 0.0)) > 0.25 and World.order_hits(o, _world.player.pos, _world.player.radius + 0.4):
+					bar.nudge_dodge()
 			&"auto_dash_mark":
 				bar.auto_pulse("dash_mark")
 			&"delayed_strike":
@@ -554,6 +568,7 @@ func tick(delta: float) -> void:
 	target.tick(delta)
 	world_map.tick(delta)
 	window.tick()
+	talk.tick()
 	dock.active = {"char": window.mode == "char", "bag": window.mode == "bag", "skills": window.mode == "skills",
 		"map": world_map.visible, "menu": menu.visible, "class": class_select.visible}
 	dock.queue_redraw()
