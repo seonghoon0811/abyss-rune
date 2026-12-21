@@ -18,8 +18,8 @@ func test_cover_by_region() -> void:
 	var cases := [
 		[Vector2(25.0, -24.0), 0, "무너진 초소 들판"],
 		[Vector2(95.0, -72.0), 0, "성벽 북쪽 풀밭"],
-		[Vector2(-11.0, -53.0), 1, "빛 결정 숲"],
-		[Vector2(-8.0, -90.0), 1, "봉인된 균열"],
+		[Vector2(-11.0, -53.0), 0, "북쪽 밭둑"],   # g1.3.99: 빛 결정 숲은 R2로 — 북문 밖은 밭
+		[Vector2(-8.0, -90.0), 0, "숲 어귀"],
 		[Vector2(65.0, 49.0), 2, "광산 입구"],
 		[Vector2(212.0, -90.0), 2, "고대 유적 발굴지"],
 		[Vector2(-14.0, -12.0), -1, "야영지 마당"],
@@ -31,9 +31,9 @@ func test_cover_by_region() -> void:
 			check(w.r + w.g + w.b < 0.05, "%s는 덮개 없음(%s)" % [c[2], w])
 		else:
 			check(float(ch[int(c[1])]) > 0.9, "%s 덮개 %s 무게 > 0.9(%s)" % [c[2], MapView.COVERS[int(c[1]) + 1], w])
-	# 구역 경계는 흐린다: 걷는 곳 밖 지형도 가장 가까운 구역 덮개를 받는다(숲 둘레 땅 = 이끼)
-	var out := mv.cover_at(Vector2(-24.0, -60.0))
-	check(out.g > 0.5, "빛 결정 숲 바깥 땅도 이끼(%s)" % out)
+	# 구역 경계는 흐린다: 걷는 곳 밖 지형도 가장 가까운 구역 덮개를 받는다(광산 둘레 땅 = 자갈)
+	var out := mv.cover_at(Vector2(72.0, 56.0))
+	check(out.b > 0.5, "광산 입구 바깥 땅도 자갈(%s)" % out)
 	var mixed := 0
 	for w: Color in mv._cover_w:
 		var s := w.r + w.g + w.b
@@ -55,10 +55,10 @@ func test_meshes_carry_cover() -> void:
 		var cols: PackedColorArray = arr[Mesh.ARRAY_COLOR]
 		check(cols.size() == (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size(), "지형 꼭짓점마다 덮개 색")
 		for c in cols:
-			if c.g > 0.5:
+			if c.b > 0.5:
 				green += 1
 		mi.free()
-	check(green > 100, "지형 꼭짓점에 이끼 무게가 실림(%d)" % green)
+	check(green > 100, "지형 꼭짓점에 자갈 무게가 실림(%d)" % green)
 	# 바닥: 풀 구역 바닥 메시 꼭짓점 색 g(= 풀 무게)가 1 가까이, r는 모양 안쪽 정도 그대로
 	mv._build_ground()
 	var grass_v := 0

@@ -5,21 +5,25 @@ extends RefCounted
 ## 걷는 곳(nav)·소품·적 자리는 그대로 y = 0 — 걷는 곳 밖 땅만 높낮이를 준다(게임 규칙은 안 바뀜).
 ## 바깥 방향이 카메라 반대(화면 위, 북서)면 솟는 층 절벽, 카메라 쪽(화면 아래, 남동)이면 내려가는 낭떠러지 —
 ## 솟는 절벽이 주인공을 가리지 않고(디아블로·POE처럼 높은 땅은 화면 위에), 낭떠러지 위로는 땅안개가 떠 안개 바다가 된다.
-## 야영지 둘레(꾸밈 방식 camp)는 어느 쪽이든 낭떠러지(시안 b01, 결정 카드 「자리 두고 옆을 절벽으로」).
+## g1.3.99(6단계 월드 설계안 v2 · 성훈 님 12-21 「절벽 컨셉을 왜 바로 넣었나, 건물이 절벽보다 튀어나옴」): 들판(R1)엔 벼랑이 없다 —
+## 솟는 쪽은 둔덕·언덕(2.5~7m), 카메라 쪽은 얕게 꺼진 땅(0.6~2.2m, 층 없이 완만), 야영지 둘레는 낮은 둔덕. 안개 바다 없음.
+## (예전: 야영지 둘레 낭떠러지·카메라 쪽 10~26m 낭떠러지 + 안개 바다, 시안 b01 — 뒤집음)
 ## 높이는 거리장(MapView._dist, 2m 칸)과 같은 칸에 굽고, 칸마다 가장 가까운 걷는 곳(_src)에서 바깥 방향을 잰다.
 
 const CELL := 2.0          ## MapView.DIST_CELL과 같아야 한다
 const START := 1.6         ## 걷는 곳에서 이 거리(m)까지는 평지(가장자리 꾸밈 띠)
-const RISE_LEN := 6.5      ## 평지 끝에서 이 거리 안에 다 솟는다
-const DROP_LEN := 5.0      ## 평지 끝에서 이 거리 안에 다 떨어진다
-const UP_MIN := 4.0
-const UP_MAX := 12.0
-const DOWN_MIN := 10.0
-const DOWN_MAX := 26.0
+const RISE_LEN := 8.0      ## 평지 끝에서 이 거리 안에 다 솟는다
+const DROP_LEN := 8.0      ## 평지 끝에서 이 거리 안에 다 떨어진다
+const UP_MIN := 2.5
+const UP_MAX := 7.0
+const DOWN_MIN := 0.6
+const DOWN_MAX := 2.2
 const PIT_DEPTH := 46.0    ## 대심연 구덩이 바닥 깊이(m)
 const PIT_RING := 4.2      ## 구덩이 고리 층 너비(m) — 벼랑 + 턱
 const PIT_STEP := 9.0      ## 고리 층 하나가 꺼지는 높이(m)
 const FLOOR_Y := -PIT_DEPTH - 6.0   ## 지형 격자 밖 먼 바닥 판 높이
+const CAMP_K := 0.35       ## 야영지 둘레는 낮은 둔덕(성채 터 흙더미)
+const DEEP_DROP := 6.0     ## 이보다 깊이 꺼지는 땅이 있을 때만 안개 바다를 깐다
 const FOREST_K := 0.32     ## 숲은 높낮이를 낮게(언덕) — 나무가 서 있을 땅
 const LEDGE := 2.8         ## 층 절벽 한 층 높이(m)
 const CAM_DIR := Vector2(0.70710678, 0.70710678)   ## 땅에서 카메라 쪽(카메라 yaw 45 — 남동, +x+z)
@@ -64,7 +68,8 @@ func compute(dist: PackedFloat32Array, src: PackedInt32Array, style: PackedByteA
 			downs[i] = smoothstep(-0.3, 0.3, out.dot(CAM_DIR))
 			ks[i] = 1.0
 			if style[i] == camp_code:
-				downs[i] = 1.0
+				downs[i] = 0.0
+				ks[i] = CAMP_K
 			elif style[i] == forest_code:
 				ks[i] = FOREST_K
 			downs[i] *= 1.0 - enc[i]
@@ -87,7 +92,7 @@ func compute(dist: PackedFloat32Array, src: PackedInt32Array, style: PackedByteA
 			var up_h := lerpf(UP_MIN, UP_MAX, n) * k * smoothstep(START, START + RISE_LEN, d)
 			up_h += (n2 - 0.5) * 1.6 * k * smoothstep(START, START + 3.0, d)
 			var dn_h := lerpf(DOWN_MIN, DOWN_MAX, n) * (k if k < 1.0 else 1.0) * smoothstep(START + 0.3, START + 0.3 + DROP_LEN, d)
-			hgt[i] = lerpf(_ledges(maxf(up_h, 0.0)), -_ledges(dn_h), down)
+			hgt[i] = lerpf(_ledges(maxf(up_h, 0.0)), -dn_h, down)   # 꺼진 땅은 층 없이 완만하게(벼랑 아님)
 	# 평지 띠·둥근 자리(탑·화로·심연 전망)는 다시 0으로(흐림이 걷는 곳으로 번지지 않게)
 	for y in h:
 		for x in w:
@@ -100,6 +105,11 @@ func compute(dist: PackedFloat32Array, src: PackedInt32Array, style: PackedByteA
 			hgt[i] *= keep
 	for f: Vector3 in pits:
 		_carve_pit(Vector2(f.x, f.y), f.z, dist)
+
+
+## 안개 바다가 필요한 깊은 낭떠러지가 있는가(대심연 구덩이는 따로 본다).
+func deep_drops() -> bool:
+	return DOWN_MAX > DEEP_DROP
 
 
 ## 대심연 구덩이(g1.3.94, 시안 b03 「끝없이 내려가는 낭떠러지」 · 세계관 v0.7 「대륙이 지층째 무너진 대심연」):

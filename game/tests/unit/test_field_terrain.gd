@@ -31,6 +31,7 @@ func test_walkable_stays_flat() -> void:
 
 
 func test_relief_exists() -> void:
+	# g1.3.99(6단계 월드 설계안 v2): 들판엔 벼랑·낭떠러지·대심연 구덩이가 없다 — 둔덕·언덕과 얕게 꺼진 땅만.
 	var mv := _terrain_view("field_01")
 	var tr := mv.terrain
 	var lo := 0.0
@@ -38,17 +39,19 @@ func test_relief_exists() -> void:
 	for v in tr.hgt:
 		lo = minf(lo, v)
 		hi = maxf(hi, v)
-	check(lo < -10.0, "낭떠러지가 있다(가장 낮은 곳 %.1fm)" % lo)
-	check(hi > 6.0, "솟은 절벽이 있다(가장 높은 곳 %.1fm)" % hi)
-	check(tr.height_at(Vector2(-40.0, -12.0)) < -5.0, "야영지 서쪽 담 밖은 낭떠러지(시안 b01 s202)")
-	# g1.3.94 대심연 구덩이(abyss_edge 표식, 반지름 18): 가운데는 깊고, 전망 자리(걷는 곳)는 평지
-	check(tr.height_at(Vector2(201.8, -149.5)) < -30.0, "대심연 구덩이 가운데가 깊다(%.1fm)" % tr.height_at(Vector2(201.8, -149.5)))
-	near(tr.height_at(Vector2(213.8, -135.5)), 0.0, 0.3, "대심연 전망 자리는 평지(옆 칸과 섞인 값 0.3m 안)")
+	check(lo > -3.0, "낭떠러지가 없다(가장 낮은 곳 %.1fm)" % lo)
+	check(lo < -0.3, "얕게 꺼진 땅은 있다(%.1fm)" % lo)
+	check(hi > 4.0, "솟은 언덕이 있다(가장 높은 곳 %.1fm)" % hi)
+	check(hi < 9.0, "높은 절벽은 없다(가장 높은 곳 %.1fm)" % hi)
+	check(tr.height_at(Vector2(-40.0, -12.0)) > -1.0, "야영지 서쪽 담 밖은 낭떠러지가 아님(%.1fm)" % tr.height_at(Vector2(-40.0, -12.0)))
+	check(not tr.deep_drops(), "안개 바다를 깔 깊은 낭떠러지 없음")
+	for l: Dictionary in mv.map.landmarks:
+		check(str(l.get("look", "")) != "abyss_edge", "지상에 대심연 가장자리 없음")
 	mv.free()
 
 
 func test_tall_cliffs_away_from_camera() -> void:
-	# 높은 절벽(4m 넘게)이 걷는 곳의 카메라 쪽(남동, 화면 아래)에 서면 주인공을 가린다 — 거의 없어야 한다.
+	# 높은 언덕(3m 넘게, g1.3.99 전엔 절벽 4m)이 걷는 곳의 카메라 쪽(남동, 화면 아래)에 서면 주인공을 가린다 — 거의 없어야 한다.
 	var mv := _terrain_view("field_01")
 	var tr := mv.terrain
 	var tall := 0
@@ -56,7 +59,7 @@ func test_tall_cliffs_away_from_camera() -> void:
 	for y in tr.h:
 		for x in tr.w:
 			var i := y * tr.w + x
-			if tr.hgt[i] < 4.0 or mv._src[i] < 0:
+			if tr.hgt[i] < 3.0 or mv._src[i] < 0:
 				continue
 			tall += 1
 			var s := mv._src[i]
@@ -168,24 +171,19 @@ func test_ore_cliff() -> void:
 	mv.free()
 
 
-func test_giant_trees() -> void:
-	# g1.3.96 이끼 낀 거목(시안 a02, giant_tree 표식): 빛 결정 숲에 여럿, 줄기는 막히고, 뿌리 끝까지 땅은 평평(뿌리가 뜨거나 묻히지 않게),
-	# 숲길·빈터는 그대로 걷는다(뿌리 끝만 길가에 닿음).
+func test_no_forest_in_field() -> void:
+	# g1.3.99(6단계 월드 설계안 v2 · 성훈 님 12-21 「야영지 위가 바로 숲 — 이상함」): 빛 결정 숲·거목·봉인된 균열은 들판(R1)에서 빠지고
+	# 북문 밖은 버려진 밭 → 숲 어귀(막힌 관문). 길·빈터 모양은 그대로 걷는다.
 	var mv := _terrain_view("field_01")
-	var trees: Array[Dictionary] = []
 	for l: Dictionary in mv.map.landmarks:
-		if str(l.get("look", "")) == "giant_tree":
-			trees.append(l)
-	check(trees.size() >= 5, "빛 결정 숲에 거목이 다섯 넘게(%d)" % trees.size())
-	for l in trees:
-		var c := Vector2(float(l["at"][0]), float(l["at"][1]))
-		check(str(l.get("model", "")).begins_with("giant_tree_"), "거목 모델 이름 %s" % l.get("id"))
-		check(not mv.map.walkable_exact(c), "거목 줄기 %s는 못 걷는다" % c)
-		for k in 8:
-			var p := c + Vector2.from_angle(TAU * float(k) / 8.0) * (MapView.TREE_ROOTS - 0.5)
-			near(mv.terrain.height_at(p), 0.0, 0.08, "거목 %s 뿌리 끝 %s 땅 높이 0" % [c, p])
-		check(mv._in_tree(c + Vector2(MapView.TREE_ROOTS - 1.0, 0), 0.0), "뿌리 자리 판정")
-	check(mv.map.walkable_exact(Vector2(-12.0, -54.0)), "빈터 가운데는 그대로 걷는다")
-	check(mv.map.walkable_exact(Vector2(-4.6, -35.0)), "북문 숲길은 그대로 걷는다")
-	check(not mv._in_tree(Vector2(-12.0, -54.0), 0.0), "빈터 가운데는 뿌리 자리 아님")
+		check(str(l.get("look", "")) != "giant_tree", "들판에 거목 없음(빛 결정 숲으로 옮김) %s" % l.get("id"))
+	var names: Array[String] = []
+	for z: Dictionary in mv.map.zones:
+		names.append(str(z.get("name", "")))
+		check(str(z.get("faction", "")) != "rift", "지상 구역에 뒤틀린 것(작은 심연) 세력 없음 %s" % z.get("name"))
+	check(not names.has("빛 결정 숲") and not names.has("봉인된 균열") and not names.has("대심연 가장자리"), "들판 구역 이름 %s" % [names])
+	check(names.has("북쪽 밭둑") and names.has("숲 어귀"), "북문 밖 구역 = 북쪽 밭둑 · 숲 어귀")
+	check(mv.map.walkable_exact(Vector2(-12.0, -54.0)), "밭 가운데는 그대로 걷는다")
+	check(mv.map.walkable_exact(Vector2(-4.6, -35.0)), "북문 길은 그대로 걷는다")
+	check(not mv.map.walkable_exact(Vector2(-9.0, -108.0)), "숲 어귀 관문 너머는 아직 못 간다")
 	mv.free()
