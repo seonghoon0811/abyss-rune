@@ -1,8 +1,8 @@
 class_name UiKit
 extends RefCounted
-## 화면 틀 공용 도구(g1.3.45): 구운 쇠·청동 그림(tools/ui/build_ui_art.py), 제목 글꼴(명조), 키 표시, 세 조각 늘이기.
+## 화면 틀 공용 도구(g1.3.45): 구운 쇠·청동 그림(tools/ui/build_ui_art.py), 제목 글꼴(넥슨 워헤이븐, g1.3.125), 키 표시, 세 조각 늘이기.
 ## 참고작(디아블로4·POE2·라스트 에포크) 화면 구성: 구슬은 장식 받침 속 유리병, 스킬 칸은 깎은 쇠 틀 + 그린 그림,
-## 이름·제목은 굵은 명조, 숫자·설명은 고딕. 색은 잿빛 쇠 + 닳은 청동 + 호박빛(아트 규칙: 색은 빛에만).
+## 이름·제목·기록 글은 워헤이븐(다크 판타지 부리체), 숫자·설명은 고딕. 색은 잿빛 쇠 + 닳은 청동 + 호박빛(아트 규칙: 색은 빛에만).
 
 const FRAME: Texture2D = preload("res://assets/ui/hud_frame.png")
 const SLOT: Texture2D = preload("res://assets/ui/slot.png")
@@ -15,7 +15,7 @@ const MENU_ICONS: Texture2D = preload("res://assets/ui/menu_icons.png")   ## 메
 const MENU_ORDER := ["char", "bag", "skills", "map", "menu"]
 const SANS: Font = preload("res://assets/fonts/NotoSansKR-Bold.ttf")
 const SANS_R: Font = preload("res://assets/fonts/NotoSansKR-Regular.ttf")
-const SERIF_PATH := "res://assets/fonts/NotoSerifKR-Bold.ttf"
+const SERIF_PATH := "res://assets/fonts/NEXON_Warhaven_Bold.ttf"   ## g1.3.125: 명조(Noto Serif KR)가 고전문학책 같다는 지적 → 게임용 다크 판타지 부리체
 
 ## 그림 배율: 구운 그림은 화면 크기의 2배(build_ui_art.S)
 const ART_SCALE := 2.0
@@ -39,7 +39,7 @@ static var _key_box: StyleBoxFlat
 static var _panel_box: StyleBoxTexture
 
 
-## 굵은 명조(구역 이름·적 이름·창 제목). 2350자 밖 글자는 고딕으로 메운다.
+## 제목 글꼴(구역 이름·적 이름·창 제목·기록 글) — 넥슨 워헤이븐 Bold. 한글 11,172자 다 있음, 없는 기호는 고딕으로 메운다.
 static func serif() -> Font:
 	if _serif == null:
 		_serif = load(SERIF_PATH) as FontFile

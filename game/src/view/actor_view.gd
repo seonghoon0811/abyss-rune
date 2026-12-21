@@ -8,7 +8,7 @@ extends Node3D
 ## 제 박자로 튼다. 옛 판 둘 다 어색: g1.3.98 = 같은 동작의 준비를 0.08초만 남기고 빨리 돌림(「휙휙 파리채」),
 ## g1.3.107 = 손으로 짠 열쇠 자세(「너무 어색 — 두 손으로도, 한 손으로도 무겁게 휘두르게, 다른 게임 참고」).
 ## 성훈 님 12-21 요청대로 1·2타는 한 손(왼손 놓음, 몸을 낮춰 감았다 휩쓺), 3타는 제자리에서 두 손으로 크게 들어 땅을 내려찍는다
-## (g1.3.117: 뛰어오르는 Sword_GroundPound → Mesh2Motion Sword_Attack_RM — 성훈 님 「뛰어오르지 않더라도 제자리에서 두 손으로 크게」)
+## (g1.3.128: 뛰어오르는 Sword_GroundPound → Mesh2Motion Sword_Attack_RM — 성훈 님 「뛰어오르지 않더라도 제자리에서 두 손으로 크게」)
 ## (디아블로4 야만용사 두손 무기·로아 버서커 마무리·POE2 대검 마무리 박자).
 ## from = 시작 초(앞의 가만히 선 몇 프레임 건너뜀), hit = 칼이 앞을 지나는 순간(손 속도 최고 — 잼),
 ## warp = [[이 초까지, 재생 속도], ...] — 감기는 조금 빠르게, 정점 버팀은 느리게, 휘두름은 제 속도.
@@ -45,7 +45,7 @@ static func clip_real_time(c: Dictionary, a: float, b: float) -> float:
 ## 맞춰 빨리, 버팀·일어섬(0.4~0.75초)은 제 속도로 마무리.
 const DASH_CLIP := {"anim": "m_sword_dash_rm", "from": 0.0, "hit": 0.4, "one_hand": true, "warp": [[0.4, 1.8], [9.0, 1.0]], "until": 0.75}
 const DASH_MOTION := "dash"   ## 옛 열쇠 자세(지금은 안 씀 — data/motions.json에 남김)
-## 스킬 동작(g1.3.117): 키 → 작가가 만든 동작(평타·대시처럼 COMBO_CLIPS 꼴). 옛 판 = 손으로 짠 열쇠 자세(data/motions.json —
+## 스킬 동작(g1.3.128): 키 → 작가가 만든 동작(평타·대시처럼 COMBO_CLIPS 꼴). 옛 판 = 손으로 짠 열쇠 자세(data/motions.json —
 ## 평타·대시와 같은 「어색함」). hit = 칼이 맞는 순간(손 속도 최고), 시작→hit 실제 시간 = 규칙의 판정 순간(skills.*.strikes[0].t,
 ## test_skill_clips_match_rules). loop = [시작, 끝] 이 구간을 되풀이(회오리: 스킬이 끝날 때까지 몸째 돈다).
 ##   Q 회오리 = Mesh2Motion Sword_Combo의 한 바퀴 돌며 베기(1.10~1.50초, 골반이 한 바퀴)를 되풀이 — 디아블로4 휠윈드처럼 몸 전체가 돈다

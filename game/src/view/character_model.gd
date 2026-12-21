@@ -1340,7 +1340,7 @@ func _tick_rig(delta: float) -> void:
 		blade_glow = float(rig.pose["glow"]) * rig.weight
 	else:
 		blade_glow = 0.0
-	blade_glow = maxf(blade_glow, glow_req)   # 작가 동작 스킬(g1.3.117)은 ActorView가 정한다
+	blade_glow = maxf(blade_glow, glow_req)   # 작가 동작 스킬(g1.3.128)은 ActorView가 정한다
 	if _rune_mat != null:
 		_rune_mat.emission_energy_multiplier = _rune_e0 * (1.0 + 2.6 * blade_glow)
 	_model.rotation.y = PI * 0.5 + spin
