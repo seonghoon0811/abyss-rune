@@ -1,0 +1,126 @@
+extends SceneTree
+## 동작 이어 찍기: 주인공(대검)에게 가져온 동작(AnimationPlayer 클립)을 차례로 틀고 프레임마다 찍는다 — 평타 동작 고르기용.
+##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path game --rendering-driver opengl3 --fixed-fps 30 \
+##     -s res://tests/clip_film.gd -- --out=/tmp/cf --seq=heavy_a@1.0,gs_slam@1.2@0.3 --cam=game|side --size=480
+## seq 한 칸 = 이름@재생 속도@시작 초(@끝 초)(@1h = 왼손 놓기). 다음 칸은 앞 칸이 끝 초에 닿으면 0.08초 섞어 넘어간다.
+## 판(땅)·빛·카메라만 있는 빈 장면이라 지도 없이 빨리 뜬다. cam=game은 게임 카메라(내려다봄 55°, 확대 0.72),
+## side는 옆에서(몸 동작·칼 궤적을 보기 쉬움).
+
+var _out := "/tmp/clip_film"
+var _seq: Array = []
+var _cam := "game"
+var _size := 480
+var _tail := 0.4
+var _zoom := 0.72   ## --zoom= 게임 카메라 거리 배율(휠 확대 최대 0.72)
+
+
+func _initialize() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--out="):
+			_out = arg.substr(6)
+		elif arg.begins_with("--seq="):
+			for item in arg.substr(6).split(","):
+				var p := item.split("@")
+				_seq.append({"name": p[0], "speed": float(p[1]) if p.size() > 1 else 1.0,
+					"from": float(p[2]) if p.size() > 2 and p[2] != "1h" else 0.0,
+					"to": float(p[3]) if p.size() > 3 and p[3] != "1h" else -1.0, "one_hand": "1h" in p})
+		elif arg.begins_with("--cam="):
+			_cam = arg.substr(6)
+		elif arg.begins_with("--zoom="):
+			_zoom = float(arg.substr(7))
+		elif arg.begins_with("--size="):
+			_size = arg.substr(7).to_int()
+	DirAccess.make_dir_recursive_absolute(_out)
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var stage := Node3D.new()
+	root.add_child(stage)
+	var env := WorldEnvironment.new()
+	env.environment = Environment.new()
+	env.environment.background_mode = Environment.BG_COLOR
+	env.environment.background_color = Color(0.16, 0.16, 0.18)
+	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.environment.ambient_light_color = Color(0.5, 0.5, 0.55)
+	stage.add_child(env)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-50, 30, 0)
+	sun.light_energy = 1.6
+	sun.shadow_enabled = true
+	stage.add_child(sun)
+	var floor_mesh := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(30, 30)
+	var fm := StandardMaterial3D.new()
+	fm.albedo_color = Color(0.32, 0.30, 0.27)
+	pm.material = fm
+	floor_mesh.mesh = pm
+	stage.add_child(floor_mesh)
+	# 1m 눈금(움직인 거리 보기)
+	for i in range(-6, 7):
+		var line := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.02, 0.005, 12)
+		line.mesh = bm
+		line.position = Vector3(i, 0.003, 0)
+		stage.add_child(line)
+	var cm := CharacterModel.new()
+	stage.add_child(cm)
+	cm.setup(true, "hero")
+	cm.rotation.y = deg_to_rad(45.0)   # 게임 카메라 기준 화면 오른쪽 아래를 봄(+Z가 앞)
+	var cam := Camera3D.new()
+	stage.add_child(cam)
+	var focus := Vector3(0, 1.0, 0)
+	if _cam == "side":
+		cam.fov = 30.0
+		var d := Vector3(1, 0, -1).normalized() * 9.0 * _zoom / 0.72   # 몸 오른쪽 옆에서
+		cam.position = focus + d + Vector3(0, 0.6, 0)
+	else:
+		cam.fov = 38.0
+		var pitch := deg_to_rad(55.0)
+		var dist := 18.0 * _zoom
+		cam.position = focus + Vector3(0.0, sin(pitch) * dist, cos(pitch) * dist).rotated(Vector3.UP, deg_to_rad(45.0))
+	cam.look_at(focus, Vector3.UP)
+	cam.current = true
+	for i in 10:
+		await process_frame
+	cm.play("gs_idle", 0.0, 1.0)
+	for i in 10:
+		await _shot(cm, "준비")
+	var n := 0
+	for s: Dictionary in _seq:
+		var a: Animation = cm.anim.get_animation(s["name"]) if cm.anim.has_animation(s["name"]) else null
+		if a == null:
+			print(s["name"], " 없음")
+			continue
+		var to := float(s["to"]) if float(s["to"]) > 0.0 else a.length
+		cm.play(s["name"], 0.08, float(s["speed"]))
+		cm.anim.seek(float(s["from"]), true)
+		if bool(s["one_hand"]):
+			cm.set("_grip_goal", 0.0)
+		print("%s 길이 %.2f · %.2f~%.2f초 · 속도 %.2f" % [s["name"], a.length, s["from"], to, s["speed"]])
+		while cm.anim.current_animation_position < to - 0.001 and cm.anim.is_playing():
+			await _shot(cm, "%s ×%.2f" % [s["name"], s["speed"]])
+			n += 1
+			if n > 900:
+				break
+	cm.play("gs_idle", 0.2, 1.0)
+	for i in int(_tail * 30.0):
+		await _shot(cm, "준비")
+	print("저장 ", _out, " ", _n)
+	quit()
+
+
+var _n := 0
+
+
+func _shot(_cm: CharacterModel, _label: String) -> void:
+	await RenderingServer.frame_post_draw
+	var img := root.get_texture().get_image()
+	var w := mini(img.get_width(), img.get_height())
+	var x := (img.get_width() - w) / 2
+	img = img.get_region(Rect2i(x, 0, w, w))
+	img.resize(_size, _size)
+	img.save_jpg(_out.path_join("f_%04d.jpg" % _n), 0.85)
+	_n += 1
