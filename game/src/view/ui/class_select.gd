@@ -22,6 +22,9 @@ var can_close := false
 var _ids: Array = []
 var _hover := -1
 var _t := 0.0
+var _skill_hot: Array = []          ## 그린 스킬 자리 [Rect2, 카드 번호, 칸] — 올리면 설명(QA 12-21 #14)
+var _hover_skill := Vector2i(-1, -1)
+var _mouse := Vector2.ZERO
 
 
 func setup(d: GameData) -> void:
@@ -53,7 +56,12 @@ func _process(delta: float) -> void:
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
-		_hover = _card_at((event as InputEventMouseMotion).position)
+		_mouse = (event as InputEventMouseMotion).position
+		_hover = _card_at(_mouse)
+		_hover_skill = Vector2i(-1, -1)
+		for h: Array in _skill_hot:
+			if (h[0] as Rect2).has_point(_mouse):
+				_hover_skill = Vector2i(int(h[1]), int(h[2]))
 	elif event is InputEventMouseButton and (event as InputEventMouseButton).pressed \
 			and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
 		accept_event()
@@ -101,6 +109,15 @@ func _icon(cid: String, slot: String) -> String:
 	return key if UiKit.ICON_ORDER.has(key) else slot
 
 
+## 다른 직업의 스킬 설명(ActionBar 툴팁과 같은 내용 — 주인공을 바꾸지 않고 balance에서 바로).
+func skill_info(cid: String, slot: String) -> Dictionary:
+	var cl: Dictionary = data.class_info(cid)
+	if slot == "slash":
+		return ActionBar.combo_tip(cl.get("combo", data.balance.get("combo", {})), cid)
+	var skills: Dictionary = cl.get("skills", data.balance.get("skills", {}))
+	return ActionBar.skill_tip(skills.get(slot, {}), slot)
+
+
 func _skill_name(cid: String, slot: String) -> String:
 	var cl: Dictionary = data.class_info(cid)
 	var skills: Dictionary = cl.get("skills", data.balance.get("skills", {}))
@@ -116,11 +133,19 @@ func _draw() -> void:
 		var r := vs.y * (0.25 + 0.1 * float(k))
 		draw_circle(Vector2(vs.x * 0.5, vs.y * 1.05), r, Color(1.0, 0.55, 0.2, 0.018))
 	UiKit.draw_title(self, vs.x * 0.5, _card_rect(0).position.y - 64.0, "누구의 빛으로 걷는가", 34, UiKit.GOLD)
-	var sub := "직업 = 무기와 그릇 · 손 기술은 레벨로 배우고 그릇 룬은 탐험에서 찾는다 · 1 · 2 · 3" + ("  ·  Esc 닫기" if can_close else "")
+	var sub := "스킬에 마우스를 올리면 설명 · 손 기술은 레벨로, 그릇 룬은 탐험으로 얻는다 · 1 · 2 · 3으로 고름" + ("  ·  Esc 닫기" if can_close else "")
 	var sw := UiKit.SANS_R.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
-	draw_string(UiKit.SANS_R, Vector2(vs.x * 0.5 - sw * 0.5, _card_rect(0).position.y - 30.0), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, UiKit.BONE_DIM)
+	draw_string(UiKit.SANS_R, Vector2(vs.x * 0.5 - sw * 0.5, minf(_card_rect(0).end.y + 34.0, vs.y - 12.0)), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, UiKit.BONE_DIM)
+	_skill_hot.clear()
 	for i in _ids.size():
 		_draw_card(i)
+	if _hover_skill.x >= 0:
+		var hcid := str(_ids[_hover_skill.x])
+		var slot := str(SKILL_KEYS[_hover_skill.y])
+		var info := skill_info(hcid, slot)
+		if not info.is_empty():
+			var key := "LMB" if slot == "slash" else str(KEY_LABEL[_hover_skill.y])
+			ActionBar.draw_info_panel(self, info, key, _mouse.x, _mouse.y - 18.0, 12.0, vs.x - 12.0, 1.0)
 
 
 func _draw_card(i: int) -> void:
@@ -155,8 +180,13 @@ func _draw_card(i: int) -> void:
 	y += 30.0 * k
 	# 스킬 이름(Q W E R F) + 자동 룬 — 직업의 결을 글로도
 	for j in range(1, SKILL_KEYS.size()):
+		var row := Rect2(r.position.x + 26.0 * k, y - 16.0 * k, r.size.x - 52.0 * k, 21.0 * k)
+		_skill_hot.append([row, i, j])
+		var hot := _hover_skill == Vector2i(i, j)
+		if hot:
+			draw_rect(row, Color(1.0, 0.62, 0.25, 0.16))
 		draw_string(UiKit.SANS, Vector2(r.position.x + 34.0 * k, y), str(KEY_LABEL[j]), HORIZONTAL_ALIGNMENT_LEFT, -1, int(13 * k), AMBER)
-		draw_string(UiKit.SANS_R, Vector2(r.position.x + 62.0 * k, y), _skill_name(cid, str(SKILL_KEYS[j])), HORIZONTAL_ALIGNMENT_LEFT, -1, int(14 * k), UiKit.BONE)
+		draw_string(UiKit.SANS_R, Vector2(r.position.x + 62.0 * k, y), _skill_name(cid, str(SKILL_KEYS[j])), HORIZONTAL_ALIGNMENT_LEFT, -1, int(14 * k), UiKit.GOLD if hot else UiKit.BONE)
 		y += 21.0 * k
 	y += 6.0 * k
 	var autos := PackedStringArray()
@@ -176,9 +206,10 @@ func _draw_card(i: int) -> void:
 	var iy := r.end.y - 112.0 * k
 	for j in n:
 		var ir := Rect2(x, iy, s, s)
+		_skill_hot.append([ir.grow(3.0), i, j])
 		draw_rect(ir.grow(2.0), Color(0.02, 0.02, 0.02, 0.92))
 		draw_texture_rect_region(UiKit.ICONS, ir, UiKit.icon_region(_icon(cid, str(SKILL_KEYS[j]))))
-		draw_rect(ir.grow(2.0), UiKit.KEY_EDGE, false, 1.0)
+		draw_rect(ir.grow(2.0), AMBER if _hover_skill == Vector2i(i, j) else UiKit.KEY_EDGE, false, 1.0 if _hover_skill != Vector2i(i, j) else 2.0)
 		var kl := str(KEY_LABEL[j])
 		var kw := UiKit.SANS.get_string_size(kl, HORIZONTAL_ALIGNMENT_LEFT, -1, int(12 * k)).x
 		draw_string(UiKit.SANS, Vector2(ir.get_center().x - kw * 0.5, ir.end.y + 16.0 * k), kl, HORIZONTAL_ALIGNMENT_LEFT, -1, int(12 * k), UiKit.BONE_DIM)

@@ -7,9 +7,11 @@ extends RefCounted
 const BALANCE_PATH := "res://data/balance.json"
 const INPUT_PATH := "res://data/input.json"
 const MAP_DIR := "res://data/maps"
+const NPCS_PATH := "res://data/npcs.json"   ## 야영지 사람 말 걸기(NPC 상호작용 기준서 v1)
 
 var balance: Dictionary = {}
 var input: Dictionary = {}
+var npcs: Dictionary = {}   ## npcs.json people — 말 걸 수 있는 사람(talk 키 → 이름·인사말·화제·시설)
 var errors: PackedStringArray = []
 var warnings: PackedStringArray = []
 var _maps: Dictionary = {}   ## id → MapDef (한 번 읽으면 재사용)
@@ -25,6 +27,7 @@ static func load_default() -> GameData:
 	var data := GameData.new()
 	data.balance = data._read_json(BALANCE_PATH)
 	data.input = data._read_json(INPUT_PATH)
+	data.npcs = data._read_json(NPCS_PATH).get("people", {})
 	data._check()
 	if data.ok():
 		for map_id: String in data.balance["world"]["maps"]:
@@ -81,6 +84,11 @@ func str_of(path: String) -> String:
 			return ""
 		node = (node as Dictionary)[key]
 	return str(node)
+
+
+## 말 걸 수 있는 사람 하나(없으면 빈 사전).
+func person(who: String) -> Dictionary:
+	return npcs.get(who, {})
 
 
 func ok() -> bool:
@@ -165,6 +173,7 @@ func _check() -> void:
 				DataSchema.validate(classes[cid][name], DataSchema.BALANCE[name], "classes.%s.%s" % [cid, name], errors, warnings)
 	if not input.is_empty():
 		DataSchema.validate(input, DataSchema.INPUT, "input", errors, warnings)
+	errors.append_array(NpcTalk.check(npcs))
 
 
 func _read_json(path: String) -> Dictionary:

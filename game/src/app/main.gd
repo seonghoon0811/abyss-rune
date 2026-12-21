@@ -242,8 +242,7 @@ func _key_rows() -> Array:
 		t += " · 대기 %s초" % str(snappedf(float(def.get("cd", 0.0)), 0.1))
 		rows.append([pair[0], t])
 	var da: Dictionary = data.section("dash")
-	var dname := "점멸" if pl.dash_blink else ("구르기" if pl.class_id == "hunter" else "대시")
-	rows.append(["Space", "%s · 무적 %s초 · 대기 %s초" % [dname, str(da["iframe"]), str(da["cd"])]])
+	rows.append(["Space", "%s · 무적 %s초 · 대기 %s초 · 스킬 중에도 끊고 피함" % [ActionBar.dodge_name(pl.class_id), str(da["iframe"]), str(da["cd"])]])
 	rows.append(["1", "빛 플라스크"])
 	rows.append(["Shift", "제자리 공격"])
 	rows.append(["Tab · M", "큰 지도"])
@@ -391,7 +390,9 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed(&"pause"):
-		if hud.window.visible and not paused:
+		if hud.talk.visible and not paused:
+			world.end_talk("esc")   # 말 거는 창이 먼저 닫힌다(NPC 상호작용 기준서 v1)
+		elif hud.window.visible and not paused:
 			hud.window.close()
 		elif hud.world_map.visible and not paused:
 			hud.world_map.close()
@@ -407,6 +408,8 @@ func _input(event: InputEvent) -> void:
 	elif not paused:
 		for pair: Array in [[&"char_panel", "char"], [&"bag", "bag"], [&"skill_panel", "skills"]]:
 			if event.is_action_pressed(pair[0] as StringName):
+				if str(pair[1]) == "char" and hud.talk.visible:
+					world.end_talk("panel")   # 같은 왼쪽 자리
 				hud.window.open(str(pair[1]))
 				get_viewport().set_input_as_handled()
 

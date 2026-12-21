@@ -36,6 +36,17 @@ func _run() -> void:
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(_out)
 	print("저장 ", _out)
+	# 스킬 설명(QA 12-21 #14): 가운데 카드의 R 줄·마지막 카드의 Q 그림에 올려 찍는다
+	for pair: Array in [[1, 4, "_skill_r"], [2, 1, "_skill_q"]]:
+		for h: Array in cs._skill_hot:
+			if int(h[1]) == int(pair[0]) and int(h[2]) == int(pair[1]):
+				var ev2 := InputEventMouseMotion.new()
+				ev2.position = (h[0] as Rect2).get_center()
+				cs._gui_input(ev2)
+		for i in 4:
+			await process_frame
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png(_out.get_basename() + str(pair[2]) + ".png")
 	if _pick != "":
 		cs.chosen.emit(_pick)
 		for i in 90:

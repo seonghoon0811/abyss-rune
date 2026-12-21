@@ -41,6 +41,8 @@ var _tab_rects: Array = []   ## [Rect2, 탭 id]
 ## 누를 수 있는 곳(그릴 때 모아 둠): [Rect2, 할 일 이름, 값]. 스킬 창 = 배우기·랭크·되돌리기·그릇 칸(5단계 성장 v2).
 var _buttons: Array = []
 var _hover_btn := -1
+## 스킬 창에서 마우스가 올라간 줄의 전체 설명(QA 12-21 #14) — 그릇 칸까지 다 그린 뒤 맨 위에 그림: [정보, 키, x, y]
+var _skill_hot: Array = []
 
 
 func setup(w: World, b: ActionBar) -> void:
@@ -198,6 +200,8 @@ func _draw() -> void:
 			_draw_bag()
 		"skills":
 			_draw_skills()
+			if not _skill_hot.is_empty():
+				ActionBar.draw_info_panel(self, _skill_hot[0], str(_skill_hot[1]), float(_skill_hot[2]), float(_skill_hot[3]), -position.x + 8.0, W, 1.0)
 	_draw_tip()
 
 
@@ -547,12 +551,22 @@ func _draw_skills() -> void:
 	var auto_h := 34.0 + float(maxi(g.vessel_slots(), 1)) * vrow + 22.0
 	var row_h := minf(62.0, (size.y - y - 20.0 - auto_h) / float(SKILL_ROWS.size()))
 	var ic := minf(44.0, row_h - 12.0)
+	var m := get_local_mouse_position()
+	var hot_info: Dictionary = {}
+	var hot_key := ""
+	var hot_y := 0.0
+	_skill_hot = []
 	for kind: String in SKILL_ROWS:
 		var info := bar.tip_info(kind, pl)
 		if info.is_empty():
 			continue
 		var sk := StringName(kind)
 		var usable := not pl.skills.has(sk) or pl.skill_usable(sk)
+		var row := Rect2(PAD - 6.0, y, W - PAD * 2.0 + 12.0, row_h)
+		if row.has_point(m):
+			draw_rect(row, Color(1.0, 0.62, 0.25, 0.1))
+			hot_info = info
+			hot_y = y
 		var ir := Rect2(PAD, y + (row_h - ic) * 0.5, ic, ic)
 		draw_texture_rect_region(UiKit.ICONS, ir.grow(-3.0), UiKit.icon_region(bar.icon_key(kind)), Color.WHITE if usable else Color(0.3, 0.3, 0.3))
 		draw_texture_rect(UiKit.SLOT, ir, false)
@@ -561,6 +575,9 @@ func _draw_skills() -> void:
 		for sl: Array in ActionBar.SLOTS:
 			if str(sl[1]) == kind:
 				key = str(sl[0])
+		if hot_info == info:
+			hot_key = key
+			_skill_hot = [hot_info, hot_key, m.x, hot_y + 4.0]
 		_text(Vector2(tx, y + 21.0), str(info["name"]), 16, UiKit.GOLD if usable else Color(UiKit.GOLD, 0.55), UiKit.serif())
 		UiKit.draw_keycap(self, Vector2(tx + UiKit.serif().get_string_size(str(info["name"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 18.0, y + 15.0), key, 10, usable)
 		var line2 := str(info["tags"])

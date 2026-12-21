@@ -7,6 +7,7 @@ extends RefCounted
 ##  - 때려서 부수는 것(평타·스킬): 무너질 잔해(rubble → 묻혀 있던 그릇이 드러남) · 사슬 우리(cage → 갇힌 사람이 풀려 야영지로)
 ##  - 연계: 비석 탁본 수만큼 그 지도 룬 제단 축복이 세짐 · 잔해 밑 숨은 그릇 · 우리에서 풀린 사람이 야영지에 나타남
 ##  - 지키는 무리가 곁에 살아 있는 그릇은 열리지 않는다(정예·보스 보상)
+##  - 사람(npc, NPC 상호작용 기준서 v1): 지도 사람(props m=npc)에 talk 키가 있으면 같은 입력으로 다가가 말을 건다(World.start_talk)
 ## 항목은 지도 데이터만으로 정해진다(items_of) → 화면(InteractView)과 규칙이 같은 목록을 본다. 상태(열림·부서짐)는 판 안에서 유지.
 
 const HAND := ["cache", "remains", "stele", "altar"]
@@ -62,6 +63,16 @@ static func items_of(map: MapDef) -> Array[Dictionary]:
 						"name": "룬 제단", "pos": at, "yaw": 45.0, "title": "", "text": "", "hidden_by": "", "guard": false,
 						"grade": ""})
 				# "named": 이름 있는 적 무리만(상자 없음 — 쓰러뜨리면 경험치·말)
+	# 말 걸 수 있는 사람(talk 키). 아직 안 온 사람(after)·떠난 사람(until)은 away로 막는다(refresh_people).
+	for pr in map.props:
+		if str(pr.get("m", "")) != "npc" or str(pr.get("talk", "")) == "":
+			continue
+		var talk := str(pr["talk"])
+		out.append({"id": "npc:" + talk, "what": "npc", "talk": talk, "look": "", "name": str(pr.get("name", "")),
+			"pos": MapShape._vec(pr["at"], "", PackedStringArray()), "yaw": 0.0, "title": "", "text": "", "hidden_by": "",
+			"guard": false, "grade": "", "after": str(pr.get("after", "")), "until": str(pr.get("until", "")),
+			"size": float(pr.get("size", 1.0)), "low": str(pr.get("anim", "")).begins_with("sit") or str(pr.get("anim", "")).begins_with("kneel"),
+			"away": pr.has("after")})
 	return out
 
 
@@ -83,9 +94,21 @@ static func is_hand(it: Dictionary) -> bool:
 func load_map(w: World) -> void:
 	_map_id = w.map.id
 	items = items_of(w.map)
+	refresh_people(w)
 	want = -1
 	use_i = -1
 	use_t = -1.0
+
+
+## 사람이 지금 야영지에 있나(거점·우리를 되찾은 뒤 오는 사람, 우리를 부수면 떠나는 사람 — MapView.apply_holds와 같은 셈).
+func refresh_people(w: World) -> void:
+	for it in items:
+		if str(it["what"]) != "npc":
+			continue
+		var away := str(it["after"]) != "" and not w.is_freed(str(it["after"]), _map_id)
+		if str(it["until"]) != "" and w.is_freed(str(it["until"]), _map_id):
+			away = true
+		it["away"] = away
 
 
 func key_of(it: Dictionary) -> String:
@@ -98,6 +121,8 @@ func is_done(it: Dictionary) -> bool:
 
 ## 보이고 쓸 수 있는가: 잔해 밑 그릇은 잔해를 부순 뒤에야 드러난다.
 func is_open_to_use(it: Dictionary) -> bool:
+	if bool(it.get("away", false)):
+		return false
 	if is_done(it):
 		return false
 	var hb := str(it["hidden_by"])
@@ -136,6 +161,7 @@ func pre_tick(w: World, cmd: PlayerCmd) -> PlayerCmd:
 		if cmd.pressed(k):
 			other = true
 	if other or p.act == Player.Act.DOWN:
+		w.end_talk("input")
 		if use_i >= 0:
 			w.events.push(&"interact_cancel", {"id": str(items[use_i]["id"])})
 		want = -1
@@ -159,6 +185,13 @@ func _request(w: World, i: int) -> void:
 	p.attack_target = -1
 	var it := items[i]
 	var goal := w.nav.nearest_walkable(it["pos"] as Vector2, 3.0)
+	if str(it["what"]) == "npc":
+		# 사람은 내 쪽 앞에 선다(사람 칸은 막혀 있어 가장 가까운 걷는 곳이 천막 뒤로 잡히곤 함)
+		var to_me := p.pos - (it["pos"] as Vector2)
+		var front := (it["pos"] as Vector2) + (to_me.normalized() if to_me.length_squared() > 1e-4 else Vector2.RIGHT) * 1.3
+		var g2 := w.nav.nearest_walkable(front, 1.5)
+		if g2 != Vector2.INF:
+			goal = g2
 	if goal == Vector2.INF:
 		goal = it["pos"]
 	if p.pos.distance_to(it["pos"]) > _reach(w, it):
@@ -187,6 +220,9 @@ func _tick_approach(w: World, cmd: PlayerCmd, _cfg: Dictionary) -> PlayerCmd:
 	var i := want
 	want = -1
 	p.stop()
+	if str(it["what"]) == "npc":
+		w.start_talk(str(it["talk"]), it["pos"])
+		return cmd
 	if is_hand(it):
 		var guard := _guarded(w, it)
 		if guard > 0:
@@ -316,6 +352,11 @@ func nearest(p: Vector2, r: float) -> int:
 
 ## 한 칸 뒤: 부수는 것·그릇에 몸이 파고들지 않게 밀어낸다.
 func post_tick(w: World) -> void:
+	refresh_people(w)
+	if w.talking != "":
+		var far := float(w.data.section("interact").get("talk_far", 6.0))
+		if w.player.pos.distance_squared_to(w.talk_pos) > far * far:
+			w.end_talk("far")
 	var br: Dictionary = w.data.section("interact").get("block_r", {})
 	var p := w.player
 	for it in items:
