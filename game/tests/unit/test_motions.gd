@@ -61,6 +61,21 @@ func test_combo_clips_match_rules() -> void:
 	check(not bool(ActorView.COMBO_CLIPS[2]["one_hand"]), "3타 두 손")
 
 
+
+## g1.3.140: 스킬 동작(작가 동작) — 칼이 맞는 순간이 규칙의 판정 순간(strikes[0].t)과 맞는다. 회오리는 한 바퀴 구간을 되풀이.
+func test_skill_clips_match_rules() -> void:
+	var skills: Dictionary = default_data().section("skills")
+	for key: StringName in ActorView.SKILL_CLIPS:
+		var c: Dictionary = ActorView.SKILL_CLIPS[key]
+		check(skills.has(str(key)), "%s: 규칙에 있는 스킬" % key)
+		if c.has("loop"):
+			check(float(c["loop"][0]) < float(c["loop"][1]), "%s: 되풀이 구간" % key)
+			check(float(c.get("until", 99.0)) <= 0.0, "%s: 끝나면 바로 걷기(되풀이 멈춤)" % key)
+			continue
+		var t := ActorView.clip_real_time(c, float(c["from"]), float(c["hit"]))
+		var st := float(skills[str(key)]["strikes"][0]["t"])
+		check(absf(t - st) < 0.015, "%s: 시작→맞음 %.3f초 = 판정 %.2f초" % [key, t, st])
+
 ## g1.3.107: 동작 바꿈 섞기 — 바뀐 순간 자세가 튀지 않고, 섞기 시간이 지나면 새 동작 그대로.
 func test_motion_crossfade_no_pop() -> void:
 	MotionLib.load_all()
