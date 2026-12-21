@@ -90,6 +90,7 @@ const BALANCE: Dictionary = {
 			"arc": "num:1..360",
 			"mul": "num:>=0",
 			"knock": "num:>=0",
+			"step": "num:0..3",
 		}],
 	},
 	"skills": "dict:dict",   # 손 스킬(g1.3.53) — strikes 판정 목록은 test_skills.gd가 모양별로 확인

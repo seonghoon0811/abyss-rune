@@ -22,6 +22,11 @@ var time := 0.0
 var motion: Dictionary = {}      ## MotionLib.get_motion() 결과(keys 정리됨)
 var pose: Dictionary = {}        ## 마지막으로 뽑은 자세(CharacterModel이 spin·lift·two_hand를 읽음)
 var reach_err := 0.0             ## 손목이 목표에 못 미친 거리(m) — 열쇠를 팔 길이 안에 두었는지 시험·낱장이 본다
+## 동작 바꿈 섞기(g1.3.107): 동작이 바뀌는 순간의 자세에서 새 동작으로 xf_len초에 걸쳐 넘어간다.
+## 옛 판은 열쇠 자세가 켜진 채 동작을 바꾸면 새 동작 첫 열쇠로 한 프레임에 튀었다(평타 1→2→3타, 스킬 → 평타).
+var xf_from: Dictionary = {}
+var xf_t := 0.0
+var xf_len := 0.0
 
 var _pelvis := -1
 var _spine := PackedInt32Array()
@@ -65,6 +70,18 @@ func setup(skel: Skeleton3D) -> bool:
 	return true
 
 
+## 동작을 바꾼다(from초부터). 이미 열쇠 자세가 걸려 있으면 지금 자세에서 blend초 동안 섞어 넘어간다.
+func set_motion(m: Dictionary, from: float, blend: float) -> void:
+	if not pose.is_empty() and weight > 0.5 and blend > 0.0:
+		xf_from = pose.duplicate()
+		xf_t = 0.0
+		xf_len = blend
+	else:
+		xf_from = {}
+	motion = m
+	time = from
+
+
 ## 지금 시간의 자세를 뽑는다(열쇠 사이 = 앞뒤 열쇠까지 보는 캣멀롬 곡선 + 구간마다 가속·감속).
 static func sample(m: Dictionary, t: float) -> Dictionary:
 	var keys: Array = m["keys"]
@@ -106,6 +123,24 @@ static func sample(m: Dictionary, t: float) -> Dictionary:
 	return out
 
 
+## 두 자세 섞기: 자리·각도는 곧게, 칼 방향은 둥글게, 몸째 돌기는 가까운 쪽으로(한 바퀴 거꾸로 돌지 않게).
+static func _mix(a: Dictionary, b: Dictionary, u: float) -> Dictionary:
+	var out := b.duplicate()
+	for f: String in FIELDS_VEC:
+		out[f] = (a[f] as Vector3).lerp(b[f], u)
+	var ba := (a["blade"] as Vector3).normalized()
+	var bb := (b["blade"] as Vector3).normalized()
+	var bl := ba.slerp(bb, u) if absf(ba.dot(bb)) < 0.999 else bb
+	out["blade"] = bl.normalized() if bl.length_squared() > 1e-6 else bb
+	for f: String in FIELDS_NUM:
+		out[f] = lerpf(float(a[f]), float(b[f]), u)
+	var s1 := float(b["spin"])
+	var s0 := s1 + wrapf(float(a["spin"]) - s1, -180.0, 180.0)
+	out["spin"] = lerpf(s0, s1, u)
+	out["spin_rate"] = 0.0
+	return out
+
+
 static func _ease(u: float, kind: String) -> float:
 	match kind:
 		"linear":
@@ -139,6 +174,13 @@ func _process_modification() -> void:
 		pose = {}
 		return
 	pose = sample(motion, time)
+	# 몸째 돌기는 '지금 각도' 하나로 접는다(되풀이 돌기 spin_rate까지) — 섞기·화면이 같은 값을 쓴다
+	pose["spin"] = float(pose["spin"]) + float(pose["spin_rate"]) * time
+	pose["spin_rate"] = 0.0
+	if not xf_from.is_empty() and xf_t < xf_len:
+		pose = _mix(xf_from, pose, smoothstep(0.0, 1.0, xf_t / maxf(xf_len, 1e-4)))
+	elif not xf_from.is_empty():
+		xf_from = {}
 	var w := clampf(weight, 0.0, 1.0)
 	var deg := PI / 180.0
 	# 1) 골반: 위치(쉬는 자리 + 열쇠)·회전 — 가져온 동작의 골반과 weight만큼 섞음

@@ -1,0 +1,171 @@
+extends SceneTree
+## 전투 손맛 촬영(g1.3.107~): 실제 게임에서 감염자를 세워 두고 동작 하나를 처음부터 끝까지 프레임마다 찍는다(동영상·낱장 비교용).
+## 열쇠 자세 그림 한 장으로는 '휙휙 파리채'·'붕쯔붕쯔' 같은 움직임 문제를 볼 수 없다 → 이어진 프레임으로 본다.
+##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path game --rendering-driver opengl3 --fixed-fps 30 \
+##     --resolution 1280x720 -s res://tests/combat_film.gd -- --out=/tmp/film --act=combo [--seconds=2.4] [--crop=640]
+## act: combo(평타 3타) · dash(Space) · whirl(Q) · skill_w · skill_e · skill_r · ult · boss(보스와 싸움, --seconds 길게)
+## 결과: <out>/<act>_0000.jpg … (crop = 주인공 둘레 정사각형 크기 px, 0 = 화면 전체)
+
+const MAIN_SCENE := "res://src/app/main.tscn"
+
+var _out := "/tmp/film"
+var _act := "combo"
+var _seconds := 2.4
+var _crop := 640
+var _boss := "brute"
+var _phase2 := false
+var _at := Vector2.INF   ## --at=x,y 촬영 자리(지도 좌표) — 없으면 둘레가 트인 곳을 찾음
+var _main: Node
+var _cmd := PlayerCmd.new()
+var _world: World
+var _n := 0
+
+
+func _initialize() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--out="):
+			_out = arg.substr(6)
+		elif arg.begins_with("--act="):
+			_act = arg.substr(6)
+		elif arg.begins_with("--seconds="):
+			_seconds = arg.substr(10).to_float()
+		elif arg.begins_with("--crop="):
+			_crop = arg.substr(7).to_int()
+		elif arg.begins_with("--boss="):
+			_boss = arg.substr(7)
+		elif arg.begins_with("--at="):
+			var xy := arg.substr(5).split(",")
+			_at = Vector2(float(xy[0]), float(xy[1]))
+		elif arg == "--phase2":
+			_phase2 = true
+	DirAccess.make_dir_recursive_absolute(_out)
+	_run.call_deferred()
+
+
+func _run() -> void:
+	_main = (load(MAIN_SCENE) as PackedScene).instantiate()
+	_main.set("auto_graphics", false)
+	root.add_child(_main)
+	while not bool(_main.get("playing")):
+		await process_frame
+	var router: InputRouter = _main.get("router")
+	router.override_cmd = _cmd
+	_world = _main.get("world")
+	var rig: Variant = _main.get("rig")
+	if rig != null and _act != "boss":
+		rig.set("zoom", 0.72)   # 가까이(휠 최대 확대) — 몸 동작이 잘 보이게
+	var stand := _at if _at != Vector2.INF else _open_spot(10.0)
+	for e in _world.enemies:
+		e.state = Enemy.State.DEAD
+		e.respawn = -1.0
+		e.dead_t = 99.0
+	print("촬영 자리 ", stand)
+	_world.player.place(stand)
+	_world.player.hp_max = 9999.0
+	_world.player.hp = 9999.0
+	_world.player.rune = 100.0
+	_world.auto_on = false
+	var ahead := Vector2(1, 1).normalized()
+	_world.player.facing = ahead.angle()
+	await _frames(40)
+	if _act == "boss":
+		await _boss_fight(ahead)
+		quit()
+		return
+	# 앞 2.2~4m에 감염자 셋(맞는 반응·튐까지 보이게)
+	var side := Vector2(ahead.y, -ahead.x)
+	for k in 3:
+		var p := _world.player.pos + ahead * (2.2 + 0.9 * float(k)) + side * (float(k) - 1.0) * 1.4
+		if _world.nav.walkable(p):
+			var e := _world.add_enemy("husk", p)
+			e.hp_max = 9000.0
+			e.hp = 9000.0
+			e.aggro = 0.0
+	await _frames(20)
+	_cmd.cursor = _world.player.pos + ahead * 3.0
+	match _act:
+		"combo":
+			_cmd.attack_pressed = true
+			_cmd.attack_held = true
+			_cmd.stand_held = true
+		"dash":
+			_cmd.cursor = _world.player.pos + Vector2(ahead.y, -ahead.x) * 5.0
+			_cmd.presses[&"dash"] = true
+		"whirl":
+			_cmd.presses[&"skill_q"] = true
+		_:
+			_cmd.presses[StringName(_act)] = true
+	await _shot()
+	await _frames(1)
+	_cmd.attack_pressed = false
+	_cmd.presses.clear()
+	var total := int(_seconds * float(Engine.physics_ticks_per_second if Engine.max_fps == 0 else Engine.max_fps))
+	total = int(_seconds * 30.0)
+	for i in total:
+		if _act == "combo" and _world.player.act == Player.Act.ATTACK and _world.player.combo_i == _world.player.combo_hits.size() - 1:
+			_cmd.attack_held = false
+		if _act == "whirl":
+			# 커서를 천천히 돌려 끌고 다니는 모습까지
+			var a := ahead.angle() + float(i) * 0.04
+			_cmd.cursor = _world.player.pos + Vector2.from_angle(a) * 3.0
+		await _shot()
+	quit()
+
+
+## 보스 한 마리(그 종류 + 보스 등급)와 싸움: 주인공은 서서 가끔 피하고 벤다 — 보스 패턴이 어떻게 이어지는지 본다.
+func _boss_fight(ahead: Vector2) -> void:
+	var p := _world.player.pos + ahead * 6.0
+	var e := _world.add_enemy(_boss, p)
+	e.apply_rank("boss", _world.data.section("spawn"), "시험 보스")
+	_world.give_moves(e)
+	if _phase2:
+		e.hp = e.hp_max * 0.49
+	e.wake()
+	await _frames(2)
+	var total := int(_seconds * 30.0)
+	for i in total:
+		_cmd.cursor = e.pos
+		_cmd.target_id = e.id
+		_cmd.attack_held = (i / 45) % 3 != 2
+		_cmd.attack_pressed = i % 20 == 0
+		if i % 75 == 60:
+			var away := (_world.player.pos - e.pos).normalized()
+			_cmd.cursor = _world.player.pos + away.rotated(1.2) * 4.0
+			_cmd.presses[&"dash"] = true
+		await _shot()
+		_cmd.presses.clear()
+	_cmd.attack_held = false
+
+
+## 둘레 clear m 안이 다 걸을 수 있는 곳(못 찾으면 시작 자리)
+func _open_spot(clear: float) -> Vector2:
+	var c := _world.player.pos
+	for r in range(34, 140, 4):
+		for i in 16:
+			var p := c + Vector2.from_angle(TAU * i / 16.0) * float(r)
+			var ok := true
+			for k in 10:
+				if not _world.nav.walkable(p + Vector2.from_angle(TAU * k / 10.0) * clear):
+					ok = false
+					break
+			if ok:
+				return p
+	return c
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await process_frame
+
+
+func _shot() -> void:
+	await RenderingServer.frame_post_draw
+	var img := root.get_texture().get_image()
+	if _crop > 0:
+		var sp := Vector2(img.get_width(), img.get_height()) * 0.5 + Vector2(0, -20)   # 카메라가 주인공을 화면 가운데에 둔다
+		var w := mini(_crop, mini(img.get_width(), img.get_height()))
+		var x := clampi(int(sp.x) - w / 2, 0, img.get_width() - w)
+		var y := clampi(int(sp.y) - w / 2, 0, img.get_height() - w)
+		img = img.get_region(Rect2i(x, y, w, w))
+	img.save_jpg(_out.path_join("%s_%04d.jpg" % [_act, _n]), 0.85)
+	_n += 1

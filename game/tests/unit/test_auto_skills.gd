@@ -49,7 +49,7 @@ func test_afterimage_after_third_hit() -> void:
 	c.cursor = d.pos
 	c.attack_held = true
 	c.target_id = d.id
-	var evs := _run(w, c, 1.05)
+	var evs := _run(w, c, 1.45)   # g1.3.107 대검 무게: 3타 판정 = 0.40 + 0.38 + 0.30초, 잔영 +0.15초
 	var swings := 0
 	var third := false
 	for e in evs:
