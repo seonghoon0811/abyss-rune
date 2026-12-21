@@ -11,22 +11,21 @@ random.seed(20261221)
 # ---------- 공통 문구 ----------
 BASE = ("dark semi-realistic painterly concept art for an original dark fantasy action RPG, "
         "ashen grey desaturated world where strong color comes only from light sources, "
-        "no sun, sky is a dim overcast ashen twilight, moody volumetric haze, highly detailed")
+        "sky is a flat dim overcast of grey ash clouds with soft diffuse twilight, cold grey palette, moody volumetric haze, single cohesive scene filling the whole frame, highly detailed")
 # 지금 사람들의 시대 양식 = '잿빛 황혼 시대'(대일몰 후 800년). 중세 유럽이 아님.
 NOW = ("(curved pale whitish ancient alloy plates and black stone slabs salvaged and reused in every human structure:1.2), original post-sunfall culture 800 years after the sun fell: people build with salvaged slabs of seamless black "
        "ancient stone and curved plates of pale whitish ancient alloy reused as roofs and walls, ash-fired clay brick, "
        "bone-white lime plaster, dark weathered timber, hide and woven ash-dyed cloth; round and ring-shaped plans gathered "
        "around tall rune-lantern spires that cast warm amber circles of light; eclipse-ring and lost-sun disc motifs; "
        "layered hooded mantles, wrapped cloth, lamp harnesses, dust veils")
-ANCIENT = ("remains of the greatest ancient kingdom, an advanced rune-engineering civilization far beyond medieval, "
+ANCIENT = ("remains of the greatest ancient kingdom, an advanced rune-engineering civilization far beyond any later age, "
            "monumental precise geometric architecture of seamless black stone and unknown pale alloy, glowing rune circuitry "
-           "grooves, pulsing rune energy conduits like veins, rune engines the size of cathedrals, rotating rune-ring gates, "
+           "grooves, pulsing rune energy conduits like veins, rune engines the size of mountain halls, rotating rune-ring gates, "
            "five to twenty times the scale of human buildings")
-TWIST = ("twisted runes: murky magenta-violet crystal growths, warped geometry, ash cracks, things fused with stone and shadow, "
-         "no gore, no blood")
+TWIST = ("twisted runes: murky magenta-violet crystal growths, warped geometry, ash cracks, things fused with stone and shadow, made of crystal, ash and stone")
 NEG = ("medieval european castle, gothic cathedral, knight in plate armor, heraldry, tabard, tudor timber-frame house, viking, "
        "roman temple, greek columns, samurai, pagoda, sun, blue sky, sunset, sunrise, rainbow, spaceship, sci-fi city, neon, robot, "
-       "modern clothes, cars, guns, anime, cartoon, chibi, cute, low poly, text, letters, watermark, signature, scribbles, handwriting, logo, frame, border, letterbox, grey bars, "
+       "modern clothes, cars, guns, anime, cartoon, chibi, cute, low poly, arch, arcade, cloister, romanesque, pointed arch, castle tower, chinese temple, pagoda roof, text, letters, watermark, signature, scribbles, handwriting, logo, frame, border, letterbox, grey bars, "
        "blood, gore, guts, bright saturated colors everywhere, red monster eyes")
 
 RUNE_FAM = {  # 룬 계열 = 빛 색
@@ -47,15 +46,15 @@ ENV_SHOTS = [
     ("지도", "straight top-down level layout painting like a hand-drawn game map, paths, landmarks and entrances readable", "SQUARE_1_1"),
 ]
 CHAR_SHOTS = [
-    ("전신 정면", "full body front view standing, plain dark stone background, character concept sheet", "PORTRAIT_2_3"),
+    ("전신 정면", "full body front view standing, plain dark stone background, dark background", "PORTRAIT_2_3"),
     ("전신 3/4 뒤", "full body three-quarter back view, showing gear and silhouette, dark background", "PORTRAIT_2_3"),
-    ("세 방향 시트", "character turnaround sheet front side back, consistent design, dark neutral background", "LANDSCAPE_16_9"),
+    ("반신 근접", "waist-up close portrait, face and gear details, rim light, dark background", "PORTRAIT_3_4"),
     ("장면 속", "in-scene, seen from isometric 45-degree game camera, lit by its own light source", "LANDSCAPE_16_9"),
 ]
 CREA_SHOTS = [
     ("전신", "full body creature concept, three-quarter view, dark background, clear silhouette", "LANDSCAPE_4_3"),
     ("쿼터뷰 전투", "seen from isometric 45-degree game camera, small hero for scale, readable silhouette", "LANDSCAPE_16_9"),
-    ("세부", "detail sheet of head, rune core weak point and texture", "LANDSCAPE_4_3"),
+    ("세부", "close-up of the head and the glowing rune core weak point, texture detail", "LANDSCAPE_4_3"),
 ]
 OBJ_SHOTS = [
     ("단독", "single object isolated, seen from 45-degree above, lying on dark stone floor, soft rim light", "SQUARE_1_1"),
@@ -88,20 +87,20 @@ def add(cat, sub, ko, desc, shots, style, lights=None, extra=""):
 # 0. 시대 양식 정의 시트 (중세 아님을 못 박는 기준 그림)
 # =========================================================
 era = [
- ("지금 사람 건축 양식 시트", "architecture style sheet of the post-sunfall era: houses, lamp spires, walls, gates, roofs made of reused ancient alloy plates"),
- ("지금 사람 옷차림 시트", "costume style sheet of post-sunfall commoners, wanderers, lamp keepers, miners: layered hooded mantles, wrapped cloth, lamp harnesses, dust veils, scavenged alloy plates"),
- ("지금 사람 물건 양식 시트", "everyday object style sheet: lamps, cookware, tools, carts, all mixing rough handmade wood and hide with salvaged ancient alloy pieces"),
- ("문양 시트", "ornament and symbol sheet: eclipse ring, lost sun disc, lantern flame, rune vessel, carved on stone and alloy"),
- ("고대 왕국 양식 시트", "ancient rune-engineering civilization style sheet: seamless black stone, pale alloy, rune circuitry, conduits, rune engines, ring gates"),
+ ("지금 사람 건축 양식 시트", "a post-sunfall settlement street showing its architecture: houses, lamp spires, walls, gates, roofs made of reused ancient alloy plates"),
+ ("지금 사람 옷차림 시트", "a group of post-sunfall commoners, wanderers, lamp keepers, miners: layered hooded mantles, wrapped cloth, lamp harnesses, dust veils, scavenged alloy plates"),
+ ("지금 사람 물건 양식 시트", "a cluttered workbench of everyday objects: lamps, cookware, tools, carts, all mixing rough handmade wood and hide with salvaged ancient alloy pieces"),
+ ("문양 시트", "a carved wall showing ornaments and symbols: eclipse ring, lost sun disc, lantern flame, rune vessel, carved on stone and alloy"),
+ ("고대 왕국 양식 시트", "a hall of the ancient rune-engineering civilization: seamless black stone, pale alloy, rune circuitry, conduits, rune engines, ring gates"),
  ("세 시대 단면", "cross-section of the ground showing three eras: post-sunfall timber and brick on top, collapsed kingdoms of later centuries in the middle, immense intact ancient rune-engineering city deep below"),
- ("빛 넷 시트", "lighting key sheet of four light sources in this world: ashen sky remnant light, warm human fire and rune lanterns, natural rune bioluminescence, pale gold ancient conduit light"),
- ("룬 세 상태 시트", "rune states sheet: living light rune glowing, extinguished grey carved rune, twisted rune with murky violet crystal growth"),
- ("룬 계열 시트", "rune family color sheet: ember amber, frost cyan, shadow violet, storm blue-white, verdant teal, arcane pale gold, each as a carved glowing glyph on dark stone"),
- ("작은 왕국 셋 깃발·표식", "emblems and banners of three small post-sunfall kingdoms: grey frost bastion realm, nomadic windpath caravan people, lamp academy scholar city; no european heraldry, abstract rune and lantern shapes"),
+ ("빛 넷 시트", "one wide landscape showing four light sources together: ashen sky remnant light, warm human fire and rune lanterns, natural rune bioluminescence, pale gold ancient conduit light"),
+ ("룬 세 상태 시트", "three runes side by side on a stone slab: living light rune glowing, extinguished grey carved rune, twisted rune with murky violet crystal growth"),
+ ("룬 계열 시트", "six carved glyphs in a row on a dark stone wall: ember amber, frost cyan, shadow violet, storm blue-white, verdant teal, arcane pale gold, each as a carved glowing glyph on dark stone"),
+ ("작은 왕국 셋 깃발·표식", "emblems and banners of three small post-sunfall kingdoms: grey frost bastion realm, nomadic windpath caravan people, lamp academy scholar city; abstract rune and lantern shapes"),
 ]
 for ko, d in era:
-    add("00 시대 양식", "기준 시트", ko, d, [("시트", "presentation board layout, many small studies on one dark page", "LANDSCAPE_16_9"),
-                                          ("시트 B", "alternate design board, different variations", "LANDSCAPE_16_9")],
+    add("00 시대 양식", "기준 시트", ko, d, [("시트", "one establishing scene that shows this style clearly", "LANDSCAPE_16_9"),
+                                          ("시트 B", "a second scene from another angle, isometric 45-degree game view", "LANDSCAPE_16_9")],
         NOW + "; " + ANCIENT if "고대" in ko or "세 시대" in ko else NOW, lights=["황혼", "등불"])
 
 # =========================================================
@@ -154,7 +153,7 @@ surface = {
   ("바람 깎인 바위 기둥 숲", "forest of wind-carved rock pillars with ancient conduit fragments exposed"),
  ],
  "R4 무너진 나라의 터": [
-  ("솔렌 성전 외관", "colossal sun-faith temple of a fallen kingdom built on top of an ancient rune foundation: stepped ring terraces, a central tower crowned by an empty eclipse ring, not gothic"),
+  ("솔렌 성전 외관", "colossal sun-faith temple of a fallen kingdom built on top of an ancient rune foundation: stepped ring terraces, a central tower crowned by an empty eclipse ring"),
   ("성전 본당 내부", "interior of the sun-faith temple: radial nave around a central empty sun-disc altar, alloy ribs, broken lens windows"),
   ("성전 종탑 꼭대기", "top of the temple bell tower with a giant resonant alloy bell, view over ruined city"),
   ("성전 하층 납골 회랑", "grid of vaulted ossuary corridors beneath the temple with niches"),
@@ -324,7 +323,7 @@ under = {
  ],
  "대공동": [
   ("묻힌 외곽 도시", "vast cavern with a buried outer city of the ancient kingdom"),
-  ("고대 룬 기관 홀", "cathedral-sized ancient rune engine hall, partly awake"),
+  ("고대 룬 기관 홀", "colossal ancient rune engine hall with machinery taller than towers, partly awake"),
   ("거상 공장", "ancient colossus factory with conveyor lines and a giant pit"),
   ("잠긴 수로", "flooded ancient aqueduct grid with sluice gates"),
   ("얼음 갇힌 저수조", "frozen reservoir with ice pillars"),
@@ -375,7 +374,7 @@ for g, lst in great.items():
 bodies = {
  "밤짐승": ["grey long-legged night hound", "large-eyed night stalker cat", "ash-furred wolf", "night crow flock", "pale long-necked grazer", "burrowing ash mole", "night boar", "giant moth", "silent owl beast", "scavenger hyena"],
  "룬 짐승": ["rune wolf with crystal spine", "crystal crow", "rune scorpion", "venom wasp", "sand leaper insect", "frost wolf", "horned reindeer", "abyss bat", "lava lizard", "rune boar", "cave spider", "glowing deer", "rune bear", "stone-backed tortoise", "eel of underground rivers"],
- "룬 감염자": ["hungry pilgrim", "miner husk", "infected soldier of a fallen kingdom", "rune priest", "shrouded tomb dead", "frost-furred dead", "gold-adorned sand dead", "tower school robed husk", "infected villager", "infected child-sized ghoul (no gore)"],
+ "룬 감염자": ["hungry pilgrim", "miner husk", "infected soldier of a fallen kingdom", "rune priest", "shrouded tomb dead", "frost-furred dead", "gold-adorned sand dead", "tower school robed husk", "infected villager", "infected child-sized ghoul"],
  "룬 잔해": ["resonator (explodes)", "ember golem", "rune devourer with vortex mouth", "shadow vine", "floating crystal cluster", "ash wraith", "stone shard swarm", "lantern mimic"],
  "식물·균류": ["walking glowing tree", "spore fungus colony creature", "strangling glow vine", "crystal flower trap", "moss crawler", "root serpent"],
  "고대 기계": ["ancient guardian sentry machine", "conduit crawler", "ring drone", "alloy colossus fragment walker", "vault warden", "engine spider", "repair automaton gone wrong"],
@@ -387,7 +386,7 @@ stages = [("감염", "stage one: one glowing rune embedded, skin around it crack
 for g, lst in bodies.items():
     for b in lst:
         if g == "밤짐승":
-            add("08 크리처", g, f"{g} · {b}", f"{b}, a creature adapted to darkness, almost real animal, faint scars, no rune", CREA_SHOTS, "", lights=["황혼"])
+            add("08 크리처", g, f"{g} · {b}", f"{b}, a creature adapted to darkness, almost real animal, faint old scars only", CREA_SHOTS, "", lights=["황혼"])
             continue
         fams = random.sample(list(RUNE_FAM), 3)
         for sk, sd in stages:
@@ -424,7 +423,7 @@ for ko, d in bosses:
     add("08 크리처", "네임드·보스", ko, d + ", boss scale with small hero for scale",
         [("보스 전경", "wide boss arena shot from isometric 45-degree camera, tiny hero, body merged with terrain", "LANDSCAPE_16_9"),
          ("보스 초상", "dramatic boss key art", "PORTRAIT_2_3"),
-         ("보스 세부", "design detail sheet, weak points and attack telegraphs", "LANDSCAPE_16_9")],
+         ("보스 세부", "close view of the boss glowing weak point mid-attack, ground telegraph glow", "LANDSCAPE_16_9")],
         TWIST + "; " + ANCIENT, lights=["도관", "불", "발광"])
 
 # =========================================================
@@ -455,12 +454,12 @@ for c, cd in classes.items():
     for sex in ["남", "여"]:
         sx = "man" if sex == "남" else "woman"
         for tk, td in tiers:
-            add("10 직업", c, f"{c} · {sex} · {tk}", f"{cd}, a {sx} in their 20s or 30s, {td}, no class color coding",
+            add("10 직업", c, f"{c} · {sex} · {tk}", f"{cd}, a {sx} in their 20s or 30s, {td}, earthy undyed colors",
                 CHAR_SHOTS, NOW, lights=["등불", "황혼"])
         for pose in ["idle breathing", "basic attack swing", "skill casting with rune light", "dash", "sitting at campfire", "hit reaction"]:
             add("10 직업", c, f"{c} · {sex} · 동작 {pose}", f"{cd}, a {sx}, action pose: {pose}, motion study",
-                [("동작", "dynamic pose sheet, dark background", "LANDSCAPE_4_3")], NOW)
-    add("10 직업", c, f"{c} · 무기 시트", f"weapon sheet for {cd}: several variants from wanderer to ancient tier, rune vessel visible",
+                [("동작", "single dynamic full body pose, dark background", "LANDSCAPE_4_3")], NOW)
+    add("10 직업", c, f"{c} · 무기 시트", f"a weapon for {cd}: several variants from wanderer to ancient tier, rune vessel visible",
         OBJ_SHOTS, NOW + "; " + ANCIENT)
 
 # =========================================================
@@ -510,7 +509,7 @@ props = ["rune lantern", "street lamp", "brazier", "campfire", "cooking pot", "c
          "pickaxe pile", "mine cart", "lift basket and pulley", "lever", "sluice gate wheel", "bell", "altar", "offering bowl", "grave marker",
          "coffin", "ossuary niche", "candle cluster", "book stack and scrolls", "rune rubbing", "map table", "anvil", "grindstone", "loom",
          "weapon rack", "training dummy", "cage", "chain post", "banner", "tent", "bedroll", "fungus basket", "water jar", "bone pile",
-         "stone stele with extinguished rune", "rune seal door", "glowing rune shrine", "corpse with pack (no gore)", "light crystal",
+         "stone stele with extinguished rune", "rune seal door", "glowing rune shrine", "corpse with pack", "light crystal",
          "rune ore vein", "echo apparition", "vantage point marker"]
 chests = ["coffin chest of the tomb", "mine cart loot", "tool chest of the ancient workshop", "offering box of the temple", "hunter's pack",
           "raider loot crate", "pack frozen in ice", "pack consumed by crystal"]
@@ -519,7 +518,7 @@ for p in props:
         add("13 물건", era_k, f"{era_k} · {p}", p, OBJ_SHOTS, st, lights=["등불"] if era_k == "지금" else ["도관"])
 for c in chests:
     add("13 물건", "보물 그릇", c, c + ", treasure container", OBJ_SHOTS, NOW, lights=["등불", "발광"])
-weapons = ["greatsword", "bow", "heavy crossbow", "staff with lantern cage", "spellbook", "orb", "axe", "spear", "dagger", "shield (not european heater)", "gauntlet", "hammer"]
+weapons = ["greatsword", "bow", "heavy crossbow", "staff with lantern cage", "spellbook", "orb", "axe", "spear", "dagger", "shield (round alloy disc)", "gauntlet", "hammer"]
 for w in weapons:
     for tk in ["wanderer crude", "salvaged alloy", "ancient rune-engineered", "kingdom set: frost bastion", "kingdom set: lamp academy", "kingdom set: windpath"]:
         add("13 물건", "무기", f"무기 · {w} · {tk}", f"{w}, {tk} version, with a rune vessel socket", [OBJ_SHOTS[0]], NOW + "; " + ANCIENT)
@@ -533,7 +532,7 @@ for f, fd in RUNE_FAM.items():
 mats = ["packed mud road", "ash drift ground", "cracked flagstones of reused black stone", "alloy plate floor", "ancient circuit floor",
         "grass and moss ground", "glowing moss ground", "crystal dust ground", "gravel and rubble", "wet cave rock", "ice floor",
         "ash brick wall", "lime plaster wall", "timber plank wall", "stacked salvaged stone wall", "seamless ancient black stone wall",
-        "conduit wall", "root wall", "ore vein wall", "twisted rune crystal wall", "sand floor of sand palace", "ossuary bone wall (no gore)",
+        "conduit wall", "root wall", "ore vein wall", "twisted rune crystal wall", "sand floor of sand palace", "ossuary bone wall",
         "fungus floor", "hide and cloth tent wall", "chain mesh", "lava crust floor", "violet fire scorched ground", "ice wall with frozen shapes"]
 for m in mats:
     for v in ["clean", "worn", "damaged"]:
@@ -557,18 +556,18 @@ fx = ["greatsword three-hit combo slam", "whirlwind spin for two seconds", "leap
       "boss phase change", "rune resonance", "death and return to torch", "level up glow", "skill shower many skills at once"]
 for f in fx:
     for fam in RUNE_FAM:
-        add("16 전투·이펙트", "스킬·연출", f"{f} · {fam}", f"gameplay moment: {f}, {RUNE_FAM[fam]}",
+        add("16 전투·이펙트", "스킬·연출", f"{f} · {fam}", f"action RPG gameplay screenshot, a hero performs {f}, bright glowing skill effect is the focus, {RUNE_FAM[fam]}",
             [("쿼터뷰", "isometric 45-degree game screenshot style, readable", "LANDSCAPE_16_9")], NOW)
 
 # =========================================================
 # 17. 기존 5차 시안 보완 (약했던 것)
 # =========================================================
-redo = [("고대 기관 홀", "ancient rune engine hall, not gothic, no moss, precise machinery"), ("도관 도시", "ancient conduit city"),
+redo = [("고대 기관 홀", "ancient rune engine hall, precise machinery"), ("도관 도시", "ancient conduit city"),
         ("쓰러진 거상", "fallen alloy colossus"), ("활", "recurve bow clearly shaped, laid flat"), ("중쇠뇌", "heavy crossbow, laid flat"),
         ("지팡이 새장", "staff with lantern cage head"), ("대장장이 두 팔", "blacksmith with two arms hammering"),
-        ("대검 두 손", "warrior holding a greatsword with both hands, single blade"), ("학원 도시 하늘", "lamp academy city with grey sky not purple"),
+        ("대검 두 손", "warrior holding a greatsword with both hands, single blade"), ("학원 도시 하늘", "lamp academy city under a flat grey ash sky"),
         ("구덩이 가장자리 야영지", "camp at the edge of a pit"), ("스킬 샤워", "dozens of skills at once in quarter view"),
-        ("뒤틀린 룬 몬스터 색", "monster with mixed rune states, not all purple, dark background")]
+        ("뒤틀린 룬 몬스터 색", "monster with mixed rune states, mixed amber teal and violet, dark background")]
 for ko, d in redo:
     add("17 기존 시안 보완", "5차 약점", ko, d, [("A", "", "LANDSCAPE_16_9"), ("B", "alternate composition", "LANDSCAPE_16_9"), ("C", "isometric 45-degree game view", "LANDSCAPE_16_9")],
         NOW + "; " + ANCIENT, lights=["도관", "등불"])
