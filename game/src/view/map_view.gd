@@ -61,6 +61,11 @@ var _say_name: Label3D
 var _pools: Array[Vector4] = []   ## 빛 웅덩이(x, z, 반지름, 세기) — 지도를 다 지은 뒤 한 번에 그린다(_build_pools)
 const POOL_SHADER: Shader = preload("res://src/view/shaders/light_pool.gdshader")
 const POOL_FP := 0.35   ## 고급 그리기에서 그린 빛 웅덩이 세기 배율(g1.3.81)
+## 돌을 쌓은 폐허 담 모델(ruins_kit.make_wall, g1.3.107) → 담 몸 (길이, 두께) m. 높이는 모델 aabb로 잰다.
+const RUIN_WALLS := {
+	"ruin_wall_low": Vector2(5.0, 0.75), "ruin_wall_mid": Vector2(5.0, 0.75), "ruin_wall_half": Vector2(6.0, 0.75),
+	"ruin_wall_tall": Vector2(6.0, 1.0), "ruin_wall_window": Vector2(5.0, 0.75),
+}
 const NO_SHADOW := ["rubble_a", "rubble_b", "curb_stones", "ruin_beam", "ruin_wall_low", "flagstones", "grass_tuft",
 	"grass_short", "log_bench", "grave_mound", "crypt_candles", "dirt_heap", "grave_slab"]
 
@@ -784,14 +789,25 @@ func _outer_piece(p: Vector2, d: float, style: String) -> void:
 ## 무너진 벽 조각 하나: 가운데 p, yaw(벽 길이 방향 = 모델 x축), 길이·높이·두께(m)에 맞춰 늘린다.
 ## 높이로 조각 종류를 고른다(높은 벽·창 벽 / 반쯤 남은 벽 / 낮은 담). 세계 좌표 질감이라 늘려도 돌 크기는 같다.
 func _ruin_piece(p: Vector2, yaw: float, length: float, h: float, thick: float, rampart := false) -> void:
+	# g1.3.107 돌을 쌓은 담: 남은 높이에 가장 가까운 높이 단계를 골라 늘림을 0.7~1.3배로(예전엔 3단계라 낮은 담이 1.8배까지
+	# 늘어 돌 사진이 길쭉해졌다). 길이·두께는 모델 담 몸 크기로 잰다 — 둘레에 흩은 무너진 돌이 aabb에 들어가 담이 얇아지지 않게.
 	var model := "ruin_wall_low"
-	if h >= 3.2:
-		model = "ruin_wall_window" if (not rampart and length >= 4.0 and _vr.randf() < 0.35) else "ruin_wall_tall"
-	elif h >= 1.8:
-		model = "ruin_wall_half"
+	var best := INF
+	for m: String in RUIN_WALLS:
+		if m == "ruin_wall_window":
+			continue
+		var d := absf(log(h / kit.aabb(m).size.y))
+		if d < best:
+			best = d
+			model = m
+	# 창 담: 무작위 수는 예전과 같은 때만 뽑는다(_vr 순서가 바뀌면 지도 꾸밈 자리가 다 바뀜) + 10m 안에 창 담 둘이 나란히 서지 않게
+	var roll := _vr.randf() if (h >= 3.2 and not rampart and length >= 4.0) else 1.0
+	if model == "ruin_wall_tall" and roll < 0.35 and _claim("window", p, 10.0):
+		model = "ruin_wall_window"
+	var dims: Vector2 = RUIN_WALLS[model]
 	var bb := kit.aabb(model)
 	# 모델 높이는 윗단이 들쭉날쭉한 최고점 → 남은 높이 h가 최고점이 되게
-	var sc := Vector3(length / bb.size.x * 1.04, h / bb.size.y, thick / bb.size.z)
+	var sc := Vector3(length / dims.x * 1.04, h / bb.size.y, thick / dims.y)
 	if _vr.randf() < 0.5:
 		yaw += PI   # 반 바퀴 돌려 같은 조각이 반복돼 보이지 않게(거울 뒤집기는 묶음 그리기에서 면 방향이 뒤집혀 안 씀)
 	var basis := Basis(Vector3.UP, yaw) * Basis.from_scale(sc)
@@ -2607,7 +2623,10 @@ func _build_landmarks() -> void:
 			"tower":
 				# 무너진 감시탑(속이 빈 원통 벽, 북동쪽이 크게 터짐 — ruins_kit.make_tower)
 				var r := float(lm.get("r", 3.0))
-				var tw := _model_node("ruin_tower", Vector2.ZERO, r * 2.05, -1.0, deg_to_rad(float(lm.get("yaw", 0.0))), 0.0)
+				# g1.3.107 돌을 쌓은 탑: 둘레에 흩은 돌이 aabb를 넓히므로 탑 몸 지름(바깥 6.6 + 굽 = 7.0m) 기준으로 늘린다
+				var tbb := kit.aabb("ruin_tower")
+				var tw := _model_node("ruin_tower", Vector2.ZERO, r * 2.05 * maxf(tbb.size.x, tbb.size.z) / 7.0, -1.0,
+					deg_to_rad(float(lm.get("yaw", 0.0))), 0.0)
 				root.add_child(tw)
 				for k in 3:
 					var a := TAU * float(k) / 3.0 + 0.9

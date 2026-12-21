@@ -4,8 +4,8 @@
 
 지도 기준서·그래픽 개편 계획 3-1(디아블로4 방식): 폐허는 '무너지는 중'의 단계로 보여 준다
 (지붕 없는 벽 → 반쯤 남은 벽 → 주춧돌만). 모양은 전부 여기서 직접 짓는다(닫힌 덩어리 + 높이 지도 교집합으로 부수기).
-- ruin_wall_tall / ruin_wall_half / ruin_wall_low: 부서진 벽 3단계(성벽 두께 · 집 벽 두께)
-- ruin_wall_window: 창 구멍이 난 집 벽, ruin_corner: ㄱ자로 남은 집 모서리
+- ruin_wall_tall / ruin_wall_half / ruin_wall_mid / ruin_wall_low: 부서진 돌담 4단계(돌을 한 줄씩 쌓음, g1.3.107)
+- ruin_wall_window: 아치 창이 난 집 벽, ruin_corner: ㄱ자로 남은 집 모서리(옛 방식, 지금 안 씀)
 - ruin_tower: 무너진 감시탑(속이 빈 원통 벽, 한쪽이 크게 터짐, 문 구멍·화살 구멍)
 - rubble_a / rubble_b: 흙더미 + 무너진 돌덩이(둥근 무더기 · 벽 따라 긴 무더기)
 - ruin_beam: 불탄 각목(지붕이 무너져 떨어진 들보)
@@ -100,6 +100,11 @@ def _ground_center(o) -> None:
     mn = Vector((min(v.x for v in vs), min(v.y for v in vs), min(v.z for v in vs)))
     mx = Vector((max(v.x for v in vs), max(v.y for v in vs), max(v.z for v in vs)))
     o.data.transform(Matrix.Translation((-(mn.x + mx.x) / 2, -(mn.y + mx.y) / 2, -mn.z)))
+
+
+def _ground_only(o) -> None:
+    """밑면만 z = 0으로(가로 원점은 지은 그대로 — 둘레에 흩은 돌이 가운데를 끌어가지 않게, g1.3.107)."""
+    o.data.transform(Matrix.Translation((0, 0, -min(v.co.z for v in o.data.vertices))))
 
 
 def _size(o) -> Vector:
@@ -229,24 +234,153 @@ def _box_cutter(name: str, center, size, rot: Matrix | None = None):
     return o
 
 
+def _wedge(bm, rng: random.Random, at: Vector, size: Vector, rot: Matrix, axis: int = 1,
+           k_lo: float = 1.0, k_hi: float = 1.0, bevel: float = 0.16, jit: float = 0.05) -> None:
+    """모서리를 깎은 돌 하나(g1.3.107). axis 쪽(1 = y, 2 = z)으로 가며 x 폭이 k_lo → k_hi 배로 변하는 쐐기 —
+    둥근 탑 벽돌(바깥 면이 넓음)·아치 홍예석(위가 넓음)이 이음매 없이 맞물린다. k = 1이면 그냥 깎은 돌."""
+    b = bmesh.new()
+    bmesh.ops.create_cube(b, size=1.0)
+    for v in b.verts:
+        k = k_hi if v.co[axis] > 0 else k_lo
+        v.co.x *= size.x * k
+        v.co.y *= size.y
+        v.co.z *= size.z
+    bmesh.ops.bevel(b, geom=b.edges[:], offset=min(size) * bevel, segments=1, affect="EDGES")
+    for v in b.verts:
+        v.co += Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1, 1))) * min(size) * jit
+    bmesh.ops.transform(b, matrix=Matrix.Translation(at) @ rot, verts=b.verts[:])
+    me = bpy.data.meshes.new("tmp_wedge")
+    b.to_mesh(me)
+    b.free()
+    bm.from_mesh(me)
+    bpy.data.meshes.remove(me)
+
+
+def _stone_rows(bm, rng: random.Random, x0: float, x1: float, thick: float, z0: float, top, course: float,
+                hole=None, ln=(0.45, 0.95), loose: float = 0.25, rows: int = 99) -> float:
+    """돌을 한 줄씩 쌓은 담(x0 → x1, 두께 thick, 가운데 y = 0) — g1.3.107.
+    top(x) = 그 자리 남은 높이(무너진 윗단). 돌 가운데가 top 밑이면 놓고, 윗단 돌은 조금 기울거나 밀려 얹힘(loose).
+    hole(zc) = 그 높이에서 비울 x 구간(창·아치) 또는 None. 줄마다 엇갈려 쌓고 이음매는 2~3cm(가림 그늘이 줄눈이 됨)."""
+    z = z0
+    row = 0
+    while True:
+        h = course * rng.uniform(0.75, 1.25)
+        zc = z + h / 2
+        cut = hole(zc) if hole else None
+        t = x0 - (rng.uniform(0.1, 0.45) if row % 2 else rng.uniform(0.0, 0.12))
+        placed = 0
+        while t < x1:
+            l = rng.uniform(*ln) if rng.random() > 0.2 else rng.uniform(0.28, 0.42)   # 다섯에 하나는 짧은 마구리 돌
+            a, b = max(t, x0), min(t + l, x1)
+            t += l
+            if cut:
+                if b <= cut[0] or a >= cut[1]:
+                    pass
+                elif a < cut[0]:
+                    b = cut[0]
+                elif b > cut[1]:
+                    a = cut[1]
+                else:
+                    continue
+            if b - a < 0.16:
+                continue
+            xc = (a + b) / 2
+            lim = min(top(a + 0.05), top(b - 0.05), top(xc))
+            if zc + h * 0.2 > lim:
+                continue
+            placed += 1
+            rot = Matrix.Rotation(rng.uniform(-0.025, 0.025), 4, "Z")
+            off_y = rng.uniform(-0.02, 0.02)
+            hh = h - 0.025
+            if zc + h * 0.5 + course > lim and rng.random() < loose:   # 맨 윗단: 밀려나거나 기운 돌
+                rot = rot @ Matrix.Rotation(rng.uniform(-0.12, 0.12), 4, "Y") @ Matrix.Rotation(rng.uniform(-0.08, 0.08), 4, "X")
+                off_y += rng.uniform(-0.08, 0.08)
+            elif rng.random() < 0.06:   # 빠지다 만 돌(한쪽 면이 쑥 들어감)
+                off_y += rng.choice((-1, 1)) * rng.uniform(0.04, 0.08)
+            _wedge(bm, rng, Vector((xc, off_y, zc)), Vector((b - a - 0.028, thick * rng.uniform(0.9, 1.0), hh)), rot,
+                   bevel=rng.uniform(0.12, 0.22), jit=0.085)
+        z += h
+        row += 1
+        if row >= rows or (placed == 0 and z > z0 + course * 2) or z > 12.0:
+            break
+    return z
+
+
+def _fallen(bm, rng: random.Random, n: int, x0: float, x1: float, y_side: float, spread: float, size: float = 1.0) -> None:
+    """담 밑에 무너져 내린 돌(눕거나 기운 깎은 돌 + 깨진 덩어리)."""
+    for _ in range(n):
+        x = rng.uniform(x0, x1)
+        y = y_side * rng.uniform(0.15, 1.0) * spread
+        sz = Vector((rng.uniform(0.32, 0.7), rng.uniform(0.26, 0.5), rng.uniform(0.2, 0.34))) * size
+        rot = (Matrix.Rotation(rng.uniform(0, math.tau), 4, "Z") @ Matrix.Rotation(rng.uniform(-0.35, 0.35), 4, "X")
+               @ Matrix.Rotation(rng.uniform(-0.35, 0.35), 4, "Y"))
+        if rng.random() < 0.7:
+            _wedge(bm, rng, Vector((x, y, sz.z * 0.32)), sz, rot)
+        else:
+            _rock(bm, rng, Vector((x, y, sz.z * 0.3)), sz * 1.1, rot)
+
+
 def make_wall(out_name: str, length: float, thick: float, h_lo: float, h_hi: float, seed: int,
-              window: bool = False):
-    """부서진 벽: 닫힌 돌벽 덩어리 + 밑단 기초 돌을 높이 지도 덩어리와 교집합 → 윗단·양 끝이 무너진 모양.
-    window면 창 구멍 하나(창턱 1.1m, 높이 1.1m)를 뚫는다."""
+              window: bool = False, course: float = 0.36):
+    """부서진 돌담(g1.3.107 다시): 돌을 한 줄씩 쌓아 올린 담 — 윗단은 돌 단위로 계단처럼 무너지고, 맨 밑은 넓은 굽,
+    담 밑엔 무너져 내린 돌. window면 아치 창(창턱 + 홍예석 고리).
+    예전(상자 ∩ 높이 지도 + 쌓은 돌벽 사진 질감)은 45° 카메라에서 윗면 자갈 사진이 마름모 격자로, 옆면은 납작한
+    돌 사진이 나무판처럼 읽혔다(성훈 님 12-21 스샷 12·13 「돌 질감 이상」). 시안 b01 폐허 쉼터 담 = 큰 돌을 줄 맞춰 쌓음.
+    재질 ruin_block(돌 하나 = 통돌 질감) — 돌 모양은 기하로, 줄눈은 이음매 그늘로."""
     rng = random.Random(seed)
-    L, T = length / 2, thick / 2
-    o = _closed(out_name, [(-L, -T), (L, -T), (L, T), (-L, T)], 0.0, h_hi + 1.0, "ruin_stone")
-    base = _closed("base", [(-L - 0.06, -T - 0.08), (L + 0.06, -T - 0.08), (L + 0.06, T + 0.08), (-L - 0.06, T + 0.08)],
-                   0.0, 0.4, "ruin_stone")
-    _bool(o, base, "UNION")
+    bm = bmesh.new()
+    L = length / 2
+    prof = _profile(rng, length, h_lo, h_hi)
+
+    def top(x: float) -> float:
+        return prof(x, 0.0)
+    hole = None
     if window:
-        x = rng.uniform(-L * 0.35, L * 0.35)
-        _bool(o, _box_cutter("win", (x, 0, 1.65), (0.85, thick * 3, 1.1)), "DIFFERENCE")
-    t = T + 0.4
-    cut = _heightfield("cut", -L, L, -t, t, int(length * 3), 4, _profile(rng, length, h_lo, h_hi), [M["ruin_stone"]])
-    _bool(o, cut, "INTERSECT")
-    _cube_uv(o, 0.4)
-    _ground_center(o)
+        xw = rng.uniform(-L * 0.3, L * 0.3)
+        w, sill, spring = 0.95, 1.05, 1.75
+        r_out = w / 2 + 0.3   # 홍예석 고리 바깥
+
+        def hole(zc: float):
+            if zc < sill - 0.02:
+                return None
+            if zc <= spring:
+                return (xw - w / 2, xw + w / 2)
+            dz = zc - spring
+            if dz >= r_out - 0.04:
+                return None
+            hw = math.sqrt(max(0.0, r_out * r_out - dz * dz)) - 0.03
+            return (xw - hw, xw + hw)
+        base_top = top
+
+        def top(x: float) -> float:   # 아치 위로 최소 한 줄은 남는다(창만 덩그러니 서지 않게)
+            t = base_top(x)
+            return max(t, spring + r_out + course * 0.9) if abs(x - xw) < r_out + 0.5 else t
+    # 굽(넓은 밑단 한 줄) + 몸
+    z1 = _stone_rows(bm, rng, -L - 0.05, L + 0.05, thick + 0.16, -0.08, lambda x: top(x) + 0.5, course * 1.1,
+                     ln=(0.6, 1.1), loose=0.0, rows=1)
+    _stone_rows(bm, rng, -L, L, thick, z1, top, course, hole=hole)
+    if window:
+        # 창턱(조금 튀어나온 긴 돌) + 홍예석 9개(쐐기, 바깥이 넓음)
+        _wedge(bm, rng, Vector((xw, 0.0, sill - 0.07)), Vector((w + 0.36, thick + 0.1, 0.14)), Matrix.Identity(4), jit=0.03)
+        n = 9
+        r_mid = w / 2 + 0.15
+        for k in range(n):
+            ang = math.pi * (k + 0.5) / n
+            c = Vector((xw + math.cos(ang) * r_mid, 0.0, spring + math.sin(ang) * r_mid))
+            seg = math.pi * r_mid / n
+            rot = Matrix.Rotation(-(ang - math.pi / 2), 4, "Y")   # z 축이 바깥(반지름) 쪽을 향하게
+            k_in, k_out = (w / 2) / r_mid, r_out / r_mid
+            _wedge(bm, rng, c, Vector((seg - 0.03, thick + 0.04, 0.29)), rot, axis=2, k_lo=k_in, k_hi=k_out, jit=0.03)
+    # 무너져 내린 돌: 낮게 무너진 쪽에 더
+    # (걷는 곳까지 튀어나가면 주인공이 돌을 뚫고 지나가므로 담 가운데서 0.75m 안에만 — 막힘 반폭 0.4 + 비켜 감 0.4)
+    for side in (-1, 1):
+        _fallen(bm, rng, rng.randint(3, 5), -L * 0.9, L * 0.9, side, thick * 0.5 + 0.3, size=0.85)
+    for end in (-1, 1):
+        _fallen(bm, rng, 2, end * L - 0.4, end * L + 0.25, rng.choice((-1, 1)), 0.4, size=0.85)
+    o = _link(out_name, bm)
+    o.data.materials.append(M["ruin_block"])
+    _cube_uv(o, 0.5)
+    _ground_only(o)   # 담 몸이 원점 가운데(둘레 무너진 돌 때문에 가운데를 다시 잡지 않음)
     return o
 
 
@@ -300,35 +434,141 @@ def _ring(name: str, r_out: float, r_in: float, z0: float, z1: float, sides: int
     return o
 
 
+def _ring_rows(bm, rng: random.Random, r_in: float, r_out: float, z0: float, top, course: float,
+               holes=None, ln=(0.6, 1.1), rows: int = 99, loose: float = 0.25) -> float:
+    """둥근 벽을 돌 줄로 쌓는다(g1.3.107). 돌 = 쐐기(바깥 면이 넓어 이음매가 고름). top(각) = 남은 높이,
+    holes(zc) = 그 높이에서 비울 각 구간 목록 [(a0, a1)]."""
+    r_mid = (r_in + r_out) / 2
+    th = r_out - r_in
+    circ = math.tau * r_mid
+    z = z0
+    row = 0
+    while True:
+        h = course * rng.uniform(0.85, 1.15)
+        zc = z + h / 2
+        cut = holes(zc) if holes else []
+        s0 = rng.uniform(0, 0.6)
+        t = s0
+        placed = 0
+        while t < s0 + circ - 0.1:
+            l = min(rng.uniform(*ln), s0 + circ - t)
+            a0, a1 = t / r_mid, (t + l) / r_mid
+            t += l
+            for c0, c1 in cut:   # 구멍과 겹치면 구멍 밖으로 자르고, 다 덮이면 건너뜀
+                if a1 <= c0 or a0 >= c1:
+                    continue
+                if a0 < c0:
+                    a1 = c0
+                elif a1 > c1:
+                    a0 = c1
+                else:
+                    a0 = a1
+            if (a1 - a0) * r_mid < 0.16:
+                continue
+            ac = (a0 + a1) / 2
+            lim = min(top(a0 + 0.02), top(a1 - 0.02), top(ac))
+            if zc + h * 0.2 > lim:
+                continue
+            placed += 1
+            rot = Matrix.Rotation(ac - math.pi / 2 + rng.uniform(-0.01, 0.01), 4, "Z")
+            rr = r_mid + rng.uniform(-0.02, 0.02)
+            if zc + h * 0.5 + course > lim and rng.random() < loose:
+                rot = rot @ Matrix.Rotation(rng.uniform(-0.1, 0.1), 4, "Y")
+                rr += rng.uniform(-0.06, 0.06)
+            elif rng.random() < 0.05:
+                rr += rng.choice((-1, 1)) * rng.uniform(0.04, 0.07)
+            c = Vector((math.cos(ac) * rr, math.sin(ac) * rr, zc))
+            _wedge(bm, rng, c, Vector(((a1 - a0) * r_mid - 0.03, th * rng.uniform(0.94, 1.0), h - 0.025)), rot,
+                   axis=1, k_lo=r_in / r_mid, k_hi=r_out / r_mid)
+        z += h
+        row += 1
+        if row >= rows or (placed == 0 and z > z0 + course * 2) or z > 12.0:
+            break
+    return z
+
+
 def make_tower(seed: int):
-    """무너진 감시탑: 속이 빈 원통 벽(바깥 지름 6.6m, 벽 두께 0.85m), 한쪽이 바닥까지 터짐, 문 구멍(-y 쪽)·화살 구멍.
-    위에서 내려다보는 시점이라 안쪽(무너진 바닥)이 보이게 지붕·윗층은 없다."""
+    """무너진 감시탑(g1.3.107 다시): 돌을 둥글게 쌓은 속 빈 탑(바깥 지름 6.6m, 벽 두께 0.85m) — 한쪽이 바닥까지 터지고,
+    -y 쪽 문(아치)·화살 구멍 셋, 안쪽은 깨진 포석 바닥과 무너진 돌. 지붕·윗층 없음(위에서 안이 보이게).
+    예전 = 원통 ∩ 높이 지도에 쌓은 돌벽 사진 질감(옆면이 나무판·윗면이 마름모 격자로 읽힘)."""
     rng = random.Random(seed)
+    bm = bmesh.new()
     r_out, r_in = 3.3, 2.45
-    o = _ring("ruin_tower", r_out, r_in, 0.0, 9.0, 28, "ruin_stone")
-    plinth = _ring("plinth", r_out + 0.18, r_in - 0.05, 0.0, 0.55, 28, "ruin_stone")
-    _bool(o, plinth, "UNION")
-    floor = _closed("floor", [(math.cos(math.tau * k / 20) * (r_in + 0.05), math.sin(math.tau * k / 20) * (r_in + 0.05))
-                              for k in range(20)], 0.0, 0.18, "ruin_stone")
-    _bool(o, floor, "UNION")
-    _bool(o, _box_cutter("door", (0, -r_out + 0.2, 1.1), (1.3, 2.4, 2.2)), "DIFFERENCE")
-    for a in (0.9, 2.3, 4.0):
-        rot = Matrix.Rotation(a + math.pi / 2, 4, "Z")
-        _bool(o, _box_cutter("slit", (math.cos(a) * r_out, math.sin(a) * r_out, 4.3), (0.18, 2.4, 1.1), rot), "DIFFERENCE")
     breach = math.radians(rng.uniform(20, 70))   # +x·+y 사이(게임에서 카메라 반대쪽으로 돌려 놓는다)
 
-    def h(x: float, y: float) -> float:
-        a = math.atan2(y, x)
+    def top(a: float) -> float:
         d = abs((a - breach + math.pi) % math.tau - math.pi)
         base = 5.6 + 2.8 * (0.5 + 0.5 * noise.noise(Vector((math.cos(a) * 1.4, math.sin(a) * 1.4, 0.3))))
         if d < 0.75:  # 크게 터진 곳
             base = 0.9 + (base - 0.9) * (d / 0.75) ** 1.6
-        base = math.floor(base / 0.35) * 0.35 + 0.17
-        return base + 0.22 * noise.noise(Vector((x * 0.9, y * 0.9, 2.0)))
-    cut = _heightfield("cut", -r_out - 0.6, r_out + 0.6, -r_out - 0.6, r_out + 0.6, 30, 30, h, [M["ruin_stone"]])
-    _bool(o, cut, "INTERSECT")
-    _cube_uv(o, 0.4)
-    _ground_center(o)
+        return base + 0.25 * noise.noise(Vector((math.cos(a) * 3.1, math.sin(a) * 3.1, 2.0)))
+    door_a = -math.pi / 2
+    door_w, spring = 1.25, 1.55
+    door_r = door_w / 2 + 0.32
+    slits = [(0.9, 3.75, 4.85), (2.3, 3.75, 4.85), (4.0, 3.75, 4.85)]
+
+    def holes(zc: float) -> list:
+        out = []
+        r_mid = (r_in + r_out) / 2
+        if zc <= spring:
+            hw = door_w / 2
+        elif zc - spring < door_r - 0.04:
+            hw = math.sqrt(door_r ** 2 - (zc - spring) ** 2) - 0.03
+        else:
+            hw = 0.0
+        if hw > 0:
+            out.append((door_a + math.tau - hw / r_mid, door_a + math.tau + hw / r_mid))   # 각은 0~2π+ 로 잼
+            out.append((door_a - hw / r_mid, door_a + hw / r_mid))
+        for a, z0, z1 in slits:
+            if z0 < zc < z1:
+                out.append((a - 0.1 / r_mid, a + 0.1 / r_mid))
+                out.append((a + math.tau - 0.1 / r_mid, a + math.tau + 0.1 / r_mid))
+        return out
+    z1 = _ring_rows(bm, rng, r_in - 0.06, r_out + 0.2, -0.1, lambda a: top(a) + 0.5, 0.5, rows=1, loose=0.0)
+    _ring_rows(bm, rng, r_in, r_out, z1, top, 0.42, holes=holes)
+    # 문 아치 홍예석(쐐기, 탑 벽 바깥 면에 맞춰 조금 둥글게는 생략 — 문 폭이 좁아 곧은 고리로 충분)
+    n = 9
+    r_mid = door_w / 2 + 0.16
+    for k in range(n):
+        ang = math.pi * (k + 0.5) / n
+        lx, lz = math.cos(ang) * r_mid, spring + math.sin(ang) * r_mid
+        c = Vector((lx, -(r_in + r_out) / 2, lz))
+        seg = math.pi * r_mid / n
+        rot = Matrix.Rotation(-(ang - math.pi / 2), 4, "Y")
+        _wedge(bm, rng, c, Vector((seg - 0.03, r_out - r_in + 0.06, 0.3)), rot, axis=2,
+               k_lo=(door_w / 2) / r_mid, k_hi=door_r / r_mid, jit=0.03)
+    # 안쪽 바닥: 깨진 포석(몇 장 빠지고 기움) + 터진 쪽으로 무너진 돌 더미
+    y = -r_in + 0.35
+    while y < r_in - 0.3:
+        x = -r_in + rng.uniform(0.2, 0.5)
+        while x < r_in - 0.3:
+            l = rng.uniform(0.55, 0.95)
+            cx = x + l / 2
+            x += l
+            if math.hypot(cx, y) > r_in - 0.35 or rng.random() < 0.12:
+                continue
+            rot = Matrix.Rotation(rng.uniform(-0.06, 0.06), 4, "Z") @ Matrix.Rotation(rng.uniform(-0.04, 0.04), 4, "X")
+            _wedge(bm, rng, Vector((cx, y + rng.uniform(-0.04, 0.04), 0.06)), Vector((l - 0.05, rng.uniform(0.5, 0.7), 0.12)),
+                   rot, jit=0.03)
+        y += rng.uniform(0.55, 0.72)
+    bx, by = math.cos(breach), math.sin(breach)
+    for _ in range(16):   # 터진 자리 안팎으로 흘러내린 돌
+        d = rng.uniform(r_in - 1.4, r_out + 1.6)
+        sp = rng.uniform(-0.55, 0.55)
+        x, yy = bx * d - by * sp * 1.6, by * d + bx * sp * 1.6
+        sz = Vector((rng.uniform(0.4, 0.8), rng.uniform(0.3, 0.55), rng.uniform(0.24, 0.4)))
+        rot = (Matrix.Rotation(rng.uniform(0, math.tau), 4, "Z") @ Matrix.Rotation(rng.uniform(-0.4, 0.4), 4, "X"))
+        _wedge(bm, rng, Vector((x, yy, sz.z * 0.35 + (0.1 if d < r_in else 0.0))), sz, rot)
+    for _ in range(8):   # 탑 밑 둘레에 떨어진 돌
+        a = rng.uniform(0, math.tau)
+        d = r_out + rng.uniform(0.25, 0.9)
+        sz = Vector((rng.uniform(0.34, 0.66), rng.uniform(0.26, 0.46), rng.uniform(0.2, 0.32)))
+        rot = Matrix.Rotation(rng.uniform(0, math.tau), 4, "Z") @ Matrix.Rotation(rng.uniform(-0.35, 0.35), 4, "X")
+        _wedge(bm, rng, Vector((math.cos(a) * d, math.sin(a) * d, sz.z * 0.32)), sz, rot)
+    o = _link("ruin_tower", bm)
+    o.data.materials.append(M["ruin_block"])
+    _cube_uv(o, 0.5)
+    _ground_only(o)
     return o
 
 
@@ -1140,10 +1380,12 @@ def main() -> None:
     for name, (col, metal, rough) in MATS.items():
         M[name] = _flat_mat(name, (*col, 1.0), metal, rough)
     makers = {
-        "ruin_wall_tall": lambda: make_wall("ruin_wall_tall", 6.0, 1.2, 3.0, 5.6, 1),
-        "ruin_wall_half": lambda: make_wall("ruin_wall_half", 6.0, 0.75, 1.3, 2.9, 2),
-        "ruin_wall_low": lambda: make_wall("ruin_wall_low", 5.0, 0.75, 0.35, 1.0, 3),
-        "ruin_wall_window": lambda: make_wall("ruin_wall_window", 5.0, 0.75, 2.2, 3.8, 9, window=True),
+        # g1.3.107: 게임(_ruin_piece)이 남은 높이에 가장 가까운 것을 골라 늘리므로 높이 단계를 촘촘히(늘임 0.7~1.3배)
+        "ruin_wall_tall": lambda: make_wall("ruin_wall_tall", 6.0, 1.0, 3.3, 4.3, 1, course=0.4),
+        "ruin_wall_half": lambda: make_wall("ruin_wall_half", 6.0, 0.75, 1.9, 2.9, 2),
+        "ruin_wall_mid": lambda: make_wall("ruin_wall_mid", 5.0, 0.75, 1.1, 1.9, 5, course=0.34),
+        "ruin_wall_low": lambda: make_wall("ruin_wall_low", 5.0, 0.75, 0.4, 1.0, 3, course=0.3),
+        "ruin_wall_window": lambda: make_wall("ruin_wall_window", 5.0, 0.75, 2.8, 3.9, 9, window=True),
         "ruin_corner": lambda: make_corner(10),
         "ruin_tower": lambda: make_tower(4),
         "rubble_a": lambda: make_rubble("rubble_a", 1.6, 1.4, 0.9, 22, 5),

@@ -252,8 +252,8 @@ EDGE_MODELS = {
 }
 
 # 폐허·잔해·룬 유물(ruins_kit.py가 Blender로 직접 지음, 외부 자료 없음): 이름 → 삼각형 상한(넘으면 줄임).
-RUINS = {"ruin_wall_tall": 1600, "ruin_wall_half": 1600, "ruin_wall_low": 1200, "ruin_wall_window": 1600,
-         "ruin_corner": 2000, "ruin_tower": 4000, "rubble_a": 1400, "rubble_b": 1800, "ruin_beam": 400,
+RUINS = {"ruin_wall_tall": 3800, "ruin_wall_half": 3200, "ruin_wall_mid": 1800, "ruin_wall_low": 1100, "ruin_wall_window": 3500,
+         "ruin_corner": 2000, "ruin_tower": 16000, "rubble_a": 1400, "rubble_b": 1800, "ruin_beam": 400,
          "curb_stones": 600, "rune_stone": 1600, "conduit_frag": 1000, "rune_lamp": 1600,
          "statue_buried": 4000, "palisade": 1800, "camp_gate": 9400, "camp_tent": 3000,
          "giant_keep": 29000,   # 무너진 성(castle_kit.py, g1.3.95 시안 a05)
