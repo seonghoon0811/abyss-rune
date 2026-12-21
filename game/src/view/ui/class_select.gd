@@ -10,7 +10,7 @@ signal closed
 
 const AMBER := Color(1.0, 0.74, 0.38)
 const CARD_W := 330.0
-const CARD_H := 500.0
+const CARD_H := 560.0
 const GAP := 34.0
 const SKILL_KEYS := ["slash", "skill_q", "skill_w", "skill_e", "skill_r", "ult"]
 const KEY_LABEL := ["좌", "Q", "W", "E", "R", "F"]
@@ -138,7 +138,7 @@ func _draw_card(i: int) -> void:
 	var cx := r.get_center().x
 	var y := r.position.y + 62.0 * k
 	UiKit.draw_title(self, cx, y, str(info.get("name", cid)), int(36 * k), UiKit.GOLD)
-	y += 30.0 * k
+	y += 40.0 * k   # 제목 장식 줄 아래로
 	_center(cx, y, "%s · %s" % [str(info.get("origin", "")), str(info.get("role", ""))], int(15 * k), UiKit.BONE_DIM)
 	y += 30.0 * k
 	_center(cx, y, str(info.get("verb", "")), int(20 * k), AMBER, UiKit.serif())
@@ -152,7 +152,22 @@ func _draw_card(i: int) -> void:
 		y += 21.0 * k
 	y += 8.0 * k
 	_row(r, y, k, "무기", "%s · 그릇: %s" % [WEAPON_NAME.get(str(info.get("weapon", "")), "-"), str(info.get("vessel", ""))])
-	y += 24.0 * k
+	y += 30.0 * k
+	# 스킬 이름(Q W E R F) + 자동 룬 — 직업의 결을 글로도
+	for j in range(1, SKILL_KEYS.size()):
+		draw_string(UiKit.SANS, Vector2(r.position.x + 34.0 * k, y), str(KEY_LABEL[j]), HORIZONTAL_ALIGNMENT_LEFT, -1, int(13 * k), AMBER)
+		draw_string(UiKit.SANS_R, Vector2(r.position.x + 62.0 * k, y), _skill_name(cid, str(SKILL_KEYS[j])), HORIZONTAL_ALIGNMENT_LEFT, -1, int(14 * k), UiKit.BONE)
+		y += 21.0 * k
+	y += 6.0 * k
+	var autos := PackedStringArray()
+	var cl: Dictionary = data.class_info(cid)
+	var au: Dictionary = cl.get("auto", data.balance.get("auto", {}))
+	for key: String in au.keys():
+		if au[key] is Dictionary and (au[key] as Dictionary).has("name"):
+			autos.append(str(au[key]["name"]))
+	for line in UiKit.wrap_words("자동 룬 · " + " · ".join(autos), UiKit.SANS_R, int(12 * k), r.size.x - 60.0 * k):
+		draw_string(UiKit.SANS_R, Vector2(r.position.x + 34.0 * k, y), line, HORIZONTAL_ALIGNMENT_LEFT, -1, int(12 * k), UiKit.BONE_DIM)
+		y += 17.0 * k
 	# 스킬 그림 여섯(좌클릭 평타 + Q W E R F)
 	var n := SKILL_KEYS.size()
 	var s := 40.0 * k
@@ -168,16 +183,6 @@ func _draw_card(i: int) -> void:
 		var kw := UiKit.SANS.get_string_size(kl, HORIZONTAL_ALIGNMENT_LEFT, -1, int(12 * k)).x
 		draw_string(UiKit.SANS, Vector2(ir.get_center().x - kw * 0.5, ir.end.y + 16.0 * k), kl, HORIZONTAL_ALIGNMENT_LEFT, -1, int(12 * k), UiKit.BONE_DIM)
 		x += s + gap
-	if on:   # 올린 카드: 스킬 이름 줄
-		var names := PackedStringArray()
-		for j in range(1, n):
-			names.append(_skill_name(cid, str(SKILL_KEYS[j])))
-		var t := " · ".join(names)
-		var lines := UiKit.wrap_words(t, UiKit.SANS_R, int(12 * k), r.size.x - 40.0 * k)
-		var ly := r.end.y - 50.0 * k
-		for line in lines.slice(0, 2):
-			_center(cx, ly, line, int(12 * k), Color(AMBER, 0.9))
-			ly += 16.0 * k
 	var tag := "지금 직업" if cur else ("%d" % (i + 1))
 	_center(cx, r.end.y - 14.0 * k, tag, int(13 * k), AMBER if cur else UiKit.BONE_DIM)
 

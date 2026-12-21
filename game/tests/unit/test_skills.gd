@@ -130,22 +130,72 @@ func test_w_execute_sweeps_300_and_resets_on_kill() -> void:
 	check(reset, "화면에 알리는 표시(reset)가 사건에 실린다")
 
 
-func test_e_cone_front_launches() -> void:
+func test_e_ash_bulwark_guards_then_counters() -> void:
+	# g1.3.115 파수꾼 E 잿빛 방벽(직업 기준서 v2): 0.8초 버팀(피해 −70%) → 둘레 받아치기, 버틴 만큼 세짐
 	var w := _world()
 	var p := w.player.pos
-	var front := _dummy(w, p + Vector2(5.5, 1.0))
-	var side := _dummy(w, p + Vector2(1.0, 4.0))
-	var back := _dummy(w, p + Vector2(-3.0, 0))
+	var near := _dummy(w, p + Vector2(2.5, 1.0))
+	var far := _dummy(w, p + Vector2(6.0, 0))
 	var r0 := w.player.rune
-	var evs := _run(w, _cmd(p + Vector2(6, 0), &"skill_e"), 1.1)
-	check(_count(evs, &"skill_strike") == 1, "E 한 번 = 판정 한 번")
-	check(front.hp < front.hp_max, "앞 부채꼴(5.5m) 적을 맞힌다")
-	check(side.hp == side.hp_max, "옆(76°) 적은 안 맞는다")
-	check(back.hp == back.hp_max, "뒤의 적은 안 맞는다")
-	check(front.launch_t >= 0.0, "맞은 적은 띄워진다")
-	check(is_equal_approx(w.player.rune, r0 - 25.0), "룬빛 25를 쓴다")
-	evs = _run(w, _cmd(p + Vector2(6, 0), &"skill_e"), 1.0)
-	check(_count(evs, &"skill_strike") == 0, "재사용 대기 중엔 다시 안 나간다")
+	var evs := _run(w, _cmd(p + Vector2(3, 0), &"skill_e"), 0.3)
+	check(w.player.guarding(), "누르면 버틴다")
+	var hp0 := w.player.hp
+	w.player.take_hit(20.0)
+	check(is_equal_approx(hp0 - w.player.hp, 20.0 * 0.3 * (1.0 - w.player.ember_guard * w.player.ember_max)), "버티는 동안 피해 −70%%(불씨 감쇠 포함, %.2f)" % (hp0 - w.player.hp))
+	check(w.player.embers == w.player.ember_max, "버티며 맞으면 불씨가 가득 찬다")
+	check(w.player.guard_hits == 1, "버틴 수를 센다")
+	evs.append_array(_run(w, _cmd(p + Vector2(3, 0)), 0.9))
+	check(_count(evs, &"skill_strike") == 1, "끝에 받아치기 한 번")
+	check(near.hp < near.hp_max, "둘레 3.4m 적을 받아친다")
+	check(far.hp == far.hp_max, "6m 밖은 안 맞는다")
+	check(not w.player.guarding(), "버팀이 끝난다")
+	check(w.player.rune > r0, "룬빛이 조금 찬다(쓰지 않음)")
+	# 맞지 않고 받아친 것보다 버틴 받아치기가 세다
+	var w2 := _world()
+	var p2 := w2.player.pos
+	var n2 := _dummy(w2, p2 + Vector2(2.5, 1.0))
+	_run(w2, _cmd(p2 + Vector2(3, 0), &"skill_e"), 1.2)
+	check(near.hp_max - near.hp > n2.hp_max - n2.hp, "버틴 받아치기가 더 세다 (%.1f > %.1f)" % [near.hp_max - near.hp, n2.hp_max - n2.hp])
+	evs = _run(w2, _cmd(p2 + Vector2(3, 0), &"skill_e"), 0.5)
+	check(not w2.player.guarding(), "재사용 대기 중엔 다시 안 나간다")
+
+
+func test_embers_fill_burn_and_cool() -> void:
+	# g1.3.115 불씨: 맞히면 1씩(최대 5), 무거운 기술이 다 태워 피해↑, 가진 동안 받는 피해↓, 싸움을 멈추면 식는다
+	var w := _world()
+	var pl := w.player
+	check(pl.ember_max == 5, "파수꾼은 불씨 5칸")
+	pl.add_ember(9)
+	check(pl.embers == 5, "최대 5")
+	var hp0 := pl.hp
+	pl.take_hit(10.0)
+	check(is_equal_approx(hp0 - pl.hp, 10.0 * (1.0 - 0.03 * 5)), "불씨 5개 = 받는 피해 −15%%")
+	var p := pl.pos
+	_dummy(w, p + Vector2(2.0, 0))
+	pl.rune = 100.0
+	_run(w, _cmd(p + Vector2(2, 0), &"skill_w"), 0.1)
+	check(pl.embers == 0 and pl.burned == 5, "무거운 기술이 불씨를 다 태운다")
+	check(is_equal_approx(pl.burn_k, 1.0 + 0.12 * 5), "태운 만큼 피해 배수(×1.6)")
+	var w2 := _world()
+	w2.player.add_ember(3)
+	_run(w2, _cmd(w2.player.pos), 6.0 + 1.5 * 3 + 0.3)
+	check(w2.player.embers == 0, "싸움을 멈추면 식는다")
+	var w3 := World.new(default_data(), 1, "test_open")
+	w3.set_class("hunter")
+	w3.player.add_ember(3)
+	check(w3.player.embers == 0, "길잡이엔 불씨가 없다")
+
+
+func test_q_whirl_leaves_fire_trail() -> void:
+	var w := _world()
+	var p := w.player.pos
+	w.player.rune = 100.0
+	_run(w, _cmd(p + Vector2(8, 0), &"skill_q"), 1.5)
+	var fires := 0
+	for z in w.combat.zones:
+		if String(z.get("kind", "")) == "fire":
+			fires += 1
+	check(fires >= 2, "잿불 회오리가 지나간 자리에 불길을 남긴다 (%d)" % fires)
 
 
 func test_r_leap_lands_at_cursor_and_slams() -> void:
@@ -206,5 +256,5 @@ func test_skill_cancels_attack_recovery() -> void:
 	c.attack_pressed = true
 	_run(w, c, 0.5)
 	check(w.player.act == Player.Act.ATTACK or w.player.act == Player.Act.FREE, "베는 중")
-	var evs := _run(w, _cmd(p + Vector2(3, 0), &"skill_e"), 0.8)
+	var evs := _run(w, _cmd(p + Vector2(3, 0), &"skill_e"), 1.0)
 	check(_count(evs, &"skill_strike") >= 1, "베기 뒤 바로 스킬로 이어진다")

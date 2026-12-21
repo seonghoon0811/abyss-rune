@@ -587,6 +587,7 @@ func _resolve_player_strike() -> void:
 			killed += 1
 			_on_kill(e, dir)
 	if hit_n > 0:
+		player.add_ember(1)
 		var cb := data.section("combo")
 		player.add_rune(minf(float(cb["rune_gain"]) + float(cb["rune_extra"]) * float(hit_n - 1), float(cb["rune_max"])))
 	events.push(&"swing", {"combo": player.strike, "dir": player.swing_dir, "hits": hit_n, "kills": killed})
@@ -839,6 +840,12 @@ func _resolve_skill_strike() -> void:
 			"reset": false, "aim": player.skill_to})
 		return
 	var res := strike_area(p, origin, player.skill_dir, "skill", key, {})
+	if int(res["hits"]) > 0 and not bool(def.get("burn", false)):
+		player.add_ember(1)   # 불씨는 태우지 않는 기술이 맞혀도 찬다
+	if def.has("trail") and player.trail_t <= player.act_t:   # 잿불 회오리: 지나간 자리에 짧은 불길(빛 놓기)
+		var tr: Dictionary = def["trail"]
+		player.trail_t = player.act_t + float(tr.get("every", 0.45))
+		combat.add_zone(tr, player.pos, "skill", key)
 	if p.has("read"):   # 서리 낭독: 둘레 문자를 모두 읽음
 		combat.read_all(player.pos, float(p["read"]))
 	if def.has("gain") and i == 0:
@@ -919,6 +926,10 @@ func strike_area(p: Dictionary, origin: Vector2, dir: Vector2, src: String, key:
 			continue
 		var is_crit := (auto_rng if src == "auto" else rng).chance(player.crit)
 		var amount := player.base_dmg * mul * player.dmg_mul() * (player.crit_mul if is_crit else 1.0) * combat.dmg_k(e)
+		if src == "skill" and key == player.skill_key:
+			amount *= player.burn_k   # 불씨를 태운 무거운 기술
+			if player.guard_hits > 0 and float(p.get("counter_k", 0.0)) > 0.0:
+				amount *= float(p["counter_k"])   # 잿빛 방벽: 버틴 뒤 받아치기
 		var away := e.pos - from_pt
 		if shape == "line" or shape == "path":   # 띠에 맞으면 앞으로 밀리며 옆으로 비킨다
 			away = dir * 0.6 + (away.normalized() if away.length_squared() > 1e-6 else Vector2.ZERO) * 0.4

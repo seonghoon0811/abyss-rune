@@ -30,7 +30,7 @@
     "name": "파수꾼",
     "radius": 0.4,
     "height": 1.8,
-    "hp": 100,
+    "hp": 125,
     "speed": 6.4,
     "regen": 0.5,
     "_regen_note": "g1.3.101 서서히 회복(성훈 님 12-21 — 나중에 아이템 옵션 '생명 재생·룬빛 재생'으로도 붙음). regen = 초당 생명(고정), regen_pct = 초당 최대 생명 대비 비율, rune_regen = 초당 룬빛. calm_time초 동안 맞지도 때리지도 않으면 calm_mul배(싸움 밖에서 더 빨리 — 디아블로4·로스트아크식). 장비·성장이 player.regen_bonus·rune_regen_bonus에 더한다.",
@@ -146,7 +146,17 @@
           "knock": 0.3
         }
       ],
-      "desc": "한 번 누르면 몸을 감았다 풀며 약 2초 동안 대검을 옆으로 뻗고 고르게 돌며 둘레를 잇달아 벤다. 도는 동안 커서 쪽으로 제 빠르기로 걷는다."
+      "desc": "한 번 누르면 약 2초 동안 대검을 옆으로 뻗고 돌며 둘레를 잇달아 벤다. 지나간 자리에 잿불 자국이 남아 잠깐 타며 어둠을 밝힌다. 맞힐 때마다 불씨가 찬다.",
+      "trail": {
+        "kind": "fire",
+        "r": 1.5,
+        "time": 2.6,
+        "tick": 0.5,
+        "burn": 2.0,
+        "mul": 0.18,
+        "light": true,
+        "every": 0.45
+      }
     },
     "skill_w": {
       "name": "처형 베기",
@@ -169,26 +179,30 @@
           "stun": 0.35
         }
       ],
-      "desc": "대검을 왼쪽 어깨 뒤로 크게 감았다가 반 걸음 내디디며 앞쪽 300°를 한 번에 휩쓸어 벤다. 이 일격으로 적을 쓰러뜨리면 재사용 대기가 바로 풀린다."
+      "desc": "대검을 왼쪽 어깨 뒤로 크게 감았다가 반 걸음 내디디며 앞쪽 300°를 한 번에 휩쓸어 벤다. 이 일격으로 적을 쓰러뜨리면 재사용 대기가 바로 풀린다. 불씨를 모두 태워 하나에 피해 +12%.",
+      "burn": true
     },
     "skill_e": {
-      "name": "대지 가르기",
-      "cost": 25,
-      "cd": 4.0,
-      "time": 1.0,
-      "cancel": 0.74,
+      "name": "잿빛 방벽",
+      "cost": 0,
+      "cd": 7.0,
+      "time": 1.15,
+      "cancel": 1.0,
+      "guard": 0.8,
+      "guard_reduce": 0.7,
+      "gain": 10,
       "strikes": [
         {
-          "t": 0.52,
-          "shape": "cone",
-          "length": 7.0,
-          "angle": 56,
-          "mul": 3.1,
-          "knock": 1.0,
-          "launch": 1.1
+          "t": 0.85,
+          "shape": "circle",
+          "radius": 3.4,
+          "mul": 1.6,
+          "knock": 2.0,
+          "stun": 0.4,
+          "counter_k": 1.6
         }
       ],
-      "desc": "대검을 앞 땅에 박아 끌다가 위로 뽑아 올린다. 앞쪽 부채꼴로 땅이 갈라져 바위가 솟고, 맞은 적은 공중에 띄워진다."
+      "desc": "대검을 앞에 세워 0.8초 동안 버틴다(받는 피해 −70%). 버티는 동안 맞으면 불씨가 가득 차고, 끝에 둘레를 받아쳐 밀어낸다 — 맞은 만큼 받아치기가 1.6배 세다. 룬빛이 조금 찬다."
     },
     "skill_r": {
       "name": "도약 내려찍기",
@@ -212,7 +226,8 @@
           "stun": 0.5
         }
       ],
-      "desc": "커서 쪽으로 높이 뛰어올라 대검을 내려찍는다. 내린 자리 둘레에 큰 충격파가 퍼진다. 뛰는 동안은 맞지 않고, 룬빛이 조금 찬다."
+      "desc": "커서 쪽으로 높이 뛰어올라 대검을 내려찍는다. 내린 자리 둘레에 큰 충격파가 퍼진다. 뛰는 동안은 맞지 않고, 룬빛이 조금 찬다. 불씨를 모두 태워 하나에 피해 +12%.",
+      "burn": true
     },
     "ult": {
       "name": "룬 해방",
@@ -240,21 +255,22 @@
           }
         }
       ],
-      "desc": "대검을 머리 위로 들어 룬을 모았다가 땅까지 내려벤다. 벤 자리에 룬 원이 새겨지고, 잠시 뒤 한 번 더 크게 터진다."
+      "desc": "대검을 머리 위로 들어 룬을 모았다가 땅까지 내려벤다. 벤 자리에 룬 원이 새겨지고, 잠시 뒤 한 번 더 크게 터진다. 불씨를 모두 태워 하나에 피해 +12%.",
+      "burn": true
     }
   },
   "auto": {
     "_note": "자동 스킬 4종(g1.3.54, Q3 기준서 §2 「자동 칸 = 검·룬 계열」 — G1에서 빠졌던 것, 실수 기록 37행). 평타·스킬과 함께 늘 돈다. 피해 비율 목표 = 전체의 25~40%(Q3). afterimage: 평타 3타째마다 delay초 뒤 같은 궤적을 mul_k배로. blades: count자루가 radius m에서 spin rad/s로 돌며 on초 켜짐/off초 꺼짐, 칼에 hit_r m 안이면 mul배, 같은 칼·같은 적은 rehit초 뒤 다시. wave: period초마다 seek m 안 가장 가까운 적 쪽으로 speed m/s·range m·width m 검기. burst: 처치 때 chance 확률로 delay초 뒤 radius m 폭발.",
     "afterimage": {
-      "name": "잔영 베기",
+      "name": "잔영 룬",
       "delay": 0.15,
       "mul_k": 0.6,
       "knock": 0.6,
-      "desc": "평타 3타째마다 룬빛 칼 잔상이 같은 궤적을 한 번 더 벤다.",
+      "desc": "대검 그릇: 평타 3타째마다 룬빛 칼 잔상이 같은 궤적을 한 번 더 벤다.",
       "type": "afterimage"
     },
     "blades": {
-      "name": "룬 칼날",
+      "name": "궤도 룬",
       "count": 3,
       "radius": 1.9,
       "spin": 4.2,
@@ -264,11 +280,11 @@
       "mul": 0.35,
       "rehit": 0.45,
       "knock": 0.3,
-      "desc": "룬을 새긴 칼 세 자루가 몸 둘레를 돌며 닿는 적을 벤다. 켜졌다 잠시 꺼지기를 되풀이한다.",
+      "desc": "대검 그릇: 룬을 새긴 칼 세 자루가 몸 둘레를 돌며 닿는 적을 벤다. 켜졌다 잠시 꺼지기를 되풀이한다.",
       "type": "blades"
     },
     "wave": {
-      "name": "검기 파동",
+      "name": "파동 룬",
       "period": 3.0,
       "seek": 8.0,
       "range": 9.0,
@@ -276,17 +292,17 @@
       "width": 2.4,
       "mul": 1.2,
       "knock": 0.8,
-      "desc": "일정 시간마다 가장 가까운 적 쪽으로 초승달 검기가 땅을 스치며 날아간다.",
+      "desc": "대검 그릇: 일정 시간마다 가장 가까운 적 쪽으로 초승달 검기가 땅을 스치며 날아간다.",
       "type": "wave"
     },
     "burst": {
-      "name": "룬 파열",
+      "name": "파열 룬",
       "chance": 0.4,
       "delay": 0.12,
       "radius": 2.4,
       "mul": 1.1,
       "knock": 1.4,
-      "desc": "적을 쓰러뜨리면 그 자리에서 확률로 룬 조각이 터져 둘레를 친다.",
+      "desc": "대검 그릇: 적을 쓰러뜨리면 그 자리에서 확률로 룬 조각이 터져 둘레를 친다.",
       "type": "burst"
     }
   },
@@ -1267,7 +1283,7 @@
     "lamp_r": 9.0
   },
   "classes": {
-    "_note": "직업 3종(g1.3.113, knowledge/claude/직업-3종-스킬-기준서-v1.md — 성훈 님 12-21 「마법사·궁수 구현」 「컨셉에 맞게 스킬 구성」). 직업마다 맨 위와 같은 이름 칸(player·dash·combo·skills·auto)을 두면 그 직업일 때 그것을 쓴다(GameData.section). 광전사는 맨 위 칸. 직업 장치: mark(사냥꾼 사냥감 표식) · ward(마법사 등불막) · glyph(마법사 새긴 문자). 평타 한 타에 proj가 있으면 부채꼴 대신 날아가는 판정(speed m/s · range m · width m · pierce 꿰뚫는 수(-1 = 끝까지) · explode_r/explode_mul 맞은 자리 폭발 · mark 표식 · rune 맞히면 룬빛). 스킬 판정 모양 추가: proj(count발을 spread° 부채꼴로) · zone(바닥에 남는 것 — kind flare|rain|glyph|lantern|fire, r·time·tick·mul·light 빛(잠식 빠짐)·vuln 받는 피해 증가·slow 느려짐·ward_k 등불막 차는 배수·glyph 계열 frost|ember·burn 처음 몇 초만 탐) · read(둘레 문자 다 읽기). aim = 커서 자리 최대 거리(판정 자리를 커서로), dash_back = 뒤로 뜀. 스킬 fx = 화면 연출 이름. auto 칸 type: afterimage(평타 마지막 타 메아리) · blades(둘레를 도는 것) · wave(주기마다 가까운 적에게 날아감, count·homing) · burst(처치 폭발) · spark(처치 때 가까운 적에게 불씨) · chain(치명타가 튐) · dash_mark(대시 자리에 덫·문자).",
+    "_note": "직업 3종(g1.3.113, knowledge/claude/직업-3종-스킬-기준서-v2.md — 성훈 님 12-21 「마법사·궁수 구현」 「컨셉에 맞게 스킬 구성」). 직업마다 맨 위와 같은 이름 칸(player·dash·combo·skills·auto)을 두면 그 직업일 때 그것을 쓴다(GameData.section). 파수꾼은 맨 위 칸. 직업 장치: mark(길잡이 사냥감 표식) · ward(점등사 등불막) · glyph(점등사 새긴 문자). 평타 한 타에 proj가 있으면 부채꼴 대신 날아가는 판정(speed m/s · range m · width m · pierce 꿰뚫는 수(-1 = 끝까지) · explode_r/explode_mul 맞은 자리 폭발 · mark 표식 · rune 맞히면 룬빛). 스킬 판정 모양 추가: proj(count발을 spread° 부채꼴로) · zone(바닥에 남는 것 — kind flare|rain|glyph|lantern|fire, r·time·tick·mul·light 빛(잠식 빠짐)·vuln 받는 피해 증가·slow 느려짐·ward_k 등불막 차는 배수·glyph 계열 frost|ember·burn 처음 몇 초만 탐) · read(둘레 문자 다 읽기). aim = 커서 자리 최대 거리(판정 자리를 커서로), dash_back = 뒤로 뜀. 스킬 fx = 화면 연출 이름. auto 칸 type: afterimage(평타 마지막 타 메아리) · blades(둘레를 도는 것) · wave(주기마다 가까운 적에게 날아감, count·homing) · burst(처치 폭발) · spark(처치 때 가까운 적에게 불씨) · chain(치명타가 튐) · dash_mark(대시 자리에 덫·문자).",
     "order": [
       "berserker",
       "hunter",
@@ -1287,7 +1303,37 @@
         0.55,
         0.2
       ],
-      "bark": "온다. 여럿이다."
+      "bark": "온다. 여럿이다.",
+      "spare_skills": {
+        "_note": "g1.3.114 A안: 옛 E 대지 가르기는 9단계 '기본 3택' 후보로 남김(직업 기준서 v2 8장).",
+        "upheaval": {
+          "name": "대지 가르기",
+          "cost": 25,
+          "cd": 4.0,
+          "time": 1.0,
+          "cancel": 0.74,
+          "strikes": [
+            {
+              "t": 0.52,
+              "shape": "cone",
+              "length": 7.0,
+              "angle": 56,
+              "mul": 3.1,
+              "knock": 1.0,
+              "launch": 1.1
+            }
+          ],
+          "desc": "대검을 앞 땅에 박아 끌다가 위로 뽑아 올린다. 앞쪽 부채꼴로 땅이 갈라져 바위가 솟고, 맞은 적은 공중에 띄워진다."
+        }
+      },
+      "embers": {
+        "_note": "불씨(g1.3.114, 직업 기준서 v2 4장 — 파수꾼 장치, 로아 버서커·D4 분노 게이지 + 로아 워로드 방어를 '태워서 지킨다'로). 평타 한 번·태우지 않는 스킬 판정이 맞히면 +1(최대 max). burn 스킬(W·R·F)이 다 태워 하나에 +dmg 피해. 가진 동안 받는 피해 하나에 −guard. 빛 반경(화면) 하나에 +0.5m. 싸움을 멈추면 decay_wait초 뒤 decay초마다 하나씩 꺼짐.",
+        "max": 5,
+        "dmg": 0.12,
+        "guard": 0.03,
+        "decay_wait": 6.0,
+        "decay": 1.5
+      }
     },
     "hunter": {
       "name": "길잡이",
@@ -1397,7 +1443,7 @@
         ]
       },
       "mark": {
-        "_note": "사냥감 표식: 한 번에 한 적, time초. 표식 적은 사냥꾼에게 받는 피해 +bonus. 쓰러지면 hop m 안 가장 가까운 적에게 옮아가고 룬빛 +rune.",
+        "_note": "사냥감 표식: 한 번에 한 적, time초. 표식 적은 길잡이에게 받는 피해 +bonus. 쓰러지면 hop m 안 가장 가까운 적에게 옮아가고 룬빛 +rune.",
         "time": 10.0,
         "bonus": 0.25,
         "hop": 11.0,
@@ -1543,7 +1589,7 @@
       "auto": {
         "wave": {
           "type": "wave",
-          "name": "추적 깃 룬",
+          "name": "파동 룬",
           "rune": "번개",
           "period": 3.0,
           "seek": 13.0,
@@ -1555,27 +1601,27 @@
           "count": 2,
           "homing": true,
           "style": "feather",
-          "desc": "3초마다 가까운 적 둘에게 저절로 휘어 날아가는 깃 화살을 놓는다."
+          "desc": "활 그릇: 3초마다 가까운 적 둘에게 저절로 휘어 날아가는 깃 화살을 놓는다."
         },
         "afterimage": {
           "type": "afterimage",
-          "name": "메아리 화살 룬",
+          "name": "잔영 룬",
           "rune": "그림자",
           "delay": 0.18,
           "mul_k": 0.6,
           "knock": 0.3,
-          "desc": "평타 3타째마다 그림자 화살이 같은 길로 한 번 더 날아간다."
+          "desc": "활 그릇: 평타 3타째마다 그림자 화살이 같은 길로 한 번 더 날아간다."
         },
         "chain": {
           "type": "chain",
-          "name": "번개 사슬 룬",
+          "name": "사슬 룬",
           "rune": "번개",
           "jumps": 2,
           "range": 6.0,
           "mul": 0.8,
           "knock": 0.2,
           "stun": 0.15,
-          "desc": "치명타가 나면 번개가 가까운 적 둘에게 튄다."
+          "desc": "활 그릇: 치명타가 나면 번개가 가까운 적 둘에게 튄다."
         },
         "dash_mark": {
           "type": "dash_mark",
@@ -1586,7 +1632,7 @@
           "mul": 1.6,
           "knock": 1.0,
           "stun": 0.5,
-          "desc": "구르면 떠난 자리에 룬 덫이 남고, 잠시 뒤 터진다."
+          "desc": "활 그릇: 구르면 떠난 자리에 룬 덫이 남고, 잠시 뒤 터진다."
         }
       }
     },
@@ -1594,7 +1640,7 @@
       "name": "점등사",
       "origin": "등불 학원",
       "role": "아는 자",
-      "verb": "읽고 새긴다",
+      "verb": "새기고 켠다",
       "quote": "빛에도 값이 있지.",
       "card": "룬을 읽는 학자. 가장 넓게 쓸어버리지만 몸이 약해 등불막(마력 보호막)에 기댑니다.",
       "weapon": "staff",
@@ -1851,7 +1897,7 @@
       "auto": {
         "wave": {
           "type": "wave",
-          "name": "떠도는 책 룬",
+          "name": "파동 룬",
           "rune": "서리",
           "period": 2.5,
           "seek": 12.0,
@@ -1863,11 +1909,11 @@
           "count": 2,
           "homing": true,
           "style": "book",
-          "desc": "어깨 위 작은 책이 2.5초마다 가까운 적에게 룬 탄 둘을 쏜다."
+          "desc": "지팡이 그릇: 어깨 위 작은 책이 2.5초마다 가까운 적에게 룬 탄 둘을 쏜다."
         },
         "dash_mark": {
           "type": "dash_mark",
-          "name": "서린 발자국 룬",
+          "name": "덫 룬",
           "rune": "서리",
           "delay": 0.4,
           "radius": 2.2,
@@ -1877,21 +1923,21 @@
           "glyph": "frost",
           "glyph_r": 2.2,
           "glyph_time": 6.0,
-          "desc": "점멸한 자리에 작은 서리 문자가 남는다. 문자 규칙 그대로 — 다른 기술이 덮치면 터진다."
+          "desc": "지팡이 그릇: 점멸한 자리에 작은 서리 문자가 남는다. 문자 규칙 그대로 — 다른 기술이 덮치면 터진다."
         },
         "spark": {
           "type": "spark",
-          "name": "잿불 자국 룬",
+          "name": "파열 룬",
           "rune": "잿불",
           "range": 7.0,
           "mul": 1.1,
           "knock": 0.3,
           "delay": 0.15,
-          "desc": "적을 쓰러뜨리면 불씨가 튀어 가까운 적 하나를 태운다."
+          "desc": "지팡이 그릇: 적을 쓰러뜨리면 불씨가 튀어 가까운 적 하나를 태운다."
         },
         "blades": {
           "type": "blades",
-          "name": "등불 궤도 룬",
+          "name": "궤도 룬",
           "rune": "잿불",
           "count": 2,
           "radius": 2.2,
@@ -1903,7 +1949,7 @@
           "rehit": 0.5,
           "knock": 0.2,
           "style": "lantern",
-          "desc": "작은 등불 둘이 몸 둘레를 돌며 닿는 적을 태운다."
+          "desc": "지팡이 그릇: 작은 등불 둘이 몸 둘레를 돌며 닿는 적을 태운다."
         }
       }
     },

@@ -59,6 +59,20 @@ var _flask_progress: float = 0.0
 var _heal_left: float = 0.0     ## 퍼져서 들어올 회복량(체력)
 var _heal_rate: float = 0.0
 var down_t: float = 0.0         ## 쓰러진 뒤 지난 시간
+## 불씨(g1.3.114, 파수꾼 장치 — 직업 기준서 v2 4장): 평타·스킬이 맞히면 1씩(최대 ember_max). 무거운 기술(burn)이 다 태워
+## 하나에 +ember_dmg 피해, 가진 동안 받는 피해 −ember_guard씩, 빛 반경 +(화면). 싸움을 멈추면 decay_wait초 뒤 decay초마다 하나씩 꺼짐.
+var embers: int = 0
+var ember_max: int = 0             ## 0 = 이 직업은 불씨 없음
+var ember_dmg: float = 0.12
+var ember_guard: float = 0.03
+var ember_decay_wait: float = 6.0
+var ember_decay: float = 1.5
+var _ember_idle: float = 0.0
+var burn_k: float = 1.0            ## 지금 스킬이 태운 불씨 배수(스킬이 끝나면 1)
+var burned: int = 0                ## 지금 스킬이 태운 불씨 수(화면 연출)
+var guard_hits: int = 0            ## 잿빛 방벽 동안 버틴 수
+var trail_t: float = 0.0           ## 잿불 회오리 자국 다음까지
+
 var level: int = 1              ## 임시 성장(g1.3.49, balance growth)
 var xp: float = 0.0             ## 이번 레벨 안에서 모은 경험치
 var _xp_base := 100.0
@@ -142,6 +156,13 @@ func _init(data: GameData) -> void:
 	combo_hits = cb["hits"]
 	chain_window = float(cb["chain_window"])
 	approach = float(cb["approach"])
+	var em: Dictionary = data.section("embers") if data.class_info().has("embers") else {}
+	if not em.is_empty():
+		ember_max = int(em["max"])
+		ember_dmg = float(em["dmg"])
+		ember_guard = float(em["guard"])
+		ember_decay_wait = float(em["decay_wait"])
+		ember_decay = float(em["decay"])
 	var d := data.section("dash")
 	dash_dist = float(d["dist"])
 	dash_time = float(d["time"])
@@ -218,6 +239,11 @@ func tick(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 	since_fight += dt
 	if act == Act.ATTACK or act == Act.SKILL:
 		since_fight = 0.0
+	if embers > 0:   # 불씨가 식음: 싸움을 멈추면 잠시 뒤 하나씩
+		_ember_idle += dt
+		if _ember_idle >= ember_decay_wait + ember_decay:
+			_ember_idle = ember_decay_wait
+			embers -= 1
 	var calm := calm_mul if since_fight >= calm_time else 1.0
 	if hp < hp_max and not regen_blocked:
 		hp = minf(hp + hp_regen_per_sec() * calm * dt, hp_max)
@@ -489,6 +515,14 @@ func _try_skill(cmd: PlayerCmd) -> bool:
 	act_t = 0.0
 	skill_key = k
 	skill_tick_n = 0
+	burn_k = 1.0
+	burned = 0
+	guard_hits = 0
+	trail_t = 0.0
+	if bool(def.get("burn", false)) and embers > 0:   # 무거운 기술: 불씨를 다 태워 이 기술 피해를 키움
+		burned = embers
+		burn_k = 1.0 + ember_dmg * float(embers)
+		embers = 0
 	var d := cmd.cursor - pos
 	skill_dir = d.normalized() if d.length_squared() > 0.04 else Vector2.from_angle(facing)
 	skill_from = pos
@@ -517,6 +551,22 @@ func _try_skill(cmd: PlayerCmd) -> bool:
 	if def.has("dash") or def.has("leap") or def.has("aim") or str(def.get("fx", "")) != "":
 		facing = skill_dir.angle()   # 돌진·도약·쏘기는 바로 그쪽으로
 	return true
+
+
+## 불씨 하나 더(맞혔을 때).
+func add_ember(n := 1) -> void:
+	if ember_max <= 0:
+		return
+	embers = mini(embers + n, ember_max)
+	_ember_idle = 0.0
+
+
+## 잿빛 방벽으로 버티는 중인가(E를 누르고 guard초 안).
+func guarding() -> bool:
+	if act != Act.SKILL or not skills.has(skill_key):
+		return false
+	var def: Dictionary = skills[skill_key]
+	return def.has("guard") and act_t < float(def["guard"])
 
 
 ## 판정 목록(balance skills.*.strikes): [{t, shape, …}] — 판정마다 모양·배수·밀침이 다르다.
@@ -635,6 +685,12 @@ func is_calm() -> bool:
 func take_hit(amount: float) -> bool:
 	if act == Act.DOWN or iframe_t > 0.0:
 		return false
+	if guarding():   # 잿빛 방벽(파수꾼 E): 받는 피해를 줄이고, 버티는 만큼 불씨가 가득 찬다(받아치기 세짐)
+		amount *= 1.0 - float(skills[skill_key].get("guard_reduce", 0.7))
+		guard_hits += 1
+		embers = ember_max
+	if embers > 0:   # 불씨가 있는 동안 받는 피해 줄어듦(성채의 불 — 공격이자 방어)
+		amount *= 1.0 - ember_guard * float(embers)
 	if ward_max > 0.0:
 		_ward_wait = ward_delay
 		if ward > 0.0:

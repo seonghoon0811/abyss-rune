@@ -258,7 +258,7 @@ func _make_zone(z: Dictionary) -> Dictionary:
 	var extra: Node3D = null
 	match str(z["kind"]):
 		"flare":   # 빛 기둥: 꽂힌 화살 위로 솟는 옅은 빛 기둥(더해 그리기)
-			extra = _beam(r * 0.32, 7.0, GOLD)
+			extra = _beam(r * 0.16, 5.5, GOLD)
 			extra.position = Vector3(pos.x, 0, pos.y)
 		"lantern":   # 공중에 뜬 큰 등불(쇠 살 + 호박 핵)
 			extra = _lantern_node(1.6)
@@ -730,7 +730,8 @@ func _beam(radius: float, height: float, c: Color) -> Node3D:
 	cyl.rings = 1
 	cyl.cap_top = false
 	cyl.cap_bottom = false
-	var m := _emit_mat(c, 0.7, 0.22)
+	# g1.3.114 촬영: 0.22 불투명·흰 핵 0.5는 더해 그리기에서 하얀 기둥 덩어리가 되어 둘레를 가렸다 → 아주 옅게
+	var m := _emit_mat(c, 0.45, 0.07)
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	n.add_child(_part(cyl, m, Transform3D(Basis(), Vector3(0, height * 0.5, 0))))
 	var core := CylinderMesh.new()
@@ -739,7 +740,7 @@ func _beam(radius: float, height: float, c: Color) -> Node3D:
 	core.height = height
 	core.radial_segments = 8
 	core.rings = 1
-	n.add_child(_part(core, _emit_mat(PALE, 1.4, 0.5), Transform3D(Basis(), Vector3(0, height * 0.5, 0))))
+	n.add_child(_part(core, _emit_mat(PALE, 0.8, 0.16), Transform3D(Basis(), Vector3(0, height * 0.5, 0))))
 	return n
 
 
