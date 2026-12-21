@@ -303,7 +303,7 @@ func _draw_char() -> void:
 	draw_texture_rect_region(EMBLEMS, gr, Rect2(float(ei) * 256.0, 0.0, 256.0, 256.0), Color(bright, 0.82 + 0.18 * breath))
 	var emblem := Rect2(mid - Vector2(rad, rad) * 0.62, Vector2(rad, rad) * 1.24)
 	var etip := PackedStringArray()
-	for l: String in [role, str(ci.get("verb", ""))]:
+	for l: String in [str(ci.get("verb", "")), str(ci.get("card", ""))]:
 		if l != "":
 			etip.append(l)
 	_hits.append([emblem, str(ci.get("name", "")), etip])
@@ -317,17 +317,17 @@ func _draw_char() -> void:
 		var r := Rect2(ww - PAD - 4.0 - s, ry0 + float(i) * (s + gap), s, s)
 		_socket(r, str(EQUIP_R[i][0]), str(EQUIP_R[i][1]), empty)
 	# 무기 = 룬 그릇: 쥔 무기를 채운 넓은 칸 + 그 아래 그릇 홈에 담긴 그릇 룬(자동)
-	var wname: String = {"hunter": "유리 그릇 장궁", "mage": "등불 지팡이"}.get(pl.class_id, "룬 새긴 대검")
+	var wname: String = {"hunter": "장궁", "mage": "등불 지팡이"}.get(pl.class_id, "룬 대검")
 	var vessel := str(ci.get("vessel", "룬 그릇"))
 	var wide := Rect2(PAD + 4.0, top + col_h + 18.0, ww - 2.0 * (PAD + 4.0), 64.0)
 	draw_rect(wide, Color(0.03, 0.026, 0.022, 0.9))
 	draw_rect(wide, Color(0.8, 0.6, 0.32, 0.75), false, 1.2)
 	var wslot := Rect2(wide.position + Vector2(6.0, 4.0), Vector2(56.0, 56.0))
 	_socket(wslot, str(WEAPON_GLYPH.get(pl.weapon, "greatsword")), wname,
-		PackedStringArray(["%s의 무기 · 그릇: %s" % [str(ci.get("name", "")), vessel], "그릇에 담긴 룬은 누르지 않아도 스스로 터진다."]), 0.0)
+		PackedStringArray(["룬을 담는 곳: %s" % vessel, "담긴 룬은 누르지 않아도 저절로 발동한다."]), 0.0)
 	draw_texture_rect_region(UiKit.ICONS, wslot.grow(-6.0), UiKit.icon_region(bar.icon_key("slash")))
 	_text(Vector2(wslot.end.x + 12.0, wide.position.y + 27.0), wname, 17, UiKit.GOLD, UiKit.serif())
-	_text(Vector2(wslot.end.x + 12.0, wide.position.y + 48.0), "그릇 · " + vessel, 12, Color(UiKit.BONE_DIM, 0.85))
+	_text(Vector2(wslot.end.x + 12.0, wide.position.y + 48.0), "룬 그릇 · " + vessel, 12, Color(UiKit.BONE_DIM, 0.85))
 	# 그릇 룬 홈: 오른쪽 끝에서 왼쪽으로
 	var keys := _vessel_keys()
 	var rs := 38.0
