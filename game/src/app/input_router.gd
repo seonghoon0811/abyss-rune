@@ -15,6 +15,9 @@ var _pending_move := false
 var _pending_attack := false
 var _pending: Dictionary = {}
 var _last_cursor := Vector2.ZERO
+## g1.3.166(성훈 님 지적 10번 「창과 게임 입력이 섞임」): 누르고 있음은 게임 화면에서 시작한 누름만 —
+## 창(GUI) 위에서 누른 왼쪽 단추를 그대로 쥐고 있으면 Input.is_action_pressed가 참이라 평타가 나가고 있었다.
+var _held: Dictionary = {}
 
 ## 시험·봇이 화면 입력 대신 넣는 명령(있으면 sample()이 이것을 돌려준다).
 var override_cmd: PlayerCmd = null
@@ -73,11 +76,22 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed(&"move"):
 		_pending_move = true
+		_held[&"move"] = true
 	if event.is_action_pressed(&"attack"):
 		_pending_attack = true
+		_held[&"attack"] = true
 	for action in PRESS_ACTIONS:
 		if InputMap.has_action(action) and event.is_action_pressed(action):
 			_pending[action] = true
+			_held[action] = true
+
+
+## 이 동작을 게임 화면에서 누르기 시작해 아직 쥐고 있나(떼면 — 창 위에서 떼도 — 풀림).
+func _holding(action: StringName) -> bool:
+	if not Input.is_action_pressed(action):
+		_held.erase(action)
+		return false
+	return _held.has(action)
 
 
 ## 지금 입력 상태로 명령을 만든다(누름은 consume() 전까지 유지).
@@ -90,14 +104,14 @@ func sample() -> PlayerCmd:
 		var g: Vector3 = ground
 		_last_cursor = Vector2(g.x, g.z)
 	cmd.cursor = _last_cursor
-	cmd.move_held = Input.is_action_pressed(&"move")
-	cmd.attack_held = Input.is_action_pressed(&"attack")
+	cmd.move_held = _holding(&"move")
+	cmd.attack_held = _holding(&"attack")
 	cmd.stand_held = Input.is_action_pressed(&"stand")
 	cmd.move_pressed = _pending_move
 	cmd.attack_pressed = _pending_attack
 	cmd.presses = _pending.duplicate()
 	for a: StringName in PRESS_ACTIONS:
-		if InputMap.has_action(a) and Input.is_action_pressed(a):
+		if InputMap.has_action(a) and _holding(a):
 			cmd.holds[a] = true
 	return cmd
 

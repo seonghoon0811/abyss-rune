@@ -279,11 +279,14 @@ func _process(delta: float) -> void:
 	var t0 := Time.get_ticks_usec()
 	var cmd := router.sample()
 	if router.override_cmd == null:
-		view.hovered_id = view.pick_enemy(get_viewport().get_mouse_position())   # 큰 지도는 겹쳐 보기라 펴 둔 채로도 싸운다
+		# g1.3.166: 마우스가 창·단추 위면 그 밑 적·상호작용을 집지 않는다(창 위 = 창 기능만, 지적 10번)
+		var hov := get_viewport().gui_get_hovered_control()
+		var over_ui := hov != null and hov.mouse_filter == Control.MOUSE_FILTER_STOP
+		view.hovered_id = -1 if over_ui else view.pick_enemy(get_viewport().get_mouse_position())   # 큰 지도는 겹쳐 보기라 펴 둔 채로도 싸운다
 		cmd.target_id = view.hovered_id
 		hud.target.hover_id = view.hovered_id
 		# 탐험 상호작용(g1.3.126): 커서 아래 적이 없을 때만 그릇·비석·잔해를 집는다(좌클릭 = 다가가 손 쓰기·부수기)
-		view.hovered_use = view.pick_interact(get_viewport().get_mouse_position()) if view.hovered_id < 0 else -1
+		view.hovered_use = view.pick_interact(get_viewport().get_mouse_position()) if view.hovered_id < 0 and not over_ui else -1
 		cmd.use_id = view.hovered_use
 		_flash_presses(cmd)
 	var steps := clock.advance(delta)
@@ -394,6 +397,8 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"pause"):
 		if paused and hud.menu.back():
 			pass   # 메뉴 안 창(설정·조작·확인 창·키 기다림)부터 닫는다(7단계 기준서 7장 3)
+		elif not paused and hud.dismiss_notice():
+			pass   # 상호작용 알림·기록 창부터 닫는다(g1.3.166, 지적 8번)
 		elif hud.talk.visible and not paused:
 			world.end_talk("esc")   # 말 거는 창이 먼저 닫힌다(NPC 상호작용 기준서 v1)
 		elif hud.window.visible and not paused:
