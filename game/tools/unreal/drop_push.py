@@ -16,7 +16,8 @@ import sys
 GIT = os.environ.get("ABYSS_GIT", "C:/AbyssMH/tools/mingit/cmd/git.exe")
 KEY = os.environ.get("ABYSS_KEY", "C:/AbyssMH/keys/abyss_drop")
 SSH = os.environ.get("ABYSS_SSH", "C:/Windows/System32/OpenSSH/ssh.exe")
-REPO = os.environ.get("ABYSS_REPO", "git@github.com:seonghoon0811/abyss-rune.git")
+# 집 PC 인터넷은 SSH 22번 포트가 막혀 있어 443번(ssh.github.com)으로 간다(12-22 확인)
+REPO = os.environ.get("ABYSS_REPO", "ssh://git@ssh.github.com:443/seonghoon0811/abyss-rune.git")
 WORK = os.environ.get("ABYSS_DROP", "C:/AbyssMH/drop")
 BRANCH = "mh-drop"
 LIMIT = 95 * 1024 * 1024
