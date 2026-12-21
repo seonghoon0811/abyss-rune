@@ -65,10 +65,10 @@ var _pending: Array[Dictionary] = []
 var _enemy_pending: Array[Dictionary] = []
 ## 자동 스킬 4종(g1.3.54, Q3 기준서 §2 · balance auto) — 평타·스킬과 함께 늘 돈다.
 var auto_on := true
-static var auto_default := true
-var _lv_far := 1.0
+static var auto_default := true      ## 새 World의 auto_on 처음 값(단위 시험은 끄고 시작 — 자동 칸 시험만 켬)
+var _lv_far := 1.0                   ## 이 지도에서 시작점에서 가장 먼 무리까지 거리(적 레벨 = 범위 안에서 멀수록 높음)
 var seed_value := 0                  ## 이 판의 시드(저장에 남김)
-var save_name := ""                  ## 캐릭터 이름(캐릭터 슬롯 — 없으면 시험·바로 시작)                   ## 이 지도에서 시작점에서 가장 먼 무리까지 거리(적 레벨 = 범위 안에서 멀수록 높음)      ## 새 World의 auto_on 처음 값(단위 시험은 끄고 시작 — 자동 칸 시험만 켬)
+var save_name := ""                  ## 캐릭터 이름(캐릭터 슬롯 — 없으면 시험·바로 시작)
 var auto_rng: Rng                    ## 룬 파열 확률(전투 난수와 따로 — 치명타 순서가 바뀌지 않게)
 var blades_t: float = 0.0            ## 룬 칼날 주기 안의 시간(켜짐 on초 → 꺼짐 off초)
 var wave_t: float = 1.0              ## 다음 검기 파동까지

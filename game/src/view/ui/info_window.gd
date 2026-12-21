@@ -295,7 +295,7 @@ func _draw_char() -> void:
 	preview.build(pl.class_id, kind, light)
 	var top := 154.0
 	var s := 52.0
-	var gap := 14.0
+	var gap := 9.0
 	var doll_h := 4.0 * s + 3.0 * gap + 4.0
 	_doll_rect = Rect2(PAD + s + 18.0, top - 6.0, ww - 2.0 * (PAD + s + 18.0), doll_h)
 	var feet := Vector2(ww * 0.5, _doll_rect.end.y - 16.0)
@@ -338,9 +338,9 @@ func _draw_char() -> void:
 		draw_circle(rr.get_center(), rs * 0.44, Color(light, 0.12))
 		draw_texture_rect_region(UiKit.ICONS, rr.grow(-4.0), UiKit.icon_region(bar.icon_key("auto_" + key)))
 	# --- 능력치: 설정 이름(성장 설계 v2 5장·규칙서). 근력·기민·룬 감응은 레벨이 자동으로 올린다(Growth.stat). 빛 반경·빛 번짐은 아직 없어 넣지 않는다
-	var y := wide.end.y + 30.0
+	var y := wide.end.y + 22.0
 	UiKit.draw_title(self, ww * 0.5, y, "능력치", 17, UiKit.BONE)
-	y += 32.0
+	y += 30.0
 	var spd := pl.speed * (1.0 + (pl.buff_speed if pl.buff_t > 0.0 else 0.0))
 	var rows := [
 		["생명의 빛", "%d / %d" % [roundi(pl.hp), roundi(pl.hp_max)], "버티는 힘. 다 잃으면 쓰러진다."],
@@ -352,25 +352,35 @@ func _draw_char() -> void:
 		["치명 확률", "%d%%" % roundi(pl.crit * 100.0), "한 번 칠 때 치명이 터질 확률."],
 		["치명 피해", "%d%%" % roundi(pl.crit_mul * 100.0), "치명이 터지면 이만큼 친다."],
 	]
+	# 몸 능력치 셋(레벨이 직업 몫대로 자동으로 올림 — 분배 없음, 성장 v2 5장): 한 줄 세 칸. 주 능력치는 금빛
 	var g := pl.growth
 	var pk := g.prime()
 	var pct := roundi((g.prime_k() - 1.0) * 100.0)
 	var stat_rows := [
 		["근력", "str", "몸으로 치는 힘. 파수꾼의 주 능력치."],
-		["기민", "agi", "재빠름. 길잡이의 주 능력치."],
-		["룬 감응", "aff", "룬을 듣는 귀. 점등사의 주 능력치."],
+		["기민", "agi", "재빠름. 1점마다 치명 확률이 조금 오른다. 길잡이의 주 능력치."],
+		["룬 감응", "aff", "룬을 듣는 귀. 1점마다 룬빛 최대와 그릇 룬 피해가 오른다. 점등사의 주 능력치."],
 	]
-	for sr: Array in stat_rows:
-		var note := str(sr[2])
-		if str(sr[1]) == pk:
-			note += " 지금 피해 +%d%%." % pct
-		rows.append([str(sr[0]), "%d" % g.stat(str(sr[1])), note])
-	rows.append(["단련 점", "%d" % g.train_pts(), "레벨마다 1점. 스킬을 배우거나 랭크를 올린다(스킬 창 K). 야영지에서 되돌리면 돌려받는다."])
+	var cw3 := (ww - PAD * 2.0 - 8.0) / 3.0
+	for i in stat_rows.size():
+		var sr: Array = stat_rows[i]
+		var main := str(sr[1]) == pk
+		var note := str(sr[2]) + (" 레벨마다 오르며, 지금 모든 피해 +%d%%." % pct if main else " 레벨마다 조금 오른다.")
+		var cx := PAD + 4.0 + float(i) * cw3
+		var rr := Rect2(cx - 2.0, y - 17.0, cw3 - 6.0, 24.0)
+		var hov := rr.has_point(_mouse)
+		if hov:
+			draw_rect(rr, Color(1.0, 0.75, 0.4, 0.06))
+		_text(Vector2(cx, y), str(sr[0]), 14, UiKit.GOLD if main else (UiKit.BONE if hov else UiKit.BONE_DIM), UiKit.SANS if main else UiKit.SANS_R)
+		_text_right(cx + cw3 - 14.0, y, "%d" % g.stat(str(sr[1])), 14, UiKit.AMBER)
+		_hits.append([rr, str(sr[0]), PackedStringArray([note])])
+	draw_line(Vector2(PAD + 4.0, y + 8.0), Vector2(ww - PAD - 4.0, y + 8.0), Color(0.36, 0.28, 0.18, 0.45), 1.0)
+	y += 26.0
 	var colw := (ww - PAD * 2.0 - 24.0) * 0.5
 	for i in rows.size():
 		var cx := PAD + 4.0 + float(i % 2) * (colw + 24.0)
-		var ry := y + floorf(float(i) / 2.0) * 24.0
-		var rr := Rect2(cx - 2.0, ry - 17.0, colw + 4.0, 24.0)
+		var ry := y + floorf(float(i) / 2.0) * 22.0
+		var rr := Rect2(cx - 2.0, ry - 16.0, colw + 4.0, 22.0)
 		var hov := rr.has_point(_mouse)
 		if hov:
 			draw_rect(rr, Color(1.0, 0.75, 0.4, 0.06))

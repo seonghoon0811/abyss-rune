@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.129",
+  "version": "g1.3.138",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -74,8 +74,8 @@
     "kills_per_charge": 4
   },
   "growth": {
-    "_note": "성장(5단계 성장 설계 v2 — knowledge/claude/5단계-성장-설계안-v2.md, 위임 결정 값 · g1.3.13x 성장 틀). 규칙 = src/sim/growth.gd. 경험치: 다음 레벨까지 = round(xp_k × L^xp_pow), 상한 max_level. 처치 경험치 = enemies.*.exp × 순위(named_xp·boss_xp) × (1 + enemy_xp_lv × (적 레벨 − 1)). 적 레벨 = data/world.json 마디의 lv 범위 안에서 지도 시작점에서 멀수록 높음(네임드 +named_lv, 보스 = 범위 끝 + boss_lv). 적 체력 × enemy_hp_lv^(L−1), 피해 × enemy_dmg_lv^(L−1). 레벨 차 d(적 − 나): 주는 피해 −diff_k×d, 받는 피해 +diff_k×d(±diff_cap). 능력치(분배 없음): stats = 직업별 레벨당 근력 str · 기민 agi · 룬 감응 aff, prime = 직업 주 능력치 → 모든 피해 × (1+prime_k)^점수(레벨 몫 ≈ 적 체력 오름의 0.4제곱), 생명의 빛 = 직업 체력 × life_lv^(L−1), 기민 1점 = 치명 +agi_crit, 룬 감응 1점 = 룬빛 최대 +aff_rune · 그릇 룬 피해 +aff_vessel. 단련 점: 레벨마다 1 → 열린 칸(unlock: 키 → 레벨) 기술 배우기 1점 · 랭크 올리기 1점(최대 rank_max, 랭크마다 그 기술 피해 +rank_k). 그릇 칸이 열리는 레벨 = vessel. 첫 그릇 룬 = rune_gift_lv가 되고 야영지에 있을 때 세라가 줌, 다음 룬 = 첫 네임드·첫 보스 처치(이미 다 가졌으면 빛 조각 dup_shards). 빛 조각: 처치마다 shard_kill(네임드 ×named_shards, 보스 ×boss_shards). 잿불 바치기: 바친 누계가 camp_light 문턱을 넘을 때마다 빛 단계 +1 → 맹세 칸 = oath_base + 빛 단계. 맹세(oaths) = 옛 영구 강화 16 중 지금 규칙에 닿는 12(effect 이름 = Player가 읽는 칸, val = 크기). 총합 상한(성장 v2 7장 '처음보다 1.3배')은 칸 6 × 약 5%로 지킴.",
-    "xp_k": 120,
+    "_note": "성장(5단계 성장 설계 v2 — knowledge/claude/5단계-성장-설계안-v2.md, 위임 결정 값 · g1.3.13x 성장 틀). 규칙 = src/sim/growth.gd. 경험치: 다음 레벨까지 = round(xp_k × L^xp_pow), 상한 max_level. 처치 경험치 = enemies.*.exp × 순위(named_xp·boss_xp) × (1 + enemy_xp_lv × (적 레벨 − 1)). 적 레벨 = data/world.json 마디의 lv 범위 안에서 지도 시작점에서 멀수록 높음(네임드 +named_lv, 보스 = 범위 끝 + boss_lv). 적 체력 × enemy_hp_lv^(L−1), 피해 × enemy_dmg_lv^(L−1). 레벨 차 d(적 − 나): 주는 피해 −diff_k×d, 받는 피해 +diff_k×d(±diff_cap). 능력치(분배 없음): stats = 직업별 레벨당 근력 str · 기민 agi · 룬 감응 aff, prime = 직업 주 능력치 → 모든 피해 × (1+prime_k)^점수(레벨 몫 ≈ 적 체력 오름의 0.4제곱), 생명의 빛 = 직업 체력 × life_lv^(L−1), 기민 1점 = 치명 +agi_crit, 룬 감응 1점 = 룬빛 최대 +aff_rune · 그릇 룬 피해 +aff_vessel. 단련 점: 레벨마다 1 → 열린 칸(unlock: 키 → 레벨) 기술 배우기 1점 · 랭크 올리기 1점(최대 rank_max, 랭크마다 그 기술 피해 +rank_k). 그릇 칸이 열리는 레벨 = vessel. 첫 그릇 룬 = rune_gift_lv가 되고 야영지에 있을 때 세라가 줌, 다음 룬 = 첫 네임드·첫 보스 처치(이미 다 가졌으면 빛 조각 dup_shards). 빛 조각: 처치마다 shard_kill(네임드 ×named_shards, 보스 ×boss_shards). 잿불 바치기: 바친 누계가 camp_light 문턱을 넘을 때마다 빛 단계 +1 → 맹세 칸 = oath_base + 빛 단계. 맹세(oaths) = 옛 영구 강화 16 중 지금 규칙에 닿는 12(effect 이름 = Player가 읽는 칸, val = 크기). 총합 상한(성장 v2 7장 '처음보다 1.3배')은 칸 6 × 약 5%로 지킴. xp_k 120 → 250(g1.3.138, tests/growth_bot.gd 파수꾼 15분×3시드: 5레벨 4.3분 → 10.8분, 2레벨 0.35분 → 0.6분; 설계 목표 1→2 1.5분·2→10 레벨당 2~5분. 봇은 쉬지 않고 싸워 사람보다 빠름 — 3판이라 참고 수준).",
+    "xp_k": 250,
     "xp_pow": 1.85,
     "max_level": 60,
     "enemy_xp_lv": 0.12,

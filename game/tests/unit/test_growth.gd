@@ -44,9 +44,10 @@ func _kinds(evs: Array[Dictionary], kind: StringName) -> Array[Dictionary]:
 
 func test_xp_curve_matches_design() -> void:
 	var g := _grow()
-	check(g.xp_need(1) == 120.0, "1 → 2레벨 = 120 × 1^1.85 = 120 (%.0f)" % g.xp_need(1))
-	check(g.xp_need(20) == roundf(120.0 * pow(20.0, 1.85)), "20레벨 = round(120 × 20^1.85) (%.0f)" % g.xp_need(20))
-	check(g.xp_need(30) < 100000.0, "30레벨 필요량이 옛 공식(19만)처럼 폭주하지 않음 (%.0f)" % g.xp_need(30))
+	var k := float(g.cfg["xp_k"])
+	check(g.xp_need(1) == k, "1 → 2레벨 = xp_k × 1^1.85 (%.0f)" % g.xp_need(1))
+	check(g.xp_need(20) == roundf(k * pow(20.0, 1.85)), "20레벨 = round(xp_k × 20^1.85) (%.0f)" % g.xp_need(20))
+	check(g.xp_need(30) / g.xp_need(20) < 2.2, "20 → 30레벨 필요량 증가가 옛 공식처럼 폭주하지 않음(거듭제곱 1.85) (%.2f배)" % (g.xp_need(30) / g.xp_need(20)))
 	check(g.max_level() == 60, "상한 60")
 	var ups := g.add_xp(g.xp_need() + 7.0)
 	check(ups == 1 and g.level == 2 and is_equal_approx(g.xp, 7.0), "넘친 경험치는 다음 레벨로")
