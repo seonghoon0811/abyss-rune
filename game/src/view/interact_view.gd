@@ -36,14 +36,18 @@ const LOOKS := {
 	"altar_vault": [["rune_fountain", 0.0, 0.0, 0.9, 0.0, 0.0], ["conduit_frag", 0.0, -1.3, 0.7, 0.0, 0.0]],
 	"altar_rift": [["rune_menhir_b", 0.0, -0.3, 1.7, 0.0, 0.0], ["crystal_cluster_b", 0.8, 0.1, 0.9, 30.0, 0.0],
 		["crystal_cluster_b", -0.75, 0.2, 0.7, -30.0, 0.0]],
-	"rubble": [["rubble_b", 0.0, 0.0, 0.9, 0.0, 0.0], ["ruin_beam", 0.2, -0.2, 0.45, 35.0, 0.45], ["rubble_a", -0.7, 0.45, 0.55, 60.0, 0.0]],
+	"rubble": [["rubble_b", 0.0, 0.0, 0.9, 0.0, 0.0], ["ruin_beam", 0.3, -0.3, 0.2, 35.0, 0.55], ["rubble_a", -0.7, 0.45, 0.55, 60.0, 0.0],
+		["rubble_a", 0.8, 0.5, 0.4, 150.0, 0.0]],
 	"rubble_mine": [["ore_pile", 0.0, 0.0, 0.95, 0.0, 0.0], ["mine_support", 0.0, -0.4, 1.4, 75.0, 0.0], ["rubble_a", 0.8, 0.35, 0.55, 20.0, 0.0]],
+	"rubble_rift": [["crystal_cluster_a", 0.0, -0.2, 1.3, 0.0, 0.0], ["crystal_cluster_b", 0.7, 0.3, 0.8, 40.0, 0.0],
+		["rubble_a", -0.6, 0.4, 0.55, 60.0, 0.0], ["crystal_cluster_b", -0.8, -0.3, 0.6, -30.0, 0.0]],
 	"cage": [["cage", 0.0, 0.0, 2.0, 0.0, 0.0]],
 }
 ## 부서진 뒤 남는 것(납작하게 흩어진 조각)
 const BROKEN := {
 	"rubble": [["rubble_a", -0.9, 0.6, 0.3, 10.0, 0.0], ["rubble_a", 1.0, 0.2, 0.25, 80.0, 0.0], ["ruin_beam", -0.2, 1.1, 0.25, 70.0, 0.0]],
 	"rubble_mine": [["rubble_a", -0.9, 0.6, 0.3, 10.0, 0.0], ["mine_support", 0.6, 1.0, 0.35, 90.0, -0.15]],
+	"rubble_rift": [["rubble_a", -0.9, 0.6, 0.3, 10.0, 0.0], ["crystal_cluster_b", 1.0, 0.2, 0.3, 80.0, 0.0]],
 	"cage": [["ruin_beam", -0.5, 0.6, 0.2, 80.0, 0.0], ["ruin_beam", 0.6, 0.3, 0.2, 20.0, 0.0], ["rubble_a", 0.0, -0.2, 0.25, 0.0, 0.0]],
 }
 
@@ -138,6 +142,8 @@ func _look_key(it: Dictionary, map: MapDef) -> String:
 				return look
 			return {"crypt": "stele_menhir", "vault": "stele_ledger", "rift": "stele_menhir"}.get(map.theme, "stele")
 		"rubble":
+			if map.theme == "rift":
+				return "rubble_rift"
 			return "rubble_mine" if map.theme == "mine" or look == "mine" else "rubble"
 		"cage":
 			return "cage"

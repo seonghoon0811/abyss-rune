@@ -1292,7 +1292,7 @@ static func _place_finds(rooms: Array, areas: Array, markers: Array, finds: Arra
 			taken.append(Vector2(float(mk["at"][0]), float(mk["at"][1])))
 	var cands: Array[Room] = []
 	for r: Room in rooms:
-		if r.role in ["room", "hall", "gallery"] and r.main_index > 0:
+		if r.role in ["room", "hall"] and r.main_index > 0:   # 감독 회랑(gallery)은 높이 떠 있어 빼다
 			cands.append(r)
 	cands.sort_custom(func(x: Room, y: Room) -> bool: return x.main_index < y.main_index)
 	for r: Room in rooms:
