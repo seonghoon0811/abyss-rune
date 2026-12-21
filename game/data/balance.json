@@ -265,143 +265,7 @@
     ]
   },
   "skills": {
-    "_note": "손 스킬(g1.3.53 다시 짬 — 성훈 님 12-16 「QWER가 대검에 비해 짜침」, 기준서 knowledge/claude/G1-대검-스킬-이펙트-기준서.md §2 · Q3 기준서 §2 구성). 위임 결정: Q 회오리(g1.3.80 성훈 님 12-17 18:02 「한 번 누르면 2초 돌게, 코스트를 계속 쓰지 말고, 빠르게 도는 느낌」 → 한 번 누름·2초) · W 처형 베기(성훈 님 15:07 「꼭 돌진보다 대검다운 기술」 → 어깨 돌진 뺌, 300° 휩쓸기, reset_on_kill = 이 일격으로 쓰러뜨리면 재사용 대기 풀림) · E 대지 가르기 · R 도약 내려찍기 · F 룬 해방(궁극). 전쟁 함성은 뺌. strikes = 판정 목록 [{t: 판정 순간(초), shape: circle(radius·at 앞으로 떨어진 중심) | line(from·length·width) | path(지나온 길, width·ahead) | cone(length·angle), mul = 기본 공격력 배수, knock = 밀침(m), stun = 묶음(초, 굳센 몸은 안 묶임), launch = 띄움 높이(m), then = 늦게 한 번 더(delay초 뒤 같은 기준)}]. spin(회오리) = 한 번 누르면 time초 동안 돈다(룬빛은 cost만 처음 한 번): tick초마다 판정(first초에 첫 판정), move_k = 도는 동안 걷는 빠르기 비율, min_time = 이 뒤로 대시로 끊을 수 있음. dash = 돌진 거리(dash_from~dash_to초), leap = 도약 최대 거리(leap_from~leap_to초, leap_min 최소), iframe = 무적(초). cost·cd·time·cancel·desc는 전과 같음.",
-    "skill_q": {
-      "name": "잿불 폭풍",
-      "rune": "회리",
-      "shape": "spin",
-      "cost": 24,
-      "cd": 0.4,
-      "time": 2.2,
-      "tick": 0.2,
-      "first": 0.2,
-      "move_k": 1.0,
-      "min_time": 0.3,
-      "strikes": [
-        {
-          "t": 0.0,
-          "shape": "circle",
-          "radius": 3.1,
-          "mul": 0.5,
-          "knock": 0.3
-        }
-      ],
-      "desc": "한 번 누르면 몸을 감았다 풀며 약 2초 동안 대검을 옆으로 뻗고 고르게 돌며 둘레를 잇달아 벤다. 도는 동안 커서 쪽으로 제 빠르기로 걷고, 지나간 자리에 잿불 자국이 남아 잠깐 타며 어둠을 밝힌다. 맞힐 때마다 불씨가 찬다.",
-      "trail": {
-        "kind": "fire",
-        "r": 1.5,
-        "time": 2.6,
-        "tick": 0.5,
-        "burn": 2.0,
-        "mul": 0.18,
-        "light": true,
-        "every": 0.45
-      }
-    },
-    "skill_w": {
-      "name": "단죄",
-      "rune": "가름",
-      "cost": 15,
-      "cd": 6.0,
-      "time": 1.0,
-      "cancel": 0.74,
-      "dash": 1.1,
-      "dash_from": 0.36,
-      "dash_to": 0.48,
-      "reset_on_kill": true,
-      "strikes": [
-        {
-          "t": 0.48,
-          "shape": "cone",
-          "length": 4.4,
-          "angle": 300,
-          "mul": 3.0,
-          "knock": 1.8,
-          "stun": 0.35
-        }
-      ],
-      "desc": "대검을 뒤로 크게 감았다가 몸을 낮춰 반 걸음 내디디며 앞쪽 300°를 한 번에 휩쓸어 벤다. 이 일격으로 적을 쓰러뜨리면 재사용 대기가 바로 풀린다. 불씨를 모두 태워 하나에 피해 +12%.",
-      "burn": true
-    },
-    "skill_e": {
-      "name": "잿빛 보루",
-      "rune": "잣",
-      "cost": 0,
-      "cd": 7.0,
-      "time": 1.15,
-      "cancel": 1.0,
-      "guard": 0.8,
-      "guard_reduce": 0.7,
-      "gain": 10,
-      "strikes": [
-        {
-          "t": 0.85,
-          "shape": "circle",
-          "radius": 3.4,
-          "mul": 1.6,
-          "knock": 2.0,
-          "stun": 0.4,
-          "counter_k": 1.6
-        }
-      ],
-      "desc": "대검을 앞에 세워 0.8초 동안 버틴다(받는 피해 −70%). 버티는 동안 맞으면 불씨가 가득 차고, 끝에 둘레를 받아쳐 밀어낸다 — 맞은 만큼 받아치기가 1.6배 세다. 룬빛이 조금 찬다."
-    },
-    "skill_r": {
-      "name": "낙성",
-      "rune": "살별",
-      "cost": 0,
-      "cd": 7.0,
-      "time": 0.95,
-      "cancel": 0.74,
-      "leap": 7.5,
-      "leap_min": 2.5,
-      "leap_from": 0.1,
-      "leap_to": 0.52,
-      "iframe": 0.55,
-      "gain": 12,
-      "strikes": [
-        {
-          "t": 0.54,
-          "shape": "circle",
-          "radius": 3.6,
-          "mul": 2.7,
-          "knock": 2.2,
-          "stun": 0.5
-        }
-      ],
-      "desc": "커서 쪽으로 높이 뛰어올라 대검을 내려찍는다. 내린 자리 둘레에 큰 충격파가 퍼진다. 뛰는 동안은 맞지 않고, 룬빛이 조금 찬다. 불씨를 모두 태워 하나에 피해 +12%.",
-      "burn": true
-    },
-    "ult": {
-      "name": "멸각의 룬",
-      "rune": "사름",
-      "cost": 60,
-      "cd": 12.0,
-      "time": 1.3,
-      "cancel": 1.05,
-      "iframe": 0.2,
-      "strikes": [
-        {
-          "t": 0.8,
-          "shape": "cone",
-          "length": 6.5,
-          "angle": 70,
-          "mul": 3.6,
-          "knock": 1.4,
-          "then": {
-            "delay": 0.55,
-            "shape": "circle",
-            "at": 3.4,
-            "radius": 4.4,
-            "mul": 3.4,
-            "knock": 2.6,
-            "launch": 1.4
-          }
-        }
-      ],
-      "desc": "대검을 머리 위로 들어 룬을 모았다가 땅까지 내려벤다. 벤 자리에 룬 원이 새겨지고, 잠시 뒤 한 번 더 크게 터진다. 불씨를 모두 태워 하나에 피해 +12%.",
-      "burn": true
-    }
+    "_note": "g1.3.163: 직업마다 기술 목록으로 옮김 — classes.<직업>.arts(몸 기술 Q·W, 레벨) · letters(룬 글자 E·R, 탐험) · words(낱말 F) · loadout(칸 → 기술 id). GameData.section(\"skills\")가 loadout으로 칸별 정의를 만든다. 기준서 knowledge/claude/직업-기술-전체-목록-v1.md"
   },
   "auto": {
     "_note": "자동 스킬 4종(g1.3.54, Q3 기준서 §2 「자동 칸 = 검·룬 계열」 — G1에서 빠졌던 것, 실수 기록 37행). 평타·스킬과 함께 늘 돈다. 피해 비율 목표 = 전체의 25~40%(Q3). afterimage: 평타 3타째마다 delay초 뒤 같은 궤적을 mul_k배로. blades: count자루가 radius m에서 spin rad/s로 돌며 on초 켜짐/off초 꺼짐, 칼에 hit_r m 안이면 mul배, 같은 칼·같은 적은 rehit초 뒤 다시. wave: period초마다 seek m 안 가장 가까운 적 쪽으로 speed m/s·range m·width m 검기. burst: 처치 때 chance 확률로 delay초 뒤 radius m 폭발.",
@@ -3583,6 +3447,159 @@
         "guard": 0.03,
         "decay_wait": 6.0,
         "decay": 1.5
+      },
+      "loadout": {
+        "skill_q": "hoeri",
+        "skill_w": "gareum",
+        "skill_e": "jat",
+        "skill_r": "salbyeol",
+        "ult": "sareum"
+      },
+      "arts": {
+        "hoeri": {
+          "lv": 2,
+          "name": "잿불 폭풍",
+          "rune": "회리",
+          "shape": "spin",
+          "cost": 24,
+          "cd": 0.4,
+          "time": 2.2,
+          "tick": 0.2,
+          "first": 0.2,
+          "move_k": 1.0,
+          "min_time": 0.3,
+          "strikes": [
+            {
+              "t": 0.0,
+              "shape": "circle",
+              "radius": 3.1,
+              "mul": 0.5,
+              "knock": 0.3
+            }
+          ],
+          "desc": "한 번 누르면 몸을 감았다 풀며 약 2초 동안 대검을 옆으로 뻗고 고르게 돌며 둘레를 잇달아 벤다. 도는 동안 커서 쪽으로 제 빠르기로 걷고, 지나간 자리에 잿불 자국이 남아 잠깐 타며 어둠을 밝힌다. 맞힐 때마다 불씨가 찬다.",
+          "trail": {
+            "kind": "fire",
+            "r": 1.5,
+            "time": 2.6,
+            "tick": 0.5,
+            "burn": 2.0,
+            "mul": 0.18,
+            "light": true,
+            "every": 0.45
+          }
+        },
+        "gareum": {
+          "lv": 2,
+          "name": "단죄",
+          "rune": "가름",
+          "cost": 15,
+          "cd": 6.0,
+          "time": 1.0,
+          "cancel": 0.74,
+          "dash": 1.1,
+          "dash_from": 0.36,
+          "dash_to": 0.48,
+          "reset_on_kill": true,
+          "strikes": [
+            {
+              "t": 0.48,
+              "shape": "cone",
+              "length": 4.4,
+              "angle": 300,
+              "mul": 3.0,
+              "knock": 1.8,
+              "stun": 0.35
+            }
+          ],
+          "desc": "대검을 뒤로 크게 감았다가 몸을 낮춰 반 걸음 내디디며 앞쪽 300°를 한 번에 휩쓸어 벤다. 이 일격으로 적을 쓰러뜨리면 재사용 대기가 바로 풀린다. 불씨를 모두 태워 하나에 피해 +12%.",
+          "burn": true
+        }
+      },
+      "letters": {
+        "jat": {
+          "letter": "jat",
+          "name": "잿빛 보루",
+          "rune": "잣",
+          "cost": 0,
+          "cd": 7.0,
+          "time": 1.15,
+          "cancel": 1.0,
+          "guard": 0.8,
+          "guard_reduce": 0.7,
+          "gain": 10,
+          "strikes": [
+            {
+              "t": 0.85,
+              "shape": "circle",
+              "radius": 3.4,
+              "mul": 1.6,
+              "knock": 2.0,
+              "stun": 0.4,
+              "counter_k": 1.6
+            }
+          ],
+          "desc": "대검을 앞에 세워 0.8초 동안 버틴다(받는 피해 −70%). 버티는 동안 맞으면 불씨가 가득 차고, 끝에 둘레를 받아쳐 밀어낸다 — 맞은 만큼 받아치기가 1.6배 세다. 룬빛이 조금 찬다."
+        },
+        "salbyeol": {
+          "letter": "salbyeol",
+          "name": "낙성",
+          "rune": "살별",
+          "cost": 0,
+          "cd": 7.0,
+          "time": 0.95,
+          "cancel": 0.74,
+          "leap": 7.5,
+          "leap_min": 2.5,
+          "leap_from": 0.1,
+          "leap_to": 0.52,
+          "iframe": 0.55,
+          "gain": 12,
+          "strikes": [
+            {
+              "t": 0.54,
+              "shape": "circle",
+              "radius": 3.6,
+              "mul": 2.7,
+              "knock": 2.2,
+              "stun": 0.5
+            }
+          ],
+          "desc": "커서 쪽으로 높이 뛰어올라 대검을 내려찍는다. 내린 자리 둘레에 큰 충격파가 퍼진다. 뛰는 동안은 맞지 않고, 룬빛이 조금 찬다. 불씨를 모두 태워 하나에 피해 +12%.",
+          "burn": true
+        }
+      },
+      "words": {
+        "sareum": {
+          "name": "멸각의 룬",
+          "rune": "사름",
+          "cost": 60,
+          "cd": 12.0,
+          "time": 1.3,
+          "cancel": 1.05,
+          "iframe": 0.2,
+          "strikes": [
+            {
+              "t": 0.8,
+              "shape": "cone",
+              "length": 6.5,
+              "angle": 70,
+              "mul": 3.6,
+              "knock": 1.4,
+              "then": {
+                "delay": 0.55,
+                "shape": "circle",
+                "at": 3.4,
+                "radius": 4.4,
+                "mul": 3.4,
+                "knock": 2.6,
+                "launch": 1.4
+              }
+            }
+          ],
+          "desc": "대검을 머리 위로 들어 룬을 모았다가 땅까지 내려벤다. 벤 자리에 룬 원이 새겨지고, 잠시 뒤 한 번 더 크게 터진다. 불씨를 모두 태워 하나에 피해 +12%.",
+          "burn": true
+        }
       }
     },
     "hunter": {
@@ -3699,148 +3716,6 @@
         "hop": 11.0,
         "rune": 12
       },
-      "skills": {
-        "skill_q": {
-          "name": "갈래바람",
-          "rune": "빗살",
-          "fx": "fan",
-          "cost": 14,
-          "cd": 2.5,
-          "time": 0.55,
-          "cancel": 0.36,
-          "strikes": [
-            {
-              "t": 0.26,
-              "shape": "proj",
-              "count": 5,
-              "spread": 50,
-              "speed": 34,
-              "range": 15,
-              "width": 0.55,
-              "pierce": 0,
-              "mul": 1.5,
-              "knock": 0.7,
-              "style": "arrow"
-            }
-          ],
-          "desc": "화살 다섯 대를 앞 50° 부채꼴로 한꺼번에 놓는다. 가까이 붙은 무리를 앞으로 쓸어낸다."
-        },
-        "skill_w": {
-          "name": "봉화",
-          "rune": "홰",
-          "fx": "flare",
-          "cost": 18,
-          "cd": 9.0,
-          "time": 0.6,
-          "cancel": 0.42,
-          "aim": 16.0,
-          "strikes": [
-            {
-              "t": 0.34,
-              "shape": "circle",
-              "aim": true,
-              "radius": 2.2,
-              "mul": 1.6,
-              "knock": 0.6
-            },
-            {
-              "t": 0.34,
-              "shape": "zone",
-              "kind": "flare",
-              "aim": true,
-              "r": 6.0,
-              "time": 8.0,
-              "light": true,
-              "vuln": 0.15,
-              "slow": 0.25
-            }
-          ],
-          "desc": "하늘로 빛 화살을 쏘아 커서 자리에 꽂는다. 8초 동안 그 둘레 6m가 신호탄처럼 밝아져 어둠의 잠식이 빠지고, 안의 적은 느려지며 15% 더 아프게 맞는다."
-        },
-        "skill_e": {
-          "name": "역풍",
-          "rune": "맞바람",
-          "fx": "disengage",
-          "cost": 12,
-          "cd": 5.0,
-          "time": 0.6,
-          "cancel": 0.42,
-          "dash": 5.0,
-          "dash_back": true,
-          "dash_from": 0.04,
-          "dash_to": 0.28,
-          "iframe": 0.32,
-          "strikes": [
-            {
-              "t": 0.22,
-              "shape": "proj",
-              "count": 3,
-              "spread": 26,
-              "speed": 36,
-              "range": 14,
-              "width": 0.55,
-              "pierce": 1,
-              "mul": 1.4,
-              "knock": 0.5,
-              "slow": 0.45,
-              "style": "arrow"
-            }
-          ],
-          "desc": "뒤로 크게 뛰며 앞쪽으로 화살 세 대를 놓는다. 맞은 적은 잠깐 느려진다. 뛰는 동안은 맞지 않는다."
-        },
-        "skill_r": {
-          "name": "꿰뚫는 별",
-          "rune": "살",
-          "fx": "pierce",
-          "cost": 26,
-          "cd": 6.0,
-          "time": 1.0,
-          "cancel": 0.78,
-          "strikes": [
-            {
-              "t": 0.6,
-              "shape": "proj",
-              "count": 1,
-              "spread": 0,
-              "speed": 60,
-              "range": 24,
-              "width": 1.3,
-              "pierce": -1,
-              "mul": 6.0,
-              "knock": 1.6,
-              "stun": 0.4,
-              "mark": true,
-              "style": "arrow_pierce"
-            }
-          ],
-          "desc": "활을 끝까지 당겼다가 놓는다. 큰 화살이 앞 24m를 곧게 꿰뚫고, 처음 맞은 적에게 사냥감 표식을 남긴다."
-        },
-        "ult": {
-          "name": "새벽비",
-          "rune": "갓밝이",
-          "fx": "dawn_rain",
-          "cost": 55,
-          "cd": 14.0,
-          "time": 0.9,
-          "cancel": 0.7,
-          "aim": 15.0,
-          "strikes": [
-            {
-              "t": 0.5,
-              "shape": "zone",
-              "kind": "rain",
-              "aim": true,
-              "r": 5.5,
-              "time": 2.4,
-              "tick": 0.2,
-              "mul": 0.9,
-              "knock": 0.2,
-              "light": true
-            }
-          ],
-          "desc": "하늘 높이 화살을 쏘아 올린다. 커서 자리 5.5m에 2.4초 동안 빛 화살이 쏟아지고, 그동안 그 자리가 새벽처럼 밝아진다."
-        }
-      },
       "auto": {
         "wave": {
           "type": "wave",
@@ -3884,6 +3759,163 @@
           "knock": 1.0,
           "stun": 0.5,
           "desc": "회피하면 떠난 자리에 룬 덫이 남고, 잠시 뒤 터진다."
+        }
+      },
+      "loadout": {
+        "skill_q": "bitsal",
+        "skill_w": "hwae",
+        "skill_e": "matbaram",
+        "skill_r": "sal",
+        "ult": "gatbalgi"
+      },
+      "arts": {
+        "bitsal": {
+          "lv": 2,
+          "name": "갈래바람",
+          "rune": "빗살",
+          "fx": "fan",
+          "cost": 14,
+          "cd": 2.5,
+          "time": 0.55,
+          "cancel": 0.36,
+          "strikes": [
+            {
+              "t": 0.26,
+              "shape": "proj",
+              "count": 5,
+              "spread": 50,
+              "speed": 34,
+              "range": 15,
+              "width": 0.55,
+              "pierce": 0,
+              "mul": 1.5,
+              "knock": 0.7,
+              "style": "arrow"
+            }
+          ],
+          "desc": "화살 다섯 대를 앞 50° 부채꼴로 한꺼번에 놓는다. 가까이 붙은 무리를 앞으로 쓸어낸다."
+        },
+        "hwae": {
+          "lv": 2,
+          "name": "봉화",
+          "rune": "홰",
+          "fx": "flare",
+          "cost": 18,
+          "cd": 9.0,
+          "time": 0.6,
+          "cancel": 0.42,
+          "aim": 16.0,
+          "strikes": [
+            {
+              "t": 0.34,
+              "shape": "circle",
+              "aim": true,
+              "radius": 2.2,
+              "mul": 1.6,
+              "knock": 0.6
+            },
+            {
+              "t": 0.34,
+              "shape": "zone",
+              "kind": "flare",
+              "aim": true,
+              "r": 6.0,
+              "time": 8.0,
+              "light": true,
+              "vuln": 0.15,
+              "slow": 0.25
+            }
+          ],
+          "desc": "하늘로 빛 화살을 쏘아 커서 자리에 꽂는다. 8초 동안 그 둘레 6m가 신호탄처럼 밝아져 어둠의 잠식이 빠지고, 안의 적은 느려지며 15% 더 아프게 맞는다."
+        }
+      },
+      "letters": {
+        "matbaram": {
+          "letter": "matbaram",
+          "name": "역풍",
+          "rune": "맞바람",
+          "fx": "disengage",
+          "cost": 12,
+          "cd": 5.0,
+          "time": 0.6,
+          "cancel": 0.42,
+          "dash": 5.0,
+          "dash_back": true,
+          "dash_from": 0.04,
+          "dash_to": 0.28,
+          "iframe": 0.32,
+          "strikes": [
+            {
+              "t": 0.22,
+              "shape": "proj",
+              "count": 3,
+              "spread": 26,
+              "speed": 36,
+              "range": 14,
+              "width": 0.55,
+              "pierce": 1,
+              "mul": 1.4,
+              "knock": 0.5,
+              "slow": 0.45,
+              "style": "arrow"
+            }
+          ],
+          "desc": "뒤로 크게 뛰며 앞쪽으로 화살 세 대를 놓는다. 맞은 적은 잠깐 느려진다. 뛰는 동안은 맞지 않는다."
+        },
+        "sal": {
+          "letter": "sal",
+          "name": "꿰뚫는 별",
+          "rune": "살",
+          "fx": "pierce",
+          "cost": 26,
+          "cd": 6.0,
+          "time": 1.0,
+          "cancel": 0.78,
+          "strikes": [
+            {
+              "t": 0.6,
+              "shape": "proj",
+              "count": 1,
+              "spread": 0,
+              "speed": 60,
+              "range": 24,
+              "width": 1.3,
+              "pierce": -1,
+              "mul": 6.0,
+              "knock": 1.6,
+              "stun": 0.4,
+              "mark": true,
+              "style": "arrow_pierce"
+            }
+          ],
+          "desc": "활을 끝까지 당겼다가 놓는다. 큰 화살이 앞 24m를 곧게 꿰뚫고, 처음 맞은 적에게 사냥감 표식을 남긴다."
+        }
+      },
+      "words": {
+        "gatbalgi": {
+          "name": "새벽비",
+          "rune": "갓밝이",
+          "fx": "dawn_rain",
+          "cost": 55,
+          "cd": 14.0,
+          "time": 0.9,
+          "cancel": 0.7,
+          "aim": 15.0,
+          "strikes": [
+            {
+              "t": 0.5,
+              "shape": "zone",
+              "kind": "rain",
+              "aim": true,
+              "r": 5.5,
+              "time": 2.4,
+              "tick": 0.2,
+              "mul": 0.9,
+              "knock": 0.2,
+              "light": true
+            }
+          ],
+          "desc": "하늘 높이 화살을 쏘아 올린다. 커서 자리 5.5m에 2.4초 동안 빛 화살이 쏟아지고, 그동안 그 자리가 새벽처럼 밝아진다."
         }
       }
     },
@@ -4013,143 +4045,6 @@
           }
         ]
       },
-      "skills": {
-        "skill_q": {
-          "name": "서리 각인",
-          "rune": "된서리",
-          "fx": "frost_glyph",
-          "cost": 16,
-          "cd": 3.0,
-          "time": 0.62,
-          "cancel": 0.44,
-          "aim": 13.0,
-          "strikes": [
-            {
-              "t": 0.52,
-              "shape": "circle",
-              "aim": true,
-              "radius": 3.2,
-              "mul": 2.2,
-              "knock": 0.3,
-              "stun": 0.9
-            },
-            {
-              "t": 0.52,
-              "shape": "zone",
-              "kind": "glyph",
-              "glyph": "frost",
-              "aim": true,
-              "r": 3.2,
-              "time": 8.0,
-              "slow": 0.3
-            }
-          ],
-          "desc": "커서 자리에 서리 문자를 새긴다. 잠시 뒤 문자가 터져 둘레 적을 얼려 묶고, 문자는 8초 동안 남는다. 다른 기술이 문자를 덮치면 한 번 더 터진다."
-        },
-        "skill_w": {
-          "name": "잿불 각인",
-          "rune": "잉걸",
-          "fx": "ember_glyph",
-          "cost": 18,
-          "cd": 5.0,
-          "time": 0.6,
-          "cancel": 0.42,
-          "aim": 13.0,
-          "strikes": [
-            {
-              "t": 0.44,
-              "shape": "zone",
-              "kind": "glyph",
-              "glyph": "ember",
-              "aim": true,
-              "r": 2.8,
-              "time": 8.0,
-              "burn": 4.0,
-              "tick": 0.5,
-              "mul": 0.75,
-              "knock": 0.0
-            }
-          ],
-          "desc": "커서 자리에 잿불 문자를 새긴다. 처음 4초 동안 문자 위가 타오르고, 문자는 8초 동안 남는다. 다른 기술이 문자를 덮치면 크게 터지며 밀쳐 낸다."
-        },
-        "skill_e": {
-          "name": "꺼지지 않는 등",
-          "rune": "초롱",
-          "fx": "lantern",
-          "cost": 22,
-          "cd": 14.0,
-          "time": 0.7,
-          "cancel": 0.5,
-          "strikes": [
-            {
-              "t": 0.45,
-              "shape": "zone",
-              "kind": "lantern",
-              "r": 6.0,
-              "time": 8.0,
-              "light": true,
-              "slow": 0.3,
-              "ward_k": 4.0
-            }
-          ],
-          "desc": "제자리에 룬 등불을 세운다. 8초 동안 둘레 6m가 밝아져 어둠의 잠식이 빠지고, 안에서는 등불막이 빨리 차며 적은 느려진다."
-        },
-        "skill_r": {
-          "name": "연쇄 점화",
-          "rune": "댕김",
-          "fx": "recital",
-          "cost": 26,
-          "cd": 7.0,
-          "time": 0.9,
-          "cancel": 0.66,
-          "strikes": [
-            {
-              "t": 0.5,
-              "shape": "circle",
-              "radius": 6.0,
-              "mul": 2.6,
-              "knock": 1.4,
-              "stun": 1.2,
-              "read": 14.0
-            }
-          ],
-          "desc": "지팡이를 땅에 짚고 새겨 둔 문자를 소리 내어 읊는다. 둘레 6m에 서리가 퍼져 적을 묶고, 14m 안의 문자를 모두 한꺼번에 터뜨린다."
-        },
-        "ult": {
-          "name": "낙일",
-          "rune": "해넘이",
-          "fx": "sunset",
-          "cost": 60,
-          "cd": 15.0,
-          "time": 1.5,
-          "cancel": 1.25,
-          "aim": 14.0,
-          "iframe": 0.3,
-          "strikes": [
-            {
-              "t": 1.15,
-              "shape": "circle",
-              "aim": true,
-              "radius": 7.0,
-              "mul": 7.5,
-              "knock": 2.6,
-              "launch": 1.0
-            },
-            {
-              "t": 1.15,
-              "shape": "zone",
-              "kind": "fire",
-              "aim": true,
-              "r": 5.0,
-              "time": 3.0,
-              "tick": 0.5,
-              "mul": 0.6,
-              "light": true
-            }
-          ],
-          "desc": "지는 해처럼 붉은 불덩이를 불러 커서 자리에 떨어뜨린다. 7m가 크게 터지고, 3초 동안 그 자리가 불탄다."
-        }
-      },
       "auto": {
         "wave": {
           "type": "wave",
@@ -4202,6 +4097,158 @@
           "knock": 0.2,
           "style": "lantern",
           "desc": "작은 등불 둘이 몸 둘레를 돌며 닿는 적을 태운다."
+        }
+      },
+      "loadout": {
+        "skill_q": "doenseori",
+        "skill_w": "ingeol",
+        "skill_e": "chorong",
+        "skill_r": "daenggim",
+        "ult": "haeneomi"
+      },
+      "arts": {
+        "doenseori": {
+          "lv": 2,
+          "name": "서리 각인",
+          "rune": "된서리",
+          "fx": "frost_glyph",
+          "cost": 16,
+          "cd": 3.0,
+          "time": 0.62,
+          "cancel": 0.44,
+          "aim": 13.0,
+          "strikes": [
+            {
+              "t": 0.52,
+              "shape": "circle",
+              "aim": true,
+              "radius": 3.2,
+              "mul": 2.2,
+              "knock": 0.3,
+              "stun": 0.9
+            },
+            {
+              "t": 0.52,
+              "shape": "zone",
+              "kind": "glyph",
+              "glyph": "frost",
+              "aim": true,
+              "r": 3.2,
+              "time": 8.0,
+              "slow": 0.3
+            }
+          ],
+          "desc": "커서 자리에 서리 문자를 새긴다. 잠시 뒤 문자가 터져 둘레 적을 얼려 묶고, 문자는 8초 동안 남는다. 다른 기술이 문자를 덮치면 한 번 더 터진다."
+        },
+        "ingeol": {
+          "lv": 2,
+          "name": "잿불 각인",
+          "rune": "잉걸",
+          "fx": "ember_glyph",
+          "cost": 18,
+          "cd": 5.0,
+          "time": 0.6,
+          "cancel": 0.42,
+          "aim": 13.0,
+          "strikes": [
+            {
+              "t": 0.44,
+              "shape": "zone",
+              "kind": "glyph",
+              "glyph": "ember",
+              "aim": true,
+              "r": 2.8,
+              "time": 8.0,
+              "burn": 4.0,
+              "tick": 0.5,
+              "mul": 0.75,
+              "knock": 0.0
+            }
+          ],
+          "desc": "커서 자리에 잿불 문자를 새긴다. 처음 4초 동안 문자 위가 타오르고, 문자는 8초 동안 남는다. 다른 기술이 문자를 덮치면 크게 터지며 밀쳐 낸다."
+        }
+      },
+      "letters": {
+        "chorong": {
+          "letter": "chorong",
+          "name": "꺼지지 않는 등",
+          "rune": "초롱",
+          "fx": "lantern",
+          "cost": 22,
+          "cd": 14.0,
+          "time": 0.7,
+          "cancel": 0.5,
+          "strikes": [
+            {
+              "t": 0.45,
+              "shape": "zone",
+              "kind": "lantern",
+              "r": 6.0,
+              "time": 8.0,
+              "light": true,
+              "slow": 0.3,
+              "ward_k": 4.0
+            }
+          ],
+          "desc": "제자리에 룬 등불을 세운다. 8초 동안 둘레 6m가 밝아져 어둠의 잠식이 빠지고, 안에서는 등불막이 빨리 차며 적은 느려진다."
+        },
+        "daenggim": {
+          "letter": "daenggim",
+          "name": "연쇄 점화",
+          "rune": "댕김",
+          "fx": "recital",
+          "cost": 26,
+          "cd": 7.0,
+          "time": 0.9,
+          "cancel": 0.66,
+          "strikes": [
+            {
+              "t": 0.5,
+              "shape": "circle",
+              "radius": 6.0,
+              "mul": 2.6,
+              "knock": 1.4,
+              "stun": 1.2,
+              "read": 14.0
+            }
+          ],
+          "desc": "지팡이를 땅에 짚고 새겨 둔 문자를 소리 내어 읊는다. 둘레 6m에 서리가 퍼져 적을 묶고, 14m 안의 문자를 모두 한꺼번에 터뜨린다."
+        }
+      },
+      "words": {
+        "haeneomi": {
+          "name": "낙일",
+          "rune": "해넘이",
+          "fx": "sunset",
+          "cost": 60,
+          "cd": 15.0,
+          "time": 1.5,
+          "cancel": 1.25,
+          "aim": 14.0,
+          "iframe": 0.3,
+          "strikes": [
+            {
+              "t": 1.15,
+              "shape": "circle",
+              "aim": true,
+              "radius": 7.0,
+              "mul": 7.5,
+              "knock": 2.6,
+              "launch": 1.0
+            },
+            {
+              "t": 1.15,
+              "shape": "zone",
+              "kind": "fire",
+              "aim": true,
+              "r": 5.0,
+              "time": 3.0,
+              "tick": 0.5,
+              "mul": 0.6,
+              "light": true
+            }
+          ],
+          "desc": "지는 해처럼 붉은 불덩이를 불러 커서 자리에 떨어뜨린다. 7m가 크게 터지고, 3초 동안 그 자리가 불탄다."
         }
       }
     },

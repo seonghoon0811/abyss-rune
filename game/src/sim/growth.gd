@@ -28,7 +28,9 @@ var open_all := false
 
 var level := 1
 var xp := 0.0                   ## 이번 레벨 안에서 모은 경험치
-var learned: Dictionary = {}    ## 기술 키(String) → 랭크(1..rank_max)
+var learned: Dictionary = {}    ## 기술 id(String) → 랭크(1..rank_max). g1.3.163부터 칸 키가 아니라 기술 id(직업-기술-전체-목록-v1)
+var skill_slots: Dictionary = {}   ## 칸 키(skill_q…ult) → 끼운 기술 id. 장비 칸 이름 equip은 장비 작업 몫으로 비워 둠
+var default_slots: Dictionary = {} ## 직업 기본 칸(balance classes.<직업>.loadout) — 빈 칸·옛 저장 옮기기
 var glyphs: Array = []          ## 가진 룬 글자 id(룬 문자 기준서 v3 — 글자 자료는 직업 스레드가 data/runes.json으로 만든다)
 var runes: Array = []           ## 가진 그릇 룬 id("직업.자동키", 예: berserker.afterimage)
 var vessel: Array = []          ## 그릇 칸(앞에서부터). 값 = 그릇 룬 id, "" = 빈 칸. 길이 = 지금 열린 칸 수
@@ -144,10 +146,35 @@ func rank_max() -> int:
 	return int(cfg.get("rank_max", 5))
 
 
-func rank(key: StringName) -> int:
-	if open_all and not learned.has(str(key)):
+## 칸 키나 기술 id → 기술 id(정의에 id가 있으면 그것).
+func skill_id(key: StringName, def: Dictionary = {}) -> String:
+	if def.has("id"):
+		return str(def["id"])
+	var k := str(key)
+	return str(skill_slots[k]) if skill_slots.has(k) else k
+
+
+## 직업 기본 칸을 넣는다. 빈 칸을 채우고, 옛 저장(칸 키로 배운 것)을 기술 id로 옮긴다.
+func set_default_slots(lo: Dictionary) -> void:
+	default_slots = lo.duplicate()
+	for k: String in KEYS:
+		if not skill_slots.has(k) and default_slots.has(k):
+			skill_slots[k] = default_slots[k]
+		if learned.has(k):   # g1.3.138 저장: learned 키가 칸 키였다
+			var to := str(default_slots.get(k, k))
+			learned[to] = maxi(int(learned.get(to, 0)), int(learned[k]))
+			learned.erase(k)
+
+
+func rank(key: StringName, def: Dictionary = {}) -> int:
+	var id := skill_id(key, def)
+	if str(def.get("kind", "")) == "word":   # 낱말 = 두 글자 랭크의 낮은 쪽(따로 배우지 않음)
+		var pr: Array = def.get("pair", [])
+		if pr.size() == 2:
+			return mini(rank(StringName(pr[0])), rank(StringName(pr[1])))
+	if open_all and not learned.has(id):
 		return 1
-	return int(learned.get(str(key), 0))
+	return int(learned.get(id, 0))
 
 
 ## 쓴 단련 점 = 배운 기술 수 + 올린 랭크 수.
@@ -168,17 +195,28 @@ func slot_open(key: StringName) -> bool:
 	return open_all or level >= unlock_level(key)
 
 
-## 이 칸의 기술을 배울 수 있는 조건을 갖췄나(레벨·글자·낱말). 이유가 있으면 그 말, 없으면 "".
+## 이 칸의 기술을 배울 수 있는 조건을 갖췄나(칸 레벨 + 기술 조건). 이유가 있으면 그 말, 없으면 "".
 func blocked_reason(key: StringName, def: Dictionary) -> String:
 	if open_all:
 		return ""
-	if level < unlock_level(key):
+	if KEYS.has(key) and level < unlock_level(key):
 		return "레벨 %d에 열림" % unlock_level(key)
-	var g := str(def.get("glyph", ""))
+	return item_blocked(def)
+
+
+## 기술 하나의 조건(칸과 상관없이): 몸 기술 = 레벨, 룬 글자 = 찾았나, 낱말 = 두 글자를 배웠나.
+func item_blocked(def: Dictionary) -> String:
+	if open_all:
+		return ""
+	if level < int(def.get("lv", 1)):
+		return "레벨 %d에 열림" % int(def.get("lv", 1))
+	var g := str(def.get("letter", def.get("glyph", "")))
 	if g != "" and not glyphs.has(g):
 		return "룬 글자를 찾아야 함"
-	if key == &"ult" and (rank(&"skill_e") <= 0 or rank(&"skill_r") <= 0):
-		return "E·R 두 글자를 먼저"
+	if str(def.get("kind", "")) == "word":
+		var pr: Array = def.get("pair", [])
+		if pr.size() == 2 and (rank(StringName(pr[0])) <= 0 or rank(StringName(pr[1])) <= 0):
+			return "두 글자를 먼저"
 	return ""
 
 
@@ -186,34 +224,55 @@ func blocked_reason(key: StringName, def: Dictionary) -> String:
 func can_use(key: StringName, def: Dictionary) -> bool:
 	if open_all:
 		return true
-	return rank(key) > 0 and blocked_reason(key, def) == ""
+	return rank(key, def) > 0 and blocked_reason(key, def) == ""
 
 
-## 배우기(1점). 성공하면 true.
+## 배우기(1점). key = 칸 키 또는 기술 id. 낱말은 배우지 않는다(두 글자로 켜짐). 성공하면 true.
 func learn(key: StringName, def: Dictionary) -> bool:
-	if open_all or rank(key) > 0 or train_pts() <= 0 or blocked_reason(key, def) != "":
+	if open_all or str(def.get("kind", "")) == "word" or rank(key, def) > 0 or train_pts() <= 0:
 		return false
-	learned[str(key)] = 1
+	if (KEYS.has(key) and blocked_reason(key, def) != "") or item_blocked(def) != "":
+		return false
+	learned[skill_id(key, def)] = 1
 	return true
 
 
 ## 랭크 올리기(1점, 최대 rank_max). 랭크마다 그 기술 피해 +rank_k.
-func rank_up(key: StringName) -> bool:
-	var r := int(learned.get(str(key), 0))
+func rank_up(key: StringName, def: Dictionary = {}) -> bool:
+	var id := skill_id(key, def)
+	var r := int(learned.get(id, 0))
 	if r <= 0 or r >= rank_max() or train_pts() <= 0:
 		return false
-	learned[str(key)] = r + 1
+	learned[id] = r + 1
 	return true
 
 
 ## 기술 피해 배수 = 1 + rank_k × (랭크 − 1).
-func rank_k(key: StringName) -> float:
-	return 1.0 + float(cfg.get("rank_k", 0.1)) * float(maxi(rank(key) - 1, 0))
+func rank_k(key: StringName, def: Dictionary = {}) -> float:
+	return 1.0 + float(cfg.get("rank_k", 0.1)) * float(maxi(rank(key, def) - 1, 0))
+
+
+## 칸에 기술을 끼운다(언제든 공짜). Q·W = 몸 기술, E·R = 룬 글자. 다른 칸에 같은 기술이 있으면 두 칸을 맞바꾼다.
+## 낱말(F)은 끼우지 않는다 — Player가 E·R 짝으로 정한다. 성공하면 true.
+func equip(key: StringName, def: Dictionary) -> bool:
+	var want := {&"skill_q": "art", &"skill_w": "art", &"skill_e": "letter", &"skill_r": "letter"}
+	if not want.has(key) or str(def.get("kind", "")) != want[key]:
+		return false
+	var id := str(def.get("id", ""))
+	if id == "":
+		return false
+	var old := str(skill_slots.get(str(key), ""))
+	for k: String in skill_slots:
+		if k != str(key) and str(skill_slots[k]) == id:
+			skill_slots[k] = old
+	skill_slots[str(key)] = id
+	return true
 
 
 ## 단련 점을 모두 되돌린다(야영지 룬 횃불, 무료).
 func reset_training() -> void:
 	learned.clear()
+	skill_slots = default_slots.duplicate()
 
 
 # ------------------------------------------------------------------ 그릇·그릇 룬
@@ -383,7 +442,7 @@ func bag_remove(i: int) -> Dictionary:
 # ------------------------------------------------------------------ 저장
 
 func to_dict() -> Dictionary:
-	return {"level": level, "xp": xp, "learned": learned.duplicate(), "glyphs": glyphs.duplicate(),
+	return {"level": level, "xp": xp, "learned": learned.duplicate(), "skill_slots": skill_slots.duplicate(), "glyphs": glyphs.duplicate(),
 		"runes": runes.duplicate(), "vessel": vessel.duplicate(), "codex": codex.duplicate(), "shards": shards,
 		"offered": offered, "oaths": oaths.duplicate(), "bag": bag.duplicate(true), "flags": flags.duplicate(),
 		"play_time": play_time}
@@ -395,6 +454,11 @@ func load_dict(d: Dictionary) -> void:
 	learned = {}
 	for k: Variant in (d.get("learned", {}) as Dictionary):
 		learned[str(k)] = clampi(int(d["learned"][k]), 1, rank_max())
+	skill_slots = {}
+	for k: Variant in (d.get("skill_slots", {}) as Dictionary):
+		skill_slots[str(k)] = str(d["skill_slots"][k])
+	if not default_slots.is_empty():
+		set_default_slots(default_slots)
 	glyphs = (d.get("glyphs", []) as Array).duplicate()
 	runes = (d.get("runes", []) as Array).duplicate()
 	vessel = []

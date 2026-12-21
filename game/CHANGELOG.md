@@ -7,6 +7,18 @@
 
 ---
 
+## g1.3.163 — 2026-12-21 · 직업마다 기술 목록 자료 틀: 몸 기술·룬 글자·낱말을 칸에 끼우기
+
+목적: 성훈 님 12-21 21:13 「스킬 종류는 얼마나 많은데 저건 뭐냐」 → 21:20 「직업마다 26(A안 보완)」. 기준서 knowledge/claude/직업-기술-전체-목록-v1.md. 이 판은 자료 틀만(기술 수는 아직 직업마다 5, 다음 판들이 채움).
+
+- balance: 칸마다 고정이던 스킬을 직업마다 기술 묶음으로 옮김 — classes.<직업>.arts(몸 기술 Q·W, lv) · letters(룬 글자 E·R, letter) · words(낱말 F) · loadout(칸 → 기술 id). 기술 id = 룬 글자 소리(hoeri·gareum·jat·salbyeol·sareum / bitsal·hwae·matbaram·sal·gatbalgi / doenseori·ingeol·chorong·daenggim·haeneomi).
+- data/runes.json: 룬 글자 12(뜻·풀이·얻는 곳 — 정해진 곳에서 확정 획득, 21:20 결정)·낱말 6(두 글자 짝)·덧씀.
+- GameData.skill_pool·loadout·loadout_skills·word_for, section("skills")는 loadout으로 칸별 정의를 만듦.
+- Growth: learned = 기술 id → 랭크(옛 저장의 칸 키는 기본 기술 id로 옮김), skill_slots(칸 → 기술 id, 장비 칸 이름 equip은 비워 둠), equip(Q·W = 몸 기술, E·R = 룬 글자, 다른 칸에 있으면 맞바꿈), item_blocked(몸 기술 = 레벨, 글자 = 찾았나, 낱말 = 두 글자를 배웠나), 낱말은 배우지 않고 두 글자 랭크의 낮은 쪽.
+- Player.rebuild_skills·equip_skill, skill_id(화면 연출·동작이 칸이 아니라 기술 id로 고름 — ActorView SKILL_CLIPS·CLASS_CLIPS, SkillFx CUES·판정 연출, ClassFx, 스킬 신호 색).
+
+확인: 시험 171개·확인 2322번 실패 0(새 시험: 칸 끼우기·맞바꿈·옛 저장 옮기기·낱말 짝·끼운 칸 저장). 화면 변화 없음(기본 칸 그대로). 사람 플레이 확인 못 함.
+
 ## g1.3.162 — 2026-12-21 · 합친 판: 전투 손맛(PR #1)·직업 3종(#2)·문구·캐릭터 창(#3)·성장·슬롯(#4)·UI 기준서(#5)를 한 판으로
 
 목적: 성훈 님 12-21 21:23 「합친 판으로 내가 게임해 보고 싶어」.

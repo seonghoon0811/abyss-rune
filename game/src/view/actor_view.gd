@@ -58,12 +58,12 @@ const DASH_MOTION := "dash"   ## 옛 열쇠 자세(지금은 안 씀 — data/mo
 const SKILL_CLIPS := {
 	# g1.3.152 파수꾼 전용(tools/assets/forge/berserker.py): Q = 0.2초에 감았다 풀며 칼을 옆으로 뻗고 그 자세로 돎(노드가 돌림),
 	# W = 뒤로 크게 감고(0~0.36) 몸을 낮춰 내디디며 300° 휩쓸기(0.48) → 윗몸이 반대로 끌려가며 멈춤. 예전엔 둘 다 칼 연속베기 토막을 빌림.
-	&"skill_q": {"anim": "b_whirl", "from": 0.0, "hit": 0.0, "one_hand": true, "loop": [0.2, 0.77], "warp": [[9.0, 1.0]], "until": 0.0},
-	&"skill_w": {"anim": "b_exec", "from": 0.0, "hit": 0.48, "one_hand": true, "warp": [[9.0, 1.0]], "until": 1.0},
-	&"skill_e": {"anim": "m_defend", "from": 0.0, "hit": 0.60, "one_hand": false, "warp": [[9.0, 1.0]],
+	&"hoeri": {"anim": "b_whirl", "from": 0.0, "hit": 0.0, "one_hand": true, "loop": [0.2, 0.77], "warp": [[9.0, 1.0]], "until": 0.0},
+	&"gareum": {"anim": "b_exec", "from": 0.0, "hit": 0.48, "one_hand": true, "warp": [[9.0, 1.0]], "until": 1.0},
+	&"jat": {"anim": "m_defend", "from": 0.0, "hit": 0.60, "one_hand": false, "warp": [[9.0, 1.0]],
 		"then": {"anim": "gs_swing", "from": 0.30, "hit": 0.55, "one_hand": false, "warp": [[9.0, 1.0]], "until": 1.0}},
-	&"skill_r": {"anim": "m_jump_attack", "from": 0.30, "hit": 1.30, "one_hand": false, "warp": [[0.55, 1.8], [1.05, 2.1], [1.30, 1.55], [9.0, 1.2]], "until": 1.75, "glow": 0.5},
-	&"ult": {"anim": "m_air_vertical", "from": 0.0, "hit": 0.45, "one_hand": false, "warp": [[0.25, 0.43], [0.45, 0.9], [9.0, 1.0]], "until": 1.1, "glow": 1.0},
+	&"salbyeol": {"anim": "m_jump_attack", "from": 0.30, "hit": 1.30, "one_hand": false, "warp": [[0.55, 1.8], [1.05, 2.1], [1.30, 1.55], [9.0, 1.2]], "until": 1.75, "glow": 0.5},
+	&"sareum": {"anim": "m_air_vertical", "from": 0.0, "hit": 0.45, "one_hand": false, "warp": [[0.25, 0.43], [0.45, 0.9], [9.0, 1.0]], "until": 1.1, "glow": 1.0},
 }
 ## 룬 문자 동작(g1.3.125): 규칙에 glyph가 있으면 키 대신 글자로 고름. 글자 = 칼이 실제로 그은 궤적(성훈 님 15:55 「모션에 맞게」).
 ## 가름 = 칼 연속베기(Sword_Combo) 앞 두 베기: 바깥으로 휩쓸고(0.27) 되돌려 낮게 휩씀(0.62) → 엇갈린 두 초승달 획.
@@ -92,11 +92,11 @@ const CLASS_CLIPS := {
 		# 피하기: 몸을 낮게 숙여 박차고 나가 → 오른손으로 땅을 짚고 옆으로 미끄러지며 멈춤 → 활을 든 채 일어남
 		"dash": {"anim": "h_dash", "from": 0.0, "hit": 0.22, "one_hand": true, "warp": [[9.0, 1.0]]},
 		"skills": {
-			&"skill_q": {"anim": "h_fan", "from": 0.0, "hit": 0.26, "warp": [[9.0, 1.0]]},      # 활을 눕혀 당기고 놓으며 몸통을 쓸어 부채꼴
-			&"skill_w": {"anim": "h_sky", "from": 0.0, "hit": 0.34, "warp": [[9.0, 1.0]]},      # 몸을 젖혀 하늘로 신호 화살
-			&"skill_e": {"anim": "h_leap", "from": 0.0, "hit": 0.22, "warp": [[9.0, 1.0]]},     # 뒤로 뛰며 공중에서 당겨 쏨
-			&"skill_r": {"anim": "h_pierce", "from": 0.0, "hit": 0.6, "warp": [[9.0, 1.0]]},    # 무릎을 꿇으며 끝까지 당김 → 반동으로 밀림
-			&"ult": {"anim": "h_dawn", "from": 0.0, "hit": 0.5, "warp": [[9.0, 1.0]]},          # 웅크렸다 튀어 오르며 하늘 높이 쏘아 올림
+			&"bitsal": {"anim": "h_fan", "from": 0.0, "hit": 0.26, "warp": [[9.0, 1.0]]},      # 활을 눕혀 당기고 놓으며 몸통을 쓸어 부채꼴
+			&"hwae": {"anim": "h_sky", "from": 0.0, "hit": 0.34, "warp": [[9.0, 1.0]]},      # 몸을 젖혀 하늘로 신호 화살
+			&"matbaram": {"anim": "h_leap", "from": 0.0, "hit": 0.22, "warp": [[9.0, 1.0]]},     # 뒤로 뛰며 공중에서 당겨 쏨
+			&"sal": {"anim": "h_pierce", "from": 0.0, "hit": 0.6, "warp": [[9.0, 1.0]]},    # 무릎을 꿇으며 끝까지 당김 → 반동으로 밀림
+			&"gatbalgi": {"anim": "h_dawn", "from": 0.0, "hit": 0.5, "warp": [[9.0, 1.0]]},          # 웅크렸다 튀어 오르며 하늘 높이 쏘아 올림
 		},
 	},
 	"mage": {
@@ -108,11 +108,11 @@ const CLASS_CLIPS := {
 		# 빛 건너기(점멸 0.12초): 몸을 웅크려 빛으로 접혔다가 건너편에서 팔을 펼치며 내려섬
 		"dash": {"anim": "l_dash", "from": 0.0, "hit": 0.12, "one_hand": true, "warp": [[9.0, 1.0]]},
 		"skills": {
-			&"skill_q": {"anim": "l_frost", "from": 0.0, "hit": 0.52, "warp": [[9.0, 1.0]]},    # 왼손으로 허공에 글자를 쓰고 손바닥을 내던짐
-			&"skill_w": {"anim": "l_ember", "from": 0.0, "hit": 0.44, "warp": [[9.0, 1.0]]},    # 낮춰 지팡이 끝으로 땅에 호를 긋고 내리쳐 새김
-			&"skill_e": {"anim": "l_ward", "from": 0.0, "hit": 0.45, "warp": [[9.0, 1.0]]},     # 두 손으로 들어 올렸다 땅에 내리꽂아 세움
-			&"skill_r": {"anim": "l_read", "from": 0.0, "hit": 0.5, "warp": [[9.0, 1.0]]},      # 들고 읽다가 두 팔을 활짝 펼침
-			&"ult": {"anim": "l_sunset", "from": 0.0, "hit": 1.15, "warp": [[9.0, 1.0]]},       # 머리 위로 해를 부름 → 앞으로 내려쳐 떨어뜨림
+			&"doenseori": {"anim": "l_frost", "from": 0.0, "hit": 0.52, "warp": [[9.0, 1.0]]},    # 왼손으로 허공에 글자를 쓰고 손바닥을 내던짐
+			&"ingeol": {"anim": "l_ember", "from": 0.0, "hit": 0.44, "warp": [[9.0, 1.0]]},    # 낮춰 지팡이 끝으로 땅에 호를 긋고 내리쳐 새김
+			&"chorong": {"anim": "l_ward", "from": 0.0, "hit": 0.45, "warp": [[9.0, 1.0]]},     # 두 손으로 들어 올렸다 땅에 내리꽂아 세움
+			&"daenggim": {"anim": "l_read", "from": 0.0, "hit": 0.5, "warp": [[9.0, 1.0]]},      # 들고 읽다가 두 팔을 활짝 펼침
+			&"haeneomi": {"anim": "l_sunset", "from": 0.0, "hit": 1.15, "warp": [[9.0, 1.0]]},       # 머리 위로 해를 부름 → 앞으로 내려쳐 떨어뜨림
 		},
 	},
 }
@@ -242,7 +242,7 @@ func _drive_player(pl: Player) -> void:
 			_tick_clip()
 			model.set_speed(pl.cur_speed)
 		Player.Act.SKILL:
-			var sc: Dictionary = SKILL_CLIPS.get(pl.skill_key, SKILL_CLIPS[&"skill_w"])
+			var sc: Dictionary = SKILL_CLIPS.get(pl.skill_id, SKILL_CLIPS[&"gareum"])
 			var gl := str((pl.skills.get(pl.skill_key, {}) as Dictionary).get("glyph", ""))
 			if GLYPH_CLIPS.has(gl):
 				sc = GLYPH_CLIPS[gl]
@@ -328,7 +328,7 @@ func _drive_class(pl: Player, cc: Dictionary, new_act: bool) -> void:
 			_tick_clip()
 			model.set_speed(pl.cur_speed)
 		Player.Act.SKILL:
-			var sc: Dictionary = (cc["skills"] as Dictionary).get(pl.skill_key, {})
+			var sc: Dictionary = (cc["skills"] as Dictionary).get(pl.skill_id, {})
 			if (new_act or pl.act_t < _last_act_t) and not sc.is_empty():
 				_start_clip(sc, 0.06)
 			_tick_clip()

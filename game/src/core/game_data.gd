@@ -8,9 +8,13 @@ const BALANCE_PATH := "res://data/balance.json"
 const INPUT_PATH := "res://data/input.json"
 const MAP_DIR := "res://data/maps"
 const NPCS_PATH := "res://data/npcs.json"   ## 야영지 사람 말 걸기(NPC 상호작용 기준서 v1)
+const RUNES_PATH := "res://data/runes.json"   ## 룬 글자·낱말(g1.3.155, 직업-기술-전체-목록-v1)
+const SLOTS: Array[String] = ["skill_q", "skill_w", "skill_e", "skill_r", "ult"]
+const POOLS := {"arts": "art", "letters": "letter", "words": "word"}   ## balance classes.<직업>의 기술 묶음 → 종류
 
 var balance: Dictionary = {}
 var input: Dictionary = {}
+var runes: Dictionary = {}   ## runes.json — letters(글자 id → 이름·뜻·얻는 곳) · words(낱말 id → 두 글자 짝)
 var npcs: Dictionary = {}   ## npcs.json people — 말 걸 수 있는 사람(talk 키 → 이름·인사말·화제·시설)
 var errors: PackedStringArray = []
 var warnings: PackedStringArray = []
@@ -28,6 +32,7 @@ static func load_default() -> GameData:
 	data.balance = data._read_json(BALANCE_PATH)
 	data.input = data._read_json(INPUT_PATH)
 	data.npcs = data._read_json(NPCS_PATH).get("people", {})
+	data.runes = data._read_json(RUNES_PATH)
 	data._check()
 	if data.ok():
 		for map_id: String in data.balance["world"]["maps"]:
@@ -72,6 +77,8 @@ static func from_dicts(balance_dict: Dictionary, input_dict: Dictionary = {}) ->
 	var data := GameData.new()
 	data.balance = balance_dict.duplicate(true)
 	data.input = input_dict.duplicate(true)
+	if FileAccess.file_exists(RUNES_PATH):
+		data.runes = JSON.parse_string(FileAccess.get_file_as_string(RUNES_PATH))
 	data._check()
 	return data
 
@@ -126,9 +133,56 @@ func set_map_seed(s: int) -> void:
 
 func section(name: String) -> Dictionary:
 	var cl: Dictionary = (balance.get("classes", {}) as Dictionary).get(class_id, {})
+	if name == "skills" and cl.has("loadout"):   # g1.3.155: 칸 → 기술 id(loadout)로 칸별 정의를 만든다
+		return loadout_skills(class_id)
 	if cl.has(name) and cl[name] is Dictionary:
 		return cl[name]
 	return balance.get(name, {})
+
+
+## 직업의 기술 전체(g1.3.155): 기술 id → 정의(+ "id" · "kind" = art 몸 기술 / letter 룬 글자 / word 낱말).
+func skill_pool(cid: String = "") -> Dictionary:
+	var cl: Dictionary = class_info(cid)
+	var out := {}
+	for pool: String in POOLS:
+		var d: Dictionary = cl.get(pool, {})
+		for id: String in d:
+			if id.begins_with("_") or not (d[id] is Dictionary):
+				continue
+			var def: Dictionary = (d[id] as Dictionary).duplicate()
+			def["id"] = id
+			def["kind"] = POOLS[pool]
+			if pool == "words":   # 낱말의 두 글자 짝은 runes.json
+				def["pair"] = ((runes.get("words", {}) as Dictionary).get(id, {}) as Dictionary).get("pair", [])
+			out[id] = def
+	return out
+
+
+## 처음 끼워 둔 기술(칸 키 → 기술 id).
+func loadout(cid: String = "") -> Dictionary:
+	return (class_info(cid).get("loadout", {}) as Dictionary).duplicate()
+
+
+## 칸 키 → 정의. slots가 비면 기본 loadout.
+func loadout_skills(cid: String = "", slots: Dictionary = {}) -> Dictionary:
+	var pool := skill_pool(cid)
+	var lo := slots if not slots.is_empty() else loadout(cid)
+	var out := {}
+	for k: String in SLOTS:
+		var id := str(lo.get(k, ""))
+		if pool.has(id):
+			out[k] = pool[id]
+	return out
+
+
+## 두 글자로 켜지는 낱말 id(짝이 없으면 "").
+func word_for(a: String, b: String) -> String:
+	var w: Dictionary = runes.get("words", {})
+	for id: String in w:
+		var pr: Array = (w[id] as Dictionary).get("pair", [])
+		if pr.size() == 2 and ((pr[0] == a and pr[1] == b) or (pr[0] == b and pr[1] == a)):
+			return id
+	return ""
 
 
 ## 직업 목록(고르는 차례대로)과 직업 하나의 정보(이름·출신·말·특색·무기).

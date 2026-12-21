@@ -847,7 +847,7 @@ func _diff(e: Enemy) -> float:
 func out_k(e: Enemy, src: String, key: StringName) -> float:
 	var k := 1.0 - _diff(e)
 	if src == "skill":
-		k *= player.growth.rank_k(key)
+		k *= player.growth.rank_k(key, player.skills.get(key, {}))
 	elif src == "auto":
 		k *= player.growth.vessel_k()
 	return k

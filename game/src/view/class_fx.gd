@@ -470,8 +470,8 @@ func on_event(e: Dictionary) -> void:
 				vfx.beam(at + Vector3(0, 0.1, 0), at + Vector3(0, 7.0, 0), Color(c, 2.6), r * 0.55, 0.32)
 				var from: Vector2 = e.get("from", Vector2.INF)
 				var pl := world.player
-				if from == Vector2.INF and pl.act == Player.Act.SKILL and pl.skill_key == &"skill_r" and pl.skills.get(&"skill_r", {}).has("strikes") \
-						and ((pl.skills[&"skill_r"]["strikes"] as Array)[0] as Dictionary).has("read"):
+				var cur: Dictionary = pl.skills.get(pl.skill_key, {})
+				if from == Vector2.INF and pl.act == Player.Act.SKILL and cur.has("strikes") and ((cur["strikes"] as Array)[0] as Dictionary).has("read"):
 					from = pl.pos   # 6m 둘레 문자는 R의 서리 판정이 먼저 읽는다 — 그것도 읊어서 댕긴 것
 				if from != Vector2.INF:   # 연쇄 점화「댕김」(g1.3.154): 읊은 자리(지팡이)에서 문자까지 불길이 호를 그리며 댕겨 간다
 					var src := Vector3(from.x, 1.7, from.y)
@@ -551,16 +551,17 @@ func _on_skill_strike(e: Dictionary) -> void:
 	var strikes: Array = sk.get("strikes", [{}])
 	var p: Dictionary = strikes[clampi(int(e["i"]), 0, strikes.size() - 1)]
 	var shape := str(p.get("shape", ""))
+	var sid := StringName(str(sk.get("id", key)))   # 칸이 아니라 끼운 기술(g1.3.163)
 	if shape == "circle":
 		var r := float(p.get("radius", 3.0))
-		var c := FROST if cid == "mage" and key in [&"skill_q", &"skill_r"] else (EMBER if key == &"ult" and cid == "mage" else GOLD)
+		var c := FROST if cid == "mage" and sid in [&"doenseori", &"daenggim"] else (EMBER if sid == &"haeneomi" else GOLD)
 		fx.shock(at + Vector3(0, 0.1, 0), r, 0.4, c)
 		_burst(at + Vector3(0, 0.5, 0), c, 18 if r > 4.0 else 10, r * 1.4, 0.45)
 		sfx._impact.dust(at, 5, r * 0.5, 2.8, 1.1, 0.4, Vector3.ZERO, 0.3)
 		if vfx != null:
-			vfx.star(at + Vector3(0, 0.8, 0), c, r * (0.55 if key == &"ult" else 0.6), 0.16, 3.5 if key == &"ult" else 4.5)
-			vfx.ring_burst(at, c, 40 if key == &"ult" else 18, r * 3.0)
-		if key == &"ult":   # 대일몰: 하늘에서 해가 떨어지듯 — 내리꽂는 빛 줄기 + 큰 빛 + 땅 충격
+			vfx.star(at + Vector3(0, 0.8, 0), c, r * (0.55 if sid == &"haeneomi" else 0.6), 0.16, 3.5 if sid == &"haeneomi" else 4.5)
+			vfx.ring_burst(at, c, 40 if sid == &"haeneomi" else 18, r * 3.0)
+		if sid == &"haeneomi":   # 대일몰: 하늘에서 해가 떨어지듯 — 내리꽂는 빛 줄기 + 큰 빛 + 땅 충격
 			if vfx != null:
 				var sky := at + Vector3(-3.0, 16.0, -2.5)   # 화면 왼쪽 위 하늘에서 비스듬히(+z는 카메라 쪽 = 화면 아래라 땅을 가르는 막대처럼 보였다)
 				vfx.beam(sky, at, Color(GOLD, 2.2), r * 0.12, 0.3)

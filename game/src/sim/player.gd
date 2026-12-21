@@ -101,7 +101,9 @@ var known_glyphs: Array:
 const SKILL_KEYS: Array[StringName] = [&"skill_q", &"skill_w", &"skill_e", &"skill_r", &"ult"]
 var skills: Dictionary = {}         ## 키 → 정의
 var skill_cd: Dictionary = {}       ## 키 → 남은 재사용 대기(초)
-var skill_key: StringName = &""     ## 지금(또는 마지막) 쓴 스킬
+var skill_key: StringName = &""     ## 지금(또는 마지막) 쓴 스킬 칸
+var skill_id: StringName = &""      ## 그 칸에 끼워 있던 기술 id(g1.3.163 — 화면 연출·동작은 이것으로 고른다)
+var _data: GameData
 var skill_dir := Vector2.RIGHT
 var skill_from := Vector2.ZERO      ## 쓰기 시작한 자리(돌진의 지나온 길·도약 출발점)
 var skill_to := Vector2.ZERO        ## 도약 내려찍기의 내릴 자리
@@ -210,11 +212,9 @@ func _init(data: GameData) -> void:
 	flask_time = float(f.get("time", 1.0))
 	flask_per_kill = 1.0 / maxf(float(f.get("kills_per_charge", 4)), 1.0)
 	growth = Growth.new(data.balance.get("growth", {}) as Dictionary, class_id)
-	var sk: Dictionary = data.section("skills") if data.balance.has("skills") else {}
-	for k: StringName in SKILL_KEYS:
-		if sk.has(str(k)):
-			skills[k] = sk[str(k)]
-			skill_cd[k] = 0.0
+	_data = data
+	growth.set_default_slots(data.loadout(class_id))
+	rebuild_skills()
 	refresh_stats(true)
 
 
@@ -569,6 +569,7 @@ func _try_skill(cmd: PlayerCmd) -> bool:
 	act = Act.SKILL
 	act_t = 0.0
 	skill_key = k
+	skill_id = StringName(str(def.get("id", k)))
 	skill_tick_n = 0
 	burn_k = 1.0
 	burned = 0
@@ -815,9 +816,44 @@ func xp_next() -> float:
 
 ## 성장 상태를 통째로 바꿔 끼운다(직업 바꾸기·저장 불러오기). 능력치를 다시 얹고 체력을 채운다.
 func set_growth(g: Growth) -> void:
+	var changed := g.class_id != class_id
 	growth = g
 	growth.set_class(class_id)
+	if changed:   # 다른 직업의 칸은 새 직업 기본 칸으로(배운 글자·기술 랭크는 캐릭터 것이라 남음)
+		growth.skill_slots = {}
+	growth.set_default_slots(_data.loadout(class_id) if _data != null else {})
+	rebuild_skills()
 	refresh_stats(true)
+
+
+## 칸(skill_q…ult) → 끼운 기술 정의를 다시 만든다(g1.3.163). F = E·R 두 글자의 낱말(짝 없으면 기본 낱말 그대로).
+func rebuild_skills() -> void:
+	if _data == null:
+		return
+	var pool := _data.skill_pool(class_id)
+	var e := str(growth.skill_slots.get("skill_e", ""))
+	var r := str(growth.skill_slots.get("skill_r", ""))
+	var w := _data.word_for(e, r)
+	if w != "" and pool.has(w):
+		growth.skill_slots["ult"] = w
+	skills.clear()
+	for k: StringName in SKILL_KEYS:
+		var id := str(growth.skill_slots.get(str(k), ""))
+		if pool.has(id):
+			skills[k] = pool[id]
+			if not skill_cd.has(k):
+				skill_cd[k] = 0.0
+
+
+## 칸에 기술 끼우기(스킬 창). 스킬을 쓰는 중이면 안 된다. 성공하면 true.
+func equip_skill(k: StringName, id: String) -> bool:
+	if act == Act.SKILL or _data == null:
+		return false
+	var pool := _data.skill_pool(class_id)
+	if not pool.has(id) or not growth.equip(k, pool[id]):
+		return false
+	rebuild_skills()
+	return true
 
 
 ## 레벨을 바로 정한다(시험·캡처 도구). 단련 점은 새 레벨 기준으로 남는다.

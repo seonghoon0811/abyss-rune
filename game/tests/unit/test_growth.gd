@@ -89,27 +89,61 @@ func test_level1_basic_attack_only_then_learn_with_points() -> void:
 
 func test_rank_up_and_reset() -> void:
 	var g := _grow()
+	g.set_default_slots({"skill_q": "a1", "skill_w": "a2", "skill_e": "l1", "skill_r": "l2", "ult": "w1"})
 	g.add_xp(1e9)   # 60레벨 = 59점
-	var def := {}
-	check(not g.learn(&"ult", def), "E·R 없이는 F(낱말)를 못 배운다")
+	var word := {"id": "w1", "kind": "word", "pair": ["l1", "l2"]}
+	check(not g.learn(&"ult", word), "낱말(F)은 단련 점으로 배우지 않는다(두 글자로 켜짐)")
+	check(g.item_blocked(word) != "", "두 글자를 배우기 전에는 낱말이 잠김")
 	for k: StringName in [&"skill_q", &"skill_w", &"skill_e", &"skill_r"]:
-		check(g.learn(k, def), "%s 배움" % k)
-	check(g.learn(&"ult", def), "E·R을 배운 뒤에야 F(낱말)를 배운다")
+		check(g.learn(k, {}), "%s 배움" % k)
+	check(g.learned.has("a1") and not g.learned.has("skill_q"), "배운 것은 칸 키가 아니라 기술 id로 남는다(g1.3.163)")
+	check(g.item_blocked(word) == "" and g.rank(&"ult", word) == 1, "E·R 두 글자를 배우면 낱말이 켜진다(랭크 = 두 글자 중 낮은 쪽)")
 	for i in 4:
 		g.rank_up(&"skill_q")
 	check(g.rank(&"skill_q") == 5 and not g.rank_up(&"skill_q"), "랭크 5에서 멈춤")
 	check(is_equal_approx(g.rank_k(&"skill_q"), 1.4), "랭크 5 = 피해 +40%")
-	check(g.train_pts() == 59 - 5 - 4, "쓴 점 = 배움 5 + 랭크 4")
+	check(g.train_pts() == 59 - 4 - 4, "쓴 점 = 배움 4 + 랭크 4")
 	g.reset_training()
 	check(g.train_pts() == 59 and g.rank(&"skill_q") == 0, "되돌리기는 점을 다 돌려준다")
+
+
+func test_skill_slots_equip_and_old_save() -> void:
+	var g := _grow()
+	g.set_default_slots({"skill_q": "a1", "skill_w": "a2", "skill_e": "l1", "skill_r": "l2", "ult": "w1"})
+	check(g.equip(&"skill_q", {"id": "a3", "kind": "art"}) and g.skill_slots["skill_q"] == "a3", "Q에 다른 몸 기술을 끼움")
+	check(not g.equip(&"skill_q", {"id": "l3", "kind": "letter"}), "Q·W에는 룬 글자를 못 끼움")
+	check(not g.equip(&"ult", {"id": "w2", "kind": "word"}), "F(낱말)는 끼우지 않음 — E·R 짝이 정함")
+	check(g.equip(&"skill_w", {"id": "a3", "kind": "art"}) and g.skill_slots["skill_w"] == "a3" and g.skill_slots["skill_q"] == "a2",
+		"다른 칸에 있던 기술을 끼우면 두 칸이 맞바뀜")
+	var old := Growth.new()
+	old.load_dict({"level": 10, "learned": {"skill_q": 3, "skill_e": 1}})
+	old.set_default_slots({"skill_q": "a1", "skill_e": "l1"})
+	check(old.learned.get("a1", 0) == 3 and old.learned.get("l1", 0) == 1 and not old.learned.has("skill_q"),
+		"옛 저장(칸 키로 배운 것)은 그 칸의 기본 기술 id로 옮겨진다")
+
+
+## g1.3.163: 칸에 끼운 기술이 바뀌면 Player.skills가 그 기술 정의로 바뀌고, F는 E·R 두 글자의 낱말이 된다.
+func test_player_equip_rebuilds_skills_and_word() -> void:
+	var w := _world()
+	var pl := w.player
+	check(str(pl.skills[&"skill_q"]["id"]) == "hoeri" and str(pl.skills[&"ult"]["id"]) == "sareum", "처음 칸 = 기본 loadout")
+	check(pl.equip_skill(&"skill_w", "hoeri") and str(pl.skills[&"skill_w"]["id"]) == "hoeri" and str(pl.skills[&"skill_q"]["id"]) == "gareum",
+		"Q의 몸 기술을 W에 끼우면 두 칸이 맞바뀜")
+	check(not pl.equip_skill(&"skill_q", "jat"), "Q에는 룬 글자를 못 끼움")
+	check(pl.equip_skill(&"skill_e", "salbyeol") and str(pl.skills[&"skill_r"]["id"]) == "jat", "E·R 글자도 맞바뀜")
+	check(w.data.word_for("jat", "daenggim") == "sareum" and w.data.word_for("salbyeol", "chorong") == "haeneomi", "낱말 짝은 runes.json(순서 무관)")
+	var g2 := Growth.new(w.data.balance["growth"], "berserker")
+	g2.load_dict(pl.growth.to_dict())
+	g2.set_default_slots(w.data.loadout("berserker"))
+	check(g2.skill_slots["skill_w"] == "hoeri", "끼운 칸은 저장·불러오기에 남는다")
 
 
 func test_glyph_gate_for_rune_letters() -> void:
 	var g := _grow()
 	g.add_xp(1e9)
-	var def := {"glyph": "garum"}
-	check(g.blocked_reason(&"skill_e", def) != "", "글자 정의가 있는 E는 그 글자를 가져야 함(룬 문자 기준서 v3)")
-	g.glyphs.append("garum")
+	var def := {"id": "jat", "kind": "letter", "letter": "jat"}
+	check(g.blocked_reason(&"skill_e", def) != "", "룬 글자는 그 글자를 찾아야 배운다(정해진 곳에서 확정 획득, 12-21 21:20)")
+	g.glyphs.append("jat")
 	check(g.learn(&"skill_e", def), "글자를 찾으면 배운다")
 
 
