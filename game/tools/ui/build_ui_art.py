@@ -685,10 +685,122 @@ def build_menu_icons(icon_dir):
     print("   menu_icons.png", atlas.size)
 
 
+# ---------------------------------------------------------------- 캐릭터·짐 창(g1.3.133)
+# 기준서 knowledge/claude/캐릭터-짐-창-기준서-v1.md: 칸 = 돌에 판 홈 + 청동 테, 부위 실루엣은 판화 선으로 흐리게 새김.
+SOCKET_PX = 64
+EQUIP_GLYPHS = [
+    # (종류, game-icons 경로, 크기) — InfoWindow.EQUIP_GLYPH 순서와 같게
+    ("helm", "lorc/visored-helm", 0.78),
+    ("armor", "lorc/breastplate", 0.8),
+    ("gloves", "delapouite/gauntlet", 0.78),
+    ("boots", "lorc/boots", 0.78),
+    ("amulet", "lorc/gem-pendant", 0.78),
+    ("ring", "delapouite/ring", 0.7),
+    ("greatsword", "delapouite/two-handed-sword", 0.9),
+    ("bow", "delapouite/bow-arrow", 0.86),
+    ("staff", "lorc/wizard-staff", 0.88),
+    ("record", "lorc/scroll-unfurled", 0.8),
+    ("rune", "lorc/rune-stone", 0.78),
+    ("bag", "lorc/knapsack", 0.8),
+]
+
+
+def build_socket():
+    """장비·짐 칸: 청동 테 안쪽이 돌에 판 홈(왼쪽 위 벽이 그늘, 바닥은 결 있는 어두운 돌)."""
+    n = SOCKET_PX
+    W = n * S
+    x, y = grid(W, W)
+    x /= S
+    y /= S
+    c = n / 2
+    outer = sd_box(x, y, c, c, n / 2 - 0.5, n / 2 - 0.5, 3)
+    inner = sd_box(x, y, c, c, n / 2 - 4.0, n / 2 - 4.0, 1.5)
+    rim_m = (outer < 0) & (inner > 0)
+    hgt = bevel(outer, 2.2, 4) - bevel(inner, 1.4, 4)
+    hgt = np.where(inner < 0, 0, hgt)
+    hgt += hammered(hgt.shape, 71, 0.4) * rim_m
+    bronze = np.clip(1 - np.abs(-outer - 1.4) / 1.6, 0, 1) * 0.75
+    alb = albedo(hgt.shape, bronze, 73)
+    col = paint_metal(hgt, alb, bronze, k=1.0, seed=77, wear=0.7)
+    rim = cover(outer, 1.0 / S) * (1 - cover(inner, 1.0 / S))
+    # 홈 바닥: 잿빛 돌 결 + 왼쪽 위 벽 그늘(빛이 왼쪽 위에서 오므로 판 홈은 왼쪽·위 안벽이 어둡다)
+    din = np.clip(-inner, 0, 99)
+    grain = fbm(x.shape, 9 * S, 4, 79)
+    vein = np.clip(1 - np.abs(fbm(x.shape, 22 * S, 3, 81) - 0.5) * 22, 0, 1) * 0.35
+    stone = np.array([0.075, 0.07, 0.066]) * (0.75 + 0.5 * grain)[..., None] * (1 - 0.4 * vein)[..., None]
+    lx = np.clip(1 - (x - (c - n / 2 + 4)) / 9.0, 0, 1)
+    ly = np.clip(1 - (y - (c - n / 2 + 4)) / 9.0, 0, 1)
+    wall = np.maximum(lx, ly) ** 1.5 * 0.7
+    lit = np.maximum(np.clip(1 - ((c + n / 2 - 4) - x) / 3.0, 0, 1), np.clip(1 - ((c + n / 2 - 4) - y) / 3.0, 0, 1)) * 0.25
+    stone = stone * (1 - wall)[..., None] + np.array([0.3, 0.27, 0.23]) * lit[..., None] * 0.35
+    floor = (inner < 0).astype(np.float32) * (1 - rim)
+    rgb = col * rim[..., None] + stone * floor[..., None]
+    a = np.clip(rim + floor * 0.96, 0, 1)
+    rgb = rgb / np.maximum(a, 1e-4)[..., None]
+    save(rgb, a, "socket.png")
+
+
+def build_equip_glyphs(icon_dir):
+    """부위 실루엣을 돌에 새긴 홈처럼(판화): 홈 안 왼쪽 위 벽은 그늘, 오른쪽 아래 벽은 빛을 받는 테. 바탕 투명."""
+    N = 256
+    atlas = Image.new("RGBA", (ICON_PX * 4, ICON_PX * ((len(EQUIP_GLYPHS) + 3) // 4)), (0, 0, 0, 0))
+    for i, (kind, src, scale) in enumerate(EQUIP_GLYPHS):
+        m = _silhouette(os.path.join(icon_dir, src + ".svg"), N, scale)
+        h = -(blur(m, 2.2) * 10)
+        gy, gx = np.gradient(h)
+        L = np.array([-0.55, -0.65, 0.52])
+        L /= np.linalg.norm(L)
+        inv = 1 / np.sqrt(gx * gx + gy * gy + 1)
+        diff = (-gx * L[0] - gy * L[1] + inv * L[2]) * inv
+        lit = np.clip((diff - 0.52) * 3.2, 0, 1)        # 빛 받는 안벽
+        shade = np.clip((0.52 - diff) * 3.2, 0, 1)      # 그늘 안벽
+        groove = np.clip(blur(m, 0.7), 0, 1)
+        # 선 판화 결: 홈 바닥에 가는 빗금(45°)
+        hatch = (np.sin((np.arange(N)[None, :] + np.arange(N)[:, None]) * 0.55) > 0.55).astype(np.float32)
+        floor = groove * (0.55 + 0.25 * hatch)
+        a = np.clip(np.maximum(floor, np.maximum(lit, shade) * 0.9), 0, 1)
+        rgb = (np.array([0.0, 0.0, 0.0]) * (floor + shade)[..., None] + np.array([0.86, 0.8, 0.7]) * lit[..., None])
+        rgb = rgb / np.maximum(floor + shade + lit, 1e-4)[..., None]
+        out = np.dstack([np.clip(rgb, 0, 1), a])
+        im = Image.fromarray((out * 255 + 0.5).astype(np.uint8), "RGBA").resize((ICON_PX, ICON_PX), Image.LANCZOS)
+        atlas.paste(im, ((i % 4) * ICON_PX, (i // 4) * ICON_PX))
+    atlas.save(os.path.join(OUT, "equip_glyphs.png"))
+    print("   equip_glyphs.png", atlas.size)
+
+
+def build_rune_circle():
+    """3D 몸 발밑의 새긴 룬 원(R02 고리 문법: 겹 고리 + 룬 홈 12 — 홈 속에만 잿불 빛). 위에서 비스듬히 본 모양은 게임이 납작하게 그린다."""
+    n = 256
+    W = n * S
+    x, y = grid(W, W)
+    x /= S
+    y /= S
+    c = n / 2
+    r = np.hypot(x - c, y - c)
+    ang = np.arctan2(y - c, x - c)
+    ring = np.maximum(np.clip(1 - np.abs(r - 118) / 1.6, 0, 1), np.clip(1 - np.abs(r - 104) / 1.0, 0, 1))
+    ring = np.maximum(ring, np.clip(1 - np.abs(r - 70) / 0.9, 0, 1) * 0.8)
+    glyph = np.zeros_like(x)
+    for k in range(12):
+        a0 = k / 12 * 2 * math.pi - math.pi / 2
+        gx, gy = c + math.cos(a0) * 87, c + math.sin(a0) * 87
+        # 글자는 고리 접선 방향으로 서 있지 않아도 됨(판화 장식) — 글자 크기 14
+        glyph = np.maximum(glyph, rune_groove(x, y, gx, gy, 14, k, 1.1))
+    ticks = np.clip(1 - np.abs(np.sin(ang * 36)) * 12, 0, 1) * (np.abs(r - 111) < 4)
+    m = np.clip(np.maximum(np.maximum(ring, glyph), ticks * 0.7), 0, 1)
+    # 홈 속 빛: 안쪽일수록 조금 밝게, 고르지 않게 꺼져 가는(fbm) 잿불
+    flick = 0.55 + 0.6 * fbm(x.shape, 14 * S, 3, 91)
+    glow = blur(m, 2.0 * S) * 0.7 + blur(m, 6 * S) * 0.35
+    col = np.array([1.0, 0.62, 0.26])
+    a = np.clip(m * flick + glow * 0.5, 0, 1) * (r < 124)
+    rgb = np.ones(x.shape + (3,)) * col
+    save(rgb, a, "rune_circle.png")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--icons", default="/tmp/gi", help="game-icons 저장소 경로")
-    ap.add_argument("--only", default="", help="frame,slot,minimap,target,rule,panel,icons,menu")
+    ap.add_argument("--only", default="", help="frame,slot,minimap,target,rule,panel,icons,menu,socket,glyphs,circle")
     a = ap.parse_args()
     os.makedirs(OUT, exist_ok=True)
     only = set(a.only.split(",")) if a.only else None
@@ -701,6 +813,12 @@ def main():
         build_icons(a.icons)
     if only is None or "menu" in only:
         build_menu_icons(a.icons)
+    if only is None or "socket" in only:
+        build_socket()
+    if only is None or "glyphs" in only:
+        build_equip_glyphs(a.icons)
+    if only is None or "circle" in only:
+        build_rune_circle()
 
 
 if __name__ == "__main__":

@@ -577,7 +577,7 @@ func tip_info(kind: String, pl: Player) -> Dictionary:
 			var fl := data.section("flask")
 			return {"name": "빛 플라스크", "tags": "회복 · 충전 %d / %d" % [pl.flask_charges, int(fl["charges"])],
 				"desc": "마시면 몸에 남은 빛을 되살린다. 적을 처치하면 다시 차고, 귀환 등불에서 가득 찬다.",
-				"stats": PackedStringArray(["회복: 최대 체력의 %d%% · %.1f초에 걸쳐" % [roundi(float(fl["heal"]) * 100.0), float(fl["time"])],
+				"stats": PackedStringArray(["회복: 최대 생명의 빛의 %d%% · %.1f초에 걸쳐" % [roundi(float(fl["heal"]) * 100.0), float(fl["time"])],
 					"충전: 처치 %d마리마다 1개" % int(fl["kills_per_charge"])])}
 		"slash":
 			var co := data.section("combo")
@@ -595,7 +595,7 @@ func tip_info(kind: String, pl: Player) -> Dictionary:
 				"mage":
 					cname = "룬 탄"
 					cdesc = "누르고 있으면 룬 탄 둘 → 세 글자 탄을 쏜다. 맞은 자리에서 작게 터지고, 새긴 문자에 닿으면 문자를 읽어 터뜨린다."
-			var st := PackedStringArray(["피해: 공격력의 " + " / ".join(muls)])
+			var st := PackedStringArray(["피해: 무기 피해의 " + " / ".join(muls)])
 			if ranged:
 				var pj: Dictionary = (hits[0] as Dictionary)["proj"]
 				st.append("사거리: %sm" % _num(float(pj.get("range", 0.0))))
@@ -634,7 +634,7 @@ func tip_info(kind: String, pl: Player) -> Dictionary:
 	var stats := PackedStringArray()
 	var strikes: Array = def.get("strikes", [])
 	for st: Dictionary in strikes:
-		var dmg := "피해: 공격력의 %d%%" % roundi(float(st.get("mul", 0.0)) * 100.0)
+		var dmg := "피해: 무기 피해의 %d%%" % roundi(float(st.get("mul", 0.0)) * 100.0)
 		if spin:
 			dmg += " · %s초마다" % _num(float(def.get("tick", 0.0)))
 		stats.append(dmg)
@@ -644,7 +644,7 @@ func tip_info(kind: String, pl: Player) -> Dictionary:
 			stats.append("효과: " + fx)
 		var th: Dictionary = st.get("then", {})
 		if not th.is_empty():
-			var more := "%s초 뒤: 공격력의 %d%% · %s" % [_num(float(th.get("delay", 0.0))), roundi(float(th.get("mul", 0.0)) * 100.0), _area_text(th)]
+			var more := "%s초 뒤: 무기 피해의 %d%% · %s" % [_num(float(th.get("delay", 0.0))), roundi(float(th.get("mul", 0.0)) * 100.0), _area_text(th)]
 			var fx2 := _effect_text(th)
 			stats.append("한 번 더: " + more + ((" · " + fx2) if fx2 != "" else ""))
 	if spin:
@@ -656,7 +656,7 @@ func tip_info(kind: String, pl: Player) -> Dictionary:
 	if bool(def.get("reset_on_kill", false)):
 		stats.append("처형: 이 일격으로 쓰러뜨리면 재사용 대기 초기화")
 	if float(def.get("buff", 0.0)) > 0.0:
-		stats.append("강화: %s초 · 공격력 +%d%% · 이동 속도 +%d%%" % [_num(float(def["buff"])),
+		stats.append("강화: %s초 · 무기 피해 +%d%% · 이동 속도 +%d%%" % [_num(float(def["buff"])),
 			roundi(float(def.get("buff_dmg", 0.0)) * 100.0), roundi(float(def.get("buff_speed", 0.0)) * 100.0)])
 	var sk := StringName(kind)
 	var g := pl.growth
@@ -733,12 +733,12 @@ func auto_tip_info(key: String) -> Dictionary:
 			stats.append(("피해: 3타째 화살의 %d%%" if ranged else "피해: 3타째 베기의 %d%%") % roundi(float(d.get("mul_k", 0.0)) * 100.0))
 			stats.append(("시점: 3타째 %s초 뒤 같은 길로 한 발 더" if ranged else "시점: 3타째 %s초 뒤 같은 궤적") % _num(float(d.get("delay", 0.0))))
 		"blades":
-			stats.append("피해: 공격력의 %d%% · 같은 적은 %s초마다" % [roundi(float(d.get("mul", 0.0)) * 100.0), _num(float(d.get("rehit", 0.0)))])
+			stats.append("피해: 무기 피해의 %d%% · 같은 적은 %s초마다" % [roundi(float(d.get("mul", 0.0)) * 100.0), _num(float(d.get("rehit", 0.0)))])
 			stats.append("범위: %s %d%s · 몸 둘레 %sm" % ["등불" if str(d.get("style", "")) == "lantern" else "칼", int(d.get("count", 0)),
 				"개" if str(d.get("style", "")) == "lantern" else "자루", _num(float(d.get("radius", 0.0)))])
 			stats.append("주기: %s초 켜짐 · %s초 꺼짐" % [_num(float(d.get("on", 0.0))), _num(float(d.get("off", 0.0)))])
 		"wave":
-			stats.append("피해: 공격력의 %d%%" % roundi(float(d.get("mul", 0.0)) * 100.0))
+			stats.append("피해: 무기 피해의 %d%%" % roundi(float(d.get("mul", 0.0)) * 100.0))
 			if d.has("style"):
 				stats.append("범위: %sm 안 가까운 적 %d명에게 하나씩%s" % [_num(float(d.get("seek", 0.0))), int(d.get("count", 1)),
 					" · 휘어 쫓아감" if bool(d.get("homing", false)) else ""])
@@ -746,17 +746,17 @@ func auto_tip_info(key: String) -> Dictionary:
 				stats.append("범위: 앞 %sm · 폭 %sm (%sm 안 가장 가까운 적 쪽)" % [_num(float(d.get("range", 0.0))), _num(float(d.get("width", 0.0))), _num(float(d.get("seek", 0.0)))])
 			stats.append("주기: %s초마다" % _num(float(d.get("period", 0.0))))
 		"burst":
-			stats.append("피해: 공격력의 %d%%" % roundi(float(d.get("mul", 0.0)) * 100.0))
+			stats.append("피해: 무기 피해의 %d%%" % roundi(float(d.get("mul", 0.0)) * 100.0))
 			stats.append("범위: 쓰러진 자리 둘레 %sm" % _num(float(d.get("radius", 0.0))))
 			stats.append("확률: 처치할 때 %d%%" % roundi(float(d.get("chance", 0.0)) * 100.0))
 		"chain":
-			stats.append("피해: 공격력의 %d%% · %d번 튐" % [roundi(float(d.get("mul", 0.0)) * 100.0), int(d.get("jumps", 0))])
-			stats.append("시점: 치명타가 터질 때")
+			stats.append("피해: 무기 피해의 %d%% · %d번 튐" % [roundi(float(d.get("mul", 0.0)) * 100.0), int(d.get("jumps", 0))])
+			stats.append("시점: 치명이 터질 때")
 		"dash_mark":
-			stats.append("피해: 공격력의 %d%% · 둘레 %sm" % [roundi(float(d.get("mul", 0.0)) * 100.0), _num(float(d.get("radius", 0.0)))])
+			stats.append("피해: 무기 피해의 %d%% · 둘레 %sm" % [roundi(float(d.get("mul", 0.0)) * 100.0), _num(float(d.get("radius", 0.0)))])
 			stats.append("시점: %s 자리에서 %s초 뒤" % ["구르기" if world.player.class_id == "hunter" else "점멸", _num(float(d.get("delay", 0.0)))])
 		"spark":
-			stats.append("피해: 공격력의 %d%%" % roundi(float(d.get("mul", 0.0)) * 100.0))
+			stats.append("피해: 무기 피해의 %d%%" % roundi(float(d.get("mul", 0.0)) * 100.0))
 			stats.append("범위: 쓰러진 자리에서 %sm 안 가까운 적 하나" % _num(float(d.get("range", 7.0))))
 	var g := world.player.growth
 	var tag := "그릇 룬 · 그릇에 담겨 스스로 터짐 · 룬빛 안 씀"

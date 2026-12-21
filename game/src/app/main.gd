@@ -244,7 +244,7 @@ func _key_rows() -> Array:
 	var da: Dictionary = data.section("dash")
 	var dname := "점멸" if pl.dash_blink else ("구르기" if pl.class_id == "hunter" else "대시")
 	rows.append(["Space", "%s · 무적 %s초 · 대기 %s초" % [dname, str(da["iframe"]), str(da["cd"])]])
-	rows.append(["1", "물약"])
+	rows.append(["1", "빛 플라스크"])
 	rows.append(["Shift", "제자리 공격"])
 	rows.append(["Tab · M", "큰 지도"])
 	rows.append(["F3 · F4", "프레임 표시 · 그래픽 단계"])

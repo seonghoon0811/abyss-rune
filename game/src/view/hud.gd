@@ -371,17 +371,17 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"taint_warn":
 				_say("어둠이 몸에 스민다 · 빛 결정이나 밝힌 등불 곁으로")
 			&"taint_full":
-				_say("뒤틀린 룬의 잠식 · 빛 밖에서는 체력이 깎인다")
+				_say("뒤틀린 룬의 잠식 · 빛 밖에서는 생명의 빛이 깎인다")
 			&"taint_hurt":
 				_taint_pulse = 1.0
 			&"hold_locked":
 				_say("약탈단이 지키는 등불 · 이 거점을 되찾으면 밝힐 수 있다 · 남은 무리 %d" % int(e["left"]))
 			&"hold_freed":
 				show_banner("거점 해방 · %s" % str(e["name"]), 2)
-				_say("%s · 이곳 등불이 귀환 지점이 되었다 · 물약 채움" % str(e["text"]))
+				_say("%s · 이곳 등불이 귀환 지점이 되었다 · 빛 플라스크 채움" % str(e["text"]))
 			&"lamp_lit":
 				if not bool(e.get("quiet", false)):
-					show_banner("귀환 등불 · %s · 물약 채움" % str(e["name"]), 1)
+					show_banner("귀환 등불 · %s · 빛 플라스크 채움" % str(e["name"]), 1)
 			&"hit":
 				target.on_hit(int(e["id"]))
 			&"auto_afterimage":
