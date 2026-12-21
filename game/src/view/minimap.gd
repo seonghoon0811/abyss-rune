@@ -364,6 +364,8 @@ func _draw_overlay() -> void:
 				o.draw_circle(sp, 3.2, Color(0.5, 1.0, 0.6))
 			_:
 				pass   # 보상 자리는 지도에 미리 찍지 않는다(g1.3.46, 샛길 찾는 맛)
+	# 적 점(g1.3.132, QA 12-21 「미니맵에 몬스터가 점으로 표시되면 좋겠다」): 가까운 살아 있는 적만
+	draw_enemy_dots(o, world, func(q: Vector2) -> Vector2: return _to_screen(q, p, scale_px), c, lim, 1.0)
 	# 거점 이름(g1.3.103, 성훈 님 12-21 「시작 지점 ~야영지 표기」): 시작 지도 첫 구역(잿불 야영지)
 	if world.map.kind == "field" and not world.map.zones.is_empty():
 		var z: Dictionary = world.map.zones[0]
@@ -406,6 +408,37 @@ func _draw_overlay() -> void:
 	# 쇠 고리(안쪽 그늘 포함) + 큰 지도 키
 	o.draw_texture_rect(UiKit.RING, Rect2(Vector2.ZERO, SIZE), false)
 	UiKit.draw_keycap(o, c + Vector2(-RADIUS * 0.74, RADIUS * 0.74), "Tab", 10)
+
+
+const ENEMY_SENSE := 34.0   ## 이 거리 안의 적만 지도에 찍는다(m) — 작은 지도 반지름(42m)보다 조금 안: 멀리 있는 무리까지 다 보이면 탐험 맛이 줄어든다
+
+
+## 적 점: 보통 = 작은 붉은 점 · 정예 = 주황 점 · 네임드 = 붉은 점 + 금빛 고리 · 보스 = 큰 점 + 두 겹 고리.
+## 작은 지도·Tab 겹친 지도·M 전체 지도가 같이 쓴다. clip_c·lim: 이 원 밖은 안 그림(lim ≤ 0이면 자르지 않음). k = 크기 배율.
+static func draw_enemy_dots(ci: CanvasItem, w: World, to_screen: Callable, clip_c: Vector2, lim: float, k: float) -> void:
+	var me := w.player.pos
+	for e in w.enemies:
+		if e.state == Enemy.State.DEAD or e.pos.distance_squared_to(me) > ENEMY_SENSE * ENEMY_SENSE:
+			continue
+		var sp: Vector2 = to_screen.call(e.pos)
+		if lim > 0.0 and sp.distance_to(clip_c) > lim - 3.0:
+			continue
+		match e.rank:
+			"boss":
+				ci.draw_circle(sp, 6.5 * k, Color(0, 0, 0, 0.7))
+				ci.draw_circle(sp, 4.6 * k, Color(0.95, 0.16, 0.12))
+				ci.draw_arc(sp, 7.5 * k, 0.0, TAU, 20, Color(1.0, 0.78, 0.35), 1.6 * k)
+				ci.draw_arc(sp, 10.0 * k, 0.0, TAU, 24, Color(1.0, 0.78, 0.35, 0.45), 1.2 * k)
+			"named":
+				ci.draw_circle(sp, 5.0 * k, Color(0, 0, 0, 0.7))
+				ci.draw_circle(sp, 3.4 * k, Color(0.95, 0.2, 0.14))
+				ci.draw_arc(sp, 5.6 * k, 0.0, TAU, 16, Color(1.0, 0.78, 0.35), 1.4 * k)
+			"elite":
+				ci.draw_circle(sp, 4.0 * k, Color(0, 0, 0, 0.7))
+				ci.draw_circle(sp, 2.9 * k, Color(1.0, 0.55, 0.15))
+			_:
+				ci.draw_circle(sp, 3.2 * k, Color(0, 0, 0, 0.65))
+				ci.draw_circle(sp, 2.1 * k, Color(0.9, 0.18, 0.14))
 
 
 ## 작은 지도 위 작은 이름(원 밖으로 나가면 안 그림).
