@@ -158,6 +158,19 @@ M2M_EXTRA = {
     "dodge_back": "combat/defense/animation-human-dodge-back_RM.blend",
     "m2m_ground_pound": "abilities/animation-human-attack-ground-pound.blend",
     "two_hand_blast": "abilities/animation-human-two-hand-blast.blend",
+    # g1.3.114 길잡이(활)·점등사(지팡이) 동작
+    "bow_idle": "combat/ranged/animation-human-bow.blend",
+    "bow_pull": "combat/ranged/animation-human-bow-pull.blend",
+    "bow_hold": "combat/ranged/animation-human-bow-pull-hold.blend",
+    "bow_release": "combat/ranged/animation-human-bow-release.blend",
+    "spell_enter": "abilities/animation-human-spell-simple-enter.blend",
+    "spell_idle": "abilities/animation-human-spell-simple-idle.blend",
+    "spell_shoot": "abilities/animation-human-spell-simple-shoot.blend",
+    "spell_exit": "abilities/animation-human-spell-simple-exit.blend",
+    "power_up": "abilities/animation-human-power-up.blend",
+    "levitate_idle": "abilities/animation-human-levitate-idle.blend",
+    "roll_rm": "locomotion/animation-human-roll_RM.blend",
+    "backflip": "locomotion/animation-human-backflip.blend",
 }
 ANIMS_EXTRA = [(k, "m_" + k) for k in M2M_EXTRA]
 

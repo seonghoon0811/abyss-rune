@@ -30,6 +30,7 @@ var bar: ActionBar
 var target: TargetFrame
 var world_map: WorldMap
 var menu: GameMenu
+var class_select: ClassSelect   ## 직업 고르기(g1.3.114)
 var dock: MenuDock          ## 오른쪽 아래 메뉴 단추(g1.3.49)
 var window: InfoWindow      ## 캐릭터·가방·스킬 창
 
@@ -260,6 +261,9 @@ func setup(version: String, _stage: String, world: World) -> void:
 	menu = GameMenu.new()
 	add_child(menu)
 	menu.setup()
+	class_select = ClassSelect.new()
+	add_child(class_select)
+	class_select.setup(world.data)
 
 
 ## 메뉴 단추·키: 캐릭터·가방·스킬 = 창(같은 것을 다시 누르면 닫힘), 지도 = 큰 지도, 메뉴 = 멈춤 메뉴.
@@ -336,9 +340,15 @@ func on_events(list: Array[Dictionary]) -> void:
 				bar.auto_pulse("afterimage")
 			&"auto_wave":
 				bar.auto_pulse("wave")
+			&"auto_chain":
+				bar.auto_pulse("chain")
+			&"auto_dash_mark":
+				bar.auto_pulse("dash_mark")
 			&"delayed_strike":
-				if str(e.get("sub", "")) == "burst":
-					bar.auto_pulse("burst")
+				if str(e.get("sub", "")) in ["burst", "spark"]:
+					bar.auto_pulse(str(e["sub"]))
+			&"class_changed":
+				show_banner("%s · %s" % [str(e["name"]), str(_world.data.class_info().get("verb", ""))], 2)
 			&"player_revived":
 				show_banner("귀환 등불에서 일어남", 1)
 			&"recall_denied":
@@ -455,10 +465,10 @@ func tick(delta: float) -> void:
 	world_map.tick(delta)
 	window.tick()
 	dock.active = {"char": window.mode == "char", "bag": window.mode == "bag", "skills": window.mode == "skills",
-		"map": world_map.visible, "menu": menu.visible}
+		"map": world_map.visible, "menu": menu.visible, "class": class_select.visible}
 	dock.queue_redraw()
 	minimap.visible = not world_map.visible and not window.is_right()   # 큰 지도·오른쪽 창을 펴면 작은 지도는 접는다
-	target.visible = not world_map.visible and not menu.visible
+	target.visible = not world_map.visible and not menu.visible and not class_select.visible
 	_zone.visible = minimap.visible
 	_zone_rule.visible = minimap.visible
 	if _zone_flash > 0.0:

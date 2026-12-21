@@ -55,6 +55,18 @@ const NPC_BODIES := {
 	"slaver_mh": preload("res://assets/characters/slaver_mh.glb"),
 }
 const GREATSWORD: PackedScene = preload("res://assets/weapons/greatsword.glb")
+## 직업 무기(g1.3.114, 직업 기준서 v2): 길잡이 활(왼손)·점등사 등불 지팡이(오른손). 대검과 달리 자세 IK·열쇠 동작 없이
+## 손 뼈에만 붙이고, 몸은 작가 동작(Mesh2Motion 활 당기기·주문 쏘기)이 움직인다.
+## rot = 손 틀(손가락 방향·주먹 구멍·손바닥) 기준 무기 회전(도), off = 손 틀 기준 밀기(m). clip_film --kind로 맞춰 봄.
+const CLASS_WEAPONS := {
+	"bow": {"scene": "res://assets/weapons/bow.glb", "side": "l", "rot": Vector3(0, 0, 0), "off": Vector3.ZERO},
+	"lamp_staff": {"scene": "res://assets/weapons/lamp_staff.glb", "side": "r", "rot": Vector3(0, 0, 60), "off": Vector3.ZERO},
+}
+## 무기 종류별 서기·걷기·뛰기 동작(대검은 열쇠 자세 겨눔 — locomote 참고).
+const KIND_MOVES := {
+	"bow": {"idle": "m_bow_idle", "walk": "walk", "run": "jog"},
+	"lamp_staff": {"idle": "idle", "walk": "walk", "run": "jog"},
+}
 const RIM_SHADER: Shader = preload("res://src/view/shaders/rim.gdshader")
 ## g1.3.65: 몸에 박힌 룬 결정도 배경의 빛 결정과 같은 셰이더(어두운 유리 몸 + 모서리·안쪽 결만 빛남)로 —
 ## 통째로 빛나는 재질은 고급 그래픽에서 납작한 주황 꽃잎처럼 보였다(실사 몸 캡처)
@@ -106,6 +118,7 @@ const CLOAK_COLLIDERS := [["thigh_l", 0.09, 0.42], ["thigh_r", 0.09, 0.42], ["ca
 var anim: AnimationPlayer
 var skeleton: Skeleton3D
 var weapon: Node3D
+var weapon_kind := "greatsword"   ## greatsword · bow · lamp_staff (g1.3.114)
 var current := ""
 var grip: GripIK
 var stance: StanceIK
@@ -130,7 +143,8 @@ var _carry_goal := 0.0
 static var _shared_lib: AnimationLibrary   ## 주인공 glb의 동작 묶음(감염자도 같은 뼈 이름이라 그대로 붙인다)
 
 
-func setup(with_sword: bool, body := "hero") -> void:
+func setup(with_sword: bool, body := "hero", kind := "greatsword") -> void:
+	weapon_kind = kind if with_sword else ""
 	if body == "ghoul" or NPC_BODIES.has(body):
 		_model = (GHOUL if body == "ghoul" else NPC_BODIES[body] as PackedScene).instantiate()
 		_model.rotation.y = PI * 0.5
@@ -167,7 +181,10 @@ func setup(with_sword: bool, body := "hero") -> void:
 	else:
 		lean = null
 	if with_sword:
-		_attach_sword()
+		if CLASS_WEAPONS.has(kind):
+			_attach_class_weapon(kind)
+		else:
+			_attach_sword()
 		if body == "hero":
 			_attach_gear()
 		_add_rim()
@@ -176,7 +193,7 @@ func setup(with_sword: bool, body := "hero") -> void:
 	# g1.3.56: 몸은 '몸 층'(2번)에만 — 바닥 자국(Decal)이 어깨·머리 윗면에 묻어 하얗게 보였다(도약 내려찍기 시범 캡처)
 	for c: Node in find_children("*", "VisualInstance3D", true, false):
 		(c as VisualInstance3D).layers = ACTOR_LAYER
-	play("gs_idle" if with_sword else ("z_idle" if body == "ghoul" or body == "beast" else "idle"), 0.0)
+	play(str(KIND_MOVES[kind]["idle"]) if with_sword and KIND_MOVES.has(kind) else "gs_idle" if with_sword else ("z_idle" if body == "ghoul" or body == "beast" else "idle"), 0.0)
 
 
 static func _beast_library() -> AnimationLibrary:
@@ -1200,6 +1217,35 @@ func _attach_sword() -> void:
 		grip = null
 
 
+## 손 뼈 틀: [붙일 BoneAttachment3D, Basis(손가락 방향, 주먹 구멍 새끼→검지, 손바닥 밖), 손바닥 가운데].
+func _hand_frame(side: String) -> Array:
+	var hand := skeleton.find_bone("hand_" + side)
+	var inv := skeleton.get_bone_global_rest(hand).affine_inverse()
+	var p_index := inv * skeleton.get_bone_global_rest(skeleton.find_bone("index_01_" + side)).origin
+	var p_pinky := inv * skeleton.get_bone_global_rest(skeleton.find_bone("pinky_01_" + side)).origin
+	var p_middle := inv * skeleton.get_bone_global_rest(skeleton.find_bone("middle_01_" + side)).origin
+	var axis := (p_index - p_pinky).normalized()
+	var finger := p_middle.normalized()
+	var fwd := (finger - axis * finger.dot(axis)).normalized()
+	var flat := fwd.cross(axis).normalized()
+	var att := BoneAttachment3D.new()
+	att.bone_name = "hand_" + side
+	skeleton.add_child(att)
+	return [att, Basis(fwd, axis, flat), p_middle * 0.62 - flat * 0.03]
+
+
+## 직업 무기 쥐기(활·등불 지팡이): 손 뼈에 붙이고 끝. 룬 재질은 대검처럼 사본(blade_glow가 밝힘).
+func _attach_class_weapon(kind: String) -> void:
+	var w: Dictionary = CLASS_WEAPONS[kind]
+	var fr := _hand_frame(str(w["side"]))
+	var rot: Vector3 = w["rot"]
+	weapon = (load(str(w["scene"])) as PackedScene).instantiate() as Node3D
+	var b: Basis = fr[1] * Basis.from_euler(Vector3(deg_to_rad(rot.x), deg_to_rad(rot.y), deg_to_rad(rot.z)))
+	weapon.transform = Transform3D(b, fr[2] + (fr[1] as Basis) * (w["off"] as Vector3))
+	(fr[0] as Node3D).add_child(weapon)
+	_own_rune_mat()
+
+
 func _process(delta: float) -> void:
 	if _hang != null:
 		_swing_hang(delta)
@@ -1358,6 +1404,15 @@ func set_speed(speed: float) -> void:
 ## 성훈 님 12-16 「너무 별로」), 달리기 = 대검 달리기(run_heavy, 칼은 StanceIK가 낮게 끌 듯 든다).
 func locomote(speed: float, armed: bool) -> void:
 	_speed = speed
+	if armed and KIND_MOVES.has(weapon_kind):
+		var mv: Dictionary = KIND_MOVES[weapon_kind]
+		if speed < 0.25:
+			play(str(mv["idle"]), 0.2)
+		elif speed < 1.8:
+			play(str(mv["walk"]), 0.15, clampf(speed / STRIDE["walk"], 0.6, 1.8))
+		else:
+			play(str(mv["run"]), 0.15, clampf(speed / STRIDE[str(mv["run"])], 0.6, 1.4))
+		return
 	var guard := armed and rig != null
 	if speed < 0.25:
 		if guard:

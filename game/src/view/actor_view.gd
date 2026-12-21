@@ -53,6 +53,48 @@ const SKILL_MOTIONS := {
 	&"ult": "rune_release",        # 룬 해방: 머리 위로 들어 룬을 깨우고 뒤로 젖혔다 내려찍는다
 }
 
+## 직업 몸 동작(g1.3.114, 직업 기준서 v2): 길잡이 = UAL 활 동작(시위 걸고 당김 bow_notch → 놓음 bow_shoot — 몸이 앞을 보고
+## 쏜다. Mesh2Motion 활 당기기는 몸이 옆으로 돌아 화살이 오른쪽으로 나가 안 씀), 점등사 = Mesh2Motion 주문(왼손 뻗어 쏘기)·
+## 지팡이 찌르기(staff_combo 1.2초 두 손 내지름)·기 모으기(power_up) → 두 손 내뿜기(two_hand_blast).
+## hit = 화살이 시위를 떠나는(탄이 손을 떠나는) 동작 시간, then = hit에 닿으면 이어 트는 동작(놓음 → 따라 내림).
+## 평타는 시작→hit 실제 시간 = 규칙 windup(test_motions가 맞춰 봄), 스킬은 = 첫 판정 시간 strikes[0].t.
+const CLASS_CLIPS := {
+	"hunter": {
+		"combo": [
+			{"anim": "bow_notch", "from": 0.75, "hit": 1.1, "one_hand": true, "warp": [[1.1, 2.0588], [9.0, 1.0]], "then": "bow_shoot"},
+			{"anim": "bow_notch", "from": 0.75, "hit": 1.1, "one_hand": true, "warp": [[1.1, 2.3333], [9.0, 1.0]], "then": "bow_shoot"},
+			{"anim": "bow_notch", "from": 0.45, "hit": 1.1, "one_hand": true, "warp": [[1.1, 1.8056], [9.0, 1.0]], "then": "bow_shoot"},
+		],
+		"dash": {"anim": "roll", "from": 0.05, "hit": 0.7, "one_hand": true, "warp": [[0.7, 2.2], [9.0, 1.3]], "until": 1.25},
+		"skills": {
+			&"skill_q": {"anim": "bow_notch", "from": 0.75, "hit": 1.1, "warp": [[1.1, 1.3462], [9.0, 1.0]], "then": "bow_shoot"},
+			&"skill_w": {"anim": "bow_notch", "from": 0.6, "hit": 1.1, "warp": [[1.1, 1.4706], [9.0, 1.0]], "then": "bow_shoot"},
+			&"skill_e": {"anim": "m_dodge_back", "from": 0.0, "hit": 0.22, "warp": [[9.0, 1.0]], "until": 0.95},
+			&"skill_r": {"anim": "bow_notch", "from": 0.3, "hit": 1.1, "warp": [[1.1, 1.3333], [9.0, 1.0]], "then": "bow_shoot"},
+			&"ult": {"anim": "bow_notch", "from": 0.45, "hit": 1.1, "warp": [[1.1, 1.3], [9.0, 1.0]], "then": "bow_shoot"},
+		},
+	},
+	"mage": {
+		"combo": [
+			{"anim": "m_spell_enter", "from": 0.15, "hit": 0.5, "one_hand": true, "warp": [[0.5, 1.75], [9.0, 1.0]], "then": "m_spell_exit"},
+			{"anim": "m_spell_enter", "from": 0.15, "hit": 0.5, "one_hand": true, "warp": [[0.5, 1.75], [9.0, 1.0]], "then": "m_spell_exit"},
+			{"anim": "m_staff_combo", "from": 0.7, "hit": 1.2, "one_hand": false, "warp": [[1.2, 1.25], [9.0, 1.0]], "until": 1.8},
+		],
+		"skills": {
+			&"skill_q": {"anim": "m_spell_enter", "from": 0.0, "hit": 0.5, "warp": [[0.5, 0.9615], [9.0, 1.0]], "then": "m_spell_shoot"},
+			&"skill_w": {"anim": "m_staff_combo", "from": 0.7, "hit": 1.2, "warp": [[1.2, 1.1364], [9.0, 1.0]], "until": 1.8},
+			&"skill_e": {"anim": "m_power_up", "from": 0.0, "hit": 0.45, "warp": [[9.0, 1.0]], "then": "m_two_hand_blast"},
+			&"skill_r": {"anim": "m_spell_enter", "from": 0.0, "hit": 0.5, "warp": [[9.0, 1.0]], "then": "m_spell_shoot"},
+			&"ult": {"anim": "m_power_up", "from": 0.0, "hit": 0.71, "warp": [[0.71, 0.6174], [9.0, 1.0]], "then": "m_two_hand_blast"},
+		},
+	},
+}
+
+
+## 이 직업의 평타 동작 목록(파수꾼 = COMBO_CLIPS).
+static func combo_clips(cid: String) -> Array:
+	return (CLASS_CLIPS[cid]["combo"] as Array) if CLASS_CLIPS.has(cid) else COMBO_CLIPS
+
 var entity: Entity
 var model: CharacterModel
 var armed := true
@@ -64,12 +106,12 @@ var _dash_from := Vector3.ZERO
 
 
 ## 사람 모델(주인공 몸 + 동작).
-func setup_character(e: Entity, with_sword: bool) -> void:
+func setup_character(e: Entity, with_sword: bool, kind := "greatsword") -> void:
 	entity = e
 	armed = with_sword
 	model = CharacterModel.new()
 	add_child(model)
-	model.setup(with_sword)
+	model.setup(with_sword, "hero", kind)
 
 
 ## 모델이 아직 없는 개체용 캡슐(+ 앞쪽 표시).
@@ -122,12 +164,32 @@ var _clip: Dictionary = {}   ## 지금 틀고 있는 평타 동작(COMBO_CLIPS �
 func _tick_clip() -> void:
 	if _clip.is_empty() or model.current != str(_clip["anim"]):
 		return
-	model.set_anim_speed(clip_rate(_clip, model.anim.current_animation_position))
+	var t := model.anim.current_animation_position
+	if _clip.has("then") and t >= float(_clip["hit"]):   # 놓는 순간: 이어지는 동작(활 놓음·주문 마무리)으로
+		var nx := {"anim": str(_clip["then"]), "from": 0.0, "hit": 99.0, "one_hand": bool(_clip.get("one_hand", true)),
+			"warp": [[9.0, 1.0]]}
+		model.play_from(str(nx["anim"]), 0.0, 1.0, 0.04)
+		_clip = nx
+		return
+	model.set_anim_speed(clip_rate(_clip, t))
+
+
+## 직업 동작 하나를 처음부터(평타·스킬·구르기 공용).
+func _start_clip(c: Dictionary, blend := 0.06) -> void:
+	model.play_from(str(c["anim"]), float(c["from"]), clip_rate(c, float(c["from"])), blend)
+	model.set_one_hand(bool(c.get("one_hand", true)))
+	_clip = c
 
 
 func _drive_player(pl: Player) -> void:
 	var act := int(pl.act)
 	var new_act := act != _last_act
+	if CLASS_CLIPS.has(pl.class_id):
+		_drive_class(pl, CLASS_CLIPS[pl.class_id], new_act)
+		_last_act = act
+		_last_combo = pl.combo_i
+		_last_act_t = pl.act_t
+		return
 	match pl.act:
 		Player.Act.ATTACK:
 			# 새 타: 행동이 바뀌었거나, 타 번호가 바뀌었거나, 같은 번호로 다시 시작(act_t가 되감김)
@@ -174,3 +236,42 @@ func _drive_player(pl: Player) -> void:
 	_last_act = act
 	_last_combo = pl.combo_i
 	_last_act_t = pl.act_t
+
+
+## 길잡이·점등사 몸: 작가 동작만(대검 열쇠 자세 없음). 행동이 끝나도 동작은 hit 뒤 마무리까지(until) 서 있으면 둔다.
+func _drive_class(pl: Player, cc: Dictionary, new_act: bool) -> void:
+	match pl.act:
+		Player.Act.ATTACK:
+			if new_act or pl.combo_i != _last_combo or pl.act_t < _last_act_t:
+				var list: Array = cc["combo"]
+				_start_clip(list[clampi(pl.combo_i, 0, list.size() - 1)], 0.06)
+			_tick_clip()
+			model.set_speed(pl.cur_speed)
+		Player.Act.SKILL:
+			var sc: Dictionary = (cc["skills"] as Dictionary).get(pl.skill_key, {})
+			if (new_act or pl.act_t < _last_act_t) and not sc.is_empty():
+				_start_clip(sc, 0.06)
+			_tick_clip()
+			model.set_speed(pl.cur_speed)
+		Player.Act.DASH:
+			if new_act and cc.has("dash"):
+				_start_clip(cc["dash"], 0.04)
+			elif not cc.has("dash"):
+				model.locomote(0.0, armed)   # 점멸: 몸은 그대로 서 있고 자리만 바뀐다(빛 알갱이는 ClassFx)
+			_tick_clip()
+			model.set_speed(pl.cur_speed)
+		Player.Act.DOWN:
+			if new_act:
+				model.restart("death_a", 0.12, 1.0)
+		_:
+			var rec := false
+			if not _clip.is_empty() and model.current == str(_clip["anim"]) and model.anim.is_playing():
+				var until := float(_clip.get("until", model.anim.current_animation_length))
+				if model.anim.current_animation_position < until - 0.02:
+					rec = true
+					_tick_clip()
+			if rec and pl.cur_speed < 0.25:
+				pass
+			else:
+				_clip = {}
+				model.locomote(pl.cur_speed, armed)

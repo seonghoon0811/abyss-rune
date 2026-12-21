@@ -523,6 +523,29 @@ ICONS = [
     ("auto_blades", [("lorc/spinning-blades", 0.86, 0, 0, 0)], (1.0, 0.78, 0.4), "gold"),    # 룬 칼날
     ("auto_wave", [("lorc/concentric-crescents", 0.84, 0, 0, 0)], (1.0, 0.78, 0.4), "gold"), # 검기 파동
     ("auto_burst", [("lorc/shatter", 0.84, 0, 0, 0)], (1.0, 0.78, 0.4), "gold"),             # 룬 파열
+    # g1.3.114 길잡이(바람길 사냥꾼) — 흰 금빛(깃·빛)
+    ("h_shot", [("lorc/arrow-flights", 0.84, 0, 0, 0)], (1.0, 0.86, 0.55), "bone"),          # 화살 쏘기
+    ("h_fan", [("lorc/arrow-cluster", 0.86, 0, 0, 0)], (1.0, 0.86, 0.55), "gold"),           # 갈래 화살
+    ("h_flare", [("delapouite/flying-target", 0.84, 0, 0, 0)], (1.0, 0.9, 0.6), "gold"),     # 신호 화살
+    ("h_disengage", [("felbrigg/dodge", 0.84, 0, 0, 0)], (1.0, 0.86, 0.55), "bone"),         # 물러서며 쏘기
+    ("h_pierce", [("lorc/target-arrows", 0.86, 0, 0, 0)], (1.0, 0.8, 0.45), "gold"),         # 관통 사격
+    ("h_dawn_rain", [("delapouite/sunrise", 0.88, 0, 0, 0)], (1.0, 0.86, 0.5), "gold"),      # 새벽 화살비
+    ("h_auto_wave", [("lorc/feather", 0.84, 0, 0, 0)], (1.0, 0.86, 0.55), "gold"),           # 추적 깃 룬
+    ("h_auto_afterimage", [("lorc/echo-ripples", 0.84, 0, 0, 0)], (1.0, 0.86, 0.55), "gold"),  # 메아리 화살 룬
+    ("h_auto_chain", [("lorc/lightning-branches", 0.84, 0, 0, 0)], (0.85, 0.92, 1.0), "gold"),  # 번개 사슬 룬
+    ("h_auto_dash_mark", [("lorc/wolf-trap", 0.84, 0, 0, 0)], (1.0, 0.86, 0.55), "gold"),    # 덫 룬
+    # 점등사(등불 학원) — 호박빛 + 서리 문자 푸른빛
+    ("m_bolt", [("lorc/rune-stone", 0.82, 0, 0, 0)], (1.0, 0.62, 0.25), "ember"),            # 룬 탄
+    ("m_frost_glyph", [("lorc/snowflake-2", 0.84, 0, 0, 0)], (0.6, 0.85, 1.0), "frost"),     # 서리 문자
+    ("m_ember_glyph", [("lorc/ember-shot", 0.86, 0, 0, 0)], (1.0, 0.5, 0.16), "ember"),      # 잿불 문자
+    ("m_lantern", [("lorc/lantern-flame", 0.84, 0, 0, 0)], (1.0, 0.7, 0.3), "gold"),         # 등불 결계
+    ("m_recital", [("lorc/book-storm", 0.86, 0, 0, 0)], (0.6, 0.85, 1.0), "frost"),          # 서리 낭독
+    ("m_sunset", [("delapouite/sunset", 0.88, 0, 0, 0)], (1.0, 0.6, 0.2), "ember"),          # 대일몰
+    ("m_blink", [("lorc/teleport", 0.84, 0, 0, 0)], (1.0, 0.7, 0.3), "gold"),                # 점멸
+    ("m_auto_wave", [("lorc/open-book", 0.84, 0, 0, 0)], (1.0, 0.7, 0.3), "gold"),           # 떠도는 책 룬
+    ("m_auto_dash_mark", [("delapouite/ice-spell-cast", 0.84, 0, 0, 0)], (0.6, 0.85, 1.0), "frost"),  # 서린 발자국 룬
+    ("m_auto_spark", [("lorc/burning-dot", 0.84, 0, 0, 0)], (1.0, 0.5, 0.16), "ember"),      # 잿불 자국 룬
+    ("m_auto_blades", [("lorc/orbital", 0.84, 0, 0, 0)], (1.0, 0.7, 0.3), "gold"),           # 등불 궤도 룬
 ]
 ICON_PX = 128
 RAMPS = {
@@ -530,6 +553,7 @@ RAMPS = {
     "bone": [(0.97, 0.93, 0.84), (0.72, 0.64, 0.52), (0.2, 0.16, 0.12)],
     "ember": [(1.0, 0.92, 0.7), (0.95, 0.55, 0.18), (0.3, 0.1, 0.03)],
     "gold": [(1.0, 0.97, 0.85), (1.0, 0.72, 0.28), (0.4, 0.17, 0.04)],
+    "frost": [(0.95, 0.98, 1.0), (0.55, 0.75, 0.92), (0.08, 0.14, 0.24)],
 }
 
 

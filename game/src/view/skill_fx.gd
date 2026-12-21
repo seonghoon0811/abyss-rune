@@ -454,7 +454,7 @@ func setup(w: World, pv: ActorView, combat_fx: CombatFx) -> void:
 	_blade_mat.set_shader_parameter(&"core", 0.5)   # g1.3.53 캡처: 작은 단검처럼 묻혀 → 더 밝게
 	var n_bl := 3
 	if world.data.balance.has("auto"):
-		n_bl = int(world.data.section("auto")["blades"]["count"])
+		n_bl = int(world.data.balance["auto"]["blades"]["count"])   # 파수꾼 칼날 수(직업을 바꿔도 같은 묶음)
 	for k in n_bl:
 		var sw := GREATSWORD.instantiate() as Node3D
 		for c: Node in sw.find_children("*", "MeshInstance3D", true, false):
@@ -615,13 +615,17 @@ func render(alpha: float) -> void:
 	_clock += dt
 	var now := _clock
 	var pl := world.player
-	_tick_player_trail(pl, now, dt)
+	var sword := pl.class_id == "berserker"   # 대검 연출(칼 궤적·감기·회오리·대시 잔상)은 파수꾼만 — 활·지팡이는 ClassFx(g1.3.114)
+	if sword:
+		_tick_player_trail(pl, now, dt)
 	_tick_steps(pl, dt)
-	_tick_cues(pl, dt)
-	_tick_whirl(pl, dt)
+	if sword:
+		_tick_cues(pl, dt)
+		_tick_whirl(pl, dt)
 	_tick_blades(alpha, now, dt)
 	_tick_ghost(dt)
-	_tick_dash(pl, dt, now)
+	if sword:
+		_tick_dash(pl, dt, now)
 	_tick_debris(dt)
 	_puff.tick(dt)
 	_glow.tick(dt)
@@ -845,6 +849,13 @@ func _tick_whirl(pl: Player, dt: float) -> void:
 
 func _tick_blades(alpha: float, now: float, dt: float) -> void:
 	if _blades.is_empty() or not world.data.balance.has("auto"):
+		return
+	var auto_sec: Dictionary = world.data.section("auto")
+	if not auto_sec.has("blades") or (auto_sec["blades"] as Dictionary).has("style"):   # 직업에 칼날 궤도가 없거나 등불 궤도(ClassFx)
+		for k in _blades.size():
+			_blades[k].visible = false
+			if not _blade_trails[k].at.is_empty():
+				_blade_trails[k].clear()
 		return
 	var st := world.blades_state()
 	var on := world.auto_on and bool(st["active"]) and world.player.alive

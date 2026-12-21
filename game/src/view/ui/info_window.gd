@@ -143,10 +143,11 @@ func _draw_char() -> void:
 	# 무기: 쥐고 있는 대검(채워진 칸)
 	var wr := Rect2(W - PAD - 8.0 - s, top + 3.0 * (s + 6.0) + 10.0, s, s * 2.0 + 6.0)
 	draw_rect(wr, Color(0.06, 0.045, 0.03, 0.95))
-	draw_texture_rect_region(UiKit.ICONS, Rect2(wr.position.x + 2.0, wr.get_center().y - s * 0.5 + 2.0, s - 4.0, s - 4.0), UiKit.icon_region("slash"))
+	draw_texture_rect_region(UiKit.ICONS, Rect2(wr.position.x + 2.0, wr.get_center().y - s * 0.5 + 2.0, s - 4.0, s - 4.0), UiKit.icon_region(bar.icon_key("slash")))
 	draw_rect(wr, Color(0.8, 0.6, 0.32), false, 1.5)
-	_text_right(wr.position.x - 8.0, wr.get_center().y - 2.0, "룬 새긴 대검", 14, UiKit.GOLD, UiKit.serif())
-	_text_right(wr.position.x - 8.0, wr.get_center().y + 17.0, "두손 · 무기", 12, Color(UiKit.BONE_DIM, 0.8), UiKit.SANS_R)
+	var wname: Array = {"hunter": ["유리 그릇 장궁", "활 · 무기"], "mage": ["등불 지팡이", "지팡이 · 무기"]}.get(pl.class_id, ["룬 새긴 대검", "두손 · 무기"])
+	_text_right(wr.position.x - 8.0, wr.get_center().y - 2.0, str(wname[0]), 14, UiKit.GOLD, UiKit.serif())
+	_text_right(wr.position.x - 8.0, wr.get_center().y + 17.0, str(wname[1]), 12, Color(UiKit.BONE_DIM, 0.8), UiKit.SANS_R)
 	# 능력치(두 줄씩, 값 호박빛)
 	var y := top + 5.0 * (s + 6.0) + 26.0
 	UiKit.draw_title(self, W * 0.5, y, "능력치", 17, UiKit.BONE)
@@ -189,7 +190,7 @@ func _draw_bag() -> void:
 func _draw_skills() -> void:
 	var pl := world.player
 	var y := 96.0
-	var auto_h := 30.0 + float(ActionBar.AUTO_KEYS.size()) * AUTO_ROW   # 아래 '자동 스킬' 묶음 자리
+	var auto_h := 30.0 + float(bar.auto_keys().size()) * AUTO_ROW   # 아래 '자동 스킬' 묶음 자리
 	var row_h := minf(66.0, (size.y - y - 20.0 - auto_h) / float(SKILL_ROWS.size()))
 	var ic := minf(46.0, row_h - 12.0)
 	for kind: String in SKILL_ROWS:
@@ -197,7 +198,7 @@ func _draw_skills() -> void:
 		if info.is_empty():
 			continue
 		var ir := Rect2(PAD, y + (row_h - ic) * 0.5, ic, ic)
-		draw_texture_rect_region(UiKit.ICONS, ir.grow(-3.0), UiKit.icon_region(kind))
+		draw_texture_rect_region(UiKit.ICONS, ir.grow(-3.0), UiKit.icon_region(bar.icon_key(kind)))
 		draw_texture_rect(UiKit.SLOT, ir, false)
 		var tx := ir.end.x + 14.0
 		var key := ""
@@ -218,13 +219,13 @@ func _draw_skills() -> void:
 	# 자동 스킬(g1.3.54): 누르지 않아도 늘 도는 검·룬 계열 4종 — 그림·이름·설명 첫 문장
 	UiKit.draw_title(self, W * 0.5, y + 20.0, "자동 스킬 · 늘 켜짐", 15, UiKit.BONE)
 	y += 30.0
-	for key: String in ActionBar.AUTO_KEYS:
+	for key: String in bar.auto_keys():
 		var ai := bar.auto_tip_info(key)
 		if ai.is_empty():
 			continue
 		var ar := Rect2(PAD + 8.0, y + 5.0, 30.0, 30.0)
 		draw_rect(ar.grow(2.0), Color(0.02, 0.02, 0.02, 0.9))
-		draw_texture_rect_region(UiKit.ICONS, ar, UiKit.icon_region("auto_" + key))
+		draw_texture_rect_region(UiKit.ICONS, ar, UiKit.icon_region(bar.icon_key("auto_" + key)))
 		draw_rect(ar.grow(2.0), UiKit.KEY_EDGE, false, 1.0)
 		var ax := ar.end.x + 14.0
 		_text(Vector2(ax, y + 18.0), str(ai["name"]), 15, UiKit.GOLD, UiKit.serif())

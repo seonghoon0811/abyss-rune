@@ -23,6 +23,7 @@ var _flicker: Array[OmniLight3D] = []
 var _time := 0.0
 var fx: CombatFx
 var skill_fx: SkillFx                  ## 스킬·자동 스킬 이펙트(g1.3.53)
+var class_fx: ClassFx                  ## 길잡이·점등사 화살·탄·바닥 빛·표식·등불막(g1.3.114)
 var _enemy_views: Dictionary = {}      ## 적 id → EnemyView
 var _pending_barks: Dictionary = {}    ## 적 id → 그림이 생기기 전에 온 대사 소식(g1.3.71)
 var hovered_id := -1                   ## 커서 아래 적(main이 명령에 넣는다)
@@ -34,21 +35,56 @@ var _warm_ghoul: EnemyView
 func setup(w: World) -> void:
 	world = w
 	_build_environment()
-	player_view = ActorView.new()
-	add_child(player_view)
-	player_view.setup_character(world.player, true)
-	var socket := player_view.model.add_belt_lantern()
-	player_view.model.set_layers(CharacterModel.HERO_LAYER)
-	_add_lantern(socket if socket != null else player_view)
+	_make_player_view()
 	fx = CombatFx.new()
 	add_child(fx)
 	player_view.fx = fx
 	skill_fx = SkillFx.new()
 	add_child(skill_fx)
 	skill_fx.setup(world, player_view, fx)
+	class_fx = ClassFx.new()
+	add_child(class_fx)
+	class_fx.setup(world, player_view, skill_fx, fx)
 	_build_target_marker()
 	_build_vignette()
 	apply_graphics()
+
+
+## 주인공 그림(직업 무기: 파수꾼 대검 · 길잡이 활 · 점등사 등불 지팡이, g1.3.114).
+func _make_player_view() -> void:
+	player_view = ActorView.new()
+	add_child(player_view)
+	player_view.setup_character(world.player, true, weapon_kind(world.player.weapon))
+	var socket := player_view.model.add_belt_lantern()
+	player_view.model.set_layers(CharacterModel.HERO_LAYER)
+	_add_lantern(socket if socket != null else player_view)
+
+
+## 규칙의 무기 이름(balance classes.*.weapon) → 그림 무기 종류.
+static func weapon_kind(w: String) -> String:
+	match w:
+		"bow":
+			return "bow"
+		"staff":
+			return "lamp_staff"
+	return "greatsword"
+
+
+## 직업을 바꾼 뒤(World.set_class): 주인공 몸을 새 무기로 다시 짓는다.
+func rebuild_player() -> void:
+	var old := player_view
+	if _lantern != null and is_instance_valid(_lantern):
+		_lantern.queue_free()
+		_lantern = null
+	_make_player_view()
+	player_view.fx = fx
+	player_view.position = old.position
+	player_view.rotation = old.rotation
+	skill_fx.player_view = player_view
+	class_fx.player_view = player_view
+	skill_fx.clear_all()
+	class_fx.clear_all()
+	old.queue_free()
 
 
 ## 불러오는 화면: 시작 지도의 3D 그림 + 모든 지도의 미니맵 그림을 짓는다. progress(0~1, 글).
@@ -121,6 +157,8 @@ func apply_graphics() -> void:
 	graphics.apply(get_viewport(), _sky_light, _env)
 	if skill_fx != null:
 		skill_fx.quality = graphics.level
+	if class_fx != null:
+		class_fx.quality = graphics.level
 	_light_check = 0.0
 
 
@@ -143,11 +181,13 @@ func lower_graphics() -> String:
 
 func on_events(list: Array[Dictionary]) -> void:
 	for e in list:
+		class_fx.on_event(e)
 		match e["kind"]:
 			&"map_loaded":
 				_rebuild_map()
 				_clear_enemy_views()
 				skill_fx.clear_all()
+				class_fx.clear_all()
 			&"lamp_lit":
 				if map_view != null:
 					_add_lamp_light(map_view.light_lamp(str(e["id"]), true))
@@ -165,13 +205,16 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"swing":
 				_on_swing(e)
 			&"skill_strike":
-				skill_fx.on_skill_strike(e)
+				if not class_fx.active():
+					skill_fx.on_skill_strike(e)
 			&"delayed_strike":
 				skill_fx.on_delayed_strike(e)
 			&"auto_afterimage":
-				skill_fx.on_afterimage(e, ActorView.COMBO_CLIPS[ActorView.COMBO_CLIPS.size() - 1])
+				if not e.has("ranged"):
+					skill_fx.on_afterimage(e, ActorView.COMBO_CLIPS[ActorView.COMBO_CLIPS.size() - 1])
 			&"auto_wave":
-				skill_fx.on_wave(e)
+				if not e.has("style"):
+					skill_fx.on_wave(e)
 			&"enemy_tele":
 				var o: Dictionary = e["o"]
 				fx.telegraph_order(int(e["id"]), o, float(o["delay"]))
@@ -220,6 +263,8 @@ func _on_hit(e: Dictionary) -> void:
 	fx.number(at + Vector3(0, h * 0.7 + 0.4, 0), float(e["dmg"]), crit, false, auto)
 	if auto:
 		return   # 자동 스킬은 주인공 손을 멈추지 않는다(손맛 멈춤은 내 손으로 벤 것만)
+	if world.player.class_id != "berserker":
+		return   # 활·지팡이는 멀리서 맞힌다 — 손을 멈추면 쏘는 몸이 끊겨 보인다(손맛은 화살 끝의 빛·숫자로)
 	if e.get("skill", &"") == &"skill_q":
 		return   # 회오리(g1.3.109): 0.2초마다 맞힐 때마다 몸이 멈추면 박자 맞춰 끊겨 '붕쯔붕쯔'(성훈 님 12-21) — 도는 몸은 멈추지 않는다
 	player_view.model.hitstop(0.08 if crit or died else 0.05)
@@ -272,6 +317,8 @@ func _on_boss_strike(e: Dictionary) -> void:
 
 ## 한 번 휘두름(맞힘 여부와 상관없이): 칼 궤적. 마지막 타는 땅 충격 고리 + 흔들림.
 func _on_swing(e: Dictionary) -> void:
+	if e.has("ranged"):
+		return   # 화살·룬 탄은 ClassFx가 그린다(칼 궤적 없음)
 	var combo := int(e["combo"])
 	var hits: Array = world.player.combo_hits
 	var h: Dictionary = hits[clampi(combo, 0, hits.size() - 1)]
@@ -328,6 +375,7 @@ func render(alpha: float) -> void:
 	player_view.render(alpha)
 	_render_enemies(alpha)
 	skill_fx.render(alpha)
+	class_fx.render(alpha)
 	if map_view != null and not map_view.npcs.is_empty():
 		map_view.tick_npcs(player_view.position)
 	if map_view != null:

@@ -21,7 +21,10 @@ const SERIF_PATH := "res://assets/fonts/NotoSerifKR-Bold.ttf"
 const ART_SCALE := 2.0
 ## 스킬 그림 묶음 순서(build_ui_art.ICONS와 같게) — 3×3, 한 칸 128px
 const ICON_ORDER := ["flask", "slash", "move", "skill_q", "skill_w", "skill_e", "skill_r", "ult", "dash",
-	"auto_afterimage", "auto_blades", "auto_wave", "auto_burst"]   ## build_ui_art.ICONS 순서
+	"auto_afterimage", "auto_blades", "auto_wave", "auto_burst",
+	"h_shot", "h_fan", "h_flare", "h_disengage", "h_pierce", "h_dawn_rain", "h_auto_wave", "h_auto_afterimage", "h_auto_chain",
+	"h_auto_dash_mark", "m_bolt", "m_frost_glyph", "m_ember_glyph", "m_lantern", "m_recital", "m_sunset", "m_blink", "m_auto_wave",
+	"m_auto_dash_mark", "m_auto_spark", "m_auto_blades"]   ## build_ui_art.ICONS 순서(g1.3.114 직업 그림 21칸 더함)
 const ICON_PX := 128.0
 
 const BONE := Color(0.9, 0.84, 0.72)

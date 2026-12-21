@@ -11,7 +11,8 @@ var _seq: Array = []
 var _cam := "game"
 var _size := 480
 var _tail := 0.4
-var _zoom := 0.72   ## --zoom= 게임 카메라 거리 배율(휠 확대 최대 0.72)
+var _zoom := 0.72
+var _kind := "greatsword"   ## --kind= 무기(greatsword·bow·lamp_staff, g1.3.114)   ## --zoom= 게임 카메라 거리 배율(휠 확대 최대 0.72)
 
 
 func _initialize() -> void:
@@ -26,6 +27,8 @@ func _initialize() -> void:
 					"to": float(p[3]) if p.size() > 3 and p[3] != "1h" else -1.0, "one_hand": "1h" in p})
 		elif arg.begins_with("--cam="):
 			_cam = arg.substr(6)
+		elif arg.begins_with("--kind="):
+			_kind = arg.substr(7)
 		elif arg.begins_with("--zoom="):
 			_zoom = float(arg.substr(7))
 		elif arg.begins_with("--size="):
@@ -67,12 +70,15 @@ func _run() -> void:
 		stage.add_child(line)
 	var cm := CharacterModel.new()
 	stage.add_child(cm)
-	cm.setup(true, "hero")
+	cm.setup(true, "hero", _kind)
 	cm.rotation.y = deg_to_rad(45.0)   # 게임 카메라 기준 화면 오른쪽 아래를 봄(+Z가 앞)
 	var cam := Camera3D.new()
 	stage.add_child(cam)
 	var focus := Vector3(0, 1.0, 0)
-	if _cam == "side":
+	if _cam == "profile":   # 몸 왼쪽 옆에서 정확히(앞 +X에 직각 — 활 겨눔·지팡이 쏘기 보기, g1.3.114)
+		cam.fov = 30.0
+		cam.position = focus + cm.global_basis.z.normalized() * -9.0 * _zoom / 0.72 + Vector3(0, 0.3, 0)
+	elif _cam == "side":
 		cam.fov = 30.0
 		var d := Vector3(1, 0, -1).normalized() * 9.0 * _zoom / 0.72   # 몸 오른쪽 옆에서
 		cam.position = focus + d + Vector3(0, 0.6, 0)
@@ -85,7 +91,8 @@ func _run() -> void:
 	cam.current = true
 	for i in 10:
 		await process_frame
-	cm.play("gs_idle", 0.0, 1.0)
+	var idle := str(CharacterModel.KIND_MOVES[_kind]["idle"]) if CharacterModel.KIND_MOVES.has(_kind) else "gs_idle"
+	cm.play(idle, 0.0, 1.0)
 	for i in 10:
 		await _shot(cm, "준비")
 	var n := 0
@@ -105,7 +112,7 @@ func _run() -> void:
 			n += 1
 			if n > 900:
 				break
-	cm.play("gs_idle", 0.2, 1.0)
+	cm.play(idle, 0.2, 1.0)
 	for i in int(_tail * 30.0):
 		await _shot(cm, "준비")
 	print("저장 ", _out, " ", _n)

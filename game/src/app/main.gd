@@ -45,6 +45,10 @@ func _boot() -> void:
 		push_warning("데이터 경고: " + w)
 
 	world = World.new(data, _seed_from_args())
+	var arg_class := _class_from_args()
+	if arg_class != "":
+		world.set_class(arg_class)   # 시험 도구·바로 시작: --class=hunter|mage|berserker
+		world.events.drain()
 	clock = FixedClock.new(int(data.num("sim.hz")), int(data.num("sim.max_steps_per_frame")))
 
 	view = WorldView.new()
@@ -65,6 +69,10 @@ func _boot() -> void:
 	add_child(hud)
 	hud.setup(str(data.balance["version"]), STAGE_LABEL, world)
 	hud.menu.chosen.connect(_on_menu)
+	hud.class_select.chosen.connect(_on_class_chosen)
+	hud.class_select.closed.connect(func() -> void:
+		hud.class_select.close()
+		_set_paused(false))
 	hud.menu_requested.connect(func() -> void:
 		if not paused:
 			_set_paused(true))
@@ -92,6 +100,57 @@ func _boot() -> void:
 	ready_to_play.emit()
 	await loading.finish()
 	_auto_time = 0.0 if auto_graphics and not view.graphics.chosen else -1.0
+	if auto_graphics and arg_class == "":
+		_open_class_select(false)   # 사람이 켤 때: 처음에 직업 고르기(시험 도구는 auto_graphics를 꺼서 건너뜀)
+
+
+## 직업 고르기 열기(멈춤). closable = Esc로 닫을 수 있나(메뉴의 「직업 바꾸기」).
+func _open_class_select(closable: bool) -> void:
+	paused = true
+	hud.menu.close()
+	hud.class_select.open(world.player.class_id, closable)
+
+
+func _on_class_chosen(cid: String) -> void:
+	hud.class_select.close()
+	if cid != world.player.class_id:
+		world.set_class(cid)
+		view.rebuild_player()
+	paused = false
+	clock.advance(0.0)
+
+
+## 지금 직업의 조작표(Esc 메뉴 「조작」).
+func _key_rows() -> Array:
+	var pl := world.player
+	var rows: Array = []
+	var co: Dictionary = data.section("combo")
+	var hits: Array = co["hits"]
+	var first := str((hits[0] as Dictionary).get("name", "베기"))
+	rows.append(["LMB", "%s · 적 누르면 다가가 공격 · 누르고 있으면 %d타" % [first, hits.size()]])
+	rows.append(["RMB", "이동 · 누르고 있으면 따라 걷기"])
+	for pair: Array in [["Q", &"skill_q"], ["W", &"skill_w"], ["E", &"skill_e"], ["R", &"skill_r"], ["F", &"ult"]]:
+		var def: Dictionary = pl.skills.get(pair[1], {})
+		var t := str(def.get("name", "-"))
+		if float(def.get("cost", 0.0)) > 0.0:
+			t += " · 룬빛 %d" % int(def["cost"])
+		t += " · 대기 %s초" % str(snappedf(float(def.get("cd", 0.0)), 0.1))
+		rows.append([pair[0], t])
+	var da: Dictionary = data.section("dash")
+	var dname := "점멸" if pl.dash_blink else ("구르기" if pl.class_id == "hunter" else "대시")
+	rows.append(["Space", "%s · 무적 %s초 · 대기 %s초" % [dname, str(da["iframe"]), str(da["cd"])]])
+	rows.append(["1", "물약"])
+	rows.append(["Shift", "제자리 공격"])
+	rows.append(["Tab · M", "큰 지도"])
+	rows.append(["F3 · F4", "프레임 표시 · 그래픽 단계"])
+	return rows
+
+
+func _class_from_args() -> String:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--class="):
+			return arg.substr(8)
+	return ""
 
 
 ## 불러오기 단계 시간을 콘솔에 남긴다(엔진 시작부터 잰 시각 + 이 단계 걸린 시간).
@@ -208,6 +267,13 @@ func _input(event: InputEvent) -> void:
 	if not paused and hud.world_map.handle_input(event):
 		get_viewport().set_input_as_handled()
 		return
+	if hud.class_select.visible:   # 직업 고르기: Esc는 바꾸기로 열었을 때만 닫음(숫자 키·누르기는 ClassSelect)
+		if event.is_action_pressed(&"pause"):
+			if hud.class_select.can_close:
+				hud.class_select.close()
+				_set_paused(false)
+			get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed(&"pause"):
 		if hud.window.visible and not paused:
 			hud.window.close()
@@ -233,6 +299,8 @@ func _set_paused(on: bool) -> void:
 	paused = on
 	if on:
 		hud.menu.graphics_label = view.graphics.label()
+		hud.menu.class_label = str(data.class_info().get("name", ""))
+		hud.menu.key_rows = _key_rows()
 		hud.menu.open()
 	else:
 		hud.menu.close()
@@ -249,6 +317,12 @@ func _on_menu(action: String) -> void:
 			_change_graphics(false, "")
 		"fps":
 			hud.toggle_fps()
+		"class":
+			if world.map.id == data.str_of("world.start_map"):
+				_open_class_select(true)
+			else:
+				_set_paused(false)
+				hud.show_banner("직업은 잿불 야영지에서 바꿀 수 있다", 1)
 		"restart":
 			get_tree().reload_current_scene()
 

@@ -9,7 +9,8 @@ signal chosen(action: String)
 const FONT_R: Font = preload("res://assets/fonts/NotoSansKR-Regular.ttf")
 const BONE := Color(0.88, 0.82, 0.68)
 const AMBER := Color(1.0, 0.74, 0.38)
-const ITEMS := [["resume", "계속"], ["graphics", "그래픽 단계"], ["fps", "프레임 표시"], ["keys", "조작"], ["restart", "처음부터"]]
+const ITEMS := [["resume", "계속"], ["class", "직업 바꾸기"], ["graphics", "그래픽 단계"], ["fps", "프레임 표시"], ["keys", "조작"],
+	["restart", "처음부터"]]
 const KEYS := [
 	["LMB", "베기 · 적 누르면 다가가 베기 · 누르고 있으면 3타"],
 	["RMB", "이동 · 누르고 있으면 따라 걷기"],
@@ -26,6 +27,8 @@ const KEYS := [
 ]
 
 var graphics_label := ""
+var class_label := ""      ## 지금 직업 이름(「직업 바꾸기」 줄 오른쪽)
+var key_rows: Array = []   ## 조작표(main이 지금 직업 스킬 이름으로 채움, g1.3.114) — 비면 KEYS
 var _hover := -1
 var _show_keys := false
 var _panel := Rect2()
@@ -105,6 +108,8 @@ func _draw() -> void:
 		match str(ITEMS[i][0]):
 			"graphics":
 				value = graphics_label
+			"class":
+				value = class_label
 			"fps":
 				value = "F3"
 			"keys":
@@ -114,15 +119,16 @@ func _draw() -> void:
 			var vw := FONT_R.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
 			draw_string(FONT_R, r.position + Vector2(r.size.x - vw - 16, 28), value, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.62, 0.58, 0.52))
 	if _show_keys:
-		var kh := 96.0 + KEYS.size() * 31.0 + 18.0
+		var rows: Array = key_rows if not key_rows.is_empty() else KEYS
+		var kh := 96.0 + rows.size() * 31.0 + 18.0
 		var kr := Rect2(_panel.end.x + 20, vs.y * 0.5 - kh * 0.5, 480, kh)
 		_frame(kr)
 		UiKit.draw_title(self, kr.get_center().x, kr.position.y + 50, "조작", 24)
-		for i in KEYS.size():
+		for i in rows.size():
 			var y := kr.position.y + 96 + i * 31
-			var key := str(KEYS[i][0])
+			var key := str(rows[i][0])
 			UiKit.draw_keycap(self, Vector2(kr.position.x + 70, y - 5), key, 12)
-			draw_string(FONT_R, Vector2(kr.position.x + 128, y), str(KEYS[i][1]), HORIZONTAL_ALIGNMENT_LEFT, 330, 15, BONE)
+			draw_string(FONT_R, Vector2(kr.position.x + 128, y), str(rows[i][1]), HORIZONTAL_ALIGNMENT_LEFT, 330, 15, BONE)
 
 
 ## 쇠 틀(구운 9조각 그림).

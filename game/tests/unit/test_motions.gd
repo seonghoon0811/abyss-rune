@@ -78,3 +78,29 @@ func test_motion_crossfade_no_pop() -> void:
 	sb["spin"] = 0.0
 	var half := MotionRig._mix(sa, sb, 0.5)
 	check(absf(float(half["spin"]) - (-5.0)) < 0.01, "몸째 돌기는 가까운 쪽으로 섞는다(350° → 0°는 10°만)")
+
+
+## g1.3.114: 길잡이·점등사 평타 동작 — 시작→놓는 순간 실제 시간 = 규칙 windup, 스킬 동작 = 첫 판정 시간, 동작이 묶음에 있음.
+func test_class_clips_match_rules() -> void:
+	var lib := CharacterModel._hero_library()
+	for cid: String in ["hunter", "mage"]:
+		var d := default_data()
+		d.class_id = cid
+		var hits: Array = d.section("combo")["hits"]
+		var clips := ActorView.combo_clips(cid)
+		check(clips.size() == hits.size(), "%s 평타 동작 수 = 규칙 타 수" % cid)
+		for i in clips.size():
+			var c: Dictionary = clips[i]
+			var t := ActorView.clip_real_time(c, float(c["from"]), float(c["hit"]))
+			check(absf(t - float(hits[i]["windup"])) < 0.015, "%s %d타 %s: 시작→놓음 %.3f초 = 준비 %.2f초" % [cid, i + 1, c["anim"], t, float(hits[i]["windup"])])
+			check(lib.has_animation(StringName(str(c["anim"]))), "%s 동작 %s 있음" % [cid, c["anim"]])
+			if c.has("then"):
+				check(lib.has_animation(StringName(str(c["then"]))), "%s 이어 동작 %s 있음" % [cid, c["then"]])
+		var skills: Dictionary = d.section("skills")
+		var sc: Dictionary = ActorView.CLASS_CLIPS[cid]["skills"]
+		for key: StringName in sc.keys():
+			var c: Dictionary = sc[key]
+			var first := float((skills[key]["strikes"] as Array)[0]["t"])
+			var t := ActorView.clip_real_time(c, float(c["from"]), float(c["hit"]))
+			check(absf(t - first) < 0.03, "%s %s: 동작 %.3f초 = 첫 판정 %.2f초" % [cid, key, t, first])
+			check(lib.has_animation(StringName(str(c["anim"]))), "%s %s 동작 %s 있음" % [cid, key, c["anim"]])

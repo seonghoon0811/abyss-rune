@@ -99,6 +99,30 @@ func _init(game_data: GameData, seed_value: int, map_id: String = "") -> void:
 	load_map(map_id if map_id != "" else data.str_of("world.start_map"))
 
 
+## 직업을 바꾼다(g1.3.114 — 처음 고르기·야영지에서 바꾸기). 새 직업 수치로 주인공을 다시 만들고 자리·레벨·경험치·
+## 물약은 그대로 옮긴다. 바닥에 남은 것·날아가는 것·표식은 지운다. 같은 직업이면 아무것도 안 한다.
+func set_class(cid: String) -> void:
+	if cid == player.class_id or not data.class_ids().has(cid):
+		return
+	var old := player
+	data.class_id = cid
+	var np := Player.new(data)
+	np.id = old.id
+	np.pos = old.pos
+	np.prev_pos = old.prev_pos
+	np.facing = old.facing
+	np.prev_facing = old.prev_facing
+	np.set_level(old.level, old.xp)
+	np.flask_charges = old.flask_charges
+	player = np
+	combat.clear()
+	blades_t = 0.0
+	wave_t = 0.0
+	waves.clear()
+	_pending.clear()
+	events.push(&"class_changed", {"class": cid, "name": str(data.class_info().get("name", cid))})
+
+
 func step(cmd: PlayerCmd) -> void:
 	player.save_prev()
 	for e in enemies:

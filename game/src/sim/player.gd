@@ -692,6 +692,18 @@ func xp_next() -> float:
 	return roundf(_xp_base * pow(_xp_grow, float(level - 1)))
 
 
+## 레벨·경험치를 그대로 옮긴다(직업 바꾸기 — 레벨마다 오르는 체력·공격력을 이 직업 수치로 다시 쌓는다).
+func set_level(lv: int, xp_left: float) -> void:
+	while level < mini(lv, _max_level):
+		level += 1
+		hp_max += _hp_per_level
+		base_dmg += _dmg_per_level
+	ward_max = hp_max * _ward_frac
+	ward = ward_max
+	hp = hp_max
+	xp = xp_left
+
+
 ## 경험치를 더한다. 돌려주는 값 = 오른 레벨 수(0이면 그대로). 오르면 최대 체력·공격력이 늘고 체력이 가득 찬다.
 func add_xp(v: float) -> int:
 	if level >= _max_level or v <= 0.0:
