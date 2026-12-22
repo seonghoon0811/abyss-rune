@@ -139,6 +139,8 @@ const BALANCE: Dictionary = {
 		"named_kits": "dict:list:str",   # 몸마다 네임드 기술(g1.3.168)
 		"tempo_by_kind": "dict:num:0.3..3",
 		"moves": "dict:dict",
+		"seqs": "dict:dict",     # 몸마다 네 칸 차례와 단계(g1.3.230) — test_boss_rules가 확인
+		"rules": "dict:dict",    # 그 싸움에만 있는 규칙(BossRules)
 	},
 	"enemies": "dict:dict",
 	"named": "dict:dict",

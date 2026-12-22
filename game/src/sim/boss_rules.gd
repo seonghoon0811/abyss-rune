@@ -1,0 +1,310 @@
+class_name BossRules
+extends RefCounted
+## 그 싸움에만 있는 규칙(기획서 18 보스별 설계서 6장, 시트 05 「보스_고유규칙」). 수치 = balance boss.rules.
+##  드랄(gatebearer): 담 셋(표식 cover) — 문짝을 앞세워 달리다 담에 닿으면 박힌다. 담은 두 번 받으면 무너진다.
+##    교대 나팔 — 40초마다 울리고, 3초 전에 계단 앞 룬(표식 relay)이 켜진다. 울릴 때 그 룬에 서 있으면 문짝을 내린다.
+##    옥탑 가장자리(표식 edge) — 절반 아래에서 바깥 고리가 무너져 걷는 곳이 좁아진다. 떨어져 죽는 일은 없다: 안쪽으로 옮긴다.
+##  빚 받는 네드(ned): 부른 액수의 끝자리만큼 화살이 온다. 촛농 사제(wax): 촛농이 굳으면 밟아도 되고 적의 탄을 막는다.
+##    세운 문짝 — 셋째 단계에서 문짝을 바닥에 세운다(판정 tag plant). 앞이 열리는 대신, 평생 지킨 문짝 쪽으로는 빗장을 휘두르지 않는다
+##    (판정 away = "leaf"). 여태 칼을 막던 것이 이제 피할 자리가 된다.
+## 지도에 표식이 없으면 그 부분은 조용히 쉰다(같은 보스를 다른 곳에 세워도 싸움은 된다).
+
+var boss: Enemy = null
+var cfg: Dictionary = {}
+var covers: Array[Dictionary] = []   ## {id, pos, yaw, l, w, left, up, outer}
+var relay := Vector2.INF
+var relay_r := 1.2
+var center := Vector2.INF
+var edge_r := 0.0                    ## 무너진 뒤 남는 반지름
+var outer_r := 0.0
+var fallen := false
+var fight_t := 0.0
+var leaf_dir := Vector2.RIGHT
+var leaf := Vector2.INF              ## 세워 둔 문짝 자리
+var bells := 0                       ## 지금까지 울린 나팔
+var taken := 0                       ## 교대가 된 횟수
+var lit := false
+var wax: Array[Dictionary] = []      ## 굳은 촛농 {pos, r, left}
+var _w: World
+var _said_phase := 1
+var _done := false
+
+
+## 지도에 들어올 때: 표식을 읽고 길 격자를 처음 모습으로(격자는 지도마다 하나를 나눠 쓴다).
+func load_map(w: World) -> void:
+	_w = w
+	boss = null
+	cfg = {}
+	wax.clear()
+	covers.clear()
+	relay = Vector2.INF
+	center = Vector2.INF
+	_done = false
+	for mk in w.map.markers_of("relay"):
+		relay = MapDef.marker_pos(mk)
+		relay_r = float(mk.get("r", 1.2))
+	for mk in w.map.markers_of("edge"):
+		center = MapDef.marker_pos(mk)
+		edge_r = float(mk["r0"])
+		outer_r = float(mk["r"])
+	for mk in w.map.markers_of("cover"):
+		covers.append({"id": str(mk["id"]), "pos": MapDef.marker_pos(mk), "yaw": deg_to_rad(float(mk.get("yaw", 0.0))),
+			"l": float(mk.get("l", 3.2)), "w": float(mk.get("w", 0.9)), "hits": int(mk.get("hits", 2)), "left": 0, "up": false})
+	_reset()
+
+
+## 싸움을 처음으로: 담을 세우고 바닥을 되돌린다(져서 다시 왔을 때 · 보스가 제자리로 돌아갔을 때).
+func _reset() -> void:
+	fight_t = 0.0
+	_said_phase = 1
+	bells = 0
+	taken = 0
+	lit = false
+	fallen = false
+	leaf = Vector2.INF
+	_w.nav.set_gate("leaf", _leaf_shape(Vector2.ZERO), false)
+	if center != Vector2.INF:
+		_w.nav.set_gate("top_edge", _edge_shape(), false)
+	for c in covers:
+		c["left"] = c["hits"]
+		c["up"] = true
+		_w.nav.set_gate("cover_" + str(c["id"]), _cover_shape(c), true)
+	_w.events.push(&"arena_reset", {})
+
+
+func tick(dt: float) -> void:
+	for i in range(wax.size() - 1, -1, -1):
+		wax[i]["left"] = float(wax[i]["left"]) - dt
+		if float(wax[i]["left"]) <= 0.0:
+			wax.remove_at(i)
+	if boss == null or not boss.alive:
+		_find_boss()
+		if boss == null:
+			return
+	if boss.state == Enemy.State.DEAD:
+		if not _done:
+			_done = true
+			lit = false
+			_w.events.push(&"arena_done", {"id": boss.id})
+			_say("death")
+		return
+	if boss.state == Enemy.State.IDLE or boss.state == Enemy.State.RETURN:
+		if fight_t > 0.0 and boss.state == Enemy.State.IDLE:
+			boss.phase = 1
+			boss.calm()
+			_reset()
+		return
+	if fight_t <= 0.0:
+		_say("spot")
+	fight_t += dt
+	if boss.phase != _said_phase:
+		_said_phase = boss.phase
+		_say("phase%d" % boss.phase)
+	if relay != Vector2.INF:
+		_tick_bell()
+
+
+func _find_boss() -> void:
+	var rules: Dictionary = _w.data.section("boss").get("rules", {})
+	for e in _w.active:
+		if e.rank == "boss" and e.state != Enemy.State.DEAD and rules.has(e.kind):
+			boss = e
+			cfg = rules[e.kind]
+			fight_t = 0.0
+			e.rest_look = relay
+			return
+
+
+func _tick_bell() -> void:
+	var every := float(cfg.get("bell_every", 40.0))
+	if bells >= int(cfg.get("bell_max", 3)):
+		return
+	var due := every * float(bells + 1)
+	if not lit and fight_t >= due - float(cfg.get("bell_lead", 3.0)):
+		lit = true
+		_w.events.push(&"relay_lit", {"pos": relay, "r": relay_r, "in": due - fight_t})
+	if fight_t < due:
+		return
+	bells += 1
+	lit = false
+	var there := _w.player.alive and _w.player.pos.distance_to(relay) <= relay_r + _w.player.radius
+	var lines: Array = cfg.get("bell_took" if there else "bell_missed", [])
+	if there:
+		taken += 1
+		_w._drop_enemy_pending(boss.id)
+		boss.daze("relay", float(cfg.get("relay_t", 4.0)))
+	_w.events.push(&"relay_bell", {"id": boss.id, "n": bells, "took": there, "pos": relay,
+		"text": str(lines[mini((taken if there else bells) - 1, lines.size() - 1)]) if not lines.is_empty() else ""})
+
+
+# ------------------------------------------------------------------ 기술에 손대는 자리
+
+## 이 적의 대사는 규칙이 맡는다(집단 공통 대사를 겹쳐 하지 않게).
+func speaks_for(e: Enemy) -> bool:
+	return e.rank == "boss" and e == boss and cfg.has("say")
+
+
+func _say(when: String) -> void:
+	var t := str((cfg.get("say", {}) as Dictionary).get(when, ""))
+	if t != "":
+		_w.events.push(&"enemy_say", {"id": boss.id, "text": t})
+
+
+## 기술을 시작할 때 모양을 그 싸움에 맞춘다(돌려주는 것 = 이번에 쓸 정의).
+func shape_move(e: Enemy, m: Dictionary) -> Dictionary:
+	if str(m.get("volley", "")) != "":
+		return _volley(e, m)
+	if fallen and m.has("after"):   # 이미 무너진 뒤의 옥탑 무너뜨리기는 남은 바닥의 가장자리를 친다
+		var a := m.duplicate(true)
+		a["strikes"] = (m["after"] as Array).duplicate(true)
+		return a
+	if leaf != Vector2.INF:
+		for st: Dictionary in m["strikes"]:
+			if str(st.get("away", "")) == "leaf":
+				var b := m.duplicate(true)
+				for x: Dictionary in b["strikes"]:
+					if str(x.get("away", "")) == "leaf":
+						x["away"] = leaf
+				return b
+	return m
+
+
+## 부르는 액수: call이면 새로 부르고, 그 끝자리(1~3)만큼만 살을 보낸다.
+func _volley(e: Enemy, m: Dictionary) -> Dictionary:
+	if str(m["volley"]) == "call" or e.call_n == 0:
+		e.call_n = _w.rng.range_i(1, 3)
+		var tens := _w.rng.range_i(2, 9)
+		_w.events.push(&"enemy_say", {"id": e.id, "text": "외상 %s%s. 지금 받아 가지." % [TENS[tens], ONES[e.call_n]]})
+	var out := m.duplicate(true)
+	var st: Array = out["strikes"]
+	var full := st.size()
+	st.resize(mini(e.call_n, full))
+	out["time"] = float(m["time"]) - float(m.get("each", 0.6)) * float(full - st.size())
+	return out
+
+
+const TENS := ["", "", "스물", "서른", "마흔", "쉰", "예순", "일흔", "여든", "아흔"]
+const ONES := ["", "하나", "둘", "셋"]
+
+
+## 돌진이 막혔다: 앞에 선 담이면 박힌다(문짝을 빼는 동안 열림). 돌려줌 = 박혔나.
+func try_wedge(e: Enemy) -> bool:
+	if not e.move.has("wedge"):
+		return false
+	var tip := e.pos + e.attack_dir * (e.radius + 0.4)
+	for c in covers:
+		if not bool(c["up"]):
+			continue
+		if _cover_shape(c).sdf(tip) < -1.1:
+			continue
+		c["left"] = int(c["left"]) - 1
+		_w.events.push(&"cover_hit", {"id": str(c["id"]), "left": int(c["left"]), "pos": c["pos"], "dir": e.attack_dir})
+		if int(c["left"]) <= 0:
+			_drop_cover(c)
+		e.daze("wedge", float(e.move["wedge"]))
+		return true
+	return false
+
+
+func _drop_cover(c: Dictionary) -> void:
+	c["up"] = false
+	_w.nav.set_gate("cover_" + str(c["id"]), _cover_shape(c), false)
+	_w.events.push(&"cover_down", {"id": str(c["id"]), "pos": c["pos"]})
+
+
+## 판정이 떨어진 순간(World._resolve_order가 부름).
+func on_strike(e: Enemy, o: Dictionary) -> void:
+	if str(o.get("tag", "")) == "edge" and not fallen and center != Vector2.INF:
+		_fall(e)
+	elif str(o.get("tag", "")) == "plant" and leaf == Vector2.INF:
+		_plant(e, o)
+
+
+func _fall(e: Enemy) -> void:
+	fallen = true
+	for c in covers:
+		if (c["pos"] as Vector2).distance_to(center) > edge_r - 0.5:
+			c["up"] = false
+			_w.nav.set_gate("cover_" + str(c["id"]), _cover_shape(c), false)
+			_w.events.push(&"cover_down", {"id": str(c["id"]), "pos": c["pos"]})
+	_w.nav.set_gate("top_edge", _edge_shape(), true)
+	_w.events.push(&"edge_fall", {"pos": center, "r0": edge_r, "r": outer_r})
+	_tuck(e)
+
+
+func _plant(e: Enemy, o: Dictionary) -> void:
+	leaf = o["center"]
+	if not _w.nav.walkable(leaf):
+		leaf = _w.nav.nearest_walkable(leaf, 4.0)
+	leaf_dir = o["dir"]
+	_w.nav.set_gate("leaf", _leaf_shape(leaf), true)
+	_w.events.push(&"leaf_set", {"pos": leaf, "dir": leaf_dir})
+	_tuck(e)
+
+
+## 막힌 자리에 있게 된 사람과 적은 가장 가까운 바닥으로 옮긴다(떨어져 죽지 않는다).
+func _tuck(e: Enemy) -> void:
+	var all: Array[Entity] = [_w.player, e]
+	for o in _w.active:
+		all.append(o)
+	for who in all:
+		if not _w.nav.walkable(who.pos):
+			var to := _w.nav.nearest_walkable(who.pos, outer_r)
+			if to != Vector2.INF:
+				who.pos = to
+
+
+## 무너지는 고리(남쪽 계단 앞 다리만 남긴다: 나가는 길을 막지 않는다).
+func _edge_shape() -> MapShape:
+	var gap := 0.0
+	var south := PI * 0.5
+	for mk in _w.map.markers_of("edge"):
+		gap = deg_to_rad(float(mk.get("keep", 0.0))) * 0.5
+		south = deg_to_rad(float(mk.get("keep_yaw", 90.0)))
+	var pts := PackedVector2Array()
+	var n := 48
+	for i in n + 1:
+		pts.append(center + Vector2.from_angle(south + gap + (TAU - gap * 2.0) * i / n) * (outer_r + 2.0))
+	for i in n + 1:
+		pts.append(center + Vector2.from_angle(south - gap - (TAU - gap * 2.0) * i / n) * (edge_r + 0.45))
+	return MapShape.make_poly(pts, "edge", 1.0)
+
+
+func _leaf_shape(p: Vector2) -> MapShape:
+	return MapShape.make_circle(p, 0.75, "leaf", 2.7)
+
+
+func _cover_shape(c: Dictionary) -> MapShape:
+	var a := Vector2.from_angle(float(c["yaw"])) * float(c["l"]) * 0.5
+	var b := a.normalized().orthogonal() * float(c["w"]) * 0.5
+	var p: Vector2 = c["pos"]
+	return MapShape.make_poly(PackedVector2Array([p - a - b, p + a - b, p + a + b, p - a + b]), "cover", 1.6)
+
+
+# ------------------------------------------------------------------ 촛농
+
+## 남는 바닥이 다한 자리(harden초 동안 굳어 남는다).
+func harden(o: Dictionary) -> void:
+	var t := float(o.get("harden", 0.0))
+	if t <= 0.0:
+		return
+	var spots: Array[Vector2] = [o["center"]]
+	var r := float(o["r"]) * 0.8
+	if str(o["shape"]) == "line":
+		spots.clear()
+		r = float(o["width"]) * 0.55
+		var n := int(float(o["length"]) / (r * 2.4))
+		for i in n:
+			spots.append((o["center"] as Vector2) + (o["dir"] as Vector2) * (r + i * r * 2.4))
+	for p in spots:
+		if _w.nav.walkable(p):
+			wax.append({"pos": p, "r": r, "left": t})
+			_w.events.push(&"wax_hard", {"pos": p, "r": r, "time": t})
+
+
+## 굳은 촛농이 이 자리의 적 탄을 막나.
+func stops_shot(p: Vector2) -> bool:
+	for x in wax:
+		if (x["pos"] as Vector2).distance_to(p) <= float(x["r"]):
+			return true
+	return false

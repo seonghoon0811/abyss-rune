@@ -107,16 +107,35 @@ var move_n: int = 0              ## 지금까지 시작한 기술 수(화면이 
 var _gap: float = 0.0
 var _gap_range := Vector2(0.4, 0.9)
 var _strafe: float = 1.0
+var _tempo0 := 1.0
+var _gap0 := Vector2(0.4, 0.9)
+var _guard0: Dictionary = {}
+var groggy_new := false          ## 방금 무릎 꿇거나 열림(World가 알리고 끈다 — 타격은 tick 밖에서 들어와 상태만 봐선 놓친다)
 var _lunge_done: Array = []
 var _sent: int = 0               ## 이번 기술에서 낸 판정 수
 var _leap_from := Vector2.ZERO
 var _leap_to := Vector2.ZERO
 var _locked := false
+## 차례표(기획서 18 · 2.2 「네 칸 박자」): 단계마다 칸을 왼쪽부터 쓰고 마지막 칸(큰 것) 뒤에 길게 쉰다. 비면 예전처럼 무게로 뽑는다.
+## seq = {gap: [짧게, 길게], phases: [{at: 시작 체력(1 = 처음), open: 단계가 바뀌면 먼저 쓰는 기술, name: 단계 이름,
+##         gap·tempo: 이 단계의 쉬는 틈·빠르기(없으면 처음 것), guard: false면 앞 막기를 버림, bar: [[[기술, 무게], …], …]}, …]}
+## 단계 수는 정해져 있지 않다. 장비가 좋아도 단계는 건너뛰지 않는다: 다음 문턱보다 SEQ_FLOOR 아래로는 그 단계가 열릴 때까지 안 내려간다.
+var seq: Dictionary = {}
+var phase_new := false           ## 방금 단계가 바뀜(World가 알리고 끈다)
+var _slot := 0
+var _slot_wait := 0.0            ## 이 칸 기술이 닿는 거리까지 걸어간 시간
+var _last_move := ""
+var resting := false             ## 큰 것 뒤의 긴 틈(몸짓을 하며 선다)
+var rest_look := Vector2.INF     ## 긴 틈에 바라보는 자리(드랄 = 교대할 사람이 올 계단)
+var daze_why := ""               ## 무력화가 아닌 열림: wedge 담에 박힘 · relay 자리를 넘김
+var call_n := 0                  ## 네드가 부른 끝자리
 var _wander_goal := Vector2.INF
 var _wander_wait: float = 0.0
 
 const HURT_TIME := 0.18          ## Q3 4-2: 맞으면 짧게 움찔
 const KNOCK_DECAY := 14.0
+const SEQ_FLOOR := 0.08
+const SEQ_WAIT := 1.5              ## 차례표: 거리가 안 맞을 때 걸어서 맞춰 보는 시간(초)
 const REPATH := 0.35             ## 설계서 4장: 적은 0.35초마다만 길을 다시 찾는다
 const REACH_SLACK := 0.15        ## 닿는 거리 여유(m): 몸 밀어내기에 조금 밀려도 다시 걷지 않게(타격 판정은 +0.25까지 닿음)
 const TURN_MOVE := 10.0          ## 걸으며 몸 돌리는 빠르기(라디안/초, g1.3.163 — 가는 쪽과 몸이 어긋나면 그만큼 느리게 걷는다)
@@ -171,6 +190,10 @@ func take_hit(amount: float, from_dir: Vector2, knock: float, stun := 0.0, launc
 		last_blocked = true
 	last_dmg = amount
 	hp -= amount
+	if not seq.is_empty():
+		var nx := next_phase_at()
+		if nx > 0.0:
+			hp = maxf(hp, minf(hp + amount, hp_max * (nx - SEQ_FLOOR)))
 	hits_taken += 1
 	last_hit_dir = from_dir
 	if knock > 0.0 and not poise:
@@ -182,6 +205,7 @@ func take_hit(amount: float, from_dir: Vector2, knock: float, stun := 0.0, launc
 	if hp <= 0.0:
 		hp = 0.0
 		air = 0.0
+		daze_why = ""
 		_enter(State.DEAD)
 		return true
 	if stagger_max > 0.0 and state != State.GROGGY:
@@ -190,7 +214,9 @@ func take_hit(amount: float, from_dir: Vector2, knock: float, stun := 0.0, launc
 			stagger = 0.0
 			air = 0.0
 			move = {}
+			daze_why = ""
 			_enter(State.GROGGY)
+			groggy_new = true
 			hurt_t = groggy_time
 			return false
 	if state == State.GROGGY or state == State.MOVE or last_blocked:
@@ -203,6 +229,29 @@ func take_hit(amount: float, from_dir: Vector2, knock: float, stun := 0.0, launc
 		_enter(State.HURT)
 		hurt_t = HURT_TIME
 	return false
+
+
+## 무력화가 아닌 까닭으로 잠깐 열린다(담에 박힘 · 자리를 넘김). 이동안은 앞도 막지 않는다.
+func daze(why: String, t: float) -> void:
+	air = 0.0
+	move = {}
+	daze_why = why
+	_enter(State.GROGGY)
+	groggy_new = true
+	hurt_t = t
+
+
+## 싸움이 처음으로 돌아감: 단계·차례·빠르기를 되돌린다.
+func calm() -> void:
+	phase = 1
+	tempo = _tempo0
+	_gap_range = _gap0
+	guard = _guard0
+	_slot = 0
+	_slot_wait = 0.0
+	resting = false
+	stagger = 0.0
+	barked = 0
 
 
 ## 앞에서 오는 타격을 막는가(from_dir = 맞은 쪽에서 나에게로). 빈틈·움찔·무력화·죽음 중엔 못 막음.
@@ -350,7 +399,9 @@ func tick(dt: float, w: World) -> void:
 		State.GROGGY:
 			hurt_t -= dt
 			if hurt_t <= 0.0:
-				_gap = 0.2
+				daze_why = ""
+				_gap = 0.2 if seq.is_empty() else _seq_gap(0)
+				resting = false
 				_enter(State.CHASE)
 		State.HURT:
 			hurt_t -= dt
@@ -426,11 +477,31 @@ func set_moves(defs: Dictionary, names: Array, cfg: Dictionary) -> void:
 	_gap_range = Vector2(float(g[0]), float(g[1]))
 	stagger_max = hp_max * float(cfg.get("stagger", 0.0))
 	groggy_time = float(cfg.get("groggy", 2.5))
+	seq = cfg.get("seq", {})
+	_tempo0 = tempo
+	_gap0 = _gap_range
+	_guard0 = guard
 
 
 ## 쫓는 중(기술 쓰는 개체): 2단계 문턱 → 포효. 쉬는 틈이면 옆걸음, 아니면 거리에 맞는 기술을 고른다(없으면 다가감).
 func _boss_think(dt: float, w: World, dist: float, to_pl: Vector2) -> void:
-	if phase == 1 and phase2_at > 0.0 and hp < hp_max * phase2_at:
+	if not seq.is_empty():
+		var nx := next_phase_at()
+		if nx > 0.0 and hp < hp_max * nx:
+			phase += 1
+			var ph := _phase()
+			tempo = _tempo0 * float(ph.get("tempo", 1.0))
+			if not bool(ph.get("guard", true)):
+				guard = {}
+			_slot = 0
+			_slot_wait = 0.0
+			resting = false
+			phase_new = true
+			var open := _move_def(_seq_open())
+			if not open.is_empty():
+				_start_move(open, w)
+				return
+	elif phase == 1 and phase2_at > 0.0 and hp < hp_max * phase2_at:
 		phase = 2
 		tempo *= _p2_tempo
 		_gap_range *= _p2_gap
@@ -439,6 +510,19 @@ func _boss_think(dt: float, w: World, dist: float, to_pl: Vector2) -> void:
 			_start_move(roar, w)
 			return
 	_gap -= dt
+	if _gap > 0.0 and resting and rest_look != Vector2.INF:
+		_turn((rest_look - pos).angle(), dt, 2.2)   # 큰 것 뒤: 싸우다 말고 그쪽을 본다(그동안 등이 비기도 한다)
+		return
+	if _gap > 0.0 and guard.has("turn"):
+		# 앞을 막는 몸은 옆걸음을 치지 않는다: 문짝을 앞에 두고 느리게 따라 돈다 → 옆으로 돌면 열린다
+		_turn(to_pl.angle(), dt, float(guard["turn"]))
+		if dist > 2.2:
+			var ahead := pos + Vector2.from_angle(facing) * walk_speed * dt
+			if w.nav.walkable(ahead):
+				pos = ahead
+				speed_now = walk_speed
+		return
+	resting = resting and _gap > 0.0
 	if _gap > 0.0:
 		# 옆걸음: 상대를 보며 둘레를 돈다(너무 멀면 다가가며, 너무 가까우면 물러나며)
 		var n := to_pl.normalized() if to_pl.length_squared() > 1e-4 else Vector2.RIGHT
@@ -458,7 +542,7 @@ func _boss_think(dt: float, w: World, dist: float, to_pl: Vector2) -> void:
 				pos += step
 				speed_now = walk_speed * 1.1 * k
 		return
-	var pick := _pick_move(w, dist)
+	var pick := _pick_move(w, dist) if seq.is_empty() else _pick_seq(w, dist, dt)
 	if pick.is_empty():
 		if dist > 1.0:
 			_go_toward(w.player.pos, run_speed, dt, w.nav)
@@ -498,8 +582,66 @@ func _pick_move(w: World, dist: float) -> Dictionary:
 	return cands[cands.size() - 1][0]
 
 
+## 지금 단계(차례표).
+func _phase() -> Dictionary:
+	var ph: Array = seq["phases"]
+	return ph[mini(phase, ph.size()) - 1]
+
+
+## 다음 단계가 열리는 체력(0~1). 마지막 단계면 0.
+func next_phase_at() -> float:
+	var ph: Array = seq["phases"]
+	return float((ph[phase] as Dictionary).get("at", 0.0)) if phase < ph.size() else 0.0
+
+
+## 지금 단계의 칸들.
+func _bar() -> Array:
+	return _phase()["bar"]
+
+
+func _seq_open() -> String:
+	return str(_phase().get("open", ""))
+
+
+## 쉬는 틈: 0 = 보통 칸 뒤, 1 = 큰 것 뒤.
+func _seq_gap(big: int) -> float:
+	return float((_phase().get("gap", seq["gap"]) as Array)[big])
+
+
+## 차례표에서 고르기: 이 칸 후보 가운데 방금 쓴 것과 거리가 안 맞는 것을 뺀다. 남는 것이 없으면 SEQ_WAIT초까지 걸어 거리를 맞추고
+## (호출한 쪽이 다가감), 그래도 없으면 다음 칸으로 넘어간다 — 멀리 도망만 다녀도 기술은 온다.
+func _pick_seq(w: World, dist: float, dt: float) -> Dictionary:
+	var bar := _bar()
+	var cands: Array = []
+	var total := 0.0
+	for c: Array in bar[_slot % bar.size()]:
+		var m := _move_def(str(c[0]))
+		if m.is_empty() or ((bar[_slot % bar.size()] as Array).size() > 1 and str(c[0]) == _last_move):
+			continue
+		var r: Array = m.get("range", [0.0, 99.0])
+		if dist < float(r[0]) or dist > float(r[1]):
+			continue
+		cands.append([m, float(c[1])])
+		total += float(c[1])
+	if cands.is_empty():
+		_slot_wait += dt
+		if _slot_wait >= SEQ_WAIT:
+			_slot_wait = 0.0
+			_slot = (_slot + 1) % bar.size()
+		return {}
+	var x := w.rng.range_f(0.0, total)
+	for c: Array in cands:
+		x -= float(c[1])
+		if x <= 0.0:
+			return c[0]
+	return cands[cands.size() - 1][0]
+
+
 func _start_move(m: Dictionary, w: World) -> void:
-	move = m
+	move = w.rules.shape_move(self, m)
+	_last_move = str(m["id"])
+	_slot_wait = 0.0
+	resting = false
 	move_cd[str(m["id"])] = float(m.get("cd", 4.0))
 	_sent = 0
 	_acted = 0
@@ -508,6 +650,8 @@ func _start_move(m: Dictionary, w: World) -> void:
 	air = 0.0
 	move_n += 1
 	attack_dir = (w.player.pos - pos).normalized() if w.player.pos.distance_squared_to(pos) > 1e-4 else Vector2.from_angle(facing)
+	if guard.has("turn"):
+		attack_dir = Vector2.from_angle(facing)   # 앞을 막는 몸은 보던 쪽에서부터 천천히 돌린다
 	_enter(State.MOVE)
 
 
@@ -537,6 +681,8 @@ func _tick_move(dt: float, w: World) -> void:
 			if w.nav.walkable(pos + step):
 				pos += step
 				speed_now = float(lg[2]) / maxf((b - a) * tempo, 0.01)
+			elif w.rules.try_wedge(self):
+				return
 	# 도약(leap: {lock, from, to, max, h}): lock 순간 상대 자리로 내릴 곳을 굳히고, from~to 동안 날아간다
 	if move.has("leap"):
 		var lp: Dictionary = move["leap"]
@@ -586,6 +732,12 @@ func _tick_move(dt: float, w: World) -> void:
 				_start_move(nd, w)
 				return
 		_gap = w.rng.range_f(_gap_range.x, _gap_range.y)
+		if not seq.is_empty():
+			var n := _bar().size()
+			resting = _slot % n == n - 1 or str(move["id"]) == _seq_open()
+			_gap = _seq_gap(1 if resting else 0)
+			if str(move["id"]) != _seq_open() or phase == 1 or _slot % n == n - 1:
+				_slot = (_slot + 1) % n
 		_strafe = 1.0 if w.rng.chance(0.5) else -1.0
 		_enter(State.CHASE)
 
@@ -602,6 +754,11 @@ func _order(st: Dictionary, pl: Player, rng: Rng = null) -> Dictionary:
 	var shape := str(st.get("shape", "circle"))
 	var on := str(st.get("on", "self"))
 	var dir := attack_dir.rotated(deg_to_rad(float(st.get("ang", 0.0))))
+	if st.has("away"):   # 제 문짝 쪽으로는 휘두르지 않는다(드랄 3단계): 그 반대쪽을 본다
+		var off: Vector2 = pos - (st["away"] as Vector2)
+		dir = off.normalized() if off.length_squared() > 0.01 else dir
+	elif str(st.get("aim", "")) == "player" and pl.pos.distance_squared_to(pos) > 0.01:
+		dir = (pl.pos - pos).normalized()   # 줄마다 다시 겨눔(화살)
 	var center := pos + dir * float(st.get("at", 0.0)) + Vector2(-dir.y, dir.x) * float(st.get("side", 0.0))
 	if on == "player":
 		center = pl.pos + dir * float(st.get("at", 0.0))
@@ -618,7 +775,7 @@ func _order(st: Dictionary, pl: Player, rng: Rng = null) -> Dictionary:
 		"from": pos,
 		"dmg": dmg * float(st.get("dmg", 1.0)), "r": float(st.get("r", 2.5)), "r0": float(st.get("r0", 0.0)),
 		"length": float(st.get("length", 4.0)), "width": float(st.get("width", 2.0)), "angle": float(st.get("angle", 120.0)),
-		"fx": str(st.get("fx", "slam"))}
+		"fx": str(st.get("fx", "slam")), "tag": str(st.get("tag", "")), "harden": float(st.get("harden", 0.0))}
 	if shape == "cone":
 		o["length"] = float(st.get("length", reach + radius + 1.0))
 	return o

@@ -332,11 +332,11 @@ func tick(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 			return
 		Act.ATTACK:
 			_tick_attack(cmd, dt, w)
-			if act == Act.ATTACK:
+			if act != Act.FREE:   # 마무리에서 이어 쓴 기술·대시를 바로 아래 평타 시작이 덮어쓰지 않게(g1.3.220)
 				return
 		Act.SKILL:
 			_tick_skill(cmd, dt)
-			if act == Act.SKILL:
+			if act != Act.FREE:
 				return
 	# 자유(이동·공격 시작)
 	if _dash_buf > 0.0 and dash_cd_t <= 0.0:

@@ -16,8 +16,14 @@ const BOSS_BY_MAP := {
 	"dungeon_02": [["morc", "boss"], ["miner", ""], ["miner", ""], ["crawler", ""]],
 	"dungeon_03": [["colossus", "boss"], ["warden", ""], ["drone", ""], ["drone", ""]],
 	"monastery_01": [["lampkeeper", "boss"], ["lamp_husk", ""], ["lamp_husk", ""], ["husk", ""], ["husk", ""]],
+	"bulwark_top": [["gatebearer", "boss"]],
 	"rift_01": [["rift_mother", "boss"], ["resonant", ""], ["resonant", ""], ["rift_beast", ""]],
 	"rift_02": [["crystal_predator", "boss"], ["shardling", ""], ["shardling", ""], ["rift_beast", ""]],
+}
+
+## 방 배치가 시드마다 달라 표식에 적을 수 없는 던전의 이름 있는 적(g1.3.231)
+const NAMED_BY_MAP := {
+	"dungeon_01": [["husk_priest", "named", "wax_priest"], ["husk", ""], ["husk", ""]],
 }
 
 
@@ -50,6 +56,8 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng) -> Ar
 					mobs = [["lunger", ""], ["lunger", ""], ["lunger", ""]]
 				"boss":
 					mobs = [["brute", "boss"], ["husk", ""], ["husk", ""], ["lunger", ""]]
+		if kind == "named" and NAMED_BY_MAP.has(map.id):
+			mobs = NAMED_BY_MAP[map.id]
 		if mk.has("mobs"):
 			mobs = mk["mobs"]   # 표식이 무리를 직접 정함(g1.3.178)
 		if mobs.is_empty():

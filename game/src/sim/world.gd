@@ -55,6 +55,7 @@ var freed: Dictionary = {}
 var flags: Dictionary = {}
 var _due: Array[Dictionary] = []      ## 조건(need)을 기다리는 무리 — 조건이 켜지면 그 자리에 선다
 var _locked_hint_t := -99.0
+var rules := BossRules.new()           ## 그 싸움에만 있는 규칙(기획서 18)
 var hordes := Hordes.new()            ## 몰려오는 떼(g1.3.211)
 var _named_i: int = 0              ## 이 지도에 세운 네임드 수(이름 돌려 쓰기)
 var _pack_zone: Dictionary = {}      ## 무리 번호 → 처음 자리의 구역 id
@@ -197,6 +198,7 @@ func step(cmd: PlayerCmd) -> void:
 	_check_respawn()
 	places.tick()
 	hordes.tick(self)
+	rules.tick(dt)
 	tick += 1
 	time = float(tick) * dt
 	if _pending_map != "":
@@ -353,6 +355,7 @@ func load_map(map_id: String, arrive := Vector2.INF) -> void:
 		_spawn_enemies()
 	_pending_restore = false
 	_stash.erase(map.id)
+	rules.load_map(self)
 	_exit_cool = 1.0
 	zone_id = ""
 	places.on_map()   # 상단·떠돌이 자리(항목 목록보다 먼저 정한다)
@@ -1211,7 +1214,7 @@ func hold_left(zid: String) -> int:
 ## 네임드·보스 대사(g1.3.71, 로스트아크·디아블로4 이름 있는 적의 첫 마디 → 우리: 글로 머리 위에): 알아챘을 때 · 체력 반 · 쓰러질 때.
 ## 규칙은 '언제'만 알리고 무슨 말인지는 화면(EnemyView·Barks)이 집단·이름으로 고른다.
 func _check_bark(e: Enemy) -> void:
-	if e.rank != "named" and e.rank != "boss":
+	if (e.rank != "named" and e.rank != "boss") or rules.speaks_for(e):
 		return
 	if e.state == Enemy.State.DEAD:
 		return
@@ -1619,8 +1622,12 @@ func _tick_enemies() -> void:
 			_boss_act(e, rq)
 		if e.move_n != before_n:
 			events.push(&"boss_move", {"id": e.id, "move": str(e.move.get("id", "")), "phase": e.phase})
-		if e.state == Enemy.State.GROGGY and before != Enemy.State.GROGGY:
-			events.push(&"boss_groggy", {"id": e.id, "pos": e.pos, "time": e.groggy_time})
+		if e.phase_new:
+			e.phase_new = false
+			events.push(&"boss_phase", {"id": e.id, "phase": e.phase, "name": str(e._phase().get("name", ""))})
+		if e.groggy_new:
+			e.groggy_new = false
+			events.push(&"boss_groggy", {"id": e.id, "pos": e.pos, "time": e.hurt_t, "why": e.daze_why})
 			_drop_enemy_pending(e.id)
 		_check_bark(e)
 	_tick_enemy_pending()
@@ -1773,6 +1780,8 @@ func _tick_shots() -> void:
 				if player.act == Player.Act.DOWN:
 					events.push(&"player_down", {})
 				end = "hit"
+		if end == "" and rules.stops_shot(nxt):
+			end = "wax"
 		if end == "" and not nav.walkable(nxt):
 			end = "wall"
 		if end == "" and float(s["life"]) <= 0.0:
@@ -1806,7 +1815,11 @@ func give_moves(e: Enemy) -> void:
 		var nd := data.section("named")
 		var defs: Dictionary = (b["moves"] as Dictionary).duplicate()
 		defs.merge(nd["moves"] as Dictionary)
-		e.set_moves(defs, (nd["foes"][e.named_id] as Dictionary)["moves"], nd["tiers"][e.tier])
+		var foe: Dictionary = nd["foes"][e.named_id]
+		var tc: Dictionary = (nd["tiers"][e.tier] as Dictionary).duplicate()
+		if foe.has("seq"):
+			tc["seq"] = foe["seq"]
+		e.set_moves(defs, foe["moves"], tc)
 		return
 	var kits: Dictionary = b.get("kits", {})
 	var key := e.kind if kits.has(e.kind) else "default"
@@ -1819,6 +1832,8 @@ func give_moves(e: Enemy) -> void:
 		names = (b["named_kits"] as Dictionary)[e.kind]   # g1.3.168: 몸마다 다른 네임드 기술(지적 14)
 	var cfg: Dictionary = (b.get("boss_cfg", {}) as Dictionary).duplicate() if e.rank == "boss" else (b.get("named_cfg", {}) as Dictionary).duplicate()
 	cfg["tempo"] = float(cfg.get("tempo", 1.0)) * float((b.get("tempo_by_kind", {}) as Dictionary).get(e.kind, 1.0))
+	if e.rank == "boss" and (b.get("seqs", {}) as Dictionary).has(e.kind):
+		cfg["seq"] = (b["seqs"] as Dictionary)[e.kind]
 	e.set_moves(b.get("moves", {}), names, cfg)
 
 
@@ -1925,6 +1940,7 @@ static func order_hits(o: Dictionary, p: Vector2, pr: float) -> bool:
 func _resolve_order(eid: int, o: Dictionary) -> void:
 	var landed := order_hits(o, player.pos, player.radius) and player.take_hit(float(o["dmg"]) * in_k(enemy_by_id(eid)))
 	events.push(&"boss_strike", {"id": eid, "o": o, "landed": landed})
+	rules.on_strike(enemy_by_id(eid), o)
 	# 끌어당김(사슬 갈고리): 맞으면 기술 쓴 자리 쪽으로 pull m(벽 앞에서 멈춤)
 	if landed and float(o.get("pull", 0.0)) > 0.0 and player.alive:
 		var to: Vector2 = o.get("from", o["center"])
@@ -1939,6 +1955,8 @@ func _resolve_order(eid: int, o: Dictionary) -> void:
 			events.push(&"player_pulled", {"from": to, "to": player.pos})
 	# 남는 장판: tick초마다 같은 자리 다시 판정(예고 없이 짧게 깜박이며) — linger초 동안
 	var lg := float(o.get("linger", 0.0))
+	if o.has("lingering") and lg <= 0.0:
+		rules.harden(o)
 	if lg > 0.0:
 		var nx := o.duplicate()
 		var tk := maxf(float(o.get("tick", 0.5)), 0.2)
