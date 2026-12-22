@@ -19,7 +19,7 @@ timeout 600 "$G" --headless --import >/dev/null 2>&1 || true
 # 가져오기 중 스크립트 오류가 있으면 아래 시험에서 잡힌다.
 
 echo "== 2 단위 시험"
-timeout 900 "$G" --headless -s res://tests/run_tests.gd
+GODOT="$G" bash tools/tests_ci.sh
 
 echo "== 3 봇 판"
 timeout 900 "$G" --headless -s res://tests/bot.gd -- --seeds=3 --seconds=60 --out="$OUT/bot.json" >/dev/null
