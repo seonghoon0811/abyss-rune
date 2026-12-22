@@ -779,6 +779,24 @@ func equip_key_for(it: Dictionary) -> String:
 	return "ring1" if Gear.score(gear_cfg, equip["ring1"]) <= Gear.score(gear_cfg, equip["ring2"]) else "ring2"
 
 
+## 아직 비어 있는 부위(낀 것도 없고, 짐·바닥에 낄 것도 없음) → 무게 배(gear.slot_empty_k). 반지는 두 칸을 다 채울 때까지.
+func empty_slot_k(floor_items: Array = []) -> Dictionary:
+	var k := float(gear_cfg.get("slot_empty_k", 1.0))
+	var have := {}
+	for key: String in equip:
+		var s := Gear.slot_of_key(key)
+		have[s] = int(have.get(s, 0)) + 1
+	for it: Dictionary in bag + floor_items:
+		if can_equip(it):
+			var s := str(it.get("slot", ""))
+			have[s] = int(have.get(s, 0)) + 1
+	var out := {}
+	for s: String in Gear.SLOTS:
+		if int(have.get(s, 0)) < (2 if s == "ring" else 1):
+			out[s] = k
+	return out
+
+
 ## 짐 칸 i의 장비를 낀다(있던 것은 그 자리로 돌아옴). 돌려줌 = 낀 칸 이름("" = 못 낌).
 func equip_from_bag(i: int, key: String = "") -> String:
 	if i < 0 or i >= bag.size():

@@ -283,7 +283,7 @@ func test_notice_dodges_marks() -> void:
 	eq(Hud.notice_shift(band, full, 24.0, 342.0), 0.0, "빈 자리가 없으면 제자리")
 
 
-## q_m03b 「마지막 등불지기」(g1.3.296): 문지기 → 수도원의 우리 · 명부 · 불씨 · 오르엔 · 큰 등불 → 불가의 종이.
+## q_m03b 「마지막 등불지기」(g1.3.301): 문지기 → 수도원의 우리 · 명부 · 불씨 · 오르엔 · 큰 등불 → 불가의 종이.
 func test_act1_abbey_quest() -> void:
 	var w := World.new(default_data(), 1, "field_01")
 	var q := w.quests

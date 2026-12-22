@@ -1700,6 +1700,9 @@ func craft_fuse(bag_ids: Array, slot := "") -> String:
 		items.append(g.bag[ii])
 	var cfg: Dictionary = data.balance.get("gear", {})
 	var cost := Gear.fuse_cost(cfg, items, slot != "")
+	if cost.is_empty() and items.size() == 3 and Gear.fuse_ilvl(items) < int(cfg.get("unique_lv", 15)) \
+			and items.all(func(it: Dictionary) -> bool: return int(it.get("grade", 1)) == 3):
+		return "고대 유물은 레벨 %d 장비부터 모을 수 있음" % int(cfg.get("unique_lv", 15))
 	if cost.is_empty():
 		return "같은 등급 장비 %d개가 필요함(고대 유물은 합칠 수 없음)" % int((Gear.craft_cfg(cfg).get("fuse", {}) as Dictionary).get("n", 3))
 	if not g.spend_mats(cost):
