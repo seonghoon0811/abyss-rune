@@ -64,7 +64,7 @@ var dash_dir := Vector2.RIGHT
 var iframe_t: float = 0.0       ## 남은 무적 시간
 var brace_t: float = 0.0        ## 장비 「버팀」: 맞은 뒤 받는 피해가 줄어드는 남은 시간(g1.3.209)
 var riposte_t: float = 0.0      ## 장비 「되받음」: 회피 뒤 주는 피해가 느는 남은 시간
-## 숨등(g1.3.225, 옛 빛 플라스크): 생명의 빛을 담는 등. 개수가 아니라 이어진 빛 하나 — 값은 balance.json flask.
+## 숨등(g1.3.274, 옛 빛 플라스크): 생명의 빛을 담는 등. 개수가 아니라 이어진 빛 하나 — 값은 balance.json flask.
 ## 1을 누르면 한 번 붓는 양(sip)까지, 모자라면 있는 만큼 부어 그만큼 낫는다. 처치·보스가 흘린 빛·시간으로 차고, 등불을 켤 때마다 담는 양이 는다.
 var light: float = 0.0
 var light_cap: float = 100.0
