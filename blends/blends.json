@@ -1,0 +1,114 @@
+{
+ "A": {
+  "base": "Hero_M",
+  "mix": {
+   "Kelvin": 0.6,
+   "Victor": 0.25,
+   "Orlando": 0.15
+  },
+  "len": [
+   1397,
+   1397,
+   1397,
+   1397
+  ],
+  "same_header": false,
+  "files": [
+   "A_front.png",
+   "A_34.png",
+   "A_game.png"
+  ]
+ },
+ "B": {
+  "base": "Hero_M",
+  "mix": {
+   "Kelvin": 0.75,
+   "Victor": 0.25
+  },
+  "len": [
+   1397,
+   1397,
+   1397
+  ],
+  "same_header": false,
+  "files": [
+   "B_front.png",
+   "B_34.png",
+   "B_game.png"
+  ]
+ },
+ "C": {
+  "base": "Hero_M",
+  "mix": {
+   "Kelvin": 0.5,
+   "Orlando": 0.5
+  },
+  "len": [
+   1397,
+   1397,
+   1397
+  ],
+  "same_header": false,
+  "files": [
+   "C_front.png",
+   "C_34.png",
+   "C_game.png"
+  ]
+ },
+ "D": {
+  "base": "Hero_F",
+  "mix": {
+   "Aera": 0.5,
+   "Celeste": 0.3,
+   "Vivian": 0.2
+  },
+  "len": [
+   1397,
+   1397,
+   1397,
+   1397
+  ],
+  "same_header": false,
+  "files": [
+   "D_front.png",
+   "D_34.png",
+   "D_game.png"
+  ]
+ },
+ "E": {
+  "base": "Hero_F",
+  "mix": {
+   "Aera": 0.7,
+   "Vivian": 0.3
+  },
+  "len": [
+   1397,
+   1397,
+   1397
+  ],
+  "same_header": false,
+  "files": [
+   "E_front.png",
+   "E_34.png",
+   "E_game.png"
+  ]
+ },
+ "F": {
+  "base": "Hero_F",
+  "mix": {
+   "Celeste": 0.5,
+   "Aera": 0.5
+  },
+  "len": [
+   1397,
+   1397,
+   1397
+  ],
+  "same_header": false,
+  "files": [
+   "F_front.png",
+   "F_34.png",
+   "F_game.png"
+  ]
+ }
+}
