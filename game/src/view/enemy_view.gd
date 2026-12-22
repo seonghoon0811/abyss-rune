@@ -188,6 +188,7 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 		if e.tier != "minor":
 			_add_twist_fx(e.rank == "boss" or e.tier == "mid")
 	_death_anim = "death_a" if e.id % 2 == 0 else "death_b"
+	model.merge_parts(["Drall_Gate"])   # 문지기의 문은 내려놓으면 손에서 사라진다(drop_gate)
 	_build_bar()
 
 
