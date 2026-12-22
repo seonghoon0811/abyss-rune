@@ -110,4 +110,5 @@ def main() -> None:
     print("엮음", len(R), "· 전체", bank["count"], "종", bank["files"], "개")
 
 
-main()
+if __name__ == "__main__":
+    main()
