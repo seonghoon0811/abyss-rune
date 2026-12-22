@@ -4,13 +4,13 @@
     {
       "id": "surface",
       "name": "지상",
-      "lv": "1~14",
+      "lv": "1~20",
       "about": "잿불 야영지가 선 들판과 네 지역. 지역 문으로 이어진다."
     },
     {
       "id": "under",
       "name": "지하",
-      "lv": "6~28",
+      "lv": "6~35",
       "about": "지역마다 딸린 얕은 지하와, 그 아래 열린 지하(대공동 둘)."
     },
     {
@@ -31,7 +31,7 @@
       "layer": "surface",
       "kind": "region",
       "name": "잿빛 들판",
-      "lv": "1~6",
+      "lv": "1~10",
       "map": "field_01",
       "at": [
         430,
@@ -177,7 +177,7 @@
       "layer": "surface",
       "kind": "dungeon",
       "name": "꺼진 등불 수도원",
-      "lv": "5~8",
+      "lv": "12~18",
       "map": "monastery_01",
       "at": [
         540,
@@ -191,7 +191,7 @@
       "layer": "surface",
       "kind": "dungeon",
       "name": "수도원 등탑",
-      "lv": "7~8",
+      "lv": "17~20",
       "map": "monastery_02",
       "at": [
         556,
@@ -205,7 +205,7 @@
       "layer": "surface",
       "kind": "dungeon",
       "name": "수도원 재 저장고",
-      "lv": "6~8",
+      "lv": "14~18",
       "map": "monastery_03",
       "at": [
         524,
@@ -219,7 +219,7 @@
       "layer": "under",
       "kind": "hub",
       "name": "꺼진 들판 밑",
-      "lv": "3~8",
+      "lv": "8~15",
       "map": "under_01",
       "at": [
         250,
@@ -233,7 +233,7 @@
       "layer": "under",
       "kind": "dungeon",
       "name": "잊힌 지하 묘소",
-      "lv": "3~6",
+      "lv": "6~10",
       "map": "dungeon_01",
       "at": [
         130,
@@ -261,7 +261,7 @@
       "layer": "under",
       "kind": "dungeon",
       "name": "무너진 룬 광산",
-      "lv": "8~12",
+      "lv": "19~28",
       "map": "dungeon_02",
       "at": [
         510,
@@ -275,7 +275,7 @@
       "layer": "under",
       "kind": "dungeon",
       "name": "가라앉은 룬 공방",
-      "lv": "11~14",
+      "lv": "27~35",
       "map": "dungeon_03",
       "at": [
         700,

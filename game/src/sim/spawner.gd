@@ -29,6 +29,10 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng, plv: 
 	var entries := entrance_spots(map, nav)
 	var e_clear := float(s.get("entrance_clear", 32.0))
 	var e_near := float(s.get("entrance_near", 64.0))
+	if plv >= int(s.get("alpha_lv", 5)):
+		# 합친 판(g1.3.225): 출구·거점 문이 들판에 19곳이라 64m 원을 다 더하면 들판 전체가 「첫 구간」이 되어 레벨이 올라도 큰 무리가
+		# 없었다 → 레벨이 오르면 작은 무리 띠는 빈 둘레 바로 바깥만(야영지 쪽은 camp_calm_r이 따로 지킨다)
+		e_near = e_clear + 8.0
 	var near_max := int(s.get("near_max", 3))
 	var alpha_lv := int(s.get("alpha_lv", 5))
 	var lv_max := int(s.get("pack_base", 4)) + maxi(plv - 1, 0) * int(s.get("pack_per_lv", 1))
@@ -38,6 +42,13 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng, plv: 
 	var per_zone := int(s.get("per_zone", 4))
 	# g1.3.178 지상 밀도(6단계 월드 설계 「지상 몹 밀도 +50%」): 지도에 적힌 구역별 무리 수·간격에 곱하는 배율 —
 	# 구역마다 다른 밀도(거점은 촘촘, 길목은 성김)는 그대로 두고 전체를 함께 올린다. 들판만(던전은 방 구조가 정함)
+	# g1.3.218 야영지 둘레 조용히(성훈 님 12-22 「왜 망자들이 바로 근처에 있고 바로 근처에 약탈꾼들이 있고」): 들판 시작점
+	# (야영지)에서 camp_calm_r 안은 사람이 지키는 땅 — 약한 짐승(camp_calm_kinds)만 드문드문(무리 사이 camp_calm_gap,
+	# 최대 camp_calm_max), 망자·약탈꾼·네임드·정예 표식은 두지 않는다(레벨과 상관없이). 세력 자리 자체는 지도·_mix가 정한다.
+	var calm_r := float(s.get("camp_calm_r", 100.0)) if map.id == data.str_of("world.start_map") and map.spawn != Vector2.INF else 0.0   # 야영지가 있는 지도만(수도원·지하 들판도 kind는 field)
+	var calm_max := int(s.get("camp_calm_max", 2))
+	var calm_gap := float(s.get("camp_calm_gap", 24.0))
+	var calm_kinds: Array = s.get("camp_calm_kinds", ["beast", "hound"])
 	var pack_k := float(s.get("pack_k", 1.0)) if map.kind == "field" else 1.0
 	var gap_k := float(s.get("gap_k", 1.0)) if map.kind == "field" else 1.0
 	var out: Array[Dictionary] = []
@@ -67,8 +78,12 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng, plv: 
 		if c == Vector2.INF:
 			continue
 		var ed := _dist_to(entries, c)
+		if mk.has("mobs") and map.id != data.str_of("world.start_map"):
+			ed = INF   # 수도원·던전 표식이 직접 정한 무리(수도원 네임드·빗장·불씨)는 자리와 순위가 이야기의 일부라 비우거나 줄이지 않는다
 		if ed < e_clear and kind != "boss":
 			continue   # 입구 바로 앞 보상 무리는 두지 않는다(보스 방은 던전 맨 끝이라 해당 없음)
+		if kind != "boss" and c.distance_to(map.spawn) < calm_r and not map.zone_at(c).has("hold"):
+			continue   # 낮은 레벨에 야영지 둘레의 네임드·정예 표식 무리는 없다(레벨이 오른 뒤 지도에 다시 들어오면 선다)
 		if kind != "boss" and plv < alpha_lv and ed < float(s.get("reward_near", 90.0)):
 			# 낮은 레벨: 입구에서 reward_near 안의 네임드·정예 표식 무리는 순위를 떼고 작게(통합판 봇 — 레벨 1이 1분 안에
 			# 사슬 상인 네임드·석궁병 곁에서 쓰러짐). 레벨이 alpha_lv에 닿은 뒤 지도에 다시 들어오면 제 순위로.
@@ -122,6 +137,10 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng, plv: 
 		# g1.3.69: 구역마다 무리 밀도(gap = 무리 사이 거리, packs = 무리 수)를 따로 적을 수 있다 —
 		# 들판 새 지역은 좁아(목책 반지름 12m) 기본 20m 간격으로는 무리가 0~1개만 섰다. 거점·좁은 길목은 촘촘하게.
 		var g := (float(z.get("gap", gap)) if not z.is_empty() else gap) * gap_k
+		# 거점(hold — 무리를 다 쓰러뜨리면 풀려나는 목책·광산)은 제 세력 그대로: 거점 자리는 지도가 야영지에서 떨어뜨려 놓는다
+		var calm := calm_r > 0.0 and p.distance_to(map.spawn) < calm_r and not z.has("hold")
+		if calm:
+			g = maxf(g, calm_gap)
 		for t2 in taken:
 			if p.distance_to(t2) < g:
 				bad = true
@@ -141,13 +160,16 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng, plv: 
 		placed += 1
 		var mobs: Array = plan["mobs"]
 		var near := _dist_to(entries, p) < e_near
-		if map.kind == "field":
+		if calm:
+			mobs = _calm(mobs, calm_max, calm_kinds)
+			fac = "beasts"
+		elif map.kind == "field":
 			if near:
 				mobs = _soften(mobs, near_max, true)
 			elif plv < alpha_lv or mobs.size() > lv_max:
 				mobs = _soften(mobs, lv_max, plv < alpha_lv)
 		var pk := _pack(nav, rng, p, mobs, "")
-		pk["near"] = near and map.kind == "field"
+		pk["near"] = (near or calm) and map.kind == "field"
 		pk["wander"] = float(plan.get("wander", 0.0))
 		pk["faction"] = fac
 		out.append(pk)
@@ -169,6 +191,19 @@ static func _soften(mobs: Array, n: int, strip: bool) -> Array:
 		if strip and (rank == "elite" or rank == "named"):
 			rank = ""
 		out.append([kind, rank])
+	return out
+
+
+## 야영지 둘레 무리(g1.3.218): 최대 n마리, 약한 짐승 종류(kinds)가 아니면 첫 종류로 바꾸고 순위를 뗀다.
+static func _calm(mobs: Array, n: int, kinds: Array) -> Array:
+	var out: Array = []
+	for spec: Array in mobs:
+		if out.size() >= maxi(n, 1) or kinds.is_empty():
+			break
+		var kind := str(spec[0])
+		if not kinds.has(kind):
+			kind = str(kinds[0])
+		out.append([kind, ""])
 	return out
 
 

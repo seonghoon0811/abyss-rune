@@ -420,7 +420,7 @@ func _tick(dt: float, w: World) -> void:
 	_knock(dt, w.nav)
 	var pl := w.player
 	var to_pl := pl.pos - pos
-	var dist := to_pl.length() - radius - pl.radius
+	var dist := maxf(to_pl.length() - radius - pl.radius, 0.0)   # 몸이 겹쳐 음수가 되면 거리 [0, …]인 공격을 아무것도 못 골라 멈춰 서던 것(g1.3.225)
 	match state:
 		State.IDLE:
 			if w.kindle.calms(self, w):

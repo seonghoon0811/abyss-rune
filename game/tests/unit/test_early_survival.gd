@@ -38,3 +38,18 @@ func test_standing_still_kills() -> void:
 		t += w.dt
 	check(t < 120.0, "밤짐승 넷 앞에 가만히 서 있으면 2분 안에 쓰러진다(%.0f초)" % t)
 	check(t > 20.0, "그래도 20초는 버틴다(%.0f초)" % t)
+
+
+## 몸이 살짝 겹친 적도 계속 때린다(g1.3.225: 틈이 음수가 되면 고를 공격이 없어 영영 멈춰 서 있던 것).
+func test_touching_enemy_keeps_attacking() -> void:
+	var w := World.new(default_data(), 7, "test_open")
+	w.add_enemy("beast", w.player.pos + Vector2(3.0, 0.0))
+	var cmd := PlayerCmd.new()
+	var late := 0
+	while w.time < 40.0:
+		w.player.hp = w.player.hp_max
+		w.step(cmd)
+		for ev in w.events.drain():
+			if ev["kind"] == &"player_hurt" and w.time > 20.0:
+				late += 1
+	check(late >= 4, "붙어 선 밤짐승이 20초 뒤에도 문다(%d번)" % late)

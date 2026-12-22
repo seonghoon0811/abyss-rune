@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.217",
+  "version": "g1.3.218",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -1797,7 +1797,14 @@
     "boss_dmg": 1.5,
     "elite_hp": 2,
     "elite_dmg": 1.0,
-    "act_boss_hp": 56
+    "act_boss_hp": 56,
+    "camp_calm_r": 100,
+    "camp_calm_max": 2,
+    "camp_calm_gap": 24,
+    "camp_calm_kinds": [
+      "beast",
+      "hound"
+    ]
   },
   "boss": {
     "_note": "보스·네임드 기술 패턴(g1.3.110, 성훈 님 12-21 「보스 패턴이 멍때리다가 한 대 크게 휘두르는 것 말곤 없어. 액션성이 너무 떨어져」). 옛 판 = 일반 몹 몸에 체력·피해 배수만(공격 하나 + 긴 대기). 새 판(로스트아크 가디언 토벌·디아블로4 보스·다크소울 적 공격 해부 참고): 기술 여럿을 거리·대기·단계로 고르고, 기술 사이는 옆걸음으로 거리를 잰다(gap초). 판정마다 lead초 앞서 붉은 예고 장판이 굳어 차오르고 가득 차는 순간 그 자리에 떨어진다 → 대시로 피함. moves.<이름>: time = 기술 전체 시간, range = 쓰는 거리 [최소, 최대], weight = 고를 무게, cd = 다시 쓰기까지, phase = 이 단계부터, turn = 몸 돌리는 빠르기(rad/s), lunges = [[시작, 끝, 거리 m]] 내딛기·돌진, leap = {lock: 내릴 자리를 굳히는 때, from~to: 날아가는 때, max: 최대 거리, h: 높이}, strikes = [{t: 판정 순간, lead: 예고 시간, shape: circle(r, at = 앞으로) | ring(r0~r) | cone(length, angle) | line(length, width), on: self·player(상대 발밑)·leap(내릴 자리), dmg: 피해 배수, fx: 화면 연출}], anim / anim_claw = [[시작, 동작, 빠르기, 처음 자리(-1 = 이어서)]] 사람 몸 / 감염자 몸. boss_cfg·named_cfg: phase2_at = 체력 이 비율 아래면 포효 → 2단계(빨라지고 새 기술), gap = 기술 사이 쉼 [최소, 최대], stagger = 최대 체력 대비 무력화 수치(맞힌 피해 × (1 + 묶음×2 + 띄움)이 쌓임), groggy = 무력화 시간. kits = 종류별 보스 기술, named_kit = 네임드 기술, tempo_by_kind = 종류별 시간 배율(큰 몸 = 느림).",

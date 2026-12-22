@@ -122,11 +122,9 @@ func test_floors_keep_enemies() -> void:
 		_run(w, 0.05)
 	var left := w.enemies.filter(func(e: Enemy) -> bool: return e.hp > 0.0).size()
 	check(left <= n - 5, "다섯을 쓰러뜨림(%d → %d)" % [n, left])
-	w.player.place(MapDef.marker_pos(_mark(w, "down_store")))
-	_run(w, 1.4)
+	_go(w, "down_store")
 	check(w.map.id == "monastery_03", "저장고로 내려감(%s)" % w.map.id)
-	w.player.place(MapDef.marker_pos(_mark(w, "up_well")))
-	_run(w, 1.4)
+	_go(w, "up_well")
 	check(w.map.id == "monastery_01", "우물로 올라옴(%s)" % w.map.id)
 	var again := w.enemies.filter(func(e: Enemy) -> bool: return e.hp > 0.0).size()
 	check(again <= left, "다시 올라와도 쓰러뜨린 적은 그대로(%d → %d)" % [left, again])
@@ -134,9 +132,7 @@ func test_floors_keep_enemies() -> void:
 
 func test_beacon_lights_and_leap_opens() -> void:
 	var w := _world("monastery_02")
-	var leap := _mark(w, "leap")
-	w.player.place(MapDef.marker_pos(leap))
-	_run(w, 1.4)
+	_go(w, "leap")
 	check(w.map.id == "monastery_02", "등불을 켜기 전엔 뛰어내릴 수 없음")
 	w.set_flag("abbey_ember")
 	w.inter.finish_for_test(w, "t_beacon")
@@ -144,8 +140,7 @@ func test_beacon_lights_and_leap_opens() -> void:
 	check(w.flags.has("abbey_beacon"), "큰 등불을 켬")
 	w.player.place(w.map.spawn)
 	_run(w, 0.2)
-	w.player.place(MapDef.marker_pos(leap))
-	_run(w, 1.4)
+	_go(w, "leap")
 	check(w.map.id == "monastery_01", "뜰로 뛰어내림(%s)" % w.map.id)
 
 
@@ -157,3 +152,14 @@ func test_shared_ids() -> void:
 	check(str(_mark(a, "mb_boss").get("flag", "")) == "abbey_boss", "보스 abbey_boss")
 	check(str(_mark(_world("monastery_02"), "t_beacon").get("flag", "")) == "abbey_beacon", "큰 등불 abbey_beacon")
 	check(str(_mark(_world("monastery_03"), "s_ledger_stele").get("flag", "")) == "abbey_register", "명부 abbey_register")
+
+
+## 출구 위에 서서 G를 누른다(g1.3.194: 닿기만 해서는 넘어가지 않는다).
+func _go(w: World, id: String) -> void:
+	w.player.place(MapDef.marker_pos(_mark(w, id)))
+	_run(w, 1.2)
+	var g := PlayerCmd.new()
+	g.cursor = w.player.pos
+	g.presses[&"interact"] = true
+	w.step(g)
+	_run(w, 0.2)
