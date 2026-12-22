@@ -11,6 +11,17 @@ extends RefCounted
 const STONE_TEX: Texture2D = preload("res://assets/ui/ash_stone.png")
 const GLOW_TEX: Texture2D = preload("res://assets/ui/ash_glow.png")
 const VEIL_SHADER: Shader = preload("res://src/view/ui/ash_veil.gdshader")
+## 블렌더로 구운 그림(tools/ui/bake_ui_renders.py) — 코드로 긋는 선 대신 실제 재질
+const EQUIP_TEX: Texture2D = preload("res://assets/ui/equip_renders.png")   ## 장비 4×3(칸 256, InfoWindow.GLYPH_ORDER 차례 앞 9칸)
+const MAT_TEX: Texture2D = preload("res://assets/ui/mat_renders.png")       ## 재료 4칸(light cinder dust carve_shard)
+const ALTAR_TEX: Texture2D = preload("res://assets/ui/altar_base.png")      ## 룬 받침 1024×480
+const ALTAR_GLOW: Texture2D = preload("res://assets/ui/altar_glow.png")     ## 받침 빛 홈만(흰빛 — 빛 색으로 물들임)
+const SLAB_TEX: Texture2D = preload("res://assets/ui/slab_panel.png")       ## 깨진 돌판 752×1600
+const PLAQUE_TEX: Texture2D = preload("res://assets/ui/plaque.png")         ## 단추 돌 패 640×140
+const EQUIP_ORDER := ["helm", "armor", "gloves", "boots", "amulet", "ring", "greatsword", "bow", "staff"]
+const MAT_ORDER := ["light", "cinder", "dust", "carve_shard"]
+const ALTAR_C := Vector2(512, 212)    ## 받침 윗면 가운데(그림 픽셀)
+const ALTAR_R := Vector2(337, 127)    ## 윗면 테 반지름(그림 픽셀)
 
 const ETCH := Color(0.52, 0.5, 0.47)          ## 새김 선(무채색 — 금빛 아님)
 const ETCH_D := Color(0.26, 0.25, 0.24)       ## 새김 그늘
@@ -288,6 +299,66 @@ static func cell(ci: CanvasItem, r: Rect2, state := 0, col := EMBER) -> void:
 			ci.draw_polyline(closed(chamfer(r, c)), Color(col, 0.55), 1.2, true)
 
 
+# ------------------------------------------------------------------ 구운 그림
+
+## 장비 그림(렌더). 없는 종류면 false(부르는 쪽이 옛 실루엣으로).
+static func item(ci: CanvasItem, r: Rect2, glyph: String, mod := Color.WHITE) -> bool:
+	var i := EQUIP_ORDER.find(glyph)
+	if i < 0:
+		return false
+	var s := minf(r.size.x, r.size.y)
+	ci.draw_texture_rect_region(EQUIP_TEX, Rect2(r.get_center() - Vector2(s, s) * 0.5, Vector2(s, s)),
+		Rect2(float(i % 4) * 256.0, floorf(float(i) / 4.0) * 256.0, 256.0, 256.0), mod)
+	return true
+
+
+## 재료 그림(렌더).
+static func mat(ci: CanvasItem, c: Vector2, s: float, kind: String, mod := Color.WHITE) -> void:
+	var i := MAT_ORDER.find(kind)
+	if i < 0:
+		i = 3
+	ci.draw_texture_rect_region(MAT_TEX, Rect2(c - Vector2(s, s) * 0.5, Vector2(s, s)), Rect2(float(i) * 256.0, 0, 256, 256), mod)
+
+
+## 룬 받침(렌더): 가운데 c(윗면 가운데 자리), 너비 w. glow 0~1 = 홈에 도는 빛, col = 빛 색. 돌려줌 = 윗면 테 반지름(화면).
+static func altar(ci: CanvasItem, c: Vector2, w: float, glow_k: float, col: Color) -> Vector2:
+	var k := w / 1024.0
+	var r := Rect2(c - ALTAR_C * k, Vector2(1024, 480) * k)
+	glow(ci, c + Vector2(0, 30) * k, Vector2(560, 200) * k, Color(0, 0, 0), 0.9)
+	ci.draw_texture_rect(ALTAR_TEX, r, false)
+	if glow_k > 0.0:
+		glow(ci, c, ALTAR_R * k * 1.2, col, 0.25 * glow_k)
+		ci.draw_texture_rect(ALTAR_GLOW, r, false, Color(col.lerp(Color.WHITE, 0.25), minf(glow_k, 1.0)))
+	return ALTAR_R * k
+
+
+## 깨진 돌판(렌더) — 짐·상점·창고 자리.
+static func slab_tex(ci: CanvasItem, r: Rect2) -> void:
+	for k in 3:
+		var g := float(k + 1) * 6.0
+		ci.draw_texture_rect(SLAB_TEX, Rect2(r.position + Vector2(g * 0.4, g), r.size), false, Color(0, 0, 0, 0.22))
+	ci.draw_texture_rect(SLAB_TEX, r, false)
+
+
+## 돌 패 단추(렌더 패 + 글). state: 0 보통 · 1 올림 · 2 막힘. danger = 붉은 안쪽 테(되돌릴 수 없음), hold_k = 꾹 누르기 차오름.
+static func plaque(ci: CanvasItem, r: Rect2, label: String, state := 0, col := EMBER, danger := false, hold_k := 0.0, size := 24) -> void:
+	if state == 1:
+		glow(ci, r.get_center(), r.size * 0.75, col, 0.35)
+	ci.draw_texture_rect(PLAQUE_TEX, r, false, Color(1, 1, 1, 0.55) if state == 2 else Color.WHITE)
+	var inner := r.grow_individual(-r.size.x * 0.03, -r.size.y * 0.13, -r.size.x * 0.03, -r.size.y * 0.13)
+	if hold_k > 0.0:
+		ci.draw_rect(Rect2(inner.position, Vector2(inner.size.x * hold_k, inner.size.y)), Color(DANGER, 0.35))
+	if state != 2:
+		glow(ci, r.get_center(), Vector2(r.size.x * 0.4, r.size.y * 0.5), col, 0.18 if state == 0 else 0.32)
+	if danger and state != 2:
+		ci.draw_polyline(closed(chamfer(inner.grow(-3.0), 8.0)), Color(DANGER, 0.85), 1.6, true)
+	var f := UiKit.serif()
+	var w := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var tc := TEXT_OFF if state == 2 else col.lerp(Color.WHITE, 0.7 if state == 1 else 0.55)
+	ci.draw_string(f, Vector2(r.get_center().x - w * 0.5, r.get_center().y + size * 0.36 + 1.5), label, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(0, 0, 0, 0.8))
+	ci.draw_string(f, Vector2(r.get_center().x - w * 0.5, r.get_center().y + size * 0.36), label, HORIZONTAL_ALIGNMENT_LEFT, -1, size, tc)
+
+
 # ------------------------------------------------------------------ 빛
 
 ## 빛 도관(룬 홈을 따라 흐르는 빛) — on=false면 빈 새김 홈.
@@ -326,34 +397,24 @@ static func node(ci: CanvasItem, c: Vector2, r: float, lit := 0.0, col := EMBER)
 
 ## 바닥 빛 고리(시안 C · p05): 원근 타원 둘 + 단계 홈(steps개, 깨우기 단 aw는 마름모) + 안쪽 R02 바닥 새김.
 ## lit = 켜진 단계 수, next = 다음 단 깜빡임, col = 빛 색. k = 고리 빛 세기(0이면 꺼진 새김).
-static func ring(ci: CanvasItem, c: Vector2, rx: float, ry: float, steps: int, lit: int, aw: Array, col: Color, k := 1.0, next := true, seed := 4) -> void:
-	var e1 := _ellipse(c, rx, ry, 72)
-	var e2 := _ellipse(c, rx - 34.0, ry - 12.0, 72)
-	ci.draw_polyline(e1, Color(0, 0, 0, 0.8), 6.0, true)
-	if k > 0.0:
-		glow(ci, c, Vector2(rx, ry) * 1.15, col, 0.22 * k)
-		ci.draw_polyline(e1, Color(col, 0.18 * k), 12.0, true)
-		ci.draw_polyline(e1, Color(col, 0.85 * k), 3.0, true)
-		ci.draw_polyline(e2, Color(col.lerp(Color.WHITE, 0.3), 0.55 * k), 1.2, true)
-	else:
-		ci.draw_polyline(e1, Color(ETCH, 0.6), 2.0, true)
-		ci.draw_polyline(e2, Color(ETCH, 0.35), 1.0, true)
-	r02(ci, c, ry * 3.0, Color(col if k > 0.0 else ETCH, 0.55 if k > 0.0 else 0.35), seed, k > 0.0, true, ry / rx * 1.05)
+static func ring(ci: CanvasItem, c: Vector2, rx: float, _ry: float, steps: int, lit: int, aw: Array, col: Color, k := 1.0, next := true, _seed := 4) -> void:
+	var tr := altar(ci, c, rx * 1024.0 / ALTAR_R.x, k, col)
+	var dc := c + Vector2(0, tr.y * 0.32)          # 아랫단 윗면(단계 홈 자리)
+	var drx := tr.x * 1.1
+	var dry := tr.y * 1.12
 	for i in range(1, steps + 1):
 		var a := -PI * 0.5 + TAU * float(i) / float(steps)
-		var p := c + Vector2(cos(a) * (rx + 22.0), sin(a) * (ry + 9.0))
+		var p := dc + Vector2(cos(a) * drx, sin(a) * dry)
 		var on := i <= lit
 		var nx := next and i == lit + 1
-		var big := aw.has(i)
-		var pc := col if on else (col.lerp(Color.WHITE, 0.5) if nx else Color(0.24, 0.23, 0.22))
-		if nx:
-			pc = Color(pc, 0.55 + 0.45 * sin(t * 4.0))
-		if on or nx:
-			glow(ci, p, Vector2(14, 10), col, 0.7)
-		if big:
-			ci.draw_colored_polygon(PackedVector2Array([p + Vector2(0, -7), p + Vector2(9, 0), p + Vector2(0, 7), p + Vector2(-9, 0)]), pc)
+		if not (on or nx):
+			continue
+		var pc := col.lerp(Color.WHITE, 0.35) if on else Color(col.lerp(Color.WHITE, 0.6), 0.5 + 0.45 * sin(t * 4.0))
+		glow(ci, p, Vector2(16, 11), col, 0.8 if on else 0.5)
+		if aw.has(i):
+			ci.draw_colored_polygon(PackedVector2Array([p + Vector2(0, -5), p + Vector2(8, 0), p + Vector2(0, 5), p + Vector2(-8, 0)]), pc)
 		else:
-			ci.draw_colored_polygon(_ellipse(p, 4.2, 2.8, 12), pc)
+			ci.draw_colored_polygon(_ellipse(p, 4.5, 2.6, 12), pc)
 
 
 static func _ellipse(c: Vector2, rx: float, ry: float, n: int) -> PackedVector2Array:

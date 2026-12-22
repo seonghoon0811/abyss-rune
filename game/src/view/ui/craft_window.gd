@@ -14,9 +14,9 @@ const DW := 1600.0             ## 설계 화면(그리기 좌표)
 const DH := 900.0
 const CELL := 40.0
 const GAP := 4.0
-const RING := Vector2(560, 590)   ## 바닥 빛 고리 가운데
-const COL_X := 880.0             ## 오른쪽 작업 글 줄
-const COL_W := 290.0
+const RING := Vector2(585, 520)   ## 바닥 빛 고리 가운데
+const COL_X := 905.0             ## 오른쪽 작업 글 줄
+const COL_W := 272.0
 const SLAB := Rect2(1196, 48, 376, 800)   ## 짐 돌판
 const BAG_COLS := 8
 const HOLD_S := 0.7
@@ -463,9 +463,8 @@ func _draw_tabs() -> void:
 		_hits.append([r, "tab", str(t[0])])
 		y += 84.0
 	if _say != "":
-		var n := Ash.para(self, Vector2(84, 700), "「%s」" % _say, 380.0, Ash.BODY, Color(0.8, 0.75, 0.67), 1.5, 4)
-		Ash.text(self, Vector2(84, 700 + float(n) * 24.0), "— " + str(_person.get("name", "")), Ash.SMALL, Ash.TEXT_DIM)
-	var br := Ash.link(self, Vector2(84, 856), "돌아가기  ·  Esc", false, Rect2(Vector2(76, 836), Vector2(170, 30)).has_point(_mouse), _accent())
+		Ash.para(self, Vector2(84, 836), "「%s」 — %s" % [_say, str(_person.get("name", ""))], 760.0, Ash.BODY, Color(0.8, 0.75, 0.67), 1.45, 2)
+	var br := Ash.link(self, Vector2(84, 548), "돌아가기  ·  Esc", false, Rect2(Vector2(76, 528), Vector2(170, 30)).has_point(_mouse), _accent())
 	_hits.append([br, "back", ""])
 
 
@@ -477,6 +476,8 @@ func _cell_glyph(it: Dictionary) -> String:
 
 
 func _glyph(r: Rect2, glyph: String, col: Color, k := 0.8) -> void:
+	if Ash.item(self, Rect2(r.get_center() - r.size * k * 0.62, r.size * k * 1.24), glyph, Color(1, 1, 1, col.a).lerp(col.lerp(Color.WHITE, 0.6), 0.0)):
+		return
 	var gi := maxi(InfoWindow.GLYPH_ORDER.find(glyph), 0)
 	var gs := minf(r.size.x, r.size.y) * k
 	draw_texture_rect_region(InfoWindow.GLYPHS, Rect2(r.get_center() - Vector2(gs, gs) * 0.5, Vector2(gs, gs)),
@@ -530,7 +531,7 @@ func _socket_item(c: Vector2, rad: float, it: Dictionary, on: bool, col: Color, 
 ## 오른쪽 깨진 돌판: 재료 넷(늘 보임) · 낀 장비 · 짐.
 func _draw_bag() -> void:
 	var g := world.player.growth
-	Ash.slab(self, SLAB, 3)
+	Ash.slab_tex(self, SLAB)
 	var x0 := SLAB.position.x + 14.0
 	var w := SLAB.size.x - 28.0
 	var y := SLAB.position.y + 40.0
@@ -540,7 +541,7 @@ func _draw_bag() -> void:
 	for k in Gear.MATS.size():
 		var m: String = Gear.MATS[k]
 		var cx := x0 + float(k) * mw + mw * 0.5
-		Ash.mat_icon(self, Vector2(cx, y + 18.0), 30.0, m)
+		Ash.mat(self, Vector2(cx, y + 16.0), 52.0, m)
 		Ash.text(self, Vector2(cx, y + 54.0), str(g.mat(m)), Ash.BODY, Ash.TEXT, UiKit.SANS, 1)
 		Ash.text(self, Vector2(cx, y + 74.0), str(Gear.MAT_NAMES[m]), Ash.SMALL, Ash.TEXT_DIM, null, 1)
 	y += 122.0
@@ -600,12 +601,14 @@ func _draw_hover_card() -> void:
 
 ## 큰 빛 단추. hold = 꾹 눌러 채우는 단추(되돌릴 수 없는 일 — 붉은 밑줄).
 func _button(at: Vector2, label: String, id: String, ok: bool, hold: bool, sub := "") -> void:
-	var probe := Rect2(at + Vector2(-16, -38), Vector2(320, 76))
-	var st := 2 if not ok else (1 if probe.has_point(_mouse) else 0)
+	var r := Rect2(at + Vector2(0, -40), Vector2(272, 64))
+	var st := 2 if not ok else (1 if r.has_point(_mouse) else 0)
 	var hk := clampf(_hold_t / HOLD_S, 0.0, 1.0) if hold and _hold == id else 0.0
 	if hold and ok and sub == "":
-		sub = "왼쪽 버튼을 꾹 눌러 채운다 · 되돌릴 수 없음"
-	var r := Ash.action(self, at, label, st, _accent(), hold, hk, sub)
+		sub = "꾹 눌러 채운다 · 되돌릴 수 없음"
+	Ash.plaque(self, r, label, st, _accent(), hold, hk, 24)
+	if sub != "":
+		Ash.text(self, Vector2(r.get_center().x, r.end.y + 24.0), sub, Ash.SMALL, Color(0.72, 0.66, 0.58) if st != 2 else Ash.TEXT_OFF, null, 1)
 	if ok:
 		_hits.append([r, "hold" if hold else "do", id])
 
@@ -618,12 +621,12 @@ func _cost_row(at: Vector2, cost: Dictionary) -> void:
 		if not cost.has(m):
 			continue
 		var enough := g.mat(m) >= int(cost[m])
-		Ash.mat_icon(self, Vector2(x + 16.0, at.y), 30.0, m)
-		var w := Ash.text(self, Vector2(x + 38.0, at.y + 6.0), str(int(cost[m])), 18, Ash.TEXT if enough else Ash.TEXT_OFF, UiKit.SANS)
-		w += Ash.text(self, Vector2(x + 42.0 + w, at.y + 6.0), " / %d" % g.mat(m), Ash.SMALL, Ash.TEXT_DIM)
+		Ash.mat(self, Vector2(x + 18.0, at.y - 4.0), 46.0, m)
+		var w := Ash.text(self, Vector2(x + 40.0, at.y - 2.0), str(int(cost[m])), 18, Ash.TEXT if enough else Ash.TEXT_OFF, UiKit.SANS)
+		w = maxf(w, Ash.text(self, Vector2(x + 40.0, at.y + 18.0), "/ %d" % g.mat(m), Ash.SMALL, Ash.TEXT_DIM))
 		if not enough:
-			Ash.text(self, Vector2(x + 38.0, at.y + 28.0), "부족", Ash.SMALL, Ash.DANGER.lerp(Color.WHITE, 0.3), UiKit.SANS)
-		x += 62.0 + w
+			Ash.text(self, Vector2(x + 40.0, at.y + 38.0), "부족", Ash.SMALL, Ash.DANGER.lerp(Color.WHITE, 0.3), UiKit.SANS)
+		x += 52.0 + w
 
 
 ## 룬 줄 한 줄(시안 C: ◆ 글 · 오른쪽 단계). state: 0 보통 · 1 고름 · 2 흐림 · 3 붉음(사라질 줄). 돌려줌 = 쓴 높이.
@@ -669,7 +672,7 @@ func _draw_pour() -> void:
 	var aw: Array = (Gear.craft_cfg(cfg).get("pour", {}) as Dictionary).get("awaken", [5, 10, 15])
 	var x := COL_X
 	if it.is_empty():
-		Ash.ring(self, RING, 260, 88, pmax, 0, aw, Ash.EMBER, 0.0, false)
+		Ash.ring(self, RING, 205, 78, pmax, 0, aw, Ash.EMBER, 0.0, false)
 		Ash.text(self, RING + Vector2(0, -190), "빛을 부을 장비를 고르세요", 24, Ash.TEXT, UiKit.serif(), 1)
 		Ash.text(self, RING + Vector2(0, -158), "오른쪽 낀 장비나 짐에서 누르면 고리 위에 올라갑니다", Ash.BODY, Ash.TEXT_DIM, null, 1)
 		Ash.heading(self, Vector2(x, 240), COL_W, "빛 붓기")
@@ -682,15 +685,15 @@ func _draw_pour() -> void:
 	var awk := Gear.pour_awakens(cfg, it) > 0 and not Gear.awaken_lines(it).is_empty()
 	# 가운데: 바닥 빛 고리 + 그 위에 뜬 장비
 	var kk := 0.35 + 0.65 * float(lit) / float(pmax) + 0.5 * _flash
-	Ash.ring(self, RING, 260, 88, pmax, lit, aw, hc, minf(kk, 1.2), not cost.is_empty())
+	Ash.ring(self, RING, 205, 78, pmax, lit, aw, hc, minf(kk, 1.2), not cost.is_empty())
 	var fc := RING + Vector2(0, -200 + sin(Ash.t * 1.4) * 5.0)
 	Ash.glow(self, fc, Vector2(170, 190), hc, 0.18 + 0.3 * kk)
 	_glyph(Rect2(fc - Vector2(140, 140), Vector2(280, 280)), _cell_glyph(it), Gear.grade_color(int(it.get("grade", 1))).lerp(Color.WHITE, 0.35).lerp(hc, 0.25 * kk), 1.0)
-	Ash.spaced(self, RING + Vector2(-78, 88 + 46), "빛 단계 %d / %d" % [lit, pmax], 16, hc.lerp(Color(0.85, 0.8, 0.72), 0.5), 0.25)
+	Ash.spaced(self, RING + Vector2(-78, 196), "빛 단계 %d / %d" % [lit, pmax], 16, hc.lerp(Color(0.85, 0.8, 0.72), 0.5), 0.25)
 	# 빛 색 다섯(고리 아래)
 	var has_hue := it.has("hue")
 	var hcnt := Gear.hue_counts(world.player.growth.equip)
-	var hy := RING.y + 88 + 92
+	var hy := RING.y + 246.0
 	var hx := RING.x - 2.5 * 100.0
 	for h: String in Gear.HUES:
 		var cur := (str(it["hue"]) == h) if has_hue else (_hue == h)
@@ -772,7 +775,7 @@ func _draw_fuse() -> void:
 	var ready := not cost.is_empty()
 	var ng := int((items[0] as Dictionary).get("grade", 1)) + 1 if not items.is_empty() else 0
 	var ncol := Gear.grade_color(ng) if ng > 0 else Ash.EMBER
-	Ash.ring(self, RING, 260, 88, 0, 0, [], ncol if ready else Ash.EMBER, 1.0 if ready else 0.25, false, 23)
+	Ash.ring(self, RING, 205, 78, 0, 0, [], ncol if ready else Ash.EMBER, 1.0 if ready else 0.25, false, 23)
 	var spots := [RING + Vector2(-220, -250), RING + Vector2(0, -330), RING + Vector2(220, -250)]
 	for i in _fuse_n():
 		var p: Vector2 = spots[mini(i, spots.size() - 1)]
@@ -844,7 +847,7 @@ func _draw_salvage() -> void:
 		byg[gr] = int(byg.get(gr, 0)) + 1
 	# 가운데: 고른 장비가 고리 위에 부채꼴로 — 금 간 채
 	var on := not picked.is_empty()
-	Ash.ring(self, RING, 260, 88, 0, 0, [], Ash.EMBER, 0.8 if on else 0.2, false, 37)
+	Ash.ring(self, RING, 205, 78, 0, 0, [], Ash.EMBER, 0.8 if on else 0.2, false, 37)
 	var n := mini(picked.size(), 14)
 	for k in n:
 		var a := PI + PI * (float(k) + 0.5) / float(n)
@@ -868,7 +871,7 @@ func _draw_salvage() -> void:
 		var m: String = Gear.MATS[k]
 		var cnt := int(total.get(m, 0))
 		var p := RING + Vector2(-180.0 + 120.0 * k, 8)
-		Ash.mat_icon(self, p + Vector2(0, -10), 34.0 if cnt > 0 else 28.0, m)
+		Ash.mat(self, p + Vector2(0, -12), 62.0, m, Color.WHITE if cnt > 0 else Color(0.5, 0.5, 0.5, 0.7))
 		Ash.text(self, p + Vector2(0, 30), "+%d" % cnt, 18, _mat_col(m).lerp(Color.WHITE, 0.45) if cnt > 0 else Ash.TEXT_OFF, UiKit.SANS, 1)
 	# 오른쪽
 	var x := COL_X
@@ -897,7 +900,7 @@ func _draw_reread() -> void:
 	var it := world.gear_at(_sel)
 	var x := COL_X
 	if it.is_empty():
-		Ash.ring(self, RING, 260, 88, 0, 0, [], Ash.TEAL, 0.2, false, 47)
+		Ash.ring(self, RING, 205, 78, 0, 0, [], Ash.TEAL, 0.2, false, 47)
 		Ash.text(self, RING + Vector2(0, -190), "다시 읽을 장비를 고르세요", 24, Ash.TEXT, UiKit.serif(), 1)
 		Ash.text(self, RING + Vector2(0, -158), "오른쪽 낀 장비나 짐에서 누르면 해독대에 올라갑니다", Ash.BODY, Ash.TEXT_DIM, null, 1)
 		Ash.heading(self, Vector2(x, 240), COL_W, "다시 새기기")
@@ -905,7 +908,7 @@ func _draw_reread() -> void:
 		return
 	var locked := int(it.get("reread_line", -1))
 	var pending := it.has("reread_offers")
-	Ash.ring(self, RING, 260, 88, 0, 0, [], Ash.TEAL, 0.6 + 0.4 * _flash, false, 47)
+	Ash.ring(self, RING, 205, 78, 0, 0, [], Ash.TEAL, 0.6 + 0.4 * _flash, false, 47)
 	var fc := RING + Vector2(0, -200 + sin(Ash.t * 1.4) * 5.0)
 	Ash.glow(self, fc, Vector2(160, 180), Ash.TEAL, 0.25)
 	_glyph(Rect2(fc - Vector2(140, 140), Vector2(280, 280)), _cell_glyph(it), Gear.grade_color(int(it.get("grade", 1))).lerp(Color.WHITE, 0.35), 1.0)
@@ -963,7 +966,7 @@ func _draw_move() -> void:
 	var dst := world.gear_at(_mdst)
 	var both := _msi >= 0 and _mdi >= 0
 	# 가운데: 왼쪽 뽑을 장비(붉은 홈) → 도관 → 오른쪽 받을 장비
-	Ash.ring(self, RING, 260, 88, 0, 0, [], Ash.TEAL, 0.6 if both else 0.2, false, 59)
+	Ash.ring(self, RING, 205, 78, 0, 0, [], Ash.TEAL, 0.6 if both else 0.2, false, 59)
 	var ps := RING + Vector2(-190, -210)
 	var pd := RING + Vector2(190, -210)
 	Ash.conduit(self, PackedVector2Array([ps + Vector2(64, 0), RING + Vector2(0, -260), pd - Vector2(64, 0)]), Ash.TEAL, both)
