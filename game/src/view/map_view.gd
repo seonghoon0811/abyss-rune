@@ -100,7 +100,7 @@ var nav: NavGrid
 var kit := EnvKit.new()
 var below: MapDef                    ## 등탑 위에서 내려다보이는 아래 지도(g1.3.178) — 짓기 전에 WorldView가 넣는다
 var halls: HallView                  ## 안팎이 한 지도인 건물(g1.3.178) — 없으면 null
-var crypt_view: CryptView            ## 묘소의 관·종(g1.3.331)
+var crypt_view: CryptView            ## 묘소의 관·종(g1.3.336)
 var inter_view: InteractView          ## 탐험 상호작용 그림(g1.3.126)
 var cam_dir := Vector2(0, 1)   ## 땅 위에서 본 '카메라 쪽' 방향(지도 좌표, y = 남쪽). 카메라 yaw로 정한다
 var _vr := RandomNumberGenerator.new()
@@ -3492,7 +3492,7 @@ func _head_of(i: int) -> Vector3:
 
 
 ## 이야기 속 사람(who 키) 또는 말 거는 사람(talk 키)의 머리 자리. 없거나 안 보이면 Vector3.INF.
-## 같은 사람이 두 자리에 있으면(문지기: 야영지 문 · 첫 초소, g1.3.337) near에서 가까운 쪽.
+## 같은 사람이 두 자리에 있으면(문지기: 야영지 문 · 첫 초소, g1.3.345) near에서 가까운 쪽.
 func speaker_head(who: String, near: Vector3) -> Vector3:
 	var best := Vector3.INF
 	for i in npcs.size():
@@ -4105,7 +4105,7 @@ func _build_landmarks() -> void:
 				_build_causeway(root, lm)
 			"abyss_edge":
 				_build_abyss(root, at, float(lm.get("r", 15.0)))
-			"great_bell":   # 묘소 맨 아래의 큰 종(g1.3.331): 갱목 틀에 매달려 있다
+			"great_bell":   # 묘소 맨 아래의 큰 종(g1.3.336): 갱목 틀에 매달려 있다
 				root.add_child(_model_node("mine_support", Vector2.ZERO, -1.0, h, deg_to_rad(45.0), 0.0))
 				var big := CryptView.bell(1.25, 2.3, kit.named("copper_patch"))
 				big.position.y = h * 0.36

@@ -188,7 +188,7 @@ const TALL := ["dead_tree_a", "dead_tree_b", "dead_tree_c", "dead_pine_a", "dead
 	"town_house_a", "town_house_b", "town_corner", "town_arch", "town_lamp", "town_well",   # g1.3.129 R1 성읍
 	"st_house_round", "st_house_long", "st_house_stub", "st_lamptower", "st_lamptower_b", "st_ringgate", "st_kiln",   # g1.3.202 거점
 	"ld_wheel", "ld_beacon", "ld_fruit_a", "ld_fruit_b",
-	"camp_gate",   # g1.3.337: 야영지 문 안쪽에 서면 주인공과 문지기가 문에 통째로 가렸다
+	"camp_gate",   # g1.3.345: 야영지 문 안쪽에 서면 주인공과 문지기가 문에 통째로 가렸다
 	"hd_wall", "hd_bastion", "hd_gate", "hd_beacon", "hd_row_a", "hd_row_b",   # g1.3.208 망명 성채
 	# g1.3.131 지하 필드 조각(under_kit)
 	"strata_wall_a", "strata_wall_b", "strata_wall_c", "sunken_house", "scaffold", "great_conduit", "big_shroom_a", "big_shroom_b"]   # g1.3.96 이끼 낀 거목   # g1.3.77 야영지 2판   # g1.3.59 룬 공학 유적. g1.3.33: 고원 수로 조각은 높이 1m 아래라 가림 목록에서 뺌

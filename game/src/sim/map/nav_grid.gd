@@ -10,7 +10,7 @@ extends RefCounted
 ## 같은 지도는 한 번만 굽고 재사용한다(_cache). 던전처럼 판마다 새로 짓는 지도는 MapDef가 바뀌므로 다시 굽는다.
 
 static var _cache: Dictionary = {}
-const KEEP := 6   ## 들고 있을 격자 수(g1.3.335). 지도마다 60~140MB라 다니는 대로 다 쥐면 스무 곳쯤에 2GB가 넘는다 → 가장 오래 안 쓴 것부터 놓는다
+const KEEP := 6   ## 들고 있을 격자 수(g1.3.340). 지도마다 60~140MB라 다니는 대로 다 쥐면 스무 곳쯤에 2GB가 넘는다 → 가장 오래 안 쓴 것부터 놓는다
 
 var cell: float = 0.5
 var clearance: float = 0.45
@@ -100,6 +100,11 @@ func _print_of(m: MapDef) -> int:
 		for s: MapShape in list:
 			v.append([s.kind, s.center, s.r, s.r0, s.rmin, s.rmax, s.half_w, s.pts])
 	return hash(v)
+
+
+## 이 격자를 구운 지도 모양의 지문(작은 지도 그림이 같은 지도인지 볼 때).
+func shape_print() -> int:
+	return _print
 
 
 func _load_baked(m: MapDef) -> bool:

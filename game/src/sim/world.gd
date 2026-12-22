@@ -68,7 +68,7 @@ var _due: Array[Dictionary] = []      ## 조건(need)을 기다리는 무리 —
 var _locked_hint_t := -99.0
 var rules := BossRules.new()           ## 그 싸움에만 있는 규칙(기획서 18)
 var hordes := Hordes.new()            ## 몰려오는 떼(g1.3.211)
-var bells := CryptBells.new()         ## 묘소의 종(g1.3.331)
+var bells := CryptBells.new()         ## 묘소의 종(g1.3.336)
 var watch := Watch.new()              ## 교대 나팔(g1.3.213, 외성 보루)
 var _named_i: int = 0              ## 이 지도에 세운 네임드 수(이름 돌려 쓰기)
 var _pack_zone: Dictionary = {}      ## 무리 번호 → 처음 자리의 구역 id
@@ -171,7 +171,7 @@ static func release_made() -> void:
 			old.quests = null
 			old.rules = null
 			old.uniq = null
-			old.thr.drop()   # g1.3.335: 레벨 문턱도 세계를 쥐고 있어 하나도 안 풀렸다(전체 시험이 자동 검사 기계를 메모리로 껐다)
+			old.thr.drop()   # g1.3.340: 레벨 문턱도 세계를 쥐고 있어 하나도 안 풀렸다(전체 시험이 자동 검사 기계를 메모리로 껐다)
 	_made.clear()
 
 
@@ -988,7 +988,7 @@ func _check_zone() -> void:
 
 ## 1초마다 줄어든 무리를 살펴 다시 놓는다(규칙 C). 무리 수만큼만 훑으므로 가볍다.
 func _check_respawn() -> void:
-	if map.kind != "field" or _pack_specs.is_empty() or not map.buildings.is_empty() or not map.watch.is_empty():   # 지상 던전(수도원 g1.3.178·외성 보루 g1.3.331)은 나갔다 와야 다시 선다
+	if map.kind != "field" or _pack_specs.is_empty() or not map.buildings.is_empty() or not map.watch.is_empty():   # 지상 던전(수도원 g1.3.178·외성 보루 g1.3.336)은 나갔다 와야 다시 선다
 		return
 	_respawn_t -= dt
 	if _respawn_t > 0.0:
@@ -1463,7 +1463,7 @@ func letter_found(how: String, info: Dictionary) -> void:
 		var gt: Dictionary = lt.get("get", {})
 		if str(gt.get("how", "")) != how:
 			continue
-		var here := false   # 같은 글자가 적힌 다른 자리(also, g1.3.337: 살별 = 왕의 다리 비석 · 목책의 비석 조각)
+		var here := false   # 같은 글자가 적힌 다른 자리(also, g1.3.345: 살별 = 왕의 다리 비석 · 목책의 비석 조각)
 		for a: Dictionary in gt.get("also", []):
 			here = here or (str(a["map"]) == base_map_id(map.id) and str(a["id"]) == str(info.get("id", "")))
 		if not here and gt.has("map") and str(gt["map"]) != base_map_id(map.id):   # 던전 두 층은 한 곳으로 친다
@@ -1681,7 +1681,7 @@ func _loose_all(boss: Enemy) -> void:
 		_on_kill(o, Vector2.ZERO)
 
 
-## 봉화지기가 교대를 받으면 그가 부리던 죽은 군사들도 창을 내려놓는다(g1.3.337, 대본 q_m02b). 이 지도의 같은 편 모두.
+## 봉화지기가 교대를 받으면 그가 부리던 죽은 군사들도 창을 내려놓는다(g1.3.345, 대본 q_m02b). 이 지도의 같은 편 모두.
 func _stand_down(boss: Enemy) -> void:
 	for o: Enemy in enemies.duplicate():
 		if o == boss or not o.alive or o.state == Enemy.State.DEAD or not _same_watch(boss, o):
@@ -3585,7 +3585,7 @@ func give_moves(e: Enemy) -> void:
 		var tc: Dictionary = (nd["tiers"][e.tier] as Dictionary).duplicate()
 		if foe.has("seq"):
 			tc["seq"] = foe["seq"]
-		if foe.has("guard"):   # 이름 있는 방패병은 앞이 덜 단단하다: 기술이 여럿이라 뒤로 돌 틈이 짧다(g1.3.331)
+		if foe.has("guard"):   # 이름 있는 방패병은 앞이 덜 단단하다: 기술이 여럿이라 뒤로 돌 틈이 짧다(g1.3.336)
 			e.guard = foe["guard"]
 		if foe.has("manner"):   # 기술 사이의 몸가짐(g1.3.302)
 			tc["manner"] = foe["manner"]
@@ -3667,7 +3667,7 @@ func _boss_act(e: Enemy, rq: Dictionary) -> void:
 			if (e.barked & 4) == 0:
 				e.barked |= 4
 				events.push(&"enemy_bark", {"id": e.id, "when": str(rq["when"]), "faction": e.faction, "name": e.name, "named": e.named_id})
-		"signal":    # 봉화지기의 불빛(g1.3.332): 하나 = 냄비를 뿌린다 · 둘 = 모두 멈춘다 · 셋 = 군사들이 달려든다. 몸보다 불빛이 먼저 오른다
+		"signal":    # 봉화지기의 불빛(g1.3.345): 하나 = 냄비를 뿌린다 · 둘 = 모두 멈춘다 · 셋 = 군사들이 달려든다. 몸보다 불빛이 먼저 오른다
 			events.push(&"foe_signal", {"id": e.id, "n": int(rq["n"]), "time": float(rq.get("time", 2.6))})
 		"halt":      # 「둘이다, 둘!」: 둘레의 군사들이 그 자리에 멈춰 선다
 			for o in enemies:
