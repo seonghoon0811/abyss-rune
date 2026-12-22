@@ -19,6 +19,9 @@ var safe_r: float = 10.0
 ## 입구 자리(g1.3.203, Spawner.entrance_spots) — 적은 이 둘레(spawn.entrance_guard) 안으로 쫓아 들어오지 않는다
 var entry_spots: Array[Vector2] = []
 var entry_r: float = 16.0
+var _entry_rs: PackedFloat32Array = []   ## entry_spots와 같은 차례(_fit_entries)
+const ENTRY_GAP := 3.0    ## 무리 집에서 이만큼은 안전 구역 밖
+const ENTRY_MIN := 4.0    ## 아무리 가까워도 입구 바로 앞은 안전
 var _awake: Dictionary = {}          ## 이번 틱에 깨어 있는 무리 번호
 var _max_awake := 2
 var zone_id: String = ""
@@ -260,13 +263,25 @@ func in_safe(p: Vector2) -> bool:
 		if p.distance_squared_to(c) < safe_r * safe_r:
 			return true
 	# g1.3.203: 입구(시작점·출구·야영지·거점 문·쉼터·던전 등불) 둘레와 열린 귀환문 둘레 — 적이 쫓아 들어오지 않고, 안에 선 주인공을 알아채지 않는다
-	for c in entry_spots:
-		if p.distance_squared_to(c) < entry_r * entry_r:
+	for i in entry_spots.size():
+		var er := _entry_rs[i] if i < _entry_rs.size() else entry_r
+		if p.distance_squared_to(entry_spots[i]) < er * er:
 			return true
 	if not portal.is_empty() and str(portal.get("map", "")) == map.id and portal.get("pos") is Vector2:
 		if p.distance_squared_to(portal["pos"] as Vector2) < entry_r * entry_r:
 			return true
 	return places.in_light(p)
+
+
+## 입구마다 안전한 반지름: 손으로 놓은 무리(수도원 네임드 등)가 쉼터 바로 곁에 살면 그 무리 앞까지만(g1.3.267).
+## 무리 자리까지 안전 구역으로 덮으면 그 적은 맞아도 곧장 돌아서서 끝내 싸우지 않았다(솥을 진 부스 · 우리 스물여섯).
+func _fit_entries() -> void:
+	_entry_rs.clear()
+	for c in entry_spots:
+		var r := entry_r
+		for e: Enemy in enemies:
+			r = minf(r, c.distance_to(e.home) - ENTRY_GAP)
+		_entry_rs.append(maxf(r, ENTRY_MIN))
 
 
 ## 한꺼번에 깨어 있을 수 있는 무리 수(g1.3.203, spawn.max_awake): 이미 그만큼 깨어 있으면 다른 무리는 주인공을 알아채지 않는다
@@ -423,6 +438,7 @@ func load_map(map_id: String, arrive := Vector2.INF) -> void:
 		hordes.done = (_stash[map.id] as Dictionary).get("hordes", {})
 	else:
 		_spawn_enemies()
+	_fit_entries()
 	turns.reset()
 	kindle.reset(player)
 	_pending_restore = false

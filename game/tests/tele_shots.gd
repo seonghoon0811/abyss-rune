@@ -26,6 +26,7 @@ func _initialize() -> void:
 func _run() -> void:
 	_main = (load(MAIN_SCENE) as PackedScene).instantiate()
 	_main.set("auto_graphics", false)
+	_main.set("skip_warm", true)   # 셰이더 미리 그리기 건너뜀(소프트웨어 그리기에서 몇 분)
 	root.add_child(_main)
 	while not bool(_main.get("playing")):
 		await process_frame
