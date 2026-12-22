@@ -1,5 +1,5 @@
 extends SceneTree
-## 넓은 지도의 걷기 격자를 미리 구워 data/nav/<지도>.bin으로 둔다. 지도 도구(tools/maps/build_maps.py)를 돌린 뒤 꼭 한 번.
+## 넓은 지도의 걷기 격자와 작은 지도 그림을 미리 구워 data/nav/<지도>.bin · <지도>_mini.bin으로 둔다. 지도 도구(tools/maps/build_maps.py)를 돌린 뒤 꼭 한 번.
 ##   godot --headless --path game -s res://tests/bake_nav.gd
 
 
@@ -21,6 +21,7 @@ func _initialize() -> void:
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(NavGrid.baked_path(m)))
 		g.build(m, data.num("world.nav_cell"), data.num("world.clearance"))
 		g.save_baked(m)
+		Minimap.save_baked(m, g, Minimap.draw_base(m, g))
 		done += 1
 		print("%s %d×%d칸 · 굽기 %d ms · %d KB" % [m.id, g.w, g.h, g.build_ms, FileAccess.get_file_as_bytes(NavGrid.baked_path(m)).size() / 1024])
 	print("구운 지도 %d장" % done)

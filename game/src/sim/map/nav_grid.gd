@@ -91,6 +91,11 @@ func _print_of(m: MapDef) -> int:
 	return hash(v)
 
 
+## 이 격자를 구운 지도 모양의 지문(작은 지도 그림이 같은 지도인지 볼 때).
+func shape_print() -> int:
+	return _print
+
+
 func _load_baked(m: MapDef) -> bool:
 	if m.bounds.get_area() < BAKED_AREA or not FileAccess.file_exists(baked_path(m)):
 		return false
