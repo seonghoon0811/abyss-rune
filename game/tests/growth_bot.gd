@@ -9,6 +9,7 @@ extends SceneTree
 var _minutes := 20.0
 var _seeds := 3
 var _open_all := false
+var _basic := false   ## --basic: 기술 없이 평타·물약만(처음 하는 사람 대역, g1.3.184)
 var _sets: Array[String] = []
 
 
@@ -18,6 +19,8 @@ func _initialize() -> void:
 			_minutes = arg.substr(10).to_float()
 		elif arg.begins_with("--seeds="):
 			_seeds = arg.substr(8).to_int()
+		elif arg == "--basic":
+			_basic = true
 		elif arg == "--open-all":
 			_open_all = true
 		elif arg.begins_with("--set="):
@@ -53,6 +56,9 @@ func _run(data: GameData, seed_value: int) -> Dictionary:
 	var combo_hits: Array = []
 	var deaths := 0
 	var last_lv := 1
+	var hurt := 0.0        # g1.3.184: 받은 피해(최대 생명 대비 합) · 가장 낮았던 생명 비율 · 물약 수(지적 12 「초반 몹이 너무 셈」)
+	var low := 1.0
+	var flasks := 0
 	for i in ticks:
 		_spend(pl)
 		cmd.clear_presses()
@@ -70,6 +76,7 @@ func _run(data: GameData, seed_value: int) -> Dictionary:
 		else:
 			if pl.hp < pl.hp_max * 0.4 and pl.flask_charges > 0:
 				cmd.presses[&"flask"] = true
+				flasks += 1
 			var e := _nearest(w)
 			if e != null:
 				cmd.cursor = e.pos
@@ -77,12 +84,14 @@ func _run(data: GameData, seed_value: int) -> Dictionary:
 				cmd.attack_held = true
 				if not pl.attack_target == e.id:
 					cmd.attack_pressed = true
-				if pl.pos.distance_to(e.pos) < 6.0:
+				if pl.pos.distance_to(e.pos) < 6.0 and not _basic:
 					for k: StringName in Player.SKILL_KEYS:
 						if pl._skill_ready(k):
 							cmd.presses[k] = true
 							break
 		w.step(cmd)
+		if pl.alive:
+			low = minf(low, pl.hp / maxf(pl.hp_max, 1.0))
 		for ev in w.events.drain():
 			match ev["kind"]:
 				&"hit":
@@ -102,6 +111,8 @@ func _run(data: GameData, seed_value: int) -> Dictionary:
 						first_hit.erase(id2)
 				&"player_down":
 					deaths += 1
+				&"player_hurt":
+					hurt += float(ev["dmg"]) / maxf(pl.hp_max, 1.0)
 				&"level_up":
 					for l in range(last_lv + 1, int(ev["level"]) + 1):
 						lv_at[str(l)] = snappedf(w.time / 60.0, 0.01)
@@ -119,7 +130,8 @@ func _run(data: GameData, seed_value: int) -> Dictionary:
 	return {"seed": seed_value, "level": pl.level, "lv_at_min": lv_at, "xp_per_min": snappedf(xp_sum / _minutes, 0.1),
 		"kills": w.kills, "kill_time": kill_t, "normal_combo_hits": snappedf(_avg(combo_hits), 0.01), "deaths": deaths,
 		"auto_share": snappedf(float(w.dmg_by.get("auto", 0.0)) / maxf(dmg_all, 1.0), 0.001),
-		"learned": pl.growth.learned, "vessel": pl.growth.vessel, "shards": pl.growth.shards}
+		"learned": pl.growth.learned, "vessel": pl.growth.vessel, "shards": pl.growth.shards,
+		"hurt_per_min": snappedf(hurt / _minutes, 0.01), "low_hp": snappedf(low, 0.01), "flasks": flasks}
 
 
 func _rank(e: Enemy) -> String:
@@ -171,6 +183,8 @@ func _sum(runs: Array) -> Dictionary:
 	var de := 0
 	var hits := 0.0
 	var share := 0.0
+	var hp_low := 1.0
+	var hurt_m := 0.0
 	var lv2 := []
 	var lv5 := []
 	for r: Dictionary in runs:
@@ -179,6 +193,8 @@ func _sum(runs: Array) -> Dictionary:
 		de += int(r["deaths"])
 		hits += float(r["normal_combo_hits"])
 		share += float(r["auto_share"])
+		hp_low = minf(hp_low, float(r["low_hp"]))
+		hurt_m += float(r["hurt_per_min"])
 		if (r["lv_at_min"] as Dictionary).has("2"):
 			lv2.append(float(r["lv_at_min"]["2"]))
 		if (r["lv_at_min"] as Dictionary).has("5"):
@@ -186,4 +202,5 @@ func _sum(runs: Array) -> Dictionary:
 	var n := float(maxi(runs.size(), 1))
 	return {"level": snappedf(lv / n, 0.01), "xp_per_min": snappedf(xpm / n, 0.1), "deaths_per_hour": snappedf(float(de) / n / (_minutes / 60.0), 0.1),
 		"normal_combo_hits": snappedf(hits / n, 0.01), "auto_share": snappedf(share / n, 0.001),
-		"lv2_min": snappedf(_avg(lv2), 0.01), "lv5_min": snappedf(_avg(lv5), 0.01)}
+		"lv2_min": snappedf(_avg(lv2), 0.01), "lv5_min": snappedf(_avg(lv5), 0.01),
+		"hurt_per_min": snappedf(hurt_m / n, 0.01), "low_hp": snappedf(hp_low, 0.01)}

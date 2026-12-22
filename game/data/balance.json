@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.183",
+  "version": "g1.3.184",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -451,8 +451,10 @@
     }
   },
   "enemies": {
+    "_note_g13184": "g1.3.184 일반 몹 공격 여러 가지(지적 14): attacks = 종류마다 2~3가지 [{id, w 무게, d [가까이, 멀리] 몸 사이 거리, windup, reach, arc, dmg_k 피해 배수, lunge, recover, cd 이 공격만의 대기, anim [동작, 타격 순간, 길이]}]. 멀리 뛰어들기(2m 안팎)는 떨어져 있을 때만·5초에 한 번, 붙어서는 짧은 물기·할퀴기. 부채꼴은 몸집·무기에 맞게(작은 몸 45~60도, 찌르기 30도, 큰 휘두르기만 130~140도). 네임드·보스는 boss 기술 묶음을 쓴다.",
     "_note": "적 종류(g1.3.0). 룬 감염자 계통(몬스터 설정 2-1): 망자 = 돌격(느린 무리), 뛰어드는 자 = 갑자기 달려들어 무는 개체, 거구 = 룬이 박혀 부푼 정예(맞아도 공격이 안 끊김). speed = 걷기, run = 쫓을 때, aggro = 알아채는 거리, leash = 집에서 이만큼 끌려가면 돌아감, reach = 몸 가장자리끼리 닿는 거리, arc = 공격 부채꼴, windup = 공격 준비(몸으로 보이는 예고), recover = 공격 뒤 빈틈, cd = 다음 공격까지, lunge = 준비 끝에 뛰어드는 거리, poise = 맞아도 안 끊김, scale = 몸 크기 배율(화면).",
     "husk": {
+      "attacks": [{"id": "claw", "w": 3, "reach": 1.1, "arc": 80, "windup": 0.55, "anim": ["z_scratch", 0.56, 1.8]}, {"id": "grab_bite", "w": 1, "d": [0.0, 0.9], "reach": 0.9, "arc": 45, "windup": 0.75, "dmg_k": 1.2, "recover": 1.0, "cd": 4.0, "anim": ["z_bite", 0.42, 1.5]}],
       "name": "굶주린 망자",
       "role": "돌격",
       "radius": 0.42,
@@ -472,6 +474,7 @@
       "scale": 1.0
     },
     "beast": {
+      "attacks": [{"id": "bite", "w": 3, "reach": 1.0, "arc": 60, "windup": 0.35, "lunge": 0.35, "anim": ["beast_bite", 0.36, 0.83]}, {"id": "pounce", "w": 2, "d": [1.3, 3.0], "reach": 1.0, "arc": 50, "windup": 0.6, "lunge": 2.0, "dmg_k": 1.0, "recover": 1.1, "cd": 5.0, "anim": ["beast_bite", 0.36, 0.83]}],
       "name": "밤짐승",
       "role": "무리 사냥·뛰어물기",
       "radius": 0.42,
@@ -492,6 +495,7 @@
       "scale": 0.43
     },
     "lunger": {
+      "attacks": [{"id": "bite", "w": 3, "reach": 1.2, "arc": 60, "windup": 0.42, "lunge": 0.4, "anim": ["z_bite", 0.42, 1.5]}, {"id": "leap", "w": 2, "d": [1.4, 3.4], "reach": 1.2, "arc": 50, "windup": 0.65, "lunge": 2.2, "dmg_k": 1.0, "recover": 1.1, "cd": 5.0, "anim": ["z_bite", 0.42, 1.5]}],
       "name": "갈망하는 자",
       "role": "돌격·뛰어듦",
       "radius": 0.4,
@@ -512,6 +516,7 @@
       "scale": 0.95
     },
     "brute": {
+      "attacks": [{"id": "sweep", "w": 3, "reach": 1.7, "arc": 140, "windup": 0.95, "anim": ["z_scratch", 0.56, 1.8]}, {"id": "slam", "w": 1, "reach": 1.9, "arc": 60, "windup": 1.1, "dmg_k": 1.4, "recover": 1.3, "cd": 5.0, "anim": ["ground_pound", 0.62, 1.17]}],
       "name": "룬 박힌 거구",
       "role": "정예",
       "rank": "elite",
@@ -541,6 +546,7 @@
     },
     "_note_g1362": "g1.3.61 적 집단(세계관 v0.7·심연-지층-크리처 3장): body = 몸 모델(ghoul·beast·npc_*), tint = 몸 색 곱(뒤틀림·광부 먼지), twist = 뒤틀린 룬 자주 결정, weapon = 손에 든 무기(npc 몸), anim = 걷기 동작 묶음(human = 사람 걸음)",
     "raider": {
+      "attacks": [{"id": "slash", "w": 3, "reach": 1.3, "arc": 90, "windup": 0.5, "anim": ["regular_a", 0.36, 0.9]}, {"id": "thrust", "w": 2, "d": [0.6, 2.3], "reach": 1.8, "arc": 30, "windup": 0.55, "lunge": 0.5, "anim": ["regular_b", 0.42, 1.0]}, {"id": "heavy", "w": 1, "reach": 1.4, "arc": 130, "windup": 0.85, "dmg_k": 1.4, "recover": 1.0, "cd": 5.0, "anim": ["heavy_a", 0.5, 1.2]}],
       "name": "룬 약탈자",
       "role": "돌격(인간)",
       "radius": 0.42,
@@ -563,6 +569,7 @@
       "anim": "human"
     },
     "slaver": {
+      "attacks": [{"id": "sweep", "w": 3, "reach": 1.8, "arc": 140, "windup": 0.85, "anim": ["heavy_a", 0.5, 1.2]}, {"id": "lash", "w": 2, "d": [0.8, 2.8], "reach": 2.6, "arc": 30, "windup": 0.75, "dmg_k": 1.1, "anim": ["regular_b", 0.42, 1.0]}],
       "name": "룬 노예상",
       "role": "정예(인간)",
       "radius": 0.62,
@@ -592,6 +599,7 @@
       ]
     },
     "thrall": {
+      "attacks": [{"id": "claw", "w": 3, "reach": 1.1, "arc": 80, "windup": 0.55, "anim": ["z_scratch", 0.56, 1.8]}, {"id": "flail", "w": 1, "reach": 1.3, "arc": 50, "windup": 0.8, "dmg_k": 1.2, "recover": 1.0, "cd": 4.0, "anim": ["ground_pound", 0.62, 1.17]}],
       "name": "룬 사슬에 묶인 노예",
       "role": "돌격(조종됨)",
       "radius": 0.42,
@@ -616,6 +624,7 @@
       ]
     },
     "miner": {
+      "attacks": [{"id": "claw", "w": 3, "reach": 1.1, "arc": 80, "windup": 0.55, "anim": ["z_scratch", 0.56, 1.8]}, {"id": "pick", "w": 1, "reach": 1.4, "arc": 40, "windup": 0.8, "dmg_k": 1.3, "recover": 1.0, "cd": 4.5, "anim": ["ground_pound", 0.62, 1.17]}],
       "name": "광부 망자",
       "role": "돌격",
       "radius": 0.42,
@@ -640,6 +649,7 @@
       ]
     },
     "crawler": {
+      "attacks": [{"id": "bite", "w": 3, "reach": 1.2, "arc": 60, "windup": 0.42, "lunge": 0.4, "anim": ["z_bite", 0.42, 1.5]}, {"id": "leap", "w": 2, "d": [1.4, 3.4], "reach": 1.2, "arc": 50, "windup": 0.65, "lunge": 2.2, "dmg_k": 1.0, "recover": 1.1, "cd": 5.0, "anim": ["z_bite", 0.42, 1.5]}],
       "name": "갱도를 기는 자",
       "role": "뛰어듦",
       "radius": 0.4,
@@ -665,6 +675,7 @@
       ]
     },
     "warden": {
+      "attacks": [{"id": "swipe", "w": 3, "reach": 1.4, "arc": 100, "windup": 0.7, "anim": ["z_scratch", 0.56, 1.8]}, {"id": "slam", "w": 1, "reach": 1.6, "arc": 70, "windup": 1.0, "dmg_k": 1.4, "recover": 1.2, "cd": 5.0, "anim": ["ground_pound", 0.62, 1.17]}],
       "name": "잠식된 파수병",
       "role": "버팀(무거운 몸)",
       "radius": 0.42,
@@ -691,6 +702,7 @@
       "twist": false
     },
     "rift_beast": {
+      "attacks": [{"id": "bite", "w": 3, "reach": 1.0, "arc": 60, "windup": 0.35, "lunge": 0.35, "anim": ["beast_bite", 0.36, 0.83]}, {"id": "pounce", "w": 2, "d": [1.3, 3.0], "reach": 1.0, "arc": 50, "windup": 0.6, "lunge": 2.0, "dmg_k": 1.0, "recover": 1.1, "cd": 5.0, "anim": ["beast_bite", 0.36, 0.83]}],
       "name": "뒤틀린 밤짐승",
       "role": "무리 사냥·뛰어물기",
       "radius": 0.42,
@@ -717,6 +729,7 @@
       "twist": true
     },
     "shardling": {
+      "attacks": [{"id": "bite", "w": 3, "reach": 1.2, "arc": 60, "windup": 0.42, "lunge": 0.4, "anim": ["z_bite", 0.42, 1.5]}, {"id": "leap", "w": 2, "d": [1.4, 3.4], "reach": 1.2, "arc": 50, "windup": 0.65, "lunge": 2.2, "dmg_k": 1.0, "recover": 1.1, "cd": 5.0, "anim": ["z_bite", 0.42, 1.5]}],
       "name": "결정에 먹힌 자",
       "role": "돌격·뛰어듦",
       "radius": 0.4,
@@ -743,6 +756,7 @@
       "twist": true
     },
     "rift_brute": {
+      "attacks": [{"id": "sweep", "w": 3, "reach": 1.7, "arc": 140, "windup": 0.95, "anim": ["z_scratch", 0.56, 1.8]}, {"id": "slam", "w": 1, "reach": 1.9, "arc": 60, "windup": 1.1, "dmg_k": 1.4, "recover": 1.3, "cd": 5.0, "anim": ["ground_pound", 0.62, 1.17]}],
       "name": "뒤틀린 거구",
       "role": "정예",
       "radius": 0.62,

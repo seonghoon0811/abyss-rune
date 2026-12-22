@@ -180,7 +180,7 @@ func _drive_anim(delta: float) -> void:
 				model.play("sword_idle" if _human else "z_idle", 0.25)
 		Enemy.State.WINDUP:
 			if entered:
-				var a: Array = ATTACK_ANIM.get(e.kind, ATTACK_ANIM["husk"])
+				var a: Array = e.attack_anim if e.attack_anim.size() == 3 else ATTACK_ANIM.get(e.kind, ATTACK_ANIM["husk"])
 				var peak := float(a[1])
 				# 준비 시간 안에 타격 순간까지: 앞부분을 조금 건너뛰어 너무 느리지 않게(최소 0.75배 속도)
 				var speed := clampf(peak / maxf(e.windup, 0.05), 0.75, 2.2)
@@ -190,7 +190,7 @@ func _drive_anim(delta: float) -> void:
 					_fx.telegraph(e.id, position, e.attack_dir, e.reach + e.radius + 0.25, e.arc, e.windup)
 		Enemy.State.RECOVER:
 			if entered:
-				var a: Array = ATTACK_ANIM.get(e.kind, ATTACK_ANIM["husk"])
+				var a: Array = e.attack_anim if e.attack_anim.size() == 3 else ATTACK_ANIM.get(e.kind, ATTACK_ANIM["husk"])
 				var rest := float(a[2]) - float(a[1])
 				model.play(str(a[0]), 0.1, clampf(rest / maxf(e.recover, 0.1), 0.8, 2.4))
 		Enemy.State.MOVE:
