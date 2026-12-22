@@ -13,6 +13,8 @@ const FIGHTS := {
 	"elite": [["brute", ""]], "named": [["beast_alpha", "named"]], "named2": [["brute", "named"]],
 	"boss": [["gatekeeper", "boss"]], "act": [["lampkeeper", "boss"]]}
 const LIMIT := 400.0
+const ARENA_C := Vector2(6.0, 0.0)
+const ARENA_R := 13.0
 ## 권하는 빛 붓기 단계(시트 03 힘_점검 「무기 빛 단계(권함)」)와 기술 등급(시트 「기술 등급」 배 → 랭크).
 const LIT := [[1, 0], [5, 3], [10, 4], [15, 5], [30, 7], [40, 8], [50, 9], [60, 10], [80, 12], [90, 14], [100, 15]]
 const RANK := [[1, 1], [5, 2], [15, 3], [30, 4], [40, 5]]
@@ -181,6 +183,8 @@ func _fight(bal: Dictionary, input: Dictionary, lv: int, id: String, seed_value:
 		var hp0 := pl.hp + pl.ward
 		var was := pl.act
 		w.step(cmd)
+		if pl.pos.distance_to(ARENA_C) > ARENA_R:   # 보스 방 벽 — 뒤로 뛰는 기술만 쓰다 보스가 돌아가 버리는 일을 막음
+			pl.pos = ARENA_C + (pl.pos - ARENA_C).limit_length(ARENA_R)
 		if pl.act == Player.Act.SKILL:
 			skill_t += w.dt
 			if was != Player.Act.SKILL:
