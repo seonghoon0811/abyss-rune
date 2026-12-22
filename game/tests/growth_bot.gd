@@ -261,7 +261,11 @@ func _sum(runs: Array) -> Dictionary:
 	var hurt_m := 0.0
 	var lv2 := []
 	var lv5 := []
+	var lo := 0.0
+	var lost := 0.0
 	for r: Dictionary in runs:
+		lo += float(r["hp_low"])
+		lost += float(r["hp_lost_per_min"])
 		lv += float(r["level"])
 		xpm += float(r["xp_per_min"])
 		de += int(r["deaths"])
