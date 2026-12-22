@@ -1,0 +1,82 @@
+[
+ {
+  "no": 1,
+  "name": "Aoi",
+  "asset": "/MetaHumanCharacter/Optional/Presets/Aoi"
+ },
+ {
+  "no": 2,
+  "name": "Bo",
+  "asset": "/MetaHumanCharacter/Optional/Presets/Bo"
+ },
+ {
+  "no": 3,
+  "name": "Bruce",
+  "asset": "/MetaHumanCharacter/Optional/Presets/Bruce"
+ },
+ {
+  "no": 4,
+  "name": "Cameron",
+  "asset": "/MetaHumanCharacter/Optional/Presets/Cameron"
+ },
+ {
+  "no": 5,
+  "name": "Dominic",
+  "asset": "/MetaHumanCharacter/Optional/Presets/Dominic"
+ },
+ {
+  "no": 6,
+  "name": "Isaiah",
+  "asset": "/MetaHumanCharacter/Optional/Presets/Isaiah"
+ },
+ {
+  "no": 7,
+  "name": "Jorge",
+  "asset": "/MetaHumanCharacter/Optional/Presets/Jorge"
+ },
+ {
+  "no": 8,
+  "name": "Kelvin",
+  "asset": "/MetaHumanCharacter/Optional/Presets/Kelvin"
+ },
+ {
+  "no": 9,
+  "name": "Lorenzo",
+  "asset": "/MetaHumanCharacter/Optional/Presets/Lorenzo"
+ },
+ {
+  "no": 10,
+  "name": "Mateo",
+  "asset": "/MetaHumanCharacter/Optional/Presets/Mateo"
+ },
+ {
+  "no": 11,
+  "name": "Mikel",
+  "asset": "/MetaHumanCharacter/Optional/Presets/Mikel"
+ },
+ {
+  "no": 12,
+  "name": "Omari",
+  "asset": "/MetaHumanCharacter/Optional/Presets/Omari"
+ },
+ {
+  "no": 13,
+  "name": "Orlando",
+  "asset": "/MetaHumanCharacter/Optional/Presets/Orlando"
+ },
+ {
+  "no": 14,
+  "name": "Trey",
+  "asset": "/MetaHumanCharacter/Optional/Presets/Trey"
+ },
+ {
+  "no": 15,
+  "name": "Victor",
+  "asset": "/MetaHumanCharacter/Optional/Presets/Victor"
+ },
+ {
+  "no": 16,
+  "name": "Walter",
+  "asset": "/MetaHumanCharacter/Optional/Presets/Walter"
+ }
+]
