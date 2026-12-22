@@ -39,7 +39,7 @@ var runes: Array = []           ## 가진 그릇 룬 id("직업.자동키", 예:
 var vessel: Array = []          ## 그릇 칸(앞에서부터). 값 = 그릇 룬 id, "" = 빈 칸. 길이 = 지금 열린 칸 수
 var codex: Dictionary = {}      ## 룬 id → "known"(읽을 줄 앎) · "seen"(본 적만 있음 = 미확인)
 var shards := 0                 ## 빛 조각(쓰러진 몸의 룬이 흩어진 것 = 돈)
-var shop := {"gen": -1, "gear": [], "buyback": []}   ## 행상인 진열(g1.3.198): gen = 진열한 restocks, gear = 파는 장비, buyback = 판 것(최근 12)
+var shop := {"gen": -1, "gear": [], "buyback": [], "bought": {}}   ## 행상인 진열(g1.3.198): gen = 진열한 restocks, gear = 파는 장비, buyback = 판 것(최근 12)
 var restocks := 0   ## 야영지 들판으로 돌아온 횟수(진열이 바뀜)
 var stones := {}   ## 룬석 주머니(g1.3.197): "빛색:등급" → 개수
 var mats := {"cinder": 0, "dust": 0, "carve_shard": 0}   ## 손보기 재료(g1.3.195): 꺼지지 않는 불씨(빛 축)·룬 먼지·각인 파편(룬 축) — 빛 조각은 shards

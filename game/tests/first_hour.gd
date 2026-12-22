@@ -14,6 +14,7 @@ var _cmd := PlayerCmd.new()
 var _deaths := 0
 var _picked := 0
 var _events: Dictionary = {}
+var _t0 := 0.0   ## 다시 켜기 전까지 흐른 시간
 var _maps: Dictionary = {}
 var _done: Dictionary = {}
 
@@ -34,10 +35,10 @@ func _initialize() -> void:
 	var rng := Rng.new(_seed + 77)
 	var routes: Array = []   # 아직 안 가 본 출구부터
 	var phase := 0
-	while _w.time < _minutes * 60.0 and phase < 400:
+	while _t0 + _w.time < _minutes * 60.0 and phase < 400:
 		phase += 1
 		if OS.is_stdout_verbose() or phase % 5 == 1:
-			print("  … %.1f분 %s 레벨 %d 처치 %d (%d ms)" % [_w.time / 60.0, _w.map.id, _w.player.level, _w.kills, Time.get_ticks_msec()])
+			print("  … %.1f분 %s 레벨 %d 처치 %d (%d ms)" % [(_t0 + _w.time) / 60.0, _w.map.id, _w.player.level, _w.kills, Time.get_ticks_msec()])
 		_hunt(90.0)
 		_loot_and_wear()
 		if phase % 2 == 0:
@@ -48,7 +49,7 @@ func _initialize() -> void:
 			_reload()
 		if phase % 11 == 0:
 			_die()
-	print("== %s 씨앗 %d · %.0f분 · 레벨 %d · 처치 %d · 주운 것 %d · 쓰러짐 %d · 지도 %s" % [_cls, _seed, _w.time / 60.0, _w.player.level, _w.kills, _picked, _deaths, str(_maps)])
+	print("== %s 씨앗 %d · %.0f분 · 레벨 %d · 처치 %d · 주운 것 %d · 쓰러짐 %d · 지도 %s" % [_cls, _seed, (_t0 + _w.time) / 60.0, _w.player.level, _w.kills, _picked, _deaths, str(_maps)])
 	print("   한 일 ", _done)
 	for k: String in _bad:
 		print("✗ %s — %d번, 처음: %s" % [k, _bad[k][0], _bad[k][1]])
@@ -59,7 +60,7 @@ func _initialize() -> void:
 
 func _flag(kind: String, detail: String) -> void:
 	if not _bad.has(kind):
-		_bad[kind] = [0, "%.1f분 %s (%.1f,%.1f) %s" % [_w.time / 60.0, _w.map.id, _w.player.pos.x, _w.player.pos.y, detail]]
+		_bad[kind] = [0, "%.1f분 %s (%.1f,%.1f) %s" % [(_t0 + _w.time) / 60.0, _w.map.id, _w.player.pos.x, _w.player.pos.y, detail]]
 	_bad[kind][0] += 1
 
 
@@ -81,7 +82,7 @@ func _step() -> void:
 		_flag("숫자 깨짐(NaN)", str(pl.pos))
 	if _w.map.id == m0:
 		if not _w.nav.walkable(pl.pos) and _w.nav.walkable(p0):
-			_flag("주인공이 막힌 칸에 들어감", str(pl.pos))
+			_flag("주인공이 막힌 칸에 들어감", "%s → %s 동작 %s→%s 끌림·밀림 %s" % [p0, pl.pos, Player.Act.keys()[act0], Player.Act.keys()[pl.act], str(_w.events.list.map(func(x: Dictionary) -> String: return str(x["kind"]))) if "list" in _w.events else ""])
 		if p0.distance_to(pl.pos) > 3.0 and act0 != Player.Act.DOWN and pl.act != Player.Act.DOWN:
 			_flag("한 칸에 %dm 넘게 건너뜀" % 3, "%s → %s 동작 %s" % [p0, pl.pos, Player.Act.keys()[pl.act]])
 	if pl.level < lv0 or pl.growth.xp + pl.level * 1.0e6 < xp0:
@@ -343,7 +344,7 @@ func _reload() -> void:
 		_flag("다시 켜면 최대 생명이 달라짐", "%.0f → %.0f" % [_w.player.hp_max, w2.player.hp_max])
 	if not w2.nav.walkable(w2.player.pos):
 		_flag("다시 켠 자리가 막힌 칸", str(w2.player.pos))
-	w2.time = _w.time
+	_t0 += _w.time
 	w2.kills = _w.kills
 	_w.combat = null
 	_w.mods = null

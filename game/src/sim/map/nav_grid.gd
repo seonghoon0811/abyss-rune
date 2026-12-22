@@ -55,12 +55,14 @@ func build(m: MapDef, cell_size: float, clearance_m: float) -> void:
 
 # ------------------------------------------------------------------ 문(g1.3.178)
 
+var _dead_goal: Dictionary = {}   ## 못 가는 목표 묶음 → 갈 수 있는 가장 가까운 칸(문이 열리고 닫히면 비움)
 var _gates: Dictionary = {}   ## 문 id → 닫혀 있을 때 막은 칸 번호들(열면 그대로 되돌린다)
 
 
 ## 문을 닫거나 연다. 격자는 문이 모두 열린 모습으로 굽고(그래야 문 너머가 '갈 수 없는 섬'으로 지워지지 않는다),
 ## 닫힌 문은 그 네모를 몸 반지름만큼 넓힌 칸을 막는다. 길 찾기(astar)·시야(line_clear)가 같은 칸을 본다.
 func set_gate(id: String, shape: MapShape, closed: bool) -> void:
+	_dead_goal.clear()
 	if closed == _gates.has(id):
 		return
 	if not closed:
@@ -240,7 +242,24 @@ func find_path(a: Vector2, b: Vector2) -> PackedVector2Array:
 			return out
 		ca = cell_of(na)
 	var cb := cell_of(b)
+	if not walkable_cell(cb):
+		# 막힌 칸(물건 위·벽 속)이 목표면 가장 가까운 걷는 칸으로(g1.3.273): 그대로 두면 엔진이 갈 수 있는 온 땅을 다 뒤져
+		# 한 번에 30ms가 넘었고, 막힌 데 선 적을 누르면 매 칸 되풀이돼 화면이 초당 20장으로 떨어졌다.
+		var nb := nearest_walkable(b, 6.0)
+		if nb == Vector2.INF:
+			return out
+		cb = cell_of(nb)
+		if cb == ca:
+			return out
+	# 닫힌 문 너머처럼 지금은 못 가는 목표(1m 묶음)는 한 번만 끝까지 뒤지고, 그때 닿은 끝자리를 기억해 다음부터 그리로 간다
+	var key := Vector2i(cb.x >> 2, cb.y >> 2)
+	if _dead_goal.has(key):
+		cb = _dead_goal[key]
+		if cb == ca:
+			return out
 	var ids := astar.get_id_path(ca, cb, true)
+	if ids.size() > 0 and ids[ids.size() - 1] != cb:
+		_dead_goal[key] = ids[ids.size() - 1]
 	if ids.size() < 2:
 		return out
 	var pts := PackedVector2Array()
@@ -250,7 +269,7 @@ func find_path(a: Vector2, b: Vector2) -> PackedVector2Array:
 		if i == last or ids[i + 1] - ids[i] != ids[i] - ids[i - 1]:
 			pts.append(center_of(ids[i]))
 	var reached_goal := ids[ids.size() - 1] == cb
-	if reached_goal and walkable(b):
+	if reached_goal and walkable(b) and cell_of(b) == cb:
 		pts[pts.size() - 1] = b
 	return _pull(a, pts)
 
@@ -360,7 +379,9 @@ func _build_astar() -> void:
 	astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	astar.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
 	astar.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
-	astar.jumping_enabled = true
+	# 건너뛰기(점프) 끔(g1.3.273): 켜 두면 가끔 길 찾기가 끝나지 않아 게임이 통째로 멈췄다(첫 1시간 봇이 찾음, 엔진 안쪽 문제).
+	# 들판에서 재니 끈 쪽이 오히려 세 배 빠르다(길 찾기 한 번 평균 약 4.5ms → 1.3ms, 가장 느린 것 156 → 43ms).
+	astar.jumping_enabled = false
 	astar.update()
 	for y in h:
 		for x in w:

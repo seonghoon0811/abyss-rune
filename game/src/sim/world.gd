@@ -1081,7 +1081,9 @@ func load_state(d: Dictionary) -> void:
 	if mid != start or not data.balance["world"]["maps"].has(mid):
 		mid = start
 		at = Vector2.INF
+	var rs := player.growth.restocks
 	load_map(mid)   # 되찾은 거점·밝힌 등불을 알고 무리를 다시 놓는다
+	player.growth.restocks = rs   # 껐다 켜는 것만으로 행상인 물건이 바뀌지 않게(g1.3.273)
 	if at != Vector2.INF:
 		var best := map.spawn
 		for rp in return_points():
