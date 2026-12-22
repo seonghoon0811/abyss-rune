@@ -1329,7 +1329,8 @@ def under_01():
         # g1.3.163(성훈 님 12-21 「지하 안에서 던전 바로 옆에 또 다른 던전 입구」): 던전 문은 올라가는 길·다른 던전 문과 30m 넘게
         # 떨어진 그 구역 맨 끝에 — 광산 깊은 갱도는 야영지 남쪽 갱도 끝, 공방 고대 문은 석축 남동 벽(발굴 갱 비탈은 샘 → 석축 길목)
         dict(id='mine_deep', type='exit', to='dungeon_02', at=MINE_DEEP_EXIT, r=2.2, look='mine', back_at=MINE_DEEP_BACK, name='무너진 룬 광산 — 깊은 갱도'),
-        dict(id='vault_door', type='exit', to='dungeon_03', at=VAULT_DOOR_EXIT, r=2.0, look='vault', back_at=VAULT_DOOR_BACK, name='가라앉은 룬 공방 — 고대 문'),
+        dict(id='vault_door', type='exit', to='dungeon_03', at=VAULT_DOOR_EXIT, r=2.0, look='vault', back_at=VAULT_DOOR_BACK, name='가라앉은 룬 공방 — 고대 문',
+             need='q_m04b', say='문이 허가 번호를 묻고 열리지 않는다', hint='야영지 이야기를 이어 가면 해독가가 이 문을 조사하자고 한다'),
         dict(id='lamp_u5', type='lamp', at=[40.0, -24.0], r=2.8, name='광부 야영지'),
         dict(id='lamp_u6', type='lamp', at=[36.0, -75.0], r=2.8, name='고대 석축'),
         dict(id='ub1', type='reward', reward='elite_chest', at=[-62.0, -2.0], name='정예 무리 · 묻힌 지하실'),
