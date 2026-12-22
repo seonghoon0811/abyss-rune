@@ -187,6 +187,7 @@ var recast_t: Dictionary = {}       ## 칸 → 다시 쓰기 남은 시간(초).
 var _recast_cd: Dictionary = {}     ## 칸 → 다시 쓰기가 끝나면 걸 재사용 대기
 var _recast_base: Dictionary = {}   ## 칸 → 마지막 다시 쓰기 동안 바꿔 낀 정의의 원래 것
 var haste_k: float = 0.0            ## 바람길 위 빨라짐(돌개 a2, World가 칸마다 채움)
+const TRIG_EPS := 1e-6   ## 판정 시각 견줌 여유(g1.3.347 — 1/60초 눈금 오차로 0.25초 판정이 빠지던 것)
 var spin_end_done := false          ## 도는 기술 끝 내리찍기를 했나(회리 b2)
 var skill_fail: StringName = &""    ## 마지막으로 룬빛이 모자라 못 쓴 스킬
 var skill_fail_n: int = 0           ## 못 쓴 횟수(화면이 바뀐 것을 보고 칸을 번쩍 — 한 프레임에 칸이 여러 번 돌아도 안 놓침)
@@ -591,7 +592,7 @@ func _tick_attack(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 	else:
 		vel = Vector2.ZERO
 		cur_speed = 0.0
-	if act_t - dt < wu and act_t >= wu:
+	if act_t - dt < wu - TRIG_EPS and act_t >= wu - TRIG_EPS:   # 눈금 오차로 안 빠지게(판정 시각 아래 참고)
 		strike = combo_i
 	if act_t < act_end:
 		return
@@ -1036,7 +1037,9 @@ func _tick_skill(cmd: PlayerCmd, dt: float) -> void:
 			t = maxf(t, t_end - float(sp["at_end"]))
 		if t > t_end:   # 늘어나지 않은 동안은 나가지 않는 판정(맞힌 만큼만)
 			continue
-		if act_t - act_dt < t and act_t >= t:
+		# g1.3.347: 시각을 TRIG_EPS만큼 당겨 견줌 — 1/60초씩 더한 act_t는 0.25초(15칸)에서 한 칸은 0.2499…, 다음 칸에서 뺀 값은
+		# 0.2500…1이 되어 두 칸 다 안 맞았다(대검 칼바람 첫 검기가 한 번도 안 나감). 당긴 시각은 칸 값과 겹치지 않아 늘 한 칸에서만 맞음.
+		if act_t - act_dt < t - TRIG_EPS and act_t >= t - TRIG_EPS:
 			if skill_strike < 0:
 				skill_strike = i
 			else:

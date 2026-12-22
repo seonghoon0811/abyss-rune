@@ -348,3 +348,33 @@ func test_held_attack_never_cuts_a_skill_before_it_lands() -> void:
 		if e["kind"] == &"skill_strike" and e["key"] == &"skill_q":
 			seen += 1
 	check(seen == 2, "공격을 누른 채 쓴 서리 각인도 판정 둘이 나감(본 것 %d)" % seen)
+
+
+## g1.3.347: 1/60초씩 더한 동작 시간은 0.25초에서 눈금 오차로 두 칸 모두 판정을 건너뛰었다(대검 칼바람 첫 검기가 한 번도 안 나감).
+## 판정 시각마다 꼭 한 번 — 0.25초에 첫 검기, 모두 셋.
+func test_strike_at_quarter_second_fires_once() -> void:
+	var d := default_data()
+	d.class_id = "berserker"
+	var w := World.new(d, 1, "test_open")
+	w.auto_on = false
+	w.player.since_fight = 99.0
+	var g := w.player.growth
+	g.set_open_all(false)
+	g.level = 45
+	g.learned["kalbaram"] = 1
+	check(w.player.equip_skill(&"skill_w", "kalbaram"), "W에 칼바람")
+	w.player.rebuild_skills()
+	w.player.rune = w.player.rune_max
+	var ts: Array = (w.player.skills[&"skill_w"]["strikes"] as Array).map(func(x: Dictionary) -> float: return float(x["t"]))
+	check(ts.has(0.25), "첫 검기 0.25초")
+	var at: Array[float] = []
+	var c := _cmd(w.player.pos + Vector2(6, 0), &"skill_w")
+	for i in int(1.5 / w.dt):
+		w.step(c)
+		c.clear_presses()
+		for e in w.events.drain():
+			if e["kind"] == &"skill_strike":
+				at.append(w.player.act_t)
+	eq(at.size(), ts.size(), "판정 시각마다 한 번(%s)" % [at])
+	if at.size() > 0:
+		near(at[0], 0.25, w.dt + 0.001, "첫 검기가 0.25초에")
