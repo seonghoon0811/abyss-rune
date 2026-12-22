@@ -92,7 +92,7 @@ if __name__=='__main__':
     from multiprocessing import Pool
     jobs=[]; only=sys.argv[3].split(',') if len(sys.argv)>3 and sys.argv[3]!='all' else None; RTS=[float(x) for x in sys.argv[4].split(',')] if len(sys.argv)>4 else (0.4,0.5)
     for id,m in list(bo['moves'].items())+list(NM.items()):
-        if only and id not in only: continue
+        if only and id not in only or not m['strikes']: continue   # 때리지 않는 기술(울음 등)은 뺀다
         c=bo['named_cfg'] if name_cfg(id)=='named' else bo['boss_cfg']; ph=c['phase2_tempo'] if name_cfg(id)=='boss' else 1
         jobs.append((id,m,c,ph))
     def one(j):

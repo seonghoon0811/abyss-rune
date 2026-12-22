@@ -609,7 +609,14 @@ func _unstick(dist: float, dt: float, w: World) -> bool:
 
 ## 쫓기(g1.3.129): 근접 = 닿으면 공격 준비. 원거리 = 쏘는 거리 안이고 곧게 보이면 멈춰 겨눔, 너무 가까우면 뒤로 물러섬,
 ## 벽에 가려 안 보이면 보이는 곳까지 다가감.
+var _walled := false             ## 바로 곁인데 담이 가로막음
 func _chase(dist: float, to_pl: Vector2, dt: float, w: World) -> void:
+	if shot.is_empty() and dist < 6.0 and (w.tick + id) % LOOK_EVERY == 0:
+		_walled = not w.nav.line_clear(pos, w.player.pos)
+	if shot.is_empty() and _walled and dist < 6.0 and _notice_t <= 0.0:   # 담 너머로는 치지 않는다: 돌아서 간다(g1.3.240)
+		turn_want = false
+		_go_toward(w.player.pos, run_speed, dt, w.nav)
+		return
 	if not attacks.is_empty() and shot.is_empty():   # 공격 여러 가지를 고르는 몸(g1.3.184) — 떼는 때릴 차례를 받아야 고른다
 		turn_want = cd_t <= 0.0 and dist <= near_d
 		if turns and _wait_turn(dist, to_pl, near_d, true, dt, w):
