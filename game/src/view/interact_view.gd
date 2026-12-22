@@ -354,8 +354,10 @@ func tick(focus: Vector3, delta: float) -> void:
 		if _people.has(i) and not _person_shown(i):
 			_labels[i].visible = false
 			continue
-		_labels[i].visible = (i == _hover) or (near and _state[i] == 0)
-		_labels[i].modulate.a = 1.0 if i == _hover else 0.7
+		var show := 1.0 if i == _hover else (0.7 if near and _state[i] == 0 else 0.0)
+		var a := move_toward(_labels[i].modulate.a if _labels[i].visible else 0.0, show, delta * 6.0)   # 서서히 떠오르고 스러진다
+		_labels[i].visible = a > 0.01
+		_labels[i].modulate.a = a
 	for j in range(_fx.size() - 1, -1, -1):
 		var f: Dictionary = _fx[j]
 		f["t"] = float(f["t"]) + delta

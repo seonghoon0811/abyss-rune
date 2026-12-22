@@ -2964,7 +2964,7 @@ func _build_pools() -> void:
 ## 한 번짜리 동작(마시기 등)은 끝나면 바탕으로. 바꾸는 시각은 사람마다 달라 여럿이 한꺼번에 바뀌지 않는다.
 func tick_npcs(focus: Vector3) -> void:
 	var now := Time.get_ticks_msec() * 0.001
-	_say_clock += 1.0 / 60.0
+	_say_clock += clampf(get_process_delta_time(), 0.0, 0.1)
 	for i in npcs.size():
 		var cm := npcs[i]
 		var near := _npc_on[i] and cm.position.distance_squared_to(focus) < 36.0 * 36.0
@@ -3091,7 +3091,7 @@ func _start_say(i: int) -> void:
 func _tick_say() -> void:
 	if _say_who < 0:
 		return
-	_say_t -= 1.0 / 60.0
+	_say_t -= clampf(get_process_delta_time(), 0.0, 0.1)
 	var cm := npcs[_say_who]
 	var top := cm.position + Vector3(0, _npc_head[_say_who], 0)
 	var a := clampf(_say_t / 0.6, 0.0, 1.0) * minf(1.0, (SAY_SHOW - _say_t) / 0.25 + 0.15)

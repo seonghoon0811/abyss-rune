@@ -49,12 +49,12 @@
     "rune_start": 50
   },
   "camera": {
-    "_note": "고정 쿼터뷰. pitch = 내려다보는 각도, distance = 캐릭터에서 카메라까지 거리, fov = 세로 시야각. follow_rate 0이면 캐릭터에 완전히 고정. zoom_min~zoom_max = 마우스 휠 확대·축소 배율(거리에 곱함), zoom_step = 한 칸.",
+    "_note": "고정 쿼터뷰. pitch = 내려다보는 각도, distance = 캐릭터에서 카메라까지 거리, fov = 세로 시야각. follow_rate = 뒤따르는 빠르기(클수록 바짝, 0이면 완전히 고정). zoom_min~zoom_max = 마우스 휠 확대·축소 배율(거리에 곱함), zoom_step = 한 칸.",
     "pitch": 55,
     "yaw": 45,
     "distance": 18,
     "fov": 38,
-    "follow_rate": 0,
+    "follow_rate": 12,
     "zoom_min": 0.72,
     "zoom_max": 1.22,
     "zoom_step": 0.1

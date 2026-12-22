@@ -37,11 +37,23 @@ const SHOW_DIST := 42.0      ## 이보다 멀면 그리지도 동작을 돌리�
 
 static var world_time := 0.0   ## 세계 시각(WorldView가 매 프레임 넣음 — 띄우기 포물선)
 var enemy: Enemy
+var _placed := false
+var _follow := SpringFollow.new()   ## 화면에 그린 자리
+var _gait_v := 0.0            ## 고른 걸음 빠르기(걷기·뛰기·서기 고르기)
+var _gait := 0                ## 0 서기 · 1 걷기 · 2 뛰기 · -1 아직 안 고름
+var _gait_want := 0
+var _gait_t := 0.0            ## 고르려는 걸음이 그대로인 시간
+const GAIT_HOLD := 0.08       ## 이만큼 이어져야 걸음을 바꾼다
+var _bar_k := 1.0             ## 체력 막대가 보여 주는 값
+const SOFT_POS := 0.06
+const SOFT_YAW := 0.06
 var model: CharacterModel
 var scale_k := 1.0
 var hover := 0.0              ## 커서가 올라가 있음(0~1, 화면이 부드럽게)
 var hovered := false
 var _flash := 0.0
+var _hit_big := false         ## 방금 크게(치명타) 맞음
+var _hit_n := 0               ## 맞은 횟수(움찔 동작 번갈기)
 var _last_state := -1
 var _dead_t := -1.0
 var _petrified := false
@@ -173,19 +185,30 @@ func render(alpha: float, delta: float, dist: float, cam_basis: Basis) -> void:
 	visible = near and (e.state != Enemy.State.DEAD or _dead_t < PETRIFY_TIME + CRUMBLE_TIME + FREEZE_AT)
 	model.anim.active = visible
 	if not visible:
+		_placed = false
 		return
 	var p := e.interp_pos(alpha)
-	_air = lerpf(_air, e.air, 0.6) if e.air > 0.0 or _air > 0.01 else 0.0
-	position = Vector3(p.x, _launch_y(e) + _air + _fly_y(e), p.y)
+	_air = lerpf(_air, e.air, 1.0 - exp(-delta * 55.0)) if e.air > 0.0 or _air > 0.01 else 0.0
+	# 규칙의 몸은 한 칸 만에 제 속도로 걷고 서고 밀린다 → 그림은 몇 프레임에 걸쳐 따라붙는다(g1.3.194). 멀리 옮겨지면(점멸·되살아남) 바로.
+	if not _placed or Vector2(_follow.pos.x, _follow.pos.z).distance_squared_to(p) > 9.0:
+		_placed = true
+		_follow.snap(Vector3(p.x, 0.0, p.y))
+		rotation.y = -e.interp_facing(alpha)
+		model.inert.clear()
+	else:
+		var tau := 0.025 if e.state == Enemy.State.MOVE else SOFT_POS   # 보스 기술은 예고 장판과 자리가 맞아야 한다
+		_follow.step(Vector3(p.x, 0.0, p.y), tau, delta)
+		if e.state != Enemy.State.DEAD:
+			rotation.y = lerp_angle(rotation.y, -e.interp_facing(alpha), 1.0 - exp(-delta / SOFT_YAW))
+	position = _follow.pos + Vector3(0.0, _launch_y(e) + _air + _fly_y(e), 0.0)
 	if _shadow != null:
-		_shadow.global_position = Vector3(p.x, 0.04, p.y)
+		_shadow.global_position = Vector3(_follow.pos.x, 0.04, _follow.pos.z)
 		_shadow.visible = e.state != Enemy.State.DEAD
 	if _aura_ring != null:
-		_aura_ring.global_position = Vector3(p.x, 0.1, p.y)
+		_aura_ring.global_position = Vector3(_follow.pos.x, 0.1, _follow.pos.z)
 		# g1.3.200: 싸울 때만 — 쉬는 무리까지 푸른 고리를 둘러 방마다 푸른 원이 겹쳤다
 		_aura_ring.visible = not (e.state in [Enemy.State.DEAD, Enemy.State.IDLE, Enemy.State.RETURN])
-	if e.state != Enemy.State.DEAD:
-		rotation.y = -e.interp_facing(alpha)
+	_gait_v = lerpf(_gait_v, e.speed_now, 1.0 - exp(-delta / 0.08))
 	_drive_anim(delta)
 	if e.frozen_t > 0.0 and e.state != Enemy.State.DEAD:   # 얼음(룬 변화 서리, g1.3.202): 언 동안 몸이 그 자세로 굳음
 		model.hitstop(0.1)
@@ -214,7 +237,11 @@ func _launch_y(e: Enemy) -> float:
 	return e.launch_h * 4.0 * f * (1.0 - f)
 
 
-func on_hit(crit: bool, died: bool) -> void:
+## dir = 맞아 밀리는 쪽(세계 바닥). 막지 못한 몸은 맞은 쪽 반대로 꺾인다 — 연달아 맞거나 버티는(보스) 몸도 매번 반응(g1.3.195).
+func on_hit(crit: bool, died: bool, dir := Vector2.ZERO) -> void:
+	if dir != Vector2.ZERO and not died:
+		model.flinch(dir, (0.25 if enemy.rank == "boss" else 0.45) * (1.6 if crit else 1.0))
+		_hit_big = crit
 	_flash = 1.0 if not crit else 1.3
 	model.hitstop(0.09 if crit or died else 0.06)
 
@@ -228,12 +255,21 @@ func _drive_anim(delta: float) -> void:
 		Enemy.State.IDLE:
 			model.play(_loco[0], 0.3)
 		Enemy.State.CHASE, Enemy.State.RETURN:
-			var v := e.speed_now
+			var v := _gait_v
+			if entered:
+				_gait = -1
+			var want := _pick_gait(e.speed_now)
+			_gait_t = _gait_t + delta if want == _gait_want else 0.0
+			_gait_want = want
+			if _gait != want and _gait_t >= GAIT_HOLD:
+				_gait = want
+			if _gait < 0:
+				return   # 맞은 동작·공격 마무리가 이어지다 걸음으로(예전엔 한두 프레임 서기·걷기를 거쳐 갔다)
 			var sw: Array = _cfg.get("stride", STRIDE.get(e.kind, [HUMAN_WALK, HUMAN_RUN] if _human else [STRIDE_WALK, STRIDE_RUN]))
 			var k := scale_k if _beastly or _cfg.has("stride") else 1.0
-			if v > 2.4:
+			if _gait == 2:
 				model.play(_loco[2], 0.2, clampf(v / (float(sw[1]) * k), 0.7, 1.5))
-			elif v > 0.15:
+			elif _gait == 1:
 				model.play(_loco[1], 0.2, clampf(v / (float(sw[0]) * k), 0.6, 1.8))
 			else:
 				model.play(_loco[0], 0.25)
@@ -271,13 +307,26 @@ func _drive_anim(delta: float) -> void:
 				model.play("crouch", 0.25, 1.0)
 		Enemy.State.HURT:
 			if entered:
+				# 늘 같은 움찔이 되풀이되지 않게: 크게 맞으면 휘청, 아니면 가슴·머리를 번갈아, 빠르기도 조금씩 다르게
+				_hit_n += 1
+				var hs := 1.4 + 0.1 * float((enemy.id + _hit_n * 2) % 4)
 				if e.swarm and e.hits_taken == 0:
 					model.restart("z_spawn", 0.0, 1.6)   # 재 떼가 바닥에서 몸을 일으킴(g1.3.211)
+				elif _hit_big and not _beastly:
+					model.restart("knockback", 0.06, 1.5)
 				else:
-					model.restart("hit_chest", 0.05, 1.5)
+					model.restart("hit_head" if (enemy.id + _hit_n) % 2 == 0 and not _beastly else "hit_chest", 0.06, hs)
+				_hit_big = false
 				_fx.cancel_telegraph(e.id)
 		Enemy.State.DEAD:
 			_drive_death(entered, delta)
+
+
+## 지금 빠르기에 맞는 걸음(0 서기 · 1 걷기 · 2 뛰기). 들어가고 나오는 문턱을 다르게 해 문턱 근처에서 오가지 않게.
+func _pick_gait(v: float) -> int:
+	if v > (1.9 if _gait_want == 2 else 2.5):
+		return 2
+	return 1 if v > (0.12 if _gait_want == 1 else 0.35) else 0
 
 
 ## 보스·네임드 기술 동작(g1.3.110): balance boss.moves.<기술>.anim(사람 몸)·anim_claw(감염자 몸) = [[시작, 동작, 빠르기, 처음 자리]].
@@ -438,8 +487,9 @@ func _update_bar(cam_basis: Basis, delta: float) -> void:
 		return
 	_bar.global_basis = cam_basis
 	_bar.global_position = global_position + Vector3(0, e.height * scale_k + 0.35, 0)
-	_bar_fill.scale = Vector3(maxf(k, 0.001), 1, 1)
-	_bar_fill.position.x = -BAR_W * (1.0 - k) * 0.5
+	_bar_k = lerpf(_bar_k, k, 1.0 - exp(-delta / 0.05))   # 툭 줄지 않고 빠르게 미끄러진다
+	_bar_fill.scale = Vector3(maxf(_bar_k, 0.001), 1, 1)
+	_bar_fill.position.x = -BAR_W * (1.0 - _bar_k) * 0.5
 
 
 ## 발밑 오라(g1.3.25): 바닥에 붙은 판 하나(더하기 섞기, 그림자·깊이 쓰기 없음) — 불빛을 늘리지 않고 몸 둘레가 밝아 보이게.
