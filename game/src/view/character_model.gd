@@ -786,8 +786,9 @@ var _staff_grip: Node3D     ## 지팡이를 쥔 주먹 자리(뼈에 붙음)
 var _staff_foot := Vector3.ZERO   ## 이 몸 공간(앞 +X)의 짚는 자리
 
 
-func set_overlay(flash_amount: float, hover_amount: float) -> void:
-	var on := flash_amount > 0.001 or hover_amount > 0.001
+## rune = 켜진 룬이 차오른 높이 0~1(음수면 꺼짐), rune_power = 그 빛의 세기, body_h = 몸 높이(m).
+func set_overlay(flash_amount: float, hover_amount: float, rune := -1.0, rune_power := 1.0, body_h := 1.8) -> void:
+	var on := flash_amount > 0.001 or hover_amount > 0.001 or rune >= 0.0
 	if on and _overlay == null:
 		_overlay = ShaderMaterial.new()
 		_overlay.shader = OVERLAY_SHADER
@@ -798,6 +799,11 @@ func set_overlay(flash_amount: float, hover_amount: float) -> void:
 	if on:
 		_overlay.set_shader_parameter(&"flash", flash_amount)
 		_overlay.set_shader_parameter(&"hover", hover_amount)
+		_overlay.set_shader_parameter(&"rune", rune)
+		if rune >= 0.0:
+			_overlay.set_shader_parameter(&"rune_power", rune_power)
+			_overlay.set_shader_parameter(&"base_y", global_position.y)
+			_overlay.set_shader_parameter(&"body_h", body_h)
 
 
 ## 잿빛 돌로 굳힘(죽음): 몸 전체에 재 셰이더를 씌운다. crumble 0→1로 위에서부터 부서진다.

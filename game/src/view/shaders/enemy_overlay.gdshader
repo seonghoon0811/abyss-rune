@@ -5,12 +5,33 @@ render_mode blend_add, unshaded, cull_back, depth_draw_never, shadows_disabled, 
 
 uniform float flash = 0.0;
 uniform float hover = 0.0;
+// 켜진 룬(g1.3.217, 기획서 17): 칠 차례가 온 적은 발에서 머리로 빛이 차오른다. rune = 차오른 높이 0~1(다 차면 친다), 음수면 꺼짐.
+// 붉은색은 공격이 닿는 자리에만 쓰므로 여기는 등불의 흰 금빛.
+uniform float rune = -1.0;
+uniform float rune_power = 1.0;
+uniform float base_y = 0.0;
+uniform float body_h = 1.8;
+varying float wy;
 
 #include "res://src/view/shaders/add_space.gdshaderinc"
 uniform vec4 flash_color : source_color = vec4(1.0, 0.86, 0.68, 1.0);
+uniform vec4 rune_color : source_color = vec4(1.0, 0.8, 0.46, 1.0);
 uniform vec4 hover_color : source_color = vec4(0.85, 0.82, 0.78, 1.0);
+
+void vertex() {
+	wy = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y;
+}
 
 void fragment() {
 	float f = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 2.2);
-	ALBEDO = add_space(flash_color.rgb * flash * (0.35 + 0.65 * f) + hover_color.rgb * hover * f * 0.9);
+	vec3 c = flash_color.rgb * flash * (0.35 + 0.65 * f) + hover_color.rgb * hover * f * 0.9;
+	if (rune >= 0.0) {
+		float h = (wy - base_y) / body_h;
+		float below = 1.0 - smoothstep(rune - 0.04, rune + 0.04, h);
+		float d = (h - rune) * 9.0;
+		float edge = exp(-d * d);
+		float full = smoothstep(0.75, 1.0, rune);
+		c += rune_color.rgb * rune_power * (edge * 0.8 + below * (0.1 + (0.55 + 0.5 * full) * f));
+	}
+	ALBEDO = add_space(c);
 }

@@ -246,6 +246,19 @@ func find_path(a: Vector2, b: Vector2) -> PackedVector2Array:
 	return _pull(a, pts)
 
 
+## a에서 b까지 실제로 걷는 길이(m). 닿는 길이 없으면 -1.
+func path_length(a: Vector2, b: Vector2) -> float:
+	var pts := find_path(a, b)
+	if pts.is_empty() or pts[pts.size() - 1].distance_to(b) > 1.0:
+		return -1.0
+	var sum := 0.0
+	var at := a
+	for p in pts:
+		sum += at.distance_to(p)
+		at = p
+	return sum
+
+
 ## 당겨 펴기: 앞에서부터 보이는 가장 먼 점으로 건너뛴다.
 func _pull(start: Vector2, pts: PackedVector2Array) -> PackedVector2Array:
 	var out := PackedVector2Array()

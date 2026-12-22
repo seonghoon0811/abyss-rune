@@ -203,3 +203,48 @@ func test_whole_field_follows_turns() -> void:
 		else:
 			check(e.rank == "named" or e.rank == "boss", "나머지는 모두 순번을 따른다(%s)" % e.kind)
 	check(inside > 100, "들판 전체가 순번을 따른다(%d)" % inside)
+
+
+## 돌담 너머 가까운 적도 발소리로 알아채고 돌아서 온다(g1.3.217, 성훈 님 12-22 15:58).
+func test_hears_through_wall_and_walks_around() -> void:
+	var w := World.new(default_data(), 11, "field_01")
+	w.spawn_enabled = false
+	w._spawn_enemies()
+	var home := Vector2(215, -96)
+	var at := w.nav.nearest_walkable(Vector2(219, -92), 1.0)
+	check(not w.nav.line_clear(home, at), "사이에 담이 있다")
+	check(w.nav.path_length(home, at) > 0.0, "돌아갈 길은 있다")
+	var e := _foe(w, "slaver", home)
+	w.player.place(at)
+	w.player.hp_max = 1.0e6
+	w.player.hp = 1.0e6
+	var cmd := _idle(w)
+	var saw := -1.0
+	var moved := -1.0
+	for i in int(15.0 / w.dt):
+		w.step(cmd)
+		w.player.pos = at
+		if saw < 0.0 and e.state != Enemy.State.IDLE:
+			saw = w.time
+		if moved < 0.0 and e.pos.distance_to(home) > 0.5:
+			moved = w.time
+		if e.pos.distance_to(at) < 3.0:
+			break
+	check(saw >= 0.0 and saw < 1.5, "알아챈다(%.1f초)" % saw)
+	check(moved - saw >= 0.45, "먼저 돌아보고 나서 움직인다(%.2f초)" % (moved - saw))
+	check(e.pos.distance_to(at) < 3.0, "담을 돌아 곁까지 온다(%.1fm)" % e.pos.distance_to(at))
+
+
+func test_stuck_enemy_gives_up_and_goes_home() -> void:
+	var w := _world()
+	var e := _foe(w, "husk", w.player.pos + Vector2(-8, -8))
+	e.wake()
+	e._notice_t = 0.0
+	var back := false
+	for i in int(30.0 / w.dt):
+		e.speed_now = 0.0
+		if e.state == Enemy.State.RETURN:
+			back = true
+			break
+		e._unstick(8.0, w.dt, w)
+	check(back, "길이 없으면 자리를 옮겨 보다 물러난다")
