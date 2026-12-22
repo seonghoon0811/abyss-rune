@@ -9,6 +9,7 @@ extends TestCase
 
 const OPEN_RADIUS_MAX := 20.0
 const POI_GAP_MAX := 16.0
+const RETURN_WALK_WIDE := 125.0   ## 12-22 여덟 배 넓힌 들판(한 장 845×420m): 걸어서 20초 안
 const RETURN_WALK_MAX := 82.0   ## 어디서 죽어도 가장 가까운 귀환 지점(시작점·등불)에서 걸어서 약 12초 안(6.4m/s) · g1.3.100 걷기 격자 0.5→0.25m로 좁은 틈이 열려 재는 값이 0.7m 늘어 80 → 82
 
 
@@ -215,4 +216,5 @@ func test_return_point_spacing() -> void:
 	print("  귀환 지점 %d곳 · 가장 먼 걷는 곳 %.1fm (%.0f, %.0f) · 계산 %d ms" % [src.size(), worst, at.x, at.y,
 		Time.get_ticks_msec() - t0])
 	eq(unreached, 0, "모든 걷는 곳이 귀환 지점과 이어짐")
-	check(worst <= RETURN_WALK_MAX, "귀환 간격: 가장 먼 곳 %.1fm ≤ %.0fm (%.0f, %.0f)" % [worst, RETURN_WALK_MAX, at.x, at.y])
+	var lim := RETURN_WALK_MAX if w.map.bounds.size.x < 400.0 else RETURN_WALK_WIDE
+	check(worst <= lim, "귀환 간격: 가장 먼 곳 %.1fm ≤ %.0fm (%.0f, %.0f)" % [worst, lim, at.x, at.y])

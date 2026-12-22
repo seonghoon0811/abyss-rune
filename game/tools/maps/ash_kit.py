@@ -54,6 +54,8 @@ def lines(g):
 
 def no_holes(p):
     """구멍 있는 다각형을 구멍을 지나는 세로줄로 갈라 구멍 없는 조각들로."""
+    # 겹침(LAP)보다 좁은 구멍은 갈라도 양쪽에 그대로 남아 끝없이 갈라진다 → 메운다(발에 걸리는 부스러기이기도 하다)
+    p = Polygon(p.exterior, [h for h in p.interiors if h.bounds[2] - h.bounds[0] > LAP * 1.5 and Polygon(h).area > 1.5])
     if not p.interiors:
         return [p]
     x = p.interiors[0].centroid.x
@@ -96,6 +98,7 @@ class Sheet:
         self.crops = []            # 곡식밭(화면이 이랑을 따라 곡식을 세운다)
         self.plots = []            # 밭 배미 [(다각형, 바닥, 덮개)]
         self.taken = []            # 이미 놓인 자리(shapely)
+        self.cuts = []             # 밭둑을 튼 자리(걷는 곳)
         self.nogo = []             # 물건을 두지 않을 곳(길 가운데)
 
     # ------------------------------------------------------------ 땅
@@ -211,6 +214,11 @@ class Sheet:
             if kind not in ('grass', 'copse', 'yard'):
                 self.plots.append((p.buffer(-.6), 'char' if kind == 'burn' else 'farm', ''))
         self.taken_plots = out
+        for i, j, m, kind, p in out:              # 길에 붙은 배미는 길 쪽으로도 트여 있다(수레가 드나들던 목). 돌아 들어가는 막힌 배미가 없게
+            q, d = min(((LineString(r_[0]), LineString(r_[0]).distance(p)) for r_ in self.roads.values()), key=lambda t: t[1])
+            if .1 < d < 16:
+                a = q.interpolate(q.project(Point(m)))
+                self.cuts.append(LineString([(a.x, a.y), m]).buffer(2.8))
         for i, j, m, kind, p in out:
             self.plot(kind, m, deg, w, h, p)
         return out
@@ -381,7 +389,7 @@ class Sheet:
         road_all = unary_union([LineString(p).buffer(w / 2) for p, w, _, _ in self.roads.values()])
         river = unary_union([LineString(r['pts']).buffer(r['w'] / 2) for r in self.rivers])
         cross = unary_union([LineString(p).buffer(w / 2) for k, (p, w, _, _) in self.roads.items() if k.startswith('x_')])
-        solid = unary_union([river] + self.solid)
+        solid = unary_union([river, unary_union(self.solid).difference(unary_union(self.cuts))])
         areas, zones, used = [], [], Polygon()
         if extra_zone:
             zones.append(extra_zone)

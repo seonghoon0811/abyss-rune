@@ -63,6 +63,7 @@ def camp_land(s):
 
 
 def fields(s):
+    s.mound((166, -101), 6.5), s.mound((183, -112), 4.5), s.mound((692, -117), 5.0), s.mound((727, -86), 5.5)      # 갈림길 둘레 넓은 빈터를 가르는 둔덕
     pick = lambda *k: (lambda i, j, r: r.choice(k))
     # 지키는 밭: 등불이 닿는 데만 일군다
     s.fields((74, -47), 3, 2, 1, 38, 25, lambda i, j, r: ('grain', 'pasture')[i])
@@ -211,15 +212,15 @@ def hunters(s):
     s.puts([('st_house_stub', 0, -5, 0, 2.8, 2.4), ('hide_rack', 6, -3, 200, .8, 1.8), ('hide_rack', -6.4, -2, 160, .8, 1.8), ('fire_pit', 1.5, 3, 0, .8, .5, dict(w=1.4)),
             ('log_bench', -.8, 5, 20, None, 0), ('st_stakes', 9, 3, 100, .5, 1.0), ('firewood', -4.4, 1.5, 70, .8, .8)], c)
     s.taken.append(Point(c).buffer(9))
-    for _ in range(330):
+    for _ in range(760):
         p = (r.uniform(302, 422), r.uniform(-218, -82))
         d = min(LineString(s.roads[k][0]).distance(Point(p)) for k in ('hamlet',))
-        if d > 5 and s.free(p, 1.9):
+        if d > 4.4 and s.free(p, 1.7):
             k = r.random()
             m = r.choice(['dead_pine_a', 'dead_pine_b', 'dead_pine_c', 'dead_tree_a'])
             if k < .8:
                 s.put(m, p, r.uniform(0, 360), .45, 7.0)
-                s.taken[-1] = Point(p).buffer(1.9)
+                s.taken[-1] = Point(p).buffer(1.7)
             else:
                 s.put(r.choice(['stump', 'fallen_log', 'boulder_big']), p, r.uniform(0, 360), .8, .9)
     s.markers.append(dict(id='w_named_hunt', type='reward', reward='named', at=[376.0, -186.0], name='네임드'))
@@ -390,11 +391,18 @@ def lamps(s):
                     ('w_lamp_fields', (646, 52), '불탄 밭'), ('w_lamp_gate', (700, -88), '초소 너머'), ('w_lamp_nfar', (122, -108), '북쪽 갈림길'), ('w_lamp_sfar', (150, 112), '남쪽 갈림길'),
                     ('w_lamp_top', (226, -150), '묵은 밭 끝'), ('w_lamp_nroad', (27, -198), '북쪽 길 끝'), ('w_lamp_pine', (398, -192), '강가 솔숲'), ('w_lamp_wbank', (417, 60), '과수원 강둑'),
                     ('w_lamp_mill_s', (232, 176), '물 끊긴 밭'), ('w_lamp_ebank', (474, 160), '강 건너 나루터'), ('w_lamp_se', (722, 158), '불탄 밭 끝'), ('w_lamp_nboth', (650, -206), '초소 뒷길'),
-                    ('w_lamp_sfields', (134, 184), '두 밭 사이'), ('w_lamp_ne', (738, -200), '성읍 쪽 밭'), ('w_lamp_efield', (742, 22), '돌 갈던 밭')):
+                    ('w_lamp_sfields', (134, 184), '두 밭 사이'), ('w_lamp_ne', (738, -200), '성읍 쪽 밭'), ('w_lamp_efield', (742, 22), '돌 갈던 밭'), ('w_lamp_west', (-60, 30), '담 서쪽 밭'), ('w_lamp_burn', (578, 2), '불 놓은 밭')):
         s.lamp(i, c, n)
 
 
 def roadside(s):
+    s.row('rubble_a', s.roads['x_aqueduct'][0], 12, 1.7, 0, start=8), s.row('conduit_frag', s.roads['x_aqueduct'][0], 24, -1.9, 90, start=14)      # 수로 위 길: 떨어져 나간 물길 조각
+    # 이웃 땅으로 이어지는 길 끝: 옛 왕의 이정돌 한 쌍과 부러진 기둥(어디로 가는 길인지 멀리서 보인다)
+    for x, y, a in ((36, -219, 0), (38, 187, 0), (642, -219, 0), (756, -117, 90)):
+        for i in (-1, 1):
+            c = (x + i * 5.4 * math.cos(math.radians(a)), y + i * 5.4 * math.sin(math.radians(a)))
+            s.put('rune_stone', c, 45 + a, .5, 2.1, force=True)
+            s.put('broken_column' if i > 0 else 'cairn', (c[0] + i * 1.6 * math.cos(math.radians(a)), c[1] + i * 1.6 * math.sin(math.radians(a)) + 1), 0, .7, 1.8, force=True)
     e, w = s.roads['king_e'][0], s.roads['king_w'][0]
     s.row('town_lamp', w, 27, 5.6, 0, .35, 3.4, start=126, miss=.2, face=True)
     s.row('town_lamp', e, 27, 5.6, 0, .35, 3.4, start=14, miss=.45, face=True)
@@ -487,7 +495,8 @@ def signs(s, clip):
         if z == 'w_mill':                         # 물을 끌던 도관 토막이 줄지어 눕고 곁에 맷돌
             for i in (-1, 0, 1):
                 ok |= bool(s.put('conduit_frag', T(i * 3.6, r.uniform(-.4, .4)), -d + 90 + r.uniform(-8, 8), 1.2, .8))
-            ok |= bool(r.random() < .45 and s.put('ab_mill', T(2, 3.4), r.uniform(0, 360), 1.2, 1.2))
+            ok |= bool(r.random() < .25 and s.put('ab_mill', T(2, 3.4), r.uniform(0, 360), 1.2, 1.2))
+            return LineString([T(-5, 0), T(5, 0)]) if ok else None
         elif z == 'w_hunt':
             for i in range(5):
                 q = T(r.uniform(-5, 5), r.uniform(-4, 4))
@@ -569,6 +578,14 @@ def fill(s, clip):
             used.append((c, (kind, i)))
             cell.setdefault(k, []).append(c)
             n += 1
+    # 묶음이 못 들어간 좁은 가장자리: 12m 안에 아무것도 없으면 하나만
+    spots = [p['at'] for p in s.props]
+    for y in range(Y0 + 5, Y1 - 3, 5):
+        for x in range(X0 + 5, X1 - 3, 5):
+            if clip.contains(Point(x, y)) and not solid.contains(Point(x, y)) and min((math.dist(q, (x, y)) for q in spots), default=99) > 11.0:
+                if s.put(r.choice(['boulder_big', 'stump', 'dead_tree_b', 'cairn']), (x, y), r.uniform(0, 360), .6, 1.2):
+                    spots.append((x, y))
+                    n += 1
     return n
 
 
