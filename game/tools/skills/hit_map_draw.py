@@ -95,7 +95,7 @@ def _draw_panel(dr, d, top, fs):
     if abs(d["end"][0]) + abs(d["end"][1]) > 0.5:
         dr.ellipse([ex - 5, ey - 5, ex + 5, ey + 5], outline=(255, 255, 255), width=2)
         dr.line([px, py, ex, ey], fill=(200, 200, 200), width=1)
-    cx, cy = _px(8, 0, ox, oy)
+    cx, cy = _px(float(d.get("aim", 8.0)), 0, ox, oy)
     dr.line([cx - 6, cy - 6, cx + 6, cy + 6], fill=(120, 230, 140), width=2)
     dr.line([cx - 6, cy + 6, cx + 6, cy - 6], fill=(120, 230, 140), width=2)
     hit = sum(1 for v in d["dmg"] if v > 0)
@@ -156,7 +156,7 @@ def main():
         top = max([max(d["dmg"]) for d in rows if d] + [1])
         for c, d in enumerate(rows):
             _panel(img, d, LEFT + c * (PW + 10), oy, top, fs)
-    dr.text((12, H - 30), "점 = 2m 간격 허수아비 142(움직이지 않음) · 밝고 클수록 많이 맞음(한 줄 안에서 같은 잣대) · 흰 세모 = 쓴 자리(오른쪽 봄) · 초록 × = 커서 8m · 하늘색 테 = 장판 · 흰 원 = 기술 뒤 선 자리 · 이 기술 하나만 씀(다른 기술로 새긴 문자 없음)",
+    dr.text((12, H - 30), "점 = 2m 간격 허수아비 142(움직이지 않음) · 밝고 클수록 많이 맞음(한 줄 안에서 같은 잣대) · 흰 세모 = 쓴 자리(오른쪽 봄) · 초록 × = 커서(따로 말 없으면 8m) · 하늘색 테 = 장판 · 흰 원 = 기술 뒤 선 자리 · 이 기술 하나만 씀(다른 기술로 새긴 문자 없음)",
             font=fs, fill=(170, 170, 170))
     img.save(out, quality=88)
     print(out, img.size)
@@ -191,7 +191,7 @@ def _grid(out, rows, only, title, ncol):
         dr.text((ox + 2, oy + 28), "Lv%s · %s · 대기 %s초" % (a.get("lv", ""), tag, a.get("cd", "")), font=fs, fill=(190, 190, 190))
         d = rows[sid]
         _panel(img, d, ox, oy + TOP, max(max(d["dmg"]), 1), fs)
-    dr.text((12, H - 30), "점 = 2m 간격 허수아비(움직이지 않음) · 밝고 클수록 많이 맞음(칸마다 제 잣대) · 흰 세모 = 쓴 자리(오른쪽 봄) · 초록 × = 커서 8m · 하늘색 테 = 장판 · 흰 원 = 기술 뒤 선 자리 · 이 기술 하나만 씀",
+    dr.text((12, H - 30), "점 = 2m 간격 허수아비(움직이지 않음) · 밝고 클수록 많이 맞음(칸마다 제 잣대) · 흰 세모 = 쓴 자리(오른쪽 봄) · 초록 × = 커서(따로 말 없으면 8m) · 하늘색 테 = 장판 · 흰 원 = 기술 뒤 선 자리 · 이 기술 하나만 씀",
             font=fs, fill=(170, 170, 170))
     img.save(out, quality=88)
     print(out, img.size)

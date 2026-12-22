@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.343",
+  "version": "g1.3.345",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -25525,9 +25525,9 @@
               "mech": "repeat",
               "anim": "same",
               "fx": "은빛 실타래처럼 엉킨 칼금",
-              "hit_k": 0.767,
+              "hit_k": 0.843,
               "sum0": 3.74,
-              "sum1": 4.879,
+              "sum1": 4.434,
               "def": {
                 "strikes": [
                   {
@@ -25927,9 +25927,9 @@
               "mech": "burst",
               "anim": "new:anim_da_mulre_b2",
               "fx": "한꺼번에 벌어지는 칼금",
-              "hit_k": 0.701,
+              "hit_k": 0.772,
               "sum0": 3.74,
-              "sum1": 7.574,
+              "sum1": 6.882,
               "def": {
                 "time": 1.75,
                 "cancel": 1.6,
@@ -27466,9 +27466,9 @@
               "mech": "burst",
               "anim": "same",
               "fx": "안에서 터지는 세모",
-              "hit_k": 0.84,
+              "hit_k": 0.63,
               "sum0": 0.86,
-              "sum1": 1.454,
+              "sum1": 1.939,
               "def": {
                 "recast": {
                   "n": 4,
@@ -27592,6 +27592,11 @@
           "cd": 6.0,
           "time": 0.82,
           "cancel": 0.7,
+          "meet": {
+            "ref": 6.0,
+            "min": 3.0,
+            "max": 6.0
+          },
           "strikes": [
             {
               "t": 0.3,
@@ -27606,7 +27611,8 @@
               ],
               "width": 2.0,
               "mul": 0.35,
-              "look": "wing"
+              "look": "wing",
+              "meet": true
             },
             {
               "t": 0.3,
@@ -27621,7 +27627,8 @@
               ],
               "width": 2.0,
               "mul": 0.35,
-              "look": "wing"
+              "look": "wing",
+              "meet": true
             },
             {
               "t": 0.45,
@@ -27631,6 +27638,7 @@
                 6.0,
                 0.0
               ],
+              "meet": true,
               "r": 2.0,
               "time": 1.5,
               "tick": 0.25,
@@ -27677,7 +27685,8 @@
                   ],
                   "width": 2.0,
                   "mul": 0.35,
-                  "look": "wing_ghost"
+                  "look": "wing_ghost",
+                  "meet": true
                 },
                 {
                   "t": 0.32,
@@ -27692,7 +27701,8 @@
                   ],
                   "width": 2.0,
                   "mul": 0.35,
-                  "look": "wing_ghost"
+                  "look": "wing_ghost",
+                  "meet": true
                 }
               ],
               "note": "잔상 날개 둘이 더 크게 휘어 남"
@@ -27752,7 +27762,8 @@
                   ],
                   "width": 2.0,
                   "mul": 0.35,
-                  "look": "wing_ghost"
+                  "look": "wing_ghost",
+                  "meet": true
                 },
                 {
                   "t": 0.32,
@@ -27767,7 +27778,8 @@
                   ],
                   "width": 2.0,
                   "mul": 0.35,
-                  "look": "wing_ghost"
+                  "look": "wing_ghost",
+                  "meet": true
                 },
                 {
                   "t": 0.5,
@@ -27783,7 +27795,8 @@
                   "width": 2.0,
                   "mul": 0.3,
                   "knock": 0.4,
-                  "look": "wing_burst"
+                  "look": "wing_burst",
+                  "meet": true
                 },
                 {
                   "t": 0.5,
@@ -27799,7 +27812,8 @@
                   "width": 2.0,
                   "mul": 0.3,
                   "knock": 0.4,
-                  "look": "wing_burst"
+                  "look": "wing_burst",
+                  "meet": true
                 },
                 {
                   "t": 0.5,
@@ -27815,7 +27829,8 @@
                   "width": 2.0,
                   "mul": 0.3,
                   "knock": 0.4,
-                  "look": "wing_burst"
+                  "look": "wing_burst",
+                  "meet": true
                 },
                 {
                   "t": 0.5,
@@ -27831,7 +27846,8 @@
                   "width": 2.0,
                   "mul": 0.3,
                   "knock": 0.4,
-                  "look": "wing_burst"
+                  "look": "wing_burst",
+                  "meet": true
                 },
                 {
                   "t": 0.5,
@@ -27847,7 +27863,8 @@
                   "width": 2.0,
                   "mul": 0.3,
                   "knock": 0.4,
-                  "look": "wing_burst"
+                  "look": "wing_burst",
+                  "meet": true
                 },
                 {
                   "t": 0.5,
@@ -27863,7 +27880,8 @@
                   "width": 2.0,
                   "mul": 0.3,
                   "knock": 0.4,
-                  "look": "wing_burst"
+                  "look": "wing_burst",
+                  "meet": true
                 },
                 {
                   "t": 0.5,
@@ -27879,7 +27897,8 @@
                   "width": 2.0,
                   "mul": 0.3,
                   "knock": 0.4,
-                  "look": "wing_burst"
+                  "look": "wing_burst",
+                  "meet": true
                 },
                 {
                   "t": 0.5,
@@ -27895,10 +27914,11 @@
                   "width": 2.0,
                   "mul": 0.3,
                   "knock": 0.4,
-                  "look": "wing_burst"
+                  "look": "wing_burst",
+                  "meet": true
                 }
               ],
-              "note": "a + 만난 자리(앞 6m)에서 빛이 여덟 쪽으로 7m"
+              "note": "a + 만난 자리(커서 3~6m)에서 빛이 여덟 쪽으로 7m"
             },
             "b2": {
               "branch": "b",
@@ -27935,7 +27955,7 @@
                 "time": 1.1,
                 "cancel": 1.0,
                 "leap": 6.0,
-                "leap_min": 6.0,
+                "leap_min": 3.0,
                 "leap_from": 0.5,
                 "leap_to": 0.85
               },
@@ -29419,10 +29439,10 @@
                 },
                 "strikes.0.crack.shatter": {
                   "r": 2.5,
-                  "mul": 0.5
+                  "mul": 0.25
                 }
               },
-              "note": "a + 터진 금이 2.5m 안 금 간 적까지 0.5"
+              "note": "a + 터진 금이 2.5m 안 금 간 적까지 0.25(밸런스 12-23: 0.5면 무리 2.57)"
             },
             "b2": {
               "branch": "b",
@@ -29546,9 +29566,9 @@
               "mech": "linger",
               "anim": "same",
               "fx": "천천히 저무는 하늘",
-              "hit_k": 0.586,
+              "hit_k": 0.656,
               "sum0": 6.12,
-              "sum1": 9.92,
+              "sum1": 8.859,
               "add": [
                 {
                   "t": 1.0,

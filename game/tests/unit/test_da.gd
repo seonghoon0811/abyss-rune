@@ -342,6 +342,27 @@ func test_jebi_wings_meet_and_return() -> void:
 	check(_hits_on(evs, way) >= 1, "돌아오는 길(3m)의 적도 벰")
 
 
+## 쌍익 투척: 도끼가 만나는 자리는 커서 거리(가장 가까워도 3m, 멀어도 6m) — 커서를 3m에 두면 소용돌이도 3m에.
+func test_jebi_meets_at_cursor() -> void:
+	var w := _world()
+	_form(w, "jebi")
+	var p0 := w.player.pos
+	var near := _dummy(w, p0 + Vector2(3.0, 0))
+	var far := _dummy(w, p0 + Vector2(6.5, 0))
+	var evs := _run(w, _cmd(p0 + Vector2(3, 0), &"skill_w"), 2.5)
+	near(w.player.meet_k, 0.5, 0.01, "커서 3m → 앞 칸 절반")
+	check(_hits_on(evs, near) >= 2 + 6, "3m 적이 날개 둘·소용돌이를 다 맞음")
+	eq(_hits_on(evs, far), 0, "6.5m 적은 안 닿음")
+	var w2 := _world()
+	_form(w2, "jebi")
+	_run(w2, _cmd(w2.player.pos + Vector2(1.0, 0), &"skill_w"), 0.2)
+	near(w2.player.meet_k, 0.5, 0.01, "커서가 1m여도 가장 가까운 자리는 3m")
+	var w3 := _world()
+	_form(w3, "jebi")
+	_run(w3, _cmd(w3.player.pos + Vector2(10.0, 0), &"skill_w"), 0.2)
+	near(w3.player.meet_k, 1.0, 0.01, "커서가 10m여도 6m")
+
+
 ## 상흔 개화: 상처 난 적만 — 상처 여섯이면 1.21 + 0.56×6, 상처를 다 씀. 상처 없는 적은 이 판정을 안 맞고 꽃잎에 새 상처 하나.
 func test_bongsunga_blooms_wounds() -> void:
 	var w := _world()

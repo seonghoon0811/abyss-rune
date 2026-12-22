@@ -2382,7 +2382,8 @@ func _resolve_skill_strike() -> void:
 		var tdir := player.skill_dir.rotated(deg_to_rad(float(p.get("turn", 0.0))))   # 틀어 까는 장판(엇날 a2 찢긴 하늘: 갈라진 X의 길)
 		if p.has("off"):   # [앞(m), 오른쪽(m)] — 고유 「짝 잃은 등지기」 등 두 개
 			var off: Array = p["off"]
-			at += tdir * float(off[0]) + Vector2(-tdir.y, tdir.x) * float(off[1])
+			var omk := player.meet_k if bool(p.get("meet", false)) else 1.0
+			at += tdir * float(off[0]) * omk + Vector2(-tdir.y, tdir.x) * float(off[1])
 		if (p.has("side") or p.has("off")) and nav != null and not nav.walkable(at):
 			var na := nav.nearest_walkable(at, 3.0)
 			at = na if na != Vector2.INF else origin
@@ -2756,8 +2757,9 @@ func strike_area(p: Dictionary, origin: Vector2, dir: Vector2, src: String, key:
 			var side := Vector2(-dir.y, dir.x)
 			var pa: Array = p.get("a", [1.0, 0.0])
 			var pb: Array = p.get("b", [4.0, 0.0])
-			a = origin + dir * float(pa[0]) + side * float(pa[1])
-			b = origin + dir * float(pb[0]) + side * float(pb[1])
+			var mk := player.meet_k if bool(p.get("meet", false)) else 1.0   # 쌍익 투척: 만나는 자리까지 앞 칸을 줄임
+			a = origin + dir * float(pa[0]) * mk + side * float(pa[1])
+			b = origin + dir * float(pb[0]) * mk + side * float(pb[1])
 			reach = float(p.get("width", 1.4)) * 0.5
 			center = (a + b) * 0.5
 		"line":

@@ -172,6 +172,7 @@ var skill_dir := Vector2.RIGHT
 var skill_from := Vector2.ZERO      ## 쓰기 시작한 자리(돌진의 지나온 길·도약 출발점)
 var skill_to := Vector2.ZERO        ## 도약 내려찍기의 내릴 자리
 var skill_cursor := Vector2.ZERO   ## 쓴 순간의 커서 자리(사거리로 안 자름) — 머무는 탄이 멈출 곳
+var meet_k := 1.0                  ## 쌍익 투척: 도끼가 만나는 자리 = 커서 거리(def.meet {ref, min, max}) ÷ ref — 판정의 meet 칸이 앞 칸을 곱함
 var skill_tick_n: int = 0           ## 도는 기술(회오리)의 지난 판정 수
 var skill_strike: int = -1          ## 이번 칸이 판정 순간이면 판정 번호(World가 판정 후 -1로)
 var skill_strike_more: Array[int] = []   ## 같은 칸에 겹친 판정(같은 t의 판정이 둘 이상 — 예전엔 마지막 것만 나갔다, 대일몰 본 폭발이 빠짐)
@@ -883,6 +884,10 @@ func _try_skill(cmd: PlayerCmd) -> bool:
 	skill_from = pos
 	skill_to = pos
 	skill_cursor = cmd.cursor
+	meet_k = 1.0
+	if def.get("meet") is Dictionary:
+		var mt: Dictionary = def["meet"]
+		meet_k = clampf(d.length(), float(mt.get("min", 3.0)), float(mt.get("max", 6.0))) / maxf(float(mt.get("ref", 6.0)), 0.1)
 	if def.has("aim"):
 		# 커서 자리(최대 aim m) — 신호 화살·문자·대일몰처럼 그 자리에 떨어뜨리는 기술. 막힌 곳이면 가장 가까운 걸을 수 있는 곳
 		var to_aim := pos + skill_dir * minf(d.length(), float(def["aim"]))

@@ -906,7 +906,8 @@ func _schedule_after(a: Dictionary) -> void:
 	var side := Vector2(-dir.y, dir.x)
 	var base: Vector2 = pl.skill_to if str(a.get("at", "aim")) == "aim" else pl.pos
 	var off: Array = a.get("off", [0.0, 0.0])
-	var at := base + dir * float(off[0]) + side * float(off[1])
+	var amk := pl.meet_k if bool(a.get("meet", false)) else 1.0   # 쌍익 투척: 만나는 자리
+	var at := base + dir * float(off[0]) * amk + side * float(off[1])
 	var p: Dictionary = a["p"]
 	var sdir := side if bool(p.get("side_dir", false)) else dir
 	var n := int(a.get("n", 1))

@@ -13,6 +13,7 @@ var _evo := ""
 var _glyphs := false
 var _weapon := ""
 var _wounds := 0
+var _aim := 8.0   ## --aim=m: 커서를 앞 m에(기본 8 — 쌍익 투척처럼 커서 거리를 따르는 기술을 가까이서 볼 때)
 const SECS := {"boreumdal": 13.4, "deungdae": 8.8, "ieumjul": 6.0, "byeorak": 3.0, "haetgwi": 2.8, "geuneul": 2.6,
 	"bitjang": 5.4, "bitgil": 4.8, "dolpalmae": 3.6, "doldam": 4.5, "barammaki": 4.6, "moli": 4.0, "milmul": 3.4,
 	"maetdol": 4.8, "goljjagi": 8.0, "baramgaebi": 4.4, "byeorang": 3.4, "supgil": 2.8, "ure": 4.6, "gorang": 4.9,   # 양손도끼 진화(328): 남는 장판·늦은 판정까지
@@ -32,6 +33,7 @@ func _initialize() -> void:
 			"glyphs": _glyphs = true
 			"weapon": _weapon = v
 			"wounds": _wounds = int(v)
+			"aim": _aim = float(v)
 	World.spawn_default = false
 	var d0 := GameData.load_default()
 	d0.class_id = _cls
@@ -85,7 +87,7 @@ func _map(id: String, nm: String) -> Dictionary:
 		g2.evo[id] = _evo.substr(0, 1)
 	pl.rebuild_skills()
 	var c := PlayerCmd.new()
-	c.cursor = o + Vector2(8, 0)
+	c.cursor = o + Vector2(_aim, 0)
 	c.presses[&"skill_w"] = true
 	var zones: Array = []
 	var lines: Array = []
@@ -118,4 +120,4 @@ func _map(id: String, nm: String) -> Dictionary:
 	for e in foes:
 		dmg.append(roundi(1e6 - e.hp))
 	var end: Vector2 = pl.pos - o
-	return {"id": id, "name": nm, "evo": _evo, "at": at, "dmg": dmg, "zones": zones, "end": [end.x, end.y], "glyphs": _glyphs}
+	return {"id": id, "name": nm, "evo": _evo, "at": at, "dmg": dmg, "zones": zones, "end": [end.x, end.y], "glyphs": _glyphs, "aim": _aim}
