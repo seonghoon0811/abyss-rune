@@ -543,3 +543,20 @@ def _rune_cut(rng, i):
     g = dsp.trim(lamp_glass(rng, 8), -40)[: sec(0.14)]
     g = dsp.fade(g, 0.001, 0.08)
     return mix((hp(g, 2000) * 0.6, 0, 1.0), (hp(noise(0.03, rng), 3000) * env_exp(0.03, 0.006), 0, 0.8))
+
+
+# 사슬 감독 브렌(g1.3.288)
+@nm("bren_whistle", "브렌 휘파람: 손가락 휘파람 둘(짧게 · 길게 올렸다 꺾음)")
+def _bren_whistle(rng, i):
+    def one(d: float, f0: float, f1: float, f2: float) -> np.ndarray:
+        n = sec(d)
+        u = np.arange(n) / n
+        f = np.where(u < 0.35, f0 + (f1 - f0) * (u / 0.35) ** 0.6, f1 + (f2 - f1) * ((u - 0.35) / 0.65) ** 2.2)
+        f = f * (1 + 0.006 * np.sin(2 * np.pi * rng.uniform(17, 23) * u * d) + 0.004 * dsp.lfo_noise(d, 40, rng)[:n])
+        ph = 2 * np.pi * np.cumsum(f) / dsp.SR
+        air = dsp.sweep_bp_fast(noise(d, rng)[:n], f.astype(np.float32), 9.0)
+        x = 0.75 * np.sin(ph) + 0.10 * np.sin(2 * ph) + 0.5 * air
+        return (x * env_points(d, [(0, 0), (0.025, 1), (d * 0.8, 0.85), (d, 0)])[:n]).astype(np.float32)
+    k = rng.uniform(0.95, 1.05)
+    dry = mix((one(0.16, 1650 * k, 2350 * k, 2250 * k), 0, 0.9), (one(0.62, 1500 * k, 2700 * k, 1750 * k), 0.24, 1.0))
+    return dsp.reverb(dry, "field", 0.18)

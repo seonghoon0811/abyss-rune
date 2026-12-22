@@ -1147,6 +1147,10 @@ func _on_enemy_died(e: Dictionary) -> void:
 	var en := _enemy(int(e["id"]))
 	var kind := en.kind if en != null else "husk"   # 소식의 "kind"는 소식 이름(enemy_died)
 	var at := _wpos(e["pos"], 1.0)
+	if en != null and en.loose:   # 죽은 것이 아니라 사슬이 끊겼다
+		if _ok("loose", 0.12):
+			play("interact/cage_break", at)
+		return
 	var mat: String = MATERIAL.get(kind, "flesh")
 	if kind != "dummy" and _ok("edie", 0.08):
 		play("enemy/%s/vo_death" % voice_kind(kind), _wpos(e["pos"], 1.4))

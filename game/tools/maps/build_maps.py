@@ -286,6 +286,21 @@ def story_npcs():
         out.append(walker('stranded' if i == 0 else 'stranded%d' % i, body, 'idle', start, lamp, lines=says[i], tint=tint, phase=0.7 * i, after='q_m01.1',
                           walks=[dict(on='q_m01.1', path=[[32.4, -2.9 + 0.3 * i], wait], face=200, anim='tired' if i == 0 else 'idle'),
                                  dict(on='m01_go', path=[[21.0 + i, -8.8 - 0.4 * i]] + home[1:] + [end], face=-60, anim=['tired', 'idle', 'look_around'][i])]))
+    # q_m03(g1.3.288): 목책 우리에 갇힌 셋 → 문이 열리면 마을 쪽으로 · 문지기 앞에 선 풀려난 둘 → 불가에 앉는다
+    for i, (body, at, tint) in enumerate([('npc_f', FIELD_CAGES[0], [0.5, 0.46, 0.42]), ('npc_m4', (25.0, 33.0), [0.46, 0.44, 0.4]),
+                                          ('npc_m2', (34.0, 33.0), [0.5, 0.48, 0.45])]):
+        out.append(walker('prisoner' if i == 0 else 'prisoner%d' % i, body, 'sit_ground', (at[0], at[1] + 0.1), (29.5, 40.0), tint=tint, phase=0.4 + 0.9 * i,
+                          name='갇힌 사람', lines=['누구세요? 약탈단 아니에요?', '물 있어요? 조금만요.'] if i == 0 else ['쉿. 감독 들어요.'],
+                          walks=[dict(on='m03_free', path=[[at[0], at[1] + 2.4], [21.0 + i, 38.0], [13.0, 33.0], [5.0, 28.0]], gone=True)]))
+    out.append(walker('freed_one', 'npc_f', 'tired', (-0.4, -14.5), (-1.4, -16.6), after='z8', phase=0.9, tint=[0.55, 0.5, 0.46],
+                      look=[0.9, 0.84, 0.8, 0.4, 0.36, 0.34], size=0.94, name='풀려난 사람', talk='freed_one',
+                      lines=['손목이 아직 무거워요. 사슬은 없는데.', '저는 아무 데나 있어도 돼요.'],
+                      walks=[dict(on='m03_in', path=[[-6.0, -12.6], [-9.2, -9.4]], face=200, anim='idle'),
+                             dict(on='m03_sat', path=[[-13.0, -6.4], [-17.75, -3.4]], face=-168, anim='sit_ground')]))
+    out[-1].update(talk_at=[-17.75, -3.4], talk_on='m03_sat', low=True)
+    out.append(walker('freed_two', 'npc_m4', 'look_around', (0.9, -15.6), (-1.4, -16.6), after='z8', phase=1.3, tint=[0.5, 0.48, 0.45],
+                      look=[0.84, 0.76, 0.7, 0.3, 0.28, 0.27], size=0.97, lines=['여기 문은 밤에도 지키네요. 안에서요.'],
+                      walks=[dict(on='m03_in', path=[[-6.0, -13.4], [-12.6, -7.0], [-18.4, -1.9]], face=-136, anim='sit_ground')]))
     return out
 
 
@@ -350,13 +365,7 @@ def camp_npcs():
             look=[0.96, 0.9, 0.85, 0.6, 0.44, 0.34], size=0.96,
             lines=['어디서 왔어? …아니, 말 안 해도 돼.', '균열 아래까지 내려갔다 온 사람은 말수가 줄어.']),
         # g1.3.70 거점 해방(디아블로4 거점 → 우리 '잿불 야영지 재정착'): 되찾은 곳에서 풀려난 사람이 야영지로 와 자리를 잡는다.
-        # 목책 = 룬 사슬에 묶였던 둘(빈 통나무 의자 · 불가 땅바닥), 광산 = 대장간 곁 광부, 발굴지 = 기록관과 이야기하는 발굴꾼.
-        npc('npc_f', 'idle', (-17.75, -3.4), (fx, fy), phase=0.9, routine=['tired', 'look_around'], tint=[0.55, 0.5, 0.46],
-            look=[0.9, 0.84, 0.8, 0.4, 0.36, 0.34], size=0.94, after='z8', name='풀려난 사람', talk='freed_one',
-            lines=['사슬이 풀렸는데도 손목이 아직 무거워.', '고마워. 낙인은 남아도 불은 따뜻하네.']),
-        npc('npc_m4', 'sit_ground', (-18.4, -1.9), (fx, fy), phase=1.3, tint=[0.5, 0.48, 0.45],
-            look=[0.84, 0.76, 0.7, 0.3, 0.28, 0.27], size=0.97, after='z8',
-            lines=['불이 따뜻하다는 걸 잊고 있었어.']),
+        # 목책 = 룬 사슬에 묶였던 둘(story_npcs), 광산 = 대장간 곁 광부, 발굴지 = 기록관과 이야기하는 발굴꾼.
         npc('npc_m2', 'fold_arms', (-19.3, -24.6), (-20.3, -25.9), phase=0.5, routine=['look_around', 'tired'], tint=[0.48, 0.46, 0.44],
             look=[0.8, 0.72, 0.66, 0.35, 0.33, 0.32], size=1.04, after='z9', name='풀려난 광부', talk='freed_miner',
             lines=['모르크가 할당량을 두 배로 올렸지. 그 밑이 열렸어.', '광산 밑 균열에선 결정이 자라는 소리가 나.']),
@@ -675,7 +684,11 @@ def world_regions():
           dict(id='lamp_village', type='lamp', at=[-3.0, 14.5], r=2.8, name='가라앉은 마을'),
           dict(id='lamp_mine', type='lamp', at=[55.0, 47.5], r=2.8, name='광산 길', hold='z9'),
           dict(id='lamp_stockade', type='lamp', at=[30.5, 36.2], r=2.8, name='약탈단 목책', hold='z8'),
-          dict(id='b7', type='reward', reward='named', at=[30.5, 43.0], name='빚 받는 네드', mobs=[['xbow', 'named', 'xbow_ned'], ['raider', ''], ['raider', '']]),
+          # g1.3.288 목책 안뜰 = 사슬 감독 브렌(대본 q_m03). 네드는 광산으로 가는 길목에서 통행값을 받는다(둘이 한꺼번에 덤비지 않게)
+          dict(id='b8', type='reward', reward='named', at=[29.0, 41.0], name='사슬 감독 브렌', flag='bren_down',
+               mobs=[['slaver', 'named', 'bren'], ['thrall', ''], ['thrall', ''], ['thrall', '']]),
+          dict(id='m03_look', type='spot', at=[5.4, 28.2], name='목책이 보이는 길'),
+          dict(id='b7', type='reward', reward='named', at=[49.5, 39.0], name='빚 받는 네드', faction='raiders', mobs=[['xbow', 'named', 'xbow_ned'], ['raider', ''], ['raider', '']]),
           dict(id='b8', type='reward', reward='elite_chest', at=[vx - 6.0, vy + 3.0], name='정예 무리', look='cellar', cache_name='무너진 창고 더미')]
     # 광맥 절벽(g1.3.97, 시안 a08 · cliff_kit.make_ore_cliff): 두 광산 길(서 s_path3 · 북 s_path4) 사이 솟은 땅에 선 세로 결 바위 기둥
     # 무더기(높이 15~30m), 동·남 면 틈에 주황 광맥 — 길을 걸으면 화면 위·왼쪽으로 벽이 솟는다. 걷는 곳 밖이라 막힘 없음.
@@ -687,7 +700,8 @@ def world_regions():
     # g1.3.69: 구역마다 무리 밀도(gap 무리 사이 m · packs 무리 수) — 새 지역이 좁아 기본(20m · 5)으로는 0~1무리뿐이었다
     Z += [dict(id='z7', name='가라앉은 마을', faction='beasts', gap=11, packs=5, safe=7, areas=['s_path', 's_village']),
           dict(id='z8', name='사슬 약탈단 목책', faction='raiders', gap=9, packs=6, areas=['s_path2', 's_stockade'],
-               hold=dict(lamp='lamp_stockade', text='룬 사슬에서 풀린 사람들이 잿불 야영지로 떠났다')),
+               # lure = 야영지 담 위에서 눈을 끌어 주면 빠져나가는 무리(g1.3.288, 대본 q_m03 「목책 밖」)
+               hold=dict(lamp='lamp_stockade', text='룬 사슬에서 풀린 사람들이 잿불 야영지로 떠났다', lure=dict(flag='m03_lure', n=2))),
           dict(id='z9', name='무너진 룬 광산', faction='raiders', gap=11, packs=6, safe=7, areas=['s_path3', 's_minehead', 's_path4'],
                hold=dict(lamp='lamp_mine', text='약탈단에 끌려와 광맥을 파던 광부가 풀려나 야영지 대장간으로 갔다'))]
     # ------------------------------------------------ 동쪽 끝 → 고대 유적 발굴지(z10)
@@ -781,19 +795,21 @@ def field_finds():
         find('f_hid2', 'remains', (-16.8, 33.0), '지붕에 깔린 사람', '지붕에 깔린 사람',
              '지붕이 내려앉을 때 누군가를 밖으로 밀어낸 모양이다. 문턱 너머 작은 발자국이 굳어 있다 — 살아서 나갔기를.', hidden_by='f_rub2', yaw=300),
         # 사슬 우리(부수면 갇힌 사람이 풀려 잿불 야영지로 — 야영지에 나타남)
-        find('cage_stockade', 'cage', FIELD_CAGES[0], '사슬 우리', text='풀려난 사람이 잿불 야영지 쪽으로 비틀비틀 달려갔다', yaw=170),
+        find('cage_stockade', 'cage', FIELD_CAGES[0], '사슬 우리', text='자물쇠가 부서지고 우리 문이 열렸다', yaw=170),
+        # q_m03(g1.3.288): 첫 글자 「살별」이 새겨진 조각(전엔 성벽 수호 비석이 주던 것) · 감독의 장부
+        find('stele_stockade', 'stele', (38.8, 41.4), '쌓인 비석 조각', '쌓인 비석 조각 탁본',
+             '약탈단이 들판의 비석을 깨서 여기 쌓아 두었다. 룬이 남은 조각만 골라 가르드에게 보낸다. 맨 위 조각에 꼬리를 끌며 떨어지는 별이 새겨져 있다.', yaw=20, flag='rub_stockade'),
+        find('f_bren_ledger', 'remains', (33.6, 44.8), '브렌의 천막 앞 궤짝', '브렌의 장부 조각',
+             '「이번 달 룬 마흔두 개. 여덟 개 모자람. 가르드 님께는 다음 달에 꼭 채우겠다고 할 것. 지난달에도 봐주셨으니 이번엔 정말 위험하다.」', yaw=300),
         find('cage_dig', 'cage', FIELD_CAGES[1], '발굴꾼의 우리', text='풀려난 발굴꾼이 잿불 야영지로 떠났다', yaw=230),
     ]
     P = [
         # 우리 안 갇힌 사람(부수면 사라짐) · 풀려나 야영지 화톳불 곁에 선 사람(부순 뒤에만)
-        npc('npc_f', 'sit_idle', (FIELD_CAGES[0][0], FIELD_CAGES[0][1] + 0.1), (29.5, 40.0), phase=0.4, routine=['sit_nod'],
-            tint=[0.5, 0.46, 0.42], until='cage_stockade', name='갇힌 사람',
-            lines=['…누구요. 약탈단이 아니면, 이 우리 좀….']),
         npc('npc_hood', 'sit_idle', (FIELD_CAGES[1][0], FIELD_CAGES[1][1] + 0.1), (212.0, -93.0), phase=1.2, routine=['sit_nod'],
             until='cage_dig', name='갇힌 발굴꾼', lines=['고대 문을 열 줄 안다 했더니 가뒀소.', '꺼내 주시오.']),
         npc('npc_f', 'tired', (-14.0, -17.0), CAMP_TORCH, phase=2.1, routine=['idle', 'look_around'], tint=[0.5, 0.46, 0.42],
-            after='cage_stockade', name='목책에서 풀려난 사람',
-            lines=['사슬을 부숴 준 사람이로군. 고맙소.', '목책엔 아직 갇힌 이가 많소.', '사슬 감독 브렌을 조심하시오.']),
+            after='m03_free', name='목책에서 풀려난 사람',
+            lines=['밤에 사슬 소리가 안 나니까 자꾸 깨요.', '여기선 물을 아무 때나 마셔도 된대요.']),
         npc('npc_hood', 'idle', (-19.0, -11.7), CAMP_TORCH, phase=0.6, routine=['look_around'], after='cage_dig', name='풀려난 발굴꾼',
             lines=['발굴지 고리 문 밑에 계단이 있었소.', '공방 사람들은 그걸 「도관」이라 불렀지.']),
     ]
