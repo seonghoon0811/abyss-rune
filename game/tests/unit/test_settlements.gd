@@ -85,6 +85,8 @@ func test_light_grows_and_keeps_out() -> void:
 
 func test_vigil_done_and_failed() -> void:
 	var w := _world("field_01", true)
+	w.player.growth.level = 14   # 이 구역에 맞는 레벨(g1.3.240 문턱)
+	w.player.hp_max = 5000.0     # 레벨만 올려 생명은 1레벨 그대로 — 여기서는 불 지키기 규칙만 본다
 	var it := _item(w, "f_brazier")
 	var at: Vector2 = it["pos"]
 	w.enemies.clear()

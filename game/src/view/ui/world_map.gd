@@ -119,8 +119,8 @@ func _open(m: Mode) -> void:
 
 
 func _apply_style(full: bool) -> void:
-	_mat.set_shader_parameter(&"line_w", 1.9 if full else 1.7)
-	_mat.set_shader_parameter(&"line_a", 0.95 if full else 0.88)
+	_mat.set_shader_parameter(&"line_w", 1.2 if full else 1.1)
+	_mat.set_shader_parameter(&"line_a", 0.85 if full else 0.8)
 	_mat.set_shader_parameter(&"fill_a", 0.42 if full else 0.11)
 	_mat.set_shader_parameter(&"road_a", 0.5 if full else 0.4)
 	_mat.set_shader_parameter(&"glow_a", 0.34 if full else 0.26)
@@ -363,6 +363,11 @@ func _draw_area() -> void:
 		# g1.3.169(성훈 님 지적 16번): 이름은 그 장소 자리에 고정 — 예전엔 내 화살표 40px 안이면 위로 비켜서
 		# 걸을 때마다 이름이 위아래로 옮겨 다녔다. 화살표가 글자 위에 그려지므로 가려지지 않는다.
 		_label(sp, name, 22 if camp else 18, GOLD if camp else Color(0.86, 0.78, 0.62), placed, true)
+		var zl: Vector2i = GameData.zone_levels().get(m.id, {}).get(str(z.get("id", "")), Vector2i.ZERO)
+		if zl.y > 1:   # 그 구역 적 레벨(g1.3.240) — 색 = 나와의 차이
+			var zst := world.thr.state_of(zl.x)
+			_label(sp + Vector2(0, 20), "Lv %d~%d%s" % [zl.x, zl.y, ["", " · 위험", " · 닫힘"][zst]], 14,
+				TargetFrame.gap_color(zl.x - world.player.level), placed, true)
 	# 표식
 	for mk in m.markers:
 		var at := MapDef.marker_pos(mk)
@@ -378,7 +383,7 @@ func _draw_area() -> void:
 					draw_circle(sp2, 5.0, GOLD)
 				else:
 					draw_arc(sp2, 6.0, 0.0, TAU, 18, Color(0.55, 0.53, 0.5), 2.0)
-				if full and mk.has("name"):
+				if full and mk.has("name") and str(mk["name"]) != str(m.zone_at(at).get("name", "")):   # 구역 이름과 같으면 한 번만
 					_label(sp2 + Vector2(0, 24), str(mk["name"]), 13, GOLD if lit else DIM, placed, false)
 			"exit":
 				_diamond(sp2, 8.0, Color(0.8, 0.85, 0.95))
@@ -386,7 +391,14 @@ func _draw_area() -> void:
 				var nm := str(mk.get("name", ""))
 				var down := to != "" and _depth_rank(world.data.map(to)) > _depth_rank(m)
 				var txt := (nm + " 입구") if down and not nm.ends_with("틈") else nm
-				_label(sp2 + Vector2(0, -16), ("▼ " if down else "▲ ") + txt, 15, Color(0.82, 0.88, 1.0), placed, false)
+				var xr := world.thr.exit_lv(mk)
+				var xc := Color(0.82, 0.88, 1.0)
+				if xr.x > 0:
+					var xs := world.thr.state_of(xr.x)
+					txt += "  Lv %d~%d%s" % [xr.x, xr.y, ["", " · 위험", " · 닫힘"][xs]]
+					if xs != Threshold.PASS:
+						xc = TargetFrame.gap_color(xr.x - world.player.level)
+				_label(sp2 + Vector2(0, -16), ("▼ " if down else "▲ ") + txt, 15, xc, placed, false)
 			"rest":
 				draw_circle(sp2, 5.0, Color(0.5, 1.0, 0.6))
 			"settle":   # 거점(g1.3.201): 작은 지도의 야영지 표시와 같은 불꽃 세모
@@ -402,15 +414,8 @@ func _draw_area() -> void:
 		draw_arc(pp, 9.0, 0.0, TAU, 24, Color(1.0, 0.8, 0.45), 2.5)
 		draw_circle(pp, 4.0, Color(1.0, 0.92, 0.7))
 		_label(pp + Vector2(0, 26), "돌아가는 문 · %s" % str(world.portal["name"]), 14, GOLD, placed, false)
-	# 나(바라보는 쪽 화살표)
-	var f := world.player.facing + minimap.rot
-	var fd := Vector2(cos(f), sin(f))
-	var base_pt := center + fd * (16.0 if mode == Mode.OVERLAY and pan == Vector2.ZERO else 2.0)
-	var tip := base_pt + fd * 11.0
-	var l := base_pt + Vector2(cos(f + 2.4), sin(f + 2.4)) * 7.0
-	var r := base_pt + Vector2(cos(f - 2.4), sin(f - 2.4)) * 7.0
-	draw_colored_polygon(PackedVector2Array([tip + fd, l + (l - base_pt).normalized(), r + (r - base_pt).normalized()]), Color(0, 0, 0, 0.6))
-	draw_colored_polygon(PackedVector2Array([tip, l, r]), Color(1, 0.96, 0.88, 0.95))
+	# 나(g1.3.241): 청록 화살촉. 지도를 펴면 내 자리에서 빛이 한 번 퍼진다
+	Minimap.draw_me(self, center, world.player.facing + minimap.rot, 1.25, _t)
 
 
 ## 위 제목·탭·범례·아래 조작 안내.
@@ -434,8 +439,8 @@ func _draw_frame() -> void:
 	if _area_view():
 		var y := 100.0
 		var x2 := vs.x * 0.5 - 300.0
-		draw_colored_polygon(PackedVector2Array([Vector2(x2 + 10, y - 12), Vector2(x2 + 4, y + 2), Vector2(x2 + 16, y + 2)]), Color.WHITE)
-		x2 = _legend(x2 + 24, y, "나")
+		draw_colored_polygon(PackedVector2Array([Vector2(x2 + 10, y - 12), Vector2(x2 + 4, y + 2), Vector2(x2 + 16, y + 2)]), Minimap.ME)
+		x2 = _legend(x2 + 24, y, "나", Minimap.ME)
 		draw_circle(Vector2(x2 + 8, y - 5), 5.0, GOLD)
 		x2 = _legend(x2 + 20, y, "귀환 등불")
 		draw_arc(Vector2(x2 + 8, y - 5), 6.0, 0.0, TAU, 16, Color(0.55, 0.53, 0.5), 2.0)
@@ -802,10 +807,13 @@ func _region_label(n: Dictionary, sc: float) -> void:
 	_center_text(top + Vector2(0, px * 0.05), name, px, col)
 	var sub := ("Lv " + str(n["lv"])) if n.has("lv") else ""
 	if not ready:
-		sub += ("  ·  " if sub != "" else "") + "아직 길이 없음"
+		sub += ("  ·  " if sub != "" else "") + ("이야기 뒤의 땅" if _band(n) == "deep" else "아직 길이 없음")
 	elif not seen:
 		sub += ("  ·  " if sub != "" else "") + "가 보지 않은 곳"
-	_center_text(top + Vector2(0, px * 0.05 + 20), sub, 14, Color(0.78, 0.72, 0.62, 0.9 if ready else 0.6))
+	# 이름 띠 밑에 제 바탕을 깔아 지역 경계선이 글자를 가로지르지 않게
+	var sw := FONT_R.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+	draw_rect(Rect2(top.x - sw * 0.5 - 8, band.end.y + 2, sw + 16, 20), Color(0.03, 0.025, 0.02, 0.78))
+	_center_text(Vector2(top.x, band.end.y + 17), sub, 14, Color(_lv_col(n), 0.95 if ready else 0.8))
 
 
 ## 길 하나. 지역 문(gate)은 두 지역 경계 사이 가운데에 문 아이콘 + 이름. 숨은 굴은 양쪽을 다 가 본 뒤에만.
@@ -928,7 +936,8 @@ func _draw_node(n: Dictionary, p: Vector2, by_id: Dictionary) -> void:
 			draw_arc(p, r + 1.0, 0.0, TAU, 24, Color(col, a * 0.8), 1.3)
 			_center_text(p + Vector2(0, 32), str(n["name"]), 15, Color(0.9, 0.9, 0.95, a))
 			if n.has("lv"):
-				_center_text(p + Vector2(0, 49), "Lv " + str(n["lv"]), 12, Color(0.7, 0.7, 0.75, a))
+				_center_text(p + Vector2(0, 49), "Lv " + str(n["lv"]), 12, Color(_lv_col(n), maxf(a, 0.6)))
+			_node_lock(n, p)
 		"rift":
 			var pts := PackedVector2Array()
 			for i in 10:
@@ -938,11 +947,40 @@ func _draw_node(n: Dictionary, p: Vector2, by_id: Dictionary) -> void:
 			draw_circle(p, 5.0, Color(0.08, 0.04, 0.07, 1.0))
 			_center_text(p + Vector2(0, 40), str(n["name"]), 17, Color(0.92, 0.8, 0.92, a))
 			if n.has("lv"):
-				_center_text(p + Vector2(0, 58), "Lv " + str(n["lv"]), 12, Color(0.75, 0.66, 0.75, a))
+				_center_text(p + Vector2(0, 58), "Lv " + str(n["lv"]), 12, Color(_lv_col(n), maxf(a, 0.6)))
+			_node_lock(n, p)
 		"seal":
 			draw_arc(p, r + 6.0, 0.0, TAU, 36, Color(0.6, 0.45, 0.58, 0.6), 2.0)
 			_center_text(p + Vector2(0, 5), "???", 15, Color(0.7, 0.6, 0.68, 0.8))
 	_whit.append([p, r + 8.0, id, false])
+
+
+## 마디 갈래: main 이야기로 지나는 길 · back 나중에 되돌아오는 곳 · deep 메인 이야기 뒤의 고레벨 땅(g1.3.240).
+static func _band(n: Dictionary) -> String:
+	return str(n.get("band", "main"))
+
+
+static func _lv_lo(n: Dictionary) -> int:
+	return str(n.get("lv", "")).split("~")[0].to_int()
+
+
+## 레벨 글자 색 = 나와의 차이.
+func _lv_col(n: Dictionary) -> Color:
+	return TargetFrame.gap_color(_lv_lo(n) - world.player.level) if n.has("lv") else BONE
+
+
+## 지금 내 레벨로 닫힌 곳이면 아이콘 오른쪽 위에 자물쇠, 되돌아오는 곳이면 굽은 화살.
+func _node_lock(n: Dictionary, p: Vector2) -> void:
+	if world.thr.state_of(_lv_lo(n)) == Threshold.CLOSED:
+		var c := p + Vector2(13, -12)
+		draw_circle(c, 8.0, Color(0.03, 0.025, 0.02, 0.95))
+		draw_rect(Rect2(c + Vector2(-4, -1), Vector2(8, 6)), Color(1.0, 0.5, 0.4))
+		draw_arc(c + Vector2(0, -1), 3.0, PI, TAU, 10, Color(1.0, 0.5, 0.4), 1.6)
+	if _band(n) == "back":
+		var b := p + Vector2(-14, -12)
+		draw_circle(b, 8.0, Color(0.03, 0.025, 0.02, 0.95))
+		draw_arc(b, 4.5, -PI * 0.9, PI * 0.5, 14, Color(0.65, 0.85, 0.75), 1.6)
+		draw_colored_polygon(PackedVector2Array([b + Vector2(-4, 4.5), b + Vector2(1, 1.5), b + Vector2(1, 7.5)]), Color(0.65, 0.85, 0.75))
 
 
 func _diamond_line(c: Vector2, r: float, col: Color, w: float) -> void:
@@ -966,15 +1004,10 @@ func _draw_here(nodes: Array, by_id: Dictionary) -> void:
 	if at == Vector2.INF:
 		return
 	var p := _w2s(at)
-	var pulse := 0.5 + 0.5 * sin(_t * 3.0)
-	draw_arc(p, 16.0 + pulse * 5.0, 0.0, TAU, 40, Color(1.0, 0.8, 0.45, 0.85), 2.2)
-	for i in 4:
-		var ang := float(i) * PI * 0.5 + _t * 0.6
-		draw_line(p + Vector2(cos(ang), sin(ang)) * 20.0, p + Vector2(cos(ang), sin(ang)) * 27.0, Color(1.0, 0.85, 0.55, 0.9), 2.0)
-	draw_circle(p, 4.5, Color(1.0, 0.95, 0.85))
+	Minimap.draw_me(self, p, world.player.facing + (0.0 if world.map.kind == "field" else minimap.rot), 1.0, fmod(_t, 3.0))
 	var tw := FONT_R.get_string_size("지금 여기", HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 	draw_rect(Rect2(p + Vector2(-tw * 0.5 - 6, -50), Vector2(tw + 12, 20)), Color(0.05, 0.035, 0.02, 0.85))
-	_center_text(p + Vector2(0, -35), "지금 여기", 14, GOLD)
+	_center_text(p + Vector2(0, -35), "지금 여기", 14, Minimap.ME)
 
 
 ## 깊이 판(왼쪽): 네 장을 위에서 아래로. 장 이름·레벨·가 본 곳 수, 지금 장 표시, 누르면 바꿈.
@@ -1009,9 +1042,13 @@ func _draw_gauge() -> void:
 		var name_col := GOLD if on else (DIM if locked else BONE)
 		draw_string(UiKit.serif(), Vector2(tx, r.position.y + 30), str(ly["name"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, name_col)
 		var yy := r.position.y + 54
-		if ly.has("lv"):
-			draw_string(FONT_R, Vector2(tx, yy), "Lv " + str(ly["lv"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.78, 0.72, 0.62))
-			yy += 20
+		# g1.3.240(성훈 님 12-22 「지상이나 지하에도 고랩존」): 층마다 레벨 하나가 아니라 갈래마다. 색 = 나와의 차이
+		for bd: Array in [["main", "지나는 길"], ["back", "되돌아올 곳"], ["deep", "이야기 뒤"]]:
+			var br := _band_range(id, str(bd[0]))
+			if br.x > 0:
+				draw_string(FONT_R, Vector2(tx, yy), str(bd[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.7, 0.66, 0.58))
+				draw_string(FONT_R, Vector2(tx + 76, yy), "Lv %d~%d" % [br.x, br.y], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, TargetFrame.gap_color(br.x - world.player.level))
+				yy += 18
 		if not locked:
 			var tot := 0
 			var got := 0
@@ -1027,6 +1064,17 @@ func _draw_gauge() -> void:
 		if i < layers.size() - 1:
 			_center_text(Vector2(cx, r.end.y + 10), "▼", 12, Color(0.6, 0.5, 0.36))
 		_hit.append([r, "layer:" + id])
+
+
+## 한 장에서 그 갈래 곳들의 가장 낮은~높은 레벨(없으면 0).
+func _band_range(ly: String, band: String) -> Vector2i:
+	var out := Vector2i.ZERO
+	for n: Dictionary in _nodes_in(ly):
+		if n.has("lv") and _band(n) == band and str(n.get("kind", "")) != "seal":
+			var ps := str(n["lv"]).split("~")
+			out.x = mini(out.x, ps[0].to_int()) if out.x > 0 else ps[0].to_int()
+			out.y = maxi(out.y, ps[ps.size() - 1].to_int())
+	return out
 
 
 func _sel_id() -> String:
@@ -1055,9 +1103,6 @@ func _draw_info(by_id: Dictionary) -> void:
 				ly = l
 		draw_string(UiKit.serif(), Vector2(x, y + 6), str(ly.get("name", "")), HORIZONTAL_ALIGNMENT_LEFT, w, 28, GOLD)
 		y += 34
-		if ly.has("lv"):
-			draw_string(FONT_R, Vector2(x, y), "Lv " + str(ly["lv"]), HORIZONTAL_ALIGNMENT_LEFT, w, 15, BONE)
-			y += 26
 		y = _para(x, y, w, str(ly.get("about", "아직 아무도 모른다.")), Color(0.78, 0.74, 0.66))
 		y += 12
 		_para(x, y, w, "지도 위 지역·아이콘을 누르면 여기에 자세히 나온다.", DIM)
@@ -1074,10 +1119,10 @@ func _draw_info(by_id: Dictionary) -> void:
 		draw_string(UiKit.serif(), Vector2(x, y + 16), ln, HORIZONTAL_ALIGNMENT_LEFT, w, 26, GOLD if here else Color(0.96, 0.88, 0.7))
 		y += 32
 	if n.has("lv"):
-		draw_string(FONT_R, Vector2(x, y + 6), "권장 Lv " + str(n["lv"]), HORIZONTAL_ALIGNMENT_LEFT, w, 15, BONE)
+		draw_string(FONT_R, Vector2(x, y + 6), "적 레벨 %s   (나 %d)" % [str(n["lv"]), world.player.level], HORIZONTAL_ALIGNMENT_LEFT, w, 15, _lv_col(n))
 		y += 24
 	# 상태 칩
-	var chip := "지금 여기" if here else ("가 본 곳" if seen else ("가 보지 않은 곳" if ready else "아직 길이 없음 · 짓는 중"))
+	var chip := "지금 여기" if here else ("가 본 곳" if seen else ("가 보지 않은 곳" if ready else ("이야기 뒤의 땅 · 추후" if _band(n) == "deep" else ("되돌아올 곳 · 추후" if _band(n) == "back" else "아직 길이 없음 · 짓는 중"))))
 	var cc := GOLD if here else (Color(0.85, 0.8, 0.65) if seen else (Color(0.7, 0.66, 0.58) if ready else Color(0.58, 0.54, 0.5)))
 	var cw := FONT_R.get_string_size(chip, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 20.0
 	draw_rect(Rect2(x, y, cw, 22), Color(cc, 0.12))
@@ -1087,6 +1132,7 @@ func _draw_info(by_id: Dictionary) -> void:
 	if n.has("about"):
 		y = _para(x, y, w, str(n["about"]), Color(0.8, 0.76, 0.68))
 		y += 8
+	y = _draw_gate(n, x, y, w, here)
 	# 이어진 곳
 	var links := _links_of(n, by_id)
 	if not links.is_empty():
@@ -1126,6 +1172,30 @@ func _draw_info(by_id: Dictionary) -> void:
 			draw_rect(_thumb_rect, Color(0.02, 0.02, 0.02, 0.85))
 			draw_rect(_thumb_rect, Color(0.4, 0.34, 0.25), false, 1.0)
 	_thumb_n = n
+
+
+## 막힌 까닭과 여는 방법(g1.3.240). 지금 그냥 지나갈 수 있는 곳이면 까닭은 접고 한 줄만.
+func _draw_gate(n: Dictionary, x: float, y: float, w: float, here: bool) -> float:
+	if not n.has("lv") or here or str(n.get("kind", "")) in ["camp", "seal"]:
+		return y
+	var g: Dictionary = n.get("gate", {})
+	var lo := _lv_lo(n)
+	var st := world.thr.state_of(lo)
+	draw_line(Vector2(x, y), Vector2(x + w, y), Color(0.45, 0.38, 0.28, 0.8), 1.0)
+	y += 22
+	var head: String = ["지금 들어갈 수 있다", "위험 · 경고를 본 뒤 들어갈 수 있다", "닫힘 · 레벨 %d부터 들어갈 수 있다" % world.thr.open_lv(lo)][st]
+	if not _is_ready(n) and st != Threshold.CLOSED:
+		head = "추후 열리는 곳"
+	draw_string(FONT_R, Vector2(x, y), head, HORIZONTAL_ALIGNMENT_LEFT, w, 15, TargetFrame.gap_color(lo - world.player.level))
+	y += 10
+	if g.is_empty() or (st == Threshold.PASS and _is_ready(n)):
+		return y + 12
+	var kn: Dictionary = _wdata.get("gate_kinds", {})
+	y += 14
+	draw_string(FONT_R, Vector2(x, y), "막는 것 · " + str(kn.get(str(g["kind"]), "")), HORIZONTAL_ALIGNMENT_LEFT, w, 13, Color(0.7, 0.62, 0.48))
+	y = _para(x, y + 4, w, str(g["why"]), Color(0.8, 0.76, 0.68)) + 18
+	draw_string(FONT_R, Vector2(x, y), "여는 방법", HORIZONTAL_ALIGNMENT_LEFT, w, 13, Color(0.7, 0.62, 0.48))
+	return _para(x, y + 4, w, str(g["how"]), Color(0.72, 0.9, 0.8)) + 10
 
 
 var _thumb_n: Dictionary = {}
@@ -1377,8 +1447,11 @@ func _label(at: Vector2, text: String, px: int, col: Color, placed: Array[Rect2]
 			if not must:
 				return
 			r.position.y = o.end.y + 2
-	if not Rect2(Vector2.ZERO, size).grow(-4).encloses(r):
-		return
+	var scr := Rect2(Vector2.ZERO, size).grow(-10)
+	if not scr.has_point(at):
+		return   # 가리키는 자리가 화면 밖이면 이름도 없음
+	# g1.3.241: 자리는 화면 안인데 글자만 넘치면 안쪽으로 민다(예전에는 왼쪽에서 이름이 잘렸다)
+	r.position = r.position.clamp(scr.position, scr.end - r.size)
 	placed.append(r)
 	var base := Vector2(r.position.x + 4, r.end.y - 6)
 	draw_string_outline(f, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 5, Color(0, 0, 0, 0.9))

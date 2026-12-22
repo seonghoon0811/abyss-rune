@@ -64,7 +64,7 @@ func drop_cache(w: World, kind: String, at: Vector2) -> void:
 	var cd: Array = (c.get("cache_drop", {}) as Dictionary).get(kind, [])
 	if cd.size() < 2:
 		return
-	var ilvl := maxi(w.map_lv_range(w.map.id).y, 1)
+	var ilvl := maxi(w.thr.place_lv(w.map.id, at).y, 1)
 	for i in int(cd[0]):
 		_spawn(w, ilvl, "elite", at, int(cd[1]))
 
