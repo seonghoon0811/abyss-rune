@@ -25,8 +25,8 @@ sys.path.insert(0, HERE)
 from strip_shield import read_acc  # noqa: E402
 
 ROOT = os.path.join(HERE, "..", "..", "assets")
-STONE, DARK, METAL, IRON, GLOW = range(5)
-NAMES = ["gk_stone", "gk_groove", "gk_metal", "gk_iron", "gk_glow"]
+STONE, DARK, METAL, IRON, GLOW, WOOD, EMBER = range(7)
+NAMES = ["gk_stone", "gk_groove", "gk_metal", "gk_iron", "gk_glow", "gk_wood", "gk_ember"]
 
 
 def V(*a): return Vector(a)
@@ -203,9 +203,52 @@ def slab() -> None:
     save("gk_slab", bm)
 
 
+def pick() -> None:
+    """갱도의 감독관 모르크의 망치 곡괭이. 원점 = 오른손이 쥔 자리, 자루 = +z, 망치 머리 = -y, 곡괭이 날 = +y(배율 1, 게임은 2.0)."""
+    bm = bmesh.new()
+
+    def tube(z0, z1, r0, r1, mat, n=9, y=0.0):
+        a = [bm.verts.new((math.cos(math.tau * i / n) * r0, y + math.sin(math.tau * i / n) * r0, z0)) for i in range(n)]
+        b = [bm.verts.new((math.cos(math.tau * i / n) * r1, y + math.sin(math.tau * i / n) * r1, z1)) for i in range(n)]
+        for f in [bm.faces.new((a[i], a[(i + 1) % n], b[(i + 1) % n], b[i])) for i in range(n)] + [bm.faces.new(a[::-1]), bm.faces.new(b)]:
+            f.material_index = mat
+            f.smooth = len(f.verts) == 4
+    tube(-0.54, 0.6, 0.024, 0.03, WOOD)          # 갱목을 깎은 자루
+    tube(-0.58, -0.5, 0.034, 0.03, IRON)         # 끝쇠
+    for z in (-0.44, -0.4, -0.36, -0.32, -0.04, 0.0, 0.04, 0.08):   # 손이 닿는 자리의 가죽 감개
+        tube(z, z + 0.034, 0.031, 0.031, DARK)
+    for z in (0.3, 0.42):
+        tube(z, z + 0.03, 0.036, 0.036, METAL)
+    for sx in (-1, 1):                           # 머리를 붙드는 쇠 볼
+        box(bm, (sx * 0.036, 0.0, 0.58), (0.014, 0.06, 0.3), IRON, 0.004)
+    c = 0.76
+    box(bm, (0, 0.0, c), (0.13, 0.17, 0.15), IRON, 0.014)      # 머리 몸통
+    box(bm, (0, -0.17, c), (0.19, 0.2, 0.21), IRON, 0.02)      # 망치
+    box(bm, (0, -0.285, c), (0.215, 0.04, 0.235), METAL, 0.012)
+    for x in (-0.055, 0.055):                    # 망치 옆에 박힌 광석(잿불 호박 룬)
+        box(bm, (x * 1.72, -0.17, c), (0.014, 0.075, 0.075), EMBER, 0.004, 0.78)
+    prev = None                                  # 곡괭이 날: 네모 단면이 가늘어지며 아래로 굽는다
+    for i in range(9):
+        t = i / 8
+        y, z, w = 0.07 + 0.46 * t, c + 0.02 - 0.17 * t * t, 0.062 * (1 - t) ** 0.8 + 0.004
+        q = [bm.verts.new((sx * w * 0.8, y, z + sz * w)) for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        if prev:
+            for k in range(4):
+                f = bm.faces.new((prev[k], prev[(k + 1) % 4], q[(k + 1) % 4], q[k]))
+                f.material_index = METAL if i > 5 else IRON
+        prev = q
+    bm.faces.new(prev).material_index = METAL
+    save("mr_pick", bm)
+
+
 def strip_slab() -> None:
-    """몸 glb에서 등뼈에만 붙은 돌·합금·빛(석판)과 허리·어깨가 아닌 X자 사슬은 그대로 두고 석판만 뺀다. 두 번 돌려도 같다."""
-    path = os.path.join(ROOT, "characters", "foe_gatekeeper.glb")
+    """석판만 뺀다(허리·어깨의 X자 사슬은 그대로)."""
+    strip("foe_gatekeeper", "spine_03", ("foe_stone", "foe_alloy", "foe_glow_gk"))
+
+
+def strip(body_name: str, joint: str, mats: tuple) -> None:
+    """몸 glb에서 뼈 하나(joint)에만 붙은 그 재질 조각을 뺀다(물건으로 새로 지어 붙이려고). 두 번 돌려도 같다."""
+    path = os.path.join(ROOT, "characters", body_name + ".glb")
     data = open(path, "rb").read()
     jl = struct.unpack("<I", data[12:16])[0]
     j = json.loads(data[20:20 + jl])
@@ -214,10 +257,10 @@ def strip_slab() -> None:
     raw = bytes(bin_)
     body = next(i for i, n in enumerate(j["nodes"]) if "mesh" in n and "skin" in n)
     joints = [j["nodes"][k]["name"] for k in j["skins"][j["nodes"][body]["skin"]]["joints"]]
-    s3 = joints.index("spine_03")
+    s3 = joints.index(joint)
     for p in j["meshes"][j["nodes"][body]["mesh"]]["primitives"]:
         name = j["materials"][p["material"]]["name"]
-        if name not in ("foe_stone", "foe_alloy", "foe_glow_gk"):
+        if name not in mats:
             continue
         a = p["attributes"]
         w = read_acc(j, raw, a["WEIGHTS_0"]).astype(float)
@@ -225,9 +268,11 @@ def strip_slab() -> None:
         on = ((read_acc(j, raw, a["JOINTS_0"]) == s3) * w).sum(1) > 0.99
         ix = read_acc(j, raw, p["indices"]).reshape(-1, 3).astype(np.uint32)
         keep = ix[~on[ix].all(1)]
-        print(name, "석판 삼각형", len(ix) - len(keep), "/", len(ix))
+        print(name, "뺀 삼각형", len(ix) - len(keep), "/", len(ix))
         if len(keep) == len(ix):
             continue
+        if not len(keep):   # 다 빠지면 점 하나짜리 세모를 남긴다(빈 조각은 불러오지 못한다)
+            keep = np.zeros((1, 3), np.uint32)
         while len(bin_) % 4:
             bin_.append(0)
         b = keep.reshape(-1).tobytes()
@@ -245,7 +290,11 @@ def strip_slab() -> None:
 
 
 if __name__ == "__main__":
-    slab()
-    shard()
-    gate()
-    strip_slab()
+    want = sys.argv[1:]   # 이름을 주면 그것만(slab shard gate pick)
+    for f in (slab, shard, gate, pick):
+        if not want or f.__name__ in want:
+            f()
+    if not want or "slab" in want:
+        strip_slab()
+    if not want or "pick" in want:
+        strip("foe_morc", "hand_r", ("foe_wood", "foe_iron"))

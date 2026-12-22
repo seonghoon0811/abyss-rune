@@ -78,7 +78,7 @@ static func _threats(w: World, foes: Array[Enemy]) -> Array:
 		var o: Dictionary = wl["o"]
 		if not bool(wl["hit"]):
 			out.append({"key": hash([wl["id"], o["center"], "w"]), "k": "w", "o": o, "left": 0.0, "gone": float(wl["at"]), "at": o["center"], "name": "벽"})
-	for e in foes:
+	for e in w.enemies:   # 부른 졸개까지
 		if e.state == Enemy.State.WINDUP and not e.lobbing and e.shot.is_empty():
 			out.append({"key": "m%d" % e.id, "k": "m", "e": e, "left": maxf(e.windup - e.state_t, 0.0), "at": e.pos, "name": "%s·%s" % [e.kind, e.attack_id if e.attack_id != "" else "기본"]})
 	for s: Dictionary in w.shots:

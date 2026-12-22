@@ -216,6 +216,8 @@ func setup(with_sword: bool, body := "hero", kind := "greatsword") -> void:
 			_ghoul_glow(FOE_RAGS_TINT.get(body, Color.WHITE))
 		if body == "foe_gatekeeper":
 			_add_slab()
+		elif body == "foe_morc":
+			_add_pick()
 	elif RIG_BODIES.has(body):
 		# 동작이 몸 glb 안에 있다(AnimationPlayer를 그대로 씀)
 		_model = (load(RIG_DIR + body + ".glb") as PackedScene).instantiate()
@@ -822,6 +824,20 @@ func _add_slab() -> void:
 	att.add_child(s)
 
 
+## 모르크의 망치 곡괭이: 오른손에. 모델은 자루 = +Y, 망치 머리 = +Z → 쉬는 자세(두 팔 벌림)의 손에서는 자루 = 앞, 머리 = 위.
+func _add_pick() -> void:
+	var h := skeleton.find_bone("hand_r")
+	var att := BoneAttachment3D.new()
+	att.bone_name = "hand_r"
+	skeleton.add_child(att)
+	relic = att
+	var s := gk_model("res://assets/env/mr_pick.glb")
+	var rest := skeleton.get_bone_global_rest(h)
+	var grip := rest.origin.lerp(skeleton.get_bone_global_rest(skeleton.find_bone("middle_01_r")).origin, 0.75)
+	s.transform = rest.affine_inverse() * Transform3D(Basis(Vector3.LEFT, Vector3.BACK, Vector3.UP), grip)
+	att.add_child(s)
+
+
 static func gk_model(path: String) -> Node3D:
 	var s := (load(path) as PackedScene).instantiate() as Node3D
 	for c: Node in s.find_children("*", "MeshInstance3D", true, false):
@@ -854,6 +870,14 @@ static func _gk_mat(nm: String) -> StandardMaterial3D:
 				m.albedo_color = Color(0.5, 0.47, 0.44)
 				m.metallic = 0.7
 				m.roughness = 0.5
+			"gk_wood":
+				m.albedo_color = Color(0.3, 0.21, 0.14)
+				m.roughness = 0.8
+			"gk_ember":   # 광석 룬: 잿불 호박
+				m.albedo_color = Color(0.5, 0.26, 0.1)
+				m.emission_enabled = true
+				m.emission = Color(1.0, 0.5, 0.18)
+				m.emission_energy_multiplier = 1.8
 			_:   # 룬 홈: 녹회빛(이 보스의 색)
 				m.albedo_color = Color(0.3, 0.42, 0.34)
 				m.emission_enabled = true

@@ -8,21 +8,23 @@ extends SceneTree
 ##   bend 허리 숙임, turn 허리 왼쪽으로 돌림, tilt 허리 왼쪽으로 기울임, nod 고개 숙임, look 고개 왼쪽.
 ## 손 칸: hl·hr = 가슴 틀에서의 손목 자리 [왼쪽, 위, 앞](몸이 돌면 손도 따라 돈다), gl·gr = 바닥 틀에서의 자리, wl·wr = 0 가슴 틀 ~ 1 바닥 틀.
 ##   el·er = 팔꿈치가 벌어지는 각(0 = 아래, 90 = 옆).  발 칸: fl·fr = 선 자리에서 옮김 [왼쪽, 위, 앞], pl·pr = 발끝 든 각.
+## 연장 칸: tr = 오른손에 쥔 자루가 향하는 쪽, th = 그 머리가 보는 쪽(위·앞이 바닥 틀이고 yaw + turn만큼만 돈다), two = 왼손도 자루를 쥔 정도.
 ## 칸마다 단조 3차 보간(열쇠 사이는 둥글고 넘치지 않음). 빠진 칸은 앞 열쇠 값을 잇는다.
 ## 걸음(gait): 디딘 발은 몸이 가는 만큼 정확히 뒤로 밀려 미끄러지지 않는다 — 몸은 상대를 본 채 앞·옆·뒤로 걷는다.
 
 const OUT := "res://assets/characters/boss_moves.res"
 const FPS := 30.0
-const NUM := ["up", "fwd", "side", "lean", "yaw", "roll", "bend", "turn", "tilt", "nod", "look", "wl", "wr", "el", "er", "pl", "pr"]
-const VEC := ["hl", "hr", "gl", "gr", "fl", "fr"]
+const NUM := ["up", "fwd", "side", "lean", "yaw", "roll", "bend", "turn", "tilt", "nod", "look", "wl", "wr", "el", "er", "pl", "pr", "two"]
+const VEC := ["hl", "hr", "gl", "gr", "fl", "fr", "tr", "th"]
 const WIDE := 0.17         ## 선 자세에서 발이 옆으로 벌어진 거리(엉덩이 중심에서)
 ## 짐을 진 거인의 선 자세(모든 동작이 여기서 시작해 여기로 끝난다)
 const STAND := {"up": -0.1, "fwd": -0.02, "side": 0.0, "lean": 12.0, "yaw": 0.0, "roll": 0.0, "bend": 16.0, "turn": 0.0, "tilt": 0.0,
 	"nod": -14.0, "look": 0.0, "wl": 0.0, "wr": 0.0, "el": 38.0, "er": 38.0, "pl": 0.0, "pr": 0.0,
 	"hl": [0.34, -0.28, 0.14], "hr": [-0.34, -0.28, 0.14], "gl": [0.3, 0.2, 0.5], "gr": [-0.3, 0.2, 0.5],
-	"fl": [0.0, 0.0, 0.1], "fr": [0.0, 0.0, -0.08]}
+	"fl": [0.0, 0.0, 0.1], "fr": [0.0, 0.0, -0.08], "two": 0.0, "tr": [0, 0, 0], "th": [0, 1, 0]}
 
-const CLIPS := preload("res://tools/anim/giant_clips.gd")
+const SETS := [preload("res://tools/anim/giant_clips.gd"), preload("res://tools/anim/morc_clips.gd")]
+const HAFT := 0.36         ## 두 손으로 쥔 자루에서 두 손 사이
 
 var _sk: Skeleton3D
 var _lq: Array[Quaternion] = []
@@ -45,10 +47,13 @@ func _initialize() -> void:
 		_rest.append(_sk.get_bone_global_rest(b))
 	var lib := AnimationLibrary.new()
 	var path := str(inst.get_path_to(_sk))
-	for nm: String in CLIPS.POSES:
-		lib.add_animation(nm, _bake(CLIPS.POSES[nm], path, nm))
-	for nm: String in CLIPS.GAITS:
-		lib.add_animation(nm, _bake_gait(CLIPS.GAITS[nm], path))
+	for st: GDScript in SETS:
+		var poses: Dictionary = st.get("POSES")
+		var gaits: Dictionary = st.get("GAITS")
+		for nm: String in poses:
+			lib.add_animation(nm, _bake(poses[nm], path, nm))
+		for nm: String in gaits:
+			lib.add_animation(nm, _bake_gait(gaits[nm], path))
 	print("저장 ", error_string(ResourceSaver.save(lib, OUT, ResourceSaver.FLAG_COMPRESS)), " ", lib.get_animation_list().size(), "개")
 	quit()
 
@@ -263,10 +268,13 @@ func _pose(k: Dictionary, fist: float) -> float:
 	var nq := _twist(_b["neck_01"], cq, float(k["nod"]) * 0.45, float(k["look"]) * 0.45, 0.0)
 	_twist(_b["Head"], nq, float(k["nod"]) * 0.55, float(k["look"]) * 0.55, 0.0)
 	var off := 0.0
-	for s: String in ["l", "r"]:
+	var tool_dir := Quaternion(Vector3.UP, deg_to_rad(float(k["yaw"]) + float(k["turn"]))) * (k["tr"] as Vector3)
+	for s: String in ["r", "l"]:   # 연장을 쥔 오른손이 먼저, 왼손은 그 자루를 따라간다
 		var sg := 1.0 if s == "l" else -1.0
 		# 팔: 어깨도 손을 따라 조금 든다
 		var goal := (c0 + cq * (k["h" + s] as Vector3)).lerp(k["g" + s] as Vector3, float(k["w" + s]))
+		if s == "l" and float(k["two"]) > 0.0:
+			goal = goal.lerp(_g[_b["hand_r"]].origin - tool_dir.normalized() * HAFT, float(k["two"]))
 		var cl: int = _b["clavicle_" + s]
 		var up: int = _b["upperarm_" + s]
 		var lo: int = _b["lowerarm_" + s]
@@ -278,6 +286,9 @@ func _pose(k: Dictionary, fist: float) -> float:
 		var pole := cq * Vector3(sg * sin(e), -cos(e), -0.45).normalized()
 		off = maxf(off, _limb(up, lo, ha, goal, pole))
 		_set_rot(ha, _aim(lo, _rest[lo], _rest[ha]))
+		if s == "r" and tool_dir.length_squared() > 0.01:   # 쥔 연장이 tr을 향하고 머리가 th를 보게 손목을 돌린다(쉬는 자세의 자루 = 앞, 머리 = 위)
+			var face := Quaternion(Vector3.UP, deg_to_rad(float(k["yaw"]) + float(k["turn"]))) * (k["th"] as Vector3)
+			_set_rot(ha, _frame(tool_dir.normalized(), face) * _frame(Vector3.BACK, Vector3.UP).inverse() * _rest[ha].basis.get_rotation_quaternion())
 		_curl(s, fist)
 		# 다리
 		var th: int = _b["thigh_" + s]
