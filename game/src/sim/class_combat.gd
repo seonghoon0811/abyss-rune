@@ -84,6 +84,8 @@ func fire(from: Vector2, dir: Vector2, p: Dictionary, src: String, key: StringNa
 		# sky_rain 끝난 뒤 지나온 길에 하늘 살이 n개 떨어짐
 		"retrace_step": float(p.get("retrace_step", 0.07)), "mark_split": bool(p.get("mark_split", false)),
 		"sky_rain": p.get("sky_rain", {}),
+		# 활 전직(g1.3.297): grow_w 날아간 만큼 굵어짐(끝에서 1 + grow_w배) · star 끝에 맞힌 적 가운데 가장 단단한 적에게서 별이 터짐(샛별 저격)
+		"grow_w": float(p.get("grow_w", 0.0)), "star": p.get("star", {}),
 	}
 	if src == "skill" and not (pr["hold"] as Dictionary).is_empty():
 		# 머무는 것(폭풍을 꿰는 살·맴도는 칼·굴러가는 태양)은 커서 자리에서 멈춰 간다(g1.3.302). 예전엔 늘 사거리 끝(16m·8.5m)에서 멈춰
@@ -92,6 +94,10 @@ func fire(from: Vector2, dir: Vector2, p: Dictionary, src: String, key: StringNa
 		pr["range0"] = pr["left"]
 	_next += 1
 	projectiles.append(pr)
+	if (src == "combo" or src == "skill") and not bool(p.get("no_pluck", false)):   # 하늘을 매는 시위: 내가 쏠 때마다 줄이 떨림
+		for z: Dictionary in zones:
+			if not (z["strings"] as Dictionary).is_empty():
+				z["plucks"] = int(z["plucks"]) + 1
 	w.events.push(&"proj_fire", {"id": pr["id"], "pos": from, "dir": pr["dir"], "style": pr["style"], "src": src, "skey": key})
 	return pr
 
@@ -298,7 +304,31 @@ func _proj_finish(pr: Dictionary) -> void:
 				"look": str(sr.get("look", "sky_arrow"))}
 			w.schedule({"t": float(sr.get("delay", 0.3)) + float(sr.get("step", 0.08)) * j, "p": q2,
 				"origin": a0.lerp(b0, (float(j) + 0.5) / float(n2)), "dir": pr["dir"], "src": "skill", "key": pr["key"], "kind": "sky_rain"})
-	w.mods.on_proj_end(pr, pr["pos"])
+	var end_at: Vector2 = pr["pos"]
+	if not (pr["star"] as Dictionary).is_empty():
+		end_at = _star_burst(pr)
+	w.mods.on_proj_end(pr, end_at)
+
+
+## 샛별 저격: 꿰뚫은 적 가운데 가장 단단한 적(생명 최대가 가장 큰 적, 같으면 나중에 맞은 적)에게서 별이 터진다.
+## 아무도 못 맞혔으면 끝난 자리. then이 있으면(초신성) 그 판정이 마지막. 돌려줌: 터진 자리.
+func _star_burst(pr: Dictionary) -> Vector2:
+	var st: Dictionary = pr["star"]
+	var best: Enemy = null
+	for id: Variant in (pr["hit"] as Dictionary):
+		var e := w.enemy_by_id(int(id))
+		if e != null and e.targetable() and (best == null or e.hp_max >= best.hp_max):
+			best = e
+	var at: Vector2 = best.pos if best != null else pr["pos"]
+	var q: Dictionary = st.duplicate(true)
+	q["shape"] = "circle"
+	var pd := {"t": float(st.get("delay", 0.15)), "p": q, "origin": at, "dir": pr["dir"], "src": "skill", "key": pr["key"],
+		"kind": str(st.get("look", "star_burst")), "last": not q.has("then"), "then_last": true}
+	if best != null:
+		pd["follow"] = best.id
+	w.schedule(pd)
+	w.events.push(&"star_mark", {"pos": at, "id": best.id if best != null else -1, "skey": pr["key"], "delay": float(st.get("delay", 0.15))})
+	return at
 
 
 ## 머무는 탄 한 칸. 돌려줌: 탄이 끝났나.
@@ -359,8 +389,16 @@ func _turn_back(pr: Dictionary) -> void:
 
 
 ## a → b 사이에 닿은 적을 가까운 차례로 맞힌다. 돌려줌: 이 탄이 끝났나.
+## 지금 굵기 — 샛별: 날아간 만큼 굵어짐.
+func cur_width(pr: Dictionary) -> float:
+	var g := float(pr["grow_w"])
+	if g <= 0.0:
+		return float(pr["width"])
+	return float(pr["width"]) * (1.0 + g * clampf((float(pr["range0"]) - float(pr["left"])) / maxf(float(pr["range0"]), 1.0), 0.0, 1.0))
+
+
 func _sweep(pr: Dictionary, a: Vector2, b: Vector2) -> bool:
-	var width := float(pr["width"]) * 0.5
+	var width := cur_width(pr) * 0.5
 	var hits: Array = []
 	var hit: Dictionary = pr["hit"]
 	for c in w.hash.query((a + b) * 0.5, a.distance_to(b) * 0.5 + width + 1.2, 1.2):
@@ -389,7 +427,8 @@ func _sweep(pr: Dictionary, a: Vector2, b: Vector2) -> bool:
 			mul *= 1.0 + float(pr["far_k"]) * clampf((float(pr["range0"]) - float(pr["left"])) / maxf(float(pr["range0"]), 1.0), 0.0, 1.0)
 		var off := e.pos.distance_to(Geometry2D.get_closest_point_to_segment(e.pos, a, b))
 		var last_bounce := int(pr["bounce"]) > 0 and _nearest(e.pos, float(pr["bounce_r"]), hit) == null or int(pr["bounce_n"]) > 0 and int(pr["bounce"]) == 0
-		w.mods.ctx = {"proj": true, "last": bool(pr["is_last"]) and (int(pr["bounce"]) == 0 or last_bounce), "returning": bool(pr["returning"]),
+		w.mods.ctx = {"proj": true, "last": bool(pr["is_last"]) and (pr["star"] as Dictionary).is_empty() and (int(pr["bounce"]) == 0 or last_bounce),
+			"returning": bool(pr["returning"]),
 			"off": off, "i": int(pr["si"])}
 		var died := w.hit_enemy(e, mul, float(pr["knock"]), kdir, str(pr["src"]), pr["key"], float(pr["stun"]), bool(pr["crit"]))
 		w.mods.ctx = {}
@@ -551,6 +590,11 @@ func add_zone(p: Dictionary, at: Vector2, src: String, key: StringName, dir := V
 		"drag": bool(p.get("drag", false)),   # 제단 안에서 끌고 나간 불길(그 기술의 룬 변화 끝 효과를 내지 않음)
 		"follow": bool(p.get("follow", false)), "drift": float(p.get("drift", 0.0)), "dir": dir,
 		"drift_left": float(p.get("drift_m", 6.0)),
+		# 활 전직(g1.3.297): chase = 커서(cursor)·적(enemy)을 초당 chase_v m로 따라감(광휘의 비) · end_hit 끝날 때 한 번 크게(마지막 한 줄기) ·
+		# end_zone 끝난 자리에 이어지는 바닥(하늘 문) · strings 하늘을 매는 시위의 빛 줄(내가 쏘면 떨림, 끝에 한꺼번에 튕김)
+		"chase": str(p.get("chase", "")), "chase_v": float(p.get("chase_v", 7.0)), "chase_id": -1,
+		"end_hit": p.get("end_hit", {}), "end_zone": p.get("end_zone", {}),
+		"strings": p.get("strings", {}), "plucks": 0, "pluck_cd": 0.0, "pluck_n": 0, "auto_t": 0.0,
 	}
 	_next += 1
 	var cap := int(p.get("max", 0))
@@ -617,6 +661,8 @@ func _tick_zones(dt: float) -> void:
 				w.player.add_ember(1)
 		if not (z["link_fire"] as Dictionary).is_empty():
 			_tick_link_fire(z, dt)
+		if not (z["strings"] as Dictionary).is_empty():
+			_tick_strings(z, dt)
 		if float(z["slow"]) > 0.0:
 			for c in w.hash.query(z["pos"], float(z["r"]) + 1.0, 1.2):
 				var e := c as Enemy
@@ -642,9 +688,18 @@ func _tick_zones(dt: float) -> void:
 			if bool(z["auto_burst"]) and str(z["glyph"]) != "":   # 터지는 잉걸: 끝에 저절로 크게 터짐
 				_burst_glyph(z)
 				continue
+			if not (z["strings"] as Dictionary).is_empty():
+				_strings_end(z)
+			if not (z["end_hit"] as Dictionary).is_empty():
+				_zone_end_hit(z)
 			zones.remove_at(j)
 			w.events.push(&"zone_end", {"id": z["id"], "kind": z["kind"], "read": false})
 			w.mods.on_zone_end(z)
+			if not (z["end_zone"] as Dictionary).is_empty():   # 하늘 문: 마지막에 큰 빛이 이어서 쏟아짐
+				var ez: Dictionary = (z["end_zone"] as Dictionary).duplicate()
+				ez["burn"] = float(ez.get("time", 1.0))
+				ez["ref_mul"] = float(z["ref_mul"])
+				add_zone(ez, z["pos"], str(z["src"]), z["key"], z["dir"])
 
 
 ## 불의 길(잉걸 a2): 같은 기술의 다른 문자까지(range m 안) 불길이 이어져 tick마다 그 사이를 친다.
@@ -738,6 +793,19 @@ func _fire_trap(z: Dictionary) -> void:
 
 ## 움직이는 바닥(고유 룬 g1.3.222): follow = 나를 따라옴(새벽을 데려가는 자·마지막 등심), drift = 놓은 쪽으로 초당 m씩 drift_m까지(걸어가는 각인).
 func _move_zone(z: Dictionary, dt: float) -> void:
+	var ch := str(z["chase"])
+	if ch != "":   # 광휘의 비: 빛기둥이 커서(세 갈래 볕은 저마다 다른 적)를 따라감
+		var to: Vector2 = w.player.cursor
+		if ch == "enemy":
+			var te := _chase_target(z)
+			if te != null:
+				to = te.pos
+		if to == Vector2.ZERO and ch == "cursor":
+			return
+		var d: Vector2 = to - (z["pos"] as Vector2)
+		var step := float(z["chase_v"]) * dt
+		z["pos"] = to if d.length() <= step else (z["pos"] as Vector2) + d.normalized() * step
+		return
 	if bool(z.get("follow", false)):
 		z["pos"] = w.player.pos
 	elif float(z.get("drift", 0.0)) > 0.0 and float(z["drift_left"]) > 0.0:
@@ -748,6 +816,131 @@ func _move_zone(z: Dictionary, dt: float) -> void:
 			return
 		z["pos"] = to
 		z["drift_left"] = float(z["drift_left"]) - step
+
+
+## 세 갈래 볕: 이 빛기둥이 따라갈 적 — 쫓던 적이 살아 18m 안이면 그대로, 아니면 다른 빛기둥이 쫓지 않는 가장 가까운 적(모두 쫓기면 아무나 가까운 적).
+func _chase_target(z: Dictionary) -> Enemy:
+	var cur := w.enemy_by_id(int(z["chase_id"]))
+	if cur != null and cur.targetable() and cur.pos.distance_to(z["pos"]) < 18.0:
+		return cur
+	var taken := {}
+	for o: Dictionary in zones:
+		if o != z and o["key"] == z["key"] and str(o["chase"]) == "enemy":
+			taken[int(o["chase_id"])] = true
+	var best: Enemy = null
+	var any: Enemy = null
+	var bd := 18.0
+	var ad := 18.0
+	for c in w.hash.query(z["pos"], 18.0, 1.2):
+		var e := c as Enemy
+		if e == null or not e.targetable():
+			continue
+		var d := e.pos.distance_to(z["pos"])
+		if d < ad:
+			ad = d
+			any = e
+		if d < bd and not taken.has(e.id):
+			bd = d
+			best = e
+	if best == null:
+		best = any
+	z["chase_id"] = best.id if best != null else -1
+	return best
+
+
+## 빛 줄 끝점들(하늘을 매는 시위): 놓은 쪽(dir)으로 len m 줄 n개를 옆으로 gap m씩 나란히. 돌려줌: [[a, b], ...].
+func string_segs(z: Dictionary) -> Array:
+	var sg: Dictionary = z["strings"]
+	var dir: Vector2 = z["dir"]
+	var side := Vector2(-dir.y, dir.x)
+	var n := maxi(int(sg.get("n", 8)), 1)
+	var half := float(sg.get("len", 26.0)) * 0.5
+	var out: Array = []
+	for j in n:
+		var o := (float(j) - float(n - 1) * 0.5) * float(sg.get("gap", 2.6))
+		var c: Vector2 = (z["pos"] as Vector2) + side * o
+		out.append([c - dir * half, c + dir * half])
+	return out
+
+
+## 줄에 닿은 적을 한 번씩(줄 여럿에 걸쳐도 한 번). ctx = 떨림은 장판 틱, 튕김은 마지막.
+func _strike_strings(z: Dictionary, p: Dictionary, ctx: Dictionary) -> int:
+	var sg: Dictionary = z["strings"]
+	var once := {}
+	var hits := 0
+	for seg: Array in string_segs(z):
+		var q := {"shape": "seg", "pa": seg[0], "pb": seg[1], "width": float(sg.get("width", 1.4)), "mul": float(p.get("mul", 0.5)),
+			"knock": float(p.get("knock", 0.2)), "stun": float(p.get("stun", 0.0)), "break": float(p.get("break", 1.0))}
+		w.mods.ctx = ctx
+		hits += int(w.strike_area(q, z["pos"], z["dir"], str(z["src"]), z["key"], once, false)["hits"])
+		w.mods.ctx = {}
+	return hits
+
+
+## 내가 쏜 만큼 줄이 떨림(한 장면에 여러 발이면 한 번, every초 사이, 많아야 max번) + 스스로 우는 줄(auto초마다, max와 따로).
+func _tick_strings(z: Dictionary, dt: float) -> void:
+	var sg: Dictionary = z["strings"]
+	z["pluck_cd"] = float(z["pluck_cd"]) - dt
+	var whys: Array[String] = []
+	if int(z["pluck_n"]) >= int(sg.get("max", 8)):
+		z["plucks"] = 0
+	elif int(z["plucks"]) > 0 and float(z["pluck_cd"]) <= 0.0:
+		z["plucks"] = 0
+		z["pluck_cd"] = float(sg.get("every", 0.15))
+		z["pluck_n"] = int(z["pluck_n"]) + 1
+		whys.append("shot")
+	if float(sg.get("auto", 0.0)) > 0.0:
+		z["auto_t"] = float(z["auto_t"]) + dt
+		if float(z["auto_t"]) >= float(sg["auto"]) - 1e-4:
+			z["auto_t"] = float(z["auto_t"]) - float(sg["auto"])
+			whys.append("auto")
+	for why: String in whys:
+		var hits := _strike_strings(z, sg, {"zone": true, "tick": true})
+		w.events.push(&"strings_pluck", {"id": z["id"], "pos": z["pos"], "dir": z["dir"], "hits": hits, "why": why, "skey": z["key"]})
+
+
+## 4초 끝: 줄을 한꺼번에 튕김(snap) — 마지막 활(final)이면 줄을 모아 하늘만 한 화살 하나를 줄 끝에서 쏜다.
+func _strings_end(z: Dictionary) -> void:
+	var sg: Dictionary = z["strings"]
+	var sn: Dictionary = sg.get("snap", {})
+	if float(sn.get("mul", 0.0)) > 0.0:
+		var hits := _strike_strings(z, sn, {"snap": true, "last": true})
+		w.events.push(&"strings_snap", {"id": z["id"], "pos": z["pos"], "dir": z["dir"], "hits": hits, "skey": z["key"]})
+	if sg.get("final") is Dictionary:
+		var fp: Dictionary = (sg["final"] as Dictionary).duplicate()
+		fp["no_pluck"] = true
+		fp["is_last"] = true
+		var dir: Vector2 = z["dir"]
+		fire((z["pos"] as Vector2) - dir * float(sg.get("len", 26.0)) * 0.5, dir, fp, str(z["src"]), z["key"])
+
+
+## 장판 끝에 한 번 크게(광휘의 비 — 구름이 닫히며 마지막 한 줄기).
+func _zone_end_hit(z: Dictionary) -> void:
+	var q: Dictionary = (z["end_hit"] as Dictionary).duplicate()
+	q["shape"] = "circle"
+	w.mods.ctx = {"snap": true, "last": true}
+	var res := w.strike_area(q, z["pos"], Vector2.RIGHT, str(z["src"]), z["key"], {}, false)
+	w.mods.ctx = {}
+	w.events.push(&"delayed_strike", {"key": z["key"], "sub": str(q.get("look", "zone_end_hit")), "src": str(z["src"]), "pos": z["pos"],
+		"dir": Vector2.RIGHT, "center": z["pos"], "radius": float(q.get("radius", 2.0)), "shape": "circle", "hits": res["hits"],
+		"kills": res["kills"], "from": z["pos"], "elem": "", "look": str(q.get("look", "")), "a": z["pos"], "b": z["pos"]})
+
+
+## 가장 센 적 n(멸망의 화살비 기둥 화살): center r m 안을 생명 최대 → 지금 생명 순으로. 적이 n보다 적으면 다시 처음부터(한 적이 여럿 맞음).
+func pick_strong(center: Vector2, r: float, n: int) -> Array[Enemy]:
+	var cands: Array[Enemy] = []
+	for c in w.hash.query(center, r + 1.0, 1.2):
+		var e := c as Enemy
+		if e != null and e.targetable() and e.pos.distance_to(center) - e.radius <= r:
+			cands.append(e)
+	cands.sort_custom(func(a: Enemy, b: Enemy) -> bool:
+		return a.hp_max > b.hp_max or (is_equal_approx(a.hp_max, b.hp_max) and a.hp > b.hp))
+	var out: Array[Enemy] = []
+	if cands.is_empty():
+		return out
+	for j in n:
+		out.append(cands[j % cands.size()])
+	return out
 
 
 ## 빛을 내는 바닥(신호 화살·새벽 화살비·등불 결계·대일몰 불길) 안인가 — World.in_light가 묻는다.

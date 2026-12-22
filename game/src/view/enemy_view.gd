@@ -68,12 +68,13 @@ var _bar_fill: MeshInstance3D
 var _name: Label3D           ## 정예·네임드·보스만: 머리 위 이름(디아블로식 — 강한 적을 멀리서도 알아봄)
 var _bark: Label3D = null    ## 네임드·보스 대사(g1.3.71): 이름 위 한 줄, 3.4초 뒤 사라짐
 var _bark_t: float = 0.0
-var _bark_len: float = 3.4   ## 이 대사가 떠 있는 시간(긴 말은 더 오래, g1.3.301)
+var _bark_len: float = 3.4   ## 이 대사가 떠 있는 시간(긴 말은 더 오래, g1.3.303)
 var _bark_h: float = 0.0     ## 대사 전체 높이(m)
+var _bark_w: float = 0.0     ## 대사 전체 너비(m)
 const BARK_W := 540.0        ## 대사 한 줄 너비(글꼴 px) — 넘으면 띄어쓰기에서 줄을 바꾼다
-const BARK_TOP := 0.13       ## 화면 위 이만큼은 보스 체력 막대 자리: 대사가 넘어가면 그 아래로 내린다
-const BARK_TOP_PHASE := 0.205   ## 새 단계 이름 띠가 막대 밑에 떠 있는 동안(g1.3.312)
-var _phase_t := 0.0          ## 단계 이름 띠가 남은 시간(초)
+const BARK_MAP := 0.33       ## 오른쪽 위 작은 지도가 차지하는 너비와(화면 높이 배)
+const BARK_MAP_LOW := 0.4     ## 그 아래 끝
+const BARK_TOP := 0.23       ## 화면 위 이만큼은 보스 체력 막대와 단계 이름 띠 자리: 대사가 넘어가면 그 아래로 내린다
 var _fx: CombatFx
 var _aura: MeshInstance3D     ## 정예·네임드·보스 발밑 오라(g1.3.25)
 var _aura_off := false
@@ -118,7 +119,8 @@ func _wrap(text: String) -> String:
 	return out + line
 
 
-## 큰 적은 머리가 화면 위 끝에 닿아 대사가 잘렸다(g1.3.301 오르엔): 넘친 만큼 화면 아래로 내린다. 돌려줌 = 내렸나.
+## 큰 적은 머리가 화면 위 끝에 닿아 대사가 잘렸다(g1.3.303 오르엔): 넘친 만큼 화면 아래로 내린다. 옆으로 넘치거나
+## 작은 지도에 덮이면 그만큼 안쪽으로 당긴다(g1.3.312 묘역의 문지기). 돌려줌 = 내렸나.
 func _keep_bark_in(cam_basis: Basis) -> bool:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
@@ -126,13 +128,17 @@ func _keep_bark_in(cam_basis: Basis) -> bool:
 	var top := _bark.global_position + cam_basis.y * _bark_h
 	if cam.is_position_behind(top):
 		return false
-	var h := get_viewport().get_visible_rect().size.y
-	var over := h * (BARK_TOP_PHASE if _phase_t > 0.0 else BARK_TOP) - cam.unproject_position(top).y
-	if over <= 0.0:
-		return false
+	var view := get_viewport().get_visible_rect().size
+	var at := cam.unproject_position(top)
 	var depth := (cam.global_position - top).dot(cam_basis.z)
-	_bark.global_position -= cam_basis.y * (over * 2.0 * depth * tan(deg_to_rad(cam.fov * 0.5)) / h)
-	return true
+	var per_px := 2.0 * depth * tan(deg_to_rad(cam.fov * 0.5)) / view.y   # 화면 1px = 몇 m
+	var over := maxf(view.y * BARK_TOP - at.y, 0.0)
+	_bark.global_position -= cam_basis.y * (over * per_px)
+	var half := _bark_w * 0.5 / per_px
+	var right := view.x - (view.y * BARK_MAP if at.y + over < view.y * BARK_MAP_LOW else 12.0)
+	var side := clampf(at.x, 12.0 + half, maxf(right - half, 12.0 + half)) - at.x
+	_bark.global_position += cam_basis.x * (side * per_px)
+	return over > 0.0
 
 
 ## 상태 알림(무력화·문짝이 박혔다, g1.3.231)
@@ -766,7 +772,9 @@ func bark(text: String, col: Color, whisper: bool) -> void:
 		_bark.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 		add_child(_bark)
 	_bark.text = _wrap(("「%s」" % text) if not whisper else text)   # 속삭임·중얼거림은 따옴표 없이
-	_bark_h = _bark.font.get_multiline_string_size(_bark.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, _bark.font_size).y * _bark.pixel_size
+	var box := _bark.font.get_multiline_string_size(_bark.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, _bark.font_size) * _bark.pixel_size
+	_bark_h = box.y
+	_bark_w = box.x
 	_bark.modulate = col
 	_bark_len = maxf(3.4, 1.6 + 0.075 * float(text.length()))
 	_bark_t = _bark_len
@@ -794,7 +802,6 @@ func note(text: String, col: Color) -> void:
 
 ## 단계가 바뀜: 드랄은 셋째 단계에서 문짝을 세워 두고 싸운다 → 팔의 문짝을 끈다(문짝 마디 = tools/assets/split_gate.py).
 func on_phase(n: int) -> void:
-	_phase_t = Hud.NOTICE_TIME if n > 1 else 0.0
 	var gate := model.find_child("Drall_Gate", true, false) as Node3D
 	if gate != null:
 		_drop_gate = n >= 3
@@ -820,7 +827,6 @@ func _update_bar(cam_basis: Basis, delta: float) -> void:
 		_note.modulate.a = clampf(_note_t / 0.5, 0.0, 1.0)
 		_note.visible = _note_t > 0.0
 	var bark_low := false
-	_phase_t = maxf(_phase_t - delta, 0.0)
 	if _bark != null and _bark.visible:
 		_bark_t -= delta
 		_bark.position = Vector3(0, e.height * scale_k + 1.2, 0)   # g1.3.168: 이름과 한 줄 띄움(지적 13)

@@ -55,7 +55,7 @@ func on_event(e: Dictionary) -> void:
 	match e["kind"]:
 		&"slab_drop":
 			var p: Vector2 = e["pos"]
-			if view.model.relic != null:
+			if is_instance_valid(view) and view.model.relic != null:
 				view.model.relic.visible = false
 			if _slab == null:
 				_slab = CharacterModel.gk_model(CharacterModel.GK_SLAB)
@@ -68,7 +68,7 @@ func on_event(e: Dictionary) -> void:
 			if _slab != null:
 				_slab.queue_free()
 				_slab = null
-			if view.model.relic != null:
+			if is_instance_valid(view) and view.model.relic != null:
 				view.model.relic.visible = true
 
 

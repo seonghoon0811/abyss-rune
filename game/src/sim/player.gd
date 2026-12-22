@@ -104,6 +104,7 @@ var ember_decay_wait: float = 6.0
 var ember_decay: float = 1.5
 var _ember_idle: float = 0.0
 var burn_k: float = 1.0            ## 지금 스킬이 태운 불씨 배수(스킬이 끝나면 1)
+var cursor := Vector2.ZERO   ## 이번 장면의 커서 자리(광휘의 비 빛기둥이 따라감 — g1.3.297)
 var charge_t: float = 0.0          ## 더 당긴 초(매눈 b 끝까지 당긴 활 — def.charge, 다음 쓰기에 0)
 var burned: int = 0                ## 지금 스킬이 태운 불씨 수(화면 연출)
 var guard_hits: int = 0            ## 잿빛 방벽 동안 버틴 수
@@ -343,6 +344,7 @@ func stop() -> void:
 ## w: 적 위치를 묻는 데만 쓴다(다가가서 벨 적). 판정은 World.
 func tick(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 	_repath_cd -= dt
+	cursor = cmd.cursor
 	if shove.length_squared() > 0.04:   # 떠밀림(보스 떠밀기, g1.3.241): 미끄러지며 잦아든다
 		_slide(shove * dt)
 		shove *= exp(-SHOVE_K * dt)

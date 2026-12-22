@@ -126,6 +126,11 @@ const CLASS_CLIPS := {
 			&"mulsujebi": {"anim": "h_skip", "chain": "h_skip_c", "ready": 0.85, "from": 0.0, "hit": 0.3, "warp": [[9.0, 1.0]]},    # 낮게 웅크려 눕힌 활로 옆에서 쓸며
 			&"maenun": {"anim": "h_hawk", "chain": "h_hawk_c", "ready": 1.62, "from": 0.0, "hit": 1.0, "warp": [[9.0, 1.0]]},      # 거궁 → 내리며 만작 → 숨 멈춤 → 발시
 			&"jachwi": {"anim": "h_seek", "chain": "h_seek_c", "ready": 1.15, "from": 0.0, "hit": 0.4, "warp": [[9.0, 1.0]]},      # 젖혀 하늘로 오른쪽·가운데·왼쪽 세 발
+			# g1.3.297 활 전직 넷 — 동작은 빌려 씀(연출 전). hit = 첫 판정 시간(시트 기술_동작 타격 구간 안)
+			&"saetbyeol": {"anim": "h_pierce", "chain": "h_pierce_c", "ready": 1.22, "from": 0.0, "hit": 0.6, "warp": [[9.0, 1.0]]},   # 빌림: 무릎 꿇으며 길게 당김
+			&"oejul": {"anim": "h_sky", "chain": "h_sky_c", "ready": 1.26, "from": 0.0, "hit": 0.34, "warp": [[0.34, 0.68], [9.0, 1.0]]},   # 빌림: 하늘로 신호 화살(0.5초로 늦춤)
+			&"yeoubi": {"anim": "h_seek", "chain": "h_seek_c", "ready": 1.15, "from": 0.0, "hit": 0.4, "warp": [[9.0, 1.0]]},      # 빌림: 하늘로 세 발
+			&"eoksu": {"anim": "h_dawn", "chain": "h_dawn_c", "ready": 1.08, "from": 0.0, "hit": 0.5, "warp": [[9.0, 1.0]]},      # 빌림: 웅크렸다 하늘 높이
 		},
 	},
 	"mage": {

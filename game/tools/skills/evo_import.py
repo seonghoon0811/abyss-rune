@@ -10,6 +10,8 @@
   · 합 = 판정 mul 모두 더함(탄은 발 수 × 되돌아옴 · 튕김 배수까지, 회오리는 틱 수, 장판은 틱 수, then 사슬 포함).
   · 쓰러뜨려야 생기는 판정(자취 a2 다음 적 찾기)은 세지 않는다 — 한 적이 다 맞을 수 없으므로.
   · 갈래가 벌어져 한 적이 다 맞을 수 없는 진화는 spec real(0~1)로 새 합을 줄인다. 안 그러면 고른 뒤가 원래보다 약했다(g1.3.302).
+    거꾸로 원래 기술보다 더 잘 맞는 진화는 1보다 크게 적는다(한 줄기 겁화 · 두 번째 눈).
+  · 둘째 단은 첫 단을 대신하므로 잰 배가 첫 단보다 낮으면 안 된다(g1.3.307).
   · 룬 변화 덤(계열 효과)은 따로 더해진다: 피해 = 기술 × (진화 배 + 룬 덤).
 
 쓰는 법: python3 tools/skills/evo_import.py  (game/ 에서) — balance.json을 고쳐 씀, 숫자 배열 꼴 유지.
@@ -100,6 +102,11 @@ def one_sum(s):
             per += s["on_hit_pop"]["mul"]
         if s.get("sky_rain"):   # 꿰뚫린 하늘: 한 적은 떨어지는 살 하나만
             per += s["sky_rain"]["mul"]
+        if s.get("star"):   # 샛별: 가장 단단한 적에게서 별이 터짐(+ 초신성 then)
+            q = s["star"]
+            while q:
+                per += q.get("mul", 1.0)
+                q = q.get("then")
         if s.get("hop_pop"):
             per += s["hop_pop"]["mul"] * (b + 1)
         if s.get("trail_z") and s["trail_z"].get("mul", 0) > 0:
@@ -131,6 +138,21 @@ def one_sum(s):
         t = 0.0
         if s.get("tick", 0) > 0 and s.get("mul", 0) > 0:
             t += s["mul"] * math.floor(min(s["time"], s.get("burn", s["time"])) / s["tick"] + 1e-6)
+        if s.get("strings"):   # 하늘을 매는 시위: 쏠 때 떨림 max번 + 스스로 우는 줄 + 튕김 + 마지막 활(한 떨림에 한 적은 한 번)
+            sg = s["strings"]
+            t += sg["mul"] * sg.get("max", 8)
+            if sg.get("auto", 0) > 0:
+                t += sg["mul"] * math.floor(s["time"] / sg["auto"] + 1e-6)
+            t += sg.get("snap", {}).get("mul", 0.0)
+            if sg.get("final"):
+                t += sg["final"]["mul"]
+        if s.get("end_hit"):   # 광휘의 비: 끝에 굵은 한 줄기
+            t += s["end_hit"]["mul"]
+        if s.get("end_zone"):   # 하늘 문
+            ez = s["end_zone"]
+            t += ez["mul"] * math.floor(ez["time"] / ez["tick"] + 1e-6)
+        if s.get("count", 1) > 1:   # 세 갈래 볕: 한 적에게 모두 모이면 다 맞음
+            t *= s["count"]
         if s.get("glyph"):   # 문자는 읽혀 터짐(glyph.burst_mul) + 진화 덧(가시·불기둥·얼음 담)
             t += GLYPH_BURST
             b = s.get("burst", {})
@@ -147,6 +169,18 @@ def one_sum(s):
         return t
     if sh == "ring_wave":
         return s.get("mul", 1.0)
+    if sh == "storm":   # 멸망의 화살비: 물결마다 한 번 + 기둥 화살 n(한 적에 모두) + 쉬지 않는 비 + 산만 한 화살
+        t = 0.0
+        wv = s.get("wave", {})
+        t += wv.get("mul", 0.0) * wv.get("n", 1)
+        pl = s.get("pillars", {})
+        t += pl.get("mul", 0.0) * pl.get("n", 0)
+        if s.get("linger"):
+            lg = s["linger"]
+            t += lg["mul"] * math.floor(lg["time"] / lg["tick"] + 1e-6)
+        if s.get("final"):
+            t += s["final"]["mul"]
+        return t
     if sh == "wake_fires":   # 겁화: 내 자리 + 불 하나에서 벽 둘(한 적이 둘 다 맞음) + 불기둥 하나 — 합친 줄(merge)이면 한 줄 + 터짐
         m = s.get("mul", 3.0)
         if s.get("merge"):
@@ -187,7 +221,7 @@ def scale(s, k):
     for key in SIZE_KEYS:
         if key in s:
             s[key] = round(s[key] * k, 3)
-    for sub in ("snap", "then"):
+    for sub in ("snap", "then", "star", "end_hit", "pillars", "strings"):   # ArtForge._scale과 같게
         if isinstance(s.get(sub), dict):
             scale(s[sub], k)
 
@@ -377,7 +411,7 @@ S["berserker.hwatotbul", "b2"] = P(patch={"strikes.1.time": 1.6, "time": 1.55, "
 # ---- 대검 전직 화톳지기 겁화(휩쓸기 1.5 + 벽 3.0 × 둘 + 불기둥 1.5)
 S["berserker.deulbul", "a"] = P(patch={"strikes.1.back": True}, note="벽이 9m 끝에서 안으로 조여 오며 한 번 더")
 MERGE = {"length": 14.0, "per_len": 3.0, "width": 3.2, "per_fire": 0.35, "delay": 0.12}
-S["berserker.deulbul", "b"] = P(patch={"strikes.1.merge": MERGE}, note="불마다 길이 +3m·너비 +0.6m·피해 +35%인 앞 한 줄")
+S["berserker.deulbul", "b"] = P(real=1.62, patch={"strikes.1.merge": MERGE}, note="불마다 길이 +3m·너비 +0.6m·피해 +35%인 앞 한 줄")
 S["berserker.deulbul", "a2"] = P(patch={"strikes.1.r1": 11.6, "strikes.1.scorch": {"r": 8.0, "time": 3.0, "tick": 0.5, "burn": 3.0, "mul": 0.1}},
                                  note="벽이 11.6m까지, 지난 자리 8m가 3초 탐")
 S["berserker.deulbul", "b2"] = P(patch={"strikes.1.merge": dict(MERGE, speed=30.0, pop={"radius": 4.5, "mul": 3.0, "knock": 2.2,
@@ -504,10 +538,10 @@ S["hunter.mulsujebi", "a2"] = P(patch={"strikes.0.trail_z": {"every": 1.2, "r": 
 S["hunter.mulsujebi", "b2"] = P(patch={"strikes.0.retrace": 0.6, "strikes.0.retrace_step": 0.0}, note="되짚는 벼락이 한꺼번에")
 
 # ---- 길잡이 매눈(하늘눈의 일격 8.0 한 발)
-S["hunter.maenun", "a"] = P(defs={"recast": {"n": 1, "window": 3.0}}, t_extra=8.0, note="3초 안에 한 번 더(룬빛 안 씀)")
+S["hunter.maenun", "a"] = P(real=1.13, defs={"recast": {"n": 1, "window": 3.0}}, t_extra=8.0, note="3초 안에 한 번 더(룬빛 안 씀)")
 S["hunter.maenun", "b"] = P(defs={"charge": {"at": 0.85, "max": 1.0, "k": 0.6}}, t_extra=8.0 * 0.6,
                             note="키를 누르고 있으면 최대 1초 더 당겨 피해 최대 1.6배")
-S["hunter.maenun", "a2"] = P(patch={"strikes.0.sky_rain": {"n": 6, "r": 1.6, "mul": 2.0, "delay": 0.3, "step": 0.08, "look": "sky_arrow"}},
+S["hunter.maenun", "a2"] = P(real=0.82, patch={"strikes.0.sky_rain": {"n": 6, "r": 1.6, "mul": 2.0, "delay": 0.3, "step": 0.08, "look": "sky_arrow"}},
                              note="지나온 줄에 하늘 살 여섯(한 적은 하나만 맞음)")
 S["hunter.maenun", "b2"] = P(defs={"execute": {"below": 0.3, "k": 3.0}}, note="생명 30% 아래 적은 세 배")
 
@@ -534,6 +568,37 @@ S["mage.ingeol", "b2"] = P(size=1.2, patch={"strikes.0.burst": {"pillar": {"t": 
 
 
 # ------------------------------------------------------------------ 룬 변화(계열) 줄: 시트 글을 읽어 정한 덧칸
+
+
+# ---- 활 전직(g1.3.297): 별잡이 샛별 저격·하늘을 매는 시위, 빗발꾼 광휘의 비·멸망의 화살비 — 동작·이펙트 빌림(연출 전)
+S["hunter.saetbyeol", "a"] = P(patch={"strikes.0.count": 3, "strikes.0.spread": 8}, note="별 셋이 8° 안에 나란히 — 저마다 가장 단단한 적에게서 터짐")
+S["hunter.saetbyeol", "b"] = P(patch={"strikes.0.far_k": 1.0, "strikes.0.grow_w": 4.0, "strikes.0.star.radius": 5.0}, t_extra=0.5,
+                               note="멀수록 커지는 힘 두 배(끝에서 피해 2배·너비 5배), 터짐 5m — t_extra = 별 피해 2.0 × 늘어난 0.5 × 가운데 거리 반(evo_bot 3·6m 1.15배 → 맞춤)")
+S["hunter.saetbyeol", "a2"] = P(patch={"strikes.0.trail_z": {"every": 3.0, "r": 1.6, "t": 3.0, "tick": 0.5, "mul": 0.15, "kind": "star_river"}},
+                                note="별빛 강은 3m마다 둘레 1.6m(겹치면 한 적이 여러 번 타서 evo_bot 1.65~1.83배였음)")
+S["hunter.saetbyeol", "b2"] = P(patch={"strikes.0.star.then": {"delay": 0.6, "shape": "circle", "radius": 7.0, "mul": 4.0, "knock": 2.6,
+                                                                 "stun": 0.6, "break": 2.0, "look": "supernova"}},
+                                note="터진 별이 0.6초 뒤 둘레 7m로 다시 터짐")
+S["hunter.oejul", "a"] = P(patch={"strikes.0.strings.n": 14, "strikes.0.strings.gap": 2.0}, note="줄 열넷 2m 사이 — 덮는 너비 20.8 → 28m")
+S["hunter.oejul", "b"] = P(patch={"strikes.0.strings.n": 4, "strikes.0.strings.gap": 3.6, "strikes.0.strings.width": 3.0,
+                                  "strikes.0.strings.snap.mul": 8.0}, note="굵은 줄 넷(3m) 3.6m 사이 — 덮는 너비 20.8 → 14.4m, 겨눈 줄 가운데도 닿음")
+S["hunter.oejul", "a2"] = P(patch={"strikes.0.strings.auto": 1.0}, note="쏘지 않아도 1초마다 저절로 떨림(쏠 때 떨림 여덟과 따로)")
+S["hunter.oejul", "b2"] = P(patch={"strikes.0.strings.snap.mul": 0.0,
+                                   "strikes.0.strings.final": {"speed": 45, "range": 34, "width": 6.0, "pierce": -1, "mul": 7.0, "knock": 3.0,
+                                                               "stun": 0.6, "style": "arrow_hawk"}},
+                            note="튕기는 대신 줄 끝에서 너비 6m 화살 하나가 줄을 따라 34m를 꿰뚫음")
+S["hunter.yeoubi", "a"] = P(size=1.15, patch={"strikes.0.time": 5.0, "strikes.0.burn": 5.0})
+S["hunter.yeoubi", "b"] = P(size=0.6, patch={"strikes.0.tick": 0.125})
+S["hunter.yeoubi", "a2"] = P(size=0.7, patch={"strikes.0.count": 3, "strikes.0.chase": "enemy", "strikes.0.chase_v": 9.0},
+                             note="빛기둥 셋이 저마다 다른 적을 따라감(적이 하나면 셋 모두 그 적)")
+S["hunter.yeoubi", "b2"] = P(patch={"strikes.0.end_zone": {"kind": "sky_gate", "r": 7.0, "time": 1.0, "tick": 0.2, "mul": 0.6, "light": True}})
+S["hunter.eoksu", "a"] = P(patch={"strikes.1.wave.n": 3}, note="물결 셋이 0.6초 사이로 — 기둥 화살은 마지막 물결 뒤")
+S["hunter.eoksu", "b"] = P(patch={"strikes.1.pillars.n": 12})
+S["hunter.eoksu", "a2"] = P(patch={"strikes.1.linger": {"kind": "storm_rain", "r": 16.0, "time": 3.0, "tick": 0.5, "mul": 0.25, "delay": 2.4}},
+                           note="물결이 지난 뒤 둘레 16m에 3초 더 비")
+S["hunter.eoksu", "b2"] = P(patch={"strikes.1.final": {"delay": 3.4, "r": 16.0, "radius": 7.0, "mul": 6.0, "knock": 3.0, "stun": 0.8,
+                                                       "break": 4.0, "look": "sky_fall"}},
+                            note="기둥 화살 뒤 가장 센 적 하나에 둘레 7m 화살")
 
 F = {}   # (직업.기술, 계열) → 덧칸
 F["berserker.hoeri", "bolt"] = {"every": 4, "n": 3}
@@ -605,6 +670,11 @@ F["hunter.jachwi", "blade"] = {"marked": True}
 F["hunter.jachwi", "frost"] = {"need": 3}
 F["hunter.jachwi", "bolt"] = {"n": 2}
 F["hunter.jachwi", "shadow"] = {"delay": 0.6}
+F["hunter.saetbyeol", "blade"] = {"n": 4}
+F["hunter.yeoubi", "frost"] = {"stay": 2.0}
+F["hunter.yeoubi", "bolt"] = {"every_s": 1.0}
+F["hunter.eoksu", "blade"] = {"at": "pillars"}
+F["hunter.eoksu", "frost"] = {"need": 2}
 F["hunter.bitsal", "ember"] = {"at": "proj_outer", "time": 2.5}
 F["hunter.bitsal", "frost"] = {"need": 3}
 F["hunter.bitsal", "shadow"] = {"delay": 0.5}

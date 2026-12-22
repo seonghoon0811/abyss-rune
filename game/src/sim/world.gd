@@ -21,6 +21,7 @@ var entry_spots: Array[Vector2] = []
 var entry_r: float = 16.0
 var _entry_rs: PackedFloat32Array = []   ## entry_spots와 같은 차례(_fit_entries)
 const ENTRY_GAP := 3.0    ## 무리 집에서 이만큼은 안전 구역 밖
+const BOSS_GAP := 22.0    ## 보스 집에서는 이만큼(보스 방 반지름 19m + 문턱) — 방 안까지 안전 구역이면 문 쪽으로 밀린 보스가 돌아가며 생명을 다 채웠다(g1.3.311)
 const ENTRY_MIN := 4.0    ## 아무리 가까워도 입구 바로 앞은 안전
 var _awake: Dictionary = {}          ## 이번 틱에 깨어 있는 무리 번호
 var _max_awake := 2
@@ -298,7 +299,7 @@ func _fit_entries() -> void:
 	for c in entry_spots:
 		var r := entry_r
 		for e: Enemy in enemies:
-			r = minf(r, c.distance_to(e.home) - ENTRY_GAP)
+			r = minf(r, c.distance_to(e.home) - (BOSS_GAP if e.rank == "boss" else ENTRY_GAP))
 		_entry_rs.append(maxf(r, ENTRY_MIN))
 
 
@@ -500,6 +501,20 @@ func exit_spots() -> Array[Dictionary]:
 	return out
 
 
+## 조건이 걸린 출구가 열렸나. 문 너머에 이미 가 본 저장은 늘 연다(g1.3.316 고대 문).
+func exit_open(mk: Dictionary) -> bool:
+	var need := str(mk.get("need", ""))
+	return need == "" or flags.has(need) or visited.has(str(mk.get("to", "")))
+
+
+## 닫힌 출구를 눌렀을 때 한 줄: 까닭(say) + 다음 할 일. 그 문의 퀘스트를 하는 중이면 지금 할 일, 아직이면 hint.
+func exit_shut_text(mk: Dictionary) -> String:
+	var out := str(mk.get("say", "아직 갈 수 없습니다"))
+	if quests.cur != str(mk["need"]):
+		return out + (" · " + str(mk["hint"]) if mk.has("hint") else "")
+	return out + (" · 할 일: " + quests.todo() if quests.scene == "" else "")
+
+
 ## 이 출구를 막고 있는 보스(g1.3.241 문지기는 몸으로, 다른 보스는 제 방의 bars m 안 문을). 살아 있는 동안은 지나갈 수 없다. 없으면 null.
 func exit_keeper(at: Vector2) -> Enemy:
 	for e in enemies:
@@ -574,10 +589,10 @@ func _check_exits() -> void:
 					events.push(&"locked", {"id": str(mk.get("id", "")), "text": str(keeper.manner.cfg.get("bar_say", "길을 막고 서 있다"))})
 				keeper.wake()
 				continue
-			if str(mk.get("need", "")) != "" and not flags.has(str(mk["need"])):
+			if not exit_open(mk):
 				if time - _locked_hint_t > 4.0:
 					_locked_hint_t = time
-					events.push(&"locked", {"id": str(mk.get("id", "")), "text": str(mk.get("say", "아직 갈 수 없습니다"))})
+					events.push(&"locked", {"id": str(mk.get("id", "")), "text": exit_shut_text(mk)})
 				continue
 			_pending_map = str(mk["to"])
 			if bool(mk.get("keep", false)):
@@ -1011,7 +1026,9 @@ func _spawn_pack(pi: int, pk: Dictionary) -> void:
 		var rk := str(m.get("rank", ""))
 		var names: Array = NAMED_BY_FACTION.get(str(pk.get("faction", map.faction)), NAMED_NAMES)
 		var nm := ""
-		if rk == "named" and str(m.get("named", "")) == "":
+		if rk == "named" and str(pk.get("foe_name", "")) != "":
+			nm = str(pk["foe_name"])
+		elif rk == "named" and str(m.get("named", "")) == "":
 			nm = str(names[_named_i % names.size()])   # g1.3.168: 한 지도에 같은 이름 네임드가 둘 서던 것(무리 번호 나머지가 겹침)
 			_named_i += 1
 		var nid := str(m.get("named", ""))
@@ -1485,6 +1502,7 @@ func _on_kill(e: Enemy, dir: Vector2, depth := 0) -> void:
 	loot.on_kill(self, e)
 	if e.rank == "named" or e.rank == "boss":
 		letter_found(e.rank, {"id": e.id})   # 정해진 네임드·보스가 지키던 룬 글자(g1.3.180)
+	if (e.rank == "named" or e.rank == "boss") and not rules.speaks_for(e):
 		events.push(&"enemy_bark", {"id": e.id, "when": "death", "faction": e.faction, "name": e.name, "named": e.named_id})
 	places.on_kill(e)
 	_check_hold(e)
@@ -2130,6 +2148,12 @@ func _resolve_skill_strike() -> void:
 			"from": player.pos, "to": player.pos, "center": player.pos, "radius": float(p.get("r1", 6.0)), "shape": shp, "hits": 0,
 			"kills": 0, "reset": false, "aim": player.skill_to, "look": str(p.get("look", ""))})
 		return
+	if shp == "storm":   # 멸망의 화살비(g1.3.297 활 전직 빗발꾼 둘째): 하늘이 어두워진 뒤 화살 물결 → 가장 센 적에게 기둥 화살
+		mods.storm(p, player.pos, player.skill_dir, key)
+		events.push(&"skill_strike", {"key": key, "i": i, "tick": player.skill_tick_n, "pos": player.pos, "dir": player.skill_dir,
+			"from": player.pos, "to": player.pos, "center": player.pos, "radius": float((p.get("pillars", {}) as Dictionary).get("r", 16.0)),
+			"shape": shp, "hits": 0, "kills": 0, "reset": false, "aim": player.skill_to})
+		return
 	if shp == "wake_fires":   # 겁화(g1.3.289 대검 전직 화톳지기 둘째): 땅에 있는 내 불과 내 자리에서 불의 벽이 사방으로 달림
 		var srcs := _wake_fires(p, key, def)
 		events.push(&"skill_strike", {"key": key, "i": i, "tick": player.skill_tick_n, "pos": player.pos, "dir": player.skill_dir,
@@ -2150,7 +2174,12 @@ func _resolve_skill_strike() -> void:
 		var zp: Dictionary = p.duplicate()
 		zp["main"] = true
 		zp["ref_mul"] = _main_mul(def)
-		combat.add_zone(zp, at, "skill", key, player.skill_dir)
+		var nz := maxi(int(p.get("count", 1)), 1)   # 세 갈래 볕(광휘의 비 a2): 빛기둥 여럿이 저마다 다른 적을 따라감
+		for zj in nz:
+			var zat := at
+			if nz > 1:
+				zat += player.skill_dir.rotated(TAU * float(zj) / float(nz)) * 2.0
+			combat.add_zone(zp, zat, "skill", key, player.skill_dir)
 		events.push(&"skill_strike", {"key": key, "i": i, "tick": player.skill_tick_n, "pos": player.pos, "dir": player.skill_dir,
 			"from": at, "to": at, "center": at, "radius": float(p.get("r", 3.0)), "shape": shp, "hits": 0, "kills": 0,
 			"reset": false, "aim": player.skill_to})
@@ -2539,6 +2568,12 @@ func _tick_pending() -> void:
 		if pd.has("proj"):   # 늦게 나가는 화살(메아리 화살 룬)
 			combat.fire(pd["origin"], pd["dir"], pd["proj"], str(pd["src"]), pd["key"])
 			continue
+		if pd.has("zone"):   # 늦게 까는 바닥(쉬지 않는 비)
+			combat.add_zone(pd["zone"], pd["origin"], str(pd["src"]), pd["key"], pd["dir"])
+			continue
+		if pd.has("pick"):   # 가장 센 적에게 하나씩(멸망의 화살비 기둥 화살·산만 한 화살)
+			_drop_picks(pd)
+			continue
 		if pd.has("rider"):   # 늦은 한 번 더(룬 변화 다시 베기·그림자): 그 적이 아직 있으면 그대로
 			var te := enemy_by_id(int(pd.get("follow", -1)))
 			if te != null and te.targetable():
@@ -2564,7 +2599,34 @@ func _tick_pending() -> void:
 		if p.has("then"):   # 이어지는 판정(고유 「빈 옥좌의 칙령」·「해가 진 날의 고리」 — then 안의 then)
 			var q: Dictionary = p["then"]
 			_pending.append({"t": float(q.get("delay", 0.4)), "p": q, "origin": origin, "dir": dir, "src": str(pd["src"]),
-				"key": pd["key"], "kind": str(pd["kind"]), "last": str(pd["kind"]) == "then" and not q.has("then")})
+				"key": pd["key"], "kind": str(pd["kind"]), "last": (str(pd["kind"]) == "then" or bool(pd.get("then_last", false))) and not q.has("then"),
+				"then_last": bool(pd.get("then_last", false))})
+
+
+## 기둥 화살(pick): 그때 둘레 r m 안의 가장 센 적 n에게 step초 사이로 하나씩 내리꽂음(적이 적으면 한 적이 여럿). 적이 없으면 앞으로 줄지어.
+## 다 꽂힌 뒤 룬 변화 「끝」(at pillars)이 꽂힌 자리마다.
+func _drop_picks(pd: Dictionary) -> void:
+	var pk: Dictionary = pd["pick"]
+	var origin: Vector2 = pd["origin"]
+	var dir: Vector2 = pd["dir"]
+	var n := maxi(int(pk.get("n", 1)), 1)
+	var tg := combat.pick_strong(origin, float(pk.get("r", 16.0)), n)
+	var spots: Array[Vector2] = []
+	var q: Dictionary = pk.duplicate()
+	q["shape"] = "circle"
+	for j in n:
+		var at := origin + dir * (4.0 + 2.5 * j)
+		var sub := {"t": float(pk.get("step", 0.1)) * j + 0.001, "p": q, "origin": at, "dir": dir, "src": str(pd["src"]), "key": pd["key"],
+			"kind": str(pk.get("look", "sky_pillar")), "last": bool(pk.get("last", true))}
+		if j < tg.size():
+			at = tg[j].pos
+			sub["origin"] = at
+			sub["follow"] = tg[j].id
+		spots.append(at)
+		_pending.append(sub)
+	events.push(&"sky_pillars", {"pos": origin, "spots": spots, "ids": tg.map(func(e: Enemy) -> int: return e.id), "skey": pd["key"],
+		"look": str(pk.get("look", "sky_pillar")), "step": float(pk.get("step", 0.1))})
+	mods.on_spots(spots, float(pk.get("mul", 1.0)), pd["key"], bool(pk.get("last", true)))
 
 
 ## 자동 2 · 룬 칼날(켜짐/꺼짐 주기로 몸 둘레를 도는 칼 3자루) · 자동 3 · 검기 파동(주기마다 가까운 적 쪽으로 날아감).
