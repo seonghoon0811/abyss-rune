@@ -2252,7 +2252,8 @@ func _tick_enemies() -> void:
 			_boss_act(e, rq)
 		if e.move_n != before_n:
 			events.push(&"boss_move", {"id": e.id, "move": str(e.move.get("id", "")), "phase": e.phase})
-		if e.state == Enemy.State.GROGGY and before != Enemy.State.GROGGY:
+		if e.groggy_new:   # 무력화는 적 차례 밖(내 타격 순간)에 걸리므로 전·후 상태 비교로는 놓친다(g1.3.220)
+			e.groggy_new = false
 			events.push(&"boss_groggy", {"id": e.id, "pos": e.pos, "time": e.groggy_time})
 			_drop_enemy_pending(e.id)
 		_check_bark(e)
