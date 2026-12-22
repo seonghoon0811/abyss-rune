@@ -652,6 +652,8 @@ def build(b, map_id='ash_01'):
     roadside(s)
     print('이름이 보이는 자리(%, 전 → 후):', signs(s, clip))
     s.filled = fill(s, clip)
+    s.put('fallen_log', (786, -107), 30, .9, .8)   # 초소 앞 공터 한가운데가 휑했다(볼거리까지 19.5m)
+    s.put('stump', (789, -104), 0, .5, .6)
     s.landmarks += [
         dict(id='camp', look='camp_gate', at=[0.9, -12], size=[2.6, 6.4], h=5, yaw=90, solid=False, name='잿불 야영지'),
         dict(id='camp_n', look='camp_gate', at=[-4.0, -27.6], size=[6.4, 2.6], h=5, yaw=180, solid=False, name='잿불 야영지 북문'),

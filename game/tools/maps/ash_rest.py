@@ -646,6 +646,8 @@ def sheet(b, P, lay):
     print(P.id, '이름이 보이는 자리(%):', W.signs(s, clip, table, add, marks=()))
     kinds = {i: 'war' if P.sig[i] in ('fort', 'barrack', 'keep', 'town', 'brazier', 'craft', 'stones', 'grave') else 'wood' if P.sig[i] in ('pine', 'hut', 'ford', 'sunk') else 'farm' for i in P.sig}
     W.fill(s, clip, (X0 - 38, Y0 - 38, X1 + 38, Y1 + 38), lambda z, road, rr: 'road' if road() and rr.random() < .5 else kinds.get(z, 'farm'))
+    if P.id == 'ash_03':
+        s.put('hay_rot', (272, -229), 40, 1.1, 1.8, force=True, w=2.7)   # 묵은 밭 끝 한 자리가 휑했다(볼거리까지 16.1m)
     m = s.build(P.spawn, P.about, clip, *P.camp)
     if s.gates:
         m['gates'] = s.gates
