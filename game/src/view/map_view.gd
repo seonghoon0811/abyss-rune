@@ -2886,7 +2886,7 @@ func sync_towers(w: World) -> void:
 		t[2] = r
 		var lamp: OmniLight3D = t[1]
 		var wide := r > float(mk.get("r", r))
-		var e := float(mk.get("energy", 2.0)) * (1.5 if wide else 1.0) * Graphics.light_gain()
+		var e := float(mk.get("energy", 2.0)) * (1.8 if wide else 1.0) * Graphics.light_gain()
 		lamp.set_meta("fp_gain", true)
 		var k := 1.5 if wide else 1.0
 		if grow:

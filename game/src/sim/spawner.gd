@@ -65,7 +65,7 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng) -> Ar
 		avoid_r.append(npc_clear)
 	for mk in map.markers_of("settle"):   # g1.3.190 거점: 등불 빛이 가장 넓어졌을 때 둘레까지 비운다
 		avoid.append(MapDef.marker_pos(mk))
-		avoid_r.append(float(mk.get("r_lit", mk.get("r", 8.0))) + safe)
+		avoid_r.append(float(mk.get("r_lit", mk.get("r", 8.0))) + 8.0)
 	var count_by_zone: Dictionary = {}
 	var placed := 0
 	for p in cands:
