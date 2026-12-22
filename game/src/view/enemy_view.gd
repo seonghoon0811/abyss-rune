@@ -55,6 +55,7 @@ var _fx: CombatFx
 var _aura: MeshInstance3D     ## 정예·네임드·보스 발밑 오라(g1.3.25)
 var _body := "ghoul"          ## 몸 모델(g1.3.61)
 var _human := false           ## 사람 걸음·서기 동작(약탈자·노예상)
+var _loco := PackedStringArray(["z_idle", "z_walk", "z_run"])   ## 서기·걷기·뛰기 동작 이름(cfg "loco"로 바꿈)
 var _cfg: Dictionary = {}     ## 이 종류의 적 자료(balance enemies.<종류>)
 var _beastly := false         ## 여우 뼈대 몸(밤짐승·들개·사냥개·우두머리·결정 포식자)
 var _fly := 0.0               ## 나는 높이(g1.3.129 비행 역할) — 몸을 띄우고 땅에 그림자를 따로 그린다
@@ -94,6 +95,9 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 	var beastly := BEAST_FAMILY.has(_body)
 	_beastly = beastly
 	_human = str(cfg.get("anim", "")) == "human"
+	# 서기·걷기·뛰기 동작(g1.3.178): 사람 몸 기본 = 칼 서기·걷기·조깅, 활 든 수비대 궁수 = 사냥꾼 활 서기·걷기·달리기(활을 붙든 상체)
+	var lc: Array = cfg.get("loco", ["sword_idle", "walk", "jog"] if _human else ["z_idle", "z_walk", "z_run"])
+	_loco = PackedStringArray([str(lc[0]), str(lc[1]), str(lc[2])])
 	_fly = float(cfg.get("fly", 0.0))
 	var twisted := bool(cfg.get("twist", false))
 	model.setup(false, _body)
@@ -197,17 +201,17 @@ func _drive_anim(delta: float) -> void:
 	_last_state = st
 	match e.state:
 		Enemy.State.IDLE:
-			model.play("sword_idle" if _human else "z_idle", 0.3)
+			model.play(_loco[0], 0.3)
 		Enemy.State.CHASE, Enemy.State.RETURN:
 			var v := e.speed_now
 			var sw: Array = _cfg.get("stride", STRIDE.get(e.kind, [HUMAN_WALK, HUMAN_RUN] if _human else [STRIDE_WALK, STRIDE_RUN]))
 			var k := scale_k if _beastly or _cfg.has("stride") else 1.0
 			if v > 2.4:
-				model.play("jog" if _human else "z_run", 0.2, clampf(v / (float(sw[1]) * k), 0.7, 1.5))
+				model.play(_loco[2], 0.2, clampf(v / (float(sw[1]) * k), 0.7, 1.5))
 			elif v > 0.15:
-				model.play("walk" if _human else "z_walk", 0.2, clampf(v / (float(sw[0]) * k), 0.6, 1.8))
+				model.play(_loco[1], 0.2, clampf(v / (float(sw[0]) * k), 0.6, 1.8))
 			else:
-				model.play("sword_idle" if _human else "z_idle", 0.25)
+				model.play(_loco[0], 0.25)
 		Enemy.State.WINDUP:
 			if entered:
 				var a: Array = _attack_anim()

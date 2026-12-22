@@ -84,7 +84,8 @@ func test_each_dungeon_has_its_own_boss() -> void:
 func test_new_kinds_have_bodies_that_load() -> void:
 	var cfg := default_data().section("enemies")
 	for k: String in ["hound", "chain_hound", "beast_alpha", "crystal_predator", "carrion_crow", "husk_priest", "xbow", "gatekeeper",
-			"morc", "warden", "colossus", "drone", "resonator", "resonant", "rift_mother", "lamp_husk", "lampkeeper"]:
+			"morc", "warden", "colossus", "drone", "resonator", "resonant", "rift_mother", "lamp_husk", "lampkeeper",
+			"garrison_husk", "garrison_archer", "faceless_shield", "gatebearer"]:
 		check(cfg.has(k), "적 자료에 %s" % k)
 		var body := str((cfg.get(k, {}) as Dictionary).get("body", ""))
 		var path := ""
@@ -126,3 +127,38 @@ func test_lamp_husk_hastens_nearby_allies_until_it_dies() -> void:
 	_run(w, 0.2)
 	check(lamp.state == Enemy.State.DEAD, "등불지기가 쓰러진다")
 	check(is_equal_approx(near.haste, 1.0), "쓰러뜨리면 강화가 풀린다")
+
+
+func test_shield_blocks_front_but_not_back_or_opening() -> void:
+	var w := World.new(default_data(), 1, "test_open")
+	var p := w.player.pos
+	var sh := w.add_enemy("faceless_shield", p + Vector2(30, 0))
+	sh.facing = PI   # 플레이어 쪽(−x)을 봄
+	var k := float(sh.guard["k"])
+	var hp0 := sh.hp
+	sh.take_hit(20.0, Vector2.RIGHT, 2.0, 0.6)   # 플레이어 쪽에서 날아온 타격 = 앞
+	check(sh.last_blocked, "앞에서 친 것은 막는다")
+	check(is_equal_approx(hp0 - sh.hp, 20.0 * k), "막으면 피해가 %.0f%%만 든다(%.1f)" % [k * 100.0, hp0 - sh.hp])
+	check(sh.knock_v.length() < 0.01, "막으면 밀리지 않는다")
+	check(sh.state != Enemy.State.HURT, "막으면 움찔하지 않는다")
+	check(is_equal_approx(sh.last_dmg, 20.0 * k), "화면 숫자도 막은 뒤 피해")
+	hp0 = sh.hp
+	sh.take_hit(20.0, Vector2(0, 1), 0.0)   # 옆에서
+	check(not sh.last_blocked and is_equal_approx(hp0 - sh.hp, 20.0), "옆에서 친 것은 그대로 든다")
+	var sh2 := w.add_enemy("faceless_shield", p + Vector2(-30, 0))
+	sh2.facing = PI
+	hp0 = sh2.hp
+	sh2.take_hit(20.0, Vector2.LEFT, 0.0)   # 등 뒤에서
+	check(not sh2.last_blocked and is_equal_approx(hp0 - sh2.hp, 20.0), "뒤에서 친 것은 그대로 든다")
+	var sh3 := w.add_enemy("faceless_shield", p + Vector2(0, 30))
+	sh3.facing = PI
+	sh3._enter(Enemy.State.RECOVER)
+	hp0 = sh3.hp
+	sh3.take_hit(20.0, Vector2.RIGHT, 0.0)   # 앞이지만 공격 뒤 빈틈
+	check(not sh3.last_blocked and is_equal_approx(hp0 - sh3.hp, 20.0), "공격 뒤 빈틈엔 앞에서도 그대로 든다")
+	var husk := w.add_enemy("husk", p + Vector2(0, -30))
+	husk.facing = PI
+	husk.take_hit(5.0, Vector2.RIGHT, 0.0)
+	check(not husk.last_blocked, "방패 없는 적은 막지 않는다")
+	var boss := w.add_enemy("gatebearer", p + Vector2(40, 40))
+	check(not boss.guard.is_empty() and float(boss.guard["k"]) < k, "드랄 성문 짝은 방패병보다 더 막는다")

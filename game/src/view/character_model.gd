@@ -78,6 +78,11 @@ const NPC_BODIES := {
 	# 꺼진 등불 수도원(지상 던전 기준서 v1 4장): 등불지기 망자 · 보스 마지막 등불지기 오르엔
 	"foe_lamp_husk": preload("res://assets/characters/foe_lamp_husk.glb"),
 	"foe_lampkeeper": preload("res://assets/characters/foe_lampkeeper.glb"),
+	# 무너진 외성 보루의 잠식된 수비대(g1.3.178, 지상 던전 기준서 v1 5장): 바랜 수비대 외투 + 몸에 녹아 붙은 고대 합금판
+	"foe_garrison_husk": preload("res://assets/characters/foe_garrison_husk.glb"),
+	"foe_garrison_archer": preload("res://assets/characters/foe_garrison_archer.glb"),
+	"foe_faceless_shield": preload("res://assets/characters/foe_faceless_shield.glb"),
+	"foe_gatebearer": preload("res://assets/characters/foe_gatebearer.glb"),
 	# 고대 룬 기계(살 없는 몸, tools/assets/machine_foes.py): 파수병·파수 거상 — 사람 동작 그대로
 	"foe_sentinel": preload("res://assets/characters/foe_sentinel.glb"),
 	"foe_colossus": preload("res://assets/characters/foe_colossus.glb"),
@@ -457,9 +462,14 @@ static func _hero_library() -> AnimationLibrary:
 const ANCIENT_STONE: Texture2D = preload("res://assets/textures/ancient_stone_diff.jpg")
 const ANCIENT_STONE_NOR: Texture2D = preload("res://assets/textures/ancient_stone_nor.jpg")
 const FOE_RAGS_TINT := {"foe_gatekeeper": Color(0.42, 0.47, 0.43),
-	"foe_lamp_husk": Color(0.62, 0.6, 0.57), "foe_lampkeeper": Color(0.6, 0.59, 0.57)}   # 재색 수의
+	"foe_lamp_husk": Color(0.62, 0.6, 0.57), "foe_lampkeeper": Color(0.6, 0.59, 0.57),   # 재색 수의
+	# 바랜 수비대 외투(먼지 앉은 검푸른 회색) — 드랄은 조금 더 짙게
+	"foe_garrison_husk": Color(0.44, 0.47, 0.53), "foe_garrison_archer": Color(0.44, 0.47, 0.53),
+	"foe_faceless_shield": Color(0.42, 0.45, 0.51), "foe_gatebearer": Color(0.36, 0.39, 0.45)}
 ## 꺼진 등불 수도원의 식은 푸른 불(오르엔 고유 색 — 다른 보스 녹회·호박·흰 금·탁한 자주·흰 청빛 결정과 겹치지 않게 불꽃 푸른빛)
 const LAMP_COLD := Color(0.5, 0.74, 1.0)
+## 교대 없는 문지기 드랄 고유 색: 보초 신호 연둣빛(다른 보스 색 — 녹회·호박·흰 금·탁한 자주·흰 청빛·식은 푸른 불 — 과 겹치지 않는 노란 연두)
+const DRALL_SIGNAL := Color(0.74, 0.95, 0.36)
 
 
 func _ghoul_glow(rags_tint := Color.WHITE) -> void:
@@ -509,6 +519,12 @@ func _ghoul_glow(rags_tint := Color.WHITE) -> void:
 					m.emission_enabled = true
 					m.emission = Color(1.0, 0.8, 0.45)
 					m.emission_energy_multiplier = 1.1
+				"foe_glow_drall":   # 드랄 성문·볏의 회로 — 보초 신호 연둣빛
+					m.albedo_texture = null
+					m.albedo_color = DRALL_SIGNAL * 0.6
+					m.emission_enabled = true
+					m.emission = DRALL_SIGNAL
+					m.emission_energy_multiplier = 1.6
 				"foe_glow_gk":   # 문지기 룬 홈 — 녹회빛으로 희미하게 숨 쉼(보스 고유 색)
 					m.albedo_color = Color(0.5, 0.62, 0.54)
 					m.emission_enabled = true

@@ -344,6 +344,14 @@ func _on_hit(e: Dictionary) -> void:
 	var at := Vector3(pos.x, h, pos.y)
 	var auto := str(e.get("src", "")) == "auto"
 	var big := not auto and (crit or died or int(e.get("combo", 0)) >= 2 or str(e.get("src", "")) == "skill")
+	if bool(e.get("block", false)):
+		# 막힘(방패병·드랄 문짝): 쇠 불꽃만 크게 + 흰 충격 고리, 손맛 멈춤 없이 튕겨 나감(숫자는 작게 든 피해)
+		fx.spark(at - Vector3(dir.x, 0, dir.y) * 0.45, -dir, true)
+		fx.shock(at - Vector3(dir.x, 0, dir.y) * 0.45, 0.9, 0.18, Color(0.9, 0.9, 0.85))
+		fx.number(at + Vector3(0, h * 0.5 + 0.2, 0), float(e["dmg"]), false, false, true)
+		if ev != null:
+			ev.bark("막음", Color(0.85, 0.85, 0.8), false)
+		return
 	fx.spark(at - Vector3(dir.x, 0, dir.y) * 0.25, dir, big)
 	# g1.3.130 타격 묶음(VfxKit): 네 갈래 번쩍 + 속도 방향 불티 줄 + 그 자리를 밝히는 빛 — 직업 빛 색으로
 	vfx.impact(at - Vector3(dir.x, 0, dir.y) * 0.2, Vector3(dir.x, 0, dir.y), _hit_color(e), big)

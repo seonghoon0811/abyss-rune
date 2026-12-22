@@ -748,9 +748,12 @@ FOE_MATS = {   # 사람 뼈대 적 새 몸(g1.3.129, mh_foes.py) — 감염자·
     "foe_alloy": ("iron", 0.3, 0.9, False),        # 흰빛 합금(게임에서 밝게 칠함 — character_model._tune_creature_mats)
     "foe_glow_gk": ("rune_dead", 0.6, 0.0, False),  # 문지기 녹회빛 룬 홈(게임에서 빛을 넣음)
     "foe_lamp_cold": ("lamp", 0.3, 0.0, False),     # 꺼진 등불 수도원의 식은 푸른 불(게임에서 색·빛을 넣음)
+    "foe_glow_gold": ("rune_dead", 0.6, 0.0, False),  # 고대 합금판의 금빛 회로(잠식된 수비대 — 게임에서 빛을 넣음)
+    "foe_glow_drall": ("rune_dead", 0.6, 0.0, False), # 드랄 고유 색(보초 신호 연둣빛)
 }
 FOES = {"gatekeeper": "foe_gatekeeper", "morc": "foe_morc", "priest": "foe_priest", "xbow": "foe_xbow",
-        "lamp": "foe_lamp_husk", "lampkeeper": "foe_lampkeeper"}
+        "lamp": "foe_lamp_husk", "lampkeeper": "foe_lampkeeper", "garrison": "foe_garrison_husk",
+        "garrison_archer": "foe_garrison_archer", "faceless": "foe_faceless_shield", "gatebearer": "foe_gatebearer"}
 
 
 def build_foes(cache: str) -> None:

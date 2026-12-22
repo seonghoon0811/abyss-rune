@@ -43,6 +43,11 @@ var fly: float = 0.0
 ## World가 둘레 동료의 haste를 올린다(이동·공격 대기 회복이 빨라짐) — 먼저 잡을 표적.
 var aura: Dictionary = {}
 var haste: float = 1.0
+## 막기(지상 던전 기준서 v1 5장 — 방패 역할 첫 등장: 얼굴 없는 방패병·교대 없는 문지기 드랄): guard = {arc 앞 막는 각도(도),
+## k 막았을 때 받는 피해 배수}. 앞에서 친 것은 k배만 들고 밀림·묶임이 없다. 옆·뒤, 그리고 빈틈(RECOVER)·움찔·무력화 중엔 그대로.
+var guard: Dictionary = {}
+var last_dmg: float = 0.0        ## 막기까지 반영해 실제로 든 피해(World가 숫자·사건에 씀)
+var last_blocked := false
 var _boss_kind := false          ## 보스 전용 몸 종류(문지기·모르크·오르엔 …) — 이름표가 없으면 제 이름을 쓴다
 var level: int = 1               ## 적 레벨(5단계 성장 v2 8-3 — World.level_enemy가 지도 범위로 정함)
 
@@ -137,6 +142,7 @@ func setup(kind_name: String, cfg: Dictionary, at: Vector2) -> void:
 	fly = float(cfg.get("fly", 0.0))
 	aura = cfg.get("aura", {}) as Dictionary
 	_boss_kind = bool(cfg.get("boss_body", false))
+	guard = cfg.get("guard", {}) as Dictionary
 	home = at
 	teleport(at)
 
@@ -144,8 +150,17 @@ func setup(kind_name: String, cfg: Dictionary, at: Vector2) -> void:
 ## 맞음. 돌려주는 것: 이번에 죽었나.
 ## stun = 묶어 둘 시간(초, 굳센 몸(poise)은 안 묶임), launch = 띄울 높이(m, 굳센 몸은 안 뜸), now = 세계 시각(띄운 순간 기록).
 func take_hit(amount: float, from_dir: Vector2, knock: float, stun := 0.0, launch := 0.0, now := 0.0) -> bool:
+	last_blocked = false
+	last_dmg = amount
 	if state == State.DEAD or state == State.RETURN:
 		return false
+	if blocks(from_dir):
+		amount *= float(guard.get("k", 0.2))
+		knock = 0.0
+		stun = 0.0
+		launch = 0.0
+		last_blocked = true
+	last_dmg = amount
 	hp -= amount
 	hits_taken += 1
 	last_hit_dir = from_dir
@@ -169,8 +184,8 @@ func take_hit(amount: float, from_dir: Vector2, knock: float, stun := 0.0, launc
 			_enter(State.GROGGY)
 			hurt_t = groggy_time
 			return false
-	if state == State.GROGGY or state == State.MOVE:
-		return false
+	if state == State.GROGGY or state == State.MOVE or last_blocked:
+		return false   # 막은 타격엔 움찔하지 않는다(방패를 든 채 버팀)
 	if stun > HURT_TIME and not poise:   # 굳센 몸(정예·네임드·보스)은 묶이지 않는다
 		_enter(State.HURT)
 		hurt_t = stun
@@ -179,6 +194,15 @@ func take_hit(amount: float, from_dir: Vector2, knock: float, stun := 0.0, launc
 		_enter(State.HURT)
 		hurt_t = HURT_TIME
 	return false
+
+
+## 앞에서 오는 타격을 막는가(from_dir = 맞은 쪽에서 나에게로). 빈틈·움찔·무력화·죽음 중엔 못 막음.
+func blocks(from_dir: Vector2) -> bool:
+	if guard.is_empty() or from_dir.length_squared() < 1e-6:
+		return false
+	if state == State.RECOVER or state == State.HURT or state == State.GROGGY or state == State.DEAD:
+		return false
+	return absf(angle_difference(facing, (-from_dir).angle())) <= deg_to_rad(float(guard.get("arc", 120.0))) * 0.5
 
 
 ## 무리가 깨움(플레이어를 봤거나 맞았다).

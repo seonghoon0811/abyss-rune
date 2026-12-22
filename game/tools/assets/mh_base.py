@@ -169,12 +169,26 @@ LAMPKEEPER_TARGETS = OLD_BASE + [
     ("stomach/stomach-pregnant-decr.target", 0.4),
 ]
 
+# 무너진 외성 보루(지상 던전 기준서 v1 5장)의 잠식된 수비대: 망자 얼굴(감염자 표정) + 마른 감염자보다 다부진 병사 몸(근육 보통·살 적음)
+GARRISON_TARGETS = TARGETS[:3] + [("macrodetails/universal-male-young-averagemuscle-minweight.target", 1.0)] + TARGETS[4:]
+# 교대 없는 문지기 드랄(보스): 키 크고 근육질인 젊은 병사 몸(넓은 어깨 V자·굵은 목) — 문지기(늙고 살찐 거구)·오르엔(마른 노인)과 다른 몸매
+DRALL_TARGETS = TARGETS[:3] + [
+    ("macrodetails/universal-male-young-maxmuscle-minweight.target", 1.0),
+    ("torso/torso-vshape-incr.target", 0.6),
+    ("neck/neck-scale-horiz-incr.target", 0.5),
+    ("armslegs/r-upperarm-scale-horiz-incr.target", 0.25),
+    ("armslegs/l-upperarm-scale-horiz-incr.target", 0.25),
+    ("expression/units/caucasian/mouth-open.target", 0.4),
+    ("expression/units/caucasian/eyebrows-left-down.target", 0.8),
+    ("expression/units/caucasian/eyebrows-right-down.target", 0.8),
+]
+
 
 def fetch(root: str) -> None:
     """필요한 파일만 내려받기(기본 몸 1.7MB + 목표 열몇 개) → root/3dobjs·root/targets."""
     files = ["3dobjs/base.obj"] + sorted({"targets/" + rel for rel, _w in TARGETS + RAIDER_TARGETS + CAMP_M_TARGETS + CAMP_F_TARGETS
                                            + ELDER_F_TARGETS + HERO_TARGETS + GATE_TARGETS + MORC_TARGETS
-                                           + LAMPKEEPER_TARGETS})
+                                           + LAMPKEEPER_TARGETS + GARRISON_TARGETS + DRALL_TARGETS})
     for rel in files:
         path = os.path.join(root, rel)
         if os.path.exists(path):

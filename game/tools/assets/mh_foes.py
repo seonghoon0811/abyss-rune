@@ -34,19 +34,26 @@ import mh_human as MH  # noqa: E402
 
 GATE_TARGETS, MORC_TARGETS = B.GATE_TARGETS, B.MORC_TARGETS
 FOE_TARGETS = {"gatekeeper": GATE_TARGETS, "morc": MORC_TARGETS, "priest": B.TARGETS, "xbow": B.RAIDER_TARGETS,
-               "lamp": B.TARGETS, "lampkeeper": B.LAMPKEEPER_TARGETS}
+               "lamp": B.TARGETS, "lampkeeper": B.LAMPKEEPER_TARGETS, "garrison": B.GARRISON_TARGETS,
+               "garrison_archer": B.GARRISON_TARGETS, "faceless": B.GARRISON_TARGETS, "gatebearer": B.DRALL_TARGETS}
 GHOUL_M = {"skin": "ghoul_skin", "cloth": "ghoul_rags", "leather": "foe_leather", "eyes": "ghoul_eyes", "hair": "ghoul_rags",
            "coat": "ghoul_rags"}
 RAIDER_M = dict(MH.MATS["raider"])
 FOE_MATS = {"gatekeeper": GHOUL_M, "morc": dict(GHOUL_M, cloth="raider_cloth", coat="raider_leather", hair="raider_cloth"),
-            "priest": GHOUL_M, "xbow": RAIDER_M, "lamp": GHOUL_M, "lampkeeper": GHOUL_M}
+            "priest": GHOUL_M, "xbow": RAIDER_M, "lamp": GHOUL_M, "lampkeeper": GHOUL_M,
+            "garrison": GHOUL_M, "garrison_archer": GHOUL_M, "faceless": GHOUL_M, "gatebearer": GHOUL_M}
 # 옷 갈래(mh_human 옵션): 문지기 = 긴 수의 + 깊은 두건, 모르크 = 앞치마, 사제 = 긴 수의 + 두건, 석궁수 = 두건 + 외투
 FOE_OPTS = {"gatekeeper": dict(robe=True, hood=True, deep=True, coat=False, apron=False),
             "morc": dict(robe=False, hood=False, deep=False, coat=False, apron=True),
             "priest": dict(robe=True, hood=True, deep=False, coat=False, apron=False),
             "xbow": dict(robe=False, hood=True, deep=False, coat=True, apron=False),
             "lamp": dict(robe=True, hood=True, deep=False, coat=False, apron=False),
-            "lampkeeper": dict(robe=True, hood=True, deep=True, coat=False, apron=False)}
+            "lampkeeper": dict(robe=True, hood=True, deep=True, coat=False, apron=False),
+            # 잠식된 수비대: 바랜 수비대 외투(앞트임 긴 외투) — 궁수만 두건·어깨 망토
+            "garrison": dict(robe=False, hood=False, deep=False, coat=True, apron=False),
+            "garrison_archer": dict(robe=False, hood=True, deep=False, coat=True, apron=False),
+            "faceless": dict(robe=False, hood=False, deep=False, coat=True, apron=False),
+            "gatebearer": dict(robe=False, hood=False, deep=False, coat=True, apron=False)}
 
 
 # ------------------------------------------------------------------ 도구
@@ -479,8 +486,519 @@ def extras_lampkeeper(arm, body) -> list:
     return out
 
 
+# ------------------------------------------------------------------ 잠식된 수비대(무너진 외성 보루, 지상 던전 기준서 v1 5장)
+# 교대가 끝났다는 말을 듣지 못한 수비대가 망자가 됨. 주워 입은 고대 흰빛 합금판(금빛 회로)이 룬 감염으로 몸에 녹아 붙었다:
+# 판 아래 가장자리가 흘러내려 살 속으로 파고들고, 맞닿은 틈에서 룬 결정이 돋는다. 중세 판금·문장 금지 → 판은 모양 없는 휜 조각.
+
+def _patch(bm, f, nu: int, nv: int, th: float, mat: int, lo=None, hi=None) -> None:
+    """두께 있는 휜 판: f(u, v) → (자리, 바깥 법선), u·v ∈ [0, 1]. lo·hi(열마다 v 범위)로 가장자리를 들쭉날쭉하게.
+    바깥 면 = 자리 + 법선×th, 안 면 = 자리, 네 옆면으로 닫음(면 방향은 _obj가 맞춤)."""
+    lo = lo or [0.0] * (nu + 1)
+    hi = hi or [1.0] * (nu + 1)
+    outer, inner = [], []
+    for j in range(nv + 1):
+        ro, ri = [], []
+        for i in range(nu + 1):
+            p, n = f(i / nu, lo[i] + (hi[i] - lo[i]) * j / nv)
+            ro.append(bm.verts.new(p + n * th))
+            ri.append(bm.verts.new(p))
+        outer.append(ro)
+        inner.append(ri)
+    faces = []
+    for j in range(nv):
+        for i in range(nu):
+            faces.append(bm.faces.new((outer[j][i], outer[j][i + 1], outer[j + 1][i + 1], outer[j + 1][i])))
+            faces.append(bm.faces.new((inner[j][i], inner[j + 1][i], inner[j + 1][i + 1], inner[j][i + 1])))
+
+    def strip(a, b) -> None:
+        for k in range(len(a) - 1):
+            faces.append(bm.faces.new((a[k], a[k + 1], b[k + 1], b[k])))
+    strip(outer[0], inner[0])
+    strip(inner[nv], outer[nv])
+    strip([r[0] for r in inner], [r[0] for r in outer])
+    strip([r[nu] for r in outer], [r[nu] for r in inner])
+    for fc in faces:
+        fc.material_index = mat
+
+
+def _melt(nu: int, seed: int, drip: float, jag: float, drops: int = 3) -> tuple[list, list]:
+    """녹아 흘러내린 아래 가장자리(lo: v가 0 아래로 내려감) + 깨진 위 가장자리(hi). drip·jag = v 단위."""
+    rng = random.Random(seed)
+    lo = [-rng.uniform(0.0, drip * 0.15) for _ in range(nu + 1)]
+    for _ in range(drops):
+        c = rng.randrange(1, nu)
+        ln = rng.uniform(0.55, 1.0) * drip
+        lo[c] -= ln
+        lo[c - 1] -= ln * 0.3
+        lo[c + 1] -= ln * 0.3
+    hi = [1.0 - rng.uniform(0.0, jag) for _ in range(nu + 1)]
+    return lo, hi
+
+
+def _around(a: Vector, b: Vector, ref: Vector, r_fn, ang0: float, ang1: float, sink: float = 0.0):
+    """뼈 a→b 축 둘레의 휜 면: u = 각(ref 방향이 0, 축×ref 쪽이 +), v = a(0)→b(1). r_fn(각, v) = 반지름.
+    sink: 아래 가장자리(v<0.25, 흘러내린 끝)와 양옆 끝이 살 속으로 파고드는 깊이(m)."""
+    L = (b - a).length
+    dn = (b - a).normalized()
+    e1 = (ref - dn * ref.dot(dn)).normalized()
+    e2 = dn.cross(e1)
+
+    def f(u: float, v: float):
+        ang = ang0 + (ang1 - ang0) * u
+        radial = e1 * math.cos(ang) + e2 * math.sin(ang)
+        s = sink * min(1.0, max(0.0, (0.25 - v) / 0.45)) + sink * 0.6 * max(0.0, 0.12 - min(u, 1.0 - u)) / 0.12
+        return a + dn * (v * L) + radial * (r_fn(ang, v) - s), radial
+    return f
+
+
+def _dome(c: Vector, up: Vector, front: Vector, rad, az0: float, az1: float, el0: float, el1: float, sink: float = 0.0):
+    """구면 조각(어깨·머리): u = 방위각(front가 0, up×front 쪽 +), v = 높이각 el0(0)→el1(1). rad = 숫자 또는 rad(방위각, 높이각)."""
+    up = up.normalized()
+    e1 = (front - up * front.dot(up)).normalized()
+    e2 = up.cross(e1)
+    rf = rad if callable(rad) else (lambda _az, _el: rad)
+
+    def f(u: float, v: float):
+        az = az0 + (az1 - az0) * u
+        el = el0 + (el1 - el0) * v
+        d = (e1 * math.cos(az) + e2 * math.sin(az)) * math.cos(el) + up * math.sin(el)
+        s = sink * min(1.0, max(0.0, (0.25 - v) / 0.45)) + sink * 0.5 * max(0.0, 0.1 - min(u, 1.0 - u)) / 0.1
+        return c + d * (rf(az, el) - s), d
+    return f
+
+
+def _sub(f, u0: float, u1: float, v0: float, v1: float, lift: float):
+    """판 f의 한 조각(금빛 회로 선을 판 바깥 면 위로 lift만큼 띄워 얹을 때)."""
+    def g(u: float, v: float):
+        p, n = f(u0 + (u1 - u0) * u, v0 + (v1 - v0) * v)
+        return p + n * lift, n
+    return g
+
+
+def _ring(body, z: float, xmax: float = 0.3, dz: float = 0.025) -> tuple[float, float, float]:
+    """몸 가로 단면(높이 z): (가운데 y, 반너비 x, 반두께 y)."""
+    vs = [v.co for v in body.data.vertices if abs(v.co.z - z) < dz and abs(v.co.x) < xmax]
+    y0, y1 = min(c.y for c in vs), max(c.y for c in vs)
+    return (y0 + y1) * 0.5, max(abs(c.x) for c in vs), (y1 - y0) * 0.5
+
+
+def _limb_r(body, a: Vector, b: Vector, t: float, band: float = 0.03) -> float:
+    """팔·다리 굵기(뼈 a→b의 t 자리 둘레 몸 꼭짓점까지 거리의 75% 값)."""
+    L = (b - a).length
+    dn = (b - a).normalized()
+    ds = []
+    for v in body.data.vertices:
+        w = v.co - a
+        k = w.dot(dn)
+        if abs(k - t * L) < band:
+            pr = (w - dn * k).length
+            if pr < 0.16:
+                ds.append(pr)
+    ds.sort()
+    return ds[int(len(ds) * 0.75)] if ds else 0.06
+
+
+def _torso_plate(bm, body, z0: float, z1: float, ang0: float, ang1: float, margin: float, th: float, seed: int,
+                 lines: int = 2, gold: int = 1) -> tuple:
+    """몸통을 두른 녹아든 판(가슴·등): 높이 z0~z1의 몸 단면 타원 + margin(외투 위로). 반환 = (면 함수, 아래 가장자리 lo)."""
+    cy0, rx0, ry0 = _ring(body, z0)
+    cy1, rx1, ry1 = _ring(body, z1)
+
+    def r_fn(ang: float, v: float) -> float:
+        k = min(1.0, max(0.0, v))
+        rx, ry = rx0 + (rx1 - rx0) * k, ry0 + (ry1 - ry0) * k
+        return 1.0 / math.sqrt((math.cos(ang) / ry) ** 2 + (math.sin(ang) / rx) ** 2) + margin
+    cy = (cy0 + cy1) * 0.5
+    f = _around(Vector((0, cy, z0)), Vector((0, cy, z1)), Vector((0, -1, 0)), r_fn, ang0, ang1, sink=margin * 0.8)
+    nu = 14
+    lo, hi = _melt(nu, seed, 0.6, 0.12)
+    _patch(bm, f, nu, 5, th, 0, lo, hi)
+    span = z1 - z0
+    for k in range(lines):   # 가로 금빛 회로 + 짧은 세로 가지
+        v = 0.3 + 0.38 * k
+        _patch(bm, _sub(f, 0.12, 0.88 - 0.1 * k, v - 0.006 / span, v + 0.006 / span, th), 10, 1, 0.003, gold)
+        u = 0.35 + 0.25 * k
+        _patch(bm, _sub(f, u - 0.012, u + 0.012, v, v + 0.22, th), 1, 3, 0.003, gold)
+    return f, lo
+
+
+def _fuse_shards(bm, f, lo: list, nu: int, seed: int, n: int, size: float = 1.0) -> None:
+    """판과 살이 맞닿은 아래 가장자리에서 돋은 룬 결정(흘러내린 끝 가까이)."""
+    rng = random.Random(seed)
+    for _ in range(n):
+        i = rng.randrange(1, nu)
+        p, nrm = f(i / nu, lo[i] + 0.04)
+        d = nrm * 0.8 + Vector((rng.uniform(-0.3, 0.3), rng.uniform(-0.3, 0.3), rng.uniform(-0.5, 0.2)))
+        G._shard(bm, p, rng.uniform(0.06, 0.11) * size, rng.uniform(0.014, 0.022) * size, d, rng)
+
+
+def _shoulder_cap(bm, arm, body, side: str, margin: float, th: float, seed: int, big: float = 1.0, gold: int = 1):
+    """어깨에 녹아 붙은 둥근 판(위팔 머리를 덮고 위팔 따라 흘러내림)."""
+    a, b = _bone(arm, f"upperarm_{side}")
+    sx = 1.0 if side == "l" else -1.0
+    out_d = (b - a).normalized()
+    # 반지름 = 위팔 가운데 굵기 × 1.45 + 외투 위 띄움(12-22 첫 판: 어깨 쪽 굵기를 재면 몸통 꼭짓점까지 들어가 0.3m짜리 고리가 됐다)
+    r = _limb_r(body, a, b, 0.5) * 1.45 + margin * 0.75
+    c = a + out_d * 0.03 + Vector((0, 0, -0.01))
+    f = _dome(c, Vector((0, 0, 1)), Vector((sx, 0, 0)), r * big, -1.4, 1.4, -0.2, 1.35, sink=margin * 0.6)
+    nu = 12
+    lo, hi = _melt(nu, seed, 0.35, 0.05, 2)
+    _patch(bm, f, nu, 4, th, 0, lo, hi)
+    _patch(bm, _sub(f, 0.2, 0.8, 0.45, 0.47, th), 8, 1, 0.003, gold)
+    return f, lo
+
+
+def _forearm_plate(bm, arm, body, side: str, margin: float, th: float, seed: int, gold: int = 1, t0: float = 0.2, t1: float = 0.78):
+    """아래팔을 반쯤 감은 판(바깥·위쪽): 손목 쪽 끝이 흘러내림."""
+    a, b = _bone(arm, f"lowerarm_{side}")
+    r = _limb_r(body, a, b, 0.5) + margin
+    p0, p1 = a.lerp(b, t1), a.lerp(b, t0)   # v=0이 손목 쪽(흘러내림)
+    f = _around(p0, p1, Vector((0, 0, 1)), lambda _a, _v: r, -2.0, 2.0, sink=margin * 0.6)
+    nu = 10
+    lo, hi = _melt(nu, seed, 0.3, 0.08, 2)
+    _patch(bm, f, nu, 3, th, 0, lo, hi)
+    _patch(bm, _sub(f, 0.25, 0.75, 0.55, 0.58, th), 6, 1, 0.003, gold)
+    return f, lo
+
+
+def _head_frame(arm, body) -> tuple:
+    hb = "Head" if "Head" in arm.data.bones else "head"
+    head, _ = _bone(arm, hb)
+    top = max(v.co.z for v in body.data.vertices)
+    hc = Vector((0.0, 0.0, (head.z + top) * 0.5 + 0.01))
+    cy, rx, ry = _ring(body, hc.z, 0.15, 0.02)
+    hc.y = cy
+    return hb, hc, rx, ry, top
+
+
+def _spear(bm, grip: Vector, fwd: Vector, back: float, length: float, seed: int) -> None:
+    """수비대 장창: 검은 합금 자루 + 잎 모양 흰빛 합금 날(가운데 금빛 홈) + 날 밑 일식 고리. 재질 0 자루 · 1 날 · 2 금."""
+    tip = grip + fwd * length
+    _cyl(bm, grip - fwd * back, tip, 0.018, 0.016, 8, 0)
+    _cyl(bm, grip - fwd * back - fwd * 0.05, grip - fwd * back, 0.012, 0.024, 8, 1)   # 물미
+    base = tip
+    side = Vector((1, 0, 0)) if abs(fwd.x) < 0.9 else Vector((0, 0, 1))
+    up = fwd.cross(side).normalized()
+    side = up.cross(fwd).normalized()
+    pts = [(0.0, 0.0), (0.04, 0.035), (0.14, 0.05), (0.3, 0.03), (0.42, 0.0)]
+    rows = []
+    for t, w in pts:
+        c = base + fwd * t
+        rows.append([bm.verts.new(c + side * w), bm.verts.new(c + up * 0.008), bm.verts.new(c - side * w), bm.verts.new(c - up * 0.008)])
+    for r0, r1 in zip(rows, rows[1:]):
+        for k in range(4):
+            bm.faces.new((r0[k], r0[(k + 1) % 4], r1[(k + 1) % 4], r1[k])).material_index = 1
+    _cyl(bm, base + fwd * 0.02, base + fwd * 0.3, 0.004, 0.003, 4, 2)   # 가운데 금빛 홈(앞뒤로 비침)
+    for i in range(10):   # 날 밑 일식 고리
+        t0, t1 = math.tau * i / 10, math.tau * (i + 1) / 10
+        _cyl(bm, base + (side * math.cos(t0) + up * math.sin(t0)) * 0.045, base + (side * math.cos(t1) + up * math.sin(t1)) * 0.045,
+             0.007, 0.007, 4, 1)
+
+
+def _hand_grip(arm, side: str) -> Vector:
+    ha, _ = _bone(arm, f"hand_{side}")
+    mid_f, _ = _bone(arm, f"middle_01_{side}")
+    return ha.lerp(mid_f, 0.55)
+
+
+PLATE_MATS = ["foe_alloy", "foe_glow_gold"]
+# 왼손 방패·성문 짝 방향: 칼 서기(sword_idle 0.45초)에서 세계 앞·위를 향하는 왼주먹의 쉬는 자세 방향(tests/bone_axes.gd 12-22).
+# 걷기·달리기에선 손이 내려가 옆에 든 모양이 된다(방패 전용 서기 동작은 아직 없음).
+SHIELD_N = Vector((0.84, -0.30, 0.45)).normalized()
+SHIELD_U = (Vector((-0.54, -0.49, 0.68)) - SHIELD_N * Vector((-0.54, -0.49, 0.68)).dot(SHIELD_N)).normalized()
+SHIELD_S = SHIELD_U.cross(SHIELD_N).normalized()   # 세계 왼쪽(+x)으로 감 → 몸 가운데로 옮길 땐 −
+
+
+def _cap_w(side: str) -> dict:
+    """어깨 판 무게: 빗장뼈·위팔 반반(위팔에만 붙이면 팔을 내린 칼 서기에서 판이 옆으로 누워 고리처럼 보였다)."""
+    return {f"clavicle_{side}": 0.5, f"upperarm_{side}": 0.5}
+
+
+def extras_garrison(arm, body) -> list:
+    """녹아든 병사(수비대 망자 기본 근접): 가슴을 비스듬히 두른 합금판 · 왼어깨 큰 판 · 오른 아래팔 판 · 머리 뒤를 덮은 판 +
+    장창(T자 쉬는 자세에서 쥔 칼 방향 = 앞 −y, 앞 1.45m·뒤 0.45m). 판은 외투(3.2cm) 위로 띄움."""
+    out = []
+    s3, _ = _bone(arm, "spine_03")
+    s1, _ = _bone(arm, "spine_01")
+    bm = bmesh.new()
+    rb = bmesh.new()
+    f, lo = _torso_plate(bm, body, s1.z + 0.04, s3.z + 0.1, -0.9, 1.5, 0.05, 0.02, 11)
+    _fuse_shards(rb, f, lo, 14, 12, 4)
+    out.append(_obj("Garrison_Chest", bm, PLATE_MATS, arm, {"spine_02": 0.5, "spine_03": 0.5}))
+    bm = bmesh.new()
+    f, lo = _shoulder_cap(bm, arm, body, "l", 0.05, 0.018, 13, 1.15)
+    out.append(_obj("Garrison_Shoulder_l", bm, PLATE_MATS, arm, _cap_w("l")))
+    _fuse_shards(rb, f, lo, 12, 14, 2, 0.8)
+    bm = bmesh.new()
+    f, lo = _forearm_plate(bm, arm, body, "r", 0.045, 0.015, 15)
+    out.append(_obj("Garrison_Arm_r", bm, PLATE_MATS, arm, {"lowerarm_r": 1.0}))
+    # 머리: 왼쪽 뒤통수~정수리에만 녹아 붙은 판 조각(투구가 아니라 조각 — 12-22 첫 판의 둥근 투구는 기사처럼 읽혔다).
+    # 오른쪽은 맨머리, 얼굴은 드러남(감염자 호박빛 눈)
+    hb, hc, rx, ry, top = _head_frame(arm, body)
+    bm = bmesh.new()
+    hf = _dome(hc, Vector((0, 0, 1)), Vector((0, 1, 0)), lambda az, el: (rx * abs(math.sin(az)) + ry * abs(math.cos(az))) * 0.98 + 0.012,
+               -0.5, 2.0, -0.2, 1.45, sink=0.01)
+    lo2, hi2 = _melt(10, 16, 0.35, 0.1, 2)
+    _patch(bm, hf, 10, 4, 0.014, 0, lo2, hi2)
+    _patch(bm, _sub(hf, 0.3, 0.75, 0.55, 0.58, 0.014), 6, 1, 0.003, 1)
+    out.append(_obj("Garrison_Helm", bm, PLATE_MATS, arm, {hb: 1.0}))
+    out.append(_obj("Garrison_Shards", rb, ["ghoul_rune"], arm, {"spine_03": 1.0}))
+    bm = bmesh.new()
+    _spear(bm, _hand_grip(arm, "r"), Vector((0, -1, 0)), 0.45, 1.45, 17)
+    out.append(_obj("Garrison_Spear", bm, ["foe_iron", "foe_alloy", "foe_glow_gold"], arm, {"hand_r": 1.0}))
+    return out
+
+
+def _bow(bm, grip: Vector, fwd: Vector, along: Vector, half: float) -> None:
+    """고대 합금 활: 손잡이(검은 석재) + 위아래 날개(흰빛 합금, 끝이 앞으로 휨) + 시위. along = 날개 방향, fwd = 겨누는 쪽.
+    재질 0 석재 · 1 합금 · 2 금빛 · 3 시위(가죽)."""
+    _box(bm, grip, Vector((0.035, 0.035, 0.14)) if abs(along.z) > 0.9 else Vector((0.035, 0.14, 0.035)), Matrix.Identity(3), 0, bevel=0.006)
+    for s in (1, -1):
+        pts = []
+        for k in range(7):
+            t = k / 6
+            # 손잡이 → 날개 중간까지는 뒤로 젖고(시위 쪽), 끝은 앞으로 휨(되굽은 활)
+            back = -0.12 * math.sin(t * math.pi * 0.8) + 0.06 * max(0.0, t - 0.75) / 0.25
+            pts.append(grip + along * s * (0.06 + t * half) + fwd * back)
+        for p0, p1 in zip(pts, pts[1:]):
+            _cyl(bm, p0, p1, 0.024, 0.017, 6, 1)   # 12-22: 0.016은 쿼터뷰 거리에서 실처럼 사라졌다
+        _cyl(bm, pts[2], pts[4], 0.027, 0.027, 6, 2)   # 날개 가운데 금빛 회로 띠
+    t_up = grip + along * (0.06 + half) + fwd * 0.06
+    t_dn = grip - along * (0.06 + half) + fwd * 0.06
+    nock = grip - fwd * 0.16
+    _cyl(bm, t_up, nock, 0.003, 0.003, 4, 3)
+    _cyl(bm, nock, t_dn, 0.003, 0.003, 4, 3)
+
+
+def extras_garrison_archer(arm, body) -> list:
+    """수비대 궁수: 두건·어깨 망토·외투 + 오른어깨 판 · 왼 아래팔(활 팔) 판 · 등 화살통 + 왼손 고대 합금 활(T자에서 날개 = 위아래 z,
+    겨누는 쪽 = 왼팔이 뻗은 +x — 활 겨눔 동작에서 세로로 섬)."""
+    out = []
+    bm = bmesh.new()
+    rb = bmesh.new()
+    f, lo = _shoulder_cap(bm, arm, body, "r", 0.06, 0.016, 21)
+    _fuse_shards(rb, f, lo, 12, 22, 2, 0.8)
+    out.append(_obj("Archer_Shoulder_r", bm, PLATE_MATS, arm, _cap_w("r")))
+    bm = bmesh.new()
+    f, lo = _forearm_plate(bm, arm, body, "l", 0.045, 0.014, 23)
+    out.append(_obj("Archer_Bracer_l", bm, PLATE_MATS, arm, {"lowerarm_l": 1.0}))
+    s3, _ = _bone(arm, "spine_03")
+    s1, _ = _bone(arm, "spine_01")
+    bm = bmesh.new()
+    f, lo = _torso_plate(bm, body, s3.z - 0.02, s3.z + 0.12, -1.3, -0.1, 0.05, 0.016, 24, lines=1)
+    _fuse_shards(rb, f, lo, 14, 25, 2, 0.8)
+    out.append(_obj("Archer_Chest", bm, PLATE_MATS, arm, {"spine_03": 1.0}))
+    out.append(_obj("Archer_Shards", rb, ["ghoul_rune"], arm, {"spine_03": 1.0}))
+    grip = _hand_grip(arm, "l")
+    bm = bmesh.new()
+    # 활 겨눔·사냥꾼 서기/걷기/달리기(h_*)에서 왼주먹의 쉬는 자세 −y가 세계 위, +x가 겨누는 앞(tests/bone_axes.gd 12-22)
+    _bow(bm, grip, Vector((1, 0, 0)), Vector((0, 1, 0)), 0.6)
+    out.append(_obj("Archer_Bow", bm, ["foe_stone", "foe_alloy", "foe_glow_gold", "foe_leather"], arm, {"hand_l": 1.0}))
+    # 등 화살통(오른 어깨 뒤로 비스듬히): 가죽 통 + 합금 띠 + 화살 깃 여섯
+    back_y = max(v.co.y for v in body.data.vertices if abs(v.co.z - s3.z) < 0.08 and abs(v.co.x) < 0.1)
+    bm = bmesh.new()
+    tilt = Matrix.Rotation(math.radians(-25), 3, "Y")
+    qc = Vector((-0.02, back_y + 0.09, s3.z - 0.05))
+    a, b = qc - tilt @ Vector((0, 0, 0.26)), qc + tilt @ Vector((0, 0, 0.2))
+    _cyl(bm, a, b, 0.055, 0.06, 8, 0)
+    for k in (0.15, 0.85):
+        p = a.lerp(b, k)
+        _cyl(bm, p - tilt @ Vector((0, 0, 0.015)), p + tilt @ Vector((0, 0, 0.015)), 0.064, 0.064, 8, 1)
+    for i in range(6):
+        p = b + tilt @ Vector((math.cos(i * 1.1) * 0.03, math.sin(i * 1.1) * 0.03, 0.0))
+        _cyl(bm, p - tilt @ Vector((0, 0, 0.05)), p + tilt @ Vector((0, 0, 0.13)), 0.005, 0.005, 4, 2)
+        _box(bm, p + tilt @ Vector((0, 0, 0.1)), Vector((0.004, 0.03, 0.06)), tilt, 3)
+    out.append(_obj("Archer_Quiver", bm, ["foe_leather", "foe_alloy", "foe_iron", "ghoul_rags"], arm, {"spine_03": 1.0}))
+    return out
+
+
+def _slab_shield(bm, c: Vector, normal: Vector, up: Vector, w: float, h: float, t: float, broken: float, seed: int) -> None:
+    """고대 석재 방패·성문 짝: 검은 석재 판 + 흰빛 합금 테 + 금빛 회로(세로 셋·가로 둘). broken > 0이면 위 한쪽 모서리가 부서짐
+    (판을 세로 띠 여섯으로 나눠 한쪽으로 갈수록 낮고 들쭉날쭉하게). 재질 0 석재 · 1 합금 · 2 빛 회로."""
+    n = normal.normalized()
+    u = up.normalized()
+    s = u.cross(n).normalized()
+    rot = Matrix((s, u, n)).transposed()   # 지역 x = 옆, y = 위, z = 앞(바깥)
+    rng = random.Random(seed)
+    cols = 6 if broken <= 0.0 else 11
+    tops = []
+    for i in range(cols):
+        k = i / (cols - 1)
+        cut = broken * max(0.0, (k - 0.35) / 0.65) ** 1.1 * h
+        # 부서진 쪽은 띠마다 높이를 크게 흔들어 계단이 아니라 깨진 금으로 읽히게(12-22 2판: 고른 계단 = 막대그래프)
+        tops.append(h * 0.5 - cut + (rng.uniform(-0.09, 0.06) * h if cut > 0.01 else 0.0))
+    cw = w / cols
+    for i in range(cols):
+        x = -w * 0.5 + cw * (i + 0.5)
+        y0, y1 = -h * 0.5, tops[i]
+        if broken > 0.0 and tops[i] < h * 0.5 - 0.01:
+            # 깨진 띠 끝: 비스듬히 잘린 쐐기(옆 띠 쪽으로 기울어짐)
+            vs = _box(bm, c + rot @ Vector((x, (y0 + y1) * 0.5, 0)), Vector((cw * 1.002, y1 - y0, t)), rot, 0)
+            tilt = rng.uniform(-0.6, 0.6) * cw
+            for v in vs:
+                loc = rot.transposed() @ (v.co - c)
+                if loc.y > (y0 + y1) * 0.5:
+                    v.co += rot @ Vector((0, tilt * (1 if loc.x > x else -1) * 0.5, 0))
+        else:
+            _box(bm, c + rot @ Vector((x, (y0 + y1) * 0.5, 0)), Vector((cw * 1.002, y1 - y0, t)), rot, 0)
+    # 합금 테: 아래 · 양옆 · 남은 위 테
+    _box(bm, c + rot @ Vector((0, -h * 0.5, 0)), Vector((w + 0.03, 0.045, t + 0.02)), rot, 1, bevel=0.006)
+    _box(bm, c + rot @ Vector((-w * 0.5, 0, 0)), Vector((0.045, h, t + 0.02)), rot, 1, bevel=0.006)
+    right_top = tops[-1]
+    _box(bm, c + rot @ Vector((w * 0.5, (-h * 0.5 + right_top) * 0.5, 0)), Vector((0.045, right_top + h * 0.5, t + 0.02)), rot, 1, bevel=0.006)
+    keep = sum(1 for tp in tops if tp > h * 0.5 - 0.02)
+    if keep:
+        tw = cw * keep
+        _box(bm, c + rot @ Vector((-w * 0.5 + tw * 0.5, h * 0.5, 0)), Vector((tw + 0.03, 0.045, t + 0.02)), rot, 1, bevel=0.006)
+    # 가운데 합금 띠(가로) + 금빛 회로(앞면에서 2mm 솟음): 세로 셋, 가로 둘(부서진 데서 끊김)
+    _box(bm, c + rot @ Vector((0, -h * 0.08, 0)), Vector((w, 0.035, t + 0.014)), rot, 1)
+    zf = t * 0.5 + 0.002
+    for i, x in enumerate((-w * 0.28, 0.0, w * 0.28)):
+        col = min(cols - 1, int((x + w * 0.5) / cw))
+        y1 = min(h * 0.42, tops[col] - 0.03)
+        _box(bm, c + rot @ Vector((x, (-h * 0.42 + y1) * 0.5, zf)), Vector((0.012, y1 + h * 0.42, 0.004)), rot, 2)
+    for y in (h * 0.22, -h * 0.3):
+        xs = [(-w * 0.5 + cw * (i + 0.5)) for i in range(cols) if tops[i] > y + 0.04]
+        if xs:
+            _box(bm, c + rot @ Vector(((xs[0] + xs[-1]) * 0.5, y, zf)), Vector((xs[-1] - xs[0] + cw * 0.6, 0.012, 0.004)), rot, 2)
+    # 일식 고리(잃은 해 문양) 가운데 위
+    rc = c + rot @ Vector((-w * 0.12, h * 0.18, zf))
+    for i in range(12):
+        a0, a1 = math.tau * i / 12, math.tau * (i + 1) / 12
+        _cyl(bm, rc + rot @ Vector((math.cos(a0) * w * 0.14, math.sin(a0) * w * 0.14, 0)),
+             rc + rot @ Vector((math.cos(a1) * w * 0.14, math.sin(a1) * w * 0.14, 0)), 0.008, 0.008, 4, 2)
+
+
+def extras_faceless(arm, body) -> list:
+    """얼굴 없는 방패병: 얼굴을 덮어 녹아 붙은 매끈한 합금 가면(눈구멍 없음, 가운데 금빛 세로 선 하나) · 정수리 판 · 두 어깨 판 · 가슴판 +
+    왼손 고대 석재 방패(0.62×1.1, T자에서 왼주먹 앞 +x를 향함) · 오른손 부러진 짧은 합금 날."""
+    out = []
+    s3, _ = _bone(arm, "spine_03")
+    s1, _ = _bone(arm, "spine_01")
+    rb = bmesh.new()
+    bm = bmesh.new()
+    f, lo = _torso_plate(bm, body, s1.z + 0.02, s3.z + 0.12, -1.35, 1.35, 0.05, 0.022, 31)
+    _fuse_shards(rb, f, lo, 14, 32, 3)
+    out.append(_obj("Faceless_Chest", bm, PLATE_MATS, arm, {"spine_02": 0.5, "spine_03": 0.5}))
+    for side, seed in (("l", 33), ("r", 34)):
+        bm = bmesh.new()
+        f, lo = _shoulder_cap(bm, arm, body, side, 0.05, 0.02, seed, 1.1)
+        out.append(_obj(f"Faceless_Shoulder_{side}", bm, PLATE_MATS, arm, _cap_w(side)))
+    hb, hc, rx, ry, top = _head_frame(arm, body)
+    bm = bmesh.new()
+    # 가면: 얼굴 앞 반구(턱 아래 ~ 이마 위), 아래 끝은 목으로 흘러내림 — 눈·코·입이 모두 덮임
+    mf = _dome(hc + Vector((0, 0.0, -0.01)), Vector((0, 0, 1)), Vector((0, -1, 0)),
+               lambda az, el: (rx * abs(math.sin(az)) + ry * abs(math.cos(az))) * 1.0 + 0.016 - 0.01 * math.sin(el),
+               -1.35, 1.35, -1.0, 1.2, sink=0.008)
+    lo2, hi2 = _melt(12, 35, 0.25, 0.0, 3)
+    _patch(bm, mf, 12, 6, 0.012, 0, lo2, hi2)
+    _patch(bm, _sub(mf, 0.493, 0.507, 0.25, 0.9, 0.012), 1, 6, 0.003, 1)   # 가운데 금빛 세로 선
+    hf = _dome(hc, Vector((0, 0, 1)), Vector((0, 1, 0)), lambda az, el: (rx * abs(math.sin(az)) + ry * abs(math.cos(az))) * 0.98 + 0.012,
+               -1.9, 1.9, 0.0, 1.4, sink=0.008)
+    lo3, hi3 = _melt(10, 36, 0.3, 0.0, 2)
+    _patch(bm, hf, 10, 3, 0.012, 0, lo3, hi3)
+    out.append(_obj("Faceless_Mask", bm, PLATE_MATS, arm, {hb: 1.0}))
+    _fuse_shards(rb, mf, lo2, 12, 37, 2, 0.6)
+    out.append(_obj("Faceless_Shards", rb, ["ghoul_rune"], arm, {"spine_03": 1.0}))
+    grip = _hand_grip(arm, "l")
+    bm = bmesh.new()
+    _slab_shield(bm, grip + SHIELD_N * 0.07 - SHIELD_S * 0.08, SHIELD_N, SHIELD_U, 0.62, 1.1, 0.05, 0.0, 38)
+    out.append(_obj("Faceless_Shield", bm, ["foe_stone", "foe_alloy", "foe_glow_gold"], arm, {"hand_l": 1.0}))
+    grip = _hand_grip(arm, "r")
+    bm = bmesh.new()
+    fwd = Vector((0, -1, 0))
+    _cyl(bm, grip - fwd * 0.12, grip + fwd * 0.06, 0.018, 0.018, 6, 0)
+    _box(bm, grip + fwd * 0.08, Vector((0.12, 0.03, 0.03)), Matrix.Identity(3), 1, bevel=0.005)
+    _box(bm, grip + fwd * 0.34, Vector((0.06, 0.48, 0.012)), Matrix.Identity(3), 1, bevel=0.004)
+    _box(bm, grip + fwd * 0.32, Vector((0.008, 0.4, 0.016)), Matrix.Identity(3), 2)
+    out.append(_obj("Faceless_Blade", bm, ["foe_iron", "foe_alloy", "foe_glow_gold"], arm, {"hand_r": 1.0}))
+    return out
+
+
+def extras_gatebearer(arm, body) -> list:
+    """교대 없는 문지기 드랄(보스, 고유 색 = 보초 신호 연둣빛): 키 크고 어깨 넓은 병사 몸 + 외투 + 녹아든 판(가슴·두 어깨 크게·아래팔) +
+    정수리에서 뒤로 솟은 검은 석재 볏(위에서 내려다보는 카메라에 가장 먼저 읽히는 실루엣) + 왼손 부러진 합금 성문 한 짝
+    (0.66×1.25, 위 오른쪽 모서리가 부서짐) + 오른손 부러진 성문 빗장(합금 들보). 문지기(두건·등 비석·사슬)와 겹치는 것은 쓰지 않는다."""
+    out = []
+    s3, _ = _bone(arm, "spine_03")
+    s1, _ = _bone(arm, "spine_01")
+    rb = bmesh.new()
+    G3 = ["foe_alloy", "foe_glow_drall"]
+    bm = bmesh.new()
+    f, lo = _torso_plate(bm, body, s1.z - 0.02, s3.z + 0.14, -1.5, 1.5, 0.05, 0.026, 41, lines=2)
+    _fuse_shards(rb, f, lo, 14, 42, 4)
+    out.append(_obj("Drall_Chest", bm, G3, arm, {"spine_02": 0.5, "spine_03": 0.5}))
+    for side, seed in (("l", 43), ("r", 44)):
+        bm = bmesh.new()
+        f, lo = _shoulder_cap(bm, arm, body, side, 0.05, 0.026, seed, 1.35)
+        # 어깨 판 위 겹판(위로 솟은 턱): 넓은 어깨가 위에서도 읽히게
+        a, b = _bone(arm, f"upperarm_{side}")
+        sx = 1.0 if side == "l" else -1.0
+        ridge = a + (b - a).normalized() * 0.02 + Vector((0, 0, 0.13))
+        _box(bm, ridge, Vector((0.06, 0.2, 0.05)), Matrix.Rotation(math.radians(-20 * sx), 3, "Y"), 0, bevel=0.01)
+        out.append(_obj(f"Drall_Shoulder_{side}", bm, G3, arm, _cap_w(side)))
+        _fuse_shards(rb, f, lo, 12, seed + 10, 2)
+    for side, seed in (("l", 45), ("r", 46)):
+        bm = bmesh.new()
+        _forearm_plate(bm, arm, body, side, 0.045, 0.02, seed)
+        out.append(_obj(f"Drall_Arm_{side}", bm, G3, arm, {f"lowerarm_{side}": 1.0}))
+    hb, hc, rx, ry, top = _head_frame(arm, body)
+    bm = bmesh.new()
+    hf = _dome(hc, Vector((0, 0, 1)), Vector((0, 1, 0)), lambda az, el: (rx * abs(math.sin(az)) + ry * abs(math.cos(az))) * 0.98 + 0.013,
+               -2.2, 2.2, -0.3, 1.4, sink=0.01)
+    lo2, hi2 = _melt(12, 47, 0.3, 0.0, 2)
+    _patch(bm, hf, 12, 4, 0.016, 0, lo2, hi2)
+    # 볏: 이마 위에서 뒤통수 너머로 굽어 솟은 검은 석재 지느러미(합금 테 + 연둣빛 회로)
+    pts = []
+    for k in range(9):
+        t = k / 8
+        ang = math.radians(25 + 165 * t)   # 이마 위(25°)에서 뒤통수 아래(190°)까지 — 얼굴 앞으로는 내려오지 않게
+        pts.append(hc + Vector((0, -math.cos(ang) * (ry + 0.01), math.sin(ang) * (ry + 0.01) + 0.01)))
+    heights = [0.07, 0.15, 0.22, 0.27, 0.28, 0.25, 0.19, 0.12, 0.05]
+    vs = []
+    for p, hgt in zip(pts, heights):
+        outward = (p - hc).normalized()
+        vs.append((p, p + outward * hgt))
+    for (a0, a1), (b0, b1) in zip(vs, vs[1:]):
+        q = [bm.verts.new(a0 + Vector((0.034, 0, 0))), bm.verts.new(b0 + Vector((0.034, 0, 0))),
+             bm.verts.new(b1 + Vector((0.014, 0, 0))), bm.verts.new(a1 + Vector((0.014, 0, 0)))]
+        r = [bm.verts.new(a0 + Vector((-0.034, 0, 0))), bm.verts.new(b0 + Vector((-0.034, 0, 0))),
+             bm.verts.new(b1 + Vector((-0.014, 0, 0))), bm.verts.new(a1 + Vector((-0.014, 0, 0)))]
+        bm.faces.new(q).material_index = 2
+        bm.faces.new(list(reversed(r))).material_index = 2
+        bm.faces.new((q[2], q[3], r[3], r[2])).material_index = 0   # 바깥 날 = 합금 테
+        bm.faces.new((q[0], q[1], r[1], r[0])).material_index = 2
+    for (p0, p1), (p2, p3) in zip(vs, vs[1:]):
+        for sx in (1, -1):   # 볏 양옆 연둣빛 회로
+            _cyl(bm, p0.lerp(p1, 0.55) + Vector((0.026 * sx, 0, 0)), p2.lerp(p3, 0.55) + Vector((0.026 * sx, 0, 0)), 0.006, 0.006, 4, 1)
+    out.append(_obj("Drall_Crest", bm, ["foe_alloy", "foe_glow_drall", "foe_stone"], arm, {hb: 1.0}))
+    out.append(_obj("Drall_Shards", rb, ["ghoul_rune"], arm, {"spine_03": 1.0}))
+    grip = _hand_grip(arm, "l")
+    bm = bmesh.new()
+    gc = grip + SHIELD_N * 0.09 - SHIELD_S * 0.12
+    _slab_shield(bm, gc, SHIELD_N, SHIELD_U, 0.66, 1.25, 0.07, 0.45, 48)
+    # 문짝 경첩 고리 둘(문이었다는 표시): 오른쪽(몸 가운데 쪽) 세로 테에
+    for k in (-0.42, 0.3):
+        p = gc - SHIELD_S * 0.36 + SHIELD_U * k
+        _cyl(bm, p - SHIELD_U * 0.05, p + SHIELD_U * 0.05, 0.032, 0.032, 8, 1)
+    out.append(_obj("Drall_Gate", bm, ["foe_stone", "foe_alloy", "foe_glow_drall"], arm, {"hand_l": 1.0}))
+    grip = _hand_grip(arm, "r")
+    bm = bmesh.new()
+    fwd = Vector((0, -1, 0))
+    # 빗장 들보(앞 0.78·뒤 0.17): 검은 석재 몸 + 흰빛 합금 띠 셋 + 연둣빛 회로 — 합금 아래팔 판과 한 덩이로 읽히지 않게 몸은 어둡게(12-22 2판)
+    _box(bm, grip + fwd * 0.3, Vector((0.085, 0.95, 0.085)), Matrix.Identity(3), 1, bevel=0.01)
+    for k in (-0.05, 0.42, 0.7):
+        _box(bm, grip + fwd * k, Vector((0.1, 0.05, 0.1)), Matrix.Identity(3), 0, bevel=0.008)
+    _box(bm, grip + fwd * 0.3 + Vector((0, 0, 0.044)), Vector((0.012, 0.7, 0.004)), Matrix.Identity(3), 2)
+    # 부러진 끝: 비스듬히 깨진 조각
+    _box(bm, grip + fwd * 0.8 + Vector((0.01, 0, 0.0)), Vector((0.07, 0.08, 0.06)), Matrix.Rotation(0.5, 3, "X"), 1, bevel=0.006)
+    out.append(_obj("Drall_Bar", bm, ["foe_alloy", "foe_stone", "foe_glow_drall"], arm, {"hand_r": 1.0}))
+    return out
+
+
 EXTRAS = {"gatekeeper": extras_gatekeeper, "morc": extras_morc, "priest": extras_priest, "xbow": extras_xbow,
-          "lamp": extras_lamp, "lampkeeper": extras_lampkeeper}
+          "lamp": extras_lamp, "lampkeeper": extras_lampkeeper, "garrison": extras_garrison,
+          "garrison_archer": extras_garrison_archer, "faceless": extras_faceless, "gatebearer": extras_gatebearer}
 
 
 class _Args:
