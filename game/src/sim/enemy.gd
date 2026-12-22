@@ -609,12 +609,22 @@ func _unstick(dist: float, dt: float, w: World) -> bool:
 	return _side_goal != Vector2.INF
 
 
+var _walled := false             ## 바로 곁인데 담이 가로막음
+
+
+## 담이 사이에 있나: 곧은 길이 막혔고 돌아가는 길이 눈에 띄게 길 때만(담에 바짝 붙어 선 사람은 가려진 것이 아니다).
+func _behind_wall(dist: float, w: World) -> bool:
+	if dist < radius + 0.6 or w.nav.line_clear(pos, w.player.pos):
+		return false
+	var way := w.nav.path_length(pos, w.player.pos)
+	return way <= 0.0 or way > dist * 1.35 + 0.8
+
+
 ## 쫓기(g1.3.129): 근접 = 닿으면 공격 준비. 원거리 = 쏘는 거리 안이고 곧게 보이면 멈춰 겨눔, 너무 가까우면 뒤로 물러섬,
 ## 벽에 가려 안 보이면 보이는 곳까지 다가감.
-var _walled := false             ## 바로 곁인데 담이 가로막음
 func _chase(dist: float, to_pl: Vector2, dt: float, w: World) -> void:
 	if shot.is_empty() and dist < 6.0 and (w.tick + id) % LOOK_EVERY == 0:
-		_walled = not w.nav.line_clear(pos, w.player.pos)
+		_walled = _behind_wall(dist, w)
 	if shot.is_empty() and _walled and dist < 6.0 and _notice_t <= 0.0:   # 담 너머로는 치지 않는다: 돌아서 간다(g1.3.240)
 		turn_want = false
 		_go_toward(w.player.pos, run_speed, dt, w.nav)

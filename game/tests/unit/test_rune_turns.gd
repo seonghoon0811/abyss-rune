@@ -228,11 +228,11 @@ func test_hears_through_wall_and_walks_around() -> void:
 			saw = w.time
 		if moved < 0.0 and e.pos.distance_to(home) > 0.5:
 			moved = w.time
-		if e.pos.distance_to(at) < 3.0 or (e.state == Enemy.State.WINDUP and w.nav.line_clear(e.pos, at)):
+		if e.state == Enemy.State.WINDUP and not e._behind_wall(e.pos.distance_to(at), w):
 			break   # 제 공격이 닿는 데까지 왔다(노예상 사슬은 3.8m에서 친다)
 	check(saw >= 0.0 and saw < 1.5, "알아챈다(%.1f초)" % saw)
 	check(moved - saw >= 0.45, "먼저 돌아보고 나서 움직인다(%.2f초)" % (moved - saw))
-	check(e.pos.distance_to(at) < 4.2 and w.nav.line_clear(e.pos, at), "담을 돌아 곁까지 온다(%.1fm)" % e.pos.distance_to(at))
+	check(e.pos.distance_to(at) < 4.2 and not e._behind_wall(e.pos.distance_to(at), w), "담을 돌아 곁까지 온다(%.1fm)" % e.pos.distance_to(at))
 
 
 func test_stuck_enemy_gives_up_and_goes_home() -> void:

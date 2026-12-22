@@ -166,6 +166,8 @@ func _far_pack(w: World) -> int:
 	var best := -1
 	var bd := -1.0
 	for pi: int in w._pack_specs:
+		if w._packs[pi].any(func(m: Enemy) -> bool: return m.rank in ["boss", "named"]):
+			continue   # 우두머리가 이끄는 무리는 한 대에 쓰러지지 않는다(단계를 건너뛰지 않음)
 		var d := (w._pack_specs[pi]["at"] as Vector2).distance_to(w.map.spawn)
 		if d > bd:
 			bd = d
