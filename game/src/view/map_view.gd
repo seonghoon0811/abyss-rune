@@ -116,6 +116,7 @@ var _cover_w := PackedColorArray()   ## 거리장 칸 → 흐린 덮개 무게(r
 const COVERS := ["", "grass", "moss", "gravel"]   ## MapShape.cover 이름, 번호 = _cover 값
 static var relief := true            ## 지형 높낮이 켜기(시험·비교용)
 var _taken: Dictionary = {}          ## 간격 지키기용 공간 해시: "무리|cx|cy" → PackedVector2Array
+var _relics: Array[Vector3] = []     ## 고대 잔해 자리(x, z, 반지름) — 바깥 꾸밈이 그 위에 서지 않게(g1.3.263)
 var lamps: Dictionary = {}           ## 귀환 등불 id → 등불 노드
 var _inside := PackedByteArray()     ## 0.5m 칸: 걷는 모양(areas) 안이면 1 — map.inside_areas를 칸마다 부르지 않게(웹에서 느림)
 var _in_look := PackedByteArray()    ## 0.5m 칸: 그 칸 바닥 look 번호 + 1(_looks). 길(path)이 넓은 모양 위에 덮인다
@@ -136,6 +137,7 @@ func build(m: MapDef, grid: NavGrid) -> void:
 	_batches.clear()
 	_candle_xfs.clear()
 	_taken.clear()
+	_relics.clear()
 	_pools.clear()
 	_houses.clear()
 	halls = null
@@ -712,6 +714,8 @@ func _build_edges() -> void:
 	# 1.5) 성읍·농가 집(g1.3.129): 담·나무·밭보다 먼저 자리를 잡는다(뒤에 오는 꾸밈은 집 둘레 6m를 비킨다).
 	#      화면 위쪽(카메라 반대) 가장자리 뒤 4~10m에만 — 카메라 쪽 집은 주인공을 가린다.
 	_place_houses()
+	# 1.6) 고대 문명 잔해(g1.3.263): 집 다음, 바깥 꾸밈 전(나무·바위가 잔해를 뚫지 않게)
+	_place_relics()
 	# 2) 바깥 꾸밈: 거리가 멀수록 키 큰 것(숲·벽·절벽)
 	step = 2.2
 	y = box.position.y
@@ -1033,6 +1037,98 @@ func _town_house(p: Vector2, out: Vector2, farm := false) -> bool:
 	return true
 
 
+## 고대 문명 잔해(g1.3.263, 들판 풍경 — 시대 양식 기준서 2장 「고대 룬 공학 문명: 이음매 없는 검은 석재·흰빛 합금, 사람 것의 5~20배」).
+## R1 잿빛 들판은 묻힌 고대 왕국 위다(지하 컨셉 기준서) → 걷는 곳 밖 땅에서 그 뼈가 드러난다: 묻힌 거대 고리 · 쓰러진 기둥 · 솟았다 들어가는 도관 ·
+## 거대한 무엇의 합금 늑골. 들판(theme field)에만. 화면 위쪽(카메라 반대) 가장자리 뒤 4~9.5m(게임 화면 위 끝이 주인공 앞 약 10m), 서로 30m 넘게 띄움.
+## 게임 카메라는 앞 12m·높이 7m 안팎까지만 비치므로 잔해 밑동이 길 옆에 들어오고 위는 화면 밖으로 잘려 크기가 읽힌다.
+const RELICS := {
+	# 모델: [반지름(m, 바깥 꾸밈이 비키는 원), 묻는 깊이(m), 놓는 무게, 돌림(앞에서 더함, 라디안), 가장자리에서 최소·최대 거리(m)]
+	# 기둥은 쓰러진 마디(앞으로 11m)가 걷는 곳을 덮지 않게 옆으로 눕히고, 고리(폭 20m)는 조금 더 뒤에 둔다.
+	"anc_ring": [9.5, 0.0, 0.26, 0.0, 5.5, 11.0], "anc_pylon": [6.0, 0.15, 0.26, PI * 0.5, 4.0, 9.5],
+	"anc_conduit": [8.0, 0.0, 0.24, 0.0, 4.0, 9.5], "anc_rib": [5.5, 0.1, 0.24, 0.0, 4.0, 9.5],
+}
+
+
+func _place_relics() -> void:
+	if map.kind != "field" or map.theme != "field":
+		return
+	var box := map.bounds.grow(DIST_MAX)
+	var order: Array = RELICS.keys()
+	var y := box.position.y
+	while y < box.end.y:
+		var x := box.position.x
+		while x < box.end.x:
+			var p := Vector2(x + _vr.randf_range(-1.2, 1.2), y + _vr.randf_range(-1.2, 1.2))
+			x += 3.0
+			var d := _dist_at(p)
+			if d < 4.0 or d > 11.0:
+				continue
+			var style := _style_at(p)
+			if not style in ["ruin", "rocks", "farm", "town"]:
+				continue
+			if _vr.randf() > 0.35 or _occludes(p, 16.0) or _in_keep(p, 10.0) or _in_tree(p, 2.0) or _in_abyss(p, 8.0) or not _free("house", p, 10.0):
+				continue
+			# 무게대로 하나 고르고, 그 자리에 안 맞으면(몸이 걷는 곳에 닿음) 나머지를 차례로 해 본다 — 넓은 고리·도관도 자리를 얻게
+			var k := _vr.randf()
+			var first := order.size() - 1
+			var acc := 0.0
+			for i in order.size():
+				acc += float(RELICS[order[i]][2])
+				if k < acc:
+					first = i
+					break
+			if not _spaced("relic", p, 30.0):
+				continue
+			var ok := false
+			for j in order.size():
+				var m: String = order[(first + j) % order.size()]
+				if d >= float(RELICS[m][4]) and d <= float(RELICS[m][5]) and _relic(m, p, _out_dir(p)):
+					ok = true
+					break
+			if not ok:
+				var arr: PackedVector2Array = _taken["far|relic"]
+				arr.remove_at(arr.size() - 1)   # 못 놓았으면 자리를 돌려준다
+				_taken["far|relic"] = arr
+		y += 3.0
+
+
+## 잔해 하나(모델 앞 -y(블렌더) = 게임 +z가 걷는 곳을 봄). 몸이 가장자리 띠(2.6m)에 닿거나 땅이 3m 넘게 기울면 놓지 않는다.
+func _relic(model: String, p: Vector2, out: Vector2) -> bool:
+	var info: Array = RELICS[model]
+	var r := float(info[0])
+	var yaw := atan2(-out.x, -out.y) + float(info[3]) * (1.0 if _vr.randf() < 0.5 else -1.0) + _vr.randf_range(-0.35, 0.35)
+	var bb := kit.aabb(model)
+	var ax := Vector2(cos(yaw), -sin(yaw))
+	var az := Vector2(sin(yaw), cos(yaw))
+	var c := p + ax * bb.get_center().x + az * bb.get_center().z
+	var lo := INF
+	var hi := -INF
+	for a: float in [-0.42, -0.21, 0.0, 0.21, 0.42]:   # 끝의 돌 부스러기는 가장자리 띠에 걸려도 된다 — 몸통만 본다
+		for b: float in [-0.42, 0.0, 0.42]:
+			var q := c + ax * (bb.size.x * a) + az * (bb.size.z * b)
+			if _dist_at(q) < 2.6 or _in_areas(q) or _in_keep(q, 2.0) or _in_tree(q, 1.0) or _near_hall(q, 3.0):
+				return false
+			var hq := terrain.height_at(q) if terrain else 0.0
+			lo = minf(lo, hq)
+			hi = maxf(hi, hq)
+	if hi - lo > 3.0 or lo < -2.0:
+		return false
+	var ty := lerpf(lo, terrain.height_at(p) if terrain else 0.0, 0.5)
+	var origin := Vector3(p.x, ty - float(info[1]), p.y)
+	_add_batch(model, Transform3D(Basis(Vector3.UP, yaw), origin), p, true, false)
+	_relics.append(Vector3(c.x, c.y, r))
+	_claim("house", p, 0.1)   # 뒤에 오는 집·거리 등이 잔해 곁 10m 안에 서지 않게
+	return true
+
+
+func _in_relic(p: Vector2, margin: float) -> bool:
+	for z: Vector3 in _relics:
+		var rr := z.z + margin
+		if Vector2(z.x, z.y).distance_squared_to(p) < rr * rr:
+			return true
+	return false
+
+
 ## 무너진 골목 아치(가장자리를 따라 서고, 뒤 골목은 무너진 돌로 막힘 — 길처럼 읽혀 못 가는 곳이 되지 않게).
 func _town_arch(p: Vector2, tan: Vector2, out: Vector2) -> bool:
 	var yaw := _yaw_x(tan) + _vr.randf_range(-0.12, 0.12)
@@ -1063,7 +1159,7 @@ func _edge_rock(p: Vector2, low: bool) -> void:
 
 
 func _outer_piece(p: Vector2, d: float, style: String) -> void:
-	if _near_hall(p, 4.6):
+	if _near_hall(p, 4.6) or _in_relic(p, 0.5):
 		return
 	if style == "hall":
 		style = "ruin"
