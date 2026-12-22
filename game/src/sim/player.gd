@@ -400,7 +400,7 @@ func _try_attack(cmd: PlayerCmd, w: World) -> bool:
 		var e := w.enemy_by_id(cmd.target_id)
 		if e != null and e.targetable():
 			var gap := pos.distance_to(e.pos) - radius - e.radius
-			if gap > float(hit_def["range"]) * approach:
+			if gap > float(hit_def["range"]) * approach or not _shot_open(e, hit_def, gap):
 				if attack_target != e.id:
 					_approach_best = INF
 					_approach_stall = 0.0
@@ -432,7 +432,7 @@ func _approach_target(w: World, dt: float) -> void:
 		_approach_stall += dt   # 내가 실제로 막혀 서 있을 때만(적이 물러나는 건 쫓는다)
 	_approach_pos = pos
 	var stalled := _approach_stall >= APPROACH_STALL and gap <= float(hit_def["range"]) * approach + 2.5
-	if gap <= float(hit_def["range"]) * approach or stalled:
+	if (gap <= float(hit_def["range"]) * approach and _shot_open(e, hit_def, gap)) or stalled:
 		attack_target = -1
 		_approach_best = INF
 		_approach_stall = 0.0
@@ -445,6 +445,11 @@ func _approach_target(w: World, dt: float) -> void:
 		set_path(nav.find_path(pos, e.pos))
 		_repath_cd = hold_repath * 2.0
 	_move(dt)
+
+
+## 쏘는 평타(길잡이·점등사): 사이에 벽이 있으면 사거리 안이라도 벽에 대고 쏘지 않고 길 따라 다가간다(합친 판 g1.3.217 점검에서 찾음).
+func _shot_open(e: Enemy, hit_def: Dictionary, gap: float) -> bool:
+	return not hit_def.has("proj") or gap < 2.0 or nav == null or nav.line_clear(pos, e.pos)
 
 
 func _next_combo() -> int:
