@@ -458,7 +458,7 @@ func _lines_in(evs: Array[Dictionary], sid: String) -> int:
 	return _of(evs, &"quest_line").filter(func(e: Dictionary) -> bool: return str(e["scene"]) == sid).size()
 
 
-## q_m04b 「허가할 자가 남지 않았다」(g1.3.314): 해독가 → 고원 비석 → 땅 밑 석축의 등불 · 파수병 · 고대 문.
+## q_m04b 「허가할 자가 남지 않았다」(g1.3.316): 해독가 → 고원 비석 → 땅 밑 석축의 등불 · 파수병 · 고대 문.
 func test_act1_vault_door_quest() -> void:
 	for dug: bool in [false, true]:   # 발굴꾼을 풀어 주기 전에도 이야기가 이어진다
 		var w := World.new(default_data(), 1, "field_01")
@@ -523,3 +523,30 @@ func test_under_warden_flag() -> void:
 		w.hit_enemy(foe, 1.0e7, 0.0, Vector2.RIGHT, "skill", &"q")
 		_run(w, 0.3)
 	check(w.flags.has("under_warden"), "쓰러뜨리면 조건이 켜진다")
+
+
+## 고대 문은 q_m04b를 마쳐야 열린다. 이미 너머에 가 본 저장은 막히지 않는다(g1.3.316).
+func test_vault_door_locked_until_quest() -> void:
+	var w := World.new(default_data(), 1, "under_01")
+	var try_door := func() -> Array[Dictionary]:
+		w.set("_locked_hint_t", -99.0)
+		_go(w, "vault_door", Vector2.ZERO)
+		w.exit_want = "vault_door"
+		return _run(w, 0.3)
+	_run(w, 2.0)
+	var evs: Array[Dictionary] = try_door.call()
+	check(_of(evs, &"exit_used").is_empty() and _of(evs, &"locked").size() == 1, "마치기 전에는 닫혀 있다")
+	check(str(_of(evs, &"locked")[0]["text"]).contains("해독가"), "누구를 찾아갈지 알려 준다")
+	w.quests.cur = "q_m04b"
+	w.quests.step = 1
+	evs = try_door.call()
+	check(str(_of(evs, &"locked")[0]["text"]).contains("등불 켜기"), "하는 중이면 지금 할 일을 알려 준다")
+	w.visited["dungeon_03"] = true
+	evs = try_door.call()
+	check(_of(evs, &"exit_used").size() == 1, "가 본 저장은 열린다")
+	var w2 := World.new(default_data(), 1, "under_01")
+	w2.set_flag("q_m04b")
+	_run(w2, 2.0)
+	_go(w2, "vault_door", Vector2.ZERO)
+	w2.exit_want = "vault_door"
+	check(_of(_run(w2, 0.3), &"exit_used").size() == 1, "퀘스트를 마치면 열린다")

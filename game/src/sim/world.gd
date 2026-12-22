@@ -501,6 +501,20 @@ func exit_spots() -> Array[Dictionary]:
 	return out
 
 
+## 조건이 걸린 출구가 열렸나. 문 너머에 이미 가 본 저장은 늘 연다(g1.3.316 고대 문).
+func exit_open(mk: Dictionary) -> bool:
+	var need := str(mk.get("need", ""))
+	return need == "" or flags.has(need) or visited.has(str(mk.get("to", "")))
+
+
+## 닫힌 출구를 눌렀을 때 한 줄: 까닭(say) + 다음 할 일. 그 문의 퀘스트를 하는 중이면 지금 할 일, 아직이면 hint.
+func exit_shut_text(mk: Dictionary) -> String:
+	var out := str(mk.get("say", "아직 갈 수 없습니다"))
+	if quests.cur != str(mk["need"]):
+		return out + (" · " + str(mk["hint"]) if mk.has("hint") else "")
+	return out + (" · 할 일: " + quests.todo() if quests.scene == "" else "")
+
+
 ## 이 출구를 막고 있는 보스(g1.3.241 문지기는 몸으로, 다른 보스는 제 방의 bars m 안 문을). 살아 있는 동안은 지나갈 수 없다. 없으면 null.
 func exit_keeper(at: Vector2) -> Enemy:
 	for e in enemies:
@@ -575,10 +589,10 @@ func _check_exits() -> void:
 					events.push(&"locked", {"id": str(mk.get("id", "")), "text": str(keeper.manner.cfg.get("bar_say", "길을 막고 서 있다"))})
 				keeper.wake()
 				continue
-			if str(mk.get("need", "")) != "" and not flags.has(str(mk["need"])):
+			if not exit_open(mk):
 				if time - _locked_hint_t > 4.0:
 					_locked_hint_t = time
-					events.push(&"locked", {"id": str(mk.get("id", "")), "text": str(mk.get("say", "아직 갈 수 없습니다"))})
+					events.push(&"locked", {"id": str(mk.get("id", "")), "text": exit_shut_text(mk)})
 				continue
 			_pending_map = str(mk["to"])
 			if bool(mk.get("keep", false)):
@@ -951,7 +965,7 @@ func _spawn_enemies() -> void:
 
 ## 보스가 싸우는 자리(g1.3.303): 보통 무리가 끼어들면 보스의 몸짓과 바닥 예고가 묻힌다. 보스가 스스로 부르는 졸개는 그대로다.
 const ARENA_R := 22.0
-const ARENA_MID_R := 15.0   ## 중간 보스(이름 있는 적의 맨 위 등급) 자리(g1.3.308)
+const ARENA_MID_R := 21.0   ## 중간 보스(이름 있는 적의 맨 위 등급) 자리: 깨우는 거리 밖까지(g1.3.313, 15m에선 옆 무리가 함께 몰려왔다)
 
 
 ## 비워 둘 자리들: (x, y, 반지름).

@@ -110,7 +110,9 @@ static func dress(w: World, lv: int, gear := true, picks := 6, low := false) -> 
 		var cfg: Dictionary = w.data.balance["gear"]
 		var cls: Dictionary = w.data.balance["classes"]
 		var rng := Rng.new(lv * 31 + 5)
-		var grade := 1 if lv < 5 or low else (2 if lv < 20 else 3)   # low = 한 등급 아래(대충 끼운 사람)
+		var grade := 1 if lv < 5 else (2 if lv < 20 else 3)
+		if low:   # 한 등급 아래(대충 끼운 사람). g1.3.319까지는 20레벨부터도 1등급을 입혀 두 등급 아래였다
+			grade = maxi(grade - 1, 1)
 		for i in Gear.EQUIP_KEYS.size():
 			var key: String = Gear.EQUIP_KEYS[i]
 			if lv < 3 and key != "weapon":
