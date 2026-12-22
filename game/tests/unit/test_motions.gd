@@ -64,7 +64,12 @@ func test_combo_clips_match_rules() -> void:
 
 ## g1.3.117: 스킬 동작(작가 동작) — 칼이 맞는 순간이 규칙의 판정 순간(strikes[0].t)과 맞는다. 회오리는 한 바퀴 구간을 되풀이.
 func test_skill_clips_match_rules() -> void:
-	var skills: Dictionary = default_data().skill_pool("berserker")   # g1.3.178: 동작은 칸이 아니라 기술 id로
+	var d := default_data()
+	d.class_id = "berserker"
+	var skills: Dictionary = d.skill_pool()   # g1.3.178: 동작은 칸이 아니라 기술 id로
+	for wid: String in d.kits():   # g1.3.324: 몸 기술은 쥔 무기 것만 나오므로 무기마다 쥐어 보고 모은다
+		d.weapon_id = wid
+		skills.merge(d.skill_pool())
 	for key: StringName in ActorView.SKILL_CLIPS:
 		var c: Dictionary = ActorView.SKILL_CLIPS[key]
 		check(skills.has(str(key)), "%s: 규칙에 있는 기술" % key)
