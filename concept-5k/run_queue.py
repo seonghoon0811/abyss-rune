@@ -20,6 +20,7 @@ ap.add_argument("--sampler", default="euler"); ap.add_argument("--scheduler", de
 ap.add_argument("--scale", type=float, default=0.75, help="1.0 = 약 1MP, 0.75 = 약 0.56MP")
 ap.add_argument("--only", default=None); ap.add_argument("--skip", default="", help="쉼표로 뺄 분야(예: 00 시대 양식,16 전투·이펙트)"); ap.add_argument("--limit", type=int, default=0)
 ap.add_argument("--bench", action="store_true", help="분야마다 N장씩만"); ap.add_argument("--bench-n", type=int, default=1)
+ap.add_argument("--init", default=None, help="ComfyUI input 폴더의 참고 그림 파일 이름(img2img)"); ap.add_argument("--denoise", type=float, default=0.8)
 ap.add_argument("--shuffle", action="store_true", help="분야를 섞어 고르게 진행")
 a = ap.parse_args()
 
@@ -43,6 +44,11 @@ def wf(it):
       "8": {"class_type": "VAEDecode", "inputs": {"samples": ["3", 0], "vae": ["1", 2]}},
       "9": {"class_type": "SaveImage", "inputs": {"images": ["8", 0], "filename_prefix": "c5k/" + it["id"]}},
     }
+    if a.init:
+        g["11"] = {"class_type": "LoadImage", "inputs": {"image": a.init}}
+        g["12"] = {"class_type": "ImageScale", "inputs": {"image": ["11", 0], "upscale_method": "lanczos", "width": w, "height": h, "crop": "center"}}
+        g["13"] = {"class_type": "VAEEncode", "inputs": {"pixels": ["12", 0], "vae": ["1", 2]}}
+        g["3"]["inputs"]["latent_image"] = ["13", 0]; g["3"]["inputs"]["denoise"] = a.denoise
     if a.lora:
         g["10"] = {"class_type": "LoraLoader", "inputs": {"lora_name": a.lora, "strength_model": 1.0, "strength_clip": 1.0,
                    "model": ["1", 0], "clip": ["1", 1]}}
