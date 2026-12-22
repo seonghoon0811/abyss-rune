@@ -207,7 +207,9 @@ func render(alpha: float) -> void:
 	var p := entity.interp_pos(alpha)
 	var jumped := Vector2(position.x, position.z).distance_squared_to(p) > 9.0   # 3m 넘게 = 순간 이동(지도 바꿈)
 	if entity is Player and (entity as Player).act == Player.Act.DASH:
-		jumped = false   # 대시는 순간 이동이 아니다
+		# 대시는 순간 이동이 아니다 — 점등사 점멸만 순간이동 그대로 둔다(g1.3.275: 부드럽게 따라가면 1.5~5m를
+		# 0.1초 동안 미끄러져 가 점멸이 아니라 빠른 썰매로 보였다, 발 기록 초속 30m)
+		jumped = (entity as Player).dash_blink and Vector2(position.x, position.z).distance_squared_to(p) > 0.64
 	var yaw := -entity.interp_facing(alpha)
 	if jumped or model == null or not _placed:
 		_follow.snap(Vector3(p.x, 0.0, p.y))

@@ -153,7 +153,7 @@ func _log_feet(tag: String) -> void:
 		return
 	if _csv == null:
 		_csv = FileAccess.open(_out + ".csv", FileAccess.WRITE)
-		_csv.store_line("n,tag,px,pz,facing,anim,fl_x,fl_y,fl_z,bl_x,bl_y,bl_z,fr_x,fr_y,fr_z,br_x,br_y,br_z,pel_y")
+		_csv.store_line("n,tag,px,pz,facing,anim,fl_x,fl_y,fl_z,bl_x,bl_y,bl_z,fr_x,fr_y,fr_z,br_x,br_y,br_z,pel_y,vx,vz")
 	var row := [_n, tag, _world.player.pos.x, _world.player.pos.y, _world.player.facing, m.anim.current_animation if m.anim != null else ""]
 	for b: String in ["foot_l", "ball_l", "foot_r", "ball_r"]:
 		var i := sk.find_bone(b)
@@ -161,6 +161,7 @@ func _log_feet(tag: String) -> void:
 		row.append_array([g.x, g.y, g.z])
 	var ip := sk.find_bone("pelvis")
 	row.append((sk.global_transform * sk.get_bone_global_pose(ip).origin).y if ip >= 0 else 0.0)
+	row.append_array([view.player_view.position.x, view.player_view.position.z])   # 보이는 몸 자리(규칙 자리를 부드럽게 따라감)
 	_csv.store_line(",".join(row.map(func(v: Variant) -> String: return ("%.4f" % v) if v is float else str(v))))
 	_csv.flush()
 
