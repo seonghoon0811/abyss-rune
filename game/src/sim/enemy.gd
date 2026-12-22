@@ -771,6 +771,20 @@ func _order(st: Dictionary, pl: Player, rng: Rng = null) -> Dictionary:
 		"fx": str(st.get("fx", "slam")), "tempo": tempo}
 	if st.has("toss"):
 		o["toss"] = st["toss"]   # 날아가는 물건(화면만, TossFx)
+	for k: String in ["sky", "under", "tell"]:   # 닿는 길(화면만, ReachFx): 하늘에서 · 땅속으로 · 몸짓으로만
+		if st.has(k):
+			o[k] = st[k]
+	if st.has("fuse"):   # 박힌 뒤 늦게 터짐: 판정이 fuse초 더 늦다
+		o["land"] = o["delay"]
+		o["fuse"] = float(st["fuse"]) * tempo
+		o["delay"] = float(o["delay"]) + float(o["fuse"])
+	if shape == "wall":   # 밀려오는 벽: center에서 dir로 length를 speed로 간다. gaps = 빈틈 가운데(옆으로 m)
+		o["length"] = float(st.get("length", 14.0))
+		o["width"] = float(st.get("width", 12.0))
+		o["thick"] = float(st.get("thick", 0.8))
+		o["speed"] = float(st.get("speed", 6.5)) / tempo
+		o["gaps"] = st.get("gaps", [])
+		o["gap_w"] = float(st.get("gap_w", 2.4))
 	if shape == "cone":
 		o["length"] = float(st.get("length", reach + radius + 1.0))
 	return o

@@ -81,6 +81,7 @@ var _respawn_t: float = 0.0
 var _pending: Array[Dictionary] = []
 ## 보스·네임드가 굳힌 공격(g1.3.110): 예고 장판이 떠 있는 동안 기다렸다가 판정. {id, left, o(모양·자리·피해)}
 var _enemy_pending: Array[Dictionary] = []
+var _enemy_walls: Array[Dictionary] = []   ## 밀려오는 벽(g1.3.225): {id, o, at 앞면이 간 거리, hit 이미 맞힘}
 ## 자동 스킬 4종(g1.3.54, Q3 기준서 §2 · balance auto) — 평타·스킬과 함께 늘 돈다.
 var auto_on := true
 static var auto_default := true      ## 새 World의 auto_on 처음 값(단위 시험은 끄고 시작 — 자동 칸 시험만 켬)
@@ -355,6 +356,7 @@ func load_map(map_id: String, arrive := Vector2.INF) -> void:
 	player.attack_target = -1
 	_pending.clear()
 	_enemy_pending.clear()
+	_enemy_walls.clear()
 	waves.clear()
 	combat.clear()
 	_blade_hit.clear()
@@ -2572,6 +2574,9 @@ func _drop_enemy_pending(eid: int) -> void:
 	for j in range(_enemy_pending.size() - 1, -1, -1):
 		if int(_enemy_pending[j]["id"]) == eid:
 			_enemy_pending.remove_at(j)
+	for j in range(_enemy_walls.size() - 1, -1, -1):
+		if int(_enemy_walls[j]["id"]) == eid:
+			_enemy_walls.remove_at(j)
 	events.push(&"enemy_tele_cancel", {"id": eid})
 
 
@@ -2586,6 +2591,32 @@ func _tick_enemy_pending() -> void:
 		if e == null or e.state == Enemy.State.DEAD:
 			continue
 		_resolve_order(e.id, pd["o"])
+	for j in range(_enemy_walls.size() - 1, -1, -1):
+		var w: Dictionary = _enemy_walls[j]
+		var o: Dictionary = w["o"]
+		var d0 := float(w["at"])
+		w["at"] = d0 + float(o["speed"]) * dt
+		if not bool(w["hit"]) and wall_hits(o, d0, float(w["at"]), player.pos, player.radius) \
+				and player.take_hit(float(o["dmg"]) * in_k(enemy_by_id(int(w["id"])))):
+			w["hit"] = true
+			_hurt_by_order(o)
+		if float(w["at"]) >= float(o["length"]):
+			_enemy_walls.remove_at(j)
+
+
+## 밀려오는 벽의 앞면이 d0 → d1로 가는 동안 주인공에 닿나. 가운데가 빈틈 안이면 안 맞는다.
+static func wall_hits(o: Dictionary, d0: float, d1: float, p: Vector2, pr: float) -> bool:
+	var q: Vector2 = p - (o["center"] as Vector2)
+	var dir: Vector2 = o["dir"]
+	var ahead := q.dot(dir)
+	var side := q.dot(Vector2(-dir.y, dir.x))
+	var half := float(o["thick"]) * 0.5 + pr
+	if ahead < d0 - half or ahead > d1 + half or absf(side) > float(o["width"]) * 0.5 + pr:
+		return false
+	for g: Variant in o["gaps"]:
+		if absf(side - float(g)) <= float(o["gap_w"]) * 0.5:
+			return false
+	return true
 
 
 ## 모양 안에 주인공이 있나(몸 반지름 포함). circle·ring(r0~r) · cone(자리에서 dir로 length, angle) · line(자리에서 dir로 length, 폭 width).
@@ -2612,6 +2643,10 @@ static func order_hits(o: Dictionary, p: Vector2, pr: float) -> bool:
 
 
 func _resolve_order(eid: int, o: Dictionary) -> void:
+	if str(o["shape"]) == "wall":   # 이제부터 간다 — 맞는지는 _tick_enemy_pending이 틱마다
+		_enemy_walls.append({"id": eid, "o": o, "at": 0.0, "hit": false})
+		events.push(&"boss_strike", {"id": eid, "o": o, "landed": false})
+		return
 	var landed := order_hits(o, player.pos, player.radius) and player.take_hit(float(o["dmg"]) * in_k(enemy_by_id(eid)))
 	events.push(&"boss_strike", {"id": eid, "o": o, "landed": landed})
 	# 끌어당김(사슬 갈고리): 맞으면 기술 쓴 자리 쪽으로 pull m(벽 앞에서 멈춤)
@@ -2640,9 +2675,13 @@ func _resolve_order(eid: int, o: Dictionary) -> void:
 		if e != null and e.state != Enemy.State.DEAD:
 			_enemy_order(e, nx)
 	if landed:
-		events.push(&"player_hurt", {"dmg": float(o["dmg"]), "from": o["center"], "hp": player.hp})
-		if player.act == Player.Act.DOWN:
-			events.push(&"player_down", {})
+		_hurt_by_order(o)
+
+
+func _hurt_by_order(o: Dictionary) -> void:
+	events.push(&"player_hurt", {"dmg": float(o["dmg"]), "from": o["center"], "hp": player.hp})
+	if player.act == Player.Act.DOWN:
+		events.push(&"player_down", {})
 
 
 ## 쓰러지면 REVIVE_TIME 뒤 가장 가까운 귀환 지점에서 일어나고, 몹은 제자리로 돌아간다.

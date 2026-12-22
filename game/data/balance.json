@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.217",
+  "version": "g1.3.225",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -1870,7 +1870,7 @@
     "moves": {
       "lamp_sweep": {
         "name": "등불 휘두르기",
-        "time": 2.6,
+        "time": 2.75,
         "range": [
           0,
           5.0
@@ -1880,25 +1880,25 @@
         "turn": 5.0,
         "lunges": [
           [
-            0.6,
             0.75,
+            0.9,
             0.8
           ],
           [
-            1.15,
             1.3,
+            1.45,
             0.8
           ],
           [
-            1.8,
             1.95,
+            2.1,
             1.1
           ]
         ],
         "strikes": [
           {
-            "t": 0.75,
-            "lead": 0.6,
+            "t": 0.9,
+            "lead": 0.85,
             "shape": "cone",
             "length": 4.4,
             "angle": 120,
@@ -1906,8 +1906,8 @@
             "fx": "swipe"
           },
           {
-            "t": 1.3,
-            "lead": 0.45,
+            "t": 1.45,
+            "lead": 0.85,
             "shape": "cone",
             "length": 4.4,
             "angle": 120,
@@ -1915,8 +1915,8 @@
             "fx": "swipe"
           },
           {
-            "t": 1.95,
-            "lead": 0.55,
+            "t": 2.1,
+            "lead": 0.85,
             "shape": "cone",
             "length": 5.2,
             "angle": 170,
@@ -1926,25 +1926,25 @@
         ],
         "anim": [
           [
-            0.1,
+            0.25,
             "heavy_a",
             0.85,
             0.0
           ],
           [
-            0.7,
+            0.85,
             "heavy_b",
             0.85,
             0.0
           ],
           [
-            1.3,
+            1.45,
             "heavy_c",
             0.85,
             0.0
           ],
           [
-            2.15,
+            2.3,
             "sword_idle",
             1.0,
             0.0
@@ -1958,13 +1958,13 @@
             0.0
           ],
           [
-            0.75,
+            0.9,
             "z_scratch",
             1.4,
             0.04
           ],
           [
-            1.35,
+            1.5,
             "z_scratch",
             1.0,
             0.0
@@ -2166,7 +2166,7 @@
         "strikes": [
           {
             "t": 1.2,
-            "lead": 0.9,
+            "lead": 1.0,
             "shape": "circle",
             "at": 2.8,
             "r": 3.0,
@@ -2177,7 +2177,7 @@
           },
           {
             "t": 1.65,
-            "lead": 0.75,
+            "lead": 0.85,
             "shape": "ring",
             "at": 2.8,
             "r0": 3.0,
@@ -2241,7 +2241,7 @@
         "strikes": [
           {
             "t": 1.3,
-            "lead": 1.1,
+            "lead": 1.2,
             "shape": "ring",
             "r0": 3.4,
             "r": 11.0,
@@ -2250,7 +2250,7 @@
           },
           {
             "t": 2.4,
-            "lead": 0.9,
+            "lead": 1.0,
             "shape": "circle",
             "r": 3.4,
             "dmg": 1.2,
@@ -2501,7 +2501,7 @@
         "strikes": [
           {
             "t": 1.1,
-            "lead": 0.85,
+            "lead": 0.95,
             "shape": "circle",
             "on": "player",
             "r": 2.1,
@@ -2512,7 +2512,7 @@
           },
           {
             "t": 1.45,
-            "lead": 0.85,
+            "lead": 0.95,
             "shape": "circle",
             "on": "player",
             "r": 2.1,
@@ -2523,7 +2523,7 @@
           },
           {
             "t": 1.8,
-            "lead": 0.85,
+            "lead": 0.95,
             "shape": "circle",
             "on": "player",
             "r": 2.1,
@@ -2534,7 +2534,7 @@
           },
           {
             "t": 2.15,
-            "lead": 0.85,
+            "lead": 0.95,
             "shape": "circle",
             "on": "player",
             "r": 2.1,
@@ -2690,7 +2690,7 @@
         "strikes": [
           {
             "t": 1.1,
-            "lead": 0.8,
+            "lead": 0.95,
             "shape": "circle",
             "at": 2.3,
             "r": 2.7,
@@ -2804,7 +2804,7 @@
       },
       "leap": {
         "name": "도약 강타",
-        "time": 2.1,
+        "time": 2.5,
         "range": [
           5.0,
           12.0
@@ -2815,17 +2815,17 @@
         "leap": {
           "lock": 0.45,
           "from": 0.5,
-          "to": 1.18,
+          "to": 1.55,
           "max": 11.0,
-          "h": 2.4
+          "h": 4.5
         },
         "strikes": [
           {
-            "t": 1.2,
-            "lead": 0.72,
+            "t": 1.57,
+            "lead": 1.1,
             "shape": "circle",
             "on": "leap",
-            "r": 3.2,
+            "r": 2.8,
             "dmg": 1.4,
             "fx": "slam"
           }
@@ -2844,7 +2844,7 @@
             -1
           ],
           [
-            1.06,
+            1.43,
             "ground_pound",
             1.2,
             -1
@@ -2864,7 +2864,7 @@
             -1
           ],
           [
-            1.06,
+            1.43,
             "ground_pound",
             1.2,
             -1
@@ -2873,7 +2873,7 @@
       },
       "whirl": {
         "name": "회전 베기",
-        "time": 1.9,
+        "time": 1.95,
         "range": [
           0,
           3.6
@@ -2883,16 +2883,16 @@
         "turn": 3.0,
         "strikes": [
           {
-            "t": 0.9,
-            "lead": 0.5,
+            "t": 0.95,
+            "lead": 0.9,
             "shape": "circle",
             "r": 3.4,
             "dmg": 0.8,
             "fx": "swipe"
           },
           {
-            "t": 1.25,
-            "lead": 0.2,
+            "t": 1.3,
+            "lead": 0.9,
             "shape": "circle",
             "r": 3.4,
             "dmg": 0.8,
@@ -2907,7 +2907,7 @@
             0.0
           ],
           [
-            0.62,
+            0.67,
             "sword_spin",
             1.0,
             -1
@@ -2921,7 +2921,7 @@
             0.0
           ],
           [
-            0.62,
+            0.67,
             "sword_spin",
             1.0,
             -1
@@ -3022,7 +3022,7 @@
         "strikes": [
           {
             "t": 1.2,
-            "lead": 0.7,
+            "lead": 0.85,
             "shape": "circle",
             "on": "player",
             "r": 1.9,
@@ -3031,7 +3031,7 @@
           },
           {
             "t": 1.6,
-            "lead": 0.7,
+            "lead": 0.85,
             "shape": "circle",
             "on": "player",
             "r": 1.9,
@@ -3040,7 +3040,7 @@
           },
           {
             "t": 2.0,
-            "lead": 0.7,
+            "lead": 0.85,
             "shape": "circle",
             "on": "player",
             "r": 1.9,
@@ -3049,7 +3049,7 @@
           },
           {
             "t": 2.4,
-            "lead": 0.7,
+            "lead": 0.85,
             "shape": "circle",
             "on": "player",
             "r": 1.9,
@@ -3076,7 +3076,7 @@
       },
       "roar": {
         "name": "포효",
-        "time": 1.7,
+        "time": 1.8,
         "range": [
           0,
           99
@@ -3086,8 +3086,8 @@
         "turn": 0.0,
         "strikes": [
           {
-            "t": 0.95,
-            "lead": 0.65,
+            "t": 1.05,
+            "lead": 1.0,
             "shape": "circle",
             "r": 4.2,
             "dmg": 0.35,
@@ -3135,7 +3135,7 @@
         "strikes": [
           {
             "t": 1.0,
-            "lead": 0.6,
+            "lead": 0.85,
             "shape": "circle",
             "r": 3.0,
             "dmg": 0.5,
@@ -3253,7 +3253,7 @@
       "death_bell": {
         "name": "죽음의 종",
         "phase": 2,
-        "time": 3.2,
+        "time": 3.25,
         "range": [
           0,
           99
@@ -3263,8 +3263,8 @@
         "turn": 1.0,
         "strikes": [
           {
-            "t": 0.9,
-            "lead": 0.8,
+            "t": 0.95,
+            "lead": 0.9,
             "shape": "circle",
             "on": "player",
             "r": 2.2,
@@ -3273,8 +3273,8 @@
             "fx": "soul"
           },
           {
-            "t": 1.4,
-            "lead": 0.8,
+            "t": 1.45,
+            "lead": 0.9,
             "shape": "circle",
             "on": "player",
             "r": 2.2,
@@ -3283,8 +3283,8 @@
             "fx": "soul"
           },
           {
-            "t": 1.9,
-            "lead": 0.8,
+            "t": 1.95,
+            "lead": 0.9,
             "shape": "circle",
             "on": "player",
             "r": 2.2,
@@ -3293,8 +3293,8 @@
             "fx": "soul"
           },
           {
-            "t": 2.7,
-            "lead": 1.0,
+            "t": 2.75,
+            "lead": 1.1,
             "shape": "ring",
             "r0": 3.0,
             "r": 8.0,
@@ -3310,7 +3310,7 @@
             0
           ],
           [
-            2.0,
+            2.05,
             "ground_pound",
             1.0,
             0
@@ -3324,7 +3324,7 @@
             0
           ],
           [
-            2.0,
+            2.05,
             "ground_pound",
             1.0,
             0
@@ -3593,7 +3593,7 @@
       "dynamite": {
         "name": "화약 줄",
         "phase": 2,
-        "time": 2.4,
+        "time": 2.5,
         "range": [
           0,
           12
@@ -3603,8 +3603,8 @@
         "turn": 2.0,
         "strikes": [
           {
-            "t": 1.0,
-            "lead": 0.8,
+            "t": 1.1,
+            "lead": 1.05,
             "shape": "circle",
             "at": 3.0,
             "r": 2.0,
@@ -3613,8 +3613,8 @@
             "fx": "blast"
           },
           {
-            "t": 1.2,
-            "lead": 0.8,
+            "t": 1.3,
+            "lead": 1.05,
             "shape": "circle",
             "at": 5.5,
             "r": 2.0,
@@ -3623,8 +3623,8 @@
             "fx": "blast"
           },
           {
-            "t": 1.4,
-            "lead": 0.8,
+            "t": 1.5,
+            "lead": 1.05,
             "shape": "circle",
             "at": 8.0,
             "r": 2.0,
@@ -3633,8 +3633,8 @@
             "fx": "blast"
           },
           {
-            "t": 1.6,
-            "lead": 0.8,
+            "t": 1.7,
+            "lead": 1.05,
             "shape": "circle",
             "at": 10.5,
             "r": 2.0,
@@ -3651,7 +3651,7 @@
             0
           ],
           [
-            0.6,
+            0.7,
             "heavy_b",
             1.2,
             -1
@@ -3668,7 +3668,7 @@
       },
       "rune_beam": {
         "name": "도는 룬 빛줄기",
-        "time": 2.6,
+        "time": 2.65,
         "range": [
           0,
           11
@@ -3678,90 +3678,90 @@
         "turn": 0.5,
         "strikes": [
           {
-            "t": 1.0,
+            "t": 1.05,
             "shape": "line",
             "ang": -80,
-            "lead": 0.55,
+            "lead": 1.0,
             "length": 12.0,
             "width": 1.5,
             "dmg": 0.7,
             "fx": "rune_beam"
           },
           {
-            "t": 1.12,
+            "t": 1.17,
             "shape": "line",
             "ang": -60,
-            "lead": 0.55,
+            "lead": 1.0,
             "length": 12.0,
             "width": 1.5,
             "dmg": 0.7,
             "fx": "rune_beam"
           },
           {
-            "t": 1.24,
+            "t": 1.29,
             "shape": "line",
             "ang": -40,
-            "lead": 0.55,
+            "lead": 1.0,
             "length": 12.0,
             "width": 1.5,
             "dmg": 0.7,
             "fx": "rune_beam"
           },
           {
-            "t": 1.36,
+            "t": 1.41,
             "shape": "line",
             "ang": -20,
-            "lead": 0.55,
+            "lead": 1.0,
             "length": 12.0,
             "width": 1.5,
             "dmg": 0.7,
             "fx": "rune_beam"
           },
           {
-            "t": 1.48,
+            "t": 1.53,
             "shape": "line",
             "ang": 0,
-            "lead": 0.55,
+            "lead": 1.0,
             "length": 12.0,
             "width": 1.5,
             "dmg": 0.7,
             "fx": "rune_beam"
           },
           {
-            "t": 1.6,
+            "t": 1.65,
             "shape": "line",
             "ang": 20,
-            "lead": 0.55,
+            "lead": 1.0,
             "length": 12.0,
             "width": 1.5,
             "dmg": 0.7,
             "fx": "rune_beam"
           },
           {
-            "t": 1.72,
+            "t": 1.77,
             "shape": "line",
             "ang": 40,
-            "lead": 0.55,
+            "lead": 1.0,
             "length": 12.0,
             "width": 1.5,
             "dmg": 0.7,
             "fx": "rune_beam"
           },
           {
-            "t": 1.84,
+            "t": 1.89,
             "shape": "line",
             "ang": 60,
-            "lead": 0.55,
+            "lead": 1.0,
             "length": 12.0,
             "width": 1.5,
             "dmg": 0.7,
             "fx": "rune_beam"
           },
           {
-            "t": 1.96,
+            "t": 2.01,
             "shape": "line",
             "ang": 80,
-            "lead": 0.55,
+            "lead": 1.0,
             "length": 12.0,
             "width": 1.5,
             "dmg": 0.7,
@@ -4158,7 +4158,7 @@
         "strikes": [
           {
             "t": 1.0,
-            "lead": 0.6,
+            "lead": 0.85,
             "shape": "circle",
             "r": 3.0,
             "dmg": 0.4,
@@ -4184,7 +4184,7 @@
       },
       "void_pool": {
         "name": "공허 웅덩이",
-        "time": 2.0,
+        "time": 2.2,
         "range": [
           2,
           14
@@ -4194,8 +4194,8 @@
         "turn": 2.0,
         "strikes": [
           {
-            "t": 0.8,
-            "lead": 0.7,
+            "t": 1.0,
+            "lead": 0.95,
             "shape": "circle",
             "on": "player",
             "r": 2.4,
@@ -4205,8 +4205,8 @@
             "fx": "void"
           },
           {
-            "t": 1.2,
-            "lead": 0.7,
+            "t": 1.4,
+            "lead": 0.95,
             "shape": "circle",
             "on": "player",
             "r": 2.4,
@@ -4216,8 +4216,8 @@
             "fx": "void"
           },
           {
-            "t": 1.6,
-            "lead": 0.7,
+            "t": 1.8,
+            "lead": 0.95,
             "shape": "circle",
             "on": "player",
             "r": 2.4,
@@ -4265,7 +4265,7 @@
         "strikes": [
           {
             "t": 1.05,
-            "lead": 0.45,
+            "lead": 0.85,
             "shape": "cone",
             "length": 4.5,
             "angle": 140,
@@ -4317,7 +4317,7 @@
             "t": 1.0,
             "shape": "line",
             "ang": -60,
-            "lead": 0.8,
+            "lead": 0.9,
             "length": 10.0,
             "width": 1.1,
             "dmg": 0.8,
@@ -4327,7 +4327,7 @@
             "t": 1.0,
             "shape": "line",
             "ang": -40,
-            "lead": 0.8,
+            "lead": 0.9,
             "length": 10.0,
             "width": 1.1,
             "dmg": 0.8,
@@ -4337,7 +4337,7 @@
             "t": 1.0,
             "shape": "line",
             "ang": -20,
-            "lead": 0.8,
+            "lead": 0.9,
             "length": 10.0,
             "width": 1.1,
             "dmg": 0.8,
@@ -4347,7 +4347,7 @@
             "t": 1.0,
             "shape": "line",
             "ang": 0,
-            "lead": 0.8,
+            "lead": 0.9,
             "length": 10.0,
             "width": 1.1,
             "dmg": 0.8,
@@ -4357,7 +4357,7 @@
             "t": 1.0,
             "shape": "line",
             "ang": 20,
-            "lead": 0.8,
+            "lead": 0.9,
             "length": 10.0,
             "width": 1.1,
             "dmg": 0.8,
@@ -4367,7 +4367,7 @@
             "t": 1.0,
             "shape": "line",
             "ang": 40,
-            "lead": 0.8,
+            "lead": 0.9,
             "length": 10.0,
             "width": 1.1,
             "dmg": 0.8,
@@ -4377,7 +4377,7 @@
             "t": 1.0,
             "shape": "line",
             "ang": 60,
-            "lead": 0.8,
+            "lead": 0.9,
             "length": 10.0,
             "width": 1.1,
             "dmg": 0.8,
@@ -4387,7 +4387,7 @@
             "t": 1.6,
             "shape": "line",
             "ang": -50,
-            "lead": 0.6,
+            "lead": 0.85,
             "length": 10.0,
             "width": 1.1,
             "dmg": 0.8,
@@ -4397,7 +4397,7 @@
             "t": 1.6,
             "shape": "line",
             "ang": -30,
-            "lead": 0.6,
+            "lead": 0.85,
             "length": 10.0,
             "width": 1.1,
             "dmg": 0.8,
@@ -4407,7 +4407,7 @@
             "t": 1.6,
             "shape": "line",
             "ang": -10,
-            "lead": 0.6,
+            "lead": 0.85,
             "length": 10.0,
             "width": 1.1,
             "dmg": 0.8,
@@ -4417,7 +4417,7 @@
             "t": 1.6,
             "shape": "line",
             "ang": 10,
-            "lead": 0.6,
+            "lead": 0.85,
             "length": 10.0,
             "width": 1.1,
             "dmg": 0.8,
@@ -4427,7 +4427,7 @@
             "t": 1.6,
             "shape": "line",
             "ang": 30,
-            "lead": 0.6,
+            "lead": 0.85,
             "length": 10.0,
             "width": 1.1,
             "dmg": 0.8,
@@ -4437,7 +4437,7 @@
             "t": 1.6,
             "shape": "line",
             "ang": 50,
-            "lead": 0.6,
+            "lead": 0.85,
             "length": 10.0,
             "width": 1.1,
             "dmg": 0.8,
@@ -4481,7 +4481,7 @@
         "strikes": [
           {
             "t": 1.4,
-            "lead": 1.1,
+            "lead": 1.2,
             "shape": "ring",
             "r0": 3.2,
             "r": 10.0,
@@ -4490,7 +4490,7 @@
           },
           {
             "t": 2.5,
-            "lead": 0.8,
+            "lead": 0.9,
             "shape": "circle",
             "r": 3.2,
             "dmg": 1.3,
@@ -4522,7 +4522,7 @@
       },
       "crystal_spine": {
         "name": "결정 가시 세 줄",
-        "time": 2.6,
+        "time": 2.9,
         "range": [
           0,
           14
@@ -4532,8 +4532,8 @@
         "turn": 2.0,
         "strikes": [
           {
-            "t": 0.9,
-            "lead": 0.6,
+            "t": 1.2,
+            "lead": 1.15,
             "shape": "circle",
             "ang": -25,
             "at": 2.0,
@@ -4542,8 +4542,8 @@
             "fx": "crystal"
           },
           {
-            "t": 0.9,
-            "lead": 0.6,
+            "t": 1.2,
+            "lead": 1.15,
             "shape": "circle",
             "ang": 0,
             "at": 2.0,
@@ -4552,8 +4552,8 @@
             "fx": "crystal"
           },
           {
-            "t": 0.9,
-            "lead": 0.6,
+            "t": 1.2,
+            "lead": 1.15,
             "shape": "circle",
             "ang": 25,
             "at": 2.0,
@@ -4562,8 +4562,8 @@
             "fx": "crystal"
           },
           {
-            "t": 1.02,
-            "lead": 0.6,
+            "t": 1.32,
+            "lead": 1.15,
             "shape": "circle",
             "ang": -25,
             "at": 4.0,
@@ -4572,8 +4572,8 @@
             "fx": "crystal"
           },
           {
-            "t": 1.02,
-            "lead": 0.6,
+            "t": 1.32,
+            "lead": 1.15,
             "shape": "circle",
             "ang": 0,
             "at": 4.0,
@@ -4582,8 +4582,8 @@
             "fx": "crystal"
           },
           {
-            "t": 1.02,
-            "lead": 0.6,
+            "t": 1.32,
+            "lead": 1.15,
             "shape": "circle",
             "ang": 25,
             "at": 4.0,
@@ -4592,8 +4592,8 @@
             "fx": "crystal"
           },
           {
-            "t": 1.14,
-            "lead": 0.6,
+            "t": 1.44,
+            "lead": 1.15,
             "shape": "circle",
             "ang": -25,
             "at": 6.0,
@@ -4602,8 +4602,8 @@
             "fx": "crystal"
           },
           {
-            "t": 1.14,
-            "lead": 0.6,
+            "t": 1.44,
+            "lead": 1.15,
             "shape": "circle",
             "ang": 0,
             "at": 6.0,
@@ -4612,8 +4612,8 @@
             "fx": "crystal"
           },
           {
-            "t": 1.14,
-            "lead": 0.6,
+            "t": 1.44,
+            "lead": 1.15,
             "shape": "circle",
             "ang": 25,
             "at": 6.0,
@@ -4622,8 +4622,8 @@
             "fx": "crystal"
           },
           {
-            "t": 1.26,
-            "lead": 0.6,
+            "t": 1.56,
+            "lead": 1.15,
             "shape": "circle",
             "ang": -25,
             "at": 8.0,
@@ -4632,8 +4632,8 @@
             "fx": "crystal"
           },
           {
-            "t": 1.26,
-            "lead": 0.6,
+            "t": 1.56,
+            "lead": 1.15,
             "shape": "circle",
             "ang": 0,
             "at": 8.0,
@@ -4642,8 +4642,8 @@
             "fx": "crystal"
           },
           {
-            "t": 1.26,
-            "lead": 0.6,
+            "t": 1.56,
+            "lead": 1.15,
             "shape": "circle",
             "ang": 25,
             "at": 8.0,
@@ -4652,8 +4652,8 @@
             "fx": "crystal"
           },
           {
-            "t": 1.38,
-            "lead": 0.6,
+            "t": 1.68,
+            "lead": 1.15,
             "shape": "circle",
             "ang": -25,
             "at": 10.0,
@@ -4662,8 +4662,8 @@
             "fx": "crystal"
           },
           {
-            "t": 1.38,
-            "lead": 0.6,
+            "t": 1.68,
+            "lead": 1.15,
             "shape": "circle",
             "ang": 0,
             "at": 10.0,
@@ -4672,8 +4672,8 @@
             "fx": "crystal"
           },
           {
-            "t": 1.38,
-            "lead": 0.6,
+            "t": 1.68,
+            "lead": 1.15,
             "shape": "circle",
             "ang": 25,
             "at": 10.0,
@@ -4682,8 +4682,8 @@
             "fx": "crystal"
           },
           {
-            "t": 1.5,
-            "lead": 0.6,
+            "t": 1.8,
+            "lead": 1.15,
             "shape": "circle",
             "ang": -25,
             "at": 12.0,
@@ -4692,8 +4692,8 @@
             "fx": "crystal"
           },
           {
-            "t": 1.5,
-            "lead": 0.6,
+            "t": 1.8,
+            "lead": 1.15,
             "shape": "circle",
             "ang": 0,
             "at": 12.0,
@@ -4702,8 +4702,8 @@
             "fx": "crystal"
           },
           {
-            "t": 1.5,
-            "lead": 0.6,
+            "t": 1.8,
+            "lead": 1.15,
             "shape": "circle",
             "ang": 25,
             "at": 12.0,
@@ -4720,7 +4720,7 @@
             0
           ],
           [
-            0.6,
+            0.9,
             "ground_pound",
             1.2,
             -1
@@ -4734,7 +4734,7 @@
             0
           ],
           [
-            0.6,
+            0.9,
             "ground_pound",
             1.2,
             -1
@@ -4762,7 +4762,7 @@
         "strikes": [
           {
             "t": 1.4,
-            "lead": 0.8,
+            "lead": 1.0,
             "shape": "circle",
             "on": "player",
             "r": 3.0,
@@ -4991,7 +4991,7 @@
       "crystal_prison": {
         "name": "결정 감옥",
         "phase": 2,
-        "time": 3.0,
+        "time": 3.8,
         "range": [
           0,
           14
@@ -5007,13 +5007,13 @@
             "on": "player",
             "r0": 2.2,
             "r": 5.0,
-            "linger": 2.0,
+            "linger": 0.6,
             "dmg": 0.9,
             "fx": "prison"
           },
           {
-            "t": 2.2,
-            "lead": 0.9,
+            "t": 3.0,
+            "lead": 1.1,
             "shape": "circle",
             "on": "prev",
             "r": 2.2,
@@ -5029,7 +5029,7 @@
             0
           ],
           [
-            1.4,
+            2.2,
             "gs_slam",
             1.0,
             -1
@@ -5046,7 +5046,7 @@
       },
       "lash3": {
         "name": "세 번 휘두르기",
-        "time": 2.1,
+        "time": 2.4,
         "range": [
           0,
           3.4
@@ -5056,25 +5056,25 @@
         "turn": 6.0,
         "lunges": [
           [
-            0.42,
-            0.55,
+            0.72,
+            0.85,
             0.35
           ],
           [
-            0.84,
-            0.95,
+            1.14,
+            1.25,
             0.3
           ],
           [
-            1.32,
-            1.48,
+            1.62,
+            1.78,
             0.5
           ]
         ],
         "strikes": [
           {
-            "t": 0.55,
-            "lead": 0.35,
+            "t": 0.85,
+            "lead": 0.8,
             "shape": "cone",
             "length": 3.0,
             "angle": 80,
@@ -5082,8 +5082,8 @@
             "fx": "swipe"
           },
           {
-            "t": 0.95,
-            "lead": 0.3,
+            "t": 1.25,
+            "lead": 0.8,
             "shape": "cone",
             "length": 3.0,
             "angle": 80,
@@ -5091,8 +5091,8 @@
             "fx": "swipe"
           },
           {
-            "t": 1.48,
-            "lead": 0.45,
+            "t": 1.78,
+            "lead": 0.8,
             "shape": "cone",
             "length": 3.3,
             "angle": 110,
@@ -5102,25 +5102,25 @@
         ],
         "anim": [
           [
-            0.15,
+            0.45,
             "heavy_a",
             1.0,
             0.0
           ],
           [
-            0.55,
+            0.85,
             "heavy_b",
             1.0,
             0.0
           ],
           [
-            0.96,
+            1.26,
             "heavy_c",
             1.0,
             0.0
           ],
           [
-            1.66,
+            1.96,
             "sword_idle",
             1.0,
             0.0
@@ -5134,13 +5134,13 @@
             0.04
           ],
           [
-            0.55,
+            0.85,
             "z_scratch",
             1.4,
             0.16
           ],
           [
-            0.92,
+            1.22,
             "z_scratch",
             1.0,
             0.0
@@ -5167,7 +5167,7 @@
         "strikes": [
           {
             "t": 1.1,
-            "lead": 0.8,
+            "lead": 0.9,
             "shape": "circle",
             "at": 1.7,
             "r": 2.0,
@@ -5278,6 +5278,468 @@
             0.55
           ]
         ]
+      },
+      "bone_rain": {
+        "name": "뼈 비",
+        "time": 3.0,
+        "range": [
+          2,
+          14
+        ],
+        "weight": 3,
+        "cd": 9.0,
+        "turn": 2.0,
+        "strikes": [
+          {
+            "t": 1.25,
+            "lead": 1.15,
+            "shape": "circle",
+            "on": "player",
+            "r": 1.7,
+            "dmg": 0.8,
+            "sky": {
+              "what": "bone",
+              "up": 0.35
+            },
+            "fx": "bone"
+          },
+          {
+            "t": 1.75,
+            "lead": 1.15,
+            "shape": "circle",
+            "on": "player",
+            "r": 1.7,
+            "dmg": 0.8,
+            "sky": {
+              "what": "bone",
+              "up": 0.35
+            },
+            "fx": "bone"
+          },
+          {
+            "t": 2.25,
+            "lead": 1.15,
+            "shape": "circle",
+            "on": "player",
+            "r": 1.7,
+            "dmg": 0.8,
+            "sky": {
+              "what": "bone",
+              "up": 0.35
+            },
+            "fx": "bone"
+          },
+          {
+            "t": 2.75,
+            "lead": 1.15,
+            "shape": "circle",
+            "on": "player",
+            "r": 1.7,
+            "dmg": 0.8,
+            "sky": {
+              "what": "bone",
+              "up": 0.35
+            },
+            "fx": "bone"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "power_burst",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "power_burst",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "late_charge": {
+        "name": "늦게 터지는 화약",
+        "time": 2.4,
+        "range": [
+          2,
+          14
+        ],
+        "weight": 3,
+        "cd": 9.0,
+        "turn": 2.0,
+        "strikes": [
+          {
+            "t": 0.9,
+            "lead": 0.75,
+            "fuse": 1.1,
+            "shape": "circle",
+            "on": "player",
+            "scatter": 0.0,
+            "r": 1.9,
+            "dmg": 0.9,
+            "fx": "blast"
+          },
+          {
+            "t": 1.1,
+            "lead": 0.75,
+            "fuse": 1.1,
+            "shape": "circle",
+            "on": "player",
+            "scatter": 4.0,
+            "r": 1.9,
+            "dmg": 0.9,
+            "fx": "blast"
+          },
+          {
+            "t": 1.3,
+            "lead": 0.75,
+            "fuse": 1.1,
+            "shape": "circle",
+            "on": "player",
+            "scatter": 4.0,
+            "r": 1.9,
+            "dmg": 0.9,
+            "fx": "blast"
+          },
+          {
+            "t": 1.5,
+            "lead": 0.75,
+            "fuse": 1.1,
+            "shape": "circle",
+            "on": "player",
+            "scatter": 4.0,
+            "r": 1.9,
+            "dmg": 0.9,
+            "fx": "blast"
+          },
+          {
+            "t": 1.7,
+            "lead": 0.75,
+            "fuse": 1.1,
+            "shape": "circle",
+            "on": "player",
+            "scatter": 4.0,
+            "r": 1.9,
+            "dmg": 0.9,
+            "fx": "blast"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "heavy_b",
+            0.5,
+            0
+          ],
+          [
+            0.6,
+            "heavy_b",
+            1.2,
+            -1
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "heavy_b",
+            0.5,
+            0
+          ],
+          [
+            0.6,
+            "heavy_b",
+            1.2,
+            -1
+          ]
+        ]
+      },
+      "rune_tide": {
+        "name": "밀려오는 룬 벽",
+        "time": 4.2,
+        "range": [
+          2,
+          12
+        ],
+        "weight": 3,
+        "cd": 11.0,
+        "turn": 2.0,
+        "strikes": [
+          {
+            "t": 1.2,
+            "lead": 1.1,
+            "shape": "wall",
+            "length": 14.0,
+            "width": 12.0,
+            "thick": 0.8,
+            "speed": 6.5,
+            "gap_w": 2.6,
+            "dmg": 1.0,
+            "fx": "rune_cross",
+            "gaps": [
+              -3.4,
+              2.4
+            ]
+          },
+          {
+            "t": 3.5,
+            "lead": 1.1,
+            "shape": "wall",
+            "length": 14.0,
+            "width": 12.0,
+            "thick": 0.8,
+            "speed": 6.5,
+            "gap_w": 2.6,
+            "dmg": 1.0,
+            "fx": "rune_cross",
+            "gaps": [
+              -1.0,
+              4.2
+            ]
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "ground_pound",
+            0.45,
+            0
+          ],
+          [
+            0.6,
+            "ground_pound",
+            1.1,
+            -1
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "ground_pound",
+            0.45,
+            0
+          ],
+          [
+            0.6,
+            "ground_pound",
+            1.1,
+            -1
+          ]
+        ]
+      },
+      "under_maw": {
+        "name": "땅속의 입",
+        "time": 3.0,
+        "range": [
+          3,
+          14
+        ],
+        "weight": 3,
+        "cd": 10.0,
+        "turn": 2.0,
+        "strikes": [
+          {
+            "t": 1.2,
+            "lead": 1.05,
+            "shape": "circle",
+            "on": "player",
+            "r": 1.9,
+            "dmg": 0.9,
+            "under": {},
+            "fx": "maw"
+          },
+          {
+            "t": 1.85,
+            "lead": 1.05,
+            "shape": "circle",
+            "on": "player",
+            "r": 1.9,
+            "dmg": 0.9,
+            "under": {},
+            "fx": "maw"
+          },
+          {
+            "t": 2.5,
+            "lead": 1.05,
+            "shape": "circle",
+            "on": "player",
+            "r": 1.9,
+            "dmg": 0.9,
+            "under": {},
+            "fx": "maw"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "ground_pound",
+            0.45,
+            0
+          ],
+          [
+            0.6,
+            "ground_pound",
+            1.1,
+            -1
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "ground_pound",
+            0.45,
+            0
+          ],
+          [
+            0.6,
+            "ground_pound",
+            1.1,
+            -1
+          ]
+        ]
+      },
+      "crystal_fall": {
+        "name": "결정 낙하",
+        "time": 3.6,
+        "range": [
+          0,
+          14
+        ],
+        "weight": 3,
+        "cd": 10.0,
+        "turn": 2.0,
+        "strikes": [
+          {
+            "t": 1.3,
+            "lead": 1.1,
+            "shape": "circle",
+            "on": "player",
+            "scatter": 4.5,
+            "r": 1.4,
+            "dmg": 0.7,
+            "sky": {
+              "what": "crystal",
+              "up": 0.35
+            },
+            "fx": "crystal"
+          },
+          {
+            "t": 1.5,
+            "lead": 1.1,
+            "shape": "circle",
+            "on": "player",
+            "scatter": 4.5,
+            "r": 1.4,
+            "dmg": 0.7,
+            "sky": {
+              "what": "crystal",
+              "up": 0.35
+            },
+            "fx": "crystal"
+          },
+          {
+            "t": 1.7,
+            "lead": 1.1,
+            "shape": "circle",
+            "on": "player",
+            "scatter": 4.5,
+            "r": 1.4,
+            "dmg": 0.7,
+            "sky": {
+              "what": "crystal",
+              "up": 0.35
+            },
+            "fx": "crystal"
+          },
+          {
+            "t": 1.9,
+            "lead": 1.1,
+            "shape": "circle",
+            "on": "player",
+            "scatter": 4.5,
+            "r": 1.4,
+            "dmg": 0.7,
+            "sky": {
+              "what": "crystal",
+              "up": 0.35
+            },
+            "fx": "crystal"
+          },
+          {
+            "t": 2.1,
+            "lead": 1.1,
+            "shape": "circle",
+            "on": "player",
+            "scatter": 4.5,
+            "r": 1.4,
+            "dmg": 0.7,
+            "sky": {
+              "what": "crystal",
+              "up": 0.35
+            },
+            "fx": "crystal"
+          },
+          {
+            "t": 2.3,
+            "lead": 1.1,
+            "shape": "circle",
+            "on": "player",
+            "scatter": 4.5,
+            "r": 1.4,
+            "dmg": 0.7,
+            "sky": {
+              "what": "crystal",
+              "up": 0.35
+            },
+            "fx": "crystal"
+          },
+          {
+            "t": 2.5,
+            "lead": 1.1,
+            "shape": "circle",
+            "on": "player",
+            "scatter": 4.5,
+            "r": 1.4,
+            "dmg": 0.7,
+            "sky": {
+              "what": "crystal",
+              "up": 0.35
+            },
+            "fx": "crystal"
+          },
+          {
+            "t": 3.3,
+            "lead": 1.35,
+            "shape": "circle",
+            "on": "player",
+            "r": 2.6,
+            "dmg": 1.3,
+            "sky": {
+              "what": "crystal",
+              "up": 0.4,
+              "size": 1.8
+            },
+            "fx": "crystal"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "power_burst",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "power_burst",
+            1.0,
+            0
+          ]
+        ]
       }
     },
     "kits_by_map": {
@@ -5299,6 +5761,7 @@
         "bone_lances",
         "quake",
         "death_bell",
+        "bone_rain",
         "roar"
       ],
       "dungeon_02": [
@@ -5310,6 +5773,7 @@
         "whirl",
         "dynamite",
         "quake",
+        "late_charge",
         "roar"
       ],
       "dungeon_03": [
@@ -5321,6 +5785,7 @@
         "erupt",
         "overload",
         "quake",
+        "rune_tide",
         "roar"
       ],
       "rift_01": [
@@ -5331,6 +5796,7 @@
         "spawn_brood",
         "erupt",
         "abyss_gaze",
+        "under_maw",
         "roar"
       ],
       "rift_02": [
@@ -5342,6 +5808,7 @@
         "whirl",
         "crystal_prison",
         "quake",
+        "crystal_fall",
         "roar"
       ]
     },
@@ -5366,7 +5833,8 @@
         "charge_s",
         "whirl"
       ]
-    }
+    },
+    "_reach_note": "g1.3.225(성훈 님 12-22 16:09 「퍼지는 것 외에 쏘아 올려 떨어지는 패턴은 왜 없어 · 결국 다 맞을 수밖에 없는 패턴 아냐?」): 가장 느린 직업(6.2m/s)이 예고를 0.5초 늦게 알아채고 걷기만 해도 피할 길이 있게 기술 23개의 예고(lead)를 늘림(재는 도구 tools/balance/dodge.py). 새 판정 칸 — sky{what,up,size}: 쏘아 올린 것이 떨어짐 · under{}: 땅속을 달려와 솟음 · fuse 초: 박힌 뒤 늦게 터짐(t+fuse에 판정) · shape wall{length,width,thick,speed,gaps[옆으로 m],gap_w}: 빈틈 있는 벽이 밀려옴(지나는 순간 한 번) · tell body: 바닥 예고 없이 몸짓으로만."
   },
   "dark": {
     "_note": "작은 심연의 어둠(g1.3.76): 빛(빛 결정·밝힌 등불·쉼터) 밖에서 잠식이 fill_s초에 가득, 빛 안에서 drain_s초에 다 빠짐. 가득 차면 hurt_every초마다 최대 체력의 hurt_frac씩 — floor_frac 밑으로는 안 깎음(잠식만으로는 안 쓰러짐). lamp_r = 등불·쉼터 빛 반경(m). 빛 결정 반경은 지하 조리법 dark.light_r.",
