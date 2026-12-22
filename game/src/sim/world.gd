@@ -105,6 +105,7 @@ var stash: Array:
 		if vault == null:
 			vault = Vault.new((data.balance.get("gear", {}) as Dictionary).get("vault", {}))
 		return vault.items()
+var uniq: UniqueProcs                 ## 고대 유물 고유 룬의 기술 밖 효과(g1.3.222)
 var loot := Loot.new()                ## 바닥에 떨어진 장비(g1.3.186)
 
 
@@ -119,6 +120,7 @@ func _init(game_data: GameData, seed_value: int, map_id: String = "") -> void:
 	player = Player.new(data)
 	_register(player)
 	combat = ClassCombat.new(self)
+	uniq = UniqueProcs.new(self)
 	spawn_enabled = spawn_default
 	auto_on = auto_default
 	load_map(map_id if map_id != "" else data.str_of("world.start_map"))
@@ -160,6 +162,7 @@ func step(cmd: PlayerCmd) -> void:
 	player.tick(cmd if recall_t < 0.0 else PlayerCmd.new(), dt, self)
 	inter.post_tick(self)
 	loot.post_tick(self)
+	uniq.tick()
 	if player.strike >= 0:
 		_resolve_player_strike()
 	if player.skill_strike >= 0:
@@ -653,6 +656,7 @@ func _resolve_player_strike() -> void:
 		dmg_by["combo"] = float(dmg_by.get("combo", 0.0)) + amount
 		events.push(&"hit", {"id": e.id, "dmg": amount, "crit": is_crit, "pos": e.pos, "dir": dir, "died": died,
 			"combo": player.strike})
+		uniq.on_hit(e, "combo")
 		if died:
 			killed += 1
 			_on_kill(e, dir)
@@ -709,6 +713,7 @@ func hit_enemy(e: Enemy, mul: float, knock: float, dir: Vector2, src: String, ke
 	dmg_by[src] = float(dmg_by.get(src, 0.0)) + amount
 	events.push(&"hit", {"id": e.id, "dmg": amount, "crit": is_crit, "pos": e.pos, "dir": dir, "died": died,
 		"combo": 2 if src != "combo" else 0, "skill": key, "src": src, "auto": key if src == "auto" else &""})
+	uniq.on_hit(e, src)
 	if died:
 		_on_kill(e, dir)
 	if is_crit and src != "auto":
@@ -932,6 +937,7 @@ func _on_kill(e: Enemy, dir: Vector2) -> void:
 	var gain := player.growth.kill_xp(float(e.exp_value), e.rank, e.level)
 	# 자동 4 · 룬 파열: 쓰러진 자리에서 확률로 룬 조각이 터진다
 	combat.on_kill(e)
+	uniq.on_kill(e)
 	if auto_ready("spark"):
 		# 자동 · 잿불 자국 룬(마법사): 쓰러진 자리에서 불씨가 가까운 적 하나에게 튄다
 		var sp: Dictionary = data.section("auto")["spark"]
@@ -1528,8 +1534,14 @@ func _resolve_skill_strike() -> void:
 		return
 	if shp == "zone":   # 바닥에 남는 것(빛 기둥·화살비·문자·등불·불길) — 놓는 자리에 다른 문자가 있으면 읽힘
 		var at := origin
+		if p.has("off"):   # [앞(m), 오른쪽(m)] — 고유 「짝 잃은 등지기」 등 두 개
+			var off: Array = p["off"]
+			at += player.skill_dir * float(off[0]) + Vector2(-player.skill_dir.y, player.skill_dir.x) * float(off[1])
+			if nav != null and not nav.walkable(at):
+				var na := nav.nearest_walkable(at, 3.0)
+				at = na if na != Vector2.INF else origin
 		combat.read_glyphs_in(at, float(p.get("r", 3.0)) * 0.5, key)
-		combat.add_zone(p, at, "skill", key)
+		combat.add_zone(p, at, "skill", key, player.skill_dir)
 		events.push(&"skill_strike", {"key": key, "i": i, "tick": player.skill_tick_n, "pos": player.pos, "dir": player.skill_dir,
 			"from": at, "to": at, "center": at, "radius": float(p.get("r", 3.0)), "shape": shp, "hits": 0, "kills": 0,
 			"reset": false, "aim": player.skill_to})
@@ -1553,7 +1565,7 @@ func _resolve_skill_strike() -> void:
 		"shape": str(p.get("shape", "circle")), "hits": res["hits"], "kills": res["kills"], "reset": reset, "aim": player.skill_to})
 	if p.has("then"):
 		var q: Dictionary = p["then"]
-		_pending.append({"t": float(q.get("delay", 0.5)), "p": q, "origin": player.pos, "dir": player.skill_dir,
+		_pending.append({"t": float(q.get("delay", 0.5)), "p": q, "origin": origin, "dir": player.skill_dir,
 			"src": "skill", "key": key, "kind": "then"})
 
 
@@ -1599,7 +1611,7 @@ func strike_area(p: Dictionary, origin: Vector2, dir: Vector2, src: String, key:
 				b = origin
 				center = origin
 		_:
-			center = origin + dir * float(p.get("at", 0.0))
+			center = origin + dir * float(p.get("at", 0.0)) + Vector2(-dir.y, dir.x) * float(p.get("side", 0.0))
 			a = center
 			b = center
 			reach = float(p.get("radius", 3.0))
@@ -1646,6 +1658,7 @@ func strike_area(p: Dictionary, origin: Vector2, dir: Vector2, src: String, key:
 		dmg_by[src] = float(dmg_by.get(src, 0.0)) + amount
 		events.push(&"hit", {"id": e.id, "dmg": amount, "crit": is_crit, "pos": e.pos, "dir": hdir, "died": died,
 			"combo": 2, "skill": key, "src": src, "launch": launch if not e.poise else 0.0})
+		uniq.on_hit(e, src)
 		if died:
 			killed += 1
 			_on_kill(e, hdir)
@@ -1677,6 +1690,10 @@ func _tick_pending() -> void:
 		events.push(&"delayed_strike", {"key": pd["key"], "sub": str(pd["kind"]), "src": str(pd["src"]),   # "kind"는 사건 이름 자리라 덮어써짐 → "sub"
 			"pos": origin, "dir": dir, "center": res["center"], "radius": res["r"], "shape": str(p.get("shape", "circle")),
 			"hits": res["hits"], "kills": res["kills"], "from": pd.get("from", origin)})
+		if p.has("then"):   # 이어지는 판정(고유 「빈 옥좌의 칙령」·「해가 진 날의 고리」 — then 안의 then)
+			var q: Dictionary = p["then"]
+			_pending.append({"t": float(q.get("delay", 0.4)), "p": q, "origin": origin, "dir": dir, "src": str(pd["src"]),
+				"key": pd["key"], "kind": str(pd["kind"])})
 
 
 ## 자동 2 · 룬 칼날(켜짐/꺼짐 주기로 몸 둘레를 도는 칼 3자루) · 자동 3 · 검기 파동(주기마다 가까운 적 쪽으로 날아감).
@@ -1812,6 +1829,7 @@ func _auto_hit(e: Enemy, mul: float, knock: float, dir: Vector2, key: StringName
 	dmg_by["auto"] = float(dmg_by.get("auto", 0.0)) + amount
 	events.push(&"hit", {"id": e.id, "dmg": amount, "crit": is_crit, "pos": e.pos, "dir": dir, "died": died,
 		"combo": 0, "src": "auto", "auto": key})
+	uniq.on_hit(e, "auto")
 	if died:
 		_on_kill(e, dir)
 

@@ -33,6 +33,9 @@ static func rows(w: World, it: Dictionary, cmp: Variant = null, header := "", hi
 		"r": "아이템 레벨 %d" % int(it.get("ilvl", 1))})
 	if str(it.get("title", "")) != "" or it.has("unique"):
 		out.append({"t": str(it.get("base_name", "")), "c": UiKit.BONE_DIM, "s": 13, "f": "sans_r"})
+	var fam := Gear.family(cfg, str(it.get("kind", slot)), str(it.get("fam", ""))) if str(it.get("fam", "")) != "" else {}
+	if not fam.is_empty():   # 바탕 계열(g1.3.221): 누가 쓰던 것인지
+		out.append({"t": "%s 계열 · %s" % [str(fam.get("name", "")), str(fam.get("from", ""))], "c": Color(UiKit.BONE_DIM, 0.8), "s": 12, "f": "sans_r"})
 	out.append({"rule": true})
 	for k: String in (it.get("base", {}) as Dictionary):
 		out.append({"t": Gear.base_text(k, float(it["base"][k])), "c": UiKit.BONE, "s": 16, "f": "sans"})
@@ -49,6 +52,8 @@ static func rows(w: World, it: Dictionary, cmp: Variant = null, header := "", hi
 			"s": 14, "f": "sans_r", "r": ("새김 " if forged else "") + Gear.TIER_NAMES[clampi(int(l["tier"]), 1, 5)]})
 	if it.has("unique"):
 		out.append({"gap": 4.0, "t": "✦ " + str(it["unique"].get("text", "")), "c": Gear.grade_color(4).lightened(0.25), "s": 14, "f": "sans_r"})
+		if str(it["unique"].get("lore", "")) != "":
+			out.append({"gap": 4.0, "t": str(it["unique"]["lore"]), "c": Color(0.72, 0.62, 0.5, 0.9), "s": 12, "f": "serif"})
 	if int(it.get("upgrades", 0)) > 0:
 		out.append({"t": "대장간에서 %d번 깊게 팜" % int(it["upgrades"]), "c": UiKit.BONE_DIM, "s": 12, "f": "sans_r"})
 	if cmp != null:

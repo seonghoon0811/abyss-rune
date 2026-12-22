@@ -55,6 +55,14 @@ var dash_cd: float
 var dash_cd_t: float = 0.0
 var dash_dir := Vector2.RIGHT
 var iframe_t: float = 0.0       ## 남은 무적 시간
+var undying_t: float = 0.0      ## 고유 「이름을 건 자의 숨」(g1.3.222): 생명 1로 버티는 남은 시간
+var undying_cd: float = 0.0     ## 다시 버틸 수 있기까지
+var undying_leech: float = 0.0  ## 버티는 동안 준 피해 → 생명 비율(UniqueProcs가 채움)
+var undying_n: int = 0          ## 버틴 수(UniqueProcs가 사건으로 알림)
+var undying_id := ""
+var drink_n: int = 0            ## 마신 수(고유 「늦불 마을의 마지막 등심」)
+var skill_end_n: int = 0        ## 끝난 기술 수 · 마지막으로 끝난 기술 id(고유 「불씨 왕관」)
+var skill_end_id := ""
 var brace_t: float = 0.0        ## 장비 「버팀」: 맞은 뒤 받는 피해가 줄어드는 남은 시간(g1.3.209)
 var riposte_t: float = 0.0      ## 장비 「되받음」: 회피 뒤 주는 피해가 느는 남은 시간
 var flask_charges: int = 0
@@ -256,7 +264,8 @@ func apply_gear() -> void:
 	var mods := growth.gear_mods()
 	var area := growth.gear("area")   # 장비 「넓힘」: 기술 넓이(반지름·폭) × (1 + area)
 	for k: StringName in _skills_src:
-		var mine: Array = mods.filter(func(m: Dictionary) -> bool: return str(m.get("skill", "")) == str(k))
+		var src: Dictionary = _skills_src[k]
+		var mine: Array = mods.filter(func(m: Dictionary) -> bool: return Gear.mod_hits(m, str(k), src))
 		skills[k] = Gear.apply_mods(_skills_src[k], mine)
 		if area > 0.0:
 			Gear.scale_area(skills[k], 1.0 + area)
@@ -311,6 +320,8 @@ func tick(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 	dash_cd_t = maxf(dash_cd_t - dt, 0.0)
 	iframe_t = maxf(iframe_t - dt, 0.0)
 	brace_t = maxf(brace_t - dt, 0.0)
+	undying_t = maxf(undying_t - dt, 0.0)
+	undying_cd = maxf(undying_cd - dt, 0.0)
 	riposte_t = maxf(riposte_t - dt, 0.0)
 	hurt_flash += dt
 	_attack_buf -= dt
@@ -762,6 +773,9 @@ func _tick_spin(cmd: PlayerCmd, def: Dictionary, dt: float) -> void:
 
 
 func _end_skill() -> void:
+	if act == Act.SKILL and skills.has(skill_key):
+		skill_end_n += 1
+		skill_end_id = Gear.skill_id(skills[skill_key])
 	act = Act.FREE
 	act_t = 0.0
 	vel = Vector2.ZERO
@@ -808,6 +822,8 @@ func take_hit(amount: float) -> bool:
 			amount -= soak
 			if ward <= 0.0:
 				ward_broke_n += 1
+	if hp - amount <= 0.0 and _try_undying():
+		amount = maxf(hp - 1.0, 0.0)
 	hp -= amount
 	since_fight = 0.0
 	hurt_flash = 0.0
@@ -819,6 +835,27 @@ func take_hit(amount: float) -> bool:
 		vel = Vector2.ZERO
 		cur_speed = 0.0
 	return true
+
+
+## 쓰러질 피해: 버티는 중이면 생명 1, 아니면 낀 고유 룬 가운데 on = lethal인 것이 준비됐으면 버티기 시작.
+func _try_undying() -> bool:
+	if undying_t > 0.0:
+		return true
+	if undying_cd > 0.0 or growth == null:
+		return false
+	for id: String in growth.unique_ids():
+		var u := growth.unique_on(id)
+		var pr: Dictionary = u.get("proc", {})
+		if str(pr.get("on", "")) != "lethal":
+			continue
+		var d: Dictionary = (pr.get("do", {}) as Dictionary).get("undying", {})
+		undying_t = float(d.get("time", 3.0))
+		undying_leech = float(d.get("leech", 0.0))
+		undying_cd = float(pr.get("cd", 90.0))
+		undying_n += 1
+		undying_id = id
+		return true
+	return false
 
 
 func revive_at(p: Vector2) -> void:
@@ -837,6 +874,7 @@ func drink() -> bool:
 	if flask_charges <= 0 or act == Act.DOWN or hp >= hp_max:
 		return false
 	flask_charges -= 1
+	drink_n += 1
 	var heal := hp_max * flask_heal * (1.0 + growth.gear("flask"))   # 장비 「머금음」
 	_heal_left += heal
 	_heal_rate = heal / maxf(flask_time, 0.05)

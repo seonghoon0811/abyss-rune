@@ -36,6 +36,8 @@ var codex: Dictionary = {}      ## 룬 id → "known"(읽을 줄 앎) · "seen"(
 var shards := 0                 ## 빛 조각(쓰러진 몸의 룬이 흩어진 것 = 돈)
 var shop := {"gen": -1, "gear": [], "buyback": []}   ## 행상인 진열(g1.3.198): gen = 진열한 restocks, gear = 파는 장비, buyback = 판 것(최근 12)
 var restocks := 0   ## 야영지 들판으로 돌아온 횟수(진열이 바뀜)
+var chase := {}     ## 노리는 전리품 불운 막이(g1.3.223): "boss:지도" · "named:이름" → 놓친 만큼 오른 확률
+var chase_got := {} ## 처음 잡아 확정 고유를 받은 보스 "boss:지도" → true
 var stones := {}   ## 룬석 주머니(g1.3.197): "빛색:등급" → 개수
 var mats := {"cinder": 0, "dust": 0, "carve_shard": 0}   ## 손보기 재료(g1.3.195): 꺼지지 않는 불씨(빛 축)·룬 먼지·각인 파편(룬 축) — 빛 조각은 shards
 var offered := 0                ## 야영지 룬 횃불에 바친 잿불(빛 조각) 누계
@@ -417,6 +419,25 @@ func _recount_gear() -> void:
 		_gear_sum[s] = float(_gear_sum.get(s, 0.0)) + float(rb[s])
 
 
+## 낀 고대 유물 고유 룬 id 목록(효과 = World.uniq가 봄).
+func unique_ids() -> Array:
+	var out: Array = []
+	for k: String in equip:
+		var it: Dictionary = equip[k]
+		if it.has("unique"):
+			out.append(str(it["unique"].get("id", "")))
+	return out
+
+
+## 낀 고유 룬 하나(id) — 없으면 {}.
+func unique_on(id: String) -> Dictionary:
+	for k: String in equip:
+		var it: Dictionary = equip[k]
+		if it.has("unique") and str(it["unique"].get("id", "")) == id:
+			return it["unique"]
+	return {}
+
+
 ## 낀 고대 유물 고유 룬 고치기 목록(기술 정의에 얹음 — Player.apply_gear).
 func gear_mods() -> Array:
 	var out: Array = []
@@ -567,7 +588,8 @@ func to_dict() -> Dictionary:
 	return {"level": level, "xp": xp, "learned": learned.duplicate(), "glyphs": glyphs.duplicate(),
 		"runes": runes.duplicate(), "vessel": vessel.duplicate(), "codex": codex.duplicate(), "shards": shards,
 		"offered": offered, "oaths": oaths.duplicate(), "bag": bag.duplicate(true), "flags": flags.duplicate(),
-		"play_time": play_time, "equip": equip.duplicate(true), "next_uid": next_uid, "mats": mats.duplicate(), "stones": stones.duplicate(), "shop": shop.duplicate(true), "restocks": restocks}
+		"play_time": play_time, "equip": equip.duplicate(true), "next_uid": next_uid, "mats": mats.duplicate(), "stones": stones.duplicate(), "shop": shop.duplicate(true), "restocks": restocks,
+		"chase": chase.duplicate(), "chase_got": chase_got.keys()}
 
 
 func load_dict(d: Dictionary) -> void:
@@ -600,6 +622,10 @@ func load_dict(d: Dictionary) -> void:
 	for m: String in mats:
 		mats[m] = maxi(int(md.get(m, 0)), 0)
 	restocks = maxi(int(d.get("restocks", 0)), 0)
+	chase = (d.get("chase", {}) as Dictionary).duplicate()
+	chase_got = {}
+	for k: Variant in (d.get("chase_got", []) as Array):
+		chase_got[str(k)] = true
 	var shd: Dictionary = d.get("shop", {})
 	shop = {"gen": int(shd.get("gen", -1)), "gear": (shd.get("gear", []) as Array).duplicate(true), "buyback": (shd.get("buyback", []) as Array).duplicate(true),
 		"bought": (shd.get("bought", {}) as Dictionary).duplicate()}
