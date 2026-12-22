@@ -78,3 +78,14 @@ func test_greatsword_motions_exist() -> void:
 		check(h.anim.has_animation(n), "대검 두손 동작 %s 있음" % n)
 	eq(h.current, "gs_idle", "대검을 든 사람의 첫 동작 = 두손 서기")
 	h.free()
+
+
+## 큰 보스 몸 뒤 실루엣(g1.3.311): 켜면 테두리 뒤에 한 겹이 붙고, 끄면 떨어진다(평소엔 비용 없음).
+func test_see_through_toggles() -> void:
+	var h := _hero()
+	check(h._rim != null and h._rim.next_pass == null, "평소엔 꺼짐")
+	h.see_through(0.5)
+	check(h._rim.next_pass != null and h._rim.next_pass.render_priority > h._rim.render_priority, "켜면 테두리보다 나중에 그림")
+	h.see_through(0.0)
+	check(h._rim.next_pass == null, "끄면 떨어짐")
+	h.free()
