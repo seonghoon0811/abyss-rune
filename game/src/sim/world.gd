@@ -2142,8 +2142,18 @@ func _resolve_skill_strike() -> void:
 			"from": player.pos, "to": player.pos, "center": player.pos, "radius": 0.0, "shape": shp, "hits": 0, "kills": 0,
 			"reset": false, "aim": player.skill_to})
 		return
+	if StaffArts.SHAPES.has(shp):   # 지팡이(g1.3.308): 등불·빛 줄기·문자 건너뛰기·문장·글자 폭풍
+		combat.staff.cast(p, key)
+		events.push(&"skill_strike", {"key": key, "i": i, "tick": player.skill_tick_n, "pos": player.pos, "dir": player.skill_dir,
+			"from": player.pos, "to": player.pos, "center": player.pos, "radius": 0.0, "shape": shp, "hits": 0, "kills": 0,
+			"reset": false, "aim": player.skill_to})
+		return
 	if shp == "ring_wave":   # 퍼지는 고리(달무리·타작마당)
 		mods.ring_wave(p, player.pos, player.skill_dir, key)
+		if p.has("end_at"):   # 얼음골: 파도가 다 덮친 자리에서 룬 변화 「끝」
+			_pending.append({"t": float(p.get("delay", 0.0)) + absf(float(p.get("r1", 6.0)) - float(p.get("r0", 2.0))) / maxf(float(p.get("speed", 16.0)), 1.0),
+				"end_at": player.pos + player.skill_dir * float(p["end_at"]), "ref": float(p.get("mul", 1.0)), "dir": player.skill_dir,
+				"key": key})
 		events.push(&"skill_strike", {"key": key, "i": i, "tick": player.skill_tick_n, "pos": player.pos, "dir": player.skill_dir,
 			"from": player.pos, "to": player.pos, "center": player.pos, "radius": float(p.get("r1", 6.0)), "shape": shp, "hits": 0,
 			"kills": 0, "reset": false, "aim": player.skill_to, "look": str(p.get("look", ""))})
@@ -2170,7 +2180,8 @@ func _resolve_skill_strike() -> void:
 		if (p.has("side") or p.has("off")) and nav != null and not nav.walkable(at):
 			var na := nav.nearest_walkable(at, 3.0)
 			at = na if na != Vector2.INF else origin
-		combat.read_glyphs_in(at, float(p.get("r", 3.0)) * 0.5, key)
+		if not bool(p.get("no_read", false)):   # 하늘에 뜨는 것(만월)은 놓을 때 문자를 읽지 않음 — 떠 있는 동안 터지는 문자를 받아야 함
+			combat.read_glyphs_in(at, float(p.get("r", 3.0)) * 0.5, key)
 		var zp: Dictionary = p.duplicate()
 		zp["main"] = true
 		zp["ref_mul"] = _main_mul(def)
@@ -2505,6 +2516,8 @@ func strike_area(p: Dictionary, origin: Vector2, dir: Vector2, src: String, key:
 			var rd := e.pos.distance_to(center)
 			if absf(rd - float(p.get("radius", 3.0))) - e.radius > float(p.get("width", 1.4)) * 0.5:
 				continue
+			if p.has("angle") and rd > 0.2 and absf(angle_difference(dir.angle(), (e.pos - center).angle())) > deg_to_rad(float(p["angle"])) * 0.5 + atan2(e.radius, rd):
+				continue   # 부채꼴 파도(얼음골): 고리 가운데 angle°만
 		elif shape == "cone":
 			from_pt = origin
 			var d := e.pos - origin
@@ -2530,6 +2543,8 @@ func strike_area(p: Dictionary, origin: Vector2, dir: Vector2, src: String, key:
 		var died := e.take_hit(amount, hdir, knock, stun, launch, time, brk)
 		if slow_k > 0.0:
 			e.slow(slow_k, 1.5)
+		if float(p.get("freeze", 0.0)) > 0.0 and not died and e.freeze(float(p["freeze"])):   # 얼음 파도에 갇힘(얼음골)
+			events.push(&"freeze", {"id": e.id, "pos": e.pos, "t": float(p["freeze"])})
 		once[e.id] = true
 		wake_pack(e)
 		hit_n += 1
@@ -2574,12 +2589,23 @@ func _tick_pending() -> void:
 		if pd.has("pick"):   # 가장 센 적에게 하나씩(멸망의 화살비 기둥 화살·산만 한 화살)
 			_drop_picks(pd)
 			continue
+		if pd.has("end_at"):   # 룬 변화 「끝」을 그 자리에(얼음골 파도 끝)
+			mods.end_here(pd["key"], pd["end_at"], float(pd.get("ref", 1.0)), pd["dir"])
+			continue
 		if pd.has("rider"):   # 늦은 한 번 더(룬 변화 다시 베기·그림자): 그 적이 아직 있으면 그대로
 			var te := enemy_by_id(int(pd.get("follow", -1)))
 			if te != null and te.targetable():
 				_rider_hit(te, float(pd["rider"]), te.pos, pd["key"], str(pd.get("how", "blade")))
 			continue
 		var once: Dictionary = pd.get("once", {})
+		var cap: Dictionary = pd.get("cap", {})   # 한 적이 이 묶음에 많아야 n번(천 글자의 폭풍 글자 — 한 적에 셋까지)
+		if not cap.is_empty():
+			once = {}
+			var cnt0: Dictionary = cap["cnt"]
+			for id: Variant in cnt0:
+				if int(cnt0[id]) >= int(cap.get("n", 3)):
+					once[id] = true
+		var once_n := once.size()
 		var p: Dictionary = pd["p"]
 		var origin: Vector2 = pd["origin"]
 		if pd.has("follow"):   # 그 적 자리에(벼락·벌집·매가 내린다)
@@ -2590,6 +2616,11 @@ func _tick_pending() -> void:
 		mods.ctx = {"last": bool(pd.get("last", false)), "i": -1, "fam": bool(pd.get("fam", false))}
 		var res := strike_area(p, origin, dir, str(pd["src"]), pd["key"], once, not bool(pd.get("quiet", false)))
 		mods.ctx = {}
+		if not cap.is_empty() and once.size() > once_n:   # 새로 맞은 적(once에 새로 든 id)만 셈
+			var cnt: Dictionary = cap["cnt"]
+			for id: Variant in once:
+				if int(cnt.get(id, 0)) < int(cap.get("n", 3)):
+					cnt[id] = int(cnt.get(id, 0)) + 1
 		if bool(pd.get("silent", false)):
 			continue
 		events.push(&"delayed_strike", {"key": pd["key"], "sub": str(pd["kind"]), "src": str(pd["src"]),   # "kind"는 사건 이름 자리라 덮어써짐 → "sub"

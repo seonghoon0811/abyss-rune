@@ -167,6 +167,11 @@ func test_every_art_plays_its_own_sounds() -> void:
 			# g1.3.297 활 전직 넷 — 빌린 소리
 			"saetbyeol": ["skill/hunter/r_draw", "hero/hunter/shot_pierce"], "oejul": ["skill/hunter/ult_launch"],
 			"yeoubi": ["skill/hunter/w_flare_shot", "skill/hunter/ult_rain_loop"], "eoksu": ["skill/hunter/ult_launch", "skill/hunter/sonagi_shot"]},
+		# g1.3.308·309 지팡이 열둘 — 다시 짠 열은 빌린 소리(소리 작업 때 전용으로 바꿈)
+		"mage": {"byeorak": ["skill/mage/q_frost_write"], "doenseori": ["skill/mage/q_frost_write"], "ingeol": ["skill/mage/w_ember_write"],
+			"bandi": ["skill/mage/r_chant"], "sareoreum": ["skill/mage/w_ember_write"], "geuneul": ["skill/mage/q_frost_write"],
+			"haetgwi": ["skill/mage/ult_summon"], "jinggeomdari": ["skill/mage/w_ember_write"], "deungdae": ["skill/mage/e_lamp_place"],
+			"boreumdal": ["skill/mage/ult_summon"], "ieumjul": ["skill/mage/r_chant"], "siltarae": ["skill/mage/ult_summon"]},
 	}
 	for cid: String in want:
 		var pool := default_data().skill_pool(cid)

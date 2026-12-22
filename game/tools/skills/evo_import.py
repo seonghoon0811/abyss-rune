@@ -148,9 +148,14 @@ def one_sum(s):
                 t += sg["final"]["mul"]
         if s.get("end_hit"):   # 광휘의 비: 끝에 굵은 한 줄기
             t += s["end_hit"]["mul"]
-        if s.get("end_zone"):   # 하늘 문
+            if s["end_hit"].get("hand"):   # 빛을 삼킨 손(그믐 b2)
+                t += s["end_hit"]["hand"]["mul"]
+        if s.get("end_zone"):   # 하늘 문 · 그믐 문자(틱 없이 문자만 남음)
             ez = s["end_zone"]
-            t += ez["mul"] * math.floor(ez["time"] / ez["tick"] + 1e-6)
+            if ez.get("tick", 0) > 0:
+                t += ez.get("mul", 0.0) * math.floor(min(ez["time"], ez.get("burn", ez["time"])) / ez["tick"] + 1e-6)
+            if ez.get("glyph"):
+                t += GLYPH_BURST
         if s.get("count", 1) > 1:   # 세 갈래 볕: 한 적에게 모두 모이면 다 맞음
             t *= s["count"]
         if s.get("glyph"):   # 문자는 읽혀 터짐(glyph.burst_mul) + 진화 덧(가시·불기둥·얼음 담)
@@ -163,12 +168,45 @@ def one_sum(s):
             if b.get("pillar"):
                 pl = b["pillar"]
                 t += pl["mul"] * math.floor(pl["t"] / pl["tick"] + 1e-6)
-        if s.get("link_fire"):
+        if s.get("link_fire") and not s["link_fire"].get("ov"):   # ov = 벼락 문자 둘이 겹칠 때만 이어짐 — 합에서 뺌
             lf = s["link_fire"]
             t += lf["mul"] * math.floor(min(s["time"], s.get("burn", s["time"])) / lf["tick"] + 1e-6)
+        if s.get("jolt"):   # 벼락: 새긴 문자에서 번개가 뜀(한 적은 한 번)
+            t += s["jolt"]["mul"]
+        if s.get("staff"):   # 탑·달(지팡이 전직)
+            t += staff_sum(s, s["staff"])
         return t
     if sh == "ring_wave":
         return s.get("mul", 1.0)
+    if sh == "lanterns":   # 반디: 한 적에 max개(한 등 = 모두) · 등불의 새벽 = 하나로 모인 탄
+        if s.get("merge"):
+            return s["merge"].get("mul", 0.0) + s["merge"].get("explode_mul", 0.0)
+        n = s.get("n", 24)
+        return s["mul"] * (n if s.get("one") else min(n, s.get("max", 8)))
+    if sh == "beam":   # 햇귀: 여는 빛 + 틱(줄기 여럿이어도 한 틱에 한 번) + 작은 태양
+        t = s.get("open_mul", 0.0) + s["mul"] * math.floor(s["time"] / s["tick"] + 1e-6)
+        if s.get("sun"):
+            t += s["sun"].get("mul", 0.0) + s["sun"].get("explode_mul", 0.0)
+        return t
+    if sh == "hops":   # 징검다리: 디딤 n + 큰 진 + 남는 진 + 문자의 비
+        t = s["mul"] * s["n"] + s.get("end", {}).get("mul", 0.0)
+        if s.get("linger"):
+            lg = s["linger"]
+            t += lg["mul"] * math.floor(lg["time"] / lg["tick"] + 1e-6)
+        if s.get("rain"):
+            t += s["rain"]["mul"] * s["n"]
+        return t
+    if sh == "sentence":   # 글월: 한 적에 cd초마다 + 마침표 + 한 글자
+        t = s["mul"] * math.floor(s["time"] / s["cd"] + 1e-6) + s.get("end", {}).get("mul", 0.0)
+        if s.get("slam"):
+            t += s["slam"]["mul"]
+        return t
+    if sh == "letters":   # 온글: 물결 넷 + 한 적에 글자 cap개(두 번 읽는 글 = 두 번) · 하나의 글자
+        t = s["wave"]["mul"] * len(s.get("waves", [1, 1, 1, 1]))
+        if s.get("one"):
+            return t + s["one"]["mul"]
+        ld = s["letter"]
+        return t + ld["mul"] * min(s["n"], ld.get("cap", 3)) * (2 if s.get("again") else 1)
     if sh == "storm":   # 멸망의 화살비: 물결마다 한 번 + 기둥 화살 n(한 적에 모두) + 쉬지 않는 비 + 산만 한 화살
         t = 0.0
         wv = s.get("wave", {})
@@ -201,6 +239,36 @@ def one_sum(s):
     return t
 
 
+def staff_sum(z, st):
+    """탑·달: 도는 줄기(한 바퀴에 한 번) · 내 기술 따라 쏘기 max · 빛 고리 · 달빛 기둥 max + 달비 · 무너지는 탑 · 달 조각."""
+    t = 0.0
+    tm = z.get("time", 8.0)
+    sw = st.get("sweep")
+    if sw:
+        if sw.get("aim"):
+            t += sw["mul"] * math.floor(tm / sw.get("every", 1.0) + 1e-6)
+        else:
+            t += sw["mul"] * sw.get("n", 1) * math.floor(tm * sw.get("speed", 90.0) / 360.0 + 1e-6)
+    if st.get("echo"):
+        t += st["echo"]["mul"] * st["echo"].get("max", 6)
+    if st.get("pulse"):
+        t += st["pulse"]["mul"] * math.floor(tm / st["pulse"].get("every", 2.0) + 1e-6)
+    mo = st.get("moon")
+    if mo:
+        t += mo["mul"] * mo.get("max", 4)
+        if mo.get("auto", 0) > 0:
+            t += mo["mul"] * math.floor(tm / mo["auto"] + 1e-6)
+    if st.get("jolts"):   # 벼락의 정원: 한 적은 벼락마다 한 번
+        jl = st["jolts"]
+        t += jl["mul"] * math.floor(min(tm, jl.get("time", tm)) / jl["every"] + 1e-6)
+    if st.get("fall"):
+        t += st["fall"]["mul"]
+    if st.get("shards"):
+        sh = st["shards"]
+        t += sh["mul"] * min(sh.get("count", 8), sh.get("seek_spread", {}).get("max", 3))
+    return t
+
+
 def patch(d, p):
     for path, val in p.items():
         parts = path.split(".")
@@ -221,7 +289,7 @@ def scale(s, k):
     for key in SIZE_KEYS:
         if key in s:
             s[key] = round(s[key] * k, 3)
-    for sub in ("snap", "then", "star", "end_hit", "pillars", "strings"):   # ArtForge._scale과 같게
+    for sub in ("snap", "then", "star", "end_hit", "pillars", "strings", "end", "letter"):   # ArtForge._scale과 같게
         if isinstance(s.get(sub), dict):
             scale(s[sub], k)
 
@@ -565,6 +633,94 @@ S["mage.ingeol", "a2"] = P(patch={"strikes.0.time": 11.0, "strikes.0.max_add": 1
                                   "strikes.0.link_fire": {"tick": 0.5, "mul": 0.3, "width": 1.4, "range": 12.0}})
 S["mage.ingeol", "b2"] = P(size=1.2, patch={"strikes.0.burst": {"pillar": {"t": 2.0, "tick": 0.25, "r": 2.2, "mul": 0.3}}})
 
+# ---- 점등사 몸 기술 여섯(g1.3.308, 시트 02 다시 짠 판) — 판정·수치만, 동작·이펙트는 빌림(연출 전)
+# 벼락(뇌전 각인 1.6 + 문자 틱 0.1×16 + 번개 뜀 0.4 + 문자 터짐)
+S["mage.byeorak", "a"] = P(size=1.2, patch={"strikes.1.jolt": {"n": 14, "r": 7.2, "mul": 0.4, "step": 0.025}},
+                           note="번개가 문자 둘레 열넷까지 뜀(한 적은 한 번)")
+S["mage.byeorak", "b"] = P(patch={"strikes.0.radius": 1.4, "strikes.0.mul": 2.6, "strikes.0.stun": 0.6,
+                                  "strikes.1.jolt": {"n": 1, "r": 6.0, "mul": 1.0, "step": 0.05}},
+                           note="벼락이 좁고 굵게 · 번개는 가장 가까운 한 적에게만")
+S["mage.byeorak", "a2"] = P(size=1.29, patch={"strikes.1.staff": {"jolts": {"every": 0.5, "time": 4.0, "n": 6, "r": 7.7, "mul": 0.15}}},
+                            note="문자에서 4초 동안 0.5초마다 둘레 적 여섯에게 벼락")
+S["mage.byeorak", "b2"] = P(size=1.23, add=[{"t": 0.34, "shape": "circle", "aim": True, "radius": 2.0, "mul": 1.6, "knock": 0.3,
+                                             "stun": 0.3, "look": "sky_glyph"}],
+                            patch={"strikes.1.burst": {"spike": {"radius": 2.4, "mul": 1.6, "launch": 0.6}}},
+                            note="하늘에도 같은 글자 — 내리치는 벼락 하나 더, 문자가 터질 때 하늘 글자도 함께 침")
+# 반디(만등 유성 0.475 × 한 적에 여덟)
+S["mage.bandi", "a"] = P(patch={"strikes.0.n": 36, "strikes.0.side": 1.5, "strikes.0.seek_r": 15.0}, note="등불 서른여섯(한 적에 여덟까지)")
+S["mage.bandi", "b"] = P(patch={"strikes.0.n": 28, "strikes.0.one": True}, note="스물여덟이 모두 처음 고른 한 적에게")
+S["mage.bandi", "a2"] = P(patch={"strikes.0.orbit": {"t": 4.0, "r": 2.6, "w": 3.0, "reach": 11.0, "every": 0.15}},
+                          note="등불이 4초 동안 내 둘레를 돌다 11m 안에 적이 들면 하나씩 날아감")
+S["mage.bandi", "b2"] = P(patch={"strikes.0.merge": {"speed": 14.0, "range": 18.0, "width": 2.0, "pierce": 0, "mul": 2.0, "knock": 1.0,
+                                                     "explode_r": 4.0, "explode_all": True, "explode_mul": 3.4, "style": "dawn_lantern"}},
+                          note="등불이 지나온 길 가운데에 하나로 모여 가장 가까운 적에게 날아가 닿으면 터짐")
+# 얼음골(빙결 파동 3.4 + 서리 문자 틱 0.2×6 + 문자 터짐)
+S["mage.sareoreum", "a"] = P(size=1.25, patch={"strikes.0.angle": 180}, note="파도가 반원으로")
+S["mage.sareoreum", "b"] = P(patch={"strikes.0.angle": 36, "strikes.0.width": 3.2, "strikes.0.r1": 14.0, "strikes.0.freeze": 1.8},
+                             note="좁고 높게 — 더 멀리, 더 오래 얼림")
+S["mage.sareoreum", "a2"] = P(size=1.29, add=[{"t": 0.6, "shape": "zone", "kind": "frost_field", "off": [6.0, 0.0], "r": 6.5,
+                                                "time": 5.0, "tick": 0.5, "burn": 5.0, "mul": 0.1, "slow": 0.5}],
+                              note="지나간 부채꼴이 5초 동안 얼어 느리게 하고 갉음")
+S["mage.sareoreum", "b2"] = P(add=[{"t": 0.68, "shape": "cone", "length": 12.0, "angle": 70, "mul": 2.0, "knock": 1.6,
+                                    "launch": 0.6, "break": 2.0, "look": "wave_burst"}],
+                              note="파도가 다 덮친 순간 부채꼴 전체가 한 번 더 터짐")
+# 그믐(암흑 각인: 틱 0.3×3 + 끝 기둥 5 + 그믐 문자)
+S["mage.geuneul", "a"] = P(patch={"strikes.0.count": 3}, note="기둥 셋이 겨눈 자리 둘레 2m에 — 가운데 적은 셋 모두 맞음")
+S["mage.geuneul", "b"] = P(defs={"charge": {"at": 0.2, "max": 1.0, "k": 0.6}}, t_extra=8.3 * 0.6,
+                           note="키를 누르고 있으면 최대 1초 더 모아 피해 최대 1.6배")
+S["mage.geuneul", "a2"] = P(patch={"strikes.0.end_zone": {"kind": "glyph", "glyph": "shadow", "r": 3.0, "time": 6.0, "tick": 0.5,
+                                                          "burn": 3.0, "mul": 0.25, "slow": 0.3}},
+                            note="남는 그믐 문자가 3초 동안 갉음")
+S["mage.geuneul", "b2"] = P(patch={"strikes.0.end_hit.hand": {"radius": 3.5, "mul": 3.0, "knock": 0.0, "stun": 1.0, "delay": 0.4,
+                                                             "look": "dark_hand"}},
+                            defs={"execute": {"below": 0.25, "k": 2.0}},
+                            note="기둥 뒤 어둠의 손이 안의 가장 센 적을 움켜쥠 · 생명 25% 아래 적은 두 배")
+# 햇귀(태양의 창: 여는 빛 1.0 + 1.1×6)
+S["mage.haetgwi", "a"] = P(patch={"strikes.0.n": 3, "strikes.0.spread": 22.0}, note="줄기 셋(한 틱에 한 적은 한 번)")
+S["mage.haetgwi", "b"] = P(patch={"strikes.0.width": 2.0, "strikes.0.length": 22.0, "strikes.0.break": 1.5}, note="가늘고 길게")
+S["mage.haetgwi", "a2"] = P(patch={"strikes.0.glyph_beam": {"length": 13.5, "width": 2.2, "mul": 0.6, "n": 2, "spread": 26.0}},
+                            note="문자가 쏘는 줄기가 둘(문자와 엮인 덤이라 합에는 안 셈 — 기본도 같음)")
+S["mage.haetgwi", "b2"] = P(patch={"strikes.0.sun": {"speed": 9.0, "range": 14.0, "width": 3.0, "pierce": 0, "mul": 1.0, "knock": 1.2,
+                                                     "explode_r": 4.0, "explode_all": True, "explode_mul": 2.4, "style": "sun_roll"}},
+                            note="줄기가 끝나면 모은 빛이 작은 태양으로 굴러가 처음 닿은 적에서 터짐")
+# 징검다리(문자 도약: 디딤 1.0×4 + 큰 진 2.0)
+S["mage.jinggeomdari", "a"] = P(patch={"strikes.0.n": 6}, note="여섯 번까지 건너뜀")
+S["mage.jinggeomdari", "b"] = P(patch={"strikes.0.n": 1, "strikes.0.radius": 5.0,
+                                       "strikes.0.end": {"rmin": 6.0, "rmax": 9.0, "mul": 4.0, "knock": 2.2, "launch": 1.0, "break": 3.0}},
+                                note="한 번만 건너뛰고 큰 진이 크게 터짐")
+S["mage.jinggeomdari", "a2"] = P(patch={"strikes.0.linger": {"time": 3.0, "tick": 0.5, "mul": 0.3}}, note="큰 진이 3초 남아 태움")
+S["mage.jinggeomdari", "b2"] = P(size=1.23, patch={"strikes.0.rain": {"delay": 0.6, "every": 0.1, "radius": 3.5, "mul": 1.0}},
+                                 note="디딘 자리마다 문자가 솟았다 떨어짐")
+
+# ---- 점등사 전직(g1.3.309): 등대지기 태양탑·만월 강림, 획잡이 살아 있는 문장·천 글자의 폭풍 — 연출 전
+# 태양탑(떨어뜨림 1.2 + 도는 줄기 1.5 × 두 바퀴 + 따라 쏘기 0.5 × 6) — 꺼지지 않는 등 ward_k 2 그대로
+S["mage.deungdae", "a"] = P(patch={"strikes.1.staff.sweep.n": 2}, note="빛 줄기 둘(마주 봄)")
+S["mage.deungdae", "b"] = P(patch={"strikes.1.staff.sweep": {"length": 11.0, "width": 2.4, "mul": 1.5, "knock": 0.6, "aim": True,
+                                                             "turn": 120.0, "every": 0.5}},
+                           note="돌지 않고 커서 쪽을 따라 0.5초마다 비춤")
+S["mage.deungdae", "a2"] = P(size=1.12, patch={"strikes.1.staff.pulse": {"every": 2.0, "mul": 0.8}}, note="탑이 2초마다 빛 고리")
+S["mage.deungdae", "b2"] = P(patch={"strikes.1.staff.fall": {"length": 14.0, "width": 5.0, "mul": 4.0, "delay": 0.3}},
+                            note="끝에 탑이 커서 쪽으로 쓰러져 깔아뭉갬")
+# 만월 강림(달빛 기둥 1.0 × 넷 + 내려앉음 5.0)
+S["mage.boreumdal", "a"] = P(patch={"strikes.0.time": 12.0}, note="달이 4초 더")
+S["mage.boreumdal", "b"] = P(size=1.1, patch={"strikes.0.time": 3.0, "strikes.0.end_hit.mul": 7.0}, note="3초 만에 내려앉아 세게 터짐")
+S["mage.boreumdal", "a2"] = P(size=1.12, patch={"strikes.0.staff.moon.auto": 1.0}, note="1초마다 가장 센 적에게 달빛 기둥이 저절로")
+S["mage.boreumdal", "b2"] = P(patch={"strikes.0.staff.shards": {"count": 8, "spread": 360, "speed": 16.0, "range": 16.0, "width": 1.2,
+                                                                "pierce": -1, "mul": 1.0, "knock": 0.6, "seek_spread": {"r": 16.0, "max": 3},
+                                                                "style": "moon_shard"}},
+                             note="내려앉은 달이 깨져 조각 여덟이 둘레 적에게(한 적에 셋까지)")
+# 살아 있는 문장(글자 닿음 0.5 × 0.5초마다 5초 + 마침표 2.2)
+S["mage.ieumjul", "a"] = P(size=1.2, patch={"strikes.0.n_add": 3}, note="글자 셋 더")
+S["mage.ieumjul", "b"] = P(patch={"strikes.0.r": 3.5, "strikes.0.w": 4.8, "strikes.0.hit_r": 1.4}, note="좁고 빠르게 돎")
+S["mage.ieumjul", "a2"] = P(patch={"strikes.0.extend": {"per": 1.0, "max": 3.0}},
+                            note="떠 있는 동안 새 문자를 새기면 1초씩, 3초까지 더(쓰기에 따라 달라 합에는 안 셈)")
+S["mage.ieumjul", "b2"] = P(patch={"strikes.0.slam": {"radius": 8.0, "mul": 5.0, "delay": 0.4}}, note="문장이 뭉쳐 큰 글자로 내려찍힘")
+# 천 글자의 폭풍(물결 0.75 × 넷 + 글자 2.0 × 한 적에 셋)
+S["mage.siltarae", "a"] = P(size=1.25, patch={"strikes.0.n": 36}, note="글자 서른여섯(한 적에 셋까지)")
+S["mage.siltarae", "b"] = P(patch={"strikes.0.n": 6, "strikes.0.letter": {"radius": 4.0, "mul": 2.0, "cap": 3}}, note="큰 글자 여섯")
+S["mage.siltarae", "a2"] = P(patch={"strikes.0.again": {"delay": 0.6}}, note="바깥부터 거꾸로 한 번 더 터짐")
+S["mage.siltarae", "b2"] = P(patch={"strikes.0.one": {"radius": 13.0, "mul": 8.0}}, note="글자 대신 하늘만 한 글자 하나")
+
 
 
 # ------------------------------------------------------------------ 룬 변화(계열) 줄: 시트 글을 읽어 정한 덧칸
@@ -689,6 +845,22 @@ F["mage.doenseori", "frost"] = {"dur": 1.6}
 F["mage.doenseori", "shadow"] = {"dur": 3.0}
 F["mage.ingeol", "blade"] = {"every_s": 1.0}
 F["mage.ingeol", "ember"] = {"same_spot": True}
+F["mage.byeorak", "ember"] = {"time": 3.0}
+F["mage.byeorak", "bolt"] = {"n": 2}
+F["mage.bandi", "frost"] = {"need": 3}
+F["mage.bandi", "bolt"] = {"n": 2}
+F["mage.sareoreum", "blade"] = {"n": 6}
+F["mage.geuneul", "blade"] = {"n": 6}
+F["mage.haetgwi", "ember"] = {"time": 2.0}
+F["mage.jinggeomdari", "ember"] = {"time": 2.5}
+F["mage.jinggeomdari", "shadow"] = {"delay": 0.5}
+F["mage.deungdae", "frost"] = {"stay": 2.0}
+F["mage.deungdae", "bolt"] = {"every_s": 1.0}
+F["mage.boreumdal", "ember"] = {"time": 2.5}
+F["mage.boreumdal", "bolt"] = {"every_s": 1.5}
+F["mage.ieumjul", "frost"] = {"every": 2, "per_enemy": True}
+F["mage.siltarae", "ember"] = {"time": 3.0}
+F["mage.siltarae", "shadow"] = {"delay": 0.5}
 
 
 # ------------------------------------------------------------------ 짓기
