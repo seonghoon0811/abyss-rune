@@ -28,6 +28,9 @@ var _generated: Dictionary = {}   ## 만들어 쓰는 지도 id → true
 ## 지금 직업(g1.3.113, 직업 3종 기준서): balance classes.<직업>에 같은 이름 칸(player·combo·dash·skills·auto·ward…)이 있으면
 ## section()이 그 칸을 돌려준다 — 직업마다 다른 수치를 규칙 코드를 고치지 않고 바꿔 끼운다. 광전사는 맨 위 칸 그대로.
 var class_id: String = "berserker"
+## 지금 쥔 무기(12-23, 기획서 03 「직업마다 무기 넷」): "" = 직업의 첫 무기. balance classes.<직업>.kits의 열쇠.
+## World.set_weapon이 바꾼다 — skill_pool·loadout·section이 이 무기의 기술·처음 칸·평타를 돌려준다.
+var weapon_id: String = ""
 ## 연출 전 기술 켜기(12-23): balance growth.wip_on이 꺼져 있어도 켠다 — 시험·진화 봇·판정 그림·촬영·게임 --wip.
 static var wip_force := false
 
@@ -66,6 +69,10 @@ func _drop_wip() -> void:
 			for id: String in d.keys():
 				if d[id] is Dictionary and bool((d[id] as Dictionary).get("wip", false)):
 					d.erase(id)
+		var ks: Dictionary = cl.get("kits", {})
+		for wid: String in ks.keys():
+			if ks[wid] is Dictionary and bool((ks[wid] as Dictionary).get("wip", false)):
+				ks.erase(wid)
 		var off: Dictionary = cl.get("wip_off", {})
 		if off.get("loadout") is Dictionary and cl.get("loadout") is Dictionary:
 			(cl["loadout"] as Dictionary).merge(off["loadout"], true)
@@ -170,6 +177,9 @@ func section(name: String) -> Dictionary:
 	var cl: Dictionary = (balance.get("classes", {}) as Dictionary).get(class_id, {})
 	if name == "skills" and cl.has("loadout"):   # g1.3.155: 칸 → 기술 id(loadout)로 칸별 정의를 만든다
 		return loadout_skills(class_id)
+	var k := kit()
+	if k.get(name) is Dictionary:   # 무기마다 다른 칸(평타 combo 등)
+		return k[name]
 	if cl.has(name) and cl[name] is Dictionary:
 		return cl[name]
 	return balance.get(name, {})
@@ -179,10 +189,14 @@ func section(name: String) -> Dictionary:
 func skill_pool(cid: String = "") -> Dictionary:
 	var cl: Dictionary = class_info(cid)
 	var out := {}
+	var wid := weapon(cid)
+	var w0 := default_weapon(cid)
 	for pool: String in POOLS:
 		var d: Dictionary = cl.get(pool, {})
 		for id: String in d:
 			if id.begins_with("_") or not (d[id] is Dictionary):
+				continue
+			if pool == "arts" and str((d[id] as Dictionary).get("weapon", w0)) != wid:   # 몸·전직 기술은 쥔 무기 것만
 				continue
 			var def: Dictionary = (d[id] as Dictionary).duplicate()
 			def["id"] = id
@@ -193,9 +207,52 @@ func skill_pool(cid: String = "") -> Dictionary:
 	return out
 
 
-## 처음 끼워 둔 기술(칸 키 → 기술 id).
+## 처음 끼워 둔 기술(칸 키 → 기술 id). 첫 무기가 아니면 Q·W는 그 무기의 처음 칸(E·R·F 글자는 무기 넷이 함께 씀).
 func loadout(cid: String = "") -> Dictionary:
-	return (class_info(cid).get("loadout", {}) as Dictionary).duplicate()
+	var lo := (class_info(cid).get("loadout", {}) as Dictionary).duplicate()
+	if weapon(cid) != default_weapon(cid):
+		lo.merge(kit(cid).get("loadout", {}) as Dictionary, true)
+	return lo
+
+
+## 직업의 무기들(balance classes.<직업>.kits: 무기 id → {name, kind, loadout, combo, speed_k…}). 없으면 {}.
+func kits(cid: String = "") -> Dictionary:
+	return class_info(cid).get("kits", {})
+
+
+## 직업의 첫 무기 id(kits 가운데 kind가 직업 weapon과 같은 것, 없으면 직업 weapon 그대로).
+func default_weapon(cid: String = "") -> String:
+	var w0 := str(class_info(cid).get("weapon", ""))
+	var ks := kits(cid)
+	for wid: String in ks:
+		if ks[wid] is Dictionary and str((ks[wid] as Dictionary).get("kind", "")) == w0:
+			return wid
+	return w0
+
+
+## 지금 쥔 무기 id(다른 직업을 물으면 그 직업의 첫 무기).
+func weapon(cid: String = "") -> String:
+	var c := cid if cid != "" else class_id
+	if c == class_id and weapon_id != "" and kits(c).has(weapon_id):
+		return weapon_id
+	return default_weapon(c)
+
+
+## 쥔 무기의 정의(없으면 {}).
+func kit(cid: String = "") -> Dictionary:
+	var k: Variant = kits(cid).get(weapon(cid), {})
+	return k if k is Dictionary else {}
+
+
+## 직업의 몸·전직 기술 id → 무기 id(무기마다 따로 찍는 단련 점 셈 — Growth.art_weapon).
+func art_weapons(cid: String = "") -> Dictionary:
+	var out := {}
+	var w0 := default_weapon(cid)
+	var arts: Dictionary = class_info(cid).get("arts", {})
+	for id: String in arts:
+		if arts[id] is Dictionary:
+			out[id] = str((arts[id] as Dictionary).get("weapon", w0))
+	return out
 
 
 ## 칸 키 → 정의. slots가 비면 기본 loadout.

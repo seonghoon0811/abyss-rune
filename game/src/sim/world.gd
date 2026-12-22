@@ -91,6 +91,10 @@ var _respawn_t: float = 0.0
 ## 늦게 터지는 판정(g1.3.53): 룬 해방의 두 번째 폭발 · 잔영 베기 · 룬 파열.
 ## {t: 남은 초, p: 판정 정의(strike_area), origin, dir, src, key, kind}
 var _pending: Array[Dictionary] = []
+## 무기 바꾸기(12-23): 바꿔 쥐는 중인 무기 id("" = 안 바꿈)·남은 초·시작할 때 생명(맞으면 끊김)
+var swap_to := ""
+var swap_t := 0.0
+var _swap_hp := 0.0
 ## 보스·네임드가 굳힌 공격(g1.3.110): 예고 장판이 떠 있는 동안 기다렸다가 판정. {id, left, o(모양·자리·피해)}
 var _enemy_pending: Array[Dictionary] = []
 var _enemy_walls: Array[Dictionary] = []   ## 밀려오는 벽(g1.3.235): {id, o, at 앞면이 간 거리, hit 이미 맞힘}
@@ -196,6 +200,15 @@ func set_class(cid: String) -> void:
 		return
 	var old := player
 	data.class_id = cid
+	data.weapon_id = ""   # 새 직업은 첫 무기로
+	old.growth.weapon = ""
+	swap_to = ""
+	_remake_player(old)
+	events.push(&"class_changed", {"class": cid, "name": str(data.class_info().get("name", cid))})
+
+
+## 지금 data(직업·무기)로 주인공을 다시 만들고 자리·성장·등불을 옮긴다. 바닥에 남은 것·날아가는 것·표식은 지운다.
+func _remake_player(old: Player) -> Player:
 	var np := Player.new(data)
 	np.id = old.id
 	np.pos = old.pos
@@ -213,7 +226,72 @@ func set_class(cid: String) -> void:
 	wave_t = 0.0
 	waves.clear()
 	_pending.clear()
-	events.push(&"class_changed", {"class": cid, "name": str(data.class_info().get("name", cid))})
+	return np
+
+
+## 무기 바꾸기를 시작한다(12-23, 기획서 03 2-2): 싸움 밖(Player.is_calm)에서만, growth.swap_time초 동안 바꿔 쥐고
+## 그동안 움직이거나 치거나 맞으면 끊긴다(원래 무기로 남음, 잃는 것 없음). 돌려줌 = 못 하는 까닭("" = 시작함).
+func request_weapon(wid: String) -> String:
+	if not data.kits().has(wid):
+		return "없는 무기"
+	if wid == data.weapon():
+		return "이미 쥔 무기"
+	if not player.is_calm():
+		return "싸움이 끝난 뒤에 바꿀 수 있음"
+	swap_to = wid
+	swap_t = float((data.balance.get("growth", {}) as Dictionary).get("swap_time", 3.0))
+	_swap_hp = player.hp
+	events.push(&"weapon_swap_start", {"weapon": wid, "time": swap_t})
+	return ""
+
+
+func _tick_swap(moved: bool) -> void:
+	if swap_to == "":
+		return
+	if moved or player.hp < _swap_hp or player.act != Player.Act.FREE:
+		swap_to = ""
+		events.push(&"weapon_swap_cut", {})
+		return
+	swap_t -= dt
+	if swap_t <= 0.0:
+		var wid := swap_to
+		swap_to = ""
+		set_weapon(wid)
+
+
+## 저장을 불러올 때: 칸·갈래는 저장 그대로 두고 무기만 쥐어 몸을 다시 만든다(없는 무기·꺼 둔 무기면 첫 무기).
+func load_weapon(wid: String) -> void:
+	if not data.kits().has(wid) or wid == data.default_weapon():
+		wid = ""
+	swap_to = ""
+	if wid == data.weapon_id:
+		return
+	data.weapon_id = wid
+	_remake_player(player)
+
+
+## 무기를 바로 바꾼다(바꿔 쥐는 시간이 끝났을 때). Q·W와 전직 갈래는 그 무기에 마지막으로 짜 둔 모습(처음이면
+## 무기의 처음 칸), E·R·F 글자·생명·룬빛·기술 대기는 그대로 — 바꿔서 대기를 지우는 꼼수를 막는다.
+func set_weapon(wid: String) -> void:
+	if not data.kits().has(wid) or wid == data.weapon():
+		return
+	var old := player
+	var g := old.growth
+	var cur := data.weapon()
+	g.weapon_slots[cur] = {"skill_q": str(g.skill_slots.get("skill_q", "")), "skill_w": str(g.skill_slots.get("skill_w", ""))}
+	g.weapon_path[cur] = g.path
+	data.weapon_id = "" if wid == data.default_weapon() else wid
+	g.weapon = data.weapon_id
+	g.path = str(g.weapon_path.get(wid, ""))
+	var lo := data.loadout()
+	var ws: Dictionary = g.weapon_slots.get(wid, {})
+	for k: String in ["skill_q", "skill_w"]:
+		g.skill_slots[k] = str(ws.get(k, lo.get(k, "")))
+	var np := _remake_player(old)
+	np.skill_cd = old.skill_cd.duplicate()
+	np.hp = minf(old.hp, np.hp_max)
+	np.rune = minf(old.rune, np.rune_max)
+	events.push(&"weapon_changed", {"weapon": wid, "name": str(data.kit().get("name", wid))})
 
 
 func step(cmd: PlayerCmd) -> void:
@@ -227,6 +305,7 @@ func step(cmd: PlayerCmd) -> void:
 	cmd = _exit_input(cmd)
 	cmd = inter.pre_tick(self, cmd)
 	_tick_recall(cmd)
+	_tick_swap(cmd.move_pressed or cmd.move_held or cmd.attack_pressed or cmd.attack_held or not cmd.presses.is_empty())
 	player.tick(cmd if recall_t < 0.0 else PlayerCmd.new(), dt, self)
 	inter.post_tick(self)
 	mods.tick(dt)

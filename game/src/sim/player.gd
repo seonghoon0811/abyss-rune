@@ -204,9 +204,9 @@ func _init(data: GameData) -> void:
 	var p := data.section("player")
 	var c := data.section("controls")
 	class_id = data.class_id
-	weapon = str(data.class_info().get("weapon", "greatsword"))
+	weapon = str(data.kit().get("kind", data.class_info().get("weapon", "greatsword")))
 	radius = float(p["radius"])
-	speed = float(p["speed"])
+	speed = float(p["speed"]) * float(data.kit().get("speed_k", 1.0))   # 무기 걷는 빠르기 배율(시트 무기)
 	_speed_base = speed
 	_hp_base = float(p["hp"])
 	hp_max = _hp_base
@@ -269,6 +269,7 @@ func _init(data: GameData) -> void:
 	growth = Growth.new(data.balance.get("growth", {}) as Dictionary, class_id)
 	growth.gear_cfg = data.balance.get("gear", {})
 	_data = data
+	growth.art_weapon = data.art_weapons(class_id)
 	growth.set_default_slots(data.loadout(class_id))
 	rebuild_skills()
 	refresh_stats(true)
@@ -1181,6 +1182,7 @@ func set_growth(g: Growth) -> void:
 	growth.set_class(class_id)
 	if changed:   # 다른 직업의 칸은 새 직업 기본 칸으로(배운 글자·기술 랭크는 캐릭터 것이라 남음)
 		growth.skill_slots = {}
+	growth.art_weapon = _data.art_weapons(class_id) if _data != null else {}
 	growth.set_default_slots(_data.loadout(class_id) if _data != null else {})
 	rebuild_skills()
 	refresh_stats(true)
