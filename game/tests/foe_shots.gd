@@ -7,6 +7,7 @@ extends SceneTree
 
 const MAIN_SCENE := "res://src/app/main.tscn"
 const PLAN := [
+	["monastery_01", ["lampkeeper", "lamp_husk", "husk_priest"]],
 	["field_01", ["hound", "carrion_crow", "beast_alpha", "xbow", "chain_hound"]],
 	["dungeon_01", ["gatekeeper", "husk_priest"]],
 	["dungeon_02", ["morc"]],
@@ -48,6 +49,9 @@ func _run() -> void:
 		if _world.map.id != mid:
 			_world.load_map(mid)
 			await _frames(30)
+			if mid == "monastery_01":
+				_world.set_flag("abbey_ember")   # 오르엔은 불씨를 얻은 뒤에야 뜰에 선다
+				await _frames(5)
 		for kind: String in step[1]:
 			var e := _find(kind)
 			if e == null:

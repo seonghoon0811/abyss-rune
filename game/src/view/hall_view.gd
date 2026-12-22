@@ -20,7 +20,7 @@ const BLOCK_H := 0.82       ## 벽 돌 한 켜 높이
 const BLOCK_OUT := 0.07     ## 돌이 줄눈보다 나온 만큼
 const LAMP_GAP := 9.5       ## 안쪽 벽 등불 간격
 const FADE_IN := 2.8        ## 걷히는 빠르기(1초에)
-const BEHIND_R := 5.5       ## 건물 뒤에 섰을 때 뚫는 반지름
+const BEHIND_R := 9.0       ## 건물 뒤에 섰을 때 뚫는 반지름(g1.3.200: 5.5면 등불 뜰 남쪽에서 회랑 지붕이 보스 싸움을 가렸다)
 const FAR := -99.0
 
 class Hall:
@@ -40,6 +40,10 @@ class Hall:
 	var tops: Array[ShaderMaterial] = []   ## 지붕·카메라 쪽 벽 윗부분(들어가면 걷힘)
 	var backs: Array[ShaderMaterial] = []  ## 나머지 벽
 	var deep := 0.0                    ## 가장 깊은 안쪽 깊이(건물 크기)
+	var floor_style := "slab"          ## 바닥 무늬(EnvKit.HALL_FLOOR) · 무늬 가운데 · 재가 덮은 정도
+	var floor_c := Vector2.ZERO
+	var ash := 0.3
+	var hang: Array = []               ## 안쪽 벽에 거는 것(모델 이름, 돌아가며)
 	var near: Array[Hall] = []         ## 맞닿은 건물(겹친 자리의 지붕을 나눠 가진다)
 	var k := 0.0                       ## 걷힌 정도(안)
 	var b := 0.0                       ## 뚫린 정도(건물 뒤)
@@ -101,6 +105,11 @@ func prepare(map: MapDef) -> void:
 		hl.parapet = str(bd.get("style", "")) == "parapet"
 		if hl.parapet:
 			hl.h = STUB
+		hl.floor_style = str(bd.get("floor", "slab"))
+		hl.ash = float(bd.get("ash", 0.3))
+		hl.hang = bd.get("hang", [])
+		if bd.has("center"):
+			hl.floor_c = Vector2(float(bd["center"][0]), float(bd["center"][1]))
 		for c: Array in bd.get("holes", []):
 			hl.holes.append(Vector3(float(c[0]), float(c[1]), float(c[2])))
 		var box := Rect2()
@@ -165,19 +174,22 @@ func build(mv: MapView, map: MapDef) -> void:
 		_walls(hl)
 		if not hl.cellar and not hl.parapet:
 			_roof(hl)
+	for fl in map.floors:
+		_floor_disc(fl)
 	for dr in map.doors:
 		_door(dr)
 	_room_lights(map)
 	_build_fires(map)
 
 
-## 안쪽 바닥: 벽 밑까지 또렷하게 깔린 판석(들판 바닥은 가장자리가 잡음으로 풀어져 벽 앞에 흙이 드러났다).
+## 안쪽 바닥: 벽 밑까지 또렷하게 깔린다(들판 바닥은 가장자리가 잡음으로 풀어져 벽 앞에 흙이 드러났다).
+## g1.3.200: 건물 쓰임새마다 다른 바닥(hall_floor.gdshader). 꼭짓점 색 r = 벽까지 거리 / 4m → 벽 밑에 재가 쌓인다.
 const FLOOR_Y := 0.034
+var _floor_mats: Array[ShaderMaterial] = []
 
 func _floor(hl: Hall) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_tint = Color(1, 0, 0, 0)   # 가장자리 1 · 땅 덮개 0
 	for y in range(0, hl.hh - 2, 2):
 		for x in range(0, hl.w - 2, 2):
 			var pts: Array[Vector2] = []
@@ -186,7 +198,7 @@ func _floor(hl: Hall) -> void:
 				pts.append(hl.org + Vector2(x + o.x, y + o.y) * WALL_CELL)
 				ok += 1 if hl.f[(y + o.y) * hl.w + x + o.x] > 0.0 else 0
 			if ok == 4:
-				_cap(st, pts[0], pts[1], pts[2], pts[3], FLOOR_Y)
+				_floor_fan(st, hl, PackedVector2Array(pts))
 			elif ok > 0:
 				var poly := PackedVector2Array()
 				for i in 4:   # 네모를 깊이 -0.2에서 자른다
@@ -197,15 +209,41 @@ func _floor(hl: Hall) -> void:
 						poly.append(pts[i])
 					if (a >= 0.0) != (b >= 0.0):
 						poly.append(pts[i].lerp(pts[j], a / (a - b)))
-				for i in range(1, poly.size() - 1):
-					_tri(st, Vector3(poly[0].x, FLOOR_Y, poly[0].y), Vector3(poly[i].x, FLOOR_Y, poly[i].y), Vector3(poly[i + 1].x, FLOOR_Y, poly[i + 1].y),
-						Vector3.UP, Vector3.UP, Vector3.UP)
-	_tint = Color.WHITE
+				_floor_fan(st, hl, poly)
+	_add_floor(st.commit(), _mv.kit.hall_floor(hl.floor_style, hl.floor_c, hl.ash), FLOOR_Y)
+
+
+func _floor_fan(st: SurfaceTool, hl: Hall, poly: PackedVector2Array) -> void:
+	for i in range(1, poly.size() - 1):
+		for p: Vector2 in [poly[0], poly[i], poly[i + 1]]:
+			st.set_color(Color(clampf(hl.depth(p) / 4.0, 0.0, 1.0), 0, 0))
+			st.set_normal(Vector3.UP)
+			st.add_vertex(Vector3(p.x, 0.0, p.y))
+
+
+func _add_floor(mesh: Mesh, mat: ShaderMaterial, y: float) -> void:
 	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
-	mi.material_override = _mv.kit.ground("hall", "solid")
+	mi.mesh = mesh
+	mi.position.y = y
+	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
+	_floor_mats.append(mat)
+
+
+## 건물이 아닌 뜰·꼭대기에 까는 둥근 바닥(지도 floors: {style, at, r, ash}).
+func _floor_disc(fl: Dictionary) -> void:
+	var at := MapDef.marker_pos(fl)
+	var r := float(fl.get("r", 8.0))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := 48
+	for i in n:
+		for p: Vector2 in [at, at + Vector2.from_angle(TAU * i / n) * r, at + Vector2.from_angle(TAU * (i + 1) / n) * r]:
+			st.set_color(Color.WHITE)
+			st.set_normal(Vector3.UP)
+			st.add_vertex(Vector3(p.x, 0.0, p.y))
+	_add_floor(st.commit(), _mv.kit.hall_floor(str(fl.get("style", "ring")), at, float(fl.get("ash", 0.35)), r), float(fl.get("y", 0.05)))
 
 
 # ------------------------------------------------------------------ 면 모으기
@@ -309,6 +347,7 @@ func _walls(hl: Hall) -> void:
 	var cols: Array[Vector2] = []
 	var solid: Array = []
 	var lamps: Array[Vector2] = []
+	var hung: Array[Vector2] = []
 	for seg: Array in _iso(hl, 0.0, WALL_CELL, func(p: Vector2) -> float: return hl.depth(p)):
 		var a: Vector2 = seg[0]
 		var b: Vector2 = seg[1]
@@ -387,6 +426,9 @@ func _walls(hl: Hall) -> void:
 			_post(_st(up), mid + n * 0.1, n, 0.42, 0.26, STUB, hl.h - 0.75)
 		if n.dot(_cam) > 0.55 and _spaced(lamps, mid, LAMP_GAP):
 			_lamp(mid, n)
+			hung.append(mid)
+	if not hl.hang.is_empty():
+		_hang(hl, solid, hung)
 	for ch: PackedVector2Array in _chains(solid):
 		_blocks(hl, ch)
 	# 문 자리 끝막이: 벽이 끊긴 자리의 속이 보이지 않게 양 끝에 기둥
@@ -398,6 +440,29 @@ func _walls(hl: Hall) -> void:
 		_post(_st("top:stone" if front else "low:stone"), p - n * WALL * 0.5, n, 0.6, WALL + 0.2, STUB + 0.1, minf(hl.h, 3.6))
 		_post(_st("top:alloy" if front else "low:alloy"), p - n * WALL * 0.5, n, 0.72, WALL + 0.32, 2.7, 2.95)
 	_flush(hl, MATS)
+
+
+## 안쪽 벽 등불 사이에 거는 것(일식 고리·재색 천). 등불·문에서 떨어진 자리만.
+func _hang(hl: Hall, solid: Array, lamps: Array[Vector2]) -> void:
+	var taken := lamps.duplicate()
+	var k := 0
+	for seg: Array in solid:
+		var mid := ((seg[0] as Vector2) + (seg[1] as Vector2)) * 0.5
+		var n := hl.inward(mid)
+		if n.dot(_cam) < 0.6 or _open_at(hl, mid - n * 0.6):
+			continue
+		var clear := true
+		for s: float in [-1.4, 1.4]:   # 양옆 1.4m가 곧은 벽이어야(모서리·문 옆 제외)
+			var side := mid + n.orthogonal() * s
+			if absf(hl.depth(side)) > 0.25 or _open_at(hl, side - n * 0.6):
+				clear = false
+		if not clear or not _spaced(taken, mid, 3.3):
+			continue
+		var model := str(hl.hang[k % hl.hang.size()])
+		k += 1
+		var node := _mv._model_node(model, mid + n * 0.16, -1.0, _mv.kit.aabb(model).size.y, atan2(n.x, n.y), 0.0)
+		node.position.y += minf(hl.h - 0.95, 3.3) - _mv.kit.aabb(model).size.y
+		add_child(node)
 
 
 const JOINT := Color(0.42, 0.42, 0.44)   ## 돌 사이 줄눈(뒤판)
@@ -761,23 +826,36 @@ func _build_fires(map: MapDef) -> void:
 		var n := Node3D.new()
 		n.position = Vector3(p.x, float(f[0]), p.y)
 		add_child(n)
-		n.add_child(FireFx.flame(Vector3.ZERO, float(f[1]), float(f[2]), "rune", "bonfire", true))
+		var pal := str(pr.get("pal", "rune"))
+		n.add_child(FireFx.flame(Vector3.ZERO, float(f[1]), float(f[2]), pal, "bonfire" if float(f[1]) > 0.3 else "torch", true))
 		var l := OmniLight3D.new()
 		l.position = Vector3(0, 0.9, 0)
-		l.light_color = FireFx.LIGHT["rune"]
+		l.light_color = FireFx.LIGHT[pal]
 		l.light_energy = float(f[3])
 		l.omni_range = float(f[4])
 		l.omni_attenuation = 1.0
 		l.shadow_enabled = false
 		n.add_child(l)
-		_fires.append([n, str(pr.get("fire_flag", "")), l, float(f[3])])
+		_fires.append([n, str(pr.get("fire_flag", "")), l, float(f[3]), str(pr.get("fire_off", "")), int(pr.get("snuff", -1))])
+
+
+## 오르엔이 회랑 등불을 끈다: 앞에서부터 n개까지 꺼진 채. 0 = 모두 되살림(싸움을 다시 시작할 때).
+var _snuffed := 0
+
+func snuff(w: World, n: int) -> void:
+	if n == _snuffed:
+		return
+	_snuffed = n
+	sync_fires(w)
 
 
 ## 불을 규칙의 조건에 맞춘다. animate = 방금 켜짐(천천히 살아난다).
 func sync_fires(w: World, animate := false) -> void:
 	for f: Array in _fires:
 		var n: Node3D = f[0]
-		var on := str(f[1]) == "" or w.flags.has(str(f[1]))
+		var on := (str(f[1]) == "" or w.flags.has(str(f[1]))) and (str(f[4]) == "" or not w.flags.has(str(f[4])))
+		if on and int(f[5]) >= 0 and int(f[5]) < _snuffed:
+			on = false
 		if on and not n.visible and animate:
 			n.scale = Vector3.ONE * 0.1
 			(f[2] as OmniLight3D).light_energy = 0.0
@@ -785,6 +863,13 @@ func sync_fires(w: World, animate := false) -> void:
 			tw.tween_property(n, "scale", Vector3.ONE, 2.4).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 			tw.tween_property(f[2], "light_energy", float(f[3]), 2.8)
 		n.visible = on
+	# 바닥의 죽은 금 홈: 큰 등불이 켜지면 빛이 돌아온다
+	var lit := 1.0 if w.flags.has("abbey_beacon") else 0.0
+	for m in _floor_mats:
+		if animate and lit > 0.0 and float(m.get_shader_parameter(&"lit") if m.get_shader_parameter(&"lit") != null else 0.0) < 1.0:
+			create_tween().tween_method(func(v: float) -> void: m.set_shader_parameter(&"lit", v), 0.0, 1.0, 4.0)
+		else:
+			m.set_shader_parameter(&"lit", lit)
 
 
 func sync_doors(w: World) -> void:
@@ -804,7 +889,7 @@ func tick(focus: Vector3, delta: float) -> float:
 		var in_it := hl.depth(p) > -0.15
 		var behind := false
 		if not in_it:
-			for t in range(1, 8):
+			for t in range(1, 11):
 				if hl.depth(p + _cam * float(t)) > -EAVE:
 					behind = true
 					break

@@ -38,10 +38,17 @@ const MATS := {
 		"moss": 1.0, "moss_tex": "tree_moss", "moss_alb": 104, "moss_hue": Color(0.43, 0.54, 0.19), "moss_sat": 0.82, "moss_fill": 0.07},
 	# g1.3.178 수도원(시대 양식: 합금 늑골로 버틴 검은 돌 · 합금판을 얹은 계단식 고리 지붕)
 	"abbey_stone": {"alb": 96, "tex": "stone_block", "uv": 0.34, "tint": Color(0.4, 0.395, 0.4), "sat": 0.16, "fill": 0.12},
-	"abbey_alloy": {"alb": 128, "tex": "stone_road", "uv": 0.9, "tint": Color(0.5, 0.5, 0.48), "sat": 0.12, "grime": 0.7, "fill": 0.06},
+	"abbey_alloy": {"alb": 128, "tex": "stone_block", "uv": 0.17, "tint": Color(0.5, 0.5, 0.48), "sat": 0.12, "grime": 0.7, "fill": 0.06},
 	"urn_clay": {"alb": 118, "tex": "ground_dirt", "uv": 0.8, "tint": Color(0.52, 0.45, 0.38), "sat": 0.4, "grime": 0.4},
 	"abbey_roof": {"alb": 84, "tex": "stone_block", "uv": 0.42, "tint": Color(0.27, 0.28, 0.3), "sat": 0.2, "grime": 0.0, "fill": 0.06},
 	"abbey_trim": {"alb": 118, "tex": "stone_floor", "uv": 0.8, "tint": Color(0.48, 0.48, 0.46), "sat": 0.12, "grime": 0.0, "fill": 0.06},
+	# g1.3.200 수도원 다듬기: 고대 이음매 없는 검은 석재 · 흰 재 · 재색 천(심지·이불·벽 천) · 식은 금 홈 · 잔불
+	"abbey_black": {"alb": 72, "tex": "stone_block", "uv": 0.2, "tint": Color(0.33, 0.33, 0.36), "sat": 0.12, "grime": 0.5, "fill": 0.1},
+	"ash_white": {"alb": 150, "tex": "ground_dirt", "uv": 0.5, "tint": Color(0.7, 0.69, 0.68), "sat": 0.03, "grime": 0.0, "fill": 0.06},
+	"ash_drift": {"shader": "ash_drift", "body": Color(0.52, 0.51, 0.5)},
+	"abbey_cloth": {"alb": 104, "tex": "canvas", "uv": 0.9, "tint": Color(0.47, 0.46, 0.45), "sat": 0.12, "fill": 0.08},
+	"abbey_gold": {"color": Color(0.34, 0.24, 0.12), "metal": 0.4, "rough": 0.5, "emit": Color(1.0, 0.56, 0.2), "energy": 0.32},
+	"ember_heart": {"color": Color(0.5, 0.26, 0.1), "emit": Color(1.0, 0.55, 0.2), "energy": 1.5},
 	"rune_slab": {"alb": 115, "tex": "stone_floor", "uv": 0.5, "tint": Color(0.62, 0.6, 0.57), "sat": 0.3, "grime": 0.0},
 	"rune_glyph": {"color": Color(0.22, 0.21, 0.2)},
 	"rune_crack": {"color": Color(0.16, 0.16, 0.16), "dark_ok": true},
@@ -217,6 +224,34 @@ const GROUND := {
 	"outer": {"alb": 95, "a": "ground_dirt", "b": "ground_moss", "sa": 3.2, "sb": 4.0, "ta": Color(0.32, 0.315, 0.305),
 		"tb": Color(0.27, 0.28, 0.255), "mix": 0.3, "macro": 0.3, "sat": 0.3},
 }
+
+## 건물 바닥(g1.3.200, hall_floor.gdshader): 이름 → [무늬 번호, 질감, 바탕색 목표, 색조, 질감 길이(m), 채도]
+const HALL_FLOOR := {
+	"slab": [0, "stone_block", 98.0, Color(0.44, 0.435, 0.43), 2.6, 0.2],
+	"ring": [1, "stone_block", 92.0, Color(0.42, 0.42, 0.425), 2.6, 0.16],
+	"altar": [1, "stone_block", 62.0, Color(0.33, 0.33, 0.355), 4.4, 0.12],
+	"plank": [2, "plank", 84.0, Color(0.46, 0.41, 0.36), 1.0, 0.45],
+	"ancient": [3, "stone_block", 60.0, Color(0.33, 0.33, 0.36), 5.0, 0.12],
+	"brick": [4, "stone_floor", 88.0, Color(0.46, 0.41, 0.38), 1.6, 0.35],
+}
+const HALL_FLOOR_SHADER: Shader = preload("res://src/view/shaders/hall_floor.gdshader")
+
+func hall_floor(style: String, center: Vector2, ash: float, disc := 0.0) -> ShaderMaterial:
+	var d: Array = HALL_FLOOR.get(style, HALL_FLOOR["slab"])
+	var m := ShaderMaterial.new()
+	m.shader = HALL_FLOOR_SHADER
+	m.set_shader_parameter("mode", int(d[0]))
+	m.set_shader_parameter("albedo_a", _tex(str(d[1]), "diff"))
+	m.set_shader_parameter("normal_a", _tex(str(d[1]), "nor"))
+	m.set_shader_parameter("noise_rg", load(TEX + "noise_rg.png") as Texture2D)
+	m.set_shader_parameter("tint", albedo_tint(str(d[1]), d[3] as Color, float(d[2])))
+	m.set_shader_parameter("tex_s", float(d[4]))
+	m.set_shader_parameter("sat", float(d[5]))
+	m.set_shader_parameter("center", center)
+	m.set_shader_parameter("ash", ash)
+	m.set_shader_parameter("disc", disc)
+	return m
+
 
 ## 땅 덮개(g1.3.98 — 시안 a01 「잿빛 들판」 누렇게 시든 풀 · a02 룬 이끼 숲의 어두운 이끼 바닥 · a08 광산 길 자갈,
 ## 6단계 월드 설계 「들판 마른 풀·흙길 / 숲 이끼 / 광산 자갈」): 지도 구역(areas cover)마다 바닥 위에 덮는 질감(cover.gdshaderinc).

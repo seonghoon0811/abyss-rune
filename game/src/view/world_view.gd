@@ -3,6 +3,7 @@ extends Node3D
 ## 규칙 세계(World)를 3D 장면으로 그린다. 규칙을 바꾸지 않고 읽기만 한다.
 ## 지도가 바뀌면(map_loaded 소식) 지도 그림을 다시 만든다.
 
+var _snuffed := 0            ## 오르엔이 끈 뜰 등불 수
 var world: World
 var map_view: MapView                  ## 지금 지도의 그림
 var _views: Dictionary = {}            ## 지도 id → MapView (불러오는 화면에서 전부 미리 짓는다)
@@ -298,6 +299,10 @@ func on_events(list: Array[Dictionary]) -> void:
 				fx.cancel_telegraph(int(e["id"]))
 			&"boss_strike":
 				_on_boss_strike(e)
+			&"boss_move":
+				if str(e["move"]) == "lights_out" and map_view.halls != null:
+					_snuffed = mini(_snuffed + 3, 8)   # 오르엔이 회랑 등불을 차례로 끈다(g1.3.200)
+					map_view.halls.snuff(world, _snuffed)
 			&"boss_groggy":
 				var gv: EnemyView = _enemy_views.get(int(e["id"]))
 				if gv != null:
@@ -330,6 +335,9 @@ func on_events(list: Array[Dictionary]) -> void:
 				_shake_req = maxf(_shake_req, 0.4)
 			&"player_revived":
 				player_view.model.reset_cloak()
+				_snuffed = 0
+				if map_view.halls != null:
+					map_view.halls.snuff(world, 0)
 			&"level_up":
 				# 레벨업 순간: 발밑에서 금빛 고리 두 겹이 퍼짐(자리 표시 — 스킬·이펙트 다시 만들 때 빛기둥으로)
 				var lp := player_view.position + Vector3(0, 0.05, 0)

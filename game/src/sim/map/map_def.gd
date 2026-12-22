@@ -26,6 +26,8 @@ var props: Array[Dictionary] = []
 var buildings: Array[Dictionary] = []
 ## 문: {id, kind back(안쪽에서만 빗장을 엶)·seal(조건을 채우면 열림), at, yaw(지나가는 방향, 도), w, from [x, y] 여는 쪽, need 조건 flag, name, say 잠겼을 때 한 줄}
 var doors: Array[Dictionary] = []
+## 둥근 덧바닥(화면만, g1.3.200): {style, at, r, ash} — 건물이 아닌 뜰·등탑 꼭대기의 고리 바닥
+var floors: Array[Dictionary] = []
 var bounds: Rect2
 var errors: PackedStringArray = []
 
@@ -99,6 +101,8 @@ static func parse(d: Dictionary) -> MapDef:
 		m.zones.append(zd)
 
 	var blds := {}
+	for fl: Dictionary in d.get("floors", []):
+		m.floors.append(fl)
 	for bd: Dictionary in d.get("buildings", []):
 		blds[str(bd.get("id", ""))] = true
 		m.buildings.append(bd)

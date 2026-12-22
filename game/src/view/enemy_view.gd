@@ -161,7 +161,8 @@ func render(alpha: float, delta: float, dist: float, cam_basis: Basis) -> void:
 		_shadow.visible = e.state != Enemy.State.DEAD
 	if _aura_ring != null:
 		_aura_ring.global_position = Vector3(p.x, 0.1, p.y)
-		_aura_ring.visible = e.state != Enemy.State.DEAD
+		# g1.3.200: 싸울 때만 — 쉬는 무리까지 푸른 고리를 둘러 방마다 푸른 원이 겹쳤다
+		_aura_ring.visible = not (e.state in [Enemy.State.DEAD, Enemy.State.IDLE, Enemy.State.RETURN])
 	if e.state != Enemy.State.DEAD:
 		rotation.y = -e.interp_facing(alpha)
 	_drive_anim(delta)
@@ -599,8 +600,8 @@ func _add_aura_ring(r: float) -> void:
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	var c := CharacterModel.LAMP_COLD
 	var g := Gradient.new()
-	g.offsets = PackedFloat32Array([0.0, 0.8, 0.95, 1.0])
-	g.colors = PackedColorArray([Color(c, 0.0), Color(c, 0.04), Color(c, 0.24), Color(c, 0.0)])
+	g.offsets = PackedFloat32Array([0.0, 0.88, 0.975, 1.0])
+	g.colors = PackedColorArray([Color(c, 0.0), Color(c, 0.012), Color(c, 0.15), Color(c, 0.0)])
 	var gt := GradientTexture2D.new()
 	gt.gradient = g
 	gt.fill = GradientTexture2D.FILL_RADIAL

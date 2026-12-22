@@ -15,6 +15,7 @@ const BOSS_BY_MAP := {
 	"dungeon_01": [["gatekeeper", "boss"], ["husk_priest", ""], ["husk", ""], ["husk", ""]],
 	"dungeon_02": [["morc", "boss"], ["miner", ""], ["miner", ""], ["crawler", ""]],
 	"dungeon_03": [["colossus", "boss"], ["warden", ""], ["drone", ""], ["drone", ""]],
+	"monastery_01": [["lampkeeper", "boss"], ["lamp_husk", ""], ["lamp_husk", ""], ["husk", ""], ["husk", ""]],
 	"rift_01": [["rift_mother", "boss"], ["resonant", ""], ["resonant", ""], ["rift_beast", ""]],
 	"rift_02": [["crystal_predator", "boss"], ["shardling", ""], ["shardling", ""], ["rift_beast", ""]],
 }
@@ -187,11 +188,15 @@ static func _reward_faction(kind: String, fac: String) -> Array:
 			"named": [["warden", "named"], ["drone", ""], ["drone", ""], ["resonator", ""]],
 			"rune_altar": [["drone", ""], ["drone", ""], ["resonator", ""]],
 			"boss": [["warden", "boss"], ["warden", ""], ["husk", ""], ["husk", ""]]},
+		"abbey": {"elite_chest": [["lamp_husk", "elite"], ["husk", ""], ["husk", ""], ["lunger", ""]],
+			"named": [["brute", "named"], ["lamp_husk", ""], ["lamp_husk", ""], ["husk", ""], ["husk", ""]],
+			"rune_altar": [["husk_priest", ""], ["lamp_husk", ""], ["husk", ""], ["husk", ""]]},
 		"rift": {"elite_chest": [["rift_brute", "elite"], ["shardling", ""], ["shardling", ""], ["rift_beast", ""]],
 			"named": [["rift_brute", "named"], ["resonant", ""], ["rift_beast", ""], ["shardling", ""]],
 			"rune_altar": [["resonant", ""], ["resonant", ""], ["rift_beast", ""], ["shardling", ""]],
 			"boss": [["rift_brute", "boss"], ["shardling", ""], ["shardling", ""], ["rift_beast", ""], ["rift_beast", ""]]},
 	}
+	fac = "abbey" if fac.begins_with("abbey") else fac
 	if not tbl.has(fac):
 		return []
 	return (tbl[fac] as Dictionary).get(kind, []) as Array
@@ -229,16 +234,42 @@ static func _mix_faction(fac: String, n: int) -> Dictionary:
 				4: return {"mobs": [R, R, R, X]}
 				_: return {"mobs": [T, T, T, R, X], "wander": 6.0}
 		"abbey":
-			# 꺼진 등불 수도원(g1.3.178): 재가 된 수도자. 등불지기 망자 몸(lamp_husk)이 합쳐지면 여기에 섞는다
+			# 꺼진 등불 수도원 바깥(g1.3.200): 불빛을 찾아 헤매는 재 망자 떼와 길을 비추는 등불지기 하나
 			var H := ["husk", ""]
 			var L := ["lunger", ""]
+			var K := ["lamp_husk", ""]
+			var C := ["carrion_crow", ""]
 			match n % 6:
-				0: return {"mobs": [H, H, H, H]}
-				1: return {"mobs": [H, H, L], "wander": 6.0}
+				0: return {"mobs": [K, H, H, H, H]}
+				1: return {"mobs": [C, C, C], "wander": 8.0}
 				2: return {"mobs": [H, H, H, H, H, H]}
-				3: return {"mobs": [["brute", "elite"], H, H]}
-				4: return {"mobs": [L, L, H]}
-				_: return {"mobs": [H, H], "wander": 7.0}
+				3: return {"mobs": [K, L, L], "wander": 6.0}
+				4: return {"mobs": [["brute", "elite"], H, H]}
+				_: return {"mobs": [H, H, H], "wander": 8.0}
+		"abbey_house":
+			# 먹고 자던 방: 하던 일을 되풀이하는 수도자 떼. 등불지기가 곁에 서면 서두른다
+			var H := ["husk", ""]
+			var L := ["lunger", ""]
+			var K := ["lamp_husk", ""]
+			match n % 5:
+				0: return {"mobs": [H, H, H, H, K]}
+				1: return {"mobs": [L, L, H, H]}
+				2: return {"mobs": [K, H, H], "wander": 5.0}
+				3: return {"mobs": [["lamp_husk", "elite"], H, H, H]}
+				_: return {"mobs": [H, H, H, H, H]}
+		"abbey_rune":
+			# 등불·룬을 다루던 자리: 룬을 던지는 수도자(원거리)를 등불지기가 받친다
+			var H := ["husk", ""]
+			var P := ["husk_priest", ""]
+			var K := ["lamp_husk", ""]
+			var L := ["lunger", ""]
+			match n % 6:
+				0: return {"mobs": [P, H, H, K]}
+				1: return {"mobs": [K, K, L, L]}
+				2: return {"mobs": [P, P, H, H]}
+				3: return {"mobs": [["brute", "elite"], K, H, H]}
+				4: return {"mobs": [H, H, H, H, P]}
+				_: return {"mobs": [K, H, H], "wander": 6.0}
 		"miners":
 			var M := ["miner", ""]
 			var C := ["crawler", ""]
