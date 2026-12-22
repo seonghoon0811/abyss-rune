@@ -115,11 +115,21 @@ var _after_block: Dictionary = {}
 var zig_pts: Array = []
 ## 꺾어 달리는 동안(zig 마디 안) — 몸이 적을 밀지 않고 꿰뚫고 지나감(곧은 돌파가 첫 적을 27m 떠밀고 가던 것, 12-23 g1.3.330)
 var zig_on: bool = false
+var ghost_on: bool = false   ## 몸을 감추고 스쳐 지나가는 돌진(dash_ghost — 쌍도끼 쏜살) 동안 적 몸을 꿰뚫고 지나감
 var trail_t: float = 0.0           ## 잿불 회오리 자국 다음까지
 ## 양손도끼(12-23 새 무기, 연출 전): 무기의 「불씨만큼 넓어짐」(kits.<무기>.ember_area {k}) — 쓰는 순간 가진 불씨 하나마다
 ## 이 기술의 판정 크기 +k배(World._resolve_skill_strike가 읽음). 박자 누르기(천둥의 삼박 def.beat {from, to, k}) — from~to초에
 ## 다시 누르면 beat_ok(beat 표시 판정이 k배), from 전에 누르면 놓침(beat_miss — 마구 누르기 막음).
 var _ember_area: Dictionary = {}
+## 쌍도끼(12-23 g1.3.334): 무기의 「불씨를 태우지 않고 쥐고 있을수록 손이 빨라진다」(kits.da.ember_speed {k}) — 가진 불씨 하나마다 평타 빠르기 +k.
+## 무아지경(trance_t초): 재사용 대기가 trance_cd배로 빨리 돌고, 다른 기술의 판정을 잔상이 trance_echo배로 한 번 더(World).
+var _ember_speed: Dictionary = {}
+var trance_t: float = 0.0
+var trance_cd: float = 1.0
+var trance_echo: float = 0.0
+var trance_key: StringName = &""
+var drum_k: float = 0.0   ## 광란의 장단: 울림이 쌓여 빨라진 평타(drum_t초 동안)
+var drum_t: float = 0.0
 var area_k: float = 1.0
 var beat_ok := false
 var beat_miss := false
@@ -285,6 +295,7 @@ func _init(data: GameData) -> void:
 	_data = data
 	_after_block = data.kit().get("after_block", {})
 	_ember_area = data.kit().get("ember_area", {})
+	_ember_speed = data.kit().get("ember_speed", {})
 	growth.art_weapon = data.art_weapons(class_id)
 	growth.set_default_slots(data.loadout(class_id))
 	rebuild_skills()
@@ -366,13 +377,20 @@ func tick(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 		_slide(shove * dt)
 		shove *= exp(-SHOVE_K * dt)
 	act_dt = dt * skill_speed() if act == Act.SKILL else dt   # 빨라짐(룬 변형 quick·진화 speed): 스킬 동작 시간이 빨리 흐름
+	if act == Act.ATTACK:
+		act_dt = dt * attack_speed()   # 쌍도끼: 쥔 불씨만큼 평타가 빨라짐
 	act_t += act_dt
 	_since_combo += dt
 	strike = -1
 	skill_strike = -1
 	skill_strike_more.clear()
+	drum_t = maxf(drum_t - dt, 0.0)
+	var cd_dt := dt
+	if trance_t > 0.0:   # 무아지경: 대기가 빨리 돎
+		trance_t = maxf(trance_t - dt, 0.0)
+		cd_dt = dt * trance_cd
 	for k: StringName in skill_cd:
-		skill_cd[k] = maxf(float(skill_cd[k]) - dt, 0.0)
+		skill_cd[k] = maxf(float(skill_cd[k]) - cd_dt, 0.0)
 	_tick_recast(dt)
 	buff_t = maxf(buff_t - dt, 0.0)
 	_skill_buf -= dt
@@ -430,7 +448,7 @@ func tick(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 			_tick_dash(dt, w)
 			return
 		Act.ATTACK:
-			_tick_attack(cmd, dt, w)
+			_tick_attack(cmd, act_dt, w)
 			if act != Act.FREE:   # 마무리에서 이어 쓴 기술·대시를 바로 아래 평타 시작이 덮어쓰지 않게(g1.3.220)
 				return
 		Act.SKILL:
@@ -841,6 +859,13 @@ func _try_skill(cmd: PlayerCmd) -> bool:
 		block_t = 99.0
 	zig_pts.clear()
 	zig_on = false
+	ghost_on = false
+	if def.get("trance") is Dictionary:   # 쌍도끼 신바람: 무아지경(대기가 빨리 돌고 다른 기술에 잔상)
+		var tr: Dictionary = def["trance"]
+		trance_t = float(tr.get("t", 7.0))
+		trance_cd = float(tr.get("cd_k", 2.0))
+		trance_echo = float(tr.get("echo", 0.35))
+		trance_key = k
 	var d := cmd.cursor - pos
 	skill_dir = d.normalized() if d.length_squared() > 0.04 else Vector2.from_angle(facing)
 	skill_from = pos
@@ -872,6 +897,14 @@ func _try_skill(cmd: PlayerCmd) -> bool:
 	if def.has("dash") or def.has("leap") or def.has("aim") or str(def.get("fx", "")) != "":
 		facing = skill_dir.angle()   # 돌진·도약·쏘기는 바로 그쪽으로
 	return true
+
+
+## 평타 빠르기 배(쌍도끼: 쥔 불씨 하나마다 +ember_speed.k).
+func attack_speed() -> float:
+	var k := 1.0 + (drum_k if drum_t > 0.0 else 0.0)
+	if not _ember_speed.is_empty():
+		k += float(_ember_speed.get("k", 0.04)) * float(embers)
+	return k
 
 
 ## 불씨 하나 더(맞혔을 때).
@@ -939,6 +972,7 @@ func _tick_skill(cmd: PlayerCmd, dt: float) -> void:
 	if def.has("dash"):
 		var t0 := float(def.get("dash_from", 0.0))
 		var t1 := float(def.get("dash_to", 0.2))
+		ghost_on = bool(def.get("dash_ghost", false)) and act_t > t0 and act_t - act_dt < t1
 		if act_t > t0 and act_t - act_dt < t1:
 			var span := minf(act_t, t1) - maxf(act_t - act_dt, t0)
 			var spd := float(def["dash"]) / maxf(t1 - t0, 0.01)
@@ -1103,6 +1137,7 @@ func _end_skill() -> void:
 	act = Act.FREE
 	act_t = 0.0
 	zig_on = false
+	ghost_on = false
 	vel = Vector2.ZERO
 	cur_speed = 0.0
 

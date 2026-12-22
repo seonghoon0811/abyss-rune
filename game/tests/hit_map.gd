@@ -5,15 +5,18 @@ extends SceneTree
 ## --weapon: 그 직업의 다른 무기(balance classes.<직업>.kits)를 쥐고 그 무기의 기술을 그린다(12-23 새 무기).
 ## 달(만월 강림)은 「오래 뜬 달」이 12초라 13.4초 잰다. 과녁은 생명 100만·자리 고정이라 오래 재도 집으로 돌아가 차오르지 않는다.
 ## --glyphs: 쓰기 전에 문자 둘을 미리 새김(문자를 딛고·걷고·읽는 기술용). 과녁은 움직이지 않음.
+## --wounds=n: 쓰기 전에 과녁마다 쌍도끼 상처 n개(상처를 터뜨리는 기술용, 12-23).
 
 var _cls := "mage"
 var _only: PackedStringArray = []
 var _evo := ""
 var _glyphs := false
 var _weapon := ""
+var _wounds := 0
 const SECS := {"boreumdal": 13.4, "deungdae": 8.8, "ieumjul": 6.0, "byeorak": 3.0, "haetgwi": 2.8, "geuneul": 2.6,
 	"bitjang": 5.4, "bitgil": 4.8, "dolpalmae": 3.6, "doldam": 4.5, "barammaki": 4.6, "moli": 4.0, "milmul": 3.4,
-	"maetdol": 4.8, "goljjagi": 8.0, "baramgaebi": 4.4, "byeorang": 3.4, "supgil": 2.8, "ure": 4.6, "gorang": 4.9}   # 양손도끼 진화(328): 남는 장판·늦은 판정까지
+	"maetdol": 4.8, "goljjagi": 8.0, "baramgaebi": 4.4, "byeorang": 3.4, "supgil": 2.8, "ure": 4.6, "gorang": 4.9,   # 양손도끼 진화(328): 남는 장판·늦은 판정까지
+	"mulre": 2.0, "ssonsal": 5.0, "jebi": 2.6, "talchum": 3.8, "sinbaram": 7.8}   # 쌍도끼(334): 다시 쓰기·남는 장판·끝 돌풍까지
 
 
 func _initialize() -> void:
@@ -27,6 +30,7 @@ func _initialize() -> void:
 			"evo": _evo = v
 			"glyphs": _glyphs = true
 			"weapon": _weapon = v
+			"wounds": _wounds = int(v)
 	World.spawn_default = false
 	var d0 := GameData.load_default()
 	d0.class_id = _cls
@@ -62,6 +66,8 @@ func _map(id: String, nm: String) -> Dictionary:
 			e.aggro = 0.0
 			e.hp_max = 1e6
 			e.hp = 1e6
+			if _wounds > 0:
+				e.add_wound(_wounds, 10, 99.0)
 			foes.append(e)
 			at.append([p.x, p.y])
 	if _glyphs:
