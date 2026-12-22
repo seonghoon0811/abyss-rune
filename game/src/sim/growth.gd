@@ -36,6 +36,12 @@ var mods: Dictionary = {}       ## 기술 id → 끼운 룬 변형 돌(칸 차�
 ## 전직(g1.3.289, 시트 02 「전직」): 고른 갈래 id(예 "gs.hwatotjigi"), "" = 아직 안 고름. 레벨 15에 갈래의 대표 기술(adv 1)을 배우는 순간
 ## 그 갈래로 정해지고, 레벨 45에 같은 갈래의 둘째 기술(adv 2)이 열린다. 바꾸기 = 야영지에서 단련 되돌리기(무료)와 함께 풀림.
 var path := ""
+## 무기(12-23, 기획서 03 2-2): 쥔 무기 id(""= 직업 첫 무기) · 무기마다 마지막으로 짜 둔 Q·W와 전직 갈래.
+## 단련 점은 무기마다 따로 찍는다 — 몸·전직 기술은 그 무기 몫만 세고(art_weapon), 글자·낱말은 무기 넷이 함께 씀.
+var weapon := ""
+var weapon_slots: Dictionary = {}   ## 무기 id → {skill_q, skill_w}
+var weapon_path: Dictionary = {}    ## 무기 id → 전직 갈래 id
+var art_weapon: Dictionary = {}     ## 몸·전직 기술 id → 무기 id(Player가 GameData.art_weapons로 넣음, 저장 안 함)
 var free_art := ""              ## 배운 채 시작하는 첫 몸 기술(= 기본 Q 칸, 시트 성장_해금 lv001.1 「첫 기술은 공짜로 배운 채 시작」) — 단련 점을 쓰지 않음
 var glyphs: Array = []          ## 가진 룬 글자 id(룬 문자 기준서 v3 — 글자 자료는 직업 스레드가 data/runes.json으로 만든다)
 var runes: Array = []           ## 가진 그릇 룬 id("직업.자동키", 예: berserker.afterimage)
@@ -216,11 +222,21 @@ func rank(key: StringName, def: Dictionary = {}) -> int:
 ## 쓴 단련 점 = 배운 기술 수 + 올린 랭크 수(첫 기술의 랭크 1은 빼고).
 func spent() -> int:
 	var n := 0
+	var cur := _cur_weapon()
 	for k: String in learned:
+		if art_weapon.has(k) and str(art_weapon[k]) != cur:   # 다른 무기의 몸·전직 기술은 그 무기의 점
+			continue
 		n += int(learned[k])
 	if learned.has(free_art):   # 첫 기술의 랭크 1은 공짜
 		n -= 1
 	return n
+
+
+## 쥔 무기 id(art_weapon의 값과 같은 이름). 첫 무기면 기본 Q 기술의 무기.
+func _cur_weapon() -> String:
+	if weapon != "":
+		return weapon
+	return str(art_weapon.get(str(default_slots.get("skill_q", "")), ""))
 
 
 ## 남은 단련 점 = (레벨 − 1) − 쓴 점.
@@ -921,7 +937,8 @@ func to_dict() -> Dictionary:
 		"offered": offered, "oaths": oaths.duplicate(), "bag": bag.duplicate(true), "flags": flags.duplicate(),
 		"play_time": play_time, "evo": evo.duplicate(), "mods": mods.duplicate(true),
 		"equip": equip.duplicate(true), "next_uid": next_uid, "mats": mats.duplicate(), "stones": stones.duplicate(), "shop": shop.duplicate(true), "restocks": restocks,
-		"chase": chase.duplicate(), "chase_got": chase_got.keys(), "path": path}
+		"chase": chase.duplicate(), "chase_got": chase_got.keys(), "path": path,
+		"weapon": weapon, "weapon_slots": weapon_slots.duplicate(true), "weapon_path": weapon_path.duplicate()}
 
 
 func load_dict(d: Dictionary) -> void:
@@ -953,6 +970,9 @@ func load_dict(d: Dictionary) -> void:
 	path = str(d.get("path", ""))
 	if path != "" and not (cfg.get("paths", {}) as Dictionary).has(path):
 		path = ""
+	weapon = str(d.get("weapon", ""))
+	weapon_slots = (d.get("weapon_slots", {}) as Dictionary).duplicate(true)
+	weapon_path = (d.get("weapon_path", {}) as Dictionary).duplicate()
 	mods = (d.get("mods", {}) as Dictionary).duplicate(true)
 	equip = {}
 	var eq: Dictionary = d.get("equip", {})

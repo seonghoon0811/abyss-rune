@@ -123,6 +123,7 @@ const BALANCE: Dictionary = {
 		"paths?": "dict:dict",   # 전직 24갈래(g1.3.289, 시트 02 전직) — 규칙은 Growth.path_blocked
 		"path_trial?": "bool",
 		"wip_on?": "bool",   # 연출 전 기술(정의에 wip true)을 게임에 넣나 — 끄면 GameData가 뺀다(12-23)
+		"swap_time?": "num:>=0",   # 무기 바꿔 쥐는 초(12-23, 기획서 03 2-2) — 규칙은 World.request_weapon
 	},
 	"gear?": {   # 장비(g1.3.186) — 칸 뜻은 balance.json gear._note, 규칙은 src/sim/gear.gd
 		"drop": "dict:num:0..1",

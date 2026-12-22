@@ -175,9 +175,10 @@ func _load_slot(i: int) -> void:
 		hud.slots.open()
 		return
 	var cid := world.player.class_id
+	var wk := world.data.weapon()
 	SaveStore.apply(world, d)
 	world.vault = SaveStore.read_vault((world.data.balance.get("gear", {}) as Dictionary).get("vault", {}))
-	if world.player.class_id != cid:
+	if world.player.class_id != cid or world.data.weapon() != wk:
 		view.rebuild_player()
 	slot = i
 	_created_at = int((d.get("meta", {}) as Dictionary).get("created_at", 0))
@@ -395,6 +396,10 @@ func _process(delta: float) -> void:
 		if unbuilt != "":
 			_enter_new_map(unbuilt, events)   # 처음 가는 지도: 불러오는 화면 뒤에서 짓고 이어서 진행
 			return
+		for e in events:
+			if e["kind"] == &"weapon_changed":   # 무기를 바꿔 쥐면 주인공 몸(무기 모양)을 다시 그림
+				view.rebuild_player()
+				break
 		var t2 := Time.get_ticks_usec()
 		view.on_events(events)
 		HitchLog.add(&"소식 그림", t2)

@@ -157,6 +157,7 @@ static func apply(w: World, d: Dictionary) -> void:
 	var cid := str(meta.get("class", w.player.class_id))
 	if cid != w.player.class_id:
 		w.set_class(cid)
+	w.load_weapon(str((d.get("growth", {}) as Dictionary).get("weapon", "")))   # 저장한 무기의 평타·걸음으로 몸부터
 	var g := Growth.new(w.data.balance.get("growth", {}) as Dictionary, w.player.class_id)
 	g.set_open_all(false)
 	g.load_dict(d.get("growth", {}) as Dictionary)

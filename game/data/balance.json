@@ -670,6 +670,8 @@
     },
     "path_trial": false,
     "wip_on": false,
+    "swap_time": 3,
+    "_swap_note": "무기 바꾸기(12-23, 기획서 03 2-2): 직업마다 무기 넷(classes.<직업>.kits). 싸움 밖(player.calm_time 5초)에서만 swap_time초 동안 바꿔 쥐고, 움직이거나 치거나 맞으면 끊김. Q·W·전직 갈래·몸 기술 단련 점은 무기마다 따로(Growth.weapon_slots·weapon_path·art_weapon), E·R·F 글자는 함께. 기술 대기는 바꿔도 그대로 흐름. 새 무기 아홉은 연출 전이라 kits에 wip true로 넣고 꺼 둠.",
     "_wip_note": "연출 전 스위치(12-23): 기술 정의에 wip true = 전용 동작·이펙트·소리 없이 빌려 쓰는 새 기술(전직 열둘 · 지팡이 새 몸 기술 여섯). wip_on false면 게임 데이터에서 빼고 직업의 wip_off(처음 칸·열리는 레벨)를 씀 → 성훈 님이 받는 판에는 연출이 있는 기술만 나옴. 그래픽을 다시 시작해 연출을 붙이면 그 기술의 wip를 지우거나 wip_on을 켬. 시험·진화 봇·판정 그림·촬영은 GameData.wip_force로 켜고 돎, 게임은 --wip로 켬.",
     "_paths_note": "전직(g1.3.289, 시트 02 「전직」 24갈래): 레벨 15에 대표 기술(adv1)을 배우는 순간 그 갈래로 전직, 레벨 45에 둘째 기술(adv2). 바꾸기 = 야영지 단련 되돌리기(무료). path_trial = 전직 시험을 마쳐야 하나(시험 내용은 아직 없음 → false). 무기가 게임에 없는 갈래는 기술도 아직 없음."
   },
