@@ -113,6 +113,7 @@ func _run() -> void:
 	await _wait(30)
 	hud.talk.choose_label("stash")
 	await _wait(4)
+	var tmv := InputEventMouseMotion.new()
 	tmv.position = hud.talk._stash_rect(1).get_center()
 	hud.talk._gui_input(tmv)
 	await _shot("보관함-짐")

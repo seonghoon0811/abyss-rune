@@ -138,6 +138,22 @@ var stash: Array:
 var loot := Loot.new()                ## 바닥에 떨어진 장비(g1.3.186)
 
 
+## 시험용(g1.3.234): 세계와 딸린 규칙(combat·mods·places)이 서로를 쥐어 저절로 안 풀린다 → 시험 실행기가 파일 하나를 마칠 때마다
+## 손을 놓게 해 준다(한 번에 다 돌리면 세계가 수백 개 쌓여 자동 검사 기계의 메모리가 모자랐다).
+static var track_made := false
+static var _made: Array[WeakRef] = []
+
+
+static func release_made() -> void:
+	for r in _made:
+		var old := r.get_ref() as World
+		if old != null:
+			old.combat = null
+			old.mods = null
+			old.places = null
+	_made.clear()
+
+
 func _init(game_data: GameData, seed_value: int, map_id: String = "") -> void:
 	data = game_data
 	self.seed_value = seed_value
@@ -151,6 +167,8 @@ func _init(game_data: GameData, seed_value: int, map_id: String = "") -> void:
 	combat = ClassCombat.new(self)
 	mods = SkillMods.new(self)
 	places = Settlements.new(self)
+	if track_made:
+		_made.append(weakref(self))
 	turns = RuneTurns.new(data.section("turns"))
 	kindle = Kindle.new(data.section("kindle"))
 	spawn_enabled = spawn_default

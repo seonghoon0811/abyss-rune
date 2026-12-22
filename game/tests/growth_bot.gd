@@ -119,6 +119,10 @@ func _run(data: GameData, seed_value: int) -> Dictionary:
 				cmd.presses[&"flask"] = true
 				flasks += 1
 			var e := _nearest(w, skip)
+			# 다가가던 적을 놓지 않는다: 걷는 사이 「가장 가까운 적」이 둘을 오가면 벽 앞에서 왔다 갔다만 했다(g1.3.234)
+			var was := w.enemy_by_id(stuck_id)
+			if was != null and was.targetable() and not skip.has(stuck_id) and e != null and e.pos.distance_to(pl.pos) > 6.0:
+				e = was
 			if e != null:
 				if e.id != stuck_id or e.hp < stuck_hp:
 					stuck_id = e.id
