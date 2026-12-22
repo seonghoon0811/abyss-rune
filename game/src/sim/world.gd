@@ -105,6 +105,8 @@ var _shot_id: int = 0
 var inter := Interacts.new()
 ## 야영지 밖 거점·상단·떠돌이(g1.3.201, 거점-마을-만남 기획서): 부탁이 풀렸을 때 · 불 지키기 · 자리 옮기기 · 귀환지
 var places: Settlements
+var turns: RuneTurns                 ## 켜진 룬·빛 끊기(g1.3.216·217)
+var kindle: Kindle                   ## 타오름과 큰 무리(g1.3.218)
 ## 야영지 사람과 말 걸기(NPC 상호작용 기준서 v1, NpcTalk): 지금 말하는 사람(talk 키, "" = 없음)과 그 자리,
 ## 만난 사람·읽은 화제("사람/화제" → true) — 판 안에서 유지(저장이 생기면 같이 싣는다).
 var talking: String = ""
@@ -125,6 +127,8 @@ func _init(game_data: GameData, seed_value: int, map_id: String = "") -> void:
 	_register(player)
 	combat = ClassCombat.new(self)
 	places = Settlements.new(self)
+	turns = RuneTurns.new(data.section("turns"))
+	kindle = Kindle.new(data.section("kindle"))
 	spawn_enabled = spawn_default
 	auto_on = auto_default
 	load_map(map_id if map_id != "" else data.str_of("world.start_map"))
@@ -175,6 +179,8 @@ func step(cmd: PlayerCmd) -> void:
 	combat.tick(dt)
 	_tick_auto()
 	_tick_growth()
+	kindle.tick(self)
+	turns.begin(self)
 	_tick_enemies()
 	_tick_shots()
 	_check_down()
@@ -338,6 +344,8 @@ func load_map(map_id: String, arrive := Vector2.INF) -> void:
 		_restore_map(_stash[map.id])
 	else:
 		_spawn_enemies()
+	turns.reset()
+	kindle.reset(player)
 	_pending_restore = false
 	_stash.erase(map.id)
 	_exit_cool = 1.0
@@ -674,7 +682,7 @@ func _restore_map(st: Dictionary) -> void:
 	enemies.clear()
 	shots.clear()
 	for e: Enemy in st["enemies"]:
-		if e.alive and e.state != Enemy.State.DEAD:
+		if e.alive and e.state != Enemy.State.DEAD and not e.called:
 			enemies.append(e)   # 쓰러진 적은 되돌리지 않는다(무리 기록엔 남아 다시 생김 규칙이 그대로 돈다)
 	_by_id = st["by_id"]
 	_packs = st["packs"]
@@ -715,6 +723,8 @@ func _spawn_pack(pi: int, pk: Dictionary) -> void:
 		enemies.append(e)
 		_by_id[e.id] = e
 		members.append(e)
+		if turns.covers(map.id, str(_pack_zone.get(pi, ""))):
+			turns.enlist(e)
 	# 배회 무리(g1.3.38): 앞 개체가 집 둘레를 천천히 돌아다니고, 나머지는 그 곁을 따라 걷는다
 	var wander := float(pk.get("wander", 0.0))
 	if wander > 0.0 and not members.is_empty():
@@ -1003,8 +1013,10 @@ func in_k(e: Enemy) -> float:
 
 
 ## 적 하나를 쓰러뜨렸을 때(평타·스킬·자동 칸 공통): 처치 수 · 물약 충전 · 경험치(레벨이 오르면 level_up 사건).
-func _on_kill(e: Enemy, dir: Vector2) -> void:
+func _on_kill(e: Enemy, dir: Vector2, depth := 0) -> void:
 	kills += 1
+	turns.on_kill(e, self, depth)
+	kindle.on_kill(e, self)
 	player.on_kill()
 	events.push(&"enemy_died", {"id": e.id, "kind": e.kind, "pos": e.pos, "dir": dir})
 	var gain := player.growth.kill_xp(float(e.exp_value), e.rank, e.level)
@@ -1044,6 +1056,11 @@ func _on_kill(e: Enemy, dir: Vector2) -> void:
 		events.push(&"enemy_bark", {"id": e.id, "when": "death", "faction": e.faction, "name": e.name})
 	places.on_kill(e)
 	_check_hold(e)
+
+
+## 튄 빛에 쓰러짐(빛 끊기, RuneTurns). depth = 몇 번째로 튄 빛인가.
+func kill_by_light(e: Enemy, dir: Vector2, depth: int) -> void:
+	_on_kill(e, dir, depth)
 
 
 # ------------------------------------------------------------------ 거점 해방(g1.3.70)
@@ -1752,6 +1769,8 @@ func _boss_act(e: Enemy, rq: Dictionary) -> void:
 				var m := add_enemy(kind, at)
 				m.summoner = e.id
 				m.faction = e.faction
+				if turns.covers(map.id, zone_id):
+					turns.enlist(m)
 				m.aggro = 99.0
 				m.wake()
 				events.push(&"enemy_summoned", {"id": m.id, "by": e.id, "pos": at})

@@ -31,6 +31,8 @@ var base_dmg: float
 var crit: float
 var crit_mul: float
 var rune: float
+var rune_spent := 0.0           ## 지금까지 기술에 쓴 룬빛(타오름이 읽는다)
+var ult_n := 0                  ## 지금까지 쓴 궁극기 수
 var rune_max: float
 
 enum Act { FREE, ATTACK, DASH, DOWN, SKILL }
@@ -581,6 +583,9 @@ func _try_skill(cmd: PlayerCmd) -> bool:
 		_skill_buf = -1.0
 		return false
 	rune -= cost
+	rune_spent += cost
+	if k == &"ult":
+		ult_n += 1
 	skill_cd[k] = float(def.get("cd", 1.0)) * maxf(1.0 - growth.oath("cd") - (growth.oath("ult_cd") if k == &"ult" else 0.0), 0.3)
 	_skill_buf = -1.0
 	act = Act.SKILL
