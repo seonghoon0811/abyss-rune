@@ -21765,6 +21765,7 @@
     ],
     "unique_lv": 15,
     "own_weapon": 0.8,
+    "slot_empty_k": 3,
     "slot_w": {
       "weapon": 1.2,
       "helm": 1,

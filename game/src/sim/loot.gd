@@ -123,7 +123,8 @@ func drop_cache(w: World, kind: String, at: Vector2) -> void:
 func _spawn(w: World, ilvl: int, rank: String, at: Vector2, min_grade: int) -> void:
 	var c := cfg(w)
 	var g := w.player.growth
-	var it := Gear.roll_item(c, ilvl, rank, w.rng, w.player.class_id, w.data.balance.get("classes", {}), g.next_uid, min_grade)
+	var it := Gear.roll_item(c, ilvl, rank, w.rng, w.player.class_id, w.data.balance.get("classes", {}), g.next_uid, min_grade, "", 4,
+		g.empty_slot_k(drops.map(func(d: Dictionary) -> Dictionary: return d["item"])))
 	g.next_uid += 1
 	if int(it["grade"]) <= 1:
 		var n := Gear.salvage_value(c, it)

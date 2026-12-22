@@ -133,6 +133,7 @@ const BALANCE: Dictionary = {
 		"unique_lv": "int:1..200",
 		"own_weapon": "num:0..1",
 		"slot_w": "dict:num:>=0",
+		"slot_empty_k?": "num:1..10",   # 비어 있는 부위가 나올 무게 배
 		"tier_lv": "list:int:1..200",
 		"pickup_r": "num:0.3..5",
 		"despawn": "num:>0",

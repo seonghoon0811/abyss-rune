@@ -207,3 +207,55 @@ func test_grade_weights_by_depth() -> void:
 	for b: Dictionary in _cfg()["grade_w_by"]:
 		check(int(b["lv"]) > lv and (b["w"] as Array).size() == base.size(), "깊이 줄은 레벨 차례, 무게 넷 (%s)" % str(b["lv"]))
 		lv = int(b["lv"])
+
+
+## 빈 칸 먼저(g1.3.298): 처치에서 떨어진 것을 줍는 대로 끼울 때, 여섯 칸 · 여덟 칸이 차기까지 떨어진 장비 수(가운데 값).
+func _fill_counts(k: float) -> Array:
+	var six: Array = []
+	var all: Array = []
+	for run in 120:
+		var w := World.new(_d(), 100 + run, "test_open")
+		var g := w.player.growth
+		g.gear_cfg = g.gear_cfg.duplicate()
+		g.gear_cfg["slot_empty_k"] = k
+		g.equip.clear()
+		g.bag.clear()
+		var s6 := 0
+		for n in range(1, 400):
+			w.loot._spawn(w, 6, "normal", w.player.pos, 1)
+			for d: Dictionary in w.loot.drops:
+				var it: Dictionary = d["item"]
+				if g.can_equip(it):
+					g.equip[g.equip_key_for(it)] = it
+			w.loot.clear()
+			if g.equip.size() >= 6 and s6 == 0:
+				s6 = n
+			if g.equip.size() >= 8:
+				all.append(n)
+				break
+		six.append(s6)
+	six.sort()
+	all.sort()
+	return [six[60], all[all.size() / 2], all[int(all.size() * 0.9)]]
+
+
+func test_empty_slots_drop_first() -> void:
+	var a := _fill_counts(1.0)
+	var b := _fill_counts(float(_cfg().get("slot_empty_k", 1.0)))
+	print("  여섯 칸 · 여덟 칸 · 운 나쁜 열에 하나의 여덟 칸(떨어진 장비 수): 배 1 = %s, 지금 = %s" % [str(a), str(b)])
+	check(b[1] < a[1] and b[2] < a[2], "빈 칸이 먼저 참 (%s → %s)" % [str(a), str(b)])
+	var w := _world()
+	var g := w.player.growth
+	for key: String in Gear.EQUIP_KEYS:
+		g.equip[key] = {"slot": Gear.slot_of_key(key), "cls": g.class_id, "grade": 2}
+	check(g.empty_slot_k().is_empty(), "다 끼면 무게는 그대로")
+	g.equip.erase("ring2")
+	check(g.empty_slot_k().keys() == ["ring"], "반지 하나만 비어도 반지가 먼저")
+	check(g.empty_slot_k([{"slot": "ring", "grade": 2}]).is_empty(), "바닥에 이미 있으면 더 몰아주지 않음")
+
+
+func test_fuse_keeps_relic_level() -> void:
+	var low := [{"grade": 3, "ilvl": 9}, {"grade": 3, "ilvl": 14}, {"grade": 3, "ilvl": 2}]
+	check(Gear.fuse_cost(_cfg(), low, false).is_empty(), "레벨 15 전 각인된 셋으로는 유물을 못 만듦")
+	low[0]["ilvl"] = 15
+	check(not Gear.fuse_cost(_cfg(), low, false).is_empty(), "하나라도 15면 됨")
