@@ -68,7 +68,7 @@ var _due: Array[Dictionary] = []      ## 조건(need)을 기다리는 무리 —
 var _locked_hint_t := -99.0
 var rules := BossRules.new()           ## 그 싸움에만 있는 규칙(기획서 18)
 var hordes := Hordes.new()            ## 몰려오는 떼(g1.3.211)
-var bells := CryptBells.new()         ## 묘소의 종(g1.3.328)
+var bells := CryptBells.new()         ## 묘소의 종(g1.3.331)
 var watch := Watch.new()              ## 교대 나팔(g1.3.213, 외성 보루)
 var _named_i: int = 0              ## 이 지도에 세운 네임드 수(이름 돌려 쓰기)
 var _pack_zone: Dictionary = {}      ## 무리 번호 → 처음 자리의 구역 id
@@ -171,7 +171,7 @@ static func release_made() -> void:
 			old.quests = null
 			old.rules = null
 			old.uniq = null
-			old.thr.drop()   # g1.3.332: 레벨 문턱도 세계를 쥐고 있어 하나도 안 풀렸다(전체 시험이 자동 검사 기계를 메모리로 껐다)
+			old.thr.drop()   # g1.3.335: 레벨 문턱도 세계를 쥐고 있어 하나도 안 풀렸다(전체 시험이 자동 검사 기계를 메모리로 껐다)
 	_made.clear()
 
 
@@ -986,7 +986,7 @@ func _check_zone() -> void:
 
 ## 1초마다 줄어든 무리를 살펴 다시 놓는다(규칙 C). 무리 수만큼만 훑으므로 가볍다.
 func _check_respawn() -> void:
-	if map.kind != "field" or _pack_specs.is_empty() or not map.buildings.is_empty() or not map.watch.is_empty():   # 지상 던전(수도원 g1.3.178·외성 보루 g1.3.328)은 나갔다 와야 다시 선다
+	if map.kind != "field" or _pack_specs.is_empty() or not map.buildings.is_empty() or not map.watch.is_empty():   # 지상 던전(수도원 g1.3.178·외성 보루 g1.3.331)은 나갔다 와야 다시 선다
 		return
 	_respawn_t -= dt
 	if _respawn_t > 0.0:
@@ -1241,6 +1241,7 @@ func _resolve_player_strike() -> void:
 			_on_kill(e, dir)
 	inter.strike(self, "cone", player.pos, player.swing_dir, Vector2.ZERO, Vector2.ZERO, rng_m + player.radius, half, 1)
 	combat.wall_struck(player.pos + player.swing_dir * rng_m * 0.5, rng_m * 0.5 + player.radius, &"combo")   # 천벽: 평타도 벽을 쏟음
+	combat.combo_echo(player.pos, player.swing_dir)   # 남은 거신의 팔(거신의 팔 a2): 평타마다 함께 휘두름
 	if hit_n > 0:
 		player.add_ember(1)
 		var cb := data.section("combo")
@@ -2291,17 +2292,23 @@ func _resolve_skill_strike() -> void:
 		_spin_loop(def["loop"], key)
 	# 양손도끼(12-23): 가진 불씨만큼 넓어짐(Player.area_k) · 거신의 팔 grow_hit {k, cap} — 이번 쓰기에서 맞힌 적 하나마다 다음 휘두름 +k배
 	# (최대 cap) · 천둥의 삼박 beat — 박자에 맞춰 다시 눌렀으면 그 판정 def.beat.k배
+	# (움켜쥔 팔 grow_hit.dmg — 크기 대신 피해가 맞힌 적 하나마다 +dmg배, 최대 cap)
 	var szk := player.area_k
+	var gk_mul := 1.0
 	if def.get("grow_hit") is Dictionary and i > 0:
 		var gh: Dictionary = def["grow_hit"]
-		szk *= 1.0 + minf(float(gh.get("cap", 0.4)), float(gh.get("k", 0.04)) * float(player.cast_hits))
+		var gn := float(player.cast_hits)
+		szk *= 1.0 + minf(float(gh.get("cap", 0.4)), float(gh.get("k", 0.04)) * gn)
+		gk_mul = 1.0 + minf(float(gh.get("cap", 0.4)), float(gh.get("dmg", 0.0)) * gn)
 	var beat := bool(p.get("beat", false)) and player.beat_ok
-	if absf(szk - 1.0) > 1e-4 or beat:
+	if absf(szk - 1.0) > 1e-4 or beat or gk_mul > 1.0:
 		p = p.duplicate(true)
 		if absf(szk - 1.0) > 1e-4:
 			ArtForge._scale(p, szk)
 		if beat:
 			p["mul"] = float(p.get("mul", 1.0)) * float((def.get("beat", {}) as Dictionary).get("k", 1.3))
+		if gk_mul > 1.0:
+			p["mul"] = float(p.get("mul", 1.0)) * gk_mul
 	var origin := player.skill_to if bool(p.get("aim", false)) else player.pos
 	var shp := str(p.get("shape", "circle"))
 	if shp == "proj":   # 화살·탄을 부채꼴로(갈래 화살·물러서며 쏘기·관통 사격)
@@ -2339,17 +2346,43 @@ func _resolve_skill_strike() -> void:
 			zp.append(player.pos)
 		var zh := 0
 		var zk := 0
+		var ram_e: Enemy = null
 		mods.ctx = {"i": i, "last": i == int(def.get("last_i", -1))}
 		for zi in range(zp.size() - 1):
 			var q: Dictionary = p.duplicate()
 			q["shape"] = "seg"
 			q["pa"] = zp[zi]
 			q["pb"] = zp[zi + 1]
-			var zr := strike_area(q, zp[zi], ((zp[zi + 1] as Vector2) - (zp[zi] as Vector2)).normalized(), "skill", key, {})
+			var zonce := {}
+			var zr := strike_area(q, zp[zi], ((zp[zi + 1] as Vector2) - (zp[zi] as Vector2)).normalized(), "skill", key, zonce)
 			zh += int(zr["hits"])
 			zk += int(zr["kills"])
+			if ram_e == null and int(p.get("ram", 0)) > 1:   # 곧은 돌파: 이 마디에서 맞은 적 가운데 길 앞쪽에 가장 먼저 있던 적
+				var best := INF
+				for eid: int in zonce:
+					var re := enemy_by_id(eid)
+					var along := 0.0 if re == null else (re.pos - (zp[zi] as Vector2)).dot(((zp[zi + 1] as Vector2) - (zp[zi] as Vector2)).normalized())
+					if re != null and re.targetable() and along < best:
+						best = along
+						ram_e = re
 			if p.get("haste_z") is Dictionary:
 				combat.add_zone(p["haste_z"], ((zp[zi] as Vector2) + (zp[zi + 1] as Vector2)) * 0.5, "skill", key)
+		if ram_e != null:   # 곧은 돌파(삼연 돌파 b, 밸런스 12-23): 처음 부딪힌 적은 세 마디 몫을 다 맞음(ram번) — 다른 적은 한 번
+			var rq: Dictionary = p.duplicate()
+			rq["shape"] = "circle"
+			rq["radius"] = 0.05
+			rq["at"] = 0.0
+			for rk in int(p["ram"]) - 1:
+				if not ram_e.targetable():
+					break
+				var others := {}
+				for c in hash.query(ram_e.pos, ram_e.radius + 2.0, 1.2):
+					var oe := c as Enemy
+					if oe != null and oe != ram_e:
+						others[oe.id] = true
+				var rr := strike_area(rq, ram_e.pos, player.skill_dir, "skill", key, others)
+				zh += int(rr["hits"])
+				zk += int(rr["kills"])
 		if p.get("star") is Dictionary:   # 번개의 별(삼연 돌파 a2): 하나 건너 꺾인 자리끼리 빛줄로 이어 그 안을 벤다
 			for zi in range(zp.size() - 2):
 				var q2: Dictionary = (p["star"] as Dictionary).duplicate()
@@ -2393,12 +2426,19 @@ func _resolve_skill_strike() -> void:
 		var zp: Dictionary = p.duplicate()
 		zp["main"] = true
 		zp["ref_mul"] = _main_mul(def)
+		var zdir := player.skill_dir
+		if bool(p.get("on_path", false)):   # 달려온 길 위에 길게(양손도끼 고랑 a2 녹은 강): 출발점 → 지금 자리
+			var pv := player.pos - player.skill_from
+			if pv.length() > 0.5:
+				at = player.skill_from
+				zdir = pv.normalized()
+				zp["length"] = pv.length()
 		var nz := maxi(int(p.get("count", 1)), 1)   # 세 갈래 볕(광휘의 비 a2): 빛기둥 여럿이 저마다 다른 적을 따라감
 		for zj in nz:
 			var zat := at
 			if nz > 1:
 				zat += player.skill_dir.rotated(TAU * float(zj) / float(nz)) * 2.0
-			combat.add_zone(zp, zat, "skill", key, player.skill_dir)
+			combat.add_zone(zp, zat, "skill", key, zdir)
 		events.push(&"skill_strike", {"key": key, "i": i, "tick": player.skill_tick_n, "pos": player.pos, "dir": player.skill_dir,
 			"from": at, "to": at, "center": at, "radius": float(p.get("r", 3.0)), "shape": shp, "hits": 0, "kills": 0,
 			"reset": false, "aim": player.skill_to})
@@ -2750,7 +2790,7 @@ func strike_area(p: Dictionary, origin: Vector2, dir: Vector2, src: String, key:
 			b = center
 			reach = float(p.get("radius", 3.0))
 	var query_r := a.distance_to(b) * 0.5 + reach + 1.5
-	if combat != null and (src == "combo" or src == "skill"):   # 천벽: 내 공격이 빛의 벽에 닿으면 그 부분이 앞으로 쏟아짐
+	if combat != null and (src == "combo" or src == "skill") and not bool(p.get("no_shatter", false)):   # 천벽: 내 공격이 빛의 벽에 닿으면 그 부분이 앞으로 쏟아짐(벽 제 틱은 빼고)
 		combat.wall_struck(center, a.distance_to(b) * 0.5 + reach, key)
 	var slow_k := float(p.get("slow", 0.0))
 	if read and combat != null:
@@ -3222,7 +3262,7 @@ func _separate_enemies() -> void:
 		var keep := e.pos
 		if moved:
 			e.pos = Vector2(x, y)
-		if player.act != Player.Act.DOWN:
+		if player.act != Player.Act.DOWN and not player.zig_on:   # 꺾어 달리는 동안은 꿰뚫고 지나감
 			if e.heavy() and player.act != Player.Act.DASH:
 				_block_player(e)
 			else:
@@ -3423,7 +3463,7 @@ func give_moves(e: Enemy) -> void:
 		var tc: Dictionary = (nd["tiers"][e.tier] as Dictionary).duplicate()
 		if foe.has("seq"):
 			tc["seq"] = foe["seq"]
-		if foe.has("guard"):   # 이름 있는 방패병은 앞이 덜 단단하다: 기술이 여럿이라 뒤로 돌 틈이 짧다(g1.3.328)
+		if foe.has("guard"):   # 이름 있는 방패병은 앞이 덜 단단하다: 기술이 여럿이라 뒤로 돌 틈이 짧다(g1.3.331)
 			e.guard = foe["guard"]
 		if foe.has("manner"):   # 기술 사이의 몸가짐(g1.3.302)
 			tc["manner"] = foe["manner"]
@@ -3505,7 +3545,7 @@ func _boss_act(e: Enemy, rq: Dictionary) -> void:
 			if (e.barked & 4) == 0:
 				e.barked |= 4
 				events.push(&"enemy_bark", {"id": e.id, "when": str(rq["when"]), "faction": e.faction, "name": e.name, "named": e.named_id})
-		"signal":    # 봉화지기의 불빛(g1.3.329): 하나 = 냄비를 뿌린다 · 둘 = 모두 멈춘다 · 셋 = 군사들이 달려든다. 몸보다 불빛이 먼저 오른다
+		"signal":    # 봉화지기의 불빛(g1.3.332): 하나 = 냄비를 뿌린다 · 둘 = 모두 멈춘다 · 셋 = 군사들이 달려든다. 몸보다 불빛이 먼저 오른다
 			events.push(&"foe_signal", {"id": e.id, "n": int(rq["n"]), "time": float(rq.get("time", 2.6))})
 		"halt":      # 「둘이다, 둘!」: 둘레의 군사들이 그 자리에 멈춰 선다
 			for o in enemies:

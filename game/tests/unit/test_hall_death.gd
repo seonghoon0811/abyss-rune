@@ -1,5 +1,5 @@
 extends TestCase
-## 수도원·외성 보루에서 쓰러지고, 나갔다 오고, 저장했다 이어 해도 이은 길이 끊기지 않는다(g1.3.328).
+## 수도원·외성 보루에서 쓰러지고, 나갔다 오고, 저장했다 이어 해도 이은 길이 끊기지 않는다(g1.3.331).
 
 const MIDS := {"monastery_01": "abbey_ember", "bulwark_01": "bw_deed", "bulwark_02": "bw_harok", "bulwark_03": "bw_wind"}
 

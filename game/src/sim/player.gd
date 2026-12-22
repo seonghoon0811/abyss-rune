@@ -113,6 +113,8 @@ var guard_hits: int = 0            ## 잿빛 방벽 동안 버틴 수
 var block_t: float = 99.0
 var _after_block: Dictionary = {}
 var zig_pts: Array = []
+## 꺾어 달리는 동안(zig 마디 안) — 몸이 적을 밀지 않고 꿰뚫고 지나감(곧은 돌파가 첫 적을 27m 떠밀고 가던 것, 12-23 g1.3.330)
+var zig_on: bool = false
 var trail_t: float = 0.0           ## 잿불 회오리 자국 다음까지
 ## 양손도끼(12-23 새 무기, 연출 전): 무기의 「불씨만큼 넓어짐」(kits.<무기>.ember_area {k}) — 쓰는 순간 가진 불씨 하나마다
 ## 이 기술의 판정 크기 +k배(World._resolve_skill_strike가 읽음). 박자 누르기(천둥의 삼박 def.beat {from, to, k}) — from~to초에
@@ -825,7 +827,9 @@ func _try_skill(cmd: PlayerCmd) -> bool:
 	beat_miss = false
 	area_k = 1.0
 	if not _ember_area.is_empty() and str(def.get("kind", "")) == "art":   # 양손도끼: 가진 불씨만큼 찍는 자리가 넓어짐(태우기 전 수)
-		area_k = 1.0 + float(_ember_area.get("k", 0.06)) * float(embers)
+		# 진화·커짐 돌로 넓힌 배와 곱해 max(1.6)배를 넘지 않음(밸런스 12-23) — 이미 그 위로 넓힌 기술은 불씨로 더 안 넓어짐
+		var cap := float(_ember_area.get("max", 1.6)) / maxf(float(def.get("size_k", 1.0)), 0.01)
+		area_k = clampf(1.0 + float(_ember_area.get("k", 0.06)) * float(embers), 1.0, maxf(cap, 1.0))
 	if bool(def.get("burn", false)) and embers > 0:   # 무거운 기술: 불씨를 다 태워 이 기술 피해를 키움
 		burned = embers
 		burn_k = 1.0 + ember_dmg * float(embers)
@@ -836,6 +840,7 @@ func _try_skill(cmd: PlayerCmd) -> bool:
 		embers = 0
 		block_t = 99.0
 	zig_pts.clear()
+	zig_on = false
 	var d := cmd.cursor - pos
 	skill_dir = d.normalized() if d.length_squared() > 0.04 else Vector2.from_angle(facing)
 	skill_from = pos
@@ -941,13 +946,15 @@ func _tick_skill(cmd: PlayerCmd, dt: float) -> void:
 			_slide(ddir * spd * span)
 			vel = ddir * spd
 			cur_speed = spd
-	if def.get("hop") is Dictionary:   # 뛰어올라 한 번 더 나아감(성문 돌진 b2 문을 박차고): from~to초 동안 dist m
-		var hp: Dictionary = def["hop"]
-		var h0 := float(hp.get("from", 0.5))
-		var h1 := float(hp.get("to", 0.8))
-		if act_t > h0 and act_t - act_dt < h1:
-			var hs := minf(act_t, h1) - maxf(act_t - act_dt, h0)
-			_slide(skill_dir * float(hp.get("dist", 4.0)) / maxf(h1 - h0, 0.01) * hs)
+	if def.get("hop") is Dictionary or def.get("hop") is Array:   # 뛰어올라 한 번 더 나아감(성문 돌진 b2 문을 박차고): from~to초 동안 dist m
+		var hops: Array = def["hop"] if def["hop"] is Array else [def["hop"]]   # 여러 번 튐(유성 도약 a 연달아 뛰는 별)
+		for hv: Variant in hops:
+			var hp: Dictionary = hv
+			var h0 := float(hp.get("from", 0.5))
+			var h1 := float(hp.get("to", 0.8))
+			if act_t > h0 and act_t - act_dt < h1:
+				var hs := minf(act_t, h1) - maxf(act_t - act_dt, h0)
+				_slide(skill_dir * float(hp.get("dist", 4.0)) / maxf(h1 - h0, 0.01) * hs)
 	if def.get("zig") is Dictionary:
 		_tick_zig(def["zig"])
 	if def.has("leap"):
@@ -1007,7 +1014,8 @@ func _tick_zig(zg: Dictionary) -> void:
 	var seg := maxf(float(zg.get("seg", 0.2)), 0.02)
 	var n := int(zg.get("n", 3))
 	var a := act_t - act_dt
-	if act_t <= t0 or a >= t0 + seg * n:
+	zig_on = act_t > t0 and a < t0 + seg * n
+	if not zig_on:
 		return
 	if zig_pts.is_empty():
 		zig_pts.append(pos)
@@ -1094,6 +1102,7 @@ func _end_skill() -> void:
 		skill_end_id = Gear.skill_id(skills[skill_key])
 	act = Act.FREE
 	act_t = 0.0
+	zig_on = false
 	vel = Vector2.ZERO
 	cur_speed = 0.0
 
@@ -1340,7 +1349,7 @@ func _read_move(cmd: PlayerCmd) -> void:
 		path.append(goal)
 		_last_goal = goal
 		return
-	# 길을 잃었나: 싸우거나 맞아 멈추면 길이 지워진다. 커서가 그대로라고 다시 안 찾으면 누르고 있어도 제자리에 선다(g1.3.328, 수도원 봇이 찾음)
+	# 길을 잃었나: 싸우거나 맞아 멈추면 길이 지워진다. 커서가 그대로라고 다시 안 찾으면 누르고 있어도 제자리에 선다(g1.3.331, 수도원 봇이 찾음)
 	var lost := path.is_empty() and goal.distance_squared_to(pos) > 0.25
 	var moved_goal := _last_goal == Vector2.INF or goal.distance_squared_to(_last_goal) > 0.25
 	if cmd.move_pressed or (_repath_cd <= 0.0 and (moved_goal or lost)):

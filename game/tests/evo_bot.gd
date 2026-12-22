@@ -1,6 +1,6 @@
 extends SceneTree
 ## 진화가 한 번 쓸 때 실제로 주는 피해를 원래 기술과 견줌(시트 02 기술_진화의 「피해 배」는 셈, 이것은 게임 안에서 잰 값).
-## 과녁: 하나(거리 3·6m) · 여섯이 모인 무리(가운데 4.5m). 과녁은 안 움직이고 안 죽는다. 다시 쓰기는 다 쓰고 당기기는 끝까지 당긴다. 룬 돌·전직·장비 없음.
+## 과녁: 하나(거리 3·6m) · 여섯이 모인 무리(가운데 4.5m) · 흩어진 열넷(wide: 내 앞 2.5m를 가운데로 반지름 6.5m — 「넓게」 갈래의 값은 여기서만 보인다). 과녁은 안 움직이고 안 죽는다. 다시 쓰기는 다 쓰고 당기기는 끝까지 당긴다. 룬 돌·전직·장비 없음.
 ##   godot --headless --path game -s res://tests/evo_bot.gd -- --class=hunter [--weapon=sns] [--only=dolgae,...] [--seeds=3] [--secs=9] [--shoot]
 ## --weapon: 새 무기(검과 방패 등)의 기술을 잼(g1.3.326). --block: 막는 기술(반격의 섬광·불락의 성벽)이 쓸 때마다 두 번 막은 셈.
 ## --shoot: 기술을 쓴 뒤 평타를 계속 친다(쏠 때마다 떨리는 줄 같은 기술용). 평타 피해는 0으로 두어 기술 피해만 센다.
@@ -16,6 +16,7 @@ var _block := false
 
 
 func _initialize() -> void:
+	World.track_made = true
 	GameData.wip_force = true   # 연출 전 기술도 잰다
 	for arg in OS.get_cmdline_user_args():
 		var kv := arg.trim_prefix("--").split("=", true, 1)
@@ -43,15 +44,15 @@ func _initialize() -> void:
 			var r := _all(id, k, 5 if k.length() == 2 else 3)
 			var e: Dictionary = a["evo"][k]
 			var x := {"id": id, "name": a["name"], "evo": k, "evo_name": e["name"], "mul": e["mul"], "hit_k": e["hit_k"], "cd": a.get("cd", 0)}
-			for i in 3:
-				x[["one3", "one6", "pack"][i]] = snappedf(r[i] / base[i], 0.01) if base[i] > 1.0 else -1.0
-				x[["b3", "b6", "bp"][i]] = roundi(base[i])
+			for i in 4:
+				x[["one3", "one6", "pack", "wide"][i]] = snappedf(r[i] / base[i], 0.01) if base[i] > 1.0 else -1.0
+				x[["b3", "b6", "bp", "bw"][i]] = roundi(base[i])
 			print(JSON.stringify(x))
 	quit()
 
 
 func _all(id: String, key: String, rank: int) -> Array[float]:
-	var out: Array[float] = [0.0, 0.0, 0.0]
+	var out: Array[float] = [0.0, 0.0, 0.0, 0.0]
 	for s in _seeds:
 		out[0] += _cast(id, key, rank, [Vector2(3, 0)], 3.0, s) / _seeds
 		out[1] += _cast(id, key, rank, [Vector2(6, 0)], 6.0, s) / _seeds
@@ -59,6 +60,10 @@ func _all(id: String, key: String, rank: int) -> Array[float]:
 		for i in 6:
 			six.append(Vector2(4.5, 0) + Vector2.from_angle(TAU * i / 6.0 + 0.4) * 1.5)
 		out[2] += _cast(id, key, rank, six, 4.5, s) / _seeds
+		var wide: Array[Vector2] = []
+		for i in 14:
+			wide.append(Vector2(2.5, 0) + Vector2.from_angle(2.39996 * i) * 6.5 * sqrt((i + 0.5) / 14.0))
+		out[3] += _cast(id, key, rank, wide, 4.5, s) / _seeds
 	return out
 
 
@@ -121,4 +126,5 @@ func _cast(id: String, key: String, rank: int, at: Array[Vector2], aim: float, s
 	var sum := 0.0
 	for e in foes:
 		sum += 1e6 - e.hp
+	World.release_made()   # 판마다 풀어 줌(줄이 늘어 수백 판을 쥐면 메모리 한도를 넘음, g1.3.328)
 	return sum

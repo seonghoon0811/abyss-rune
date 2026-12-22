@@ -349,7 +349,7 @@ def post(s):
             ('ash_crawl', -12, 3, 200, .5, .5), ('st_maptable', 9, -9, 20, 1.2, 1.0), ('st_stakes', -14, 31, 0, .5, 1.0), ('st_stakes', -2, 31, 0, .5, 1.0)], POST)
     s.fence(o(-37, 3), o(-24, 3), 'st_fence'), s.fence(o(-24, 3), o(-24, 18), 'st_fence', skip=(1,))
     s.markers.append(dict(id='w_post_named', type='reward', reward='named', at=[x + 12, y + 5], name='봉화지기 오르반', flag='orban', faction='garrison',
-                          mobs=[['garrison_husk', 'named', 'orban']] + [['garrison_husk', '']] * 4))   # 불빛 하나·둘·셋(g1.3.329)
+                          mobs=[['garrison_husk', 'named', 'orban']] + [['garrison_husk', '']] * 4))   # 불빛 하나·둘·셋(g1.3.332)
     s.markers.append(dict(id='w_post_chest', type='reward', reward='elite_chest', at=[x + 20, y - 17], name='정예 무리', look='cart_pile', cache_name='초소 무기고의 궤'))
     s.find('w_rem_post', 'remains', o(10.8, -6.2), '지도판 위의 명령서', '지도판 위의 명령서',
            '「봉화가 꺼져도 자리를 지킨다. 교대는 온다.」 서명 밑에 날마다 그은 금이 마흔한 개. 마지막 금들은 손톱으로 그었다.', look='signpost', yaw=20)
