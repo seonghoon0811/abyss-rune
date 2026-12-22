@@ -2019,7 +2019,7 @@
       "role": "보스(외성 보루)",
       "radius": 1.0,
       "height": 4.0,
-      "hp": 440,
+      "hp": 290,
       "speed": 1.0,
       "run": 2.7,
       "aggro": 16,
@@ -6177,29 +6177,17 @@
         ],
         "anim": [
           [
-            0.15,
-            "heavy_b",
-            0.8,
-            0
-          ],
-          [
-            1.15,
-            "heavy_a",
-            0.95,
+            0,
+            "gt_shove",
+            1.0,
             0
           ]
         ],
         "anim_claw": [
           [
-            0.15,
-            "heavy_b",
-            0.8,
-            0
-          ],
-          [
-            1.15,
-            "heavy_a",
-            0.95,
+            0,
+            "gt_shove",
+            1.0,
             0
           ]
         ]
@@ -6236,30 +6224,18 @@
         ],
         "anim": [
           [
-            0.0,
-            "ground_pound",
-            0.5,
+            0,
+            "gt_bar",
+            1.0,
             0
-          ],
-          [
-            0.8,
-            "ground_pound",
-            1.1,
-            -1
           ]
         ],
         "anim_claw": [
           [
-            0.0,
-            "ground_pound",
-            0.5,
+            0,
+            "gt_bar",
+            1.0,
             0
-          ],
-          [
-            0.8,
-            "ground_pound",
-            1.1,
-            -1
           ]
         ]
       },
@@ -6296,16 +6272,16 @@
         "anim": [
           [
             0,
-            "power_burst",
-            0.85,
+            "gt_relay",
+            1.0,
             0
           ]
         ],
         "anim_claw": [
           [
             0,
-            "power_burst",
-            0.85,
+            "gt_relay",
+            1.0,
             0
           ]
         ]
@@ -6342,29 +6318,17 @@
         "anim": [
           [
             0,
-            "sword_dash",
-            0.22,
+            "gt_rush",
+            1.0,
             0
-          ],
-          [
-            1.15,
-            "sword_dash",
-            1.1,
-            -1
           ]
         ],
         "anim_claw": [
           [
             0,
-            "sword_dash",
-            0.22,
+            "gt_rush",
+            1.0,
             0
-          ],
-          [
-            1.15,
-            "sword_dash",
-            1.1,
-            -1
           ]
         ]
       },
@@ -6402,19 +6366,7 @@
         "anim": [
           [
             0,
-            "ground_pound",
-            0.42,
-            0
-          ],
-          [
-            1.35,
-            "ground_pound",
-            1.1,
-            -1
-          ],
-          [
-            2.2,
-            "heavy_b",
+            "gt_fall",
             1.0,
             0
           ]
@@ -6422,19 +6374,7 @@
         "anim_claw": [
           [
             0,
-            "ground_pound",
-            0.42,
-            0
-          ],
-          [
-            1.35,
-            "ground_pound",
-            1.1,
-            -1
-          ],
-          [
-            2.2,
-            "heavy_b",
+            "gt_fall",
             1.0,
             0
           ]
@@ -6494,40 +6434,16 @@
         "anim": [
           [
             0,
-            "ground_pound",
-            0.5,
-            0
-          ],
-          [
+            "gt_plant",
             1.0,
-            "ground_pound",
-            1.1,
-            -1
-          ],
-          [
-            2.0,
-            "heavy_a",
-            0.9,
             0
           ]
         ],
         "anim_claw": [
           [
             0,
-            "ground_pound",
-            0.5,
-            0
-          ],
-          [
+            "gt_plant",
             1.0,
-            "ground_pound",
-            1.1,
-            -1
-          ],
-          [
-            2.0,
-            "heavy_a",
-            0.9,
             0
           ]
         ]
@@ -6585,41 +6501,17 @@
         ],
         "anim": [
           [
-            0.1,
-            "heavy_a",
-            0.85,
-            0
-          ],
-          [
-            0.95,
-            "heavy_b",
-            0.9,
-            0
-          ],
-          [
-            1.75,
-            "ground_pound",
-            0.95,
+            0,
+            "gb_two",
+            1.0,
             0
           ]
         ],
         "anim_claw": [
           [
-            0.1,
-            "heavy_a",
-            0.85,
-            0
-          ],
-          [
-            0.95,
-            "heavy_b",
-            0.9,
-            0
-          ],
-          [
-            1.75,
-            "ground_pound",
-            0.95,
+            0,
+            "gb_two",
+            1.0,
             0
           ]
         ]
@@ -6665,28 +6557,16 @@
         "anim": [
           [
             0,
-            "crouch",
+            "gb_hop",
             1.0,
-            0
-          ],
-          [
-            0.7,
-            "gs_slam",
-            0.9,
             0
           ]
         ],
         "anim_claw": [
           [
             0,
-            "crouch",
+            "gb_hop",
             1.0,
-            0
-          ],
-          [
-            0.7,
-            "gs_slam",
-            0.9,
             0
           ]
         ]
@@ -6726,19 +6606,7 @@
         "anim": [
           [
             0,
-            "power_burst",
-            0.6,
-            0
-          ],
-          [
-            1.45,
-            "sword_spin",
-            1.0,
-            0
-          ],
-          [
-            3.1,
-            "sword_spin",
+            "gb_whirl",
             1.0,
             0
           ]
@@ -6746,19 +6614,7 @@
         "anim_claw": [
           [
             0,
-            "power_burst",
-            0.6,
-            0
-          ],
-          [
-            1.45,
-            "sword_spin",
-            1.0,
-            0
-          ],
-          [
-            3.1,
-            "sword_spin",
+            "gb_whirl",
             1.0,
             0
           ]
@@ -13047,6 +12903,135 @@
             }
           }
         ]
+      },
+      "gatebearer": {
+        "turn": 1.3,
+        "walk_in": 6.0,
+        "rouse": 2.4,
+        "rouse_gest": "gt_rouse",
+        "gest_t": 1.7,
+        "open_at": 2.4,
+        "bars": 26.0,
+        "clips": {
+          "run": "gt_run",
+          "fall": "gt_drop",
+          "kneel": "gt_kneel",
+          "end": "gb_end"
+        },
+        "reel": {
+          "at": 0.04,
+          "win": 2.0,
+          "cd": 8.0,
+          "t": 0.95,
+          "back": 1.2,
+          "gest": "gt_reel"
+        },
+        "rest": [
+          [
+            "look",
+            3
+          ],
+          [
+            "stare",
+            3
+          ],
+          [
+            "back",
+            1
+          ]
+        ],
+        "phases": [
+          {
+            "loco": "gt",
+            "speed": 1.7,
+            "time": [
+              1.0,
+              1.8
+            ],
+            "acts": [
+              [
+                "press",
+                4
+              ],
+              [
+                "circle",
+                2
+              ],
+              [
+                "stare",
+                3
+              ],
+              [
+                "look",
+                2
+              ]
+            ],
+            "gest": {
+              "look": "gt_look",
+              "stare": "gt_knock"
+            }
+          },
+          {
+            "loco": "gt",
+            "speed": 1.9,
+            "time": [
+              0.9,
+              1.6
+            ],
+            "acts": [
+              [
+                "press",
+                4
+              ],
+              [
+                "circle",
+                2
+              ],
+              [
+                "stare",
+                2
+              ],
+              [
+                "look",
+                2
+              ]
+            ],
+            "gest": {
+              "look": "gt_look",
+              "stare": "gt_knock"
+            }
+          },
+          {
+            "loco": "gb",
+            "speed": 2.5,
+            "time": [
+              0.7,
+              1.2
+            ],
+            "acts": [
+              [
+                "guard",
+                5
+              ],
+              [
+                "circle",
+                4
+              ],
+              [
+                "press",
+                2
+              ]
+            ],
+            "gest": {
+              "look": "gb_look"
+            }
+          }
+        ],
+        "still": [
+          "look",
+          "stare"
+        ],
+        "bar_say": "교대가 끝나기 전에는 아무도 못 내려간다"
       }
     }
   },

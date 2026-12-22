@@ -93,6 +93,8 @@ func _reset() -> void:
 	taken = 0
 	lit = false
 	fallen = false
+	if boss != null and boss.manner != null and leaf != Vector2.INF and boss.manner.post == leaf:
+		boss.manner.post = Vector2.INF
 	leaf = Vector2.INF
 	_jam_at = -1
 	_jam_n = 0
@@ -594,6 +596,8 @@ func _plant(e: Enemy, o: Dictionary) -> void:
 		leaf = _w.nav.nearest_walkable(leaf, 4.0)
 	leaf_dir = o["dir"]
 	_w.nav.set_gate("leaf", _leaf_shape(leaf), true)
+	if e.manner != null:
+		e.manner.post = leaf   # 이제 문짝이 지키는 자리다: 사람과 문짝 사이로 끼어든다(BossManner guard)
 	_w.events.push(&"leaf_set", {"pos": leaf, "dir": leaf_dir})
 	_tuck(e)
 

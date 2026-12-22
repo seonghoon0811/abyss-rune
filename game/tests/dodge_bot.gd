@@ -54,7 +54,7 @@ static func one(pack: String, lv: int, seed_value: int, secs: float, react: floa
 				var bb := w.data.section("boss")
 				e = w.add_enemy(kind.trim_prefix("boss:").get_slice("@", 0), at)
 				e.apply_rank("boss", w.data.section("spawn"), "시험")
-				e.set_moves(bb["moves"], bb["kits_by_map"][kind.get_slice("@", 1)], bb["boss_cfg"])
+				e.set_moves(bb["moves"], bb["kits_by_map"].get(kind.get_slice("@", 1), bb["kits"].get(e.kind, [])), bb["boss_cfg"])
 			else:
 				e = w.add_enemy(kind, at)
 			e.level = lv

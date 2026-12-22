@@ -7,6 +7,7 @@ extends RefCounted
 ##  post   = 지키는 자리(지도 표식 id). 사람이 near 안에 들면 하던 것을 버리고 rush 기술로 막고, 사람과 자리 사이가 leave를 넘으면
 ##           돌아서서 자리로 간다(away — 등을 보인 동안 받는 피해 × back_k, 맞으면 answer 기술로 한 번 되갚는다).
 ##  reel   = 짧은 사이에 생명의 at만큼 맞으면 비틀거리며 물러난다(기술 사이에서만, cd마다 한 번).
+##  still  = 이 몸짓을 하는 동안은 상대를 따라 돌지 않는다(앞을 막는 몸이 옆을 내주는 때).
 ## 걸음은 상대를 본 채 앞·옆·뒤로 간다: 화면은 vel을 보고 걸음 동작(<loco>_walk·_back·_side_l·_side_r)을 고른다.
 
 const ACCEL := 5.0
@@ -195,7 +196,8 @@ func tick(e: Enemy, dt: float, w: World, dist: float, to_pl: Vector2, gap: float
 			go = (Vector2(-n.y, n.x) * _side + n * clampf((dist - 3.0) * 0.35, -0.5, 0.6)).normalized() * sp * 0.9
 		"back":
 			go = -n * sp if dist < 5.0 else Vector2.ZERO
-	if not _go(e, go, to_pl.angle(), dt, w) and act == "circle":
+	var face := e.facing if act in (cfg.get("still", []) as Array) else to_pl.angle()
+	if not _go(e, go, face, dt, w) and act == "circle":
 		_side = -_side
 	return true
 

@@ -351,3 +351,30 @@ func test_keeper_walks_his_rounds_and_goes_back_for_a_relit_lamp() -> void:
 			break
 	check(r.lamp_on[0], "끈 등 곁에 서 있으면 다시 켜진다")
 	check(e.manner.post == r.lamps[0], "순번이 어긋난 등으로 되돌아간다")
+
+
+## 드랄(g1.3.249): 기술마다 문짝·빗장을 든 제 동작이 있고, 문짝을 세운 뒤에는 사람과 문짝 사이로 끼어든다.
+func test_drall_own_moves_and_guards_the_leaf() -> void:
+	var b := default_data().section("boss")
+	var lib := _lib("gatebearer")
+	for id: Variant in b["kits"]["gatebearer"]:
+		var clip := str(((b["moves"][str(id)] as Dictionary)["anim"] as Array)[0][1])
+		check(clip.begins_with("gt_") or clip.begins_with("gb_"), "%s: 빌린 동작이 아니다(%s)" % [id, clip])
+		check(lib.has_animation(clip) and absf(lib.get_animation(clip).length - float(b["moves"][str(id)]["time"])) < 0.05, "%s: 동작 길이가 기술 길이와 같다" % id)
+	World.spawn_default = true
+	var w := World.new(default_data(), 7, "bulwark_top")
+	World.spawn_default = false
+	w.auto_on = false
+	w.player.hp_max = 1e6
+	w.player.hp = 1e6
+	var e := _boss(w)
+	check(e != null and e.manner != null, "드랄에게 몸가짐이 있다")
+	w.player.place(e.pos + Vector2(4, 0))
+	e.wake()
+	e.manner.rouse = 0.0
+	e.phase = 3
+	e.guard = {}
+	e._start_move(e._move_def("gate_plant"), w)
+	for i in int(4.0 / w.dt):
+		w.step(PlayerCmd.new())
+	check(w.rules.leaf != Vector2.INF and e.manner.post == w.rules.leaf, "세운 문짝이 지키는 자리가 된다")
