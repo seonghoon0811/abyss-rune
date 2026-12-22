@@ -59,11 +59,25 @@ func _said() -> String:
 	return s
 
 
+var _out := ""   ## --out=폴더: 상점·보관함 화면을 찍어 둠
+
+
+func _shot(name: String) -> void:
+	if _out == "":
+		return
+	await _frames(3)
+	await RenderingServer.frame_post_draw
+	DirAccess.make_dir_recursive_absolute(_out)
+	root.get_texture().get_image().save_jpg("%s/%s.jpg" % [_out, name], 0.9)
+
+
 func _run() -> void:
 	var h := 1080
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--h="):
 			h = int(a.substr(4))
+		elif a.begins_with("--out="):
+			_out = a.substr(6)
 	root.size = Vector2i(h * 16 / 9, h)
 	_main = (load("res://src/app/main.tscn") as PackedScene).instantiate()
 	_main.set("auto_graphics", false)
@@ -90,6 +104,7 @@ func _run() -> void:
 	var fit: int = _t.call("_rows_fit")
 	print("    줄 %d · 보이는 줄 %d" % [rows.size(), fit])
 	# 맨 아래 줄(돌아가기)까지 휠로 내려가 보이고 눌리는가
+	await _shot("1-상점-처음")
 	var back := _row_pos(func(r: Dictionary) -> bool: return str(r["kind"]) == "back")
 	if rows.size() > fit:
 		_check(back.x < 0, "줄이 넘칠 땐 끝 줄이 처음엔 가려짐(▼ 표시)")
@@ -97,6 +112,7 @@ func _run() -> void:
 			await _send(Vector2(200, (_t as Control).size.y - 60.0), MOUSE_BUTTON_WHEEL_DOWN)
 		back = _row_pos(func(r: Dictionary) -> bool: return str(r["kind"]) == "back")
 	_check(back.x > 0 and back.y < (_t as Control).size.y - 12.0, "휠로 굴려 「돌아가기」 줄이 창 안에 보임")
+	await _shot("2-상점-굴림")
 	for k in rows.size():
 		await _send(Vector2(200, 300), MOUSE_BUTTON_WHEEL_UP)
 	_check(int(_t.get("_top")) == 0, "휠을 올리면 맨 위로")
@@ -167,6 +183,7 @@ func _run() -> void:
 	_check(t2.x > 0, "둘째 탭 줄이 창 안에 보임")
 	await _send(t2, MOUSE_BUTTON_LEFT)
 	_check(v.cur == 1, "탭 줄 누름 = 그 탭 보기")
+	await _shot("3-보관함-둘째탭")
 	nb = g.bag.size()
 	await _send((_t.call("_stash_rect", 0) as Rect2).get_center(), MOUSE_BUTTON_LEFT)
 	_check(g.bag.size() == nb + 1 and (v.tabs[1]["items"] as Array).is_empty(), "둘째 탭 칸 누름 = 짐으로 꺼냄")
