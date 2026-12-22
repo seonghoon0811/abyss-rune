@@ -31,7 +31,7 @@ const LOOKS := {
 	"remains_crystal": [["ash_kneel", 0.0, 0.0, 1.05, 0.0, 0.0], ["crystal_cluster_b", 0.5, -0.3, 0.9, 10.0, 0.0]],
 	"stele": [["rune_stone", 0.0, 0.0, 1.95, 0.0, 0.0]],
 	"stele_menhir": [["rune_menhir_b", 0.0, 0.0, 1.85, 0.0, 0.0]],
-	"stele_ledger": [["ledger_stone", 0.0, 0.0, 1.5, 0.0, 0.0]],
+	"stele_ledger": [["ledger_stone", 0.0, 0.0, 0.12, 0.0, 0.0]],
 	"altar_field": [["rune_fountain", 0.0, 0.0, 1.0, 0.0, 0.0], ["rune_menhir", -1.15, -1.0, 1.55, 20.0, 0.0],
 		["rune_menhir", 1.15, -1.0, 1.4, -20.0, 0.0]],
 	"altar_crypt": [["rune_stone", 0.0, -0.4, 1.6, 0.0, 0.0], ["crypt_candles", 0.0, 0.35, 0.5, 0.0, 0.0]],
