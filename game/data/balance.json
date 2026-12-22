@@ -1276,7 +1276,7 @@
     "spawn_clear": 28,
     "per_zone": 8, "pack_k": 1.5, "gap_k": 0.77,
     "entrance_clear": 32, "entrance_near": 64, "entrance_guard": 16, "near_max": 3, "near_hp_k": 0.6, "reward_near": 90,
-    "alpha_lv": 5, "pack_base": 4, "pack_per_lv": 1, "max_awake": 2, "camp_calm_r": 100, "camp_calm_max": 2, "camp_calm_gap": 24, "camp_calm_kinds": ["beast", "hound"],
+    "alpha_lv": 5, "pack_base": 4, "pack_per_lv": 1, "max_awake": 2, "camp_calm_r": 100, "camp_calm_max": 4, "camp_calm_gap": 16, "camp_calm_kinds": ["beast", "hound"],
     "respawn_time": 300,
     "respawn_far": 32,
     "named_hp": 1.8,
