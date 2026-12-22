@@ -71,6 +71,30 @@ static func write(i: int, d: Dictionary) -> bool:
 	return da.rename(tmp.get_file(), path(i).get_file()) == OK
 
 
+## 보관함(두르간 「맡기기」, g1.3.186): 캐릭터 모두가 함께 쓰는 짐 — 디아블로4·POE2처럼 계정 단위. dir/stash.json 하나.
+static func stash_path() -> String:
+	return "%s/stash.json" % dir
+
+
+static func read_stash() -> Array:
+	if not FileAccess.file_exists(stash_path()):
+		return []
+	var v: Variant = JSON.parse_string(FileAccess.get_file_as_string(stash_path()))
+	if v is Dictionary and (v as Dictionary).get("items", null) is Array:
+		return ((v as Dictionary)["items"] as Array).duplicate(true)
+	return []
+
+
+static func write_stash(items: Array) -> bool:
+	DirAccess.make_dir_recursive_absolute(dir)
+	var f := FileAccess.open(stash_path(), FileAccess.WRITE)
+	if f == null:
+		return false
+	f.store_string(JSON.stringify({"v": 1, "items": items}, "\t"))
+	f.close()
+	return true
+
+
 static func erase(i: int) -> void:
 	var da := DirAccess.open(dir)
 	if da != null and da.file_exists(path(i).get_file()):

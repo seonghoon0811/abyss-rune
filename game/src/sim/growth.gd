@@ -39,6 +39,10 @@ var oaths: Array = []           ## 켠 맹세 id
 var bag: Array = []             ## 물건 칸. 물건 하나 = {id, kind, ...}(장비 구조는 3번 장비 작업)
 var flags: Dictionary = {}      ## 한 번뿐인 일(첫 룬 선물·첫 거점·첫 네임드·첫 보스 …)
 var play_time := 0.0            ## 이 캐릭터로 논 시간(초)
+var equip: Dictionary = {}      ## 장비 칸(Gear.EQUIP_KEYS) → 장비(Gear 장비 사전). 빈 칸은 키 없음
+var next_uid := 1               ## 다음 장비 번호(떨굼마다 +1, 저장됨)
+var gear_cfg: Dictionary = {}   ## balance gear(Player가 넣음)
+var _gear_sum: Dictionary = {}  ## 낀 장비 능력치 합(끼우고 뺄 때 다시 셈)
 
 
 func _init(growth_cfg: Dictionary = {}, cid: String = "berserker") -> void:
@@ -208,7 +212,10 @@ func rank_up(key: StringName) -> bool:
 
 ## 기술 피해 배수 = 1 + rank_k × (랭크 − 1).
 func rank_k(key: StringName) -> float:
-	return 1.0 + float(cfg.get("rank_k", 0.1)) * float(maxi(rank(key) - 1, 0))
+	var r := rank(key)
+	if r > 0:
+		r += roundi(gear("rank:" + str(key)))   # 장비 「단련」 룬 줄: 배운 기술만 랭크 +1
+	return 1.0 + float(cfg.get("rank_k", 0.1)) * float(maxi(r - 1, 0))
 
 
 ## 단련 점을 모두 되돌린다(야영지 룬 횃불, 무료).
@@ -291,6 +298,11 @@ func set_class(cid: String) -> void:
 	for id: String in runes:
 		if id.get_slice(".", 0) == cid and not vessel.has(id) and vessel.has(""):
 			vessel[vessel.find("")] = id
+	# 다른 직업 무기는 짐으로(잃지 않게 짐이 차도 넣음) — 그 직업으로 돌아오면 다시 낌
+	if equip.has("weapon") and str(equip["weapon"].get("cls", cid)) != cid:
+		bag.append(equip["weapon"])
+		equip.erase("weapon")
+		_recount_gear()
 
 
 # ------------------------------------------------------------------ 빛 조각·잿불·맹세·가방(NPC 창이 부른다)
@@ -380,13 +392,115 @@ func bag_remove(i: int) -> Dictionary:
 	return bag.pop_at(i)
 
 
+# ------------------------------------------------------------------ 장비(장비 기준서 v1 · 성장 v2 6장)
+
+## 낀 장비가 주는 능력치 합(이름은 Gear 첫머리). 기술 랭크는 gear("rank:skill_q").
+func gear(stat: String) -> float:
+	return float(_gear_sum.get(stat, 0.0))
+
+
+func _recount_gear() -> void:
+	_gear_sum = {}
+	for k: String in equip:
+		var st := Gear.stats_of(equip[k])
+		for s: String in st:
+			_gear_sum[s] = float(_gear_sum.get(s, 0.0)) + float(st[s])
+
+
+## 낀 고대 유물 고유 룬 고치기 목록(기술 정의에 얹음 — Player.apply_gear).
+func gear_mods() -> Array:
+	var out: Array = []
+	for k: String in equip:
+		var it: Dictionary = equip[k]
+		if it.has("unique"):
+			out.append_array(it["unique"].get("mods", []))
+	return out
+
+
+## 이 장비를 이 직업이 낄 수 있나(무기는 제 직업 무기만).
+func can_equip(it: Dictionary) -> bool:
+	if it.is_empty() or not it.has("slot"):
+		return false
+	return str(it["slot"]) != "weapon" or str(it.get("cls", class_id)) == class_id
+
+
+## 이 장비가 들어갈 칸(반지 = 빈 쪽, 둘 다 차면 점수 낮은 쪽).
+func equip_key_for(it: Dictionary) -> String:
+	var slot := str(it.get("slot", ""))
+	if slot != "ring":
+		return slot
+	if not equip.has("ring1"):
+		return "ring1"
+	if not equip.has("ring2"):
+		return "ring2"
+	return "ring1" if Gear.score(gear_cfg, equip["ring1"]) <= Gear.score(gear_cfg, equip["ring2"]) else "ring2"
+
+
+## 짐 칸 i의 장비를 낀다(있던 것은 그 자리로 돌아옴). 돌려줌 = 낀 칸 이름("" = 못 낌).
+func equip_from_bag(i: int, key: String = "") -> String:
+	if i < 0 or i >= bag.size():
+		return ""
+	var it: Dictionary = bag[i]
+	if not can_equip(it):
+		return ""
+	var k := key if key != "" else equip_key_for(it)
+	if Gear.slot_of_key(k) != str(it["slot"]):
+		return ""
+	if equip.has(k):
+		bag[i] = equip[k]
+	else:
+		bag.remove_at(i)
+	equip[k] = it
+	_recount_gear()
+	return k
+
+
+## 칸 k의 장비를 짐으로 뺀다(짐이 차 있으면 false).
+func unequip(k: String) -> bool:
+	if not equip.has(k) or bag.size() >= bag_size():
+		return false
+	bag.append(equip[k])
+	equip.erase(k)
+	_recount_gear()
+	return true
+
+
+## 짐 칸 i를 빛 조각으로 부순다. 돌려줌 = 받은 빛 조각.
+func salvage(i: int) -> int:
+	if i < 0 or i >= bag.size():
+		return 0
+	var it: Dictionary = bag.pop_at(i)
+	var n := Gear.salvage_value(gear_cfg, it)
+	add_shards(n)
+	return n
+
+
+## 짐에서 지금 낀 것보다 점수가 높은 것을 모두 낀다(봇·시험용 — 사람은 짐 창에서 고름).
+func auto_equip() -> int:
+	var n := 0
+	var changed := true
+	while changed:
+		changed = false
+		for i in bag.size():
+			var it: Dictionary = bag[i]
+			if not can_equip(it):
+				continue
+			var k := equip_key_for(it)
+			if Gear.score(gear_cfg, it) > Gear.score(gear_cfg, equip.get(k, {})) + 0.001:
+				equip_from_bag(i, k)
+				n += 1
+				changed = true
+				break
+	return n
+
+
 # ------------------------------------------------------------------ 저장
 
 func to_dict() -> Dictionary:
 	return {"level": level, "xp": xp, "learned": learned.duplicate(), "glyphs": glyphs.duplicate(),
 		"runes": runes.duplicate(), "vessel": vessel.duplicate(), "codex": codex.duplicate(), "shards": shards,
 		"offered": offered, "oaths": oaths.duplicate(), "bag": bag.duplicate(true), "flags": flags.duplicate(),
-		"play_time": play_time}
+		"play_time": play_time, "equip": equip.duplicate(true), "next_uid": next_uid}
 
 
 func load_dict(d: Dictionary) -> void:
@@ -407,6 +521,14 @@ func load_dict(d: Dictionary) -> void:
 	bag = (d.get("bag", []) as Array).duplicate(true)
 	flags = (d.get("flags", {}) as Dictionary).duplicate()
 	play_time = maxf(float(d.get("play_time", 0.0)), 0.0)
+	equip = {}
+	var eq: Dictionary = d.get("equip", {})
+	for k: Variant in eq:
+		var it: Variant = eq[k]
+		if str(k) in Gear.EQUIP_KEYS and it is Dictionary and Gear.slot_of_key(str(k)) == str((it as Dictionary).get("slot", "")):
+			equip[str(k)] = (it as Dictionary).duplicate(true)
+	next_uid = maxi(int(d.get("next_uid", 1)), 1)
+	_recount_gear()
 	_fit_vessel()
 	while spent() > level - 1 and not learned.is_empty():   # 손댄 저장 파일: 점보다 많이 쓴 것은 되돌림
 		learned.clear()

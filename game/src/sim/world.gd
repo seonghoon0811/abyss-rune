@@ -98,6 +98,8 @@ var talking: String = ""
 var talk_pos := Vector2.ZERO
 var talk_met: Dictionary = {}
 var talk_seen: Dictionary = {}
+var stash: Array = []   ## 보관함 장비(캐릭터 모두가 함께 — main이 SaveStore stash.json에서 읽고 씀)
+var loot := Loot.new()                ## 바닥에 떨어진 장비(g1.3.186)
 
 
 func _init(game_data: GameData, seed_value: int, map_id: String = "") -> void:
@@ -146,10 +148,12 @@ func step(cmd: PlayerCmd) -> void:
 	player.save_prev()
 	for e in enemies:
 		e.save_prev()
+	cmd = loot.pre_tick(self, cmd)
 	cmd = inter.pre_tick(self, cmd)
 	_tick_recall(cmd)
 	player.tick(cmd if recall_t < 0.0 else PlayerCmd.new(), dt, self)
 	inter.post_tick(self)
+	loot.post_tick(self)
 	if player.strike >= 0:
 		_resolve_player_strike()
 	if player.skill_strike >= 0:
@@ -320,6 +324,7 @@ func load_map(map_id: String, arrive := Vector2.INF) -> void:
 	zone_id = ""
 	inter.load_map(self)
 	end_talk("map")
+	loot.clear()
 	events.push(&"map_loaded", {"id": map.id, "name": map.name, "depth": map.depth, "about": map.about})
 	_check_zone()
 
@@ -871,10 +876,13 @@ func _diff(e: Enemy) -> float:
 ## 내가 주는 피해에 성장이 곱하는 것: 레벨 차 · 기술 랭크(손 스킬) · 룬 감응(그릇 룬).
 func out_k(e: Enemy, src: String, key: StringName) -> float:
 	var k := 1.0 - _diff(e)
+	var g := player.growth
 	if src == "skill":
-		k *= player.growth.rank_k(key)
+		k *= g.rank_k(key) * (1.0 + g.gear("skill"))
 	elif src == "auto":
-		k *= player.growth.vessel_k()
+		k *= g.vessel_k() * (1.0 + g.gear("vessel"))
+	elif src == "combo":
+		k *= 1.0 + g.gear("atk")
 	return k
 
 
@@ -919,6 +927,7 @@ func _on_kill(e: Enemy, dir: Vector2) -> void:
 		player.growth.add_shards(sh)
 		events.push(&"shards_gained", {"n": sh, "pos": e.pos, "source": "kill"})
 	_on_first_kill(e)
+	loot.on_kill(self, e)
 	if e.rank == "named" or e.rank == "boss":
 		events.push(&"enemy_bark", {"id": e.id, "when": "death", "faction": e.faction, "name": e.name})
 	_check_hold(e)
@@ -993,6 +1002,82 @@ func buy(item_id: String) -> String:
 	if not has_service("shop"):
 		return "행상인과 말하는 중이 아님"
 	return Vendor.buy(self, item_id)
+
+
+## 두르간 「대장간」(성장 v2 6-4, 실패 없음): where = "equip:칸" 또는 "bag:번호", what = reroll(다시 새기기)·upgrade(단계 올리기).
+## 돌려주는 값 = "" 성공, 아니면 못 한 까닭. 값(빛 조각) = balance gear.forge.
+func forge(where: String, what: String, line_i: int) -> String:
+	if not has_service("forge"):
+		return "대장장이와 말하는 중이 아님"
+	var g := player.growth
+	var it := gear_at(where)
+	if it.is_empty():
+		return "장비가 없음"
+	var cfg: Dictionary = data.balance.get("gear", {})
+	var cost := Gear.reroll_cost(cfg, it, line_i) if what == "reroll" else Gear.upgrade_cost(cfg, it, line_i)
+	if cost < 0:
+		return "이 줄은 더 손볼 수 없음"
+	if not g.spend_shards(cost):
+		return "빛 조각이 %d 모자람" % (cost - g.shards)
+	var keys: Array = player.skills.keys().map(func(k: Variant) -> String: return str(k))
+	if what == "reroll":
+		Gear.reroll_line(cfg, it, line_i, rng, keys)
+	else:
+		Gear.upgrade_line(cfg, it, line_i, rng)
+	if where.begins_with("equip:"):
+		g._recount_gear()
+		player.refresh_stats(false)
+	events.push(&"forged", {"where": where, "what": what, "line": line_i, "cost": cost, "name": str(it["name"])})
+	return ""
+
+
+## 대장간 「부수기」: 짐의 장비를 빛 조각으로(Growth.salvage).
+func forge_salvage(bag_i: int) -> int:
+	if not has_service("forge"):
+		return -1
+	var n := player.growth.salvage(bag_i)
+	if n >= 0:
+		events.push(&"forged", {"where": "bag:%d" % bag_i, "what": "salvage", "shards": n})
+	return n
+
+
+## where("equip:칸" · "bag:번호" · "stash:번호")가 가리키는 장비({} = 없음). 고치면 그 자리 장비가 바뀐다(같은 사전).
+func gear_at(where: String) -> Dictionary:
+	var g := player.growth
+	var key := where.get_slice(":", 1)
+	match where.get_slice(":", 0):
+		"equip":
+			return g.equip.get(key, {})
+		"bag":
+			var i := int(key)
+			return g.bag[i] if i >= 0 and i < g.bag.size() else {}
+		"stash":
+			var j := int(key)
+			return stash[j] if j >= 0 and j < stash.size() else {}
+	return {}
+
+
+## 두르간 「맡기기」(보관함 — 캐릭터 모두가 함께 씀, SaveStore stash.json). 짐 i → 보관함.
+func stash_put(bag_i: int) -> bool:
+	if not has_service("stash") or stash.size() >= int((data.balance.get("gear", {}) as Dictionary).get("stash_size", 80)):
+		return false
+	var it := player.growth.bag_remove(bag_i)
+	if it.is_empty():
+		return false
+	stash.append(it)
+	events.push(&"stash_changed", {"put": str(it.get("name", ""))})
+	return true
+
+
+## 보관함 j → 짐.
+func stash_take(j: int) -> bool:
+	if not has_service("stash") or j < 0 or j >= stash.size():
+		return false
+	if not player.growth.bag_add(stash[j]):
+		return false
+	var it: Dictionary = stash.pop_at(j)
+	events.push(&"stash_changed", {"take": str(it.get("name", ""))})
+	return true
 
 
 func is_freed(zid: String, map_id: String = "") -> bool:

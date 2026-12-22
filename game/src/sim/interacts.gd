@@ -312,6 +312,8 @@ func _finish(w: World, i: int) -> void:
 		ev["rubbings"] = n
 	_give_xp(w, gain, ev)
 	w.events.push(&"interact_done", ev)
+	if what == "cache":   # 그릇 = 장비 확정(장비 기준서 v1 7장)
+		w.loot.drop_cache(w, "cache_" + str(it.get("grade", "small")), it["pos"])
 
 
 func _give_xp(w: World, gain: float, ev: Dictionary) -> void:

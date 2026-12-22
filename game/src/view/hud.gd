@@ -736,6 +736,14 @@ func tick(delta: float) -> void:
 	world_map.tick(delta)
 	window.tick()
 	talk.tick()
+	# 두르간 「보관함」: 왼쪽 보관함 + 오른쪽 짐(디아블로4 보관함 자리). 짐 칸 누름 = 맡기기
+	var stashing := talk.visible and talk.mode() == "stash"
+	if stashing and window.mode != "bag":
+		window.open("bag")
+		window.bag_tab = "gear"
+	elif not stashing and window.stash_open and window.mode == "bag":
+		window.close()
+	window.stash_open = stashing
 	dock.active = {"char": window.mode == "char", "bag": window.mode == "bag", "skills": window.mode == "skills",
 		"map": world_map.visible, "menu": menu.visible, "class": class_select.visible}
 	dock.queue_redraw()

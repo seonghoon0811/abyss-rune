@@ -99,7 +99,9 @@ var known_glyphs: Array:
 		return growth.glyphs
 ## 임시 스킬(g1.3.41, balance skills): Q·W·E·R·F. 룬빛을 써서 쓰고 재사용 대기가 있다. 판정은 World._resolve_skill_strike.
 const SKILL_KEYS: Array[StringName] = [&"skill_q", &"skill_w", &"skill_e", &"skill_r", &"ult"]
-var skills: Dictionary = {}         ## 키 → 정의
+var skills: Dictionary = {}         ## 키 → 정의(고대 유물 고유 룬이 고친 것 — apply_gear)
+var _skills_src: Dictionary = {}    ## 키 → balance 원본 정의
+var _crit_mul_base := 1.5
 var skill_cd: Dictionary = {}       ## 키 → 남은 재사용 대기(초)
 var skill_key: StringName = &""     ## 지금(또는 마지막) 쓴 스킬
 var skill_dir := Vector2.RIGHT
@@ -178,6 +180,7 @@ func _init(data: GameData) -> void:
 	_crit_base = float(p.get("crit", 0.0))
 	crit = _crit_base
 	crit_mul = float(p.get("crit_mul", 1.5))
+	_crit_mul_base = crit_mul
 	_rune_base = float(p.get("rune_max", 100.0))
 	rune_max = _rune_base
 	rune = float(p.get("rune_start", 0.0))
@@ -214,9 +217,11 @@ func _init(data: GameData) -> void:
 	flask_time = float(f.get("time", 1.0))
 	flask_per_kill = 1.0 / maxf(float(f.get("kills_per_charge", 4)), 1.0)
 	growth = Growth.new(data.balance.get("growth", {}) as Dictionary, class_id)
+	growth.gear_cfg = data.balance.get("gear", {})
 	var sk: Dictionary = data.section("skills") if data.balance.has("skills") else {}
 	for k: StringName in SKILL_KEYS:
 		if sk.has(str(k)):
+			_skills_src[k] = sk[str(k)]
 			skills[k] = sk[str(k)]
 			skill_cd[k] = 0.0
 	refresh_stats(true)
@@ -225,10 +230,12 @@ func _init(data: GameData) -> void:
 ## 레벨 능력치를 직업 기본 수치에 얹는다(생명의 빛 · 룬빛 최대 · 치명). full = 체력·룬빛 비율 대신 가득 채움.
 func refresh_stats(full: bool = false) -> void:
 	var hp_frac := hp / hp_max if hp_max > 0.0 else 1.0
-	hp_max = _hp_base * growth.life_k() * (1.0 + growth.oath("hp"))
-	rune_max = _rune_base + growth.rune_bonus() + growth.oath("rune")
-	crit = _crit_base + growth.crit_bonus() + growth.oath("crit")
-	speed = _speed_base * (1.0 + growth.oath("speed"))
+	hp_max = _hp_base * growth.life_k() * (1.0 + growth.oath("hp") + growth.gear("hp_pct")) + growth.gear("hp")
+	rune_max = _rune_base + growth.rune_bonus() + growth.oath("rune") + growth.gear("rune")
+	crit = _crit_base + growth.crit_bonus() + growth.oath("crit") + growth.gear("crit")
+	crit_mul = _crit_mul_base + growth.gear("crit_mul")
+	speed = _speed_base * (1.0 + growth.oath("speed") + growth.gear("speed"))
+	apply_gear()
 	flask_max = _flask_base + roundi(growth.oath("flask"))
 	flask_charges = mini(flask_charges, flask_max)
 	ward_max = hp_max * _ward_frac
@@ -239,6 +246,14 @@ func refresh_stats(full: bool = false) -> void:
 		hp = clampf(hp_max * hp_frac, 0.0, hp_max)
 		ward = minf(ward, ward_max)
 	rune = minf(rune, rune_max)
+
+
+## 고대 유물 고유 룬을 기술 정의에 얹는다(원본에서 다시 — 끼우고 뺄 때마다).
+func apply_gear() -> void:
+	var mods := growth.gear_mods()
+	for k: StringName in _skills_src:
+		var mine: Array = mods.filter(func(m: Dictionary) -> bool: return str(m.get("skill", "")) == str(k))
+		skills[k] = Gear.apply_mods(_skills_src[k], mine)
 
 
 ## 이 기술을 지금 쓸 수 있나(성장: 칸이 열렸고 배웠나). 정의가 없으면 false.
@@ -581,7 +596,7 @@ func _try_skill(cmd: PlayerCmd) -> bool:
 		_skill_buf = -1.0
 		return false
 	rune -= cost
-	skill_cd[k] = float(def.get("cd", 1.0)) * maxf(1.0 - growth.oath("cd") - (growth.oath("ult_cd") if k == &"ult" else 0.0), 0.3)
+	skill_cd[k] = float(def.get("cd", 1.0)) * maxf(1.0 - growth.oath("cd") - growth.gear("cd") - (growth.oath("ult_cd") if k == &"ult" else 0.0), 0.3)
 	_skill_buf = -1.0
 	act = Act.SKILL
 	act_t = 0.0
@@ -745,16 +760,16 @@ func _end_skill() -> void:
 
 ## 공격력 배수(전쟁 함성 강화 중이면 더 셈).
 func dmg_mul() -> float:
-	return (1.0 + (buff_dmg if buff_t > 0.0 else 0.0)) * growth.prime_k() * (1.0 + growth.oath("dmg"))
+	return (1.0 + (buff_dmg if buff_t > 0.0 else 0.0)) * growth.prime_k() * (1.0 + growth.oath("dmg") + growth.gear("dmg")) * (1.0 + growth.gear("wdmg"))
 
 
 ## 초당 생명·룬빛 회복(싸움 밖 배수 전). 정보 창·툴팁이 같은 값을 읽는다.
 func hp_regen_per_sec() -> float:
-	return regen + hp_max * (regen_pct + growth.oath("regen")) + regen_bonus
+	return regen + hp_max * (regen_pct + growth.oath("regen")) + regen_bonus + growth.gear("regen")
 
 
 func rune_regen_per_sec() -> float:
-	return rune_regen + rune_regen_bonus
+	return (rune_regen + rune_regen_bonus) * (1.0 + growth.gear("rune_regen"))
 
 
 ## 싸움 밖(회복 배수 적용 중)인가.
@@ -766,7 +781,7 @@ func is_calm() -> bool:
 func take_hit(amount: float) -> bool:
 	if act == Act.DOWN or iframe_t > 0.0:
 		return false
-	amount *= maxf(1.0 - growth.oath("guard"), 0.1)   # 수호의 맹세
+	amount *= maxf(1.0 - growth.oath("guard") - growth.gear("guard"), 0.1)   # 수호의 맹세 · 장비 성벽 룬
 	if guarding():   # 잿빛 방벽(파수꾼 E): 받는 피해를 줄이고, 버티는 만큼 불씨가 가득 찬다(받아치기 세짐)
 		amount *= 1.0 - float(skills[skill_key].get("guard_reduce", 0.7))
 		guard_hits += 1
@@ -817,6 +832,8 @@ func drink() -> bool:
 
 ## 처치 하나마다 물약이 조금 찬다.
 func on_kill() -> void:
+	if growth.gear("kill_hp") > 0.0 and act != Act.DOWN:
+		hp = minf(hp + growth.gear("kill_hp"), hp_max)   # 장비 「불씨 먹기」 룬 줄
 	if flask_charges >= flask_max:
 		return
 	_flask_progress += flask_per_kill
