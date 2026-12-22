@@ -70,6 +70,7 @@ func test_absent_people_not_targetable() -> void:
 
 func test_click_walks_then_talks_and_closes() -> void:
 	var w := _world()
+	w.quests.said["m01_start"] = true   # 할 말이 남은 사람은 창보다 그 말이 먼저다(test_quests)
 	var it := _person_item(w, "sera")
 	var at: Vector2 = it["pos"]
 	w.player.place(w.nav.nearest_walkable(at + Vector2(5.0, 1.0), 3.0))

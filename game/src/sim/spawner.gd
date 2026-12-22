@@ -532,7 +532,7 @@ static func _dense_candidates(map: MapDef, nav: NavGrid) -> Array[Vector2]:
 static func npc_spots(map: MapDef) -> Array[Vector2]:
 	var out: Array[Vector2] = []
 	for pr: Dictionary in map.props:
-		if str(pr.get("m", "")) != "npc" or pr.has("until"):
+		if str(pr.get("m", "")) != "npc" or pr.has("until") or pr.has("wild"):   # wild = 들판에 나와 있는 이야기 속 사람
 			continue
 		var at := Vector2(float(pr["at"][0]), float(pr["at"][1]))
 		if pr.has("group"):   # 옮겨 다니는 사람은 온 자리에서만 비운다(Settlements._clear_camps)

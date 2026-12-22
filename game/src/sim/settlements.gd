@@ -132,7 +132,7 @@ func _clear_camps() -> void:
 func refresh_safe() -> void:
 	w.safe_spots.clear()
 	for pr in w.map.props:
-		if str(pr.get("m", "")) != "npc" or pr.has("until") or not w.shown(pr):
+		if str(pr.get("m", "")) != "npc" or pr.has("until") or pr.has("wild") or not w.shown(pr):
 			continue
 		var gid := str(pr.get("group", ""))
 		if gid != "" and str(_wanderer(gid).get("task", "")) in ["pack", "vigil"] and not w.flags.has("w_" + gid):

@@ -44,6 +44,9 @@ var slots: CharacterSlots       ## 캐릭터 고르기·만들기(g1.3.13x)
 var dock: MenuDock          ## 오른쪽 아래 메뉴 단추(g1.3.49)
 var window: InfoWindow      ## 캐릭터·가방·스킬 창
 var talk: TalkWindow        ## 야영지 사람과 말 걸기 창(NPC 상호작용 기준서 v1)
+var speech: Speech          ## 말하는 사람 머리 위 말풍선(g1.3.275)
+var _todo := Label.new()    ## 지금 할 일 한 줄(작은 지도 구역 이름 밑, g1.3.275)
+var _todo_flash := 0.0
 var craft: CraftWindow      ## 두르간 잿불 화로(g1.3.195 — 빛 붓기·룬 모으기·부수기)
 
 signal menu_requested       ## 메뉴 단추 → main이 일시 정지 메뉴를 연다
@@ -228,6 +231,21 @@ func setup(version: String, _stage: String, world: World) -> void:
 	_zone_rule.offset_top = mm_b + 30.0
 	_zone_rule.offset_bottom = mm_b + 30.0 + 14.0
 
+	# 지금 할 일 한 줄(g1.3.275, 기획서 21): 구역 이름 장식 줄 바로 밑. 바뀌면 잠깐 밝아진다
+	_todo.anchor_left = 1.0
+	_todo.anchor_right = 1.0
+	_todo.offset_left = mm_cx - 150.0
+	_todo.offset_right = mm_cx + 150.0
+	_todo.offset_top = mm_b + 46.0
+	_todo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_todo.add_theme_font_override("font", UiKit.serif())
+	_todo.add_theme_font_size_override("font_size", 17)
+	_todo.add_theme_color_override("font_color", UiKit.AMBER)
+	_todo.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	_todo.add_theme_constant_override("outline_size", 5)
+	_todo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_todo)
+
 	# 소프트웨어 그리기 경고(그래픽 카드를 안 쓰면 fps·불러오기가 몇 배 느리다) — set_adapter가 켠다
 	# g1.3.130: 화면 가운데 붉은 글 → 왼쪽 위 개발 자리(기준서 4장 I) 잿불 주황(붉은 = 적 공격 전용, 아트 2장)
 	_warn.position = Vector2(12, 26)
@@ -333,6 +351,10 @@ func setup(version: String, _stage: String, world: World) -> void:
 	_down_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_down.add_child(_down_label)
 
+	speech = Speech.new()
+	add_child(speech)
+	speech.setup(world)
+
 	world_map = WorldMap.new()
 	add_child(world_map)
 	world_map.setup(world, minimap)
@@ -396,6 +418,13 @@ func on_events(list: Array[Dictionary]) -> void:
 				if int(e["up"]) > 0:
 					show_banner("야영지 빛 %d단계" % int(e["stage"]), 2)
 					_say("룬 횃불의 원이 넓어졌다 · 맹세 불씨 칸 %d" % int(e["slots"]))
+			&"quest_line":
+				speech.say(e)
+			&"quest_line_end":
+				speech.hush()
+			&"quest_paid":
+				show_banner(str(e["title"]), 2)
+				_say("경험치 %d · 빛 조각 %d" % [int(e["xp"]), int(e["shards"])])
 			&"map_loaded":
 				minimap.rebuild()
 				if _banner_pri == 0:   # 앞 지도 이름이 아직 떠 있으면 바로 걷는다(새 지도에 앞 지도 이름이 뜨던 것, g1.3.267)
@@ -843,6 +872,15 @@ func tick(delta: float) -> void:
 	target.visible = not world_map.visible and not menu.visible and not class_select.visible and not slots.visible
 	_zone.visible = minimap.visible
 	_zone_rule.visible = minimap.visible
+	var todo := _world.quests.todo() if _world != null else ""
+	if todo != _todo.text:
+		_todo.text = todo
+		_todo_flash = 1.0
+	_todo_flash = maxf(_todo_flash - delta * 0.35, 0.0)
+	_todo.visible = minimap.visible and todo != ""
+	_todo.modulate = Color(1, 1, 1).lerp(Color(1.5, 1.4, 1.2), _todo_flash)
+	speech.visible = not world_map.is_full() and not menu.visible and not class_select.visible and not slots.visible
+	speech.tick(delta)
 	if _zone_flash > 0.0:
 		_zone_flash = maxf(_zone_flash - delta * 0.5, 0.0)
 	_zone.modulate = Color(1, 1, 1).lerp(Color(1.35, 1.25, 1.05), _zone_flash)

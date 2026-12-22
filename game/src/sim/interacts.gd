@@ -239,6 +239,9 @@ func _tick_approach(w: World, cmd: PlayerCmd, _cfg: Dictionary) -> PlayerCmd:
 	want = -1
 	p.stop()
 	if str(it["what"]) == "npc":
+		p.face_to(it["pos"])
+		if w.talking != str(it["talk"]) and w.quests.hear(str(it["talk"])):
+			return cmd   # 느낌표·물음표가 뜬 사람: 창보다 할 말이 먼저(g1.3.275)
 		w.start_talk(str(it["talk"]), it["pos"])
 		return cmd
 	var why := ""

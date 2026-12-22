@@ -202,7 +202,9 @@ func test_whole_field_follows_turns() -> void:
 			check(e.rank != "named" and e.rank != "boss", "네임드·보스는 빠진다")
 		else:
 			check(e.rank == "named" or e.rank == "boss", "나머지는 모두 순번을 따른다(%s)" % e.kind)
-	check(inside > 100, "들판 전체가 순번을 따른다(%d)" % inside)
+	# 수는 시드마다 103~120으로 흔들려(여섯 판 셈) 한 판의 수 대신 몫으로 본다
+	check(w.enemies.size() > 90, "들판에 적이 있다(%d)" % w.enemies.size())
+	check(inside > w.enemies.size() * 0.8, "들판 전체가 순번을 따른다(%d / %d)" % [inside, w.enemies.size()])
 
 
 ## 돌담 너머 가까운 적도 발소리로 알아채고 돌아서 온다(g1.3.226, 성훈 님 12-22 15:58).
