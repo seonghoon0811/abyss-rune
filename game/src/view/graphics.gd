@@ -8,7 +8,10 @@ extends RefCounted
 ## 이 셋을 단계로 묶어 관리한다. 웹 기본 = 중, 윈도우 기본 = 상.
 ## 측정(소프트웨어 렌더, 1600x900): 그림자+MSAA 끔 25ms / 그림자 켬 61ms / 그림자+MSAA 167ms → 기본에서 MSAA를 뺐다.
 
-const LEVELS := ["하", "중", "상"]
+## 번호는 0~2가 하·중·상 그대로이고 3이 가장 가벼운 '최하'(g1.3.196). 저장된 값·시험 도구의 번호가 안 바뀌게 뒤에 붙였다 → 순서는 ORDER.
+const LEVELS := ["하", "중", "상", "최하"]
+const LOWEST := 3
+const ORDER := [LOWEST, 0, 1, 2]
 const SETTINGS_PATH := "user://settings.cfg"
 
 ## 단계별: [그림자 방식(-1 끔), 그림자 거리, MSAA, 켤 불빛 수, 3D 해상도 비율, 빛 번짐, 그림자 지도 크기,
@@ -20,6 +23,7 @@ const PRESETS := [
 	[-1, 0.0, Viewport.MSAA_DISABLED, 2, 0.7, false, 1024, 0, 80],
 	[DirectionalLight3D.SHADOW_ORTHOGONAL, 36.0, Viewport.MSAA_DISABLED, 4, 0.85, false, 2048, 1, 125],
 	[DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, 60.0, Viewport.MSAA_2X, 7, 1.0, true, 4096, 2, 240],
+	[-1, 0.0, Viewport.MSAA_DISABLED, 1, 0.6, false, 1024, 0, 45],
 ]
 
 ## 고급 그리기(Forward+) 표: 불빛은 화면을 조각내 한 번에 모아 그리므로(클러스터) 켤 불빛을 늘린다.
@@ -34,18 +38,25 @@ const PRESETS_FP := [
 	[DirectionalLight3D.SHADOW_ORTHOGONAL, 34.0, Viewport.MSAA_DISABLED, 9, 0.8, true, 2048, 2, 110, false, false],
 	[DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, 50.0, Viewport.MSAA_DISABLED, 14, 0.9, true, 4096, 2, 180, true, false],
 	[DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS, 70.0, Viewport.MSAA_2X, 18, 1.0, true, 4096, 3, 400, true, true],
+	# 최하(g1.3.196) = CPU에 든 내장 그래픽용(성훈 님 UHD 630 '하' 21fps): 화소를 절반 밑으로, 그림자 지도 한 변 절반·짧게·한 번만 뜨기,
+	# 빛 번짐 끔, 불빛 절반, 비스듬한 질감 거르기 끔. 적의 동작·개수·예고 표시는 그대로 둔다.
+	[DirectionalLight3D.SHADOW_ORTHOGONAL, 24.0, Viewport.MSAA_DISABLED, 5, 0.6, false, 1024, 0, 45, false, false],
 ]
 
 ## 단계별 달그림자 법선 밀어내기(텍셀 단위, Godot 기본 2.0). 하 단계는 그림자 지도 한 장(2048)을 34m에 펴서 텍셀이 굵다 →
 ## 매끈한 꼭짓점 법선의 낮은 바위가 달 반대쪽 면에서 제 그림자를 얼룩지게 받았다(굳은 그림자로 찍으면 바위 반쪽에 검은 조각).
 ## 3.0이면 그 얼룩이 거의 사라지고 바닥에 닿는 그림자는 그대로 붙어 있다(12-21 캡처 w3 바위·수레·망루 밑동).
-const FP_NORMAL_BIAS := [3.0, 2.0, 2.0]
+const FP_NORMAL_BIAS := [3.0, 2.0, 2.0, 3.0]
+
+## 단계별 모형 간추리기 문턱(화면에서 이만큼 화소가 어긋나도 되면 삼각형을 줄인다). Godot 기본 1.
+const LOD_PX := [1.5, 1.0, 1.0, 3.0]
 
 ## 자동 낮춤: 사람이 고른 적이 없으면 시작 뒤 몇 초의 평균 fps를 재서, 기준보다 낮으면 한 단계 내린다.
 const AUTO_MIN_FPS := 40.0
 const AUTO_SAMPLE_SEC := 4.0
 
 var level: int = 1
+var squeeze := 1.0    ## 최하에서도 느리면 3D 해상도를 더 줄이는 몫(이번 실행 동안만)
 var chosen := false   ## 사람이 F4로 고른 값이 저장돼 있나(그러면 자동 낮춤을 하지 않는다)
 
 
@@ -55,32 +66,61 @@ func _init() -> void:
 	if cfg.load(SETTINGS_PATH) == OK and cfg.has_section_key("graphics", "level"):
 		level = clampi(int(cfg.get_value("graphics", "level", level)), 0, LEVELS.size() - 1)
 		chosen = true
+	# 내장 그래픽이면 최하로 켠다. '최하'가 생기기 전(g1.3.195까지)에 고른 값은 한 번 다시 정한다 — 그때는 '하'가 가장 낮은 단계였다.
+	if is_integrated() and not (chosen and cfg.has_section_key("graphics", "has_lowest")):
+		level = LOWEST
+		chosen = false
 
 
 func cycle() -> void:
-	set_level((level + 1) % LEVELS.size())
+	set_level(stepped(1))
+
+
+## 가벼운 것부터 센 순서에서 step칸 옆 단계(끝에서 돌아온다).
+func stepped(step: int) -> int:
+	return ORDER[posmod(ORDER.find(level) + step, ORDER.size())]
+
+
+## 자동으로 낮출 때의 다음 단계(맨 밑이면 그대로).
+func below() -> int:
+	return ORDER[maxi(ORDER.find(level) - 1, 0)]
+
+
+## 이펙트의 불티·불빛 양을 정하는 값(0 = 줄임). 최하는 하와 같다.
+func fx_quality() -> int:
+	return 0 if level == LOWEST else level
 
 
 ## 사람이 고른 단계(설정 쪽 ◀ ▶ · F4). 저장하고 자동 낮춤을 끈다.
 func set_level(l: int) -> void:
 	level = clampi(l, 0, LEVELS.size() - 1)
+	squeeze = 1.0
 	chosen = true
 	_save()
 
 
 ## 자동 낮춤 판단: 평균 fps가 기준 밑이고 더 내릴 단계가 있으면 true(저장은 하지 않는다 — 다음 실행에서 다시 잰다).
 func should_lower(avg_fps: float) -> bool:
-	return not chosen and level > 0 and avg_fps < AUTO_MIN_FPS
+	return not chosen and level != LOWEST and avg_fps < AUTO_MIN_FPS
 
 
 func lower() -> void:
-	level = maxi(level - 1, 0)
+	level = below()
+
+
+## 최하에서도 느리면 3D 해상도를 한 칸 더 줄인다(두 번까지). 줄였으면 true.
+func squeeze_more(avg_fps: float) -> bool:
+	if level != LOWEST or avg_fps >= AUTO_MIN_FPS or squeeze < 0.75:
+		return false
+	squeeze *= 0.85
+	return true
 
 
 func _save() -> void:
 	var cfg := ConfigFile.new()
 	cfg.load(SETTINGS_PATH)
 	cfg.set_value("graphics", "level", level)
+	cfg.set_value("graphics", "has_lowest", true)
 	cfg.save(SETTINGS_PATH)
 
 
@@ -110,6 +150,12 @@ static func is_software(adapter_name: String) -> bool:
 		if a.contains(k):
 			return true
 	return false
+
+
+## CPU에 든 그래픽(인텔 UHD·Iris, 라데온 Vega·숫자M)인가. 웹은 장치 종류를 안 알려 주므로 윈도우판에서만 쓴다.
+static func is_integrated() -> bool:
+	return not OS.has_feature("web") \
+		and RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU
 
 
 ## 장치 이름을 짧게: "ANGLE (NVIDIA, NVIDIA GeForce GTX 1660 SUPER Direct3D11 vs_5_0 ps_5_0, D3D11)" → "NVIDIA GeForce GTX 1660 SUPER"
@@ -165,14 +211,14 @@ func light_budget() -> int:
 func fire_shadows() -> int:
 	if not is_forward_plus():
 		return 0
-	return [0, 1, 3][level]
+	return [0, 1, 3, 0][level]
 
 
 ## 화면 화소 수에 맞춘 3D 해상도 비율(단계 비율과 화소 상한 중 낮은 쪽).
 func render_scale(screen: Vector2i) -> float:
 	var p: Array = _preset()
 	var px := maxf(1.0, float(screen.x) * float(screen.y))
-	return clampf(minf(float(p[4]), sqrt(float(p[8]) * 10000.0 / px)), 0.5, 1.0)
+	return clampf(minf(float(p[4]), sqrt(float(p[8]) * 10000.0 / px)) * squeeze, 0.35, 1.0)
 
 
 func apply(viewport: Viewport, sun: DirectionalLight3D, env: Environment) -> void:
@@ -182,6 +228,11 @@ func apply(viewport: Viewport, sun: DirectionalLight3D, env: Environment) -> voi
 	viewport.scaling_3d_scale = render_scale(DisplayServer.window_get_size())
 	viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if fp and viewport.scaling_3d_scale < 0.99 \
 		else Viewport.SCALING_3D_MODE_BILINEAR
+	viewport.mesh_lod_threshold = float(LOD_PX[level])
+	viewport.anisotropic_filtering_level = Viewport.ANISOTROPY_DISABLED if level == LOWEST else Viewport.ANISOTROPY_4X
+	# 60을 못 채우는 프레임은 다음 화면 갱신까지 기다리지 않고 바로 내보낸다(기다리면 45fps가 30으로 떨어져 뚝뚝 끊겨 보인다)
+	if not OS.has_feature("web") and DisplayServer.window_get_vsync_mode() != DisplayServer.VSYNC_DISABLED:
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ADAPTIVE if level == LOWEST else DisplayServer.VSYNC_ENABLED)
 	env.ssao_enabled = fp and bool(p[9])
 	# g1.3.81 화면 공간 간접광(SSIL): 불빛이 바닥·벽에서 한 번 튀어 둘레를 은은히 물들인다(POE2의 화면 공간 간접광과 같은 계열) — 상만
 	env.ssil_enabled = fp and level == 2
