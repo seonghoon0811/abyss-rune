@@ -28,6 +28,11 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng, plv: 
 	var entries := entrance_spots(map, nav)
 	var e_clear := float(s.get("entrance_clear", 32.0))
 	var e_near := float(s.get("entrance_near", 64.0))
+	# 「첫 구간」(작고 약한 무리)은 시작점 둘레 입구에서만 잰다. 거점 문·지하 굴까지 치면 들판 무리 39개 중 38개가 첫 구간이 된다(합친 판에서 잼).
+	var first: Array[Vector2] = []
+	for q in entries:
+		if map.spawn != Vector2.INF and q.distance_to(map.spawn) < FIRST_R:
+			first.append(q)
 	var near_max := int(s.get("near_max", 3))
 	var alpha_lv := int(s.get("alpha_lv", 5))
 	var lv_max := int(s.get("pack_base", 4)) + maxi(plv - 1, 0) * int(s.get("pack_per_lv", 1))
@@ -71,15 +76,18 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng, plv: 
 		if c == Vector2.INF:
 			continue
 		var ed := _dist_to(entries, c)
-		if ed < e_clear and kind != "boss":
+		var fd := _dist_to(first, c)
+		if mk.has("need") or mk.has("flag") or mobs.any(func(sp: Array) -> bool: return sp.size() > 2):
+			pass   # 이야기·조건이 걸린 무리와 이름이 정해진 네임드는 그대로 둔다(빠지면 보스 문이 안 열린다)
+		elif ed < e_clear and kind != "boss":
 			continue   # 입구 바로 앞 보상 무리는 두지 않는다(보스 방은 던전 맨 끝이라 해당 없음)
-		if kind != "boss" and c.distance_to(map.spawn) < calm_r and not map.zone_at(c).has("hold"):
-			continue   # 낮은 레벨에 야영지 둘레의 네임드·정예 표식 무리는 없다(레벨이 오른 뒤 지도에 다시 들어오면 선다)
-		if kind != "boss" and plv < alpha_lv and ed < float(s.get("reward_near", 90.0)):
+		elif kind != "boss" and c.distance_to(map.spawn) < calm_r and not map.zone_at(c).has("hold"):
+			continue   # 야영지 둘레(camp_calm_r)엔 네임드·정예 표식 무리를 두지 않는다(g1.3.218, 거점은 제 자리)
+		elif kind != "boss" and plv < alpha_lv and fd < float(s.get("reward_near", 90.0)):
 			# 낮은 레벨: 입구에서 reward_near 안의 네임드·정예 표식 무리는 순위를 떼고 작게(통합판 봇 — 레벨 1이 1분 안에
 			# 사슬 상인 네임드·석궁병 곁에서 쓰러짐). 레벨이 alpha_lv에 닿은 뒤 지도에 다시 들어오면 제 순위로.
 			mobs = _soften(mobs, near_max + 1, true)
-		elif ed < e_near and kind != "boss":
+		elif fd < e_near and kind != "boss":
 			mobs = _soften(mobs, near_max + 1, false)
 		var rp := _pack(nav, rng, c, mobs, str(mk.get("name", "")))
 		rp["faction"] = _fac_at(map, at)
@@ -144,7 +152,7 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng, plv: 
 			plan = _mix(zi, n) if map.kind == "field" else _mix(3, placed)
 		placed += 1
 		var mobs: Array = plan["mobs"]
-		var near := _dist_to(entries, p) < e_near
+		var near := _dist_to(first, p) < e_near
 		if calm:
 			mobs = _calm(mobs, calm_max, calm_kinds)
 			fac = "beasts"
@@ -160,6 +168,9 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng, plv: 
 		out.append(pk)
 		taken.append(p)
 	return out
+
+
+const FIRST_R := 40.0   ## 시작점에서 이 안의 입구만 「첫 구간」을 연다
 
 
 ## 무리를 줄이고 순하게(g1.3.203): 최대 n마리, strip이면 정예·네임드 순위를 떼고 우두머리를 들개로.
