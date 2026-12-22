@@ -41994,7 +41994,32 @@
     624.0,
     -113.0
    ],
-   "name": "네임드"
+   "name": "봉화지기 오르반",
+   "flag": "orban",
+   "faction": "garrison",
+   "mobs": [
+    [
+     "garrison_husk",
+     "named",
+     "orban"
+    ],
+    [
+     "garrison_husk",
+     ""
+    ],
+    [
+     "garrison_husk",
+     ""
+    ],
+    [
+     "garrison_husk",
+     ""
+    ],
+    [
+     "garrison_husk",
+     ""
+    ]
+   ]
   },
   {
    "id": "w_post_chest",

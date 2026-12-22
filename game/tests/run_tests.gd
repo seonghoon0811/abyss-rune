@@ -57,9 +57,10 @@ func _run() -> void:
 			if verbose:
 				print("  · ", name)
 			suite.call(name)
+			World.release_made()   # 시험 함수 하나가 끝날 때마다 그 안에서 지은 세계를 놓는다(파일 하나에 6GB까지 쌓였다)
 		total_checks += suite.checks
 		all_failures.append_array(suite.failures)
-		World.release_made()
+		NavGrid._cache.clear()   # 지도마다 60~140MB — 다음 파일은 제 지도를 다시 굽는다
 		if verbose:
 			print("  메모리 %d MB · %s" % [OS.get_static_memory_usage() / 1048576, path.get_file()])
 

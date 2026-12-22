@@ -814,7 +814,8 @@ static var _relic_kit: EnvKit
 var relic: Node3D                     ## 지닌 물건(던지는 동안 감춘다, g1.3.212)
 
 
-func add_relic(what: String) -> void:
+## fit = [앞으로 m, 위로 m, 크기] (몸에 맞춰 옮길 때만).
+func add_relic(what: String, fit: Array = []) -> void:
 	var bone_name := "spine_03"
 	var bone := skeleton.find_bone(bone_name)
 	if bone < 0:
@@ -830,6 +831,8 @@ func add_relic(what: String) -> void:
 		var mi := MeshInstance3D.new()
 		mi.mesh = m
 		mi.transform = Transform3D(rest.basis.inverse(), Vector3.ZERO)
+		if fit.size() == 3:
+			mi.transform = mi.transform * Transform3D(Basis.from_scale(Vector3.ONE * float(fit[2])), Vector3(0.0, float(fit[1]), float(fit[0])))
 		att.add_child(mi)
 
 
