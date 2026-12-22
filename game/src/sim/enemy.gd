@@ -7,6 +7,7 @@ extends Entity
 
 enum State { IDLE, CHASE, WINDUP, RECOVER, HURT, RETURN, DEAD, MOVE, GROGGY, RISE }
 
+var spill_i: int = 0                 ## 보스가 흘린 빛 구간(World._boss_spill)
 var kind: String = "husk"
 var name: String = ""
 var rank: String = "normal"     ## normal | elite | named

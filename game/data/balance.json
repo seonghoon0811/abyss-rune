@@ -67,11 +67,38 @@
     "cd": 2.5
   },
   "flask": {
-    "_note": "1 물약(디아블로·POE식 충전형, 위임 결정 g1.3.0). charges = 최대 개수, heal = 최대 체력 대비 회복량, time = 회복이 퍼지는 시간(초), kills_per_charge = 이만큼 처치하면 1개 참. 귀환 등불에서 일어나거나 등불을 켜면 가득 참.",
-    "charges": 3,
+    "_note": "숨등(g1.3.225, 옛 빛 플라스크) — 생명의 빛을 담는 등. cap = 처음 담는 양, cap_lamp = 등불 하나 켤 때 느는 양, cap_max = 그 끝, sip = 한 번 붓는 양(모자라면 있는 만큼), min_pour = 이보다 적으면 못 부음, heal = sip을 다 부었을 때 최대 생명 대비, burst = 그중 바로 낫는 몫, time = 나머지가 퍼지는 초, wait = 다음에 부을 때까지, trickle = 1초마다 저절로 차는 양, gain = 처치 때 담기는 양(등급별), boss_step·boss_spill = 보스 체력이 이만큼 깎일 때마다 흘리는 빛, boon = 직업 덤(guard 받는 피해 감소, speed 이동, rune 룬빛).",
+    "cap": 100,
+    "cap_lamp": 8,
+    "cap_max": 240,
+    "sip": 25,
+    "min_pour": 5,
     "heal": 0.45,
-    "time": 1.2,
-    "kills_per_charge": 4
+    "burst": 0.4,
+    "time": 1.0,
+    "wait": 0.6,
+    "trickle": 0.8,
+    "gain": {
+      "normal": 6,
+      "elite": 20,
+      "named": 50,
+      "boss": 100
+    },
+    "boss_step": 0.1,
+    "boss_spill": 15,
+    "boon": {
+      "berserker": {
+        "guard": 0.2,
+        "time": 3.0
+      },
+      "hunter": {
+        "speed": 0.2,
+        "time": 3.0
+      },
+      "mage": {
+        "rune": 25
+      }
+    }
   },
   "growth": {
     "_note": "성장(5단계 성장 설계 v2 — knowledge/claude/5단계-성장-설계안-v2.md, 위임 결정 값 · g1.3.13x 성장 틀). 규칙 = src/sim/growth.gd. 경험치: 다음 레벨까지 = round(xp_k × L^xp_pow × 초반 줄임 × 대심연 늘림), 상한 max_level. 초반 줄임 = 1레벨 early_xp배 → early_xp_until 레벨에 1배(고르게), 대심연 늘림 = late_xp_from 레벨 1배 → late_xp_to 레벨 late_xp배. g1.3.192 = 구글 시트 레벨_점검 탭 값(최고 100·대심연 70·레벨 10까지 약 27분·F 칸 레벨 12까지 약 42분, 성훈 님 12-22 10:57·10:58). 처치 경험치 = enemies.*.exp × 순위(named_xp·boss_xp) × (1 + enemy_xp_lv × (적 레벨 − 1)). 적 레벨 = data/world.json 마디의 lv 범위 안에서 지도 시작점에서 멀수록 높음(네임드 +named_lv, 보스 = 범위 끝 + boss_lv). 적 체력 × enemy_hp_lv^(L−1), 피해 × enemy_dmg_lv^(L−1). 레벨 차 d(적 − 나): 주는 피해 −diff_k×d, 받는 피해 +diff_k×d(±diff_cap). 능력치(분배 없음): stats = 직업별 레벨당 근력 str · 기민 agi · 룬 감응 aff, prime = 직업 주 능력치 → 모든 피해 × (1+prime_k)^점수(레벨 몫 ≈ 적 체력 오름의 0.4제곱), 생명의 빛 = 직업 체력 × life_lv^(L−1), 기민 1점 = 치명 +agi_crit, 룬 감응 1점 = 룬빛 최대 +aff_rune · 그릇 룬 피해 +aff_vessel. 단련 점: 레벨마다 1 → 열린 칸(unlock: 키 → 레벨) 기술 배우기 1점 · 랭크 올리기 1점(최대 rank_max, 랭크마다 그 기술 피해 +rank_k). 그릇 칸이 열리는 레벨 = vessel. 첫 그릇 룬 = rune_gift_lv가 되고 야영지에 있을 때 세라가 줌, 다음 룬 = 첫 네임드·첫 보스 처치(이미 다 가졌으면 빛 조각 dup_shards). 빛 조각: 처치마다 shard_kill(네임드 ×named_shards, 보스 ×boss_shards). 잿불 바치기: 바친 누계가 camp_light 문턱을 넘을 때마다 빛 단계 +1 → 맹세 칸 = oath_base + 빛 단계. 맹세(oaths) = 옛 영구 강화 16 중 지금 규칙에 닿는 12(effect 이름 = Player가 읽는 칸, val = 크기). 총합 상한(성장 v2 7장 '처음보다 1.3배')은 칸 6 × 약 5%로 지킴. xp_k 120 → 250(g1.3.138, tests/growth_bot.gd 파수꾼 15분×3시드: 5레벨 4.3분 → 10.8분, 2레벨 0.35분 → 0.6분; 설계 목표 1→2 1.5분·2→10 레벨당 2~5분. 봇은 쉬지 않고 싸워 사람보다 빠름 — 3판이라 참고 수준).",
@@ -216,7 +243,7 @@
       },
       "alchemy": {
         "name": "연금술의 맹세",
-        "desc": "물약 +1",
+        "desc": "숨등을 한 번 더 부을 만큼 더 담는다",
         "effect": "flask",
         "val": 1
       },
@@ -20359,7 +20386,7 @@
         "name": "머금음",
         "stat": "flask",
         "pct": true,
-        "text": "빛 플라스크 회복 +%s%%",
+        "text": "숨등 회복 +%s%%",
         "step": 0.005,
         "slots": [
           "armor",

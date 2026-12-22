@@ -325,9 +325,10 @@ func _finish(w: World, i: int) -> void:
 	var gain := float(rw.get("xp", 0.0))
 	var fl := int(rw.get("flask", 0))
 	if fl > 0:
-		var before := w.player.flask_charges
-		w.player.flask_charges = mini(w.player.flask_charges + fl, w.player.flask_max)
-		ev["flask"] = w.player.flask_charges - before
+		var lit := w.player.add_light(fl * w.player.light_sip)
+		ev["flask"] = 1 if lit > 0.0 else 0
+		if lit > 0.0:
+			w.events.push(&"light_gain", {"pos": it["pos"], "amount": lit, "rank": "named"})
 	if float(rw.get("rune", 0.0)) > 0.0:
 		w.player.add_rune(float(rw["rune"]))
 	if what == "stele":

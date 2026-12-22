@@ -112,6 +112,8 @@ const JITTER_CAT := {"impact": 1.2, "foot": 1.5, "weapon": 1.0, "enemy_vox": 1.5
 const SIDE_SEC := 0.25
 const SIDE_DB := 4.0
 var _p_full := false
+var _p_pour := 0
+var _p_dry := 0
 var _p_embers := 0
 var _p_ward := 0.0
 var _p_ward_broke := 0
@@ -1292,6 +1294,8 @@ func _tick_player(delta: float) -> void:
 		_p_class = c
 		_p_embers = pl.embers
 		_p_flask = pl.flask_charges
+		_p_pour = pl.pour_n
+		_p_dry = pl.dry_n
 		_p_ward = pl.ward
 		_p_ward_broke = pl.ward_broke_n
 	var act := int(pl.act)
@@ -1311,13 +1315,17 @@ func _tick_player(delta: float) -> void:
 	_p_act_t = pl.act_t
 	_p_combo = pl.combo_i
 	_p_skill = pl.skill_key
-	# 물약
-	if _p_flask >= 0 and pl.flask_charges < _p_flask:
-		play("hero/flask_drink")
-		later(1.1, func() -> void: play("hero/%s/vo_drink" % c))
+	# 숨등
+	if pl.pour_n > _p_pour:
+		play("hero/breath_pour")
+		later(0.7, func() -> void: play("hero/%s/vo_drink" % c))
 	elif _p_flask >= 0 and pl.flask_charges > _p_flask:
-		play("hero/flask_charge")
+		play("hero/breath_gain")
 	_p_flask = pl.flask_charges
+	_p_pour = pl.pour_n
+	if pl.dry_n > _p_dry:
+		play("hero/breath_empty")
+	_p_dry = pl.dry_n
 	# 숨등이 가득 참(숨등 스레드의 Player.light·light_cap — 그 가지가 합쳐지기 전에는 칸이 없어 건너뜀)
 	var lt: Variant = pl.get("light")
 	var cap: Variant = pl.get("light_cap")

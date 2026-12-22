@@ -61,10 +61,20 @@ const BALANCE: Dictionary = {
 		"blink?": "bool",    # 점등사 점멸(g1.3.113)
 	},
 	"flask": {
-		"charges": "num:0..10",
+		"cap": "num:1..1000",
+		"cap_lamp": "num:0..100",
+		"cap_max": "num:1..1000",
+		"sip": "num:1..1000",
+		"min_pour": "num:0..100",
 		"heal": "num:0..1",
+		"burst": "num:0..1",
 		"time": "num:0..10",
-		"kills_per_charge": "num:1..100",
+		"wait": "num:0..10",
+		"trickle": "num:0..50",
+		"gain": "dict",
+		"boss_step": "num:0.01..1",
+		"boss_spill": "num:0..100",
+		"boon": "dict",
 	},
 	"growth": {   # 5단계 성장 v2(g1.3.13x) — 칸 뜻은 balance.json growth._note, 규칙은 src/sim/growth.gd
 		"xp_k": "num:>0",

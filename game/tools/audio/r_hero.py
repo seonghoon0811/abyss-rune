@@ -1,4 +1,4 @@
-"""주인공: 발소리(바닥 7종) · 옷·멜빵 · 목소리 추임새(직업 3) · 피하기 · 물약 · 맞음·쓰러짐 · 평타(직업 3) · 불씨."""
+"""주인공: 발소리(바닥 7종) · 옷·멜빵 · 목소리 추임새(직업 3) · 피하기 · 숨등 · 맞음·쓰러짐 · 평타(직업 3) · 불씨."""
 from __future__ import annotations
 
 import numpy as np
@@ -155,7 +155,7 @@ for _c in VOICE:
         snd(f"hero/{c}/vo_revive", n=2, cat="voice", bus="Voice", vol=-4, max=1, pos=False,
             desc=f"{c} 다시 일어남(깊은 들숨)")(lambda rng, i: mix((_breath(rng, c, "in"), 0, 1.0), (_breath(rng, c, "out") * 0.7, 0.7, 1.0)))
         snd(f"hero/{c}/vo_drink", n=3, cat="voice", bus="Voice", vol=-8, max=1, pos=False,
-            desc=f"{c} 물약 마신 뒤 숨 돌림(하아)")(lambda rng, i: dsp.fade(_breath(rng, c, "out")[: sec(0.6)], 0.01, 0.3))
+            desc=f"{c} 숨등을 부은 뒤 숨 돌림(하아)")(lambda rng, i: dsp.fade(_breath(rng, c, "out")[: sec(0.6)], 0.01, 0.3))
     _mk_voice()
 
 
@@ -189,31 +189,29 @@ def _dash_ready(rng, i):
     return resample_pitch(pick("metalClick", rng), 3) * 0.5
 
 
-# ------------------------------------------------------------------ 물약·생명
+# ------------------------------------------------------------------ 숨등·생명
+# g1.3.225: 병(마개·꿀꺽·유리)이 아니라 돌 두 쪽이 벌어지며 빛이 쏟아지는 소리
 
-@snd("hero/flask_drink", n=3, cat="interact", max=1, pos=False, desc="잿불 물약: 마개 뽑음 → 꿀꺽 두 번 → 몸에 따뜻한 빛 번짐")
-def _flask(rng, i):
-    cork = resample_pitch(pick("bookClose", rng), 8) * 0.5
-    pop = hp(noise(0.03, rng), 1500) * env_exp(0.03, 0.006)
-    gulps = []
-    for k in range(2):
-        g = bp(noise(0.12, rng, "pink"), 200, 700) * env_points(0.12, [(0, 0), (0.02, 1), (0.12, 0)])
-        g = g + osc(dsp.glide(180, 110, 0.12, 5), 0.12) * env_exp(0.12, 0.04) * 0.4
-        gulps.append((g, 0.3 + k * 0.28, 0.8))
-    warm = kit.rune_chime(rng, [62, 69, 74], 1.4, 0.4, 0.07) * 0.25
-    glow = lp(noise(1.2, rng, "brown"), 300) * env_points(1.2, [(0, 0), (0.3, 1), (1.2, 0)]) * 0.4
-    return mix((cork, 0, 1.0), (pop, 0.01, 0.6), *gulps, (warm, 0.85, 1.0), (glow, 0.8, 1.0))
+@snd("hero/breath_pour", n=3, cat="interact", max=1, pos=False, desc="숨등 붓기: 돌 두 쪽이 맞물림에서 풀림 → 빛이 숨처럼 쏟아짐 → 몸속에서 따뜻하게 울림")
+def _breath_pour(rng, i):
+    d = 1.5
+    part = resample_pitch(pick("impactGlass_light", rng), -9) * 0.25
+    stone = lp(resample_pitch(pick("footstep_concrete", rng), -5), 1800) * 0.6
+    air = bp(noise(d, rng, "pink"), 500, 5200) * env_points(d, [(0, 0), (0.12, 0.2), (0.3, 1), (0.75, 0.3), (d, 0)]) * 0.45
+    warm = kit.rune_chime(rng, [50, 57, 62, 69], 1.5, 0.35, 0.05) * 0.38
+    body = lp(noise(d, rng, "brown"), 260) * env_points(d, [(0, 0), (0.35, 1), (d, 0)]) * 0.5
+    return dsp.fade(mix((stone, 0, 1.0), (part, 0.01, 1.0), (air, 0.04, 1.0), (warm, 0.14, 1.0), (body, 0.1, 1.0)), 0.002, 0.3)
 
 
-@snd("hero/flask_empty", n=1, cat="ui", bus="UI", vol=-4, pos=False, desc="물약 없음: 빈 병 흔듦")
-def _flask_empty(rng, i):
-    return mix((resample_pitch(pick("impactGlass_light", rng), -4), 0, 0.6), (pick("cloth", rng) * 0.4, 0, 1.0),
-               (resample_pitch(pick("impactGlass_light", rng), -2), 0.12, 0.4))
+@snd("hero/breath_empty", n=1, cat="ui", bus="UI", vol=-4, pos=False, desc="숨등 바닥: 돌 두 쪽이 헛돌고 가는 숨만")
+def _breath_empty(rng, i):
+    air = bp(noise(0.35, rng, "pink"), 700, 3000) * env_points(0.35, [(0, 0), (0.05, 1), (0.35, 0)]) * 0.2
+    return mix((lp(resample_pitch(pick("footstep_concrete", rng), -3), 2200) * 0.6, 0, 1.0), (air, 0.04, 1.0))
 
 
-@snd("hero/flask_charge", n=2, cat="ui", bus="UI", vol=-10, pos=False, desc="처치로 물약 한 칸 다시 참(병 속 불씨가 톡)")
-def _flask_charge(rng, i):
-    return mix((resample_pitch(pick("impactGlass_light", rng), 6), 0, 0.4), (kit.ember_burst(rng, 0.3) * 0.4, 0.01, 1.0))
+@snd("hero/breath_gain", n=2, cat="ui", bus="UI", vol=-12, pos=False, desc="숨등에 한 번 부을 만큼 빛이 다시 참(낮고 맑은 울림 하나)")
+def _breath_gain(rng, i):
+    return kit.rune_chime(rng, [69 + i * 2, 76 + i * 2], 0.7, 0.4, 0.03) * 0.5
 
 
 @snd("hero/heartbeat", n=1, cat="voice", bus="SFX", vol=-6, pos=False, loop=True, desc="생명 30% 아래: 낮은 심장 박동(반복)")
