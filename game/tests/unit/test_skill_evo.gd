@@ -363,3 +363,118 @@ func test_rune_change_effects() -> void:
 	evs = _run(w, _cmd(p + Vector2(5.0, 0.0), &"skill_w"), 1.4)
 	check(_of(evs, &"hit").filter(func(e: Dictionary) -> bool: return e["id"] == b1.id and str(e.get("rider", "")) == "blade").size() > 0,
 		"칼날 돌(둘째·다른 계열): 기본 효과 다시 베기만 붙음")
+
+
+# ------------------------------------------------------------------ 기본 판정 합(tools/skills/evo_import.py strike_sum와 같은 셈)
+
+func _one_sum(s: Dictionary, glyph_burst: float) -> float:
+	var sh := str(s.get("shape", "circle"))
+	if sh == "proj":
+		var m := float(s.get("mul", 1.0))
+		var per := m
+		var b := int(s.get("bounce", 0))
+		if b > 0:
+			var bm := float(s.get("bounce_mul", 1.0))
+			per = 0.0
+			for k in b + 1:
+				per += m * pow(bm, k)
+		if bool(s.get("back", false)):
+			per += float(s.get("back_mul", m))
+		var hd: Dictionary = s.get("hold", {})
+		if not hd.is_empty():
+			per += float(hd.get("mul", 0.0)) * floorf(float(hd["t"]) / float(hd["tick"]) + 1e-6) + float(hd.get("end_mul", 0.0))
+		var tp: Dictionary = s.get("then_proj", {})
+		if not tp.is_empty():
+			per += float(tp.get("mul", 0.0)) + float(tp.get("explode_mul", 0.0))
+		if s.get("on_hit_pop") is Dictionary:
+			per += float(s["on_hit_pop"]["mul"])
+		if s.get("hop_pop") is Dictionary:
+			per += float(s["hop_pop"]["mul"]) * (b + 1)
+		var tz: Dictionary = s.get("trail_z", {})
+		if not tz.is_empty() and float(tz.get("mul", 0.0)) > 0.0:
+			per += float(tz["mul"]) * floorf(float(tz["t"]) / float(tz.get("tick", 0.5)) + 1e-6)
+		if s.has("retrace"):
+			per *= 1.0 + float(s["retrace"])
+		if s.has("rehit"):
+			per *= 1.0 + float(s["rehit"])
+		if s.has("split_hop"):
+			per = m + 2.0 * (per - m)
+		return per * float(s.get("count", 1))
+	if sh == "zone":
+		if s.get("snap") is Dictionary:
+			var sp: Dictionary = s["snap"]
+			var t0 := float(sp.get("mul", 1.0))
+			if sp.get("linger") is Dictionary:
+				var lg: Dictionary = sp["linger"]
+				t0 += float(lg["mul"]) * floorf(float(lg["t"]) / float(lg["tick"]) + 1e-6)
+			return t0
+		var t := 0.0
+		if float(s.get("tick", 0.0)) > 0.0 and float(s.get("mul", 0.0)) > 0.0:
+			t += float(s["mul"]) * floorf(minf(float(s["time"]), float(s.get("burn", s["time"]))) / float(s["tick"]) + 1e-6)
+		if str(s.get("glyph", "")) != "":
+			t += glyph_burst
+			var bu: Dictionary = s.get("burst", {})
+			if bu.get("spike") is Dictionary:
+				t += float(bu["spike"]["mul"])
+			if bu.get("ring") is Dictionary:
+				t += float(bu["ring"]["mul"])
+			if bu.get("pillar") is Dictionary:
+				var pl: Dictionary = bu["pillar"]
+				t += float(pl["mul"]) * floorf(float(pl["t"]) / float(pl["tick"]) + 1e-6)
+		if s.get("link_fire") is Dictionary:
+			var lf: Dictionary = s["link_fire"]
+			t += float(lf["mul"]) * floorf(minf(float(s["time"]), float(s.get("burn", s["time"]))) / float(lf["tick"]) + 1e-6)
+		return t
+	if sh == "ring_wave":
+		return float(s.get("mul", 1.0))
+	if sh == "wake_fires":
+		var wm := float(s.get("mul", 3.0))
+		if s.get("merge") is Dictionary:
+			var mg: Dictionary = s["merge"]
+			return wm * (1.0 + float(mg.get("per_fire", 0.35))) + float((mg.get("pop", {}) as Dictionary).get("mul", 0.0))
+		var wt := wm * 2.0 + float((s.get("pillar", {}) as Dictionary).get("mul", 0.0))
+		if bool(s.get("back", false)):
+			wt += float(s.get("back_mul", wm)) * 2.0
+		if s.get("scorch") is Dictionary:
+			var sc: Dictionary = s["scorch"]
+			wt += float(sc.get("mul", 0.0)) * floorf(float(sc["time"]) / float(sc.get("tick", 0.5)) + 1e-6)
+		return wt
+	var tt := float(s.get("mul", 1.0))
+	var q: Variant = s.get("then")
+	while q is Dictionary:
+		tt += float((q as Dictionary).get("mul", 1.0))
+		q = (q as Dictionary).get("then")
+	return tt
+
+
+func _strike_sum(d: Dictionary, glyph_burst: float) -> float:
+	var st: Array = d.get("strikes", [])
+	if str(d.get("shape", "")) == "spin":
+		var s0: Dictionary = st[0]
+		var ticks := floorf((float(d["time"]) - float(d.get("first", 0.08))) / float(d["tick"]) + 1e-6) + 1.0
+		var tot := ticks * float(s0.get("mul", 1.0))
+		for i in range(1, st.size()):
+			tot += float((st[i] as Dictionary).get("mul", 1.0))
+		return tot
+	var t := 0.0
+	for s: Dictionary in st:
+		t += _one_sum(s, glyph_burst)
+	return t
+
+
+## 기본 판정이 바뀌면(밸런스 스레드가 배수를 고치면) 진화 한 대 배도 다시 셈해야 한다 —
+## 저장된 sum0 = 지금 기본 판정의 합이 아니면 떨어짐(g1.3.293, 12-23 진화 39줄이 시트 약속과 어긋났던 것).
+## 고치는 법: game/에서 python3 tools/skills/evo_import.py
+func test_sum0_matches_current_base() -> void:
+	var gb := float((default_data().balance["classes"]["mage"] as Dictionary).get("glyph", {}).get("burst_mul", 2.4))
+	for cid: String in CLASSES:
+		var arts: Dictionary = default_data().balance["classes"][cid]["arts"]
+		for id: String in arts:
+			if id.begins_with("_") or not (arts[id] is Dictionary) or not (arts[id] as Dictionary).has("evo"):
+				continue
+			var base: Dictionary = (arts[id] as Dictionary).duplicate(true)
+			var now := _strike_sum(base, gb)
+			for k: String in KEYS:
+				var e: Dictionary = (base["evo"] as Dictionary).get(k, {})
+				check(absf(float(e.get("sum0", -1.0)) - now) < 0.01,
+					"%s.%s %s: 저장된 원래 합 %.3f = 지금 기본 판정 합 %.3f (다르면 evo_import.py를 다시 돌릴 것)" % [cid, id, k, float(e.get("sum0", -1.0)), now])
