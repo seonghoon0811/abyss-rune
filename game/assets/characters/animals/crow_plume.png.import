@@ -2,23 +2,21 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c7a3v1lbuq4sy"
-path="res://.godot/imported/mule_color-palette.png-535f11f1c1d2fcfd77058c7584c5ce16.ctex"
+uid="uid://cd13icfdpcj7e"
+path.s3tc="res://.godot/imported/crow_plume.png-73a669ceacb3daf9e3bdc88c4255abc7.s3tc.ctex"
 metadata={
-"vram_texture": false
-}
-generator_parameters={
-"md5": "742d9e9152beb466850f4b5621321275"
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
-source_file="res://assets/characters/animals/mule_color-palette.png"
-dest_files=["res://.godot/imported/mule_color-palette.png-535f11f1c1d2fcfd77058c7584c5ce16.ctex"]
+source_file="res://assets/characters/animals/crow_plume.png"
+dest_files=["res://.godot/imported/crow_plume.png-73a669ceacb3daf9e3bdc88c4255abc7.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

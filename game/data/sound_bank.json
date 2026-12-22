@@ -12669,6 +12669,81 @@
    "dist": 30.0,
    "cat": "interact",
    "desc": "새 구역에 들어섬(이름이 뜰 때): 바람이 한 번 스치며 낮은 음"
+  },
+  "boss/move_bone_rain": {
+   "files": [
+    "res://assets/audio/boss/move_feather_rain/0.ogg",
+    "res://assets/audio/boss/move_feather_rain/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "(임시: feather_rain 소리를 빌림, 제 소리 만들 것) 뼈 비"
+  },
+  "boss/move_late_charge": {
+   "files": [
+    "res://assets/audio/boss/move_dynamite/0.ogg",
+    "res://assets/audio/boss/move_dynamite/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 60,
+   "cat": "boss",
+   "desc": "(임시: dynamite 소리를 빌림, 제 소리 만들 것) 늦게 터지는 화약"
+  },
+  "boss/move_rune_tide": {
+   "files": [
+    "res://assets/audio/boss/move_ash_wall/0.ogg",
+    "res://assets/audio/boss/move_ash_wall/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "(임시: ash_wall 소리를 빌림, 제 소리 만들 것) 밀려오는 룬 벽"
+  },
+  "boss/move_under_maw": {
+   "files": [
+    "res://assets/audio/boss/move_burrow/0.ogg",
+    "res://assets/audio/boss/move_burrow/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 50,
+   "cat": "boss",
+   "desc": "(임시: burrow 소리를 빌림, 제 소리 만들 것) 땅속의 입"
+  },
+  "boss/move_crystal_fall": {
+   "files": [
+    "res://assets/audio/boss/move_quarry_fall/0.ogg",
+    "res://assets/audio/boss/move_quarry_fall/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "(임시: quarry_fall 소리를 빌림, 제 소리 만들 것) 결정 낙하"
   }
  }
 }

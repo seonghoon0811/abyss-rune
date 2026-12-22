@@ -210,7 +210,7 @@ func test_enemy_level_scales_hp_dmg_xp_and_diff() -> void:
 	check(is_equal_approx(w.out_k(e, "combo", &""), 0.6), "10레벨 위 적: 주는 피해 −40%(상한)")
 	check(is_equal_approx(w.in_k(e), 1.4), "받는 피해 +40%(상한)")
 	var xp := w.player.growth.kill_xp(10.0, "", 11)
-	check(is_equal_approx(xp, 10.0 * 2.2), "경험치 × (1 + 0.12 × 10)")
+	check(is_equal_approx(xp, 10.0 * float(gr["kill_xp_k"]) * 2.2), "경험치 × 퀘스트 몫 채움(kill_xp_k) × (1 + 0.12 × 10)")
 
 
 func test_spawned_enemies_get_map_levels() -> void:

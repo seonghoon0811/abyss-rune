@@ -31,6 +31,8 @@ var _active_t := 0
 const ACTIVE_R := 50.0       ## 화면에 그리는 거리(EnemyView.SHOW_DIST 42m)보다 넉넉히
 const ACTIVE_EVERY := 10
 var hash := SpatialHash.new(2.0)
+const PATHS_PER_TICK := 3         ## 한 칸에 적이 길을 찾는 수(g1.3.196)
+var _paths_left: int = PATHS_PER_TICK
 var _by_id: Dictionary = {}          ## id → Enemy
 var _packs: Dictionary = {}          ## 무리 번호 → Array[Enemy]
 var kills: int = 0
@@ -86,6 +88,7 @@ var _respawn_t: float = 0.0
 var _pending: Array[Dictionary] = []
 ## 보스·네임드가 굳힌 공격(g1.3.110): 예고 장판이 떠 있는 동안 기다렸다가 판정. {id, left, o(모양·자리·피해)}
 var _enemy_pending: Array[Dictionary] = []
+var _enemy_walls: Array[Dictionary] = []   ## 밀려오는 벽(g1.3.235): {id, o, at 앞면이 간 거리, hit 이미 맞힘}
 ## 자동 스킬 4종(g1.3.54, Q3 기준서 §2 · balance auto) — 평타·스킬과 함께 늘 돈다.
 var auto_on := true
 static var auto_default := true      ## 새 World의 auto_on 처음 값(단위 시험은 끄고 시작 — 자동 칸 시험만 켬)
@@ -136,6 +139,22 @@ var stash: Array:
 var loot := Loot.new()                ## 바닥에 떨어진 장비(g1.3.186)
 
 
+## 시험용(g1.3.234): 세계와 딸린 규칙(combat·mods·places)이 서로를 쥐어 저절로 안 풀린다 → 시험 실행기가 파일 하나를 마칠 때마다
+## 손을 놓게 해 준다(한 번에 다 돌리면 세계가 수백 개 쌓여 자동 검사 기계의 메모리가 모자랐다).
+static var track_made := false
+static var _made: Array[WeakRef] = []
+
+
+static func release_made() -> void:
+	for r in _made:
+		var old := r.get_ref() as World
+		if old != null:
+			old.combat = null
+			old.mods = null
+			old.places = null
+	_made.clear()
+
+
 func _init(game_data: GameData, seed_value: int, map_id: String = "") -> void:
 	data = game_data
 	self.seed_value = seed_value
@@ -149,6 +168,8 @@ func _init(game_data: GameData, seed_value: int, map_id: String = "") -> void:
 	combat = ClassCombat.new(self)
 	mods = SkillMods.new(self)
 	places = Settlements.new(self)
+	if track_made:
+		_made.append(weakref(self))
 	turns = RuneTurns.new(data.section("turns"))
 	kindle = Kindle.new(data.section("kindle"))
 	spawn_enabled = spawn_default
@@ -391,6 +412,7 @@ func load_map(map_id: String, arrive := Vector2.INF) -> void:
 	player.attack_target = -1
 	_pending.clear()
 	_enemy_pending.clear()
+	_enemy_walls.clear()
 	waves.clear()
 	combat.clear()
 	_blade_hit.clear()
@@ -2409,6 +2431,7 @@ func _pick_active() -> void:
 
 
 func _tick_enemies() -> void:
+	_paths_left = PATHS_PER_TICK
 	hash.clear()
 	for e in active:
 		if e.state != Enemy.State.DEAD:
@@ -2437,23 +2460,7 @@ func _tick_enemies() -> void:
 			_drop_enemy_pending(e.id)
 		_check_bark(e)
 	_tick_enemy_pending()
-	# 겹침 풀기: 이웃 몹·플레이어와 몸이 겹치지 않게(밀린 자리가 벽이면 그대로)
-	for e in active:
-		if e.state == Enemy.State.DEAD:
-			continue
-		if e.state == Enemy.State.IDLE and e.speed_now == 0.0 and e.pos.distance_squared_to(player.pos) > 9.0:
-			continue   # 가만히 선 적끼리는 밀 것이 없다(g1.3.211)
-		var keep := e.pos
-		for c in hash.query(e.pos, e.radius, 1.2):
-			if c != e and (c as Enemy).state != Enemy.State.DEAD:
-				e.separate(c, 0.5)
-		if player.act != Player.Act.DOWN:
-			if e.heavy() and player.act != Player.Act.DASH:
-				_block_player(e)
-			else:
-				e.separate(player, 1.0)
-		if not nav.walkable(e.pos):
-			e.pos = keep
+	_separate_enemies()
 	# 죽은 몸은 3초 뒤 치운다
 	for i in range(active.size() - 1, -1, -1):
 		var e := active[i]
@@ -2462,6 +2469,75 @@ func _tick_enemies() -> void:
 			_by_id.erase(e.id)
 			enemies.erase(e)
 			active.remove_at(i)
+
+
+## 적이 길을 찾아도 되나(한 칸 몫을 하나 씀).
+func take_path() -> bool:
+	_paths_left -= 1
+	return _paths_left >= 0
+
+
+## 겹침 풀기: 이웃 몹·주인공과 몸이 겹치지 않게(밀린 자리가 벽이면 그대로).
+## g1.3.196: 자리·반지름을 숫자 배열에 옮겨 놓고 이웃 칸만 본다 — 무리 수십 마리가 붙으면 이 단계가 규칙에서 가장 무거웠다.
+func _separate_enemies() -> void:
+	const CELL := 1.0
+	const ROW := 100003   # 칸 번호 = y × ROW + x(지도 폭보다 훨씬 큰 소수)
+	var body: Array[Enemy] = []
+	var xs := PackedFloat32Array()
+	var ys := PackedFloat32Array()
+	var rs := PackedFloat32Array()
+	var next := PackedInt32Array()   # 같은 칸의 다음 몸(-1 = 끝)
+	var head := {}
+	var max_r := 0.0
+	for e in active:
+		if e.state == Enemy.State.DEAD:
+			continue
+		var i := body.size()
+		var k := floori(e.pos.y / CELL) * ROW + floori(e.pos.x / CELL)
+		body.append(e)
+		xs.append(e.pos.x)
+		ys.append(e.pos.y)
+		rs.append(e.radius)
+		next.append(head.get(k, -1))
+		head[k] = i
+		max_r = maxf(max_r, e.radius)
+	for i in body.size():
+		var e := body[i]
+		var x := xs[i]
+		var y := ys[i]
+		var r := rs[i]
+		var reach := r + max_r
+		var x1 := floori((x + reach) / CELL)
+		var y1 := floori((y + reach) / CELL)
+		var moved := false
+		for cy in range(floori((y - reach) / CELL), y1 + 1):
+			for cx in range(floori((x - reach) / CELL), x1 + 1):
+				var j: int = head.get(cy * ROW + cx, -1)
+				while j >= 0:
+					var dx := x - xs[j]
+					var dy := y - ys[j]
+					var md := r + rs[j]
+					var l2 := dx * dx + dy * dy
+					if l2 < md * md and l2 >= 1e-8 and j != i:
+						var l := sqrt(l2)
+						var push := (md - l) * 0.5 / l
+						x += dx * push
+						y += dy * push
+						moved = true
+					j = next[j]
+		var keep := e.pos
+		if moved:
+			e.pos = Vector2(x, y)
+		if player.act != Player.Act.DOWN:
+			if e.heavy() and player.act != Player.Act.DASH:
+				_block_player(e)
+			else:
+				e.separate(player, 1.0)
+		if e.pos != keep:
+			if not nav.walkable(e.pos):
+				e.pos = keep
+			xs[i] = e.pos.x
+			ys[i] = e.pos.y
 
 
 ## 무거운 몸(정예·네임드·보스, g1.3.34): 주인공이 몸으로 밀어도 꿈쩍하지 않고, 주인공이 막힌다.
@@ -2698,6 +2774,9 @@ func _drop_enemy_pending(eid: int) -> void:
 	for j in range(_enemy_pending.size() - 1, -1, -1):
 		if int(_enemy_pending[j]["id"]) == eid:
 			_enemy_pending.remove_at(j)
+	for j in range(_enemy_walls.size() - 1, -1, -1):
+		if int(_enemy_walls[j]["id"]) == eid:
+			_enemy_walls.remove_at(j)
 	events.push(&"enemy_tele_cancel", {"id": eid})
 
 
@@ -2712,6 +2791,32 @@ func _tick_enemy_pending() -> void:
 		if e == null or e.state == Enemy.State.DEAD:
 			continue
 		_resolve_order(e.id, pd["o"])
+	for j in range(_enemy_walls.size() - 1, -1, -1):
+		var w: Dictionary = _enemy_walls[j]
+		var o: Dictionary = w["o"]
+		var d0 := float(w["at"])
+		w["at"] = d0 + float(o["speed"]) * dt
+		if not bool(w["hit"]) and wall_hits(o, d0, float(w["at"]), player.pos, player.radius) \
+				and player.take_hit(float(o["dmg"]) * in_k(enemy_by_id(int(w["id"])))):
+			w["hit"] = true
+			_hurt_by_order(o)
+		if float(w["at"]) >= float(o["length"]):
+			_enemy_walls.remove_at(j)
+
+
+## 밀려오는 벽의 앞면이 d0 → d1로 가는 동안 주인공에 닿나. 가운데가 빈틈 안이면 안 맞는다.
+static func wall_hits(o: Dictionary, d0: float, d1: float, p: Vector2, pr: float) -> bool:
+	var q: Vector2 = p - (o["center"] as Vector2)
+	var dir: Vector2 = o["dir"]
+	var ahead := q.dot(dir)
+	var side := q.dot(Vector2(-dir.y, dir.x))
+	var half := float(o["thick"]) * 0.5 + pr
+	if ahead < d0 - half or ahead > d1 + half or absf(side) > float(o["width"]) * 0.5 + pr:
+		return false
+	for g: Variant in o["gaps"]:
+		if absf(side - float(g)) <= float(o["gap_w"]) * 0.5:
+			return false
+	return true
 
 
 ## 모양 안에 주인공이 있나(몸 반지름 포함). circle·ring(r0~r) · cone(자리에서 dir로 length, angle) · line(자리에서 dir로 length, 폭 width).
@@ -2738,6 +2843,10 @@ static func order_hits(o: Dictionary, p: Vector2, pr: float) -> bool:
 
 
 func _resolve_order(eid: int, o: Dictionary) -> void:
+	if str(o["shape"]) == "wall":   # 이제부터 간다 — 맞는지는 _tick_enemy_pending이 틱마다
+		_enemy_walls.append({"id": eid, "o": o, "at": 0.0, "hit": false})
+		events.push(&"boss_strike", {"id": eid, "o": o, "landed": false})
+		return
 	var landed := order_hits(o, player.pos, player.radius) and player.take_hit(float(o["dmg"]) * in_k(enemy_by_id(eid)))
 	events.push(&"boss_strike", {"id": eid, "o": o, "landed": landed})
 	# 끌어당김(사슬 갈고리): 맞으면 기술 쓴 자리 쪽으로 pull m(벽 앞에서 멈춤)
@@ -2766,9 +2875,13 @@ func _resolve_order(eid: int, o: Dictionary) -> void:
 		if e != null and e.state != Enemy.State.DEAD:
 			_enemy_order(e, nx)
 	if landed:
-		events.push(&"player_hurt", {"dmg": float(o["dmg"]), "from": o["center"], "hp": player.hp})
-		if player.act == Player.Act.DOWN:
-			events.push(&"player_down", {})
+		_hurt_by_order(o)
+
+
+func _hurt_by_order(o: Dictionary) -> void:
+	events.push(&"player_hurt", {"dmg": float(o["dmg"]), "from": o["center"], "hp": player.hp})
+	if player.act == Player.Act.DOWN:
+		events.push(&"player_down", {})
 
 
 ## 쓰러지면 REVIVE_TIME 뒤 가장 가까운 귀환 지점에서 일어나고, 몹은 제자리로 돌아간다.

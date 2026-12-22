@@ -29,8 +29,10 @@ func _shot(name: String) -> void:
 
 
 func _wait(frames: int) -> void:
+	root.disable_3d = true   # 찍지 않는 프레임은 그리지 않는다
 	for i in frames:
 		await process_frame
+	root.disable_3d = false
 
 
 func _run() -> void:
@@ -113,6 +115,7 @@ func _run() -> void:
 	await _wait(30)
 	hud.talk.choose_label("stash")
 	await _wait(4)
+	var tmv := InputEventMouseMotion.new()
 	tmv.position = hud.talk._stash_rect(1).get_center()
 	hud.talk._gui_input(tmv)
 	await _shot("보관함-짐")

@@ -186,15 +186,15 @@ def caravan():
         B.prop('st_wares', (x - 0.5, y + 1.5), 6, r=0.5, h=0.4, glow=[0.6, 0.9, 5.5], **g),   # g1.3.207 펼친 좌판
         B.prop('crate', (x + 3.2, y - 0.6), 30, w=0.95, r=0.45, h=0.5, **g), B.prop('sacks', (x + 4.0, y + 0.8), 80, r=0.6, h=0.8, **g),
         B.prop('traveler_pack', (x - 3.6, y + 1.8), 200, r=0.5, h=0.6, **g),
-        N('npc_m2', 'idle', (x - 0.3, y - 0.2), (x + 0.4, y + 6), name='리오르', talk='lior', tint=[0.55, 1.05, 1.1], routine=['look_around', 'talk']),
-        N('npc_m', 'idle', (x - 3.2, y + 0.4), (x - 4.4, y - 0.6), name='하벨', talk='habel', tint=OCHRE, routine=['look_around'], size=0.95),
+        N('npc_m2', 'idle', (x - 0.3, y - 0.2), (x + 0.4, y + 6), name='리오르', talk='lior', tint=[0.72, 0.95, 0.98], routine=['look_around', 'talk']),
+        N('npc_m', 'idle', (x - 3.2, y + 0.4), (x - 4.4, y - 0.6), name='하벨', talk='habel', tint=[1.0, 0.86, 0.66], routine=['look_around'], size=0.95),
         N('npc_coat_m', 'look_around', (x + 4.4, y - 3.2), (x + 9, y - 6), tint=[0.5, 0.5, 0.46], routine=['idle'], phase=0.6, name='상단 호위', lines=['바퀴 자국은 쓸고 간다. 따라오는 놈들이 있어서.']),
         N('npc_coat_f', 'look_around', (x - 4.8, y - 3.6), (x - 9, y - 4), tint=[0.52, 0.5, 0.46], routine=['idle'], phase=1.5, name='상단 호위', lines=['뒤쪽 조용함. 너무 조용함.']),
         N('npc_m4', 'kneel_fix', (x + 2.4, y + 0.6), (x + 3.2, y - 0.6), tint=CLAY, phase=0.3, name='짐꾼', lines=['끈이 또 풀렸어. 누가 묶었나 보자.']),
         N('npc_f3', 'idle', (x + 2.4, y + 3.2), (x + 2.4, y + 0.6), tint=BONE, routine=['look_around'], phase=1.0, name='짐꾼', lines=['네가 묶었잖아.']),
         # 세 번 만난 에워싸인 짐꾼은 상단을 따라다닌다
         N('npc_m2', 'idle', (x + 4.4, y + 3.4), (x + 2.4, y + 3.2), name='짐꾼 도무', talk='porter_home', tint=CLAY, routine=['look_around'], after='settled:pinned_porter'),
-    ]
+    ] + B.tied_mule([x - 5.0, y - 1.0], 335, **g)   # 바람길 상단의 노새 「삼촌」
     return P, [dict(id='wind_caravan', sites=[list(p) for p in CARAVAN])]
 
 
