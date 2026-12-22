@@ -31,6 +31,8 @@ var xp := 0.0                   ## 이번 레벨 안에서 모은 경험치
 var learned: Dictionary = {}    ## 기술 id(String) → 랭크(1..rank_max). g1.3.178부터 칸 키가 아니라 기술 id(직업-기술-전체-목록-v1)
 var skill_slots: Dictionary = {}   ## 칸 키(skill_q…ult) → 끼운 기술 id. 장비 칸 이름 equip은 장비 작업 몫으로 비워 둠
 var default_slots: Dictionary = {} ## 직업 기본 칸(balance classes.<직업>.loadout) — 빈 칸·옛 저장 옮기기
+var evo: Dictionary = {}        ## 기술 id → 고른 진화 갈래("a"|"b", g1.3.194 기술 진화 — 언제든 무료로 바꿈)
+var mods: Dictionary = {}       ## 기술 id → 끼운 룬 변형 돌(칸 차례, {} = 빈 칸). 돌 = {id, kind: "rune_mod", mod, val, lv}
 var free_art := ""              ## 배운 채 시작하는 첫 몸 기술(= 기본 Q 칸, 시트 성장_해금 lv001.1 「첫 기술은 공짜로 배운 채 시작」) — 단련 점을 쓰지 않음
 var glyphs: Array = []          ## 가진 룬 글자 id(룬 문자 기준서 v3 — 글자 자료는 직업 스레드가 data/runes.json으로 만든다)
 var runes: Array = []           ## 가진 그릇 룬 id("직업.자동키", 예: berserker.afterimage)
@@ -298,6 +300,142 @@ func reset_training() -> void:
 	_grant_free_art()
 
 
+# ------------------------------------------------------------------ 기술 진화·룬 변형(g1.3.194)
+## 진화 줄 하나 = balance classes.<직업>.arts.<기술>.evo.<키> {rank, branch?, name, desc, mul, cd_mul, …}(ArtForge 머리말).
+## 갈래 = branch 칸, 없으면 키 첫 글자(a·a2 → a, b·b2 → b, 그 밖 = 어느 갈래든 고르면 켜짐). 기술 랭크가 rank 이상일 때 켜진다.
+
+static func evo_branch(key: String, e: Dictionary) -> String:
+	if e.has("branch"):
+		return str(e["branch"])
+	var c := key.substr(0, 1)
+	return c if c == "a" or c == "b" else ""
+
+
+## 고를 수 있는 갈래(차례대로)와 그 갈래가 열리는 랭크.
+func evo_choices(def: Dictionary) -> Dictionary:
+	var out := {}
+	var ev: Dictionary = def.get("evo", {})
+	for k: String in ev:
+		var br := evo_branch(k, ev[k])
+		if br == "":
+			continue
+		var r := int((ev[k] as Dictionary).get("rank", rank_max()))
+		out[br] = mini(int(out.get(br, r)), r)
+	return out
+
+
+## 켜진 진화 키(랭크·키 차례). 고른 갈래가 없으면 갈래 없는 줄도 꺼져 있다(완성형은 고른 갈래를 잇는다).
+func evo_keys(id: String, def: Dictionary) -> Array:
+	var ev: Dictionary = def.get("evo", {})
+	var pick := str(evo.get(id, ""))
+	if ev.is_empty() or pick == "":
+		return []
+	var r := rank_max() if open_all else int(learned.get(id, 0))
+	var keys: Array = []
+	for k: String in ev:
+		var br := evo_branch(k, ev[k])
+		if (br == pick or br == "") and int((ev[k] as Dictionary).get("rank", rank_max())) <= r:
+			keys.append(k)
+	keys.sort_custom(func(x: String, y: String) -> bool:
+		var rx := int((ev[x] as Dictionary).get("rank", 0))
+		var ry := int((ev[y] as Dictionary).get("rank", 0))
+		return rx < ry or (rx == ry and x < y))
+	return keys
+
+
+## 갈래 고르기(무료, 언제든). br = "" 이면 고른 것을 지운다. 그 갈래가 열리는 랭크에 닿아야 한다.
+func pick_evo(id: String, br: String, def: Dictionary) -> bool:
+	if br == "":
+		evo.erase(id)
+		return true
+	var ch := evo_choices(def)
+	if not ch.has(br):
+		return false
+	var r := rank_max() if open_all else int(learned.get(id, 0))
+	if r < int(ch[br]):
+		return false
+	evo[id] = br
+	return true
+
+
+## 지금 레벨에 열린 룬 변형 칸 수(growth.mod_slots = 칸이 열리는 레벨들, 시트 성장_해금 lv007.2·lv036.1).
+func mod_slots() -> int:
+	var lv: Array = cfg.get("mod_slots", [7, 36])
+	if open_all:
+		return lv.size()
+	var n := 0
+	for v: Variant in lv:
+		if level >= int(v):
+			n += 1
+	return n
+
+
+## 기술에 끼운 돌(열린 칸 안만, 빈 칸 뺌).
+func mods_of(id: String) -> Array:
+	var out: Array = []
+	var arr: Array = mods.get(id, [])
+	for i in mini(arr.size(), mod_slots()):
+		if arr[i] is Dictionary and not (arr[i] as Dictionary).is_empty():
+			out.append(arr[i])
+	return out
+
+
+## 짐의 돌(bag_i)을 기술 칸 i에 끼운다. 그 칸에 있던 돌은 짐으로 돌아간다.
+func socket_mod(id: String, i: int, bag_i: int) -> bool:
+	if i < 0 or i >= mod_slots() or bag_i < 0 or bag_i >= bag.size():
+		return false
+	var st: Dictionary = bag[bag_i]
+	if str(st.get("kind", "")) != "rune_mod":
+		return false
+	var arr: Array = (mods.get(id, []) as Array).duplicate()
+	while arr.size() <= i:
+		arr.append({})
+	bag.remove_at(bag_i)
+	if arr[i] is Dictionary and not (arr[i] as Dictionary).is_empty():
+		bag.append(arr[i])
+	arr[i] = st
+	mods[id] = arr
+	return true
+
+
+## 칸 i의 돌을 짐으로 뺀다(짐이 차면 안 됨).
+func unsocket_mod(id: String, i: int) -> bool:
+	var arr: Array = mods.get(id, [])
+	if i < 0 or i >= arr.size() or not (arr[i] is Dictionary) or (arr[i] as Dictionary).is_empty():
+		return false
+	if bag.size() >= bag_size():
+		return false
+	bag.append(arr[i])
+	arr[i] = {}
+	return true
+
+
+## 변형 돌 하나 굴리기: kind = balance mods 키, u = 0..1 무작위. 값은 steps 칸으로 끊는다(시트 룬변형 「굴리는 칸」).
+static func roll_mod(mods_cfg: Dictionary, kind: String, u: float, lv: int) -> Dictionary:
+	var row: Dictionary = mods_cfg.get(kind, {})
+	if row.is_empty():
+		return {}
+	var lo := float(row.get("min", 0.0))
+	var hi := float(row.get("max", lo))
+	var steps := maxi(int(row.get("steps", 5)), 1)
+	var v := lo if steps <= 1 else lo + (hi - lo) * roundf(clampf(u, 0.0, 1.0) * (steps - 1)) / float(steps - 1)
+	if str(row.get("unit", "")) in ["마리", "갈래", "개"]:
+		v = roundf(v)
+	return {"id": "mod_%s_%d" % [kind, int(u * 1000000.0)], "kind": "rune_mod", "mod": kind, "val": snappedf(v, 0.01), "lv": lv}
+
+
+## 이 레벨에 떨어질 수 있는 변형 종류와 무게(시트 룬변형 「나오기 시작 레벨」·「떨어질 무게」).
+static func mod_table(mods_cfg: Dictionary, lv: int) -> Dictionary:
+	var out := {}
+	for k: String in mods_cfg:
+		if k.begins_with("_") or not (mods_cfg[k] is Dictionary):
+			continue
+		var row: Dictionary = mods_cfg[k]
+		if lv >= int(row.get("from_lv", 1)):
+			out[k] = float(row.get("weight", 1.0))
+	return out
+
+
 # ------------------------------------------------------------------ 그릇·그릇 룬
 
 ## 지금 레벨에 열린 그릇 칸 수.
@@ -468,7 +606,7 @@ func to_dict() -> Dictionary:
 	return {"level": level, "xp": xp, "learned": learned.duplicate(), "skill_slots": skill_slots.duplicate(), "glyphs": glyphs.duplicate(),
 		"runes": runes.duplicate(), "vessel": vessel.duplicate(), "codex": codex.duplicate(), "shards": shards,
 		"offered": offered, "oaths": oaths.duplicate(), "bag": bag.duplicate(true), "flags": flags.duplicate(),
-		"play_time": play_time}
+		"play_time": play_time, "evo": evo.duplicate(), "mods": mods.duplicate(true)}
 
 
 func load_dict(d: Dictionary) -> void:
@@ -494,6 +632,10 @@ func load_dict(d: Dictionary) -> void:
 	bag = (d.get("bag", []) as Array).duplicate(true)
 	flags = (d.get("flags", {}) as Dictionary).duplicate()
 	play_time = maxf(float(d.get("play_time", 0.0)), 0.0)
+	evo = {}
+	for k: Variant in (d.get("evo", {}) as Dictionary):
+		evo[str(k)] = str(d["evo"][k])
+	mods = (d.get("mods", {}) as Dictionary).duplicate(true)
 	_fit_vessel()
 	while spent() > level - 1 and not learned.is_empty():   # 손댄 저장 파일: 점보다 많이 쓴 것은 되돌림
 		learned.clear()

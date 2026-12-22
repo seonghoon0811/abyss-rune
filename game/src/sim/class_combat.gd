@@ -66,6 +66,8 @@ func fire(from: Vector2, dir: Vector2, p: Dictionary, src: String, key: StringNa
 		"bounce_n": 0, "side_knock": bool(p.get("side_knock", false)), "crit": bool(p.get("crit", false)),
 		"seek": bool(p.get("seek", false)), "turn_rate": float(p.get("turn_rate", HOMING_TURN)),
 		"seek_delay": float(p.get("seek_delay", 0.0)),   # 이 초 동안은 쏜 쪽으로 곧게(하늘로 솟는 동안) — 그 뒤 휘어 쫓음
+		"leave": float(p.get("leave", 0.0)),   # 룬 변형 남김(g1.3.194): 끝난 자리에 장판이 leave초
+		"flown": str(p.get("flown", "")),     # 룬 변형 날림: 근접 판정이 탄이 된 것(화면이 칼 기운 탄으로 그림)
 	}
 	_next += 1
 	projectiles.append(pr)
@@ -158,6 +160,8 @@ func _tick_projectiles(dt: float) -> void:
 				_explode(pr, b, null)   # 사거리 끝에서도 터짐(룬 탄)
 		if ended:
 			w.events.push(&"proj_end", {"id": pr["id"], "pos": pr["pos"], "style": pr["style"]})
+			if float(pr["leave"]) > 0.0 and str(pr["src"]) == "skill":
+				w.leave_zone(pr["pos"], 1.8, float(pr["leave"]), pr["key"])
 			projectiles.remove_at(j)
 
 
@@ -270,6 +274,7 @@ func add_zone(p: Dictionary, at: Vector2, src: String, key: StringName) -> Dicti
 		"vuln": float(p.get("vuln", 0.0)), "ward_k": float(p.get("ward_k", 0.0)), "glyph": str(p.get("glyph", "")),
 		# 덫(g1.3.189 바람 덫): arm초 뒤부터 적이 r m 안에 들면 터져 snap 판정(둘레 피해 + 묶음) 하고 사라짐. max = 같은 종류 최대 수
 		"snap": p.get("snap", {}), "arm": float(p.get("arm", 0.0)),
+		"elem": str(p.get("elem", "")),   # 룬 변형 속성(g1.3.194): 장판 빛 색
 	}
 	_next += 1
 	var cap := int(p.get("max", 0))
@@ -288,7 +293,7 @@ func add_zone(p: Dictionary, at: Vector2, src: String, key: StringName) -> Dicti
 			w.events.push(&"zone_end", {"id": old["id"], "kind": old["kind"], "read": false})
 	zones.append(z)
 	w.events.push(&"zone_add", {"id": z["id"], "kind": z["kind"], "glyph": z["glyph"], "pos": at, "r": z["r"], "time": z["time"],
-		"skey": key})
+		"skey": key, "elem": z["elem"]})
 	return z
 
 
@@ -363,6 +368,8 @@ func dmg_k(e: Enemy) -> float:
 	for z: Dictionary in zones:
 		if float(z["vuln"]) > 0.0 and e.pos.distance_to(z["pos"]) - e.radius <= float(z["r"]):
 			v = maxf(v, float(z["vuln"]))
+	if e.hex_t > 0.0:   # 룬 변형 그림자(g1.3.194): 약해져 피해를 더 받음
+		k += e.hex_k
 	return k + v
 
 

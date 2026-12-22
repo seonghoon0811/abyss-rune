@@ -159,6 +159,7 @@ func step(cmd: PlayerCmd) -> void:
 			_resolve_skill_strike()
 	_tick_pending()
 	combat.tick(dt)
+	_tick_burns()
 	_tick_auto()
 	_tick_growth()
 	_tick_enemies()
@@ -700,6 +701,8 @@ func hit_enemy(e: Enemy, mul: float, knock: float, dir: Vector2, src: String, ke
 		_on_kill(e, dir)
 	if is_crit and src != "auto":
 		_crit_chain(e)
+	if src == "skill":
+		skill_rider(e, key, amount)
 	return died
 
 
@@ -901,7 +904,8 @@ func _diff(e: Enemy) -> float:
 func out_k(e: Enemy, src: String, key: StringName) -> float:
 	var k := 1.0 - _diff(e)
 	if src == "skill":
-		k *= player.growth.rank_k(key, player.skills.get(key, {}))
+		var sd: Dictionary = player.skills.get(key, {})
+		k *= player.growth.rank_k(key, sd) * float(sd.get("dmg_k", 1.0))   # 진화·룬 변형 피해 배(ArtForge)
 	elif src == "auto":
 		k *= player.growth.vessel_k()
 	return k
@@ -1145,7 +1149,9 @@ func _resolve_skill_strike() -> void:
 			"from": at, "to": at, "center": at, "radius": float(p.get("r", 3.0)), "shape": shp, "hits": 0, "kills": 0,
 			"reset": false, "aim": player.skill_to})
 		return
-	var res := strike_area(p, origin, player.skill_dir, "skill", key, {})
+	var sdir := player.skill_dir.rotated(deg_to_rad(float(p.get("turn", 0.0))))   # 갈라진 판정(룬 변형 갈라짐)은 옆으로 틀어 침
+	var res := strike_area(p, origin, sdir, "skill", key, {})
+	_skill_after(def, p, i, res, key, sdir)
 	if int(res["hits"]) > 0 and not bool(def.get("burn", false)):
 		player.add_ember(1)   # 불씨는 태우지 않는 기술이 맞혀도 찬다
 	if def.has("trail") and player.trail_t <= player.act_t:   # 잿불 회오리: 지나간 자리에 짧은 불길(빛 놓기)
@@ -1166,6 +1172,134 @@ func _resolve_skill_strike() -> void:
 		var q: Dictionary = p["then"]
 		_pending.append({"t": float(q.get("delay", 0.5)), "p": q, "origin": player.pos, "dir": player.skill_dir,
 			"src": "skill", "key": key, "kind": "then"})
+
+
+# ------------------------------------------------------------------ 기술 진화·룬 변형(g1.3.194, ArtForge가 입힌 칸을 읽음)
+
+## 근접 판정 뒤에 잇는 것: 남김(친 자리 장판) · 마지막 판정에서 터짐 · 되돌아옴 · 메아리 · 늘어남(앞으로 한 번 더).
+func _skill_after(def: Dictionary, p: Dictionary, i: int, res: Dictionary, key: StringName, sdir: Vector2) -> void:
+	var mech: Dictionary = def.get("mech", {})
+	if mech.has("leave") and str(def.get("shape", "")) != "spin":
+		var lr := maxf(float(res["r"]), (res["a"] as Vector2).distance_to(res["b"]) * 0.5)
+		leave_zone(res["center"], clampf(lr, 1.2, 4.5), float(mech["leave"]), key)
+	if i != int(def.get("last_i", -1)) or bool(p.get("split_of", false)) or str(def.get("shape", "")) == "spin":
+		return
+	var strikes: Array = def.get("strikes", [])
+	var sum_mul := 0.0
+	for s: Dictionary in strikes:
+		if not bool(s.get("split_of", false)):
+			sum_mul += float(s.get("mul", 1.0))
+	if mech.has("pop"):
+		var q := {"shape": "circle", "radius": 2.4, "mul": sum_mul * float(mech["pop"]), "knock": 0.8, "launch": 0.4}
+		_pending.append({"t": 0.22, "p": q, "origin": res["center"], "dir": sdir, "src": "skill", "key": key, "kind": "pop"})
+	if mech.has("return"):   # 끝자리에서 몸 쪽으로 되짚어 오는 띠
+		var back: Vector2 = player.pos - (res["center"] as Vector2)
+		if back.length() > 1.0:
+			var q := {"shape": "line", "from": 0.0, "length": back.length(), "width": 2.0,
+				"mul": float(p.get("mul", 1.0)) * float(mech["return"]) * 1.5, "knock": 0.3}
+			_pending.append({"t": 0.32, "p": q, "origin": res["center"], "dir": back.normalized(), "src": "skill", "key": key,
+				"kind": "return", "from": res["center"]})
+	if mech.has("echo"):   # 메아리: 같은 판정들이 룬빛 잔상으로 한 번 더
+		for s: Dictionary in strikes:
+			if str(s.get("shape", "circle")) in ["proj", "zone", "path"]:
+				continue
+			var q: Dictionary = s.duplicate()
+			q["mul"] = float(s.get("mul", 1.0)) * float(mech["echo"])
+			var org := player.skill_to if bool(s.get("aim", false)) else player.pos
+			_pending.append({"t": 0.55 + float(s.get("t", 0.0)) - float(p.get("t", 0.0)) + 0.2, "p": q, "origin": org,
+				"dir": player.skill_dir.rotated(deg_to_rad(float(s.get("turn", 0.0)))), "src": "skill", "key": key, "kind": "echo"})
+	var more := int(def.get("more", 0))
+	if more > 0:   # 늘어남(근접): 마지막 두 판정의 간격대로 앞으로 이어 친다
+		var last: Dictionary = p
+		var prev: Dictionary = strikes[i - 1] if i > 0 and str((strikes[i - 1] as Dictionary).get("shape", "")) == str(p.get("shape", "")) else {}
+		var step_at := float(last.get("at", 0.0)) - float(prev.get("at", 0.0)) if not prev.is_empty() else float(last.get("radius", 2.0))
+		var step_t := maxf(float(last.get("t", 0.0)) - float(prev.get("t", 0.0)), 0.1) if not prev.is_empty() else 0.15
+		for j in more:
+			var q: Dictionary = last.duplicate()
+			q["at"] = float(last.get("at", 0.0)) + step_at * (j + 1)
+			q.erase("then")
+			_pending.append({"t": step_t * (j + 1), "p": q, "origin": player.pos, "dir": sdir, "src": "skill", "key": key, "kind": "more"})
+
+
+## 친 자리에 남는 장판(룬 변형 남김): 잿불이면 불길, 그 밖은 룬빛 장판(서리 = 느려짐).
+func leave_zone(at: Vector2, r: float, t: float, key: StringName) -> void:
+	var sd: Dictionary = player.skills.get(key, {})
+	var el := str(sd.get("elem", ""))
+	var z := {"kind": "fire" if el == "ember" or (el == "" and player.class_id == "berserker") else "rune", "elem": el,
+		"r": r, "time": t, "tick": 0.5, "burn": t, "mul": 0.14, "light": true, "slow": 0.3 if el == "frost" else 0.0,
+		"vuln": float(sd.get("elem_v", 0.0)) if el == "shadow" else 0.0}
+	combat.add_zone(z, at, "skill", key)
+
+
+## 기술이 적을 맞힐 때 붙는 것: 속성(잿불 불탐 · 서리 느려짐 · 번개 곁 적 · 그림자 약해짐)과 이음(다음 적으로 튐).
+## 붙은 것끼리는 다시 붙지 않는다(src "rider").
+func skill_rider(e: Enemy, key: StringName, amount: float) -> void:
+	var sd: Dictionary = player.skills.get(key, {})
+	var el := str(sd.get("elem", ""))
+	var v := float(sd.get("elem_v", 0.0))
+	match el:
+		"ember":
+			e.ignite(amount * v / 3.0, 3.0)
+		"frost":
+			e.slow(clampf(v, 0.0, 0.8), 2.0)
+		"shadow":
+			e.hex(v, 4.0)
+		"bolt":
+			var nb := _near_enemy(e.pos, 5.0, {e.id: true})
+			if nb != null:
+				_rider_hit(nb, amount * v, e.pos, key, "bolt")
+	var mech: Dictionary = sd.get("mech", {})
+	if mech.has("link"):
+		var skip := {e.id: true}
+		var at := e.pos
+		for n in int(roundf(float(mech["link"]))):
+			var nx := _near_enemy(at, 6.0, skip)
+			if nx == null:
+				break
+			skip[nx.id] = true
+			_rider_hit(nx, amount * 0.5, at, key, "link")
+			at = nx.pos
+
+
+func _near_enemy(at: Vector2, r: float, skip: Dictionary) -> Enemy:
+	var best: Enemy = null
+	var best_d := r
+	for c in hash.query(at, r, 1.2):
+		var e := c as Enemy
+		if e == null or not e.targetable() or skip.has(e.id):
+			continue
+		var d := e.pos.distance_to(at)
+		if d < best_d:
+			best_d = d
+			best = e
+	return best
+
+
+## 붙은 피해 하나(번개·이음·불탐): 치명타·배수 없이 그대로, 사건 skill_link(화면이 이어진 빛을 그림).
+func _rider_hit(e: Enemy, amount: float, from: Vector2, key: StringName, how: String) -> void:
+	var dir := (e.pos - from).normalized() if e.pos.distance_squared_to(from) > 1e-4 else Vector2.RIGHT
+	var died := e.take_hit(amount, dir, 0.2 if how != "burn" else 0.0, 0.0, 0.0, time)
+	wake_pack(e)
+	dmg_by["skill"] = float(dmg_by.get("skill", 0.0)) + amount
+	events.push(&"hit", {"id": e.id, "dmg": amount, "crit": false, "pos": e.pos, "dir": dir, "died": died,
+		"combo": 2, "skill": key, "src": "rider", "rider": how})
+	if how != "burn":
+		var sd: Dictionary = player.skills.get(key, {})
+		events.push(&"skill_link", {"from": from, "to": e.pos, "how": how, "elem": str(sd.get("elem", "")), "skey": key})
+	if died:
+		_on_kill(e, dir)
+
+
+## 불탐(룬 변형 잿불): 0.5초마다.
+func _tick_burns() -> void:
+	for e in enemies:
+		if e.burn_t <= 0.0:
+			continue
+		e.burn_t = maxf(e.burn_t - dt, 0.0)
+		e.burn_tick -= dt
+		if e.burn_tick <= 0.0 and e.targetable():
+			e.burn_tick = 0.5
+			_rider_hit(e, e.burn_dps * 0.5, e.pos, player.skill_key, "burn")
 
 
 ## 판정 하나: p = {shape: circle|line|path|cone, radius|length|width|angle|at|from|ahead, mul, knock, stun, launch}.
@@ -1262,6 +1396,8 @@ func strike_area(p: Dictionary, origin: Vector2, dir: Vector2, src: String, key:
 			_on_kill(e, hdir)
 		if is_crit and src != "auto":
 			_crit_chain(e)
+		if src == "skill" and read:   # 장판 틱(read = false)에는 붙지 않음 — 번개·이음이 끝없이 튀지 않게
+			skill_rider(e, key, amount)
 	if src != "auto":
 		if shape == "cone":
 			inter.strike(self, "cone", origin, dir, a, b, reach, half, 2)

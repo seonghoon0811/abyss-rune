@@ -36,6 +36,7 @@ var rune_max: float
 enum Act { FREE, ATTACK, DASH, DOWN, SKILL }
 var act: Act = Act.FREE
 var act_t: float = 0.0          ## 지금 행동으로 들어온 뒤 지난 시간
+var act_dt: float = 0.0         ## 이번 틱에 act_t가 흐른 양(스킬 빨라짐이면 dt보다 큼, g1.3.194)
 var combo_i: int = 0            ## 지금(또는 마지막) 타 번호
 var combo_hits: Array = []      ## balance combo.hits
 var chain_window: float = 0.5
@@ -278,7 +279,8 @@ func stop() -> void:
 ## w: 적 위치를 묻는 데만 쓴다(다가가서 벨 적). 판정은 World.
 func tick(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 	_repath_cd -= dt
-	act_t += dt
+	act_dt = dt * skill_speed() if act == Act.SKILL else dt   # 빨라짐(룬 변형 quick·진화 speed): 스킬 동작 시간이 빨리 흐름
+	act_t += act_dt
 	_since_combo += dt
 	strike = -1
 	skill_strike = -1
@@ -643,6 +645,13 @@ func guarding() -> bool:
 
 
 ## 판정 목록(balance skills.*.strikes): [{t, shape, …}] — 판정마다 모양·배수·밀침이 다르다.
+## 지금 쓰는 스킬의 빠르기(ArtForge speed — 룬 변형 빨라짐·진화). 스킬 밖이면 1.
+func skill_speed() -> float:
+	if act != Act.SKILL or not skills.has(skill_key):
+		return 1.0
+	return float((skills[skill_key] as Dictionary).get("speed", 1.0))
+
+
 func skill_strikes(def: Dictionary) -> Array:
 	return def.get("strikes", [])
 
@@ -666,8 +675,8 @@ func _tick_skill(cmd: PlayerCmd, dt: float) -> void:
 	if def.has("dash"):
 		var t0 := float(def.get("dash_from", 0.0))
 		var t1 := float(def.get("dash_to", 0.2))
-		if act_t > t0 and act_t - dt < t1:
-			var span := minf(act_t, t1) - maxf(act_t - dt, t0)
+		if act_t > t0 and act_t - act_dt < t1:
+			var span := minf(act_t, t1) - maxf(act_t - act_dt, t0)
 			var spd := float(def["dash"]) / maxf(t1 - t0, 0.01)
 			var ddir := -skill_dir if bool(def.get("dash_back", false)) else skill_dir   # 물러서며 쏘기: 바라보는 쪽은 그대로, 몸은 뒤로
 			_slide(ddir * spd * span)
@@ -677,7 +686,7 @@ func _tick_skill(cmd: PlayerCmd, dt: float) -> void:
 		# 도약: leap_from~leap_to 동안 출발점 → 내릴 자리(가속 없이 곧게, 높이는 화면이 그림)
 		var t0 := float(def.get("leap_from", 0.1))
 		var t1 := float(def.get("leap_to", 0.5))
-		if act_t > t0 and act_t - dt < t1:
+		if act_t > t0 and act_t - act_dt < t1:
 			var u := clampf((act_t - t0) / maxf(t1 - t0, 0.01), 0.0, 1.0)
 			var goal := skill_from.lerp(skill_to, u)
 			var step := goal - pos
@@ -687,7 +696,7 @@ func _tick_skill(cmd: PlayerCmd, dt: float) -> void:
 	var strikes := skill_strikes(def)
 	for i in strikes.size():
 		var t := float((strikes[i] as Dictionary).get("t", 0.0))
-		if act_t - dt < t and act_t >= t:
+		if act_t - act_dt < t and act_t >= t:
 			if skill_strike < 0:
 				skill_strike = i
 			else:
@@ -854,10 +863,11 @@ func rebuild_skills() -> void:
 	if w != "" and pool.has(w):
 		growth.skill_slots["ult"] = w
 	skills.clear()
+	var mods_cfg: Dictionary = _data.balance.get("mods", {})
 	for k: StringName in SKILL_KEYS:
 		var id := str(growth.skill_slots.get(str(k), ""))
-		if pool.has(id):
-			skills[k] = pool[id]
+		if pool.has(id):   # g1.3.194 기술 진화·룬 변형을 입힌 정의(ArtForge — 원래 정의는 그대로)
+			skills[k] = ArtForge.build(pool[id], growth.evo_keys(id, pool[id]), growth.mods_of(id), mods_cfg)
 			if not skill_cd.has(k):
 				skill_cd[k] = 0.0
 

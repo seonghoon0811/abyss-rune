@@ -212,6 +212,7 @@ func _press(action: String, arg: Variant) -> void:
 			pl.rebuild_skills()
 		"rank":
 			g.rank_up(StringName(str(arg)), _pool().get(str(arg), {}))
+			pl.rebuild_skills()   # 랭크가 진화 문턱에 닿으면 진화가 켜짐(g1.3.194)
 		"equip":   # arg = [칸 키, 기술 id]
 			pl.equip_skill(StringName(str(arg[0])), str(arg[1]))
 		"row":   # g1.3.166 지적 9(줄을 눌러 바로 찍기) — 새 스킬 창에선 목록 줄 두 번 누르기: 안 배웠으면 배우기, 배웠으면 랭크 올리기
@@ -223,6 +224,7 @@ func _press(action: String, arg: Variant) -> void:
 					pl.rebuild_skills()
 			elif g.rank(sk) < g.rank_max():
 				g.rank_up(sk, def)
+				pl.rebuild_skills()
 		"reset":
 			if world.in_camp():
 				g.reset_training()
