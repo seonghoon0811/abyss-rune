@@ -467,6 +467,7 @@ func add_zone(p: Dictionary, at: Vector2, src: String, key: StringName, dir := V
 		# ember_ps = 안에 서면 초당 불씨
 		"altar": bool(p.get("altar", false)), "ember_ps": float(p.get("ember_ps", 0.0)), "ember_acc": 0.0,
 		"drag_t": float(p.get("drag_t", 2.5)), "drag_mul": float(p.get("drag_mul", 0.12)),
+		"drag": bool(p.get("drag", false)),   # 제단 안에서 끌고 나간 불길(그 기술의 룬 변화 끝 효과를 내지 않음)
 		"follow": bool(p.get("follow", false)), "drift": float(p.get("drift", 0.0)), "dir": dir,
 		"drift_left": float(p.get("drift_m", 6.0)),
 	}

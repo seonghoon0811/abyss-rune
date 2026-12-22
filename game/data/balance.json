@@ -9649,8 +9649,8 @@
           "path": "gs.hwatotjigi",
           "adv": 1,
           "name": "잿불 제단",
-          "rune": "사름",
-          "gloss": "불살라 없앰",
+          "rune": "화톳",
+          "gloss": "한데 모아 크게 지핀 불",
           "icon": "b_me",
           "cost": 30,
           "cd": 12.0,
@@ -9745,7 +9745,292 @@
             }
           ],
           "desc": "대검을 거꾸로 땅에 박으면 둘레 4.5m에 룬 고리가 새겨지고 불기둥 여섯이 솟아 둘레 적을 밀어낸다. 6초 동안 고리 안이 타오르며, 그 안에서 쓰는 대검 기술은 친 자리에 불길을 끌고 나간다. 고리 안에 서 있으면 불씨가 1초에 하나씩 찬다.",
-          "icon_new": "b_hwatotbul"
+          "icon_new": "b_hwatotbul",
+          "evo": {
+            "a": {
+              "branch": "a",
+              "rank": 3,
+              "name": "넓은 제단",
+              "text": "고리가 넓어지고 불기둥이 아홉으로 는다",
+              "mul": 0.95,
+              "cd_mul": 1.0,
+              "cost_add": 2.0,
+              "r_mul": 1.15,
+              "count_add": 3,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "linger",
+              "anim": "same",
+              "fx": "아홉 기둥이 만드는 불의 울타리",
+              "hit_k": 0.789,
+              "sum0": 4.4,
+              "sum1": 5.3,
+              "size": 1.15,
+              "patch": {
+                "strikes.2": {
+                  "t": 1.0,
+                  "shape": "circle",
+                  "at": 3.68,
+                  "side": 0.0,
+                  "radius": 1.38,
+                  "mul": 0.3,
+                  "knock": 2.0,
+                  "launch": 0.6
+                },
+                "strikes.3": {
+                  "t": 1.0,
+                  "shape": "circle",
+                  "at": 2.82,
+                  "side": 2.37,
+                  "radius": 1.38,
+                  "mul": 0.3,
+                  "knock": 2.0,
+                  "launch": 0.6
+                },
+                "strikes.4": {
+                  "t": 1.0,
+                  "shape": "circle",
+                  "at": 0.64,
+                  "side": 3.62,
+                  "radius": 1.38,
+                  "mul": 0.3,
+                  "knock": 2.0,
+                  "launch": 0.6
+                },
+                "strikes.5": {
+                  "t": 1.0,
+                  "shape": "circle",
+                  "at": -1.84,
+                  "side": 3.19,
+                  "radius": 1.38,
+                  "mul": 0.3,
+                  "knock": 2.0,
+                  "launch": 0.6
+                },
+                "strikes.6": {
+                  "t": 1.0,
+                  "shape": "circle",
+                  "at": -3.46,
+                  "side": 1.26,
+                  "radius": 1.38,
+                  "mul": 0.3,
+                  "knock": 2.0,
+                  "launch": 0.6
+                },
+                "strikes.7": {
+                  "t": 1.0,
+                  "shape": "circle",
+                  "at": -3.46,
+                  "side": -1.26,
+                  "radius": 1.38,
+                  "mul": 0.3,
+                  "knock": 2.0,
+                  "launch": 0.6
+                }
+              },
+              "add": [
+                {
+                  "t": 1.0,
+                  "shape": "circle",
+                  "at": -1.84,
+                  "side": -3.19,
+                  "radius": 1.38,
+                  "mul": 0.3,
+                  "knock": 2.0,
+                  "launch": 0.6
+                },
+                {
+                  "t": 1.0,
+                  "shape": "circle",
+                  "at": 0.64,
+                  "side": -3.62,
+                  "radius": 1.38,
+                  "mul": 0.3,
+                  "knock": 2.0,
+                  "launch": 0.6
+                },
+                {
+                  "t": 1.0,
+                  "shape": "circle",
+                  "at": 2.82,
+                  "side": -2.37,
+                  "radius": 1.38,
+                  "mul": 0.3,
+                  "knock": 2.0,
+                  "launch": 0.6
+                }
+              ],
+              "note": "불기둥 아홉이 3.7m 둘레에(울타리)"
+            },
+            "b": {
+              "branch": "b",
+              "rank": 3,
+              "name": "칼에 깃든 제단",
+              "text": "불 자리가 땅 대신 내 몸을 따라온다",
+              "mul": 0.9,
+              "cd_mul": 1.0,
+              "cost_add": 2.0,
+              "r_mul": 1.25,
+              "count_add": 0,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "orbit",
+              "anim": "same",
+              "fx": "걸음마다 따라 도는 룬 고리",
+              "hit_k": 0.9,
+              "sum0": 4.4,
+              "sum1": 4.4,
+              "size": 1.25,
+              "patch": {
+                "strikes.1.follow": true
+              },
+              "note": "제단이 몸을 따라옴 — 그동안 쓰는 대검 기술은 늘 불길을 끌고 나감"
+            },
+            "a2": {
+              "branch": "a",
+              "rank": 5,
+              "name": "화산의 심장",
+              "text": "2초마다 가운데서 불기둥이 터지고 불똥이 비처럼 떨어진다",
+              "mul": 1.35,
+              "cd_mul": 1.0,
+              "cost_add": 5.0,
+              "r_mul": 1.12,
+              "count_add": 3,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "repeat",
+              "anim": "same",
+              "fx": "하늘까지 치솟는 굵은 불기둥",
+              "hit_k": 0.837,
+              "sum0": 4.4,
+              "sum1": 7.1,
+              "size": 1.12,
+              "patch": {
+                "strikes.0.then": {
+                  "delay": 2.0,
+                  "shape": "circle",
+                  "at": 0.0,
+                  "radius": 2.4,
+                  "mul": 0.9,
+                  "knock": 1.2,
+                  "launch": 1.0,
+                  "look": "fire_geyser",
+                  "then": {
+                    "delay": 2.0,
+                    "shape": "circle",
+                    "at": 0.0,
+                    "radius": 2.4,
+                    "mul": 0.9,
+                    "knock": 1.2,
+                    "launch": 1.0,
+                    "look": "fire_geyser",
+                    "then": {
+                      "delay": 2.0,
+                      "shape": "circle",
+                      "at": 0.0,
+                      "radius": 2.4,
+                      "mul": 0.9,
+                      "knock": 1.2,
+                      "launch": 1.0,
+                      "look": "fire_geyser"
+                    }
+                  }
+                }
+              },
+              "note": "제단 가운데서 2초마다 불기둥(2·4·6초)"
+            },
+            "b2": {
+              "branch": "b",
+              "rank": 5,
+              "name": "제단 폭파",
+              "text": "칼을 뽑아 올리면 남은 불이 모두 칼에 감겨 앞으로 한꺼번에 뿜어진다",
+              "mul": 1.42,
+              "cd_mul": 1.05,
+              "cost_add": 5.0,
+              "r_mul": 1.23,
+              "count_add": 0,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "burst",
+              "anim": "new:anim_gs_hwatotbul_b2",
+              "fx": "칼을 따라 솟구치는 불의 파도",
+              "hit_k": 0.94,
+              "sum0": 4.4,
+              "sum1": 6.65,
+              "patch": {
+                "strikes.1.time": 1.6,
+                "time": 1.55,
+                "cancel": 1.32
+              },
+              "add": [
+                {
+                  "t": 1.3,
+                  "shape": "line",
+                  "from": 0.5,
+                  "length": 12.0,
+                  "width": 3.6,
+                  "mul": 2.6,
+                  "knock": 2.0,
+                  "launch": 0.6,
+                  "break": 1.5,
+                  "look": "fire_surge"
+                }
+              ],
+              "note": "칼을 뽑아 올리면 제단 불이 칼에 감겨 앞 12m로 뿜어짐(제단은 곧 꺼짐)"
+            }
+          },
+          "fam": {
+            "ember": {
+              "name": "꺼지지 않는 재",
+              "text": "고리 밖으로 나간 적도 계속 탄다",
+              "when": "zone",
+              "eff": "burn",
+              "v": 0.3,
+              "unit": "비율",
+              "at": "main_zone"
+            },
+            "blade": {
+              "name": "불 속의 칼날",
+              "text": "기둥마다 칼금이 바깥으로 뻗는다",
+              "when": "end",
+              "eff": "edge_wave",
+              "v": 0.35,
+              "unit": "비율",
+              "r": 5.0,
+              "at": "strikes",
+              "n": 4
+            },
+            "frost": {
+              "name": "푸른 제단",
+              "text": "불이 푸르게 얼어붙고 끝까지 있던 적은 얼음에 갇힌다",
+              "when": "end",
+              "eff": "freeze",
+              "v": 1.0,
+              "unit": "초",
+              "at": "zone_end"
+            },
+            "bolt": {
+              "name": "벼락 제단",
+              "text": "기둥 여섯 사이를 번개가 잇는다",
+              "when": "zone",
+              "eff": "chain_bolt",
+              "v": 0.3,
+              "unit": "비율",
+              "r": 5.0,
+              "at": "main_zone",
+              "every_s": 1.0,
+              "n": 3
+            },
+            "shadow": {
+              "name": "검은 화로",
+              "text": "불빛이 닿은 적의 그림자가 땅에 박힌다",
+              "when": "zone",
+              "eff": "root",
+              "v": 0.8,
+              "unit": "초",
+              "at": "main_zone"
+            }
+          }
         },
         "deulbul": {
           "lv": 45,
@@ -9792,7 +10077,176 @@
             }
           ],
           "desc": "땅에 있는 내 불(18m 안 셋까지)과 내 자리를 모두 깨운다. 불마다 사람 키 두 배의 불의 벽이 사방 9m로 달려 나가고, 두 벽이 부딪히는 자리에서는 불기둥이 솟는다. 나는 앞으로 6m 나아간다.",
-          "icon_new": "b_deulbul"
+          "icon_new": "b_deulbul",
+          "evo": {
+            "a": {
+              "branch": "a",
+              "rank": 3,
+              "name": "두 번 도는 불",
+              "text": "벽이 끝까지 갔다가 되돌아오며 한 번 더 태운다",
+              "mul": 1.0,
+              "cd_mul": 1.0,
+              "cost_add": 2.0,
+              "r_mul": 1.0,
+              "count_add": 0,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "return",
+              "anim": "same",
+              "fx": "바깥에서 안으로 조여 오는 불의 고리",
+              "hit_k": 0.6,
+              "sum0": 9.0,
+              "sum1": 15.0,
+              "patch": {
+                "strikes.1.back": true
+              },
+              "note": "벽이 9m 끝에서 안으로 조여 오며 한 번 더"
+            },
+            "b": {
+              "branch": "b",
+              "rank": 3,
+              "name": "한 줄기 겁화",
+              "text": "모든 불이 앞 한 줄로 합쳐져 달린다",
+              "mul": 1.3,
+              "cd_mul": 1.1,
+              "cost_add": 2.0,
+              "r_mul": 1.0,
+              "count_add": 0,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "charge",
+              "anim": "same",
+              "fx": "강처럼 굽이치는 불길",
+              "hit_k": 2.108,
+              "sum0": 9.0,
+              "sum1": 5.55,
+              "patch": {
+                "strikes.1.merge": {
+                  "length": 14.0,
+                  "per_len": 3.0,
+                  "width": 3.2,
+                  "per_fire": 0.35,
+                  "delay": 0.12
+                }
+              },
+              "note": "불마다 길이 +3m·너비 +0.6m·피해 +35%인 앞 한 줄"
+            },
+            "a2": {
+              "branch": "a",
+              "rank": 5,
+              "name": "불타는 지평선",
+              "text": "벽이 화면 끝까지 달리고 지난 자리가 3초 탄다",
+              "mul": 1.28,
+              "cd_mul": 1.0,
+              "cost_add": 5.0,
+              "r_mul": 1.29,
+              "count_add": 0,
+              "time": 3.0,
+              "lumen": 0.0,
+              "mech": "trail",
+              "anim": "same",
+              "fx": "화면 가장자리까지 물드는 주황빛",
+              "hit_k": 1.2,
+              "sum0": 9.0,
+              "sum1": 9.6,
+              "patch": {
+                "strikes.1.r1": 11.6,
+                "strikes.1.scorch": {
+                  "r": 8.0,
+                  "time": 3.0,
+                  "tick": 0.5,
+                  "burn": 3.0,
+                  "mul": 0.1
+                }
+              },
+              "note": "벽이 11.6m까지, 지난 자리 8m가 3초 탐"
+            },
+            "b2": {
+              "branch": "b",
+              "rank": 5,
+              "name": "불의 해일",
+              "text": "합쳐진 불이 파도처럼 일어서 앞의 무리를 덮쳐 터진다",
+              "mul": 1.42,
+              "cd_mul": 1.05,
+              "cost_add": 5.0,
+              "r_mul": 1.23,
+              "count_add": 0,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "burst",
+              "anim": "new:anim_gs_deulbul_b2",
+              "fx": "집채만 한 불의 파도",
+              "hit_k": 1.495,
+              "sum0": 9.0,
+              "sum1": 8.55,
+              "patch": {
+                "strikes.1.merge": {
+                  "length": 14.0,
+                  "per_len": 3.0,
+                  "width": 3.2,
+                  "per_fire": 0.35,
+                  "delay": 0.12,
+                  "speed": 30.0,
+                  "pop": {
+                    "radius": 4.5,
+                    "mul": 3.0,
+                    "knock": 2.2,
+                    "launch": 0.8,
+                    "break": 2.0
+                  }
+                }
+              },
+              "note": "합친 줄 끝에서 불의 파도가 4.5m를 덮쳐 터짐"
+            }
+          },
+          "fam": {
+            "ember": {
+              "name": "옮겨붙는 겁화",
+              "text": "불타 쓰러진 적이 새 불씨가 된다",
+              "when": "hit",
+              "eff": "burn_spread",
+              "v": 0.25,
+              "unit": "비율",
+              "r": 5.0
+            },
+            "blade": {
+              "name": "불꽃 칼날",
+              "text": "벽 앞머리에 칼날이 줄지어 달린다",
+              "when": "end",
+              "eff": "edge_wave",
+              "v": 0.35,
+              "unit": "비율",
+              "r": 6.0,
+              "at": "srcs"
+            },
+            "frost": {
+              "name": "흰 겁화",
+              "text": "불의 벽이 얼음 벽으로 바뀌어 지나간 적을 얼린다",
+              "when": "hit",
+              "eff": "freeze",
+              "v": 1.0,
+              "unit": "초"
+            },
+            "bolt": {
+              "name": "불벼락",
+              "text": "부딪힌 자리마다 벼락이 내리꽂힌다",
+              "when": "end",
+              "eff": "bolt_drop",
+              "v": 0.4,
+              "unit": "비율",
+              "r": 3.0,
+              "at": "pillars"
+            },
+            "shadow": {
+              "name": "재의 장막",
+              "text": "탄 자리에 남은 적이 약해진다",
+              "when": "zone",
+              "eff": "weaken",
+              "v": 0.12,
+              "unit": "비율",
+              "r": 4.0
+            }
+          }
         },
         "hankal": {
           "lv": 15,
@@ -9832,7 +10286,177 @@
             }
           ],
           "desc": "칼을 감추듯 뒤로 돌렸다가 한 걸음에 적을 지나치며 앞 150° 6m를 단 한 번 벤다. 0.3초 뒤 벤 적이 모두 갈라진다. 불씨를 모두 태워 하나에 피해 +12%, 쓰러뜨리면 불씨 셋을 돌려받는다.",
-          "icon_new": "b_hankal"
+          "icon_new": "b_hankal",
+          "evo": {
+            "a": {
+              "branch": "a",
+              "rank": 3,
+              "name": "넓은 선고",
+              "text": "칼금이 둥글게 넓어져 옆의 적까지 지나간다",
+              "mul": 0.9,
+              "cd_mul": 1.0,
+              "cost_add": 2.0,
+              "r_mul": 1.25,
+              "count_add": 2,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "split",
+              "anim": "same",
+              "fx": "초승달로 벌어지는 금빛 줄",
+              "hit_k": 0.9,
+              "sum0": 7.2,
+              "sum1": 7.2,
+              "size": 1.25,
+              "patch": {
+                "strikes.0.angle": 200,
+                "strikes.0.then.angle": 200
+              }
+            },
+            "b": {
+              "branch": "b",
+              "rank": 3,
+              "name": "끊긴 숨",
+              "text": "늦게 갈라지는 시간이 1초로 길어지고 그만큼 세진다",
+              "mul": 1.3,
+              "cd_mul": 1.1,
+              "cost_add": 2.0,
+              "r_mul": 1.0,
+              "count_add": 0,
+              "time": 1.0,
+              "lumen": 0.0,
+              "mech": "charge",
+              "anim": "same",
+              "fx": "숨소리까지 멎은 화면",
+              "hit_k": 1.3,
+              "sum0": 7.2,
+              "sum1": 7.2,
+              "patch": {
+                "strikes.0.then.delay": 1.0
+              },
+              "note": "갈라지기까지 1초"
+            },
+            "a2": {
+              "branch": "a",
+              "rank": 5,
+              "name": "두 번째 침묵",
+              "text": "갈라진 적마다 칼금이 하나씩 더 뻗어 뒤의 적을 가른다",
+              "mul": 1.28,
+              "cd_mul": 1.0,
+              "cost_add": 5.0,
+              "r_mul": 1.34,
+              "count_add": 4,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "chain",
+              "anim": "same",
+              "fx": "적에게서 적으로 이어지는 금빛 줄",
+              "hit_k": 1.047,
+              "sum0": 7.2,
+              "sum1": 8.8,
+              "patch": {
+                "strikes.0.then.then": {
+                  "delay": 0.15,
+                  "shape": "cone",
+                  "length": 11.0,
+                  "angle": 50,
+                  "mul": 1.6,
+                  "knock": 1.2,
+                  "look": "late_cut_far"
+                }
+              },
+              "note": "갈라진 뒤 칼금이 뒤로 11m 더 뻗음"
+            },
+            "b2": {
+              "branch": "b",
+              "rank": 5,
+              "name": "멈춘 세상",
+              "text": "1초 동안 적의 움직임이 멎고, 그사이 세 번을 베어 한꺼번에 갈라진다",
+              "mul": 1.35,
+              "cd_mul": 1.0,
+              "cost_add": 5.0,
+              "r_mul": 1.12,
+              "count_add": 2,
+              "time": 1.0,
+              "lumen": 0.0,
+              "mech": "repeat",
+              "anim": "new:anim_gs_hankal_b2",
+              "fx": "멎은 화면에 겹치는 세 줄",
+              "hit_k": 0.45,
+              "sum0": 7.2,
+              "sum1": 21.6,
+              "patch": {
+                "strikes.0.stun": 1.0,
+                "strikes.0.then.delay": 1.0,
+                "strikes.0.then.mul": 19.8,
+                "strikes.0.then.look": "late_cut_three"
+              },
+              "add": [
+                {
+                  "t": 0.62,
+                  "shape": "cone",
+                  "length": 6.0,
+                  "angle": 150,
+                  "mul": 0.6,
+                  "knock": 0.0,
+                  "stun": 1.0
+                },
+                {
+                  "t": 0.76,
+                  "shape": "cone",
+                  "length": 6.0,
+                  "angle": 150,
+                  "mul": 0.6,
+                  "knock": 0.0,
+                  "stun": 1.0
+                }
+              ],
+              "note": "1초 멎은 동안 세 번 베고 1.48초에 세 칼 몫이 한꺼번에 갈라짐"
+            }
+          },
+          "fam": {
+            "ember": {
+              "name": "달군 단면",
+              "text": "갈라진 자리가 타오른다",
+              "when": "last",
+              "eff": "burn",
+              "v": 0.3,
+              "unit": "비율"
+            },
+            "blade": {
+              "name": "서슬 푸른 획",
+              "text": "늦게 갈라질 때 치명타가 잘 난다",
+              "when": "last",
+              "eff": "crit",
+              "v": 0.12,
+              "unit": "확률"
+            },
+            "frost": {
+              "name": "얼어붙은 숨",
+              "text": "칼금에 닿은 적이 언 채로 갈라져 튄다",
+              "when": "last",
+              "eff": "shatter",
+              "v": 0.4,
+              "unit": "비율",
+              "r": 3.0
+            },
+            "bolt": {
+              "name": "뒤따르는 번개",
+              "text": "칼금이 번개가 되어 둘레로 튄다",
+              "when": "last",
+              "eff": "chain_bolt",
+              "v": 0.3,
+              "unit": "비율",
+              "r": 6.0
+            },
+            "shadow": {
+              "name": "베인 그림자",
+              "text": "적의 그림자가 먼저 베이고 몸이 뒤따른다",
+              "when": "last",
+              "eff": "delay_hit",
+              "v": 0.3,
+              "unit": "비율"
+            }
+          }
         },
         "gareuma": {
           "lv": 45,
@@ -9870,7 +10494,279 @@
             }
           ],
           "desc": "대검에 빛이 덧붙어 화면을 넘는 칼이 된다. 비스듬히 한 번 그어 앞 24m를 너비 3m로 가르고, 0.4초 뒤 갈라진 틈이 벌어지며 그 안의 빛이 터져 나와 한 번 더 벤다.",
-          "icon_new": "b_gareuma"
+          "icon_new": "b_gareuma",
+          "evo": {
+            "a": {
+              "branch": "a",
+              "rank": 3,
+              "name": "엇갈린 하늘",
+              "text": "반대쪽으로 한 번 더 그어 화면에 큰 X를 남긴다",
+              "mul": 1.0,
+              "cd_mul": 1.0,
+              "cost_add": 2.0,
+              "r_mul": 1.0,
+              "count_add": 1,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "repeat",
+              "anim": "same",
+              "fx": "엇갈려 벌어지는 두 틈",
+              "hit_k": 0.5,
+              "sum0": 9.0,
+              "sum1": 18.0,
+              "patch": {
+                "strikes.0.turn": -12
+              },
+              "add": [
+                {
+                  "t": 0.78,
+                  "shape": "line",
+                  "from": 0.5,
+                  "length": 24.0,
+                  "width": 3.0,
+                  "mul": 3.0,
+                  "knock": 0.4,
+                  "then": {
+                    "delay": 0.4,
+                    "shape": "line",
+                    "from": 0.5,
+                    "length": 24.0,
+                    "width": 3.4,
+                    "mul": 6.0,
+                    "knock": 1.6,
+                    "launch": 0.6,
+                    "break": 2.5,
+                    "look": "sky_rift"
+                  },
+                  "turn": 12
+                }
+              ],
+              "note": "반대로 한 번 더 그어 두 틈이 엇갈림(±12°)"
+            },
+            "b": {
+              "branch": "b",
+              "rank": 3,
+              "name": "깊은 틈",
+              "text": "좁고 깊게 갈라 틈이 1초 더 열려 있다",
+              "mul": 0.95,
+              "cd_mul": 1.0,
+              "cost_add": 2.0,
+              "r_mul": 1.15,
+              "count_add": 0,
+              "time": 1.0,
+              "lumen": 0.0,
+              "mech": "linger",
+              "anim": "same",
+              "fx": "바닥이 보이지 않는 금빛 틈",
+              "hit_k": 0.838,
+              "sum0": 9.0,
+              "sum1": 10.2,
+              "patch": {
+                "strikes.0.width": 2.4,
+                "strikes.0.length": 27.6,
+                "strikes.0.then.width": 2.8,
+                "strikes.0.then.length": 27.6,
+                "strikes.0.then.then": {
+                  "delay": 0.33,
+                  "shape": "line",
+                  "from": 0.5,
+                  "length": 27.6,
+                  "width": 2.8,
+                  "mul": 0.4,
+                  "knock": 0.0,
+                  "look": "rift_open",
+                  "then": {
+                    "delay": 0.33,
+                    "shape": "line",
+                    "from": 0.5,
+                    "length": 27.6,
+                    "width": 2.8,
+                    "mul": 0.4,
+                    "knock": 0.0,
+                    "look": "rift_open",
+                    "then": {
+                      "delay": 0.33,
+                      "shape": "line",
+                      "from": 0.5,
+                      "length": 27.6,
+                      "width": 2.8,
+                      "mul": 0.4,
+                      "knock": 0.0,
+                      "look": "rift_open"
+                    }
+                  }
+                }
+              },
+              "note": "좁고 길게, 틈이 1초 더 열려 0.33초마다 벰"
+            },
+            "a2": {
+              "branch": "a",
+              "rank": 5,
+              "name": "무너지는 하늘",
+              "text": "틈을 따라 허공 조각이 쏟아져 내린다",
+              "mul": 1.28,
+              "cd_mul": 1.0,
+              "cost_add": 5.0,
+              "r_mul": 1.29,
+              "count_add": 6,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "trail",
+              "anim": "same",
+              "fx": "깨진 유리처럼 떨어지는 하늘 조각",
+              "hit_k": 1.011,
+              "sum0": 9.0,
+              "sum1": 11.4,
+              "size": 1.29,
+              "add": [
+                {
+                  "t": 1.1,
+                  "shape": "circle",
+                  "at": 3.08,
+                  "radius": 1.8,
+                  "mul": 0.4,
+                  "knock": 0.3,
+                  "look": "sky_shard"
+                },
+                {
+                  "t": 1.15,
+                  "shape": "circle",
+                  "at": 8.25,
+                  "radius": 1.8,
+                  "mul": 0.4,
+                  "knock": 0.3,
+                  "look": "sky_shard"
+                },
+                {
+                  "t": 1.2,
+                  "shape": "circle",
+                  "at": 13.42,
+                  "radius": 1.8,
+                  "mul": 0.4,
+                  "knock": 0.3,
+                  "look": "sky_shard"
+                },
+                {
+                  "t": 1.25,
+                  "shape": "circle",
+                  "at": 18.58,
+                  "radius": 1.8,
+                  "mul": 0.4,
+                  "knock": 0.3,
+                  "look": "sky_shard"
+                },
+                {
+                  "t": 1.3,
+                  "shape": "circle",
+                  "at": 23.75,
+                  "radius": 1.8,
+                  "mul": 0.4,
+                  "knock": 0.3,
+                  "look": "sky_shard"
+                },
+                {
+                  "t": 1.35,
+                  "shape": "circle",
+                  "at": 28.92,
+                  "radius": 1.8,
+                  "mul": 0.4,
+                  "knock": 0.3,
+                  "look": "sky_shard"
+                }
+              ],
+              "note": "틈을 따라 허공 조각 여섯"
+            },
+            "b2": {
+              "branch": "b",
+              "rank": 5,
+              "name": "세상의 끝",
+              "text": "틈이 닫히는 순간 그 위의 모든 적이 한 번 더 갈라진다",
+              "mul": 1.62,
+              "cd_mul": 1.1,
+              "cost_add": 5.0,
+              "r_mul": 1.06,
+              "count_add": 1,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "execute",
+              "anim": "new:anim_gs_gareuma_b2",
+              "fx": "맞물려 닫히는 빛의 이빨",
+              "hit_k": 1.122,
+              "sum0": 9.0,
+              "sum1": 13.0,
+              "patch": {
+                "strikes.0.then.then": {
+                  "delay": 1.0,
+                  "shape": "line",
+                  "from": 0.5,
+                  "length": 24.0,
+                  "width": 3.4,
+                  "mul": 4.0,
+                  "knock": 1.0,
+                  "break": 1.5,
+                  "look": "rift_close"
+                }
+              },
+              "note": "1초 뒤 틈이 닫히며 그 위를 한 번 더"
+            }
+          },
+          "fam": {
+            "ember": {
+              "name": "타는 금",
+              "text": "틈에서 불길이 새어 나와 땅을 태운다",
+              "when": "end",
+              "eff": "ground_fire",
+              "v": 0.3,
+              "unit": "비율",
+              "r": 3.0,
+              "at": "along",
+              "pts": 5
+            },
+            "blade": {
+              "name": "어긋난 획",
+              "text": "선 옆으로 가는 칼금이 줄지어 뻗는다",
+              "when": "end",
+              "eff": "edge_wave",
+              "v": 0.35,
+              "unit": "비율",
+              "r": 6.0,
+              "at": "along",
+              "pts": 4,
+              "n": 4
+            },
+            "frost": {
+              "name": "빙하의 틈",
+              "text": "갈라진 곳에서 냉기가 솟아 적을 얼린다",
+              "when": "end",
+              "eff": "freeze",
+              "v": 1.0,
+              "unit": "초",
+              "at": "along",
+              "pts": 4
+            },
+            "bolt": {
+              "name": "하늘 틈의 벼락",
+              "text": "벌어진 하늘에서 벼락이 떨어진다",
+              "when": "end",
+              "eff": "bolt_drop",
+              "v": 0.4,
+              "unit": "비율",
+              "r": 3.0,
+              "at": "along",
+              "pts": 3
+            },
+            "shadow": {
+              "name": "아래를 본 자",
+              "text": "틈을 들여다본 적이 그 자리에 굳는다",
+              "when": "zone",
+              "eff": "root",
+              "v": 0.8,
+              "unit": "초",
+              "at": "along",
+              "pts": 5,
+              "r": 2.0
+            }
+          }
         }
       },
       "letters": {

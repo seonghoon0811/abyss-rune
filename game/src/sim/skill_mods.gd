@@ -320,7 +320,14 @@ func on_strike(d: Dictionary, p: Dictionary, i: int, res: Dictionary, k: StringN
 	if fr.is_empty() or str(d.get("shape", "")) == "spin":
 		return
 	if str(fr.get("when", "")) == "zone" and i == int(d.get("last_i", -1)) and not d.has("dash") and str(p.get("shape", "")) != "path":
-		drop_zone(res["center"], k, _ref_mul(d), maxf(float(fr.get("r", 2.0)), 1.2))   # 무너진 자리(메 그림자)
+		match str(fr.get("at", "")):
+			"main_zone":   # 그 기술의 주 장판(잿불 제단)이 효과를 낸다 — 따로 남기지 않음
+				pass
+			"along":   # 긴 줄을 따라 여럿(천지 양단 그림자)
+				for pt: Vector2 in _along(p, res):
+					drop_zone(pt, k, _ref_mul(d), maxf(float(fr.get("r", 2.0)), 1.2))
+			_:
+				drop_zone(res["center"], k, _ref_mul(d), maxf(float(fr.get("r", 2.0)), 1.2))   # 무너진 자리(메 그림자)
 		return
 	if str(fr.get("when", "")) != "end":
 		return
@@ -376,7 +383,9 @@ func on_zone_end(z: Dictionary) -> void:
 	if str(z["src"]) != "skill":
 		return
 	var fr := fam(z["key"])
-	if fr.is_empty() or str(fr.get("when", "")) != "end" or bool(z.get("fam_zone", false)):
+	if fr.is_empty() or str(fr.get("when", "")) != "end" or bool(z.get("fam_zone", false)) or bool(z.get("drag", false)):
+		return
+	if str(fr.get("at", "")) in ["strikes", "along", "pillars", "srcs"]:   # 판정마다·줄을 따라·불기둥 자리에서 이미 냄
 		return
 	var ref := maxf(float(z.get("ref_mul", 1.0)), 0.5)
 	if str(fr.get("at", "")) == "traps":   # 번개 덫: 터진 덫에서 가까운 덫 자리로 번개가 이어짐
@@ -412,6 +421,12 @@ func _end_at(fr: Dictionary, at: Vector2, d: Dictionary, k: StringName, p := {},
 	var sdir := dir if dir != Vector2.ZERO else w.player.skill_dir
 	var ref := _ref_mul(d)
 	match mode:
+		"zone_end":   # 주 장판이 꺼질 때만(잿불 제단 서리 — on_zone_end)
+			pass
+		"along":   # 긴 줄을 따라 pts곳(천지 양단)
+			var pts := _along(p, {"a": w.player.pos, "center": at})
+			for pt: Vector2 in pts:
+				_end_point(fr, pt, ref * 2.0 / float(maxi(pts.size(), 1)), k, {}, sdir)
 		"self":
 			_end_point(fr, w.player.pos, ref, k, p, sdir)
 		"top3":
@@ -444,6 +459,41 @@ func _end_at(fr: Dictionary, at: Vector2, d: Dictionary, k: StringName, p := {},
 				_end_point(fr, at, ref, k, p, sdir)
 		_:
 			_end_point(fr, at, ref, k, p, sdir)
+
+
+## 긴 줄 판정을 따라 고른 자리 pts곳(fr.pts, 없으면 5) — 줄이 아니면 가운데 한 곳.
+func _along(p: Dictionary, res: Dictionary) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	var fr := fam(w.player.skill_key)
+	var n := maxi(int(fr.get("pts", 5)), 1)
+	if str(p.get("shape", "")) != "line":
+		out.append(res.get("center", w.player.pos))
+		return out
+	var dir := w.player.skill_dir.rotated(deg_to_rad(float(p.get("turn", 0.0))))
+	var a: Vector2 = w.player.pos + dir * float(p.get("from", 0.0))
+	var ln := float(p.get("length", 6.0))
+	for j in n:
+		out.append(a + dir * ln * (float(j) + 0.5) / float(n))
+	return out
+
+
+## 겁화(wake_fires): 룬 변화 — 끝 효과는 불의 벽이 나간 자리마다(at pillars = 불기둥 자리), 장판은 불마다.
+func on_wake(d: Dictionary, p: Dictionary, srcs: Array, mids: Array, k: StringName) -> void:
+	var fr: Dictionary = d.get("fam_row", {})
+	if fr.is_empty():
+		return
+	match str(fr.get("when", "")):
+		"end":
+			if str(fr.get("at", "")) == "pillars":
+				var pl: Dictionary = p.get("pillar", {})
+				for m: Vector2 in mids:
+					_end_point(fr, m, float(pl.get("mul", 1.5)), k, {}, w.player.skill_dir)
+			else:
+				for c: Vector2 in srcs:
+					_end_point(fr, c, float(p.get("mul", 3.0)), k, {}, w.player.skill_dir)
+		"zone":
+			for c: Vector2 in srcs:
+				drop_zone(c, k, float(p.get("mul", 3.0)), maxf(float(fr.get("r", 4.0)), 1.2))
 
 
 ## 판정 합(끝 효과의 기준 피해): 근접은 마지막 판정, 회오리는 틱 하나 × 틱 수.
@@ -629,6 +679,16 @@ func _tick_zone_effects(dt: float) -> void:
 					"quiet": true, "elem": "blade"})
 			_zone_bolt[z["id"]] = et
 			continue
+		if eff == "chain_bolt":   # every_s초마다 안의 적 하나에서 번개가 n번 튐(잿불 제단 벼락)
+			var cb := float(_zone_bolt.get(z["id"], float(fr.get("every_s", 1.0)))) - dt
+			if cb <= 0.0:
+				cb = float(fr.get("every_s", 1.0))
+				var tg2 := _in_r(z["pos"], float(z["r"]))
+				if not tg2.is_empty():
+					var e2: Enemy = tg2[w.rng.range_i(0, tg2.size() - 1)]
+					_chain(fr, e2, w.player.base_dmg * maxf(float(z.get("ref_mul", 1.0)), 0.5) * w.player.dmg_mul(), z["key"])
+			_zone_bolt[z["id"]] = cb
+			continue
 		if eff == "bolt_drop":   # 2초마다 안의 적 하나에 벼락
 			var bt := float(_zone_bolt.get(z["id"], float(fr.get("every_s", 2.0)))) - dt
 			if bt <= 0.0:
@@ -653,6 +713,12 @@ func _tick_zone_effects(dt: float) -> void:
 					e.hex(minf(v, WEAKEN_CAP), 1.0)
 				"slow":
 					e.slow(v, 0.8)
+				"root":   # 장판 하나에 적마다 한 번 묶임(잿불 제단·천지 양단 그림자)
+					var rk := "%d:%d" % [int(z["id"]), e.id]
+					if not _zone_stay.has(rk):
+						_zone_stay[rk] = 1.0
+						e.root(v)
+						w.events.push(&"root_burst", {"pos": e.pos, "r": 1.0, "skey": z["key"]})
 				"freeze":
 					e.slow(float(fr.get("slow", 0.2)), 0.8)
 					var st := float(_zone_stay.get(e.id, 0.0)) + ZONE_EVERY
@@ -770,14 +836,16 @@ func ring_wave(p: Dictionary, origin: Vector2, dir: Vector2, k: StringName) -> v
 	var spd := maxf(float(p.get("speed", 16.0)), 1.0)
 	var once := {}
 	var step := 0.05
-	var n := int(ceilf((r1 - r0) / (spd * step))) + 1
+	var sgn := 1.0 if r1 >= r0 else -1.0   # 거꾸로(r1 < r0) = 바깥에서 안으로 조여 옴(겁화 a 되돌아오는 벽)
+	var delay := float(p.get("delay", 0.0))
+	var n := int(ceilf(absf(r1 - r0) / (spd * step))) + 1
 	for j in n:
-		var r := minf(r0 + spd * step * j, r1)
+		var r := r0 + sgn * minf(spd * step * j, absf(r1 - r0))
 		var q := {"shape": "ring", "radius": r, "width": float(p.get("width", 1.4)), "mul": float(p.get("mul", 1.0)),
-			"knock": float(p.get("knock", 0.6))}
-		w.schedule({"t": step * j + 0.001, "p": q, "origin": origin, "dir": dir, "src": "skill", "key": k, "kind": "ring",
+			"knock": float(p.get("knock", 0.6)) if sgn > 0.0 else 0.0}
+		w.schedule({"t": delay + step * j + 0.001, "p": q, "origin": origin, "dir": dir, "src": "skill", "key": k, "kind": "ring",
 			"once": once, "silent": j > 0})
-	w.events.push(&"ring_wave", {"pos": origin, "r0": r0, "r1": r1, "speed": spd, "look": str(p.get("look", "")), "skey": k,
+	w.events.push(&"ring_wave", {"pos": origin, "r0": r0, "r1": r1, "speed": spd, "look": str(p.get("look", "")), "skey": k, "delay": delay,
 		"elem": str(sd(k).get("elem", ""))})
 
 

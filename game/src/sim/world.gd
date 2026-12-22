@@ -2070,7 +2070,7 @@ func _resolve_skill_strike() -> void:
 			"kills": 0, "reset": false, "aim": player.skill_to, "look": str(p.get("look", ""))})
 		return
 	if shp == "wake_fires":   # 겁화(g1.3.289 대검 전직 화톳지기 둘째): 땅에 있는 내 불과 내 자리에서 불의 벽이 사방으로 달림
-		var srcs := _wake_fires(p, key)
+		var srcs := _wake_fires(p, key, def)
 		events.push(&"skill_strike", {"key": key, "i": i, "tick": player.skill_tick_n, "pos": player.pos, "dir": player.skill_dir,
 			"from": player.pos, "to": player.pos, "center": player.pos, "radius": float(p.get("r1", 9.0)), "shape": shp, "hits": 0,
 			"kills": 0, "reset": false, "aim": player.skill_to, "srcs": srcs})
@@ -2100,14 +2100,14 @@ func _resolve_skill_strike() -> void:
 		sp = p.duplicate()
 		var u := clampf(player.act_t / maxf(float(def.get("time", 2.0)), 0.1), 0.0, 1.0)
 		sp["radius"] = float(p.get("radius", 3.0)) * (1.0 + float(def["spin_grow"]) * u)
-	mods.ctx = {"i": i, "last": i == int(def.get("last_i", -1)) and not bool(p.get("split_of", false))}
+	mods.ctx = {"i": i, "last": i == int(def.get("last_i", -1)) and not bool(p.get("split_of", false)) and not p.has("then")}   # then이 있으면 마지막은 그 뒤 판정(메 둘째 울림·일도양단 갈라짐)
 	var res := strike_area(sp, origin, sdir, "skill", key, {})
 	mods.ctx = {}
 	if not bool(def.get("altar", false)) and not combat.altar_at(player.pos).is_empty():   # 잿불 제단 안: 대검 기술이 불길을 끌고 나감
 		var al := combat.altar_at(player.pos)
 		var lr := maxf(float(res["r"]), (res["a"] as Vector2).distance_to(res["b"]) * 0.5)
 		combat.add_zone({"kind": "fire", "r": clampf(lr, 1.2, 3.5), "time": float(al.get("drag_t", 2.5)), "tick": 0.5, "burn": 2.0,
-			"mul": float(al.get("drag_mul", 0.12)), "light": true, "max": 6}, res["center"], "skill", key)
+			"mul": float(al.get("drag_mul", 0.12)), "light": true, "max": 6, "drag": true}, res["center"], "skill", key)
 	_skill_after(def, p, i, res, key, sdir)
 	mods.on_strike(def, p, i, res, key, sdir)
 	if int(res["hits"]) > 0 and not bool(def.get("burn", false)):
@@ -2132,7 +2132,7 @@ func _resolve_skill_strike() -> void:
 		"look": str(p.get("look", "")), "split": bool(p.get("split_of", false)), "spin_end": bool(p.get("spin_end", false))})
 	if p.has("then"):
 		var q: Dictionary = p["then"]
-		_pending.append({"t": float(q.get("delay", 0.5)), "p": q, "origin": origin, "dir": player.skill_dir,
+		_pending.append({"t": float(q.get("delay", 0.5)), "p": q, "origin": origin, "dir": sdir,   # 틀어 친 판정(천지 양단 a 엇갈림)은 뒤 판정도 그쪽으로
 			"src": "skill", "key": key, "kind": "then", "last": not q.has("then")})
 
 
@@ -2140,17 +2140,48 @@ func _resolve_skill_strike() -> void:
 
 ## 겁화: 불의 벽 = 퍼지는 고리(SkillMods.ring_wave). 내 자리 + 가까운 내 불(최대 p.fires). 두 벽이 마주치는 자리(두 불 사이 가운데)에
 ## 불기둥 판정(pillar) — 벽이 그 자리에 닿는 때. 돌려줌 = 벽이 나간 자리들(화면 연출용).
-func _wake_fires(p: Dictionary, key: StringName) -> Array:
+## 진화: back = 끝까지 간 벽이 되돌아오며 한 번 더(a) · merge = 모든 불이 앞 한 줄로 합쳐 달림(b, pop이면 끝에서 터짐 b2) ·
+## scorch = 벽이 지난 자리가 탐(a2). 룬 변화는 SkillMods.on_wake.
+func _wake_fires(p: Dictionary, key: StringName, def: Dictionary = {}) -> Array:
 	var srcs: Array = [player.pos]
 	for z: Dictionary in combat.my_fires(player.pos, float(p.get("reach", 18.0)), int(p.get("fires", 3))):
 		if (z["pos"] as Vector2).distance_to(player.pos) > 1.5:
 			srcs.append(z["pos"])
 			z["left"] = maxf(float(z["left"]), 1.0)   # 깨운 불은 벽이 다 나갈 때까지 남음
+	var r0 := float(p.get("r0", 1.0))
 	var r1 := float(p.get("r1", 9.0))
 	var spd := maxf(float(p.get("speed", 14.0)), 1.0)
+	var mids: Array = []
+	if p.get("merge") is Dictionary:   # 한 줄기 겁화: 불마다 앞 한 줄로 모여 달림 — 불이 많을수록 길고 굵고 셈
+		var mg: Dictionary = p["merge"]
+		var extra := float(srcs.size() - 1)
+		var ln := float(mg.get("length", 14.0)) + float(mg.get("per_len", 3.0)) * extra
+		var q := {"shape": "line", "from": 0.5, "length": ln, "width": float(mg.get("width", 3.2)) + 0.6 * extra,
+			"mul": float(p.get("mul", 3.0)) * (1.0 + float(mg.get("per_fire", 0.35)) * extra), "knock": float(p.get("knock", 1.0)),
+			"look": "fire_river"}
+		_pending.append({"t": float(mg.get("delay", 0.12)), "p": q, "origin": player.pos, "dir": player.skill_dir, "src": "skill",
+			"key": key, "kind": "merge", "from": srcs})
+		if mg.get("pop") is Dictionary:   # 불의 해일: 끝에서 파도가 덮쳐 터짐
+			var pp: Dictionary = (mg["pop"] as Dictionary).duplicate()
+			pp["shape"] = "circle"
+			pp["look"] = "fire_tide"
+			_pending.append({"t": float(mg.get("delay", 0.12)) + ln / maxf(float(mg.get("speed", 30.0)), 1.0), "p": pp,
+				"origin": player.pos + player.skill_dir * (ln + 0.5 - float(pp.get("radius", 4.0)) * 0.5), "dir": player.skill_dir,
+				"src": "skill", "key": key, "kind": "pop"})
+		mods.on_wake(def, p, srcs, mids, key)
+		return srcs
 	for c: Vector2 in srcs:
-		mods.ring_wave({"r0": float(p.get("r0", 1.0)), "r1": r1, "speed": spd, "width": float(p.get("width", 1.6)),
+		mods.ring_wave({"r0": r0, "r1": r1, "speed": spd, "width": float(p.get("width", 1.6)),
 			"mul": float(p.get("mul", 3.0)), "knock": float(p.get("knock", 1.0)), "look": "fire_wall"}, c, player.skill_dir, key)
+		if bool(p.get("back", false)):   # 두 번 도는 불: 끝까지 간 벽이 안으로 조여 오며 한 번 더
+			mods.ring_wave({"r0": r1, "r1": r0, "speed": spd, "width": float(p.get("width", 1.6)), "delay": (r1 - r0) / spd + 0.1,
+				"mul": float(p.get("back_mul", p.get("mul", 3.0))), "knock": 0.0, "look": "fire_wall_back"}, c, player.skill_dir, key)
+		if p.get("scorch") is Dictionary:   # 불타는 지평선: 벽이 지난 자리가 탐
+			var sc: Dictionary = (p["scorch"] as Dictionary).duplicate()
+			sc["kind"] = "fire"
+			sc["r"] = minf(float(sc.get("r", r1 * 0.7)), r1)
+			sc["light"] = true
+			combat.add_zone(sc, c, "skill", key)
 	var pl: Dictionary = p.get("pillar", {})
 	if not pl.is_empty():
 		for a in srcs.size():
@@ -2162,8 +2193,10 @@ func _wake_fires(p: Dictionary, key: StringName) -> Array:
 					continue
 				var q := {"shape": "circle", "radius": float(pl.get("r", 1.8)), "mul": float(pl.get("mul", 1.5)),
 					"knock": float(pl.get("knock", 1.2)), "launch": float(pl.get("launch", 0.8)), "look": "fire_pillar"}
-				_pending.append({"t": maxf(half - float(p.get("r0", 1.0)), 0.0) / spd + 0.02, "p": q, "origin": (pa + pb) * 0.5,
+				mids.append((pa + pb) * 0.5)
+				_pending.append({"t": maxf(half - r0, 0.0) / spd + 0.02, "p": q, "origin": (pa + pb) * 0.5,
 					"dir": player.skill_dir, "src": "skill", "key": key, "kind": "pillar"})
+	mods.on_wake(def, p, srcs, mids, key)
 	return srcs
 
 
@@ -2470,7 +2503,7 @@ func _tick_pending() -> void:
 		if p.has("then"):   # 이어지는 판정(고유 「빈 옥좌의 칙령」·「해가 진 날의 고리」 — then 안의 then)
 			var q: Dictionary = p["then"]
 			_pending.append({"t": float(q.get("delay", 0.4)), "p": q, "origin": origin, "dir": dir, "src": str(pd["src"]),
-				"key": pd["key"], "kind": str(pd["kind"])})
+				"key": pd["key"], "kind": str(pd["kind"]), "last": str(pd["kind"]) == "then" and not q.has("then")})
 
 
 ## 자동 2 · 룬 칼날(켜짐/꺼짐 주기로 몸 둘레를 도는 칼 3자루) · 자동 3 · 검기 파동(주기마다 가까운 적 쪽으로 날아감).
