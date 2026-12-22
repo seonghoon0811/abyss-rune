@@ -233,6 +233,9 @@ const BALANCE: Dictionary = {
 		"boss_hp": "num:>0",
 		"act_boss_hp": "num:>0",
 		"boss_dmg": "num:>0",
+		"boss_early": "num:>0",
+		"boss_early_lv": "num:1..100",
+		"boss_early_until": "num:1..100",
 	},
 	"turns": {               # 켜진 룬·빛 끊기(g1.3.216, RuneTurns)
 		"zones": "dict:list:str",

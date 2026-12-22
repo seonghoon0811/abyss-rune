@@ -435,6 +435,13 @@ func apply_named(nid: String, foe: Dictionary, t: Dictionary) -> void:
 	leash = maxf(leash, 30.0)
 
 
+## 처음 만나는 보스는 덜 아프게(g1.3.284): 레벨 boss_early_lv까지 boss_early배 → boss_early_until 레벨에 1배(고르게).
+## 레벨 8쯤에는 장비를 대충 끼운 사람이 많아 같은 배율이면 한두 번 늦은 것으로 진다.
+static func boss_early(lv: int, s: Dictionary) -> float:
+	var from := float(s.get("boss_early_lv", 1))
+	return lerpf(float(s.get("boss_early", 1.0)), 1.0, clampf((float(lv) - from) / maxf(float(s.get("boss_early_until", 1)) - from, 1.0), 0.0, 1.0))
+
+
 ## 레벨을 정하고 체력·피해에 배수를 곱한다(종류·순위 값 위에). 한 번만 부른다.
 func set_level(lv: int, hp_k: float, dmg_k: float) -> void:
 	level = maxi(lv, 1)

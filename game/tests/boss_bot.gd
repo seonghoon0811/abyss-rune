@@ -21,6 +21,7 @@ var _relay := true
 var _dodge := true
 var _log := false
 var _gear := false
+var _low := false   # --gear=low: 가장 흔한 등급을 고르지 않고 끼움(대충 끼운 사람)
 var _die := false
 var _walk := false
 var _lamps := 0
@@ -42,7 +43,9 @@ func _initialize() -> void:
 			"relay": _relay = v != "0"
 			"dodge": _dodge = v != "0"
 			"log": _log = true
-			"gear": _gear = v != "0"
+			"gear":
+				_gear = v != "0"
+				_low = v == "low"
 			"die": _die = v != "0"
 			"walk": _walk = v != "0"
 			"slow": _slow = v.to_float()
@@ -86,7 +89,7 @@ func _run(bal: Dictionary, input: Dictionary, seed_value: int) -> Dictionary:
 		e.apply_rank("boss", data.section("spawn"), "")
 	if lv <= 0:
 		lv = 8
-	e.set_level(lv, pow(float(g.cfg["enemy_hp_lv"]), lv - 1), pow(float(g.cfg["enemy_dmg_lv"]), lv - 1))
+	e.set_level(lv, pow(float(g.cfg["enemy_hp_lv"]), lv - 1), pow(float(g.cfg["enemy_dmg_lv"]), lv - 1) * Enemy.boss_early(lv, data.section("spawn")))
 	w.give_moves(e)
 	e.hp_max *= _slow
 	e.hp = e.hp_max
@@ -97,7 +100,7 @@ func _run(bal: Dictionary, input: Dictionary, seed_value: int) -> Dictionary:
 		if not str(k).begins_with("_") and g.runes.size() < g.vessel_slots():
 			g.give_rune(Growth.rune_id(pl.class_id, str(k)))
 	if _gear:
-		Arena.dress(w, lv)
+		Arena.dress(w, lv, true, 3 if _low else 6, _low)
 	else:
 		_spend(pl)
 	pl.refresh_stats(true)
