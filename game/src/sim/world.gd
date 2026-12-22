@@ -21,6 +21,7 @@ var entry_spots: Array[Vector2] = []
 var entry_r: float = 16.0
 var _entry_rs: PackedFloat32Array = []   ## entry_spots와 같은 차례(_fit_entries)
 const ENTRY_GAP := 3.0    ## 무리 집에서 이만큼은 안전 구역 밖
+const BOSS_GAP := 22.0    ## 보스 집에서는 이만큼(보스 방 반지름 19m + 문턱) — 방 안까지 안전 구역이면 문 쪽으로 밀린 보스가 돌아가며 생명을 다 채웠다(g1.3.311)
 const ENTRY_MIN := 4.0    ## 아무리 가까워도 입구 바로 앞은 안전
 var _awake: Dictionary = {}          ## 이번 틱에 깨어 있는 무리 번호
 var _max_awake := 2
@@ -298,7 +299,7 @@ func _fit_entries() -> void:
 	for c in entry_spots:
 		var r := entry_r
 		for e: Enemy in enemies:
-			r = minf(r, c.distance_to(e.home) - ENTRY_GAP)
+			r = minf(r, c.distance_to(e.home) - (BOSS_GAP if e.rank == "boss" else ENTRY_GAP))
 		_entry_rs.append(maxf(r, ENTRY_MIN))
 
 
@@ -500,6 +501,20 @@ func exit_spots() -> Array[Dictionary]:
 	return out
 
 
+## 조건이 걸린 출구가 열렸나. 문 너머에 이미 가 본 저장은 늘 연다(g1.3.316 고대 문).
+func exit_open(mk: Dictionary) -> bool:
+	var need := str(mk.get("need", ""))
+	return need == "" or flags.has(need) or visited.has(str(mk.get("to", "")))
+
+
+## 닫힌 출구를 눌렀을 때 한 줄: 까닭(say) + 다음 할 일. 그 문의 퀘스트를 하는 중이면 지금 할 일, 아직이면 hint.
+func exit_shut_text(mk: Dictionary) -> String:
+	var out := str(mk.get("say", "아직 갈 수 없습니다"))
+	if quests.cur != str(mk["need"]):
+		return out + (" · " + str(mk["hint"]) if mk.has("hint") else "")
+	return out + (" · 할 일: " + quests.todo() if quests.scene == "" else "")
+
+
 ## 이 출구를 막고 있는 보스(g1.3.241 문지기는 몸으로, 다른 보스는 제 방의 bars m 안 문을). 살아 있는 동안은 지나갈 수 없다. 없으면 null.
 func exit_keeper(at: Vector2) -> Enemy:
 	for e in enemies:
@@ -574,10 +589,10 @@ func _check_exits() -> void:
 					events.push(&"locked", {"id": str(mk.get("id", "")), "text": str(keeper.manner.cfg.get("bar_say", "길을 막고 서 있다"))})
 				keeper.wake()
 				continue
-			if str(mk.get("need", "")) != "" and not flags.has(str(mk["need"])):
+			if not exit_open(mk):
 				if time - _locked_hint_t > 4.0:
 					_locked_hint_t = time
-					events.push(&"locked", {"id": str(mk.get("id", "")), "text": str(mk.get("say", "아직 갈 수 없습니다"))})
+					events.push(&"locked", {"id": str(mk.get("id", "")), "text": exit_shut_text(mk)})
 				continue
 			_pending_map = str(mk["to"])
 			if bool(mk.get("keep", false)):

@@ -10,6 +10,8 @@
   · 합 = 판정 mul 모두 더함(탄은 발 수 × 되돌아옴 · 튕김 배수까지, 회오리는 틱 수, 장판은 틱 수, then 사슬 포함).
   · 쓰러뜨려야 생기는 판정(자취 a2 다음 적 찾기)은 세지 않는다 — 한 적이 다 맞을 수 없으므로.
   · 갈래가 벌어져 한 적이 다 맞을 수 없는 진화는 spec real(0~1)로 새 합을 줄인다. 안 그러면 고른 뒤가 원래보다 약했다(g1.3.302).
+    거꾸로 원래 기술보다 더 잘 맞는 진화는 1보다 크게 적는다(한 줄기 겁화 · 두 번째 눈).
+  · 둘째 단은 첫 단을 대신하므로 잰 배가 첫 단보다 낮으면 안 된다(g1.3.307).
   · 룬 변화 덤(계열 효과)은 따로 더해진다: 피해 = 기술 × (진화 배 + 룬 덤).
 
 쓰는 법: python3 tools/skills/evo_import.py  (game/ 에서) — balance.json을 고쳐 씀, 숫자 배열 꼴 유지.
@@ -409,7 +411,7 @@ S["berserker.hwatotbul", "b2"] = P(patch={"strikes.1.time": 1.6, "time": 1.55, "
 # ---- 대검 전직 화톳지기 겁화(휩쓸기 1.5 + 벽 3.0 × 둘 + 불기둥 1.5)
 S["berserker.deulbul", "a"] = P(patch={"strikes.1.back": True}, note="벽이 9m 끝에서 안으로 조여 오며 한 번 더")
 MERGE = {"length": 14.0, "per_len": 3.0, "width": 3.2, "per_fire": 0.35, "delay": 0.12}
-S["berserker.deulbul", "b"] = P(patch={"strikes.1.merge": MERGE}, note="불마다 길이 +3m·너비 +0.6m·피해 +35%인 앞 한 줄")
+S["berserker.deulbul", "b"] = P(real=1.62, patch={"strikes.1.merge": MERGE}, note="불마다 길이 +3m·너비 +0.6m·피해 +35%인 앞 한 줄")
 S["berserker.deulbul", "a2"] = P(patch={"strikes.1.r1": 11.6, "strikes.1.scorch": {"r": 8.0, "time": 3.0, "tick": 0.5, "burn": 3.0, "mul": 0.1}},
                                  note="벽이 11.6m까지, 지난 자리 8m가 3초 탐")
 S["berserker.deulbul", "b2"] = P(patch={"strikes.1.merge": dict(MERGE, speed=30.0, pop={"radius": 4.5, "mul": 3.0, "knock": 2.2,
@@ -536,10 +538,10 @@ S["hunter.mulsujebi", "a2"] = P(patch={"strikes.0.trail_z": {"every": 1.2, "r": 
 S["hunter.mulsujebi", "b2"] = P(patch={"strikes.0.retrace": 0.6, "strikes.0.retrace_step": 0.0}, note="되짚는 벼락이 한꺼번에")
 
 # ---- 길잡이 매눈(하늘눈의 일격 8.0 한 발)
-S["hunter.maenun", "a"] = P(defs={"recast": {"n": 1, "window": 3.0}}, t_extra=8.0, note="3초 안에 한 번 더(룬빛 안 씀)")
+S["hunter.maenun", "a"] = P(real=1.13, defs={"recast": {"n": 1, "window": 3.0}}, t_extra=8.0, note="3초 안에 한 번 더(룬빛 안 씀)")
 S["hunter.maenun", "b"] = P(defs={"charge": {"at": 0.85, "max": 1.0, "k": 0.6}}, t_extra=8.0 * 0.6,
                             note="키를 누르고 있으면 최대 1초 더 당겨 피해 최대 1.6배")
-S["hunter.maenun", "a2"] = P(patch={"strikes.0.sky_rain": {"n": 6, "r": 1.6, "mul": 2.0, "delay": 0.3, "step": 0.08, "look": "sky_arrow"}},
+S["hunter.maenun", "a2"] = P(real=0.82, patch={"strikes.0.sky_rain": {"n": 6, "r": 1.6, "mul": 2.0, "delay": 0.3, "step": 0.08, "look": "sky_arrow"}},
                              note="지나온 줄에 하늘 살 여섯(한 적은 하나만 맞음)")
 S["hunter.maenun", "b2"] = P(defs={"execute": {"below": 0.3, "k": 3.0}}, note="생명 30% 아래 적은 세 배")
 

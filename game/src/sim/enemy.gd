@@ -415,11 +415,19 @@ func wake() -> void:
 		_enter(State.CHASE)
 
 
+## 보스는 돌아가자마자 다 낫지 않는다(g1.3.311): 문밖 등불까지 한 번 물러섰다고 거의 이긴 싸움이 처음부터가 되던 것.
+## 집에 닿고 REST_WAIT초 뒤부터 1초에 REST_RATE씩 되찾는다. 그 전에 다시 들어가면 이어서 싸운다.
+const REST_WAIT := 10.0
+const REST_RATE := 0.05
+
+
 ## 쫓던 것을 그만두고 집으로(플레이어가 쓰러졌을 때 등).
 func go_home() -> void:
 	air = 0.0
 	veil = false
 	move = {}
+	if rank == "boss" and state != State.DEAD:
+		hp = hp_max   # 쓰러졌다 다시 오거나 지도를 나갔다 오면 처음부터(물러섰을 때와 다름, REST_WAIT)
 	if state != State.DEAD and state != State.IDLE:
 		_enter(State.RETURN)
 
@@ -535,6 +543,10 @@ func _tick(dt: float, w: World) -> void:
 		return
 	match state:
 		State.IDLE:
+			if rank == "boss" and hp < hp_max and state_t > REST_WAIT:
+				hp = minf(hp + hp_max * REST_RATE * dt, hp_max)
+			if rank == "boss" and phase > 1 and hp >= hp_max:
+				calm()   # 고유 규칙이 없는 보스는 단계가 남아, 다시 만나면 가득 찬 생명으로 마지막 단계부터 싸웠다(g1.3.311)
 			if w.kindle.calms(self, w):
 				pass
 			elif pl.alive and dist < aggro and not w.in_safe(pl.pos) and w.can_wake(pack) and _senses(dist, dt, w):
@@ -548,7 +560,7 @@ func _tick(dt: float, w: World) -> void:
 		State.CHASE:
 			# 안전 구역에 집이 있는 적(떠돌이 상인이 곁에 자리 잡은 네임드 등)은 돌아서지 않는다: 예전엔 맞을 때마다
 			# 제자리에서 돌아가 생명이 가득 차 끝내 안 쓰러졌다(굶주린 순례자 엘다, g1.3.279)
-			if not pl.alive or pos.distance_to(home) > leash or w.in_safe(pos, home):
+			if not pl.alive or pos.distance_to(home) > leash or (w.in_safe(pos, home) and (rank != "boss" or w.in_safe(pl.pos))):   # 보스는 주인공까지 안전 구역에 들어가야 물러난다(g1.3.311)
 				_enter(State.RETURN)
 			elif not moves.is_empty():
 				_boss_think(dt, w, dist, to_pl)
@@ -606,7 +618,8 @@ func _tick(dt: float, w: World) -> void:
 					and not w.kindle.calms(self, w) and w.can_wake(pack) and _senses(dist, dt, w):
 				_enter(State.CHASE)
 			elif pos.distance_to(home) < 1.0:
-				hp = hp_max
+				if rank != "boss" or not pl.alive:
+					hp = hp_max
 				_wander_goal = Vector2.INF
 				_enter(State.IDLE)
 			else:

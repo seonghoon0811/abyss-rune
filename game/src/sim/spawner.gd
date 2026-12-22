@@ -104,7 +104,7 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng, plv: 
 			mobs = _soften(mobs, near_max + 1, false)
 		var rp := _pack(nav, rng, c, mobs, str(mk.get("name", "")))
 		rp["faction"] = str(mk.get("faction", _fac_at(map, at)))
-		for k: String in ["need", "flag", "foe_name"]:   # foe_name = 이야기에서 정한 네임드 이름(g1.3.314) · g1.3.178: 조건이 켜져야 서는 무리 · 쓰러뜨리면 켜지는 조건
+		for k: String in ["need", "flag", "foe_name"]:   # foe_name = 이야기에서 정한 네임드 이름(g1.3.316) · g1.3.178: 조건이 켜져야 서는 무리 · 쓰러뜨리면 켜지는 조건
 			if mk.has(k):
 				rp[k] = str(mk[k])
 		out.append(rp)
