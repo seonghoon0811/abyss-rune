@@ -10,7 +10,7 @@ var _views: Dictionary = {}            ## 지도 id → MapView (불러오는 �
 var warm_count := 0                    ## 마지막으로 미리 그린 셰이더 조합 수(측정용)
 var _warm_seen: Dictionary = {}        ## 그래픽 단계 → 이미 미리 그린 조합 키(ShaderWarmup.seen)
 var player_view: ActorView
-var _target_marker: MeshInstance3D
+var marks: GroundMarks                ## 누른 자리·고른 적 발밑의 룬 획
 var _env: Environment
 var _sky_light: DirectionalLight3D
 var _vignette: ShaderMaterial
@@ -87,7 +87,8 @@ func setup(w: World) -> void:
 	loot_view = LootView.new()
 	add_child(loot_view)
 	loot_view.setup(world)
-	_build_target_marker()
+	marks = GroundMarks.new()
+	add_child(marks)
 	_build_vignette()
 	apply_graphics()
 
@@ -412,6 +413,8 @@ func on_events(list: Array[Dictionary]) -> void:
 				glyph_fx.clear_all()
 				mod_fx.clear_all()
 				loot_view.terrain_h = Callable(map_view.terrain, "height_at") if map_view != null and map_view.terrain != null else Callable()
+				marks.terrain_h = loot_view.terrain_h
+				marks.clear_all()
 			&"recall_done", &"portal_used":
 				_on_recall_arrive()
 			&"door_opened":
@@ -821,10 +824,17 @@ func render(alpha: float) -> void:
 	_tick_recall_fx(_dt)
 	var pl := world.player
 	_cast_cue(pl)
-	_target_marker.visible = pl.has_target
-	if pl.has_target:
-		var t := pl.move_target
-		_target_marker.position = Vector3(t.x, 0.06, t.y)
+	_tick_foe_mark(pl)
+
+
+## 고른 적의 발밑 표시: 치러 가는 적이 먼저, 없으면 커서 아래 적.
+func _tick_foe_mark(pl: Player) -> void:
+	var id := pl.attack_target if pl.attack_target >= 0 else hovered_id
+	var v: EnemyView = _enemy_views.get(id)
+	if v == null or not v.visible or not v.enemy.targetable():
+		marks.tick(_dt, false, Vector2.ZERO, 0.0, false)
+		return
+	marks.tick(_dt, true, Vector2(v.global_position.x, v.global_position.z), v.enemy.radius * v.scale_k, id == pl.attack_target)
 
 
 ## 스킬을 쓰는 순간의 신호(QA 12-21 #5 「내가 스킬을 썼다는 걸 더 알 수 있게」): 발밑 빛 고리 + 가슴 빛 번쩍 + 둘레를 밝히는 순간 광원.
@@ -1420,22 +1430,6 @@ func _add_lantern(parent: Node3D) -> void:
 	l.shadow_enabled = false
 	l.light_volumetric_fog_energy = Graphics.LANTERN_FOG_ENERGY
 	parent.add_child(l)
-
-
-func _build_target_marker() -> void:
-	var ring := TorusMesh.new()
-	ring.inner_radius = 0.22
-	ring.outer_radius = 0.3
-	ring.rings = 24
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.85, 0.72, 0.42)
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_target_marker = MeshInstance3D.new()
-	_target_marker.mesh = ring
-	_target_marker.material_override = mat
-	_target_marker.scale = Vector3(1.0, 0.15, 1.0)
-	_target_marker.visible = false
-	add_child(_target_marker)
 
 
 # ------------------------------------------------------------------ 귀환(g1.3.102)

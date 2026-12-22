@@ -7,8 +7,14 @@ uniform vec4 rim_color : source_color = vec4(1.0, 0.78, 0.4, 1.0);
 uniform float strength = 0.55;
 uniform float power = 3.5;
 
+#include "res://src/view/shaders/seep.gdshaderinc"
+varying vec3 at;
+
+void vertex() {
+	at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
 void fragment() {
 	float f = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), power);
-	float pulse = 0.75 + 0.25 * sin(TIME * 4.0);
-	ALBEDO = rim_color.rgb * f * strength * pulse;
+	ALBEDO = rim_color.rgb * f * strength * seep(at, TIME);
 }

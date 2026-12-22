@@ -8,6 +8,7 @@ const SECTION := "play"
 
 ## 화면
 static var brightness := 1          ## 0 어둡게 · 1 기본 · 2 밝게(카메라 노출)
+static var cursor_size := 1         ## 마우스 커서 0 작게 · 1 보통 · 2 크게 · 3 아주 크게(CursorArt.SIZES)
 ## 전투 보기
 static var shake := 1.0             ## 화면 흔들림 배율 0~1
 static var damage_numbers := 0      ## 0 켬 · 1 큰 숫자만(치명·내가 받은 피해) · 2 끔
@@ -28,6 +29,7 @@ static var _loaded := false
 const BRIGHTNESS_EXPOSURE := [0.82, 1.0, 1.2]
 const LABELS := {
 	"brightness": ["어둡게", "기본", "밝게"],
+	"cursor_size": ["작게", "보통", "크게", "아주 크게"],
 	"damage_numbers": ["켬", "큰 숫자만", "끔"],
 	"orb_numbers": ["숫자", "백분율", "끔"],
 	"enemy_outline": ["끔", "켬"],
@@ -42,6 +44,7 @@ static func load_all() -> void:
 	if cfg.load(PATH) != OK:
 		return
 	brightness = clampi(int(cfg.get_value(SECTION, "brightness", brightness)), 0, 2)
+	cursor_size = clampi(int(cfg.get_value(SECTION, "cursor_size", cursor_size)), 0, 3)
 	shake = clampf(float(cfg.get_value(SECTION, "shake", shake)), 0.0, 1.0)
 	damage_numbers = clampi(int(cfg.get_value(SECTION, "damage_numbers", damage_numbers)), 0, 2)
 	orb_numbers = clampi(int(cfg.get_value(SECTION, "orb_numbers", orb_numbers)), 0, 2)
@@ -56,6 +59,7 @@ static func save_all() -> void:
 	var cfg := ConfigFile.new()
 	cfg.load(PATH)   # 그래픽 단계 칸은 그대로 둔다
 	cfg.set_value(SECTION, "brightness", brightness)
+	cfg.set_value(SECTION, "cursor_size", cursor_size)
 	cfg.set_value(SECTION, "shake", shake)
 	cfg.set_value(SECTION, "damage_numbers", damage_numbers)
 	cfg.set_value(SECTION, "orb_numbers", orb_numbers)

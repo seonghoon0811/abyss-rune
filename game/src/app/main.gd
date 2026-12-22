@@ -19,6 +19,9 @@ var playing := false   ## 불러오기가 끝나 규칙이 돌기 시작했나(�
 var paused := false    ## Esc 메뉴(일시 정지)가 열려 규칙이 멈춤
 var display := Display.new()   ## 창 / 전체 화면 · 창 크기(QA 7, g1.3.173)
 signal ready_to_play
+const REACH_SLACK := 1.2      ## 누른 자리에서 이만큼 안에 설 곳이 있으면 갈 수 있는 곳(m)
+
+var cursor := CursorArt.new()
 var skip_warm := false        ## 촬영 도구만 켠다(소프트웨어 그리기에서 셰이더 미리 그리기가 4분 — 찍는 자리만 그때그때 만든다)
 var auto_graphics := true   ## 시험 도구는 끈다(소프트웨어 그리기라 fps가 늘 낮아 단계가 바뀌면 비교가 안 됨)
 var _auto_time := -1.0   ## 자동 그래픽 낮춤용 측정(-1 = 측정 안 함)
@@ -40,6 +43,8 @@ var _changing_gfx := false   ## 그래픽 단계 바꾸는 중(겹쳐 누르기 
 func _ready() -> void:
 	Settings.load_all()   # 화면을 짓기 전에(밝기·키·피해 숫자)
 	display.apply(get_window())
+	_fit_cursor()
+	get_window().size_changed.connect(_fit_cursor)
 	loading = LoadingScreen.new()
 	add_child(loading)
 	# 프레임 시간 나눠 보기(HUD 오른쪽 위): 그리기 준비(CPU)·GPU 시간을 엔진이 재게 한다
@@ -348,15 +353,19 @@ func _process(delta: float) -> void:
 	if not playing:
 		hitch.skip()
 		view.render(1.0)
+		cursor.show_state(&"normal")
 		return
 	if paused:
 		hitch.skip()
+		cursor.show_state(&"normal")
 		view.render(clock.alpha)
 		hud.tick(delta)
 		return
 	hitch.frame(get_viewport().get_viewport_rid(), "%s/%s%s" % [world.map.id, world.zone_id, " 싸움" if hud.target.engaged() else ""])
 	var t0 := Time.get_ticks_usec()
 	var cmd := router.sample()
+	var reach := true
+	var move_pressed := cmd.move_pressed
 	if router.override_cmd == null:
 		# g1.3.166: 마우스가 창·단추 위면 그 밑 적·상호작용을 집지 않는다(창 위 = 창 기능만, 지적 10번)
 		var hov := get_viewport().gui_get_hovered_control()
@@ -371,6 +380,9 @@ func _process(delta: float) -> void:
 		view.hovered_use = view.pick_interact(get_viewport().get_mouse_position()) if view.hovered_id < 0 and view.hovered_loot < 0 and not over_ui else -1
 		cmd.use_id = view.hovered_use
 		_flash_presses(cmd)
+		var use_what := str(world.inter.items[view.hovered_use]["what"]) if view.hovered_use >= 0 else ""
+		reach = over_ui or _reachable(cmd.cursor)
+		cursor.show_state(CursorArt.state_for(over_ui, view.hovered_id >= 0, view.hovered_loot >= 0, use_what, reach))
 	HitchLog.add(&"집기", t0)
 	var t1 := Time.get_ticks_usec()
 	var steps := clock.advance(delta)
@@ -380,6 +392,7 @@ func _process(delta: float) -> void:
 	HitchLog.add(&"규칙", t1)
 	if steps > 0:
 		router.consume()
+	view.marks.input(move_pressed and steps > 0, cmd.move_held, cmd.cursor, not reach, world.player.move_target, world.player.has_target, delta)
 	var events := world.events.drain()
 	if not events.is_empty():
 		var unbuilt := _unbuilt_map(events)
@@ -410,6 +423,16 @@ func _process(delta: float) -> void:
 	HitchLog.add(&"창", t3)
 	_auto_check(delta)
 	hud.add_script_time(Time.get_ticks_usec() - t0)
+
+
+## 커서 그림을 창 크기·설정에 맞춘다.
+func _fit_cursor() -> void:
+	cursor.apply(float(get_window().size.y), Settings.cursor_size)
+
+
+## 이 자리로 걸어갈 수 있나. 벽 바로 앞·작은 소품 위는 옆에 서면 되니 갈 수 있는 곳으로 친다.
+func _reachable(p: Vector2) -> bool:
+	return world.nav.walkable(p) or world.nav.nearest_walkable(p, REACH_SLACK) != Vector2.INF
 
 
 ## 소식 중 아직 3D 그림이 없거나 훑어 두지 않은(셰이더 준비 안 된) 지도로 바뀐 것이 있으면 그 id.
@@ -534,6 +557,8 @@ func _on_menu(action: String) -> void:
 			_menu_values()
 		"fps":
 			hud.set_fps_mode(hud.menu.fps_mode)
+		"cursor_size":
+			_fit_cursor()
 		"brightness":
 			view.apply_brightness()
 		"window":

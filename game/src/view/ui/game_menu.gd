@@ -220,6 +220,9 @@ func _change(key: String, step: int) -> void:
 		"brightness":
 			Settings.brightness = clampi(Settings.brightness + step, 0, 2)
 			chosen.emit("brightness")
+		"cursor_size":
+			Settings.cursor_size = clampi(Settings.cursor_size + step, 0, 3)
+			chosen.emit("cursor_size")
 		"shake":
 			var i := SHAKE_STEPS.find(Settings.shake)
 			i = clampi((i if i >= 0 else 4) + step, 0, SHAKE_STEPS.size() - 1)
@@ -384,6 +387,7 @@ func _draw_settings(pr: Rect2) -> void:
 		"screen":
 			list = [["graphics", "그래픽 단계", graphics_label.replace("그래픽 ", "")],
 				["brightness", "밝기", str(Settings.LABELS["brightness"][Settings.brightness])],
+				["cursor_size", "마우스 커서 크기", str(Settings.LABELS["cursor_size"][Settings.cursor_size])],
 				["window", "화면", window_label],
 				["resolution", "창 크기", size_label],
 				["fps", "프레임 표시", ["한 줄", "자세히", "끔"][fps_mode] + " · F3"]]
