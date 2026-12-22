@@ -29,6 +29,7 @@ static var _beast_mat: StandardMaterial3D
 ## 몸 모양·덧붙인 것(쇠 목줄·뼈판 갈기·결정 비늘)은 tools/assets/beast_variants.py가 여우 몸을 고쳐 굽는다.
 const BEAST_DIR := "res://assets/characters/beast/"
 const BEAST_MOVES := "res://assets/characters/beast/beast_moves.res"
+const BOSS_MOVES := "res://assets/characters/boss_moves.res"
 const BEAST_VARIANTS := ["hound", "chain_hound", "beast_alpha", "crystal_predator"]
 ## 새 몸 틀(g1.3.129): 몸·뼈대·동작이 glb 하나에 든 몸 — ⑥ 고대 기계(파수병·룬 핵 드론·공명 기계·파수 거상),
 ## ⑦ 결정·그림자 덩어리(공명체·균열의 어미). tools/assets/creature_kit.py가 Blender로 짓고 동작까지 굽는다.
@@ -168,6 +169,12 @@ const LEAN_FWD_MAX := 0.1
 const LEAN_PER_SPEED := 0.004   ## 달리는 동안 늘 조금 앞으로(6.4 m/s → 약 1.5°)
 const LEAN_BANK := 0.018        ## (회전 라디안/초 × m/s) 당 안쪽 기울임
 const LEAN_SIDE_MAX := 0.13
+## 적의 걸음(g1.3.250): 쿼터뷰에서 읽히게 주인공보다 크게 기울고, 머리가 도는 쪽을 먼저 본다
+const FOE_LEAN := 2.4
+const FOE_LOOK := 0.14         ## 회전 1라디안/초 당 머리 돌림(라디안)
+const FOE_LOOK_MAX := 0.45
+## 걸음 동작마다 왼발이 가장 앞에 오는 자리(한 바퀴 = 1). 걷다 뛸 때 같은 발을 잇는 데 쓴다. 표에 없으면 0.
+const GAIT_PHASE := {"sprint": 0.85, "h_run": 0.83, "z_trot": 0.275}
 const HURT_BEND_MIN := 0.16     ## 맞은 반응 윗몸 꺾임(라디안, 약한 맞음 ~9°)
 const HURT_BEND_MAX := 0.42     ## 큰 맞음 ~24°
 const HURT_SLIDE_MIN := 0.06    ## 몸이 밀리는 거리(m, 보이는 것만)
@@ -207,6 +214,7 @@ var _speed := 0.0
 var _run_since := 0     ## 지금 달리기를 시작한 때(ms) — 멈춤 동작을 고를지
 var _stopping := ""    ## 재생 중인 멈춤 동작
 var _speed_slow := 0.0
+var foe_gait := 0.0         ## 적: 지금 걸음 동작 중이면 기울임 배수, 아니면 0(EnemyView가 정함)
 var _model: Node3D
 var _grip_goal := 0.0
 var _stance_goal := 0.0
@@ -226,6 +234,13 @@ func setup(with_sword: bool, body := "hero", kind := "greatsword") -> void:
 		skeleton = _model.find_child("Skeleton3D", true, false)
 		if body == "ghoul" or body.begins_with("foe_"):
 			_ghoul_glow(FOE_RAGS_TINT.get(body, Color.WHITE))
+		if body == "foe_gatekeeper":
+			_add_slab()
+		elif body == "foe_morc":
+			_add_pick()
+			_add_helm()
+		elif body == "foe_lampkeeper":
+			_add_lamp_gear()
 	elif RIG_BODIES.has(body):
 		# 동작이 몸 glb 안에 있다(AnimationPlayer를 그대로 씀)
 		_model = (load(RIG_DIR + body + ".glb") as PackedScene).instantiate()
@@ -235,6 +250,9 @@ func setup(with_sword: bool, body := "hero", kind := "greatsword") -> void:
 		skeleton = _model.find_child("Skeleton3D", true, false)
 		for n: String in LOOPS:
 			if anim.has_animation(n):
+				anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
+		for n in anim.get_animation_list():   # 보스 걸음·숨쉬기(g1.3.245)
+			if n.begins_with("rm_") and n.get_slice("_", 1) in ["idle", "wait", "kneel", "walk", "run", "back", "side"]:
 				anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
 		_tune_creature_mats()
 		_ghoul_glow()   # 고대 석재·합금·금빛 핵 재질(foe_*)
@@ -426,7 +444,7 @@ static func _variant_fur(nm: String) -> StandardMaterial3D:
 ## 새 몸에 덧붙인 것 재질(쇠·가죽·뼈·고대 석재·흰빛 합금): [색, 거칠기, 쇠 느낌]
 const PART_MATS := {
 	"beast_iron": [Color(0.2, 0.19, 0.18), 0.55, 0.85], "beast_leather": [Color(0.24, 0.16, 0.11), 0.8, 0.0],
-	"beast_bone": [Color(0.44, 0.41, 0.35), 0.75, 0.0],
+	"beast_bone": [Color(0.44, 0.41, 0.35), 0.75, 0.0], "beast_shell": [Color(0.15, 0.17, 0.215), 0.5, 0.15],   # 결정 포식자의 딱지
 	"rift_flesh": [Color(0.17, 0.11, 0.16), 0.55, 0.0],   # 균열 살(검자주, 젖은 윤)
 }
 static var _part_mats: Dictionary = {}
@@ -507,6 +525,9 @@ static func _hero_library() -> AnimationLibrary:
 			if _shared_lib.has_animation(n):
 				_shared_lib.get_animation(n).loop_mode = Animation.LOOP_LINEAR
 		hero.free()
+		var own: AnimationLibrary = load(BOSS_MOVES)   # 보스 몸마다 짠 동작(g1.3.241, tools/anim/giant_moves.gd): g_ = 묘역의 문지기
+		for n in own.get_animation_list():
+			_shared_lib.add_animation(n, own.get_animation(n))
 	return _shared_lib
 
 
@@ -515,7 +536,7 @@ static func _hero_library() -> AnimationLibrary:
 ## 사람 뼈대 적 몸마다 누더기 색(같은 감염자 천을 같이 쓰되 보스는 제 색으로): 문지기 = 녹회 수의
 const ANCIENT_STONE: Texture2D = preload("res://assets/textures/ancient_stone_diff.jpg")
 const ANCIENT_STONE_NOR: Texture2D = preload("res://assets/textures/ancient_stone_nor.jpg")
-const FOE_RAGS_TINT := {"foe_gatekeeper": Color(0.42, 0.47, 0.43),
+const FOE_RAGS_TINT := {"foe_gatekeeper": Color(1.1, 1.14, 1.14),
 	"foe_lamp_husk": Color(0.62, 0.6, 0.57), "foe_lampkeeper": Color(0.6, 0.59, 0.57),   # 재색 수의
 	# 바랜 수비대 외투(먼지 앉은 검푸른 회색) — 드랄은 조금 더 짙게
 	"foe_garrison_husk": Color(0.44, 0.47, 0.53), "foe_garrison_archer": Color(0.44, 0.47, 0.53),
@@ -809,6 +830,142 @@ func add_relic(what: String) -> void:
 		mi.mesh = m
 		mi.transform = Transform3D(rest.basis.inverse(), Vector3.ZERO)
 		att.add_child(mi)
+
+
+## 묘역의 문지기가 등에 진 묘문 한 짝(g1.3.241, tools/assets/boss_kit.py). 셋째 단계에서 떨어져 바닥에 남는다 → relic을 끄고 같은 모델을 놓는다.
+const GK_SLAB := "res://assets/env/gk_slab.glb"
+static var _gk_mats: Dictionary = {}
+
+
+func _add_slab() -> void:
+	var att := BoneAttachment3D.new()
+	att.bone_name = "spine_03"
+	skeleton.add_child(att)
+	relic = att
+	var s := gk_model(GK_SLAB)
+	s.transform = Transform3D(skeleton.get_bone_global_rest(skeleton.find_bone("spine_03")).basis.inverse(), Vector3.ZERO)
+	att.add_child(s)
+
+
+## 모르크의 망치 곡괭이: 오른손에. 모델은 자루 = +Y, 망치 머리 = +Z → 쉬는 자세(두 팔 벌림)의 손에서는 자루 = 앞, 머리 = 위.
+func _add_pick() -> void:
+	add_tool(1.0)
+
+
+## 망치 곡괭이를 오른손에(size = 몸에 견준 크기): 모르크와 그가 부리는 벽의 일꾼들.
+func add_tool(size: float, what := "mr_pick") -> void:
+	var h := skeleton.find_bone("hand_r")
+	var att := BoneAttachment3D.new()
+	att.bone_name = "hand_r"
+	skeleton.add_child(att)
+	relic = att
+	var s := gk_model("res://assets/env/%s.glb" % what)
+	var rest := skeleton.get_bone_global_rest(h)
+	var grip := rest.origin.lerp(skeleton.get_bone_global_rest(skeleton.find_bone("middle_01_r")).origin, 0.75)
+	s.transform = rest.affine_inverse() * Transform3D(Basis(Vector3.LEFT, Vector3.BACK, Vector3.UP).scaled(Vector3.ONE * size), grip)
+	att.add_child(s)
+
+
+## 모르크의 투구: 셋째 단계를 열며 벗어 던진다(WardenView가 끄고 날린다).
+var helm: Node3D
+
+func _add_helm() -> void:
+	var h := skeleton.find_bone("Head")
+	helm = BoneAttachment3D.new()
+	(helm as BoneAttachment3D).bone_name = "Head"
+	skeleton.add_child(helm)
+	var s := gk_model("res://assets/env/mr_helm.glb")
+	s.transform = skeleton.get_bone_global_rest(h).affine_inverse() * Transform3D(Basis.IDENTITY, Vector3(0.0, 1.7, 0.0))
+	helm.add_child(s)
+
+
+## 오르엔의 장대·등불·등 틀(g1.3.247). 등불은 장대 끝에서 늘 아래로 늘어지고(KeeperView가 흔든다), 틀은 셋째 단계에 내려놓는다.
+var frame: Node3D
+var lantern: Node3D
+const CROOK_HOOK := Vector3(0.0, 1.24, 0.2)   ## 장대 틀에서 등불이 걸리는 점
+
+func _add_lamp_gear() -> void:
+	add_tool(1.0, "lk_crook")
+	lantern = gk_model("res://assets/env/lk_lantern.glb")
+	(relic.get_child(0) as Node3D).add_child(lantern)
+	lantern.position = CROOK_HOOK
+	var b := skeleton.find_bone("spine_02")
+	frame = BoneAttachment3D.new()
+	(frame as BoneAttachment3D).bone_name = "spine_02"
+	skeleton.add_child(frame)
+	var s := gk_model("res://assets/env/lk_frame.glb")
+	s.transform = skeleton.get_bone_global_rest(b).affine_inverse() * Transform3D(Basis(Vector3.UP, 0.0), Vector3(0.0, 1.06, -0.4))
+	frame.add_child(s)
+
+
+static func gk_model(path: String) -> Node3D:
+	var s := (load(path) as PackedScene).instantiate() as Node3D
+	for c: Node in s.find_children("*", "MeshInstance3D", true, false):
+		var mi := c as MeshInstance3D
+		for i in mi.mesh.get_surface_count():
+			mi.set_surface_override_material(i, _gk_mat(mi.mesh.surface_get_material(i).resource_name))
+	return s
+
+
+static func _gk_mat(nm: String) -> Material:
+	if nm == "gk_pale":
+		return pale_crystal_material()
+	if not _gk_mats.has(nm):
+		var m := StandardMaterial3D.new()
+		m.roughness = 0.85
+		match nm:
+			"gk_stone":   # 묘지에 오래 선 잿빛 돌(어두운 납골당에서 몸과 갈라져 보이게 밝게)
+				m.albedo_texture = ANCIENT_STONE
+				m.albedo_color = Color(1.25, 1.35, 1.5)
+				m.normal_enabled = true
+				m.normal_texture = ANCIENT_STONE_NOR
+				m.normal_scale = 0.8
+				m.uv1_triplanar = true
+				m.uv1_scale = Vector3.ONE * 1.3
+			"gk_groove":
+				m.albedo_color = Color(0.07, 0.07, 0.07)
+			"gk_metal":
+				m.albedo_color = Color(0.5, 0.47, 0.4)
+				m.metallic = 0.75
+				m.roughness = 0.45
+			"gk_iron":
+				m.albedo_color = Color(0.5, 0.47, 0.44)
+				m.metallic = 0.7
+				m.roughness = 0.5
+			"gk_wood":
+				m.albedo_color = Color(0.3, 0.21, 0.14)
+				m.roughness = 0.8
+			"gk_flesh":   # 균열의 살: 젖은 검자주
+				m.albedo_color = Color(0.2, 0.12, 0.17)
+				m.roughness = 0.35
+			"gk_violet":
+				m.albedo_color = Color(0.35, 0.14, 0.4)
+				m.emission_enabled = true
+				m.emission = Color(0.62, 0.25, 0.8)
+				m.emission_energy_multiplier = 1.6
+			"gk_cold":   # 식은 등불(수도원, 오르엔)
+				m.albedo_color = LAMP_COLD * 0.5
+				m.emission_enabled = true
+				m.emission = LAMP_COLD
+				m.emission_energy_multiplier = 3.0
+			"gk_ember":   # 광석 룬: 잿불 호박
+				m.albedo_color = Color(0.5, 0.26, 0.1)
+				m.emission_enabled = true
+				m.emission = Color(1.0, 0.5, 0.18)
+				m.emission_energy_multiplier = 1.8
+			"gk_amber":   # 바위에 박힌 광석 결정: 속에서만 은은하게
+				m.albedo_color = Color(0.62, 0.34, 0.12)
+				m.roughness = 0.25
+				m.emission_enabled = true
+				m.emission = Color(1.0, 0.42, 0.1)
+				m.emission_energy_multiplier = 0.28
+			_:   # 룬 홈: 녹회빛(이 보스의 색)
+				m.albedo_color = Color(0.3, 0.42, 0.34)
+				m.emission_enabled = true
+				m.emission = Color(0.42, 0.72, 0.54)
+				m.emission_energy_multiplier = 1.3
+		_gk_mats[nm] = m
+	return _gk_mats[nm]
 
 
 static func _build_crystals(to_bone: Transform3D, list: Array = CRYSTALS, glow := Color(1.0, 0.42, 0.16),
@@ -2110,18 +2267,22 @@ func _drive_lean(delta: float) -> void:
 	_last_yaw = yaw
 	if absf(dyaw) > 2.5:   # 순간 이동·첫 프레임
 		dyaw = 0.0
-	var moving := current in LOCOMOTION
+	var moving := foe_gait > 0.0 or current in LOCOMOTION
 	var lag_max := LEAN_LAG_MAX if moving else LEAN_LAG_MAX * 0.5
 	lean.yaw_lag = clampf(lean.yaw_lag + dyaw, -lag_max, lag_max) * exp(-delta / LEAN_LAG_TAU)
 	_turn_rate = lerpf(_turn_rate, dyaw / delta, 1.0 - exp(-delta / 0.1))
 	var prev_s := _speed_slow
 	_speed_slow = lerpf(_speed_slow, _speed, 1.0 - exp(-delta / LEAN_SPEED_TAU))
 	var accel := (_speed - _speed_slow) / LEAN_SPEED_TAU
-	var fwd := clampf(accel * LEAN_ACCEL, -LEAN_FWD_MAX, LEAN_FWD_MAX) + _speed_slow * LEAN_PER_SPEED
-	var side := clampf(_turn_rate * _speed_slow * LEAN_BANK, -LEAN_SIDE_MAX, LEAN_SIDE_MAX) if moving else 0.0
+	var big := maxf(foe_gait, 1.0)
+	var fwd := (clampf(accel * LEAN_ACCEL, -LEAN_FWD_MAX, LEAN_FWD_MAX) + _speed_slow * LEAN_PER_SPEED) * big
+	var side := clampf(_turn_rate * _speed_slow * LEAN_BANK, -LEAN_SIDE_MAX, LEAN_SIDE_MAX) * big if moving else 0.0
 	var k := 1.0 - exp(-delta / 0.06)
 	lean.lean_fwd = lerpf(lean.lean_fwd, fwd if moving or absf(prev_s) > 0.3 else 0.0, k)
 	lean.lean_side = lerpf(lean.lean_side, side, k)
+	if foe_gait > 0.0 or lean.look != 0.0:
+		var look := clampf(_turn_rate * FOE_LOOK, -FOE_LOOK_MAX, FOE_LOOK_MAX) if foe_gait > 0.0 else 0.0
+		lean.look = move_toward(lerpf(lean.look, look, 1.0 - exp(-delta / 0.1)), look, delta * 0.02)
 	if cloak != null and _model != null:
 		# 망토 바람: 달리는 만큼 뒤로, 도는 동안 바깥으로(원심), 멈추면 앞으로 잠깐(속도가 느린 속도보다 작을 때)
 		var fwd_dir := _model.global_basis.z.normalized()
@@ -2158,6 +2319,24 @@ func play(anim_name: String, blend := 0.12, speed := 1.0) -> void:
 			stance.carry = _carry_goal
 		if grip != null:
 			grip.influence = _grip_goal if _stance_goal < 0.5 else clampf(1.0 - _carry_goal * 1.6, 0.0, 1.0)
+
+
+## 걸음 동작 재생(적, g1.3.250): 걸음끼리 바뀌면 내딛던 발을 이어 가고, 서 있다 걸으면 start(0~1) 자리에서 시작한다.
+## 무리가 같은 박자로 발을 맞추지 않게 start는 개체마다 다르게 준다.
+func play_gait(anim_name: String, blend: float, speed: float, start: float, from_gait: bool) -> void:
+	if (anim_name == current and anim.is_playing()) or not anim.has_animation(anim_name):
+		play(anim_name, blend, speed)
+		return
+	var at := start
+	if from_gait and anim.current_animation != "" and anim.current_animation_length > 0.0:
+		at = anim.current_animation_position / anim.current_animation_length - float(GAIT_PHASE.get(current, 0.0))
+	play(anim_name, blend, speed)
+	anim.seek(fposmod(at + float(GAIT_PHASE.get(anim_name, 0.0)), 1.0) * anim.current_animation_length, true)
+
+
+## 제자리에서 도는 빠르기(라디안/초, 0.1초 평균).
+func turn_rate() -> float:
+	return _turn_rate
 
 
 ## 기울임 계산에 쓰는 이동 속도만 알린다(베기·대시처럼 동작을 직접 고를 때).

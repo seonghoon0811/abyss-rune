@@ -108,8 +108,12 @@ func test_ember_then_boss_then_tower() -> void:
 	if bosses.is_empty():
 		return
 	check((bosses[0] as Enemy).pos.length() < 19.7, "보스는 등불 뜰 안")
-	w.hit_enemy(bosses[0], 99999.0, 0.0, Vector2.RIGHT, "test", &"")
-	_run(w, 0.1)
+	w.player.hp_max = 1e6
+	w.player.hp = 1e6
+	w.player.place(w.nav.nearest_walkable((bosses[0] as Enemy).pos + Vector2(4, 0), 3.0))
+	for i in 3:   # 아무리 세게 때려도 단계를 하나씩 거친다(g1.3.247)
+		w.hit_enemy(bosses[0], 99999.0, 0.0, Vector2.RIGHT, "test", &"")
+		_run(w, 6.0)
 	check(w.flags.has("abbey_boss"), "보스를 쓰러뜨리면 등탑이 열림")
 
 

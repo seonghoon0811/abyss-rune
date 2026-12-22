@@ -342,6 +342,9 @@ func stop() -> void:
 ## w: 적 위치를 묻는 데만 쓴다(다가가서 벨 적). 판정은 World.
 func tick(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 	_repath_cd -= dt
+	if shove.length_squared() > 0.04:   # 떠밀림(보스 떠밀기, g1.3.241): 미끄러지며 잦아든다
+		_slide(shove * dt)
+		shove *= exp(-SHOVE_K * dt)
 	act_dt = dt * skill_speed() if act == Act.SKILL else dt   # 빨라짐(룬 변형 quick·진화 speed): 스킬 동작 시간이 빨리 흐름
 	act_t += act_dt
 	_since_combo += dt
@@ -694,6 +697,15 @@ func _slide(step: Vector2) -> void:
 		pos = sx
 	elif nav.walkable(sy):
 		pos = sy
+
+
+## 떠밀림: dist m를 부드럽게 밀려난다(벽에서는 멈춤, 움직임은 막지 않음).
+const SHOVE_K := 6.0
+var shove := Vector2.ZERO
+
+
+func push(dir: Vector2, dist: float) -> void:
+	shove = dir * dist * SHOVE_K
 
 
 ## 스킬을 지금 쓸 수 있나(재사용 대기·룬빛).
