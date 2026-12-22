@@ -698,6 +698,28 @@ func add_rune_crystals(twisted := false) -> void:
 	att.add_child(mi)
 
 
+## 네임드가 지닌 물건(g1.3.210): assets/env/nm_<이름>.glb. 원점 = 등뼈 spine_03, 앞 +z · 위 +y(뼈대 공간).
+static var _relic_kit: EnvKit
+
+
+func add_relic(what: String) -> void:
+	var bone_name := "spine_03"
+	var bone := skeleton.find_bone(bone_name)
+	if bone < 0:
+		return
+	var att := BoneAttachment3D.new()
+	att.bone_name = bone_name
+	skeleton.add_child(att)
+	var rest := skeleton.get_bone_global_rest(bone)
+	if _relic_kit == null:
+		_relic_kit = EnvKit.new()
+	for m in _relic_kit.meshes("nm_" + what):
+		var mi := MeshInstance3D.new()
+		mi.mesh = m
+		mi.transform = Transform3D(rest.basis.inverse(), Vector3.ZERO)
+		att.add_child(mi)
+
+
 static func _build_crystals(to_bone: Transform3D, list: Array = CRYSTALS, glow := Color(1.0, 0.42, 0.16),
 		energy := 0.2) -> ArrayMesh:
 	var st := SurfaceTool.new()

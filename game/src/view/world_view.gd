@@ -287,6 +287,11 @@ func on_events(list: Array[Dictionary]) -> void:
 				fx.shock(Vector3(bf.x, 0.1, bf.y), 2.2, 0.35, Color(0.55, 0.35, 0.9))
 				fx.shock(Vector3(bt.x, 0.1, bt.y), 2.6, 0.45, Color(0.6, 0.4, 1.0))
 				_shake_req = maxf(_shake_req, 0.12)
+			&"horde_rise":   # 재 떼가 바닥에서 일어남(g1.3.211)
+				var hp: Vector2 = e["pos"]
+				vfx.sparks(Vector3(hp.x, 0.15, hp.y), Vector3.UP, Color(0.62, 0.6, 0.58), 7, 3.0, 60.0, 0.5, 0.35, 5.0)
+			&"horde_start", &"horde_wave":
+				_shake_req = maxf(_shake_req, 0.2)
 			&"enemy_summoned":   # 부르기: 졸개가 땅에서 솟는 자리
 				var sp: Vector2 = e["pos"]
 				fx.shock(Vector3(sp.x, 0.1, sp.y), 1.6, 0.5, Color(0.9, 0.5, 0.3))
@@ -616,7 +621,10 @@ func _cast_cue(pl: Player) -> void:
 ## 네임드·보스 대사 한 줄(g1.3.71)을 그 적 머리 위에.
 func _say_bark(v: EnemyView, e: Dictionary) -> void:
 	var fac := str(e.get("faction", ""))
-	v.bark(Barks.pick(fac, str(e["when"]), int(e["id"])), Barks.color(fac), Barks.whisper(fac))
+	var line := Barks.pick(fac, str(e["when"]), int(e["id"]))
+	if str(e.get("named", "")) != "":
+		line = Barks.own(world.data.section("named")["foes"][str(e["named"])], str(e["when"]))
+	v.bark(line, Barks.color(fac), Barks.whisper(fac))
 
 
 ## 규칙 세계의 적 목록과 그림을 맞춘다(새로 생긴 적 → 그림 만들기, 사라진 적 → 지우기) + 그리기.
@@ -633,7 +641,11 @@ func _render_enemies(alpha: float) -> void:
 		if v == null:
 			v = EnemyView.new()
 			add_child(v)
-			v.setup(e, cfg.get(e.kind, {}), fx)
+			var ec: Dictionary = cfg.get(e.kind, {})
+			if e.named_id != "":
+				ec = ec.duplicate()
+				ec.merge(world.data.section("named")["foes"][e.named_id], true)
+			v.setup(e, ec, fx)
 			_enemy_views[e.id] = v
 			if _pending_barks.has(e.id):
 				_say_bark(v, _pending_barks[e.id])

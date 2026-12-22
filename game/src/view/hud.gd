@@ -456,6 +456,17 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"hold_freed":
 				show_banner("거점 해방 · %s" % str(e["name"]), 2)
 				_say("%s · 이곳 등불이 귀환 지점이 되었다 · 빛 플라스크 충전" % str(e["text"]))
+			&"horde_start":
+				show_banner(str(e["name"]), 2)
+				if str(e["say"]) != "":
+					_say(str(e["say"]))
+			&"horde_wave":
+				if int(e["wave"]) > 1:
+					_say("재 떼가 다시 일어난다 · %d / %d" % [int(e["wave"]), int(e["of"])])
+			&"horde_done":
+				show_banner("재가 가라앉았다 · %d" % int(e["n"]), 1)
+			&"horde_lost":
+				_say("%s · 떼가 도로 재가 되었다" % str(e["name"]))
 			&"lamp_lit":
 				if not bool(e.get("quiet", false)):
 					show_banner("귀환 등불 · %s · 빛 플라스크 충전" % str(e["name"]), 1)

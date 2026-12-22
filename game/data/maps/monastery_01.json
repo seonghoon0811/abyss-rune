@@ -4547,7 +4547,46 @@
    "name": "불씨를 삼킨 자",
    "flag": "abbey_ember",
    "look": "rune_case",
-   "cache_name": "등불지기의 궤"
+   "cache_name": "등불지기의 궤",
+   "mobs": [
+    [
+     "brute",
+     "named",
+     "abbey_ember"
+    ],
+    [
+     "ash_husk",
+     ""
+    ],
+    [
+     "ash_husk",
+     ""
+    ],
+    [
+     "ash_husk",
+     ""
+    ],
+    [
+     "ash_husk",
+     ""
+    ],
+    [
+     "ash_husk",
+     ""
+    ],
+    [
+     "ash_husk",
+     ""
+    ],
+    [
+     "lamp_husk",
+     ""
+    ],
+    [
+     "lamp_husk",
+     ""
+    ]
+   ]
   },
   {
    "id": "mb_ossuary",
@@ -4569,7 +4608,34 @@
     74.6
    ],
    "reward": "elite_chest",
-   "name": "정예 무리 · 양조장",
+   "name": "맷돌을 멘 도르",
+   "mobs": [
+    [
+     "husk",
+     "named",
+     "abbey_dor"
+    ],
+    [
+     "ash_husk",
+     ""
+    ],
+    [
+     "ash_husk",
+     ""
+    ],
+    [
+     "ash_husk",
+     ""
+    ],
+    [
+     "ash_husk",
+     ""
+    ],
+    [
+     "ash_husk",
+     ""
+    ]
+   ],
    "look": "traveler_pack",
    "cache_name": "양조장에 숨긴 짐"
   },
@@ -4581,7 +4647,453 @@
     -89.1
    ],
    "reward": "rune_altar",
-   "name": "채석장 룬 제단"
+   "name": "돌을 못다 깎은 무그",
+   "mobs": [
+    [
+     "brute",
+     "named",
+     "abbey_moog"
+    ],
+    [
+     "ash_runner",
+     ""
+    ],
+    [
+     "ash_runner",
+     ""
+    ],
+    [
+     "ash_runner",
+     ""
+    ],
+    [
+     "ash_runner",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "n_abbey_boos",
+   "type": "reward",
+   "at": [
+    -16.26,
+    51.62
+   ],
+   "reward": "named",
+   "name": "솥을 진 부스",
+   "mobs": [
+    [
+     "husk",
+     "named",
+     "abbey_boos"
+    ],
+    [
+     "ash_husk",
+     ""
+    ],
+    [
+     "ash_husk",
+     ""
+    ],
+    [
+     "ash_husk",
+     ""
+    ],
+    [
+     "ash_husk",
+     ""
+    ],
+    [
+     "ash_husk",
+     ""
+    ],
+    [
+     "husk",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "n_abbey_mion",
+   "type": "reward",
+   "at": [
+    23.33,
+    -43.13
+   ],
+   "reward": "named",
+   "name": "숫자를 세는 미온",
+   "mobs": [
+    [
+     "husk_priest",
+     "named",
+     "abbey_mion"
+    ],
+    [
+     "husk",
+     ""
+    ],
+    [
+     "husk",
+     ""
+    ],
+    [
+     "ash_husk",
+     ""
+    ],
+    [
+     "ash_husk",
+     ""
+    ],
+    [
+     "ash_husk",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "n_abbey_kaz",
+   "type": "reward",
+   "at": [
+    26.16,
+    75.66
+   ],
+   "reward": "named",
+   "name": "담을 넘던 카즈",
+   "mobs": [
+    [
+     "lunger",
+     "named",
+     "abbey_kaz"
+    ],
+    [
+     "ash_runner",
+     ""
+    ],
+    [
+     "ash_runner",
+     ""
+    ],
+    [
+     "ash_runner",
+     ""
+    ],
+    [
+     "ash_runner",
+     ""
+    ],
+    [
+     "ash_runner",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "n_abbey_odan",
+   "type": "reward",
+   "at": [
+    -63.64,
+    48.08
+   ],
+   "reward": "named",
+   "name": "까마귀를 먹이는 오단",
+   "mobs": [
+    [
+     "husk",
+     "named",
+     "abbey_odan"
+    ],
+    [
+     "carrion_crow",
+     ""
+    ],
+    [
+     "carrion_crow",
+     ""
+    ],
+    [
+     "carrion_crow",
+     ""
+    ],
+    [
+     "carrion_crow",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "n_abbey_ben",
+   "type": "reward",
+   "at": [
+    61.52,
+    -19.09
+   ],
+   "reward": "named",
+   "name": "묘지기 벤",
+   "mobs": [
+    [
+     "brute",
+     "named",
+     "abbey_ben"
+    ],
+    [
+     "ash_husk",
+     ""
+    ],
+    [
+     "ash_husk",
+     ""
+    ],
+    [
+     "ash_husk",
+     ""
+    ],
+    [
+     "ash_husk",
+     ""
+    ],
+    [
+     "ash_husk",
+     ""
+    ],
+    [
+     "husk_priest",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "n_abbey_hagen",
+   "type": "reward",
+   "at": [
+    -42.43,
+    21.21
+   ],
+   "reward": "named",
+   "name": "고리등을 쓴 하겐",
+   "mobs": [
+    [
+     "brute",
+     "named",
+     "abbey_hagen"
+    ],
+    [
+     "husk",
+     ""
+    ],
+    [
+     "husk",
+     ""
+    ],
+    [
+     "ash_husk",
+     ""
+    ],
+    [
+     "ash_husk",
+     ""
+    ],
+    [
+     "ash_husk",
+     ""
+    ],
+    [
+     "ash_husk",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "n_abbey_yurie",
+   "type": "reward",
+   "at": [
+    -55.51,
+    2.47
+   ],
+   "reward": "named",
+   "name": "심지를 꼬는 유리에",
+   "mobs": [
+    [
+     "lamp_husk",
+     "named",
+     "abbey_yurie"
+    ],
+    [
+     "husk",
+     ""
+    ],
+    [
+     "husk",
+     ""
+    ],
+    [
+     "ash_husk",
+     ""
+    ],
+    [
+     "ash_husk",
+     ""
+    ],
+    [
+     "ash_husk",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "h_court",
+   "type": "horde",
+   "at": [
+    48.79,
+    48.79
+   ],
+   "r": 8.0,
+   "name": "재 단지가 흔들린다",
+   "say": "단지에 담긴 이들이 불빛을 찾아 일어난다",
+   "waves": [
+    {
+     "n": 18,
+     "mix": [
+      "ash_husk",
+      "ash_husk",
+      "ash_husk",
+      "ash_runner"
+     ],
+     "with": []
+    },
+    {
+     "n": 26,
+     "mix": [
+      "ash_husk",
+      "ash_husk",
+      "ash_runner"
+     ],
+     "with": [
+      [
+       "lamp_husk",
+       ""
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "h_tents",
+   "type": "horde",
+   "at": [
+    96.17,
+    33.94
+   ],
+   "r": 7.0,
+   "name": "돌아서지 못한 순례자들",
+   "say": "천막마다 재가 들썩인다",
+   "waves": [
+    {
+     "n": 20,
+     "mix": [
+      "ash_husk",
+      "ash_runner"
+     ],
+     "with": []
+    },
+    {
+     "n": 26,
+     "mix": [
+      "ash_husk",
+      "ash_husk",
+      "ash_runner"
+     ],
+     "with": [
+      [
+       "lamp_husk",
+       ""
+      ]
+     ]
+    },
+    {
+     "n": 30,
+     "mix": [
+      "ash_husk",
+      "ash_runner",
+      "ash_runner"
+     ],
+     "with": [
+      [
+       "lunger",
+       ""
+      ],
+      [
+       "lunger",
+       ""
+      ],
+      [
+       "brute",
+       "elite"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "h_garden",
+   "type": "horde",
+   "at": [
+    -40.31,
+    -40.31
+   ],
+   "r": 7.5,
+   "name": "밭고랑이 일어난다",
+   "say": "묻힌 이들이 한꺼번에 몸을 일으킨다",
+   "waves": [
+    {
+     "n": 22,
+     "mix": [
+      "ash_husk",
+      "ash_husk",
+      "ash_runner"
+     ],
+     "with": []
+    },
+    {
+     "n": 28,
+     "mix": [
+      "ash_husk",
+      "ash_husk",
+      "ash_husk",
+      "ash_runner"
+     ],
+     "with": [
+      [
+       "lamp_husk",
+       ""
+      ],
+      [
+       "lamp_husk",
+       ""
+      ]
+     ]
+    },
+    {
+     "n": 34,
+     "mix": [
+      "ash_husk",
+      "ash_runner"
+     ],
+     "with": [
+      [
+       "husk_priest",
+       ""
+      ],
+      [
+       "husk_priest",
+       ""
+      ],
+      [
+       "brute",
+       "elite"
+      ]
+     ]
+    }
+   ]
   },
   {
    "id": "m_pilgrim_cage",

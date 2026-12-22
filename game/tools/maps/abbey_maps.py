@@ -67,6 +67,14 @@ class Kit:
     def mark(self, id, type, c, **kw): self.M.append(dict(id=id, type=type, at=list(q(*c)), **kw))
     def find(self, id, what, c, name='', title='', text='', deg=0.0, **kw): self.M.append(self.B.find(id, what, q(*c), name, title, text, Y(deg), **kw))
 
+    def named(self, nid, c, kind, guards, label, reward='named', id=None, **kw):
+        """이름 있는 적(balance named.foes.<nid>)과 곁의 무리(g1.3.210). kind = 몸 종류."""
+        self.mark(id or 'n_' + nid, 'reward', c, reward=reward, name=label, mobs=[[kind, 'named', nid]] + [[g, ''] for g in guards], **kw)
+
+    def horde(self, id, c, r, name, say, waves):
+        """들어서면 몰려오는 재 떼(g1.3.211). waves = [(수, 섞음, [[종류, 순위], …]), …]."""
+        self.mark(id, 'horde', c, r=r, name=name, say=say, waves=[dict(n=n, mix=mix, **{'with': w}) for n, mix, w in waves])
+
     def lamp(self, id, c, name):
         self.P.append(self.B.prop('rune_lamp', q(*c), Y(), r=0.45, h=2.6, lit=False, id=id))
         self.mark(id, 'lamp', c, r=2.8, name=name)
@@ -258,10 +266,24 @@ def _ground(B):
            say='등탑 문이 재로 막혀 있다. 이 뜰의 주인이 아직 등불을 지키고 있다', name='등탑 위로', look='slope')
     k.mark('down_store', 'exit', (-56.4, -26.6), to='monastery_03', r=1.7, keep=True, arrive=list(q(-41, 0)), look='slope', name='재 저장고로')
     k.mark('mb_boss', 'reward', (6.4, -10.2), reward='boss', name='마지막 등불지기 오르엔', need='abbey_ember', flag='abbey_boss', look='reliquary', cache_name='오르엔의 등짐')
-    k.mark('mb_named', 'reward', (46, 60), reward='named', name='불씨를 삼킨 자', flag='abbey_ember', look='rune_case', cache_name='등불지기의 궤')
+    k.mark('mb_named', 'reward', (46, 60), reward='named', name='불씨를 삼킨 자', flag='abbey_ember', look='rune_case', cache_name='등불지기의 궤',
+           mobs=[['brute', 'named', 'abbey_ember']] + [['ash_husk', '']] * 6 + [['lamp_husk', '']] * 2)
     k.mark('mb_ossuary', 'reward', (84, -40.5), reward='elite_chest', name='정예 무리 · 납골당', look='coffin', cache_name='이름 없는 석관')
-    k.mark('mb_mill', 'reward', (-79, -26.5), reward='elite_chest', name='정예 무리 · 양조장', look='traveler_pack', cache_name='양조장에 숨긴 짐')
-    k.mark('mb_altar', 'reward', (17, 109), reward='rune_altar', name='채석장 룬 제단')
+    k.named('abbey_dor', (-79, -26.5), 'husk', ['ash_husk'] * 5, '맷돌을 멘 도르', 'elite_chest', id='mb_mill', look='traveler_pack', cache_name='양조장에 숨긴 짐')
+    k.named('abbey_moog', (17, 109), 'brute', ['ash_runner'] * 4, '돌을 못다 깎은 무그', 'rune_altar', id='mb_altar')
+    k.named('abbey_boos', (-48, -25), 'husk', ['ash_husk'] * 5 + ['husk'], '솥을 진 부스')
+    k.named('abbey_mion', (47, 14), 'husk_priest', ['husk', 'husk', 'ash_husk', 'ash_husk', 'ash_husk'], '숫자를 세는 미온')
+    k.named('abbey_kaz', (-35, -72), 'lunger', ['ash_runner'] * 5, '담을 넘던 카즈')
+    k.named('abbey_odan', (-79, 11), 'husk', ['carrion_crow'] * 4, '까마귀를 먹이는 오단')
+    k.named('abbey_ben', (57, -30), 'brute', ['ash_husk'] * 5 + ['husk_priest'], '묘지기 벤')
+    k.named('abbey_hagen', (-45, 15), 'brute', ['husk', 'husk', 'ash_husk', 'ash_husk', 'ash_husk', 'ash_husk'], '고리등을 쓴 하겐')
+    k.named('abbey_yurie', (-41, 37.5), 'lamp_husk', ['husk', 'husk', 'ash_husk', 'ash_husk', 'ash_husk'], '심지를 꼬는 유리에')
+    A, R = 'ash_husk', 'ash_runner'
+    k.horde('h_court', (0, -69), 8.0, '재 단지가 흔들린다', '단지에 담긴 이들이 불빛을 찾아 일어난다', [(18, [A, A, A, R], []), (26, [A, A, R], [['lamp_husk', '']])])
+    k.horde('h_tents', (44, -92), 7.0, '돌아서지 못한 순례자들', '천막마다 재가 들썩인다',
+            [(20, [A, R], []), (26, [A, A, R], [['lamp_husk', '']]), (30, [A, R, R], [['lunger', ''], ['lunger', ''], ['brute', 'elite']])])
+    k.horde('h_garden', (0, 57), 7.5, '밭고랑이 일어난다', '묻힌 이들이 한꺼번에 몸을 일으킨다',
+            [(22, [A, A, R], []), (28, [A, A, A, R], [['lamp_husk', ''], ['lamp_husk', '']]), (34, [A, R], [['husk_priest', ''], ['husk_priest', ''], ['brute', 'elite']])])
     T = k.find
     T('m_pilgrim_cage', 'cage', (-37.6, -3.4), '재로 짠 우리', text='풀려난 순례자가 정문 쪽으로 비틀거리며 떠났다')
     k.person('npc_hood', 'sit_idle', (-37.6, -3.3), (-45, 5), until='m_pilgrim_cage', name='갇힌 순례자 마렐',
@@ -372,6 +394,10 @@ def _tower(B):
            '「서쪽, 잿불. 동쪽, 늦불. 이 등불이 보이는 곳까지가 우리가 지키는 밤이다.」', 300)
     k.find('t_spur_rem', 'remains', (-41, 27), '다리를 놓던 사람', '다리를 놓던 사람',
            '끊긴 다리 끝에서 저편을 보고 있다. 이 길은 원래 어디로 이어졌을까. 안개 속에 기둥 그림자 하나가 아직 서 있다.', 60)
+    A, R = 'ash_husk', 'ash_runner'
+    k.named('abbey_ire', (17.6, 6.4), 'lamp_husk', [A] * 5, '난간의 파수 이레')
+    k.horde('h_top', (0, 44), 10.5, '마지막 순례', '꺼진 등불을 향해 수도원 전체가 계단을 오른다',
+            [(26, [A, A, R], []), (32, [A, R], [['lamp_husk', ''], ['lamp_husk', '']]), (40, [A, A, R], [['husk_priest', ''], ['husk_priest', ''], ['brute', 'elite'], ['brute', 'elite']])])
     zones = [dict(id='t1', name='나선 계단방', areas=['t_stair', 't_out0', 't_out1'], packs=2, gap=12, safe=7),
              dict(id='t2', name='바깥 난간', areas=['t_rail', 't_bridge'], packs=4, gap=12, safe=7),
              dict(id='t3', name='끊긴 다리', areas=['t_broken', 't_spur'], packs=1, gap=12),
@@ -406,7 +432,11 @@ def _store(B):
     for c in ((-41, -5.6), (-24, 5.4), (9, 3), (-10, -20.6), (24, 27), (30, -18), (-38, 32.6), (41, -7)): k.put('crypt_candles', c, 0)
     k.mark('back', 'exit', (-46, -2.4), to='monastery_01', r=1.6, keep=True, arrive=list(q(-52.0, -25.6)), look='slope', name='곳간으로 올라가기')
     k.mark('up_well', 'exit', (39.6, -16.0), to='monastery_01', r=1.6, keep=True, arrive=list(q(13.5, -80.5)), look='slope', name='우물로 올라가기')
-    k.mark('sb_elite', 'reward', (-10, -30), reward='elite_chest', name='정예 무리 · 재 빚는 방', look='rune_case', cache_name='재 빚는 방의 궤')
+    A, R = 'ash_husk', 'ash_runner'
+    k.named('abbey_morte', (-10, -30), 'husk_priest', [A] * 5, '재를 빚는 모르테', 'elite_chest', id='sb_elite', look='rune_case', cache_name='재 빚는 방의 궤')
+    k.named('abbey_26', (31.5, -9.5), 'brute', [A] * 5, '우리 스물여섯')
+    k.horde('h_urns', (-8.5, 2), 6.0, '단지가 깨진다', '이름을 새기지 못한 재가 쏟아져 나온다',
+            [(22, [A], []), (28, [A, A, R], [['lamp_husk', '']]), (32, [A, R], [['lunger', ''], ['lunger', ''], ['husk_priest', '']])])
     k.find('s_ledger_stele', 'stele', (18, 21.6), '등불 명부', '등불 명부 탁본',
            '「벼랑골 열둘. 돌다리 마을 서른하나. 늦불 넷.」 마을 이름마다 등불에 태운 룬의 수가 적혀 있다. 마지막 줄에는 마을 이름이 없다. 「우리 스물여섯.」',
            flag='abbey_register')
