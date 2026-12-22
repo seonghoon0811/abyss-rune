@@ -1,0 +1,6 @@
+장비 그림 99장 진행 (2026-12-23 멈춤)
+만든 것: 99 / 99
+남은 id (0):
+
+
+이어 하기: run_queue.py c5k\items_grade.rest.jsonl c5k\out_items_grade --scale 0.75 --tiled (이미 있는 것은 건너뜀)
