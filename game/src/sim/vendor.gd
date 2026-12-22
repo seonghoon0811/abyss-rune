@@ -75,7 +75,11 @@ static func buy(w: World, item_id: String) -> String:
 				g.bag_add(gi)
 				(g.shop["gear"] as Array).remove_at(k)
 			"mat":
-				g.add_mats({item_id.get_slice(":", 1): int(it["n"])})
+				var m := item_id.get_slice(":", 1)
+				g.add_mats({m: int(it["n"])})
+				if not g.shop.has("bought"):
+					g.shop["bought"] = {}
+				g.shop["bought"][m] = int((g.shop["bought"] as Dictionary).get(m, 0)) + 1
 			"sealed":
 				var cfg: Dictionary = w.data.balance.get("gear", {})
 				var sc: Dictionary = _vc(w).get("sealed", {})
@@ -116,11 +120,12 @@ static func restock(w: World) -> void:
 		gear.append(Gear.roll_item(cfg, w.player.level, "elite", w.rng, w.player.class_id, w.data.balance.get("classes", {}), g.next_uid, gr, "", gr))
 		g.next_uid += 1
 	g.shop["gear"] = gear
+	g.shop["bought"] = {}
 	g.shop["gen"] = g.restocks
 
 
-static func _lv_k(w: World, ilvl: int) -> float:
-	return 1.0 + float(ilvl) * float(_vc(w).get("price_per_lv", 0.03))
+static func _lv_k(w: World, ilvl: int, sell := false) -> float:
+	return 1.0 + float(ilvl) * float(_vc(w).get("sell_per_lv" if sell else "buy_per_lv", 0.0))
 
 
 ## 장비 사는 값(빛 조각).
@@ -132,7 +137,7 @@ static func gear_price(w: World, it: Dictionary) -> int:
 ## 장비 파는 값(빛 조각). 빛을 부은 장비는 부은 빛의 절반을 더 얹음.
 static func sell_price(w: World, it: Dictionary) -> int:
 	var t: Array = _vc(w).get("sell_price", [2, 6, 15, 45])
-	var base := int(roundf(float(t[clampi(int(it.get("grade", 1)), 1, t.size()) - 1]) * _lv_k(w, int(it.get("ilvl", 1)))))
+	var base := int(roundf(float(t[clampi(int(it.get("grade", 1)), 1, t.size()) - 1]) * _lv_k(w, int(it.get("ilvl", 1)), true)))
 	var refund := float((Gear.craft_cfg(w.data.balance.get("gear", {})).get("pour", {}) as Dictionary).get("refund", 0.5))
 	return base + int(floorf(float((it.get("lit_spent", {}) as Dictionary).get("light", 0)) * refund))
 
@@ -149,12 +154,16 @@ static func gear_stock(w: World) -> Array[Dictionary]:
 		out.append({"id": "gear:%d" % k, "kind": "gear", "name": str(it["name"]), "item": it, "desc": "%s %s" % [Gear.GRADE_NAMES[int(it["grade"])], Gear.SLOT_NAMES_KO.get(str(it["slot"]), "")],
 			"note": "아이템 레벨 %d" % int(it["ilvl"]), "price": p, "ok": why == "", "why": why})
 	var mats: Dictionary = _vc(w).get("mats", {})
+	var bought: Dictionary = g.shop.get("bought", {})
 	for m: String in mats:
-		var pair: Array = mats[m]
-		var p := int(pair[1])
-		var why := "빛 조각이 %d 모자람" % (p - g.shards) if g.shards < p else ""
-		out.append({"id": "mat:" + m, "kind": "mat", "n": int(pair[0]), "name": "%s %d" % [Gear.MAT_NAMES.get(m, m), int(pair[0])],
-			"desc": "재료", "note": "", "price": p, "ok": why == "", "why": why})
+		var md: Dictionary = mats[m]
+		if w.player.level < int(md.get("min_lv", 0)):
+			continue
+		var p := int(md.get("price", 0))
+		var left := int(md.get("limit", -1)) - int(bought.get(m, 0)) if md.has("limit") else -1
+		var why := "이번 진열분은 다 팔림" if left == 0 else ("빛 조각이 %d 모자람" % (p - g.shards) if g.shards < p else "")
+		out.append({"id": "mat:" + m, "kind": "mat", "n": int(md.get("n", 1)), "name": "%s %d" % [Gear.MAT_NAMES.get(m, m), int(md.get("n", 1))],
+			"desc": "재료", "note": "남은 수 %d" % left if left >= 0 else "", "price": p, "left": left, "ok": why == "", "why": why})
 	var sc: Dictionary = _vc(w).get("sealed", {})
 	if not sc.is_empty():
 		var p := int(roundf(float(sc.get("price", 80)) * _lv_k(w, w.player.level)))
@@ -171,6 +180,8 @@ static func sell(w: World, bag_i: int) -> int:
 	if bag_i < 0 or bag_i >= g.bag.size():
 		return -1
 	var it: Dictionary = g.bag[bag_i]
+	if bool(it.get("locked", false)):
+		return -1
 	var p := sell_price(w, it)
 	g.bag.remove_at(bag_i)
 	g.add_shards(p)

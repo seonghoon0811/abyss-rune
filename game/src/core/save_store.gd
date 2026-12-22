@@ -12,6 +12,21 @@ const SLOTS := 4
 const VERSION := 1
 
 static var dir := DIR   ## 시험은 다른 폴더를 쓴다
+static var _task := -1    ## 뒤에서 쓰는 중인 저장(WorkerThreadPool)
+
+
+## 뒤에서 쓰기(g1.3.178): 노는 중 저장이 디스크·백신 검사를 기다리며 화면을 멈추지 않게. 글로 바꾸기까지는 여기서(세계가 바뀌기 전),
+## 파일 쓰기만 다른 스레드에서. 읽기·지우기·끄기는 finish()로 끝난 것을 보고 한다.
+static func write_later(i: int, d: Dictionary) -> void:
+	finish()
+	var text := JSON.stringify(d, "\t")
+	_task = WorkerThreadPool.add_task(func() -> void: _write_text(i, text))
+
+
+static func finish() -> void:
+	if _task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_task)
+		_task = -1
 
 
 static func path(i: int) -> String:
@@ -19,6 +34,7 @@ static func path(i: int) -> String:
 
 
 static func exists(i: int) -> bool:
+	finish()
 	return FileAccess.file_exists(path(i))
 
 
@@ -53,6 +69,11 @@ static func first_empty() -> int:
 
 ## 쓰기. 성공하면 true.
 static func write(i: int, d: Dictionary) -> bool:
+	finish()
+	return _write_text(i, JSON.stringify(d, "\t"))
+
+
+static func _write_text(i: int, text: String) -> bool:
 	if i < 0 or i >= SLOTS:
 		return false
 	DirAccess.make_dir_recursive_absolute(dir)
@@ -61,7 +82,7 @@ static func write(i: int, d: Dictionary) -> bool:
 	if f == null:
 		push_warning("저장 실패: %s (%d)" % [tmp, FileAccess.get_open_error()])
 		return false
-	f.store_string(JSON.stringify(d, "\t"))
+	f.store_string(text)
 	f.close()
 	var da := DirAccess.open(dir)
 	if da == null:
@@ -114,6 +135,7 @@ static func write_stash(items: Array) -> bool:
 
 
 static func erase(i: int) -> void:
+	finish()
 	var da := DirAccess.open(dir)
 	if da != null and da.file_exists(path(i).get_file()):
 		da.remove(path(i).get_file())

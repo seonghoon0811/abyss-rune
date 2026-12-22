@@ -201,6 +201,9 @@ func auto_keys() -> Array:
 
 ## 칸 종류 → 그림 묶음 이름(직업마다 다른 그림, 없으면 원래 이름).
 func icon_key(kind: String) -> String:
+	var own := def_icon(world.player.skills.get(StringName(kind), {}))
+	if own != "":
+		return own
 	var ci: Dictionary = CLASS_ICON.get(world.player.class_id, {})
 	if ci.is_empty():
 		return kind
@@ -214,6 +217,20 @@ func icon_key(kind: String) -> String:
 		if def.has("fx"):
 			key = str(ci["pre"]) + str(def["fx"])
 	return key if UiKit.ICON_ORDER.has(key) else kind
+
+
+## 기술 하나의 그림 이름(g1.3.179 기술 목록): 정의의 icon → 룬 글자는 글자 그림(r_글자, 세 직업 공용)
+## → 낱말은 낱말 그림(w_낱말). 없으면 "".
+static func def_icon(def: Dictionary) -> String:
+	var ic := str(def.get("icon", ""))
+	if ic != "" and UiKit.ICON_ORDER.has(ic):
+		return ic
+	match str(def.get("kind", "")):
+		"letter":
+			ic = "r_" + str(def.get("letter", def.get("id", "")))
+		"word":
+			ic = "w_" + str(def.get("id", ""))
+	return ic if UiKit.ICON_ORDER.has(ic) else ""
 
 
 ## 누른 칸 번쩍(화면 입력 쪽에서 알려 준다).

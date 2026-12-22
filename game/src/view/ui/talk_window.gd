@@ -16,7 +16,7 @@ const BODY_SIZE := 18
 const ROW_SIZE := 16
 const BODY_LINES_MAX := 8
 const LIST_ROW_H := 29.0    ## 맹세 12줄처럼 긴 목록 모드의 줄 높이
-const SERVICE_NAMES := {"offer": "잿불 바치기", "oath": "맹세", "shop": "물건 보기", "records": "읽은 기록 다시 보기",
+const SERVICE_NAMES := {"offer": "잿불 바치기", "oath": "맹세", "shop": "물건 보기", "records": "읽은 기록 다시 보기", "home": "이곳을 귀환지로 삼는다",
 	"forge": "장비 손보기", "stash": "보관함 열기", "rune": "룬 다시 읽기"}
 const STASH_COLS := 10       ## 보관함 칸(80 = 10 × 8)
 const STASH_CELL := 39.0
@@ -65,7 +65,7 @@ func close() -> void:
 ## 이 시설의 규칙이 지금 게임에 있나(없으면 단추를 달지 않는다).
 func available(service: String) -> bool:
 	match service:
-		"records":
+		"records", "home":
 			return true
 		"offer", "oath", "shop", "forge", "stash", "rune":
 			return world.player.growth != null
@@ -89,7 +89,10 @@ func _rebuild() -> void:
 	else:
 		for s: Variant in _person.get("services", []):
 			if available(str(s)):
-				_rows.append({"kind": "service", "id": str(s), "label": str(SERVICE_NAMES.get(str(s), str(s))), "seen": false})
+				var lab := str(SERVICE_NAMES.get(str(s), str(s)))
+				if str(s) == "home" and world.places.home == world.places.home_of(who):
+					lab = "귀환지를 잿불 야영지로 되돌린다"
+				_rows.append({"kind": "service", "id": str(s), "label": lab, "seen": false})
 		for t in NpcTalk.topics(_person, world, who):
 			_rows.append({"kind": "topic", "id": str(t["id"]), "label": str(t["title"]), "seen": bool(t["seen"])})
 		_rows.append({"kind": "bye", "id": "", "label": "작별한다", "seen": false})
@@ -206,6 +209,9 @@ func _records() -> Array[Dictionary]:
 		for mk in m.markers_of("record"):
 			if str(mk["id"]) == rid:
 				out.append({"key": key, "title": str(mk.get("title", "")), "text": str(mk.get("text", "")), "place": m.name})
+		var given: Dictionary = (world.data.settlements.get("records", {}) as Dictionary).get(key, {})
+		if not given.is_empty():   # 사람에게 받은 기록 조각(g1.3.201)
+			out.append({"key": key, "title": str(given["title"]), "text": str(given["text"]), "place": m.name})
 	return out
 
 
@@ -274,6 +280,8 @@ func choose(i: int) -> void:
 			if text != "":
 				_body = text
 				_sel = str(r["id"])
+		"service" when str(r["id"]) == "home":
+			_body = _line("home_set" if world.choose_home() else "home_on")
 		"service" when str(r["id"]) in ["offer", "oath", "shop", "forge", "stash", "rune"]:
 			_mode = str(r["id"])
 			_sel = ""

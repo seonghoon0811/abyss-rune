@@ -83,7 +83,7 @@ func _run() -> void:
 	await _wait(2)
 	# 첫 칸 위치 찾기: 버튼 목록 중 equip 0
 	for b: Array in hud.window._buttons:
-		if str(b[1]) == "equip" and int(b[2]) == 0:
+		if str(b[1]) == "gear_equip" and int(b[2]) == 0:
 			mv.position = (b[0] as Rect2).get_center()
 	hud.window._gui_input(mv)
 	await _shot("짐창-장비-비교풍선")

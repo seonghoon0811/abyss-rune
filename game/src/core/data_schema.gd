@@ -70,6 +70,11 @@ const BALANCE: Dictionary = {
 		"xp_k": "num:>0",
 		"xp_pow": "num:1..3",
 		"max_level": "int:1..200",
+		"early_xp": "num:0..1",
+		"early_xp_until": "int:1..200",
+		"late_xp": "num:1..10",
+		"late_xp_from": "int:1..200",
+		"late_xp_to": "int:1..200",
 		"enemy_xp_lv": "num:0..1",
 		"named_xp": "num:>=0",
 		"boss_xp": "num:>=0",
@@ -89,6 +94,7 @@ const BALANCE: Dictionary = {
 		"unlock": "dict:int:1..200",
 		"rank_max": "int:1..10",
 		"rank_k": "num:0..1",
+		"mod_slots": "list:int:1..200",   # 룬 변형 칸이 열리는 레벨(g1.3.194)
 		"vessel": "list:int:1..200",
 		"rune_gift_lv": "int:1..200",
 		"dup_shards": "int:0..10000",
@@ -166,6 +172,7 @@ const BALANCE: Dictionary = {
 		"moves": "dict:dict",
 	},
 	"enemies": "dict:dict",
+	"named": "dict:dict",
 	"classes": "dict",       # 직업 3종(g1.3.113) — 직업마다 player·combo·dash·skills·auto·직업 장치. GameData.section이 지금 직업 칸을 먼저 본다
 	"recall": {
 		"time": "num:0..20",
@@ -182,6 +189,9 @@ const BALANCE: Dictionary = {
 		"npc_clear": "num:0..100",
 		"npc_guard": "num:0..100",
 		"per_zone": "num:0..50",
+		"pack_k": "num:0..5",
+		"gap_k": "num:0.1..5",
+		"horde": "dict",         # 몰려오는 떼(g1.3.211, Hordes)
 		"named_hp": "num:>0",
 		"named_dmg": "num:>0",
 		"boss_hp": "num:>0",
@@ -206,13 +216,15 @@ const BALANCE: Dictionary = {
 		"reward": "dict:dict",
 		"altar": {"time": "num:0..600", "dmg": "num:0..5", "per_stele": "num:0..5", "max": "num:0..5"},
 	},
+	"mods": "dict",          # 룬 변형 돌 16종(g1.3.194, 시트 03 룬변형) — ArtForge·Growth.roll_mod, 칸은 test_art_forge.gd가 확인
 	"vendor": {              # 야영지 시설 숫자(g1.3.176, Vendor · TalkWindow)
 		"rune_price": "list:int:0..1000000",
 		"offer_step": "int:1..10000",
 		"gear_n?": "int:0..20",
 		"gear_price?": "list:int:0..1000000",
 		"sell_price?": "list:int:0..1000000",
-		"price_per_lv?": "num:0..1",
+		"buy_per_lv?": "num:0..1",
+		"sell_per_lv?": "num:0..1",
 		"buyback_n?": "int:0..100",
 		"mats?": "dict",
 		"sealed?": {"price": "int:0..1000000", "min_grade": "int:1..5", "max_grade": "int:1..5"},
@@ -247,6 +259,10 @@ const MAP: Dictionary = {
 	"markers": "list:dict",
 	"zones": "list:dict",
 	"props": "list:dict",
+	"buildings?": "list:dict",   # g1.3.178 안팎이 한 지도인 지상 던전: 벽·지붕을 세울 건물
+	"groups?": "list:dict",      # g1.3.201 자리를 옮기는 무리(상단·떠돌이) {id, sites}
+	"gates?": "list:dict",       # g1.3.201 부탁을 풀면 열리는 길 {id, at, r, open}
+	"doors?": "list:dict",       # g1.3.178 반대쪽에서 여는 문·조건 문
 }
 
 const INPUT: Dictionary = {

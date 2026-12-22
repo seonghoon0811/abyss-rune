@@ -425,6 +425,13 @@ func on_events(list: Array[Dictionary]) -> void:
 				show_banner("새 그릇 룬 · %s" % str(e["name"]), 2)
 				_say("%s · %s" % [str(src.get(str(e["source"]), "룬을 얻었다")),
 					"그릇에 담겨 스스로 터진다" if bool(e["in_vessel"]) else "그릇 칸이 차 있다 · K 스킬 창에서 바꿔 담기"])
+			&"glyph_gained":   # g1.3.180 룬 글자(정해진 곳에서 확정)
+				var how := {"sera": "횃불지기 세라가 첫 글자를 새겨 준다", "stele": "비석에 새겨진 글자를 떴다",
+					"altar": "제단 돌에 남은 글자가 손에 옮아 붙었다", "named": "쓰러진 자가 지니고 있던 글자", "boss": "문지기가 지키던 글자"}
+				show_banner("새 룬 글자 · 「%s」" % str(e["name"]), 2)
+				var form := str(e.get("form", ""))
+				_say("%s · 「%s」(%s)%s · K 스킬 창 룬 글자에서 배운다" % [str(how.get(str(e["how"]), "룬 글자를 얻었다")), str(e["name"]),
+					str(e["gloss"]), (" — 이 손으로 쓰면 「%s」" % form) if form != "" else ""])
 			&"zone_entered":
 				if _about_t < 2.0:
 					_about_t = 0.0   # 지도 들어갈 때의 깊이·레벨 줄이 나중 다른 구역 이름 밑에 남지 않게(들어간 바로 그 순간의 첫 구역은 그대로)
@@ -461,6 +468,17 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"hold_freed":
 				show_banner("거점 해방 · %s" % str(e["name"]), 2)
 				_say("%s · 이곳 등불이 귀환 지점이 되었다 · 빛 플라스크 충전" % str(e["text"]))
+			&"horde_start":
+				show_banner(str(e["name"]), 2)
+				if str(e["say"]) != "":
+					_say(str(e["say"]))
+			&"horde_wave":
+				if int(e["wave"]) > 1:
+					_say("재 떼가 다시 일어난다 · %d / %d" % [int(e["wave"]), int(e["of"])])
+			&"horde_done":
+				show_banner("재가 가라앉았다 · %d" % int(e["n"]), 1)
+			&"horde_lost":
+				_say("%s · 떼가 도로 재가 되었다" % str(e["name"]))
 			&"lamp_lit":
 				if not bool(e.get("quiet", false)):
 					show_banner("귀환 등불 · %s · 빛 플라스크 충전" % str(e["name"]), 1)
@@ -490,8 +508,8 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"recall_cancelled":
 				_say("귀환이 끊겼다")
 			&"recall_done":
-				show_banner("잿불 야영지", 1)
-				_set_zone("잿불 야영지")
+				show_banner(str(e["home"]), 1)
+				_set_zone(str(e["home"]))
 				_say("떠난 자리로 돌아가는 문이 열려 있다 · %s" % str(e["name"]))
 			&"portal_used":
 				show_banner(str(e["name"]), 1)
@@ -506,8 +524,25 @@ func on_events(list: Array[Dictionary]) -> void:
 					_say("잔해를 무너뜨렸다")
 			&"interact_guarded":
 				_say("%s · 곁을 지키는 무리가 아직 있다 · 남은 적 %d" % [str(e["name"]), int(e["left"])])
+			&"locked":
+				_say(str(e["text"]))
+			&"door_opened":
+				_say("%s · 이제 이 길로 드나들 수 있다" % str(e["name"]) if str(e["kind"]) == "back" else "%s · 룬 장막이 걷혔다" % str(e["name"]))
 			&"interact_none":
 				_say("곁에 살필 것이 없다")
+			&"settle_entered":
+				_say("등불 빛 안 · 빛 플라스크 충전" + (" · 이곳 사람에게 귀환지로 부탁할 수 있다" if bool(e["first"]) and bool(e["home"]) else ""))
+			&"home_set":
+				_say("귀환지 · %s" % str(e["name"]))
+			&"mark_added":
+				_say("지도에 자리 하나를 표시했다 · Tab 지도")
+			&"vigil_started":
+				_say(str(e["text"]))
+			&"vigil_failed":
+				show_banner("불이 꺼졌다", 1)
+				_say(str(e["text"]))
+			&"place_solved":
+				_on_place_solved(e)
 
 
 ## 탐험 상호작용을 마침(g1.3.126): 얻은 것 한 줄 + 글이 있으면 기록 창(주검의 사연·비석 탁본).
@@ -526,11 +561,32 @@ func _on_interact_done(e: Dictionary) -> void:
 		"altar":
 			_say("룬 제단의 축복 · 무기 피해 +%d%% · %d초%s" % [roundi(float(e["buff"]) * 100.0), roundi(float(e["buff_time"])),
 				(" · 탁본 %d장이 공명함" % int(e["rubbings"])) if int(e.get("rubbings", 0)) > 0 else ""])
+		"herb":
+			_say("%s를 땄다" % str(e["name"]))
 		_:
 			_say("%s%s" % [str(e["name"]), (" · " + ", ".join(got)) if not got.is_empty() else " · 빈손"])
 	if str(e.get("text", "")) != "":
 		_rec_title.text = "%s · %s" % [str(e["title"]) if str(e["title"]) != "" else str(e["name"]), str(e["place"])]
 		_rec_body.text = "\n".join(UiKit.wrap_words(str(e["text"]), UiKit.serif(), 18, REC_W))
+		_rec.reset_size()
+		_rec_t = 11.0
+		_rec.visible = true
+
+
+## 거점의 부탁·떠돌이의 일이 풀렸다(g1.3.201): 이름 띠 + 달라진 것과 받은 것 한 줄. 기록 조각이면 글 한 장.
+func _on_place_solved(e: Dictionary) -> void:
+	if str(e["title"]) != "":
+		show_banner(str(e["title"]), 2)
+	var parts: PackedStringArray = [str(e["text"])]
+	if int(e.get("shards", 0)) > 0:
+		parts.append("빛 조각 %d" % int(e["shards"]))
+	if bool(e.get("flask", false)):
+		parts.append("빛 플라스크 충전")
+	_say(" · ".join(parts))
+	var rec: Dictionary = (_world.data.settlements.get("records", {}) as Dictionary).get(str(e.get("record", "")), {})
+	if not rec.is_empty():
+		_rec_title.text = str(rec["title"])
+		_rec_body.text = "\n".join(UiKit.wrap_words(str(rec["text"]), UiKit.serif(), 18, REC_W))
 		_rec.reset_size()
 		_rec_t = 11.0
 		_rec.visible = true
@@ -550,6 +606,8 @@ func _on_level_up(e: Dictionary) -> void:
 	var gift_lv := int(g.cfg.get("rune_gift_lv", 3))
 	if int(e["level"]) >= gift_lv and not g.flags.has("sera_gift") and not _world.in_camp():
 		parts.append("그릇이 열렸다 · 야영지의 횃불지기 세라에게")
+	if (e.get("opened", []) as Array).has("skill_e") and g.glyphs.is_empty() and not _world.in_camp():
+		parts.append("첫 룬 글자는 야영지의 세라에게")
 	if not parts.is_empty():
 		_say(" · ".join(parts))
 

@@ -236,7 +236,7 @@ func _click(kind: String, id: String, right: bool) -> void:
 			_salv.clear()
 			var g := world.player.growth
 			for i in g.bag.size():
-				if int((g.bag[i] as Dictionary).get("grade", 1)) <= int(id) and int((g.bag[i] as Dictionary).get("lit", 0)) == 0:
+				if int((g.bag[i] as Dictionary).get("grade", 1)) <= int(id) and int((g.bag[i] as Dictionary).get("lit", 0)) == 0 and not (g.bag[i] as Dictionary).has("locked"):
 					_salv[i] = true
 		"sclear":
 			_salv.clear()

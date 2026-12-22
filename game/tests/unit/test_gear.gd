@@ -156,7 +156,7 @@ func test_unique_mods_skill_def() -> void:
 	g.equip_from_bag(g.bag.size() - 1)
 	p.refresh_stats()
 	check(is_equal_approx(float(p.skills[&"skill_q"]["time"]), t0 + 0.8), "고유 룬: 회오리 0.8초 더 (%.2f → %.2f)" % [t0, float(p.skills[&"skill_q"]["time"])])
-	check(is_equal_approx(float(default_data().balance["skills"]["skill_q"]["time"]), t0), "원본 정의는 그대로")
+	check(is_equal_approx(float(default_data().balance["classes"]["berserker"]["arts"]["hoeri"]["time"]), t0), "원본 정의는 그대로")
 	g.unequip(str(u["slot"]))
 	p.refresh_stats()
 	check(is_equal_approx(float(p.skills[&"skill_q"]["time"]), t0), "빼면 되돌아옴")

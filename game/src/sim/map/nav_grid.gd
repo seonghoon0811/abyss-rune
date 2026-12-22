@@ -53,6 +53,49 @@ func build(m: MapDef, cell_size: float, clearance_m: float) -> void:
 	build_ms = Time.get_ticks_msec() - t0
 
 
+# ------------------------------------------------------------------ 문(g1.3.178)
+
+var _gates: Dictionary = {}   ## 문 id → 닫혀 있을 때 막은 칸 번호들(열면 그대로 되돌린다)
+
+
+## 문을 닫거나 연다. 격자는 문이 모두 열린 모습으로 굽고(그래야 문 너머가 '갈 수 없는 섬'으로 지워지지 않는다),
+## 닫힌 문은 그 네모를 몸 반지름만큼 넓힌 칸을 막는다. 길 찾기(astar)·시야(line_clear)가 같은 칸을 본다.
+func set_gate(id: String, shape: MapShape, closed: bool) -> void:
+	if closed == _gates.has(id):
+		return
+	if not closed:
+		for i: int in _gates[id]:
+			var shut := false
+			for other: String in _gates:
+				if other != id and (_gates[other] as PackedInt32Array).has(i):
+					shut = true
+			if not shut:
+				walk[i] = 1
+				astar.set_point_solid(Vector2i(i % w, i / w), false)
+		_gates.erase(id)
+		return
+	var cells := PackedInt32Array()
+	var box := shape.bbox.grow(clearance)
+	var a := cell_of(box.position)
+	var b := cell_of(box.end)
+	for y in range(maxi(a.y, 0), mini(b.y, h - 1) + 1):
+		for x in range(maxi(a.x, 0), mini(b.x, w - 1) + 1):
+			var i := y * w + x
+			if shape.sdf(center_of(Vector2i(x, y))) > -clearance and (walk[i] == 1 or _gated(i)):
+				cells.append(i)
+	_gates[id] = cells
+	for i in cells:
+		walk[i] = 0
+		astar.set_point_solid(Vector2i(i % w, i / w), true)
+
+
+func _gated(i: int) -> bool:
+	for id: String in _gates:
+		if (_gates[id] as PackedInt32Array).has(i):
+			return true
+	return false
+
+
 # ------------------------------------------------------------------ 좌표
 
 func cell_of(p: Vector2) -> Vector2i:
@@ -93,6 +136,8 @@ func line_clear(a: Vector2, b: Vector2) -> bool:
 	var ey := floori(q.y)
 	if not _ok(x, y) or not _ok(ex, ey):
 		return false
+	if x == ex and y == ey:
+		return true
 	var d := q - p
 	var sx := 1 if d.x > 0.0 else -1
 	var sy := 1 if d.y > 0.0 else -1
@@ -111,13 +156,17 @@ func line_clear(a: Vector2, b: Vector2) -> bool:
 			y += sy
 			tmx += tdx
 			tmy += tdy
-		elif tmx < tmy:
+			if x < 0 or y < 0 or x >= w or y >= h or walk[y * w + x] != 1:
+				return false
+			continue
+		if tmx < tmy:
 			x += sx
 			tmx += tdx
 		else:
 			y += sy
 			tmy += tdy
-		if not _ok(x, y):
+		# 칸 검사를 함수로 부르지 않고 그 자리에서(g1.3.179 — 적마다 매 칸 수십 번 도는 가장 뜨거운 줄)
+		if x < 0 or y < 0 or x >= w or y >= h or walk[y * w + x] != 1:
 			return false
 	return true
 
@@ -195,8 +244,11 @@ func find_path(a: Vector2, b: Vector2) -> PackedVector2Array:
 	if ids.size() < 2:
 		return out
 	var pts := PackedVector2Array()
+	# 곧게 이어지는 칸은 건너뛰고 꺾이는 칸만(g1.3.179): 당겨 펴기가 칸 수의 제곱으로 느려지던 것 — 격자가 0.25m라 긴 길은 수백 칸
+	var last := ids.size() - 1
 	for i in range(1, ids.size()):
-		pts.append(center_of(ids[i]))
+		if i == last or ids[i + 1] - ids[i] != ids[i] - ids[i - 1]:
+			pts.append(center_of(ids[i]))
 	var reached_goal := ids[ids.size() - 1] == cb
 	if reached_goal and walkable(b):
 		pts[pts.size() - 1] = b

@@ -272,6 +272,24 @@ static func apply_mods(def: Dictionary, mods: Array) -> Dictionary:
 	return d
 
 
+## 기술 정의의 넓이 값(반지름·폭·터짐 반지름)을 k배(장비 「넓힘」 — 제자리에서 고침).
+const AREA_KEYS := ["radius", "r", "width", "explode_r"]
+
+
+static func scale_area(node: Variant, k: float) -> void:
+	if node is Dictionary:
+		for key: Variant in (node as Dictionary).keys():
+			var v: Variant = node[key]
+			if str(key) in AREA_KEYS and (v is float or v is int):
+				node[key] = float(v) * k
+			elif v is Dictionary or v is Array:
+				scale_area(v, k)
+	elif node is Array:
+		for v: Variant in node:
+			if v is Dictionary or v is Array:
+				scale_area(v, k)
+
+
 ## 풍선에 보일 한 줄(룬 이름 · 단계 · 설명).
 static func line_text(cfg: Dictionary, l: Dictionary, skill_names: Dictionary = {}) -> String:
 	var ld: Dictionary = (cfg.get("lines", {}) as Dictionary).get(str(l["rune"]), {})
