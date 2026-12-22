@@ -1042,6 +1042,8 @@ func hold(item: String) -> void:
 			grip_at.add_child(_part(head, iron, Transform3D(Basis(), Vector3(0.02, 0.29, 0))))
 		"staff":
 			_hold_staff(grip_at)
+		"spear":
+			_hold_staff(grip_at, true)
 		"lantern":
 			_hang_from = grip_at
 			_hang = Node3D.new()
@@ -1217,6 +1219,7 @@ func tint_look(skin: Color, hair: Color, grey := false) -> void:
 			mi.set_surface_override_material(i, m2)
 
 
+const SPEAR_LEN := 2.05     ## 하늬재 군사의 창 자루(m)
 const STAFF_LEN := 1.62     ## 세라 지팡이 길이(m, 세라 키 약 1.6m — 시안 j01처럼 머리 위로 조금 솟게)
 
 
@@ -1233,7 +1236,35 @@ func _skel_to_self() -> Transform3D:
 ## 세라의 지팡이(g1.3.87, 시안 j01 「룬 불꽃 지팡이」): 비틀린 나무 자루 + 끝의 쇠테에 박힌 호박 룬 돌 + 룬 불꽃(FireFx "rune").
 ## 자루는 손에 박아 두지 않고 '땅을 짚은 끝 → 주먹'을 잇는 선 위에 세운다 — 말하며 손짓해도 끝은 땅에 붙어 있고 자루만 기운다.
 ## 짚는 자리 = 쉬는 자세 오른 어깨를 땅에 내린 곳에서 바깥 0.12m·앞 0.1m(손을 늘어뜨린 손 밑).
-func _hold_staff(grip_at: Node3D) -> void:
+## 창 한 자루(g1.3.208, 하늬재 군사): 지팡이처럼 땅을 짚고 선다. 곧은 자루 + 주워 간 합금 날(가로 막이·깃발 없음).
+func _spear_parts() -> void:
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color(0.17, 0.125, 0.09)
+	wood.roughness = 0.82
+	var pole := CylinderMesh.new()
+	pole.top_radius = 0.014
+	pole.bottom_radius = 0.018
+	pole.height = SPEAR_LEN
+	pole.radial_segments = 6
+	pole.rings = 1
+	_staff.add_child(_part(pole, wood, Transform3D(Basis(), Vector3(0, SPEAR_LEN * 0.5, 0))))
+	var alloy := StandardMaterial3D.new()
+	alloy.albedo_color = Color(0.42, 0.42, 0.4)
+	alloy.metallic = 0.7
+	alloy.roughness = 0.42
+	var bind := CylinderMesh.new()
+	bind.top_radius = 0.02
+	bind.bottom_radius = 0.023
+	bind.height = 0.13
+	bind.radial_segments = 6
+	bind.rings = 1
+	_staff.add_child(_part(bind, alloy, Transform3D(Basis(), Vector3(0, SPEAR_LEN - 0.03, 0))))
+	var blade := PrismMesh.new()
+	blade.size = Vector3(0.062, 0.3, 0.016)
+	_staff.add_child(_part(blade, alloy, Transform3D(Basis(), Vector3(0, SPEAR_LEN + 0.18, 0))))
+
+
+func _hold_staff(grip_at: Node3D, spear := false) -> void:
 	_staff_grip = grip_at
 	var sh := _skel_to_self() * skeleton.get_bone_global_rest(skeleton.find_bone("upperarm_r")).origin
 	var side := Vector3(0.0, 0.0, sh.z).normalized()
@@ -1241,6 +1272,10 @@ func _hold_staff(grip_at: Node3D) -> void:
 	_staff = Node3D.new()
 	_staff.top_level = true
 	add_child(_staff)
+	if spear:
+		_spear_parts()
+		_plant_staff()
+		return
 	var wood := StandardMaterial3D.new()   # 손때 묻은 검은 나무(바탕색은 잿빛 판화 — 짙은 갈색)
 	wood.albedo_color = Color(0.13, 0.095, 0.07)
 	wood.roughness = 0.8
@@ -1295,7 +1330,8 @@ func _plant_staff() -> void:
 	if tilt > deg_to_rad(25.0):
 		up = Vector3.UP.slerp(up, deg_to_rad(25.0) / tilt).normalized()
 	_staff.global_transform = Transform3D(Basis(Quaternion(Vector3.UP, up)), foot)
-	_staff_tip.global_position = foot + up * (STAFF_LEN + 0.015)
+	if _staff_tip != null:
+		_staff_tip.global_position = foot + up * (STAFF_LEN + 0.015)
 
 
 ## 얼굴 가면(g1.3.77 → g1.3.87 다시, 시안 j03 「가면 행상인 — 두건·뼈 가면」): 깊은 두건 그늘 속에 뜨는 창백한 은빛 뼈 가면.

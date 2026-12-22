@@ -319,6 +319,21 @@ def make_lamppost(seed):
 LEAF = 17
 
 
+def make_drill(seed):
+    """창 익히는 짚 기둥: 돌 굄에 세운 기둥을 짚과 가죽으로 감고 밧줄로 조였다. 허리 높이가 헐었다."""
+    rng = random.Random(seed); bm = bmesh.new()
+    for k in range(6):
+        a = math.tau * k / 6 + 0.2; p = _pol(a, 0.27, 0.09)
+        _box(bm, p, (0.26, 0.2, 0.18), ST, a, 0.04)
+    _tube(bm, [(0.0, 0.09), (1.0, 0.085), (1.86, 0.075)], WD, 8)
+    _tube(bm, [(0.5, 0.13), (0.62, 0.21), (0.95, 0.2), (1.08, 0.17), (1.24, 0.21), (1.5, 0.2), (1.64, 0.12)], HD, 11)
+    for z, r in ((0.6, 0.215), (0.84, 0.22), (1.08, 0.185), (1.3, 0.22), (1.52, 0.2)): _hoop(bm, r - 0.02, r + 0.018, z, z + 0.045, WD, 11)
+    for k in range(26):                                        # 삐져나온 짚
+        a = rng.uniform(0, math.tau); z = rng.choice((0.56, 1.05, 1.1, 1.6)) + rng.uniform(-0.05, 0.05)
+        _box(bm, _pol(a, 0.23, z), (0.16, 0.014, 0.014), PL, a + rng.uniform(-0.5, 0.5))
+    return _done("hd_drill", bm)
+
+
 def makers(ruins_kit, camp_kit, camp_kit2, runetech_kit, abbey_kit) -> dict:
     global R, C, K2, T, A
     R, C, K2, T, A = ruins_kit, camp_kit, camp_kit2, runetech_kit, abbey_kit
@@ -326,5 +341,5 @@ def makers(ruins_kit, camp_kit, camp_kit2, runetech_kit, abbey_kit) -> dict:
     for name in MATS:
         if name not in R.M:
             R.M[name] = R._flat_mat(name, {"copper_patch": (0.45, 0.25, 0.16, 1), "leaf_dull": (0.2, 0.26, 0.14, 1)}.get(name, (0.5, 0.48, 0.44, 1)), 0.0, 0.9)
-    fs = [make_wall, make_bastion, make_gate, make_beacon, make_row_a, make_row_b, make_seat, make_wallmap, make_lampbed, make_copper, make_register, make_lamppost]
+    fs = [make_wall, make_bastion, make_gate, make_beacon, make_row_a, make_row_b, make_seat, make_wallmap, make_lampbed, make_copper, make_register, make_lamppost, make_drill]
     return {"hd_" + f.__name__[5:]: (lambda f=f, i=i: f(820 + i)) for i, f in enumerate(fs)}

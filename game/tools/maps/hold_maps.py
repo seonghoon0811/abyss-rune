@@ -45,7 +45,7 @@ def _people(k):
         k.person(body, 'jog', (c[0] + r, c[1]), c, tint=tint, lines=lines)
         d = k.P[-1]; d.pop('r'); x, y = q(*c); d['loop'] = [x, y, r, 3.0, phase]
     # 성문: 문지기 둘, 들어오는 짐을 세는 군사
-    P('npc_coat_m', 'idle', (-3.9, -53.0), (0, -60), tint=SLATE, coat=[0.6, 0.78, 1.1], routine=['look_around'], name='하늬재 문지기', lines=['이름을 대고 들어가시오. 나갈 때도 대고.', '문은 해 질 녘이 아니라 등 세는 소리에 닫소.'])
+    P('npc_coat_m', 'idle', (-3.9, -53.0), (0, -60), hold='spear', tint=SLATE, coat=[0.6, 0.78, 1.1], routine=['look_around'], name='하늬재 문지기', lines=['이름을 대고 들어가시오. 나갈 때도 대고.', '문은 해 질 녘이 아니라 등 세는 소리에 닫소.'])
     P('npc_m2', 'fold_arms', (3.9, -53.0), (0, -60), tint=SLATE, routine=['idle', 'look_around'], phase=1.1, name='하늬재 문지기')
     # 안뜰: 오다의 상 앞 곡식 줄, 좌판 셋, 군사 다섯의 창 익히기, 꺼 둔 등을 닦는 사람
     P('npc_f3', 'idle', (8.2, -4.6), (8.2, -12), tint=BONE, routine=['look_around', 'talk'], name='오다', talk='oda', lines=['다음 분, 이름부터 말씀해 주십시오.'])
@@ -60,7 +60,7 @@ def _people(k):
                                 ('npc_f4', 'talk', (3.4, -31.2), (3.6, -29), CLAY, None), ('npc_elder', 'idle', (3.2, -27.4), (3.6, -29.4), DUSK, ['등심 두 가닥만 더 주면 안 되나.']), ('npc_m', 'idle', (13.2, -25.0), (11.6, -23.4), SLATE, None), ('npc_f2', 'look_around', (10.2, -21.6), (11.6, -23.4), SAGE, None),
                                 ('npc_f3', 'talk', (-1.4, -17.4), (0.2, -16.8), DUSK, ['오늘은 전하께서 뜰까지 내려오셨다며.']), ('npc_m4', 'idle', (0.2, -16.8), (-1.4, -17.4), BONE, None), ('npc_dig', 'idle', (-4.2, -27.8), (-3.6, -30), CLAY, None)):
         P(b, an, c, to, tint=t, lines=ln, routine=['look_around'] if an != 'look_around' else ['idle'], phase=(c[0] * 0.7) % 3)
-    for i in range(4): P(('npc_m2', 'npc_m3', 'npc_f', 'npc_m4')[i], 'idle', (-14.5 + i * 2.2, -19.5), (-11, -24.5), tint=SLATE, routine=['look_around'], phase=0.5 * i, lines=['창끝이 자꾸 내려가요.'] if i == 2 else None)
+    for i in range(4): P(('npc_m2', 'npc_m3', 'npc_f', 'npc_m4')[i], 'idle', (-14.5 + i * 2.2, -19.5), (-11, -24.5), hold='spear', tint=SLATE, routine=['look_around'], phase=0.5 * i, lines=['창끝이 자꾸 내려가요.'] if i == 2 else None)
     P('npc_coat_m', 'talk', (-11.2, -23.6), (-11, -19.5), tint=SLATE, coat=[0.6, 0.78, 1.1], routine=['fold_arms', 'look_around'], name='창 가르치는 군사', lines=['팔로 들지 말고 허리에 붙여.', '마흔이서 삼백을 지킨다. 한 번 더.'])
     P('npc_f3', 'kneel_fix', (11.0, 8.2), (11.4, 10.4), tint=BONE, phase=0.2, lines=['이건 우리 언니 등. 이건 옆집 아저씨 등.'])
     child((-3.5, -3.5), 3.0, 0.0, CLAY, ['잡았다! 이제 네가 밤짐승!']); child((-3.5, -3.5), 3.0, 2.2, SAGE, body='npc_child_f')
@@ -76,7 +76,7 @@ def _people(k):
     P('npc_smith', 'hammer', (30.6, -17.4), (30.3, -16.4), tint=CLAY, lines=['등갓은 얇게. 빛이 새면 순무가 굶어.']); P('npc_m4', 'kneel_fix', (35.0, -20.8), (35.4, -19), tint=SAGE, phase=0.5); P('npc_dig', 'fold_arms', (39.6, -17.4), (42.5, -15.5), tint=BONE, routine=['idle'], phase=0.2)
     # 여왕의 큰 방: 레이네와 군사 둘, 상 곁의 신하들
     P('npc_coat_f', 'idle', (0, 43.4), (0, 30), tint=BONE, coat=[0.55, 0.62, 0.86], routine=['look_around'], name='레이네', talk='reine')
-    for s in (-1, 1): P('npc_coat_m', 'idle', (s * 2.7, 44.6), (s * 1.2, 30), tint=SLATE, coat=[0.6, 0.78, 1.1], phase=0.6 + s * 0.5)
+    for s in (-1, 1): P('npc_coat_m', 'idle', (s * 2.7, 44.6), (s * 1.2, 30), hold='spear', tint=SLATE, coat=[0.6, 0.78, 1.1], phase=0.6 + s * 0.5)
     P('npc_elder', 'talk', (-6.9, 39.4), (-8.6, 38.6), tint=BONE, routine=['idle'], lines=['곡식은 달포치입니다. 아껴서요.']); P('npc_m3', 'idle', (-10.4, 37.4), (-8.6, 38.6), tint=DUSK, routine=['fold_arms'], phase=0.8); P('npc_f4', 'look_around', (7.0, 37.6), (8.6, 38.6), tint=SAGE, routine=['idle'], phase=0.3)
     P('npc_coat_m', 'fold_arms', (-21.6, 41.4), (-23, 43.2), tint=SLATE, coat=[0.6, 0.78, 1.1], routine=['look_around'], lines=['못이 하나 늘었어. 남쪽에 넷이 산다는군.'])
     # 숙소와 곳간
@@ -111,6 +111,9 @@ def _hold(B):
     k.solid('merchant_wagon', (-12.5, -28), 4.4, 2.4, 25, 2.4); k.solid('merchant_wagon', (18.5, -22), 4.4, 2.4, 300, 2.4)
     for c, m in (((13.6, -7.8), 'sacks'), ((14.8, -6.2), 'sacks'), ((13.4, -4.2), 'crate'), ((-9.6, -30.4), 'crate'), ((-15.8, -25.6), 'sacks'), ((-8.6, -28.6), 'barrel'), ((15.4, -24.6), 'crate'), ((20.8, -18.4), 'barrel')):
         k.put(m, c, 20, r=0.6, h=1.0, **({'w': 0.95} if m != 'sacks' else {}))
+    # 창 익히는 자리: 창 거치대 둘과 찌르는 짚 더미 셋이 줄 뒤를 막는다
+    k.solid('weapon_rack', (-18.6, -21.6), 2.0, 0.9, 70, 1.6); k.solid('weapon_rack', (-17.6, -17.6), 2.0, 0.9, 50, 1.6)
+    for c in ((-14.6, -16.0), (-11.8, -15.4), (-9.0, -15.6)): k.put('hd_drill', c, 0, r=0.4, h=1.6)
     # ------------------------------------------------ 살림터(서쪽): 바깥 고리에 다섯 줄, 안쪽 고리에 세 줄(등을 뜰 쪽으로), 사이가 골목 마당
     for a, m, l in ((149, 'hd_row_b', 10.6), (165, 'hd_row_a', 14.6), (182, 'hd_row_a', 14.6), (198, 'hd_row_b', 10.6), (212, 'hd_row_a', 14.6)): k.face(m, (0, 0), a, 52.0, l, 5.8, 6.0, glow=DOOR)
     for a, m, l in ((155, 'hd_row_b', 10.6), (179, 'hd_row_b', 10.6), (203, 'hd_row_b', 10.6)):
@@ -141,6 +144,8 @@ def _hold(B):
     for c, m in (((18, -47), 'sacks'), ((20, -48), 'sacks'), ((23, -48), 'crate'), ((25.4, -47.6), 'crate'), ((28.6, -46), 'barrel'), ((28.8, -44), 'barrel')):
         k.put(m, c, 15, r=0.6, h=1.0, **({'w': 0.9} if m != 'sacks' else {}))
 
+    # 거점 표식: 담 안은 적이 들어오지 않고, 안뜰에 들어서면 플라스크가 찬다. 쓰러지면 성문 안에서 일어난다
+    k.M += [dict(id='hanui_hold', type='settle', at=list(q(0, -12)), zone='h2', name='하늬재 망명 성채', r=70.0, home=list(q(0, -40)))]
     _people(k)
     sector = lambda a0, a1: [list(q(*pol(a0 + (a1 - a0) * i / 16, YARD_R + 1.4))) for i in range(17)] + [list(q(*pol(a1 + (a0 - a1) * i / 16, 19.0))) for i in range(17)]
     FLOORS = [dict(style='slab', at=list(q(0, 0)), r=59.0, ash=0.45, y=0.022), dict(style='brick', at=list(q(-40, 0)), pts=sector(139, 223), ash=0.1, y=0.04), dict(style='slab', at=list(q(40, 0)), pts=sector(-43, 41), ash=0.12, y=0.04),
