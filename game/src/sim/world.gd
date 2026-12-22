@@ -68,7 +68,7 @@ var _due: Array[Dictionary] = []      ## 조건(need)을 기다리는 무리 —
 var _locked_hint_t := -99.0
 var rules := BossRules.new()           ## 그 싸움에만 있는 규칙(기획서 18)
 var hordes := Hordes.new()            ## 몰려오는 떼(g1.3.211)
-var bells := CryptBells.new()         ## 묘소의 종(g1.3.318)
+var bells := CryptBells.new()         ## 묘소의 종(g1.3.327)
 var watch := Watch.new()              ## 교대 나팔(g1.3.213, 외성 보루)
 var _named_i: int = 0              ## 이 지도에 세운 네임드 수(이름 돌려 쓰기)
 var _pack_zone: Dictionary = {}      ## 무리 번호 → 처음 자리의 구역 id
@@ -985,7 +985,7 @@ func _check_zone() -> void:
 
 ## 1초마다 줄어든 무리를 살펴 다시 놓는다(규칙 C). 무리 수만큼만 훑으므로 가볍다.
 func _check_respawn() -> void:
-	if map.kind != "field" or _pack_specs.is_empty() or not map.buildings.is_empty() or not map.watch.is_empty():   # 지상 던전(수도원 g1.3.178·외성 보루 g1.3.322)은 나갔다 와야 다시 선다
+	if map.kind != "field" or _pack_specs.is_empty() or not map.buildings.is_empty() or not map.watch.is_empty():   # 지상 던전(수도원 g1.3.178·외성 보루 g1.3.327)은 나갔다 와야 다시 선다
 		return
 	_respawn_t -= dt
 	if _respawn_t > 0.0:
@@ -3380,7 +3380,7 @@ func give_moves(e: Enemy) -> void:
 		var tc: Dictionary = (nd["tiers"][e.tier] as Dictionary).duplicate()
 		if foe.has("seq"):
 			tc["seq"] = foe["seq"]
-		if foe.has("guard"):   # 이름 있는 방패병은 앞이 덜 단단하다: 기술이 여럿이라 뒤로 돌 틈이 짧다(g1.3.322)
+		if foe.has("guard"):   # 이름 있는 방패병은 앞이 덜 단단하다: 기술이 여럿이라 뒤로 돌 틈이 짧다(g1.3.327)
 			e.guard = foe["guard"]
 		if foe.has("manner"):   # 기술 사이의 몸가짐(g1.3.302)
 			tc["manner"] = foe["manner"]

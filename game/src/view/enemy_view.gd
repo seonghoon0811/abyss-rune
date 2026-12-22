@@ -441,7 +441,7 @@ func _drive_anim(delta: float) -> void:
 				if entered:
 					model.play("crouch", 0.45, 0.6)
 				return
-			if e.daze_why == "bell":   # 묘소의 종: 고개를 숙이고 멈춰 선다(g1.3.318)
+			if e.daze_why == "bell":   # 묘소의 종: 고개를 숙이고 멈춰 선다(g1.3.327)
 				if entered:
 					model.play("crouch" if not _beastly else "b_pant", 0.3, 0.5)
 				return

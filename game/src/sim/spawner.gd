@@ -475,7 +475,7 @@ static func _mix_faction(fac: String, n: int) -> Dictionary:
 				4: return {"mobs": [R, R, R, X]}
 				_: return {"mobs": [T, T, T, R, X], "wander": 6.0}
 		"bw_raid":
-			# 외성 보루의 약탈단(g1.3.322): 담을 뜯는 일꾼 떼와 지키는 칼잡이. 레벨 15~18이라 들판 약탈단보다 무리가 크다
+			# 외성 보루의 약탈단(g1.3.327): 담을 뜯는 일꾼 떼와 지키는 칼잡이. 레벨 15~18이라 들판 약탈단보다 무리가 크다
 			var R := ["raider", ""]
 			var T := ["thrall", ""]
 			var X := ["xbow", ""]
@@ -488,7 +488,7 @@ static func _mix_faction(fac: String, n: int) -> Dictionary:
 				4: return {"mobs": [X, X, X, R, R]}
 				_: return {"mobs": [T, T, T, T, R, X, D], "wander": 5.0}
 		"garrison":
-			# 수비대(g1.3.322): 방패를 앞에, 장창과 활을 뒤에 둔 근무조. 나팔이 울리면 조째로 자리를 바꾼다
+			# 수비대(g1.3.327): 방패를 앞에, 장창과 활을 뒤에 둔 근무조. 나팔이 울리면 조째로 자리를 바꾼다
 			var H := ["garrison_husk", ""]
 			var A := ["garrison_archer", ""]
 			var S := ["faceless_shield", ""]

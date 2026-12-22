@@ -25,7 +25,7 @@ func test_maps_load_clean() -> void:
 	var exits: Array[Dictionary] = []
 	for sheet: String in GameData.field():
 		exits.append_array(d.map(sheet).markers_of("exit"))
-	eq(exits.size(), 6, "큰 들판 아홉 장 → 수도원(g1.3.178) + 외성 보루(g1.3.322) + 지하 입구 4개(던전 묘소 + 지하 필드로 셋 — 꺼진 구멍·광산 갱구·발굴 갱, g1.3.163 6단계 v2 4-0)")
+	eq(exits.size(), 6, "큰 들판 아홉 장 → 수도원(g1.3.178) + 외성 보루(g1.3.327) + 지하 입구 4개(던전 묘소 + 지하 필드로 셋 — 꺼진 구멍·광산 갱구·발굴 갱, g1.3.163 6단계 v2 4-0)")
 	var sinks := 0
 	for mk in exits:
 		if str(mk["to"]) == "under_01":
@@ -44,7 +44,7 @@ func test_maps_load_clean() -> void:
 		check(d.map(GameData.sheet_of(str(mk["id"]))).inside_areas(MapDef.marker_pos(mk)), "들판 출구 %s가 걷는 곳 안" % mk["id"])
 	for mk in exits:
 		check(d.map(str(mk["to"])) != null, "입구 %s → 지도 %s 있음" % [mk["id"], mk["to"]])
-	check(dn.markers_of("lamp").size() == 1, "던전 윗층: 중간 귀환 등불")   # g1.3.318 묘소는 정해진 도면(엘다의 비문 앞)
+	check(dn.markers_of("lamp").size() == 1, "던전 윗층: 중간 귀환 등불")   # g1.3.327 묘소는 정해진 도면(엘다의 비문 앞)
 	# g1.3.181 두 층: 윗층 끝 = 아래층 계단 문, 보스방 문·보스는 아래층에
 	var has_next := false
 	for mk in dn.markers_of("exit"):

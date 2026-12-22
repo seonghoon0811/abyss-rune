@@ -549,6 +549,7 @@ func test_under_warden_flag() -> void:
 ## 고대 문은 q_m04b를 마쳐야 열린다. 이미 너머에 가 본 저장은 막히지 않는다(g1.3.316).
 func test_vault_door_locked_until_quest() -> void:
 	var w := World.new(default_data(), 1, "under_01")
+	w.player.set_level(30, 0.0)   # 룬 공방은 레벨 29~32 — 레벨 문턱이 아니라 퀘스트 잠금을 본다
 	var try_door := func() -> Array[Dictionary]:
 		w.set("_locked_hint_t", -99.0)
 		_go(w, "vault_door", Vector2.ZERO)
@@ -566,6 +567,7 @@ func test_vault_door_locked_until_quest() -> void:
 	evs = try_door.call()
 	check(_of(evs, &"exit_used").size() == 1, "가 본 저장은 열린다")
 	var w2 := World.new(default_data(), 1, "under_01")
+	w2.player.set_level(30, 0.0)
 	w2.set_flag("q_m04b")
 	_run(w2, 2.0)
 	_go(w2, "vault_door", Vector2.ZERO)
