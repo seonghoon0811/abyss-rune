@@ -114,6 +114,7 @@ func kill_xp(base: float, rank: String, enemy_lv: int) -> float:
 		mul = float(cfg.get("named_xp", 5.0))
 	elif rank == "boss":
 		mul = float(cfg.get("boss_xp", 15.0))
+	mul *= float(cfg.get("kill_xp_k", 1.0))   # g1.3.226: 퀘스트 몫(경험치의 60%)이 게임에 들어올 때까지 처치가 그만큼 더 준다. 퀘스트가 들어오면 1로
 	return base * mul * (1.0 + float(cfg.get("enemy_xp_lv", 0.12)) * float(maxi(enemy_lv - 1, 0))) * (1.0 + oath("xp"))
 
 
