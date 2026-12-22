@@ -1895,6 +1895,7 @@ func stash_put(bag_i: int, t := -1) -> bool:
 	var _s := stash   # 금고가 없으면 만듦
 	var at := vault.put(g.bag[bag_i], t)
 	if at < 0:
+		events.push(&"gear_denied", {"why": "보관함이 가득 찼다"})   # 12-22 점검: 말없이 안 되던 것
 		return false
 	var it: Dictionary = g.bag.pop_at(bag_i)
 	events.push(&"stash_changed", {"put": str(it.get("name", "")), "tab": at})
@@ -1907,7 +1908,10 @@ func stash_take(j: int, t := -1) -> bool:
 		return false
 	var _s := stash
 	var arr := vault.items(t)
-	if j < 0 or j >= arr.size() or not player.growth.bag_add(arr[j]):
+	if j < 0 or j >= arr.size():
+		return false
+	if not player.growth.bag_add(arr[j]):
+		events.push(&"bag_full", {})   # 12-22 점검: 짐이 차면 말없이 안 꺼내지던 것
 		return false
 	var it: Dictionary = vault.take(t, j)
 	events.push(&"stash_changed", {"take": str(it.get("name", ""))})
