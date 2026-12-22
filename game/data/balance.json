@@ -13738,9 +13738,9 @@
               "mech": "repeat",
               "anim": "speed:1.25",
               "fx": "날 끝이 이어져 하나의 금빛 테로 보임",
-              "hit_k": 0.943,
+              "hit_k": 1.109,
               "sum0": 9.9,
-              "sum1": 12.6,
+              "sum1": 10.71,
               "speed": 0.25,
               "size": 0.85,
               "patch": {
@@ -13762,9 +13762,9 @@
               "mech": "orbit",
               "anim": "same",
               "fx": "사람 키 두 배의 불기둥 넷, 끝에 사방으로 달려 나감",
-              "hit_k": 0.887,
+              "hit_k": 0.985,
               "sum0": 9.9,
-              "sum1": 13.4,
+              "sum1": 12.06,
               "size": 1.15,
               "def": {
                 "orbit": {
@@ -14172,9 +14172,9 @@
               "mech": "split",
               "anim": "same",
               "fx": "갈라진 땅 틈마다 주황빛",
-              "hit_k": 0.367,
+              "hit_k": 0.489,
               "sum0": 4.4,
-              "sum1": 10.2,
+              "sum1": 7.65,
               "size": 1.15,
               "add": [
                 {
@@ -14260,9 +14260,9 @@
               "mech": "repeat",
               "anim": "speed:1.1",
               "fx": "바위가 갈수록 커져 마지막은 사람 키 두 배",
-              "hit_k": 0.703,
+              "hit_k": 0.878,
               "sum0": 4.4,
-              "sum1": 7.2,
+              "sum1": 5.76,
               "speed": 0.1,
               "size": 0.9,
               "patch": {
@@ -14759,13 +14759,13 @@
               "mech": "split",
               "anim": "same",
               "fx": "하나는 쇠, 하나는 빛으로 된 칼",
-              "hit_k": 0.45,
+              "hit_k": 0.529,
               "sum0": 4.6,
-              "sum1": 9.2,
+              "sum1": 7.82,
               "size": 1.1,
               "patch": {
                 "strikes.0.count": 2,
-                "strikes.0.spread": 50,
+                "strikes.0.spread": 24,
                 "strikes.0.styles": [
                   "spin_blade",
                   "spin_blade_light"
@@ -14820,7 +14820,7 @@
               "size": 1.25,
               "patch": {
                 "strikes.0.count": 4,
-                "strikes.0.spread": 60,
+                "strikes.0.spread": 44,
                 "strikes.0.styles": [
                   "spin_blade_light",
                   "spin_blade_light",
@@ -14844,9 +14844,9 @@
               "mech": "burst",
               "anim": "new:anim_berserker_paengi_b2",
               "fx": "도는 칼 둘레로 해처럼 불길이 감김",
-              "hit_k": 1.448,
+              "hit_k": 1.704,
               "sum0": 4.6,
-              "sum1": 5.4,
+              "sum1": 4.59,
               "size": 1.35,
               "patch": {
                 "strikes.0.back": false,
@@ -17096,9 +17096,9 @@
               "mech": "split",
               "anim": "same",
               "fx": "세 줄로 벌어지는 회오리",
-              "hit_k": 0.331,
+              "hit_k": 0.787,
               "sum0": 3.6,
-              "sum1": 9.8,
+              "sum1": 4.116,
               "add": [
                 {
                   "t": 0.42,
@@ -17121,7 +17121,7 @@
                     "mul": 0.25,
                     "look": "whirl"
                   },
-                  "turn": 20.0
+                  "turn": 14.0
                 },
                 {
                   "t": 0.42,
@@ -17144,10 +17144,10 @@
                     "mul": 0.25,
                     "look": "whirl"
                   },
-                  "turn": -20.0
+                  "turn": -14.0
                 }
               ],
-              "note": "작은 회오리 둘이 좌우 20°로"
+              "note": "작은 회오리 둘이 좌우 14°로"
             },
             "b": {
               "branch": "b",
@@ -17218,9 +17218,9 @@
               "mech": "return",
               "anim": "new:anim_hunter_dolgae_b2",
               "fx": "두 번 갈라지는 길",
-              "hit_k": 0.853,
+              "hit_k": 1.066,
               "sum0": 3.6,
-              "sum1": 5.7,
+              "sum1": 4.56,
               "patch": {
                 "strikes.0.hold": {
                   "t": 0.5,
@@ -17331,9 +17331,9 @@
               "mech": "split",
               "anim": "same",
               "fx": "깃털처럼 펼쳐지는 빛살",
-              "hit_k": 0.563,
+              "hit_k": 0.75,
               "sum0": 4.75,
-              "sum1": 7.6,
+              "sum1": 5.7,
               "patch": {
                 "strikes.0.count": 8,
                 "strikes.0.spread": 70
@@ -17377,9 +17377,9 @@
               "mech": "repeat",
               "anim": "new:anim_hunter_bitsal_a2",
               "fx": "앞뒤 두 겹의 빛 부채",
-              "hit_k": 0.504,
+              "hit_k": 0.72,
               "sum0": 4.75,
-              "sum1": 12.25,
+              "sum1": 8.575,
               "patch": {
                 "strikes.0.spread": 70,
                 "time": 0.7,
@@ -17623,9 +17623,9 @@
               "mech": "split",
               "anim": "same",
               "fx": "부채로 벌어지는 바람 고리",
-              "hit_k": 0.615,
+              "hit_k": 1.024,
               "sum0": 5.34,
-              "sum1": 7.82,
+              "sum1": 4.692,
               "patch": {
                 "strikes": [
                   {
@@ -18266,11 +18266,12 @@
                   "delay": 0.3,
                   "r": 2.8,
                   "mul": 1.8,
+                  "first": true,
                   "knock": 1.2,
                   "look": "spout"
                 }
               },
-              "note": "창이 맞힌 적마다 용오름처럼 터짐"
+              "note": "창이 처음 맞힌 자리에서 용오름처럼 한 번 터짐"
             }
           },
           "fam": {
@@ -19116,7 +19117,7 @@
               "rank": 3,
               "name": "두 번째 눈",
               "text": "한 발을 더 쏠 수 있다",
-              "mul": 1.0,
+              "mul": 1.25,
               "cd_mul": 1.0,
               "cost_add": 2.0,
               "r_mul": 1.0,
@@ -19126,7 +19127,7 @@
               "mech": "repeat",
               "anim": "same",
               "fx": "잇달아 뚫리는 고리",
-              "hit_k": 0.5,
+              "hit_k": 0.625,
               "sum0": 8.0,
               "sum1": 16.0,
               "def": {
@@ -19347,10 +19348,11 @@
               "mech": "repeat",
               "anim": "same",
               "fx": "한 점으로 모이는 유성우",
-              "hit_k": 0.25,
+              "hit_k": 0.521,
               "sum0": 7.8,
-              "sum1": 31.2,
+              "sum1": 14.976,
               "patch": {
+                "strikes.0.turn_rate": 14.0,
                 "strikes.0.seek_spread": {
                   "r": 15.0,
                   "one": true
@@ -19818,9 +19820,9 @@
               "mech": "burst",
               "anim": "same",
               "fx": "문자 한가운데 사람 키의 얼음 가시",
-              "hit_k": 1.05,
+              "hit_k": 1.235,
               "sum0": 8.4,
-              "sum1": 10.0,
+              "sum1": 8.5,
               "size": 0.85,
               "patch": {
                 "strikes.1.burst": {

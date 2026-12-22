@@ -9,6 +9,7 @@
 판정 수가 늘면 한 대 피해를 나눈다 → hit_k = 피해 × 원래 합 / 새 합.
   · 합 = 판정 mul 모두 더함(탄은 발 수 × 되돌아옴 · 튕김 배수까지, 회오리는 틱 수, 장판은 틱 수, then 사슬 포함).
   · 쓰러뜨려야 생기는 판정(자취 a2 다음 적 찾기)은 세지 않는다 — 한 적이 다 맞을 수 없으므로.
+  · 갈래가 벌어져 한 적이 다 맞을 수 없는 진화는 spec real(0~1)로 새 합을 줄인다. 안 그러면 고른 뒤가 원래보다 약했다(g1.3.302).
   · 룬 변화 덤(계열 효과)은 따로 더해진다: 피해 = 기술 × (진화 배 + 룬 덤).
 
 쓰는 법: python3 tools/skills/evo_import.py  (game/ 에서) — balance.json을 고쳐 씀, 숫자 배열 꼴 유지.
@@ -231,8 +232,8 @@ S = {}   # (직업.기술, 키) → spec
 
 # ---- 파수꾼 회리(회오리, 틱 11 × 0.5)
 S["berserker.hoeri", "a"] = P(defs={"spin_grow": 0.6}, patch={"trail.every": 0.3})
-S["berserker.hoeri", "b"] = P(size=0.85, patch={"tick": 0.1538})
-S["berserker.hoeri", "a2"] = P(size=1.15, defs={"orbit": {
+S["berserker.hoeri", "b"] = P(real=0.85, size=0.85, patch={"tick": 0.1538})
+S["berserker.hoeri", "a2"] = P(real=0.9, size=1.15, defs={"orbit": {
     "n": 4, "r": 3.4, "hit_r": 1.3, "w": 4.5, "mul": 0.25, "every": 0.25, "passes": 6,
     "fly": {"speed": 14.0, "range": 9.0, "width": 2.2, "pierce": -1, "mul": 0.5, "knock": 1.0, "style": "fire_pillar"}}},
     note="초 2.2 = 불기둥이 도는 시간(= 회리 도는 시간). 회오리는 약 2초(12-17 성훈 님)라 회리 자체는 늘리지 않음")
@@ -272,8 +273,8 @@ def turned(strikes, deg, k=1.0):
     return out
 
 
-S["berserker.neoseol", "a"] = P(size=1.15, add=turned(NEO, 30, 1.15) + turned(NEO, -30, 1.15))
-S["berserker.neoseol", "b"] = P(size=0.9, patch={"time": 1.05, "cancel": 0.86},
+S["berserker.neoseol", "a"] = P(real=0.75, size=1.15, add=turned(NEO, 30, 1.15) + turned(NEO, -30, 1.15))
+S["berserker.neoseol", "b"] = P(real=0.8, size=0.9, patch={"time": 1.05, "cancel": 0.86},
                                 add=[{"t": 0.66, "shape": "circle", "at": 7.1, "radius": 2.2, "mul": 1.3, "knock": 0.7, "launch": 1.2},
                                      {"t": 0.76, "shape": "circle", "at": 8.9, "radius": 2.5, "mul": 1.5, "knock": 0.8, "launch": 1.3}])
 S["berserker.neoseol", "a2"] = P(size=1.25, add=turned(NEO, 30, 1.25) + turned(NEO, -30, 1.25),
@@ -295,12 +296,12 @@ S["berserker.chidaleum", "b2"] = P(defs={"recast": {"n": 2, "window": 3.0, "fina
     "path_fire": {"r": 1.3, "time": 2.5, "every": 1.6, "mul": 0.0}}, t_extra=2.9 + 2.6)
 
 # ---- 파수꾼 팽이(선회검, 나갔다 돌아옴 1.2 + 1.2)
-S["berserker.paengi", "a"] = P(size=1.1, patch={"strikes.0.count": 2, "strikes.0.spread": 50,
+S["berserker.paengi", "a"] = P(real=0.85, size=1.1, patch={"strikes.0.count": 2, "strikes.0.spread": 24,
                                                "strikes.0.styles": ["spin_blade", "spin_blade_light"]})
 S["berserker.paengi", "b"] = P(patch={"strikes.0.hold": {"t": 1.0, "tick": 0.2, "r": 1.8, "mul": 0.3}})
-S["berserker.paengi", "a2"] = P(size=1.25, patch={"strikes.0.count": 4, "strikes.0.spread": 60,
+S["berserker.paengi", "a2"] = P(size=1.25, patch={"strikes.0.count": 4, "strikes.0.spread": 44,
                                                 "strikes.0.styles": ["spin_blade_light", "spin_blade_light", "spin_blade", "spin_blade_light"]})
-S["berserker.paengi", "b2"] = P(size=1.35, patch={
+S["berserker.paengi", "b2"] = P(real=0.85, size=1.35, patch={
     "strikes.0.back": False, "strikes.0.hold": {"t": 0.5, "tick": 0.25, "r": 2.0, "mul": 0.3},
     "strikes.0.then_proj": {"speed": 7.0, "range": 10.5, "width": 3.0, "pierce": -1, "mul": 0.5, "knock": 0.8,
                             "explode_r": 3.2, "explode_mul": 2.0, "style": "sun_roll"}})
@@ -417,21 +418,21 @@ S["berserker.gareuma", "b2"] = P(patch={"strikes.0.then.then": {"delay": 1.0, "s
 DOL = {"t": 0.42, "shape": "proj", "count": 1, "spread": 0, "speed": 17, "range": 16, "width": 4.0, "pierce": -1, "mul": 2.6,
        "knock": 2.4, "stun": 0.2, "side_knock": True, "style": "arrow_whirl",
        "hold": {"t": 1.0, "tick": 0.25, "r": 2.0, "mul": 0.25, "look": "whirl"}}
-S["hunter.dolgae", "a"] = P(add=[dict(copy.deepcopy(DOL), turn=tr, width=2.0, knock=1.6,
-                                      hold={"t": 0.5, "tick": 0.25, "r": 1.4, "mul": 0.25, "look": "whirl"}) for tr in (20.0, -20.0)],
-                            note="작은 회오리 둘이 좌우 20°로")
+S["hunter.dolgae", "a"] = P(real=0.42, add=[dict(copy.deepcopy(DOL), turn=tr, width=2.0, knock=1.6,
+                                      hold={"t": 0.5, "tick": 0.25, "r": 1.4, "mul": 0.25, "look": "whirl"}) for tr in (14.0, -14.0)],
+                            note="작은 회오리 둘이 좌우 14°로")
 S["hunter.dolgae", "b"] = P(patch={"strikes.0.width": 2.6, "strikes.0.range": 30, "strikes.0.speed": 24, "strikes.0.hold": {}},
                             note="끝에 머물지 않고 30m를 꿰뚫음")
 S["hunter.dolgae", "a2"] = P(patch={"strikes.0.hold": {"t": 3.0, "tick": 0.25, "r": 2.4, "mul": 0.25, "look": "whirl_pillar"}})
-S["hunter.dolgae", "b2"] = P(patch={"strikes.0.hold": {"t": 0.5, "tick": 0.25, "r": 2.4, "mul": 0.25, "end_mul": 1.0, "end_stun": 0.3,
+S["hunter.dolgae", "b2"] = P(real=0.8, patch={"strikes.0.hold": {"t": 0.5, "tick": 0.25, "r": 2.4, "mul": 0.25, "end_mul": 1.0, "end_stun": 0.3,
                                                       "look": "whirl"},
                                     "strikes.0.back": True, "strikes.0.back_mul": 1.6},
                              note="끝에서 0.5초 갈고 터진 뒤 되돌아오며 다시 벰")
 
 # ---- 길잡이 빗살(갈래바람 5 × 1.5)
-S["hunter.bitsal", "a"] = P(patch={"strikes.0.count": 8, "strikes.0.spread": 70})
+S["hunter.bitsal", "a"] = P(real=0.75, patch={"strikes.0.count": 8, "strikes.0.spread": 70})
 S["hunter.bitsal", "b"] = P(patch={"strikes.0.spread": 10, "strikes.0.pierce": 0})
-S["hunter.bitsal", "a2"] = P(patch={"strikes.0.spread": 70, "time": 0.7, "cancel": 0.52},
+S["hunter.bitsal", "a2"] = P(real=0.7, patch={"strikes.0.spread": 70, "time": 0.7, "cancel": 0.52},
                              add=[{"t": 0.44, "shape": "proj", "count": 5, "spread": 70, "speed": 34, "range": 15, "width": 0.55,
                                    "pierce": 0, "mul": 1.5, "knock": 1.6, "style": "arrow", "sweep": -1}])
 S["hunter.bitsal", "b2"] = P(patch={"strikes.0.spread": 37,
@@ -448,7 +449,7 @@ def rapid(t, turn, width=0.5, mul=0.62, **kw):
 SPEAR = {"t": 1.133, "shape": "proj", "count": 1, "spread": 0, "turn": 0.0, "speed": 56, "range": 15, "width": 1.6, "pierce": -1,
          "mul": 1.0, "knock": 1.2, "stun": 0.2, "style": "arrow_spear"}
 SWEEP = [-30, -24, -18, -12, -6, 0, 6, 12, 18, 24, 30]
-S["hunter.sonagi", "a"] = P(patch={"strikes": [rapid(round(0.2 + 0.09 * i, 3), float(tr), round(0.5 + 0.05 * i, 2)) for i, tr in enumerate(SWEEP)] +
+S["hunter.sonagi", "a"] = P(real=0.6, patch={"strikes": [rapid(round(0.2 + 0.09 * i, 3), float(tr), round(0.5 + 0.05 * i, 2)) for i, tr in enumerate(SWEEP)] +
                                    [dict(SPEAR, t=1.2)],
                                    "time": 1.36, "cancel": 1.28},
                             note="열한 발이 왼쪽에서 오른쪽으로 앞 60°를 훑고 창")
@@ -461,8 +462,8 @@ S["hunter.sonagi", "a2"] = P(defs={"walk_k": 0.6},
                                     "time": 2.15, "cancel": 2.05},
                              note="걸으면서 열다섯 발 + 창")
 S["hunter.sonagi", "b2"] = P(patch={"strikes.7.width": 2.2,
-                                    "strikes.7.on_hit_pop": {"delay": 0.3, "r": 2.8, "mul": 1.8, "knock": 1.2, "look": "spout"}},
-                             note="창이 맞힌 적마다 용오름처럼 터짐")
+                                    "strikes.7.on_hit_pop": {"delay": 0.3, "r": 2.8, "mul": 1.8, "first": True, "knock": 1.2, "look": "spout"}},
+                             note="창이 처음 맞힌 자리에서 용오름처럼 한 번 터짐")
 
 # ---- 길잡이 봉화(1.6 + 빛 장판)
 S["hunter.hwae", "a"] = P(size=1.4, patch={"strikes.1.time": 10.0, "strikes.1.rune_ps": 0.6, "strikes.0.radius": 2.2})
@@ -513,7 +514,7 @@ S["hunter.maenun", "b2"] = P(defs={"execute": {"below": 0.3, "k": 3.0}}, note="�
 # ---- 길잡이 자취(별의 추격자 2.6 × 열둘, 한 적에 셋까지)
 S["hunter.jachwi", "a"] = P(patch={"strikes.0.count": 20, "strikes.0.spread": 200, "strikes.0.range": 40,
                                    "strikes.0.seek_spread": {"r": 22.0, "mark": 3, "max": 3}})
-S["hunter.jachwi", "b"] = P(patch={"strikes.0.seek_spread": {"r": 15.0, "one": True}}, note="열둘이 모두 한 적에게")
+S["hunter.jachwi", "b"] = P(real=0.48, patch={"strikes.0.turn_rate": 14.0, "strikes.0.seek_spread": {"r": 15.0, "one": True}}, note="열둘이 모두 한 적에게")
 S["hunter.jachwi", "a2"] = P(patch={"strikes.0.kill_seek": 2}, note="쓰러뜨려야 다음 적을 찾음 → 판정 합에 안 셈")
 S["hunter.jachwi", "b2"] = P(patch={"strikes.0.on_hit_pop": {"sync": 2.4, "r": 2.0, "mul": 1.2, "knock": 0.6, "look": "star_grave"}},
                              note="화살이 다 꽂히면(늦어도 쓴 뒤 2.4초) 꽂힌 별이 모두 한꺼번에 터짐")
@@ -521,7 +522,7 @@ S["hunter.jachwi", "b2"] = P(patch={"strikes.0.on_hit_pop": {"sync": 2.4, "r": 2
 
 # ---- 점등사 된서리(서리 각인: 2.2 + 문자 터짐) · 잉걸(잿불 각인: 불탐 틱 + 문자 터짐) — 점등사 다른 몸 기술 여섯은 무기 표 뒤
 S["mage.doenseori", "a"] = P(size=1.4, patch={"strikes.1.burst": {"field": {"kind": "frost_field", "r": 4.0, "time": 3.0, "slow": 0.5}}})
-S["mage.doenseori", "b"] = P(size=0.85, patch={"strikes.1.burst": {"spike": {"radius": 1.4, "mul": 1.6, "launch": 1.0}}})
+S["mage.doenseori", "b"] = P(real=0.85, size=0.85, patch={"strikes.1.burst": {"spike": {"radius": 1.4, "mul": 1.6, "launch": 1.0}}})
 S["mage.doenseori", "a2"] = P(size=1.3, patch={"strikes.1.time": 11.0, "strikes.1.max_add": 2, "strikes.1.burst": {"chain_r": 9.0}})
 S["mage.doenseori", "b2"] = P(size=1.2, patch={"strikes.1.burst": {"ring": {"n": 6, "r": 3.4, "t": 1.0, "radius": 3.8, "mul": 1.2}}})
 S["mage.ingeol", "a"] = P(patch={"strikes.0.burn": 6.0, "strikes.0.time": 10.0, "strikes.0.grow": 0.4})
@@ -636,6 +637,7 @@ def build_evo(sid, base, rows):
         spec = S.get((sid, key), {})
         new = form(base, spec)
         t1 = strike_sum(new) + extra_sum(new, spec)
+        t1 *= spec.get("real", 1.0)   # 갈라져 나가는 진화: 한 적이 실제로 맞는 몫(tests/evo_bot.gd로 잰 값)
         mul = num(r["mul"], 1.0)
         hit_k = round(mul * t0 / t1, 3) if t1 > 0 else mul
         e = {"branch": key[0], "rank": 3 if len(key) == 1 else 5, "name": r["name"], "text": r["text"],

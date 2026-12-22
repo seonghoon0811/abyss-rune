@@ -234,8 +234,8 @@ func test_sonagi_evolutions() -> void:
 		_dummy(w, p + Vector2(5.0 + 2.0 * i, 0.0))
 	_form(w, "sonagi", "b2")
 	evs = _run(w, _cmd(p + Vector2(10.0, 0.0), &"skill_w"), 2.4)
-	check(_of(evs, &"delayed_strike").filter(func(e: Dictionary) -> bool: return e["sub"] == "spout").size() == 3,
-		"마지막 살: 창이 꿰뚫은 셋마다 용오름")
+	check(_of(evs, &"delayed_strike").filter(func(e: Dictionary) -> bool: return e["sub"] == "spout").size() == 1,
+		"마지막 살: 창이 처음 맞힌 자리에서 용오름 한 번(적마다 터지면 뭉친 무리에 여섯 번 겹쳐 8배, g1.3.302)")
 
 
 func test_spin_end_slam_and_orbit() -> void:
@@ -494,3 +494,14 @@ func test_sum0_matches_current_base() -> void:
 				var e: Dictionary = (base["evo"] as Dictionary).get(k, {})
 				check(absf(float(e.get("sum0", -1.0)) - now) < 0.01,
 					"%s.%s %s: 저장된 원래 합 %.3f = 지금 기본 판정 합 %.3f (다르면 evo_import.py를 다시 돌릴 것)" % [cid, id, k, float(e.get("sum0", -1.0)), now])
+
+
+## 머무는 탄은 커서 자리에서 멈춰 간다(g1.3.302): 예전엔 늘 사거리 끝(16m)이라 회오리가 겨눈 적을 지나쳐 혼자 돌았다.
+func test_lingering_shot_stops_at_cursor() -> void:
+	for far: float in [5.0, 9.0]:
+		var w := _world("hunter")
+		_form(w, "dolgae", "")
+		var from := w.player.pos
+		var evs := _run(w, _cmd(from + Vector2(far, 0.0), &"skill_w"), 3.0)
+		var holds := _of(evs, &"proj_hold")
+		check(holds.size() == 1 and absf((holds[0]["pos"] as Vector2).distance_to(from) - far) < 0.8, "돌개가 %.0fm 겨눈 자리에서 멈춤" % far)
