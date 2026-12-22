@@ -601,7 +601,8 @@ func load_dict(d: Dictionary) -> void:
 		mats[m] = maxi(int(md.get(m, 0)), 0)
 	restocks = maxi(int(d.get("restocks", 0)), 0)
 	var shd: Dictionary = d.get("shop", {})
-	shop = {"gen": int(shd.get("gen", -1)), "gear": (shd.get("gear", []) as Array).duplicate(true), "buyback": (shd.get("buyback", []) as Array).duplicate(true)}
+	shop = {"gen": int(shd.get("gen", -1)), "gear": (shd.get("gear", []) as Array).duplicate(true), "buyback": (shd.get("buyback", []) as Array).duplicate(true),
+		"bought": (shd.get("bought", {}) as Dictionary).duplicate()}
 	stones = {}
 	var sd: Dictionary = d.get("stones", {})
 	for k: Variant in sd:

@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.199",
+  "version": "g1.3.208",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -5388,13 +5388,14 @@
     "_note": "야영지 시설 숫자(NPC 상호작용 기준서 v1 · g1.3.176, 규칙 = src/sim/vendor.gd · 창 = ui/talk_window.gd). rune_price = 가면 쓴 행상인이 파는 다음 그릇 룬 값(빛 조각), 자리 = 이 직업으로 이미 가진 그릇 룬 수(0은 쓰지 않음 — 첫 룬은 세라가 줌). 처치 1조각·네임드 8·보스 30(growth)이라 두 번째 룬 150 ≈ 처치 100여 + 네임드 몇. offer_step = 세라 「잿불 바치기」 한 번에 바치는 양(그 밖에 '다음 빛 단계까지'·'가진 것 모두' 단추).",
     "rune_price": [150, 150, 300, 500],
     "offer_step": 10,
-    "_note_trade": "장비 사고팔기(g1.3.198). gear_n = 진열 장비 수(야영지 들판으로 돌아올 때마다 바뀜, 룬 스민·각인된, 내 레벨). gear_price·sell_price = 등급(빈 것·룬 스민·각인된·고대 유물)별 빛 조각 × (1 + 아이템 레벨 × price_per_lv). 팔기는 부수기보다 빛 조각이 많지만 룬 재료는 없음. 빛 부은 장비는 부은 빛 절반을 더 받음. buyback_n = 되살 수 있는 최근 판 것 수. mats = 재료 [묶음 수, 값]. sealed = 봉인된 장비(부위만 고름, 등급 min_grade~max_grade는 열어야 앎) 값.",
+    "_note_trade": "장비 사고팔기(g1.3.198). gear_n = 진열 장비 수(야영지 들판으로 돌아올 때마다 바뀜, 룬 스민·각인된, 내 레벨). gear_price·sell_price = 등급(빈 것·룬 스민·각인된·고대 유물)별 빛 조각 × (1 + 아이템 레벨 × buy_per_lv 또는 sell_per_lv — 시트 스레드 12-22 값, 기획서 16 재화와 경제). 팔기는 부수기보다 빛 조각이 많지만 룬 재료는 없음. 빛 부은 장비는 부은 빛 절반을 더 받음. buyback_n = 되살 수 있는 최근 판 것 수. mats = 재료 {n 묶음 수, price 값, limit 들판을 다녀올 때마다 살 수 있는 수(없으면 끝없음), min_lv 진열되는 레벨}. sealed = 봉인된 장비(부위만 고름, 등급 min_grade~max_grade는 열어야 앎) 값 × (1 + 내 레벨 × buy_per_lv).",
     "gear_n": 4,
-    "gear_price": [10, 40, 120, 400],
+    "gear_price": [10, 60, 280, 400],
     "sell_price": [2, 6, 15, 45],
-    "price_per_lv": 0.03,
+    "buy_per_lv": 0.01,
+    "sell_per_lv": 0,
     "buyback_n": 12,
-    "mats": {"dust": [5, 15], "carve_shard": [1, 60], "cinder": [1, 150]},
-    "sealed": {"price": 80, "min_grade": 2, "max_grade": 4}
+    "mats": {"dust": {"n": 5, "price": 40}, "carve_shard": {"n": 1, "price": 180, "limit": 2}, "cinder": {"n": 1, "price": 600, "min_lv": 70}},
+    "sealed": {"price": 160, "min_grade": 2, "max_grade": 4}
   }
 }

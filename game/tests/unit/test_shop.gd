@@ -31,7 +31,7 @@ func test_stock_has_gear_mats_sealed() -> void:
 		var it: Dictionary = s["item"]
 		check(int(it["grade"]) in [2, 3], "룬 스민·각인된만")
 		_eq(int(it["ilvl"]), 20, "내 레벨")
-	_eq(_ids(w, "mat").size(), 3, "재료 셋")
+	_eq(_ids(w, "mat").size(), 2, "재료 둘(불씨는 레벨 70부터)")
 	_eq(_ids(w, "sealed").size(), Gear.SLOTS.size(), "봉인된 장비 = 부위마다")
 
 
@@ -111,3 +111,27 @@ func test_shop_saved() -> void:
 	_eq((g2.shop["gear"] as Array).size(), 4, "진열 저장")
 	_eq((g2.shop["buyback"] as Array).size(), 1, "되사기 저장")
 	_eq(g2.restocks, g.restocks, "진열 차례 저장")
+
+
+func test_mat_limits_and_level_gate() -> void:
+	var w := _world()
+	var g := w.player.growth
+	g.add_shards(10000)
+	w.start_talk("masked", w.player.pos)
+	check(_ids(w, "mat").filter(func(s: Dictionary) -> bool: return str(s["id"]) == "mat:cinder").is_empty(), "불씨는 레벨 70 전엔 진열 안 함")
+	_eq(w.buy("mat:carve_shard"), "", "각인 파편 1")
+	_eq(w.buy("mat:carve_shard"), "", "각인 파편 2")
+	check(w.buy("mat:carve_shard") != "", "들판 한 번에 둘까지")
+	w.load_map("field_01")
+	w.start_talk("masked", w.player.pos)
+	_eq(w.buy("mat:carve_shard"), "", "다녀오면 다시 삼")
+	w.data.section("vendor")["mats"]["cinder"]["min_lv"] = 20   # 지금 최고 레벨이 70 밑인 가지에서도 문턱을 시험
+	check(not _ids(w, "mat").filter(func(s: Dictionary) -> bool: return str(s["id"]) == "mat:cinder").is_empty(), "문턱 레벨부터 불씨")
+
+
+func test_prices_follow_sheet() -> void:
+	var w := _world()
+	var it := _item(w, 3)
+	_eq(Vendor.sell_price(w, it), 15, "파는 값은 레벨 몫 없음")
+	it["ilvl"] = 50
+	_eq(Vendor.gear_price(w, it), 420, "사는 값 = 280 × 1.5")

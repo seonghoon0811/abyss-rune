@@ -1073,6 +1073,8 @@ func craft_salvage(bag_ids: Array) -> Dictionary:
 	var total := {}
 	var n := 0
 	for i: Variant in ids:
+		if int(i) >= 0 and int(i) < player.growth.bag.size() and bool((player.growth.bag[int(i)] as Dictionary).get("locked", false)):
+			continue   # 잠근 장비는 부수지 않음(g1.3.200)
 		var got := player.growth.salvage_mats(int(i))
 		for m: String in got:
 			total[m] = int(total.get(m, 0)) + int(got[m])
@@ -1137,6 +1139,8 @@ func craft_fuse(bag_ids: Array, slot := "") -> String:
 		var ii := int(i)
 		if ii < 0 or ii >= g.bag.size() or bag_ids.count(i) > 1:
 			return "고른 장비가 맞지 않음"
+		if bool((g.bag[ii] as Dictionary).get("locked", false)):
+			return "잠근 장비는 모을 수 없음"
 		items.append(g.bag[ii])
 	var cfg: Dictionary = data.balance.get("gear", {})
 	var cost := Gear.fuse_cost(cfg, items, slot != "")
@@ -1154,6 +1158,27 @@ func craft_fuse(bag_ids: Array, slot := "") -> String:
 	g.bag_add(it)
 	events.push(&"crafted", {"what": "fuse", "name": str(it["name"]), "grade": int(it["grade"])})
 	return ""
+
+
+## 장비 잠그기·풀기(g1.3.200, 디아블로4 「아끼는 것」 표시): 잠근 장비는 부수기·팔기·룬 모으기·룬 뽑기에서 빠짐. 돌려줌 = 지금 잠김.
+func gear_lock(where: String) -> bool:
+	var it := gear_at(where)
+	if it.is_empty():
+		return false
+	if bool(it.get("locked", false)):
+		it.erase("locked")
+	else:
+		it["locked"] = true
+	events.push(&"gear_locked", {"where": where, "on": it.has("locked")})
+	return it.has("locked")
+
+
+## 짐 정렬(디아블로4·POE2 짐 정리 단추): 부위 → 등급 높은 것 → 아이템 레벨 높은 것.
+func bag_sort() -> void:
+	var v := Vault.new({"tabs_start": 1, "tab_size": 9999})
+	v.tabs[0]["items"] = player.growth.bag
+	v.sort_tab(0)
+	events.push(&"bag_sorted", {})
 
 
 ## 해독가 「다시 새기기」(g1.3.196): 값을 내고 후보 셋을 굴려 장비에 둔다(고르기 = craft_reread_pick). "" = 성공, 아니면 까닭.
@@ -1195,6 +1220,8 @@ func craft_move(src_bag: int, si: int, dst_where: String, di: int) -> String:
 	if src_bag < 0 or src_bag >= g.bag.size():
 		return "룬을 뽑을 장비는 짐에 있어야 함"
 	var src: Dictionary = g.bag[src_bag]
+	if bool(src.get("locked", false)):
+		return "잠근 장비에서는 룬을 뽑을 수 없음"
 	var dst := gear_at(dst_where)
 	var cfg: Dictionary = data.balance.get("gear", {})
 	var chk := Gear.move_check(cfg, src, si, dst, di)
