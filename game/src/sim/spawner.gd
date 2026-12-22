@@ -12,13 +12,13 @@ const STEP := 4.0
 ## 몸·크기·색이 서로 다르다: 문지기 녹회 수의+비석(4.2m) · 모르크 잿불 호박 광부(3.6m) · 파수 거상 흰 금 고대 기계(5m) ·
 ## 균열의 어미 탁한 자주 다리 여섯(폭 5m) · 결정 포식자 흰 청빛 결정 짐승(6m). 기술 묶음은 전투 쪽(balance boss)이 지도별로.
 const BOSS_BY_MAP := {
-	"dungeon_01": [["gatekeeper", "boss"], ["husk_priest", ""], ["husk", ""], ["husk", ""]],
+	"dungeon_01": [["gatekeeper", "boss"]],   # 망자를 막는 사람이라 곁에 망자가 없다(g1.3.241)
 	"dungeon_02": [["morc", "boss"], ["miner", ""], ["miner", ""], ["crawler", ""]],
-	"dungeon_03": [["colossus", "boss"], ["warden", ""], ["drone", ""], ["drone", ""]],
-	"monastery_01": [["lampkeeper", "boss"], ["lamp_husk", ""], ["lamp_husk", ""], ["husk", ""], ["husk", ""]],
+	"dungeon_03": [["colossus", "boss"]],   # 혼자 남아 일하는 기계(g1.3.244)
+	"monastery_01": [["lampkeeper", "boss"]],   # 형제들은 둘째 단계에 그가 부른다(g1.3.247)
 	"bulwark_top": [["gatebearer", "boss"]],
-	"rift_01": [["rift_mother", "boss"], ["resonant", ""], ["resonant", ""], ["rift_beast", ""]],
-	"rift_02": [["crystal_predator", "boss"], ["shardling", ""], ["shardling", ""], ["rift_beast", ""]],
+	"rift_01": [["rift_mother", "boss"]],   # 새끼는 싸우다 낳는다(g1.3.245)
+	"rift_02": [["crystal_predator", "boss"]],
 }
 
 ## 방 배치가 시드마다 달라 표식에 적을 수 없는 던전의 이름 있는 적(g1.3.231)
@@ -106,7 +106,7 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng, plv: 
 		elif fd < e_near and kind != "boss":
 			mobs = _soften(mobs, near_max + 1, false)
 		var rp := _pack(nav, rng, c, mobs, str(mk.get("name", "")))
-		rp["faction"] = _fac_at(map, at)
+		rp["faction"] = str(mk.get("faction", _fac_at(map, at)))
 		for k: String in ["need", "flag"]:   # g1.3.178: 조건이 켜져야 서는 무리 · 쓰러뜨리면 켜지는 조건
 			if mk.has(k):
 				rp[k] = str(mk[k])

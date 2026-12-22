@@ -803,7 +803,7 @@ func _build_edges() -> void:
 		while x < box.end.x:
 			var p := Vector2(x + _vr.randf_range(-0.4, 0.4), y + _vr.randf_range(-0.4, 0.4))
 			var d := _dist_at(p)
-			if d > 0.2 and d < 2.6 and not _in_areas(p) and not _in_abyss(p, 5.0) and not _in_keep(p, 1.5) and not _in_tree(p, 0.0):
+			if d > 0.2 and d < 2.6 and not _in_areas(p) and not _in_flat(p) and not _in_abyss(p, 5.0) and not _in_keep(p, 1.5) and not _in_tree(p, 0.0):
 				_edge_band(p, d, _style_at(p), _occludes(p, 6.0) or _in_keep(p, 8.0))   # 성 둘레는 낮은 것만(성을 가리지 않게)
 			x += step
 		y += step
@@ -820,10 +820,18 @@ func _build_edges() -> void:
 		while x < box.end.x:
 			var p := Vector2(x + _vr.randf_range(-0.9, 0.9), y + _vr.randf_range(-0.9, 0.9))
 			var d := _dist_at(p)
-			if d >= 2.6 and d <= DIST_MAX and (terrain == null or terrain.river_in(p) < -2.0) and not _in_abyss(p, 6.0) and not _in_keep(p, 2.5) and not _in_tree(p, 0.5):
+			if d >= 2.6 and d <= DIST_MAX and (terrain == null or terrain.river_in(p) < -2.0) and not _in_flat(p) and not _in_abyss(p, 6.0) and not _in_keep(p, 2.5) and not _in_tree(p, 0.5):
 				_outer_piece(p, d, _style_at(p))
 			x += step
 		y += step
+
+
+## 사람이 지은 성·도시 안(표식 look "flat", g1.3.208): 담 안의 못 가는 틈에 바깥 나무·바위를 심지 않는다. 땅도 평평하다.
+func _in_flat(p: Vector2) -> bool:
+	for lm in map.landmarks:
+		if str(lm.get("look", "")) == "flat" and p.distance_to(MapDef.marker_pos(lm)) < float(lm.get("r", 0.0)):
+			return true
+	return false
 
 
 ## 대심연 전망(abyss_edge 표식) 구덩이 위·둘레 margin 안인가 — 바깥 숲·바위가 구덩이를 덮지 않게(g1.3.62).
@@ -1474,6 +1482,16 @@ func _ruin_piece(p: Vector2, yaw: float, length: float, h: float, thick: float, 
 	var sc := Vector3(length / dims.x * 1.04, h_eff / bb.size.y, thick / dims.y)
 	if _vr.randf() < 0.5:
 		yaw += PI   # 반 바퀴 돌려 같은 조각이 반복돼 보이지 않게(거울 뒤집기는 묶음 그리기에서 면 방향이 뒤집혀 안 씀)
+	if nav != null and not solid and h_eff > STEP_OVER:
+		# g1.3.288: 꾸밈 담이 걷는 칸까지 뻗으면 짧게, 그래도 덮으면 뺀다(몸이 담을 뚫고 지나가던 것)
+		var fit := 0.0
+		for f: float in [1.0, 0.75, 0.5]:
+			if _on_walk(p, Vector2(length * f, thick) * 0.5, yaw) <= 0.08:
+				fit = f
+				break
+		if fit <= 0.0:
+			return
+		sc.x *= fit
 	if drop > 0.5 and not solid:
 		return   # 꾸밈 담이 낭떠러지에 걸침(무작위 수는 위에서 다 뽑아 둬 다른 꾸밈 자리는 그대로)
 	var basis := Basis(Vector3.UP, yaw) * Basis.from_scale(sc)
@@ -1803,7 +1821,7 @@ func _place_batch(model: String, p: Vector2, wid: float, hgt: float, yaw: float,
 const HEAPS := ["dirt_heap", "rubble_a", "rubble_b", "hay_rot", "ruin_wall_low"]
 const STEP_OVER := 0.4
 var _hand := false   ## 지도에 손으로 놓은 소품을 세우는 중(빼거나 줄이지 않는다 — 막힘이 따로 있음)
-const JUTS := ["twist_spike", "twist_spike_b", "boulder_big", "wall_slump", "broken_column", "mine_cart"]   ## 가장자리 큰 덩이
+const JUTS := ["twist_spike", "twist_spike_b", "boulder_big", "wall_slump", "broken_column", "mine_cart", "town_fence", "cart_wreck"]   ## 가장자리 큰 덩이
 
 
 ## 모델 바닥 네모(half = 반 너비) 25점 중 걸을 수 있는 자리의 몫 0~1.
@@ -2561,6 +2579,8 @@ func _wall_run(b: MapShape, h: float, model: String) -> void:
 		var xf := Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(sc), Vector3(at.x, -0.05, at.y))
 		# g1.3.77 요새 담 두 가지(고대 석재 덩어리 왼쪽·오른쪽, 매단 등·가죽 / 합금 판·방패)를 섞어 4m마다 같은 칸이 되풀이되지 않게
 		var m := "fort_wall_b" if model == "fort_wall" and _vr.randf() < 0.45 else model
+		if m == "fort_wall_b":
+			xf.basis = xf.basis * Basis.from_scale(Vector3(1, 1, 0.72))   # 매단 등 쪽이 1.5m 튀어나와 막힘 밖 걷는 칸을 덮던 것(g1.3.288)
 		_add_batch(m, xf, at, true, occ)
 
 
@@ -2923,7 +2943,7 @@ const ASH := ["ash_lying_a", "ash_lying_b", "ash_kneel", "ash_crawl", "ash_huddl
 ## 성훈 님 12-16 18:02 「디아블로2에 중세 느낌만」 → 사람이 지은 중세 폐허 밑에서 고대 문명이 땅을 뚫고 나오고, 룬이 스며든 결정·버섯이 빛난다.
 const RUNETECH_SUNK := ["rt_shard", "rt_ring_gate", "rt_ring_inner"]   # rt_ring_inner 소품 = 반쯤 묻힌 고리(g1.3.63)
 ## 세계 넓히기 조각(g1.3.61, tools/assets/world_kit.py) 중 땅속까지 지은 것: 원점 = 땅
-const WORLD_SUNK := ["rift_crack", "vault_door", "mine_entrance", "ore_vein", "twist_spike", "twist_spike_b"]
+const WORLD_SUNK := ["rift_crack", "vault_door", "mine_entrance", "ore_vein", "twist_spike", "twist_spike_b", "sunken_house"]
 const TWIST := Color(0.72, 0.4, 0.66)   ## 뒤틀린 룬 빛(#9a5a86 계열 — 빛이라 조금 밝게)
 const ABYSS_SHADER: Shader = preload("res://src/view/shaders/abyss_pit.gdshader")
 const FLOOR_RUNES_SHADER: Shader = preload("res://src/view/shaders/floor_runes.gdshader")
@@ -3015,12 +3035,15 @@ func _build_props_all() -> void:
 			_prop_light(model, pr, at, yaw)
 		if pr.has("glow"):
 			_hang_light(n, pr["glow"])
+			if model == "lantern" and fixed:   # 불꽃 없이 둘레만 밝지 않게 유리 안에 심지 불(광산 등과 같은 자리)
+				var fy := n.position.y + 0.15
+				_candle_xfs.append(FireFx.candle_xf(AABB(Vector3(at.x - 0.012, fy, at.y - 0.012), Vector3(0.024, 0.06, 0.024))))
 
 
-## 소품에 매단 등불(g1.3.201 거점 등불·상단 등): glow = [높이, 밝기, 범위(, 종류 "rune"·"ember")]. 소품이 숨거나 옮겨지면 빛도 같이 간다.
+## 소품에 매단 등불(g1.3.201 거점 등불·상단 등): glow = [높이, 밝기, 범위(, 종류 "rune"·"ember"(, 앞으로 뺀 거리))]. 소품이 숨거나 옮겨지면 빛도 같이 간다.
 func _hang_light(n: Node3D, g: Array) -> void:
 	var l := OmniLight3D.new()
-	l.position = Vector3(0, float(g[0]), 0) / n.scale
+	l.position = Vector3(0, float(g[0]), float(g[4]) if g.size() > 4 else 0.0) / n.scale
 	l.light_color = LAMP_LIGHT if g.size() < 4 or str(g[3]) == "rune" else FireFx.LIGHT[str(g[3])]
 	l.light_energy = float(g[1])
 	l.omni_range = float(g[2])
@@ -3337,6 +3360,8 @@ func _build_pools() -> void:
 func tick_npcs(focus: Vector3) -> void:
 	var now := Time.get_ticks_msec() * 0.001
 	_say_clock += clampf(get_process_delta_time(), 0.0, 0.1)
+	if hush:
+		_hush_end = _say_clock + 3.0   # 이야기가 막 끝난 자리에서 바로 혼잣말로 넘어가지 않는다(g1.3.301)
 	_tick_walks(focus, clampf(get_process_delta_time(), 0.0, 0.05))
 	for i in npcs.size():
 		var cm := npcs[i]
@@ -3346,7 +3371,7 @@ func tick_npcs(focus: Vector3) -> void:
 		if cm.visible != near:
 			cm.visible = near
 			cm.anim.active = near
-		if near and not hush and not marked.has(_npc_talk[i]) and _say_who < 0 and i != _talk_i and not _npc_lines[i].is_empty() and _say_clock >= _npc_say_next[i]:
+		if near and not hush and _say_clock >= _hush_end and not _leaving(i) and not marked.has(_npc_talk[i]) and _say_who < 0 and i != _talk_i and not _npc_lines[i].is_empty() and _say_clock >= _npc_say_next[i]:
 			var flat := Vector2(cm.position.x - focus.x, cm.position.z - focus.z)
 			if flat.length_squared() < SAY_R * SAY_R:
 				_start_say(i)
@@ -3445,7 +3470,7 @@ func _tick_say() -> void:
 	if _say_who < 0:
 		return
 	_say_t -= clampf(get_process_delta_time(), 0.0, 0.1)
-	if _say_t <= 0.0 or not npcs[_say_who].visible or marked.has(_npc_talk[_say_who]):
+	if _say_t <= 0.0 or hush or _leaving(_say_who) or not npcs[_say_who].visible or marked.has(_npc_talk[_say_who]):   # 이야기가 시작되면 하던 혼잣말을 거둔다
 		_say_who = -1
 
 
@@ -3475,6 +3500,7 @@ func speaker_head(who: String) -> Vector3:
 ## 화면 밖(20m 밖)이면 빨리 가서, 먼저 도착한 내 앞에 갑자기 나타나지 않는다. 지도를 처음 그릴 때와 저장을 불러올 때는 끝자리에 바로 선다.
 const WALK_SPEED := 1.75
 const WALK_UNSEEN := 9.0
+var _hush_end := 0.0
 var _walks: Dictionary = {}   ## 사람 번호 → {leg: 끝낸 길 수, todo: 켜진 길 수, pts, k}
 
 
@@ -3508,6 +3534,13 @@ func _walked_off(i: int) -> bool:
 	if not _walks.has(i) or int(_walks[i]["leg"]) == 0:
 		return false
 	return bool((_npc_src[i]["walks"] as Array)[int(_walks[i]["leg"]) - 1].get("gone", false))
+
+
+## 떠나는 길에 오른 사람은 머물 때 하던 혼잣말을 하지 않는다(g1.3.292, 우리에서 나온 사람).
+func _leaving(i: int) -> bool:
+	if not _walks.has(i) or int(_walks[i]["todo"]) == 0:
+		return false
+	return bool((_npc_src[i]["walks"] as Array)[int(_walks[i]["todo"]) - 1].get("gone", false))
 
 
 func _arrive(i: int, leg: Dictionary) -> void:
@@ -3568,7 +3601,7 @@ var _houses: Array[Dictionary] = []
 
 
 ## 뜰 한가운데 큰 탑(g1.3.200): 뒤로 돌아가면 싸움터 전체가 탑에 가렸다 — 이 모델만 플레이어 둘레를 넓게(m) 뚫는다.
-const WIDE_FADE := {"ab_lamptower": 9.0}
+const WIDE_FADE := {"ab_lamptower": 9.0, "hd_beacon": 9.0}
 
 
 func _wide_fade(n: Node3D, radius: float) -> void:
@@ -4352,12 +4385,16 @@ func _build_dark() -> void:
 	var noise_tex := load("res://assets/textures/noise_rg.png") as Texture2D
 	var img := Image.create(_dist_w, _dist_h, false, Image.FORMAT_RG8)   # R = 짙기, G = 야영지 둘레
 	var camp_code := STYLES.find("camp")
+	var walled := map.landmarks.any(func(lm: Dictionary) -> bool: return str(lm.get("look", "")) == "flat")
 	for y in _dist_h:
 		for x in _dist_w:
 			var i := y * _dist_w + x
 			var d := minf(_dist[i], 99.0) - DIST_CELL * 0.5
 			var camp := 1.0 if _style[i] == camp_code else 0.0
 			var m := smoothstep(MIST_NEAR, MIST_FULL, d)
+			if walled and _in_flat(_dist_origin + Vector2(x + 0.5, y + 0.5) * DIST_CELL):   # 성 담 안: 사람 사는 뜰에 안개를 깔지 않는다(g1.3.208)
+				m = 0.0
+				camp = 1.0
 			# g1.3.93: 낭떠러지 위엔 땅안개를 두지 않는다 — 벼랑 테두리·바위 면이 보이고, 안개는 벼랑 아래(안개 바다 판)에
 			var drop := smoothstep(-0.4, -2.5, terrain.hgt[i]) if terrain else 0.0
 			img.set_pixel(x, y, Color(maxf(m, MIST_FLOOR * (1.0 - camp)) * (1.0 - drop), camp, 0))
@@ -4400,6 +4437,8 @@ func _build_dark() -> void:
 		var d := _dist_at(p)
 		if d < MIST_FULL - 1.0 or d > 14.0:
 			continue   # 안개가 가득한 곳(카메라에 보이는 둘레)
+		if _in_flat(p):
+			continue   # 성 담 안에는 밤짐승이 없다
 		var st := _style_at(p)
 		if not (st in ["forest", "camp"]) or _occludes(p, 14.0) or _near_light(p, 12.0):
 			continue

@@ -1,5 +1,5 @@
 {
- "_note": "메인 이야기 진행(스토리와 퀘스트 스레드, 시트 09 퀘스트·퀘스트_단계·대사 탭의 q_m01·q_m02). order = 차례로 이어지는 퀘스트. steps.kind: light = 등불 켜기, flag = 조건 켜짐(읽기·살피기), scene = 그 장면이 끝남. pay = 이 단계가 끝나는 자리에서 보상을 준다. scenes = 걸으며 듣는 말(게임은 멈추지 않음): need = NpcTalk 조건, at = 사람 talk 키 또는 표식 id, r = 이 안에 들면 시작, fold = 이보다 멀어지면 하던 줄까지만 하고 접음, drop = 못 듣고 이만큼 멀어지면 들은 것으로 침, set = 끝나면 켜는 조건. lines = [말하는 사람, 글], 사람 '-' = 본 것, 'hero' = 주인공. offer = 처음 말을 꺼내는 사람과 장면(머리 위 느낌표), end = 마칠 때 만나는 사람(물음표). favors = 부탁 표시: giver(느낌표) · end(물음표) · ready 조건이 켜지면 밝은 물음표 · flag가 켜지면 사라짐.",
+ "_note": "메인 이야기 진행(스토리와 퀘스트 스레드, 시트 09 퀘스트·퀘스트_단계·대사 탭의 q_m01~q_m03b). order = 차례로 이어지는 퀘스트. steps.kind: light = 등불 켜기, flag = 조건 켜짐(읽기·살피기), scene = 그 장면이 끝남, happened = 되찾은 구역·부순 우리(key). pay = 이 단계가 끝나는 자리에서 보상을 준다. scenes = 걸으며 듣는 말(게임은 멈추지 않음): need = NpcTalk 조건, at = 사람 talk 키 또는 표식 id, r = 이 안에 들면 시작, fold = 이보다 멀어지면 하던 줄까지만 하고 접음, drop = 못 듣고 이만큼 멀어지면 들은 것으로 침, set = 끝나면 켜는 조건. lines = [말하는 사람, 글], 사람 '-' = 본 것, 'hero' = 주인공. offer = 처음 말을 꺼내는 사람과 장면(머리 위 느낌표), end = 마칠 때 만나는 사람(물음표). maps = 할 일이 다른 지도에 있을 때 나갈 출입구를 찾는 지도들. favors = 부탁 표시: giver(느낌표) · end(물음표) · ready 조건이 켜지면 밝은 물음표 · flag가 켜지면 사라짐.",
  "text_max": 130,
  "todo_max": 18,
  "line": {
@@ -23,11 +23,19 @@
   "sera": "횃불지기 세라",
   "gatekeeper": "문지기",
   "reader": "해독가",
-  "hero": "나"
+  "hero": "나",
+  "durgan": "대장장이 두르간",
+  "bren": "사슬 감독 브렌",
+  "prisoner": "갇힌 사람",
+  "freed_one": "풀려난 사람",
+  "marel": "갇힌 순례자 마렐",
+  "orn": "등불지기 오르엔"
  },
  "order": [
   "q_m01",
-  "q_m02"
+  "q_m02",
+  "q_m03",
+  "q_m03b"
  ],
  "quests": {
   "q_m01": {
@@ -91,6 +99,118 @@
     "text": "문지기의 말 들어 보기"
    },
    "end": "sera"
+  },
+  "q_m03": {
+   "title": "사슬 끊는 소리",
+   "xp": 1750,
+   "shards": 50,
+   "arms": 3,
+   "steps": [
+    {
+     "kind": "light",
+     "map": "ash_08",
+     "target": "lamp_village",
+     "text": "가라앉은 마을 등불에 불 붙이기"
+    },
+    {
+     "kind": "happened",
+     "map": "ash_07",
+     "target": "s_lamp_stock",
+     "key": "z8",
+     "text": "사슬 약탈단 목책 되찾기"
+    },
+    {
+     "kind": "happened",
+     "map": "ash_07",
+     "target": "cage_stockade",
+     "key": "cage_stockade",
+     "text": "사슬 우리 부수기"
+    },
+    {
+     "kind": "flag",
+     "map": "ash_07",
+     "target": "stele_stockade",
+     "flag": "rub_stockade",
+     "text": "쌓인 비석 조각 탁본 뜨기"
+    },
+    {
+     "kind": "scene",
+     "map": "ash_01",
+     "target": "gatekeeper",
+     "scene": "m03_names",
+     "text": "풀려난 사람들 만나러 문으로 가기"
+    },
+    {
+     "kind": "scene",
+     "map": "ash_01",
+     "target": "sera",
+     "scene": "m03_fire",
+     "text": "세라가 있는 불가로 가기",
+     "pay": true
+    }
+   ],
+   "offer": {
+    "who": "gatekeeper",
+    "scene": "m03_gate",
+    "text": "문지기의 말 들어 보기"
+   },
+   "end": "sera"
+  },
+  "q_m03b": {
+   "title": "마지막 등불지기",
+   "xp": 3250,
+   "shards": 60,
+   "maps": [
+    "ash_01",
+    "ash_06",
+    "monastery_01",
+    "monastery_02",
+    "monastery_03"
+   ],
+   "steps": [
+    {
+     "kind": "happened",
+     "map": "monastery_01",
+     "target": "m_pilgrim_cage",
+     "key": "m_pilgrim_cage",
+     "text": "갇힌 순례자 구하기"
+    },
+    {
+     "kind": "flag",
+     "map": "monastery_03",
+     "target": "s_ledger_stele",
+     "flag": "abbey_register",
+     "text": "저장고의 명부 읽기"
+    },
+    {
+     "kind": "flag",
+     "map": "monastery_01",
+     "target": "mb_named",
+     "flag": "abbey_ember",
+     "text": "불씨를 삼킨 자 쓰러뜨리기"
+    },
+    {
+     "kind": "flag",
+     "map": "monastery_01",
+     "target": "mb_boss",
+     "flag": "abbey_boss",
+     "text": "등불지기 오르엔 쓰러뜨리기"
+    },
+    {
+     "kind": "flag",
+     "map": "monastery_02",
+     "target": "t_beacon",
+     "flag": "abbey_beacon",
+     "text": "등탑의 큰 등불 켜기",
+     "pay": true
+    }
+   ],
+   "offer": {
+    "who": "gatekeeper",
+    "scene": "m03b_gate",
+    "text": "문지기의 말 들어 보기"
+   },
+   "end": ""
   }
  },
  "scenes": {
@@ -332,6 +452,422 @@
     [
      "sera",
      "이건 네가 가져가거라. 내가 갖고 있던 룬이다. 그릇을 비운 채로 저 숲에 가면 안 된다."
+    ]
+   ]
+  },
+  "m03_gate": {
+   "quest": "q_m03",
+   "map": "ash_01",
+   "need": "flag:q_m02&!flag:q_m03.2",
+   "at": "gatekeeper",
+   "r": 7,
+   "fold": 18,
+   "set": "m03_ask",
+   "trail": true,
+   "lines": [
+    [
+     "gatekeeper",
+     "들리지? 사슬 끄는 소리야. 여럿을 한 줄로 묶어서 끌고 가는 거다. 사슬 약탈단이 남쪽 목책에 눌러앉았어."
+    ],
+    [
+     "gatekeeper",
+     "어제 담 밑까지 도망쳐 온 사람이 있었어. 살려 달라고 손을 뻗는데, 다리가 저절로 돌아서 도로 가더라. 밧줄을 내리러 뛰어갔는데 늦었다."
+    ],
+    [
+     "gatekeeper",
+     "밤번이 열둘뿐이라 몰려갔다간 여기가 빈다. 대신 우리가 담 위에서 횃불을 흔들고 쇠를 두드려서 놈들 눈을 끌어 줄게."
+    ],
+    [
+     "gatekeeper",
+     "그 틈에 네가 뒤로 들어가. 감독 이름은 브렌이고, 사슬은 그놈 휘파람에 움직인다. 그놈만 쓰러뜨리면 다들 풀려날 거야."
+    ]
+   ]
+  },
+  "m03_forge": {
+   "quest": "q_m03",
+   "map": "ash_01",
+   "need": "flag:m03_ask&!flag:q_m03.2",
+   "at": "durgan",
+   "r": 5,
+   "fold": 11,
+   "lines": [
+    [
+     "durgan",
+     "문지기한테 들었다. 담 밑까지 온 사람이 제 발로 돌아갔다고? 그런 일이 있었으면 진작 말을 하지."
+    ],
+    [
+     "durgan",
+     "칼 이리 줘 봐. 날부터 세워 줄 테니까."
+    ]
+   ]
+  },
+  "m03_village": {
+   "quest": "q_m03",
+   "map": "ash_08",
+   "need": "flag:q_m03.1",
+   "at": "lamp_village",
+   "r": 12,
+   "fold": 20,
+   "drop": 32,
+   "lines": [
+    [
+     "-",
+     "등을 켜자 무너진 집 안이 보인다. 상 위에 그릇이 놓인 채다."
+    ],
+    [
+     "hero",
+     "밥 먹다가 당했군."
+    ]
+   ]
+  },
+  "m03_out": {
+   "quest": "q_m03",
+   "map": "ash_07",
+   "need": "flag:m03_ask&!flag:bren_down",
+   "at": "m03_look",
+   "r": 14,
+   "fold": 16,
+   "set": "m03_lure",
+   "lines": [
+    [
+     "-",
+     "멀리 야영지 담 위에서 횃불이 흔들리고 쇠 두드리는 소리가 난다."
+    ],
+    [
+     "bren",
+     "저것들이 왜 저래? 야, 반은 담 쪽으로 가 봐! 나머지는 계속 캐. 구경났어?"
+    ],
+    [
+     "bren",
+     "열둘, 물 먹고 와. 아홉은 안 돼. 어제 모자란 거 다 채우기 전엔 못 앉아."
+    ]
+   ]
+  },
+  "m03_bren": {
+   "quest": "q_m03",
+   "map": "ash_07",
+   "need": "flag:bren_down",
+   "at": "bren",
+   "r": 16,
+   "fold": 24,
+   "drop": 40,
+   "lines": [
+    [
+     "-",
+     "쓰러진 브렌의 소매가 걷힌다. 손목에 묶인 사람들과 똑같은 사슬 자국이 있다."
+    ]
+   ]
+  },
+  "m03_cage": {
+   "quest": "q_m03",
+   "map": "ash_07",
+   "need": "freed:z8&freed:cage_stockade",
+   "at": "cage_stockade",
+   "r": 9,
+   "fold": 16,
+   "drop": 30,
+   "set": "m03_free",
+   "lines": [
+    [
+     "-",
+     "브렌의 열쇠로 옆 우리도 열었다. 문이 다 열렸는데 아무도 나오지 않는다. 서로 눈치만 본다."
+    ],
+    [
+     "hero",
+     "브렌은 죽었다. 나와도 된다."
+    ],
+    [
+     "prisoner",
+     "정말요? 나갔다가 걸리면 밥을 이틀 굶기던데요."
+    ],
+    [
+     "hero",
+     "이제 굶길 사람이 없어."
+    ],
+    [
+     "-",
+     "맨 앞의 사람이 문밖으로 한 발을 내디딘다. 발이 제 뜻대로 움직이자 그 자리에 멈춰 서서 운다."
+    ]
+   ]
+  },
+  "m03_names": {
+   "quest": "q_m03",
+   "map": "ash_01",
+   "need": "flag:q_m03.4",
+   "at": "gatekeeper",
+   "r": 7,
+   "fold": 18,
+   "set": "m03_in",
+   "lines": [
+    [
+     "gatekeeper",
+     "다들 고생 많았다. 한 사람씩 이름을 말해 주면 적어 둘게."
+    ],
+    [
+     "freed_one",
+     "열둘이요."
+    ],
+    [
+     "gatekeeper",
+     "나이 말고 이름."
+    ],
+    [
+     "freed_one",
+     "나이 아니고요. 거기서 저를 열둘이라고 불렀어요. 이름이 있었는데, 두 해 동안 아무도 안 불러서요. 지금은 생각이 안 나요."
+    ],
+    [
+     "freed_one",
+     "이름 없으면 못 들어오나요? 저 일은 잘해요. 잠은 밖에서 자도 되고요."
+    ],
+    [
+     "-",
+     "문지기가 붓을 든 채 잠시 말을 잇지 못한다."
+    ],
+    [
+     "gatekeeper",
+     "아니야, 그런 거 없어. 자리만 하나 비워 둘 테니까 생각나면 그때 와서 말해. 천천히 해도 된다."
+    ],
+    [
+     "freed_one",
+     "고맙습니다. 그럼 저는 어디에 서 있으면 돼요?"
+    ],
+    [
+     "gatekeeper",
+     "서 있긴. 불가로 가. 국 끓여 놨다."
+    ]
+   ]
+  },
+  "m03_fire": {
+   "quest": "q_m03",
+   "map": "ash_01",
+   "need": "flag:m03_in",
+   "at": "sera",
+   "r": 7,
+   "fold": 14,
+   "set": "m03_sat",
+   "lines": [
+    [
+     "freed_one",
+     "저기, 혹시 앉아도 돼요?"
+    ],
+    [
+     "sera",
+     "그럼, 앉아야지. 이리 와라, 불 가까운 데로. 배고프지? 국부터 한 그릇 먹자."
+    ],
+    [
+     "sera",
+     "이건 두르간이 너 주라고 두고 갔다. 목책에서 걷어 온 쇠로 밤새 두드렸단다."
+    ]
+   ]
+  },
+  "m03_sleep": {
+   "quest": "q_m03",
+   "map": "ash_01",
+   "need": "flag:q_m03",
+   "at": "gatekeeper",
+   "r": 6,
+   "fold": 13,
+   "lines": [
+    [
+     "gatekeeper",
+     "어젯밤에 이상한 걸 봤다. 풀려난 사람들이 자는데 숨을 똑같이 쉬어. 한꺼번에 들이쉬고, 한꺼번에 내쉬고."
+    ],
+    [
+     "gatekeeper",
+     "깨우니까 다들 멀쩡해. 꿈도 안 꿨대. 사슬에 오래 묶여 있어서 버릇이 들었나."
+    ]
+   ]
+  },
+  "m03b_gate": {
+   "quest": "q_m03b",
+   "map": "ash_01",
+   "need": "flag:q_m03",
+   "at": "gatekeeper",
+   "r": 6,
+   "fold": 13,
+   "set": "m03b_ask",
+   "lines": [
+    [
+     "gatekeeper",
+     "동쪽 수도원 쪽으로 간 순례자 셋이 며칠째 소식이 없다. 거기 큰 등이 있다는 말을 듣고 불씨를 얻으러 갔는데."
+    ],
+    [
+     "gatekeeper",
+     "꺼진 지 마흔 해나 된 곳이라고 말렸어. 그래도 안쪽에서 불빛을 봤다는 사람이 있다면서 가더군."
+    ],
+    [
+     "gatekeeper",
+     "세라 님도 그 얘기를 듣고 얼굴이 어두우시더라. 가 볼 거면 불가에 먼저 들러라. 그 수도원을 아시는 분이니까."
+    ]
+   ]
+  },
+  "m03b_sera": {
+   "quest": "q_m03b",
+   "map": "ash_01",
+   "need": "flag:m03b_ask",
+   "at": "sera",
+   "r": 5,
+   "fold": 13,
+   "drop": 40,
+   "lines": [
+    [
+     "sera",
+     "그 수도원에 불빛이 있을 리가 없는데. 돌림병으로 다 죽었다고 들었다."
+    ],
+    [
+     "sera",
+     "내가 아는 사람들이 있던 곳이란다. 미안하지만 한번 가 봐 주겠니? 거기 큰 등이 다시 켜지면 들판 동쪽 길도 훨씬 안전해질 게다."
+    ]
+   ]
+  },
+  "m03b_court": {
+   "quest": "q_m03b",
+   "map": "monastery_01",
+   "need": "",
+   "at": "m_urn_last",
+   "r": 6,
+   "fold": 14,
+   "lines": [
+    [
+     "-",
+     "단지 속에는 고운 재가 들었다. 안쪽에 사람 이름이 적혀 있다."
+    ],
+    [
+     "hero",
+     "사람을 태운 재다."
+    ]
+   ]
+  },
+  "m03b_caged": {
+   "quest": "q_m03b",
+   "map": "monastery_01",
+   "need": "!flag:m_pilgrim_cage",
+   "at": "m_pilgrim_cage",
+   "r": 7,
+   "fold": 14,
+   "lines": [
+    [
+     "marel",
+     "쉿, 조용히 하세요! 그 사람 곧 와요. 때가 되면 꼭 밥이라면서 저 재를 들고 와요."
+    ],
+    [
+     "marel",
+     "여기 등불지기였대요. 벌써 죽은 사람 같은데 걸어 다니고 말도 해요. 같이 온 두 분은 등에 넣는다고 데려갔어요. 룬이 떨어져서 사람이라도 태워야 한대요."
+    ]
+   ]
+  },
+  "m03b_marel": {
+   "quest": "q_m03b",
+   "map": "monastery_01",
+   "need": "flag:m_pilgrim_cage",
+   "at": "m_pilgrim_cage",
+   "r": 9,
+   "fold": 16,
+   "drop": 30,
+   "set": "m03b_free",
+   "lines": [
+    [
+     "marel",
+     "열어 주셔서 고마워요. 저는 혼자 나갈 수 있어요. 대신 아래 저장고에 있는 명부를 꼭 보세요. 저는 무서워서 끝까지 못 읽었어요."
+    ]
+   ]
+  },
+  "m03b_ledger": {
+   "quest": "q_m03b",
+   "map": "monastery_03",
+   "need": "flag:abbey_register",
+   "at": "s_ledger_stele",
+   "r": 6,
+   "fold": 14,
+   "lines": [
+    [
+     "-",
+     "「첫째 밤. 앓던 하딘 노인이 그 말을 들었다며 자기를 쓰라고 했다. 안 된다고 했다. 새벽에 불이 꺼지려 했다. 그렇게 했다.」"
+    ],
+    [
+     "-",
+     "「아홉째 밤. 내가 골랐다. 이름은 하딘의 손녀 미오. 열병이라 어차피 못 산다고 적었다가 지운다. 나을 수도 있었다.」"
+    ],
+    [
+     "-",
+     "「예순째 밤. 오늘부터 번호만 적는다.」"
+    ],
+    [
+     "-",
+     "마지막 줄. 「백열셋. 오르엔.」"
+    ],
+    [
+     "hero",
+     "제 차례까지 적었군."
+    ]
+   ]
+  },
+  "m03b_beacon": {
+   "quest": "q_m03b",
+   "map": "monastery_02",
+   "need": "flag:abbey_beacon",
+   "at": "t_beacon",
+   "r": 12,
+   "fold": 20,
+   "lines": [
+    [
+     "-",
+     "큰 등에 불이 붙었다. 들판 끝까지 빛이 번진다."
+    ],
+    [
+     "-",
+     "멀리 늦불 마을에서 작은 불빛이 흔들린다. 누가 등을 흔들어 답하고 있다."
+    ],
+    [
+     "hero",
+     "끝났다, 오르엔. 불은 켜졌어."
+    ]
+   ]
+  },
+  "m03b_paper": {
+   "quest": "q_m03b",
+   "map": "ash_01",
+   "need": "flag:q_m03b",
+   "at": "sera",
+   "r": 6,
+   "fold": 13,
+   "set": "m03b_told",
+   "lines": [
+    [
+     "-",
+     "세라가 명부를 옮겨 적은 종이를 읽는다. 첫 줄에서 눈이 멎는다. 거기서 더 내려가지 않는다."
+    ],
+    [
+     "gatekeeper",
+     "돌림병이라고 들었는데, 뭐라고 적혀 있습니까?"
+    ],
+    [
+     "sera",
+     "내가 가르친 아이다. 심지를 참 곱게 꼬았어. 무슨 일이 있어도 꺼뜨리지 말라고, 내가 그랬지."
+    ],
+    [
+     "hero",
+     "첫 줄에 등 고치는 사람이 나오더군."
+    ],
+    [
+     "sera",
+     "등이야 늘 고치러들 다니지."
+    ],
+    [
+     "gatekeeper",
+     "마흔 해 전 일인데 세라 님이 가르치셨다고요?"
+    ],
+    [
+     "sera",
+     "하론아. 단지를 묻어야지. 땅이 얼기 전에."
+    ],
+    [
+     "gatekeeper",
+     "예. 삽 챙기겠습니다."
+    ],
+    [
+     "-",
+     "문지기가 일어난다. 몇 걸음 가다 돌아보고, 묻지 않고 간다."
     ]
    ]
   }

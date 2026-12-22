@@ -110,7 +110,12 @@ func test_camp_surroundings_only_sparse_weak_beasts() -> void:
 			biggest = maxi(biggest, int(sizes[k]))
 		check(bad.is_empty(), "레벨 %d: 야영지 %.0fm 안엔 약한 짐승만(다른 것 %s)" % [lv, r, str(bad)])
 		check(biggest <= mx, "레벨 %d: 야영지 둘레 무리는 최대 %d마리(가장 큰 무리 %d)" % [lv, mx, biggest])
-		check(sizes.size() >= 2, "레벨 %d: 야영지 둘레가 텅 비지는 않음(무리 %d)" % [lv, sizes.size()])
+		# 큰 들판(g1.3.305): 야영지 둘레 밭은 사람이 지키는 빈 땅이고, 그 바로 바깥 밭에서 짐승을 만난다
+		var ring: Dictionary = {}
+		for e: Enemy in w.enemies:
+			if e.pack >= 0 and e.home.distance_to(w.map.spawn) < r + 50.0:
+				ring[e.pack] = true
+		check(ring.size() >= 3, "레벨 %d: 지키는 밭 바로 바깥엔 무리가 있음(%d)" % [lv, ring.size()])
 
 
 func test_enemy_does_not_chase_into_entrance() -> void:

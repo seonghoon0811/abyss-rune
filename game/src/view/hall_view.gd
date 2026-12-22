@@ -232,18 +232,32 @@ func _add_floor(mesh: Mesh, mat: ShaderMaterial, y: float) -> void:
 	_floor_mats.append(mat)
 
 
-## 건물이 아닌 뜰·꼭대기에 까는 둥근 바닥(지도 floors: {style, at, r, ash}).
+## 건물이 아닌 뜰·꼭대기에 까는 바닥(지도 floors: {style, at, r, ash}). pts가 있으면 그 다각형 모양으로 깐다(g1.3.208 성채 골목 마당).
 func _floor_disc(fl: Dictionary) -> void:
 	var at := MapDef.marker_pos(fl)
 	var r := float(fl.get("r", 8.0))
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var n := 48
-	for i in n:
-		for p: Vector2 in [at, at + Vector2.from_angle(TAU * i / n) * r, at + Vector2.from_angle(TAU * (i + 1) / n) * r]:
-			st.set_color(Color.WHITE)
-			st.set_normal(Vector3.UP)
-			st.add_vertex(Vector3(p.x, 0.0, p.y))
+	var tris := PackedVector2Array()
+	if fl.has("pts"):
+		var pts := PackedVector2Array()
+		for p: Array in fl["pts"]:
+			pts.append(Vector2(float(p[0]), float(p[1])))
+		var idx := Geometry2D.triangulate_polygon(pts)
+		for t in range(0, idx.size(), 3):   # 위를 보게 도는 방향을 맞춘다
+			var a := pts[idx[t]]
+			var b := pts[idx[t + 1]]
+			var c := pts[idx[t + 2]]
+			tris.append_array(PackedVector2Array([a, b, c] if (b - a).cross(c - a) > 0.0 else [a, c, b]))
+		r = 0.0
+	else:
+		var n := 48
+		for i in n:
+			tris.append_array(PackedVector2Array([at, at + Vector2.from_angle(TAU * i / n) * r, at + Vector2.from_angle(TAU * (i + 1) / n) * r]))
+	for p in tris:
+		st.set_color(Color.WHITE)
+		st.set_normal(Vector3.UP)
+		st.add_vertex(Vector3(p.x, 0.0, p.y))
 	_add_floor(st.commit(), _mv.kit.hall_floor(str(fl.get("style", "ring")), at, float(fl.get("ash", 0.35)), r), float(fl.get("y", 0.05)))
 
 
@@ -843,14 +857,21 @@ func _build_fires(map: MapDef) -> void:
 		_fires.append([n, str(pr.get("fire_flag", "")), l, float(f[3]), str(pr.get("fire_off", "")), int(pr.get("snuff", -1))])
 
 
-## 오르엔이 회랑 등불을 끈다: 앞에서부터 n개까지 꺼진 채. 0 = 모두 되살림(싸움을 다시 시작할 때).
-var _snuffed := 0
+## 오르엔이 끈 뜰의 등(자리 → true). 싸움을 다시 시작하면 undim으로 모두 되살린다.
+var _dark: Dictionary = {}
 
-func snuff(w: World, n: int) -> void:
-	if n == _snuffed:
-		return
-	_snuffed = n
+func dim(w: World, at: Vector2, off: bool) -> void:
+	if off:
+		_dark[at.snapped(Vector2.ONE * 0.1)] = true
+	else:
+		_dark.erase(at.snapped(Vector2.ONE * 0.1))
 	sync_fires(w)
+
+
+func undim(w: World) -> void:
+	if not _dark.is_empty():
+		_dark.clear()
+		sync_fires(w)
 
 
 ## 불을 규칙의 조건에 맞춘다. animate = 방금 켜짐(천천히 살아난다).
@@ -858,7 +879,7 @@ func sync_fires(w: World, animate := false) -> void:
 	for f: Array in _fires:
 		var n: Node3D = f[0]
 		var on := (str(f[1]) == "" or w.flags.has(str(f[1]))) and (str(f[4]) == "" or not w.flags.has(str(f[4])))
-		if on and int(f[5]) >= 0 and int(f[5]) < _snuffed:
+		if on and int(f[5]) >= 0 and _dark.has(Vector2(n.position.x, n.position.z).snapped(Vector2.ONE * 0.1)):
 			on = false
 		if on and not n.visible and animate:
 			n.scale = Vector3.ONE * 0.1

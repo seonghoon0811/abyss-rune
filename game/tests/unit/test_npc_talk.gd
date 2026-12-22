@@ -39,7 +39,7 @@ func test_only_named_people_with_talk() -> void:
 	for it in w.inter.items:
 		if it["what"] == "npc":
 			talk[it["talk"]] = it
-	for id: String in ["under_01", "ash_02", "ash_03", "ash_06"]:
+	for id: String in ["under_01", "ash_02", "ash_03", "ash_06", "hanui_hold"]:
 		for it in World.new(default_data(), 3, id).inter.items:
 			if it["what"] == "npc":
 				talk[it["talk"]] = it
@@ -63,6 +63,7 @@ func test_absent_people_not_targetable() -> void:
 	var it := _person_item(w, "freed_one")
 	check(not it.is_empty() and not w.inter.is_open_to_use(it), "목책을 되찾기 전엔 풀려난 사람이 없다(집히지 않음)")
 	w.set_flag("z8")   # 목책은 들판의 다른 장에 있다(hold.flag)
+	w.set_flag("m03_sat")   # 문 앞에서 이름을 대고 불가에 앉은 뒤(g1.3.292)
 	_run(w, PlayerCmd.new(), 0.05)
 	check(w.inter.is_open_to_use(it), "되찾은 뒤엔 말 걸 수 있다")
 	check(w.inter.is_open_to_use(_person_item(w, "sera")), "세라는 처음부터")
@@ -123,7 +124,7 @@ func test_topics_open_by_world_state() -> void:
 	w.visited["dungeon_01"] = true
 	var after := NpcTalk.topics(sera, w, "sera").size()
 	check(after == before + 2, "거점 해방·묘소 다녀옴 → 세라 화제 둘 더 (%d → %d)" % [before, after])
-	check(NpcTalk.greet(sera, w, "sera").find("사슬") >= 0, "해방 뒤 인사말")
+	check(NpcTalk.greet(sera, w, "sera").find("목책") >= 0, "해방 뒤 인사말")
 	var reader := w.data.person("reader")
 	var r0 := NpcTalk.topics(reader, w, "reader").size()
 	for k in 5:

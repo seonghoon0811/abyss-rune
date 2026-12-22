@@ -14,11 +14,11 @@
       "name": "살별",
       "gloss": "혜성",
       "desc": "꼬리를 끌며 떨어지는 별. 쓰면 하늘에서 무언가 떨어진다.",
-      "where": "잿빛 들판 — 묻힌 성읍의 성벽 수호 비석 탁본",
+      "where": "잿빛 들판 — 사슬 약탈단 목책에 쌓인 비석 조각",
       "get": {
         "how": "stele",
-        "map": "ash_04",
-        "id": "f_stele1"
+        "map": "ash_07",
+        "id": "stele_stockade"
       }
     },
     "matbaram": {

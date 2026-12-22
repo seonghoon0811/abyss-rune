@@ -151,7 +151,12 @@ func test_every_art_plays_its_own_sounds() -> void:
 			"paengi": ["skill/berserker/paengi_throw", "skill/berserker/paengi_catch"],
 			"kalbaram": ["skill/berserker/kalbaram_wave", "skill/berserker/kalbaram_big"],
 			"me": ["skill/berserker/me_gather", "skill/berserker/me_slam"],
-			"dorikkae": ["skill/berserker/dorikkae_chop", "skill/berserker/dorikkae_sweep"]},
+			"dorikkae": ["skill/berserker/dorikkae_chop", "skill/berserker/dorikkae_sweep"],
+			# g1.3.289 전직 기술 넷 — 빌린 소리(소리 작업 때 전용으로 바꿈)
+			"hwatotbul": ["skill/berserker/me_gather", "skill/berserker/me_slam"],
+			"deulbul": ["skill/berserker/me_gather", "skill/berserker/dorikkae_sweep", "skill/berserker/kalbaram_big"],
+			"hankal": ["skill/berserker/w_windup", "skill/berserker/w_sweep"],
+			"gareuma": ["skill/berserker/me_gather", "skill/berserker/kalbaram_big"]},
 		"hunter": {"bitsal": ["skill/hunter/q_fan"], "hwae": ["skill/hunter/w_flare_shot", "skill/hunter/w_flare_land"],
 			"sonagi": ["skill/hunter/sonagi_shot", "hero/hunter/shot_pierce"],
 			"deot": ["skill/hunter/deot_plant", "skill/hunter/deot_snap"],

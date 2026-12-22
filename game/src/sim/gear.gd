@@ -134,9 +134,20 @@ static func base_name(cfg: Dictionary, kind: String, ilvl: int, fam := "") -> St
 	return str(names[mini(i, names.size() - 1)])
 
 
+## 이 깊이(아이템 레벨)의 등급 무게(시트 04 파밍_단계): grade_w_by에서 넘은 줄 가운데 마지막, 없으면 grade_w.
+## 보통·정예가 바닥 등급 없이 떨구는 것에만 쓴다 — 네임드·보스는 노리는 표(uniques_drop)가 따로 있고, 상점·봉인된 장비·그릇은 값이 grade_w에 맞춰져 있음.
+static func grade_weights(cfg: Dictionary, ilvl: int) -> Array:
+	var out: Array = cfg.get("grade_w", [55, 33, 11, 1])
+	for b: Dictionary in cfg.get("grade_w_by", []):
+		if ilvl >= int(b["lv"]):
+			out = b["w"]
+	return out
+
+
 ## 등급 굴림(무게표). rank가 named·boss면 빈 것을 빼고, 고대 유물은 아이템 레벨 문턱 위에서만.
 static func roll_grade(cfg: Dictionary, ilvl: int, rank: String, rng: Rng, min_grade := 1, max_grade := 4) -> int:
-	var w: Array = (cfg.get("grade_w", [55, 33, 11, 1]) as Array).duplicate()
+	var w: Array = (grade_weights(cfg, ilvl) if min_grade <= 1 and rank in ["normal", "elite"]
+		else cfg.get("grade_w", [55, 33, 11, 1]) as Array).duplicate()
 	if rank == "named" or rank == "boss":
 		w[0] = 0.0
 	if ilvl < int(cfg.get("unique_lv", 15)):
@@ -158,9 +169,9 @@ static func roll_grade(cfg: Dictionary, ilvl: int, rank: String, rng: Rng, min_g
 	return w.size()
 
 
-## 장비 하나 만들기. cls = 무기가 맞을 직업(내 직업 80%), slot = ""이면 굴림.
+## 장비 하나 만들기. cls = 무기가 맞을 직업(내 직업 80%), slot = ""이면 굴림(slot_k = 부위 → 무게에 곱할 배, 빈 칸 먼저).
 static func roll_item(cfg: Dictionary, ilvl: int, rank: String, rng: Rng, my_cls: String, classes: Dictionary,
-		uid: int, min_grade := 1, slot := "", max_grade := 4) -> Dictionary:
+		uid: int, min_grade := 1, slot := "", max_grade := 4, slot_k := {}) -> Dictionary:
 	var grade := roll_grade(cfg, ilvl, rank, rng, min_grade, max_grade)
 	if grade == 4:
 		var u0 := pick_unique(cfg, my_cls, slot, rng, ilvl)
@@ -172,11 +183,11 @@ static func roll_item(cfg: Dictionary, ilvl: int, rank: String, rng: Rng, my_cls
 		var sw: Dictionary = cfg.get("slot_w", {})
 		var tot := 0.0
 		for s: String in SLOTS:
-			tot += float(sw.get(s, 1.0))
+			tot += float(sw.get(s, 1.0)) * float(slot_k.get(s, 1.0))
 		var r := rng.roll() * tot
 		slot = "ring"
 		for s: String in SLOTS:
-			r -= float(sw.get(s, 1.0))
+			r -= float(sw.get(s, 1.0)) * float(slot_k.get(s, 1.0))
 			if r <= 0.0:
 				slot = s
 				break
@@ -725,16 +736,24 @@ static func fuse_cost(cfg: Dictionary, items: Array, pick_slot: bool) -> Diction
 	if pick_slot:
 		c["light"] = int(f.get("slot_light", 40)) * g
 	if g + 1 >= 4:
+		if fuse_ilvl(items) < int(cfg.get("unique_lv", 15)):
+			return {}   # 유물은 이 레벨부터 — 낮은 각인된 셋으로 문턱을 넘지 못함
 		c["carve_shard"] = int(f.get("carve_to_relic", 5))
 	return c
+
+
+## 합친 것의 아이템 레벨 = 넣은 것 중 가장 높은 것.
+static func fuse_ilvl(items: Array) -> int:
+	var lv := 1
+	for it: Dictionary in items:
+		lv = maxi(lv, int(it.get("ilvl", 1)))
+	return lv
 
 
 ## 합친 결과 등급 = 넣은 등급 + 1, 아이템 레벨 = 넣은 것 중 가장 높은 것. slot = "" 이면 넣은 것 중 하나의 부위.
 static func fuse(cfg: Dictionary, items: Array, slot: String, rng: Rng, my_cls: String, classes: Dictionary, uid: int) -> Dictionary:
 	var g := int((items[0] as Dictionary).get("grade", 1)) + 1
-	var ilvl := 1
-	for it: Dictionary in items:
-		ilvl = maxi(ilvl, int(it.get("ilvl", 1)))
+	var ilvl := fuse_ilvl(items)
 	if slot == "":
 		slot = str((items[rng.range_i(0, items.size() - 1)] as Dictionary)["slot"])
 	return roll_item(cfg, ilvl, "boss", rng, my_cls, classes, uid, g, slot, g)

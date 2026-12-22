@@ -28,6 +28,7 @@ const BLADE_STYLES := ["spin_blade", "crescent", "crescent_r", "crescent_big",
 const SPIN_RATE := 21.0      ## 도는 칼 각속도(rad/s, 초당 3.3바퀴)
 const SPIN_SCALE := 1.25     ## 던진 칼 크기(손에 든 것보다 조금 크게 — 쿼터뷰 거리에서 칼 모양이 읽히게)
 const SPIN_PIVOT := 0.8      ## 칼(+Y 날) 위 도는 축 자리(m): 날밑 0.55 ~ 칼끝 1.6 사이
+const KB_BIG_R := 3.5        ## 칼바람 셋째(큰) 검기 바깥 반지름 — 기술 연출표 「셋째 검기만 두 배로」(작은 검기 1.75의 두 배, 판정 너비 6m와 맞춤, g1.3.279)
 
 ## 바닥에 남는 것 종류 → [룬 원 색, 흰 핵 색, 불빛 색, 불빛 세기]
 const ZONE_LOOK := {
@@ -44,6 +45,8 @@ const ZONE_LOOK := {
 	"sky_path": [PALE, PALE, Color(1.0, 0.9, 0.7), 0.4],      ## 하늘길(매눈 a2)
 	"frost_field": [FROST, FROST_W, Color(0.6, 0.85, 1.0), 1.2],
 	"fire_pillar": [EMBER, GOLD, Color(1.0, 0.5, 0.2), 3.0],
+	"bolt_line": [Color(0.66, 0.6, 1.0), Color(0.9, 0.88, 1.0), Color(0.7, 0.65, 1.0), 0.6],   ## 번개살이 지난 줄(g1.3.294, 연출 전 — 색만)
+	"bolt_net": [Color(0.66, 0.6, 1.0), Color(0.9, 0.88, 1.0), Color(0.7, 0.65, 1.0), 0.8],    ## 번개 그물(번개살 a2)
 }
 ## 룬 변화가 남긴 바닥(rune·fire)은 그 계열 색(g1.3.202 — 전엔 모두 금빛 신호탄 색이었다).
 const ELEM_LOOK := {
@@ -67,7 +70,9 @@ var _zones: Dictionary = {}    ## id → {decal, mat, light, extra, kind, t, end
 var _mark: Node3D
 var _mark_ring: MeshInstance3D
 var _ward: MeshInstance3D
-var _ward_mat: StandardMaterial3D
+var _ward_mat: ShaderMaterial
+var _ward_hit := 0.0   ## 막이 방금 깎인 만큼 번쩍(1 → 0)
+var _ward_was := 0.0
 var _ward_broke := 0
 var _lanterns: Array[Node3D] = []
 var vfx: VfxKit   ## 잔상 띠·번쩍·불티 줄(g1.3.130, WorldView가 넣음)
@@ -1118,14 +1123,8 @@ func _build_ward() -> void:
 	sp.radial_segments = 24
 	sp.rings = 12
 	_ward.mesh = sp
-	_ward_mat = StandardMaterial3D.new()
-	_ward_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_ward_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_ward_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	_ward_mat.cull_mode = BaseMaterial3D.CULL_BACK
-	_ward_mat.rim_enabled = false
-	_ward_mat.albedo_color = Color(1.0, 0.7, 0.35, 0.0)
-	_ward_mat.disable_receive_shadows = true
+	_ward_mat = ShaderMaterial.new()
+	_ward_mat.shader = preload("res://src/view/shaders/ward_shell.gdshader")
 	_ward.material_override = _ward_mat
 	_ward.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_ward.visible = false
@@ -1148,7 +1147,11 @@ func _tick_ward(dt: float) -> void:
 	var f := pl.ward / maxf(pl.ward_max, 1.0)
 	_ward.position = player_view.position + Vector3(0, 1.0, 0)
 	_ward.scale = Vector3.ONE * lerpf(0.8, 1.0, smoothstep(0.0, 1.0, _ward_k))
-	_ward_mat.albedo_color = Color(1.0, 0.68, 0.32, (0.05 + 0.09 * f) * (0.85 + 0.15 * sin(_clock * 3.0)) * _ward_k)
+	_ward_mat.set_shader_parameter(&"power", _ward_k * (0.92 + 0.08 * sin(_clock * 3.0)))
+	_ward_mat.set_shader_parameter(&"full", f)
+	_ward_hit = 1.0 if pl.ward < _ward_was - 0.5 else move_toward(_ward_hit, 0.0, dt / 0.25)
+	_ward_was = pl.ward
+	_ward_mat.set_shader_parameter(&"hit", _ward_hit)
 
 
 ## 등불 궤도 룬(점등사 자동): SkillFx 칼날 궤도와 같은 자리 공식(World 판정과 같게) — 칼 대신 작은 등불.
@@ -1247,7 +1250,7 @@ func _make_proj(style: String) -> Node3D:
 	var s := style.trim_prefix("shadow_")
 	var glow_c := SHADOW if shadow else (AMBER if s.begins_with("bolt") or s == "book" else PALE)
 	match s:
-		"spin_blade":   # 선회검「팽이」: 손에 들었던 그 대검이 눕혀 돈다 + 잿불빛(바닥·적을 비춤)
+		"spin_blade":   # 선회검「맴」: 손에 들었던 그 대검이 눕혀 돈다 + 잿불빛(바닥·적을 비춤)
 			var spin := Node3D.new()
 			spin.position = Vector3(0, -0.35, 0)   # 허리 높이(1.25 → 0.9m)
 			spin.rotation.z = deg_to_rad(7.0)        # 살짝 기울어 도는 팽이
@@ -1372,8 +1375,8 @@ func _make_proj(style: String) -> Node3D:
 				n.add_child(l)
 		"crescent", "crescent_r", "crescent_big":   # 칼바람 초승달: 달궈진 칼바람(바깥 날 흰 금 → 안쪽 잿불), 휘두른 쪽으로 기울어 남
 			var big := s == "crescent_big"
-			var r1 := 2.4 if big else 1.75
-			var mesh := SkillFx._arc_mesh(r1 - (1.2 if big else 0.85), r1, 130.0 if big else 118.0)
+			var r1 := KB_BIG_R if big else 1.75
+			var mesh := SkillFx._arc_mesh(r1 - (1.7 if big else 0.85), r1, 130.0 if big else 118.0)
 			var tilt := 0.0 if big else (deg_to_rad(16.0) if s == "crescent" else deg_to_rad(-16.0))
 			var mats: Array = []
 			var flat := _wave_mat()

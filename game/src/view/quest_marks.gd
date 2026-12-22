@@ -64,6 +64,18 @@ func tick(w: World, focus: Vector3, speaking: String, dt: float) -> void:
 		s.visible = s.modulate.a > 0.01
 
 
+## 지금 화면에 보이는 표시들의 네모(밑에 뜨는 이름표 자리까지) — 알림 띠가 비켜 갈 자리.
+func screen_rects(cam: Camera3D) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for s: Sprite3D in _pool.values():
+		if not s.visible or cam.is_position_behind(s.position):
+			continue
+		var c := cam.unproject_position(s.position)
+		var r := c.distance_to(cam.unproject_position(s.position + cam.global_basis.y * GLYPH_BOTTOM * s.pixel_size))
+		out.append(Rect2(c.x - maxf(r * 0.5, 44.0), c.y - r, maxf(r, 88.0), r * 2.0 + 26.0))
+	return out
+
+
 func _sprite() -> Sprite3D:
 	var s := Sprite3D.new()
 	s.texture = TEX

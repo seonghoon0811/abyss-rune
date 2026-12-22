@@ -641,7 +641,7 @@ def build(b, map_id='ash_01'):
             m = K.lump(c, rng.uniform(5, 9), rng)
             if not m.intersects(busy):
                 s.solid.append(m)
-    s.props += b.camp_props() + b.camp_npcs() + b.camp_outskirts() + b.camp_animals()
+    s.props += b.camp_props() + b.gate_walk(b.camp_npcs()) + b.camp_outskirts() + b.camp_animals()
     home = settle_maps.camp_guests()
     settle_maps.murmur(home)
     s.props += b.story_npcs((74, -21), [(66, -15), (44, -13.5), (30, -13.4)]) + home + b.freed_npcs()

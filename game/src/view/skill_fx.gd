@@ -1050,8 +1050,9 @@ func _tick_blades(alpha: float, now: float, dt: float) -> void:
 		var b := Basis(x, y, z).scaled(Vector3(sc, sc, sc))
 		sw.global_transform = Transform3D(b, pos - y * 0.9 * sc)
 		# 궤적 띠는 도는 방향에 수직(안쪽 → 바깥)으로 — 칼이 도는 쪽을 향해 있어 칼밑~칼끝으로 이으면 띠 넓이가 0이 되어 안 보였다
-		var mid := pos + y * 0.2 * sc
-		tr.push(mid - radial * 0.2, mid + radial * 0.2, now, _blade_fade)
+		# 띠 머리는 손막이 뒤에 숨기고 날 폭만큼만(g1.3.282): 칼 앞쪽에 넓게 놓았더니 띠 머리가 흰 유리판처럼 칼 곁에 붙어 다녔다
+		var mid := pos - y * 0.45 * sc
+		tr.push(mid - radial * 0.09, mid + radial * 0.09, now, _blade_fade)
 		tr.build(now)
 
 

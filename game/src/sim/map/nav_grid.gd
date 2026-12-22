@@ -22,6 +22,7 @@ var islands: int = 0       ## 시작점과 이어지지 않아 지운 걷는 칸
 var astar := AStarGrid2D.new()   ## 작은 지도는 온 격자, 큰 들판(big)은 걷는 자리 둘레 창(WIN_CELLS칸 네모) 하나
 var big := false
 var build_ms: int = 0
+var _print: int = 0         ## 굽기 전 지도 모양의 지문(굽는 동안 길을 끊은 꾸밈이 빠질 수 있어 먼저 적는다)
 
 
 static func for_map(m: MapDef, cell_size: float, clearance_m: float) -> NavGrid:
@@ -47,6 +48,7 @@ func build(m: MapDef, cell_size: float, clearance_m: float) -> void:
 	origin = (box.position / cell).floor() * cell
 	w = ceili((box.end.x - origin.x) / cell)
 	h = ceili((box.end.y - origin.y) / cell)
+	_print = _print_of(m)
 	if not _load_baked(m):
 		_bake(m)
 	_build_astar()
@@ -54,14 +56,18 @@ func build(m: MapDef, cell_size: float, clearance_m: float) -> void:
 
 
 func _bake(m: MapDef) -> void:
-	raw.resize(w * h)
-	raw.fill(0)
-	for s in m.areas:
-		_raster(s, 1)
-	for b in m.blocks:
-		_raster(b, 0)
-	_erode()
-	islands = _keep_reachable(m.spawn)
+	for pass_i in 3:
+		raw.resize(w * h)
+		raw.fill(0)
+		for s in m.areas:
+			_raster(s, 1)
+		for b in m.blocks:
+			_raster(b, 0)
+		_erode()
+		var before := walk.duplicate()
+		islands = _keep_reachable(m.spawn)
+		if islands < CUT_CELLS or not _drop_cutters(m, before):
+			break
 
 
 # ------------------------------------------------------------------ 미리 구운 격자
@@ -89,7 +95,7 @@ func _load_baked(m: MapDef) -> bool:
 	if m.bounds.get_area() < BAKED_AREA or not FileAccess.file_exists(baked_path(m)):
 		return false
 	var f := FileAccess.open_compressed(baked_path(m), FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
-	if f == null or f.get_64() != _print_of(m):
+	if f == null or f.get_64() != _print:
 		return false
 	islands = f.get_32()
 	raw = f.get_buffer(w * h)
@@ -100,11 +106,77 @@ func _load_baked(m: MapDef) -> bool:
 func save_baked(m: MapDef) -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(BAKED_DIR))
 	var f := FileAccess.open_compressed(baked_path(m), FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
-	f.store_64(_print_of(m))
+	f.store_64(_print)
 	f.store_32(islands)
 	f.store_buffer(raw)
 	f.store_buffer(walk)
 	f.close()
+
+
+const CUT_CELLS := 120   ## 이만큼(약 30㎡) 넘게 잘려 나가면 꾸밈 소품이 길을 끊은 것으로 본다(집 한 채 속은 이보다 작다)
+
+## 꾸밈 소품(soft)이 문간을 메워 방이 통째로 잘렸으면, 잘린 쪽과 남은 쪽에 함께 닿은 것을 걷어 낸다. 걷어 냈으면 true(다시 굽는다).
+## 잘린 덩이는 하나씩 크기를 잰다(g1.3.301): 다 더해서 재면 집 속 작은 빈칸들이 모여 문턱을 넘는 순간 멀쩡한 막힘까지 지도 전체에서 사라졌다.
+func _drop_cutters(m: MapDef, before: PackedByteArray) -> bool:
+	var big := _big_islands(m, before)
+	if big.is_empty():
+		return false
+	var drop: Array[MapShape] = []
+	for b in m.blocks:
+		if not b.soft:
+			continue
+		var box := b.bbox.grow(clearance + cell * 2.0)
+		var a := cell_of(box.position)
+		var z := cell_of(box.end)
+		var lost := false
+		var kept := false
+		for y in range(maxi(a.y, 0), mini(z.y, h - 1) + 1):
+			for x in range(maxi(a.x, 0), mini(z.x, w - 1) + 1):
+				var i := y * w + x
+				if walk[i] == 1:
+					kept = true
+				elif big.has(i):
+					lost = true
+		if lost and kept:
+			drop.append(b)
+	for b in drop:
+		m.blocks.erase(b)
+	return not drop.is_empty()
+
+
+## 갈 수 있던 칸 가운데 잘려 나간 덩이 중 CUT_CELLS 이상인 것의 칸 번호. 문 막힌 집 한 채의 속은 뺀다.
+func _big_islands(m: MapDef, before: PackedByteArray) -> Dictionary:
+	var out := {}
+	var seen := PackedByteArray()
+	seen.resize(w * h)
+	for start in w * h:
+		if before[start] == 0 or walk[start] == 1 or seen[start] == 1:
+			continue
+		var part := PackedInt32Array([start])
+		seen[start] = 1
+		var at := 0
+		while at < part.size():
+			var i := part[at]
+			at += 1
+			var x := i % w
+			for n: int in [i - 1 if x > 0 else -1, i + 1 if x < w - 1 else -1, i - w, i + w]:
+				if n >= 0 and n < w * h and seen[n] == 0 and before[n] == 1 and walk[n] == 0:
+					seen[n] = 1
+					part.append(n)
+		if part.size() < CUT_CELLS:
+			continue
+		var lo := Vector2i(w, h)
+		var hi := Vector2i.ZERO
+		for i in part:
+			var c := Vector2i(i % w, i / w)
+			lo = lo.min(c)
+			hi = hi.max(c)
+		var box := Rect2(center_of(lo), Vector2(hi - lo) * cell)
+		if m.blocks.any(func(b: MapShape) -> bool: return b.soft and b.body.encloses(box)):
+			continue
+		for i in part:
+			out[i] = true
+	return out
 
 
 # ------------------------------------------------------------------ 문(g1.3.178)

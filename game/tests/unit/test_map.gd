@@ -57,7 +57,7 @@ func test_maps_load_clean() -> void:
 
 
 func test_spawn_and_markers_reachable() -> void:
-	for map_id: String in ["ash_01", "ash_05", "ash_06", "ash_07", "under_01", "dungeon_01", "dungeon_02", "dungeon_03", "rift_01", "rift_02", "monastery_01", "monastery_02", "monastery_03", "bulwark_top"]:
+	for map_id: String in ["ash_01", "ash_05", "ash_06", "ash_07", "under_01", "dungeon_01", "dungeon_02", "dungeon_03", "rift_01", "rift_02", "monastery_01", "monastery_02", "monastery_03", "bulwark_top", "hanui_hold"]:
 		var w := _world(map_id)
 		for gt in w.map.gates:
 			w.set_flag(str(gt["open"]))   # 부탁을 풀면 치워지는 잔해 너머까지(막혀 있을 때는 test_settlements가 봄)
@@ -171,11 +171,7 @@ func test_nav_speed() -> void:
 	var w := _world("ash_01")
 	var goal := w.nav.resolve_target(Vector2(738, -200), w.player.pos, 4.0)   # 첫 장의 반대쪽 끝
 	var full := w.nav.find_path(w.player.pos, goal)
-	var near := w.player.pos
-	for p in full:
-		near = p
-		if p.distance_to(w.player.pos) > 40.0:
-			break
+	var near := w.nav.nearest_walkable(Quests.cut_path(w.player.pos, full, 40.0)[-1], 2.0)
 	var ms := _path_ms(w, near)
 	var t0 := Time.get_ticks_usec()
 	w.nav.find_path(w.player.pos, goal, 44.0)   # 먼 부탁 쪽으로 흐르는 빛길이 쓰는 앞부분
@@ -356,7 +352,7 @@ func test_camp_people_have_lines() -> void:
 
 ## 지적 2·19번: 의자에 앉는 동작은 앉는 물건(통나무·고리 돌) 위에서, 「이야기」 바탕 동작은 마주한 사람이 있을 때만.
 func test_npc_poses_have_their_object() -> void:
-	for id: String in ["ash_01", "under_01", "monastery_01"]:
+	for id: String in ["ash_01", "under_01", "monastery_01", "hanui_hold"]:
 		var m := default_data().map(id)
 		var benches: Array[Vector2] = []
 		var people: Array[Dictionary] = []

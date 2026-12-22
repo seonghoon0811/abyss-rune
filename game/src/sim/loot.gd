@@ -123,7 +123,8 @@ func drop_cache(w: World, kind: String, at: Vector2) -> void:
 func _spawn(w: World, ilvl: int, rank: String, at: Vector2, min_grade: int) -> void:
 	var c := cfg(w)
 	var g := w.player.growth
-	var it := Gear.roll_item(c, ilvl, rank, w.rng, w.player.class_id, w.data.balance.get("classes", {}), g.next_uid, min_grade)
+	var it := Gear.roll_item(c, ilvl, rank, w.rng, w.player.class_id, w.data.balance.get("classes", {}), g.next_uid, min_grade, "", 4,
+		g.empty_slot_k(drops.map(func(d: Dictionary) -> Dictionary: return d["item"])))
 	g.next_uid += 1
 	if int(it["grade"]) <= 1:
 		var n := Gear.salvage_value(c, it)
@@ -131,6 +132,19 @@ func _spawn(w: World, ilvl: int, rank: String, at: Vector2, min_grade: int) -> v
 		w.events.push(&"shards_gained", {"n": n, "pos": at, "source": "plain_gear"})
 		return
 	drop_item(w, it, at)
+
+
+## 이야기 보상: 내 직업 무기 하나를 발밑에(g1.3.292). 등급은 정해져 있고 룬 줄만 굴린다.
+func give_weapon(w: World, grade: int) -> void:
+	var c := cfg(w).duplicate()
+	if c.is_empty():
+		return
+	c["own_weapon"] = 1.0
+	var g := w.player.growth
+	var it := Gear.roll_item(c, maxi(w.player.level, 1), "named", w.rng, w.player.class_id, w.data.balance.get("classes", {}),
+		g.next_uid, grade, "weapon", grade)
+	g.next_uid += 1
+	drop_item(w, it, w.player.pos)
 
 
 ## 바닥에 장비 하나 놓기(쓰러진 자리 둘레에 흩뿌림). chase = 노리던 전리품(화면이 더 크게 알림).
@@ -212,6 +226,7 @@ func _pick(w: World, id: int) -> void:
 	if i < 0:
 		return
 	var d: Dictionary = drops[i]
+	(d["item"] as Dictionary)["new"] = true   # 짐 창에서 「새로 주움」 표시(올리면 지워짐)
 	if not w.player.growth.bag_add(d["item"]):
 		w.events.push(&"bag_full", {"pos": d["pos"]})
 		return

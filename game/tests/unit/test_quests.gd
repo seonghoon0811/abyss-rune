@@ -76,8 +76,111 @@ func test_act1_flow_from_start_to_first_lamp_and_letter() -> void:
 	check(not w.player.growth.flags.has("sera_gift"), "첫 룬은 아직")
 	_go(w, "sera")
 	_run(w, 70.0)
-	check(w.flags.has("q_m02") and q.cur == "" and q.todo() == "", "q_m02 끝")
+	check(w.flags.has("q_m02") and q.cur == "q_m03", "q_m02 끝")
 	check(w.player.growth.flags.has("sera_gift"), "세라가 이야기 속에서 첫 룬을 건넨다")
+
+
+func _alive(w: World, kind := "") -> Array:
+	return w.enemies.filter(func(e: Enemy) -> bool: return e.state != Enemy.State.DEAD and w._pack_zone.get(e.pack, "") == "s_stock" and (kind == "" or e.kind == kind))
+
+
+## q_m03 「사슬 끊는 소리」(g1.3.292): 담 위의 부탁 → 목책 → 풀려난 사람이 불가에 앉기까지.
+func test_act1_chain_quest() -> void:
+	World.spawn_default = true
+	var w := World.new(default_data(), 1, "ash_01")
+	World.spawn_default = false
+	var q := w.quests
+	w.player.growth.set_open_all(false)
+	for id: String in ["q_m01", "q_m02"]:
+		q.done[id] = true
+		w.set_flag(id)
+	for sid: String in q.cfg["scenes"]:
+		if not sid.begins_with("m03"):
+			q.said[sid] = true
+	q.call("_next")
+	check(q.cur == "q_m03" and str(_mark(w, "gatekeeper").get("kind", "")) == "new", "문지기 느낌표")
+	_go(w, "gatekeeper")
+	var evs := _run(w, 45.0)
+	check(_of(evs, &"quest_line").size() == 4 and w.flags.has("m03_ask"), "문지기의 부탁 네 줄(%d)" % _of(evs, &"quest_line").size())
+	check(q.target_pos().distance_to(w.player.pos) > 50.0 and q.target_pos() != Vector2.INF, "마을은 다른 장: 넘어가는 길 끝 %s" % q.target_pos())
+	w.load_map("ash_08")
+	_go(w, "lamp_village")
+	_run(w, 1.0)
+	check(q.step == 1 and q.target_pos().x > 1050.0, "가라앉은 마을 등불 → 동쪽 목책 쪽 %s" % q.target_pos())
+	World.spawn_default = true
+	w.spawn_enabled = true
+	w.load_map("ash_07")
+	World.spawn_default = false
+	check(q.target_pos() == q.spot("s_lamp_stock"), "목책")
+	# 담 위에서 눈을 끌어 주어 무리 둘이 빠진다
+	var before := w.hold_left("s_stock")
+	w.set_flag("m03_lure")
+	check(w.hold_left("s_stock") < before and before - w.hold_left("s_stock") <= 2, "눈을 끌어 주면 무리가 준다 %d → %d" % [before, w.hold_left("s_stock")])
+	check(not _alive(w).filter(func(e: Enemy) -> bool: return e.named_id == "bren").is_empty(), "브렌은 남는다")
+	# 브렌이 쓰러지면 묶인 사람이 모두 풀린다(죽지 않는다)
+	var bren: Enemy = _alive(w).filter(func(e: Enemy) -> bool: return e.named_id == "bren")[0]
+	var thralls := _alive(w, "thrall")
+	check(thralls.size() >= 3 and bren.level >= 6, "묶인 사람 %d · 브렌 레벨 %d" % [thralls.size(), bren.level])
+	w.player.place(w.nav.nearest_walkable(bren.pos + Vector2(-3, 0), 3.0))
+	bren.take_hit(99999.0, Vector2.RIGHT, 0.0)
+	bren.hp = 0.0
+	if bren.state != Enemy.State.DEAD:
+		bren.drop_dead()
+	w.call("_on_kill", bren, Vector2.RIGHT)
+	evs = _run(w, 0.1)
+	check(w.flags.has("bren_down") and _alive(w, "thrall").is_empty(), "브렌이 쓰러지면 모두 풀려남")
+	check(_of(evs, &"thrall_loose").size() == thralls.size(), "사슬이 끊긴 소식")
+	var one: Enemy = thralls[0]
+	var from := one.pos
+	w.player.hp = w.player.hp_max
+	for i in 60:
+		one.tick(w.dt, w)
+	for i in 240:
+		one.tick(w.dt, w)
+	check(one.pos.distance_to(from) > 6.0, "풀려난 사람은 달아난다(%.1fm)" % one.pos.distance_to(from))
+	w.free_hold_for_test("s_stock")
+	_run(w, 0.2)
+	check(q.step == 2 and q.todo() == "사슬 우리 부수기", q.todo())
+	w.enemies.clear()
+	w.active.clear()
+	w.inter.finish_for_test(w, "cage_stockade")
+	_go(w, "cage_stockade", Vector2(0.4, 2.4))
+	_run(w, 40.0)
+	check(q.step == 3 and w.flags.has("m03_free"), "우리가 열리고 갇힌 사람이 나온다")
+	w.inter.finish_for_test(w, "stele_stockade")
+	_run(w, 0.2)
+	check(q.step == 4 and w.player.growth.glyphs.has("salbyeol"), "비석 조각 → 살별")
+	check(q.target_pos().y < 420.0 or q.target_pos().x < 1200.0, "야영지로 돌아가는 길 %s" % q.target_pos())
+	w.spawn_enabled = false
+	w.load_map("ash_01")
+	check(str(_mark(w, "sera").get("kind", "")) != "", "세라 물음표")
+	_go(w, "gatekeeper")
+	_run(w, 70.0)
+	check(q.step == 5 and w.flags.has("m03_in"), "문 앞에서 이름을 묻는다")
+	var it: Dictionary = w.inter.items[w.inter.index_of("npc:freed_one")]
+	check(bool(it["away"]), "앉기 전엔 말 걸 수 없다")
+	_go(w, "sera")
+	var n := w.loot.drops.size()
+	evs = _run(w, 40.0)
+	check(w.flags.has("q_m03") and q.cur == "q_m03b" and _of(evs, &"quest_paid").size() == 1, "q_m03 끝")
+	check(w.loot.drops.size() == n + 1, "두르간의 무기 하나")
+	if w.loot.drops.size() > n:
+		var arm: Dictionary = w.loot.drops[n]["item"]
+		check(str(arm["slot"]) == "weapon" and int(arm["grade"]) == 3 and str(arm["cls"]) == w.player.class_id, "내 직업의 각인된 무기 %s" % arm["name"])
+	check(not bool(it["away"]) and it["pos"] == q.spot("freed_one"), "불가에 앉은 뒤 말 걸 수 있다")
+
+
+## 묶인 사람은 맞아 쓰러져도 재가 되지 않고 사슬만 끊긴다.
+func test_thrall_is_freed_not_killed() -> void:
+	var w := _world()
+	var e := w.add_enemy("thrall", w.player.pos + Vector2(3, 0))
+	e.take_hit(9999.0, Vector2.RIGHT, 0.0)
+	w.call("_on_kill", e, Vector2.RIGHT)
+	var evs := _run(w, 5.0)
+	check(_of(evs, &"thrall_loose").size() == 1 and w.enemies.has(e), "사슬이 끊기고 아직 보인다")
+	check(not e.targetable(), "더 맞지 않는다")
+	_run(w, 6.0)
+	check(not w.enemies.has(e), "달아나 사라진다")
 
 
 func test_skip_talk_still_finishes() -> void:
@@ -177,3 +280,102 @@ func test_every_lamp_can_be_lit() -> void:
 func test_trail_length() -> void:
 	var p := Quests.cut_path(Vector2.ZERO, PackedVector2Array([Vector2(10, 0), Vector2(10, 30)]), 24.0)
 	check(p.size() == 3 and p[2].is_equal_approx(Vector2(10, 14)), "빛길 24m에서 자름 %s" % p)
+
+
+## 지역 이름 띠는 머리 위 표시와 겹치면 비켜 준다(g1.3.284). 빈 자리가 없으면 제자리.
+func test_notice_dodges_marks() -> void:
+	var band := Rect2(650, 112, 300, 92)
+	var none: Array[Rect2] = []
+	eq(Hud.notice_shift(band, none, 24.0, 342.0), 0.0, "표시가 없으면 제자리")
+	var side: Array[Rect2] = [Rect2(300, 100, 88, 90)]
+	eq(Hud.notice_shift(band, side, 24.0, 342.0), 0.0, "옆에 있는 표시는 그대로 둠")
+	var over: Array[Rect2] = [Rect2(706, 40, 88, 100)]
+	var dy := Hud.notice_shift(band, over, 24.0, 342.0)
+	near(dy, 36.0, 0.01, "표시 아래로 비킴")
+	var two: Array[Rect2] = [Rect2(706, 40, 88, 100), Rect2(706, 150, 88, 60)]
+	near(Hud.notice_shift(band, two, 24.0, 342.0), 106.0, 0.01, "둘 다 비킴")
+	var full: Array[Rect2] = [Rect2(706, 0, 88, 400)]
+	eq(Hud.notice_shift(band, full, 24.0, 342.0), 0.0, "빈 자리가 없으면 제자리")
+
+
+## q_m03b 「마지막 등불지기」(g1.3.301): 문지기 → 수도원의 우리 · 명부 · 불씨 · 오르엔 · 큰 등불 → 불가의 종이.
+func test_act1_abbey_quest() -> void:
+	var w := World.new(default_data(), 1, "ash_01")
+	var q := w.quests
+	w.player.growth.set_open_all(false)
+	for id: String in ["q_m01", "q_m02", "q_m03"]:
+		q.done[id] = true
+		w.set_flag(id)
+	for sid: String in q.cfg["scenes"]:
+		if not sid.begins_with("m03b"):
+			q.said[sid] = true
+			w.set_flag(str((q.cfg["scenes"][sid] as Dictionary).get("set", "")))
+	q.call("_next")
+	check(q.cur == "q_m03b" and str(_mark(w, "gatekeeper").get("kind", "")) == "new", "문지기 느낌표")
+	_go(w, "gatekeeper")
+	var evs := _run(w, 40.0)
+	check(_of(evs, &"quest_line").size() == 3 and w.flags.has("m03b_ask"), "문지기의 말 %d" % _of(evs, &"quest_line").size())
+	_go(w, "sera")
+	evs = _run(w, 30.0)
+	check(_of(evs, &"quest_line").size() == 2, "세라의 말 %d" % _of(evs, &"quest_line").size())
+	# 할 일이 다른 지도에 있으면 그리로 나가는 출입구를 가리킨다
+	check(q.todo() == "갇힌 순례자 구하기" and q.target_pos().x > 700.0 and q.target_pos() != Vector2.INF, "수도원 쪽 장으로 넘어가는 길 %s" % q.target_pos())
+	w.load_map("ash_06")
+	check(q.target_pos() == q.spot("abbey"), "수도원 문 %s" % q.target_pos())
+	w.load_map("monastery_01")
+	check(q.target_pos() == q.spot("m_pilgrim_cage"), "우리")
+	_go(w, "m_pilgrim_cage", Vector2(1.6, 1.6))
+	evs = _run(w, 30.0)
+	check(_of(evs, &"quest_line").size() == 2, "갇힌 마렐의 말 %d" % _of(evs, &"quest_line").size())
+	w.inter.finish_for_test(w, "m_pilgrim_cage")
+	evs = _run(w, 20.0)
+	check(q.step == 1 and w.flags.has("m03b_free"), "우리가 열리고 마렐이 나간다")
+	check(q.target_pos() == q.spot("down_store"), "저장고로 내려가는 길")
+	w.load_map("monastery_03")
+	check(q.target_pos() == q.spot("s_ledger_stele"), "명부")
+	w.inter.finish_for_test(w, "s_ledger_stele")
+	_go(w, "s_ledger_stele", Vector2(1.4, 1.4))
+	evs = _run(w, 45.0)
+	check(q.step == 2 and _of(evs, &"quest_line").size() == 5, "명부 다섯 줄 %d" % _of(evs, &"quest_line").size())
+	check(q.target_pos() != Vector2.INF, "수도원으로 올라가는 길")
+	w.set_flag("abbey_ember")
+	w.set_flag("abbey_boss")
+	_run(w, 0.2)
+	check(q.step == 4, "오르엔까지 %d" % q.step)
+	w.load_map("monastery_02")
+	_go(w, "t_beacon", Vector2(1.6, 1.6))
+	w.set_flag("abbey_beacon")
+	evs = _run(w, 30.0)
+	check(_of(evs, &"quest_paid").size() == 1 and w.flags.has("q_m03b"), "큰 등이 켜지는 자리에서 끝")
+	check(_of(evs, &"quest_line").size() == 3, "등탑의 세 줄 %d" % _of(evs, &"quest_line").size())
+	w.load_map("ash_01")
+	_run(w, 0.2)
+	var gk: Dictionary = w.inter.items[w.inter.index_of("npc:gatekeeper")]
+	check(bool(gk["away"]), "문지기는 불가에 가 있다")
+	_go(w, "sera")
+	evs = _run(w, 70.0)
+	check(_of(evs, &"quest_line").size() == 9 and w.flags.has("m03b_told"), "불가의 종이 %d" % _of(evs, &"quest_line").size())
+	check(not bool(gk["away"]), "문지기가 문으로 돌아간다")
+
+
+## 오르엔은 싸움의 마디마다 제 말을 한다.
+func test_last_lampkeeper_speaks() -> void:
+	var say: Dictionary = default_data().section("boss")["rules"]["lampkeeper"]["say"]
+	for k: String in ["spot", "phase2", "phase3", "death"]:
+		check(str(say.get(k, "")).length() > 10 and str(say[k]).length() <= 60, "오르엔 " + k)
+	World.spawn_default = true
+	var w := World.new(default_data(), 1, "monastery_01")
+	World.spawn_default = false
+	w.set_flag("abbey_ember")
+	var orn: Enemy = null
+	for e in w.enemies:
+		if e.rank == "boss" and e.kind == "lampkeeper":
+			orn = e
+	check(orn != null, "등불 뜰에 오르엔이 있다")
+	if orn == null:
+		return
+	w.player.hp_max = 99999.0
+	w.player.hp = 99999.0
+	w.player.pos = orn.pos + Vector2(-5, 0)
+	var evs := _run(w, 3.0)
+	check(_of(evs, &"enemy_say").size() == 1, "싸움을 열 때 한 마디(%d, 상태 %d)" % [_of(evs, &"enemy_say").size(), orn.state])

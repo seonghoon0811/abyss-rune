@@ -5,6 +5,7 @@ extends Node3D
 ##   arc  = 던진 이의 어깨에서 판정 자리로 포물선, 판정 순간에 닿는다
 ##   drop = 하늘에서 떨어져 판정 순간에 닿는다
 ##   rise = 판정 순간 땅에서 솟아 hold초 서 있다가 가라앉는다
+##   cart = 뒤에서 굴러온 광차가 path를 따라 곧게 달리다 끝에서 넘어진다
 ##   roll = 바닥을 굴러 path([[첫 판정부터 초, 앞으로 m]…])를 따라간다 · slide = 눕힌 채 미끄러진다
 ## glow = 달아오른 재·불씨로 빛난다(밝기)
 const FEATHER := "feather"
@@ -12,13 +13,14 @@ const FEATHER := "feather"
 var _kit: EnvKit
 var _live: Array[Dictionary] = []
 static var _feather: ArrayMesh
+static var _gk: Dictionary = {}   ## 보스 물건 이름 → 메시들
 static var _embers: Dictionary = {}
 
 
 func setup(kit: EnvKit) -> void:
 	_kit = kit
-	for m: String in ["nm_t_mill", "nm_t_ring", "nm_t_stone", "nm_t_urn", "nm_t_block", "rock_dark_b"]:
-		_kit.meshes(m)   # 싸움 도중에 불러와 끊기지 않게
+	for m: String in ["nm_t_mill", "nm_t_ring", "nm_t_stone", "nm_t_urn", "nm_t_block", "rock_dark_b", "gk_shard", "mr_keg", "co_slug", "rm_egg", "cp_shard", "lk_lantern", "mine_cart"]:
+		_meshes(m)   # 싸움 도중에 불러와 끊기지 않게
 
 
 ## 예고가 나온 순간 부른다. tempo = 기술 빠르기 배율. 돌려주는 값 = 지닌 물건을 감출 시간(초, 0 = 그대로).
@@ -42,10 +44,10 @@ func launch(eid: int, o: Dictionary) -> float:
 	add_child(node)
 	var delay := maxf(float(o["delay"]), 0.05)
 	var it := {"id": eid, "node": node, "how": how, "t": 0.0, "hit": delay, "size": size, "yaw": -dir.angle(),
-		"from": Vector3(from.x, 1.7, from.y), "to": Vector3(c.x, float(ts.get("y", 0.25)) * size, c.y), "end": delay + float(ts.get("hold", 0.9)),
+		"from": Vector3(from.x, float(ts.get("lift", 1.7)), from.y) + Vector3(dir.x, 0.0, dir.y) * float(ts.get("out", 0.0)), "to": Vector3(c.x, float(ts.get("y", 0.25)) * size, c.y), "end": delay + float(ts.get("hold", 0.9)),
 		"axis": Vector3(sin(c.x * 7.1 + c.y), 0.35, cos(c.y * 5.3)).normalized()}
-	if how == "roll" or how == "slide":
-		var pts: Array = [[-delay * 0.55, 0.5]]
+	if how in ["roll", "slide", "cart"]:
+		var pts: Array = [[-delay * 0.55, 0.5]] if how != "cart" else [[-delay, -7.5], [-delay * 0.35, 1.0]]   # 광차는 뒤에서 굴러와 발 앞에 선다
 		pts.append_array(ts["path"])
 		var tempo := float(o.get("tempo", 1.0))
 		var way: Array[Vector2] = []   # (예고부터 초, 앞으로 m)
@@ -118,10 +120,15 @@ func _place(it: Dictionary) -> void:
 					d = lerpf(way[k].y, way[k + 1].y, clampf((t - way[k].x) / maxf(way[k + 1].x - way[k].x, 0.01), 0.0, 1.0))
 					break
 			var roll := str(it["how"]) == "roll"
-			n.position = (it["org"] as Vector3) + (it["dir"] as Vector3) * d + Vector3.UP * (float(it["rad"]) if roll else 0.35)
+			var cart := str(it["how"]) == "cart"
+			n.position = (it["org"] as Vector3) + (it["dir"] as Vector3) * d + Vector3.UP * (float(it["rad"]) if roll else 0.0 if cart else 0.35)
 			var yaw := Basis(Vector3.UP, float(it["yaw"]))
 			if roll:   # 원판을 세워(축 = 옆) 간 거리만큼 굴린다
 				n.basis = (yaw * Basis(Vector3.BACK, -d / float(it["rad"])) * Basis(Vector3.RIGHT, PI * 0.5)).scaled(Vector3.ONE * size)
+			elif cart:   # 바퀴로 구르는 광차: 덜컹거리며 곧게, 끝에서 옆으로 넘어진다
+				var tip := clampf(1.0 - left / 0.75, 0.0, 1.0)
+				n.position.y += 0.05 * absf(sin(d * 3.1))
+				n.basis = (yaw * Basis(Vector3.RIGHT, 0.04 * sin(d * 4.3) + 1.35 * tip * tip)).scaled(Vector3.ONE * size)
 			else:
 				n.basis = (yaw * Basis(Vector3.UP, t * 9.0)).scaled(Vector3.ONE * size)
 
@@ -139,6 +146,18 @@ static func _ember_mat(k: float) -> StandardMaterial3D:
 
 
 func _meshes(what: String) -> Array[Mesh]:
+	if what.begins_with("gk_") or what.begins_with("mr_") or what.begins_with("co_") or what.begins_with("rm_") or what.begins_with("cp_") or what.begins_with("lk_"):   # 보스 물건(tools/assets/boss_kit.py, CharacterModel의 재질)
+		if not _gk.has(what):
+			var got: Array[Mesh] = []
+			var s := CharacterModel.gk_model("res://assets/env/%s.glb" % what)
+			for c: Node in s.find_children("*", "MeshInstance3D", true, false):
+				var mi := c as MeshInstance3D
+				for i in mi.mesh.get_surface_count():
+					mi.mesh.surface_set_material(i, mi.get_surface_override_material(i))
+				got.append(mi.mesh)
+			s.free()
+			_gk[what] = got
+		return _gk[what]
 	if what != FEATHER:
 		return _kit.meshes(what)
 	if _feather == null:   # 까마귀 깃: 가운데가 접힌 길쭉한 두 장

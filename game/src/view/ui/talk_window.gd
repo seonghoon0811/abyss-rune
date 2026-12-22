@@ -35,6 +35,8 @@ var _mouse := Vector2(-1, -1)
 var _grid_top := 0.0       ## 보관함 칸 맨 위(창 안)
 var _body_lines := PackedStringArray()
 var _rows_top := 0.0
+var _top := 0               ## 굴린 목록의 맨 위 줄(12-22 점검: 상점 줄이 창 아래로 넘쳐 안 보이고 못 눌렀음)
+var _top_mode := ""
 
 
 func setup(w: World) -> void:
@@ -73,6 +75,9 @@ func available(service: String) -> bool:
 
 
 func _rebuild() -> void:
+	if _mode != _top_mode:
+		_top = 0
+		_top_mode = _mode
 	_rows.clear()
 	if _mode == "records":
 		for r in _records():
@@ -85,6 +90,12 @@ func _rebuild() -> void:
 	elif _mode == "shop":
 		_shop_rows()
 	elif _mode == "stash":
+		# 금고 탭(12-22 점검: 첫 탭만 보여서 다른 탭으로 넘친 장비·옛 보관함에서 옮긴 장비를 꺼낼 길이 없었음)
+		var _s := world.stash   # 금고는 처음 열 때 만들어짐
+		var v := world.vault
+		for k in v.tabs.size():
+			_rows.append({"kind": "vtab", "id": str(k), "label": str(v.tabs[k]["name"]), "seen": false,
+				"right": "%d / %d" % [(v.tabs[k]["items"] as Array).size(), v.tab_size()]})
 		_rows.append({"kind": "back", "id": "", "label": "돌아가기", "seen": false})
 	else:
 		for s: Variant in _person.get("services", []):
@@ -102,6 +113,7 @@ func _rebuild() -> void:
 	if _body_lines.size() > BODY_LINES_MAX:
 		_body_lines = _body_lines.slice(0, BODY_LINES_MAX)
 	_layout()
+	_clamp_top()
 	queue_redraw()
 
 
@@ -237,11 +249,20 @@ func _row_h() -> float:
 
 
 func _row_rect(i: int) -> Rect2:
-	return Rect2(PAD - 8.0, _rows_top + i * _row_h(), W - PAD * 2.0 + 16.0, _row_h() - 2.0)
+	return Rect2(PAD - 8.0, _rows_top + (i - _top) * _row_h(), W - PAD * 2.0 + 16.0, _row_h() - 2.0)
+
+
+## 창 안에 보이는 줄 수.
+func _rows_fit() -> int:
+	return maxi(int(floorf((size.y - 30.0 - _rows_top) / _row_h())), 1)
+
+
+func _clamp_top() -> void:
+	_top = clampi(_top, 0, maxi(_rows.size() - _rows_fit(), 0))
 
 
 func _row_at(p: Vector2) -> int:
-	for i in _rows.size():
+	for i in range(_top, mini(_top + _rows_fit(), _rows.size())):
 		if _row_rect(i).has_point(p):
 			return i
 	return -1
@@ -259,6 +280,12 @@ func _gui_input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton:
 		accept_event()   # 창 위 누르기·휠은 게임으로 넘기지 않는다(뒤 땅으로 걸어가지 않게)
 		var mb := event as InputEventMouseButton
+		if mb.pressed and mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			_top += -1 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else 1
+			_clamp_top()
+			_hover = _row_at(mb.position)
+			queue_redraw()
+			return
 		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
 			if _mode == "stash":
 				for j in world.stash.size():
@@ -275,6 +302,8 @@ func choose(i: int) -> void:
 		return
 	var r := _rows[i]
 	match str(r["kind"]):
+		"vtab":
+			world.vault_do("tab", int(r["id"]))
 		"topic":
 			var text := world.read_topic(str(r["id"]))
 			if text != "":
@@ -322,8 +351,9 @@ func choose(i: int) -> void:
 				if str(it["id"]) == str(r["id"]):
 					_sel = str(it["id"])
 					_body = _line("shop_item", it)
-					if not bool(it["ok"]):
-						_body += "\n" + _line("shop_short", {"short": int(it["price"]) - world.player.growth.shards})
+					if not bool(it["ok"]):   # 12-22 점검: 짐이 가득일 때도 「빛이 -N 모자라」고 했음
+						var short := int(it["price"]) - world.player.growth.shards
+						_body += "\n" + (_line("shop_short", {"short": short}) if short > 0 else str(it.get("why", "")))
 		"buy":
 			var name := ""
 			for it in Vendor.stock(world):
@@ -399,14 +429,13 @@ func _draw() -> void:
 		y += BODY_SIZE + 9.0
 	_rule(_rows_top - 14.0)
 	# 줄들
-	for i in _rows.size():
+	var last := mini(_top + _rows_fit(), _rows.size())
+	for i in range(_top, last):
 		var row := _rows[i]
 		var rr := _row_rect(i)
-		if rr.end.y > size.y - 12.0:
-			break
 		var kind := str(row["kind"])
 		var hot := i == _hover
-		var picked := kind in ["topic", "record", "item"] and str(row["id"]) == _sel
+		var picked := (kind in ["topic", "record", "item"] and str(row["id"]) == _sel) or (kind == "vtab" and int(row["id"]) == world.vault.cur)
 		if hot or picked:
 			draw_rect(rr, Color(0.55, 0.36, 0.14, 0.28 if hot else 0.18))
 			draw_rect(Rect2(rr.position, Vector2(2.0, rr.size.y)), UiKit.AMBER)
@@ -459,6 +488,16 @@ func _draw() -> void:
 			var place := str(row.get("place", ""))
 			var pw := UiKit.SANS_R.get_string_size(place, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
 			UiProbe.ds(self, UiKit.SANS_R, Vector2(rr.end.x - pw - 8.0, base_y), place, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiKit.BONE_DIM)
+	# 굴린 목록: 위·아래에 남은 줄 수(휠로 굴림)
+	var parts := PackedStringArray()
+	if _top > 0:
+		parts.append("▲ %d" % _top)
+	if last < _rows.size():
+		parts.append("▼ %d개 더" % (_rows.size() - last))
+	if not parts.is_empty():
+		var t := "  ".join(parts)
+		var tw := UiKit.SANS_R.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+		UiProbe.ds(self, UiKit.SANS_R, Vector2(W - PAD - tw, _rows_top + float(last - _top) * _row_h() + 16.0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UiKit.AMBER)
 	_draw_gear_extra()
 
 

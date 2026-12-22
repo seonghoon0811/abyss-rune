@@ -56,7 +56,7 @@ GUESTS = {
 }
 # 약탈단이 틀어쥔 곳: 무리를 다 잡으면 그곳 등이 켜지고 사람들이 풀려난다(flag = 사람들 말·야영지에 나타나는 조건, 옛 들판의 구역 이름)
 HOLDS = {
-    'ash_07': {'s_stock': ('s_lamp_stock', 'z8', '룬 사슬에서 풀린 사람들이 잿불 야영지로 떠났다'),
+    'ash_07': {'s_stock': ('s_lamp_stock', 'z8', '룬 사슬에서 풀린 사람들이 잿불 야영지로 떠났다', dict(flag='m03_lure', n=2)),      # lure = 야영지에서 눈을 끌어 주면 빠져나가는 무리(대본 q_m03)
                's_ore': ('s_lamp_mine', 'z9', '약탈단에 끌려와 광맥을 파던 광부가 풀려나 야영지 대장간으로 갔다')},
     'ash_06': {'e_dig': ('e_lamp_dig', 'z10', '고대 유적을 파헤치던 발굴꾼이 풀려나 야영지 기록관을 찾아갔다')},
 }
@@ -315,7 +315,7 @@ def east(s, P):
     s.landmarks.append(dict(id='sink_dig', look='sinkhole', at=[1872.0, 246.0], r=3.8, h=8.0, solid=False, name='무너진 발굴 갱 — 고대 석축으로'))
     exit_(s, 'sink_dig', 'under_01', (1866, 243), '무너진 발굴 갱 — 고대 석축으로', 'sinkhole', [35.5, -76.5])
     s.road('dig_in', [(1846, 230), (1863, 241)], 5.0, soft=False)
-    s.props += K.B.caged(b=(1890, 180), b_face=(1860, 190))
+    s.props += K.B.caged((1890, 180), (1860, 190))
     s.find('cage_dig', 'cage', (1890, 180), '발굴꾼의 우리', None, '풀려난 사람이 연장을 챙겨 들고 서쪽으로 달아났다', yaw=170)
     for i, c, n in (('lamp_abbey', (1748, -14), '수도원 어귀'), ('e_lamp_west', (1514, -88), '비석 언덕 너머'), ('e_lamp_crow', (1660, -150), '까마귀 벼랑'), ('e_lamp_cave', (1654, 100), '달아난 이들의 굴'), ('e_lamp_dig', (1822, 146), '유적 발굴지'),
                     ('e_lamp_dig2', (1780, 288), '발굴지 남쪽'), ('e_lamp_back', (1612, 350), '목책 뒷길'), ('e_lamp_slope', (1540, 120), '서쪽 비탈'), ('e_lamp_cliff', (1840, -120), '벼랑 끝')):
@@ -357,9 +357,16 @@ def south(s, P):
     s.puts([('camp_tent', -24, -18, 20, 2.0, 2.3), ('camp_tent', -12, -26, 40, 2.0, 2.3), ('merchant_tent', 14, -24, 0, 2.2, 2.4), ('nm_debts', 6, -10, 40, .6, 1.6), ('cage', 28, 8, 170, 1.0, 2.0), ('cage', 32, 14, 160, 1.0, 2.0), ('fire_pit', -8, 12, 0, .8, .5, w_(1.6)),
             ('st_wares', -20, 18, 0, .8, .6), ('merchant_wagon', -30, 8, 60, 1.7, 2.2), ('cart_wreck', 20, 30, 20, 1.5, 1.2), ('weapon_rack', 24, -16, 0, .6, 2.0), ('banner_pole', 0, -30, 0, .35, 3.3)], (x, y))
     s.lamp('s_lamp_stock', (x + 8, y - 6), '약탈단 목책')
-    s.props += K.B.caged(a=(x + 27, y + 2), a_face=(x, y))
-    s.find('cage_stockade', 'cage', (x + 27, y + 2), '사슬 우리', None, '풀려난 사람이 잿불 야영지 쪽으로 비틀비틀 달려갔다', yaw=170)
-    pack(s, 'b7', (x + 6, y + 14), 'named', '빚 받는 네드', mobs=[['xbow', 'named', 'xbow_ned'], ['raider', ''], ['raider', '']])
+    s.props += K.B.prisoners([(x + 27, y + 2), (x + 28, y + 8), (x + 32, y + 14)], (x, y), [(x + 20, y + 10), (x - 4, y + 2), (x - 34, y - 14), (x - 54, y - 56)])
+    s.find('cage_stockade', 'cage', (x + 27, y + 2), '사슬 우리', None, '자물쇠가 부서지고 우리 문이 열렸다', yaw=170)
+    # g1.3.292 목책 안뜰 = 사슬 감독 브렌(대본 q_m03). 네드는 목책 앞 길목에서 통행값을 받는다(둘이 한꺼번에 덤비지 않게)
+    s.markers.append(dict(id='bren', type='reward', reward='named', at=[x + 6, y + 14], name='사슬 감독 브렌', flag='bren_down', mobs=[['slaver', 'named', 'bren'], ['thrall', ''], ['thrall', ''], ['thrall', '']]))
+    s.markers.append(dict(id='m03_look', type='spot', at=[1467.0, 448.0], name='목책이 보이는 길'))
+    s.markers += [K.B.find('stele_stockade', 'stele', (x + 13, y + 21), '쌓인 비석 조각', '쌓인 비석 조각 탁본',
+                           '약탈단이 들판의 비석을 깨서 여기 쌓아 두었다. 룬이 남은 조각만 골라 가르드에게 보낸다. 맨 위 조각에 꼬리를 끌며 떨어지는 별이 새겨져 있다.', yaw=20, flag='rub_stockade'),
+                  K.B.find('f_bren_ledger', 'remains', (x + 18, y - 19), '브렌의 천막 앞 궤짝', '브렌의 장부 조각',
+                           '「이번 달 룬 마흔두 개. 여덟 개 모자람. 가르드 님께는 다음 달에 꼭 채우겠다고 할 것. 지난달에도 봐주셨으니 이번엔 정말 위험하다.」', yaw=300)]
+    pack(s, 'b7', (1420, 384), 'named', '빚 받는 네드', faction='raiders', mobs=[['xbow', 'named', 'xbow_ned'], ['raider', ''], ['raider', '']])
     s.markers += [K.B.find('f_rub3', 'rubble', (x - 8, y + 48), '흙으로 덮은 더미', yaw=30), K.B.find('f_hid3', 'cache', (x - 8, y + 48), '흙에 묻은 약탈단 궤짝', look='raider_crate', hidden_by='f_rub3', yaw=30)]
     # 외성 보루: 문은 아직 닫혀 있다(안쪽은 보루 차례에 연다)
     s.landmarks.append(dict(id='bulwark_gate', look='gate', at=[1757, 778], size=[8, 3], h=7, yaw=45, solid=False, name='외성 보루 — 닫힌 문'))
@@ -398,7 +405,7 @@ def sunken(s, P):
         c = (985 + d * 1.15 * math.cos(a), 742 + d * .85 * math.sin(a))
         if s.free(c, 4.4):
             s.put('sunken_house', c, r.uniform(0, 360), 2.8, 2.6), s.taken.append(Point(c).buffer(8.5))
-    for i, c, n in (('l_lamp_ferry', (612, 578), '가라앉은 나루'), ('l_lamp_bank', (644, 726), '물 먹은 들'), ('l_lamp_village', (942, 738), '가라앉은 마을'), ('l_lamp_east', (1088, 750), '못 동쪽 둑'), ('l_lamp_barn', (880, 462), '불탄 곳간 들'), ('l_lamp_barn2', (1070, 432), '곳간 터'),
+    for i, c, n in (('l_lamp_ferry', (612, 578), '가라앉은 나루'), ('l_lamp_bank', (644, 726), '물 먹은 들'), ('lamp_village', (942, 738), '가라앉은 마을'), ('l_lamp_east', (1088, 750), '못 동쪽 둑'), ('l_lamp_barn', (880, 462), '불탄 곳간 들'), ('l_lamp_barn2', (1070, 432), '곳간 터'),
                     ('l_lamp_low', (650, 808), '남쪽 물가'), ('l_lamp_dike', (950, 812), '둑 위'), ('l_lamp_west', (530, 604), '서쪽 물가'), ('l_lamp_mid', (792, 620), '돌다리목')):
         s.lamp(i, c, n)
     pack(s, 'l_named_lake', (1000, 790), 'named', '네임드'), pack(s, 'l_named_barn', (1010, 490), 'named', '네임드'), pack(s, 'b8', (1040, 700), 'elite_chest', '정예 무리', look='cart_pile', cache_name='물에서 건진 함'), pack(s, 'l_elite_ferry', (700, 620), 'elite_chest', '정예 무리', look='traveler_pack', cache_name='나루에 두고 간 짐'), pack(s, 'l_altar', (520, 700), 'rune_altar', '룬 제단')
@@ -603,8 +610,8 @@ def sheet(b, P, lay):
                 s.solid.append(m)
     if GUESTS.get(P.id):
         guests(s, clip, **GUESTS[P.id])
-    for i, (lamp, flag, text) in HOLDS.get(P.id, {}).items():
-        next(z for z in s.zones if z['id'] == i)['kw']['hold'] = dict(lamp=lamp, flag=flag, text=text)
+    for i, (lamp, flag, text, *lure) in HOLDS.get(P.id, {}).items():
+        next(z for z in s.zones if z['id'] == i)['kw']['hold'] = dict(lamp=lamp, flag=flag, text=text, **({'lure': lure[0]} if lure else {}))
         next(m for m in s.markers if m['id'] == lamp)['hold'] = i
     fill_open(s, clip)
     fill_lamps(s, clip)

@@ -36616,7 +36616,7 @@
    "name": "물 먹은 들"
   },
   {
-   "id": "l_lamp_village",
+   "id": "lamp_village",
    "type": "lamp",
    "at": [
     942,
@@ -38529,7 +38529,7 @@
    ],
    "yaw": 45,
    "lit": false,
-   "id": "l_lamp_village",
+   "id": "lamp_village",
    "r": 0.45,
    "h": 2.6
   },

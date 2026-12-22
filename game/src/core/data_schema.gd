@@ -120,6 +120,8 @@ const BALANCE: Dictionary = {
 		"oath_base": "int:0..10",
 		"bag_size": "int:1..500",
 		"oaths": "dict:dict",
+		"paths?": "dict:dict",   # 전직 24갈래(g1.3.289, 시트 02 전직) — 규칙은 Growth.path_blocked
+		"path_trial?": "bool",
 	},
 	"gear?": {   # 장비(g1.3.186) — 칸 뜻은 balance.json gear._note, 규칙은 src/sim/gear.gd
 		"drop": "dict:num:0..1",
@@ -127,9 +129,11 @@ const BALANCE: Dictionary = {
 		"boss_drop": "dict",
 		"cache_drop": "dict:list:int:0..10",
 		"grade_w": "list:num:>=0",
+		"grade_w_by?": "list:dict",   # 깊이마다 등급 무게 [{lv, w}] — lv 오름차순(시트 04 파밍_단계)
 		"unique_lv": "int:1..200",
 		"own_weapon": "num:0..1",
 		"slot_w": "dict:num:>=0",
+		"slot_empty_k?": "num:1..10",   # 비어 있는 부위가 나올 무게 배
 		"tier_lv": "list:int:1..200",
 		"pickup_r": "num:0.3..5",
 		"despawn": "num:>0",
@@ -189,6 +193,7 @@ const BALANCE: Dictionary = {
 		"tempo_by_kind": "dict:num:0.3..3",
 		"moves": "dict:dict",
 		"seqs": "dict:dict",     # 몸마다 네 칸 차례와 단계(g1.3.230) — test_boss_rules가 확인
+		"manners": "dict:dict",  # 기술 사이의 몸가짐(BossManner, g1.3.241) — test_boss_manner가 확인
 		"rules": "dict:dict",    # 그 싸움에만 있는 규칙(BossRules)
 	},
 	"enemies": "dict:dict",
@@ -235,6 +240,9 @@ const BALANCE: Dictionary = {
 		"boss_hp": "num:>0",
 		"act_boss_hp": "num:>0",
 		"boss_dmg": "num:>0",
+		"boss_early": "num:>0",
+		"boss_early_lv": "num:1..100",
+		"boss_early_until": "num:1..100",
 	},
 	"turns": {               # 켜진 룬·빛 끊기(g1.3.216, RuneTurns)
 		"zones": "dict:list:str",
@@ -331,6 +339,7 @@ const MAP: Dictionary = {
 	"buildings?": "list:dict",   # g1.3.178 안팎이 한 지도인 지상 던전: 벽·지붕을 세울 건물
 	"rivers?": "list:dict",      # 큰 들판의 강 {id, pts, w 폭, depth 바닥 깊이, water 물 폭} — 걷는 곳은 지도 도구가 이미 뺐다(그림·지도 표시용)
 	"crops?": "list:dict",       # 큰 들판의 곡식밭 {pts 배미, deg 이랑 방향, kind grain·stubble·dead} — 그림만(길은 막지 않는다)
+	"floors?": "list:dict",      # g1.3.178 지상 던전의 바닥 무늬(제단·고리)
 	"groups?": "list:dict",      # g1.3.201 자리를 옮기는 무리(상단·떠돌이) {id, sites}
 	"gates?": "list:dict",       # g1.3.201 부탁을 풀면 열리는 길 {id, at, r, open}
 	"doors?": "list:dict",       # g1.3.178 반대쪽에서 여는 문·조건 문

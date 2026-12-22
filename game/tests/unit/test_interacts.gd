@@ -147,21 +147,21 @@ func test_rubble_reveals_and_cage_frees() -> void:
 
 ## g1.3.180 룬 글자는 정해진 곳에서 확정으로(runes.json letters.*.get): 비석 탁본 · 룬 제단 · 네임드 · 보스 · 세라.
 func test_letters_found_at_fixed_places() -> void:
-	var w := _world("ash_04")
+	var w := _world("ash_07")
 	var g := w.player.growth
 	g.set_open_all(false)
 	w.letter_found("stele", {"id": "c_stele_none"})
 	check(g.glyphs.is_empty(), "다른 비석은 글자 없음")
-	# 정해진 비석(f_stele1 = 살별)만 글자를 준다
-	for sid: String in ["f_stele1"]:
+	# 정해진 비석(stele_stockade = 살별)만 글자를 준다
+	for sid: String in ["stele_stockade"]:
 		var st := w.inter.items[w.inter.index_of(sid)]
 		w.player.place(w.nav.nearest_walkable(st["pos"] + Vector2(1.5, 1.5), 3.0))
 		var evs := _use(w, sid)
 		var gl := _first(evs, &"glyph_gained")
-		check(str(gl.get("id", "")) == "salbyeol" and g.glyphs == ["salbyeol"], "성벽 수호 비석 = 살별")
+		check(str(gl.get("id", "")) == "salbyeol" and g.glyphs == ["salbyeol"], "목책에 쌓인 비석 조각 = 살별")
 		check(str(gl.get("form", "")) == "낙성", "파수꾼 손의 살별 = 낙성")
 	# 같은 글자를 두 번 주지 않는다
-	w.letter_found("stele", {"id": "f_stele1"})
+	w.letter_found("stele", {"id": "stele_stockade"})
 	eq(g.glyphs.size(), 1, "같은 글자는 한 번")
 	# 지도가 다르면 안 준다: 묘소 보스의 살은 들판 보스에게서 나오지 않는다
 	w.letter_found("boss", {})
@@ -251,8 +251,8 @@ func _count_kind(evs: Array[Dictionary], k: StringName) -> int:
 ## 납작한 모델(묘석 판)을 높이 1.5m로 맞추면 너비 41m 판이 방을 덮었다. 조각마다 다 지은 크기가 4m·3m 안이어야 한다.
 func test_interact_look_parts_fit() -> void:
 	var kit := EnvKit.new()
-	for look: String in InteractView.LOOKS:
-		for p: Array in InteractView.LOOKS[look]:
+	for look: String in InteractLooks.LOOKS:
+		for p: Array in InteractLooks.LOOKS[look]:
 			var bb: AABB = kit.aabb(str(p[0]))
 			var size := float(p[3])
 			var base_w := maxf(bb.size.x, bb.size.z)

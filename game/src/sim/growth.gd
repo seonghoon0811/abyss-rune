@@ -33,6 +33,9 @@ var skill_slots: Dictionary = {}   ## 칸 키(skill_q…ult) → 끼운 기술 i
 var default_slots: Dictionary = {} ## 직업 기본 칸(balance classes.<직업>.loadout) — 빈 칸·옛 저장 옮기기
 var evo: Dictionary = {}        ## 기술 id → 고른 진화 갈래("a"|"b", g1.3.194 기술 진화 — 언제든 무료로 바꿈)
 var mods: Dictionary = {}       ## 기술 id → 끼운 룬 변형 돌(칸 차례, {} = 빈 칸). 돌 = {id, kind: "rune_mod", mod, val, lv}
+## 전직(g1.3.289, 시트 02 「전직」): 고른 갈래 id(예 "gs.hwatotjigi"), "" = 아직 안 고름. 레벨 15에 갈래의 대표 기술(adv 1)을 배우는 순간
+## 그 갈래로 정해지고, 레벨 45에 같은 갈래의 둘째 기술(adv 2)이 열린다. 바꾸기 = 야영지에서 단련 되돌리기(무료)와 함께 풀림.
+var path := ""
 var free_art := ""              ## 배운 채 시작하는 첫 몸 기술(= 기본 Q 칸, 시트 성장_해금 lv001.1 「첫 기술은 공짜로 배운 채 시작」) — 단련 점을 쓰지 않음
 var glyphs: Array = []          ## 가진 룬 글자 id(룬 문자 기준서 v3 — 글자 자료는 직업 스레드가 data/runes.json으로 만든다)
 var runes: Array = []           ## 가진 그릇 룬 id("직업.자동키", 예: berserker.afterimage)
@@ -245,6 +248,9 @@ func item_blocked(def: Dictionary) -> String:
 		return ""
 	if level < int(def.get("lv", 1)):
 		return "레벨 %d에 열림" % int(def.get("lv", 1))
+	var pb := path_blocked(def)
+	if pb != "":
+		return pb
 	var g := str(def.get("letter", def.get("glyph", "")))
 	if g != "" and not glyphs.has(g):
 		return "룬 글자를 찾아야 함"
@@ -253,6 +259,28 @@ func item_blocked(def: Dictionary) -> String:
 		if pr.size() == 2 and (rank(StringName(pr[0])) <= 0 or rank(StringName(pr[1])) <= 0):
 			return "두 글자를 먼저"
 	return ""
+
+
+## 전직 기술의 조건: 다른 갈래를 골랐으면 못 배움, 둘째 기술은 대표 기술을 배운 뒤, 전직 시험(growth.path_trial이 켜졌을 때)을 마쳐야 함.
+func path_blocked(def: Dictionary) -> String:
+	var pid := str(def.get("path", ""))
+	if pid == "":
+		return ""
+	var pdef: Dictionary = (cfg.get("paths", {}) as Dictionary).get(pid, {})
+	var pname := str(pdef.get("name", pid))
+	if path != "" and path != pid:
+		var other: Dictionary = (cfg.get("paths", {}) as Dictionary).get(path, {})
+		return "「%s」 전직의 기술(지금 「%s」)" % [pname, str(other.get("name", path))]
+	if int(def.get("adv", 1)) >= 2 and path != pid:
+		return "「%s」 대표 기술을 먼저" % pname
+	if bool(cfg.get("path_trial", false)) and path == "" and not flags.has("trial_" + str(pdef.get("weapon", ""))):
+		return "전직 시험 「%s」을 마쳐야 함" % str(pdef.get("trial", ""))
+	return ""
+
+
+## 전직 갈래 정의(balance growth.paths) — 없으면 {}.
+func path_def(pid: String = "") -> Dictionary:
+	return (cfg.get("paths", {}) as Dictionary).get(path if pid == "" else pid, {})
 
 
 ## 지금 쓸 수 있나(배웠고 조건이 그대로).
@@ -269,6 +297,8 @@ func learn(key: StringName, def: Dictionary) -> bool:
 	if (KEYS.has(key) and blocked_reason(key, def) != "") or item_blocked(def) != "":
 		return false
 	learned[skill_id(key, def)] = 1
+	if str(def.get("path", "")) != "" and path == "":   # 대표 기술을 배우는 순간 그 갈래로 전직
+		path = str(def["path"])
 	return true
 
 
@@ -310,6 +340,7 @@ func slot_skill(key: StringName, def: Dictionary) -> bool:
 ## 단련 점을 모두 되돌린다(야영지 룬 횃불, 무료).
 func reset_training() -> void:
 	learned.clear()
+	path = ""   # 전직 바꾸기(시트 02 전직 「야영지 룬 횃불에서 언제든 무료」)
 	skill_slots = default_slots.duplicate()
 	_grant_free_art()
 
@@ -622,6 +653,57 @@ func bag_add(item: Dictionary) -> bool:
 	return true
 
 
+## 짐 정리(12-22 짐 창): 잠근 것 먼저 → 부위(무기 → … → 반지) → 등급 높은 것 → 아이템 레벨 높은 것. 빈칸 없이 앞으로 모음.
+func bag_sort() -> void:
+	bag.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var la := bool(a.get("locked", false))
+		var lb := bool(b.get("locked", false))
+		if la != lb:
+			return la
+		var sa := Gear.SLOTS.find(str(a.get("slot", "")))
+		var sb := Gear.SLOTS.find(str(b.get("slot", "")))
+		if sa != sb:
+			return sa < sb
+		if int(a.get("grade", 1)) != int(b.get("grade", 1)):
+			return int(a.get("grade", 1)) > int(b.get("grade", 1))
+		return int(a.get("ilvl", 1)) > int(b.get("ilvl", 1)))
+
+
+## 짐 칸 i의 장비를 j 자리로 옮긴다(끌어 놓기). j가 짐 끝 너머면 맨 끝으로.
+func bag_move(i: int, j: int) -> bool:
+	if i < 0 or i >= bag.size() or i == j:
+		return false
+	var it: Dictionary = bag.pop_at(i)
+	bag.insert(clampi(j, 0, bag.size()), it)
+	return true
+
+
+## 잠그기: 잠근 장비는 부수기·팔기·모으기에서 빠진다.
+func bag_toggle_lock(i: int) -> void:
+	if i >= 0 and i < bag.size():
+		var it: Dictionary = bag[i]
+		if bool(it.get("locked", false)):
+			it.erase("locked")
+		else:
+			it["locked"] = true
+
+
+## 여럿 부수기: 고른 짐 번호들(잠근 것은 건너뜀). 돌려줌 = 받은 재료 합.
+func salvage_many(idx: Array) -> Dictionary:
+	var order := idx.duplicate()
+	order.sort()
+	order.reverse()   # 뒤 번호부터 빼야 앞 번호가 안 밀림
+	var got := {}
+	for i: Variant in order:
+		var n := int(i)
+		if n < 0 or n >= bag.size() or bool((bag[n] as Dictionary).get("locked", false)):
+			continue
+		var m := salvage_mats(n)
+		for k: String in m:
+			got[k] = int(got.get(k, 0)) + int(m[k])
+	return got
+
+
 func bag_remove(i: int) -> Dictionary:
 	if i < 0 or i >= bag.size():
 		return {}
@@ -697,6 +779,24 @@ func equip_key_for(it: Dictionary) -> String:
 	return "ring1" if Gear.score(gear_cfg, equip["ring1"]) <= Gear.score(gear_cfg, equip["ring2"]) else "ring2"
 
 
+## 아직 비어 있는 부위(낀 것도 없고, 짐·바닥에 낄 것도 없음) → 무게 배(gear.slot_empty_k). 반지는 두 칸을 다 채울 때까지.
+func empty_slot_k(floor_items: Array = []) -> Dictionary:
+	var k := float(gear_cfg.get("slot_empty_k", 1.0))
+	var have := {}
+	for key: String in equip:
+		var s := Gear.slot_of_key(key)
+		have[s] = int(have.get(s, 0)) + 1
+	for it: Dictionary in bag + floor_items:
+		if can_equip(it):
+			var s := str(it.get("slot", ""))
+			have[s] = int(have.get(s, 0)) + 1
+	var out := {}
+	for s: String in Gear.SLOTS:
+		if int(have.get(s, 0)) < (2 if s == "ring" else 1):
+			out[s] = k
+	return out
+
+
 ## 짐 칸 i의 장비를 낀다(있던 것은 그 자리로 돌아옴). 돌려줌 = 낀 칸 이름("" = 못 낌).
 func equip_from_bag(i: int, key: String = "") -> String:
 	if i < 0 or i >= bag.size():
@@ -728,13 +828,14 @@ func unequip(k: String) -> bool:
 
 ## 짐 칸 i를 빛 조각으로 부순다. 돌려줌 = 받은 빛 조각.
 func salvage(i: int) -> int:
-	return int(salvage_mats(i).get("light", 0))
+	var got := salvage_mats(i)
+	return -1 if got.is_empty() else int(got.get("light", 0))
 
 
 ## 부수기(g1.3.195): 짐 i를 재료로. 받은 재료 {light, dust, shard, core}({} = 없음).
 func salvage_mats(i: int) -> Dictionary:
-	if i < 0 or i >= bag.size():
-		return {}
+	if i < 0 or i >= bag.size() or bool((bag[i] as Dictionary).get("locked", false)):
+		return {}   # 잠근 장비는 어느 길로도 부수지 않음(12-22 점검: 한 개 부수기는 잠금을 안 봤음)
 	var it: Dictionary = bag.pop_at(i)
 	var got := Gear.salvage_yield(gear_cfg, it)
 	add_mats(got)
@@ -820,7 +921,7 @@ func to_dict() -> Dictionary:
 		"offered": offered, "oaths": oaths.duplicate(), "bag": bag.duplicate(true), "flags": flags.duplicate(),
 		"play_time": play_time, "evo": evo.duplicate(), "mods": mods.duplicate(true),
 		"equip": equip.duplicate(true), "next_uid": next_uid, "mats": mats.duplicate(), "stones": stones.duplicate(), "shop": shop.duplicate(true), "restocks": restocks,
-		"chase": chase.duplicate(), "chase_got": chase_got.keys()}
+		"chase": chase.duplicate(), "chase_got": chase_got.keys(), "path": path}
 
 
 func load_dict(d: Dictionary) -> void:
@@ -849,6 +950,9 @@ func load_dict(d: Dictionary) -> void:
 	evo = {}
 	for k: Variant in (d.get("evo", {}) as Dictionary):
 		evo[str(k)] = str(d["evo"][k])
+	path = str(d.get("path", ""))
+	if path != "" and not (cfg.get("paths", {}) as Dictionary).has(path):
+		path = ""
 	mods = (d.get("mods", {}) as Dictionary).duplicate(true)
 	equip = {}
 	var eq: Dictionary = d.get("equip", {})

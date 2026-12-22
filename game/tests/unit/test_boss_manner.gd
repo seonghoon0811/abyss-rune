@@ -1,0 +1,381 @@
+extends TestCase
+## 보스의 몸가짐(g1.3.241, 성훈 님 12-22 「허수아비 마냥 서있고 뭔 패턴들만 나오는게 문제」): 지키는 문 앞에서 시작하고,
+## 기술 사이에 사람을 본 채 걷고, 문에 다가가면 막고, 멀어지면 돌아가고, 쓰러진 몸이 남는다. 모든 공격은 몸동작이 있다.
+
+const MAP := "dungeon_01_f2"
+const OWN := {"monastery_01": "lampkeeper", "dungeon_01": "gatekeeper", "dungeon_02": "morc", "dungeon_03": "colossus", "rift_01": "rift_mother", "rift_02": "crystal_predator"}   ## 전용 동작을 다 갖춘 보스
+
+
+func _world() -> World:
+	World.spawn_default = true
+	var w := World.new(default_data(), 7, MAP)
+	World.spawn_default = false
+	w.auto_on = false
+	w.player.hp_max = 1e6
+	w.player.hp = 1e6
+	return w
+
+
+func _boss(w: World) -> Enemy:
+	for e in w.enemies:
+		if e.rank == "boss":
+			return e
+	return null
+
+
+## 이 보스의 동작 묶음: 사람 뼈대는 함께 구운 것, 제 뼈대를 가진 몸은 그 몸 안에 있다.
+func _lib(kind: String) -> AnimationLibrary:
+	if kind == "crystal_predator":
+		return load("res://assets/characters/beast/beast_moves.res")
+	var path := "res://assets/characters/creatures/%s.glb" % kind
+	if not ResourceLoader.exists(path):
+		return load("res://assets/characters/boss_moves.res")
+	var body := (load(path) as PackedScene).instantiate()
+	var ap: AnimationPlayer = body.find_child("AnimationPlayer", true, false)
+	var lib := ap.get_animation_library("")
+	body.free()
+	return lib
+
+
+func test_predator_eats_pillars_and_loses_shell_by_crashing() -> void:
+	World.spawn_default = true
+	var w := World.new(default_data(), 7, "rift_02_f2")
+	World.spawn_default = false
+	w.auto_on = false
+	var e := _boss(w)
+	check(e != null and e.kind == "crystal_predator" and e.manner != null, "결정 포식자에게 몸가짐이 있다")
+	check(w.rules.veins.size() >= 5, "방에 결정 기둥이 선다 %d" % w.rules.veins.size())
+	w.player.hp_max = 1e6
+	w.player.hp = 1e6
+	w.player.place(e.pos + Vector2(5, 0))
+	e.wake()
+	e.manner.rouse = 0.0
+	w.step(PlayerCmd.new())
+	w.step(PlayerCmd.new())
+	var n := w.rules.vein_up.count(true)
+	e._start_move(e._move_def("cp_eat"), w)
+	for i in int(12.0 / w.dt):
+		w.step(PlayerCmd.new())
+		w.events.drain()
+		if e.shell > 0:
+			break
+	check(e.shell == 1 and w.rules.vein_up.count(true) == n - 1, "기둥을 먹으면 껍질이 한 겹 는다")
+	var hp := e.hp
+	e.take_hit(100.0, Vector2.from_angle(e.facing), 0.0)
+	check(hp - e.hp < 95.0, "껍질만큼 덜 아프다 %.1f" % (hp - e.hp))
+	# 기둥을 등지고 서서 돌진을 받게 한다
+	var at := w.rules.veins[w.rules._near_vein(e.home)]
+	var d := (at - e.home).normalized()
+	e.teleport(at - d * 7.0)
+	w.player.place(at - d * 2.0)
+	e._enter(Enemy.State.CHASE)
+	e._start_move(e._move_def("cp_charge"), w)
+	for i in int(3.0 / w.dt):
+		w.step(PlayerCmd.new())
+		w.events.drain()
+		if e.daze_why == "crash":
+			break
+	check(e.daze_why == "crash" and e.shell == 0, "기둥을 들이받으면 껍질이 벗겨지고 휘청인다")
+
+
+func test_rift_mother_comes_from_the_quiet_side() -> void:
+	World.spawn_default = true
+	var w := World.new(default_data(), 7, "rift_01_f2")
+	World.spawn_default = false
+	w.auto_on = false
+	var e := _boss(w)
+	check(e != null and e.kind == "rift_mother" and e.manner != null, "균열의 어미에게 몸가짐이 있다")
+	w.player.hp_max = 1e6
+	w.player.hp = 1e6
+	w.player.place(e.pos + Vector2(3, 0))
+	e.wake()
+	e.manner.rouse = 0.0
+	for id: String in ["rm_call", "rm_call2"]:
+		w.step(PlayerCmd.new())
+		w.events.drain()
+		e._start_move(e._move_def(id), w)
+		var at := w.player.pos
+		var voices: Array[Vector2] = []
+		var up := Vector2.INF
+		for i in int(2.0 / w.dt):
+			w.step(PlayerCmd.new())
+			for ev: Dictionary in w.events.drain():
+				if ev["kind"] == &"rift_voice":
+					voices.append(ev["pos"])
+				elif ev["kind"] == &"enemy_blink":
+					up = ev["to"]
+		check(voices.size() == (1 if id == "rm_call" else 2) and up != Vector2.INF, "%s: 목소리가 나고 다른 자리에서 솟는다" % id)
+		for v in voices:
+			check((v - at).normalized().dot((up - at).normalized()) < -0.3, "%s: 목소리가 난 쪽에서는 나오지 않는다" % id)
+		e._enter(Enemy.State.CHASE)
+
+
+func test_gait_speeds_match_clips() -> void:
+	var lib: AnimationLibrary = load("res://assets/characters/boss_moves.res")
+	for f: String in ["giant_clips", "morc_clips", "colossus_clips", "keeper_clips"]:
+		var gaits: Dictionary = (load("res://tools/anim/%s.gd" % f) as GDScript).get_script_constant_map()["GAITS"]
+		for k: String in gaits:
+			var g: Dictionary = gaits[k]
+			check(GiantClips.SPEED.has(k), "%s 걸음 빠르기가 적혀 있다" % k)
+			check(absf(GiantClips.gait_speed(k) - float(g["stride"]) / float(g["t"])) < 0.02, "%s: 발이 미끄러지지 않는 빠르기" % k)
+			check(lib.has_animation(k), "%s 동작이 구워져 있다" % k)
+
+
+## 몸가짐이 있는 보스의 모든 기술은 그 몸으로 짠 동작을 쓰고, 동작이 끝나기 전에 기술이 끝나지 않는다.
+func test_every_move_has_its_own_motion() -> void:
+	var b := default_data().section("boss")
+	for map: String in OWN:
+		var lib := _lib(OWN[map])
+		for id: Variant in b["kits_by_map"][map]:
+			var m: Dictionary = b["moves"][str(id)]
+			var n := 0
+			for a: Array in m.get("anim", []):
+				n += int(lib.has_animation(str(a[1])))
+			check(n > 0, "%s: 이 보스 몸으로 짠 동작을 쓴다" % id)
+			for st: Dictionary in m["strikes"]:
+				check(float(st["t"]) < float(m["time"]), "%s: 판정이 기술 안에 있다" % id)
+		var man: Dictionary = b["manners"][OWN[map]]
+		for k: String in ["run", "fall", "kneel", "end"]:
+			check(lib.has_animation(BossManner.make(man).clip(k)), "%s: %s 동작이 있다" % [OWN[map], k])
+
+
+func test_morc_wall_follows_and_falls_silent() -> void:
+	World.spawn_default = true
+	var w := World.new(default_data(), 7, "dungeon_02_f2")
+	World.spawn_default = false
+	w.auto_on = false
+	var e := _boss(w)
+	check(e != null and e.kind == "morc" and e.manner != null, "모르크에게 몸가짐이 있다")
+	var crew := w.rules.crew_of()
+	check(crew.size() == 8, "벽 넷에 일꾼 여덟(%d)" % crew.size())
+	w.player.hp_max = 1e6
+	w.player.hp = 1e6
+	w.player.place(e.pos + Vector2(4, 0))
+	e.wake()
+	e.manner.rouse = 0.0
+	var at: Array[Vector2] = []
+	for m in crew:
+		at.append(m.pos)
+	for i in 5:
+		w.step(PlayerCmd.new())
+	w.events.drain()
+	e._start_move(e._move_def("mr_pick"), w)
+	var told := 0
+	for i in int(3.0 / w.dt):
+		w.step(PlayerCmd.new())
+		w.events.drain()
+	for m in crew:
+		told += m.crew_n
+	check(told == 2, "내리치면 가까운 벽의 둘이 따라 한다(%d)" % told)
+	for i in crew.size():
+		check(crew[i].pos.distance_to(at[i]) < 0.6, "일꾼은 벽을 떠나지 않는다")
+	for m in crew:
+		m.take_hit(1e9, Vector2.RIGHT, 0.0)
+	var before := told
+	w.rules.echo(e, false)
+	for i in 10:
+		w.step(PlayerCmd.new())
+	told = 0
+	for m in crew:
+		told += m.crew_n
+	check(told == before, "일꾼을 쓰러뜨리면 벽이 조용하다")
+
+
+func test_colossus_keeps_its_plan_and_loses_a_job_from_behind() -> void:
+	World.spawn_default = true
+	var w := World.new(default_data(), 7, "dungeon_03_f2")
+	World.spawn_default = false
+	w.auto_on = false
+	var e := _boss(w)
+	check(e != null and e.kind == "colossus" and e.manner != null, "거상에게 몸가짐이 있다")
+	w.player.hp_max = 1e6
+	w.player.hp = 1e6
+	w.player.place(e.pos + Vector2(4, 0))
+	e.wake()
+	e.manner.rouse = 0.0
+	for i in 3:
+		w.step(PlayerCmd.new())
+	var plan := e.plan.duplicate()
+	check(plan.size() == 4, "네 칸이 미리 정해진다")
+	var did: Array[String] = []
+	var last := 0
+	var jammed := false
+	for i in int(90.0 / w.dt):
+		w.player.hp = 1e6
+		if did.size() == 1 and e.state == Enemy.State.CHASE and not plan.has(""):
+			for k in 6:
+				e.take_hit(1.0, Vector2.from_angle(e.facing), 0.0)
+			plan[1] = ""
+		w.step(PlayerCmd.new())
+		w.events.drain()
+		if e.move_n != last:
+			last = e.move_n
+			did.append(str(e.move["id"]))
+		jammed = jammed or (e.state == Enemy.State.GROGGY and e.daze_why == "jam")
+		if did.size() == 3:
+			break
+	check(did.size() == 3 and did[0] == plan[0] and did[1] == plan[2] and did[2] == plan[3], "보여 준 차례를 어기지 않는다 %s %s" % [plan, did])
+	check(jammed, "등 뒤를 치면 다음 칸이 빠져 헛돈다")
+
+
+func test_starts_in_front_of_the_gate() -> void:
+	var w := _world()
+	var e := _boss(w)
+	check(e != null and e.manner != null, "문지기에게 몸가짐이 있다")
+	check(e.manner.post != Vector2.INF, "지킬 문이 있다")
+	check(e.pos.distance_to(e.manner.post) < 4.0, "문 바로 앞에 서 있다(%.1fm)" % e.pos.distance_to(e.manner.post))
+
+
+func test_moves_between_attacks_and_keeps_facing() -> void:
+	var w := _world()
+	var e := _boss(w)
+	var out := (e.pos - e.manner.post).normalized()
+	w.player.place(e.pos + out * 4.0)
+	e.wake()
+	var walked := 0.0
+	var still := 0.0
+	var acts := {}
+	for i in int(40.0 / w.dt):
+		var at := e.pos
+		w.player.hp = 1e6
+		w.step(PlayerCmd.new())
+		w.events.drain()
+		if e.state == Enemy.State.CHASE and e.manner.rouse <= 0.0:
+			var d := at.distance_to(e.pos)
+			walked += d
+			still += w.dt if d < 0.001 else 0.0
+			acts[e.manner.act] = true
+	check(walked > 6.0, "기술 사이에 걸어 다닌다(%.1fm)" % walked)
+	check(acts.size() >= 3, "하는 몸짓이 여러 가지다(%s)" % str(acts.keys()))
+	check(still < 14.0, "40초 가운데 가만히 선 시간 %.1f초" % still)
+
+
+func test_turns_back_when_far_and_takes_less() -> void:
+	var w := _world()
+	var e := _boss(w)
+	e.wake()
+	e.manner.rouse = 0.0
+	var out := (e.pos - e.manner.post).normalized()
+	w.player.place(e.manner.post + out * 14.0)
+	e.pos = e.manner.post + out * 7.0
+	for i in 60:
+		w.step(PlayerCmd.new())
+	check(e.manner.away, "사람이 문에서 멀어지면 돌아선다")
+	var hp := e.hp
+	e.take_hit(100.0, out, 0.0)
+	check(hp - e.hp < 60.0, "등(석판)으로 받으면 덜 아프다")
+
+
+func test_slab_drops_at_last_phase_and_body_stays() -> void:
+	var w := _world()
+	var e := _boss(w)
+	w.player.place(e.pos + (e.pos - e.manner.post).normalized() * 4.0)
+	e.wake()
+	var dropped := false
+	var t := 0.0
+	while t < 90.0 and not dropped:
+		t += w.dt
+		w.player.hp = 1e6
+		if e.state != Enemy.State.MOVE and e.hp > e.hp_max * 0.28:
+			e.take_hit(e.hp_max * 0.004, Vector2.RIGHT, 0.0)
+		w.step(PlayerCmd.new())
+		for ev in w.events.drain():
+			dropped = dropped or ev["kind"] == &"slab_drop"
+	check(dropped, "마지막 단계에서 등의 묘문이 떨어진다(%.0f초)" % t)
+	e.take_hit(1e9, Vector2.RIGHT, 0.0)
+	for i in int(8.0 / w.dt):
+		w.step(PlayerCmd.new())
+	check(w.enemies.has(e) and e.state == Enemy.State.DEAD, "쓰러진 몸이 문 앞에 남는다")
+
+
+func test_gate_is_barred_while_he_lives() -> void:
+	var w := _world()
+	var e := _boss(w)
+	w.player.place(e.manner.post + (e.pos - e.manner.post).normalized() * 1.2)
+	var c := PlayerCmd.new()
+	c.presses[&"interact"] = true
+	w._exit_cool = 0.0
+	w.step(c)
+	w.step(PlayerCmd.new())
+	check(w.map.id == MAP and w._pending_map == "", "문지기가 살아 있으면 그의 문으로 못 나간다")
+	check(e.state != Enemy.State.IDLE, "문에 손을 대면 깨어난다")
+	e.hp = 1.0
+	e.phase = 3
+	e.take_hit(1e9, Vector2.RIGHT, 0.0)
+	for i in 120:   # 쓰러지는 순간의 멈춤이 지나간 뒤
+		w.step(PlayerCmd.new())
+	w.player.growth.level = 60   # 다음 곳의 레벨 문턱은 여기서 보는 것이 아니다
+	w.player.place(e.manner.post + Vector2(1.2, 0.0))
+	c.presses[&"interact"] = true
+	w._exit_cool = 0.0
+	w.step(c)
+	check(w._pending_map != "" or w.map.id != MAP, "쓰러뜨리면 열린다")
+
+
+func test_keeper_walks_his_rounds_and_goes_back_for_a_relit_lamp() -> void:
+	World.spawn_default = true
+	var w := World.new(default_data(), 7, "monastery_01")
+	World.spawn_default = false
+	w.auto_on = false
+	w.set_flag("abbey_ember")   # 불씨를 얻은 뒤에야 뜰에 선다
+	var e := _boss(w)
+	check(e != null and e.kind == "lampkeeper" and e.manner != null, "오르엔에게 몸가짐이 있다")
+	var r := w.rules
+	check(r.lamps.size() == 8 and r.lamp_on.count(true) == 8, "뜰에 켜진 등 여덟(%d)" % r.lamps.size())
+	for i in r.lamps.size() - 1:
+		check(r.lamps[i].cross(r.lamps[i + 1]) > 0.0, "순번은 시계 방향")
+	w.player.hp_max = 1e6
+	w.player.hp = 1e6
+	w.player.place(w.nav.nearest_walkable(e.pos + Vector2(5, 0), 4.0))
+	e.wake()
+	e.manner.rouse = 0.0
+	w.step(PlayerCmd.new())
+	w.step(PlayerCmd.new())
+	for n in 2:
+		e._enter(Enemy.State.CHASE)
+		e._start_move(e._move_def("lk_snuff"), w)
+		for i in int(14.0 / w.dt):
+			w.step(PlayerCmd.new())
+			w.events.drain()
+			if r.light > n:
+				break
+	check(not r.lamp_on[0] and not r.lamp_on[1] and r.lamp_on.count(true) == 6 and r.light == 2, "순번대로 둘을 끄고 빛을 거둔다 %s" % [r.lamp_on])
+	var m := r.shape_move(e, e._move_def("lk_pour"))
+	check((m["strikes"] as Array).size() == 2 and r.light == 0, "거둔 빛만큼만 쏟는다")
+	e._enter(Enemy.State.CHASE)
+	e._gap = 9.0
+	w.player.place(w.nav.nearest_walkable(r.lamps[0] * 1.1, 2.0))
+	for i in int(1.6 / w.dt):
+		w.step(PlayerCmd.new())
+		w.events.drain()
+		if r.lamp_on[0]:
+			break
+	check(r.lamp_on[0], "끈 등 곁에 서 있으면 다시 켜진다")
+	check(e.manner.post == r.lamps[0], "순번이 어긋난 등으로 되돌아간다")
+
+
+## 드랄(g1.3.249): 기술마다 문짝·빗장을 든 제 동작이 있고, 문짝을 세운 뒤에는 사람과 문짝 사이로 끼어든다.
+func test_drall_own_moves_and_guards_the_leaf() -> void:
+	var b := default_data().section("boss")
+	var lib := _lib("gatebearer")
+	for id: Variant in b["kits"]["gatebearer"]:
+		var clip := str(((b["moves"][str(id)] as Dictionary)["anim"] as Array)[0][1])
+		check(clip.begins_with("gt_") or clip.begins_with("gb_"), "%s: 빌린 동작이 아니다(%s)" % [id, clip])
+		check(lib.has_animation(clip) and absf(lib.get_animation(clip).length - float(b["moves"][str(id)]["time"])) < 0.05, "%s: 동작 길이가 기술 길이와 같다" % id)
+	World.spawn_default = true
+	var w := World.new(default_data(), 7, "bulwark_top")
+	World.spawn_default = false
+	w.auto_on = false
+	w.player.hp_max = 1e6
+	w.player.hp = 1e6
+	var e := _boss(w)
+	check(e != null and e.manner != null, "드랄에게 몸가짐이 있다")
+	w.player.place(e.pos + Vector2(4, 0))
+	e.wake()
+	e.manner.rouse = 0.0
+	e.phase = 3
+	e.guard = {}
+	e._start_move(e._move_def("gate_plant"), w)
+	for i in int(4.0 / w.dt):
+		w.step(PlayerCmd.new())
+	check(w.rules.leaf != Vector2.INF and e.manner.post == w.rules.leaf, "세운 문짝이 지키는 자리가 된다")

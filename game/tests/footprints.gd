@@ -13,14 +13,19 @@ func _initialize() -> void:
 	World.spawn_default = false
 	var d := GameData.load_default()
 	var models := {}
-	for id: String in ["field_01", "ash_01", "ash_02", "ash_03", "ash_04", "ash_05", "ash_06", "ash_07", "ash_08", "ash_09", "under_01", "dungeon_01", "dungeon_01_f2", "dungeon_02", "dungeon_02_f2", "dungeon_03", "dungeon_03_f2", "rift_01", "rift_01_f2", "rift_02", "rift_02_f2", "monastery_01", "monastery_02", "monastery_03"]:
-		var w := World.new(d, 7, id)
-		for pr in w.map.props:
+	for id: String in ["field_01", "ash_01", "ash_02", "ash_03", "ash_04", "ash_05", "ash_06", "ash_07", "ash_08", "ash_09", "under_01", "dungeon_01", "dungeon_01_f2", "dungeon_02", "dungeon_02_f2", "dungeon_03", "dungeon_03_f2", "rift_01", "rift_01_f2", "rift_02", "rift_02_f2", "monastery_01", "monastery_02", "monastery_03", "hanui_hold"]:
+		var flat := id.begins_with("ash_") or id == "field_01"   # 큰 들판은 걷는 격자까지 지을 까닭이 없다(3분 → 몇 초)
+		for pr: Dictionary in (d.map(id) if flat else World.new(d, 7, id).map).props:
 			models[str(pr["m"])] = true   # g1.3.267: r이 없는 소품도 — 단단한 칸(s)으로 막는다
 	for row: Array in DungeonGen.ROOM_KITS:   # 방 꾸밈 묶음(g1.3.190)은 씨앗마다 달라 표에서 직접
 		for item: Array in row[1]:
 			if float(item[3]) > 0.0:
 				models[str(item[0])] = true
+	for look: String in InteractLooks.LOOKS:   # 표식으로 서는 것(MapDef._solid_marks)
+		for part: Array in InteractLooks.LOOKS[look]:
+			models[str(part[0])] = true
+	models["crypt_entrance"] = true
+	models["crypt_stair"] = true
 	var kit := EnvKit.new()
 	var out := {"_note": "tests/footprints.gd가 굽는다. 모델 좌표(크기 1배) 바닥 모양: x·z 범위(m), y = 모델 높이, base = max(x폭, z폭)(지도 w로 크기를 줄 때 기준)."}
 	var names := models.keys()

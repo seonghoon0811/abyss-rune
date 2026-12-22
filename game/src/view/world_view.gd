@@ -3,7 +3,6 @@ extends Node3D
 ## 규칙 세계(World)를 3D 장면으로 그린다. 규칙을 바꾸지 않고 읽기만 한다.
 ## 지도가 바뀌면(map_loaded 소식) 지도 그림을 다시 만든다.
 
-var _snuffed := 0            ## 오르엔이 끈 뜰 등불 수
 var world: World
 var map_view: MapView                  ## 지금 지도의 그림
 var _views: Dictionary = {}            ## 지도 id → MapView (불러오는 화면에서 전부 미리 짓는다)
@@ -36,6 +35,12 @@ var vfx: VfxKit                       ## 타격 번쩍·불티 줄·잔상 띠·
 var class_fx: ClassFx                  ## 길잡이·점등사 화살·탄·바닥 빛·표식·등불막(g1.3.114)
 var glyph_fx: RuneGlyphFx              ## 룬 문자 쓰기·새겨짐·남음(g1.3.125, 기준서 v3)
 var mod_fx: ModFx                      ## 기술 진화·룬 변화 이펙트·적 상태(g1.3.202)
+var morc: MorcView                     ## 모르크 싸움의 물건(사슬 채찍·투구, g1.3.243)
+var keeper: KeeperView                 ## 오르엔 싸움의 물건(등불·등 틀·뜰의 등, g1.3.247)
+var predator: PredatorView             ## 결정 포식자 싸움의 물건(기둥과 껍질, g1.3.246)
+var rift: RiftView                     ## 균열의 어미 싸움의 물건(목소리와 검은 웅덩이, g1.3.245)
+var colossus: ColossusView             ## 거상 싸움의 물건(다음 할 일 판, g1.3.244)
+var gatekeeper: GatekeeperView         ## 묘역의 문지기 싸움의 물건(사슬·묘문·문, g1.3.241)
 var boss_fx: BossFx                    ## 보스 기술마다 다른 이펙트(g1.3.178: 뼈 창·넋 기둥·사슬·낙석·폭약·룬 빛줄기·촉수·결정)
 var loot_view: LootView                ## 바닥에 떨어진 장비(g1.3.186)
 var hovered_loot := -1                 ## 커서 아래 바닥 장비 id(main이 명령에 넣는다)
@@ -497,6 +502,18 @@ func on_events(list: Array[Dictionary]) -> void:
 	for e in list:
 		class_fx.on_event(e)
 		arena.on_event(e)
+		if is_instance_valid(gatekeeper):
+			gatekeeper.on_event(e)
+		if is_instance_valid(morc):
+			morc.on_event(e)
+		if is_instance_valid(colossus):
+			colossus.on_event(e)
+		if is_instance_valid(rift):
+			rift.on_event(e)
+		if is_instance_valid(predator):
+			predator.on_event(e)
+		if is_instance_valid(keeper):
+			keeper.on_event(e)
 		mod_fx.on_event(e)
 		loot_view.on_event(e)
 		match e["kind"]:
@@ -565,6 +582,10 @@ func on_events(list: Array[Dictionary]) -> void:
 					_say_bark(bv, e)
 				else:
 					_pending_barks[int(e["id"])] = e   # 같은 칸에 막 생긴 적: 그림이 생기면 그때 띄움
+			&"thrall_loose":
+				var lv: EnemyView = _enemy_views.get(int(e["id"]))
+				if lv != null:
+					lv.bark(Barks.loosed(int(e["id"])), Barks.color("raiders"), false)
 			&"rune_break":
 				_on_rune_break(e)
 			&"horde_wave":
@@ -626,6 +647,8 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"enemy_blink":   # 보스 순간이동(g1.3.129): 떠난 자리·나타난 자리에 검은 충격
 				var bf: Vector2 = e["from"]
 				var bt: Vector2 = e["to"]
+				if is_instance_valid(rift) and rift.owns(int(e["id"])):   # 어미는 소리 없이 솟는다(RiftView)
+					continue
 				fx.shock(Vector3(bf.x, 0.1, bf.y), 2.2, 0.35, Color(0.55, 0.35, 0.9))
 				fx.shock(Vector3(bt.x, 0.1, bt.y), 2.6, 0.45, Color(0.6, 0.4, 1.0))
 				_shake_req = maxf(_shake_req, 0.12)
@@ -664,16 +687,16 @@ func on_events(list: Array[Dictionary]) -> void:
 				reach_fx.cancel(int(e["id"]))
 			&"boss_strike":
 				_on_boss_strike(e)
-			&"boss_move":
-				if str(e["move"]) == "lights_out" and map_view.halls != null:
-					_snuffed = mini(_snuffed + 3, 8)   # 오르엔이 회랑 등불을 차례로 끈다(g1.3.200)
-					map_view.halls.snuff(world, _snuffed)
 			&"boss_groggy":
 				var gv: EnemyView = _enemy_views.get(int(e["id"]))
 				if gv != null:
 					match str(e.get("why", "")):
 						"wedge":
 							gv.note("문짝이 박혔다", Color(1.0, 0.84, 0.5))
+						"crash":
+							gv.note("껍질이 벗겨졌다", Color(1.0, 0.84, 0.5))
+						"jam":
+							gv.note("일감이 빠졌다", Color(1.0, 0.84, 0.5))
 						"relay":
 							gv.note("문짝을 내렸다", ArenaView.SIGNAL)   # 말은 relay_bell이 한다
 						_:
@@ -720,9 +743,6 @@ func on_events(list: Array[Dictionary]) -> void:
 				_shake_req = maxf(_shake_req, 0.4)
 			&"player_revived":
 				player_view.model.reset_cloak()
-				_snuffed = 0
-				if map_view.halls != null:
-					map_view.halls.snuff(world, 0)
 			&"light_gain":
 				breath_fx.gain(e["pos"], str(e["rank"]))
 			&"level_up":
@@ -743,7 +763,7 @@ func _on_hit(e: Dictionary) -> void:
 	var h := 1.2
 	if ev != null:
 		ev.on_hit(crit, died, dir)
-		h = ev.enemy.height * ev.scale_k * 0.62
+		h = minf(ev.enemy.height * ev.scale_k * 0.62, 2.0)   # 거인도 칼이 닿는 높이에서 튄다(g1.3.241)
 	var at := Vector3(pos.x, h, pos.y)
 	var auto := str(e.get("src", "")) == "auto"
 	var big := not auto and (crit or died or int(e.get("combo", 0)) >= 2 or str(e.get("src", "")) == "skill")
@@ -941,7 +961,12 @@ func take_shake() -> float:
 func speaker_head(who: String) -> Vector3:
 	if who == "hero" or who == "-":
 		return player_view.position + Vector3(0, 2.05, 0)
-	return map_view.speaker_head(who) if map_view != null else Vector3.INF
+	var at := map_view.speaker_head(who) if map_view != null else Vector3.INF
+	if at == Vector3.INF:   # 이름 있는 적이 멀리서 하는 말(대본 q_m03 목책 밖)
+		for en in world.enemies:
+			if en.named_id == who:
+				return Vector3(en.pos.x, en.height + 0.4, en.pos.y)
+	return at
 
 
 ## 화면 좌표 아래의 상호작용 항목 번호(없으면 -1, g1.3.126).
@@ -1199,6 +1224,42 @@ func _render_enemies(alpha: float) -> void:
 				ec.merge(world.data.section("named")["foes"][e.named_id], true)
 			v.setup(e, ec, fx)
 			_enemy_views[e.id] = v
+			if e.kind == "gatekeeper" and e.rank == "boss":
+				if is_instance_valid(gatekeeper):
+					gatekeeper.queue_free()
+				gatekeeper = GatekeeperView.new()
+				add_child(gatekeeper)
+				gatekeeper.setup(v, world, fx)
+			elif e.kind == "morc" and e.rank == "boss":
+				if is_instance_valid(morc):
+					morc.queue_free()
+				morc = MorcView.new()
+				add_child(morc)
+				morc.setup(v, world, toss._kit)
+			elif e.kind == "crystal_predator" and e.rank == "boss":
+				if is_instance_valid(predator):
+					predator.queue_free()
+				predator = PredatorView.new()
+				add_child(predator)
+				predator.setup(v, world, fx, vfx)
+			elif e.kind == "lampkeeper" and e.rank == "boss":
+				if is_instance_valid(keeper):
+					keeper.queue_free()
+				keeper = KeeperView.new()
+				add_child(keeper)
+				keeper.setup(v, world, map_view.halls, fx, vfx)
+			elif e.kind == "rift_mother" and e.rank == "boss":
+				if is_instance_valid(rift):
+					rift.queue_free()
+				rift = RiftView.new()
+				add_child(rift)
+				rift.setup(v)
+			elif e.kind == "colossus" and e.rank == "boss":
+				if is_instance_valid(colossus):
+					colossus.queue_free()
+				colossus = ColossusView.new()
+				add_child(colossus)
+				colossus.setup(v)
 			HitchLog.add(&"적 새로", t0)
 			HitchLog.count(&"새 적")
 			if _pending_barks.has(e.id):
@@ -1231,14 +1292,14 @@ func _render_shadows() -> void:
 		_shadows.add(-1, pm.foot(), 0.0, world.player.radius * 1.35)
 	for v: EnemyView in _enemy_views.values():
 		if v.visible:
-			_shadows.add(v.enemy.id, v.model.foot(), 0.0, v.enemy.radius * 1.3, v.shadow_fade() * ENEMY_SHADOW, v.shadow_along())
+			_shadows.add(v.enemy.id, v.model.foot(), 0.0, v.enemy.radius * (1.9 if v.enemy.rank == "boss" else 1.3), v.shadow_fade() * ENEMY_SHADOW, v.shadow_along())
 	if map_view != null:
 		for cm: CharacterModel in map_view.npcs:
 			if cm.is_visible_in_tree():
 				_shadows.add(-cm.get_instance_id(), cm.foot(), cm.global_position.y, 0.42)
 		for an: CampAnimal in map_view.animals:
 			if an.is_visible_in_tree() and an.kind != "crow":
-				var f := Vector2(an.global_basis.x.x, an.global_basis.x.z).normalized() * 0.5
+				var f := Vector2(an.global_basis.z.x, an.global_basis.z.z).normalized() * 0.5   # 앞 = 몸의 +z(g1.3.285: 옆으로 깔려 발밑에 검은 얼룩으로 보였다)
 				_shadows.add(-an.get_instance_id(), an.global_position, an.global_position.y, 0.5, 1.0, f)
 	_shadows.finish()
 
@@ -1475,6 +1536,9 @@ func _rebuild_map() -> void:
 	if world.map.theme == "tower":   # 등탑 위: 아래로 갈수록 짙은 안개(지붕들이 잠겨 보인다)
 		_env.fog_height = -2.0
 		_env.fog_height_density = 0.07
+	if world.map.theme == "hold":   # 성채(g1.3.208): 등을 켜고 사는 곳이라 잿빛 막을 걷는다(첫 캡처에서 뜰과 성문이 뿌옇게 묻혔다)
+		_env.volumetric_fog_density = 0.005
+		_env.fog_density *= 0.4
 	if world.map.theme == "under":
 		_env.volumetric_fog_density = 0.007   # 0.014는 화면 전체가 잿빛으로 뿌옜다(Forward+ 캡처) — 빛 기둥 둘레만 줄기가 서게
 		# 높이 안개는 웹(가벼운 그리기)만: 고급 그리기(Forward+)에선 높이 안개가 잿빛으로 칠해져 솟은 바위가 잿빛 판이 됐다

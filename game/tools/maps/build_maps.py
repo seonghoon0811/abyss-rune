@@ -17,6 +17,7 @@ import field_index
 import ash_west
 import field_between
 import bulwark_maps
+import hold_maps
 import settle_maps
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -220,7 +221,9 @@ def camp_animals():
     까마귀 셋 — 지붕·담 위는 쿼터뷰에서 어두운 면에 묻혀 안 읽혀서, 불빛 받는 밝은 땅(행상 자루 곁·수레 등불 밑)과
     길가 통 뚜껑 위(y = 통 높이 0.87 × w 0.7/0.76)에 둔다. 막지 않음(r 없음).
     yaw = 머리가 보는 쪽(모델 앞 +z → 지도 (sin, cos)); 카메라가 남동쪽에서 보므로 북동(135)·남서(315)를 보면 옆모습."""
-    return tied_mule([-8.8, -5.8], 325) + [
+    # g1.3.285: 노새가 천막 그늘에서 선돌과 겹쳐 검은 덩어리로 보였다 → 수레 뒤 빈 마당으로 옮기고 여물통 곁에 등을 하나 놓는다
+    return tied_mule([-9.6, -4.1], 315) + [
+        prop('lantern', (-8.75, -2.95), 20, w=0.35, glow=[0.8, 0.65, 4.6, 'ember']),
         dict(m='animal', kind='crow', at=[-3.42, -0.5], yaw=128, y=0.8),
         dict(m='animal', kind='crow', at=[-1.6, -7.1], yaw=315),
         dict(m='animal', kind='crow', at=[-6.2, -5.5], yaw=140),
@@ -289,7 +292,31 @@ def story_npcs(lamp=(27.0, -6.5), road=()):
         out.append(walker('stranded' if i == 0 else 'stranded%d' % i, body, 'idle', at(*start), lamp, lines=says[i], tint=tint, phase=0.7 * i, after='q_m01.1',
                           walks=[dict(on='q_m01.1', path=[list(at(32.4, -2.9 + 0.3 * i)), list(at(*wait))], face=200, anim='tired' if i == 0 else 'idle'),
                                  dict(on='m01_go', path=[[round(home[0][0] + i, 1), round(home[0][1] + 0.4 - 0.4 * i, 1)]] + home[1:] + [end], face=-60, anim=['tired', 'idle', 'look_around'][i])]))
+    # q_m03(g1.3.292): 문지기 앞에 선 풀려난 둘 → 불가에 앉는다(목책 우리에 갇힌 셋은 prisoners)
+    out.append(walker('freed_one', 'npc_f', 'tired', (-0.4, -14.5), (-1.4, -16.6), after='z8', phase=0.9, tint=[0.55, 0.5, 0.46],
+                      look=[0.9, 0.84, 0.8, 0.4, 0.36, 0.34], size=0.94, name='풀려난 사람', talk='freed_one',
+                      lines=['손목이 아직 무거워요. 사슬은 없는데.', '저는 아무 데나 있어도 돼요.'],
+                      walks=[dict(on='m03_in', path=[[-6.0, -12.6], [-9.2, -9.4]], face=200, anim='idle'),
+                             dict(on='m03_sat', path=[[-13.0, -6.4], [-17.75, -3.4]], face=-168, anim='sit_ground')]))
+    out[-1].update(talk_at=[-17.75, -3.4], talk_on='m03_sat', low=True)
+    out.append(walker('freed_two', 'npc_m4', 'look_around', (0.9, -15.6), (-1.4, -16.6), after='z8', phase=1.3, tint=[0.5, 0.48, 0.45],
+                      look=[0.84, 0.76, 0.7, 0.3, 0.28, 0.27], size=0.97, lines=['여기 문은 밤에도 지키네요. 안에서요.'],
+                      walks=[dict(on='m03_in', path=[[-6.0, -13.4], [-12.6, -7.0], [-18.4, -1.9]], face=-136, anim='sit_ground')]))
     return out
+
+
+GATE_TO_FIRE = [[-5.0, -14.6], [-9.4, -12.2]]   # 문에서 세라 곁까지
+GATE_AT_FIRE = 139
+
+
+def gate_walk(npcs):
+    """문지기(g1.3.301): 수도원의 명부를 들고 오면 불가로 와서 같이 듣고, 다 들으면 문으로 돌아간다. 그동안 문에서는 말을 걸 수 없다."""
+    for d in npcs:
+        if d.get('talk') == 'gatekeeper':
+            d.update(talk_off='q_m03b&!m03b_told',
+                     walks=[dict(on='q_m03b', path=GATE_TO_FIRE, face=GATE_AT_FIRE, anim='lantern'),
+                            dict(on='m03b_told', path=GATE_TO_FIRE[-2::-1] + [d['at']], face=d['face'], anim='lantern')])
+    return npcs
 
 
 def camp_npcs():
@@ -353,13 +380,7 @@ def camp_npcs():
             look=[0.96, 0.9, 0.85, 0.6, 0.44, 0.34], size=0.96,
             lines=['어디서 왔어? …아니, 말 안 해도 돼.', '균열 아래까지 내려갔다 온 사람은 말수가 줄어.']),
         # g1.3.70 거점 해방(디아블로4 거점 → 우리 '잿불 야영지 재정착'): 되찾은 곳에서 풀려난 사람이 야영지로 와 자리를 잡는다.
-        # 목책 = 룬 사슬에 묶였던 둘(빈 통나무 의자 · 불가 땅바닥), 광산 = 대장간 곁 광부, 발굴지 = 기록관과 이야기하는 발굴꾼.
-        npc('npc_f', 'idle', (-17.75, -3.4), (fx, fy), phase=0.9, routine=['tired', 'look_around'], tint=[0.55, 0.5, 0.46],
-            look=[0.9, 0.84, 0.8, 0.4, 0.36, 0.34], size=0.94, after='z8', name='풀려난 사람', talk='freed_one',
-            lines=['사슬이 풀렸는데도 손목이 아직 무거워.', '고마워. 낙인은 남아도 불은 따뜻하네.']),
-        npc('npc_m4', 'sit_ground', (-18.4, -1.9), (fx, fy), phase=1.3, tint=[0.5, 0.48, 0.45],
-            look=[0.84, 0.76, 0.7, 0.3, 0.28, 0.27], size=0.97, after='z8',
-            lines=['불이 따뜻하다는 걸 잊고 있었어.']),
+        # 목책 = 룬 사슬에 묶였던 둘(story_npcs), 광산 = 대장간 곁 광부, 발굴지 = 기록관과 이야기하는 발굴꾼.
         npc('npc_m2', 'fold_arms', (-19.3, -24.6), (-20.3, -25.9), phase=0.5, routine=['look_around', 'tired'], tint=[0.48, 0.46, 0.44],
             look=[0.8, 0.72, 0.66, 0.35, 0.33, 0.32], size=1.04, after='z9', name='풀려난 광부', talk='freed_miner',
             lines=['모르크가 할당량을 두 배로 올렸지. 그 밑이 열렸어.', '광산 밑 균열에선 결정이 자라는 소리가 나.']),
@@ -786,23 +807,29 @@ def field_finds():
         find('f_hid2', 'remains', (VILLAGE[0] - 9.8, VILLAGE[1] + 8.0), '지붕에 깔린 사람', '지붕에 깔린 사람',
              '지붕이 내려앉을 때 누군가를 밖으로 밀어낸 모양이다. 문턱 너머 작은 발자국이 굳어 있다 — 살아서 나갔기를.', hidden_by='f_rub2', yaw=300),
         # 사슬 우리(부수면 갇힌 사람이 풀려 잿불 야영지로 — 야영지에 나타남)
-        find('cage_stockade', 'cage', FIELD_CAGES[0], '사슬 우리', text='풀려난 사람이 잿불 야영지 쪽으로 비틀비틀 달려갔다', yaw=170),
+        find('cage_stockade', 'cage', FIELD_CAGES[0], '사슬 우리', text='자물쇠가 부서지고 우리 문이 열렸다', yaw=170),
         find('cage_dig', 'cage', FIELD_CAGES[1], '발굴꾼의 우리', text='풀려난 발굴꾼이 잿불 야영지로 떠났다', yaw=230),
     ]
-    P = caged(FIELD_CAGES[0], (STOCKADE[0] - 1.0, STOCKADE[1]), FIELD_CAGES[1], (212.0, -93.0)) + freed_npcs()
+    P = caged(FIELD_CAGES[1], (212.0, -93.0)) + freed_npcs()
     return M, P
 
 
-def caged(a=None, a_face=None, b=None, b_face=None):
-    """우리 안 갇힌 사람(부수면 사라짐): a = 약탈단 목책의 사슬 우리, b = 발굴지의 우리."""
+def caged(at, face):
+    """발굴지의 우리에 갇힌 발굴꾼(부수면 사라짐)."""
+    return [npc('npc_hood', 'sit_idle', (at[0], at[1] + 0.1), face, phase=1.2, routine=['sit_nod'],
+        until='cage_dig', name='갇힌 발굴꾼', lines=['고대 문을 열 줄 안다 했더니 가뒀소.', '꺼내 주시오.'])]
+
+
+def prisoners(cages, face, out):
+    """q_m03(g1.3.292): 약탈단 목책의 우리 셋에 갇힌 사람들. 문이 열리면 out 길로 나간다."""
     P = []
-    if a:
-        P.append(npc('npc_f', 'sit_idle', (a[0], a[1] + 0.1), a_face, phase=0.4, routine=['sit_nod'],
-            tint=[0.5, 0.46, 0.42], until='cage_stockade', name='갇힌 사람',
-            lines=['…누구요. 약탈단이 아니면, 이 우리 좀….']))
-    if b:
-        P.append(npc('npc_hood', 'sit_idle', (b[0], b[1] + 0.1), b_face, phase=1.2, routine=['sit_nod'],
-            until='cage_dig', name='갇힌 발굴꾼', lines=['고대 문을 열 줄 안다 했더니 가뒀소.', '꺼내 주시오.']))
+    for i, (body, at, tint) in enumerate(zip(('npc_f', 'npc_m4', 'npc_m2'), cages, ([0.5, 0.46, 0.42], [0.46, 0.44, 0.4], [0.5, 0.48, 0.45]))):
+        d = npc(body, 'sit_ground', (at[0], at[1] + 0.1), face, tint=tint, phase=0.4 + 0.9 * i, name='갇힌 사람',
+                lines=['누구세요? 약탈단 아니에요?', '물 있어요? 조금만요.'] if i == 0 else ['쉿. 감독 들어요.'])
+        del d['r'], d['h']
+        d.update(who='prisoner' if i == 0 else 'prisoner%d' % i, wild=True,
+                 walks=[dict(on='m03_free', path=[[at[0], at[1] + 2.4], [out[0][0] + i, out[0][1]]] + [list(q) for q in out[1:]], gone=True)])
+        P.append(d)
     return P
 
 
@@ -810,8 +837,8 @@ def freed_npcs():
     """우리에서 풀려나 야영지 화톳불 곁에 선 사람(부순 뒤에만)."""
     return [
         npc('npc_f', 'tired', (-14.0, -17.0), CAMP_TORCH, phase=2.1, routine=['idle', 'look_around'], tint=[0.5, 0.46, 0.42],
-            after='cage_stockade', name='목책에서 풀려난 사람',
-            lines=['사슬을 부숴 준 사람이로군. 고맙소.', '목책엔 아직 갇힌 이가 많소.', '사슬 감독 브렌을 조심하시오.']),
+            after='m03_free', name='목책에서 풀려난 사람',
+            lines=['밤에 사슬 소리가 안 나니까 자꾸 깨요.', '여기선 물을 아무 때나 마셔도 된대요.']),
         npc('npc_hood', 'idle', (-19.0, -11.7), CAMP_TORCH, phase=0.6, routine=['look_around'], after='cage_dig', name='풀려난 발굴꾼',
             lines=['발굴지 고리 문 밑에 계단이 있었소.', '공방 사람들은 그걸 「도관」이라 불렀지.']),
     ]
@@ -1051,7 +1078,7 @@ def field_01():
     props += roadside_props(road, areas, blocks, props)
     # 숲길·언덕길에도 길표 돌탑·순례자의 짐(고리 길은 먼저 간 이가 드문 샛길)
     props += [prop('cairn', along(west, 20, -4.6), 0, r=0.7, h=1.5), prop('traveler_pack', along(east, 36, -4.4), 200, r=0.6, h=0.6)]
-    props += camp_props() + camp_npcs() + camp_outskirts()
+    props += camp_props() + gate_walk(camp_npcs()) + camp_outskirts()
     props += ash_corpses(road, west, east, areas, blocks, props)
     props += old_zone_fantasy()   # g1.3.63: 맨 뒤에 — 길가 소품·재 시체 자리 고르기(앞 소품을 봄)에 끼지 않게
     props += camp_animals()       # g1.3.91: 맨 뒤에 — 앞 소품 자리 고르기를 바꾸지 않게
@@ -1868,7 +1895,7 @@ def settle_npcs(props):
 
 def main():
     settle_maps.B = field_between.B = sys.modules[__name__]
-    maps = [field_01(), under_01(), *floors_01(), *floors_02(), *floors_03(), *floors_r1(), *floors_r2(), test_open(), *ash_rest.build(sys.modules[__name__])] + abbey_maps.build(sys.modules[__name__]) + bulwark_maps.build(sys.modules[__name__])
+    maps = [field_01(), under_01(), *floors_01(), *floors_02(), *floors_03(), *floors_r1(), *floors_r2(), test_open(), *ash_rest.build(sys.modules[__name__])] + abbey_maps.build(sys.modules[__name__]) + bulwark_maps.build(sys.modules[__name__]) + hold_maps.build(sys.modules[__name__])
     field_index.join(maps)
     os.makedirs(OUT, exist_ok=True)
     for m in maps:

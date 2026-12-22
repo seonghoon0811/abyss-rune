@@ -104,6 +104,7 @@ var ember_decay_wait: float = 6.0
 var ember_decay: float = 1.5
 var _ember_idle: float = 0.0
 var burn_k: float = 1.0            ## 지금 스킬이 태운 불씨 배수(스킬이 끝나면 1)
+var charge_t: float = 0.0          ## 더 당긴 초(매눈 b 끝까지 당긴 활 — def.charge, 다음 쓰기에 0)
 var burned: int = 0                ## 지금 스킬이 태운 불씨 수(화면 연출)
 var guard_hits: int = 0            ## 잿빛 방벽 동안 버틴 수
 var trail_t: float = 0.0           ## 잿불 회오리 자국 다음까지
@@ -139,6 +140,7 @@ var _data: GameData
 var skill_dir := Vector2.RIGHT
 var skill_from := Vector2.ZERO      ## 쓰기 시작한 자리(돌진의 지나온 길·도약 출발점)
 var skill_to := Vector2.ZERO        ## 도약 내려찍기의 내릴 자리
+var skill_cursor := Vector2.ZERO   ## 쓴 순간의 커서 자리(사거리로 안 자름) — 머무는 탄이 멈출 곳
 var skill_tick_n: int = 0           ## 도는 기술(회오리)의 지난 판정 수
 var skill_strike: int = -1          ## 이번 칸이 판정 순간이면 판정 번호(World가 판정 후 -1로)
 var skill_strike_more: Array[int] = []   ## 같은 칸에 겹친 판정(같은 t의 판정이 둘 이상 — 예전엔 마지막 것만 나갔다, 대일몰 본 폭발이 빠짐)
@@ -341,6 +343,9 @@ func stop() -> void:
 ## w: 적 위치를 묻는 데만 쓴다(다가가서 벨 적). 판정은 World.
 func tick(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 	_repath_cd -= dt
+	if shove.length_squared() > 0.04:   # 떠밀림(보스 떠밀기, g1.3.241): 미끄러지며 잦아든다
+		_slide(shove * dt)
+		shove *= exp(-SHOVE_K * dt)
 	act_dt = dt * skill_speed() if act == Act.SKILL else dt   # 빨라짐(룬 변형 quick·진화 speed): 스킬 동작 시간이 빨리 흐름
 	act_t += act_dt
 	_since_combo += dt
@@ -659,6 +664,21 @@ static func _dash_ease(u: float) -> float:
 
 
 ## 한 칸 이동(벽에 닿으면 벽을 따라 미끄러진다) — 대시·돌진 베기.
+## 도약이 실제로 닿는 자리(g1.3.294): 벽·닫힌 문을 넘지 않게, 가장자리를 비껴가며 갈 수 있는 데까지.
+## 예전엔 벽 너머를 내릴 자리로 잡아 두고 벽에 걸렸다가 2m쯤 건너뛰었다.
+func _leap_reach(to: Vector2) -> Vector2:
+	var from := pos
+	var dir := (to - from).normalized()
+	for i in ceili(from.distance_to(to) / 0.25):
+		var was := pos
+		_slide((to - pos).limit_length(0.25))
+		if (pos - was).dot(dir) < 0.04:   # 더는 앞으로 못 감
+			break
+	var out := pos
+	pos = from
+	return out
+
+
 func _slide(step: Vector2) -> void:
 	var to := pos + step
 	if nav.walkable(to):
@@ -678,6 +698,15 @@ func _slide(step: Vector2) -> void:
 		pos = sx
 	elif nav.walkable(sy):
 		pos = sy
+
+
+## 떠밀림: dist m를 부드럽게 밀려난다(벽에서는 멈춤, 움직임은 막지 않음).
+const SHOVE_K := 6.0
+var shove := Vector2.ZERO
+
+
+func push(dir: Vector2, dist: float) -> void:
+	shove = dir * dist * SHOVE_K
 
 
 ## 스킬을 지금 쓸 수 있나(재사용 대기·룬빛).
@@ -766,6 +795,7 @@ func _try_skill(cmd: PlayerCmd) -> bool:
 	skill_id = StringName(str(def.get("id", k)))
 	cast_n += 1
 	cast_hits = 0
+	charge_t = 0.0
 	skill_ext = 0.0
 	spin_end_done = false
 	skill_tick_n = 0
@@ -781,6 +811,7 @@ func _try_skill(cmd: PlayerCmd) -> bool:
 	skill_dir = d.normalized() if d.length_squared() > 0.04 else Vector2.from_angle(facing)
 	skill_from = pos
 	skill_to = pos
+	skill_cursor = cmd.cursor
 	if def.has("aim"):
 		# 커서 자리(최대 aim m) — 신호 화살·문자·대일몰처럼 그 자리에 떨어뜨리는 기술. 막힌 곳이면 가장 가까운 걸을 수 있는 곳
 		var to_aim := pos + skill_dir * minf(d.length(), float(def["aim"]))
@@ -795,6 +826,8 @@ func _try_skill(cmd: PlayerCmd) -> bool:
 		if nav != null and not nav.walkable(to):
 			var near := nav.nearest_walkable(to, 3.0)
 			to = near if near != Vector2.INF else pos
+		if nav != null and not nav.line_clear(pos, to):
+			to = _leap_reach(to)
 		skill_to = to
 	attack_target = -1
 	path.clear()
@@ -851,6 +884,16 @@ func _tick_skill(cmd: PlayerCmd, dt: float) -> void:
 		_end_skill()
 		_start_dash(cmd)
 		return
+	if def.get("charge") is Dictionary:   # 끝까지 당긴 활(매눈 b): at초부터 키를 누르고 있으면 동작이 멈춘 채 더 당긴다(최대 max초)
+		var ch: Dictionary = def["charge"]
+		if act_t >= float(ch.get("at", 0.0)) and charge_t < float(ch.get("max", 1.0)) and cmd.held(skill_key):
+			act_t -= act_dt
+			charge_t += dt
+			var cd2 := cmd.cursor - pos
+			if cd2.length_squared() > 0.04:
+				skill_dir = cd2.normalized()
+			_turn_toward(skill_dir.angle(), dt)
+			return
 	_turn_toward(skill_dir.angle(), dt)
 	if def.has("dash"):
 		var t0 := float(def.get("dash_from", 0.0))
@@ -869,7 +912,8 @@ func _tick_skill(cmd: PlayerCmd, dt: float) -> void:
 		if act_t > t0 and act_t - act_dt < t1:
 			var u := clampf((act_t - t0) / maxf(t1 - t0, 0.01), 0.0, 1.0)
 			var goal := skill_from.lerp(skill_to, u)
-			var step := goal - pos
+			# 물건을 비껴가느라 뒤처졌을 때 한 프레임에 몰아 따라잡으면 몸이 순간 이동한 듯 보인다 → 도약 빠르기의 1.6배까지만
+			var step := (goal - pos).limit_length(skill_from.distance_to(skill_to) / maxf(t1 - t0, 0.01) * dt * 1.6)
 			vel = step / maxf(dt, 1e-4)
 			cur_speed = vel.length()
 			_slide(step)
