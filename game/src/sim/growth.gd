@@ -758,13 +758,14 @@ func unequip(k: String) -> bool:
 
 ## 짐 칸 i를 빛 조각으로 부순다. 돌려줌 = 받은 빛 조각.
 func salvage(i: int) -> int:
-	return int(salvage_mats(i).get("light", 0))
+	var got := salvage_mats(i)
+	return -1 if got.is_empty() else int(got.get("light", 0))
 
 
 ## 부수기(g1.3.195): 짐 i를 재료로. 받은 재료 {light, dust, shard, core}({} = 없음).
 func salvage_mats(i: int) -> Dictionary:
-	if i < 0 or i >= bag.size():
-		return {}
+	if i < 0 or i >= bag.size() or bool((bag[i] as Dictionary).get("locked", false)):
+		return {}   # 잠근 장비는 어느 길로도 부수지 않음(12-22 점검: 한 개 부수기는 잠금을 안 봤음)
 	var it: Dictionary = bag.pop_at(i)
 	var got := Gear.salvage_yield(gear_cfg, it)
 	add_mats(got)

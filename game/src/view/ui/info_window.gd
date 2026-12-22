@@ -283,12 +283,14 @@ func _press(action: String, arg: Variant) -> void:
 				g.equip_from_bag(int(arg))
 				pl.refresh_stats()
 		"unequip":
-			g.unequip(str(arg))
-			pl.refresh_stats()
+			if g.unequip(str(arg)):
+				pl.refresh_stats()
+			else:   # 짐이 가득 차 못 뺌 — 말없이 안 되면 고장처럼 보임
+				world.events.push(&"bag_full", {"pos": pl.pos})
 		"bag_filter":
 			bag_filter = str(arg)
 		"bag_sort":
-			g.bag_sort()
+			world.bag_sort()
 			_salv_pick.clear()
 		"bag_salv":
 			bag_salv = not bag_salv
@@ -298,7 +300,7 @@ func _press(action: String, arg: Variant) -> void:
 			_salv_pick.clear()
 			bag_salv = false
 			if not got.is_empty():
-				world.events.push(&"salvage", {"got": got})
+				world.events.push(&"forged", {"where": "bag", "what": "salvage", "got": got})   # 부수는 소리(12-22 점검: 듣는 곳 없는 사건이었음)
 		"reset":
 			if world.in_camp():
 				g.reset_training()
@@ -850,7 +852,7 @@ func _bag_release(p: Vector2, ctrl: bool) -> void:
 		elif not bool((g.bag[i] as Dictionary).get("locked", false)):
 			_salv_pick[i] = true
 	elif ctrl:
-		g.bag_toggle_lock(i)
+		world.gear_lock("bag:%d" % i)   # 잠그는 소리까지(World 길)
 	else:
 		_press("gear_equip", i)
 	queue_redraw()
