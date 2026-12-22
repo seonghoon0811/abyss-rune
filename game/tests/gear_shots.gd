@@ -29,10 +29,10 @@ func _shot(name: String) -> void:
 
 
 func _wait(frames: int) -> void:
-	RenderingServer.render_loop_enabled = false   # 찍지 않는 프레임은 그리지 않는다
+	root.disable_3d = true   # 찍지 않는 프레임은 그리지 않는다
 	for i in frames:
 		await process_frame
-	RenderingServer.render_loop_enabled = true
+	root.disable_3d = false
 
 
 func _run() -> void:
