@@ -222,7 +222,11 @@
         "effect": "shards",
         "val": 0.2
       }
-    }
+    },
+    "early_hurt": 0.2,
+    "early_hurt_from": 5,
+    "early_hurt_until": 16,
+    "early_named": 0.3
   },
   "gear": {
     "_note": "장비(g1.3.186, knowledge/claude/장비-파밍-등급-기준서-v1.md · 성장 설계 v2 6장). 규칙 = src/sim/gear.gd(만들기) · growth.gd(끼우기·합) · world.gd(떨굼·줍기). 등급 1 빈 것 · 2 룬 스민(줄 1~2) · 3 각인된(3~4) · 4 고대 유물(3 + 고유 룬, unique_lv 이상) — 왕국 세트(5)는 대장간 판. grade_w = 등급 무게(네임드·보스는 빈 것 0). drop = 처치 한 번에 떨굴 확률(rank별), named/boss_drop = 확정 수와 등급 바닥. tier_lv = 룬 줄 단계 Ⅰ~Ⅴ가 열리는 아이템 레벨. lines = 룬 줄(옵션 = 장비에 새겨진 룬 문자 하나): stat 능력치 이름(gear.gd 첫머리), tiers 단계별 [작은, 큰], pct 퍼센트로 보임, slots 붙는 부위. bases = 부위 바탕 [바탕, 레벨당]. names = 바탕 이름 3띠(name_bands 아이템 레벨). uniques = 직업별 고대 유물(mods = 기술 정의에 더함, path 점 경로). salvage = 부술 때 빛 조각(등급순). score_w = 비교 점수 무게(봇·반지 칸 고르기).",
