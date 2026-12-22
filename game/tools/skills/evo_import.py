@@ -430,12 +430,13 @@ S["berserker.paengi", "b2"] = P(real=0.85, size=1.35, patch={
                             "explode_r": 3.2, "explode_mul": 2.0, "style": "sun_roll"}})
 
 # ---- 파수꾼 칼바람(검풍 일섬, 0.9 + 0.9 + 1.6)
-S["berserker.kalbaram", "a"] = P(size=1.1, patch={"strikes.2.count": 3, "strikes.2.spread": 40})
+# g1.3.349(밸런스 스레드 12-23, 347에서 첫 검기를 찾은 뒤 다시 잼): a 시트 1.15·한 대 0.60 · a2 시트 1.45·한 대 1.20·도는 바람 r 3.8 · b2 마지막 검기 너비 3.0
+S["berserker.kalbaram", "a"] = P(size=1.1, real=0.9833, patch={"strikes.2.count": 3, "strikes.2.spread": 40})
 S["berserker.kalbaram", "b"] = P(size=0.9, patch={"strikes.1.style": "crescent", "strikes.0.t": 0.25, "strikes.1.t": 0.4,
                                                   "strikes.2.t": 0.58, "time": 1.05, "cancel": 0.85})
-S["berserker.kalbaram", "a2"] = P(real=0.85, patch={"strikes.2.hold": {"t": 2.0, "tick": 0.25, "r": 2.4, "mul": 0.2, "look": "vortex"}})
+S["berserker.kalbaram", "a2"] = P(real=0.9506, patch={"strikes.2.hold": {"t": 2.0, "tick": 0.25, "r": 3.8, "mul": 0.2, "look": "vortex"}})
 S["berserker.kalbaram", "b2"] = P(patch={"strikes.2": {"t": 1.25, "shape": "proj", "count": 1, "spread": 0, "speed": 22.0,
-                                                       "range": 20.0, "width": 5.5, "pierce": -1, "mul": 3.0, "knock": 2.4,
+                                                       "range": 20.0, "width": 3.0, "pierce": -1, "mul": 3.0, "knock": 2.4,
                                                        "stun": 0.5, "style": "sky_split",
                                                        "trail_z": {"every": 1.4, "r": 1.2, "t": 2.0, "tick": 0.5, "mul": 0.0,
                                                                    "kind": "crack"}},
