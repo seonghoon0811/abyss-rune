@@ -545,6 +545,9 @@ func on_events(list: Array[Dictionary]) -> void:
 				_say("짐이 가득 찼다")
 			&"gear_denied":
 				_say(str(e.get("why", "낄 수 없다")))
+			&"stash_changed", &"vault_changed":   # 금고 탭 줄의 칸 수를 새로
+				if talk.visible and talk.mode() == "stash":
+					talk._rebuild()
 			&"recall_cancelled":
 				_say("귀환이 끊겼다")
 			&"recall_done":

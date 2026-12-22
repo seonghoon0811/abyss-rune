@@ -1,0 +1,188 @@
+extends SceneTree
+## 행상인 물건 보기·두르간 보관함(금고) 손 조작 점검(12-22 장비 점검): 그린 줄·칸에 실제 누르기·휠을 보내고 결과를 잰다.
+##   xvfb-run -a -s "-screen 0 1920x1080x24" godot --path game --rendering-driver opengl3 -s res://tests/shop_input.gd [-- --h=900]
+## 마지막 줄 「상점·보관함 조작 n개 중 실패 m」.
+
+var _main: Node
+var _world: World
+var _hud: Hud
+var _t: Control
+var _ok := 0
+var _bad := 0
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _frames(n: int) -> void:
+	for _i in n:
+		await process_frame
+
+
+func _check(c: bool, what: String) -> void:
+	if c:
+		_ok += 1
+		print("  ✓ ", what)
+	else:
+		_bad += 1
+		print("  ✗ ", what)
+
+
+func _send(p: Vector2, btn: MouseButton) -> void:
+	var m := InputEventMouseMotion.new()
+	m.position = p
+	_t._gui_input(m)
+	for down: bool in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.position = p
+		e.button_index = btn
+		e.pressed = down
+		_t._gui_input(e)
+	await _frames(2)
+
+
+## 보이는 줄 가운데(창 안 자리). 안 보이면 Vector2(-1,-1).
+func _row_pos(pred: Callable) -> Vector2:
+	var rows: Array = _t.get("_rows")
+	var top := int(_t.get("_top"))
+	var fit: int = _t.call("_rows_fit")
+	for i in range(top, mini(top + fit, rows.size())):
+		if pred.call(rows[i]):
+			return (_t.call("_row_rect", i) as Rect2).get_center()
+	return Vector2(-1, -1)
+
+
+func _said() -> String:
+	var s: String = _hud._about.text
+	_hud._about.text = ""
+	return s
+
+
+func _run() -> void:
+	var h := 1080
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--h="):
+			h = int(a.substr(4))
+	root.size = Vector2i(h * 16 / 9, h)
+	_main = (load("res://src/app/main.tscn") as PackedScene).instantiate()
+	_main.set("auto_graphics", false)
+	_main.set("skip_warm", true)
+	root.add_child(_main)
+	while not bool(_main.get("playing")):
+		await process_frame
+	await _frames(20)
+	_world = _main.get("world")
+	_hud = _main.get("hud")
+	_world.enemies.clear()
+	_world.spawn_enabled = false
+	var g := _world.player.growth
+	_world.player.set_level(30, 0.0)
+	g.flags["sera_gift"] = true
+	g.add_shards(100000)
+	_t = _hud.talk
+	print("— 행상인 (화면 높이 %d)" % h)
+	_world.start_talk("masked", _world.player.pos)
+	await _frames(3)
+	_t.call("choose_label", "shop")
+	await _frames(3)
+	var rows: Array = _t.get("_rows")
+	var fit: int = _t.call("_rows_fit")
+	print("    줄 %d · 보이는 줄 %d" % [rows.size(), fit])
+	# 맨 아래 줄(돌아가기)까지 휠로 내려가 보이고 눌리는가
+	var back := _row_pos(func(r: Dictionary) -> bool: return str(r["kind"]) == "back")
+	if rows.size() > fit:
+		_check(back.x < 0, "줄이 넘칠 땐 끝 줄이 처음엔 가려짐(▼ 표시)")
+		for k in rows.size():
+			await _send(Vector2(200, (_t as Control).size.y - 60.0), MOUSE_BUTTON_WHEEL_DOWN)
+		back = _row_pos(func(r: Dictionary) -> bool: return str(r["kind"]) == "back")
+	_check(back.x > 0 and back.y < (_t as Control).size.y - 12.0, "휠로 굴려 「돌아가기」 줄이 창 안에 보임")
+	for k in rows.size():
+		await _send(Vector2(200, 300), MOUSE_BUTTON_WHEEL_UP)
+	_check(int(_t.get("_top")) == 0, "휠을 올리면 맨 위로")
+	# 봉인된 장비 사기: 줄 누름 → 「사기」 줄 누름
+	var nb := g.bag.size()
+	var sh := g.shards
+	var it_p := _row_pos(func(r: Dictionary) -> bool: return str(r["id"]).begins_with("gear:"))
+	if it_p.x < 0:
+		it_p = _row_pos(func(r: Dictionary) -> bool: return str(r["id"]).begins_with("sealed:"))
+	await _send(it_p, MOUSE_BUTTON_LEFT)
+	var buy_p := _row_pos(func(r: Dictionary) -> bool: return str(r["kind"]) == "buy")
+	_check(buy_p.x > 0, "물건을 누르면 「사기」 줄이 보임")
+	await _send(buy_p, MOUSE_BUTTON_LEFT)
+	_check(g.bag.size() == nb + 1 and g.shards < sh, "사기 = 짐 +1, 빛 조각 줄어듦 (%d → %d)" % [sh, g.shards])
+	# 짐이 가득일 때 장비 줄: 까닭이 「짐」이어야(예전엔 「빛이 -N 모자라」)
+	while g.bag.size() < g.bag_size():
+		g.bag_add(Gear.roll_item(_world.data.balance["gear"], 20, "named", _world.rng, _world.player.class_id, _world.data.balance["classes"], g.next_uid, 1, "boots", 1))
+		g.next_uid += 1
+	_t.call("_rebuild")
+	await _frames(2)
+	it_p = _row_pos(func(r: Dictionary) -> bool: return str(r["id"]).begins_with("sealed:"))
+	if it_p.x < 0:
+		for k in 30:
+			await _send(Vector2(200, 300), MOUSE_BUTTON_WHEEL_DOWN)
+		it_p = _row_pos(func(r: Dictionary) -> bool: return str(r["id"]).begins_with("sealed:"))
+	await _send(it_p, MOUSE_BUTTON_LEFT)
+	var body := str(_t.get("_body"))
+	_check(body.contains("짐") and not body.contains("-"), "짐이 가득이면 까닭 = 짐 (말: %s)" % body.replace("\n", " / "))
+	_world.end_talk("done")
+	await _frames(3)
+
+	print("— 두르간 보관함")
+	for k in 20:
+		g.bag.pop_back()
+	_world.start_talk("durgan", _world.player.pos)
+	await _frames(3)
+	_t.call("choose_label", "stash")
+	await _frames(4)
+	var w: InfoWindow = _hud.window
+	_check(w.visible and w.mode == "bag" and w.stash_open, "보관함을 열면 짐 창이 같이 열림")
+	var tabs := 0
+	for r: Dictionary in _t.get("_rows"):
+		if str(r["kind"]) == "vtab":
+			tabs += 1
+	_check(tabs == _world.vault.tabs.size(), "금고 탭 줄 %d개" % tabs)
+	# 짐 칸 누름 = 맡기기
+	var v := _world.vault
+	var n0 := v.count()
+	nb = g.bag.size()
+	var cell: Array = w._bag_cells[0]
+	var wp := (cell[0] as Rect2).get_center()
+	var e := InputEventMouseButton.new()
+	e.position = wp
+	e.button_index = MOUSE_BUTTON_LEFT
+	e.pressed = true
+	w._gui_input(e)
+	e = e.duplicate()
+	e.pressed = false
+	w._gui_input(e)
+	await _frames(3)
+	_check(v.count() == n0 + 1 and g.bag.size() == nb - 1, "짐 칸 누름 = 보관함에 맡김")
+	# 둘째 탭으로 바꾸고 꺼낼 수 있나(예전엔 첫 탭만 보였음)
+	v.tabs[1]["items"].append(Gear.roll_item(_world.data.balance["gear"], 20, "named", _world.rng, _world.player.class_id, _world.data.balance["classes"], g.next_uid, 3, "ring", 3))
+	g.next_uid += 1
+	_t.call("_rebuild")
+	await _frames(2)
+	var t2 := _row_pos(func(r: Dictionary) -> bool: return str(r["kind"]) == "vtab" and str(r["id"]) == "1")
+	_check(t2.x > 0, "둘째 탭 줄이 창 안에 보임")
+	await _send(t2, MOUSE_BUTTON_LEFT)
+	_check(v.cur == 1, "탭 줄 누름 = 그 탭 보기")
+	nb = g.bag.size()
+	await _send((_t.call("_stash_rect", 0) as Rect2).get_center(), MOUSE_BUTTON_LEFT)
+	_check(g.bag.size() == nb + 1 and (v.tabs[1]["items"] as Array).is_empty(), "둘째 탭 칸 누름 = 짐으로 꺼냄")
+	# 짐이 가득일 때 꺼내기 → 까닭 알림
+	await _frames(2)
+	_said()
+	v.tabs[1]["items"].append(g.bag.pop_back())
+	while g.bag.size() < g.bag_size():
+		g.bag_add(Gear.roll_item(_world.data.balance["gear"], 20, "named", _world.rng, _world.player.class_id, _world.data.balance["classes"], g.next_uid, 1, "boots", 1))
+		g.next_uid += 1
+	_t.call("_rebuild")
+	await _frames(2)
+	await _send((_t.call("_stash_rect", 0) as Rect2).get_center(), MOUSE_BUTTON_LEFT)
+	await _frames(3)
+	_check(_said().contains("가득"), "짐이 가득이면 꺼낼 때 「짐이 가득 찼다」")
+	_world.end_talk("done")
+	await _frames(2)
+	print("상점·보관함 조작 %d개 중 실패 %d" % [_ok + _bad, _bad])
+	quit(1 if _bad > 0 else 0)
