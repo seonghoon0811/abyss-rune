@@ -623,8 +623,8 @@ def build(b, map_id='ash_01'):
     rim = [K.lump((x, y), rng.uniform(13, 22), rng) for x, y in
            [(i, e) for e in (Y0, Y1) for i in range(X0, X1 + 20, 26)] + [(e, i) for e in (X0, X1) for i in range(Y0, Y1 + 20, 26)]]
     clip = box(X0, Y0, X1, Y1).difference(unary_union(rim).difference(unary_union([LineString(p).buffer(w / 2 + 3) for p, w, _, _ in s.roads.values()])))
-    clip = unary_union([clip, *K.ends(s, 'king_e', (756, -117))])      # 다음 장과 겹치는 길 끝(넘는 순간 땅이 이어져 보이게)
-    s.markers.append(dict(id='walk_mid', type='walk', to='ash_02', at=[757.0, -116.5], dir=[1.0, 0.0], half=12.0, name='늦불 마을 쪽'))
+    import ash_rest      # 이음매 표(LINKS): 다음 장과 겹치는 길 끝(넘는 순간 땅이 이어져 보이게)과 넘어가는 선
+    clip = ash_rest.link(s, clip)
     camp_land(s)
     s.taken.append(LineString(river).buffer(15))
     bridge(s), post(s), riverside(s)
@@ -641,6 +641,7 @@ def build(b, map_id='ash_01'):
                 s.solid.append(m)
     s.props += b.camp_props() + b.camp_npcs() + b.camp_outskirts() + b.camp_animals()
     s.blocks += b.camp_blocks()
+    ash_rest.fill_lamps(s, clip, 112.0)
     roadside(s)
     print('이름이 보이는 자리(%, 전 → 후):', signs(s, clip))
     s.filled = fill(s, clip)

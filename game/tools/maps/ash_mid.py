@@ -463,8 +463,8 @@ def build(b, map_id='ash_02'):
     rim = [K.lump((x, y), rng.uniform(13, 22), rng) for x, y in
            [(i, e) for e in (Y0, Y1) for i in range(X0, X1 + 20, 26)] + [(e, i) for e in (X0, X1) for i in range(Y0, Y1 + 20, 26)]]
     clip = box(X0, Y0, X1, Y1).difference(unary_union(rim).difference(unary_union([LineString(p).buffer(w / 2 + 3) for p, w, _, _ in s.roads.values()])))
-    clip = unary_union([clip, *K.ends(s, 'king', (751, -115))])
-    s.markers.append(dict(id='walk_west', type='walk', to='ash_01', at=[751.0, -115.0], dir=[-1.0, 0.0], half=12.0, name='왕의 다리 쪽'))
+    import ash_rest
+    clip = ash_rest.link(s, clip)
     city_wall(s)
     areas, home = village(s)
     reeds(s), lamps(s), crossroads(s), pilgrims(s), manor(s), pasture(s), caravan_road(s), refugees(s), hill(s)
@@ -477,9 +477,11 @@ def build(b, map_id='ash_02'):
             m = K.lump(c, rng.uniform(5, 9), rng)
             if not m.intersects(busy):
                 s.solid.append(m)
+    ash_rest.fill_open(s, clip, 16.0)
+    ash_rest.fill_lamps(s, clip, 108.0)
     roadside(s)
     print('이름이 보이는 자리(%, 전 → 후):', W.signs(s, clip, SIGNS, adder(s), marks=('m_wall', 'm_gate', 'm_past')))
-    s.filled = W.fill(s, clip, (X0, Y0, X1, Y1), kind_of)
+    s.filled = W.fill(s, clip, (X0 - 38, Y0 - 38, X1 + 38, Y1 + 38), kind_of)
     home = dict(home, air='gold')
     m = s.build((1272.0, 113.0), '첫 초소를 지나 갈림길에서 늦불 마을까지. 북쪽은 닫힌 성읍, 남쪽은 끊긴 상단길이다.', clip, areas, home)
     m['_filled'] = s.filled

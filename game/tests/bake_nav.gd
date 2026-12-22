@@ -6,7 +6,13 @@ extends SceneTree
 func _initialize() -> void:
 	var data := GameData.load_default()
 	var done := 0
+	var only := ""   # --map=ash_03: 하나만(여럿을 나란히 구울 때)
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--map="):
+			only = arg.substr(6)
 	for file in DirAccess.get_files_at("res://data/maps"):
+		if only != "" and file.get_basename() != only:
+			continue
 		var m := data.map(file.get_basename())
 		if m == null or m.bounds.get_area() < NavGrid.BAKED_AREA:
 			continue

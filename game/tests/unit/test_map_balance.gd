@@ -111,11 +111,29 @@ func test_points_of_interest_spacing() -> void:
 	check(worst <= POI_GAP_MAX, "빈손 걷기: 볼거리까지 %.1fm ≤ %.0fm (%.0f, %.0f)" % [worst, POI_GAP_MAX, at.x, at.y])
 
 
+## 들판 하나를 이루는 장 모두: 걸어서 이어지는(표식 walk) 지도를 따라가 모은다. 이어진 장이 없으면 그 지도 하나.
+## 「들판에 이런 것이 몇 이상」은 들판 전체로 세고, 거리로 재는 검사는 장마다 따로 잰다.
+func _whole_field() -> Array[MapDef]:
+	var d := default_data()
+	var out: Array[MapDef] = [d.map(_field_id())]
+	var seen := {_field_id(): true}
+	var i := 0
+	while i < out.size():
+		for mk in out[i].markers_of("walk"):
+			if not seen.has(str(mk["to"])):
+				seen[str(mk["to"])] = true
+				out.append(d.map(str(mk["to"])))
+		i += 1
+	return out
+
+
 func test_rune_lamps() -> void:
-	var m := _field().map
+	var props: Array = []
+	for m in _whole_field():
+		props.append_array(m.props)
 	var lit := 0
 	var dead := 0
-	for pr in m.props:
+	for pr: Dictionary in props:
 		if str(pr["m"]) == "rune_lamp":
 			if bool(pr.get("lit", false)):
 				lit += 1
@@ -126,18 +144,18 @@ func test_rune_lamps() -> void:
 
 
 func test_edges_and_props_parse() -> void:
-	var m := _field().map
 	var styles := {}
-	for a in m.areas:
-		if a.edge != "":
-			styles[a.edge] = true
-	check(styles.size() >= 4, "가장자리 꾸밈 4종(숲·폐허·절벽·돌무더기): %s" % [styles.keys()])
 	var ruins := 0
-	for b in m.blocks:
-		if b.look == "ruin":
-			ruins += 1
+	for m in _whole_field():
+		for a in m.areas:
+			if a.edge != "":
+				styles[a.edge] = true
+		for b in m.blocks:
+			if b.look == "ruin":
+				ruins += 1
+		check(m.props.size() >= 30, "%s 소품 30개 이상(%d)" % [m.id, m.props.size()])
+	check(styles.size() >= 4, "가장자리 꾸밈 4종(숲·폐허·절벽·돌무더기): %s" % [styles.keys()])
 	check(ruins >= 12, "무너진 돌벽 12곳 이상(%d)" % ruins)
-	check(m.props.size() >= 30, "소품 30개 이상(%d)" % m.props.size())
 
 
 ## 걷는 칸만 지나는 최단 거리(m): 3-4 가중치 다익스트라를 칸 통(버킷 큐, 다이얼 방식)으로 — 가중치가 작은 정수라

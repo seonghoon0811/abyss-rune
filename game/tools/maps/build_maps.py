@@ -12,6 +12,7 @@ import json, math, os, random, sys
 
 import abbey_maps
 import ash_mid
+import ash_rest
 import ash_west
 import field_between
 import bulwark_maps
@@ -1853,7 +1854,7 @@ def settle_npcs(props):
 
 def main():
     settle_maps.B = field_between.B = sys.modules[__name__]
-    maps = [field_01(), under_01(), *floors_01(), *floors_02(), *floors_03(), *floors_r1(), *floors_r2(), test_open(), ash_west.build(sys.modules[__name__]), ash_mid.build(sys.modules[__name__])] + abbey_maps.build(sys.modules[__name__]) + bulwark_maps.build(sys.modules[__name__])
+    maps = [field_01(), under_01(), *floors_01(), *floors_02(), *floors_03(), *floors_r1(), *floors_r2(), test_open(), ash_west.build(sys.modules[__name__]), ash_mid.build(sys.modules[__name__]), *ash_rest.build(sys.modules[__name__])] + abbey_maps.build(sys.modules[__name__]) + bulwark_maps.build(sys.modules[__name__])
     os.makedirs(OUT, exist_ok=True)
     for m in maps:
         if 'props' in m:
@@ -1861,6 +1862,7 @@ def main():
         with open(os.path.join(OUT, m['id'] + '.json'), 'w', encoding='utf-8') as f:
             json.dump(m, f, ensure_ascii=False, indent=1)
         print('저장', m['id'])
+    ash_rest.write_levels(os.path.join(OUT, '..', 'world.json'))
     if '--preview' in sys.argv:
         d = sys.argv[sys.argv.index('--preview') + 1]
         os.makedirs(d, exist_ok=True)
