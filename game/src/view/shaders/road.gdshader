@@ -5,6 +5,9 @@
 // 수레바퀴 자국: 가운데에서 ±rut_off 두 줄을 살짝 어둡고 평평하게. 잿빛 세계 규칙대로 채도를 뺀다(이끼도 회녹색).
 // g1.3.19: 야영지 문 앞은 사람들이 고쳐 쓴 길(빠진 돌 약 12%), 멀어질수록 버려진 옛길(약 30%, 가장자리도 더 부서짐).
 //          빠진 자리 = 큰 무리(41m) + 몇 돌짜리 구멍(8.5m) + 돌 단위 들쭉날쭉 — '끝까지 똑같은 돌판'이던 것.
+// g1.3.264(12-22 성훈 님 「풀과 돌길 경계가 가위로 오린 듯」): 잡음 선이 돌 한가운데를 잘라 풀 융단에 바로 붙던 것 →
+//          ① 경계가 줄눈을 따라 간다(돌은 통째로 남거나 통째로 빠짐) ② 가장자리 띠(edge_band)는 돌이 성기게 빠지고
+//          ③ 남은 돌 틈·가장자리 돌 위로 마른 풀이 자라고 흙이 덮인다(풀 질감·색 = 땅 덮개 풀과 같은 것).
 shader_type spatial;
 render_mode cull_back;
 
@@ -27,6 +30,14 @@ uniform vec3 sand_tint : source_color = vec3(0.5);
 uniform float sand_scale = 3.0;
 uniform float sand_sat = 0.3;
 uniform float sand_fill = 0.0;
+uniform float edge_follow = 0.5;    // 경계가 줄눈을 따라가는 세기(m) — 돌 몸 +, 줄눈 -
+uniform float edge_band = 1.1;      // 가장자리 띠 폭(m): 여기서 돌이 성기고 틈에 풀
+uniform float edge_holes = 0.16;    // 가장자리 띠 끝에서 빠진 돌 문턱을 이만큼 올림
+uniform sampler2D grass_tex : source_color, filter_linear_mipmap, repeat_enable, hint_default_black;
+uniform vec3 grass_tint : source_color = vec3(0.5);
+uniform float grass_s = 2.2;
+uniform float grass_sat = 0.6;
+uniform float grass_k = 0.0;        // 0 = 틈 풀 없음
 
 varying vec2 wxz;
 
@@ -40,20 +51,22 @@ void fragment() {
 	float grain = texture(noise_rg, wxz / 1.7).r - 0.5;
 	float decay = smoothstep(decay_range.x, decay_range.y, UV.y);
 	float rag = ragged * (1.0 + 0.6 * decay);
-	float edge = UV2.y - across + wob * rag * 1.7 + grain * rag * 0.9;
+	vec2 uv = UV / tile;
+	vec3 arm = texture(arm_tex, uv).rgb;
+	float stone = smoothstep(0.8, 0.93, arm.r);   // 1 = 돌 몸, 0 = 줄눈
+	float edge = UV2.y - across + wob * rag * 1.7 + grain * rag * 0.9 + (stone - 0.5) * edge_follow;
 	if (edge < 0.0) {
 		discard;
 	}
-	// 빠진 돌: 큰 무리 + 몇 돌짜리 구멍 + 돌 단위 들쭉날쭉
+	float band = 1.0 - smoothstep(0.0, edge_band, edge);
+	// 빠진 돌: 큰 무리 + 몇 돌짜리 구멍 + 돌 단위 들쭉날쭉(구멍 둘레도 줄눈을 따라)
 	float hole = texture(noise_rg, wxz / 41.0 + vec2(0.37, 0.11)).r * 0.65
-		+ texture(noise_rg, wxz / 8.5 + vec2(0.71, 0.29)).g * 0.35 + grain * 0.4;
-	float thr = mix(holes_near, holes_far, decay);
+		+ texture(noise_rg, wxz / 8.5 + vec2(0.71, 0.29)).g * 0.35 + grain * 0.4 + (stone - 0.5) * 0.14;
+	float thr = mix(holes_near, holes_far, decay) + band * band * edge_holes;
 	if (hole < thr) {
 		discard;
 	}
-	vec2 uv = UV / tile;
 	vec3 col = texture(albedo_tex, uv).rgb * tint;
-	vec3 arm = texture(arm_tex, uv).rgb;
 	vec3 nrm = texture(normal_tex, uv).rgb;
 	col = mix(vec3(dot(col, vec3(0.299, 0.587, 0.114))), col, saturation);
 	float sm = 0.0;
@@ -73,9 +86,21 @@ void fragment() {
 	// 가장자리·구멍 둘레: 흙이 덮여 어둡고 평평해진다
 	float soil = 1.0 - smoothstep(0.0, 0.45, edge) * smoothstep(thr, thr + 0.07, hole);
 	col = mix(col, col * 0.62, soil);
+	// 돌 틈·가장자리 풀(g1.3.264): 가장자리 띠의 줄눈은 거의 다, 길 안쪽은 드문 무리만 · 띠 끝 돌 위로도 풀이 덮어 넘어온다
+	float gk = 0.0;
+	if (grass_k > 0.0) {
+		float gn = texture(noise_rg, wxz / 3.1 + vec2(0.41, 0.93)).r + grain * 0.35;
+		float joint = 1.0 - stone;
+		gk = joint * clamp(band * 1.3 + smoothstep(0.62, 0.8, gn) * 0.5, 0.0, 1.0)
+			+ band * band * smoothstep(0.5, 0.72, gn) * 0.85;
+		gk = clamp(gk * grass_k, 0.0, 1.0);
+		vec3 gc = texture(grass_tex, wxz / grass_s).rgb * grass_tint;
+		gc = mix(vec3(dot(gc, vec3(0.299, 0.587, 0.114))), gc, grass_sat);
+		col = mix(col, gc, gk);
+	}
 	float big = texture(noise_rg, wxz / 260.0).g;
-	ALBEDO = col * mix(0.82, 1.06, big) * mix(1.0, arm.r, 0.75 * (1.0 - sm));
-	NORMAL_MAP = mix(nrm, vec3(0.5, 0.5, 1.0), soil * 0.6);
+	ALBEDO = col * mix(0.82, 1.06, big) * mix(1.0, arm.r, 0.75 * (1.0 - max(sm, gk)));
+	NORMAL_MAP = mix(nrm, vec3(0.5, 0.5, 1.0), max(soil * 0.6, gk * 0.7));
 	NORMAL_MAP_DEPTH = 1.4;
 	ROUGHNESS = clamp(arm.g * 0.9 + rut * 0.1, 0.4, 1.0);
 }

@@ -198,7 +198,8 @@ const GROUND := {
 		"tb": Color(0.533, 0.518, 0.504), "mix": 0.3, "macro": 0.2, "sat": 0.4, "cover": 0.04, "cover_rim": 0.75},
 	# 큰길 바닥 = 포장 돌(MapView._build_paving) 아래·갓길의 다진 흙(g1.2.5: 질감 띠 대신 돌을 깐 길)
 	"road": {"alb": 105, "a": "ground_trail", "b": "ground_dirt", "sa": 3.0, "sb": 3.2, "ta": Color(0.38, 0.365, 0.35),
-		"tb": Color(0.44, 0.425, 0.41), "mix": 0.35, "macro": 0.2, "sat": 0.35, "cover": 0.03, "cover_rim": 0.6},
+		"tb": Color(0.44, 0.425, 0.41), "mix": 0.35, "macro": 0.2, "sat": 0.35, "cover": 0.03, "cover_rim": 0.6,
+		"bare_gravel": 0.55, "rim_lo": 0.3, "rim_hi": 0.7},   # g1.3.264 포장 옆은 흙·자갈 띠, 풀은 그 바깥부터
 	"crypt": {"alb": 105, "a": "stone_floor", "b": "ground_dirt", "sa": 3.0, "sb": 3.0, "ta": Color(0.8, 0.82, 0.9),
 		"tb": Color(0.55, 0.55, 0.56), "mix": 0.2, "macro": 0.2, "sat": 0.6},
 	# 야영지 마당: 밟아 다진 어두운 흙(사람 발길로 풀이 없음). 빛은 횃불·모닥불이 준다(g1.2.0)
@@ -271,7 +272,8 @@ func hall_floor(style: String, center: Vector2, ash: float, disc := 0.0) -> Shad
 ## 얼마나 덮는지는 바닥 look마다 GROUND의 cover(없으면 0 — 지하 바닥은 늘 0) + 모양 가장자리에 더 덮는 cover_rim
 ## (흙길은 가운데 맨흙·길섶은 풀), 걷는 곳 밖 평평한 땅은 COVER_TERRAIN.
 const COVER := {
-	"grass": {"tex": "cover_grass", "alb": 76.0, "hue": Color(0.62, 0.57, 0.2), "s": 2.2, "sat": 1.0},
+	# g1.3.264: 노랑 색조(0.62, 0.57, 0.2)·채도 1.0이 호박빛 등불 밑에서 주황 융단이 됨(12-22 성훈 님 스샷) → 잿빛 누른 풀(시안 a01 C 9~14)
+	"grass": {"tex": "cover_grass", "alb": 78.0, "hue": Color(0.58, 0.54, 0.38), "s": 2.2, "sat": 0.7},
 	"moss": {"tex": "tree_moss", "alb": 78.0, "hue": Color(0.33, 0.46, 0.41), "s": 1.5, "sat": 0.45, "floor": 0.5},
 	"gravel": {"tex": "cover_gravel", "alb": 96.0, "hue": Color(0.5, 0.49, 0.47), "s": 1.8, "sat": 0.4, "floor": 0.55},
 }
@@ -378,6 +380,9 @@ func ground(look: String, part := "edge") -> ShaderMaterial:
 	# 지하 바닥(part "solid_nc", 꼭짓점 색 없는 메시)은 덮개 없음 — 덮개 무게는 들판 바닥 꼭짓점 색에만 있다
 	if not part.ends_with("_nc"):
 		_cover_params(m, float(g.get("cover", 0.0)), float(g.get("cover_rim", 0.0)))
+		m.set_shader_parameter("rim_lo", float(g.get("rim_lo", 0.55)))
+		m.set_shader_parameter("rim_hi", float(g.get("rim_hi", 0.95)))
+		m.set_shader_parameter("bare_gravel", float(g.get("bare_gravel", 0.0)))
 	m.set_shader_parameter("albedo_a", _tex(g["a"], "diff"))
 	m.set_shader_parameter("normal_a", _tex(g["a"], "nor"))
 	m.set_shader_parameter("noise_rg", load(TEX + "noise_rg.png") as Texture2D)

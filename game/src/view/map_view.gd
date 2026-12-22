@@ -2466,6 +2466,13 @@ func _pave_strip(pts: PackedVector2Array, hw: float, mesh_hw: float) -> void:
 		_road_mat.set_shader_parameter("sand_scale", float(rg["sa"]))
 		_road_mat.set_shader_parameter("sand_sat", EnvKit.sat_k(float(rg["sat"])))
 		_road_mat.set_shader_parameter("sand_fill", 0.85)
+		# g1.3.264 돌 틈·가장자리 풀 = 땅 덮개 풀과 같은 질감·색(포장 끝에서 풀밭으로 이어지게)
+		var gc: Dictionary = EnvKit.COVER["grass"]
+		_road_mat.set_shader_parameter("grass_tex", kit._tex(str(gc["tex"]), "diff"))
+		_road_mat.set_shader_parameter("grass_tint", EnvKit.albedo_tint(str(gc["tex"]), gc["hue"], float(gc["alb"])))
+		_road_mat.set_shader_parameter("grass_s", float(gc["s"]))
+		_road_mat.set_shader_parameter("grass_sat", float(gc["sat"]))
+		_road_mat.set_shader_parameter("grass_k", 1.0)
 	# 마디마다 옆 방향(꺾인 곳은 두 선분 옆 방향의 이등분, 길이는 1/cos로 늘려 폭 유지)
 	var n := pts.size()
 	var sides: Array[Vector2] = []
@@ -2646,6 +2653,7 @@ func _build_scatter() -> void:
 				_tuft(rg, p, 0.7)   # 풀 덮개 구역은 포기를 더(따로 뽑는 수 — 다른 꾸밈 자리는 그대로)
 		y += step
 	_fringe_tufts(rg, noise)
+	_paving_tufts(rg, noise)
 
 
 ## g1.3.98 땅 덮개: 풀 포기 하나(키 큰 것 tall 몫, 둘셋씩 모여 남). rg = 꾸밈 자리와 따로 뽑는 수.
@@ -2656,6 +2664,30 @@ func _tuft(rg: RandomNumberGenerator, p: Vector2, tall_k: float) -> void:
 	if tall and rg.randf() < 0.5:
 		var q := p + Vector2(rg.randf_range(-0.5, 0.5), rg.randf_range(-0.5, 0.5))
 		_place_batch("grass_short", q, -1.0, rg.randf_range(0.8, 1.2) * kit.aabb("grass_short").size.y, rg.randf_range(0, TAU), 0.0, false)
+
+
+## g1.3.264 돌길 가장자리 풀 포기(12-22 「풀과 돌길 경계가 가위로 오린 듯」): 포장 끝(_build_paving 반폭) 안팎 ±0.6m에
+## 마른 풀 포기를 무리 지어 — 돌 틈에서 자라 경계선을 덮는다. 다른 길과 겹치는 곳·건물 곁은 건너뜀. rg = _vr과 따로.
+func _paving_tufts(rg: RandomNumberGenerator, noise: FastNoiseLite) -> void:
+	for a in map.areas:
+		if a.kind != MapShape.Kind.PATH or a.look != "road" or a.pts.size() < 2:
+			continue
+		var hw := minf(a.half_w * 0.72, 3.0)
+		for i in a.pts.size() - 1:
+			var p0 := a.pts[i]
+			var p1 := a.pts[i + 1]
+			var length := p0.distance_to(p1)
+			var dir := (p1 - p0) / length
+			var nrm := dir.orthogonal()
+			var t := rg.randf_range(0.0, 0.8)
+			while t < length:
+				for side: float in [-1.0, 1.0]:
+					var q := p0 + dir * t + nrm * side * (hw + rg.randf_range(-0.6, 0.6))
+					if _on_other_path(a, q) or _near_hall(q, 1.0):
+						continue
+					if rg.randf() < 0.6 * clampf(noise.get_noise_2dv(q) * 1.4 + 0.8, 0.0, 1.0):
+						_tuft(rg, q, 0.55)
+				t += rg.randf_range(0.7, 1.3)
 
 
 ## g1.3.98 길섶 풀(시안 a01: 흙길 양옆이 누런 풀숲): 걷는 곳 밖 5m 띠의 평평한 땅, 마른 풀 덮개 구역에만 포기를 놓는다.
