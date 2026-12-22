@@ -93,11 +93,23 @@ func test_events_call_known_sounds() -> void:
 	ev.append({"kind": &"shards_gained", "n": 3, "pos": p, "source": ""})
 	ev.append({"kind": &"rune_gained", "id": "a", "key": "k", "name": "", "desc": ""})
 	ev.append({"kind": &"player_pulled", "from": p, "to": p})
+	for g in 4:
+		ev.append({"kind": &"loot_drop", "id": g, "pos": p, "from": p, "grade": g, "name": ""})
+	ev.append({"kind": &"loot_pick", "id": 0, "pos": p, "grade": 1, "name": ""})
+	ev.append({"kind": &"bag_full", "pos": p})
+	ev.append({"kind": &"forged", "where": "bag:0", "what": "temper", "line": 0, "cost": 1, "name": ""})
+	ev.append({"kind": &"forged", "where": "bag:0", "what": "salvage", "shards": 2})
+	ev.append({"kind": &"stash_changed", "put": "a"})
+	ev.append({"kind": &"door_opened", "id": "d", "name": "", "pos": p})
+	ev.append({"kind": &"locked", "id": "d", "text": ""})
 	check(not w.enemies.is_empty(), "적이 있다")
 	var en: Enemy = w.enemies[0] if not w.enemies.is_empty() else null
 	if en != null:
 		ev.append({"kind": &"enemy_blink", "id": en.id, "from": p, "to": p})
 		ev.append({"kind": &"enemy_summoned", "id": en.id, "by": en.id, "pos": p})
+		ev.append({"kind": &"shot_fired", "id": 7, "from": en.id, "pos": p, "dir": Vector2.RIGHT})
+		ev.append({"kind": &"shot_end", "id": 7, "pos": p, "why": "hit"})
+		ev.append({"kind": &"enemy_blast", "id": en.id, "pos": p, "r": 2.0})
 		for mv: String in (data.balance["boss"] as Dictionary)["moves"]:
 			if not mv.begins_with("_"):
 				ev.append({"kind": &"boss_move", "id": en.id, "move": mv, "phase": 1})
@@ -159,3 +171,21 @@ func test_every_art_plays_its_own_sounds() -> void:
 			var miss: Array = sd.missing.keys().filter(func(k: Variant) -> bool: return not str(k).begins_with("enemy/dummy/"))   # 시험용 허수아비는 울음이 없음
 			check(miss.is_empty(), "%s.%s 없는 소리 이름 없음 %s" % [cid, id, miss])
 			sd.queue_free()
+## 다른 가지에서 들어올 몬스터·탄·나는 적도 소리가 갖춰져 있는지(director 표 기준).
+func test_director_tables_have_sounds() -> void:
+	var w := World.new(default_data(), 1)
+	var sd := _director(w)
+	for k: String in SoundDirector.MATERIAL:
+		if k == "dummy":
+			continue   # 허수아비는 목소리 없음(creak)
+		for v: String in ["vo_spot", "vo_idle", "vo_attack", "vo_hurt", "vo_death", "attack"]:
+			check(sd.has_sound("enemy/%s/%s" % [k, v]), "%s %s" % [k, v])
+	for k: String in SoundDirector.BIG:
+		check(sd.has_sound("enemy/%s/step" % k), "%s 발소리" % k)
+	for look: String in SoundDirector.SHOT_LOOK.values():
+		check(sd.has_sound("enemy/shot/%s_fire" % look) and sd.has_sound("enemy/shot/%s_end" % look), "탄 %s" % look)
+	for id: String in SoundDirector.FLY.values() + SoundDirector.BLAST.values() + SoundDirector.LOOT_DROP + ["enemy/blast_crystal"]:
+		check(sd.has_sound(id), id)
+	for b: String in ["abbey", "under"]:
+		check(sd.has_sound("amb/bed/" + b), "바탕 " + b)
+	sd.queue_free()

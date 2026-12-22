@@ -16,7 +16,7 @@ const POOL_2D := 20
 const MAX_EMITTERS := 14
 
 ## 바닥 재질(주인공 발소리): 지도 성격·구역 → r_hero 바닥 이름
-const SURFACE_THEME := {"crypt": "stone", "mine": "gravel", "vault": "ancient", "rift": "crystal"}
+const SURFACE_THEME := {"crypt": "stone", "mine": "gravel", "vault": "ancient", "rift": "crystal", "abbey": "stone", "under": "stone"}
 const SURFACE_ZONE := {"z0": "stone", "z2": "grass", "z5": "grass", "z6": "grass", "z7": "gravel", "z9": "gravel", "z10": "stone"}
 ## 구역 → 바탕 소리 · 배경음
 const BED_ZONE := {"z0": "camp", "z1": "ruin_wall", "z2": "farm", "z3": "ruin_wall", "z4": "brazier", "z5": "field", "z6": "forest",
@@ -25,13 +25,26 @@ const MUSIC_ZONE := {"z0": "camp", "z1": "field", "z2": "field", "z3": "field_da
 	"z7": "field_dark", "z8": "field_dark", "z9": "field_dark", "z10": "field_dark"}
 ## 지도 성격 → 엔진 잔향(SFX·Voice 버스): [방 크기, 젖음]
 const REVERB := {"field": [0.35, 0.06], "camp": [0.4, 0.09], "crypt": [0.75, 0.24], "mine": [0.6, 0.2], "vault": [0.9, 0.26],
-	"rift": [0.95, 0.3]}
+	"rift": [0.95, 0.3], "abbey": [0.85, 0.22], "under": [0.65, 0.2]}
 ## 적 몸 재질(맞는 소리)·처치 결
 const MATERIAL := {"husk": "husk", "beast": "flesh", "lunger": "husk", "brute": "stone", "dummy": "wood", "raider": "flesh",
 	"slaver": "metal", "thrall": "flesh", "miner": "husk", "crawler": "husk", "warden": "metal", "rift_beast": "crystal",
-	"shardling": "crystal", "rift_brute": "crystal"}
-const BIG := {"brute": true, "slaver": true, "warden": true, "rift_brute": true}
-const PAW := {"beast": true, "rift_beast": true}
+	"shardling": "crystal", "rift_brute": "crystal",
+	"husk_priest": "husk", "xbow": "flesh", "gatekeeper": "stone", "morc": "flesh", "hound": "flesh", "chain_hound": "flesh",
+	"beast_alpha": "flesh", "crystal_predator": "crystal", "carrion_crow": "flesh", "colossus": "metal", "drone": "metal",
+	"resonator": "metal", "resonant": "crystal", "rift_mother": "crystal", "lamp_husk": "husk", "lampkeeper": "husk",
+	"garrison_husk": "metal", "garrison_archer": "husk", "faceless_shield": "metal", "gatebearer": "metal"}
+const BIG := {"brute": true, "slaver": true, "warden": true, "rift_brute": true, "gatekeeper": true, "morc": true,
+	"crystal_predator": true, "colossus": true, "rift_mother": true, "lampkeeper": true, "gatebearer": true}
+const PAW := {"beast": true, "rift_beast": true, "hound": true, "chain_hound": true, "beast_alpha": true}
+## 나는 적(발소리 대신 날갯짓·기관 소리)
+const FLY := {"carrion_crow": "enemy/fly_wings", "drone": "enemy/fly_hum"}
+## 적 탄 모양(balance enemies.*.shot.look과 같게) → enemy/shot/<모양>_fire·_end
+const SHOT_LOOK := {"husk_priest": "orb", "xbow": "bolt", "garrison_archer": "bolt", "drone": "ray"}
+## 자폭 결(기계 / 결정)
+const BLAST := {"drone": "enemy/blast_machine", "resonator": "enemy/blast_machine", "colossus": "enemy/blast_machine"}
+## 전리품 등급(0 보통 … 3 전설) → 떨어지는 소리
+const LOOT_DROP := ["loot/drop_common", "loot/drop_magic", "loot/drop_rare", "loot/drop_legendary"]
 ## 지도 꾸밈(props.m) → 자리 소리
 const PROP_EMIT := {"rune_lamp": "emit/rune_lamp", "crystal_cluster_a": "emit/crystal", "crystal_cluster_b": "emit/crystal",
 	"conduit_frag": "emit/conduit", "rt_ring_gate": "emit/rune_gate", "rt_ring_inner": "emit/conduit", "cauldron": "emit/cauldron",
@@ -86,6 +99,7 @@ var _guard_until := -1.0
 # 적 상태 훑기
 var _e_state: Dictionary = {}      ## 적 id → 이전 상태
 var _e_step: Dictionary = {}       ## 적 id → [마지막 자리, 걸은 거리]
+var _shot_look: Dictionary = {}    ## 적 탄 id → 모양(orb·bolt·ray)
 var _idle_t := 4.0
 var _boss_ids: Dictionary = {}     ## 싸우고 있는 보스·네임드
 # UI 훑기
@@ -359,12 +373,14 @@ func _place() -> Array:
 	var m := world.map
 	if m.kind == "dungeon":
 		var th := m.theme
-		var bed: String = {"crypt": "crypt", "mine": "mine", "vault": "foundry"}.get(th, "")
-		var mus: String = {"crypt": "crypt", "mine": "mine", "vault": "foundry"}.get(th, "")
+		var bed: String = {"crypt": "crypt", "mine": "mine", "vault": "foundry", "abbey": "abbey", "under": "under"}.get(th, "")
+		var mus: String = {"crypt": "crypt", "mine": "mine", "vault": "foundry", "abbey": "crypt", "under": "mine"}.get(th, "")
 		if th == "rift":
 			bed = "rift_crystal" if m.id.ends_with("02") else "rift_whisper"
 			mus = bed
 		return [bed, mus, th, SURFACE_THEME.get(th, "stone")]
+	if m.theme == "under":
+		return ["under", "field_dark", "under", "stone"]
 	var z := world.zone_id
 	return [BED_ZONE.get(z, "field"), MUSIC_ZONE.get(z, "field"), "camp" if z == "z0" else "field", SURFACE_ZONE.get(z, "ash")]
 
@@ -490,6 +506,7 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"map_loaded":
 				_e_state.clear()
 				_e_step.clear()
+				_shot_look.clear()
 				_boss_ids.clear()
 				_music_override = ""
 				_stop_skill_loops()
@@ -646,6 +663,41 @@ func on_events(list: Array[Dictionary]) -> void:
 					play("enemy/summon", _wpos(e["pos"], 0.2))
 			&"player_pulled":
 				play("hero/pulled")
+			&"shot_fired":
+				var sk := _enemy(int(e.get("from", -1)))
+				var look: String = SHOT_LOOK.get(sk.kind, "orb") if sk != null else "orb"
+				_shot_look[int(e.get("id", -1))] = look
+				if _ok("shot_" + look, 0.08):
+					play("enemy/shot/%s_fire" % look, _wpos(e["pos"], 1.2))
+			&"shot_end":
+				var look2: String = _shot_look.get(int(e.get("id", -1)), "orb")
+				_shot_look.erase(int(e.get("id", -1)))
+				if str(e.get("why", "")) != "fade" and _ok("shotend", 0.06):
+					play("enemy/shot/%s_end" % look2, _wpos(e["pos"], 0.6), -3.0)
+			&"enemy_blast":
+				var bk := _enemy(int(e.get("id", -1)))
+				var bmat: String = MATERIAL.get(bk.kind, "") if bk != null else ""
+				var bid: String = BLAST.get(bk.kind if bk != null else "", "enemy/blast_crystal" if bmat == "crystal" else "enemy/blast_machine")
+				play(bid, _wpos(e["pos"], 0.4))
+			&"loot_drop":
+				var g := clampi(int(e.get("grade", 0)), 0, LOOT_DROP.size() - 1)
+				if g >= 2 or _ok("ldrop", 0.1):
+					later(0.12, func() -> void: play(LOOT_DROP[g], _wpos(e["pos"], 0.2)))
+			&"loot_pick":
+				if _ok("lpick", 0.06):
+					play("loot/pickup", _wpos(e["pos"], 0.3))
+			&"bag_full":
+				if _ok("bagfull", 0.8):
+					play("loot/bag_full")
+			&"forged":
+				play("loot/shards" if str(e.get("what", "")) == "salvage" else "camp/forge")
+			&"stash_changed":
+				play("camp/stash")
+			&"door_opened":
+				play("world/stone_door", _wpos(e.get("pos", world.player.pos), 1.0))
+			&"locked":
+				if _ok("locked", 0.8):
+					play("world/locked")
 			&"boss_strike":
 				var o2: Dictionary = e.get("o", {})
 				if _ok("bstrike", 0.15):
@@ -1230,7 +1282,12 @@ func _tick_enemies(delta: float) -> void:
 		if moved < 2.0:
 			rec[1] = float(rec[1]) + moved
 		_e_step[en.id] = rec
-		if BIG.has(en.kind):
+		if FLY.has(en.kind):
+			if float(rec[1]) > 2.5 and d < 16.0 and light_steps < 3:
+				rec[1] = 0.0
+				light_steps += 1
+				play(str(FLY[en.kind]), _wpos(en.pos, en.height), -4.0)
+		elif BIG.has(en.kind):
 			if float(rec[1]) > 1.4 and d < 30.0:
 				rec[1] = 0.0
 				play("enemy/%s/step" % en.kind, _wpos(en.pos, 0.1))

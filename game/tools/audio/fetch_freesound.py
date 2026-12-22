@@ -1,0 +1,109 @@
+"""Freesound에서 CC0(저작자 표시 없이 상업 이용 가능) 녹음만 골라 받는다.
+
+  python -I game/tools/audio/fetch_freesound.py            # QUERIES 전부(이미 받은 것은 건너뜀)
+  python -I game/tools/audio/fetch_freesound.py --refresh  # 검색을 다시 해서 목록을 새로 만듦
+
+받는 곳: $AUDIO_SRC/freesound/<묶음>/<소리id>.ogg (Freesound 고음질 미리듣기 ogg)
+목록:   game/tools/audio/freesound_cc0.json (묶음 → [{id, user, title, dur, url}]) — 저장소에 남겨 같은 것을 다시 받게.
+원재료 이름(dsp.names): "FS<묶음>_<id>" 예) FSfire_camp_364992
+
+검색 페이지의 CC0 거름(license:"Creative Commons 0")만 쓴다. 다른 라이선스(CC BY·BY-NC)는 받지 않는다.
+"""
+from __future__ import annotations
+
+import argparse
+import html
+import json
+import os
+import re
+import subprocess
+import sys
+import urllib.parse
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+LIST = os.path.join(HERE, "freesound_cc0.json")
+SRC = os.environ.get("AUDIO_SRC", "/tmp/audio_src")
+
+# 묶음 → (검색어들, 몇 개, 최소·최대 길이 초)
+QUERIES: dict[str, tuple[list[str], int, float, float]] = {
+    # 불(지금은 합성뿐이라 가장 티 남)
+    "fire_camp": (["campfire crackling", "bonfire crackle"], 6, 8, 400),
+    "fire_torch": (["torch fire burning", "small fire flame"], 5, 4, 300),
+    "fire_big": (["large fire roar", "big fire burning"], 5, 8, 400),
+    "fire_whoosh": (["fire whoosh ignite", "fire burst"], 8, 0.3, 6),
+    "embers": (["embers coals sizzle", "fireplace embers"], 4, 5, 300),
+    "boil": (["boiling pot bubbling", "cauldron bubbling"], 4, 4, 200),
+    # 물·바람·환경
+    "stream": (["small stream water flowing", "creek water"], 4, 8, 400),
+    "drip": (["water drip cave", "water drop"], 8, 0.2, 30),
+    "pond": (["water lapping small", "pond water"], 3, 5, 300),
+    "wind_howl": (["wind howling", "wind whistle ruins"], 5, 8, 400),
+    "flag": (["flag flapping wind", "cloth flapping wind"], 4, 4, 200),
+    "steam": (["steam hiss", "steam vent"], 5, 0.5, 30),
+    "wolf": (["wolf howl distant", "wolf howling"], 5, 2, 30),
+    "crow": (["crow caw", "raven call"], 5, 0.5, 20),
+    "glass_sing": (["singing glass", "wine glass rub"], 4, 1, 60),
+    # 크리처 목소리(크게 늦춘 테이프 목소리 대신)
+    "growl_big": (["monster growl", "creature growl deep"], 10, 0.4, 8),
+    "roar_big": (["monster roar", "creature roar"], 10, 0.5, 8),
+    "zombie": (["zombie groan", "undead moan"], 10, 0.4, 8),
+    "dog_growl": (["dog growl", "dog snarl"], 6, 0.4, 8),
+    "breath_beast": (["creature breathing", "monster breath"], 6, 0.5, 10),
+    "screech": (["creature screech", "monster screech"], 6, 0.3, 6),
+    # 돌·쇠
+    "stone_drag": (["stone door scrape", "heavy stone drag"], 6, 0.5, 15),
+    "chain": (["chains rattle", "chain drag"], 6, 0.5, 15),
+}
+
+
+def curl(url: str, out: str | None = None) -> bytes:
+    cmd = ["curl", "-sL", "-m", "300", "--retry", "3", "-A", "Mozilla/5.0", url]
+    if out:
+        cmd += ["-o", out]
+    r = subprocess.run(cmd, capture_output=True, check=True)
+    return r.stdout
+
+
+def search(q: str, page: int = 1) -> list[dict]:
+    qs = urllib.parse.urlencode({"q": q, "f": 'license:"Creative Commons 0"', "s": "Downloads (most first)", "page": page})
+    h = curl("https://freesound.org/search/?" + qs).decode("utf-8", "replace")
+    out = []
+    for m in re.finditer(r'data-sound-id="(\d+)"\s+data-username="([^"]*)".*?data-ogg="([^"]*)".*?data-title="([^"]*)"\s+data-duration="([\d.]+)"', h, re.S):
+        sid, user, ogg, title, dur = m.groups()
+        out.append({"id": int(sid), "user": html.unescape(user), "title": html.unescape(title), "dur": float(dur),
+                    "url": ogg.replace("-lq.ogg", "-hq.ogg")})
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--refresh", action="store_true")
+    a = ap.parse_args()
+    data = json.load(open(LIST, encoding="utf-8")) if os.path.exists(LIST) and not a.refresh else {}
+    for grp, (qs, n, lo, hi) in QUERIES.items():
+        if grp in data:   # 목록에 있으면 다시 검색하지 않음(손으로 뺀 것 — 총소리·닭 등 — 이 되살아나지 않게)
+            continue
+        got, seen = [], set()
+        for q in qs:
+            for s in search(q):
+                if s["id"] in seen or not (lo <= s["dur"] <= hi):
+                    continue
+                seen.add(s["id"])
+                got.append(s)
+        data[grp] = got[:n]
+        print(grp, len(data[grp]), [s["title"][:24] for s in data[grp]])
+    json.dump(data, open(LIST, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    n = 0
+    for grp, items in data.items():
+        d = os.path.join(SRC, "freesound", grp)
+        os.makedirs(d, exist_ok=True)
+        for s in items:
+            p = os.path.join(d, f"FS{grp}_{s['id']}.ogg")
+            if not os.path.exists(p) or os.path.getsize(p) < 1000:
+                curl(s["url"], p)
+                n += 1
+    print("받음", n)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

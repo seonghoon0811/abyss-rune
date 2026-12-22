@@ -66,5 +66,6 @@ Mixamo 원본 파일은 재배포가 금지라 이 공개 저장소에 올리지
 | **"Oculus Audio Pack 01" by Oculus VR, LLC** (https://developers.meta.com/vr/downloads/package/oculus-audio-pack-1/) — `facebookincubator/Meta-open-sound` 저장소 `corpora/oculus-audio-pack` | **CC BY 4.0 — 크레딧 필수**: "Oculus Audio Pack 01" by Oculus VR, LLC, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). 변경함 | 주인공·적 목소리(추임새·비명·숨), 크리처 울음, 발소리·옷·장비, 칼·타격, 환경 바탕(바람·물·불·동굴) |
 | Meta Piano · Meta Nylon Guitar (`facebookincubator/Meta-open-sound` `systems/instruments`) | CC0 1.0 | 배경음 11곡·짧은 곡 4의 피아노·기타 |
 | Kenney **Impact Sounds** · **Interface Sounds** · **Digital Audio** · **RPG Audio** (kenney.nl, GitHub 사본 `mge372585-png/kenney-audio-packs`, `ismetcabbar9-oss/kenney-audio-assets`) | CC0 1.0 (크레딧 권장: Kenney) | 타격 재질·UI 딸깍·물건 줍기·문·상자·동전 |
+| **Freesound** (freesound.org) 녹음 중 **CC0만** 88개 — 소리 id·올린 사람·제목 전체 목록 `tools/audio/freesound_cc0.json` (g1.3.195~) | CC0 1.0 (크레딧 의무 없음, 목록을 남겨 둠) | 바람(모든 바탕 소리), 모닥불·횃불·큰 불·숯·끓는 솥, 까마귀·늑대·물방울·김, 유리잔 문지른 울림(결정·등불막), 크리처 으르렁·포효·신음(짐승·큰 적 목소리 밑바탕), 돌문·사슬 |
 
 게임 안 「만든 사람들」 화면이 생기면 위 CC BY 문구를 그대로 싣는다.
