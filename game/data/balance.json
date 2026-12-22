@@ -31506,7 +31506,7 @@
           "deed_pages",
           "deed_list"
         ],
-        "hp_k": 0.5,
+        "hp_k": 0.75,
         "guard": {
           "arc": 100,
           "k": 0.5
@@ -31833,7 +31833,7 @@
           "harok_all",
           "bw_last_bell"
         ],
-        "hp_k": 0.48,
+        "hp_k": 0.8,
         "guard": {
           "arc": 100,
           "k": 0.5
@@ -31966,7 +31966,7 @@
           "bw_spring",
           "smash_s"
         ],
-        "hp_k": 0.8,
+        "hp_k": 1.0,
         "scale": 1.3,
         "lines": {
           "spot": "한 바퀴. 두 바퀴. 손대지 마시오.",
