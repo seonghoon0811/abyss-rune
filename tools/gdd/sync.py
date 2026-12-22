@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""구글 시트(xlsx로 받은 것)와 게임 데이터(game/data/*.json)를 맞춘다.
+"""구글 시트(파트별 파일을 xlsx로 받아 둔 폴더)와 게임 데이터(game/data/*.json)를 맞춘다.
 
-    python3 tools/gdd/sync.py 시트.xlsx            # 다른 곳만 알려 줌(아무것도 안 바꿈)
-    python3 tools/gdd/sync.py 시트.xlsx --apply    # 시트에서 바뀐 값을 게임 데이터에 넣음
-    python3 tools/gdd/sync.py 시트.xlsx --mark     # 지금 상태를 '마지막으로 맞춘 값'으로 적음
+    python3 tools/gdd/sync.py 시트폴더/            # 다른 곳만 알려 줌(아무것도 안 바꿈)
+    python3 tools/gdd/sync.py 시트폴더/ --apply    # 시트에서 바뀐 값을 게임 데이터에 넣음
+    python3 tools/gdd/sync.py 시트폴더/ --mark     # 지금 상태를 '마지막으로 맞춘 값'으로 적음
 
 원본 규칙: 시트가 기획 원본. 마지막으로 맞춘 값(last_sync.json)과 견주어
   시트만 바뀜 → 게임에 넣음 · 게임만 바뀜 → 시트에 옮길 목록 · 둘 다 바뀜 → 시트 값을 쓰고 따로 알림.
@@ -15,19 +15,17 @@ import json
 import sys
 from pathlib import Path
 
-from openpyxl import load_workbook
-
+import book as B
 import paths as P
 
 BASE = Path(__file__).with_name("last_sync.json")
 ADDR = "게임 위치"
 
 
-def read_sheet(xlsx: Path) -> dict[str, tuple[str, object]]:
+def read_sheet(xlsx: list[Path]) -> dict[str, tuple[str, object]]:
     """주소 → (탭!칸, 시트 값). 2행 머리글이 #으로 시작하는 칸과 주소 없는 줄은 뺀다."""
     out: dict[str, tuple[str, object]] = {}
-    book = load_workbook(xlsx, data_only=True)
-    for ws in book.worksheets:
+    for ws in B.tabs(B.load(xlsx)).values():
         names = [c.value for c in ws[1]]
         keys = [c.value for c in ws[2]] if ws.max_row >= 2 else []
         if ADDR not in names:
@@ -96,7 +94,7 @@ TITLE = {
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("xlsx", type=Path)
+    ap.add_argument("xlsx", type=Path, nargs="+")
     ap.add_argument("--apply", action="store_true")
     ap.add_argument("--mark", action="store_true")
     a = ap.parse_args()

@@ -1,14 +1,22 @@
 # 구글 시트와 게임 데이터 맞추기
 
-기획 원본은 구글 시트 [심연의 룬 데이터 테이블](https://docs.google.com/spreadsheets/d/1X-wmKNythrIekcVF1Q7jDeR28GtxNqQ4seEWDPagfiA/edit)이고,
+기획 원본은 구글 시트 [데이터 시트 · 00 목차와 연결표](https://docs.google.com/spreadsheets/d/1X-wmKNythrIekcVF1Q7jDeR28GtxNqQ4seEWDPagfiA/edit)와 같은 폴더의 파트별 파일 01~09이고,
 게임이 읽는 것은 `game/data/*.json`이다. 이 폴더의 도구가 둘을 견주고 시트에서 바뀐 값을 게임에 넣는다.
 
 ## 쓰는 법
 
-1. 시트를 xlsx로 받는다(구글 시트 메뉴 「파일 > 다운로드」 또는 드라이브 커넥터).
-2. `python3 tools/gdd/sync.py 시트.xlsx`: 다른 곳만 알려 준다. 아무것도 바꾸지 않는다.
-3. `python3 tools/gdd/sync.py 시트.xlsx --apply --mark`: 시트에서 바뀐 값을 json에 넣고 맞춘 기록을 적는다.
+1. 00~09 파일을 모두 xlsx로 받아 폴더 하나에 둔다(구글 시트 메뉴 「파일 > 다운로드」 또는 드라이브 커넥터).
+2. `python3 tools/gdd/sync.py 시트폴더/`: 다른 곳만 알려 준다. 아무것도 바꾸지 않는다.
+3. `python3 tools/gdd/sync.py 시트폴더/ --apply --mark`: 시트에서 바뀐 값을 json에 넣고 맞춘 기록을 적는다.
 4. 게임 시험(`game/tools/ci.sh`)을 돌리고 json과 `last_sync.json`을 함께 커밋한다.
+
+## 파일끼리의 연결 검사
+
+파일이 나뉘어 있어 구글 시트가 다른 파일의 값을 저절로 따라가지 않는다. 다른 파일 값은 숨긴 「참조_탭」에 베껴 두었다.
+
+1. `python3 tools/gdd/links.py 시트폴더/ --out 고칠것.json`: 끊긴 id와 원본과 달라진 참조 칸을 알려 준다.
+2. `고칠것.json`의 값을 시트에 써 넣는다(`refs`는 참조 탭, `links`는 탭연결의 F~I열).
+3. 참조 칸이 바뀌면 그 값을 쓰는 수식도 바뀐다. 다시 받아 낡은 참조가 0이 될 때까지 되풀이한다.
 
 `openpyxl`이 필요하다(`pip install openpyxl`).
 
