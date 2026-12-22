@@ -459,6 +459,8 @@ func on_event(e: Dictionary) -> void:
 			var d: Vector2 = e["dir"]
 			var style := str(e["style"])
 			var at := Vector3(p.x, PROJ_Y, p.y)
+			if style.begins_with("arrow") and player_view != null and player_view.model != null:
+				player_view.model.bow_loose()   # 시위를 놓는다(g1.3.182 — 당긴 시위·빛 화살이 이 순간 풀림)
 			var c := AMBER if style.begins_with("bolt") or style == "book" else PALE
 			if style.begins_with("shadow_"):
 				c = SHADOW

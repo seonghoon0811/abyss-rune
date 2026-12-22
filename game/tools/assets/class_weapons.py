@@ -36,63 +36,167 @@ def _uv(p):
     return (float(p[0] * 4 + 0.5), float(p[1] * 2 + p[2] * 4))
 
 
+BRONZE = {"color": (0.30, 0.2, 0.11), "metal": 0.9, "rough": 0.34}   ## 옛 룬 공학 청동(검게 삭은 바탕 + 닳은 모서리 빛)
+LIMB_GLOW = {"color": (1.0, 0.72, 0.38), "metal": 0.0, "rough": 0.4, "emit": (1.0, 0.6, 0.24), "emit_power": 3.0}
+
+## 시위를 거는 두 점(활 국소, m) — 게임이 시위를 손 따라 당겨 그린다(CharacterModel.BOW_NOCKS). bow()가 고치면 같이 고칠 것.
+BOW_HALF = 0.76
+LIMB_T0, LIMB_T1 = 0.017, 0.0085     ## 활대 반두께(뿌리·끝)
+LIMB_W0, LIMB_W1 = 0.031, 0.0135     ## 활대 반폭
+
+
+def _limb_path(t: float, sy: int):
+    """활대 중심선(0 = 몸통 끝, 1 = 끝): 시위 쪽(-X)으로 휘었다가 끝 22%는 과녁 쪽으로 되굽는다."""
+    y = 0.23 + t * (BOW_HALF - 0.23)
+    x = -0.17 * t ** 1.5
+    if t > 0.78:
+        u = (t - 0.78) / 0.22
+        x += 0.10 * u * u
+    return np.array((x, sy * y, 0.0))
+
+
+def _sweep(b: Builder, mat: str, centers: list, half_t: list, half_w: list, offset=None, n: int = 10, power: float = 0.55,
+           cap0: bool = True, cap1: bool = True):
+    """중심선을 따라 납작한 둥근 사각 단면(두께 = 활 평면 안 법선 쪽, 폭 = Z)을 이어 부드러운 관을 짓는다.
+    offset[k] = 법선 쪽으로 미는 양(m) — 활 배(시위 쪽 뿔)·등(과녁 쪽 청동 판) 겹을 얹을 때."""
+    rings = []
+    m = len(centers)
+    for k in range(m):
+        d = centers[min(k + 1, m - 1)] - centers[max(k - 1, 0)]
+        d = d / np.linalg.norm(d)
+        nrm = np.array((d[1], -d[0], 0.0))      # 활 평면 안에서 중심선에 수직
+        if nrm[0] < 0:
+            nrm = -nrm                          # 늘 과녁 쪽(+X)을 '등'으로
+        z = np.array((0.0, 0.0, 1.0))
+        c = centers[k] + nrm * (offset[k] if offset is not None else 0.0)
+        ring = []
+        for i in range(n):
+            a = 2 * math.pi * i / n
+            ca, sa = math.cos(a), math.sin(a)
+            p = c + nrm * half_t[k] * math.copysign(abs(ca) ** power, ca) + z * half_w[k] * math.copysign(abs(sa) ** power, sa)
+            nn = nrm * ca * half_w[k] + z * sa * half_t[k]
+            nn = nn / max(np.linalg.norm(nn), 1e-9)
+            ring.append(b.vert(mat, p, nn, (i / n, k / max(m - 1, 1))))
+        rings.append((ring, c, d))
+    for k in range(m - 1):
+        r0, r1 = rings[k][0], rings[k + 1][0]
+        for i in range(n):
+            a, bb, cc, dd = r0[i], r0[(i + 1) % n], r1[(i + 1) % n], r1[i]
+            b.tri(mat, a, cc, bb)
+            b.tri(mat, a, dd, cc)
+    for idx, on, sgn in ((0, cap0, -1.0), (m - 1, cap1, 1.0)):
+        if not on:
+            continue
+        ring, c, d = rings[idx]
+        ci = b.vert(mat, c + d * sgn * 0.002, d * sgn, (0.5, 0.5))
+        pts = b.parts[mat]["p"]
+        cap = [b.vert(mat, pts[v], d * sgn, (0.5, 0.5)) for v in ring]
+        for i in range(n):
+            if sgn > 0:
+                b.tri(mat, ci, cap[i], cap[(i + 1) % n])
+            else:
+                b.tri(mat, ci, cap[(i + 1) % n], cap[i])
+
+
 def bow(path: str) -> int:
-    """되굽은 장궁(1.42m): 검은 뿔을 덧댄 나무 활대가 끝에서 과녁 쪽으로 휘어 나간다(로아 호크아이·D4 로그 장궁 실루엣).
-    손잡이 = 감은 가죽 + 위에 화살 받침 + 그 위 유리 룬 그릇(팔각 쇠테 안 호박빛 룬 — 사냥감 표식의 빛).
-    시위는 끝 두 점을 잇는 곧은 빛 실(룬 실 — 쿼터뷰에서 활 모양이 읽히게 옅게 빛남)(손잡이에서 약 15cm 뒤)(당김은 아직 몸 동작만 — 시위 휨은 다음 판)."""
+    """룬 장궁(1.52m, g1.3.182 — 성훈 님 「활 모델이 볼품없음」): 옛 룬 공학 청동 몸통 + 겹친 활대.
+    - 몸통(줌통 위아래 0.46m): 검게 삭은 청동을 깎아 낸 모양, 가운데 감은 가죽 손잡이, 손잡이 위 양옆에 호박빛 룬 그릇(유리 렌즈 + 청동 테).
+    - 활대: 밝은 물푸레 결 심 + 시위 쪽 검은 뿔 배 + 과녁 쪽 청동 마디 판 넷 + 등 한가운데 빛나는 룬 홈(쿼터뷰·어둠에서 활 모양이 읽히게).
+    - 끝: 과녁 쪽으로 되굽고, 청동 덮개에서 작은 칼깃이 뻗음.
+    - 몸통에서 과녁 쪽으로 청동 날개 둘(줌통 위·아래) — 실루엣.
+    시위는 모델에 없다 — 게임이 BOW_NOCKS 두 점 사이를 빛 실로 그리고, 당길 때 손을 따라 V로 꺾는다(CharacterModel)."""
     b = Builder()
-    for k, v in (("wood", BOW_WOOD), ("horn", HORN), ("grip", GRIP), ("iron", IRON), ("glass", GLASS), ("rune", RUNE),
-                 ("string", STRING)):
+    for k, v in (("wood", BOW_WOOD), ("horn", HORN), ("grip", GRIP), ("bronze", BRONZE), ("glass", GLASS),
+                 ("rune", RUNE), ("glow", LIMB_GLOW)):
         b.material(k, v)
-    half = 0.78   # 1.56m 장궁(사람 키 가까이 — 쿼터뷰에서 활이 무기로 읽히게)
-    tips = []
+    nocks = []
     for sy in (1, -1):
-        pts, radii = [], []
-        n = 14
-        for i in range(n + 1):
-            t = i / n
-            y = 0.09 + t * (half - 0.09)
-            # 시위에 당겨 활대가 시위 쪽(-X)으로 휘고(손잡이 = 가장 앞), 끝 20%는 과녁 쪽으로 되굽는다(되굽은 활)
-            x = -0.2 * t ** 1.6
-            if t > 0.8:
-                u = (t - 0.8) / 0.2
-                x += 0.075 * u * u
-            pts.append(np.array((x, sy * y, 0.0)))
-            radii.append(0.019 * (1 - t) + 0.0075 * t)
-        procgen._tube(b, "wood", pts, radii, 6, 0.0, cap=True)
-        # 뿔 덧대기(활 배 쪽, 바깥 2/3)
-        horn_pts = [p + np.array((-r * 0.55, 0.0, 0.0)) for p, r in zip(pts[3:12], radii[3:12])]
-        procgen._tube(b, "horn", horn_pts, [r * 0.62 for r in radii[3:12]], 5, 0.0, cap=False)
-        tip = pts[-1]
-        tips.append(tip)
-        # 끝 쇠 고리(시위 거는 곳)
-        _prism(b, "iron", [[p + tip - np.array((0, sy * 0.03, 0)) for p in s] for s in
-                           _cyl_sections(0.0, sy * 0.03, 0.011, 0.009, n=6)], closed_tip=False)
-    # 손잡이: 가죽 감기(납작한 팔각) + 쇠 덧띠 둘
-    _prism(b, "grip", _cyl_sections(-0.1, 0.1, 0.022, 0.022, n=8, steps=2), closed_tip=False)
-    for k in range(7):
-        y0 = -0.085 + k * 0.026
-        _prism(b, "grip", _cyl_sections(y0, y0 + 0.014, 0.025, 0.0255, n=8), closed_tip=False)
-    for y0 in (-0.11, 0.095):
-        _prism(b, "iron", _cyl_sections(y0, y0 + 0.016, 0.026, 0.026, n=8), closed_tip=False)
+        # 몸통 한쪽(줌통 가운데 → 활대 뿌리): 손잡이에서 굵어졌다가 뿌리에서 활대 폭으로 넓고 얇게
+        ys = np.linspace(0.0, 0.25, 12)
+        cen = [np.array((0.012 * math.sin(math.pi * y / 0.25) * (1 if y > 0.06 else 0), sy * y, 0.0)) for y in ys]
+        ht = [0.024 if y < 0.07 else 0.024 + 0.006 * math.sin(math.pi * min((y - 0.07) / 0.14, 1.0) * 0.5) - 0.009 * max(y - 0.19, 0) / 0.06
+              for y in ys]
+        hw = [0.017 if y < 0.07 else 0.017 + (LIMB_W0 - 0.017) * min((y - 0.07) / 0.15, 1.0) for y in ys]
+        _sweep(b, "bronze", cen, ht, hw, cap0=False, cap1=False, n=12)
+        # 활대(0~1): 심 + 배 + 등 판 + 룬 홈
+        ts = np.linspace(0.0, 1.0, 26)
+        lc = [_limb_path(t, sy) for t in ts]
+        lt = [LIMB_T0 * (1 - t) + LIMB_T1 * t for t in ts]
+        lw = [LIMB_W0 * (1 - t) + LIMB_W1 * t for t in ts]
+        _sweep(b, "wood", lc, lt, lw)
+        _sweep(b, "horn", lc, [x * 0.5 for x in lt], [x * 0.86 for x in lw], offset=[-x * 0.62 for x in lt])
+        for t0, t1 in ((0.04, 0.2), (0.26, 0.42), (0.48, 0.62), (0.68, 0.79)):
+            tt = np.linspace(t0, t1, 5)
+            pc = [_limb_path(t, sy) for t in tt]
+            pt = [LIMB_T0 * (1 - t) + LIMB_T1 * t for t in tt]
+            pw = [LIMB_W0 * (1 - t) + LIMB_W1 * t for t in tt]
+            _sweep(b, "bronze", pc, [x * 0.42 for x in pt], [x * 1.08 for x in pw], offset=[x * 0.78 for x in pt], n=8)
+        tg = np.linspace(0.0, 0.93, 22)
+        gc = [_limb_path(t, sy) for t in tg]
+        gt = [LIMB_T0 * (1 - t) + LIMB_T1 * t for t in tg]
+        gw = [(LIMB_W0 * (1 - t) + LIMB_W1 * t) * 0.34 for t in tg]
+        _sweep(b, "glow", gc, [0.0022] * len(tg), gw, offset=[x * 1.22 for x in gt], n=6)
+        # 옆면 룬 실(활대 양옆, 등 가까이) — 옆에서·위에서 봐도 활 곡선이 빛으로 읽히게
+        for zs in (1, -1):
+            sc = [p + np.array((0.0, 0.0, zs * ((LIMB_W0 * (1 - t) + LIMB_W1 * t) + 0.0012))) for p, t in zip(gc, tg)]
+            _sweep(b, "glow", sc, [x * 0.16 for x in gt], [0.0016] * len(tg), offset=[x * 0.45 for x in gt], n=6)
+        # 끝 덮개 + 칼깃(과녁 쪽 위로 뻗는 납작한 날)
+        tc = np.linspace(0.9, 1.0, 5)
+        _sweep(b, "bronze", [_limb_path(t, sy) for t in tc], [LIMB_T1 * 1.35] * 5, [LIMB_W1 * 1.25] * 5, n=10)
+        tip = _limb_path(1.0, sy)
+        d = tip - _limb_path(0.97, sy)
+        d = d / np.linalg.norm(d)
+        nrm = np.array((abs(d[1]), -d[0] * np.sign(d[1]), 0.0))
+        fin = [tip + d * 0.004 - nrm * 0.006, tip + d * 0.05 + nrm * 0.03, tip + d * 0.085 + nrm * 0.004,
+               tip + d * 0.02 - nrm * 0.008]
+        fin2 = [(p[0], p[1]) for p in fin]
+        if sy < 0:
+            fin2 = list(reversed(fin2))
+        _slab(b, "bronze", fin2, -0.0028, 0.0028, _uv)
+        # 시위 거는 자리 = 끝 조금 안쪽의 배(시위 쪽) 면
+        nk = _limb_path(0.965, sy)
+        nocks.append(nk + np.array((-0.008, 0.0, 0.0)))
+        # 청동 날개(몸통 → 과녁 쪽 위로 뻗은 얇은 날): 볼록 다각형
+        wing = [(0.02, sy * 0.09), (0.075, sy * 0.16), (0.07, sy * 0.24), (0.03, sy * 0.27), (0.012, sy * 0.2)]
+        if sy < 0:
+            wing = list(reversed(wing))
+        _slab(b, "bronze", wing, -0.004, 0.004, _uv)
+        # 날개 안 룬 홈 한 줄(빛)
+        g2 = [(0.028, sy * 0.12), (0.06, sy * 0.17), (0.057, sy * 0.21), (0.026, sy * 0.15)]
+        if sy < 0:
+            g2 = list(reversed(g2))
+        for zz in (1, -1):
+            _slab(b, "glow", g2, zz * 0.004, zz * 0.0052, _uv) if zz > 0 else _slab(b, "glow", g2, -0.0052, -0.004, _uv)
+    # 손잡이: 감은 가죽(마디 일곱) + 청동 띠 둘
+    gy = np.linspace(-0.075, 0.06, 8)
+    _sweep(b, "grip", [np.array((0.0, y, 0.0)) for y in gy], [0.0265] * 8, [0.0205] * 8, n=12)
+    for k in range(6):
+        y0 = -0.068 + k * 0.022
+        yy = np.linspace(y0, y0 + 0.011, 3)
+        _sweep(b, "grip", [np.array((0.0, y, 0.0)) for y in yy], [0.0285] * 3, [0.0225] * 3, n=12)
+    for y0 in (-0.088, 0.062):
+        yy = np.linspace(y0, y0 + 0.016, 3)
+        _sweep(b, "bronze", [np.array((0.0, y, 0.0)) for y in yy], [0.029] * 3, [0.0235] * 3, n=12)
     # 화살 받침(손잡이 위 과녁 쪽 작은 턱)
-    _slab(b, "horn", [(0.0, 0.112), (0.034, 0.118), (0.034, 0.128), (0.0, 0.135)], -0.006, 0.006, _uv)
-    # 유리 룬 그릇: 손잡이 위 활 안쪽(시위 쪽)에 팔각 쇠테 + 유리 + 가운데 룬
-    cy = 0.2
-    R = 0.04
-    ring = [(-0.035 + R * 0.7 * math.cos(math.pi / 8 + i * math.pi / 4), cy + R * math.sin(math.pi / 8 + i * math.pi / 4))
-            for i in range(8)]
-    _slab(b, "iron", ring, -0.016, 0.016, _uv)
-    inner = [(-0.035 + (x + 0.035) * 0.72, cy + (y - cy) * 0.72) for x, y in ring]
-    for sz in (-1, 1):
-        _slab(b, "glass", inner, sz * 0.016, sz * 0.021, _uv) if sz > 0 else _slab(b, "glass", inner, -0.021, -0.016, _uv)
-    core = [(-0.035 + 0.012 * math.cos(i * math.pi / 3), cy + 0.02 * math.sin(i * math.pi / 3)) for i in range(6)]
-    _slab(b, "rune", core, -0.023, 0.023, _uv)
-    # 시위
-    a, c = tips
-    procgen._tube(b, "string", [a + np.array((0, -0.02, 0)), (a + c) * 0.5 - np.array((0, 0, 0)), c + np.array((0, 0.02, 0))],
-                  [0.0045, 0.0045, 0.0045], 4, 0.0, cap=False)
+    _slab(b, "horn", [(0.02, 0.075), (0.044, 0.08), (0.044, 0.09), (0.02, 0.097)], -0.007, 0.007, _uv)
+    # 룬 그릇: 손잡이 위(y 0.15) 몸통 양옆에 청동 테 + 호박빛 렌즈(사냥감 표식의 빛)
+    cy, cx = 0.15, 0.012
+    for zz in (1, -1):
+        ring = [(cx + 0.027 * math.cos(math.pi / 8 + i * math.pi / 4), cy + 0.034 * math.sin(math.pi / 8 + i * math.pi / 4))
+                for i in range(8)]
+        inner = [(cx + (x - cx) * 0.7, cy + (y - cy) * 0.7) for x, y in ring]
+        core = [(cx + 0.008 * math.cos(i * math.pi / 3), cy + 0.016 * math.sin(i * math.pi / 3)) for i in range(6)]
+        z0 = 0.026
+        if zz > 0:
+            _slab(b, "bronze", ring, z0 - 0.004, z0 + 0.003, _uv)
+            _slab(b, "glass", inner, z0 + 0.003, z0 + 0.006, _uv)
+            _slab(b, "rune", core, z0 + 0.006, z0 + 0.0075, _uv)
+        else:
+            _slab(b, "bronze", ring, -z0 - 0.003, -z0 + 0.004, _uv)
+            _slab(b, "glass", inner, -z0 - 0.006, -z0 - 0.003, _uv)
+            _slab(b, "rune", core, -z0 - 0.0075, -z0 - 0.006, _uv)
     b.write(path)
+    print("시위 두 점", [tuple(round(float(v), 4) for v in p) for p in nocks])
     return b.tris()
 
 

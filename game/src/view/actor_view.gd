@@ -91,19 +91,23 @@ const SKILL_MOTIONS := {   ## 옛 열쇠 자세(g1.3.53~111) — 지금은 안 �
 ## 구웠으므로 from 0 · 빠르기 1 · hit = 규칙의 windup / strikes[0].t (test_skill_clips_match_rules가 확인).
 const CLASS_CLIPS := {
 	"hunter": {
+		# g1.3.182(성훈 님 12-21 「쏘는 동작 매우 어색」): forge/archery.py 틀로 다시 지음 — 활 손은 어깨에서 과녁으로 뻗고,
+		# 시위 손가락이 활 기준 시위 자리 → 턱 옆 닻까지 당김(게임이 시위를 손가락 따라 V로 그리고 빛 화살을 건다).
+		# 쏜 뒤엔 시위 손이 다시 시위로 와서 set(가슴 높이로 든 겨눔 준비)으로 ready초까지 버팀 → 낮은 준비(= 서기)로 내림.
+		# chain = 앞 동작이 아직 set이면(ready 전) 트는 판 — set에서 바로 시작해 연사 중 활이 내려갔다 올라오지 않음.
 		"combo": [
-			{"anim": "h_atk1", "from": 0.0, "hit": 0.17, "one_hand": true, "warp": [[9.0, 1.0]]},   # 허리에서 채어 짧게 당겨 쏨
-			{"anim": "h_atk2", "from": 0.0, "hit": 0.15, "one_hand": true, "warp": [[9.0, 1.0]]},   # 오른쪽으로 비켜 디디며 활을 눕혀 쏨
-			{"anim": "h_atk3", "from": 0.0, "hit": 0.36, "one_hand": true, "warp": [[9.0, 1.0]]},   # 다리를 벌려 낮추고 끝까지 당겨 꿰기 → 반동
+			{"anim": "h_atk1", "chain": "h_atk1_c", "ready": 1.05, "from": 0.0, "hit": 0.17, "one_hand": true, "warp": [[9.0, 1.0]]},   # 허리에서 채어 올리며 턱까지 당겨 쏨
+			{"anim": "h_atk2", "chain": "h_atk2_c", "ready": 1.05, "from": 0.0, "hit": 0.15, "one_hand": true, "warp": [[9.0, 1.0]]},   # 오른쪽으로 디디며 활을 눕혀 빠르게
+			{"anim": "h_atk3", "chain": "h_atk3_c", "ready": 1.25, "from": 0.0, "hit": 0.36, "one_hand": true, "warp": [[9.0, 1.0]]},   # 낮춰 끝까지 당겨 버팀 → 반동
 		],
-		# 피하기: 몸을 낮게 숙여 박차고 나가 → 오른손으로 땅을 짚고 옆으로 미끄러지며 멈춤 → 활을 든 채 일어남
+		# 피하기: 웅크려 박차고 낮게 미끄러지듯 질주(활은 뒤로 눕혀 끎) → 오른손 땅 짚고 미끄러져 멈춤 → 낮은 준비로
 		"dash": {"anim": "h_dash", "from": 0.0, "hit": 0.22, "one_hand": true, "warp": [[9.0, 1.0]]},
 		"skills": {
-			&"bitsal": {"anim": "h_fan", "from": 0.0, "hit": 0.26, "warp": [[9.0, 1.0]]},      # 활을 눕혀 당기고 놓으며 몸통을 쓸어 부채꼴
-			&"hwae": {"anim": "h_sky", "from": 0.0, "hit": 0.34, "warp": [[9.0, 1.0]]},      # 몸을 젖혀 하늘로 신호 화살
-			&"matbaram": {"anim": "h_leap", "from": 0.0, "hit": 0.22, "warp": [[9.0, 1.0]]},     # 뒤로 뛰며 공중에서 당겨 쏨
-			&"sal": {"anim": "h_pierce", "from": 0.0, "hit": 0.6, "warp": [[9.0, 1.0]]},    # 무릎을 꿇으며 끝까지 당김 → 반동으로 밀림
-			&"gatbalgi": {"anim": "h_dawn", "from": 0.0, "hit": 0.5, "warp": [[9.0, 1.0]]},          # 웅크렸다 튀어 오르며 하늘 높이 쏘아 올림
+			&"bitsal": {"anim": "h_fan", "chain": "h_fan_c", "ready": 1.0, "from": 0.0, "hit": 0.26, "warp": [[9.0, 1.0]]},      # 활을 눕혀 당기고 놓으며 쓸어 부채꼴
+			&"hwae": {"anim": "h_sky", "chain": "h_sky_c", "ready": 1.1, "from": 0.0, "hit": 0.34, "warp": [[9.0, 1.0]]},      # 몸을 젖혀 하늘로 신호 화살
+			&"matbaram": {"anim": "h_leap", "chain": "h_leap_c", "ready": 0.72, "from": 0.0, "hit": 0.22, "warp": [[9.0, 1.0]]},     # 뒤로 뛰며 공중에서 당겨 쏨
+			&"sal": {"anim": "h_pierce", "chain": "h_pierce_c", "ready": 1.22, "from": 0.0, "hit": 0.6, "warp": [[9.0, 1.0]]},    # 무릎 꿇으며 길게 당김 → 반동
+			&"gatbalgi": {"anim": "h_dawn", "chain": "h_dawn_c", "ready": 1.08, "from": 0.0, "hit": 0.5, "warp": [[9.0, 1.0]]},          # 웅크렸다 튀어 오르며 하늘 높이
 		},
 	},
 	"mage": {
@@ -198,6 +202,14 @@ var _clip: Dictionary = {}   ## 지금 틀고 있는 평타 동작(COMBO_CLIPS �
 
 
 ## 평타 동작 박자: 지금 재생 위치에 맞는 속도로(맞힌 순간 멈춤은 CharacterModel이 따로).
+## 앞 동작(길잡이 쏘기)이 아직 겨눔 준비(set)를 버티는 중인가 — ready초 전이면 참.
+func _in_ready() -> bool:
+	if _clip.is_empty() or not _clip.has("ready"):
+		return false
+	var a := str(_clip["anim"])
+	return model.current == a and model.anim.is_playing() and model.anim.current_animation_position < float(_clip["ready"])
+
+
 func _tick_clip() -> void:
 	if _clip.is_empty() or model.current != str(_clip["anim"]):
 		return
@@ -219,6 +231,9 @@ func _tick_clip() -> void:
 
 ## 직업 동작 하나를 처음부터(평타·스킬·구르기 공용).
 func _start_clip(c: Dictionary, blend := 0.06) -> void:
+	if c.has("chain") and _in_ready():
+		c = c.duplicate()
+		c["anim"] = c["chain"]   # 앞 쏘기가 아직 겨눔 준비(set)면 set에서 시작하는 판(g1.3.182)
 	model.play_from(str(c["anim"]), float(c["from"]), clip_rate(c, float(c["from"])), blend)
 	model.set_one_hand(bool(c.get("one_hand", true)))
 	_clip = c

@@ -1,93 +1,242 @@
-import sys; import os; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
-import motion_forge as M, numpy as np
-F=1/30
-FWD=(0,0,1)
-notch=M.load('bow_notch'); shoot=M.load('bow_shoot'); pull=M.load('m_bow_pull'); rel=M.load('m_bow_release')
-idle=M.load('h_idle')
-DRAW=M.seg(notch,0.55,1.1)
-REL=M.seg(shoot,0,0.6)
+"""길잡이(활) 동작 전부(g1.3.182 다시 지음 — 성훈 님 12-21 「달리기·대시 어색, 활 볼품없음, 쏘는 동작 매우 어색」).
 
-def settle(c, tail=0.18):
-    """끝을 길잡이 서기 자세로 섞어 닫는다."""
-    return M.cat(c, M.hold(idle,0.0,tail+0.1), blend=tail)
+  python3 game/tools/assets/forge/hunter.py
 
-def shot(draw_len, rel_k=1.0, draw=DRAW, release=REL):
-    return M.cat(M.retime(draw, draw_len - F), M.speed(release, rel_k), blend=0.0)
+쏘기는 archery.py 틀(자세 곡선 → 두 팔 IK)로 짓는다. 쏘기 동작마다 두 벌:
+  h_x   = 낮은 준비(= 서기 h_idle)에서 시작
+  h_x_c = 겨눔 준비(set: 활을 가슴 높이로 들고 시위에 손가락)에서 시작 — 연사할 때 앞 동작이 아직 set이면 이것을
+          고른다(ActorView, 클립 키 chain). 그래서 연사 중에는 활이 내려갔다 올라오지 않는다.
+모든 쏘기: 놓은 뒤 0.2초 안에 시위 손이 다시 시위로 와서(다음 화살이 맺힘) set으로 버티다가(READY까지) 낮은 준비로 내림.
+"""
+import os
+import sys
 
-out={}
-# 평타 1: 허리에서 채듯 짧게 당겨 쏨 — 몸통이 쏘는 순간 확 돌았다 돌아옴
-a=shot(0.17, 1.4, draw=M.seg(notch,0.75,1.1))
-a=M.aim_at(a,0.17,FWD)
-a=M.turn_spread(a,['spine_02','spine_03'],[(0.0,(0,8,0)),(0.15,(0,8,0)),(0.2,(-3,-6,0)),(0.4,(0,0,0))])
-a=M.sink(a,[(0.1,(0,0,0)),(0.18,(0,-0.04,-0.03)),(0.4,(0,0,0))])
-out['h_atk1']=settle(a)
-# 평타 2: 활을 25° 눕혀 빠르게 한 대 더 — 몸을 왼쪽으로 기울임
-b=shot(0.15, 1.5, draw=M.seg(notch,0.8,1.1))
-b=M.aim_at(b,0.15,FWD)
-b=M.turn(b,'hand_l',[(0.0,(0,0,0)),(0.12,(0,0,-45)),(0.4,(0,0,-30)),(0.6,(0,0,0))])
-b=M.turn_spread(b,['spine_01','spine_02','spine_03'],[(0.0,(0,0,0)),(0.12,(6,-10,-16)),(0.4,(4,-6,-12)),(0.62,(0,0,0))])
-b=M.sink(b,[(0.0,(0,0,0)),(0.12,(-0.2,-0.09,0)),(0.4,(-0.2,-0.08,0)),(0.62,(0,0,0))])
-out['h_atk2']=settle(b)
-# 평타 3 꿰는 화살: 다리를 벌려 낮추고 끝까지 당겨(깊은 당김) → 놓는 순간 몸이 뒤로 튐
-dp=M.seg(pull,0.25,1.18)
-c=M.cat(M.retime(dp,0.36-F), M.speed(M.seg(rel,0,0.5),2.0), blend=0.0)
-c=M.cat(c, M.speed(M.seg(shoot,0.3,0.6),1.0), blend=0.08)
-c=M.aim_at(c,0.36,FWD)
-c=M.sink(c,[(0.0,(0,-0.02,0)),(0.3,(0,-0.12,0)),(0.36,(0,-0.13,0)),(0.44,(0,-0.08,-0.12)),(0.8,(0,0,0))])
-c=M.turn_spread(c,['spine_01','spine_02','spine_03'],[(0.3,(0,0,0)),(0.36,(0,0,0)),(0.42,(-10,0,0)),(0.75,(0,0,0))])
-out['h_atk3']=settle(c,0.2)
-# Q 갈래 화살: 활을 거의 눕혀(70°) 당기고, 놓는 순간 몸통을 좌→우로 쓸며 부채꼴
-q=shot(0.26,1.2)
-q=M.aim_at(q,0.26,FWD)
-q=M.turn(q,'hand_l',[(0.0,(0,0,0)),(0.18,(0,0,-70)),(0.5,(0,0,-70)),(0.7,(0,0,0))])
-q=M.turn_spread(q,['spine_01','spine_02','spine_03'],[(0.0,(0,0,0)),(0.24,(0,22,0)),(0.27,(0,22,0)),(0.40,(0,-22,0)),(0.7,(0,0,0))])
-q=M.sink(q,[(0.1,(0,0,0)),(0.26,(0,-0.07,0)),(0.7,(0,0,0))])
-out['h_fan']=settle(q)
-# W 신호 화살: 몸을 젖혀 하늘로(55°) 쏘아 올림
-w=shot(0.34,1.1)
-w=M.aim_at(w,0.34,(0,np.sin(np.radians(55)),np.cos(np.radians(55))),keys_w=[(0.0,0.0),(0.26,1.0),(0.5,1.0),(0.75,0.0)])
-w=M.sink(w,[(0.0,(0,0,0)),(0.3,(0,-0.05,0.04)),(0.75,(0,0,0))])
-out['h_sky']=settle(w)
-# E 물러서며 쏘기: 뒤로 뛰는 다리(m_dodge_back) + 공중에서 당겨 쏘는 상체
-leg=M.seg(M.load('m_dodge_back'),0,0.95)
-up=M.cat(shot(0.22,1.3,draw=M.seg(notch,0.8,1.1)), M.hold(shoot,0.6,0.5), blend=0.1)
-e=M.splice(leg, up, M.UPPER, b_time='same')
-e=M.aim_at(e,0.22,FWD)
-out['h_leap']=settle(e,0.15)
-# R 관통 사격: 한쪽 무릎을 꿇으며 끝까지 당김 → 놓는 순간 반동으로 뒤로 밀림
-kn=M.load('kneel_fix'); kn_legs=M.hold(kn,1.0,1.4)
-dp2=M.cat(M.retime(M.seg(pull,0.2,1.18),0.6-F), M.speed(M.seg(rel,0,0.5),1.6), blend=0.0)
-dp2=M.cat(dp2, M.seg(shoot,0.25,0.6), blend=0.1)
-r=M.splice(dp2, kn_legs, M.LEGS, b_time='same')
-r=M.splice(r, idle, M.LEGS, weight=1.0, b_time='same') if False else r
-legw=[(0.0,0.0),(0.25,1.0),(0.8,1.0),(1.05,0.0)]
-r2=M.splice(dp2, kn_legs, M.LEGS, b_time='same')
-# 다리: 처음엔 서 있다가 꿇었다가 일어남
-wcurve=M._keys_curve(dp2.times,legw,1)[:,0]
-for bn in M.LEGS:
-    r2.rot[bn]=M.qslerp(dp2.rot[bn], r2.rot[bn], wcurve)
-    r2.pos[bn]=dp2.pos[bn]*(1-wcurve[:,None])+r2.pos[bn]*wcurve[:,None]
-r=M.aim_at(r2,0.6,FWD)
-r=M.sink(r,[(0.0,(0,0,0)),(0.3,(0,-0.12,0)),(0.6,(0,-0.12,0)),(0.7,(0,-0.12,-0.22)),(1.0,(0,-0.06,-0.25)),(1.25,(0,0,-0.1))])
-r=M.turn_spread(r,['spine_02','spine_03'],[(0.58,(0,0,0)),(0.64,(-12,0,0)),(0.95,(0,0,0))])
-out['h_pierce']=settle(r,0.2)
-# F 새벽 화살비: 웅크렸다 튀어 오르며 하늘 높이(80°) 쏘아 올림
-f=shot(0.5,1.0)
-f=M.aim_at(f,0.5,(0,np.sin(np.radians(78)),np.cos(np.radians(78))),keys_w=[(0.0,0.0),(0.4,1.0),(0.7,1.0),(0.95,0.0)])
-f=M.move(f,'pelvis',[(0.0,(0,0,0)),(0.25,(0,-0.22,0)),(0.42,(0,0.18,0)),(0.55,(0,0.28,0)),(0.72,(0,0.05,0)),(0.8,(0,-0.12,0)),(1.0,(0,0,0))])
-out['h_dawn']=settle(f)
-# 회피: 몸을 낮게 숙여 박차고 나감(질주 한 걸음) → 오른손으로 땅을 짚고 옆으로 미끄러지며 멈춤 → 활을 든 채 일어남
-run=M.load('h_run')
-burst=M.retime(M.seg(run,0.0,0.44),0.22)
-burst=M.turn_spread(burst,['spine_01','spine_02'],[(0,(18,0,0))])
-burst=M.move(burst,'pelvis',[(0,(0,-0.06,0)),(0.22,(0,-0.22,0))])
-cr=M.load('crouch'); stop=M.hold(cr,1.0,0.3)
-stop=M.turn_spread(stop,['spine_01','spine_02'],[(0,(10,-25,0))])
-stop=M.sink(stop,[(0,(0,-0.05,0))])
-d=M.cat(burst,stop,blend=0.08)
-d=M.cat(d,M.retime(M.cat(M.hold(cr,1.0,0.05),M.hold(idle,0,0.1),blend=0.1),0.25),blend=0.1)
-gr=lambda t: tuple(M.where(d,'foot_r',t)+np.array([-0.25,0.02,0.15]))
-d=M.reach(d,'r',[(0.14,gr(0.3),0.0),(0.24,gr(0.3),1.0),(0.42,gr(0.3),1.0),(0.55,gr(0.3),0.0)],pole=(-1,0.2,-0.5))
-out['h_dash']=settle(d,0.12)
-for k,v in out.items(): print(k, round(v.length,2))
-M.write(out)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import archery as A  # noqa: E402
+import motion_forge as M  # noqa: E402
+import numpy as np  # noqa: E402
+
+F = 1 / 30
+SET = 0.55          ## 겨눔 준비 자세의 raise
+out = {}
+ready = {}          ## 이름 → set을 버티다 내리기 시작하는 초(ActorView chain 판단에 씀)
+
+
+def both(name, build, ready_t):
+    """낮은 준비에서 시작하는 판과 set에서 시작하는 판을 함께 굽는다."""
+    out[name] = build(0.0)
+    out[name + "_c"] = build(SET)
+    ready[name] = ready_t
+
+
+# ---------------------------------------------------------------- 평타
+def atk1(r0):
+    """1타: 허리 높이에서 채어 올리며 당겨 턱에 닿는 순간 놓음 — 손이 뒤·옆으로 튐, 활이 앞으로 기욺."""
+    def body(hi, lo):
+        hi = A.recoil(hi, [(0.15, 0.0), (0.2, 0.6), (0.4, 0.0)])
+        return hi, lo
+    return A.shot(1.3, [(0.0, r0), (0.17, 1.0), (0.24, 1.0), (0.4, SET), (1.05, SET), (1.28, 0.0)],
+                  [(0.0, 0.0), (0.17, 1.0), (0.26, 1.0), (0.4, 0.0)],
+                  [(0.165, 0.0), (0.19, 1.0), (0.26, 1.0), (0.38, 0.0)], body=body,
+                  kick=[(0.16, 0.0), (0.2, 1.0), (0.35, 0.0)], cant=[(0.0, 14.0)])
+
+
+def atk2(r0):
+    """2타: 오른쪽으로 체중을 옮겨 디디며 활을 눕혀(65°) 빠르게 한 대 — 놓고 다시 세움."""
+    def body(hi, lo):
+        keys = [(0.0, (0, 0, 0)), (0.13, (-0.12, -0.05, 0.02)), (0.4, (-0.1, -0.04, 0.0)), (0.9, (0, 0, 0))]
+        hi = M.sink(hi, keys)
+        lo = M.sink(lo, keys)
+        hi = M.turn_spread(hi, ["spine_01", "spine_02"], [(0.0, (0, 0, 0)), (0.13, (0, 0, -8)), (0.5, (0, 0, -4)), (0.9, (0, 0, 0))])
+        return hi, lo
+    return A.shot(1.3, [(0.0, r0), (0.15, 1.0), (0.22, 1.0), (0.38, SET), (1.05, SET), (1.28, 0.0)],
+                  [(0.0, 0.0), (0.15, 1.0), (0.24, 1.0), (0.38, 0.0)],
+                  [(0.145, 0.0), (0.17, 1.0), (0.24, 1.0), (0.36, 0.0)], body=body,
+                  kick=[(0.14, 0.0), (0.18, 0.8), (0.32, 0.0)], cant=[(0.0, 14.0), (0.1, 65.0), (0.26, 65.0), (0.42, 14.0)])
+
+
+def atk3(r0):
+    """3타 꿰는 화살: 다리를 벌려 낮추고 끝까지 당겨 한 번 버팀(0.08초) → 놓는 순간 몸이 뒤로 튐."""
+    def body(hi, lo):
+        keys = [(0.0, (0, 0, 0)), (0.22, (0, -0.1, 0)), (0.36, (0, -0.11, 0)), (0.42, (0, -0.07, -0.07)), (0.8, (0, -0.02, 0)), (1.2, (0, 0, 0))]
+        hi = M.sink(hi, keys)
+        lo = M.sink(lo, keys)
+        hi = A.recoil(hi, [(0.34, 0.0), (0.4, 1.6), (0.75, 0.0)])
+        return hi, lo
+    return A.shot(1.55, [(0.0, r0), (0.2, 1.0), (0.48, 1.0), (0.66, SET), (1.25, SET), (1.52, 0.0)],
+                  [(0.0, 0.0), (0.28, 0.92), (0.36, 1.05), (0.5, 1.0), (0.66, 0.0)],
+                  [(0.355, 0.0), (0.385, 1.3), (0.5, 1.2), (0.64, 0.0)], body=body,
+                  kick=[(0.35, 0.0), (0.4, 1.4), (0.6, 0.0)], cant=[(0.0, 8.0)])
+
+
+both("h_atk1", atk1, 1.05)
+both("h_atk2", atk2, 1.05)
+both("h_atk3", atk3, 1.25)
+
+
+# ---------------------------------------------------------------- 스킬(기존 다섯)
+def fan(r0):
+    """Q 갈래바람: 활을 거의 눕혀(75°) 당기고, 놓는 순간 활 손이 왼→오른으로 쓸며 부채꼴(다섯 발)."""
+    def body(hi, lo):
+        hi = M.turn_spread(hi, ["spine_01", "spine_02", "spine_03"], [(0.0, (0, 0, 0)), (0.24, (0, 14, 0)), (0.27, (0, 14, 0)), (0.42, (0, -16, 0)), (0.8, (0, 0, 0))])
+        hi = M.sink(hi, [(0.1, (0, 0, 0)), (0.26, (0, -0.07, 0)), (0.7, (0, 0, 0))])
+        return hi, lo
+    return A.shot(1.25, [(0.0, r0), (0.22, 1.0), (0.44, 1.0), (0.6, SET), (1.0, SET), (1.22, 0.0)],
+                  [(0.0, 0.0), (0.26, 1.0), (0.34, 1.0), (0.56, 0.0)],
+                  [(0.255, 0.0), (0.285, 1.0), (0.36, 1.0), (0.54, 0.0)], body=body,
+                  kick=[(0.25, 0.0), (0.3, 0.8), (0.45, 0.0)], cant=[(0.0, 14.0), (0.16, 75.0), (0.42, 75.0), (0.6, 14.0)],
+                  yaw=[(0.0, 0.0), (0.26, 8.0), (0.44, -24.0), (0.7, 0.0)])
+
+
+def sky(r0):
+    """W 봉화: 몸을 젖혀 하늘로(55°) 신호 화살 — 놓고 활을 하늘에 겨눈 채 잠깐."""
+    def body(hi, lo):
+        hi = M.turn_spread(hi, ["spine_01", "spine_02", "spine_03"], [(0.0, (0, 0, 0)), (0.3, (-14, 0, 0)), (0.6, (-12, 0, 0)), (0.95, (0, 0, 0))])
+        hi = M.sink(hi, [(0.0, (0, 0, 0)), (0.3, (0, -0.05, -0.04)), (0.8, (0, 0, 0))])
+        return hi, lo
+    return A.shot(1.35, [(0.0, r0), (0.28, 1.0), (0.62, 1.0), (0.78, SET), (1.1, SET), (1.32, 0.0)],
+                  [(0.0, 0.0), (0.34, 1.0), (0.42, 1.0), (0.7, 0.0)],
+                  [(0.335, 0.0), (0.365, 1.0), (0.46, 1.0), (0.66, 0.0)], body=body,
+                  kick=[(0.33, 0.0), (0.38, 0.9), (0.55, 0.0)], pitch=[(0.0, 0.0), (0.26, 55.0), (0.62, 55.0), (0.8, 0.0)],
+                  cant=[(0.0, 6.0)])
+
+
+def leap(r0):
+    """E 역풍: 뒤로 뛰어 물러나며 공중에서 당겨 쏨 — 다리·골반은 뒤로 뛰기(m_dodge_back), 윗몸은 겨눔."""
+    jump = M.seg(M.load("m_dodge_back"), 0.0, 0.95)
+
+    def body(hi, lo):
+        hi = M.splice(jump, hi, M.UPPER, b_time="same")
+        lo = M.splice(jump, lo, M.UPPER, b_time="same")
+        return hi, lo
+    return A.shot(0.95, [(0.0, r0), (0.18, 1.0), (0.34, 1.0), (0.5, SET), (0.72, SET), (0.93, 0.0)],
+                  [(0.0, 0.0), (0.22, 1.0), (0.3, 1.0), (0.48, 0.0)],
+                  [(0.215, 0.0), (0.245, 1.0), (0.3, 1.0), (0.46, 0.0)], body=body,
+                  kick=[(0.21, 0.0), (0.25, 0.8), (0.4, 0.0)], cant=[(0.0, 20.0)])
+
+
+def pierce(r0):
+    """R 꿰뚫는 별: 한쪽 무릎을 꿇으며 길게(0.6초) 끝까지 당김 → 놓는 순간 반동으로 뒤로 밀림 → 일어섬."""
+    kn = M.load("kneel_fix")
+    kneel = M.hold(kn, 1.0, 1.45)
+
+    def body(hi, lo):
+        w = M._keys_curve(hi.times, [(0.0, 0.0), (0.28, 1.0), (0.95, 1.0), (1.25, 0.0)], 1)[:, 0]
+        for b in M.LEGS:
+            hi.rot[b] = M.qslerp(hi.rot[b], kneel.rot[b][:hi.T], w)
+            lo.rot[b] = M.qslerp(lo.rot[b], kneel.rot[b][:lo.T], w)
+            hi.pos[b] = hi.pos[b] * (1 - w[:, None]) + kneel.pos[b][:hi.T] * w[:, None]
+            lo.pos[b] = lo.pos[b] * (1 - w[:, None]) + kneel.pos[b][:lo.T] * w[:, None]
+        hi = M.move(hi, "pelvis", [(0.58, (0, 0, 0)), (0.68, (0, 0, -0.18)), (1.0, (0, 0, -0.22)), (1.3, (0, 0, -0.1))])
+        hi = A.recoil(hi, [(0.58, 0.0), (0.64, 2.0), (1.0, 0.0)])
+        return hi, lo
+    return A.shot(1.45, [(0.0, r0), (0.3, 1.0), (0.85, 1.0), (1.05, SET), (1.22, SET), (1.42, 0.0)],
+                  [(0.0, 0.0), (0.3, 0.55), (0.58, 1.08), (0.7, 1.0), (0.95, 0.0)],
+                  [(0.595, 0.0), (0.63, 1.5), (0.8, 1.3), (0.94, 0.0)], body=body,
+                  kick=[(0.59, 0.0), (0.64, 1.6), (0.9, 0.0)], cant=[(0.0, 4.0)])
+
+
+def dawn(r0):
+    """F 새벽비: 웅크렸다 튀어 오르며 하늘 높이(78°) 쏘아 올림 → 내려앉음."""
+    def body(hi, lo):
+        keys = [(0.0, (0, 0, 0)), (0.25, (0, -0.22, 0)), (0.42, (0, 0.18, 0)), (0.55, (0, 0.28, 0)), (0.72, (0, 0.05, 0)), (0.8, (0, -0.12, 0)), (1.0, (0, 0, 0))]
+        hi = M.move(hi, "pelvis", keys)
+        lo = M.move(lo, "pelvis", keys)
+        hi = M.turn_spread(hi, ["spine_01", "spine_02", "spine_03"], [(0.0, (0, 0, 0)), (0.45, (-16, 0, 0)), (0.7, (-10, 0, 0)), (1.0, (0, 0, 0))])
+        return hi, lo
+    return A.shot(1.3, [(0.0, r0), (0.42, 1.0), (0.7, 1.0), (0.88, SET), (1.08, SET), (1.28, 0.0)],
+                  [(0.0, 0.0), (0.2, 0.3), (0.5, 1.0), (0.58, 1.0), (0.8, 0.0)],
+                  [(0.495, 0.0), (0.525, 1.0), (0.6, 1.0), (0.78, 0.0)], body=body,
+                  kick=[(0.49, 0.0), (0.54, 1.0), (0.7, 0.0)], pitch=[(0.0, 0.0), (0.38, 78.0), (0.7, 78.0), (0.9, 0.0)],
+                  cant=[(0.0, 4.0)])
+
+
+both("h_fan", fan, 1.0)
+both("h_sky", sky, 1.1)
+both("h_leap", leap, 0.72)
+both("h_pierce", pierce, 1.22)
+both("h_dawn", dawn, 1.08)
+
+
+# ---------------------------------------------------------------- 서기·걷기·달리기·대시
+def idle():
+    """서기 = 낮은 준비: 활을 몸 앞 아래로 비스듬히 들고 오른손 손가락은 시위에(쏘기 첫 칸과 같은 자세 — 튐 없음)."""
+    hi, lo = A.stance(2.3, t0=0.1)
+    c = A.solve(hi, lo, 0.0, 0.0)
+    return M.loopify(c, 0.35)
+
+
+def walk():
+    """걷기: 걷는 다리 + 같은 낮은 준비(활을 앞으로 든 채 살피며 걸음)."""
+    wk = M.load("walk")
+    c = A.solve(wk, wk, 0.0, 0.0)
+    return M.damp(c, ["spine_03", "neck_01", "Head"], 0.3)
+
+
+def run():
+    """달리기: 몸을 조금 숙인 빠른 달리기, 시위 손은 놓고 두 팔을 흔듦. 활은 왼손에 쥔 채 팔과 함께 흔들리되
+    위 끝이 앞·위로 비스듬히(위에서 봐도 활이 몸 앞으로 뻗어 보이게)."""
+    legs = M.blend_loops(M.load("jog"), M.load("sprint"), 0.2, bob=0.55)
+    c = M.turn_spread(legs, ["spine_01", "spine_02"], [(0, (10, 0, 0))])
+    c = M.damp(c, ["upperarm_l", "lowerarm_l"], 0.45)
+    c = M.damp(c, ["upperarm_r", "lowerarm_r"], 0.15)
+    c = A.orient_bow(c, [(0, A._u((-0.12, 0.5, 0.86)))], [(0, A._u((0.85, -0.3, 0.42)))])
+    c = A.fingers(c)
+    return M.damp(c, ["spine_03", "neck_01", "Head"], 0.4)
+
+
+def dash():
+    """회피(4.5m · 0.3초): 웅크려 박차고 → 낮게 숙여 미끄러지듯 질주(두 팔 뒤로, 활은 뒤로 눕혀 끎) →
+    앞발로 버티며 미끄러져 멈춤(오른손 땅 짚음) → 낮은 준비로 일어섬."""
+    sp = M.load("sprint")
+    _, P = M.fk(sp)
+    gap = np.linalg.norm(P["foot_l"] - P["foot_r"], axis=-1)
+    t_long = float(sp.times[int(np.argmax(gap))])
+    glide = M.hold(sp, t_long, 0.34)
+    hi, lo = A.stance(0.5, t0=0.1)
+    stop = A.solve(hi, lo, 0.0, 0.0, free=1.0)
+    c = M.cat(M.hold(stop, 0.0, 0.06), glide, blend=0.05)
+    c = M.cat(c, stop, blend=0.1)
+    # 몸: 박차기 전 낮춤 → 질주 숙임 → 멈출 때 낮게 버팀
+    c = M.turn_spread(c, ["spine_01", "spine_02", "spine_03"], [(0.0, (8, 0, 0)), (0.06, (22, 0, 0)), (0.3, (30, 0, 0)),
+                                                              (0.38, (6, -12, 0)), (0.55, (4, -8, 0)), (0.75, (0, 0, 0))])
+    c = M.move(c, "pelvis", [(0.0, (0, -0.06, 0)), (0.06, (0, -0.12, 0)), (0.3, (0, -0.14, 0)), (0.38, (0, -0.26, 0)),
+                             (0.5, (0, -0.24, 0)), (0.75, (0, 0, 0))])
+    G, P = M.fk(c)
+    pel = P["pelvis"]
+    # 팔: 질주 중엔 두 팔 뒤로(활은 뒤로 눕혀 끎), 멈출 때 오른손 땅 짚고 활 팔은 옆으로 뻗어 균형
+    kl = [(0.0, (0.15, 0.2, 0.3)), (0.08, (0.24, 0.05, -0.3)), (0.3, (0.26, 0.05, -0.32)), (0.4, (0.42, 0.25, 0.15)),
+          (0.55, (0.3, 0.22, 0.25)), (0.75, (0.15, 0.2, 0.3))]
+    curve = M._keys_curve(c.times, kl, 3)
+    c = M.reach(c, "l", [(t, tuple(pel[i] + curve[i]), 1.0) for i, t in enumerate(c.times)], pole=(1.0, -0.5, -0.4), keep_hand=False)
+    kr = [(0.0, (-0.2, 0.06, 0.08)), (0.08, (-0.26, 0.05, -0.3)), (0.3, (-0.26, 0.05, -0.32)), (0.38, (-0.38, -0.55, 0.12)),
+          (0.5, (-0.38, -0.55, 0.12)), (0.62, (-0.24, 0.0, 0.08)), (0.75, (-0.2, 0.06, 0.08))]
+    curve = M._keys_curve(c.times, kr, 3)
+    gy = np.minimum(pel[:, 1] + curve[:, 1], 0.12)   # 짚는 손은 땅(0.1m)보다 아래로 안 감
+    tgt = pel + curve
+    w_ground = M._keys_curve(c.times, [(0.34, 0.0), (0.38, 1.0), (0.5, 1.0), (0.6, 0.0)], 1)[:, 0]
+    tgt[:, 1] = tgt[:, 1] * (1 - w_ground) + np.maximum(gy, 0.1) * w_ground
+    c = M.reach(c, "r", [(t, tuple(tgt[i]), 1.0) for i, t in enumerate(c.times)], pole=(-1.0, 0.3, -0.4), keep_hand=False)
+    c = A.orient_bow(c, [(0.0, A.LOW_UP), (0.08, A._u((0.1, 0.25, -0.96))), (0.3, A._u((0.1, 0.25, -0.96))),
+                         (0.4, A._u((-0.2, 0.75, 0.6))), (0.6, A.LOW_UP)],
+                     [(0.0, A.LOW_FWD), (0.08, A._u((0.9, -0.4, 0.1))), (0.3, A._u((0.9, -0.4, 0.1))),
+                      (0.4, A._u((0.8, 0.1, 0.55))), (0.6, A.LOW_FWD)])
+    # 마지막은 서기(낮은 준비)와 같은 자세로 — 손가락이 시위로 돌아옴
+    tail = A.solve(*A.stance(0.3, t0=0.1), 0.0, 0.0)
+    return M.cat(M.seg(c, 0.0, 0.7), tail, blend=0.12)
+
+
+out["h_idle"] = idle()
+out["h_walk"] = walk()
+out["h_run"] = run()
+out["h_dash"] = dash()
+
+if __name__ == "__main__":
+    for k, v in out.items():
+        print(k, round(v.length, 2))
+    for k, hits in (("h_atk1", [0.0, 0.17]), ("h_atk1_c", [0.0, 0.17]), ("h_atk2_c", [0.15]), ("h_atk3_c", [0.36]),
+                    ("h_fan", [0.26]), ("h_sky", [0.34]), ("h_leap", [0.22]), ("h_pierce", [0.6]), ("h_dawn", [0.5]), ("h_idle", [0.0])):
+        A.check(out[k], k, hits)
+    print("READY", ready)
+    M.write(out)

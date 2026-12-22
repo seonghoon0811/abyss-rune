@@ -112,6 +112,8 @@ func test_class_clips_match_rules() -> void:
 			var t := ActorView.clip_real_time(c, float(c["from"]), float(c["hit"]))
 			check(absf(t - float(hits[i]["windup"])) < 0.015, "%s %d타 %s: 시작→놓음 %.3f초 = 준비 %.2f초" % [cid, i + 1, c["anim"], t, float(hits[i]["windup"])])
 			check(lib.has_animation(StringName(str(c["anim"]))), "%s 동작 %s 있음" % [cid, c["anim"]])
+			if c.has("chain"):   # g1.3.182 연사 판(set에서 시작)
+				check(lib.has_animation(StringName(str(c["chain"]))), "%s 연사 동작 %s 있음" % [cid, c["chain"]])
 			if c.has("then"):
 				check(lib.has_animation(StringName(str(c["then"]))), "%s 이어 동작 %s 있음" % [cid, c["then"]])
 		var skills: Dictionary = d.skill_pool(cid)
@@ -123,3 +125,5 @@ func test_class_clips_match_rules() -> void:
 			var t := ActorView.clip_real_time(c, float(c["from"]), float(c["hit"]))
 			check(absf(t - first) < 0.03, "%s %s: 동작 %.3f초 = 첫 판정 %.2f초" % [cid, key, t, first])
 			check(lib.has_animation(StringName(str(c["anim"]))), "%s %s 동작 %s 있음" % [cid, key, c["anim"]])
+			if c.has("chain"):
+				check(lib.has_animation(StringName(str(c["chain"]))), "%s %s 연사 동작 %s 있음" % [cid, key, c["chain"]])
