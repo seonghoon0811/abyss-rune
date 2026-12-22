@@ -68,6 +68,10 @@ var _bar_fill: MeshInstance3D
 var _name: Label3D           ## 정예·네임드·보스만: 머리 위 이름(디아블로식 — 강한 적을 멀리서도 알아봄)
 var _bark: Label3D = null    ## 네임드·보스 대사(g1.3.71): 이름 위 한 줄, 3.4초 뒤 사라짐
 var _bark_t: float = 0.0
+var _bark_len: float = 3.4   ## 이 대사가 떠 있는 시간(긴 말은 더 오래, g1.3.296)
+var _bark_h: float = 0.0     ## 대사 전체 높이(m)
+const BARK_W := 540.0        ## 대사 한 줄 너비(글꼴 px) — 넘으면 띄어쓰기에서 줄을 바꾼다
+const BARK_TOP := 0.13       ## 화면 위 이만큼은 보스 체력 막대 자리: 대사가 넘어가면 그 아래로 내린다
 var _fx: CombatFx
 var _aura: MeshInstance3D     ## 정예·네임드·보스 발밑 오라(g1.3.25)
 var _body := "ghoul"          ## 몸 모델(g1.3.61)
@@ -90,7 +94,38 @@ var _air := 0.0               ## 보스 도약 높이(화면, 규칙 air를 부�
 var _move_n := -1             ## 동작을 건 기술 번호(g1.3.110)
 var _anim_i := 0              ## 기술 동작 목록에서 다음에 걸 칸
 var _groggy_t := 0.0
-var _note: Label3D            ## 상태 알림(무력화·문짝이 박혔다, g1.3.231)
+var _note: Label3D            ## 띄어쓰기에서만 줄을 바꾼다(Label3D의 자동 줄 바꿈은 한글 낱말 가운데를 자른다).
+func _wrap(text: String) -> String:
+	var out := ""
+	var line := ""
+	for word in text.split(" "):
+		var next := word if line == "" else line + " " + word
+		if line != "" and _bark.font.get_string_size(next, HORIZONTAL_ALIGNMENT_LEFT, -1.0, _bark.font_size).x > BARK_W:
+			out += line + "\n"
+			line = word
+		else:
+			line = next
+	return out + line
+
+
+## 큰 적은 머리가 화면 위 끝에 닿아 대사가 잘렸다(g1.3.296 오르엔): 넘친 만큼 화면 아래로 내린다. 돌려줌 = 내렸나.
+func _keep_bark_in(cam_basis: Basis) -> bool:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return false
+	var top := _bark.global_position + cam_basis.y * _bark_h
+	if cam.is_position_behind(top):
+		return false
+	var h := get_viewport().get_visible_rect().size.y
+	var over := h * BARK_TOP - cam.unproject_position(top).y
+	if over <= 0.0:
+		return false
+	var depth := (cam.global_position - top).dot(cam_basis.z)
+	_bark.global_position -= cam_basis.y * (over * 2.0 * depth * tan(deg_to_rad(cam.fov * 0.5)) / h)
+	return true
+
+
+## 상태 알림(무력화·문짝이 박혔다, g1.3.231)
 var _note_t := 0.0
 var _drop_gate := false       ## 셋째 단계: 팔의 문짝을 내려놓음
 var _relic_back := 0.0        ## 지닌 물건이 돌아올 때까지(초)
@@ -615,10 +650,13 @@ func bark(text: String, col: Color, whisper: bool) -> void:
 		_bark.outline_size = 12
 		_bark.outline_modulate = Color(0.03, 0.02, 0.02, 0.9)
 		_bark.render_priority = 8
+		_bark.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 		add_child(_bark)
-	_bark.text = ("「%s」" % text) if not whisper else text   # 속삭임·중얼거림은 따옴표 없이
+	_bark.text = _wrap(("「%s」" % text) if not whisper else text)   # 속삭임·중얼거림은 따옴표 없이
+	_bark_h = _bark.font.get_multiline_string_size(_bark.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, _bark.font_size).y * _bark.pixel_size
 	_bark.modulate = col
-	_bark_t = 3.4
+	_bark_len = maxf(3.4, 1.6 + 0.075 * float(text.length()))
+	_bark_t = _bark_len
 	_bark.visible = true
 
 
@@ -665,10 +703,12 @@ func _update_bar(cam_basis: Basis, delta: float) -> void:
 		_note.position = Vector3(0, e.height * scale_k * 0.55 + (1.7 - _note_t) * 0.35, 0)
 		_note.modulate.a = clampf(_note_t / 0.5, 0.0, 1.0)
 		_note.visible = _note_t > 0.0
+	var bark_low := false
 	if _bark != null and _bark.visible:
 		_bark_t -= delta
 		_bark.position = Vector3(0, e.height * scale_k + 1.2, 0)   # g1.3.168: 이름과 한 줄 띄움(지적 13)
-		_bark.modulate.a = clampf(_bark_t / 0.6, 0.0, 1.0) * minf(1.0, (3.4 - _bark_t) / 0.2 + 0.2)
+		bark_low = _keep_bark_in(cam_basis)
+		_bark.modulate.a = clampf(_bark_t / 0.6, 0.0, 1.0) * minf(1.0, (_bark_len - _bark_t) / 0.2 + 0.2)
 		if _bark_t <= 0.0:
 			_bark.visible = false
 	var k := clampf(e.hp / maxf(e.hp_max, 1.0), 0.0, 1.0)
@@ -676,7 +716,7 @@ func _update_bar(cam_basis: Basis, delta: float) -> void:
 	var show := alive and e.state != Enemy.State.RETURN and (k < 0.999 or hover > 0.5 or _name != null)
 	_bar.visible = show
 	if _name != null:
-		_name.visible = alive
+		_name.visible = alive and not bark_low   # 대사가 내려와 앉은 동안엔 이름과 겹치지 않게
 		_name.position = Vector3(0, e.height * scale_k + 0.68, 0)
 	if not show:
 		return

@@ -152,7 +152,7 @@ func test_act1_chain_quest() -> void:
 	_go(w, "sera")
 	var n := w.loot.drops.size()
 	evs = _run(w, 40.0)
-	check(w.flags.has("q_m03") and _of(evs, &"quest_paid").size() == 1, "q_m03 끝")
+	check(w.flags.has("q_m03") and q.cur == "q_m03b" and _of(evs, &"quest_paid").size() == 1, "q_m03 끝")
 	check(w.loot.drops.size() == n + 1, "두르간의 무기 하나")
 	if w.loot.drops.size() > n:
 		var arm: Dictionary = w.loot.drops[n]["item"]
@@ -281,3 +281,84 @@ func test_notice_dodges_marks() -> void:
 	near(Hud.notice_shift(band, two, 24.0, 342.0), 106.0, 0.01, "둘 다 비킴")
 	var full: Array[Rect2] = [Rect2(706, 0, 88, 400)]
 	eq(Hud.notice_shift(band, full, 24.0, 342.0), 0.0, "빈 자리가 없으면 제자리")
+
+
+## q_m03b 「마지막 등불지기」(g1.3.296): 문지기 → 수도원의 우리 · 명부 · 불씨 · 오르엔 · 큰 등불 → 불가의 종이.
+func test_act1_abbey_quest() -> void:
+	var w := World.new(default_data(), 1, "field_01")
+	var q := w.quests
+	w.player.growth.set_open_all(false)
+	for id: String in ["q_m01", "q_m02", "q_m03"]:
+		q.done[id] = true
+		w.set_flag(id)
+	for sid: String in q.cfg["scenes"]:
+		if not sid.begins_with("m03b"):
+			q.said[sid] = true
+			w.set_flag(str((q.cfg["scenes"][sid] as Dictionary).get("set", "")))
+	q.call("_next")
+	check(q.cur == "q_m03b" and str(_mark(w, "gatekeeper").get("kind", "")) == "new", "문지기 느낌표")
+	_go(w, "gatekeeper")
+	var evs := _run(w, 40.0)
+	check(_of(evs, &"quest_line").size() == 3 and w.flags.has("m03b_ask"), "문지기의 말 %d" % _of(evs, &"quest_line").size())
+	_go(w, "sera")
+	evs = _run(w, 30.0)
+	check(_of(evs, &"quest_line").size() == 2, "세라의 말 %d" % _of(evs, &"quest_line").size())
+	# 할 일이 다른 지도에 있으면 그리로 나가는 출입구를 가리킨다
+	check(q.todo() == "갇힌 순례자 구하기" and q.target_pos() == q.spot("abbey"), "수도원으로 가는 길 %s" % q.target_pos())
+	w.load_map("monastery_01")
+	check(q.target_pos() == q.spot("m_pilgrim_cage"), "우리")
+	_go(w, "m_pilgrim_cage", Vector2(1.6, 1.6))
+	evs = _run(w, 30.0)
+	check(_of(evs, &"quest_line").size() == 2, "갇힌 마렐의 말 %d" % _of(evs, &"quest_line").size())
+	w.inter.finish_for_test(w, "m_pilgrim_cage")
+	evs = _run(w, 20.0)
+	check(q.step == 1 and w.flags.has("m03b_free"), "우리가 열리고 마렐이 나간다")
+	check(q.target_pos() == q.spot("down_store"), "저장고로 내려가는 길")
+	w.load_map("monastery_03")
+	check(q.target_pos() == q.spot("s_ledger_stele"), "명부")
+	w.inter.finish_for_test(w, "s_ledger_stele")
+	_go(w, "s_ledger_stele", Vector2(1.4, 1.4))
+	evs = _run(w, 45.0)
+	check(q.step == 2 and _of(evs, &"quest_line").size() == 5, "명부 다섯 줄 %d" % _of(evs, &"quest_line").size())
+	check(q.target_pos() != Vector2.INF, "수도원으로 올라가는 길")
+	w.set_flag("abbey_ember")
+	w.set_flag("abbey_boss")
+	_run(w, 0.2)
+	check(q.step == 4, "오르엔까지 %d" % q.step)
+	w.load_map("monastery_02")
+	_go(w, "t_beacon", Vector2(1.6, 1.6))
+	w.set_flag("abbey_beacon")
+	evs = _run(w, 30.0)
+	check(_of(evs, &"quest_paid").size() == 1 and w.flags.has("q_m03b"), "큰 등이 켜지는 자리에서 끝")
+	check(_of(evs, &"quest_line").size() == 3, "등탑의 세 줄 %d" % _of(evs, &"quest_line").size())
+	w.load_map("field_01")
+	_run(w, 0.2)
+	var gk: Dictionary = w.inter.items[w.inter.index_of("npc:gatekeeper")]
+	check(bool(gk["away"]), "문지기는 불가에 가 있다")
+	_go(w, "sera")
+	evs = _run(w, 70.0)
+	check(_of(evs, &"quest_line").size() == 9 and w.flags.has("m03b_told"), "불가의 종이 %d" % _of(evs, &"quest_line").size())
+	check(not bool(gk["away"]), "문지기가 문으로 돌아간다")
+
+
+## 오르엔은 싸움의 마디마다 제 말을 한다.
+func test_last_lampkeeper_speaks() -> void:
+	var say: Dictionary = default_data().section("boss")["rules"]["lampkeeper"]["say"]
+	for k: String in ["spot", "phase2", "phase3", "death"]:
+		check(str(say.get(k, "")).length() > 10 and str(say[k]).length() <= 60, "오르엔 " + k)
+	World.spawn_default = true
+	var w := World.new(default_data(), 1, "monastery_01")
+	World.spawn_default = false
+	w.set_flag("abbey_ember")
+	var orn: Enemy = null
+	for e in w.enemies:
+		if e.rank == "boss" and e.kind == "lampkeeper":
+			orn = e
+	check(orn != null, "등불 뜰에 오르엔이 있다")
+	if orn == null:
+		return
+	w.player.hp_max = 99999.0
+	w.player.hp = 99999.0
+	w.player.pos = orn.pos + Vector2(-5, 0)
+	var evs := _run(w, 3.0)
+	check(_of(evs, &"enemy_say").size() == 1, "싸움을 열 때 한 마디(%d, 상태 %d)" % [_of(evs, &"enemy_say").size(), orn.state])
