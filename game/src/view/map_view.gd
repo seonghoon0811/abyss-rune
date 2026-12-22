@@ -11,7 +11,7 @@ extends Node3D
 
 ## look → 바닥 높이. 겹치는 바닥끼리 깜빡이지 않게 층을 나눈다.
 const LOOKS := {
-	"grass": 0.00, "farm": 0.004, "stone": 0.012, "ash": 0.002, "trail": 0.02, "road": 0.03, "crypt": 0.0,
+	"grass": 0.00, "farm": 0.004, "stone": 0.012, "ash": 0.002, "char": 0.005, "trail": 0.02, "road": 0.03, "crypt": 0.0,
 	"yard": 0.001, "glowmoss": 0.001, "dig": 0.003, "mine": 0.0, "vault": 0.0, "rift": 0.0,
 	"hall": 0.009, "cave": 0.0015, "cavegrass": 0.0, "ancient": 0.006,   # g1.3.126 지하 필드
 }
@@ -2743,7 +2743,7 @@ func _build_scatter() -> void:
 
 ## 곡식밭(큰 들판): 이랑을 따라 줄 맞춰 선 포기. grain = 허리 높이로 빽빽이 · stubble = 베고 남은 발목 높이 그루 · dead = 듬성듬성 쓰러진 키 큰 줄기.
 ## 이랑이 곧아야 풀밭과 한눈에 갈린다 → 줄 사이는 고르게, 줄 안에서만 흩는다. 소품·담 자리는 비운다.
-const CROPS := {"grain": [1.0, 0.62, 1.5, 1.9, 0.95], "stubble": [1.1, 0.7, 0.42, 0.6, 0.8], "dead": [1.5, 1.0, 1.1, 1.7, 0.5]}   # 줄 사이, 포기 사이, 키 배율 최소·최대, 남은 비율
+const CROPS := {"grain": [1.0, 0.62, 1.5, 1.9, 0.95], "stubble": [1.1, 0.7, 0.42, 0.6, 0.8], "dead": [1.5, 1.0, 1.1, 1.7, 0.5], "char": [1.2, 0.6, 0.9, 1.7, 0.72]}   # 줄 사이, 포기 사이, 키 배율 최소·최대, 남은 비율
 
 func _build_crops(rg: RandomNumberGenerator) -> void:
 	for cr in map.crops:
@@ -2767,7 +2767,10 @@ func _build_crops(rg: RandomNumberGenerator) -> void:
 				t += float(spec[1]) * rg.randf_range(0.8, 1.2)
 				if rg.randf() > float(spec[4]) or not Geometry2D.is_point_in_polygon(p, pts) or not nav.inside_raw(p):
 					continue
-				_place_batch("grass_tuft", p, -1.0, rg.randf_range(float(spec[2]), float(spec[3])) * kit.aabb("grass_tuft").size.y, rg.randf_range(0, TAU), 0.0, false)
+				var m := "grass_tuft"
+				if str(cr["kind"]) == "char":   # 아직 붉은 데가 남은 포기는 열에 하나, 바람 등진 데에 모여서
+					m = "ld_char_b" if rg.randf() < clampf(sin(p.x * 0.31) * cos(p.y * 0.27) - 0.45, 0.02, 0.4) else "ld_char"
+				_place_batch(m, p, -1.0, rg.randf_range(float(spec[2]), float(spec[3])) * kit.aabb(m).size.y, rg.randf_range(0, TAU), 0.0, false)
 			row += float(spec[0])
 
 

@@ -1,7 +1,8 @@
 """이름이 한눈에 보이게 하는 들판의 상징물(12-22 성훈 님 「이름과 맵배경이 너무 안 어울리는걸?」) — ruins_kit.py가 불러 makers()에 더한다.
   ld_wheel(물레방아: 멈춘 큰 물바퀴와 마른 물길 돌벽) · ld_nets(나루: 그물 걸이) · ld_boat(나루: 받침 위에 엎어 둔 강배) ·
   ld_sheaves(밭: 세워 묶은 곡식 단) · ld_scare(밭: 새를 쫓는 헌 옷) · ld_ladder(과수원: 세 발 사다리와 광주리) ·
-  ld_barricade(방책: 문짝·밥상·수레바퀴로 막은 자리) · ld_beacon(봉화 터: 타다 만 장작을 얹은 봉화대).
+  ld_barricade(방책: 문짝·밥상·수레바퀴로 막은 자리) · ld_beacon(봉화 터: 타다 만 장작을 얹은 봉화대) ·
+  ld_fruit_a·b(과수원: 가지를 쳐 기른 낮고 둥근 과일나무) · ld_char(불 놓은 밭: 검게 탄 그루).
 좌표: Blender Z 위, 바닥 가운데 원점, 앞 = -y(게임 +z)."""
 from __future__ import annotations
 
@@ -162,6 +163,65 @@ def make_ladder(seed):
     return C._finish("ld_ladder", bm, ["ruin_wood", "tent_rope"], 0.7)
 
 
+def make_fruit(name, seed, leaves):
+    """가지를 술잔 꼴로 쳐서 기른 과일나무(높이 3.8m, 폭 4.4m): 낮고 둥근 갓이라 저절로 난 마른 나무와 한눈에 갈린다.
+    갓에 마른 잎이 남았고 쪼그라든 열매 몇이 달렸다. 밑동에는 물을 가두던 돌 테."""
+    rng = random.Random(seed); bm = bmesh.new()
+    WD, LF, FR, ST = range(4)
+    tips = []
+
+    def limb(p, d, l, t, n):
+        q = p + d * l
+        m = p + d * l * 0.5 + V((rng.uniform(-0.08, 0.08), rng.uniform(-0.08, 0.08), -0.05))
+        _bar(bm, p, m, t, WD); _bar(bm, m, q, t * 0.82, WD)
+        if n == 0:
+            tips.append(q); tips.append(m)
+            return
+        for k in range(3 if n == 2 else 2):
+            a = rng.uniform(0, math.tau)
+            side = V((math.cos(a), math.sin(a), rng.uniform(-0.15, 0.5)))
+            limb(q, (d * 0.75 + side * 0.72).normalized(), l * rng.uniform(0.62, 0.8), t * 0.62, n - 1)
+
+    lean = rng.uniform(-0.12, 0.12)
+    _tube(bm, [(0, 0.3), (0.12, 0.24), (0.55, 0.19), (0.95, 0.2), (1.15, 0.24)], WD, 10)
+    n = 5
+    for k in range(n):
+        a = math.tau * k / n + rng.uniform(-0.2, 0.2)
+        limb(V((0, 0, 1.0)), V((math.cos(a) + lean, math.sin(a), 0.72)).normalized(), rng.uniform(0.95, 1.15), 0.2, 2)
+    for _ in range(leaves):                                     # 마른 잎: 가지 끝 둘레에 뭉쳐 달린다
+        c = rng.choice(tips) + V((rng.gauss(0, 0.2), rng.gauss(0, 0.2), rng.gauss(-0.02, 0.15)))
+        u = V((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-0.5, 0.3))).normalized()
+        w = u.cross(V((rng.uniform(-0.4, 0.4), rng.uniform(-0.4, 0.4), 1))).normalized()
+        l, h = rng.uniform(0.13, 0.21), rng.uniform(0.04, 0.065)
+        f = bm.faces.new([bm.verts.new(q) for q in (c, c + u * l * 0.5 + w * h, c + u * l, c + u * l * 0.5 - w * h)])
+        f.material_index = LF; f.tag = True
+    for _ in range(16):
+        c = rng.choice(tips) + V((rng.uniform(-0.12, 0.12), rng.uniform(-0.12, 0.12), -0.14))
+        _tube(bm, [(c.z - 0.07, 0.02), (c.z - 0.03, 0.065), (c.z + 0.03, 0.06), (c.z + 0.07, 0.015)], FR, 6, (c.x, c.y))
+    for k in range(11):
+        if k in (3, 8): continue
+        a = math.tau * k / 11
+        _box(bm, (math.cos(a) * 0.95, math.sin(a) * 0.95, 0.08), (0.44, 0.24, 0.2), ST, a + math.pi / 2 + rng.uniform(-0.15, 0.15), 0.03)
+    return C._finish(name, bm, ["ruin_wood", "hide", "banner_cloth", "ring_stone"], 0.7)
+
+
+def make_char(name, seed, embers):
+    """불탄 그루 한 포기(폭 0.7m): 검게 탄 대가 꺾이고 눕고, 밑동의 재 속에 아직 붉은 데가 한 점."""
+    rng = random.Random(seed); bm = bmesh.new()
+    BK, RD = range(2)
+    for k in range(13):
+        a, rr = rng.uniform(0, math.tau), rng.uniform(0.02, 0.24)
+        f = V((math.cos(a) * rr, math.sin(a) * rr, 0))
+        m = f + V((math.cos(a) * rng.uniform(0.0, 0.1), math.sin(a) * rng.uniform(0.0, 0.1), rng.uniform(0.14, 0.4)))
+        _bar(bm, f, m, 0.03, BK)
+        if rng.random() < 0.6: _bar(bm, m, m + V((rng.uniform(-0.2, 0.2), rng.uniform(-0.2, 0.2), rng.uniform(-0.16, 0.02))), 0.022, BK)
+    for x, y, r, h in ((0.02, 0.0, 0.17, 0.05),): _tube(bm, [(0, r), (h * 0.6, r * 0.7), (h, r * 0.2)], BK, 7, (x, y))
+    for _ in range(embers):
+        a = rng.uniform(0, math.tau)
+        _box(bm, (math.cos(a) * 0.17, math.sin(a) * 0.17, 0.05), (rng.uniform(0.04, 0.09), 0.025, 0.02), RD, a)
+    return C._finish(name, bm, ["char_stalk", "cinder"], 0.7)
+
+
 def make_barricade(seed):
     """길을 막은 방책(5.4m): 뜯어 온 문짝과 밥상을 말뚝에 기대고, 수레바퀴·자루로 틈을 메웠다. 앞에는 깎은 말뚝."""
     rng = random.Random(seed); bm = bmesh.new()
@@ -220,8 +280,9 @@ def make_beacon(seed):
 def makers(ruins_kit, camp_kit, camp_kit2) -> dict:
     global R, C, K2
     R, C, K2 = ruins_kit, camp_kit, camp_kit2
-    for name in ("ruin_wood", "alloy_plate", "ring_stone", "iron_dark", "tent_rope", "hide", "banner_cloth", "window_glow", "ash_pile"):
+    for name in ("ruin_wood", "alloy_plate", "ring_stone", "iron_dark", "tent_rope", "hide", "banner_cloth", "window_glow", "ash_pile", "char_stalk", "cinder"):
         if name not in R.M:
             R.M[name] = R._flat_mat(name, (0.45, 0.42, 0.38, 1), 0.0, 0.9)
     return {"ld_wheel": lambda: make_wheel(901), "ld_nets": lambda: make_nets(902), "ld_boat": lambda: make_boat(903), "ld_sheaves": lambda: make_sheaves(904),
-            "ld_scare": lambda: make_scare(905), "ld_ladder": lambda: make_ladder(906), "ld_barricade": lambda: make_barricade(907), "ld_beacon": lambda: make_beacon(908)}
+            "ld_scare": lambda: make_scare(905), "ld_ladder": lambda: make_ladder(906), "ld_barricade": lambda: make_barricade(907), "ld_beacon": lambda: make_beacon(908),
+            "ld_char": lambda: make_char("ld_char", 931, 0), "ld_char_b": lambda: make_char("ld_char_b", 937, 4), "ld_fruit_a": lambda: make_fruit("ld_fruit_a", 911, 620), "ld_fruit_b": lambda: make_fruit("ld_fruit_b", 924, 380)}

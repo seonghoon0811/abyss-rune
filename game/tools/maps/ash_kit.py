@@ -209,7 +209,7 @@ class Sheet:
         self.solid.append(whole.difference(unary_union(cells)).difference(road).buffer(-.6).buffer(.6))
         for _, _, _, kind, p in out:
             if kind not in ('grass', 'copse', 'yard'):
-                self.plots.append((p.buffer(-.6), 'ash' if kind == 'burn' else 'farm', 'gravel' if kind == 'burn' else ''))
+                self.plots.append((p.buffer(-.6), 'char' if kind == 'burn' else 'farm', ''))
         self.taken_plots = out
         for i, j, m, kind, p in out:
             self.plot(kind, m, deg, w, h, p)
@@ -220,10 +220,10 @@ class Sheet:
         rng = self.rng
         here = lambda x, y: turn((m[0] + x, m[1] + y), m, deg)
         hw, hh = w / 2 - 2.4, h / 2 - 2.4
-        if kind in ('grain', 'stubble', 'dead'):
+        if kind in ('grain', 'stubble', 'dead', 'burn'):
             q = p.buffer(-2.2)
             if q.geom_type == 'Polygon' and not q.is_empty:
-                self.crops.append(dict(pts=pts_of(q), deg=round(deg, 1), kind=kind))
+                self.crops.append(dict(pts=pts_of(q), deg=round(deg, 1), kind='char' if kind == 'burn' else kind))
         if kind == 'grain':                       # 지금 일구는 밭: 서 있는 곡식, 가장자리에 벤 단, 가운데 헌 옷
             self.put('ld_scare', here(rng.uniform(-hw, hw) * .4, rng.uniform(-hh, hh) * .4), rng.uniform(0, 360), .3, 2.0)
             for x, y in ((-hw + 1.5, hh - 1), (-hw + 5, hh - .6), (hw - 2, -hh + 1)):
@@ -258,13 +258,13 @@ class Sheet:
                 x = -hw + 2
                 while x < hw:
                     q = here(x + rng.uniform(-.5, .5), y + rng.uniform(-.5, .5))
-                    if rng.random() < .84 and self.free(q, .7):
-                        if rng.random() < .16:
+                    if rng.random() < .93 and self.free(q, .7):
+                        if rng.random() < .1:
                             self.put('stump', q, rng.uniform(0, 360), w=1.0)
-                        else:
-                            self.put(rng.choice(TREES), q, rng.uniform(0, 360), .4, 5.0, w=rng.uniform(3.0, 3.9))
-                    x += 7.4
-                y += 7.0
+                        else:                      # 잎이 남은 것 셋에 벗은 것 하나
+                            self.put('ld_fruit_a' if rng.random() < .72 else 'ld_fruit_b', q, rng.uniform(0, 360), .4, 3.0, w=rng.uniform(4.0, 4.9))
+                    x += 6.6
+                y += 6.6
             for x, y in ((-.35, .28), (.42, -.3)):      # 따다 만 자리: 사다리와 광주리
                 self.put('ld_ladder', here(hw * x + 3.5, hh * y + 3.3), rng.uniform(0, 360), .9, 3.0)
         elif kind == 'copse':                     # 밭 사이에 남겨 둔 나무숲

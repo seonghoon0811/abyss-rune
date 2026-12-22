@@ -114,6 +114,7 @@ func _run() -> void:
 		RenderingServer.render_loop_enabled = false   # 소프트웨어 그리기에서 기다리는 틀을 건너뛰어 빨리 찍는다
 		for i in 40:
 			await process_frame
+		(_main.get("view") as Node).set("_zone_k", -1.0)   # 구역 공기를 바로 맞춘다(실제로는 2초쯤에 걸쳐 바뀐다)
 		RenderingServer.render_loop_enabled = true
 		for i in 4:
 			await process_frame

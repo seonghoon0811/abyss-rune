@@ -40,20 +40,20 @@ def roads(s):
 def zones(s):
     dead = dict(faction='dead')
     beasts = dict(faction='beasts')
-    s.zone('w_post', '첫 초소', [(566, -150), (658, -150), (658, -88), (566, -88)], 'stone', 'ruin', 'gravel', gap=11, packs=5, safe=7,
+    s.zone('w_post', '첫 초소', [(566, -150), (658, -150), (658, -88), (566, -88)], 'stone', 'ruin', 'gravel', air='fort', gap=11, packs=5, safe=7,
            hold={'lamp': 'lamp_fort', 'text': '초소의 봉화가 다시 켜졌다. 왕의 길이 강 건너까지 밝아졌다'}, **dead)
-    s.zone('w_bridge', '왕의 다리', [(372, -78), (508, -78), (508, 16), (372, 16)], 'grass', 'ruin', 'moss', packs=0, faction='strays')
-    s.zone('z13', '야영지가 지키는 밭', [(X0, -82), (120, -82), (120, 74), (X0, 74)], 'grass', 'bank', 'grass', packs=0, faction='strays')
-    s.zone('w_north', '북쪽 밭둑', [(X0, -230), (120, -230), (120, -82), (X0, -82)], 'grass', 'bank', 'grass', gap=21, packs=9, **beasts)
-    s.zone('w_south', '남쪽 묵은 밭', [(X0, 74), (120, 74), (120, 200), (X0, 200)], 'grass', 'bank', 'grass', gap=21, packs=8, **beasts)
-    s.zone('w_ham', '밭머리 마을', [(120, -230), (300, -230), (300, -24), (120, -24)], 'grass', 'bank', 'grass', gap=20, packs=13, **beasts)
-    s.zone('w_mill', '물레방아 들', [(120, -24), (300, -24), (300, 200), (120, 200)], 'grass', 'bank', 'moss', gap=20, packs=12, **beasts)
-    s.zone('w_hunt', '사냥꾼 솔숲', [(300, -230), (424, -230), (424, -78), (300, -78)], 'grass', 'forest', 'moss', gap=18, packs=9, **beasts)
-    s.zone('w_orch', '마른 과수원', [(300, -78), (372, -78), (372, 16), (450, 16), (450, 200), (300, 200)], 'grass', 'bank', 'grass', gap=19, packs=12, **beasts)
-    s.zone('w_war', '마지막 방책', [(508, -98), (566, -98), (566, -88), (596, -88), (596, -40), (508, -30)], 'grass', 'ruin', 'grass', gap=18, packs=4, **dead)
-    s.zone('w_beacon', '꺼진 봉화 터', [(424, -230), (668, -230), (668, -78), (424, -78)], 'grass', 'ruin', 'grass', gap=20, packs=8, **dead)
-    s.zone('w_burn', '불 놓은 밭', [(450, 16), (508, 16), (508, -40), (560, -40), (560, 200), (450, 200)], 'ash', 'bank', 'gravel', gap=20, packs=8, **dead)
-    s.zone('w_east', '초소 너머 들', [(560, -88), (668, -88), (668, -230), (770, -230), (770, 200), (560, 200)], 'grass', 'rocks', 'grass', gap=20, packs=14, **dead)
+    s.zone('w_bridge', '왕의 다리', [(372, -78), (508, -78), (508, 16), (372, 16)], 'grass', 'ruin', 'moss', air='river', packs=0, faction='strays')
+    s.zone('z13', '야영지가 지키는 밭', [(X0, -82), (120, -82), (120, 74), (X0, 74)], 'grass', 'bank', 'grass', air='gold', packs=0, faction='strays')
+    s.zone('w_north', '북쪽 밭둑', [(X0, -230), (120, -230), (120, -82), (X0, -82)], 'grass', 'bank', 'grass', air='stubble', gap=21, packs=9, **beasts)
+    s.zone('w_south', '남쪽 묵은 밭', [(X0, 74), (120, 74), (120, 200), (X0, 200)], 'grass', 'bank', 'grass', air='stubble', gap=21, packs=8, **beasts)
+    s.zone('w_ham', '밭머리 마을', [(120, -230), (300, -230), (300, -24), (120, -24)], 'grass', 'bank', 'grass', air='hamlet', gap=20, packs=13, **beasts)
+    s.zone('w_mill', '물레방아 들', [(120, -24), (300, -24), (300, 200), (120, 200)], 'grass', 'bank', 'moss', air='mill', gap=20, packs=12, **beasts)
+    s.zone('w_hunt', '사냥꾼 솔숲', [(300, -230), (424, -230), (424, -78), (300, -78)], 'grass', 'forest', 'moss', air='pine', gap=18, packs=9, **beasts)
+    s.zone('w_orch', '마른 과수원', [(300, -78), (372, -78), (372, 16), (450, 16), (450, 200), (300, 200)], 'grass', 'bank', 'grass', air='orchard', gap=19, packs=12, **beasts)
+    s.zone('w_war', '마지막 방책', [(508, -98), (566, -98), (566, -88), (596, -88), (596, -40), (508, -30)], 'grass', 'ruin', 'grass', air='war', gap=18, packs=4, **dead)
+    s.zone('w_beacon', '꺼진 봉화 터', [(424, -230), (668, -230), (668, -78), (424, -78)], 'grass', 'ruin', 'grass', air='beacon', gap=20, packs=8, **dead)
+    s.zone('w_burn', '불 놓은 밭', [(450, 16), (508, 16), (508, -40), (560, -40), (560, 200), (450, 200)], 'ash', 'bank', 'gravel', air='burnt', gap=20, packs=8, **dead)
+    s.zone('w_east', '초소 너머 들', [(560, -88), (668, -88), (668, -230), (770, -230), (770, 200), (560, 200)], 'grass', 'rocks', 'grass', air='stubble', gap=20, packs=14, **dead)
 
 
 def camp_land(s):
@@ -82,12 +82,12 @@ def fields(s):
     # 마을과 큰길 사이, 물레방아와 수로 사이의 배미: 길에 바로 붙은 좋은 밭부터 일구었다
     s.fields((142, -52), 8, 1, 2, 30, 25, lambda i, j, r: ('stubble', 'dead')[j])
     s.fields((318, -114), -4, 2, 1, 34, 20, lambda i, j, r: ('dead', 'copse')[i])
-    s.fields((346, -64), -3, 2, 1, 32, 24, lambda i, j, r: ('pasture', 'stubble')[i])
-    s.fields((350, 5), 3, 2, 1, 34, 22, lambda i, j, r: ('stone', 'stubble')[i])
+    s.fields((346, -64), -3, 2, 1, 32, 24, lambda i, j, r: 'orchard')
+    s.fields((350, 5), 3, 2, 1, 34, 22, lambda i, j, r: 'orchard')
     s.fields((262, 67), 5, 2, 1, 28, 18, lambda i, j, r: ('stubble', 'dead')[i])
     s.fields((120, 86), 3, 1, 1, 34, 20, pick('dead'))
-    # 과수원: 수로 양쪽 여섯 배미가 한 집의 것
-    s.fields((352, 62), 2, 3, 2, 33, 30, lambda i, j, r: 'yard' if (i, j) == (2, 1) else 'orchard' if (i, j) != (1, 0) else 'pasture')
+    # 과수원: 큰길에서 수로 너머까지 한 집의 것(이름처럼 어디서나 줄 맞춘 과일나무가 보이게)
+    s.fields((352, 62), 2, 3, 2, 33, 30, lambda i, j, r: 'yard' if (i, j) == (2, 1) else 'orchard')
     s.fields((364, 158), 2, 3, 1, 33, 30, lambda i, j, r: 'orchard')
     # 강 건너: 물러나며 불을 놓은 밭
     s.fields((540, 14), -5, 2, 2, 34, 27, lambda i, j, r: (('burn', 'burn'), ('stone', 'dead'))[j][i])
@@ -270,10 +270,12 @@ def war(s):
         for off in (-13, -8.4, 8.4, 13):
             c = (x + off * math.cos(math.radians(a)), y + off * math.sin(math.radians(a)))
             s.put('st_stakes', c, -a, .5, 1.0, w=4.4)
-        for off, t in ((-10.6, 0), (10.6, 0), (3.6, 14)):      # 뜯어 온 문짝과 밥상으로 막은 방책, 가운데 하나는 밀려 열렸다
+        # 뜯어 온 문짝과 밥상으로 막은 방책이 길 양쪽 들까지 30m씩 이어진다. 가운데는 밀려 열렸고 군데군데 넘어갔다
+        for off, t in ((-31.4, -9), (-26.2, 4), (-20.8, -5), (-15.6, 3), (-10.6, 0), (3.6, 14), (10.6, 0), (15.8, -4), (21.2, 6), (31.8, -7)):
             s.put('ld_barricade', (x + off * math.cos(math.radians(a)), y + off * math.sin(math.radians(a))), -a + 180 + t, 1.6, 1.7, force=True)
         s.put(('weapon_rack', 'banner_pole', 'cart_wreck')[n], (x + 5, y - 8), 200, (.6, .35, 1.5)[n], 1.6)
         s.put('ash_brazier', (x - 3, y + 7.4), 0, .8, 1.0)
+        s.put('cart_wreck', (x - 5.2 * math.cos(math.radians(a)), y - 5.2 * math.sin(math.radians(a))), -a + 200, 1.5, 1.2, force=True)      # 길 가운데를 막았던 짐수레
     r = s.rng
     e = s.roads['king_e'][0]
     for d in range(10, 126, 9):

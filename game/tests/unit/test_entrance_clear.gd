@@ -60,10 +60,16 @@ func test_first_stretch_is_small_and_soft_at_level_1() -> void:
 	var alphas := 0
 	var biggest := 0
 	var sizes: Dictionary = {}
+	# 「첫 구간」은 배치 규칙(Spawner)과 같이 시작점 둘레 입구에서 잰다. 먼 약탈단 소굴 안 등불 곁은 첫 구간이 아니다.
+	var first: Array[Vector2] = []
+	for at in w.entry_spots:
+		if at.distance_to(w.map.spawn) < Spawner.FIRST_R:
+			first.append(at)
+	check(not first.is_empty(), "시작점 둘레 입구를 찾음(%d)" % first.size())
 	for e: Enemy in w.enemies:
 		if e.pack < 0:
 			continue
-		var d := Spawner._dist_to(w.entry_spots, e.home)
+		var d := Spawner._dist_to(first, e.home)
 		if e.kind == "beast_alpha" and e.rank != "named" and e.rank != "boss":
 			alphas += 1
 		if d < near_r - 5.0:

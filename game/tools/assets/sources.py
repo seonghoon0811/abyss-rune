@@ -299,7 +299,7 @@ EDGE_MODELS = {
 RUINS = {
     # g1.3.202 거점 마을(settle_kit.py). 집·등탑·담·샘(st_house_* · st_lamptower* · st_ringgate · st_well · st_fence)은 가지 claude/town-era-style-wip의 town_kit.py로 지은 것을 구운 채로 가져옴
     # 들판의 상징물(12-22 이름과 배경 맞추기, land_kit.py)
-    "ld_wheel": 3200, "ld_nets": 2400, "ld_boat": 2200, "ld_sheaves": 5200, "ld_scare": 1200, "ld_ladder": 2600, "ld_barricade": 3600, "ld_beacon": 2800,
+    "ld_wheel": 3200, "ld_nets": 2400, "ld_boat": 2200, "ld_sheaves": 5200, "ld_scare": 1200, "ld_ladder": 2600, "ld_barricade": 3600, "ld_beacon": 2800, "ld_fruit_a": 4600, "ld_fruit_b": 4000, "ld_char": 420, "ld_char_b": 460,
     "st_kiln": 7000, "st_brickrow": 900,
     # g1.3.207 곳마다 다른 한가운데
     "st_ringseat": 900, "st_oilstand": 5200, "st_maptable": 2200, "st_windbreak": 1900, "st_stove": 900, "st_longtable": 4200,

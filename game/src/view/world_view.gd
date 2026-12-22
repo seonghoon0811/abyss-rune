@@ -1218,17 +1218,69 @@ func _zone_light() -> void:
 		return
 	var want := map_view.camp_light_weight(Vector2(player_view.position.x, player_view.position.z))
 	var k := want if _zone_k < 0.0 else move_toward(_zone_k, want, 1.5 * _dt)
-	if absf(k - _zone_k) < 0.0005 and absf(_hall_k - _hall_lit) < 0.0005:
+	var moving := _blend_air(_zone_k < 0.0)
+	if not moving and absf(k - _zone_k) < 0.0005 and absf(_hall_k - _hall_lit) < 0.0005:
 		return
 	_zone_k = k
 	_hall_lit = _hall_k
 	var fp := Graphics.is_forward_plus()
-	_sky_light.light_energy = lerpf(MOON_FIELD if fp else MOON_FIELD_GL, MOON_CAMP if fp else MOON_CAMP_GL, k)
-	_env.ambient_light_energy = lerpf(AMBIENT_FIELD if fp else AMBIENT_FIELD_GL, AMBIENT_CAMP if fp else AMBIENT_CAMP_GL, k)
+	_sky_light.light_energy = lerpf((MOON_FIELD if fp else MOON_FIELD_GL) * _air_sky, MOON_CAMP if fp else MOON_CAMP_GL, k)
+	_env.ambient_light_energy = lerpf((AMBIENT_FIELD if fp else AMBIENT_FIELD_GL) * _air_amb, AMBIENT_CAMP if fp else AMBIENT_CAMP_GL, k)
+	_sky_light.light_color = _air_col.lerp(MOON_COLOR, k)
+	_env.fog_light_color = _air_fog.lerp(FOG_FIELD if fp else FOG_GL_FIELD, k)
 	if _vignette:
 		_vignette.set_shader_parameter("strength", lerpf(lerpf(VIGNETTE_FIELD, VIGNETTE_CAMP, k), VIGNETTE_HALL, _hall_k))
 	_env.ambient_light_energy *= lerpf(1.0, 1.7, _hall_k)   # 어둠 하한: 불에서 먼 방 구석도 벽과 물건이 읽히게
 	_sky_light.light_energy *= lerpf(1.0, 0.7 if fp else 0.5, _hall_k)   # 지붕 밑(g1.3.178): 하늘빛은 그림자가 막고, 그림자 없는 웹은 세기로
+
+
+## 구역 공기(성훈 님 12-22 「이름과 맵배경이 너무 안 어울리는걸?」): 지도 구역의 air 이름마다 하늘빛·바탕빛 배율과 색, 안개 색.
+## 이웃 구역이 바닥만 다른 같은 잿빛으로 보이지 않게, 등탑 빛이 닿는 밭은 금빛, 솔숲은 청록 그늘, 불 놓은 밭은 붉은 재로 갈린다.
+## 이름이 없는 구역과 옛 지도는 "" = 예전 잿빛 황혼 그대로.
+const AIRS := {
+	"": [1.0, 1.0, MOON_COLOR, FOG_FIELD],
+	"gold": [1.75, 1.8, Color(1.0, 0.85, 0.6), Color(0.25, 0.2, 0.12)],
+	"stubble": [1.45, 1.6, Color(0.95, 0.88, 0.74), Color(0.2, 0.185, 0.15)],
+	"mill": [1.45, 1.6, Color(0.84, 0.92, 0.8), Color(0.15, 0.18, 0.15)],
+	"hamlet": [1.45, 1.6, Color(0.96, 0.87, 0.76), Color(0.2, 0.175, 0.15)],
+	"pine": [1.05, 1.5, Color(0.6, 0.82, 0.8), Color(0.07, 0.13, 0.13)],
+	"orchard": [1.5, 1.6, Color(1.0, 0.86, 0.68), Color(0.21, 0.17, 0.13)],
+	"river": [1.4, 1.6, Color(0.78, 0.88, 0.96), Color(0.15, 0.18, 0.2)],
+	"war": [1.5, 1.6, Color(0.88, 0.8, 0.76), Color(0.17, 0.14, 0.13)],
+	"beacon": [1.5, 1.6, Color(0.82, 0.86, 0.94), Color(0.14, 0.16, 0.2)],
+	"burnt": [1.3, 1.5, Color(0.96, 0.84, 0.77), Color(0.165, 0.14, 0.125)],
+	"fort": [1.45, 1.5, Color(0.86, 0.86, 0.88), Color(0.17, 0.17, 0.18)],
+}
+const AIR_TIME := 2.2   ## 구역을 넘을 때 공기가 바뀌는 시간(초)
+var _air_sky := 1.0
+var _air_amb := 1.0
+var _air_col := MOON_COLOR
+var _air_fog := FOG_FIELD
+var _air_last := ""
+
+
+## 지금 선 구역의 공기로 조금씩 옮긴다. now = 바로 맞춤. 아직 옮기는 중이면 true.
+func _blend_air(now: bool) -> bool:
+	var z := world.map.zone_at(Vector2(player_view.position.x, player_view.position.z))
+	if not z.is_empty():   # 구역 사이 틈에서는 앞 구역 공기를 그대로
+		_air_last = str(z.get("air", ""))
+	elif now:
+		_air_last = ""
+	var a: Array = AIRS.get(_air_last, AIRS[""])
+	var col: Color = a[2]
+	var fog: Color = a[3]
+	if fog == FOG_FIELD and not Graphics.is_forward_plus():
+		fog = FOG_GL_FIELD
+	if is_equal_approx(_air_sky, float(a[0])) and _air_col.is_equal_approx(col) and _air_fog.is_equal_approx(fog):
+		return false
+	var t := 1.0 if now else 1.0 - exp(-3.0 * _dt / AIR_TIME)
+	if absf(_air_sky - float(a[0])) < 0.004 and absf(_air_col.g - col.g) < 0.004 and absf(_air_col.b - col.b) < 0.004:
+		t = 1.0
+	_air_sky = lerpf(_air_sky, float(a[0]), t)
+	_air_amb = lerpf(_air_amb, float(a[1]), t)
+	_air_col = _air_col.lerp(col, t)
+	_air_fog = _air_fog.lerp(fog, t)
+	return true
 
 
 ## g1.3.81 빛 구조(원인 기준서 4장): 바탕빛 거의 0 · 화면 왼쪽에서 비스듬히 드는 약한 잿빛 달빛(해·파란 하늘 없음 — 아트 규칙 0-5) ·

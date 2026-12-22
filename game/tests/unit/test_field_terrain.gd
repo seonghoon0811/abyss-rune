@@ -176,7 +176,7 @@ func test_ore_cliff() -> void:
 					shadow += 1
 	check(inside == 0, "절벽 발자국 안에 걷는 곳 없음(%d)" % inside)
 	check(shadow == 0, "절벽 북서 6m 띠(화면 위로 뻗는 벽 몫)에 걷는 곳 없음(%d)" % shadow)
-	for q: Vector2 in [Vector2(62.0, 20.0), Vector2(58.0, 8.0), Vector2(62.5, 33.0), Vector2(50.0, 42.0), Vector2(43.5, 38.5)]:
+	for q: Vector2 in [Vector2(62.0, 20.0), Vector2(58.0, 8.0), Vector2(62.5, 33.0), Vector2(60.0, 47.0)]:
 		check(mv.map.walkable_exact(q), "광산 길 %s 그대로 걷는다" % q)
 	check(mv._in_keep(c, 0.0) and not mv._in_keep(Vector2(65.0, 49.0), 2.5), "절벽 둘레 판정(광산 마당은 아님)")
 	var kit := EnvKit.new()
