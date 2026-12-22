@@ -17,6 +17,7 @@ var _boss := "brute"
 var _phase2 := false
 var _proto := ""      ## --proto=garum 룬 문자 시험: 파수꾼 spare_skills의 그 글자를 R 칸에 끼우고 --act=skill_r로 찍음
 var _embers := 0      ## --embers=N 시작 불씨(파수꾼 — 무거운 기술이 태우는 모습)
+var _moves := ""   ## --moves=a,b 그 기술만 쓰게(보스 기술 이펙트 촬영, g1.3.178)
 var _kit := ""   ## --kit=지도 id: 그 지도 보스의 기술 묶음(balance boss.kits_by_map, g1.3.129)
 var _at := Vector2.INF   ## --at=x,y 촬영 자리(지도 좌표) — 없으면 둘레가 트인 곳을 찾음
 var _main: Node
@@ -46,6 +47,8 @@ func _initialize() -> void:
 			_at = Vector2(float(xy[0]), float(xy[1]))
 		elif arg.begins_with("--kit="):
 			_kit = arg.substr(6)
+		elif arg.begins_with("--moves="):
+			_moves = arg.substr(8)
 		elif arg == "--phase2":
 			_phase2 = true
 	DirAccess.make_dir_recursive_absolute(_out)
@@ -174,7 +177,10 @@ func _boss_fight(ahead: Vector2) -> void:
 	_world.give_moves(e)
 	if _kit != "":
 		var bb := _world.data.section("boss")
-		e.set_moves(bb["moves"], bb["kits_by_map"][_kit], bb["boss_cfg"])
+		var kit: Array = bb["kits_by_map"][_kit]
+		if _moves != "":
+			kit = Array(_moves.split(","))
+		e.set_moves(bb["moves"], kit, bb["boss_cfg"])
 		e.hp_max *= 6.0   # 촬영 동안 쓰러지지 않게(기술을 다 보려고)
 		e.hp = e.hp_max
 		e.stagger_max = e.hp_max * 9.0   # 무력화로 멈춰 있지 않게
