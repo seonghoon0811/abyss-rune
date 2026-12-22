@@ -28,6 +28,8 @@ uniform float hold = 0.0;         // 1 = 남는 장판
 uniform float beat = 0.0;         // 남는 장판이 다시 때리는 순간의 박동
 uniform float seed = 0.0;
 uniform float iron = 0.0;         // 쓸린 골이 쇠(광차·사슬)인가
+uniform float swept = -1000.0;       // 띠: 여기(m)까지는 벽이 이미 지나감 → 자국을 지운다(지나간 땅 = 안전)
+uniform float calm = 1.0;         // 안쪽 무늬 밝기(넓은 띠가 화면을 덮지 않게)
 uniform float edge_w = 1.0;       // 설정 「적 공격 테두리 강조」
 uniform vec3 hot : source_color = vec3(1.0, 0.3, 0.14);     // 틈 속 빛
 uniform vec3 core : source_color = vec3(1.0, 0.86, 0.66);   // 가장 밝은 심
@@ -96,7 +98,7 @@ void fragment() {
 		wob = (texture(crystal_tex, uv).a - 0.5) * 0.2;
 	}
 	float de = d + wob;
-	if (de < -0.5) {
+	if (de < -0.5 || lp.x < swept) {
 		discard;
 	}
 	float in_k = smoothstep(-0.03, 0.05, de);
@@ -265,6 +267,9 @@ void fragment() {
 		glow = rim_l * 0.75 + smoothstep(0.12, 0.0, ed) * 0.13 + glint * 0.12;
 		heart = rim_l * (0.18 + 0.6 * surge) + glint * 0.12;
 	}
+
+	glow *= calm;
+	heart *= calm;
 
 	// ── 가장자리: 판정선. 밝은 심 + 안쪽으로 스미는 빛 ──
 	float ew = (mode == 7 ? 0.030 : mix(0.016, 0.042, smoothstep(0.3, 0.7, fl.g))) * edge_w;

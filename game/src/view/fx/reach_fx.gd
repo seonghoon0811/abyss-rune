@@ -163,6 +163,9 @@ func _wall(owner: int, o: Dictionary) -> void:
 	var side := Vector3(-d.y, 0.0, d.x)
 	var tint := _tint(str(o["fx"]))
 	var what := str({"bone": "bone", "crystal": "crystal", "tendril": "tendril"}.get(str(tint[4]), "rock"))
+	if TelegraphFx.matter_of(str(o["fx"])) == "rune":   # 룬 벽: 땅에서 차례로 일어서는 새긴 돌판
+		_slabs(owner, o, at, fwd, side)
+		return
 	var rows: Array[Dictionary] = []
 	for seg: Array in TelegraphFx.wall_parts(o):
 		var w := float(seg[1])
@@ -187,6 +190,80 @@ func _wall(owner: int, o: Dictionary) -> void:
 		"rows": rows, "speed": float(o["speed"]), "rock": what == "rock", "puff": 0.0, "at": at, "fwd": fwd, "side": side, "o": o})
 
 
+const SLAB := Vector3(1.05, 1.75, 0.24)   ## 새긴 돌판(너비·높이·두께)
+const SLAB_ROW := 1.0                     ## 돌판 줄 사이(m)
+
+
+## 돌판 줄: 판마다 앞뒤로 룬 홈이 켜져 있고, 앞면이 닿으면 일어섰다가 지나가면 땅으로 내려간다.
+func _slabs(owner: int, o: Dictionary, at: Vector3, fwd: Vector3, side: Vector3) -> void:
+	var rows: Array[Dictionary] = []
+	var face := Basis(side, Vector3.UP, side.cross(Vector3.UP))
+	for seg: Array in TelegraphFx.wall_parts(o):
+		var w := float(seg[1])
+		var m := maxi(roundi(w / SLAB.x), 1)
+		for i in m:
+			var s := float(seg[0]) - w * 0.5 + (float(i) + 0.5) * w / float(m)
+			var a := 0.0
+			while a < float(o["length"]):
+				rows.append({"a": a, "p": at + fwd * a + side * s, "b": face.scaled_local(Vector3(w / float(m) / SLAB.x * 0.96, 1.0, 1.0)),
+					"s": _rng.randf_range(0.86, 1.08)})
+				a += SLAB_ROW
+	var mm := _many(_slab_mesh(), null, rows.size(), at - side * float(o["width"]) * 0.5, at + fwd * float(o["length"]) + side * float(o["width"]) * 0.5)
+	_live.append({"owner": owner, "kind": "wall", "node": mm, "t": 0.0, "hit": 1e9, "end": float(o["length"]) / float(o["speed"]) + 0.5,
+		"rows": rows, "speed": float(o["speed"]), "rock": false, "slab": true, "puff": 0.0, "at": at, "fwd": fwd, "side": side, "o": o})
+
+
+## 돌판 하나: 어두운 돌 + 앞뒤 룬 홈 + 윗모서리 빛(면 둘째 장). 발이 원점이다.
+var _slab: ArrayMesh
+
+func _slab_mesh() -> ArrayMesh:
+	if _slab != null:
+		return _slab
+	var h := SLAB * 0.5
+	var stone := SurfaceTool.new()
+	stone.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var bev := 0.10   # 윗모서리를 비스듬히 깎음
+	_box(stone, Vector3(-h.x, -0.4, -h.z), Vector3(h.x, SLAB.y - bev, h.z))
+	_box(stone, Vector3(-h.x + bev, SLAB.y - bev, -h.z * 0.6), Vector3(h.x - bev, SLAB.y, h.z * 0.6))
+	stone.generate_normals()
+	_slab = stone.commit()
+	var body := (boss._mats["rock"] as StandardMaterial3D).duplicate() as StandardMaterial3D
+	body.albedo_color = Color(0.40, 0.43, 0.50)   # 공방의 검푸른 돌
+	body.roughness = 0.7
+	_slab.surface_set_material(0, body)
+	var lit := SurfaceTool.new()
+	lit.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for z: float in [h.z + 0.006, -h.z - 0.006]:   # 세로 홈 하나와 가지 둘: 룬 글자 한 자
+		for bar: Array in [[0.0, 0.20, 0.028, 1.30, 0.0], [0.0, 1.02, 0.024, 0.40, -0.8], [0.0, 0.66, 0.024, 0.40, 0.8], [-0.40, 0.10, 0.014, 1.45, 0.0], [0.40, 0.10, 0.014, 1.45, 0.0]]:
+			_bar(lit, Vector3(float(bar[0]), float(bar[1]), z), float(bar[2]), float(bar[3]), float(bar[4]))
+	lit.generate_normals()
+	lit.commit(_slab)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var hot: Color = TelegraphFx.MATTER["rune"][1]
+	m.albedo_color = Color(hot.r * 0.78, hot.g * 0.72, hot.b * 0.62)
+	_slab.surface_set_material(1, m)
+	return _slab
+
+
+static func _box(st: SurfaceTool, a: Vector3, b: Vector3) -> void:
+	var c := [Vector3(a.x, a.y, a.z), Vector3(b.x, a.y, a.z), Vector3(b.x, b.y, a.z), Vector3(a.x, b.y, a.z),
+		Vector3(a.x, a.y, b.z), Vector3(b.x, a.y, b.z), Vector3(b.x, b.y, b.z), Vector3(a.x, b.y, b.z)]
+	for q: Array in [[0, 1, 2, 3], [5, 4, 7, 6], [4, 0, 3, 7], [1, 5, 6, 2], [3, 2, 6, 7]]:
+		for k: int in [0, 1, 2, 0, 2, 3]:
+			var v: Vector3 = c[int(q[k])]
+			st.set_uv(Vector2(v.x + v.z, v.y))
+			st.add_vertex(v)
+
+
+static func _bar(st: SurfaceTool, at: Vector3, w: float, h: float, tilt: float) -> void:
+	var r := Basis(Vector3.BACK, tilt)
+	var c := [Vector3(-w, 0, 0), Vector3(w, 0, 0), Vector3(w, h, 0), Vector3(-w, h, 0)]
+	for k: int in [0, 1, 2, 0, 2, 3]:
+		st.add_vertex(at + r * (c[k] as Vector3))
+
+
 ## 벽을 이루는 돌: 제 재질 빛이 스며 어두운 땅에서도 앞면이 읽힌다.
 func _lit_rock(col: Color) -> Material:
 	var key := "rock_%s" % col.to_html(false)
@@ -209,7 +286,8 @@ func _many(mesh: Mesh, mat: Material, n: int, a: Vector3, b: Vector3) -> MultiMe
 		mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * 0.001), Vector3(0, -5, 0)))
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = mm
-	node.material_override = mat
+	if mat != null:
+		node.material_override = mat
 	node.custom_aabb = AABB(a, Vector3.ZERO).expand(b).grow(3.0)
 	add_child(node)
 	return node
@@ -318,6 +396,7 @@ func _place_wall(it: Dictionary, node: MultiMeshInstance3D, t: float, delta: flo
 	var front := float(it["speed"]) * t
 	var rows: Array[Dictionary] = it["rows"]
 	var rock := bool(it["rock"])
+	var slab := it.has("slab")
 	for i in rows.size():
 		var row := rows[i]
 		var past := front - float(row["a"])
@@ -326,6 +405,9 @@ func _place_wall(it: Dictionary, node: MultiMeshInstance3D, t: float, delta: flo
 		var h := smoothstep(-0.7, 0.0, past) * (1.0 - smoothstep(0.35, 1.7, past))
 		var s := float(row["s"])
 		var b := row["b"] as Basis
+		if slab:   # 돌판은 줄지 않고 땅에서 그대로 올라왔다 내려간다
+			node.multimesh.set_instance_transform(i, Transform3D(b, (row["p"] as Vector3) + Vector3.UP * (SLAB.y * s * (h - 1.0) - 0.02 - 0.5 * (1.0 - h))))
+			continue
 		if rock:
 			b = b.scaled(Vector3(1.0, 2.7, 1.0) * s * maxf(h, 0.001))
 		else:

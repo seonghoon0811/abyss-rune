@@ -5570,7 +5570,7 @@
             "fuse": 1.1,
             "shape": "circle",
             "on": "player",
-            "scatter": 4.0,
+            "scatter": 6.0,
             "r": 1.9,
             "dmg": 0.9,
             "fx": "blast"
@@ -5581,7 +5581,7 @@
             "fuse": 1.1,
             "shape": "circle",
             "on": "player",
-            "scatter": 4.0,
+            "scatter": 6.0,
             "r": 1.9,
             "dmg": 0.9,
             "fx": "blast"
@@ -5592,7 +5592,7 @@
             "fuse": 1.1,
             "shape": "circle",
             "on": "player",
-            "scatter": 4.0,
+            "scatter": 6.0,
             "r": 1.9,
             "dmg": 0.9,
             "fx": "blast"
@@ -5603,7 +5603,7 @@
             "fuse": 1.1,
             "shape": "circle",
             "on": "player",
-            "scatter": 4.0,
+            "scatter": 6.0,
             "r": 1.9,
             "dmg": 0.9,
             "fx": "blast"
