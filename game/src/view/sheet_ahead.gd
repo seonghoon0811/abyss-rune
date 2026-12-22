@@ -4,12 +4,14 @@ extends RefCounted
 ## 뒤(다른 실)에서 지어 둔다 → 경계를 넘는 순간 불러오는 화면도 멈춤도 없다. 늦으면 main이 불러오는 화면을 띄우고 기다린다(finish).
 
 const NEAR := 220.0        ## 이만큼 가까워지면 짓기 시작(달려서 약 34초)
+const ATTACH_USEC := 2000  ## 한 프레임에 화면에 붙이는 데 쓰는 시간
 const KEEP := 3            ## 지어 둔 장은 지금 장까지 이만큼만 남긴다(한 장 화면 약 260MB)
 
 var id := ""               ## 짓고 있는 장
 var _th: Thread
 var _got: Dictionary = {}  ## 뒤에서 채우는 결과
 var _mv: MapView
+var _kids: Array[Node] = []
 var _cell := 0.25
 var _clear := 0.4
 
@@ -55,6 +57,9 @@ func _work(data: GameData, map_id: String, known: MapDef, minimap: Minimap) -> v
 	if minimap != null and not minimap.has_base(map_id):
 		_got["base"] = minimap.make_base(m, g)
 	_mv.build(m, g)
+	for c in _mv.get_children():   # 붙이기도 한꺼번에 하면 한 번 멈칫한다 → 묶음마다 떼어 두었다가 나누어 붙인다(tick)
+		_kids.append(c)
+		_mv.remove_child(c)
 	_got["map"] = m
 	_got["nav"] = g
 
@@ -72,6 +77,11 @@ func tick(data: GameData, parent: Node, minimap: Minimap) -> MapView:
 		_mv.visible = false
 		parent.add_child(_mv)
 		return null
+	var t := Time.get_ticks_usec()
+	while not _kids.is_empty():
+		_mv.add_child(_kids.pop_front())
+		if Time.get_ticks_usec() - t > ATTACH_USEC:
+			return null
 	if not _mv.finish_step():
 		return null
 	id = ""
@@ -95,6 +105,9 @@ func drop() -> void:
 	if _th != null:
 		_th.wait_to_finish()
 		_th = null
+	for c in _kids:
+		c.free()
+	_kids.clear()
 	if id != "" and _mv != null and not _mv.is_inside_tree():
 		_mv.free()
 	id = ""

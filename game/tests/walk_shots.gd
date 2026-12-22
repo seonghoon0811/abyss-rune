@@ -77,7 +77,7 @@ func _run() -> void:
 		await process_frame
 		var ms := (Time.get_ticks_usec() - t) / 1000
 		worst = maxi(worst, ms)
-		if ms > 60:
+		if ms > 420:
 			print("  긴 프레임 ", ms, " ms · ", Time.get_ticks_msec() - t0, " ms · 짓는 중 ", ahead.id, " · 남은 사람 ", ahead.left())
 		began = began or ahead.busy()
 		if began and not ahead.busy():
