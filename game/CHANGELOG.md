@@ -47,7 +47,7 @@
 - 역할: 원거리(탄 world.shots + EnemyShots, 심연 적색 #d8344c), 자폭(blast), 비행(fly).
 - spawner: 지도별 보스·호위(BOSS_BY_MAP), 세력별 짜임에 새 종류, 짐승 무리 네임드 이름. 밀도 min_gap 20 → 15, per_zone 5 → 8.
 - 몬스터 종류 전수표 v1(knowledge/claude/몬스터-종류-전수표-v1.md) 9장에 종류별 만드는 법 추천 표, 구글 시트 몬스터·네임드_보스·몬스터_무리 탭에 같은 값.
-- 확인: test_enemy_roles 6개, 종류별 단독 캡처(vulkan). 확인 못 한 것: 사람 플레이.
+- 확인: test_enemy_roles 6개, 종류별 단독 캡처(vulkan), 게임 안 캡처(tests/foe_shots.gd — 갱도 모르크·작은 심연 결정 포식자·묘역 문지기, 가벼운 그리기). 확인 못 한 것: 사람 플레이, 고급 그리기(윈도우판) 화면, 파수 거상·균열의 어미 게임 안 화면.
 
 ---
 
