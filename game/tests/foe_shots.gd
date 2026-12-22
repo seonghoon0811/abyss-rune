@@ -53,13 +53,23 @@ func _run() -> void:
 			if e == null:
 				print("없음 %s/%s" % [mid, kind])
 				continue
-			var d := 9.0 + float((_world.data.section("enemies")[kind] as Dictionary).get("radius", 0.5)) * 3.0
+			# 보스는 가까이(g1.3.192: 12m 떨어지면 화면 위 끝에 잘려 몸이 안 보였다)
+			var d := (5.5 if e.rank == "boss" else 9.0) + float((_world.data.section("enemies")[kind] as Dictionary).get("radius", 0.5)) * (2.0 if e.rank == "boss" else 3.0)
 			var stand := _free_spot(e.pos, d)
 			_world.player.place(stand)
 			_world.player.facing = (e.pos - stand).angle()
 			_world.player.prev_facing = _world.player.facing
 			_world.player.hp = _world.player.hp_max
+			_world.player.iframe_t = 999.0   # g1.3.192: 보스 무리에 쓰러지면 입구로 돌아가 다음 컷이 입구에서 찍혔다
 			await _frames(20)
+			# g1.3.192: 지도를 막 바꾼 뒤엔 들어가는 장면이 주인공을 입구로 되돌릴 수 있다 — 자리에 없으면 다시 놓음
+			for k in 6:
+				if _world.player.pos.distance_to(stand) < 3.0:
+					break
+				print("다시 놓음 %s → %s" % [_world.player.pos, stand])
+				_world.player.place(stand)
+				_world.player.facing = (e.pos - stand).angle()
+				await _frames(20)
 			_world.wake_pack(e)
 			await _frames(12)
 			await _shot("%s_%s_a" % [mid, kind])

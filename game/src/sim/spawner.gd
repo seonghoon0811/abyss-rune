@@ -26,6 +26,10 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng) -> Ar
 	var safe := float(s.get("safe_r", 12.0))
 	var spawn_clear := float(s.get("spawn_clear", 30.0))
 	var per_zone := int(s.get("per_zone", 4))
+	# g1.3.178 지상 밀도(6단계 월드 설계 「지상 몹 밀도 +50%」): 지도에 적힌 구역별 무리 수·간격에 곱하는 배율 —
+	# 구역마다 다른 밀도(거점은 촘촘, 길목은 성김)는 그대로 두고 전체를 함께 올린다. 들판만(던전은 방 구조가 정함)
+	var pack_k := float(s.get("pack_k", 1.0)) if map.kind == "field" else 1.0
+	var gap_k := float(s.get("gap_k", 1.0)) if map.kind == "field" else 1.0
 	var out: Array[Dictionary] = []
 	var taken: Array[Vector2] = []
 	# 1) 보상 표식 둘레(정해진 자리)
@@ -87,7 +91,7 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng) -> Ar
 			continue
 		# g1.3.69: 구역마다 무리 밀도(gap = 무리 사이 거리, packs = 무리 수)를 따로 적을 수 있다 —
 		# 들판 새 지역은 좁아(목책 반지름 12m) 기본 20m 간격으로는 무리가 0~1개만 섰다. 거점·좁은 길목은 촘촘하게.
-		var g := float(z.get("gap", gap)) if not z.is_empty() else gap
+		var g := (float(z.get("gap", gap)) if not z.is_empty() else gap) * gap_k
 		for t2 in taken:
 			if p.distance_to(t2) < g:
 				bad = true
@@ -95,7 +99,7 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng) -> Ar
 		if bad:
 			continue
 		var n := int(count_by_zone.get(zi, 0))
-		if n >= (int(z.get("packs", per_zone)) if not z.is_empty() else per_zone):
+		if n >= roundi(float(int(z.get("packs", per_zone)) if not z.is_empty() else per_zone) * pack_k):
 			continue
 		count_by_zone[zi] = n + 1
 		# 들판은 구역마다 순서대로, 던전(구역 하나에 몇 무리뿐)은 지도 전체 순서로 돌려 큰 떼만 몰리지 않게.
