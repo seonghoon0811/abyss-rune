@@ -280,8 +280,56 @@ def alloy_plate() -> None:
     save("alloy_plate", col, h, 1.4, np.stack([ao, rough, metal], -1))
 
 
+# ------------------------------------------------------------------ 고대 합금(사람이 주워 쓴 판이 아닌, 고대 문명 그대로의 몸)
+
+def ancient_alloy() -> None:
+    """고대 룬 공학 문명의 흰빛 합금(g1.3.262 등탑 보루·들판 고대 잔해 — 시대 양식 기준서 2장 「정체 모를 흰빛 합금, 정밀한 기하」).
+    사람이 주운 판(alloy_plate)과 달리 징·이음 없음. 한 장 = 2m. 칸마다 아주 얕은 정밀 가공 선(직각으로 꺾이는 회로 홈 + 둥근 마디)이
+    겹겹이 들어가 있고, 홈 속엔 잿빛 먼지가 앉았다. 바탕은 진주빛이 도는 흰 잿빛, 넓은 산화 얼룩은 아주 옅게."""
+    rng = np.random.default_rng(4040)
+    base = np.array([176, 176, 171], np.float32)
+    low = band_noise(rng, 180, 512)
+    mid = band_noise(rng, 40, 120)
+    fine = band_noise(rng, 2, 5)
+    patina = np.clip(band_noise(rng, 200, 512) * 1.2 - 0.25, 0, 1)
+    gv = Image.new("L", (N, N), 0)
+    d = ImageDraw.Draw(gv)
+    # 큰 칸(가로 2 × 세로 2) 테두리 + 칸 안 회로: 가로로 가다 직각으로 꺾이고, 끝에 둥근 마디
+    for cy in range(2):
+        for cx in range(2):
+            x0, y0 = cx * N // 2, cy * N // 2
+            for ox in (-N, 0, N):
+                for oy in (-N, 0, N):
+                    d.rectangle([x0 + 6 + ox, y0 + 6 + oy, x0 + N // 2 - 6 + ox, y0 + N // 2 - 6 + oy], outline=150, width=1)
+            for _ in range(3):
+                x = x0 + int(rng.uniform(20, N // 2 - 60)); y = y0 + int(rng.uniform(20, N // 2 - 20))
+                pts = [(x, y)]
+                for k in range(int(rng.integers(2, 5))):
+                    if k % 2 == 0:
+                        x = int(np.clip(x + rng.choice([-1, 1]) * rng.uniform(20, 70), x0 + 14, x0 + N // 2 - 14))
+                    else:
+                        y = int(np.clip(y + rng.choice([-1, 1]) * rng.uniform(14, 50), y0 + 14, y0 + N // 2 - 14))
+                    pts.append((x, y))
+                for ox in (-N, 0, N):
+                    for oy in (-N, 0, N):
+                        d.line([(px + ox, py + oy) for px, py in pts], fill=255, width=2)
+                        ex, ey = pts[-1]
+                        d.ellipse([ex + ox - 5, ey + oy - 5, ex + ox + 5, ey + oy + 5], outline=255, width=2)
+    groove = blur_wrap(np.asarray(gv, np.float32) / 255.0, 0.6)
+    shade = 1.0 + 0.04 * low + 0.02 * mid + 0.015 * fine
+    col = base * shade[..., None]
+    col = col * (1 - 0.06 * patina[..., None]) + np.array([196, 197, 192], np.float32) * 0.06 * patina[..., None]
+    col = col * (1 - 0.34 * groove[..., None])
+    col = col * np.array([0.99, 1.0, 0.985], np.float32)
+    h = 0.25 * low + 0.1 * mid + 0.05 * fine - 1.6 * groove
+    ao = 1.0 - 0.3 * groove
+    rough = np.clip(0.38 + 0.2 * patina + 0.05 * fine + 0.25 * groove, 0.2, 0.9)
+    save("ancient_alloy", col, h, 1.3, np.stack([ao, rough, np.zeros_like(rough)], -1))
+
+
 if __name__ == "__main__":
     ash_brick()
     lime_plaster()
     alloy_plate()
-    print("구움: ash_brick · lime_plaster · alloy_plate →", OUT)
+    ancient_alloy()
+    print("구움: ash_brick · lime_plaster · alloy_plate · ancient_alloy →", OUT)

@@ -310,6 +310,7 @@ RUINS = {
          "ruin_corner": 2000, "ruin_tower": 16000, "rubble_a": 1400, "rubble_b": 1800, "ruin_beam": 400,
          "curb_stones": 600, "rune_stone": 1600, "conduit_frag": 1000, "rune_lamp": 1600,
          "statue_buried": 4000, "palisade": 1800, "camp_gate": 9400, "camp_tent": 3000,
+         "fallen_bastion": 30000,   # 무너진 나라의 등탑 보루(fallen_kit.py, g1.3.262) — giant_keep 자리
          "giant_keep": 29000,   # 무너진 성(castle_kit.py, g1.3.95 시안 a05)
          "giant_tree_a": 19000, "giant_tree_b": 19000, "giant_tree_c": 19000,   # 이끼 낀 거목(tree_kit.py, g1.3.96 시안 a02)
          "ore_cliff": 32000,   # 광맥 절벽(cliff_kit.py, g1.3.97 시안 a08)

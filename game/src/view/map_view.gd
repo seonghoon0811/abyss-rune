@@ -3653,9 +3653,11 @@ func _build_landmarks() -> void:
 				for lp: Vector3 in [Vector3(6.6, 3.2, -4.0), Vector3(2.0, 3.0, 15.5)]:   # 북쪽 길 쪽 동쪽 면 · 서쪽 길 쪽 남쪽 면
 					_light(root, lp, Color(1.0, 0.52, 0.2), 1.3, 9.0, false)
 			"giant_keep":
-				# 무너진 성(g1.3.95, 시안 a05 — castle_kit.make_giant_keep): 서쪽 작은 탑 13m · 뾰족 아치 성벽 · 동쪽 큰 탑 18m ·
-				# 팔각 계단탑 원뿔 지붕. 모델 원점 = 발자국 가운데, 크기 그대로(1배). 카메라 반대쪽(북)이라 가림 처리 없음
-				var keep := _model_node("giant_keep", Vector2.ZERO, -1.0, kit.aabb("giant_keep").size.y, deg_to_rad(float(lm.get("yaw", 0.0))), -0.06)
+				# 무너진 성 자리 = 무너진 나라의 등탑 보루(g1.3.262, fallen_kit.make_fallen_bastion). 95판 castle_kit 성(네모 탑·성가퀴·
+				# 뾰족 아치)은 유럽 중세 성이라 뺐다(성훈 님 12-21 16:03 「중세 느낌 금지」, 시대 양식 기준서 2장).
+				# 고대 검은 기단 위 두 단 고리 담(앞으로 볼록) · 흰빛 합금 늑골 · 문 위 잃은 해 원반 · 뒤 꺼진 등탑과 빈 일식 고리.
+				# 모델 원점 = 발자국 가운데, 크기 그대로(1배). 카메라 반대쪽(북)이라 가림 처리 없음
+				var keep := _model_node("fallen_bastion", Vector2.ZERO, -1.0, kit.aabb("fallen_bastion").size.y, deg_to_rad(float(lm.get("yaw", 0.0))), -0.36)
 				root.add_child(keep)
 			"tower":
 				# 무너진 감시탑(속이 빈 원통 벽, 북동쪽이 크게 터짐 — ruins_kit.make_tower)
