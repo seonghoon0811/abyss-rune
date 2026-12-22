@@ -4,6 +4,7 @@
 #  - Kenney Impact / Interface / RPG / UI Audio (CC0, 2014 기부 팩 포함)
 # 사용: bash game/tools/audio/fetch_sources.sh [받을 폴더, 기본 /tmp/audio_src]
 set -euo pipefail
+HERE="$(cd "$(dirname "$0")" && pwd)"
 DIR="${1:-/tmp/audio_src}"
 mkdir -p "$DIR" && cd "$DIR"
 [ -d meta ] || git clone -q --depth 1 https://github.com/facebookincubator/Meta-open-sound meta
@@ -12,3 +13,5 @@ mkdir -p "$DIR" && cd "$DIR"
 mkdir -p kenney
 for z in kenney_packs/*.zip; do unzip -qo "$z" -d "kenney/$(basename "$z" .zip)"; done
 echo "원재료 준비: $DIR"
+# Freesound CC0 녹음(g1.3.195~): 목록 tools/audio/freesound_cc0.json 그대로 받음(freesound.org·cdn.freesound.org 접속 필요)
+AUDIO_SRC="$DIR" python3 -I "$HERE/fetch_freesound.py" || echo "Freesound 받기 실패 — 바람·불 등은 합성으로만 구워짐"

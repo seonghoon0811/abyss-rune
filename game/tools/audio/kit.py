@@ -202,12 +202,51 @@ def shard_tinkle(rng, dur: float = 0.8, n: int = 7) -> np.ndarray:
     return y
 
 
+@lru_cache(maxsize=None)
+def _glass_src() -> tuple:
+    """진짜 유리잔·싱잉볼 문지른 녹음(Freesound CC0)과 각 녹음의 기본 음높이(Hz)."""
+    out = []
+    for nm in dsp.names("FSglass_sing_"):
+        x = dsp._load(nm)
+        x = x[: dsp.SR * 30]
+        spec = np.abs(np.fft.rfft(x * np.hanning(len(x))))
+        f = np.fft.rfftfreq(len(x), 1 / dsp.SR)
+        band = (f > 150) & (f < 1500)
+        f0 = float(f[band][np.argmax(spec[band])])
+        out.append((x, f0))
+    return tuple(out)
+
+
 def glass_hum(dur: float, rng, freq: float = 293.66, beat: float = 0.7) -> np.ndarray:
-    """등불막·결정의 맑은 웅웅(유리잔 테두리를 문지른 듯)."""
+    """등불막·결정의 맑은 웅웅: 진짜 유리잔 문지른 녹음을 그 음높이로 옮겨 이음 + 합성 배음 조금.
+    (g1.3.195 전에는 사인파뿐이라 전자음처럼 들렸음.)"""
     y = osc(freq, dur) * 0.6 + osc(freq * 2.0 * 1.002, dur) * 0.25 + osc(freq * 3.01, dur) * 0.08
     y *= 0.75 + 0.25 * osc(beat, dur)
     shimmer = bp(noise(dur, rng, "white"), freq * 6, freq * 9) * 0.04
-    return (y + shimmer).astype(np.float32)
+    syn = (y + shimmer).astype(np.float32)
+    src = _glass_src()
+    if not src:
+        return syn
+    n, xf = sec(dur), sec(0.5)
+    real = np.zeros(n + xf, dtype=np.float32)
+    t = 0
+    while t < n:
+        x, f0 = src[int(rng.integers(len(src)))]
+        semis = float(np.clip(12 * np.log2(freq / f0), -14, 14))
+        L = min(sec(rng.uniform(3, 6)), len(x) - 1)
+        s0 = int(rng.integers(0, max(1, len(x) - L)))
+        c = resample_pitch(x[s0:s0 + L], semis)
+        c = c / (np.sqrt(np.mean(c ** 2)) + 1e-6)
+        k = min(xf, len(c) // 3)
+        w = np.ones(len(c), dtype=np.float32)
+        w[:k] = np.sin(np.linspace(0, np.pi / 2, k)) ** 2
+        w[-k:] = np.cos(np.linspace(0, np.pi / 2, k)) ** 2
+        e = min(len(real), t + len(c))
+        real[t:e] += (c * w)[: e - t]
+        t += len(c) - k
+    real = real[:n]
+    real *= np.sqrt(np.mean(syn ** 2)) / (np.sqrt(np.mean(real ** 2)) + 1e-9)
+    return (real * 0.9 + syn * 0.1).astype(np.float32)
 
 
 def ancient_hum(dur: float, rng, root: float = 49.0, pulse: float = 0.5) -> np.ndarray:
@@ -233,7 +272,19 @@ def creature_vox(rng, prefix: str, semis: float = 0.0, stretch: float = 1.0, gri
                  hollow: float = 0.0, maxlen: float = 3.0) -> np.ndarray:
     """녹음된 크리처·사람 목소리를 그 적에 맞게 비틈: 음높이·길이·거칠기·속 빈 울림(망자)."""
     x = seg(prefix, rng, -32, 0.12, maxlen)
-    if semis:
+    if semis <= -7:
+        # 크게 낮출 때: 테이프로 −4까지만(그 이상은 「슬로모션 괴물」처럼 들림) + 나머지는 길이 지키는 음높이로(−3까지),
+        # 그 밑에 진짜 크리처 녹음(Freesound CC0)을 깔아 덩치를 냄.
+        x = dsp.pshift(resample_pitch(x, -4), max(semis + 4, -3) + rng.uniform(-0.5, 0.5))
+        grp = "zombie" if ("Groan" in prefix or "Breath" in prefix or "Male" in prefix) else "growl_big"
+        try:
+            under = seg(f"FS{grp}_", rng, -30, 0.15, len(x) / dsp.SR + 0.2)
+            under = dsp.pad(resample_pitch(under, rng.uniform(-3, -1)), len(x))[: len(x)]
+            under *= (np.sqrt(np.mean(x ** 2)) + 1e-9) / (np.sqrt(np.mean(under ** 2)) + 1e-9)
+            x = x * 0.75 + under * 0.5
+        except KeyError:
+            pass
+    elif semis:
         x = dsp.pshift(x, semis + rng.uniform(-0.5, 0.5)) if abs(semis) < 7 else resample_pitch(x, semis)
     if abs(stretch - 1) > 0.02:
         x = dsp.stretch(x, stretch)
