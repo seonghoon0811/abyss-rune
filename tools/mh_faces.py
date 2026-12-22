@@ -216,6 +216,9 @@ def idealize(ch, strength: float) -> dict:
         # 가는 콧방울: 코 높이(zn 0.38~0.52) 가운데 가까운(xn<0.25) 앞쪽 점을 안으로
         if 0.36 < zn < 0.52 and xn < 0.25 and fsign * (p[dep] - cd) > 0:
             d[lat] -= sx * abs(xo) * 0.10
+        # 얼굴 세로 약간 짧게: 가운데 높이 쪽으로 3%
+        if "--shorten" in ARGS or __name__ == "mh_faces_lib":
+            d[2] -= (p[2] - (z0 + 0.5 * h)) * 0.03
         if any(abs(c) > 1e-5 for c in d):
             idx.append(i)
             deltas.append(unreal.Vector(d[0] * s, d[1] * s, d[2] * s))
@@ -668,4 +671,5 @@ class Runner:
             unreal.unregister_slate_post_tick_callback(self.handle)
 
 
-_runner = Runner(job())
+if "--lib" not in ARGS:   # mh_fit.py 가 함수만 빌려 쓸 때는 job 을 돌리지 않는다
+    _runner = Runner(job())
