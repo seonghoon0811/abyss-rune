@@ -101,6 +101,16 @@ var _p_combo := -1
 var _p_skill := &""
 var _p_flask := -1
 var _abyss_still := false
+var _bags: Dictionary = {}
+var _hurt_until := -1.0
+## 겹칠 때 크기(g1.3.235): 같은 갈래가 이미 n개 울리면 새 소리를 DENSE_DB × log2(1+n)만큼 줄임(무리를 한꺼번에 베도 귀가 안 터지게)
+const DENSE_CAT := {"impact": true, "enemy_vox": true, "enemy_act": true, "foot": true, "weapon": true, "death": true}
+const DENSE_DB := 2.5
+## 자주 나는 소리는 크기를 조금씩 흔듦(±dB)
+const JITTER_CAT := {"impact": 1.2, "foot": 1.5, "weapon": 1.0, "enemy_vox": 1.5, "enemy_act": 1.0, "loot": 0.8}
+## 주인공이 맞은 순간 SIDE_SEC초 동안 새로 나는 싸움 소리를 SIDE_DB만큼 낮춤(맞은 걸 귀로 놓치지 않게)
+const SIDE_SEC := 0.25
+const SIDE_DB := 4.0
 var _p_full := false
 var _p_embers := 0
 var _p_ward := 0.0
@@ -237,12 +247,27 @@ func _pick_file(id: String) -> String:
 	var files: Array = (bank[id] as Dictionary)["files"]
 	if files.size() == 1:
 		return files[0]
-	var last := int(_last_pick.get(id, -1))
-	var k := _rng.randi_range(0, files.size() - 1)
-	if k == last:
-		k = (k + 1) % files.size()
+	# 섞은 주머니(g1.3.235): 한 바퀴 다 쓰기 전엔 같은 파일이 다시 안 나옴 + 새 바퀴 첫 개가 방금 것과 같지 않게.
+	# 발소리·평타·맞는 소리처럼 1초에 몇 번씩 나는 소리의 「똑같은 게 또 나온다」 티를 줄임.
+	var bag: Array = _bags.get(id, [])
+	if bag.is_empty():
+		for j in files.size():
+			bag.append(j)
+		bag.shuffle()
+		if int(bag[0]) == int(_last_pick.get(id, -1)):
+			bag.append(bag.pop_front())
+	var k := int(bag.pop_front())
+	_bags[id] = bag
 	_last_pick[id] = k
 	return files[k]
+
+
+func _active_cat(cat: String) -> int:
+	var n := 0
+	for p: Node in _playing_id:
+		if is_instance_valid(p) and (p as Variant).playing and str((bank.get(_playing_id[p], {}) as Dictionary).get("cat", "")) == cat:
+			n += 1
+	return n
 
 
 func _active(id: String) -> int:
@@ -265,6 +290,16 @@ func play(id: String, at: Vector3 = Vector3.INF, vol: float = 0.0, pitch: float 
 	var pv := float(e.get("pitch", 0.03))
 	var ps := pitch * (1.0 + _rng.randf_range(-pv, pv))
 	var db := float(e.get("vol", 0.0)) + vol
+	var cat := str(e.get("cat", ""))
+	db += _rng.randf_range(-1.0, 1.0) * float(JITTER_CAT.get(cat, 0.0))
+	if DENSE_CAT.has(cat):
+		var same := _active_cat(cat)
+		if same > 0:
+			db -= DENSE_DB * log(1.0 + same) / log(2.0)
+	if id == "hero/hurt_body":
+		_hurt_until = _now + SIDE_SEC
+	elif _now < _hurt_until and (DENSE_CAT.has(cat) or cat.begins_with("skill")):
+		db -= SIDE_DB
 	var bus := StringName(str(e.get("bus", "SFX")))
 	if at != Vector3.INF and bool(e.get("pos", true)):
 		var p := _free3()

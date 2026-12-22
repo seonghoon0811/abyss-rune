@@ -183,7 +183,7 @@ for _k in KINDS:
     def _mk(k=_k):
         big = k in BIG
         if k != "dummy":
-            for what, n, vol in (("spot", 4, 0), ("idle", 5, -6), ("attack", 5, -1), ("hurt", 6, -3), ("death", 4, 0)):
+            for what, n, vol in (("spot", 5, 0), ("idle", 8, -6), ("attack", 8, -1), ("hurt", 10, -3), ("death", 6, 0)):
                 def f(rng, i, w=what):
                     return vox(k, w, rng)
                 snd(f"enemy/{k}/vo_{what}", n=n, cat="enemy_vox", bus="Voice", vol=vol, max=2 if what != "hurt" else 3,
@@ -199,12 +199,12 @@ for _k in KINDS:
     _mk()
 
 
-@snd("enemy/step_light", n=8, cat="foot", vol=-4, max=3, dist=16, desc="사람만 한 적의 발(맨발·넝마 신)")
+@snd("enemy/step_light", n=12, cat="foot", vol=-4, max=3, dist=16, desc="사람만 한 적의 발(맨발·넝마 신)")
 def _step_light(rng, i):
     return mix((resample_pitch(pick("FEETHmn_ShoeDirtWalk", rng), -2), 0, 1.0), (pick("cloth", rng) * 0.2, 0, 1.0))
 
 
-@snd("enemy/step_paw", n=8, cat="foot", vol=-6, max=3, dist=16, desc="밤짐승 발톱 디딤")
+@snd("enemy/step_paw", n=12, cat="foot", vol=-6, max=3, dist=16, desc="밤짐승 발톱 디딤")
 def _paw(rng, i):
     return mix((hp(resample_pitch(pick("FEETHmn_ShoeGrassRun", rng), 3), 400) * 0.7, 0, 1.0), (kit.stone_scrape(rng, 0.08, 8) * 0.2, 0, 1.0))
 

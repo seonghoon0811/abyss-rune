@@ -1,7 +1,7 @@
 {
  "_note": "소리 목록 — game/tools/audio/build.py가 만든다(손으로 고치지 말 것). 출처·라이선스: assets/LICENSES.md 「소리」.",
  "count": 742,
- "files": 2652,
+ "files": 3021,
  "sounds": {
   "amb/bed/abbey": {
    "files": [
@@ -3136,7 +3136,10 @@
     "res://assets/audio/enemy/beast/vo_attack/1.ogg",
     "res://assets/audio/enemy/beast/vo_attack/2.ogg",
     "res://assets/audio/enemy/beast/vo_attack/3.ogg",
-    "res://assets/audio/enemy/beast/vo_attack/4.ogg"
+    "res://assets/audio/enemy/beast/vo_attack/4.ogg",
+    "res://assets/audio/enemy/beast/vo_attack/5.ogg",
+    "res://assets/audio/enemy/beast/vo_attack/6.ogg",
+    "res://assets/audio/enemy/beast/vo_attack/7.ogg"
    ],
    "bus": "Voice",
    "vol": -1,
@@ -3153,7 +3156,9 @@
     "res://assets/audio/enemy/beast/vo_death/0.ogg",
     "res://assets/audio/enemy/beast/vo_death/1.ogg",
     "res://assets/audio/enemy/beast/vo_death/2.ogg",
-    "res://assets/audio/enemy/beast/vo_death/3.ogg"
+    "res://assets/audio/enemy/beast/vo_death/3.ogg",
+    "res://assets/audio/enemy/beast/vo_death/4.ogg",
+    "res://assets/audio/enemy/beast/vo_death/5.ogg"
    ],
    "bus": "Voice",
    "vol": 0,
@@ -3172,7 +3177,11 @@
     "res://assets/audio/enemy/beast/vo_hurt/2.ogg",
     "res://assets/audio/enemy/beast/vo_hurt/3.ogg",
     "res://assets/audio/enemy/beast/vo_hurt/4.ogg",
-    "res://assets/audio/enemy/beast/vo_hurt/5.ogg"
+    "res://assets/audio/enemy/beast/vo_hurt/5.ogg",
+    "res://assets/audio/enemy/beast/vo_hurt/6.ogg",
+    "res://assets/audio/enemy/beast/vo_hurt/7.ogg",
+    "res://assets/audio/enemy/beast/vo_hurt/8.ogg",
+    "res://assets/audio/enemy/beast/vo_hurt/9.ogg"
    ],
    "bus": "Voice",
    "vol": -3,
@@ -3190,7 +3199,10 @@
     "res://assets/audio/enemy/beast/vo_idle/1.ogg",
     "res://assets/audio/enemy/beast/vo_idle/2.ogg",
     "res://assets/audio/enemy/beast/vo_idle/3.ogg",
-    "res://assets/audio/enemy/beast/vo_idle/4.ogg"
+    "res://assets/audio/enemy/beast/vo_idle/4.ogg",
+    "res://assets/audio/enemy/beast/vo_idle/5.ogg",
+    "res://assets/audio/enemy/beast/vo_idle/6.ogg",
+    "res://assets/audio/enemy/beast/vo_idle/7.ogg"
    ],
    "bus": "Voice",
    "vol": -6,
@@ -3207,7 +3219,8 @@
     "res://assets/audio/enemy/beast/vo_spot/0.ogg",
     "res://assets/audio/enemy/beast/vo_spot/1.ogg",
     "res://assets/audio/enemy/beast/vo_spot/2.ogg",
-    "res://assets/audio/enemy/beast/vo_spot/3.ogg"
+    "res://assets/audio/enemy/beast/vo_spot/3.ogg",
+    "res://assets/audio/enemy/beast/vo_spot/4.ogg"
    ],
    "bus": "Voice",
    "vol": 0,
@@ -3416,7 +3429,10 @@
     "res://assets/audio/enemy/brute/vo_attack/1.ogg",
     "res://assets/audio/enemy/brute/vo_attack/2.ogg",
     "res://assets/audio/enemy/brute/vo_attack/3.ogg",
-    "res://assets/audio/enemy/brute/vo_attack/4.ogg"
+    "res://assets/audio/enemy/brute/vo_attack/4.ogg",
+    "res://assets/audio/enemy/brute/vo_attack/5.ogg",
+    "res://assets/audio/enemy/brute/vo_attack/6.ogg",
+    "res://assets/audio/enemy/brute/vo_attack/7.ogg"
    ],
    "bus": "Voice",
    "vol": -1,
@@ -3433,7 +3449,9 @@
     "res://assets/audio/enemy/brute/vo_death/0.ogg",
     "res://assets/audio/enemy/brute/vo_death/1.ogg",
     "res://assets/audio/enemy/brute/vo_death/2.ogg",
-    "res://assets/audio/enemy/brute/vo_death/3.ogg"
+    "res://assets/audio/enemy/brute/vo_death/3.ogg",
+    "res://assets/audio/enemy/brute/vo_death/4.ogg",
+    "res://assets/audio/enemy/brute/vo_death/5.ogg"
    ],
    "bus": "Voice",
    "vol": 0,
@@ -3452,7 +3470,11 @@
     "res://assets/audio/enemy/brute/vo_hurt/2.ogg",
     "res://assets/audio/enemy/brute/vo_hurt/3.ogg",
     "res://assets/audio/enemy/brute/vo_hurt/4.ogg",
-    "res://assets/audio/enemy/brute/vo_hurt/5.ogg"
+    "res://assets/audio/enemy/brute/vo_hurt/5.ogg",
+    "res://assets/audio/enemy/brute/vo_hurt/6.ogg",
+    "res://assets/audio/enemy/brute/vo_hurt/7.ogg",
+    "res://assets/audio/enemy/brute/vo_hurt/8.ogg",
+    "res://assets/audio/enemy/brute/vo_hurt/9.ogg"
    ],
    "bus": "Voice",
    "vol": -3,
@@ -3470,7 +3492,10 @@
     "res://assets/audio/enemy/brute/vo_idle/1.ogg",
     "res://assets/audio/enemy/brute/vo_idle/2.ogg",
     "res://assets/audio/enemy/brute/vo_idle/3.ogg",
-    "res://assets/audio/enemy/brute/vo_idle/4.ogg"
+    "res://assets/audio/enemy/brute/vo_idle/4.ogg",
+    "res://assets/audio/enemy/brute/vo_idle/5.ogg",
+    "res://assets/audio/enemy/brute/vo_idle/6.ogg",
+    "res://assets/audio/enemy/brute/vo_idle/7.ogg"
    ],
    "bus": "Voice",
    "vol": -6,
@@ -3487,7 +3512,8 @@
     "res://assets/audio/enemy/brute/vo_spot/0.ogg",
     "res://assets/audio/enemy/brute/vo_spot/1.ogg",
     "res://assets/audio/enemy/brute/vo_spot/2.ogg",
-    "res://assets/audio/enemy/brute/vo_spot/3.ogg"
+    "res://assets/audio/enemy/brute/vo_spot/3.ogg",
+    "res://assets/audio/enemy/brute/vo_spot/4.ogg"
    ],
    "bus": "Voice",
    "vol": 0,
@@ -3879,7 +3905,10 @@
     "res://assets/audio/enemy/crawler/vo_attack/1.ogg",
     "res://assets/audio/enemy/crawler/vo_attack/2.ogg",
     "res://assets/audio/enemy/crawler/vo_attack/3.ogg",
-    "res://assets/audio/enemy/crawler/vo_attack/4.ogg"
+    "res://assets/audio/enemy/crawler/vo_attack/4.ogg",
+    "res://assets/audio/enemy/crawler/vo_attack/5.ogg",
+    "res://assets/audio/enemy/crawler/vo_attack/6.ogg",
+    "res://assets/audio/enemy/crawler/vo_attack/7.ogg"
    ],
    "bus": "Voice",
    "vol": -1,
@@ -3896,7 +3925,9 @@
     "res://assets/audio/enemy/crawler/vo_death/0.ogg",
     "res://assets/audio/enemy/crawler/vo_death/1.ogg",
     "res://assets/audio/enemy/crawler/vo_death/2.ogg",
-    "res://assets/audio/enemy/crawler/vo_death/3.ogg"
+    "res://assets/audio/enemy/crawler/vo_death/3.ogg",
+    "res://assets/audio/enemy/crawler/vo_death/4.ogg",
+    "res://assets/audio/enemy/crawler/vo_death/5.ogg"
    ],
    "bus": "Voice",
    "vol": 0,
@@ -3915,7 +3946,11 @@
     "res://assets/audio/enemy/crawler/vo_hurt/2.ogg",
     "res://assets/audio/enemy/crawler/vo_hurt/3.ogg",
     "res://assets/audio/enemy/crawler/vo_hurt/4.ogg",
-    "res://assets/audio/enemy/crawler/vo_hurt/5.ogg"
+    "res://assets/audio/enemy/crawler/vo_hurt/5.ogg",
+    "res://assets/audio/enemy/crawler/vo_hurt/6.ogg",
+    "res://assets/audio/enemy/crawler/vo_hurt/7.ogg",
+    "res://assets/audio/enemy/crawler/vo_hurt/8.ogg",
+    "res://assets/audio/enemy/crawler/vo_hurt/9.ogg"
    ],
    "bus": "Voice",
    "vol": -3,
@@ -3933,7 +3968,10 @@
     "res://assets/audio/enemy/crawler/vo_idle/1.ogg",
     "res://assets/audio/enemy/crawler/vo_idle/2.ogg",
     "res://assets/audio/enemy/crawler/vo_idle/3.ogg",
-    "res://assets/audio/enemy/crawler/vo_idle/4.ogg"
+    "res://assets/audio/enemy/crawler/vo_idle/4.ogg",
+    "res://assets/audio/enemy/crawler/vo_idle/5.ogg",
+    "res://assets/audio/enemy/crawler/vo_idle/6.ogg",
+    "res://assets/audio/enemy/crawler/vo_idle/7.ogg"
    ],
    "bus": "Voice",
    "vol": -6,
@@ -3950,7 +3988,8 @@
     "res://assets/audio/enemy/crawler/vo_spot/0.ogg",
     "res://assets/audio/enemy/crawler/vo_spot/1.ogg",
     "res://assets/audio/enemy/crawler/vo_spot/2.ogg",
-    "res://assets/audio/enemy/crawler/vo_spot/3.ogg"
+    "res://assets/audio/enemy/crawler/vo_spot/3.ogg",
+    "res://assets/audio/enemy/crawler/vo_spot/4.ogg"
    ],
    "bus": "Voice",
    "vol": 0,
@@ -4938,7 +4977,10 @@
     "res://assets/audio/enemy/husk/vo_attack/1.ogg",
     "res://assets/audio/enemy/husk/vo_attack/2.ogg",
     "res://assets/audio/enemy/husk/vo_attack/3.ogg",
-    "res://assets/audio/enemy/husk/vo_attack/4.ogg"
+    "res://assets/audio/enemy/husk/vo_attack/4.ogg",
+    "res://assets/audio/enemy/husk/vo_attack/5.ogg",
+    "res://assets/audio/enemy/husk/vo_attack/6.ogg",
+    "res://assets/audio/enemy/husk/vo_attack/7.ogg"
    ],
    "bus": "Voice",
    "vol": -1,
@@ -4955,7 +4997,9 @@
     "res://assets/audio/enemy/husk/vo_death/0.ogg",
     "res://assets/audio/enemy/husk/vo_death/1.ogg",
     "res://assets/audio/enemy/husk/vo_death/2.ogg",
-    "res://assets/audio/enemy/husk/vo_death/3.ogg"
+    "res://assets/audio/enemy/husk/vo_death/3.ogg",
+    "res://assets/audio/enemy/husk/vo_death/4.ogg",
+    "res://assets/audio/enemy/husk/vo_death/5.ogg"
    ],
    "bus": "Voice",
    "vol": 0,
@@ -4974,7 +5018,11 @@
     "res://assets/audio/enemy/husk/vo_hurt/2.ogg",
     "res://assets/audio/enemy/husk/vo_hurt/3.ogg",
     "res://assets/audio/enemy/husk/vo_hurt/4.ogg",
-    "res://assets/audio/enemy/husk/vo_hurt/5.ogg"
+    "res://assets/audio/enemy/husk/vo_hurt/5.ogg",
+    "res://assets/audio/enemy/husk/vo_hurt/6.ogg",
+    "res://assets/audio/enemy/husk/vo_hurt/7.ogg",
+    "res://assets/audio/enemy/husk/vo_hurt/8.ogg",
+    "res://assets/audio/enemy/husk/vo_hurt/9.ogg"
    ],
    "bus": "Voice",
    "vol": -3,
@@ -4992,7 +5040,10 @@
     "res://assets/audio/enemy/husk/vo_idle/1.ogg",
     "res://assets/audio/enemy/husk/vo_idle/2.ogg",
     "res://assets/audio/enemy/husk/vo_idle/3.ogg",
-    "res://assets/audio/enemy/husk/vo_idle/4.ogg"
+    "res://assets/audio/enemy/husk/vo_idle/4.ogg",
+    "res://assets/audio/enemy/husk/vo_idle/5.ogg",
+    "res://assets/audio/enemy/husk/vo_idle/6.ogg",
+    "res://assets/audio/enemy/husk/vo_idle/7.ogg"
    ],
    "bus": "Voice",
    "vol": -6,
@@ -5009,7 +5060,8 @@
     "res://assets/audio/enemy/husk/vo_spot/0.ogg",
     "res://assets/audio/enemy/husk/vo_spot/1.ogg",
     "res://assets/audio/enemy/husk/vo_spot/2.ogg",
-    "res://assets/audio/enemy/husk/vo_spot/3.ogg"
+    "res://assets/audio/enemy/husk/vo_spot/3.ogg",
+    "res://assets/audio/enemy/husk/vo_spot/4.ogg"
    ],
    "bus": "Voice",
    "vol": 0,
@@ -5382,7 +5434,10 @@
     "res://assets/audio/enemy/lunger/vo_attack/1.ogg",
     "res://assets/audio/enemy/lunger/vo_attack/2.ogg",
     "res://assets/audio/enemy/lunger/vo_attack/3.ogg",
-    "res://assets/audio/enemy/lunger/vo_attack/4.ogg"
+    "res://assets/audio/enemy/lunger/vo_attack/4.ogg",
+    "res://assets/audio/enemy/lunger/vo_attack/5.ogg",
+    "res://assets/audio/enemy/lunger/vo_attack/6.ogg",
+    "res://assets/audio/enemy/lunger/vo_attack/7.ogg"
    ],
    "bus": "Voice",
    "vol": -1,
@@ -5399,7 +5454,9 @@
     "res://assets/audio/enemy/lunger/vo_death/0.ogg",
     "res://assets/audio/enemy/lunger/vo_death/1.ogg",
     "res://assets/audio/enemy/lunger/vo_death/2.ogg",
-    "res://assets/audio/enemy/lunger/vo_death/3.ogg"
+    "res://assets/audio/enemy/lunger/vo_death/3.ogg",
+    "res://assets/audio/enemy/lunger/vo_death/4.ogg",
+    "res://assets/audio/enemy/lunger/vo_death/5.ogg"
    ],
    "bus": "Voice",
    "vol": 0,
@@ -5418,7 +5475,11 @@
     "res://assets/audio/enemy/lunger/vo_hurt/2.ogg",
     "res://assets/audio/enemy/lunger/vo_hurt/3.ogg",
     "res://assets/audio/enemy/lunger/vo_hurt/4.ogg",
-    "res://assets/audio/enemy/lunger/vo_hurt/5.ogg"
+    "res://assets/audio/enemy/lunger/vo_hurt/5.ogg",
+    "res://assets/audio/enemy/lunger/vo_hurt/6.ogg",
+    "res://assets/audio/enemy/lunger/vo_hurt/7.ogg",
+    "res://assets/audio/enemy/lunger/vo_hurt/8.ogg",
+    "res://assets/audio/enemy/lunger/vo_hurt/9.ogg"
    ],
    "bus": "Voice",
    "vol": -3,
@@ -5436,7 +5497,10 @@
     "res://assets/audio/enemy/lunger/vo_idle/1.ogg",
     "res://assets/audio/enemy/lunger/vo_idle/2.ogg",
     "res://assets/audio/enemy/lunger/vo_idle/3.ogg",
-    "res://assets/audio/enemy/lunger/vo_idle/4.ogg"
+    "res://assets/audio/enemy/lunger/vo_idle/4.ogg",
+    "res://assets/audio/enemy/lunger/vo_idle/5.ogg",
+    "res://assets/audio/enemy/lunger/vo_idle/6.ogg",
+    "res://assets/audio/enemy/lunger/vo_idle/7.ogg"
    ],
    "bus": "Voice",
    "vol": -6,
@@ -5453,7 +5517,8 @@
     "res://assets/audio/enemy/lunger/vo_spot/0.ogg",
     "res://assets/audio/enemy/lunger/vo_spot/1.ogg",
     "res://assets/audio/enemy/lunger/vo_spot/2.ogg",
-    "res://assets/audio/enemy/lunger/vo_spot/3.ogg"
+    "res://assets/audio/enemy/lunger/vo_spot/3.ogg",
+    "res://assets/audio/enemy/lunger/vo_spot/4.ogg"
    ],
    "bus": "Voice",
    "vol": 0,
@@ -5489,7 +5554,10 @@
     "res://assets/audio/enemy/miner/vo_attack/1.ogg",
     "res://assets/audio/enemy/miner/vo_attack/2.ogg",
     "res://assets/audio/enemy/miner/vo_attack/3.ogg",
-    "res://assets/audio/enemy/miner/vo_attack/4.ogg"
+    "res://assets/audio/enemy/miner/vo_attack/4.ogg",
+    "res://assets/audio/enemy/miner/vo_attack/5.ogg",
+    "res://assets/audio/enemy/miner/vo_attack/6.ogg",
+    "res://assets/audio/enemy/miner/vo_attack/7.ogg"
    ],
    "bus": "Voice",
    "vol": -1,
@@ -5506,7 +5574,9 @@
     "res://assets/audio/enemy/miner/vo_death/0.ogg",
     "res://assets/audio/enemy/miner/vo_death/1.ogg",
     "res://assets/audio/enemy/miner/vo_death/2.ogg",
-    "res://assets/audio/enemy/miner/vo_death/3.ogg"
+    "res://assets/audio/enemy/miner/vo_death/3.ogg",
+    "res://assets/audio/enemy/miner/vo_death/4.ogg",
+    "res://assets/audio/enemy/miner/vo_death/5.ogg"
    ],
    "bus": "Voice",
    "vol": 0,
@@ -5525,7 +5595,11 @@
     "res://assets/audio/enemy/miner/vo_hurt/2.ogg",
     "res://assets/audio/enemy/miner/vo_hurt/3.ogg",
     "res://assets/audio/enemy/miner/vo_hurt/4.ogg",
-    "res://assets/audio/enemy/miner/vo_hurt/5.ogg"
+    "res://assets/audio/enemy/miner/vo_hurt/5.ogg",
+    "res://assets/audio/enemy/miner/vo_hurt/6.ogg",
+    "res://assets/audio/enemy/miner/vo_hurt/7.ogg",
+    "res://assets/audio/enemy/miner/vo_hurt/8.ogg",
+    "res://assets/audio/enemy/miner/vo_hurt/9.ogg"
    ],
    "bus": "Voice",
    "vol": -3,
@@ -5543,7 +5617,10 @@
     "res://assets/audio/enemy/miner/vo_idle/1.ogg",
     "res://assets/audio/enemy/miner/vo_idle/2.ogg",
     "res://assets/audio/enemy/miner/vo_idle/3.ogg",
-    "res://assets/audio/enemy/miner/vo_idle/4.ogg"
+    "res://assets/audio/enemy/miner/vo_idle/4.ogg",
+    "res://assets/audio/enemy/miner/vo_idle/5.ogg",
+    "res://assets/audio/enemy/miner/vo_idle/6.ogg",
+    "res://assets/audio/enemy/miner/vo_idle/7.ogg"
    ],
    "bus": "Voice",
    "vol": -6,
@@ -5560,7 +5637,8 @@
     "res://assets/audio/enemy/miner/vo_spot/0.ogg",
     "res://assets/audio/enemy/miner/vo_spot/1.ogg",
     "res://assets/audio/enemy/miner/vo_spot/2.ogg",
-    "res://assets/audio/enemy/miner/vo_spot/3.ogg"
+    "res://assets/audio/enemy/miner/vo_spot/3.ogg",
+    "res://assets/audio/enemy/miner/vo_spot/4.ogg"
    ],
    "bus": "Voice",
    "vol": 0,
@@ -5721,7 +5799,10 @@
     "res://assets/audio/enemy/raider/vo_attack/1.ogg",
     "res://assets/audio/enemy/raider/vo_attack/2.ogg",
     "res://assets/audio/enemy/raider/vo_attack/3.ogg",
-    "res://assets/audio/enemy/raider/vo_attack/4.ogg"
+    "res://assets/audio/enemy/raider/vo_attack/4.ogg",
+    "res://assets/audio/enemy/raider/vo_attack/5.ogg",
+    "res://assets/audio/enemy/raider/vo_attack/6.ogg",
+    "res://assets/audio/enemy/raider/vo_attack/7.ogg"
    ],
    "bus": "Voice",
    "vol": -1,
@@ -5738,7 +5819,9 @@
     "res://assets/audio/enemy/raider/vo_death/0.ogg",
     "res://assets/audio/enemy/raider/vo_death/1.ogg",
     "res://assets/audio/enemy/raider/vo_death/2.ogg",
-    "res://assets/audio/enemy/raider/vo_death/3.ogg"
+    "res://assets/audio/enemy/raider/vo_death/3.ogg",
+    "res://assets/audio/enemy/raider/vo_death/4.ogg",
+    "res://assets/audio/enemy/raider/vo_death/5.ogg"
    ],
    "bus": "Voice",
    "vol": 0,
@@ -5757,7 +5840,11 @@
     "res://assets/audio/enemy/raider/vo_hurt/2.ogg",
     "res://assets/audio/enemy/raider/vo_hurt/3.ogg",
     "res://assets/audio/enemy/raider/vo_hurt/4.ogg",
-    "res://assets/audio/enemy/raider/vo_hurt/5.ogg"
+    "res://assets/audio/enemy/raider/vo_hurt/5.ogg",
+    "res://assets/audio/enemy/raider/vo_hurt/6.ogg",
+    "res://assets/audio/enemy/raider/vo_hurt/7.ogg",
+    "res://assets/audio/enemy/raider/vo_hurt/8.ogg",
+    "res://assets/audio/enemy/raider/vo_hurt/9.ogg"
    ],
    "bus": "Voice",
    "vol": -3,
@@ -5775,7 +5862,10 @@
     "res://assets/audio/enemy/raider/vo_idle/1.ogg",
     "res://assets/audio/enemy/raider/vo_idle/2.ogg",
     "res://assets/audio/enemy/raider/vo_idle/3.ogg",
-    "res://assets/audio/enemy/raider/vo_idle/4.ogg"
+    "res://assets/audio/enemy/raider/vo_idle/4.ogg",
+    "res://assets/audio/enemy/raider/vo_idle/5.ogg",
+    "res://assets/audio/enemy/raider/vo_idle/6.ogg",
+    "res://assets/audio/enemy/raider/vo_idle/7.ogg"
    ],
    "bus": "Voice",
    "vol": -6,
@@ -5792,7 +5882,8 @@
     "res://assets/audio/enemy/raider/vo_spot/0.ogg",
     "res://assets/audio/enemy/raider/vo_spot/1.ogg",
     "res://assets/audio/enemy/raider/vo_spot/2.ogg",
-    "res://assets/audio/enemy/raider/vo_spot/3.ogg"
+    "res://assets/audio/enemy/raider/vo_spot/3.ogg",
+    "res://assets/audio/enemy/raider/vo_spot/4.ogg"
    ],
    "bus": "Voice",
    "vol": 0,
@@ -6040,7 +6131,10 @@
     "res://assets/audio/enemy/rift_beast/vo_attack/1.ogg",
     "res://assets/audio/enemy/rift_beast/vo_attack/2.ogg",
     "res://assets/audio/enemy/rift_beast/vo_attack/3.ogg",
-    "res://assets/audio/enemy/rift_beast/vo_attack/4.ogg"
+    "res://assets/audio/enemy/rift_beast/vo_attack/4.ogg",
+    "res://assets/audio/enemy/rift_beast/vo_attack/5.ogg",
+    "res://assets/audio/enemy/rift_beast/vo_attack/6.ogg",
+    "res://assets/audio/enemy/rift_beast/vo_attack/7.ogg"
    ],
    "bus": "Voice",
    "vol": -1,
@@ -6057,7 +6151,9 @@
     "res://assets/audio/enemy/rift_beast/vo_death/0.ogg",
     "res://assets/audio/enemy/rift_beast/vo_death/1.ogg",
     "res://assets/audio/enemy/rift_beast/vo_death/2.ogg",
-    "res://assets/audio/enemy/rift_beast/vo_death/3.ogg"
+    "res://assets/audio/enemy/rift_beast/vo_death/3.ogg",
+    "res://assets/audio/enemy/rift_beast/vo_death/4.ogg",
+    "res://assets/audio/enemy/rift_beast/vo_death/5.ogg"
    ],
    "bus": "Voice",
    "vol": 0,
@@ -6076,7 +6172,11 @@
     "res://assets/audio/enemy/rift_beast/vo_hurt/2.ogg",
     "res://assets/audio/enemy/rift_beast/vo_hurt/3.ogg",
     "res://assets/audio/enemy/rift_beast/vo_hurt/4.ogg",
-    "res://assets/audio/enemy/rift_beast/vo_hurt/5.ogg"
+    "res://assets/audio/enemy/rift_beast/vo_hurt/5.ogg",
+    "res://assets/audio/enemy/rift_beast/vo_hurt/6.ogg",
+    "res://assets/audio/enemy/rift_beast/vo_hurt/7.ogg",
+    "res://assets/audio/enemy/rift_beast/vo_hurt/8.ogg",
+    "res://assets/audio/enemy/rift_beast/vo_hurt/9.ogg"
    ],
    "bus": "Voice",
    "vol": -3,
@@ -6094,7 +6194,10 @@
     "res://assets/audio/enemy/rift_beast/vo_idle/1.ogg",
     "res://assets/audio/enemy/rift_beast/vo_idle/2.ogg",
     "res://assets/audio/enemy/rift_beast/vo_idle/3.ogg",
-    "res://assets/audio/enemy/rift_beast/vo_idle/4.ogg"
+    "res://assets/audio/enemy/rift_beast/vo_idle/4.ogg",
+    "res://assets/audio/enemy/rift_beast/vo_idle/5.ogg",
+    "res://assets/audio/enemy/rift_beast/vo_idle/6.ogg",
+    "res://assets/audio/enemy/rift_beast/vo_idle/7.ogg"
    ],
    "bus": "Voice",
    "vol": -6,
@@ -6111,7 +6214,8 @@
     "res://assets/audio/enemy/rift_beast/vo_spot/0.ogg",
     "res://assets/audio/enemy/rift_beast/vo_spot/1.ogg",
     "res://assets/audio/enemy/rift_beast/vo_spot/2.ogg",
-    "res://assets/audio/enemy/rift_beast/vo_spot/3.ogg"
+    "res://assets/audio/enemy/rift_beast/vo_spot/3.ogg",
+    "res://assets/audio/enemy/rift_beast/vo_spot/4.ogg"
    ],
    "bus": "Voice",
    "vol": 0,
@@ -6166,7 +6270,10 @@
     "res://assets/audio/enemy/rift_brute/vo_attack/1.ogg",
     "res://assets/audio/enemy/rift_brute/vo_attack/2.ogg",
     "res://assets/audio/enemy/rift_brute/vo_attack/3.ogg",
-    "res://assets/audio/enemy/rift_brute/vo_attack/4.ogg"
+    "res://assets/audio/enemy/rift_brute/vo_attack/4.ogg",
+    "res://assets/audio/enemy/rift_brute/vo_attack/5.ogg",
+    "res://assets/audio/enemy/rift_brute/vo_attack/6.ogg",
+    "res://assets/audio/enemy/rift_brute/vo_attack/7.ogg"
    ],
    "bus": "Voice",
    "vol": -1,
@@ -6183,7 +6290,9 @@
     "res://assets/audio/enemy/rift_brute/vo_death/0.ogg",
     "res://assets/audio/enemy/rift_brute/vo_death/1.ogg",
     "res://assets/audio/enemy/rift_brute/vo_death/2.ogg",
-    "res://assets/audio/enemy/rift_brute/vo_death/3.ogg"
+    "res://assets/audio/enemy/rift_brute/vo_death/3.ogg",
+    "res://assets/audio/enemy/rift_brute/vo_death/4.ogg",
+    "res://assets/audio/enemy/rift_brute/vo_death/5.ogg"
    ],
    "bus": "Voice",
    "vol": 0,
@@ -6202,7 +6311,11 @@
     "res://assets/audio/enemy/rift_brute/vo_hurt/2.ogg",
     "res://assets/audio/enemy/rift_brute/vo_hurt/3.ogg",
     "res://assets/audio/enemy/rift_brute/vo_hurt/4.ogg",
-    "res://assets/audio/enemy/rift_brute/vo_hurt/5.ogg"
+    "res://assets/audio/enemy/rift_brute/vo_hurt/5.ogg",
+    "res://assets/audio/enemy/rift_brute/vo_hurt/6.ogg",
+    "res://assets/audio/enemy/rift_brute/vo_hurt/7.ogg",
+    "res://assets/audio/enemy/rift_brute/vo_hurt/8.ogg",
+    "res://assets/audio/enemy/rift_brute/vo_hurt/9.ogg"
    ],
    "bus": "Voice",
    "vol": -3,
@@ -6220,7 +6333,10 @@
     "res://assets/audio/enemy/rift_brute/vo_idle/1.ogg",
     "res://assets/audio/enemy/rift_brute/vo_idle/2.ogg",
     "res://assets/audio/enemy/rift_brute/vo_idle/3.ogg",
-    "res://assets/audio/enemy/rift_brute/vo_idle/4.ogg"
+    "res://assets/audio/enemy/rift_brute/vo_idle/4.ogg",
+    "res://assets/audio/enemy/rift_brute/vo_idle/5.ogg",
+    "res://assets/audio/enemy/rift_brute/vo_idle/6.ogg",
+    "res://assets/audio/enemy/rift_brute/vo_idle/7.ogg"
    ],
    "bus": "Voice",
    "vol": -6,
@@ -6237,7 +6353,8 @@
     "res://assets/audio/enemy/rift_brute/vo_spot/0.ogg",
     "res://assets/audio/enemy/rift_brute/vo_spot/1.ogg",
     "res://assets/audio/enemy/rift_brute/vo_spot/2.ogg",
-    "res://assets/audio/enemy/rift_brute/vo_spot/3.ogg"
+    "res://assets/audio/enemy/rift_brute/vo_spot/3.ogg",
+    "res://assets/audio/enemy/rift_brute/vo_spot/4.ogg"
    ],
    "bus": "Voice",
    "vol": 0,
@@ -6415,7 +6532,10 @@
     "res://assets/audio/enemy/shardling/vo_attack/1.ogg",
     "res://assets/audio/enemy/shardling/vo_attack/2.ogg",
     "res://assets/audio/enemy/shardling/vo_attack/3.ogg",
-    "res://assets/audio/enemy/shardling/vo_attack/4.ogg"
+    "res://assets/audio/enemy/shardling/vo_attack/4.ogg",
+    "res://assets/audio/enemy/shardling/vo_attack/5.ogg",
+    "res://assets/audio/enemy/shardling/vo_attack/6.ogg",
+    "res://assets/audio/enemy/shardling/vo_attack/7.ogg"
    ],
    "bus": "Voice",
    "vol": -1,
@@ -6432,7 +6552,9 @@
     "res://assets/audio/enemy/shardling/vo_death/0.ogg",
     "res://assets/audio/enemy/shardling/vo_death/1.ogg",
     "res://assets/audio/enemy/shardling/vo_death/2.ogg",
-    "res://assets/audio/enemy/shardling/vo_death/3.ogg"
+    "res://assets/audio/enemy/shardling/vo_death/3.ogg",
+    "res://assets/audio/enemy/shardling/vo_death/4.ogg",
+    "res://assets/audio/enemy/shardling/vo_death/5.ogg"
    ],
    "bus": "Voice",
    "vol": 0,
@@ -6451,7 +6573,11 @@
     "res://assets/audio/enemy/shardling/vo_hurt/2.ogg",
     "res://assets/audio/enemy/shardling/vo_hurt/3.ogg",
     "res://assets/audio/enemy/shardling/vo_hurt/4.ogg",
-    "res://assets/audio/enemy/shardling/vo_hurt/5.ogg"
+    "res://assets/audio/enemy/shardling/vo_hurt/5.ogg",
+    "res://assets/audio/enemy/shardling/vo_hurt/6.ogg",
+    "res://assets/audio/enemy/shardling/vo_hurt/7.ogg",
+    "res://assets/audio/enemy/shardling/vo_hurt/8.ogg",
+    "res://assets/audio/enemy/shardling/vo_hurt/9.ogg"
    ],
    "bus": "Voice",
    "vol": -3,
@@ -6469,7 +6595,10 @@
     "res://assets/audio/enemy/shardling/vo_idle/1.ogg",
     "res://assets/audio/enemy/shardling/vo_idle/2.ogg",
     "res://assets/audio/enemy/shardling/vo_idle/3.ogg",
-    "res://assets/audio/enemy/shardling/vo_idle/4.ogg"
+    "res://assets/audio/enemy/shardling/vo_idle/4.ogg",
+    "res://assets/audio/enemy/shardling/vo_idle/5.ogg",
+    "res://assets/audio/enemy/shardling/vo_idle/6.ogg",
+    "res://assets/audio/enemy/shardling/vo_idle/7.ogg"
    ],
    "bus": "Voice",
    "vol": -6,
@@ -6486,7 +6615,8 @@
     "res://assets/audio/enemy/shardling/vo_spot/0.ogg",
     "res://assets/audio/enemy/shardling/vo_spot/1.ogg",
     "res://assets/audio/enemy/shardling/vo_spot/2.ogg",
-    "res://assets/audio/enemy/shardling/vo_spot/3.ogg"
+    "res://assets/audio/enemy/shardling/vo_spot/3.ogg",
+    "res://assets/audio/enemy/shardling/vo_spot/4.ogg"
    ],
    "bus": "Voice",
    "vol": 0,
@@ -6644,7 +6774,10 @@
     "res://assets/audio/enemy/slaver/vo_attack/1.ogg",
     "res://assets/audio/enemy/slaver/vo_attack/2.ogg",
     "res://assets/audio/enemy/slaver/vo_attack/3.ogg",
-    "res://assets/audio/enemy/slaver/vo_attack/4.ogg"
+    "res://assets/audio/enemy/slaver/vo_attack/4.ogg",
+    "res://assets/audio/enemy/slaver/vo_attack/5.ogg",
+    "res://assets/audio/enemy/slaver/vo_attack/6.ogg",
+    "res://assets/audio/enemy/slaver/vo_attack/7.ogg"
    ],
    "bus": "Voice",
    "vol": -1,
@@ -6661,7 +6794,9 @@
     "res://assets/audio/enemy/slaver/vo_death/0.ogg",
     "res://assets/audio/enemy/slaver/vo_death/1.ogg",
     "res://assets/audio/enemy/slaver/vo_death/2.ogg",
-    "res://assets/audio/enemy/slaver/vo_death/3.ogg"
+    "res://assets/audio/enemy/slaver/vo_death/3.ogg",
+    "res://assets/audio/enemy/slaver/vo_death/4.ogg",
+    "res://assets/audio/enemy/slaver/vo_death/5.ogg"
    ],
    "bus": "Voice",
    "vol": 0,
@@ -6680,7 +6815,11 @@
     "res://assets/audio/enemy/slaver/vo_hurt/2.ogg",
     "res://assets/audio/enemy/slaver/vo_hurt/3.ogg",
     "res://assets/audio/enemy/slaver/vo_hurt/4.ogg",
-    "res://assets/audio/enemy/slaver/vo_hurt/5.ogg"
+    "res://assets/audio/enemy/slaver/vo_hurt/5.ogg",
+    "res://assets/audio/enemy/slaver/vo_hurt/6.ogg",
+    "res://assets/audio/enemy/slaver/vo_hurt/7.ogg",
+    "res://assets/audio/enemy/slaver/vo_hurt/8.ogg",
+    "res://assets/audio/enemy/slaver/vo_hurt/9.ogg"
    ],
    "bus": "Voice",
    "vol": -3,
@@ -6698,7 +6837,10 @@
     "res://assets/audio/enemy/slaver/vo_idle/1.ogg",
     "res://assets/audio/enemy/slaver/vo_idle/2.ogg",
     "res://assets/audio/enemy/slaver/vo_idle/3.ogg",
-    "res://assets/audio/enemy/slaver/vo_idle/4.ogg"
+    "res://assets/audio/enemy/slaver/vo_idle/4.ogg",
+    "res://assets/audio/enemy/slaver/vo_idle/5.ogg",
+    "res://assets/audio/enemy/slaver/vo_idle/6.ogg",
+    "res://assets/audio/enemy/slaver/vo_idle/7.ogg"
    ],
    "bus": "Voice",
    "vol": -6,
@@ -6715,7 +6857,8 @@
     "res://assets/audio/enemy/slaver/vo_spot/0.ogg",
     "res://assets/audio/enemy/slaver/vo_spot/1.ogg",
     "res://assets/audio/enemy/slaver/vo_spot/2.ogg",
-    "res://assets/audio/enemy/slaver/vo_spot/3.ogg"
+    "res://assets/audio/enemy/slaver/vo_spot/3.ogg",
+    "res://assets/audio/enemy/slaver/vo_spot/4.ogg"
    ],
    "bus": "Voice",
    "vol": 0,
@@ -6799,7 +6942,11 @@
     "res://assets/audio/enemy/step_light/4.ogg",
     "res://assets/audio/enemy/step_light/5.ogg",
     "res://assets/audio/enemy/step_light/6.ogg",
-    "res://assets/audio/enemy/step_light/7.ogg"
+    "res://assets/audio/enemy/step_light/7.ogg",
+    "res://assets/audio/enemy/step_light/8.ogg",
+    "res://assets/audio/enemy/step_light/9.ogg",
+    "res://assets/audio/enemy/step_light/10.ogg",
+    "res://assets/audio/enemy/step_light/11.ogg"
    ],
    "bus": "SFX",
    "vol": -4,
@@ -6839,7 +6986,11 @@
     "res://assets/audio/enemy/step_paw/4.ogg",
     "res://assets/audio/enemy/step_paw/5.ogg",
     "res://assets/audio/enemy/step_paw/6.ogg",
-    "res://assets/audio/enemy/step_paw/7.ogg"
+    "res://assets/audio/enemy/step_paw/7.ogg",
+    "res://assets/audio/enemy/step_paw/8.ogg",
+    "res://assets/audio/enemy/step_paw/9.ogg",
+    "res://assets/audio/enemy/step_paw/10.ogg",
+    "res://assets/audio/enemy/step_paw/11.ogg"
    ],
    "bus": "SFX",
    "vol": -6,
@@ -6891,7 +7042,10 @@
     "res://assets/audio/enemy/thrall/vo_attack/1.ogg",
     "res://assets/audio/enemy/thrall/vo_attack/2.ogg",
     "res://assets/audio/enemy/thrall/vo_attack/3.ogg",
-    "res://assets/audio/enemy/thrall/vo_attack/4.ogg"
+    "res://assets/audio/enemy/thrall/vo_attack/4.ogg",
+    "res://assets/audio/enemy/thrall/vo_attack/5.ogg",
+    "res://assets/audio/enemy/thrall/vo_attack/6.ogg",
+    "res://assets/audio/enemy/thrall/vo_attack/7.ogg"
    ],
    "bus": "Voice",
    "vol": -1,
@@ -6908,7 +7062,9 @@
     "res://assets/audio/enemy/thrall/vo_death/0.ogg",
     "res://assets/audio/enemy/thrall/vo_death/1.ogg",
     "res://assets/audio/enemy/thrall/vo_death/2.ogg",
-    "res://assets/audio/enemy/thrall/vo_death/3.ogg"
+    "res://assets/audio/enemy/thrall/vo_death/3.ogg",
+    "res://assets/audio/enemy/thrall/vo_death/4.ogg",
+    "res://assets/audio/enemy/thrall/vo_death/5.ogg"
    ],
    "bus": "Voice",
    "vol": 0,
@@ -6927,7 +7083,11 @@
     "res://assets/audio/enemy/thrall/vo_hurt/2.ogg",
     "res://assets/audio/enemy/thrall/vo_hurt/3.ogg",
     "res://assets/audio/enemy/thrall/vo_hurt/4.ogg",
-    "res://assets/audio/enemy/thrall/vo_hurt/5.ogg"
+    "res://assets/audio/enemy/thrall/vo_hurt/5.ogg",
+    "res://assets/audio/enemy/thrall/vo_hurt/6.ogg",
+    "res://assets/audio/enemy/thrall/vo_hurt/7.ogg",
+    "res://assets/audio/enemy/thrall/vo_hurt/8.ogg",
+    "res://assets/audio/enemy/thrall/vo_hurt/9.ogg"
    ],
    "bus": "Voice",
    "vol": -3,
@@ -6945,7 +7105,10 @@
     "res://assets/audio/enemy/thrall/vo_idle/1.ogg",
     "res://assets/audio/enemy/thrall/vo_idle/2.ogg",
     "res://assets/audio/enemy/thrall/vo_idle/3.ogg",
-    "res://assets/audio/enemy/thrall/vo_idle/4.ogg"
+    "res://assets/audio/enemy/thrall/vo_idle/4.ogg",
+    "res://assets/audio/enemy/thrall/vo_idle/5.ogg",
+    "res://assets/audio/enemy/thrall/vo_idle/6.ogg",
+    "res://assets/audio/enemy/thrall/vo_idle/7.ogg"
    ],
    "bus": "Voice",
    "vol": -6,
@@ -6962,7 +7125,8 @@
     "res://assets/audio/enemy/thrall/vo_spot/0.ogg",
     "res://assets/audio/enemy/thrall/vo_spot/1.ogg",
     "res://assets/audio/enemy/thrall/vo_spot/2.ogg",
-    "res://assets/audio/enemy/thrall/vo_spot/3.ogg"
+    "res://assets/audio/enemy/thrall/vo_spot/3.ogg",
+    "res://assets/audio/enemy/thrall/vo_spot/4.ogg"
    ],
    "bus": "Voice",
    "vol": 0,
@@ -7017,7 +7181,10 @@
     "res://assets/audio/enemy/warden/vo_attack/1.ogg",
     "res://assets/audio/enemy/warden/vo_attack/2.ogg",
     "res://assets/audio/enemy/warden/vo_attack/3.ogg",
-    "res://assets/audio/enemy/warden/vo_attack/4.ogg"
+    "res://assets/audio/enemy/warden/vo_attack/4.ogg",
+    "res://assets/audio/enemy/warden/vo_attack/5.ogg",
+    "res://assets/audio/enemy/warden/vo_attack/6.ogg",
+    "res://assets/audio/enemy/warden/vo_attack/7.ogg"
    ],
    "bus": "Voice",
    "vol": -1,
@@ -7034,7 +7201,9 @@
     "res://assets/audio/enemy/warden/vo_death/0.ogg",
     "res://assets/audio/enemy/warden/vo_death/1.ogg",
     "res://assets/audio/enemy/warden/vo_death/2.ogg",
-    "res://assets/audio/enemy/warden/vo_death/3.ogg"
+    "res://assets/audio/enemy/warden/vo_death/3.ogg",
+    "res://assets/audio/enemy/warden/vo_death/4.ogg",
+    "res://assets/audio/enemy/warden/vo_death/5.ogg"
    ],
    "bus": "Voice",
    "vol": 0,
@@ -7053,7 +7222,11 @@
     "res://assets/audio/enemy/warden/vo_hurt/2.ogg",
     "res://assets/audio/enemy/warden/vo_hurt/3.ogg",
     "res://assets/audio/enemy/warden/vo_hurt/4.ogg",
-    "res://assets/audio/enemy/warden/vo_hurt/5.ogg"
+    "res://assets/audio/enemy/warden/vo_hurt/5.ogg",
+    "res://assets/audio/enemy/warden/vo_hurt/6.ogg",
+    "res://assets/audio/enemy/warden/vo_hurt/7.ogg",
+    "res://assets/audio/enemy/warden/vo_hurt/8.ogg",
+    "res://assets/audio/enemy/warden/vo_hurt/9.ogg"
    ],
    "bus": "Voice",
    "vol": -3,
@@ -7071,7 +7244,10 @@
     "res://assets/audio/enemy/warden/vo_idle/1.ogg",
     "res://assets/audio/enemy/warden/vo_idle/2.ogg",
     "res://assets/audio/enemy/warden/vo_idle/3.ogg",
-    "res://assets/audio/enemy/warden/vo_idle/4.ogg"
+    "res://assets/audio/enemy/warden/vo_idle/4.ogg",
+    "res://assets/audio/enemy/warden/vo_idle/5.ogg",
+    "res://assets/audio/enemy/warden/vo_idle/6.ogg",
+    "res://assets/audio/enemy/warden/vo_idle/7.ogg"
    ],
    "bus": "Voice",
    "vol": -6,
@@ -7088,7 +7264,8 @@
     "res://assets/audio/enemy/warden/vo_spot/0.ogg",
     "res://assets/audio/enemy/warden/vo_spot/1.ogg",
     "res://assets/audio/enemy/warden/vo_spot/2.ogg",
-    "res://assets/audio/enemy/warden/vo_spot/3.ogg"
+    "res://assets/audio/enemy/warden/vo_spot/3.ogg",
+    "res://assets/audio/enemy/warden/vo_spot/4.ogg"
    ],
    "bus": "Voice",
    "vol": 0,
@@ -7211,7 +7388,11 @@
     "res://assets/audio/hero/berserker/dash/0.ogg",
     "res://assets/audio/hero/berserker/dash/1.ogg",
     "res://assets/audio/hero/berserker/dash/2.ogg",
-    "res://assets/audio/hero/berserker/dash/3.ogg"
+    "res://assets/audio/hero/berserker/dash/3.ogg",
+    "res://assets/audio/hero/berserker/dash/4.ogg",
+    "res://assets/audio/hero/berserker/dash/5.ogg",
+    "res://assets/audio/hero/berserker/dash/6.ogg",
+    "res://assets/audio/hero/berserker/dash/7.ogg"
    ],
    "bus": "SFX",
    "vol": 0.0,
@@ -7311,7 +7492,11 @@
     "res://assets/audio/hero/berserker/swing1/2.ogg",
     "res://assets/audio/hero/berserker/swing1/3.ogg",
     "res://assets/audio/hero/berserker/swing1/4.ogg",
-    "res://assets/audio/hero/berserker/swing1/5.ogg"
+    "res://assets/audio/hero/berserker/swing1/5.ogg",
+    "res://assets/audio/hero/berserker/swing1/6.ogg",
+    "res://assets/audio/hero/berserker/swing1/7.ogg",
+    "res://assets/audio/hero/berserker/swing1/8.ogg",
+    "res://assets/audio/hero/berserker/swing1/9.ogg"
    ],
    "bus": "SFX",
    "vol": 0.0,
@@ -7330,7 +7515,11 @@
     "res://assets/audio/hero/berserker/swing2/2.ogg",
     "res://assets/audio/hero/berserker/swing2/3.ogg",
     "res://assets/audio/hero/berserker/swing2/4.ogg",
-    "res://assets/audio/hero/berserker/swing2/5.ogg"
+    "res://assets/audio/hero/berserker/swing2/5.ogg",
+    "res://assets/audio/hero/berserker/swing2/6.ogg",
+    "res://assets/audio/hero/berserker/swing2/7.ogg",
+    "res://assets/audio/hero/berserker/swing2/8.ogg",
+    "res://assets/audio/hero/berserker/swing2/9.ogg"
    ],
    "bus": "SFX",
    "vol": 0.0,
@@ -7349,7 +7538,11 @@
     "res://assets/audio/hero/berserker/swing3/2.ogg",
     "res://assets/audio/hero/berserker/swing3/3.ogg",
     "res://assets/audio/hero/berserker/swing3/4.ogg",
-    "res://assets/audio/hero/berserker/swing3/5.ogg"
+    "res://assets/audio/hero/berserker/swing3/5.ogg",
+    "res://assets/audio/hero/berserker/swing3/6.ogg",
+    "res://assets/audio/hero/berserker/swing3/7.ogg",
+    "res://assets/audio/hero/berserker/swing3/8.ogg",
+    "res://assets/audio/hero/berserker/swing3/9.ogg"
    ],
    "bus": "SFX",
    "vol": 2,
@@ -7734,7 +7927,11 @@
     "res://assets/audio/hero/hunter/dash/0.ogg",
     "res://assets/audio/hero/hunter/dash/1.ogg",
     "res://assets/audio/hero/hunter/dash/2.ogg",
-    "res://assets/audio/hero/hunter/dash/3.ogg"
+    "res://assets/audio/hero/hunter/dash/3.ogg",
+    "res://assets/audio/hero/hunter/dash/4.ogg",
+    "res://assets/audio/hero/hunter/dash/5.ogg",
+    "res://assets/audio/hero/hunter/dash/6.ogg",
+    "res://assets/audio/hero/hunter/dash/7.ogg"
    ],
    "bus": "SFX",
    "vol": 0.0,
@@ -7755,7 +7952,11 @@
     "res://assets/audio/hero/hunter/shot/4.ogg",
     "res://assets/audio/hero/hunter/shot/5.ogg",
     "res://assets/audio/hero/hunter/shot/6.ogg",
-    "res://assets/audio/hero/hunter/shot/7.ogg"
+    "res://assets/audio/hero/hunter/shot/7.ogg",
+    "res://assets/audio/hero/hunter/shot/8.ogg",
+    "res://assets/audio/hero/hunter/shot/9.ogg",
+    "res://assets/audio/hero/hunter/shot/10.ogg",
+    "res://assets/audio/hero/hunter/shot/11.ogg"
    ],
    "bus": "SFX",
    "vol": 0.0,
@@ -7969,7 +8170,11 @@
     "res://assets/audio/hero/hurt_body/2.ogg",
     "res://assets/audio/hero/hurt_body/3.ogg",
     "res://assets/audio/hero/hurt_body/4.ogg",
-    "res://assets/audio/hero/hurt_body/5.ogg"
+    "res://assets/audio/hero/hurt_body/5.ogg",
+    "res://assets/audio/hero/hurt_body/6.ogg",
+    "res://assets/audio/hero/hurt_body/7.ogg",
+    "res://assets/audio/hero/hurt_body/8.ogg",
+    "res://assets/audio/hero/hurt_body/9.ogg"
    ],
    "bus": "SFX",
    "vol": 5,
@@ -8332,7 +8537,13 @@
     "res://assets/audio/hero/step_ancient_run/4.ogg",
     "res://assets/audio/hero/step_ancient_run/5.ogg",
     "res://assets/audio/hero/step_ancient_run/6.ogg",
-    "res://assets/audio/hero/step_ancient_run/7.ogg"
+    "res://assets/audio/hero/step_ancient_run/7.ogg",
+    "res://assets/audio/hero/step_ancient_run/8.ogg",
+    "res://assets/audio/hero/step_ancient_run/9.ogg",
+    "res://assets/audio/hero/step_ancient_run/10.ogg",
+    "res://assets/audio/hero/step_ancient_run/11.ogg",
+    "res://assets/audio/hero/step_ancient_run/12.ogg",
+    "res://assets/audio/hero/step_ancient_run/13.ogg"
    ],
    "bus": "SFX",
    "vol": 0.0,
@@ -8353,7 +8564,13 @@
     "res://assets/audio/hero/step_ancient_walk/4.ogg",
     "res://assets/audio/hero/step_ancient_walk/5.ogg",
     "res://assets/audio/hero/step_ancient_walk/6.ogg",
-    "res://assets/audio/hero/step_ancient_walk/7.ogg"
+    "res://assets/audio/hero/step_ancient_walk/7.ogg",
+    "res://assets/audio/hero/step_ancient_walk/8.ogg",
+    "res://assets/audio/hero/step_ancient_walk/9.ogg",
+    "res://assets/audio/hero/step_ancient_walk/10.ogg",
+    "res://assets/audio/hero/step_ancient_walk/11.ogg",
+    "res://assets/audio/hero/step_ancient_walk/12.ogg",
+    "res://assets/audio/hero/step_ancient_walk/13.ogg"
    ],
    "bus": "SFX",
    "vol": 0.0,
@@ -8374,7 +8591,13 @@
     "res://assets/audio/hero/step_ash_run/4.ogg",
     "res://assets/audio/hero/step_ash_run/5.ogg",
     "res://assets/audio/hero/step_ash_run/6.ogg",
-    "res://assets/audio/hero/step_ash_run/7.ogg"
+    "res://assets/audio/hero/step_ash_run/7.ogg",
+    "res://assets/audio/hero/step_ash_run/8.ogg",
+    "res://assets/audio/hero/step_ash_run/9.ogg",
+    "res://assets/audio/hero/step_ash_run/10.ogg",
+    "res://assets/audio/hero/step_ash_run/11.ogg",
+    "res://assets/audio/hero/step_ash_run/12.ogg",
+    "res://assets/audio/hero/step_ash_run/13.ogg"
    ],
    "bus": "SFX",
    "vol": 0.0,
@@ -8395,7 +8618,13 @@
     "res://assets/audio/hero/step_ash_walk/4.ogg",
     "res://assets/audio/hero/step_ash_walk/5.ogg",
     "res://assets/audio/hero/step_ash_walk/6.ogg",
-    "res://assets/audio/hero/step_ash_walk/7.ogg"
+    "res://assets/audio/hero/step_ash_walk/7.ogg",
+    "res://assets/audio/hero/step_ash_walk/8.ogg",
+    "res://assets/audio/hero/step_ash_walk/9.ogg",
+    "res://assets/audio/hero/step_ash_walk/10.ogg",
+    "res://assets/audio/hero/step_ash_walk/11.ogg",
+    "res://assets/audio/hero/step_ash_walk/12.ogg",
+    "res://assets/audio/hero/step_ash_walk/13.ogg"
    ],
    "bus": "SFX",
    "vol": 0.0,
@@ -8416,7 +8645,13 @@
     "res://assets/audio/hero/step_crystal_run/4.ogg",
     "res://assets/audio/hero/step_crystal_run/5.ogg",
     "res://assets/audio/hero/step_crystal_run/6.ogg",
-    "res://assets/audio/hero/step_crystal_run/7.ogg"
+    "res://assets/audio/hero/step_crystal_run/7.ogg",
+    "res://assets/audio/hero/step_crystal_run/8.ogg",
+    "res://assets/audio/hero/step_crystal_run/9.ogg",
+    "res://assets/audio/hero/step_crystal_run/10.ogg",
+    "res://assets/audio/hero/step_crystal_run/11.ogg",
+    "res://assets/audio/hero/step_crystal_run/12.ogg",
+    "res://assets/audio/hero/step_crystal_run/13.ogg"
    ],
    "bus": "SFX",
    "vol": 0.0,
@@ -8437,7 +8672,13 @@
     "res://assets/audio/hero/step_crystal_walk/4.ogg",
     "res://assets/audio/hero/step_crystal_walk/5.ogg",
     "res://assets/audio/hero/step_crystal_walk/6.ogg",
-    "res://assets/audio/hero/step_crystal_walk/7.ogg"
+    "res://assets/audio/hero/step_crystal_walk/7.ogg",
+    "res://assets/audio/hero/step_crystal_walk/8.ogg",
+    "res://assets/audio/hero/step_crystal_walk/9.ogg",
+    "res://assets/audio/hero/step_crystal_walk/10.ogg",
+    "res://assets/audio/hero/step_crystal_walk/11.ogg",
+    "res://assets/audio/hero/step_crystal_walk/12.ogg",
+    "res://assets/audio/hero/step_crystal_walk/13.ogg"
    ],
    "bus": "SFX",
    "vol": 0.0,
@@ -8458,7 +8699,13 @@
     "res://assets/audio/hero/step_grass_run/4.ogg",
     "res://assets/audio/hero/step_grass_run/5.ogg",
     "res://assets/audio/hero/step_grass_run/6.ogg",
-    "res://assets/audio/hero/step_grass_run/7.ogg"
+    "res://assets/audio/hero/step_grass_run/7.ogg",
+    "res://assets/audio/hero/step_grass_run/8.ogg",
+    "res://assets/audio/hero/step_grass_run/9.ogg",
+    "res://assets/audio/hero/step_grass_run/10.ogg",
+    "res://assets/audio/hero/step_grass_run/11.ogg",
+    "res://assets/audio/hero/step_grass_run/12.ogg",
+    "res://assets/audio/hero/step_grass_run/13.ogg"
    ],
    "bus": "SFX",
    "vol": 0.0,
@@ -8479,7 +8726,13 @@
     "res://assets/audio/hero/step_grass_walk/4.ogg",
     "res://assets/audio/hero/step_grass_walk/5.ogg",
     "res://assets/audio/hero/step_grass_walk/6.ogg",
-    "res://assets/audio/hero/step_grass_walk/7.ogg"
+    "res://assets/audio/hero/step_grass_walk/7.ogg",
+    "res://assets/audio/hero/step_grass_walk/8.ogg",
+    "res://assets/audio/hero/step_grass_walk/9.ogg",
+    "res://assets/audio/hero/step_grass_walk/10.ogg",
+    "res://assets/audio/hero/step_grass_walk/11.ogg",
+    "res://assets/audio/hero/step_grass_walk/12.ogg",
+    "res://assets/audio/hero/step_grass_walk/13.ogg"
    ],
    "bus": "SFX",
    "vol": 0.0,
@@ -8500,7 +8753,13 @@
     "res://assets/audio/hero/step_gravel_run/4.ogg",
     "res://assets/audio/hero/step_gravel_run/5.ogg",
     "res://assets/audio/hero/step_gravel_run/6.ogg",
-    "res://assets/audio/hero/step_gravel_run/7.ogg"
+    "res://assets/audio/hero/step_gravel_run/7.ogg",
+    "res://assets/audio/hero/step_gravel_run/8.ogg",
+    "res://assets/audio/hero/step_gravel_run/9.ogg",
+    "res://assets/audio/hero/step_gravel_run/10.ogg",
+    "res://assets/audio/hero/step_gravel_run/11.ogg",
+    "res://assets/audio/hero/step_gravel_run/12.ogg",
+    "res://assets/audio/hero/step_gravel_run/13.ogg"
    ],
    "bus": "SFX",
    "vol": 0.0,
@@ -8521,7 +8780,13 @@
     "res://assets/audio/hero/step_gravel_walk/4.ogg",
     "res://assets/audio/hero/step_gravel_walk/5.ogg",
     "res://assets/audio/hero/step_gravel_walk/6.ogg",
-    "res://assets/audio/hero/step_gravel_walk/7.ogg"
+    "res://assets/audio/hero/step_gravel_walk/7.ogg",
+    "res://assets/audio/hero/step_gravel_walk/8.ogg",
+    "res://assets/audio/hero/step_gravel_walk/9.ogg",
+    "res://assets/audio/hero/step_gravel_walk/10.ogg",
+    "res://assets/audio/hero/step_gravel_walk/11.ogg",
+    "res://assets/audio/hero/step_gravel_walk/12.ogg",
+    "res://assets/audio/hero/step_gravel_walk/13.ogg"
    ],
    "bus": "SFX",
    "vol": 0.0,
@@ -8542,7 +8807,13 @@
     "res://assets/audio/hero/step_stone_run/4.ogg",
     "res://assets/audio/hero/step_stone_run/5.ogg",
     "res://assets/audio/hero/step_stone_run/6.ogg",
-    "res://assets/audio/hero/step_stone_run/7.ogg"
+    "res://assets/audio/hero/step_stone_run/7.ogg",
+    "res://assets/audio/hero/step_stone_run/8.ogg",
+    "res://assets/audio/hero/step_stone_run/9.ogg",
+    "res://assets/audio/hero/step_stone_run/10.ogg",
+    "res://assets/audio/hero/step_stone_run/11.ogg",
+    "res://assets/audio/hero/step_stone_run/12.ogg",
+    "res://assets/audio/hero/step_stone_run/13.ogg"
    ],
    "bus": "SFX",
    "vol": 0.0,
@@ -8563,7 +8834,13 @@
     "res://assets/audio/hero/step_stone_walk/4.ogg",
     "res://assets/audio/hero/step_stone_walk/5.ogg",
     "res://assets/audio/hero/step_stone_walk/6.ogg",
-    "res://assets/audio/hero/step_stone_walk/7.ogg"
+    "res://assets/audio/hero/step_stone_walk/7.ogg",
+    "res://assets/audio/hero/step_stone_walk/8.ogg",
+    "res://assets/audio/hero/step_stone_walk/9.ogg",
+    "res://assets/audio/hero/step_stone_walk/10.ogg",
+    "res://assets/audio/hero/step_stone_walk/11.ogg",
+    "res://assets/audio/hero/step_stone_walk/12.ogg",
+    "res://assets/audio/hero/step_stone_walk/13.ogg"
    ],
    "bus": "SFX",
    "vol": 0.0,
@@ -8584,7 +8861,13 @@
     "res://assets/audio/hero/step_wood_run/4.ogg",
     "res://assets/audio/hero/step_wood_run/5.ogg",
     "res://assets/audio/hero/step_wood_run/6.ogg",
-    "res://assets/audio/hero/step_wood_run/7.ogg"
+    "res://assets/audio/hero/step_wood_run/7.ogg",
+    "res://assets/audio/hero/step_wood_run/8.ogg",
+    "res://assets/audio/hero/step_wood_run/9.ogg",
+    "res://assets/audio/hero/step_wood_run/10.ogg",
+    "res://assets/audio/hero/step_wood_run/11.ogg",
+    "res://assets/audio/hero/step_wood_run/12.ogg",
+    "res://assets/audio/hero/step_wood_run/13.ogg"
    ],
    "bus": "SFX",
    "vol": 0.0,
@@ -8605,7 +8888,13 @@
     "res://assets/audio/hero/step_wood_walk/4.ogg",
     "res://assets/audio/hero/step_wood_walk/5.ogg",
     "res://assets/audio/hero/step_wood_walk/6.ogg",
-    "res://assets/audio/hero/step_wood_walk/7.ogg"
+    "res://assets/audio/hero/step_wood_walk/7.ogg",
+    "res://assets/audio/hero/step_wood_walk/8.ogg",
+    "res://assets/audio/hero/step_wood_walk/9.ogg",
+    "res://assets/audio/hero/step_wood_walk/10.ogg",
+    "res://assets/audio/hero/step_wood_walk/11.ogg",
+    "res://assets/audio/hero/step_wood_walk/12.ogg",
+    "res://assets/audio/hero/step_wood_walk/13.ogg"
    ],
    "bus": "SFX",
    "vol": 0.0,
@@ -8624,7 +8913,11 @@
     "res://assets/audio/hit/arrow_crystal/2.ogg",
     "res://assets/audio/hit/arrow_crystal/3.ogg",
     "res://assets/audio/hit/arrow_crystal/4.ogg",
-    "res://assets/audio/hit/arrow_crystal/5.ogg"
+    "res://assets/audio/hit/arrow_crystal/5.ogg",
+    "res://assets/audio/hit/arrow_crystal/6.ogg",
+    "res://assets/audio/hit/arrow_crystal/7.ogg",
+    "res://assets/audio/hit/arrow_crystal/8.ogg",
+    "res://assets/audio/hit/arrow_crystal/9.ogg"
    ],
    "bus": "SFX",
    "vol": -1,
@@ -8643,7 +8936,11 @@
     "res://assets/audio/hit/arrow_flesh/2.ogg",
     "res://assets/audio/hit/arrow_flesh/3.ogg",
     "res://assets/audio/hit/arrow_flesh/4.ogg",
-    "res://assets/audio/hit/arrow_flesh/5.ogg"
+    "res://assets/audio/hit/arrow_flesh/5.ogg",
+    "res://assets/audio/hit/arrow_flesh/6.ogg",
+    "res://assets/audio/hit/arrow_flesh/7.ogg",
+    "res://assets/audio/hit/arrow_flesh/8.ogg",
+    "res://assets/audio/hit/arrow_flesh/9.ogg"
    ],
    "bus": "SFX",
    "vol": -1,
@@ -8662,7 +8959,11 @@
     "res://assets/audio/hit/arrow_husk/2.ogg",
     "res://assets/audio/hit/arrow_husk/3.ogg",
     "res://assets/audio/hit/arrow_husk/4.ogg",
-    "res://assets/audio/hit/arrow_husk/5.ogg"
+    "res://assets/audio/hit/arrow_husk/5.ogg",
+    "res://assets/audio/hit/arrow_husk/6.ogg",
+    "res://assets/audio/hit/arrow_husk/7.ogg",
+    "res://assets/audio/hit/arrow_husk/8.ogg",
+    "res://assets/audio/hit/arrow_husk/9.ogg"
    ],
    "bus": "SFX",
    "vol": -1,
@@ -8681,7 +8982,11 @@
     "res://assets/audio/hit/arrow_metal/2.ogg",
     "res://assets/audio/hit/arrow_metal/3.ogg",
     "res://assets/audio/hit/arrow_metal/4.ogg",
-    "res://assets/audio/hit/arrow_metal/5.ogg"
+    "res://assets/audio/hit/arrow_metal/5.ogg",
+    "res://assets/audio/hit/arrow_metal/6.ogg",
+    "res://assets/audio/hit/arrow_metal/7.ogg",
+    "res://assets/audio/hit/arrow_metal/8.ogg",
+    "res://assets/audio/hit/arrow_metal/9.ogg"
    ],
    "bus": "SFX",
    "vol": -1,
@@ -8700,7 +9005,11 @@
     "res://assets/audio/hit/arrow_stone/2.ogg",
     "res://assets/audio/hit/arrow_stone/3.ogg",
     "res://assets/audio/hit/arrow_stone/4.ogg",
-    "res://assets/audio/hit/arrow_stone/5.ogg"
+    "res://assets/audio/hit/arrow_stone/5.ogg",
+    "res://assets/audio/hit/arrow_stone/6.ogg",
+    "res://assets/audio/hit/arrow_stone/7.ogg",
+    "res://assets/audio/hit/arrow_stone/8.ogg",
+    "res://assets/audio/hit/arrow_stone/9.ogg"
    ],
    "bus": "SFX",
    "vol": -1,
@@ -8719,7 +9028,11 @@
     "res://assets/audio/hit/arrow_wood/2.ogg",
     "res://assets/audio/hit/arrow_wood/3.ogg",
     "res://assets/audio/hit/arrow_wood/4.ogg",
-    "res://assets/audio/hit/arrow_wood/5.ogg"
+    "res://assets/audio/hit/arrow_wood/5.ogg",
+    "res://assets/audio/hit/arrow_wood/6.ogg",
+    "res://assets/audio/hit/arrow_wood/7.ogg",
+    "res://assets/audio/hit/arrow_wood/8.ogg",
+    "res://assets/audio/hit/arrow_wood/9.ogg"
    ],
    "bus": "SFX",
    "vol": -1,
@@ -8740,7 +9053,11 @@
     "res://assets/audio/hit/blade_crystal/4.ogg",
     "res://assets/audio/hit/blade_crystal/5.ogg",
     "res://assets/audio/hit/blade_crystal/6.ogg",
-    "res://assets/audio/hit/blade_crystal/7.ogg"
+    "res://assets/audio/hit/blade_crystal/7.ogg",
+    "res://assets/audio/hit/blade_crystal/8.ogg",
+    "res://assets/audio/hit/blade_crystal/9.ogg",
+    "res://assets/audio/hit/blade_crystal/10.ogg",
+    "res://assets/audio/hit/blade_crystal/11.ogg"
    ],
    "bus": "SFX",
    "vol": 0.0,
@@ -8779,7 +9096,11 @@
     "res://assets/audio/hit/blade_flesh/4.ogg",
     "res://assets/audio/hit/blade_flesh/5.ogg",
     "res://assets/audio/hit/blade_flesh/6.ogg",
-    "res://assets/audio/hit/blade_flesh/7.ogg"
+    "res://assets/audio/hit/blade_flesh/7.ogg",
+    "res://assets/audio/hit/blade_flesh/8.ogg",
+    "res://assets/audio/hit/blade_flesh/9.ogg",
+    "res://assets/audio/hit/blade_flesh/10.ogg",
+    "res://assets/audio/hit/blade_flesh/11.ogg"
    ],
    "bus": "SFX",
    "vol": 0.0,
@@ -8818,7 +9139,11 @@
     "res://assets/audio/hit/blade_husk/4.ogg",
     "res://assets/audio/hit/blade_husk/5.ogg",
     "res://assets/audio/hit/blade_husk/6.ogg",
-    "res://assets/audio/hit/blade_husk/7.ogg"
+    "res://assets/audio/hit/blade_husk/7.ogg",
+    "res://assets/audio/hit/blade_husk/8.ogg",
+    "res://assets/audio/hit/blade_husk/9.ogg",
+    "res://assets/audio/hit/blade_husk/10.ogg",
+    "res://assets/audio/hit/blade_husk/11.ogg"
    ],
    "bus": "SFX",
    "vol": 0.0,
@@ -8857,7 +9182,11 @@
     "res://assets/audio/hit/blade_metal/4.ogg",
     "res://assets/audio/hit/blade_metal/5.ogg",
     "res://assets/audio/hit/blade_metal/6.ogg",
-    "res://assets/audio/hit/blade_metal/7.ogg"
+    "res://assets/audio/hit/blade_metal/7.ogg",
+    "res://assets/audio/hit/blade_metal/8.ogg",
+    "res://assets/audio/hit/blade_metal/9.ogg",
+    "res://assets/audio/hit/blade_metal/10.ogg",
+    "res://assets/audio/hit/blade_metal/11.ogg"
    ],
    "bus": "SFX",
    "vol": 0.0,
@@ -8896,7 +9225,11 @@
     "res://assets/audio/hit/blade_stone/4.ogg",
     "res://assets/audio/hit/blade_stone/5.ogg",
     "res://assets/audio/hit/blade_stone/6.ogg",
-    "res://assets/audio/hit/blade_stone/7.ogg"
+    "res://assets/audio/hit/blade_stone/7.ogg",
+    "res://assets/audio/hit/blade_stone/8.ogg",
+    "res://assets/audio/hit/blade_stone/9.ogg",
+    "res://assets/audio/hit/blade_stone/10.ogg",
+    "res://assets/audio/hit/blade_stone/11.ogg"
    ],
    "bus": "SFX",
    "vol": 0.0,
@@ -8935,7 +9268,11 @@
     "res://assets/audio/hit/blade_wood/4.ogg",
     "res://assets/audio/hit/blade_wood/5.ogg",
     "res://assets/audio/hit/blade_wood/6.ogg",
-    "res://assets/audio/hit/blade_wood/7.ogg"
+    "res://assets/audio/hit/blade_wood/7.ogg",
+    "res://assets/audio/hit/blade_wood/8.ogg",
+    "res://assets/audio/hit/blade_wood/9.ogg",
+    "res://assets/audio/hit/blade_wood/10.ogg",
+    "res://assets/audio/hit/blade_wood/11.ogg"
    ],
    "bus": "SFX",
    "vol": 0.0,
@@ -8972,7 +9309,11 @@
     "res://assets/audio/hit/rune_crystal/2.ogg",
     "res://assets/audio/hit/rune_crystal/3.ogg",
     "res://assets/audio/hit/rune_crystal/4.ogg",
-    "res://assets/audio/hit/rune_crystal/5.ogg"
+    "res://assets/audio/hit/rune_crystal/5.ogg",
+    "res://assets/audio/hit/rune_crystal/6.ogg",
+    "res://assets/audio/hit/rune_crystal/7.ogg",
+    "res://assets/audio/hit/rune_crystal/8.ogg",
+    "res://assets/audio/hit/rune_crystal/9.ogg"
    ],
    "bus": "SFX",
    "vol": -1,
@@ -8991,7 +9332,11 @@
     "res://assets/audio/hit/rune_flesh/2.ogg",
     "res://assets/audio/hit/rune_flesh/3.ogg",
     "res://assets/audio/hit/rune_flesh/4.ogg",
-    "res://assets/audio/hit/rune_flesh/5.ogg"
+    "res://assets/audio/hit/rune_flesh/5.ogg",
+    "res://assets/audio/hit/rune_flesh/6.ogg",
+    "res://assets/audio/hit/rune_flesh/7.ogg",
+    "res://assets/audio/hit/rune_flesh/8.ogg",
+    "res://assets/audio/hit/rune_flesh/9.ogg"
    ],
    "bus": "SFX",
    "vol": -1,
@@ -9010,7 +9355,11 @@
     "res://assets/audio/hit/rune_husk/2.ogg",
     "res://assets/audio/hit/rune_husk/3.ogg",
     "res://assets/audio/hit/rune_husk/4.ogg",
-    "res://assets/audio/hit/rune_husk/5.ogg"
+    "res://assets/audio/hit/rune_husk/5.ogg",
+    "res://assets/audio/hit/rune_husk/6.ogg",
+    "res://assets/audio/hit/rune_husk/7.ogg",
+    "res://assets/audio/hit/rune_husk/8.ogg",
+    "res://assets/audio/hit/rune_husk/9.ogg"
    ],
    "bus": "SFX",
    "vol": -1,
@@ -9029,7 +9378,11 @@
     "res://assets/audio/hit/rune_metal/2.ogg",
     "res://assets/audio/hit/rune_metal/3.ogg",
     "res://assets/audio/hit/rune_metal/4.ogg",
-    "res://assets/audio/hit/rune_metal/5.ogg"
+    "res://assets/audio/hit/rune_metal/5.ogg",
+    "res://assets/audio/hit/rune_metal/6.ogg",
+    "res://assets/audio/hit/rune_metal/7.ogg",
+    "res://assets/audio/hit/rune_metal/8.ogg",
+    "res://assets/audio/hit/rune_metal/9.ogg"
    ],
    "bus": "SFX",
    "vol": -1,
@@ -9048,7 +9401,11 @@
     "res://assets/audio/hit/rune_stone/2.ogg",
     "res://assets/audio/hit/rune_stone/3.ogg",
     "res://assets/audio/hit/rune_stone/4.ogg",
-    "res://assets/audio/hit/rune_stone/5.ogg"
+    "res://assets/audio/hit/rune_stone/5.ogg",
+    "res://assets/audio/hit/rune_stone/6.ogg",
+    "res://assets/audio/hit/rune_stone/7.ogg",
+    "res://assets/audio/hit/rune_stone/8.ogg",
+    "res://assets/audio/hit/rune_stone/9.ogg"
    ],
    "bus": "SFX",
    "vol": -1,
@@ -9067,7 +9424,11 @@
     "res://assets/audio/hit/rune_wood/2.ogg",
     "res://assets/audio/hit/rune_wood/3.ogg",
     "res://assets/audio/hit/rune_wood/4.ogg",
-    "res://assets/audio/hit/rune_wood/5.ogg"
+    "res://assets/audio/hit/rune_wood/5.ogg",
+    "res://assets/audio/hit/rune_wood/6.ogg",
+    "res://assets/audio/hit/rune_wood/7.ogg",
+    "res://assets/audio/hit/rune_wood/8.ogg",
+    "res://assets/audio/hit/rune_wood/9.ogg"
    ],
    "bus": "SFX",
    "vol": -1,
@@ -9456,7 +9817,11 @@
     "res://assets/audio/loot/pickup/0.ogg",
     "res://assets/audio/loot/pickup/1.ogg",
     "res://assets/audio/loot/pickup/2.ogg",
-    "res://assets/audio/loot/pickup/3.ogg"
+    "res://assets/audio/loot/pickup/3.ogg",
+    "res://assets/audio/loot/pickup/4.ogg",
+    "res://assets/audio/loot/pickup/5.ogg",
+    "res://assets/audio/loot/pickup/6.ogg",
+    "res://assets/audio/loot/pickup/7.ogg"
    ],
    "bus": "SFX",
    "vol": -4,
@@ -9473,7 +9838,9 @@
     "res://assets/audio/loot/pickup_coin/0.ogg",
     "res://assets/audio/loot/pickup_coin/1.ogg",
     "res://assets/audio/loot/pickup_coin/2.ogg",
-    "res://assets/audio/loot/pickup_coin/3.ogg"
+    "res://assets/audio/loot/pickup_coin/3.ogg",
+    "res://assets/audio/loot/pickup_coin/4.ogg",
+    "res://assets/audio/loot/pickup_coin/5.ogg"
    ],
    "bus": "SFX",
    "vol": -4,
@@ -11701,33 +12068,35 @@
    "files": [
     "res://assets/audio/ui/window_close/0.ogg",
     "res://assets/audio/ui/window_close/1.ogg",
-    "res://assets/audio/ui/window_close/2.ogg"
+    "res://assets/audio/ui/window_close/2.ogg",
+    "res://assets/audio/ui/window_close/3.ogg"
    ],
    "bus": "UI",
-   "vol": -5,
+   "vol": -7,
    "pitch": 0.02,
    "max": 2,
    "pos": false,
    "loop": false,
    "dist": 30.0,
    "cat": "ui",
-   "desc": "창 닫힘(책을 덮음)"
+   "desc": "창 닫힘: 룬빛이 숨을 거두고 돌판이 가볍게 닫혀 앉음(톡)"
   },
   "ui/window_open": {
    "files": [
     "res://assets/audio/ui/window_open/0.ogg",
     "res://assets/audio/ui/window_open/1.ogg",
-    "res://assets/audio/ui/window_open/2.ogg"
+    "res://assets/audio/ui/window_open/2.ogg",
+    "res://assets/audio/ui/window_open/3.ogg"
    ],
    "bus": "UI",
-   "vol": -4,
+   "vol": -6,
    "pitch": 0.02,
    "max": 2,
    "pos": false,
    "loop": false,
    "dist": 30.0,
    "cat": "ui",
-   "desc": "창 열림(가죽 장정 책을 펼침)"
+   "desc": "창 열림(UI 기준서 「주워 든 고대 룬 기구」·잿빛 판화/돌판): 돌판이 짧게 밀리며 열리고 판 속 룬빛이 낮게 켜짐 — 책 소리(중세 느낌)를 뺌"
   },
   "ui/xp_gain": {
    "files": [

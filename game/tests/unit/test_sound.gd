@@ -301,3 +301,23 @@ func test_rune_tell_cuts_at_lock() -> void:
 	check(absf(off_at - 0.95 * SoundDirector.RUNE_CUT) < 0.04, "몸 방향이 굳는 순간 끊김(%.3f)" % off_at)
 	check(int(sd.played.get("tell/rune_cut", 0)) == 1, "끊기는 딸깍 한 번")
 	sd.queue_free()
+
+
+## 자주 나는 소리(g1.3.235): 섞은 주머니 — 한 바퀴(파일 수만큼) 안에서는 같은 파일이 두 번 안 나오고,
+## 바퀴가 바뀔 때도 방금 것이 바로 다시 나오지 않는다. 발소리·평타·맞는 소리는 변형이 넉넉해야 한다.
+func test_frequent_sounds_do_not_repeat() -> void:
+	var w := World.new(default_data(), 1)
+	var sd := _director(w)
+	for id: String in ["hero/step_ash_walk", "hit/blade_husk", "hero/berserker/swing1", "hero/hurt_body", "loot/pickup"]:
+		var files: Array = (sd.bank[id] as Dictionary)["files"]
+		check(files.size() >= 8, "%s 변형 %d개" % [id, files.size()])
+		var prev := ""
+		for cycle in 3:
+			var seen := {}
+			for j in files.size():
+				var f: String = sd._pick_file(id)
+				check(not seen.has(f), "%s 한 바퀴 안 되풀이" % id)
+				check(f != prev, "%s 바로 되풀이" % id)
+				seen[f] = true
+				prev = f
+	sd.queue_free()
