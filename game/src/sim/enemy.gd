@@ -41,6 +41,10 @@ var hex_k: float = 0.0           ## 약해짐 = 더 받는 피해 비율
 var burn_t: float = 0.0          ## 룬 변형 잿불: 남은 불탐 시간(피해는 World._tick_burns)
 var burn_dps: float = 0.0        ## 초당 불탐 피해
 var burn_tick: float = 0.0
+var burn_spread: float = 0.0     ## 옮겨붙는 불(룬 변화 burn_spread): 타다 쓰러지면 이 반지름(m) 안 적에게 불이 옮음
+var frozen_t: float = 0.0        ## 얼음(룬 변화 freeze·shatter, g1.3.195): 남은 언 시간 — 걷기·공격 멈춤(정예 절반, 보스는 안 얼고 20% 느려짐)
+var shatter_amt: float = 0.0     ## 언 채로 쓰러지면 둘레로 튀는 얼음 피해(서릿발·살얼음)
+var shatter_r: float = 0.0
 var slow_k: float = 0.0          ## 느려짐 정도(0~0.8, 이동 빠르기에서 뺌)
 var root_t: float = 0.0          ## 묶임 남은 시간(g1.3.189 길잡이 바람 덫) — 제자리에 묶여 걷기·뛰어들기·밀림 없음, 공격은 함
 var launch_t: float = -1.0       ## 띄워진 순간의 세계 시각(화면이 몸을 띄움). 띄워진 동안은 움찔(HURT)로 묶임
@@ -196,6 +200,22 @@ func ignite(dps: float, t: float) -> void:
 	burn_t = maxf(burn_t, t)
 
 
+## 얼음(g1.3.195 룬 변화): 보통 적은 t초 꽁꽁 묶임(걷기·공격·몸 돌리기 멈춤), 정예·네임드는 절반, 보스는 얼지 않고 20% 느려짐.
+## 돌려줌: 실제로 얼었나.
+func freeze(t: float) -> bool:
+	if state == State.DEAD or t <= 0.0:
+		return false
+	if rank == "boss":
+		slow(0.2, t)
+		return false
+	frozen_t = maxf(frozen_t, t * (0.5 if heavy() else 1.0))
+	return true
+
+
+func frozen() -> bool:
+	return frozen_t > 0.0 and state != State.DEAD
+
+
 ## 묶임(g1.3.189 바람 덫): 정예·보스는 절반만. 더 긴 쪽을 남김.
 func root(t: float) -> void:
 	if state == State.DEAD:
@@ -252,6 +272,15 @@ func targetable() -> bool:
 
 
 func tick(dt: float, w: World) -> void:
+	if frozen_t > 0.0:   # 얼음: 이 칸은 아무것도 안 함(하던 공격도 멈춘 채 — 녹으면 이어 함)
+		frozen_t = maxf(frozen_t - dt, 0.0)
+		slow_t = maxf(slow_t - dt, 0.0)
+		hex_t = maxf(hex_t - dt, 0.0)
+		root_t = maxf(root_t - dt, 0.0)
+		knock_v = Vector2.ZERO
+		speed_now = 0.0
+		strike_now = false
+		return
 	var p0 := pos
 	_tick(dt, w)
 	if root_t > 0.0:   # 묶임: 이 칸의 제 발 움직임(걷기·옆걸음·뛰어들기·밀림)을 모두 되돌림

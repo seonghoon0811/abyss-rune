@@ -324,23 +324,32 @@ func evo_choices(def: Dictionary) -> Dictionary:
 	return out
 
 
-## 켜진 진화 키(랭크·키 차례). 고른 갈래가 없으면 갈래 없는 줄도 꺼져 있다(완성형은 고른 갈래를 잇는다).
+## 켜진 진화 키 — 고른 갈래에서 지금 랭크로 닿은 가장 높은 줄 하나만(시트 진화_낱말 g1.3.195:
+## 「a2·b2 숫자는 원래 기술 대비 최종값 — 고른 한 줄만 읽고 a + a2를 더하지 않는다」). 갈래 없는 줄(공용)은 그 앞에 둔다.
+## 고른 갈래가 없으면 빈 목록.
 func evo_keys(id: String, def: Dictionary) -> Array:
 	var ev: Dictionary = def.get("evo", {})
 	var pick := str(evo.get(id, ""))
 	if ev.is_empty() or pick == "":
 		return []
 	var r := rank_max() if open_all else int(learned.get(id, 0))
-	var keys: Array = []
+	var best := ""
+	var best_r := -1
+	var common: Array = []
 	for k: String in ev:
 		var br := evo_branch(k, ev[k])
-		if (br == pick or br == "") and int((ev[k] as Dictionary).get("rank", rank_max())) <= r:
-			keys.append(k)
-	keys.sort_custom(func(x: String, y: String) -> bool:
-		var rx := int((ev[x] as Dictionary).get("rank", 0))
-		var ry := int((ev[y] as Dictionary).get("rank", 0))
-		return rx < ry or (rx == ry and x < y))
-	return keys
+		var kr := int((ev[k] as Dictionary).get("rank", rank_max()))
+		if kr > r:
+			continue
+		if br == "":
+			common.append(k)
+		elif br == pick and (kr > best_r or (kr == best_r and k > best)):
+			best = k
+			best_r = kr
+	common.sort()
+	if best != "":
+		common.append(best)
+	return common
 
 
 ## 갈래 고르기(무료, 언제든). br = "" 이면 고른 것을 지운다. 그 갈래가 열리는 랭크에 닿아야 한다.

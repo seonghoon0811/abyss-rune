@@ -75,7 +75,7 @@ func test_mod_table_matches_sheet() -> void:
 		var row: Dictionary = m[k]
 		groups[row["group"]] = int(groups.get(row["group"], 0)) + 1
 		check(float(row["min"]) <= float(row["max"]) and int(row["steps"]) >= 1, "%s 값 범위·칸" % k)
-	check(groups == {"shape": 8, "elem": 4, "form": 4}, "형상 8 · 속성 4 · 형태 4 = 16종(시트 03 룬변형)")
+	check(groups == {"shape": 8, "elem": 5, "form": 4}, "형상 8 · 속성 5(칼날 더함) · 형태 4 = 17종(시트 03 룬변형)")
 	for k: String in ArtForge.SHAPES + ArtForge.ELEMS + ArtForge.FORMS:
 		check(m.has(k), "규칙이 아는 종류 %s가 표에 있음" % k)
 	var lo := Growth.roll_mod(m, "leave", 0.0, 7)
@@ -141,23 +141,32 @@ func test_shapes_change_the_skill() -> void:
 	check(ne["strikes"][0]["shape"] == "circle" and not ne.has("mech"), "원래 정의는 그대로(복사본에 입힘)")
 
 
-## 진화 줄은 곱이 아니라 더함(시트 기술_진화 3번) · 갈래 고르기 · 완성형 · 계열 모양(fam).
+## 진화는 고른 갈래의 마지막 줄 하나만(시트 진화_낱말 g1.3.195 — a2·b2는 원래 대비 최종값, a + a2를 더하지 않음) · 갈래 고르기 · 계열 줄(fam).
 func test_evolution_rows_and_branches() -> void:
 	var m := _mods()
 	var def: Dictionary = _art("berserker", "neoseol").duplicate(true)
 	def["evo"] = {
-		"a": {"rank": 3, "name": "용암 분쇄", "mul": 1.2, "mech": "leave:3"},
-		"b": {"rank": 3, "name": "산맥 분쇄", "r_mul": 1.3, "count_add": 1},
-		"a2": {"rank": 5, "name": "화산 분쇄", "mul": 1.3, "mech": "pop:0.4"},
+		"a": {"rank": 3, "name": "용암 분쇄", "hit_k": 1.2, "cost_add": 2.0},
+		"b": {"rank": 3, "name": "산맥 분쇄", "hit_k": 1.0, "size": 1.3},
+		"a2": {"rank": 5, "name": "화산 분쇄", "hit_k": 1.3, "cd_mul": 1.1, "add": [{"t": 0.7, "shape": "circle", "at": 6.0, "radius": 2.0, "mul": 1.0}]},
 		"c": {"rank": 5, "name": "끝", "cd_mul": 0.8},
 	}
-	def["fam"] = {"frost": {"name": "서리 분쇄", "mech": "wrap:3"}}
-	var both := ArtForge.build(def, ["a", "a2"], [], m)
-	check(absf(float(both["dmg_k"]) - 1.5) < 1e-4, "피해 1.2배 + 1.3배 = 1.5배(더함)")
-	check((both["mech"] as Dictionary).has("leave") and (both["mech"] as Dictionary).has("pop") and both["evo_name"] == "화산 분쇄",
-		"갈래 a 완성형: 남김 + 터짐, 이름은 마지막 진화")
+	def["fam"] = {"frost": {"name": "서리 분쇄", "when": "hit", "eff": "freeze", "v": 0.8, "unit": "초"}}
+	var a2 := ArtForge.build(def, ["a2"], [], m)
+	check(absf(float(a2["dmg_k"]) - 1.3) < 1e-4 and a2["evo_name"] == "화산 분쇄", "완성형 a2만 읽음: 한 대 1.3배(a의 1.2를 더하지 않음)")
+	check((a2["strikes"] as Array).size() == 4 and absf(float(a2["cd"]) - float(def["cd"]) * 1.1) < 1e-4, "완성형이 판정을 덧붙이고 대기를 바꿈")
+	check(absf(float(a2["cost"]) - float(def["cost"])) < 1e-4, "a의 룬빛 값 더함은 a2에 안 남음")
+	var b1 := ArtForge.build(def, ["b"], [], m)
+	check(absf(float(b1["strikes"][0]["radius"]) - float(def["strikes"][0]["radius"]) * 1.3) < 1e-4, "크기 1.3배")
 	var fr := ArtForge.build(def, [], [_stone("frost", 0.2)], m)
-	check((fr["mech"] as Dictionary).has("wrap") and float(fr["strikes"][0]["at"]) == 0.0, "서리 돌을 끼우면 기술의 서리 모양(fam.frost)이 켜짐")
+	check(str((fr["fam_row"] as Dictionary).get("eff", "")) == "freeze" and absf(float(fr["fam_row"]["v"]) - 0.8) < 1e-4,
+		"서리 돌을 끼우면 기술의 서리 룬 변화 줄이 켜짐")
+	var fr2 := ArtForge.build(def, [], [_stone("frost", 0.2), _stone("frost", 0.15)], m)
+	check(absf(float(fr2["fam_row"]["v"]) - 1.2) < 1e-4 and absf(float((fr2["elems"] as Dictionary)["frost"]) - 0.35) < 1e-4,
+		"같은 계열 둘: 룬 변화 값 ×1.5, 기본 효과 값은 더함")
+	var fr3 := ArtForge.build(def, [], [_stone("frost", 0.2), _stone("ember", 0.15)], m)
+	check(fr3["elem"] == "frost" and absf(float(fr3["fam_row"]["v"]) - 0.8) < 1e-4 and (fr3["elems"] as Dictionary).has("ember"),
+		"다른 계열 둘째 돌: 기본 효과(잿불)만 붙고 룬 변화는 첫 돌(서리)")
 	var g := Growth.new(default_data().balance["growth"], "berserker")
 	g.set_open_all(false)
 	g.level = 30
@@ -167,8 +176,8 @@ func test_evolution_rows_and_branches() -> void:
 	g.learned["neoseol"] = 3
 	check(g.pick_evo("neoseol", "a", def) and g.evo_keys("neoseol", def) == ["a"], "랭크 3에 a를 고르면 a만")
 	g.learned["neoseol"] = 5
-	check(g.evo_keys("neoseol", def) == ["a", "a2", "c"], "랭크 5: a → a 완성형 + 공통 완성형")
-	check(g.pick_evo("neoseol", "b", def) and g.evo_keys("neoseol", def) == ["b", "c"], "언제든 b로 바꿈(무료)")
+	check(g.evo_keys("neoseol", def) == ["c", "a2"], "랭크 5: a 완성형 하나만(+ 갈래 없는 줄)")
+	check(g.pick_evo("neoseol", "b", def) and g.evo_keys("neoseol", def) == ["c", "b"], "언제든 b로 바꿈(무료) — b 완성형이 없으면 b")
 	check(not g.pick_evo("neoseol", "z", def), "없는 갈래는 안 됨")
 	var g2 := Growth.new(default_data().balance["growth"], "berserker")
 	g2.set_open_all(false)
