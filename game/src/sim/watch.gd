@@ -140,15 +140,19 @@ func _sound(w: World, by_hand: bool, at: Vector2) -> void:
 	left = float(w.map.watch.get("every", 60))
 	_warned = false
 	march_t = march_time(w)
-	for dr in w.map.doors:
-		if str(dr["kind"]) == "watch":
-			w.open_door(str(dr["id"]))
+	_open_doors(w)
 	w.events.push(&"watch_horn", {"by_hand": by_hand, "pos": at, "first": not met, "time": march_t})
 	met = true
 	_march(w)
 	for e in w.active:
 		if e.faction == RAID and e.rank != "named" and e.state != Enemy.State.DEAD and e.duty != "feud":
 			e.set_duty("cower", float(cfg(w)["cower"]))
+
+
+func _open_doors(w: World) -> void:
+	for dr in w.map.doors:
+		if str(dr["kind"]) == "watch":
+			w.open_door(str(dr["id"]))
 
 
 ## 수비대 무리마다 갈 자리를 정한다: 가까운 무리와 서로 바꾸고, 짝이 없으면 지도에 적힌 바깥 자리(out)나 제자리.
@@ -296,6 +300,7 @@ func fell(w: World, e: Enemy) -> void:
 
 
 func _dismiss(w: World) -> void:
+	_open_doors(w)   # 나팔이 더는 안 울리니 교대 문은 열린 채로 남는다(안 그러면 태엽 방에 영영 못 든다)
 	var out := w.map.spawn
 	for mk in w.map.markers_of("exit"):
 		if str(mk["id"]) == "back":

@@ -25,6 +25,7 @@ func test_every_exit_reachable() -> void:
 			check(not exits.is_empty(), "%s 시드 %d: 출구가 있다" % [id, s])
 			var has_back := id in ["ash_05", "ash_06", "ash_07", "under_01", "monastery_01", "bulwark_01"]
 			for mk in exits:
+				check(str(mk.get("to", "")) != "field_01", "%s: 출구 %s가 옛 들판(field_01)으로 가지 않는다" % [id, mk.get("id", "")])
 				var at := MapDef.marker_pos(mk)
 				var r := float(mk.get("r", 1.5))
 				check(_reach(w, at, r), "%s 시드 %d: 출구 %s(%s)에 걸어서 닿는다" % [id, s, mk.get("id", ""), mk.get("name", "")])

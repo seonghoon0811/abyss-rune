@@ -162,3 +162,14 @@ func _mk(w: World, id: String) -> Dictionary:
 		if str(m.get("id", "")) == id:
 			return m
 	return {}
+
+
+## 드랄을 이긴 뒤에는 나팔이 멎는다 — 그 전에 안 가 본 방도 교대 문이 열린 채라 들어갈 수 있어야 한다.
+func test_doors_stay_open_after_the_watch_ends() -> void:
+	var w := World.new(default_data(), 3, "bulwark_01")
+	w.set_flag("bulwark_boss")
+	for id: String in ["bulwark_01", "bulwark_02", "bulwark_03"]:
+		w.load_map(id)
+		for dr in w.map.doors:
+			if str(dr["kind"]) == "watch":
+				check(w.door_open(dr), "%s: %s 열려 있음" % [id, dr["id"]])
