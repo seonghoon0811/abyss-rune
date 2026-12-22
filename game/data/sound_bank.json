@@ -6806,21 +6806,6 @@
    "cat": "ui",
    "desc": "무기 쥠(칼집에서 뽑듯 쇠 쓸림)"
   },
-  "ui/error": {
-   "files": [
-    "res://assets/audio/ui/error/0.ogg",
-    "res://assets/audio/ui/error/1.ogg"
-   ],
-   "bus": "UI",
-   "vol": -6,
-   "pitch": 0.02,
-   "max": 2,
-   "pos": false,
-   "loop": false,
-   "dist": 30.0,
-   "cat": "ui",
-   "desc": "안 됨(무딘 쇠 둔탁)"
-  },
   "ui/hover": {
    "files": [
     "res://assets/audio/ui/hover/0.ogg",
@@ -6956,6 +6941,21 @@
    "dist": 30.0,
    "cat": "ui",
    "desc": "멈춤 메뉴 열림(바람이 잦아들며 낮은 음)"
+  },
+  "ui/refuse": {
+   "files": [
+    "res://assets/audio/ui/refuse/0.ogg",
+    "res://assets/audio/ui/refuse/1.ogg"
+   ],
+   "bus": "UI",
+   "vol": -6,
+   "pitch": 0.02,
+   "max": 2,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "ui",
+   "desc": "안 됨(무딘 쇠 둔탁)"
   },
   "ui/skill_assign": {
    "files": [

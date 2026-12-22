@@ -88,7 +88,7 @@ def _tip(rng, i):
     return hp(resample_pitch(pick("bookFlip", rng), 5), 2000)[: sec(0.1)] * 0.5
 
 
-@snd("ui/error", n=2, vol=-6, **UI, desc="안 됨(무딘 쇠 둔탁)")
+@snd("ui/refuse", n=2, vol=-6, **UI, desc="안 됨(무딘 쇠 둔탁)")
 def _err(rng, i):
     return mix((resample_pitch(pick("impactMetal_light", rng), -10) * 0.6, 0, 1.0), (resample_pitch(pick("impactWood_light", rng), -8) * 0.5, 0.08, 1.0))
 
