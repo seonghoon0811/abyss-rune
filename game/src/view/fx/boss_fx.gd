@@ -113,7 +113,7 @@ func warm_nodes() -> Array[Node]:
 
 ## 예고가 뜰 때(enemy_tele): 판정까지 delay초. 미리 보여야 읽히는 기술만.
 func pre(o: Dictionary, delay: float) -> void:
-	if bool(o.get("lingering", false)):
+	if bool(o.get("lingering", false)) or o.has("sky") or o.has("under"):   # 닿는 길이 따로 있으면 ReachFx가 그린다
 		return
 	var c: Vector2 = o["center"]
 	var from: Vector2 = o.get("from", c)
@@ -121,7 +121,7 @@ func pre(o: Dictionary, delay: float) -> void:
 		"rock":
 			_falling_rock(Vector3(c.x, 0, c.y), float(o.get("r", 1.6)), delay)
 		"blast":
-			_thrown_stick(Vector3(from.x, 1.6, from.y), Vector3(c.x, 0.05, c.y), delay)
+			_thrown_stick(Vector3(from.x, 1.6, from.y), Vector3(c.x, 0.05, c.y), delay, float(o.get("land", delay * 0.55)))
 		# 룬 빛줄기 겨냥선·넋·공허·결정 바닥 빛은 TelegraphFx의 재질 바닥이 대신함(g1.3.215)
 
 
@@ -429,13 +429,13 @@ func _falling_rock(at: Vector3, r: float, delay: float) -> void:
 			"land": land, "spin": Vector3(_rng.randf_range(-6, 6), _rng.randf_range(-6, 6), 0)})
 
 
-## 던진 폭약 심지: 보스 손에서 판정 자리로 포물선(0.55 × delay), 닿은 뒤 불티를 튀기며 기다림.
-func _thrown_stick(from: Vector3, to: Vector3, delay: float) -> void:
+## 던진 폭약 심지: 보스 손에서 판정 자리로 포물선(land초에 닿음), 닿은 뒤 불티를 튀기며 기다림.
+func _thrown_stick(from: Vector3, to: Vector3, delay: float, land: float) -> void:
 	var mi := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
-	cm.top_radius = 0.07
-	cm.bottom_radius = 0.07
-	cm.height = 0.45
+	cm.top_radius = 0.13
+	cm.bottom_radius = 0.13
+	cm.height = 0.75
 	cm.radial_segments = 8
 	mi.mesh = cm
 	mi.material_override = _mats["stick"]
@@ -458,9 +458,9 @@ func _thrown_stick(from: Vector3, to: Vector3, delay: float) -> void:
 	pm.billboard_keep_scale = true   # g1.3.215: 없으면 불티가 1m 노란 덩어리로 그려짐
 	qm.material = pm
 	fuse.mesh = qm
-	fuse.position = Vector3(0, 0.25, 0)
+	fuse.position = Vector3(0, 0.42, 0)
 	mi.add_child(fuse)
-	_items.append({"node": mi, "kind": "stick", "t": 0.0, "life": delay, "fly": maxf(delay * 0.55, 0.15),
+	_items.append({"node": mi, "kind": "stick", "t": 0.0, "life": delay, "fly": maxf(land, 0.15),
 		"from": from, "to": to, "spin": _rng.randf_range(8.0, 14.0)})
 
 

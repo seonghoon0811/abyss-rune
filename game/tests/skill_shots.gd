@@ -176,11 +176,14 @@ func _open_spot() -> Vector2:
 
 
 func _frames(n: int) -> void:
+	root.disable_3d = true   # 찍지 않는 프레임은 3D를 그리지 않는다(그리기 자체를 끄면 메모리가 7GB까지 쌓였다)
 	for i in n:
 		await process_frame
 
 
 func _shot(name: String) -> void:
+	root.disable_3d = false
+	await process_frame
 	await RenderingServer.frame_post_draw
 	var img := root.get_texture().get_image()
 	var path := _out.path_join(name + ".png")

@@ -246,15 +246,28 @@ func on_hit(crit: bool, died: bool, dir := Vector2.ZERO) -> void:
 	model.hitstop(0.09 if crit or died else 0.06)
 
 
+## 발밑 그림자 진하기: 죽어 부서지는 동안 같이 옅어진다.
+func shadow_fade() -> float:
+	if enemy.state != Enemy.State.DEAD:
+		return 1.0
+	return 1.0 - smoothstep(FREEZE_AT + PETRIFY_TIME, FREEZE_AT + PETRIFY_TIME + CRUMBLE_TIME, _dead_t)
+
+
+## 네발 몸은 앞뒤 두 군데로 나눠 그린다(둥근 그림자 하나면 몸 가운데만 닿은 듯 보인다).
+func shadow_along() -> Vector2:
+	if not _beastly:
+		return Vector2.ZERO
+	return Vector2(global_basis.x.x, global_basis.x.z).normalized() * enemy.radius * 0.8
+
+
 func _drive_anim(delta: float) -> void:
 	var e := enemy
 	var st := int(e.state)
 	var entered := st != _last_state
 	_last_state = st
 	match e.state:
-		Enemy.State.IDLE:
-			model.play(_loco[0], 0.3)
-		Enemy.State.CHASE, Enemy.State.RETURN:
+		# g1.3.196: 쉬는 상태(IDLE)도 배회·앞 개체 따라가기로 걷는다 — 예전엔 늘 선 동작이라 선 채로 미끄러졌다(성훈 님 12-22 「떠다닌다」)
+		Enemy.State.IDLE, Enemy.State.CHASE, Enemy.State.RETURN:
 			var v := _gait_v
 			if entered:
 				_gait = -1

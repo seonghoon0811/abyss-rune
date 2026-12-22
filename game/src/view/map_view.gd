@@ -67,8 +67,8 @@ var _say_who := -1
 var _say_t := 0.0
 var _say_clock := 0.0
 var _say_text := ""
-var marked: Dictionary = {}  ## 느낌표·밝은 물음표가 뜬 사람(talk 키): 혼잣말로 표시를 가리지 않는다(g1.3.234)
-var hush := false            ## 이야기 장면이 나오는 동안 둘레 혼잣말을 쉰다(g1.3.234)
+var marked: Dictionary = {}  ## 느낌표·밝은 물음표가 뜬 사람(talk 키): 혼잣말로 표시를 가리지 않는다(g1.3.270)
+var hush := false            ## 이야기 장면이 나오는 동안 둘레 혼잣말을 쉰다(g1.3.270)
 var _pools: Array[Vector4] = []   ## 빛 웅덩이(x, z, 반지름, 세기) — 지도를 다 지은 뒤 한 번에 그린다(_build_pools)
 const POOL_SHADER: Shader = preload("res://src/view/shaders/light_pool.gdshader")
 const POOL_FP := 0.35   ## 고급 그리기에서 그린 빛 웅덩이 세기 배율(g1.3.81)
@@ -2609,6 +2609,8 @@ func _build_props() -> void:
 		if model == "npc":
 			_npc(pr)
 			continue
+		if model == "blocker":   # 그리지 않고 막기만(묶인 노새 둘레)
+			continue
 		if model == "animal":
 			_animal(pr)
 			continue
@@ -3100,7 +3102,7 @@ func _tick_say() -> void:
 		_say_who = -1
 
 
-## 지금 혼잣말하는 사람(말풍선 Speech가 그린다, g1.3.234). 없으면 빈 사전.
+## 지금 혼잣말하는 사람(말풍선 Speech가 그린다, g1.3.270). 없으면 빈 사전.
 func saying() -> Dictionary:
 	if _say_who < 0:
 		return {}
@@ -3120,7 +3122,7 @@ func speaker_head(who: String) -> Vector3:
 	return Vector3.INF
 
 
-# ------------------------------------------------------------------ 걸어서 옮기는 사람(g1.3.234)
+# ------------------------------------------------------------------ 걸어서 옮기는 사람(g1.3.270)
 
 ## 지도 데이터 walks = [{on 조건, path [[x, y] …], face, anim, gone}]: 조건이 켜지면 그 길을 걸어가 멈춘다(gone = 가서 사라짐).
 ## 화면 밖(20m 밖)이면 빨리 가서, 먼저 도착한 내 앞에 갑자기 나타나지 않는다. 지도를 처음 그릴 때와 저장을 불러올 때는 끝자리에 바로 선다.

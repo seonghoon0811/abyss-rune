@@ -24,7 +24,7 @@ func _initialize() -> void:
 		var n_bury := 0
 		for pr: Dictionary in mv.map.props:
 			var model := str(pr.get("m", ""))
-			if model in ["npc", "animal", ""] or not pr.has("at") or bool(pr.get("sunk", false)):
+			if model in ["npc", "animal", "blocker", ""] or not pr.has("at") or bool(pr.get("sunk", false)):
 				continue
 			if not ResourceLoader.exists(mv.kit.path_of(model)) if mv.kit.has_method("path_of") else false:
 				continue

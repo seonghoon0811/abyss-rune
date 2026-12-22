@@ -105,11 +105,13 @@ def _rm(fwd, ax, lfwd, lax, lflat):
 
 
 def solve(hi, lo, raise_keys, draw, loose=None, kick=None, cant=None, pitch=None, yaw=None, free=None,
-          low_l=None, anchor=(0.07, -0.05, 0.09), pole_l=(0.7, -0.7, 0.0), pole_r=(0.35, 0.25, -1.0)):
+          low_l=None, anchor=(0.07, -0.05, 0.09), pole_l=(0.7, -0.7, 0.0), pole_r=(0.2, -0.2, -1.0)):
     """두 몸(hi 겨눔·lo 준비)과 자세 곡선으로 한 동작을 짓는다.
     raise: 활 손 낮은 준비(0) ↔ 겨눔(1) — 몸통도 같이(가슴을 열었다 → 어깨 줄을 과녁으로).
     draw: 시위 손가락 쉬는 시위(0) ↔ 닻(1). loose: 놓은 뒤 손이 뒤·옆으로 튐(0~1). kick: 놓을 때 활 앞으로 기욺.
-    cant(°): 활을 오른쪽으로 눕힘. pitch·yaw(°): 겨눔 방향. free: 1이면 오른손이 시위를 놓고 허벅지 곁으로."""
+    cant(°): 활을 오른쪽으로 눕힘. pitch·yaw(°): 겨눔 방향. free: 1이면 오른손이 시위를 놓고 허벅지 곁으로.
+    pole_r(g1.3.217, 성훈 님 12-22 「팔이 이상하게 굽고 팔꿈치가 머리 뒤」): 옛 (0.35, 0.25, −1)은 끝까지 당겼을 때 시위 팔꿈치가
+    어깨보다 23cm·머리 관절보다 10cm 높이 머리 바로 뒤로 솟았다 → (0.2, −0.2, −1): 팔꿈치가 어깨 위 5cm, 화살 줄(턱 높이)과 나란히."""
     T = hi.T
     rs = _curve(hi, raise_keys, 1.0)
     dr = _curve(hi, draw, 0.0)

@@ -206,6 +206,7 @@ func shock(at: Vector3, radius: float, life := 0.4, color := Color(1.0, 0.62, 0.
 	mi.scale = Vector3(radius * 2.0, 1, radius * 2.0)
 	mi.visible = delay <= 0.0
 	(mi.material_override as ShaderMaterial).set_shader_parameter(&"color", color)
+	(mi.material_override as ShaderMaterial).set_shader_parameter(&"rad", radius)
 	_param(mi, &"t", 0.0)
 	_ring_t[i] = 0.0
 	_ring_life[i] = life

@@ -1,0 +1,271 @@
+"""몸동작 다시(g1.3.217) — 성훈 님 12-22 「모션 진짜 거지 같다」「대쉬 모션 짜침」「다리도 무슨 모이고 이상하고」.
+
+  python3 game/tools/assets/forge/loco_v2.py
+
+재서 찾은 원인(tools/assets/forge/loco_v2.py check()가 같은 값을 다시 찍는다):
+  - 달리기 윗몸이 너무 숙여짐: 길잡이 h_run 34°(조깅 25° + 질주 37°를 섞고 다시 10° 숙임) · 파수꾼 run_heavy 26° · 점등사 19°.
+    쿼터뷰(내려다봄 55°)에서는 숙인 윗몸과 망토가 엉덩이·허벅지를 덮어 두 다리가 한 줄(외다리)로 보였다.
+    자연스러운 달리기 윗몸(골반→목)은 10~14°.
+  - 발 자취 너비가 엉덩이 너비(0.18m) 그대로 — 굵은 실사 허벅지가 서로 붙어 다리가 '모여' 보였다 → 허벅지를 5° 벌리고
+    정강이는 반쯤 되돌려(무릎 0.26m · 발 0.29m) 위에서 봐도 두 다리가 갈라져 보이게.
+  - 멈춤 동작이 없음: 달리던 자세에서 0.2초 섞어 바로 서기로 → '미끄러져 멈춤'. 앞발을 디디며 뒤로 버티고 가라앉았다 서는
+    멈춤(왼발·오른발 두 벌 — 게임이 그 순간 앞에 나간 발로 고름)을 새로 굽는다.
+  - 대시: 파수꾼은 작가 칼 돌진(m_sword_dash_rm)의 칼을 머리 위로 든 자세가 0.5초 굳어 있었다 → 낮추며 박차고 →
+    대검을 뒤로 끌며 낮게 미끄러지고 → 앞발을 디뎌 버티며 멈추는 b_dash를 새로. 길잡이·점등사도 같은 세 박자로 다시.
+
+굽는 것: h_run · l_run · b_run(파수꾼 달리기, 칼은 게임의 StanceIK가 낮게 끎) · h_stop_l/r · l_stop_l/r · b_stop_l/r ·
+b_dash · h_dash · l_dash. 끝에 STOP 표(달리기 위상 → 멈춤 동작)를 찍는다 — character_model.gd STOPS에 옮김.
+"""
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import archery as A  # noqa: E402
+import motion_forge as M  # noqa: E402
+import numpy as np  # noqa: E402
+
+STAFF_UP = (0.052, -0.707, 0.705)
+STAFF_SIDE = (0, 1, 0)
+SPINE3 = ["spine_01", "spine_02", "spine_03"]
+out = {}
+
+
+def lean(c):
+    """윗몸 기울기(골반 → 목, 세로에서 °) 평균."""
+    _, P = M.fk(c)
+    v = P["neck_01"] - P["pelvis"]
+    v = v / np.linalg.norm(v, axis=-1, keepdims=True)
+    return float(np.degrees(np.arccos(np.clip(v[:, 1], -1, 1))).mean())
+
+
+def spread(c):
+    """무릎·발 옆 너비(엉덩이 줄 기준, m)."""
+    _, P = M.fk(c)
+    hl = P["thigh_l"] - P["thigh_r"]
+    hl[:, 1] = 0
+    L = hl.mean(0)
+    L /= np.linalg.norm(L)
+    return float(((P["calf_l"] - P["calf_r"]) @ L).mean()), float(((P["foot_l"] - P["foot_r"]) @ L).mean())
+
+
+def upright(c, deg, head=0.35):
+    """윗몸을 deg° 세운다(척추 셋에 나눠) — 머리는 그 head 비율만큼 다시 숙여 시선이 앞 땅에 머물게."""
+    c = M.turn_spread(c, SPINE3, [(0.0, (-deg, 0, 0))])
+    return M.turn_spread(c, ["neck_01", "Head"], [(0.0, (deg * head, 0, 0))])
+
+
+def widen(c, deg=5.0, shin=0.5):
+    """허벅지를 바깥으로 deg°, 정강이는 shin 비율만큼 되돌림(무릎이 안으로 모이지 않게), 발바닥은 땅과 나란히."""
+    c = M.turn(c, "thigh_l", [(0.0, (0, 0, deg))])
+    c = M.turn(c, "thigh_r", [(0.0, (0, 0, -deg))])
+    c = M.turn(c, "calf_l", [(0.0, (0, 0, -deg * shin))])
+    c = M.turn(c, "calf_r", [(0.0, (0, 0, deg * shin))])
+    c = M.turn(c, "foot_l", [(0.0, (0, 0, -deg * (1 - shin)))])
+    return M.turn(c, "foot_r", [(0.0, (0, 0, deg * (1 - shin)))])
+
+
+def run_legs():
+    """조깅 8 : 질주 2(왼발 디딤에 맞춰, 6.44m/s) — 윗몸을 세우고 다리를 벌린 판."""
+    legs = M.blend_loops(M.load("jog"), M.load("sprint"), 0.2, bob=0.55)
+    return widen(upright(legs, 24))
+
+
+def contact_start(c, bone):
+    """앞볼이 땅에 막 닿는 순간(초) — 앞발을 내딛는 때."""
+    _, P = M.fk(c)
+    h = P[bone][:, 1]
+    low = h < h.min() + 0.03
+    n = len(low)
+    for i in range(n):
+        if low[i] and not low[i - 1]:
+            return float(c.times[i])
+    return 0.0
+
+
+def stop(run, idle, foot, idle_t=0.0, back=5.0, dip=0.07, length=0.62):
+    """멈춤: 달리다 앞발(foot)을 디디는 순간에서 → 뒤로 버티며(윗몸 back°) 골반이 dip m 가라앉고 → 뒷발을 끌어와 서기로."""
+    t = contact_start(run, "ball_" + foot)
+    plant = M.hold(run, t, 0.1)
+    rest = M.seg(idle, idle_t, idle_t + length)
+    c = M.cat(plant, rest, blend=0.36)
+    c = M.turn_spread(c, SPINE3, [(0.0, (0, 0, 0)), (0.1, (-back, 0, 0)), (0.28, (-back * 0.4, 0, 0)), (0.5, (0, 0, 0))])
+    c = M.sink(c, [(0.0, (0, 0, 0)), (0.12, (0, -dip, 0)), (0.3, (0, -dip * 0.35, 0)), (0.5, (0, 0, 0))])
+    return c, t
+
+
+# ---------------------------------------------------------------- 길잡이
+def h_run():
+    """달리기: 윗몸 세운 빠른 달리기, 활은 왼손에 앞·위로 비스듬히(위에서 봐도 활이 몸 앞으로 뻗어 보이게), 오른팔은 흔듦."""
+    c = run_legs()
+    # 활 손은 흔들지 않고 왼 엉덩이 앞에 붙든다: 팔을 흔들면(옛 판 흔들림 55%) 뒤로 젖힐 때마다 활이 어깨 위로 넘어가
+    # 쿼터뷰에서 「등에 멘 긴 흰 줄」로 보였다(성훈 님 12-22 캡처 셋째). 몸 들썩임만 따라간다.
+    c = M.reach(c, "l", _follow(c, (0.25, 0.1, 0.17)), pole=(1.0, -0.4, -0.5), keep_hand=False)
+    c = M.damp(c, ["upperarm_r", "lowerarm_r"], 0.1)
+    # 활은 앞·위로 세워(옛 판보다 15° 더 세움) 아래 끝이 허벅지 뒤로 길게 끌리지 않게
+    c = A.orient_bow(c, [(0, A._u((-0.15, 0.68, 0.72)))], [(0, A._u((0.85, -0.3, 0.42)))])
+    c = A.fingers(c)
+    return M.damp(c, ["neck_01", "Head"], 0.4)
+
+
+def l_run():
+    """점등사 달리기: 몸은 곧게, 등불 지팡이는 오른손에 세워 들고(등불이 위), 왼팔만 흔듦."""
+    c = run_legs()
+    c = M.reach(c, "r", _follow(c, (-0.27, 0.12, 0.22)), pole=(-1, -0.2, -0.6), keep_hand=False)
+    c = M.orient(c, "hand_r", STAFF_UP, [(0, (-0.1, 0.97, 0.0))], STAFF_SIDE, [(0, (0, -0.3, 0.95))])
+    c = M.damp(c, ["upperarm_l", "lowerarm_l"], 0.2)
+    return M.damp(c, ["neck_01", "Head"], 0.4)
+
+
+def _follow(c, off, bone="pelvis"):
+    _, P = M.fk(c)
+    p = P[bone]
+    return [(t, (p[i, 0] + off[0], p[i, 1] + off[1], p[i, 2] + off[2]), 1.0) for i, t in enumerate(c.times)]
+
+
+def b_run():
+    """파수꾼 달리기: 무거운 달리기(run_heavy) 다리, 윗몸 세우고 다리 벌림 — 대검은 게임의 StanceIK가 오른 엉덩이 옆에서 낮게 끎."""
+    return widen(upright(M.load("run_heavy"), 20))
+
+
+# ---------------------------------------------------------------- 대시(세 박자: 낮추며 박차기 → 미끄러지듯 → 디뎌 멈춤)
+def _dash_body(lead_t, glide_len, stop_len, crouch=0.14, glide_lean=26.0, plant_dip=0.22, src="sprint"):
+    """다리·몸통 뼈대: 질주에서 보폭이 가장 긴 순간을 붙잡아 미끄러지고, 앞발을 디뎌 무릎을 깊이 굽혀 버팀."""
+    sp = M.load(src)
+    _, P = M.fk(sp)
+    gap = np.linalg.norm(P["foot_l"] - P["foot_r"], axis=-1)
+    t_long = float(sp.times[int(np.argmax(gap))]) if lead_t is None else lead_t
+    glide = M.hold(sp, t_long, glide_len + stop_len)
+    glide = widen(glide, 4.0)
+    T = glide_len
+    glide = M.turn_spread(glide, SPINE3, [(0.0, (glide_lean * 0.6, 0, 0)), (0.05, (glide_lean, 0, 0)), (T, (glide_lean, 0, 0)),
+                                          (T + 0.08, (-4.0, 0, 0)), (T + stop_len, (2.0, 0, 0))])
+    glide = M.sink(glide, [(0.0, (0, -crouch, 0)), (0.05, (0, -crouch * 1.1, 0)), (T, (0, -crouch, 0)),
+                           (T + 0.08, (0, -plant_dip, -0.05)), (T + stop_len, (0, -plant_dip * 0.7, -0.03))])
+    return glide
+
+
+def b_dash():
+    """파수꾼: 어깨부터 낮게 박차고(0.05초) → 대검을 뒤로 끌며 낮게 미끄러짐(0.22초까지, 규칙의 대시 시간) →
+    앞발을 디뎌 무릎을 깊이 굽히고 윗몸을 젖혀 버팀(0.22~0.42) → 대검 서기로 일어섬(0.75). 칼은 StanceIK가 끎."""
+    body = _dash_body(None, 0.22, 0.2, crouch=0.16, glide_lean=30.0, plant_dip=0.24, src="run_heavy")
+    body = M.damp(body, ["upperarm_l", "lowerarm_l"], 0.0)
+    # 왼팔: 박찰 때 앞으로 내지르고(균형), 미끄러지는 동안 뒤로, 디딜 때 옆으로 벌려 버팀
+    _, P = M.fk(body)
+    pel = P["pelvis"]
+    kl = [(0.0, (0.2, 0.45, 0.35)), (0.06, (0.22, 0.5, 0.42)), (0.2, (0.3, 0.3, -0.2)), (0.3, (0.48, 0.32, 0.12)), (0.42, (0.42, 0.25, 0.15))]
+    cur = M._keys_curve(body.times, kl, 3)
+    tgt = pel + cur
+    body = M.reach(body, "l", [(t, tuple(tgt[i]), 1.0) for i, t in enumerate(body.times)], pole=(1.0, -0.5, -0.3), keep_hand=False)
+    rise = M.seg(M.load("gs_idle"), 0.0, 0.4)
+    return M.cat(body, rise, blend=0.22)
+
+
+def h_dash():
+    """길잡이: 웅크려 박차고 → 질주 보폭으로 낮게 미끄러짐(활은 뒤로 눕혀 끎, 0.3초까지) → 앞발을 디디고 오른손으로 땅을 짚어
+    미끄러지다 멈춤(0.3~0.5) → 낮은 준비로 일어섬."""
+    body = _dash_body(None, 0.3, 0.2, crouch=0.14, glide_lean=24.0, plant_dip=0.3)
+    _, P = M.fk(body)
+    pel = P["pelvis"]
+    wb = M._keys_curve(body.times, [(0.0, 0.0), (0.06, 1.0), (0.28, 1.0), (0.36, 0.0)], 1)[:, 0][:, None]
+    kl = [(0.0, (0.15, 0.2, 0.3)), (0.3, (0.15, 0.2, 0.3)), (0.38, (0.46, 0.25, 0.22)), (0.5, (0.4, 0.22, 0.26))]
+    back_l = P["upperarm_l"] + np.array((0.12, -0.33, -0.32))
+    tl = (pel + M._keys_curve(body.times, kl, 3)) * (1 - wb) + back_l * wb
+    body = M.reach(body, "l", [(t, tuple(tl[i]), 1.0) for i, t in enumerate(body.times)], pole=(1.0, -0.3, -0.2), keep_hand=False)
+    _, P = M.fk(body)
+    kr = [(0.0, (-0.2, 0.06, 0.08)), (0.3, (-0.2, 0.06, 0.08)), (0.38, (-0.4, -0.72, 0.2)), (0.5, (-0.38, -0.7, 0.18))]
+    back_r = P["upperarm_r"] + np.array((-0.12, -0.33, -0.3))
+    tgt = (pel + M._keys_curve(body.times, kr, 3)) * (1 - wb) + back_r * wb
+    tgt[:, 1] = np.maximum(tgt[:, 1], 0.1)   # 짚는 손은 땅 위
+    body = M.reach(body, "r", [(t, tuple(tgt[i]), 1.0) for i, t in enumerate(body.times)], pole=(-1.0, -0.3, 0.2), keep_hand=False)
+    body = A.orient_bow(body, [(0.0, A.LOW_UP), (0.06, A._u((0.15, 0.2, -0.97))), (0.28, A._u((0.15, 0.2, -0.97))),
+                               (0.38, A._u((-0.1, 0.8, 0.55))), (0.5, A._u((-0.2, 0.75, 0.6)))],
+                        [(0.0, A.LOW_FWD), (0.06, A._u((0.95, -0.3, 0.0))), (0.28, A._u((0.95, -0.3, 0.0))),
+                         (0.38, A._u((0.7, -0.1, 0.7))), (0.5, A._u((0.5, -0.2, 0.8)))])
+    body = M.orient(body, "hand_r", A.R_FWD, [(0.0, (0, -1, 0.1)), (0.34, (0.0, -1.0, 0.3)), (0.5, (0.0, -1.0, 0.3))],
+                    A.R_AXIS, [(0.0, (0, 0, 1)), (0.34, (0.0, 0.3, 1.0)), (0.5, (0.0, 0.3, 1.0))])
+    body = A.fingers(body)
+    tail = A.solve(*A.stance(0.36, t0=0.1), 0.0, 0.0)
+    return M.cat(body, tail, blend=0.18)
+
+
+def l_dash():
+    """점등사 빛 건너기(점멸 0.12초): 낮게 웅크려 지팡이를 앞으로 기울이며 빛으로 접힘(0~0.12, 이 사이 자리가 바뀜) →
+    건너편에서 앞발을 디디며 내려서 지팡이를 땅에 짚고 버팀(0.12~0.34) → 서기."""
+    idle = M.load("l_idle")
+    sp = M.load("sprint")
+    _, P = M.fk(sp)
+    gap = np.linalg.norm(P["foot_l"] - P["foot_r"], axis=-1)
+    t_long = float(sp.times[int(np.argmax(gap))])
+    fold = M.hold(idle, 0.0, 0.12)
+    fold = M.sink(fold, [(0.0, (0, 0, 0)), (0.1, (0, -0.2, 0))])
+    fold = M.turn_spread(fold, SPINE3, [(0.0, (0, 0, 0)), (0.1, (22, 0, 0))])
+    land = M.splice(M.hold(idle, 0.0, 0.3), widen(M.hold(sp, t_long, 0.3), 4.0), M.LEGS, weight=0.55, b_time="same")
+    land = M.sink(land, [(0.0, (0, -0.2, 0.05)), (0.12, (0, -0.16, 0.03)), (0.3, (0, -0.04, 0))])
+    land = M.turn_spread(land, SPINE3, [(0.0, (14, 0, 0)), (0.14, (-4, 0, 0)), (0.3, (0, 0, 0))])
+    c = M.cat(fold, land, blend=0.04)
+    _, P = M.fk(c)
+    pel = P["pelvis"]
+    # 오른손 지팡이: 접힐 때 앞으로 기울였다가 내려서며 앞 땅을 짚음, 왼손은 옆으로 펼쳐 빛을 털어냄
+    kr = [(0.0, (-0.3, 0.2, 0.18)), (0.1, (-0.24, 0.05, 0.42)), (0.2, (-0.32, 0.12, 0.4)), (0.42, (-0.3, 0.2, 0.2))]
+    tr = pel + M._keys_curve(c.times, kr, 3)
+    c = M.reach(c, "r", [(t, tuple(tr[i]), 1.0) for i, t in enumerate(c.times)], pole=(-1, -0.4, -0.4), keep_hand=False)
+    c = M.orient(c, "hand_r", STAFF_UP, [(0.0, (-0.05, 1, 0.08)), (0.1, (-0.05, 0.75, 0.66)), (0.22, (-0.05, 0.95, 0.3)), (0.42, (-0.05, 1, 0.08))],
+                 STAFF_SIDE, [(0.0, (0, -0.3, 1)), (0.42, (0, -0.3, 1))])
+    kl = [(0.0, (0.25, 0.25, 0.15)), (0.1, (0.2, 0.15, 0.3)), (0.2, (0.62, 0.42, 0.1)), (0.42, (0.3, 0.2, 0.1))]
+    tl = pel + M._keys_curve(c.times, kl, 3)
+    c = M.reach(c, "l", [(t, tuple(tl[i]), 1.0) for i, t in enumerate(c.times)], pole=(1.0, -0.3, -0.3), keep_hand=False)
+    return M.cat(c, M.seg(idle, 0.0, 0.3), blend=0.16)
+
+
+def walks():
+    """걷기 셋: 가져온 걷기(walk)는 발 자취가 엉덩이 너비보다 좁아(무릎 0.17 · 발 0.16m) 걸을 때 다리가 모여 보였다 →
+    허벅지 5° 벌려 다시 굽고(이미 벌린 판이면 그대로 — 다시 돌려도 같은 결과), 그 다리로 길잡이·점등사 걷기도 다시 짓는다
+    (윗몸·팔은 hunter.walk · locomotion l_walk와 같은 방법). 파수꾼 겨눈 걷기(guard_walk)는 walk 다리를 그대로 쓴다."""
+    wk = M.load("walk")
+    _, P = M.fk(wk)
+    hl = P["thigh_l"] - P["thigh_r"]
+    hl[:, 1] = 0
+    L = hl / np.linalg.norm(hl, axis=1, keepdims=True)
+    fmin = float(np.einsum("ij,ij->i", P["foot_l"] - P["foot_r"], L).min())
+    res = {}
+    if fmin < 0.2:
+        wk = widen(wk, 5.0)
+        res["walk"] = wk
+    hw = A.solve(wk, wk, 0.0, 0.0)
+    res["h_walk"] = M.damp(hw, ["spine_03", "neck_01", "Head"], 0.3)
+    lw = M.reach(wk, "r", _follow(wk, (-0.3, 0.2, 0.2)), pole=(-1, -0.4, -0.4), keep_hand=False)
+    lw = M.orient(lw, "hand_r", STAFF_UP, [(0, (-0.05, 1, 0.1))], STAFF_SIDE, [(0, (0, -0.3, 1))])
+    res["l_walk"] = M.damp(lw, ["upperarm_l", "lowerarm_l"], 0.3)
+    return res
+
+
+def check(c, name):
+    k, f = spread(c)
+    print(f"  {name:10s} {c.length:4.2f}초 · 윗몸 {lean(c):4.1f}° · 무릎 너비 {k:.3f} · 발 너비 {f:.3f}")
+
+
+if __name__ == "__main__":
+    out["h_run"] = h_run()
+    out["l_run"] = l_run()
+    out["b_run"] = b_run()
+    stops = {}
+    for run_name, idle_name, pre in (("h_run", "h_idle", "h"), ("l_run", "l_idle", "l"), ("b_run", "gs_idle", "b")):
+        run = out[run_name]
+        idle = M.load(idle_name)
+        lst = []
+        for foot in ("l", "r"):
+            c, t = stop(run, idle, foot)
+            out[f"{pre}_stop_{foot}"] = c
+            lst.append((round(t / run.length, 3), f"{pre}_stop_{foot}"))
+        stops[run_name] = lst
+    out.update(walks())
+    out["b_dash"] = b_dash()
+    out["h_dash"] = h_dash()
+    out["l_dash"] = l_dash()
+    for k, v in out.items():
+        check(v, k)
+    print("  달리기 땅 속도", {k: round(M.ground_speed(out[k]), 2) for k in ("h_run", "l_run", "b_run")})
+    print("STOPS", stops)
+    if "--write" in sys.argv:
+        M.write(out)
