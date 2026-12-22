@@ -42,6 +42,7 @@ func _initialize() -> void:
 				var xy := s.split(",")
 				_spots.append(Vector2(float(xy[0]), float(xy[1])))
 	DirAccess.make_dir_recursive_absolute(_out)
+	World.auto_default = false   # 자동 기술 이펙트가 땅을 가리지 않게
 	_run.call_deferred()
 
 
@@ -110,7 +111,11 @@ func _run() -> void:
 		root.get_texture().get_image().save_png(_out.path_join("w_%s.png" % gid))
 	for p in _spots:
 		world.player.place(p)
-		for i in 30:
+		RenderingServer.render_loop_enabled = false   # 소프트웨어 그리기에서 기다리는 틀을 건너뛰어 빨리 찍는다
+		for i in 40:
+			await process_frame
+		RenderingServer.render_loop_enabled = true
+		for i in 4:
 			await process_frame
 		await RenderingServer.frame_post_draw
 		var path := _out.path_join("s%02d_%d_%d.png" % [k, roundi(p.x), roundi(p.y)])

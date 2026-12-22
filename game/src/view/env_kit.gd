@@ -80,6 +80,7 @@ const MATS := {
 	"roof_wood": {"alb": 88, "uvtex": "rough_wood", "tint": Color(0.55, 0.48, 0.42), "sat": 0.6},
 	"roof_hide": {"alb": 90, "tex": "canvas", "uv": 1.1, "tint": Color(0.55, 0.38, 0.27), "sat": 0.7},
 	"water": {"shader": "water_still", "energy": 1.0, "dark_ok": true},   # g1.3.91: 검은 거울 + 잔물결 + 물방울 고리(셰이더)
+	"river": {"shader": "river_flow", "energy": 1.0, "dark_ok": true},
 	"flag_stone": {"alb": 112, "tex": "stone_road", "uv": 0.22, "tint": Color(0.5, 0.49, 0.47), "sat": 0.3, "grime": 0.0},
 	"grass_dry": {"color": Color(0.6, 0.53, 0.34)},   # g1.3.98 땅 덮개 마른 풀(시안 a01 누런 황토)과 같은 빛깔
 	"grass_dead": {"color": Color(0.5, 0.45, 0.33)},

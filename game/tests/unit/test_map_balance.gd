@@ -12,8 +12,16 @@ const POI_GAP_MAX := 16.0
 const RETURN_WALK_MAX := 82.0   ## 어디서 죽어도 가장 가까운 귀환 지점(시작점·등불)에서 걸어서 약 12초 안(6.4m/s) · g1.3.100 걷기 격자 0.5→0.25m로 좁은 틈이 열려 재는 값이 0.7m 늘어 80 → 82
 
 
+## 다른 들판도 같은 잣대로: run_tests … -- --only=test_map_balance --map=ash_01
+func _field_id() -> String:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--map="):
+			return a.substr(6)
+	return "field_01"
+
+
 func _field() -> World:
-	return World.new(default_data(), 1, "field_01")
+	return World.new(default_data(), 1, _field_id())
 
 
 ## 두 번 훑는 3-4 챔퍼 거리 변환: seed가 1인 칸에서의 거리(m, 유클리드 근사 ±8%).

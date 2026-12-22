@@ -159,6 +159,11 @@ func prebuild(m: MapDef) -> void:
 	var base := Image.create(wpx, hpx, false, Image.FORMAT_RGBA8)
 	# 알파는 모두 1: '가 본 곳' 그림의 알파가 지도 모양에 잘리지 않아야 바깥 테두리 선이 반쪽이 되지 않는다
 	base.fill(Color(0, 0, 0, 1))
+	for rv in m.rivers:   # 강: 못 걷는데 길 칸(G)만 켠다 → 셰이더가 물빛으로 칠한다
+		var bed := MapShape.make_path(rv["pts"], float(rv.get("w", 20.0)), "water", 0.0)
+		var wp := bed.spans(origin, cell, 0.5, wpx, hpx)
+		for k in range(0, wp.size(), 3):
+			base.fill_rect(Rect2i(wp[k + 1], wp[k], wp[k + 2] - wp[k + 1] + 1, 1), Color(0.0, 1.0, 0.0, 1.0))
 	var order := m.areas.duplicate()
 	order.sort_custom(func(a: MapShape, b: MapShape) -> bool:
 		return _rank(a.look) < _rank(b.look))

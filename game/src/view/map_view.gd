@@ -658,13 +658,17 @@ func _build_water(rv: Dictionary) -> void:
 	var y := -float(rv.get("depth", 4.0)) * 0.72
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var run := 0.0   # 물길을 따라 온 거리(물결이 이 방향으로 흐른다)
 	for i in pts.size():
 		var dir := (pts[mini(i + 1, pts.size() - 1)] - pts[maxi(i - 1, 0)]).normalized()
 		var side := Vector2(-dir.y, dir.x) * half
+		run += pts[i].distance_to(pts[maxi(i - 1, 0)])
 		for s: float in [-1.0, 1.0]:
 			var q := pts[i] + side * s
 			st.set_normal(Vector3.UP)
-			st.set_uv(Vector2(s * 0.5 + 0.5, float(i)))
+			st.set_tangent(Plane(side.normalized().x, 0.0, side.normalized().y, 1.0))
+			st.set_uv(Vector2(s * 0.5 + 0.5, run))
+			st.set_uv2(Vector2(half * 2.0, 0.0))
 			st.add_vertex(Vector3(q.x, y, q.y))
 	for i in pts.size() - 1:
 		var a := i * 2
@@ -672,7 +676,7 @@ func _build_water(rv: Dictionary) -> void:
 			st.add_index(k)
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
-	mi.material_override = kit.named("water")
+	mi.material_override = kit.named("river")
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 

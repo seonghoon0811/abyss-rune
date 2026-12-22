@@ -98,6 +98,17 @@ static func make_poly(points: PackedVector2Array, look_name: String, h: float) -
 	return s
 
 
+static func make_path(points: PackedVector2Array, w: float, look_name: String, h: float) -> MapShape:
+	var s := MapShape.new()
+	s.kind = Kind.PATH
+	s.pts = points
+	s.half_w = w * 0.5
+	s.look = look_name
+	s.height = h
+	s.bbox = _bbox_of(points).grow(s.half_w)
+	return s
+
+
 func contains(p: Vector2) -> bool:
 	if not bbox.has_point(p):
 		return false

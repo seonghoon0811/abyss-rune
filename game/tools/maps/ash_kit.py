@@ -282,26 +282,58 @@ class Sheet:
                 self.put('dirt_heap', here(hw * x, hh * y), 0, .7, .7)
 
     # ------------------------------------------------------------ 집
-    def farmstead(self, c, deg, kind, name=None):
-        """농가 한 채: 집은 북쪽(화면 위)에 서고 앞마당에 우물이나 짚, 옆에 헛간, 마당 둘레 울타리. kind = a·b·c."""
-        a = -deg
-        if kind == 'a':
-            self.puts([('st_house_round', 0, -6, 0, 3.6, 5.0), ('st_house_stub', -10, -4, 90, 2.6, 2.4), ('st_well', 6, 3, 0, 1.6, 2.4),
-                       ('hay_rot', -7, 5, 40, 1.2, 1.8, dict(w=2.8)), ('barrel', 3.6, -2.2, 0, .45, 1.0, dict(w=.75)), ('crate', 4.6, -2.8, 20, .5, .9, dict(w=.9)),
-                       ('firewood', -4.6, -2.0, 0, .8, .8)], c, deg)
-        elif kind == 'b':
-            self.puts([('st_house_long', 0, -5, 0, 4.4, 3.4), ('st_brickrow', 6.6, -3, 80, 1.1, .6), ('cart_wreck', 7, 4, 30, 1.5, 1.2),
-                       ('sacks', -4, -.6, 0, .6, .8), ('laundry_line', -6, 4, 20, None, 0), ('stump', 1, 4, 0, .6, .6, dict(w=1.1))], c, deg)
+    # 집마다 하는 일이 다르다: 집 · 곁채 · 마당 물건이 그 일로 이어진다. 마당 앞(+y)에 길로 난 대문이 있고, 집은 뒤에 선다.
+    #  (모델, x, y, yaw, 막는 반지름, 높이, {그 밖})
+    HOMES = {
+        'grain': [('st_house_round', -3, -6, 0, 3.6, 5.0), ('st_house_stub', 7, -5.4, 0, 2.6, 2.4), ('sacks', 3.2, -4.6, 20, .6, .8), ('sacks', 4.0, -3.2, 80, .6, .8),
+                  ('cart_wreck', 7.4, 2.6, 75, 1.5, 1.2), ('st_sorter', -7.6, 1.2, 90, .9, 1.2), ('barrel', .8, -2.8, 0, .45, 1.0, dict(w=.75))],
+        'herder': [('st_house_long', -4.4, -6, 0, 4.4, 3.4), ('hay_rot', 5, -6.6, 30, 1.2, 1.8, dict(w=2.8)), ('hay_rot', 8.6, -5.4, 80, 1.2, 1.8, dict(w=2.4)),
+                   ('barrel', 3.4, 1.2, 0, .5, 1.0, dict(w=.8)), ('stump', -8, .6, 0, .6, .6, dict(w=1.1)), ('firewood', -.2, -2.6, 90, .8, .8)],
+        'weaver': [('st_house_long', 3.6, -6, 0, 4.4, 3.4), ('laundry_line', -5, -4, 12, None, 0), ('laundry_line', -5.6, .4, 8, None, 0), ('st_longtable', 5.4, .6, 80, 1.2, .9),
+                   ('log_bench', 3.2, .8, 80, None, 0), ('crate', -.6, -2.4, 25, .5, .9, dict(w=.9)), ('st_well', -9, -6.4, 0, 1.6, 2.4)],
+        'kiln': [('st_house_round', 4, -6, 0, 3.6, 5.0), ('st_kiln', -5.6, -4.6, 20, 1.8, 2.8), ('st_brickrow', -8.6, .8, 85, 1.1, .6), ('st_brickrow', -6.4, 2.2, 10, 1.1, .6),
+                 ('firewood', -1.8, -3.2, 60, .8, .8), ('firewood', -1.2, -5.4, 20, .8, .8), ('dirt_heap', 7.6, 2.2, 0, .7, .7), ('st_windbreak', -10.4, -3, 80, 1.0, 1.6)],
+        'tanner': [('st_house_stub', -6, -6, 0, 2.6, 2.4), ('hide_rack', 1, -5.6, 180, .8, 1.8), ('hide_rack', 5.4, -5.2, 170, .8, 1.8), ('hide_rack', 8.6, -1.6, 110, .8, 1.8),
+                   ('cauldron', .8, -.6, 0, .7, 1.0), ('barrel', -2.4, -1.4, 0, .45, 1.0, dict(w=.75)), ('barrel', -3.4, -.6, 0, .45, 1.0, dict(w=.75)), ('st_well', -8.6, 2.2, 0, 1.6, 2.4)],
+        'elder': [('st_house_round', 0, -6.4, 0, 3.8, 5.0), ('ward_post', -4.6, -1.8, 0, .3, 1.9), ('ward_post', 4.6, -1.8, 0, .3, 1.9), ('st_ringseat', 0, 1.6, 0, 1.2, .7),
+                  ('ledger_stone', 8.2, -5, 20, .7, 1.0), ('wayside_shrine', -8.6, -5.4, 30, .65, 1.5), ('st_oilstand', 7.6, 1.6, 200, .6, 1.4)],
+    }
+
+    def home(self, c, deg, trade, flip=False, lived=False, front=7.0):
+        """집 한 채와 마당(26 x 18m). deg = 대문(+y)이 향하는 쪽을 돌린 각. flip = 좌우를 뒤집는다. trade 'burnt' = 벽만 남은 집.
+        front = 집 자리 가운데에서 앞담까지. 7보다 작으면 마을 집: 앞담이 울타리가 아니라 허리 높이 벽돌담이고 대문 앞에 판석을 깐다."""
+        f = -1 if flip else 1
+        here = lambda x, y: turn((c[0] + x * f, c[1] + y), c, deg)
+        if trade == 'burnt':
+            self.wall([here(6, -9), here(-6, -9), here(-6, -3)], 3.2)
+            self.wall([here(6, -9), here(6, -5.5)], 2.2), self.wall([here(-6, 0), here(-2, 0)], 1.0)
+            items = [('ruin_beam', 1, -5, 30, None, 0), ('rubble_a', -3, -6, 0, None, 0), ('st_stove', 4, -7.4, 0, .7, 1.2), ('ash_huddle', -4.2, -4.4, 60, .5, 1.0),
+                     ('ruin_beam', 8.4, -2, 100, None, 0), ('barrel', 7.2, -1, 0, .45, 1.0, dict(w=.75))]
         else:
-            self.wall([turn((c[0] + x, c[1] + y), c, deg) for x, y in ((6, -9), (-6, -9), (-6, -3))], 3.2)
-            self.wall([turn((c[0] + x, c[1] + y), c, deg) for x, y in ((6, -9), (6, -5.5))], 2.2)
-            self.wall([turn((c[0] + x, c[1] + y), c, deg) for x, y in ((-6, 0), (-2, 0))], 1.0)
-            self.puts([('ruin_beam', 1, -5, 30, None, 0), ('rubble_a', -3, -6, 0, None, 0), ('st_stove', 4, -7.4, 0, .7, 1.2),
-                       ('ash_huddle', -4.2, -4.4, 60, .5, 1.0), ('barrel', 7.2, -1, 0, .45, 1.0, dict(w=.75))], c, deg)
-        cs = [turn((c[0] + x, c[1] + y), c, deg) for x, y in ((-13, 8), (12, 8), (12, -9))]
-        self.fence(cs[0], cs[1], 'town_fence', skip=(2,), miss=.15)
-        self.fence(cs[1], cs[2], 'town_fence', miss=.25)
+            items = self.HOMES[trade]
+        for m, x, y, yaw, r, h, *kw in items:
+            self.put(m, here(x, y), yaw * f - deg, r, h, force=True, **(kw[0] if kw else {}))
+        miss = .06 if lived else .2
+        if front < 7:
+            cut = self.rng.uniform(6.5, 9)
+            self.wall([here(-13, front), here(-3, front)], 1.1), self.wall([here(3.4, front), here(cut, front)], 1.1)
+            self.wall([here(cut + 1.4, front), here(13, front)], .7), self.wall([here(-13, front), here(-13, front - 5)], 1.1)
+            self.put('flagstones', here(.2, front + .4), 45 - deg, sunk=True), self.put('flagstones', here(-.6, front - 2.6), 120 - deg, sunk=True)
+            self.put('ward_post', here(-2.7, front - .2), -deg, .3, 1.9, force=True)
+        else:
+            self.fence(here(-13, 7), here(-3, 7), 'town_fence', miss=miss), self.fence(here(3.4, 7), here(13, 7), 'town_fence', miss=miss)
+            self.fence(here(-13, 7), here(-13, -9), 'town_fence', miss=miss)
+        self.fence(here(13, front), here(13, -9), 'town_fence', miss=miss)
+        if trade == 'herder':                     # 가축 우리
+            self.fence(here(2, 1.8), here(2, -8), 'st_fence', miss=miss), self.fence(here(2, 1.8), here(12.6, 1.8), 'st_fence', skip=(1,))
         self.taken.append(Point(c).buffer(5))
+        self.homes = getattr(self, 'homes', []) + [(c, trade)]
+
+    def farmstead(self, c, deg, kind, name=None):
+        """들 가운데 외딴집. kind a·b·c(탄 집)는 옛 이름: 같은 일이 이어 나오지 않게 차례로 고른다."""
+        n = len(getattr(self, 'homes', []))
+        trade = 'burnt' if kind == 'c' else (('grain', 'kiln', 'elder') if kind == 'a' else ('herder', 'weaver', 'tanner'))[n % 3]
+        self.home(c, deg, trade, flip=n % 2 == 1)
 
     def row(self, model, pts, step, off, yaw_add=0.0, r=None, h=1.5, start=0.0, miss=0.0, face=False, **kw):
         """길을 따라 같은 것을 고른 간격으로(가로수·이정표·난간). off = 길 가운데에서 왼쪽(+)·오른쪽(-)."""
