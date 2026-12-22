@@ -79,9 +79,9 @@ static func items_of(map: MapDef) -> Array[Dictionary]:
 			continue
 		var talk := str(pr["talk"])
 		out.append({"id": "npc:" + talk, "what": "npc", "talk": talk, "look": "", "name": str(pr.get("name", "")),
-			"pos": MapShape._vec(pr["at"], "", PackedStringArray()), "yaw": 0.0, "title": "", "text": "", "hidden_by": "",
-			"guard": false, "grade": "", "after": str(pr.get("after", "")), "until": str(pr.get("until", "")),
-			"size": float(pr.get("size", 1.0)), "low": str(pr.get("anim", "")).begins_with("sit") or str(pr.get("anim", "")).begins_with("kneel"),
+			"pos": MapShape._vec(pr.get("talk_at", pr["at"]), "", PackedStringArray()), "yaw": 0.0, "title": "", "text": "", "hidden_by": "",
+			"guard": false, "grade": "", "after": str(pr.get("talk_on", pr.get("after", ""))), "until": str(pr.get("until", "")),
+			"size": float(pr.get("size", 1.0)), "low": bool(pr.get("low", false)) or str(pr.get("anim", "")).begins_with("sit") or str(pr.get("anim", "")).begins_with("kneel"),
 			"away": pr.has("after") or pr.has("group"), "group": str(pr.get("group", ""))})
 	return out
 

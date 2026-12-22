@@ -6,6 +6,7 @@ extends SceneTree
 const MAIN_SCENE := "res://src/app/main.tscn"
 var _out := "/tmp/quest"
 var _only: PackedStringArray = []
+var _chain := false   ## --chain = q_m03 「사슬 끊는 소리」만
 var _main: Node
 var w: World
 var view: WorldView
@@ -16,6 +17,8 @@ func _initialize() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="):
 			_out = arg.substr(6)
+		elif arg == "--chain":
+			_chain = true
 		elif arg.begins_with("--only="):
 			_only = arg.substr(7).split(",", false)
 	DirAccess.make_dir_recursive_absolute(_out)
@@ -95,6 +98,9 @@ func _run() -> void:
 	var q := w.quests
 	RenderingServer.render_loop_enabled = false
 	q.set("_map_id", w.map.id)
+	if _chain:
+		await _run_chain()
+		return
 	q.set("_map_t", -30.0)   # 첫 말을 미뤄 느낌표를 먼저 찍는다
 	_put(q.spot("sera") + Vector2(3.6, 2.6), q.spot("sera"))
 	await _settle()
@@ -142,4 +148,103 @@ func _run() -> void:
 	await _settle()
 	hud.world_map.toggle()
 	await _shot("13_map")
+	quit(0)
+
+
+func _bren() -> Enemy:
+	for e in w.enemies:
+		if e.named_id == "bren":
+			return e
+	return null
+
+
+## q_m03: 문 → 마을 → 목책 밖 → 브렌 → 우리 → 문 앞의 이름 → 불가.
+func _run_chain() -> void:
+	var q := w.quests
+	for id: String in ["q_m01", "q_m02"]:
+		q.done[id] = true
+		w.set_flag(id)
+	for sid: String in q.cfg["scenes"]:
+		if not sid.begins_with("m03"):
+			q.said[sid] = true
+			w.set_flag(str((q.cfg["scenes"][sid] as Dictionary).get("set", "")))
+	q.call("_next")
+	view.map_view.apply_holds(w)
+	q.set("_map_t", 2.0)
+	_put(q.spot("gatekeeper") + Vector2(-0.6, 3.6), q.spot("gatekeeper"))
+	await _line("m03_gate", 1)
+	await _shot("01_gate")
+	await _until(func() -> bool: return w.flags.has("m03_ask"))
+	_put(q.spot("durgan") + Vector2(2.4, 1.8), q.spot("durgan"))
+	await _line("m03_forge", 0)
+	await _shot("02_forge")
+	_put(q.spot("lamp_village") + Vector2(1.6, 1.2), q.spot("lamp_village"))
+	await _line("m03_village", 0)
+	await _shot("03_village")
+	await _until(func() -> bool: return q.scene == "")
+	w.spawn_enabled = true
+	w.call("_spawn_enemies")
+	w.player.hp_max = 99999.0
+	w.player.hp = 99999.0
+	for e: Enemy in w.enemies.duplicate():
+		if w._pack_zone.get(e.pack, "") != "z8":
+			w.enemies.erase(e)
+			w.active.erase(e)
+	_put(q.spot("m03_look"), q.spot("b8"))
+	await _line("m03_out", 1)
+	await _shot("04_out")
+	await _until(func() -> bool: return w.flags.has("m03_lure"))
+	var b := _bren()
+	for e: Enemy in w.enemies.duplicate():
+		if e.pack != b.pack:
+			w.enemies.erase(e)
+			w.active.erase(e)
+	_put(b.pos + Vector2(-5.0, 2.0), b.pos)
+	for i in 400:
+		w.step(PlayerCmd.new())
+		_give()
+		if (b.barked & 4) != 0 and b.state_t > 1.35:
+			break
+	await _shot("05_whistle")
+	for i in 60:
+		w.step(PlayerCmd.new())
+		_give()
+	await _shot("06_fight")
+	b.hp = 0.0
+	b.drop_dead()
+	w.call("_on_kill", b, Vector2.RIGHT)
+	for i in 50:
+		w.step(PlayerCmd.new())
+		_give()
+	await _shot("07_loose")
+	for i in 60:
+		w.step(PlayerCmd.new())
+		_give()
+	await _shot("08_flee")
+	await _until(func() -> bool: return q.said.has("m03_bren"))
+	w.free_hold_for_test("z8")
+	w.inter.finish_for_test(w, "cage_stockade")
+	_put(q.spot("cage_stockade") + Vector2(-0.4, 3.4), q.spot("cage_stockade"))
+	await _line("m03_cage", 2)
+	await _shot("09_cage")
+	await _until(func() -> bool: return w.flags.has("m03_free"))
+	await _wait(1.6)
+	await _shot("10_out")
+	_put(q.spot("stele_stockade") + Vector2(-1.4, 1.6), q.spot("stele_stockade"))
+	await _settle()
+	await _shot("11_stele")
+	w.inter.finish_for_test(w, "stele_stockade")
+	_put(q.spot("gatekeeper") + Vector2(-1.8, 3.4), q.spot("gatekeeper"))
+	await _line("m03_names", 3)
+	await _shot("12_names")
+	await _until(func() -> bool: return w.flags.has("m03_in"))
+	_put(q.spot("sera") + Vector2(2.4, 2.8), q.spot("sera"))
+	await _wait(9.0)
+	await _line("m03_fire", 1)
+	await _shot("13_fire")
+	await _until(func() -> bool: return w.flags.has("q_m03"))
+	await _wait(12.0)
+	_put(q.spot("freed_one") + Vector2(2.2, 1.6), q.spot("freed_one"))
+	await _wait(0.5)
+	await _shot("14_seat")
 	quit(0)

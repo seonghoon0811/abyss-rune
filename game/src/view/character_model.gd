@@ -2254,6 +2254,97 @@ func tint_body(c: Color) -> void:
 			mi.set_surface_override_material(i, _tinted[key])
 
 
+## 몸 조각 묶기(g1.3.294): 갈비뼈·가시·판금이 조각마다 메시 하나라 거상은 40번, 들개는 10번(윤곽 덧그리기·그림자까지 세 배) 그렸다.
+## 같은 뼈대·같은 재질의 조각을 한 겹으로 합친다. 모양·색·동작은 그대로. 합친 메시는 몸 종류마다 한 벌만 만들어 나눠 쓴다.
+## 재질을 다 입힌 뒤(EnemyView.setup 끝)에 부른다. keep = 따로 껐다 켜는 조각 이름.
+static var _merged: Dictionary = {}
+
+func merge_parts(keep: Array[String] = []) -> void:
+	var parts: Array[MeshInstance3D] = []
+	var n := 0
+	for c: Node in skeleton.get_children():
+		var mi := c as MeshInstance3D
+		if mi == null or not mi.visible or mi.skin == null or not mi.mesh is ArrayMesh or mi.mesh.get_blend_shape_count() > 0 \
+				or str(mi.name) in keep or mi.material_override != null or not mi.transform.is_equal_approx(Transform3D.IDENTITY):
+			continue
+		if not parts.is_empty() and not _same_skin(parts[0].skin, mi.skin):
+			continue
+		parts.append(mi)
+		n += mi.mesh.get_surface_count()
+	if parts.size() < 2:
+		return
+	var groups := {}   # 재질 + 꼭짓점 짜임 → [[메시, 면 번호] …]
+	var key := ""
+	for mi in parts:
+		for i in mi.mesh.get_surface_count():
+			var m := mi.get_active_material(i)
+			var g := "%d|%d" % [m.get_instance_id() if m != null else 0, (mi.mesh as ArrayMesh).surface_get_format(i)]
+			key += "%d.%d>%s;" % [mi.mesh.get_instance_id(), i, g]
+			if not groups.has(g):
+				groups[g] = [m]
+			(groups[g] as Array).append([mi.mesh, i])
+	if groups.size() >= n:
+		return
+	if not _merged.has(key):
+		_merged[key] = _merge_mesh(groups)
+	var whole := parts[0].duplicate(0) as MeshInstance3D
+	whole.name = "Body_merged"
+	for i in parts[0].mesh.get_surface_count():
+		whole.set_surface_override_material(i, null)
+	whole.mesh = _merged[key]
+	whole.material_overlay = parts[0].material_overlay
+	skeleton.add_child(whole)
+	whole.skeleton = NodePath("..")
+	for mi in parts:
+		skeleton.remove_child(mi)
+		mi.queue_free()
+
+
+static func _same_skin(a: Skin, b: Skin) -> bool:
+	if a == b:
+		return true
+	if a.get_bind_count() != b.get_bind_count():
+		return false
+	for i in a.get_bind_count():
+		if a.get_bind_name(i) != b.get_bind_name(i) or a.get_bind_bone(i) != b.get_bind_bone(i) or not a.get_bind_pose(i).is_equal_approx(b.get_bind_pose(i)):
+			return false
+	return true
+
+
+static func _merge_mesh(groups: Dictionary) -> ArrayMesh:
+	var out := ArrayMesh.new()
+	for g: String in groups:
+		var list: Array = groups[g]
+		var all: Array = []
+		all.resize(Mesh.ARRAY_MAX)
+		var ids := PackedInt32Array()
+		var base := 0
+		var flags := 0
+		for k in range(1, list.size()):
+			var mesh := list[k][0] as ArrayMesh
+			var arr := mesh.surface_get_arrays(int(list[k][1]))
+			flags = mesh.surface_get_format(int(list[k][1])) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
+			var count := (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+			if arr[Mesh.ARRAY_INDEX] == null:
+				for q in count:
+					ids.append(base + q)
+			else:
+				for q in arr[Mesh.ARRAY_INDEX] as PackedInt32Array:
+					ids.append(base + q)
+			for a in Mesh.ARRAY_MAX:
+				if a == Mesh.ARRAY_INDEX or arr[a] == null:
+					continue
+				if all[a] == null:
+					all[a] = arr[a]
+				else:
+					all[a] = all[a] + arr[a]
+			base += count
+		all[Mesh.ARRAY_INDEX] = ids
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, all, [], {}, flags)
+		out.surface_set_material(out.get_surface_count() - 1, list[0] as Material)
+	return out
+
+
 ## 사람 적(룬 약탈자·노예상, g1.3.61)의 한손 무기: 대검을 0.6배로 줄여 손에 쥔 칼(자세 IK·열쇠 동작 없이 손 뼈에만 붙음).
 func hold_blade(scale_k := 0.6) -> void:
 	var hand := skeleton.find_bone("hand_r")

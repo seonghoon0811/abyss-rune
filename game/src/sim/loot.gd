@@ -133,6 +133,19 @@ func _spawn(w: World, ilvl: int, rank: String, at: Vector2, min_grade: int) -> v
 	drop_item(w, it, at)
 
 
+## 이야기 보상: 내 직업 무기 하나를 발밑에(g1.3.292). 등급은 정해져 있고 룬 줄만 굴린다.
+func give_weapon(w: World, grade: int) -> void:
+	var c := cfg(w).duplicate()
+	if c.is_empty():
+		return
+	c["own_weapon"] = 1.0
+	var g := w.player.growth
+	var it := Gear.roll_item(c, maxi(w.player.level, 1), "named", w.rng, w.player.class_id, w.data.balance.get("classes", {}),
+		g.next_uid, grade, "weapon", grade)
+	g.next_uid += 1
+	drop_item(w, it, w.player.pos)
+
+
 ## 바닥에 장비 하나 놓기(쓰러진 자리 둘레에 흩뿌림). chase = 노리던 전리품(화면이 더 크게 알림).
 func drop_item(w: World, it: Dictionary, at: Vector2, chase := false) -> void:
 	var c := cfg(w)
