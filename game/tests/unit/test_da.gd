@@ -461,3 +461,227 @@ func test_noeul_dusk() -> void:
 	eq(_hits_on(evs, b), 0, "상처 없는 12m 적은 안 맞음")
 	eq(a.wounds, 0, "상처를 다 씀")
 	eq(_of(evs, &"wound_burst").size(), 1, "터짐 하나")
+
+
+# ------------------------------------------------------------------ 진화(g1.3.336 — 시트 02 기술_진화 147~194행, tools/skills/evo_nine.py add_da)
+
+## W에 끼우고 진화 갈래를 켬(a·b = 랭크 3, a2·b2 = 랭크 5).
+func _evo(w: World, id: String, key: String) -> void:
+	_form(w, id)
+	var g := w.player.growth
+	g.learned[id] = 5 if key.length() == 2 else 3
+	g.evo[id] = key.substr(0, 1)
+	w.player.rebuild_skills()
+	w.player.rune = w.player.rune_max
+	check(str((w.player.skills[&"skill_w"] as Dictionary).get("evo_keys", [""]).back()) == key, "%s %s 켜짐" % [id, key])
+
+
+## 쌍도끼 진화 48줄·룬 변화 60줄이 모두 들어감(진화 줄마다 이름·한 대 배, 룬 변화 다섯 계열).
+func test_evo_rows() -> void:
+	var d := _data()
+	d.weapon_id = "da"
+	var pool := d.skill_pool()
+	for id: String in IDS:
+		var a: Dictionary = pool[id]
+		eq((a.get("evo", {}) as Dictionary).size(), 4, "%s 진화 넷" % id)
+		eq((a.get("fam", {}) as Dictionary).size(), 5, "%s 룬 변화 다섯" % id)
+		for k: String in ["a", "b", "a2", "b2"]:
+			check(float(a["evo"][k].get("hit_k", 0.0)) > 0.2, "%s %s 한 대 배" % [id, k])
+
+
+## 상흔 개화 b 한 송이: 둘레 상처를 가장 상처가 많은 적 하나에게 모음 — 그 적만 맞고 다른 적의 상처는 사라짐.
+func test_bongsunga_b_gathers() -> void:
+	var w := _world()
+	_evo(w, "bongsunga", "b")
+	var p0 := w.player.pos
+	var a := _dummy(w, p0 + Vector2(4, 0))
+	var b := _dummy(w, p0 + Vector2(-4, 0))
+	a.add_wound(3, 10, 6.0)
+	b.add_wound(6, 10, 6.0)
+	var evs := _run(w, _cmd(p0 + Vector2(3, 0), &"skill_w"), 1.2)
+	eq(_hits_on(evs, a), 0, "상처 적은 적은 안 맞음")
+	eq(_hits_on(evs, b), 1, "상처 많은 적이 핌")
+	eq(a.wounds, 0, "모인 상처는 떠남")
+	eq(b.wounds, 0, "모은 아홉을 다 씀")
+	check(_of(evs, &"petal").size() >= 1, "꽃잎이 모여 감")
+
+
+## 마지막 황혼 a2 이어지는 노을: 쓰러진 적의 빛이 6m 안 다음 적에게 옮아감.
+func test_noeul_a2_light_jumps() -> void:
+	var w := _world()
+	_evo(w, "noeul", "a2")
+	var p0 := w.player.pos
+	var weak := _dummy(w, p0 + Vector2(8, 0), 5.0)
+	weak.add_wound(3, 10, 6.0)
+	var next := _dummy(w, p0 + Vector2(11, 0))
+	var evs := _run(w, _cmd(p0 + Vector2(4, 0), &"skill_w"), 0.9)
+	check(not weak.targetable() or weak.hp <= 0.0, "약한 적이 쓰러짐")
+	eq(_of(evs, &"light_jump").size(), 1, "빛이 옮아감")
+	check(_hits_on(evs, next) >= 1, "상처 없는 다음 적도 맞음")
+
+
+## 천 개의 상처 a 번지는 금: 금 간 적이 쓰러지면 4m 안 적에게 금과 상처 둘.
+## a2 산산조각: 금이 터질 때 곁의 금 간 적까지 깨짐. b2 만 개의 상처: 6초 끝에 남은 상처가 한꺼번에 터짐.
+func test_saengchaegi_evo_cracks() -> void:
+	var w := _world()
+	_evo(w, "saengchaegi", "a")
+	var p0 := w.player.pos
+	var weak := _dummy(w, p0 + Vector2(8, 0))
+	var side := _dummy(w, p0 + Vector2(11.5, 0))
+	_run(w, _cmd(p0, &"skill_w"), 1.0)
+	check(side.crack_t <= 0.0 and weak.crack_t > 0.0, "9m 밖 적은 금 없음, 안쪽 적은 금")
+	weak.hp = 1.0
+	weak.pos = w.player.pos + Vector2(1.6, 0)   # 허수아비는 맞으면 다가오므로 자리를 다시 잡음
+	side.pos = weak.pos + Vector2(3.0, 0)
+	var evs := _run(w, _attack(w, weak.pos), 1.0)
+	check(not weak.targetable() or weak.hp <= 0.0, "금 간 적이 쓰러짐")
+	eq(_of(evs, &"crack_spread").size(), 1, "금이 번짐")
+	check(side.crack_t > 0.0 and side.wounds >= 2, "곁 적에게 금과 상처 둘(%d)" % side.wounds)
+
+	w = _world()
+	_evo(w, "saengchaegi", "a2")
+	p0 = w.player.pos
+	var x := _dummy(w, p0 + Vector2(1.6, 0))
+	var y := _dummy(w, p0 + Vector2(3.4, 0))
+	_run(w, _cmd(p0, &"skill_w"), 1.0)
+	evs = _run(w, _attack(w, x.pos), 1.0)
+	check(_of(evs, &"hit").filter(func(ev: Dictionary) -> bool: return int(ev["id"]) == y.id and bool(ev.get("shatter", false))).size() >= 1,
+		"곁의 금 간 적이 함께 깨짐")
+	check(_of(evs, &"hit").filter(func(ev: Dictionary) -> bool: return bool(ev.get("crack", false))).all(
+		func(ev: Dictionary) -> bool: return ev["skill"] == &"skill_w"), "터지는 금은 천 개의 상처의 피해 배를 따름")
+
+	w = _world()
+	_evo(w, "saengchaegi", "b2")
+	p0 = w.player.pos
+	var z := _dummy(w, p0 + Vector2(1.6, 0))
+	_run(w, _cmd(p0, &"skill_w"), 1.0)
+	eq(z.wounds, 6, "깊은 금: 상처 여섯")
+	var hp0 := z.hp
+	_run(w, _cmd(p0), 4.0)
+	eq(z.wounds, 6, "금 간 동안 상처가 아물지 않음")
+	evs = _run(w, _cmd(p0), 2.0)
+	eq(z.wounds, 0, "6초 끝에 남은 상처가 모두 터짐")
+	check(z.hp < hp0, "한꺼번에 피해")
+
+
+## 야성 해방 a2 굶주린 폭주: 쓰러뜨리면 가까운 적 쪽으로 틀어 나아감.
+func test_nanjang_a2_kill_turn() -> void:
+	var w := _world()
+	_evo(w, "nanjang", "a2")
+	var p0 := w.player.pos
+	_dummy(w, p0 + Vector2(1.8, 0), 5.0)
+	var off := _dummy(w, p0 + Vector2(2.0, 4.0))
+	var evs := _run(w, _cmd(p0 + Vector2(6, 0), &"skill_w"), 1.6)
+	eq(_of(evs, &"kill_turn").size(), 1, "쓰러뜨리고 틂")
+	check(_hits_on(evs, off) >= 3, "옆 적 쪽으로 가서 벰(%d)" % _hits_on(evs, off))
+
+
+## 살기 질주 a2 이어진 살기: 다섯째에 멈추면 줄들이 두른 안쪽이 통째로 벌어짐.
+func test_ssonsal_a2_inner_burst() -> void:
+	var w := _world()
+	_evo(w, "ssonsal", "a2")
+	var p0 := w.player.pos
+	var tgt := [p0 + Vector2(8, 0), p0 + Vector2(8, 8), p0 + Vector2(0, 8), p0 + Vector2(0, 0), p0 + Vector2(8, 0)]
+	var evs: Array[Dictionary] = []
+	for t: Vector2 in tgt:
+		evs.append_array(_run(w, _cmd(t, &"skill_w"), 0.9))
+	eq(_subs(evs, "inner_burst").size(), 1, "다섯째에 안쪽이 벌어짐")
+
+
+## 무아지경 a 넘치는 신명: 다른 기술의 판정마다 잔상 둘. a2: 움직인 길마다 칼바람. b2: 쓰러뜨리면 길어짐.
+func test_sinbaram_evo() -> void:
+	var w := _world()
+	_evo(w, "sinbaram", "a")
+	var p0 := w.player.pos
+	var e := _dummy(w, p0 + Vector2(2.5, 0))
+	_run(w, _cmd(p0 + Vector2(2, 0), &"skill_w"), 1.2)
+	w.player.rune = w.player.rune_max
+	w.player.skill_cd[&"skill_q"] = 0.0
+	var evs := _run(w, _cmd(e.pos, &"skill_q"), 2.2)
+	var n_tr := _subs(evs, "trance").size()
+	var n_st := _strikes(evs).filter(func(ev: Dictionary) -> bool: return ev["key"] == &"skill_q").size()
+	eq(n_tr, n_st * 2, "판정마다 잔상 둘(%d · %d)" % [n_tr, n_st])
+
+	w = _world()
+	_evo(w, "sinbaram", "a2")
+	p0 = w.player.pos
+	_run(w, _cmd(p0 + Vector2(2, 0), &"skill_w"), 1.2)
+	var mv := _cmd(p0 + Vector2(12, 0))
+	mv.move_held = true
+	_run(w, mv, 1.5)
+	var gales := w.combat.zones.filter(func(z: Dictionary) -> bool: return str(z["kind"]) == "gale")
+	check(gales.size() >= 2, "움직인 길에 칼바람(%d)" % gales.size())
+
+	w = _world()
+	_evo(w, "sinbaram", "b2")
+	p0 = w.player.pos
+	_run(w, _cmd(p0 + Vector2(2, 0), &"skill_w"), 1.2)
+	var t0 := w.player.trance_t
+	_dummy(w, w.player.pos + Vector2(1.5, 0), 5.0)
+	_run(w, _attack(w, w.player.pos + Vector2(1.5, 0)), 0.8)
+	check(w.player.trance_t > t0 - 0.8 + 0.25, "쓰러뜨려 0.3초 길어짐(%.2f → %.2f)" % [t0, w.player.trance_t])
+
+
+## 광란의 장단 b2 마지막 북: 끝날 때 친 박자마다 0.15를 한 번에. a2: 쓰러뜨리면 장단이 길어짐.
+func test_bukchum_evo() -> void:
+	var w := _world()
+	_evo(w, "bukchum", "b2")
+	var p0 := w.player.pos
+	var e := _dummy(w, p0 + Vector2(1.6, 0))
+	_run(w, _cmd(e.pos, &"skill_w"), 1.0)
+	var evs := _run(w, _attack(w, e.pos), 7.5)
+	var beats := _subs(evs, "arm_echo").size()
+	var last := _subs(evs, "last_drum")
+	eq(last.size(), 1, "마지막 북 한 번")
+	check(beats >= 8, "박자 %d" % beats)
+
+	w = _world()
+	_evo(w, "bukchum", "a2")
+	p0 = w.player.pos
+	_run(w, _cmd(p0 + Vector2(2, 0), &"skill_w"), 1.0)
+	var dz: Array = w.combat.zones.filter(func(z: Dictionary) -> bool: return str(z["kind"]) == "drum")
+	check(dz.size() == 1, "북 장판")
+	var left0 := float(dz[0]["left"])
+	_dummy(w, w.player.pos + Vector2(1.5, 0), 5.0)
+	_run(w, _attack(w, w.player.pos + Vector2(1.5, 0)), 0.6)
+	check(float(dz[0]["left"]) > left0 - 0.6 + 0.3, "쓰러뜨려 0.4초 길어짐(%.2f → %.2f)" % [left0, float(dz[0]["left"])])
+
+
+## 귀신 난무 b 한 사람만: 둘 있어도 가장 가까운 한 적만 열여섯 번.
+func test_talchum_b_one() -> void:
+	var w := _world()
+	_evo(w, "talchum", "b")
+	var p0 := w.player.pos
+	var a := _dummy(w, p0 + Vector2(3, 0))
+	var b := _dummy(w, p0 + Vector2(-6, 0))
+	var evs := _run(w, _cmd(a.pos, &"skill_w"), 3.6)
+	check(_hits_on(evs, a) >= 15, "가까운 적만(%d)" % _hits_on(evs, a))
+	eq(_hits_on(evs, b), 0, "6m 뒤 적은 안 맞음(끝도 4m)")
+
+
+## 쌍아 교차 a2 찢긴 하늘: X 셋이 지난 길(±25°로 틀어)이 장판으로 남음.
+func test_gawi_a2_torn_paths() -> void:
+	var w := _world()
+	_evo(w, "gawi", "a2")
+	var p0 := w.player.pos
+	_run(w, _cmd(p0 + Vector2(6, 0), &"skill_w"), 0.8)
+	var zs: Array = w.combat.zones.filter(func(z: Dictionary) -> bool: return str(z["kind"]) == "torn_sky")
+	eq(zs.size(), 3, "찢긴 길 셋")
+	var angs: Array = zs.map(func(z: Dictionary) -> int: return roundi(rad_to_deg((z["dir"] as Vector2).angle())))
+	angs.sort()
+	eq(angs, [-25, 0, 25], "X 셋의 길로 틀어 깔림")
+
+
+## 마지막 황혼 a 긴 저녁: 3초 동안 상처 난 적만 0.5초마다 — 새 상처도 터뜨림.
+func test_noeul_a_long_dusk() -> void:
+	var w := _world()
+	_evo(w, "noeul", "a")
+	var p0 := w.player.pos
+	var a := _dummy(w, p0 + Vector2(10, 0))
+	var b := _dummy(w, p0 + Vector2(-10, 0))
+	_run(w, _cmd(p0 + Vector2(4, 0), &"skill_w"), 1.3)
+	a.add_wound(2, 10, 6.0)
+	var evs := _run(w, _cmd(p0), 1.0)
+	eq(a.wounds, 0, "새 상처를 터뜨림")
+	eq(_hits_on(evs, a), 1, "상처 난 적만 한 번")
+	eq(_hits_on(evs, b), 0, "상처 없는 적은 안 맞음")

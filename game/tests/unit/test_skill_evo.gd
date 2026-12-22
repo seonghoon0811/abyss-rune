@@ -94,6 +94,8 @@ func _targets(w: World, n_ring := 8) -> Array[Enemy]:
 		out.append(_dummy(w, p + Vector2(2.5 + i * 2.6, (i % 2) * 0.5)))
 	for i in n_ring:
 		out.append(_dummy(w, p + Vector2.RIGHT.rotated(TAU * i / n_ring + 0.3) * 3.0))
+	for e in out:
+		e.add_wound(5, 10, 6.0)   # 쌍도끼: 상처 난 적만 치는 기술(상흔 개화·마지막 황혼)도 써 볼 수 있게(다른 무기는 상처를 안 씀)
 	return out
 
 
@@ -134,7 +136,7 @@ func test_rows_loaded_from_sheet() -> void:
 				var r: Dictionary = (a["fam"] as Dictionary).get(f, {})
 				check(r.has("eff") and r.has("when") and r.has("v"), "%s.%s %s: 룬 변화 줄" % [cid, id, f])
 				n_fam += 1
-	check(n_evo == 240 and n_fam == 300, "진화 240줄 · 룬 변화 300줄(첫 무기 셋 12씩 + 검과 방패·양손도끼 12씩, 전직 넷 포함)(%d · %d)" % [n_evo, n_fam])
+	check(n_evo == 288 and n_fam == 360, "진화 288줄 · 룬 변화 360줄(첫 무기 셋 12씩 + 검과 방패·양손도끼·쌍도끼 12씩, 전직 넷 포함)(%d · %d)" % [n_evo, n_fam])
 	var mods: Dictionary = default_data().balance["mods"]
 	check(mods.has("blade") and str(mods["blade"]["group"]) == "elem" and int(mods["blade"]["from_lv"]) == 7,
 		"칼날 돌(시트 03 룬변형 19행) 17번째")
@@ -409,6 +411,8 @@ func test_rune_change_effects() -> void:
 
 # ------------------------------------------------------------------ 기본 판정 합(tools/skills/evo_import.py strike_sum와 같은 셈)
 
+const WOUND_REF := 5.0   ## 쌍도끼 상처 셈 기준 수(balance kits.da.wounds.ref — evo_import.WOUND_REF)
+
 func _one_sum(s: Dictionary, glyph_burst: float) -> float:
 	var sh := str(s.get("shape", "circle"))
 	if sh == "proj":
@@ -496,10 +500,17 @@ func _one_sum(s: Dictionary, glyph_burst: float) -> float:
 			t += float((sg.get("snap", {}) as Dictionary).get("mul", 0.0))
 			if sg.get("final") is Dictionary:
 				t += float(sg["final"]["mul"])
+		var ec: Dictionary = s.get("echo_combo", {})
+		if int(ec.get("n_ref", 0)) > 0:   # 쌍도끼 광란의 장단: 평타 n_ref번(큰 울림은 big_every마다)
+			var en := int(ec["n_ref"])
+			var nb := en / int(ec.get("big_every", 9999))
+			t += float(ec["mul"]) * float(en - nb) + float((ec.get("big", {}) as Dictionary).get("mul", 0.0)) * float(nb)
+		t += float((s.get("tick_q", {}) as Dictionary).get("per_wound", 0.0)) * WOUND_REF   # 긴 저녁: 틱이 상처를 터뜨림
 		if s.get("end_hit") is Dictionary:
-			t += float(s["end_hit"]["mul"])
-			if s["end_hit"].get("hand") is Dictionary:
-				t += float(s["end_hit"]["hand"]["mul"])
+			var eh: Dictionary = s["end_hit"]
+			t += float(eh["mul"]) * (float(ec.get("n_ref", 1)) if bool(eh.get("per_beat", false)) else 1.0) + float(eh.get("per_wound", 0.0)) * WOUND_REF
+			if eh.get("hand") is Dictionary:
+				t += float(eh["hand"]["mul"])
 		if s.get("end_zone") is Dictionary:
 			var ez: Dictionary = s["end_zone"]
 			if float(ez.get("tick", 0.0)) > 0.0:
@@ -561,10 +572,12 @@ func _one_sum(s: Dictionary, glyph_burst: float) -> float:
 			var sc: Dictionary = s["scorch"]
 			wt += float(sc.get("mul", 0.0)) * floorf(float(sc["time"]) / float(sc.get("tick", 0.5)) + 1e-6)
 		return wt
-	var tt := float(s.get("mul", 1.0))
+	var tt := float(s.get("mul", 1.0)) + float(s.get("per_wound", 0.0)) * WOUND_REF   # 쌍도끼 상처 터뜨림(셈 기준 상처 수)
+	if s.get("crack") is Dictionary:   # 천 개의 상처: 남긴 상처마다 금이 한 번씩
+		tt += float(s["crack"]["mul"]) * float(1 + int(s.get("wound_add", 0)))
 	var q: Variant = s.get("then")
 	while q is Dictionary:
-		tt += float((q as Dictionary).get("mul", 1.0))
+		tt += float((q as Dictionary).get("mul", 1.0)) + float((q as Dictionary).get("per_wound", 0.0)) * WOUND_REF
 		q = (q as Dictionary).get("then")
 	return tt
 

@@ -16,7 +16,8 @@ var _wounds := 0
 const SECS := {"boreumdal": 13.4, "deungdae": 8.8, "ieumjul": 6.0, "byeorak": 3.0, "haetgwi": 2.8, "geuneul": 2.6,
 	"bitjang": 5.4, "bitgil": 4.8, "dolpalmae": 3.6, "doldam": 4.5, "barammaki": 4.6, "moli": 4.0, "milmul": 3.4,
 	"maetdol": 4.8, "goljjagi": 8.0, "baramgaebi": 4.4, "byeorang": 3.4, "supgil": 2.8, "ure": 4.6, "gorang": 4.9,   # 양손도끼 진화(328): 남는 장판·늦은 판정까지
-	"mulre": 2.0, "ssonsal": 5.0, "jebi": 2.6, "talchum": 3.8, "sinbaram": 7.8}   # 쌍도끼(334): 다시 쓰기·남는 장판·끝 돌풍까지
+	"mulre": 3.6, "ssonsal": 7.5, "jebi": 4.0, "talchum": 5.6, "sinbaram": 7.8,   # 쌍도끼(334): 다시 쓰기·남는 장판·끝 돌풍까지
+	"gawi": 3.2, "bongsunga": 3.8, "noeul": 4.2, "ttakttaguri": 2.2, "nanjang": 1.6}   # 쌍도끼 진화(336): 남는 잔상·찢긴 길·긴 저녁·행렬까지
 
 
 func _initialize() -> void:

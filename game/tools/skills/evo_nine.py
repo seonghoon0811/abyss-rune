@@ -489,3 +489,237 @@ def add_ga(S, F, P):
 
     for (aid, key), r in REAL_GA.items():
         S[B + aid, key]["real"] = r
+
+
+# ================================================================== 쌍도끼(da, g1.3.336) — 시트 02 기술_진화 147~194행 · 기술_룬변화 183~242행
+# 합 셈: 상처 터뜨림 per_wound × 셈 기준 상처 다섯(kits.da.wounds.ref) · 금 crack.mul × (1 + wound_add) · 장단 echo_combo n_ref번.
+# 다시 쓰기(쏜살)는 한 번 쓴 합이 기준이라 늘어난 번은 t_extra(= 한 번 합 × 늘어난 몫)로 셈.
+
+# (기술, 갈래) → real. evo_bot `--weapon=da --wounds=5`(+ 금·장단은 --shoot)으로 잰 뒤 채움.
+# 상처는 과녁마다 다섯을 미리 쌓고 잼(--wounds=5) — 기술 제 판정도 상처를 내므로 터뜨리는 몫은 셈(다섯)보다 큼(최대 열).
+# 갈래 맞춤 = 같은 단 두 갈래가 서로 모든 자리에서 약하지 않게(밸런스 규칙 ②), 둘째 단이 첫 단보다 모든 자리에서 약하지 않게(③).
+# 무아지경(sinbaram)은 잔상·대기·칼바람·늘어남이 다른 기술·움직임·처치 몫이라 봇이 못 봄 → real 없음(시트 배를 그대로 한 대에).
+REAL_DA = {
+    ("mulre", "b"): 0.746,        # 아홉 바퀴가 한 적에 다 들지 않음(0.72·0.71·0.89)
+    ("mulre", "b2"): 0.942,       # (1.29·1.06·1.29)
+    ("gawi", "a"): 0.726,         # 세 X가 같은 때 닿아 상처는 하나만 터짐(0.67·0.60·0.73) + 갈래 맞춤
+    ("gawi", "b"): 1.075,         # 갈래 맞춤(0.97·1.00·1.06)
+    ("gawi", "a2"): 0.685,        # 찢긴 길(1.05·0.91·1.15) + 끝맺는 이빨과 갈래 맞춤
+    ("gawi", "b2"): 1.17,         # 제 엇갈림이 낸 상처까지 터뜨림(1.75·1.80·1.95)
+    ("ssonsal", "a"): 0.953,      # 갈래 맞춤(1.01·1.08·0.99) — 두 갈래 꼴이 비슷해 좁은 틈에서 맞춤
+    ("ssonsal", "b"): 1.111,      # (1.15·1.29·1.15)
+    ("ssonsal", "a2"): 0.752,     # 안쪽 터짐이 셈보다 덜 닿음(1.06·1.10·0.98)
+    ("ssonsal", "b2"): 1.18,      # 처형(20% 아래 ×4) 몫
+    ("jebi", "b2"): 0.897,        # (6m 1.21·1.08·1.08)
+    ("talchum", "a2"): 0.798,     # 갈래 맞춤(1.13·1.13·1.03)
+    ("talchum", "b2"): 1.153,     # 열여섯 번이 낸 상처를 끝에 벌림(1.58·1.81·1.77)
+    ("bukchum", "b"): 0.874,      # 빨라진 박자가 5초에 열둘을 다 못 침(0.81·0.83·0.83, --shoot)
+    ("bukchum", "b2"): 0.897,     # (1.14·1.21·1.24, --shoot)
+    ("saengchaegi", "a"): 0.825,  # 번지는 금은 쓰러져야 보임 + 깊은 금과 갈래 맞춤(0.95 모든 자리, --shoot)
+    ("saengchaegi", "b"): 0.721,  # 상처는 열까지라 여섯씩 다 쌓이지 않음(0.89·0.86·0.81, --shoot)
+    ("saengchaegi", "b2"): 0.851,  # (1.31·1.25·1.89, --shoot)
+    ("noeul", "b"): 1.037,        # (1.05·1.05·1.12, --shoot)
+    ("noeul", "a2"): 0.959,       # (1.36·1.18·1.03, --shoot)
+    ("noeul", "b2"): 1.182,       # 처형(25% 아래 ×2) 몫 1.14 + 갈래 맞춤
+}
+
+
+def _da_spins(ts, r, n_after, mul=0.4):
+    out = []
+    for t in ts:
+        s = {"t": t, "shape": "circle", "radius": r, "mul": mul, "knock": 0.1}
+        cur = s
+        for _ in range(n_after):
+            cur["then"] = {"delay": 0.25, "shape": "circle", "radius": r, "mul": 0.15, "look": "afterimage"}
+            cur = cur["then"]
+        out.append(s)
+    return out
+
+
+def add_da(S, F, P):
+    import copy
+    import json
+    import math
+    import os
+    B = "berserker."
+    bal = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "data", "balance.json")
+    A = json.load(open(bal, encoding="utf-8"))["classes"]["berserker"]["arts"]
+
+    def st(aid):
+        return copy.deepcopy(A[aid]["strikes"])
+
+    # ---- 엇갈린 물레(다섯 바퀴 0.4 + 잔상 둘 0.15 + 미끄러져 멈춤 0.24 = 3.74)
+    k = B + "mulre"
+    ts5 = [s["t"] for s in A["mulre"]["strikes"][:5]]
+    stop = A["mulre"]["strikes"][5]
+    stop_a = dict(copy.deepcopy(stop), radius=round(stop["radius"] * 1.15, 3))
+    ts9 = [round(0.15 + 0.135 * i, 3) for i in range(9)]
+    spin_a = _da_spins(ts5, 3.45, 3) + [stop_a]
+    spin_b = _da_spins(ts9, 3.0, 2) + [copy.deepcopy(stop)]
+    S[k, "a"] = P(defs={"strikes": spin_a}, note="둘레 1.15배, 잔상 셋")
+    S[k, "b"] = P(defs={"strikes": spin_b}, note="아홉 바퀴(잔상 둘씩)로 잘게")
+    S[k, "a2"] = P(defs={"strikes": spin_a + [
+        {"t": 1.4, "shape": "zone", "kind": "afterimage_dance", "r": 3.5, "time": 2.0, "tick": 0.25, "mul": 0.15}]},
+                   note="a + 끝난 자리에 잔상이 2초 더 돎(0.25초마다)")
+    S[k, "b2"] = P(defs={"time": 1.75, "cancel": 1.6, "strikes": spin_b + [
+        {"t": 1.55, "shape": "circle", "radius": 3.5, "mul": 0.5, "knock": 0.6, "per_wound": 0.2, "consume": True, "look": "cross_cut"}]},
+                   note="b + 끝에 엇갈려 베며 상처를 모두 터뜨림")
+
+    # ---- 엇날 가위(엇갈림 0.8 × 2 + 나는 X 1.0 + 상처 0.16 × 5 = 3.4)
+    k = B + "gawi"
+    gx = st("gawi")
+    X = gx[2]
+    side_x = []
+    for d in (25, -25):
+        c = copy.deepcopy(X)
+        c["turn"] = d
+        c["split_of"] = True
+        side_x.append(c)
+    S[k, "a"] = P(add=side_x, note="X 셋이 부채꼴(±25°)로 날아감")
+    stay = {"t": 0.5, "shape": "cone", "length": 5.0, "angle": 90, "mul": 0.4, "knock": 0.1, "look": "x_stay",
+            "then": {"delay": 1.0, "shape": "circle", "at": 2.5, "radius": 3.0, "mul": 1.2, "knock": 0.6,
+                     "per_wound": 0.16, "wound_need": 5, "consume": True, "look": "x_burst"}}
+    S[k, "b"] = P(patch={"strikes.2": stay}, note="X가 날아가지 않고 앞 2.5m에 박혀 1초 뒤 터짐(상처 다섯이면 터뜨림)")
+    torn = [{"t": 0.55, "shape": "zone", "kind": "torn_sky", "off": [3.0, 0.0], "turn": d, "length": 8.0, "r": 2.5, "time": 2.5,
+             "tick": 0.5, "mul": 0.2} for d in (0, 25, -25)]
+    S[k, "a2"] = P(add=side_x + torn, note="a + X 셋이 지난 길(너비 5m)이 2.5초 동안 찢겨 있음(0.5초마다)")
+    big = copy.deepcopy(stay)
+    big["then"].update({"radius": 3.0, "mul": 1.5, "knock": 1.0, "per_wound": 0.3, "wound_need": 1, "look": "x_burst_big"})
+    S[k, "b2"] = P(patch={"strikes.2": big}, note="b + 상처가 하나라도 있으면 모두 태워 X 하나에")
+
+    # ---- 야성 해방(발톱 0.274 × 12 + 뜯어 올림 0.808 = 4.1, 밸런스 12-23 1.1초)
+    k = B + "nanjang"
+    nk = st("nanjang")
+    claws, fin = nk[:12], nk[12]
+    more = []
+    for i in range(6):
+        c = copy.deepcopy(claws[-1])
+        c["t"] = round(claws[-1]["t"] + 0.047 * (i + 1), 3)
+        more.append(c)
+    fin_a = dict(copy.deepcopy(fin), t=1.2)
+    long_a = {"time": 1.4, "cancel": 1.3, "dash_to": 1.15}
+    S[k, "a"] = P(defs=dict(long_a, strikes=claws + more + [fin_a]), note="발톱 여섯 더(열여덟), 1.4초")
+    gouge = [{"t": claws[i]["t"], "shape": "line", "from": 0.3, "length": 5.5, "width": 2.0, "mul": 0.4, "knock": 0.3, "look": "gouge"}
+             for i in range(1, 12, 2)]
+    S[k, "b"] = P(defs={"strikes": gouge + [fin]}, note="발톱이 여섯으로 줄고 한 번마다 5.5m 땅이 팸")
+    S[k, "a2"] = P(defs=dict(long_a, strikes=claws + more + [fin_a], kill_turn={"r": 6.0, "n": 4}),
+                   note="a + 쓰러뜨리면 6m 안 가장 가까운 적 쪽으로 틀어 나아감(네 번까지)")
+    S[k, "b2"] = P(defs={"time": 1.2, "cancel": 1.1, "strikes": gouge + [fin, {
+        "t": 1.0, "shape": "circle", "radius": 3.5, "mul": 0.6, "knock": 1.0, "per_wound": 0.15, "consume": True, "look": "roar"}]},
+                   note="b + 끝에 외쳐 둘레 3.5m 상처를 모두 터뜨림(제 발톱이 낸 상처까지 열 남짓)")
+
+    # ---- 쏜살(스침 0.5 + 벌어지는 줄 0.36 = 한 번 0.86, 세 번)
+    k = B + "ssonsal"
+    one = 0.86
+    rc = copy.deepcopy(A["ssonsal"]["recast"])
+    rc5 = dict(copy.deepcopy(rc), n=4, window=6.0)
+    S[k, "a"] = P(defs={"recast": rc5}, t_extra=round(one * (5 / 3 - 1), 3), note="다섯 번까지(6초 안)")
+    S[k, "b"] = P(defs={"dash": 16.0}, note="한 번에 16m")
+    rc5b = copy.deepcopy(rc5)
+    for s in rc5b["final"]["strikes"]:
+        if s.get("pop_zones"):
+            s["pop_zones"] = {"mul": 1.5, "knock": 0.8}
+    S[k, "a2"] = P(defs={"recast": rc5b}, t_extra=round((5 * one + 1.5) / 3 - one, 3),
+                   note="a + 줄이 셋 넘게 남았으면 그 안쪽이 통째로 벌어짐(1.5)")
+    S[k, "b2"] = P(defs={"dash": 16.0, "execute": {"below": 0.2, "k": 4.0}}, note="b + 생명 20% 아래는 네 배")
+
+    # ---- 쌍익 투척(날개 0.35 × 2 + 소용돌이 0.3 × 6 + 돌아옴 0.63 = 3.13)
+    k = B + "jebi"
+    wings2 = [{"t": 0.32, "shape": "stroke", "a": [1.0, sd * 4.0], "b": [6.0, sd * 1.0], "width": 2.0, "mul": 0.35, "look": "wing_ghost"}
+              for sd in (1, -1)]
+    S[k, "a"] = P(add=wings2, note="잔상 날개 둘이 더 크게 휘어 남")
+    S[k, "b"] = P(patch={"strikes.2.time": 3.0}, note="만나서 3초 돎")
+    burst8 = [{"t": 0.5, "shape": "stroke", "a": [6.0, 0.0],
+               "b": [round(6.0 + 7.0 * math.cos(math.tau * i / 8), 2), round(7.0 * math.sin(math.tau * i / 8), 2)],
+               "width": 2.0, "mul": 0.3, "knock": 0.4, "look": "wing_burst"} for i in range(8)]
+    S[k, "a2"] = P(add=wings2 + burst8, note="a + 만난 자리(앞 6m)에서 빛이 여덟 쪽으로 7m")
+    S[k, "b2"] = P(defs={"time": 1.1, "cancel": 1.0, "leap": 6.0, "leap_min": 6.0, "leap_from": 0.5, "leap_to": 0.85},
+                   patch={"strikes.2.time": 3.0},
+                   add=[{"t": 0.9, "shape": "circle", "radius": 3.0, "mul": 1.5, "knock": 1.2, "look": "wing_slam"}],
+                   note="b + 만난 자리로 뛰어 두 도끼를 받아 내리찍음")
+
+    # ---- 상흔 개화(꽃 1.21 + 상처 0.56 × 5 = 4.01)
+    k = B + "bongsunga"
+    S[k, "a"] = P(patch={"strikes.0.wound_spread": {"r": 8.0, "n": 4, "mul": 0.2, "add": 2}}, note="꽃잎이 8m·넷에게, 상처 셋씩")
+    S[k, "b"] = P(patch={"strikes.0.gather": True, "strikes.0.gather_max": 30},
+                  note="둘레 상처를 가장 상처가 많은 적 하나에게 모아(서른까지) 그 적만 핌")
+    S[k, "a2"] = P(patch={"strikes.0.wound_spread": {"r": 8.0, "n": 4, "mul": 0.2, "add": 2}},
+                   add=[{"t": 0.55, "shape": "zone", "kind": "bloom_field", "r": 9.0, "time": 3.0, "tick": 0.5, "mul": 0.15,
+                         "tick_one": 9.0, "tick_spread": True}], note="a + 꽃이 3초 남아 0.5초마다 꽃잎 하나씩 돌아가며")
+    S[k, "b2"] = P(defs={"time": 1.1, "cancel": 1.0}, patch={"strikes.0.gather": True, "strikes.0.gather_max": 30},
+                   add=[{"t": 0.95, "shape": "circle", "radius": 11.0, "mul": 1.2, "knock": 0.6, "look": "bloom_big"}],
+                   note="b + 꽃이 진 자리에서 11m 큰 꽃이 한 번 더")
+
+    # ---- 거수 사냥(타고 베기 0.3 × 10 + 머리 2.17 = 5.17)
+    k = B + "ttakttaguri"
+    tk = st("ttakttaguri")
+    cut, head = tk[0], tk[10]
+    cuts14 = [dict(copy.deepcopy(cut), t=round(0.36 + 0.045 * i, 3)) for i in range(14)]
+    head_b = dict(copy.deepcopy(head), t=1.1, mul=round(2.17 * 1.6, 3), radius=3.0)   # 급소: 좁고 세게
+    S[k, "a"] = P(size=1.2, defs={"reset_on_kill": True}, note="베기 둘레 1.2배 + 쓰러뜨리면 대기 없이 다음 큰 적에게")
+    S[k, "b"] = P(defs={"time": 1.3, "cancel": 1.22, "strikes": cuts14 + [head_b]}, note="열네 번 타고 베고 머리 찌르기 1.6배(둘레 3m로 좁게)")
+    S[k, "a2"] = P(size=1.2, defs={"reset_on_kill": True}, add=[
+        {"t": 0.95, "shape": "circle", "radius": 7.0, "mul": 0.8, "knock": 1.0, "look": "giant_fall"}], note="a + 내려설 때 7m 충격")
+    stabs = [{"t": t, "shape": "circle", "radius": 2.0, "mul": 0.8, "knock": 0.1, "look": "nape_stab"} for t in (1.3, 1.55, 1.8)]
+    S[k, "b2"] = P(defs={"time": 1.95, "cancel": 1.85, "strikes": cuts14 + [head_b] + stabs}, note="b + 머리 찌르기 세 번 더(1초)")
+
+    # ---- 탈춤(틱 0.24 × 12 + 끝 1.2 = 4.08)
+    k = B + "talchum"
+    S[k, "a"] = P(patch={"strikes.0.tick": 0.15}, note="스무 번(0.15초마다)")
+    S[k, "b"] = P(patch={"strikes.0.tick": 0.1875, "strikes.0.tick_spread": False, "strikes.0.end_hit.radius": 4.0},
+                  note="한 적 둘레에서만 열여섯 번, 끝도 내 둘레 4m")
+    S[k, "a2"] = P(patch={"strikes.0.tick": 0.15, "strikes.0.end_zone": {
+        "kind": "ghost_march", "r": 3.0, "time": 2.0, "tick": 0.25, "mul": 0.15, "drift": 5.0, "drift_m": 10.0}},
+                   note="a + 끝난 뒤 잔상 행렬이 2초 동안 10m 걸어가며 벰")
+    S[k, "b2"] = P(patch={"strikes.0.tick": 0.1875, "strikes.0.tick_spread": False, "strikes.0.end_hit": {
+        "mul": 1.2, "radius": 14.0, "per_wound": 0.2, "consume": True, "look": "mask_laugh"}},
+                   note="b + 끝에 큰 탈이 14m 안 상처를 모두 벌림")
+
+    # ---- 광란의 장단(맞부딪침 0.8 + 울림 0.4 × 8 + 큰 울림 0.9 = 4.9)
+    k = B + "bukchum"
+    wide = {"strikes.1.r": 5.5, "strikes.1.echo_combo.radius": 5.5, "strikes.1.echo_combo.big.radius": 11.0}
+    fast = {"strikes.1.echo_combo.quick0": 0.15, "strikes.1.echo_combo.quick_max": 0.45, "strikes.1.echo_combo.n_ref": 12}
+    S[k, "a"] = P(patch=wide, note="울림 5.5m · 큰 울림 11m")
+    S[k, "b"] = P(patch=fast, note="처음부터 15% 빠르고(45%까지) 5초에 열두 번")
+    S[k, "a2"] = P(patch=dict(wide, **{"strikes.1.echo_combo.kill_ext": 0.4, "strikes.1.echo_combo.kill_max": 2.0}),
+                   note="a + 쓰러뜨릴 때마다 0.4초(2초까지) 길어짐")
+    S[k, "b2"] = P(patch=dict(fast, **{"strikes.1.end_hit": {"mul": 0.15, "per_beat": True, "radius": 6.0, "knock": 0.8,
+                                                              "look": "last_drum"}}),
+                   note="b + 끝날 때 친 박자마다 0.15를 6m에 한 번에")
+
+    # ---- 무아지경(돌풍 3.0 + 끝 3.12 = 6.12) — 잔상·대기는 다른 기술 몫이라 봇이 못 봄(시트 배를 그대로 한 대에)
+    k = B + "sinbaram"
+    tr = copy.deepcopy(A["sinbaram"]["trance"])
+    S[k, "a"] = P(defs={"trance": dict(tr, n=2)}, note="잔상 둘(0.25·0.45초 뒤)")
+    S[k, "b"] = P(defs={"trance": dict(tr, t=4.5, cd_k=3.0)}, patch={"strikes.1.time": 4.5}, note="4.5초, 대기 세 배")
+    S[k, "a2"] = P(defs={"trance": dict(tr, n=2, trail={"every": 1.5, "r": 2.0, "time": 2.0, "tick": 0.5, "mul": 0.12})}, t_extra=1.0,
+                   note="a + 1.5m 움직일 때마다 칼바람 2초(한 적이 둘쯤 = t_extra 1.0)")
+    S[k, "b2"] = P(defs={"trance": dict(tr, t=4.5, cd_k=3.0, kill_ext=0.3, ext_max=3.0)}, patch={"strikes.1.time": 4.5},
+                   note="b + 쓰러뜨릴 때마다 0.3초(3초까지) 길어짐")
+
+    # ---- 천 개의 상처(돌기 1.0 + 금 1.3 × 3 = 4.9)
+    k = B + "saengchaegi"
+    spread = {"r": 4.0, "n": 4, "add": 2}
+    S[k, "a"] = P(patch={"strikes.0.crack.spread": spread}, note="금 간 적이 쓰러지면 4m 안 넷에게 금과 상처 둘")
+    S[k, "b"] = P(patch={"strikes.0.wound_add": 5}, note="상처 여섯씩")
+    S[k, "a2"] = P(patch={"strikes.0.crack.spread": spread, "strikes.0.crack.shatter": {"r": 2.5, "mul": 0.5}},
+                   note="a + 터진 금이 2.5m 안 금 간 적까지 0.5")
+    S[k, "b2"] = P(patch={"strikes.0.wound_add": 5, "strikes.0.crack.end_k": 1.0}, note="b + 6초 끝에 남은 금이 모두 터짐")
+
+    # ---- 마지막 황혼(황혼 1.62 + 상처 0.6 × 5 + 빛 1.5 = 6.12)
+    k = B + "noeul"
+    dusk = {"t": 1.0, "shape": "zone", "kind": "long_dusk", "follow": True, "r": 14.0, "time": 3.0, "tick": 0.5, "mul": 0.3,
+            "tick_q": {"wounded_only": True, "per_wound": 0.4, "consume": True}}
+    S[k, "a"] = P(add=[dusk], note="3초 더(0.5초마다) 상처 난 적만 0.3 + 새 상처 터뜨림")
+    once = [{"t": 0.6, "shape": "circle", "radius": 14.0, "mul": 3.12, "knock": 1.0, "wounded_only": True, "per_wound": 0.6,
+             "consume": True, "look": "dusk_once"}]
+    S[k, "b"] = P(defs={"time": 0.8, "cancel": 0.7, "strikes": once}, note="한 박자(0.6초)에 상처 난 적 모두")
+    S[k, "a2"] = P(patch={"strikes.0.kill_jump": {"r": 6.0, "n": 6, "mul": 0.8}}, add=[dusk],
+                   note="a + 쓰러진 적의 빛이 6m 안 다음 적에게 0.8(여섯 번까지)")
+    S[k, "b2"] = P(defs={"time": 0.8, "cancel": 0.7, "strikes": once, "execute": {"below": 0.25, "k": 2.0},
+                         "after": [{"t": 1.1, "at": "self", "p": {"shape": "circle", "radius": 14.0, "mul": 1.0, "knock": 0.6,
+                                                                "look": "after_dusk"}}]},
+                   note="b + 0.5초 뒤 어둠 속에서 14m 모두 한 번 더 · 생명 25% 아래 두 배")
+
+    for (aid, key), r in REAL_DA.items():
+        S[B + aid, key]["real"] = r

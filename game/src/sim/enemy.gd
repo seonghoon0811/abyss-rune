@@ -84,6 +84,9 @@ var wounds: int = 0
 var wound_t: float = 0.0
 var crack_t: float = 0.0
 var crack_mul: float = 0.0
+var crack_spread: Dictionary = {}   ## 금 간 채 쓰러지면 곁 적에게 번짐 {r, n, add}(천 개의 상처 a)
+var crack_shatter: Dictionary = {}  ## 금이 터질 때 곁의 금 간 적까지 {r, mul}(천 개의 상처 a2)
+var crack_key: StringName = &""     ## 금을 낸 기술(터지는 한 대가 그 기술의 진화·룬 피해 배를 따름)
 var cut := false                ## 치기 전에 쓰러졌다(빛 끊기, World가 튀게 한다)
 var settle := 0.0               ## 닿는 곳까지 온 뒤 처음 치기까지 숨 고르는 시간(초)
 var notice := 0.0               ## 알아챈 뒤 다가오기 전에 살피는 시간(초)
@@ -542,7 +545,7 @@ func _tick(dt: float, w: World) -> void:
 	crack_t = maxf(crack_t - dt, 0.0)
 	if wounds > 0:
 		wound_t -= dt
-		if wound_t <= 0.0:
+		if wound_t <= 0.0 and crack_t <= 0.0:   # 금이 간 동안은 상처가 아물지 않음
 			wounds = 0
 	orders.clear()
 	requests.clear()

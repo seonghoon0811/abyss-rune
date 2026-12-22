@@ -128,6 +128,12 @@ var trance_t: float = 0.0
 var trance_cd: float = 1.0
 var trance_echo: float = 0.0
 var trance_key: StringName = &""
+var trance_n: int = 1            ## 무아지경 잔상 수(a 넘치는 신명 = 2)
+var trance_ext: float = 0.0       ## 쓰러뜨릴 때마다 길어지는 초(b2)
+var trance_ext_max: float = 0.0
+var trance_ext_sum: float = 0.0
+var trance_trail: Dictionary = {} ## 움직인 길마다 칼바람(a2) {every m, r, time, tick, mul}
+var turn_n: int = 0               ## 야성 해방 a2: 이 쓰기에서 쓰러뜨려 방향을 튼 수
 var drum_k: float = 0.0   ## 광란의 장단: 울림이 쌓여 빨라진 평타(drum_t초 동안)
 var drum_t: float = 0.0
 var area_k: float = 1.0
@@ -860,12 +866,18 @@ func _try_skill(cmd: PlayerCmd) -> bool:
 	zig_pts.clear()
 	zig_on = false
 	ghost_on = false
+	turn_n = 0
 	if def.get("trance") is Dictionary:   # 쌍도끼 신바람: 무아지경(대기가 빨리 돌고 다른 기술에 잔상)
 		var tr: Dictionary = def["trance"]
 		trance_t = float(tr.get("t", 7.0))
 		trance_cd = float(tr.get("cd_k", 2.0))
 		trance_echo = float(tr.get("echo", 0.35))
 		trance_key = k
+		trance_n = int(tr.get("n", 1))
+		trance_ext = float(tr.get("kill_ext", 0.0))
+		trance_ext_max = float(tr.get("ext_max", 0.0))
+		trance_ext_sum = 0.0
+		trance_trail = tr.get("trail", {})
 	var d := cmd.cursor - pos
 	skill_dir = d.normalized() if d.length_squared() > 0.04 else Vector2.from_angle(facing)
 	skill_from = pos

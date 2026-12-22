@@ -726,6 +726,7 @@ func add_zone(p: Dictionary, at: Vector2, src: String, key: StringName, dir := V
 		"tick_one": float(p.get("tick_one", 0.0)), "staff": p.get("staff", {}), "sw_a": 0.0, "sw_cd": {},
 		# 쌍도끼 탈춤(12-23 g1.3.334): tick_spread = tick_one이 아직 안 맞은 적부터 돌아가며(모두 맞으면 다시)
 		"tick_spread": bool(p.get("tick_spread", false)), "spread_seen": {},
+		"tick_q": p.get("tick_q", {}),   # 틱 판정에 더 얹는 칸(긴 저녁: 상처 난 적만·터뜨림)
 		"cast_seen": w.player.cast_n if w.player != null else 0, "echo_n": 0, "pulse_t": 0.0, "moon_n": 0,
 		"wall": p.get("wall", {}),   # 빛의 벽(천벽) — wall_stops·wall_struck
 		# 양손도끼(12-23): length = 긴 띠 장판(pos에서 dir로 length m, 반너비 r — 심연 개방의 틈) · fall {below} 틱마다 틈 위의
@@ -900,8 +901,8 @@ func combo_echo(at: Vector2, dir: Vector2) -> void:
 			var add := minf(float(ec["ext"]), maxf(float(ec.get("ext_max", 2.0)) - float(z.get("ext_sum", 0.0)), 0.0))
 			z["ext_sum"] = float(z.get("ext_sum", 0.0)) + add
 			z["left"] = float(z["left"]) + add
-		if float(ec.get("quick", 0.0)) > 0.0:   # 박자가 점점 빨라짐: 울림마다 평타 빠르기 +quick(quick_max까지), 장판이 남은 동안
-			w.player.drum_k = minf(float(ec["quick"]) * float(z["ec_n"]), float(ec.get("quick_max", 0.3)))
+		if float(ec.get("quick", 0.0)) > 0.0:   # 박자가 점점 빨라짐: 울림마다 평타 빠르기 +quick(quick_max까지), 장판이 남은 동안 · quick0 = 처음부터(b)
+			w.player.drum_k = minf(float(ec.get("quick0", 0.0)) + float(ec["quick"]) * float(z["ec_n"]), float(ec.get("quick_max", 0.3)))
 			w.player.drum_t = float(z["left"])
 		w.events.push(&"delayed_strike", {"key": z["key"], "sub": "arm_echo", "src": str(z["src"]), "pos": at, "dir": dir,
 			"center": res["center"], "radius": res["r"], "shape": "cone", "hits": res["hits"], "kills": res["kills"], "from": at,
@@ -962,6 +963,8 @@ func _tick_zones(dt: float) -> void:
 				if float(z["length"]) > 0.0:   # 긴 틈: 띠 판정
 					q = {"shape": "seg", "pa": z["pos"], "pb": zone_end(z), "width": float(z["r"]) * 2.0, "mul": float(z["mul"]),
 						"knock": float(z["knock"]), "stun": float(z["stun"]), "launch": float(z["launch"])}
+				if not (z["tick_q"] as Dictionary).is_empty():
+					q.merge(z["tick_q"], true)
 				if not (z["fall"] as Dictionary).is_empty():
 					_fall_in(z)
 				var tat: Vector2 = z["pos"]
@@ -1018,10 +1021,13 @@ func _tick_zones(dt: float) -> void:
 
 
 ## 이 기술이 깐 장판을 모두 다음 틱에 끝냄(끝 판정 end_hit이 남). 쌍도끼 쏜살 둘째 돌진.
-func end_zones_of(key: StringName) -> void:
+func end_zones_of(key: StringName) -> Array[Vector2]:
+	var mids: Array[Vector2] = []   # 끝낸 장판의 가운데(이어진 살기: 줄들이 두른 안쪽)
 	for z: Dictionary in zones:
 		if z["key"] == key and not (z["end_hit"] as Dictionary).is_empty():
 			z["left"] = minf(float(z["left"]), 0.001)
+			mids.append(zone_mid(z))
+	return mids
 
 
 ## 불의 길(잉걸 a2): 같은 기술의 다른 문자까지(range m 안) 불길이 이어져 tick마다 그 사이를 친다.
@@ -1352,6 +1358,8 @@ func _strings_end(z: Dictionary) -> void:
 func _zone_end_hit(z: Dictionary) -> void:
 	var q: Dictionary = (z["end_hit"] as Dictionary).duplicate()
 	q["shape"] = "circle"
+	if bool(q.get("per_beat", false)):   # 마지막 북(광란의 장단 b2): 그동안 친 박자를 한 번에(박자마다 mul)
+		q["mul"] = float(q.get("mul", 0.1)) * float(maxi(int(z.get("ec_n", 0)), 1))
 	var to_hand := bool(q.get("to_hand", false))   # 쌍익 투척: 도끼가 손으로 돌아오며 그 길을 벰(장판 자리 → 지금 내 자리)
 	if float(z["length"]) > 0.0 or to_hand:   # 긴 틈이 닫히며 씹어 부숨: 띠 전체
 		q["shape"] = "seg"

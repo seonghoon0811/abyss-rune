@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.335",
+  "version": "g1.3.343",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -25336,7 +25336,859 @@
               "look": "slide_stop"
             }
           ],
-          "desc": "두 도끼를 펼치고 2초 동안 달리듯 돈다. 도는 동안 걸음이 빨라지고, 몸 뒤로 잔상 둘이 반 박자 늦게 따라 돌며 같은 자리를 다시 벤다. 벨 때마다 빛 상처가 쌓인다"
+          "desc": "두 도끼를 펼치고 2초 동안 달리듯 돈다. 도는 동안 걸음이 빨라지고, 몸 뒤로 잔상 둘이 반 박자 늦게 따라 돌며 같은 자리를 다시 벤다. 벨 때마다 빛 상처가 쌓인다",
+          "evo": {
+            "a": {
+              "branch": "a",
+              "rank": 3,
+              "name": "세 번째 잔상",
+              "text": "잔상이 하나 더 늘어난다",
+              "mul": 0.9,
+              "cd_mul": 1.0,
+              "cost_add": 2.0,
+              "r_mul": 1.25,
+              "count_add": 1,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "orbit",
+              "anim": "same",
+              "fx": "꽃잎처럼 겹쳐 도는 잔상 셋",
+              "hit_k": 0.75,
+              "sum0": 3.74,
+              "sum1": 4.49,
+              "def": {
+                "strikes": [
+                  {
+                    "t": 0.15,
+                    "shape": "circle",
+                    "radius": 3.45,
+                    "mul": 0.4,
+                    "knock": 0.1,
+                    "then": {
+                      "delay": 0.25,
+                      "shape": "circle",
+                      "radius": 3.45,
+                      "mul": 0.15,
+                      "look": "afterimage",
+                      "then": {
+                        "delay": 0.25,
+                        "shape": "circle",
+                        "radius": 3.45,
+                        "mul": 0.15,
+                        "look": "afterimage",
+                        "then": {
+                          "delay": 0.25,
+                          "shape": "circle",
+                          "radius": 3.45,
+                          "mul": 0.15,
+                          "look": "afterimage"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "t": 0.4,
+                    "shape": "circle",
+                    "radius": 3.45,
+                    "mul": 0.4,
+                    "knock": 0.1,
+                    "then": {
+                      "delay": 0.25,
+                      "shape": "circle",
+                      "radius": 3.45,
+                      "mul": 0.15,
+                      "look": "afterimage",
+                      "then": {
+                        "delay": 0.25,
+                        "shape": "circle",
+                        "radius": 3.45,
+                        "mul": 0.15,
+                        "look": "afterimage",
+                        "then": {
+                          "delay": 0.25,
+                          "shape": "circle",
+                          "radius": 3.45,
+                          "mul": 0.15,
+                          "look": "afterimage"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "t": 0.65,
+                    "shape": "circle",
+                    "radius": 3.45,
+                    "mul": 0.4,
+                    "knock": 0.1,
+                    "then": {
+                      "delay": 0.25,
+                      "shape": "circle",
+                      "radius": 3.45,
+                      "mul": 0.15,
+                      "look": "afterimage",
+                      "then": {
+                        "delay": 0.25,
+                        "shape": "circle",
+                        "radius": 3.45,
+                        "mul": 0.15,
+                        "look": "afterimage",
+                        "then": {
+                          "delay": 0.25,
+                          "shape": "circle",
+                          "radius": 3.45,
+                          "mul": 0.15,
+                          "look": "afterimage"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "t": 0.9,
+                    "shape": "circle",
+                    "radius": 3.45,
+                    "mul": 0.4,
+                    "knock": 0.1,
+                    "then": {
+                      "delay": 0.25,
+                      "shape": "circle",
+                      "radius": 3.45,
+                      "mul": 0.15,
+                      "look": "afterimage",
+                      "then": {
+                        "delay": 0.25,
+                        "shape": "circle",
+                        "radius": 3.45,
+                        "mul": 0.15,
+                        "look": "afterimage",
+                        "then": {
+                          "delay": 0.25,
+                          "shape": "circle",
+                          "radius": 3.45,
+                          "mul": 0.15,
+                          "look": "afterimage"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "t": 1.15,
+                    "shape": "circle",
+                    "radius": 3.45,
+                    "mul": 0.4,
+                    "knock": 0.1,
+                    "then": {
+                      "delay": 0.25,
+                      "shape": "circle",
+                      "radius": 3.45,
+                      "mul": 0.15,
+                      "look": "afterimage",
+                      "then": {
+                        "delay": 0.25,
+                        "shape": "circle",
+                        "radius": 3.45,
+                        "mul": 0.15,
+                        "look": "afterimage",
+                        "then": {
+                          "delay": 0.25,
+                          "shape": "circle",
+                          "radius": 3.45,
+                          "mul": 0.15,
+                          "look": "afterimage"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "t": 1.35,
+                    "shape": "circle",
+                    "radius": 4.025,
+                    "mul": 0.24,
+                    "knock": 0.6,
+                    "look": "slide_stop"
+                  }
+                ]
+              },
+              "note": "둘레 1.15배, 잔상 셋"
+            },
+            "b": {
+              "branch": "b",
+              "rank": 3,
+              "name": "바짝 붙은 회전",
+              "text": "좁게 돌며 한 적을 잘게 벤다",
+              "mul": 1.0,
+              "cd_mul": 1.0,
+              "cost_add": 2.0,
+              "r_mul": 1.0,
+              "count_add": 4,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "repeat",
+              "anim": "same",
+              "fx": "은빛 실타래처럼 엉킨 칼금",
+              "hit_k": 0.767,
+              "sum0": 3.74,
+              "sum1": 4.879,
+              "def": {
+                "strikes": [
+                  {
+                    "t": 0.15,
+                    "shape": "circle",
+                    "radius": 3.0,
+                    "mul": 0.4,
+                    "knock": 0.1,
+                    "then": {
+                      "delay": 0.25,
+                      "shape": "circle",
+                      "radius": 3.0,
+                      "mul": 0.15,
+                      "look": "afterimage",
+                      "then": {
+                        "delay": 0.25,
+                        "shape": "circle",
+                        "radius": 3.0,
+                        "mul": 0.15,
+                        "look": "afterimage"
+                      }
+                    }
+                  },
+                  {
+                    "t": 0.285,
+                    "shape": "circle",
+                    "radius": 3.0,
+                    "mul": 0.4,
+                    "knock": 0.1,
+                    "then": {
+                      "delay": 0.25,
+                      "shape": "circle",
+                      "radius": 3.0,
+                      "mul": 0.15,
+                      "look": "afterimage",
+                      "then": {
+                        "delay": 0.25,
+                        "shape": "circle",
+                        "radius": 3.0,
+                        "mul": 0.15,
+                        "look": "afterimage"
+                      }
+                    }
+                  },
+                  {
+                    "t": 0.42,
+                    "shape": "circle",
+                    "radius": 3.0,
+                    "mul": 0.4,
+                    "knock": 0.1,
+                    "then": {
+                      "delay": 0.25,
+                      "shape": "circle",
+                      "radius": 3.0,
+                      "mul": 0.15,
+                      "look": "afterimage",
+                      "then": {
+                        "delay": 0.25,
+                        "shape": "circle",
+                        "radius": 3.0,
+                        "mul": 0.15,
+                        "look": "afterimage"
+                      }
+                    }
+                  },
+                  {
+                    "t": 0.555,
+                    "shape": "circle",
+                    "radius": 3.0,
+                    "mul": 0.4,
+                    "knock": 0.1,
+                    "then": {
+                      "delay": 0.25,
+                      "shape": "circle",
+                      "radius": 3.0,
+                      "mul": 0.15,
+                      "look": "afterimage",
+                      "then": {
+                        "delay": 0.25,
+                        "shape": "circle",
+                        "radius": 3.0,
+                        "mul": 0.15,
+                        "look": "afterimage"
+                      }
+                    }
+                  },
+                  {
+                    "t": 0.69,
+                    "shape": "circle",
+                    "radius": 3.0,
+                    "mul": 0.4,
+                    "knock": 0.1,
+                    "then": {
+                      "delay": 0.25,
+                      "shape": "circle",
+                      "radius": 3.0,
+                      "mul": 0.15,
+                      "look": "afterimage",
+                      "then": {
+                        "delay": 0.25,
+                        "shape": "circle",
+                        "radius": 3.0,
+                        "mul": 0.15,
+                        "look": "afterimage"
+                      }
+                    }
+                  },
+                  {
+                    "t": 0.825,
+                    "shape": "circle",
+                    "radius": 3.0,
+                    "mul": 0.4,
+                    "knock": 0.1,
+                    "then": {
+                      "delay": 0.25,
+                      "shape": "circle",
+                      "radius": 3.0,
+                      "mul": 0.15,
+                      "look": "afterimage",
+                      "then": {
+                        "delay": 0.25,
+                        "shape": "circle",
+                        "radius": 3.0,
+                        "mul": 0.15,
+                        "look": "afterimage"
+                      }
+                    }
+                  },
+                  {
+                    "t": 0.96,
+                    "shape": "circle",
+                    "radius": 3.0,
+                    "mul": 0.4,
+                    "knock": 0.1,
+                    "then": {
+                      "delay": 0.25,
+                      "shape": "circle",
+                      "radius": 3.0,
+                      "mul": 0.15,
+                      "look": "afterimage",
+                      "then": {
+                        "delay": 0.25,
+                        "shape": "circle",
+                        "radius": 3.0,
+                        "mul": 0.15,
+                        "look": "afterimage"
+                      }
+                    }
+                  },
+                  {
+                    "t": 1.095,
+                    "shape": "circle",
+                    "radius": 3.0,
+                    "mul": 0.4,
+                    "knock": 0.1,
+                    "then": {
+                      "delay": 0.25,
+                      "shape": "circle",
+                      "radius": 3.0,
+                      "mul": 0.15,
+                      "look": "afterimage",
+                      "then": {
+                        "delay": 0.25,
+                        "shape": "circle",
+                        "radius": 3.0,
+                        "mul": 0.15,
+                        "look": "afterimage"
+                      }
+                    }
+                  },
+                  {
+                    "t": 1.23,
+                    "shape": "circle",
+                    "radius": 3.0,
+                    "mul": 0.4,
+                    "knock": 0.1,
+                    "then": {
+                      "delay": 0.25,
+                      "shape": "circle",
+                      "radius": 3.0,
+                      "mul": 0.15,
+                      "look": "afterimage",
+                      "then": {
+                        "delay": 0.25,
+                        "shape": "circle",
+                        "radius": 3.0,
+                        "mul": 0.15,
+                        "look": "afterimage"
+                      }
+                    }
+                  },
+                  {
+                    "t": 1.35,
+                    "shape": "circle",
+                    "radius": 3.5,
+                    "mul": 0.24,
+                    "knock": 0.6,
+                    "look": "slide_stop"
+                  }
+                ]
+              },
+              "note": "아홉 바퀴(잔상 둘씩)로 잘게"
+            },
+            "a2": {
+              "branch": "a",
+              "rank": 5,
+              "name": "남겨진 춤",
+              "text": "끝난 자리에 잔상이 2초 더 돈다",
+              "mul": 1.28,
+              "cd_mul": 1.0,
+              "cost_add": 5.0,
+              "r_mul": 1.29,
+              "count_add": 0,
+              "time": 2.0,
+              "lumen": 0.0,
+              "mech": "linger",
+              "anim": "same",
+              "fx": "스스로 도는 자줏빛 잔상",
+              "hit_k": 0.841,
+              "sum0": 3.74,
+              "sum1": 5.69,
+              "def": {
+                "strikes": [
+                  {
+                    "t": 0.15,
+                    "shape": "circle",
+                    "radius": 3.45,
+                    "mul": 0.4,
+                    "knock": 0.1,
+                    "then": {
+                      "delay": 0.25,
+                      "shape": "circle",
+                      "radius": 3.45,
+                      "mul": 0.15,
+                      "look": "afterimage",
+                      "then": {
+                        "delay": 0.25,
+                        "shape": "circle",
+                        "radius": 3.45,
+                        "mul": 0.15,
+                        "look": "afterimage",
+                        "then": {
+                          "delay": 0.25,
+                          "shape": "circle",
+                          "radius": 3.45,
+                          "mul": 0.15,
+                          "look": "afterimage"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "t": 0.4,
+                    "shape": "circle",
+                    "radius": 3.45,
+                    "mul": 0.4,
+                    "knock": 0.1,
+                    "then": {
+                      "delay": 0.25,
+                      "shape": "circle",
+                      "radius": 3.45,
+                      "mul": 0.15,
+                      "look": "afterimage",
+                      "then": {
+                        "delay": 0.25,
+                        "shape": "circle",
+                        "radius": 3.45,
+                        "mul": 0.15,
+                        "look": "afterimage",
+                        "then": {
+                          "delay": 0.25,
+                          "shape": "circle",
+                          "radius": 3.45,
+                          "mul": 0.15,
+                          "look": "afterimage"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "t": 0.65,
+                    "shape": "circle",
+                    "radius": 3.45,
+                    "mul": 0.4,
+                    "knock": 0.1,
+                    "then": {
+                      "delay": 0.25,
+                      "shape": "circle",
+                      "radius": 3.45,
+                      "mul": 0.15,
+                      "look": "afterimage",
+                      "then": {
+                        "delay": 0.25,
+                        "shape": "circle",
+                        "radius": 3.45,
+                        "mul": 0.15,
+                        "look": "afterimage",
+                        "then": {
+                          "delay": 0.25,
+                          "shape": "circle",
+                          "radius": 3.45,
+                          "mul": 0.15,
+                          "look": "afterimage"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "t": 0.9,
+                    "shape": "circle",
+                    "radius": 3.45,
+                    "mul": 0.4,
+                    "knock": 0.1,
+                    "then": {
+                      "delay": 0.25,
+                      "shape": "circle",
+                      "radius": 3.45,
+                      "mul": 0.15,
+                      "look": "afterimage",
+                      "then": {
+                        "delay": 0.25,
+                        "shape": "circle",
+                        "radius": 3.45,
+                        "mul": 0.15,
+                        "look": "afterimage",
+                        "then": {
+                          "delay": 0.25,
+                          "shape": "circle",
+                          "radius": 3.45,
+                          "mul": 0.15,
+                          "look": "afterimage"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "t": 1.15,
+                    "shape": "circle",
+                    "radius": 3.45,
+                    "mul": 0.4,
+                    "knock": 0.1,
+                    "then": {
+                      "delay": 0.25,
+                      "shape": "circle",
+                      "radius": 3.45,
+                      "mul": 0.15,
+                      "look": "afterimage",
+                      "then": {
+                        "delay": 0.25,
+                        "shape": "circle",
+                        "radius": 3.45,
+                        "mul": 0.15,
+                        "look": "afterimage",
+                        "then": {
+                          "delay": 0.25,
+                          "shape": "circle",
+                          "radius": 3.45,
+                          "mul": 0.15,
+                          "look": "afterimage"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "t": 1.35,
+                    "shape": "circle",
+                    "radius": 4.025,
+                    "mul": 0.24,
+                    "knock": 0.6,
+                    "look": "slide_stop"
+                  },
+                  {
+                    "t": 1.4,
+                    "shape": "zone",
+                    "kind": "afterimage_dance",
+                    "r": 3.5,
+                    "time": 2.0,
+                    "tick": 0.25,
+                    "mul": 0.15
+                  }
+                ]
+              },
+              "note": "a + 끝난 자리에 잔상이 2초 더 돎(0.25초마다)"
+            },
+            "b2": {
+              "branch": "b",
+              "rank": 5,
+              "name": "난도질",
+              "text": "끝에 두 도끼를 엇갈려 모든 상처를 다시 벤다",
+              "mul": 1.42,
+              "cd_mul": 1.05,
+              "cost_add": 5.0,
+              "r_mul": 1.23,
+              "count_add": 0,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "burst",
+              "anim": "new:anim_da_mulre_b2",
+              "fx": "한꺼번에 벌어지는 칼금",
+              "hit_k": 0.701,
+              "sum0": 3.74,
+              "sum1": 7.574,
+              "def": {
+                "time": 1.75,
+                "cancel": 1.6,
+                "strikes": [
+                  {
+                    "t": 0.15,
+                    "shape": "circle",
+                    "radius": 3.0,
+                    "mul": 0.4,
+                    "knock": 0.1,
+                    "then": {
+                      "delay": 0.25,
+                      "shape": "circle",
+                      "radius": 3.0,
+                      "mul": 0.15,
+                      "look": "afterimage",
+                      "then": {
+                        "delay": 0.25,
+                        "shape": "circle",
+                        "radius": 3.0,
+                        "mul": 0.15,
+                        "look": "afterimage"
+                      }
+                    }
+                  },
+                  {
+                    "t": 0.285,
+                    "shape": "circle",
+                    "radius": 3.0,
+                    "mul": 0.4,
+                    "knock": 0.1,
+                    "then": {
+                      "delay": 0.25,
+                      "shape": "circle",
+                      "radius": 3.0,
+                      "mul": 0.15,
+                      "look": "afterimage",
+                      "then": {
+                        "delay": 0.25,
+                        "shape": "circle",
+                        "radius": 3.0,
+                        "mul": 0.15,
+                        "look": "afterimage"
+                      }
+                    }
+                  },
+                  {
+                    "t": 0.42,
+                    "shape": "circle",
+                    "radius": 3.0,
+                    "mul": 0.4,
+                    "knock": 0.1,
+                    "then": {
+                      "delay": 0.25,
+                      "shape": "circle",
+                      "radius": 3.0,
+                      "mul": 0.15,
+                      "look": "afterimage",
+                      "then": {
+                        "delay": 0.25,
+                        "shape": "circle",
+                        "radius": 3.0,
+                        "mul": 0.15,
+                        "look": "afterimage"
+                      }
+                    }
+                  },
+                  {
+                    "t": 0.555,
+                    "shape": "circle",
+                    "radius": 3.0,
+                    "mul": 0.4,
+                    "knock": 0.1,
+                    "then": {
+                      "delay": 0.25,
+                      "shape": "circle",
+                      "radius": 3.0,
+                      "mul": 0.15,
+                      "look": "afterimage",
+                      "then": {
+                        "delay": 0.25,
+                        "shape": "circle",
+                        "radius": 3.0,
+                        "mul": 0.15,
+                        "look": "afterimage"
+                      }
+                    }
+                  },
+                  {
+                    "t": 0.69,
+                    "shape": "circle",
+                    "radius": 3.0,
+                    "mul": 0.4,
+                    "knock": 0.1,
+                    "then": {
+                      "delay": 0.25,
+                      "shape": "circle",
+                      "radius": 3.0,
+                      "mul": 0.15,
+                      "look": "afterimage",
+                      "then": {
+                        "delay": 0.25,
+                        "shape": "circle",
+                        "radius": 3.0,
+                        "mul": 0.15,
+                        "look": "afterimage"
+                      }
+                    }
+                  },
+                  {
+                    "t": 0.825,
+                    "shape": "circle",
+                    "radius": 3.0,
+                    "mul": 0.4,
+                    "knock": 0.1,
+                    "then": {
+                      "delay": 0.25,
+                      "shape": "circle",
+                      "radius": 3.0,
+                      "mul": 0.15,
+                      "look": "afterimage",
+                      "then": {
+                        "delay": 0.25,
+                        "shape": "circle",
+                        "radius": 3.0,
+                        "mul": 0.15,
+                        "look": "afterimage"
+                      }
+                    }
+                  },
+                  {
+                    "t": 0.96,
+                    "shape": "circle",
+                    "radius": 3.0,
+                    "mul": 0.4,
+                    "knock": 0.1,
+                    "then": {
+                      "delay": 0.25,
+                      "shape": "circle",
+                      "radius": 3.0,
+                      "mul": 0.15,
+                      "look": "afterimage",
+                      "then": {
+                        "delay": 0.25,
+                        "shape": "circle",
+                        "radius": 3.0,
+                        "mul": 0.15,
+                        "look": "afterimage"
+                      }
+                    }
+                  },
+                  {
+                    "t": 1.095,
+                    "shape": "circle",
+                    "radius": 3.0,
+                    "mul": 0.4,
+                    "knock": 0.1,
+                    "then": {
+                      "delay": 0.25,
+                      "shape": "circle",
+                      "radius": 3.0,
+                      "mul": 0.15,
+                      "look": "afterimage",
+                      "then": {
+                        "delay": 0.25,
+                        "shape": "circle",
+                        "radius": 3.0,
+                        "mul": 0.15,
+                        "look": "afterimage"
+                      }
+                    }
+                  },
+                  {
+                    "t": 1.23,
+                    "shape": "circle",
+                    "radius": 3.0,
+                    "mul": 0.4,
+                    "knock": 0.1,
+                    "then": {
+                      "delay": 0.25,
+                      "shape": "circle",
+                      "radius": 3.0,
+                      "mul": 0.15,
+                      "look": "afterimage",
+                      "then": {
+                        "delay": 0.25,
+                        "shape": "circle",
+                        "radius": 3.0,
+                        "mul": 0.15,
+                        "look": "afterimage"
+                      }
+                    }
+                  },
+                  {
+                    "t": 1.35,
+                    "shape": "circle",
+                    "radius": 3.5,
+                    "mul": 0.24,
+                    "knock": 0.6,
+                    "look": "slide_stop"
+                  },
+                  {
+                    "t": 1.55,
+                    "shape": "circle",
+                    "radius": 3.5,
+                    "mul": 0.5,
+                    "knock": 0.6,
+                    "per_wound": 0.2,
+                    "consume": true,
+                    "look": "cross_cut"
+                  }
+                ]
+              },
+              "note": "b + 끝에 엇갈려 베며 상처를 모두 터뜨림"
+            }
+          },
+          "fam": {
+            "ember": {
+              "name": "타는 칼금",
+              "text": "칼금마다 불이 붙는다",
+              "when": "hit",
+              "eff": "burn",
+              "v": 0.3,
+              "unit": "비율"
+            },
+            "blade": {
+              "name": "두 겹 칼금",
+              "text": "잔상의 벤 자리가 치명타로 바뀌곤 한다",
+              "when": "hit",
+              "eff": "crit",
+              "v": 0.12,
+              "unit": "확률"
+            },
+            "frost": {
+              "name": "차가운 날",
+              "text": "돌수록 둘레가 느려진다",
+              "when": "hit",
+              "eff": "slow",
+              "v": 0.3,
+              "unit": "비율"
+            },
+            "bolt": {
+              "name": "스치는 번개",
+              "text": "잔상과 잔상 사이로 번개가 튄다",
+              "when": "hit",
+              "eff": "chain_bolt",
+              "v": 0.3,
+              "unit": "비율",
+              "r": 4.0
+            },
+            "shadow": {
+              "name": "늦은 발",
+              "text": "잔상이 한 번 더 늦게 벤다",
+              "when": "hit",
+              "eff": "delay_hit",
+              "v": 0.3,
+              "unit": "비율"
+            }
+          }
         },
         "gawi": {
           "lv": 3,
@@ -25387,7 +26239,287 @@
               "look": "flying_x"
             }
           ],
-          "desc": "한 걸음에 파고들며 두 도끼를 엇갈려 벤다. 앞에 사람 키 두 배의 X자 빛이 남고, 반 박자 뒤 X가 앞으로 날아가 한 번 더 벤다. 상처가 다섯 이상이면 X가 터진다"
+          "desc": "한 걸음에 파고들며 두 도끼를 엇갈려 벤다. 앞에 사람 키 두 배의 X자 빛이 남고, 반 박자 뒤 X가 앞으로 날아가 한 번 더 벤다. 상처가 다섯 이상이면 X가 터진다",
+          "evo": {
+            "a": {
+              "branch": "a",
+              "rank": 3,
+              "name": "겹친 송곳니",
+              "text": "X가 셋으로 늘어 부채꼴로 날아간다",
+              "mul": 0.9,
+              "cd_mul": 1.0,
+              "cost_add": 2.0,
+              "r_mul": 1.25,
+              "count_add": 2,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "split",
+              "anim": "same",
+              "fx": "나란히 나는 빛의 X 셋",
+              "hit_k": 0.602,
+              "sum0": 3.4,
+              "sum1": 5.082,
+              "add": [
+                {
+                  "t": 0.5,
+                  "shape": "line",
+                  "from": 2.0,
+                  "length": 9.0,
+                  "width": 4.0,
+                  "mul": 1.0,
+                  "knock": 0.6,
+                  "per_wound": 0.16,
+                  "wound_need": 5,
+                  "consume": true,
+                  "look": "flying_x",
+                  "turn": 25,
+                  "split_of": true
+                },
+                {
+                  "t": 0.5,
+                  "shape": "line",
+                  "from": 2.0,
+                  "length": 9.0,
+                  "width": 4.0,
+                  "mul": 1.0,
+                  "knock": 0.6,
+                  "per_wound": 0.16,
+                  "wound_need": 5,
+                  "consume": true,
+                  "look": "flying_x",
+                  "turn": -25,
+                  "split_of": true
+                }
+              ],
+              "note": "X 셋이 부채꼴(±25°)로 날아감"
+            },
+            "b": {
+              "branch": "b",
+              "rank": 3,
+              "name": "깊은 송곳니",
+              "text": "X가 날아가지 않고 적의 몸에 남아 1초 뒤 터진다",
+              "mul": 0.95,
+              "cd_mul": 1.0,
+              "cost_add": 2.0,
+              "r_mul": 1.15,
+              "count_add": 0,
+              "time": 1.0,
+              "lumen": 0.0,
+              "mech": "linger",
+              "anim": "same",
+              "fx": "몸에 새겨진 채 타오르는 X",
+              "hit_k": 0.751,
+              "sum0": 3.4,
+              "sum1": 4.3,
+              "patch": {
+                "strikes.2": {
+                  "t": 0.5,
+                  "shape": "cone",
+                  "length": 5.0,
+                  "angle": 90,
+                  "mul": 0.4,
+                  "knock": 0.1,
+                  "look": "x_stay",
+                  "then": {
+                    "delay": 1.0,
+                    "shape": "circle",
+                    "at": 2.5,
+                    "radius": 3.0,
+                    "mul": 1.2,
+                    "knock": 0.6,
+                    "per_wound": 0.16,
+                    "wound_need": 5,
+                    "consume": true,
+                    "look": "x_burst"
+                  }
+                }
+              },
+              "note": "X가 날아가지 않고 앞 2.5m에 박혀 1초 뒤 터짐(상처 다섯이면 터뜨림)"
+            },
+            "a2": {
+              "branch": "a",
+              "rank": 5,
+              "name": "찢긴 하늘",
+              "text": "날아간 X가 지난 길을 모두 찢어 놓는다",
+              "mul": 1.28,
+              "cd_mul": 1.0,
+              "cost_add": 5.0,
+              "r_mul": 1.29,
+              "count_add": 4,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "trail",
+              "anim": "same",
+              "fx": "길게 이어진 두 줄 자국",
+              "hit_k": 0.635,
+              "sum0": 3.4,
+              "sum1": 6.85,
+              "add": [
+                {
+                  "t": 0.5,
+                  "shape": "line",
+                  "from": 2.0,
+                  "length": 9.0,
+                  "width": 4.0,
+                  "mul": 1.0,
+                  "knock": 0.6,
+                  "per_wound": 0.16,
+                  "wound_need": 5,
+                  "consume": true,
+                  "look": "flying_x",
+                  "turn": 25,
+                  "split_of": true
+                },
+                {
+                  "t": 0.5,
+                  "shape": "line",
+                  "from": 2.0,
+                  "length": 9.0,
+                  "width": 4.0,
+                  "mul": 1.0,
+                  "knock": 0.6,
+                  "per_wound": 0.16,
+                  "wound_need": 5,
+                  "consume": true,
+                  "look": "flying_x",
+                  "turn": -25,
+                  "split_of": true
+                },
+                {
+                  "t": 0.55,
+                  "shape": "zone",
+                  "kind": "torn_sky",
+                  "off": [
+                    3.0,
+                    0.0
+                  ],
+                  "turn": 0,
+                  "length": 8.0,
+                  "r": 2.5,
+                  "time": 2.5,
+                  "tick": 0.5,
+                  "mul": 0.2
+                },
+                {
+                  "t": 0.55,
+                  "shape": "zone",
+                  "kind": "torn_sky",
+                  "off": [
+                    3.0,
+                    0.0
+                  ],
+                  "turn": 25,
+                  "length": 8.0,
+                  "r": 2.5,
+                  "time": 2.5,
+                  "tick": 0.5,
+                  "mul": 0.2
+                },
+                {
+                  "t": 0.55,
+                  "shape": "zone",
+                  "kind": "torn_sky",
+                  "off": [
+                    3.0,
+                    0.0
+                  ],
+                  "turn": -25,
+                  "length": 8.0,
+                  "r": 2.5,
+                  "time": 2.5,
+                  "tick": 0.5,
+                  "mul": 0.2
+                }
+              ],
+              "note": "a + X 셋이 지난 길(너비 5m)이 2.5초 동안 찢겨 있음(0.5초마다)"
+            },
+            "b2": {
+              "branch": "b",
+              "rank": 5,
+              "name": "끝맺는 이빨",
+              "text": "상처를 모두 태워 X 하나에 담는다",
+              "mul": 1.62,
+              "cd_mul": 1.1,
+              "cost_add": 5.0,
+              "r_mul": 1.06,
+              "count_add": 0,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "execute",
+              "anim": "new:anim_da_gawi_b2",
+              "fx": "화면을 채우는 X",
+              "hit_k": 0.942,
+              "sum0": 3.4,
+              "sum1": 5.85,
+              "patch": {
+                "strikes.2": {
+                  "t": 0.5,
+                  "shape": "cone",
+                  "length": 5.0,
+                  "angle": 90,
+                  "mul": 0.4,
+                  "knock": 0.1,
+                  "look": "x_stay",
+                  "then": {
+                    "delay": 1.0,
+                    "shape": "circle",
+                    "at": 2.5,
+                    "radius": 3.0,
+                    "mul": 1.5,
+                    "knock": 1.0,
+                    "per_wound": 0.3,
+                    "wound_need": 1,
+                    "consume": true,
+                    "look": "x_burst_big"
+                  }
+                }
+              },
+              "note": "b + 상처가 하나라도 있으면 모두 태워 X 하나에"
+            }
+          },
+          "fam": {
+            "ember": {
+              "name": "타는 십자",
+              "text": "X가 닿은 적이 탄다",
+              "when": "last",
+              "eff": "burn",
+              "v": 0.3,
+              "unit": "비율"
+            },
+            "blade": {
+              "name": "맞물린 이",
+              "text": "만나는 점의 치명타가 잘 난다",
+              "when": "hit",
+              "eff": "crit",
+              "v": 0.12,
+              "unit": "확률"
+            },
+            "frost": {
+              "name": "얼음 이빨",
+              "text": "X에 맞은 적이 언다",
+              "when": "last",
+              "eff": "freeze",
+              "v": 1.0,
+              "unit": "초"
+            },
+            "bolt": {
+              "name": "갈라진 번개",
+              "text": "만나는 점에서 번개가 튄다",
+              "when": "last",
+              "eff": "chain_bolt",
+              "v": 0.3,
+              "unit": "비율",
+              "r": 5.0
+            },
+            "shadow": {
+              "name": "그늘 송곳니",
+              "text": "X 뒤로 그림자 X가 따라간다",
+              "when": "last",
+              "eff": "delay_hit",
+              "v": 0.3,
+              "unit": "비율"
+            }
+          }
         },
         "nanjang": {
           "lv": 3,
@@ -25525,7 +26657,654 @@
               "look": "uproot"
             }
           ],
-          "desc": "짐승처럼 몸을 낮추고 앞으로 밀고 나가며 열두 번 할퀴듯 찍는다. 칠수록 빨라져 마지막 네 번은 두 팔이 빛줄기로만 보이고, 끝에 두 도끼를 땅째 뜯어 올린다"
+          "desc": "짐승처럼 몸을 낮추고 앞으로 밀고 나가며 열두 번 할퀴듯 찍는다. 칠수록 빨라져 마지막 네 번은 두 팔이 빛줄기로만 보이고, 끝에 두 도끼를 땅째 뜯어 올린다",
+          "evo": {
+            "a": {
+              "branch": "a",
+              "rank": 3,
+              "name": "멈추지 않는 발톱",
+              "text": "누르고 있으면 여섯 번 더 이어진다",
+              "mul": 1.0,
+              "cd_mul": 1.0,
+              "cost_add": 2.0,
+              "r_mul": 1.0,
+              "count_add": 6,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "repeat",
+              "anim": "same",
+              "fx": "끊이지 않는 발톱 자국",
+              "hit_k": 0.714,
+              "sum0": 4.096,
+              "sum1": 5.74,
+              "def": {
+                "time": 1.4,
+                "cancel": 1.3,
+                "dash_to": 1.15,
+                "strikes": [
+                  {
+                    "t": 0.093,
+                    "shape": "cone",
+                    "length": 4.0,
+                    "angle": 120,
+                    "mul": 0.274,
+                    "knock": 0.12,
+                    "look": "claw"
+                  },
+                  {
+                    "t": 0.186,
+                    "shape": "cone",
+                    "length": 4.0,
+                    "angle": 120,
+                    "mul": 0.274,
+                    "knock": 0.12,
+                    "look": "claw"
+                  },
+                  {
+                    "t": 0.264,
+                    "shape": "cone",
+                    "length": 4.0,
+                    "angle": 120,
+                    "mul": 0.274,
+                    "knock": 0.12,
+                    "look": "claw"
+                  },
+                  {
+                    "t": 0.341,
+                    "shape": "cone",
+                    "length": 4.0,
+                    "angle": 120,
+                    "mul": 0.274,
+                    "knock": 0.12,
+                    "look": "claw"
+                  },
+                  {
+                    "t": 0.419,
+                    "shape": "cone",
+                    "length": 4.0,
+                    "angle": 120,
+                    "mul": 0.274,
+                    "knock": 0.12,
+                    "look": "claw"
+                  },
+                  {
+                    "t": 0.48,
+                    "shape": "cone",
+                    "length": 4.0,
+                    "angle": 120,
+                    "mul": 0.274,
+                    "knock": 0.12,
+                    "look": "claw"
+                  },
+                  {
+                    "t": 0.542,
+                    "shape": "cone",
+                    "length": 4.0,
+                    "angle": 120,
+                    "mul": 0.274,
+                    "knock": 0.12,
+                    "look": "claw"
+                  },
+                  {
+                    "t": 0.605,
+                    "shape": "cone",
+                    "length": 4.0,
+                    "angle": 120,
+                    "mul": 0.274,
+                    "knock": 0.12,
+                    "look": "claw"
+                  },
+                  {
+                    "t": 0.651,
+                    "shape": "cone",
+                    "length": 4.0,
+                    "angle": 120,
+                    "mul": 0.274,
+                    "knock": 0.12,
+                    "look": "claw"
+                  },
+                  {
+                    "t": 0.698,
+                    "shape": "cone",
+                    "length": 4.0,
+                    "angle": 120,
+                    "mul": 0.274,
+                    "knock": 0.12,
+                    "look": "claw"
+                  },
+                  {
+                    "t": 0.744,
+                    "shape": "cone",
+                    "length": 4.0,
+                    "angle": 120,
+                    "mul": 0.274,
+                    "knock": 0.12,
+                    "look": "claw"
+                  },
+                  {
+                    "t": 0.791,
+                    "shape": "cone",
+                    "length": 4.0,
+                    "angle": 120,
+                    "mul": 0.274,
+                    "knock": 0.12,
+                    "look": "claw"
+                  },
+                  {
+                    "t": 0.838,
+                    "shape": "cone",
+                    "length": 4.0,
+                    "angle": 120,
+                    "mul": 0.274,
+                    "knock": 0.12,
+                    "look": "claw"
+                  },
+                  {
+                    "t": 0.885,
+                    "shape": "cone",
+                    "length": 4.0,
+                    "angle": 120,
+                    "mul": 0.274,
+                    "knock": 0.12,
+                    "look": "claw"
+                  },
+                  {
+                    "t": 0.932,
+                    "shape": "cone",
+                    "length": 4.0,
+                    "angle": 120,
+                    "mul": 0.274,
+                    "knock": 0.12,
+                    "look": "claw"
+                  },
+                  {
+                    "t": 0.979,
+                    "shape": "cone",
+                    "length": 4.0,
+                    "angle": 120,
+                    "mul": 0.274,
+                    "knock": 0.12,
+                    "look": "claw"
+                  },
+                  {
+                    "t": 1.026,
+                    "shape": "cone",
+                    "length": 4.0,
+                    "angle": 120,
+                    "mul": 0.274,
+                    "knock": 0.12,
+                    "look": "claw"
+                  },
+                  {
+                    "t": 1.073,
+                    "shape": "cone",
+                    "length": 4.0,
+                    "angle": 120,
+                    "mul": 0.274,
+                    "knock": 0.12,
+                    "look": "claw"
+                  },
+                  {
+                    "t": 1.2,
+                    "shape": "cone",
+                    "length": 4.0,
+                    "angle": 140,
+                    "mul": 0.808,
+                    "knock": 0.8,
+                    "launch": 0.8,
+                    "look": "uproot"
+                  }
+                ]
+              },
+              "note": "발톱 여섯 더(열여덟), 1.4초"
+            },
+            "b": {
+              "branch": "b",
+              "rank": 3,
+              "name": "깊은 발톱",
+              "text": "수가 절반으로 줄고 한 번마다 땅이 팬다",
+              "mul": 1.15,
+              "cd_mul": 1.0,
+              "cost_add": 1.0,
+              "r_mul": 0.85,
+              "count_add": 0,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "pierce",
+              "anim": "same",
+              "fx": "굵게 팬 세 줄 자국",
+              "hit_k": 1.468,
+              "sum0": 4.096,
+              "sum1": 3.208,
+              "def": {
+                "strikes": [
+                  {
+                    "t": 0.186,
+                    "shape": "line",
+                    "from": 0.3,
+                    "length": 5.5,
+                    "width": 2.0,
+                    "mul": 0.4,
+                    "knock": 0.3,
+                    "look": "gouge"
+                  },
+                  {
+                    "t": 0.341,
+                    "shape": "line",
+                    "from": 0.3,
+                    "length": 5.5,
+                    "width": 2.0,
+                    "mul": 0.4,
+                    "knock": 0.3,
+                    "look": "gouge"
+                  },
+                  {
+                    "t": 0.48,
+                    "shape": "line",
+                    "from": 0.3,
+                    "length": 5.5,
+                    "width": 2.0,
+                    "mul": 0.4,
+                    "knock": 0.3,
+                    "look": "gouge"
+                  },
+                  {
+                    "t": 0.605,
+                    "shape": "line",
+                    "from": 0.3,
+                    "length": 5.5,
+                    "width": 2.0,
+                    "mul": 0.4,
+                    "knock": 0.3,
+                    "look": "gouge"
+                  },
+                  {
+                    "t": 0.698,
+                    "shape": "line",
+                    "from": 0.3,
+                    "length": 5.5,
+                    "width": 2.0,
+                    "mul": 0.4,
+                    "knock": 0.3,
+                    "look": "gouge"
+                  },
+                  {
+                    "t": 0.791,
+                    "shape": "line",
+                    "from": 0.3,
+                    "length": 5.5,
+                    "width": 2.0,
+                    "mul": 0.4,
+                    "knock": 0.3,
+                    "look": "gouge"
+                  },
+                  {
+                    "t": 0.93,
+                    "shape": "cone",
+                    "length": 4.0,
+                    "angle": 140,
+                    "mul": 0.808,
+                    "knock": 0.8,
+                    "launch": 0.8,
+                    "look": "uproot"
+                  }
+                ]
+              },
+              "note": "발톱이 여섯으로 줄고 한 번마다 5.5m 땅이 팸"
+            },
+            "a2": {
+              "branch": "a",
+              "rank": 5,
+              "name": "굶주린 폭주",
+              "text": "쓰러뜨릴 때마다 가까운 적에게 스스로 옮겨 간다",
+              "mul": 1.28,
+              "cd_mul": 1.0,
+              "cost_add": 5.0,
+              "r_mul": 1.34,
+              "count_add": 4,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "chain",
+              "anim": "same",
+              "fx": "적과 적을 잇는 빛줄기",
+              "hit_k": 0.913,
+              "sum0": 4.096,
+              "sum1": 5.74,
+              "def": {
+                "time": 1.4,
+                "cancel": 1.3,
+                "dash_to": 1.15,
+                "strikes": [
+                  {
+                    "t": 0.093,
+                    "shape": "cone",
+                    "length": 4.0,
+                    "angle": 120,
+                    "mul": 0.274,
+                    "knock": 0.12,
+                    "look": "claw"
+                  },
+                  {
+                    "t": 0.186,
+                    "shape": "cone",
+                    "length": 4.0,
+                    "angle": 120,
+                    "mul": 0.274,
+                    "knock": 0.12,
+                    "look": "claw"
+                  },
+                  {
+                    "t": 0.264,
+                    "shape": "cone",
+                    "length": 4.0,
+                    "angle": 120,
+                    "mul": 0.274,
+                    "knock": 0.12,
+                    "look": "claw"
+                  },
+                  {
+                    "t": 0.341,
+                    "shape": "cone",
+                    "length": 4.0,
+                    "angle": 120,
+                    "mul": 0.274,
+                    "knock": 0.12,
+                    "look": "claw"
+                  },
+                  {
+                    "t": 0.419,
+                    "shape": "cone",
+                    "length": 4.0,
+                    "angle": 120,
+                    "mul": 0.274,
+                    "knock": 0.12,
+                    "look": "claw"
+                  },
+                  {
+                    "t": 0.48,
+                    "shape": "cone",
+                    "length": 4.0,
+                    "angle": 120,
+                    "mul": 0.274,
+                    "knock": 0.12,
+                    "look": "claw"
+                  },
+                  {
+                    "t": 0.542,
+                    "shape": "cone",
+                    "length": 4.0,
+                    "angle": 120,
+                    "mul": 0.274,
+                    "knock": 0.12,
+                    "look": "claw"
+                  },
+                  {
+                    "t": 0.605,
+                    "shape": "cone",
+                    "length": 4.0,
+                    "angle": 120,
+                    "mul": 0.274,
+                    "knock": 0.12,
+                    "look": "claw"
+                  },
+                  {
+                    "t": 0.651,
+                    "shape": "cone",
+                    "length": 4.0,
+                    "angle": 120,
+                    "mul": 0.274,
+                    "knock": 0.12,
+                    "look": "claw"
+                  },
+                  {
+                    "t": 0.698,
+                    "shape": "cone",
+                    "length": 4.0,
+                    "angle": 120,
+                    "mul": 0.274,
+                    "knock": 0.12,
+                    "look": "claw"
+                  },
+                  {
+                    "t": 0.744,
+                    "shape": "cone",
+                    "length": 4.0,
+                    "angle": 120,
+                    "mul": 0.274,
+                    "knock": 0.12,
+                    "look": "claw"
+                  },
+                  {
+                    "t": 0.791,
+                    "shape": "cone",
+                    "length": 4.0,
+                    "angle": 120,
+                    "mul": 0.274,
+                    "knock": 0.12,
+                    "look": "claw"
+                  },
+                  {
+                    "t": 0.838,
+                    "shape": "cone",
+                    "length": 4.0,
+                    "angle": 120,
+                    "mul": 0.274,
+                    "knock": 0.12,
+                    "look": "claw"
+                  },
+                  {
+                    "t": 0.885,
+                    "shape": "cone",
+                    "length": 4.0,
+                    "angle": 120,
+                    "mul": 0.274,
+                    "knock": 0.12,
+                    "look": "claw"
+                  },
+                  {
+                    "t": 0.932,
+                    "shape": "cone",
+                    "length": 4.0,
+                    "angle": 120,
+                    "mul": 0.274,
+                    "knock": 0.12,
+                    "look": "claw"
+                  },
+                  {
+                    "t": 0.979,
+                    "shape": "cone",
+                    "length": 4.0,
+                    "angle": 120,
+                    "mul": 0.274,
+                    "knock": 0.12,
+                    "look": "claw"
+                  },
+                  {
+                    "t": 1.026,
+                    "shape": "cone",
+                    "length": 4.0,
+                    "angle": 120,
+                    "mul": 0.274,
+                    "knock": 0.12,
+                    "look": "claw"
+                  },
+                  {
+                    "t": 1.073,
+                    "shape": "cone",
+                    "length": 4.0,
+                    "angle": 120,
+                    "mul": 0.274,
+                    "knock": 0.12,
+                    "look": "claw"
+                  },
+                  {
+                    "t": 1.2,
+                    "shape": "cone",
+                    "length": 4.0,
+                    "angle": 140,
+                    "mul": 0.808,
+                    "knock": 0.8,
+                    "launch": 0.8,
+                    "look": "uproot"
+                  }
+                ],
+                "kill_turn": {
+                  "r": 6.0,
+                  "n": 4
+                }
+              },
+              "note": "a + 쓰러뜨리면 6m 안 가장 가까운 적 쪽으로 틀어 나아감(네 번까지)"
+            },
+            "b2": {
+              "branch": "b",
+              "rank": 5,
+              "name": "포효",
+              "text": "마지막에 외쳐 쌓인 자국을 한꺼번에 찢는다",
+              "mul": 1.42,
+              "cd_mul": 1.05,
+              "cost_add": 5.0,
+              "r_mul": 1.23,
+              "count_add": 0,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "burst",
+              "anim": "new:anim_da_nanjang_b2",
+              "fx": "몸에서 퍼지는 짐승 울음의 고리",
+              "hit_k": 1.276,
+              "sum0": 4.096,
+              "sum1": 4.558,
+              "def": {
+                "time": 1.2,
+                "cancel": 1.1,
+                "strikes": [
+                  {
+                    "t": 0.186,
+                    "shape": "line",
+                    "from": 0.3,
+                    "length": 5.5,
+                    "width": 2.0,
+                    "mul": 0.4,
+                    "knock": 0.3,
+                    "look": "gouge"
+                  },
+                  {
+                    "t": 0.341,
+                    "shape": "line",
+                    "from": 0.3,
+                    "length": 5.5,
+                    "width": 2.0,
+                    "mul": 0.4,
+                    "knock": 0.3,
+                    "look": "gouge"
+                  },
+                  {
+                    "t": 0.48,
+                    "shape": "line",
+                    "from": 0.3,
+                    "length": 5.5,
+                    "width": 2.0,
+                    "mul": 0.4,
+                    "knock": 0.3,
+                    "look": "gouge"
+                  },
+                  {
+                    "t": 0.605,
+                    "shape": "line",
+                    "from": 0.3,
+                    "length": 5.5,
+                    "width": 2.0,
+                    "mul": 0.4,
+                    "knock": 0.3,
+                    "look": "gouge"
+                  },
+                  {
+                    "t": 0.698,
+                    "shape": "line",
+                    "from": 0.3,
+                    "length": 5.5,
+                    "width": 2.0,
+                    "mul": 0.4,
+                    "knock": 0.3,
+                    "look": "gouge"
+                  },
+                  {
+                    "t": 0.791,
+                    "shape": "line",
+                    "from": 0.3,
+                    "length": 5.5,
+                    "width": 2.0,
+                    "mul": 0.4,
+                    "knock": 0.3,
+                    "look": "gouge"
+                  },
+                  {
+                    "t": 0.93,
+                    "shape": "cone",
+                    "length": 4.0,
+                    "angle": 140,
+                    "mul": 0.808,
+                    "knock": 0.8,
+                    "launch": 0.8,
+                    "look": "uproot"
+                  },
+                  {
+                    "t": 1.0,
+                    "shape": "circle",
+                    "radius": 3.5,
+                    "mul": 0.6,
+                    "knock": 1.0,
+                    "per_wound": 0.15,
+                    "consume": true,
+                    "look": "roar"
+                  }
+                ]
+              },
+              "note": "b + 끝에 외쳐 둘레 3.5m 상처를 모두 터뜨림(제 발톱이 낸 상처까지 열 남짓)"
+            }
+          },
+          "fam": {
+            "ember": {
+              "name": "뜨거운 발톱",
+              "text": "자국이 타오른다",
+              "when": "hit",
+              "eff": "burn",
+              "v": 0.3,
+              "unit": "비율"
+            },
+            "blade": {
+              "name": "겹친 발톱",
+              "text": "찍을 때마다 한 줄이 더 난다",
+              "when": "hit",
+              "eff": "echo",
+              "v": 0.22,
+              "unit": "비율"
+            },
+            "frost": {
+              "name": "얼어붙은 사냥감",
+              "text": "열두 번 다 맞은 적이 언다",
+              "when": "last",
+              "eff": "freeze",
+              "v": 1.0,
+              "unit": "초"
+            },
+            "bolt": {
+              "name": "털끝의 번개",
+              "text": "세 번마다 번개가 튄다",
+              "when": "hit",
+              "eff": "chain_bolt",
+              "v": 0.3,
+              "unit": "비율",
+              "r": 5.0
+            },
+            "shadow": {
+              "name": "겁먹은 무리",
+              "text": "앞의 적이 약해진다",
+              "when": "hit",
+              "eff": "weaken",
+              "v": 0.12,
+              "unit": "비율"
+            }
+          }
         },
         "ssonsal": {
           "lv": 5,
@@ -25596,7 +27375,209 @@
               }
             }
           ],
-          "desc": "모습이 사라지며 8m를 스쳐 지나간다. 4초 안에 세 번 이어 쓸 수 있고, 세 번째에 멈추면 지나온 모든 줄이 한꺼번에 벌어진다"
+          "desc": "모습이 사라지며 8m를 스쳐 지나간다. 4초 안에 세 번 이어 쓸 수 있고, 세 번째에 멈추면 지나온 모든 줄이 한꺼번에 벌어진다",
+          "evo": {
+            "a": {
+              "branch": "a",
+              "rank": 3,
+              "name": "다섯 번째 줄",
+              "text": "두 번을 더 이어 쓸 수 있다",
+              "mul": 1.0,
+              "cd_mul": 1.0,
+              "cost_add": 2.0,
+              "r_mul": 1.0,
+              "count_add": 2,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "repeat",
+              "anim": "same",
+              "fx": "별 모양으로 겹치는 줄",
+              "hit_k": 0.63,
+              "sum0": 0.86,
+              "sum1": 1.366,
+              "def": {
+                "recast": {
+                  "n": 4,
+                  "window": 6.0,
+                  "final": {
+                    "strikes": [
+                      {
+                        "t": 0.3,
+                        "shape": "zone",
+                        "kind": "slash_line",
+                        "on_path": true,
+                        "r": 1.5,
+                        "time": 4.5,
+                        "end_hit": {
+                          "mul": 0.36,
+                          "look": "line_open"
+                        }
+                      },
+                      {
+                        "t": 0.31,
+                        "shape": "path",
+                        "width": 3.0,
+                        "ahead": 0.5,
+                        "mul": 0.5,
+                        "look": "ghost_line",
+                        "pop_zones": true
+                      }
+                    ]
+                  }
+                }
+              },
+              "note": "다섯 번까지(6초 안)"
+            },
+            "b": {
+              "branch": "b",
+              "rank": 3,
+              "name": "길게 긋기",
+              "text": "한 번에 두 배 거리를 지나간다",
+              "mul": 1.15,
+              "cd_mul": 1.0,
+              "cost_add": 1.0,
+              "r_mul": 0.85,
+              "count_add": 0,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "pierce",
+              "anim": "same",
+              "fx": "화면을 가르는 긴 줄",
+              "hit_k": 1.035,
+              "sum0": 0.86,
+              "sum1": 0.955,
+              "def": {
+                "dash": 16.0
+              },
+              "note": "한 번에 16m"
+            },
+            "a2": {
+              "branch": "a",
+              "rank": 5,
+              "name": "이어진 살기",
+              "text": "세 줄이 두른 안쪽이 통째로 벌어진다",
+              "mul": 1.42,
+              "cd_mul": 1.05,
+              "cost_add": 5.0,
+              "r_mul": 1.23,
+              "count_add": 3,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "burst",
+              "anim": "same",
+              "fx": "안에서 터지는 세모",
+              "hit_k": 0.84,
+              "sum0": 0.86,
+              "sum1": 1.454,
+              "def": {
+                "recast": {
+                  "n": 4,
+                  "window": 6.0,
+                  "final": {
+                    "strikes": [
+                      {
+                        "t": 0.3,
+                        "shape": "zone",
+                        "kind": "slash_line",
+                        "on_path": true,
+                        "r": 1.5,
+                        "time": 4.5,
+                        "end_hit": {
+                          "mul": 0.36,
+                          "look": "line_open"
+                        }
+                      },
+                      {
+                        "t": 0.31,
+                        "shape": "path",
+                        "width": 3.0,
+                        "ahead": 0.5,
+                        "mul": 0.5,
+                        "look": "ghost_line",
+                        "pop_zones": {
+                          "mul": 1.5,
+                          "knock": 0.8
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              "note": "a + 줄이 셋 넘게 남았으면 그 안쪽이 통째로 벌어짐(1.5)"
+            },
+            "b2": {
+              "branch": "b",
+              "rank": 5,
+              "name": "스친 자의 최후",
+              "text": "생명이 낮은 적은 스치기만 해도 쓰러진다",
+              "mul": 1.62,
+              "cd_mul": 1.1,
+              "cost_add": 5.0,
+              "r_mul": 1.06,
+              "count_add": 0,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "execute",
+              "anim": "new:anim_da_ssonsal_b2",
+              "fx": "이름 없이 지워지는 적",
+              "hit_k": 1.373,
+              "sum0": 0.86,
+              "sum1": 1.015,
+              "def": {
+                "dash": 16.0,
+                "execute": {
+                  "below": 0.2,
+                  "k": 4.0
+                }
+              },
+              "note": "b + 생명 20% 아래는 네 배"
+            }
+          },
+          "fam": {
+            "ember": {
+              "name": "불붙은 줄",
+              "text": "지나온 줄이 탄다",
+              "when": "end",
+              "eff": "ground_fire",
+              "v": 0.3,
+              "unit": "비율",
+              "r": 2.0
+            },
+            "blade": {
+              "name": "뒤늦은 줄",
+              "text": "줄마다 칼날이 옆으로 뻗는다",
+              "when": "end",
+              "eff": "edge_wave",
+              "v": 0.35,
+              "unit": "비율",
+              "r": 4.0
+            },
+            "frost": {
+              "name": "얼음 줄",
+              "text": "세 번 다 스친 적이 언다",
+              "when": "last",
+              "eff": "freeze",
+              "v": 1.0,
+              "unit": "초"
+            },
+            "bolt": {
+              "name": "빛의 꼬리",
+              "text": "스친 적끼리 번개로 이어진다",
+              "when": "hit",
+              "eff": "chain_bolt",
+              "v": 0.3,
+              "unit": "비율",
+              "r": 5.0
+            },
+            "shadow": {
+              "name": "두고 온 그림자",
+              "text": "지나온 자리에 그림자가 한 번 더 벤다",
+              "when": "end",
+              "eff": "delay_hit",
+              "v": 0.3,
+              "unit": "비율"
+            }
+          }
         },
         "jebi": {
           "lv": 7,
@@ -25662,7 +27643,349 @@
               }
             }
           ],
-          "desc": "두 도끼를 좌우로 던지면 빛의 날개를 펼치고 크게 휘어 난다. 앞에서 만나 1.5초 동안 서로를 감싸고 돌며 무리를 갈아 낸 뒤 손으로 돌아온다. 빈손인 동안 평타는 빛 발톱이 된다"
+          "desc": "두 도끼를 좌우로 던지면 빛의 날개를 펼치고 크게 휘어 난다. 앞에서 만나 1.5초 동안 서로를 감싸고 돌며 무리를 갈아 낸 뒤 손으로 돌아온다. 빈손인 동안 평타는 빛 발톱이 된다",
+          "evo": {
+            "a": {
+              "branch": "a",
+              "rank": 3,
+              "name": "네 날개",
+              "text": "잔상 도끼 둘이 함께 난다",
+              "mul": 0.9,
+              "cd_mul": 1.0,
+              "cost_add": 2.0,
+              "r_mul": 1.25,
+              "count_add": 2,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "split",
+              "anim": "same",
+              "fx": "네 장으로 펼쳐진 날개",
+              "hit_k": 0.736,
+              "sum0": 3.13,
+              "sum1": 3.83,
+              "add": [
+                {
+                  "t": 0.32,
+                  "shape": "stroke",
+                  "a": [
+                    1.0,
+                    4.0
+                  ],
+                  "b": [
+                    6.0,
+                    1.0
+                  ],
+                  "width": 2.0,
+                  "mul": 0.35,
+                  "look": "wing_ghost"
+                },
+                {
+                  "t": 0.32,
+                  "shape": "stroke",
+                  "a": [
+                    1.0,
+                    -4.0
+                  ],
+                  "b": [
+                    6.0,
+                    -1.0
+                  ],
+                  "width": 2.0,
+                  "mul": 0.35,
+                  "look": "wing_ghost"
+                }
+              ],
+              "note": "잔상 날개 둘이 더 크게 휘어 남"
+            },
+            "b": {
+              "branch": "b",
+              "rank": 3,
+              "name": "머무는 날개",
+              "text": "만나서 도는 시간이 3초로 늘어난다",
+              "mul": 0.95,
+              "cd_mul": 1.0,
+              "cost_add": 2.0,
+              "r_mul": 1.15,
+              "count_add": 0,
+              "time": 3.0,
+              "lumen": 0.0,
+              "mech": "linger",
+              "anim": "same",
+              "fx": "한자리에 떠 있는 은빛 소용돌이",
+              "hit_k": 0.603,
+              "sum0": 3.13,
+              "sum1": 4.93,
+              "patch": {
+                "strikes.2.time": 3.0
+              },
+              "note": "만나서 3초 돎"
+            },
+            "a2": {
+              "branch": "a",
+              "rank": 5,
+              "name": "사방의 날개",
+              "text": "만난 자리에서 도끼 빛이 여덟 쪽으로 튀어 나간다",
+              "mul": 1.42,
+              "cd_mul": 1.05,
+              "cost_add": 5.0,
+              "r_mul": 1.23,
+              "count_add": 8,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "burst",
+              "anim": "same",
+              "fx": "여덟 갈래 깃털 칼날",
+              "hit_k": 0.713,
+              "sum0": 3.13,
+              "sum1": 6.23,
+              "add": [
+                {
+                  "t": 0.32,
+                  "shape": "stroke",
+                  "a": [
+                    1.0,
+                    4.0
+                  ],
+                  "b": [
+                    6.0,
+                    1.0
+                  ],
+                  "width": 2.0,
+                  "mul": 0.35,
+                  "look": "wing_ghost"
+                },
+                {
+                  "t": 0.32,
+                  "shape": "stroke",
+                  "a": [
+                    1.0,
+                    -4.0
+                  ],
+                  "b": [
+                    6.0,
+                    -1.0
+                  ],
+                  "width": 2.0,
+                  "mul": 0.35,
+                  "look": "wing_ghost"
+                },
+                {
+                  "t": 0.5,
+                  "shape": "stroke",
+                  "a": [
+                    6.0,
+                    0.0
+                  ],
+                  "b": [
+                    13.0,
+                    0.0
+                  ],
+                  "width": 2.0,
+                  "mul": 0.3,
+                  "knock": 0.4,
+                  "look": "wing_burst"
+                },
+                {
+                  "t": 0.5,
+                  "shape": "stroke",
+                  "a": [
+                    6.0,
+                    0.0
+                  ],
+                  "b": [
+                    10.95,
+                    4.95
+                  ],
+                  "width": 2.0,
+                  "mul": 0.3,
+                  "knock": 0.4,
+                  "look": "wing_burst"
+                },
+                {
+                  "t": 0.5,
+                  "shape": "stroke",
+                  "a": [
+                    6.0,
+                    0.0
+                  ],
+                  "b": [
+                    6.0,
+                    7.0
+                  ],
+                  "width": 2.0,
+                  "mul": 0.3,
+                  "knock": 0.4,
+                  "look": "wing_burst"
+                },
+                {
+                  "t": 0.5,
+                  "shape": "stroke",
+                  "a": [
+                    6.0,
+                    0.0
+                  ],
+                  "b": [
+                    1.05,
+                    4.95
+                  ],
+                  "width": 2.0,
+                  "mul": 0.3,
+                  "knock": 0.4,
+                  "look": "wing_burst"
+                },
+                {
+                  "t": 0.5,
+                  "shape": "stroke",
+                  "a": [
+                    6.0,
+                    0.0
+                  ],
+                  "b": [
+                    -1.0,
+                    0.0
+                  ],
+                  "width": 2.0,
+                  "mul": 0.3,
+                  "knock": 0.4,
+                  "look": "wing_burst"
+                },
+                {
+                  "t": 0.5,
+                  "shape": "stroke",
+                  "a": [
+                    6.0,
+                    0.0
+                  ],
+                  "b": [
+                    1.05,
+                    -4.95
+                  ],
+                  "width": 2.0,
+                  "mul": 0.3,
+                  "knock": 0.4,
+                  "look": "wing_burst"
+                },
+                {
+                  "t": 0.5,
+                  "shape": "stroke",
+                  "a": [
+                    6.0,
+                    0.0
+                  ],
+                  "b": [
+                    6.0,
+                    -7.0
+                  ],
+                  "width": 2.0,
+                  "mul": 0.3,
+                  "knock": 0.4,
+                  "look": "wing_burst"
+                },
+                {
+                  "t": 0.5,
+                  "shape": "stroke",
+                  "a": [
+                    6.0,
+                    0.0
+                  ],
+                  "b": [
+                    10.95,
+                    -4.95
+                  ],
+                  "width": 2.0,
+                  "mul": 0.3,
+                  "knock": 0.4,
+                  "look": "wing_burst"
+                }
+              ],
+              "note": "a + 만난 자리(앞 6m)에서 빛이 여덟 쪽으로 7m"
+            },
+            "b2": {
+              "branch": "b",
+              "rank": 5,
+              "name": "날개를 타고",
+              "text": "도끼가 만난 자리로 날아가 두 도끼를 받아 내리찍는다",
+              "mul": 1.42,
+              "cd_mul": 1.0,
+              "cost_add": 5.0,
+              "r_mul": 1.12,
+              "count_add": 0,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "leap",
+              "anim": "new:anim_da_jebi_b2",
+              "fx": "날개를 달고 떨어지는 몸",
+              "hit_k": 0.771,
+              "sum0": 3.13,
+              "sum1": 5.768,
+              "patch": {
+                "strikes.2.time": 3.0
+              },
+              "add": [
+                {
+                  "t": 0.9,
+                  "shape": "circle",
+                  "radius": 3.0,
+                  "mul": 1.5,
+                  "knock": 1.2,
+                  "look": "wing_slam"
+                }
+              ],
+              "def": {
+                "time": 1.1,
+                "cancel": 1.0,
+                "leap": 6.0,
+                "leap_min": 6.0,
+                "leap_from": 0.5,
+                "leap_to": 0.85
+              },
+              "note": "b + 만난 자리로 뛰어 두 도끼를 받아 내리찍음"
+            }
+          },
+          "fam": {
+            "ember": {
+              "name": "불의 깃",
+              "text": "날개가 지난 자리가 탄다",
+              "when": "hit",
+              "eff": "ground_fire",
+              "v": 0.3,
+              "unit": "비율",
+              "r": 2.0
+            },
+            "blade": {
+              "name": "날 선 깃",
+              "text": "돌아올 때 치명타가 잘 난다",
+              "when": "last",
+              "eff": "crit",
+              "v": 0.12,
+              "unit": "확률"
+            },
+            "frost": {
+              "name": "서리 깃",
+              "text": "가운데의 적이 언다",
+              "when": "end",
+              "eff": "freeze",
+              "v": 1.0,
+              "unit": "초"
+            },
+            "bolt": {
+              "name": "번개 날개",
+              "text": "두 도끼 사이로 번개가 이어진다",
+              "when": "hit",
+              "eff": "chain_bolt",
+              "v": 0.3,
+              "unit": "비율",
+              "r": 6.0
+            },
+            "shadow": {
+              "name": "밤 날개",
+              "text": "깃이 스친 적이 약해진다",
+              "when": "hit",
+              "eff": "weaken",
+              "v": 0.12,
+              "unit": "비율"
+            }
+          }
         },
         "bongsunga": {
           "lv": 10,
@@ -25695,7 +28018,186 @@
               "look": "bloom"
             }
           ],
-          "desc": "두 도끼를 맞부딪치면 소리가 사라지고, 화면 안 적의 상처가 모두 자줏빛 꽃처럼 벌어진다. 상처가 많을수록 큰 꽃이 피고, 꽃잎 칼날이 옆 적에게 날아가 새 상처를 낸다"
+          "desc": "두 도끼를 맞부딪치면 소리가 사라지고, 화면 안 적의 상처가 모두 자줏빛 꽃처럼 벌어진다. 상처가 많을수록 큰 꽃이 피고, 꽃잎 칼날이 옆 적에게 날아가 새 상처를 낸다",
+          "evo": {
+            "a": {
+              "branch": "a",
+              "rank": 3,
+              "name": "번지는 꽃밭",
+              "text": "꽃잎이 더 멀리 날아가 새 꽃을 피운다",
+              "mul": 0.95,
+              "cd_mul": 1.0,
+              "cost_add": 2.0,
+              "r_mul": 1.2,
+              "count_add": 4,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "chain",
+              "anim": "same",
+              "fx": "들판을 덮어 가는 자줏빛 꽃",
+              "hit_k": 0.95,
+              "sum0": 4.01,
+              "sum1": 4.01,
+              "patch": {
+                "strikes.0.wound_spread": {
+                  "r": 8.0,
+                  "n": 4,
+                  "mul": 0.2,
+                  "add": 2
+                }
+              },
+              "note": "꽃잎이 8m·넷에게, 상처 셋씩"
+            },
+            "b": {
+              "branch": "b",
+              "rank": 3,
+              "name": "한 송이",
+              "text": "가장 상처가 많은 적에게 모든 꽃이 모인다",
+              "mul": 1.3,
+              "cd_mul": 1.1,
+              "cost_add": 2.0,
+              "r_mul": 1.0,
+              "count_add": 0,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "charge",
+              "anim": "same",
+              "fx": "사람보다 큰 꽃 한 송이",
+              "hit_k": 1.3,
+              "sum0": 4.01,
+              "sum1": 4.01,
+              "patch": {
+                "strikes.0.gather": true,
+                "strikes.0.gather_max": 30
+              },
+              "note": "둘레 상처를 가장 상처가 많은 적 하나에게 모아(서른까지) 그 적만 핌"
+            },
+            "a2": {
+              "branch": "a",
+              "rank": 5,
+              "name": "지지 않는 꽃",
+              "text": "꽃이 3초 동안 남아 꽃잎을 흩뿌린다",
+              "mul": 1.28,
+              "cd_mul": 1.0,
+              "cost_add": 5.0,
+              "r_mul": 1.29,
+              "count_add": 0,
+              "time": 3.0,
+              "lumen": 0.0,
+              "mech": "linger",
+              "anim": "same",
+              "fx": "바람에 흩날리는 칼날 꽃잎",
+              "hit_k": 1.045,
+              "sum0": 4.01,
+              "sum1": 4.91,
+              "patch": {
+                "strikes.0.wound_spread": {
+                  "r": 8.0,
+                  "n": 4,
+                  "mul": 0.2,
+                  "add": 2
+                }
+              },
+              "add": [
+                {
+                  "t": 0.55,
+                  "shape": "zone",
+                  "kind": "bloom_field",
+                  "r": 9.0,
+                  "time": 3.0,
+                  "tick": 0.5,
+                  "mul": 0.15,
+                  "tick_one": 9.0,
+                  "tick_spread": true
+                }
+              ],
+              "note": "a + 꽃이 3초 남아 0.5초마다 꽃잎 하나씩 돌아가며"
+            },
+            "b2": {
+              "branch": "b",
+              "rank": 5,
+              "name": "만개",
+              "text": "꽃이 진 자리에서 더 큰 꽃이 한 번 더 핀다",
+              "mul": 1.35,
+              "cd_mul": 1.0,
+              "cost_add": 5.0,
+              "r_mul": 1.12,
+              "count_add": 1,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "repeat",
+              "anim": "new:anim_da_bongsunga_b2",
+              "fx": "두 겹으로 벌어지는 거대한 꽃",
+              "hit_k": 1.039,
+              "sum0": 4.01,
+              "sum1": 5.21,
+              "patch": {
+                "strikes.0.gather": true,
+                "strikes.0.gather_max": 30
+              },
+              "add": [
+                {
+                  "t": 0.95,
+                  "shape": "circle",
+                  "radius": 11.0,
+                  "mul": 1.2,
+                  "knock": 0.6,
+                  "look": "bloom_big"
+                }
+              ],
+              "def": {
+                "time": 1.1,
+                "cancel": 1.0
+              },
+              "note": "b + 꽃이 진 자리에서 11m 큰 꽃이 한 번 더"
+            }
+          },
+          "fam": {
+            "ember": {
+              "name": "불꽃 송이",
+              "text": "꽃이 핀 적이 불타고 옆으로 옮긴다",
+              "when": "hit",
+              "eff": "burn_spread",
+              "v": 0.25,
+              "unit": "비율",
+              "r": 4.0
+            },
+            "blade": {
+              "name": "칼날 꽃술",
+              "text": "꽃마다 칼날이 뻗는다",
+              "when": "hit",
+              "eff": "edge_wave",
+              "v": 0.35,
+              "unit": "비율",
+              "r": 4.0
+            },
+            "frost": {
+              "name": "얼음꽃",
+              "text": "꽃이 얼었다가 깨진다",
+              "when": "last",
+              "eff": "shatter",
+              "v": 0.4,
+              "unit": "비율",
+              "r": 4.0
+            },
+            "bolt": {
+              "name": "번개 꽃술",
+              "text": "꽃과 꽃이 번개로 이어진다",
+              "when": "hit",
+              "eff": "chain_bolt",
+              "v": 0.3,
+              "unit": "비율",
+              "r": 6.0
+            },
+            "shadow": {
+              "name": "밤에 피는 꽃",
+              "text": "꽃이 진 적이 약해진다",
+              "when": "end",
+              "eff": "weaken",
+              "v": 0.12,
+              "unit": "비율"
+            }
+          }
         },
         "ttakttaguri": {
           "lv": 13,
@@ -25798,7 +28300,402 @@
               "look": "head_burst"
             }
           ],
-          "desc": "가장 큰 적에게 뛰어올라 몸을 타고 달리며 열 번을 벤다. 머리 위에 올라 두 도끼를 박은 뒤, 뒤로 돌아 뛰어내리면 박힌 자리에서 빛이 터진다. 작은 적뿐이면 무리 한가운데로 떨어져 둘레를 찢는다"
+          "desc": "가장 큰 적에게 뛰어올라 몸을 타고 달리며 열 번을 벤다. 머리 위에 올라 두 도끼를 박은 뒤, 뒤로 돌아 뛰어내리면 박힌 자리에서 빛이 터진다. 작은 적뿐이면 무리 한가운데로 떨어져 둘레를 찢는다",
+          "evo": {
+            "a": {
+              "branch": "a",
+              "rank": 3,
+              "name": "잇단 사냥",
+              "text": "쓰러뜨리면 다음 큰 적에게 곧바로 뛴다",
+              "mul": 0.95,
+              "cd_mul": 1.0,
+              "cost_add": 2.0,
+              "r_mul": 1.2,
+              "count_add": 2,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "chain",
+              "anim": "same",
+              "fx": "적에서 적으로 뛰는 빛 꼬리",
+              "hit_k": 0.95,
+              "sum0": 5.17,
+              "sum1": 5.17,
+              "size": 1.2,
+              "def": {
+                "reset_on_kill": true
+              },
+              "note": "베기 둘레 1.2배 + 쓰러뜨리면 대기 없이 다음 큰 적에게"
+            },
+            "b": {
+              "branch": "b",
+              "rank": 3,
+              "name": "급소 찾기",
+              "text": "타고 오르는 시간이 길어지고 머리 찌르기가 세진다",
+              "mul": 1.3,
+              "cd_mul": 1.1,
+              "cost_add": 2.0,
+              "r_mul": 1.0,
+              "count_add": 0,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "charge",
+              "anim": "same",
+              "fx": "머리 위에 꽂힌 두 줄기 빛",
+              "hit_k": 0.876,
+              "sum0": 5.17,
+              "sum1": 7.672,
+              "def": {
+                "time": 1.3,
+                "cancel": 1.22,
+                "strikes": [
+                  {
+                    "t": 0.36,
+                    "shape": "circle",
+                    "radius": 1.5,
+                    "mul": 0.3,
+                    "look": "ride_cut"
+                  },
+                  {
+                    "t": 0.405,
+                    "shape": "circle",
+                    "radius": 1.5,
+                    "mul": 0.3,
+                    "look": "ride_cut"
+                  },
+                  {
+                    "t": 0.45,
+                    "shape": "circle",
+                    "radius": 1.5,
+                    "mul": 0.3,
+                    "look": "ride_cut"
+                  },
+                  {
+                    "t": 0.495,
+                    "shape": "circle",
+                    "radius": 1.5,
+                    "mul": 0.3,
+                    "look": "ride_cut"
+                  },
+                  {
+                    "t": 0.54,
+                    "shape": "circle",
+                    "radius": 1.5,
+                    "mul": 0.3,
+                    "look": "ride_cut"
+                  },
+                  {
+                    "t": 0.585,
+                    "shape": "circle",
+                    "radius": 1.5,
+                    "mul": 0.3,
+                    "look": "ride_cut"
+                  },
+                  {
+                    "t": 0.63,
+                    "shape": "circle",
+                    "radius": 1.5,
+                    "mul": 0.3,
+                    "look": "ride_cut"
+                  },
+                  {
+                    "t": 0.675,
+                    "shape": "circle",
+                    "radius": 1.5,
+                    "mul": 0.3,
+                    "look": "ride_cut"
+                  },
+                  {
+                    "t": 0.72,
+                    "shape": "circle",
+                    "radius": 1.5,
+                    "mul": 0.3,
+                    "look": "ride_cut"
+                  },
+                  {
+                    "t": 0.765,
+                    "shape": "circle",
+                    "radius": 1.5,
+                    "mul": 0.3,
+                    "look": "ride_cut"
+                  },
+                  {
+                    "t": 0.81,
+                    "shape": "circle",
+                    "radius": 1.5,
+                    "mul": 0.3,
+                    "look": "ride_cut"
+                  },
+                  {
+                    "t": 0.855,
+                    "shape": "circle",
+                    "radius": 1.5,
+                    "mul": 0.3,
+                    "look": "ride_cut"
+                  },
+                  {
+                    "t": 0.9,
+                    "shape": "circle",
+                    "radius": 1.5,
+                    "mul": 0.3,
+                    "look": "ride_cut"
+                  },
+                  {
+                    "t": 0.945,
+                    "shape": "circle",
+                    "radius": 1.5,
+                    "mul": 0.3,
+                    "look": "ride_cut"
+                  },
+                  {
+                    "t": 1.1,
+                    "shape": "circle",
+                    "radius": 3.0,
+                    "mul": 3.472,
+                    "knock": 1.2,
+                    "stun": 0.3,
+                    "break": 3.0,
+                    "look": "head_burst"
+                  }
+                ]
+              },
+              "note": "열네 번 타고 베고 머리 찌르기 1.6배(둘레 3m로 좁게)"
+            },
+            "a2": {
+              "branch": "a",
+              "rank": 5,
+              "name": "무너지는 거수",
+              "text": "내려설 때 둘레까지 충격이 퍼진다",
+              "mul": 1.42,
+              "cd_mul": 1.05,
+              "cost_add": 5.0,
+              "r_mul": 1.23,
+              "count_add": 0,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "burst",
+              "anim": "same",
+              "fx": "큰 적의 발밑으로 퍼지는 고리",
+              "hit_k": 1.23,
+              "sum0": 5.17,
+              "sum1": 5.97,
+              "size": 1.2,
+              "add": [
+                {
+                  "t": 0.95,
+                  "shape": "circle",
+                  "radius": 7.0,
+                  "mul": 0.8,
+                  "knock": 1.0,
+                  "look": "giant_fall"
+                }
+              ],
+              "def": {
+                "reset_on_kill": true
+              },
+              "note": "a + 내려설 때 7m 충격"
+            },
+            "b2": {
+              "branch": "b",
+              "rank": 5,
+              "name": "목덜미",
+              "text": "무력화된 적은 머리 찌르기를 1초 동안 거듭 맞는다",
+              "mul": 1.62,
+              "cd_mul": 1.1,
+              "cost_add": 5.0,
+              "r_mul": 1.06,
+              "count_add": 3,
+              "time": 1.0,
+              "lumen": 0.0,
+              "mech": "execute",
+              "anim": "new:anim_da_ttakttaguri_b2",
+              "fx": "머리 위에서 번쩍이는 도끼",
+              "hit_k": 0.832,
+              "sum0": 5.17,
+              "sum1": 10.072,
+              "def": {
+                "time": 1.95,
+                "cancel": 1.85,
+                "strikes": [
+                  {
+                    "t": 0.36,
+                    "shape": "circle",
+                    "radius": 1.5,
+                    "mul": 0.3,
+                    "look": "ride_cut"
+                  },
+                  {
+                    "t": 0.405,
+                    "shape": "circle",
+                    "radius": 1.5,
+                    "mul": 0.3,
+                    "look": "ride_cut"
+                  },
+                  {
+                    "t": 0.45,
+                    "shape": "circle",
+                    "radius": 1.5,
+                    "mul": 0.3,
+                    "look": "ride_cut"
+                  },
+                  {
+                    "t": 0.495,
+                    "shape": "circle",
+                    "radius": 1.5,
+                    "mul": 0.3,
+                    "look": "ride_cut"
+                  },
+                  {
+                    "t": 0.54,
+                    "shape": "circle",
+                    "radius": 1.5,
+                    "mul": 0.3,
+                    "look": "ride_cut"
+                  },
+                  {
+                    "t": 0.585,
+                    "shape": "circle",
+                    "radius": 1.5,
+                    "mul": 0.3,
+                    "look": "ride_cut"
+                  },
+                  {
+                    "t": 0.63,
+                    "shape": "circle",
+                    "radius": 1.5,
+                    "mul": 0.3,
+                    "look": "ride_cut"
+                  },
+                  {
+                    "t": 0.675,
+                    "shape": "circle",
+                    "radius": 1.5,
+                    "mul": 0.3,
+                    "look": "ride_cut"
+                  },
+                  {
+                    "t": 0.72,
+                    "shape": "circle",
+                    "radius": 1.5,
+                    "mul": 0.3,
+                    "look": "ride_cut"
+                  },
+                  {
+                    "t": 0.765,
+                    "shape": "circle",
+                    "radius": 1.5,
+                    "mul": 0.3,
+                    "look": "ride_cut"
+                  },
+                  {
+                    "t": 0.81,
+                    "shape": "circle",
+                    "radius": 1.5,
+                    "mul": 0.3,
+                    "look": "ride_cut"
+                  },
+                  {
+                    "t": 0.855,
+                    "shape": "circle",
+                    "radius": 1.5,
+                    "mul": 0.3,
+                    "look": "ride_cut"
+                  },
+                  {
+                    "t": 0.9,
+                    "shape": "circle",
+                    "radius": 1.5,
+                    "mul": 0.3,
+                    "look": "ride_cut"
+                  },
+                  {
+                    "t": 0.945,
+                    "shape": "circle",
+                    "radius": 1.5,
+                    "mul": 0.3,
+                    "look": "ride_cut"
+                  },
+                  {
+                    "t": 1.1,
+                    "shape": "circle",
+                    "radius": 3.0,
+                    "mul": 3.472,
+                    "knock": 1.2,
+                    "stun": 0.3,
+                    "break": 3.0,
+                    "look": "head_burst"
+                  },
+                  {
+                    "t": 1.3,
+                    "shape": "circle",
+                    "radius": 2.0,
+                    "mul": 0.8,
+                    "knock": 0.1,
+                    "look": "nape_stab"
+                  },
+                  {
+                    "t": 1.55,
+                    "shape": "circle",
+                    "radius": 2.0,
+                    "mul": 0.8,
+                    "knock": 0.1,
+                    "look": "nape_stab"
+                  },
+                  {
+                    "t": 1.8,
+                    "shape": "circle",
+                    "radius": 2.0,
+                    "mul": 0.8,
+                    "knock": 0.1,
+                    "look": "nape_stab"
+                  }
+                ]
+              },
+              "note": "b + 머리 찌르기 세 번 더(1초)"
+            }
+          },
+          "fam": {
+            "ember": {
+              "name": "뜨거운 자국",
+              "text": "타고 오른 자리가 탄다",
+              "when": "hit",
+              "eff": "burn",
+              "v": 0.3,
+              "unit": "비율"
+            },
+            "blade": {
+              "name": "결 따라",
+              "text": "열 번 가운데 치명타가 잘 난다",
+              "when": "hit",
+              "eff": "crit",
+              "v": 0.12,
+              "unit": "확률"
+            },
+            "frost": {
+              "name": "얼어붙는 거구",
+              "text": "벨수록 적이 느려진다",
+              "when": "hit",
+              "eff": "slow",
+              "v": 0.3,
+              "unit": "비율"
+            },
+            "bolt": {
+              "name": "머리 위 벼락",
+              "text": "박힌 도끼에 벼락이 떨어진다",
+              "when": "last",
+              "eff": "bolt_drop",
+              "v": 0.4,
+              "unit": "비율",
+              "r": 3.0
+            },
+            "shadow": {
+              "name": "휘청임",
+              "text": "무력화가 더 쌓인다",
+              "when": "last",
+              "eff": "stagger",
+              "v": 0.25,
+              "unit": "비율"
+            }
+          }
         },
         "talchum": {
           "lv": 16,
@@ -25832,7 +28729,163 @@
               }
             }
           ],
-          "desc": "어둠의 탈이 얼굴을 덮고 화면이 어스름해진다. 3초 동안 적의 등 뒤에 나타났다 사라지며 열두 번을 벤다. 나타날 때마다 잔상이 하나씩 남고, 끝에 잔상 모두가 한꺼번에 벤다"
+          "desc": "어둠의 탈이 얼굴을 덮고 화면이 어스름해진다. 3초 동안 적의 등 뒤에 나타났다 사라지며 열두 번을 벤다. 나타날 때마다 잔상이 하나씩 남고, 끝에 잔상 모두가 한꺼번에 벤다",
+          "evo": {
+            "a": {
+              "branch": "a",
+              "rank": 3,
+              "name": "스무 걸음",
+              "text": "더 많은 적을 넘나든다",
+              "mul": 0.95,
+              "cd_mul": 1.0,
+              "cost_add": 2.0,
+              "r_mul": 1.2,
+              "count_add": 6,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "chain",
+              "anim": "same",
+              "fx": "화면 곳곳에 남은 잔상들",
+              "hit_k": 0.646,
+              "sum0": 4.08,
+              "sum1": 6.0,
+              "patch": {
+                "strikes.0.tick": 0.15
+              },
+              "note": "스무 번(0.15초마다)"
+            },
+            "b": {
+              "branch": "b",
+              "rank": 3,
+              "name": "한 사람만",
+              "text": "한 적의 둘레에서만 나타나 벤다",
+              "mul": 1.0,
+              "cd_mul": 1.0,
+              "cost_add": 2.0,
+              "r_mul": 1.0,
+              "count_add": 4,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "repeat",
+              "anim": "same",
+              "fx": "한 적을 둘러싼 잔상 고리",
+              "hit_k": 0.81,
+              "sum0": 4.08,
+              "sum1": 5.04,
+              "patch": {
+                "strikes.0.tick": 0.1875,
+                "strikes.0.tick_spread": false,
+                "strikes.0.end_hit.radius": 4.0
+              },
+              "note": "한 적 둘레에서만 열여섯 번, 끝도 내 둘레 4m"
+            },
+            "a2": {
+              "branch": "a",
+              "rank": 5,
+              "name": "귀신의 행렬",
+              "text": "잔상들이 2초 동안 앞으로 걸어가며 벤다",
+              "mul": 1.28,
+              "cd_mul": 1.0,
+              "cost_add": 5.0,
+              "r_mul": 1.29,
+              "count_add": 0,
+              "time": 2.0,
+              "lumen": 0.0,
+              "mech": "trail",
+              "anim": "same",
+              "fx": "줄지어 나아가는 자줏빛 잔상",
+              "hit_k": 0.909,
+              "sum0": 4.08,
+              "sum1": 5.746,
+              "patch": {
+                "strikes.0.tick": 0.15,
+                "strikes.0.end_zone": {
+                  "kind": "ghost_march",
+                  "r": 3.0,
+                  "time": 2.0,
+                  "tick": 0.25,
+                  "mul": 0.15,
+                  "drift": 5.0,
+                  "drift_m": 10.0
+                }
+              },
+              "note": "a + 끝난 뒤 잔상 행렬이 2초 동안 10m 걸어가며 벰"
+            },
+            "b2": {
+              "branch": "b",
+              "rank": 5,
+              "name": "탈이 웃는다",
+              "text": "끝에 거대한 탈이 화면에 떠올라 상처를 모두 벌린다",
+              "mul": 1.42,
+              "cd_mul": 1.05,
+              "cost_add": 5.0,
+              "r_mul": 1.23,
+              "count_add": 0,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "burst",
+              "anim": "new:anim_da_talchum_b2",
+              "fx": "어둠 속에 떠오른 빛의 탈",
+              "hit_k": 0.832,
+              "sum0": 4.08,
+              "sum1": 6.964,
+              "patch": {
+                "strikes.0.tick": 0.1875,
+                "strikes.0.tick_spread": false,
+                "strikes.0.end_hit": {
+                  "mul": 1.2,
+                  "radius": 14.0,
+                  "per_wound": 0.2,
+                  "consume": true,
+                  "look": "mask_laugh"
+                }
+              },
+              "note": "b + 끝에 큰 탈이 14m 안 상처를 모두 벌림"
+            }
+          },
+          "fam": {
+            "ember": {
+              "name": "도깨비 불꽃",
+              "text": "잔상마다 불꽃이 옮겨붙는다",
+              "when": "hit",
+              "eff": "burn",
+              "v": 0.3,
+              "unit": "비율"
+            },
+            "blade": {
+              "name": "등 뒤의 날",
+              "text": "뒤에서 벤 자리는 치명타가 잘 난다",
+              "when": "hit",
+              "eff": "crit",
+              "v": 0.12,
+              "unit": "확률"
+            },
+            "frost": {
+              "name": "오싹한 숨",
+              "text": "잔상 곁의 적이 언다",
+              "when": "last",
+              "eff": "freeze",
+              "v": 1.0,
+              "unit": "초"
+            },
+            "bolt": {
+              "name": "깜빡이는 빛",
+              "text": "나타날 때마다 번개가 튄다",
+              "when": "hit",
+              "eff": "chain_bolt",
+              "v": 0.3,
+              "unit": "비율",
+              "r": 5.0
+            },
+            "shadow": {
+              "name": "홀린 자",
+              "text": "잔상을 본 적의 발이 묶인다",
+              "when": "hit",
+              "eff": "root",
+              "v": 0.8,
+              "unit": "초"
+            }
+          }
         },
         "bukchum": {
           "lv": 15,
@@ -25884,7 +28937,163 @@
               }
             }
           ],
-          "desc": "두 도끼를 맞부딪칠 때마다 땅이 큰북처럼 울린다. 5초 동안 평타마다 둥근 울림이 퍼지고 박자가 점점 빨라지며, 다섯 번째마다 울림이 8m까지 터진다. 맞힐수록 조금씩 길어진다"
+          "desc": "두 도끼를 맞부딪칠 때마다 땅이 큰북처럼 울린다. 5초 동안 평타마다 둥근 울림이 퍼지고 박자가 점점 빨라지며, 다섯 번째마다 울림이 8m까지 터진다. 맞힐수록 조금씩 길어진다",
+          "evo": {
+            "a": {
+              "branch": "a",
+              "rank": 3,
+              "name": "온 땅이 북",
+              "text": "울림이 넓어진다",
+              "mul": 0.9,
+              "cd_mul": 1.0,
+              "cost_add": 2.0,
+              "r_mul": 1.25,
+              "count_add": 0,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "orbit",
+              "anim": "same",
+              "fx": "겹겹이 퍼지는 빛 고리",
+              "hit_k": 0.9,
+              "sum0": 4.9,
+              "sum1": 4.9,
+              "patch": {
+                "strikes.1.r": 5.5,
+                "strikes.1.echo_combo.radius": 5.5,
+                "strikes.1.echo_combo.big.radius": 11.0
+              },
+              "note": "울림 5.5m · 큰 울림 11m"
+            },
+            "b": {
+              "branch": "b",
+              "rank": 3,
+              "name": "빠른 장단",
+              "text": "박자가 처음부터 빠르다",
+              "mul": 1.0,
+              "cd_mul": 1.0,
+              "cost_add": 2.0,
+              "r_mul": 1.0,
+              "count_add": 3,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "repeat",
+              "anim": "same",
+              "fx": "쉬지 않고 번쩍이는 북",
+              "hit_k": 0.849,
+              "sum0": 4.9,
+              "sum1": 5.768,
+              "patch": {
+                "strikes.1.echo_combo.quick0": 0.15,
+                "strikes.1.echo_combo.quick_max": 0.45,
+                "strikes.1.echo_combo.n_ref": 12
+              },
+              "note": "처음부터 15% 빠르고(45%까지) 5초에 열두 번"
+            },
+            "a2": {
+              "branch": "a",
+              "rank": 5,
+              "name": "끊기지 않는 장단",
+              "text": "쓰러뜨릴 때마다 장단이 길어져 2초까지 더 이어진다",
+              "mul": 1.28,
+              "cd_mul": 1.0,
+              "cost_add": 5.0,
+              "r_mul": 1.29,
+              "count_add": 0,
+              "time": 2.0,
+              "lumen": 0.0,
+              "mech": "linger",
+              "anim": "same",
+              "fx": "점점 밝아지는 룬 북",
+              "hit_k": 1.28,
+              "sum0": 4.9,
+              "sum1": 4.9,
+              "patch": {
+                "strikes.1.r": 5.5,
+                "strikes.1.echo_combo.radius": 5.5,
+                "strikes.1.echo_combo.big.radius": 11.0,
+                "strikes.1.echo_combo.kill_ext": 0.4,
+                "strikes.1.echo_combo.kill_max": 2.0
+              },
+              "note": "a + 쓰러뜨릴 때마다 0.4초(2초까지) 길어짐"
+            },
+            "b2": {
+              "branch": "b",
+              "rank": 5,
+              "name": "마지막 북",
+              "text": "끝날 때 그동안 친 박자를 한 번에 울린다",
+              "mul": 1.42,
+              "cd_mul": 1.05,
+              "cost_add": 5.0,
+              "r_mul": 1.23,
+              "count_add": 0,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "burst",
+              "anim": "new:anim_da_bukchum_b2",
+              "fx": "땅이 들리는 큰 울림",
+              "hit_k": 0.923,
+              "sum0": 4.9,
+              "sum1": 7.535,
+              "patch": {
+                "strikes.1.echo_combo.quick0": 0.15,
+                "strikes.1.echo_combo.quick_max": 0.45,
+                "strikes.1.echo_combo.n_ref": 12,
+                "strikes.1.end_hit": {
+                  "mul": 0.15,
+                  "per_beat": true,
+                  "radius": 6.0,
+                  "knock": 0.8,
+                  "look": "last_drum"
+                }
+              },
+              "note": "b + 끝날 때 친 박자마다 0.15를 6m에 한 번에"
+            }
+          },
+          "fam": {
+            "ember": {
+              "name": "불의 장단",
+              "text": "다섯째 박마다 땅이 탄다",
+              "when": "last",
+              "eff": "ground_fire",
+              "v": 0.3,
+              "unit": "비율",
+              "r": 4.0
+            },
+            "blade": {
+              "name": "박자 칼날",
+              "text": "울림 끝에 칼날이 선다",
+              "when": "hit",
+              "eff": "edge_wave",
+              "v": 0.35,
+              "unit": "비율",
+              "r": 4.0
+            },
+            "frost": {
+              "name": "얼음 장단",
+              "text": "다섯째 박에 맞은 적이 언다",
+              "when": "last",
+              "eff": "freeze",
+              "v": 1.0,
+              "unit": "초"
+            },
+            "bolt": {
+              "name": "천둥 북",
+              "text": "다섯째 박마다 벼락이 친다",
+              "when": "last",
+              "eff": "bolt_drop",
+              "v": 0.4,
+              "unit": "비율",
+              "r": 4.0
+            },
+            "shadow": {
+              "name": "홀린 장단",
+              "text": "울림을 들은 적이 약해진다",
+              "when": "hit",
+              "eff": "weaken",
+              "v": 0.12,
+              "unit": "비율"
+            }
+          }
         },
         "sinbaram": {
           "lv": 45,
@@ -25930,7 +29139,177 @@
               }
             }
           ],
-          "desc": "몸에서 빛이 터져 나오며 7초 동안 세상이 느려 보인다. 기술의 대기가 두 배로 빨리 돌고, 쓰는 기술마다 잔상이 한 번 더 따라 한다. 시작과 끝에 둘레 8m로 돌풍이 터진다"
+          "desc": "몸에서 빛이 터져 나오며 7초 동안 세상이 느려 보인다. 기술의 대기가 두 배로 빨리 돌고, 쓰는 기술마다 잔상이 한 번 더 따라 한다. 시작과 끝에 둘레 8m로 돌풍이 터진다",
+          "evo": {
+            "a": {
+              "branch": "a",
+              "rank": 3,
+              "name": "넘치는 신명",
+              "text": "잔상이 둘로 늘어난다",
+              "mul": 1.0,
+              "cd_mul": 1.0,
+              "cost_add": 2.0,
+              "r_mul": 1.0,
+              "count_add": 2,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "repeat",
+              "anim": "same",
+              "fx": "양옆에서 함께 춤추는 잔상",
+              "hit_k": 1.0,
+              "sum0": 6.12,
+              "sum1": 6.12,
+              "def": {
+                "trance": {
+                  "t": 7.0,
+                  "cd_k": 2.0,
+                  "echo": 0.35,
+                  "n": 2
+                }
+              },
+              "note": "잔상 둘(0.25·0.45초 뒤)"
+            },
+            "b": {
+              "branch": "b",
+              "rank": 3,
+              "name": "깊은 몰입",
+              "text": "지속은 짧아지고 대기가 세 배로 빨리 돈다",
+              "mul": 1.3,
+              "cd_mul": 1.1,
+              "cost_add": 2.0,
+              "r_mul": 1.0,
+              "count_add": 0,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "charge",
+              "anim": "same",
+              "fx": "눈동자에 켜진 흰 빛",
+              "hit_k": 1.3,
+              "sum0": 6.12,
+              "sum1": 6.12,
+              "patch": {
+                "strikes.1.time": 4.5
+              },
+              "def": {
+                "trance": {
+                  "t": 4.5,
+                  "cd_k": 3.0,
+                  "echo": 0.35
+                }
+              },
+              "note": "4.5초, 대기 세 배"
+            },
+            "a2": {
+              "branch": "a",
+              "rank": 5,
+              "name": "바람을 부르는 춤",
+              "text": "움직인 길마다 칼바람이 인다",
+              "mul": 1.28,
+              "cd_mul": 1.0,
+              "cost_add": 5.0,
+              "r_mul": 1.29,
+              "count_add": 5,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "trail",
+              "anim": "same",
+              "fx": "지난 길에 남는 바람 줄",
+              "hit_k": 1.1,
+              "sum0": 6.12,
+              "sum1": 7.12,
+              "def": {
+                "trance": {
+                  "t": 7.0,
+                  "cd_k": 2.0,
+                  "echo": 0.35,
+                  "n": 2,
+                  "trail": {
+                    "every": 1.5,
+                    "r": 2.0,
+                    "time": 2.0,
+                    "tick": 0.5,
+                    "mul": 0.12
+                  }
+                }
+              },
+              "note": "a + 1.5m 움직일 때마다 칼바람 2초(한 적이 둘쯤 = t_extra 1.0)"
+            },
+            "b2": {
+              "branch": "b",
+              "rank": 5,
+              "name": "끝나지 않는 신명",
+              "text": "쓰러뜨릴 때마다 조금씩 길어진다",
+              "mul": 1.28,
+              "cd_mul": 1.0,
+              "cost_add": 5.0,
+              "r_mul": 1.29,
+              "count_add": 0,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "linger",
+              "anim": "new:anim_da_sinbaram_b2",
+              "fx": "갈수록 짙어지는 번개 결",
+              "hit_k": 1.28,
+              "sum0": 6.12,
+              "sum1": 6.12,
+              "patch": {
+                "strikes.1.time": 4.5
+              },
+              "def": {
+                "trance": {
+                  "t": 4.5,
+                  "cd_k": 3.0,
+                  "echo": 0.35,
+                  "kill_ext": 0.3,
+                  "ext_max": 3.0
+                }
+              },
+              "note": "b + 쓰러뜨릴 때마다 0.3초(3초까지) 길어짐"
+            }
+          },
+          "fam": {
+            "ember": {
+              "name": "타오르는 신명",
+              "text": "곁의 적이 탄다",
+              "when": "zone",
+              "eff": "burn",
+              "v": 0.3,
+              "unit": "비율"
+            },
+            "blade": {
+              "name": "맑은 눈",
+              "text": "치명타가 더 잘 난다",
+              "when": "hit",
+              "eff": "crit",
+              "v": 0.12,
+              "unit": "확률"
+            },
+            "frost": {
+              "name": "멈춘 바람",
+              "text": "돌풍에 맞은 적이 언다",
+              "when": "end",
+              "eff": "freeze",
+              "v": 1.0,
+              "unit": "초"
+            },
+            "bolt": {
+              "name": "넘친 번개",
+              "text": "벨 때마다 번개가 튄다",
+              "when": "hit",
+              "eff": "chain_bolt",
+              "v": 0.3,
+              "unit": "비율",
+              "r": 5.0
+            },
+            "shadow": {
+              "name": "버려둔 몸",
+              "text": "잔상에 맞은 적이 약해진다",
+              "when": "hit",
+              "eff": "weaken",
+              "v": 0.12,
+              "unit": "비율"
+            }
+          }
         },
         "saengchaegi": {
           "lv": 15,
@@ -25962,7 +29341,158 @@
               "look": "thousand_cuts"
             }
           ],
-          "desc": "눈 깜짝할 새 둘레 9m를 한 바퀴 돌아온다. 아무 일도 없는 듯하다가, 도끼를 맞대면 모든 적의 몸에 가는 빛금이 수십 줄 번지며 상처가 셋씩 쌓인다. 6초 동안 금이 간 적은 맞을 때마다 금이 하나씩 터진다"
+          "desc": "눈 깜짝할 새 둘레 9m를 한 바퀴 돌아온다. 아무 일도 없는 듯하다가, 도끼를 맞대면 모든 적의 몸에 가는 빛금이 수십 줄 번지며 상처가 셋씩 쌓인다. 6초 동안 금이 간 적은 맞을 때마다 금이 하나씩 터진다",
+          "evo": {
+            "a": {
+              "branch": "a",
+              "rank": 3,
+              "name": "번지는 금",
+              "text": "금이 간 적이 쓰러지면 옆으로 번진다",
+              "mul": 0.95,
+              "cd_mul": 1.0,
+              "cost_add": 2.0,
+              "r_mul": 1.2,
+              "count_add": 4,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "chain",
+              "anim": "same",
+              "fx": "땅을 타고 뻗는 빛금",
+              "hit_k": 1.152,
+              "sum0": 4.9,
+              "sum1": 4.043,
+              "patch": {
+                "strikes.0.crack.spread": {
+                  "r": 4.0,
+                  "n": 4,
+                  "add": 2
+                }
+              },
+              "note": "금 간 적이 쓰러지면 4m 안 넷에게 금과 상처 둘"
+            },
+            "b": {
+              "branch": "b",
+              "rank": 3,
+              "name": "깊은 금",
+              "text": "상처가 두 배로 쌓인다",
+              "mul": 1.3,
+              "cd_mul": 1.1,
+              "cost_add": 2.0,
+              "r_mul": 1.0,
+              "count_add": 0,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "charge",
+              "anim": "same",
+              "fx": "굵게 벌어진 금",
+              "hit_k": 1.004,
+              "sum0": 4.9,
+              "sum1": 6.345,
+              "patch": {
+                "strikes.0.wound_add": 5
+              },
+              "note": "상처 여섯씩"
+            },
+            "a2": {
+              "branch": "a",
+              "rank": 5,
+              "name": "산산조각",
+              "text": "금이 간 적끼리 부딪히면 함께 깨진다",
+              "mul": 1.42,
+              "cd_mul": 1.05,
+              "cost_add": 5.0,
+              "r_mul": 1.23,
+              "count_add": 0,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "burst",
+              "anim": "same",
+              "fx": "유리처럼 깨지는 무리",
+              "hit_k": 1.42,
+              "sum0": 4.9,
+              "sum1": 4.9,
+              "patch": {
+                "strikes.0.crack.spread": {
+                  "r": 4.0,
+                  "n": 4,
+                  "add": 2
+                },
+                "strikes.0.crack.shatter": {
+                  "r": 2.5,
+                  "mul": 0.5
+                }
+              },
+              "note": "a + 터진 금이 2.5m 안 금 간 적까지 0.5"
+            },
+            "b2": {
+              "branch": "b",
+              "rank": 5,
+              "name": "만 개의 상처",
+              "text": "6초가 끝날 때 남은 금이 모두 터진다",
+              "mul": 1.62,
+              "cd_mul": 1.1,
+              "cost_add": 5.0,
+              "r_mul": 1.06,
+              "count_add": 0,
+              "time": 6.0,
+              "lumen": 0.0,
+              "mech": "execute",
+              "anim": "new:anim_da_saengchaegi_b2",
+              "fx": "한꺼번에 벌어지는 빛금",
+              "hit_k": 1.06,
+              "sum0": 4.9,
+              "sum1": 7.489,
+              "patch": {
+                "strikes.0.wound_add": 5,
+                "strikes.0.crack.end_k": 1.0
+              },
+              "note": "b + 6초 끝에 남은 금이 모두 터짐"
+            }
+          },
+          "fam": {
+            "ember": {
+              "name": "달아오른 금",
+              "text": "금을 따라 불이 번진다",
+              "when": "hit",
+              "eff": "burn",
+              "v": 0.3,
+              "unit": "비율"
+            },
+            "blade": {
+              "name": "날 선 금",
+              "text": "금이 간 적은 치명타를 잘 맞는다",
+              "when": "hit",
+              "eff": "crit",
+              "v": 0.12,
+              "unit": "확률"
+            },
+            "frost": {
+              "name": "얼음 금",
+              "text": "금이 간 적이 얼면 깨져 튄다",
+              "when": "hit",
+              "eff": "shatter",
+              "v": 0.4,
+              "unit": "비율",
+              "r": 4.0
+            },
+            "bolt": {
+              "name": "금 속의 번개",
+              "text": "금에서 금으로 번개가 흐른다",
+              "when": "hit",
+              "eff": "chain_bolt",
+              "v": 0.3,
+              "unit": "비율",
+              "r": 6.0
+            },
+            "shadow": {
+              "name": "스미는 어둠",
+              "text": "금이 간 적이 약해진다",
+              "when": "hit",
+              "eff": "weaken",
+              "v": 0.12,
+              "unit": "비율"
+            }
+          }
         },
         "noeul": {
           "lv": 45,
@@ -25999,7 +29529,225 @@
               "look": "dusk_light"
             }
           ],
-          "desc": "하늘빛이 어두운 자줏빛 황혼으로 바뀌고, 상처 난 모든 적 사이로 내 그림자들이 한꺼번에 지나간다. 해가 지듯 빛이 위에서 아래로 꺼지는 동안 상처가 차례로 터지고, 마지막 상처가 터지면 둘레가 환해진다"
+          "desc": "하늘빛이 어두운 자줏빛 황혼으로 바뀌고, 상처 난 모든 적 사이로 내 그림자들이 한꺼번에 지나간다. 해가 지듯 빛이 위에서 아래로 꺼지는 동안 상처가 차례로 터지고, 마지막 상처가 터지면 둘레가 환해진다",
+          "evo": {
+            "a": {
+              "branch": "a",
+              "rank": 3,
+              "name": "긴 저녁",
+              "text": "황혼이 3초 더 이어지며 새 상처도 터뜨린다",
+              "mul": 0.95,
+              "cd_mul": 1.0,
+              "cost_add": 2.0,
+              "r_mul": 1.15,
+              "count_add": 0,
+              "time": 3.0,
+              "lumen": 0.0,
+              "mech": "linger",
+              "anim": "same",
+              "fx": "천천히 저무는 하늘",
+              "hit_k": 0.586,
+              "sum0": 6.12,
+              "sum1": 9.92,
+              "add": [
+                {
+                  "t": 1.0,
+                  "shape": "zone",
+                  "kind": "long_dusk",
+                  "follow": true,
+                  "r": 14.0,
+                  "time": 3.0,
+                  "tick": 0.5,
+                  "mul": 0.3,
+                  "tick_q": {
+                    "wounded_only": true,
+                    "per_wound": 0.4,
+                    "consume": true
+                  }
+                }
+              ],
+              "note": "3초 더(0.5초마다) 상처 난 적만 0.3 + 새 상처 터뜨림"
+            },
+            "b": {
+              "branch": "b",
+              "rank": 3,
+              "name": "짧은 해",
+              "text": "한 박자에 모두 터뜨린다",
+              "mul": 1.05,
+              "cd_mul": 1.0,
+              "cost_add": 2.0,
+              "r_mul": 1.1,
+              "count_add": 0,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "burst",
+              "anim": "same",
+              "fx": "한순간에 꺼지는 하늘",
+              "hit_k": 1.013,
+              "sum0": 6.12,
+              "sum1": 6.346,
+              "def": {
+                "time": 0.8,
+                "cancel": 0.7,
+                "strikes": [
+                  {
+                    "t": 0.6,
+                    "shape": "circle",
+                    "radius": 14.0,
+                    "mul": 3.12,
+                    "knock": 1.0,
+                    "wounded_only": true,
+                    "per_wound": 0.6,
+                    "consume": true,
+                    "look": "dusk_once"
+                  }
+                ]
+              },
+              "note": "한 박자(0.6초)에 상처 난 적 모두"
+            },
+            "a2": {
+              "branch": "a",
+              "rank": 5,
+              "name": "이어지는 노을",
+              "text": "쓰러진 적의 빛이 다음 적에게 옮아간다",
+              "mul": 1.28,
+              "cd_mul": 1.0,
+              "cost_add": 5.0,
+              "r_mul": 1.34,
+              "count_add": 6,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "chain",
+              "anim": "same",
+              "fx": "지평선을 따라 번지는 빛",
+              "hit_k": 0.823,
+              "sum0": 6.12,
+              "sum1": 9.513,
+              "patch": {
+                "strikes.0.kill_jump": {
+                  "r": 6.0,
+                  "n": 6,
+                  "mul": 0.8
+                }
+              },
+              "add": [
+                {
+                  "t": 1.0,
+                  "shape": "zone",
+                  "kind": "long_dusk",
+                  "follow": true,
+                  "r": 14.0,
+                  "time": 3.0,
+                  "tick": 0.5,
+                  "mul": 0.3,
+                  "tick_q": {
+                    "wounded_only": true,
+                    "per_wound": 0.4,
+                    "consume": true
+                  }
+                }
+              ],
+              "note": "a + 쓰러진 적의 빛이 6m 안 다음 적에게 0.8(여섯 번까지)"
+            },
+            "b2": {
+              "branch": "b",
+              "rank": 5,
+              "name": "해가 진 뒤",
+              "text": "빛이 꺼진 어둠 속에서 남은 적을 한 번 더 벤다",
+              "mul": 1.62,
+              "cd_mul": 1.1,
+              "cost_add": 5.0,
+              "r_mul": 1.06,
+              "count_add": 0,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "execute",
+              "anim": "new:anim_da_noeul_b2",
+              "fx": "어둠 속 금빛 칼금 하나",
+              "hit_k": 1.178,
+              "sum0": 6.12,
+              "sum1": 8.416,
+              "def": {
+                "time": 0.8,
+                "cancel": 0.7,
+                "strikes": [
+                  {
+                    "t": 0.6,
+                    "shape": "circle",
+                    "radius": 14.0,
+                    "mul": 3.12,
+                    "knock": 1.0,
+                    "wounded_only": true,
+                    "per_wound": 0.6,
+                    "consume": true,
+                    "look": "dusk_once"
+                  }
+                ],
+                "execute": {
+                  "below": 0.25,
+                  "k": 2.0
+                },
+                "after": [
+                  {
+                    "t": 1.1,
+                    "at": "self",
+                    "p": {
+                      "shape": "circle",
+                      "radius": 14.0,
+                      "mul": 1.0,
+                      "knock": 0.6,
+                      "look": "after_dusk"
+                    }
+                  }
+                ]
+              },
+              "note": "b + 0.5초 뒤 어둠 속에서 14m 모두 한 번 더 · 생명 25% 아래 두 배"
+            }
+          },
+          "fam": {
+            "ember": {
+              "name": "타는 저녁",
+              "text": "터진 자리가 탄다",
+              "when": "end",
+              "eff": "ground_fire",
+              "v": 0.3,
+              "unit": "비율",
+              "r": 3.0
+            },
+            "blade": {
+              "name": "마지막 빛살",
+              "text": "황혼 속 치명타가 잘 난다",
+              "when": "hit",
+              "eff": "crit",
+              "v": 0.12,
+              "unit": "확률"
+            },
+            "frost": {
+              "name": "찬 저녁",
+              "text": "빛이 꺼질 때 적이 언다",
+              "when": "end",
+              "eff": "freeze",
+              "v": 1.0,
+              "unit": "초"
+            },
+            "bolt": {
+              "name": "저녁 번개",
+              "text": "황혼 하늘에서 벼락이 친다",
+              "when": "end",
+              "eff": "bolt_drop",
+              "v": 0.4,
+              "unit": "비율",
+              "r": 3.0
+            },
+            "shadow": {
+              "name": "긴 저녁 그림자",
+              "text": "상처 난 적의 발이 묶인다",
+              "when": "hit",
+              "eff": "root",
+              "v": 0.8,
+              "unit": "초"
+            }
+          }
         }
       },
       "letters": {
