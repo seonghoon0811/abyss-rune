@@ -71,7 +71,7 @@ func _initialize() -> void:
 	quit()
 
 
-func _set_path(bal: Dictionary, st: String) -> void:
+static func _set_path(bal: Dictionary, st: String) -> void:
 	var kv := st.split("=")
 	var path := kv[0].split(".")
 	var node: Variant = bal
@@ -80,7 +80,7 @@ func _set_path(bal: Dictionary, st: String) -> void:
 	node[path[path.size() - 1]] = kv[1].to_float()
 
 
-func _step_of(tab: Array, lv: int) -> int:
+static func _step_of(tab: Array, lv: int) -> int:
 	var out := 0
 	for r: Array in tab:
 		if lv >= int(r[0]):
@@ -90,6 +90,10 @@ func _step_of(tab: Array, lv: int) -> int:
 
 ## 그 레벨에 권하는 차림.
 func _dress(w: World, lv: int) -> void:
+	dress(w, lv, _gear)
+
+
+static func dress(w: World, lv: int, gear := true) -> void:
 	var pl := w.player
 	var g := pl.growth
 	pl.set_level(lv, 0.0)
@@ -102,7 +106,7 @@ func _dress(w: World, lv: int) -> void:
 	for k: Variant in w.data.section("auto").keys():
 		if not str(k).begins_with("_") and g.runes.size() < g.vessel_slots():
 			g.give_rune(Growth.rune_id(pl.class_id, str(k)))
-	if _gear:
+	if gear:
 		var cfg: Dictionary = w.data.balance["gear"]
 		var cls: Dictionary = w.data.balance["classes"]
 		var rng := Rng.new(lv * 31 + 5)
