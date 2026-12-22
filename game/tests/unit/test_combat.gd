@@ -297,7 +297,7 @@ func test_field_packs_respawn_after_camp_visit() -> void:
 	var killed := _kill_pack(w, pi)
 	var idle := PlayerCmd.new()
 	# 거점 밖 먼 곳에 서 있으면 5분 전엔 다시 생기지 않는다
-	var out_at: Vector2 = w._pack_specs[(pi + 1) % w._pack_specs.size()]["at"]
+	var out_at: Vector2 = w._pack_specs[w._pack_specs.keys().filter(func(k: int) -> bool: return k != pi)[0]]["at"]   # 무리 번호는 이어져 있지 않다
 	for e in w.enemies:
 		e.aggro = 0.0
 	w.player.place(out_at)
