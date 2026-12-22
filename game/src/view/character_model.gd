@@ -158,6 +158,12 @@ const LEAN_FWD_MAX := 0.1
 const LEAN_PER_SPEED := 0.004   ## 달리는 동안 늘 조금 앞으로(6.4 m/s → 약 1.5°)
 const LEAN_BANK := 0.018        ## (회전 라디안/초 × m/s) 당 안쪽 기울임
 const LEAN_SIDE_MAX := 0.13
+## 적의 걸음(g1.3.250): 쿼터뷰에서 읽히게 주인공보다 크게 기울고, 머리가 도는 쪽을 먼저 본다
+const FOE_LEAN := 2.4
+const FOE_LOOK := 0.14         ## 회전 1라디안/초 당 머리 돌림(라디안)
+const FOE_LOOK_MAX := 0.45
+## 걸음 동작마다 왼발이 가장 앞에 오는 자리(한 바퀴 = 1). 걷다 뛸 때 같은 발을 잇는 데 쓴다. 표에 없으면 0.
+const GAIT_PHASE := {"sprint": 0.85, "h_run": 0.83, "z_trot": 0.275}
 const HURT_BEND_MIN := 0.16     ## 맞은 반응 윗몸 꺾임(라디안, 약한 맞음 ~9°)
 const HURT_BEND_MAX := 0.42     ## 큰 맞음 ~24°
 const HURT_SLIDE_MIN := 0.06    ## 몸이 밀리는 거리(m, 보이는 것만)
@@ -195,6 +201,7 @@ var _hurt_lean := Vector2.ZERO  ## 지난 프레임에 기울임에 얹은 몫(�
 var _turn_rate := 0.0
 var _speed := 0.0
 var _speed_slow := 0.0
+var foe_gait := 0.0         ## 적: 지금 걸음 동작 중이면 기울임 배수, 아니면 0(EnemyView가 정함)
 var _model: Node3D
 var _grip_goal := 0.0
 var _stance_goal := 0.0
@@ -2173,18 +2180,22 @@ func _drive_lean(delta: float) -> void:
 	_last_yaw = yaw
 	if absf(dyaw) > 2.5:   # 순간 이동·첫 프레임
 		dyaw = 0.0
-	var moving := current in LOCOMOTION
+	var moving := foe_gait > 0.0 or current in LOCOMOTION
 	var lag_max := LEAN_LAG_MAX if moving else LEAN_LAG_MAX * 0.5
 	lean.yaw_lag = clampf(lean.yaw_lag + dyaw, -lag_max, lag_max) * exp(-delta / LEAN_LAG_TAU)
 	_turn_rate = lerpf(_turn_rate, dyaw / delta, 1.0 - exp(-delta / 0.1))
 	var prev_s := _speed_slow
 	_speed_slow = lerpf(_speed_slow, _speed, 1.0 - exp(-delta / LEAN_SPEED_TAU))
 	var accel := (_speed - _speed_slow) / LEAN_SPEED_TAU
-	var fwd := clampf(accel * LEAN_ACCEL, -LEAN_FWD_MAX, LEAN_FWD_MAX) + _speed_slow * LEAN_PER_SPEED
-	var side := clampf(_turn_rate * _speed_slow * LEAN_BANK, -LEAN_SIDE_MAX, LEAN_SIDE_MAX) if moving else 0.0
+	var big := maxf(foe_gait, 1.0)
+	var fwd := (clampf(accel * LEAN_ACCEL, -LEAN_FWD_MAX, LEAN_FWD_MAX) + _speed_slow * LEAN_PER_SPEED) * big
+	var side := clampf(_turn_rate * _speed_slow * LEAN_BANK, -LEAN_SIDE_MAX, LEAN_SIDE_MAX) * big if moving else 0.0
 	var k := 1.0 - exp(-delta / 0.06)
 	lean.lean_fwd = lerpf(lean.lean_fwd, fwd if moving or absf(prev_s) > 0.3 else 0.0, k)
 	lean.lean_side = lerpf(lean.lean_side, side, k)
+	if foe_gait > 0.0 or lean.look != 0.0:
+		var look := clampf(_turn_rate * FOE_LOOK, -FOE_LOOK_MAX, FOE_LOOK_MAX) if foe_gait > 0.0 else 0.0
+		lean.look = move_toward(lerpf(lean.look, look, 1.0 - exp(-delta / 0.1)), look, delta * 0.02)
 	if cloak != null and _model != null:
 		# 망토 바람: 달리는 만큼 뒤로, 도는 동안 바깥으로(원심), 멈추면 앞으로 잠깐(속도가 느린 속도보다 작을 때)
 		var fwd_dir := _model.global_basis.z.normalized()
@@ -2221,6 +2232,24 @@ func play(anim_name: String, blend := 0.12, speed := 1.0) -> void:
 			stance.carry = _carry_goal
 		if grip != null:
 			grip.influence = _grip_goal if _stance_goal < 0.5 else clampf(1.0 - _carry_goal * 1.6, 0.0, 1.0)
+
+
+## 걸음 동작 재생(적, g1.3.250): 걸음끼리 바뀌면 내딛던 발을 이어 가고, 서 있다 걸으면 start(0~1) 자리에서 시작한다.
+## 무리가 같은 박자로 발을 맞추지 않게 start는 개체마다 다르게 준다.
+func play_gait(anim_name: String, blend: float, speed: float, start: float, from_gait: bool) -> void:
+	if (anim_name == current and anim.is_playing()) or not anim.has_animation(anim_name):
+		play(anim_name, blend, speed)
+		return
+	var at := start
+	if from_gait and anim.current_animation != "" and anim.current_animation_length > 0.0:
+		at = anim.current_animation_position / anim.current_animation_length - float(GAIT_PHASE.get(current, 0.0))
+	play(anim_name, blend, speed)
+	anim.seek(fposmod(at + float(GAIT_PHASE.get(anim_name, 0.0)), 1.0) * anim.current_animation_length, true)
+
+
+## 제자리에서 도는 빠르기(라디안/초, 0.1초 평균).
+func turn_rate() -> float:
+	return _turn_rate
 
 
 ## 기울임 계산에 쓰는 이동 속도만 알린다(베기·대시처럼 동작을 직접 고를 때).

@@ -78,12 +78,19 @@ var _stride := STRIDE_GHOUL   ## 걷기·뛰기 보폭(몸 배율 1, g1.3.219)
 var _stride_trot := 0.0       ## 속보 보폭(몸 배율 1, 없으면 0)
 var _trot := false            ## 속보 동작(z_trot)이 있는 네발짐승
 var _gait := 0                ## 지금 걸음: 0 서기 · 1 걷기 · 2 속보 · 3 뛰기
+var _step := 0.0              ## 이 개체가 걸음을 떼는 자리(0~1) — 무리가 발을 맞춰 걷지 않게(g1.3.250)
+var _pivot_t := 0.0           ## 제자리에서 도느라 발을 옮기는 시간이 남음(초)
 var _cfg: Dictionary = {}     ## 이 종류의 적 자료(balance enemies.<종류>)
 var _beastly := false         ## 여우 뼈대 몸(밤짐승·들개·사냥개·우두머리·결정 포식자)
 var _fly := 0.0               ## 나는 높이(g1.3.129 비행 역할) — 몸을 띄우고 땅에 그림자를 따로 그린다
 var _shadow: MeshInstance3D
 var _aura_ring: MeshInstance3D   ## 둘레 강화 몹(등불지기 망자)의 미치는 둘레 — 바닥에 옅은 식은 푸른 고리
 var _blasted := false         ## 자폭으로 부서짐(굳지 않고 바로 흩어짐)
+const BIG_BODY := 1.6          ## 이보다 큰 몸은 무거워 덜 기운다
+const PIVOT_AT := 1.1          ## 라디안/초. 이보다 빨리 돌면 발을 옮긴다
+const PIVOT_HOLD := 0.22
+const PIVOT_TWO := 0.3         ## 도는 중심에서 발까지(m, 몸 배율 1)
+const PIVOT_FOUR := 0.55
 const BEAST_FAMILY := ["beast", "hound", "chain_hound", "beast_alpha", "crystal_predator"]
 var _rune := -1.0             ## 켜진 룬이 차오른 높이(음수 = 꺼짐)
 var _rune_power := 0.0
@@ -137,9 +144,12 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 	_stride = stride_for(e.kind, cfg, _body)
 	_stride_trot = trot_stride_for(e.kind)
 	_fly = float(cfg.get("fly", 0.0))
+	_step = fposmod(float(e.id) * 0.618, 1.0)
 	var twisted := bool(cfg.get("twist", false))
 	model.setup(false, _body)
 	model.scale = Vector3.ONE * scale_k
+	if model.anim.has_animation(_loco[0]):   # 무리가 한 박자로 숨 쉬지 않게
+		model.play_from(_loco[0], _step * model.anim.get_animation(_loco[0]).length, 1.0, 0.0)
 	_trot = model.anim.has_animation("z_trot") and _stride_trot > 0.0
 	var tint: Array = cfg.get("tint", [])
 	if tint.size() == 3:
@@ -340,6 +350,8 @@ func _drive_anim(delta: float) -> void:
 	_last_state = st
 	if e.state != Enemy.State.GROGGY:
 		model.position.x = 0.0
+	model.foe_gait = 0.0
+	model.set_speed(0.0)
 	match e.state:
 		Enemy.State.IDLE when e.crew >= 0:
 			_drive_crew(e, entered)
@@ -468,6 +480,8 @@ func _drive_manner(e: Enemy) -> void:
 		model.play(kit + "_idle", 0.3)
 		return
 	var a := angle_difference(e.facing, m.vel.angle())
+	model.foe_gait = 1.3
+	model.set_speed(v * maxf(cos(a), 0.0))   # 옆이나 뒤로 갈 때는 앞으로 숙이지 않는다
 	var nm := kit + "_walk"
 	if absf(a) > 2.2:
 		nm = kit + "_back"
@@ -485,17 +499,21 @@ func _drive_loco(v: float) -> void:
 		var f := clampf(v / maxf(enemy.run_speed, 0.5), 0.0, 1.0)
 		model.play(_loco[0] if v < 0.15 else _loco[2] if f > 0.6 else _loco[1], 0.25, lerpf(FLY_RATE.x, FLY_RATE.y, f))
 		return
+	model.foe_gait = CharacterModel.FOE_LEAN if scale_k < BIG_BODY else 1.3
+	model.set_speed(v)
+	var was := _gait > 0
 	if v < 0.15:
 		_gait = 0
-		model.play(_loco[0], 0.25)
+		_drive_pivot(was)
 		return
+	_pivot_t = 0.0
 	var rw := v / maxf(_stride.x * scale_k, 0.01)
 	var rr := v / maxf(_stride.y * scale_k, 0.01)
 	var rt := v / maxf(_stride_trot * scale_k, 0.01)
 	var cost: Array[float] = [INF, absf(log(rw)), INF, absf(log(rr))]
 	if _trot:
 		cost[2] = absf(log(rt / TROT_AT)) + TROT_BIAS
-	if _gait > 0:
+	if was:
 		cost[_gait] -= GAIT_STICK
 	var g := 1
 	for i: int in [2, 3]:
@@ -504,11 +522,22 @@ func _drive_loco(v: float) -> void:
 	_gait = g
 	match g:
 		1:
-			model.play(_loco[1], 0.2, clampf(rw, WALK_RATE.x, WALK_RATE.y))
+			model.play_gait(_loco[1], 0.2, clampf(rw, WALK_RATE.x, WALK_RATE.y), _step, was)
 		2:
-			model.play("z_trot", 0.18, clampf(rt, TROT_RATE.x, TROT_RATE.y))
+			model.play_gait("z_trot", 0.18, clampf(rt, TROT_RATE.x, TROT_RATE.y), _step, was)
 		_:
-			model.play(_loco[2], 0.18, clampf(rr, RUN_RATE.x, RUN_RATE.y))
+			model.play_gait(_loco[2], 0.18, clampf(rr, RUN_RATE.x, RUN_RATE.y), _step, was)
+
+
+## 제자리에서 돌 때(g1.3.250): 선 채로 팽이처럼 돌지 않고 발을 옮겨 딛는다. 발이 그리는 호의 빠르기 = 도는 빠르기 × 발 사이 반폭.
+func _drive_pivot(was: bool) -> void:
+	var w := absf(model.turn_rate())
+	_pivot_t = PIVOT_HOLD if w > PIVOT_AT else _pivot_t - get_process_delta_time()
+	if _pivot_t <= 0.0:
+		model.play_gait(_loco[0], 0.25, 1.0, _step, false)
+		return
+	var foot := w * (PIVOT_FOUR if _beastly else PIVOT_TWO)
+	model.play_gait(_loco[1], 0.2, clampf(foot / maxf(_stride.x, 0.01), 0.55, 1.3), _step, was)
 
 
 ## 속보 보폭(몸 배율 1): data/gait.json의 세 번째 값(속보 동작이 있는 네발짐승만), 없으면 0.
