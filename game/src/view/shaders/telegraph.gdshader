@@ -146,8 +146,8 @@ void fragment() {
 		float id = floor(lane);
 		float hs = fract(sin(id * 12.99 + seed) * 43.7);
 		float u = abs(fract(lane) - 0.5);
-		float broke = smoothstep(0.25, 0.55, texture(flow_tex, vec2(ang * 0.35 + hs, hs * 3.0)).b + 0.12);
-		float cut = smoothstep(0.17, 0.03, u) * broke * step(0.22, hs);
+		float broke = smoothstep(0.36, 0.62, texture(flow_tex, vec2(ang * 0.22 + hs, hs * 3.0)).g + 0.06);
+		float cut = smoothstep(0.05 + 0.13 * hs, 0.02, u) * broke * step(0.38, hs);
 		slope = lp / max(r, 0.01) * (fract(lane) - 0.5) * 1.6 * broke * grown;
 		dark = 0.40 + 0.35 * cut + 0.12 * fl.b;
 		base = mix(soil * (0.8 + 0.8 * fl.b), vec3(0.01), cut);
@@ -157,20 +157,22 @@ void fragment() {
 		// 쓸린 골: 앞으로 달리는 긴 골 + 앞으로 흐르는 결(어느 쪽으로 오는지)
 		float x = lp.x;
 		float y = lp.y / half_w;
-		float lane = y * 3.5 + (texture(flow_tex, vec2(x * 0.09 + seed, y * 0.12)).g - 0.5) * 1.1;
+		float lane = y * 3.1 + (texture(flow_tex, vec2(x * 0.07 + seed, y * 0.10)).g - 0.5) * 2.4;
 		float hs = fract(sin(floor(lane) * 7.77 + seed) * 91.3);
 		float u = abs(fract(lane) - 0.5);
 		float run = texture(flow_tex, vec2(x * 0.16 - TIME * 0.55 - hs, hs * 5.0)).b;
-		float cut = smoothstep(0.22, 0.05, u) * smoothstep(0.2, 0.5, run + 0.18);
-		slope = vec2(0.0, (fract(lane) - 0.5) * 1.7);
+		float cut = smoothstep(0.06 + 0.16 * hs, 0.02, u) * smoothstep(0.36, 0.60, run + 0.05) * step(0.25, hs);
+		vec4 gr = texture(ground_tex, uv);
+		float split = smoothstep(0.035 * open + 0.003, 0.0, gr.r * 0.25);
+		slope = vec2(0.0, (fract(lane) - 0.5) * 1.5) + (gr.b - 0.5) * vec2(0.6, -0.4);
 		// 앞으로 밀려 가는 흙 턱: 끊기고 휘어진 물결(어느 쪽으로 오는지)
 		float bend = (texture(flow_tex, vec2(x * 0.12 + seed, lp.y * 0.22)).g - 0.5) * 1.5;
 		float ch = fract((x + lp.y * lp.y * 0.55 / max(half_w, 0.3) + bend) / 1.9 - TIME * 0.55);
 		float chev = smoothstep(0.55, 0.98, ch) * smoothstep(1.0, 0.985, ch) * smoothstep(0.30, 0.62, fl.b + 0.1);
 		slope.x += chev * 1.6;
 		dark = 0.46 + 0.3 * cut + chev * 0.12;
-		base = mix(soil * (0.8 + 0.8 * fl.b), vec3(0.01), cut);
-		glow = cut * 0.46 + chev * chev * 0.22;
+		base = mix(soil * (0.7 + 1.0 * gr.a), vec3(0.008), max(cut, split * 0.8));
+		glow = cut * 0.62 + split * 0.34 + chev * chev * 0.14;
 		heart = cut * surge * 0.35;
 		if (iron > 0.5) {      // 쇠: 달궈진 두 줄 궤 + 튀는 쇳물
 			float rail = smoothstep(0.075, 0.02, abs(abs(lp.y) - half_w * 0.52));
@@ -191,7 +193,7 @@ void fragment() {
 		vec4 s2 = texture(flow_tex, uv * 1.3 - vec2(TIME * 0.03, TIME * 0.05));
 		float strand = s1.r * (0.45 + 0.55 * s2.g);
 		slope = (vec2(s1.g, s2.g) - 0.5) * 0.7;
-		rough = mode == 4 ? 0.18 : 0.6;
+		rough = mode == 4 ? 0.42 : 0.7;
 		if (mode == 3) {
 			dark = 0.62 + 0.18 * s2.a;
 			glow = pow(strand, 2.4) * 1.5 + 0.04 * s2.g;
@@ -292,7 +294,7 @@ void fragment() {
 	vec3 lit = hot * g_all * 1.2 + core * h_all;
 	lit *= cool * shown;
 
-	float body = dark * in_k * mix(0.62, 1.0, grown);
+	float body = dark * in_k * mix(0.86, 1.0, grown);
 	body = max(body, edge * 0.85) + seep * 0.10 * (1.0 - in_k);
 	float gone = 1.0 - smoothstep(0.25, 1.0, after);
 	ALBEDO = base;

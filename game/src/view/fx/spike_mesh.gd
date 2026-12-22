@@ -4,6 +4,9 @@ extends RefCounted
 ##   bone    휘어진 뼈 창(밑이 굵고 마디가 있음) · crystal 각진 여섯 면 기둥 + 비스듬히 잘린 끝 · tendril 가늘게 말린 촉수
 ## 크기 약속: 반지름 1, 높이 1(y -0.5 ~ 0.5) — 쓰는 쪽이 크기를 곱한다. 꼭짓점 색 = 밑은 흙에 물들어 어둡고 끝은 제 색.
 
+const CRYSTAL_SHADER: Shader = preload("res://src/view/shaders/rune_crystal_body.gdshader")
+const NOISE: Texture2D = preload("res://assets/textures/noise_rg.png")
+
 static var _mesh := {}
 static var _mat := {}
 
@@ -51,9 +54,18 @@ static func _shade(y: float) -> Color:
 	return Color.WHITE * lerpf(0.28, 1.0, smoothstep(0.0, 0.7, k)) + Color(0, 0, 0, 1)
 
 
-static func material(kind: String) -> StandardMaterial3D:
+static func material(kind: String) -> Material:
 	if _mat.has(kind):
 		return _mat[kind]
+	if kind == "crystal":   # 세계의 룬 결정과 같은 유리 몸(어두운 몸 + 모서리·안쪽 결 빛)
+		var c := ShaderMaterial.new()
+		c.shader = CRYSTAL_SHADER
+		c.set_shader_parameter(&"body", Color(0.10, 0.19, 0.26))
+		c.set_shader_parameter(&"glow", Color(0.40, 0.76, 1.0))
+		c.set_shader_parameter(&"energy", 0.5)
+		c.set_shader_parameter(&"noise_tex", NOISE)
+		_mat[kind] = c
+		return c
 	var m := StandardMaterial3D.new()
 	m.vertex_color_use_as_albedo = true
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -66,14 +78,6 @@ static func material(kind: String) -> StandardMaterial3D:
 			m.rim = 0.25
 			m.emission = Color(0.20, 0.30, 0.24)
 			m.emission_energy_multiplier = 0.08
-		"crystal":
-			m.albedo_color = Color(0.22, 0.40, 0.50)
-			m.roughness = 0.08
-			m.metallic_specular = 0.9
-			m.rim = 0.9
-			m.rim_tint = 0.3
-			m.emission = Color(0.22, 0.60, 0.90)
-			m.emission_energy_multiplier = 0.16
 		"tendril":
 			m.albedo_color = Color(0.07, 0.035, 0.085)
 			m.roughness = 0.22

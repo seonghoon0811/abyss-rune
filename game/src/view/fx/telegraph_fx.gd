@@ -282,15 +282,17 @@ func _push(s: Dictionary) -> void:
 func _make_bits(kind: String) -> Dictionary:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
-	var mat := StandardMaterial3D.new()
+	var mat: Material
 	if kind == "chunk":
 		var ch := CHUNKS.instantiate()
 		var found := ch.find_children("*", "MeshInstance3D", true, false)
 		mm.mesh = (found[0] as MeshInstance3D).mesh
 		ch.free()
-		mat.albedo_texture = ROCK_ALB
-		mat.albedo_color = Color(0.62, 0.56, 0.52)
-		mat.roughness = 0.95
+		var rock := StandardMaterial3D.new()
+		rock.albedo_texture = ROCK_ALB
+		rock.albedo_color = Color(0.62, 0.56, 0.52)
+		rock.roughness = 0.95
+		mat = rock
 	else:
 		mm.mesh = SpikeMesh.mesh(kind)
 		mat = SpikeMesh.material(kind)

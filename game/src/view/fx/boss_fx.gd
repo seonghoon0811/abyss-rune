@@ -313,11 +313,11 @@ func _spike_ring(kind: String, at: Vector3, radius: float, n: int, r: float, h: 
 
 
 func _spike_cluster(kind: String, at: Vector3, radius: float, r: float, h: float) -> void:
-	_spike(kind, at, r * 0.45, h, 0.0, 0.6)
+	_spike(kind, at, r * 0.3, h, 0.0, 0.6)
 	for i in 4:
 		var a := TAU * float(i) / 4.0 + _rng.randf_range(-0.4, 0.4)
 		var d := Vector3(cos(a), 0, sin(a))
-		_spike(kind, at + d * radius * _rng.randf_range(0.3, 0.6), r * 0.28, h * _rng.randf_range(0.45, 0.7), 0.04, 0.55, d * 0.5)
+		_spike(kind, at + d * radius * _rng.randf_range(0.3, 0.6), r * 0.2, h * _rng.randf_range(0.45, 0.75), 0.04, 0.55, d * 0.5)
 
 
 ## 덧그리기 빛 판·기둥 재질(색마다 새로 — 조각이 적어 괜찮다).
@@ -455,6 +455,7 @@ func _thrown_stick(from: Vector3, to: Vector3, delay: float) -> void:
 	qm.size = Vector2(1, 1)
 	var pm := _glow_mat(_disc_tex, Color(1.0, 0.8, 0.4))
 	pm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	pm.billboard_keep_scale = true   # g1.3.200: 없으면 불티가 1m 노란 덩어리로 그려짐
 	qm.material = pm
 	fuse.mesh = qm
 	fuse.position = Vector3(0, 0.25, 0)
