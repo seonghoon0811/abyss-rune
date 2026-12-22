@@ -3069,10 +3069,10 @@
     "b_barrack_o",
     "b_link_w"
    ],
-   "packs": 6,
-   "gap": 10,
+   "packs": 4,
+   "gap": 9,
    "faction": "garrison",
-   "safe": 7
+   "safe": 6
   },
   {
    "id": "b6",

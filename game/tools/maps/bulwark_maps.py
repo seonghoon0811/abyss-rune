@@ -214,7 +214,7 @@ def _ground(B):
         dict(id='b2', name='무너진 아랫문', areas=['b_gate', 'b_gate_n'], packs=4, gap=11, faction='bw_raid'),
         dict(id='b3', name='아래 마당', areas=['b_court'], packs=21, gap=12, faction='bw_raid', safe=8),
         dict(id='b4', name='마구간', areas=['b_stable', 'b_stable_y', 'b_stable_o'], packs=5, gap=10, faction='bw_raid'),
-        dict(id='b5', name='서쪽 계단 병영', areas=['b_barrack', 'b_barrack_y', 'b_barrack_o', 'b_link_w'], packs=6, gap=10, faction='garrison', safe=7),
+        dict(id='b5', name='서쪽 계단 병영', areas=['b_barrack', 'b_barrack_y', 'b_barrack_o', 'b_link_w'], packs=4, gap=9, faction='garrison', safe=6),
         dict(id='b6', name='깨진 저수통', areas=['b_cistern', 'b_cistern_y', 'b_link_n'], packs=4, gap=11, faction='bw_raid', safe=7),
         dict(id='b7', name='담 밑 구호소', areas=['b_aid', 'b_aid_y', 'b_aid_o'], packs=0, gap=20),
         dict(id='b8', name='무기고', areas=['b_armory', 'b_armory_y', 'b_armory_o'], packs=5, gap=11, faction='bw_raid'),
