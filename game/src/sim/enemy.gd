@@ -35,6 +35,10 @@ var lunge: float = 0.0          ## 공격 준비 끝에 앞으로 뛰어드는 �
 ## [{id, w 무게, d [가까이,멀리] 몸 사이 거리, windup, reach, arc, dmg_k, lunge, recover, cd 이 공격만의 대기, anim [동작, 타격 순간, 길이]}].
 ## 고른 공격 값이 reach·arc·windup·dmg·lunge·recover를 잠깐 바꾸고, 다시 쫓을 때 기본으로 돌아간다.
 var attacks: Array = []
+## 멀리서 떨어뜨리는 공격(g1.3.242, 성훈 님 12-22 「공중으로 쏴서 떨어지는 패턴은 왜 없어?」): balance enemies.<종류>.lob =
+## {d 쓰는 거리[가까이, 멀리], windup, recover, cd, anim, strikes[보스 판정 칸과 같음 + wait 초]}. 준비가 끝나면 strikes가 예고부터 뜬다.
+var lob: Dictionary = {}
+var lobbing := false             ## 지금 준비·마무리가 lob인가
 var attack_id: String = ""
 var attack_anim: Array = []     ## 보기 쪽이 쓸 동작(비면 종류 기본 동작)
 var _base: Dictionary = {}
@@ -222,6 +226,10 @@ func setup(kind_name: String, cfg: Dictionary, at: Vector2) -> void:
 		near_d = reach + REACH_SLACK
 	exp_value = int(cfg.get("exp", 0))
 	shot = cfg.get("shot", {}) as Dictionary
+	lob = cfg.get("lob", {}) as Dictionary
+	lobbing = false
+	if not lob.is_empty():
+		move_cd["a_lob"] = float(lob["cd"]) * 0.35   # 만나자마자 쓰지 않는다
 	blast_r = float(cfg.get("blast", 0.0))
 	fly = float(cfg.get("fly", 0.0))
 	aura = cfg.get("aura", {}) as Dictionary
@@ -427,6 +435,13 @@ func apply_named(nid: String, foe: Dictionary, t: Dictionary) -> void:
 	leash = maxf(leash, 30.0)
 
 
+## 처음 만나는 보스는 덜 아프게(g1.3.284): 레벨 boss_early_lv까지 boss_early배 → boss_early_until 레벨에 1배(고르게).
+## 레벨 8쯤에는 장비를 대충 끼운 사람이 많아 같은 배율이면 한두 번 늦은 것으로 진다.
+static func boss_early(lv: int, s: Dictionary) -> float:
+	var from := float(s.get("boss_early_lv", 1))
+	return lerpf(float(s.get("boss_early", 1.0)), 1.0, clampf((float(lv) - from) / maxf(float(s.get("boss_early_until", 1)) - from, 1.0), 0.0, 1.0))
+
+
 ## 레벨을 정하고 체력·피해에 배수를 곱한다(종류·순위 값 위에). 한 번만 부른다.
 func set_level(lv: int, hp_k: float, dmg_k: float) -> void:
 	level = maxi(lv, 1)
@@ -493,7 +508,9 @@ func _tick(dt: float, w: World) -> void:
 			elif leader != null and leader.state == State.IDLE:
 				_follow_leader(dt, w)
 		State.CHASE:
-			if not pl.alive or pos.distance_to(home) > leash or w.in_safe(pos):
+			# 안전 구역에 집이 있는 적(떠돌이 상인이 곁에 자리 잡은 네임드 등)은 돌아서지 않는다: 예전엔 맞을 때마다
+			# 제자리에서 돌아가 생명이 가득 차 끝내 안 쓰러졌다(굶주린 순례자 엘다, g1.3.279)
+			if not pl.alive or pos.distance_to(home) > leash or w.in_safe(pos, home):
 				_enter(State.RETURN)
 			elif not moves.is_empty():
 				_boss_think(dt, w, dist, to_pl)
@@ -517,7 +534,13 @@ func _tick(dt: float, w: World) -> void:
 					if w.nav.walkable(to) and w.nav.line_clear(pos, to):
 						pos = to
 			if state_t >= windup:
-				strike_now = true
+				if lobbing:
+					for st: Dictionary in lob["strikes"]:
+						var o := _order(st, pl, w.rng)
+						o["delay"] = float(o["delay"]) + float(st.get("wait", 0.0))
+						orders.append(o)
+				else:
+					strike_now = true
 				cd_t = cooldown
 				_enter(State.RECOVER)
 		State.RECOVER:
@@ -610,12 +633,22 @@ func _unstick(dist: float, dt: float, w: World) -> bool:
 	return _side_goal != Vector2.INF
 
 
+var _walled := false             ## 바로 곁인데 담이 가로막음
+
+
+## 담이 사이에 있나: 곧은 길이 막혔고 돌아가는 길이 눈에 띄게 길 때만(담에 바짝 붙어 선 사람은 가려진 것이 아니다).
+func _behind_wall(dist: float, w: World) -> bool:
+	if dist < radius + 0.6 or w.nav.line_clear(pos, w.player.pos):
+		return false
+	var way := w.nav.path_length(pos, w.player.pos)
+	return way <= 0.0 or way > dist * 1.35 + 0.8
+
+
 ## 쫓기(g1.3.129): 근접 = 닿으면 공격 준비. 원거리 = 쏘는 거리 안이고 곧게 보이면 멈춰 겨눔, 너무 가까우면 뒤로 물러섬,
 ## 벽에 가려 안 보이면 보이는 곳까지 다가감.
-var _walled := false             ## 바로 곁인데 담이 가로막음
 func _chase(dist: float, to_pl: Vector2, dt: float, w: World) -> void:
 	if shot.is_empty() and dist < 6.0 and (w.tick + id) % LOOK_EVERY == 0:
-		_walled = not w.nav.line_clear(pos, w.player.pos)
+		_walled = _behind_wall(dist, w)
 	if shot.is_empty() and _walled and dist < 6.0 and _notice_t <= 0.0:   # 담 너머로는 치지 않는다: 돌아서 간다(g1.3.240)
 		turn_want = false
 		_go_toward(w.player.pos, run_speed, dt, w.nav)
@@ -627,7 +660,12 @@ func _chase(dist: float, to_pl: Vector2, dt: float, w: World) -> void:
 		# 순번을 따르는 몸이 멀리서 뛰어드는 공격도 순번을 받아야 한다(곁에 온 뒤의 차례는 _wait_turn이 이미 받음)
 		var may := cd_t <= 0.0 and (not swarm or turn)
 		if may and turns and dist > near_d + RuneTurns.NEAR:
-			may = _has_attack(dist) and w.turns.ask(self, w)
+			may = (_has_attack(dist) or _has_lob(dist)) and w.turns.ask(self, w)
+		if may and _has_lob(dist):
+			_start_lob(to_pl)
+			if turns:
+				w.turns.light(self, w)
+			return
 		if may and dist > near_d and not w.nav.line_clear(pos, w.player.pos):
 			may = false   # 뛰어드는 공격은 담 너머로 하지 않는다
 		if may and _try_attack(w, dist, to_pl):
@@ -649,7 +687,10 @@ func _chase(dist: float, to_pl: Vector2, dt: float, w: World) -> void:
 		attack_dir = to_pl.normalized()
 		if turns:
 			w.turns.light(self, w)
-		_enter(State.WINDUP)
+		if _has_lob(dist):
+			_start_lob(to_pl)
+		else:
+			_enter(State.WINDUP)
 	elif not shot.is_empty():
 		if clear and dist < float(shot.get("keep", 0.0)):
 			var back := pos - to_pl.normalized() * 2.0
@@ -841,11 +882,34 @@ func _has_attack(dist: float) -> bool:
 	return false
 
 
+func _has_lob(dist: float) -> bool:
+	if lob.is_empty() or float(move_cd.get("a_lob", 0.0)) > 0.0:
+		return false
+	var d: Array = lob["d"]
+	return dist >= float(d[0]) and dist <= float(d[1])
+
+
+func _start_lob(to_pl: Vector2) -> void:
+	_keep_base()
+	windup = float(lob["windup"]) * windup_k
+	recover = float(lob.get("recover", _base["recover"]))
+	attack_anim = lob["anim"] as Array
+	move_cd["a_lob"] = float(lob["cd"])
+	attack_dir = to_pl.normalized()
+	lobbing = true
+	_enter(State.WINDUP)
+
+
+## 순위·레벨 배율이 다 곱해진 뒤의 값을 기본으로(처음 공격할 때 한 번)
+func _keep_base() -> void:
+	if _base.is_empty():
+		_base = {"reach": reach, "arc": arc, "windup": windup, "recover": recover, "dmg": dmg, "lunge": lunge}
+
+
 ## 일반 몹 공격 고르기(g1.3.184): 거리(d)·대기(cd)가 맞는 것 가운데 무게로 하나, 방금 쓴 것은 무게 절반.
 ## 고른 게 없으면 false(계속 다가감).
 func _try_attack(w: World, dist: float, to_pl: Vector2) -> bool:
-	if _base.is_empty():   # 순위·레벨 배율이 다 곱해진 뒤의 값을 기본으로(처음 공격할 때 한 번)
-		_base = {"reach": reach, "arc": arc, "windup": windup, "recover": recover, "dmg": dmg, "lunge": lunge}
+	_keep_base()
 	var cands: Array = []
 	var total := 0.0
 	for a: Dictionary in attacks:
@@ -884,8 +948,9 @@ func _try_attack(w: World, dist: float, to_pl: Vector2) -> bool:
 
 
 func _reset_attack() -> void:
-	if _base.is_empty() or attacks.is_empty():
+	if _base.is_empty():
 		return
+	lobbing = false
 	reach = float(_base["reach"])
 	arc = float(_base["arc"])
 	windup = float(_base["windup"])

@@ -778,7 +778,7 @@ func on_events(list: Array[Dictionary]) -> void:
 				play("camp/stash")
 			&"door_opened":
 				play("world/stone_door", _wpos(e.get("pos", world.player.pos), 1.0))
-			&"locked":
+			&"locked", &"gear_denied":
 				if _ok("locked", 0.8):
 					play("world/locked")
 			# ---- g1.3.196: 장비 손보기(PR #12) ----

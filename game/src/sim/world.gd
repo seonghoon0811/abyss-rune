@@ -125,6 +125,7 @@ var _shot_id: int = 0
 var inter := Interacts.new()
 ## 야영지 밖 거점·상단·떠돌이(g1.3.201, 거점-마을-만남 기획서): 부탁이 풀렸을 때 · 불 지키기 · 자리 옮기기 · 귀환지
 var places: Settlements
+var quests: Quests          ## 메인 이야기(할 일 한 줄·걸으며 듣는 말·빛길, g1.3.275)
 var turns: RuneTurns                 ## 켜진 룬·빛 끊기(g1.3.216·217)
 var kindle: Kindle                   ## 타오름과 큰 무리(g1.3.218)
 ## 야영지 사람과 말 걸기(NPC 상호작용 기준서 v1, NpcTalk): 지금 말하는 사람(talk 키, "" = 없음)과 그 자리,
@@ -157,6 +158,7 @@ static func release_made() -> void:
 			old.combat = null
 			old.mods = null
 			old.places = null
+			old.quests = null
 			old.rules = null
 			old.uniq = null
 	_made.clear()
@@ -175,6 +177,7 @@ func _init(game_data: GameData, seed_value: int, map_id: String = "") -> void:
 	combat = ClassCombat.new(self)
 	mods = SkillMods.new(self)
 	places = Settlements.new(self)
+	quests = Quests.new(self)
 	if track_made:
 		_made.append(weakref(self))
 	turns = RuneTurns.new(data.section("turns"))
@@ -253,6 +256,7 @@ func step(cmd: PlayerCmd) -> void:
 	_check_zone()
 	_check_respawn()
 	places.tick()
+	quests.tick()
 	hordes.tick(self)
 	rules.tick(dt)
 	tick += 1
@@ -266,19 +270,25 @@ func step(cmd: PlayerCmd) -> void:
 
 
 ## 사람이 있는 거점 안인가(적이 쫓아 들어오지 않는 곳).
-func in_safe(p: Vector2) -> bool:
+func in_safe(p: Vector2, but := Vector2.INF) -> bool:
+	# but(적의 집)를 주면 안전 구역이 그 집 ENTRY_GAP 앞까지만 닿는다: 제집 앞 싸움에서 돌아서지 않게(g1.3.279)
 	for c in safe_spots:
-		if p.distance_squared_to(c) < safe_r * safe_r:
+		if _covers(c, safe_r, p, but):
 			return true
 	# g1.3.203: 입구(시작점·출구·야영지·거점 문·쉼터·던전 등불) 둘레와 열린 귀환문 둘레 — 적이 쫓아 들어오지 않고, 안에 선 주인공을 알아채지 않는다
 	for i in entry_spots.size():
-		var er := _entry_rs[i] if i < _entry_rs.size() else entry_r
-		if p.distance_squared_to(entry_spots[i]) < er * er:
+		if _covers(entry_spots[i], _entry_rs[i] if i < _entry_rs.size() else entry_r, p, but):
 			return true
 	if not portal.is_empty() and str(portal.get("map", "")) == map.id and portal.get("pos") is Vector2:
-		if p.distance_squared_to(portal["pos"] as Vector2) < entry_r * entry_r:
+		if _covers(portal["pos"], entry_r, p, but):
 			return true
-	return places.in_light(p)
+	return places.in_light(p) and (but == Vector2.INF or not places.in_light(but))
+
+
+static func _covers(c: Vector2, r: float, p: Vector2, but: Vector2) -> bool:
+	if but != Vector2.INF:
+		r = minf(r, c.distance_to(but) - ENTRY_GAP)
+	return r > 0.0 and p.distance_squared_to(c) < r * r
 
 
 ## 입구마다 안전한 반지름: 손으로 놓은 무리(수도원 네임드 등)가 쉼터 바로 곁에 살면 그 무리 앞까지만(g1.3.267).
@@ -1079,7 +1089,7 @@ func _crit_chain(from: Enemy) -> void:
 func save_state() -> Dictionary:
 	return {"flags": flags.keys(), "map": map.id, "pos": [player.pos.x, player.pos.y], "seed": seed_value, "visited": visited.keys(),
 		"lit": lit_lamps.keys(), "freed": freed.keys(), "records": records_read.keys(),
-		"talk_met": talk_met.keys(), "talk_seen": talk_seen.keys(), "places": places.save_state()}
+		"talk_met": talk_met.keys(), "talk_seen": talk_seen.keys(), "places": places.save_state(), "quests": quests.save_state()}
 
 
 ## 저장 지점에서 다시 시작: 지상 들판이면 저장한 자리에서 가장 가까운 귀환 지점(야영지 문 앞·밝힌 등불),
@@ -1101,6 +1111,7 @@ func load_state(d: Dictionary) -> void:
 	for k: Variant in d.get("talk_seen", []):
 		talk_seen[str(k)] = true
 	places.load_state(d.get("places", {}) as Dictionary)
+	quests.load_state(d.get("quests", {}) as Dictionary)
 	var out := places.was_out
 	places.was_out = false   # 지도를 여는 순간 야영지 어귀를 거치는 것은 나들이로 세지 않는다
 	var start := data.str_of("world.start_map")
@@ -1152,11 +1163,22 @@ func _tick_growth() -> void:
 	g.play_time += dt
 	if g.open_all or not in_camp():
 		return
-	if not g.flags.has("sera_gift") and g.level >= int(g.cfg.get("rune_gift_lv", 3)):
+	if not g.flags.has("sera_gift") and g.level >= int(g.cfg.get("rune_gift_lv", 3)) and not quests.holds_gift():
 		g.flags["sera_gift"] = true
 		_give_class_rune("sera_gift")
 	if g.level >= g.unlock_level(&"skill_e"):
 		letter_found("sera", {})
+
+
+## 이야기 속에서 세라가 건네는 첫 룬과 첫 글자(q_m02 끝, g1.3.275). 이미 받았으면 그것은 건너뛴다.
+func sera_gift() -> void:
+	var g := player.growth
+	if g.open_all:
+		return
+	if not g.flags.has("sera_gift"):
+		g.flags["sera_gift"] = true
+		_give_class_rune("sera_gift")
+	letter_found("sera", {})
 
 
 ## 룬 글자를 정해진 곳에서 얻는다(g1.3.180, data/runes.json letters.*.get — 성훈 님 12-21 21:20 「글자는 확정, 변형만 무작위」).
@@ -1253,7 +1275,10 @@ func level_enemy(e: Enemy, far: float) -> void:
 	var hp_k := pow(float(g.get("enemy_hp_lv", 1.09)), float(lv - 1))
 	if e.rank == "named":   # 첫 네임드는 짧게(1레벨 early_named배 → early_hurt_until 레벨에 1배, g1.3.221)
 		hp_k *= lerpf(float(g.get("early_named", 1.0)), 1.0, clampf(float(lv - 1) / maxf(float(g.get("early_hurt_until", 1)) - 1.0, 1.0), 0.0, 1.0))
-	e.set_level(lv, hp_k, pow(float(g.get("enemy_dmg_lv", 1.065)), float(lv - 1)))
+	var dmg_k := pow(float(g.get("enemy_dmg_lv", 1.065)), float(lv - 1))
+	if e.rank == "boss":
+		dmg_k *= Enemy.boss_early(lv, data.section("spawn"))
+	e.set_level(lv, hp_k, dmg_k)
 
 
 ## 레벨 차 배수: 적이 나보다 d레벨 높으면 주는 피해 −diff_k × d, 받는 피해 +diff_k × d(둘 다 ±diff_cap에서 멈춤).
@@ -1636,9 +1661,7 @@ func gear_lock(where: String) -> bool:
 
 ## 짐 정렬(디아블로4·POE2 짐 정리 단추): 부위 → 등급 높은 것 → 아이템 레벨 높은 것.
 func bag_sort() -> void:
-	var v := Vault.new({"tabs_start": 1, "tab_size": 9999})
-	v.tabs[0]["items"] = player.growth.bag
-	v.sort_tab(0)
+	player.growth.bag_sort()   # 짐 창 「정리」와 같은 차례(잠근 것 먼저)
 	events.push(&"bag_sorted", {})
 
 

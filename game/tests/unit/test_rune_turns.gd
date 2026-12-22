@@ -202,7 +202,9 @@ func test_whole_field_follows_turns() -> void:
 			check(e.rank != "named" and e.rank != "boss", "네임드·보스는 빠진다")
 		else:
 			check(e.rank == "named" or e.rank == "boss", "나머지는 모두 순번을 따른다(%s)" % e.kind)
-	check(inside > 100, "들판 전체가 순번을 따른다(%d)" % inside)
+	# 수는 시드마다 103~120으로 흔들려(여섯 판 셈) 한 판의 수 대신 몫으로 본다
+	check(w.enemies.size() > 90, "들판에 적이 있다(%d)" % w.enemies.size())
+	check(inside > w.enemies.size() * 0.8, "들판 전체가 순번을 따른다(%d / %d)" % [inside, w.enemies.size()])
 
 
 ## 돌담 너머 가까운 적도 발소리로 알아채고 돌아서 온다(g1.3.226, 성훈 님 12-22 15:58).
@@ -228,11 +230,11 @@ func test_hears_through_wall_and_walks_around() -> void:
 			saw = w.time
 		if moved < 0.0 and e.pos.distance_to(home) > 0.5:
 			moved = w.time
-		if w.nav.line_clear(e.pos, at) and (e.pos.distance_to(at) < 3.0 or e.state == Enemy.State.WINDUP):
+		if e.state == Enemy.State.WINDUP and not e._behind_wall(e.pos.distance_to(at), w):
 			break   # 제 공격이 닿는 데까지 왔다(노예상 사슬은 3.8m에서 친다)
 	check(saw >= 0.0 and saw < 1.5, "알아챈다(%.1f초)" % saw)
 	check(moved - saw >= 0.45, "먼저 돌아보고 나서 움직인다(%.2f초)" % (moved - saw))
-	check(e.pos.distance_to(at) < 4.2 and w.nav.line_clear(e.pos, at), "담을 돌아 곁까지 온다(%.1fm)" % e.pos.distance_to(at))
+	check(e.pos.distance_to(at) < 4.2 and not e._behind_wall(e.pos.distance_to(at), w), "담을 돌아 곁까지 온다(%.1fm)" % e.pos.distance_to(at))
 
 
 func test_stuck_enemy_gives_up_and_goes_home() -> void:

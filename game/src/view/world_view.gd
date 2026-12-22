@@ -52,7 +52,13 @@ var _shake_req := 0.0                  ## 카메라 흔들기 요청(main이 꺼
 var _warm_ghoul: EnemyView
 
 
+var quest_marks := QuestMarks.new()   ## 할 말이 있는 사람 머리 위 느낌표·물음표(g1.3.275)
+var light_trail := LightTrail.new()   ## 할 일 자리 쪽으로 흐르는 바닥 빛길(g1.3.275)
+
+
 func setup(w: World) -> void:
+	add_child(quest_marks)
+	add_child(light_trail)
 	world = w
 	_build_environment()
 	_make_player_view()
@@ -437,6 +443,9 @@ func on_events(list: Array[Dictionary]) -> void:
 		match e["kind"]:
 			&"map_loaded":
 				_rebuild_map()
+				light_trail.stop()
+				map_view.reset_walks()   # 저장을 불러왔으면 이야기 속 사람도 그때 자리에(g1.3.275)
+				_sync_places()
 				_clear_enemy_views()
 				enemy_shots.clear_all()
 				fx.tele.clear_all()
@@ -462,6 +471,8 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"vigil_failed":
 				if map_view != null:
 					map_view.set_vigil(str(e["id"]), false)
+			&"light_trail":
+				light_trail.flow(e["path"], float(e["time"]), map_view.terrain if map_view != null else null)
 			&"lamp_lit":
 				if map_view != null:
 					_add_lamp_light(map_view.light_lamp(str(e["id"]), true))
@@ -487,7 +498,6 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"npc_talk_end":
 				if map_view != null:
 					map_view.talk_end()
-				_mark_t = 0.0
 			&"embers_offered":
 				_camp_light(true)
 			&"enemy_bark":
@@ -868,17 +878,11 @@ func take_shake() -> float:
 	return s
 
 
-## 말 걸 수 있는 사람 이름표 앞 ◆(안 읽은 화제가 있음) — 0.5초마다(조건: 거점 해방·가 본 지도·기록 수가 바뀔 때 열린다).
-var _mark_t := 0.0
-func _tick_person_marks() -> void:
-	_mark_t -= _dt
-	if _mark_t > 0.0:
-		return
-	_mark_t = 0.5
-	for it in world.inter.items:
-		if str(it["what"]) == "npc":
-			var who := str(it["talk"])
-			map_view.inter_view.set_person_mark(who, NpcTalk.unseen(world.data.person(who), world, who) > 0)
+## 말하는 사람의 머리 자리(말풍선 자리). hero = 주인공. 이 지도에 없으면 Vector3.INF.
+func speaker_head(who: String) -> Vector3:
+	if who == "hero" or who == "-":
+		return player_view.position + Vector3(0, 2.05, 0)
+	return map_view.speaker_head(who) if map_view != null else Vector3.INF
 
 
 ## 화면 좌표 아래의 상호작용 항목 번호(없으면 -1, g1.3.126).
@@ -949,6 +953,9 @@ func render(alpha: float) -> void:
 	loot_view.tick(ldt if ldt > 0.0 else 1.0 / 60.0)
 	if map_view != null and not map_view.npcs.is_empty():
 		map_view.tick_npcs(player_view.position)
+	light_trail.tick(_dt)
+	if map_view != null:
+		map_view.marked = quest_marks.bright
 	if map_view != null:
 		map_view.tick_houses(player_view.position, _dt)
 		if map_view.halls != null:
@@ -959,7 +966,7 @@ func render(alpha: float) -> void:
 		if map_view.inter_view != null:
 			map_view.inter_view.set_hover(hovered_use)
 			map_view.inter_view.tick(player_view.position, _dt)
-			_tick_person_marks()
+			quest_marks.tick(world, player_view.position, map_view.inter_view.speaking, _dt)
 		if world.talking != "":
 			map_view.talk_follow(player_view.position)
 	HitchLog.add(&"지도", te)
@@ -1171,7 +1178,7 @@ func _render_shadows() -> void:
 				_shadows.add(-cm.get_instance_id(), cm.foot(), cm.global_position.y, 0.42)
 		for an: CampAnimal in map_view.animals:
 			if an.is_visible_in_tree() and an.kind != "crow":
-				var f := Vector2(an.global_basis.x.x, an.global_basis.x.z).normalized() * 0.5
+				var f := Vector2(an.global_basis.z.x, an.global_basis.z.z).normalized() * 0.5   # 앞 = 몸의 +z(g1.3.285: 옆으로 깔려 발밑에 검은 얼룩으로 보였다)
 				_shadows.add(-an.get_instance_id(), an.global_position, an.global_position.y, 0.5, 1.0, f)
 	_shadows.finish()
 
@@ -1408,6 +1415,9 @@ func _rebuild_map() -> void:
 	if world.map.theme == "tower":   # 등탑 위: 아래로 갈수록 짙은 안개(지붕들이 잠겨 보인다)
 		_env.fog_height = -2.0
 		_env.fog_height_density = 0.07
+	if world.map.theme == "hold":   # 성채(g1.3.208): 등을 켜고 사는 곳이라 잿빛 막을 걷는다(첫 캡처에서 뜰과 성문이 뿌옇게 묻혔다)
+		_env.volumetric_fog_density = 0.005
+		_env.fog_density *= 0.4
 	if world.map.theme == "under":
 		_env.volumetric_fog_density = 0.007   # 0.014는 화면 전체가 잿빛으로 뿌옜다(Forward+ 캡처) — 빛 기둥 둘레만 줄기가 서게
 		# 높이 안개는 웹(가벼운 그리기)만: 고급 그리기(Forward+)에선 높이 안개가 잿빛으로 칠해져 솟은 바위가 잿빛 판이 됐다

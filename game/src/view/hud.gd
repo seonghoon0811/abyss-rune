@@ -34,6 +34,7 @@ var draw_ms := 0.0
 var gpu_ms := 0.0
 var draws := 0           ## 마지막 프레임 그리기 호출 수(웹은 호출마다 브라우저 비용이 커서 fps를 좌우한다)
 var _banner_t: float = 0.0
+var _notice_dy := 0.0       ## 알림 띠가 머리 위 표시를 비켜 옮겨 간 높이(g1.3.284)
 var minimap: Minimap
 var bar: ActionBar
 var target: TargetFrame
@@ -44,6 +45,9 @@ var slots: CharacterSlots       ## 캐릭터 고르기·만들기(g1.3.13x)
 var dock: MenuDock          ## 오른쪽 아래 메뉴 단추(g1.3.49)
 var window: InfoWindow      ## 캐릭터·가방·스킬 창
 var talk: TalkWindow        ## 야영지 사람과 말 걸기 창(NPC 상호작용 기준서 v1)
+var speech: Speech          ## 말하는 사람 머리 위 말풍선(g1.3.275)
+var _todo := Label.new()    ## 지금 할 일 한 줄(작은 지도 구역 이름 밑, g1.3.275)
+var _todo_flash := 0.0
 var craft: CraftWindow      ## 두르간 잿불 화로(g1.3.195 — 빛 붓기·룬 모으기·부수기)
 
 signal menu_requested       ## 메뉴 단추 → main이 일시 정지 메뉴를 연다
@@ -228,6 +232,21 @@ func setup(version: String, _stage: String, world: World) -> void:
 	_zone_rule.offset_top = mm_b + 30.0
 	_zone_rule.offset_bottom = mm_b + 30.0 + 14.0
 
+	# 지금 할 일 한 줄(g1.3.275, 기획서 21): 구역 이름 장식 줄 바로 밑. 바뀌면 잠깐 밝아진다
+	_todo.anchor_left = 1.0
+	_todo.anchor_right = 1.0
+	_todo.offset_left = mm_cx - 150.0
+	_todo.offset_right = mm_cx + 150.0
+	_todo.offset_top = mm_b + 46.0
+	_todo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_todo.add_theme_font_override("font", UiKit.serif())
+	_todo.add_theme_font_size_override("font_size", 17)
+	_todo.add_theme_color_override("font_color", UiKit.AMBER)
+	_todo.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	_todo.add_theme_constant_override("outline_size", 5)
+	_todo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_todo)
+
 	# 소프트웨어 그리기 경고(그래픽 카드를 안 쓰면 fps·불러오기가 몇 배 느리다) — set_adapter가 켠다
 	# g1.3.130: 화면 가운데 붉은 글 → 왼쪽 위 개발 자리(기준서 4장 I) 잿불 주황(붉은 = 적 공격 전용, 아트 2장)
 	_warn.position = Vector2(12, 26)
@@ -333,6 +352,10 @@ func setup(version: String, _stage: String, world: World) -> void:
 	_down_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_down.add_child(_down_label)
 
+	speech = Speech.new()
+	add_child(speech)
+	speech.setup(world)
+
 	world_map = WorldMap.new()
 	add_child(world_map)
 	world_map.setup(world, minimap)
@@ -396,6 +419,13 @@ func on_events(list: Array[Dictionary]) -> void:
 				if int(e["up"]) > 0:
 					show_banner("야영지 빛 %d단계" % int(e["stage"]), 2)
 					_say("룬 횃불의 원이 넓어졌다 · 맹세 불씨 칸 %d" % int(e["slots"]))
+			&"quest_line":
+				speech.say(e)
+			&"quest_line_end":
+				speech.hush()
+			&"quest_paid":
+				show_banner(str(e["title"]), 2)
+				_say("경험치 %d · 빛 조각 %d" % [int(e["xp"]), int(e["shards"])])
 			&"map_loaded":
 				minimap.rebuild()
 				if _banner_pri == 0:   # 앞 지도 이름이 아직 떠 있으면 바로 걷는다(새 지도에 앞 지도 이름이 뜨던 것, g1.3.267)
@@ -512,6 +542,10 @@ func on_events(list: Array[Dictionary]) -> void:
 				show_banner("귀환 등불에서 일어남", 1)
 			&"recall_denied":
 				_say(str(e["why"]))
+			&"bag_full":   # 12-22 점검: 소리만 나고 글이 없어 왜 못 줍는지 몰랐음
+				_say("짐이 가득 찼다")
+			&"gear_denied":
+				_say(str(e.get("why", "낄 수 없다")))
 			&"recall_cancelled":
 				_say("귀환이 끊겼다")
 			&"recall_done":
@@ -725,8 +759,8 @@ func _say(text: String) -> void:
 	_about_x.anchor_bottom = ZONE_NOTICE_K
 	_about_x.offset_left = w * 0.5 + 8.0
 	_about_x.offset_right = w * 0.5 + 36.0
-	_about_x.offset_top = 56
-	_about_x.offset_bottom = 84
+	_about_x.offset_top = 56.0 + _notice_dy
+	_about_x.offset_bottom = 84.0 + _notice_dy
 	_about_x.visible = true
 
 
@@ -764,6 +798,51 @@ func show_banner(text: String, priority: int = 0) -> void:
 	_banner.text = text
 	_banner_t = NOTICE_TIME
 	_banner_pri = priority
+
+
+## 지역 이름·설명 줄이 머리 위 느낌표·물음표와 겹치면 띠가 위나 아래로 비켜 준다(g1.3.284). 표시는 늘 제자리에 보인다.
+func _dodge_marks(delta: float) -> void:
+	var a := maxf(_banner.modulate.a, _about.modulate.a)
+	if _banner_t <= 0.0 and _about_t <= 0.0 or speech.view == null or speech.view.camera == null:
+		return
+	var f := UiKit.serif()
+	var w := 0.0
+	var h := 0.0
+	if _banner_t > 0.0:
+		w = maxf(f.get_string_size(_banner.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x, 300.0)   # 장식 줄까지
+		h = 66.0
+	if _about_t > 0.0:
+		w = maxf(w, minf(f.get_string_size(_about.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x, 920.0))
+		h = 58.0 + maxf(_about.size.y, 26.0)
+	var top := speech.size.y * ZONE_NOTICE_K
+	var band := Rect2(speech.size.x * 0.5 - w * 0.5, top, w, h)
+	var marks := speech.view.quest_marks.screen_rects(speech.view.camera)
+	if speech.visible and speech.shown.has_area():
+		marks.append(speech.shown)
+	var want := notice_shift(band, marks, 24.0, speech.size.y * 0.38)
+	var dy := want if a <= 0.05 else move_toward(_notice_dy, want, delta * 260.0)
+	if is_equal_approx(dy, _notice_dy):
+		return
+	for c: Control in [_banner, _banner_rule, _about, _about_x]:
+		c.offset_top += dy - _notice_dy
+		c.offset_bottom += dy - _notice_dy
+	_notice_dy = dy
+
+
+## 띠가 표시들을 모두 비키려면 얼마나 옮겨야 하나. 가장 조금 옮기는 자리를 고르고, lo~hi 안에 빈 자리가 없으면 0.
+static func notice_shift(band: Rect2, marks: Array[Rect2], lo: float, hi: float) -> float:
+	var tries: Array[float] = [0.0]
+	for m in marks:
+		tries.append(m.end.y + 8.0 - band.position.y)
+		tries.append(m.position.y - 8.0 - band.end.y)
+	tries.sort_custom(func(p: float, q: float) -> bool: return absf(p) < absf(q))
+	for dy in tries:
+		var r := Rect2(band.position + Vector2(0.0, dy), band.size)
+		if dy != 0.0 and (r.position.y < lo or r.end.y > hi):
+			continue
+		if not marks.any(func(m: Rect2) -> bool: return m.intersects(r)):
+			return dy
+	return 0.0
 
 
 ## 그리는 장치 이름을 받아 fps 줄에 붙이고, 소프트웨어 그리기면 경고를 띄운다.
@@ -843,6 +922,15 @@ func tick(delta: float) -> void:
 	target.visible = not world_map.visible and not menu.visible and not class_select.visible and not slots.visible
 	_zone.visible = minimap.visible
 	_zone_rule.visible = minimap.visible
+	var todo := _world.quests.todo() if _world != null else ""
+	if todo != _todo.text:
+		_todo.text = todo
+		_todo_flash = 1.0
+	_todo_flash = maxf(_todo_flash - delta * 0.35, 0.0)
+	_todo.visible = minimap.visible and todo != ""
+	_todo.modulate = Color(1, 1, 1).lerp(Color(1.5, 1.4, 1.2), _todo_flash)
+	speech.visible = not world_map.is_full() and not menu.visible and not class_select.visible and not slots.visible
+	speech.tick(delta)
 	if _zone_flash > 0.0:
 		_zone_flash = maxf(_zone_flash - delta * 0.5, 0.0)
 	_zone.modulate = Color(1, 1, 1).lerp(Color(1.35, 1.25, 1.05), _zone_flash)
@@ -874,6 +962,7 @@ func tick(delta: float) -> void:
 			_about_said = false
 			_about.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			_about_x.visible = false
+	_dodge_marks(delta)
 	_fps_time += delta
 	_fps_frames += 1
 	if delta > 0.0:

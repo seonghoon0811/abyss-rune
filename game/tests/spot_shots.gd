@@ -13,6 +13,7 @@ var _flags: PackedStringArray = []
 var _outing := 0
 var _meet: PackedStringArray = []
 var _main: Node
+var _clear := false
 
 
 var _corridors := 0
@@ -23,6 +24,8 @@ func _initialize() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="):
 			_out = arg.substr(6)
+		elif arg == "--clear":   # 안개·화면 글자 없이(넓은 전경으로 배치 확인 — 게임 화면이 아님)
+			_clear = true
 		elif arg.begins_with("--near="):
 			_near = float(arg.substr(7))
 		elif arg.begins_with("--flags="):   # 부탁이 풀린 뒤 모습(g1.3.201): --flags=q_s03,settled:runaway
@@ -92,6 +95,12 @@ func _run() -> void:
 					break
 	var rig: CameraRig = _main.get("rig")
 	rig.set("_offset", (rig.get("_offset") as Vector3) * _near)
+	if _clear:
+		for c in root.find_children("*", "CanvasLayer", true, false):
+			(c as CanvasLayer).visible = false
+		var env: Environment = (_main.find_children("*", "WorldEnvironment", true, false)[0] as WorldEnvironment).environment
+		env.fog_enabled = false
+		env.volumetric_fog_enabled = false
 	var k := 0
 	for row in _meet:
 		var gid := row.get_slice(":", 0)

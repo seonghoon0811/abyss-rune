@@ -9,7 +9,7 @@ extends SceneTree
 
 const MAIN_SCENE := "res://src/app/main.tscn"
 
-var _opt := {"out": "/tmp/tele", "set": "smash:brute", "at": "", "t": "0.5,0.9,1.3", "film": "0", "map": "", "gap": "5.0", "level": "", "foe": "", "rank": "boss", "walk": "", "secs": "3.0"}
+var _opt := {"out": "/tmp/tele", "set": "smash:brute", "at": "", "t": "0.5,0.9,1.3", "film": "0", "map": "", "gap": "5.0", "level": "", "foe": "", "rank": "boss", "walk": "", "secs": "3.0", "use": ""}
 var _main: Node
 var _cmd := PlayerCmd.new()
 var _world: World
@@ -57,6 +57,12 @@ func _run() -> void:
 		for item in str(_opt["walk"]).split(","):
 			var wk := item.split(":")
 			await _walk(wk[0], wk[1] if wk.size() > 1 else "chase", stand)
+		quit()
+		return
+	if str(_opt["use"]) != "":   # --use=xbow:lob:7,beast:swipe:1.2 — 일반 몹의 공격 하나(거리 m)
+		for item in str(_opt["use"]).split(","):
+			var uk := item.split(":")
+			await _use(uk[0], uk[1], float(uk[2]), stand)
 		quit()
 		return
 	for item in str(_opt["set"]).split(","):
@@ -115,6 +121,49 @@ func _walk(kind: String, how: String, stand: Vector2) -> void:
 	for i in 40:
 		await process_frame
 	print("걸음 %s %s" % [kind, how])
+
+
+func _use(kind: String, id: String, gap: float, stand: Vector2) -> void:
+	_world.player.place(stand)
+	_cmd.cursor = stand + Vector2(-2, -2)
+	var from := stand + Vector2(1, -1).normalized() * gap
+	var e := _world.add_enemy(kind, from)
+	seed(11)
+	_draw(false)
+	for i in 60:
+		e.pos = from
+		e.state = Enemy.State.IDLE
+		await process_frame
+	e.aggro = 40.0
+	e.wake()
+	e.set("_notice_t", 0.0)
+	e.cd_t = 0.0
+	if id == "lob":
+		e.call("_start_lob", stand - e.pos)
+	else:
+		for a: Dictionary in e.attacks:   # 다른 공격은 잠가 둔다
+			e.move_cd["a_" + str(a["id"])] = 0.0 if str(a["id"]) == id else 99.0
+		e.move_cd["a_lob"] = 99.0
+		e.call("_try_attack", _world, gap, stand - e.pos)
+	var n := 0
+	for i in int(float(_opt["secs"]) * 60.0):
+		_draw(i % 4 == 0)
+		if e.state == Enemy.State.RECOVER:
+			e.cd_t = 99.0
+		if i % 4 == 0:
+			await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_jpg(str(_opt["out"]).path_join("%s_%s_%03d.jpg" % [kind, id, n]), 0.92)
+			n += 1
+		await process_frame
+	_draw(false)
+	_world.enemies.erase(e)
+	_world.set("_enemy_pending", [] as Array[Dictionary])
+	e.state = Enemy.State.DEAD
+	e.dead_t = 99.0
+	e.respawn = -1.0
+	for i in 60:
+		await process_frame
+	print("찍음 %s %s" % [kind, id])
 
 
 func _one(id: String, kind: String, stand: Vector2, times: Array) -> void:

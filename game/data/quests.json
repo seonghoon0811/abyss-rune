@@ -1,0 +1,395 @@
+{
+ "_note": "메인 이야기 진행(스토리와 퀘스트 스레드, 시트 09 퀘스트·퀘스트_단계·대사 탭의 q_m01·q_m02). order = 차례로 이어지는 퀘스트. steps.kind: light = 등불 켜기, flag = 조건 켜짐(읽기·살피기), scene = 그 장면이 끝남. pay = 이 단계가 끝나는 자리에서 보상을 준다. scenes = 걸으며 듣는 말(게임은 멈추지 않음): need = NpcTalk 조건, at = 사람 talk 키 또는 표식 id, r = 이 안에 들면 시작, fold = 이보다 멀어지면 하던 줄까지만 하고 접음, drop = 못 듣고 이만큼 멀어지면 들은 것으로 침, set = 끝나면 켜는 조건. lines = [말하는 사람, 글], 사람 '-' = 본 것, 'hero' = 주인공. offer = 처음 말을 꺼내는 사람과 장면(머리 위 느낌표), end = 마칠 때 만나는 사람(물음표). favors = 부탁 표시: giver(느낌표) · end(물음표) · ready 조건이 켜지면 밝은 물음표 · flag가 켜지면 사라짐.",
+ "text_max": 130,
+ "todo_max": 18,
+ "line": {
+  "base": 1.5,
+  "per_char": 0.075,
+  "min": 2.2,
+  "max": 8.0,
+  "gap": 0.35,
+  "quiet_r": 13.0
+ },
+ "trail": {
+  "length": 24.0,
+  "time": 6.0,
+  "lost_s": 45.0,
+  "lost_step": 8.0,
+  "again_s": 90.0
+ },
+ "names": {
+  "kinan": "등 고치는 남자",
+  "stranded": "다리를 저는 사람",
+  "sera": "횃불지기 세라",
+  "gatekeeper": "문지기",
+  "reader": "해독가",
+  "hero": "나"
+ },
+ "order": [
+  "q_m01",
+  "q_m02"
+ ],
+ "quests": {
+  "q_m01": {
+   "title": "불에 이름을 대다",
+   "xp": 230,
+   "shards": 25,
+   "steps": [
+    {
+     "kind": "light",
+     "map": "field_01",
+     "target": "lamp_post",
+     "text": "초소 길 등불에 불 붙이기",
+     "pay": true
+    },
+    {
+     "kind": "scene",
+     "map": "field_01",
+     "target": "sera",
+     "scene": "m01_fire",
+     "text": "세라가 있는 불가로 가기"
+    }
+   ],
+   "offer": {
+    "who": "sera",
+    "scene": "m01_start",
+    "text": "세라의 말 들어 보기"
+   },
+   "end": "sera"
+  },
+  "q_m02": {
+   "title": "돌아오지 않은 전령",
+   "xp": 650,
+   "shards": 30,
+   "gift": true,
+   "steps": [
+    {
+     "kind": "light",
+     "map": "field_01",
+     "target": "lamp_glade",
+     "text": "북쪽 밭둑 등불에 불 붙이기"
+    },
+    {
+     "kind": "flag",
+     "map": "field_01",
+     "target": "f_rem2",
+     "flag": "item_dispatch",
+     "text": "쓰러진 전령 살피기"
+    },
+    {
+     "kind": "scene",
+     "map": "field_01",
+     "target": "sera",
+     "scene": "m02_fire",
+     "text": "세라에게 편지 통 전하기",
+     "pay": true
+    }
+   ],
+   "offer": {
+    "who": "gatekeeper",
+    "scene": "m02_gate",
+    "text": "문지기의 말 들어 보기"
+   },
+   "end": "sera"
+  }
+ },
+ "scenes": {
+  "m01_start": {
+   "quest": "q_m01",
+   "map": "field_01",
+   "need": "!flag:q_m01.1",
+   "at": "sera",
+   "r": 7,
+   "fold": 18,
+   "trail": true,
+   "lines": [
+    [
+     "sera",
+     "소금 가지러 간 셋이 돌아올 때가 지났단다. 초소 길 등이 꺼져서 못 오는 모양이야."
+    ],
+    [
+     "sera",
+     "그 등은 그릇 찬 사람이 가야 불이 붙는다. 동쪽 문으로 나가서 좀 켜 주겠니?"
+    ]
+   ]
+  },
+  "m01_meet": {
+   "quest": "q_m01",
+   "map": "field_01",
+   "need": "!flag:q_m01.1",
+   "at": "lamp_post",
+   "r": 8,
+   "fold": 18,
+   "lines": [
+    [
+     "kinan",
+     "아, 거기 밟지 마세요. 기름 엎었어요. 심지는 새로 세웠는데 불이 안 붙네. 룬 그릇 가진 사람이 있어야 하거든요."
+    ],
+    [
+     "kinan",
+     "있으시네. 심지에 손 좀 대 주실래요? 쥐지는 말고, 대고만 계시면 돼요."
+    ]
+   ]
+  },
+  "m01_lit": {
+   "quest": "q_m01",
+   "map": "field_01",
+   "need": "flag:q_m01.1",
+   "at": "lamp_post",
+   "r": 16,
+   "fold": 22,
+   "drop": 30,
+   "set": "m01_go",
+   "lines": [
+    [
+     "stranded",
+     "거기 누구예요? 사람이죠? 말 좀 해 봐요, 사람 맞죠?"
+    ],
+    [
+     "kinan",
+     "사람 맞아요. 둘이나 있어요. 천천히 와요, 뛰면 쫓아옵니다."
+    ],
+    [
+     "hero",
+     "이 등, 누가 껐지?"
+    ],
+    [
+     "kinan",
+     "저 보지 마세요. 꺼졌다길래 고치러 온 사람이에요. 어두워서 저도 여기 묶여 있었고요. 야영지까지 같이 갑시다."
+    ]
+   ]
+  },
+  "m01_gate": {
+   "quest": "q_m01",
+   "map": "field_01",
+   "need": "flag:m01_go",
+   "at": "gatekeeper",
+   "r": 6,
+   "fold": 13,
+   "lines": [
+    [
+     "gatekeeper",
+     "셋 다 왔구나. 등 고치는 양반도 들어가시고. 너는 잠깐 서라. 아까 나갈 때 이름을 안 적었어."
+    ],
+    [
+     "gatekeeper",
+     "안 돌아오면 찾으러 가야 하는데, 이름도 모르고 뭐라고 부르나."
+    ],
+    [
+     "hero",
+     "찾으러 올 것 없어."
+    ],
+    [
+     "gatekeeper",
+     "그건 문 지키는 사람이 정해. 칸은 비워 둘 테니 적고 싶을 때 와라. 들어가서 밥부터 먹고."
+    ],
+    [
+     "stranded",
+     "저 사람이 등을 켰어요. 저희 그 불빛 보고 왔어요."
+    ],
+    [
+     "gatekeeper",
+     "봤어. 나도 담에서 봤다."
+    ]
+   ]
+  },
+  "m01_fire": {
+   "quest": "q_m01",
+   "map": "field_01",
+   "need": "flag:m01_go",
+   "at": "sera",
+   "r": 6,
+   "fold": 13,
+   "lines": [
+    [
+     "kinan",
+     "안녕하셨어요, 세라 님. 초소 길 등은 이제 괜찮을 겁니다. 오래 갈 거예요."
+    ],
+    [
+     "sera",
+     "그래. 고생했구나. 늦었으니 가 보아라."
+    ],
+    [
+     "kinan",
+     "예. 그래야죠."
+    ],
+    [
+     "hero",
+     "밖이 저렇게 어두운데, 자고 가란 말도 안 하나?"
+    ],
+    [
+     "sera",
+     "늘 그렇게 다니는 사람이란다. 너나 이리 앉아라. 손이 얼었구나."
+    ],
+    [
+     "sera",
+     "불에 손을 한번 대 보렴. 그러면 밖에서 쓰러져도 이 불이 너를 여기로 데려온단다. 그릇 찬 사람한테만 되는 일이야."
+    ],
+    [
+     "hero",
+     "그릇 없는 사람은 쓰러지면?"
+    ],
+    [
+     "sera",
+     "그래서 문지기가 저 장부를 쓰는 거란다."
+    ]
+   ],
+   "set": "m01_gone"
+  },
+  "m02_gate": {
+   "quest": "q_m02",
+   "map": "field_01",
+   "need": "flag:q_m01&!flag:q_m02.1",
+   "at": "gatekeeper",
+   "r": 7,
+   "fold": 18,
+   "lines": [
+    [
+     "gatekeeper",
+     "북쪽 길에서 젊은 전령 하나 못 봤나? 하늬재 사람이고 이름은 도렌이야."
+    ],
+    [
+     "gatekeeper",
+     "여기서 하룻밤 자고 나갔는데, 길어야 이틀이랬어. 오늘이 닷새째다."
+    ],
+    [
+     "gatekeeper",
+     "내가 가 보고 싶어도 문을 비울 수가 없다. 북쪽 밭둑에 꺼진 등이 있으니, 거기부터 켜고 찾아봐 주겠나?"
+    ]
+   ],
+   "trail": true
+  },
+  "m02_glade": {
+   "quest": "q_m02",
+   "map": "field_01",
+   "need": "flag:q_m02.1&!flag:item_dispatch",
+   "at": "lamp_glade",
+   "r": 14,
+   "fold": 22,
+   "drop": 34,
+   "lines": [
+    [
+     "-",
+     "북쪽 하늘 아래가 푸르스름하게 밝다. 등불 빛과는 색이 다르다."
+    ],
+    [
+     "hero",
+     "저기 길가에 누가 쓰러져 있군."
+    ]
+   ]
+  },
+  "m02_read": {
+   "quest": "q_m02",
+   "map": "field_01",
+   "need": "flag:item_dispatch&flag:q_m02.1",
+   "at": "f_rem2",
+   "r": 10,
+   "fold": 18,
+   "drop": 30,
+   "lines": [
+    [
+     "-",
+     "전령의 손바닥에 작은 결정이 박혀 있다. 아직 희미하게 빛난다."
+    ],
+    [
+     "hero",
+     "야영지 쪽을 보고 쓰러졌군. 돌아오던 길이었어."
+    ]
+   ]
+  },
+  "m02_fire": {
+   "quest": "q_m02",
+   "map": "field_01",
+   "need": "flag:q_m02.2",
+   "at": "sera",
+   "r": 6,
+   "fold": 13,
+   "lines": [
+    [
+     "sera",
+     "가엾게도. 조금만 더 왔으면 담이 보였을 텐데. 그래, 숲이 저절로 빛난다고 적었구나."
+    ],
+    [
+     "reader",
+     "저절로요? 이상한데요. 빛이 나려면 뭐든 타고 있어야 하잖아요. 등도 없는데 숲이 왜 밝아요?"
+    ],
+    [
+     "sera",
+     "글쎄다."
+    ],
+    [
+     "reader",
+     "세라 님은 이 불을 오래 보셨잖아요. 비슷한 얘기라도 들으신 적 없으세요?"
+    ],
+    [
+     "sera",
+     "이서야, 그 얘기는 나중에 하자꾸나. 사람이 죽었단다."
+    ],
+    [
+     "reader",
+     "아. 죄송해요. 제가 또 그랬네요."
+    ],
+    [
+     "sera",
+     "이건 네가 가져가거라. 내가 갖고 있던 룬이다. 그릇을 비운 채로 저 숲에 가면 안 된다."
+    ]
+   ]
+  }
+ },
+ "favors": [
+  {
+   "flag": "q_s03",
+   "giver": "arin",
+   "end": "arin",
+   "ready": ""
+  },
+  {
+   "flag": "q_s22",
+   "giver": "kael",
+   "end": "kael",
+   "ready": "flag:item_dispatch"
+  },
+  {
+   "flag": "q_s02",
+   "giver": "nian",
+   "end": "nian",
+   "ready": "flag:item_shoe"
+  },
+  {
+   "flag": "q_s21",
+   "giver": "edina",
+   "end": "edina",
+   "ready": "flag:q_s21_ready"
+  },
+  {
+   "flag": "w_silent_pilgrim",
+   "giver": "silent_pilgrim",
+   "end": "silent_pilgrim",
+   "ready": ""
+  },
+  {
+   "flag": "w_pinned_porter",
+   "giver": "pinned_porter",
+   "end": "pinned_porter",
+   "ready": ""
+  },
+  {
+   "flag": "w_trapper",
+   "giver": "trapper",
+   "end": "trapper",
+   "ready": ""
+  },
+  {
+   "flag": "w_lost_guard",
+   "giver": "lost_guard",
+   "end": "lost_guard",
+   "ready": ""
+  },
+  {
+   "flag": "w_herbalist",
+   "giver": "herbalist",
+   "end": "herbalist",
+   "ready": ""
+  }
+ ]
+}

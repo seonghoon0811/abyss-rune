@@ -249,8 +249,8 @@ func _count_kind(evs: Array[Dictionary], k: StringName) -> int:
 ## 납작한 모델(묘석 판)을 높이 1.5m로 맞추면 너비 41m 판이 방을 덮었다. 조각마다 다 지은 크기가 4m·3m 안이어야 한다.
 func test_interact_look_parts_fit() -> void:
 	var kit := EnvKit.new()
-	for look: String in InteractView.LOOKS:
-		for p: Array in InteractView.LOOKS[look]:
+	for look: String in InteractLooks.LOOKS:
+		for p: Array in InteractLooks.LOOKS[look]:
 			var bb: AABB = kit.aabb(str(p[0]))
 			var size := float(p[3])
 			var base_w := maxf(bb.size.x, bb.size.z)

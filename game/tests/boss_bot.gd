@@ -4,8 +4,12 @@ extends SceneTree
 ## 생명이 반 아래면 물약 · 교대 룬이 켜지면 --relay=1일 때 가서 선다. 쓰러지면 세고 다시 채워 싸움을 잇는다(길이를 재는 것이 목적).
 ##   godot --headless --path game -s res://tests/boss_bot.gd -- --foe=gatebearer [--lv=0(적 레벨)] [--class=berserker] [--seeds=4]
 ##        [--react=0.35] [--relay=1] [--dodge=1] [--log(기술 차례)] [--set=spawn.boss_hp=5]
+##        [--gear=1(그 레벨에 권하는 차림, balance_arena와 같음)] [--die=1(쓰러지면 진 것으로 끝)] [--walk=1(대시 안 함)] [--lamps=0(켠 등불)]
+##        [--slow=1(보스 생명 배 — 사람은 봇보다 느려 2로 봄)] [--wall=0(가운데에서 이만큼 벗어나지 못함, 보스 방 벽)]
+## 숨등(g1.3.277): ward = 등불막이 대신 받은 피해(최대 생명 배). 생명 반 아래이고 한 번 부을 빛이 있으면 붓는다. pour = 부은 수, heal = 채운 생명(최대 생명 배), low = 가장 낮던 생명.
 ## 결과: 초 · 단계마다 든 초 · 맞은 수 · 쓰러진 수 · 담에 박힌 수 · 교대한 수 · 무릎 꿇은 수.
 
+const Arena := preload("res://tests/balance_arena.gd")
 const LIMIT := 600.0
 
 var _foe := "gatebearer"
@@ -16,6 +20,13 @@ var _react := 0.35
 var _relay := true
 var _dodge := true
 var _log := false
+var _gear := false
+var _low := false   # --gear=low: 가장 흔한 등급을 고르지 않고 끼움(대충 끼운 사람)
+var _die := false
+var _walk := false
+var _lamps := 0
+var _slow := 1.0
+var _wall := 0.0
 var _sets: PackedStringArray = []
 
 
@@ -32,16 +43,19 @@ func _initialize() -> void:
 			"relay": _relay = v != "0"
 			"dodge": _dodge = v != "0"
 			"log": _log = true
+			"gear":
+				_gear = v != "0"
+				_low = v == "low"
+			"die": _die = v != "0"
+			"walk": _walk = v != "0"
+			"slow": _slow = v.to_float()
+			"wall": _wall = v.to_float()
+			"lamps": _lamps = v.to_int()
 			"set": _sets.append(v)
 	var base := GameData.load_default()
 	var bal := base.balance.duplicate(true)
 	for st in _sets:
-		var kv := st.split("=")
-		var path := kv[0].split(".")
-		var node: Dictionary = bal
-		for i in path.size() - 1:
-			node = node[path[i]]
-		node[path[path.size() - 1]] = kv[1].to_float()
+		Arena._set_path(bal, st)
 	World.spawn_default = false
 	Growth.open_all_default = false
 	var runs: Array = []
@@ -75,18 +89,27 @@ func _run(bal: Dictionary, input: Dictionary, seed_value: int) -> Dictionary:
 		e.apply_rank("boss", data.section("spawn"), "")
 	if lv <= 0:
 		lv = 8
-	e.set_level(lv, pow(float(g.cfg["enemy_hp_lv"]), lv - 1), pow(float(g.cfg["enemy_dmg_lv"]), lv - 1))
+	e.set_level(lv, pow(float(g.cfg["enemy_hp_lv"]), lv - 1), pow(float(g.cfg["enemy_dmg_lv"]), lv - 1) * Enemy.boss_early(lv, data.section("spawn")))
 	w.give_moves(e)
+	e.hp_max *= _slow
+	e.hp = e.hp_max
+	var ring := (pl.pos + e.pos) * 0.5
 	pl.set_level(lv, 0.0)
 	g.flags["sera_gift"] = true
 	for k: Variant in data.section("auto").keys():
 		if not str(k).begins_with("_") and g.runes.size() < g.vessel_slots():
 			g.give_rune(Growth.rune_id(pl.class_id, str(k)))
-	_spend(pl)
+	if _gear:
+		Arena.dress(w, lv, true, 3 if _low else 6, _low)
+	else:
+		_spend(pl)
 	pl.refresh_stats(true)
+	pl.set_lamps(_lamps)
+	pl.light = pl.light_cap
+	var sip := float(bal["flask"]["sip"])
 	e.wake()
 	var cmd := PlayerCmd.new()
-	var out := {"seed": seed_value, "sec": LIMIT, "phases": [], "hurt": 0, "lost": 0.0, "down": 0, "wedge": 0, "relay": 0, "groggy": 0, "moves": {}}
+	var out := {"seed": seed_value, "sec": LIMIT, "phases": [], "hurt": 0, "lost": 0.0, "down": 0, "wedge": 0, "relay": 0, "groggy": 0, "pour": 0, "heal": 0.0, "ward": 0.0, "low": 1.0, "won": false, "moves": {}}
 	var t0 := -1.0
 	var ph_t := 0.0
 	var go := Vector2.INF
@@ -112,14 +135,14 @@ func _run(bal: Dictionary, input: Dictionary, seed_value: int) -> Dictionary:
 		elif lit and _relay and pl.pos.distance_to(w.rules.relay) > 0.5 and not _hot(w, w.rules.relay):
 			go = w.rules.relay
 			go_t = 0.05
-		if pl.hp < pl.hp_max * 0.5 and pl.flask_charges > 0:
+		if pl.hp < pl.hp_max * 0.5 and pl.light >= sip:
 			cmd.presses[&"flask"] = true
 		go_t -= w.dt
 		if go_t > 0.0 and go != Vector2.INF and pl.pos.distance_to(go) > 0.2:
 			cmd.cursor = go
 			cmd.move_held = true
 			cmd.move_pressed = true
-			if danger < 99.0 and pl.pos.distance_to(go) > danger * 4.6:
+			if danger < 99.0 and not _walk and pl.pos.distance_to(go) > danger * 4.6:
 				cmd.presses[&"dash"] = true
 		elif lit and _relay and pl.pos.distance_to(w.rules.relay) <= 0.7:
 			pass
@@ -137,12 +160,27 @@ func _run(bal: Dictionary, input: Dictionary, seed_value: int) -> Dictionary:
 			if _hot(w, cmd.cursor):
 				_hit(w, pl, e, cmd)
 		var hp0 := pl.hp
+		var wd0 := pl.ward
+		var pn := pl.pour_n
 		w.step(cmd)
+		if _wall > 0.0:
+			pl.pos = ring + (pl.pos - ring).limit_length(_wall)
+			e.pos = ring + (e.pos - ring).limit_length(_wall)
+		if pl.ward < wd0:
+			out["ward"] = float(out["ward"]) + (wd0 - pl.ward) / pl.hp_max
+		out["pour"] = int(out["pour"]) + pl.pour_n - pn
+		if pl.hp > hp0:
+			out["heal"] = float(out["heal"]) + (pl.hp - hp0) / pl.hp_max
+		out["low"] = minf(float(out["low"]), pl.hp / pl.hp_max)
 		if pl.hp < hp0 - 0.01:
 			out["hurt"] = int(out["hurt"]) + 1
 			out["lost"] = float(out["lost"]) + (hp0 - pl.hp) / pl.hp_max
 		if pl.act == Player.Act.DOWN:
 			out["down"] = int(out["down"]) + 1
+			if _die:
+				out["sec"] = snappedf(w.time - maxf(t0, 0.0), 0.1)
+				out["left"] = snappedf(e.hp / e.hp_max, 0.01)
+				break
 			pl.act = Player.Act.FREE
 			pl.hp = pl.hp_max
 			pl.refill_flask()
@@ -176,8 +214,12 @@ func _run(bal: Dictionary, input: Dictionary, seed_value: int) -> Dictionary:
 						out["groggy"] = int(out["groggy"]) + 1
 		if e.state == Enemy.State.DEAD:
 			(out["phases"] as Array).append(snappedf(w.time - ph_t, 0.1))
+			out["won"] = true
 			out["sec"] = snappedf(w.time - maxf(t0, 0.0), 0.1)
 			break
+	out["heal"] = snappedf(float(out["heal"]), 0.01)
+	out["ward"] = snappedf(float(out["ward"]), 0.01)
+	out["low"] = snappedf(float(out["low"]), 0.01)
 	out["lost"] = snappedf(float(out["lost"]), 0.01)
 	out["hp"] = roundi(e.hp_max)
 	return out

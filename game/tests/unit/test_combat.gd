@@ -166,6 +166,8 @@ func _far_pack(w: World) -> int:
 	var best := -1
 	var bd := -1.0
 	for pi: int in w._pack_specs:
+		if w._packs[pi].any(func(m: Enemy) -> bool: return m.rank in ["boss", "named"]):
+			continue   # 우두머리가 이끄는 무리는 한 대에 쓰러지지 않는다(단계를 건너뛰지 않음)
 		var d := (w._pack_specs[pi]["at"] as Vector2).distance_to(w.map.spawn)
 		if d > bd:
 			bd = d
@@ -295,7 +297,7 @@ func test_field_packs_respawn_after_camp_visit() -> void:
 	var killed := _kill_pack(w, pi)
 	var idle := PlayerCmd.new()
 	# 거점 밖 먼 곳에 서 있으면 5분 전엔 다시 생기지 않는다
-	var out_at: Vector2 = w._pack_specs[(pi + 1) % w._pack_specs.size()]["at"]
+	var out_at: Vector2 = w._pack_specs[w._pack_specs.keys().filter(func(k: int) -> bool: return k != pi)[0]]["at"]   # 무리 번호는 이어져 있지 않다
 	for e in w.enemies:
 		e.aggro = 0.0
 	w.player.place(out_at)
