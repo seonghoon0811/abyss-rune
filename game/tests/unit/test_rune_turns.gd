@@ -1,0 +1,205 @@
+extends TestCase
+## 켜진 룬(공격 순번)·화면 밖 공격 막기·빛 끊기(g1.3.216·217)와 타오름·큰 무리(g1.3.218).
+
+
+## 빛 끊기·타오름은 켜고 본다(들판 어디에 켜 둘지는 balance가 정한다).
+func _all_on() -> GameData:
+	return data_with({"turns.break_on": true, "kindle.zones": {"field_01": ["z3"]}})
+
+
+func _world() -> World:
+	var w := World.new(_all_on(), 7, "test_open")
+	w.player.hp_max = 1.0e6
+	w.player.hp = 1.0e6
+	return w
+
+
+func _foe(w: World, kind: String, at: Vector2) -> Enemy:
+	var e := w.add_enemy(kind, at)
+	w.turns.enlist(e)
+	return e
+
+
+func _idle(w: World) -> PlayerCmd:
+	var c := PlayerCmd.new()
+	c.cursor = w.player.pos
+	return c
+
+
+func _winding(w: World) -> int:
+	var n := 0
+	for e in w.enemies:
+		if e.state == Enemy.State.WINDUP:
+			n += 1
+	return n
+
+
+func test_caps_hold_and_everyone_gets_a_turn() -> void:
+	var w := _world()
+	for i in 14:
+		_foe(w, "husk", w.player.pos + Vector2.from_angle(TAU * i / 14.0) * 4.0).wake()
+	var most := 0
+	var hit_ids := {}
+	var cmd := _idle(w)
+	for i in int(40.0 / w.dt):
+		w.step(cmd)
+		most = maxi(most, _winding(w))
+		for ev in w.events.drain():
+			if ev["kind"] == &"rune_lit":
+				hit_ids[ev["id"]] = true
+	between(most, 1, 2, "레벨 1: 근접은 함께 둘까지만 켜진다")
+	eq(hit_ids.size(), 14, "오래 기다린 적부터라 모두 한 번은 차례가 온다")
+
+
+func test_no_attack_from_off_screen() -> void:
+	var w := _world()
+	check(not w.turns.on_screen(w.player.pos + Vector2(5, 5), w.player.pos), "화면 아래로 7m는 밖")
+	check(w.turns.on_screen(w.player.pos - Vector2(5, 5), w.player.pos), "화면 위로 7m는 안")
+	var e := _foe(w, "xbow", w.player.pos + Vector2(6, 6))
+	e.wake()
+	var cmd := _idle(w)
+	var bad := 0
+	var lit := 0
+	for i in int(8.0 / w.dt):
+		w.step(cmd)
+		for ev in w.events.drain():
+			if ev["kind"] == &"rune_lit":
+				lit += 1
+				if not w.turns.on_screen(e.pos, w.player.pos):
+					bad += 1
+	eq(bad, 0, "화면 밖에서는 켜지지 않는다")
+	check(lit >= 1, "화면 안으로 들어와 쏜다")
+
+
+func test_break_spreads_to_three_neighbours() -> void:
+	var w := _world()
+	var a := _foe(w, "brute", w.player.pos + Vector2(3, 0))
+	a.rank = "normal"
+	var foes: Array[Enemy] = []
+	for i in 5:
+		foes.append(_foe(w, "husk", a.pos + Vector2.from_angle(TAU * i / 5.0) * 1.6))
+	a._enter(Enemy.State.WINDUP)
+	w.turns.light(a, w)
+	for e in foes:
+		e.hp_max = 1000.0
+		e.hp = 1000.0
+	a.hp = 1.0
+	w.hit_enemy(a, 5.0, 0.0, Vector2.RIGHT, "combo", &"")
+	eq(a.state, Enemy.State.DEAD, "켜진 적이 쓰러졌다")
+	var cmd := _idle(w)
+	for i in 12:
+		w.step(cmd)
+	var hurt := 0
+	for e in foes:
+		if e.hp < 1000.0:
+			hurt += 1
+			near(1000.0 - e.hp, a.hp_max * 0.35, 0.01, "튄 빛의 피해 = 끊긴 적 최대 생명의 35%")
+			eq(e.state, Enemy.State.HURT, "잠깐 묶인다")
+	eq(hurt, 3, "가까운 셋에게만 튄다")
+
+
+func test_no_break_when_not_lit_or_after_strike() -> void:
+	var w := _world()
+	var a := _foe(w, "husk", w.player.pos + Vector2(3, 0))
+	a.hp = 1.0
+	w.hit_enemy(a, 5.0, 0.0, Vector2.RIGHT, "combo", &"")
+	eq(w.turns.breaks, 0, "꺼진 적은 튀지 않는다")
+	var b := _foe(w, "husk", w.player.pos + Vector2(3, 1))
+	b._enter(Enemy.State.RECOVER)
+	b.hp = 1.0
+	w.hit_enemy(b, 5.0, 0.0, Vector2.RIGHT, "combo", &"")
+	eq(w.turns.breaks, 0, "이미 친 적도 튀지 않는다")
+
+
+func test_kindle_rises_cools_and_calls_a_horde() -> void:
+	var w := World.new(_all_on(), 7, "field_01")
+	w.player.hp_max = 1.0e6
+	w.player.hp = 1.0e6
+	var at := w.nav.nearest_walkable(Vector2(81, -55), 6.0)
+	w.player.place(at)
+	var cmd := _idle(w)
+	w.step(cmd)
+	eq(w.zone_id, "z3", "무너진 성벽 안")
+	w.kindle.add(w.kindle.at_step(1), w)
+	eq(w.kindle.step, 1, "1단")
+	for i in int(5.5 / w.dt):
+		w.step(cmd)
+	check(w.kindle.heat < w.kindle.at_step(1), "멈추면 식는다")
+	for i in int(40.0 / w.dt):
+		w.step(cmd)
+	eq(w.kindle.step, 0, "다 식으면 처음으로")
+	w.kindle.add(w.kindle.at_step(3), w)
+	eq(w.kindle.phase, Kindle.Phase.HUSH, "3단이면 고요")
+	var rose := 0
+	var most := 0
+	var won := false
+	for i in int(120.0 / w.dt):
+		w.step(cmd)
+		var alive := 0
+		for e in w.enemies:
+			if e.called and e.state != Enemy.State.DEAD:
+				alive += 1
+				if e.state == Enemy.State.CHASE and i % 40 == 0:
+					e.hp = 1.0
+					w.hit_enemy(e, 5.0, 0.0, Vector2.RIGHT, "combo", &"")
+		most = maxi(most, alive)
+		for ev in w.events.drain():
+			if ev["kind"] == &"enemy_rise":
+				rose += 1
+			elif ev["kind"] == &"horde_end":
+				won = bool(ev["won"])
+		if w.kindle.hordes_won > 0:
+			break
+	check(rose >= 36, "세 물결이 일어난다(%d)" % rose)
+	check(most <= 40, "함께 사는 수의 끝(%d)" % most)
+	check(won, "다 쓰러뜨리면 이긴다")
+	w.kindle.add(50.0, w)
+	eq(w.kindle.heat, 0.0, "이긴 뒤 한동안 쌓이지 않는다")
+
+
+func test_bank_light_at_lamp() -> void:
+	var w := World.new(_all_on(), 7, "field_01")
+	w.player.place(w.nav.nearest_walkable(Vector2(81, -53), 6.0))
+	w.step(_idle(w))
+	check(not w.kindle.can_bank(w), "달아오르지 않았으면 옮길 빛이 없다")
+	w.kindle.add(w.kindle.at_step(1), w)
+	var had := w.player.growth.shards
+	var cmd := _idle(w)
+	cmd.presses[&"interact"] = true
+	w.step(cmd)
+	eq(w.player.growth.shards - had, 2, "1단 빛을 옮기면 빛 조각 2")
+	eq(w.kindle.step, 0, "등불이 처음으로")
+
+
+func test_arrival_is_not_an_instant_hit() -> void:
+	var w := _world()
+	var e := _foe(w, "beast", w.player.pos - Vector2(4, 4))
+	check(e.run_speed <= 4.0, "레벨 1 짐승은 나(6.4)보다 훨씬 느리다")
+	check(e.windup >= 0.55, "준비 동작이 0.55초 넘게 보인다(%.2f)" % e.windup)
+	e.wake()
+	var cmd := _idle(w)
+	var near_at := -1.0
+	var lit_at := -1.0
+	for i in int(10.0 / w.dt):
+		w.step(cmd)
+		if near_at < 0.0 and e.pos.distance_to(w.player.pos) - e.radius - w.player.radius <= e.reach + RuneTurns.NEAR:
+			near_at = w.time
+		if lit_at < 0.0 and e.state == Enemy.State.WINDUP:
+			lit_at = w.time
+	check(lit_at - near_at >= 0.85, "다가온 뒤 바로 치지 않는다(%.2f초 뒤)" % (lit_at - near_at))
+
+
+func test_whole_field_follows_turns() -> void:
+	var w := World.new(_all_on(), 7, "field_01")
+	w._spawn_enemies()
+	if w.enemies.is_empty():
+		w.spawn_enabled = true
+		w._spawn_enemies()
+	var inside := 0
+	for e in w.enemies:
+		if e.turns:
+			inside += 1
+			check(e.rank != "named" and e.rank != "boss", "네임드·보스는 빠진다")
+		else:
+			check(e.rank == "named" or e.rank == "boss", "나머지는 모두 순번을 따른다(%s)" % e.kind)
+	check(inside > 100, "들판 전체가 순번을 따른다(%d)" % inside)
