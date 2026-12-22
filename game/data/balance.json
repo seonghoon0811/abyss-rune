@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.336",
+  "version": "g1.3.338",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -17982,7 +17982,7 @@
               "branch": "a",
               "rank": 5,
               "name": "걸어가는 벽",
-              "text": "벽이 3초 동안 앞으로 나아가며 적을 밀어낸다",
+              "text": "벽이 3초 동안 앞으로 나아가며 닿은 적을 함께 밀고 간다",
               "mul": 1.28,
               "cd_mul": 1.0,
               "cost_add": 5.0,
@@ -20519,7 +20519,7 @@
               "branch": "b",
               "rank": 3,
               "name": "곧은 돌파",
-              "text": "꺾지 않고 27m를 한 줄로 뚫는다",
+              "text": "꺾지 않고 27m를 한 줄로 뚫는다. 처음 부딪힌 적은 세 번 맞는다",
               "mul": 1.15,
               "cd_mul": 1.0,
               "cost_add": 1.0,
@@ -20579,7 +20579,7 @@
               "branch": "b",
               "rank": 5,
               "name": "세 문의 처형",
-              "text": "세 문이 한 점으로 모여 부딪친다",
+              "text": "세 문이 겨눈 자리로 모여 부딪친다",
               "mul": 1.62,
               "cd_mul": 1.1,
               "cost_add": 5.0,
@@ -25223,6 +25223,800 @@
               "unit": "비율"
             }
           }
+        },
+        "mulre": {
+          "lv": 1,
+          "name": "참극의 회전",
+          "rune": "엇돌이",
+          "gloss": "",
+          "icon": "b_dorikkae",
+          "icon_new": "da_mulre",
+          "weapon": "da",
+          "wip": true,
+          "cost": 24.0,
+          "cd": 0.4,
+          "time": 1.57,
+          "cancel": 1.45,
+          "walk_k": 1.15,
+          "strikes": [
+            {
+              "t": 0.15,
+              "shape": "circle",
+              "radius": 3.0,
+              "mul": 0.4,
+              "knock": 0.1,
+              "then": {
+                "delay": 0.25,
+                "shape": "circle",
+                "radius": 3.0,
+                "mul": 0.15,
+                "look": "afterimage",
+                "then": {
+                  "delay": 0.25,
+                  "shape": "circle",
+                  "radius": 3.0,
+                  "mul": 0.15,
+                  "look": "afterimage"
+                }
+              }
+            },
+            {
+              "t": 0.4,
+              "shape": "circle",
+              "radius": 3.0,
+              "mul": 0.4,
+              "knock": 0.1,
+              "then": {
+                "delay": 0.25,
+                "shape": "circle",
+                "radius": 3.0,
+                "mul": 0.15,
+                "look": "afterimage",
+                "then": {
+                  "delay": 0.25,
+                  "shape": "circle",
+                  "radius": 3.0,
+                  "mul": 0.15,
+                  "look": "afterimage"
+                }
+              }
+            },
+            {
+              "t": 0.65,
+              "shape": "circle",
+              "radius": 3.0,
+              "mul": 0.4,
+              "knock": 0.1,
+              "then": {
+                "delay": 0.25,
+                "shape": "circle",
+                "radius": 3.0,
+                "mul": 0.15,
+                "look": "afterimage",
+                "then": {
+                  "delay": 0.25,
+                  "shape": "circle",
+                  "radius": 3.0,
+                  "mul": 0.15,
+                  "look": "afterimage"
+                }
+              }
+            },
+            {
+              "t": 0.9,
+              "shape": "circle",
+              "radius": 3.0,
+              "mul": 0.4,
+              "knock": 0.1,
+              "then": {
+                "delay": 0.25,
+                "shape": "circle",
+                "radius": 3.0,
+                "mul": 0.15,
+                "look": "afterimage",
+                "then": {
+                  "delay": 0.25,
+                  "shape": "circle",
+                  "radius": 3.0,
+                  "mul": 0.15,
+                  "look": "afterimage"
+                }
+              }
+            },
+            {
+              "t": 1.15,
+              "shape": "circle",
+              "radius": 3.0,
+              "mul": 0.4,
+              "knock": 0.1,
+              "then": {
+                "delay": 0.25,
+                "shape": "circle",
+                "radius": 3.0,
+                "mul": 0.15,
+                "look": "afterimage",
+                "then": {
+                  "delay": 0.25,
+                  "shape": "circle",
+                  "radius": 3.0,
+                  "mul": 0.15,
+                  "look": "afterimage"
+                }
+              }
+            },
+            {
+              "t": 1.35,
+              "shape": "circle",
+              "radius": 3.5,
+              "mul": 0.24,
+              "knock": 0.6,
+              "look": "slide_stop"
+            }
+          ],
+          "desc": "두 도끼를 펼치고 2초 동안 달리듯 돈다. 도는 동안 걸음이 빨라지고, 몸 뒤로 잔상 둘이 반 박자 늦게 따라 돌며 같은 자리를 다시 벤다. 벨 때마다 빛 상처가 쌓인다"
+        },
+        "gawi": {
+          "lv": 3,
+          "name": "쌍아 교차",
+          "rune": "엇날",
+          "gloss": "",
+          "icon": "b_me",
+          "icon_new": "da_gawi",
+          "weapon": "da",
+          "wip": true,
+          "cost": 15.0,
+          "cd": 6.0,
+          "time": 0.71,
+          "cancel": 0.6,
+          "dash": 1.5,
+          "dash_from": 0.03,
+          "dash_to": 0.18,
+          "strikes": [
+            {
+              "t": 0.2,
+              "shape": "cone",
+              "length": 5.0,
+              "angle": 110,
+              "turn": 20,
+              "mul": 0.8,
+              "knock": 0.2
+            },
+            {
+              "t": 0.28,
+              "shape": "cone",
+              "length": 5.0,
+              "angle": 110,
+              "turn": -20,
+              "mul": 0.8,
+              "knock": 0.2
+            },
+            {
+              "t": 0.5,
+              "shape": "line",
+              "from": 2.0,
+              "length": 9.0,
+              "width": 4.0,
+              "mul": 1.0,
+              "knock": 0.6,
+              "per_wound": 0.16,
+              "wound_need": 5,
+              "consume": true,
+              "look": "flying_x"
+            }
+          ],
+          "desc": "한 걸음에 파고들며 두 도끼를 엇갈려 벤다. 앞에 사람 키 두 배의 X자 빛이 남고, 반 박자 뒤 X가 앞으로 날아가 한 번 더 벤다. 상처가 다섯 이상이면 X가 터진다"
+        },
+        "nanjang": {
+          "lv": 3,
+          "name": "야성 해방",
+          "rune": "날뜀",
+          "gloss": "",
+          "icon": "b_paengi",
+          "icon_new": "da_nanjang",
+          "weapon": "da",
+          "wip": true,
+          "cost": 20.0,
+          "cd": 5.0,
+          "time": 1.1,
+          "cancel": 1.008,
+          "dash": 3.0,
+          "dash_from": 0.062,
+          "dash_to": 0.853,
+          "strikes": [
+            {
+              "t": 0.093,
+              "shape": "cone",
+              "length": 4.0,
+              "angle": 120,
+              "mul": 0.274,
+              "knock": 0.12,
+              "look": "claw"
+            },
+            {
+              "t": 0.186,
+              "shape": "cone",
+              "length": 4.0,
+              "angle": 120,
+              "mul": 0.274,
+              "knock": 0.12,
+              "look": "claw"
+            },
+            {
+              "t": 0.264,
+              "shape": "cone",
+              "length": 4.0,
+              "angle": 120,
+              "mul": 0.274,
+              "knock": 0.12,
+              "look": "claw"
+            },
+            {
+              "t": 0.341,
+              "shape": "cone",
+              "length": 4.0,
+              "angle": 120,
+              "mul": 0.274,
+              "knock": 0.12,
+              "look": "claw"
+            },
+            {
+              "t": 0.419,
+              "shape": "cone",
+              "length": 4.0,
+              "angle": 120,
+              "mul": 0.274,
+              "knock": 0.12,
+              "look": "claw"
+            },
+            {
+              "t": 0.48,
+              "shape": "cone",
+              "length": 4.0,
+              "angle": 120,
+              "mul": 0.274,
+              "knock": 0.12,
+              "look": "claw"
+            },
+            {
+              "t": 0.542,
+              "shape": "cone",
+              "length": 4.0,
+              "angle": 120,
+              "mul": 0.274,
+              "knock": 0.12,
+              "look": "claw"
+            },
+            {
+              "t": 0.605,
+              "shape": "cone",
+              "length": 4.0,
+              "angle": 120,
+              "mul": 0.274,
+              "knock": 0.12,
+              "look": "claw"
+            },
+            {
+              "t": 0.651,
+              "shape": "cone",
+              "length": 4.0,
+              "angle": 120,
+              "mul": 0.274,
+              "knock": 0.12,
+              "look": "claw"
+            },
+            {
+              "t": 0.698,
+              "shape": "cone",
+              "length": 4.0,
+              "angle": 120,
+              "mul": 0.274,
+              "knock": 0.12,
+              "look": "claw"
+            },
+            {
+              "t": 0.744,
+              "shape": "cone",
+              "length": 4.0,
+              "angle": 120,
+              "mul": 0.274,
+              "knock": 0.12,
+              "look": "claw"
+            },
+            {
+              "t": 0.791,
+              "shape": "cone",
+              "length": 4.0,
+              "angle": 120,
+              "mul": 0.274,
+              "knock": 0.12,
+              "look": "claw"
+            },
+            {
+              "t": 0.93,
+              "shape": "cone",
+              "length": 4.0,
+              "angle": 140,
+              "mul": 0.808,
+              "knock": 0.8,
+              "launch": 0.8,
+              "look": "uproot"
+            }
+          ],
+          "desc": "짐승처럼 몸을 낮추고 앞으로 밀고 나가며 열두 번 할퀴듯 찍는다. 칠수록 빨라져 마지막 네 번은 두 팔이 빛줄기로만 보이고, 끝에 두 도끼를 땅째 뜯어 올린다"
+        },
+        "ssonsal": {
+          "lv": 5,
+          "name": "살기 질주",
+          "rune": "쏜살",
+          "gloss": "",
+          "icon": "b_chidaleum",
+          "icon_new": "da_ssonsal",
+          "weapon": "da",
+          "wip": true,
+          "cost": 18.0,
+          "cd": 7.0,
+          "time": 0.68,
+          "cancel": 0.5,
+          "dash": 8.0,
+          "dash_from": 0.05,
+          "dash_to": 0.3,
+          "dash_ghost": true,
+          "iframe": 0.3,
+          "recast": {
+            "n": 2,
+            "window": 4.0,
+            "final": {
+              "strikes": [
+                {
+                  "t": 0.3,
+                  "shape": "zone",
+                  "kind": "slash_line",
+                  "on_path": true,
+                  "r": 1.5,
+                  "time": 4.5,
+                  "end_hit": {
+                    "mul": 0.36,
+                    "look": "line_open"
+                  }
+                },
+                {
+                  "t": 0.31,
+                  "shape": "path",
+                  "width": 3.0,
+                  "ahead": 0.5,
+                  "mul": 0.5,
+                  "look": "ghost_line",
+                  "pop_zones": true
+                }
+              ]
+            }
+          },
+          "strikes": [
+            {
+              "t": 0.3,
+              "shape": "path",
+              "width": 3.0,
+              "ahead": 0.5,
+              "mul": 0.5,
+              "look": "ghost_line"
+            },
+            {
+              "t": 0.32,
+              "shape": "zone",
+              "kind": "slash_line",
+              "on_path": true,
+              "r": 1.5,
+              "time": 4.5,
+              "end_hit": {
+                "mul": 0.36,
+                "look": "line_open"
+              }
+            }
+          ],
+          "desc": "모습이 사라지며 8m를 스쳐 지나간다. 4초 안에 세 번 이어 쓸 수 있고, 세 번째에 멈추면 지나온 모든 줄이 한꺼번에 벌어진다"
+        },
+        "jebi": {
+          "lv": 7,
+          "name": "쌍익 투척",
+          "rune": "나래",
+          "gloss": "",
+          "icon": "b_paengi",
+          "icon_new": "da_jebi",
+          "weapon": "da",
+          "wip": true,
+          "cost": 22.0,
+          "cd": 6.0,
+          "time": 0.82,
+          "cancel": 0.7,
+          "strikes": [
+            {
+              "t": 0.3,
+              "shape": "stroke",
+              "a": [
+                1.0,
+                2.5
+              ],
+              "b": [
+                6.0,
+                0.5
+              ],
+              "width": 2.0,
+              "mul": 0.35,
+              "look": "wing"
+            },
+            {
+              "t": 0.3,
+              "shape": "stroke",
+              "a": [
+                1.0,
+                -2.5
+              ],
+              "b": [
+                6.0,
+                -0.5
+              ],
+              "width": 2.0,
+              "mul": 0.35,
+              "look": "wing"
+            },
+            {
+              "t": 0.45,
+              "shape": "zone",
+              "kind": "wing_vortex",
+              "off": [
+                6.0,
+                0.0
+              ],
+              "r": 2.0,
+              "time": 1.5,
+              "tick": 0.25,
+              "mul": 0.3,
+              "end_hit": {
+                "mul": 0.63,
+                "to_hand": true,
+                "width": 2.0,
+                "look": "axe_return"
+              }
+            }
+          ],
+          "desc": "두 도끼를 좌우로 던지면 빛의 날개를 펼치고 크게 휘어 난다. 앞에서 만나 1.5초 동안 서로를 감싸고 돌며 무리를 갈아 낸 뒤 손으로 돌아온다. 빈손인 동안 평타는 빛 발톱이 된다"
+        },
+        "bongsunga": {
+          "lv": 10,
+          "name": "상흔 개화",
+          "rune": "벌어짐",
+          "gloss": "",
+          "icon": "b_kalbaram",
+          "icon_new": "da_bongsunga",
+          "weapon": "da",
+          "wip": true,
+          "cost": 26.0,
+          "cd": 8.0,
+          "time": 0.93,
+          "cancel": 0.8,
+          "strikes": [
+            {
+              "t": 0.5,
+              "shape": "circle",
+              "radius": 9.0,
+              "mul": 1.21,
+              "wounded_only": true,
+              "per_wound": 0.56,
+              "consume": true,
+              "wound_spread": {
+                "r": 4.0,
+                "n": 2,
+                "mul": 0.2,
+                "add": 1
+              },
+              "look": "bloom"
+            }
+          ],
+          "desc": "두 도끼를 맞부딪치면 소리가 사라지고, 화면 안 적의 상처가 모두 자줏빛 꽃처럼 벌어진다. 상처가 많을수록 큰 꽃이 피고, 꽃잎 칼날이 옆 적에게 날아가 새 상처를 낸다"
+        },
+        "ttakttaguri": {
+          "lv": 13,
+          "name": "거수 사냥",
+          "rune": "덮침",
+          "gloss": "",
+          "icon": "r_salbyeol",
+          "icon_new": "da_ttakttaguri",
+          "weapon": "da",
+          "wip": true,
+          "cost": 30.0,
+          "cd": 10.0,
+          "time": 1.04,
+          "cancel": 0.98,
+          "leap": 8.0,
+          "leap_min": 1.0,
+          "leap_from": 0.05,
+          "leap_to": 0.3,
+          "leap_big": 4.0,
+          "iframe": 0.35,
+          "strikes": [
+            {
+              "t": 0.36,
+              "shape": "circle",
+              "radius": 1.5,
+              "mul": 0.3,
+              "look": "ride_cut"
+            },
+            {
+              "t": 0.405,
+              "shape": "circle",
+              "radius": 1.5,
+              "mul": 0.3,
+              "look": "ride_cut"
+            },
+            {
+              "t": 0.45,
+              "shape": "circle",
+              "radius": 1.5,
+              "mul": 0.3,
+              "look": "ride_cut"
+            },
+            {
+              "t": 0.495,
+              "shape": "circle",
+              "radius": 1.5,
+              "mul": 0.3,
+              "look": "ride_cut"
+            },
+            {
+              "t": 0.54,
+              "shape": "circle",
+              "radius": 1.5,
+              "mul": 0.3,
+              "look": "ride_cut"
+            },
+            {
+              "t": 0.585,
+              "shape": "circle",
+              "radius": 1.5,
+              "mul": 0.3,
+              "look": "ride_cut"
+            },
+            {
+              "t": 0.63,
+              "shape": "circle",
+              "radius": 1.5,
+              "mul": 0.3,
+              "look": "ride_cut"
+            },
+            {
+              "t": 0.675,
+              "shape": "circle",
+              "radius": 1.5,
+              "mul": 0.3,
+              "look": "ride_cut"
+            },
+            {
+              "t": 0.72,
+              "shape": "circle",
+              "radius": 1.5,
+              "mul": 0.3,
+              "look": "ride_cut"
+            },
+            {
+              "t": 0.765,
+              "shape": "circle",
+              "radius": 1.5,
+              "mul": 0.3,
+              "look": "ride_cut"
+            },
+            {
+              "t": 0.9,
+              "shape": "circle",
+              "radius": 4.0,
+              "mul": 2.17,
+              "knock": 1.2,
+              "stun": 0.3,
+              "break": 3.0,
+              "look": "head_burst"
+            }
+          ],
+          "desc": "가장 큰 적에게 뛰어올라 몸을 타고 달리며 열 번을 벤다. 머리 위에 올라 두 도끼를 박은 뒤, 뒤로 돌아 뛰어내리면 박힌 자리에서 빛이 터진다. 작은 적뿐이면 무리 한가운데로 떨어져 둘레를 찢는다"
+        },
+        "talchum": {
+          "lv": 16,
+          "name": "귀신 난무",
+          "rune": "도깨비춤",
+          "gloss": "",
+          "icon": "b_kalbaram",
+          "icon_new": "da_talchum",
+          "weapon": "da",
+          "wip": true,
+          "cost": 28.0,
+          "cd": 9.0,
+          "time": 0.96,
+          "cancel": 0.85,
+          "strikes": [
+            {
+              "t": 0.3,
+              "shape": "zone",
+              "kind": "mask_dance",
+              "follow": true,
+              "r": 12.0,
+              "time": 3.0,
+              "tick": 0.25,
+              "mul": 0.24,
+              "tick_one": 12.0,
+              "tick_spread": true,
+              "end_hit": {
+                "mul": 1.2,
+                "radius": 12.0,
+                "look": "ghost_all"
+              }
+            }
+          ],
+          "desc": "어둠의 탈이 얼굴을 덮고 화면이 어스름해진다. 3초 동안 적의 등 뒤에 나타났다 사라지며 열두 번을 벤다. 나타날 때마다 잔상이 하나씩 남고, 끝에 잔상 모두가 한꺼번에 벤다"
+        },
+        "bukchum": {
+          "lv": 15,
+          "name": "광란의 장단",
+          "rune": "북새",
+          "gloss": "",
+          "icon": "b_me",
+          "icon_new": "da_bukchum",
+          "weapon": "da",
+          "wip": true,
+          "cost": 30.0,
+          "cd": 12.0,
+          "time": 1.0,
+          "adv": 1,
+          "path": "da.dokkichumkkun",
+          "cancel": 0.9,
+          "strikes": [
+            {
+              "t": 0.35,
+              "shape": "circle",
+              "radius": 4.0,
+              "mul": 0.8,
+              "knock": 0.3,
+              "look": "drum_clash"
+            },
+            {
+              "t": 0.36,
+              "shape": "zone",
+              "kind": "drum",
+              "follow": true,
+              "r": 4.0,
+              "time": 5.0,
+              "echo_combo": {
+                "shape": "circle",
+                "radius": 4.0,
+                "mul": 0.4,
+                "knock": 0.2,
+                "big_every": 5,
+                "big": {
+                  "radius": 8.0,
+                  "mul": 0.9,
+                  "knock": 0.6
+                },
+                "n_ref": 9,
+                "ext": 0.1,
+                "ext_max": 2.0,
+                "quick": 0.03,
+                "quick_max": 0.3
+              }
+            }
+          ],
+          "desc": "두 도끼를 맞부딪칠 때마다 땅이 큰북처럼 울린다. 5초 동안 평타마다 둥근 울림이 퍼지고 박자가 점점 빨라지며, 다섯 번째마다 울림이 8m까지 터진다. 맞힐수록 조금씩 길어진다"
+        },
+        "sinbaram": {
+          "lv": 45,
+          "name": "무아지경",
+          "rune": "신바람",
+          "gloss": "",
+          "icon": "b_kalbaram",
+          "icon_new": "da_sinbaram",
+          "weapon": "da",
+          "wip": true,
+          "cost": 36.0,
+          "cd": 16.0,
+          "time": 1.14,
+          "adv": 2,
+          "path": "da.dokkichumkkun",
+          "cancel": 1.0,
+          "trance": {
+            "t": 7.0,
+            "cd_k": 2.0,
+            "echo": 0.35
+          },
+          "strikes": [
+            {
+              "t": 0.4,
+              "shape": "circle",
+              "radius": 8.0,
+              "mul": 3.0,
+              "knock": 1.5,
+              "look": "gust"
+            },
+            {
+              "t": 0.41,
+              "shape": "zone",
+              "kind": "trance",
+              "follow": true,
+              "r": 8.0,
+              "time": 7.0,
+              "end_hit": {
+                "mul": 3.12,
+                "radius": 8.0,
+                "knock": 1.5,
+                "look": "gust"
+              }
+            }
+          ],
+          "desc": "몸에서 빛이 터져 나오며 7초 동안 세상이 느려 보인다. 기술의 대기가 두 배로 빨리 돌고, 쓰는 기술마다 잔상이 한 번 더 따라 한다. 시작과 끝에 둘레 8m로 돌풍이 터진다"
+        },
+        "saengchaegi": {
+          "lv": 15,
+          "name": "천 개의 상처",
+          "rune": "실금",
+          "gloss": "",
+          "icon": "b_chidaleum",
+          "icon_new": "da_saengchaegi",
+          "weapon": "da",
+          "wip": true,
+          "cost": 30.0,
+          "cd": 12.0,
+          "time": 1.0,
+          "adv": 1,
+          "path": "da.pitgilkkun",
+          "cancel": 0.9,
+          "iframe": 0.5,
+          "strikes": [
+            {
+              "t": 0.6,
+              "shape": "circle",
+              "radius": 9.0,
+              "mul": 1.0,
+              "wound_add": 2,
+              "crack": {
+                "t": 6.0,
+                "mul": 1.3
+              },
+              "look": "thousand_cuts"
+            }
+          ],
+          "desc": "눈 깜짝할 새 둘레 9m를 한 바퀴 돌아온다. 아무 일도 없는 듯하다가, 도끼를 맞대면 모든 적의 몸에 가는 빛금이 수십 줄 번지며 상처가 셋씩 쌓인다. 6초 동안 금이 간 적은 맞을 때마다 금이 하나씩 터진다"
+        },
+        "noeul": {
+          "lv": 45,
+          "name": "마지막 황혼",
+          "rune": "노을",
+          "gloss": "",
+          "icon": "b_kalbaram",
+          "icon_new": "da_noeul",
+          "weapon": "da",
+          "wip": true,
+          "cost": 36.0,
+          "cd": 16.0,
+          "time": 1.14,
+          "adv": 2,
+          "path": "da.pitgilkkun",
+          "cancel": 1.0,
+          "strikes": [
+            {
+              "t": 0.55,
+              "shape": "circle",
+              "radius": 14.0,
+              "mul": 1.62,
+              "wounded_only": true,
+              "per_wound": 0.6,
+              "consume": true,
+              "look": "dusk"
+            },
+            {
+              "t": 0.95,
+              "shape": "circle",
+              "radius": 6.0,
+              "mul": 1.5,
+              "knock": 1.0,
+              "look": "dusk_light"
+            }
+          ],
+          "desc": "하늘빛이 어두운 자줏빛 황혼으로 바뀌고, 상처 난 모든 적 사이로 내 그림자들이 한꺼번에 지나간다. 해가 지듯 빛이 위에서 아래로 꺼지는 동안 상처가 차례로 터지고, 마지막 상처가 터지면 둘레가 환해진다"
         }
       },
       "letters": {
@@ -25433,6 +26227,72 @@
                 "mul": 4.31,
                 "knock": 1.5,
                 "step": 0.35
+              }
+            ]
+          }
+        },
+        "da": {
+          "name": "쌍도끼",
+          "kind": "dual_axe",
+          "wip": true,
+          "speed_k": 1.06,
+          "ember_speed": {
+            "k": 0.02,
+            "_note": "불씨를 태우지 않고 쥐고 있을수록 손이 빨라진다(시트 02 무기 da 장치) — 쥔 불씨 하나마다 평타 빠르기 +2%(다섯이면 +10%). 밸런스 12-23: 0.04면 평타만 치는 쪽(1초 310)이 기술을 섞은 쪽(290)보다 세서 0.02(282·281)."
+          },
+          "wounds": {
+            "max": 10,
+            "time": 6.0,
+            "ref": 5,
+            "_note": "상처(쌍도끼 10겹, 기획서 단련판): 쌍도끼 평타·기술이 맞을 때마다 상처 하나(wound_add만큼 더), 적마다 최대 10, 마지막으로 새로 난 뒤 6초면 아묾. 터뜨리는 기술(per_wound)이 수만큼 세게 치고 다 씀. ref = 시트 피해 합을 셀 때 잡은 상처 수. 6초·ref 5는 밸런스 스레드 확인(12-23)."
+          },
+          "loadout": {
+            "skill_q": "mulre",
+            "skill_w": "gawi"
+          },
+          "combo": {
+            "_note": "쌍도끼 평타(시트 02 무기_평타 da.hit1~3, 12-23): 오른 도끼로 비껴 찍기 · 왼 도끼로 되받아 찍기 · 두 도끼를 엇갈려 내리찍기. 대검보다 빠르고(한 바퀴 1.66초) 좁음(2.6m 120°), 한 대가 가벼움. 맞을 때마다 상처 하나(kits.da.wounds). 룬빛은 시트 무기 룬빛 배율 0.75 — 대검 평타(한 타 20·더 맞힌 적마다 4·최대 33, 한 바퀴 1.92초)와 초당 0.75배가 되게 한 타 13·3·최대 21.",
+            "chain_window": 0.5,
+            "approach": 0.85,
+            "rune_gain": 13,
+            "rune_extra": 3,
+            "rune_max": 21,
+            "hits": [
+              {
+                "name": "오른 도끼로 비껴 찍기",
+                "windup": 0.21,
+                "active": 0.08,
+                "recovery": 0.16,
+                "chain_at": 0.08,
+                "range": 2.6,
+                "arc": 120,
+                "mul": 1.29,
+                "knock": 0.0,
+                "step": 0.25
+              },
+              {
+                "name": "왼 도끼로 되받아 찍기",
+                "windup": 0.21,
+                "active": 0.08,
+                "recovery": 0.14,
+                "chain_at": 0.08,
+                "range": 2.6,
+                "arc": 120,
+                "mul": 1.39,
+                "knock": 0.0,
+                "step": 0.2
+              },
+              {
+                "name": "두 도끼를 엇갈려 내리찍기",
+                "windup": 0.34,
+                "active": 0.08,
+                "recovery": 0.36,
+                "chain_at": 0.2,
+                "range": 2.6,
+                "arc": 120,
+                "mul": 2.35,
+                "knock": 0.82,
+                "step": 0.3
               }
             ]
           }
