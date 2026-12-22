@@ -28,6 +28,7 @@ static var _beast_mat: StandardMaterial3D
 ## 여우 뼈대 몸 변형(g1.3.129, 6단계 월드 v1 세력표 · 몬스터 종류 전수표 v1): 같은 뼈대라 밤짐승 동작 묶음을 같이 쓴다.
 ## 몸 모양·덧붙인 것(쇠 목줄·뼈판 갈기·결정 비늘)은 tools/assets/beast_variants.py가 여우 몸을 고쳐 굽는다.
 const BEAST_DIR := "res://assets/characters/beast/"
+const BEAST_MOVES := "res://assets/characters/beast/beast_moves.res"
 const BEAST_VARIANTS := ["hound", "chain_hound", "beast_alpha", "crystal_predator"]
 ## 새 몸 틀(g1.3.129): 몸·뼈대·동작이 glb 하나에 든 몸 — ⑥ 고대 기계(파수병·룬 핵 드론·공명 기계·파수 거상),
 ## ⑦ 결정·그림자 덩어리(공명체·균열의 어미). tools/assets/creature_kit.py가 Blender로 짓고 동작까지 굽는다.
@@ -293,6 +294,9 @@ static func _beast_library() -> AnimationLibrary:
 				a.loop_mode = Animation.LOOP_LINEAR if n in ["z_idle", "z_walk", "z_run", "z_alert"] else Animation.LOOP_NONE
 				_beast_lib.add_animation(n, a)
 			inst.free()
+		var own: AnimationLibrary = load(BEAST_MOVES)   # 짐승 공격 동작(g1.3.232, tools/anim/beast_moves.gd): b_crouch·b_pounce·b_snap …
+		for n in own.get_animation_list():
+			_beast_lib.add_animation(n, own.get_animation(n))
 	return _beast_lib
 
 
@@ -664,6 +668,7 @@ func _beast_eyes(head: int, col := Color(0, 0, 0, 0), size := 1.0) -> void:
 	var att := BoneAttachment3D.new()
 	att.bone_name = skeleton.get_bone_name(head)
 	skeleton.add_child(att)
+	eyes.clear()
 	var to_bone := hr.affine_inverse()
 	for sgn: float in [-1.0, 1.0]:
 		var e := MeshInstance3D.new()
@@ -676,7 +681,39 @@ func _beast_eyes(head: int, col := Color(0, 0, 0, 0), size := 1.0) -> void:
 			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 			m.albedo_color = col
 			e.material_override = m
+		e.set_meta(&"size", size)
+		eyes.append(e)
 		att.add_child(e)
+
+
+var eyes: Array[MeshInstance3D] = []
+
+
+## 눈을 부릅뜸(짐승 공격 예고, g1.3.232): 1 = 평소.
+func glare(k: float) -> void:
+	for e in eyes:
+		e.scale = Vector3.ONE * float(e.get_meta(&"size")) * k
+
+
+## 몸만 어둠에 잠김(눈은 그대로): 0 보임 ~ 1 안 보임.
+func sink(k: float) -> void:
+	for c: Node in _model.find_children("*", "GeometryInstance3D", true, false):
+		if not eyes.has(c):
+			(c as GeometryInstance3D).transparency = k
+
+
+## 몸 없이 눈 한 쌍(어둠 속에서 답하는 짐승). 앞 = -Z.
+static func eye_pair() -> Node3D:
+	if _eye_mesh == null:
+		_make_eye_mesh()
+	var n := Node3D.new()
+	for sgn: float in [-1.0, 1.0]:
+		var e := MeshInstance3D.new()
+		e.mesh = _eye_mesh
+		e.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		e.position = Vector3(0.075 * sgn, 0.0, 0.0)
+		n.add_child(e)
+	return n
 
 
 static func _make_eye_mesh() -> void:

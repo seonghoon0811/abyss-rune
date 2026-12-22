@@ -22,6 +22,8 @@ const BOSS_BY_MAP := {
 }
 
 ## 방 배치가 시드마다 달라 표식에 적을 수 없는 던전의 이름 있는 적(g1.3.231)
+## 네임드 자리를 방마다 정해 놓은 지도. 등불·계단이 방마다 있어 입구 규칙을 그대로 쓰면 네임드가 거의 다 사라진다.
+const PLACED_NAMED_MAPS: Array[String] = ["monastery_01", "monastery_02", "monastery_03"]
 const NAMED_BY_MAP := {
 	"dungeon_01": [["husk_priest", "named", "wax_priest"], ["husk", ""], ["husk", ""]],
 }
@@ -75,13 +77,14 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng, plv: 
 		if c == Vector2.INF:
 			continue
 		var ed := _dist_to(entries, c)
-		if ed < e_clear and kind != "boss":
+		var strict := not (map.id in PLACED_NAMED_MAPS and (mobs[0] as Array).size() > 2)
+		if strict and ed < e_clear and kind != "boss":
 			continue   # 입구 바로 앞 보상 무리는 두지 않는다(보스 방은 던전 맨 끝이라 해당 없음)
-		if kind != "boss" and plv < alpha_lv and ed < float(s.get("reward_near", 90.0)):
+		if strict and kind != "boss" and plv < alpha_lv and ed < float(s.get("reward_near", 90.0)):
 			# 낮은 레벨: 입구에서 reward_near 안의 네임드·정예 표식 무리는 순위를 떼고 작게(통합판 봇 — 레벨 1이 1분 안에
 			# 사슬 상인 네임드·석궁병 곁에서 쓰러짐). 레벨이 alpha_lv에 닿은 뒤 지도에 다시 들어오면 제 순위로.
 			mobs = _soften(mobs, near_max + 1, true)
-		elif ed < e_near and kind != "boss":
+		elif strict and ed < e_near and kind != "boss":
 			mobs = _soften(mobs, near_max + 1, false)
 		var rp := _pack(nav, rng, c, mobs, str(mk.get("name", "")))
 		rp["faction"] = _fac_at(map, at)
@@ -172,7 +175,7 @@ static func _soften(mobs: Array, n: int, strip: bool) -> Array:
 			break
 		var kind := str(spec[0])
 		var rank := str(spec[1])
-		if kind == "beast_alpha":
+		if kind == "beast_alpha" and (strip or rank != "named"):   # 이름 있는 짐승은 제 몸을 지킨다
 			kind = "hound"
 		if strip and (rank == "elite" or rank == "named"):
 			rank = ""

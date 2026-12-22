@@ -779,6 +779,8 @@ func _spawn_pack(pi: int, pk: Dictionary) -> void:
 			nm = str(names[_named_i % names.size()])   # g1.3.168: 한 지도에 같은 이름 네임드가 둘 서던 것(무리 번호 나머지가 겹침)
 			_named_i += 1
 		var nid := str(m.get("named", ""))
+		if nid == "" and nm != "":
+			nid = _foe_named(nm, kind)   # 이름이 정해진 이의 기술·크기를 그대로(g1.3.232: 짐승이 사람·거인 기술을 빌려 썼다)
 		if nid != "":
 			var nd := data.section("named")
 			var foe: Dictionary = nd["foes"][nid]
@@ -807,6 +809,15 @@ func _spawn_pack(pi: int, pk: Dictionary) -> void:
 		for k in range(1, members.size()):
 			members[k].leader = members[0]
 	_packs[pi] = members
+
+
+## 이름과 몸이 맞는 정해진 네임드(balance named.foes)의 이름표. 없으면 "".
+func _foe_named(nm: String, kind: String) -> String:
+	var foes: Dictionary = data.section("named")["foes"]
+	for k: String in foes:
+		if str(foes[k]["name"]) == nm and str(foes[k]["kind"]) == kind:
+			return k
+	return ""
 
 
 ## 플레이어 타격 순간: 부채꼴 안 적을 모두 벤다(공간 해시로 후보만).
@@ -2592,6 +2603,21 @@ func _boss_act(e: Enemy, rq: Dictionary) -> void:
 				m.aggro = 99.0
 				m.wake()
 				events.push(&"enemy_summoned", {"id": m.id, "by": e.id, "pos": at})
+		"dusk":      # 울음에 둘레 빛이 흔들린다(화면만 — 길과 적은 그대로 보인다)
+			events.push(&"beast_dusk", {"id": e.id, "pos": e.pos, "time": float(rq.get("time", 5.0))})
+		"eyes":      # 어둠 속에서 짐승들이 답한다: 눈빛만 켜졌다 꺼진다(때리지 않음)
+			var spots: Array[Vector2] = []
+			var a0 := rng.range_f(-PI, PI)
+			for i in int(rq.get("n", 4)):
+				spots.append(player.pos + Vector2.from_angle(a0 + TAU * float(i) / float(rq.get("n", 4)) + rng.range_f(-0.3, 0.3)) * rng.range_f(8.0, 10.5))
+			events.push(&"beast_eyes", {"id": e.id, "at": spots, "to": player.pos, "time": float(rq.get("time", 2.4))})
+		"growl":     # 어디서 튀어나올지 알려 주는 짧은 울음
+			events.push(&"beast_growl", {"id": e.id, "pos": e.pos})
+		"gorge":     # 쓰러진 것을 뜯어 먹는다: 그사이 맞았으면 못 먹는다
+			if e.hits_taken == e.fed_at:
+				e.hp = minf(e.hp + e.hp_max * float(rq.get("hp", 0.02)), e.hp_max)
+				events.push(&"beast_gorge", {"id": e.id, "pos": e.pos})
+			e.fed_at = e.hits_taken
 		"blink":
 			var to_pl := player.pos - e.pos
 			var n := to_pl.normalized() if to_pl.length_squared() > 1e-4 else Vector2.from_angle(e.facing)
@@ -2666,6 +2692,10 @@ static func order_hits(o: Dictionary, p: Vector2, pr: float) -> bool:
 
 
 func _resolve_order(eid: int, o: Dictionary) -> void:
+	if bool(o.get("live", false)):   # 몸으로 하는 공격(물기): 예고 때 자리가 아니라 지금 주둥이가 있는 자리
+		var body := enemy_by_id(eid)
+		if body != null:
+			o["center"] = body.pos + (o["dir"] as Vector2) * float(o["at"])
 	var landed := order_hits(o, player.pos, player.radius) and player.take_hit(float(o["dmg"]) * in_k(enemy_by_id(eid)))
 	events.push(&"boss_strike", {"id": eid, "o": o, "landed": landed})
 	rules.on_strike(enemy_by_id(eid), o)

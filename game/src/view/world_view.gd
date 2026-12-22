@@ -487,6 +487,11 @@ func on_events(list: Array[Dictionary]) -> void:
 					skill_fx.on_wave(e)
 			&"enemy_tele":
 				var o: Dictionary = e["o"]
+				if str(o.get("tell", "")) == "body":   # 짐승(g1.3.232): 바닥에 그리지 않고 눈빛·몸짓으로 알린다
+					var tv: EnemyView = _enemy_views.get(int(e["id"]))
+					if tv != null:
+						tv.tell(float(o["delay"]))
+					continue
 				fx.telegraph_order(int(e["id"]), o, float(o["delay"]))
 				var gone := toss.launch(int(e["id"]), o)
 				if gone > 0.0 and _enemy_views.has(int(e["id"])):
@@ -518,6 +523,18 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"enemy_tele_cancel":
 				fx.cancel_telegraph(int(e["id"]))
 				toss.cancel(int(e["id"]))
+			&"beast_dusk":
+				_dusk_t = float(e["time"])
+			&"beast_eyes":
+				_light_eyes(e)
+			&"beast_growl":
+				var gw: EnemyView = _enemy_views.get(int(e["id"]))
+				if gw != null:
+					gw.tell(1.1, 2.2)
+					fx.shock(gw.position + Vector3(0, 0.1, 0), 2.4, 0.5, Color(0.42, 0.4, 0.44))
+			&"beast_gorge":
+				var gp: Vector2 = e["pos"]
+				vfx.sparks(Vector3(gp.x, 0.4, gp.y), Vector3.UP, Color(0.62, 0.6, 0.58), 8, 2.4, 50.0, 0.4, 0.3, 5.0)
 			&"boss_strike":
 				_on_boss_strike(e)
 			&"boss_move":
@@ -653,6 +670,9 @@ func _on_boss_strike(e: Dictionary) -> void:
 	var impact := fx.impact
 	if boss_fx.impact == null:
 		boss_fx.impact = impact
+	if str(o.get("tell", "")) == "body":   # 이빨과 발: 땅이 갈라지지 않는다. 문 자리의 침·흙과 발톱 자국만
+		_beast_strike(o, bool(e["landed"]), near)
+		return
 	if boss_fx.strike(o):   # 기술마다 고유 이펙트(g1.3.178)
 		if not bool(o.get("lingering", false)):
 			_shake_req = maxf(_shake_req, BOSS_FX_SHAKE.get(str(o.get("fx", "")), 0.2) * near)
@@ -690,6 +710,74 @@ func _on_boss_strike(e: Dictionary) -> void:
 			if impact != null:
 				impact.scuff(at, dir, float(o.get("length", 3.0)) * 0.8)
 			_shake_req = maxf(_shake_req, 0.12 * near)
+
+
+## 짐승의 물기·덮치기가 닿는 순간(g1.3.232).
+func _beast_strike(o: Dictionary, landed: bool, near: float) -> void:
+	var c: Vector2 = o["center"]
+	var d: Vector2 = o["dir"]
+	var fwd := Vector3(d.x, 0.0, d.y)
+	var at := Vector3(c.x, 0.0, c.y)
+	match str(o.get("fx", "bite")):
+		"pounce":
+			if fx.impact != null:
+				for i in 7:
+					var a := fwd.rotated(Vector3.UP, TAU * float(i) / 7.0)
+					fx.impact.dust(at + a * 0.35, 1, 0.2, 2.6, 0.8, 0.45, a)
+			_shake_req = maxf(_shake_req, 0.2 * near)
+		"rush":
+			if fx.impact != null:
+				for i in 6:
+					fx.impact.dust(at + fwd * float(o["length"]) * float(i) / 6.0, 1, 0.2, 1.8, 0.7, 0.4, -fwd)
+			_shake_req = maxf(_shake_req, 0.12 * near)
+		_:
+			vfx.sparks(at + Vector3(0, 0.7, 0), fwd, Color(0.86, 0.84, 0.8), 5, 3.0, 40.0, 0.2, 0.22, 6.0)
+	if landed:
+		vfx.star(at + Vector3(0, 0.9, 0), Color(1.0, 0.82, 0.7), 0.9, 0.1, 2.5)
+		_shake_req = maxf(_shake_req, 0.22)
+
+
+var _dusk_lit := 0.0
+var _dusk_t := 0.0                    ## 울음에 빛이 흔들리는 남은 시간
+var _dusk := 0.0                      ## 0 평소 ~ 1 가장 어두움
+var _dusk_lantern := 0.0              ## 흔들리기 전 내 등불 세기
+var _eyes: Array[Dictionary] = []     ## 어둠 속에서 답하는 눈빛
+
+
+## 어둠 속 눈빛: 둘레에서 한 쌍씩 차례로 켜졌다가 꺼진다.
+func _light_eyes(e: Dictionary) -> void:
+	var to: Vector2 = e["to"]
+	var i := 0
+	for p: Vector2 in e["at"]:
+		var pair := CharacterModel.eye_pair()
+		add_child(pair)
+		pair.position = Vector3(p.x, 0.55 + 0.12 * float(i % 3), p.y)
+		pair.look_at(Vector3(to.x, 0.7, to.y), Vector3.UP)
+		pair.scale = Vector3.ZERO
+		_eyes.append({"n": pair, "t": -0.28 * float(i), "life": float(e["time"])})
+		i += 1
+
+
+func _tick_beasts() -> void:
+	for i in range(_eyes.size() - 1, -1, -1):
+		var y: Dictionary = _eyes[i]
+		y["t"] = float(y["t"]) + _dt
+		var t := float(y["t"])
+		var life := float(y["life"])
+		var blink := 0.12 if absf(t - life * 0.55) < 0.06 else 1.0
+		(y["n"] as Node3D).scale = Vector3(1.0, blink, 1.0) * maxf(smoothstep(0.0, 0.18, t) * (1.0 - smoothstep(life - 0.25, life, t)), 0.001)
+		if t >= life:
+			(y["n"] as Node3D).queue_free()
+			_eyes.remove_at(i)
+	if _dusk_t <= 0.0 and _dusk <= 0.0:
+		return
+	_dusk_t = maxf(_dusk_t - _dt, 0.0)
+	if _dusk <= 0.0 and _lantern != null:
+		_dusk_lantern = _lantern.light_energy
+	_dusk = move_toward(_dusk, 1.0 if _dusk_t > 0.0 else 0.0, _dt * (2.2 if _dusk_t > 0.0 else 0.9))
+	if _lantern != null:   # 내 등불은 꺼지지 않는다: 떨리다가 되살아난다
+		var gust := 0.5 + 0.5 * sin(_time * 23.0) * sin(_time * 7.3)
+		_lantern.light_energy = _dusk_lantern * lerpf(1.0, 0.62 + 0.3 * gust, _dusk)
 
 
 ## 한 번 휘두름(맞힘 여부와 상관없이): 칼 궤적. 마지막 타는 땅 충격 고리 + 흔들림.
@@ -813,6 +901,7 @@ func render(alpha: float) -> void:
 	# 가림 처리 기준점(가슴 높이): 벽·건물·나무 셰이더가 이 둘레를 디더로 옅게 한다(occlude.gdshaderinc)
 	RenderingServer.global_shader_parameter_set(&"player_pos", player_view.position + Vector3(0, 1.0, 0))
 	_zone_light()
+	_tick_beasts()
 	if _lantern != null and _lantern_base > 0.0:
 		var want := _lantern_base + 0.5 * float(world.player.embers)
 		_lantern.omni_range = move_toward(_lantern.omni_range, want, 3.0 * _dt)
@@ -1214,8 +1303,9 @@ func _zone_light() -> void:
 		return
 	var want := map_view.camp_light_weight(Vector2(player_view.position.x, player_view.position.z))
 	var k := want if _zone_k < 0.0 else move_toward(_zone_k, want, 1.5 * _dt)
-	if absf(k - _zone_k) < 0.0005 and absf(_hall_k - _hall_lit) < 0.0005:
+	if absf(k - _zone_k) < 0.0005 and absf(_hall_k - _hall_lit) < 0.0005 and absf(_dusk - _dusk_lit) < 0.0005:
 		return
+	_dusk_lit = _dusk
 	_zone_k = k
 	_hall_lit = _hall_k
 	var fp := Graphics.is_forward_plus()
@@ -1224,6 +1314,8 @@ func _zone_light() -> void:
 	if _vignette:
 		_vignette.set_shader_parameter("strength", lerpf(lerpf(VIGNETTE_FIELD, VIGNETTE_CAMP, k), VIGNETTE_HALL, _hall_k))
 	_env.ambient_light_energy *= lerpf(1.0, 1.7, _hall_k)   # 어둠 하한: 불에서 먼 방 구석도 벽과 물건이 읽히게
+	_env.ambient_light_energy *= lerpf(1.0, 0.55, _dusk)
+	_sky_light.light_energy *= lerpf(1.0, 0.45, _dusk)
 	_sky_light.light_energy *= lerpf(1.0, 0.7 if fp else 0.5, _hall_k)   # 지붕 밑(g1.3.178): 하늘빛은 그림자가 막고, 그림자 없는 웹은 세기로
 
 

@@ -122,6 +122,9 @@ var requests: Array = []         ## 이번 칸에 낸 기술 행동(부르기·�
 var _acted := 0                  ## 지금 기술에서 낸 행동 수(acts)
 var _last_center := Vector2.ZERO ## 앞 판정 자리(on = prev)
 var air: float = 0.0             ## 도약 높이(m, 화면)
+var veil := false                ## 어둠에 몸을 숨김(눈빛만 보임, 때리면 그대로 맞는다 — g1.3.232 「밤을 우는 것」)
+var fed_at := -1                 ## 뜯어 먹기 시작할 때까지 맞은 수(그 뒤 맞으면 못 먹음)
+var _prowl_side := 1.0           ## 상대 둘레를 도는 쪽
 var move_n: int = 0              ## 지금까지 시작한 기술 수(화면이 새 기술을 알아봄)
 var _gap: float = 0.0
 var _gap_range := Vector2(0.4, 0.9)
@@ -349,6 +352,7 @@ func wake() -> void:
 ## 쫓던 것을 그만두고 집으로(플레이어가 쓰러졌을 때 등).
 func go_home() -> void:
 	air = 0.0
+	veil = false
 	move = {}
 	if state != State.DEAD and state != State.IDLE:
 		_enter(State.RETURN)
@@ -798,6 +802,7 @@ func _start_move(m: Dictionary, w: World) -> void:
 	_sent = 0
 	_acted = 0
 	_lunge_done = []
+	_prowl_side = 1.0 if w.rng.chance(0.5) else -1.0
 	_locked = false
 	air = 0.0
 	move_n += 1
@@ -819,7 +824,8 @@ func _tick_move(dt: float, w: World) -> void:
 		var hit := float(st["t"])
 		if t >= hit - _lead(st) and t <= hit + 0.1:
 			frozen = true
-	if not frozen and not _locked and pl.alive:
+	var prowling := _prowl(t, dt, w)
+	if not frozen and not _locked and not prowling and pl.alive:
 		var want := (pl.pos - pos).normalized()
 		attack_dir = Vector2.from_angle(rotate_toward(attack_dir.angle(), want.angle(), float(move.get("turn", 5.0)) * dt))
 	_turn(attack_dir.angle(), dt, 14.0)
@@ -842,6 +848,8 @@ func _tick_move(dt: float, w: World) -> void:
 			_locked = true
 			_leap_from = pos
 			var goal := pl.pos
+			if lp.has("past") and goal.distance_squared_to(pos) > 0.01:   # 상대를 살짝 지나친 자리로 덮친다
+				goal += (goal - pos).normalized() * float(lp["past"])
 			var d := goal - pos
 			if d.length() > float(lp.get("max", 11.0)):
 				goal = pos + d.normalized() * float(lp.get("max", 11.0))
@@ -859,6 +867,9 @@ func _tick_move(dt: float, w: World) -> void:
 			air = float(lp.get("h", 2.0)) * 4.0 * u * (1.0 - u)
 		elif t > b:
 			air = 0.0
+	# 어둠에 숨기(veil: [시작, 끝])
+	var vl: Array = move.get("veil", [])
+	veil = vl.size() == 2 and t >= float(vl[0]) and t < float(vl[1])
 	# 기술 행동(g1.3.129, acts: [{t, do: summon·blink, ...}]): 부르기·순간이동은 World가 처리
 	var acts: Array = move.get("acts", [])
 	while _acted < acts.size():
@@ -877,6 +888,7 @@ func _tick_move(dt: float, w: World) -> void:
 		_sent += 1
 	if t >= float(move.get("time", 2.0)):
 		air = 0.0
+		veil = false
 		var nxt := str(move.get("next", ""))
 		if nxt != "" and w.rng.chance(float(move.get("next_p", 0.0))):
 			var nd := _move_def(nxt)
@@ -892,6 +904,26 @@ func _tick_move(dt: float, w: World) -> void:
 				_slot = (_slot + 1) % n
 		_strafe = 1.0 if w.rng.chance(0.5) else -1.0
 		_enter(State.CHASE)
+
+
+## 상대 둘레를 돌며 거리를 잰다(prowl: [[시작, 끝, 반지름, 빠르기]], g1.3.232): 몸은 가는 쪽을 보고, 막히면 반대로 돈다.
+func _prowl(t: float, dt: float, w: World) -> bool:
+	for p: Array in move.get("prowl", []):
+		if t < float(p[0]) or t >= float(p[1]):
+			continue
+		var out := pos - w.player.pos
+		var n := out.normalized() if out.length_squared() > 1e-4 else Vector2.from_angle(facing + PI)
+		for turn in 2:
+			var go := (Vector2(-n.y, n.x) * _prowl_side + n * clampf((float(p[2]) - out.length()) * 0.7, -1.0, 1.0)).normalized()
+			var nxt := pos + go * float(p[3]) * dt
+			if w.nav.walkable(nxt + go * radius):
+				pos = nxt
+				speed_now = float(p[3])
+				attack_dir = go
+				break
+			_prowl_side = -_prowl_side
+		return true
+	return false
 
 
 ## 예고 시간(기술 시간 기준): 기술마다 정한 lead, 단 min_lead보다 짧지 않게(g1.3.143 — 성훈 님 「너무 빠르다」).
@@ -911,6 +943,8 @@ func _order(st: Dictionary, pl: Player, rng: Rng = null) -> Dictionary:
 		dir = off.normalized() if off.length_squared() > 0.01 else dir
 	elif str(st.get("aim", "")) == "player" and pl.pos.distance_squared_to(pos) > 0.01:
 		dir = (pl.pos - pos).normalized()   # 줄마다 다시 겨눔(화살)
+		if str(st.get("tell", "")) == "body":
+			attack_dir = dir   # 이어 물기: 몸도 그쪽으로 튼다
 	var center := pos + dir * float(st.get("at", 0.0)) + Vector2(-dir.y, dir.x) * float(st.get("side", 0.0))
 	if on == "player":
 		center = pl.pos + dir * float(st.get("at", 0.0))
@@ -928,6 +962,7 @@ func _order(st: Dictionary, pl: Player, rng: Rng = null) -> Dictionary:
 		"dmg": dmg * float(st.get("dmg", 1.0)), "r": float(st.get("r", 2.5)), "r0": float(st.get("r0", 0.0)),
 		"length": float(st.get("length", 4.0)), "width": float(st.get("width", 2.0)), "angle": float(st.get("angle", 120.0)),
 		"fx": str(st.get("fx", "slam")), "tempo": tempo,
+		"tell": str(st.get("tell", "")), "live": bool(st.get("live", false)), "at": float(st.get("at", 0.0)),
 		"tag": str(st.get("tag", "")), "harden": float(st.get("harden", 0.0))}
 	if st.has("toss"):
 		o["toss"] = st["toss"]   # 날아가는 물건(화면만, TossFx)
@@ -971,6 +1006,8 @@ func _follow_leader(dt: float, w: World) -> void:
 
 func _enter(s: State) -> void:
 	state = s
+	if s != State.MOVE:
+		veil = false
 	state_t = 0.0
 	_path.clear()
 	if s != State.WINDUP and s != State.RECOVER and not _base.is_empty():

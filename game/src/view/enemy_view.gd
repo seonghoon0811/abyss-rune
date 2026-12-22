@@ -33,6 +33,7 @@ const FREEZE_AT := 0.62      ## 죽음 동작을 이 시간(초)에 멈추고 �
 const PETRIFY_TIME := 0.35   ## 굳는 데 걸리는 시간(번쩍 → 잿빛)
 const CRUMBLE_TIME := 1.1    ## 부서져 사라지는 시간
 const BAR_W := 0.9
+const STEP_ANIMS := {"b_stalk": 0, "z_walk": 0, "b_run_low": 1, "z_run": 1}   ## 걸음 동작 → STRIDE 칸
 const SHOW_DIST := 42.0      ## 이보다 멀면 그리지도 동작을 돌리지도 않는다
 
 static var world_time := 0.0   ## 세계 시각(WorldView가 매 프레임 넣음 — 띄우기 포물선)
@@ -166,7 +167,7 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 		if crown and (e.tier == "" or e.tier == "mid"):   # 왕관 결정은 중간 보스부터 — 멀리서 등급이 읽히게
 			model.add_rune_crown(true)
 		# g1.3.60(아트 규칙 0-4·3-4-1): 빛 룬(안쪽 금빛) + 뒤틀린 룬(자주) 두 색, 보스는 땅으로 번지는 룬 금까지
-		_add_aura(Color(0.95, 0.68, 0.3), {"minor": 2.2, "named": 2.9, "mid": 3.5}.get(e.tier, 2.9) if e.rank == "named" else 3.6, 0.5, true)
+		_add_aura(Color(0.95, 0.68, 0.3), {"minor": 2.2, "named": 2.9, "mid": 3.5}.get(e.tier, 2.9) if e.rank == "named" else 3.6, 0.5 if not beastly else 0.3, not beastly)   # 짐승 발밑엔 룬 눈금 고리가 없다
 		var am := _aura.material_override as ShaderMaterial
 		am.set_shader_parameter(&"twist", 1.0)
 		am.set_shader_parameter(&"veins", 1.0 if e.rank == "boss" or e.tier == "mid" else 0.0)
@@ -249,7 +250,39 @@ func on_hit(crit: bool, died: bool, dir := Vector2.ZERO) -> void:
 	model.hitstop(0.09 if crit or died else 0.06)
 
 
+## 몸으로 알리는 예고(g1.3.232): 때리기까지 t초 동안 눈이 부릅떠지고, 닿기 직전에 번쩍인다.
+func tell(t: float, big := 1.7) -> void:
+	_tell_t = t
+	_tell_len = maxf(t, 0.01)
+	_tell_big = big
+
+
+func _tick_tell(delta: float) -> void:
+	_sink = move_toward(_sink, 0.86 if enemy.veil else 0.0, delta * (2.6 if enemy.veil else 5.0))
+	if absf(_sink - _sunk) > 0.004:
+		_sunk = _sink
+		model.sink(_sink)
+	if _tell_t <= 0.0 and _sink <= 0.0 and _glared:
+		_glared = false
+		model.glare(1.0)
+	if _tell_t > 0.0 or _sink > 0.0:
+		_glared = true
+		_tell_t = maxf(_tell_t - delta, 0.0)
+		var f := 1.0 - _tell_t / _tell_len if _tell_t > 0.0 else 0.0
+		model.glare(1.0 + (_tell_big - 1.0) * smoothstep(0.0, 0.35, f) + 0.7 * smoothstep(0.8, 1.0, f) + 0.5 * _sink)
+
+
+var _tell_t := 0.0
+var _tell_len := 1.0
+var _tell_big := 1.7
+var _glared := false
+var _sink := 0.0
+var _sunk := 0.0
+
+
 func _drive_anim(delta: float) -> void:
+	if _beastly and enemy.state != Enemy.State.DEAD:
+		_tick_tell(delta)
 	var e := enemy
 	var st := int(e.state)
 	var entered := st != _last_state
@@ -315,11 +348,11 @@ func _drive_anim(delta: float) -> void:
 				return
 			# 무력화(g1.3.110): 크게 휘청였다가 무릎 꿇고 버팀(로아 무력화) — 머리 위에 「무력화」
 			if entered:
-				model.restart("knockback", 0.06, 1.0)
+				model.restart("knockback" if not _beastly else "hit_chest", 0.06, 1.0)
 				_groggy_t = 0.0
 			_groggy_t += delta
 			if _groggy_t > 0.7:
-				model.play("crouch", 0.25, 1.0)
+				model.play("crouch" if not _beastly else "b_pant", 0.25, 1.0)
 		Enemy.State.HURT:
 			if entered:
 				# 늘 같은 움찔이 되풀이되지 않게: 크게 맞으면 휘청, 아니면 가슴·머리를 번갈아, 빠르기도 조금씩 다르게
@@ -364,7 +397,11 @@ func _drive_move(e: Enemy) -> void:
 			model.set_anim_speed(sp)
 		else:
 			model.play_from(nm, maxf(float(a[3]), 0.0), sp, 0.08)
+			model.current = nm if _beastly else model.current
 		_anim_i += 1
+	if _beastly and e.speed_now > 0.1 and STEP_ANIMS.has(model.current):   # 돌며 걷는 발은 실제 빠르기에 맞춘다
+		var sw: Array = _cfg.get("stride", STRIDE["beast"])
+		model.set_anim_speed(clampf(e.speed_now / (float(sw[int(STEP_ANIMS[model.current])]) * scale_k), 0.6, 2.2))
 
 
 ## 죽음: 쓰러지기 시작 → FREEZE_AT에 멈추며 잿빛 돌로 굳음 → 위에서부터 부서져 재가 흩날림.
