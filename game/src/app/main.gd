@@ -136,7 +136,7 @@ func _boot() -> void:
 	playing = true
 	ready_to_play.emit()
 	await loading.finish()
-	_auto_time = 0.0 if auto_graphics and (not view.graphics.chosen or view.graphics.level == Graphics.LOWEST) else -1.0
+	_auto_rearm()
 	if _human_start():
 		hitch.start("심연의 룬 %s · %s · %s" % [str(data.balance["version"]), adapter, view.graphics.info(get_viewport())])
 		_open_slots()   # 사람이 켤 때: 캐릭터 고르기(시험 도구는 auto_graphics를 꺼서 건너뜀)
@@ -201,6 +201,7 @@ func _start_playing(banner: String) -> void:
 	clock.advance(0.0)
 	playing = true
 	hud.show_banner(banner, 2)
+	_auto_rearm()
 	await loading.finish()
 
 
@@ -409,12 +410,19 @@ func _enter_new_map(id: String, events: Array[Dictionary]) -> void:
 	_save()   # 지도 옮김 = 저장 지점(이 소식은 _process의 저장을 거치지 않는다)
 	clock.advance(0.0)
 	playing = true
+	_auto_rearm()
 	await loading.finish()
+
+
+## 평균 fps를 처음부터 다시 잰다(지도에 새로 들어설 때마다 — 야영지에서 괜찮아도 들판·던전에서 느릴 수 있다).
+func _auto_rearm() -> void:
+	_auto_time = 0.0 if auto_graphics and (not view.graphics.chosen or view.graphics.level == Graphics.LOWEST) else -1.0
+	_auto_frames = 0
 
 
 ## 시작 뒤 몇 초 평균 fps가 낮으면 그래픽을 한 단계 내린다(사람이 F4로 고른 적이 없을 때만).
 func _auto_check(delta: float) -> void:
-	if _auto_time < 0.0:
+	if _auto_time < 0.0 or paused or (slot < 0 and _human_start()):   # 캐릭터 고르는 화면·멈춘 동안은 재지 않는다(g1.3.197 — 예전엔 고르는 화면에서 재고 끝냈다)
 		return
 	_auto_time += delta
 	_auto_frames += 1
