@@ -1453,6 +1453,7 @@ func _on_kill(e: Enemy, dir: Vector2, depth := 0) -> void:
 	loot.on_kill(self, e)
 	if e.rank == "named" or e.rank == "boss":
 		letter_found(e.rank, {"id": e.id})   # 정해진 네임드·보스가 지키던 룬 글자(g1.3.180)
+	if (e.rank == "named" or e.rank == "boss") and not rules.speaks_for(e):
 		events.push(&"enemy_bark", {"id": e.id, "when": "death", "faction": e.faction, "name": e.name, "named": e.named_id})
 	places.on_kill(e)
 	_check_hold(e)

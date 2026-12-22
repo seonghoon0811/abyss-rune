@@ -784,6 +784,8 @@ static func _realize(raw: Dictionary, g: Dictionary, rooms: Array, rng: RandomNu
 		markers.append({"id": "rest", "type": "rest", "at": _v(rest.center - into_boss * 3.0), "name": "보스방 앞 쉼터"})
 		markers.append({"id": "boss_gate", "type": "gate", "at": _v(boss.center - into_boss * (boss.r + 1.0)), "w": 5, "name": "보스방 문"})
 		markers.append({"id": "boss", "type": "reward", "reward": "boss", "at": _v(boss.center), "name": "보스"})
+		if str(g.get("boss_flag", "")) != "":
+			(markers[-1] as Dictionary)["flag"] = str(g["boss_flag"])   # 쓰러뜨리면 켜지는 조건(이야기, g1.3.305)
 		landmarks.append({"id": "boss_altar", "look": "altar", "at": _v(boss.center + into_boss * (boss.r - 4.0)), "r": 2.5, "h": 2.0,
 			"name": str(g.get("altar_name", "심연 제단"))})
 	# 더 아래로(g1.3.61, 세계관 v0.7 「지상 → 여러 지하 → 여러 작은 심연 → 대심연」): 보스방 안쪽 깊은 곳에 아래로 이어지는 균열.
@@ -841,6 +843,7 @@ static func _realize(raw: Dictionary, g: Dictionary, rooms: Array, rng: RandomNu
 		_place_lights(rooms, areas, markers, props, float((g["dark"] as Dictionary).get("light_r", 7.0)))
 	var entry := rooms[0] as Room
 	var spawn := entry.center + Vector2(0, 4)
+	var stair_dir := Vector2.ZERO   # 시작 자리에서 계단 쪽(계단이 없으면 0)
 	# 내려온 계단(g1.3.14): 들판 입구 계단을 내려와 도착한 자리 — 첫 방 대각선(통로가 안 지나는 쪽)에 계단을 두고
 	# 그 발치에서 시작한다. 화면 위(지도 -x -y)로 올라가는 쪽을 먼저, 안 되면 오른쪽 위·왼쪽 아래. 카메라 쪽은 두지 않음(가림)
 	for d0: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1)]:
@@ -859,10 +862,13 @@ static func _realize(raw: Dictionary, g: Dictionary, rooms: Array, rng: RandomNu
 		# 출구 = 계단 발치(막힘 + 몸 여백 바로 앞)에 두고, 시작 자리는 그보다 한 걸음 더 떨어뜨려 도착하자마자 나가지 않게.
 		var foot := c - d * (STAIR_R + STAIR_FOOT)
 		spawn = c - d * 4.7
+		stair_dir = d
 		if not back.is_empty():
 			markers.append({"id": "back", "type": "exit", "to": str(back.get("to", "field_01")), "at": _v(foot),
 				"r": 1.0, "arrive": back.get("at", []), "look": "stair", "name": str(back.get("name", "위로"))})
 		break
+	if int(g.get("entry_coffins", 0)) > 0:
+		_place_entry_coffins(rooms, areas, props, spawn, stair_dir, int(g["entry_coffins"]))
 	return {
 		"_note": "DungeonGen이 조리법(generate)과 시드로 만든 지도",
 		"id": str(raw.get("id", "")), "name": str(raw.get("name", "")), "kind": "dungeon",
@@ -873,6 +879,47 @@ static func _realize(raw: Dictionary, g: Dictionary, rooms: Array, rng: RandomNu
 		"_gen": {"attempt": attempt, "rooms": rooms.size(), "loops": _count_loops(rooms), "branches": n_branch,
 			"dead_empty": _dead_empty(rooms), "graph": _graph(rooms)},
 	}
+
+
+## 첫 방 벽가의 뚜껑 밀린 석관(g1.3.305, 이야기 「안에서 잠근 문」의 첫 줄이 가리키는 것): 도착한 자리에서 보이는 가까운 벽부터,
+## 통로 쪽과 계단·도착한 자리 둘레는 비운다. 난수를 쓰지 않아 지도의 나머지 모양은 그대로다.
+static func _place_entry_coffins(rooms: Array, areas: Array, props: Array, spawn: Vector2, stair_dir: Vector2, count: int) -> void:
+	var r := rooms[0] as Room
+	var cands: Array = []
+	for t in 36:
+		var d := Vector2.from_angle(TAU * t / 36.0)
+		var near_link := false
+		for j: int in r.links:
+			if ((rooms[j] as Room).center - r.center).normalized().dot(d) > 0.8:
+				near_link = true
+		if near_link:
+			continue
+		for k: float in [0.8, 0.72, 0.64]:
+			var p := r.center + d * r.r * k
+			if _in_room(areas, r.id, p + d * 1.2) and _in_room(areas, r.id, p - d * 2.0) and p.distance_to(spawn) > 3.6:
+				cands.append([p.distance_to(spawn), p, d])
+				break
+	cands.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+	var taken: Array[Vector2] = []
+	for c: Array in cands:
+		if taken.size() >= count:
+			return
+		var p: Vector2 = c[1]
+		var d: Vector2 = c[2]
+		var ok := true
+		for q in taken:
+			if p.distance_to(q) < 3.6:
+				ok = false
+		for pr: Dictionary in props:
+			if p.distance_to(Vector2(float(pr["at"][0]), float(pr["at"][1]))) < 1.6:
+				ok = false
+		# 계단(시작 자리 뒤, 막힘 반지름 STAIR_R)과 그 발치는 비운다
+		for step: float in [0.0, 2.0, 4.7]:
+			if p.distance_to(spawn + stair_dir * step) < STAIR_R + 1.6:
+				ok = false
+		if ok:
+			props.append({"m": "sarcophagus", "at": _v(p), "yaw": snappedf(rad_to_deg(atan2(-d.x, -d.y)), 1.0), "r": 1.0, "h": 1.4})
+			taken.append(p)
 
 
 ## 내려온 계단 막힘 반지름(m)과 출구를 그 밖 어디에 두나(막힘 가장자리에서 몸 여백 0.4 + 반 걸음).

@@ -8,7 +8,7 @@ extends RefCounted
 ##  - 빛길(소식 light_trail): 할 일이 바뀐 자리에서 다음 자리 쪽으로 바닥의 룬 홈을 따라 빛이 흐른다. 오래 맴돌면 한 번 더.
 ## 단계가 끝나면 조건 「퀘스트.단계」(q_m01.1), 다 끝나면 「퀘스트」(q_m01)가 켜진다 — 지도의 사람·대화 조건이 이것을 본다.
 
-const KINDS := ["light", "flag", "scene", "happened"]   ## happened = 되찾은 구역·부순 우리(World.happened)
+const KINDS := ["light", "flag", "scene", "happened", "reach", "read"]   ## happened = 되찾은 구역·부순 우리(World.happened) · reach = 그 지도에 발을 들임 · read = 남은 기록을 읽음
 const START_WAIT := 1.2        ## 지도에 들어선 뒤 첫 말까지(초)
 
 var w: World
@@ -68,7 +68,7 @@ func target_pos() -> Vector2:
 var _ways: Dictionary = {}     ## "퀘스트/지금 지도/갈 지도" → 나갈 출입구 자리
 
 
-## 할 일이 다른 지도에 있으면 그리로 나가는 출입구(g1.3.301). 퀘스트의 maps에 적힌 지도 사이에서만 찾는다. 길이 없으면 INF.
+## 할 일이 다른 지도에 있으면 그리로 나가는 출입구(g1.3.303). 퀘스트의 maps에 적힌 지도 사이에서만 찾는다. 길이 없으면 INF.
 func _way_out(to_map: String) -> Vector2:
 	var key := "%s/%s/%s" % [cur, w.map.id, to_map]
 	if not _ways.has(key):
@@ -189,7 +189,25 @@ func _is_done(st: Dictionary) -> bool:
 			return said.has(str(st["scene"]))
 		"happened":
 			return w.happened(str(st["key"]), str(st["map"]))
+		"reach":
+			return w.visited.has(str(st["map"]))
+		"read":
+			return w.records_read.has(str(st["map"]) + "/" + str(st["target"]))
 	return false
+
+
+## 「그날의 조각」 여덟 칸(q_m04 뒤 기록 창에 보임): [{title, text, got}]. 아직 안 열렸으면 빈 목록.
+func frags() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var f: Dictionary = cfg.get("frags", {})
+	if f.is_empty() or not w.flags.has(str(f["open"])):
+		return out
+	for i in int(f["count"]):
+		var have: Array = f["list"]
+		var fr: Dictionary = have[i] if i < have.size() else {}
+		var got := not fr.is_empty() and w.flags.has(str(fr["flag"]))
+		out.append({"title": str(fr["title"]) if got else "빈칸", "text": str(fr["text"]) if got else str(f["blank"]), "got": got})
+	return out
 
 
 func _finish_step() -> void:
