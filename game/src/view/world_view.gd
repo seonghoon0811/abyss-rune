@@ -27,6 +27,8 @@ var _time := 0.0
 var fx: CombatFx
 var toss: TossFx                      ## 적이 던지고 굴리는 물건(g1.3.212)
 var skill_fx: SkillFx                  ## 스킬·자동 스킬 이펙트(g1.3.53)
+var breath_fx: BreathFx               ## 숨등: 날아와 담기는 빛·붓는 순간(g1.3.225)
+var _pour_seen := 0
 var vfx: VfxKit                       ## 타격 번쩍·불티 줄·잔상 띠·빛(g1.3.130)
 var class_fx: ClassFx                  ## 길잡이·점등사 화살·탄·바닥 빛·표식·등불막(g1.3.114)
 var glyph_fx: RuneGlyphFx              ## 룬 문자 쓰기·새겨짐·남음(g1.3.125, 기준서 v3)
@@ -74,6 +76,9 @@ func setup(w: World) -> void:
 		var ev: EnemyView = _enemy_views.get(id)
 		return ev.position if ev != null else Vector3.INF
 	skill_fx.vfx = vfx
+	breath_fx = BreathFx.new()
+	add_child(breath_fx)
+	breath_fx.setup(vfx, player_view)
 	glyph_fx = RuneGlyphFx.new()
 	add_child(glyph_fx)
 	glyph_fx.setup(world, player_view)
@@ -552,6 +557,8 @@ func on_events(list: Array[Dictionary]) -> void:
 				_snuffed = 0
 				if map_view.halls != null:
 					map_view.halls.snuff(world, 0)
+			&"light_gain":
+				breath_fx.gain(e["pos"], str(e["rank"]))
 			&"level_up":
 				# 레벨업 순간: 발밑에서 금빛 고리 두 겹이 퍼짐(자리 표시 — 스킬·이펙트 다시 만들 때 빛기둥으로)
 				var lp := player_view.position + Vector3(0, 0.05, 0)
@@ -750,6 +757,10 @@ var _dt := 1.0 / 60.0
 
 
 func render(alpha: float) -> void:
+	breath_fx.actor = player_view
+	if world.player.pour_n > _pour_seen:
+		breath_fx.pour(world.player.pour_amount)
+	_pour_seen = world.player.pour_n
 	_dt = clampf(get_process_delta_time(), 0.0, 0.1)
 	player_view.recall_on = world.recall_t >= 0.0
 	player_view.render(alpha)
@@ -938,6 +949,8 @@ func _warm_stage() -> Node3D:
 		var n3 := n as Node3D
 		n3.position = player_view.position + Vector3(1.5, 1.0, 1.5)
 	skill_fx.warm_nodes()
+	for n in breath_fx.warm_nodes():
+		stage.add_child(n.duplicate())
 	for n in boss_fx.warm_nodes():   # 보스 기술 조각 재질(g1.3.178) — 무대와 같이 지워짐
 		n.reparent(stage, false)
 		(n as Node3D).position = player_view.position + Vector3(-1.5, 1.0, 1.5)

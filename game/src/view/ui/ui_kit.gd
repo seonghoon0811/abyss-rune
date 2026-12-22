@@ -13,6 +13,9 @@ const RULE: Texture2D = preload("res://assets/ui/rule.png")
 const PANEL: Texture2D = preload("res://assets/ui/panel.png")
 const MENU_ICONS: Texture2D = preload("res://assets/ui/menu_icons.png")   ## 메뉴 단추(캐릭터·가방·스킬·지도·메뉴), 바탕 없음
 const MENU_ORDER := ["char", "bag", "skills", "map", "menu"]
+const BREATH: Texture2D = preload("res://assets/ui/breath_tiles.png")   ## 숨등(tools/ui/bake_vessel.py tiles): 왼쪽 = 빛 없음, 오른쪽 = 가득
+const BREATH_TOP := 0.13   ## 그림 안에서 빛 심의 위·아래 끝(가득·바닥)
+const BREATH_BOTTOM := 0.87
 const SANS: Font = preload("res://assets/fonts/NotoSansKR-Bold.ttf")
 const SANS_R: Font = preload("res://assets/fonts/NotoSansKR-Regular.ttf")
 const SERIF_PATH := "res://assets/fonts/NEXON_Warhaven_Bold.ttf"   ## g1.3.125: 명조(Noto Serif KR)가 고전문학책 같다는 지적 → 게임용 다크 판타지 부리체
@@ -50,6 +53,16 @@ static func serif() -> Font:
 		_serif = load(SERIF_PATH) as FontFile
 		_serif.fallbacks = [SANS]
 	return _serif
+
+
+## 숨등 그림: 빛이 찬 만큼(0~1) 아래에서부터 차오른다.
+static func draw_breath(ci: CanvasItem, r: Rect2, fill: float, tint := Color.WHITE) -> void:
+	ci.draw_texture_rect_region(BREATH, r, Rect2(0, 0, 256, 256), tint)
+	if fill <= 0.005:
+		return
+	var y := 0.0 if fill >= 0.995 else lerpf(BREATH_BOTTOM, BREATH_TOP, fill)
+	ci.draw_texture_rect_region(BREATH, Rect2(r.position.x, r.position.y + r.size.y * y, r.size.x, r.size.y * (1.0 - y)),
+		Rect2(256, 256 * y, 256, 256 * (1.0 - y)), tint)
 
 
 ## 스킬 그림 한 칸(묶음 안 자리). 없는 종류면 빈 상자.

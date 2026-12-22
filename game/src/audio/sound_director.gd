@@ -93,6 +93,8 @@ var _p_act_t := 0.0
 var _p_combo := -1
 var _p_skill := &""
 var _p_flask := -1
+var _p_pour := 0
+var _p_dry := 0
 var _p_embers := 0
 var _p_ward := 0.0
 var _p_ward_broke := 0
@@ -1174,6 +1176,8 @@ func _tick_player(delta: float) -> void:
 		_p_class = c
 		_p_embers = pl.embers
 		_p_flask = pl.flask_charges
+		_p_pour = pl.pour_n
+		_p_dry = pl.dry_n
 		_p_ward = pl.ward
 		_p_ward_broke = pl.ward_broke_n
 	var act := int(pl.act)
@@ -1193,13 +1197,17 @@ func _tick_player(delta: float) -> void:
 	_p_act_t = pl.act_t
 	_p_combo = pl.combo_i
 	_p_skill = pl.skill_key
-	# 물약
-	if _p_flask >= 0 and pl.flask_charges < _p_flask:
-		play("hero/flask_drink")
-		later(1.1, func() -> void: play("hero/%s/vo_drink" % c))
+	# 숨등
+	if pl.pour_n > _p_pour:
+		play("hero/breath_pour")
+		later(0.7, func() -> void: play("hero/%s/vo_drink" % c))
 	elif _p_flask >= 0 and pl.flask_charges > _p_flask:
-		play("hero/flask_charge")
+		play("hero/breath_gain")
 	_p_flask = pl.flask_charges
+	_p_pour = pl.pour_n
+	if pl.dry_n > _p_dry:
+		play("hero/breath_empty")
+	_p_dry = pl.dry_n
 	# 불씨(파수꾼)
 	if pl.ember_max > 0:
 		if pl.embers > _p_embers:

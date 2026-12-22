@@ -7037,7 +7037,7 @@
    "loop": false,
    "dist": 30.0,
    "cat": "voice",
-   "desc": "berserker 물약 마신 뒤 숨 돌림(하아)"
+   "desc": "berserker 숨등을 부은 뒤 숨 돌림(하아)"
   },
   "hero/berserker/vo_heavy": {
    "files": [
@@ -7128,6 +7128,51 @@
    "cat": "voice",
    "desc": "berserker 궁극기 외침(짧게 끊은 함성)"
   },
+  "hero/breath_empty": {
+   "files": [
+    "res://assets/audio/hero/breath_empty/0.ogg"
+   ],
+   "bus": "UI",
+   "vol": -4,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "ui",
+   "desc": "숨등 바닥: 돌 두 쪽이 헛돌고 가는 숨만"
+  },
+  "hero/breath_gain": {
+   "files": [
+    "res://assets/audio/hero/breath_gain/0.ogg",
+    "res://assets/audio/hero/breath_gain/1.ogg"
+   ],
+   "bus": "UI",
+   "vol": -12,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "ui",
+   "desc": "숨등에 한 번 부을 만큼 빛이 다시 참(낮고 맑은 울림 하나)"
+  },
+  "hero/breath_pour": {
+   "files": [
+    "res://assets/audio/hero/breath_pour/0.ogg",
+    "res://assets/audio/hero/breath_pour/1.ogg",
+    "res://assets/audio/hero/breath_pour/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "interact",
+   "desc": "숨등 붓기: 돌 두 쪽이 맞물림에서 풀림 → 빛이 숨처럼 쏟아짐 → 몸속에서 따뜻하게 울림"
+  },
   "hero/cloth": {
    "files": [
     "res://assets/audio/hero/cloth/0.ogg",
@@ -7176,51 +7221,6 @@
    "dist": 30.0,
    "cat": "impact",
    "desc": "쓰러짐: 무릎 꿇고 칼이 땅에 떨어짐 + 빛이 꺼짐"
-  },
-  "hero/flask_charge": {
-   "files": [
-    "res://assets/audio/hero/flask_charge/0.ogg",
-    "res://assets/audio/hero/flask_charge/1.ogg"
-   ],
-   "bus": "UI",
-   "vol": -10,
-   "pitch": 0.03,
-   "max": 4,
-   "pos": false,
-   "loop": false,
-   "dist": 30.0,
-   "cat": "ui",
-   "desc": "처치로 물약 한 칸 다시 참(병 속 불씨가 톡)"
-  },
-  "hero/flask_drink": {
-   "files": [
-    "res://assets/audio/hero/flask_drink/0.ogg",
-    "res://assets/audio/hero/flask_drink/1.ogg",
-    "res://assets/audio/hero/flask_drink/2.ogg"
-   ],
-   "bus": "SFX",
-   "vol": 0.0,
-   "pitch": 0.03,
-   "max": 1,
-   "pos": false,
-   "loop": false,
-   "dist": 30.0,
-   "cat": "interact",
-   "desc": "잿불 물약: 마개 뽑음 → 꿀꺽 두 번 → 몸에 따뜻한 빛 번짐"
-  },
-  "hero/flask_empty": {
-   "files": [
-    "res://assets/audio/hero/flask_empty/0.ogg"
-   ],
-   "bus": "UI",
-   "vol": -4,
-   "pitch": 0.03,
-   "max": 4,
-   "pos": false,
-   "loop": false,
-   "dist": 30.0,
-   "cat": "ui",
-   "desc": "물약 없음: 빈 병 흔듦"
   },
   "hero/gear_rattle": {
    "files": [
@@ -7396,7 +7396,7 @@
    "loop": false,
    "dist": 30.0,
    "cat": "voice",
-   "desc": "hunter 물약 마신 뒤 숨 돌림(하아)"
+   "desc": "hunter 숨등을 부은 뒤 숨 돌림(하아)"
   },
   "hero/hunter/vo_heavy": {
    "files": [
@@ -7727,7 +7727,7 @@
    "loop": false,
    "dist": 30.0,
    "cat": "voice",
-   "desc": "mage 물약 마신 뒤 숨 돌림(하아)"
+   "desc": "mage 숨등을 부은 뒤 숨 돌림(하아)"
   },
   "hero/mage/vo_heavy": {
    "files": [

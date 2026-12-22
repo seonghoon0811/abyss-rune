@@ -319,7 +319,7 @@ func _key_rows() -> Array:
 		rows.append([pair[0], t])
 	var da: Dictionary = data.section("dash")
 	rows.append(["Space", "%s · 무적 %s초 · 대기 %s초 · 스킬 중에도 끊고 피함" % [ActionBar.dodge_name(pl.class_id), str(da["iframe"]), str(da["cd"])]])
-	rows.append(["1", "빛 플라스크"])
+	rows.append(["1", "숨등"])
 	rows.append(["Shift", "제자리 공격"])
 	rows.append(["Tab · M", "큰 지도"])
 	rows.append(["F3 · F4", "프레임 표시 · 그래픽 단계"])

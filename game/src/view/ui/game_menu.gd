@@ -17,7 +17,7 @@ const ITEMS := [["resume", "이어 하기"], ["class", "직업 변경"], ["setti
 const TABS := [["screen", "화면"], ["combat", "전투 보기"], ["sound", "소리"], ["bind", "키"]]
 ## 키 탭에 보이는 동작(순서) — 이름은 스킬이면 tip_info에서
 const BIND_ROWS := [["attack", "공격"], ["move", "이동"], ["skill_q", ""], ["skill_w", ""], ["skill_e", ""], ["skill_r", ""],
-	["ult", ""], ["dash", "대시"], ["flask", "빛 플라스크"], ["recall", "귀환"], ["stand", "제자리 베기"], ["map", "겹친 지도"],
+	["ult", ""], ["dash", "대시"], ["flask", "숨등"], ["recall", "귀환"], ["stand", "제자리 베기"], ["map", "겹친 지도"],
 	["big_map", "큰 지도"], ["char_panel", "캐릭터 창"], ["bag", "짐 창"], ["skill_panel", "스킬 창"], ["fps", "프레임 표시"],
 	["graphics", "그래픽 단계"]]
 const SKILL_SLOT := {"skill_q": "skill_q", "skill_w": "skill_w", "skill_e": "skill_e", "skill_r": "skill_r", "ult": "ult",

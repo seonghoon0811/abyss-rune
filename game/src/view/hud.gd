@@ -467,7 +467,7 @@ func on_events(list: Array[Dictionary]) -> void:
 				_say("약탈단이 지키는 등불 · 이 거점을 되찾으면 밝힐 수 있다 · 남은 무리 %d" % int(e["left"]))
 			&"hold_freed":
 				show_banner("거점 해방 · %s" % str(e["name"]), 2)
-				_say("%s · 이곳 등불이 귀환 지점이 되었다 · 빛 플라스크 충전" % str(e["text"]))
+				_say("%s · 이곳 등불이 귀환 지점이 되었다 · 숨등이 커졌다" % str(e["text"]))
 			&"horde_start":
 				show_banner(str(e["name"]), 2)
 				if str(e["say"]) != "":
@@ -481,7 +481,7 @@ func on_events(list: Array[Dictionary]) -> void:
 				_say("%s · 떼가 도로 재가 되었다" % str(e["name"]))
 			&"lamp_lit":
 				if not bool(e.get("quiet", false)):
-					show_banner("귀환 등불 · %s · 빛 플라스크 충전" % str(e["name"]), 1)
+					show_banner("귀환 등불 · %s · 숨등이 커졌다" % str(e["name"]), 1)
 			&"hit":
 				target.on_hit(int(e["id"]))
 			&"auto_afterimage":
@@ -531,7 +531,7 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"interact_none":
 				_say("곁에 살필 것이 없다")
 			&"settle_entered":
-				_say("등불 빛 안 · 빛 플라스크 충전" + (" · 이곳 사람에게 귀환지로 부탁할 수 있다" if bool(e["first"]) and bool(e["home"]) else ""))
+				_say("등불 빛 안 · 숨등에 빛이 가득 찼다" + (" · 이곳 사람에게 귀환지로 부탁할 수 있다" if bool(e["first"]) and bool(e["home"]) else ""))
 			&"home_set":
 				_say("귀환지 · %s" % str(e["name"]))
 			&"mark_added":
@@ -551,7 +551,7 @@ func _on_interact_done(e: Dictionary) -> void:
 	if float(e.get("xp", 0.0)) > 0.0:
 		got.append("경험치 %d" % int(e["xp"]))
 	if int(e.get("flask", 0)) > 0:
-		got.append("빛 플라스크 %d" % int(e["flask"]))
+		got.append("숨등에 담긴 빛")
 	var what := str(e["what"])
 	match what:
 		"stele":
@@ -581,7 +581,7 @@ func _on_place_solved(e: Dictionary) -> void:
 	if int(e.get("shards", 0)) > 0:
 		parts.append("빛 조각 %d" % int(e["shards"]))
 	if bool(e.get("flask", false)):
-		parts.append("빛 플라스크 충전")
+		parts.append("숨등에 빛이 가득")
 	_say(" · ".join(parts))
 	var rec: Dictionary = (_world.data.settlements.get("records", {}) as Dictionary).get(str(e.get("record", "")), {})
 	if not rec.is_empty():

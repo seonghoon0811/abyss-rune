@@ -6,7 +6,7 @@ extends Control
 ##   캐릭터 = 가운데 새긴 룬 원 + 직업 문장(쥔 무기 새김을 직업 빛으로) + 장비 칸 8(돌에 판 홈 · 부위 실루엣 새김, 이름은 풍선)
 ##   + 무기 = 룬 그릇(담긴 그릇 룬). g1.3.135: 3D 몸은 뺌(성훈 님 12-21 「저 쓰레기는?」 → 「몸 빼고 칸 중심으로」) —
 ##   주인공을 가까이 봐도 되는 모델로 다시 지은 뒤 돌려놓는다.
-##   + 설정 이름 능력치(생명의 빛·온기·무기 피해…). 짐 = 장비·룬·기록 탭 + 빛 플라스크·빛 조각 줄.
+##   + 설정 이름 능력치(생명의 빛·온기·무기 피해…). 짐 = 장비·룬·기록 탭 + 숨등·빛 조각 줄.
 ## 아이템 체계는 아직 없다 → 장비·주운 룬 칸은 비어 있고 「아직 없음」이라고만 적는다(가짜 수치 금지). 수치는 지금 규칙 세계에서 읽는다.
 
 signal closed
@@ -15,7 +15,7 @@ const W := 440.0          ## 짐 창 너비
 const W_CHAR := 480.0     ## 캐릭터 창 너비(가운데 룬 원 자리)
 const W_SKILL := 820.0    ## 스킬 창 너비(g1.3.179: 왼쪽 전체 목록 + 오른쪽 자세히 + 아래 칸 줄)
 const PAD := 34.0
-## 스킬 창(g1.3.179, 직업-기술-전체-목록-v1 6장): 탭 = 몸 기술 · 룬 글자 · 낱말 · 그릇 룬. 플라스크·회피는 창에 없다(성훈 님 12-21 21:13).
+## 스킬 창(g1.3.179, 직업-기술-전체-목록-v1 6장): 탭 = 몸 기술 · 룬 글자 · 낱말 · 그릇 룬. 숨등·회피는 창에 없다(성훈 님 12-21 21:13).
 const BOOK_TABS := [["art", "몸 기술"], ["letter", "룬 글자"], ["word", "낱말"], ["vessel", "그릇 룬"]]
 ## 아래 칸 줄: [칸 키, 키 이름, 받는 갈래]
 const STRIP := [["skill_q", "Q", "art"], ["skill_w", "W", "art"], ["skill_e", "E", "letter"], ["skill_r", "R", "letter"], ["ult", "F", "word"]]
@@ -525,7 +525,7 @@ func _draw_char() -> void:
 		_hits.append([rr, str(rows[i][0]), PackedStringArray([str(rows[i][2])])])
 
 
-## 짐(g1.3.133): 장비 · 룬 · 기록 탭 + 아래 빛 플라스크·빛 조각 줄.
+## 짐(g1.3.133): 장비 · 룬 · 기록 탭 + 아래 숨등·빛 조각 줄.
 func _draw_bag() -> void:
 	var pl := world.player
 	# 탭
@@ -553,14 +553,14 @@ func _draw_bag() -> void:
 			_bag_runes(body)
 		"record":
 			_bag_records(body)
-	# 아래 줄: 빛 플라스크 · 빛 조각
+	# 아래 줄: 숨등 · 빛 조각
 	var by := size.y - 62.0
 	draw_line(Vector2(PAD, by - 26.0), Vector2(W - PAD, by - 26.0), LINE, 1.0)
 	var fr := Rect2(PAD + 2.0, by - 20.0, 30.0, 30.0)
-	draw_texture_rect_region(UiKit.ICONS, fr, UiKit.icon_region("flask"))
-	_text(Vector2(fr.end.x + 10.0, by), "빛 플라스크", 14, UiKit.BONE_DIM)
-	_text(Vector2(fr.end.x + 98.0, by), "%d / %d" % [pl.flask_charges, pl.flask_max], 15, UiKit.AMBER, UiKit.SANS)
-	_hits.append([Rect2(PAD, by - 22.0, 200.0, 30.0), "빛 플라스크", PackedStringArray(["생명의 빛을 담아 둔 병. 적을 쓰러뜨리면 다시 차고, 귀환 등불에서 가득 찬다."])])
+	UiKit.draw_breath(self, fr, pl.light / pl.light_cap)
+	_text(Vector2(fr.end.x + 10.0, by), "숨등", 14, UiKit.BONE_DIM)
+	_text(Vector2(fr.end.x + 50.0, by), "%d / %d" % [floori(pl.light), roundi(pl.light_cap)], 15, UiKit.AMBER, UiKit.SANS)
+	_hits.append([Rect2(PAD, by - 22.0, 200.0, 30.0), "숨등", PackedStringArray(["생명의 빛을 품는 등. 쓰러진 적의 빛이 담기고, 꺼진 등불을 켤 때마다 더 많이 품는다."])])
 	var dc := Vector2(W - PAD - 110.0, by - 5.0)
 	draw_colored_polygon(PackedVector2Array([dc + Vector2(0, -8), dc + Vector2(6, 0), dc + Vector2(0, 8), dc + Vector2(-6, 0)]), Color(1.0, 0.8, 0.45))
 	_text(Vector2(dc.x + 14.0, by), "빛 조각", 14, UiKit.BONE_DIM)
@@ -748,7 +748,7 @@ func _record(key: String) -> Dictionary:
 # ------------------------------------------------------------------ 스킬 창(g1.3.179)
 ## 직업-기술-전체-목록-v1 6장: 탭(몸 기술 · 룬 글자 · 낱말 · 그릇 룬) · 왼쪽 = 그 갈래 전체 목록(잠긴 것도 이름·그림·여는 법)
 ## · 오른쪽 = 고른 기술 자세히(배우기·랭크·칸에 끼우기) · 아래 = 칸 줄 Q W │ E R │ F(목록에서 끌어 놓기).
-## 참고작 대조: 디아4·로아 = 전체 목록을 먼저 보고 칸에 끼움 · 라스트 에포크 = 목록 + 자세히. 플라스크·회피는 창에 없음.
+## 참고작 대조: 디아4·로아 = 전체 목록을 먼저 보고 칸에 끼움 · 라스트 에포크 = 목록 + 자세히. 숨등·회피는 창에 없음.
 
 ## 이 직업의 기술 목록(id → 정의, GameData.skill_pool).
 func _pool() -> Dictionary:

@@ -148,7 +148,7 @@ func _init(game_data: GameData, seed_value: int, map_id: String = "") -> void:
 
 
 ## 직업을 바꾼다(g1.3.114 — 처음 고르기·야영지에서 바꾸기). 새 직업 수치로 주인공을 다시 만들고 자리·레벨·경험치·
-## 물약은 그대로 옮긴다. 바닥에 남은 것·날아가는 것·표식은 지운다. 같은 직업이면 아무것도 안 한다.
+## 숨등의 빛은 그대로 옮긴다. 바닥에 남은 것·날아가는 것·표식은 지운다. 같은 직업이면 아무것도 안 한다.
 func set_class(cid: String) -> void:
 	if cid == player.class_id or not data.class_ids().has(cid):
 		return
@@ -161,7 +161,8 @@ func set_class(cid: String) -> void:
 	np.facing = old.facing
 	np.prev_facing = old.prev_facing
 	np.set_growth(old.growth)   # 레벨·단련·룬·도감·빛 조각은 캐릭터 것 — 직업이 바뀌어도 그대로(그릇은 새 직업 룬으로)
-	np.flask_charges = old.flask_charges
+	np.set_lamps(old.lamps_lit)
+	np.light = minf(old.light, np.light_cap)
 	np.nav = old.nav   # 길·벽(없으면 미끄러지는 스킬 — 길잡이 E 물러서며 쏘기 — 에서 멈췄다)
 	np.regen_blocked = old.regen_blocked
 	player = np
@@ -499,6 +500,7 @@ func _check_lamps() -> void:
 			continue
 		if player.pos.distance_squared_to(MapDef.marker_pos(mk)) <= r * r:
 			lit_lamps[key] = true
+			player.set_lamps(lit_lamps.size())
 			player.refill_flask()
 			events.push(&"lamp_lit", {"id": str(mk["id"]), "name": str(mk.get("name", "")), "map": map.id})
 			places.on_lamp()
@@ -911,6 +913,7 @@ func load_state(d: Dictionary) -> void:
 		visited[str(k)] = true
 	for k: Variant in d.get("lit", []):
 		lit_lamps[str(k)] = true
+	player.set_lamps(lit_lamps.size())
 	for k: Variant in d.get("freed", []):
 		freed[str(k)] = true
 	for k: Variant in d.get("flags", []):
@@ -1122,11 +1125,13 @@ func in_k(e: Enemy) -> float:
 	return 1.0 + _diff(e) if e != null else 1.0
 
 
-## 적 하나를 쓰러뜨렸을 때(평타·스킬·자동 칸 공통): 처치 수 · 물약 충전 · 경험치(레벨이 오르면 level_up 사건).
+## 적 하나를 쓰러뜨렸을 때(평타·스킬·자동 칸 공통): 처치 수 · 숨등에 담기는 빛 · 경험치(레벨이 오르면 level_up 사건).
 func _on_kill(e: Enemy, dir: Vector2) -> void:
 	kills += 1
 	mods.on_death(e)
-	player.on_kill()
+	var lit := player.on_kill(e.rank)
+	if lit > 0.0:
+		events.push(&"light_gain", {"pos": e.pos, "amount": lit, "rank": e.rank})
 	events.push(&"enemy_died", {"id": e.id, "kind": e.kind, "pos": e.pos, "dir": dir})
 	var gain := player.growth.kill_xp(float(e.exp_value), e.rank, e.level)
 	# 자동 4 · 룬 파열: 쓰러진 자리에서 확률로 룬 조각이 터진다
@@ -1720,6 +1725,7 @@ func _free_hold(z: Dictionary) -> void:
 	var lamp := str(h.get("lamp", ""))
 	if lamp != "":
 		lit_lamps[map.id + "/" + lamp] = true
+		player.set_lamps(lit_lamps.size())
 		var lamp_name := ""
 		for mk in map.markers_of("lamp"):
 			if str(mk["id"]) == lamp:
@@ -2286,6 +2292,19 @@ func _pick_active() -> void:
 			e.save_prev()   # 잠든 자리에서 떨리지 않게(보간의 앞 자리 = 지금 자리)
 
 
+## 보스는 체력이 한 구간 깎일 때마다 빛을 흘린다(핵심 루프 「보스방」 — 처치할 적이 없는 싸움에서도 숨등이 찬다).
+## 도로 회복해도 같은 구간을 두 번 흘리지 않는다.
+func _boss_spill(e: Enemy) -> void:
+	var f := data.section("flask")
+	var i := floori((1.0 - e.hp / maxf(e.hp_max, 1.0)) / float(f["boss_step"]) + 0.0001)
+	if i <= e.spill_i:
+		return
+	var got := player.add_light(float(f["boss_spill"]) * (i - e.spill_i))
+	e.spill_i = i
+	if got > 0.0:
+		events.push(&"light_gain", {"pos": e.pos, "amount": got, "rank": "boss"})
+
+
 func _tick_enemies() -> void:
 	hash.clear()
 	for e in active:
@@ -2300,6 +2319,8 @@ func _tick_enemies() -> void:
 		e.tick(dt, self)
 		if e.state == Enemy.State.WINDUP and before != Enemy.State.WINDUP:
 			events.push(&"enemy_windup", {"id": e.id})
+		if e.rank == "boss" and e.state != Enemy.State.DEAD:
+			_boss_spill(e)
 		if e.strike_now:
 			_resolve_enemy_strike(e)
 		for o: Dictionary in e.orders:
