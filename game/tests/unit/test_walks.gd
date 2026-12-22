@@ -34,7 +34,10 @@ func test_walk_markers_pair_up() -> void:
 
 func test_walk_over_and_back() -> void:
 	var d := default_data()
+	World.spawn_default = true
 	var w := World.new(d, 1, "ash_01")
+	World.spawn_default = false
+	w.spawn_enabled = true
 	var mk: Dictionary = w.map.markers_of("walk")[0]
 	var dir := Vector2(float(mk["dir"][0]), float(mk["dir"][1]))
 	var n := w.enemies.size()

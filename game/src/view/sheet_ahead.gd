@@ -14,6 +14,11 @@ var _cell := 0.25
 var _clear := 0.4
 
 
+## 아직 세울 사람·짐승 수(-1 = 뒤에서 짓는 중)
+func left() -> int:
+	return -1 if _th != null or _mv == null else _mv.late_left()
+
+
 func busy() -> bool:
 	return id != ""
 

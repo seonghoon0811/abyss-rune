@@ -606,6 +606,12 @@ func named(mat_name: String) -> Material:
 	return m
 
 
+## 이어진 들판의 다음 장: 지금 장의 재질을 물려받는다. 모델 메시는 모든 지도가 함께 쓰므로,
+## 저마다 제 재질을 만들면 다음 장을 짓는 동안 눈앞의 물건 재질이 바뀐다.
+func share_from(o: EnvKit) -> void:
+	_named = o._named.duplicate()
+
+
 ## 켠 룬 등불 결정(빛나는 재질, 하나를 같이 쓴다).
 func lamp_lit() -> StandardMaterial3D:
 	if not _named.has("|lamp_lit"):
@@ -727,8 +733,9 @@ func scene(model: String) -> PackedScene:
 			for i in mi.mesh.get_surface_count():
 				var src := mi.mesh.surface_get_material(i)
 				if src != null and MATS.has(src.resource_name):
-					# 폐허 조각: 이름 → 게임 재질. 모델은 모든 지도가 함께 쓰므로 한 번 입힌 것은 다시 만지지 않는다(이름이 없는 재질이라 위 검사에 안 걸린다)
-					mi.mesh.surface_set_material(i, named(src.resource_name))
+					var own := named(src.resource_name)  # 폐허 조각: 이름 → 게임 재질
+					if src != own:   # 이미 이 재질이면 그대로: 화면에 서 있는 모델의 메시를 다른 실에서 건드리지 않는다(share_from)
+						mi.mesh.surface_set_material(i, own)
 					continue
 				var mat := src as StandardMaterial3D
 				if mat == null or mat.has_meta("tinted"):

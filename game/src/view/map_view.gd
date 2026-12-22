@@ -186,6 +186,10 @@ var behind := false
 var _late: Array[Dictionary] = []
 
 
+func late_left() -> int:
+	return _late.size()
+
+
 ## 빼 둔 것 하나를 세운다. 다 끝났으면 true.
 func finish_step() -> bool:
 	if not behind:

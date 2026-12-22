@@ -218,7 +218,9 @@ func look_ahead(minimap: Minimap) -> void:
 	var nid2 := SheetAhead.want(world, _views)
 	if nid2 != "":
 		_drop_far_sheets()
-		ahead.start(world.data, nid2, _new_map_view(), minimap)
+		var mv2 := _new_map_view()
+		mv2.kit.share_from(map_view.kit)
+		ahead.start(world.data, nid2, mv2, minimap)
 
 
 ## 이어진 장은 지금 장과 가장 가까운 것 몇 장만 남긴다.
