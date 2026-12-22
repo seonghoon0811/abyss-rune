@@ -7,6 +7,7 @@ const MAIN_SCENE := "res://src/app/main.tscn"
 var _out := "/tmp/quest"
 var _only: PackedStringArray = []
 var _abbey := false   ## --abbey = q_m03b 「마지막 등불지기」만
+var _vault := false   ## --vault = q_m04b 「허가할 자가 남지 않았다」만
 var _crypt := false   ## --crypt = q_m04 「안에서 잠근 문」만
 var _chain := false   ## --chain = q_m03 「사슬 끊는 소리」만
 var _main: Node
@@ -21,6 +22,8 @@ func _initialize() -> void:
 			_out = arg.substr(6)
 		elif arg == "--abbey":
 			_abbey = true
+		elif arg == "--vault":
+			_vault = true
 		elif arg == "--crypt":
 			_crypt = true
 		elif arg == "--chain":
@@ -106,6 +109,9 @@ func _run() -> void:
 	q.set("_map_id", w.map.id)
 	if _abbey:
 		await _run_abbey()
+		return
+	if _vault:
+		await _run_vault()
 		return
 	if _crypt:
 		await _run_crypt()
@@ -268,6 +274,78 @@ func _goto(map_id: String) -> void:
 	await _settle()
 	w.quests.set("_map_id", w.map.id)
 	w.quests.set("_map_t", 2.0)
+
+
+## q_m04b: 해독가와 발굴꾼 → 고원 비석 → 석축 등불 → 파수병 → 고대 문 → 해독가.
+func _run_vault() -> void:
+	var q := w.quests
+	for id: String in ["q_m01", "q_m02", "q_m03", "q_m03b", "q_m04"]:
+		q.done[id] = true
+		w.set_flag(id)
+	for sid: String in q.cfg["scenes"]:
+		if not sid.begins_with("m04b"):
+			q.said[sid] = true
+			w.set_flag(str((q.cfg["scenes"][sid] as Dictionary).get("set", "")))
+	w.freed["field_01/z10"] = true
+	q.call("_next")
+	view.map_view.apply_holds(w)
+	w.player.hp_max = 99999.0
+	w.player.hp = 99999.0
+	q.set("_map_t", 2.0)
+	_put(q.spot("reader") + Vector2(2.4, 2.0), q.spot("reader"))
+	await _line("m04b_desk", 1)
+	await _shot("01_desk")
+	await _until(func() -> bool: return w.flags.has("m04b_ask"))
+	_put(q.spot("f_stele3") + Vector2(1.4, 2.0), q.spot("f_stele3"))
+	w.inter.finish_for_test(w, "f_stele3")
+	await _wait(0.6)
+	await create_timer(1.0).timeout
+	await _shot("02_stele")
+	hud.set("_rec_t", 0.0)
+	(hud.get("_rec") as Control).visible = false
+	w.spawn_enabled = true
+	await _goto("under_01")
+	_put(q.spot("lamp_u6") + Vector2(1.6, 1.2), q.spot("lamp_u6"))
+	await _line("m04b_wall", 0)
+	await _shot("03_wall")
+	await _until(func() -> bool: return q.said.has("m04b_wall"))
+	var foe: Enemy = null
+	for e in w.enemies:
+		if e.name == "석축의 파수병":
+			foe = e
+	if foe == null:
+		push_error("파수병이 없다")
+		quit(1)
+		return
+	_put(foe.pos + Vector2(-2.5, -4.0), foe.pos)
+	for i in 60:
+		await process_frame
+		_give()
+	await _shot("04_warden")
+	for i in 40:
+		if foe.state == Enemy.State.DEAD:
+			break
+		w.hit_enemy(foe, 1.0e7, 0.0, Vector2.RIGHT, "skill", &"q")
+		await _wait(0.3)
+	w.spawn_enabled = false
+	w.enemies.clear()
+	w.active.clear()
+	view.call("_clear_enemy_views")
+	_put(q.spot("ub3") + Vector2(1.0, 2.0), q.spot("ub3"))
+	await _line("m04b_hand", 0)
+	await _until(func() -> bool: return q.said.has("m04b_hand"))
+	_put(q.spot("vault_door") + Vector2(-2.8, 1.8), q.spot("vault_door"))
+	await _line("m04b_door", 0)
+	await _shot("05_door")
+	await _line("m04b_door", 3)
+	await _shot("06_open")
+	await _until(func() -> bool: return w.flags.has("q_m04b"))
+	await _goto("field_01")
+	view.map_view.apply_holds(w)
+	_put(q.spot("reader") + Vector2(2.4, 2.0), q.spot("reader"))
+	await _line("m04b_warm", 0)
+	await _shot("07_warm")
+	quit(0)
 
 
 ## q_m04: 해독가의 책상 → 묘소 첫 방 → 일지 → 문지기 → 같은 날 → 기록 창의 여덟 칸.

@@ -1334,7 +1334,7 @@ def under_01():
         dict(id='lamp_u6', type='lamp', at=[36.0, -75.0], r=2.8, name='고대 석축'),
         dict(id='ub1', type='reward', reward='elite_chest', at=[-62.0, -2.0], name='정예 무리 · 묻힌 지하실'),
         dict(id='ub2', type='reward', reward='rune_altar', at=[-34.0, -76.0], name='룬 제단'),
-        dict(id='ub3', type='reward', reward='named', at=[71.0, -70.0], name='네임드'),
+        dict(id='ub3', type='reward', reward='named', at=[71.0, -70.0], name='네임드', flag='under_warden', foe_name='석축의 파수병'),
     ]
     Z += [
         dict(id='u1', name='꺼진 구멍 아래', areas=['u1_hole', 'u1_u2', 'u1_u5'], safe=7),

@@ -19,6 +19,10 @@ var done: Dictionary = {}
 var said: Dictionary = {}      ## 끝난(또는 지나친) 장면
 var scene: String = ""         ## 지금 나오는 장면
 var line_i: int = -1
+var _lines: Array = []   ## 지금 장면의 말(조건에 맞는 것만)
+var _rest := 0.0          ## 한 퀘스트의 이야기가 끝나고 다음 퀘스트 이야기가 이어지기까지 쉬는 틈(초)
+var _last_quest := ""
+const QUEST_REST := 7.0
 var _line_t: float = 0.0       ## 지금 줄이 끝날 때까지
 var _gap: float = 0.0
 var _map_t: float = 0.0        ## 이 지도에 들어선 뒤 지난 시간
@@ -263,6 +267,7 @@ func quiet() -> bool:
 
 func _tick_scene() -> void:
 	if scene == "":
+		_rest = maxf(0.0, _rest - w.dt)
 		if _map_t >= START_WAIT and w.talking == "" and quiet():
 			_try_start()
 		return
@@ -274,7 +279,7 @@ func _tick_scene() -> void:
 			_gap = float(cfg["line"]["gap"])
 		return
 	_gap -= w.dt
-	var lines: Array = sc["lines"]
+	var lines := _lines
 	var far := w.player.pos.distance_to(spot(str(sc["at"]))) > float(sc["fold"])
 	if line_i + 1 >= lines.size() or far or not NpcTalk.need_ok(str(sc["need"]), w, ""):
 		_end_scene()
@@ -290,6 +295,8 @@ func _try_start() -> void:
 		var sc: Dictionary = cfg["scenes"][id]
 		if said.has(id) or str(sc["map"]) != w.map.id or not NpcTalk.need_ok(str(sc["need"]), w, ""):
 			continue
+		if _rest > 0.0 and str(sc["quest"]) != _last_quest:
+			continue
 		var d := w.player.pos.distance_to(spot(str(sc["at"])))
 		if d <= float(sc["r"]):
 			_begin(id)
@@ -299,9 +306,19 @@ func _try_start() -> void:
 
 
 func _begin(id: String) -> void:
+	_lines = lines_of(id)
+	if _lines.is_empty():
+		_close(id)
+		return
 	scene = id
 	line_i = 0
-	_say((cfg["scenes"][id]["lines"] as Array)[0])
+	_say(_lines[0])
+
+
+## 그 장면에서 지금 할 말(셋째 칸 = 조건: 아직 야영지에 없는 사람의 말은 뺀다).
+func lines_of(id: String) -> Array:
+	return (cfg["scenes"][id]["lines"] as Array).filter(func(ln: Array) -> bool:
+		return ln.size() < 3 or NpcTalk.need_ok(str(ln[2]), w, ""))
 
 
 func _say(ln: Array) -> void:
@@ -318,6 +335,8 @@ func _end_scene() -> void:
 	var id := scene
 	_stop_scene()
 	_close(id)
+	_rest = QUEST_REST
+	_last_quest = str(cfg["scenes"][id]["quest"])
 	if bool((cfg["scenes"][id] as Dictionary).get("trail", false)):
 		_trail_in = 0.1
 
@@ -490,7 +509,9 @@ static func check(cfg: Dictionary, data: GameData) -> PackedStringArray:
 		if float(sc.get("fold", 0.0)) <= float(sc.get("r", 0.0)):
 			bad.append(at + ": fold는 r보다 커야 함")
 		for ln: Array in sc.get("lines", []):
-			if ln.size() != 2 or (str(ln[0]) != "-" and not (cfg.get("names", {}) as Dictionary).has(str(ln[0]))):
+			if ln.size() == 3:
+				bad.append_array(NpcTalk._check_need(str(ln[2]), at))
+			if not ln.size() in [2, 3] or (str(ln[0]) != "-" and not (cfg.get("names", {}) as Dictionary).has(str(ln[0]))):
 				bad.append(at + ": 말하는 사람 이름 없음 '%s'" % str(ln))
 			elif str(ln[1]).length() > int(cfg.get("text_max", 130)):
 				bad.append(at + ": 말이 너무 김(%d자)" % str(ln[1]).length())

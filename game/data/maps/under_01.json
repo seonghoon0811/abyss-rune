@@ -1585,7 +1585,9 @@
     71.0,
     -70.0
    ],
-   "name": "네임드"
+   "name": "네임드",
+   "flag": "under_warden",
+   "foe_name": "석축의 파수병"
   },
   {
    "id": "sunken_folk",
