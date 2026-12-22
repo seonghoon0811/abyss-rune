@@ -31,6 +31,8 @@ func _run() -> void:
 	_router = m.get("router")
 	_router.override_cmd = _cmd
 	w = m.get("world")
+	for lb: String in ["_fps", "_warn"]:   # 왼쪽 위 개발 글자
+		((m.get("hud") as Hud).get(lb) as CanvasItem).modulate.a = 0.0
 	w.auto_on = false
 	w.player.set_level(8, 0.0)
 	w.load_map(str(_a["map"]))
