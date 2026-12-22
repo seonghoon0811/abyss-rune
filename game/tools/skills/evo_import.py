@@ -70,13 +70,17 @@ def strike_sum(d):
     """기술 정의 하나의 판정 mul 합."""
     if d.get("shape") == "spin":
         s0 = d["strikes"][0]
-        ticks = math.floor((d["time"] - d.get("first", 0.08)) / d["tick"] + 1e-6) + 1
+        ticks = math.floor((d["time"] - d.get("first", 0.08)) / s0.get("gap", d["tick"]) + 1e-6) + 1   # gap = 한 적은 gap초마다 한 번
         tot = ticks * s0.get("mul", 1.0)
         for s in d["strikes"][1:]:
             tot += s.get("mul", 1.0)
         return tot
     tot = 0.0
     for s in d.get("strikes", []):
+        if s.get("shape") == "zig":   # 꺾어 달린 길: 마디마다 한 번 + 번개의 별(하나 건너 이은 줄)
+            n = d.get("zig", {}).get("n", 3)
+            tot += s.get("mul", 1.0) * n + s.get("star", {}).get("mul", 0.0) * max(n - 1, 0)
+            continue
         tot += one_sum(s)
     return tot
 
@@ -118,6 +122,8 @@ def one_sum(s):
             per *= 1 + s["rehit"]
         if s.get("split_hop"):
             per = m + 2 * (per - m)
+        if s.get("catch"):   # 파쇄 원반: 돌아온 방패를 받는 순간 둘레 충격
+            per += s["catch"].get("mul", 0.0)
         if s.get("stack_k"):
             pass
         n = s.get("count", 1)
@@ -175,6 +181,8 @@ def one_sum(s):
             t += s["jolt"]["mul"]
         if s.get("staff"):   # 탑·달(지팡이 전직)
             t += staff_sum(s, s["staff"])
+        if s.get("wall"):   # 천벽: 내 공격이 닿을 때 쏟아짐 n번
+            t += s["wall"].get("shatter", {}).get("mul", 0.0) * s["wall"].get("n", 3)
         return t
     if sh == "ring_wave":
         return s.get("mul", 1.0)
@@ -861,6 +869,11 @@ F["mage.boreumdal", "bolt"] = {"every_s": 1.5}
 F["mage.ieumjul", "frost"] = {"every": 2, "per_enemy": True}
 F["mage.siltarae", "ember"] = {"time": 3.0}
 F["mage.siltarae", "shadow"] = {"delay": 0.5}
+
+
+# ---- 새 무기 아홉(검과 방패 g1.3.326~): 스펙은 evo_nine.py
+from evo_nine import add_sns  # noqa: E402
+add_sns(S, F, P)
 
 
 # ------------------------------------------------------------------ 짓기

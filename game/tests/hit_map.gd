@@ -12,7 +12,7 @@ var _evo := ""
 var _glyphs := false
 var _weapon := ""
 const SECS := {"boreumdal": 13.4, "deungdae": 8.8, "ieumjul": 6.0, "byeorak": 3.0, "haetgwi": 2.8, "geuneul": 2.6,
-	"bitjang": 5.4, "bitgil": 4.8, "dolpalmae": 3.0}
+	"bitjang": 5.4, "bitgil": 4.8, "dolpalmae": 3.6, "doldam": 4.5, "barammaki": 3.5, "moli": 4.0, "milmul": 3.4}
 
 
 func _initialize() -> void:
@@ -81,7 +81,15 @@ func _map(id: String, nm: String) -> Dictionary:
 	c.presses[&"skill_w"] = true
 	var zones: Array = []
 	var lines: Array = []
+	var charge: bool = pl.skills[&"skill_w"].get("charge") is Dictionary
+	var recast: bool = pl.skills[&"skill_w"].get("recast") is Dictionary
 	for i in int(float(SECS.get(id, 3.0)) / w.dt):
+		if charge and w.time < 2.7:
+			c.holds[&"skill_w"] = true   # 누르고 버팀(불락의 성벽)·끝까지 당김
+		elif charge:
+			c.holds.clear()
+		if recast and pl.act == Player.Act.FREE and int(pl.recast_n.get(&"skill_w", 0)) > 0:
+			c.presses[&"skill_w"] = true   # 다시 쓰기(천벽 b2 넘어뜨림 등)
 		w.step(c)
 		c.clear_presses()
 		for k in foes.size():   # 과녁은 제자리(맞고 다가오지 않게)

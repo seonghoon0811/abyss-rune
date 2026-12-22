@@ -921,6 +921,13 @@ func _tick_skill(cmd: PlayerCmd, dt: float) -> void:
 			_slide(ddir * spd * span)
 			vel = ddir * spd
 			cur_speed = spd
+	if def.get("hop") is Dictionary:   # 뛰어올라 한 번 더 나아감(성문 돌진 b2 문을 박차고): from~to초 동안 dist m
+		var hp: Dictionary = def["hop"]
+		var h0 := float(hp.get("from", 0.5))
+		var h1 := float(hp.get("to", 0.8))
+		if act_t > h0 and act_t - act_dt < h1:
+			var hs := minf(act_t, h1) - maxf(act_t - act_dt, h0)
+			_slide(skill_dir * float(hp.get("dist", 4.0)) / maxf(h1 - h0, 0.01) * hs)
 	if def.get("zig") is Dictionary:
 		_tick_zig(def["zig"])
 	if def.has("leap"):
@@ -1021,6 +1028,9 @@ func _tick_spin(cmd: PlayerCmd, def: Dictionary, dt: float) -> void:
 	if def.get("spin_end") is Dictionary:   # 끝 내리찍기(회리 b2 폭풍의 눈): 돌기가 끝나면 솟구쳐 올라 내리찍고 끝
 		var se: Dictionary = def["spin_end"]
 		if act_t >= spin_t:
+			if float(se.get("leap", 0.0)) > 0.0 and not spin_end_done:   # 유성 방패(빛길 활강 b2): 높이 뛰어 앞으로 떨어짐
+				var lt := maxf(float(se.get("hit", 0.32)), 0.05)
+				_slide(skill_dir * float(se["leap"]) / lt * minf(act_dt, maxf(spin_t + lt - (act_t - act_dt), 0.0)))
 			if not spin_end_done and act_t >= spin_t + float(se.get("hit", 0.32)):
 				spin_end_done = true
 				skill_strike = _spin_end_i(def)
@@ -1040,6 +1050,8 @@ func _tick_spin(cmd: PlayerCmd, def: Dictionary, dt: float) -> void:
 		cur_speed = spd
 		skill_dir = to.normalized()
 		facing = skill_dir.angle()
+	if def.get("loop") is Dictionary and (zig_pts.is_empty() or (zig_pts[zig_pts.size() - 1] as Vector2).distance_to(pos) >= 0.5):
+		zig_pts.append(pos)   # 도는 빛길: 달린 길(고리 찾기)
 	var period := float(def.get("tick", 0.2))
 	var first := float(def.get("first", 0.08))
 	var n := int(floorf((act_t - first) / period)) + 1 if act_t >= first else 0
