@@ -21,8 +21,17 @@ const BOSS_BY_MAP := {
 }
 
 
-static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng) -> Array[Dictionary]:
+## plv = 주인공 레벨(g1.3.203): 낮으면 들판 일반 무리에 우두머리가 없고 무리가 작다(레벨이 오를수록 커짐).
+static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng, plv: int = 99) -> Array[Dictionary]:
 	var s := data.section("spawn")
+	# g1.3.203 입구 둘레(성훈 님 12-22 「나오자마자 몹이 확 몰려와 바로 죽음」「입구 앞에 적이 와다다」): 시작점·지도 출구·
+	# 야영지·거점 문·쉼터·등불 둘레 entrance_clear 안엔 무리를 두지 않고, entrance_near까지는 작고 약한 무리만(near_*).
+	var entries := entrance_spots(map, nav)
+	var e_clear := float(s.get("entrance_clear", 32.0))
+	var e_near := float(s.get("entrance_near", 64.0))
+	var near_max := int(s.get("near_max", 3))
+	var alpha_lv := int(s.get("alpha_lv", 5))
+	var lv_max := int(s.get("pack_base", 4)) + maxi(plv - 1, 0) * int(s.get("pack_per_lv", 1))
 	var gap := float(s.get("min_gap", 18.0))
 	var safe := float(s.get("safe_r", 12.0))
 	var spawn_clear := float(s.get("spawn_clear", 30.0))
@@ -57,6 +66,15 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng) -> Ar
 		var c := _near_free(nav, at + Vector2(0, 3.0), 6.0)
 		if c == Vector2.INF:
 			continue
+		var ed := _dist_to(entries, c)
+		if ed < e_clear and kind != "boss":
+			continue   # 입구 바로 앞 보상 무리는 두지 않는다(보스 방은 던전 맨 끝이라 해당 없음)
+		if kind != "boss" and plv < alpha_lv and ed < float(s.get("reward_near", 90.0)):
+			# 낮은 레벨: 입구에서 reward_near 안의 네임드·정예 표식 무리는 순위를 떼고 작게(통합판 봇 — 레벨 1이 1분 안에
+			# 사슬 상인 네임드·석궁병 곁에서 쓰러짐). 레벨이 alpha_lv에 닿은 뒤 지도에 다시 들어오면 제 순위로.
+			mobs = _soften(mobs, near_max + 1, true)
+		elif ed < e_near and kind != "boss":
+			mobs = _soften(mobs, near_max + 1, false)
 		var rp := _pack(nav, rng, c, mobs, str(mk.get("name", "")))
 		rp["faction"] = _fac_at(map, at)
 		for k: String in ["need", "flag"]:   # g1.3.178: 조건이 켜져야 서는 무리 · 쓰러뜨리면 켜지는 조건
@@ -83,6 +101,9 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng) -> Ar
 	for mk in map.markers_of("settle"):   # g1.3.201 거점: 등불 빛이 가장 넓어졌을 때 둘레까지 비운다
 		avoid.append(MapDef.marker_pos(mk))
 		avoid_r.append(float(mk.get("r_lit", mk.get("r", 8.0))) + 8.0)
+	for at in entries:
+		avoid.append(at)
+		avoid_r.append(e_clear)
 	var count_by_zone: Dictionary = {}
 	var placed := 0
 	for p in cands:
@@ -118,12 +139,90 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng) -> Ar
 		if plan.is_empty():
 			plan = _mix(zi, n) if map.kind == "field" else _mix(3, placed)
 		placed += 1
-		var pk := _pack(nav, rng, p, plan["mobs"], "")
+		var mobs: Array = plan["mobs"]
+		var near := _dist_to(entries, p) < e_near
+		if map.kind == "field":
+			if near:
+				mobs = _soften(mobs, near_max, true)
+			elif plv < alpha_lv or mobs.size() > lv_max:
+				mobs = _soften(mobs, lv_max, plv < alpha_lv)
+		var pk := _pack(nav, rng, p, mobs, "")
+		pk["near"] = near and map.kind == "field"
 		pk["wander"] = float(plan.get("wander", 0.0))
 		pk["faction"] = fac
 		out.append(pk)
 		taken.append(p)
 	return out
+
+
+## 무리를 줄이고 순하게(g1.3.203): 최대 n마리, strip이면 정예·네임드 순위를 떼고 우두머리를 들개로.
+## 우두머리는 strip이 아니어도 들개로(입구 가까운 보상 무리 — 순위는 남겨 보상은 그대로).
+static func _soften(mobs: Array, n: int, strip: bool) -> Array:
+	var out: Array = []
+	for spec: Array in mobs:
+		if out.size() >= maxi(n, 1):
+			break
+		var kind := str(spec[0])
+		var rank := str(spec[1])
+		if kind == "beast_alpha":
+			kind = "hound"
+		if strip and (rank == "elite" or rank == "named"):
+			rank = ""
+		out.append([kind, rank])
+	return out
+
+
+static func _dist_to(spots: Array[Vector2], p: Vector2) -> float:
+	var best := INF
+	for q in spots:
+		best = minf(best, p.distance_to(q))
+	return best
+
+
+## 입구 자리(g1.3.203): 시작점 · 지도 출구(던전 입구·층 계단·지하 굴) · 쉼터 · 등불(지키는 거점 등불 빼고) ·
+## 야영지·거점 문(camp_gate·gate 표지) · 야영지 구역(들판 첫 구역·camp 표시)이 바깥과 이어지는 틈.
+static func entrance_spots(map: MapDef, nav: NavGrid) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	if map.id.begins_with("test_"):
+		return out   # 시험용 빈 지도(주인공이 시작점에 선 채 적을 바로 곁에 놓는 단위 시험들) — 입구 규칙은 시험에서 직접 놓는다
+	if map.spawn != Vector2.INF:
+		out.append(map.spawn)
+	# 등불은 던전에서만 입구(밝힌 등불에서 다시 시작) — 들판 등불은 길가 쉼터라 safe_r로 충분하고, 입구로 치면 들판 대부분이 「첫 구간」이 된다
+	for t: String in (["exit", "rest", "lamp"] if map.kind != "field" else ["exit", "rest"]):
+		for mk in map.markers_of(t):
+			if t == "lamp" and str(mk.get("hold", "")) != "":
+				continue
+			out.append(MapDef.marker_pos(mk))
+	for lm: Dictionary in map.landmarks:
+		var look := str(lm.get("look", ""))
+		if look == "camp_gate" or look.contains("town_gate") or bool(lm.get("entrance", false)):
+			var at: Array = lm.get("at", [])
+			if at.size() == 2:
+				out.append(Vector2(float(at[0]), float(at[1])))
+	# 야영지 구역의 틈: 구역 안 걷는 자리 중 3m 옆이 걷는 바깥 자리 → 8m 안에 겹치면 하나로
+	if map.kind == "field" and not map.zones.is_empty():
+		var b := map.bounds
+		var y := b.position.y + 1.0
+		while y < b.end.y:
+			var x := b.position.x + 1.0
+			while x < b.end.x:
+				var p := Vector2(x, y)
+				if nav.walkable(p) and _camp_zone(map, map.zone_at(p)):
+					for d: Vector2 in [Vector2(3, 0), Vector2(-3, 0), Vector2(0, 3), Vector2(0, -3)]:
+						var q := p + d
+						if nav.walkable(q) and not _camp_zone(map, map.zone_at(q)):
+							if _dist_to(out, q) > 8.0:
+								out.append(q)
+							break
+				x += 2.0
+			y += 2.0
+	return out
+
+
+static func _camp_zone(map: MapDef, z: Dictionary) -> bool:
+	if z.is_empty():
+		return false
+	return bool(z.get("camp", false)) or (map.kind == "field" and map.zones.find(z) == 0)
 
 
 ## 구역 번호(1부터) · 그 구역 몇 번째 무리 → {"mobs": 구성, "wander": 배회 반지름(0 = 제자리)}.
