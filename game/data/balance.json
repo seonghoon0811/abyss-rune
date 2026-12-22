@@ -13536,7 +13536,8 @@
       "door": 1.4,
       "beacon": 2.4,
       "herb": 0.9,
-      "bell": 0.6
+      "bell": 0.6,
+      "horn": 1.2
     },
     "block_r": {
       "cache": 0.7,
@@ -13547,7 +13548,8 @@
       "cage": 0.9,
       "beacon": 3.0,
       "bell": 0.6,
-      "npc": 0.4
+      "npc": 0.4,
+      "horn": 0.6
     },
     "break_hits": {
       "rubble": 3,
@@ -26428,6 +26430,899 @@
             }
           ]
         }
+      },
+      "bw_rok": {
+        "name": "값을 매기는 로크",
+        "kind": "raider",
+        "tier": "minor",
+        "moves": [
+          "bw_chop",
+          "bw_weight"
+        ],
+        "scale": 1.16,
+        "lines": {
+          "spot": "그 칼은 금 두 개. 입은 건 벗어 봐야 알겠고.",
+          "half": "잠깐, 값을 다시 매기지. 많이 깎였어.",
+          "death": "내 몫은 아직 안 받았는데…"
+        },
+        "manner": {
+          "turn": 3.4,
+          "walk_in": 4.5,
+          "gest_t": 1.2,
+          "reel": {
+            "at": 0.09,
+            "win": 1.6,
+            "cd": 6.0,
+            "t": 0.8,
+            "back": 1.2,
+            "gest": "mr_reel"
+          },
+          "clips": {
+            "run": "mr_run",
+            "fall": "mr_fall",
+            "kneel": "mr_kneel",
+            "end": "mr_end"
+          },
+          "phases": [
+            {
+              "loco": "mr",
+              "speed": 1.8,
+              "time": [
+                0.7,
+                1.3
+              ],
+              "acts": [
+                [
+                  "press",
+                  3
+                ],
+                [
+                  "circle",
+                  3
+                ],
+                [
+                  "look",
+                  1
+                ]
+              ],
+              "gest": {
+                "look": "mr_bark"
+              }
+            }
+          ]
+        },
+        "tint": [
+          1,
+          0.86,
+          0.7
+        ]
+      },
+      "bw_hana": {
+        "name": "담을 뜯는 하나",
+        "kind": "raider",
+        "tier": "minor",
+        "moves": [
+          "bw_chop",
+          "bw_pry"
+        ],
+        "scale": 1.16,
+        "lines": {
+          "spot": "이 판은 내가 먼저 잡았어. 딴 데 가서 뜯어.",
+          "half": "사흘 걸려 떼어 낸 거야. 못 줘.",
+          "death": "그거… 반은 구호소에 갖다줘."
+        },
+        "manner": {
+          "turn": 3.4,
+          "walk_in": 4.5,
+          "gest_t": 1.2,
+          "reel": {
+            "at": 0.09,
+            "win": 1.6,
+            "cd": 6.0,
+            "t": 0.8,
+            "back": 1.2,
+            "gest": "mr_reel"
+          },
+          "clips": {
+            "run": "mr_run",
+            "fall": "mr_fall",
+            "kneel": "mr_kneel",
+            "end": "mr_end"
+          },
+          "phases": [
+            {
+              "loco": "mr",
+              "speed": 1.8,
+              "time": [
+                0.7,
+                1.3
+              ],
+              "acts": [
+                [
+                  "press",
+                  3
+                ],
+                [
+                  "circle",
+                  3
+                ],
+                [
+                  "look",
+                  1
+                ]
+              ],
+              "gest": {
+                "look": "mr_bark"
+              }
+            }
+          ]
+        },
+        "tint": [
+          0.8,
+          0.84,
+          0.9
+        ]
+      },
+      "bw_berka": {
+        "name": "고철 우두머리 베르카",
+        "kind": "slaver",
+        "tier": "named",
+        "moves": [
+          "bw_haul",
+          "bw_scrap_rain",
+          "smash_s"
+        ],
+        "scale": 1.12,
+        "lines": {
+          "spot": "손이 모자라던 참이야. 끌어다 앉혀.",
+          "half": "담보다 단단한 놈이네. 전부 이리 붙어!",
+          "death": "수레는… 애들한테 줘라."
+        },
+        "manner": {
+          "turn": 3.4,
+          "walk_in": 4.5,
+          "gest_t": 1.2,
+          "reel": {
+            "at": 0.09,
+            "win": 1.6,
+            "cd": 6.0,
+            "t": 0.8,
+            "back": 1.2,
+            "gest": "mr_reel"
+          },
+          "clips": {
+            "run": "mr_run",
+            "fall": "mr_fall",
+            "kneel": "mr_kneel",
+            "end": "mr_end"
+          },
+          "phases": [
+            {
+              "loco": "mr",
+              "speed": 1.7,
+              "time": [
+                0.7,
+                1.3
+              ],
+              "acts": [
+                [
+                  "press",
+                  3
+                ],
+                [
+                  "circle",
+                  3
+                ],
+                [
+                  "look",
+                  1
+                ]
+              ],
+              "gest": {
+                "look": "mr_bark"
+              }
+            }
+          ]
+        },
+        "relic": "yoke"
+      },
+      "bw_well": {
+        "name": "우물가 초병",
+        "kind": "garrison_husk",
+        "tier": "minor",
+        "moves": [
+          "well_thrust",
+          "well_bucket"
+        ],
+        "scale": 1.16,
+        "lines": {
+          "spot": "물을 길으러 왔소? 한 사람에 한 통이오.",
+          "half": "줄을 서시오. 줄을…",
+          "death": "물이 말랐군. 알고는 있었소."
+        },
+        "manner": {
+          "turn": 3.4,
+          "walk_in": 4.5,
+          "gest_t": 1.2,
+          "reel": {
+            "at": 0.09,
+            "win": 1.6,
+            "cd": 6.0,
+            "t": 0.8,
+            "back": 1.2,
+            "gest": "lk_reel"
+          },
+          "clips": {
+            "run": "lk_run",
+            "fall": "lk_fall",
+            "kneel": "lk_kneel",
+            "end": "lk_end"
+          },
+          "phases": [
+            {
+              "loco": "lk",
+              "speed": 1.6,
+              "time": [
+                0.7,
+                1.3
+              ],
+              "acts": [
+                [
+                  "press",
+                  3
+                ],
+                [
+                  "circle",
+                  2
+                ],
+                [
+                  "stare",
+                  2
+                ]
+              ],
+              "gest": {
+                "stare": "lk_look"
+              }
+            }
+          ]
+        }
+      },
+      "bw_oth": {
+        "name": "개 이름을 부르는 오스",
+        "kind": "xbow",
+        "tier": "named",
+        "moves": [
+          "bw_pair",
+          "bw_dogs",
+          "step_back"
+        ],
+        "scale": 1.16,
+        "lines": {
+          "spot": "가자, 보리야. 콩이도. 저기 손님 왔다.",
+          "half": "보리! 콩이! 어디 갔어, 이리 와!",
+          "death": "개들 밥은… 저녁에 한 번이야."
+        },
+        "manner": {
+          "turn": 3.4,
+          "walk_in": 4.5,
+          "gest_t": 1.2,
+          "reel": {
+            "at": 0.09,
+            "win": 1.6,
+            "cd": 6.0,
+            "t": 0.8,
+            "back": 1.2,
+            "gest": "mr_reel"
+          },
+          "clips": {
+            "run": "mr_run",
+            "fall": "mr_fall",
+            "kneel": "mr_kneel",
+            "end": "mr_end"
+          },
+          "phases": [
+            {
+              "loco": "mr",
+              "speed": 2.0,
+              "time": [
+                0.7,
+                1.3
+              ],
+              "acts": [
+                [
+                  "back",
+                  4
+                ],
+                [
+                  "circle",
+                  3
+                ],
+                [
+                  "look",
+                  1
+                ]
+              ],
+              "gest": {
+                "look": "mr_bark"
+              }
+            }
+          ]
+        }
+      },
+      "bw_scrap": {
+        "name": "방패를 입은 도막",
+        "kind": "slaver",
+        "tier": "minor",
+        "moves": [
+          "bw_plate",
+          "bw_plate_slam"
+        ],
+        "scale": 1.1,
+        "lines": {
+          "spot": "이거 봐. 열두 장이나 둘렀다고.",
+          "half": "한 장 벗겨졌잖아! 이게 얼만데!",
+          "death": "무거워… 좀 벗겨 줘."
+        },
+        "manner": {
+          "turn": 3.4,
+          "walk_in": 4.5,
+          "gest_t": 1.2,
+          "reel": {
+            "at": 0.09,
+            "win": 1.6,
+            "cd": 6.0,
+            "t": 0.8,
+            "back": 1.2,
+            "gest": "gt_reel"
+          },
+          "clips": {
+            "run": "gt_run",
+            "fall": "gt_fall",
+            "kneel": "gt_kneel",
+            "end": "gt_end"
+          },
+          "phases": [
+            {
+              "loco": "gt",
+              "speed": 1.4,
+              "time": [
+                0.7,
+                1.3
+              ],
+              "acts": [
+                [
+                  "press",
+                  3
+                ],
+                [
+                  "circle",
+                  2
+                ],
+                [
+                  "stare",
+                  2
+                ]
+              ],
+              "gest": {
+                "stare": "gt_look"
+              }
+            }
+          ]
+        },
+        "tint": [
+          0.75,
+          0.8,
+          0.86
+        ]
+      },
+      "bw_deed": {
+        "name": "문서 지키는 파수장",
+        "kind": "faceless_shield",
+        "tier": "mid",
+        "moves": [
+          "deed_seal",
+          "deed_guard",
+          "halb_edge",
+          "deed_pages",
+          "deed_list"
+        ],
+        "scale": 1.24,
+        "lines": {
+          "spot": "열람은 근무자만 됩니다. 이름을 대십시오.",
+          "half": "명부에 없는 이름입니다. 나가십시오.",
+          "death": "넘겨받은 이… 이름을 아직 못 적었소."
+        },
+        "manner": {
+          "turn": 3.4,
+          "walk_in": 4.5,
+          "gest_t": 1.2,
+          "reel": {
+            "at": 0.09,
+            "win": 1.6,
+            "cd": 6.0,
+            "t": 0.8,
+            "back": 1.2,
+            "gest": "gt_reel"
+          },
+          "clips": {
+            "run": "gt_run",
+            "fall": "gt_fall",
+            "kneel": "gt_kneel",
+            "end": "gt_end"
+          },
+          "phases": [
+            {
+              "loco": "gt",
+              "speed": 1.4,
+              "time": [
+                0.7,
+                1.3
+              ],
+              "acts": [
+                [
+                  "press",
+                  3
+                ],
+                [
+                  "circle",
+                  2
+                ],
+                [
+                  "stare",
+                  2
+                ]
+              ],
+              "gest": {
+                "stare": "gt_look"
+              }
+            }
+          ]
+        },
+        "relic": "ledger"
+      },
+      "bw_seon": {
+        "name": "빈자리에 경례하는 세온",
+        "kind": "garrison_husk",
+        "tier": "minor",
+        "moves": [
+          "bw_salute",
+          "well_thrust"
+        ],
+        "scale": 1.16,
+        "lines": {
+          "spot": "교대하러 왔나? 왜 답례가 없지?",
+          "half": "내 앞에 섰으면 이름부터 대라.",
+          "death": "수고했다. 이제 내려가도 좋다."
+        },
+        "manner": {
+          "turn": 3.4,
+          "walk_in": 4.5,
+          "gest_t": 1.2,
+          "reel": {
+            "at": 0.09,
+            "win": 1.6,
+            "cd": 6.0,
+            "t": 0.8,
+            "back": 1.2,
+            "gest": "lk_reel"
+          },
+          "clips": {
+            "run": "lk_run",
+            "fall": "lk_fall",
+            "kneel": "lk_kneel",
+            "end": "lk_end"
+          },
+          "phases": [
+            {
+              "loco": "lk",
+              "speed": 1.6,
+              "time": [
+                0.7,
+                1.3
+              ],
+              "acts": [
+                [
+                  "press",
+                  3
+                ],
+                [
+                  "circle",
+                  2
+                ],
+                [
+                  "stare",
+                  2
+                ]
+              ],
+              "gest": {
+                "stare": "lk_look"
+              }
+            }
+          ]
+        }
+      },
+      "bw_torv": {
+        "name": "젖은 장작을 지키는 토르",
+        "kind": "garrison_husk",
+        "tier": "minor",
+        "moves": [
+          "bw_log",
+          "well_thrust"
+        ],
+        "scale": 1.16,
+        "lines": {
+          "spot": "손대지 마. 아직 덜 말랐어.",
+          "half": "불씨만 있으면 돼. 불씨만.",
+          "death": "붙으면… 야영지 쪽부터 봐 줘."
+        },
+        "manner": {
+          "turn": 3.4,
+          "walk_in": 4.5,
+          "gest_t": 1.2,
+          "reel": {
+            "at": 0.09,
+            "win": 1.6,
+            "cd": 6.0,
+            "t": 0.8,
+            "back": 1.2,
+            "gest": "lk_reel"
+          },
+          "clips": {
+            "run": "lk_run",
+            "fall": "lk_fall",
+            "kneel": "lk_kneel",
+            "end": "lk_end"
+          },
+          "phases": [
+            {
+              "loco": "lk",
+              "speed": 1.6,
+              "time": [
+                0.7,
+                1.3
+              ],
+              "acts": [
+                [
+                  "press",
+                  3
+                ],
+                [
+                  "circle",
+                  2
+                ],
+                [
+                  "stare",
+                  2
+                ]
+              ],
+              "gest": {
+                "stare": "lk_look"
+              }
+            }
+          ]
+        },
+        "tint": [
+          0.86,
+          0.82,
+          0.76
+        ]
+      },
+      "bw_lian": {
+        "name": "화살을 세는 리안",
+        "kind": "garrison_archer",
+        "tier": "named",
+        "moves": [
+          "bw_count",
+          "bw_nock",
+          "step_back"
+        ],
+        "scale": 1.16,
+        "lines": {
+          "spot": "서른하나, 서른둘. 거기 서, 한 발이면 된다.",
+          "half": "몇이었지? 너 때문에 다시 세야 하잖아.",
+          "death": "…하나 남았네."
+        },
+        "manner": {
+          "turn": 3.4,
+          "walk_in": 4.5,
+          "gest_t": 1.2,
+          "reel": {
+            "at": 0.09,
+            "win": 1.6,
+            "cd": 6.0,
+            "t": 0.8,
+            "back": 1.2,
+            "gest": "mr_reel"
+          },
+          "clips": {
+            "run": "mr_run",
+            "fall": "mr_fall",
+            "kneel": "mr_kneel",
+            "end": "mr_end"
+          },
+          "phases": [
+            {
+              "loco": "mr",
+              "speed": 2.0,
+              "time": [
+                0.7,
+                1.3
+              ],
+              "acts": [
+                [
+                  "back",
+                  4
+                ],
+                [
+                  "circle",
+                  3
+                ],
+                [
+                  "look",
+                  1
+                ]
+              ],
+              "gest": {
+                "look": "mr_bark"
+              }
+            }
+          ]
+        }
+      },
+      "bw_order": {
+        "name": "명령을 접는 부관",
+        "kind": "faceless_shield",
+        "tier": "named",
+        "moves": [
+          "capt_sweep",
+          "halb_edge",
+          "bw_call_up"
+        ],
+        "scale": 1.16,
+        "lines": {
+          "spot": "새 명령은 없다. 그러니 돌아가라.",
+          "half": "누가 문을 열었나. 당직을 불러라.",
+          "death": "마지막 줄은… 전하지 못했습니다."
+        },
+        "manner": {
+          "turn": 3.4,
+          "walk_in": 4.5,
+          "gest_t": 1.2,
+          "reel": {
+            "at": 0.09,
+            "win": 1.6,
+            "cd": 6.0,
+            "t": 0.8,
+            "back": 1.2,
+            "gest": "gt_reel"
+          },
+          "clips": {
+            "run": "gt_run",
+            "fall": "gt_fall",
+            "kneel": "gt_kneel",
+            "end": "gt_end"
+          },
+          "phases": [
+            {
+              "loco": "gt",
+              "speed": 1.4,
+              "time": [
+                0.7,
+                1.3
+              ],
+              "acts": [
+                [
+                  "press",
+                  3
+                ],
+                [
+                  "circle",
+                  2
+                ],
+                [
+                  "stare",
+                  2
+                ]
+              ],
+              "gest": {
+                "stare": "gt_look"
+              }
+            }
+          ]
+        },
+        "relic": "debts"
+      },
+      "bw_harok": {
+        "name": "당직 대장 하록",
+        "kind": "faceless_shield",
+        "tier": "mid",
+        "moves": [
+          "capt_sweep",
+          "bw_roll",
+          "halb_edge",
+          "bw_call_up",
+          "bw_last_bell"
+        ],
+        "scale": 1.3,
+        "lines": {
+          "spot": "교대 시각이 아닌데. 소속이 어디냐.",
+          "half": "당직자 전원 큰 홀로! 아직 내 근무다.",
+          "death": "위에 드랄이 있다. 이제 내려오라고 해라."
+        },
+        "manner": {
+          "turn": 3.4,
+          "walk_in": 4.5,
+          "gest_t": 1.2,
+          "reel": {
+            "at": 0.09,
+            "win": 1.6,
+            "cd": 6.0,
+            "t": 0.8,
+            "back": 1.2,
+            "gest": "gt_reel"
+          },
+          "clips": {
+            "run": "gt_run",
+            "fall": "gt_fall",
+            "kneel": "gt_kneel",
+            "end": "gt_end"
+          },
+          "phases": [
+            {
+              "loco": "gt",
+              "speed": 1.4,
+              "time": [
+                0.7,
+                1.3
+              ],
+              "acts": [
+                [
+                  "press",
+                  3
+                ],
+                [
+                  "circle",
+                  2
+                ],
+                [
+                  "stare",
+                  2
+                ]
+              ],
+              "gest": {
+                "stare": "gt_look"
+              }
+            }
+          ]
+        }
+      },
+      "bw_gnaw": {
+        "name": "담을 파먹는 구스",
+        "kind": "slaver",
+        "tier": "minor",
+        "moves": [
+          "bw_pry",
+          "bw_dig_out"
+        ],
+        "scale": 1.08,
+        "lines": {
+          "spot": "여기부턴 내 굴이야. 돌아서 가.",
+          "half": "무너지면 너도 깔려!",
+          "death": "조금만 더 파면 밖인데…"
+        },
+        "manner": {
+          "turn": 3.4,
+          "walk_in": 4.5,
+          "gest_t": 1.2,
+          "reel": {
+            "at": 0.09,
+            "win": 1.6,
+            "cd": 6.0,
+            "t": 0.8,
+            "back": 1.2,
+            "gest": "mr_reel"
+          },
+          "clips": {
+            "run": "mr_run",
+            "fall": "mr_fall",
+            "kneel": "mr_kneel",
+            "end": "mr_end"
+          },
+          "phases": [
+            {
+              "loco": "mr",
+              "speed": 1.7,
+              "time": [
+                0.7,
+                1.3
+              ],
+              "acts": [
+                [
+                  "press",
+                  3
+                ],
+                [
+                  "circle",
+                  3
+                ],
+                [
+                  "look",
+                  1
+                ]
+              ],
+              "gest": {
+                "look": "mr_bark"
+              }
+            }
+          ]
+        },
+        "tint": [
+          0.82,
+          0.76,
+          0.7
+        ]
+      },
+      "bw_wind": {
+        "name": "태엽을 감는 이",
+        "kind": "warden",
+        "tier": "mid",
+        "moves": [
+          "bw_crank",
+          "bw_spring",
+          "smash_s"
+        ],
+        "scale": 1.3,
+        "lines": {
+          "spot": "한 바퀴. 두 바퀴. 손대지 마시오.",
+          "half": "감기가 풀린다. 다시, 처음부터.",
+          "death": "멈춰도… 되는 것이었나."
+        },
+        "manner": {
+          "turn": 3.4,
+          "walk_in": 4.5,
+          "gest_t": 1.2,
+          "reel": {
+            "at": 0.09,
+            "win": 1.6,
+            "cd": 6.0,
+            "t": 0.8,
+            "back": 1.2,
+            "gest": "mr_reel"
+          },
+          "clips": {
+            "run": "mr_run",
+            "fall": "mr_fall",
+            "kneel": "mr_kneel",
+            "end": "mr_end"
+          },
+          "phases": [
+            {
+              "loco": "mr",
+              "speed": 1.5,
+              "time": [
+                0.7,
+                1.3
+              ],
+              "acts": [
+                [
+                  "press",
+                  3
+                ],
+                [
+                  "circle",
+                  3
+                ],
+                [
+                  "look",
+                  1
+                ]
+              ],
+              "gest": {
+                "look": "mr_bark"
+              }
+            }
+          ]
+        }
       }
     },
     "moves": {
@@ -32761,6 +33656,1599 @@
             0.5
           ]
         ]
+      },
+      "bw_chop": {
+        "name": "쇠지레 두 번",
+        "time": 2.2,
+        "range": [
+          0,
+          3.2
+        ],
+        "weight": 3,
+        "cd": 4,
+        "turn": 5.0,
+        "lunges": [
+          [
+            0.8,
+            0.95,
+            0.5
+          ],
+          [
+            1.4,
+            1.55,
+            0.6
+          ]
+        ],
+        "strikes": [
+          {
+            "t": 0.95,
+            "lead": 0.75,
+            "shape": "cone",
+            "length": 3.0,
+            "angle": 90,
+            "dmg": 0.7,
+            "fx": "swipe"
+          },
+          {
+            "t": 1.55,
+            "lead": 0.75,
+            "shape": "cone",
+            "length": 3.2,
+            "angle": 110,
+            "dmg": 0.9,
+            "fx": "swipe"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "mr_swing",
+            1.05,
+            0
+          ],
+          [
+            1.0,
+            "mr_pick",
+            1.35,
+            0.35
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "mr_swing",
+            1.05,
+            0
+          ],
+          [
+            1.0,
+            "mr_pick",
+            1.35,
+            0.35
+          ]
+        ]
+      },
+      "bw_weight": {
+        "name": "저울추 던지기",
+        "time": 2.3,
+        "range": [
+          4,
+          13
+        ],
+        "weight": 3,
+        "cd": 7,
+        "turn": 3.0,
+        "strikes": [
+          {
+            "t": 1.2,
+            "lead": 0.9,
+            "shape": "circle",
+            "r": 1.9,
+            "dmg": 1.1,
+            "fx": "slam",
+            "on": "player",
+            "toss": {
+              "mesh": "nm_t_stone",
+              "how": "arc",
+              "size": 1.1,
+              "hold": 0.45
+            }
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "heavy_b",
+            0.45,
+            0
+          ],
+          [
+            0.6,
+            "heavy_b",
+            1.3,
+            -1
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "heavy_b",
+            0.45,
+            0
+          ],
+          [
+            0.6,
+            "heavy_b",
+            1.3,
+            -1
+          ]
+        ]
+      },
+      "bw_pry": {
+        "name": "담판 젖히기",
+        "time": 2.7,
+        "range": [
+          0,
+          7
+        ],
+        "weight": 3,
+        "cd": 8,
+        "turn": 2.0,
+        "strikes": [
+          {
+            "t": 1.1,
+            "lead": 0.85,
+            "shape": "circle",
+            "r": 1.3,
+            "dmg": 0.8,
+            "fx": "slam",
+            "at": 2.2,
+            "toss": {
+              "mesh": "nm_t_block",
+              "how": "rise",
+              "size": 1.6,
+              "hold": 1.0
+            }
+          },
+          {
+            "t": 1.4,
+            "lead": 0.85,
+            "shape": "circle",
+            "r": 1.5,
+            "dmg": 0.9,
+            "fx": "slam",
+            "at": 4.4,
+            "toss": {
+              "mesh": "nm_t_block",
+              "how": "rise",
+              "size": 1.8,
+              "hold": 1.0
+            }
+          },
+          {
+            "t": 1.7,
+            "lead": 0.85,
+            "shape": "circle",
+            "r": 1.8,
+            "dmg": 1.0,
+            "fx": "slam",
+            "at": 6.8,
+            "toss": {
+              "mesh": "nm_t_block",
+              "how": "rise",
+              "size": 2.0,
+              "hold": 1.0
+            }
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "mr_pick",
+            0.9,
+            0
+          ],
+          [
+            1.2,
+            "mr_pick",
+            1.0,
+            -1
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "mr_pick",
+            0.9,
+            0
+          ],
+          [
+            1.2,
+            "mr_pick",
+            1.0,
+            -1
+          ]
+        ]
+      },
+      "bw_haul": {
+        "name": "쇠사슬 당기기",
+        "time": 2.8,
+        "range": [
+          3,
+          10
+        ],
+        "weight": 3,
+        "cd": 8,
+        "turn": 3.0,
+        "strikes": [
+          {
+            "t": 1.1,
+            "lead": 0.85,
+            "shape": "line",
+            "length": 10,
+            "width": 1.2,
+            "dmg": 0.8,
+            "fx": "rush"
+          },
+          {
+            "t": 1.95,
+            "lead": 0.8,
+            "shape": "circle",
+            "r": 3.0,
+            "dmg": 1.2,
+            "fx": "slam"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "mr_chain",
+            1.0,
+            0
+          ],
+          [
+            1.3,
+            "mr_swing",
+            1.1,
+            0.3
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "mr_chain",
+            1.0,
+            0
+          ],
+          [
+            1.3,
+            "mr_swing",
+            1.1,
+            0.3
+          ]
+        ]
+      },
+      "bw_scrap_rain": {
+        "name": "고철 쏟기",
+        "time": 2.9,
+        "range": [
+          3,
+          14
+        ],
+        "weight": 2,
+        "cd": 11,
+        "turn": 2.0,
+        "strikes": [
+          {
+            "t": 1.2,
+            "lead": 0.9,
+            "shape": "circle",
+            "r": 1.7,
+            "dmg": 0.8,
+            "fx": "slam",
+            "on": "player",
+            "toss": {
+              "mesh": "nm_t_block",
+              "how": "arc",
+              "size": 1.2,
+              "hold": 0.45
+            }
+          },
+          {
+            "t": 1.6,
+            "lead": 0.9,
+            "shape": "circle",
+            "r": 1.7,
+            "dmg": 0.8,
+            "fx": "slam",
+            "on": "player",
+            "at": 2.6,
+            "ang": 120,
+            "toss": {
+              "mesh": "nm_t_block",
+              "how": "arc",
+              "size": 1.2,
+              "hold": 0.45
+            }
+          },
+          {
+            "t": 2.0,
+            "lead": 0.9,
+            "shape": "circle",
+            "r": 1.7,
+            "dmg": 0.8,
+            "fx": "slam",
+            "on": "player",
+            "at": 2.6,
+            "ang": 240,
+            "toss": {
+              "mesh": "nm_t_block",
+              "how": "arc",
+              "size": 1.2,
+              "hold": 0.45
+            }
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "heavy_b",
+            0.45,
+            0
+          ],
+          [
+            0.6,
+            "heavy_b",
+            1.0,
+            -1
+          ],
+          [
+            1.4,
+            "mr_swing",
+            1.0,
+            0.2
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "heavy_b",
+            0.45,
+            0
+          ],
+          [
+            0.6,
+            "heavy_b",
+            1.0,
+            -1
+          ],
+          [
+            1.4,
+            "mr_swing",
+            1.0,
+            0.2
+          ]
+        ]
+      },
+      "bw_dogs": {
+        "name": "개 이름 부르기",
+        "time": 2.2,
+        "range": [
+          0,
+          16
+        ],
+        "weight": 2,
+        "cd": 16,
+        "turn": 3.0,
+        "first_cd": 2.0,
+        "acts": [
+          {
+            "t": 1.0,
+            "do": "summon",
+            "kind": "chain_hound",
+            "n": 2,
+            "r": 3.0,
+            "cap": 5
+          }
+        ],
+        "strikes": [],
+        "anim": [
+          [
+            0,
+            "mr_bark",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "mr_bark",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "bw_pair": {
+        "name": "두 대 메겨 쏘기",
+        "time": 2.4,
+        "range": [
+          0,
+          15
+        ],
+        "weight": 3,
+        "cd": 4,
+        "turn": 4.0,
+        "strikes": [
+          {
+            "t": 1.1,
+            "lead": 0.8,
+            "shape": "line",
+            "length": 15,
+            "width": 1.0,
+            "dmg": 0.8,
+            "fx": "rush",
+            "ang": -7
+          },
+          {
+            "t": 1.55,
+            "lead": 0.8,
+            "shape": "line",
+            "length": 15,
+            "width": 1.0,
+            "dmg": 0.8,
+            "fx": "rush",
+            "ang": 7
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "bow_aim",
+            0.9,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "bow_aim",
+            0.9,
+            0
+          ]
+        ]
+      },
+      "well_thrust": {
+        "name": "우물가 찌르기",
+        "time": 2.0,
+        "range": [
+          1,
+          7
+        ],
+        "weight": 3,
+        "cd": 5,
+        "turn": 4.0,
+        "lunges": [
+          [
+            0.95,
+            1.15,
+            2.0
+          ]
+        ],
+        "strikes": [
+          {
+            "t": 1.05,
+            "lead": 0.8,
+            "shape": "line",
+            "length": 7,
+            "width": 1.2,
+            "dmg": 1.0,
+            "fx": "rush"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "lk_hook",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "lk_hook",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "well_bucket": {
+        "name": "두레박 휘두르기",
+        "time": 2.4,
+        "range": [
+          0,
+          5
+        ],
+        "weight": 2,
+        "cd": 8,
+        "turn": 3.0,
+        "strikes": [
+          {
+            "t": 1.2,
+            "lead": 0.9,
+            "shape": "ring",
+            "r0": 2.0,
+            "r": 4.6,
+            "dmg": 0.9,
+            "fx": "swipe"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "lk_swing",
+            0.95,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "lk_swing",
+            0.95,
+            0
+          ]
+        ]
+      },
+      "bw_plate": {
+        "name": "방패째 들이받기",
+        "time": 2.2,
+        "range": [
+          3,
+          9
+        ],
+        "weight": 3,
+        "cd": 7,
+        "turn": 4.0,
+        "lunges": [
+          [
+            0.9,
+            1.25,
+            5.0
+          ]
+        ],
+        "strikes": [
+          {
+            "t": 1.05,
+            "lead": 0.85,
+            "shape": "line",
+            "length": 8,
+            "width": 2.0,
+            "dmg": 1.1,
+            "fx": "rush"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "gt_rush",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "gt_rush",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "bw_plate_slam": {
+        "name": "방패 내려찍기",
+        "time": 2.1,
+        "range": [
+          0,
+          4
+        ],
+        "weight": 3,
+        "cd": 5,
+        "turn": 3.0,
+        "strikes": [
+          {
+            "t": 1.1,
+            "lead": 0.85,
+            "shape": "circle",
+            "r": 2.3,
+            "dmg": 1.1,
+            "fx": "slam",
+            "at": 1.6
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "gt_shove",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "gt_shove",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "deed_seal": {
+        "name": "봉인 도장",
+        "time": 2.4,
+        "range": [
+          0,
+          6
+        ],
+        "weight": 3,
+        "cd": 6,
+        "turn": 3.0,
+        "strikes": [
+          {
+            "t": 1.2,
+            "lead": 0.9,
+            "shape": "circle",
+            "r": 2.4,
+            "dmg": 1.1,
+            "fx": "slam",
+            "at": 2.0
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "gt_shove",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "gt_shove",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "deed_guard": {
+        "name": "문서함 앞을 막다",
+        "time": 2.6,
+        "range": [
+          0,
+          99
+        ],
+        "weight": 2,
+        "cd": 10,
+        "turn": 2.0,
+        "strikes": [
+          {
+            "t": 1.3,
+            "lead": 1.0,
+            "shape": "cone",
+            "length": 6.0,
+            "angle": 120,
+            "dmg": 1.0,
+            "fx": "swipe"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "gt_shove",
+            0.8,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "gt_shove",
+            0.8,
+            0
+          ]
+        ]
+      },
+      "deed_pages": {
+        "name": "낱장 날리기",
+        "time": 2.8,
+        "range": [
+          2,
+          12
+        ],
+        "weight": 3,
+        "cd": 8,
+        "turn": 2.0,
+        "strikes": [
+          {
+            "t": 1.2,
+            "lead": 0.9,
+            "shape": "line",
+            "length": 12,
+            "width": 1.0,
+            "dmg": 0.6,
+            "fx": "rush",
+            "ang": -50
+          },
+          {
+            "t": 1.2,
+            "lead": 0.9,
+            "shape": "line",
+            "length": 12,
+            "width": 1.0,
+            "dmg": 0.6,
+            "fx": "rush",
+            "ang": -25
+          },
+          {
+            "t": 1.2,
+            "lead": 0.9,
+            "shape": "line",
+            "length": 12,
+            "width": 1.0,
+            "dmg": 0.6,
+            "fx": "rush",
+            "ang": 0
+          },
+          {
+            "t": 1.2,
+            "lead": 0.9,
+            "shape": "line",
+            "length": 12,
+            "width": 1.0,
+            "dmg": 0.6,
+            "fx": "rush",
+            "ang": 25
+          },
+          {
+            "t": 1.2,
+            "lead": 0.9,
+            "shape": "line",
+            "length": 12,
+            "width": 1.0,
+            "dmg": 0.6,
+            "fx": "rush",
+            "ang": 50
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "gt_shove",
+            0.9,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "gt_shove",
+            0.9,
+            0
+          ]
+        ]
+      },
+      "deed_list": {
+        "name": "빠진 이름 부르기",
+        "time": 3.6,
+        "range": [
+          0,
+          99
+        ],
+        "weight": 3,
+        "cd": 14,
+        "turn": 2.0,
+        "phase": 2,
+        "strikes": [
+          {
+            "t": 1.2,
+            "lead": 0.85,
+            "shape": "circle",
+            "r": 1.8,
+            "dmg": 0.6,
+            "fx": "erupt",
+            "on": "player"
+          },
+          {
+            "t": 1.8,
+            "lead": 0.85,
+            "shape": "circle",
+            "r": 1.8,
+            "dmg": 0.6,
+            "fx": "erupt",
+            "on": "player"
+          },
+          {
+            "t": 2.8,
+            "lead": 1.1,
+            "shape": "circle",
+            "r": 3.0,
+            "dmg": 1.2,
+            "fx": "slam",
+            "on": "player"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "gt_knock",
+            0.8,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "gt_knock",
+            0.8,
+            0
+          ]
+        ]
+      },
+      "bw_salute": {
+        "name": "경례하고 찌르기",
+        "time": 2.8,
+        "range": [
+          0,
+          9
+        ],
+        "weight": 3,
+        "cd": 6,
+        "turn": 2.0,
+        "lunges": [
+          [
+            1.6,
+            1.8,
+            2.6
+          ]
+        ],
+        "strikes": [
+          {
+            "t": 1.7,
+            "lead": 1.1,
+            "shape": "line",
+            "length": 9,
+            "width": 1.3,
+            "dmg": 1.3,
+            "fx": "rush"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "guard_idle",
+            1.0,
+            0
+          ],
+          [
+            1.1,
+            "lk_hook",
+            1.2,
+            0.25
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "guard_idle",
+            1.0,
+            0
+          ],
+          [
+            1.1,
+            "lk_hook",
+            1.2,
+            0.25
+          ]
+        ]
+      },
+      "bw_log": {
+        "name": "젖은 장작 던지기",
+        "time": 2.6,
+        "range": [
+          3,
+          13
+        ],
+        "weight": 3,
+        "cd": 8,
+        "turn": 3.0,
+        "strikes": [
+          {
+            "t": 1.2,
+            "lead": 0.9,
+            "shape": "circle",
+            "r": 1.8,
+            "dmg": 0.8,
+            "fx": "slam",
+            "on": "player",
+            "linger": 3.0,
+            "tick": 0.6,
+            "toss": {
+              "mesh": "nm_t_urn",
+              "how": "arc",
+              "size": 0.9,
+              "hold": 0.45
+            }
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "lk_swing",
+            0.9,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "lk_swing",
+            0.9,
+            0
+          ]
+        ]
+      },
+      "bw_count": {
+        "name": "하나, 둘, 셋",
+        "time": 3.6,
+        "range": [
+          0,
+          16
+        ],
+        "weight": 3,
+        "cd": 8,
+        "turn": 5.0,
+        "strikes": [
+          {
+            "t": 1.0,
+            "lead": 0.8,
+            "shape": "line",
+            "length": 16,
+            "width": 1.0,
+            "dmg": 0.7,
+            "fx": "rush",
+            "aim": "player"
+          },
+          {
+            "t": 1.5,
+            "lead": 0.75,
+            "shape": "line",
+            "length": 16,
+            "width": 1.0,
+            "dmg": 0.7,
+            "fx": "rush",
+            "aim": "player"
+          },
+          {
+            "t": 2.0,
+            "lead": 0.75,
+            "shape": "line",
+            "length": 16,
+            "width": 1.0,
+            "dmg": 0.7,
+            "fx": "rush",
+            "aim": "player"
+          },
+          {
+            "t": 3.0,
+            "lead": 1.0,
+            "shape": "line",
+            "length": 16,
+            "width": 1.8,
+            "dmg": 1.1,
+            "fx": "rush",
+            "aim": "player"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "bow_aim",
+            1.0,
+            0
+          ],
+          [
+            2.2,
+            "bow_aim",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "bow_aim",
+            1.0,
+            0
+          ],
+          [
+            2.2,
+            "bow_aim",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "bw_nock": {
+        "name": "발밑에 꽂기",
+        "time": 2.4,
+        "range": [
+          0,
+          14
+        ],
+        "weight": 2,
+        "cd": 9,
+        "turn": 3.0,
+        "strikes": [
+          {
+            "t": 1.1,
+            "lead": 0.85,
+            "shape": "circle",
+            "r": 1.5,
+            "dmg": 0.6,
+            "fx": "erupt",
+            "on": "player",
+            "linger": 2.0,
+            "tick": 0.6
+          },
+          {
+            "t": 1.5,
+            "lead": 0.85,
+            "shape": "circle",
+            "r": 1.5,
+            "dmg": 0.6,
+            "fx": "erupt",
+            "on": "player",
+            "linger": 2.0,
+            "tick": 0.6
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "bow_aim",
+            0.9,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "bow_aim",
+            0.9,
+            0
+          ]
+        ]
+      },
+      "capt_sweep": {
+        "name": "창대 쓸기",
+        "time": 2.4,
+        "range": [
+          0,
+          5
+        ],
+        "weight": 3,
+        "cd": 5,
+        "turn": 3.0,
+        "strikes": [
+          {
+            "t": 1.1,
+            "lead": 0.85,
+            "shape": "cone",
+            "length": 4.6,
+            "angle": 200,
+            "dmg": 1.0,
+            "fx": "swipe"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "gt_shove",
+            0.95,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "gt_shove",
+            0.95,
+            0
+          ]
+        ]
+      },
+      "halb_edge": {
+        "name": "방패 모서리 두 번",
+        "time": 2.4,
+        "range": [
+          0,
+          4.5
+        ],
+        "weight": 3,
+        "cd": 5,
+        "turn": 4.0,
+        "strikes": [
+          {
+            "t": 1.0,
+            "lead": 0.75,
+            "shape": "cone",
+            "length": 4.0,
+            "angle": 120,
+            "dmg": 0.7,
+            "fx": "swipe",
+            "ang": -35
+          },
+          {
+            "t": 1.75,
+            "lead": 0.75,
+            "shape": "cone",
+            "length": 4.0,
+            "angle": 120,
+            "dmg": 0.8,
+            "fx": "swipe",
+            "ang": 35
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "gt_shove",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "gt_shove",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "bw_call_up": {
+        "name": "근무자 호출",
+        "time": 2.4,
+        "range": [
+          0,
+          16
+        ],
+        "weight": 2,
+        "cd": 18,
+        "turn": 2.0,
+        "first_cd": 6.0,
+        "acts": [
+          {
+            "t": 1.1,
+            "do": "summon",
+            "kind": "garrison_husk",
+            "n": 3,
+            "r": 4.0,
+            "cap": 6
+          }
+        ],
+        "strikes": [
+          {
+            "t": 1.2,
+            "lead": 0.9,
+            "shape": "ring",
+            "r0": 1.2,
+            "r": 3.2,
+            "dmg": 0.4,
+            "fx": "roar"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "gt_knock",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "gt_knock",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "bw_roll": {
+        "name": "당직 호명",
+        "time": 3.2,
+        "range": [
+          2,
+          14
+        ],
+        "weight": 3,
+        "cd": 9,
+        "turn": 3.0,
+        "strikes": [
+          {
+            "t": 1.1,
+            "lead": 0.85,
+            "shape": "circle",
+            "r": 1.7,
+            "dmg": 0.7,
+            "fx": "slam",
+            "on": "player"
+          },
+          {
+            "t": 1.7,
+            "lead": 0.85,
+            "shape": "circle",
+            "r": 1.7,
+            "dmg": 0.7,
+            "fx": "slam",
+            "on": "player"
+          },
+          {
+            "t": 2.3,
+            "lead": 0.85,
+            "shape": "circle",
+            "r": 2.2,
+            "dmg": 1.0,
+            "fx": "slam",
+            "on": "player"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "gt_knock",
+            0.8,
+            0
+          ],
+          [
+            1.6,
+            "gt_shove",
+            1.0,
+            0.2
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "gt_knock",
+            0.8,
+            0
+          ],
+          [
+            1.6,
+            "gt_shove",
+            1.0,
+            0.2
+          ]
+        ]
+      },
+      "bw_last_bell": {
+        "name": "근무 끝 종",
+        "time": 3.4,
+        "range": [
+          0,
+          99
+        ],
+        "weight": 3,
+        "cd": 15,
+        "turn": 1.0,
+        "phase": 2,
+        "strikes": [
+          {
+            "t": 1.3,
+            "lead": 1.0,
+            "shape": "circle",
+            "r": 3.4,
+            "dmg": 1.0,
+            "fx": "slam"
+          },
+          {
+            "t": 2.0,
+            "lead": 0.9,
+            "shape": "ring",
+            "r0": 3.4,
+            "r": 7.0,
+            "dmg": 0.9,
+            "fx": "ring"
+          },
+          {
+            "t": 2.7,
+            "lead": 0.9,
+            "shape": "ring",
+            "r0": 7.0,
+            "r": 11.0,
+            "dmg": 0.8,
+            "fx": "ring"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "gt_knock",
+            0.7,
+            0
+          ],
+          [
+            1.6,
+            "gt_shove",
+            0.7,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "gt_knock",
+            0.7,
+            0
+          ],
+          [
+            1.6,
+            "gt_shove",
+            0.7,
+            0
+          ]
+        ]
+      },
+      "bw_dig_out": {
+        "name": "담 밑에서 파고들기",
+        "time": 2.8,
+        "range": [
+          2,
+          12
+        ],
+        "weight": 2,
+        "cd": 9,
+        "turn": 3.0,
+        "strikes": [
+          {
+            "t": 1.1,
+            "lead": 0.85,
+            "shape": "circle",
+            "r": 1.6,
+            "dmg": 0.8,
+            "fx": "erupt",
+            "on": "player"
+          },
+          {
+            "t": 1.6,
+            "lead": 0.85,
+            "shape": "circle",
+            "r": 1.6,
+            "dmg": 0.8,
+            "fx": "erupt",
+            "on": "player"
+          },
+          {
+            "t": 2.1,
+            "lead": 0.85,
+            "shape": "circle",
+            "r": 2.0,
+            "dmg": 1.0,
+            "fx": "erupt",
+            "on": "player"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "ground_pound",
+            0.5,
+            0
+          ],
+          [
+            1.0,
+            "ground_pound",
+            1.0,
+            0.5
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "ground_pound",
+            0.5,
+            0
+          ],
+          [
+            1.0,
+            "ground_pound",
+            1.0,
+            0.5
+          ]
+        ]
+      },
+      "bw_crank": {
+        "name": "태엽 두 바퀴",
+        "time": 3.0,
+        "range": [
+          0,
+          8
+        ],
+        "weight": 3,
+        "cd": 6,
+        "turn": 1.5,
+        "strikes": [
+          {
+            "t": 1.2,
+            "lead": 0.9,
+            "shape": "circle",
+            "r": 3.0,
+            "dmg": 0.9,
+            "fx": "swipe"
+          },
+          {
+            "t": 2.0,
+            "lead": 0.9,
+            "shape": "ring",
+            "r0": 3.0,
+            "r": 6.5,
+            "dmg": 0.9,
+            "fx": "swipe"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "sword_spin",
+            0.6,
+            0
+          ],
+          [
+            1.2,
+            "sword_spin",
+            0.9,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "sword_spin",
+            0.6,
+            0
+          ],
+          [
+            1.2,
+            "sword_spin",
+            0.9,
+            0
+          ]
+        ]
+      },
+      "bw_spring": {
+        "name": "튀어 나간 태엽",
+        "time": 2.8,
+        "range": [
+          2,
+          14
+        ],
+        "weight": 3,
+        "cd": 8,
+        "turn": 1.0,
+        "strikes": [
+          {
+            "t": 1.2,
+            "lead": 0.9,
+            "shape": "line",
+            "length": 13,
+            "width": 1.2,
+            "dmg": 0.7,
+            "fx": "rush",
+            "ang": 0
+          },
+          {
+            "t": 1.2,
+            "lead": 0.9,
+            "shape": "line",
+            "length": 13,
+            "width": 1.2,
+            "dmg": 0.7,
+            "fx": "rush",
+            "ang": 90
+          },
+          {
+            "t": 1.2,
+            "lead": 0.9,
+            "shape": "line",
+            "length": 13,
+            "width": 1.2,
+            "dmg": 0.7,
+            "fx": "rush",
+            "ang": 180
+          },
+          {
+            "t": 1.2,
+            "lead": 0.9,
+            "shape": "line",
+            "length": 13,
+            "width": 1.2,
+            "dmg": 0.7,
+            "fx": "rush",
+            "ang": 270
+          },
+          {
+            "t": 2.0,
+            "lead": 0.9,
+            "shape": "line",
+            "length": 13,
+            "width": 1.2,
+            "dmg": 0.8,
+            "fx": "rush",
+            "ang": 45
+          },
+          {
+            "t": 2.0,
+            "lead": 0.9,
+            "shape": "line",
+            "length": 13,
+            "width": 1.2,
+            "dmg": 0.8,
+            "fx": "rush",
+            "ang": 135
+          },
+          {
+            "t": 2.0,
+            "lead": 0.9,
+            "shape": "line",
+            "length": 13,
+            "width": 1.2,
+            "dmg": 0.8,
+            "fx": "rush",
+            "ang": 225
+          },
+          {
+            "t": 2.0,
+            "lead": 0.9,
+            "shape": "line",
+            "length": 13,
+            "width": 1.2,
+            "dmg": 0.8,
+            "fx": "rush",
+            "ang": 315
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "power_burst",
+            0.8,
+            0
+          ],
+          [
+            1.4,
+            "power_burst",
+            0.9,
+            0.2
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "power_burst",
+            0.8,
+            0
+          ],
+          [
+            1.4,
+            "power_burst",
+            0.9,
+            0.2
+          ]
+        ]
       }
     }
   },
@@ -35724,5 +38212,23 @@
     "push_r": 8.0,
     "push_speed": 3.0,
     "fade_s": 1.2
+  },
+  "watch": {
+    "_note": "교대 나팔(Watch, 외성 보루, g1.3.322 — 기획서 19). every·march·warn은 지도의 watch 칸. march_long = 태엽을 멈춘 뒤의 행진(초), pace = 행진 빠르기(m/s), horn_cd = 같은 나팔을 다시 불 때까지, twice = 이 안에 다른 나팔을 불면 두 행렬이 엉킴, tangle = 엉켜 서는 시간, call_base + 분 횟수 = 불려 나오는 병사(최대 call_max, 살아 있는 수는 call_cap까지), truce = 봉화를 켠 뒤 수비대가 먼저 덤비지 않는 시간, cower = 약탈단이 엎드리는 시간, feud_r·feud_break = 두 편이 서로 알아보는 거리·주인공이 이만큼 가까우면 그만둠, feud_dmg = 한 번 맞을 때 잃는 최대 체력 몫, fallen_max = 망루에서 떨어져 아래 마당에 서는 병사 수.",
+    "march": 8,
+    "march_long": 12,
+    "pace": 3.0,
+    "horn_cd": 20,
+    "twice": 6,
+    "tangle": 8,
+    "call_base": 3,
+    "call_max": 9,
+    "call_cap": 18,
+    "truce": 60,
+    "cower": 3,
+    "feud_r": 11,
+    "feud_break": 16,
+    "feud_dmg": 0.12,
+    "fallen_max": 12
   }
 }

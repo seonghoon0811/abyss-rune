@@ -23,7 +23,7 @@ const BOSS_BY_MAP := {
 
 ## 방 배치가 시드마다 달라 표식에 적을 수 없는 던전의 이름 있는 적(g1.3.231)
 ## 네임드 자리를 방마다 정해 놓은 지도. 등불·계단이 방마다 있어 입구 규칙을 그대로 쓰면 네임드가 거의 다 사라진다.
-const PLACED_NAMED_MAPS: Array[String] = ["monastery_01", "monastery_02", "monastery_03"]
+const PLACED_NAMED_MAPS: Array[String] = ["monastery_01", "monastery_02", "monastery_03", "bulwark_01", "bulwark_02", "bulwark_03"]
 const NAMED_BY_MAP := {
 	"dungeon_01": [["husk_priest", "named", "wax_priest"], ["husk", ""], ["husk", ""]],
 }
@@ -407,6 +407,12 @@ static func _reward_faction(kind: String, fac: String) -> Array:
 		"abbey": {"elite_chest": [["lamp_husk", "elite"], ["husk", ""], ["husk", ""], ["lunger", ""]],
 			"named": [["brute", "named"], ["lamp_husk", ""], ["lamp_husk", ""], ["husk", ""], ["husk", ""]],
 			"rune_altar": [["husk_priest", ""], ["lamp_husk", ""], ["husk", ""], ["husk", ""]]},
+		"bw_raid": {"elite_chest": [["slaver", "elite"], ["raider", ""], ["raider", ""], ["xbow", ""], ["xbow", ""], ["thrall", ""]],
+			"named": [["slaver", "named"], ["raider", ""], ["raider", ""], ["xbow", ""]],
+			"rune_altar": [["thrall", ""], ["thrall", ""], ["thrall", ""], ["raider", ""], ["xbow", ""]]},
+		"garrison": {"elite_chest": [["faceless_shield", "elite"], ["garrison_husk", ""], ["garrison_husk", ""], ["garrison_husk", ""], ["garrison_archer", ""], ["garrison_archer", ""]],
+			"named": [["faceless_shield", "named"], ["garrison_husk", ""], ["garrison_husk", ""], ["garrison_archer", ""]],
+			"rune_altar": [["garrison_husk", ""], ["garrison_husk", ""], ["garrison_archer", ""]]},
 		"rift": {"elite_chest": [["rift_brute", "elite"], ["shardling", ""], ["shardling", ""], ["rift_beast", ""]],
 			"named": [["rift_brute", "named"], ["resonant", ""], ["rift_beast", ""], ["shardling", ""]],
 			"rune_altar": [["resonant", ""], ["resonant", ""], ["rift_beast", ""], ["shardling", ""]],
@@ -468,6 +474,31 @@ static func _mix_faction(fac: String, n: int) -> Dictionary:
 				3: return {"mobs": [D, D, R], "wander": 9.0}
 				4: return {"mobs": [R, R, R, X]}
 				_: return {"mobs": [T, T, T, R, X], "wander": 6.0}
+		"bw_raid":
+			# 외성 보루의 약탈단(g1.3.322): 담을 뜯는 일꾼 떼와 지키는 칼잡이. 레벨 15~18이라 들판 약탈단보다 무리가 크다
+			var R := ["raider", ""]
+			var T := ["thrall", ""]
+			var X := ["xbow", ""]
+			var D := ["chain_hound", ""]
+			match n % 6:
+				0: return {"mobs": [R, T, T, T, T, T, T], "wander": 3.0}
+				1: return {"mobs": [R, R, R, X, X]}
+				2: return {"mobs": [["slaver", "elite"], T, T, T, R, R]}
+				3: return {"mobs": [D, D, D, R], "wander": 9.0}
+				4: return {"mobs": [X, X, X, R, R]}
+				_: return {"mobs": [T, T, T, T, R, X, D], "wander": 5.0}
+		"garrison":
+			# 수비대(g1.3.322): 방패를 앞에, 장창과 활을 뒤에 둔 근무조. 나팔이 울리면 조째로 자리를 바꾼다
+			var H := ["garrison_husk", ""]
+			var A := ["garrison_archer", ""]
+			var S := ["faceless_shield", ""]
+			match n % 6:
+				0: return {"mobs": [S, H, H, H, A, A]}
+				1: return {"mobs": [H, H, H, H, H, H]}
+				2: return {"mobs": [S, S, A, A, A]}
+				3: return {"mobs": [H, H, H, A]}
+				4: return {"mobs": [["faceless_shield", "elite"], S, H, H, H, A]}
+				_: return {"mobs": [S, H, H, H, H, H, A]}
 		"abbey":
 			# 꺼진 등불 수도원 바깥(g1.3.211): 불빛을 찾아 헤매는 재 떼(10~12)를 돌아다니며 쓸어 버린다. 사이사이 버티는 무리
 			var H := ["husk", ""]

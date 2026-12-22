@@ -665,6 +665,14 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"bell_small":
 				var bp: Vector2 = e["pos"]
 				fx.shock(Vector3(bp.x, 0.1, bp.y), 4.5, 0.6, Color(0.62, 0.78, 1.0))
+			&"watch_horn":
+				_shake_req = maxf(_shake_req, 0.15)
+				if bool(e["by_hand"]):
+					var wp: Vector2 = e["pos"]
+					fx.shock(Vector3(wp.x, 0.1, wp.y), 6.0, 0.7, Color(0.95, 0.82, 0.55))
+			&"feud_hit":   # 수비대와 약탈단이 서로 때린다
+				var ft: Vector2 = e["pos"]
+				vfx.sparks(Vector3(ft.x, 1.1, ft.y), Vector3.UP, Color(0.75, 0.7, 0.62), 4, 2.6, 60.0, 0.35, 0.3, 5.0)
 			&"horde_start", &"horde_wave":
 				_shake_req = maxf(_shake_req, 0.2)
 			&"enemy_summoned":   # 부르기: 졸개가 땅에서 솟는 자리

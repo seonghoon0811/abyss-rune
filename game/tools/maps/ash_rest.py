@@ -14,7 +14,10 @@ import shapely
 import ash_kit as K
 import ash_west as W
 import settle_maps
+from bulwark_maps import sq as _bw_at
 from ash_kit import LineString, Point, Polygon, box, unary_union
+
+BW_IN = list(_bw_at((4.0, -126)))     # 보루로 들어가 서는 자리
 
 # 이음매: (이쪽 장, 저쪽 장, 경계 자리, 이쪽 → 저쪽, 저쪽에서 읽는 이름, 이쪽에서 읽는 이름)
 LINKS = [
@@ -368,8 +371,9 @@ def south(s, P):
                            '「이번 달 룬 마흔두 개. 여덟 개 모자람. 가르드 님께는 다음 달에 꼭 채우겠다고 할 것. 지난달에도 봐주셨으니 이번엔 정말 위험하다.」', yaw=300)]
     pack(s, 'b7', (1420, 384), 'named', '빚 받는 네드', faction='raiders', mobs=[['xbow', 'named', 'xbow_ned'], ['raider', ''], ['raider', '']])
     s.markers += [K.B.find('f_rub3', 'rubble', (x - 8, y + 48), '흙으로 덮은 더미', yaw=30), K.B.find('f_hid3', 'cache', (x - 8, y + 48), '흙에 묻은 약탈단 궤짝', look='raider_crate', hidden_by='f_rub3', yaw=30)]
-    # 외성 보루: 문은 아직 닫혀 있다(안쪽은 보루 차례에 연다)
-    s.landmarks.append(dict(id='bulwark_gate', look='gate', at=[1757, 778], size=[8, 3], h=7, yaw=45, solid=False, name='외성 보루 — 닫힌 문'))
+    # 외성 보루의 무너진 아랫문(g1.3.322에 열었다)
+    s.landmarks.append(dict(id='bulwark_gate', look='gate', at=[1757, 778], size=[8, 3], h=7, yaw=45, solid=False, name='외성 보루'))
+    exit_(s, 'bulwark', 'bulwark_01', (1753, 772), '무너진 외성 보루로', 'slope', BW_IN, r=2.4)
     s.block(K.B.path([[1700, 800], [1744, 786]], 3.2, 'rampart', h=5.6), LineString([(1700, 800), (1744, 786)]).buffer(2.4)), s.block(K.B.path([[1766, 770], [1800, 730]], 3.2, 'rampart', h=5.6), LineString([(1766, 770), (1800, 730)]).buffer(2.4))
     s.solid.append(Polygon([(1700, 806), (1748, 790), (1772, 774), (1806, 736), (1930, 780), (1930, 890), (1690, 890)]))
     # 광산과 구멍
@@ -382,7 +386,7 @@ def south(s, P):
         s.lamp(i, c, n)
     pack(s, 's_named_ore', (1300, 390), 'named', '네임드'), pack(s, 's_named_fort', (1660, 830), 'named', '네임드'), pack(s, 's_elite_ridge', (1420, 680), 'elite_chest', '정예 무리', look='cart_pile', cache_name='불에 그슬린 함'), pack(s, 's_altar', (1140, 700), 'rune_altar', '룬 제단'), pack(s, 's_elite_cliff', (1760, 540), 'elite_chest', '정예 무리', look='traveler_pack', cache_name='벼랑 밑에 떨어진 짐')
     s.find('s_rem_ore', 'remains', (1176, 436), '도망친 광부', '도망친 광부', '곡괭이 자루에 이름이 넷. 셋은 줄을 그어 지웠다. 남은 이름은 이 사람의 것이 아니다.', look='remains_kneel', yaw=60)
-    s.find('s_rem_fort', 'remains', (1700, 696), '보루 앞의 군기', '보루 앞의 군기', '깃대를 문 쪽으로 눕혀 놓았다. 천에는 「교대 나팔이 울리면 연다」. 나팔은 안쪽에 있다.', look='signpost', yaw=20)
+    s.find('s_rem_fort', 'remains', (1700, 696), '보루 앞의 군기', '보루 앞의 군기', '깃대를 문 쪽으로 눕혀 놓았다. 천에는 「나팔이 울리면 길을 비킬 것」이라고 적혀 있다.', look='signpost', yaw=20)
 
 
 def sunken(s, P):

@@ -263,7 +263,7 @@ func render(alpha: float, delta: float, dist: float, cam_basis: Basis) -> void:
 		_placed = false
 		return
 	var p := e.interp_pos(alpha)
-	_air = lerpf(_air, e.air, 1.0 - exp(-delta * 55.0)) if e.air > 0.0 or _air > 0.01 else 0.0
+	_air = lerpf(_air, e.air, 1.0 - exp(-delta * 55.0)) if e.air != 0.0 or _air > 0.01 else 0.0
 	# 규칙의 몸은 한 칸 만에 제 속도로 걷고 서고 밀린다 → 그림은 몇 프레임에 걸쳐 따라붙는다(g1.3.194). 멀리 옮겨지면(점멸·되살아남) 바로.
 	if not _placed or Vector2(_follow.pos.x, _follow.pos.z).distance_squared_to(p) > 9.0:
 		_placed = true
@@ -397,6 +397,8 @@ func _drive_anim(delta: float) -> void:
 	model.foe_gait = 0.0
 	model.set_speed(0.0)
 	match e.state:
+		_ when e.duty == "cower" and e.state != Enemy.State.DEAD:   # 담이 우는 소리에 엎드린다(외성 보루)
+			model.play("crouch" if not _beastly else "b_pant", 0.2, 1.0)
 		Enemy.State.IDLE when e.crew >= 0:
 			_drive_crew(e, entered)
 		Enemy.State.IDLE, Enemy.State.CHASE, Enemy.State.RETURN when e.manner != null:

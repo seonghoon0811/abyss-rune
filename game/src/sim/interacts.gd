@@ -11,7 +11,7 @@ extends RefCounted
 ## 항목은 지도 데이터만으로 정해진다(items_of) → 화면(InteractView)과 규칙이 같은 목록을 본다. 상태(열림·부서짐)는 판 안에서 유지.
 
 ##  - 문(door, g1.3.178): 반대쪽에서 빗장을 여는 지름길 문·조건 문. 큰 등불(beacon): 밝히면 조건(flag)이 켜진다
-const HAND := ["cache", "remains", "stele", "altar", "door", "beacon", "herb", "bell"]
+const HAND := ["cache", "remains", "stele", "altar", "door", "beacon", "herb", "bell", "horn"]   # bell 묘소의 종 · horn 교대 나팔: 몇 번이고 쓴다
 const BREAK := ["rubble", "cage"]
 ## 보상 표식 → 그릇 모양(곳·세력마다 다름, v2 7-1 15번)
 const CACHE_BY_FACTION := {"raiders": "raider_crate", "miners": "ore_cart", "vault": "rune_case", "rift": "crystal_pack"}
@@ -249,6 +249,8 @@ func _tick_approach(w: World, cmd: PlayerCmd, _cfg: Dictionary) -> PlayerCmd:
 	var why := ""
 	if str(it["what"]) == "door":
 		why = w.door_blocked_by(w.door_by_id(str(it["id"])), p.pos)
+	elif str(it["what"]) == "horn":
+		why = w.watch.blocked(w, str(it["id"]))
 	elif str(it.get("need", "")) != "" and not w.flags.has(str(it["need"])):
 		why = str(it["say"]) if str(it["say"]) != "" else "아직 쓸 수 없다"
 	if why != "":
@@ -319,6 +321,9 @@ func _finish(w: World, i: int) -> void:
 		return
 	if what == "bell":   # 몇 번이고 칠 수 있다
 		w.bells.strike(w, str(it["id"]))
+		return
+	if what == "horn":
+		w.watch.blow(w, str(it["id"]), it["pos"])
 		return
 	done[key_of(it)] = true
 	var rw: Dictionary = (cfg.get("reward", {}) as Dictionary).get(what, {})

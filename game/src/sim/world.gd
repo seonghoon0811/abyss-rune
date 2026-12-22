@@ -69,6 +69,7 @@ var _locked_hint_t := -99.0
 var rules := BossRules.new()           ## 그 싸움에만 있는 규칙(기획서 18)
 var hordes := Hordes.new()            ## 몰려오는 떼(g1.3.211)
 var bells := CryptBells.new()         ## 묘소의 종(g1.3.318)
+var watch := Watch.new()              ## 교대 나팔(g1.3.213, 외성 보루)
 var _named_i: int = 0              ## 이 지도에 세운 네임드 수(이름 돌려 쓰기)
 var _pack_zone: Dictionary = {}      ## 무리 번호 → 처음 자리의 구역 id
 var _hold_hint_t: Dictionary = {}    ## 구역 id → 마지막 '잠긴 등불' 알림 시각
@@ -250,6 +251,7 @@ func step(cmd: PlayerCmd) -> void:
 	_tick_growth()
 	kindle.tick(self)
 	turns.begin(self)
+	watch.tick(self)
 	_tick_enemies()
 	_tick_shots()
 	_check_down()
@@ -325,7 +327,7 @@ func can_wake(pack_id: int) -> bool:
 func _count_awake() -> void:
 	_awake.clear()
 	for e: Enemy in active:   # 멀리서 쉬는 적은 어차피 IDLE
-		if e.state != Enemy.State.IDLE and e.state != Enemy.State.RETURN and e.state != Enemy.State.DEAD:
+		if e.state != Enemy.State.IDLE and e.state != Enemy.State.RETURN and e.state != Enemy.State.DEAD and e.duty == "":
 			_awake[e.pack] = true
 
 
@@ -492,6 +494,7 @@ func load_map(map_id: String, arrive := Vector2.INF) -> void:
 	thr.on_map()
 	places.on_map()   # 상단·떠돌이 자리(항목 목록보다 먼저 정한다)
 	inter.load_map(self)
+	watch.on_load(self)
 	end_talk("map")
 	loot.clear()
 	var walked := _walked
@@ -683,6 +686,8 @@ func door_by_id(door_id: String) -> Dictionary:
 
 ## 이 자리에서 문을 열 수 있나. 돌려줌 = "" 열 수 있음, 아니면 까닭 한 줄.
 func door_blocked_by(dr: Dictionary, from: Vector2) -> String:
+	if str(dr["kind"]) == "watch":
+		return str(dr.get("say", "나팔이 울려야 열린다"))
 	if str(dr["kind"]) == "seal":
 		return "" if flags.has(str(dr.get("need", ""))) else str(dr.get("say", "룬 장막이 막고 있다"))
 	var at := MapDef.marker_pos(dr)
@@ -2901,8 +2906,9 @@ func _tick_enemies() -> void:
 	_apply_auras()
 	_swarm_turns()
 	_count_awake()
-	for i in active.size():   # 부르기 기술이 도중에 새 적을 더해도 이번 칸은 원래 있던 적만
-		var e := active[i]
+	for e: Enemy in active.duplicate():   # 도중에 새 적이 서거나(부르기) 사라져도(떨어짐) 이번 칸은 원래 있던 적만
+		if not e.alive:
+			continue
 		var before := e.state
 		var before_n := e.move_n
 		e.tick(dt, self)
@@ -3072,6 +3078,24 @@ func remove_enemy(e: Enemy) -> void:
 	enemies.erase(e)
 	active.erase(e)
 	_drop_enemy_pending(e.id)
+
+
+## 몹 하나만 지운다(무리의 나머지는 그대로 — g1.3.213 망루에서 떨어진 병사).
+func drop_enemy(e: Enemy) -> void:
+	var members: Array = _packs.get(e.pack, [])
+	members.erase(e)
+	e.alive = false
+	_by_id.erase(e.id)
+	enemies.erase(e)
+	active.erase(e)
+	_drop_enemy_pending(e.id)
+
+
+## 혼자 놓은 몹을 다른 무리에 넣는다.
+func join_pack(e: Enemy, pack: int) -> void:
+	_packs.erase(e.pack)
+	e.pack = pack
+	(_packs[pack] as Array).append(e)
 
 
 ## 떼를 다 베었을 때: 빛 조각과 경험치(지도 레벨만큼).

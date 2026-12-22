@@ -7,8 +7,7 @@ import math
 
 # 다른 지도에서 올라오는 출구 id → (들판 장, 짝이 되는 들판 출구 id)
 PAIRS = {('under_01', 'up_hole'): ('ash_07', 'sink_village'), ('under_01', 'up_mine'): ('ash_07', 'mine'), ('under_01', 'up_dig'): ('ash_06', 'sink_dig'),
-         ('monastery_01', 'back'): ('ash_06', 'abbey'), ('dungeon_01', 'back'): ('ash_05', 'entrance')}
-BULWARK = ('ash_07', (1746.0, 758.0))     # 외성 보루의 닫힌 문 앞
+         ('monastery_01', 'back'): ('ash_06', 'abbey'), ('dungeon_01', 'back'): ('ash_05', 'entrance'), ('bulwark_01', 'back'): ('ash_07', 'bulwark')}
 IDS = ('interact', 'lamp', 'reward', 'settle', 'exit')
 
 
@@ -32,7 +31,7 @@ def join(maps):
     for m in maps:
         for k in m.get('markers', []):
             if k['type'] == 'exit' and k.get('to') == 'field_01':
-                k['to'], k['arrive'] = (BULWARK[0], list(BULWARK[1])) if m['id'] == 'bulwark_top' else land(m['id'], k['id'])
+                k['to'], k['arrive'] = land(m['id'], k['id'])
         b = m.get('generate', {}).get('back', {})
         if b.get('to') == 'field_01':
             b['to'], b['at'] = land(m['id'], 'back')

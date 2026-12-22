@@ -141,6 +141,36 @@ static func person_height(it: Dictionary) -> float:
 	return (1.15 if bool(it.get("low", false)) else 1.8) * float(it.get("size", 1.0))
 
 
+## 교대 나팔(g1.3.322): 부는 쪽은 낮고 가늘게, 울리는 쪽은 위로 벌어진다. size = 길이(m).
+static func _horn(size: float, mat: Material) -> Node3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const N := 18
+	const RINGS := 14
+	var rings: Array[PackedVector3Array] = []
+	for k in RINGS + 1:
+		var u := float(k) / RINGS
+		var mid := Vector3(0, 0.34 * u * u * size, (u - 0.5) * size)
+		var up := Vector3(0, 1, -0.68 * u).normalized()
+		var r := size * (0.03 + 0.03 * u + 0.17 * pow(u, 6.0))
+		var ring := PackedVector3Array()
+		for i in N + 1:
+			var a := TAU * float(i) / N
+			ring.append(mid + (Vector3.RIGHT * cos(a) + up * sin(a)) * r)
+		rings.append(ring)
+	for k in RINGS:
+		for i in N:
+			for v: Vector2i in [Vector2i(k, i), Vector2i(k + 1, i), Vector2i(k + 1, i + 1), Vector2i(k, i), Vector2i(k + 1, i + 1), Vector2i(k, i + 1)]:
+				st.add_vertex(rings[v.x][v.y])
+	st.generate_normals()
+	st.set_material(mat)
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var root := Node3D.new()
+	root.add_child(mi)
+	return root
+
+
 func _compose(parts: Array) -> Node3D:
 	var n := Node3D.new()
 	for p: Array in parts:
@@ -149,6 +179,11 @@ func _compose(parts: Array) -> Node3D:
 			var bl := CryptView.bell(float(p[3]) * 0.55, float(p[3]), _mv.kit.named("copper_patch"))
 			bl.position = Vector3(float(p[1]), float(p[5]), float(p[2]))
 			n.add_child(bl)
+			continue
+		if model == "@horn":
+			var hn := _horn(float(p[3]), _mv.kit.named("copper_patch"))
+			hn.position = Vector3(float(p[1]), float(p[5]), float(p[2]))
+			n.add_child(hn)
 			continue
 		var size := float(p[3])   # 높이(m). 음수면 너비(납작한 모델 — 높이로 맞추면 수십 m로 커짐, g1.3.179)
 		var piece := _mv._model_node(model, Vector2(float(p[1]), float(p[2])), maxf(-size, -1.0), size if size > 0.0 else -1.0,

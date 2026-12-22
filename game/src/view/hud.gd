@@ -9,6 +9,7 @@ extends CanvasLayer
 const ZONE_NOTICE_K := 0.125   ## 알림 띠 윗변 = 화면 높이 × 이 값(900이면 112 — 대상 띠 아래, 야영지 화톳불 말풍선 위)
 const NOTICE_TIME := 2.6
 
+var _horn_told := 0                   ## 교대 나팔을 몇 번 알렸나
 var _bell_told := 0                   ## 묘소의 큰 종을 몇 번 알렸나
 var _version := ""
 var _banner_queue: Array = []   ## [글, 순위] — 떠 있는 띠가 끝나면 차례로(겹쳐 덮지 않음)
@@ -522,6 +523,18 @@ func on_events(list: Array[Dictionary]) -> void:
 				if _bell_told < 2:
 					_bell_told += 1
 					show_banner("큰 종이 울린다", 1)
+			&"watch_horn":
+				if _horn_told < 2:   # 처음 두 번만 말한다
+					_horn_told += 1
+					show_banner("교대 나팔이 울린다", 1)
+					_say("수비대가 방패를 메고 자리를 옮긴다 · 교대 문이 열렸다")
+			&"watch_called":
+				_say("나팔 소리에 막사에서 %d명이 나온다" % int(e["n"]))
+			&"watch_tangle":
+				if int(e["n"]) > 0:
+					_say("두 나팔이 엇갈려 행렬이 멈춰 섰다")
+			&"watch_truce":
+				_say("담 위의 병사들이 봉화를 본다 · 한동안 먼저 덤비지 않는다")
 			&"crypt_quiet":
 				_say("%s · 이 방의 관이 모두 비었다" % str(e["name"]))
 			&"horde_start":

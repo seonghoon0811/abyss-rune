@@ -26,7 +26,7 @@ var zones: Array[Dictionary] = []    ## {id, name, areas: PackedStringArray, fac
 var props: Array[Dictionary] = []
 ## 안팎이 한 지도인 지상 던전(g1.3.178): 건물 = 같은 bld를 가진 바닥(areas)의 합. {id, name, h 벽 높이, tier 지붕 한 단 높이, holes [[x, y, r]…] 지붕 구멍}
 var buildings: Array[Dictionary] = []
-## 문: {id, kind back(안쪽에서만 빗장을 엶)·seal(조건을 채우면 열림), at, yaw(지나가는 방향, 도), w, from [x, y] 여는 쪽, need 조건 flag, name, say 잠겼을 때 한 줄}
+## 문: {id, kind back(안쪽에서만 빗장을 엶)·seal(조건을 채우면 열림)·watch(교대 나팔이 울리면 열림, g1.3.213 Watch), at, yaw(지나가는 방향, 도), w, from [x, y] 여는 쪽, need 조건 flag, name, say 잠겼을 때 한 줄}
 var doors: Array[Dictionary] = []
 ## 자리를 옮기는 무리(g1.3.201 바람길 상단·떠돌이): {id, sites [[x, y]…]}. 소품·사람·표식에 group이 적혀 있으면 첫 자리 기준으로 적고,
 ## 규칙(Settlements)이 정한 자리로 통째로 옮긴다. 막힘(group_blocks)은 길 격자의 문처럼 켜고 끈다.
@@ -38,6 +38,8 @@ var gates: Array[Dictionary] = []
 var floors: Array[Dictionary] = []
 ## 종 규칙(묘소): {every, rooms: […]} — CryptBells가 읽는다. 없으면 빈 칸
 var bells: Dictionary = {}
+## 교대 나팔(g1.3.213, 외성 보루): {every 나팔 사이 초, march 자리를 바꾸는 초, warn 미리 알리는 초, drop [x, y, r] 바닥이 없는 자리}. 비면 없음(Watch)
+var watch: Dictionary = {}
 var bounds: Rect2
 var errors: PackedStringArray = []
 
@@ -55,6 +57,7 @@ static func parse(d: Dictionary) -> MapDef:
 	m.boss_name = str(d.get("boss_name", ""))
 	m.depth = str(d.get("depth", ""))
 	m.about = str(d.get("about", ""))
+	m.watch = d.get("watch", {}) as Dictionary
 	var w := "map %s" % m.id
 	m.spawn = MapShape._vec(d.get("spawn"), w + ".spawn", m.errors)
 
@@ -168,8 +171,8 @@ static func parse(d: Dictionary) -> MapDef:
 			m.errors.append("%s: 없는 건물 '%s'" % [w, s.bld])
 	for dr: Dictionary in d.get("doors", []):
 		m.doors.append(dr)
-		if not dr.has("id") or not dr.has("at") or not str(dr.get("kind", "")) in ["back", "seal"]:
-			m.errors.append("%s.doors: id·at·kind(back|seal) 필요 (%s)" % [w, dr])
+		if not dr.has("id") or not dr.has("at") or not str(dr.get("kind", "")) in ["back", "seal", "watch"]:
+			m.errors.append("%s.doors: id·at·kind(back|seal|watch) 필요 (%s)" % [w, dr])
 		elif str(dr["kind"]) == "back" and not dr.has("from"):
 			m.errors.append("%s.doors.%s: 여는 쪽 from 필요" % [w, dr["id"]])
 

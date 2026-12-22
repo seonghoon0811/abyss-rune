@@ -91,6 +91,15 @@ var _wait_t := 0.0
 var called := false
 var rise_time := 0.0
 const EMBER := 0.4
+## 맡은 일(g1.3.213, Watch): march 줄지어 자리 바꿈 · stand 엉켜 섬 · cower 엎드림 · feud 다른 집단과 싸움 · fall 떨어짐 · leave 무기를 내려놓고 떠남
+var duty := ""
+var duty_t := 0.0                ## 남은 시간
+var duty_wait := 0.0             ## 앞줄이 나가기를 기다리는 시간
+var duty_goal := Vector2.ZERO
+var stowed := false              ## 방패를 등에 멨다(앞을 못 막음)
+var foe: Enemy = null            ## 지금 싸우는 다른 집단의 적
+var hole := Vector2.ZERO         ## 걸어 들어갈 바닥 없는 자리
+var hole_r := 0.0
 
 var hurt_t: float = 0.0
 var slow_t: float = 0.0          ## 남은 느려짐 시간(g1.3.113 — 신호 화살·서리 문자·등불 결계·물러서며 쏘기)
@@ -202,6 +211,7 @@ var call_n := 0                  ## 네드가 부른 끝자리
 var _wander_goal := Vector2.INF
 var _wander_wait: float = 0.0
 
+const FALL_T := 1.1              ## 바닥 없는 자리로 떨어지는 시간(초)
 const HURT_TIME := 0.18          ## Q3 4-2: 맞으면 짧게 움찔
 const KNOCK_DECAY := 14.0
 const SEQ_FLOOR := 0.08
@@ -268,8 +278,10 @@ func setup(kind_name: String, cfg: Dictionary, at: Vector2) -> void:
 func take_hit(amount: float, from_dir: Vector2, knock: float, stun := 0.0, launch := 0.0, now := 0.0, brk := 1.0) -> bool:
 	last_blocked = false
 	last_dmg = amount
-	if state == State.DEAD or state == State.RETURN:
+	if not targetable():
 		return false
+	if duty == "feud":
+		duty = ""   # 나를 친 사람부터 본다
 	if blocks(from_dir):
 		amount *= float(guard.get("k", 0.2))
 		knock = 0.0
@@ -364,7 +376,7 @@ func calm() -> void:
 
 ## 앞에서 오는 타격을 막는가(from_dir = 맞은 쪽에서 나에게로). 빈틈·움찔·무력화·죽음 중엔 못 막음.
 func blocks(from_dir: Vector2) -> bool:
-	if guard.is_empty() or from_dir.length_squared() < 1e-6:
+	if guard.is_empty() or stowed or from_dir.length_squared() < 1e-6:
 		return false
 	if state == State.RECOVER or state == State.HURT or state == State.GROGGY or state == State.DEAD:
 		return false
@@ -511,7 +523,7 @@ func grand() -> bool:
 
 
 func targetable() -> bool:
-	return state != State.DEAD and state != State.RETURN
+	return state != State.DEAD and state != State.RETURN and duty != "leave" and duty != "fall"
 
 
 func tick(dt: float, w: World) -> void:
@@ -549,6 +561,9 @@ func _tick(dt: float, w: World) -> void:
 	cd_t = maxf(cd_t - dt * haste, 0.0)
 	speed_now = 0.0
 	_knock(dt, w.nav)
+	if duty != "" and state != State.DEAD:
+		_tick_duty(dt, w)
+		return
 	var pl := w.player
 	var to_pl := pl.pos - pos
 	var dist := maxf(to_pl.length() - radius - pl.radius, 0.0)   # 몸이 겹쳐 음수가 되면 거리 [0, …]인 공격을 아무것도 못 골라 멈춰 서던 것(g1.3.225)
@@ -563,7 +578,7 @@ func _tick(dt: float, w: World) -> void:
 				calm()   # 고유 규칙이 없는 보스는 단계가 남아, 다시 만나면 가득 찬 생명으로 마지막 단계부터 싸웠다(g1.3.311)
 			if w.kindle.calms(self, w):
 				pass
-			elif pl.alive and dist < aggro and not w.in_safe(pl.pos) and w.can_wake(pack) and not (dark_bound and w.lit_ground(pl.pos)) and _senses(dist, dt, w):
+			elif pl.alive and dist < aggro and not w.watch.holds_back(self) and not w.in_safe(pl.pos) and w.can_wake(pack) and not (dark_bound and w.lit_ground(pl.pos)) and _senses(dist, dt, w):
 				w.wake_pack(self)
 			elif w.kindle.stares(self, w):
 				_turn(to_pl.angle(), dt, 2.5)
@@ -714,6 +729,113 @@ func _behind_wall(dist: float, w: World) -> bool:
 		return false
 	var way := w.nav.path_length(pos, w.player.pos)
 	return way <= 0.0 or way > dist * 1.35 + 0.8
+
+
+# ------------------------------------------------------------------ 맡은 일(g1.3.213, 교대 나팔)
+
+func set_duty(what: String, t: float, goal := Vector2.INF, wait := 0.0) -> void:
+	if state == State.DEAD:
+		return
+	duty = what
+	duty_t = t
+	duty_wait = wait
+	duty_goal = goal if goal != Vector2.INF else pos
+	air = 0.0
+	move = {}
+	_enter(State.CHASE)
+
+
+## 맡은 일을 놓는다: 선 자리가 새 자리. 맞은 적이 있으면 바로 덤비고, 아니면 그 자리를 지킨다.
+func end_duty() -> void:
+	duty = ""
+	foe = null
+	hole_r = 0.0
+	home = pos
+	_wander_goal = Vector2.INF
+	if state != State.DEAD:
+		_enter(State.IDLE)
+
+
+func _tick_duty(dt: float, w: World) -> void:
+	duty_t -= dt
+	if state == State.HURT:   # 맞으면 움찔하되 하던 일은 놓지 않는다
+		hurt_t -= dt
+		if hurt_t <= 0.0:
+			_enter(State.CHASE)
+		return
+	match duty:
+		"march", "leave":
+			duty_wait -= dt
+			if duty_wait > 0.0:
+				return
+			if hole_r > 0.0 and pos.distance_to(hole) < hole_r + 1.4:
+				duty = "fall"
+				duty_t = FALL_T
+				duty_goal = pos
+				return
+			var spd := float(w.data.section("watch")["pace"])
+			if pos.distance_to(duty_goal) > 0.35:
+				_go_toward(duty_goal, spd, dt, w.nav)
+			if duty == "march" and duty_t <= 0.0:
+				stowed = false
+				end_duty()
+		"fall":
+			# 없는 바닥으로 한 걸음 더 내딛는다
+			var u := 1.0 - clampf(duty_t / FALL_T, 0.0, 1.0)
+			pos = duty_goal.lerp(hole, minf(u * 1.4, 0.75))
+			air = -9.0 * maxf(u - 0.25, 0.0) * maxf(u - 0.25, 0.0) * 1.8
+			if duty_t <= 0.0:
+				w.watch.fell(w, self)
+		"stand":
+			if duty_t <= 0.0:
+				end_duty()
+		"cower":
+			if duty_t <= 0.0:
+				end_duty()
+		"feud":
+			_tick_feud(dt, w)
+
+
+## 다른 집단과 싸우기: 다가가 때린다. 상대가 죽거나 주인공이 가까이 오면 그만둔다.
+func _tick_feud(dt: float, w: World) -> void:
+	if duty_t <= 0.0 or foe == null or not foe.alive or foe.state == State.DEAD \
+			or pos.distance_to(w.player.pos) < float(w.data.section("watch")["feud_break"]) * 0.7:
+		end_duty()
+		return
+	var d := foe.pos - pos
+	var gap := d.length() - radius - foe.radius
+	match state:
+		State.WINDUP:
+			attack_dir = d.normalized()
+			_turn(attack_dir.angle(), dt, 12.0)
+			if state_t >= windup:
+				cd_t = cooldown
+				foe.feud_hit(attack_dir, float(w.data.section("watch")["feud_dmg"]))
+				w.events.push(&"feud_hit", {"id": foe.id, "by": id, "pos": foe.pos, "dir": attack_dir, "died": foe.state == State.DEAD})
+				_enter(State.RECOVER)
+		State.RECOVER:
+			if state_t >= recover:
+				_enter(State.CHASE)
+		_:
+			if gap > attack_reach():
+				_go_toward(foe.pos, run_speed * 0.8, dt, w.nav)
+			else:
+				_turn(d.angle(), dt, 10.0)
+				if cd_t <= 0.0:
+					attack_dir = d.normalized()
+					_enter(State.WINDUP)
+
+
+## 다른 집단에게 맞음: 최대 체력의 몫만큼. 경험치는 아무도 받지 않는다.
+func feud_hit(dir: Vector2, k: float) -> void:
+	if state == State.DEAD:
+		return
+	hp -= hp_max * k
+	last_hit_dir = dir
+	if hp <= 0.0:
+		hp = 0.0
+		duty = ""
+		_enter(State.DEAD)
 
 
 ## 쫓기(g1.3.129): 근접 = 닿으면 공격 준비. 원거리 = 쏘는 거리 안이고 곧게 보이면 멈춰 겨눔, 너무 가까우면 뒤로 물러섬,
