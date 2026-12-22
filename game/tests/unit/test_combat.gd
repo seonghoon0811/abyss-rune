@@ -201,7 +201,21 @@ func test_field_packs_vary_in_size_and_some_wander() -> void:
 			big += 1
 		if int(sizes[k]) <= 2:
 			small += 1
-	check(big >= 2, "큰 떼(6마리 이상)가 있다(%d)" % big)
+	# g1.3.218: 야영지 둘레 100m는 작은 짐승 무리뿐이라 큰 떼는 그 밖에만 선다 — 시드 하나에 몇 개 서는지는 지도 자리에 달려
+	# 시드 셋을 합쳐 본다(시드 7 = 1, 11 = 4, 23 = 1)
+	for sd: int in [11, 23]:
+		World.spawn_default = true
+		var w2 := World.new(default_data(), sd, "field_01")
+		World.spawn_default = false
+		w2.player.growth.level = 10
+		w2._spawn_enemies()
+		var s2: Dictionary = {}
+		for e2: Enemy in w2.enemies:
+			s2[e2.pack] = int(s2.get(e2.pack, 0)) + 1
+		for k2: int in s2:
+			if int(s2[k2]) >= 6:
+				big += 1
+	check(big >= 3, "큰 떼(6마리 이상)가 시드 셋에 걸쳐 있다(%d)" % big)
 	check(small >= 3, "혼자·둘 무리가 있다(%d)" % small)
 	check(wanderers.size() >= 3, "배회하는 몹이 있다(%d)" % wanderers.size())
 	# 배회: 대기 중에도 움직이고, 집에서 반지름 안에 머문다. 따르는 개체는 앞 개체 곁에 있다

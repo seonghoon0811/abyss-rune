@@ -46,9 +46,9 @@ func _initialize() -> void:
 
 
 func _run(data: GameData, seed_value: int) -> Dictionary:
-	if _class != "":
-		data.class_id = _class
 	var w := World.new(data, seed_value, "field_01")
+	if _class != "":
+		w.set_class(_class)
 	var pl := w.player
 	var cmd := PlayerCmd.new()
 	var ticks := int(_minutes * 60.0 / w.dt)
