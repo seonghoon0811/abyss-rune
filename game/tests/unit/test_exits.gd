@@ -17,6 +17,7 @@ func test_every_exit_reachable() -> void:
 	for id: String in MAPS:
 		var seeds := [1] if id in ["ash_05", "ash_06", "ash_07", "under_01", "monastery_01", "bulwark_01", "bulwark_02", "bulwark_03"] else range(1, 13)
 		for s: int in seeds:
+			World.release_made()
 			var w := World.new(d, s, id)
 			for dr in w.map.doors:   # 조건 문(묘소의 빗장)은 풀린 뒤로 본다 — 푸는 시험은 test_crypt·test_abbey
 				if str(dr["kind"]) in ["seal", "watch"]:   # 교대 문은 나팔이 여닫음 — 시험은 test_watch
@@ -39,6 +40,7 @@ func test_every_exit_reachable() -> void:
 func test_exits_not_crowded() -> void:
 	var d := default_data()
 	for id: String in ["ash_05", "ash_06", "ash_07", "under_01", "monastery_01", "bulwark_01"]:
+		World.release_made()
 		var w := World.new(d, 1, id)
 		var exits := w.map.markers_of("exit")
 		for i in exits.size():
@@ -52,6 +54,7 @@ func test_exits_not_crowded() -> void:
 func test_exit_needs_use_and_no_bounce() -> void:
 	var d := default_data()
 	for id: String in MAPS:
+		World.release_made()
 		var w := World.new(d, 1, id)
 		for mk in w.map.markers_of("exit"):
 			if str(mk.get("to", "")) == "":

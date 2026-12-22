@@ -10,6 +10,7 @@ extends RefCounted
 ## 같은 지도는 한 번만 굽고 재사용한다(_cache). 던전처럼 판마다 새로 짓는 지도는 MapDef가 바뀌므로 다시 굽는다.
 
 static var _cache: Dictionary = {}
+const KEEP := 6   ## 들고 있을 격자 수(g1.3.332). 지도마다 60~140MB라 다니는 대로 다 쥐면 스무 곳쯤에 2GB가 넘는다 → 가장 오래 안 쓴 것부터 놓는다
 
 var cell: float = 0.5
 var clearance: float = 0.45
@@ -28,16 +29,26 @@ var _print: int = 0         ## 굽기 전 지도 모양의 지문(굽는 동안 
 static func for_map(m: MapDef, cell_size: float, clearance_m: float) -> NavGrid:
 	var key := "%s|%s|%s" % [m.id, cell_size, clearance_m]
 	if _cache.has(key) and int((_cache[key] as Array)[0]) == m.get_instance_id():
-		return (_cache[key] as Array)[1]
+		var hit: Array = _cache[key]
+		_keep(key, hit)
+		return hit[1]
 	var g := NavGrid.new()
 	g.build(m, cell_size, clearance_m)
-	_cache[key] = [m.get_instance_id(), g]   # 지도 id마다 가장 최근 것 하나만 둔다
+	_keep(key, [m.get_instance_id(), g])   # 지도 id마다 가장 최근 것 하나만 둔다
 	return g
+
+
+## 가장 최근 것으로 맨 뒤에 두고, 넘치면 맨 앞(가장 오래된 것)을 놓는다.
+static func _keep(key: String, v: Array) -> void:
+	_cache.erase(key)
+	_cache[key] = v
+	while _cache.size() > KEEP:
+		_cache.erase(_cache.keys()[0])
 
 
 ## 뒤에서 구워 둔 격자를 넣는다(다음 for_map이 그대로 쓴다).
 static func adopt(m: MapDef, g: NavGrid) -> void:
-	_cache["%s|%s|%s" % [m.id, g.cell, g.clearance]] = [m.get_instance_id(), g]
+	_keep("%s|%s|%s" % [m.id, g.cell, g.clearance], [m.get_instance_id(), g])
 
 
 func build(m: MapDef, cell_size: float, clearance_m: float) -> void:

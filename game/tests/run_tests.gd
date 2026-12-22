@@ -60,6 +60,7 @@ func _run() -> void:
 		total_checks += suite.checks
 		all_failures.append_array(suite.failures)
 		World.release_made()
+		NavGrid._cache.clear()   # 지도마다 60~140MB — 다음 파일은 제 지도를 다시 굽는다
 		if verbose:
 			print("  메모리 %d MB · %s" % [OS.get_static_memory_usage() / 1048576, path.get_file()])
 

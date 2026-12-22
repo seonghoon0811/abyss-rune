@@ -17,6 +17,7 @@
   "every": 60,
   "march": 8,
   "warn": 3,
+  "clear": 20,
   "drop": [
    -1.41,
    80.99,
@@ -1584,9 +1585,9 @@
    "areas": [
     "u_nw"
    ],
-   "packs": 3,
-   "gap": 11,
-   "safe": 8
+   "packs": 4,
+   "gap": 10,
+   "safe": 6
   },
   {
    "id": "u9",

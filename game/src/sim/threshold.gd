@@ -28,6 +28,11 @@ func setup(w: World) -> void:
 	_w = w
 
 
+## 세계를 놓아준다(World.release_made).
+func drop() -> void:
+	_w = null
+
+
 func _num(key: String) -> float:
 	return _w.data.num("threshold." + key)
 

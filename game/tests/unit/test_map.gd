@@ -3,6 +3,7 @@ extends TestCase
 
 
 func _world(map_id: String) -> World:
+	World.release_made()   # 앞 지도의 세계를 놓는다(지도마다 100MB 안팎)
 	return World.new(default_data(), 1, map_id)
 
 
