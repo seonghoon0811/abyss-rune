@@ -493,7 +493,9 @@ func _tick(dt: float, w: World) -> void:
 			elif leader != null and leader.state == State.IDLE:
 				_follow_leader(dt, w)
 		State.CHASE:
-			if not pl.alive or pos.distance_to(home) > leash or w.in_safe(pos):
+			# 안전 구역에 집이 있는 적(떠돌이 상인이 곁에 자리 잡은 네임드 등)은 돌아서지 않는다: 예전엔 맞을 때마다
+			# 제자리에서 돌아가 생명이 가득 차 끝내 안 쓰러졌다(굶주린 순례자 엘다, g1.3.279)
+			if not pl.alive or pos.distance_to(home) > leash or w.in_safe(pos, home):
 				_enter(State.RETURN)
 			elif not moves.is_empty():
 				_boss_think(dt, w, dist, to_pl)

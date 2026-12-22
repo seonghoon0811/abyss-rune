@@ -266,19 +266,25 @@ func step(cmd: PlayerCmd) -> void:
 
 
 ## 사람이 있는 거점 안인가(적이 쫓아 들어오지 않는 곳).
-func in_safe(p: Vector2) -> bool:
+func in_safe(p: Vector2, but := Vector2.INF) -> bool:
+	# but(적의 집)를 주면 안전 구역이 그 집 ENTRY_GAP 앞까지만 닿는다: 제집 앞 싸움에서 돌아서지 않게(g1.3.279)
 	for c in safe_spots:
-		if p.distance_squared_to(c) < safe_r * safe_r:
+		if _covers(c, safe_r, p, but):
 			return true
 	# g1.3.203: 입구(시작점·출구·야영지·거점 문·쉼터·던전 등불) 둘레와 열린 귀환문 둘레 — 적이 쫓아 들어오지 않고, 안에 선 주인공을 알아채지 않는다
 	for i in entry_spots.size():
-		var er := _entry_rs[i] if i < _entry_rs.size() else entry_r
-		if p.distance_squared_to(entry_spots[i]) < er * er:
+		if _covers(entry_spots[i], _entry_rs[i] if i < _entry_rs.size() else entry_r, p, but):
 			return true
 	if not portal.is_empty() and str(portal.get("map", "")) == map.id and portal.get("pos") is Vector2:
-		if p.distance_squared_to(portal["pos"] as Vector2) < entry_r * entry_r:
+		if _covers(portal["pos"], entry_r, p, but):
 			return true
-	return places.in_light(p)
+	return places.in_light(p) and (but == Vector2.INF or not places.in_light(but))
+
+
+static func _covers(c: Vector2, r: float, p: Vector2, but: Vector2) -> bool:
+	if but != Vector2.INF:
+		r = minf(r, c.distance_to(but) - ENTRY_GAP)
+	return r > 0.0 and p.distance_squared_to(c) < r * r
 
 
 ## 입구마다 안전한 반지름: 손으로 놓은 무리(수도원 네임드 등)가 쉼터 바로 곁에 살면 그 무리 앞까지만(g1.3.267).

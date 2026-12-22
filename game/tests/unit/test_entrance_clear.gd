@@ -151,3 +151,24 @@ func test_no_enemy_lives_inside_safe_light() -> void:
 				bad.append("%s(%.0f,%.0f)" % [e.name, e.home.x, e.home.y])
 		check(bad.is_empty(), "%s: 안전 구역 안에 사는 적 없음 %s" % [mid, ",".join(bad)])
 		check(w.in_safe(w.map.spawn), "%s: 시작점은 안전" % mid)
+
+
+## 안전 구역 한가운데 사는 적도(떠돌이가 곁에 자리 잡으면 그렇게 된다) 맞으면 싸우고, 생명이 도로 차지 않는다(g1.3.279).
+func test_enemy_living_in_safe_light_fights_back() -> void:
+	var w := _world("field_01")
+	w.spawn_enabled = false
+	w.enemies.clear()
+	var at := w.nav.nearest_walkable(Vector2(79, -91), 4.0)
+	w.safe_spots.append(at)
+	w.player.place(w.nav.nearest_walkable(at + Vector2(3, 0), 3.0))
+	w.player.hp_max = 1.0e6
+	w.player.hp = 1.0e6
+	var e := w.add_enemy("husk", at)
+	e.hp_max = 1.0e6
+	e.hp = 5.0e5
+	e.wake()
+	var turned := false
+	for i in 300:
+		w.step(PlayerCmd.new())
+		turned = turned or e.state == Enemy.State.RETURN
+	check(not turned and e.hp < e.hp_max, "안전 구역에 사는 적이 돌아서지 않고 싸운다(%s)" % Enemy.State.keys()[e.state])
