@@ -55,6 +55,9 @@ var _rows: Array = []           ## 이번에 그린 목록 줄 [Rect2, id]
 var _strip_rects: Array = []    ## 아래 칸 줄 [Rect2, 칸 키, 받는 갈래]
 var _press_id := ""             ## 누르고 있는 목록 줄(끌기 시작 후보)
 var _press_at := Vector2.ZERO
+var _bar_zone := Rect2()        ## 목록 굴림 띠(끌어서 굴림)
+var _bar_span := 0              ## 굴릴 수 있는 줄 수(목록 수 − 보이는 수)
+var _bar_drag := false
 var _drag_id := ""              ## 끌고 있는 기술 id(칸에 놓으면 끼움)
 
 
@@ -121,6 +124,11 @@ func _gui_input(event: InputEvent) -> void:
 		_mouse = mm.position
 		_close_hover = _close_rect().has_point(_mouse)
 		_hover_btn = _button_at(_mouse)
+		if _bar_drag:
+			if (mm.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
+				_bar_to(mm.position.y)
+			else:
+				_bar_drag = false
 		if _press_id != "" and _drag_id == "" and (mm.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0 \
 				and mm.position.distance_to(_press_at) > 6.0 and _can_drag(_press_id):
 			_drag_id = _press_id
@@ -168,6 +176,10 @@ func _gui_input(event: InputEvent) -> void:
 
 ## 스킬 창 목록 줄·칸 줄을 눌렀을 때: 줄 = 고르기(끌기 후보), 줄 두 번 = 배우기·랭크 올리기(지적 9), 칸 = 그 칸의 기술을 고름.
 func _book_press(p: Vector2, twice := false) -> void:
+	if _bar_span > 0 and _bar_zone.has_point(p):   # 굴림 띠를 잡아 끌기
+		_bar_drag = true
+		_bar_to(p.y)
+		return
 	for rw: Array in _rows:
 		if (rw[0] as Rect2).has_point(p):
 			if twice and book_tab != "word" and not world.player.growth.open_all and world.player.growth.train_pts() > 0:
@@ -308,17 +320,17 @@ func _draw() -> void:
 
 
 func _text(p: Vector2, s: String, size_px: int, col: Color, font: Font = UiKit.SANS_R) -> void:
-	draw_string(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, col)
+	UiProbe.ds(self, font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, col)
 
 
 func _text_right(x_right: float, y: float, s: String, size_px: int, col: Color, font: Font = UiKit.SANS) -> void:
 	var w := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x
-	draw_string(font, Vector2(x_right - w, y), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, col)
+	UiProbe.ds(self, font, Vector2(x_right - w, y), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, col)
 
 
 func _text_center(cx: float, y: float, s: String, size_px: int, col: Color, font: Font = UiKit.SANS_R) -> void:
 	var w := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x
-	draw_string(font, Vector2(cx - w * 0.5, y), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, col)
+	UiProbe.ds(self, font, Vector2(cx - w * 0.5, y), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, col)
 
 
 func _glyph_region(kind: String) -> Rect2:
@@ -531,15 +543,19 @@ func _draw_bag() -> void:
 	# 탭
 	var tx := PAD + 4.0
 	var ty := 112.0
-	var tw := (W - 2.0 * (PAD + 4.0)) / float(BAG_TABS.size())
-	for i in BAG_TABS.size():
-		var id := str(BAG_TABS[i][0])
+	# 내용이 없는 탭은 글로 채우지 않고 숨김(12-22 성훈 님) — 기록은 하나라도 읽어야 보임.
+	var tabs: Array = BAG_TABS.filter(func(t: Array) -> bool: return str(t[0]) != "record" or not world.records_read.is_empty())
+	if not tabs.any(func(t: Array) -> bool: return str(t[0]) == bag_tab):
+		bag_tab = "gear"
+	var tw := (W - 2.0 * (PAD + 4.0)) / float(tabs.size())
+	for i in tabs.size():
+		var id := str(tabs[i][0])
 		var r := Rect2(tx + float(i) * tw, ty - 22.0, tw, 32.0)
 		_tab_rects.append([r, id])
 		var on := id == bag_tab
 		var hov := r.has_point(_mouse)
 		var col := UiKit.GOLD if on else (UiKit.BONE if hov else UiKit.BONE_DIM)
-		_text_center(r.get_center().x, ty, str(BAG_TABS[i][1]), 17, col, UiKit.serif())
+		_text_center(r.get_center().x, ty, str(tabs[i][1]), 17, col, UiKit.serif())
 		if on:
 			var c := Vector2(r.get_center().x, ty + 10.0)
 			draw_line(c - Vector2(tw * 0.32, 0.0), c + Vector2(tw * 0.32, 0.0), Color(1.0, 0.72, 0.36, 0.9), 2.0, true)
@@ -583,11 +599,9 @@ func _bag_gear(body: Rect2) -> void:
 			else:
 				draw_texture_rect(SOCKET, r, false, Color(1, 1, 1, 0.85))
 	var ny := body.position.y + float(rows) * cell + 22.0
-	if g.bag.is_empty():
-		_text_center(W * 0.5, ny, "아직 주운 장비가 없다 · 쓰러진 자리의 빛기둥을 누르면 줍는다", 12, Color(UiKit.BONE_DIM, 0.7))
-	else:
-		_text_center(W * 0.5, ny, ("왼쪽 누름 = 보관함에 맡기기  %d / %d" if stash_open else "왼쪽 누름 = 끼기 · 오른쪽 누름 = 빛 조각으로 부수기(고대 유물은 Shift)  %d / %d") % [g.bag.size(), g.bag_size()],
-			12, Color(UiKit.BONE_DIM, 0.75))
+	# 빈 짐 안내·늘 떠 있는 조작 안내는 뺌(12-22 성훈 님) — 조작은 칸에 올리면 뜨는 카드에.
+	if not g.bag.is_empty():
+		_text_center(W * 0.5, ny, "%d / %d" % [g.bag.size(), g.bag_size()], 12, Color(UiKit.BONE_DIM, 0.75))
 
 
 ## 장비 칸 홈(g1.3.187): 검은 돌을 판 홈 + 흰빛 합금 실선 + 안쪽 그늘. lit = 든 장비 등급 색(테·바탕이 그 빛으로 물듦).
@@ -663,7 +677,6 @@ func _bag_runes(body: Rect2) -> void:
 	y += 26.0
 	var vk := _vessel_keys()
 	if vk.is_empty():
-		_text_center(W * 0.5, y + 22.0, "그릇이 비어 있다", 13, Color(UiKit.BONE_DIM, 0.7))
 		y += 44.0
 	for key: String in vk:
 		var ai := bar.auto_tip_info(key)
@@ -698,8 +711,6 @@ func _bag_runes(body: Rect2) -> void:
 				_socket(r, "rune", "", PackedStringArray(), 0.5)
 		else:
 			_socket(r, "rune", "", PackedStringArray(), 0.28)
-	var note := "그릇 칸은 스킬 창(K)에서 바꿔 담는다" if not spare.is_empty() else ("아직 담지 않은 룬이 없다" if not g.runes.is_empty() else "아직 얻은 룬이 없다 · 탐험에서 얻는다")
-	_text_center(W * 0.5, y + 76.0, note, 13, Color(UiKit.BONE_DIM, 0.6))
 
 
 ## 읽은 지하 기록(World.records_read) — 제목 · 읽은 곳 · 첫 줄. 올리면 전문.
@@ -707,8 +718,6 @@ func _bag_records(body: Rect2) -> void:
 	var y := body.position.y + 6.0
 	var keys: Array = world.records_read.keys()
 	if keys.is_empty():
-		_text_center(W * 0.5, y + 40.0, "아직 읽은 기록이 없다", 14, Color(UiKit.BONE_DIM, 0.7))
-		_text_center(W * 0.5, y + 62.0, "지하의 묘비·벽 글에 다가가면 읽는다", 12, Color(UiKit.BONE_DIM, 0.5))
 		return
 	_text_right(body.end.x, y + 2.0, "%d개" % keys.size(), 12, Color(UiKit.BONE_DIM, 0.7), UiKit.SANS_R)
 	y += 10.0
@@ -935,6 +944,7 @@ func _draw_list(lr: Rect2, items: Array) -> void:
 		var id := str(it["id"])
 		var row := Rect2(lr.position.x, y, lr.size.x - 10.0, BOOK_ROW - 4.0)
 		_rows.append([row, id])
+		UiProbe.box(self, row, "스킬 목록 줄")
 		var sel := id == str(_sel.get(book_tab, ""))
 		var hov := row.has_point(_mouse)
 		if sel:
@@ -960,14 +970,18 @@ func _draw_list(lr: Rect2, items: Array) -> void:
 		if l2.size() > 0:
 			_text(Vector2(tx, row.position.y + 38.0), l2[0] + ("…" if l2.size() > 1 else ""), 12, st[1] as Color)
 		y += BOOK_ROW
-	# 굴림 띠(넘치면)
+	# 굴림 띠(넘치면) — 휠 또는 띠를 잡아 끌어 굴림
+	_bar_span = maxi(items.size() - vis, 0)
+	_bar_zone = Rect2(lr.end.x - 10.0, lr.position.y, 12.0, float(vis) * BOOK_ROW - 4.0)
 	if items.size() > vis:
-		var bar_r := Rect2(lr.end.x - 5.0, lr.position.y, 3.0, float(vis) * BOOK_ROW - 4.0)
+		var bar_r := Rect2(lr.end.x - 7.0, lr.position.y, 5.0, float(vis) * BOOK_ROW - 4.0)
 		draw_rect(bar_r, Color(0.36, 0.28, 0.18, 0.4))
 		var k0 := float(top) / float(items.size())
 		var k1 := float(top + vis) / float(items.size())
-		draw_rect(Rect2(bar_r.position.x, bar_r.position.y + bar_r.size.y * k0, 3.0, bar_r.size.y * (k1 - k0)), Color(1.0, 0.72, 0.38, 0.8))
-	_text(Vector2(lr.position.x + 4.0, lr.end.y + 2.0), "%d개" % items.size() + (" · 휠로 넘김" if items.size() > vis else ""), 11, Color(UiKit.BONE_DIM, 0.6))
+		var hot := _bar_drag or _bar_zone.has_point(_mouse)
+		draw_rect(Rect2(bar_r.position.x, bar_r.position.y + bar_r.size.y * k0, 5.0, bar_r.size.y * (k1 - k0)), Color(1.0, 0.78, 0.45, 1.0 if hot else 0.8))
+	_text(Vector2(lr.position.x + 4.0, lr.end.y + 2.0), "%d개" % items.size(), 11, Color(UiKit.BONE_DIM, 0.6))
+	_more_marks(lr, top, items.size() - top - vis)
 
 
 ## 고른 기술 자세히: 큰 그림 · 이름 「글자」 · 뜻 · 하는 일 · 수치 · (글자) 얻는 곳 · (낱말) 두 글자 · 랭크·배우기·끼우기.
@@ -978,6 +992,7 @@ func _draw_detail(dr: Rect2, it: Dictionary) -> void:
 	var id := str(it["id"])
 	draw_rect(dr, Color(0.03, 0.026, 0.022, 0.7))
 	draw_rect(dr, Color(0.48, 0.36, 0.2, 0.45), false, 1.0)
+	UiProbe.box(self, dr, "스킬 설명판")
 	var x0 := dr.position.x + 14.0
 	var xr := dr.end.x - 14.0
 	var st := _item_state(it)
@@ -1064,7 +1079,7 @@ func _draw_detail(dr: Rect2, it: Dictionary) -> void:
 		var here := _slot_of(id) == str(s2[1])
 		_button(Rect2(ex, ey, 84.0, 26.0), ("%s에 있음" if here else "%s에 끼우기") % str(s2[1]), "equip", [str(s2[0]), id], r > 0 and not here)
 		ex += 90.0
-	var note := "목록에서 아래 칸으로 끌어 놓아도 된다" if r > 0 else ("배우면 칸에 끼울 수 있다" if why == "" else why)
+	var note := "" if r > 0 else why   # 누를 수 없는 까닭만 남김
 	if why == "룬 글자를 찾아야 함":
 		note = "글자를 찾으면 배울 수 있다"
 	var nl := UiKit.wrap_words(note, UiKit.SANS_R, 11, xr - ex - 4.0)
@@ -1156,12 +1171,12 @@ func _draw_strip(sr: Rect2) -> void:
 
 ## 그릇 룬 탭: 왼쪽 = 그릇 칸(누르면 가진 룬 중 다음 것으로 바꿔 담음) · 오른쪽 = 담긴 룬 설명.
 func _draw_vessel_tab(lr: Rect2, det: Rect2) -> void:
+	_bar_span = 0
 	var pl := world.player
 	var g := pl.growth
 	var vessel_name := str(world.data.class_info().get("vessel", "그릇"))
 	_text(Vector2(lr.position.x + 4.0, lr.position.y + 16.0), "룬 그릇 · %s" % vessel_name, 15, UiKit.BONE, UiKit.serif())
 	var y := lr.position.y + 28.0
-	var vrow := 44.0
 	var keys: Array = []
 	if g.open_all:
 		for k: String in bar.auto_keys():
@@ -1172,12 +1187,24 @@ func _draw_vessel_tab(lr: Rect2, det: Rect2) -> void:
 	if keys.is_empty():
 		_text(Vector2(lr.position.x + 4.0, y + 24.0), "그릇이 닫혀 있다 · 레벨 %d에 첫 칸이 열린다" % int((g.cfg.get("vessel", [3]) as Array)[0]), 13, UiKit.BONE_DIM)
 	var hot := ""
-	for kv: Array in keys:
-		var rr := Rect2(lr.position.x, y, lr.size.x - 10.0, vrow - 4.0)
+	# 칸 높이 = 글 줄 수에 맞춤(12-22 「여긴 왜 잘려?」) · 넘치면 휠로 줄 단위 굴림 + 아래에 더 있음 표시
+	var rw := lr.size.x - 10.0
+	var foot := 0.0 if g.open_all else 34.0
+	var top := clampi(int(_scroll.get("vessel", 0)), 0, maxi(keys.size() - 1, 0))
+	var shown := 0
+	for i in range(top, keys.size()):
+		var kv: Array = keys[i]
+		var rr := Rect2(lr.position.x, y, rw, _vessel_row_h(str(kv[1]), rw))
+		if rr.end.y > lr.end.y - foot and shown > 0:
+			break
 		if rr.has_point(_mouse):
 			hot = str(kv[1])
 		_vessel_row(rr, int(kv[0]), str(kv[1]))
-		y += vrow
+		UiProbe.box(self, rr, "그릇 룬 줄")
+		y += rr.size.y + 4.0
+		shown += 1
+	_scroll["vessel"] = mini(top, maxi(keys.size() - shown, 0)) if top + shown >= keys.size() else top
+	_more_marks(lr, top, keys.size() - top - shown)
 	if not g.open_all:
 		var spare := g.runes.filter(func(id: Variant) -> bool: return str(id).get_slice(".", 0) == pl.class_id and not g.vessel.has(id)).size()
 		var more := ""
@@ -1185,7 +1212,7 @@ func _draw_vessel_tab(lr: Rect2, det: Rect2) -> void:
 			if int(lv) > g.level:
 				more = " · 다음 칸 레벨 %d" % int(lv)
 				break
-		_text(Vector2(lr.position.x + 4.0, y + 16.0), "담지 않은 룬 %d%s · 칸을 누르면 바꿔 담는다" % [spare, more], 12, Color(UiKit.BONE_DIM, 0.8))
+		_text(Vector2(lr.position.x + 4.0, y + 20.0), "담지 않은 룬 %d%s" % [spare, more], 14, UiKit.BONE)
 	# 오른쪽: 마우스가 올라간(없으면 첫) 그릇 룬의 전체 설명
 	if hot == "" and not keys.is_empty():
 		hot = str(keys[0][1])
@@ -1220,20 +1247,55 @@ func _vessel_row(rr: Rect2, i: int, id: String) -> void:
 		_button(rr, "", "vessel", i, true)
 	elif rr.has_point(_mouse):
 		draw_rect(rr, Color(1.0, 0.62, 0.25, 0.06))
-	var ar := Rect2(rr.position + Vector2(6.0, (rr.size.y - 32.0) * 0.5), Vector2(32.0, 32.0))
+	var ar := Rect2(rr.position + Vector2(6.0, minf(10.0, (rr.size.y - 32.0) * 0.5)), Vector2(32.0, 32.0))
 	draw_rect(ar.grow(2.0), Color(0.02, 0.02, 0.02, 0.9))
 	if not ai.is_empty():
 		draw_texture_rect_region(UiKit.ICONS, ar, UiKit.icon_region(bar.icon_key("auto_" + key)))
 	draw_rect(ar.grow(2.0), UiKit.KEY_EDGE, false, 1.0)
 	var ax := ar.end.x + 12.0
 	if ai.is_empty():
-		_text(Vector2(ax, rr.position.y + 25.0), "빈 칸 · 눌러서 가진 룬을 담기", 13, Color(UiKit.BONE_DIM, 0.7))
+		_text(Vector2(ax, rr.position.y + 25.0), "빈 칸", 13, Color(UiKit.BONE_DIM, 0.7))
 		return
 	_text(Vector2(ax, rr.position.y + 18.0), str(ai["name"]), 15, UiKit.GOLD, UiKit.serif())
 	var first2 := str(ai["desc"]).get_slice(". ", 0).trim_suffix(".") + "."
-	var l2 := UiKit.wrap_words(first2, UiKit.SANS_R, 12, rr.end.x - ax - 4.0)
-	if l2.size() > 0:
-		_text(Vector2(ax, rr.position.y + 35.0), l2[0] + ("…" if l2.size() > 1 else ""), 12, Color(UiKit.BONE, 0.85))
+	var l2 := UiKit.wrap_words(first2, UiKit.SANS_R, 13, rr.end.x - ax - 6.0)
+	for li in mini(l2.size(), VROW_LINES):
+		_text(Vector2(ax, rr.position.y + 38.0 + 17.0 * float(li)), l2[li] + ("…" if li == VROW_LINES - 1 and l2.size() > VROW_LINES else ""), 13, Color(UiKit.BONE, 0.85))
+
+
+const VROW_LINES := 3
+
+
+## 굴림 띠를 끈 자리(y) → 목록 맨 위 줄.
+func _bar_to(y: float) -> void:
+	var k := clampf((y - _bar_zone.position.y) / maxf(_bar_zone.size.y, 1.0), 0.0, 1.0)
+	_scroll[book_tab] = roundi(k * float(_bar_span))
+	queue_redraw()
+
+
+## 굴리는 목록 위·아래에 「더 있음」 표시(희미해지는 끝 + 화살과 남은 수).
+func _more_marks(lr: Rect2, above: int, below: int) -> void:
+	if below > 0:   # 끝이 흐려져 아래에 더 있음을 보임
+		for k in 5:
+			draw_rect(Rect2(lr.position.x, lr.end.y - 5.0 * float(k + 1), lr.size.x - 10.0, 5.0), Color(0.02, 0.018, 0.015, 0.12))
+	var parts := PackedStringArray()
+	if above > 0:
+		parts.append("▲ %d" % above)
+	if below > 0:
+		parts.append("▼ %d개 더" % below)
+	if not parts.is_empty():   # 목록 바로 아래 줄(목록 줄과 겹치지 않게)
+		_text_right(lr.end.x - 12.0, lr.end.y + 4.0, "  ".join(parts), 13, UiKit.AMBER)
+
+
+## 그릇 룬 줄 높이: 이름 + 설명 줄 수(최대 3)에 맞춤. 빈 칸은 44.
+func _vessel_row_h(id: String, w: float) -> float:
+	var key := id.get_slice(".", 1) if id != "" else ""
+	var ai := bar.auto_tip_info(key) if key != "" else {}
+	if ai.is_empty():
+		return 44.0
+	var first2 := str(ai["desc"]).get_slice(". ", 0).trim_suffix(".") + "."
+	var n := mini(UiKit.wrap_words(first2, UiKit.SANS_R, 13, w - 50.0 - 6.0).size(), VROW_LINES)
+	return 30.0 + 17.0 * float(maxi(n, 1)) + 8.0
 
 
 ## 지금 그릇에 담긴 그릇 룬 키(자동 스킬 키). 모두 열기(시험 도구)면 이 직업의 자동 스킬 전부.

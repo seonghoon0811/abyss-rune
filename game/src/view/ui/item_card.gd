@@ -136,6 +136,7 @@ static func height(rs: Array[Dictionary]) -> float:
 ## 그린다. at = 왼쪽 위. 돌려줌 = 그린 자리.
 static func draw(ci: CanvasItem, at: Vector2, rs: Array[Dictionary], grade: int) -> Rect2:
 	var r := Rect2(at, Vector2(W, height(rs)))
+	UiProbe.box(ci, r, "장비 카드")
 	var col := Gear.grade_color(grade)
 	ci.draw_rect(r, Color(0.03, 0.03, 0.034, 0.97))
 	# 이름 띠: 위에서 등급 색이 옅게 번지다 사라짐(디아블로4 풍선 머리 색 띠 자리 — 여기선 빛만)
@@ -154,11 +155,11 @@ static func draw(ci: CanvasItem, at: Vector2, rs: Array[Dictionary], grade: int)
 		var fs := int(row["s"])
 		for i in lines.size():
 			y += fs + 7.0
-			ci.draw_string(_font(str(row["f"])), Vector2(r.position.x + PAD, y - 6.0), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, row["c"])
+			UiProbe.ds(ci, _font(str(row["f"])), Vector2(r.position.x + PAD, y - 6.0), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, row["c"])
 			if i == 0 and row.has("r"):
 				var rt := str(row["r"])
 				var rw := UiKit.SANS_R.get_string_size(rt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-				ci.draw_string(UiKit.SANS_R, Vector2(r.end.x - PAD - rw, y - 6.0), rt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiKit.BONE_DIM)
+				UiProbe.ds(ci, UiKit.SANS_R, Vector2(r.end.x - PAD - rw, y - 6.0), rt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiKit.BONE_DIM)
 	return r
 
 
