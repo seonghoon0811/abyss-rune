@@ -56,3 +56,15 @@ Mixamo 원본 파일은 재배포가 금지라 이 공개 저장소에 올리지
 | fx/scuff_albedo.png, fx/scuff_normal.png, fx/scuff_orm.png (g1.3.58) | 색 바탕: Poly Haven 질감 **burned_ground_01** (위와 같은 `zuujis-cc0` GitHub 사본) | CC0 1.0 | 처형 베기 칼끝이 긁고 간 호. 홈·밀려난 흙·흙덩이 높이는 Claude가 만듦(`tools/fx/build_scuff.py`) |
 | fx/trail_noise.png (g1.3.58) | Claude 작성(`tools/fx/build_trail_noise.py`) | 이 프로젝트 | 칼 궤적 잡음(덩어리·가로 결·셀 가장자리) |
 | fx/fire_bonfire.png, fx/fire_campfire.png, fx/fire_torch.png, fx/fire_candle.png (g1.3.78) | Claude 작성(`tools/fx/fire_sim.py`) | 이 프로젝트 | 불꽃 묶음 4종: 2D 연소 유체(연료·온도·부력·소용돌이·식힘)를 직접 계산해 8×8칸 64장 고리로 구움 — 외부 이미지 없음 |
+
+## 소리(g1.3.182)
+
+`assets/audio/` 아래 소리 399종 1,493개는 모두 Claude가 `tools/audio/`(파이썬: numpy·scipy·pedalboard, 인코딩 ffmpeg libvorbis)로 **새로 만든 것**이다. 원본 녹음을 그대로 넣은 파일은 없다 — 아래 녹음을 잘라·겹치고·음높이·길이·필터·잔향으로 바꾼 재료로 쓰고, 불·바람·룬빛·드론은 합성했다. 원재료 받기: `bash game/tools/audio/fetch_sources.sh` (GitHub 공개 저장소만).
+
+| 원재료 | 라이선스 | 쓴 곳 |
+|---|---|---|
+| **"Oculus Audio Pack 01" by Oculus VR, LLC** (https://developers.meta.com/vr/downloads/package/oculus-audio-pack-1/) — `facebookincubator/Meta-open-sound` 저장소 `corpora/oculus-audio-pack` | **CC BY 4.0 — 크레딧 필수**: "Oculus Audio Pack 01" by Oculus VR, LLC, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). 변경함 | 주인공·적 목소리(추임새·비명·숨), 크리처 울음, 발소리·옷·장비, 칼·타격, 환경 바탕(바람·물·불·동굴) |
+| Meta Piano · Meta Nylon Guitar (`facebookincubator/Meta-open-sound` `systems/instruments`) | CC0 1.0 | 배경음 11곡·짧은 곡 4의 피아노·기타 |
+| Kenney **Impact Sounds** · **Interface Sounds** · **Digital Audio** · **RPG Audio** (kenney.nl, GitHub 사본 `mge372585-png/kenney-audio-packs`, `ismetcabbar9-oss/kenney-audio-assets`) | CC0 1.0 (크레딧 권장: Kenney) | 타격 재질·UI 딸깍·물건 줍기·문·상자·동전 |
+
+게임 안 「만든 사람들」 화면이 생기면 위 CC BY 문구를 그대로 싣는다.

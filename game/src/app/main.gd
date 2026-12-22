@@ -14,6 +14,7 @@ var view: WorldView
 var rig: CameraRig
 var hud: Hud
 var loading: LoadingScreen
+var sound: SoundDirector
 var playing := false   ## 불러오기가 끝나 규칙이 돌기 시작했나(시험 도구도 이것을 기다린다)
 var paused := false    ## Esc 메뉴(일시 정지)가 열려 규칙이 멈춤
 var display := Display.new()   ## 창 / 전체 화면 · 창 크기(QA 7, g1.3.173)
@@ -31,7 +32,7 @@ var _creating := -1          ## 새 캐릭터를 만드는 중인 슬롯
 var _save_t := 0.0
 const AUTOSAVE_SEC := 60.0
 ## 이 소식이 오면 바로 저장(레벨 · 지도 옮김 · 귀환 · 등불 · 거점 · 룬 · 기록 = 저장 지점)
-const SAVE_EVENTS := [&"level_up", &"map_loaded", &"recall_done", &"lamp_lit", &"hold_freed", &"rune_gained", &"record_read", &"class_changed", &"flag_set", &"home_set"]
+const SAVE_EVENTS := [&"level_up", &"map_loaded", &"recall_done", &"lamp_lit", &"hold_freed", &"rune_gained", &"glyph_gained", &"record_read", &"class_changed", &"flag_set", &"home_set"]
 var _changing_gfx := false   ## 그래픽 단계 바꾸는 중(겹쳐 누르기 막음)
 
 
@@ -115,6 +116,10 @@ func _boot() -> void:
 		view.fit_render_scale()
 		hud.info = view.graphics.info(get_viewport()))
 
+	sound = SoundDirector.new()
+	add_child(sound)
+	sound.setup(world, view, hud)
+
 	var probe := WebProbe.new()
 	add_child(probe)
 	probe.setup(self)
@@ -123,6 +128,8 @@ func _boot() -> void:
 	var ids: Array = data.section("world").get("maps", [world.map.id])
 	await view.prepare_maps(ids, hud.minimap, func(f: float, t: String) -> void: loading.set_progress(f * 0.35, t))
 	_mark("지도 짓기")
+	sound.refresh_place()
+	sound.rebuild_emitters()
 	rig.follow(view.focus_point(), 1.0)
 	if not skip_warm:
 		await view.warmup(func(f: float, t: String) -> void: loading.set_progress(0.35 + f * 0.65, t))
@@ -275,6 +282,8 @@ func _mark(label: String) -> void:
 func _process(delta: float) -> void:
 	if world == null or view == null or hud == null:
 		return
+	if sound != null:
+		sound.tick(delta, paused or not playing)
 	if not playing:
 		view.render(1.0)
 		return
@@ -309,6 +318,7 @@ func _process(delta: float) -> void:
 			return
 		view.on_events(events)
 		hud.on_events(events)
+		sound.on_events(events)
 		for e in events:
 			if SAVE_EVENTS.has(e["kind"]):
 				_save()
@@ -343,6 +353,8 @@ func _enter_new_map(id: String, events: Array[Dictionary]) -> void:
 	view.build_map(id)
 	view.on_events(events)
 	hud.on_events(events)
+	sound.on_events(events)
+	sound.rebuild_emitters()
 	_mark("지도 짓기 %s" % id)
 	rig.follow(view.focus_point(), 1.0)
 	if not skip_warm:
@@ -462,6 +474,8 @@ func _on_menu(action: String) -> void:
 			display.step_size(hud.menu.last_step)
 			display.apply(get_window())
 			_menu_values()
+		"sound":
+			sound.apply_volumes()
 		"recall":
 			_set_paused(false)
 			router.press(&"recall")

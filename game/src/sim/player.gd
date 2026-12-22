@@ -36,6 +36,7 @@ var rune_max: float
 enum Act { FREE, ATTACK, DASH, DOWN, SKILL }
 var act: Act = Act.FREE
 var act_t: float = 0.0          ## 지금 행동으로 들어온 뒤 지난 시간
+var act_dt: float = 0.0         ## 이번 틱에 act_t가 흐른 양(스킬 빨라짐이면 dt보다 큼, g1.3.194)
 var combo_i: int = 0            ## 지금(또는 마지막) 타 번호
 var combo_hits: Array = []      ## balance combo.hits
 var chain_window: float = 0.5
@@ -101,13 +102,27 @@ var known_glyphs: Array:
 const SKILL_KEYS: Array[StringName] = [&"skill_q", &"skill_w", &"skill_e", &"skill_r", &"ult"]
 var skills: Dictionary = {}         ## 키 → 정의
 var skill_cd: Dictionary = {}       ## 키 → 남은 재사용 대기(초)
-var skill_key: StringName = &""     ## 지금(또는 마지막) 쓴 스킬
+var skill_key: StringName = &""     ## 지금(또는 마지막) 쓴 스킬 칸
+var skill_id: StringName = &""      ## 그 칸에 끼워 있던 기술 id(g1.3.178 — 화면 연출·동작은 이것으로 고른다)
+var _data: GameData
 var skill_dir := Vector2.RIGHT
 var skill_from := Vector2.ZERO      ## 쓰기 시작한 자리(돌진의 지나온 길·도약 출발점)
 var skill_to := Vector2.ZERO        ## 도약 내려찍기의 내릴 자리
 var skill_tick_n: int = 0           ## 도는 기술(회오리)의 지난 판정 수
 var skill_strike: int = -1          ## 이번 칸이 판정 순간이면 판정 번호(World가 판정 후 -1로)
 var skill_strike_more: Array[int] = []   ## 같은 칸에 겹친 판정(같은 t의 판정이 둘 이상 — 예전엔 마지막 것만 나갔다, 대일몰 본 폭발이 빠짐)
+var cast_n: int = 0                 ## 스킬을 쓴 횟수(g1.3.195 — World가 새로 쓴 것을 알아채 한 번 쓰기 기록을 새로 함)
+var cast_hits: int = 0              ## 이번에 쓴 스킬이 맞힌 수(World가 셈) — 늘어남(소나기 b2·도리깨 b2)이 읽음
+var skill_ext: float = 0.0          ## 맞힌 만큼 늘어난 스킬 시간(초, def.extend)
+var cast_still := false             ## 서서 쏨(움직이지 않던 채로 씀 — 매눈 b 숨은 급소가 빨리 당김)
+var cast_recast := false            ## 이번 쓰기가 다시 쓰기(치달음 b·b2)인가
+var cast_final := false             ## 다시 쓰기의 마지막(치달음 b2 = 뛰어올라 내리찍기)
+var recast_n: Dictionary = {}       ## 칸 → 남은 다시 쓰기 수(def.recast)
+var recast_t: Dictionary = {}       ## 칸 → 다시 쓰기 남은 시간(초). 0이 되면 재사용 대기가 시작
+var _recast_cd: Dictionary = {}     ## 칸 → 다시 쓰기가 끝나면 걸 재사용 대기
+var _recast_base: Dictionary = {}   ## 칸 → 마지막 다시 쓰기 동안 바꿔 낀 정의의 원래 것
+var haste_k: float = 0.0            ## 바람길 위 빨라짐(돌개 a2, World가 칸마다 채움)
+var spin_end_done := false          ## 도는 기술 끝 내리찍기를 했나(회리 b2)
 var skill_fail: StringName = &""    ## 마지막으로 룬빛이 모자라 못 쓴 스킬
 var skill_fail_n: int = 0           ## 못 쓴 횟수(화면이 바뀐 것을 보고 칸을 번쩍 — 한 프레임에 칸이 여러 번 돌아도 안 놓침)
 var _skill_buf: float = -1.0
@@ -214,11 +229,9 @@ func _init(data: GameData) -> void:
 	flask_time = float(f.get("time", 1.0))
 	flask_per_kill = 1.0 / maxf(float(f.get("kills_per_charge", 4)), 1.0)
 	growth = Growth.new(data.balance.get("growth", {}) as Dictionary, class_id)
-	var sk: Dictionary = data.section("skills") if data.balance.has("skills") else {}
-	for k: StringName in SKILL_KEYS:
-		if sk.has(str(k)):
-			skills[k] = sk[str(k)]
-			skill_cd[k] = 0.0
+	_data = data
+	growth.set_default_slots(data.loadout(class_id))
+	rebuild_skills()
 	refresh_stats(true)
 
 
@@ -278,13 +291,15 @@ func stop() -> void:
 ## w: 적 위치를 묻는 데만 쓴다(다가가서 벨 적). 판정은 World.
 func tick(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 	_repath_cd -= dt
-	act_t += dt
+	act_dt = dt * skill_speed() if act == Act.SKILL else dt   # 빨라짐(룬 변형 quick·진화 speed): 스킬 동작 시간이 빨리 흐름
+	act_t += act_dt
 	_since_combo += dt
 	strike = -1
 	skill_strike = -1
 	skill_strike_more.clear()
 	for k: StringName in skill_cd:
 		skill_cd[k] = maxf(float(skill_cd[k]) - dt, 0.0)
+	_tick_recast(dt)
 	buff_t = maxf(buff_t - dt, 0.0)
 	_skill_buf -= dt
 	dash_cd_t = maxf(dash_cd_t - dt, 0.0)
@@ -562,7 +577,31 @@ func _skill_ready(k: StringName) -> bool:
 	if not skill_usable(k):
 		return false
 	var def: Dictionary = skills[k]
-	return float(skill_cd[k]) <= 0.0 and rune >= float(def.get("cost", 0.0))
+	return float(skill_cd[k]) <= 0.0 and (recast_ready(k) or rune >= float(def.get("cost", 0.0)))
+
+
+## 다시 쓰기 창 닫기: 재사용 대기를 건다(남은 다시 쓰기는 버림).
+func _close_recast(k: StringName) -> void:
+	recast_n[k] = 0
+	recast_t[k] = 0.0
+	skill_cd[k] = maxf(float(skill_cd.get(k, 0.0)), float(_recast_cd.get(k, 0.0)))
+
+
+func _tick_recast(dt: float) -> void:
+	for k: StringName in recast_t:
+		if float(recast_t[k]) > 0.0:
+			recast_t[k] = maxf(float(recast_t[k]) - dt, 0.0)
+			if float(recast_t[k]) <= 0.0 and int(recast_n.get(k, 0)) > 0:
+				_close_recast(k)
+	for k: StringName in _recast_base.keys():
+		if not (act == Act.SKILL and skill_key == k):   # 마지막 다시 쓰기가 끝나면 원래 정의로
+			skills[k] = _recast_base[k]
+			_recast_base.erase(k)
+
+
+## 다시 쓰기를 기다리는 중인가(행동 막대가 칸을 밝힘).
+func recast_ready(k: StringName) -> bool:
+	return int(recast_n.get(k, 0)) > 0 and float(recast_t.get(k, 0.0)) > 0.0
 
 
 ## 기억해 둔 스킬 입력을 쓴다. 룬빛이 모자라면 skill_fail로 알리고 입력을 버린다. 재사용 대기 중이면 입력을 잠깐 기억해 둔다.
@@ -574,18 +613,50 @@ func _try_skill(cmd: PlayerCmd) -> bool:
 	var def: Dictionary = skills[k]
 	if float(skill_cd[k]) > 0.0:
 		return false
-	var cost := float(def.get("cost", 0.0))
+	var again := int(recast_n.get(k, 0)) > 0 and float(recast_t.get(k, 0.0)) > 0.0   # 다시 쓰기(룬빛 안 씀)
+	var cost := 0.0 if again else float(def.get("cost", 0.0))
 	if rune < cost:
 		skill_fail = k
 		skill_fail_n += 1
 		_skill_buf = -1.0
 		return false
 	rune -= cost
-	skill_cd[k] = float(def.get("cd", 1.0)) * maxf(1.0 - growth.oath("cd") - (growth.oath("ult_cd") if k == &"ult" else 0.0), 0.3)
+	var cd_full := float(def.get("cd", 1.0)) * maxf(1.0 - growth.oath("cd") - (growth.oath("ult_cd") if k == &"ult" else 0.0), 0.3)
+	cast_recast = again
+	cast_final = false
+	if again:
+		recast_n[k] = int(recast_n[k]) - 1
+		if int(recast_n[k]) <= 0:
+			var rc0: Dictionary = def.get("recast", {})
+			if rc0.get("final") is Dictionary:   # 마지막 다시 쓰기는 다른 꼴(치달음 b2 = 뛰어올라 내리찍기)
+				var fin: Dictionary = def.duplicate(true)
+				ArtForge.merge_def(fin, rc0["final"])
+				fin.erase("recast")
+				_recast_base[k] = def
+				skills[k] = fin
+				cast_final = true
+			_close_recast(k)
+	elif def.get("recast") is Dictionary:
+		# 다시 쓰기(치달음 b·b2): window초 안에 n번 더 쓸 수 있고(룬빛 안 씀), 다 쓰거나 시간이 지나면 재사용 대기가 시작
+		var rc: Dictionary = def["recast"]
+		recast_n[k] = int(rc.get("n", 1))
+		recast_t[k] = float(rc.get("window", 3.0))
+		_recast_cd[k] = cd_full
+		skill_cd[k] = 0.25
+	else:
+		skill_cd[k] = cd_full
 	_skill_buf = -1.0
+	if again:
+		def = skills[k]
+	cast_still = cur_speed < 0.5
 	act = Act.SKILL
 	act_t = 0.0
 	skill_key = k
+	skill_id = StringName(str(def.get("id", k)))
+	cast_n += 1
+	cast_hits = 0
+	skill_ext = 0.0
+	spin_end_done = false
 	skill_tick_n = 0
 	burn_k = 1.0
 	burned = 0
@@ -642,6 +713,14 @@ func guarding() -> bool:
 
 
 ## 판정 목록(balance skills.*.strikes): [{t, shape, …}] — 판정마다 모양·배수·밀침이 다르다.
+## 지금 쓰는 스킬의 빠르기(ArtForge speed — 룬 변형 빨라짐·진화). 스킬 밖이면 1.
+func skill_speed() -> float:
+	if act != Act.SKILL or not skills.has(skill_key):
+		return 1.0
+	var sd: Dictionary = skills[skill_key]
+	return float(sd.get("speed", 1.0)) + (float(sd.get("still_speed", 0.0)) if cast_still else 0.0)
+
+
 func skill_strikes(def: Dictionary) -> Array:
 	return def.get("strikes", [])
 
@@ -665,8 +744,8 @@ func _tick_skill(cmd: PlayerCmd, dt: float) -> void:
 	if def.has("dash"):
 		var t0 := float(def.get("dash_from", 0.0))
 		var t1 := float(def.get("dash_to", 0.2))
-		if act_t > t0 and act_t - dt < t1:
-			var span := minf(act_t, t1) - maxf(act_t - dt, t0)
+		if act_t > t0 and act_t - act_dt < t1:
+			var span := minf(act_t, t1) - maxf(act_t - act_dt, t0)
 			var spd := float(def["dash"]) / maxf(t1 - t0, 0.01)
 			var ddir := -skill_dir if bool(def.get("dash_back", false)) else skill_dir   # 물러서며 쏘기: 바라보는 쪽은 그대로, 몸은 뒤로
 			_slide(ddir * spd * span)
@@ -676,22 +755,36 @@ func _tick_skill(cmd: PlayerCmd, dt: float) -> void:
 		# 도약: leap_from~leap_to 동안 출발점 → 내릴 자리(가속 없이 곧게, 높이는 화면이 그림)
 		var t0 := float(def.get("leap_from", 0.1))
 		var t1 := float(def.get("leap_to", 0.5))
-		if act_t > t0 and act_t - dt < t1:
+		if act_t > t0 and act_t - act_dt < t1:
 			var u := clampf((act_t - t0) / maxf(t1 - t0, 0.01), 0.0, 1.0)
 			var goal := skill_from.lerp(skill_to, u)
 			var step := goal - pos
 			vel = step / maxf(dt, 1e-4)
 			cur_speed = vel.length()
 			_slide(step)
+	if def.get("walk_k") is float and (cmd.move_held or cmd.move_pressed):   # 걸으면서 쏨(소나기 a): 커서 쪽으로 걸음을 늦춰 걷는다
+		var wto := cmd.cursor - pos
+		if wto.length() > 0.6:
+			var wspd := speed * float(def["walk_k"])
+			_slide(wto.normalized() * minf(wspd * dt, wto.length() - 0.5))
+			vel = wto.normalized() * wspd
+			cur_speed = wspd
+	var t_end := skill_time(def)
 	var strikes := skill_strikes(def)
 	for i in strikes.size():
-		var t := float((strikes[i] as Dictionary).get("t", 0.0))
-		if act_t - dt < t and act_t >= t:
+		var sp: Dictionary = strikes[i]
+		var t := float(sp.get("t", 0.0))
+		if sp.has("at_end"):   # 늘어난 끝에 나가는 판정(소나기 b2 끝 화살)
+			t = maxf(t, t_end - float(sp["at_end"]))
+		if t > t_end:   # 늘어나지 않은 동안은 나가지 않는 판정(맞힌 만큼만)
+			continue
+		if act_t - act_dt < t and act_t >= t:
 			if skill_strike < 0:
 				skill_strike = i
 			else:
 				skill_strike_more.append(i)
-	if act_t >= float(def.get("cancel", def.get("time", 0.5))):
+	var walking := def.has("walk_k") and (cmd.move_held or cmd.move_pressed)
+	if act_t >= float(def.get("cancel", def.get("time", 0.5))) + skill_ext and not walking:
 		if _dash_buf > 0.0 and dash_cd_t <= 0.0:
 			_end_skill()
 			_start_dash(cmd)
@@ -703,8 +796,19 @@ func _tick_skill(cmd: PlayerCmd, dt: float) -> void:
 		if cmd.move_pressed or cmd.move_held or _attack_buf > 0.0:
 			_end_skill()
 			return
-	if act_t >= float(def.get("time", 0.5)):
+	if act_t >= t_end:
 		_end_skill()
+
+
+## 이번 쓰기의 끝 시각: time + 맞힌 만큼 늘어난 시간(def.extend {need, per_hit, max} — 맞힌 수가 need 이상이면 per_hit초씩, 최대 max).
+func skill_time(def: Dictionary) -> float:
+	var t := float(def.get("time", 0.5))
+	if def.get("extend") is Dictionary:
+		var ex: Dictionary = def["extend"]
+		var need := int(ex.get("need", 1))
+		skill_ext = 0.0 if cast_hits < need else minf(float(ex.get("max", 0.5)), float(ex.get("per_hit", 0.1)) * float(cast_hits - need + 1))
+		t += skill_ext
+	return t
 
 
 ## 성훈 님 12-17 18:02 「휠윈드는 한 번만 누르면 2초 돌게 — 코스트를 계속 쓰는 게 아니야. 너무 느리고 캐릭터도 느려져,
@@ -715,7 +819,17 @@ func _tick_spin(cmd: PlayerCmd, def: Dictionary, dt: float) -> void:
 		_end_skill()
 		_start_dash(cmd)
 		return
-	if act_t >= float(def.get("time", 2.0)):
+	var spin_t := float(def.get("time", 2.0))
+	if def.get("spin_end") is Dictionary:   # 끝 내리찍기(회리 b2 폭풍의 눈): 돌기가 끝나면 솟구쳐 올라 내리찍고 끝
+		var se: Dictionary = def["spin_end"]
+		if act_t >= spin_t:
+			if not spin_end_done and act_t >= spin_t + float(se.get("hit", 0.32)):
+				spin_end_done = true
+				skill_strike = _spin_end_i(def)
+			if act_t >= spin_t + float(se.get("total", 0.55)):
+				_end_skill()
+			return
+	if act_t >= spin_t:
 		_end_skill()
 		return
 	# 커서 쪽으로(돌면서 끌고 다니는 회오리 — D4·로아 휠윈드). 커서가 발밑이면 제자리에서 돈다
@@ -734,6 +848,14 @@ func _tick_spin(cmd: PlayerCmd, def: Dictionary, dt: float) -> void:
 	if n > skill_tick_n:
 		skill_tick_n = n
 		skill_strike = 0
+
+
+func _spin_end_i(def: Dictionary) -> int:
+	var st: Array = def.get("strikes", [])
+	for i in st.size():
+		if bool((st[i] as Dictionary).get("spin_end", false)):
+			return i
+	return 0
 
 
 func _end_skill() -> void:
@@ -832,9 +954,46 @@ func xp_next() -> float:
 
 ## 성장 상태를 통째로 바꿔 끼운다(직업 바꾸기·저장 불러오기). 능력치를 다시 얹고 체력을 채운다.
 func set_growth(g: Growth) -> void:
+	var changed := g.class_id != class_id
 	growth = g
 	growth.set_class(class_id)
+	if changed:   # 다른 직업의 칸은 새 직업 기본 칸으로(배운 글자·기술 랭크는 캐릭터 것이라 남음)
+		growth.skill_slots = {}
+	growth.set_default_slots(_data.loadout(class_id) if _data != null else {})
+	rebuild_skills()
 	refresh_stats(true)
+
+
+## 칸(skill_q…ult) → 끼운 기술 정의를 다시 만든다(g1.3.178). F = E·R 두 글자의 낱말(짝 없으면 기본 낱말 그대로).
+func rebuild_skills() -> void:
+	if _data == null:
+		return
+	var pool := _data.skill_pool(class_id)
+	var e := str(growth.skill_slots.get("skill_e", ""))
+	var r := str(growth.skill_slots.get("skill_r", ""))
+	var w := _data.word_for(e, r)
+	if w != "" and pool.has(w):
+		growth.skill_slots["ult"] = w
+	skills.clear()
+	_recast_base.clear()
+	var mods_cfg: Dictionary = _data.balance.get("mods", {})
+	for k: StringName in SKILL_KEYS:
+		var id := str(growth.skill_slots.get(str(k), ""))
+		if pool.has(id):   # g1.3.194 기술 진화·룬 변형을 입힌 정의(ArtForge — 원래 정의는 그대로)
+			skills[k] = ArtForge.build(pool[id], growth.evo_keys(id, pool[id]), growth.mods_of(id), mods_cfg)
+			if not skill_cd.has(k):
+				skill_cd[k] = 0.0
+
+
+## 칸에 기술 끼우기(스킬 창). 스킬을 쓰는 중이면 안 된다. 성공하면 true.
+func equip_skill(k: StringName, id: String) -> bool:
+	if act == Act.SKILL or _data == null:
+		return false
+	var pool := _data.skill_pool(class_id)
+	if not pool.has(id) or not growth.equip(k, pool[id]):
+		return false
+	rebuild_skills()
+	return true
 
 
 ## 레벨을 바로 정한다(시험·캡처 도구). 단련 점은 새 레벨 기준으로 남는다.
@@ -926,7 +1085,7 @@ func _move(dt: float) -> void:
 		return
 	# 속도 크기는 시간 상수 accel_tau로 붙고(프레임 수와 무관), 방향은 바로 다음 점 쪽(디아블로·로아식 반응).
 	var k := 1.0 - exp(-dt / accel_tau) if accel_tau > 0.0 else 1.0
-	cur_speed = lerpf(cur_speed, speed * (1.0 + (buff_speed if buff_t > 0.0 else 0.0)), k)
+	cur_speed = lerpf(cur_speed, speed * (1.0 + (buff_speed if buff_t > 0.0 else 0.0) + haste_k), k)
 	var budget := cur_speed * dt
 	var start := pos
 	# 한 칸 안에서 여러 꺾임점을 지나도 속도를 잃지 않게 남은 거리만큼 이어서 간다.

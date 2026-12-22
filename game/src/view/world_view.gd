@@ -29,6 +29,7 @@ var skill_fx: SkillFx                  ## 스킬·자동 스킬 이펙트(g1.3.5
 var vfx: VfxKit                       ## 타격 번쩍·불티 줄·잔상 띠·빛(g1.3.130)
 var class_fx: ClassFx                  ## 길잡이·점등사 화살·탄·바닥 빛·표식·등불막(g1.3.114)
 var glyph_fx: RuneGlyphFx              ## 룬 문자 쓰기·새겨짐·남음(g1.3.125, 기준서 v3)
+var mod_fx: ModFx                      ## 기술 진화·룬 변화 이펙트·적 상태(g1.3.202)
 var _enemy_views: Dictionary = {}      ## 적 id → EnemyView
 var enemy_shots: EnemyShots            ## 적 투사체 그림(g1.3.129)
 var _shot_looks: Dictionary = {}       ## 적 종류 → 투사체 모양(bolt·orb·ray)
@@ -66,6 +67,9 @@ func setup(w: World) -> void:
 	glyph_fx = RuneGlyphFx.new()
 	add_child(glyph_fx)
 	glyph_fx.setup(world, player_view)
+	mod_fx = ModFx.new()
+	add_child(mod_fx)
+	mod_fx.setup(world, player_view, skill_fx, fx, vfx)
 	_build_target_marker()
 	_build_vignette()
 	apply_graphics()
@@ -104,8 +108,10 @@ func rebuild_player() -> void:
 	skill_fx.player_view = player_view
 	class_fx.player_view = player_view
 	glyph_fx.player_view = player_view
+	mod_fx.player_view = player_view
 	skill_fx.clear_all()
 	class_fx.clear_all()
+	mod_fx.clear_all()
 	old.queue_free()
 
 
@@ -184,6 +190,8 @@ func apply_graphics() -> void:
 	if class_fx != null:
 		class_fx.quality = graphics.level
 		vfx.quality = graphics.level
+	if mod_fx != null:
+		mod_fx.quality = graphics.level
 	_light_check = 0.0
 
 
@@ -213,6 +221,7 @@ func lower_graphics() -> String:
 func on_events(list: Array[Dictionary]) -> void:
 	for e in list:
 		class_fx.on_event(e)
+		mod_fx.on_event(e)
 		match e["kind"]:
 			&"map_loaded":
 				_rebuild_map()
@@ -221,6 +230,7 @@ func on_events(list: Array[Dictionary]) -> void:
 				skill_fx.clear_all()
 				class_fx.clear_all()
 				glyph_fx.clear_all()
+				mod_fx.clear_all()
 			&"recall_done", &"portal_used":
 				_on_recall_arrive()
 			&"door_opened":
@@ -386,7 +396,7 @@ func _on_hit(e: Dictionary) -> void:
 		return   # 자동 스킬은 주인공 손을 멈추지 않는다(손맛 멈춤은 내 손으로 벤 것만)
 	if world.player.class_id != "berserker":
 		return   # 활·지팡이는 멀리서 맞힌다 — 손을 멈추면 쏘는 몸이 끊겨 보인다(손맛은 화살 끝의 빛·숫자로)
-	if e.get("skill", &"") == &"skill_q":
+	if str((world.player.skills.get(e.get("skill", &""), {}) as Dictionary).get("shape", "")) == "spin":
 		return   # 회오리(g1.3.109): 0.2초마다 맞힐 때마다 몸이 멈추면 박자 맞춰 끊겨 '붕쯔붕쯔'(성훈 님 12-21) — 도는 몸은 멈추지 않는다
 	player_view.model.hitstop(0.08 if crit or died else 0.05)
 	if crit or died:
@@ -531,6 +541,7 @@ func render(alpha: float) -> void:
 	skill_fx.render(alpha)
 	class_fx.render(alpha)
 	glyph_fx.render(alpha)
+	mod_fx.render(alpha)
 	if map_view != null and not map_view.npcs.is_empty():
 		map_view.tick_npcs(player_view.position)
 	if map_view != null:
@@ -592,12 +603,12 @@ func render(alpha: float) -> void:
 ## 스킬을 쓰는 순간의 신호(QA 12-21 #5 「내가 스킬을 썼다는 걸 더 알 수 있게」): 발밑 빛 고리 + 가슴 빛 번쩍 + 둘레를 밝히는 순간 광원.
 ## 색은 스킬마다 다르다(CAST_TINT) — 평타와 한눈에 갈리고, 스킬끼리도 갈린다. 궁극기는 고리 둘 + 흔들림.
 const CAST_TINT := {
-	"berserker": {&"skill_q": Color(1.0, 0.62, 0.25), &"skill_w": Color(1.0, 0.36, 0.16), &"skill_e": Color(0.86, 0.82, 0.74),
-		&"skill_r": Color(1.0, 0.5, 0.18), &"ult": Color(1.0, 0.86, 0.55)},
-	"hunter": {&"skill_q": Color(1.0, 0.84, 0.42), &"skill_w": Color(1.0, 0.95, 0.75), &"skill_e": Color(0.62, 0.95, 0.82),
-		&"skill_r": Color(1.0, 0.78, 0.35), &"ult": Color(1.0, 0.7, 0.55)},
-	"mage": {&"skill_q": Color(0.55, 0.82, 1.0), &"skill_w": Color(1.0, 0.52, 0.2), &"skill_e": Color(1.0, 0.8, 0.45),
-		&"skill_r": Color(0.82, 0.72, 1.0), &"ult": Color(1.0, 0.45, 0.28)},
+	"berserker": {&"hoeri": Color(1.0, 0.62, 0.25), &"gareum": Color(1.0, 0.36, 0.16), &"jat": Color(0.86, 0.82, 0.74),
+		&"salbyeol": Color(1.0, 0.5, 0.18), &"sareum": Color(1.0, 0.86, 0.55)},
+	"hunter": {&"bitsal": Color(1.0, 0.84, 0.42), &"hwae": Color(1.0, 0.95, 0.75), &"matbaram": Color(0.62, 0.95, 0.82),
+		&"sal": Color(1.0, 0.78, 0.35), &"gatbalgi": Color(1.0, 0.7, 0.55)},
+	"mage": {&"doenseori": Color(0.55, 0.82, 1.0), &"ingeol": Color(1.0, 0.52, 0.2), &"chorong": Color(1.0, 0.8, 0.45),
+		&"daenggim": Color(0.82, 0.72, 1.0), &"haeneomi": Color(1.0, 0.45, 0.28)},
 }
 var _cast_act := -1
 var _cast_t := 0.0
@@ -610,7 +621,7 @@ func _cast_cue(pl: Player) -> void:
 	_cast_t = pl.act_t
 	if not fresh or vfx == null:
 		return
-	var tint: Color = (CAST_TINT.get(pl.class_id, CAST_TINT["berserker"]) as Dictionary).get(pl.skill_key, Color(1.0, 0.7, 0.4))
+	var tint: Color = (CAST_TINT.get(pl.class_id, CAST_TINT["berserker"]) as Dictionary).get(pl.skill_id, Color(1.0, 0.7, 0.4))
 	var ult := pl.skill_key == &"ult"
 	var at := player_view.position
 	fx.shock(at, 2.4 if ult else 1.5, 0.34, tint)

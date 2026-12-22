@@ -53,7 +53,17 @@ var level: int = 1               ## 적 레벨(5단계 성장 v2 8-3 — World.l
 
 var hurt_t: float = 0.0
 var slow_t: float = 0.0          ## 남은 느려짐 시간(g1.3.113 — 신호 화살·서리 문자·등불 결계·물러서며 쏘기)
+var hex_t: float = 0.0           ## 룬 변형 그림자(g1.3.194): 남은 약해짐 시간
+var hex_k: float = 0.0           ## 약해짐 = 더 받는 피해 비율
+var burn_t: float = 0.0          ## 룬 변형 잿불: 남은 불탐 시간(피해는 World._tick_burns)
+var burn_dps: float = 0.0        ## 초당 불탐 피해
+var burn_tick: float = 0.0
+var burn_spread: float = 0.0     ## 옮겨붙는 불(룬 변화 burn_spread): 타다 쓰러지면 이 반지름(m) 안 적에게 불이 옮음
+var frozen_t: float = 0.0        ## 얼음(룬 변화 freeze·shatter, g1.3.195): 남은 언 시간 — 걷기·공격 멈춤(정예 절반, 보스는 안 얼고 20% 느려짐)
+var shatter_amt: float = 0.0     ## 언 채로 쓰러지면 둘레로 튀는 얼음 피해(서릿발·살얼음)
+var shatter_r: float = 0.0
 var slow_k: float = 0.0          ## 느려짐 정도(0~0.8, 이동 빠르기에서 뺌)
+var root_t: float = 0.0          ## 묶임 남은 시간(g1.3.189 길잡이 바람 덫) — 제자리에 묶여 걷기·뛰어들기·밀림 없음, 공격은 함
 var launch_t: float = -1.0       ## 띄워진 순간의 세계 시각(화면이 몸을 띄움). 띄워진 동안은 움찔(HURT)로 묶임
 var launch_h: float = 0.0        ## 띄운 높이(m)
 var dead_t: float = 0.0
@@ -149,7 +159,8 @@ func setup(kind_name: String, cfg: Dictionary, at: Vector2) -> void:
 
 ## 맞음. 돌려주는 것: 이번에 죽었나.
 ## stun = 묶어 둘 시간(초, 굳센 몸(poise)은 안 묶임), launch = 띄울 높이(m, 굳센 몸은 안 뜸), now = 세계 시각(띄운 순간 기록).
-func take_hit(amount: float, from_dir: Vector2, knock: float, stun := 0.0, launch := 0.0, now := 0.0) -> bool:
+## brk = 무력화 배수(g1.3.181 파성추「메」처럼 무력화를 크게 쌓는 판정, 판정의 break).
+func take_hit(amount: float, from_dir: Vector2, knock: float, stun := 0.0, launch := 0.0, now := 0.0, brk := 1.0) -> bool:
 	last_blocked = false
 	last_dmg = amount
 	if state == State.DEAD or state == State.RETURN:
@@ -176,7 +187,7 @@ func take_hit(amount: float, from_dir: Vector2, knock: float, stun := 0.0, launc
 		_enter(State.DEAD)
 		return true
 	if stagger_max > 0.0 and state != State.GROGGY:
-		stagger += amount * (1.0 + stun * 2.0 + launch)
+		stagger += amount * (1.0 + stun * 2.0 + launch) * brk
 		if stagger >= stagger_max:
 			stagger = 0.0
 			air = 0.0
@@ -212,6 +223,45 @@ func slow(k: float, t: float) -> void:
 		return
 	slow_k = maxf(slow_k if slow_t > 0.0 else 0.0, clampf(k, 0.0, 0.8))
 	slow_t = maxf(slow_t, t)
+
+
+## 약해짐(룬 변형 그림자): 더 센 쪽·더 긴 쪽을 남김.
+func hex(k: float, t: float) -> void:
+	if state == State.DEAD:
+		return
+	hex_k = maxf(hex_k if hex_t > 0.0 else 0.0, k)
+	hex_t = maxf(hex_t, t)
+
+
+## 불탐(룬 변형 잿불): 초당 피해는 센 쪽, 시간은 새로 채움.
+func ignite(dps: float, t: float) -> void:
+	if state == State.DEAD:
+		return
+	burn_dps = maxf(burn_dps if burn_t > 0.0 else 0.0, dps)
+	burn_t = maxf(burn_t, t)
+
+
+## 얼음(g1.3.195 룬 변화): 보통 적은 t초 꽁꽁 묶임(걷기·공격·몸 돌리기 멈춤), 정예·네임드는 절반, 보스는 얼지 않고 20% 느려짐.
+## 돌려줌: 실제로 얼었나.
+func freeze(t: float) -> bool:
+	if state == State.DEAD or t <= 0.0:
+		return false
+	if rank == "boss":
+		slow(0.2, t)
+		return false
+	frozen_t = maxf(frozen_t, t * (0.5 if heavy() else 1.0))
+	return true
+
+
+func frozen() -> bool:
+	return frozen_t > 0.0 and state != State.DEAD
+
+
+## 묶임(g1.3.189 바람 덫): 정예·보스는 절반만. 더 긴 쪽을 남김.
+func root(t: float) -> void:
+	if state == State.DEAD:
+		return
+	root_t = maxf(root_t, t * (0.5 if heavy() else 1.0))
 
 
 func wake() -> void:
@@ -263,8 +313,28 @@ func targetable() -> bool:
 
 
 func tick(dt: float, w: World) -> void:
+	if frozen_t > 0.0:   # 얼음: 이 칸은 아무것도 안 함(하던 공격도 멈춘 채 — 녹으면 이어 함)
+		frozen_t = maxf(frozen_t - dt, 0.0)
+		slow_t = maxf(slow_t - dt, 0.0)
+		hex_t = maxf(hex_t - dt, 0.0)
+		root_t = maxf(root_t - dt, 0.0)
+		knock_v = Vector2.ZERO
+		speed_now = 0.0
+		strike_now = false
+		return
+	var p0 := pos
+	_tick(dt, w)
+	if root_t > 0.0:   # 묶임: 이 칸의 제 발 움직임(걷기·옆걸음·뛰어들기·밀림)을 모두 되돌림
+		root_t = maxf(root_t - dt, 0.0)
+		pos = p0
+		knock_v = Vector2.ZERO
+		speed_now = 0.0
+
+
+func _tick(dt: float, w: World) -> void:
 	strike_now = false
 	slow_t = maxf(slow_t - dt, 0.0)
+	hex_t = maxf(hex_t - dt, 0.0)
 	orders.clear()
 	requests.clear()
 	for k: String in move_cd:

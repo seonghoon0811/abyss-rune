@@ -70,6 +70,11 @@ const BALANCE: Dictionary = {
 		"xp_k": "num:>0",
 		"xp_pow": "num:1..3",
 		"max_level": "int:1..200",
+		"early_xp": "num:0..1",
+		"early_xp_until": "int:1..200",
+		"late_xp": "num:1..10",
+		"late_xp_from": "int:1..200",
+		"late_xp_to": "int:1..200",
 		"enemy_xp_lv": "num:0..1",
 		"named_xp": "num:>=0",
 		"boss_xp": "num:>=0",
@@ -89,6 +94,7 @@ const BALANCE: Dictionary = {
 		"unlock": "dict:int:1..200",
 		"rank_max": "int:1..10",
 		"rank_k": "num:0..1",
+		"mod_slots": "list:int:1..200",   # 룬 변형 칸이 열리는 레벨(g1.3.194)
 		"vessel": "list:int:1..200",
 		"rune_gift_lv": "int:1..200",
 		"dup_shards": "int:0..10000",
@@ -183,6 +189,7 @@ const BALANCE: Dictionary = {
 		"reward": "dict:dict",
 		"altar": {"time": "num:0..600", "dmg": "num:0..5", "per_stele": "num:0..5", "max": "num:0..5"},
 	},
+	"mods": "dict",          # 룬 변형 돌 16종(g1.3.194, 시트 03 룬변형) — ArtForge·Growth.roll_mod, 칸은 test_art_forge.gd가 확인
 	"vendor": {              # 야영지 시설 숫자(g1.3.176, Vendor · TalkWindow)
 		"rune_price": "list:int:0..1000000",
 		"offer_step": "int:1..10000",

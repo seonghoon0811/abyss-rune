@@ -1596,6 +1596,182 @@ func _attach_class_weapon(kind: String) -> void:
 	weapon.transform = Transform3D(b, fr[2] + (fr[1] as Basis) * (w["off"] as Vector3))
 	(fr[0] as Node3D).add_child(weapon)
 	_own_rune_mat()
+	if kind == "bow":
+		_make_bow_string()
+
+
+## 길잡이 활 시위·빛 화살(g1.3.188, 성훈 님 12-21 「쏘는 동작 매우 어색」): 시위는 모델에 없고 여기서 두 토막 빛 실로 그린다.
+## 쏘는 동작(h_* 중 서기·걷기·달리기·대시 빼고)에서 오른손 손가락이 시위 자리(쉬는 시위 ±0.1m)에 오면 시위를 잡고,
+## 그다음엔 손가락을 따라 시위가 V로 꺾이며 빛 화살이 걸린다. 손이 잡는 틀 밖으로 튀거나(놓는 동작) 화살이 실제로
+## 나가면(bow_loose — ClassFx가 proj_fire에서 부름) 놓고, 시위가 잠깐 떨리며 제자리로. 동작만 바르게 지으면 모든 쏘기에 맞는다.
+const BOW_NOCKS: Array[Vector3] = [Vector3(-0.0984, 0.7414, 0.0), Vector3(-0.0984, -0.7414, 0.0)]   ## class_weapons.bow가 찍은 값
+const BOW_REST := Vector3(0.03, 0.086, 0.022)   ## 화살 받침(손잡이 위 과녁 쪽 턱, 옆)
+const BOW_ARROW_LEN := 0.84
+const BOW_IDLE_ANIMS := ["h_idle", "h_walk", "h_run", "h_dash"]
+var _bow_seg: Array[MeshInstance3D] = []
+var _bow_arrow: Node3D
+var _bow_hold := false
+var _bow_form := 0.0        ## 빛 화살이 맺히는 정도(0~1)
+var _bow_snap := 0.0        ## 놓은 뒤 지난 시간(떨림), 음수 = 떨림 없음
+var _bow_cool := 0.0        ## 놓은 직후 다시 잡지 않는 시간
+var _bow_finger := -1
+var _bow_anim := ""
+var _bow_fresh := 0.0
+var bow_draw := 0.0         ## 지금 당긴 길이(m, 쉬는 시위에서) — 시험·이펙트가 읽음
+
+
+func _bow_mat(col: Color, energy: float, alpha := 1.0) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = Color(col.r, col.g, col.b, alpha)
+	m.emission_enabled = true
+	m.emission = col
+	m.emission_energy_multiplier = energy
+	if alpha < 1.0:
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	return m
+
+
+func _make_bow_string() -> void:
+	_bow_finger = skeleton.find_bone("middle_02_r")
+	var smat := _bow_mat(Color(1.0, 0.84, 0.55), 2.2)
+	for i in 2:
+		var mi := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.0042
+		cm.bottom_radius = 0.0042
+		cm.height = 1.0
+		cm.radial_segments = 4
+		cm.rings = 1
+		cm.material = smat
+		mi.mesh = cm
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		weapon.add_child(mi)
+		_bow_seg.append(mi)
+	# 빛 화살: 원점 = 오늬(시위에 거는 끝), +X = 촉 쪽
+	_bow_arrow = Node3D.new()
+	weapon.add_child(_bow_arrow)
+	var shaft := MeshInstance3D.new()
+	var sm := CylinderMesh.new()
+	sm.top_radius = 0.0048
+	sm.bottom_radius = 0.0048
+	sm.height = BOW_ARROW_LEN - 0.07
+	sm.radial_segments = 5
+	sm.rings = 1
+	sm.material = _bow_mat(Color(1.0, 0.8, 0.48), 1.8)
+	shaft.mesh = sm
+	shaft.rotation = Vector3(0, 0, -PI * 0.5)
+	shaft.position = Vector3((BOW_ARROW_LEN - 0.07) * 0.5, 0, 0)
+	_bow_arrow.add_child(shaft)
+	var head := MeshInstance3D.new()
+	var hm := CylinderMesh.new()
+	hm.top_radius = 0.0
+	hm.bottom_radius = 0.013
+	hm.height = 0.075
+	hm.radial_segments = 4
+	hm.rings = 1
+	hm.material = _bow_mat(Color(1.0, 0.9, 0.7), 4.5)
+	head.mesh = hm
+	head.rotation = Vector3(0, 0, -PI * 0.5)
+	head.position = Vector3(BOW_ARROW_LEN - 0.035, 0, 0)
+	_bow_arrow.add_child(head)
+	for k in 2:   # 깃 둘(빛 날개, 엇갈려)
+		var f := MeshInstance3D.new()
+		var q := QuadMesh.new()
+		q.size = Vector2(0.11, 0.028)
+		q.material = _bow_mat(Color(1.0, 0.62, 0.26), 1.6, 0.7)
+		(q.material as StandardMaterial3D).cull_mode = BaseMaterial3D.CULL_DISABLED
+		f.mesh = q
+		f.position = Vector3(0.075, 0, 0)
+		f.rotation = Vector3(PI * 0.5 * k, 0, 0)
+		_bow_arrow.add_child(f)
+	for c: Node in _bow_arrow.get_children():
+		(c as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_bow_arrow.visible = false
+	_place_bow_string(Vector3(BOW_NOCKS[0].x, 0.0, 0.0))
+
+
+## 화살이 실제로 나간 순간(ClassFx proj_fire) — 시위를 놓는다.
+## 걸린 빛 화살의 촉 자리(세계 좌표, g1.3.189 — 매의 눈 겨눔 줄·모이는 빛이 여기서). 활이 없으면 가슴 높이.
+func bow_tip() -> Vector3:
+	if weapon == null or _bow_seg.is_empty() or not weapon.is_inside_tree():
+		return global_position + Vector3(0, 1.3, 0)
+	if _bow_hold:
+		return weapon.global_transform * (_bow_arrow.transform * Vector3(BOW_ARROW_LEN, 0, 0))
+	return weapon.global_transform * BOW_REST
+
+
+func bow_loose() -> void:
+	if _bow_seg.is_empty():
+		return
+	if _bow_hold:
+		_bow_hold = false
+		_bow_snap = 0.0
+		_bow_cool = 0.05   # 다시 잡기까지(질풍 연사가 0.133초마다 쏨 — 놓고 0.067초 뒤 다시 시위)
+	_bow_arrow.visible = false
+
+
+func _seg_between(mi: MeshInstance3D, a: Vector3, b: Vector3) -> void:
+	var d := b - a
+	var ln := maxf(d.length(), 0.001)
+	var y := d / ln
+	var x := y.cross(Vector3(0, 0, 1))
+	if x.length() < 0.01:
+		x = Vector3(1, 0, 0)
+	x = x.normalized()
+	var z := x.cross(y).normalized()
+	mi.transform = Transform3D(Basis(x, y * ln, z), (a + b) * 0.5)
+
+
+func _place_bow_string(nock: Vector3) -> void:
+	_seg_between(_bow_seg[0], BOW_NOCKS[0], nock)
+	_seg_between(_bow_seg[1], nock, BOW_NOCKS[1])
+
+
+func _tick_bow(delta: float) -> void:
+	if weapon == null or not weapon.is_inside_tree() or _bow_finger < 0:
+		return
+	var rest_x := BOW_NOCKS[0].x
+	var fin := (skeleton.global_transform * skeleton.get_bone_global_pose(_bow_finger)).origin
+	var p := weapon.global_transform.affine_inverse() * fin
+	var gate := current.begins_with("h_") and not BOW_IDLE_ANIMS.has(current)
+	if current != _bow_anim:
+		_bow_anim = current
+		_bow_fresh = 0.16 if gate else 0.0   # 쏘기 동작이 막 시작됨 — 섞이는 동안 손가락이 이미 당기고 있어도 잡는다
+	_bow_fresh = maxf(_bow_fresh - delta, 0.0)
+	_bow_cool = maxf(_bow_cool - delta, 0.0)
+	if _bow_hold:
+		if not gate or p.x < -0.98 or absf(p.z) > 0.085 or absf(p.y) > 0.32 or p.x > rest_x + 0.08:
+			_bow_hold = false
+			_bow_snap = 0.0
+			_bow_cool = 0.05   # 다시 잡기까지(질풍 연사가 0.133초마다 쏨 — 놓고 0.067초 뒤 다시 시위)
+	elif gate and _bow_cool <= 0.0 and absf(p.y) < 0.24 and absf(p.z) < 0.075 \
+			and (absf(p.x - rest_x) < 0.11 or (_bow_fresh > 0.0 and p.x < rest_x and p.x > -0.8)):
+		_bow_hold = true
+		_bow_form = 0.0
+	var nock := Vector3(rest_x, 0.08, 0.0)
+	if _bow_hold:
+		nock = Vector3(minf(p.x, rest_x), clampf(p.y, -0.2, 0.24), clampf(p.z, -0.05, 0.05))
+		_bow_form = minf(_bow_form + delta / 0.09, 1.0)
+		bow_draw = rest_x - nock.x
+	else:
+		bow_draw = 0.0
+		if _bow_snap >= 0.0:
+			_bow_snap += delta
+			var k := exp(-_bow_snap / 0.07)
+			nock.x = rest_x + 0.045 * k * sin(_bow_snap * TAU * 22.0)
+			nock.y = 0.08 * k
+			if _bow_snap > 0.35:
+				_bow_snap = -1.0
+	_place_bow_string(nock)
+	_bow_arrow.visible = _bow_hold
+	if _bow_hold:
+		var dir := (BOW_REST - nock).normalized()
+		var up := Vector3(0, 1, 0)
+		var side := dir.cross(up).normalized()
+		var s := 0.25 + 0.75 * _bow_form
+		_bow_arrow.transform = Transform3D(Basis(dir * s, side.cross(dir).normalized() * s, side * s), nock)
 
 
 func _process(delta: float) -> void:
@@ -1603,6 +1779,8 @@ func _process(delta: float) -> void:
 		_swing_hang(delta)
 	if _staff != null:
 		_plant_staff()
+	if not _bow_seg.is_empty():
+		_tick_bow(delta)
 	if _stop_t > 0.0:
 		_stop_t -= delta
 		if _stop_t <= 0.0:
