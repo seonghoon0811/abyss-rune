@@ -1,0 +1,183 @@
+{
+ "character": "/Game/Hero/Edit/Hero_M (round 2)",
+ "grooms": {
+  "hair": "Hair_S_SideSweptFringe",
+  "eyebrows": "Eyebrows_M_Natural",
+  "eyelashes": "Eyelashes_S_Thin (strands only; eyelash geometry is in hero_m_Face.fbx)",
+  "beard": "none",
+  "mustache": "none"
+ },
+ "card_material_parents": {
+  "hair_cards": "/MetaHumanCharacter/Materials/MI_Hair_Cards",
+  "hair_helmet": "/MetaHumanCharacter/Materials/MI_Hair_Helmet",
+  "eyebrows": "/MetaHumanCharacter/Materials/MI_Facial_Hair"
+ },
+ "not_exported": [
+  "face skin Basecolor/Normal/Cavity: transient 1K editor textures, export wrote empty files",
+  "face/body Roughness: flat placeholder in Clay preview"
+ ],
+ "files": [
+  {
+   "file": "hair_cards_LOD0.fbx",
+   "kind": "card/helmet mesh",
+   "verts_lod0": 36908,
+   "uv_channels": 1,
+   "material_slots": [
+    "Cards_M32=/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial"
+   ],
+   "src": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_SideSweptFringe/Hair_S_SideSweptFringe_CardsMesh_Group0_LOD0",
+   "mb": 3.54
+  },
+  {
+   "file": "hair_cards_LOD2.fbx",
+   "kind": "card/helmet mesh",
+   "verts_lod0": 34026,
+   "uv_channels": 1,
+   "material_slots": [
+    "Cards_M30=/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial"
+   ],
+   "src": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_SideSweptFringe/Hair_S_SideSweptFringe_CardsMesh_Group0_LOD2",
+   "mb": 1.14
+  },
+  {
+   "file": "hair_helmet_LOD5.fbx",
+   "kind": "card/helmet mesh",
+   "verts_lod0": 662,
+   "uv_channels": 1,
+   "material_slots": [
+    "Default_Material11=/Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial"
+   ],
+   "src": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_SideSweptFringe/Hair_S_SideSweptFringe_Helmet_LOD5",
+   "mb": 0.1
+  },
+  {
+   "file": "eyebrows_cards_LOD0.fbx",
+   "kind": "card/helmet mesh",
+   "verts_lod0": 3858,
+   "uv_channels": 1,
+   "material_slots": [
+    "MaterialSlot="
+   ],
+   "src": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Natural/Eyebrows_M_Natural_CardsMesh_Group0_LOD0",
+   "mb": 0.35
+  },
+  {
+   "file": "hair_atlas_ColorXYDepthGroupID.png",
+   "kind": "groom atlas",
+   "size": "512x512",
+   "orig": "512x512",
+   "mode": "RGBA",
+   "src": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_SideSweptFringe/Hair_S_SideSweptFringe_ColorXYDepthGroupID",
+   "mb": 0.47
+  },
+  {
+   "file": "hair_atlas_RootUVSeedCoverage.png",
+   "kind": "groom atlas",
+   "size": "2048x2048",
+   "orig": "2048x2048",
+   "mode": "RGBA",
+   "src": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_SideSweptFringe/Hair_S_SideSweptFringe_RootUVSeedCoverage",
+   "mb": 2.96
+  },
+  {
+   "file": "hair_atlas_TangentStrandU.png",
+   "kind": "groom atlas",
+   "size": "512x512",
+   "orig": "512x512",
+   "mode": "RGBA",
+   "src": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_SideSweptFringe/Hair_S_SideSweptFringe_TangentStrandU",
+   "mb": 0.58
+  },
+  {
+   "file": "hair_cardsatlas_Attribute.png",
+   "kind": "groom atlas",
+   "size": "2048x2048",
+   "orig": "4096x4096",
+   "mode": "RGBA",
+   "src": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_SideSweptFringe/Hair_S_SideSweptFringe_CardsAtlas_Attribute",
+   "mb": 4.6
+  },
+  {
+   "file": "hair_cardsatlas_Tangent.png",
+   "kind": "groom atlas",
+   "size": "512x512",
+   "orig": "512x512",
+   "mode": "RGBA",
+   "src": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_S_SideSweptFringe/Hair_S_SideSweptFringe_CardsAtlas_Tangent",
+   "mb": 0.38
+  },
+  {
+   "file": "eyebrows_cardsatlas_Attribute.png",
+   "kind": "groom atlas",
+   "size": "2048x2048",
+   "orig": "2048x2048",
+   "mode": "RGBA",
+   "src": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Natural/Eyebrows_M_Natural_CardsAtlas_Attribute",
+   "mb": 1.96
+  },
+  {
+   "file": "eyebrows_cardsatlas_Tangent.png",
+   "kind": "groom atlas",
+   "size": "256x256",
+   "orig": "256x256",
+   "mode": "RGBA",
+   "src": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Natural/Eyebrows_M_Natural_CardsAtlas_Tangent",
+   "mb": 0.09
+  },
+  {
+   "file": "skin_body_Basecolor.png",
+   "kind": "skin Body Basecolor",
+   "size": "2048x2048",
+   "orig": "2048x2048",
+   "mode": "RGBA",
+   "src": "/MetaHumanCharacter/Optional/BodyTextures/T_Skin_V1_Body_BC.T_Skin_V1_Body_BC",
+   "mb": 5.55
+  },
+  {
+   "file": "skin_body_Normal.png",
+   "kind": "skin Body Normal",
+   "size": "2048x2048",
+   "orig": "2048x2048",
+   "mode": "RGBA",
+   "src": "/MetaHumanCharacter/Optional/BodyTextures/SurfaceDetail/T_Chr0005_Body_N.T_Chr0005_Body_N",
+   "mb": 5.16
+  },
+  {
+   "file": "skin_body_Cavity.png",
+   "kind": "skin Body Cavity",
+   "size": "2048x2048",
+   "orig": "2048x2048",
+   "mode": "RGBA",
+   "src": "/MetaHumanCharacter/Optional/BodyTextures/SurfaceDetail/T_Chr0005_Body_Ca.T_Chr0005_Body_Ca",
+   "mb": 9.83
+  },
+  {
+   "file": "skin_face_Cavity_Chest.png",
+   "kind": "skin Face Cavity_Chest",
+   "size": "2048x2048",
+   "orig": "2048x2048",
+   "mode": "RGBA",
+   "src": "/MetaHumanCharacter/Optional/BodyTextures/SurfaceDetail/T_Chr0005_Chest_Ca.T_Chr0005_Chest_Ca",
+   "mb": 12.44
+  },
+  {
+   "file": "skin_face_Color_CHEST.png",
+   "kind": "skin Face Color_CHEST",
+   "size": "2048x2048",
+   "orig": "2048x2048",
+   "mode": "RGBA",
+   "src": "/MetaHumanCharacter/Optional/BodyTextures/T_Skin_V1_Chest_BC.T_Skin_V1_Chest_BC",
+   "mb": 4.64
+  },
+  {
+   "file": "skin_face_Normal_CHEST.png",
+   "kind": "skin Face Normal_CHEST",
+   "size": "2048x2048",
+   "orig": "2048x2048",
+   "mode": "RGBA",
+   "src": "/MetaHumanCharacter/Optional/BodyTextures/SurfaceDetail/T_Chr0005_Chest_N.T_Chr0005_Chest_N",
+   "mb": 6.87
+  }
+ ],
+ "total_mb": 60.7
+}
