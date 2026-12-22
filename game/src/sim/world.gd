@@ -1112,7 +1112,10 @@ func level_enemy(e: Enemy, far: float) -> void:
 		lv += int(g.get("named_lv", 1))
 	elif e.rank == "boss":
 		lv = r.y + int(g.get("boss_lv", 2))
-	e.set_level(lv, pow(float(g.get("enemy_hp_lv", 1.09)), float(lv - 1)), pow(float(g.get("enemy_dmg_lv", 1.065)), float(lv - 1)))
+	var hp_k := pow(float(g.get("enemy_hp_lv", 1.09)), float(lv - 1))
+	if e.rank == "named":   # 첫 네임드는 짧게(1레벨 early_named배 → early_hurt_until 레벨에 1배, g1.3.221)
+		hp_k *= lerpf(float(g.get("early_named", 1.0)), 1.0, clampf(float(lv - 1) / maxf(float(g.get("early_hurt_until", 1)) - 1.0, 1.0), 0.0, 1.0))
+	e.set_level(lv, hp_k, pow(float(g.get("enemy_dmg_lv", 1.065)), float(lv - 1)))
 
 
 ## 레벨 차 배수: 적이 나보다 d레벨 높으면 주는 피해 −diff_k × d, 받는 피해 +diff_k × d(둘 다 ±diff_cap에서 멈춤).
@@ -2359,7 +2362,8 @@ func _tick_enemies() -> void:
 			_boss_act(e, rq)
 		if e.move_n != before_n:
 			events.push(&"boss_move", {"id": e.id, "move": str(e.move.get("id", "")), "phase": e.phase})
-		if e.state == Enemy.State.GROGGY and before != Enemy.State.GROGGY:
+		if e.groggy_new:   # 무력화는 적 차례 밖(내 타격 순간)에 걸리므로 전·후 상태 비교로는 놓친다(g1.3.220)
+			e.groggy_new = false
 			events.push(&"boss_groggy", {"id": e.id, "pos": e.pos, "time": e.groggy_time})
 			_drop_enemy_pending(e.id)
 		_check_bark(e)

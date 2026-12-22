@@ -80,6 +80,10 @@ const BALANCE: Dictionary = {
 		"boss_xp": "num:>=0",
 		"enemy_hp_lv": "num:1..1.5",
 		"enemy_dmg_lv": "num:1..1.5",
+		"early_hurt?": "num:0.05..1",
+		"early_named?": "num:0.05..1",
+		"early_hurt_from?": "int:1..100",
+		"early_hurt_until?": "int:2..100",
 		"named_lv": "int:0..10",
 		"boss_lv": "int:0..10",
 		"diff_k": "num:0..0.2",
@@ -192,6 +196,8 @@ const BALANCE: Dictionary = {
 		"pack_k": "num:0..5",
 		"gap_k": "num:0.1..5",
 		"horde": "dict",         # 몰려오는 떼(g1.3.211, Hordes)
+		"elite_hp?": "num:>0",
+		"elite_dmg?": "num:>0",
 		"entrance_clear": "num:0..200",
 		"entrance_near": "num:0..300",
 		"reward_near": "num:0..400",
@@ -205,6 +211,7 @@ const BALANCE: Dictionary = {
 		"named_hp": "num:>0",
 		"named_dmg": "num:>0",
 		"boss_hp": "num:>0",
+		"act_boss_hp?": "num:>0",
 		"boss_dmg": "num:>0",
 	},
 	"turns": {               # 켜진 룬·빛 끊기(g1.3.216, RuneTurns)

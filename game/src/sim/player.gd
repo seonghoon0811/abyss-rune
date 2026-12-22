@@ -161,6 +161,8 @@ var cur_speed: float = 0.0
 ## 따라갈 점들(마지막 = 목적지). 비면 멈춤.
 var path := PackedVector2Array()
 var _repath_cd: float = 0.0
+const STILL_T := 3.0
+var _still_t: float = 0.0        ## 아무것도 안 하고 서 있은 시간(맞는 동안에도 흐름)
 var _approach_best: float = INF   ## 다가가는 동안 가장 가까웠던 틈
 var _approach_stall: float = 0.0   ## 그 뒤로 더 못 가까워진 시간
 const APPROACH_STALL := 0.3
@@ -336,6 +338,7 @@ func tick(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 		down_t += dt
 		return
 	since_fight += dt
+	_still_t = 0.0 if act != Act.FREE or cur_speed > 0.2 else _still_t + dt
 	if act == Act.ATTACK or act == Act.SKILL:
 		since_fight = 0.0
 	if embers > 0:   # 불씨가 식음: 싸움을 멈추면 잠시 뒤 하나씩
@@ -373,11 +376,11 @@ func tick(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 			return
 		Act.ATTACK:
 			_tick_attack(cmd, dt, w)
-			if act == Act.ATTACK:
+			if act != Act.FREE:   # 마무리에서 이어 쓴 기술·대시를 바로 아래 평타 시작이 덮어쓰지 않게(g1.3.220)
 				return
 		Act.SKILL:
 			_tick_skill(cmd, dt)
-			if act == Act.SKILL:
+			if act != Act.FREE:
 				return
 	# 자유(이동·공격 시작)
 	if _dash_buf > 0.0 and dash_cd_t <= 0.0:
@@ -942,6 +945,8 @@ func is_calm() -> bool:
 func take_hit(amount: float) -> bool:
 	if act == Act.DOWN or iframe_t > 0.0:
 		return false
+	if _still_t < STILL_T:   # 초반에 받는 피해 줄임은 싸우거나 움직이는 동안만 — 손 놓고 서 있으면 제값(성훈 님 12-22 15:37)
+		amount *= growth.early_hurt_k()
 	amount *= maxf(1.0 - growth.oath("guard") - growth.gear("guard") - (growth.gear("after_hit_guard") if brace_t > 0.0 else 0.0), 0.1)   # 수호의 맹세 · 장비 성벽 · 버팀 룬
 	if growth.gear("after_hit_guard") > 0.0:
 		brace_t = AFTER_T
