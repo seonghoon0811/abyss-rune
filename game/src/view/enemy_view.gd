@@ -490,7 +490,7 @@ func _drive_move(e: Enemy) -> void:
 		model.set_anim_speed(clampf(e.speed_now / (_stride[int(STEP_ANIMS[model.current])] * scale_k), 0.6, 2.2))
 
 
-## 사슬이 끊긴 사람(g1.3.288): 재로 굳지 않는다. 무릎이 꺾였다가 일어나 달아난다.
+## 사슬이 끊긴 사람(g1.3.289): 재로 굳지 않는다. 무릎이 꺾였다가 일어나 달아난다.
 func _drive_loose(entered: bool) -> void:
 	if entered:
 		_fx.cancel_telegraph(enemy.id)

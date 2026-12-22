@@ -545,7 +545,7 @@ def _rune_cut(rng, i):
     return mix((hp(g, 2000) * 0.6, 0, 1.0), (hp(noise(0.03, rng), 3000) * env_exp(0.03, 0.006), 0, 0.8))
 
 
-# 사슬 감독 브렌(g1.3.288)
+# 사슬 감독 브렌(g1.3.289)
 @nm("bren_whistle", "브렌 휘파람: 손가락 휘파람 둘(짧게 · 길게 올렸다 꺾음)")
 def _bren_whistle(rng, i):
     def one(d: float, f0: float, f1: float, f2: float) -> np.ndarray:

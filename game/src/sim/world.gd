@@ -1323,7 +1323,7 @@ func level_enemy(e: Enemy, far: float) -> void:
 		lv += int(g.get("named_lv", 1))
 	elif e.rank == "boss":
 		lv = r.y + int(g.get("boss_lv", 2))
-	if e.named_id != "":   # 이야기가 정한 적은 그 이야기의 레벨보다 낮아지지 않는다(g1.3.288)
+	if e.named_id != "":   # 이야기가 정한 적은 그 이야기의 레벨보다 낮아지지 않는다(g1.3.289)
 		lv = maxi(lv, int((data.section("named")["foes"][e.named_id] as Dictionary).get("lv", 0)))
 	var hp_k := pow(float(g.get("enemy_hp_lv", 1.09)), float(lv - 1))
 	if e.rank == "named":   # 첫 네임드는 짧게(1레벨 early_named배 → early_hurt_until 레벨에 1배, g1.3.221)
@@ -1440,7 +1440,7 @@ func _on_kill(e: Enemy, dir: Vector2, depth := 0) -> void:
 		events.push(&"thrall_loose", {"id": e.id, "pos": e.pos})
 
 
-## 사슬 감독이 쓰러지면 그가 부리던 사람들의 사슬이 한꺼번에 풀린다(g1.3.288, 대본 q_m03).
+## 사슬 감독이 쓰러지면 그가 부리던 사람들의 사슬이 한꺼번에 풀린다(g1.3.289, 대본 q_m03).
 func _loose_all(boss: Enemy) -> void:
 	var zid := str(_pack_zone.get(boss.pack, ""))
 	for o: Enemy in enemies.duplicate():

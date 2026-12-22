@@ -106,7 +106,7 @@ var root_t: float = 0.0          ## 묶임 남은 시간(g1.3.189 길잡이 바�
 var launch_t: float = -1.0       ## 띄워진 순간의 세계 시각(화면이 몸을 띄움). 띄워진 동안은 움찔(HURT)로 묶임
 var launch_h: float = 0.0        ## 띄운 높이(m)
 var dead_t: float = 0.0
-## 사슬에 묶여 부려지던 사람(g1.3.288, balance enemies.<종류>.loose): 쓰러지면 죽지 않고 사슬이 끊긴다. 주저앉았다가 달아난다.
+## 사슬에 묶여 부려지던 사람(g1.3.289, balance enemies.<종류>.loose): 쓰러지면 죽지 않고 사슬이 끊긴다. 주저앉았다가 달아난다.
 var loose := false
 var _flee := Vector2.INF
 const LOOSE_KNEEL := 1.3

@@ -63,7 +63,7 @@ func test_absent_people_not_targetable() -> void:
 	var it := _person_item(w, "freed_one")
 	check(not it.is_empty() and not w.inter.is_open_to_use(it), "목책을 되찾기 전엔 풀려난 사람이 없다(집히지 않음)")
 	w.freed[w.map.id + "/z8"] = true
-	w.set_flag("m03_sat")   # 문 앞에서 이름을 대고 불가에 앉은 뒤(g1.3.288)
+	w.set_flag("m03_sat")   # 문 앞에서 이름을 대고 불가에 앉은 뒤(g1.3.289)
 	_run(w, PlayerCmd.new(), 0.05)
 	check(w.inter.is_open_to_use(it), "되찾은 뒤엔 말 걸 수 있다")
 	check(w.inter.is_open_to_use(_person_item(w, "sera")), "세라는 처음부터")
