@@ -105,6 +105,7 @@ var _air := 0.0               ## 보스 도약 높이(화면, 규칙 air를 부�
 var _move_n := -1             ## 동작을 건 기술 번호(g1.3.110)
 var _anim_i := 0              ## 기술 동작 목록에서 다음에 걸 칸
 var _groggy_t := 0.0
+var _fires: Node3D = null      ## 머리 위 신호 불빛(g1.3.329)
 var _note: Label3D            ## 띄어쓰기에서만 줄을 바꾼다(Label3D의 자동 줄 바꿈은 한글 낱말 가운데를 자른다).
 func _wrap(text: String) -> String:
 	var out := ""
@@ -804,6 +805,27 @@ func note(text: String, col: Color) -> void:
 	_note.modulate = col
 	_note_t = 1.7
 	_note.visible = true
+
+
+## 봉화지기의 불빛: 머리 위에 불 n개가 하나씩 차례로 켜진다(색이 아니라 수로 읽는다).
+func signal_fires(n: int, t: float) -> void:
+	if is_instance_valid(_fires):
+		_fires.queue_free()
+	_fires = Node3D.new()
+	_fires.position = Vector3(0, enemy.height * scale_k + 1.1, 0)
+	add_child(_fires)
+	var side := get_viewport().get_camera_3d().global_basis.x if get_viewport().get_camera_3d() != null else Vector3.RIGHT
+	for i in n:
+		var f := FireFx.flame(Vector3.ZERO, 0.2, 0.95, "ember", "torch")
+		f.position = global_basis.inverse() * (side * (float(i) - float(n - 1) * 0.5) * 0.85)
+		_fires.add_child(f)
+		f.scale = Vector3.ONE * 0.01
+		var tw := f.create_tween()
+		tw.tween_interval(0.14 * i)
+		tw.tween_property(f, "scale", Vector3.ONE, 0.16)
+	var end := _fires.create_tween()
+	end.tween_interval(t)
+	end.tween_callback(_fires.queue_free)
 
 
 ## 단계가 바뀜: 드랄은 셋째 단계에서 문짝을 세워 두고 싸운다 → 팔의 문짝을 끈다(문짝 마디 = tools/assets/split_gate.py).
