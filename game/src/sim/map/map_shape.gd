@@ -9,6 +9,7 @@ enum Kind { CIRCLE, RECT, POLY, PATH }
 var kind: Kind = Kind.CIRCLE
 var id: String = ""
 var look: String = ""
+var soft := false   ## 꾸밈 소품의 막힘(지도가 막으라고 한 것이 아님) — 길을 통째로 끊으면 NavGrid가 걷어 낸다(g1.3.288)
 var height: float = 0.0
 var bbox: Rect2
 

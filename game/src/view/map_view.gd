@@ -1244,6 +1244,16 @@ func _ruin_piece(p: Vector2, yaw: float, length: float, h: float, thick: float, 
 	var sc := Vector3(length / dims.x * 1.04, h_eff / bb.size.y, thick / dims.y)
 	if _vr.randf() < 0.5:
 		yaw += PI   # 반 바퀴 돌려 같은 조각이 반복돼 보이지 않게(거울 뒤집기는 묶음 그리기에서 면 방향이 뒤집혀 안 씀)
+	if nav != null and not solid and h_eff > STEP_OVER:
+		# g1.3.288: 꾸밈 담이 걷는 칸까지 뻗으면 짧게, 그래도 덮으면 뺀다(몸이 담을 뚫고 지나가던 것)
+		var fit := 0.0
+		for f: float in [1.0, 0.75, 0.5]:
+			if _on_walk(p, Vector2(length * f, thick) * 0.5, yaw) <= 0.08:
+				fit = f
+				break
+		if fit <= 0.0:
+			return
+		sc.x *= fit
 	if drop > 0.5 and not solid:
 		return   # 꾸밈 담이 낭떠러지에 걸침(무작위 수는 위에서 다 뽑아 둬 다른 꾸밈 자리는 그대로)
 	var basis := Basis(Vector3.UP, yaw) * Basis.from_scale(sc)
@@ -1592,7 +1602,7 @@ func _place_batch(model: String, p: Vector2, wid: float, hgt: float, yaw: float,
 const HEAPS := ["dirt_heap", "rubble_a", "rubble_b", "hay_rot", "ruin_wall_low"]
 const STEP_OVER := 0.4
 var _hand := false   ## 지도에 손으로 놓은 소품을 세우는 중(빼거나 줄이지 않는다 — 막힘이 따로 있음)
-const JUTS := ["twist_spike", "twist_spike_b", "boulder_big", "wall_slump", "broken_column", "mine_cart"]   ## 가장자리 큰 덩이
+const JUTS := ["twist_spike", "twist_spike_b", "boulder_big", "wall_slump", "broken_column", "mine_cart", "town_fence", "cart_wreck"]   ## 가장자리 큰 덩이
 
 
 ## 모델 바닥 네모(half = 반 너비) 25점 중 걸을 수 있는 자리의 몫 0~1.
@@ -2350,6 +2360,8 @@ func _wall_run(b: MapShape, h: float, model: String) -> void:
 		var xf := Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(sc), Vector3(at.x, -0.05, at.y))
 		# g1.3.77 요새 담 두 가지(고대 석재 덩어리 왼쪽·오른쪽, 매단 등·가죽 / 합금 판·방패)를 섞어 4m마다 같은 칸이 되풀이되지 않게
 		var m := "fort_wall_b" if model == "fort_wall" and _vr.randf() < 0.45 else model
+		if m == "fort_wall_b":
+			xf.basis = xf.basis * Basis.from_scale(Vector3(1, 1, 0.72))   # 매단 등 쪽이 1.5m 튀어나와 막힘 밖 걷는 칸을 덮던 것(g1.3.288)
 		_add_batch(m, xf, at, true, occ)
 
 
@@ -2631,7 +2643,7 @@ const ASH := ["ash_lying_a", "ash_lying_b", "ash_kneel", "ash_crawl", "ash_huddl
 ## 성훈 님 12-16 18:02 「디아블로2에 중세 느낌만」 → 사람이 지은 중세 폐허 밑에서 고대 문명이 땅을 뚫고 나오고, 룬이 스며든 결정·버섯이 빛난다.
 const RUNETECH_SUNK := ["rt_shard", "rt_ring_gate", "rt_ring_inner"]   # rt_ring_inner 소품 = 반쯤 묻힌 고리(g1.3.63)
 ## 세계 넓히기 조각(g1.3.61, tools/assets/world_kit.py) 중 땅속까지 지은 것: 원점 = 땅
-const WORLD_SUNK := ["rift_crack", "vault_door", "mine_entrance", "ore_vein", "twist_spike", "twist_spike_b"]
+const WORLD_SUNK := ["rift_crack", "vault_door", "mine_entrance", "ore_vein", "twist_spike", "twist_spike_b", "sunken_house"]
 const TWIST := Color(0.72, 0.4, 0.66)   ## 뒤틀린 룬 빛(#9a5a86 계열 — 빛이라 조금 밝게)
 const ABYSS_SHADER: Shader = preload("res://src/view/shaders/abyss_pit.gdshader")
 const FLOOR_RUNES_SHADER: Shader = preload("res://src/view/shaders/floor_runes.gdshader")

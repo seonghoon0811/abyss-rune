@@ -2579,7 +2579,8 @@ func _pick_active() -> void:
 	active.clear()
 	var c := player.pos
 	for e in enemies:
-		if e.state != Enemy.State.IDLE or e.pos.distance_squared_to(c) < ACTIVE_R * ACTIVE_R:
+		if e.state != Enemy.State.IDLE or e.pos.distance_squared_to(c) < ACTIVE_R * ACTIVE_R \
+				or (e.leader != null and e.leader.pos.distance_squared_to(c) < ACTIVE_R * ACTIVE_R):   # 앞 개체가 깨어 걸으면 따르는 개체도 깬다(g1.3.289)
 			active.append(e)
 		else:
 			e.save_prev()   # 잠든 자리에서 떨리지 않게(보간의 앞 자리 = 지금 자리)

@@ -11,43 +11,6 @@ const RIM_SHADER: Shader = preload("res://src/view/shaders/interact_rim.gdshader
 const GOLD := Color(1.0, 0.78, 0.42)
 const ALTAR_COL := Color(0.62, 0.5, 1.0)
 
-## 모양 하나 = 조각 목록 [모델, x, z(앞 = +z), 높이(m), 돌림(도), 띄움(m)]. 같은 모델을 여러 번 써 더미를 만든다.
-const LOOKS := {
-	"raider_crate": [["crate", 0.0, 0.0, 0.7, 8.0, 0.0], ["crate", 0.08, -0.05, 0.5, -14.0, 0.7], ["barrel", 0.95, -0.25, 0.95, 0.0, 0.0],
-		["sacks", -0.95, 0.15, 0.55, 30.0, 0.0], ["crate", 0.55, 0.75, 0.42, 40.0, 0.0]],
-	"cart_pile": [["cart_wreck", 0.7, -0.9, 1.45, 18.0, 0.0], ["sacks", -0.55, 0.45, 0.55, -20.0, 0.0], ["crate", 0.15, 0.65, 0.55, 28.0, 0.0],
-		["barrel", -1.25, -0.35, 0.85, 0.0, 0.0]],
-	"cellar": [["barrel", 0.0, -0.3, 0.9, 0.0, 0.0], ["barrel", 0.75, -0.55, 0.8, 0.0, 0.0], ["sacks", -0.85, 0.2, 0.6, -25.0, 0.0],
-		["crate", 0.45, 0.55, 0.5, 15.0, 0.0], ["ruin_beam", -0.2, -1.0, -2.4, 70.0, 0.0]],
-	"traveler_pack": [["traveler_pack", 0.0, 0.0, 0.85, 0.0, 0.0], ["crate", 0.85, -0.45, 0.45, 25.0, 0.0],
-		["firewood", -1.0, 0.35, 0.45, 60.0, 0.0], ["sacks", 0.3, 0.85, 0.45, -10.0, 0.0]],
-	"coffin": [["sarcophagus", 0.0, 0.0, 1.05, 0.0, 0.0]],
-	"ore_cart": [["mine_cart", 0.0, 0.0, 1.1, 10.0, 0.0], ["ore_pile", 1.05, 0.45, 0.6, -30.0, 0.0]],
-	"rune_case": [["crate", 0.0, 0.0, 0.7, 0.0, 0.0], ["crate", 0.0, 0.0, 0.32, 0.0, 0.7], ["conduit_frag", 0.9, -0.5, 0.55, 30.0, 0.0]],
-	"crystal_pack": [["traveler_pack", 0.0, 0.0, 0.6, 0.0, 0.0], ["crystal_cluster_b", 0.55, -0.35, 1.15, 20.0, 0.0],
-		["crystal_cluster_b", -0.6, -0.15, 0.75, -40.0, 0.0]],
-	"remains": [["ash_lying_a", 0.0, 0.3, 0.3, 0.0, 0.0], ["traveler_pack", 0.95, 0.55, 0.42, 70.0, 0.0]],
-	"remains_kneel": [["ash_kneel", 0.0, 0.0, 1.05, 0.0, 0.0], ["traveler_pack", 0.75, 0.4, 0.4, 40.0, 0.0]],
-	"remains_crystal": [["ash_kneel", 0.0, 0.0, 1.05, 0.0, 0.0], ["crystal_cluster_b", 0.5, -0.3, 0.9, 10.0, 0.0]],
-	"stele": [["rune_stone", 0.0, 0.0, 1.95, 0.0, 0.0]],
-	"stele_menhir": [["rune_menhir_b", 0.0, 0.0, 1.85, 0.0, 0.0]],
-	"stele_ledger": [["ledger_stone", 0.0, 0.0, -1.9, 0.0, 0.0]],   # 바닥에 박힌 판 — 너비 1.9m(g1.3.179: 높이 1.5로 맞춰 41m 판이 방을 덮던 것)
-	"altar_field": [["rune_fountain", 0.0, 0.0, 1.0, 0.0, 0.0], ["rune_menhir", -1.15, -1.0, 1.55, 20.0, 0.0],
-		["rune_menhir", 1.15, -1.0, 1.4, -20.0, 0.0]],
-	"altar_crypt": [["rune_stone", 0.0, -0.4, 1.6, 0.0, 0.0], ["crypt_candles", 0.0, 0.35, 0.5, 0.0, 0.0]],
-	"altar_vault": [["rune_fountain", 0.0, 0.0, 0.9, 0.0, 0.0], ["conduit_frag", 0.0, -1.3, 0.7, 0.0, 0.0]],
-	"altar_rift": [["rune_menhir_b", 0.0, -0.3, 1.7, 0.0, 0.0], ["crystal_cluster_b", 0.8, 0.1, 0.9, 30.0, 0.0],
-		["crystal_cluster_b", -0.75, 0.2, 0.7, -30.0, 0.0]],
-	"rubble": [["rubble_b", 0.0, 0.0, -2.8, 0.0, 0.0], ["ruin_beam", 0.3, -0.3, 0.2, 35.0, 0.55], ["rubble_a", -0.7, 0.45, 0.55, 60.0, 0.0],
-		["rubble_a", 0.8, 0.5, 0.4, 150.0, 0.0]],
-	"rubble_mine": [["ore_pile", 0.0, 0.0, 0.95, 0.0, 0.0], ["mine_support", 0.0, -0.4, 1.4, 75.0, 0.0], ["rubble_a", 0.8, 0.35, 0.55, 20.0, 0.0]],
-	"rubble_rift": [["crystal_cluster_a", 0.0, -0.2, 1.3, 0.0, 0.0], ["crystal_cluster_b", 0.7, 0.3, 0.8, 40.0, 0.0],
-		["rubble_a", -0.6, 0.4, 0.55, 60.0, 0.0], ["crystal_cluster_b", -0.8, -0.3, 0.6, -30.0, 0.0]],
-	"cage": [["cage", 0.0, 0.0, 2.0, 0.0, 0.0]],
-	"moss": [["glow_shrooms", 0.0, 0.0, 0.34, 0.0, 0.0], ["glow_shrooms", 0.55, 0.3, 0.22, 120.0, 0.0]],
-	"reliquary": [["ab_reliquary", 0.0, 0.0, 2.2, 0.0, 0.0]],   # 오르엔의 등짐(g1.3.200)
-	"none": [],
-}
 ## 부서진 뒤 남는 것(납작하게 흩어진 조각)
 const BROKEN := {
 	"rubble": [["rubble_a", -0.9, 0.6, 0.3, 10.0, 0.0], ["rubble_a", 1.0, 0.2, 0.25, 80.0, 0.0], ["ruin_beam", -0.2, 1.1, 0.25, 70.0, 0.0]],
@@ -88,8 +51,8 @@ func build(mv: MapView, map: MapDef) -> void:
 		root.position = Vector3(at.x, 0.0, at.y)
 		root.rotation.y = deg_to_rad(float(it.get("yaw", 45.0)))
 		add_child(root)
-		var look := _look_key(it, map)
-		var whole := _compose(LOOKS.get(look, LOOKS["traveler_pack"]) as Array)
+		var look := InteractLooks.key_of(it, map)
+		var whole := _compose(InteractLooks.LOOKS.get(look, InteractLooks.LOOKS["traveler_pack"]) as Array)
 		root.add_child(whole)
 		var broken: Node3D = null
 		if BROKEN.has(look):
@@ -176,33 +139,6 @@ func _add_person(mv: MapView, it: Dictionary) -> void:
 ## 사람 머리 위 높이(앉은 사람은 낮게).
 static func person_height(it: Dictionary) -> float:
 	return (1.15 if bool(it.get("low", false)) else 1.8) * float(it.get("size", 1.0))
-
-
-func _look_key(it: Dictionary, map: MapDef) -> String:
-	var what := str(it["what"])
-	var look := str(it["look"])
-	match what:
-		"door", "beacon":
-			return "none"   # 문은 HallView, 큰 등불은 소품이 그린다(여기는 이름표·집기만)
-		"cache", "altar":
-			return look
-		"remains":
-			if look != "":
-				return look
-			return "remains_crystal" if map.theme == "rift" else ("remains_kneel" if map.theme == "crypt" else "remains")
-		"stele":
-			if look != "":
-				return look
-			return {"crypt": "stele_menhir", "vault": "stele_ledger", "rift": "stele_menhir"}.get(map.theme, "stele")
-		"rubble":
-			if map.theme == "rift":
-				return "rubble_rift"
-			return "rubble_mine" if map.theme == "mine" or look == "mine" else "rubble"
-		"cage":
-			return "cage"
-		"herb":
-			return "moss"
-	return look
 
 
 func _compose(parts: Array) -> Node3D:
