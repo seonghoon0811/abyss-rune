@@ -3,6 +3,7 @@
 // 어두운 배경·디더 구멍 속에서도 실루엣이 먼저 읽히게 한다. 그림자·깊이 쓰기 없음.
 shader_type spatial;
 render_mode blend_add, unshaded, cull_back, depth_draw_never, shadows_disabled, fog_disabled;
+stencil_mode write, compare_always, 1;   // 보이는 화소 표시: behind.gdshader가 여기엔 안 그린다
 
 uniform vec4 rim_color : source_color = vec4(1.0, 0.87, 0.7, 1.0);
 uniform float rim_power = 2.6;

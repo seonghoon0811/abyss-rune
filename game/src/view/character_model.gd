@@ -114,6 +114,7 @@ const KIND_MOVES := {
 	"lamp_staff": {"idle": "l_idle", "walk": "l_walk", "run": "l_run"},
 }
 const RIM_SHADER: Shader = preload("res://src/view/shaders/rim.gdshader")
+const BEHIND_SHADER: Shader = preload("res://src/view/shaders/behind.gdshader")
 ## g1.3.65: 몸에 박힌 룬 결정도 배경의 빛 결정과 같은 셰이더(어두운 유리 몸 + 모서리·안쪽 결만 빛남)로 —
 ## 통째로 빛나는 재질은 고급 그래픽에서 납작한 주황 꽃잎처럼 보였다(실사 몸 캡처)
 const CRYSTAL_SHADER: Shader = preload("res://src/view/shaders/rune_crystal_body.gdshader")
@@ -1047,6 +1048,10 @@ var _staff_grip: Node3D     ## 지팡이를 쥔 주먹 자리(뼈에 붙음)
 var _staff_foot := Vector3.ZERO   ## 이 몸 공간(앞 +X)의 짚는 자리
 
 
+var _rim: ShaderMaterial      ## 주인공 외곽 빛(덧그리기)
+var _behind: ShaderMaterial   ## 큰 몸 뒤 실루엣
+
+
 ## 늘 켜진 옅은 윤곽(g1.3.202, 0 = 없음) — 어두운 땅에 묻히는 작은 몸·밤짐승. set_edge로 한 번 정한다.
 var overlay_edge := 0.0
 
@@ -1289,6 +1294,19 @@ func _add_rim() -> void:
 	for n: Node in find_children("*", "MeshInstance3D", true, false):
 		if not _is_line(n) and not (bow != null and bow.is_ancestor_of(n)):
 			(n as MeshInstance3D).material_overlay = rim
+	_rim = rim
+
+
+## 큰 보스 몸 뒤에 가려진 자리를 옅은 실루엣으로 보인다(0 = 끔). 꺼져 있으면 덧그리기 자체를 떼어 비용이 없다.
+func see_through(k: float) -> void:
+	if _rim == null or (k <= 0.0 and _rim.next_pass == null):
+		return
+	if _behind == null:
+		_behind = ShaderMaterial.new()
+		_behind.shader = BEHIND_SHADER
+		_behind.render_priority = 1   # 모든 조각의 테두리(스텐실 표시)가 먼저 그려진 뒤
+	_behind.set_shader_parameter(&"strength", k)
+	_rim.next_pass = _behind if k > 0.0 else null
 
 
 ## 쇠 재질에 하늘 반사 덧칠(metal_env.gdshader)을 next_pass로 단다. 가져온 재질은 모든 인스턴스가 같이 쓰므로
