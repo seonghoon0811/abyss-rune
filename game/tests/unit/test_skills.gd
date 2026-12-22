@@ -217,7 +217,7 @@ func test_r_leap_lands_at_cursor_and_slams() -> void:
 	check(w2.player.pos.distance_to(p2) < 7.6, "최대 7.5m까지만 뛴다")
 
 
-## g1.3.293: 벽·담 쪽으로 도약해도 한 프레임에 훌쩍 건너뛰지 않고, 벽 너머로 넘어가지 않는다(들판 지도 여러 자리·여러 쪽).
+## g1.3.294: 벽·담 쪽으로 도약해도 한 프레임에 훌쩍 건너뛰지 않고, 벽 너머로 넘어가지 않는다(들판 지도 여러 자리·여러 쪽).
 func test_r_leap_never_teleports() -> void:
 	var worst := 0.0
 	var crossed := 0
