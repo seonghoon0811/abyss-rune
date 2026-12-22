@@ -46,7 +46,7 @@ func test_maps_load_clean() -> void:
 
 
 func test_spawn_and_markers_reachable() -> void:
-	for map_id: String in ["field_01", "under_01", "dungeon_01", "dungeon_02", "dungeon_03", "rift_01", "rift_02", "monastery_01", "monastery_02", "monastery_03"]:
+	for map_id: String in ["field_01", "under_01", "dungeon_01", "dungeon_02", "dungeon_03", "rift_01", "rift_02", "monastery_01", "monastery_02", "monastery_03", "hanui_hold"]:
 		var w := _world(map_id)
 		for gt in w.map.gates:
 			w.set_flag(str(gt["open"]))   # 부탁을 풀면 치워지는 잔해 너머까지(막혀 있을 때는 test_settlements가 봄)
@@ -273,7 +273,7 @@ func test_camp_people_have_lines() -> void:
 
 ## 지적 2·19번: 의자에 앉는 동작은 앉는 물건(통나무·고리 돌) 위에서, 「이야기」 바탕 동작은 마주한 사람이 있을 때만.
 func test_npc_poses_have_their_object() -> void:
-	for id: String in ["field_01", "under_01", "monastery_01"]:
+	for id: String in ["field_01", "under_01", "monastery_01", "hanui_hold"]:
 		var m := default_data().map(id)
 		var benches: Array[Vector2] = []
 		var people: Array[Dictionary] = []

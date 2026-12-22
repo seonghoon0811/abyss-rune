@@ -3908,12 +3908,16 @@ func _build_dark() -> void:
 	var noise_tex := load("res://assets/textures/noise_rg.png") as Texture2D
 	var img := Image.create(_dist_w, _dist_h, false, Image.FORMAT_RG8)   # R = 짙기, G = 야영지 둘레
 	var camp_code := STYLES.find("camp")
+	var walled := map.landmarks.any(func(lm: Dictionary) -> bool: return str(lm.get("look", "")) == "flat")
 	for y in _dist_h:
 		for x in _dist_w:
 			var i := y * _dist_w + x
 			var d := minf(_dist[i], 99.0) - DIST_CELL * 0.5
 			var camp := 1.0 if _style[i] == camp_code else 0.0
 			var m := smoothstep(MIST_NEAR, MIST_FULL, d)
+			if walled and _in_flat(_dist_origin + Vector2(x + 0.5, y + 0.5) * DIST_CELL):   # 성 담 안: 사람 사는 뜰에 안개를 깔지 않는다(g1.3.208)
+				m = 0.0
+				camp = 1.0
 			# g1.3.93: 낭떠러지 위엔 땅안개를 두지 않는다 — 벼랑 테두리·바위 면이 보이고, 안개는 벼랑 아래(안개 바다 판)에
 			var drop := smoothstep(-0.4, -2.5, terrain.hgt[i]) if terrain else 0.0
 			img.set_pixel(x, y, Color(maxf(m, MIST_FLOOR * (1.0 - camp)) * (1.0 - drop), camp, 0))
@@ -3956,6 +3960,8 @@ func _build_dark() -> void:
 		var d := _dist_at(p)
 		if d < MIST_FULL - 1.0 or d > 14.0:
 			continue   # 안개가 가득한 곳(카메라에 보이는 둘레)
+		if _in_flat(p):
+			continue   # 성 담 안에는 밤짐승이 없다
 		var st := _style_at(p)
 		if not (st in ["forest", "camp"]) or _occludes(p, 14.0) or _near_light(p, 12.0):
 			continue
