@@ -84,12 +84,12 @@ func _measure(name: String) -> float:
 	for i in 3:
 		await process_frame
 	var ts: Array[float] = []
-	for i in 7:
+	for i in int(_arg("n", "7")):
 		var t0 := Time.get_ticks_usec()
 		await process_frame
 		ts.append(float(Time.get_ticks_usec() - t0) / 1000.0)
 	ts.sort()
-	print("%s · 가운데 %.0f ms · 가장 빠름 %.0f · 그리기 %d · 삼각형 %dK · %s" % [name, ts[3], ts[0],
+	print("%s · 가운데 %.0f ms · 가장 빠름 %.0f · 그리기 %d · 삼각형 %dK · %s" % [name, ts[ts.size() / 2], ts[0],
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000,
 		(_main.get("view") as WorldView).graphics.info(root)])

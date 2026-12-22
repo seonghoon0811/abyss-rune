@@ -1506,6 +1506,15 @@ func on_delayed_strike(e: Dictionary) -> void:
 				var d := gf.rotated(Vector3.UP, deg_to_rad(lerpf(-70.0, 70.0, float(i) / 4.0)))
 				_impact.dust(Vector3(p2.x, 0, p2.y) + d * sk_len * 0.8, 1, 0.08, 1.6, 0.9, 0.32, d, 0.3)
 			shake_req = maxf(shake_req, 0.05 if hit else 0.0)
+		"unique":      # 고대 유물 효과가 그 자리를 터뜨림(측량대의 추·꺼진 별의 조각): 잿불 주황 룬 원 + 고리 + 불씨(룬 파열보다 크게)
+			_decal(TEX_RUNE, center, dir, r * 1.8, r * 1.8, 0.1, 0.35, 0.8, 0.14, 1.0, Gear.grade_color(4))
+			_impact.dust(center, 8, 0.4, r * 1.2, 1.1, 0.42, Vector3.ZERO, 0.35)
+			for i in 20:
+				var d := Vector3.RIGHT.rotated(Vector3.UP, TAU * float(i) / 20.0)
+				_glow.emit(center + d * 0.3 + Vector3(0, 0.6, 0), d * _rng.randf_range(4.0, 8.0) + Vector3(0, 2.0, 0),
+					0.18, 0.05, 0.45, Gear.grade_color(4), -6.0, 2.0, 0.0, _rng)
+			_flash(center + Vector3(0, 1.0, 0), Gear.grade_color(4), 2.6, 7.0, 0.28, 0.08)
+			shake_req = maxf(shake_req, 0.1 if hit else 0.04)
 		"burst":       # 룬 파열: 쓰러진 자리에서 작은 룬 원이 번쩍 + 고리 + 불씨
 			# g1.3.64: 룬 원은 셰이더가 새김(그림 아님), 납작한 충격 고리 대신 바닥을 밀고 나가는 먼지
 			_decal(TEX_RUNE, center, dir, r * 1.6, r * 1.6, 0.12, 0.35, 0.7, 0.12, 1.0, AMBER)

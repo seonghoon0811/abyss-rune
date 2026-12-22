@@ -166,6 +166,8 @@ func _far_pack(w: World) -> int:
 	var best := -1
 	var bd := -1.0
 	for pi: int in w._pack_specs:
+		if w._packs[pi].any(func(m: Enemy) -> bool: return m.rank in ["boss", "named"]):
+			continue   # 우두머리가 이끄는 무리는 한 대에 쓰러지지 않는다(단계를 건너뛰지 않음)
 		var d := (w._pack_specs[pi]["at"] as Vector2).distance_to(w.map.spawn)
 		if d > bd:
 			bd = d
@@ -176,7 +178,10 @@ func _far_pack(w: World) -> int:
 func _kill_pack(w: World, pi: int) -> int:
 	var n := 0
 	for m: Enemy in w._packs[pi]:
+		if not m.seq.is_empty():   # 이름 있는 적은 한 방에 다음 단계 문턱까지만 깎이므로 단계를 다 지난 것으로 놓고 친다
+			m.phase = (m.seq["phases"] as Array).size()
 		m.take_hit(99999.0, Vector2.RIGHT, 0.0)
+		check(m.state == Enemy.State.DEAD, "%s 쓰러짐" % m.kind)
 		n += 1
 	return n
 
@@ -292,7 +297,7 @@ func test_field_packs_respawn_after_camp_visit() -> void:
 	var killed := _kill_pack(w, pi)
 	var idle := PlayerCmd.new()
 	# 거점 밖 먼 곳에 서 있으면 5분 전엔 다시 생기지 않는다
-	var out_at: Vector2 = w._pack_specs[(pi + 1) % w._pack_specs.size()]["at"]
+	var out_at: Vector2 = w._pack_specs[w._pack_specs.keys().filter(func(k: int) -> bool: return k != pi)[0]]["at"]   # 무리 번호는 이어져 있지 않다
 	for e in w.enemies:
 		e.aggro = 0.0
 	w.player.place(out_at)
@@ -363,25 +368,75 @@ func test_dungeon_mid_lamp_becomes_shortcut() -> void:
 	check(w.player.pos.distance_to(at) < 4.0, "다시 들어오면 등불 곁에서 시작(%.1fm)" % w.player.pos.distance_to(at))
 
 
-func test_flask_heals_over_time_and_refills_on_kills() -> void:
+## g1.3.274 숨등: 개수가 아니라 이어진 빛. 부은 만큼 낫고, 처치·시간·보스로 차고, 등불을 켜면 더 많이 담는다.
+func test_breath_pours_and_refills() -> void:
 	var w := _world()
 	var p := w.player
-	var start := p.flask_charges
-	check(start > 0, "물약이 처음에 차 있다")
-	p.hp = p.hp_max * 0.3
+	eq(p.light, p.light_cap, "처음에 가득")
+	check(p.light_cap >= p.light_sip * 4.0, "처음부터 네 번은 부을 수 있다")
+	p.hp = p.hp_max * 0.2
 	var cmd := PlayerCmd.new()
 	cmd.presses[&"flask"] = true
 	w.step(cmd)
-	eq(p.flask_charges, start - 1, "물약 하나 씀")
-	var after_one := p.hp
-	check(after_one < p.hp_max * 0.5, "한 번에 다 차지 않고 퍼져서 찬다")
+	check(absf(p.light - (p.light_cap - p.light_sip)) < 0.1, "한 번 붓는 양만 줄어듦(%.1f)" % p.light)
+	# 값은 balance flask에서(g1.3.276 회복 값이 0.45 → 0.2로 바뀜): 바로 낫는 몫 = heal × burst, 나머지는 time초에 퍼짐
+	var now := p.flask_heal * float(p._light_cfg.get("burst", 0.0))
+	check(p.hp > p.hp_max * (0.2 + now * 0.9) and p.hp < p.hp_max * (0.2 + p.flask_heal * 0.95), "앞몫은 바로, 나머지는 퍼져서(%.0f)" % p.hp)
+	w.step(cmd)
+	eq(p.pour_n, 1, "연달아 눌러도 잠깐은 한 번만")
 	cmd.clear_presses()
-	for i in 120:
+	for i in 90:
 		w.step(cmd)
-	check(p.hp >= p.hp_max * 0.7, "1.2초 뒤에는 45%% 넘게 찼다(%.0f)" % p.hp)
-	for i in 4:
-		p.on_kill()
-	eq(p.flask_charges, start, "4마리 처치로 하나 다시 참")
+	check(p.hp >= p.hp_max * (0.2 + p.flask_heal) - 1.0, "1.5초 뒤 한 번 붓는 몫(%.0f%%)을 다 나음(%.0f)" % [p.flask_heal * 100.0, p.hp])
+	var before := p.light
+	p.on_kill()
+	var one := p.light - before
+	p.on_kill("elite")
+	check(one > 0.0 and p.light - before - one > one, "강한 적일수록 빛이 많이 담긴다")
+
+
+func test_breath_pours_what_is_left() -> void:
+	var w := _world()
+	var p := w.player
+	p.hp = p.hp_max * 0.2
+	p.light = p.light_sip * 0.5
+	check(p.pour(), "모자라도 부어진다")
+	check(is_equal_approx(p.hp - p.hp_max * 0.2 + p._heal_left, p.hp_max * p.flask_heal * 0.5), "절반이면 절반만큼 낫는다")
+	p.pour_wait = 0.0
+	check(not p.pour() and p.dry_n == 1, "바닥이면 못 붓는다")
+	p.light = p.light_cap
+	p.hp = p.hp_max
+	check(not p.pour() and p.light == p.light_cap, "다 나아 있으면 헛되이 쓰지 않는다")
+
+
+func test_breath_grows_with_lamps_and_survives_class_change() -> void:
+	var w := _world()
+	var cap := w.player.light_cap
+	w.player.light = 10.0
+	w.player.set_lamps(3)
+	check(w.player.light_cap > cap and is_equal_approx(w.player.light, 10.0 + w.player.light_cap - cap), "등불 셋 = 더 많이 담고 는 몫은 채워 줌")
+	w.player.set_lamps(999)
+	check(w.player.light_cap <= float(w.data.section("flask")["cap_max"]), "끝이 있다")
+
+
+func test_boss_spills_light_once_per_step() -> void:
+	var w := _world()
+	var e := w.add_enemy("husk", w.player.pos + Vector2(6, 0))
+	e.rank = "boss"
+	e.hp_max = 1000.0
+	e.hp = 1000.0
+	w.player.light = 0.0
+	w._boss_spill(e)
+	eq(w.player.light, 0.0, "안 맞으면 안 흘림")
+	e.hp = 690.0
+	w._boss_spill(e)
+	var got := w.player.light
+	check(is_equal_approx(got, 3.0 * float(w.data.section("flask")["boss_spill"])), "세 구간만큼 흘림(%.0f)" % got)
+	e.hp = 1000.0
+	w._boss_spill(e)
+	e.hp = 690.0
+	w._boss_spill(e)
+	eq(w.player.light, got, "도로 나아도 두 번은 안 흘림")
 
 
 ## g1.3.70 거점 해방: 목책(z8)의 무리를 모두 쓰러뜨리면 해방 → 목책 등불이 켜지고(귀환 지점) 약탈단은 다시 생기지 않는다.

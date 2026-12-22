@@ -32,7 +32,7 @@ var _creating := -1          ## 새 캐릭터를 만드는 중인 슬롯
 var _save_t := 0.0
 const AUTOSAVE_SEC := 60.0
 ## 이 소식이 오면 바로 저장(레벨 · 지도 옮김 · 귀환 · 등불 · 거점 · 룬 · 기록 = 저장 지점)
-const SAVE_EVENTS := [&"level_up", &"map_loaded", &"recall_done", &"lamp_lit", &"hold_freed", &"rune_gained", &"glyph_gained", &"record_read", &"class_changed", &"flag_set", &"home_set", &"loot_pick", &"forged", &"stash_changed", &"bought", &"embers_offered", &"oath_set", &"crafted", &"vault_changed"]
+const SAVE_EVENTS := [&"level_up", &"map_loaded", &"recall_done", &"lamp_lit", &"hold_freed", &"rune_gained", &"glyph_gained", &"record_read", &"class_changed", &"flag_set", &"quest_paid", &"quest_step", &"home_set", &"loot_pick", &"forged", &"stash_changed", &"bought", &"embers_offered", &"oath_set", &"crafted", &"vault_changed"]
 var hitch := HitchLog.new()   ## 끊김 기록(g1.3.178)
 var _changing_gfx := false   ## 그래픽 단계 바꾸는 중(겹쳐 누르기 막음)
 
@@ -86,6 +86,7 @@ func _boot() -> void:
 	hud = Hud.new()
 	add_child(hud)
 	hud.setup(str(data.balance["version"]), STAGE_LABEL, world)
+	hud.speech.view = view
 	hud.menu.chosen.connect(_on_menu)
 	hud.class_select.chosen.connect(_on_class_chosen)
 	hud.class_select.closed.connect(func() -> void:
@@ -320,7 +321,7 @@ func _key_rows() -> Array:
 		rows.append([pair[0], t])
 	var da: Dictionary = data.section("dash")
 	rows.append(["Space", "%s · 무적 %s초 · 대기 %s초 · 스킬 중에도 끊고 피함" % [ActionBar.dodge_name(pl.class_id), str(da["iframe"]), str(da["cd"])]])
-	rows.append(["1", "빛 플라스크"])
+	rows.append(["1", "숨등"])
 	rows.append(["Shift", "제자리 공격"])
 	rows.append(["Tab · M", "큰 지도"])
 	rows.append(["F3 · F4", "프레임 표시 · 그래픽 단계"])

@@ -17,7 +17,7 @@ const ITEMS := [["resume", "이어 하기"], ["class", "직업 변경"], ["setti
 const TABS := [["screen", "화면"], ["combat", "전투 보기"], ["sound", "소리"], ["bind", "키"]]
 ## 키 탭에 보이는 동작(순서) — 이름은 스킬이면 tip_info에서
 const BIND_ROWS := [["attack", "공격"], ["move", "이동"], ["skill_q", ""], ["skill_w", ""], ["skill_e", ""], ["skill_r", ""],
-	["ult", ""], ["dash", "대시"], ["flask", "빛 플라스크"], ["recall", "귀환"], ["stand", "제자리 베기"], ["map", "겹친 지도"],
+	["ult", ""], ["dash", "대시"], ["flask", "숨등"], ["recall", "귀환"], ["stand", "제자리 베기"], ["map", "겹친 지도"],
 	["big_map", "큰 지도"], ["char_panel", "캐릭터 창"], ["bag", "짐 창"], ["skill_panel", "스킬 창"], ["fps", "프레임 표시"],
 	["graphics", "그래픽 단계"]]
 const SKILL_SLOT := {"skill_q": "skill_q", "skill_w": "skill_w", "skill_e": "skill_e", "skill_r": "skill_r", "ult": "ult",
@@ -297,7 +297,7 @@ func _draw_resume(r: Rect2, hover: bool) -> void:
 	draw_rect(r, UiKit.LIGHT if hover else Color(UiKit.ALLOY, 0.9), false, 1.5)
 	var t := "이어 하기"
 	var tw := UiKit.serif().get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
-	draw_string(UiKit.serif(), Vector2(r.get_center().x - tw * 0.5 - 16, r.get_center().y + 8.5), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 24,
+	UiProbe.ds(self, UiKit.serif(), Vector2(r.get_center().x - tw * 0.5 - 16, r.get_center().y + 8.5), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 24,
 		UiKit.LIGHT if hover else UiKit.GOLD)
 	UiKit.draw_keycap(self, Vector2(r.get_center().x + tw * 0.5 + 12, r.get_center().y), "Esc", 11, true)
 
@@ -340,7 +340,7 @@ func _draw() -> void:
 			draw_rect(Rect2(r.position + Vector2(0, 6), Vector2(2, r.size.y - 12)), Color(UiKit.DANGER_EDGE, 0.9))
 		if a == "class" and class_label != "":
 			var cw := UiKit.SANS_R.get_string_size(class_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
-			draw_string(UiKit.SANS_R, Vector2(r.end.x - cw - 16, r.get_center().y + 5), class_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UiKit.BONE_DIM)
+			UiProbe.ds(self, UiKit.SANS_R, Vector2(r.end.x - cw - 16, r.get_center().y + 5), class_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UiKit.BONE_DIM)
 		if a == "recall" and _world != null:
 			UiKit.draw_keycap(self, Vector2(r.end.x - 28, r.get_center().y), key_label(_binding_of("recall")), 11, i == _hover)
 	_rows.clear()
@@ -376,7 +376,7 @@ func _draw_settings(pr: Rect2) -> void:
 			draw_line(Vector2(r.position.x + 8, r.end.y - 1), Vector2(r.end.x - 8, r.end.y - 1), UiKit.LIGHT, 2.0)
 		var s := str(TABS[t][1])
 		var sw := UiKit.serif().get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
-		draw_string(UiKit.serif(), Vector2(r.get_center().x - sw * 0.5, r.get_center().y + 6.5), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 18,
+		UiProbe.ds(self, UiKit.serif(), Vector2(r.get_center().x - sw * 0.5, r.get_center().y + 6.5), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 18,
 			UiKit.LIGHT if on else UiKit.BONE_DIM)
 	var y := pr.position.y + 132.0
 	var list: Array = []
@@ -409,7 +409,7 @@ func _draw_settings(pr: Rect2) -> void:
 	# 아직 없는 설정은 칸을 만들지 않고 한 줄로만(기준서 10장 — 작동 안 하는 칸 금지)
 	if _tab == "screen" or _tab == "combat":
 		var note := "어둠 강도 · 스킬 효과 투명도 · 깜빡임 줄이기 · UI 크기 — 기능이 생기면 추가"
-		draw_string(UiKit.SANS_R, Vector2(pr.position.x + 34, pr.end.y - 30), note, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(UiKit.BONE_DIM, 0.8))
+		UiProbe.ds(self, UiKit.SANS_R, Vector2(pr.position.x + 34, pr.end.y - 30), note, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(UiKit.BONE_DIM, 0.8))
 
 
 func _draw_bind_rows(pr: Rect2, y0: float) -> void:
@@ -426,7 +426,7 @@ func _draw_bind_rows(pr: Rect2, y0: float) -> void:
 		if waiting:
 			var s := "키를 누르세요 · Esc 그만"
 			var sw := UiKit.SANS_R.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-			draw_string(UiKit.SANS_R, Vector2(r.end.x - sw - 10, r.get_center().y + 4), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiKit.LIGHT)
+			UiProbe.ds(self, UiKit.SANS_R, Vector2(r.end.x - sw - 10, r.get_center().y + 4), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiKit.LIGHT)
 		else:
 			UiKit.draw_keycap(self, Vector2(kx, r.get_center().y), key_label(_binding_of(action)), 12, true)
 			if Settings.keys.has(action):
@@ -448,10 +448,10 @@ func _draw_keys(pr: Rect2) -> void:
 		var yy := y + (i % per) * 50
 		var action := str(BIND_ROWS[i][0])
 		UiKit.draw_keycap(self, Vector2(x + 34, yy), key_label(_binding_of(action)), 12, true)
-		draw_string(UiKit.serif(), Vector2(x + 84, yy + 6), _action_name(action, str(BIND_ROWS[i][1])), HORIZONTAL_ALIGNMENT_LEFT, col_w - 90, 17,
+		UiProbe.ds(self, UiKit.serif(), Vector2(x + 84, yy + 6), _action_name(action, str(BIND_ROWS[i][1])), HORIZONTAL_ALIGNMENT_LEFT, col_w - 90, 17,
 			UiKit.BONE)
 	var tail := "Esc 메뉴 · 휠 확대·축소 · Shift 제자리 · 키 바꾸기 = 설정 › 키"
-	draw_string(UiKit.SANS_R, Vector2(pr.position.x + 36, pr.end.y - 30), tail, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UiKit.BONE_DIM)
+	UiProbe.ds(self, UiKit.SANS_R, Vector2(pr.position.x + 36, pr.end.y - 30), tail, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UiKit.BONE_DIM)
 
 
 ## 화면 전체를 덮는다(부모가 CanvasLayer라 앵커만으로는 크기가 늦게 맞는 경우가 있어 직접 맞춘다).

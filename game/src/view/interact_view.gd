@@ -4,7 +4,7 @@ extends Node3D
 ## 예전엔 보상 표식마다 같은 보물상자 + 금빛 불빛 → 이제 곳마다 다른 그릇(약탈 궤짝 더미·부서진 수레 짐·순례자 짐·석관·광차·
 ## 룬 공구함·결정에 먹힌 짐), 재로 굳은 주검과 짐, 꺼진 룬 비석, 룬 제단, 무너질 잔해, 사슬 우리.
 ## 사람(npc, NPC 상호작용 기준서 v1): 모델은 MapView의 야영지 사람을 그대로 쓰고 이 목록엔 이름표·테두리만 붙인다
-## (커서 올림 = 몸 테두리 + 이름·칭호, 가까우면 이름표만 옅게, 안 읽은 화제가 있으면 이름 앞 ◆).
+## (커서 올림 = 몸 테두리 + 이름·칭호, 가까우면 이름표만 옅게. 할 말이 있는 사람의 느낌표·물음표는 QuestMarks).
 ## 표시: 아직 안 한 것엔 작은 룬 금빛 티끌이 오르고(불빛 수는 늘리지 않음), 커서가 올라가면 겉 테두리가 빛나며 이름이 뜬다.
 
 const RIM_SHADER: Shader = preload("res://src/view/shaders/interact_rim.gdshader")
@@ -62,6 +62,7 @@ var roots: Array[Node3D] = []
 var _whole: Array[Node3D] = []    ## 성한 모양
 var _broken: Array[Node3D] = []   ## 부서진 뒤 모양(없으면 null)
 var _glints: Array[CPUParticles3D] = []
+var speaking := ""      ## 말풍선이 떠 있는 사람(talk 키) — 이름표와 겹치지 않게
 var _labels: Array[Label3D] = []
 var _meshes: Array = []           ## 항목마다 MeshInstance3D 목록(테두리 덧그리기)
 var _lights: Array = []           ## 항목마다 불빛(없으면 null)
@@ -176,13 +177,6 @@ func _add_person(mv: MapView, it: Dictionary) -> void:
 ## 사람 머리 위 높이(앉은 사람은 낮게).
 static func person_height(it: Dictionary) -> float:
 	return (1.15 if bool(it.get("low", false)) else 1.8) * float(it.get("size", 1.0))
-
-
-## 이름표 글(안 읽은 화제가 있으면 앞에 ◆ — 로스트아크·POE2의 머리 위 표시를 글 하나로).
-func set_person_mark(talk: String, fresh: bool) -> void:
-	for i in items.size():
-		if str(items[i]["what"]) == "npc" and str(items[i]["talk"]) == talk:
-			_labels[i].text = ("◆ " if fresh else "") + str(items[i]["name"])
 
 
 func _look_key(it: Dictionary, map: MapDef) -> String:
@@ -358,6 +352,8 @@ func tick(focus: Vector3, delta: float) -> void:
 			_labels[i].visible = false
 			continue
 		var show := 1.0 if i == _hover else (0.7 if near and _state[i] == 0 else 0.0)
+		if speaking != "" and str(items[i].get("talk", "")) == speaking:
+			show = 0.0   # 말풍선에 이름이 있다
 		var a := move_toward(_labels[i].modulate.a if _labels[i].visible else 0.0, show, delta * 6.0)   # 서서히 떠오르고 스러진다
 		_labels[i].visible = a > 0.01
 		_labels[i].modulate.a = a

@@ -232,6 +232,20 @@
       "hidden": true
     },
     {
+      "id": "bulwark_top",
+      "layer": "surface",
+      "kind": "dungeon",
+      "name": "외성 보루 옥탑",
+      "lv": "8~9",
+      "map": "bulwark_top",
+      "at": [
+        610,
+        300
+      ],
+      "parent": "r1",
+      "hidden": true
+    },
+    {
       "id": "under1",
       "layer": "under",
       "kind": "hub",

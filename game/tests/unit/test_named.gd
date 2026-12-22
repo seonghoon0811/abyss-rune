@@ -35,8 +35,9 @@ func test_data() -> void:
 	for nid: String in nd["foes"]:
 		var f: Dictionary = nd["foes"][nid]
 		check(enemies.has(f["kind"]) and (nd["tiers"] as Dictionary).has(f["tier"]), nid + ": 몸·등급이 있다")
-		check(ResourceLoader.exists("res://assets/env/nm_%s.glb" % f["relic"]), nid + ": 지닌 물건 모델이 있다")
-		check((f["lines"] as Dictionary).size() == 3, nid + ": 말 셋")
+		if not bool(f.get("beast", false)):   # 짐승은 물건도 말도 없다
+			check(ResourceLoader.exists("res://assets/env/nm_%s.glb" % f["relic"]), nid + ": 지닌 물건 모델이 있다")
+			check((f["lines"] as Dictionary).size() == 3, nid + ": 말 셋")
 		var own := 0
 		for mv: Variant in f["moves"]:
 			var ours: bool = (nd["moves"] as Dictionary).has(mv)
@@ -55,7 +56,7 @@ func test_data() -> void:
 		for l: Array in m.get("lunges", []):
 			check(float(l[2]) <= 5.0, id + ": 내딛기 5m 이하")
 		for ac: Dictionary in m.get("acts", []):
-			check(str(ac["do"]) == "blink" or enemies.has(ac["kind"]), id + ": 부르는 몹이 있다")
+			check(str(ac["do"]) != "summon" or enemies.has(ac["kind"]), id + ": 부르는 몹이 있다")
 
 
 ## 등급이 셈으로도 갈린다: 떠도는 네임드 < 네임드 < 중간 보스 < 보스.
@@ -63,7 +64,7 @@ func test_tiers_rise() -> void:
 	var nd := default_data().section("named")
 	var sp := default_data().section("spawn")
 	var t: Dictionary = nd["tiers"]
-	var boss_hp := float(default_data().section("enemies")["lampkeeper"]["hp"]) * float(sp["boss_hp"])
+	var boss_hp := float(default_data().section("enemies")["lampkeeper"]["hp"]) * float(sp["act_boss_hp"])
 	check(float(t["minor"]["hp"]) * 2.0 < float(t["named"]["hp"]) and float(t["named"]["hp"]) * 2.0 < float(t["mid"]["hp"]) and float(t["mid"]["hp"]) < boss_hp,
 		"체력 %s < %s < %s < 보스 %d" % [t["minor"]["hp"], t["named"]["hp"], t["mid"]["hp"], int(boss_hp)])
 
@@ -77,7 +78,8 @@ func test_abbey_has_all_named() -> void:
 				check(e.named_id != "", "%s: %s는 제 이름표가 있다" % [id, e.name])
 				check(not seen.has(e.named_id), "%s 한 번만" % e.named_id)
 				seen[e.named_id] = e.tier
-	check(seen.size() == (default_data().section("named")["foes"] as Dictionary).size(), "수도원 네임드 %d명" % seen.size())
+	var abbey := (default_data().section("named")["foes"] as Dictionary).keys().filter(func(k: String) -> bool: return k.begins_with("abbey_"))
+	check(seen.size() == abbey.size(), "수도원 네임드 %d명" % seen.size())
 	var n := {"minor": 0, "named": 0, "mid": 0}
 	for k: String in seen:
 		n[seen[k]] += 1

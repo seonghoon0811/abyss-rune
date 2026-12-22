@@ -28,6 +28,7 @@ static var _beast_mat: StandardMaterial3D
 ## 여우 뼈대 몸 변형(g1.3.129, 6단계 월드 v1 세력표 · 몬스터 종류 전수표 v1): 같은 뼈대라 밤짐승 동작 묶음을 같이 쓴다.
 ## 몸 모양·덧붙인 것(쇠 목줄·뼈판 갈기·결정 비늘)은 tools/assets/beast_variants.py가 여우 몸을 고쳐 굽는다.
 const BEAST_DIR := "res://assets/characters/beast/"
+const BEAST_MOVES := "res://assets/characters/beast/beast_moves.res"
 const BEAST_VARIANTS := ["hound", "chain_hound", "beast_alpha", "crystal_predator"]
 ## 새 몸 틀(g1.3.129): 몸·뼈대·동작이 glb 하나에 든 몸 — ⑥ 고대 기계(파수병·룬 핵 드론·공명 기계·파수 거상),
 ## ⑦ 결정·그림자 덩어리(공명체·균열의 어미). tools/assets/creature_kit.py가 Blender로 짓고 동작까지 굽는다.
@@ -123,21 +124,31 @@ const GEAR := [["runebox", "pelvis"]]
 const METAL_MATS := ["hero_iron", "blade", "edge"]   ## 하늘을 비칠 쇠 재질(흉갑·방패 테·문장 / 대검 날 몸·세운 날)
 const LOOPS := ["idle", "sword_idle", "gs_idle", "gs_run", "run_heavy", "walk", "jog", "sprint", "z_idle", "z_walk", "z_run",
 	"bow_aim", "sit_ground", "sit_talk", "talk", "fold_arms", "lantern", "hammer", "kneel_fix", "look_around",
-	"sit_idle", "sit_nod", "tired", "rail", "bandage", "crouch", "h_idle", "h_walk", "h_run", "l_idle", "l_walk", "l_run"]
+	"sit_idle", "sit_nod", "tired", "rail", "bandage", "crouch", "h_idle", "h_walk", "h_run", "l_idle", "l_walk", "l_run", "b_run"]
 ## 걷기·뛰기 동작이 원래 속도(1배)로 재생될 때 실제 이동 속도(m/s). 발이 미끄러지지 않게 재생 속도를 맞춘다.
 ## 잰 방법: 땅에 닿은 발(가장 낮은 발 1cm 안)이 뒤로 움직이는 속도의 중앙값(240Hz 샘플).
 ## 주인공 몸(g1.2.0)에서 다시 잼. run_heavy(g1.3.35) = 장병기 달리기 + 질주를 섞어 구운 대검 달리기(tools/assets/anim_blend.py). 망자 동작(z_*)은 옛 마네킹에서 잰 값 — 망자 몸을 만들 때 다시 잰다.
 const STRIDE := {"walk": 1.03, "jog": 6.14, "m_rifle_run": 5.1, "gs_run": 3.56, "run_heavy": 5.83, "sprint": 9.75, "z_walk": 0.98, "z_run": 3.86,
-	"h_run": 6.44, "l_run": 6.44, "h_walk": 1.03, "l_walk": 1.03}
+	"h_run": 6.44, "l_run": 6.44, "h_walk": 1.03, "l_walk": 1.03, "b_run": 5.71}
+## 멈춤(g1.3.217, 성훈 님 12-22 「모션 거지 같다」 — 달리다 손을 떼면 0.2초 섞어 바로 서기로 미끄러졌다):
+## 달리기 위상(0~1)마다 그때 앞에 나가 디디는 발의 멈춤 동작 — 앞발을 디뎌 뒤로 버티며 가라앉았다 섬(0.67초).
+## 값은 tools/assets/forge/loco_v2.py가 찍는 STOPS(앞볼이 땅에 막 닿는 위상).
+const STOPS := {
+	"h_run": [[0.067, "h_stop_l"], [0.433, "h_stop_r"]],
+	"l_run": [[0.067, "l_stop_l"], [0.433, "l_stop_r"]],
+	"b_run": [[0.909, "b_stop_l"], [0.5, "b_stop_r"]],
+}
+const STOP_MIN_RUN := 0.3   ## 이만큼(초) 넘게 달렸을 때만 멈춤 동작(잠깐 움찔한 이동은 바로 서기)
 ## 대검을 든 채라도 왼손을 손잡이에서 떼는 동작(구르기·쓰러짐·줍기·물약 등). 나머지는 두 손으로 쥔다(GripIK).
 const ONE_HAND := ["x_recall_l", "x_recall_r", "x_recall_m", "x_getup", "b_whirl", "b_exec", "roll", "death_a", "death_b", "chest_open", "consume", "knockback", "hit_chest", "hit_head",
 	"dodge_left", "dodge_right", "bow_aim", "bow_notch", "bow_shoot", "z_bite", "z_idle", "z_run", "z_scratch",
-	"z_spawn", "z_walk", "idle", "jog", "sprint", "h_idle", "h_walk", "h_run", "l_idle", "l_walk", "l_run"]
+	"z_spawn", "z_walk", "idle", "jog", "sprint", "h_idle", "h_walk", "h_run", "l_idle", "l_walk", "l_run",
+	"h_stop_l", "h_stop_r", "l_stop_l", "l_stop_r"]
 const GRIP_BLEND := 0.15   ## 왼손을 쥐고 놓는 데 걸리는 시간(초)
 const STANCE_BLEND := 0.12  ## 대검 자세 층(StanceIK)을 켜고 끄는 시간(초) — 베기·구르기로 들어가고 나올 때
 const CARRY_BLEND := 0.28  ## 서기(두 손 쥠) ↔ 걷고 달릴 때 들고 감 바꾸는 시간(초)
-const STANCE_ANIMS := ["gs_idle", "walk", "jog", "gs_run", "run_heavy", "sprint"]   ## 대검 자세 층을 쓰는 동작
-const CARRY_ANIMS := ["walk", "jog", "gs_run", "run_heavy", "sprint"]   ## 오른손에 대검을 낮게 끌 듯 들고 가는 동작
+const STANCE_ANIMS := ["gs_idle", "walk", "jog", "gs_run", "run_heavy", "sprint", "b_run", "b_stop_l", "b_stop_r", "b_dash"]   ## 대검 자세 층을 쓰는 동작
+const CARRY_ANIMS := ["walk", "jog", "gs_run", "run_heavy", "sprint", "b_run", "b_dash"]   ## 오른손에 대검을 낮게 끌 듯 들고 가는 동작
 const CLOAK_CHAINS := ["r", "c", "l"]
 const CLOAK_RADIUS := 0.03      ## 망토 관절 두께(m) — 충돌 캡슐과의 거리
 const CLOAK_STIFFNESS := 3.0    ## 동작 자세로 돌아가려는 힘
@@ -147,7 +158,8 @@ const CLOAK_WIND := 0.06        ## 달리는 속도(m/s)당 뒤로 미는 힘
 const CLOAK_BRAKE := 0.05       ## 감속(m/s²)당 앞으로 미는 힘
 const CLOAK_SWING := 0.04       ## (회전 라디안/초 × m/s)당 바깥으로 미는 힘
 ## 이동 기울임(BodyLean): 다리가 늦게 따라오는 최대 각·풀리는 시간, 출발·멈춤 기울임, 도는 동안 안쪽 기울임
-const LOCOMOTION := ["gs_idle", "idle", "walk", "jog", "gs_run", "run_heavy", "sprint", "h_idle", "h_walk", "h_run", "l_idle", "l_walk", "l_run"]
+const LOCOMOTION := ["gs_idle", "idle", "walk", "jog", "gs_run", "run_heavy", "sprint", "h_idle", "h_walk", "h_run", "l_idle", "l_walk", "l_run",
+	"b_run", "h_stop_l", "h_stop_r", "l_stop_l", "l_stop_r", "b_stop_l", "b_stop_r"]
 const LEAN_LAG_MAX := 0.55      ## 라디안(약 32°)
 const LEAN_LAG_TAU := 0.09      ## 초
 const LEAN_SPEED_TAU := 0.25    ## 느린 속도(기울임 기준) 따라붙는 시간
@@ -192,6 +204,8 @@ var _hurt_slide := Vector2.ZERO
 var _hurt_lean := Vector2.ZERO  ## 지난 프레임에 기울임에 얹은 몫(다음 프레임 계산 전에 걷어 낸다)
 var _turn_rate := 0.0
 var _speed := 0.0
+var _run_since := 0     ## 지금 달리기를 시작한 때(ms) — 멈춤 동작을 고를지
+var _stopping := ""    ## 재생 중인 멈춤 동작
 var _speed_slow := 0.0
 var _model: Node3D
 var _grip_goal := 0.0
@@ -293,7 +307,35 @@ static func _beast_library() -> AnimationLibrary:
 				a.loop_mode = Animation.LOOP_LINEAR if n in ["z_idle", "z_walk", "z_run", "z_alert"] else Animation.LOOP_NONE
 				_beast_lib.add_animation(n, a)
 			inst.free()
+		var own: AnimationLibrary = load(BEAST_MOVES)   # 짐승 공격 동작(g1.3.232, tools/anim/beast_moves.gd): b_crouch·b_pounce·b_snap …
+		for n in own.get_animation_list():
+			_beast_lib.add_animation(n, own.get_animation(n))
+		if _beast_lib.has_animation("z_walk"):
+			_beast_lib.add_animation("z_trot", trot_from_walk(_beast_lib.get_animation("z_walk"), "front_leg", TROT_SHIFT))
 	return _beast_lib
+
+
+## 속보(g1.3.219, 코디 「네발짐승은 걷기·속보·달리기가 달라야」): 여우 동작 묶음엔 걷기(네 박자: 앞오른 → 뒤왼 → 앞왼 → 뒤오른,
+## 발 드는 때 0.05·0.29·0.47·0.80바퀴 — tests/gait_audit.gd로 잼)와 질주뿐이다 → 걷기에서 앞다리 트랙만 shift바퀴 늦춰
+## 대각선 다리 짝(앞오른+뒤왼 · 앞왼+뒤오른)이 함께 딛게 한다. 화면이 걷기보다 빠른 배속(TROT_AT)으로 튼다.
+const TROT_SHIFT := 0.27
+
+
+static func trot_from_walk(walk: Animation, leg_key: String, shift: float) -> Animation:
+	var t := walk.duplicate(true) as Animation
+	var L := t.length
+	for ti in t.get_track_count():
+		if not str(t.track_get_path(ti)).contains(leg_key):
+			continue
+		var keys: Array = []
+		for ki in t.track_get_key_count(ti):
+			keys.append([fposmod(t.track_get_key_time(ti, ki) + L * shift, L), t.track_get_key_value(ti, ki)])
+		while t.track_get_key_count(ti) > 0:
+			t.track_remove_key(ti, 0)
+		for k: Array in keys:
+			t.track_insert_key(ti, float(k[0]), k[1])
+	t.loop_mode = Animation.LOOP_LINEAR
+	return t
 
 
 static func _crow_library() -> AnimationLibrary:
@@ -313,10 +355,7 @@ static func _crow_library() -> AnimationLibrary:
 ## 시체 까마귀 깃털: 야영지 까마귀와 같은 검은 청회색 질감(camp_animal.gd와 같은 파일) + 잿불 눈 둘.
 func _crow_look() -> void:
 	if _crow_mat == null:
-		_crow_mat = StandardMaterial3D.new()
-		_crow_mat.albedo_texture = load("res://assets/characters/animals/crow_feather.png")
-		_crow_mat.roughness = 0.9
-		_crow_mat.metallic_specular = 0.35
+		_crow_mat = CampAnimal.skin("feather").duplicate() as StandardMaterial3D
 	for c: Node in _model.find_children("*", "MeshInstance3D", true, false):
 		var mi := c as MeshInstance3D
 		for i in mi.mesh.get_surface_count():
@@ -664,6 +703,7 @@ func _beast_eyes(head: int, col := Color(0, 0, 0, 0), size := 1.0) -> void:
 	var att := BoneAttachment3D.new()
 	att.bone_name = skeleton.get_bone_name(head)
 	skeleton.add_child(att)
+	eyes.clear()
 	var to_bone := hr.affine_inverse()
 	for sgn: float in [-1.0, 1.0]:
 		var e := MeshInstance3D.new()
@@ -676,7 +716,39 @@ func _beast_eyes(head: int, col := Color(0, 0, 0, 0), size := 1.0) -> void:
 			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 			m.albedo_color = col
 			e.material_override = m
+		e.set_meta(&"size", size)
+		eyes.append(e)
 		att.add_child(e)
+
+
+var eyes: Array[MeshInstance3D] = []
+
+
+## 눈을 부릅뜸(짐승 공격 예고, g1.3.232): 1 = 평소.
+func glare(k: float) -> void:
+	for e in eyes:
+		e.scale = Vector3.ONE * float(e.get_meta(&"size")) * k
+
+
+## 몸만 어둠에 잠김(눈은 그대로): 0 보임 ~ 1 안 보임.
+func sink(k: float) -> void:
+	for c: Node in _model.find_children("*", "GeometryInstance3D", true, false):
+		if not eyes.has(c):
+			(c as GeometryInstance3D).transparency = k
+
+
+## 몸 없이 눈 한 쌍(어둠 속에서 답하는 짐승). 앞 = -Z.
+static func eye_pair() -> Node3D:
+	if _eye_mesh == null:
+		_make_eye_mesh()
+	var n := Node3D.new()
+	for sgn: float in [-1.0, 1.0]:
+		var e := MeshInstance3D.new()
+		e.mesh = _eye_mesh
+		e.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		e.position = Vector3(0.075 * sgn, 0.0, 0.0)
+		n.add_child(e)
+	return n
 
 
 static func _make_eye_mesh() -> void:
@@ -833,18 +905,25 @@ func set_edge(k: float, c: Color) -> void:
 	set_overlay(0.0, 0.0)
 
 
-func set_overlay(flash_amount: float, hover_amount: float) -> void:
-	var on := flash_amount > 0.001 or hover_amount > 0.001 or overlay_edge > 0.001
+## rune = 켜진 룬이 차오른 높이 0~1(음수면 꺼짐), rune_power = 그 빛의 세기, body_h = 몸 높이(m).
+func set_overlay(flash_amount: float, hover_amount: float, rune := -1.0, rune_power := 1.0, body_h := 1.8) -> void:
+	var on := flash_amount > 0.001 or hover_amount > 0.001 or rune >= 0.0 or overlay_edge > 0.001
 	if on and _overlay == null:
 		_overlay = ShaderMaterial.new()
 		_overlay.shader = OVERLAY_SHADER
 	if on != _overlay_on:
 		_overlay_on = on
 		for c: Node in _model.find_children("*", "MeshInstance3D", true, false):
-			(c as MeshInstance3D).material_overlay = _overlay if on else null
+			if not _is_line(c):
+				(c as MeshInstance3D).material_overlay = _overlay if on else null
 	if on:
 		_overlay.set_shader_parameter(&"flash", flash_amount)
 		_overlay.set_shader_parameter(&"hover", hover_amount)
+		_overlay.set_shader_parameter(&"rune", rune)
+		if rune >= 0.0:
+			_overlay.set_shader_parameter(&"rune_power", rune_power)
+			_overlay.set_shader_parameter(&"base_y", global_position.y)
+			_overlay.set_shader_parameter(&"body_h", body_h)
 
 
 ## 잿빛 돌로 굳힘(죽음): 몸 전체에 재 셰이더를 씌운다. crumble 0→1로 위에서부터 부서진다.
@@ -858,6 +937,9 @@ func petrify(base_y: float, top_y: float) -> void:
 	_ash_mat.set_shader_parameter(&"vein", 1.0)
 	for c: Node in _model.find_children("*", "MeshInstance3D", true, false):
 		var mi := c as MeshInstance3D
+		if _is_line(mi):
+			mi.visible = false   # 시위 띠는 재 셰이더로 그리면 2m 판이 됨 — 굳는 동안 숨김
+			continue
 		mi.material_override = _ash_mat
 		mi.material_overlay = null
 	_overlay_on = false
@@ -872,6 +954,9 @@ func crumble(amount: float, vein: float) -> void:
 ## 되살아남: 굳힘을 걷어 낸다.
 func unpetrify() -> void:
 	for c: Node in _model.find_children("*", "MeshInstance3D", true, false):
+		if _is_line(c):
+			(c as MeshInstance3D).visible = true
+			continue
 		(c as MeshInstance3D).material_override = null
 
 
@@ -1041,8 +1126,12 @@ func reset_cloak() -> void:
 func _add_rim() -> void:
 	var rim := ShaderMaterial.new()
 	rim.shader = RIM_SHADER
+	# 활은 뺀다(g1.3.265): 활대는 2~4cm라 거의 모든 면이 화면과 비스듬해 통째로 테두리 빛을 받아 흰 줄이 되고,
+	# 게임 거리에서는 화소 사이로 끊겨 점선으로 보였다(성훈 님 12-22 「등에 흰 점선」). 활 곡선은 활대 결·청동 판으로 읽힌다.
+	var bow: Node = weapon if weapon != null and str(weapon.scene_file_path).ends_with("bow.glb") else null
 	for n: Node in find_children("*", "MeshInstance3D", true, false):
-		(n as MeshInstance3D).material_overlay = rim
+		if not _is_line(n) and not (bow != null and bow.is_ancestor_of(n)):
+			(n as MeshInstance3D).material_overlay = rim
 
 
 ## 쇠 재질에 하늘 반사 덧칠(metal_env.gdshader)을 next_pass로 단다. 가져온 재질은 모든 인스턴스가 같이 쓰므로
@@ -1671,10 +1760,11 @@ func _attach_class_weapon(kind: String) -> void:
 ## 쏘는 동작(h_* 중 서기·걷기·달리기·대시 빼고)에서 오른손 손가락이 시위 자리(쉬는 시위 ±0.1m)에 오면 시위를 잡고,
 ## 그다음엔 손가락을 따라 시위가 V로 꺾이며 빛 화살이 걸린다. 손이 잡는 틀 밖으로 튀거나(놓는 동작) 화살이 실제로
 ## 나가면(bow_loose — ClassFx가 proj_fire에서 부름) 놓고, 시위가 잠깐 떨리며 제자리로. 동작만 바르게 지으면 모든 쏘기에 맞는다.
-const BOW_NOCKS: Array[Vector3] = [Vector3(-0.0984, 0.7414, 0.0), Vector3(-0.0984, -0.7414, 0.0)]   ## class_weapons.bow가 찍은 값
+const BOW_NOCKS: Array[Vector3] = [Vector3(-0.0984, 0.7801, 0.0), Vector3(-0.0984, -0.7801, 0.0)]   ## class_weapons.bow가 찍은 값
 const BOW_REST := Vector3(0.03, 0.086, 0.022)   ## 화살 받침(손잡이 위 과녁 쪽 턱, 옆)
 const BOW_ARROW_LEN := 0.84
-const BOW_IDLE_ANIMS := ["h_idle", "h_walk", "h_run", "h_dash"]
+const BOW_IDLE_ANIMS := ["h_idle", "h_walk", "h_run", "h_dash", "h_stop_l", "h_stop_r"]
+const THIN_LINE: Shader = preload("res://src/view/shaders/thin_line.gdshader")
 var _bow_seg: Array[MeshInstance3D] = []
 var _bow_arrow: Node3D
 var _bow_hold := false
@@ -1700,19 +1790,46 @@ func _bow_mat(col: Color, energy: float, alpha := 1.0) -> StandardMaterial3D:
 	return m
 
 
+## 가는 줄 띠 메시(네 점, 국소 Y = 길이 −0.5~0.5, X = ±1 옆) — thin_line 셰이더가 카메라를 보게 펴고 최소 화소 굵기를 지킨다.
+static var _line_mesh: ArrayMesh
+
+
+static func line_mesh() -> ArrayMesh:
+	if _line_mesh == null:
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3(-1, -0.5, 0), Vector3(1, -0.5, 0), Vector3(-1, 0.5, 0), Vector3(1, 0.5, 0)])
+		arr[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2, 2, 1, 3])
+		_line_mesh = ArrayMesh.new()
+		_line_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		_line_mesh.custom_aabb = AABB(Vector3(-0.15, -0.6, -0.15), Vector3(0.3, 1.2, 0.3))   # 셰이더가 옆으로 펴는 만큼 넉넉히
+	return _line_mesh
+
+
+## 가는 줄 띠인지 — 몸 전체에 씌우는 재질(테두리 빛·맞음 번쩍·재 굳힘)은 보통 꼭짓점 변환이라 이 띠를 2m 판으로 그린다.
+static func _is_line(n: Node) -> bool:
+	return _line_mesh != null and n is MeshInstance3D and (n as MeshInstance3D).mesh == _line_mesh
+
+
+func _line_mat(col: Color, energy: float, radius: float, min_px: float) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = THIN_LINE
+	m.set_shader_parameter("color", col)
+	m.set_shader_parameter("energy", energy)
+	m.set_shader_parameter("radius", radius)
+	m.set_shader_parameter("min_px", min_px)
+	return m
+
+
 func _make_bow_string() -> void:
 	_bow_finger = skeleton.find_bone("middle_02_r")
-	var smat := _bow_mat(Color(1.0, 0.84, 0.55), 2.2)
+	# g1.3.217: 시위 = 화면 최소 굵기를 지키는 띠(thin_line) — 4mm 원기둥 + 빛 2.2배는 쿼터뷰에서 흰 점선이 되었다.
+	# 빛도 낮춰(흰빛 번짐 → 호박빛 실) 활대보다 튀지 않게.
+	var smat := _line_mat(Color(0.95, 0.62, 0.3), 1.15, 0.0045, 1.8)
 	for i in 2:
 		var mi := MeshInstance3D.new()
-		var cm := CylinderMesh.new()
-		cm.top_radius = 0.0042
-		cm.bottom_radius = 0.0042
-		cm.height = 1.0
-		cm.radial_segments = 4
-		cm.rings = 1
-		cm.material = smat
-		mi.mesh = cm
+		mi.mesh = line_mesh()
+		mi.material_override = smat
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		weapon.add_child(mi)
 		_bow_seg.append(mi)
@@ -1720,16 +1837,11 @@ func _make_bow_string() -> void:
 	_bow_arrow = Node3D.new()
 	weapon.add_child(_bow_arrow)
 	var shaft := MeshInstance3D.new()
-	var sm := CylinderMesh.new()
-	sm.top_radius = 0.0048
-	sm.bottom_radius = 0.0048
-	sm.height = BOW_ARROW_LEN - 0.07
-	sm.radial_segments = 5
-	sm.rings = 1
-	sm.material = _bow_mat(Color(1.0, 0.8, 0.48), 1.8)
-	shaft.mesh = sm
-	shaft.rotation = Vector3(0, 0, -PI * 0.5)
-	shaft.position = Vector3((BOW_ARROW_LEN - 0.07) * 0.5, 0, 0)
+	shaft.mesh = line_mesh()
+	shaft.material_override = _line_mat(Color(1.0, 0.74, 0.4), 1.5, 0.0055, 2.0)
+	# 띠의 길이 축(국소 Y)을 화살 방향(+X)으로
+	shaft.transform = Transform3D(Basis(Vector3(0, -1, 0), Vector3(BOW_ARROW_LEN - 0.07, 0, 0), Vector3(0, 0, 1)),
+		Vector3((BOW_ARROW_LEN - 0.07) * 0.5, 0, 0))
 	_bow_arrow.add_child(shaft)
 	var head := MeshInstance3D.new()
 	var hm := CylinderMesh.new()
@@ -1761,6 +1873,13 @@ func _make_bow_string() -> void:
 
 ## 화살이 실제로 나간 순간(ClassFx proj_fire) — 시위를 놓는다.
 ## 걸린 빛 화살의 촉 자리(세계 좌표, g1.3.189 — 매의 눈 겨눔 줄·모이는 빛이 여기서). 활이 없으면 가슴 높이.
+## 화살이 활을 떠나는 자리(세계 좌표, g1.3.217): 시위 받침(손잡이 위 과녁 쪽 턱) 조금 앞. 활이 없으면 가슴 높이.
+func bow_launch_point() -> Vector3:
+	if weapon == null or _bow_seg.is_empty() or not weapon.is_inside_tree():
+		return global_position + Vector3(0, 1.3, 0)
+	return weapon.global_transform * (BOW_REST + Vector3(0.12, 0, 0))
+
+
 func bow_tip() -> Vector3:
 	if weapon == null or _bow_seg.is_empty() or not weapon.is_inside_tree():
 		return global_position + Vector3(0, 1.3, 0)
@@ -2015,6 +2134,10 @@ func set_speed(speed: float) -> void:
 ## 성훈 님 12-16 「너무 별로」), 달리기 = 대검 달리기(run_heavy, 칼은 StanceIK가 낮게 끌 듯 든다).
 func locomote(speed: float, armed: bool) -> void:
 	_speed = speed
+	if speed < 0.25 and _stop_step():
+		return
+	if speed >= 0.25:
+		_stopping = ""
 	if armed and KIND_MOVES.has(weapon_kind):
 		var mv: Dictionary = KIND_MOVES[weapon_kind]
 		if speed < 0.25:
@@ -2022,7 +2145,7 @@ func locomote(speed: float, armed: bool) -> void:
 		elif speed < 1.8:
 			play(str(mv["walk"]), 0.15, clampf(speed / STRIDE["walk"], 0.6, 1.8))
 		else:
-			play(str(mv["run"]), 0.15, clampf(speed / STRIDE[str(mv["run"])], 0.6, 1.4))
+			_run(str(mv["run"]), clampf(speed / STRIDE[str(mv["run"])], 0.6, 1.4))
 		return
 	var guard := armed and rig != null
 	if speed < 0.25:
@@ -2037,9 +2160,41 @@ func locomote(speed: float, armed: bool) -> void:
 		else:
 			play("walk", 0.15, k)
 	elif speed < 7.5:
-		play("run_heavy", 0.15, clampf(speed / STRIDE["run_heavy"], 0.55, 1.3))
+		# g1.3.217: 파수꾼 달리기 = b_run(run_heavy를 윗몸 26° → 18°로 세우고 다리를 벌림 — 쿼터뷰에서 두 다리가 한 줄로 붙어 보였다)
+		_run("b_run" if armed and anim.has_animation("b_run") else "run_heavy", clampf(speed / STRIDE["b_run" if armed else "run_heavy"], 0.55, 1.3))
 	else:
 		play("sprint", 0.15, clampf(speed / STRIDE["sprint"], 0.8, 1.3))
+
+
+## 달리기 재생(처음 들어갈 때 시각을 적어 멈춤 동작을 고를 수 있게).
+func _run(anim_name: String, rate: float) -> void:
+	if current != anim_name:
+		_run_since = Time.get_ticks_msec()
+	play(anim_name, 0.15, rate)
+
+
+## 서려는 순간: 달리던 중이면 그 위상의 앞발 멈춤 동작을 틀고, 멈춤 동작이 도는 동안은 그대로 둔다. 처리했으면 true.
+func _stop_step() -> bool:
+	if _stopping != "":
+		if current == _stopping and anim.is_playing() and anim.current_animation_position < anim.current_animation_length - 0.1:
+			return true
+		_stopping = ""
+		return false
+	if not STOPS.has(current) or not anim.is_playing() or Time.get_ticks_msec() - _run_since < int(STOP_MIN_RUN * 1000.0):
+		return false
+	var ph := anim.current_animation_position / maxf(anim.current_animation_length, 0.01)
+	var best := ""
+	var best_d := 9.0
+	for e: Array in STOPS[current]:
+		var d := absf(wrapf(ph - float(e[0]), -0.5, 0.5))
+		if d < best_d and anim.has_animation(str(e[1])):
+			best_d = d
+			best = str(e[1])
+	if best == "":
+		return false
+	play(best, 0.12, 1.0)
+	_stopping = best
+	return true
 
 
 ## 몸 색 곱(g1.3.61 — 적 집단마다 몸빛: 광부 먼지·노예 잿빛·뒤틀린 자주). 같은 색끼리 재질 사본을 같이 쓴다.

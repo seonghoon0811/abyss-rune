@@ -103,6 +103,9 @@ func save_baked(m: MapDef) -> void:
 
 # ------------------------------------------------------------------ 문(g1.3.178)
 
+var _sides: Dictionary = {}   ## 칸 번호 → 문으로 갈린 덩이(없으면 0 = 큰 덩이). 못 가는 목표를 처음 만났을 때 채움
+var _side_n := 0
+var _dead_goal: Dictionary = {}   ## 못 가는 목표 묶음(+떠난 덩이) → 갈 수 있는 가장 가까운 칸(문이 열리고 닫히면 비움)
 var _gates: Dictionary = {}   ## 문 id → 닫혀 있을 때 막은 칸 번호들(열면 그대로 되돌린다)
 
 
@@ -111,6 +114,8 @@ var _gates: Dictionary = {}   ## 문 id → 닫혀 있을 때 막은 칸 번호�
 func set_gate(id: String, shape: MapShape, closed: bool) -> void:
 	if closed == _gates.has(id):
 		return
+	_dead_goal.clear()
+	_sides.clear()
 	if not closed:
 		for i: int in _gates[id]:
 			var shut := false
@@ -288,12 +293,29 @@ func find_path(a: Vector2, b: Vector2) -> PackedVector2Array:
 			return out
 		ca = cell_of(na)
 	var cb := cell_of(b)
-	if not walkable_cell(cb):   # 둔덕·강·담 속: 닿는 길이 없어 온 들판을 다 뒤진다(큰 들판에서 한 번에 22초 멈춤) → 가까운 걷는 칸으로
-		var nb := resolve_target(b, a, 2.0)
+	if not walkable_cell(cb):
+		# 막힌 칸(물건 위·벽 속)이 목표면 가장 가까운 걷는 칸으로(g1.3.273): 그대로 두면 엔진이 갈 수 있는 온 땅을 다 뒤져
+		# 한 번에 30ms가 넘었고, 막힌 데 선 적을 누르면 매 칸 되풀이돼 화면이 초당 20장으로 떨어졌다.
+		var nb := resolve_target(b, a, 6.0)   # 넓은 강·둔덕 한가운데면 내 쪽으로 되짚은 곳(큰 들판에서 22초 멈추던 것)
 		if nb == Vector2.INF:
 			return out
 		cb = cell_of(nb)
+		if cb == ca:
+			return out
+	# 닫힌 문 너머처럼 지금은 못 가는 목표(1m 묶음)는 한 번만 끝까지 뒤지고, 그때 닿은 끝자리를 기억해 다음부터 그리로 간다.
+	# 문 이쪽과 저쪽은 닿는 끝자리가 다르므로 떠난 쪽(_side)도 함께 기억한다.
+	var far := _side_of(ca) != _side_of(cb)
+	var key := Vector3i(cb.x >> 2, cb.y >> 2, _side_of(ca))
+	if far and _dead_goal.has(key):
+		cb = _dead_goal[key]
+		if cb == ca:
+			return out
 	var ids := astar.get_id_path(ca, cb, true)
+	if ids.size() > 0 and ids[ids.size() - 1] != cb:
+		if not far:
+			_split_sides(ca, cb)
+			key.z = _side_of(ca)
+		_dead_goal[key] = ids[ids.size() - 1]
 	if ids.size() < 2:
 		return out
 	var pts := PackedVector2Array()
@@ -303,9 +325,46 @@ func find_path(a: Vector2, b: Vector2) -> PackedVector2Array:
 		if i == last or ids[i + 1] - ids[i] != ids[i] - ids[i - 1]:
 			pts.append(center_of(ids[i]))
 	var reached_goal := ids[ids.size() - 1] == cb
-	if reached_goal and walkable(b):
+	if reached_goal and walkable(b) and cell_of(b) == cb:
 		pts[pts.size() - 1] = b
 	return _pull(a, pts)
+
+
+func _side_of(c: Vector2i) -> int:
+	return int(_sides.get(c.y * w + c.x, 0))
+
+
+## 서로 못 가는 두 칸에서 번갈아 번져 먼저 다 찬 쪽(문 뒤 작은 방)을 한 덩이로 적어 둔다.
+func _split_sides(ca: Vector2i, cb: Vector2i) -> void:
+	var seen: Array[Dictionary] = [{ca.y * w + ca.x: true}, {cb.y * w + cb.x: true}]
+	var open: Array[PackedInt32Array] = [PackedInt32Array([ca.y * w + ca.x]), PackedInt32Array([cb.y * w + cb.x])]
+	while true:
+		for k in 2:
+			var next := PackedInt32Array()
+			for i in open[k]:
+				for n: int in [i - 1, i + 1, i - w, i + w]:
+					if n >= 0 and n < walk.size() and walk[n] == 1 and not seen[k].has(n):
+						seen[k][n] = true
+						next.append(n)
+			open[k] = next
+			if next.is_empty():
+				_side_n += 1
+				for i: int in seen[k]:
+					_sides[i] = _side_n
+				return
+
+
+## a에서 b까지 실제로 걷는 길이(m). 닿는 길이 없으면 -1.
+func path_length(a: Vector2, b: Vector2) -> float:
+	var pts := find_path(a, b)
+	if pts.is_empty() or pts[pts.size() - 1].distance_to(b) > 1.0:
+		return -1.0
+	var sum := 0.0
+	var at := a
+	for p in pts:
+		sum += at.distance_to(p)
+		at = p
+	return sum
 
 
 ## 당겨 펴기: 앞에서부터 보이는 가장 먼 점으로 건너뛴다.
@@ -413,7 +472,9 @@ func _build_astar() -> void:
 	astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	astar.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
 	astar.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
-	astar.jumping_enabled = true
+	# 건너뛰기(점프) 끔(g1.3.273): 켜 두면 가끔 길 찾기가 끝나지 않아 게임이 통째로 멈췄다(첫 1시간 봇이 찾음, 엔진 안쪽 문제).
+	# 들판에서 재니 끈 쪽이 오히려 세 배 빠르다(길 찾기 한 번 평균 약 4.5ms → 1.3ms, 가장 느린 것 156 → 43ms).
+	astar.jumping_enabled = false
 	astar.update()
 	# 막힌 칸을 줄 구간으로 한꺼번에(칸마다 부르면 큰 들판에서 1초 넘게 걸린다)
 	for y in h:

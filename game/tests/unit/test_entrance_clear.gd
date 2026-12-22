@@ -145,3 +145,36 @@ func test_wake_cap_limits_awake_packs() -> void:
 		if e.state != Enemy.State.IDLE:
 			awake += 1
 	check(awake == 2, "곁에 무리 넷이 있어도 깨어나는 무리는 둘(%d)" % awake)
+
+
+## 어느 지도에서도 적의 집이 안전 구역 안이면 안 된다 — 그 적은 깨어나자마자 돌아서서 끝내 싸우지 않는다(g1.3.267 수도원 네임드 둘).
+func test_no_enemy_lives_inside_safe_light() -> void:
+	for mid: String in MAPS + ["monastery_01", "monastery_02", "monastery_03"]:
+		var w := _world(mid)
+		var bad: PackedStringArray = []
+		for e: Enemy in w.enemies:
+			if w.in_safe(e.home):
+				bad.append("%s(%.0f,%.0f)" % [e.name, e.home.x, e.home.y])
+		check(bad.is_empty(), "%s: 안전 구역 안에 사는 적 없음 %s" % [mid, ",".join(bad)])
+		check(w.in_safe(w.map.spawn), "%s: 시작점은 안전" % mid)
+
+
+## 안전 구역 한가운데 사는 적도(떠돌이가 곁에 자리 잡으면 그렇게 된다) 맞으면 싸우고, 생명이 도로 차지 않는다(g1.3.279).
+func test_enemy_living_in_safe_light_fights_back() -> void:
+	var w := _world("field_01")
+	w.spawn_enabled = false
+	w.enemies.clear()
+	var at := w.nav.nearest_walkable(Vector2(79, -91), 4.0)
+	w.safe_spots.append(at)
+	w.player.place(w.nav.nearest_walkable(at + Vector2(3, 0), 3.0))
+	w.player.hp_max = 1.0e6
+	w.player.hp = 1.0e6
+	var e := w.add_enemy("husk", at)
+	e.hp_max = 1.0e6
+	e.hp = 5.0e5
+	e.wake()
+	var turned := false
+	for i in 300:
+		w.step(PlayerCmd.new())
+		turned = turned or e.state == Enemy.State.RETURN
+	check(not turned and e.hp < e.hp_max, "안전 구역에 사는 적이 돌아서지 않고 싸운다(%s)" % Enemy.State.keys()[e.state])

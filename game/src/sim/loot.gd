@@ -56,6 +56,57 @@ func on_kill(w: World, e: Enemy) -> void:
 		# 보스: 확정 몫(n)은 바닥 등급 이상, 덤은 아무 등급
 		var g := min_g if rank != "boss" or i < int((c.get("boss_drop", {}) as Dictionary).get("n", 2)) else 1
 		_spawn(w, ilvl, rank, e.pos, g)
+	if rank == "named" or rank == "boss":
+		chase_drop(w, e)
+
+
+## 노리는 전리품(g1.3.223, balance gear.uniques_drop · uniques[].from): 네임드·보스마다 자기 표가 있다.
+## 키 = "boss:지도 id" · "named:이름". 보스를 처음 쓰러뜨리면 표에서 하나 확정(boss_first), 그 뒤엔 확률 + 불운 막이
+## (놓칠 때마다 pity_step씩 올라 pity_max까지, 얻으면 0 — D4·POE2엔 없고 로스트아크 장인의 기운과 같은 자리).
+## 표 = 내 직업 고유 + 모든 직업 고유. 돌려줌: 떨어뜨린 고유 id("" = 없음).
+func chase_drop(w: World, e: Enemy) -> String:
+	var c := cfg(w)
+	var ud: Dictionary = c.get("uniques_drop", {})
+	if ud.is_empty():
+		return ""
+	var key := chase_key(w, e)
+	var pool := chase_pool(c, key, w.player.class_id)
+	if pool.is_empty():
+		return ""
+	var g := w.player.growth
+	var rank := e.rank
+	var sure := rank == "boss" and bool(ud.get("boss_first", true)) and not g.chase_got.has(key)
+	var p := float(ud.get(rank, 0.0)) + float(g.chase.get(key, 0.0))
+	if not sure and not w.rng.chance(p):
+		var step := float((ud.get("pity_step", {}) as Dictionary).get(rank, 0.0))
+		var top := float((ud.get("pity_max", {}) as Dictionary).get(rank, 0.0))
+		g.chase[key] = minf(float(g.chase.get(key, 0.0)) + step, top)
+		return ""
+	g.chase[key] = 0.0
+	if rank == "boss":
+		g.chase_got[key] = true
+	var u: Dictionary = pool[w.rng.range_i(0, pool.size() - 1)]
+	var it := Gear.make_unique(c, u, maxi(e.level, int(u.get("lv", 1))), w.rng, w.player.class_id, w.data.balance.get("classes", {}), g.next_uid)
+	g.next_uid += 1
+	drop_item(w, it, e.pos, true)
+	return str(u["id"])
+
+
+static func chase_key(w: World, e: Enemy) -> String:
+	if e.rank == "boss":
+		return "boss:" + (w.map.id if w.map != null else "")
+	return "named:" + e.name
+
+
+## 이 키(네임드·보스)가 내 직업에게 줄 수 있는 고유 룬 목록.
+static func chase_pool(c: Dictionary, key: String, cls: String) -> Array:
+	var out: Array = []
+	var us: Dictionary = c.get("uniques", {})
+	for group: String in [cls, "any"]:
+		for u: Variant in (us.get(group, []) as Array):
+			if u is Dictionary and ((u as Dictionary).get("from", []) as Array).has(key):
+				out.append(u)
+	return out
 
 
 ## 그릇(상호작용): balance gear.cache_drop[종류] = [수, 바닥 등급].
@@ -79,7 +130,12 @@ func _spawn(w: World, ilvl: int, rank: String, at: Vector2, min_grade: int) -> v
 		g.add_shards(n)
 		w.events.push(&"shards_gained", {"n": n, "pos": at, "source": "plain_gear"})
 		return
-	# 쓰러진 자리 둘레에 흩뿌림(겹치지 않게), 걸을 수 있는 곳으로
+	drop_item(w, it, at)
+
+
+## 바닥에 장비 하나 놓기(쓰러진 자리 둘레에 흩뿌림). chase = 노리던 전리품(화면이 더 크게 알림).
+func drop_item(w: World, it: Dictionary, at: Vector2, chase := false) -> void:
+	var c := cfg(w)
 	var ang := w.rng.range_f(0.0, TAU)
 	var p := at + Vector2.from_angle(ang) * w.rng.range_f(0.4, 1.4)
 	var q := w.nav.nearest_walkable(p, 2.0)
@@ -89,7 +145,7 @@ func _spawn(w: World, ilvl: int, rank: String, at: Vector2, min_grade: int) -> v
 	_next_id += 1
 	drops.append(d)
 	w.events.push(&"loot_drop", {"id": d["id"], "pos": p, "from": at, "grade": int(it["grade"]), "name": str(it["name"]),
-		"unique": it.has("unique")})
+		"unique": it.has("unique"), "chase": chase})
 
 
 func nearest(p: Vector2, r: float) -> int:

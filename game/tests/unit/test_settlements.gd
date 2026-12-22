@@ -130,6 +130,10 @@ func test_quest_items_and_talk() -> void:
 func test_every_condition_has_a_source() -> void:
 	var d := default_data()
 	var made := {"fading_gone": true}
+	for q: String in d.quests["quests"]:   # 이야기 퀘스트와 그 단계(Quests가 켠다)
+		made[q] = true
+		for i in (d.quests["quests"][q]["steps"] as Array).size():
+			made["%s.%d" % [q, i + 1]] = true
 	for g: String in d.settlements["all"]:
 		made[g] = true
 	for v: String in d.settlements["vigils"]:

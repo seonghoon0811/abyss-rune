@@ -61,10 +61,20 @@ const BALANCE: Dictionary = {
 		"blink?": "bool",    # 점등사 점멸(g1.3.113)
 	},
 	"flask": {
-		"charges": "num:0..10",
+		"cap": "num:1..1000",
+		"cap_lamp": "num:0..100",
+		"cap_max": "num:1..1000",
+		"sip": "num:1..1000",
+		"min_pour": "num:0..100",
 		"heal": "num:0..1",
+		"burst": "num:0..1",
 		"time": "num:0..10",
-		"kills_per_charge": "num:1..100",
+		"wait": "num:0..10",
+		"trickle": "num:0..50",
+		"gain": "dict",
+		"boss_step": "num:0.01..1",
+		"boss_spill": "num:0..100",
+		"boon": "dict",
 	},
 	"growth": {   # 5단계 성장 v2(g1.3.13x) — 칸 뜻은 balance.json growth._note, 규칙은 src/sim/growth.gd
 		"xp_k": "num:>0",
@@ -76,6 +86,7 @@ const BALANCE: Dictionary = {
 		"late_xp_from": "int:1..200",
 		"late_xp_to": "int:1..200",
 		"enemy_xp_lv": "num:0..1",
+		"kill_xp_k": "num:>0",
 		"named_xp": "num:>=0",
 		"boss_xp": "num:>=0",
 		"enemy_hp_lv": "num:1..1.5",
@@ -131,6 +142,9 @@ const BALANCE: Dictionary = {
 		"titles": "dict",
 		"forge": {"reroll": "list:int:0..100000", "upgrade": "list:int:0..100000", "upgrade_max": "int:0..10"},
 		"stash_size": "int:1..1000",
+		"families?": "dict:list:dict",
+		"uniques_drop?": {"named": "num:0..1", "boss": "num:0..1", "pity_step": "dict:num:0..1", "pity_max": "dict:num:0..1",
+			"boss_first": "bool", "own_cls": "num:0..1"},
 		"vault?": {"tabs_start": "int:1..20", "tabs_max": "int:1..20", "tab_size": "int:1..500", "tab_price": "list:int:0..1000000"},
 		"craft?": {"salvage": "list:dict", "pour": {"max": "int:1..30", "base_k": "num:0..1", "light": "int:0..100000", "cinder_from": "int:1..31", "cinder": "int:0..100", "awaken": "list:int:1..30", "awaken_dust": "int:0..100000", "awaken_carve": "int:0..1000", "rehue_light": "int:0..100000", "refund": "num:0..1"}, "resonance": "dict", "fuse": {"n": "int:2..6", "max_grade": "int:2..5", "dust": "list:int:0..100000", "slot_light": "int:0..100000", "carve_to_relic": "int:0..100"}, "reread?": {"dust": "list:int:0..100000", "carve": "list:int:0..1000", "grow": "num:1..5", "offers": "int:1..6"}, "move?": {"carve": "list:int:0..1000", "dust": "int:0..100000"}, "stones?": "dict"},
 		"score_w": "dict:num",
@@ -174,6 +188,8 @@ const BALANCE: Dictionary = {
 		"named_kits": "dict:list:str",   # 몸마다 네임드 기술(g1.3.168)
 		"tempo_by_kind": "dict:num:0.3..3",
 		"moves": "dict:dict",
+		"seqs": "dict:dict",     # 몸마다 네 칸 차례와 단계(g1.3.230) — test_boss_rules가 확인
+		"rules": "dict:dict",    # 그 싸움에만 있는 규칙(BossRules)
 	},
 	"enemies": "dict:dict",
 	"named": "dict:dict",
@@ -217,7 +233,7 @@ const BALANCE: Dictionary = {
 		"named_hp": "num:>0",
 		"named_dmg": "num:>0",
 		"boss_hp": "num:>0",
-		"act_boss_hp?": "num:>0",
+		"act_boss_hp": "num:>0",
 		"boss_dmg": "num:>0",
 	},
 	"turns": {               # 켜진 룬·빛 끊기(g1.3.216, RuneTurns)

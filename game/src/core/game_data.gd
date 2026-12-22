@@ -7,6 +7,7 @@ extends RefCounted
 const BALANCE_PATH := "res://data/balance.json"
 const INPUT_PATH := "res://data/input.json"
 const MAP_DIR := "res://data/maps"
+const QUESTS_PATH := "res://data/quests.json"   ## 메인 이야기(시트 09)
 const SETTLEMENTS_PATH := "res://data/settlements.json"   ## 거점의 부탁·불 지키기·떠돌이·소문(거점-마을-만남 기획서)
 const NPCS_PATH := "res://data/npcs.json"   ## 야영지 사람 말 걸기(NPC 상호작용 기준서 v1)
 const RUNES_PATH := "res://data/runes.json"   ## 룬 글자·낱말(g1.3.155, 직업-기술-전체-목록-v1)
@@ -17,6 +18,7 @@ var balance: Dictionary = {}
 var input: Dictionary = {}
 var runes: Dictionary = {}   ## runes.json — letters(글자 id → 이름·뜻·얻는 곳) · words(낱말 id → 두 글자 짝)
 var npcs: Dictionary = {}   ## npcs.json people — 말 걸 수 있는 사람(talk 키 → 이름·인사말·화제·시설)
+var quests: Dictionary = {}   ## quests.json — 메인 이야기 단계·걸으며 듣는 말(g1.3.275)
 var settlements: Dictionary = {}   ## settlements.json — 야영지 밖 거점·떠돌이(g1.3.201)
 var errors: PackedStringArray = []
 var warnings: PackedStringArray = []
@@ -36,6 +38,7 @@ static func load_default() -> GameData:
 	data.npcs = data._read_json(NPCS_PATH).get("people", {})
 	data.runes = data._read_json(RUNES_PATH)
 	data.settlements = data._read_json(SETTLEMENTS_PATH)
+	data.quests = data._read_json(QUESTS_PATH)
 	data._check()
 	if data.ok():
 		for map_id: String in data.balance["world"]["maps"]:
@@ -280,6 +283,7 @@ func _check() -> void:
 		DataSchema.validate(input, DataSchema.INPUT, "input", errors, warnings)
 	errors.append_array(NpcTalk.check(npcs))
 	errors.append_array(Settlements.check(settlements, npcs))
+	errors.append_array(Quests.check(quests, self))
 
 
 func _read_json(path: String) -> Dictionary:

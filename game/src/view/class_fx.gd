@@ -164,7 +164,7 @@ func _sync_projectiles(alpha: float, dt: float) -> void:
 		if not _proj.has(id):
 			var n := _make_proj(style)
 			add_child(n)
-			_proj[id] = {"node": n, "style": style, "last": Vector3.INF, "rib": _ribbon_for(style)}
+			_proj[id] = {"node": n, "style": style, "last": Vector3.INF, "rib": _ribbon_for(style), "off": _launch_off(pr)}
 		var rec: Dictionary = _proj[id]
 		var node := rec["node"] as Node3D
 		var a: Vector2 = pr["prev"]
@@ -172,6 +172,10 @@ func _sync_projectiles(alpha: float, dt: float) -> void:
 		var p2 := a.lerp(b, alpha)
 		var d: Vector2 = pr["dir"]
 		var at := Vector3(p2.x, PROJ_Y, p2.y)
+		var off: Vector3 = rec.get("off", Vector3.ZERO)
+		if off != Vector3.ZERO:   # 활에서 떠남: 처음 LAUNCH_BLEND m 동안 활 자리 → 판정 길로 옮겨 붙음
+			var flown := (pr["from"] as Vector2).distance_to(p2)
+			at += off * (1.0 - smoothstep(0.0, LAUNCH_BLEND, flown))
 		if style == "arrow_seek":   # 바람의 추적: 하늘로 솟았다가 쫓는 적 위에서 내리꽂힘
 			at.y += _seek_lift(pr)
 		node.position = at
@@ -211,6 +215,24 @@ func _sync_projectiles(alpha: float, dt: float) -> void:
 		m.weapon.visible = blades_out == 0
 
 
+## 화살이 활에서 떠나 보이게(g1.3.217, 성훈 님 「화살이 몸에서 떨어진 땅에서 출발」): 판정 탄은 몸 앞 0.5m·높이 1.25m에서
+## 나가지만 활은 그 순간 손에 있다 → 주인공이 쏜 화살은 처음 자리를 활(시위 받침)로 옮겨 그리고, LAUNCH_BLEND m 날며 판정 길에 붙인다.
+const LAUNCH_BLEND := 2.5
+
+
+func _launch_off(pr: Dictionary) -> Vector3:
+	var style := str(pr["style"])
+	if not style.begins_with("arrow") or player_view == null or player_view.model == null or str(pr["src"]) == "" \
+			or player_view.model.weapon_kind != "bow":
+		return Vector3.ZERO
+	if (pr["from"] as Vector2).distance_to(world.player.pos) > 1.2:
+		return Vector3.ZERO   # 몸에서 나가지 않은 탄(튕김·되짚음·터져 나온 것)
+	var f: Vector2 = pr["from"]
+	var tip := player_view.model.bow_launch_point()
+	var off := tip - Vector3(f.x, PROJ_Y, f.y)
+	return off if off.length() < 2.0 else Vector3.ZERO
+
+
 ## 날아가는 것 뒤의 잔상 띠(g1.3.130): 화살 = 가늘고 긴 흰 금빛, 꿰는 화살 = 굵고 오래, 룬 탄 = 호박빛 굵은 띠.
 ## 참고작처럼 점 알갱이가 아니라 이어진 띠 — 흰 핵은 HDR이라 빛이 번진다(fx_ribbon.gdshader).
 func _ribbon_for(style: String) -> int:
@@ -225,9 +247,9 @@ func _ribbon_for(style: String) -> int:
 	if style == "gate_wave" or style == "sky_split":
 		return -1
 	var s := style.trim_prefix("shadow_")
-	var c := PALE
-	var w := 0.16
-	var life := 0.16
+	var c := Color(1.0, 0.62, 0.28, 1.3)   # 보통 화살: 호박 룬빛 꼬리(g1.3.217 — 흰 금빛 띠는 흰 레이저처럼 보였다)
+	var w := 0.1
+	var life := 0.14
 	match s:
 		"arrow_heavy":
 			c = GOLD
@@ -365,6 +387,8 @@ func _sync_zones(dt: float) -> void:
 		var rec: Dictionary = _zones[id]
 		rec["t"] = float(rec["t"]) + dt
 		rec["left"] = float(z["left"])
+		if bool(z.get("follow", false)) or float(z.get("drift", 0.0)) > 0.0:
+			_move_zone_rec(rec, z["pos"])
 		_tick_zone(rec, dt)
 	for id: int in _zones.keys():
 		var rec: Dictionary = _zones[id]
@@ -384,6 +408,19 @@ func _sync_zones(dt: float) -> void:
 			if f >= 1.0:
 				_free_zone(rec)
 				_zones.erase(id)
+
+
+## 움직이는 바닥(고유 룬 follow·drift): 그림·빛·위에 뜬 것을 같이 옮긴다.
+func _move_zone_rec(rec: Dictionary, p2: Vector2) -> void:
+	var to := Vector3(p2.x, 0, p2.y)
+	var d: Vector3 = to - (rec["pos"] as Vector3)
+	if d.length_squared() < 1e-6:
+		return
+	rec["pos"] = to
+	for k: String in ["decal", "light", "extra"]:
+		var n := rec.get(k) as Node3D
+		if n != null and is_instance_valid(n):
+			n.position += d
 
 
 func _look(rec: Dictionary) -> Array:
@@ -595,7 +632,8 @@ func on_event(e: Dictionary) -> void:
 			var at := Vector3(p.x, PROJ_Y, p.y)
 			if style.begins_with("arrow") and player_view != null and player_view.model != null:
 				player_view.model.bow_loose()   # 시위를 놓는다(g1.3.188 — 당긴 시위·빛 화살이 이 순간 풀림)
-			var c := AMBER if style.begins_with("bolt") or style == "book" else PALE
+			# g1.3.217: 화살 쏘는 번쩍은 흰빛(PALE) 대신 따뜻한 금빛 — 흰 번쩍·흰 띠가 「흰 레이저」로 읽혔다
+			var c := AMBER if style.begins_with("bolt") or style == "book" else Color(1.0, 0.72, 0.38)
 			if style.begins_with("shadow_"):
 				c = SHADOW
 			var big := style in ["arrow_heavy", "arrow_pierce", "bolt_big"]
@@ -604,7 +642,7 @@ func on_event(e: Dictionary) -> void:
 				_glow.emit(at, v + Vector3(0, _rng.randf_range(0.0, 1.0), 0), 0.14 if big else 0.1, 0.03, 0.25, c, 0.0, 3.0, 0.0, _rng)
 			if vfx != null:   # 활시위·지팡이 끝 번쩍(쏘는 순간이 보이게)
 				var fwd := Vector3(d.x, 0, d.y)
-				vfx.star(at + fwd * 0.4, c, 1.6 if big else 0.7, 0.1, 4.0 if big else 2.5)
+				vfx.star(at + fwd * 0.4, c, 1.1 if big else 0.6, 0.1, 3.0 if big else 2.2)
 				if big:
 					vfx.sparks(at, fwd, c, 16, 14.0, 22.0, 0.8, 0.22, 2.0)
 					vfx.sparks(at, -fwd + Vector3(0, 0.4, 0), c, 8, 5.0, 60.0, 0.4, 0.3, 6.0)
@@ -619,6 +657,13 @@ func on_event(e: Dictionary) -> void:
 			var style := str(e["style"])
 			if not style.begins_with("bolt"):
 				_burst(Vector3(p.x, PROJ_Y * 0.6, p.y), PALE if not style.begins_with("shadow_") else SHADOW, 4, 1.5, 0.25)
+			if style.begins_with("arrow") and vfx != null and bool(e.get("hit", true)):
+				# 꽂힌 순간(g1.3.217): 촉 자리에 작은 호박빛 별 + 앞으로 튀는 불티(맞은 게 보이게, 흰 번쩍은 피함)
+				var d2: Vector2 = e.get("dir", Vector2.ZERO)
+				var hit_at := Vector3(p.x, PROJ_Y * 0.85, p.y)
+				var c2 := SHADOW if style.begins_with("shadow_") else Color(1.0, 0.62, 0.28)
+				vfx.star(hit_at, c2, 0.9, 0.09, 3.0)
+				vfx.sparks(hit_at, Vector3(d2.x, 0.25, d2.y), c2, 7, 7.0, 55.0, 0.3, 0.2, 6.0)
 		&"proj_burst":
 			var p: Vector2 = e["pos"]
 			var r := float(e["r"])
@@ -1408,12 +1453,21 @@ func _make_proj(style: String) -> Node3D:
 			n.add_child(_part(head, _emit_mat(glow_c if shadow else GOLD, 2.6), Transform3D(Basis(Vector3.FORWARD, -PI * 0.5), Vector3(0.28 * k, 0, 0))))
 			var fl := PrismMesh.new()
 			fl.size = Vector3(0.06 * k, 0.14 * k, 0.01)
+			# g1.3.217(성훈 님 12-22 「;;」 — 화살이 흰 막대·레이저처럼 보임): 몸 전체를 감싸던 0.9m 흰 겉빛을 빼고, 빛은 촉에만 모은다
+			# (촉 = 룬빛 점, 자루 = 검은 나무, 깃 = 호박빛). 날아간 길은 뒤의 호박빛 띠(_ribbon_for)가 남긴다.
+			var fc := SHADOW if shadow else Color(1.0, 0.66, 0.3)
 			for sgn: float in [1.0, -1.0]:
-				n.add_child(_part(fl, _emit_mat(PALE, 0.9, 0.8), Transform3D(Basis(Vector3.RIGHT, PI * 0.5 * sgn) * Basis(Vector3.FORWARD, PI * 0.5), Vector3(-0.55 * k, 0, 0))))
-			var halo := SphereMesh.new()   # 겉빛: 쿼터뷰 거리에서 화살이 점이 아니라 빛줄로 읽히게 길게 늘인 빛
-			halo.radius = 0.1 * k
-			halo.height = 0.2 * k
-			n.add_child(_part(halo, _emit_mat(glow_c, 1.0, 0.35), Transform3D(Basis().scaled(Vector3(4.5, 1.0, 1.0)), Vector3(-0.05, 0, 0))))
+				n.add_child(_part(fl, _emit_mat(fc, 0.9, 0.85), Transform3D(Basis(Vector3.RIGHT, PI * 0.5 * sgn) * Basis(Vector3.FORWARD, PI * 0.5), Vector3(-0.55 * k, 0, 0))))
+			var halo := SphereMesh.new()   # 촉 빛: 쿼터뷰 거리에서 촉이 빛 점으로 읽히게(자루 길이만큼 늘이지 않음)
+			halo.radius = 0.07 * k
+			halo.height = 0.14 * k
+			var big_arrow := s in ["arrow_hawk", "arrow_spear", "arrow_pierce", "arrow_whirl"]
+			if big_arrow:   # 굵은 빛 창·꿰는 화살은 몸 전체가 빛(기술 화살 — 평타와 구별)
+				halo.radius = 0.1 * k
+				halo.height = 0.2 * k
+				n.add_child(_part(halo, _emit_mat(glow_c, 1.0, 0.35), Transform3D(Basis().scaled(Vector3(4.5, 1.0, 1.0)), Vector3(-0.05, 0, 0))))
+			else:
+				n.add_child(_part(halo, _emit_mat(glow_c if shadow else GOLD, 1.6, 0.5), Transform3D(Basis().scaled(Vector3(2.2, 1.0, 1.0)), Vector3(0.24 * k, 0, 0))))
 			if s == "arrow_hawk" or s == "arrow_whirl" or s == "arrow_spear":   # 둘레를 실제로 비추는 빛(어둠 속에서 날아가는 길이 땅에 보이게)
 				if quality > 0:
 					var l := OmniLight3D.new()

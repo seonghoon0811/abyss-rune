@@ -54,7 +54,7 @@ func test_maps_load_clean() -> void:
 
 
 func test_spawn_and_markers_reachable() -> void:
-	for map_id: String in ["field_01", "under_01", "dungeon_01", "dungeon_02", "dungeon_03", "rift_01", "rift_02", "monastery_01", "monastery_02", "monastery_03"]:
+	for map_id: String in ["field_01", "under_01", "dungeon_01", "dungeon_02", "dungeon_03", "rift_01", "rift_02", "monastery_01", "monastery_02", "monastery_03", "bulwark_top"]:
 		var w := _world(map_id)
 		for gt in w.map.gates:
 			w.set_flag(str(gt["open"]))   # 부탁을 풀면 치워지는 잔해 너머까지(막혀 있을 때는 test_settlements가 봄)
@@ -163,14 +163,54 @@ func test_exit_changes_map() -> void:
 
 
 func test_nav_speed() -> void:
+	# 플레이 중 길 찾기는 화면 안(약 40m)이라 그 거리를 잰다. 들판 끝까지(약 200m)는 드물어 멈칫하지 않을 만큼만 본다(g1.3.273 건너뛰기 끔).
 	var w := _world("field_01")
 	var goal := w.nav.resolve_target(MapDef.marker_pos(w.map.markers_of("exit")[0]), w.player.pos, 4.0)
+	var full := w.nav.find_path(w.player.pos, goal)
+	var near := w.player.pos
+	for p in full:
+		near = p
+		if p.distance_to(w.player.pos) > 40.0:
+			break
+	var ms := _path_ms(w, near)
+	var far_ms := _path_ms(w, goal)
+	print("  길 찾기 %.0fm 평균 %.2f ms · 들판 끝까지 %.2f ms · 격자 %d x %d · 굽기 %d ms" % [near.distance_to(w.player.pos), ms, far_ms, w.nav.w, w.nav.h, w.nav.build_ms])
+	check(ms < 8.0, "화면 안 길 찾기 8ms 미만(%.2f)" % ms)
+	check(far_ms < 120.0, "들판 끝까지도 120ms 미만(%.2f)" % far_ms)
+
+
+func _path_ms(w: World, goal: Vector2) -> float:
 	var t0 := Time.get_ticks_usec()
-	for i in 20:
+	for i in 10:
 		w.nav.find_path(w.player.pos, goal)
-	var ms := float(Time.get_ticks_usec() - t0) / 1000.0 / 20.0
-	print("  길 찾기(필드 끝까지) 평균 %.2f ms · 격자 %d x %d · 굽기 %d ms" % [ms, w.nav.w, w.nav.h, w.nav.build_ms])
-	check(ms < 8.0, "필드 끝까지 길 찾기 8ms 미만")
+	return float(Time.get_ticks_usec() - t0) / 10000.0
+
+
+## 닫힌 문 뒤와 앞에서 같은 목표를 찾아도 서로의 끝자리를 물려받지 않는다(g1.3.273).
+func test_closed_gate_keeps_sides_apart() -> void:
+	var w := _world("under_01")
+	var gt: Dictionary = w.map.gates[0]
+	var at := MapDef.marker_pos(gt)
+	var inside := Vector2.INF
+	var outside := Vector2.INF
+	for i in 400:
+		var q := at + Vector2.from_angle(float(i) * 0.7) * (3.5 + float(i) * 0.02)
+		if not w.nav.walkable(q):
+			continue
+		var ok := w.nav.path_length(w.map.spawn, q) > 0.0
+		if ok and outside == Vector2.INF:
+			outside = q
+		elif not ok and inside == Vector2.INF:
+			inside = q
+	check(inside != Vector2.INF and outside != Vector2.INF, "문 앞과 뒤 자리를 찾음")
+	if inside == Vector2.INF or outside == Vector2.INF:
+		return
+	w.nav.find_path(outside, inside)
+	w.nav.find_path(inside, outside)
+	var mate := w.nav.nearest_walkable(inside + (inside - at).normalized() * 2.0, 2.0)
+	check(w.nav.path_length(mate, inside) >= 0.0, "문 뒤끼리는 그대로 닿는다")
+	eq(w.nav.path_length(outside, inside), -1.0, "문 앞에서 뒤로는 못 간다")
+	check(w.nav.path_length(w.map.spawn, outside) > 0.0, "문 앞끼리는 그대로 닿는다")
 
 
 ## 못 걷는 곳을 눌러도 멈추지 않는다(12-22 큰 들판에서 둔덕을 목표로 하면 22초 멈추던 것).

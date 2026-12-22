@@ -176,7 +176,8 @@ func _fight(bal: Dictionary, input: Dictionary, lv: int, id: String, seed_value:
 		cmd.attack_held = true
 		cmd.attack_pressed = pl.attack_target != tgt.id
 		if _skill and pl.pos.distance_to(tgt.pos) < 6.0 + tgt.radius:
-			for k: StringName in Player.SKILL_KEYS:
+			for i in Player.SKILL_KEYS.size():   # 재사용이 긴 기술부터(사람 손버릇). 앞에서부터 쓰면 회오리만 되풀이해 파수꾼이 실제보다 약하게 잡힌다
+				var k: StringName = Player.SKILL_KEYS[Player.SKILL_KEYS.size() - 1 - i]
 				if pl._skill_ready(k):
 					cmd.presses[k] = true
 					break

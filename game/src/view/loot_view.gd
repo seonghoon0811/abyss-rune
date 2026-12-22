@@ -8,6 +8,11 @@ extends Node3D
 ##  - 이름표: 화면 위 2D 상자(검은 바탕 + 등급 색 1px 테 + 등급 색 이름). 서로 겹치면 위로 쌓는다(POE2·라스트 에포크 이름표 쌓기).
 ##    커서를 올리면 테·바탕이 밝아지고, 왼쪽 누름 = 다가가 줍기(main이 loot_id로 넘김), G = 가까운 것.
 ## 규칙은 Loot(world.loot.drops) — 여기서는 id로 맞춰 짓고 지운다.
+## g1.3.224 떨어질 때·주울 때 빛(우리 세계 = 빛이 귀한 어둠 — 좋은 것일수록 둘레를 밝힌다):
+##  - 날아오름: 각인된 이상은 포물선 따라 등급 색 불티 꼬리.
+##  - 내려앉음: 룬 스민 = 작은 반짝임 · 각인된 = 금빛 번쩍 + 고리 · 고대 유물 = 「봉인이 풀림」 하늘로 솟는 빛 + 룬 고리 둘 + 큰 번쩍.
+##  - 바닥: 각인된 이상은 작은 등불처럼 둘레를 밝힘(빛 수 상한 LIGHT_MAX — 1060 예산), 고대 유물은 숨 쉬듯 밝아졌다 어두워지고 1.6초마다 작은 반짝임.
+##  - 주움: 물건이 빛줄기가 되어 몸으로 빨려 들고, 몸에서 작은 번쩍(고대 유물은 고리).
 
 const RISE := 0.45            ## 튀어 오르는 시간(초)
 const LABEL_FS := 14
@@ -18,7 +23,13 @@ const WEAPON_SCENES := {"greatsword": "res://assets/weapons/greatsword.glb", "bo
 	"staff": "res://assets/weapons/lamp_staff.glb", "lamp_staff": "res://assets/weapons/lamp_staff.glb"}
 const BEAM_H := [0.0, 0.0, 0.0, 2.4, 3.8, 3.8]   ## 등급별 빛줄기 높이(m, 0 = 없음)
 
+const LIGHT_MAX := 6           ## 바닥 장비 빛(OmniLight) 수 상한 — 가까운 좋은 것부터
+const LIGHT := [0.0, 0.0, 0.0, 0.9, 2.2, 2.6]      ## 등급별 빛 세기(0 = 없음)
+const LIGHT_R := [0.0, 0.0, 0.0, 3.2, 6.5, 7.0]    ## 등급별 빛 닿는 거리(m)
+
 var world: World
+var vfx: VfxKit
+var _sparks: Array[Dictionary] = []   ## 주운 물건이 몸으로 날아가는 빛 {from, t, grade}
 var terrain_h: Callable = Callable()   ## 땅 높이(지도 그림이 넘김, 없으면 0)
 var _nodes: Dictionary = {}   ## id → {root, beam, glow, t, from, to, grade, name}
 var hovered := -1
@@ -160,8 +171,21 @@ func _make(d: Dictionary, from: Vector2) -> void:
 		beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		beam.position.y = bh * 0.5
 		root.add_child(beam)
+	var lamp: OmniLight3D = null
+	if float(LIGHT[clampi(grade, 0, 5)]) > 0.0:
+		lamp = OmniLight3D.new()
+		lamp.light_color = Gear.grade_color(grade)
+		lamp.omni_range = float(LIGHT_R[clampi(grade, 0, 5)])
+		lamp.omni_attenuation = 1.4
+		lamp.light_energy = 0.0
+		lamp.shadow_enabled = false
+		lamp.position.y = 0.6
+		root.add_child(lamp)
+	var name_s := str(it["name"])
+	if grade >= 4:
+		name_s = "✦ " + name_s
 	_nodes[int(d["id"])] = {"root": root, "beam": beam, "glow": glow, "t": 0.0, "from": from, "to": to, "grade": grade,
-		"name": str(it["name"])}
+		"name": name_s, "lamp": lamp, "landed": false, "acc": 0.0, "lit_t": 0.0}
 	_place(int(d["id"]))
 
 
@@ -175,6 +199,34 @@ func _place(id: int) -> void:
 	(n["root"] as Node3D).position = Vector3(p.x, y, p.y)
 	if n["beam"] != null:
 		(n["beam"] as MeshInstance3D).visible = t >= 1.0
+	var grade := int(n["grade"])
+	if vfx != null and t < 1.0 and grade >= 4 and int(t * 10.0) != int(n.get("trail_k", -1)):   # 고대 유물: 날아오르는 동안 잔빛
+		n["trail_k"] = int(t * 10.0)
+		vfx.star(Vector3(p.x, y + 0.2, p.y), Gear.grade_color(grade), 0.35, 0.18, 2.0)
+	if t >= 1.0 and not bool(n["landed"]):
+		n["landed"] = true
+		_land(Vector3(to.x, _h(to), to.y), grade)
+
+
+## 내려앉는 순간. 첫 칸부터 놓인 것(저장 불러오기·시험)은 _make 뒤 바로 RISE라 여기 오지 않는다.
+func _land(at: Vector3, grade: int) -> void:
+	if vfx == null:
+		return
+	var c := Gear.grade_color(grade)
+	match grade:
+		2:
+			vfx.star(at + Vector3(0, 0.3, 0), c, 0.5, 0.12, 2.0)
+		3:
+			vfx.star(at + Vector3(0, 0.4, 0), c, 1.0, 0.16, 3.0)
+			vfx.ring_burst(at + Vector3(0, 0.05, 0), c, 14, 3.0)
+			vfx.light(at + Vector3(0, 0.8, 0), c, 2.5, 5.0, 0.4)
+		4, 5:   # 봉인이 풀림: 하늘로 솟는 빛 + 고리 둘 + 큰 번쩍 + 둘레를 밝히는 빛
+			vfx.beam(at + Vector3(0, 0.05, 0), at + Vector3(0, 14.0, 0), Color(c, 2.4), 0.55, 0.7)
+			vfx.beam(at + Vector3(0, 0.05, 0), at + Vector3(0, 8.0, 0), Color(Color(1.0, 0.85, 0.55), 1.4), 0.16, 0.9)
+			vfx.star(at + Vector3(0, 0.6, 0), c, 2.2, 0.2, 5.0)
+			vfx.ring_burst(at + Vector3(0, 0.05, 0), c, 30, 5.0)
+			vfx.ring_burst(at + Vector3(0, 0.05, 0), Color(1.0, 0.85, 0.55), 16, 2.2)
+			vfx.light(at + Vector3(0, 1.2, 0), c, 7.0, 10.0, 0.9)
 
 
 func on_event(e: Dictionary) -> void:
@@ -186,6 +238,9 @@ func on_event(e: Dictionary) -> void:
 				_make(world.loot.drops[i], e["from"])
 		&"loot_pick", &"loot_gone":
 			var id := int(e["id"])
+			if e["kind"] == &"loot_pick" and _nodes.has(id):   # 주움: 몸으로 빨려 드는 빛
+				_sparks.append({"from": (_nodes[id]["root"] as Node3D).global_position + Vector3(0, 0.3, 0), "t": 0.0,
+					"grade": int(_nodes[id]["grade"]), "last": Vector3.INF})
 			if _nodes.has(id):
 				(_nodes[id]["root"] as Node3D).queue_free()
 				_nodes.erase(id)
@@ -216,8 +271,67 @@ func tick(dt: float) -> void:
 			var m := (n["beam"] as MeshInstance3D).material_override as StandardMaterial3D
 			var k := 0.8 + 0.2 * sin(_time * 2.2 + float(id)) + (0.35 if id == hovered else 0.0)
 			m.albedo_color = Color(Gear.grade_color(int(n["grade"])), clampf(k, 0.0, 1.0))
+		if int(n["grade"]) >= 4 and vfx != null and bool(n["landed"]):   # 고대 유물: 1.6초마다 숨 쉬듯 작은 반짝임
+			n["acc"] = float(n["acc"]) + dt
+			if float(n["acc"]) > 1.6:
+				n["acc"] = 0.0
+				vfx.star((n["root"] as Node3D).global_position + Vector3(0, 0.35, 0), Gear.grade_color(4), 0.55, 0.3, 2.2)
+	_tick_lights(dt)
+	_tick_sparks(dt)
 	_layout()
 	_labels.queue_redraw()
+
+
+## 바닥 장비 빛: 좋은 것·가까운 것 LIGHT_MAX개만 켬. 고대 유물은 숨 쉬듯, 내려앉은 뒤 0.5초에 걸쳐 밝아짐.
+func _tick_lights(dt: float) -> void:
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	var order: Array = []
+	for id: int in _nodes:
+		var n: Dictionary = _nodes[id]
+		if n["lamp"] == null:
+			continue
+		var d := 0.0
+		if cam != null:
+			d = cam.global_position.distance_to((n["root"] as Node3D).global_position)
+		order.append([-float(n["grade"]) * 100.0 + d, id])
+	order.sort_custom(func(p: Array, q: Array) -> bool: return float(p[0]) < float(q[0]))
+	for i in order.size():
+		var n: Dictionary = _nodes[int(order[i][1])]
+		var lamp := n["lamp"] as OmniLight3D
+		var on := i < LIGHT_MAX and bool(n["landed"])
+		if on:
+			n["lit_t"] = minf(float(n["lit_t"]) + dt / 0.5, 1.0)
+		var grade := int(n["grade"])
+		var breath := 1.0 if grade < 4 else 0.8 + 0.2 * sin(_time * 1.6 + float(order[i][1]))
+		var hov := 1.3 if int(order[i][1]) == hovered else 1.0
+		lamp.visible = on
+		lamp.light_energy = float(LIGHT[clampi(grade, 0, 5)]) * float(n["lit_t"]) * breath * hov
+
+
+## 주운 물건 → 몸: 0.28초 동안 휘어 날아드는 빛 + 도착 번쩍.
+func _tick_sparks(dt: float) -> void:
+	if world == null or world.player == null:
+		_sparks.clear()
+		return
+	var pp := world.player.pos
+	var to := Vector3(pp.x, _h(pp) + 1.1, pp.y)
+	for i in range(_sparks.size() - 1, -1, -1):
+		var s: Dictionary = _sparks[i]
+		s["t"] = float(s["t"]) + dt / 0.28
+		var f := clampf(float(s["t"]), 0.0, 1.0)
+		var from: Vector3 = s["from"]
+		var c := Gear.grade_color(int(s["grade"]))
+		var at := from.lerp(to, f * f) + Vector3(0, sin(f * PI) * 0.8, 0)
+		if vfx != null and (s["last"] as Vector3) != Vector3.INF:
+			vfx.beam(s["last"], at, Color(c, 2.0), 0.08 if int(s["grade"]) < 4 else 0.14, 0.18)
+		s["last"] = at
+		if f >= 1.0:
+			if vfx != null:
+				vfx.star(to, c, 0.6 if int(s["grade"]) < 4 else 1.4, 0.14, 3.0)
+				if int(s["grade"]) >= 4:
+					vfx.ring_burst(Vector3(pp.x, _h(pp) + 0.1, pp.y), c, 20, 3.5)
+					vfx.light(to, c, 4.0, 6.0, 0.5)
+			_sparks.remove_at(i)
 
 
 ## 이름표 자리: 물건 위 0.35m를 화면에 찍고, 아래(가까운 것)부터 놓으며 겹치면 위로 올린다.

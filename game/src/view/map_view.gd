@@ -68,8 +68,9 @@ var _fire_shadows: Array = []   ## [그림자 판, 불빛, 사람 번호] — �
 var _say_who := -1
 var _say_t := 0.0
 var _say_clock := 0.0
-var _say_line: Label3D
-var _say_name: Label3D
+var _say_text := ""
+var marked: Dictionary = {}  ## 느낌표·밝은 물음표가 뜬 사람(talk 키): 혼잣말로 표시를 가리지 않는다(g1.3.275)
+var hush := false            ## 이야기 장면이 나오는 동안 둘레 혼잣말을 쉰다(g1.3.275)
 var _pools: Array[Vector4] = []   ## 빛 웅덩이(x, z, 반지름, 세기) — 지도를 다 지은 뒤 한 번에 그린다(_build_pools)
 const POOL_SHADER: Shader = preload("res://src/view/shaders/light_pool.gdshader")
 const POOL_FP := 0.35   ## 고급 그리기에서 그린 빛 웅덩이 세기 배율(g1.3.81)
@@ -151,7 +152,7 @@ func build(m: MapDef, grid: NavGrid) -> void:
 	if map.kind == "dungeon":
 		if halls == null:   # 건물이 있는 지하·높은 곳(g1.3.178)은 바닥·벽도 HallView가 짓는다
 			_build_dungeon_shell()
-		if below != null:
+		if map.theme == "tower":
 			_build_below()
 	else:
 		_build_ground()
@@ -185,10 +186,11 @@ const BELOW_Y := -17.0       ## 등탑 위에서 내려다본 아래 땅 높이
 
 ## 등탑 위(theme tower, g1.3.178): 아래에 수도원 지붕들이 안개에 잠겨 내려다보인다. 두 지도의 좌표가 같아 그대로 겹친다.
 func _build_below() -> void:
-	var hv := HallView.new()
-	hv.position.y = BELOW_Y
-	add_child(hv)
-	hv.build_roofs(self, below)
+	if below != null:
+		var hv := HallView.new()
+		hv.position.y = BELOW_Y
+		add_child(hv)
+		hv.build_roofs(self, below)
 	var mesh := PlaneMesh.new()
 	mesh.size = Vector2(260, 260)
 	var mi := MeshInstance3D.new()
@@ -1743,10 +1745,43 @@ func _place_batch(model: String, p: Vector2, wid: float, hgt: float, yaw: float,
 						return
 		if ty < -0.5 or terrain.slope_at(p) > 0.4:
 			ty -= 0.25 * wid if wid > 0.0 else 0.0   # 비탈·낭떠러지에선 더 묻어 밑이 뜨지 않게
-	var origin := Vector3(p.x, sink - bb.position.y * sy + ty, p.y)
 	var tall := bb.size.y * sy
+	if nav != null and tall > STEP_OVER and (model in HEAPS or (model in JUTS and not _hand)):
+		# g1.3.267: 무더기·낮은 담이 걷는 칸을 덮으면 화면에선 몸이 돌더미를 뚫고 지나간다 → 담은 빼고, 무더기는 밟고 넘을 높이로 낮춘다
+		if _on_walk(p, Vector2(bb.size.x * sx, bb.size.z * sx) * 0.4, yaw) > 0.12:
+			if model.begins_with("ruin_wall"):
+				return
+			if model not in HEAPS:   # 뒤틀린 가시·큰 바위: 낮추면 모양이 무너지므로 통째로 작게, 그래도 덮으면 뺀다
+				for f: float in [0.8, 0.6]:
+					if _on_walk(p, Vector2(bb.size.x * sx, bb.size.z * sx) * 0.4 * f, yaw) <= 0.12:
+						basis = Basis(Vector3.UP, yaw).scaled(Vector3(sx, sy, sx) * f)
+						_add_batch(model, Transform3D(basis, Vector3(p.x, (sink - bb.position.y * sy) * f + ty, p.y)), p, shadow and tall * f >= 1.0,
+							tall * f >= 1.6 and _dist_at(p) < OCC_REACH)
+						return
+				return
+			sy *= STEP_OVER / tall
+			tall = STEP_OVER
+			basis = Basis(Vector3.UP, yaw).scaled(Vector3(sx, sy, sx))
+	var origin := Vector3(p.x, sink - bb.position.y * sy + ty, p.y)
 	# 걷는 곳 가까이 있는 키 큰 모델만 가림 처리 재질(잘라 내기 셰이더는 조금 비싸서 먼 숲은 보통 재질)
 	_add_batch(model, Transform3D(basis, origin), p, shadow and tall >= 1.0, tall >= 1.6 and _dist_at(p) < OCC_REACH)
+
+
+## 무더기·잔해·낮은 담(걷는 곳을 덮으면 낮추거나 뺀다) · 밟고 넘어가 보이는 높이(m)
+const HEAPS := ["dirt_heap", "rubble_a", "rubble_b", "hay_rot", "ruin_wall_low"]
+const STEP_OVER := 0.4
+var _hand := false   ## 지도에 손으로 놓은 소품을 세우는 중(빼거나 줄이지 않는다 — 막힘이 따로 있음)
+const JUTS := ["twist_spike", "twist_spike_b", "boulder_big", "wall_slump", "broken_column", "mine_cart"]   ## 가장자리 큰 덩이
+
+
+## 모델 바닥 네모(half = 반 너비) 25점 중 걸을 수 있는 자리의 몫 0~1.
+func _on_walk(p: Vector2, half: Vector2, yaw: float) -> float:
+	var n := 0
+	for a: float in [-1.0, -0.5, 0.0, 0.5, 1.0]:
+		for b: float in [-1.0, -0.5, 0.0, 0.5, 1.0]:
+			if nav.walkable(p + Vector2(a * half.x, b * half.y).rotated(-yaw)):
+				n += 1
+	return n / 25.0
 
 
 func _add_batch(model: String, xf: Transform3D, p: Vector2, casts: bool, occ: bool) -> void:
@@ -2868,12 +2903,20 @@ var _spin_t := 0.0
 ## 소품(지도 데이터 props): 폐허 조각·석상·룬 비석·도관 파편·등불 기둥·통·상자.
 ## 키 큰 것은 따로 놓는 노드(그림자·가림 처리), 잔해 같은 낮은 것은 묶음.
 func _build_props() -> void:
+	_hand = true
+	_build_props_all()
+	_hand = false
+
+
+func _build_props_all() -> void:
 	for pr in map.props:
 		var model := str(pr["m"])
 		if model == "ab_none":
 			continue   # 불만 있는 자리(HallView._build_fires)
 		if model == "npc":
 			_npc(pr)
+			continue
+		if model == "blocker":   # 그리지 않고 막기만(묶인 노새 둘레)
 			continue
 		if model == "animal":
 			_animal(pr)
@@ -3130,7 +3173,7 @@ func _tick_talk_turn(dt: float) -> void:
 ## 거점 해방(g1.3.70): 되찾은 구역에 맞춰 풀려난 사람을 보이고(야영지), 약탈단 깃발을 치운다(거점).
 func apply_holds(w: World) -> void:
 	for i in npcs.size():
-		_npc_on[i] = w.shown(_npc_src[i])
+		_npc_on[i] = w.shown(_npc_src[i]) and not _walked_off(i)
 		if _npc_src[i].has("group") and _npc_on[i]:
 			npcs[i].position = _v3(MapDef.marker_pos(_npc_src[i]) + w.places.shift_of(str(_npc_src[i]["group"])))
 		# 되찾은 거점 이야기를 먼저(g1.3.75): 새로 붙는 말이 있으면 처음부터 다시 — 다음에 다가가면 그 말부터 한다
@@ -3144,6 +3187,7 @@ func apply_holds(w: World) -> void:
 			_npc_lines[i] = now_lines
 			_npc_say_i[i] = 0
 			_npc_say_next[i] = 0.0
+	_sync_walks(w)
 	for it: Array in _hold_props:
 		var pr: Dictionary = it[1]
 		var n: Node3D = it[0]
@@ -3257,6 +3301,7 @@ func _build_pools() -> void:
 func tick_npcs(focus: Vector3) -> void:
 	var now := Time.get_ticks_msec() * 0.001
 	_say_clock += clampf(get_process_delta_time(), 0.0, 0.1)
+	_tick_walks(focus, clampf(get_process_delta_time(), 0.0, 0.05))
 	for i in npcs.size():
 		var cm := npcs[i]
 		var near := _npc_on[i] and cm.position.distance_squared_to(focus) < 36.0 * 36.0
@@ -3265,7 +3310,7 @@ func tick_npcs(focus: Vector3) -> void:
 		if cm.visible != near:
 			cm.visible = near
 			cm.anim.active = near
-		if near and _say_who < 0 and i != _talk_i and not _npc_lines[i].is_empty() and _say_clock >= _npc_say_next[i]:
+		if near and not hush and not marked.has(_npc_talk[i]) and _say_who < 0 and i != _talk_i and not _npc_lines[i].is_empty() and _say_clock >= _npc_say_next[i]:
 			var flat := Vector2(cm.position.x - focus.x, cm.position.z - focus.z)
 			if flat.length_squared() < SAY_R * SAY_R:
 				_start_say(i)
@@ -3351,29 +3396,9 @@ func _build_fire_shadows() -> void:
 		_fire_shadows.append([mi, best, i])
 
 
-func _say_label(size: int, col: Color) -> Label3D:
-	var l := Label3D.new()
-	l.font = UiKit.serif()
-	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	l.no_depth_test = true
-	l.pixel_size = 0.0055
-	l.font_size = size
-	l.outline_size = 12
-	l.outline_modulate = Color(0.03, 0.02, 0.02, 0.9)
-	l.modulate = col
-	l.render_priority = 8
-	l.visible = false
-	add_child(l)
-	return l
-
-
 func _start_say(i: int) -> void:
-	if _say_line == null:
-		_say_line = _say_label(40, Color(0.96, 0.92, 0.84))
-		_say_name = _say_label(28, Color(0.86, 0.72, 0.46))
 	var lines := _npc_lines[i]
-	_say_line.text = "「%s」" % lines[_npc_say_i[i] % lines.size()]
-	_say_name.text = _npc_name[i]
+	_say_text = lines[_npc_say_i[i] % lines.size()]
 	_npc_say_i[i] = (_npc_say_i[i] + 1) % lines.size()
 	_npc_say_next[i] = _say_clock + SAY_AGAIN
 	_say_who = i
@@ -3384,20 +3409,115 @@ func _tick_say() -> void:
 	if _say_who < 0:
 		return
 	_say_t -= clampf(get_process_delta_time(), 0.0, 0.1)
-	var cm := npcs[_say_who]
-	var top := cm.position + Vector3(0, _npc_head[_say_who], 0)
-	var a := clampf(_say_t / 0.6, 0.0, 1.0) * minf(1.0, (SAY_SHOW - _say_t) / 0.25 + 0.15)
-	var on := _say_t > 0.0 and cm.visible
-	_say_line.visible = on
-	_say_line.position = top
-	_say_line.modulate.a = a
-	_say_name.visible = on and _say_name.text != "" and _npc_talk[_say_who] == ""   # 말 걸 수 있는 사람은 이름표가 따로 떠 있다
-	_say_name.position = top + Vector3(0, 0.36, 0)
-	if _npc_talk[_say_who] != "":
-		_say_line.position = top + Vector3(0, 0.75, 0)
-	_say_name.modulate.a = a
-	if not on:
+	if _say_t <= 0.0 or not npcs[_say_who].visible or marked.has(_npc_talk[_say_who]):
 		_say_who = -1
+
+
+## 지금 혼잣말하는 사람(말풍선 Speech가 그린다, g1.3.275). 없으면 빈 사전.
+func saying() -> Dictionary:
+	if _say_who < 0:
+		return {}
+	return {"text": _say_text, "name": _npc_name[_say_who], "talk": _npc_talk[_say_who], "head": _head_of(_say_who),
+		"a": clampf(_say_t / 0.6, 0.0, 1.0) * clampf((SAY_SHOW - _say_t) / 0.25, 0.0, 1.0)}
+
+
+func _head_of(i: int) -> Vector3:
+	return npcs[i].position + Vector3(0, _npc_head[i], 0)
+
+
+## 이야기 속 사람(who 키) 또는 말 거는 사람(talk 키)의 머리 자리. 없거나 안 보이면 Vector3.INF.
+func speaker_head(who: String) -> Vector3:
+	for i in npcs.size():
+		if (str(_npc_src[i].get("who", "")) == who or _npc_talk[i] == who) and _npc_on[i]:
+			return _head_of(i)
+	return Vector3.INF
+
+
+# ------------------------------------------------------------------ 걸어서 옮기는 사람(g1.3.275)
+
+## 지도 데이터 walks = [{on 조건, path [[x, y] …], face, anim, gone}]: 조건이 켜지면 그 길을 걸어가 멈춘다(gone = 가서 사라짐).
+## 화면 밖(20m 밖)이면 빨리 가서, 먼저 도착한 내 앞에 갑자기 나타나지 않는다. 지도를 처음 그릴 때와 저장을 불러올 때는 끝자리에 바로 선다.
+const WALK_SPEED := 1.75
+const WALK_UNSEEN := 9.0
+var _walks: Dictionary = {}   ## 사람 번호 → {leg: 끝낸 길 수, todo: 켜진 길 수, pts, k}
+
+
+func reset_walks() -> void:
+	for i: int in _walks:
+		var pr := _npc_src[i]
+		npcs[i].position = _v3(MapDef.marker_pos(pr))
+		npcs[i].rotation.y = -deg_to_rad(float(pr.get("face", 0.0)))
+		_npc_routine[i] = PackedStringArray([str(pr.get("anim", "idle"))])
+		npcs[i].play(_npc_routine[i][0], 0.0)
+	_walks.clear()
+
+
+func _sync_walks(w: World) -> void:
+	for i in npcs.size():
+		if not _npc_src[i].has("walks"):
+			continue
+		var legs: Array = _npc_src[i]["walks"]
+		var on := 0
+		while on < legs.size() and w.happened(str(legs[on]["on"]), map.id):
+			on += 1
+		if not _walks.has(i):
+			_walks[i] = {"leg": on, "todo": on, "pts": PackedVector2Array(), "k": 0}
+			if on > 0:
+				_arrive(i, legs[on - 1])
+		(_walks[i] as Dictionary)["todo"] = on
+
+
+## 마지막 길이 「가서 사라짐」이었나.
+func _walked_off(i: int) -> bool:
+	if not _walks.has(i) or int(_walks[i]["leg"]) == 0:
+		return false
+	return bool((_npc_src[i]["walks"] as Array)[int(_walks[i]["leg"]) - 1].get("gone", false))
+
+
+func _arrive(i: int, leg: Dictionary) -> void:
+	var path: Array = leg["path"]
+	var end: Array = path[path.size() - 1]
+	npcs[i].position = _v3(Vector2(float(end[0]), float(end[1])))
+	npcs[i].rotation.y = -deg_to_rad(float(leg.get("face", 0.0)))
+	var a := str(leg.get("anim", "idle"))
+	_npc_routine[i] = PackedStringArray([a])
+	npcs[i].play(a, 0.3)
+	_npc_head[i] = (1.3 if a.begins_with("sit") or a.begins_with("kneel") else 2.0) * float(_npc_src[i].get("size", 1.0))
+	if bool(leg.get("gone", false)):
+		_npc_on[i] = false
+
+
+func _tick_walks(focus: Vector3, dt: float) -> void:
+	for i: int in _walks:
+		var st: Dictionary = _walks[i]
+		if int(st["leg"]) >= int(st["todo"]) or not _npc_on[i]:
+			continue
+		var leg: Dictionary = (_npc_src[i]["walks"] as Array)[st["leg"]]
+		var cm := npcs[i]
+		var pts: PackedVector2Array = st["pts"]
+		if pts.is_empty():
+			for q: Array in leg["path"]:
+				pts.append(Vector2(float(q[0]), float(q[1])))
+			st["pts"] = pts
+			st["k"] = 0
+			cm.play("walk", 0.3, WALK_SPEED / (float(CharacterModel.STRIDE["walk"]) * cm.scale.x))
+			_npc_head[i] = 2.0 * float(_npc_src[i].get("size", 1.0))
+			_npc_routine[i] = PackedStringArray(["walk"])
+		var at := Vector2(cm.position.x, cm.position.z)
+		var goal := pts[int(st["k"])]
+		var seen := cm.position.distance_squared_to(focus) < 20.0 * 20.0
+		var move := (WALK_SPEED if seen else WALK_UNSEEN) * dt
+		if at.distance_to(goal) <= move:
+			cm.position = _v3(goal)
+			st["k"] = int(st["k"]) + 1
+			if int(st["k"]) >= pts.size():
+				st["pts"] = PackedVector2Array()
+				st["leg"] = int(st["leg"]) + 1
+				_arrive(i, leg)
+			continue
+		var dir := (goal - at).normalized()
+		cm.position = _v3(at + dir * move)
+		cm.rotation.y = lerp_angle(cm.rotation.y, -dir.angle(), minf(dt * 7.0, 1.0))
 
 
 ## 들어갈 수 있는 집(g1.3.44, 성훈 님 12-16 「건물 안으로 들어가면 천장이 엄청 옅어지고 내부가 훤히 보이게」):

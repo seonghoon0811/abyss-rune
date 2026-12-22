@@ -93,6 +93,13 @@ func _draw() -> void:
 	draw_rect(Rect2(bar.position + Vector2(0, bar.size.y * 0.75), Vector2(bar.size.x, bar.size.y * 0.25)), Color(0, 0, 0, 0.25))
 	if bar.size.x > 2.0:
 		draw_line(Vector2(bar.end.x, bar.position.y), Vector2(bar.end.x, bar.end.y), Color(1, 0.75, 0.55, 0.7), 1.5)
+	# 단계가 바뀌는 자리(g1.3.231): 어두운 금 — 지금부터 무엇이 더 남았는지 보인다
+	for ph: Dictionary in e.seq.get("phases", []):
+		var at := float(ph["at"])
+		if at < 1.0:
+			var px := hole.position.x + hole.size.x * at
+			draw_line(Vector2(px, hole.position.y), Vector2(px, hole.end.y), Color(0.02, 0.015, 0.012, 0.95), 3.0)
+			draw_line(Vector2(px + 1.5, hole.position.y), Vector2(px + 1.5, hole.end.y), Color(0.95, 0.78, 0.5, 0.45 if hp > at else 0.15), 1.0)
 	UiKit.draw_3slice(self, UiKit.TARGET, Rect2(x0, y, w, fh), 40.0)
 	# 무력화 띠(g1.3.110, 로아 무력화 게이지): 큰 기술·연타가 쌓이면 금빛이 차고, 가득 차면 무력화(그동안 밝게 깜박)
 	if e.stagger_max > 0.0:
@@ -114,11 +121,11 @@ func _draw() -> void:
 	draw_string_outline(UiKit.SANS, lp, lt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 5, Color(0, 0, 0, 0.9))
 	draw_string(UiKit.SANS, lp, lt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, gap_color(e.level - world.player.level))
 	draw_string_outline(f, np, e.name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, Color(0, 0, 0, 0.9))
-	draw_string(f, np, e.name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+	UiProbe.ds(self, f, np, e.name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 	var tag := str(TIER_TAG.get(e.tier, RANK_TAG.get(e.rank, "")))
 	if tag != "":
 		var ts := 12
 		var gw := UiKit.SANS.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, ts).x
 		var gp := Vector2(size.x * 0.5 - gw * 0.5, y + fh + (19 if e.stagger_max > 0.0 else 13))
 		draw_string_outline(UiKit.SANS, gp, tag, HORIZONTAL_ALIGNMENT_LEFT, -1, ts, 4, Color(0, 0, 0, 0.9))
-		draw_string(UiKit.SANS, gp, tag, HORIZONTAL_ALIGNMENT_LEFT, -1, ts, Color(col, 0.85))
+		UiProbe.ds(self, UiKit.SANS, gp, tag, HORIZONTAL_ALIGNMENT_LEFT, -1, ts, Color(col, 0.85))
