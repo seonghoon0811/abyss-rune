@@ -105,6 +105,9 @@ func _film_one(stand: Vector2, f: PackedStringArray) -> void:
 	g.set_open_all(false)
 	g.level = 60
 	pl.equip_skill(&"skill_w", sid)
+	var path := str((pl.skills.get(&"skill_w", {}) as Dictionary).get("path", ""))
+	if path != "":   # 전직 기술은 그 갈래여야 쓴다
+		g.path = path
 	g.evo.erase(sid)
 	g.learned[sid] = 5
 	if evo != "":
