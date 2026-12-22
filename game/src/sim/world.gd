@@ -983,7 +983,7 @@ func _check_zone() -> void:
 
 ## 1초마다 줄어든 무리를 살펴 다시 놓는다(규칙 C). 무리 수만큼만 훑으므로 가볍다.
 func _check_respawn() -> void:
-	if map.kind != "field" or _pack_specs.is_empty() or not map.buildings.is_empty():   # 지상 던전(g1.3.178)은 나갔다 와야 다시 선다
+	if map.kind != "field" or _pack_specs.is_empty() or not map.buildings.is_empty() or not map.watch.is_empty():   # 지상 던전(수도원 g1.3.178·외성 보루 g1.3.322)은 나갔다 와야 다시 선다
 		return
 	_respawn_t -= dt
 	if _respawn_t > 0.0:

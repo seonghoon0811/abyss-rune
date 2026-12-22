@@ -13,6 +13,7 @@ extends RefCounted
 
 const GUARD := "garrison"
 const RAID := "bw_raid"
+const GONE_R := 28.0   ## 한 화면(약 22 × 16m) 밖
 
 var left := 60.0                 ## 다음 교대까지(초). 층을 오가도 이어진다
 var march_t := 0.0               ## 남은 행진 시간
@@ -112,6 +113,10 @@ func tick(w: World) -> void:
 		if march_t >= 0.0:
 			march_t = -1.0
 			_dismiss(w)
+		_look_t -= w.dt
+		if _look_t <= 0.0:
+			_look_t = 0.5
+			_clear_left(w)
 		return
 	if march_t > 0.0:
 		march_t -= w.dt
@@ -216,8 +221,8 @@ func _march(w: World) -> void:
 		for i in row.size():
 			var e: Enemy = row[i]
 			var slot := g - dir * (1.5 * float(i / 2)) + Vector2(-dir.y, dir.x) * (0.75 if i % 2 == 0 else -0.75)
-			if e.hole_r <= 0.0 and not w.nav.walkable(slot):
-				slot = w.nav.nearest_walkable(slot, 3.0)
+			if not w.nav.walkable(slot):   # 구멍 자리면 그 가장자리까지 — 닿을 수 없는 곳으로 길을 찾으면 한 칸이 길게 걸린다
+				slot = w.nav.nearest_walkable(slot, 3.0 + e.hole_r)
 				if slot == Vector2.INF:
 					slot = e.pos
 			e.set_duty("march", march_t, slot, 0.28 * float(i / 2))
@@ -266,12 +271,14 @@ func _call(w: World, to: Vector2) -> void:
 	var at := MapDef.marker_pos(from[0])
 	var list := _bring(w, "garrison_husk", n - 1, at)
 	list.append_array(_bring(w, "faceless_shield", 1, at))
+	var way := w.nav.find_path(at, to)
 	for i in list.size():
 		var e := list[i]
 		var g := w.nav.nearest_walkable(to + Vector2.from_angle(TAU * float(i) / float(list.size())) * 2.6, 3.0)
 		e.leash = 60.0
 		e.stowed = true
 		e.set_duty("march", 40.0, g if g != Vector2.INF else to, 0.3 * float(i))
+		e.follow_path(way)
 	_called.append_array(list)
 	w.events.push(&"watch_called", {"n": list.size(), "pos": at})
 
@@ -306,11 +313,19 @@ func _dismiss(w: World) -> void:
 		if str(mk["id"]) == "back":
 			out = MapDef.marker_pos(mk)
 	var i := 0
+	_clear_left(w)
 	for e in w.enemies:
 		if e.faction == GUARD and e.state != Enemy.State.DEAD:
 			e.stowed = true
 			e.set_duty("leave", 999.0, out, 0.2 * float(i % 12))
 			i += 1
+
+
+## 임무가 끝난 수비대 가운데 화면 밖에 있는 병사는 치운다 — 수백 명이 한꺼번에 먼 문까지 길을 찾으면 게임이 멎는다.
+func _clear_left(w: World) -> void:
+	for e: Enemy in w.enemies.duplicate():
+		if e.faction == GUARD and e.state != Enemy.State.DEAD and e.pos.distance_to(w.player.pos) > GONE_R:
+			w.drop_enemy(e)
 
 
 # ------------------------------------------------------------------ 수비대와 약탈단

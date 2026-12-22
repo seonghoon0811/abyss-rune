@@ -217,6 +217,7 @@ const KNOCK_DECAY := 14.0
 const SEQ_FLOOR := 0.08
 const SEQ_WAIT := 1.5              ## 차례표: 거리가 안 맞을 때 걸어서 맞춰 보는 시간(초)
 const LOOK_EVERY := 4             ## 앞길·시야를 몇 칸마다 다시 보나(g1.3.196: 매 칸 → 0.07초마다, 적마다 다른 칸에)
+const REPATH_MARCH := 30.0         ## 행진은 갈 자리가 안 움직이니 길을 자주 다시 찾지 않는다(g1.3.322)
 const REPATH_BLOCKED := 0.1      ## 벽에 막혔을 때 길을 다시 찾기까지(예전엔 매 칸 찾아 무리가 벽에 붙으면 느렸다)
 const REPATH := 0.35             ## 설계서 4장: 적은 0.35초마다만 길을 다시 찾는다
 const REACH_SLACK := 0.15        ## 닿는 거리 여유(m): 몸 밀어내기에 조금 밀려도 다시 걷지 않게(타격 판정은 +0.25까지 닿음)
@@ -745,6 +746,13 @@ func set_duty(what: String, t: float, goal := Vector2.INF, wait := 0.0) -> void:
 	_enter(State.CHASE)
 
 
+## 앞사람이 찾은 길을 그대로 받아 걷는다(부른 조가 저마다 먼 길을 찾지 않게).
+func follow_path(path: PackedVector2Array) -> void:
+	_path = path.duplicate()
+	_los = false
+	_repath = REPATH_MARCH
+
+
 ## 맡은 일을 놓는다: 선 자리가 새 자리. 맞은 적이 있으면 바로 덤비고, 아니면 그 자리를 지킨다.
 func end_duty() -> void:
 	duty = ""
@@ -775,7 +783,7 @@ func _tick_duty(dt: float, w: World) -> void:
 				return
 			var spd := float(w.data.section("watch")["pace"])
 			if pos.distance_to(duty_goal) > 0.35:
-				_go_toward(duty_goal, spd, dt, w.nav)
+				_go_toward(duty_goal, spd, dt, w.nav, w, (w.tick + id) % LOOK_EVERY == 0)
 			if duty == "march" and duty_t <= 0.0:
 				stowed = false
 				end_duty()
@@ -818,7 +826,7 @@ func _tick_feud(dt: float, w: World) -> void:
 				_enter(State.CHASE)
 		_:
 			if gap > attack_reach():
-				_go_toward(foe.pos, run_speed * 0.8, dt, w.nav)
+				_go_toward(foe.pos, run_speed * 0.8, dt, w.nav, w, (w.tick + id) % LOOK_EVERY == 0)
 			else:
 				_turn(d.angle(), dt, 10.0)
 				if cd_t <= 0.0:
@@ -1641,7 +1649,7 @@ func _go_toward(goal: Vector2, spd: float, dt: float, nav: NavGrid, w: World = n
 		# 한 칸에 길 찾기는 World가 정한 수까지만 — 무리가 한꺼번에 깨어도 한 프레임에 몰리지 않는다(차례는 다음 칸)
 		if (_path.is_empty() or _repath <= 0.0) and (w == null or w.take_path()):
 			_path = nav.find_path(pos, goal)
-			_repath = REPATH
+			_repath = REPATH if duty != "march" else REPATH_MARCH
 		# 지난 꺾임점 버리기(g1.3.163): 가까이 왔고 '다음 점이 곧게 보일 때만'. 예전엔 0.3m 안이면 그냥 버려
 		# 벽에 막힌 직선으로 가려다 제자리걸음했다(모든 지도 몹 약 5%, 성훈 님 「몹이 끼어 안 온다」).
 		while _path.size() >= 2 and pos.distance_squared_to(_path[0]) < 0.36 and nav.line_clear(pos, _path[1]):
@@ -1676,7 +1684,7 @@ func _go_toward(goal: Vector2, spd: float, dt: float, nav: NavGrid, w: World = n
 			pos = sx
 		elif nav.walkable(sy) and absf(nxt.y - pos.y) > 1e-4:
 			pos = sy
-		_repath = minf(_repath, REPATH_BLOCKED)
+		_repath = minf(_repath, REPATH_BLOCKED if duty != "march" else 1.5)
 		_look_tick = -100
 	# 걷기 동작 빠르기 = 실제로 움직인 만큼(막혀 못 가면 서 있는 동작 — 제자리걸음 없음)
 	speed_now = pos.distance_to(before) / maxf(dt, 1e-4)
