@@ -61,6 +61,12 @@ func _run() -> void:
 			for mk in world.map.markers:
 				if str(mk.get("id", "")) == parts[0]:
 					p = MapDef.marker_pos(mk) + (Vector2(float(parts[1]), float(parts[2])) if parts.size() == 3 else Vector2(3, 3))
+			if parts[0].begins_with("zone:"):   # @zone:구역 이름(일부)[,dx,dy] — 그 구역 첫 땅 가운데(던전은 씨앗마다 자리가 달라서)
+				for z: Dictionary in world.map.zones:
+					if p == Vector2.INF and str(z.get("name", "")).contains(parts[0].substr(5)):
+						for a: MapShape in world.map.areas:
+							if a.id == str((z["areas"] as Array)[0]):
+								p = a.bbox.get_center() + (Vector2(float(parts[1]), float(parts[2])) if parts.size() == 3 else Vector2.ZERO)
 			if p == Vector2.INF:
 				print("표식 없음 ", parts[0])
 				continue
