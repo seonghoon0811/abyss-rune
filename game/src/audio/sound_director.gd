@@ -626,6 +626,23 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"proj_hit":
 				if str(e.get("style", "")) == "arrow_seek" and _ok("seek_dive", 0.05):
 					play("skill/hunter/jachwi_dive", _wpos(e["pos"], 1.0))
+			&"strings_pluck":   # 하늘을 매는 시위(빌린 소리)
+				if _ok("pluck", 0.1):
+					play("skill/hunter/q_fan", _wpos(e["pos"], 1.0), -3.0, 1.25)
+			&"strings_snap":
+				play("skill/hunter/deot_snap", _wpos(e["pos"], 1.0), 2.0)
+			&"star_mark":   # 샛별 터짐
+				var sp: Vector2 = e["pos"]
+				later(float(e.get("delay", 0.15)), func() -> void: play("proj/bolt_burst", _wpos(sp, 1.0), 2.0))
+			&"sky_wave":   # 멸망의 화살비 물결
+				var wp: Vector2 = e["pos"]
+				later(float(e.get("delay", 1.0)), func() -> void: play("skill/hunter/sonagi_shot", _wpos(wp, 1.0), 2.0, 0.8))
+			&"sky_pillars":
+				var stp := float(e.get("step", 0.1))
+				var spots: Array = e.get("spots", [])
+				for j in spots.size():
+					var pt: Vector2 = spots[j]
+					later(stp * j, func() -> void: play("skill/hunter/w_flare_land", _wpos(pt, 0.4)))
 			&"trap_snap":
 				play("skill/hunter/deot_snap", _wpos(e["pos"], 0.4))
 			&"proj_burst":
@@ -1123,8 +1140,10 @@ func _on_zone_add(e: Dictionary) -> void:
 		"flare":
 			play("skill/hunter/w_flare_land", at)
 			loop_start(zid, "skill/hunter/w_flare_loop", at)
-		"rain":
+		"rain", "light_rain", "storm_rain":
 			loop_start(zid, "skill/hunter/ult_rain_loop", at)
+		"sky_gate":
+			play("skill/hunter/w_flare_land", at)
 		"lantern":
 			loop_start(zid, "skill/mage/e_lamp_loop", at)
 		"glyph":
@@ -1488,6 +1507,16 @@ func _on_skill_start(pl: Player) -> void:
 		"maenun":
 			play("skill/hunter/maenun_draw", at)
 			later(0.9, func() -> void: vo.call("vo_heavy"))
+		# g1.3.297 활 전직 넷 — 소리는 있는 것을 빌려 씀(소리 작업 멈춤 동안, 연출 전)
+		"saetbyeol":
+			play("skill/hunter/r_draw", at)
+			later(0.4, func() -> void: vo.call("vo_heavy"))
+		"oejul", "eoksu":
+			play("skill/hunter/ult_launch", at)
+			later(0.3, func() -> void: vo.call("vo_shout"))
+		"yeoubi":
+			play("skill/hunter/w_flare_shot", at)
+			vo.call("vo_attack")
 		# 점등사
 		"doenseori":
 			play("skill/mage/q_frost_write", at)

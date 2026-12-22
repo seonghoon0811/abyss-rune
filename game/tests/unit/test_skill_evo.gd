@@ -115,7 +115,7 @@ func test_rows_loaded_from_sheet() -> void:
 				var r: Dictionary = (a["fam"] as Dictionary).get(f, {})
 				check(r.has("eff") and r.has("when") and r.has("v"), "%s.%s %s: 룬 변화 줄" % [cid, id, f])
 				n_fam += 1
-	check(n_evo == 88 and n_fam == 110, "진화 88줄 · 룬 변화 110줄(파수꾼 12(전직 넷 포함) · 길잡이 8 · 점등사 2)(%d · %d)" % [n_evo, n_fam])
+	check(n_evo == 104 and n_fam == 130, "진화 104줄 · 룬 변화 130줄(파수꾼 12(전직 넷 포함) · 길잡이 12(전직 넷 포함) · 점등사 2)(%d · %d)" % [n_evo, n_fam])
 	var mods: Dictionary = default_data().balance["mods"]
 	check(mods.has("blade") and str(mods["blade"]["group"]) == "elem" and int(mods["blade"]["from_lv"]) == 7,
 		"칼날 돌(시트 03 룬변형 19행) 17번째")
@@ -133,7 +133,7 @@ func test_every_evolution_casts() -> void:
 				var row: Dictionary = sd["evo"][k]
 				check(absf(float(sd["dmg_k"]) - float(row["hit_k"])) < 1e-4 and sd["evo_name"] == row["name"],
 					"%s.%s %s %s: 입힌 정의" % [cid, id, k, row["name"]])
-				var evs := _run(w, _cmd(w.player.pos + Vector2(6.0, 0.0), &"skill_w"), 4.0)
+				var evs := _run(w, _cmd(w.player.pos + Vector2(6.0, 0.0), &"skill_w"), _cast_t(sd))
 				check(_skill_hits(evs) > 0, "%s.%s %s %s: 써서 맞힘(%d)" % [cid, id, k, row["name"], _skill_hits(evs)])
 
 
@@ -148,8 +148,17 @@ func test_every_rune_change_casts() -> void:
 				_form(w, id, "", [_stone(f, float(mid[f]))])
 				var fr: Dictionary = w.player.skills[&"skill_w"]["fam_row"]
 				check(str(fr.get("fam", "")) == f, "%s.%s %s: 룬 변화 줄 켜짐" % [cid, id, f])
-				var evs := _run(w, _cmd(w.player.pos + Vector2(6.0, 0.0), &"skill_w"), 4.0)
+				var evs := _run(w, _cmd(w.player.pos + Vector2(6.0, 0.0), &"skill_w"), _cast_t(w.player.skills[&"skill_w"]))
 				check(_skill_hits(evs) > 0, "%s.%s %s %s: 써서 맞힘" % [cid, id, f, fr.get("name", "")])
+
+
+## 써 보는 시간: 4초, 줄이 끝에 튕기는 기술(하늘을 매는 시위)은 줄이 풀릴 때까지.
+func _cast_t(sd: Dictionary) -> float:
+	var t := 4.0
+	for s: Dictionary in sd.get("strikes", []):
+		if s.get("strings") is Dictionary:
+			t = maxf(t, float(s.get("t", 0.5)) + float(s.get("time", 4.0)) + 0.4)
+	return t
 
 
 # ------------------------------------------------------------------ 진화가 바꾸는 것
@@ -398,6 +407,10 @@ func _one_sum(s: Dictionary, glyph_burst: float) -> float:
 			per += float(s["on_hit_pop"]["mul"])
 		if s.get("sky_rain") is Dictionary:
 			per += float(s["sky_rain"]["mul"])
+		var stq: Variant = s.get("star")   # 샛별 터짐(+ 초신성)
+		while stq is Dictionary:
+			per += float((stq as Dictionary).get("mul", 1.0))
+			stq = (stq as Dictionary).get("then")
 		if s.get("hop_pop") is Dictionary:
 			per += float(s["hop_pop"]["mul"]) * (b + 1)
 		var tz: Dictionary = s.get("trail_z", {})
@@ -440,9 +453,34 @@ func _one_sum(s: Dictionary, glyph_burst: float) -> float:
 		if s.get("link_fire") is Dictionary:
 			var lf: Dictionary = s["link_fire"]
 			t += float(lf["mul"]) * floorf(minf(float(s["time"]), float(s.get("burn", s["time"]))) / float(lf["tick"]) + 1e-6)
+		if s.get("strings") is Dictionary:   # 하늘을 매는 시위
+			var sg: Dictionary = s["strings"]
+			t += float(sg["mul"]) * float(sg.get("max", 8))
+			if float(sg.get("auto", 0.0)) > 0.0:
+				t += float(sg["mul"]) * floorf(float(s["time"]) / float(sg["auto"]) + 1e-6)
+			t += float((sg.get("snap", {}) as Dictionary).get("mul", 0.0))
+			if sg.get("final") is Dictionary:
+				t += float(sg["final"]["mul"])
+		if s.get("end_hit") is Dictionary:
+			t += float(s["end_hit"]["mul"])
+		if s.get("end_zone") is Dictionary:
+			var ez: Dictionary = s["end_zone"]
+			t += float(ez["mul"]) * floorf(float(ez["time"]) / float(ez["tick"]) + 1e-6)
+		if int(s.get("count", 1)) > 1:
+			t *= float(s["count"])
 		return t
 	if sh == "ring_wave":
 		return float(s.get("mul", 1.0))
+	if sh == "storm":   # 멸망의 화살비
+		var wv: Dictionary = s.get("wave", {})
+		var pl2: Dictionary = s.get("pillars", {})
+		var st2 := float(wv.get("mul", 0.0)) * float(wv.get("n", 1)) + float(pl2.get("mul", 0.0)) * float(pl2.get("n", 0))
+		if s.get("linger") is Dictionary:
+			var lg2: Dictionary = s["linger"]
+			st2 += float(lg2["mul"]) * floorf(float(lg2["time"]) / float(lg2["tick"]) + 1e-6)
+		if s.get("final") is Dictionary:
+			st2 += float(s["final"]["mul"])
+		return st2
 	if sh == "wake_fires":
 		var wm := float(s.get("mul", 3.0))
 		if s.get("merge") is Dictionary:
