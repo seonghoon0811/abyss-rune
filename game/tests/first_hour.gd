@@ -313,7 +313,7 @@ func _die() -> void:
 	_did("죽음")
 	for i in int(12.0 / _w.dt):
 		_step()
-	if pl.act == Player.Act.DOWN or not pl.alive:
+	if (pl.act == Player.Act.DOWN and pl.down_t > 6.0) or not pl.alive:   # 되살아난 뒤 또 쓰러진 것은 뺌
 		_flag("쓰러진 뒤 12초가 지나도 못 일어남", "")
 	if pl.growth.bag.size() < bag or pl.growth.shards < shards:
 		_flag("쓰러지면 짐·빛 조각이 줄어듦", "짐 %d→%d 조각 %d→%d" % [bag, pl.growth.bag.size(), shards, pl.growth.shards])

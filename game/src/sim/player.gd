@@ -1243,7 +1243,11 @@ func _move(dt: float) -> void:
 			if not carrot:
 				path.remove_at(0)
 		else:
-			pos += seg / dist * budget
+			var go := seg / dist * budget
+			if nav.walkable(pos + go) or not nav.walkable(pos):
+				pos += go
+			else:
+				_slide(go)   # 모서리를 스치며 막힌 칸으로 들어가지 않게(g1.3.273)
 			budget = 0.0
 	var step := pos - start
 	walked += step.length()

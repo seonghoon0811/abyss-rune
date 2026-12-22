@@ -55,16 +55,19 @@ func build(m: MapDef, cell_size: float, clearance_m: float) -> void:
 
 # ------------------------------------------------------------------ 문(g1.3.178)
 
-var _dead_goal: Dictionary = {}   ## 못 가는 목표 묶음 → 갈 수 있는 가장 가까운 칸(문이 열리고 닫히면 비움)
+var _sides: Dictionary = {}   ## 칸 번호 → 문으로 갈린 덩이(없으면 0 = 큰 덩이). 못 가는 목표를 처음 만났을 때 채움
+var _side_n := 0
+var _dead_goal: Dictionary = {}   ## 못 가는 목표 묶음(+떠난 덩이) → 갈 수 있는 가장 가까운 칸(문이 열리고 닫히면 비움)
 var _gates: Dictionary = {}   ## 문 id → 닫혀 있을 때 막은 칸 번호들(열면 그대로 되돌린다)
 
 
 ## 문을 닫거나 연다. 격자는 문이 모두 열린 모습으로 굽고(그래야 문 너머가 '갈 수 없는 섬'으로 지워지지 않는다),
 ## 닫힌 문은 그 네모를 몸 반지름만큼 넓힌 칸을 막는다. 길 찾기(astar)·시야(line_clear)가 같은 칸을 본다.
 func set_gate(id: String, shape: MapShape, closed: bool) -> void:
-	_dead_goal.clear()
 	if closed == _gates.has(id):
 		return
+	_dead_goal.clear()
+	_sides.clear()
 	if not closed:
 		for i: int in _gates[id]:
 			var shut := false
@@ -251,14 +254,19 @@ func find_path(a: Vector2, b: Vector2) -> PackedVector2Array:
 		cb = cell_of(nb)
 		if cb == ca:
 			return out
-	# 닫힌 문 너머처럼 지금은 못 가는 목표(1m 묶음)는 한 번만 끝까지 뒤지고, 그때 닿은 끝자리를 기억해 다음부터 그리로 간다
-	var key := Vector2i(cb.x >> 2, cb.y >> 2)
-	if _dead_goal.has(key):
+	# 닫힌 문 너머처럼 지금은 못 가는 목표(1m 묶음)는 한 번만 끝까지 뒤지고, 그때 닿은 끝자리를 기억해 다음부터 그리로 간다.
+	# 문 이쪽과 저쪽은 닿는 끝자리가 다르므로 떠난 쪽(_side)도 함께 기억한다.
+	var far := _side_of(ca) != _side_of(cb)
+	var key := Vector3i(cb.x >> 2, cb.y >> 2, _side_of(ca))
+	if far and _dead_goal.has(key):
 		cb = _dead_goal[key]
 		if cb == ca:
 			return out
 	var ids := astar.get_id_path(ca, cb, true)
 	if ids.size() > 0 and ids[ids.size() - 1] != cb:
+		if not far:
+			_split_sides(ca, cb)
+			key.z = _side_of(ca)
 		_dead_goal[key] = ids[ids.size() - 1]
 	if ids.size() < 2:
 		return out
@@ -272,6 +280,30 @@ func find_path(a: Vector2, b: Vector2) -> PackedVector2Array:
 	if reached_goal and walkable(b) and cell_of(b) == cb:
 		pts[pts.size() - 1] = b
 	return _pull(a, pts)
+
+
+func _side_of(c: Vector2i) -> int:
+	return int(_sides.get(c.y * w + c.x, 0))
+
+
+## 서로 못 가는 두 칸에서 번갈아 번져 먼저 다 찬 쪽(문 뒤 작은 방)을 한 덩이로 적어 둔다.
+func _split_sides(ca: Vector2i, cb: Vector2i) -> void:
+	var seen: Array[Dictionary] = [{ca.y * w + ca.x: true}, {cb.y * w + cb.x: true}]
+	var open: Array[PackedInt32Array] = [PackedInt32Array([ca.y * w + ca.x]), PackedInt32Array([cb.y * w + cb.x])]
+	while true:
+		for k in 2:
+			var next := PackedInt32Array()
+			for i in open[k]:
+				for n: int in [i - 1, i + 1, i - w, i + w]:
+					if n >= 0 and n < walk.size() and walk[n] == 1 and not seen[k].has(n):
+						seen[k][n] = true
+						next.append(n)
+			open[k] = next
+			if next.is_empty():
+				_side_n += 1
+				for i: int in seen[k]:
+					_sides[i] = _side_n
+				return
 
 
 ## a에서 b까지 실제로 걷는 길이(m). 닿는 길이 없으면 -1.

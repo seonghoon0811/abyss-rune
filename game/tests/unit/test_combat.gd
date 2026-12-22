@@ -176,7 +176,10 @@ func _far_pack(w: World) -> int:
 func _kill_pack(w: World, pi: int) -> int:
 	var n := 0
 	for m: Enemy in w._packs[pi]:
+		if not m.seq.is_empty():   # 이름 있는 적은 한 방에 다음 단계 문턱까지만 깎이므로 단계를 다 지난 것으로 놓고 친다
+			m.phase = (m.seq["phases"] as Array).size()
 		m.take_hit(99999.0, Vector2.RIGHT, 0.0)
+		check(m.state == Enemy.State.DEAD, "%s 쓰러짐" % m.kind)
 		n += 1
 	return n
 
