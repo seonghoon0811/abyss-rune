@@ -484,6 +484,8 @@ func _one_sum(s: Dictionary, glyph_burst: float) -> float:
 			t += _staff_sum(s, s["staff"])
 		if s.get("wall") is Dictionary:   # 천벽: 쏟아짐 n번
 			t += float(((s["wall"] as Dictionary).get("shatter", {}) as Dictionary).get("mul", 0.0)) * float((s["wall"] as Dictionary).get("n", 3))
+		if s.get("posts") is Dictionary:   # 돌기둥 처형장: 기둥마다 깨지며 한 번
+			t += float(((s["posts"] as Dictionary).get("shatter", {}) as Dictionary).get("mul", 0.0)) * float(((s["posts"] as Dictionary).get("pts", []) as Array).size())
 		if s.get("strings") is Dictionary:   # 하늘을 매는 시위
 			var sg: Dictionary = s["strings"]
 			t += float(sg["mul"]) * float(sg.get("max", 8))

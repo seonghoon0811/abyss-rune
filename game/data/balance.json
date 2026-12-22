@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.326",
+  "version": "g1.3.327",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -20645,6 +20645,723 @@
               "unit": "비율"
             }
           }
+        },
+        "baramgaebi": {
+          "lv": 1,
+          "name": "거신의 원무",
+          "rune": "돌개울",
+          "gloss": "",
+          "icon": "b_dorikkae",
+          "icon_new": "ga_baramgaebi",
+          "weapon": "ga",
+          "wip": true,
+          "cost": 24.0,
+          "cd": 0.4,
+          "time": 2.59,
+          "cancel": 2.35,
+          "walk_k": 0.75,
+          "strikes": [
+            {
+              "t": 0.35,
+              "shape": "circle",
+              "radius": 3.5,
+              "mul": 1.5,
+              "knock": 0.6
+            },
+            {
+              "t": 1.0,
+              "shape": "circle",
+              "radius": 4.75,
+              "mul": 1.6,
+              "knock": 0.7
+            },
+            {
+              "t": 1.65,
+              "shape": "circle",
+              "radius": 6.0,
+              "mul": 1.7,
+              "knock": 0.8,
+              "stun": 0.15
+            },
+            {
+              "t": 2.2,
+              "shape": "circle",
+              "radius": 7.0,
+              "mul": 2.08,
+              "knock": 1.4,
+              "stun": 0.25,
+              "look": "rock_burst"
+            }
+          ],
+          "desc": "자루 끝을 잡고 2초 동안 세 바퀴를 돈다. 도끼머리가 땅을 긁을 때마다 검은 바위 조각이 떠올라 함께 돌고, 바퀴마다 고리가 넓어진다. 끝에 떠돌던 바위가 사방으로 쏟아진다"
+        },
+        "jangjak": {
+          "lv": 3,
+          "name": "절명의 일격",
+          "rune": "모탕",
+          "gloss": "",
+          "icon": "b_me",
+          "icon_new": "ga_jangjak",
+          "weapon": "ga",
+          "wip": true,
+          "cost": 15.0,
+          "cd": 6.0,
+          "time": 1.18,
+          "cancel": 1.0,
+          "strikes": [
+            {
+              "t": 0.6,
+              "shape": "circle",
+              "at": 2.0,
+              "radius": 2.0,
+              "mul": 4.0,
+              "knock": 1.0,
+              "stun": 0.4,
+              "kill_split": {
+                "n": 2,
+                "spread": 40,
+                "length": 5.0,
+                "width": 1.6,
+                "mul": 1.2,
+                "knock": 1.5
+              }
+            },
+            {
+              "t": 0.66,
+              "shape": "line",
+              "from": 1.0,
+              "length": 9.0,
+              "width": 2.4,
+              "mul": 2.25,
+              "knock": 0.8,
+              "look": "crack",
+              "kill_split": {
+                "n": 2,
+                "spread": 40,
+                "length": 5.0,
+                "width": 1.6,
+                "mul": 1.2,
+                "knock": 1.5
+              }
+            }
+          ],
+          "desc": "도끼를 머리 위로 치켜들면 도끼머리에 빛이 맺힌다. 곧게 내리찍은 자리에서 앞으로 9m까지 땅이 쪼개지고, 쓰러진 적은 두 쪽으로 갈라져 뒤의 무리에 부딪힌다"
+        },
+        "gorang": {
+          "lv": 3,
+          "name": "대지 절개",
+          "rune": "고랑",
+          "gloss": "",
+          "icon": "b_chidaleum",
+          "icon_new": "ga_gorang",
+          "weapon": "ga",
+          "wip": true,
+          "cost": 20.0,
+          "cd": 5.0,
+          "time": 1.18,
+          "cancel": 1.0,
+          "dash": 11.0,
+          "dash_from": 0.1,
+          "dash_to": 0.55,
+          "strikes": [
+            {
+              "t": 0.55,
+              "shape": "path",
+              "width": 3.0,
+              "ahead": 0.5,
+              "mul": 1.6,
+              "knock": 0.4
+            },
+            {
+              "t": 0.62,
+              "shape": "cone",
+              "length": 3.5,
+              "angle": 120,
+              "mul": 1.0,
+              "knock": 0.6,
+              "launch": 0.8
+            },
+            {
+              "t": 0.85,
+              "shape": "path",
+              "width": 3.0,
+              "ahead": 0.5,
+              "mul": 2.9,
+              "launch": 1.0,
+              "look": "magma"
+            }
+          ],
+          "desc": "도끼를 땅에 박은 채 끌고 달리며 긴 골을 연다. 끝에서 도끼를 쳐올리면 지나온 골 전체에서 녹은 바위가 솟아오른다"
+        },
+        "seongkeum": {
+          "lv": 5,
+          "name": "유성 도약",
+          "rune": "별내림",
+          "gloss": "",
+          "icon": "r_salbyeol",
+          "icon_new": "ga_seongkeum",
+          "weapon": "ga",
+          "wip": true,
+          "cost": 18.0,
+          "cd": 7.0,
+          "time": 1.12,
+          "cancel": 1.0,
+          "leap": 6.0,
+          "leap_min": 2.0,
+          "leap_from": 0.08,
+          "leap_to": 0.42,
+          "iframe": 0.45,
+          "hop": {
+            "from": 0.5,
+            "to": 0.8,
+            "dist": 1.5
+          },
+          "strikes": [
+            {
+              "t": 0.45,
+              "shape": "circle",
+              "radius": 3.5,
+              "mul": 1.9,
+              "knock": 0.8,
+              "stun": 0.2,
+              "launch": 0.6
+            },
+            {
+              "t": 0.85,
+              "shape": "circle",
+              "radius": 4.5,
+              "mul": 2.85,
+              "knock": 1.4,
+              "stun": 0.35
+            }
+          ],
+          "desc": "도끼를 휘두른 힘으로 떠올라 커서 자리로 떨어진다. 떨어진 자리에서 곧바로 한 번 더 튀어 올라 두 번째로 내리꽂힌다. 두 번째가 더 넓다"
+        },
+        "maetdol": {
+          "lv": 7,
+          "name": "분쇄륜",
+          "rune": "갈림",
+          "gloss": "",
+          "icon": "b_paengi",
+          "icon_new": "ga_maetdol",
+          "weapon": "ga",
+          "wip": true,
+          "cost": 22.0,
+          "cd": 6.0,
+          "time": 1.35,
+          "cancel": 1.1,
+          "strikes": [
+            {
+              "t": 0.4,
+              "shape": "proj",
+              "count": 1,
+              "spread": 0,
+              "speed": 14.0,
+              "range": 10.0,
+              "width": 3.5,
+              "pierce": -1,
+              "mul": 1.75,
+              "back": true,
+              "back_mul": 2.0,
+              "knock": 0.5,
+              "style": "spin_blade",
+              "hold": {
+                "t": 1.0,
+                "tick": 0.25,
+                "r": 2.2,
+                "mul": 0.5,
+                "look": "grind"
+              }
+            }
+          ],
+          "desc": "도끼를 세워 던지면 룬 톱니를 두른 거대한 바퀴가 되어 땅을 갈며 나아간다. 끝에서 1초 동안 제자리에서 갈아 낸 뒤 돌아온다"
+        },
+        "geuruteogi": {
+          "lv": 10,
+          "name": "뒤집힌 대지",
+          "rune": "엎침",
+          "gloss": "",
+          "icon": "b_neoseol",
+          "icon_new": "ga_geuruteogi",
+          "weapon": "ga",
+          "wip": true,
+          "cost": 26.0,
+          "cd": 8.0,
+          "time": 1.53,
+          "cancel": 1.3,
+          "strikes": [
+            {
+              "t": 0.5,
+              "shape": "cone",
+              "length": 7.0,
+              "angle": 100,
+              "mul": 2.4,
+              "knock": 0.3,
+              "stun": 0.5,
+              "launch": 1.4,
+              "look": "upheave"
+            },
+            {
+              "t": 1.0,
+              "shape": "cone",
+              "length": 7.0,
+              "angle": 100,
+              "mul": 4.98,
+              "knock": 4.5,
+              "stun": 0.3,
+              "look": "slab_smash"
+            }
+          ],
+          "desc": "도끼를 땅에 걸고 온몸으로 젖히면 앞쪽 땅이 한 덩어리로 뜯겨 일어선다. 떠오른 무리를 도끼 등으로 한 번에 후려쳐 땅덩이째 날려 보낸다"
+        },
+        "byeorang": {
+          "lv": 13,
+          "name": "산을 쪼개는 자",
+          "rune": "메부리",
+          "gloss": "",
+          "icon": "b_me",
+          "icon_new": "ga_byeorang",
+          "weapon": "ga",
+          "wip": true,
+          "cost": 30.0,
+          "cd": 10.0,
+          "time": 1.71,
+          "cancel": 1.6,
+          "hop": {
+            "from": 0.8,
+            "to": 0.98,
+            "dist": 1.5
+          },
+          "strikes": [
+            {
+              "t": 1.0,
+              "shape": "line",
+              "from": 2.0,
+              "length": 12.0,
+              "width": 5.0,
+              "mul": 4.5,
+              "knock": 1.0,
+              "stun": 0.5,
+              "break": 3.0,
+              "look": "giant_axe"
+            },
+            {
+              "t": 1.12,
+              "shape": "circle",
+              "at": 3.0,
+              "radius": 1.8,
+              "mul": 1.25,
+              "knock": 0.4,
+              "launch": 1.0,
+              "look": "peak"
+            },
+            {
+              "t": 1.22,
+              "shape": "circle",
+              "at": 6.0,
+              "radius": 1.8,
+              "mul": 1.25,
+              "knock": 0.4,
+              "launch": 1.0,
+              "look": "peak"
+            },
+            {
+              "t": 1.32,
+              "shape": "circle",
+              "at": 9.0,
+              "radius": 1.8,
+              "mul": 1.25,
+              "knock": 0.4,
+              "launch": 1.0,
+              "look": "peak"
+            },
+            {
+              "t": 1.42,
+              "shape": "circle",
+              "at": 12.0,
+              "radius": 1.8,
+              "mul": 1.25,
+              "knock": 0.4,
+              "launch": 1.0,
+              "look": "peak"
+            }
+          ],
+          "desc": "0.9초 동안 도끼 위로 빛이 쌓여 사람 키 네 배의 빛 도끼가 된다. 뛰어올라 내리찍으면 12m 앞까지 땅이 두 쪽으로 벌어지고, 그 틈에서 바위 봉우리가 차례로 솟는다"
+        },
+        "ure": {
+          "lv": 16,
+          "name": "천둥의 삼박",
+          "rune": "우레",
+          "gloss": "",
+          "icon": "b_kalbaram",
+          "icon_new": "ga_ure",
+          "weapon": "ga",
+          "wip": true,
+          "cost": 28.0,
+          "cd": 9.0,
+          "time": 1.59,
+          "cancel": 1.45,
+          "beat": {
+            "from": 0.95,
+            "to": 1.3,
+            "k": 1.3
+          },
+          "strikes": [
+            {
+              "t": 0.35,
+              "shape": "circle",
+              "radius": 4.0,
+              "mul": 1.5,
+              "knock": 0.3,
+              "stun": 0.2,
+              "look": "quake"
+            },
+            {
+              "t": 0.85,
+              "shape": "circle",
+              "radius": 7.0,
+              "mul": 2.0,
+              "knock": 0.3,
+              "launch": 0.8,
+              "look": "rock_rise"
+            },
+            {
+              "t": 1.35,
+              "shape": "circle",
+              "radius": 12.0,
+              "mul": 4.0,
+              "knock": 1.0,
+              "stun": 0.4,
+              "break": 1.5,
+              "beat": true,
+              "look": "sky_bolt"
+            }
+          ],
+          "desc": "세 번 땅을 친다. 첫 번은 땅이 울고, 둘째는 바위가 떠오르고, 셋째에 하늘에서 벼락이 도끼로 내리꽂혀 화면 가득 번개가 퍼진다. 박자에 맞춰 다시 누르면 셋째가 1.3배 세진다"
+        },
+        "areumdeuri": {
+          "lv": 15,
+          "name": "거신의 팔",
+          "rune": "아름",
+          "gloss": "",
+          "icon": "b_dorikkae",
+          "icon_new": "ga_areumdeuri",
+          "weapon": "ga",
+          "wip": true,
+          "cost": 30.0,
+          "cd": 12.0,
+          "time": 1.65,
+          "adv": 1,
+          "path": "ga.beolmokkkun",
+          "cancel": 1.45,
+          "grow_hit": {
+            "k": 0.04,
+            "cap": 0.4
+          },
+          "strikes": [
+            {
+              "t": 0.45,
+              "shape": "circle",
+              "radius": 4.0,
+              "mul": 2.5,
+              "knock": 0.6
+            },
+            {
+              "t": 0.85,
+              "shape": "circle",
+              "radius": 6.5,
+              "mul": 2.75,
+              "knock": 0.8
+            },
+            {
+              "t": 1.25,
+              "shape": "circle",
+              "radius": 9.0,
+              "mul": 3.75,
+              "knock": 1.6,
+              "stun": 0.3,
+              "break": 2.0
+            }
+          ],
+          "desc": "룬 문자가 이어진 거대한 돌 팔이 내 팔에 겹쳐진다. 한 바퀴 반을 돌면 돌 팔이 쥔 도끼가 9m 밖까지 휩쓸고, 맞은 적이 많을수록 다음 휘두름이 커진다"
+        },
+        "supgil": {
+          "lv": 45,
+          "name": "만군 분쇄",
+          "rune": "너른길",
+          "gloss": "",
+          "icon": "b_dorikkae",
+          "icon_new": "ga_supgil",
+          "weapon": "ga",
+          "wip": true,
+          "cost": 36.0,
+          "cd": 16.0,
+          "time": 1.88,
+          "adv": 2,
+          "path": "ga.beolmokkkun",
+          "cancel": 1.75,
+          "dash": 14.0,
+          "dash_from": 0.15,
+          "dash_to": 1.45,
+          "strikes": [
+            {
+              "t": 0.4,
+              "shape": "cone",
+              "length": 8.0,
+              "angle": 180,
+              "turn": 20,
+              "mul": 1.8,
+              "knock": 0.9
+            },
+            {
+              "t": 0.75,
+              "shape": "cone",
+              "length": 8.0,
+              "angle": 180,
+              "turn": -20,
+              "mul": 1.8,
+              "knock": 0.9
+            },
+            {
+              "t": 1.1,
+              "shape": "cone",
+              "length": 8.0,
+              "angle": 180,
+              "turn": 20,
+              "mul": 1.8,
+              "knock": 0.9
+            },
+            {
+              "t": 1.45,
+              "shape": "cone",
+              "length": 8.0,
+              "angle": 180,
+              "turn": -20,
+              "mul": 1.8,
+              "knock": 0.9
+            },
+            {
+              "t": 1.65,
+              "shape": "circle",
+              "at": 3.5,
+              "radius": 4.5,
+              "mul": 4.05,
+              "knock": 2.0,
+              "stun": 0.4,
+              "break": 2.5,
+              "look": "overhead_smash"
+            }
+          ],
+          "desc": "도끼가 사람 키 세 배로 커진다. 성큼성큼 네 걸음을 걸으며 좌우로 후릴 때마다 화면 절반이 쓸려 나가고, 마지막은 머리 위로 돌려 앞을 통째로 내리찍는다"
+        },
+        "neodeol": {
+          "lv": 15,
+          "name": "돌기둥 처형장",
+          "rune": "너덜",
+          "gloss": "",
+          "icon": "b_neoseol",
+          "icon_new": "ga_neodeol",
+          "weapon": "ga",
+          "wip": true,
+          "cost": 30.0,
+          "cd": 12.0,
+          "time": 1.65,
+          "adv": 1,
+          "path": "ga.paamkkun",
+          "cancel": 1.3,
+          "strikes": [
+            {
+              "t": 0.5,
+              "shape": "circle",
+              "at": 1.5,
+              "radius": 2.5,
+              "mul": 2.0,
+              "knock": 0.3,
+              "stun": 0.3,
+              "break": 2.0
+            },
+            {
+              "t": 0.55,
+              "shape": "zone",
+              "kind": "pillars",
+              "r": 4.0,
+              "time": 6.0,
+              "posts": {
+                "pts": [
+                  [
+                    3.0,
+                    0.0
+                  ],
+                  [
+                    4.5,
+                    -2.0
+                  ],
+                  [
+                    4.5,
+                    2.0
+                  ],
+                  [
+                    6.0,
+                    -3.5
+                  ],
+                  [
+                    6.0,
+                    0.0
+                  ],
+                  [
+                    6.0,
+                    3.5
+                  ],
+                  [
+                    8.0,
+                    0.0
+                  ]
+                ],
+                "r": 1.0,
+                "arm": 0.4,
+                "chain_r": 3.2,
+                "chain_t": 0.12,
+                "shatter": {
+                  "length": 6.0,
+                  "angle": 50,
+                  "mul": 0.4,
+                  "knock": 1.2
+                }
+              }
+            },
+            {
+              "t": 0.58,
+              "shape": "circle",
+              "at": 3.0,
+              "side": 0.0,
+              "radius": 1.3,
+              "mul": 0.6,
+              "launch": 0.8,
+              "stun": 0.3,
+              "look": "pillar_rise"
+            },
+            {
+              "t": 0.61,
+              "shape": "circle",
+              "at": 4.5,
+              "side": -2.0,
+              "radius": 1.3,
+              "mul": 0.6,
+              "launch": 0.8,
+              "stun": 0.3,
+              "look": "pillar_rise"
+            },
+            {
+              "t": 0.64,
+              "shape": "circle",
+              "at": 4.5,
+              "side": 2.0,
+              "radius": 1.3,
+              "mul": 0.6,
+              "launch": 0.8,
+              "stun": 0.3,
+              "look": "pillar_rise"
+            },
+            {
+              "t": 0.67,
+              "shape": "circle",
+              "at": 6.0,
+              "side": -3.5,
+              "radius": 1.3,
+              "mul": 0.6,
+              "launch": 0.8,
+              "stun": 0.3,
+              "look": "pillar_rise"
+            },
+            {
+              "t": 0.7,
+              "shape": "circle",
+              "at": 6.0,
+              "side": 0.0,
+              "radius": 1.3,
+              "mul": 0.6,
+              "launch": 0.8,
+              "stun": 0.3,
+              "look": "pillar_rise"
+            },
+            {
+              "t": 0.73,
+              "shape": "circle",
+              "at": 6.0,
+              "side": 3.5,
+              "radius": 1.3,
+              "mul": 0.6,
+              "launch": 0.8,
+              "stun": 0.3,
+              "look": "pillar_rise"
+            },
+            {
+              "t": 0.76,
+              "shape": "circle",
+              "at": 8.0,
+              "side": 0.0,
+              "radius": 1.3,
+              "mul": 0.6,
+              "launch": 0.8,
+              "stun": 0.3,
+              "look": "pillar_rise"
+            }
+          ],
+          "desc": "땅을 찍으면 고대 돌기둥 일곱이 적을 꿰며 솟는다. 기둥은 6초 동안 남고, 도끼로 치면 기둥이 부서지며 뒤쪽으로 돌 산탄이 쏟아진다. 부서진 기둥은 옆 기둥도 깨뜨린다"
+        },
+        "goljjagi": {
+          "lv": 45,
+          "name": "심연 개방",
+          "rune": "아가리",
+          "gloss": "",
+          "icon": "b_neoseol",
+          "icon_new": "ga_goljjagi",
+          "weapon": "ga",
+          "wip": true,
+          "cost": 36.0,
+          "cd": 16.0,
+          "time": 1.88,
+          "adv": 2,
+          "path": "ga.paamkkun",
+          "cancel": 1.5,
+          "strikes": [
+            {
+              "t": 0.6,
+              "shape": "line",
+              "from": 2.0,
+              "length": 16.0,
+              "width": 6.0,
+              "mul": 2.0,
+              "stun": 0.4,
+              "break": 2.5,
+              "look": "rift_open"
+            },
+            {
+              "t": 0.62,
+              "shape": "zone",
+              "kind": "rift",
+              "off": [
+                2.0,
+                0.0
+              ],
+              "length": 14.0,
+              "r": 3.0,
+              "time": 5.0,
+              "tick": 0.5,
+              "mul": 0.5,
+              "slow": 0.6,
+              "fall": {
+                "below": 0.15
+              },
+              "end_hit": {
+                "mul": 4.25,
+                "knock": 1.5,
+                "stun": 0.3,
+                "look": "rift_close"
+              }
+            }
+          ],
+          "desc": "도끼를 박아 온몸으로 벌리면 땅이 거대한 틈으로 열리고, 그 밑에서 심연의 보랏빛이 치솟는다. 5초 동안 틈 위의 적은 발이 꺼지며 갈려 나가고, 약한 적은 떨어져 사라진다. 끝에 틈이 닫히며 한 번 더 씹어 부순다"
         }
       },
       "letters": {
@@ -20793,6 +21510,66 @@
                 "arc": 110,
                 "mul": 2.59,
                 "knock": 0.9,
+                "step": 0.35
+              }
+            ]
+          }
+        },
+        "ga": {
+          "name": "양손도끼",
+          "kind": "greataxe",
+          "wip": true,
+          "speed_k": 0.95,
+          "ember_area": {
+            "k": 0.06,
+            "_note": "불씨가 많을수록 찍는 자리가 넓어진다(시트 02 무기 ga 장치 맞물림) — 쓰는 순간 불씨 하나마다 판정 크기 +6%(다섯이면 +30%). 값은 밸런스 스레드 확인 전."
+          },
+          "loadout": {
+            "skill_q": "baramgaebi",
+            "skill_w": "jangjak"
+          },
+          "combo": {
+            "_note": "양손도끼 평타(시트 02 무기_평타 ga.hit1~3, 12-23): 어깨에서 비스듬히 찍기 · 박힌 도끼를 끌어 되후리기 · 머리 위로 돌려 곧게 찍기. 대검보다 느리고(한 바퀴 2.18초) 넓음(3.6m 140°), 한 대가 셈(×1.25). 룬빛은 시트 무기 룬빛 배율 1.2 — 대검 평타 초당 룬빛(20/1.92초)의 1.2배가 되게 한 타 27·더 맞힌 적마다 5·최대 44.",
+            "chain_window": 0.5,
+            "approach": 0.85,
+            "rune_gain": 27,
+            "rune_extra": 5,
+            "rune_max": 44,
+            "hits": [
+              {
+                "name": "어깨에서 비스듬히 찍기",
+                "windup": 0.35,
+                "active": 0.08,
+                "recovery": 0.27,
+                "chain_at": 0.18,
+                "range": 3.6,
+                "arc": 140,
+                "mul": 2.38,
+                "knock": 0.0,
+                "step": 0.3
+              },
+              {
+                "name": "박힌 도끼를 끌어 되후리기",
+                "windup": 0.34,
+                "active": 0.08,
+                "recovery": 0.24,
+                "chain_at": 0.18,
+                "range": 3.6,
+                "arc": 140,
+                "mul": 2.56,
+                "knock": 0.0,
+                "step": 0.2
+              },
+              {
+                "name": "머리 위로 돌려 곧게 찍기",
+                "windup": 0.55,
+                "active": 0.08,
+                "recovery": 0.59,
+                "chain_at": 0.34,
+                "range": 3.6,
+                "arc": 140,
+                "mul": 4.31,
+                "knock": 1.5,
                 "step": 0.35
               }
             ]

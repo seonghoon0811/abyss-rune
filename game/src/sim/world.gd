@@ -2215,6 +2215,19 @@ func _resolve_skill_strike() -> void:
 		combat.end_walls(key)
 	if bool(p.get("spin_end", false)) and def.get("loop") is Dictionary:   # 도는 빛길: 길을 끝낼 때 고리를 봄
 		_spin_loop(def["loop"], key)
+	# 양손도끼(12-23): 가진 불씨만큼 넓어짐(Player.area_k) · 거신의 팔 grow_hit {k, cap} — 이번 쓰기에서 맞힌 적 하나마다 다음 휘두름 +k배
+	# (최대 cap) · 천둥의 삼박 beat — 박자에 맞춰 다시 눌렀으면 그 판정 def.beat.k배
+	var szk := player.area_k
+	if def.get("grow_hit") is Dictionary and i > 0:
+		var gh: Dictionary = def["grow_hit"]
+		szk *= 1.0 + minf(float(gh.get("cap", 0.4)), float(gh.get("k", 0.04)) * float(player.cast_hits))
+	var beat := bool(p.get("beat", false)) and player.beat_ok
+	if absf(szk - 1.0) > 1e-4 or beat:
+		p = p.duplicate(true)
+		if absf(szk - 1.0) > 1e-4:
+			ArtForge._scale(p, szk)
+		if beat:
+			p["mul"] = float(p.get("mul", 1.0)) * float((def.get("beat", {}) as Dictionary).get("k", 1.3))
 	var origin := player.skill_to if bool(p.get("aim", false)) else player.pos
 	var shp := str(p.get("shape", "circle"))
 	if shp == "proj":   # 화살·탄을 부채꼴로(갈래 화살·물러서며 쏘기·관통 사격)
@@ -2725,6 +2738,8 @@ func strike_area(p: Dictionary, origin: Vector2, dir: Vector2, src: String, key:
 			killed += 1
 			if src == "skill":
 				mods.on_kill(e, key)
+				if p.get("kill_split") is Dictionary:
+					_kill_split(p["kill_split"], e.pos, hdir, key)
 			_on_kill(e, hdir)
 		if is_crit and src != "auto":
 			_crit_chain(e)
@@ -2740,6 +2755,33 @@ func strike_area(p: Dictionary, origin: Vector2, dir: Vector2, src: String, key:
 		else:
 			inter.strike(self, "seg", origin, dir, a, b, reach, half, 2)
 	return {"a": a, "b": b, "r": reach, "center": center, "hits": hit_n, "kills": killed}
+
+
+## 절명의 일격(양손도끼, 12-23): 이 판정에 쓰러진 적이 두 쪽으로 갈라져 맞은 쪽(뒤)으로 날아가 무리에 부딪힘.
+## ks = {n 조각 수, spread 벌어짐°, length, width, mul, knock, delay}. 조각은 다시 갈라지지 않는다(이 칸이 없는 판정).
+func _kill_split(ks: Dictionary, at: Vector2, dir: Vector2, key: StringName) -> void:
+	var n := maxi(int(ks.get("n", 2)), 1)
+	var spread := deg_to_rad(float(ks.get("spread", 40.0)))
+	for j in n:
+		var a := 0.0 if n == 1 else lerpf(-spread * 0.5, spread * 0.5, float(j) / float(n - 1))
+		var q := {"shape": "line", "from": 0.3, "length": float(ks.get("length", 5.0)), "width": float(ks.get("width", 1.6)),
+			"mul": float(ks.get("mul", 1.0)), "knock": float(ks.get("knock", 1.2)), "look": "split_half"}
+		schedule({"t": float(ks.get("delay", 0.06)), "p": q, "origin": at, "dir": dir.rotated(a), "src": "skill", "key": key,
+			"kind": "kill_split"})
+	events.push(&"kill_split", {"pos": at, "dir": dir, "n": n, "skey": key})
+
+
+## 심연 개방(양손도끼 파암꾼, 12-23): 틈 위의 약한 적이 떨어져 사라짐(보통 적만 — 정예·이름난 적·보스는 안 떨어짐).
+func fall_kill(e: Enemy, key: StringName) -> void:
+	if e == null or not e.targetable() or e.rank != "normal":
+		return
+	var died := e.take_hit(e.hp + 1.0, Vector2.ZERO, 0.0, 0.0, 0.0, time, 0.0)
+	events.push(&"hit", {"id": e.id, "dmg": e.last_dmg, "block": false, "crit": false, "pos": e.pos, "dir": Vector2.ZERO, "died": died,
+		"combo": 2, "skill": key, "src": "skill", "fall": true})
+	events.push(&"fall", {"id": e.id, "pos": e.pos, "skey": key})
+	if died:
+		mods.on_kill(e, key)
+		_on_kill(e, Vector2.ZERO)
 
 
 func _tick_pending() -> void:

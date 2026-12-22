@@ -460,6 +460,7 @@ var _shattering := false
 func wall_struck(center: Vector2, reach: float, _key: StringName) -> void:
 	if _shattering:
 		return
+	posts_struck(center, reach)
 	for z: Dictionary in zones:
 		var wl: Dictionary = z["wall"]
 		if wl.is_empty() or float(z["time"]) - float(z["left"]) < 0.2 or int(z.get("wall_n", 0)) >= int(wl.get("n", 3)):
@@ -714,7 +715,17 @@ func add_zone(p: Dictionary, at: Vector2, src: String, key: StringName, dir := V
 		"tick_one": float(p.get("tick_one", 0.0)), "staff": p.get("staff", {}), "sw_a": 0.0, "sw_cd": {},
 		"cast_seen": w.player.cast_n if w.player != null else 0, "echo_n": 0, "pulse_t": 0.0, "moon_n": 0,
 		"wall": p.get("wall", {}),   # 빛의 벽(천벽) — wall_stops·wall_struck
+		# 양손도끼(12-23): length = 긴 띠 장판(pos에서 dir로 length m, 반너비 r — 심연 개방의 틈) · fall {below} 틱마다 틈 위의
+		# 보통 적이 생명 below 아래면 떨어져 사라짐 · posts 돌기둥(돌기둥 처형장 — posts_struck)
+		"length": float(p.get("length", 0.0)), "fall": p.get("fall", {}), "posts": p.get("posts", {}),
+		"post_at": [], "post_up": [], "post_q": [],
 	}
+	if not (z["posts"] as Dictionary).is_empty():
+		var side := Vector2(-dir.y, dir.x)
+		for pt: Array in (z["posts"] as Dictionary).get("pts", []):
+			var pa := at + dir * float(pt[0]) + side * float(pt[1])
+			(z["post_at"] as Array).append(pa)
+			(z["post_up"] as Array).append(w.nav == null or w.nav.walkable(pa))   # 벽 속에는 기둥이 서지 않음
 	if z["glyph"] != "" and staff.absorb(str(z["glyph"])):   # 글월: 문장이 떠 있으면 새 문자는 문장에 붙음
 		return z
 	_next += 1
@@ -742,7 +753,8 @@ func add_zone(p: Dictionary, at: Vector2, src: String, key: StringName, dir := V
 			w.events.push(&"zone_end", {"id": old["id"], "kind": old["kind"], "read": false})
 	zones.append(z)
 	w.events.push(&"zone_add", {"id": z["id"], "zkind": z["kind"], "glyph": z["glyph"], "pos": at, "r": z["r"], "time": z["time"],
-		"skey": key, "elem": z["elem"], "small": z["small"], "haste": z["haste"] > 0.0, "fam": z["fam_zone"]})
+		"skey": key, "elem": z["elem"], "small": z["small"], "haste": z["haste"] > 0.0, "fam": z["fam_zone"],
+		"length": z["length"], "dir": dir, "posts": (z["post_at"] as Array).duplicate()})   # 긴 틈 · 돌기둥(양손도끼)
 	if p.get("jolt") is Dictionary:   # 벼락: 새긴 문자에서 번개가 둘레 적에게 뜀
 		staff.jolt(at, p["jolt"], key, src)
 	return z
@@ -768,9 +780,102 @@ func haste_at(p: Vector2) -> float:
 ## 이 기술의 주 장판 안인가(봉화 비추는 칼 — 밝은 자리 안의 적에게 치명타).
 func in_zone_of(p: Vector2, key: StringName) -> bool:
 	for z: Dictionary in zones:
-		if z["key"] == key and bool(z["main"]) and p.distance_squared_to(z["pos"]) <= float(z["r"]) * float(z["r"]):
+		if z["key"] == key and bool(z["main"]) and zone_dist(z, p) <= float(z["r"]):
 			return true
 	return false
+
+
+## 장판 모양(12-23): 보통은 pos 둘레 원, length가 있으면 pos → pos + dir × length 띠(반너비 r).
+func zone_end(z: Dictionary) -> Vector2:
+	return (z["pos"] as Vector2) + (z["dir"] as Vector2) * float(z.get("length", 0.0))
+
+
+func zone_dist(z: Dictionary, p: Vector2) -> float:
+	if float(z.get("length", 0.0)) <= 0.0:
+		return p.distance_to(z["pos"])
+	return p.distance_to(Geometry2D.get_closest_point_to_segment(p, z["pos"], zone_end(z)))
+
+
+func zone_mid(z: Dictionary) -> Vector2:
+	return ((z["pos"] as Vector2) + zone_end(z)) * 0.5
+
+
+func zone_reach(z: Dictionary) -> float:
+	return float(z["r"]) + float(z.get("length", 0.0)) * 0.5
+
+
+## 심연 개방: 틈 위 보통 적 가운데 생명이 below 아래인 적은 떨어져 사라짐(틱마다).
+func _fall_in(z: Dictionary) -> void:
+	var below := float((z["fall"] as Dictionary).get("below", 0.15))
+	for c in w.hash.query(zone_mid(z), zone_reach(z) + 1.0, 1.2):
+		var e := c as Enemy
+		if e != null and e.targetable() and e.rank == "normal" and e.hp <= e.hp_max * below and zone_dist(z, e.pos) - e.radius <= float(z["r"]):
+			w.fall_kill(e, z["key"])
+
+
+## 돌기둥(돌기둥 처형장, 12-23): zone.posts = {pts [[앞, 오른쪽]...], r 기둥 굵기, arm 서고 나서 깨질 수 있기까지(초),
+## shatter {length, angle, mul, knock} 깨지며 나(내 자리)에게서 먼 쪽으로 쏟아지는 돌 산탄, chain_r 옆 기둥까지 이어 깨짐(m), chain_t 그 사이 초}.
+## 내 평타·기술이 선 기둥에 닿으면 깨짐(wall_struck에서). 깨진 기둥 둘레 chain_r 안의 선 기둥은 chain_t 뒤 차례로 깨짐.
+func posts_struck(center: Vector2, reach: float) -> void:
+	for z: Dictionary in zones:
+		var ps: Dictionary = z["posts"]
+		if ps.is_empty() or float(z["time"]) - float(z["left"]) < float(ps.get("arm", 0.4)):
+			continue
+		var ups: Array = z["post_up"]
+		for k in ups.size():
+			if bool(ups[k]) and ((z["post_at"] as Array)[k] as Vector2).distance_to(center) <= reach + float(ps.get("r", 1.0)):
+				_break_post(z, k)
+
+
+func _break_post(z: Dictionary, k: int) -> void:
+	var ps: Dictionary = z["posts"]
+	var ups: Array = z["post_up"]
+	if not bool(ups[k]):
+		return
+	ups[k] = false
+	var at: Vector2 = (z["post_at"] as Array)[k]
+	var out := at - w.player.pos
+	var odir: Vector2 = out.normalized() if out.length_squared() > 0.01 else z["dir"]
+	var q: Dictionary = (ps.get("shatter", {}) as Dictionary).duplicate()
+	q["shape"] = "cone"
+	_shattering = true
+	w.mods.ctx = {"last": not ups.has(true), "i": -1}
+	var res := w.strike_area(q, at, odir, str(z["src"]), z["key"], {})
+	w.mods.ctx = {}
+	_shattering = false
+	w.events.push(&"delayed_strike", {"key": z["key"], "sub": "post_shatter", "src": str(z["src"]), "pos": at, "dir": odir,
+		"center": res["center"], "radius": res["r"], "shape": "cone", "hits": res["hits"], "kills": res["kills"], "from": at,
+		"elem": "", "look": "post_shatter", "a": res["a"], "b": res["b"]})
+	var cr := float(ps.get("chain_r", 3.2))
+	for j in ups.size():
+		if bool(ups[j]) and ((z["post_at"] as Array)[j] as Vector2).distance_to(at) <= cr:
+			var queued := false
+			for pq: Array in z["post_q"]:
+				if int(pq[0]) == j:
+					queued = true
+			if not queued:
+				(z["post_q"] as Array).append([j, float(ps.get("chain_t", 0.12))])
+
+
+func _tick_posts(z: Dictionary, dt: float) -> void:
+	var q: Array = z["post_q"]
+	var due: Array = []
+	for j in range(q.size() - 1, -1, -1):
+		q[j][1] = float(q[j][1]) - dt
+		if float(q[j][1]) <= 0.0:
+			due.append(int(q[j][0]))
+			q.remove_at(j)
+	for k: int in due:
+		_break_post(z, k)
+
+
+## 선 돌기둥 자리들(화면·시험).
+func posts_up(z: Dictionary) -> Array:
+	var out: Array = []
+	for k in (z["post_up"] as Array).size():
+		if bool(z["post_up"][k]):
+			out.append(z["post_at"][k])
+	return out
 
 
 func _tick_zones(dt: float) -> void:
@@ -795,10 +900,12 @@ func _tick_zones(dt: float) -> void:
 		if not (z["strings"] as Dictionary).is_empty():
 			_tick_strings(z, dt)
 		if float(z["slow"]) > 0.0:
-			for c in w.hash.query(z["pos"], float(z["r"]) + 1.0, 1.2):
+			for c in w.hash.query(zone_mid(z), zone_reach(z) + 1.0, 1.2):
 				var e := c as Enemy
-				if e != null and e.targetable() and e.pos.distance_to(z["pos"]) - e.radius <= float(z["r"]):
+				if e != null and e.targetable() and zone_dist(z, e.pos) - e.radius <= float(z["r"]):
 					e.slow(float(z["slow"]), 0.3)
+		if not (z["post_q"] as Array).is_empty():
+			_tick_posts(z, dt)
 		if not (z["snap"] as Dictionary).is_empty() and age >= float(z["arm"]):
 			if bool((z["snap"] as Dictionary).get("flare_pop", false)) and _in_flare(z["pos"]):   # 봉화 빛 안의 매듭: 기다리지 않고 터짐
 				_fire_trap(z)
@@ -811,6 +918,11 @@ func _tick_zones(dt: float) -> void:
 				z["tick_t"] = float(z["tick"])
 				var q := {"shape": "circle", "radius": float(z["r"]), "mul": float(z["mul"]), "knock": float(z["knock"]),
 					"stun": float(z["stun"]), "launch": float(z["launch"])}
+				if float(z["length"]) > 0.0:   # 긴 틈: 띠 판정
+					q = {"shape": "seg", "pa": z["pos"], "pb": zone_end(z), "width": float(z["r"]) * 2.0, "mul": float(z["mul"]),
+						"knock": float(z["knock"]), "stun": float(z["stun"]), "launch": float(z["launch"])}
+				if not (z["fall"] as Dictionary).is_empty():
+					_fall_in(z)
 				var tat: Vector2 = z["pos"]
 				var tone := float(z["tick_one"]) > 0.0
 				if tone:   # 벼락 문자: 가장 가까운 적 하나에게만 작은 번개
@@ -1061,6 +1173,18 @@ func _strings_end(z: Dictionary) -> void:
 func _zone_end_hit(z: Dictionary) -> void:
 	var q: Dictionary = (z["end_hit"] as Dictionary).duplicate()
 	q["shape"] = "circle"
+	if float(z["length"]) > 0.0:   # 긴 틈이 닫히며 씹어 부숨: 띠 전체
+		q["shape"] = "seg"
+		q["pa"] = z["pos"]
+		q["pb"] = zone_end(z)
+		q["width"] = float(q.get("width", float(z["r"]) * 2.0))
+		w.mods.ctx = {"snap": true, "last": true}
+		var r2 := w.strike_area(q, z["pos"], z["dir"], str(z["src"]), z["key"], {}, false)
+		w.mods.ctx = {}
+		w.events.push(&"delayed_strike", {"key": z["key"], "sub": str(q.get("look", "zone_end_hit")), "src": str(z["src"]), "pos": z["pos"],
+			"dir": z["dir"], "center": r2["center"], "radius": r2["r"], "shape": "seg", "hits": r2["hits"], "kills": r2["kills"],
+			"from": z["pos"], "elem": "", "look": str(q.get("look", "")), "a": r2["a"], "b": r2["b"]})
+		return
 	if float(q.get("per_glyph", 0.0)) > 0.0:   # 그믐: 둘레에 문자가 많이 겹칠수록 기둥이 굵어짐(셋까지)
 		var ng := 0
 		for o: Dictionary in zones:
