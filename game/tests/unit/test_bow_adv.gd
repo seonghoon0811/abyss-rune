@@ -144,14 +144,15 @@ func test_saetbyeol_grows_and_bursts() -> void:
 
 # ------------------------------------------------------------------ 하늘을 매는 시위
 
-## 줄 위 적: 내가 쏜 만큼 떨림(한 장면 여러 발 = 한 번) + 끝에 한꺼번에 튕김. 줄 사이·줄 밖 적은 안 맞음. 떨림은 많아야 여덟.
+## 줄 위 적: 내가 쏜 만큼 떨림(한 장면 여러 발 = 한 번) + 끝에 한꺼번에 튕김. 줄 굵기 2m라 줄 사이도 닿고, 줄 밖 적은 안 맞음. 떨림은 많아야 여덟.
 func test_oejul_plucks_and_snap() -> void:
 	var w := _world()
 	_form(w, "oejul")
 	var p := w.player.pos
 	var on := _dummy(w, p + Vector2(8.0, 1.3))     # 넷째 줄(옆 +1.3m)
 	var on2 := _dummy(w, p + Vector2(16.0, -6.5))   # 둘째 줄
-	var gap := _dummy(w, p + Vector2(4.0, 2.6))     # 1.3m·3.9m 줄 사이
+	var gap := _dummy(w, p + Vector2(4.0, 2.6))     # 1.3m·3.9m 줄 사이(줄 굵기 2m라 닿음)
+	var mid := _dummy(w, p + Vector2(5.0, 0.0))     # 겨눈 줄 가운데(줄 사이)도 닿음
 	var out := _dummy(w, p + Vector2(8.0, 15.0))
 	var evs := _run(w, _cmd(p + Vector2(20, 0), &"skill_w"), 0.7)
 	check(_zones(w, "sky_strings").size() == 1, "빛 줄 장판")
@@ -165,8 +166,7 @@ func test_oejul_plucks_and_snap() -> void:
 	check(pl.size() == 5, "떨림 다섯(평타 넷 + 한꺼번에 셋) (%d)" % pl.size())
 	check(_of(evs, &"strings_snap").size() == 1, "4초 끝에 한꺼번에 튕김")
 	check(_hits(evs, on).size() == 6 and _hits(evs, on2).size() == 6, "줄 위 적 = 떨림 5 + 튕김 1 (%d · %d)" % [_hits(evs, on).size(), _hits(evs, on2).size()])
-	if 1.3 - 0.7 > gap.radius + 0.02:
-		check(_hits(evs, gap).is_empty(), "줄 사이 적은 안 맞음")
+	check(_hits(evs, gap).size() == 6 and _hits(evs, mid).size() == 6, "줄 사이에 선 적도 닿음(굵기 2m) (%d · %d)" % [_hits(evs, gap).size(), _hits(evs, mid).size()])
 	check(_hits(evs, out).is_empty(), "줄 밖 적은 안 맞음")
 	check(_zones(w, "sky_strings").is_empty(), "4초 뒤 줄이 풀림")
 	# 많아야 여덟

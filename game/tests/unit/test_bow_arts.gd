@@ -93,10 +93,10 @@ func test_dolgae_wide_and_grinds() -> void:
 	var side := _dummy(w, p + Vector2(6.0, 1.8))
 	var end := _dummy(w, p + Vector2(16.5, 0.0))
 	_form(w, "dolgae")
-	var evs := _run(w, _cmd(p + Vector2(10.0, 0.0), &"skill_w"), 2.6)
+	var evs := _run(w, _cmd(p + Vector2(16.5, 0.0), &"skill_w"), 2.6)   # g1.3.302: 머무는 탄은 겨눈 자리(커서)에서 멈춤 — 끝 적을 겨눔
 	check(_hits_on(evs, side) >= 1, "옆 1.8m 적도 맞음(너비 4m)")
 	check(_of(evs, &"proj_hold").size() == 1 and _of(evs, &"proj_grind").size() >= 4, "끝에서 머물며 갈아 냄(%d번)" % _of(evs, &"proj_grind").size())
-	check(_hits_on(evs, end) >= 3, "끝 회오리 곁 적이 여러 번 맞음(%d)" % _hits_on(evs, end))
+	check(_hits_on(evs, end) >= 3, "겨눈 자리 회오리 곁 적이 여러 번 맞음(%d)" % _hits_on(evs, end))
 	# 되돌아 부는 바람(b2): 갈고 터진 뒤 되돌아옴
 	w = _world()
 	p = w.player.pos

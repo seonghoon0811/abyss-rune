@@ -570,15 +570,16 @@ S["mage.ingeol", "b2"] = P(size=1.2, patch={"strikes.0.burst": {"pillar": {"t": 
 
 # ---- 활 전직(g1.3.297): 별잡이 샛별 저격·하늘을 매는 시위, 빗발꾼 광휘의 비·멸망의 화살비 — 동작·이펙트 빌림(연출 전)
 S["hunter.saetbyeol", "a"] = P(patch={"strikes.0.count": 3, "strikes.0.spread": 8}, note="별 셋이 8° 안에 나란히 — 저마다 가장 단단한 적에게서 터짐")
-S["hunter.saetbyeol", "b"] = P(patch={"strikes.0.far_k": 1.0, "strikes.0.grow_w": 4.0, "strikes.0.star.radius": 5.0}, t_extra=1.0,
-                               note="멀수록 커지는 힘 두 배(끝에서 피해 2배·너비 5배), 터짐 5m — t_extra = 별 피해 2.0 × 늘어난 0.5")
-S["hunter.saetbyeol", "a2"] = P(patch={"strikes.0.trail_z": {"every": 1.2, "r": 1.6, "t": 3.0, "tick": 0.5, "mul": 0.15, "kind": "star_river"}})
+S["hunter.saetbyeol", "b"] = P(patch={"strikes.0.far_k": 1.0, "strikes.0.grow_w": 4.0, "strikes.0.star.radius": 5.0}, t_extra=0.5,
+                               note="멀수록 커지는 힘 두 배(끝에서 피해 2배·너비 5배), 터짐 5m — t_extra = 별 피해 2.0 × 늘어난 0.5 × 가운데 거리 반(evo_bot 3·6m 1.15배 → 맞춤)")
+S["hunter.saetbyeol", "a2"] = P(patch={"strikes.0.trail_z": {"every": 3.0, "r": 1.6, "t": 3.0, "tick": 0.5, "mul": 0.15, "kind": "star_river"}},
+                                note="별빛 강은 3m마다 둘레 1.6m(겹치면 한 적이 여러 번 타서 evo_bot 1.65~1.83배였음)")
 S["hunter.saetbyeol", "b2"] = P(patch={"strikes.0.star.then": {"delay": 0.6, "shape": "circle", "radius": 7.0, "mul": 4.0, "knock": 2.6,
                                                                  "stun": 0.6, "break": 2.0, "look": "supernova"}},
                                 note="터진 별이 0.6초 뒤 둘레 7m로 다시 터짐")
-S["hunter.oejul", "a"] = P(patch={"strikes.0.strings.n": 14, "strikes.0.strings.gap": 1.5})
-S["hunter.oejul", "b"] = P(patch={"strikes.0.strings.n": 4, "strikes.0.strings.gap": 5.2, "strikes.0.strings.width": 3.0,
-                                  "strikes.0.strings.snap.mul": 8.0})
+S["hunter.oejul", "a"] = P(patch={"strikes.0.strings.n": 14, "strikes.0.strings.gap": 2.0}, note="줄 열넷 2m 사이 — 덮는 너비 20.8 → 28m")
+S["hunter.oejul", "b"] = P(patch={"strikes.0.strings.n": 4, "strikes.0.strings.gap": 3.6, "strikes.0.strings.width": 3.0,
+                                  "strikes.0.strings.snap.mul": 8.0}, note="굵은 줄 넷(3m) 3.6m 사이 — 덮는 너비 20.8 → 14.4m, 겨눈 줄 가운데도 닿음")
 S["hunter.oejul", "a2"] = P(patch={"strikes.0.strings.auto": 1.0}, note="쏘지 않아도 1초마다 저절로 떨림(쏠 때 떨림 여덟과 따로)")
 S["hunter.oejul", "b2"] = P(patch={"strikes.0.strings.snap.mul": 0.0,
                                    "strikes.0.strings.final": {"speed": 45, "range": 34, "width": 6.0, "pierce": -1, "mul": 7.0, "knock": 3.0,
