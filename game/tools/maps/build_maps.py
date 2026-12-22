@@ -304,6 +304,20 @@ def story_npcs():
     return out
 
 
+GATE_TO_FIRE = [[-5.0, -14.6], [-9.4, -12.2]]   # 문에서 세라 곁까지
+GATE_AT_FIRE = 139
+
+
+def gate_walk(npcs):
+    """문지기(g1.3.301): 수도원의 명부를 들고 오면 불가로 와서 같이 듣고, 다 들으면 문으로 돌아간다. 그동안 문에서는 말을 걸 수 없다."""
+    for d in npcs:
+        if d.get('talk') == 'gatekeeper':
+            d.update(talk_off='q_m03b&!m03b_told',
+                     walks=[dict(on='q_m03b', path=GATE_TO_FIRE, face=GATE_AT_FIRE, anim='lantern'),
+                            dict(on='m03b_told', path=GATE_TO_FIRE[-2::-1] + [d['at']], face=d['face'], anim='lantern')])
+    return npcs
+
+
 def camp_npcs():
     """잿불 야영지 사람들(바이블 3-2 「꺼지지 않는 불 둘레에 모인 방랑자들」, 디아블로4 마을처럼 저마다 할 일을 하는 모습).
     대장장이(모루 앞 망치질) · 모닥불 둘레 셋(앉아 이야기 · 땅에 앉아 쉼) · 상인(수레 옆 팔짱) · 문지기(등불) ·
@@ -1029,7 +1043,7 @@ def field_01():
     props += roadside_props(road, areas, blocks, props)
     # 숲길·언덕길에도 길표 돌탑·순례자의 짐(고리 길은 먼저 간 이가 드문 샛길)
     props += [prop('cairn', along(west, 20, -4.6), 0, r=0.7, h=1.5), prop('traveler_pack', along(east, 36, -4.4), 200, r=0.6, h=0.6)]
-    props += camp_props() + camp_npcs() + camp_outskirts()
+    props += camp_props() + gate_walk(camp_npcs()) + camp_outskirts()
     props += ash_corpses(road, west, east, areas, blocks, props)
     props += old_zone_fantasy()   # g1.3.63: 맨 뒤에 — 길가 소품·재 시체 자리 고르기(앞 소품을 봄)에 끼지 않게
     props += camp_animals()       # g1.3.91: 맨 뒤에 — 앞 소품 자리 고르기를 바꾸지 않게
