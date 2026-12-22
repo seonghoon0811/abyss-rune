@@ -202,6 +202,8 @@ const BALANCE: Dictionary = {
 		"pack_base": "num:1..20",
 		"pack_per_lv": "num:0..10",
 		"max_awake": "num:1..50",
+		"faction_gap": "num:0..200",
+		"near_grown": "num:0..200",
 		"named_hp": "num:>0",
 		"named_dmg": "num:>0",
 		"boss_hp": "num:>0",

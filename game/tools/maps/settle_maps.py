@@ -348,8 +348,8 @@ def add_field(areas, blocks, landmarks, props, markers, zones):
         if lm.get('id') == 'brazier':
             lm['flag'] = 'q_s03'   # 화로지기의 나무패: 화로는 꺼져 있다
     markers.append(B.find('f_brazier', 'beacon', (146.0, -102.0), '꺼진 거대 화로', vigil='brazier', flag='q_s03', wide=3.5))
-    markers += [B.find('f_rub3', 'rubble', (42.0, 39.0), '흙으로 덮은 더미', yaw=30),
-                B.find('f_hid3', 'cache', (42.0, 39.0), '흙에 묻은 약탈단 궤짝', look='raider_crate', hidden_by='f_rub3', yaw=30)]
+    markers += [B.find('f_rub3', 'rubble', (B.STOCKADE[0] - 6.5, B.STOCKADE[1] + 8.2), '흙으로 덮은 더미', yaw=30),
+                B.find('f_hid3', 'cache', (B.STOCKADE[0] - 6.5, B.STOCKADE[1] + 8.2), '흙에 묻은 약탈단 궤짝', look='raider_crate', hidden_by='f_rub3', yaw=30)]
     return gr3 + gr4, g2
 
 

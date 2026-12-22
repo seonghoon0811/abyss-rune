@@ -241,6 +241,12 @@ func in_safe(p: Vector2) -> bool:
 	return places.in_light(p)
 
 
+## 망자가 나오지 않는 땅(g1.3.218): 구역이 있고 그 구역이 망자의 것(dead·sunken)이 아닌 곳. 큰길처럼 구역 없는 곳은 막지 않는다.
+func lit_ground(p: Vector2) -> bool:
+	var z := map.zone_at(p)
+	return not z.is_empty() and Spawner.group_of(str(z.get("faction", map.faction))) != "dead"
+
+
 ## 한꺼번에 깨어 있을 수 있는 무리 수(g1.3.203, spawn.max_awake): 이미 그만큼 깨어 있으면 다른 무리는 주인공을 알아채지 않는다
 ## (때리면 깨어남 — wake_pack). 무리 수는 틱마다 한 번 센다(_count_awake).
 func can_wake(pack_id: int) -> bool:
@@ -765,7 +771,8 @@ func _spawn_pack(pi: int, pk: Dictionary) -> void:
 		var e := Enemy.new()
 		e.setup(kind, cfg[kind], m["at"])
 		var rk := str(m.get("rank", ""))
-		var names: Array = NAMED_BY_FACTION.get(str(pk.get("faction", map.faction)), NAMED_NAMES)
+		var fac := Spawner.voice_of(str(pk.get("faction", map.faction)))
+		var names: Array = NAMED_BY_FACTION.get(fac, NAMED_NAMES)
 		var nm := ""
 		if rk == "named" and str(m.get("named", "")) == "":
 			nm = str(names[_named_i % names.size()])   # g1.3.168: 한 지도에 같은 이름 네임드가 둘 서던 것(무리 번호 나머지가 겹침)
@@ -784,7 +791,8 @@ func _spawn_pack(pi: int, pk: Dictionary) -> void:
 			e.hp = e.hp_max
 		give_moves(e)
 		e.pack = pi
-		e.faction = str(pk.get("faction", map.faction))
+		e.faction = fac
+		e.dark_bound = map.kind == "field" and str(pk.get("faction", map.faction)) in ["dead", "sunken"]
 		e.facing = float(m.get("facing", 0.0))
 		e.prev_facing = e.facing
 		_register(e)

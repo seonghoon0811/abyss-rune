@@ -30,6 +30,9 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng, plv: 
 	var e_clear := float(s.get("entrance_clear", 32.0))
 	var e_near := float(s.get("entrance_near", 64.0))
 	var near_max := int(s.get("near_max", 3))
+	if plv >= int(s.get("alpha_lv", 5)):
+		e_near = minf(e_near, e_clear + float(s.get("near_grown", 14.0)))   # g1.3.218: 자란 뒤엔 입구 바로 둘레만 작은 무리(들판 끝까지 세 마리씩이던 것)
+	var f_gap := float(s.get("faction_gap", 30.0))
 	var alpha_lv := int(s.get("alpha_lv", 5))
 	var lv_max := int(s.get("pack_base", 4)) + maxi(plv - 1, 0) * int(s.get("pack_per_lv", 1))
 	var gap := float(s.get("min_gap", 18.0))
@@ -128,6 +131,8 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng, plv: 
 				break
 		if bad:
 			continue
+		if map.kind == "field" and _rival_near(out, group_of(str(z.get("faction", map.faction))), p, f_gap):
+			continue
 		var n := int(count_by_zone.get(zi, 0))
 		if n >= roundi(float(int(z.get("packs", per_zone)) if not z.is_empty() else per_zone) * pack_k):
 			continue
@@ -153,6 +158,34 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng, plv: 
 		out.append(pk)
 		taken.append(p)
 	return out
+
+
+## 적 집단의 편(g1.3.218): 짐승 · 망자 · 약탈단 … 빈 집단(옛 구역 순서 규칙) = 망자.
+static func group_of(fac: String) -> String:
+	match fac:
+		"beasts", "strays", "scavengers":
+			return "beasts"
+		"", "dead", "sunken":
+			return "dead"
+	return fac
+
+
+## 대사·이름을 고르는 집단 이름(들판 배치용으로 잘게 나눈 이름을 옛 이름으로).
+static func voice_of(fac: String) -> String:
+	match fac:
+		"strays", "scavengers":
+			return "beasts"
+		"dead", "sunken":
+			return ""
+	return fac
+
+
+## 다른 편 무리가 gap 안에 있나(g1.3.218, 성훈 님 12-22 「왜 망자들이 바로 근처에 있고 바로 근처에 약탈꾼들이 있고」).
+static func _rival_near(packs: Array[Dictionary], group: String, p: Vector2, gap: float) -> bool:
+	for pk in packs:
+		if group_of(str(pk.get("faction", ""))) != group and p.distance_to(pk["at"] as Vector2) < gap:
+			return true
+	return false
 
 
 ## 무리를 줄이고 순하게(g1.3.203): 최대 n마리, strip이면 정예·네임드 순위를 떼고 우두머리를 들개로.
@@ -299,6 +332,7 @@ static func _reward_faction(kind: String, fac: String) -> Array:
 			"boss": [["rift_brute", "boss"], ["shardling", ""], ["shardling", ""], ["rift_beast", ""], ["rift_beast", ""]]},
 	}
 	fac = "abbey" if fac.begins_with("abbey") else fac
+	fac = "beasts" if group_of(fac) == "beasts" else fac
 	if not tbl.has(fac):
 		return []
 	return (tbl[fac] as Dictionary).get(kind, []) as Array
@@ -311,6 +345,24 @@ static func _mix_faction(fac: String, n: int) -> Dictionary:
 	# g1.3.129: 집단마다 새 종류(들개·까마귀·우두머리 / 석궁수·사냥개 / 드론·공명 기계 / 공명체)를 섞어 6가지 짜임 —
 	# 같은 짜임이 이웃 무리에 겹치지 않게 순서대로 돈다(참고작: 근접 떼 + 원거리 + 돌진 + 자폭이 섞인 무리).
 	match fac:
+		"strays":   # 야영지 가까운 들의 약한 짐승(g1.3.218) = 옛 첫 구역 짜임
+			return _mix(1, n)
+		"dead":     # 성벽 안 · 꺼진 화로 고원의 망자(g1.3.218) = 옛 3·4구역 짜임
+			return _mix(3, n)
+		"scavengers":   # 싸움이 지나간 빈 땅에 남은 것(g1.3.218): 까마귀와 굶은 들개 몇
+			var SC := ["carrion_crow", ""]
+			var SD := ["hound", ""]
+			return {"mobs": [SC, SC, SC], "wander": 8.0} if n % 2 == 0 else {"mobs": [SD, SD, SC, SC], "wander": 7.0}
+		"sunken":   # 가라앉은 마을 사람들(g1.3.218): 우물가에 모인 떼 · 제 집을 찾아 서성이는 둘셋 · 룬을 붙든 사제
+			var VH := ["husk", ""]
+			var VL := ["lunger", ""]
+			var VP := ["husk_priest", ""]
+			match n % 5:
+				0: return {"mobs": [VH, VH, VH, VH, VH, VL], "wander": 3.0}
+				1: return {"mobs": [VH, VH, VH], "wander": 9.0}
+				2: return {"mobs": [VP, VH, VH, VH, VH]}
+				3: return {"mobs": [VH, VH, VL, VL], "wander": 5.0}
+				_: return {"mobs": [["brute", "elite"], VH, VH, VP]}
 		"beasts":
 			var H := ["hound", ""]
 			var B := ["beast", ""]

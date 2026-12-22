@@ -22,6 +22,7 @@ var walk_speed: float = 2.0
 var run_speed: float = 4.0
 var aggro: float = 10.0
 var leash: float = 24.0
+var dark_bound := false   ## 들판의 망자(g1.3.218): 불 꺼진 땅 밖으로 쫓아 나오지 않고, 밖에 선 주인공을 알아채지 않는다
 var reach: float = 1.5          ## 내 몸 가장자리에서 상대 몸 가장자리까지 닿는 거리(m)
 var arc: float = 100.0          ## 공격 부채꼴(도)
 var windup: float = 0.5
@@ -397,14 +398,14 @@ func _tick(dt: float, w: World) -> void:
 	var dist := to_pl.length() - radius - pl.radius
 	match state:
 		State.IDLE:
-			if pl.alive and dist < aggro and not w.in_safe(pl.pos) and w.can_wake(pack) and w.nav.line_clear(pos, pl.pos):
+			if pl.alive and dist < aggro and not w.in_safe(pl.pos) and w.can_wake(pack) and not (dark_bound and w.lit_ground(pl.pos)) and w.nav.line_clear(pos, pl.pos):
 				w.wake_pack(self)
 			elif wander_r > 0.0:
 				_wander(dt, w)
 			elif leader != null and leader.state == State.IDLE:
 				_follow_leader(dt, w)
 		State.CHASE:
-			if not pl.alive or pos.distance_to(home) > leash or w.in_safe(pos):
+			if not pl.alive or pos.distance_to(home) > leash or w.in_safe(pos) or (dark_bound and w.lit_ground(pos)):
 				_enter(State.RETURN)
 			elif not moves.is_empty():
 				_boss_think(dt, w, dist, to_pl)

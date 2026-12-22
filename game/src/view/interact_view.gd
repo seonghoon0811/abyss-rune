@@ -44,6 +44,7 @@ const LOOKS := {
 	"rubble_rift": [["crystal_cluster_a", 0.0, -0.2, 1.3, 0.0, 0.0], ["crystal_cluster_b", 0.7, 0.3, 0.8, 40.0, 0.0],
 		["rubble_a", -0.6, 0.4, 0.55, 60.0, 0.0], ["crystal_cluster_b", -0.8, -0.3, 0.6, -30.0, 0.0]],
 	"cage": [["cage", 0.0, 0.0, 2.0, 0.0, 0.0]],
+	"signpost": [["ward_post", 0.0, 0.0, 1.9, 0.0, 0.0], ["lantern", 0.45, 0.25, 0.34, 20.0, 0.0], ["crate", -0.55, 0.1, 0.4, 15.0, 0.0]],   # 경계 푯말(g1.3.218)
 	"moss": [["glow_shrooms", 0.0, 0.0, 0.34, 0.0, 0.0], ["glow_shrooms", 0.55, 0.3, 0.22, 120.0, 0.0]],
 	"reliquary": [["ab_reliquary", 0.0, 0.0, 2.2, 0.0, 0.0]],   # 오르엔의 등짐(g1.3.200)
 	"none": [],
@@ -274,7 +275,7 @@ func _apply_state(i: int, st: int) -> void:
 func _done_name(it: Dictionary) -> String:
 	match str(it["what"]):
 		"cache", "remains":
-			return "뒤진 " + str(it["name"])
+			return ("읽은 " if str(it["look"]) == "signpost" else "뒤진 ") + str(it["name"])
 		"stele":
 			return str(it["name"]) + " · 탁본함"
 		"altar":
