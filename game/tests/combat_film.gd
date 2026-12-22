@@ -23,6 +23,10 @@ var _at := Vector2.INF   ## --at=x,y 촬영 자리(지도 좌표) — 없으면 
 var _dir := Vector2(1, 1)   ## --dir=x,z 바라보고 쓰는 쪽(지도 좌표, +z = 화면 아래) — 앞으로 길게 나가는 기술은 화면 위쪽으로 찍어야 다 보임
 var _level := 0   ## --level=N(0 = 모두 열기 그대로)
 var _equip: Array = []   ## --equip=skill_w:neoseol 그 칸에 기술을 끼우고 찍음(g1.3.181 — 기술 목록의 모든 기술을 찍을 수 있게)
+var _evo := ""   ## --evo=a2 끼운 기술의 진화(a·b = 랭크 3, a2·b2 = 랭크 5) — g1.3.202 진화 72가지 찍기
+var _runes: Array = []   ## --rune=frost,blade 끼운 기술에 룬 변형 돌(첫 속성 돌이 룬 변화 줄을 켬)
+var _again: Array = []   ## --again=0.9,1.8 그 초에 같은 칸을 다시 누름(다시 내닫기·세 번의 돌격)
+var _hp := 9000.0   ## --hp=N 세워 둔 적 생명(쓰러뜨려야 보이는 것: 룬빛 돌려받기·얼음 깨짐·옮겨붙는 불)
 var _main: Node
 var _cmd := PlayerCmd.new()
 var _world: World
@@ -59,6 +63,15 @@ func _initialize() -> void:
 			_pack = int(arg.get_slice("=", 1))
 		elif arg.begins_with("--level="):   # g1.3.193: 사람이 켤 때처럼(모두 열기 끔) 이 레벨 · 첫 몸 기술만 배운 채로 찍기
 			_level = int(arg.get_slice("=", 1))
+		elif arg.begins_with("--evo="):
+			_evo = arg.get_slice("=", 1)
+		elif arg.begins_with("--rune="):
+			_runes = Array(arg.get_slice("=", 1).split(","))
+		elif arg.begins_with("--again="):
+			for t in arg.get_slice("=", 1).split(","):
+				_again.append(int(float(t) * 30.0))
+		elif arg.begins_with("--hp="):
+			_hp = float(arg.get_slice("=", 1))
 		elif arg == "--phase2":
 			_phase2 = true
 	DirAccess.make_dir_recursive_absolute(_out)
@@ -105,16 +118,16 @@ func _run() -> void:
 		var p := _world.player.pos + ahead * (2.2 + 0.9 * float(k)) + side * (float(k) - 1.0) * 1.4
 		if _world.nav.walkable(p):
 			var e := _world.add_enemy("husk", p)
-			e.hp_max = 9000.0
-			e.hp = 9000.0
+			e.hp_max = _hp
+			e.hp = _hp
 			e.aggro = 0.0
 	for k in _pack:
 		var a := (float(k % 4) - 1.5) * 0.32
 		var p := _world.player.pos + ahead.rotated(a) * (5.0 + 1.6 * float(k / 4)) + side * _rng_film(k) * 0.6
 		if _world.nav.walkable(p):
 			var e := _world.add_enemy("husk", p)
-			e.hp_max = 9000.0
-			e.hp = 9000.0
+			e.hp_max = _hp
+			e.hp = _hp
 			e.aggro = 0.0
 	await _frames(20)
 	_world.player.add_ember(_embers)
@@ -129,6 +142,23 @@ func _run() -> void:
 		_world.player.skills[&"skill_r"] = (_world.data.section("spare_skills") as Dictionary)[_proto]
 	if _equip.size() == 2 and not _world.player.equip_skill(StringName(_equip[0]), str(_equip[1])):
 		push_error("끼우기 실패: %s" % str(_equip))
+	if _equip.size() == 2 and (_evo != "" or not _runes.is_empty()):   # g1.3.202 진화·룬 변화 찍기
+		var g := _world.player.growth
+		var sid := str(_equip[1])
+		if _evo != "":
+			g.evo[sid] = _evo.substr(0, 1)
+			if _evo.length() == 1:
+				g.set_open_all(false)
+				g.level = 40
+				g.learned[sid] = 3
+		var vals := {"ember": 0.15, "blade": 0.2, "frost": 0.2, "bolt": 0.22, "shadow": 0.08}
+		var stones: Array = []
+		for k: String in _runes:
+			stones.append({"id": "film_" + k, "kind": "rune_mod", "mod": k, "val": float(vals.get(k, 0.2)), "lv": 40})
+		g.mods[sid] = stones
+		_world.player.rebuild_skills()
+		var sd: Dictionary = _world.player.skills.get(StringName(_equip[0]), {})
+		print("진화 ", sd.get("evo_name", ""), " · 룬 변화 ", (sd.get("fam_row", {}) as Dictionary).get("name", ""))
 	_cmd.cursor = _world.player.pos + ahead * 3.0
 	match _act:
 		"combo":
@@ -169,6 +199,11 @@ func _run() -> void:
 			_cmd.presses[&"skill_r"] = true
 		elif _act == "read":
 			_cmd.presses.clear()
+		if i in _again:
+			_cmd.cursor = _world.player.pos + ahead * 6.0
+			_cmd.presses[StringName(_act)] = true
+		elif not _again.is_empty():
+			_cmd.presses.clear()
 		if _act == "whirl":
 			# 커서를 천천히 돌려 끌고 다니는 모습까지
 			var a := ahead.angle() + float(i) * 0.04
@@ -186,8 +221,8 @@ func _hurt_film(ahead: Vector2, side: Vector2) -> void:
 		var p := _world.player.pos + ahead * 4.5 + side * (float(k) - 1.0) * 2.0
 		if _world.nav.walkable(p):
 			var e := _world.add_enemy(kinds[k], p)
-			e.hp_max = 9000.0
-			e.hp = 9000.0
+			e.hp_max = _hp
+			e.hp = _hp
 			e.wake()
 	await _frames(2)
 	_cmd.cursor = _world.player.pos + ahead * 3.0

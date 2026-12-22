@@ -97,12 +97,15 @@ func fire_fan(from: Vector2, dir: Vector2, p: Dictionary, src: String, key: Stri
 		if bool(p.get("seek_apart", false)) and tgt >= 0:
 			w.mods.claimed[tgt] = true
 	var q := p
-	if n > 2:
+	var styles: Array = p.get("styles", [])   # 쌍팽이·칼의 숲: 하나는 쇠, 나머지는 빛 칼(화면 모양만)
+	if n > 2 or not styles.is_empty():
 		q = p.duplicate()
 	for i in n:
 		var a := 0.0 if n == 1 else lerpf(-spread * 0.5, spread * 0.5, float(i) / float(n - 1))
 		if n > 2:
 			q["outer"] = i == 0 or i == n - 1
+		if not styles.is_empty():
+			q["style"] = str(styles[i % styles.size()])
 		fire(from + dir * 0.5, dir.rotated(a + turn), q, src, key, tgt)
 
 
@@ -464,7 +467,7 @@ func add_zone(p: Dictionary, at: Vector2, src: String, key: StringName) -> Dicti
 			zones.erase(old)
 			w.events.push(&"zone_end", {"id": old["id"], "kind": old["kind"], "read": false})
 	zones.append(z)
-	w.events.push(&"zone_add", {"id": z["id"], "kind": z["kind"], "glyph": z["glyph"], "pos": at, "r": z["r"], "time": z["time"],
+	w.events.push(&"zone_add", {"id": z["id"], "zkind": z["kind"], "glyph": z["glyph"], "pos": at, "r": z["r"], "time": z["time"],
 		"skey": key, "elem": z["elem"], "small": z["small"], "haste": z["haste"] > 0.0, "fam": z["fam_zone"]})
 	return z
 

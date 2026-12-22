@@ -4824,7 +4824,11 @@
               "size": 1.1,
               "patch": {
                 "strikes.0.count": 2,
-                "strikes.0.spread": 50
+                "strikes.0.spread": 50,
+                "strikes.0.styles": [
+                  "spin_blade",
+                  "spin_blade_light"
+                ]
               }
             },
             "b": {
@@ -4875,7 +4879,13 @@
               "size": 1.25,
               "patch": {
                 "strikes.0.count": 4,
-                "strikes.0.spread": 60
+                "strikes.0.spread": 60,
+                "strikes.0.styles": [
+                  "spin_blade_light",
+                  "spin_blade_light",
+                  "spin_blade",
+                  "spin_blade_light"
+                ]
               }
             },
             "b2": {

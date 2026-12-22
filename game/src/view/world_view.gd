@@ -28,6 +28,7 @@ var skill_fx: SkillFx                  ## 스킬·자동 스킬 이펙트(g1.3.5
 var vfx: VfxKit                       ## 타격 번쩍·불티 줄·잔상 띠·빛(g1.3.130)
 var class_fx: ClassFx                  ## 길잡이·점등사 화살·탄·바닥 빛·표식·등불막(g1.3.114)
 var glyph_fx: RuneGlyphFx              ## 룬 문자 쓰기·새겨짐·남음(g1.3.125, 기준서 v3)
+var mod_fx: ModFx                      ## 기술 진화·룬 변화 이펙트·적 상태(g1.3.202)
 var _enemy_views: Dictionary = {}      ## 적 id → EnemyView
 var _pending_barks: Dictionary = {}    ## 적 id → 그림이 생기기 전에 온 대사 소식(g1.3.71)
 var hovered_id := -1                   ## 커서 아래 적(main이 명령에 넣는다)
@@ -57,6 +58,9 @@ func setup(w: World) -> void:
 	glyph_fx = RuneGlyphFx.new()
 	add_child(glyph_fx)
 	glyph_fx.setup(world, player_view)
+	mod_fx = ModFx.new()
+	add_child(mod_fx)
+	mod_fx.setup(world, player_view, skill_fx, fx, vfx)
 	_build_target_marker()
 	_build_vignette()
 	apply_graphics()
@@ -95,8 +99,10 @@ func rebuild_player() -> void:
 	skill_fx.player_view = player_view
 	class_fx.player_view = player_view
 	glyph_fx.player_view = player_view
+	mod_fx.player_view = player_view
 	skill_fx.clear_all()
 	class_fx.clear_all()
+	mod_fx.clear_all()
 	old.queue_free()
 
 
@@ -173,6 +179,8 @@ func apply_graphics() -> void:
 	if class_fx != null:
 		class_fx.quality = graphics.level
 		vfx.quality = graphics.level
+	if mod_fx != null:
+		mod_fx.quality = graphics.level
 	_light_check = 0.0
 
 
@@ -202,6 +210,7 @@ func lower_graphics() -> String:
 func on_events(list: Array[Dictionary]) -> void:
 	for e in list:
 		class_fx.on_event(e)
+		mod_fx.on_event(e)
 		match e["kind"]:
 			&"map_loaded":
 				_rebuild_map()
@@ -209,6 +218,7 @@ func on_events(list: Array[Dictionary]) -> void:
 				skill_fx.clear_all()
 				class_fx.clear_all()
 				glyph_fx.clear_all()
+				mod_fx.clear_all()
 			&"recall_done", &"portal_used":
 				_on_recall_arrive()
 			&"lamp_lit":
@@ -477,6 +487,7 @@ func render(alpha: float) -> void:
 	skill_fx.render(alpha)
 	class_fx.render(alpha)
 	glyph_fx.render(alpha)
+	mod_fx.render(alpha)
 	if map_view != null and not map_view.npcs.is_empty():
 		map_view.tick_npcs(player_view.position)
 	if map_view != null:

@@ -23,7 +23,8 @@ const N_LIGHT := 4
 ## 파수꾼 몸 기술이 날리는 것(g1.3.181): 선회검「팽이」= 실제 대검이 눕혀 돌며 날아갔다 돌아옴,
 ## 검풍 일섬「칼바람」= 달궈진 칼바람 초승달(검기 파동과 같은 셰이더 — 바깥 날 흰 금빛 → 안쪽 잿불로 식음).
 ## 파수꾼은 이 노드의 다른 연출(표식·등불막)을 안 쓰지만 날아가는 것은 여기서 그린다.
-const BLADE_STYLES := ["spin_blade", "crescent", "crescent_r", "crescent_big"]
+const BLADE_STYLES := ["spin_blade", "crescent", "crescent_r", "crescent_big",
+	"spin_blade_light", "sun_roll", "fire_pillar", "gate_wave", "sky_split"]   ## 파수꾼 진화 탄(g1.3.202): 빛 칼·굴러가는 해·불기둥·성문 빛·하늘 가르기
 const SPIN_RATE := 21.0      ## 도는 칼 각속도(rad/s, 초당 3.3바퀴)
 const SPIN_SCALE := 1.25     ## 던진 칼 크기(손에 든 것보다 조금 크게 — 쿼터뷰 거리에서 칼 모양이 읽히게)
 const SPIN_PIVOT := 0.8      ## 칼(+Y 날) 위 도는 축 자리(m): 날밑 0.55 ~ 칼끝 1.6 사이
@@ -37,6 +38,20 @@ const ZONE_LOOK := {
 	"frost": [FROST, FROST_W, Color(0.6, 0.85, 1.0), 0.9],
 	"ember": [EMBER, GOLD, Color(1.0, 0.5, 0.2), 0.9],
 	"trap": [GOLD, PALE, Color(1.0, 0.88, 0.6), 0.7],
+	"wind": [WIND, PALE, Color(0.6, 0.9, 0.8), 0.3],          ## 바람의 길(돌개 a2)
+	"wind_pit": [WIND, PALE, Color(0.6, 0.9, 0.8), 0.8],      ## 바람 구덩이(덫 b2)
+	"crack": [EMBER, GOLD, Color(1.0, 0.5, 0.2), 0.8],        ## 하늘 가르기 땅 금(칼바람 b2)
+	"sky_path": [PALE, PALE, Color(1.0, 0.9, 0.7), 0.4],      ## 하늘길(매눈 a2)
+	"frost_field": [FROST, FROST_W, Color(0.6, 0.85, 1.0), 1.2],
+	"fire_pillar": [EMBER, GOLD, Color(1.0, 0.5, 0.2), 3.0],
+}
+## 룬 변화가 남긴 바닥(rune·fire)은 그 계열 색(g1.3.202 — 전엔 모두 금빛 신호탄 색이었다).
+const ELEM_LOOK := {
+	"ember": [EMBER, GOLD, Color(1.0, 0.5, 0.2), 1.6],
+	"frost": [FROST, FROST_W, Color(0.6, 0.85, 1.0), 1.0],
+	"bolt": [Color(0.66, 0.6, 1.0), Color(0.9, 0.88, 1.0), Color(0.7, 0.65, 1.0), 1.2],
+	"shadow": [Color(0.5, 0.26, 0.85), Color(0.75, 0.6, 1.0), Color(0.55, 0.3, 0.9), 0.7],
+	"blade": [Color(0.8, 0.88, 1.0), Color(1.0, 1.0, 1.0), Color(0.85, 0.9, 1.0), 0.6],
 }
 
 var world: World
@@ -196,8 +211,14 @@ func _sync_projectiles(alpha: float, dt: float) -> void:
 func _ribbon_for(style: String) -> int:
 	if vfx == null or style.begins_with("crescent"):
 		return -1   # 칼바람 초승달은 셰이더 판 자체가 잔상(결이 뒤로 흐름)
-	if style == "spin_blade":   # 칼끝이 그리는 잿불 고리(돌며 나아가 나선 띠가 남음)
-		return vfx.ribbon_begin(Color(EMBER.r, EMBER.g, EMBER.b, 1.6), 0.42, 0.2)
+	if style == "spin_blade" or style == "sun_roll":   # 칼끝이 그리는 잿불 고리(돌며 나아가 나선 띠가 남음)
+		return vfx.ribbon_begin(Color(EMBER.r, EMBER.g, EMBER.b, 1.6 if style == "spin_blade" else 2.4), 0.42 if style == "spin_blade" else 1.2, 0.2 if style == "spin_blade" else 0.4)
+	if style == "spin_blade_light":   # 빛 칼: 금빛 띠
+		return vfx.ribbon_begin(Color(GOLD.r, GOLD.g, GOLD.b, 1.8), 0.36, 0.22)
+	if style == "fire_pillar":
+		return vfx.ribbon_begin(Color(EMBER.r, EMBER.g, EMBER.b, 1.8), 1.0, 0.3)
+	if style == "gate_wave" or style == "sky_split":
+		return -1
 	var s := style.trim_prefix("shadow_")
 	var c := PALE
 	var w := 0.16
@@ -223,7 +244,7 @@ func _ribbon_for(style: String) -> int:
 			c = Color(SKIP.r, SKIP.g, SKIP.b, 1.6)
 			w = 0.2
 			life = 0.4
-		"arrow_hawk":   # 매의 눈: 굵은 빛 창 — 흰 심이 타고(HDR) 오래 남음
+		"arrow_hawk", "arrow_spear":   # 매의 눈: 굵은 빛 창 — 흰 심이 타고(HDR) 오래 남음
 			c = Color(GOLD.r, GOLD.g, GOLD.b, 2.8)
 			w = 0.55
 			life = 0.55
@@ -354,6 +375,11 @@ func _sync_zones(dt: float) -> void:
 
 func _look(rec: Dictionary) -> Array:
 	var k := str(rec["glyph"]) if str(rec["glyph"]) != "" else str(rec["kind"])
+	var el := str(rec.get("elem", ""))
+	if el != "" and (k == "rune" or k == "fire") and ELEM_LOOK.has(el):
+		return ELEM_LOOK[el]
+	if not ZONE_LOOK.has(k) and ELEM_LOOK.has(el):
+		return ELEM_LOOK[el]
 	return ZONE_LOOK.get(k, ZONE_LOOK["flare"])
 
 
@@ -361,7 +387,7 @@ func _make_zone(z: Dictionary) -> Dictionary:
 	var pos: Vector2 = z["pos"]
 	var r := float(z["r"])
 	var rec := {"id": int(z["id"]), "kind": str(z["kind"]), "glyph": str(z["glyph"]), "pos": Vector3(pos.x, 0, pos.y), "r": r,
-		"t": 0.0, "end_t": -1.0, "time": float(z["time"]), "left": float(z["left"]), "acc": 0.0}
+		"t": 0.0, "end_t": -1.0, "time": float(z["time"]), "left": float(z["left"]), "acc": 0.0, "elem": str(z.get("elem", ""))}
 	var look := _look(rec)
 	var mi := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
@@ -1171,6 +1197,99 @@ func _make_proj(style: String) -> Node3D:
 				l.omni_range = 4.5
 				l.shadow_enabled = false
 				n.add_child(l)
+		"spin_blade_light", "sun_roll":   # 쌍팽이·칼의 숲의 빛 칼(같은 대검 꼴, 금빛 겉) · 굴러가는 태양(도는 칼 둘레로 해처럼 불길이 감김)
+			var spin := Node3D.new()
+			spin.position = Vector3(0, -0.35, 0)
+			spin.rotation.z = deg_to_rad(7.0)
+			n.add_child(spin)
+			var sw := CharacterModel.GREATSWORD.instantiate() as Node3D
+			sw.transform = Transform3D(Basis(Vector3(0, 0, 1), Vector3(1, 0, 0), Vector3(0, 1, 0)).scaled(Vector3.ONE * SPIN_SCALE),
+				Vector3(-SPIN_PIVOT * SPIN_SCALE, 0, 0))
+			var ghost := s == "spin_blade_light"
+			for mi: Node in sw.find_children("*", "GeometryInstance3D", true, false):
+				var gi := mi as GeometryInstance3D
+				gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if ghost else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+				if ghost:
+					gi.material_override = _emit_mat(GOLD, 1.6, 0.55)
+			spin.add_child(sw)
+			var wheel := SkillFx._arc_mesh(0.75, 1.35, 150.0)
+			var mats: Array = []
+			for k in 2:
+				var wm := _wave_mat()
+				mats.append(wm)
+				spin.add_child(_part(wheel, wm, Transform3D(Basis(Vector3.UP, PI * float(k) - deg_to_rad(75.0)), Vector3.ZERO)))
+			if s == "sun_roll":   # 해: 칼 둘레 둥근 불 원판 + 불 테 + 바깥 불길 호 넷
+				var disc := SphereMesh.new()
+				disc.radius = 1.7
+				disc.height = 0.5
+				spin.add_child(_part(disc, _emit_mat(EMBER, 1.1, 0.32), Transform3D.IDENTITY))
+				var rim := TorusMesh.new()
+				rim.inner_radius = 1.6
+				rim.outer_radius = 1.85
+				rim.rings = 32
+				rim.ring_segments = 4
+				spin.add_child(_part(rim, _emit_mat(GOLD, 2.4, 0.8), Transform3D.IDENTITY))
+				var flame := SkillFx._arc_mesh(1.8, 2.6, 60.0)
+				for k in 4:
+					var fm := _wave_mat()
+					mats.append(fm)
+					spin.add_child(_part(flame, fm, Transform3D(Basis(Vector3.UP, TAU * float(k) / 4.0), Vector3.ZERO)))
+			n.set_meta("mats", mats)
+			n.set_meta("spin", spin)
+			if quality > 0:
+				var l := OmniLight3D.new()
+				l.light_color = GOLD if ghost else EMBER
+				l.light_energy = 1.2 if ghost else 3.0
+				l.omni_range = 4.5 if ghost else 7.0
+				l.shadow_enabled = false
+				n.add_child(l)
+		"fire_pillar":   # 잿불 태풍 끝: 사람 키 두 배 불기둥이 사방으로 달려 나감(땅에 선 채로, 연소 시뮬 불꽃 묶음)
+			n.add_child(FireFx.flame(Vector3(0, -PROJ_Y, 0), 0.55, 3.4, "forge", "bonfire"))
+			n.add_child(FireFx.flame(Vector3(-0.3, -PROJ_Y, 0), 0.3, 2.4, "ember", "torch"))
+			if quality > 0:
+				var l := OmniLight3D.new()
+				l.light_color = EMBER
+				l.light_energy = 2.2
+				l.omni_range = 5.0
+				l.shadow_enabled = false
+				n.add_child(l)
+		"gate_wave":   # 성채 함락: 달려 나가는 반투명 성문 모양의 빛(기둥 둘 + 아치 + 빛 판)
+			var gm := _emit_mat(GOLD, 1.8, 0.7)
+			var pm := _emit_mat(PALE, 0.7, 0.22)
+			pm.cull_mode = BaseMaterial3D.CULL_DISABLED
+			var post := BoxMesh.new()
+			post.size = Vector3(0.3, 3.0, 0.3)
+			for sgn: float in [-1.0, 1.0]:
+				n.add_child(_part(post, gm, Transform3D(Basis(), Vector3(0, 1.5 - PROJ_Y, 1.5 * sgn))))
+			var arch := SkillFx._arc_mesh(1.35, 1.7, 180.0)
+			n.add_child(_part(arch, gm, Transform3D(Basis(Vector3.RIGHT, PI * 0.5) * Basis(Vector3.UP, PI * 0.5), Vector3(0, 3.0 - PROJ_Y, 0))))
+			var panel := QuadMesh.new()
+			panel.size = Vector2(3.0, 3.4)
+			n.add_child(_part(panel, pm, Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(0, 1.7 - PROJ_Y, 0))))
+			if quality > 0:
+				var l := OmniLight3D.new()
+				l.light_color = GOLD
+				l.light_energy = 2.0
+				l.omni_range = 6.0
+				l.shadow_enabled = false
+				n.add_child(l)
+		"sky_split":   # 하늘 가르기: 세로로 선 큰 초승달(땅을 가르며) + 눕힌 초승달
+			var mats: Array = []
+			var big_arc := SkillFx._arc_mesh(2.2, 3.6, 140.0)
+			var up := _wave_mat()
+			mats.append(up)
+			n.add_child(_part(big_arc, up, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(-2.8, 0.6, 0))))
+			var flat := _wave_mat()
+			mats.append(flat)
+			n.add_child(_part(SkillFx._arc_mesh(1.4, 2.4, 120.0), flat, Transform3D(Basis(), Vector3(-1.9, -0.6, 0))))
+			n.set_meta("mats", mats)
+			if quality > 0:
+				var l := OmniLight3D.new()
+				l.light_color = Color(1.0, 0.7, 0.35)
+				l.light_energy = 3.0
+				l.omni_range = 7.0
+				l.shadow_enabled = false
+				n.add_child(l)
 		"crescent", "crescent_r", "crescent_big":   # 칼바람 초승달: 달궈진 칼바람(바깥 날 흰 금 → 안쪽 잿불), 휘두른 쪽으로 기울어 남
 			var big := s == "crescent_big"
 			var r1 := 2.4 if big else 1.75
@@ -1239,6 +1358,8 @@ func _make_proj(style: String) -> Node3D:
 				k = 1.15
 			elif s == "arrow_rapid":
 				k = 0.9
+			elif s == "arrow_spear":   # 끊임없는 시위 끝: 창만 한 화살
+				k = 3.4
 			var shaft := CylinderMesh.new()
 			shaft.top_radius = 0.012 * k
 			shaft.bottom_radius = 0.012 * k
@@ -1258,7 +1379,7 @@ func _make_proj(style: String) -> Node3D:
 			halo.radius = 0.1 * k
 			halo.height = 0.2 * k
 			n.add_child(_part(halo, _emit_mat(glow_c, 1.0, 0.35), Transform3D(Basis().scaled(Vector3(4.5, 1.0, 1.0)), Vector3(-0.05, 0, 0))))
-			if s == "arrow_hawk" or s == "arrow_whirl":   # 둘레를 실제로 비추는 빛(어둠 속에서 날아가는 길이 땅에 보이게)
+			if s == "arrow_hawk" or s == "arrow_whirl" or s == "arrow_spear":   # 둘레를 실제로 비추는 빛(어둠 속에서 날아가는 길이 땅에 보이게)
 				if quality > 0:
 					var l := OmniLight3D.new()
 					l.light_color = GOLD if s == "arrow_hawk" else WIND
@@ -1366,7 +1487,7 @@ func _tick_blade_proj(pr: Dictionary, rec: Dictionary, node: Node3D, at: Vector3
 func _blade_event(e: Dictionary, style: String) -> void:
 	var p: Vector2 = e["pos"]
 	var at := Vector3(p.x, PROJ_Y, p.y)
-	var big := style == "crescent_big" or style == "spin_blade"
+	var big := style in ["crescent_big", "spin_blade", "sun_roll", "fire_pillar", "gate_wave", "sky_split"]
 	match e["kind"]:
 		&"proj_fire":
 			var d: Vector2 = e["dir"]
@@ -1391,8 +1512,11 @@ func _blade_event(e: Dictionary, style: String) -> void:
 				_flash(hand, AMBER, 1.6, 5.0, 0.2, 0.05)
 				if sfx != null:
 					sfx.shake_req = maxf(sfx.shake_req, 0.1)
-			elif style.begins_with("crescent"):   # 칼바람이 다 가서 흩어짐
-				_burst(at - Vector3(0, 0.5, 0), AMBER, 10 if big else 6, 2.5, 0.35)
+			elif style.begins_with("crescent") or style == "sky_split" or style == "gate_wave":   # 칼바람이 다 가서 흩어짐
+				_burst(at - Vector3(0, 0.5, 0), GOLD if style == "gate_wave" else AMBER, 10 if big else 6, 2.5, 0.35)
+			elif style == "fire_pillar":   # 불기둥이 다 달려 나가 스러짐
+				_burst(at, EMBER, 14, 3.0, 0.5)
+				fx.shock(Vector3(p.x, 0.08, p.y), 1.4, 0.3, EMBER)
 
 
 func _beam(radius: float, height: float, c: Color) -> Node3D:

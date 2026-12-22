@@ -131,6 +131,9 @@ func render(alpha: float, delta: float, dist: float, cam_basis: Basis) -> void:
 	if e.state != Enemy.State.DEAD:
 		rotation.y = -e.interp_facing(alpha)
 	_drive_anim(delta)
+	if e.frozen_t > 0.0 and e.state != Enemy.State.DEAD:   # 얼음(룬 변화 서리, g1.3.202): 언 동안 몸이 그 자세로 굳음
+		model.hitstop(0.1)
+		model.anim.speed_scale = 0.0
 	if _aura != null:
 		_aura.visible = e.state != Enemy.State.DEAD
 	if _wisps != null:

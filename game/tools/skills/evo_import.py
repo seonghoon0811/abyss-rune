@@ -275,9 +275,11 @@ S["berserker.chidaleum", "b2"] = P(defs={"recast": {"n": 2, "window": 3.0, "fina
     "path_fire": {"r": 1.3, "time": 2.5, "every": 1.6, "mul": 0.0}}, t_extra=2.9 + 2.6)
 
 # ---- 파수꾼 팽이(선회검, 나갔다 돌아옴 1.2 + 1.2)
-S["berserker.paengi", "a"] = P(size=1.1, patch={"strikes.0.count": 2, "strikes.0.spread": 50})
+S["berserker.paengi", "a"] = P(size=1.1, patch={"strikes.0.count": 2, "strikes.0.spread": 50,
+                                               "strikes.0.styles": ["spin_blade", "spin_blade_light"]})
 S["berserker.paengi", "b"] = P(patch={"strikes.0.hold": {"t": 1.0, "tick": 0.2, "r": 1.8, "mul": 0.3}})
-S["berserker.paengi", "a2"] = P(size=1.25, patch={"strikes.0.count": 4, "strikes.0.spread": 60})
+S["berserker.paengi", "a2"] = P(size=1.25, patch={"strikes.0.count": 4, "strikes.0.spread": 60,
+                                                "strikes.0.styles": ["spin_blade_light", "spin_blade_light", "spin_blade", "spin_blade_light"]})
 S["berserker.paengi", "b2"] = P(size=1.35, patch={
     "strikes.0.back": False, "strikes.0.hold": {"t": 0.5, "tick": 0.25, "r": 2.0, "mul": 0.3},
     "strikes.0.then_proj": {"speed": 7.0, "range": 10.5, "width": 3.0, "pierce": -1, "mul": 0.5, "knock": 0.8,
