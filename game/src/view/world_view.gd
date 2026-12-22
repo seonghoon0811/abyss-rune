@@ -104,6 +104,7 @@ func setup(w: World) -> void:
 	loot_view.setup(world)
 	_shadows = ContactShadows.new()
 	add_child(_shadows)
+	loot_view.vfx = vfx
 	_build_target_marker()
 	_build_vignette()
 	apply_graphics()
@@ -941,7 +942,8 @@ func render(alpha: float) -> void:
 	HitchLog.add(&"이펙트", te)
 	te = Time.get_ticks_usec()
 	loot_view.hovered = hovered_loot
-	loot_view.tick(_dt)
+	var ldt := get_process_delta_time()   # 화면 시간(옛 판은 1/60 고정이라 30fps면 떨어지는 데 두 배, 144fps면 절반이 걸렸다)
+	loot_view.tick(ldt if ldt > 0.0 else 1.0 / 60.0)
 	if map_view != null and not map_view.npcs.is_empty():
 		map_view.tick_npcs(player_view.position)
 	if map_view != null:
