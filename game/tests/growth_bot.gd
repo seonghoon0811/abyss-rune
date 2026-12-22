@@ -98,7 +98,17 @@ func _run(data: GameData, seed_value: int) -> Dictionary:
 	var hp_lost := 0.0      # 받은 피해 합(생명이 줄어든 만큼)
 	var hp_prev := pl.hp
 	var first_down := -1.0  # 처음 쓰러진 시각(초)
+	var per_min := []       # 분마다 처치 수 · 주인공이 움직인 거리(m) · 남은 적
+	var kills0 := 0
+	var walked := 0.0
+	var at0 := pl.pos
 	for i in ticks:
+		walked += pl.pos.distance_to(at0)
+		at0 = pl.pos
+		if i > 0 and i % 3600 == 0:
+			per_min.append([w.kills - kills0, roundi(walked), w.enemies.filter(func(x: Enemy) -> bool: return x.alive).size()])
+			kills0 = w.kills
+			walked = 0.0
 		_spend(pl)
 		cmd.clear_presses()
 		cmd.attack_held = false
@@ -198,7 +208,7 @@ func _run(data: GameData, seed_value: int) -> Dictionary:
 		"hp_low": snappedf(hp_lo, 0.01), "hp_lost_per_min": snappedf(hp_lost / _minutes, 0.1), "first_down_s": snappedf(first_down, 0.1),
 		"auto_share": snappedf(float(w.dmg_by.get("auto", 0.0)) / maxf(dmg_all, 1.0), 0.001),
 		"learned": pl.growth.learned, "vessel": pl.growth.vessel, "shards": pl.growth.shards,
-		"hurt_per_min": snappedf(hurt / _minutes, 0.01), "low_hp": snappedf(low, 0.01), "flasks": flasks, "class": _class, "death_at": death_at, "drops": drops, "stones": stones, "salvage_all": salv}
+		"hurt_per_min": snappedf(hurt / _minutes, 0.01), "low_hp": snappedf(low, 0.01), "flasks": flasks, "class": _class, "death_at": death_at, "per_min": per_min, "drops": drops, "stones": stones, "salvage_all": salv}
 
 
 func _xp_total(pl: Player) -> float:
@@ -259,6 +269,8 @@ func _sum(runs: Array) -> Dictionary:
 	var share := 0.0
 	var hp_low := 1.0
 	var hurt_m := 0.0
+	var lo := 0.0
+	var lost := 0.0
 	var lv2 := []
 	var lv5 := []
 	for r: Dictionary in runs:
@@ -269,6 +281,8 @@ func _sum(runs: Array) -> Dictionary:
 		share += float(r["auto_share"])
 		hp_low = minf(hp_low, float(r["low_hp"]))
 		hurt_m += float(r["hurt_per_min"])
+		lo += float(r["hp_low"])
+		lost += float(r["hp_lost_per_min"])
 		if (r["lv_at_min"] as Dictionary).has("2"):
 			lv2.append(float(r["lv_at_min"]["2"]))
 		if (r["lv_at_min"] as Dictionary).has("5"):

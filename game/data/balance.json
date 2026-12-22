@@ -84,6 +84,7 @@
     "late_xp_from": 70,
     "late_xp_to": 99,
     "enemy_xp_lv": 0.12,
+    "kill_xp_k": 2.5,
     "named_xp": 5.0,
     "boss_xp": 15.0,
     "enemy_hp_lv": 1.0527,
@@ -226,7 +227,7 @@
         "val": 0.2
       }
     },
-    "early_hurt": 0.2,
+    "early_hurt": 0.45,
     "early_hurt_from": 5,
     "early_hurt_until": 16,
     "early_named": 0.3
