@@ -90,7 +90,7 @@ func _sum(a: Dictionary) -> float:
 	var s := 0.0
 	var st: Array = a["strikes"]
 	if str(a.get("shape", "")) == "spin":
-		var ticks := floorf((float(a["time"]) - float(a.get("first", 0.08))) / float(a["tick"]) + 1e-6) + 1.0
+		var ticks := floorf((float(a["time"]) - float(a.get("first", 0.08))) / float((st[0] as Dictionary).get("gap", a["tick"])) + 1e-6) + 1.0
 		for sp: Dictionary in st:
 			s += float(sp["mul"]) * (1.0 if bool(sp.get("spin_end", false)) else ticks)
 		return s
@@ -330,6 +330,37 @@ func test_bitgil_ride() -> void:
 	evs.append_array(_run(w, cmd, 3.6))
 	check(_of(evs, &"hit").size() >= 1, "부딪힌 적이 맞음")
 	check(_of(evs, &"proj_fire").size() == 1, "끝에 방패를 찬다")
+
+
+## 빛길 활강(밸런스 스레드 12-23): 스치면 0.6 한 번, 붙어 있으면 같은 적은 0.8초마다 — 4초 내내 붙어도 다섯 번(합 3.0).
+func test_bitgil_gap() -> void:
+	var w := _world()
+	_form(w, "bitgil")
+	var p0 := w.player.pos
+	var near := _dummy(w, p0 + Vector2(0.8, 0))
+	var evs := _run(w, _cmd(p0, &"skill_w"), 4.0)
+	var n := 0
+	for ev in _of(evs, &"hit"):
+		if int(ev["id"]) == near.id:
+			n += 1
+	check(n >= 1 and n <= 5, "제자리에서 4초 내내 붙어 있어도 다섯 번까지(%d번)" % n)
+	var w2 := _world()
+	_form(w2, "bitgil")
+	var q0 := w2.player.pos
+	var row: Array[Enemy] = []
+	for k in 4:
+		row.append(_dummy(w2, q0 + Vector2(4.0 + 3.0 * k, 0.4)))
+	var evs2 := _run(w2, _cmd(q0 + Vector2(28, 0), &"skill_w"), 2.2)
+	var hit_ids := {}
+	for ev in _of(evs2, &"hit"):
+		hit_ids[int(ev["id"])] = int(hit_ids.get(int(ev["id"]), 0)) + 1
+	var crossed := 0
+	for e in row:
+		if hit_ids.has(e.id):
+			crossed += 1
+	check(crossed >= 3, "줄지어 선 넷을 꿰뚫고 지나가며 맞힘(%d)" % crossed)
+	for e in row:
+		check(int(hit_ids.get(e.id, 0)) <= 2, "스친 적은 한두 번(%d)" % int(hit_ids.get(e.id, 0)))
 
 
 ## 봉쇄 성채: 성문 여덟이 둘레에 떨어지고, 4초 가둔 뒤 안으로 쓰러지며 크게.

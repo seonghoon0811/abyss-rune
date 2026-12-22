@@ -109,6 +109,7 @@ var blades_t: float = 0.0            ## 룬 칼날 주기 안의 시간(켜짐 o
 var wave_t: float = 1.0              ## 다음 검기 파동까지
 var waves: Array[Dictionary] = []    ## 날아가는 검기 {pos, dir, left, hit: {적 id: true}}
 var _blade_hit: Dictionary = {}      ## "칼번호|적id" → 다시 맞힐 수 있는 시각
+var _gap_hit: Dictionary = {}        ## 판정 gap(빛길 활강): "기술|판정번호" → {적id: 다시 맞힐 수 있는 시각}
 var dmg_by: Dictionary = {}          ## 출처(combo·skill·auto) → 준 피해 합(자동 칸 비율 재기)
 ## 직업 전투 장치(g1.3.113): 화살·룬 탄 · 바닥에 남는 것 · 사냥감 표식 · 새긴 문자 · 대시 자리 룬
 var combat: ClassCombat
@@ -534,6 +535,7 @@ func load_map(map_id: String, arrive := Vector2.INF) -> void:
 	waves.clear()
 	combat.clear()
 	_blade_hit.clear()
+	_gap_hit.clear()
 	recall_t = -1.0
 	hordes.reset()
 	if _pending_restore and _stash.has(map.id):
@@ -2307,8 +2309,24 @@ func _resolve_skill_strike() -> void:
 		var u := clampf(player.act_t / maxf(float(def.get("time", 2.0)), 0.1), 0.0, 1.0)
 		sp["radius"] = float(p.get("radius", 3.0)) * (1.0 + float(def["spin_grow"]) * u)
 	mods.ctx = {"i": i, "last": i == int(def.get("last_i", -1)) and not bool(p.get("split_of", false)) and not p.has("then")}   # then이 있으면 마지막은 그 뒤 판정(메 둘째 울림·일도양단 갈라짐)
-	var res := strike_area(sp, origin, sdir, "skill", key, {})
+	var gone := {}
+	var gk := "%s|%d" % [key, i]
+	if float(p.get("gap", 0.0)) > 0.0:   # 한 적은 gap초마다 한 번(빛길 활강: 스치면 한 번, 붙어 달리면 0.8초마다)
+		var gm0: Dictionary = _gap_hit.get(gk, {})
+		for id: Variant in gm0:
+			if float(gm0[id]) > time:
+				gone[id] = true
+	var gone_n := gone.duplicate()
+	var res := strike_area(sp, origin, sdir, "skill", key, gone)
 	mods.ctx = {}
+	if float(p.get("gap", 0.0)) > 0.0:
+		var gm: Dictionary = {}
+		for id: Variant in gone:
+			if not gone_n.has(id):
+				gm[id] = time + float(p["gap"])
+			elif float((_gap_hit.get(gk, {}) as Dictionary).get(id, 0.0)) > time:
+				gm[id] = _gap_hit[gk][id]
+		_gap_hit[gk] = gm
 	if not bool(def.get("altar", false)) and not combat.altar_at(player.pos).is_empty():   # 잿불 제단 안: 대검 기술이 불길을 끌고 나감
 		var al := combat.altar_at(player.pos)
 		var lr := maxf(float(res["r"]), (res["a"] as Vector2).distance_to(res["b"]) * 0.5)

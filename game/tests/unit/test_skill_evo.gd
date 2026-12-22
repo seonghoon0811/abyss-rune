@@ -574,7 +574,7 @@ func _strike_sum(d: Dictionary, glyph_burst: float) -> float:
 	var st: Array = d.get("strikes", [])
 	if str(d.get("shape", "")) == "spin":
 		var s0: Dictionary = st[0]
-		var ticks := floorf((float(d["time"]) - float(d.get("first", 0.08))) / float(d["tick"]) + 1e-6) + 1.0
+		var ticks := floorf((float(d["time"]) - float(d.get("first", 0.08))) / float(s0.get("gap", d["tick"])) + 1e-6) + 1.0   # gap = 한 적은 gap초마다 한 번
 		var tot := ticks * float(s0.get("mul", 1.0))
 		for i in range(1, st.size()):
 			tot += float((st[i] as Dictionary).get("mul", 1.0))

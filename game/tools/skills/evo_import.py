@@ -70,7 +70,7 @@ def strike_sum(d):
     """기술 정의 하나의 판정 mul 합."""
     if d.get("shape") == "spin":
         s0 = d["strikes"][0]
-        ticks = math.floor((d["time"] - d.get("first", 0.08)) / d["tick"] + 1e-6) + 1
+        ticks = math.floor((d["time"] - d.get("first", 0.08)) / s0.get("gap", d["tick"]) + 1e-6) + 1   # gap = 한 적은 gap초마다 한 번
         tot = ticks * s0.get("mul", 1.0)
         for s in d["strikes"][1:]:
             tot += s.get("mul", 1.0)
