@@ -37,7 +37,7 @@ func test_moves_data_valid() -> void:
 		var ok := true
 		for st: Dictionary in m.get("strikes", []):
 			ok = ok and float(st["t"]) - float(st.get("lead", 0.4)) >= 0.0 and float(st["t"]) <= float(m["time"])
-			ok = ok and str(st.get("shape", "circle")) in ["circle", "ring", "cone", "line"]
+			ok = ok and str(st.get("shape", "circle")) in ["circle", "ring", "cone", "line", "wall"]
 		check(ok, "%s: 판정 시간·예고·모양이 기술 안에 맞다" % n)
 		check((m.get("anim", []) as Array).size() > 0 and (m.get("anim_claw", []) as Array).size() > 0, "%s: 동작이 있다" % n)
 

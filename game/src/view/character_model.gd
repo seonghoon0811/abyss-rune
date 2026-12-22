@@ -1878,6 +1878,11 @@ func _tick_bow(delta: float) -> void:
 		_bow_arrow.transform = Transform3D(Basis(dir * s, side.cross(dir).normalized() * s, side * s), nock)
 
 
+## 발이 닿는 자리(세계) — 발밑 그림자가 쓴다. 뛰어오른 동작이면 그만큼 높다.
+func foot() -> Vector3:
+	return _model.global_position if _model != null else global_position
+
+
 func _process(delta: float) -> void:
 	if _hang != null:
 		_swing_hang(delta)
