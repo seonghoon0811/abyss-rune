@@ -792,9 +792,9 @@ func _draw_fuse() -> void:
 	Ash.node(self, RING + Vector2(0, -24), 10.0, 1.0 if ready else 0.0, ncol)
 	var rl: String = "같은 등급 셋" if not ready else Gear.GRADE_NAMES[clampi(ng, 1, 5)]
 	if ready:
-		Ash.glow_text(self, RING + Vector2(0, 30), rl, 26, ncol, 1)
+		Ash.glow_text(self, RING + Vector2(0, 176), rl, 26, ncol, 1)
 	else:
-		Ash.text(self, RING + Vector2(0, 30), rl, 22, Ash.TEXT_DIM, UiKit.serif(), 1)
+		Ash.text(self, RING + Vector2(0, 176), rl, 22, Ash.TEXT_DIM, UiKit.serif(), 1)
 	# 오른쪽
 	var x := COL_X
 	var y := 236.0
@@ -827,7 +827,7 @@ func _draw_fuse() -> void:
 		_cost_row(Vector2(x, 650), cost)
 	if not _fuse.is_empty():
 		var probe := Rect2(Vector2(x + 172, 790), Vector2(130, 30))
-		_hits.append([Ash.link(self, Vector2(x + 180, 812), "고른 것 비우기", false, probe.has_point(_mouse)), "fclear", ""])
+		_hits.append([Ash.link(self, Vector2(x + 180, 846), "고른 것 비우기", false, probe.has_point(_mouse)), "fclear", ""])
 	_button(Vector2(x, 744), "룬 모으기", "fuse", ready and g.has_mats(cost), true)
 
 
@@ -1014,5 +1014,5 @@ func _draw_move() -> void:
 		Ash.para(self, Vector2(x, 626), str(chk.get("why", "")), COL_W, Ash.BODY, Ash.TEXT, 1.4, 2)
 	if _msrc >= 0 or _mdst != "":
 		var probe := Rect2(Vector2(x + 172, 790), Vector2(130, 30))
-		_hits.append([Ash.link(self, Vector2(x + 180, 812), "고른 것 비우기", false, probe.has_point(_mouse)), "mclear", ""])
+		_hits.append([Ash.link(self, Vector2(x + 180, 846), "고른 것 비우기", false, probe.has_point(_mouse)), "mclear", ""])
 	_button(Vector2(x, 744), "룬 옮기기", "move", chk.has("cost") and g.has_mats(chk["cost"]), true)
