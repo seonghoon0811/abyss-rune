@@ -53,6 +53,15 @@ QUERIES: dict[str, tuple[list[str], int, float, float]] = {
     # 돌·쇠
     "stone_drag": (["stone door scrape", "heavy stone drag"], 6, 0.5, 15),
     "chain": (["chains rattle", "chain drag"], 6, 0.5, 15),
+    # g1.3.196 수도원 네임드·보스 기술
+    "paper": (["paper pages flutter", "book pages flip"], 5, 0.3, 10),
+    "grind": (["millstone grinding", "stone grinding"], 4, 1, 60),
+    "splash": (["liquid splash", "water bucket splash"], 6, 0.2, 5),
+    "rope_swish": (["rope whip swish", "whip crack"], 6, 0.1, 4),
+    "rockfall": (["rocks falling", "rock debris fall"], 6, 0.5, 15),
+    "whisper_crowd": (["many voices whispering", "crowd whisper"], 4, 2, 60),
+    "flutter": (["bird wings flutter", "wings flapping"], 5, 0.2, 10),
+    "match": (["match strike", "candle blow out"], 6, 0.2, 5),
 }
 
 
