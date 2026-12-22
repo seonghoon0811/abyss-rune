@@ -2567,6 +2567,8 @@ func _build_props() -> void:
 		if pr.has("pool"):
 			var pa: Array = pr["pool"]   # 빛 웅덩이(g1.3.74 지하 기록 조각): [반지름, 세기(w — 100 이상 청록, 음수 자주)]
 			_pools.append(Vector4(at.x, at.y, float(pa[0]), float(pa[1])))
+		if model == "light_pool":
+			continue   # 빛 웅덩이만(g1.3.190 던전 방 무더기 앞) — 모델 없음
 		if model in ["rubble_a", "rubble_b", "ruin_beam", "curb_stones"]:
 			var bb := kit.aabb(model)
 			_place_batch(model, at, w if w > 0.0 else maxf(bb.size.x, bb.size.z), -1.0, yaw, -0.05)

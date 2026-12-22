@@ -18,6 +18,10 @@ func _initialize() -> void:
 		for pr in w.map.props:
 			if float(pr.get("r", 0.0)) > 0.0:
 				models[str(pr["m"])] = true
+	for row: Array in DungeonGen.ROOM_KITS:   # 방 꾸밈 묶음(g1.3.190)은 씨앗마다 달라 표에서 직접
+		for item: Array in row[1]:
+			if float(item[3]) > 0.0:
+				models[str(item[0])] = true
 	var kit := EnvKit.new()
 	var out := {"_note": "tests/footprints.gd가 굽는다. 모델 좌표(크기 1배) 바닥 모양: x·z 범위(m), y = 모델 높이, base = max(x폭, z폭)(지도 w로 크기를 줄 때 기준)."}
 	var names := models.keys()
