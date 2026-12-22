@@ -506,6 +506,10 @@ func on_events(list: Array[Dictionary]) -> void:
 					_say_bark(bv, e)
 				else:
 					_pending_barks[int(e["id"])] = e   # 같은 칸에 막 생긴 적: 그림이 생기면 그때 띄움
+			&"thrall_loose":
+				var lv: EnemyView = _enemy_views.get(int(e["id"]))
+				if lv != null:
+					lv.bark(Barks.loosed(int(e["id"])), Barks.color("raiders"), false)
 			&"rune_break":
 				_on_rune_break(e)
 			&"horde_wave":
@@ -882,7 +886,12 @@ func take_shake() -> float:
 func speaker_head(who: String) -> Vector3:
 	if who == "hero" or who == "-":
 		return player_view.position + Vector3(0, 2.05, 0)
-	return map_view.speaker_head(who) if map_view != null else Vector3.INF
+	var at := map_view.speaker_head(who) if map_view != null else Vector3.INF
+	if at == Vector3.INF:   # 이름 있는 적이 멀리서 하는 말(대본 q_m03 목책 밖)
+		for en in world.enemies:
+			if en.named_id == who:
+				return Vector3(en.pos.x, en.height + 0.4, en.pos.y)
+	return at
 
 
 ## 화면 좌표 아래의 상호작용 항목 번호(없으면 -1, g1.3.126).

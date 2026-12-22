@@ -48,12 +48,13 @@ func test_seq_data() -> void:
 	var b := default_data().section("boss")
 	var nd := default_data().section("named")
 	var all := {}
+	var defs: Dictionary = (b["moves"] as Dictionary).merged(nd["moves"])   # 네임드는 보스 기술도 쓴다(World.give_moves)
 	for k: String in b["seqs"]:
 		if not k.begins_with("_"):
 			all[k] = [b["seqs"][k], b["kits"][k], b["moves"]]
 	for k: String in nd["foes"]:
 		if (nd["foes"][k] as Dictionary).has("seq"):
-			all[k] = [nd["foes"][k]["seq"], nd["foes"][k]["moves"], nd["moves"]]
+			all[k] = [nd["foes"][k]["seq"], nd["foes"][k]["moves"], defs]
 	check(all.size() >= 4, "차례표 %d" % all.size())
 	for k: String in all:
 		var last := 2.0

@@ -1,7 +1,7 @@
 {
   "_note": "소리 목록 — game/tools/audio/build.py가 만든다(손으로 고치지 말 것). 출처·라이선스: assets/LICENSES.md 「소리」.",
-  "count": 772,
-  "files": 3123,
+  "count": 774,
+  "files": 3127,
   "sounds": {
     "amb/bed/abbey": {
       "files": [
@@ -1027,6 +1027,36 @@
       "dist": 40,
       "cat": "boss",
       "desc": "무그 바위 던지기: 바위를 떼어 들고 → 던져 떨어지며 부서짐"
+    },
+    "boss/move_bren_chain": {
+      "files": [
+        "res://assets/audio/boss/move_chain_hook/0.ogg",
+        "res://assets/audio/boss/move_chain_hook/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0.0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 44,
+      "cat": "boss",
+      "desc": "(boss/move_chain_hook 소리를 빌림) 브렌 사슬 휘돌리기: 사슬 풀림 → 휘두름 → 쇠 부딪힘"
+    },
+    "boss/move_bren_whistle": {
+      "files": [
+        "res://assets/audio/boss/move_bren_whistle/0.ogg",
+        "res://assets/audio/boss/move_bren_whistle/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "브렌 휘파람: 손가락 휘파람 둘(짧게 · 길게 올렸다 꺾음)"
     },
     "boss/move_burrow": {
       "files": [
@@ -8224,6 +8254,20 @@
       "cat": "voice",
       "desc": "berserker 궁극기 외침(짧게 끊은 함성)"
     },
+    "hero/breath_empty": {
+      "files": [
+        "res://assets/audio/hero/breath_empty/0.ogg"
+      ],
+      "bus": "UI",
+      "vol": -4,
+      "pitch": 0.03,
+      "max": 4,
+      "pos": false,
+      "loop": false,
+      "dist": 30.0,
+      "cat": "ui",
+      "desc": "숨등 바닥: 돌 두 쪽이 헛돌고 가는 숨만"
+    },
     "hero/breath_full": {
       "files": [
         "res://assets/audio/hero/breath_full/0.ogg"
@@ -8237,6 +8281,37 @@
       "dist": 30.0,
       "cat": "ui",
       "desc": "숨등이 가득 참: 흰빛이 고리 끝까지 차오르며 맑은 화음이 한 번 고요히 울림"
+    },
+    "hero/breath_gain": {
+      "files": [
+        "res://assets/audio/hero/breath_gain/0.ogg",
+        "res://assets/audio/hero/breath_gain/1.ogg"
+      ],
+      "bus": "UI",
+      "vol": -12,
+      "pitch": 0.03,
+      "max": 4,
+      "pos": false,
+      "loop": false,
+      "dist": 30.0,
+      "cat": "ui",
+      "desc": "숨등에 한 번 부을 만큼 빛이 다시 참(낮고 맑은 울림 하나)"
+    },
+    "hero/breath_pour": {
+      "files": [
+        "res://assets/audio/hero/breath_pour/0.ogg",
+        "res://assets/audio/hero/breath_pour/1.ogg",
+        "res://assets/audio/hero/breath_pour/2.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0.0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": false,
+      "loop": false,
+      "dist": 30.0,
+      "cat": "interact",
+      "desc": "숨등 붓기: 돌 두 쪽이 맞물림에서 풀림 → 빛이 숨처럼 쏟아짐 → 몸속에서 따뜻하게 울림"
     },
     "hero/breath_refill": {
       "files": [
@@ -13116,51 +13191,6 @@
       "dist": 30.0,
       "cat": "interact",
       "desc": "새 구역에 들어섬(이름이 뜰 때): 바람이 한 번 스치며 낮은 음"
-    },
-    "hero/breath_empty": {
-      "files": [
-        "res://assets/audio/hero/breath_empty/0.ogg"
-      ],
-      "bus": "UI",
-      "vol": -4,
-      "pitch": 0.03,
-      "max": 4,
-      "pos": false,
-      "loop": false,
-      "dist": 30.0,
-      "cat": "ui",
-      "desc": "숨등 바닥: 돌 두 쪽이 헛돌고 가는 숨만"
-    },
-    "hero/breath_gain": {
-      "files": [
-        "res://assets/audio/hero/breath_gain/0.ogg",
-        "res://assets/audio/hero/breath_gain/1.ogg"
-      ],
-      "bus": "UI",
-      "vol": -12,
-      "pitch": 0.03,
-      "max": 4,
-      "pos": false,
-      "loop": false,
-      "dist": 30.0,
-      "cat": "ui",
-      "desc": "숨등에 한 번 부을 만큼 빛이 다시 참(낮고 맑은 울림 하나)"
-    },
-    "hero/breath_pour": {
-      "files": [
-        "res://assets/audio/hero/breath_pour/0.ogg",
-        "res://assets/audio/hero/breath_pour/1.ogg",
-        "res://assets/audio/hero/breath_pour/2.ogg"
-      ],
-      "bus": "SFX",
-      "vol": 0.0,
-      "pitch": 0.03,
-      "max": 1,
-      "pos": false,
-      "loop": false,
-      "dist": 30.0,
-      "cat": "interact",
-      "desc": "숨등 붓기: 돌 두 쪽이 맞물림에서 풀림 → 빛이 숨처럼 쏟아짐 → 몸속에서 따뜻하게 울림"
     }
   }
 }

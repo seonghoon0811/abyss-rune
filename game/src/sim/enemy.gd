@@ -106,6 +106,11 @@ var root_t: float = 0.0          ## 묶임 남은 시간(g1.3.189 길잡이 바�
 var launch_t: float = -1.0       ## 띄워진 순간의 세계 시각(화면이 몸을 띄움). 띄워진 동안은 움찔(HURT)로 묶임
 var launch_h: float = 0.0        ## 띄운 높이(m)
 var dead_t: float = 0.0
+## 사슬에 묶여 부려지던 사람(g1.3.292, balance enemies.<종류>.loose): 쓰러지면 죽지 않고 사슬이 끊긴다. 주저앉았다가 달아난다.
+var loose := false
+var _flee := Vector2.INF
+const LOOSE_KNEEL := 1.3
+const LOOSE_TIME := 9.0
 var state_t: float = 0.0        ## 지금 상태로 들어온 뒤 지난 시간
 var cd_t: float = 0.0
 var knock_v := Vector2.ZERO
@@ -214,6 +219,7 @@ func setup(kind_name: String, cfg: Dictionary, at: Vector2) -> void:
 	cooldown = float(cfg.get("cd", 1.2))
 	dmg = float(cfg.get("dmg", 6.0))
 	poise = bool(cfg.get("poise", false))
+	loose = bool(cfg.get("loose", false))
 	lunge = float(cfg.get("lunge", 0.0))
 	attacks = cfg.get("attacks", []) as Array
 	_base = {}
@@ -575,6 +581,8 @@ func _tick(dt: float, w: World) -> void:
 				_go_toward(home, run_speed * 1.2, dt, w.nav)
 		State.DEAD:
 			dead_t += dt
+			if loose:
+				_run_off(dt, w)
 			if respawn >= 0.0 and dead_t >= respawn:
 				_revive()
 
@@ -1312,6 +1320,31 @@ func _enter(s: State) -> void:
 	if s == State.DEAD:
 		dead_t = 0.0
 		alive = true   # 몸은 쓰러진 채 잠깐 남는다(화면이 dead_t로 사라짐을 그림)
+
+
+## 맞지 않고 싸움을 그친다(사슬 감독이 쓰러져 풀려난 사람).
+func drop_dead() -> void:
+	_enter(State.DEAD)
+
+
+## 사슬이 끊긴 사람이 싸움에서 멀어진다(나와 반대쪽 → 막히면 옆으로).
+func _run_off(dt: float, w: World) -> void:
+	speed_now = 0.0
+	if dead_t < LOOSE_KNEEL:
+		return
+	if _flee == Vector2.INF:
+		var away := pos - w.player.pos
+		var a := away.angle() if away.length_squared() > 0.01 else facing
+		var best := -1.0
+		for k: float in [0.0, 0.7, -0.7, 1.4, -1.4]:
+			var p := w.nav.nearest_walkable(pos + Vector2.from_angle(a + k) * 26.0, 6.0)
+			if p != Vector2.INF and p.distance_to(w.player.pos) > best and not w.nav.find_path(pos, p).is_empty():
+				best = p.distance_to(w.player.pos)
+				_flee = p
+		if _flee == Vector2.INF:
+			_flee = pos
+	if pos.distance_to(_flee) > 0.6:
+		_go_toward(_flee, run_speed, dt, w.nav)
 
 
 func _go_toward(goal: Vector2, spd: float, dt: float, nav: NavGrid, w: World = null, look: bool = true) -> void:

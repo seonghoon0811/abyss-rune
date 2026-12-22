@@ -8,7 +8,7 @@ extends RefCounted
 ##  - 빛길(소식 light_trail): 할 일이 바뀐 자리에서 다음 자리 쪽으로 바닥의 룬 홈을 따라 빛이 흐른다. 오래 맴돌면 한 번 더.
 ## 단계가 끝나면 조건 「퀘스트.단계」(q_m01.1), 다 끝나면 「퀘스트」(q_m01)가 켜진다 — 지도의 사람·대화 조건이 이것을 본다.
 
-const KINDS := ["light", "flag", "scene"]
+const KINDS := ["light", "flag", "scene", "happened"]   ## happened = 되찾은 구역·부순 우리(World.happened)
 const START_WAIT := 1.2        ## 지도에 들어선 뒤 첫 말까지(초)
 
 var w: World
@@ -74,7 +74,7 @@ static func place_of(m: MapDef, id: String) -> Vector2:
 			return MapDef.marker_pos(mk)
 	for pr in m.props:
 		if str(pr.get("m", "")) == "npc" and str(pr.get("talk", "")) == id:
-			return MapDef.marker_pos(pr)
+			return MapDef.marker_pos(pr) if not pr.has("talk_at") else Vector2(float(pr["talk_at"][0]), float(pr["talk_at"][1]))
 	return Vector2.INF
 
 
@@ -156,6 +156,8 @@ func _is_done(st: Dictionary) -> bool:
 			return w.flags.has(str(st["flag"]))
 		"scene":
 			return said.has(str(st["scene"]))
+		"happened":
+			return w.happened(str(st["key"]), str(st["map"]))
 	return false
 
 
@@ -193,6 +195,8 @@ func _pay(id: String) -> void:
 	w.events.push(&"quest_paid", {"id": id, "title": str(q["title"]), "xp": int(q.get("xp", 0)), "shards": sh, "pos": w.player.pos})
 	if bool(q.get("gift", false)):
 		w.sera_gift()
+	if int(q.get("arms", 0)) > 0:
+		w.loot.give_weapon(w, int(q["arms"]))
 	w.gain_xp(float(q.get("xp", 0.0)))
 
 
@@ -413,6 +417,8 @@ static func check(cfg: Dictionary, data: GameData) -> PackedStringArray:
 				bad.append(at + ": 없는 장면")
 			if str(st.get("kind", "")) == "flag" and str(st.get("flag", "")) == "":
 				bad.append(at + ": 조건 필요")
+			if str(st.get("kind", "")) == "happened" and str(st.get("key", "")) == "":
+				bad.append(at + ": 일(key) 필요")
 			if not _on_map(data, str(st.get("map", "")), str(st.get("target", ""))):
 				bad.append(at + ": 지도에 없는 자리 '%s'" % st.get("target", ""))
 		var o: Dictionary = quests[id].get("offer", {})

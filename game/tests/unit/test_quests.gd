@@ -76,8 +76,101 @@ func test_act1_flow_from_start_to_first_lamp_and_letter() -> void:
 	check(not w.player.growth.flags.has("sera_gift"), "첫 룬은 아직")
 	_go(w, "sera")
 	_run(w, 70.0)
-	check(w.flags.has("q_m02") and q.cur == "" and q.todo() == "", "q_m02 끝")
+	check(w.flags.has("q_m02") and q.cur == "q_m03", "q_m02 끝")
 	check(w.player.growth.flags.has("sera_gift"), "세라가 이야기 속에서 첫 룬을 건넨다")
+
+
+func _alive(w: World, kind := "") -> Array:
+	return w.enemies.filter(func(e: Enemy) -> bool: return e.state != Enemy.State.DEAD and w._pack_zone.get(e.pack, "") == "z8" and (kind == "" or e.kind == kind))
+
+
+## q_m03 「사슬 끊는 소리」(g1.3.292): 담 위의 부탁 → 목책 → 풀려난 사람이 불가에 앉기까지.
+func test_act1_chain_quest() -> void:
+	World.spawn_default = true
+	var w := World.new(default_data(), 1, "field_01")
+	World.spawn_default = false
+	var q := w.quests
+	w.player.growth.set_open_all(false)
+	for id: String in ["q_m01", "q_m02"]:
+		q.done[id] = true
+		w.set_flag(id)
+	for sid: String in q.cfg["scenes"]:
+		if not sid.begins_with("m03"):
+			q.said[sid] = true
+	q.call("_next")
+	check(q.cur == "q_m03" and str(_mark(w, "gatekeeper").get("kind", "")) == "new", "문지기 느낌표")
+	_go(w, "gatekeeper")
+	var evs := _run(w, 45.0)
+	check(_of(evs, &"quest_line").size() == 4 and w.flags.has("m03_ask"), "문지기의 부탁 네 줄(%d)" % _of(evs, &"quest_line").size())
+	_go(w, "lamp_village")
+	_run(w, 1.0)
+	check(q.step == 1 and q.target_pos() == q.spot("lamp_stockade"), "가라앉은 마을 등불 → 목책")
+	# 담 위에서 눈을 끌어 주어 무리 둘이 빠진다
+	var before := w.hold_left("z8")
+	w.set_flag("m03_lure")
+	check(w.hold_left("z8") < before and before - w.hold_left("z8") <= 2, "눈을 끌어 주면 무리가 준다 %d → %d" % [before, w.hold_left("z8")])
+	check(not _alive(w).filter(func(e: Enemy) -> bool: return e.named_id == "bren").is_empty(), "브렌은 남는다")
+	# 브렌이 쓰러지면 묶인 사람이 모두 풀린다(죽지 않는다)
+	var bren: Enemy = _alive(w).filter(func(e: Enemy) -> bool: return e.named_id == "bren")[0]
+	var thralls := _alive(w, "thrall")
+	check(thralls.size() >= 3 and bren.level >= 6, "묶인 사람 %d · 브렌 레벨 %d" % [thralls.size(), bren.level])
+	w.player.place(w.nav.nearest_walkable(bren.pos + Vector2(-3, 0), 3.0))
+	bren.take_hit(99999.0, Vector2.RIGHT, 0.0)
+	bren.hp = 0.0
+	if bren.state != Enemy.State.DEAD:
+		bren.drop_dead()
+	w.call("_on_kill", bren, Vector2.RIGHT)
+	evs = _run(w, 0.1)
+	check(w.flags.has("bren_down") and _alive(w, "thrall").is_empty(), "브렌이 쓰러지면 모두 풀려남")
+	check(_of(evs, &"thrall_loose").size() == thralls.size(), "사슬이 끊긴 소식")
+	var one: Enemy = thralls[0]
+	var from := one.pos
+	w.player.hp = w.player.hp_max
+	for i in 60:
+		one.tick(w.dt, w)
+	for i in 240:
+		one.tick(w.dt, w)
+	check(one.pos.distance_to(from) > 6.0, "풀려난 사람은 달아난다(%.1fm)" % one.pos.distance_to(from))
+	w.free_hold_for_test("z8")
+	_run(w, 0.2)
+	check(q.step == 2 and q.todo() == "사슬 우리 부수기", q.todo())
+	w.enemies.clear()
+	w.active.clear()
+	w.inter.finish_for_test(w, "cage_stockade")
+	_go(w, "cage_stockade", Vector2(0.4, 2.4))
+	_run(w, 40.0)
+	check(q.step == 3 and w.flags.has("m03_free"), "우리가 열리고 갇힌 사람이 나온다")
+	w.inter.finish_for_test(w, "stele_stockade")
+	_run(w, 0.2)
+	check(q.step == 4 and w.player.growth.glyphs.has("salbyeol"), "비석 조각 → 살별")
+	check(str(_mark(w, "sera").get("kind", "")) != "", "세라 물음표")
+	_go(w, "gatekeeper")
+	_run(w, 70.0)
+	check(q.step == 5 and w.flags.has("m03_in"), "문 앞에서 이름을 묻는다")
+	var it: Dictionary = w.inter.items[w.inter.index_of("npc:freed_one")]
+	check(bool(it["away"]), "앉기 전엔 말 걸 수 없다")
+	_go(w, "sera")
+	var n := w.loot.drops.size()
+	evs = _run(w, 40.0)
+	check(w.flags.has("q_m03") and _of(evs, &"quest_paid").size() == 1, "q_m03 끝")
+	check(w.loot.drops.size() == n + 1, "두르간의 무기 하나")
+	if w.loot.drops.size() > n:
+		var arm: Dictionary = w.loot.drops[n]["item"]
+		check(str(arm["slot"]) == "weapon" and int(arm["grade"]) == 3 and str(arm["cls"]) == w.player.class_id, "내 직업의 각인된 무기 %s" % arm["name"])
+	check(not bool(it["away"]) and it["pos"] == q.spot("freed_one"), "불가에 앉은 뒤 말 걸 수 있다")
+
+
+## 묶인 사람은 맞아 쓰러져도 재가 되지 않고 사슬만 끊긴다.
+func test_thrall_is_freed_not_killed() -> void:
+	var w := _world()
+	var e := w.add_enemy("thrall", w.player.pos + Vector2(3, 0))
+	e.take_hit(9999.0, Vector2.RIGHT, 0.0)
+	w.call("_on_kill", e, Vector2.RIGHT)
+	var evs := _run(w, 5.0)
+	check(_of(evs, &"thrall_loose").size() == 1 and w.enemies.has(e), "사슬이 끊기고 아직 보인다")
+	check(not e.targetable(), "더 맞지 않는다")
+	_run(w, 6.0)
+	check(not w.enemies.has(e), "달아나 사라진다")
 
 
 func test_skip_talk_still_finishes() -> void:

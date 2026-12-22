@@ -35,6 +35,14 @@ const LINES := {
 	},
 }
 
+## 사슬이 끊긴 사람의 첫 마디(g1.3.292). 셋에 하나만 말한다 — 한꺼번에 풀리면 시끄럽지 않게.
+const LOOSED := ["손이 움직인다.", "끊겼다. 뛰어!", "이쪽으로 가면 나가는 길 맞지?", "고맙소. 정말 고맙소.", "내 발이 내 말을 들어."]
+
+
+static func loosed(eid: int) -> String:
+	return "" if eid % 3 != 0 else str(LOOSED[(eid / 3) % LOOSED.size()])
+
+
 ## 글빛: 사람 = 바랜 흰빛, 망자·감염자 = 잿빛, 파수병 = 공방 청록, 작은 심연 = 뒤틀린 룬 자줏빛(읽히게 밝힘). 적 공격색(#d8344c)은 쓰지 않음.
 const COLORS := {
 	"raiders": Color(1.0, 0.9, 0.78), "miners": Color(0.8, 0.77, 0.72), "vault": Color(0.62, 0.88, 0.84),
