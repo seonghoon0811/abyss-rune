@@ -29,6 +29,8 @@ var vfx: VfxKit                       ## 타격 번쩍·불티 줄·잔상 띠·
 var class_fx: ClassFx                  ## 길잡이·점등사 화살·탄·바닥 빛·표식·등불막(g1.3.114)
 var glyph_fx: RuneGlyphFx              ## 룬 문자 쓰기·새겨짐·남음(g1.3.125, 기준서 v3)
 var _enemy_views: Dictionary = {}      ## 적 id → EnemyView
+var enemy_shots: EnemyShots            ## 적 투사체 그림(g1.3.129)
+var _shot_looks: Dictionary = {}       ## 적 종류 → 투사체 모양(bolt·orb·ray)
 var _pending_barks: Dictionary = {}    ## 적 id → 그림이 생기기 전에 온 대사 소식(g1.3.71)
 var hovered_id := -1                   ## 커서 아래 적(main이 명령에 넣는다)
 var hovered_use := -1                  ## 커서 아래 상호작용 항목(g1.3.126, main이 명령에 넣는다)
@@ -47,6 +49,12 @@ func setup(w: World) -> void:
 	skill_fx = SkillFx.new()
 	add_child(skill_fx)
 	skill_fx.setup(world, player_view, fx)
+	enemy_shots = EnemyShots.new()   # g1.3.129 적 투사체(원거리 역할)
+	add_child(enemy_shots)
+	for k: String in world.data.section("enemies"):
+		var c: Variant = world.data.section("enemies")[k]
+		if c is Dictionary and (c as Dictionary).has("shot"):
+			_shot_looks[k] = str(((c as Dictionary)["shot"] as Dictionary).get("look", "bolt"))
 	vfx = VfxKit.new()
 	add_child(vfx)
 	class_fx = ClassFx.new()
@@ -208,6 +216,7 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"map_loaded":
 				_rebuild_map()
 				_clear_enemy_views()
+				enemy_shots.clear_all()
 				skill_fx.clear_all()
 				class_fx.clear_all()
 				glyph_fx.clear_all()
@@ -306,6 +315,17 @@ func on_events(list: Array[Dictionary]) -> void:
 				player_view.model.hurt(push, hk)
 				fx.spark(at + Vector3(0, 1.0, 0), push, hk > 0.6)
 				_shake_req = maxf(_shake_req, 0.22 + 0.2 * hk)
+			&"enemy_blast":
+				# 자폭(g1.3.129): 붉은 충격 고리 + 불꽃 — 적 공격 색(아트 규칙 2장)
+				var bp: Vector2 = e["pos"]
+				var at := Vector3(bp.x, 0.08, bp.y)
+				fx.shock(at, float(e["r"]) * 1.1, 0.45, Color(0.85, 0.2, 0.3))
+				fx.spark(at + Vector3(0, 0.8, 0), Vector2.RIGHT, true)
+				_shake_req = maxf(_shake_req, 0.14)
+			&"shot_end":
+				if str(e["why"]) != "fade":
+					var sp: Vector2 = e["pos"]
+					fx.spark(Vector3(sp.x, 1.15, sp.y), Vector2.RIGHT, false)
 			&"player_down":
 				_shake_req = maxf(_shake_req, 0.4)
 			&"player_revived":
@@ -332,6 +352,14 @@ func _on_hit(e: Dictionary) -> void:
 	var at := Vector3(pos.x, h, pos.y)
 	var auto := str(e.get("src", "")) == "auto"
 	var big := not auto and (crit or died or int(e.get("combo", 0)) >= 2 or str(e.get("src", "")) == "skill")
+	if bool(e.get("block", false)):
+		# 막힘(방패병·드랄 문짝): 쇠 불꽃만 크게 + 흰 충격 고리, 손맛 멈춤 없이 튕겨 나감(숫자는 작게 든 피해)
+		fx.spark(at - Vector3(dir.x, 0, dir.y) * 0.45, -dir, true)
+		fx.shock(at - Vector3(dir.x, 0, dir.y) * 0.45, 0.9, 0.18, Color(0.9, 0.9, 0.85))
+		fx.number(at + Vector3(0, h * 0.5 + 0.2, 0), float(e["dmg"]), false, false, true)
+		if ev != null:
+			ev.bark("막음", Color(0.85, 0.85, 0.8), false)
+		return
 	fx.spark(at - Vector3(dir.x, 0, dir.y) * 0.25, dir, big)
 	# g1.3.130 타격 묶음(VfxKit): 네 갈래 번쩍 + 속도 방향 불티 줄 + 그 자리를 밝히는 빛 — 직업 빛 색으로
 	vfx.impact(at - Vector3(dir.x, 0, dir.y) * 0.2, Vector3(dir.x, 0, dir.y), _hit_color(e), big)
@@ -482,6 +510,7 @@ func render(alpha: float) -> void:
 	player_view.recall_on = world.recall_t >= 0.0
 	player_view.render(alpha)
 	_render_enemies(alpha)
+	enemy_shots.render(world, alpha, _shot_looks)
 	skill_fx.render(alpha)
 	class_fx.render(alpha)
 	glyph_fx.render(alpha)

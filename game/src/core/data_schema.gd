@@ -157,6 +157,8 @@ const BALANCE: Dictionary = {
 		"npc_clear": "num:0..100",
 		"npc_guard": "num:0..100",
 		"per_zone": "num:0..50",
+		"pack_k": "num:0..5",
+		"gap_k": "num:0.1..5",
 		"named_hp": "num:>0",
 		"named_dmg": "num:>0",
 		"boss_hp": "num:>0",
