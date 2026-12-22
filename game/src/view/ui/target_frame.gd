@@ -106,11 +106,11 @@ func _draw() -> void:
 	var col := UiKit.GOLD if big else (Color(0.92, 0.72, 0.44) if e.rank == "elite" else BONE)
 	var np := Vector2(size.x * 0.5 - tw * 0.5, y - 3)
 	draw_string_outline(f, np, e.name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, Color(0, 0, 0, 0.9))
-	draw_string(f, np, e.name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+	UiProbe.ds(self, f, np, e.name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 	var tag := str(TIER_TAG.get(e.tier, RANK_TAG.get(e.rank, "")))
 	if tag != "":
 		var ts := 12
 		var gw := UiKit.SANS.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, ts).x
 		var gp := Vector2(size.x * 0.5 - gw * 0.5, y + fh + (19 if e.stagger_max > 0.0 else 13))
 		draw_string_outline(UiKit.SANS, gp, tag, HORIZONTAL_ALIGNMENT_LEFT, -1, ts, 4, Color(0, 0, 0, 0.9))
-		draw_string(UiKit.SANS, gp, tag, HORIZONTAL_ALIGNMENT_LEFT, -1, ts, Color(col, 0.85))
+		UiProbe.ds(self, UiKit.SANS, gp, tag, HORIZONTAL_ALIGNMENT_LEFT, -1, ts, Color(col, 0.85))

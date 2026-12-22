@@ -10,8 +10,11 @@ const PAD := 14.0
 const SLOT_NAMES := {"weapon": "무기", "helm": "투구", "armor": "갑옷", "gloves": "장갑", "boots": "장화", "amulet": "목걸이", "ring": "반지"}
 const STAT_NAMES := {"wdmg": "무기 피해", "dmg": "모든 피해", "atk": "평타 피해", "skill": "스킬 피해", "vessel": "그릇 룬 피해",
 	"hp": "생명의 빛", "hp_pct": "생명의 빛", "guard": "받는 피해 줄임", "regen": "온기", "rune": "룬빛 최대", "rune_regen": "룬빛 회복",
-	"crit": "치명 확률", "crit_mul": "치명 피해", "speed": "이동", "cd": "재사용 대기 줄임", "kill_hp": "처치 때 생명"}
-const PCT := ["wdmg", "dmg", "atk", "skill", "vessel", "hp_pct", "guard", "rune_regen", "crit", "crit_mul", "speed", "cd"]
+	"crit": "치명 확률", "crit_mul": "치명 피해", "speed": "이동", "cd": "재사용 대기 줄임", "kill_hp": "처치 때 생명",
+	"area": "스킬 넓이", "elite_dmg": "정예·보스 피해", "crowd_dmg": "무리 속 피해", "flask": "플라스크 회복",
+	"after_hit_guard": "맞은 뒤 받는 피해 줄임", "dash_cd": "회피 재사용 대기 줄임", "after_dash_dmg": "회피 뒤 피해"}
+const PCT := ["wdmg", "dmg", "atk", "skill", "vessel", "hp_pct", "guard", "rune_regen", "crit", "crit_mul", "speed", "cd",
+	"area", "elite_dmg", "crowd_dmg", "flask", "after_hit_guard", "dash_cd", "after_dash_dmg"]
 const UP := Color(0.55, 0.92, 0.5)
 const DOWN := Color(1.0, 0.45, 0.4)
 
@@ -33,6 +36,9 @@ static func rows(w: World, it: Dictionary, cmp: Variant = null, header := "", hi
 		"r": "아이템 레벨 %d" % int(it.get("ilvl", 1))})
 	if str(it.get("title", "")) != "" or it.has("unique"):
 		out.append({"t": str(it.get("base_name", "")), "c": UiKit.BONE_DIM, "s": 13, "f": "sans_r"})
+	var fam := Gear.family(cfg, str(it.get("kind", slot)), str(it.get("fam", ""))) if str(it.get("fam", "")) != "" else {}
+	if not fam.is_empty():   # 바탕 계열(g1.3.221): 누가 쓰던 것인지
+		out.append({"t": "%s 계열 · %s" % [str(fam.get("name", "")), str(fam.get("from", ""))], "c": Color(UiKit.BONE_DIM, 0.8), "s": 12, "f": "sans_r"})
 	out.append({"rule": true})
 	for k: String in (it.get("base", {}) as Dictionary):
 		out.append({"t": Gear.base_text(k, float(it["base"][k])), "c": UiKit.BONE, "s": 16, "f": "sans"})
@@ -49,6 +55,8 @@ static func rows(w: World, it: Dictionary, cmp: Variant = null, header := "", hi
 			"s": 14, "f": "sans_r", "r": ("새김 " if forged else "") + Gear.TIER_NAMES[clampi(int(l["tier"]), 1, 5)]})
 	if it.has("unique"):
 		out.append({"gap": 4.0, "t": "✦ " + str(it["unique"].get("text", "")), "c": Gear.grade_color(4).lightened(0.25), "s": 14, "f": "sans_r"})
+		if str(it["unique"].get("lore", "")) != "":
+			out.append({"gap": 4.0, "t": str(it["unique"]["lore"]), "c": Color(0.72, 0.62, 0.5, 0.9), "s": 12, "f": "serif"})
 	if int(it.get("upgrades", 0)) > 0:
 		out.append({"t": "대장간에서 %d번 깊게 팜" % int(it["upgrades"]), "c": UiKit.BONE_DIM, "s": 12, "f": "sans_r"})
 	if cmp != null:
@@ -136,6 +144,7 @@ static func height(rs: Array[Dictionary]) -> float:
 ## 그린다. at = 왼쪽 위. 돌려줌 = 그린 자리.
 static func draw(ci: CanvasItem, at: Vector2, rs: Array[Dictionary], grade: int) -> Rect2:
 	var r := Rect2(at, Vector2(W, height(rs)))
+	UiProbe.box(ci, r, "장비 카드")
 	var col := Gear.grade_color(grade)
 	ci.draw_rect(r, Color(0.03, 0.03, 0.034, 0.97))
 	# 이름 띠: 위에서 등급 색이 옅게 번지다 사라짐(디아블로4 풍선 머리 색 띠 자리 — 여기선 빛만)
@@ -154,11 +163,11 @@ static func draw(ci: CanvasItem, at: Vector2, rs: Array[Dictionary], grade: int)
 		var fs := int(row["s"])
 		for i in lines.size():
 			y += fs + 7.0
-			ci.draw_string(_font(str(row["f"])), Vector2(r.position.x + PAD, y - 6.0), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, row["c"])
+			UiProbe.ds(ci, _font(str(row["f"])), Vector2(r.position.x + PAD, y - 6.0), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, row["c"])
 			if i == 0 and row.has("r"):
 				var rt := str(row["r"])
 				var rw := UiKit.SANS_R.get_string_size(rt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-				ci.draw_string(UiKit.SANS_R, Vector2(r.end.x - PAD - rw, y - 6.0), rt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiKit.BONE_DIM)
+				UiProbe.ds(ci, UiKit.SANS_R, Vector2(r.end.x - PAD - rw, y - 6.0), rt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiKit.BONE_DIM)
 	return r
 
 

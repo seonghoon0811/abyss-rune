@@ -26,6 +26,9 @@ const MATS := {
 	"lime_plaster": {"alb": 136, "tex": "lime_plaster", "uv": 0.5, "tint": Color(0.8, 0.78, 0.74), "sat": 0.3},
 	"alloy_plate": {"alb": 116, "uvtex": "alloy_plate", "tint": Color(0.7, 0.7, 0.68), "sat": 0.12, "grime": 0.4},
 	"ash_cloth": {"alb": 84, "tex": "canvas", "uv": 1.1, "tint": Color(0.46, 0.43, 0.4), "sat": 0.3},
+	# g1.3.208 하늬재 망명 성채: 구리판으로 때운 자리(닳아 어두운 구릿빛) · 밭에 심은 순무 잎
+	"copper_patch": {"alb": 98, "tex": "stone_block", "uv": 0.9, "tint": Color(0.6, 0.31, 0.15), "sat": 1.0, "grime": 0.6, "fill": 0.06},
+	"leaf_dull": {"color": Color(0.17, 0.22, 0.12), "rough": 0.9},
 	"ruin_stone": {"alb": 120, "tex": "stone_wall", "uv": 0.42, "tint": Color(0.66, 0.65, 0.63), "sat": 0.55},
 	# g1.3.79: 돌 하나 = 통돌 질감(Poly Haven rock_08). 쌓은 돌벽 질감(stone_wall)은 덩이마다 작은 돌·줄눈이 비쳐 '돌 안의 돌' — 베개·찰흙처럼 읽혔다
 	"ruin_block": {"alb": 125, "tex": "stone_block", "uv": 0.5, "tint": Color(0.42, 0.41, 0.4), "sat": 0.3},
@@ -177,6 +180,7 @@ const TALL := ["dead_tree_a", "dead_tree_b", "dead_tree_c", "dead_pine_a", "dead
 	"giant_tree_a", "giant_tree_b", "giant_tree_c", "ore_cliff",
 	"town_house_a", "town_house_b", "town_corner", "town_arch", "town_lamp", "town_well",   # g1.3.129 R1 성읍
 	"st_house_round", "st_house_long", "st_house_stub", "st_lamptower", "st_lamptower_b", "st_ringgate", "st_kiln",   # g1.3.202 거점
+	"hd_wall", "hd_bastion", "hd_gate", "hd_beacon", "hd_row_a", "hd_row_b",   # g1.3.208 망명 성채
 	# g1.3.131 지하 필드 조각(under_kit)
 	"strata_wall_a", "strata_wall_b", "strata_wall_c", "sunken_house", "scaffold", "great_conduit", "big_shroom_a", "big_shroom_b"]   # g1.3.96 이끼 낀 거목   # g1.3.77 야영지 2판   # g1.3.59 룬 공학 유적. g1.3.33: 고원 수로 조각은 높이 1m 아래라 가림 목록에서 뺌
 

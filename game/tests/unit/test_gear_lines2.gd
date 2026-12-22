@@ -37,8 +37,8 @@ func test_flask_brace_lightfoot() -> void:
 	var p := w.player
 	_wear(w, "flask", 0.5)
 	p.hp = 1.0
-	p.drink()
-	check(is_equal_approx(p._heal_left, p.hp_max * p.flask_heal * 1.5), "머금음: 플라스크 회복 1.5배")
+	p.pour()
+	check(is_equal_approx(p.hp - 1.0 + p._heal_left, p.hp_max * p.flask_heal * 1.5), "머금음: 숨등 회복 1.5배")
 	_wear(w, "after_hit_guard", 0.5)
 	p.hp = p.hp_max
 	p.iframe_t = 0.0

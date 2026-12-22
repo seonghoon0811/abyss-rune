@@ -1,0 +1,452 @@
+class_name Quests
+extends RefCounted
+## 메인 이야기 진행(g1.3.275, 시트 09 퀘스트·대사, 기획서 21 첫 30분). 화면을 모른다. 숫자·글 = data/quests.json.
+##  - 퀘스트는 order 차례로 하나씩 이어진다. 남는 것 하나, 끝난 자리에서 끝(받으러·갚으러 다니지 않는다).
+##  - 할 일은 늘 한 줄(todo)과 자리 하나(target_pos). 화면은 이 둘만 보여 준다.
+##  - 장면(scenes): 다가가면 걸으며 듣는 말이 한 줄씩 나온다. 게임은 멈추지 않는다. 싸우는 동안과 말 걸기 창이 떠 있는 동안은
+##    다음 줄을 미루고, 멀어지면 하던 줄까지만 하고 접는다. 안 듣고 지나가도 할 일은 그대로 이어진다.
+##  - 빛길(소식 light_trail): 할 일이 바뀐 자리에서 다음 자리 쪽으로 바닥의 룬 홈을 따라 빛이 흐른다. 오래 맴돌면 한 번 더.
+## 단계가 끝나면 조건 「퀘스트.단계」(q_m01.1), 다 끝나면 「퀘스트」(q_m01)가 켜진다 — 지도의 사람·대화 조건이 이것을 본다.
+
+const KINDS := ["light", "flag", "scene", "happened"]   ## happened = 되찾은 구역·부순 우리(World.happened)
+const START_WAIT := 1.2        ## 지도에 들어선 뒤 첫 말까지(초)
+
+var w: World
+var cfg: Dictionary = {}
+var cur: String = ""           ## 지금 퀘스트("" = 이어질 것이 없음)
+var step: int = 0
+var done: Dictionary = {}
+var said: Dictionary = {}      ## 끝난(또는 지나친) 장면
+var scene: String = ""         ## 지금 나오는 장면
+var line_i: int = -1
+var _line_t: float = 0.0       ## 지금 줄이 끝날 때까지
+var _gap: float = 0.0
+var _map_t: float = 0.0        ## 이 지도에 들어선 뒤 지난 시간
+var _map_id: String = ""
+var _best: float = INF         ## 할 일 자리까지 가장 가까이 간 거리
+var _lost_t: float = 0.0
+var _trail_in: float = -1.0    ## 이만큼 뒤에 빛길을 흘린다(-1 = 없음)
+
+
+func _init(world: World) -> void:
+	w = world
+	cfg = w.data.quests
+	_next()
+
+
+# ------------------------------------------------------------------ 지금 할 일
+
+func step_now() -> Dictionary:
+	return {} if cur == "" else (cfg["quests"][cur]["steps"] as Array)[step]
+
+
+## 아직 듣지 않은 첫 부탁 {who, scene, text}(들었거나 첫 단계를 이미 했으면 빈 사전).
+func offer() -> Dictionary:
+	if cur == "" or step > 0:
+		return {}
+	var o: Dictionary = (cfg["quests"][cur] as Dictionary).get("offer", {})
+	return {} if o.is_empty() or said.has(str(o["scene"])) else o
+
+
+## 화면 한 줄(할 일이 없으면 빈 글).
+func todo() -> String:
+	var o := offer()
+	return str(step_now().get("text", "")) if o.is_empty() else str(o["text"])
+
+
+## 할 일이 있는 자리. 다른 지도에 있거나 할 일이 없으면 Vector2.INF.
+func target_pos() -> Vector2:
+	var st := step_now()
+	if st.is_empty() or str(st["map"]) != w.map.id:
+		return Vector2.INF
+	var o := offer()
+	return spot(str(st["target"])) if o.is_empty() else spot(str(o["who"]))
+
+
+## 표식 id 또는 사람 talk 키의 자리(지금 지도). 없으면 Vector2.INF.
+func spot(id: String) -> Vector2:
+	return place_of(w.map, id)
+
+
+static func place_of(m: MapDef, id: String) -> Vector2:
+	for mk in m.markers:
+		if str(mk.get("id", "")) == id:
+			return MapDef.marker_pos(mk)
+	for pr in m.props:
+		if str(pr.get("m", "")) == "npc" and str(pr.get("talk", "")) == id:
+			return MapDef.marker_pos(pr) if not pr.has("talk_at") else Vector2(float(pr["talk_at"][0]), float(pr["talk_at"][1]))
+	return Vector2.INF
+
+
+## 세라가 이야기 속에서 첫 룬을 건네기로 되어 있나(전령을 찾은 뒤 불가에서) — 그 전에 따로 주지 않는다(World._tick_growth).
+func holds_gift() -> bool:
+	return cur != "" and step >= 1 and bool((cfg["quests"][cur] as Dictionary).get("gift", false))
+
+
+# ------------------------------------------------------------------ 머리 위 표시(느낌표·물음표)
+
+## 지금 지도에서 표시가 뜨는 사람들 {who, pos, kind: new|ready|doing, main}. 이야기만 하는 사람은 없다.
+##  new = 새 이야기·부탁이 있음(밝은 느낌표) · ready = 마칠 수 있음(밝은 물음표) · doing = 하는 중(흐린 물음표)
+func marks() -> Array[Dictionary]:
+	var kinds := {}   # 사람 → [kind, main]
+	for f: Dictionary in cfg.get("favors", []):
+		if w.flags.has(str(f["flag"])):
+			continue
+		if str(f["ready"]) != "" and NpcTalk.need_ok(str(f["ready"]), w, ""):
+			kinds[str(f["end"])] = ["ready", false]
+		elif w.talk_met.has(str(f["giver"])):
+			kinds[str(f["end"])] = ["doing", false]
+		else:
+			kinds[str(f["giver"])] = ["new", false]
+	if cur != "":
+		var o := offer()
+		var end := str((cfg["quests"][cur] as Dictionary).get("end", ""))
+		if not o.is_empty():
+			kinds[str(o["who"])] = ["new", true]
+		elif end != "":
+			var st := step_now()
+			kinds[end] = ["ready" if str(st["kind"]) == "scene" and str(st["target"]) == end else "doing", true]
+	var out: Array[Dictionary] = []
+	for it in w.inter.items:
+		if str(it["what"]) == "npc" and kinds.has(str(it["talk"])) and not bool(it.get("away", false)):
+			var k: Array = kinds[str(it["talk"])]
+			out.append({"who": str(it["talk"]), "pos": it["pos"], "kind": k[0], "main": k[1]})
+	return out
+
+
+## 표시가 뜬 사람에게 말을 걸었다(좌클릭·G): 그 사람이 할 말이 있으면 창 대신 그 말을 한다. 하던 말이면 다음 줄로 넘긴다.
+func hear(who: String) -> bool:
+	if cfg.is_empty():
+		return false
+	if scene != "":
+		if str(cfg["scenes"][scene]["at"]) != who:
+			return false
+		_line_t = minf(_line_t, w.dt * 0.5)
+		return true
+	for id: String in cfg["scenes"]:
+		var sc: Dictionary = cfg["scenes"][id]
+		if str(sc["at"]) == who and not said.has(id) and str(sc["map"]) == w.map.id and NpcTalk.need_ok(str(sc["need"]), w, ""):
+			_begin(id)
+			return true
+	return false
+
+
+# ------------------------------------------------------------------ 한 칸
+
+func tick() -> void:
+	if cfg.is_empty():
+		return   # 이야기 자료 없는 판(시험용 작은 자료)
+	if _map_id != w.map.id:
+		_map_id = w.map.id
+		_map_t = 0.0
+		_stop_scene()
+		_reset_lost()
+	_map_t += w.dt
+	while cur != "" and _is_done(step_now()):
+		_finish_step()
+	_tick_scene()
+	_tick_trail()
+
+
+func _is_done(st: Dictionary) -> bool:
+	match str(st["kind"]):
+		"light":
+			return w.is_lamp_lit(str(st["target"]), str(st["map"]))
+		"flag":
+			return w.flags.has(str(st["flag"]))
+		"scene":
+			return said.has(str(st["scene"]))
+		"happened":
+			return w.happened(str(st["key"]), str(st["map"]))
+	return false
+
+
+func _finish_step() -> void:
+	var id := cur
+	var st := step_now()
+	step += 1
+	w.set_flag("%s.%d" % [id, step])
+	if bool(st.get("pay", false)):
+		_pay(id)
+	if step >= (cfg["quests"][id]["steps"] as Array).size():
+		done[id] = true
+		w.set_flag(id)
+		w.events.push(&"quest_done", {"id": id, "title": str(cfg["quests"][id]["title"])})
+		_next()
+	else:
+		w.events.push(&"quest_step", {"id": id, "step": step, "text": todo()})
+	_reset_lost()
+	_trail_in = 0.8
+
+
+func _next() -> void:
+	cur = ""
+	step = 0
+	for id: String in cfg.get("order", []):
+		if not done.has(id):
+			cur = id
+			return
+
+
+func _pay(id: String) -> void:
+	var q: Dictionary = cfg["quests"][id]
+	var sh := int(q.get("shards", 0))
+	w.player.growth.add_shards(sh)
+	w.events.push(&"quest_paid", {"id": id, "title": str(q["title"]), "xp": int(q.get("xp", 0)), "shards": sh, "pos": w.player.pos})
+	if bool(q.get("gift", false)):
+		w.sera_gift()
+	if int(q.get("arms", 0)) > 0:
+		w.loot.give_weapon(w, int(q["arms"]))
+	w.gain_xp(float(q.get("xp", 0.0)))
+
+
+# ------------------------------------------------------------------ 걸으며 듣는 말
+
+## 둘레가 조용한가: 나를 쫓거나 때리는 적이 quiet_r 안에 없음.
+func quiet() -> bool:
+	var r := float(cfg["line"]["quiet_r"])
+	for e in w.active:
+		if e.alive and not e.state in [Enemy.State.IDLE, Enemy.State.RETURN, Enemy.State.DEAD] \
+				and e.pos.distance_squared_to(w.player.pos) < r * r:
+			return false
+	return w.player.act != Player.Act.DOWN
+
+
+func _tick_scene() -> void:
+	if scene == "":
+		if _map_t >= START_WAIT and w.talking == "" and quiet():
+			_try_start()
+		return
+	var sc: Dictionary = cfg["scenes"][scene]
+	if _line_t > 0.0:
+		_line_t -= w.dt
+		if _line_t <= 0.0:
+			w.events.push(&"quest_line_end", {"scene": scene})
+			_gap = float(cfg["line"]["gap"])
+		return
+	_gap -= w.dt
+	var lines: Array = sc["lines"]
+	var far := w.player.pos.distance_to(spot(str(sc["at"]))) > float(sc["fold"])
+	if line_i + 1 >= lines.size() or far or not NpcTalk.need_ok(str(sc["need"]), w, ""):
+		_end_scene()
+		return
+	if _gap > 0.0 or w.talking != "" or not quiet():
+		return
+	line_i += 1
+	_say(lines[line_i])
+
+
+func _try_start() -> void:
+	for id: String in cfg["scenes"]:
+		var sc: Dictionary = cfg["scenes"][id]
+		if said.has(id) or str(sc["map"]) != w.map.id or not NpcTalk.need_ok(str(sc["need"]), w, ""):
+			continue
+		var d := w.player.pos.distance_to(spot(str(sc["at"])))
+		if d <= float(sc["r"]):
+			_begin(id)
+			return
+		if sc.has("drop") and d > float(sc["drop"]):
+			_close(id)   # 못 듣고 떠났다 → 뒤에 이어질 일(사람들이 야영지로 감)이 막히지 않게
+
+
+func _begin(id: String) -> void:
+	scene = id
+	line_i = 0
+	_say((cfg["scenes"][id]["lines"] as Array)[0])
+
+
+func _say(ln: Array) -> void:
+	var c: Dictionary = cfg["line"]
+	_line_t = clampf(float(c["base"]) + float(c["per_char"]) * float(str(ln[1]).length()), float(c["min"]), float(c["max"]))
+	w.events.push(&"quest_line", {"scene": scene, "who": str(ln[0]), "name": name_of(str(ln[0])), "text": str(ln[1]), "time": _line_t})
+
+
+func name_of(who: String) -> String:
+	return str((cfg["names"] as Dictionary).get(who, ""))
+
+
+func _end_scene() -> void:
+	var id := scene
+	_stop_scene()
+	_close(id)
+	if bool((cfg["scenes"][id] as Dictionary).get("trail", false)):
+		_trail_in = 0.1
+
+
+func _stop_scene() -> void:
+	if scene != "" and _line_t > 0.0:
+		w.events.push(&"quest_line_end", {"scene": scene})
+	scene = ""
+	line_i = -1
+	_line_t = 0.0
+	_gap = 0.0
+
+
+func _close(id: String) -> void:
+	said[id] = true
+	w.set_flag(str((cfg["scenes"][id] as Dictionary).get("set", "")))
+
+
+# ------------------------------------------------------------------ 빛길
+
+func _reset_lost() -> void:
+	_best = INF
+	_lost_t = 0.0
+
+
+func _tick_trail() -> void:
+	var to := target_pos()
+	if to == Vector2.INF:
+		return
+	if _trail_in >= 0.0:
+		_trail_in -= w.dt
+		if _trail_in < 0.0 and scene != "":
+			_trail_in = 0.3   # 말이 끝난 뒤에 흐른다
+		elif _trail_in < 0.0:
+			_flow(to)
+		return
+	if scene != "" or w.talking != "" or not quiet():
+		return
+	var c: Dictionary = cfg["trail"]
+	var d := w.player.pos.distance_to(to)
+	if d < _best - float(c["lost_step"]):
+		_best = d
+		_lost_t = 0.0
+		return
+	_lost_t += w.dt
+	if _lost_t >= float(c["lost_s"]):
+		_lost_t = float(c["lost_s"]) - float(c["again_s"])
+		_flow(to)
+
+
+## 가까운 켜진 등불(없으면 내 발밑)에서 할 일 자리 쪽으로 length m.
+func _flow(to: Vector2) -> void:
+	var p := w.player.pos
+	var from := p
+	for mk in w.map.markers_of("lamp"):
+		if w.is_lamp_lit(str(mk["id"])) and MapDef.marker_pos(mk).distance_to(p) < 9.0:
+			from = w.nav.nearest_walkable(MapDef.marker_pos(mk), 2.0)
+	if from == Vector2.INF or from.distance_to(to) < 6.0:
+		return
+	var goal := w.nav.nearest_walkable(to, 3.0)
+	if goal == Vector2.INF:
+		return
+	var path := cut_path(from, w.nav.find_path(from, goal), float(cfg["trail"]["length"]))
+	if path.size() >= 2:
+		w.events.push(&"light_trail", {"path": path, "time": float(cfg["trail"]["time"])})
+
+
+static func cut_path(from: Vector2, path: PackedVector2Array, length: float) -> PackedVector2Array:
+	var out := PackedVector2Array([from])
+	var left := length
+	for q in path:
+		var a := out[out.size() - 1]
+		var d := a.distance_to(q)
+		if d < 0.01:
+			continue
+		if d >= left:
+			out.append(a.lerp(q, left / d))
+			break
+		out.append(q)
+		left -= d
+	return out
+
+
+# ------------------------------------------------------------------ 저장
+
+func save_state() -> Dictionary:
+	return {"done": done.keys(), "cur": cur, "step": step, "said": said.keys()}
+
+
+func load_state(d: Dictionary) -> void:
+	for k: Variant in d.get("done", []):
+		done[str(k)] = true
+	for k: Variant in d.get("said", []):
+		said[str(k)] = true
+	if d.is_empty():
+		_catch_up()
+	_next()
+	if cur != "" and cur == str(d.get("cur", "")):
+		step = clampi(int(d.get("step", 0)), 0, (cfg["quests"][cur]["steps"] as Array).size() - 1)
+	if step == 0:
+		return
+	_trail_in = 1.5
+
+
+## 이야기가 없던 판의 저장: 이미 해 버린 퀘스트는 말도 보상도 없이 끝난 것으로 친다.
+func _catch_up() -> void:
+	for id: String in cfg.get("order", []):
+		var steps: Array = cfg["quests"][id]["steps"]
+		for st: Dictionary in steps:
+			if str(st["kind"]) != "scene" and not _is_done(st):
+				return
+		done[id] = true
+		w.flags[id] = true
+		for i in steps.size():
+			w.flags["%s.%d" % [id, i + 1]] = true
+		for sid: String in cfg["scenes"]:
+			var sc: Dictionary = cfg["scenes"][sid]
+			if str(sc["quest"]) == id:
+				said[sid] = true
+				if sc.has("set"):
+					w.flags[str(sc["set"])] = true
+
+
+# ------------------------------------------------------------------ 데이터 검사(GameData가 부름)
+
+static func check(cfg: Dictionary, data: GameData) -> PackedStringArray:
+	var bad: PackedStringArray = []
+	var quests: Dictionary = cfg.get("quests", {})
+	var scenes: Dictionary = cfg.get("scenes", {})
+	for id: Variant in cfg.get("order", []):
+		if not quests.has(id):
+			bad.append("quests.order: 없는 퀘스트 '%s'" % id)
+	for id: String in quests:
+		var steps: Array = quests[id].get("steps", [])
+		var pays := 0
+		if steps.is_empty():
+			bad.append("quests.%s: 단계 없음" % id)
+		for st: Dictionary in steps:
+			var at := "quests.%s '%s'" % [id, st.get("text", "")]
+			pays += 1 if bool(st.get("pay", false)) else 0
+			if not str(st.get("kind", "")) in KINDS:
+				bad.append(at + ": 모르는 단계 종류")
+			if str(st.get("text", "")) == "" or str(st["text"]).length() > int(cfg.get("todo_max", 18)):
+				bad.append(at + ": 할 일은 1~%d자" % int(cfg.get("todo_max", 18)))
+			if str(st.get("kind", "")) == "scene" and not scenes.has(str(st.get("scene", ""))):
+				bad.append(at + ": 없는 장면")
+			if str(st.get("kind", "")) == "flag" and str(st.get("flag", "")) == "":
+				bad.append(at + ": 조건 필요")
+			if str(st.get("kind", "")) == "happened" and str(st.get("key", "")) == "":
+				bad.append(at + ": 일(key) 필요")
+			if not _on_map(data, str(st.get("map", "")), str(st.get("target", ""))):
+				bad.append(at + ": 지도에 없는 자리 '%s'" % st.get("target", ""))
+		var o: Dictionary = quests[id].get("offer", {})
+		if not o.is_empty() and (not scenes.has(str(o.get("scene", ""))) or not data.npcs.has(str(o.get("who", "")))):
+			bad.append("quests.%s.offer: 없는 사람·장면" % id)
+		if pays != 1:
+			bad.append("quests.%s: 보상 자리(pay)는 하나" % id)
+	for f: Dictionary in cfg.get("favors", []):
+		if not data.npcs.has(str(f.get("giver", ""))) or not data.npcs.has(str(f.get("end", ""))):
+			bad.append("quests.favors.%s: 없는 사람" % f.get("flag", ""))
+		bad.append_array(NpcTalk._check_need(str(f.get("ready", "")), "quests.favors.%s" % f.get("flag", "")))
+	for sid: String in scenes:
+		var sc: Dictionary = scenes[sid]
+		var at := "quests.scenes.%s" % sid
+		if not quests.has(str(sc.get("quest", ""))):
+			bad.append(at + ": 퀘스트 필요")
+		bad.append_array(NpcTalk._check_need(str(sc.get("need", "")), at))
+		if not _on_map(data, str(sc.get("map", "")), str(sc.get("at", ""))):
+			bad.append(at + ": 지도에 없는 자리 '%s'" % sc.get("at", ""))
+		if float(sc.get("fold", 0.0)) <= float(sc.get("r", 0.0)):
+			bad.append(at + ": fold는 r보다 커야 함")
+		for ln: Array in sc.get("lines", []):
+			if ln.size() != 2 or (str(ln[0]) != "-" and not (cfg.get("names", {}) as Dictionary).has(str(ln[0]))):
+				bad.append(at + ": 말하는 사람 이름 없음 '%s'" % str(ln))
+			elif str(ln[1]).length() > int(cfg.get("text_max", 130)):
+				bad.append(at + ": 말이 너무 김(%d자)" % str(ln[1]).length())
+	return bad
+
+
+static func _on_map(data: GameData, map_id: String, id: String) -> bool:
+	return FileAccess.file_exists(GameData.MAP_DIR.path_join(map_id + ".json")) and place_of(data.map(map_id), id) != Vector2.INF

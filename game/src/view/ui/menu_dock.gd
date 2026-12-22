@@ -89,4 +89,4 @@ func _draw() -> void:
 		var r := Rect2(x, -36.0, w, 27.0)
 		draw_rect(r, Color(0.02, 0.018, 0.015, 0.94))
 		draw_rect(r, UiKit.KEY_EDGE, false, 1.0)
-		draw_string(f, r.position + Vector2(11, 19), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UiKit.BONE)
+		UiProbe.ds(self, f, r.position + Vector2(11, 19), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UiKit.BONE)

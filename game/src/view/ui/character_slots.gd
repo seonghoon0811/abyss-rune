@@ -273,15 +273,15 @@ func _draw_name() -> void:
 
 
 func _row(r: Rect2, y: float, k: float, head: String, val: String) -> void:
-	draw_string(UiKit.SANS, Vector2(r.position.x + 30.0 * k, y), head, HORIZONTAL_ALIGNMENT_LEFT, -1, int(13 * k), UiKit.BONE_DIM)
+	UiProbe.ds(self, UiKit.SANS, Vector2(r.position.x + 30.0 * k, y), head, HORIZONTAL_ALIGNMENT_LEFT, -1, int(13 * k), UiKit.BONE_DIM)
 	var w := UiKit.SANS_R.get_string_size(val, HORIZONTAL_ALIGNMENT_LEFT, -1, int(14 * k)).x
-	draw_string(UiKit.SANS_R, Vector2(r.end.x - 30.0 * k - w, y), val, HORIZONTAL_ALIGNMENT_LEFT, -1, int(14 * k), UiKit.BONE)
+	UiProbe.ds(self, UiKit.SANS_R, Vector2(r.end.x - 30.0 * k - w, y), val, HORIZONTAL_ALIGNMENT_LEFT, -1, int(14 * k), UiKit.BONE)
 
 
 func _center(cx: float, y: float, t: String, px: int, c: Color, font: Font = null) -> void:
 	var f := font if font != null else UiKit.SANS_R
 	var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-	draw_string(f, Vector2(cx - w * 0.5, y), t, HORIZONTAL_ALIGNMENT_LEFT, -1, px, c)
+	UiProbe.ds(self, f, Vector2(cx - w * 0.5, y), t, HORIZONTAL_ALIGNMENT_LEFT, -1, px, c)
 
 
 ## 저장 시각은 UTC 초 → 이 컴퓨터 시간대로 보여 준다.

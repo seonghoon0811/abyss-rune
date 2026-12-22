@@ -37,7 +37,7 @@ func test_data() -> void:
 		check(enemies.has(f["kind"]) and (nd["tiers"] as Dictionary).has(f["tier"]), nid + ": 몸·등급이 있다")
 		if not bool(f.get("beast", false)):   # 짐승은 물건도 말도 없다
 			check(ResourceLoader.exists("res://assets/env/nm_%s.glb" % f["relic"]), nid + ": 지닌 물건 모델이 있다")
-			check((f["lines"] as Dictionary).size() == 3, nid + ": 말 셋")
+			check((f["lines"] as Dictionary).has_all(["spot", "half", "death"]), nid + ": 말 셋")
 		var own := 0
 		for mv: Variant in f["moves"]:
 			var ours: bool = (nd["moves"] as Dictionary).has(mv)

@@ -138,6 +138,18 @@ def one_sum(s):
         return t
     if sh == "ring_wave":
         return s.get("mul", 1.0)
+    if sh == "wake_fires":   # 겁화: 내 자리 + 불 하나에서 벽 둘(한 적이 둘 다 맞음) + 불기둥 하나 — 합친 줄(merge)이면 한 줄 + 터짐
+        m = s.get("mul", 3.0)
+        if s.get("merge"):
+            mg = s["merge"]
+            return m * (1 + mg.get("per_fire", 0.35)) + mg.get("pop", {}).get("mul", 0.0)
+        t = m * 2 + s.get("pillar", {}).get("mul", 0.0)
+        if s.get("back"):
+            t += s.get("back_mul", m) * 2
+        if s.get("scorch"):
+            sc = s["scorch"]
+            t += sc.get("mul", 0.0) * math.floor(sc["time"] / sc.get("tick", 0.5) + 1e-6)
+        return t
     t = s.get("mul", 1.0)
     q = s.get("then")
     while q:
@@ -333,6 +345,66 @@ S["berserker.dorikkae", "b2"] = P(defs={"extend": {"need": 8, "per_hit": 10.0, "
                                         "stun": 0.6, "look": "slam"}],
                                   note="맞힌 수 8 넘으면 네 번 더 치고 크게 내리찍음(0.9초 늘어남)")
 
+# ---- 대검 전직(g1.3.289) 화톳지기 잿불 제단(박기 1.2 + 제단 0.35 × 12틱 + 불기둥 0.3 × 6)
+def pil(k, n, R, r=1.2, mul=0.3, t=1.0):
+    a = 2 * math.pi * k / n
+    return {"t": t, "shape": "circle", "at": round(R * math.cos(a), 2), "side": round(R * math.sin(a), 2), "radius": r,
+            "mul": mul, "knock": 2.0, "launch": 0.6}
+
+
+S["berserker.hwatotbul", "a"] = P(size=1.15, patch={f"strikes.{2 + k}": pil(k, 9, 3.68, 1.38) for k in range(6)},
+                                  add=[pil(k, 9, 3.68, 1.38) for k in range(6, 9)],
+                                  note="불기둥 아홉이 3.7m 둘레에(울타리)")
+S["berserker.hwatotbul", "b"] = P(size=1.25, patch={"strikes.1.follow": True},
+                                  note="제단이 몸을 따라옴 — 그동안 쓰는 대검 기술은 늘 불길을 끌고 나감")
+GEYSER = {"delay": 2.0, "shape": "circle", "at": 0.0, "radius": 2.4, "mul": 0.9, "knock": 1.2, "launch": 1.0, "look": "fire_geyser"}
+S["berserker.hwatotbul", "a2"] = P(size=1.12, patch={"strikes.0.then": dict(GEYSER, then=dict(GEYSER, then=dict(GEYSER)))},
+                                   note="제단 가운데서 2초마다 불기둥(2·4·6초)")
+S["berserker.hwatotbul", "b2"] = P(patch={"strikes.1.time": 1.6, "time": 1.55, "cancel": 1.32},
+                                   add=[{"t": 1.3, "shape": "line", "from": 0.5, "length": 12.0, "width": 3.6, "mul": 2.6,
+                                         "knock": 2.0, "launch": 0.6, "break": 1.5, "look": "fire_surge"}],
+                                   note="칼을 뽑아 올리면 제단 불이 칼에 감겨 앞 12m로 뿜어짐(제단은 곧 꺼짐)")
+
+# ---- 대검 전직 화톳지기 겁화(휩쓸기 1.5 + 벽 3.0 × 둘 + 불기둥 1.5)
+S["berserker.deulbul", "a"] = P(patch={"strikes.1.back": True}, note="벽이 9m 끝에서 안으로 조여 오며 한 번 더")
+MERGE = {"length": 14.0, "per_len": 3.0, "width": 3.2, "per_fire": 0.35, "delay": 0.12}
+S["berserker.deulbul", "b"] = P(patch={"strikes.1.merge": MERGE}, note="불마다 길이 +3m·너비 +0.6m·피해 +35%인 앞 한 줄")
+S["berserker.deulbul", "a2"] = P(patch={"strikes.1.r1": 11.6, "strikes.1.scorch": {"r": 8.0, "time": 3.0, "tick": 0.5, "burn": 3.0, "mul": 0.1}},
+                                 note="벽이 11.6m까지, 지난 자리 8m가 3초 탐")
+S["berserker.deulbul", "b2"] = P(patch={"strikes.1.merge": dict(MERGE, speed=30.0, pop={"radius": 4.5, "mul": 3.0, "knock": 2.2,
+                                                                                         "launch": 0.8, "break": 2.0})},
+                                 note="합친 줄 끝에서 불의 파도가 4.5m를 덮쳐 터짐")
+
+# ---- 대검 전직 가름꾼 일도양단(0.6 + 0.3초 뒤 6.6)
+CUT = {"shape": "cone", "length": 6.0, "angle": 150, "mul": 6.6, "knock": 1.0, "break": 2.0, "look": "late_cut"}
+S["berserker.hankal", "a"] = P(size=1.25, patch={"strikes.0.angle": 200, "strikes.0.then.angle": 200})
+S["berserker.hankal", "b"] = P(patch={"strikes.0.then.delay": 1.0}, note="갈라지기까지 1초")
+S["berserker.hankal", "a2"] = P(patch={"strikes.0.then.then": {"delay": 0.15, "shape": "cone", "length": 11.0, "angle": 50,
+                                                               "mul": 1.6, "knock": 1.2, "look": "late_cut_far"}},
+                                note="갈라진 뒤 칼금이 뒤로 11m 더 뻗음")
+S["berserker.hankal", "b2"] = P(patch={"strikes.0.stun": 1.0, "strikes.0.then.delay": 1.0, "strikes.0.then.mul": 19.8,
+                                       "strikes.0.then.look": "late_cut_three"},
+                                add=[{"t": 0.62, "shape": "cone", "length": 6.0, "angle": 150, "mul": 0.6, "knock": 0.0, "stun": 1.0},
+                                     {"t": 0.76, "shape": "cone", "length": 6.0, "angle": 150, "mul": 0.6, "knock": 0.0, "stun": 1.0}],
+                                note="1초 멎은 동안 세 번 베고 1.48초에 세 칼 몫이 한꺼번에 갈라짐")
+
+# ---- 대검 전직 가름꾼 천지 양단(줄 24m 3.0 + 0.4초 뒤 6.0)
+SKY = {"t": 0.62, "shape": "line", "from": 0.5, "length": 24.0, "width": 3.0, "mul": 3.0, "knock": 0.4,
+       "then": {"delay": 0.4, "shape": "line", "from": 0.5, "length": 24.0, "width": 3.4, "mul": 6.0, "knock": 1.6, "launch": 0.6,
+                "break": 2.5, "look": "sky_rift"}}
+S["berserker.gareuma", "a"] = P(patch={"strikes.0.turn": -12}, add=[dict(copy.deepcopy(SKY), t=0.78, turn=12)],
+                                note="반대로 한 번 더 그어 두 틈이 엇갈림(±12°)")
+RIFT = {"delay": 0.33, "shape": "line", "from": 0.5, "length": 27.6, "width": 2.8, "mul": 0.4, "knock": 0.0, "look": "rift_open"}
+S["berserker.gareuma", "b"] = P(patch={"strikes.0.width": 2.4, "strikes.0.length": 27.6, "strikes.0.then.width": 2.8,
+                                       "strikes.0.then.length": 27.6, "strikes.0.then.then": dict(RIFT, then=dict(RIFT, then=dict(RIFT)))},
+                                note="좁고 길게, 틈이 1초 더 열려 0.33초마다 벰")
+S["berserker.gareuma", "a2"] = P(size=1.29, add=[{"t": round(1.1 + 0.05 * k, 2), "shape": "circle", "at": round(0.5 + 31.0 * (k + 0.5) / 6, 2),
+                                                 "radius": 1.8, "mul": 0.4, "knock": 0.3, "look": "sky_shard"} for k in range(6)],
+                                 note="틈을 따라 허공 조각 여섯")
+S["berserker.gareuma", "b2"] = P(patch={"strikes.0.then.then": {"delay": 1.0, "shape": "line", "from": 0.5, "length": 24.0, "width": 3.4,
+                                                                "mul": 4.0, "knock": 1.0, "break": 1.5, "look": "rift_close"}},
+                                 note="1초 뒤 틈이 닫히며 그 위를 한 번 더")
+
 # ---- 길잡이 돌개(회오리 화살 2.4)
 S["hunter.dolgae", "a"] = P(patch={"strikes.0.count": 3, "strikes.0.spread": 36, "strikes.0.width": 1.8})
 S["hunter.dolgae", "b"] = P(patch={"strikes.0.hold": {"t": 2.0, "tick": 0.25, "r": 2.2, "mul": 0.3, "look": "whirl"}})
@@ -484,6 +556,22 @@ F["berserker.me", "bolt"] = {}
 F["berserker.me", "shadow"] = {"time": 4.0}
 F["berserker.dorikkae", "ember"] = {"from_i": 3, "when": "hit"}
 F["berserker.dorikkae", "frost"] = {"slow": 0.25}
+# 대검 전직(g1.3.289): 제단은 주 장판이 효과를 냄(main_zone) · 서리는 제단이 꺼질 때(zone_end) · 칼날은 박기와 기둥마다
+F["berserker.hwatotbul", "ember"] = {"at": "main_zone"}
+F["berserker.hwatotbul", "blade"] = {"at": "strikes", "n": 4}
+F["berserker.hwatotbul", "frost"] = {"at": "zone_end"}
+F["berserker.hwatotbul", "bolt"] = {"at": "main_zone", "every_s": 1.0, "n": 3}
+F["berserker.hwatotbul", "shadow"] = {"at": "main_zone"}
+F["berserker.deulbul", "blade"] = {"at": "srcs"}
+F["berserker.deulbul", "frost"] = {"when": "hit"}
+F["berserker.deulbul", "bolt"] = {"at": "pillars"}
+F["berserker.deulbul", "shadow"] = {"r": 4.0}
+F["berserker.hankal", "blade"] = {"when": "last"}
+F["berserker.gareuma", "ember"] = {"at": "along", "pts": 5}
+F["berserker.gareuma", "blade"] = {"at": "along", "pts": 4, "n": 4}
+F["berserker.gareuma", "frost"] = {"at": "along", "pts": 4}
+F["berserker.gareuma", "bolt"] = {"at": "along", "pts": 3}
+F["berserker.gareuma", "shadow"] = {"at": "along", "pts": 5, "r": 2.0}
 F["berserker.dorikkae", "bolt"] = {"every": 2, "n": 1}
 F["berserker.dorikkae", "shadow"] = {"at": "last_strike"}
 F["hunter.dolgae", "ember"] = {"time": 2.5}

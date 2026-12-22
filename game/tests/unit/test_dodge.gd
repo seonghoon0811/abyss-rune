@@ -5,10 +5,10 @@ extends TestCase
 const BOT := preload("res://tests/dodge_bot.gd")
 
 
-func _share(pack: String, cap: float) -> void:
+func _share(pack: String, cap: float, seeds: int = 2) -> void:
 	var hits := 0
 	var struck := 0
-	for s in 2:
+	for s in seeds:
 		var r: Dictionary = BOT.one(pack, 3, 100 + s, 20.0, 0.4, 6.2)
 		hits += int(r["hits"])
 		struck += int(r["struck"])
@@ -23,7 +23,7 @@ func test_shooters() -> void:
 
 func test_beasts() -> void:
 	_share("hound*6", 0.06)
-	_share("beast*6", 0.06)
+	_share("beast*6", 0.06, 5)   # 두 판(32번)으로는 한 번 차이에 갈린다. 서른 판 재면 0.8%
 
 
 func test_bosses() -> void:

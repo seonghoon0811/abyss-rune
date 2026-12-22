@@ -37,12 +37,15 @@ def _uv(p):
 
 
 BRONZE = {"color": (0.30, 0.2, 0.11), "metal": 0.9, "rough": 0.34}   ## 옛 룬 공학 청동(검게 삭은 바탕 + 닳은 모서리 빛)
-LIMB_GLOW = {"color": (1.0, 0.72, 0.38), "metal": 0.0, "rough": 0.4, "emit": (1.0, 0.6, 0.24), "emit_power": 3.0}
+LIMB_GLOW = {"color": (1.0, 0.72, 0.38), "metal": 0.0, "rough": 0.4, "emit": (1.0, 0.6, 0.24), "emit_power": 1.2}   ## 2.2는 화면에서 흰빛으로 타 점선이 됨(g1.3.265)
 
 ## 시위를 거는 두 점(활 국소, m) — 게임이 시위를 손 따라 당겨 그린다(CharacterModel.BOW_NOCKS). bow()가 고치면 같이 고칠 것.
-BOW_HALF = 0.76
-LIMB_T0, LIMB_T1 = 0.017, 0.0085     ## 활대 반두께(뿌리·끝)
-LIMB_W0, LIMB_W1 = 0.031, 0.0135     ## 활대 반폭
+## g1.3.217(성훈 님 12-22 「활이 거의 안 보임」「등에 흰 점선」): 쿼터뷰 뒤·위에서는 활을 거의 옆날로 보아 활대 폭(Z)만 보였다
+## (뿌리 6cm → 끝 2.7cm, 화면 2~5화소) — 그 위에 밝은 시위가 겹쳐 활은 사라지고 흰 줄만 남음. 활을 1.6m로 늘리고 활대를
+## 두께 ×1.3 · 폭 ×1.4~1.6으로 키워 옆날로 봐도 활 곡선이 굵게 읽히게.
+BOW_HALF = 0.8
+LIMB_T0, LIMB_T1 = 0.022, 0.012      ## 활대 반두께(뿌리·끝)
+LIMB_W0, LIMB_W1 = 0.044, 0.021      ## 활대 반폭
 
 
 def _limb_path(t: float, sy: int):
@@ -136,10 +139,8 @@ def bow(path: str) -> int:
         gt = [LIMB_T0 * (1 - t) + LIMB_T1 * t for t in tg]
         gw = [(LIMB_W0 * (1 - t) + LIMB_W1 * t) * 0.34 for t in tg]
         _sweep(b, "glow", gc, [0.0022] * len(tg), gw, offset=[x * 1.22 for x in gt], n=6)
-        # 옆면 룬 실(활대 양옆, 등 가까이) — 옆에서·위에서 봐도 활 곡선이 빛으로 읽히게
-        for zs in (1, -1):
-            sc = [p + np.array((0.0, 0.0, zs * ((LIMB_W0 * (1 - t) + LIMB_W1 * t) + 0.0012))) for p, t in zip(gc, tg)]
-            _sweep(b, "glow", sc, [x * 0.16 for x in gt], [0.0016] * len(tg), offset=[x * 0.45 for x in gt], n=6)
+        # (옆면 룬 실은 뺌 — g1.3.265: 4mm 빛 실은 게임 거리에서 0.3화소라 화소 사이로 끊겨 활을 따라 흰 점선 두 줄이 되었다.
+        #  성훈 님 12-22 「등에 흰 점선」의 마지막 원인. 활 곡선은 밝은 활대 결과 청동 판으로 읽힌다.)
         # 끝 덮개 + 칼깃(과녁 쪽 위로 뻗는 납작한 날)
         tc = np.linspace(0.9, 1.0, 5)
         _sweep(b, "bronze", [_limb_path(t, sy) for t in tc], [LIMB_T1 * 1.35] * 5, [LIMB_W1 * 1.25] * 5, n=10)

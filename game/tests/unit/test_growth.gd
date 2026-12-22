@@ -47,11 +47,11 @@ func test_xp_curve_matches_design() -> void:
 	var g := _grow()
 	var k := float(g.cfg["xp_k"])
 	var p := float(g.cfg["xp_pow"])
-	for row: Array in [[1, 233.0], [2, 595.0], [3, 1085.0], [10, 8152.0], [16, 19407.0]]:
+	for row: Array in [[1, 233.0], [2, 575.0], [3, 1027.0], [10, 7266.0], [16, 16895.0]]:
 		check(absf(g.xp_need(int(row[0])) - float(row[1])) <= 2.0, "%d레벨 필요 경험치 %.0f ≈ 시트 %.0f" % [row[0], g.xp_need(int(row[0])), row[1]])
 	check(g.xp_need(25) == roundf(k * pow(25.0, p)) and g.xp_need(60) == roundf(k * pow(60.0, p)), "25~70레벨은 줄임·늘림 없이 공식 그대로")
-	check(absf(g.xp_need(99) / (k * pow(99.0, p)) - 3.0) < 0.01, "99레벨은 공식의 3배(대심연 끝)")
-	# 시트 가정: 1레벨 분당 경험치 571.63 × 적 경험치 배율(1 + 0.12×(L−1)) — 레벨 10까지 약 27분 · 12까지 약 42분
+	check(absf(g.xp_need(99) / (k * pow(99.0, p)) - 3.75) < 0.01, "99레벨은 공식의 3.75배(대심연 끝)")
+	# 시트 가정: 1레벨 분당 경험치 571.63 × 적 경험치 배율(1 + 0.12×(L−1)) — 레벨 10까지 약 25분 · 12까지 약 38분
 	var mins := 0.0
 	for l in range(1, 12):
 		mins += g.xp_need(l) / (571.63 * (1.0 + 0.12 * float(l - 1)))
@@ -210,7 +210,7 @@ func test_enemy_level_scales_hp_dmg_xp_and_diff() -> void:
 	check(is_equal_approx(w.out_k(e, "combo", &""), 0.6), "10레벨 위 적: 주는 피해 −40%(상한)")
 	check(is_equal_approx(w.in_k(e), 1.4), "받는 피해 +40%(상한)")
 	var xp := w.player.growth.kill_xp(10.0, "", 11)
-	check(is_equal_approx(xp, 10.0 * 2.2), "경험치 × (1 + 0.12 × 10)")
+	check(is_equal_approx(xp, 10.0 * float(gr["kill_xp_k"]) * 2.2), "경험치 × 퀘스트 몫 채움(kill_xp_k) × (1 + 0.12 × 10)")
 
 
 func test_spawned_enemies_get_map_levels() -> void:
@@ -335,9 +335,12 @@ func test_skill_book_items_have_icons_and_names() -> void:
 		# g1.3.191: 기본 Q = 1레벨 몸 기술(배운 채 시작), 몸 기술은 16레벨 안에 다 열림(시트 기술_기준)
 		var q := str(data.loadout(cid).get("skill_q", ""))
 		eq(int((pool[q] as Dictionary).get("lv", 0)), 1, "%s 기본 Q %s = 1레벨" % [cid, q])
-		for id: String in pool:
-			if str((pool[id] as Dictionary)["kind"]) == "art":
-				check(int((pool[id] as Dictionary)["lv"]) <= 16, "%s.%s 16레벨 안에 열림" % [cid, id])
+		for id: String in pool:   # 전직 기술(g1.3.289 path)은 빼고 — 대표 기술 15 · 둘째 기술 45(시트 02 전직)
+			var pd: Dictionary = pool[id]
+			if str(pd["kind"]) == "art" and str(pd.get("path", "")) == "":
+				check(int(pd["lv"]) <= 16, "%s.%s 16레벨 안에 열림" % [cid, id])
+			elif str(pd["kind"]) == "art":
+				eq(int(pd["lv"]), 15 if int(pd.get("adv", 1)) == 1 else 45, "%s.%s 전직 기술 레벨" % [cid, id])
 		# 직업 고르기 화면(주인공 없이 balance에서 바로) — g1.3.178 뒤 빈 이름이 나오던 것
 		var cs := ClassSelect.new()
 		cs.data = data

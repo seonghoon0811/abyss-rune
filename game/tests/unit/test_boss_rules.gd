@@ -51,13 +51,14 @@ func test_seq_data() -> void:
 	var b := default_data().section("boss")
 	var nd := default_data().section("named")
 	var all := {}
+	var defs: Dictionary = (b["moves"] as Dictionary).merged(nd["moves"])   # 네임드는 보스 기술도 쓴다(World.give_moves)
 	for k: String in b["seqs"]:
 		if not k.begins_with("_"):
 			var kit: Variant = b["kits"].get(k, b["kits_by_map"].get(BOSS_MAP.get(k, "")))   # 지도 하나에만 사는 보스는 그 지도의 묶음
 			all[k] = [b["seqs"][k], kit, b["moves"]]
 	for k: String in nd["foes"]:
 		if (nd["foes"][k] as Dictionary).has("seq"):
-			all[k] = [nd["foes"][k]["seq"], nd["foes"][k]["moves"], nd["moves"]]
+			all[k] = [nd["foes"][k]["seq"], nd["foes"][k]["moves"], defs]
 	check(all.size() >= 4, "차례표 %d" % all.size())
 	for k: String in all:
 		var last := 2.0

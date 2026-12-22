@@ -103,7 +103,7 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng, plv: 
 		elif fd < e_near and kind != "boss":
 			mobs = _soften(mobs, near_max + 1, false)
 		var rp := _pack(nav, rng, c, mobs, str(mk.get("name", "")))
-		rp["faction"] = _fac_at(map, at)
+		rp["faction"] = str(mk.get("faction", _fac_at(map, at)))
 		for k: String in ["need", "flag"]:   # g1.3.178: 조건이 켜져야 서는 무리 · 쓰러뜨리면 켜지는 조건
 			if mk.has(k):
 				rp[k] = str(mk[k])
@@ -532,7 +532,7 @@ static func _dense_candidates(map: MapDef, nav: NavGrid) -> Array[Vector2]:
 static func npc_spots(map: MapDef) -> Array[Vector2]:
 	var out: Array[Vector2] = []
 	for pr: Dictionary in map.props:
-		if str(pr.get("m", "")) != "npc" or pr.has("until"):
+		if str(pr.get("m", "")) != "npc" or pr.has("until") or pr.has("wild"):   # wild = 들판에 나와 있는 이야기 속 사람
 			continue
 		var at := Vector2(float(pr["at"][0]), float(pr["at"][1]))
 		if pr.has("group"):   # 옮겨 다니는 사람은 온 자리에서만 비운다(Settlements._clear_camps)

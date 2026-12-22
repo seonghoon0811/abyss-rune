@@ -30,9 +30,9 @@ def swing(rng, heavy: float = 1.0) -> np.ndarray:
 
 
 def off_rune(rng, dur: float = 1.2, base: int = 62) -> np.ndarray:
-    """적 쪽 룬: 반음 어긋난 두 음이 맥놀이(유리 녹음 바탕)."""
+    """적 쪽 룬: 50센트(반의 반음) 어긋난 두 음이 맥놀이(유리 녹음 바탕) — 시트 13 룬_규칙 「적 = 50센트 어긋난 음」."""
     a = kit.glass_hum(dur, rng, dsp.mtof(base), 0.4)
-    b = kit.glass_hum(dur, rng, dsp.mtof(base + 1) * 1.004, 0.6)
+    b = kit.glass_hum(dur, rng, dsp.mtof(base + 0.5), 0.6)
     return (a + b) * 0.5 * env_points(dur, [(0, 0), (0.15, 1), (dur * 0.8, 0.9), (dur, 0)])
 
 
@@ -434,7 +434,7 @@ def _ember_core(rng, i):
 def _chisel3(rng, i):
     parts = []
     for k in range(3):
-        parts += [(pick("METLImpt_HammerAnvil", rng) * 0.6, k * 0.7, 1.0), (resample_pitch(pick("impactMining", rng), -3) * 0.8, k * 0.7, 1.0),
+        parts += [(pick("METLImpt_HammerAnvil_OS", rng) * 0.6, k * 0.7, 1.0), (resample_pitch(pick("impactMining", rng), -3) * 0.8, k * 0.7, 1.0),
                   (rocks(rng, 0.5) * 0.3, k * 0.7 + 0.05, 1.0)]
     return mix(*parts)
 
@@ -524,12 +524,12 @@ def _last_name(rng, i):
 # ================================================================== 적 룬 예고: 어긋난 음이 끊기면 피한다(시험 — 거구 brute)
 
 @snd("tell/rune_hold", n=3, cat="tell", vol=-2, max=4, dist=30,
-     desc="적 룬 예고(시험: 거구): 공격 준비 동안 반음 어긋난 두 음이 맥놀이하며 차오름 — 이 음이 뚝 끊기는 순간이 피할 때")
+     desc="적 룬 예고(시험: 거구): 공격 준비 동안 50센트 어긋난 두 음이 맥놀이하며 차오름 — 이 음이 뚝 끊기는 순간이 피할 때")
 def _rune_hold(rng, i):
     d = 1.6
     base = [61, 63, 58][i % 3]
     a = kit.glass_hum(d, rng, dsp.mtof(base), 0.3)
-    b = kit.glass_hum(d, rng, dsp.mtof(base + 1), 0.3)
+    b = kit.glass_hum(d, rng, dsp.mtof(base + 0.5), 0.3)   # 50센트: 반음보다 「틀린 음」으로 들림
     rise = np.linspace(0.35, 1.0, sec(d)) ** 1.5           # 갈수록 커지고 맥놀이가 빨라지는 느낌
     trem = 0.75 + 0.25 * np.sin(2 * np.pi * np.cumsum(np.linspace(4, 11, sec(d))) / dsp.SR)
     low = lp(noise(d, rng, "brown"), 120) * 0.3
@@ -539,4 +539,24 @@ def _rune_hold(rng, i):
 
 @snd("tell/rune_cut", n=3, cat="tell", vol=-4, max=4, dist=30, desc="적 룬 예고가 끊기는 순간: 유리 딸깍 + 숨 멈춤(지금 피하라)")
 def _rune_cut(rng, i):
-    return mix((hp(lamp_glass(rng, 8), 2000) * 0.6, 0, 1.0), (hp(noise(0.03, rng), 3000) * env_exp(0.03, 0.006), 0, 0.8))
+    # 유리 녹음의 첫 딸깍만(뒤따르는 파편 소리까지 넣으면 「끊김」이 여러 번 울려 피할 때를 흐림)
+    g = dsp.trim(lamp_glass(rng, 8), -40)[: sec(0.14)]
+    g = dsp.fade(g, 0.001, 0.08)
+    return mix((hp(g, 2000) * 0.6, 0, 1.0), (hp(noise(0.03, rng), 3000) * env_exp(0.03, 0.006), 0, 0.8))
+
+
+# 사슬 감독 브렌(g1.3.292)
+@nm("bren_whistle", "브렌 휘파람: 손가락 휘파람 둘(짧게 · 길게 올렸다 꺾음)")
+def _bren_whistle(rng, i):
+    def one(d: float, f0: float, f1: float, f2: float) -> np.ndarray:
+        n = sec(d)
+        u = np.arange(n) / n
+        f = np.where(u < 0.35, f0 + (f1 - f0) * (u / 0.35) ** 0.6, f1 + (f2 - f1) * ((u - 0.35) / 0.65) ** 2.2)
+        f = f * (1 + 0.006 * np.sin(2 * np.pi * rng.uniform(17, 23) * u * d) + 0.004 * dsp.lfo_noise(d, 40, rng)[:n])
+        ph = 2 * np.pi * np.cumsum(f) / dsp.SR
+        air = dsp.sweep_bp_fast(noise(d, rng)[:n], f.astype(np.float32), 9.0)
+        x = 0.75 * np.sin(ph) + 0.10 * np.sin(2 * ph) + 0.5 * air
+        return (x * env_points(d, [(0, 0), (0.025, 1), (d * 0.8, 0.85), (d, 0)])[:n]).astype(np.float32)
+    k = rng.uniform(0.95, 1.05)
+    dry = mix((one(0.16, 1650 * k, 2350 * k, 2250 * k), 0, 0.9), (one(0.62, 1500 * k, 2700 * k, 1750 * k), 0.24, 1.0))
+    return dsp.reverb(dry, "field", 0.18)

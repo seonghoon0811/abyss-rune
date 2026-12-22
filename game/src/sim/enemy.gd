@@ -7,6 +7,7 @@ extends Entity
 
 enum State { IDLE, CHASE, WINDUP, RECOVER, HURT, RETURN, DEAD, MOVE, GROGGY, RISE }
 
+var spill_i: int = 0                 ## 보스가 흘린 빛 구간(World._boss_spill)
 var kind: String = "husk"
 var name: String = ""
 var rank: String = "normal"     ## normal | elite | named
@@ -106,6 +107,11 @@ var root_t: float = 0.0          ## 묶임 남은 시간(g1.3.189 길잡이 바�
 var launch_t: float = -1.0       ## 띄워진 순간의 세계 시각(화면이 몸을 띄움). 띄워진 동안은 움찔(HURT)로 묶임
 var launch_h: float = 0.0        ## 띄운 높이(m)
 var dead_t: float = 0.0
+## 사슬에 묶여 부려지던 사람(g1.3.292, balance enemies.<종류>.loose): 쓰러지면 죽지 않고 사슬이 끊긴다. 주저앉았다가 달아난다.
+var loose := false
+var _flee := Vector2.INF
+const LOOSE_KNEEL := 1.3
+const LOOSE_TIME := 9.0
 var state_t: float = 0.0        ## 지금 상태로 들어온 뒤 지난 시간
 var cd_t: float = 0.0
 var knock_v := Vector2.ZERO
@@ -226,6 +232,7 @@ func setup(kind_name: String, cfg: Dictionary, at: Vector2) -> void:
 	cooldown = float(cfg.get("cd", 1.2))
 	dmg = float(cfg.get("dmg", 6.0))
 	poise = bool(cfg.get("poise", false))
+	loose = bool(cfg.get("loose", false))
 	lunge = float(cfg.get("lunge", 0.0))
 	attacks = cfg.get("attacks", []) as Array
 	_base = {}
@@ -456,6 +463,13 @@ func apply_named(nid: String, foe: Dictionary, t: Dictionary) -> void:
 	leash = maxf(leash, 30.0)
 
 
+## 처음 만나는 보스는 덜 아프게(g1.3.284): 레벨 boss_early_lv까지 boss_early배 → boss_early_until 레벨에 1배(고르게).
+## 레벨 8쯤에는 장비를 대충 끼운 사람이 많아 같은 배율이면 한두 번 늦은 것으로 진다.
+static func boss_early(lv: int, s: Dictionary) -> float:
+	var from := float(s.get("boss_early_lv", 1))
+	return lerpf(float(s.get("boss_early", 1.0)), 1.0, clampf((float(lv) - from) / maxf(float(s.get("boss_early_until", 1)) - from, 1.0), 0.0, 1.0))
+
+
 ## 레벨을 정하고 체력·피해에 배수를 곱한다(종류·순위 값 위에). 한 번만 부른다.
 func set_level(lv: int, hp_k: float, dmg_k: float) -> void:
 	level = maxi(lv, 1)
@@ -527,7 +541,9 @@ func _tick(dt: float, w: World) -> void:
 			elif leader != null and leader.state == State.IDLE:
 				_follow_leader(dt, w)
 		State.CHASE:
-			if not pl.alive or pos.distance_to(home) > leash or w.in_safe(pos):
+			# 안전 구역에 집이 있는 적(떠돌이 상인이 곁에 자리 잡은 네임드 등)은 돌아서지 않는다: 예전엔 맞을 때마다
+			# 제자리에서 돌아가 생명이 가득 차 끝내 안 쓰러졌다(굶주린 순례자 엘다, g1.3.279)
+			if not pl.alive or pos.distance_to(home) > leash or w.in_safe(pos, home):
 				_enter(State.RETURN)
 			elif not moves.is_empty():
 				_boss_think(dt, w, dist, to_pl)
@@ -580,9 +596,9 @@ func _tick(dt: float, w: World) -> void:
 			if hurt_t <= 0.0:
 				_enter(State.CHASE)
 		State.RETURN:
-			# 돌아가는 길에 곁을 지나가면 다시 쫓는다(g1.3.217 — 예전엔 집에 닿을 때까지 나를 못 본 척했다)
+			# 돌아가는 길에 곁을 지나가면 다시 쫓는다(g1.3.226 — 예전엔 집에 닿을 때까지 나를 못 본 척했다)
 			if pl.alive and state_t > 1.5 and dist < aggro * 0.7 and pos.distance_to(home) < leash * 0.7 and not w.in_safe(pl.pos) \
-					and not w.kindle.calms(self, w) and _senses(dist, dt, w):
+					and not w.kindle.calms(self, w) and w.can_wake(pack) and _senses(dist, dt, w):
 				_enter(State.CHASE)
 			elif pos.distance_to(home) < 1.0:
 				hp = hp_max
@@ -592,6 +608,8 @@ func _tick(dt: float, w: World) -> void:
 				_go_toward(home, run_speed * 1.2, dt, w.nav)
 		State.DEAD:
 			dead_t += dt
+			if loose:
+				_run_off(dt, w)
 			if respawn >= 0.0 and dead_t >= respawn:
 				_revive()
 
@@ -601,7 +619,7 @@ func aim_lock() -> float:
 	return windup * 0.7 if shot.is_empty() else clampf(windup - SHOT_LOCK, windup * 0.2, windup * 0.7)
 
 
-## 알아챔(g1.3.217, 성훈 님 12-22 15:58 「몬스터들도 나를 인식하고 오지 않아」): 예전엔 걷는 길이 곧게 뚫려야만 봐서,
+## 알아챔(g1.3.226, 성훈 님 12-22 15:58 「몬스터들도 나를 인식하고 오지 않아」): 예전엔 걷는 길이 곧게 뚫려야만 봐서,
 ## 돌담·상자 하나 너머 몇 걸음 거리의 무리가 서 있기만 했다. 이제 셋 중 하나면 알아챈다.
 ##   곧게 보임 · 낮은 물건만 사이에 있음(돌아가는 길이 거의 곧음) · 가까운 발소리(HEAR m 안, 돌아올 길이 있음)
 const HEAR := 6.0
@@ -618,7 +636,7 @@ func _senses(dist: float, dt: float, w: World) -> bool:
 	return way >= 0.0 and way <= (HEAR_PATH if dist < HEAR else (dist + radius + w.player.radius) * 1.35)
 
 
-## 길이 막혀 제자리에 선 몸을 풀어 준다(g1.3.217): 다가가야 하는데 STUCK초 동안 못 움직이면 옆으로 자리를 옮겨 보고,
+## 길이 막혀 제자리에 선 몸을 풀어 준다(g1.3.226): 다가가야 하는데 STUCK초 동안 못 움직이면 옆으로 자리를 옮겨 보고,
 ## 세 번 그래도 안 되면 집으로 물러난다(멍하니 서 있지 않는다).
 const STUCK := 1.6
 var _stuck_t := 0.0
@@ -688,6 +706,8 @@ func _chase(dist: float, to_pl: Vector2, dt: float, w: World) -> void:
 			if turns:
 				w.turns.light(self, w)
 			return
+		if may and dist > near_d and not w.nav.line_clear(pos, w.player.pos):
+			may = false   # 뛰어드는 공격은 담 너머로 하지 않는다
 		if may and _try_attack(w, dist, to_pl):
 			if turns:
 				w.turns.light(self, w)
@@ -753,6 +773,8 @@ func _wait_turn(dist: float, to_pl: Vector2, r: float, clear: bool, dt: float, w
 			return false
 	elif dist > (r + RuneTurns.NEAR if cd_t <= 0.0 else 4.5):
 		return false
+	elif dist > r and not w.nav.line_clear(pos, w.player.pos):
+		return false   # 사이에 담이 있으면 거기서 차례를 기다리지 않고 돌아서 온다(g1.3.226)
 	if cd_t <= 0.0 and _near_t >= settle and w.turns.ask(self, w):
 		return false
 	_wait_t -= dt
@@ -1429,6 +1451,31 @@ func _enter(s: State) -> void:
 	if s == State.DEAD:
 		dead_t = 0.0
 		alive = true   # 몸은 쓰러진 채 잠깐 남는다(화면이 dead_t로 사라짐을 그림)
+
+
+## 맞지 않고 싸움을 그친다(사슬 감독이 쓰러져 풀려난 사람).
+func drop_dead() -> void:
+	_enter(State.DEAD)
+
+
+## 사슬이 끊긴 사람이 싸움에서 멀어진다(나와 반대쪽 → 막히면 옆으로).
+func _run_off(dt: float, w: World) -> void:
+	speed_now = 0.0
+	if dead_t < LOOSE_KNEEL:
+		return
+	if _flee == Vector2.INF:
+		var away := pos - w.player.pos
+		var a := away.angle() if away.length_squared() > 0.01 else facing
+		var best := -1.0
+		for k: float in [0.0, 0.7, -0.7, 1.4, -1.4]:
+			var p := w.nav.nearest_walkable(pos + Vector2.from_angle(a + k) * 26.0, 6.0)
+			if p != Vector2.INF and p.distance_to(w.player.pos) > best and not w.nav.find_path(pos, p).is_empty():
+				best = p.distance_to(w.player.pos)
+				_flee = p
+		if _flee == Vector2.INF:
+			_flee = pos
+	if pos.distance_to(_flee) > 0.6:
+		_go_toward(_flee, run_speed, dt, w.nav)
 
 
 func _go_toward(goal: Vector2, spd: float, dt: float, nav: NavGrid, w: World = null, look: bool = true) -> void:

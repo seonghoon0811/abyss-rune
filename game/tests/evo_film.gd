@@ -11,6 +11,7 @@ const MAIN_SCENE := "res://src/app/main.tscn"
 
 var _out := "/tmp/evo_film"
 var _list := ""
+var _fps := 10                     ## --fixed-fps와 같게(--fps=30: 칼 궤적·베기 호가 한 장에 다 지나가 버리지 않게 — 대표 기술 전후 비교)
 var _main: Node
 var _cmd := PlayerCmd.new()
 var _world: World
@@ -22,6 +23,8 @@ func _init() -> void:
 			_out = arg.get_slice("=", 1)
 		elif arg.begins_with("--list="):
 			_list = arg.get_slice("=", 1)
+		elif arg.begins_with("--fps="):
+			_fps = int(arg.get_slice("=", 1))
 	DirAccess.make_dir_recursive_absolute(_out)
 	_run.call_deferred()
 
@@ -57,9 +60,13 @@ func _film_one(stand: Vector2, f: PackedStringArray) -> void:
 	var pack := int(f[4])
 	var hp := float(f[5])
 	var again: Array = []
+	var other := {}   # 다른 칸 누르기(「q1.2」 = 1.2초에 Q — 점등사 문자는 다른 칸 기술이 지나가야 터진다)
 	if f[6] != "-":
 		for t in f[6].split(","):
-			again.append(int(round(float(t) * 10.0)))
+			if t.begins_with("q"):
+				other[int(round(float(t.substr(1)) * float(_fps)))] = &"skill_q"
+			else:
+				again.append(int(round(float(t) * float(_fps))))
 	var seconds := float(f[7])
 	var ahead := Vector2(0.6, -1.0).normalized()
 	if f.size() > 8 and f[8] != "-":
@@ -111,20 +118,23 @@ func _film_one(stand: Vector2, f: PackedStringArray) -> void:
 	pl.rebuild_skills()
 	var sd: Dictionary = pl.skills.get(&"skill_w", {})
 	print("%s: 진화 %s · 룬 변화 %s" % [name, sd.get("evo_name", "-"), (sd.get("fam_row", {}) as Dictionary).get("name", "-")])
-	await _frames(4)
+	await _frames(4 * _fps / 10)
 	_cmd.cursor = pl.pos + ahead * 3.0
 	_cmd.presses[&"skill_w"] = true
-	var n := int(seconds * 10.0)
+	var n := int(seconds * float(_fps))
 	for i in n:
 		await process_frame
-		if i in again:
+		if other.has(i):
+			_cmd.cursor = pl.pos + ahead * 3.0
+			_cmd.presses[other[i]] = true
+		elif i in again:
 			_cmd.cursor = pl.pos + ahead * 6.0
 			_cmd.presses[&"skill_w"] = true
 		else:
 			_cmd.presses.clear()
 		await RenderingServer.frame_post_draw
 		var img := root.get_texture().get_image()
-		img.save_jpg(_out.path_join("%s_%02d.jpg" % [name, i]), 0.85)
+		img.save_jpg(_out.path_join("%s_%03d.jpg" % [name, i] if _fps > 10 else "%s_%02d.jpg" % [name, i]), 0.85)
 
 
 func _enemy(p: Vector2, hp: float) -> void:

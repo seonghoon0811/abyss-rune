@@ -217,6 +217,38 @@ func test_r_leap_lands_at_cursor_and_slams() -> void:
 	check(w2.player.pos.distance_to(p2) < 7.6, "최대 7.5m까지만 뛴다")
 
 
+## g1.3.294: 벽·담 쪽으로 도약해도 한 프레임에 훌쩍 건너뛰지 않고, 벽 너머로 넘어가지 않는다(들판 지도 여러 자리·여러 쪽).
+func test_r_leap_never_teleports() -> void:
+	var worst := 0.0
+	var crossed := 0
+	var blocked := 0
+	var w := World.new(default_data(), 1, "field_01")
+	var home := w.player.pos
+	w.enemies.clear()
+	for seed_i in 60:
+		w.player.rune = 100.0
+		for k: StringName in w.player.skill_cd:
+			w.player.skill_cd[k] = 0.0
+		var ang := seed_i * 2.399
+		var spot := w.nav.nearest_walkable(home + Vector2.from_angle(ang) * (4.0 + seed_i * 0.6), 6.0)
+		if spot == Vector2.INF:
+			continue
+		w.player.pos = spot
+		var to := spot + Vector2.from_angle(ang * 1.7) * 7.0
+		if not w.nav.line_clear(spot, to):
+			blocked += 1
+		var last := spot
+		for i in 60:
+			w.step(_cmd(to, &"skill_r") if i == 0 else _cmd(to))
+			worst = maxf(worst, w.player.pos.distance_to(last))
+			last = w.player.pos
+		if w.nav.path_length(spot, last) > 16.0:
+			crossed += 1
+	check(blocked >= 10, "막힌 쪽으로 뛴 경우가 충분 (%d)" % blocked)
+	check(worst < 0.55, "한 프레임에 가장 멀리 %.2fm" % worst)
+	eq(crossed, 0, "벽 너머로 넘어간 적 없음")
+
+
 func test_ult_cleave_then_delayed_blast() -> void:
 	var w := _world()
 	var p := w.player.pos
@@ -288,3 +320,31 @@ func test_same_time_strikes_all_fire() -> void:
 			if e["kind"] == &"skill_strike" and e["key"] == key:
 				seen[int(e["i"])] = true
 		check(seen.size() == strikes.size(), "%s %s 판정 %d개 모두(본 것 %s)" % [pair[0], key, strikes.size(), str(seen.keys())])
+
+
+## 공격 단추를 누른 채 기술을 써도 판정이 나간 뒤에야 끊긴다(g1.3.271 — 점등사 서리 각인·잿불 각인이 터지기 전에 평타로 끊겨 룬빛만 쓰고 아무 일도 없었다).
+func test_held_attack_never_cuts_a_skill_before_it_lands() -> void:
+	var balance := default_data().balance
+	for cid: String in balance["classes"]:
+		var arts: Variant = balance["classes"][cid]
+		if not arts is Dictionary:
+			continue
+		for pool: String in ["arts", "letters", "words"]:
+			for id: Variant in (arts as Dictionary).get(pool, {}):
+				var def: Variant = arts[pool][id]
+				if not def is Dictionary or not (def as Dictionary).has("cancel") or not (def as Dictionary).has("strikes"):
+					continue
+				var last := 0.0
+				for sp: Dictionary in def["strikes"]:
+					last = maxf(last, float(sp.get("t", 0.0)))
+				check(float(def["cancel"]) > last, "%s %s 끊을 수 있는 때 %.2f > 마지막 판정 %.2f" % [cid, id, def["cancel"], last])
+	var w := _world()
+	w.set_class("mage")
+	w.player.rune = 200.0
+	var cmd := _cmd(w.player.pos + Vector2(4, 0), &"skill_q")
+	cmd.attack_held = true
+	var seen := 0
+	for e in _run(w, cmd, 1.0):
+		if e["kind"] == &"skill_strike" and e["key"] == &"skill_q":
+			seen += 1
+	check(seen == 2, "공격을 누른 채 쓴 서리 각인도 판정 둘이 나감(본 것 %d)" % seen)

@@ -202,6 +202,7 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 		if e.tier != "minor":
 			_add_twist_fx(e.rank == "boss" or e.tier == "mid")
 	_death_anim = "death_a" if e.id % 2 == 0 else "death_b"
+	model.merge_parts(["Drall_Gate"])   # 문지기의 문은 내려놓으면 손에서 사라진다(drop_gate)
 	_build_bar()
 
 
@@ -213,7 +214,7 @@ func render(alpha: float, delta: float, dist: float, cam_basis: Basis) -> void:
 			model.relic.visible = true
 	var e := enemy
 	var near := dist < SHOW_DIST
-	visible = near and (e.manner != null or e.state != Enemy.State.DEAD or _dead_t < PETRIFY_TIME + CRUMBLE_TIME + FREEZE_AT)
+	visible = near and (e.manner != null or e.state != Enemy.State.DEAD or e.loose or _dead_t < PETRIFY_TIME + CRUMBLE_TIME + FREEZE_AT)
 	model.anim.active = visible
 	if not visible:
 		_placed = false
@@ -229,12 +230,12 @@ func render(alpha: float, delta: float, dist: float, cam_basis: Basis) -> void:
 	else:
 		var tau := 0.025 if e.state == Enemy.State.MOVE else SOFT_POS   # 보스 기술은 예고 장판과 자리가 맞아야 한다
 		_follow.step(Vector3(p.x, 0.0, p.y), tau, delta)
-		if e.state != Enemy.State.DEAD:
+		if e.state != Enemy.State.DEAD or e.loose:
 			rotation.y = lerp_angle(rotation.y, -e.interp_facing(alpha), 1.0 - exp(-delta / SOFT_YAW))
 	position = _follow.pos + Vector3(0.0, _launch_y(e) + _air + _fly_y(e) + _rise_y(e), 0.0)
 	if _shadow != null:
 		_shadow.global_position = Vector3(_follow.pos.x, 0.04, _follow.pos.z)
-		_shadow.visible = e.state != Enemy.State.DEAD
+		_shadow.visible = e.state != Enemy.State.DEAD or e.loose
 	if _aura_ring != null:
 		_aura_ring.global_position = Vector3(_follow.pos.x, 0.1, _follow.pos.z)
 		# g1.3.200: 싸울 때만 — 쉬는 무리까지 푸른 고리를 둘러 방마다 푸른 원이 겹쳤다
@@ -256,7 +257,7 @@ func render(alpha: float, delta: float, dist: float, cam_basis: Basis) -> void:
 	_update_bar(cam_basis, delta)
 
 
-## 땅에서 일어남(큰 무리, g1.3.218): 땅 밑에서 제 높이로 올라온다.
+## 땅에서 일어남(큰 무리, g1.3.227): 땅 밑에서 제 높이로 올라온다.
 func _rise_y(e: Enemy) -> float:
 	if e.state != Enemy.State.RISE:
 		return 0.0
@@ -264,7 +265,7 @@ func _rise_y(e: Enemy) -> float:
 	return -e.height * scale_k * 0.85 * pow(1.0 - f, 1.6)
 
 
-## 켜진 룬(g1.3.217): 준비 동작 동안 발에서 머리로 빛이 차오르고, 치는 순간 꺼진다. 맞아 끊기면 잠깐 사그라진다.
+## 켜진 룬(g1.3.226): 준비 동작 동안 발에서 머리로 빛이 차오르고, 치는 순간 꺼진다. 맞아 끊기면 잠깐 사그라진다.
 func _render_rune(delta: float) -> void:
 	var e := enemy
 	if e.turns and e.state == Enemy.State.WINDUP:
@@ -592,8 +593,23 @@ func _drive_move(e: Enemy) -> void:
 		model.set_anim_speed(clampf(e.speed_now / (_stride[int(STEP_ANIMS[model.current])] * scale_k), 0.6, 2.2))
 
 
+## 사슬이 끊긴 사람(g1.3.292): 재로 굳지 않는다. 무릎이 꺾였다가 일어나 달아난다.
+func _drive_loose(entered: bool) -> void:
+	if entered:
+		_fx.cancel_telegraph(enemy.id)
+		model.restart("knockback", 0.06, 1.3)
+		_bar.visible = false
+	elif enemy.dead_t < Enemy.LOOSE_KNEEL and enemy.dead_t > 0.45:
+		model.play("crouch", 0.3, 1.0)
+	elif enemy.dead_t >= Enemy.LOOSE_KNEEL:
+		_drive_loco(enemy.speed_now)
+
+
 ## 죽음: 쓰러지기 시작 → FREEZE_AT에 멈추며 잿빛 돌로 굳음 → 위에서부터 부서져 재가 흩날림.
 func _drive_death(entered: bool, delta: float) -> void:
+	if enemy.loose:
+		_drive_loose(entered)
+		return
 	if entered and (enemy.blast_r > 0.0 or enemy.swarm) and not _blasted:   # 재 떼는 베인 자리에서 바로 재로 흩어진다(g1.3.211)
 		_blasted = true
 		_dead_t = FREEZE_AT + PETRIFY_TIME   # 굳는 단계를 건너뛰고 바로 흩어짐

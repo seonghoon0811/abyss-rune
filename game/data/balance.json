@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.242",
+  "version": "g1.3.295",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -67,23 +67,51 @@
     "cd": 2.5
   },
   "flask": {
-    "_note": "1 물약(디아블로·POE식 충전형, 위임 결정 g1.3.0). charges = 최대 개수, heal = 최대 체력 대비 회복량, time = 회복이 퍼지는 시간(초), kills_per_charge = 이만큼 처치하면 1개 참. 귀환 등불에서 일어나거나 등불을 켜면 가득 참.",
-    "charges": 3,
-    "heal": 0.45,
-    "time": 1.2,
-    "kills_per_charge": 4
+    "_note": "숨등(g1.3.274, 옛 빛 플라스크) — 생명의 빛을 담는 등. cap = 처음 담는 양, cap_lamp = 등불 하나 켤 때 느는 양, cap_max = 그 끝, sip = 한 번 붓는 양(모자라면 있는 만큼), min_pour = 이보다 적으면 못 부음, heal = sip을 다 부었을 때 최대 생명 대비, burst = 그중 바로 낫는 몫, time = 나머지가 퍼지는 초, wait = 다음에 부을 때까지, trickle = 1초마다 저절로 차는 양, gain = 처치 때 담기는 양(등급별), boss_step·boss_spill = 보스 체력이 이만큼 깎일 때마다 흘리는 빛, boon = 직업 덤(guard 받는 피해 감소, speed 이동, rune 룬빛). 값(g1.3.276): 밸런스 스레드 셈(시트 12 흐름_변수 d.regen_fl 1.6) — 숨등 가지 값(heal 0.45·trickle 0.8·boss_spill 15·cap_lamp 8·cap_max 240)은 중간 보스(90~180초) 한 판에 생명 약 6개를 채워 안 피해도 이김 → heal 0.2·trickle 0.2·boss_spill 5·cap_lamp 4·cap_max 180(한 판에 생명 약 1.6배).",
+    "cap": 100,
+    "cap_lamp": 4,
+    "cap_max": 180,
+    "sip": 25,
+    "min_pour": 5,
+    "heal": 0.2,
+    "burst": 0.4,
+    "time": 1.0,
+    "wait": 0.6,
+    "trickle": 0.2,
+    "gain": {
+      "normal": 6,
+      "elite": 20,
+      "named": 50,
+      "boss": 100
+    },
+    "boss_step": 0.1,
+    "boss_spill": 5,
+    "boon": {
+      "berserker": {
+        "guard": 0.2,
+        "time": 3.0
+      },
+      "hunter": {
+        "speed": 0.2,
+        "time": 3.0
+      },
+      "mage": {
+        "rune": 25
+      }
+    }
   },
   "growth": {
     "_note": "성장(5단계 성장 설계 v2 — knowledge/claude/5단계-성장-설계안-v2.md, 위임 결정 값 · g1.3.13x 성장 틀). 규칙 = src/sim/growth.gd. 경험치: 다음 레벨까지 = round(xp_k × L^xp_pow × 초반 줄임 × 대심연 늘림), 상한 max_level. 초반 줄임 = 1레벨 early_xp배 → early_xp_until 레벨에 1배(고르게), 대심연 늘림 = late_xp_from 레벨 1배 → late_xp_to 레벨 late_xp배. g1.3.192 = 구글 시트 레벨_점검 탭 값(최고 100·대심연 70·레벨 10까지 약 27분·F 칸 레벨 12까지 약 42분, 성훈 님 12-22 10:57·10:58). 처치 경험치 = enemies.*.exp × 순위(named_xp·boss_xp) × (1 + enemy_xp_lv × (적 레벨 − 1)). 적 레벨 = data/world.json 마디의 lv 범위 안에서 지도 시작점에서 멀수록 높음(네임드 +named_lv, 보스 = 범위 끝 + boss_lv). 적 체력 × enemy_hp_lv^(L−1), 피해 × enemy_dmg_lv^(L−1). 레벨 차 d(적 − 나): 주는 피해 −diff_k×d, 받는 피해 +diff_k×d(±diff_cap). 능력치(분배 없음): stats = 직업별 레벨당 근력 str · 기민 agi · 룬 감응 aff, prime = 직업 주 능력치 → 모든 피해 × (1+prime_k)^점수(레벨 몫 ≈ 적 체력 오름의 0.4제곱), 생명의 빛 = 직업 체력 × life_lv^(L−1), 기민 1점 = 치명 +agi_crit, 룬 감응 1점 = 룬빛 최대 +aff_rune · 그릇 룬 피해 +aff_vessel. 단련 점: 레벨마다 1 → 열린 칸(unlock: 키 → 레벨) 기술 배우기 1점 · 랭크 올리기 1점(최대 rank_max, 랭크마다 그 기술 피해 +rank_k). 그릇 칸이 열리는 레벨 = vessel. 첫 그릇 룬 = rune_gift_lv가 되고 야영지에 있을 때 세라가 줌, 다음 룬 = 첫 네임드·첫 보스 처치(이미 다 가졌으면 빛 조각 dup_shards). 빛 조각: 처치마다 shard_kill(네임드 ×named_shards, 보스 ×boss_shards). 잿불 바치기: 바친 누계가 camp_light 문턱을 넘을 때마다 빛 단계 +1 → 맹세 칸 = oath_base + 빛 단계. 맹세(oaths) = 옛 영구 강화 16 중 지금 규칙에 닿는 12(effect 이름 = Player가 읽는 칸, val = 크기). 총합 상한(성장 v2 7장 '처음보다 1.3배')은 칸 6 × 약 5%로 지킴. xp_k 120 → 250(g1.3.138, tests/growth_bot.gd 파수꾼 15분×3시드: 5레벨 4.3분 → 10.8분, 2레벨 0.35분 → 0.6분; 설계 목표 1→2 1.5분·2→10 레벨당 2~5분. 봇은 쉬지 않고 싸워 사람보다 빠름 — 3판이라 참고 수준).",
     "xp_k": 1550,
-    "xp_pow": 1.05,
+    "xp_pow": 1.0,
     "max_level": 100,
     "early_xp": 0.15,
     "early_xp_until": 25,
-    "late_xp": 3.0,
+    "late_xp": 3.75,
     "late_xp_from": 70,
     "late_xp_to": 99,
     "enemy_xp_lv": 0.12,
+    "kill_xp_k": 2.5,
     "named_xp": 5.0,
     "boss_xp": 15.0,
     "enemy_hp_lv": 1.0527,
@@ -215,7 +243,7 @@
       },
       "alchemy": {
         "name": "연금술의 맹세",
-        "desc": "물약 +1",
+        "desc": "숨등을 한 번 더 부을 만큼 더 담는다",
         "effect": "flask",
         "val": 1
       },
@@ -226,10 +254,422 @@
         "val": 0.2
       }
     },
-    "early_hurt": 0.2,
+    "early_hurt": 0.45,
     "early_hurt_from": 5,
     "early_hurt_until": 16,
-    "early_named": 0.3
+    "early_named": 0.3,
+    "paths": {
+      "gs.hwatotjigi": {
+        "name": "화톳지기",
+        "weapon": "gs",
+        "cls": "berserker",
+        "line": "불씨를 땅에 놓아 들판을 태운다",
+        "play": "불을 깔고 그 위에서 싸운다",
+        "axes": [
+          "잿불 피해",
+          "기술 넓이"
+        ],
+        "adv1": "hwatotbul",
+        "adv2": "deulbul",
+        "lv1": 15,
+        "lv2": 45,
+        "trial_id": "trial_gs",
+        "trial": "꺼지지 않는 화로"
+      },
+      "gs.gareumkkun": {
+        "name": "가름꾼",
+        "weapon": "gs",
+        "cls": "berserker",
+        "line": "한 번 크게 갈라 끝낸다",
+        "play": "불씨를 모아 한 번에 태운다",
+        "axes": [
+          "치명 피해",
+          "정예 피해"
+        ],
+        "adv1": "hankal",
+        "adv2": "gareuma",
+        "lv1": 15,
+        "lv2": 45,
+        "trial_id": "trial_gs",
+        "trial": "꺼지지 않는 화로"
+      },
+      "sns.seongbyeokjigi": {
+        "name": "성벽지기",
+        "weapon": "sns",
+        "cls": "berserker",
+        "line": "버티고 막아 되돌려준다",
+        "play": "맞을 때를 골라 막는다",
+        "axes": [
+          "막기",
+          "받는 피해 줄임"
+        ],
+        "adv1": "doldam",
+        "adv2": "bitjang",
+        "lv1": 15,
+        "lv2": 45,
+        "trial_id": "trial_sns",
+        "trial": "닫힌 성문"
+      },
+      "sns.seonbongkkun": {
+        "name": "선봉꾼",
+        "weapon": "sns",
+        "cls": "berserker",
+        "line": "방패를 앞세워 길을 뚫는다",
+        "play": "멈추지 않고 들이받는다",
+        "axes": [
+          "이동 빠르기",
+          "무력화"
+        ],
+        "adv1": "bitgil",
+        "adv2": "mulkko",
+        "lv1": 15,
+        "lv2": 45,
+        "trial_id": "trial_sns",
+        "trial": "닫힌 성문"
+      },
+      "ga.beolmokkkun": {
+        "name": "벌목꾼",
+        "weapon": "ga",
+        "cls": "berserker",
+        "line": "크게 휘둘러 무리를 넘어뜨린다",
+        "play": "무리 한가운데서 휘두른다",
+        "axes": [
+          "기술 넓이",
+          "칼날 피해"
+        ],
+        "adv1": "areumdeuri",
+        "adv2": "supgil",
+        "lv1": 15,
+        "lv2": 45,
+        "trial_id": "trial_ga",
+        "trial": "돌이 된 거목"
+      },
+      "ga.paamkkun": {
+        "name": "파암꾼",
+        "weapon": "ga",
+        "cls": "berserker",
+        "line": "땅을 부숴 단단한 적을 무너뜨린다",
+        "play": "틈을 내고 거기를 다시 친다",
+        "axes": [
+          "무력화",
+          "정예 피해"
+        ],
+        "adv1": "neodeol",
+        "adv2": "goljjagi",
+        "lv1": 15,
+        "lv2": 45,
+        "trial_id": "trial_ga",
+        "trial": "돌이 된 거목"
+      },
+      "da.dokkichumkkun": {
+        "name": "도끼춤꾼",
+        "weapon": "da",
+        "cls": "berserker",
+        "line": "춤추듯 돌며 멈추지 않는다",
+        "play": "손을 쉬지 않고 불씨를 쥐고 있는다",
+        "axes": [
+          "공격 빠르기",
+          "이동 빠르기"
+        ],
+        "adv1": "bukchum",
+        "adv2": "sinbaram",
+        "lv1": 15,
+        "lv2": 45,
+        "trial_id": "trial_da",
+        "trial": "멈추지 않는 북"
+      },
+      "da.pitgilkkun": {
+        "name": "핏길꾼",
+        "weapon": "da",
+        "cls": "berserker",
+        "line": "상처를 쌓아 한꺼번에 터뜨린다",
+        "play": "여럿에게 상처를 묻히고 터뜨린다",
+        "axes": [
+          "상처 피해",
+          "치명 확률"
+        ],
+        "adv1": "saengchaegi",
+        "adv2": "noeul",
+        "lv1": 15,
+        "lv2": 45,
+        "trial_id": "trial_da",
+        "trial": "멈추지 않는 북"
+      },
+      "bow.byeoljapi": {
+        "name": "별잡이",
+        "weapon": "bow",
+        "cls": "hunter",
+        "line": "아주 멀리서 큰 것 하나를 꿰뚫는다",
+        "play": "자리를 잡고 깊이 당긴다",
+        "axes": [
+          "치명 피해",
+          "정예 피해"
+        ],
+        "adv1": "saetbyeol",
+        "adv2": "oejul",
+        "lv1": 15,
+        "lv2": 45,
+        "trial_id": "trial_bow",
+        "trial": "먼 등불"
+      },
+      "bow.bitbalkkun": {
+        "name": "빗발꾼",
+        "weapon": "bow",
+        "cls": "hunter",
+        "line": "하늘을 화살로 덮는다",
+        "play": "넓은 자리에 계속 쏟는다",
+        "axes": [
+          "기술 넓이",
+          "화살 수"
+        ],
+        "adv1": "yeoubi",
+        "adv2": "eoksu",
+        "lv1": 15,
+        "lv2": 45,
+        "trial_id": "trial_bow",
+        "trial": "먼 등불"
+      },
+      "hx.juldaleumkkun": {
+        "name": "줄달음꾼",
+        "weapon": "hx",
+        "cls": "hunter",
+        "line": "달리면서 쏘고 멈추지 않는다",
+        "play": "둘레를 돌며 쏜다",
+        "axes": [
+          "이동 빠르기",
+          "공격 빠르기"
+        ],
+        "adv1": "juldaleum",
+        "adv2": "baramkkot",
+        "lv1": 15,
+        "lv2": 45,
+        "trial_id": "trial_hx",
+        "trial": "무너지는 다리"
+      },
+      "hx.deotsanyangkkun": {
+        "name": "덫사냥꾼",
+        "weapon": "hx",
+        "cls": "hunter",
+        "line": "길목에 덫을 깔고 몰아넣는다",
+        "play": "덫을 먼저 깔고 그쪽으로 몰아넣는다",
+        "axes": [
+          "덫 피해",
+          "묶는 시간"
+        ],
+        "adv1": "olmu",
+        "adv2": "beoljip",
+        "lv1": 15,
+        "lv2": 45,
+        "trial_id": "trial_hx",
+        "trial": "무너지는 다리"
+      },
+      "hvx.posu": {
+        "name": "포수",
+        "weapon": "hvx",
+        "cls": "hunter",
+        "line": "크게 터뜨려 통째로 날린다",
+        "play": "무리가 뭉치기를 기다려 쏜다",
+        "axes": [
+          "터짐 넓이",
+          "잿불 피해"
+        ],
+        "adv1": "bulgama",
+        "adv2": "bulbada",
+        "lv1": 15,
+        "lv2": 45,
+        "trial_id": "trial_hvx",
+        "trial": "막힌 갱도"
+      },
+      "hvx.jaksalkkun": {
+        "name": "작살꾼",
+        "weapon": "hvx",
+        "cls": "hunter",
+        "line": "큰 적을 박아 놓고 무너뜨린다",
+        "play": "한 놈을 묶고 그 뒤까지 꿴다",
+        "axes": [
+          "무력화",
+          "관통"
+        ],
+        "adv1": "jaksal",
+        "adv2": "kkochi",
+        "lv1": 15,
+        "lv2": 45,
+        "trial_id": "trial_hvx",
+        "trial": "막힌 갱도"
+      },
+      "jav.doebureumkkun": {
+        "name": "되부름꾼",
+        "weapon": "jav",
+        "cls": "hunter",
+        "line": "박고 거두기를 되풀이해 두 번 벤다",
+        "play": "창을 뿌려 놓고 거둔다",
+        "axes": [
+          "되돌아오는 피해",
+          "대기 줄임"
+        ],
+        "adv1": "sseolmul",
+        "adv2": "beteul",
+        "lv1": 15,
+        "lv2": 45,
+        "trial_id": "trial_jav",
+        "trial": "열두 과녁"
+      },
+      "jav.ttwimchangkkun": {
+        "name": "뜀창꾼",
+        "weapon": "jav",
+        "cls": "hunter",
+        "line": "공중에서 내리꽂는다",
+        "play": "뛰어들고 뛰어 나온다",
+        "axes": [
+          "치명 확률",
+          "이동 빠르기"
+        ],
+        "adv1": "solgae",
+        "adv2": "mulchongsae",
+        "lv1": 15,
+        "lv2": 45,
+        "trial_id": "trial_jav",
+        "trial": "열두 과녁"
+      },
+      "staff.deungdaejigi": {
+        "name": "등대지기",
+        "weapon": "staff",
+        "cls": "mage",
+        "line": "빛을 세워 그 안을 내 땅으로 만든다",
+        "play": "빛 안에서 버티며 싸운다",
+        "axes": [
+          "빛 반경",
+          "등불막"
+        ],
+        "adv1": "deungdae",
+        "adv2": "boreumdal",
+        "lv1": 15,
+        "lv2": 45,
+        "trial_id": "trial_staff",
+        "trial": "꺼진 벽화"
+      },
+      "staff.hoekjapi": {
+        "name": "획잡이",
+        "weapon": "staff",
+        "cls": "mage",
+        "line": "문자를 이어 한꺼번에 터뜨린다",
+        "play": "많이 새기고 순서대로 터뜨린다",
+        "axes": [
+          "문자 피해",
+          "대기 줄임"
+        ],
+        "adv1": "ieumjul",
+        "adv2": "siltarae",
+        "lv1": 15,
+        "lv2": 45,
+        "trial_id": "trial_staff",
+        "trial": "꺼진 벽화"
+      },
+      "orb.byeoljigi": {
+        "name": "별지기",
+        "weapon": "orb",
+        "cls": "mage",
+        "line": "구슬을 늘려 온 둘레를 별로 채운다",
+        "play": "구슬을 달고 적 사이를 걷는다",
+        "axes": [
+          "구슬 수",
+          "구슬 넓이"
+        ],
+        "adv1": "dalmati",
+        "adv2": "byeoljari",
+        "lv1": 15,
+        "lv2": 45,
+        "trial_id": "trial_orb",
+        "trial": "기울어진 천문대"
+      },
+      "orb.geuneuljigi": {
+        "name": "그늘지기",
+        "weapon": "orb",
+        "cls": "mage",
+        "line": "빛을 삼킨 검은 구슬로 짓누른다",
+        "play": "모아 두었다가 꺼뜨려 터뜨린다",
+        "axes": [
+          "그림자 피해",
+          "느려짐"
+        ],
+        "adv1": "ttanggeomi",
+        "adv2": "hanbam",
+        "lv1": 15,
+        "lv2": 45,
+        "trial_id": "trial_orb",
+        "trial": "기울어진 천문대"
+      },
+      "tome.chaekjangjigi": {
+        "name": "책장지기",
+        "weapon": "tome",
+        "cls": "mage",
+        "line": "책장으로 화면을 덮는다",
+        "play": "넓게 흩뿌리고 걸어 다닌다",
+        "axes": [
+          "기술 넓이",
+          "책장 수"
+        ],
+        "adv1": "nunbora",
+        "adv2": "nabi",
+        "lv1": 15,
+        "lv2": 45,
+        "trial_id": "trial_tome",
+        "trial": "타다 남은 서고"
+      },
+      "tome.nangdokkkun": {
+        "name": "낭독꾼",
+        "weapon": "tome",
+        "cls": "mage",
+        "line": "읽은 것을 되풀이해 울린다",
+        "play": "좋은 기술을 골라 겹쳐 읽는다",
+        "axes": [
+          "되울림 피해",
+          "대기 줄임"
+        ],
+        "adv1": "dolrimnorae",
+        "adv2": "auseong",
+        "lv1": 15,
+        "lv2": 45,
+        "trial_id": "trial_tome",
+        "trial": "타다 남은 서고"
+      },
+      "chain.bulnolikkun": {
+        "name": "불놀이꾼",
+        "weapon": "chain",
+        "cls": "mage",
+        "line": "등불을 휘둘러 불길로 그림을 그린다",
+        "play": "불길을 깔고 그 위를 휩쓴다",
+        "axes": [
+          "잿불 피해",
+          "공격 빠르기"
+        ],
+        "adv1": "bulsure",
+        "adv2": "haebaragi",
+        "lv1": 15,
+        "lv2": 45,
+        "trial_id": "trial_chain",
+        "trial": "바람 골 등불길"
+      },
+      "chain.jongjigi": {
+        "name": "종지기",
+        "weapon": "chain",
+        "cls": "mage",
+        "line": "등불을 내려쳐 빛을 울린다",
+        "play": "박자를 맞춰 찍고 울린다",
+        "axes": [
+          "무력화",
+          "빛 반경"
+        ],
+        "adv1": "soebuk",
+        "adv2": "meondong",
+        "lv1": 15,
+        "lv2": 45,
+        "trial_id": "trial_chain",
+        "trial": "바람 골 등불길"
+      }
+    },
+    "path_trial": false,
+    "_paths_note": "전직(g1.3.289, 시트 02 「전직」 24갈래): 레벨 15에 대표 기술(adv1)을 배우는 순간 그 갈래로 전직, 레벨 45에 둘째 기술(adv2). 바꾸기 = 야영지 단련 되돌리기(무료). path_trial = 전직 시험을 마쳐야 하나(시험 내용은 아직 없음 → false). 무기가 게임에 없는 갈래는 기술도 아직 없음."
   },
   "combo": {
     "_note": "좌클릭 연속 베기(Q3 1-4·1-6). 한 타 = 준비(windup) → 타격(active, 시작 순간 판정) → 마무리(recovery, 이동·대시로 끊김). 누르고 있거나 입력이 기억돼 있으면 chain_at(마무리 시작부터 초)에 다음 타. 3타째 뒤 chain_window 안에 다시 누르면 1타부터. range = 내 중심에서 적 몸 가장자리까지 닿는 거리(m), arc = 부채꼴 각도. 룬빛: 적을 1마리 이상 맞히면 rune_gain, 더 맞힌 적마다 rune_extra, 한 타 최대 rune_max. g1.3.107(성훈 님 12-21 「평타가 휙휙 파리채」): 대검 무게 — 준비 0.08 → 0.18·0.16·0.30초, 마무리 길게, 타마다 앞으로 내딛기 step(m, 준비 40%부터 판정까지). 한 바퀴(3타) 1.02 → 1.6초라 초당 피해·룬빛이 같게 배수(3.9 → 6.1)와 룬빛(rune_gain 10 → 16·extra 2 → 3·max 16 → 25)을 같은 비율로 올림. g1.3.111(성훈 님 12-21 「너무 어색 — 두 손으로도, 한 손으로도 무겁게」): 작가 동작을 제 박자로(view ActorView.COMBO_CLIPS) — 1·2타 한 손 무거운 베기, 3타 두 손 내려찍기(g1.3.128 제자리 — 뛰어오르지 않음, step 0.6 → 0.3). 준비 = 동작의 감기 그대로 0.30·0.29·0.47초, 한 바퀴 1.46 → 1.92초라 배수(1.9·2.05·3.45)·룬빛(16 → 20·3 → 4·25 → 33)을 다시 맞춤(같은 15초 허수아비 시험: 옛 초당 피해 82.5·룬빛 28.9 → 새 83.7·29.2 — 새 판은 21번 다 맞음, 옛 판은 28번 중 26).",
@@ -773,7 +1213,8 @@
         0.78,
         0.74,
         0.7
-      ]
+      ],
+      "loose": true
     },
     "miner": {
       "attacks": [
@@ -1298,7 +1739,7 @@
       "role": "보스(거인 망자)",
       "radius": 1.05,
       "height": 4.2,
-      "hp": 510,
+      "hp": 310,
       "speed": 1.0,
       "run": 2.6,
       "aggro": 14,
@@ -1322,7 +1763,7 @@
       "role": "보스(거구 광부)",
       "radius": 0.95,
       "height": 3.6,
-      "hp": 520,
+      "hp": 260,
       "speed": 1.15,
       "run": 2.9,
       "aggro": 14,
@@ -1345,7 +1786,8 @@
       ],
       "boss_body": true,
       "no_crown": true,
-      "crystals": false
+      "crystals": false,
+      "act_boss": true
     },
     "hound": {
       "name": "잿빛 들개",
@@ -1583,7 +2025,7 @@
       "role": "보스(균열)",
       "radius": 1.35,
       "height": 2.4,
-      "hp": 300,
+      "hp": 420,
       "speed": 1.0,
       "run": 5.0,
       "aggro": 22,
@@ -1594,7 +2036,7 @@
       "recover": 1.2,
       "cd": 2.2,
       "lunge": 3.2,
-      "dmg": 22,
+      "dmg": 20,
       "exp": 0,
       "scale": 1.7,
       "body": "crystal_predator",
@@ -1606,7 +2048,8 @@
         0.9,
         1.0
       ],
-      "eye_size": 0.45
+      "eye_size": 0.45,
+      "act_boss": true
     },
     "carrion_crow": {
       "name": "시체 까마귀",
@@ -1695,7 +2138,7 @@
       "role": "보스(공방)",
       "radius": 1.25,
       "height": 5.0,
-      "hp": 520,
+      "hp": 455,
       "speed": 0.9,
       "run": 2.4,
       "aggro": 20,
@@ -1705,7 +2148,7 @@
       "windup": 1.0,
       "recover": 1.2,
       "cd": 2.2,
-      "dmg": 26,
+      "dmg": 21,
       "exp": 0,
       "scale": 2.8,
       "poise": true,
@@ -1841,7 +2284,7 @@
       "role": "보스(균열)",
       "radius": 1.6,
       "height": 2.6,
-      "hp": 440,
+      "hp": 850,
       "speed": 0.9,
       "run": 3.0,
       "aggro": 22,
@@ -1851,7 +2294,7 @@
       "windup": 0.85,
       "recover": 1.3,
       "cd": 2.3,
-      "dmg": 24,
+      "dmg": 21,
       "exp": 0,
       "scale": 2.0,
       "body": "rift_mother",
@@ -1900,7 +2343,7 @@
       "role": "보스(수도원)",
       "radius": 0.9,
       "height": 3.8,
-      "hp": 340,
+      "hp": 260,
       "speed": 1.0,
       "run": 2.6,
       "aggro": 16,
@@ -2019,7 +2462,7 @@
       "role": "보스(외성 보루)",
       "radius": 1.0,
       "height": 4.0,
-      "hp": 290,
+      "hp": 160,
       "speed": 1.0,
       "run": 2.7,
       "aggro": 16,
@@ -2029,7 +2472,7 @@
       "windup": 1.0,
       "recover": 1.3,
       "cd": 2.4,
-      "dmg": 18,
+      "dmg": 17,
       "poise": true,
       "exp": 75,
       "scale": 2.2,
@@ -2135,7 +2578,7 @@
     "pack_base": 4,
     "pack_per_lv": 1,
     "max_awake": 2,
-    "respawn_time": 300,
+    "respawn_time": 120,
     "respawn_far": 32,
     "horde": {
       "cap": 40,
@@ -2152,11 +2595,14 @@
     },
     "named_hp": 9,
     "named_dmg": 1.3,
-    "boss_hp": 28,
-    "boss_dmg": 1.5,
+    "boss_hp": 32,
+    "boss_dmg": 2.0,
+    "boss_early": 0.65,
+    "boss_early_lv": 8,
+    "boss_early_until": 20,
     "elite_hp": 2,
     "elite_dmg": 1.0,
-    "act_boss_hp": 56,
+    "act_boss_hp": 62,
     "camp_calm_r": 100,
     "camp_calm_max": 4,
     "camp_calm_gap": 16,
@@ -13036,7 +13482,7 @@
     }
   },
   "turns": {
-    "_note": "켜진 룬(공격 순번)과 빛 끊기(g1.3.216·217, RuneTurns, 기획서 17 2장·시트 05 공격_순번·배치_기준). zones = 규칙을 쓰는 구역(* = 게임 전체). tiers = 레벨이 lv 이하일 때의 단: 함께 켜질 수 있는 끝(all 전체, 나머지는 역할마다)과 잇달아 켜지는 사이 gap초는 내 레벨로, 닿은 뒤 숨 고르기 settle초·알아채는 거리 끝 aggro_max·다가오는 빠르기 run_k배(끝 run_max, 아래 끝 run_min)·준비 동작 windup_k배·네임드 기술 박자 named_tempo배는 적 레벨로 고른다. notice = 알아챈 뒤 살피는 초. view = 화면에 보이는 땅(m, 45도 카메라 앞뒤와 좌우 반폭). break_hp = 튄 빛의 피해(끊긴 적 최대 생명의 몫), dark = 끊긴 뒤 새 룬이 안 켜지는 초, chain = 잇달아 튀는 끝. break_on = 빛 끊기를 켬(봇 비교용).",
+    "_note": "켜진 룬(공격 순번)과 빛 끊기(g1.3.216·226, RuneTurns, 기획서 17 2장·시트 05 공격_순번·배치_기준). zones = 규칙을 쓰는 구역(* = 게임 전체). tiers = 레벨이 lv 이하일 때의 단: 함께 켜질 수 있는 끝(all 전체, 나머지는 역할마다)과 잇달아 켜지는 사이 gap초는 내 레벨로, 닿은 뒤 숨 고르기 settle초·알아채는 거리 끝 aggro_max·다가오는 빠르기 run_k배(끝 run_max, 아래 끝 run_min)·준비 동작 windup_k배·네임드 기술 박자 named_tempo배는 적 레벨로 고른다. notice = 알아챈 뒤 살피는 초. view = 화면에 보이는 땅(m, 45도 카메라 앞뒤와 좌우 반폭). break_hp = 튄 빛의 피해(끊긴 적 최대 생명의 몫), dark = 끊긴 뒤 새 룬이 안 켜지는 초, chain = 잇달아 튀는 끝. break_on = 빛 끊기를 켬(봇 비교용).",
     "zones": {
       "*": []
     },
@@ -13124,8 +13570,12 @@
     "chain": 5
   },
   "kindle": {
-    "_note": "타오름과 큰 무리(g1.3.218, Kindle, 기획서 17 2-4·시트 05 타오름). kill·elite·rune(손 기술 룬빛 1마다)·ult = 오르는 점, steps = 단에 닿는 점, hold 뒤 1초에 decay씩 식음. scale = 점수 문턱과 식는 빠르기에 함께 곱함(시험 구역은 적이 기획서 들판의 5분의 1쯤이라 줄여 잡음). waves = 일어나는 몸 차례, alive_max = 함께 살아 있는 끝, next_left·next_t = 다음 물결 조건(남은 수 이하 또는 지난 초). bank = 등불에 옮길 때 빛 조각(1단·2단), win_shards = 큰 무리를 이겼을 때.",
-    "zones": {},
+    "_note": "타오름과 큰 무리(g1.3.227, Kindle, 기획서 17 2-4·시트 05 타오름). kill·elite·rune(손 기술 룬빛 1마다)·ult = 오르는 점, steps = 단에 닿는 점, hold 뒤 1초에 decay씩 식음. scale = 점수 문턱과 식는 빠르기에 함께 곱함(시험 구역은 적이 기획서 들판의 5분의 1쯤이라 줄여 잡음). waves = 일어나는 몸 차례, alive_max = 함께 살아 있는 끝, next_left·next_t = 다음 물결 조건(남은 수 이하 또는 지난 초). bank = 등불에 옮길 때 빛 조각(1단·2단), win_shards = 큰 무리를 이겼을 때.",
+    "zones": {
+      "field_01": [
+        "z3"
+      ]
+    },
     "kill": 0.5,
     "elite": 3.0,
     "rune": 0.04,
@@ -13137,7 +13587,7 @@
     ],
     "hold": 5.0,
     "decay": 1.5,
-    "scale": 0.225,
+    "scale": 0.17,
     "rest": 90.0,
     "stare_r": 14.0,
     "calm_r": 40.0,
@@ -13423,7 +13873,7 @@
               "t": 0.0,
               "shape": "circle",
               "radius": 3.1,
-              "mul": 0.62,
+              "mul": 0.9,
               "knock": 0.3
             }
           ],
@@ -14245,7 +14695,8 @@
               "ahead": 1.0,
               "mul": 1.3,
               "knock": 2.6,
-              "stun": 0.3
+              "stun": 0.3,
+              "side_knock": true
             },
             {
               "t": 0.6,
@@ -14458,8 +14909,8 @@
         "paengi": {
           "lv": 7,
           "name": "선회검",
-          "rune": "팽이",
-          "gloss": "도는 팽이",
+          "rune": "맴",
+          "gloss": "한자리를 도는 움직임",
           "icon": "b_paengi",
           "cost": 22,
           "cd": 6.0,
@@ -14482,7 +14933,7 @@
               "style": "spin_blade"
             }
           ],
-          "desc": "대검을 팽이처럼 눕혀 돌려 던진다. 칼은 앞으로 날아가며 지나는 모든 적을 베고, 끝에서 꺾여 손으로 되돌아오며 한 번 더 벤다. 칼이 돌아올 때까지 빈손으로 기다렸다가 받는다.",
+          "desc": "대검을 눕혀 맴돌게 던진다. 칼은 앞으로 날아가며 지나는 모든 적을 베고, 끝에서 꺾여 손으로 되돌아오며 한 번 더 벤다. 칼이 돌아올 때까지 빈손으로 기다렸다가 받는다.",
           "evo": {
             "a": {
               "branch": "a",
@@ -14705,7 +15156,7 @@
               "spread": 0,
               "speed": 15.0,
               "range": 11.0,
-              "width": 4.2,
+              "width": 6.0,
               "pierce": -1,
               "mul": 2.8,
               "knock": 1.8,
@@ -14895,8 +15346,8 @@
         "me": {
           "lv": 13,
           "name": "파성추",
-          "rune": "메",
-          "gloss": "떡메·쇠메처럼 내리치는 큰 방망이",
+          "rune": "모루",
+          "gloss": "쇠를 올려놓고 치는 받침",
           "icon": "b_me",
           "cost": 30,
           "cd": 10.0,
@@ -15117,8 +15568,8 @@
         "dorikkae": {
           "lv": 16,
           "name": "잿불 난무",
-          "rune": "도리깨",
-          "gloss": "곡식을 두드려 터는 도리깨질",
+          "rune": "불바람",
+          "gloss": "불길을 몰고 오는 바람",
           "icon": "b_dorikkae",
           "cost": 28,
           "cd": 9.0,
@@ -15170,7 +15621,7 @@
               "stun": 0.5
             }
           ],
-          "desc": "도리깨질하듯 대검을 좌우로 네 번 빠르게 내리치며 앞으로 밀고 나간 뒤, 몸을 한 바퀴 돌려 크게 휩쓸어 마무리한다. 벨 때마다 잿불 잔상이 남는다. 맞힐 때마다 불씨가 찬다.",
+          "desc": "대검을 좌우로 네 번 빠르게 내리치며 앞으로 밀고 나간 뒤, 몸을 한 바퀴 돌려 크게 휩쓸어 마무리한다. 벨 때마다 잿불 잔상이 남는다. 맞힐 때마다 불씨가 찬다.",
           "evo": {
             "a": {
               "branch": "a",
@@ -15403,6 +15854,1130 @@
               "unit": "비율",
               "r": 3.4,
               "at": "last_strike"
+            }
+          }
+        },
+        "hwatotbul": {
+          "lv": 15,
+          "path": "gs.hwatotjigi",
+          "adv": 1,
+          "name": "잿불 제단",
+          "rune": "화톳",
+          "gloss": "한데 모아 크게 지핀 불",
+          "icon": "b_me",
+          "cost": 30,
+          "cd": 12.0,
+          "time": 1.4,
+          "cancel": 1.17,
+          "altar": true,
+          "strikes": [
+            {
+              "t": 0.95,
+              "shape": "circle",
+              "at": 0.0,
+              "radius": 4.5,
+              "mul": 1.2,
+              "knock": 0.6,
+              "break": 2.0
+            },
+            {
+              "t": 0.95,
+              "shape": "zone",
+              "kind": "fire",
+              "r": 4.5,
+              "time": 6.0,
+              "tick": 0.5,
+              "burn": 2.0,
+              "mul": 0.35,
+              "light": true,
+              "altar": true,
+              "ember_ps": 1.0,
+              "drag_t": 2.5,
+              "drag_mul": 0.12,
+              "max": 1
+            },
+            {
+              "t": 1.0,
+              "shape": "circle",
+              "at": 3.2,
+              "side": 0.0,
+              "radius": 1.2,
+              "mul": 0.3,
+              "knock": 2.0,
+              "launch": 0.6
+            },
+            {
+              "t": 1.0,
+              "shape": "circle",
+              "at": 1.6,
+              "side": 2.77,
+              "radius": 1.2,
+              "mul": 0.3,
+              "knock": 2.0,
+              "launch": 0.6
+            },
+            {
+              "t": 1.0,
+              "shape": "circle",
+              "at": -1.6,
+              "side": 2.77,
+              "radius": 1.2,
+              "mul": 0.3,
+              "knock": 2.0,
+              "launch": 0.6
+            },
+            {
+              "t": 1.0,
+              "shape": "circle",
+              "at": -3.2,
+              "side": 0.0,
+              "radius": 1.2,
+              "mul": 0.3,
+              "knock": 2.0,
+              "launch": 0.6
+            },
+            {
+              "t": 1.0,
+              "shape": "circle",
+              "at": -1.6,
+              "side": -2.77,
+              "radius": 1.2,
+              "mul": 0.3,
+              "knock": 2.0,
+              "launch": 0.6
+            },
+            {
+              "t": 1.0,
+              "shape": "circle",
+              "at": 1.6,
+              "side": -2.77,
+              "radius": 1.2,
+              "mul": 0.3,
+              "knock": 2.0,
+              "launch": 0.6
+            }
+          ],
+          "desc": "대검을 거꾸로 땅에 박으면 둘레 4.5m에 룬 고리가 새겨지고 불기둥 여섯이 솟아 둘레 적을 밀어낸다. 6초 동안 고리 안이 타오르며, 그 안에서 쓰는 대검 기술은 친 자리에 불길을 끌고 나간다. 고리 안에 서 있으면 불씨가 1초에 하나씩 찬다.",
+          "icon_new": "b_hwatotbul",
+          "evo": {
+            "a": {
+              "branch": "a",
+              "rank": 3,
+              "name": "넓은 제단",
+              "text": "고리가 넓어지고 불기둥이 아홉으로 는다",
+              "mul": 0.95,
+              "cd_mul": 1.0,
+              "cost_add": 2.0,
+              "r_mul": 1.15,
+              "count_add": 3,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "linger",
+              "anim": "same",
+              "fx": "아홉 기둥이 만드는 불의 울타리",
+              "hit_k": 0.789,
+              "sum0": 4.4,
+              "sum1": 5.3,
+              "size": 1.15,
+              "patch": {
+                "strikes.2": {
+                  "t": 1.0,
+                  "shape": "circle",
+                  "at": 3.68,
+                  "side": 0.0,
+                  "radius": 1.38,
+                  "mul": 0.3,
+                  "knock": 2.0,
+                  "launch": 0.6
+                },
+                "strikes.3": {
+                  "t": 1.0,
+                  "shape": "circle",
+                  "at": 2.82,
+                  "side": 2.37,
+                  "radius": 1.38,
+                  "mul": 0.3,
+                  "knock": 2.0,
+                  "launch": 0.6
+                },
+                "strikes.4": {
+                  "t": 1.0,
+                  "shape": "circle",
+                  "at": 0.64,
+                  "side": 3.62,
+                  "radius": 1.38,
+                  "mul": 0.3,
+                  "knock": 2.0,
+                  "launch": 0.6
+                },
+                "strikes.5": {
+                  "t": 1.0,
+                  "shape": "circle",
+                  "at": -1.84,
+                  "side": 3.19,
+                  "radius": 1.38,
+                  "mul": 0.3,
+                  "knock": 2.0,
+                  "launch": 0.6
+                },
+                "strikes.6": {
+                  "t": 1.0,
+                  "shape": "circle",
+                  "at": -3.46,
+                  "side": 1.26,
+                  "radius": 1.38,
+                  "mul": 0.3,
+                  "knock": 2.0,
+                  "launch": 0.6
+                },
+                "strikes.7": {
+                  "t": 1.0,
+                  "shape": "circle",
+                  "at": -3.46,
+                  "side": -1.26,
+                  "radius": 1.38,
+                  "mul": 0.3,
+                  "knock": 2.0,
+                  "launch": 0.6
+                }
+              },
+              "add": [
+                {
+                  "t": 1.0,
+                  "shape": "circle",
+                  "at": -1.84,
+                  "side": -3.19,
+                  "radius": 1.38,
+                  "mul": 0.3,
+                  "knock": 2.0,
+                  "launch": 0.6
+                },
+                {
+                  "t": 1.0,
+                  "shape": "circle",
+                  "at": 0.64,
+                  "side": -3.62,
+                  "radius": 1.38,
+                  "mul": 0.3,
+                  "knock": 2.0,
+                  "launch": 0.6
+                },
+                {
+                  "t": 1.0,
+                  "shape": "circle",
+                  "at": 2.82,
+                  "side": -2.37,
+                  "radius": 1.38,
+                  "mul": 0.3,
+                  "knock": 2.0,
+                  "launch": 0.6
+                }
+              ],
+              "note": "불기둥 아홉이 3.7m 둘레에(울타리)"
+            },
+            "b": {
+              "branch": "b",
+              "rank": 3,
+              "name": "칼에 깃든 제단",
+              "text": "불 자리가 땅 대신 내 몸을 따라온다",
+              "mul": 0.9,
+              "cd_mul": 1.0,
+              "cost_add": 2.0,
+              "r_mul": 1.25,
+              "count_add": 0,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "orbit",
+              "anim": "same",
+              "fx": "걸음마다 따라 도는 룬 고리",
+              "hit_k": 0.9,
+              "sum0": 4.4,
+              "sum1": 4.4,
+              "size": 1.25,
+              "patch": {
+                "strikes.1.follow": true
+              },
+              "note": "제단이 몸을 따라옴 — 그동안 쓰는 대검 기술은 늘 불길을 끌고 나감"
+            },
+            "a2": {
+              "branch": "a",
+              "rank": 5,
+              "name": "화산의 심장",
+              "text": "2초마다 가운데서 불기둥이 터지고 불똥이 비처럼 떨어진다",
+              "mul": 1.35,
+              "cd_mul": 1.0,
+              "cost_add": 5.0,
+              "r_mul": 1.12,
+              "count_add": 3,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "repeat",
+              "anim": "same",
+              "fx": "하늘까지 치솟는 굵은 불기둥",
+              "hit_k": 0.837,
+              "sum0": 4.4,
+              "sum1": 7.1,
+              "size": 1.12,
+              "patch": {
+                "strikes.0.then": {
+                  "delay": 2.0,
+                  "shape": "circle",
+                  "at": 0.0,
+                  "radius": 2.4,
+                  "mul": 0.9,
+                  "knock": 1.2,
+                  "launch": 1.0,
+                  "look": "fire_geyser",
+                  "then": {
+                    "delay": 2.0,
+                    "shape": "circle",
+                    "at": 0.0,
+                    "radius": 2.4,
+                    "mul": 0.9,
+                    "knock": 1.2,
+                    "launch": 1.0,
+                    "look": "fire_geyser",
+                    "then": {
+                      "delay": 2.0,
+                      "shape": "circle",
+                      "at": 0.0,
+                      "radius": 2.4,
+                      "mul": 0.9,
+                      "knock": 1.2,
+                      "launch": 1.0,
+                      "look": "fire_geyser"
+                    }
+                  }
+                }
+              },
+              "note": "제단 가운데서 2초마다 불기둥(2·4·6초)"
+            },
+            "b2": {
+              "branch": "b",
+              "rank": 5,
+              "name": "제단 폭파",
+              "text": "칼을 뽑아 올리면 남은 불이 모두 칼에 감겨 앞으로 한꺼번에 뿜어진다",
+              "mul": 1.42,
+              "cd_mul": 1.05,
+              "cost_add": 5.0,
+              "r_mul": 1.23,
+              "count_add": 0,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "burst",
+              "anim": "new:anim_gs_hwatotbul_b2",
+              "fx": "칼을 따라 솟구치는 불의 파도",
+              "hit_k": 0.94,
+              "sum0": 4.4,
+              "sum1": 6.65,
+              "patch": {
+                "strikes.1.time": 1.6,
+                "time": 1.55,
+                "cancel": 1.32
+              },
+              "add": [
+                {
+                  "t": 1.3,
+                  "shape": "line",
+                  "from": 0.5,
+                  "length": 12.0,
+                  "width": 3.6,
+                  "mul": 2.6,
+                  "knock": 2.0,
+                  "launch": 0.6,
+                  "break": 1.5,
+                  "look": "fire_surge"
+                }
+              ],
+              "note": "칼을 뽑아 올리면 제단 불이 칼에 감겨 앞 12m로 뿜어짐(제단은 곧 꺼짐)"
+            }
+          },
+          "fam": {
+            "ember": {
+              "name": "꺼지지 않는 재",
+              "text": "고리 밖으로 나간 적도 계속 탄다",
+              "when": "zone",
+              "eff": "burn",
+              "v": 0.3,
+              "unit": "비율",
+              "at": "main_zone"
+            },
+            "blade": {
+              "name": "불 속의 칼날",
+              "text": "기둥마다 칼금이 바깥으로 뻗는다",
+              "when": "end",
+              "eff": "edge_wave",
+              "v": 0.35,
+              "unit": "비율",
+              "r": 5.0,
+              "at": "strikes",
+              "n": 4
+            },
+            "frost": {
+              "name": "푸른 제단",
+              "text": "불이 푸르게 얼어붙고 끝까지 있던 적은 얼음에 갇힌다",
+              "when": "end",
+              "eff": "freeze",
+              "v": 1.0,
+              "unit": "초",
+              "at": "zone_end"
+            },
+            "bolt": {
+              "name": "벼락 제단",
+              "text": "기둥 여섯 사이를 번개가 잇는다",
+              "when": "zone",
+              "eff": "chain_bolt",
+              "v": 0.3,
+              "unit": "비율",
+              "r": 5.0,
+              "at": "main_zone",
+              "every_s": 1.0,
+              "n": 3
+            },
+            "shadow": {
+              "name": "검은 화로",
+              "text": "불빛이 닿은 적의 그림자가 땅에 박힌다",
+              "when": "zone",
+              "eff": "root",
+              "v": 0.8,
+              "unit": "초",
+              "at": "main_zone"
+            }
+          }
+        },
+        "deulbul": {
+          "lv": 45,
+          "path": "gs.hwatotjigi",
+          "adv": 2,
+          "name": "겁화",
+          "rune": "들불",
+          "gloss": "들에 번지는 불",
+          "icon": "auto_wave",
+          "cost": 36,
+          "cd": 16.0,
+          "time": 1.6,
+          "cancel": 1.34,
+          "dash": 6.0,
+          "dash_from": 0.6,
+          "dash_to": 1.0,
+          "strikes": [
+            {
+              "t": 0.55,
+              "shape": "circle",
+              "at": 0.0,
+              "radius": 3.0,
+              "mul": 1.5,
+              "knock": 1.6,
+              "break": 1.0
+            },
+            {
+              "t": 0.6,
+              "shape": "wake_fires",
+              "r0": 1.0,
+              "r1": 9.0,
+              "speed": 14.0,
+              "width": 1.6,
+              "mul": 3.0,
+              "knock": 1.0,
+              "reach": 18.0,
+              "fires": 3,
+              "pillar": {
+                "r": 1.8,
+                "mul": 1.5,
+                "knock": 1.2,
+                "launch": 0.8
+              }
+            }
+          ],
+          "desc": "땅에 있는 내 불(18m 안 셋까지)과 내 자리를 모두 깨운다. 불마다 사람 키 두 배의 불의 벽이 사방 9m로 달려 나가고, 두 벽이 부딪히는 자리에서는 불기둥이 솟는다. 나는 앞으로 6m 나아간다.",
+          "icon_new": "b_deulbul",
+          "evo": {
+            "a": {
+              "branch": "a",
+              "rank": 3,
+              "name": "두 번 도는 불",
+              "text": "벽이 끝까지 갔다가 되돌아오며 한 번 더 태운다",
+              "mul": 1.0,
+              "cd_mul": 1.0,
+              "cost_add": 2.0,
+              "r_mul": 1.0,
+              "count_add": 0,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "return",
+              "anim": "same",
+              "fx": "바깥에서 안으로 조여 오는 불의 고리",
+              "hit_k": 0.6,
+              "sum0": 9.0,
+              "sum1": 15.0,
+              "patch": {
+                "strikes.1.back": true
+              },
+              "note": "벽이 9m 끝에서 안으로 조여 오며 한 번 더"
+            },
+            "b": {
+              "branch": "b",
+              "rank": 3,
+              "name": "한 줄기 겁화",
+              "text": "모든 불이 앞 한 줄로 합쳐져 달린다",
+              "mul": 1.3,
+              "cd_mul": 1.1,
+              "cost_add": 2.0,
+              "r_mul": 1.0,
+              "count_add": 0,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "charge",
+              "anim": "same",
+              "fx": "강처럼 굽이치는 불길",
+              "hit_k": 2.108,
+              "sum0": 9.0,
+              "sum1": 5.55,
+              "patch": {
+                "strikes.1.merge": {
+                  "length": 14.0,
+                  "per_len": 3.0,
+                  "width": 3.2,
+                  "per_fire": 0.35,
+                  "delay": 0.12
+                }
+              },
+              "note": "불마다 길이 +3m·너비 +0.6m·피해 +35%인 앞 한 줄"
+            },
+            "a2": {
+              "branch": "a",
+              "rank": 5,
+              "name": "불타는 지평선",
+              "text": "벽이 화면 끝까지 달리고 지난 자리가 3초 탄다",
+              "mul": 1.28,
+              "cd_mul": 1.0,
+              "cost_add": 5.0,
+              "r_mul": 1.29,
+              "count_add": 0,
+              "time": 3.0,
+              "lumen": 0.0,
+              "mech": "trail",
+              "anim": "same",
+              "fx": "화면 가장자리까지 물드는 주황빛",
+              "hit_k": 1.2,
+              "sum0": 9.0,
+              "sum1": 9.6,
+              "patch": {
+                "strikes.1.r1": 11.6,
+                "strikes.1.scorch": {
+                  "r": 8.0,
+                  "time": 3.0,
+                  "tick": 0.5,
+                  "burn": 3.0,
+                  "mul": 0.1
+                }
+              },
+              "note": "벽이 11.6m까지, 지난 자리 8m가 3초 탐"
+            },
+            "b2": {
+              "branch": "b",
+              "rank": 5,
+              "name": "불의 해일",
+              "text": "합쳐진 불이 파도처럼 일어서 앞의 무리를 덮쳐 터진다",
+              "mul": 1.42,
+              "cd_mul": 1.05,
+              "cost_add": 5.0,
+              "r_mul": 1.23,
+              "count_add": 0,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "burst",
+              "anim": "new:anim_gs_deulbul_b2",
+              "fx": "집채만 한 불의 파도",
+              "hit_k": 1.495,
+              "sum0": 9.0,
+              "sum1": 8.55,
+              "patch": {
+                "strikes.1.merge": {
+                  "length": 14.0,
+                  "per_len": 3.0,
+                  "width": 3.2,
+                  "per_fire": 0.35,
+                  "delay": 0.12,
+                  "speed": 30.0,
+                  "pop": {
+                    "radius": 4.5,
+                    "mul": 3.0,
+                    "knock": 2.2,
+                    "launch": 0.8,
+                    "break": 2.0
+                  }
+                }
+              },
+              "note": "합친 줄 끝에서 불의 파도가 4.5m를 덮쳐 터짐"
+            }
+          },
+          "fam": {
+            "ember": {
+              "name": "옮겨붙는 겁화",
+              "text": "불타 쓰러진 적이 새 불씨가 된다",
+              "when": "hit",
+              "eff": "burn_spread",
+              "v": 0.25,
+              "unit": "비율",
+              "r": 5.0
+            },
+            "blade": {
+              "name": "불꽃 칼날",
+              "text": "벽 앞머리에 칼날이 줄지어 달린다",
+              "when": "end",
+              "eff": "edge_wave",
+              "v": 0.35,
+              "unit": "비율",
+              "r": 6.0,
+              "at": "srcs"
+            },
+            "frost": {
+              "name": "흰 겁화",
+              "text": "불의 벽이 얼음 벽으로 바뀌어 지나간 적을 얼린다",
+              "when": "hit",
+              "eff": "freeze",
+              "v": 1.0,
+              "unit": "초"
+            },
+            "bolt": {
+              "name": "불벼락",
+              "text": "부딪힌 자리마다 벼락이 내리꽂힌다",
+              "when": "end",
+              "eff": "bolt_drop",
+              "v": 0.4,
+              "unit": "비율",
+              "r": 3.0,
+              "at": "pillars"
+            },
+            "shadow": {
+              "name": "재의 장막",
+              "text": "탄 자리에 남은 적이 약해진다",
+              "when": "zone",
+              "eff": "weaken",
+              "v": 0.12,
+              "unit": "비율",
+              "r": 4.0
+            }
+          }
+        },
+        "hankal": {
+          "lv": 15,
+          "path": "gs.gareumkkun",
+          "adv": 1,
+          "name": "일도양단",
+          "rune": "한칼",
+          "gloss": "단 한 번의 칼질",
+          "icon": "skill_w",
+          "cost": 30,
+          "cd": 12.0,
+          "time": 1.4,
+          "cancel": 1.17,
+          "burn": true,
+          "kill_ember": 3,
+          "dash": 3.0,
+          "dash_from": 0.42,
+          "dash_to": 0.56,
+          "strikes": [
+            {
+              "t": 0.48,
+              "shape": "cone",
+              "length": 6.0,
+              "angle": 150,
+              "mul": 0.6,
+              "knock": 0.0,
+              "then": {
+                "delay": 0.3,
+                "shape": "cone",
+                "length": 6.0,
+                "angle": 150,
+                "mul": 6.6,
+                "knock": 1.0,
+                "break": 2.0,
+                "look": "late_cut"
+              }
+            }
+          ],
+          "desc": "칼을 감추듯 뒤로 돌렸다가 한 걸음에 적을 지나치며 앞 150° 6m를 단 한 번 벤다. 0.3초 뒤 벤 적이 모두 갈라진다. 불씨를 모두 태워 하나에 피해 +12%, 쓰러뜨리면 불씨 셋을 돌려받는다.",
+          "icon_new": "b_hankal",
+          "evo": {
+            "a": {
+              "branch": "a",
+              "rank": 3,
+              "name": "넓은 선고",
+              "text": "칼금이 둥글게 넓어져 옆의 적까지 지나간다",
+              "mul": 0.9,
+              "cd_mul": 1.0,
+              "cost_add": 2.0,
+              "r_mul": 1.25,
+              "count_add": 2,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "split",
+              "anim": "same",
+              "fx": "초승달로 벌어지는 금빛 줄",
+              "hit_k": 0.9,
+              "sum0": 7.2,
+              "sum1": 7.2,
+              "size": 1.25,
+              "patch": {
+                "strikes.0.angle": 200,
+                "strikes.0.then.angle": 200
+              }
+            },
+            "b": {
+              "branch": "b",
+              "rank": 3,
+              "name": "끊긴 숨",
+              "text": "늦게 갈라지는 시간이 1초로 길어지고 그만큼 세진다",
+              "mul": 1.3,
+              "cd_mul": 1.1,
+              "cost_add": 2.0,
+              "r_mul": 1.0,
+              "count_add": 0,
+              "time": 1.0,
+              "lumen": 0.0,
+              "mech": "charge",
+              "anim": "same",
+              "fx": "숨소리까지 멎은 화면",
+              "hit_k": 1.3,
+              "sum0": 7.2,
+              "sum1": 7.2,
+              "patch": {
+                "strikes.0.then.delay": 1.0
+              },
+              "note": "갈라지기까지 1초"
+            },
+            "a2": {
+              "branch": "a",
+              "rank": 5,
+              "name": "두 번째 침묵",
+              "text": "갈라진 적마다 칼금이 하나씩 더 뻗어 뒤의 적을 가른다",
+              "mul": 1.28,
+              "cd_mul": 1.0,
+              "cost_add": 5.0,
+              "r_mul": 1.34,
+              "count_add": 4,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "chain",
+              "anim": "same",
+              "fx": "적에게서 적으로 이어지는 금빛 줄",
+              "hit_k": 1.047,
+              "sum0": 7.2,
+              "sum1": 8.8,
+              "patch": {
+                "strikes.0.then.then": {
+                  "delay": 0.15,
+                  "shape": "cone",
+                  "length": 11.0,
+                  "angle": 50,
+                  "mul": 1.6,
+                  "knock": 1.2,
+                  "look": "late_cut_far"
+                }
+              },
+              "note": "갈라진 뒤 칼금이 뒤로 11m 더 뻗음"
+            },
+            "b2": {
+              "branch": "b",
+              "rank": 5,
+              "name": "멈춘 세상",
+              "text": "1초 동안 적의 움직임이 멎고, 그사이 세 번을 베어 한꺼번에 갈라진다",
+              "mul": 1.35,
+              "cd_mul": 1.0,
+              "cost_add": 5.0,
+              "r_mul": 1.12,
+              "count_add": 2,
+              "time": 1.0,
+              "lumen": 0.0,
+              "mech": "repeat",
+              "anim": "new:anim_gs_hankal_b2",
+              "fx": "멎은 화면에 겹치는 세 줄",
+              "hit_k": 0.45,
+              "sum0": 7.2,
+              "sum1": 21.6,
+              "patch": {
+                "strikes.0.stun": 1.0,
+                "strikes.0.then.delay": 1.0,
+                "strikes.0.then.mul": 19.8,
+                "strikes.0.then.look": "late_cut_three"
+              },
+              "add": [
+                {
+                  "t": 0.62,
+                  "shape": "cone",
+                  "length": 6.0,
+                  "angle": 150,
+                  "mul": 0.6,
+                  "knock": 0.0,
+                  "stun": 1.0
+                },
+                {
+                  "t": 0.76,
+                  "shape": "cone",
+                  "length": 6.0,
+                  "angle": 150,
+                  "mul": 0.6,
+                  "knock": 0.0,
+                  "stun": 1.0
+                }
+              ],
+              "note": "1초 멎은 동안 세 번 베고 1.48초에 세 칼 몫이 한꺼번에 갈라짐"
+            }
+          },
+          "fam": {
+            "ember": {
+              "name": "달군 단면",
+              "text": "갈라진 자리가 타오른다",
+              "when": "last",
+              "eff": "burn",
+              "v": 0.3,
+              "unit": "비율"
+            },
+            "blade": {
+              "name": "서슬 푸른 획",
+              "text": "늦게 갈라질 때 치명타가 잘 난다",
+              "when": "last",
+              "eff": "crit",
+              "v": 0.12,
+              "unit": "확률"
+            },
+            "frost": {
+              "name": "얼어붙은 숨",
+              "text": "칼금에 닿은 적이 언 채로 갈라져 튄다",
+              "when": "last",
+              "eff": "shatter",
+              "v": 0.4,
+              "unit": "비율",
+              "r": 3.0
+            },
+            "bolt": {
+              "name": "뒤따르는 번개",
+              "text": "칼금이 번개가 되어 둘레로 튄다",
+              "when": "last",
+              "eff": "chain_bolt",
+              "v": 0.3,
+              "unit": "비율",
+              "r": 6.0
+            },
+            "shadow": {
+              "name": "베인 그림자",
+              "text": "적의 그림자가 먼저 베이고 몸이 뒤따른다",
+              "when": "last",
+              "eff": "delay_hit",
+              "v": 0.3,
+              "unit": "비율"
+            }
+          }
+        },
+        "gareuma": {
+          "lv": 45,
+          "path": "gs.gareumkkun",
+          "adv": 2,
+          "name": "천지 양단",
+          "rune": "가르마",
+          "gloss": "둘로 갈라 낸 금",
+          "icon": "b_kalbaram",
+          "cost": 36,
+          "cd": 16.0,
+          "time": 1.6,
+          "cancel": 1.34,
+          "strikes": [
+            {
+              "t": 0.62,
+              "shape": "line",
+              "from": 0.5,
+              "length": 24.0,
+              "width": 3.0,
+              "mul": 3.0,
+              "knock": 0.4,
+              "then": {
+                "delay": 0.4,
+                "shape": "line",
+                "from": 0.5,
+                "length": 24.0,
+                "width": 3.4,
+                "mul": 6.0,
+                "knock": 1.6,
+                "launch": 0.6,
+                "break": 2.5,
+                "look": "sky_rift"
+              }
+            }
+          ],
+          "desc": "대검에 빛이 덧붙어 화면을 넘는 칼이 된다. 비스듬히 한 번 그어 앞 24m를 너비 3m로 가르고, 0.4초 뒤 갈라진 틈이 벌어지며 그 안의 빛이 터져 나와 한 번 더 벤다.",
+          "icon_new": "b_gareuma",
+          "evo": {
+            "a": {
+              "branch": "a",
+              "rank": 3,
+              "name": "엇갈린 하늘",
+              "text": "반대쪽으로 한 번 더 그어 화면에 큰 X를 남긴다",
+              "mul": 1.0,
+              "cd_mul": 1.0,
+              "cost_add": 2.0,
+              "r_mul": 1.0,
+              "count_add": 1,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "repeat",
+              "anim": "same",
+              "fx": "엇갈려 벌어지는 두 틈",
+              "hit_k": 0.5,
+              "sum0": 9.0,
+              "sum1": 18.0,
+              "patch": {
+                "strikes.0.turn": -12
+              },
+              "add": [
+                {
+                  "t": 0.78,
+                  "shape": "line",
+                  "from": 0.5,
+                  "length": 24.0,
+                  "width": 3.0,
+                  "mul": 3.0,
+                  "knock": 0.4,
+                  "then": {
+                    "delay": 0.4,
+                    "shape": "line",
+                    "from": 0.5,
+                    "length": 24.0,
+                    "width": 3.4,
+                    "mul": 6.0,
+                    "knock": 1.6,
+                    "launch": 0.6,
+                    "break": 2.5,
+                    "look": "sky_rift"
+                  },
+                  "turn": 12
+                }
+              ],
+              "note": "반대로 한 번 더 그어 두 틈이 엇갈림(±12°)"
+            },
+            "b": {
+              "branch": "b",
+              "rank": 3,
+              "name": "깊은 틈",
+              "text": "좁고 깊게 갈라 틈이 1초 더 열려 있다",
+              "mul": 0.95,
+              "cd_mul": 1.0,
+              "cost_add": 2.0,
+              "r_mul": 1.15,
+              "count_add": 0,
+              "time": 1.0,
+              "lumen": 0.0,
+              "mech": "linger",
+              "anim": "same",
+              "fx": "바닥이 보이지 않는 금빛 틈",
+              "hit_k": 0.838,
+              "sum0": 9.0,
+              "sum1": 10.2,
+              "patch": {
+                "strikes.0.width": 2.4,
+                "strikes.0.length": 27.6,
+                "strikes.0.then.width": 2.8,
+                "strikes.0.then.length": 27.6,
+                "strikes.0.then.then": {
+                  "delay": 0.33,
+                  "shape": "line",
+                  "from": 0.5,
+                  "length": 27.6,
+                  "width": 2.8,
+                  "mul": 0.4,
+                  "knock": 0.0,
+                  "look": "rift_open",
+                  "then": {
+                    "delay": 0.33,
+                    "shape": "line",
+                    "from": 0.5,
+                    "length": 27.6,
+                    "width": 2.8,
+                    "mul": 0.4,
+                    "knock": 0.0,
+                    "look": "rift_open",
+                    "then": {
+                      "delay": 0.33,
+                      "shape": "line",
+                      "from": 0.5,
+                      "length": 27.6,
+                      "width": 2.8,
+                      "mul": 0.4,
+                      "knock": 0.0,
+                      "look": "rift_open"
+                    }
+                  }
+                }
+              },
+              "note": "좁고 길게, 틈이 1초 더 열려 0.33초마다 벰"
+            },
+            "a2": {
+              "branch": "a",
+              "rank": 5,
+              "name": "무너지는 하늘",
+              "text": "틈을 따라 허공 조각이 쏟아져 내린다",
+              "mul": 1.28,
+              "cd_mul": 1.0,
+              "cost_add": 5.0,
+              "r_mul": 1.29,
+              "count_add": 6,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "trail",
+              "anim": "same",
+              "fx": "깨진 유리처럼 떨어지는 하늘 조각",
+              "hit_k": 1.011,
+              "sum0": 9.0,
+              "sum1": 11.4,
+              "size": 1.29,
+              "add": [
+                {
+                  "t": 1.1,
+                  "shape": "circle",
+                  "at": 3.08,
+                  "radius": 1.8,
+                  "mul": 0.4,
+                  "knock": 0.3,
+                  "look": "sky_shard"
+                },
+                {
+                  "t": 1.15,
+                  "shape": "circle",
+                  "at": 8.25,
+                  "radius": 1.8,
+                  "mul": 0.4,
+                  "knock": 0.3,
+                  "look": "sky_shard"
+                },
+                {
+                  "t": 1.2,
+                  "shape": "circle",
+                  "at": 13.42,
+                  "radius": 1.8,
+                  "mul": 0.4,
+                  "knock": 0.3,
+                  "look": "sky_shard"
+                },
+                {
+                  "t": 1.25,
+                  "shape": "circle",
+                  "at": 18.58,
+                  "radius": 1.8,
+                  "mul": 0.4,
+                  "knock": 0.3,
+                  "look": "sky_shard"
+                },
+                {
+                  "t": 1.3,
+                  "shape": "circle",
+                  "at": 23.75,
+                  "radius": 1.8,
+                  "mul": 0.4,
+                  "knock": 0.3,
+                  "look": "sky_shard"
+                },
+                {
+                  "t": 1.35,
+                  "shape": "circle",
+                  "at": 28.92,
+                  "radius": 1.8,
+                  "mul": 0.4,
+                  "knock": 0.3,
+                  "look": "sky_shard"
+                }
+              ],
+              "note": "틈을 따라 허공 조각 여섯"
+            },
+            "b2": {
+              "branch": "b",
+              "rank": 5,
+              "name": "세상의 끝",
+              "text": "틈이 닫히는 순간 그 위의 모든 적이 한 번 더 갈라진다",
+              "mul": 1.62,
+              "cd_mul": 1.1,
+              "cost_add": 5.0,
+              "r_mul": 1.06,
+              "count_add": 1,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "execute",
+              "anim": "new:anim_gs_gareuma_b2",
+              "fx": "맞물려 닫히는 빛의 이빨",
+              "hit_k": 1.122,
+              "sum0": 9.0,
+              "sum1": 13.0,
+              "patch": {
+                "strikes.0.then.then": {
+                  "delay": 1.0,
+                  "shape": "line",
+                  "from": 0.5,
+                  "length": 24.0,
+                  "width": 3.4,
+                  "mul": 4.0,
+                  "knock": 1.0,
+                  "break": 1.5,
+                  "look": "rift_close"
+                }
+              },
+              "note": "1초 뒤 틈이 닫히며 그 위를 한 번 더"
+            }
+          },
+          "fam": {
+            "ember": {
+              "name": "타는 금",
+              "text": "틈에서 불길이 새어 나와 땅을 태운다",
+              "when": "end",
+              "eff": "ground_fire",
+              "v": 0.3,
+              "unit": "비율",
+              "r": 3.0,
+              "at": "along",
+              "pts": 5
+            },
+            "blade": {
+              "name": "어긋난 획",
+              "text": "선 옆으로 가는 칼금이 줄지어 뻗는다",
+              "when": "end",
+              "eff": "edge_wave",
+              "v": 0.35,
+              "unit": "비율",
+              "r": 6.0,
+              "at": "along",
+              "pts": 4,
+              "n": 4
+            },
+            "frost": {
+              "name": "빙하의 틈",
+              "text": "갈라진 곳에서 냉기가 솟아 적을 얼린다",
+              "when": "end",
+              "eff": "freeze",
+              "v": 1.0,
+              "unit": "초",
+              "at": "along",
+              "pts": 4
+            },
+            "bolt": {
+              "name": "하늘 틈의 벼락",
+              "text": "벌어진 하늘에서 벼락이 떨어진다",
+              "when": "end",
+              "eff": "bolt_drop",
+              "v": 0.4,
+              "unit": "비율",
+              "r": 3.0,
+              "at": "along",
+              "pts": 3
+            },
+            "shadow": {
+              "name": "아래를 본 자",
+              "text": "틈을 들여다본 적이 그 자리에 굳는다",
+              "when": "zone",
+              "eff": "root",
+              "v": 0.8,
+              "unit": "초",
+              "at": "along",
+              "pts": 5,
+              "r": 2.0
             }
           }
         }
@@ -15882,7 +17457,7 @@
               "range": 15,
               "width": 0.55,
               "pierce": 0,
-              "mul": 1.1,
+              "mul": 0.95,
               "knock": 0.7,
               "style": "arrow"
             }
@@ -18193,7 +19768,7 @@
             "chain_at": 0.08,
             "range": 13.0,
             "arc": 20,
-            "mul": 1.55,
+            "mul": 1.47,
             "knock": 0.2,
             "proj": {
               "speed": 22,
@@ -18214,7 +19789,7 @@
             "chain_at": 0.08,
             "range": 13.0,
             "arc": 20,
-            "mul": 1.55,
+            "mul": 1.47,
             "knock": 0.2,
             "proj": {
               "speed": 22,
@@ -18235,7 +19810,7 @@
             "chain_at": 0.2,
             "range": 13.0,
             "arc": 20,
-            "mul": 2.5,
+            "mul": 2.36,
             "knock": 0.8,
             "proj": {
               "speed": 20,
@@ -18322,7 +19897,7 @@
           "cost": 16,
           "cd": 3.0,
           "time": 0.62,
-          "cancel": 0.44,
+          "cancel": 0.56,
           "aim": 13.0,
           "strikes": [
             {
@@ -18525,7 +20100,7 @@
           "cost": 18,
           "cd": 5.0,
           "time": 0.6,
-          "cancel": 0.42,
+          "cancel": 0.48,
           "aim": 13.0,
           "strikes": [
             {
@@ -18722,7 +20297,7 @@
               "time": 8.0,
               "light": true,
               "slow": 0.3,
-              "ward_k": 4.0
+              "ward_k": 2.0
             }
           ],
           "desc": "제자리에 룬 등불을 세운다. 8초 동안 둘레 6m가 밝아져 어둠의 잠식이 빠지고, 안에서는 등불막이 빨리 차며 적은 느려진다."
@@ -19517,6 +21092,81 @@
           "half": "셈은 정확히 하자고. 나도 위에 바칠 게 있어.",
           "death": "장부는 태워 버려. 거기 내 이름도 있으니까."
         }
+      },
+      "bren": {
+        "name": "사슬 감독 브렌",
+        "kind": "slaver",
+        "tier": "minor",
+        "keeper": true,
+        "moves": [
+          "bren_chain",
+          "lash3",
+          "smash_s",
+          "bren_whistle"
+        ],
+        "seq": {
+          "gap": [
+            1.2,
+            2.1
+          ],
+          "phases": [
+            {
+              "at": 1.0,
+              "bar": [
+                [
+                  [
+                    "bren_whistle",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "lash3",
+                    2
+                  ],
+                  [
+                    "bren_chain",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "smash_s",
+                    1
+                  ],
+                  [
+                    "bren_chain",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "lash3",
+                    1
+                  ],
+                  [
+                    "smash_s",
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
+        },
+        "scale": 1.2,
+        "tint": [
+          0.95,
+          0.78,
+          0.7
+        ],
+        "lines": {
+          "spot": "하나 더 왔네? 제 발로 걸어 들어온 놈은 처음인데.",
+          "whistle": "어디 쳐 봐. 이 사람들부터 다칠 텐데?",
+          "half": "그만해! 이번 달 몫을 못 채우면 나도 다시 저기 묶인단 말이야!",
+          "death": "사슬만은 채우지 마. 다른 건 다 할 테니까."
+        },
+        "lv": 6,
+        "relic": "yoke"
       },
       "wax_priest": {
         "name": "촛농 사제",
@@ -26125,6 +27775,120 @@
             0
           ]
         ]
+      },
+      "bren_chain": {
+        "name": "사슬 휘돌리기",
+        "time": 2.4,
+        "range": [
+          0,
+          6
+        ],
+        "weight": 3,
+        "cd": 7.0,
+        "turn": 3.0,
+        "strikes": [
+          {
+            "t": 1.2,
+            "lead": 0.85,
+            "shape": "ring",
+            "r0": 1.8,
+            "r": 5.0,
+            "dmg": 1.0,
+            "fx": "swipe"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "heavy_b",
+            0.4,
+            0
+          ],
+          [
+            0.95,
+            "sword_spin",
+            1.0,
+            0.2
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "heavy_b",
+            0.4,
+            0
+          ],
+          [
+            0.95,
+            "sword_spin",
+            1.0,
+            0.2
+          ]
+        ]
+      },
+      "bren_whistle": {
+        "name": "휘파람",
+        "time": 2.2,
+        "range": [
+          0,
+          99
+        ],
+        "weight": 2,
+        "cd": 18.0,
+        "turn": 3.0,
+        "acts": [
+          {
+            "t": 0.35,
+            "do": "say",
+            "when": "whistle"
+          },
+          {
+            "t": 1.2,
+            "do": "summon",
+            "kind": "thrall",
+            "n": 2,
+            "r": 3.5,
+            "cap": 3
+          }
+        ],
+        "strikes": [
+          {
+            "t": 1.3,
+            "lead": 0.8,
+            "shape": "circle",
+            "r": 2.4,
+            "dmg": 0.4,
+            "fx": "roar"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "drink",
+            1.4,
+            0
+          ],
+          [
+            1.25,
+            "power_burst",
+            1.2,
+            0.5
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "drink",
+            1.4,
+            0
+          ],
+          [
+            1.25,
+            "power_burst",
+            1.2,
+            0.5
+          ]
+        ]
       }
     }
   },
@@ -26781,7 +28545,7 @@
         "name": "머금음",
         "stat": "flask",
         "pct": true,
-        "text": "빛 플라스크 회복 +%s%%",
+        "text": "숨등 회복 +%s%%",
         "step": 0.005,
         "slots": [
           "armor",
@@ -26966,7 +28730,8 @@
     },
     "name_bands": [
       12,
-      30
+      30,
+      70
     ],
     "names": {
       "greatsword": [
@@ -27021,7 +28786,14 @@
           "id": "endless_spin",
           "name": "꺼지지 않는 잿불 심장",
           "slot": "armor",
+          "skill": "hoeri",
           "text": "잿불 폭풍이 0.8초 더 돈다.",
+          "lore": "늦불 마을 화덕지기가 입던 흉갑. 가슴 안쪽에 불씨를 담는 쇠 주머니가 달려 있다.",
+          "fixed": [
+            "life",
+            "warmth"
+          ],
+          "lv": 1,
           "mods": [
             {
               "skill": "hoeri",
@@ -27034,7 +28806,14 @@
           "id": "long_leap",
           "name": "성채 망루의 다리뼈",
           "slot": "boots",
+          "skill": "salbyeol",
           "text": "낙성이 3m 더 멀리 뛴다.",
+          "lore": "무너진 성채 망루의 철골을 두들겨 편 장화. 망루에서 뛰어내려 성문 앞을 막던 파수병들이 신었다.",
+          "fixed": [
+            "life",
+            "wind"
+          ],
+          "lv": 1,
           "mods": [
             {
               "skill": "salbyeol",
@@ -27047,13 +28826,196 @@
           "id": "long_guard",
           "name": "무너지지 않은 성문 빗장",
           "slot": "gloves",
+          "skill": "jat",
           "text": "잿빛 보루를 0.4초 더 버틴다.",
+          "lore": "성문 빗장을 잘라 손등에 덧댄 쇠장갑. 그 성문은 끝까지 열리지 않았다.",
+          "fixed": [
+            "rampart",
+            "weight"
+          ],
+          "lv": 1,
           "mods": [
             {
               "skill": "jat",
               "path": "guard",
               "add": 0.4
             }
+          ]
+        },
+        {
+          "id": "full_verdict",
+          "name": "여섯 맹세의 판결문",
+          "slot": "amulet",
+          "skill": "gareum",
+          "text": "단죄가 앞쪽이 아니라 몸 둘레 한 바퀴를 벤다. 0.5초 뒤 같은 자리에서 잿불 고리가 한 번 더 퍼진다.",
+          "lore": "여섯 왕국이 그날의 일을 쓰지 않기로 맹세한 날, 같은 판결문이 여섯 장 만들어졌다. 그중 한 장을 녹여 부은 목걸이다.",
+          "fixed": [
+            "blade",
+            "knot"
+          ],
+          "lv": 1,
+          "mods": [
+            {
+              "skill": "gareum",
+              "path": "strikes.0.angle",
+              "set": 360.0
+            },
+            {
+              "skill": "gareum",
+              "path": "strikes.0.then",
+              "put": {
+                "delay": 0.5,
+                "shape": "circle",
+                "radius": 5.0,
+                "mul": 1.4,
+                "knock": 1.2
+              }
+            }
+          ],
+          "from": [
+            "boss:dungeon_01"
+          ]
+        },
+        {
+          "id": "ember_crown",
+          "name": "불씨 왕관",
+          "slot": "helm",
+          "skill": "hoeri",
+          "text": "잿불 폭풍이 끝날 때 몸에 남은 불씨를 여덟 갈래 불덩이로 쏘아 보낸다. 불덩이는 닿은 자리에서 터진다.",
+          "lore": "잿불 야영지의 첫 대장장이가 쇳물 대신 불씨를 부어 만든 관. 쓰면 머리칼 끝이 그을린다.",
+          "fixed": [
+            "haste",
+            "well"
+          ],
+          "lv": 1,
+          "proc": {
+            "on": "skill_end",
+            "skill": "hoeri",
+            "cd": 0.0,
+            "do": {
+              "fan": {
+                "count": 8,
+                "spread": 315,
+                "speed": 20,
+                "range": 8.0,
+                "width": 0.7,
+                "mul": 1.1,
+                "knock": 0.6,
+                "explode_r": 1.8,
+                "explode_mul": 0.8,
+                "style": "bolt"
+              }
+            }
+          },
+          "from": [
+            "named:사슬 감독 브렌",
+            "named:약탈단 두목 가르크"
+          ]
+        },
+        {
+          "id": "twin_star",
+          "name": "떨어진 별의 쌍둥이",
+          "slot": "ring",
+          "skill": "salbyeol",
+          "text": "낙성이 내려앉고 0.6초 뒤 같은 자리에 별 하나가 더 떨어진다.",
+          "lore": "살별은 늘 둘이 함께 떨어진다는 바람길 사람들 말이 있다. 반지 안쪽에 그 말이 새겨져 있다.",
+          "fixed": [
+            "eye",
+            "hunt"
+          ],
+          "lv": 1,
+          "mods": [
+            {
+              "skill": "salbyeol",
+              "path": "strikes.0.then",
+              "put": {
+                "delay": 0.6,
+                "shape": "circle",
+                "radius": 3.2,
+                "mul": 1.8,
+                "knock": 1.0,
+                "stun": 0.3
+              }
+            }
+          ],
+          "from": [
+            "boss:dungeon_02"
+          ]
+        },
+        {
+          "id": "keep_stone",
+          "name": "무너진 탑의 주춧돌",
+          "slot": "armor",
+          "skill": "jat",
+          "text": "잿빛 보루가 받아칠 때 둘레가 1.5배 넓어지고, 그 자리에 잿불이 4초 동안 탄다.",
+          "lore": "무너진 탑 밑에서 파낸 주춧돌을 얇게 갈아 흉갑 안에 댔다. 무게 때문에 아무나 입지 못한다.",
+          "fixed": [
+            "life",
+            "rampart"
+          ],
+          "lv": 1,
+          "mods": [
+            {
+              "skill": "jat",
+              "path": "strikes.0.radius",
+              "mul": 1.5
+            },
+            {
+              "skill": "jat",
+              "path": "strikes",
+              "append": {
+                "t": 0.85,
+                "shape": "zone",
+                "kind": "fire",
+                "r": 4.2,
+                "time": 4.0,
+                "tick": 0.5,
+                "burn": 4.0,
+                "mul": 0.35,
+                "light": true
+              }
+            }
+          ],
+          "from": [
+            "named:무너진 갱의 감독관"
+          ]
+        },
+        {
+          "id": "long_verdict",
+          "name": "빈 옥좌의 칙령",
+          "slot": "helm",
+          "skill": "sareum",
+          "text": "멸각의 룬의 두 번째 폭발이 앞으로 4m씩 두 번 더 이어진다.",
+          "lore": "옥좌가 빈 나라에서 마지막으로 내려진 칙령을 새긴 투구. 칙령의 내용은 지워져 있다.",
+          "fixed": [
+            "knot",
+            "flow"
+          ],
+          "lv": 20,
+          "mods": [
+            {
+              "skill": "sareum",
+              "path": "strikes.0.then.then",
+              "put": {
+                "delay": 0.3,
+                "shape": "circle",
+                "at": 7.6,
+                "radius": 3.8,
+                "mul": 2.2,
+                "knock": 1.8,
+                "then": {
+                  "delay": 0.3,
+                  "shape": "circle",
+                  "at": 11.6,
+                  "radius": 3.4,
+                  "mul": 1.8,
+                  "knock": 1.6
+                }
+              }
+            }
+          ],
+          "from": [
+            "boss:dungeon_03"
           ]
         }
       ],
@@ -27062,7 +29024,14 @@
           "id": "seven_arrows",
           "name": "일곱 갈래 바람길 깃",
           "slot": "gloves",
-          "text": "갈래바람이 두 발 더 나간다.",
+          "skill": "bitsal",
+          "text": "갈래바람이 화살 두 발을 더 쏜다.",
+          "lore": "바람길 일곱 가문이 한 깃씩 내어 묶은 손목 깃. 가문 하나는 이제 없다.",
+          "fixed": [
+            "eye",
+            "split"
+          ],
+          "lv": 1,
           "mods": [
             {
               "skill": "bitsal",
@@ -27075,7 +29044,14 @@
           "id": "long_flare",
           "name": "꺼지지 않는 신호 등",
           "slot": "helm",
+          "skill": "hwae",
           "text": "봉화의 빛이 4초 더 남는다.",
+          "lore": "측량대가 길을 잃은 사람을 찾을 때 머리에 달던 등. 기름이 떨어져도 한참 더 탄다.",
+          "fixed": [
+            "well",
+            "haste"
+          ],
+          "lv": 1,
           "mods": [
             {
               "skill": "hwae",
@@ -27088,13 +29064,132 @@
           "id": "back_volley",
           "name": "뒤돌아 쏘는 자의 장화",
           "slot": "boots",
-          "text": "역풍이 두 발 더 쏜다.",
+          "skill": "matbaram",
+          "text": "역풍이 화살 두 발을 더 쏜다.",
+          "lore": "밤짐승 떼에 쫓기며 사흘을 걸어 돌아온 사냥꾼의 장화. 뒤꿈치가 닳아 없다.",
+          "fixed": [
+            "wind",
+            "lightfoot"
+          ],
+          "lv": 1,
           "mods": [
             {
               "skill": "matbaram",
               "path": "strikes.0.count",
               "add": 2
             }
+          ]
+        },
+        {
+          "id": "wind_ring",
+          "name": "바람이 머무는 고리",
+          "slot": "amulet",
+          "skill": "bitsal",
+          "text": "갈래바람이 앞 부채꼴이 아니라 몸 둘레 사방으로 열두 발을 쏜다(한 발 세기 70%).",
+          "lore": "바람길 유랑민이 갓난아이 목에 걸어 주는 고리를 크게 본뜬 것. 어느 쪽에서 바람이 불어도 소리가 난다.",
+          "fixed": [
+            "blade",
+            "knot"
+          ],
+          "lv": 1,
+          "mods": [
+            {
+              "skill": "bitsal",
+              "path": "strikes.0.count",
+              "set": 12
+            },
+            {
+              "skill": "bitsal",
+              "path": "strikes.0.spread",
+              "set": 330.0
+            },
+            {
+              "skill": "bitsal",
+              "path": "strikes.0.mul",
+              "mul": 0.7
+            }
+          ],
+          "from": [
+            "boss:dungeon_01"
+          ]
+        },
+        {
+          "id": "star_tip",
+          "name": "끝을 본 화살촉",
+          "slot": "ring",
+          "skill": "sal",
+          "text": "꿰뚫는 별이 꿰뚫는 적마다 그 자리가 작게 터진다.",
+          "lore": "대심연 가장자리까지 갔다 온 화살촉. 돌아온 사람은 그 아래에 무엇이 있었는지 말하지 않았다.",
+          "fixed": [
+            "hunt",
+            "eye"
+          ],
+          "lv": 15,
+          "mods": [
+            {
+              "skill": "sal",
+              "path": "strikes.0.explode_r",
+              "put": 2.2
+            },
+            {
+              "skill": "sal",
+              "path": "strikes.0.explode_mul",
+              "put": 1.4
+            },
+            {
+              "skill": "sal",
+              "path": "strikes.0.explode_keep",
+              "put": true
+            }
+          ],
+          "from": [
+            "boss:rift_01"
+          ]
+        },
+        {
+          "id": "dawn_walker",
+          "name": "새벽을 데려가는 자",
+          "slot": "boots",
+          "skill": "gatbalgi",
+          "text": "새벽비가 떨어진 자리에 머물지 않고 나를 따라온다.",
+          "lore": "해가 없는 땅에서 새벽을 기다리던 파수꾼의 신. 밑창에 해 뜨는 쪽을 가리키는 바늘이 박혀 있다.",
+          "fixed": [
+            "wind",
+            "riposte"
+          ],
+          "lv": 1,
+          "mods": [
+            {
+              "skill": "gatbalgi",
+              "path": "strikes.0.follow",
+              "put": true
+            }
+          ],
+          "from": [
+            "boss:dungeon_02"
+          ]
+        },
+        {
+          "id": "hawk_perch",
+          "name": "매가 앉은 자리",
+          "slot": "helm",
+          "skill": "matbaram",
+          "text": "역풍 화살이 맞힌 첫 적에게 사냥감 표식을 붙인다.",
+          "lore": "길들인 매가 앉던 어깨받이를 투구로 고쳐 쓴 것. 깃털 자국이 남아 있다.",
+          "fixed": [
+            "haste",
+            "flow"
+          ],
+          "lv": 1,
+          "mods": [
+            {
+              "skill": "matbaram",
+              "path": "strikes.0.mark",
+              "put": true
+            }
+          ],
+          "from": [
+            "named:결정에 먹힌 사냥꾼"
           ]
         }
       ],
@@ -27103,7 +29198,14 @@
           "id": "wide_frost",
           "name": "서리 학장의 문진",
           "slot": "amulet",
+          "skill": "doenseori",
           "text": "서리 각인이 1.2m 더 넓다.",
+          "lore": "학원 서리 학장이 책상 위 종이를 누르던 문진을 목에 건 것. 늘 차갑다.",
+          "fixed": [
+            "knot",
+            "flow"
+          ],
+          "lv": 1,
           "mods": [
             {
               "skill": "doenseori",
@@ -27121,7 +29223,14 @@
           "id": "loud_read",
           "name": "낭독자의 울림 관",
           "slot": "helm",
+          "skill": "daenggim",
           "text": "연쇄 점화가 2m 더 멀리 닿는다.",
+          "lore": "학원 낭독자가 글자를 읽을 때 소리가 멀리 가도록 쓰던 관. 안쪽이 종처럼 비어 있다.",
+          "fixed": [
+            "well",
+            "haste"
+          ],
+          "lv": 1,
           "mods": [
             {
               "skill": "daenggim",
@@ -27134,13 +29243,328 @@
           "id": "long_ward",
           "name": "꺼지지 않는 결계 등심",
           "slot": "ring",
+          "skill": "chorong",
           "text": "꺼지지 않는 등이 4초 더 남는다.",
+          "lore": "등탑령 등지기들이 반지 안에 등심 한 가닥을 넣어 다닌다. 등이 꺼지면 이것으로 다시 붙인다.",
+          "fixed": [
+            "well",
+            "life"
+          ],
+          "lv": 1,
           "mods": [
             {
               "skill": "chorong",
               "path": "strikes.0.time",
               "add": 4.0
             }
+          ]
+        },
+        {
+          "id": "walking_letter",
+          "name": "글자를 비추는 등갓",
+          "slot": "weapon",
+          "skill": "ingeol",
+          "text": "잿불 각인이 새긴 쪽으로 6m를 천천히 걸어가며 태운다.",
+          "lore": "낭독자가 어두운 서고에서 글줄을 따라 옮겨 가며 비추던 등갓을 지팡이 끝에 단 것.",
+          "fixed": [
+            "blade",
+            "echo"
+          ],
+          "lv": 1,
+          "mods": [
+            {
+              "skill": "ingeol",
+              "path": "strikes.0.drift",
+              "put": 0.75
+            }
+          ],
+          "from": [
+            "named:꺼지지 않는 서기 이온",
+            "named:탑의 서기 이온"
+          ]
+        },
+        {
+          "id": "twin_lamp",
+          "name": "짝 잃은 등지기",
+          "slot": "gloves",
+          "skill": "chorong",
+          "text": "꺼지지 않는 등이 양옆에 하나씩 두 개 켜진다(둘째 등의 결계는 절반).",
+          "lore": "둘이 짝을 지어 등탑을 지키던 등지기 가운데 혼자 남은 사람의 장갑. 한 짝만 닳았다.",
+          "fixed": [
+            "eye",
+            "rampart"
+          ],
+          "lv": 1,
+          "mods": [
+            {
+              "skill": "chorong",
+              "path": "strikes.0.off",
+              "put": [
+                0.0,
+                3.0
+              ]
+            },
+            {
+              "skill": "chorong",
+              "path": "strikes",
+              "append": {
+                "t": 0.45,
+                "shape": "zone",
+                "kind": "lantern",
+                "r": 5.0,
+                "time": 8.0,
+                "light": true,
+                "slow": 0.3,
+                "ward_k": 2.0,
+                "off": [
+                  0.0,
+                  -3.0
+                ]
+              }
+            }
+          ],
+          "from": [
+            "boss:dungeon_03"
+          ]
+        },
+        {
+          "id": "three_suns",
+          "name": "해가 진 날의 고리",
+          "slot": "amulet",
+          "skill": "haeneomi",
+          "text": "낙일이 떨어진 뒤 0.4초마다 작은 해가 양옆에 하나씩 더 떨어진다.",
+          "lore": "솔렌이 떨어진 날을 본 사람이 만들었다는 목걸이. 고리 셋 가운데 하나만 빛이 난다.",
+          "fixed": [
+            "blade",
+            "split"
+          ],
+          "lv": 20,
+          "mods": [
+            {
+              "skill": "haeneomi",
+              "path": "strikes.0.then",
+              "put": {
+                "delay": 0.4,
+                "shape": "circle",
+                "side": 4.5,
+                "radius": 3.6,
+                "mul": 3.0,
+                "knock": 1.6,
+                "then": {
+                  "delay": 0.4,
+                  "shape": "circle",
+                  "side": -4.5,
+                  "radius": 3.6,
+                  "mul": 3.0,
+                  "knock": 1.6
+                }
+              }
+            }
+          ],
+          "from": [
+            "boss:rift_02"
+          ]
+        }
+      ],
+      "_note": "고대 유물 고유 룬(g1.3.222 — 시트 04 장비_고유). 직업마다 + any(모든 직업). skill = 바뀌는 기술 id(시트 기술 id — 회리 hoeri·가름 gareum …, Gear.skill_id가 칸의 기술과 맞춤). mods = 기술 정의 고치기 [{skill, path(점 경로), add|mul|set|put|append}] — set/put/append로 판정 모양 자체를 바꿈(부채꼴 → 한 바퀴, 판정 더하기, then 잇기, 바닥이 따라오기·걸어가기 follow·drift, 바닥 자리 옮기기 off). proc = 기술 밖 효과 {on: dash|kill|hit|drink|lethal|skill_end|auto_hit, skill?, cd, every?, dark?, do: {zone|strike|fan|undying}}(World.uniq — UniqueProcs). fixed = 함께 붙는 룬 줄 id(단계는 아이템 레벨로 굴림). lv = 떨어지는 아이템 레벨 바닥.",
+      "any": [
+        {
+          "id": "burning_step",
+          "name": "돌아보지 않는 발",
+          "slot": "boots",
+          "skill": "",
+          "text": "회피한 자리에 불길이 2초 남아 밟은 적을 태운다.",
+          "lore": "떠난 마을을 돌아보지 않으려고 뒤축을 불로 지져 신었다는 신. 걸을 때마다 재가 떨어진다.",
+          "fixed": [
+            "wind",
+            "lightfoot"
+          ],
+          "lv": 1,
+          "proc": {
+            "on": "dash",
+            "cd": 0.0,
+            "do": {
+              "zone": {
+                "kind": "fire",
+                "r": 1.8,
+                "time": 2.0,
+                "tick": 0.4,
+                "burn": 2.0,
+                "mul": 0.35,
+                "light": true
+              }
+            }
+          },
+          "from": [
+            "named:사슬 감독 브렌",
+            "named:뒤틀린 순례자 엘다"
+          ]
+        },
+        {
+          "id": "two_names",
+          "name": "두 이름의 반지",
+          "slot": "ring",
+          "skill": "",
+          "text": "빛 색 공명에서 가장 많이 모은 색을 하나 더 센다.",
+          "lore": "두 사람의 이름이 안팎으로 새겨진 반지. 안쪽 이름은 긁혀 지워졌다.",
+          "fixed": [
+            "eye",
+            "well"
+          ],
+          "lv": 20,
+          "from": [
+            "boss:rift_01"
+          ]
+        },
+        {
+          "id": "echo_star",
+          "name": "꺼진 별의 조각",
+          "slot": "amulet",
+          "skill": "",
+          "text": "그릇 룬이 적을 칠 때 6초에 한 번, 그 자리가 한 번 더 터진다.",
+          "lore": "하늘에서 떨어진 뒤 빛을 잃은 별 조각. 가끔 안에서 무언가 울린다.",
+          "fixed": [
+            "echo",
+            "knot"
+          ],
+          "lv": 1,
+          "proc": {
+            "on": "auto_hit",
+            "cd": 6.0,
+            "do": {
+              "strike": {
+                "shape": "circle",
+                "radius": 3.2,
+                "mul": 1.6,
+                "knock": 1.0
+              }
+            }
+          },
+          "from": [
+            "boss:dungeon_02",
+            "named:룬 도관 관리인"
+          ]
+        },
+        {
+          "id": "named_breath",
+          "name": "이름을 건 자의 숨",
+          "slot": "armor",
+          "skill": "",
+          "text": "쓰러질 피해를 받아도 3초 동안 생명 1로 버틴다. 그동안 준 피해의 20%가 생명으로 돌아온다(90초에 한 번).",
+          "lore": "룬에 이름을 걸고 맡은 일이 있는 사람은 그 일이 끝날 때까지 죽지 못한다고 한다. 이 갑옷 안쪽에는 이름이 일곱 개 적혀 있다.",
+          "fixed": [
+            "life",
+            "brace"
+          ],
+          "lv": 20,
+          "proc": {
+            "on": "lethal",
+            "cd": 90.0,
+            "do": {
+              "undying": {
+                "time": 3.0,
+                "leech": 0.2
+              }
+            }
+          },
+          "from": [
+            "boss:dungeon_03",
+            "boss:rift_02"
+          ]
+        },
+        {
+          "id": "sol_last",
+          "name": "솔렌의 마지막 빛줄기",
+          "slot": "amulet",
+          "skill": "",
+          "text": "빛이 닿지 않는 곳에서 적을 쓰러뜨리면 그 자리에 빛이 4초 남는다. 그 빛 안의 적은 받는 피해가 10% 늘고 느려진다.",
+          "lore": "솔렌이 떨어지던 날 마지막으로 땅에 닿은 빛을 유리에 가뒀다고 전한다. 정말인지 아는 사람은 없다.",
+          "fixed": [
+            "flow",
+            "warmth"
+          ],
+          "lv": 1,
+          "proc": {
+            "on": "kill",
+            "dark": true,
+            "cd": 1.5,
+            "do": {
+              "zone": {
+                "kind": "flare",
+                "r": 3.6,
+                "time": 4.0,
+                "light": true,
+                "vuln": 0.1,
+                "slow": 0.2
+              }
+            }
+          },
+          "from": [
+            "boss:dungeon_01",
+            "named:균열을 기는 어미"
+          ]
+        },
+        {
+          "id": "surveyor_weight",
+          "name": "측량대의 추",
+          "slot": "gloves",
+          "skill": "",
+          "text": "같은 적을 다섯 번 맞히면 다섯 번째에 그 적 둘레 2.5m가 터진다.",
+          "lore": "측량대가 깊이를 잴 때 늘어뜨리던 쇠추. 줄에 매듭이 일정하게 지어져 있다.",
+          "fixed": [
+            "weight",
+            "split"
+          ],
+          "lv": 1,
+          "proc": {
+            "on": "hit",
+            "every": 5,
+            "cd": 0.0,
+            "do": {
+              "strike": {
+                "shape": "circle",
+                "radius": 2.5,
+                "mul": 1.5,
+                "knock": 0.8
+              }
+            }
+          },
+          "from": [
+            "named:곡괭이를 놓지 못한 톨",
+            "named:룬 낙인꾼 오르사"
+          ]
+        },
+        {
+          "id": "last_wick",
+          "name": "늦불 마을의 마지막 등심",
+          "slot": "helm",
+          "skill": "",
+          "text": "플라스크를 마시면 4초 동안 몸 둘레 3m에 불 고리가 따라다니며 태운다.",
+          "lore": "늦불 마을 큰 등이 꺼질 때 남은 등심을 땋아 투구 테에 감았다. 마을 사람들은 아직 그 등을 다시 켤 날을 기다린다.",
+          "fixed": [
+            "life",
+            "flow"
+          ],
+          "lv": 1,
+          "proc": {
+            "on": "drink",
+            "cd": 0.0,
+            "do": {
+              "zone": {
+                "kind": "fire",
+                "r": 3.0,
+                "time": 4.0,
+                "tick": 0.4,
+                "burn": 4.0,
+                "mul": 0.4,
+                "light": true,
+                "follow": true
+              }
+            }
+          },
+          "from": [
+            "named:굶주린 순례자 엘다",
+            "named:재를 뒤집어쓴 순례자 하르"
           ]
         }
       ]
@@ -27564,6 +29988,620 @@
       "kill_hp": 1.5,
       "rank": 8,
       "unique": 6
+    },
+    "families": {
+      "_note": "바탕 장비 계열(g1.3.221): 부위·무기 종류마다 셋. stats = {능력치: [바탕, 레벨당]}(첫 줄이 그 부위 주 능력, 둘째 줄이 계열 고정 줄), names = 아이템 레벨 띠(name_bands 12·30·70) 이름 넷, from = 누가 만들어 쓰던 것인지(세계관). 중세 무구 이름 금지 — 쓰임·출처로.",
+      "greatsword": [
+        {
+          "id": "fort",
+          "name": "성채 파수",
+          "w": 1,
+          "stats": {
+            "wdmg": [
+              0.1,
+              0.022
+            ],
+            "guard": [
+              0.01,
+              0.0003
+            ]
+          },
+          "names": [
+            "이 빠진 파수 대검",
+            "성채 파수 대검",
+            "성문 수비장 대검",
+            "마지막 성문의 대검"
+          ],
+          "from": "여섯 왕국 성채 파수병이 성문 앞에서 쓰던 날 넓은 대검."
+        },
+        {
+          "id": "ash",
+          "name": "잿불 단조",
+          "w": 1,
+          "stats": {
+            "wdmg": [
+              0.1,
+              0.022
+            ],
+            "kill_hp": [
+              1.0,
+              0.08
+            ]
+          },
+          "names": [
+            "숯 묻은 쇠 대검",
+            "잿불 단조 대검",
+            "화덕지기의 대검",
+            "꺼진 적 없는 화덕의 대검"
+          ],
+          "from": "야영지 화덕에서 두들겨 낸 대검. 벨 때 불씨가 튄다."
+        },
+        {
+          "id": "rune",
+          "name": "룬 공학",
+          "w": 1,
+          "stats": {
+            "wdmg": [
+              0.09,
+              0.02
+            ],
+            "skill": [
+              0.02,
+              0.0006
+            ]
+          },
+          "names": [
+            "금 간 룬 대검",
+            "룬 공학 대검",
+            "룬 회로 대검",
+            "이름이 지워진 대검"
+          ],
+          "from": "땅 밑 공방에서 나온 고대 대검. 날 속에 룬 회로가 흐른다."
+        }
+      ],
+      "bow": [
+        {
+          "id": "wind",
+          "name": "바람길",
+          "w": 1,
+          "stats": {
+            "wdmg": [
+              0.1,
+              0.022
+            ],
+            "speed": [
+              0.02,
+              0.0
+            ]
+          },
+          "names": [
+            "사냥꾼 활",
+            "바람길 장궁",
+            "바람길 상단 호위궁",
+            "별을 겨눈 장궁"
+          ],
+          "from": "바람길 유랑민이 걸으며 쏘려고 가볍게 깎은 장궁."
+        },
+        {
+          "id": "hunt",
+          "name": "밤짐승 사냥",
+          "w": 1,
+          "stats": {
+            "wdmg": [
+              0.1,
+              0.022
+            ],
+            "crit": [
+              0.01,
+              0.0002
+            ]
+          },
+          "names": [
+            "뿔 덧댄 활",
+            "밤짐승 사냥활",
+            "측량대 장궁",
+            "어둠을 겨눈 활"
+          ],
+          "from": "밤짐승 뿔을 덧대 힘을 실은 활. 측량대가 길을 열 때 쓴다."
+        },
+        {
+          "id": "glass",
+          "name": "유리 그릇",
+          "w": 1,
+          "stats": {
+            "wdmg": [
+              0.09,
+              0.02
+            ],
+            "skill": [
+              0.02,
+              0.0006
+            ]
+          },
+          "names": [
+            "금 간 유리 활",
+            "유리 그릇 장궁",
+            "고대 축전 장궁",
+            "빛이 고인 장궁"
+          ],
+          "from": "활채 안에 등불 빛을 담는 유리관이 박힌 고대 장궁."
+        }
+      ],
+      "staff": [
+        {
+          "id": "lamp",
+          "name": "등불",
+          "w": 1,
+          "stats": {
+            "wdmg": [
+              0.1,
+              0.022
+            ],
+            "rune_regen": [
+              0.04,
+              0.001
+            ]
+          },
+          "names": [
+            "등불 막대",
+            "학원 등불 지팡이",
+            "등탑령 지팡이",
+            "꺼진 적 없는 지팡이"
+          ],
+          "from": "끝에 작은 등을 단 지팡이. 등지기들이 밤길을 밝힐 때 든다."
+        },
+        {
+          "id": "read",
+          "name": "학원 낭독",
+          "w": 1,
+          "stats": {
+            "wdmg": [
+              0.1,
+              0.022
+            ],
+            "skill": [
+              0.02,
+              0.0006
+            ]
+          },
+          "names": [
+            "낡은 서가 지팡이",
+            "학원 낭독 지팡이",
+            "탑의 서기 지팡이",
+            "쓰이지 않은 책의 지팡이"
+          ],
+          "from": "룬 글자를 읽어 내던 학원 낭독자의 지팡이."
+        },
+        {
+          "id": "cell",
+          "name": "고대 축전",
+          "w": 1,
+          "stats": {
+            "wdmg": [
+              0.09,
+              0.02
+            ],
+            "rune": [
+              4.0,
+              0.12
+            ]
+          },
+          "names": [
+            "녹슨 축전 막대",
+            "고대 축전 지팡이",
+            "룬 도관 지팡이",
+            "가라앉은 별의 지팡이"
+          ],
+          "from": "룬빛을 담아 두는 축전관이 달린 고대 왕국의 지팡이."
+        }
+      ],
+      "helm": [
+        {
+          "id": "hood",
+          "name": "순례자",
+          "w": 1,
+          "stats": {
+            "hp_pct": [
+              0.03,
+              0.0025
+            ],
+            "rune_regen": [
+              0.03,
+              0.0008
+            ]
+          },
+          "names": [
+            "기운 천 두건",
+            "순례자 두건",
+            "등지기 두건",
+            "바닥을 본 두건"
+          ],
+          "from": "등불을 따라 걷는 순례자의 두건."
+        },
+        {
+          "id": "guard",
+          "name": "성채 병사",
+          "w": 1,
+          "stats": {
+            "hp_pct": [
+              0.04,
+              0.003
+            ],
+            "guard": [
+              0.008,
+              0.0003
+            ]
+          },
+          "names": [
+            "찌그러진 쇠 모자",
+            "성채 병사 투구",
+            "성채 수비장 투구",
+            "빈 왕좌의 관"
+          ],
+          "from": "성채 병사의 쇠 투구."
+        },
+        {
+          "id": "watch",
+          "name": "봉인관 감시자",
+          "w": 1,
+          "stats": {
+            "hp_pct": [
+              0.035,
+              0.0025
+            ],
+            "cd": [
+              0.01,
+              0.0002
+            ]
+          },
+          "names": [
+            "금 간 룬 테",
+            "봉인관 감시자의 관",
+            "봉인관 장의 관",
+            "닫힌 눈의 관"
+          ],
+          "from": "봉인을 지키던 감시자의 관. 눈가에 룬 테가 둘러져 있다."
+        }
+      ],
+      "armor": [
+        {
+          "id": "coat",
+          "name": "바람길 외투",
+          "w": 1,
+          "stats": {
+            "hp_pct": [
+              0.05,
+              0.0035
+            ],
+            "speed": [
+              0.02,
+              0.0
+            ]
+          },
+          "names": [
+            "기운 천 겉옷",
+            "바람길 겉옷",
+            "상단 호위 외투",
+            "가라앉은 나라의 외투"
+          ],
+          "from": "오래 걷는 사람을 위한 가벼운 외투."
+        },
+        {
+          "id": "plate",
+          "name": "수비대",
+          "w": 1,
+          "stats": {
+            "hp_pct": [
+              0.06,
+              0.004
+            ],
+            "guard": [
+              0.01,
+              0.0006
+            ]
+          },
+          "names": [
+            "녹슨 흉갑",
+            "성채 수비대 흉갑",
+            "성문 수비장 갑주",
+            "가라앉은 나라의 갑주"
+          ],
+          "from": "성채 수비대의 흉갑."
+        },
+        {
+          "id": "pipe",
+          "name": "룬 배관",
+          "w": 1,
+          "stats": {
+            "hp_pct": [
+              0.055,
+              0.0035
+            ],
+            "rune": [
+              4.0,
+              0.15
+            ]
+          },
+          "names": [
+            "룬 도관을 덧댄 조끼",
+            "룬 배관 판갑",
+            "룬 공방 판갑",
+            "끝까지 돈 배관 갑주"
+          ],
+          "from": "판 사이로 룬빛이 도는 배관이 지나가는 고대 갑옷."
+        }
+      ],
+      "gloves": [
+        {
+          "id": "wrap",
+          "name": "사냥 가죽",
+          "w": 1,
+          "stats": {
+            "hp_pct": [
+              0.02,
+              0.002
+            ],
+            "crit": [
+              0.005,
+              0.0002
+            ]
+          },
+          "names": [
+            "가죽 손싸개",
+            "사냥꾼 손싸개",
+            "측량대 손싸개",
+            "별을 짚은 손"
+          ],
+          "from": "손끝이 드러나는 가죽 손싸개."
+        },
+        {
+          "id": "iron",
+          "name": "성채 쇠",
+          "w": 1,
+          "stats": {
+            "hp_pct": [
+              0.025,
+              0.0022
+            ],
+            "guard": [
+              0.005,
+              0.0002
+            ]
+          },
+          "names": [
+            "쇠 덧댄 장갑",
+            "성채 쇠 장갑",
+            "성문 빗장 장갑",
+            "문을 닫은 손"
+          ],
+          "from": "손등에 쇠판을 덧댄 장갑."
+        },
+        {
+          "id": "circuit",
+          "name": "룬 회로",
+          "w": 1,
+          "stats": {
+            "hp_pct": [
+              0.02,
+              0.002
+            ],
+            "atk": [
+              0.02,
+              0.0006
+            ]
+          },
+          "names": [
+            "룬 줄 감은 장갑",
+            "룬 회로 손갑",
+            "공방 기술자 손갑",
+            "끊기지 않은 회로 손"
+          ],
+          "from": "손가락마다 룬 줄이 감긴 공방 기술자의 손갑."
+        }
+      ],
+      "boots": [
+        {
+          "id": "wrap",
+          "name": "감발",
+          "w": 1,
+          "stats": {
+            "hp_pct": [
+              0.025,
+              0.0018
+            ],
+            "speed": [
+              0.04,
+              0.0
+            ]
+          },
+          "names": [
+            "감발 신",
+            "바람길 감발",
+            "파발꾼 신",
+            "바닥을 본 신"
+          ],
+          "from": "천으로 발을 감아 묶는 신. 빨리 걷는 사람이 신는다."
+        },
+        {
+          "id": "march",
+          "name": "행군화",
+          "w": 1,
+          "stats": {
+            "hp_pct": [
+              0.03,
+              0.002
+            ],
+            "speed": [
+              0.02,
+              0.0
+            ],
+            "guard": [
+              0.005,
+              0.0002
+            ]
+          },
+          "names": [
+            "해진 행군화",
+            "성채 행군화",
+            "수비장 행군화",
+            "돌아오지 않은 행군화"
+          ],
+          "from": "성채 행군화. 밑창에 쇠못이 박혀 있다."
+        },
+        {
+          "id": "thrust",
+          "name": "룬 추진",
+          "w": 1,
+          "stats": {
+            "hp_pct": [
+              0.025,
+              0.0018
+            ],
+            "speed": [
+              0.02,
+              0.0
+            ],
+            "dash_cd": [
+              0.03,
+              0.0004
+            ]
+          },
+          "names": [
+            "룬 판 덧댄 신",
+            "룬 추진 장화",
+            "공방 추진 장화",
+            "땅을 차는 별의 장화"
+          ],
+          "from": "뒤꿈치에 룬 판이 박혀 땅을 찰 때 빛이 튀는 장화."
+        }
+      ],
+      "amulet": [
+        {
+          "id": "bone",
+          "name": "새긴 뼈",
+          "w": 1,
+          "stats": {
+            "crit_mul": [
+              0.04,
+              0.0012
+            ]
+          },
+          "names": [
+            "새긴 뼈 목걸이",
+            "밤짐승 이빨 목걸이",
+            "사냥 맹세 목걸이",
+            "이름 적힌 목걸이"
+          ],
+          "from": "잡은 짐승의 뼈에 룬을 새겨 건 목걸이."
+        },
+        {
+          "id": "glass",
+          "name": "등불 유리",
+          "w": 1,
+          "stats": {
+            "regen": [
+              0.2,
+              0.02
+            ]
+          },
+          "names": [
+            "등불 유리 목걸이",
+            "등지기 유리 목걸이",
+            "등탑 불씨 목걸이",
+            "꺼지지 않는 유리 목걸이"
+          ],
+          "from": "등불 빛 한 점을 가둔 유리알."
+        },
+        {
+          "id": "cell",
+          "name": "고대 축전",
+          "w": 1,
+          "stats": {
+            "rune": [
+              3.0,
+              0.12
+            ]
+          },
+          "names": [
+            "녹슨 축전 목걸이",
+            "고대 축전 목걸이",
+            "룬 핵 목걸이",
+            "가라앉은 별의 목걸이"
+          ],
+          "from": "룬빛을 담아 두는 작은 축전관."
+        }
+      ],
+      "ring": [
+        {
+          "id": "iron",
+          "name": "쇠 고리",
+          "w": 1,
+          "stats": {
+            "hp": [
+              5.0,
+              0.5
+            ]
+          },
+          "names": [
+            "쇠 고리",
+            "성채 맹세 고리",
+            "수비장 인장 고리",
+            "맞물린 두 고리"
+          ],
+          "from": "성채에서 맹세할 때 끼워 주던 쇠 고리."
+        },
+        {
+          "id": "silver",
+          "name": "은반지",
+          "w": 1,
+          "stats": {
+            "rune_regen": [
+              0.03,
+              0.0008
+            ]
+          },
+          "names": [
+            "룬 스민 은반지",
+            "등지기 은반지",
+            "등탑령 은반지",
+            "빛이 고인 은반지"
+          ],
+          "from": "룬이 스며 빛이 도는 은반지."
+        },
+        {
+          "id": "circuit",
+          "name": "회로 반지",
+          "w": 1,
+          "stats": {
+            "crit": [
+              0.005,
+              0.0002
+            ]
+          },
+          "names": [
+            "구리 줄 반지",
+            "고대 회로 반지",
+            "룬 핵 반지",
+            "끊긴 회로의 반지"
+          ],
+          "from": "고대 왕국의 룬 회로 한 마디를 잘라 만든 반지."
+        }
+      ]
+    },
+    "uniques_drop": {
+      "_note": "고대 유물이 들어오는 속도(g1.3.223 — 밸런스 스레드와 맞춤: 첫 고유 = 레벨 15 넘어 약 1시간, 그 뒤 시간당 1~2개, 보스 첫 처치는 그 보스 고유 확정). 들판 무작위 = grade_w 넷째 몫(unique_lv 위). chase = 네임드·보스가 자기 표(uniques[].from)에서 고르는 몫: 확률 + 놓칠 때마다 pity_step씩 오름(pity_max까지, 얻으면 0). boss_first = 그 보스를 처음 쓰러뜨리면 표에서 하나 확정(내 직업 것 + any).",
+      "named": 0.05,
+      "boss": 0.2,
+      "pity_step": {
+        "named": 0.01,
+        "boss": 0.08
+      },
+      "pity_max": {
+        "named": 0.25,
+        "boss": 0.6
+      },
+      "boss_first": true,
+      "own_cls": 0.85
     }
   }
 }

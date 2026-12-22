@@ -102,6 +102,8 @@ static func parse(d: Dictionary) -> MapDef:
 			else:
 				m.errors.append("%s.props: 없는 무리 '%s'" % [w, gid])
 
+	_solid_props(m)
+
 	for mk: Dictionary in d.get("markers", []):
 		m.markers.append(mk)
 		if not mk.has("at") or not mk.has("type"):
@@ -141,6 +143,9 @@ static func parse(d: Dictionary) -> MapDef:
 			m.errors.append("%s.doors: id·at·kind(back|seal) 필요 (%s)" % [w, dr])
 		elif str(dr["kind"]) == "back" and not dr.has("from"):
 			m.errors.append("%s.doors.%s: 여는 쪽 from 필요" % [w, dr["id"]])
+
+	if m.errors.is_empty():
+		_solid_marks(m)
 
 	if m.areas.size() > 0:
 		m.bounds = m.areas[0].bbox
@@ -184,6 +189,75 @@ static func _passable(pr: Dictionary) -> bool:
 		return false
 	var k := float(pr.get("w", -1.0)) / float(fp["base"]) if float(pr.get("w", -1.0)) > 0.0 else 1.0
 	return float(fp.get("y", 1.0)) * k < 0.3
+
+
+## r을 안 준 소품도 무릎 위로 솟은 단단한 데는 막는다(g1.3.267): 화면엔 돌·집·결정이 있는데 몸이 뚫고 지나가던 것
+## (걷기 점검 ghost_audit: 들판 2,400칸, 지하 3,200칸). 발자국 표의 칸 목록(s)이라 문·아치·지붕 밑은 그대로 지나간다.
+## 뺀 것: 흩어진 잔해(화면에서 밟고 넘을 높이로 낮춤, MapView.HEAPS)·풀·천·늘어진 뿌리, 나타났다 사라지는 것.
+const SOLID_SKIP := ["rubble_a", "rubble_b", "ruin_beam", "dirt_heap", "field_dead", "hang_roots", "laundry_line", "garden_rows", "cave_pool", "mine_support", "crypt_candles", "lantern",
+	"camp_lodge", "archive_hut", "smithy"]   ## 셋은 벽 막힘이 지도에 따로 있는 들어가는 집(문이 좁아 칸으로 막으면 닫힘)
+
+
+static func _solid_props(m: MapDef) -> void:
+	for pr in m.props:
+		var model := str(pr["m"])
+		if float(pr.get("r", 0.0)) > 0.0 or pr.has("group") or pr.has("after") or pr.has("until") or model in PASS_MODELS or model in SOLID_SKIP:
+			continue
+		var fp: Dictionary = footprints().get(model, {})
+		var rects: Array = fp.get("s", [])
+		if rects.is_empty():
+			continue
+		var wid := float(pr.get("w", -1.0))
+		var k := wid / float(fp["base"]) if wid > 0.0 else 1.0
+		if float(fp["y"]) * k < 0.55:
+			continue
+		_solid_model(m, model, Vector2(float(pr["at"][0]), float(pr["at"][1])), deg_to_rad(float(pr.get("yaw", 45.0))), k)
+
+
+## 모델 하나의 단단한 칸을 막는다. 격자는 칸 가운데가 모양 안일 때만 막히므로 0.2m짜리 얇은 벽은 칸 사이로 빠져
+## 통째로 뚫렸다(내려앉은 집 벽, g1.3.288) → 두께를 적어도 THIN으로.
+const THIN := 0.4
+
+static func _solid_model(m: MapDef, model: String, at: Vector2, yaw: float, k: float) -> void:
+	var fp: Dictionary = footprints().get(model, {})
+	if fp.is_empty() or float(fp["y"]) * k < 0.55:
+		return
+	var ca := cos(yaw)
+	var sa := sin(yaw)
+	for rc: Array in fp.get("s", []):
+		var mid := Vector2(float(rc[0]) + float(rc[2]), float(rc[1]) + float(rc[3])) * 0.5 * k
+		var hx := maxf((float(rc[2]) - float(rc[0])) * k, THIN) * 0.5
+		var hz := maxf((float(rc[3]) - float(rc[1])) * k, THIN) * 0.5
+		var pts := PackedVector2Array()
+		for q: Vector2 in [Vector2(-hx, -hz), Vector2(hx, -hz), Vector2(hx, hz), Vector2(-hx, hz)]:
+			var v := mid + q
+			pts.append(at + Vector2(v.x * ca + v.y * sa, -v.x * sa + v.y * ca))
+		var s := MapShape.make_poly(pts, "prop", minf(float(fp["y"]) * k, 2.0))
+		s.soft = true
+		m.blocks.append(s)
+
+
+## 지도 소품이 아니라 표식으로 서는 것(g1.3.288): 정예 그릇의 수레·룬 제단의 선돌·묘소 문·계단. 화면만 있고 막힘이 없었다.
+## 사라지거나 옮겨 가는 것(잔해·우리·숨은 것·무리 것)은 뺀다 — 가운데는 Interacts.post_tick이 밀어낸다.
+static func _solid_marks(m: MapDef) -> void:
+	for it in Interacts.items_of(m):
+		if not str(it["what"]) in ["cache", "altar", "stele"] or str(it["hidden_by"]) != "" or bool(it.get("away", false)):
+			continue
+		var yaw := deg_to_rad(float(it["yaw"]))
+		for p: Array in InteractLooks.LOOKS.get(InteractLooks.key_of(it, m), []):
+			var fp: Dictionary = footprints().get(str(p[0]), {})
+			if fp.is_empty() or str(p[0]) in SOLID_SKIP:
+				continue
+			var size := float(p[3])
+			var off := Vector2(float(p[1]), float(p[2])).rotated(-yaw)
+			_solid_model(m, str(p[0]), (it["pos"] as Vector2) + off, yaw + deg_to_rad(float(p[4])),
+				size / float(fp["y"]) if size > 0.0 else -size / float(fp["base"]))
+	for mk in m.markers:
+		if str(mk.get("type", "")) == "exit" and str(mk.get("look", "")) == "" and mk.has("at"):
+			_solid_model(m, "crypt_entrance", marker_pos(mk) - Vector2(1, 1).normalized() * 0.5, PI * 0.25, 1.0)   # MapView와 같은 자리
+	for lm in m.landmarks:
+		if str(lm.get("look", "")) == "crypt_stair":
+			_solid_model(m, "crypt_stair", Vector2(float(lm["at"][0]), float(lm["at"][1])), deg_to_rad(float(lm.get("yaw", 45.0))), 1.0)
 
 
 static func prop_block(pr: Dictionary, at: Vector2, pr_r: float) -> MapShape:

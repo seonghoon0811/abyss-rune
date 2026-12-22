@@ -13,6 +13,7 @@ import numpy as np
 import dsp
 import kit
 from bank import snd
+from r_world import fire_real
 from dsp import bp, env_exp, env_points, hp, lp, mix, noise, osc, pick, resample_pitch, sec
 
 # ================================================================== 파수꾼(대검)
@@ -35,8 +36,13 @@ def _q_loop(rng, i):
         s = sec(k * rev)
         e = min(len(y), s + len(w))
         y[s:e] += w[: e - s]
+        if s + len(w) > len(y):   # 끝을 넘친 꼬리는 처음으로 감아 붙임(반복 이음매가 안 튀게)
+            y[: s + len(w) - len(y)] += w[e - s:]
         k += 1
-    fire = dsp.fire_bed(d, rng, 0.8) * 0.35
+    xf = sec(0.3)
+    fire = fire_real(d + 0.3, rng, 0.8) * 0.35
+    head = fire[:xf] * np.linspace(0, 1, xf) + fire[sec(d):sec(d) + xf] * np.linspace(1, 0, xf)
+    fire = np.concatenate([head, fire[xf:sec(d)]])
     return y + fire
 
 
@@ -48,7 +54,7 @@ def _q_end(rng, i):
 @snd("skill/berserker/q_trail", n=4, cat="emit", vol=-8, max=3, desc="Q 지나간 자리 잿불 자국이 붙음(지글)")
 def _q_trail(rng, i):
     d = 1.2
-    return mix((kit.fire_whoosh(rng, 0.6, 0.05) * 0.5, 0, 1.0), (dsp.fire_bed(d, rng, 0.4) * env_points(d, [(0, 1), (d, 0)]), 0, 1.0))
+    return mix((kit.fire_whoosh(rng, 0.6, 0.05) * 0.5, 0, 1.0), (fire_real(d, rng, 0.4) * env_points(d, [(0, 1), (d, 0)]), 0, 1.0))
 
 
 @snd("skill/berserker/w_windup", n=3, cat="skill", max=1, desc="W 처형 베기: 대검을 어깨 뒤로 크게 감음(가죽 삐걱 + 낮게 끌어올리는 바람)")
@@ -274,7 +280,7 @@ def _kalbaram_big(rng, i):
 @snd("skill/berserker/me_gather", n=2, cat="skill_big", max=1, desc="파성추: 대검을 머리 위로 들고 0.8초 불씨를 모음(낮게 차오르는 불 + 쇠가 달아오름)")
 def _me_gather(rng, i):
     d = 0.9
-    roar = dsp.fire_bed(d, rng, 1.2) * env_points(d, [(0, 0.1), (d, 1.0)]) * 0.7
+    roar = fire_real(d, rng, 1.2) * env_points(d, [(0, 0.1), (d, 1.0)]) * 0.7
     heat = osc(dsp.glide(70, 110, d, -2), d, "saw")
     heat = lp(heat, 400) * env_points(d, [(0, 0), (d, 0.25)])
     lift = kit.whoosh(0.4, rng, 150, 900, 0.7, weight=2.4) * 0.6
@@ -431,7 +437,13 @@ def _trap_set(rng, i):
 
 @snd("auto/hunter/trap_blast", n=3, cat="skill", max=2, desc="(길잡이) 덫 룬 터짐")
 def _trap_blast(rng, i):
-    return mix((dsp.thump(0.5, 150, 45, 0.12), 0, 1.0), (bp(noise(0.5, rng), 500, 5000) * env_exp(0.5, 0.1) * 0.7, 0, 1.0),
+    # g1.3.234: 띠 잡음 「퍽」(합성) → 진짜 낮은 충격 녹음 + 흙 튐, 룬 음은 그대로
+    from r_world import fs_one
+    try:
+        boom = fs_one("deep_boom", rng, 1.0, rng.uniform(1, 4))
+    except (KeyError, IndexError, ValueError):
+        boom = bp(noise(0.5, rng), 500, 5000) * env_exp(0.5, 0.1)
+    return mix((dsp.thump(0.5, 150, 45, 0.12), 0, 1.0), (boom * 0.6, 0, 1.0), (kit.debris(rng, 0.5, 0.4) * 0.4, 0.02, 1.0),
                (kit.rune_chime(rng, [57, 64], 0.6, 0.8) * 0.3, 0, 1.0))
 
 
@@ -564,7 +576,7 @@ def _mw(rng, i):
 
 @snd("skill/mage/w_ember_burn_loop", n=1, cat="emit", vol=-6, max=2, loop=True, dist=18, desc="W 잿불 문자 위가 타오르는 동안(반복)")
 def _mw_loop(rng, i):
-    return dsp.fire_bed(5.0, rng, 1.0)
+    return fire_real(5.0, rng, 1.0)
 
 
 @snd("skill/mage/w_ember_burst", n=4, cat="skill_big", max=2, desc="W 잿불 문자 덮쳐 크게 터짐(밀쳐냄)")
@@ -582,7 +594,7 @@ def _me(rng, i):
 @snd("skill/mage/e_lamp_loop", n=1, cat="emit", vol=-10, max=2, loop=True, dist=20, desc="E 등불 결계가 켜진 동안(유리 웅웅 + 작은 불꽃 — 반복)")
 def _me_loop(rng, i):
     d = 6.0
-    return kit.glass_hum(d, rng, dsp.mtof(62), 0.45) * 0.4 + dsp.fire_bed(d, rng, 0.3) * 0.6
+    return kit.glass_hum(d, rng, dsp.mtof(62), 0.45) * 0.4 + fire_real(d, rng, 0.3) * 0.6
 
 
 @snd("skill/mage/e_lamp_end", n=1, cat="skill", vol=-4, max=1, desc="E 등불 결계 꺼짐(심지 쉭 + 유리 음 내려감)")
@@ -607,7 +619,7 @@ def _mr(rng, i):
 @snd("skill/mage/ult_summon", n=2, cat="skill_big", max=1, desc="F 대일몰 부름: 하늘에서 잿불 덩이가 내려옴(낮게 차오르는 불 소리 + 떨어지는 바람)")
 def _mu_sum(rng, i):
     d = 1.6
-    roar = dsp.fire_bed(d, rng, 2.0) * env_points(d, [(0, 0), (d, 1)])
+    roar = fire_real(d, rng, 2.0) * env_points(d, [(0, 0), (d, 1)])
     fall = kit.whoosh(d, rng, 2500, 200, 0.9, weight=2.5) * 0.8
     sub = osc(dsp.glide(60, 35, d, -1.5), d) * env_points(d, [(0, 0), (d, 0.6)])
     return mix((roar, 0, 1.0), (fall, 0, 1.0), (sub, 0, 1.0))
@@ -623,7 +635,7 @@ def _mu_imp(rng, i):
 
 @snd("skill/mage/ult_burn_loop", n=1, cat="emit", vol=-4, max=1, loop=True, dist=26, desc="F 대일몰 자리가 3초 불타는 동안(반복)")
 def _mu_loop(rng, i):
-    return dsp.fire_bed(5.0, rng, 2.2)
+    return fire_real(5.0, rng, 2.2)
 
 
 @snd("skill/mage/ward_absorb", n=5, cat="impact", vol=-2, max=3, pos=False, desc="등불막이 맞음을 받아냄(유리막 웅 하고 튕김)")
@@ -659,7 +671,7 @@ def _orbit(rng, i):
     d = 6.0
     t = dsp.t_axis(d)
     am = 0.6 + 0.4 * np.cos(2 * np.pi * 1.3 * t) ** 6
-    return dsp.fire_bed(d, rng, 0.25) * am + kit.glass_hum(d, rng, dsp.mtof(74), 1.3) * 0.08
+    return fire_real(d, rng, 0.25) * am + kit.glass_hum(d, rng, dsp.mtof(74), 1.3) * 0.08
 
 
 @snd("auto/mage/frost_glyph", n=2, cat="rune", vol=-6, max=2, desc="(점등사) 덫 룬: 점멸 자리에 작은 서리 문자")

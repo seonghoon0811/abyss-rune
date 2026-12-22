@@ -14,10 +14,12 @@ extends Node3D
 ## warp = [[이 초까지, 재생 속도], ...] — 감기는 조금 빠르게, 정점 버팀은 느리게, 휘두름은 제 속도.
 ## 시작부터 hit까지 걸리는 실제 시간 = 규칙의 준비 시간(combo.hits[i].windup) — test_motions가 맞춰 본다.
 const COMBO_CLIPS := [
-	{"anim": "heavy_a", "from": 0.08, "hit": 0.42, "one_hand": true, "warp": [[0.33, 1.25], [0.42, 0.9], [9.0, 1.0]]},
-	{"anim": "heavy_c", "from": 0.12, "hit": 0.50, "one_hand": true, "warp": [[0.43, 1.4], [0.50, 1.0], [9.0, 1.0]]},
-	{"anim": "m_sword_attack_rm", "from": 0.1, "hit": 0.55, "one_hand": false, "warp": [[0.40, 0.95], [0.55, 1.0], [0.90, 1.0], [9.0, 1.3]], "until": 1.5},
+	{"anim": "b_atk1", "step_anim": "b_atk1s", "from": 0.08, "hit": 0.42, "one_hand": true, "warp": [[0.33, 1.25], [0.42, 0.9], [9.0, 1.0]]},
+	{"anim": "b_atk2", "step_anim": "b_atk2s", "from": 0.12, "hit": 0.50, "one_hand": true, "warp": [[0.43, 1.4], [0.50, 1.0], [9.0, 1.0]]},
+	{"anim": "b_atk3", "step_anim": "b_atk3s", "from": 0.1, "hit": 0.55, "one_hand": false, "warp": [[0.40, 0.95], [0.55, 1.0], [0.90, 1.0], [9.0, 1.3]], "until": 1.5},
 ]
+## step_anim(g1.3.275): 규칙이 그 타에 몸을 앞으로 미는 때(Player.step_on) 트는 짝 — 앞발 들어 내딛고 뒷발 끌어 붙임.
+## 박자(from·hit·warp)를 바꾸면 tools/assets/forge/ber_combo.py HITS도 같이(내딛는 발 길이 몸 밀림과 맞게 구워 둠).
 
 
 ## 동작 시간 t에서의 재생 속도.
@@ -43,7 +45,11 @@ static func clip_real_time(c: Dictionary, a: float, b: float) -> float:
 ## 대시(g1.3.111): Mesh2Motion 칼 돌진(Sword_Dash_RM) — 몸을 낮게 숙여 박차고 칼을 뒤로 끌며 파고든 뒤 버팀.
 ## 옛 판 g1.3.98 = 달리기 1.7배, g1.3.108 = 손으로 짠 열쇠 자세(「너무 어색」). 박차기~파고듦(0~0.4초)을 규칙의 대시 시간(0.22초)에
 ## 맞춰 빨리, 버팀·일어섬(0.4~0.75초)은 제 속도로 마무리.
-const DASH_CLIP := {"anim": "m_sword_dash_rm", "from": 0.0, "hit": 0.4, "one_hand": true, "warp": [[0.4, 1.8], [9.0, 1.0]], "until": 0.75}
+## g1.3.217(성훈 님 12-22 「대쉬기도 모션 개짜쳐」): 위 칼 돌진은 칼을 머리 위로 세우고 한 발을 든 자세로 0.4초 굳어
+## 쿼터뷰에서 「서서 미끄러지는 조각」처럼 보였다 → b_dash(tools/assets/forge/loco_v2.py): 어깨부터 낮게 박차고(0.05초) →
+## 대검을 오른 엉덩이 뒤로 끌며(StanceIK 들고 감) 낮게 미끄러짐(0.22초 = 규칙의 대시 시간) → 앞발을 디뎌 무릎을 깊이 굽히고
+## 윗몸을 젖혀 버팀(0.22~0.42) → 대검 서기로 일어섬. 몸의 빠르기도 박참에 빠르고 디딤에 늦게(Player._dash_ease).
+const DASH_CLIP := {"anim": "b_dash", "from": 0.0, "hit": 0.22, "one_hand": true, "warp": [[9.0, 1.0]], "until": 0.6}
 const DASH_MOTION := "dash"   ## 옛 열쇠 자세(지금은 안 씀 — data/motions.json에 남김)
 ## 스킬 동작(g1.3.128): 키 → 작가가 만든 동작(평타·대시처럼 COMBO_CLIPS 꼴). 옛 판 = 손으로 짠 열쇠 자세(data/motions.json —
 ## 평타·대시와 같은 「어색함」). hit = 칼이 맞는 순간(손 속도 최고), 시작→hit 실제 시간 = 규칙의 판정 순간(skills.*.strikes[0].t,
@@ -71,6 +77,11 @@ const SKILL_CLIPS := {
 	&"kalbaram": {"anim": "b_gale", "from": 0.0, "hit": 0.25, "one_hand": false, "warp": [[9.0, 1.0]], "until": 1.3},      # 좌·우·내려 세 번 칼바람
 	&"me": {"anim": "b_ram", "from": 0.0, "hit": 0.95, "one_hand": false, "warp": [[9.0, 1.0]], "until": 1.45, "glow": 1.0},  # 들어 버티며 불씨 모음 → 쇠메처럼
 	&"dorikkae": {"anim": "b_flurry", "from": 0.0, "hit": 0.15, "one_hand": false, "warp": [[9.0, 1.0]], "until": 1.27},   # 좌우 넷 → 한 바퀴
+	# g1.3.289 대검 전직 기술 넷 — 그래픽 멈춤(12-23)이라 있는 동작을 빌려 씀(연출 전). 시트 02 기술_동작의 자세로 다시 굽기 남음.
+	&"hwatotbul": {"anim": "b_ram", "from": 0.0, "hit": 0.95, "one_hand": false, "warp": [[9.0, 1.0]], "until": 1.4, "glow": 1.0},   # 빌림: 파성추(들어 올려 박음)
+	&"deulbul": {"anim": "gs_swing", "from": 0.0, "hit": 0.55, "one_hand": false, "warp": [[9.0, 1.0]], "until": 1.6},             # 빌림: 두 손 휩쓸기
+	&"hankal": {"anim": "b_exec", "from": 0.0, "hit": 0.48, "one_hand": true, "warp": [[9.0, 1.0]], "until": 1.4},                 # 빌림: 단죄(감았다 휩쓸기)
+	&"gareuma": {"anim": "b_shatter", "from": 0.0, "hit": 0.36, "one_hand": false, "warp": [[0.36, 0.58], [9.0, 1.0]], "until": 1.6},   # 빌림: 대지 분쇄(박고 끌어 올림)
 }
 ## 룬 문자 동작(g1.3.125): 규칙에 glyph가 있으면 키 대신 글자로 고름. 글자 = 칼이 실제로 그은 궤적(성훈 님 15:55 「모션에 맞게」).
 ## 가름 = 칼 연속베기(Sword_Combo) 앞 두 베기: 바깥으로 휩쓸고(0.27) 되돌려 낮게 휩씀(0.62) → 엇갈린 두 초승달 획.
@@ -201,7 +212,9 @@ func render(alpha: float) -> void:
 	var p := entity.interp_pos(alpha)
 	var jumped := Vector2(position.x, position.z).distance_squared_to(p) > 9.0   # 3m 넘게 = 순간 이동(지도 바꿈)
 	if entity is Player and (entity as Player).act == Player.Act.DASH:
-		jumped = false   # 대시는 순간 이동이 아니다
+		# 대시는 순간 이동이 아니다 — 점등사 점멸만 순간이동 그대로 둔다(g1.3.275: 부드럽게 따라가면 1.5~5m를
+		# 0.1초 동안 미끄러져 가 점멸이 아니라 빠른 썰매로 보였다, 발 기록 초속 30m)
+		jumped = (entity as Player).dash_blink and Vector2(position.x, position.z).distance_squared_to(p) > 0.64
 	var yaw := -entity.interp_facing(alpha)
 	if jumped or model == null or not _placed:
 		_follow.snap(Vector3(p.x, 0.0, p.y))
@@ -213,11 +226,16 @@ func render(alpha: float) -> void:
 		# 규칙은 3칸 만에 제 속도·제 방향이 된다(누르면 바로). 그림은 그 꺾임을 몇 프레임에 걸쳐 풀어 툭 튀지 않게(g1.3.194)
 		var dt := get_process_delta_time()
 		position = _follow.step(Vector3(p.x, 0.0, p.y), SOFT_POS, dt)
-		var w := 2.0 / SOFT_YAW   # 도는 빠르기도 이어받는다(SpringFollow와 같은 식)
+		# g1.3.275: 주인공이 치기·기술·대시를 시작하며 크게 돌 때는 두 배 빠르게(초당 1,800° — 150°를 약 0.08초).
+		# 느리게 돌면 디딘 두 발이 몸 둘레로 0.17초 동안 땅을 쓸었다(게임 안 발 기록 move_film.csv, 초속 3~4m).
+		var acting := entity is Player and (entity as Player).act != Player.Act.FREE
+		var soft := SOFT_YAW * (0.5 if acting else 1.0)
+		var tmax := TURN_MAX * (1.8 if acting else 1.0)
+		var w := 2.0 / soft   # 도는 빠르기도 이어받는다(SpringFollow와 같은 식)
 		var d := angle_difference(yaw, rotation.y)
 		var c := (_yaw_v + d * w) * dt
-		var turn := clampf((d + c) * exp(-w * dt) - d, -TURN_MAX * dt, TURN_MAX * dt)
-		_yaw_v = clampf((_yaw_v - c * w) * exp(-w * dt), -TURN_MAX, TURN_MAX)
+		var turn := clampf((d + c) * exp(-w * dt) - d, -tmax * dt, tmax * dt)
+		_yaw_v = clampf((_yaw_v - c * w) * exp(-w * dt), -tmax, tmax)
 		rotation.y = wrapf(rotation.y + turn, -PI, PI)
 	visible = entity.alive
 	if model == null:
@@ -291,6 +309,9 @@ func _drive_player(pl: Player) -> void:
 			# 새 타: 행동이 바뀌었거나, 타 번호가 바뀌었거나, 같은 번호로 다시 시작(act_t가 되감김)
 			if new_act or pl.combo_i != _last_combo or pl.act_t < _last_act_t:
 				var c: Dictionary = COMBO_CLIPS[clampi(pl.combo_i, 0, COMBO_CLIPS.size() - 1)]
+				if pl.step_on and c.has("step_anim") and model.anim != null and model.anim.has_animation(str(c["step_anim"])):
+					c = c.duplicate()
+					c["anim"] = c["step_anim"]
 				model.play_from(str(c["anim"]), float(c["from"]), clip_rate(c, float(c["from"])), 0.08)
 				model.set_one_hand(bool(c["one_hand"]))
 				_clip = c

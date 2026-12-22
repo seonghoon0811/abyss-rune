@@ -2,7 +2,7 @@ extends TestCase
 ## 두르간 대장간·보관함(g1.3.186): 다시 새기기(한 장비 한 줄만)·한 단 깊게(장비당 횟수·Ⅴ 끝)·부수기 · 보관함 맡기기·꺼내기·
 ## 함께 쓰는 저장 · 각인된 장비 두 말 이름 · 창(TalkWindow) 흐름.
 
-var _wins: Array[TalkWindow] = []
+var _wins: Array[Control] = []
 
 
 func _notification(what: int) -> void:

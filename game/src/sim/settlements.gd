@@ -1,7 +1,7 @@
 class_name Settlements
 extends RefCounted
 ## 잿불 야영지 밖의 거점·상단·떠돌이 규칙(g1.3.201, 거점-마을-만남 기획서 v1.1). 화면을 모른다.
-##  - 거점(표식 type "settle"): 등불 빛 안은 적이 들어오지 않고, 들르면 플라스크가 차고, 쓰러졌을 때 일어나는 자리가 된다.
+##  - 거점(표식 type "settle"): 등불 빛 안은 적이 들어오지 않고, 들르면 숨등이 차고, 쓰러졌을 때 일어나는 자리가 된다.
 ##    그곳의 부탁이 풀리면(flag) 빛 반지름이 r → r_lit로 넓어진다.
 ##  - 부탁이 풀림: 조건(World.flags)이 켜지는 순간 하나. 무엇이 바뀌는지는 지도 데이터의 after·until·gates가 정한다.
 ##  - 불 지키기(vigil): 불을 붙이고 정한 시간을 버틴다. 멀어지거나 쓰러지면 꺼지고, 다시 붙일 수 있다.
@@ -132,7 +132,7 @@ func _clear_camps() -> void:
 func refresh_safe() -> void:
 	w.safe_spots.clear()
 	for pr in w.map.props:
-		if str(pr.get("m", "")) != "npc" or pr.has("until") or not w.shown(pr):
+		if str(pr.get("m", "")) != "npc" or pr.has("until") or pr.has("wild") or not w.shown(pr):
 			continue
 		var gid := str(pr.get("group", ""))
 		if gid != "" and str(_wanderer(gid).get("task", "")) in ["pack", "vigil"] and not w.flags.has("w_" + gid):
@@ -159,7 +159,7 @@ func in_light(p: Vector2) -> bool:
 
 # ------------------------------------------------------------------ 거점에 들름 · 귀환지
 
-## 구역에 들어섰다: 거점이면 플라스크를 채우고(처음이면 귀환지로 고를 수 있게 됨), 야영지면 나들이 하나가 끝난다.
+## 구역에 들어섰다: 거점이면 숨등을 채우고(처음이면 귀환지로 고를 수 있게 됨), 야영지면 나들이 하나가 끝난다.
 func on_zone(zid: String) -> void:
 	if w.in_camp():
 		if was_out:

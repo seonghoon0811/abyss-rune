@@ -1,5 +1,5 @@
 {
- "_note": "야영지 밖 거점·상단·떠돌이(g1.3.201, 거점-마을-만남 기획서 v1.1). 규칙 = src/sim/settlements.gd, 자리 = tools/maps/settle_maps.py. all = 모두 켜지면 켜지는 조건 · solved = 조건이 켜지는 순간의 이름 띠·글·보상(shards 빛 조각, flask 플라스크 가득, xp, record 기록 조각 열쇠, mark 지도에 표시할 자리) · vigils = 불 지키기(time초, r m 안에 있어야 함, waves [[시작 초, [적]]], ring 몰려오는 거리) · wanderers = 떠돌이가 맡기는 일(task: vigil·pack·named·lamp·listen·gather) · homes = 귀환지로 부탁할 수 있는 사람 → 거점.",
+ "_note": "야영지 밖 거점·상단·떠돌이(g1.3.201, 거점-마을-만남 기획서 v1.1). 규칙 = src/sim/settlements.gd, 자리 = tools/maps/settle_maps.py. all = 모두 켜지면 켜지는 조건 · solved = 조건이 켜지는 순간의 이름 띠·글·보상(shards 빛 조각, flask 숨등 가득, xp, record 기록 조각 열쇠, mark 지도에 표시할 자리) · vigils = 불 지키기(time초, r m 안에 있어야 함, waves [[시작 초, [적]]], ring 몰려오는 거리) · wanderers = 떠돌이가 맡기는 일(task: vigil·pack·named·lamp·listen·gather) · homes = 귀환지로 부탁할 수 있는 사람 → 거점.",
  "maps": [
   "field_01",
   "under_01"
@@ -65,7 +65,7 @@
   },
   "w_herbalist": {
    "title": "",
-   "text": "빛 이끼 셋을 모았다 · 약초꾼의 즙으로 플라스크가 가득 찼다",
+   "text": "빛 이끼 셋을 모았다 · 약초꾼이 이끼의 빛을 숨등에 가득 옮겨 주었다",
    "flask": true
   },
   "w_runaway": {
