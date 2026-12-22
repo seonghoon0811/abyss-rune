@@ -37,7 +37,7 @@ func test_field_animals() -> void:
 			check(float(pr.get("r", 0.0)) > 0.5, "노새는 길을 막는다(r)")
 		else:
 			check(not pr.has("r"), "까마귀는 길을 막지 않는다")
-	eq(int(kinds.get("mule", 0)), 1, "행상 수레 곁 노새 1")
+	eq(int(kinds.get("mule", 0)), 2, "행상 수레 곁 노새 1 · 바람길 상단 노새 1")
 	check(int(kinds.get("crow", 0)) >= 2, "까마귀 2마리 이상")
 
 

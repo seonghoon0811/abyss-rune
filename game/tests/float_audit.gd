@@ -4,7 +4,7 @@ extends SceneTree
 ## 뜸 = 발자국 어딘가가 땅보다 0.25m 넘게 위 · 묻힘 = 땅이 모델 높이의 40% 넘게 덮음.
 ##   godot --headless --path game -s res://tests/float_audit.gd -- [--maps=field_01,under_01]
 
-var _maps: PackedStringArray = ["field_01", "under_01"]
+var _maps: PackedStringArray = ["field_01", "under_01", "monastery_01"]
 
 
 func _initialize() -> void:
@@ -43,6 +43,9 @@ func _initialize() -> void:
 					var h := mv.terrain.height_at(at + loc)
 					lo = minf(lo, h)
 					hi = maxf(hi, h)
+			var base := mv.prop_ground(model, at, w, yaw)   # g1.3.180: 소품은 발자국 가장 낮은 땅에 놓임
+			lo -= base
+			hi -= base
 			var tall := bb.size.y * (s if w > 0.0 else 1.0)
 			var tag := ""
 			if lo < -0.25:

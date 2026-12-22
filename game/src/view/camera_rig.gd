@@ -1,7 +1,8 @@
 class_name CameraRig
 extends Node3D
 ## 고정 쿼터뷰 카메라. 각도·거리·시야각은 balance.json camera.
-## 캐릭터를 화면 가운데에 고정한다(Q2 1-10: 카메라 지연 없음). follow_rate > 0이면 지수 추적.
+## 캐릭터를 화면 가운데에 고정한다(Q2 1-10). follow_rate > 0이면 용수철 추적(SpringFollow) — 12(약 0.08초 뒤따름). 0이면 주인공이
+## 출발·멈춤·대시하는 순간 화면 전체가 한 프레임에 툭 움직였다(성훈 님 12-22 「더 부드럽게」).
 ## g1.3.47 확대·축소(마우스 휠, POE2·라스트 에포크식): 거리만 zoom_min~zoom_max배로 부드럽게 바꾼다(각도 그대로).
 
 var camera := Camera3D.new()
@@ -9,6 +10,7 @@ var _offset: Vector3
 var _follow_rate: float = 0.0
 var _focus: Vector3 = Vector3.ZERO
 var _started := false
+var _spring := SpringFollow.new()
 var _shake := 0.0        ## 흔들림 세기(m) — 매 프레임 빠르게 잦아든다
 var _shake_t := 0.0
 var zoom := 1.0           ## 목표 배율(1 = 기본 거리). 휠 한 칸 = zoom_step
@@ -38,11 +40,12 @@ func setup(cfg: Dictionary) -> void:
 
 ## 매 화면 프레임: 보간된 캐릭터 위치를 따라간다.
 func follow(target: Vector3, delta: float) -> void:
-	if not _started or _follow_rate <= 0.0:
+	if not _started or _follow_rate <= 0.0 or _focus.distance_squared_to(target) > 36.0:   # 6m 넘게 = 지도 바꿈·귀환 → 바로
+		_spring.snap(target)
 		_focus = target
 		_started = true
 	else:
-		_focus = _focus.lerp(target, 1.0 - exp(-delta * _follow_rate))
+		_focus = _spring.step(target, 1.0 / _follow_rate, delta)
 	var jitter := Vector3.ZERO
 	if _shake > 0.001:
 		_shake_t += delta

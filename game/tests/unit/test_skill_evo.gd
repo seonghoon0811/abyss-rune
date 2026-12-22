@@ -1,0 +1,363 @@
+extends TestCase
+## 기술 진화 72줄·룬 변화 90줄(g1.3.195, 시트 02 「기술_진화」·「기술_룬변화」 → tools/skills/evo_import.py → balance arts.*.evo·fam)이
+## 게임에서 실제로 도는지: 줄마다 써 보기(오류 없이 맞힘) · 한 대 배 = 시트 셈 · 기술마다 진화가 바꾸는 것(처형·얼음·다시 내닫기·
+## 맞힌 만큼 늘어남·끝 내리찍기·퍼지는 고리·성벽·머무는 칼·매가 내린다·이어 터지는 덫·룬빛 돌려받기·맴도는 불기둥) ·
+## 룬 변화 효과(옮겨붙는 불·얼음 깨짐·번개 튐·장판 안 얼음·늦은 한 번 더).
+
+const CLASSES := ["berserker", "hunter", "mage"]
+const KEYS := ["a", "b", "a2", "b2"]
+const FAMS := ["ember", "blade", "frost", "bolt", "shadow"]
+
+
+func _world(cid := "berserker") -> World:
+	var d := default_data()
+	d.class_id = cid
+	var w := World.new(d, 1, "test_open")
+	w.player.rune_regen = 0.0
+	w.player.rune = w.player.rune_max
+	return w
+
+
+func _cmd(cursor: Vector2, key: StringName = &"") -> PlayerCmd:
+	var c := PlayerCmd.new()
+	c.cursor = cursor
+	if key != &"":
+		c.presses[key] = true
+	return c
+
+
+func _run(w: World, cmd: PlayerCmd, seconds: float) -> Array[Dictionary]:
+	var evs: Array[Dictionary] = []
+	for i in int(seconds / w.dt):
+		w.step(cmd)
+		cmd.clear_presses()
+		for e in w.events.drain():
+			evs.append(e)
+	return evs
+
+
+func _dummy(w: World, at: Vector2, hp := 50000.0) -> Enemy:
+	var e := w.add_enemy("dummy", at)
+	e.aggro = 0.0
+	e.hp_max = hp
+	e.hp = hp
+	return e
+
+
+func _of(evs: Array[Dictionary], kind: StringName) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for e in evs:
+		if e["kind"] == kind:
+			out.append(e)
+	return out
+
+
+func _stone(kind: String, val: float) -> Dictionary:
+	return {"id": "t_" + kind, "kind": "rune_mod", "mod": kind, "val": val, "lv": 40}
+
+
+## 기술을 W에 끼우고 진화 key(a·b = 랭크 3, a2·b2 = 랭크 5)와 돌을 입힌다.
+func _form(w: World, id: String, key: String, stones := []) -> void:
+	var g := w.player.growth
+	w.player.equip_skill(&"skill_w", id)
+	if key != "":
+		g.evo[id] = key.substr(0, 1)
+		if key.length() == 1:
+			g.set_open_all(false)
+			g.level = 40
+			g.learned[id] = 3
+	g.mods[id] = stones
+	w.player.rebuild_skills()
+
+
+## 앞줄 넷 + 둘레 여덟(써 보기 과녁).
+func _targets(w: World, n_ring := 8) -> Array[Enemy]:
+	var p := w.player.pos
+	var out: Array[Enemy] = []
+	for i in 4:
+		out.append(_dummy(w, p + Vector2(2.5 + i * 2.6, (i % 2) * 0.5)))
+	for i in n_ring:
+		out.append(_dummy(w, p + Vector2.RIGHT.rotated(TAU * i / n_ring + 0.3) * 3.0))
+	return out
+
+
+func _skill_hits(evs: Array[Dictionary]) -> int:
+	return _of(evs, &"hit").filter(func(e: Dictionary) -> bool: return e["skill"] == &"skill_w").size()
+
+
+func _arts(cid: String) -> Dictionary:
+	var out := {}
+	var pool := default_data().skill_pool(cid)
+	for id: String in pool:
+		if (pool[id] as Dictionary).has("evo"):
+			out[id] = pool[id]
+	return out
+
+
+# ------------------------------------------------------------------ 자료
+
+func test_rows_loaded_from_sheet() -> void:
+	var n_evo := 0
+	var n_fam := 0
+	for cid: String in CLASSES:
+		for id: String in _arts(cid):
+			var a: Dictionary = _arts(cid)[id]
+			for k: String in KEYS:
+				var e: Dictionary = (a["evo"] as Dictionary).get(k, {})
+				check(e.has("name") and e.has("hit_k") and int(e.get("rank", 0)) == (3 if k.length() == 1 else 5),
+					"%s.%s %s: 이름·한 대 배·랭크" % [cid, id, k])
+				var want := float(e["mul"]) * float(e["sum0"]) / float(e["sum1"])
+				check(absf(float(e["hit_k"]) - want) < 0.002, "%s.%s %s: 한 대 배 = 시트 피해 × 원래 합 ÷ 새 합" % [cid, id, k])
+				n_evo += 1
+			for f: String in FAMS:
+				var r: Dictionary = (a["fam"] as Dictionary).get(f, {})
+				check(r.has("eff") and r.has("when") and r.has("v"), "%s.%s %s: 룬 변화 줄" % [cid, id, f])
+				n_fam += 1
+	check(n_evo == 72 and n_fam == 90, "진화 72줄 · 룬 변화 90줄(파수꾼 8 · 길잡이 8 · 점등사 2)(%d · %d)" % [n_evo, n_fam])
+	var mods: Dictionary = default_data().balance["mods"]
+	check(mods.has("blade") and str(mods["blade"]["group"]) == "elem" and int(mods["blade"]["from_lv"]) == 7,
+		"칼날 돌(시트 03 룬변형 19행) 17번째")
+
+
+## 줄마다 써 보기: 진화 72줄 모두 오류 없이 맞히고, 입힌 한 대 배가 그 줄 값.
+func test_every_evolution_casts() -> void:
+	for cid: String in CLASSES:
+		for id: String in _arts(cid):
+			for k: String in KEYS:
+				var w := _world(cid)
+				_targets(w)
+				_form(w, id, k)
+				var sd: Dictionary = w.player.skills[&"skill_w"]
+				var row: Dictionary = sd["evo"][k]
+				check(absf(float(sd["dmg_k"]) - float(row["hit_k"])) < 1e-4 and sd["evo_name"] == row["name"],
+					"%s.%s %s %s: 입힌 정의" % [cid, id, k, row["name"]])
+				var evs := _run(w, _cmd(w.player.pos + Vector2(6.0, 0.0), &"skill_w"), 4.0)
+				check(_skill_hits(evs) > 0, "%s.%s %s %s: 써서 맞힘(%d)" % [cid, id, k, row["name"], _skill_hits(evs)])
+
+
+## 룬 변화 90줄 모두: 그 계열 돌을 끼워 써 보면 오류 없이 맞힌다.
+func test_every_rune_change_casts() -> void:
+	var mid := {"ember": 0.15, "blade": 0.2, "frost": 0.2, "bolt": 0.22, "shadow": 0.08}
+	for cid: String in CLASSES:
+		for id: String in _arts(cid):
+			for f: String in FAMS:
+				var w := _world(cid)
+				_targets(w)
+				_form(w, id, "", [_stone(f, float(mid[f]))])
+				var fr: Dictionary = w.player.skills[&"skill_w"]["fam_row"]
+				check(str(fr.get("fam", "")) == f, "%s.%s %s: 룬 변화 줄 켜짐" % [cid, id, f])
+				var evs := _run(w, _cmd(w.player.pos + Vector2(6.0, 0.0), &"skill_w"), 4.0)
+				check(_skill_hits(evs) > 0, "%s.%s %s %s: 써서 맞힘" % [cid, id, f, fr.get("name", "")])
+
+
+# ------------------------------------------------------------------ 진화가 바꾸는 것
+
+func test_execute_doubles_low_hp() -> void:
+	var w := _world()
+	var p := w.player.pos
+	var full := _dummy(w, p + Vector2(2.0, 0.8))
+	var low := _dummy(w, p + Vector2(2.0, -0.8))
+	low.hp = low.hp_max * 0.3
+	_form(w, "gareum", "b")
+	var evs := _run(w, _cmd(p + Vector2(5.0, 0.0), &"skill_w"), 1.2)
+	var d_full := 0.0
+	var d_low := 0.0
+	for e in _of(evs, &"hit"):
+		if e["id"] == full.id and not bool(e["crit"]):
+			d_full = float(e["dmg"])
+		if e["id"] == low.id and not bool(e["crit"]):
+			d_low = float(e["dmg"])
+	check(d_full > 0.0 and d_low > 0.0 and absf(d_low / d_full - 2.0) < 0.05, "처형: 생명 1/3 아래는 두 배(%.1f / %.1f)" % [d_low, d_full])
+
+
+func test_freeze_by_rank() -> void:
+	var w := _world()
+	var p := w.player.pos
+	var a := _dummy(w, p + Vector2(5.0, 0.0))
+	var b := _dummy(w, p + Vector2(5.0, 2.0))
+	b.rank = "elite"
+	var c := _dummy(w, p + Vector2(5.0, -2.0))
+	c.rank = "boss"
+	check(a.freeze(1.0) and absf(a.frozen_t - 1.0) < 1e-4, "보통 적: 1초 꽁꽁")
+	check(b.freeze(1.0) and absf(b.frozen_t - 0.5) < 1e-4, "정예: 절반")
+	check(not c.freeze(1.0) and c.frozen_t == 0.0 and absf(c.slow_k - 0.2) < 1e-4, "보스: 얼지 않고 20% 느려짐")
+	var at := a.pos
+	a.knock_v = Vector2(10, 0)
+	a.tick(0.1, w)
+	check(a.pos == at and a.frozen(), "언 적은 움직이지 않음")
+
+
+func test_recast_dash() -> void:
+	var w := _world()
+	var p := w.player.pos
+	_form(w, "chidaleum", "b")
+	var r0 := w.player.rune
+	_run(w, _cmd(p + Vector2(8.0, 0.0), &"skill_w"), 1.3)
+	var r1 := w.player.rune
+	check(r1 < r0 and w.player.recast_ready(&"skill_w"), "다시 내닫기: 처음엔 룬빛을 쓰고 3초 안 한 번 더 기다림")
+	_run(w, _cmd(w.player.pos + Vector2(8.0, 0.0), &"skill_w"), 1.3)
+	check(w.player.cast_n == 2 and absf(w.player.rune - r1) < 0.01, "두 번째는 룬빛 없이")
+	check(float(w.player.skill_cd[&"skill_w"]) > 1.0 and not w.player.recast_ready(&"skill_w"), "다 쓰면 재사용 대기 시작")
+	# b2: 세 번째는 뛰어올라 내리찍기
+	w = _world()
+	p = w.player.pos
+	_dummy(w, p + Vector2(20.0, 0.0))
+	_form(w, "chidaleum", "b2")
+	for j in 3:
+		_run(w, _cmd(w.player.pos + Vector2(7.0, 0.0), &"skill_w"), 1.1)
+	check(w.player.cast_n == 3 and w.player.cast_final == true, "세 번의 돌격: 셋째가 마지막(도약)")
+	_run(w, _cmd(w.player.pos, &""), 0.3)
+	check(w.player.skills[&"skill_w"].has("dash"), "마지막 뒤엔 원래 꼴로")
+
+
+func test_extend_by_hits() -> void:
+	var w := _world("hunter")
+	var p := w.player.pos
+	_form(w, "sonagi", "b2")
+	var evs := _run(w, _cmd(p + Vector2(10.0, 0.0), &"skill_w"), 2.4)
+	var shots := _of(evs, &"proj_fire").filter(func(e: Dictionary) -> bool: return e["skey"] == &"skill_w").size()
+	check(shots == 8, "끊임없는 시위: 못 맞히면 여덟 발(%d)" % shots)
+	w = _world("hunter")
+	p = w.player.pos
+	for i in 3:
+		_dummy(w, p + Vector2(5.0 + i, 0.0))
+	_form(w, "sonagi", "b2")
+	evs = _run(w, _cmd(p + Vector2(10.0, 0.0), &"skill_w"), 2.4)
+	shots = _of(evs, &"proj_fire").filter(func(e: Dictionary) -> bool: return e["skey"] == &"skill_w").size()
+	check(shots > 8, "맞힐수록 늘어나 더 쏨(%d)" % shots)
+	check(_of(evs, &"proj_fire").filter(func(e: Dictionary) -> bool: return e["style"] == "arrow_spear").size() == 1, "끝은 창만 한 화살")
+
+
+func test_spin_end_slam_and_orbit() -> void:
+	var w := _world()
+	var p := w.player.pos
+	_targets(w)
+	_form(w, "hoeri", "b2")
+	var evs := _run(w, _cmd(p, &"skill_w"), 3.2)
+	check(_of(evs, &"skill_strike").filter(func(e: Dictionary) -> bool: return bool(e.get("spin_end", false))).size() == 1,
+		"폭풍의 눈: 다 돌고 한 번 내리찍음")
+	w = _world()
+	p = w.player.pos
+	_targets(w)
+	_form(w, "hoeri", "a2")
+	evs = _run(w, _cmd(p, &"skill_w"), 3.2)
+	check(_of(evs, &"orbit_on").size() == 1, "잿불 태풍: 불기둥 넷이 몸 둘레를 돎")
+	check(_of(evs, &"proj_fire").filter(func(e: Dictionary) -> bool: return e["style"] == "fire_pillar").size() == 4, "끝에 바깥으로 흩어짐")
+
+
+func test_ring_wall_hold_drop() -> void:
+	var w := _world()
+	var p := w.player.pos
+	var far := _dummy(w, p + Vector2(9.5, 0.0))
+	_form(w, "gareum", "a2")
+	var evs := _run(w, _cmd(p + Vector2(5.0, 0.0), &"skill_w"), 2.2)
+	check(_of(evs, &"hit").filter(func(e: Dictionary) -> bool: return e["id"] == far.id).size() == 1, "보름달: 빛 테가 9.5m 적을 한 번 침")
+	w = _world()
+	p = w.player.pos
+	_form(w, "neoseol", "a2")
+	evs = _run(w, _cmd(p + Vector2(5.0, 0.0), &"skill_w"), 4.5)
+	check(_of(evs, &"wall_add").size() == 3, "솟는 산줄기: 갈래 끝마다 바위 셋(%d)" % _of(evs, &"wall_add").size())
+	check(_of(evs, &"delayed_strike").filter(func(e: Dictionary) -> bool: return e["sub"] == "wall_fall").size() == 3, "3초 뒤 무너지며 터짐")
+	w = _world()
+	p = w.player.pos
+	_form(w, "paengi", "b")
+	evs = _run(w, _cmd(p + Vector2(5.0, 0.0), &"skill_w"), 2.8)
+	check(_of(evs, &"proj_grind").size() >= 4 and _of(evs, &"proj_turn").size() == 1, "맴도는 칼: 끝에서 1초 갈아 내고 돌아옴")
+	w = _world("hunter")
+	p = w.player.pos
+	_dummy(w, p + Vector2(8.0, 0.0))
+	_form(w, "maenun", "b2")
+	evs = _run(w, _cmd(p + Vector2(8.0, 0.0), &"skill_w"), 2.2)
+	check(_of(evs, &"delayed_strike").filter(func(e: Dictionary) -> bool: return e["sub"] == "hawk_drop").size() == 1, "매가 내린다: 맞은 적 위로 큰 빛 화살")
+
+
+func test_trap_chain_and_kill_rune() -> void:
+	var w := _world("hunter")
+	var p := w.player.pos
+	_form(w, "deot", "a2")
+	var aim := p + Vector2(6.0, 0.0)
+	var evs := _run(w, _cmd(aim, &"skill_w"), 1.2)
+	var traps := _of(evs, &"zone_add").filter(func(e: Dictionary) -> bool: return e["skey"] == &"skill_w")
+	check(traps.size() == 3, "줄지은 덫: 셋을 나란히(%d)" % traps.size())
+	if traps.is_empty():
+		return
+	_dummy(w, traps[0]["pos"])
+	evs = _run(w, _cmd(aim), 0.6)
+	check(_of(evs, &"trap_snap").size() == 3 and _of(evs, &"trap_chain").size() == 2, "하나가 터지면 이어진 덫이 모두 터짐")
+	w = _world()
+	p = w.player.pos
+	_dummy(w, p + Vector2(2.0, 0.0), 5.0)
+	_form(w, "gareum", "b2")
+	w.player.rune = 30.0
+	evs = _run(w, _cmd(p + Vector2(5.0, 0.0), &"skill_w"), 1.3)
+	check(_of(evs, &"rune_refund").size() == 1 and w.player.rune > 30.0 - 18.0 + 9.0, "마지막 선고: 쓰러뜨리면 룬빛 10을 돌려받음")
+
+
+# ------------------------------------------------------------------ 룬 변화 효과
+
+func test_rune_change_effects() -> void:
+	# 서릿발 베기(가름 서리 — 마지막 = 벤 적이 얼고, 언 적을 쓰러뜨리면 얼음이 튐)
+	var w := _world()
+	var p := w.player.pos
+	var a := _dummy(w, p + Vector2(2.0, 0.0))
+	_form(w, "gareum", "", [_stone("frost", 0.2)])
+	_run(w, _cmd(p + Vector2(5.0, 0.0), &"skill_w"), 0.7)
+	check(a.frozen() and a.shatter_amt > 0.0, "서릿발 베기: 벤 적이 얾")
+	var nb := _dummy(w, a.pos + Vector2(0.0, 1.5))
+	var h0 := nb.hp
+	a.hp = 1.0
+	var evs := _run(w, _cmd(p + Vector2(5.0, 0.0), &"skill_w"), 0.1)
+	w.hit_enemy(a, 1.0, 0.0, Vector2.RIGHT, "combo", &"")
+	evs = _run(w, _cmd(p), 0.1)
+	check(nb.hp < h0, "언 적이 쓰러지면 얼음이 둘레로 튐")
+	# 옮겨붙는 불(회리 잿불)
+	w = _world()
+	p = w.player.pos
+	var t1 := _dummy(w, p + Vector2(2.6, 0.0), 40.0)
+	var t2 := _dummy(w, p + Vector2(3.2, 2.9))
+	_form(w, "hoeri", "", [_stone("ember", 0.2)])
+	_run(w, _cmd(p, &"skill_w"), 0.5)
+	check(t1.burn_t > 0.0 and t1.burn_spread > 0.0, "옮겨붙는 불: 돌며 태움")
+	t1.hp = 1.0
+	_run(w, _cmd(p), 1.0)
+	check(t1.state == Enemy.State.DEAD and t2.burn_t > 0.0, "타다 쓰러지면 3m 안 적에게 불이 옮음")
+	# 도리깨 번개: 두 번 칠 때마다 옆 적에게
+	w = _world()
+	p = w.player.pos
+	_dummy(w, p + Vector2(2.0, 0.0))
+	_dummy(w, p + Vector2(2.0, 3.6))
+	_form(w, "dorikkae", "", [_stone("bolt", 0.2)])
+	evs = _run(w, _cmd(p + Vector2(5.0, 0.0), &"skill_w"), 1.5)
+	check(_of(evs, &"skill_link").filter(func(e: Dictionary) -> bool: return e["how"] == "bolt").size() >= 2, "마른번개: 번개가 옆 적에게 튐")
+	# 소나기 서리: 맞을수록 느려지다 여덟째에 언다
+	w = _world("hunter")
+	p = w.player.pos
+	var s1 := _dummy(w, p + Vector2(6.0, 0.0))
+	_form(w, "sonagi", "b", [_stone("frost", 0.2)])
+	_run(w, _cmd(p + Vector2(6.0, 0.0), &"skill_w"), 0.75)
+	check(s1.slow_t > 0.0 and not s1.frozen(), "진눈깨비: 맞을수록 느려짐")
+	_run(w, _cmd(p + Vector2(6.0, 0.0)), 0.7)
+	check(s1.frozen() or s1.frozen_t > 0.0, "여덟째에 얾")
+	# 봉화 서리: 3초 머물면 언다
+	w = _world("hunter")
+	p = w.player.pos
+	var f1 := _dummy(w, p + Vector2(8.0, 0.0))
+	_form(w, "hwae", "", [_stone("frost", 0.2)])
+	_run(w, _cmd(p + Vector2(8.0, 0.0), &"skill_w"), 3.8)
+	check(f1.frozen(), "서릿빛 봉화: 안에서 3초 머문 적이 얾")
+	# 가름 그림자: 2초 뒤 제 그림자에 한 번 더
+	w = _world()
+	p = w.player.pos
+	var g1 := _dummy(w, p + Vector2(2.0, 0.0))
+	_form(w, "gareum", "", [_stone("shadow", 0.08)])
+	evs = _run(w, _cmd(p + Vector2(5.0, 0.0), &"skill_w"), 2.8)
+	check(_of(evs, &"hit").filter(func(e: Dictionary) -> bool: return e["id"] == g1.id and str(e.get("rider", "")) == "shadow").size() == 1,
+		"숨은 칼: 2초 뒤 한 번 더 베임")
+	# 칼날 돌 기본: 반 박자 뒤 다시 베기
+	w = _world()
+	p = w.player.pos
+	var b1 := _dummy(w, p + Vector2(2.0, 0.0))
+	_form(w, "neoseol", "", [_stone("frost", 0.2), _stone("blade", 0.2)])
+	evs = _run(w, _cmd(p + Vector2(5.0, 0.0), &"skill_w"), 1.4)
+	check(_of(evs, &"hit").filter(func(e: Dictionary) -> bool: return e["id"] == b1.id and str(e.get("rider", "")) == "blade").size() > 0,
+		"칼날 돌(둘째·다른 계열): 기본 효과 다시 베기만 붙음")

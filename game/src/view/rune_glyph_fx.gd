@@ -97,7 +97,7 @@ func _def(pl: Player) -> Dictionary:
 func render(_alpha: float) -> void:
 	if world == null or player_view == null:
 		return
-	var dt := 1.0 / 60.0
+	var dt := clampf(get_process_delta_time(), 0.0, 0.1)
 	var pl := world.player
 	var def := _def(pl)
 	if not def.is_empty() and (_active_key != pl.skill_key or pl.act_t < _last_act_t):
@@ -163,9 +163,9 @@ func _follow_projectile(_def_now: Dictionary) -> void:
 			found = true
 			_fly_off = Vector3(p.x - _fly_from.x, 0, p.y - _fly_from.y)
 	if _fly_id >= 0 and not found:
-		_fade = move_toward(_fade, 0.0, 1.0 / 60.0 / 0.25)   # 탄 끝 — 불티로 흩어짐
+		_fade = move_toward(_fade, 0.0, clampf(get_process_delta_time(), 0.0, 0.1) / 0.25)   # 탄 끝 — 불티로 흩어짐
 	elif _fly_id < 0 and _glyph_t > 0.8:
-		_fade = move_toward(_fade, 0.0, 1.0 / 60.0 / 0.4)   # 탄 없는 글자(아직 없음)
+		_fade = move_toward(_fade, 0.0, clampf(get_process_delta_time(), 0.0, 0.1) / 0.4)   # 탄 없는 글자(아직 없음)
 
 
 func _center() -> Vector3:
