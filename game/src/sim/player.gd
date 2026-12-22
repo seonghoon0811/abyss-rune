@@ -6,6 +6,7 @@ extends Entity
 ## 수치는 balance.json의 player·controls·world·dash·combo에서 시작할 때 한 번 읽는다.
 ## 타격 판정(누가 맞나)은 World가 한다: 타격 순간이면 strike(지금 타 번호, 0부터)가 0 이상.
 
+const AFTER_T := 2.0   ## 버팀·되받음 장비 룬이 이어지는 시간(초) — 시트 04 「장비_룬줄」
 var speed: float
 var accel_tau: float
 var turn_rate: float      ## 라디안/초. 반 바퀴(π)를 turn_time에 돈다.
@@ -31,11 +32,14 @@ var base_dmg: float
 var crit: float
 var crit_mul: float
 var rune: float
+var rune_spent := 0.0           ## 지금까지 기술에 쓴 룬빛(타오름이 읽는다)
+var ult_n := 0                  ## 지금까지 쓴 궁극기 수
 var rune_max: float
 
 enum Act { FREE, ATTACK, DASH, DOWN, SKILL }
 var act: Act = Act.FREE
 var act_t: float = 0.0          ## 지금 행동으로 들어온 뒤 지난 시간
+var act_dt: float = 0.0         ## 이번 틱에 act_t가 흐른 양(스킬 빨라짐이면 dt보다 큼, g1.3.194)
 var combo_i: int = 0            ## 지금(또는 마지막) 타 번호
 var combo_hits: Array = []      ## balance combo.hits
 var chain_window: float = 0.5
@@ -47,6 +51,7 @@ var _since_combo: float = 99.0  ## 마지막 타가 끝난 뒤 지난 시간
 var _attack_buf: float = -1.0   ## 기억해 둔 공격 입력 남은 시간
 var _dash_buf: float = -1.0
 var attack_target: int = -1     ## 다가가서 벨 적 id(-1 = 없음)
+var _press_target := -1   ## 좌클릭을 누른 순간 커서 아래 적(g1.3.193 — 끄는 동안 지나간 적에게는 안 걸어감)
 var dash_dist: float
 var dash_time: float
 var dash_iframe: float
@@ -54,6 +59,8 @@ var dash_cd: float
 var dash_cd_t: float = 0.0
 var dash_dir := Vector2.RIGHT
 var iframe_t: float = 0.0       ## 남은 무적 시간
+var brace_t: float = 0.0        ## 장비 「버팀」: 맞은 뒤 받는 피해가 줄어드는 남은 시간(g1.3.209)
+var riposte_t: float = 0.0      ## 장비 「되받음」: 회피 뒤 주는 피해가 느는 남은 시간
 var flask_charges: int = 0
 var flask_max: int = 0
 var flask_heal: float = 0.0     ## 최대 체력 대비
@@ -99,15 +106,31 @@ var known_glyphs: Array:
 		return growth.glyphs
 ## 임시 스킬(g1.3.41, balance skills): Q·W·E·R·F. 룬빛을 써서 쓰고 재사용 대기가 있다. 판정은 World._resolve_skill_strike.
 const SKILL_KEYS: Array[StringName] = [&"skill_q", &"skill_w", &"skill_e", &"skill_r", &"ult"]
-var skills: Dictionary = {}         ## 키 → 정의
+var skills: Dictionary = {}         ## 키 → 정의(고대 유물 고유 룬이 고친 것 — apply_gear)
+var _skills_src: Dictionary = {}    ## 키 → balance 원본 정의
+var _crit_mul_base := 1.5
 var skill_cd: Dictionary = {}       ## 키 → 남은 재사용 대기(초)
-var skill_key: StringName = &""     ## 지금(또는 마지막) 쓴 스킬
+var skill_key: StringName = &""     ## 지금(또는 마지막) 쓴 스킬 칸
+var skill_id: StringName = &""      ## 그 칸에 끼워 있던 기술 id(g1.3.178 — 화면 연출·동작은 이것으로 고른다)
+var _data: GameData
 var skill_dir := Vector2.RIGHT
 var skill_from := Vector2.ZERO      ## 쓰기 시작한 자리(돌진의 지나온 길·도약 출발점)
 var skill_to := Vector2.ZERO        ## 도약 내려찍기의 내릴 자리
 var skill_tick_n: int = 0           ## 도는 기술(회오리)의 지난 판정 수
 var skill_strike: int = -1          ## 이번 칸이 판정 순간이면 판정 번호(World가 판정 후 -1로)
 var skill_strike_more: Array[int] = []   ## 같은 칸에 겹친 판정(같은 t의 판정이 둘 이상 — 예전엔 마지막 것만 나갔다, 대일몰 본 폭발이 빠짐)
+var cast_n: int = 0                 ## 스킬을 쓴 횟수(g1.3.195 — World가 새로 쓴 것을 알아채 한 번 쓰기 기록을 새로 함)
+var cast_hits: int = 0              ## 이번에 쓴 스킬이 맞힌 수(World가 셈) — 늘어남(소나기 b2·도리깨 b2)이 읽음
+var skill_ext: float = 0.0          ## 맞힌 만큼 늘어난 스킬 시간(초, def.extend)
+var cast_still := false             ## 서서 쏨(움직이지 않던 채로 씀 — 매눈 b 숨은 급소가 빨리 당김)
+var cast_recast := false            ## 이번 쓰기가 다시 쓰기(치달음 b·b2)인가
+var cast_final := false             ## 다시 쓰기의 마지막(치달음 b2 = 뛰어올라 내리찍기)
+var recast_n: Dictionary = {}       ## 칸 → 남은 다시 쓰기 수(def.recast)
+var recast_t: Dictionary = {}       ## 칸 → 다시 쓰기 남은 시간(초). 0이 되면 재사용 대기가 시작
+var _recast_cd: Dictionary = {}     ## 칸 → 다시 쓰기가 끝나면 걸 재사용 대기
+var _recast_base: Dictionary = {}   ## 칸 → 마지막 다시 쓰기 동안 바꿔 낀 정의의 원래 것
+var haste_k: float = 0.0            ## 바람길 위 빨라짐(돌개 a2, World가 칸마다 채움)
+var spin_end_done := false          ## 도는 기술 끝 내리찍기를 했나(회리 b2)
 var skill_fail: StringName = &""    ## 마지막으로 룬빛이 모자라 못 쓴 스킬
 var skill_fail_n: int = 0           ## 못 쓴 횟수(화면이 바뀐 것을 보고 칸을 번쩍 — 한 프레임에 칸이 여러 번 돌아도 안 놓침)
 var _skill_buf: float = -1.0
@@ -138,6 +161,8 @@ var cur_speed: float = 0.0
 ## 따라갈 점들(마지막 = 목적지). 비면 멈춤.
 var path := PackedVector2Array()
 var _repath_cd: float = 0.0
+const STILL_T := 3.0
+var _still_t: float = 0.0        ## 아무것도 안 하고 서 있은 시간(맞는 동안에도 흐름)
 var _approach_best: float = INF   ## 다가가는 동안 가장 가까웠던 틈
 var _approach_stall: float = 0.0   ## 그 뒤로 더 못 가까워진 시간
 const APPROACH_STALL := 0.3
@@ -178,6 +203,7 @@ func _init(data: GameData) -> void:
 	_crit_base = float(p.get("crit", 0.0))
 	crit = _crit_base
 	crit_mul = float(p.get("crit_mul", 1.5))
+	_crit_mul_base = crit_mul
 	_rune_base = float(p.get("rune_max", 100.0))
 	rune_max = _rune_base
 	rune = float(p.get("rune_start", 0.0))
@@ -214,21 +240,22 @@ func _init(data: GameData) -> void:
 	flask_time = float(f.get("time", 1.0))
 	flask_per_kill = 1.0 / maxf(float(f.get("kills_per_charge", 4)), 1.0)
 	growth = Growth.new(data.balance.get("growth", {}) as Dictionary, class_id)
-	var sk: Dictionary = data.section("skills") if data.balance.has("skills") else {}
-	for k: StringName in SKILL_KEYS:
-		if sk.has(str(k)):
-			skills[k] = sk[str(k)]
-			skill_cd[k] = 0.0
+	growth.gear_cfg = data.balance.get("gear", {})
+	_data = data
+	growth.set_default_slots(data.loadout(class_id))
+	rebuild_skills()
 	refresh_stats(true)
 
 
 ## 레벨 능력치를 직업 기본 수치에 얹는다(생명의 빛 · 룬빛 최대 · 치명). full = 체력·룬빛 비율 대신 가득 채움.
 func refresh_stats(full: bool = false) -> void:
 	var hp_frac := hp / hp_max if hp_max > 0.0 else 1.0
-	hp_max = _hp_base * growth.life_k() * (1.0 + growth.oath("hp"))
-	rune_max = _rune_base + growth.rune_bonus() + growth.oath("rune")
-	crit = _crit_base + growth.crit_bonus() + growth.oath("crit")
-	speed = _speed_base * (1.0 + growth.oath("speed"))
+	hp_max = _hp_base * growth.life_k() * (1.0 + growth.oath("hp") + growth.gear("hp_pct")) + growth.gear("hp")
+	rune_max = _rune_base + growth.rune_bonus() + growth.oath("rune") + growth.gear("rune")
+	crit = _crit_base + growth.crit_bonus() + growth.oath("crit") + growth.gear("crit")
+	crit_mul = _crit_mul_base + growth.gear("crit_mul")
+	speed = _speed_base * (1.0 + growth.oath("speed") + growth.gear("speed"))
+	apply_gear()
 	flask_max = _flask_base + roundi(growth.oath("flask"))
 	flask_charges = mini(flask_charges, flask_max)
 	ward_max = hp_max * _ward_frac
@@ -239,6 +266,17 @@ func refresh_stats(full: bool = false) -> void:
 		hp = clampf(hp_max * hp_frac, 0.0, hp_max)
 		ward = minf(ward, ward_max)
 	rune = minf(rune, rune_max)
+
+
+## 고대 유물 고유 룬을 기술 정의에 얹는다(원본에서 다시 — 끼우고 뺄 때마다).
+func apply_gear() -> void:
+	var mods := growth.gear_mods()
+	var area := growth.gear("area")   # 장비 「넓힘」: 기술 넓이(반지름·폭) × (1 + area)
+	for k: StringName in _skills_src:
+		var mine: Array = mods.filter(func(m: Dictionary) -> bool: return str(m.get("skill", "")) in [str(growth.skill_slots.get(str(k), "")), str(k)])   # 고유 룬은 기술 id로(어느 칸에 끼워도)
+		skills[k] = Gear.apply_mods(_skills_src[k], mine)
+		if area > 0.0:
+			Gear.scale_area(skills[k], 1.0 + area)
 
 
 ## 이 기술을 지금 쓸 수 있나(성장: 칸이 열렸고 배웠나). 정의가 없으면 false.
@@ -278,17 +316,21 @@ func stop() -> void:
 ## w: 적 위치를 묻는 데만 쓴다(다가가서 벨 적). 판정은 World.
 func tick(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 	_repath_cd -= dt
-	act_t += dt
+	act_dt = dt * skill_speed() if act == Act.SKILL else dt   # 빨라짐(룬 변형 quick·진화 speed): 스킬 동작 시간이 빨리 흐름
+	act_t += act_dt
 	_since_combo += dt
 	strike = -1
 	skill_strike = -1
 	skill_strike_more.clear()
 	for k: StringName in skill_cd:
 		skill_cd[k] = maxf(float(skill_cd[k]) - dt, 0.0)
+	_tick_recast(dt)
 	buff_t = maxf(buff_t - dt, 0.0)
 	_skill_buf -= dt
 	dash_cd_t = maxf(dash_cd_t - dt, 0.0)
 	iframe_t = maxf(iframe_t - dt, 0.0)
+	brace_t = maxf(brace_t - dt, 0.0)
+	riposte_t = maxf(riposte_t - dt, 0.0)
 	hurt_flash += dt
 	_attack_buf -= dt
 	_dash_buf -= dt
@@ -296,6 +338,7 @@ func tick(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 		down_t += dt
 		return
 	since_fight += dt
+	_still_t = 0.0 if act != Act.FREE or cur_speed > 0.2 else _still_t + dt
 	if act == Act.ATTACK or act == Act.SKILL:
 		since_fight = 0.0
 	if embers > 0:   # 불씨가 식음: 싸움을 멈추면 잠시 뒤 하나씩
@@ -320,6 +363,7 @@ func tick(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 		drink()
 	if cmd.attack_pressed:
 		_attack_buf = buffer
+		_press_target = cmd.target_id   # 누른 순간 커서 아래 적(이 적에게만 다가감, g1.3.193)
 	if cmd.pressed(&"dash"):
 		_dash_buf = buffer
 	for k: StringName in SKILL_KEYS:
@@ -332,11 +376,11 @@ func tick(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 			return
 		Act.ATTACK:
 			_tick_attack(cmd, dt, w)
-			if act == Act.ATTACK:
+			if act != Act.FREE:   # 마무리에서 이어 쓴 기술·대시를 바로 아래 평타 시작이 덮어쓰지 않게(g1.3.220)
 				return
 		Act.SKILL:
 			_tick_skill(cmd, dt)
-			if act == Act.SKILL:
+			if act != Act.FREE:
 				return
 	# 자유(이동·공격 시작)
 	if _dash_buf > 0.0 and dash_cd_t <= 0.0:
@@ -349,6 +393,11 @@ func tick(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 			return
 	elif cmd.move_held or cmd.move_pressed:
 		attack_target = -1
+	if attack_target >= 0 and w != null and not cmd.attack_held and _attack_buf <= 0.0:
+		attack_target = -1   # g1.3.193(성훈 님 「좌클릭이 맘대로 이동」): 손을 떼면 쫓기를 바로 멈춘다
+		_approach_best = INF
+		_approach_stall = 0.0
+		stop()
 	if attack_target >= 0 and w != null:
 		_approach_target(w, dt)
 		return
@@ -363,7 +412,12 @@ func _try_attack(cmd: PlayerCmd, w: World) -> bool:
 		var e := w.enemy_by_id(cmd.target_id)
 		if e != null and e.targetable():
 			var gap := pos.distance_to(e.pos) - radius - e.radius
-			if gap > float(hit_def["range"]) * approach:
+			if gap > float(hit_def["range"]) * approach or not _shot_open(e, hit_def, gap):
+				# g1.3.193: 누른 채 끄는 동안 커서가 지나간 먼 적에게 걸어가지 않는다 — 적을 새로 눌렀을 때만 다가감
+				if attack_target != e.id and e.id != _press_target:
+					var dn := e.pos - pos
+					_start_swing(dn.normalized() if dn.length_squared() > 0.01 else Vector2.from_angle(facing))
+					return true
 				if attack_target != e.id:
 					_approach_best = INF
 					_approach_stall = 0.0
@@ -395,7 +449,7 @@ func _approach_target(w: World, dt: float) -> void:
 		_approach_stall += dt   # 내가 실제로 막혀 서 있을 때만(적이 물러나는 건 쫓는다)
 	_approach_pos = pos
 	var stalled := _approach_stall >= APPROACH_STALL and gap <= float(hit_def["range"]) * approach + 2.5
-	if gap <= float(hit_def["range"]) * approach or stalled:
+	if (gap <= float(hit_def["range"]) * approach and _shot_open(e, hit_def, gap)) or stalled:
 		attack_target = -1
 		_approach_best = INF
 		_approach_stall = 0.0
@@ -408,6 +462,11 @@ func _approach_target(w: World, dt: float) -> void:
 		set_path(nav.find_path(pos, e.pos))
 		_repath_cd = hold_repath * 2.0
 	_move(dt)
+
+
+## 쏘는 평타(길잡이·점등사): 사이에 벽이 있으면 사거리 안이라도 벽에 대고 쏘지 않고 길 따라 다가간다(합친 판 g1.3.217 점검에서 찾음).
+func _shot_open(e: Enemy, hit_def: Dictionary, gap: float) -> bool:
+	return not hit_def.has("proj") or gap < 2.0 or nav == null or nav.line_clear(pos, e.pos)
 
 
 func _next_combo() -> int:
@@ -436,8 +495,8 @@ func _tick_attack(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 	_turn_toward(swing_dir.angle(), dt)
 	# 내딛기(g1.3.107): 준비 40%부터 판정까지 앞으로 step m — 대검 무게를 몸이 싣는다(제자리 팔 휘두름 = '파리채')
 	var step := float(h.get("step", 0.0))
-	if step > 0.0 and w != null and _blocked_ahead(w):
-		step = 0.0   # 앞에 적 몸이 칼끝 거리 안에 있으면 그 자리에서 벤다(지나쳐 뒤를 베지 않게)
+	if step > 0.0 and w != null and (_blocked_ahead(w) or not _foe_near(w, 6.0)):
+		step = 0.0   # g1.3.193: 앞에 적이 없으면(빈 땅 휘두르기) 내딛지 않는다 — 누르고 있으면 걸어가는 것처럼 보였다   # 앞에 적 몸이 칼끝 거리 안에 있으면 그 자리에서 벤다(지나쳐 뒤를 베지 않게)
 	if step > 0.0 and act_t > wu * 0.4 and act_t - dt < wu:
 		var span := minf(act_t, wu) - maxf(act_t - dt, wu * 0.4)
 		var spd := step / maxf(wu * 0.6, 0.01)
@@ -477,6 +536,14 @@ func _tick_attack(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 
 
 ## 내딛기 멈춤(g1.3.107): 휘두르는 쪽 ±60° 안, 몸 가장자리끼리 1.2m 안에 적이 있나.
+## reach m 안에 싸울 적이 있나(내딛기는 싸움 중에만 — 빈 땅 휘두르기는 제자리, g1.3.193).
+func _foe_near(w: World, reach: float) -> bool:
+	for e in w.enemies:
+		if e.targetable() and e.pos.distance_to(pos) - e.radius - radius <= reach:
+			return true
+	return false
+
+
 func _blocked_ahead(w: World) -> bool:
 	for e in w.enemies:
 		if not e.targetable():
@@ -500,9 +567,11 @@ func _start_dash(cmd: PlayerCmd) -> void:
 	dash_dir = d.normalized() if d.length_squared() > 0.04 else Vector2.from_angle(facing)
 	act = Act.DASH
 	act_t = 0.0
-	dash_cd_t = dash_cd
+	dash_cd_t = dash_cd * maxf(1.0 - growth.gear("dash_cd"), 0.5)   # 장비 「가벼움」
 	iframe_t = dash_iframe
 	_dash_buf = -1.0
+	if growth.gear("after_dash_dmg") > 0.0:
+		riposte_t = AFTER_T
 	attack_target = -1
 	path.clear()
 	facing = dash_dir.angle()
@@ -549,6 +618,14 @@ func _slide(step: Vector2) -> void:
 	if nav.walkable(to):
 		pos = to
 		return
+	# g1.3.195(성훈 님 「사물을 자연스럽게 옆으로 지나가게」): 비스듬히 닿으면 멈추지 말고 가장자리를 따라 미끄러진다 —
+	# 가던 쪽에서 가까운 각부터(±20°…±80°) 그 각의 cos만큼 줄인 걸음으로. 예전엔 x·z 축 둘만 봐서 45° 쿼터뷰에서 자주 섰다.
+	for deg: float in [20.0, -20.0, 40.0, -40.0, 60.0, -60.0, 80.0, -80.0]:
+		var a := deg_to_rad(deg)
+		var t := pos + step.rotated(a) * cos(a)
+		if nav.walkable(t):
+			pos = t
+			return
 	var sx := pos + Vector2(step.x, 0)
 	var sy := pos + Vector2(0, step.y)
 	if nav.walkable(sx):
@@ -562,7 +639,31 @@ func _skill_ready(k: StringName) -> bool:
 	if not skill_usable(k):
 		return false
 	var def: Dictionary = skills[k]
-	return float(skill_cd[k]) <= 0.0 and rune >= float(def.get("cost", 0.0))
+	return float(skill_cd[k]) <= 0.0 and (recast_ready(k) or rune >= float(def.get("cost", 0.0)))
+
+
+## 다시 쓰기 창 닫기: 재사용 대기를 건다(남은 다시 쓰기는 버림).
+func _close_recast(k: StringName) -> void:
+	recast_n[k] = 0
+	recast_t[k] = 0.0
+	skill_cd[k] = maxf(float(skill_cd.get(k, 0.0)), float(_recast_cd.get(k, 0.0)))
+
+
+func _tick_recast(dt: float) -> void:
+	for k: StringName in recast_t:
+		if float(recast_t[k]) > 0.0:
+			recast_t[k] = maxf(float(recast_t[k]) - dt, 0.0)
+			if float(recast_t[k]) <= 0.0 and int(recast_n.get(k, 0)) > 0:
+				_close_recast(k)
+	for k: StringName in _recast_base.keys():
+		if not (act == Act.SKILL and skill_key == k):   # 마지막 다시 쓰기가 끝나면 원래 정의로
+			skills[k] = _recast_base[k]
+			_recast_base.erase(k)
+
+
+## 다시 쓰기를 기다리는 중인가(행동 막대가 칸을 밝힘).
+func recast_ready(k: StringName) -> bool:
+	return int(recast_n.get(k, 0)) > 0 and float(recast_t.get(k, 0.0)) > 0.0
 
 
 ## 기억해 둔 스킬 입력을 쓴다. 룬빛이 모자라면 skill_fail로 알리고 입력을 버린다. 재사용 대기 중이면 입력을 잠깐 기억해 둔다.
@@ -574,18 +675,53 @@ func _try_skill(cmd: PlayerCmd) -> bool:
 	var def: Dictionary = skills[k]
 	if float(skill_cd[k]) > 0.0:
 		return false
-	var cost := float(def.get("cost", 0.0))
+	var again := int(recast_n.get(k, 0)) > 0 and float(recast_t.get(k, 0.0)) > 0.0   # 다시 쓰기(룬빛 안 씀)
+	var cost := 0.0 if again else float(def.get("cost", 0.0))
 	if rune < cost:
 		skill_fail = k
 		skill_fail_n += 1
 		_skill_buf = -1.0
 		return false
 	rune -= cost
-	skill_cd[k] = float(def.get("cd", 1.0)) * maxf(1.0 - growth.oath("cd") - (growth.oath("ult_cd") if k == &"ult" else 0.0), 0.3)
+	rune_spent += cost
+	if k == &"ult" and not again:
+		ult_n += 1
+	var cd_full := float(def.get("cd", 1.0)) * maxf(1.0 - growth.oath("cd") - growth.gear("cd") - (growth.oath("ult_cd") if k == &"ult" else 0.0), 0.3)
+	cast_recast = again
+	cast_final = false
+	if again:
+		recast_n[k] = int(recast_n[k]) - 1
+		if int(recast_n[k]) <= 0:
+			var rc0: Dictionary = def.get("recast", {})
+			if rc0.get("final") is Dictionary:   # 마지막 다시 쓰기는 다른 꼴(치달음 b2 = 뛰어올라 내리찍기)
+				var fin: Dictionary = def.duplicate(true)
+				ArtForge.merge_def(fin, rc0["final"])
+				fin.erase("recast")
+				_recast_base[k] = def
+				skills[k] = fin
+				cast_final = true
+			_close_recast(k)
+	elif def.get("recast") is Dictionary:
+		# 다시 쓰기(치달음 b·b2): window초 안에 n번 더 쓸 수 있고(룬빛 안 씀), 다 쓰거나 시간이 지나면 재사용 대기가 시작
+		var rc: Dictionary = def["recast"]
+		recast_n[k] = int(rc.get("n", 1))
+		recast_t[k] = float(rc.get("window", 3.0))
+		_recast_cd[k] = cd_full
+		skill_cd[k] = 0.25
+	else:
+		skill_cd[k] = cd_full
 	_skill_buf = -1.0
+	if again:
+		def = skills[k]
+	cast_still = cur_speed < 0.5
 	act = Act.SKILL
 	act_t = 0.0
 	skill_key = k
+	skill_id = StringName(str(def.get("id", k)))
+	cast_n += 1
+	cast_hits = 0
+	skill_ext = 0.0
+	spin_end_done = false
 	skill_tick_n = 0
 	burn_k = 1.0
 	burned = 0
@@ -642,6 +778,14 @@ func guarding() -> bool:
 
 
 ## 판정 목록(balance skills.*.strikes): [{t, shape, …}] — 판정마다 모양·배수·밀침이 다르다.
+## 지금 쓰는 스킬의 빠르기(ArtForge speed — 룬 변형 빨라짐·진화). 스킬 밖이면 1.
+func skill_speed() -> float:
+	if act != Act.SKILL or not skills.has(skill_key):
+		return 1.0
+	var sd: Dictionary = skills[skill_key]
+	return float(sd.get("speed", 1.0)) + (float(sd.get("still_speed", 0.0)) if cast_still else 0.0)
+
+
 func skill_strikes(def: Dictionary) -> Array:
 	return def.get("strikes", [])
 
@@ -665,8 +809,8 @@ func _tick_skill(cmd: PlayerCmd, dt: float) -> void:
 	if def.has("dash"):
 		var t0 := float(def.get("dash_from", 0.0))
 		var t1 := float(def.get("dash_to", 0.2))
-		if act_t > t0 and act_t - dt < t1:
-			var span := minf(act_t, t1) - maxf(act_t - dt, t0)
+		if act_t > t0 and act_t - act_dt < t1:
+			var span := minf(act_t, t1) - maxf(act_t - act_dt, t0)
 			var spd := float(def["dash"]) / maxf(t1 - t0, 0.01)
 			var ddir := -skill_dir if bool(def.get("dash_back", false)) else skill_dir   # 물러서며 쏘기: 바라보는 쪽은 그대로, 몸은 뒤로
 			_slide(ddir * spd * span)
@@ -676,22 +820,36 @@ func _tick_skill(cmd: PlayerCmd, dt: float) -> void:
 		# 도약: leap_from~leap_to 동안 출발점 → 내릴 자리(가속 없이 곧게, 높이는 화면이 그림)
 		var t0 := float(def.get("leap_from", 0.1))
 		var t1 := float(def.get("leap_to", 0.5))
-		if act_t > t0 and act_t - dt < t1:
+		if act_t > t0 and act_t - act_dt < t1:
 			var u := clampf((act_t - t0) / maxf(t1 - t0, 0.01), 0.0, 1.0)
 			var goal := skill_from.lerp(skill_to, u)
 			var step := goal - pos
 			vel = step / maxf(dt, 1e-4)
 			cur_speed = vel.length()
 			_slide(step)
+	if def.get("walk_k") is float and (cmd.move_held or cmd.move_pressed):   # 걸으면서 쏨(소나기 a): 커서 쪽으로 걸음을 늦춰 걷는다
+		var wto := cmd.cursor - pos
+		if wto.length() > 0.6:
+			var wspd := speed * float(def["walk_k"])
+			_slide(wto.normalized() * minf(wspd * dt, wto.length() - 0.5))
+			vel = wto.normalized() * wspd
+			cur_speed = wspd
+	var t_end := skill_time(def)
 	var strikes := skill_strikes(def)
 	for i in strikes.size():
-		var t := float((strikes[i] as Dictionary).get("t", 0.0))
-		if act_t - dt < t and act_t >= t:
+		var sp: Dictionary = strikes[i]
+		var t := float(sp.get("t", 0.0))
+		if sp.has("at_end"):   # 늘어난 끝에 나가는 판정(소나기 b2 끝 화살)
+			t = maxf(t, t_end - float(sp["at_end"]))
+		if t > t_end:   # 늘어나지 않은 동안은 나가지 않는 판정(맞힌 만큼만)
+			continue
+		if act_t - act_dt < t and act_t >= t:
 			if skill_strike < 0:
 				skill_strike = i
 			else:
 				skill_strike_more.append(i)
-	if act_t >= float(def.get("cancel", def.get("time", 0.5))):
+	var walking := def.has("walk_k") and (cmd.move_held or cmd.move_pressed)
+	if act_t >= float(def.get("cancel", def.get("time", 0.5))) + skill_ext and not walking:
 		if _dash_buf > 0.0 and dash_cd_t <= 0.0:
 			_end_skill()
 			_start_dash(cmd)
@@ -703,8 +861,19 @@ func _tick_skill(cmd: PlayerCmd, dt: float) -> void:
 		if cmd.move_pressed or cmd.move_held or _attack_buf > 0.0:
 			_end_skill()
 			return
-	if act_t >= float(def.get("time", 0.5)):
+	if act_t >= t_end:
 		_end_skill()
+
+
+## 이번 쓰기의 끝 시각: time + 맞힌 만큼 늘어난 시간(def.extend {need, per_hit, max} — 맞힌 수가 need 이상이면 per_hit초씩, 최대 max).
+func skill_time(def: Dictionary) -> float:
+	var t := float(def.get("time", 0.5))
+	if def.get("extend") is Dictionary:
+		var ex: Dictionary = def["extend"]
+		var need := int(ex.get("need", 1))
+		skill_ext = 0.0 if cast_hits < need else minf(float(ex.get("max", 0.5)), float(ex.get("per_hit", 0.1)) * float(cast_hits - need + 1))
+		t += skill_ext
+	return t
 
 
 ## 성훈 님 12-17 18:02 「휠윈드는 한 번만 누르면 2초 돌게 — 코스트를 계속 쓰는 게 아니야. 너무 느리고 캐릭터도 느려져,
@@ -715,7 +884,17 @@ func _tick_spin(cmd: PlayerCmd, def: Dictionary, dt: float) -> void:
 		_end_skill()
 		_start_dash(cmd)
 		return
-	if act_t >= float(def.get("time", 2.0)):
+	var spin_t := float(def.get("time", 2.0))
+	if def.get("spin_end") is Dictionary:   # 끝 내리찍기(회리 b2 폭풍의 눈): 돌기가 끝나면 솟구쳐 올라 내리찍고 끝
+		var se: Dictionary = def["spin_end"]
+		if act_t >= spin_t:
+			if not spin_end_done and act_t >= spin_t + float(se.get("hit", 0.32)):
+				spin_end_done = true
+				skill_strike = _spin_end_i(def)
+			if act_t >= spin_t + float(se.get("total", 0.55)):
+				_end_skill()
+			return
+	if act_t >= spin_t:
 		_end_skill()
 		return
 	# 커서 쪽으로(돌면서 끌고 다니는 회오리 — D4·로아 휠윈드). 커서가 발밑이면 제자리에서 돈다
@@ -736,6 +915,14 @@ func _tick_spin(cmd: PlayerCmd, def: Dictionary, dt: float) -> void:
 		skill_strike = 0
 
 
+func _spin_end_i(def: Dictionary) -> int:
+	var st: Array = def.get("strikes", [])
+	for i in st.size():
+		if bool((st[i] as Dictionary).get("spin_end", false)):
+			return i
+	return 0
+
+
 func _end_skill() -> void:
 	act = Act.FREE
 	act_t = 0.0
@@ -745,16 +932,16 @@ func _end_skill() -> void:
 
 ## 공격력 배수(전쟁 함성 강화 중이면 더 셈).
 func dmg_mul() -> float:
-	return (1.0 + (buff_dmg if buff_t > 0.0 else 0.0)) * growth.prime_k() * (1.0 + growth.oath("dmg"))
+	return (1.0 + (buff_dmg if buff_t > 0.0 else 0.0)) * growth.prime_k() * (1.0 + growth.oath("dmg") + growth.gear("dmg")) * (1.0 + growth.gear("wdmg"))
 
 
 ## 초당 생명·룬빛 회복(싸움 밖 배수 전). 정보 창·툴팁이 같은 값을 읽는다.
 func hp_regen_per_sec() -> float:
-	return regen + hp_max * (regen_pct + growth.oath("regen")) + regen_bonus
+	return regen + hp_max * (regen_pct + growth.oath("regen")) + regen_bonus + growth.gear("regen")
 
 
 func rune_regen_per_sec() -> float:
-	return rune_regen + rune_regen_bonus
+	return (rune_regen + rune_regen_bonus) * (1.0 + growth.gear("rune_regen"))
 
 
 ## 싸움 밖(회복 배수 적용 중)인가.
@@ -766,7 +953,11 @@ func is_calm() -> bool:
 func take_hit(amount: float) -> bool:
 	if act == Act.DOWN or iframe_t > 0.0:
 		return false
-	amount *= maxf(1.0 - growth.oath("guard"), 0.1)   # 수호의 맹세
+	if _still_t < STILL_T:   # 초반에 받는 피해 줄임은 싸우거나 움직이는 동안만 — 손 놓고 서 있으면 제값(성훈 님 12-22 15:37)
+		amount *= growth.early_hurt_k()
+	amount *= maxf(1.0 - growth.oath("guard") - growth.gear("guard") - (growth.gear("after_hit_guard") if brace_t > 0.0 else 0.0), 0.1)   # 수호의 맹세 · 장비 성벽 · 버팀 룬
+	if growth.gear("after_hit_guard") > 0.0:
+		brace_t = AFTER_T
 	if guarding():   # 잿빛 방벽(파수꾼 E): 받는 피해를 줄이고, 버티는 만큼 불씨가 가득 찬다(받아치기 세짐)
 		amount *= 1.0 - float(skills[skill_key].get("guard_reduce", 0.7))
 		guard_hits += 1
@@ -810,13 +1001,16 @@ func drink() -> bool:
 	if flask_charges <= 0 or act == Act.DOWN or hp >= hp_max:
 		return false
 	flask_charges -= 1
-	_heal_left += hp_max * flask_heal
-	_heal_rate = hp_max * flask_heal / maxf(flask_time, 0.05)
+	var heal := hp_max * flask_heal * (1.0 + growth.gear("flask"))   # 장비 「머금음」
+	_heal_left += heal
+	_heal_rate = heal / maxf(flask_time, 0.05)
 	return true
 
 
 ## 처치 하나마다 물약이 조금 찬다.
 func on_kill() -> void:
+	if growth.gear("kill_hp") > 0.0 and act != Act.DOWN:
+		hp = minf(hp + growth.gear("kill_hp"), hp_max)   # 장비 「불씨 먹기」 룬 줄
 	if flask_charges >= flask_max:
 		return
 	_flask_progress += flask_per_kill
@@ -832,9 +1026,49 @@ func xp_next() -> float:
 
 ## 성장 상태를 통째로 바꿔 끼운다(직업 바꾸기·저장 불러오기). 능력치를 다시 얹고 체력을 채운다.
 func set_growth(g: Growth) -> void:
+	var changed := g.class_id != class_id
 	growth = g
 	growth.set_class(class_id)
+	if changed:   # 다른 직업의 칸은 새 직업 기본 칸으로(배운 글자·기술 랭크는 캐릭터 것이라 남음)
+		growth.skill_slots = {}
+	growth.set_default_slots(_data.loadout(class_id) if _data != null else {})
+	rebuild_skills()
 	refresh_stats(true)
+
+
+## 칸(skill_q…ult) → 끼운 기술 정의를 다시 만든다(g1.3.178). F = E·R 두 글자의 낱말(짝 없으면 기본 낱말 그대로).
+func rebuild_skills() -> void:
+	if _data == null:
+		return
+	var pool := _data.skill_pool(class_id)
+	var e := str(growth.skill_slots.get("skill_e", ""))
+	var r := str(growth.skill_slots.get("skill_r", ""))
+	var w := _data.word_for(e, r)
+	if w != "" and pool.has(w):
+		growth.skill_slots["ult"] = w
+	skills.clear()
+	_skills_src.clear()
+	_recast_base.clear()
+	var mods_cfg: Dictionary = _data.balance.get("mods", {})
+	for k: StringName in SKILL_KEYS:
+		var id := str(growth.skill_slots.get(str(k), ""))
+		if pool.has(id):   # g1.3.194 기술 진화·룬 변형을 입힌 정의(ArtForge — 원래 정의는 그대로)
+			skills[k] = ArtForge.build(pool[id], growth.evo_keys(id, pool[id]), growth.mods_of(id), mods_cfg)
+			_skills_src[k] = skills[k]
+			if not skill_cd.has(k):
+				skill_cd[k] = 0.0
+	apply_gear()
+
+
+## 칸에 기술 끼우기(스킬 창). 스킬을 쓰는 중이면 안 된다. 성공하면 true.
+func equip_skill(k: StringName, id: String) -> bool:
+	if act == Act.SKILL or _data == null:
+		return false
+	var pool := _data.skill_pool(class_id)
+	if not pool.has(id) or not growth.slot_skill(k, pool[id]):
+		return false
+	rebuild_skills()
+	return true
 
 
 ## 레벨을 바로 정한다(시험·캡처 도구). 단련 점은 새 레벨 기준으로 남는다.
@@ -926,7 +1160,7 @@ func _move(dt: float) -> void:
 		return
 	# 속도 크기는 시간 상수 accel_tau로 붙고(프레임 수와 무관), 방향은 바로 다음 점 쪽(디아블로·로아식 반응).
 	var k := 1.0 - exp(-dt / accel_tau) if accel_tau > 0.0 else 1.0
-	cur_speed = lerpf(cur_speed, speed * (1.0 + (buff_speed if buff_t > 0.0 else 0.0)), k)
+	cur_speed = lerpf(cur_speed, speed * (1.0 + (buff_speed if buff_t > 0.0 else 0.0) + haste_k), k)
 	var budget := cur_speed * dt
 	var start := pos
 	# 한 칸 안에서 여러 꺾임점을 지나도 속도를 잃지 않게 남은 거리만큼 이어서 간다.

@@ -1,0 +1,186 @@
+{
+  "_note": "룬 글자·낱말 자료(g1.3.178, 직업-기술-전체-목록-v1 3·4장). 글자는 정해진 곳에서 확정으로 얻는다(성훈 님 12-21 21:20). 직업마다 글씨체(동작·판정)는 balance classes.<직업>.letters · words. get(g1.3.180) = 얻는 길: how sera(야영지에서 E 칸이 열린 레벨이면 세라가 건넴) · stele(map의 비석 id 탁본) · altar(map의 룬 제단 축복) · named · boss(map에서 쓰러뜨림). where = 스킬 창에 보이는 얻는 곳.",
+  "letters": {
+    "jat": {
+      "name": "잣",
+      "gloss": "성",
+      "desc": "옛말로 성(城). 쓰면 둘레가 성벽처럼 막힌다.",
+      "where": "잿불 야영지 — 레벨 5가 되면 세라가 건네는 첫 글자",
+      "get": {
+        "how": "sera"
+      }
+    },
+    "salbyeol": {
+      "name": "살별",
+      "gloss": "혜성",
+      "desc": "꼬리를 끌며 떨어지는 별. 쓰면 하늘에서 무언가 떨어진다.",
+      "where": "잿빛 들판 — 성벽 수호 비석 탁본",
+      "get": {
+        "how": "stele",
+        "map": "field_01",
+        "id": "f_stele1"
+      }
+    },
+    "matbaram": {
+      "name": "맞바람",
+      "gloss": "마주 부는 바람",
+      "desc": "마주 불어오는 바람. 쓰면 몸이 바람을 타고 물러나며 친다.",
+      "where": "잿빛 들판 — 화로 고원 이정 비석 탁본",
+      "get": {
+        "how": "stele",
+        "map": "field_01",
+        "id": "f_stele3"
+      }
+    },
+    "sal": {
+      "name": "살",
+      "gloss": "빛살",
+      "desc": "해에서 뻗는 빛줄기. 쓰면 한 줄을 끝까지 꿰뚫는다.",
+      "where": "잊힌 지하 묘소 — 깊은 곳의 문지기를 쓰러뜨리면",
+      "get": {
+        "how": "boss",
+        "map": "dungeon_01"
+      }
+    },
+    "chorong": {
+      "name": "초롱",
+      "gloss": "등",
+      "desc": "불을 담는 등. 쓰면 둘레가 밝아져 어둠이 걷힌다.",
+      "where": "꺼진 들판 밑 — 룬 제단",
+      "get": {
+        "how": "altar",
+        "map": "under_01"
+      }
+    },
+    "daenggim": {
+      "name": "댕김",
+      "gloss": "불을 붙임",
+      "desc": "불을 옮겨 붙임. 쓰면 맞힌 것에서 다음 것으로 번진다.",
+      "where": "무너진 룬 광산 — 깊은 곳의 문지기를 쓰러뜨리면",
+      "get": {
+        "how": "boss",
+        "map": "dungeon_02"
+      }
+    },
+    "okmae": {
+      "name": "옭매",
+      "gloss": "단단히 묶음",
+      "desc": "풀리지 않게 묶음. 쓰면 그 자리에 적을 묶는다.",
+      "where": "잊힌 지하 묘소 — 룬 제단",
+      "get": {
+        "how": "altar",
+        "map": "dungeon_01"
+      }
+    },
+    "sotdae": {
+      "name": "솟대",
+      "gloss": "세운 장대",
+      "desc": "하늘로 세운 장대. 쓰면 땅에서 기둥이 솟아 띄운다.",
+      "where": "꺼진 들판 밑 — 이름 있는 적을 쓰러뜨리면",
+      "get": {
+        "how": "named",
+        "map": "under_01"
+      }
+    },
+    "geumeum": {
+      "name": "그믐",
+      "gloss": "가장 어두운 밤",
+      "desc": "달이 없는 밤. 쓰면 빛을 꺼 몸을 감춘다.",
+      "where": "속삭이는 균열 — 깊은 곳의 문지기를 쓰러뜨리면",
+      "get": {
+        "how": "boss",
+        "map": "rift_01"
+      }
+    },
+    "neoul": {
+      "name": "너울",
+      "gloss": "큰 물결",
+      "desc": "크게 일렁이는 물결. 쓰면 앞으로 밀려가는 물결이 친다.",
+      "where": "가라앉은 룬 공방 — 깊은 곳의 문지기를 쓰러뜨리면",
+      "get": {
+        "how": "boss",
+        "map": "dungeon_03"
+      }
+    },
+    "meari": {
+      "name": "메아리",
+      "gloss": "되울림",
+      "desc": "되울려 오는 소리. 쓰면 방금 쓴 것이 한 번 더 울린다.",
+      "where": "무너진 룬 광산 — 룬 제단",
+      "get": {
+        "how": "altar",
+        "map": "dungeon_02"
+      }
+    },
+    "um": {
+      "name": "움",
+      "gloss": "새싹",
+      "desc": "땅에서 돋는 싹. 쓰면 심은 것이 자라 터진다.",
+      "where": "결정 균열 — 깊은 곳의 문지기를 쓰러뜨리면",
+      "get": {
+        "how": "boss",
+        "map": "rift_02"
+      }
+    }
+  },
+  "words": {
+    "haeneomi": {
+      "name": "해넘이",
+      "gloss": "해 짐",
+      "pair": [
+        "salbyeol",
+        "chorong"
+      ],
+      "desc": "떨어지는 별(살별)에 등불(초롱)이 붙어 해가 진다."
+    },
+    "gatbalgi": {
+      "name": "갓밝이",
+      "gloss": "막 밝아질 무렵",
+      "pair": [
+        "sal",
+        "salbyeol"
+      ],
+      "desc": "빛살(살)이 별처럼(살별) 쏟아지는 새벽."
+    },
+    "sareum": {
+      "name": "사름",
+      "gloss": "불사름",
+      "pair": [
+        "daenggim",
+        "jat"
+      ],
+      "desc": "성(잣) 안에 불을 붙여(댕김) 모두 태운다."
+    },
+    "gaduri": {
+      "name": "가두리",
+      "gloss": "가두는 테",
+      "pair": [
+        "jat",
+        "okmae"
+      ],
+      "desc": "성(잣)을 묶어(옭매) 네 벽으로 가둔다."
+    },
+    "eoseureum": {
+      "name": "어스름",
+      "gloss": "어둑한 때",
+      "pair": [
+        "geumeum",
+        "matbaram"
+      ],
+      "desc": "어둠(그믐) 속에서 바람(맞바람)을 타고 지나온 길을 되짚어 벤다."
+    },
+    "mulmaru": {
+      "name": "물마루",
+      "gloss": "물결 꼭대기",
+      "pair": [
+        "sotdae",
+        "neoul"
+      ],
+      "desc": "솟는 기둥(솟대)이 물결(너울)처럼 앞으로 번진다."
+    }
+  },
+  "overwrite": {
+    "name": "덧씀",
+    "desc": "짝이 없는 두 글자는 겹쳐 쓰여 두 효과가 한 번에(작게) 난다."
+  }
+}

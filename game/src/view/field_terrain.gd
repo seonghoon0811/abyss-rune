@@ -44,7 +44,7 @@ var cover := PackedColorArray()   ## 칸마다 땅 덮개 무게(g1.3.98, MapVie
 
 ## dist·src·style = MapView 거리장(칸 가운데 값). flat = 높낮이를 주지 않을 둥근 자리(Vector3 x,z = 가운데, z = 반지름).
 func compute(dist: PackedFloat32Array, src: PackedInt32Array, style: PackedByteArray, o: Vector2, gw: int, gh: int,
-		camp_code: int, low_codes: PackedInt32Array, flat: Array[Vector3], reach: float, pits: Array[Vector3] = [], cave_code := -1) -> void:
+		camp_code: int, low_codes: PackedInt32Array, flat: Array[Vector3], reach: float, pits: Array[Vector3] = [], cave_code := -1, hall_code := -1) -> void:
 	origin = o
 	w = gw
 	h = gh
@@ -71,6 +71,8 @@ func compute(dist: PackedFloat32Array, src: PackedInt32Array, style: PackedByteA
 			if style[i] == camp_code:
 				downs[i] = 0.0
 				ks[i] = CAMP_K
+			elif style[i] == hall_code:   # 건물 둘레(g1.3.178): 평지 — 언덕이 벽에 기대 솟지 않게
+				ks[i] = 0.06
 			elif low_codes.has(style[i]):   # 숲·성읍·농가(g1.3.129): 낮은 언덕 — 집·밭이 설 땅
 				ks[i] = FOREST_K
 			elif style[i] == cave_code:

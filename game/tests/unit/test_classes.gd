@@ -117,6 +117,7 @@ func test_mark_hops_on_kill() -> void:
 
 func test_hunter_fan_hits_crowd() -> void:
 	var w := _world("hunter")
+	w.player.equip_skill(&"skill_q", "bitsal")   # g1.3.191부터 기본 Q = 돌개
 	var p := w.player.pos
 	var ds: Array[Enemy] = []
 	for i in 5:
@@ -131,6 +132,7 @@ func test_hunter_fan_hits_crowd() -> void:
 
 func test_flare_lights_dark_and_slows() -> void:
 	var w := _world("hunter")
+	w.player.equip_skill(&"skill_w", "hwae")   # g1.3.191부터 기본 W = 빗살
 	var p := w.player.pos
 	var aim := p + Vector2(8, 0)
 	var d := _dummy(w, aim + Vector2(2, 0))
@@ -236,9 +238,10 @@ func test_ward_soaks_first() -> void:
 	var w := _world("mage")
 	var pl := w.player
 	var hp0 := pl.hp
-	pl.take_hit(pl.ward_max * 0.5)
+	var k := pl.growth.early_hurt_k()   # 초반에 받는 피해 줄임(g1.3.221)을 걷어 낸 크기로 맞춘다
+	pl.take_hit(pl.ward_max * 0.5 / k)
 	check(pl.hp == hp0, "등불막이 먼저 깎임")
-	pl.take_hit(pl.ward_max)
+	pl.take_hit(pl.ward_max / k)
 	check(pl.ward == 0.0 and pl.hp < hp0, "막이 깨지면 생명이 깎임")
 	_run(w, PlayerCmd.new(), 3.0)
 	check(pl.ward == 0.0, "맞은 뒤 잠깐은 안 참")
@@ -316,3 +319,161 @@ func test_set_class_keeps_world_links() -> void:
 		w.step(c)
 		c.clear_presses()
 	check(w.player.pos.distance_to(p) > 2.0, "물러서며 쏘기가 뒤로 뛴다 (%.1fm)" % w.player.pos.distance_to(p))
+
+
+## g1.3.181 파수꾼 몸 기술 새 여섯(직업-기술-전체-목록-v1 2장): W에 끼워 쓰면 판정이 나가고 앞 적을 맞힌다.
+func test_berserker_new_arts_hit() -> void:
+	for id: String in ["neoseol", "chidaleum", "paengi", "kalbaram", "me", "dorikkae"]:
+		var w := _world("berserker")
+		w.player.rune = w.player.rune_max
+		check(w.player.equip_skill(&"skill_w", id), "%s: W에 끼움" % id)
+		check(str((w.player.skills[&"skill_w"] as Dictionary).get("id", "")) == id, "%s: W = 이 기술" % id)
+		var p := w.player.pos
+		var d := _dummy(w, p + Vector2(3.0, 0))
+		var evs := _run(w, _cmd(p + Vector2(10, 0), &"skill_w"), 2.2)
+		check(_count(evs, &"skill_strike") >= 1, "%s: 판정이 나감" % id)
+		check(d.hp < d.hp_max, "%s: 앞 3m 적을 맞힘 (%.0f/%.0f)" % [id, d.hp, d.hp_max])
+
+
+## 선회검「팽이」: 사거리 끝에서 꺾여 돌아오며 다시 베고, 손에 닿으면 끝(받음).
+func test_spin_blade_returns_and_hits_twice() -> void:
+	var w := _world("berserker")
+	w.player.rune = w.player.rune_max
+	check(w.player.equip_skill(&"skill_w", "paengi"), "W에 선회검")
+	var p := w.player.pos
+	var d := _dummy(w, p + Vector2(4.0, 0))
+	var evs := _run(w, _cmd(p + Vector2(10, 0), &"skill_w"), 2.5)
+	var hits := 0
+	var caught := false
+	for e in evs:
+		if e["kind"] == &"hit" and int(e.get("id", -1)) == d.id:
+			hits += 1
+		if e["kind"] == &"proj_end" and bool(e.get("caught", false)):
+			caught = true
+	check(hits == 2, "가며 한 번 · 돌아오며 한 번 (%d)" % hits)
+	check(_count(evs, &"proj_turn") == 1, "사거리 끝에서 한 번 꺾임")
+	check(caught, "돌아와 손에 닿아 끝남")
+	check(w.combat.projectiles.is_empty(), "남은 칼 없음")
+
+
+## 파성추「메」의 break: 같은 피해라도 무력화 게이지가 break배 찬다.
+func test_break_multiplies_stagger() -> void:
+	var w := _world("berserker")
+	var a := _dummy(w, w.player.pos + Vector2(20, 0), 100000.0)
+	var b := _dummy(w, w.player.pos + Vector2(-20, 0), 100000.0)
+	a.stagger_max = 1.0e9
+	b.stagger_max = 1.0e9
+	a.take_hit(100.0, Vector2.RIGHT, 0.0, 0.0, 0.0, 0.0, 1.0)
+	b.take_hit(100.0, Vector2.RIGHT, 0.0, 0.0, 0.0, 0.0, 3.0)
+	check(absf(b.stagger - a.stagger * 3.0) < 0.01, "break 3 = 게이지 세 배 (%.1f · %.1f)" % [a.stagger, b.stagger])
+
+## 길잡이 몸 기술 새 여섯(g1.3.189): 끼워서 쓰면 앞 적을 맞힌다(덫은 적 발밑에 놓아 밟히게).
+func test_hunter_new_arts_hit() -> void:
+	for id: String in ["sonagi", "deot", "dolgae", "mulsujebi", "maenun", "jachwi"]:
+		var w := _world("hunter")
+		w.player.rune = w.player.rune_max
+		check(w.player.equip_skill(&"skill_w", id), "%s: W에 끼움" % id)
+		var p := w.player.pos
+		var d := _dummy(w, p + Vector2(4.0, 0))
+		var aim := d.pos if id == "deot" else p + Vector2(10, 0)
+		var evs := _run(w, _cmd(aim, &"skill_w"), 2.4)
+		check(_count(evs, &"skill_strike") >= 1, "%s: 판정이 나감" % id)
+		check(d.hp < d.hp_max, "%s: 앞 4m 적을 맞힘 (%.0f/%.0f)" % [id, d.hp, d.hp_max])
+
+
+## 질풍 연사「소나기」: 1초 남짓에 화살 여덟 대.
+func test_rapid_fires_eight() -> void:
+	var w := _world("hunter")
+	w.player.rune = w.player.rune_max
+	w.player.equip_skill(&"skill_w", "sonagi")
+	var evs := _run(w, _cmd(w.player.pos + Vector2(10, 0), &"skill_w"), 1.6)
+	var n := 0
+	for e in evs:
+		if e["kind"] == &"proj_fire" and e.get("skey", &"") == &"skill_w":
+			n += 1
+	check(n == 8, "여덟 대 (%d)" % n)
+
+
+## 바람 덫「덫」: 적이 밟으면 터져 둘레를 치고 묶는다 — 묶인 동안 밀어도 제자리. 셋까지, 넷째를 놓으면 가장 오래된 것이 거둬짐.
+func test_trap_snaps_and_roots() -> void:
+	var w := _world("hunter")
+	w.player.rune = w.player.rune_max
+	w.player.equip_skill(&"skill_w", "deot")
+	var d := _dummy(w, w.player.pos + Vector2(6.0, 0))
+	var evs := _run(w, _cmd(d.pos, &"skill_w"), 1.2)
+	check(_count(evs, &"trap_snap") == 1, "밟혀 터짐")
+	check(d.hp < d.hp_max, "덫이 침")
+	check(d.root_t > 0.5, "묶임 (%.2f초)" % d.root_t)
+	var at := d.pos
+	d.take_hit(1.0, Vector2.RIGHT, 6.0)
+	_run(w, _cmd(w.player.pos), 0.3)
+	check(d.pos.distance_to(at) < 0.01, "묶인 동안 밀려도 제자리 (%.2fm)" % d.pos.distance_to(at))
+	# 빈 땅에 넷 — 셋만 남음
+	for i in 4:
+		w.player.skill_cd[&"skill_w"] = 0.0
+		w.player.rune = w.player.rune_max
+		_run(w, _cmd(w.player.pos + Vector2(-3.0, -3.0 + 2.0 * i), &"skill_w"), 0.9)
+	var traps := w.combat.zones.filter(func(z: Dictionary) -> bool: return str(z["kind"]) == "trap")
+	check(traps.size() == 3, "덫은 셋까지 (%d)" % traps.size())
+
+
+## 도탄 사격「물수제비」: 맞힌 적에서 다음 적으로 튕겨 가며 한 줄 넷을 다 맞힘.
+func test_skip_arrow_bounces() -> void:
+	var w := _world("hunter")
+	w.player.rune = w.player.rune_max
+	w.player.equip_skill(&"skill_w", "mulsujebi")
+	var p := w.player.pos
+	var ds: Array[Enemy] = []
+	for i in 4:
+		ds.append(_dummy(w, p + Vector2(4.0, 0) + Vector2(1.5, 4.5 * i)))
+	var evs := _run(w, _cmd(p + Vector2(10, 0), &"skill_w"), 2.0)
+	var hit_all := true
+	for e: Enemy in ds:
+		hit_all = hit_all and e.hp < e.hp_max
+	check(hit_all, "넷 다 맞음")
+	check(_count(evs, &"proj_bounce") == 3, "세 번 튕김 (%d)" % _count(evs, &"proj_bounce"))
+	check(ds[3].hp_max - ds[3].hp > ds[0].hp_max - ds[0].hp, "튕길수록 세짐")
+
+
+## 매의 눈「매눈」: 반드시 급소, 처음 맞은 적에게 표식.
+func test_hawk_always_crits() -> void:
+	var w := _world("hunter")
+	w.player.rune = w.player.rune_max
+	w.player.crit = 0.0
+	w.player.equip_skill(&"skill_w", "maenun")
+	var d := _dummy(w, w.player.pos + Vector2(8.0, 0), 100000.0)
+	var evs := _run(w, _cmd(w.player.pos + Vector2(10, 0), &"skill_w"), 1.6)
+	var crit := false
+	for e in evs:
+		if e["kind"] == &"hit" and int(e["id"]) == d.id:
+			crit = bool(e["crit"])
+	check(crit, "급소")
+	check(w.combat.mark_id == d.id, "표식")
+
+
+## 회오리 화살「돌개」: 길 위 적을 길 밖으로 쳐낸다.
+func test_whirl_pushes_aside() -> void:
+	var w := _world("hunter")
+	w.player.rune = w.player.rune_max
+	w.player.equip_skill(&"skill_w", "dolgae")
+	var p := w.player.pos
+	var d := _dummy(w, p + Vector2(5.0, 0.6))
+	_run(w, _cmd(p + Vector2(10, 0), &"skill_w"), 1.4)
+	check(d.hp < d.hp_max, "맞음")
+	check(d.pos.y - p.y > 1.2, "길 밖(옆)으로 밀림 (%.2fm)" % (d.pos.y - p.y))
+
+
+## 바람의 추적「자취」: 엉뚱한 쪽을 겨눠도 세 발이 휘어 사냥감 표식 적을 쫓는다.
+func test_seek_follows_mark() -> void:
+	var w := _world("hunter")
+	w.player.rune = w.player.rune_max
+	w.player.equip_skill(&"skill_w", "jachwi")
+	var p := w.player.pos
+	var marked := _dummy(w, p + Vector2(0, 9.0), 100000.0)
+	w.combat.set_mark(marked)
+	var evs := _run(w, _cmd(p + Vector2(10, 0), &"skill_w"), 2.6)
+	var n := 0
+	for e in evs:
+		if e["kind"] == &"hit" and int(e["id"]) == marked.id:
+			n += 1
+	check(n == 3, "세 발 다 표식 적에게 (%d)" % n)

@@ -185,6 +185,9 @@ func test_field_packs_vary_in_size_and_some_wander() -> void:
 	World.spawn_default = true
 	var w := World.new(default_data(), 7, "field_01")
 	World.spawn_default = false
+	# g1.3.203: 들판 무리 크기는 주인공 레벨을 따라 커진다(레벨 1 = 최대 4마리) → 큰 떼는 레벨이 오른 뒤의 배치로 본다
+	w.player.growth.level = 10
+	w._spawn_enemies()
 	var sizes: Dictionary = {}
 	var wanderers: Array[Enemy] = []
 	for e in w.enemies:
@@ -198,7 +201,21 @@ func test_field_packs_vary_in_size_and_some_wander() -> void:
 			big += 1
 		if int(sizes[k]) <= 2:
 			small += 1
-	check(big >= 2, "큰 떼(6마리 이상)가 있다(%d)" % big)
+	# g1.3.218: 야영지 둘레 100m는 작은 짐승 무리뿐이라 큰 떼는 그 밖에만 선다 — 시드 하나에 몇 개 서는지는 지도 자리에 달려
+	# 시드 셋을 합쳐 본다(시드 7 = 1, 11 = 4, 23 = 1)
+	for sd: int in [11, 23]:
+		World.spawn_default = true
+		var w2 := World.new(default_data(), sd, "field_01")
+		World.spawn_default = false
+		w2.player.growth.level = 10
+		w2._spawn_enemies()
+		var s2: Dictionary = {}
+		for e2: Enemy in w2.enemies:
+			s2[e2.pack] = int(s2.get(e2.pack, 0)) + 1
+		for k2: int in s2:
+			if int(s2[k2]) >= 6:
+				big += 1
+	check(big >= 3, "큰 떼(6마리 이상)가 시드 셋에 걸쳐 있다(%d)" % big)
 	check(small >= 3, "혼자·둘 무리가 있다(%d)" % small)
 	check(wanderers.size() >= 3, "배회하는 몹이 있다(%d)" % wanderers.size())
 	# 배회: 대기 중에도 움직이고, 집에서 반지름 안에 머문다. 따르는 개체는 앞 개체 곁에 있다
@@ -207,8 +224,15 @@ func test_field_packs_vary_in_size_and_some_wander() -> void:
 	var far := 0.0
 	var idle := PlayerCmd.new()
 	idle.cursor = w.player.pos
+	# g1.3.179: 멀리(World.ACTIVE_R 밖) 쉬는 적은 재운다 → 알아채는 거리 밖이지만 깨어 있는 자리(약 35m)에 서서 본다
+	var watch := w.nav.nearest_walkable(e0.home + Vector2(35, 0), 10.0)
+	for a in 12:
+		if watch == Vector2.INF:
+			watch = w.nav.nearest_walkable(e0.home + Vector2.from_angle(TAU * a / 12.0) * 35.0, 10.0)
+	w.player.place(watch)
 	for i in int(20.0 / w.dt):
 		w.step(idle)
+		w.player.hp = w.player.hp_max   # 서 있는 자리 둘레의 다른 무리는 관심 밖
 		far = maxf(far, e0.pos.distance_to(e0.home))
 	check(e0.state == Enemy.State.IDLE, "플레이어가 멀면 계속 대기(배회) 상태")
 	check(e0.pos.distance_to(start) > 1.0 or far > 1.5, "20초 동안 돌아다닌다(최대 %.1fm)" % far)
@@ -218,11 +242,52 @@ func test_field_packs_vary_in_size_and_some_wander() -> void:
 			check(e.pos.distance_to(e.leader.pos) < 6.0, "따르는 개체가 앞 개체 곁(%.1fm)" % e.pos.distance_to(e.leader.pos))
 
 
+## 떠도는 적의 수. 야영지에 다녀오면 상단·떠돌이가 자리를 옮겨 그 둘레 무리가 비켜서므로(g1.3.205) 비켜선 무리까지 센다.
+func _field_count(w: World) -> int:
+	var n := w.enemies.size() - (w._packs.get(Settlements.PACK_WANDER, []) as Array).size()
+	for pi: int in w.places._benched:
+		n += (((w.places._benched[pi] as Array)[1] as Dictionary)["mobs"] as Array).size()
+	return n
+
+
+## 멀리 쉬는 적은 재우고(자리·상태 그대로), 다가가면 깬다. 쫓던 적은 멀어져도 집까지 돌아온다(g1.3.179).
+func test_far_enemies_sleep_and_wake() -> void:
+	World.spawn_default = true
+	var w := World.new(default_data(), 7, "field_01")
+	World.spawn_default = false
+	var idle := PlayerCmd.new()
+	idle.cursor = w.player.pos
+	for i in 30:
+		w.step(idle)
+	check(w.active.size() < w.enemies.size() / 2, "멀리 있는 적은 재운다(%d / %d)" % [w.active.size(), w.enemies.size()])
+	var e: Enemy = null
+	for c in w.enemies:
+		# 입구 둘레(entrance_guard)에 선 주인공은 알아채지 않는 규칙이라 입구에서 먼 적으로 본다
+		if not w.active.has(c) and c.rank == "normal" and Spawner._dist_to(w.entry_spots, c.home) > w.entry_r + 12.0:
+			e = c
+			break
+	var near := e.pos   # 6m 곁에서 곧게 보이는 자리(벽 너머로는 알아채지 않는다)
+	for k in 12:
+		var q := w.nav.nearest_walkable(e.pos + Vector2.from_angle(TAU * k / 12.0) * 6.0, 1.0)
+		if q != Vector2.INF and w.nav.line_clear(e.pos, q) and not w.in_safe(q):
+			near = q
+			break
+	w.player.place(near)
+	for i in 90:
+		w.player.hp = w.player.hp_max
+		w.step(idle)
+	check(w.active.has(e) and e.state != Enemy.State.IDLE, "다가가면 깨어나 알아챈다")
+	w.player.place(w.map.spawn)
+	for i in 60 * 40:
+		w.step(idle)
+	check(e.pos.distance_to(e.home) < 3.0 and e.state == Enemy.State.IDLE, "멀어지면 집으로 돌아와 쉰다(%.1fm)" % e.pos.distance_to(e.home))
+
+
 func test_field_packs_respawn_after_camp_visit() -> void:
 	World.spawn_default = true
 	var w := World.new(default_data(), 7, "field_01")
 	World.spawn_default = false
-	var n0 := w.enemies.size()
+	var n0 := _field_count(w)
 	var pi := _far_pack(w)
 	var killed := _kill_pack(w, pi)
 	var idle := PlayerCmd.new()
@@ -233,12 +298,12 @@ func test_field_packs_respawn_after_camp_visit() -> void:
 	w.player.place(out_at)
 	var evs := _run(w, idle, 5.0)
 	eq(_count(evs, &"pack_respawned"), 0, "5분 전·거점에 안 갔으면 그대로")
-	eq(w.enemies.size(), n0 - killed, "쓰러진 몸은 치워짐")
+	eq(_field_count(w), n0 - killed, "쓰러진 몸은 치워짐")
 	# 거점(야영지)에 들어가면 → 먼 곳의 줄어든 무리가 처음 모습으로
 	w.player.place(w.map.spawn)
 	evs = _run(w, idle, 2.5)
 	eq(_count(evs, &"pack_respawned"), 1, "거점에 다녀오면 다시 생김")
-	eq(w.enemies.size(), n0, "몹 수가 처음과 같다")
+	eq(_field_count(w), n0, "몹 수가 처음과 같다")
 	for m: Enemy in w._packs[pi]:
 		check(m.state == Enemy.State.IDLE and m.hp == m.hp_max, "새 무리는 쉬는 중·체력 가득")
 
@@ -259,7 +324,10 @@ func test_field_packs_respawn_after_time_not_near_player() -> void:
 	var evs := _run(w, idle, 6.0)
 	eq(_count(evs, &"pack_respawned"), 0, "가까이 있으면 안 생김")
 	# 멀어지면 정한 시간이 지난 무리가 다시 생김
-	var out_at: Vector2 = w._pack_specs[(pi + 1) % w._pack_specs.size()]["at"]
+	var out_at := at
+	for k: int in w._pack_specs:   # 가장 먼 무리 자리로(지상 밀도 +50% 뒤로 이웃 번호는 가깝다)
+		if ((w._pack_specs[k] as Dictionary)["at"] as Vector2).distance_to(at) > out_at.distance_to(at):
+			out_at = (w._pack_specs[k] as Dictionary)["at"]
 	check(out_at.distance_to(at) > 32.0, "다른 무리 자리는 충분히 멀다")
 	w.player.place(out_at)
 	evs = _run(w, idle, 1.5)
@@ -389,7 +457,14 @@ func test_enemy_lunge_is_not_a_teleport() -> void:
 					lunged = true
 			prev = e.pos
 			w.player.hp = w.player.hp_max
-		var bound := e.lunge / minf(Enemy.LUNGE_T, e.windup * 0.5) * w.dt + 0.05
+		# g1.3.184: 공격이 여러 가지면 가장 긴 뛰어들기·가장 짧은 준비 기준
+		var lg := e.lunge
+		var wu := e.windup
+		for a: Dictionary in e.attacks:
+			if float(a.get("lunge", 0.0)) >= lg:
+				lg = float(a.get("lunge", 0.0))
+				wu = float(a.get("windup", wu))
+		var bound := lg / minf(Enemy.LUNGE_T, wu * 0.5) * w.dt + 0.05
 		check(lunged, "%s가 공격까지 갔다" % kind)
 		check(max_step <= bound, "%s 한 틱 움직임 %.2fm ≤ %.2fm(예전엔 %.1fm 한 번에)" % [kind, max_step, bound, e.lunge])
 		e.state = Enemy.State.DEAD
@@ -446,3 +521,32 @@ func test_chasing_enemy_stops_at_camp() -> void:
 		w.step(cmd)
 		closest = minf(closest, e.pos.distance_to(c))
 	check(closest > 8.5, "쫓던 적이 사람 둘레 10m 안으로 거의 안 들어온다 (가장 가까이 %.1fm)" % closest)
+
+
+## 지적 14(g1.3.184): 일반 몹은 공격이 2~3가지다 — 오래 싸우면 두 가지 넘게 나오고, 2m 안팎 뛰어들기는
+## 떨어져 있을 때만(붙어서는 짧은 물기·할퀴기), 부채꼴은 몸집에 맞게(작은 몸·찌르기는 좁게).
+func test_enemy_attacks_vary() -> void:
+	var en: Dictionary = default_data().section("enemies")
+	for kind: String in ["husk", "beast", "lunger", "raider", "brute"]:
+		var cfg: Dictionary = en[kind]
+		check((cfg.get("attacks", []) as Array).size() >= 2, "%s 공격 2가지 넘음" % kind)
+		for a: Dictionary in cfg.get("attacks", []):
+			var d: Array = a.get("d", [0.0, 9.0])
+			if float(a.get("lunge", 0.0)) > 1.0:
+				check(float(d[0]) >= 1.0, "%s.%s 긴 뛰어들기는 1m 넘게 떨어졌을 때만" % [kind, a["id"]])
+			if float(cfg["radius"]) < 0.5 and float(a.get("dmg_k", 1.0)) <= 1.0:
+				check(float(a.get("arc", 100)) <= 90.0, "%s.%s 작은 몸 보통 공격 부채꼴 90도 이하" % [kind, a["id"]])
+	var w := World.new(default_data(), 5, "test_open")
+	var cmd := PlayerCmd.new()
+	for kind: String in ["husk", "raider", "beast"]:
+		var e := w.add_enemy(kind, w.player.pos + Vector2(4.0, 0))
+		e.wake()
+		var seen: Dictionary = {}
+		for i in int(30.0 / w.dt):
+			w.step(cmd)
+			w.events.drain()
+			w.player.hp = w.player.hp_max
+			if e.state == Enemy.State.WINDUP:
+				seen[e.attack_id] = true
+		check(seen.size() >= 2, "%s 30초 동안 공격 %d가지(2 넘게)" % [kind, seen.size()])
+		e.state = Enemy.State.DEAD

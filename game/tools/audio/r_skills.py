@@ -206,6 +206,100 @@ def _burst(rng, i):
     return mix((dsp.thump(0.6, 130, 40, 0.15), 0, 0.9), (kit.ember_burst(rng, 0.8), 0, 1.0), (kit.shard_tinkle(rng, 0.6, 5) * 0.4, 0, 1.0))
 
 
+# ------------------------------------------------------------------ 파수꾼 몸 기술 여섯(g1.3.181 기술 → g1.3.193 소리)
+# 대검의 무게(낮은 바람·쿵) + 땅(돌·흙) + 불씨. 기술마다 한 번에 알아듣는 몸짓 소리를 하나씩 둔다.
+
+
+@snd("skill/berserker/neoseol_drive", n=2, cat="skill", max=1, desc="대지 분쇄: 대검을 앞 땅에 내리박아 끌어 올림(쇠가 돌을 긁는 끌림 + 묵직한 박힘)")
+def _neoseol_drive(rng, i):
+    bite = mix((kit.ground_slam(rng, 0.6), 0, 0.9), (resample_pitch(pick("impactMetal_heavy", rng), -5) * 0.5, 0, 1.0))
+    drag = kit.stone_scrape(rng, 0.45, -7) * 0.7
+    lift = kit.whoosh(0.35, rng, 120, 700, 0.6, weight=2.4) * 0.6
+    return mix((kit.whoosh(0.25, rng, 300, 1200, 0.8, weight=2.0) * 0.5, 0, 1.0), (bite, 0.2, 1.0), (drag, 0.24, 1.0), (lift, 0.32, 1.0))
+
+
+@snd("skill/berserker/neoseol_rock", n=4, cat="skill_big", max=3, desc="대지 분쇄: 칼끝 줄을 따라 바위가 땅을 찢고 솟음(갈라짐 + 돌 부서짐 + 흙비)")
+def _neoseol_rock(rng, i):
+    crack = hp(noise(0.08, rng), 900) * env_exp(0.08, 0.015) * 1.2
+    rise = resample_pitch(pick("impactMining", rng), rng.uniform(-6, -2)) * 0.9
+    boom = dsp.thump(0.5, 110, 40, 0.12) * 0.8
+    return mix((crack, 0, 1.0), (boom, 0, 1.0), (rise, 0.01, 1.0), (kit.debris(rng, 0.9, 0.7) * 0.6, 0.05, 1.0))
+
+
+@snd("skill/berserker/chidaleum_rush", n=2, cat="skill", max=1, desc="성문 돌파: 대검을 앞세워 8m를 내달림(쿵쿵 박차는 발 + 낮게 밀리는 바람 + 갑옷)")
+def _chidaleum_rush(rng, i):
+    parts = [(kit.whoosh(0.5, rng, 90, 600, 0.5, weight=3.0) * 0.8, 0.05, 1.0), (pick("CLOTHMvmt_MovementWithGear", rng) * 0.6, 0, 1.0)]
+    for k in range(4):
+        parts.append((resample_pitch(pick("FEETHmn_ShoeDirtLand", rng), -4 + rng.uniform(-1, 1)) * 0.8, k * 0.11, 1.0))
+    parts.append((resample_pitch(pick("METLImpt_MetalObjDrop", rng), -6) * 0.25, 0.2, 1.0))
+    return mix(*parts)
+
+
+@snd("skill/berserker/chidaleum_rise", n=3, cat="skill_big", max=1, desc="성문 돌파 끝: 아래에서 위로 크게 올려 베어 띄움(솟는 바람 + 쇠 울림 + 불씨 튐)")
+def _chidaleum_rise(rng, i):
+    up = kit.whoosh(0.45, rng, 150, 2600, 0.45, weight=2.6, ring=0.9)
+    return mix((up, 0, 1.0), (resample_pitch(pick("FGHTImpt_PunchHardest", rng), -6) * 0.6, 0.18, 1.0),
+               (kit.ember_burst(rng, 0.6) * 0.5, 0.2, 1.0), (dsp.thump(0.3, 140, 60, 0.07) * 0.6, 0.18, 1.0))
+
+
+@snd("skill/berserker/paengi_throw", n=2, cat="skill", max=1, desc="선회검: 대검을 팽이처럼 돌려 던짐 — 날아가고 되돌아오는 동안 쇳날이 공기를 가르는 붕붕(약 1초)")
+def _paengi_throw(rng, i):
+    d = 1.0
+    rate = rng.uniform(11, 13)   # 초당 회전
+    t = dsp.t_axis(d)
+    whirl = bp(noise(d, rng, "pink"), 250, 2200) * (0.35 + 0.65 * np.abs(np.sin(np.pi * rate * t))) ** 2
+    near = env_points(d, [(0, 0.3), (0.1, 1.0), (0.45, 0.45), (0.55, 0.45), (0.9, 1.0), (d, 0.4)])   # 멀어졌다 돌아옴
+    ring = osc(dsp.glide(330, 300, d, 1), d) * 0.05 * near
+    return mix((kit.whoosh(0.3, rng, 200, 1500, 0.4, weight=2.4) * 0.6, 0, 1.0), (whirl * near * 0.7, 0.05, 1.0), (ring, 0.05, 1.0))
+
+
+@snd("skill/berserker/paengi_catch", n=2, cat="skill", max=1, desc="선회검: 되돌아온 칼을 손으로 받음(자루 잡는 쇳소리 + 가죽 + 짧은 숨)")
+def _paengi_catch(rng, i):
+    return mix((resample_pitch(pick("impactMetal_heavy", rng), -2) * 0.6, 0, 1.0), (resample_pitch(pick("handleSmallLeather", rng), -2) * 0.6, 0.01, 1.0),
+               (pick("WEAPSwrd_SwordScrape", rng)[: sec(0.25)] * 0.3, 0.02, 1.0))
+
+
+@snd("skill/berserker/kalbaram_wave", n=4, cat="skill", max=2, desc="검풍 일섬: 잿불 초승달 검기가 날아감(넓게 찢는 바람 + 불꽃 꼬리)")
+def _kalbaram_wave(rng, i):
+    cut = kit.whoosh(0.55, rng, 250, 3200, 0.25, weight=2.0, ring=0.7)
+    return mix((cut, 0, 1.0), (kit.fire_whoosh(rng, 0.7, 0.05) * 0.55, 0.03, 1.0), (bp(noise(0.5, rng), 2500, 7000) * env_exp(0.5, 0.15) * 0.15, 0.03, 1.0))
+
+
+@snd("skill/berserker/kalbaram_big", n=2, cat="skill_big", vol=2, max=1, desc="검풍 일섬 셋째: 위에서 내려 그은 큰 검기(낮고 두꺼운 칼바람 + 불 포효)")
+def _kalbaram_big(rng, i):
+    cut = kit.whoosh(0.8, rng, 120, 2400, 0.3, weight=3.2, ring=1.1)
+    return mix((cut, 0, 1.0), (kit.fire_whoosh(rng, 1.0, 0.08) * 0.8, 0.02, 1.0), (dsp.thump(0.4, 120, 45, 0.1) * 0.6, 0, 1.0))
+
+
+@snd("skill/berserker/me_gather", n=2, cat="skill_big", max=1, desc="파성추: 대검을 머리 위로 들고 0.8초 불씨를 모음(낮게 차오르는 불 + 쇠가 달아오름)")
+def _me_gather(rng, i):
+    d = 0.9
+    roar = dsp.fire_bed(d, rng, 1.2) * env_points(d, [(0, 0.1), (d, 1.0)]) * 0.7
+    heat = osc(dsp.glide(70, 110, d, -2), d, "saw")
+    heat = lp(heat, 400) * env_points(d, [(0, 0), (d, 0.25)])
+    lift = kit.whoosh(0.4, rng, 150, 900, 0.7, weight=2.4) * 0.6
+    return mix((lift, 0, 1.0), (pick("CLOTHMvmt_MovementWithGear", rng) * 0.4, 0, 1.0), (roar, 0.05, 1.0), (heat, 0.05, 1.0))
+
+
+@snd("skill/berserker/me_slam", n=3, cat="skill_big", vol=4, max=1, desc="파성추 내리찍음: 성벽을 치는 쇠메(가장 큰 쿵 + 땅 무너짐 + 불씨) → 땅이 한 번 더 울림")
+def _me_slam(rng, i):
+    after = mix((dsp.thump(1.0, 60, 24, 0.4) * 0.9, 0, 1.0), (kit.debris(rng, 1.6, 1.3) * 0.6, 0, 1.0))
+    return mix((kit.ground_slam(rng, 1.8), 0, 1.1), (kit.whoosh(0.9, rng, 70, 600, 0.1, weight=3.8) * 0.8, 0.01, 1.0),
+               (kit.ember_burst(rng, 1.0) * 0.6, 0.02, 1.0), (after, 0.42, 1.0))
+
+
+@snd("skill/berserker/dorikkae_chop", n=5, cat="skill", max=2, desc="잿불 난무: 도리깨질하듯 빠르게 내리침(짧고 무거운 바람 + 땅 탁 + 불씨)")
+def _dorikkae_chop(rng, i):
+    return mix((kit.whoosh(0.22, rng, 200, 1800, 0.7, weight=2.2), 0, 1.0), (dsp.thump(0.25, 150, 55, 0.06) * 0.8, 0.14, 1.0),
+               (resample_pitch(pick("impactMining", rng), -4) * 0.35, 0.14, 1.0), (kit.ember_burst(rng, 0.35) * 0.35, 0.15, 1.0))
+
+
+@snd("skill/berserker/dorikkae_sweep", n=2, cat="skill_big", vol=2, max=1, desc="잿불 난무 마무리: 몸을 한 바퀴 돌려 크게 휩쓺(둥근 큰 바람 + 잿불 포효)")
+def _dorikkae_sweep(rng, i):
+    return mix((kit.whoosh(0.6, rng, 120, 2000, 0.5, weight=3.0, ring=1.0), 0, 1.0), (kit.fire_whoosh(rng, 0.8, 0.1) * 0.7, 0.05, 1.0),
+               (pick("CLOTHMvmt_MovementWithGear", rng) * 0.5, 0, 1.0))
+
+
 # ================================================================== 길잡이(활)
 
 @snd("skill/hunter/q_fan", n=3, cat="skill", max=1, desc="Q 갈래 화살: 다섯 대를 한꺼번에 놓음(시위 여럿 + 깃 바람 부채)")
@@ -339,6 +433,88 @@ def _trap_set(rng, i):
 def _trap_blast(rng, i):
     return mix((dsp.thump(0.5, 150, 45, 0.12), 0, 1.0), (bp(noise(0.5, rng), 500, 5000) * env_exp(0.5, 0.1) * 0.7, 0, 1.0),
                (kit.rune_chime(rng, [57, 64], 0.6, 0.8) * 0.3, 0, 1.0))
+
+
+# ------------------------------------------------------------------ 길잡이 활 기술 여섯(g1.3.189 기술 → g1.3.193 소리)
+# 활대·시위·깃 바람 + 빛 화살. 바람을 다루는 기술은 바람 소리를 앞에 둔다.
+
+
+@snd("skill/hunter/sonagi_shot", n=6, cat="weapon", vol=-1, max=3, desc="질풍 연사: 반쯤 눕힌 활로 짧게 당겨 놓기를 쉬지 않고(가볍고 빠른 퉁 + 깃 바람)")
+def _sonagi_shot(rng, i):
+    return mix((_twang(rng, 0.7) * 0.8, 0, 1.0), (kit.whoosh(0.2, rng, 1800, 5200, 0.2, q=3) * 0.5, 0.01, 1.0),
+               (resample_pitch(pick("creak", rng), 6)[: sec(0.08)] * 0.15, 0, 1.0))
+
+
+@snd("skill/hunter/deot_plant", n=2, cat="skill", max=2, desc="바람 덫 놓기: 빛 화살이 땅에 탁 꽂히고 바람 고리가 감김(꽂힘 + 찰칵 + 낮은 바람)")
+def _deot_plant(rng, i):
+    stab = resample_pitch(pick("impactWood_light", rng), -2) * 0.8
+    click = resample_pitch(pick("metalClick", rng), 3) * 0.35
+    curl = kit.whoosh(0.6, rng, 400, 1400, 0.5, q=2) * 0.35
+    return mix((kit.whoosh(0.18, rng, 2000, 5000, 0.6, q=3) * 0.4, 0, 1.0), (stab, 0.12, 1.0), (click, 0.16, 1.0), (curl, 0.18, 1.0))
+
+
+@snd("skill/hunter/deot_snap", n=3, cat="skill_big", max=2, desc="바람 덫이 밟혀 터짐: 바람이 휘감아 오르며 묶음(소용돌이 쉭 + 조이는 삐걱 + 쿵)")
+def _deot_snap(rng, i):
+    d = 0.8
+    swirl = bp(noise(d, rng, "pink"), 500, 4000) * env_points(d, [(0, 0), (0.08, 1), (d, 0)])
+    swirl = swirl * (0.6 + 0.4 * osc(dsp.glide(8, 18, d, -1), d))
+    tie = resample_pitch(pick("WOODFric_CreaksCreepy_", rng), 4)[: sec(0.4)]
+    return mix((dsp.thump(0.35, 160, 60, 0.08) * 0.8, 0, 1.0), (swirl * 0.7, 0, 1.0), (dsp.fade(tie, 0.01, 0.15) * 0.5, 0.1, 1.0),
+               (kit.rune_chime(rng, [74, 81], 0.8, 1.0, 0.05) * 0.2, 0.05, 1.0))
+
+
+@snd("skill/hunter/dolgae_release", n=2, cat="skill_big", max=1, desc="회오리 화살: 몸을 비틀어 놓은 화살이 바람을 감고 천천히 돌며 뚫고 나감(퉁 + 맴도는 회오리 약 1초)")
+def _dolgae(rng, i):
+    d = 1.1
+    t = dsp.t_axis(d)
+    spin = bp(noise(d, rng, "pink"), 300, 3500) * (0.45 + 0.55 * np.abs(np.sin(np.pi * 6.0 * t))) * env_points(d, [(0, 0), (0.08, 1), (0.8, 0.8), (d, 0)])
+    howl = osc(dsp.glide(420, 300, d, 1), d) * 0.04 * env_points(d, [(0, 0), (0.1, 1), (d, 0)])
+    return mix((_twang(rng, 1.4), 0, 1.0), (spin * 0.8, 0.02, 1.0), (howl, 0.02, 1.0), (kit.whoosh(0.5, rng, 200, 1500, 0.3, weight=1.8) * 0.5, 0, 1.0))
+
+
+@snd("skill/hunter/mulsujebi_shot", n=2, cat="skill", max=1, desc="도탄 사격: 몸을 낮추고 거의 눕혀 낮게 놓음(낮은 퉁 + 땅을 스치는 바람)")
+def _mulsujebi_shot(rng, i):
+    return mix((_twang(rng, 1.1), 0, 1.0), (kit.whoosh(0.35, rng, 900, 3200, 0.2, q=2.5) * 0.5, 0.01, 1.0),
+               (resample_pitch(pick("FEETHmn_ShoeDirtLand", rng), -2) * 0.35, 0, 1.0))
+
+
+@snd("skill/hunter/mulsujebi_skip", n=5, cat="impact", max=3, pitch=0.04, desc="도탄 사격: 화살이 적에게 맞고 다음 적으로 튕김(탁 튀는 소리 + 물수제비 같은 맑은 퐁 — 튈수록 높아짐)")
+def _mulsujebi_skip(rng, i):
+    tick = resample_pitch(pick("impactWood_light", rng), 4) * 0.6
+    plip = osc(dsp.glide(900, 1500, 0.12, -1), 0.12) * env_exp(0.12, 0.04) * 0.25
+    return mix((tick, 0, 1.0), (plip, 0.005, 1.0), (kit.whoosh(0.25, rng, 2000, 5000, 0.15, q=3) * 0.4, 0.01, 1.0))
+
+
+@snd("skill/hunter/maenun_draw", n=2, cat="skill", max=1, desc="매의 눈: 활을 머리 위로 들었다 내리며 끝까지 당기고 숨을 멈춤(긴 삐걱 + 빛이 모이는 높은 울림 1초)")
+def _maenun_draw(rng, i):
+    d = 1.0
+    cr = resample_pitch(pick("WOODFric_CreaksCreepy_", rng), 1)
+    cr = dsp.fade(cr[: sec(d)], 0.05, 0.1) * 0.55
+    gather = kit.glass_hum(d, rng, dsp.mtof(81), 0.6) * env_points(d, [(0, 0), (d, 0.3)])
+    tense = osc(dsp.glide(260, 640, d, -2), d) * env_points(d, [(0, 0), (d, 0.12)])
+    return mix((pick("CLOTHMvmt_", rng) * 0.4, 0, 1.0), (cr, 0.1, 1.0), (gather, 0, 1.0), (tense, 0, 1.0))
+
+
+@snd("skill/hunter/maenun_loose", n=2, cat="skill_big", vol=4, max=1, desc="매의 눈 놓음: 큰 빛 화살이 공기를 찢고 26m를 꿰뚫음(큰 퉁 + 음속 딱 + 매 울음 같은 높은 찢김)")
+def _maenun_loose(rng, i):
+    tear = kit.whoosh(0.9, rng, 600, 8000, 0.08, q=1.4)
+    crack = hp(noise(0.03, rng), 2500) * env_exp(0.03, 0.004) * 1.8
+    cry = osc(dsp.glide(2600, 1700, 0.45, 2), 0.45) * env_points(0.45, [(0, 0), (0.04, 1), (0.45, 0)]) * 0.12
+    return mix((_twang(rng, 2.4), 0, 1.4), (crack, 0.015, 1.0), (tear, 0.01, 1.0), (cry, 0.03, 1.0), (dsp.thump(0.4, 110, 40, 0.1), 0, 0.8))
+
+
+@snd("skill/hunter/jachwi_launch", n=3, cat="skill", max=2, desc="바람의 추적: 하늘로 비스듬히 쏘아 올림(퉁 + 솟구치는 깃 바람)")
+def _jachwi_launch(rng, i):
+    return mix((_twang(rng, 1.0), 0, 1.0), (kit.whoosh(0.7, rng, 900, 5200, 0.6, q=2.5) * 0.6, 0.01, 1.0))
+
+
+@snd("skill/hunter/jachwi_dive", n=3, cat="skill", max=3, desc="바람의 추적: 휘어 돌아온 화살이 표식 적에게 내리꽂힘(내려오는 휘파람 + 박힘)")
+def _jachwi_dive(rng, i):
+    d = 0.35
+    whistle = osc(dsp.glide(2400, 1100, d, 1), d) * env_points(d, [(0, 0), (0.2, 1), (d, 0.3)]) * 0.08
+    air = kit.whoosh(d, rng, 3000, 1200, 0.8, q=3) * 0.5
+    return mix((whistle, 0, 1.0), (air, 0, 1.0), (resample_pitch(pick("impactWood_light", rng), -1) * 0.6, d - 0.02, 1.0),
+               (kit.rune_chime(rng, [76], 0.5, 1.0, 0.0) * 0.15, d, 1.0))
 
 
 # ================================================================== 점등사(등불·문자)

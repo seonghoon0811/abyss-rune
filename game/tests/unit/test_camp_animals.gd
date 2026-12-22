@@ -37,7 +37,7 @@ func test_field_animals() -> void:
 			check(float(pr.get("r", 0.0)) > 0.5, "노새는 길을 막는다(r)")
 		else:
 			check(not pr.has("r"), "까마귀는 길을 막지 않는다")
-	eq(int(kinds.get("mule", 0)), 1, "행상 수레 곁 노새 1")
+	eq(int(kinds.get("mule", 0)), 0, "노새는 다시 지을 때까지 세우지 않는다(g1.3.209)")
 	check(int(kinds.get("crow", 0)) >= 2, "까마귀 2마리 이상")
 
 
@@ -66,6 +66,7 @@ func test_crow_flees_and_returns() -> void:
 	_run(an, Vector3(1.5, 0.0, 0.0), 1.5)
 	check(an.position.x < -1.0, "주인공 반대쪽으로 난다(x %.2f)" % an.position.x)
 	check(an.position.y > home.y + 1.0, "위로 오른다(y %.2f)" % an.position.y)
+	check(an.position.y <= CampAnimal.FLY_H + 0.01, "카메라 가까이 솟지 않는다(y %.2f)" % an.position.y)
 	eq(an.anim.current_animation, "flap", "날갯짓")
 	_run(an, Vector3(1.5, 0.0, 0.0), CampAnimal.FLY_SEC)
 	check(not model.visible, "멀리 날아가 사라진다")

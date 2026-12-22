@@ -619,6 +619,40 @@ ICONS = [
     ("m_auto_dash_mark", [("delapouite/ice-spell-cast", 0.84, 0, 0, 0)], (0.6, 0.85, 1.0), "frost"),  # 서린 발자국 룬
     ("m_auto_spark", [("lorc/burning-dot", 0.84, 0, 0, 0)], (1.0, 0.5, 0.16), "ember"),      # 잿불 자국 룬
     ("m_auto_blades", [("lorc/orbital", 0.84, 0, 0, 0)], (1.0, 0.7, 0.3), "gold"),           # 등불 궤도 룬
+    # g1.3.179 룬 글자 12(세 직업 공용 그림 — 같은 글자, 직업마다 다른 글씨체) · 새긴 고리 안에 글자의 뜻
+    ("r_jat", [("delapouite/stakes-fence", 0.66, 0, 0.02, 0)], (1.0, 0.62, 0.25), "ember"),   # 잣(성)
+    ("r_salbyeol", [("lorc/comet-spark", 0.66, 0, 0, 0)], (1.0, 0.8, 0.42), "gold"),          # 살별(혜성)
+    ("r_matbaram", [("lorc/wind-slap", 0.64, 0, 0, 0)], (0.85, 0.92, 0.95), "bone"),          # 맞바람
+    ("r_sal", [("lorc/sun-radiations", 0.64, 0, 0, 0)], (1.0, 0.88, 0.55), "gold"),           # 살(빛살)
+    ("r_chorong", [("lorc/lantern-flame", 0.62, 0, 0, 0)], (1.0, 0.7, 0.3), "gold"),          # 초롱(등)
+    ("r_daenggim", [("lorc/match-head", 0.64, 0, 0, 0)], (1.0, 0.5, 0.16), "ember"),          # 댕김(불붙임)
+    ("r_okmae", [("lorc/crossed-chains", 0.62, 0, 0, 0)], (0.9, 0.78, 0.6), "bone"),          # 옭매(묶음)
+    ("r_sotdae", [("delapouite/djed-pillar", 0.66, 0, 0, 0)], (1.0, 0.8, 0.45), "gold"),      # 솟대(장대)
+    ("r_geumeum", [("lorc/eclipse", 0.64, 0, 0, 0)], (0.78, 0.66, 0.95), "shadow"),           # 그믐
+    ("r_neoul", [("lorc/wave-crest", 0.64, 0, 0, 0)], (0.6, 0.85, 1.0), "frost"),             # 너울(물결)
+    ("r_meari", [("lorc/resonance", 0.64, 0, 0, 0)], (0.9, 0.86, 0.7), "bone"),               # 메아리
+    ("r_um", [("lorc/sprout", 0.64, 0, 0.02, 0)], (0.75, 1.0, 0.6), "gold"),                  # 움(새싹)
+    # 낱말 6(두 글자 = 겹 고리)
+    ("w_haeneomi", [("delapouite/sunset", 0.64, 0, 0, 0)], (1.0, 0.58, 0.2), "ember"),        # 해넘이
+    ("w_gatbalgi", [("delapouite/sunrise", 0.64, 0, 0, 0)], (1.0, 0.88, 0.55), "gold"),       # 갓밝이
+    ("w_sareum", [("lorc/fire-ring", 0.64, 0, 0, 0)], (1.0, 0.5, 0.16), "ember"),             # 사름
+    ("w_gaduri", [("delapouite/cage", 0.6, 0, 0, 0)], (1.0, 0.75, 0.4), "gold"),              # 가두리
+    ("w_eoseureum", [("lorc/moon-claws", 0.64, 0, 0, 0)], (0.78, 0.66, 0.95), "shadow"),      # 어스름
+    ("w_mulmaru", [("lorc/big-wave", 0.64, 0, 0, 0)], (0.6, 0.85, 1.0), "frost"),             # 물마루
+    # g1.3.181 파수꾼 몸 기술 새 여섯(잿불 — 몸 기술은 고리 없이 큰 그림)
+    ("b_neoseol", [("lorc/earth-spit", 0.86, 0, 0.02, 0)], (1.0, 0.5, 0.16), "ember"),       # 대지 분쇄「너설」
+    ("b_chidaleum", [("lorc/fire-dash", 0.86, 0, 0, 0)], (1.0, 0.56, 0.2), "ember"),         # 성문 돌파「치달음」
+    ("b_paengi", [("lorc/sword-spin", 0.86, 0, 0, 0)], (1.0, 0.6, 0.22), "ember"),           # 선회검「팽이」
+    ("b_kalbaram", [("lorc/crescent-blade", 0.84, 0, 0, 0)], (1.0, 0.62, 0.26), "ember"),    # 검풍 일섬「칼바람」
+    ("b_me", [("lorc/hammer-drop", 0.86, 0, 0, 0)], (1.0, 0.45, 0.12), "ember"),             # 파성추「메」
+    ("b_dorikkae", [("lorc/dervish-swords", 0.86, 0, 0, 0)], (1.0, 0.52, 0.18), "ember"),    # 잿불 난무「도리깨」
+    # g1.3.189 길잡이 몸 기술 새 여섯(흰 금빛 — 바람·빛)
+    ("h_sonagi", [("lorc/striking-arrows", 0.86, 0, 0, 0)], (1.0, 0.86, 0.55), "gold"),     # 질풍 연사「소나기」
+    ("h_deot", [("lorc/mantrap", 0.86, 0, 0.04, 0)], (1.0, 0.86, 0.55), "gold"),         # 바람 덫「덫」
+    ("h_dolgae", [("lorc/pentarrows-tornado", 0.86, 0, 0, 0)], (0.9, 0.95, 0.9), "bone"),   # 회오리 화살「돌개」
+    ("h_mulsujebi", [("caro-asercion/ricochet", 0.84, 0, 0, 0)], (0.75, 0.9, 1.0), "gold"),  # 도탄 사격「물수제비」
+    ("h_maenun", [("lorc/hawk-emblem", 0.88, 0, 0, 0)], (1.0, 0.8, 0.45), "gold"),          # 매의 눈「매눈」
+    ("h_jachwi", [("lorc/lob-arrow", 0.86, 0, 0, 0)], (1.0, 0.86, 0.55), "gold"),           # 바람의 추적「자취」
 ]
 ICON_PX = 128
 RAMPS = {
@@ -627,7 +661,20 @@ RAMPS = {
     "ember": [(1.0, 0.92, 0.7), (0.95, 0.55, 0.18), (0.3, 0.1, 0.03)],
     "gold": [(1.0, 0.97, 0.85), (1.0, 0.72, 0.28), (0.4, 0.17, 0.04)],
     "frost": [(0.95, 0.98, 1.0), (0.55, 0.75, 0.92), (0.08, 0.14, 0.24)],
+    "shadow": [(0.95, 0.9, 1.0), (0.58, 0.46, 0.74), (0.1, 0.06, 0.16)],
 }
+
+
+def _letter_ring(x, y, n, double):
+    """룬 글자·낱말 그림의 새긴 고리(가는 테 + 눈금 12). 낱말은 겹 고리."""
+    rr = np.hypot(x - n / 2, y - n / 2) / (n / 2)
+    ang = np.arctan2(y - n / 2, x - n / 2)
+    ring = np.exp(-((rr - 0.9) / 0.018) ** 2)
+    ticks = np.exp(-((rr - 0.84) / 0.03) ** 2) * (np.cos(ang * 12) > 0.93)
+    m = ring + ticks * 0.9
+    if double:
+        m += np.exp(-((rr - 0.78) / 0.014) ** 2) * 0.8
+    return np.clip(m, 0, 1)
 
 
 def _ramp(t, ramp):
@@ -665,6 +712,8 @@ def build_icons(icon_dir):
         m = np.zeros((N, N), np.float32)
         for (src, scale, dx, dy, rot) in parts:
             m = np.maximum(m, _silhouette(os.path.join(icon_dir, src + ".svg"), N, scale, dx, dy, rot))
+        if kind.startswith("r_") or kind.startswith("w_"):
+            m = np.maximum(m, _letter_ring(x, y, N, kind.startswith("w_")))
         glow_c = np.array(glow_c, np.float32)
         # 바탕: 어두운 그을린 돌 + 가운데 불빛 웅덩이
         rr = np.hypot(x - cx, y - cy) / (N / 2)

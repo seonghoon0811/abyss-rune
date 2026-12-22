@@ -31,10 +31,11 @@ const MATERIAL := {"husk": "husk", "beast": "flesh", "lunger": "husk", "brute": 
 	"slaver": "metal", "thrall": "flesh", "miner": "husk", "crawler": "husk", "warden": "metal", "rift_beast": "crystal",
 	"shardling": "crystal", "rift_brute": "crystal",
 	"husk_priest": "husk", "xbow": "flesh", "gatekeeper": "stone", "morc": "flesh", "hound": "flesh", "chain_hound": "flesh",
-	"beast_alpha": "flesh", "crystal_predator": "crystal", "carrion_crow": "flesh", "colossus": "metal", "drone": "metal",
+	"beast_alpha": "flesh", "ash_husk": "husk", "ash_runner": "husk", "crystal_predator": "crystal", "carrion_crow": "flesh", "colossus": "metal", "drone": "metal",
 	"resonator": "metal", "resonant": "crystal", "rift_mother": "crystal", "lamp_husk": "husk", "lampkeeper": "husk",
-	"garrison_husk": "metal", "garrison_archer": "husk", "faceless_shield": "metal", "gatebearer": "metal",
-	"ash_husk": "husk", "ash_runner": "husk"}
+	"garrison_husk": "metal", "garrison_archer": "husk", "faceless_shield": "metal", "gatebearer": "metal"}
+## 제 소리를 아직 굽지 않은 종류 → 빌려 쓸 목소리
+const VOICE_AS := {}   # g1.3.234: 재 떼 2종은 제 소리가 생겨 빌려 쓰지 않음
 const BIG := {"brute": true, "slaver": true, "warden": true, "rift_brute": true, "gatekeeper": true, "morc": true,
 	"crystal_predator": true, "colossus": true, "rift_mother": true, "lampkeeper": true, "gatebearer": true}
 const PAW := {"beast": true, "rift_beast": true, "hound": true, "chain_hound": true, "beast_alpha": true}
@@ -390,6 +391,10 @@ func _place() -> Array:
 	return [BED_ZONE.get(z, "field"), MUSIC_ZONE.get(z, "field"), "camp" if z == "z0" else "field", SURFACE_ZONE.get(z, "ash")]
 
 
+static func voice_kind(kind: String) -> String:
+	return str(VOICE_AS.get(kind, kind))
+
+
 func refresh_place() -> void:
 	var pl := _place()
 	set_bed(str(pl[0]))
@@ -536,7 +541,7 @@ func on_events(list: Array[Dictionary]) -> void:
 				_on_skill_strike(e)
 			&"delayed_strike":
 				var sub := str(e.get("sub", ""))
-				if str(e.get("key", "")) == "ult" and _cls() == "berserker":
+				if _sid(str(e.get("key", ""))) == "sareum":
 					play("skill/berserker/ult_blast", _wpos(e.get("center", e.get("pos"))))
 				elif sub == "burst" or str(e.get("src", "")) == "auto":
 					play("auto/burst", _wpos(e.get("center", e.get("pos"))))
@@ -552,8 +557,17 @@ func on_events(list: Array[Dictionary]) -> void:
 				_on_proj_fire(e)
 			&"proj_end":
 				var st := str(e.get("style", ""))
+				if bool(e.get("caught", false)):
+					play("skill/berserker/paengi_catch", _wpos(world.player.pos, 1.2))
 				if st.begins_with("arrow") and _ok("arrow_end", 0.12):
 					play("proj/arrow_ground", _wpos(e["pos"], 0.2), -4.0)
+			&"proj_bounce":
+				play("skill/hunter/mulsujebi_skip", _wpos(e["pos"], 1.0), 0.0, 1.0 + 0.07 * float(e.get("n", 0)))
+			&"proj_hit":
+				if str(e.get("style", "")) == "arrow_seek" and _ok("seek_dive", 0.05):
+					play("skill/hunter/jachwi_dive", _wpos(e["pos"], 1.0))
+			&"trap_snap":
+				play("skill/hunter/deot_snap", _wpos(e["pos"], 0.4))
 			&"proj_burst":
 				play("proj/bolt_burst", _wpos(e["pos"]), 2.0 if str(e.get("style", "")) == "bolt_big" else 0.0)
 			&"zone_add":
@@ -594,7 +608,7 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"enemy_strike":
 				var en := _enemy(int(e["id"]))
 				if en != null and en.rank != "boss":
-					play("enemy/%s/attack" % en.kind, _wpos(en.pos))
+					play("enemy/%s/attack" % voice_kind(en.kind), _wpos(en.pos))
 			&"enemy_tele":
 				var o: Dictionary = e.get("o", {})
 				var shp := str(o.get("shape", "circle"))
@@ -612,7 +626,7 @@ func on_events(list: Array[Dictionary]) -> void:
 				if en2 != null:
 					play("boss/move_" + mv, _wpos(en2.pos))
 					if _ok("bossvo", 1.2):
-						play("enemy/%s/vo_attack" % en2.kind, _wpos(en2.pos, 2.0), 3.0, 0.85)
+						play("enemy/%s/vo_attack" % voice_kind(en2.kind), _wpos(en2.pos, 2.0), 3.0, 0.85)
 			&"interact_start":
 				_on_interact_start(e)
 			&"interact_hit":
@@ -822,7 +836,7 @@ func _on_hit(e: Dictionary) -> void:
 		if _ok("hit", 0.035):
 			play(id, at, 2.0 if crit else 0.0)
 	if en != null and not bool(e.get("died", false)) and _ok("ehurt%d" % en.id, 0.45) and _ok("ehurt", 0.12):
-		play("enemy/%s/vo_hurt" % en.kind if en.kind != "dummy" else "enemy/dummy/creak", _wpos(en.pos, 1.6), -2.0)
+		play("enemy/%s/vo_hurt" % voice_kind(en.kind) if en.kind != "dummy" else "enemy/dummy/creak", _wpos(en.pos, 1.6), -2.0)
 
 
 func _on_swing(e: Dictionary) -> void:
@@ -832,40 +846,54 @@ func _on_swing(e: Dictionary) -> void:
 		play("hero/berserker/slam3", _wpos(world.player.pos + (e["dir"] as Vector2) * 1.6, 0.1))
 
 
+## 기술 판정 소리 — 칸 키가 아니라 그 칸에 끼운 기술 id로 고른다(g1.3.193: 스킬 창에서 칸마다 기술을 바꿔 끼움).
 func _on_skill_strike(e: Dictionary) -> void:
-	var key := str(e.get("key", ""))
-	var c := _cls()
+	var sid := _sid(str(e.get("key", "")))
+	var i := int(e.get("i", 0))
 	var at := _wpos(e.get("center", e.get("pos")), 0.5)
 	if str(e.get("shape", "")) == "stroke":
 		play("rune/glyph_stroke", at)
 		return
-	if c == "berserker":
-		match key:
-			"skill_r":
-				play("skill/berserker/r_slam", at)
-			"skill_e":
-				if int(e.get("i", 0)) > 0 or _now > _guard_until - 0.2:
-					play("skill/berserker/e_counter", at)
-			"ult":
-				if int(e.get("i", 0)) == 0:
-					play("skill/berserker/ult_strike", at)
-			"skill_w":
-				if bool(e.get("reset", false)):
-					later(0.2, func() -> void: play("skill/berserker/w_reset"))
-	if c == "mage" and key == "skill_r":
-		pass   # 서리 낭독은 시작에 다 들어 있음
+	match sid:
+		"salbyeol":
+			play("skill/berserker/r_slam", at)
+		"jat":
+			if i > 0 or _now > _guard_until - 0.2:
+				play("skill/berserker/e_counter", at)
+		"sareum":
+			if i == 0:
+				play("skill/berserker/ult_strike", at)
+		"gareum":
+			if bool(e.get("reset", false)):
+				later(0.2, func() -> void: play("skill/berserker/w_reset"))
+		"neoseol":
+			play("skill/berserker/neoseol_rock", at, 0.0, 1.0 + 0.05 * float(i))
+		"chidaleum":
+			if i >= 1:
+				play("skill/berserker/chidaleum_rise", at)
+		"me":
+			play("skill/berserker/me_slam", at)
+		"dorikkae":
+			if i < 4:
+				play("skill/berserker/dorikkae_chop", at, 0.0, 1.0 + 0.03 * float(i))
+			else:
+				play("skill/berserker/dorikkae_sweep", at)
 
 
 func _on_proj_fire(e: Dictionary) -> void:
 	var st := str(e.get("style", ""))
 	var at := _wpos(e["pos"], 1.3)
 	var skey := str(e.get("skey", ""))
+	var sid := _sid(skey)
+	var fly := at + Vector3((e["dir"] as Vector2).x, 0, (e["dir"] as Vector2).y) * 4.0
 	match st:
 		"arrow", "arrow_heavy":
-			if skey == "skill_q":
+			if sid == "bitsal":
 				if _ok("hq", 0.2):
 					play("skill/hunter/q_fan", at)
-			elif skey == "skill_e":
+			elif sid == "sonagi":   # 연사 마지막 한 대(깊게 당겨 꿰뚫음)
+				play("hero/hunter/shot_pierce", at, 1.0)
+			elif sid == "matbaram":
 				pass
 			elif skey == "" or skey == "combo":
 				if _ok("shot", 0.06):
@@ -873,12 +901,31 @@ func _on_proj_fire(e: Dictionary) -> void:
 					if _rng.randf() < 0.35 and _ok("vo_atk", 0.8):
 						play("hero/hunter/vo_attack")
 			if _ok("afly", 0.05):
-				play("proj/arrow_fly", at + Vector3((e["dir"] as Vector2).x, 0, (e["dir"] as Vector2).y) * 4.0, -2.0)
+				play("proj/arrow_fly", fly, -2.0)
 		"arrow_pierce":
-			if skey == "skill_r":
+			if sid == "sal":
 				play("skill/hunter/r_release", at)
 			else:
 				play("hero/hunter/shot_pierce", at)
+		"arrow_rapid":
+			play("skill/hunter/sonagi_shot", at)
+			if _ok("afly", 0.09):
+				play("proj/arrow_fly", fly, -4.0)
+		"arrow_whirl":
+			play("skill/hunter/dolgae_release", at)
+		"arrow_skip":
+			play("skill/hunter/mulsujebi_shot", at)
+		"arrow_hawk":
+			play("skill/hunter/maenun_loose", at)
+		"arrow_seek":
+			if _ok("seek_up", 0.06):
+				play("skill/hunter/jachwi_launch", at)
+		"spin_blade":
+			play("skill/berserker/paengi_throw", at)
+		"crescent", "crescent_r":
+			play("skill/berserker/kalbaram_wave", at)
+		"crescent_big":
+			play("skill/berserker/kalbaram_big", at)
 		"feather":
 			play("auto/hunter/seek_arrow", at)
 		"bolt", "bolt_big":
@@ -896,6 +943,13 @@ func _on_proj_fire(e: Dictionary) -> void:
 		_:
 			if _ok("proj", 0.08):
 				play("proj/arrow_fly", at)
+
+
+## 칸 키(skill_q…ult) → 지금 그 칸에 끼운 기술 id("" = 칸 아님·평타).
+func _sid(key: String) -> String:
+	if key == "" or world == null or world.player == null:
+		return ""
+	return str((world.player.skills.get(StringName(key), {}) as Dictionary).get("id", ""))
 
 
 ## 소식 dict의 "kind"는 소식 이름으로 덮인다(SimEvents.push) → 땅 효과 종류는 규칙 세계 목록에서 찾는다.
@@ -968,6 +1022,8 @@ func _on_zone_add(e: Dictionary) -> void:
 	var at := _wpos(e["pos"], 0.3)
 	var zid := "zone%d" % int(e["id"])
 	match kd:
+		"trap":
+			play("skill/hunter/deot_plant", at)
 		"flare":
 			play("skill/hunter/w_flare_land", at)
 			loop_start(zid, "skill/hunter/w_flare_loop", at)
@@ -998,7 +1054,7 @@ func _on_zone_end(e: Dictionary) -> void:
 
 func _on_player_hurt(e: Dictionary) -> void:
 	var c := _cls()
-	if world.player.act == Player.Act.SKILL and str(world.player.skill_key) == "skill_e" and c == "berserker":
+	if world.player.act == Player.Act.SKILL and _sid(str(world.player.skill_key)) == "jat":
 		play("skill/berserker/e_block", _wpos(world.player.pos, 1.2))
 		return
 	if world.player.ward > 0.0 and c == "mage":
@@ -1016,7 +1072,7 @@ func _on_enemy_died(e: Dictionary) -> void:
 	var at := _wpos(e["pos"], 1.0)
 	var mat: String = MATERIAL.get(kind, "flesh")
 	if kind != "dummy" and _ok("edie", 0.08):
-		play("enemy/%s/vo_death" % kind, _wpos(e["pos"], 1.4))
+		play("enemy/%s/vo_death" % voice_kind(kind), _wpos(e["pos"], 1.4))
 	var death := "death/ash"
 	if mat == "crystal":
 		death = "death/crystal" if kind != "rift_beast" else "death/shadow"
@@ -1184,6 +1240,8 @@ func _tick_player(delta: float) -> void:
 			_tired_t = _rng.randf_range(4.0, 7.0)
 			play("hero/%s/vo_breath_tired" % c)
 	# 발소리: 걸은 거리로(뛰는 빠르기면 한 걸음 1.25m)
+	if view == null or view.player_view == null:   # 그리는 쪽 없이 도는 시험
+		return
 	var p3 := view.player_view.position
 	if _last_pos != Vector3.INF and act != Player.Act.DOWN and act != Player.Act.DASH:
 		var d := Vector2(p3.x - _last_pos.x, p3.z - _last_pos.z).length()
@@ -1212,64 +1270,84 @@ func _on_attack_start(pl: Player) -> void:
 		later(maxf(0.0, wind - 0.12), func() -> void: play("hero/berserker/%s" % ("vo_heavy" if n == 3 else "vo_attack")))
 
 
+## 기술 시작 소리 — 끼운 기술 id로 고른다(g1.3.193). 몸 기술 여섯씩은 판정 소식(skill_strike·proj_fire)이 나머지를 낸다.
 func _on_skill_start(pl: Player) -> void:
 	var c := pl.class_id
-	var key := str(pl.skill_key)
+	var sid := _sid(str(pl.skill_key))
 	var at := _wpos(pl.pos, 1.2)
 	var vo := func(kind: String) -> void:
 		if _ok("vo_skill", 0.6):
 			play("hero/%s/%s" % [c, kind])
-	match c:
-		"berserker":
-			match key:
-				"skill_q":
-					play("skill/berserker/q_spin_start", at)
-					later(0.12, func() -> void: loop_start("spin", "skill/berserker/q_spin_loop", Vector3.INF))
-					vo.call("vo_attack")
-				"skill_w":
-					play("skill/berserker/w_windup", at)
-					later(0.2, func() -> void: play("skill/berserker/w_sweep", _wpos(world.player.pos, 1.2)))
-					later(0.3, func() -> void: vo.call("vo_heavy"))
-				"skill_e":
-					_guard_until = _now + 0.8
-					play("skill/berserker/e_guard", at)
-				"skill_r":
-					play("skill/berserker/r_jump", at)
-					vo.call("vo_heavy")
-				"ult":
-					play("skill/berserker/ult_gather", at)
-					later(0.9, func() -> void: vo.call("vo_shout"))
-				_:
-					play("rune/glyph_stroke", at)
-		"hunter":
-			match key:
-				"skill_q":
-					vo.call("vo_attack")
-				"skill_w":
-					play("skill/hunter/w_flare_shot", at)
-				"skill_e":
-					play("skill/hunter/e_leap_shot", at)
-					vo.call("vo_dash")
-				"skill_r":
-					play("skill/hunter/r_draw", at)
-					later(0.3, func() -> void: vo.call("vo_heavy"))
-				"ult":
-					play("skill/hunter/ult_launch", at)
-					vo.call("vo_shout")
-		"mage":
-			match key:
-				"skill_q":
-					play("skill/mage/q_frost_write", at)
-				"skill_w":
-					play("skill/mage/w_ember_write", at)
-				"skill_e":
-					play("skill/mage/e_lamp_place", at)
-				"skill_r":
-					play("skill/mage/r_chant", at)
-					vo.call("vo_heavy")
-				"ult":
-					play("skill/mage/ult_summon", at)
-					vo.call("vo_shout")
+	match sid:
+		# 파수꾼
+		"hoeri":
+			play("skill/berserker/q_spin_start", at)
+			later(0.12, func() -> void: loop_start("spin", "skill/berserker/q_spin_loop", Vector3.INF))
+			vo.call("vo_attack")
+		"gareum":
+			play("skill/berserker/w_windup", at)
+			later(0.2, func() -> void: play("skill/berserker/w_sweep", _wpos(world.player.pos, 1.2)))
+			later(0.3, func() -> void: vo.call("vo_heavy"))
+		"jat":
+			_guard_until = _now + 0.8
+			play("skill/berserker/e_guard", at)
+		"salbyeol":
+			play("skill/berserker/r_jump", at)
+			vo.call("vo_heavy")
+		"sareum":
+			play("skill/berserker/ult_gather", at)
+			later(0.9, func() -> void: vo.call("vo_shout"))
+		"neoseol":
+			later(0.12, func() -> void: play("skill/berserker/neoseol_drive", _wpos(world.player.pos, 1.0)))
+			later(0.3, func() -> void: vo.call("vo_heavy"))
+		"chidaleum":
+			play("skill/berserker/chidaleum_rush", at)
+			vo.call("vo_shout")
+		"paengi":
+			vo.call("vo_attack")
+		"kalbaram":
+			later(0.2, func() -> void: vo.call("vo_attack"))
+		"me":
+			play("skill/berserker/me_gather", at)
+			later(0.85, func() -> void: vo.call("vo_heavy"))
+		"dorikkae":
+			later(0.1, func() -> void: vo.call("vo_shout"))
+		# 길잡이
+		"bitsal":
+			vo.call("vo_attack")
+		"hwae":
+			play("skill/hunter/w_flare_shot", at)
+		"matbaram":
+			play("skill/hunter/e_leap_shot", at)
+			vo.call("vo_dash")
+		"sal":
+			play("skill/hunter/r_draw", at)
+			later(0.3, func() -> void: vo.call("vo_heavy"))
+		"gatbalgi":
+			play("skill/hunter/ult_launch", at)
+			vo.call("vo_shout")
+		"sonagi", "deot", "mulsujebi", "jachwi":
+			vo.call("vo_attack")
+		"dolgae":
+			later(0.3, func() -> void: vo.call("vo_heavy"))
+		"maenun":
+			play("skill/hunter/maenun_draw", at)
+			later(0.9, func() -> void: vo.call("vo_heavy"))
+		# 점등사
+		"doenseori":
+			play("skill/mage/q_frost_write", at)
+		"ingeol":
+			play("skill/mage/w_ember_write", at)
+		"chorong":
+			play("skill/mage/e_lamp_place", at)
+		"daenggim":
+			play("skill/mage/r_chant", at)
+			vo.call("vo_heavy")
+		"haeneomi":
+			play("skill/mage/ult_summon", at)
+			vo.call("vo_shout")
+		_:
+			play("rune/glyph_stroke", at)
 
 
 func _on_dash_start(pl: Player) -> void:
@@ -1301,10 +1379,10 @@ func _tick_enemies(delta: float) -> void:
 		if st != prev:
 			if st == Enemy.State.CHASE and (prev == Enemy.State.IDLE or prev == Enemy.State.MOVE or prev == Enemy.State.RETURN):
 				if _ok("spot_pack%d" % en.pack, 3.0) and _ok("spot", 0.35):
-					play("enemy/%s/vo_spot" % en.kind, at)
+					play("enemy/%s/vo_spot" % voice_kind(en.kind), at)
 			elif st == Enemy.State.WINDUP and en.rank != "boss":
 				if _ok("ewind%d" % en.id, 0.6) and _rng.randf() < 0.6 and _ok("ewind", 0.15):
-					play("enemy/%s/vo_attack" % en.kind, at, -2.0)
+					play("enemy/%s/vo_attack" % voice_kind(en.kind), at, -2.0)
 				if not RUNE_TELL.has(en.kind) and (en.poise or BIG.has(en.kind)) and _ok("tswing", 0.3):
 					play("tell/swing", at)
 		elif st == Enemy.State.IDLE and d < 16.0:
@@ -1325,7 +1403,7 @@ func _tick_enemies(delta: float) -> void:
 		elif BIG.has(en.kind):
 			if float(rec[1]) > 1.4 and d < 30.0:
 				rec[1] = 0.0
-				play("enemy/%s/step" % en.kind, _wpos(en.pos, 0.1))
+				play("enemy/%s/step" % voice_kind(en.kind), _wpos(en.pos, 0.1))
 		elif PAW.has(en.kind):
 			if float(rec[1]) > 0.7 and d < 14.0 and light_steps < 3:
 				rec[1] = 0.0
@@ -1344,7 +1422,7 @@ func _tick_enemies(delta: float) -> void:
 	if _idle_t <= 0.0 and not idle_cands.is_empty():
 		_idle_t = _rng.randf_range(3.5, 8.0)
 		var en: Enemy = idle_cands[_rng.randi_range(0, idle_cands.size() - 1)]
-		play("enemy/%s/vo_idle" % en.kind, _wpos(en.pos, en.height * 0.8), -3.0)
+		play("enemy/%s/vo_idle" % voice_kind(en.kind), _wpos(en.pos, en.height * 0.8), -3.0)
 
 
 func _tick_ui() -> void:

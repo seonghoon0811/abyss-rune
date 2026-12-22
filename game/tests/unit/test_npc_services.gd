@@ -124,22 +124,22 @@ func test_vendor_sells_next_vessel_rune() -> void:
 	g.add_shards(400)
 	_talk(w, tw, "masked")
 	tw.choose_label("shop")
-	check(tw.row_labels().size() == 1 and tw.body_text() == w.data.person("masked")["lines"]["shop_wait"],
-		"세라의 첫 룬 전엔 팔지 않음: %s" % tw.body_text())
+	check(Vendor.stock(w).filter(func(s: Dictionary) -> bool: return str(s["kind"]) == "rune").is_empty(),
+		"세라의 첫 룬 전엔 그릇 룬을 팔지 않음(장비·재료는 g1.3.198부터 팖)")
 	tw.choose_label("돌아가기")
 	g.level = 3
 	g.flags["sera_gift"] = true
 	var keys := Vendor.auto_keys(w)
 	g.give_rune(Growth.rune_id(g.class_id, str(keys[0])))
 	tw.choose_label("shop")
-	var stock := Vendor.stock(w)
+	var stock := Vendor.stock(w).filter(func(s: Dictionary) -> bool: return str(s["kind"]) == "rune")
 	check(stock.size() == 1, "다음 차례 그릇 룬 하나만")
 	var want := Growth.rune_id(g.class_id, str(keys[1]))
 	check(str(stock[0]["id"]) == "rune:" + want, "다음 룬 = 차례의 두 번째: " + str(stock[0]["id"]))
 	var price := int(stock[0]["price"])
 	check(price == int(w.data.section("vendor")["rune_price"][1]), "값 = vendor.rune_price[가진 수 1] = %d" % price)
 	tw.choose(0)   # 물건 고르기 → 설명 + 사기 줄
-	check(tw.body_text().contains(str(price)) and tw.row_labels().size() == 3, "고르면 값을 말하고 「사기」 줄: %s" % str(tw.row_labels()))
+	check(tw.body_text().contains(str(price)) and tw.row_labels()[1].contains("사기"), "고르면 값을 말하고 「사기」 줄: %s" % str(tw.row_labels()))
 	check(g.shards == 400, "고르기만 해선 안 나감")
 	tw.choose(1)
 	check(g.runes.has(want) and g.shards == 400 - price, "샀다: 룬 · 조각 %d" % g.shards)
@@ -152,7 +152,7 @@ func test_vendor_sells_next_vessel_rune() -> void:
 	g.shards = 10
 	tw._rebuild()
 	tw.choose(0)
-	check(tw.row_labels().size() == 2 and tw.body_text().contains("모자라"), "모자라면 「사기」 줄 없음: " + tw.body_text())
+	check(not tw.row_labels()[1].contains("사기") and tw.body_text().contains("모자라"), "모자라면 「사기」 줄 없음: " + tw.body_text())
 	check(w.buy(str(Vendor.stock(w)[0]["id"])) != "" and g.shards == 10, "직접 불러도 못 삼")
 
 

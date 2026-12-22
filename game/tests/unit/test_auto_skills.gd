@@ -122,6 +122,7 @@ func test_auto_damage_share_in_target_band() -> void:
 	var c := PlayerCmd.new()
 	c.cursor = ds[1].pos
 	c.attack_held = true
+	c.attack_pressed = true   # 누르고 있으려면 먼저 누른다(g1.3.193: 누른 순간의 적에게만 다가감)
 	c.target_id = ds[1].id
 	_run(w, c, 20.0)
 	var combo := float(w.dmg_by.get("combo", 0.0))
