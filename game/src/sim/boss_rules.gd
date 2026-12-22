@@ -10,6 +10,8 @@ extends RefCounted
 ##    다음 칸이 빠져 헛돈다. 한 바퀴에 하나, 한 싸움에 max개.
 ##  균열의 어미(rift_mother): 조용한 쪽(cfg.voices) — 바닥 밑으로 꺼진 뒤 사람 목소리가 한쪽(2단계부터 두 쪽)에서 나고,
 ##    어미는 목소리가 나지 않은 쪽에서 솟는다.
+##  결정 포식자(crystal_predator): 씹어 먹은 껍질(cfg.eat) — 방에 선 결정 기둥을 먹으면 껍질이 한 겹 늘어 덜 아프고,
+##    돌진이 기둥에 부딪히면 기둥이 깨지며 껍질이 벗겨지고 휘청인다.
 ##  빚 받는 네드(ned): 부른 액수의 끝자리만큼 화살이 온다. 촛농 사제(wax): 촛농이 굳으면 밟아도 되고 적의 탄을 막는다.
 ##    세운 문짝 — 셋째 단계에서 문짝을 바닥에 세운다(판정 tag plant). 앞이 열리는 대신, 평생 지킨 문짝 쪽으로는 빗장을 휘두르지 않는다
 ##    (판정 away = "leaf"). 여태 칼을 막던 것이 이제 피할 자리가 된다.
@@ -33,6 +35,8 @@ var lit := false
 var wax: Array[Dictionary] = []      ## 굳은 촛농 {pos, r, left}
 var veins: Array[Vector2] = []       ## 광맥 기둥 자리(모르크)
 var _echo_i := 0
+const VEINS := 6                     ## 방 안에 세울 수 있는 기둥 수
+var vein_up: Array[bool] = []        ## 아직 서 있나(결정 포식자가 먹거나 들이받으면 false)
 var _jam_at := -1                    ## 이번 바퀴에 이미 한 칸을 뺐나(그 바퀴 번호)
 var _jam_n := 0
 var quiet := Vector2.INF             ## 어미가 솟을 자리(목소리의 반대쪽)
@@ -62,7 +66,7 @@ func load_map(w: World) -> void:
 		covers.append({"id": str(mk["id"]), "pos": MapDef.marker_pos(mk), "yaw": deg_to_rad(float(mk.get("yaw", 0.0))),
 			"l": float(mk.get("l", 3.2)), "w": float(mk.get("w", 0.9)), "hits": int(mk.get("hits", 2)), "left": 0, "up": false})
 	veins.clear()
-	for i in 4:
+	for i in VEINS:
 		w.nav.set_gate("vein_%d" % i, _leaf_shape(Vector2.ZERO), false)
 	_reset()
 	for e: Enemy in w.enemies.duplicate():
@@ -92,23 +96,16 @@ func _reset() -> void:
 
 ## 광맥 기둥 넷과 거기 묶인 일꾼을 세운다(쓰러진 일꾼 자리만 다시 채운다). 일꾼은 기둥의 안쪽에 서서 캔다.
 func post_crew(e: Enemy) -> void:
-	var c: Dictionary = ((_w.data.section("boss").get("rules", {}) as Dictionary).get(e.kind, {}) as Dictionary).get("echo", {})
-	if c.is_empty() or e.rank != "boss":
+	var rules: Dictionary = (_w.data.section("boss").get("rules", {}) as Dictionary).get(e.kind, {})
+	var c: Dictionary = rules.get("echo", {})
+	if e.rank != "boss":
+		return
+	if rules.has("eat"):
+		_raise_veins(e, rules["eat"])
+	if c.is_empty():
 		return
 	var vr := float(c["vein_r"])
-	if veins.is_empty():
-		var door := Vector2.LEFT
-		for mk in _w.map.markers:
-			if str(mk.get("id", "")) == "boss_gate":
-				door = (MapDef.marker_pos(mk) - e.home).normalized()
-		for a: float in c["walls"]:
-			for r: float in c["at"]:
-				var p := e.home + door.rotated(deg_to_rad(a)) * r
-				if _w.nav.walkable(p) and _w.nav.walkable(p - (p - e.home).normalized() * (vr + 1.0)):
-					veins.append(p)
-					break
-		for i in veins.size():
-			_w.nav.set_gate("vein_%d" % i, MapShape.make_circle(veins[i], vr, "vein", 3.0), true)
+	_raise_veins(e, c)
 	var have := {}
 	for o in crew_of():
 		have[o.home.snapped(Vector2.ONE * 0.1)] = true
@@ -127,6 +124,88 @@ func post_crew(e: Enemy) -> void:
 			m.prev_facing = m.facing
 			_w.level_enemy(m, 0.0)
 			m.dmg = e.dmg   # 따라 하는 공격의 피해 = 감독의 절반(echo.strike.dmg)
+
+
+## 기둥들을 세운다: walls = 문 쪽에서 잰 각, at = 가운데서 거리 후보(앞에서부터 맞는 자리). 이미 있으면 다시 일으킨다.
+func _raise_veins(e: Enemy, c: Dictionary) -> void:
+	var vr := float(c["vein_r"])
+	if veins.is_empty():
+		var door := Vector2.LEFT
+		for mk in _w.map.markers:
+			if str(mk.get("id", "")) == "boss_gate":
+				door = (MapDef.marker_pos(mk) - e.home).normalized()
+		for a: float in c["walls"]:
+			for r: float in c["at"]:
+				var p := e.home + door.rotated(deg_to_rad(a)) * r
+				if _w.nav.walkable(p) and _w.nav.walkable(p - (p - e.home).normalized() * (vr + 1.0)):
+					veins.append(p)
+					break
+	vein_up.resize(veins.size())
+	for i in veins.size():
+		vein_up[i] = true
+		_w.nav.set_gate("vein_%d" % i, MapShape.make_circle(veins[i], vr, "vein", 3.0), true)
+
+
+func _drop_vein(i: int, why: String) -> void:
+	vein_up[i] = false
+	_w.nav.set_gate("vein_%d" % i, _leaf_shape(Vector2.ZERO), false)
+	_w.events.push(&"vein_down", {"i": i, "pos": veins[i], "why": why})
+
+
+func _near_vein(p: Vector2) -> int:
+	var best := -1
+	for i in veins.size():
+		if vein_up[i] and (best < 0 or p.distance_to(veins[i]) < p.distance_to(veins[best])):
+			best = i
+	return best
+
+
+## 기둥을 먹으러 간다. 돌려줌 = 지금 시작할 기술(빈 사전 = 걸어가는 중). 먹을 기둥이 없으면 씹던 것을 뱉는다.
+func go_eat(e: Enemy, m: Dictionary) -> Dictionary:
+	var c: Dictionary = cfg.get("eat", {})
+	var i := _near_vein(e.pos)
+	if c.is_empty() or i < 0 or vein_up.count(true) <= int(c["keep"]):
+		return e._move_def(str(m.get("else", "cp_spit")))
+	if e.manner.post == veins[i] and e.pos.distance_to(veins[i]) < float(e.manner.cfg.get("open_at", 2.4)) + 1.2:
+		return m
+	e.manner.post = veins[i]
+	e.manner.open(m)
+	return {}
+
+
+func eat(e: Enemy) -> void:
+	var c: Dictionary = cfg.get("eat", {})
+	var i := _near_vein(e.pos)
+	e.manner.post = Vector2.INF
+	if c.is_empty() or i < 0 or e.pos.distance_to(veins[i]) > 6.0:
+		return
+	_drop_vein(i, "eat")
+	_shell(e, mini(e.shell + 1, int(c["max"])))
+
+
+func unshell(e: Enemy) -> void:
+	_shell(e, 0)
+
+
+func _shell(e: Enemy, n: int) -> void:
+	e.shell_k = 1.0 - float((cfg.get("eat", {}) as Dictionary).get("layer", 0.0)) * n
+	_w.events.push(&"boss_shell", {"id": e.id, "n": n, "was": e.shell})
+	e.shell = n
+
+
+## 돌진하던 몸이 기둥에 부딪혔나.
+func try_crash(e: Enemy) -> bool:
+	if not e.move.has("crash") or not cfg.has("eat"):
+		return false
+	var reach := float(cfg["eat"]["vein_r"]) + e.radius + 0.3
+	for i in veins.size():
+		var to := veins[i] - e.pos
+		if vein_up[i] and to.length() < reach and to.dot(e.attack_dir) > 0.0:
+			_drop_vein(i, "crash")
+			_shell(e, maxi(e.shell - int(cfg["eat"]["strip"]), 0))
+			e.daze("crash", float(e.move["crash"]))
+			return true
+	return false
 
 
 func crew_of() -> Array[Enemy]:
@@ -194,6 +273,8 @@ func tick(dt: float) -> void:
 		if fight_t > 0.0 and boss.state == Enemy.State.IDLE:
 			boss.phase = 1
 			boss.calm()
+			boss.shell = 0
+			boss.shell_k = 1.0
 			_reset()
 			post_crew(boss)
 		return

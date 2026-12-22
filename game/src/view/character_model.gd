@@ -425,7 +425,7 @@ static func _variant_fur(nm: String) -> StandardMaterial3D:
 ## 새 몸에 덧붙인 것 재질(쇠·가죽·뼈·고대 석재·흰빛 합금): [색, 거칠기, 쇠 느낌]
 const PART_MATS := {
 	"beast_iron": [Color(0.2, 0.19, 0.18), 0.55, 0.85], "beast_leather": [Color(0.24, 0.16, 0.11), 0.8, 0.0],
-	"beast_bone": [Color(0.44, 0.41, 0.35), 0.75, 0.0],
+	"beast_bone": [Color(0.44, 0.41, 0.35), 0.75, 0.0], "beast_shell": [Color(0.15, 0.17, 0.215), 0.5, 0.15],   # 결정 포식자의 딱지
 	"rift_flesh": [Color(0.17, 0.11, 0.16), 0.55, 0.0],   # 균열 살(검자주, 젖은 윤)
 }
 static var _part_mats: Dictionary = {}
@@ -869,7 +869,9 @@ static func gk_model(path: String) -> Node3D:
 	return s
 
 
-static func _gk_mat(nm: String) -> StandardMaterial3D:
+static func _gk_mat(nm: String) -> Material:
+	if nm == "gk_pale":
+		return pale_crystal_material()
 	if not _gk_mats.has(nm):
 		var m := StandardMaterial3D.new()
 		m.roughness = 0.85

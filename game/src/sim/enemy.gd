@@ -180,6 +180,8 @@ var seq: Dictionary = {}
 var manner: BossManner = null    ## 기술 사이의 몸가짐(g1.3.241, balance boss.manners) — 없으면 옛 옆걸음
 var phase_new := false           ## 방금 단계가 바뀜(World가 알리고 끈다)
 var _slot := 0
+var shell := 0                   ## 결정 포식자가 먹어 두른 껍질 겹 수(BossRules.eat)
+var shell_k := 1.0               ## 껍질이 받아 내고 남은 피해 배
 var plan: Array[String] = []     ## 미리 정한 다음 칸들(seq.plan, 거상의 「다음 할 일」 — 화면이 보여 준다). "" = 빠진 칸(헛돈다)
 var plan_n := 0                  ## 지금까지 짠 차례 수
 var back_hits := 0               ## 등 뒤에서 맞은 수(BossRules가 세고 지운다)
@@ -266,7 +268,7 @@ func take_hit(amount: float, from_dir: Vector2, knock: float, stun := 0.0, launc
 		launch = 0.0
 		last_blocked = true
 	if manner != null:
-		amount = manner.soak(self, amount, from_dir)
+		amount = manner.soak(self, amount * shell_k, from_dir)
 	last_dmg = amount
 	hp -= amount
 	if not seq.is_empty():
@@ -1127,6 +1129,10 @@ func plan_at() -> int:
 
 
 func _start_move(m: Dictionary, w: World) -> void:
+	if m.has("eat") and manner != null:
+		m = w.rules.go_eat(self, m)
+		if m.is_empty():
+			return
 	move = w.rules.shape_move(self, m)
 	_last_move = str(m["id"])
 	_slot_wait = 0.0
@@ -1172,6 +1178,8 @@ func _tick_move(dt: float, w: World) -> void:
 		var b := float(lg[1])
 		if t > a and t0 < b:
 			var span := (minf(t, b) - maxf(t0, a)) / maxf(b - a, 0.01)
+			if move.has("crash") and w.rules.try_crash(self):
+				return
 			var step := attack_dir * float(lg[2]) * span
 			if w.nav.walkable(pos + step):
 				pos += step

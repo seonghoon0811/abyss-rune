@@ -19,7 +19,7 @@ static var _embers: Dictionary = {}
 
 func setup(kit: EnvKit) -> void:
 	_kit = kit
-	for m: String in ["nm_t_mill", "nm_t_ring", "nm_t_stone", "nm_t_urn", "nm_t_block", "rock_dark_b", "gk_shard", "mr_keg", "co_slug", "rm_egg", "mine_cart"]:
+	for m: String in ["nm_t_mill", "nm_t_ring", "nm_t_stone", "nm_t_urn", "nm_t_block", "rock_dark_b", "gk_shard", "mr_keg", "co_slug", "rm_egg", "cp_shard", "mine_cart"]:
 		_meshes(m)   # 싸움 도중에 불러와 끊기지 않게
 
 
@@ -146,7 +146,7 @@ static func _ember_mat(k: float) -> StandardMaterial3D:
 
 
 func _meshes(what: String) -> Array[Mesh]:
-	if what.begins_with("gk_") or what.begins_with("mr_") or what.begins_with("co_") or what.begins_with("rm_"):   # 보스 물건(tools/assets/boss_kit.py, CharacterModel의 재질)
+	if what.begins_with("gk_") or what.begins_with("mr_") or what.begins_with("co_") or what.begins_with("rm_") or what.begins_with("cp_"):   # 보스 물건(tools/assets/boss_kit.py, CharacterModel의 재질)
 		if not _gk.has(what):
 			var got: Array[Mesh] = []
 			var s := CharacterModel.gk_model("res://assets/env/%s.glb" % what)

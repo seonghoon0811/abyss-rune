@@ -3,7 +3,7 @@ extends TestCase
 ## 기술 사이에 사람을 본 채 걷고, 문에 다가가면 막고, 멀어지면 돌아가고, 쓰러진 몸이 남는다. 모든 공격은 몸동작이 있다.
 
 const MAP := "dungeon_01_f2"
-const OWN := {"dungeon_01": "gatekeeper", "dungeon_02": "morc", "dungeon_03": "colossus", "rift_01": "rift_mother"}   ## 전용 동작을 다 갖춘 보스
+const OWN := {"dungeon_01": "gatekeeper", "dungeon_02": "morc", "dungeon_03": "colossus", "rift_01": "rift_mother", "rift_02": "crystal_predator"}   ## 전용 동작을 다 갖춘 보스
 
 
 func _world() -> World:
@@ -25,6 +25,8 @@ func _boss(w: World) -> Enemy:
 
 ## 이 보스의 동작 묶음: 사람 뼈대는 함께 구운 것, 제 뼈대를 가진 몸은 그 몸 안에 있다.
 func _lib(kind: String) -> AnimationLibrary:
+	if kind == "crystal_predator":
+		return load("res://assets/characters/beast/beast_moves.res")
 	var path := "res://assets/characters/creatures/%s.glb" % kind
 	if not ResourceLoader.exists(path):
 		return load("res://assets/characters/boss_moves.res")
@@ -33,6 +35,47 @@ func _lib(kind: String) -> AnimationLibrary:
 	var lib := ap.get_animation_library("")
 	body.free()
 	return lib
+
+
+func test_predator_eats_pillars_and_loses_shell_by_crashing() -> void:
+	World.spawn_default = true
+	var w := World.new(default_data(), 7, "rift_02_f2")
+	World.spawn_default = false
+	w.auto_on = false
+	var e := _boss(w)
+	check(e != null and e.kind == "crystal_predator" and e.manner != null, "결정 포식자에게 몸가짐이 있다")
+	check(w.rules.veins.size() >= 5, "방에 결정 기둥이 선다 %d" % w.rules.veins.size())
+	w.player.hp_max = 1e6
+	w.player.hp = 1e6
+	w.player.place(e.pos + Vector2(5, 0))
+	e.wake()
+	e.manner.rouse = 0.0
+	w.step(PlayerCmd.new())
+	w.step(PlayerCmd.new())
+	var n := w.rules.vein_up.count(true)
+	e._start_move(e._move_def("cp_eat"), w)
+	for i in int(12.0 / w.dt):
+		w.step(PlayerCmd.new())
+		w.events.drain()
+		if e.shell > 0:
+			break
+	check(e.shell == 1 and w.rules.vein_up.count(true) == n - 1, "기둥을 먹으면 껍질이 한 겹 는다")
+	var hp := e.hp
+	e.take_hit(100.0, Vector2.from_angle(e.facing), 0.0)
+	check(hp - e.hp < 95.0, "껍질만큼 덜 아프다 %.1f" % (hp - e.hp))
+	# 기둥을 등지고 서서 돌진을 받게 한다
+	var at := w.rules.veins[w.rules._near_vein(e.home)]
+	var d := (at - e.home).normalized()
+	e.teleport(at - d * 7.0)
+	w.player.place(at - d * 2.0)
+	e._enter(Enemy.State.CHASE)
+	e._start_move(e._move_def("cp_charge"), w)
+	for i in int(3.0 / w.dt):
+		w.step(PlayerCmd.new())
+		w.events.drain()
+		if e.daze_why == "crash":
+			break
+	check(e.daze_why == "crash" and e.shell == 0, "기둥을 들이받으면 껍질이 벗겨지고 휘청인다")
 
 
 func test_rift_mother_comes_from_the_quiet_side() -> void:

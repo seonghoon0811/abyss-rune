@@ -96,6 +96,12 @@ func soak(e: Enemy, amount: float, from_dir: Vector2) -> float:
 	return amount
 
 
+## 지키는 자리(post) 앞까지 걸어가서 쓸 기술.
+func open(m: Dictionary) -> void:
+	pending = m
+	_pend_t = 0.0
+
+
 func reeling() -> bool:
 	return _reel_t > 0.0
 

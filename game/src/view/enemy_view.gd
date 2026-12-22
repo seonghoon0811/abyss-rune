@@ -389,9 +389,9 @@ func _drive_anim(delta: float) -> void:
 				_groggy_t += delta
 				model.position.x = sin(_groggy_t * 34.0) * 0.035
 				return
-			if e.daze_why == "jam" and e.manner != null:   # 거상: 일감이 빠져 손을 든 채 덜컹거린다
+			if e.daze_why in ["jam", "crash"] and e.manner != null:   # 거상: 일감이 빠져 덜컹거린다 · 결정 포식자: 기둥을 들이받고 휘청인다
 				if entered:
-					model.play_from(e.manner.clip("jam"), 0.0, 1.0, 0.08)
+					model.play_from(e.manner.clip(e.daze_why), 0.0, 1.0, 0.08)
 				return
 			if e.manner != null:   # 몸가짐이 있는 보스: 한 걸음 휘청이고 제 버릇대로 무릎을 꿇는다
 				if entered:

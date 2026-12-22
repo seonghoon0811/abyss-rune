@@ -35,6 +35,7 @@ var class_fx: ClassFx                  ## 길잡이·점등사 화살·탄·바�
 var glyph_fx: RuneGlyphFx              ## 룬 문자 쓰기·새겨짐·남음(g1.3.125, 기준서 v3)
 var mod_fx: ModFx                      ## 기술 진화·룬 변화 이펙트·적 상태(g1.3.202)
 var morc: MorcView                     ## 모르크 싸움의 물건(사슬 채찍·투구, g1.3.243)
+var predator: PredatorView             ## 결정 포식자 싸움의 물건(기둥과 껍질, g1.3.246)
 var rift: RiftView                     ## 균열의 어미 싸움의 물건(목소리와 검은 웅덩이, g1.3.245)
 var colossus: ColossusView             ## 거상 싸움의 물건(다음 할 일 판, g1.3.244)
 var gatekeeper: GatekeeperView         ## 묘역의 문지기 싸움의 물건(사슬·묘문·문, g1.3.241)
@@ -435,6 +436,8 @@ func on_events(list: Array[Dictionary]) -> void:
 			colossus.on_event(e)
 		if is_instance_valid(rift):
 			rift.on_event(e)
+		if is_instance_valid(predator):
+			predator.on_event(e)
 		mod_fx.on_event(e)
 		loot_view.on_event(e)
 		match e["kind"]:
@@ -610,6 +613,8 @@ func on_events(list: Array[Dictionary]) -> void:
 					match str(e.get("why", "")):
 						"wedge":
 							gv.note("문짝이 박혔다", Color(1.0, 0.84, 0.5))
+						"crash":
+							gv.note("껍질이 벗겨졌다", Color(1.0, 0.84, 0.5))
 						"jam":
 							gv.note("일감이 빠졌다", Color(1.0, 0.84, 0.5))
 						"relay":
@@ -1144,6 +1149,12 @@ func _render_enemies(alpha: float) -> void:
 				morc = MorcView.new()
 				add_child(morc)
 				morc.setup(v, world, toss._kit)
+			elif e.kind == "crystal_predator" and e.rank == "boss":
+				if is_instance_valid(predator):
+					predator.queue_free()
+				predator = PredatorView.new()
+				add_child(predator)
+				predator.setup(v, world, fx, vfx)
 			elif e.kind == "rift_mother" and e.rank == "boss":
 				if is_instance_valid(rift):
 					rift.queue_free()

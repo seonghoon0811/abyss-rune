@@ -4,11 +4,12 @@ extends SceneTree
 ## 네 다리는 발이 정한 자리에 닿게 풀어(CCD) 30fps로 굽는다 → assets/characters/beast/beast_moves.res(이름은 모두 b_).
 ##   godot --headless --path game -s res://tools/anim/beast_moves.gd
 ## 길이 단위 = 뼈대 단위(엉덩이 높이 1.07 · 엉덩이~머리 1.69), 각도 = 도. 앞 = +Z, 위 = +Y.
-## pitch + = 앞이 낮아짐, neck·head + = 고개 숙임, arch + = 등이 솟음, tail + = 꼬리 듦, ear + = 귀 눕힘, 발 = [앞, 위].
+## pitch + = 앞이 낮아짐, neck·head + = 고개 숙임, arch + = 등이 솟음, tail + = 꼬리 듦, ear + = 귀 눕힘, 발 = [앞, 위, 왼쪽(없으면 0)], yaw + = 몸째 왼쪽으로 돎, side + = 왼쪽.
 
 const OUT := "res://assets/characters/beast/beast_moves.res"
 const FPS := 30.0
-const NUM := ["up", "fwd", "pitch", "roll", "arch", "neck", "nyaw", "head", "hyaw", "jaw", "tail", "ear"]
+const SETS := [preload("res://tools/anim/predator_clips.gd")]   ## 보스 짐승의 동작 묶음(g1.3.246)
+const NUM := ["up", "fwd", "side", "yaw", "pitch", "roll", "arch", "neck", "nyaw", "head", "hyaw", "jaw", "tail", "ear"]
 const PAWS := {"fl": "front_leg_%s_l", "fr": "front_leg_%s_r", "bl": "back_leg_%s_l", "br": "back_leg_%s_r"}
 
 ## 이름 → {base 밑 자세, loop, still 밑 자세를 첫 장면에 세움, keys}. f = 앞발 둘, b = 뒷발 둘을 같이 적는 줄임.
@@ -107,6 +108,18 @@ func _initialize() -> void:
 		var worst := [0.0]
 		lib.add_animation(n, _bake(CLIPS[n], worst))
 		print("%s %.2f초 · 발이 정한 자리에서 벗어난 최대 %.3f" % [n, lib.get_animation(n).length, worst[0]])
+	for st: GDScript in SETS:
+		var clips: Dictionary = st.get("CLIPS")
+		var gaits: Dictionary = st.get("GAITS")
+		for n: String in clips:
+			var worst := [0.0]
+			lib.add_animation(n, _bake(clips[n], worst))
+			print("%s %.2f초 · 발이 정한 자리에서 벗어난 최대 %.3f" % [n, lib.get_animation(n).length, worst[0]])
+		for n: String in gaits:
+			var worst := [0.0]
+			lib.add_animation(n, _bake({"base": "idle", "still": true, "loop": true, "gait": gaits[n],
+				"keys": [{"t": 0.0}, {"t": float(gaits[n]["t"])}]}, worst))
+			print("%s 걸음 · 벗어난 최대 %.3f" % [n, worst[0]])
 	print("저장 ", error_string(ResourceSaver.save(lib, OUT, ResourceSaver.FLAG_COMPRESS)))
 	quit()
 
@@ -140,6 +153,23 @@ func _bake(c: Dictionary, worst: Array) -> Animation:
 			_lp[b] = _sk.get_bone_pose_position(b)
 		_solve()
 		var k := _at(keys, t)
+		if c.has("gait"):
+			_step(k, c["gait"], t)
+		if c.has("run"):   # [시작, 끝, 한 바퀴 초, 디딘 동안 가는 거리]: 내닫는 동안 네 발이 달린다
+			var r: Array = c["run"]
+			var on := clampf((t - float(r[0])) / 0.08, 0.0, 1.0) * clampf((float(r[1]) - t) / 0.1, 0.0, 1.0)
+			if on > 0.0:
+				_gallop(k, (t - float(r[0])) / float(r[2]), float(r[3]), on)
+		if c.has("shake"):   # [시작, 끝, 크기]: 몸을 턴다
+			var s: Array = c["shake"]
+			var on := smoothstep(float(s[0]), float(s[0]) + 0.15, t) * (1.0 - smoothstep(float(s[1]) - 0.2, float(s[1]), t))
+			k["roll"] = float(k["roll"]) + sin(t * TAU * 5.0) * float(s[2]) * on
+			k["hyaw"] = float(k["hyaw"]) - sin(t * TAU * 5.0 - 0.9) * float(s[2]) * 1.6 * on
+		if bool(c.get("breathe", false)):
+			var u := sin(TAU * t / length)
+			k["up"] = float(k["up"]) + 0.02 * u
+			k["arch"] = float(k["arch"]) + 1.6 * u
+			k["head"] = float(k["head"]) + 1.5 * u
 		if c.has("shiver"):
 			k["hyaw"] = float(k["hyaw"]) + sin(t * TAU * 11.0) * float(c["shiver"]) * smoothstep(0.15, 0.4, t)
 		worst[0] = maxf(worst[0], _pose(k))
@@ -149,9 +179,50 @@ func _bake(c: Dictionary, worst: Array) -> Animation:
 	return a
 
 
+## 걸음 한 순간: go = [앞, 왼쪽], 디딘 발은 몸이 가는 만큼 뒤로 밀린다. 네 발은 왼뒤 → 왼앞 → 오른뒤 → 오른앞 차례.
+func _step(k: Dictionary, g: Dictionary, t: float) -> void:
+	var p := t / float(g["t"])
+	var go := Vector2(g["go"][0], g["go"][1])
+	var duty := float(g["duty"])
+	for f: String in g["pose"]:
+		k[f] = float(g["pose"][f])
+	for i in 4:
+		var q := fposmod(p + [0.0, 0.25, 0.5, 0.75][i], 1.0)
+		var d := 0.0
+		var lift := 0.0
+		if q < duty:
+			d = float(g["stride"]) * (0.5 - q / duty)
+		else:
+			var u := (q - duty) / (1.0 - duty)
+			d = float(g["stride"]) * (smoothstep(0.0, 1.0, u) - 0.5)
+			lift = float(g["lift"]) * pow(sin(PI * u), 0.8)
+		k[["bl", "fl", "br", "fr"][i]] = Vector3(go.x * d, lift, go.y * d)
+	var w := sin(TAU * p)
+	k["roll"] = float(k["roll"]) + 3.2 * w
+	k["side"] = 0.035 * w
+	k["yaw"] = 2.5 * cos(TAU * p) * go.x
+	k["nyaw"] = -3.0 * cos(TAU * p) * go.x
+	k["up"] = float(k["up"]) - 0.02 * cos(TAU * 2.0 * p)
+	k["neck"] = float(k["neck"]) + 2.5 * sin(TAU * 2.0 * p)
+	k["tail"] = float(k["tail"]) + 4.0 * w
+
+
+## 내닫기 한 순간: 뒷발 둘이 차고 앞발 둘이 받는다.
+func _gallop(k: Dictionary, p: float, reach: float, on: float) -> void:
+	for i in 4:
+		var q := fposmod(p + [0.0, 0.1, 0.5, 0.6][i], 1.0)
+		var d := reach * (0.5 - q / 0.42) if q < 0.42 else reach * (smoothstep(0.0, 1.0, (q - 0.42) / 0.58) - 0.5)
+		var lift := 0.34 * sin(PI * (q - 0.42) / 0.58) if q > 0.42 else 0.0
+		var paw: String = ["bl", "br", "fl", "fr"][i]
+		k[paw] = (k[paw] as Vector3).lerp(Vector3(d, lift, 0.0), on)
+	k["pitch"] = float(k["pitch"]) + 7.0 * sin(TAU * p) * on
+	k["arch"] = float(k["arch"]) + 10.0 * sin(TAU * p + 1.2) * on
+	k["up"] = float(k["up"]) + 0.06 * sin(TAU * p + 0.6) * on
+
+
 ## 열쇠마다 빠진 칸은 앞 열쇠 값을 잇는다.
 func _fill(src: Array) -> Array:
-	var prev := {"fl": Vector2.ZERO, "fr": Vector2.ZERO, "bl": Vector2.ZERO, "br": Vector2.ZERO}
+	var prev := {"fl": Vector3.ZERO, "fr": Vector3.ZERO, "bl": Vector3.ZERO, "br": Vector3.ZERO}
 	for f: String in NUM:
 		prev[f] = 0.0
 	var out: Array = []
@@ -163,14 +234,18 @@ func _fill(src: Array) -> Array:
 				k[f] = float(raw[f])
 		for two: String in ["f", "b"]:
 			if raw.has(two):
-				k[two + "l"] = Vector2(raw[two][0], raw[two][1])
+				k[two + "l"] = _paw(raw[two])
 				k[two + "r"] = k[two + "l"]
 		for p: String in PAWS:
 			if raw.has(p):
-				k[p] = Vector2(raw[p][0], raw[p][1])
+				k[p] = _paw(raw[p])
 		out.append(k)
 		prev = k
 	return out
+
+
+func _paw(a: Array) -> Vector3:
+	return Vector3(a[0], a[1], a[2] if a.size() > 2 else 0.0)
 
 
 func _at(keys: Array, t: float) -> Dictionary:
@@ -231,8 +306,8 @@ func _pose(k: Dictionary) -> float:
 	var gp := _g[_sk.get_bone_parent(hip)]
 	# 몸통 한가운데(엉덩이 앞 0.75)를 축으로 숙인다: 엉덩이가 땅으로 박히지 않게
 	var mid := _g[hip].origin + Vector3(0, 0, 0.62)
-	var q := Quaternion(Vector3.RIGHT, deg_to_rad(float(k["pitch"]))) * Quaternion(Vector3.BACK, deg_to_rad(float(k["roll"])))
-	var at := mid + q * (_g[hip].origin - mid) + Vector3(0, float(k["up"]), float(k["fwd"]))
+	var q := Quaternion(Vector3.UP, deg_to_rad(float(k["yaw"]))) * Quaternion(Vector3.RIGHT, deg_to_rad(float(k["pitch"]))) * Quaternion(Vector3.BACK, deg_to_rad(float(k["roll"])))
+	var at := mid + q * (_g[hip].origin - mid) + Vector3(float(k["side"]), float(k["up"]), float(k["fwd"]))
 	_lp[hip] = gp.affine_inverse() * at
 	_set_rot(hip, q * _g[hip].basis.get_rotation_quaternion())
 	_spin(_sk.find_bone("spine_1"), Vector3.RIGHT, -float(k["arch"]))
@@ -252,8 +327,8 @@ func _pose(k: Dictionary) -> float:
 	for p: String in PAWS:
 		var s := str(PAWS[p])
 		var foot := _sk.find_bone(s % "foot")
-		var d: Vector2 = k[p]
-		var goal: Vector3 = (feet[p][0] as Vector3) + Vector3(0, d.y, d.x)
+		var d: Vector3 = k[p]
+		var goal: Vector3 = Quaternion(Vector3.UP, deg_to_rad(maxf(float(k["yaw"]) - 30.0, 0.0) * 360.0 / 330.0)) * (feet[p][0] as Vector3) + Vector3(d.z, d.y, d.x)
 		var up := _sk.find_bone(s % "upper")
 		var lo := _sk.find_bone(s % "lower")
 		var an := _sk.find_bone(s % "ankle")

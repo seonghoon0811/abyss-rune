@@ -18,7 +18,7 @@ const BOSS_BY_MAP := {
 	"monastery_01": [["lampkeeper", "boss"], ["lamp_husk", ""], ["lamp_husk", ""], ["husk", ""], ["husk", ""]],
 	"bulwark_top": [["gatebearer", "boss"]],
 	"rift_01": [["rift_mother", "boss"]],   # 새끼는 싸우다 낳는다(g1.3.245)
-	"rift_02": [["crystal_predator", "boss"], ["shardling", ""], ["shardling", ""], ["rift_beast", ""]],
+	"rift_02": [["crystal_predator", "boss"]],
 }
 
 ## 방 배치가 시드마다 달라 표식에 적을 수 없는 던전의 이름 있는 적(g1.3.231)

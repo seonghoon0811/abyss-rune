@@ -25,8 +25,8 @@ sys.path.insert(0, HERE)
 from strip_shield import read_acc  # noqa: E402
 
 ROOT = os.path.join(HERE, "..", "..", "assets")
-STONE, DARK, METAL, IRON, GLOW, WOOD, EMBER, FLESH, VIOLET = range(9)
-NAMES = ["gk_stone", "gk_groove", "gk_metal", "gk_iron", "gk_glow", "gk_wood", "gk_ember", "gk_flesh", "gk_violet"]
+STONE, DARK, METAL, IRON, GLOW, WOOD, EMBER, FLESH, VIOLET, PALE = range(10)
+NAMES = ["gk_stone", "gk_groove", "gk_metal", "gk_iron", "gk_glow", "gk_wood", "gk_ember", "gk_flesh", "gk_violet", "gk_pale"]
 
 
 def V(*a): return Vector(a)
@@ -322,6 +322,41 @@ def egg() -> None:
     save("rm_egg", bm)
 
 
+def _shard(bm, base, ln, r, d, rng, mat=PALE) -> None:
+    """여섯모 결정 하나: 밑동에서 굵어졌다 비스듬히 깎인 끝."""
+    q = Vector(d).normalized().to_track_quat("Z", "Y").to_matrix()
+    rows = []
+    for z, k in ((0.0, 0.7), (0.5, 1.0), (0.78, 0.82)):
+        rows.append([bm.verts.new(Vector(base) + q @ V(math.cos(t) * r * k, math.sin(t) * r * k * 0.85, z * ln)) for t in (math.tau * i / 6 + rng.uniform(-0.18, 0.18) for i in range(6))])
+    tip = bm.verts.new(Vector(base) + q @ V(rng.uniform(-0.3, 0.3) * r, rng.uniform(-0.3, 0.3) * r, ln))
+    fs = [bm.faces.new((a[i], a[(i + 1) % 6], b[(i + 1) % 6], b[i])) for a, b in zip(rows, rows[1:]) for i in range(6)]
+    fs += [bm.faces.new((rows[-1][i], rows[-1][(i + 1) % 6], tip)) for i in range(6)] + [bm.faces.new(rows[0][::-1])]
+    for f in fs:
+        f.material_index = mat
+
+
+def splinter() -> None:
+    """결정 포식자가 뱉고 털어 내는 결정 조각."""
+    bm = bmesh.new()
+    rng = random.Random(4)
+    for ln, r, d in ((0.62, 0.1, (0, 0, 1)), (0.4, 0.07, (0.5, 0.2, 1)), (0.34, 0.06, (-0.45, 0.3, 1)), (0.28, 0.055, (0.1, -0.6, 1))):
+        _shard(bm, (0, 0, -0.2), ln, r, d, rng)
+    save("cp_shard", bm)
+
+
+def pillar() -> None:
+    """포식자의 둥지에 선 결정 기둥(높이 약 3.4m): 큰 것 셋을 작은 것들이 둘러싼다."""
+    bm = bmesh.new()
+    rng = random.Random(9)
+    for ln, r, x, y in ((3.4, 0.42, 0, 0), (2.7, 0.34, 0.42, 0.2), (2.3, 0.32, -0.36, 0.3)):
+        _shard(bm, (x, y, -0.2), ln, r, (x * 0.35, y * 0.35, 1), rng)
+    for i in range(11):
+        t = math.tau * i / 11 + rng.uniform(-0.2, 0.2)
+        k = rng.uniform(0.55, 0.85)
+        _shard(bm, (math.cos(t) * k, math.sin(t) * k, -0.15), rng.uniform(0.6, 1.5), rng.uniform(0.1, 0.2), (math.cos(t) * 0.6, math.sin(t) * 0.6, 1), rng)
+    save("cp_pillar", bm)
+
+
 def strip_slab() -> None:
     """석판만 뺀다(허리·어깨의 X자 사슬은 그대로)."""
     strip("foe_gatekeeper", "spine_03", ("foe_stone", "foe_alloy", "foe_glow_gk"))
@@ -371,8 +406,8 @@ def strip(body_name: str, joint: str, mats: tuple) -> None:
 
 
 if __name__ == "__main__":
-    want = sys.argv[1:]   # 이름을 주면 그것만(slab shard gate pick helm keg slug egg)
-    for f in (slab, shard, gate, pick, helm, keg, slug, egg):
+    want = sys.argv[1:]   # 이름을 주면 그것만(slab shard gate pick helm keg slug egg splinter pillar)
+    for f in (slab, shard, gate, pick, helm, keg, slug, egg, splinter, pillar):
         if not want or f.__name__ in want:
             f()
     if not want or "slab" in want:

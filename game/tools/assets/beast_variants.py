@@ -108,6 +108,12 @@ def _tear_ear(body, side: str) -> None:
 
 
 def _smooth(body) -> None:
+    # 받은 모델은 면마다 정점이 갈라져 있다: 합치지 않고 둥글리면 다리 이음새가 벌어져 속이 비쳐 보였다(g1.3.246)
+    bm = bmesh.new()
+    bm.from_mesh(body.data)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=0.002)
+    bm.to_mesh(body.data)
+    bm.free()
     m = body.modifiers.new("Sub", "SUBSURF")
     m.levels = 1
     m.render_levels = 1
@@ -274,8 +280,91 @@ def extras_beast_alpha(arm, body) -> None:
         _skinned(f"Alpha_Shoulder_{side}", bm, ["beast_bone"], arm, f"front_leg_shoulder_{side}")
 
 
+def _plate(bm, a: Vector, b: Vector, out: Vector, w: float, th: float, mat: int = 0) -> None:
+    """a에서 b로 덮는 휜 딱지 한 장: 뿌리는 넓고 끝은 뾰족, 가운데 줄기가 out 쪽으로 솟는다."""
+    d = b - a
+    side = d.cross(out).normalized()
+    up = side.cross(d).normalized()
+    rows = []
+    for t, k, h in ((0.0, 0.72, 0.0), (0.22, 1.0, 0.75), (0.55, 0.86, 1.0), (0.82, 0.48, 0.8), (1.0, 0.06, 0.35)):
+        c = a + d * t + up * th * 1.6 * h
+        hw = w * k
+        rows.append([bm.verts.new(c + side * hw - up * th * 1.3), bm.verts.new(c + side * hw * 0.55 + up * th * 0.5), bm.verts.new(c + up * th),
+                     bm.verts.new(c - side * hw * 0.55 + up * th * 0.5), bm.verts.new(c - side * hw - up * th * 1.3), bm.verts.new(c - up * th)])
+    for ra, rb in zip(rows, rows[1:]):
+        for i in range(6):
+            bm.faces.new((ra[i], ra[(i + 1) % 6], rb[(i + 1) % 6], rb[i])).material_index = mat
+    bm.faces.new(rows[0][::-1]).material_index = mat
+    bm.faces.new(rows[-1]).material_index = mat
+
+
+def _armor(arm, body) -> None:
+    """결정을 먹고 자란 딱지 갑주(g1.3.246): 머리·목·어깨·앞다리·등·엉덩이·꼬리. 여우 몸이 비치지 않게 겹쳐 덮는다."""
+    rng = random.Random(5)
+    skin = ["beast_shell", "crystal_pale"]
+
+    def part(name: str, bone: str, plates: list, shards: list = ()) -> None:
+        bm = bmesh.new()
+        for a, b, out, w, th in plates:
+            _plate(bm, Vector(a), Vector(b), Vector(out), w, th)
+        n = len(bm.faces)
+        for q, ln, r, d in shards:
+            G._shard(bm, Vector(q), ln, r, Vector(d), rng)
+        bm.faces.ensure_lookup_table()
+        for f in bm.faces[n:]:
+            f.material_index = 1
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+        _skinned(name, bm, skin, arm, bone)
+    h0, h1 = _bone(arm, "head")
+    n1 = _bone(arm, "head_tip")[0]
+    m1 = _bone(arm, "mouth_tip")[0]
+    f = n1 - h0
+    # 머리: 이마에서 코끝까지 덮는 큰 딱지, 눈 위 처마, 볼, 아래턱의 결정 이빨
+    top = h0 + Vector((0, 0.1, 0.27))
+    part("Pred_Skull", "head", [(top, n1 + Vector((0, 0.0, 0.1)), (0, 0, 1), 0.19, 0.045)]
+         + [(h0 + Vector((0.15 * s, 0.04, 0.2)), h0 + f * 0.62 + Vector((0.13 * s, 0, 0.14)), (s, 0, 0.6), 0.11, 0.035) for s in (1, -1)]
+         + [(h0 + Vector((0.2 * s, 0.12, 0.04)), h0 + f * 0.5 + Vector((0.16 * s, 0, -0.05)), (s, 0, 0), 0.13, 0.03) for s in (1, -1)],
+         [((0.05 * s, n1.y + 0.03 + 0.09 * k, n1.z - 0.01 - 0.01 * k), 0.1 + 0.03 * (k == 0), 0.016, (0.12 * s, -0.15, -1)) for s in (1, -1) for k in range(3)])
+    part("Pred_Jaw", "mouth", [(m1 + Vector((0, 0.3, -0.05)), m1 + Vector((0, -0.05, -0.03)), (0, 0, -1), 0.08, 0.025)],
+         [((0.045 * s, m1.y + 0.02 + 0.08 * k, m1.z + 0.01), 0.09, 0.014, (0.1 * s, -0.1, 1)) for s in (1, -1) for k in range(3)])
+    for bn, w in (("spine_5", 0.21), ("spine_4", 0.25)):
+        a, b = _bone(arm, bn)
+        r = 0.2
+        part(f"Pred_Neck_{bn}", bn, [(b + Vector((math.sin(t) * r, 0, math.cos(t) * r)), a + Vector((math.sin(t) * r * 1.35, 0.1, math.cos(t) * r * 1.3)), (math.sin(t), 0, math.cos(t)), w * 0.7, 0.035)
+                                     for t in (-1.9, -1.1, -0.35, 0.35, 1.1, 1.9)])
+    # 등과 옆구리: 앞에서 뒤로 겹친 줄
+    for i, (bn, t) in enumerate((("spine_3", 0.3), ("spine_2", 0.6), ("spine_2", 0.0), ("spine_1", 0.5), ("hips", 0.6), ("hips", 0.0))):
+        y = _spine_point(arm, bn, t).y
+        c, (rx, rz) = _girth(body, TORSO, y)
+        part(f"Pred_Back_{i}", bn, [(c + Vector((math.sin(q) * rx, 0, math.cos(q) * rz)), c + Vector((math.sin(q) * rx * 1.13, 0.4, math.cos(q) * rz * 1.12)), (math.sin(q), 0, math.cos(q)), 0.19, 0.04)
+                                    for q in ((-1.75, -1.05, -0.35, 0.35, 1.05, 1.75) if i % 2 == 0 else (-1.4, -0.7, 0.0, 0.7, 1.4))])
+    for s, sx in (("l", 1), ("r", -1)):
+        out = Vector((sx, 0, 0.25))
+        for leg, bones in (("front", (("front_leg_upper", 0.2, 0.17), ("front_leg_lower", 0.13, 0.11))), ("back", (("back_leg_upper", 0.23, 0.2), ("back_leg_lower", 0.15, 0.12), ("back_leg_ankle", 0.09, 0.08)))):
+            for bn, w, off in bones:
+                a, b = _bone(arm, f"{bn}_{s}")
+                lift = Vector((0, 0.03, 0.16)) if "upper" in bn else Vector((0, 0, 0.05))
+                front = Vector((0, -1, 0))
+                part(f"Pred_{bn}_{s}", f"{bn}_{s}", [(a + lift + out * off * 0.75, b + out * off * 0.6, out, w, 0.04), (a + front * off * 0.8 + lift * 0.3, b + front * off * 0.75, front, w * 0.8, 0.035),
+                                                     (a - front * off * 0.8 + lift * 0.3, b - front * off * 0.6, -front, w * 0.7, 0.03)])
+        a, b = _bone(arm, f"front_leg_upper_{s}")
+        p = a + out * 0.16 + Vector((0, 0.02, 0.24))
+        part(f"Pred_Shoulder_{s}", f"front_leg_upper_{s}", [(p, p + Vector((sx * 0.1, 0.3, -0.34)), out, 0.26, 0.05), (p + Vector((0, -0.12, -0.08)), p + Vector((sx * 0.1, 0.08, -0.46)), out, 0.2, 0.045)],
+             [(p + Vector((sx * 0.03, 0.05 * k, 0)), ln, ln * 0.15, (sx * 0.75, 0.35 + 0.2 * k, 0.8)) for k, ln in ((0, 0.5), (1, 0.38), (2, 0.28))])
+        foot = _bone(arm, f"front_leg_foot_{s}")[0]
+        part(f"Pred_Claw_{s}", f"front_leg_foot_{s}", [], [((foot.x + 0.045 * k, foot.y - 0.07, 0.05), 0.17, 0.022, (0.25 * k, -1, -0.12)) for k in (-1, 0, 1)])
+    # 꼬리: 마디마다 딱지, 끝은 결정 철퇴
+    for k, bn in enumerate(("tail_1", "tail_2", "tail_3")):
+        a, b = _bone(arm, bn)
+        r = 0.13 - 0.01 * k
+        part(f"Pred_Tail_{bn}", bn, [(a + Vector((math.sin(q) * r, 0, math.cos(q) * r)), b + Vector((math.sin(q) * r * 1.25, 0.05, math.cos(q) * r * 1.25)), (math.sin(q), 0, math.cos(q)), 0.12, 0.03) for q in (0.0, 1.57, 3.14, 4.71)])
+    a, b = _bone(arm, "tail_4")
+    part("Pred_Mace", "tail_4", [], [(a.lerp(b, 0.5), 0.34 + 0.12 * (k % 2), 0.055, (math.cos(k * 1.05), 0.55, math.sin(k * 1.05))) for k in range(6)] + [(a.lerp(b, 0.7), 0.55, 0.07, (0, 1, 0.1))])
+
+
 def extras_crystal_predator(arm, body) -> None:
     """등줄기 결정 갑주(큰 결정 11개, 앞 → 뒤로 작아짐) + 어깨 결정 무리 + 머리 관 + 꼬리 끝 결정."""
+    _armor(arm, body)
     rng = random.Random(21)
     spine = (("spine_5", 0.4, 0.46), ("spine_4", 0.5, 0.56), ("spine_3", 0.5, 0.62), ("spine_2", 0.3, 0.5),
              ("spine_1", 0.2, 0.44), ("spine_1", 0.7, 0.38), ("hips", 0.4, 0.3))
