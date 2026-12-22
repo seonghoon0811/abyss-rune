@@ -487,6 +487,36 @@ func on_events(list: Array[Dictionary]) -> void:
 					_say_bark(bv, e)
 				else:
 					_pending_barks[int(e["id"])] = e   # 같은 칸에 막 생긴 적: 그림이 생기면 그때 띄움
+			&"rune_break":
+				_on_rune_break(e)
+			&"horde_wave":
+				_on_horde_wave(e)
+			&"enemy_rise":
+				var rp: Vector2 = e["pos"]
+				var ra := Vector3(rp.x, 0.0, rp.y)
+				fx.ash_burst(ra, 0.7, 1.0)
+				if fx.impact != null:
+					fx.impact.dust(ra, 4, 0.5, 2.0, 1.2, 0.5, Vector3.UP, 0.4)
+			&"horde_hush":
+				_hush_t = float(e["time"])
+				_shake_req = maxf(_shake_req, 0.12)
+			&"horde_end":
+				if bool(e["won"]):
+					var hc := player_view.position
+					vfx.star(hc + Vector3(0, 1.3, 0), RUNE_GOLD, 3.0, 0.3, 5.0)
+					vfx.ring_burst(hc, RUNE_GOLD, 40, 9.0)
+					fx.shock(hc, 7.0, 0.8, RUNE_GOLD)
+			&"kindle_step":
+				if int(e["step"]) > 0:
+					var kc := player_view.position
+					vfx.ring_burst(kc, RUNE_GOLD, 16 * int(e["step"]), 4.0 + float(e["step"]))
+					fx.shock(kc, 2.0 + float(e["step"]), 0.6, RUNE_GOLD)
+			&"kindle_banked":
+				var bc := player_view.position
+				for mk in world.map.markers_of("lamp"):
+					var ml := MapDef.marker_pos(mk)
+					if ml.distance_to(world.player.pos) < 5.0:
+						vfx.arc(bc + Vector3(0, 1.0, 0), Vector3(ml.x, 2.0, ml.y), Color(RUNE_GOLD, 2.0), 0.22, 0.7, 0.8)
 			&"hit":
 				_on_hit(e)
 			&"swing":
@@ -923,7 +953,8 @@ func render(alpha: float) -> void:
 	_tick_beasts()
 	_render_shadows()
 	if _lantern != null and _lantern_base > 0.0:
-		var want := _lantern_base + 0.5 * float(world.player.embers)
+		_tick_kindle(_dt)
+		var want := (_lantern_base + 0.5 * float(world.player.embers) + float(world.kindle.step)) * (1.0 - 0.55 * _hush_k)
 		_lantern.omni_range = move_toward(_lantern.omni_range, want, 3.0 * _dt)
 	_time += _dt
 	for l in _flicker:
@@ -942,7 +973,7 @@ func render(alpha: float) -> void:
 			var ph := float(l.get_instance_id() % 97)
 			var n1 := sin(_time * 7.3 + ph) * 0.5 + sin(_time * 12.9 + ph * 1.7) * 0.3 + sin(_time * 21.1 + ph * 0.6) * 0.2
 			var dip := clampf(sin(_time * 1.9 + ph * 2.3) * 1.6 - 1.0, 0.0, 0.6)
-			l.light_energy = base * (1.0 + 0.1 * n1 - 0.12 * dip)
+			l.light_energy = base * (1.0 - 0.7 * _hush_k) * (1.0 + 0.1 * n1 - 0.12 * dip)
 			if not l.has_meta("flick_at"):
 				l.set_meta("flick_at", l.position)
 			var at0: Vector3 = l.get_meta("flick_at")
@@ -995,6 +1026,51 @@ func _cast_cue(pl: Player) -> void:
 	vfx.light(at + Vector3(0, 1.2, 0), tint, 9.0 if ult else 5.0, 7.0 if ult else 5.0, 0.4 if ult else 0.28)
 	vfx.star(at + Vector3(0, 1.15, 0), tint, 1.6 if ult else 0.9, 0.12, 3.5)
 	vfx.sparks(at + Vector3(0, 0.15, 0), Vector3.UP, tint, 14 if ult else 7, 4.0, 80.0, 0.3, 0.3, 4.0)
+
+
+const RUNE_GOLD := Color(1.0, 0.8, 0.46)   ## 켜진 룬·타오름의 빛(적 공격의 붉은색과 갈라 둔다)
+var _hush_t := 0.0           ## 큰 무리 앞의 고요가 남은 시간(둘레 불빛이 낮아진다)
+var _hush_k := 0.0
+var _ember_t := 0.0
+
+
+## 빛 끊기(g1.3.217): 끊긴 자리에서 빛이 터지고, 이웃에게 빛줄기가 건너간다.
+func _on_rune_break(e: Dictionary) -> void:
+	var p: Vector2 = e["pos"]
+	var big := bool(e["big"])
+	var at := Vector3(p.x, 1.1, p.y)
+	vfx.star(at, RUNE_GOLD, 3.0 if big else 2.1, 0.2, 5.0)
+	vfx.sparks(at, Vector3.UP, RUNE_GOLD, 26 if big else 16, 8.0, 85.0, 0.6, 0.4)
+	vfx.light(at, RUNE_GOLD, 4.0 if big else 2.6, 7.0 if big else 5.0, 0.25)
+	fx.shock(Vector3(p.x, 0.05, p.y), 5.0 if big else 2.6, 0.4, RUNE_GOLD)
+	for q: Vector2 in e["to"]:
+		vfx.arc(at, Vector3(q.x, 1.0, q.y), Color(RUNE_GOLD, 3.0), 0.42 if big else 0.3, 0.55, 0.45)
+		vfx.star(Vector3(q.x, 1.0, q.y), RUNE_GOLD, 1.3, 0.24, 3.5)
+	_shake_req = maxf(_shake_req, 0.16 if big else 0.08)
+
+
+## 큰 무리의 다음 물결: 일어날 자리마다 금빛 금이 먼저 간다.
+func _on_horde_wave(e: Dictionary) -> void:
+	for s: Vector2 in e["spots"]:
+		var at := Vector3(s.x, 0.05, s.y)
+		fx.shock(at, 1.1, float(e["warn"]), RUNE_GOLD)
+		vfx.sparks(at, Vector3.UP, RUNE_GOLD, 6, 3.0, 40.0, 0.4, 0.7)
+	_shake_req = maxf(_shake_req, 0.3)
+
+
+## 타오름(g1.3.218): 단마다 등불이 1m씩 넓어지고 발밑에 불티가 진다. 2단부터 칼에 불빛이 남는다. 고요에는 둘레 불빛이 낮아진다.
+func _tick_kindle(delta: float) -> void:
+	var step := world.kindle.step
+	_hush_t = maxf(_hush_t - delta, 0.0)
+	_hush_k = move_toward(_hush_k, 1.0 if _hush_t > 0.0 else 0.0, delta * 2.0)
+	if step <= 0:
+		return
+	_ember_t -= delta
+	if _ember_t <= 0.0:
+		_ember_t = 0.5 / float(step)
+		vfx.sparks(player_view.position + Vector3(randf_range(-0.4, 0.4), 0.1, randf_range(-0.4, 0.4)), Vector3.UP, RUNE_GOLD, 2 + step, 1.6, 35.0, 0.16, 0.8, -0.6)
+	if step >= 2 and player_view.model != null:
+		player_view.model.glow_req = maxf(player_view.model.glow_req, 0.45)
 
 
 ## 네임드·보스 대사 한 줄(g1.3.71)을 그 적 머리 위에.

@@ -481,7 +481,7 @@ func _tick(dt: float, w: World) -> void:
 		State.IDLE:
 			if w.kindle.calms(self, w):
 				pass
-			elif pl.alive and dist < aggro and not w.in_safe(pl.pos) and w.can_wake(pack) and w.nav.line_clear(pos, pl.pos):
+			elif pl.alive and dist < aggro and not w.in_safe(pl.pos) and w.can_wake(pack) and _senses(dist, dt, w):
 				w.wake_pack(self)
 			elif w.kindle.stares(self, w):
 				_turn(to_pl.angle(), dt, 2.5)
@@ -494,8 +494,10 @@ func _tick(dt: float, w: World) -> void:
 				_enter(State.RETURN)
 			elif not moves.is_empty():
 				_boss_think(dt, w, dist, to_pl)
-			else:
+			elif _notice_t > 0.0 or _side_goal == Vector2.INF or not _unstick(dist, dt, w):
 				_chase(dist, to_pl, dt, w)
+				if _notice_t <= 0.0 and state == State.CHASE:
+					_unstick(dist, dt, w)
 		State.WINDUP:
 			# 준비 동작 동안 몸을 상대 쪽으로 천천히 튼다(마지막 30%는 고정 — 피할 틈)
 			if state_t < windup * 0.7 and pl.alive:
@@ -535,7 +537,11 @@ func _tick(dt: float, w: World) -> void:
 			if hurt_t <= 0.0:
 				_enter(State.CHASE)
 		State.RETURN:
-			if pos.distance_to(home) < 1.0:
+			# 돌아가는 길에 곁을 지나가면 다시 쫓는다(g1.3.217 — 예전엔 집에 닿을 때까지 나를 못 본 척했다)
+			if pl.alive and state_t > 1.5 and dist < aggro * 0.7 and pos.distance_to(home) < leash * 0.7 and not w.in_safe(pl.pos) \
+					and not w.kindle.calms(self, w) and _senses(dist, dt, w):
+				_enter(State.CHASE)
+			elif pos.distance_to(home) < 1.0:
 				hp = hp_max
 				_wander_goal = Vector2.INF
 				_enter(State.IDLE)
@@ -545,6 +551,60 @@ func _tick(dt: float, w: World) -> void:
 			dead_t += dt
 			if respawn >= 0.0 and dead_t >= respawn:
 				_revive()
+
+
+## 알아챔(g1.3.217, 성훈 님 12-22 15:58 「몬스터들도 나를 인식하고 오지 않아」): 예전엔 걷는 길이 곧게 뚫려야만 봐서,
+## 돌담·상자 하나 너머 몇 걸음 거리의 무리가 서 있기만 했다. 이제 셋 중 하나면 알아챈다.
+##   곧게 보임 · 낮은 물건만 사이에 있음(돌아가는 길이 거의 곧음) · 가까운 발소리(HEAR m 안, 돌아올 길이 있음)
+const HEAR := 6.0
+const HEAR_PATH := 26.0
+var _sense_t := 0.0
+func _senses(dist: float, dt: float, w: World) -> bool:
+	if w.nav.line_clear(pos, w.player.pos):
+		return true
+	_sense_t -= dt
+	if _sense_t > 0.0:
+		return false
+	_sense_t = 0.4 + 0.05 * float(id % 5)   # 길 찾기는 비싸다 — 무리가 한 칸에 몰려 찾지 않게
+	var way := w.nav.path_length(pos, w.player.pos)
+	return way >= 0.0 and way <= (HEAR_PATH if dist < HEAR else (dist + radius + w.player.radius) * 1.35)
+
+
+## 길이 막혀 제자리에 선 몸을 풀어 준다(g1.3.217): 다가가야 하는데 STUCK초 동안 못 움직이면 옆으로 자리를 옮겨 보고,
+## 세 번 그래도 안 되면 집으로 물러난다(멍하니 서 있지 않는다).
+const STUCK := 1.6
+var _stuck_t := 0.0
+var _stuck_n := 0
+var _side_goal := Vector2.INF
+func _unstick(dist: float, dt: float, w: World) -> bool:
+	if _side_goal != Vector2.INF:
+		_stuck_t -= dt
+		_go_toward(_side_goal, walk_speed * 1.4, dt, w.nav)
+		if _stuck_t <= 0.0 or pos.distance_to(_side_goal) < 0.4:
+			_side_goal = Vector2.INF
+			_stuck_t = 0.0
+		return true
+	if dist <= attack_reach() + RuneTurns.NEAR or speed_now > 0.3:
+		_stuck_t = 0.0
+		if dist <= attack_reach() + RuneTurns.NEAR:
+			_stuck_n = 0
+		return false
+	_stuck_t += dt
+	if _stuck_t < STUCK:
+		return false
+	_stuck_n += 1
+	if _stuck_n > 3:
+		_stuck_n = 0
+		_stuck_t = 0.0
+		_enter(State.RETURN)
+		return true
+	for i in 6:
+		var g := pos + Vector2.from_angle(w.wander_rng.range_f(-PI, PI)) * w.wander_rng.range_f(2.0, 3.5)
+		if w.nav.walkable(g) and w.nav.line_clear(pos, g):
+			_side_goal = g
+			break
+	_stuck_t = 1.5
+	return _side_goal != Vector2.INF
 
 
 ## 쫓기(g1.3.129): 근접 = 닿으면 공격 준비. 원거리 = 쏘는 거리 안이고 곧게 보이면 멈춰 겨눔, 너무 가까우면 뒤로 물러섬,
@@ -1151,6 +1211,7 @@ func _enter(s: State) -> void:
 	_path.clear()
 	if s != State.WINDUP and s != State.RECOVER and not _base.is_empty():
 		_reset_attack()
+	_side_goal = Vector2.INF
 	if s == State.DEAD:
 		dead_t = 0.0
 		alive = true   # 몸은 쓰러진 채 잠깐 남는다(화면이 dead_t로 사라짐을 그림)

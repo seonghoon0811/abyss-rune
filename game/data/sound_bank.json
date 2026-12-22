@@ -1,6 +1,6 @@
 {
  "_note": "소리 목록 — game/tools/audio/build.py가 만든다(손으로 고치지 말 것). 출처·라이선스: assets/LICENSES.md 「소리」.",
- "count": 699,
+ "count": 734,
  "files": 2498,
  "sounds": {
   "amb/bed/abbey": {
@@ -11662,6 +11662,498 @@
    "dist": 40,
    "cat": "boss",
    "desc": "(임시: quarry_fall 소리를 빌림, 제 소리 만들 것) 결정 낙하"
+  },
+  "boss/move_nh_circle": {
+   "files": [
+    "res://assets/audio/enemy/beast_alpha/vo_idle/0.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_idle/1.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_idle/2.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_idle/3.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_idle/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30,
+   "cat": "boss",
+   "desc": "(임시: enemy/beast_alpha/vo_idle 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_nh_snap": {
+   "files": [
+    "res://assets/audio/enemy/beast_alpha/attack/0.ogg",
+    "res://assets/audio/enemy/beast_alpha/attack/1.ogg",
+    "res://assets/audio/enemy/beast_alpha/attack/2.ogg",
+    "res://assets/audio/enemy/beast_alpha/attack/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30,
+   "cat": "boss",
+   "desc": "(임시: enemy/beast_alpha/attack 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_nh_cut": {
+   "files": [
+    "res://assets/audio/enemy/beast_alpha/vo_attack/0.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_attack/1.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_attack/2.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_attack/3.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_attack/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -1,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30,
+   "cat": "boss",
+   "desc": "(임시: enemy/beast_alpha/vo_attack 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_nh_howl": {
+   "files": [
+    "res://assets/audio/enemy/beast_alpha/vo_spot/0.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_spot/1.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_spot/2.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_spot/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30,
+   "cat": "boss",
+   "desc": "(임시: enemy/beast_alpha/vo_spot 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_nh_dark": {
+   "files": [
+    "res://assets/audio/enemy/beast_alpha/vo_idle/0.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_idle/1.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_idle/2.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_idle/3.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_idle/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30,
+   "cat": "boss",
+   "desc": "(임시: enemy/beast_alpha/vo_idle 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_gm_charge": {
+   "files": [
+    "res://assets/audio/enemy/beast_alpha/vo_spot/0.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_spot/1.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_spot/2.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_spot/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30,
+   "cat": "boss",
+   "desc": "(임시: enemy/beast_alpha/vo_spot 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_gm_shake": {
+   "files": [
+    "res://assets/audio/enemy/beast_alpha/attack/0.ogg",
+    "res://assets/audio/enemy/beast_alpha/attack/1.ogg",
+    "res://assets/audio/enemy/beast_alpha/attack/2.ogg",
+    "res://assets/audio/enemy/beast_alpha/attack/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30,
+   "cat": "boss",
+   "desc": "(임시: enemy/beast_alpha/attack 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_gm_drive": {
+   "files": [
+    "res://assets/audio/enemy/beast_alpha/vo_spot/0.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_spot/1.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_spot/2.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_spot/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30,
+   "cat": "boss",
+   "desc": "(임시: enemy/beast_alpha/vo_spot 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_gm_twice": {
+   "files": [
+    "res://assets/audio/enemy/beast_alpha/vo_attack/0.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_attack/1.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_attack/2.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_attack/3.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_attack/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -1,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30,
+   "cat": "boss",
+   "desc": "(임시: enemy/beast_alpha/vo_attack 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_fh_gnash": {
+   "files": [
+    "res://assets/audio/enemy/beast_alpha/attack/0.ogg",
+    "res://assets/audio/enemy/beast_alpha/attack/1.ogg",
+    "res://assets/audio/enemy/beast_alpha/attack/2.ogg",
+    "res://assets/audio/enemy/beast_alpha/attack/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30,
+   "cat": "boss",
+   "desc": "(임시: enemy/beast_alpha/attack 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_fh_burst": {
+   "files": [
+    "res://assets/audio/enemy/beast_alpha/vo_attack/0.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_attack/1.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_attack/2.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_attack/3.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_attack/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -1,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30,
+   "cat": "boss",
+   "desc": "(임시: enemy/beast_alpha/vo_attack 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_fh_gorge": {
+   "files": [
+    "res://assets/audio/enemy/beast_alpha/vo_idle/0.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_idle/1.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_idle/2.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_idle/3.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_idle/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30,
+   "cat": "boss",
+   "desc": "(임시: enemy/beast_alpha/vo_idle 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_elda_beg": {
+   "files": [
+    "res://assets/audio/enemy/husk/vo_spot/0.ogg",
+    "res://assets/audio/enemy/husk/vo_spot/1.ogg",
+    "res://assets/audio/enemy/husk/vo_spot/2.ogg",
+    "res://assets/audio/enemy/husk/vo_spot/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30,
+   "cat": "boss",
+   "desc": "(임시: enemy/husk/vo_spot 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_elda_glass": {
+   "files": [
+    "res://assets/audio/boss/move_lamp_slam/0.ogg",
+    "res://assets/audio/boss/move_lamp_slam/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 44,
+   "cat": "boss",
+   "desc": "(임시: boss/move_lamp_slam 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_elda_stumble": {
+   "files": [
+    "res://assets/audio/enemy/husk/vo_attack/0.ogg",
+    "res://assets/audio/enemy/husk/vo_attack/1.ogg",
+    "res://assets/audio/enemy/husk/vo_attack/2.ogg",
+    "res://assets/audio/enemy/husk/vo_attack/3.ogg",
+    "res://assets/audio/enemy/husk/vo_attack/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -1,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30,
+   "cat": "boss",
+   "desc": "(임시: enemy/husk/vo_attack 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_ned_long": {
+   "files": [
+    "res://assets/audio/enemy/shot/bolt_fire/0.ogg",
+    "res://assets/audio/enemy/shot/bolt_fire/1.ogg",
+    "res://assets/audio/enemy/shot/bolt_fire/2.ogg",
+    "res://assets/audio/enemy/shot/bolt_fire/3.ogg",
+    "res://assets/audio/enemy/shot/bolt_fire/4.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 34,
+   "cat": "boss",
+   "desc": "(임시: enemy/shot/bolt_fire 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_ned_pin": {
+   "files": [
+    "res://assets/audio/enemy/shot/bolt_fire/0.ogg",
+    "res://assets/audio/enemy/shot/bolt_fire/1.ogg",
+    "res://assets/audio/enemy/shot/bolt_fire/2.ogg",
+    "res://assets/audio/enemy/shot/bolt_fire/3.ogg",
+    "res://assets/audio/enemy/shot/bolt_fire/4.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 34,
+   "cat": "boss",
+   "desc": "(임시: enemy/shot/bolt_fire 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_ned_step": {
+   "files": [
+    "res://assets/audio/boss/move_step_back/0.ogg",
+    "res://assets/audio/boss/move_step_back/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "(임시: boss/move_step_back 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_wax_candle": {
+   "files": [
+    "res://assets/audio/boss/move_wick_knot/0.ogg",
+    "res://assets/audio/boss/move_wick_knot/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "(임시: boss/move_wick_knot 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_wax_line": {
+   "files": [
+    "res://assets/audio/boss/move_ember_steps/0.ogg",
+    "res://assets/audio/boss/move_ember_steps/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "(임시: boss/move_ember_steps 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_wax_pray": {
+   "files": [
+    "res://assets/audio/boss/move_wick_burn/0.ogg",
+    "res://assets/audio/boss/move_wick_burn/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "(임시: boss/move_wick_burn 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_gate_shove": {
+   "files": [
+    "res://assets/audio/boss/move_charge_s/0.ogg",
+    "res://assets/audio/boss/move_charge_s/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "(임시: boss/move_charge_s 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_gate_bar": {
+   "files": [
+    "res://assets/audio/boss/move_pole_sweep/0.ogg",
+    "res://assets/audio/boss/move_pole_sweep/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "(임시: boss/move_pole_sweep 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_gate_relay": {
+   "files": [
+    "res://assets/audio/boss/move_roar/0.ogg",
+    "res://assets/audio/boss/move_roar/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 3,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 60,
+   "cat": "boss",
+   "desc": "(임시: boss/move_roar 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_gate_rush": {
+   "files": [
+    "res://assets/audio/boss/move_charge/0.ogg",
+    "res://assets/audio/boss/move_charge/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 44,
+   "cat": "boss",
+   "desc": "(임시: boss/move_charge 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_gate_fall": {
+   "files": [
+    "res://assets/audio/boss/move_quarry_fall/0.ogg",
+    "res://assets/audio/boss/move_quarry_fall/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "(임시: boss/move_quarry_fall 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_gate_plant": {
+   "files": [
+    "res://assets/audio/boss/move_smash/0.ogg",
+    "res://assets/audio/boss/move_smash/1.ogg",
+    "res://assets/audio/boss/move_smash/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 44,
+   "cat": "boss",
+   "desc": "(임시: boss/move_smash 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_bar_two": {
+   "files": [
+    "res://assets/audio/boss/move_pole_sweep/0.ogg",
+    "res://assets/audio/boss/move_pole_sweep/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "(임시: boss/move_pole_sweep 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_bar_hop": {
+   "files": [
+    "res://assets/audio/boss/move_leap/0.ogg",
+    "res://assets/audio/boss/move_leap/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 44,
+   "cat": "boss",
+   "desc": "(임시: boss/move_leap 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_bar_whirl": {
+   "files": [
+    "res://assets/audio/boss/move_whirl/0.ogg",
+    "res://assets/audio/boss/move_whirl/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "(임시: boss/move_whirl 소리를 빌림, 제 소리 만들 것)"
   }
  }
 }

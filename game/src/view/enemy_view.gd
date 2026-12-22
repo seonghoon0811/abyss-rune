@@ -84,6 +84,8 @@ var _shadow: MeshInstance3D
 var _aura_ring: MeshInstance3D   ## 둘레 강화 몹(등불지기 망자)의 미치는 둘레 — 바닥에 옅은 식은 푸른 고리
 var _blasted := false         ## 자폭으로 부서짐(굳지 않고 바로 흩어짐)
 const BEAST_FAMILY := ["beast", "hound", "chain_hound", "beast_alpha", "crystal_predator"]
+var _rune := -1.0             ## 켜진 룬이 차오른 높이(음수 = 꺼짐)
+var _rune_power := 0.0
 var _air := 0.0               ## 보스 도약 높이(화면, 규칙 air를 부드럽게)
 var _move_n := -1             ## 동작을 건 기술 번호(g1.3.110)
 var _anim_i := 0              ## 기술 동작 목록에서 다음에 걸 칸
@@ -215,7 +217,7 @@ func render(alpha: float, delta: float, dist: float, cam_basis: Basis) -> void:
 		_follow.step(Vector3(p.x, 0.0, p.y), tau, delta)
 		if e.state != Enemy.State.DEAD:
 			rotation.y = lerp_angle(rotation.y, -e.interp_facing(alpha), 1.0 - exp(-delta / SOFT_YAW))
-	position = _follow.pos + Vector3(0.0, _launch_y(e) + _air + _fly_y(e), 0.0)
+	position = _follow.pos + Vector3(0.0, _launch_y(e) + _air + _fly_y(e) + _rise_y(e), 0.0)
 	if _shadow != null:
 		_shadow.global_position = Vector3(_follow.pos.x, 0.04, _follow.pos.z)
 		_shadow.visible = e.state != Enemy.State.DEAD
@@ -236,8 +238,29 @@ func render(alpha: float, delta: float, dist: float, cam_basis: Basis) -> void:
 	_flash = maxf(_flash - delta * 7.0, 0.0)
 	hover = move_toward(hover, 1.0 if hovered and e.targetable() else 0.0, delta * 8.0)
 	if not _petrified:
-		model.set_overlay(_flash, hover)
+		_render_rune(delta)
 	_update_bar(cam_basis, delta)
+
+
+## 땅에서 일어남(큰 무리, g1.3.218): 땅 밑에서 제 높이로 올라온다.
+func _rise_y(e: Enemy) -> float:
+	if e.state != Enemy.State.RISE:
+		return 0.0
+	var f := clampf(e.state_t / maxf(e.rise_time, 0.05), 0.0, 1.0)
+	return -e.height * scale_k * 0.85 * pow(1.0 - f, 1.6)
+
+
+## 켜진 룬(g1.3.217): 준비 동작 동안 발에서 머리로 빛이 차오르고, 치는 순간 꺼진다. 맞아 끊기면 잠깐 사그라진다.
+func _render_rune(delta: float) -> void:
+	var e := enemy
+	if e.turns and e.state == Enemy.State.WINDUP:
+		_rune = clampf(e.state_t / maxf(e.windup, 0.05), 0.0, 1.0)
+		_rune_power = move_toward(_rune_power, 1.0 + 0.5 * smoothstep(0.8, 1.0, _rune), delta * 8.0)
+	else:
+		_rune_power = move_toward(_rune_power, 0.0, delta * 4.0)
+		if _rune_power <= 0.0:
+			_rune = -1.0
+	model.set_overlay(_flash, hover, _rune, _rune_power, e.height * float(_cfg.get("scale", 1.0)))
 
 
 ## 띄우기(대지 가르기·룬 해방, g1.3.53): 맞은 순간부터 포물선으로 떴다 떨어진다(규칙의 묶임 시간 안).
@@ -339,6 +362,12 @@ func _drive_anim(delta: float) -> void:
 				var a: Array = _attack_anim()
 				var rest := float(a[2]) - float(a[1])
 				model.play(str(a[0]), 0.1, clampf(rest / maxf(e.recover, 0.1), 0.8, 2.4))
+		Enemy.State.RISE:
+			if entered:
+				if model.anim.has_animation("z_spawn"):
+					model.play_from("z_spawn", 0.0, clampf(model.anim.get_animation("z_spawn").length / maxf(e.rise_time, 0.2), 0.8, 3.0), 0.0)
+				else:
+					model.play(_loco[0], 0.0)
 		Enemy.State.MOVE:
 			_drive_move(e)
 		Enemy.State.GROGGY:

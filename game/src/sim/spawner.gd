@@ -90,8 +90,8 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng, plv: 
 			continue
 		var ed := _dist_to(entries, c)
 		var fd := _dist_to(first, c)
-		if mk.has("need") or mk.has("flag") or mobs.any(func(sp: Array) -> bool: return sp.size() > 2):
-			pass   # 이야기·조건이 걸린 무리와 이름이 정해진 네임드는 그대로 둔다(빠지면 보스 문이 안 열린다)
+		if mk.has("need") or mk.has("flag") or (map.id in PLACED_NAMED_MAPS and (mobs[0] as Array).size() > 2):
+			pass   # 이야기·조건이 걸린 무리와 방마다 이름이 정해진 네임드는 그대로 둔다(빠지면 보스 문이 안 열린다)
 		elif ed < e_clear and kind != "boss":
 			continue   # 입구 바로 앞 보상 무리는 두지 않는다(보스 방은 던전 맨 끝이라 해당 없음)
 		elif kind != "boss" and c.distance_to(map.spawn) < calm_r and not map.zone_at(c).has("hold"):

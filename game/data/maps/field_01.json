@@ -4631,10 +4631,7 @@
    "id": "b3",
    "type": "reward",
    "reward": "named",
-   "at": [
-    54,
-    -104
-   ],
+   "at": [79, -94],
    "name": "굶주린 순례자 엘다",
    "mobs": [
     [
@@ -4716,16 +4713,7 @@
    "r": 2.8,
    "name": "숲 어귀"
   },
-  {
-   "id": "b6",
-   "type": "reward",
-   "reward": "named",
-   "at": [
-    -9.0,
-    -84.0
-   ],
-   "name": "네임드"
-  },
+  {"id": "b6", "type": "reward", "reward": "named", "at": [149, -79], "name": "밤을 우는 것", "mobs": [["beast_alpha", "named", "beast_howler"], ["hound", ""], ["hound", ""], ["hound", ""]]},
   {
    "id": "mine",
    "type": "exit",
