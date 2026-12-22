@@ -1025,7 +1025,7 @@ def field_01():
     for a in wide:
         xs = [q[0] for q in a['pts']]; ys = [q[1] for q in a['pts']]
         cells = [(x + 0.5, y + 0.5) for x in range(int(min(xs)), int(max(xs)) + 1, 2) for y in range(int(min(ys)), int(max(ys)) + 1, 2)
-                 if contains(a, x + 0.5, y + 0.5)]
+                 if all(contains(a, x + 0.5 + ox, y + 0.5 + oy) for ox, oy in ((0, 0), (3, 0), (-3, 0), (0, 3), (0, -3)))]   # 가장자리 3m 안쪽만
         kit = kits.get(a['look'], kits['grass'])
         for _ in range(40):
             far, at = 0.0, None
@@ -1207,7 +1207,78 @@ def under_01():
         dict(id='u5', name='광부 야영지', faction='miners', areas=['u5_camp', 'u5_deep']),
         dict(id='u6', name='고대 석축', faction='vault', areas=['u6_ancient', 'u6_nook', 'u6_nook_p']),
     ]
-    zone_cover = {'u1': 'moss', 'u3': 'moss', 'u4': 'moss', 'u5': 'gravel', 'u2': 'gravel'}
+    # g1.3.183 지하 필드 넓히기(성훈 님 12-22 「맵 구성을 더 많이 넓혀야 해」, 설계안 v2 4-0 「약 220×170m, 지상 지역처럼 넓게」):
+    # 151×114m 안에 방 여섯을 굴로 이은 모양이었다(걷는 곳 4,729㎡). 방 사이 빈 바위를 무너져 내린 큰 동굴로 트고(가운데),
+    # 바깥으로 새 굴 넷 — 서쪽 버섯 숲 굴 · 북서 무너진 시장(묻힌 마을이 더 깊이 꺼진 곳) · 남쪽 꺼진 밭(위 들판 밭이 통째로 내려앉음) ·
+    # 동남 옛 수로(고대 석축 쪽에서 흘러온 마른 물길). 새 곳마다 빛 하나(하늘 틈 빛줄기·빛 이끼·결정)를 둔다(지하 기준서 빛 넷).
+    for wid_, zid, zname, fac, look, edge, cover, pts in [
+            ('u_cavern', 'u1', None, None, 'cave', 'cave', 'moss',
+             [(-28, -30), (-15, -44), (5, -48), (25, -44), (38, -32), (32, -14), (14, -8), (-8, -12), (-22, -18)]),
+            ('u_shroom', 'u7', '버섯 숲 굴', 'beasts', 'glowmoss', 'cave', 'moss',
+             [(-88, -42), (-74, -58), (-56, -56), (-44, -44), (-46, -28), (-60, -20), (-80, -24)]),
+            ('u_market', 'u8', '무너진 시장', '', 'ash', 'cave', 'gravel',
+             [(-60, -98), (-44, -112), (-20, -112), (-4, -100), (-10, -86), (-30, -84), (-50, -84)]),
+            ('u_field', 'u9', '꺼진 밭', 'beasts', 'cavegrass', 'cave', 'moss',
+             [(-40, 10), (-22, 22), (0, 34), (22, 34), (34, 20), (20, 8), (-4, 14), (-24, 4)]),
+            ('u_canal', 'u10', '옛 수로', 'vault', 'ancient', 'cave', '',
+             [(62, -44), (78, -52), (96, -42), (98, -16), (90, 4), (70, 8), (62, -8), (64, -26)])]:
+        A.append(poly(pts, look, id=wid_, edge=edge))
+        if zname is None:
+            for z in Z:
+                if z['id'] == zid:
+                    z['areas'].append(wid_)
+        else:
+            Z.append(dict(id=zid, name=zname, faction=fac, areas=[wid_]))
+    A += [path([(-46, -36), (-36, -30)], 6.0, 'cave', id='u7_u2', edge='cave'),
+          path([(-36, -84), (-34, -78)], 6.0, 'cave', id='u8_u3', edge='cave'),
+          path([(-30, 4), (-36, -4)], 6.0, 'cave', id='u9_u2', edge='cave'),
+          path([(58, -18), (66, -20)], 6.0, 'cave', id='u10_u5', edge='cave')]
+    for pid, zid in [('u7_u2', 'u7'), ('u8_u3', 'u8'), ('u9_u2', 'u9'), ('u10_u5', 'u10')]:
+        for z in Z:
+            if z['id'] == zid:
+                z['areas'].append(pid)
+    L += [dict(id='shaft_u7', look='sky_shaft', at=[-66.0, -40.0], r=4.0, h=30.0, solid=False, name='버섯 굴 틈'),
+          dict(id='shaft_u8', look='sky_shaft', at=[-32.0, -98.0], r=6.0, h=32.0, solid=False, name='시장이 꺼진 구멍'),
+          dict(id='shaft_u9', look='sky_shaft', at=[8.0, 24.0], r=7.0, h=32.0, solid=False, name='밭이 꺼진 구멍'),
+          dict(id='shaft_u0', look='sky_shaft', at=[6.0, -30.0], r=5.0, h=34.0, solid=False, name='큰 동굴 틈')]
+    M.append(dict(id='lamp_u0', type='lamp', at=[10.0, -26.0], r=2.8, name='큰 동굴'))
+    P.append(prop('rune_lamp', (10.0, -26.0), 45, r=0.45, h=2.6, lit=False, id='lamp_u0'))
+    M.append(dict(id='lamp_u8', type='lamp', at=[-24.0, -92.0], r=2.8, name='무너진 시장'))
+    P.append(prop('rune_lamp', (-24.0, -92.0), 45, r=0.45, h=2.6, lit=False, id='lamp_u8'))
+    M += [dict(id='ub4', type='reward', reward='elite_chest', at=[-74.0, -40.0], name='정예 무리'),
+          dict(id='ub5', type='reward', reward='named', at=[-40.0, -102.0], name='네임드'),
+          dict(id='ub6', type='reward', reward='rune_altar', at=[86.0, -30.0], name='룬 제단')]
+    P += [prop('sunken_house', (-48, -96), 30), prop('sunken_house', (-14, -104), 250), prop('cart_wreck', (-30, -88), 70, r=1.5, h=1.2),
+          prop('big_shroom_a', (-70, -50), 20), prop('big_shroom_b', (-58, -30), 140), prop('big_shroom_b', (-82, -34), 260),
+          prop('hay_rot', (-10, 26), 30), prop('dead_tree_b', (16, 28), 0), prop('fallen_log', (-24, 12), 60),
+          prop('great_conduit', (80, -30), 70), prop('rt_vein', (90, -12), 200), prop('conduit_frag', (72, -6), 20)]
+    kits = {'u7': ['glow_shrooms', 'crystal_cluster_b', 'fallen_log', 'big_shroom_b', 'ash_lying_a'],
+            'u8': ['rubble_b', 'ruin_beam', 'crate', 'sacks', 'barrel', 'traveler_pack'],
+            'u9': ['hay_rot', 'stump', 'fallen_log', 'grass_tuft', 'rubble_a', 'ruin_beam'],
+            'u10': ['conduit_frag', 'rubble_a', 'crystal_cluster_b', 'rubble_b'],
+            'u1': ['rubble_b', 'glow_shrooms', 'fallen_log', 'crystal_cluster_b', 'ruin_beam', 'traveler_pack']}
+    pois = [tuple(l_['at']) for l_ in L] + [tuple(m_['at']) for m_ in M] + [tuple(pr['at']) for pr in P]
+    zone_of_new = {'u_cavern': 'u1', 'u_shroom': 'u7', 'u_market': 'u8', 'u_field': 'u9', 'u_canal': 'u10'}
+    k_i = 0
+    for a in A:
+        if a.get('id') not in zone_of_new:
+            continue
+        xs = [q[0] for q in a['pts']]; ys = [q[1] for q in a['pts']]
+        cells = [(x + 0.5, y + 0.5) for x in range(int(min(xs)), int(max(xs)) + 1, 2) for y in range(int(min(ys)), int(max(ys)) + 1, 2)
+                 if all(contains(a, x + 0.5 + ox, y + 0.5 + oy) for ox, oy in ((0, 0), (3, 0), (-3, 0), (0, 3), (0, -3)))]   # 가장자리 3m 안쪽만
+        kit = kits[zone_of_new[a['id']]]
+        for _ in range(40):
+            far, at = 0.0, None
+            for c in cells:
+                dmin = min((c[0] - q[0]) ** 2 + (c[1] - q[1]) ** 2 for q in pois)
+                if dmin > far:
+                    far, at = dmin, c
+            if at is None or far <= 11.0 ** 2:
+                break
+            P.append(prop(kit[k_i % len(kit)], (round(at[0], 1), round(at[1], 1)), (k_i * 67) % 360))
+            k_i += 1
+            pois.append(at)
+    zone_cover = {'u1': 'moss', 'u3': 'moss', 'u4': 'moss', 'u5': 'gravel', 'u2': 'gravel', 'u7': 'moss', 'u9': 'moss', 'u8': 'gravel'}
     zone_of = {aid: z['id'] for z in Z for aid in z['areas']}
     for a in A:
         c = zone_cover.get(zone_of.get(a.get('id')), '')
