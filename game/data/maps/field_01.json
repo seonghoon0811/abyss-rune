@@ -4631,11 +4631,15 @@
    "id": "b3",
    "type": "reward",
    "reward": "named",
-   "at": [
-    54,
-    -104
-   ],
-   "name": "네임드"
+   "at": [79, -94],
+   "name": "굶주린 순례자 엘다",
+   "mobs": [
+    [
+     "brute",
+     "named",
+     "elda"
+    ]
+   ]
   },
   {
    "id": "b4",
@@ -4709,16 +4713,7 @@
    "r": 2.8,
    "name": "숲 어귀"
   },
-  {
-   "id": "b6",
-   "type": "reward",
-   "reward": "named",
-   "at": [
-    -9.0,
-    -84.0
-   ],
-   "name": "네임드"
-  },
+  {"id": "b6", "type": "reward", "reward": "named", "at": [149, -79], "name": "밤을 우는 것", "mobs": [["beast_alpha", "named", "beast_howler"], ["hound", ""], ["hound", ""], ["hound", ""]]},
   {
    "id": "mine",
    "type": "exit",
@@ -4775,7 +4770,22 @@
     30.5,
     43.0
    ],
-   "name": "네임드"
+   "name": "빚 받는 네드",
+   "mobs": [
+    [
+     "xbow",
+     "named",
+     "xbow_ned"
+    ],
+    [
+     "raider",
+     ""
+    ],
+    [
+     "raider",
+     ""
+    ]
+   ]
   },
   {
    "id": "b8",

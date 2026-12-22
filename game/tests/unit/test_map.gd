@@ -54,7 +54,7 @@ func test_maps_load_clean() -> void:
 
 
 func test_spawn_and_markers_reachable() -> void:
-	for map_id: String in ["field_01", "under_01", "dungeon_01", "dungeon_02", "dungeon_03", "rift_01", "rift_02", "monastery_01", "monastery_02", "monastery_03"]:
+	for map_id: String in ["field_01", "under_01", "dungeon_01", "dungeon_02", "dungeon_03", "rift_01", "rift_02", "monastery_01", "monastery_02", "monastery_03", "bulwark_top"]:
 		var w := _world(map_id)
 		for gt in w.map.gates:
 			w.set_flag(str(gt["open"]))   # 부탁을 풀면 치워지는 잔해 너머까지(막혀 있을 때는 test_settlements가 봄)

@@ -11,6 +11,7 @@
 import json, math, os, random, sys
 
 import abbey_maps
+import bulwark_maps
 import settle_maps
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -550,7 +551,7 @@ def world_regions():
           dict(id='forest_mouth', look='gate', at=[-9.0, -105.0], size=[8, 3], h=7, solid=False, name='숲 어귀 — 빛 결정 숲 가는 길(막힘)')]
     M += [dict(id='lamp_glade', type='lamp', at=[-3.0, -42.0], r=2.8, name='북쪽 밭둑'),
           dict(id='lamp_hollow', type='lamp', at=[-1.5, -80.0], r=2.8, name='숲 어귀'),
-          dict(id='b6', type='reward', reward='named', at=[-9.0, -84.0], name='네임드')]
+          dict(id='b6', type='reward', reward='named', at=[149.0, -79.0], name='밤을 우는 것', mobs=[['beast_alpha', 'named', 'beast_howler'], ['hound', ''], ['hound', ''], ['hound', '']])]
     P += [prop('rune_lamp', (-3.0, -42.0), 45, r=0.45, h=2.6, lit=False, id='lamp_glade'),
           prop('rune_lamp', (-1.5, -80.0), 45, r=0.45, h=2.6, lit=False, id='lamp_hollow')]
     Z += [dict(id='z5', name='북쪽 밭둑', faction='beasts', gap=11, packs=6, safe=7, areas=['n_path', 'n_glade', 'n_link_b1', 'n_path2']),
@@ -643,7 +644,7 @@ def world_regions():
           dict(id='lamp_village', type='lamp', at=[-3.0, 14.5], r=2.8, name='가라앉은 마을'),
           dict(id='lamp_mine', type='lamp', at=[55.0, 47.5], r=2.8, name='광산 길', hold='z9'),
           dict(id='lamp_stockade', type='lamp', at=[30.5, 36.2], r=2.8, name='약탈단 목책', hold='z8'),
-          dict(id='b7', type='reward', reward='named', at=[30.5, 43.0], name='네임드'),
+          dict(id='b7', type='reward', reward='named', at=[30.5, 43.0], name='빚 받는 네드', mobs=[['xbow', 'named', 'xbow_ned'], ['raider', ''], ['raider', '']]),
           dict(id='b8', type='reward', reward='elite_chest', at=[vx - 6.0, vy + 3.0], name='정예 무리', look='cellar', cache_name='무너진 창고 더미')]
     # 광맥 절벽(g1.3.97, 시안 a08 · cliff_kit.make_ore_cliff): 두 광산 길(서 s_path3 · 북 s_path4) 사이 솟은 땅에 선 세로 결 바위 기둥
     # 무더기(높이 15~30m), 동·남 면 틈에 주황 광맥 — 길을 걸으면 화면 위·왼쪽으로 벽이 솟는다. 걷는 곳 밖이라 막힘 없음.
@@ -991,7 +992,7 @@ def field_01():
         dict(id='entrance', type='exit', to='dungeon_01', at=[166, -108], r=2.2, name='잊힌 지하 묘소'),
         dict(id='b1', type='reward', reward='elite_chest', at=[8, -60], name='정예 무리', look='cart_pile', cache_name='무너진 초소의 짐수레'),
         dict(id='b2', type='reward', reward='rune_altar', at=[112, -9], name='룬 제단'),
-        dict(id='b3', type='reward', reward='named', at=[54, -104], name='네임드'),
+        dict(id='b3', type='reward', reward='named', at=[79, -94], name='굶주린 순례자 엘다', mobs=[['brute', 'named', 'elda']]),
         dict(id='b4', type='reward', reward='elite_chest', at=[150, -40], name='정예 무리', look='traveler_pack', cache_name='순례자 무리의 짐'),
         dict(id='b5', type='reward', reward='rune_altar', at=[104, -117], name='룬 제단'),
     ] + lamps + rm + fm
@@ -1797,7 +1798,7 @@ def settle_npcs(props):
 
 def main():
     settle_maps.B = sys.modules[__name__]
-    maps = [field_01(), under_01(), *floors_01(), *floors_02(), *floors_03(), *floors_r1(), *floors_r2(), test_open()] + abbey_maps.build(sys.modules[__name__])
+    maps = [field_01(), under_01(), *floors_01(), *floors_02(), *floors_03(), *floors_r1(), *floors_r2(), test_open()] + abbey_maps.build(sys.modules[__name__]) + bulwark_maps.build(sys.modules[__name__])
     os.makedirs(OUT, exist_ok=True)
     for m in maps:
         if 'props' in m:

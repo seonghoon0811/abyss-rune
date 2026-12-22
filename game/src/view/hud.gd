@@ -471,6 +471,10 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"hold_freed":
 				show_banner("거점 해방 · %s" % str(e["name"]), 2)
 				_say("%s · 이곳 등불이 귀환 지점이 되었다 · 빛 플라스크 충전" % str(e["text"]))
+			&"boss_phase":
+				show_banner(str(e["name"]), 1)
+			&"relay_lit":
+				_say("계단 앞 룬이 켜졌다 · 교대 시각이다")
 			&"horde_start":
 				show_banner(str(e["name"]), 2)
 				if str(e["say"]) != "":
@@ -539,6 +543,20 @@ func on_events(list: Array[Dictionary]) -> void:
 				_say("귀환지 · %s" % str(e["name"]))
 			&"mark_added":
 				_say("지도에 자리 하나를 표시했다 · Tab 지도")
+			&"kindle_step":
+				if int(e["step"]) == 1:
+					_say("등불이 달아오른다 · 쉬던 무리가 이쪽을 본다 · 밝힌 귀환 등불 곁에서 G를 누르면 옮길 수 있다")
+				elif int(e["step"]) == 2:
+					_say("등불이 타오른다 · 강한 무리가 다가온다")
+			&"kindle_banked":
+				_say("달아오른 빛을 귀환 등불에 옮겼다 · 빛 조각 %d" % int(e["shards"]))
+			&"horde_hush":
+				_say("불빛이 낮아지고 소리가 끊겼다")
+			&"horde_wave":
+				if int(e["n"]) == 1:
+					show_banner("땅이 대답한다", 2)
+			&"horde_end":
+				_say("몰려온 무리를 모두 쓰러뜨렸다 · 빛 조각 %d" % int(e["shards"]) if bool(e["won"]) else "빛이 멀어지자 무리가 재로 돌아갔다")
 			&"vigil_started":
 				_say(str(e["text"]))
 			&"vigil_failed":

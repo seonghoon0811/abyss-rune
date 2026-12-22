@@ -65,6 +65,7 @@ var freed: Dictionary = {}
 var flags: Dictionary = {}
 var _due: Array[Dictionary] = []      ## 조건(need)을 기다리는 무리 — 조건이 켜지면 그 자리에 선다
 var _locked_hint_t := -99.0
+var rules := BossRules.new()           ## 그 싸움에만 있는 규칙(기획서 18)
 var hordes := Hordes.new()            ## 몰려오는 떼(g1.3.211)
 var _named_i: int = 0              ## 이 지도에 세운 네임드 수(이름 돌려 쓰기)
 var _pack_zone: Dictionary = {}      ## 무리 번호 → 처음 자리의 구역 id
@@ -247,6 +248,7 @@ func step(cmd: PlayerCmd) -> void:
 	_check_respawn()
 	places.tick()
 	hordes.tick(self)
+	rules.tick(dt)
 	tick += 1
 	time = float(tick) * dt
 	if _pending_map != "":
@@ -414,6 +416,11 @@ func load_map(map_id: String, arrive := Vector2.INF) -> void:
 	player.nav = nav
 	safe_r = float(data.section("spawn").get("npc_guard", 10.0))
 	entry_spots = Spawner.entrance_spots(map, nav)
+	# 보스가 선 자리 둘레의 입구·등불은 지키는 자리가 아니다: 외성 보루 옥탑처럼 올라오면 바로 싸움터인 곳에서 보스가 못 덤볐다
+	for mk in map.markers_of("reward"):
+		if str(mk.get("reward", "")) == "boss":
+			var at := MapDef.marker_pos(mk)
+			entry_spots = entry_spots.filter(func(q: Vector2) -> bool: return q.distance_to(at) > entry_r + 8.0)
 	entry_r = float(data.section("spawn").get("entrance_guard", 16.0))
 	_max_awake = int(data.section("spawn").get("max_awake", 2)) if map.kind == "field" else 99
 	var start_at := map.spawn if arrive == Vector2.INF else arrive
@@ -443,6 +450,7 @@ func load_map(map_id: String, arrive := Vector2.INF) -> void:
 	kindle.reset(player)
 	_pending_restore = false
 	_stash.erase(map.id)
+	rules.load_map(self)
 	_exit_cool = 1.0
 	exit_want = ""
 	_exit_hint = ""
@@ -886,6 +894,8 @@ func _spawn_pack(pi: int, pk: Dictionary) -> void:
 			nm = str(names[_named_i % names.size()])   # g1.3.168: 한 지도에 같은 이름 네임드가 둘 서던 것(무리 번호 나머지가 겹침)
 			_named_i += 1
 		var nid := str(m.get("named", ""))
+		if nid == "" and nm != "":
+			nid = _foe_named(nm, kind)   # 이름이 정해진 이의 기술·크기를 그대로(g1.3.232: 짐승이 사람·거인 기술을 빌려 썼다)
 		if nid != "":
 			var nd := data.section("named")
 			var foe: Dictionary = nd["foes"][nid]
@@ -916,6 +926,15 @@ func _spawn_pack(pi: int, pk: Dictionary) -> void:
 		for k in range(1, members.size()):
 			members[k].leader = members[0]
 	_packs[pi] = members
+
+
+## 이름과 몸이 맞는 정해진 네임드(balance named.foes)의 이름표. 없으면 "".
+func _foe_named(nm: String, kind: String) -> String:
+	var foes: Dictionary = data.section("named")["foes"]
+	for k: String in foes:
+		if str(foes[k]["name"]) == nm and str(foes[k]["kind"]) == kind:
+			return k
+	return ""
 
 
 ## 플레이어 타격 순간: 부채꼴 안 적을 모두 벤다(공간 해시로 후보만).
@@ -1846,7 +1865,7 @@ func hold_left(zid: String) -> int:
 ## 네임드·보스 대사(g1.3.71, 로스트아크·디아블로4 이름 있는 적의 첫 마디 → 우리: 글로 머리 위에): 알아챘을 때 · 체력 반 · 쓰러질 때.
 ## 규칙은 '언제'만 알리고 무슨 말인지는 화면(EnemyView·Barks)이 집단·이름으로 고른다.
 func _check_bark(e: Enemy) -> void:
-	if e.rank != "named" and e.rank != "boss":
+	if (e.rank != "named" and e.rank != "boss") or rules.speaks_for(e):
 		return
 	if e.state == Enemy.State.DEAD:
 		return
@@ -2472,9 +2491,12 @@ func _tick_enemies() -> void:
 			_boss_act(e, rq)
 		if e.move_n != before_n:
 			events.push(&"boss_move", {"id": e.id, "move": str(e.move.get("id", "")), "phase": e.phase})
-		if e.groggy_new:   # 무력화는 적 차례 밖(내 타격 순간)에 걸리므로 전·후 상태 비교로는 놓친다(g1.3.220)
+		if e.phase_new:
+			e.phase_new = false
+			events.push(&"boss_phase", {"id": e.id, "phase": e.phase, "name": str(e._phase().get("name", ""))})
+		if e.groggy_new:
 			e.groggy_new = false
-			events.push(&"boss_groggy", {"id": e.id, "pos": e.pos, "time": e.groggy_time})
+			events.push(&"boss_groggy", {"id": e.id, "pos": e.pos, "time": e.hurt_t, "why": e.daze_why})
 			_drop_enemy_pending(e.id)
 		_check_bark(e)
 	_tick_enemy_pending()
@@ -2680,6 +2702,8 @@ func _tick_shots() -> void:
 				if player.act == Player.Act.DOWN:
 					events.push(&"player_down", {})
 				end = "hit"
+		if end == "" and rules.stops_shot(nxt):
+			end = "wax"
 		if end == "" and not nav.walkable(nxt):
 			end = "wall"
 		if end == "" and float(s["life"]) <= 0.0:
@@ -2713,7 +2737,11 @@ func give_moves(e: Enemy) -> void:
 		var nd := data.section("named")
 		var defs: Dictionary = (b["moves"] as Dictionary).duplicate()
 		defs.merge(nd["moves"] as Dictionary)
-		e.set_moves(defs, (nd["foes"][e.named_id] as Dictionary)["moves"], nd["tiers"][e.tier])
+		var foe: Dictionary = nd["foes"][e.named_id]
+		var tc: Dictionary = (nd["tiers"][e.tier] as Dictionary).duplicate()
+		if foe.has("seq"):
+			tc["seq"] = foe["seq"]
+		e.set_moves(defs, foe["moves"], tc)
 		return
 	var kits: Dictionary = b.get("kits", {})
 	var key := e.kind if kits.has(e.kind) else "default"
@@ -2726,6 +2754,8 @@ func give_moves(e: Enemy) -> void:
 		names = (b["named_kits"] as Dictionary)[e.kind]   # g1.3.168: 몸마다 다른 네임드 기술(지적 14)
 	var cfg: Dictionary = (b.get("boss_cfg", {}) as Dictionary).duplicate() if e.rank == "boss" else (b.get("named_cfg", {}) as Dictionary).duplicate()
 	cfg["tempo"] = float(cfg.get("tempo", 1.0)) * float((b.get("tempo_by_kind", {}) as Dictionary).get(e.kind, 1.0))
+	if e.rank == "boss" and (b.get("seqs", {}) as Dictionary).has(e.kind):
+		cfg["seq"] = (b["seqs"] as Dictionary)[e.kind]
 	e.set_moves(b.get("moves", {}), names, cfg)
 
 
@@ -2758,6 +2788,21 @@ func _boss_act(e: Enemy, rq: Dictionary) -> void:
 				m.aggro = 99.0
 				m.wake()
 				events.push(&"enemy_summoned", {"id": m.id, "by": e.id, "pos": at})
+		"dusk":      # 울음에 둘레 빛이 흔들린다(화면만 — 길과 적은 그대로 보인다)
+			events.push(&"beast_dusk", {"id": e.id, "pos": e.pos, "time": float(rq.get("time", 5.0))})
+		"eyes":      # 어둠 속에서 짐승들이 답한다: 눈빛만 켜졌다 꺼진다(때리지 않음)
+			var spots: Array[Vector2] = []
+			var a0 := rng.range_f(-PI, PI)
+			for i in int(rq.get("n", 4)):
+				spots.append(player.pos + Vector2.from_angle(a0 + TAU * float(i) / float(rq.get("n", 4)) + rng.range_f(-0.3, 0.3)) * rng.range_f(8.0, 10.5))
+			events.push(&"beast_eyes", {"id": e.id, "at": spots, "to": player.pos, "time": float(rq.get("time", 2.4))})
+		"growl":     # 어디서 튀어나올지 알려 주는 짧은 울음
+			events.push(&"beast_growl", {"id": e.id, "pos": e.pos})
+		"gorge":     # 쓰러진 것을 뜯어 먹는다: 그사이 맞았으면 못 먹는다
+			if e.hits_taken == e.fed_at:
+				e.hp = minf(e.hp + e.hp_max * float(rq.get("hp", 0.02)), e.hp_max)
+				events.push(&"beast_gorge", {"id": e.id, "pos": e.pos})
+			e.fed_at = e.hits_taken
 		"blink":
 			var to_pl := player.pos - e.pos
 			var n := to_pl.normalized() if to_pl.length_squared() > 1e-4 else Vector2.from_angle(e.facing)
@@ -2861,12 +2906,17 @@ static func order_hits(o: Dictionary, p: Vector2, pr: float) -> bool:
 
 
 func _resolve_order(eid: int, o: Dictionary) -> void:
+	if bool(o.get("live", false)):   # 몸으로 하는 공격(물기): 예고 때 자리가 아니라 지금 주둥이가 있는 자리
+		var body := enemy_by_id(eid)
+		if body != null:
+			o["center"] = body.pos + (o["dir"] as Vector2) * float(o["at"])
 	if str(o["shape"]) == "wall":   # 이제부터 간다 — 맞는지는 _tick_enemy_pending이 틱마다
 		_enemy_walls.append({"id": eid, "o": o, "at": 0.0, "hit": false})
 		events.push(&"boss_strike", {"id": eid, "o": o, "landed": false})
 		return
 	var landed := order_hits(o, player.pos, player.radius) and player.take_hit(float(o["dmg"]) * in_k(enemy_by_id(eid)))
 	events.push(&"boss_strike", {"id": eid, "o": o, "landed": landed})
+	rules.on_strike(enemy_by_id(eid), o)
 	# 끌어당김(사슬 갈고리): 맞으면 기술 쓴 자리 쪽으로 pull m(벽 앞에서 멈춤)
 	if landed and float(o.get("pull", 0.0)) > 0.0 and player.alive:
 		var to: Vector2 = o.get("from", o["center"])
@@ -2881,6 +2931,8 @@ func _resolve_order(eid: int, o: Dictionary) -> void:
 			events.push(&"player_pulled", {"from": to, "to": player.pos})
 	# 남는 장판: tick초마다 같은 자리 다시 판정(예고 없이 짧게 깜박이며) — linger초 동안
 	var lg := float(o.get("linger", 0.0))
+	if o.has("lingering") and lg <= 0.0:
+		rules.harden(o)
 	if lg > 0.0:
 		var nx := o.duplicate()
 		var tk := maxf(float(o.get("tick", 0.5)), 0.2)
