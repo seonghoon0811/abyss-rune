@@ -511,7 +511,7 @@ static func _hero_library() -> AnimationLibrary:
 ## 사람 뼈대 적 몸마다 누더기 색(같은 감염자 천을 같이 쓰되 보스는 제 색으로): 문지기 = 녹회 수의
 const ANCIENT_STONE: Texture2D = preload("res://assets/textures/ancient_stone_diff.jpg")
 const ANCIENT_STONE_NOR: Texture2D = preload("res://assets/textures/ancient_stone_nor.jpg")
-const FOE_RAGS_TINT := {"foe_gatekeeper": Color(0.42, 0.47, 0.43),
+const FOE_RAGS_TINT := {"foe_gatekeeper": Color(1.1, 1.14, 1.14),
 	"foe_lamp_husk": Color(0.62, 0.6, 0.57), "foe_lampkeeper": Color(0.6, 0.59, 0.57),   # 재색 수의
 	# 바랜 수비대 외투(먼지 앉은 검푸른 회색) — 드랄은 조금 더 짙게
 	"foe_garrison_husk": Color(0.44, 0.47, 0.53), "foe_garrison_archer": Color(0.44, 0.47, 0.53),
@@ -838,7 +838,7 @@ static func _gk_mat(nm: String) -> StandardMaterial3D:
 		match nm:
 			"gk_stone":   # 묘지에 오래 선 잿빛 돌(어두운 납골당에서 몸과 갈라져 보이게 밝게)
 				m.albedo_texture = ANCIENT_STONE
-				m.albedo_color = Color(0.86, 0.87, 0.84)
+				m.albedo_color = Color(1.25, 1.35, 1.5)
 				m.normal_enabled = true
 				m.normal_texture = ANCIENT_STONE_NOR
 				m.normal_scale = 0.8
@@ -851,7 +851,7 @@ static func _gk_mat(nm: String) -> StandardMaterial3D:
 				m.metallic = 0.75
 				m.roughness = 0.45
 			"gk_iron":
-				m.albedo_color = Color(0.27, 0.25, 0.23)
+				m.albedo_color = Color(0.5, 0.47, 0.44)
 				m.metallic = 0.7
 				m.roughness = 0.5
 			_:   # 룬 홈: 녹회빛(이 보스의 색)

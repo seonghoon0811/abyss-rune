@@ -3,12 +3,13 @@ extends SceneTree
 ## 사람처럼: 예고를 --react초 늦게 알아채고 걸어서(늦으면 대시로) 피한다 · 등 뒤로 돌아가 때린다 · 기술은 준비되면 쓴다 ·
 ## 생명이 반 아래면 물약 · 교대 룬이 켜지면 --relay=1일 때 가서 선다. 쓰러지면 세고 다시 채워 싸움을 잇는다(길이를 재는 것이 목적).
 ##   godot --headless --path game -s res://tests/boss_bot.gd -- --foe=gatebearer [--lv=0(적 레벨)] [--class=berserker] [--seeds=4]
-##        [--react=0.35] [--relay=1] [--dodge=1] [--log(기술 차례)] [--set=spawn.boss_hp=5]
+##        [--react=0.35] [--relay=1] [--dodge=1] [--map=dungeon_01_f2] [--log(기술 차례)] [--set=spawn.boss_hp=5]
 ## 결과: 초 · 단계마다 든 초 · 맞은 수 · 쓰러진 수 · 담에 박힌 수 · 교대한 수 · 무릎 꿇은 수.
 
 const LIMIT := 600.0
 
 var _foe := "gatebearer"
+var _map := ""
 var _lv := 0
 var _cls := "berserker"
 var _seeds := 4
@@ -25,6 +26,7 @@ func _initialize() -> void:
 		var v := kv[1] if kv.size() > 1 else ""
 		match kv[0]:
 			"foe": _foe = v
+			"map": _map = v
 			"lv": _lv = v.to_int()
 			"class": _cls = v
 			"seeds": _seeds = v.to_int()
@@ -70,13 +72,25 @@ func _run(bal: Dictionary, input: Dictionary, seed_value: int) -> Dictionary:
 		var foe: Dictionary = nd["foes"][_foe]
 		e = w.add_enemy(str(foe["kind"]), pl.pos + Vector2(8, 0))
 		e.apply_named(_foe, foe, nd["tiers"][str(foe["tier"])])
+	elif _map != "":   # 진짜 보스 방(지키는 문·막힌 것까지 그대로)
+		World.spawn_default = true
+		w = World.new(data, seed_value, _map)
+		World.spawn_default = false
+		pl = w.player
+		g = pl.growth
+		for x in w.enemies:
+			if x.rank == "boss":
+				e = x
+		var out_dir := (e.pos - e.manner.post).normalized() if e.manner != null and e.manner.post != Vector2.INF else Vector2.RIGHT
+		pl.place(e.pos + out_dir * 7.0)
 	else:
 		e = w.add_enemy(_foe, Vector2.ZERO if _foe == "gatebearer" else pl.pos + Vector2(8, 0))
 		e.apply_rank("boss", data.section("spawn"), "")
 	if lv <= 0:
 		lv = 8
 	e.set_level(lv, pow(float(g.cfg["enemy_hp_lv"]), lv - 1), pow(float(g.cfg["enemy_dmg_lv"]), lv - 1))
-	w.give_moves(e)
+	if _map == "":
+		w.give_moves(e)
 	pl.set_level(lv, 0.0)
 	g.flags["sera_gift"] = true
 	for k: Variant in data.section("auto").keys():
@@ -152,6 +166,10 @@ func _run(bal: Dictionary, input: Dictionary, seed_value: int) -> Dictionary:
 			if _log:
 				print("  %6.1f %d단계 %s" % [w.time, e.phase, mid])
 			out["moves"][mid] = int((out["moves"] as Dictionary).get(mid, 0)) + 1
+		if _log and int(w.time) % 4 == 0 and int(w.time) != int(w.time - w.dt):
+			print("  %6.1f 생명 %.0f%% %s %s 사이 %.1f · 나 %s %s %s" % [w.time, 100.0 * e.hp / e.hp_max, Enemy.State.keys()[e.state],
+				("%s%s 사람과 문 %.1f" % [e.manner.act, " 돌아섬" if e.manner.away else "", pl.pos.distance_to(e.manner.post)]) if e.manner != null else "",
+				pl.pos.distance_to(e.pos), w.map.id, pl.pos, Player.Act.keys()[pl.act]])
 		for ev in w.events.drain():
 			match ev["kind"]:
 				&"hit":

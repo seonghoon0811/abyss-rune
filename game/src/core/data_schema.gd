@@ -175,6 +175,7 @@ const BALANCE: Dictionary = {
 		"tempo_by_kind": "dict:num:0.3..3",
 		"moves": "dict:dict",
 		"seqs": "dict:dict",     # 몸마다 네 칸 차례와 단계(g1.3.230) — test_boss_rules가 확인
+		"manners": "dict:dict",  # 기술 사이의 몸가짐(BossManner, g1.3.241) — test_boss_manner가 확인
 		"rules": "dict:dict",    # 그 싸움에만 있는 규칙(BossRules)
 	},
 	"enemies": "dict:dict",

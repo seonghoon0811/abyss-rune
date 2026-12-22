@@ -185,7 +185,9 @@ func test_boss_new_mechanics() -> void:
 	w.player.hp = 99999.0
 	var c := PlayerCmd.new()
 	c.cursor = w.player.pos
-	var e := _kit_boss(w, "dungeon_01")
+	var e := _boss(w)
+	var bs := w.data.section("boss")
+	e.set_moves(bs["moves"], ["grave_call", "smash"], bs["boss_cfg"])   # 문지기에게서 뺀 기술(g1.3.241) — 부르기 규칙은 그대로 본다
 	_force(w, e, "grave_call")
 	_run(w, c, 2.2)
 	var adds := 0

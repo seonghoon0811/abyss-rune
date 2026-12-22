@@ -37,6 +37,8 @@ func _run() -> void:
 	for x in w.enemies:
 		if x.rank == "boss":
 			e = x
+	if _a.has("gfx"):
+		(m.get("view") as WorldView).graphics.set_level(int(str(_a["gfx"])))
 	w.player.iframe_t = 99999.0
 	var out := (e.pos - e.manner.post).normalized() if e.manner != null and e.manner.post != Vector2.INF else Vector2.RIGHT
 	w.player.place(e.pos + out * 9.5)
@@ -107,6 +109,8 @@ func _play(t: float, side: float) -> void:
 			break
 	if away != Vector2.ZERO:
 		_go(away)
+	elif fmod(t, 6.5) > 4.2:   # 몇 번 때리고는 곁을 벗어나 둘레를 돈다(사람처럼)
+		_go(p + to.normalized().rotated(side * PI * 0.5 + (0.45 if to.length() > 4.6 else -0.45) * side) * 1.6)
 	elif to.length() > e.radius + 1.7:
 		_go(e.pos - to.normalized().rotated(0.5 * side) * (e.radius + 1.2))
 	else:
@@ -121,9 +125,10 @@ func _go(q: Vector2) -> void:
 
 
 func _frame() -> void:
-	RenderingServer.render_loop_enabled = _n % int(str(_a["every"])) == 0
+	var take := _n % int(str(_a["every"])) == 0
+	root.disable_3d = not take   # 찍지 않는 장면은 3D를 그리지 않는다(소프트웨어 그리기)
 	await process_frame
-	if RenderingServer.render_loop_enabled:
+	if take:
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_jpg(str(_a["out"]).path_join("%05d.jpg" % _n), 0.88)
 	_n += 1

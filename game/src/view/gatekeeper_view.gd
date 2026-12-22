@@ -46,11 +46,18 @@ func setup(v: EnemyView, w: World, combat: CombatFx) -> void:
 		_gate.position = Vector3(at.x - out.x * 0.9, 0.0, at.y - out.y * 0.9)
 		_gate.rotation.y = atan2(out.x, out.y)
 		add_child(_gate)
+		var moss := OmniLight3D.new()   # 문 앞을 적시는 식은 룬 빛: 멀리서도 문이 문으로 읽히게
+		moss.light_color = Color(0.72, 0.86, 0.84)
+		moss.light_energy = 3.0
+		moss.omni_range = 8.5
+		moss.shadow_enabled = false
+		moss.position = Vector3(at.x + out.x * 3.4, 4.6, at.y + out.y * 3.4)
+		add_child(moss)
 	# 어두운 납골당에서 거인이 검은 덩어리로 묻혔다 → 머리 앞 위에서 비추는 식은 룬 빛 하나(그림자 없음)
 	_lamp = OmniLight3D.new()
-	_lamp.light_color = Color(0.78, 0.9, 0.84)
-	_lamp.light_energy = 2.4
-	_lamp.omni_range = 11.0
+	_lamp.light_color = Color(0.9, 0.94, 0.95)
+	_lamp.light_energy = 8.0
+	_lamp.omni_range = 13.0
 	_lamp.omni_attenuation = 1.1
 	_lamp.shadow_enabled = false
 	add_child(_lamp)

@@ -450,15 +450,25 @@ func exit_spots() -> Array[Dictionary]:
 	return out
 
 
+## 이 출구를 몸으로 막고 선 보스(g1.3.241, 문지기). 살아 있는 동안은 지나갈 수 없다. 없으면 null.
+func exit_keeper(at: Vector2) -> Enemy:
+	for e in enemies:
+		if e.manner != null and e.state != Enemy.State.DEAD and e.manner.post != Vector2.INF and e.manner.post.distance_squared_to(at) < 0.25:
+			return e
+	return null
+
+
 func _exit_input(cmd: PlayerCmd) -> PlayerCmd:
-	var spots := exit_spots()
+	var spots := exit_spots().filter(func(sp: Dictionary) -> bool:   # 싸우는 중에 문을 눌러 그리로 걸어가 버리지 않게
+		var k := exit_keeper(sp["at"])
+		return k == null or k.state == Enemy.State.IDLE)
 	if spots.is_empty():
 		exit_want = ""
 		return cmd
 	# 가까이 서면 한 번 알림(무슨 키로 어디로 가는지)
 	var near := ""
 	var near_name := ""
-	for sp in spots:
+	for sp: Dictionary in spots:
 		if player.pos.distance_to(sp["at"]) <= float(sp["r"]) + EXIT_KEY_R:
 			near = str(sp["id"])
 			near_name = str(sp["name"])
@@ -472,7 +482,7 @@ func _exit_input(cmd: PlayerCmd) -> PlayerCmd:
 		c.presses.erase(&"interact")   # G로 고른 출구는 이 칸 _check_exits·_check_portal에서 바로 넘어감
 		return c
 	if (cmd.attack_pressed or cmd.move_pressed) and cmd.target_id < 0:
-		for sp in spots:
+		for sp: Dictionary in spots:
 			if cmd.cursor.distance_to(sp["at"]) <= float(sp["r"]) + EXIT_CLICK_R:
 				exit_want = str(sp["id"])
 				var c2 := cmd.copy()
@@ -503,6 +513,13 @@ func _check_exits() -> void:
 		var r := float(mk.get("r", 1.5))
 		if _wants_exit(str(mk.get("id", "")), MapDef.marker_pos(mk), r):
 			exit_want = ""
+			var keeper := exit_keeper(MapDef.marker_pos(mk))
+			if keeper != null:
+				if time - _locked_hint_t > 4.0:
+					_locked_hint_t = time
+					events.push(&"locked", {"id": str(mk.get("id", "")), "text": str(keeper.manner.cfg.get("bar_say", "길을 막고 서 있다"))})
+				keeper.wake()
+				continue
 			if str(mk.get("need", "")) != "" and not flags.has(str(mk["need"])):
 				if time - _locked_hint_t > 4.0:
 					_locked_hint_t = time

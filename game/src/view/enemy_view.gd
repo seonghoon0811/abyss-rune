@@ -70,6 +70,7 @@ var _bark: Label3D = null    ## 네임드·보스 대사(g1.3.71): 이름 위 �
 var _bark_t: float = 0.0
 var _fx: CombatFx
 var _aura: MeshInstance3D     ## 정예·네임드·보스 발밑 오라(g1.3.25)
+var _aura_off := false
 var _body := "ghoul"          ## 몸 모델(g1.3.61)
 var _human := false           ## 사람 걸음·서기 동작(약탈자·노예상)
 var _loco := PackedStringArray(["z_idle", "z_walk", "z_run"])   ## 서기·걷기·뛰기 동작 이름(cfg "loco"로 바꿈)
@@ -182,6 +183,7 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 		# g1.3.60(아트 규칙 0-4·3-4-1): 빛 룬(안쪽 금빛) + 뒤틀린 룬(자주) 두 색, 보스는 땅으로 번지는 룬 금까지
 		_add_aura(Color(0.95, 0.68, 0.3), {"minor": 2.2, "named": 2.9, "mid": 3.5}.get(e.tier, 2.9) if e.rank == "named" else 3.6, 0.5 if not beastly else 0.3, not beastly)   # 짐승 발밑엔 룬 눈금 고리가 없다
 		var am := _aura.material_override as ShaderMaterial
+		_aura_off = e.manner != null   # 바닥 고리가 큰 몸을 떠 있어 보이게 했다: 몸가짐이 있는 보스는 몸으로 읽힌다(g1.3.241)
 		am.set_shader_parameter(&"twist", 1.0)
 		am.set_shader_parameter(&"veins", 1.0 if e.rank == "boss" or e.tier == "mid" else 0.0)
 		am.set_shader_parameter(&"noise_tex", NOISE_TEX)
@@ -230,7 +232,7 @@ func render(alpha: float, delta: float, dist: float, cam_basis: Basis) -> void:
 		model.hitstop(0.1)
 		model.anim.speed_scale = 0.0
 	if _aura != null:
-		_aura.visible = e.state != Enemy.State.DEAD
+		_aura.visible = e.state != Enemy.State.DEAD and not _aura_off
 	if _wisps != null:
 		var alive := e.state != Enemy.State.DEAD
 		_wisps.emitting = alive
@@ -279,7 +281,7 @@ func on_hit(crit: bool, died: bool, dir := Vector2.ZERO) -> void:
 	if dir != Vector2.ZERO and not died:
 		model.flinch(dir, (0.25 if enemy.rank == "boss" else 0.45) * (1.6 if crit else 1.0))
 		_hit_big = crit
-	_flash = 1.0 if not crit else 1.3
+	_flash = (1.0 if not crit else 1.3) * (0.32 if enemy.rank == "boss" else 1.0)   # 거인은 온몸이 하얗게 날아가 동작이 안 보였다(g1.3.241)
 	model.hitstop(0.09 if crit or died else 0.06)
 
 

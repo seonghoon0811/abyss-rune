@@ -183,7 +183,7 @@ func tick(e: Enemy, dt: float, w: World, dist: float, to_pl: Vector2, gap: float
 		"circle":
 			go = (Vector2(-n.y, n.x) * _side + n * clampf((dist - 3.0) * 0.35, -0.5, 0.6)).normalized() * sp * 0.9
 		"back":
-			go = -n * sp * 0.85 if dist < 5.0 else Vector2.ZERO
+			go = -n * sp if dist < 5.0 else Vector2.ZERO
 	if not _go(e, go, to_pl.angle(), dt, w) and act == "circle":
 		_side = -_side
 	return true
@@ -207,8 +207,9 @@ func _choose(e: Enemy, w: World, gap: float, dist: float) -> void:
 		var id := str(a[0])
 		if id == act or (id == "back" and dist > 4.0) or (id == "press" and dist < 1.8) or (id == "guard" and post == Vector2.INF):
 			continue
-		ok.append(a)
-		total += float(a[1])
+		var k := float(a[1]) * (2.5 if dist < 2.6 and id in ["back", "circle"] else 1.0)   # 바짝 붙으면 선 채로 맞지 않고 자리를 옮긴다
+		ok.append([id, k])
+		total += k
 	var x := w.rng.range_f(0.0, maxf(total, 0.01))
 	act = "stare"
 	for a: Array in ok:

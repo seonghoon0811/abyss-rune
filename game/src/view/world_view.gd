@@ -666,7 +666,7 @@ func _on_hit(e: Dictionary) -> void:
 	var h := 1.2
 	if ev != null:
 		ev.on_hit(crit, died, dir)
-		h = ev.enemy.height * ev.scale_k * 0.62
+		h = minf(ev.enemy.height * ev.scale_k * 0.62, 2.0)   # 거인도 칼이 닿는 높이에서 튄다(g1.3.241)
 	var at := Vector3(pos.x, h, pos.y)
 	var auto := str(e.get("src", "")) == "auto"
 	var big := not auto and (crit or died or int(e.get("combo", 0)) >= 2 or str(e.get("src", "")) == "skill")
@@ -1157,7 +1157,7 @@ func _render_shadows() -> void:
 		_shadows.add(-1, pm.foot(), 0.0, world.player.radius * 1.35)
 	for v: EnemyView in _enemy_views.values():
 		if v.visible:
-			_shadows.add(v.enemy.id, v.model.foot(), 0.0, v.enemy.radius * 1.3, v.shadow_fade() * ENEMY_SHADOW, v.shadow_along())
+			_shadows.add(v.enemy.id, v.model.foot(), 0.0, v.enemy.radius * (1.9 if v.enemy.rank == "boss" else 1.3), v.shadow_fade() * ENEMY_SHADOW, v.shadow_along())
 	if map_view != null:
 		for cm: CharacterModel in map_view.npcs:
 			if cm.is_visible_in_tree():
