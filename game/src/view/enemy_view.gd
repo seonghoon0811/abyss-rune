@@ -214,7 +214,7 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 	if e.crew >= 0:
 		model.add_tool(0.55)
 	if str(cfg.get("relic", "")) != "":
-		model.add_relic(str(cfg["relic"]))   # 네임드마다 지닌 물건(g1.3.210)
+		model.add_relic(str(cfg["relic"]), cfg.get("relic_fit", []))   # 네임드마다 지닌 물건(g1.3.210)
 	if _fly > 0.0:
 		_add_ground_shadow(float(cfg.get("radius", 0.4)) * 2.2)
 	if cfg.has("aura"):
@@ -812,12 +812,11 @@ func signal_fires(n: int, t: float) -> void:
 	if is_instance_valid(_fires):
 		_fires.queue_free()
 	_fires = Node3D.new()
-	_fires.position = Vector3(0, enemy.height * scale_k + 1.1, 0)
+	_fires.position = Vector3(0, enemy.height * scale_k + 2.05, 0)   # 이름과 두 줄 대사 위
 	add_child(_fires)
-	var side := get_viewport().get_camera_3d().global_basis.x if get_viewport().get_camera_3d() != null else Vector3.RIGHT
 	for i in n:
 		var f := FireFx.flame(Vector3.ZERO, 0.2, 0.95, "ember", "torch")
-		f.position = global_basis.inverse() * (side * (float(i) - float(n - 1) * 0.5) * 0.85)
+		f.position.x = (float(i) - float(n - 1) * 0.5) * 0.85
 		_fires.add_child(f)
 		f.scale = Vector3.ONE * 0.01
 		var tw := f.create_tween()
@@ -855,6 +854,8 @@ func _update_bar(cam_basis: Basis, delta: float) -> void:
 		_note.modulate.a = clampf(_note_t / 0.5, 0.0, 1.0)
 		_note.visible = _note_t > 0.0
 	var bark_low := false
+	if is_instance_valid(_fires):   # 몸이 돌아도 불빛 줄은 늘 화면 가로로 서서 수가 읽힌다
+		_fires.global_basis = Basis(Vector3.UP, atan2(-cam_basis.x.z, cam_basis.x.x))
 	if _bark != null and _bark.visible:
 		_bark_t -= delta
 		_bark.position = Vector3(0, e.height * scale_k + 1.2, 0)   # g1.3.168: 이름과 한 줄 띄움(지적 13)

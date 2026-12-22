@@ -32261,7 +32261,12 @@
               -1
             ]
           ]
-        }
+        },
+        "relic_fit": [
+          -0.12,
+          -0.42,
+          0.62
+        ]
       }
     },
     "moves": {
@@ -32638,9 +32643,9 @@
             "toss": {
               "mesh": "rock_dark_b",
               "how": "arc",
-              "size": 5.5,
+              "size": 1.5,
               "hold": 0.05,
-              "glow": 0.35
+              "glow": 0.9
             }
           },
           {
@@ -32657,9 +32662,9 @@
             "toss": {
               "mesh": "rock_dark_b",
               "how": "arc",
-              "size": 5.5,
+              "size": 1.5,
               "hold": 0.05,
-              "glow": 0.35
+              "glow": 0.9
             }
           },
           {
@@ -32676,9 +32681,9 @@
             "toss": {
               "mesh": "rock_dark_b",
               "how": "arc",
-              "size": 5.5,
+              "size": 1.5,
               "hold": 0.05,
-              "glow": 0.35
+              "glow": 0.9
             }
           }
         ],
@@ -40847,10 +40852,10 @@
             "toss": {
               "mesh": "rock_dark_b",
               "how": "arc",
-              "size": 5.0,
+              "size": 1.5,
               "lift": 2.4,
               "hold": 0.05,
-              "glow": 0.35
+              "glow": 0.9
             }
           },
           {
@@ -40867,10 +40872,10 @@
             "toss": {
               "mesh": "rock_dark_b",
               "how": "arc",
-              "size": 5.0,
+              "size": 1.5,
               "lift": 2.4,
               "hold": 0.05,
-              "glow": 0.35
+              "glow": 0.9
             }
           },
           {
@@ -40887,10 +40892,10 @@
             "toss": {
               "mesh": "rock_dark_b",
               "how": "arc",
-              "size": 5.0,
+              "size": 1.5,
               "lift": 2.4,
               "hold": 0.05,
-              "glow": 0.35
+              "glow": 0.9
             }
           },
           {
@@ -40907,10 +40912,10 @@
             "toss": {
               "mesh": "rock_dark_b",
               "how": "arc",
-              "size": 6.0,
+              "size": 1.5,
               "lift": 2.4,
               "hold": 0.05,
-              "glow": 0.35
+              "glow": 0.9
             }
           }
         ],
@@ -40959,7 +40964,7 @@
             "lead": 0.82,
             "shape": "cone",
             "length": 4.4,
-            "angle": 140,
+            "angle": 120,
             "ang": -10,
             "dmg": 0.8,
             "fx": "swipe"
@@ -40969,7 +40974,7 @@
             "lead": 0.78,
             "shape": "cone",
             "length": 4.4,
-            "angle": 140,
+            "angle": 120,
             "ang": 10,
             "dmg": 0.9,
             "fx": "swipe"
