@@ -182,7 +182,7 @@ func pre_tick(w: World, cmd: PlayerCmd) -> PlayerCmd:
 		asked = cmd.loot_id
 	elif cmd.pressed(&"interact") and cmd.use_id < 0:
 		var n := nearest(p.pos, 3.5)
-		# 짐이 가득 차면 못 줍는 물건이 G를 가로채지 않는다(g1.3.327, 묘소 봇: 곁의 주검을 끝내 못 뒤졌다)
+		# 짐이 가득 차면 못 줍는 물건이 G를 가로채지 않는다(g1.3.328, 묘소 봇: 곁의 주검을 끝내 못 뒤졌다)
 		if n >= 0 and (p.growth.bag.size() < p.growth.bag_size() or w.inter.nearest(p.pos, float(w.data.section("interact").get("key_r", 3.5))) < 0):
 			asked = n
 	if asked >= 0 and index_of(asked) >= 0:

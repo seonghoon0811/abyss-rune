@@ -29,7 +29,7 @@ func test_drop_in_wall_can_be_picked() -> void:
 	check(tried >= 3, "막힌 자리 물건 %d개로 시험" % tried)
 
 
-## 짐이 가득 찼을 때 발밑의 못 줍는 물건이 G를 가로채면, 곁의 주검·상자·종을 끝내 쓸 수 없었다(g1.3.327).
+## 짐이 가득 찼을 때 발밑의 못 줍는 물건이 G를 가로채면, 곁의 주검·상자·종을 끝내 쓸 수 없었다(g1.3.328).
 func test_full_bag_does_not_swallow_the_key() -> void:
 	var w := World.new(default_data(), 1, "monastery_01")
 	var it: Dictionary = w.inter.items[w.inter.index_of("m_tent_rem")]

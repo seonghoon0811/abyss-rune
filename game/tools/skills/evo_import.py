@@ -183,6 +183,8 @@ def one_sum(s):
             t += staff_sum(s, s["staff"])
         if s.get("wall"):   # 천벽: 내 공격이 닿을 때 쏟아짐 n번
             t += s["wall"].get("shatter", {}).get("mul", 0.0) * s["wall"].get("n", 3)
+        if s.get("posts"):   # 돌기둥 처형장: 기둥마다 깨지며 한 번(이어 깨짐)
+            t += s["posts"].get("shatter", {}).get("mul", 0.0) * len(s["posts"].get("pts", []))
         return t
     if sh == "ring_wave":
         return s.get("mul", 1.0)

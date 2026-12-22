@@ -114,6 +114,13 @@ var block_t: float = 99.0
 var _after_block: Dictionary = {}
 var zig_pts: Array = []
 var trail_t: float = 0.0           ## 잿불 회오리 자국 다음까지
+## 양손도끼(12-23 새 무기, 연출 전): 무기의 「불씨만큼 넓어짐」(kits.<무기>.ember_area {k}) — 쓰는 순간 가진 불씨 하나마다
+## 이 기술의 판정 크기 +k배(World._resolve_skill_strike가 읽음). 박자 누르기(천둥의 삼박 def.beat {from, to, k}) — from~to초에
+## 다시 누르면 beat_ok(beat 표시 판정이 k배), from 전에 누르면 놓침(beat_miss — 마구 누르기 막음).
+var _ember_area: Dictionary = {}
+var area_k: float = 1.0
+var beat_ok := false
+var beat_miss := false
 
 ## 성장(5단계 성장 v2): 레벨·경험치·단련 점·칸 열림·그릇 룬·도감·빛 조각은 Growth가 가진다(저장 단위).
 ## 직업 기본 수치(_hp_base 등)는 1레벨 값이고, refresh_stats가 레벨 능력치를 얹어 hp_max·rune_max·crit을 다시 정한다.
@@ -275,6 +282,7 @@ func _init(data: GameData) -> void:
 	growth.gear_cfg = data.balance.get("gear", {})
 	_data = data
 	_after_block = data.kit().get("after_block", {})
+	_ember_area = data.kit().get("ember_area", {})
 	growth.art_weapon = data.art_weapons(class_id)
 	growth.set_default_slots(data.loadout(class_id))
 	rebuild_skills()
@@ -813,6 +821,11 @@ func _try_skill(cmd: PlayerCmd) -> bool:
 	burned = 0
 	guard_hits = 0
 	trail_t = 0.0
+	beat_ok = false
+	beat_miss = false
+	area_k = 1.0
+	if not _ember_area.is_empty() and str(def.get("kind", "")) == "art":   # 양손도끼: 가진 불씨만큼 찍는 자리가 넓어짐(태우기 전 수)
+		area_k = 1.0 + float(_ember_area.get("k", 0.06)) * float(embers)
 	if bool(def.get("burn", false)) and embers > 0:   # 무거운 기술: 불씨를 다 태워 이 기술 피해를 키움
 		burned = embers
 		burn_k = 1.0 + ember_dmg * float(embers)
@@ -911,6 +924,13 @@ func _tick_skill(cmd: PlayerCmd, dt: float) -> void:
 			_turn_toward(skill_dir.angle(), dt)
 			return
 	_turn_toward(skill_dir.angle(), dt)
+	if def.get("beat") is Dictionary and cmd.pressed(skill_key) and not beat_ok and not beat_miss and act_t > 0.1:
+		var bt: Dictionary = def["beat"]   # 천둥의 삼박: 박자에 맞춰 다시 누름(누른 것은 다음 쓰기로 남기지 않음)
+		_skill_buf = -1.0
+		if act_t >= float(bt.get("from", 0.9)) and act_t <= float(bt.get("to", 1.3)):
+			beat_ok = true   # 화면·소리는 beat_ok가 켜진 칸을 읽음
+		elif act_t < float(bt.get("from", 0.9)):
+			beat_miss = true
 	if def.has("dash"):
 		var t0 := float(def.get("dash_from", 0.0))
 		var t1 := float(def.get("dash_to", 0.2))
@@ -1320,7 +1340,7 @@ func _read_move(cmd: PlayerCmd) -> void:
 		path.append(goal)
 		_last_goal = goal
 		return
-	# 길을 잃었나: 싸우거나 맞아 멈추면 길이 지워진다. 커서가 그대로라고 다시 안 찾으면 누르고 있어도 제자리에 선다(g1.3.327, 수도원 봇이 찾음)
+	# 길을 잃었나: 싸우거나 맞아 멈추면 길이 지워진다. 커서가 그대로라고 다시 안 찾으면 누르고 있어도 제자리에 선다(g1.3.328, 수도원 봇이 찾음)
 	var lost := path.is_empty() and goal.distance_squared_to(pos) > 0.25
 	var moved_goal := _last_goal == Vector2.INF or goal.distance_squared_to(_last_goal) > 0.25
 	if cmd.move_pressed or (_repath_cd <= 0.0 and (moved_goal or lost)):

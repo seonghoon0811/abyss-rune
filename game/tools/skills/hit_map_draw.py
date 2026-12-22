@@ -66,7 +66,21 @@ def _draw_panel(dr, d, top, fs):
     for z in d["zones"]:
         cx, cy = _px(z[0], z[1], ox, oy)
         r = z[2] * S
-        dr.ellipse([cx - r, cy - r, cx + r, cy + r], outline=(90, 190, 230), width=2)
+        ln = z[4] if len(z) > 4 else 0.0
+        if ln > 0:   # 긴 틈(심연 개방): pos → pos + dir × length, 반너비 r
+            ex, ey = _px(z[0] + z[5] * ln, z[1] + z[6] * ln, ox, oy)
+            nx, ny = -z[6] * r, z[5] * r
+            sy = -1 if _px(0, 1, 0, 0)[1] < _px(0, 0, 0, 0)[1] else 1
+            dr.line([cx + nx, cy + ny * sy, ex + nx, ey + ny * sy], fill=(90, 190, 230), width=2)
+            dr.line([cx - nx, cy - ny * sy, ex - nx, ey - ny * sy], fill=(90, 190, 230), width=2)
+            for px_, py_ in ((cx, cy), (ex, ey)):
+                dr.ellipse([px_ - r, py_ - r, px_ + r, py_ + r], outline=(90, 190, 230), width=1)
+        elif len(z) > 7 and z[7]:   # 돌기둥: 기둥마다 작은 네모(장판 테 대신)
+            for q in z[7]:
+                qx, qy = _px(q[0], q[1], ox, oy)
+                dr.rectangle([qx - 5, qy - 5, qx + 5, qy + 5], outline=(90, 190, 230), width=2)
+        else:
+            dr.ellipse([cx - r, cy - r, cx + r, cy + r], outline=(90, 190, 230), width=2)
     for (x, y), v in zip(d["at"], d["dmg"]):
         cx, cy = _px(x, y, ox, oy)
         if v <= 0:

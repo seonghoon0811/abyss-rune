@@ -21,7 +21,7 @@ func test_seeds_pass_audit() -> void:
 	var data := default_data()
 	var bad := 0
 	var notes := PackedStringArray()
-	# g1.3.61: 지하 셋 + 작은 심연 둘 — 조리법마다 시드 12개(g1.3.327 묘소는 정해진 도면이라 뺌 → test_crypt)
+	# g1.3.61: 지하 셋 + 작은 심연 둘 — 조리법마다 시드 12개(g1.3.328 묘소는 정해진 도면이라 뺌 → test_crypt)
 	for id: String in ["dungeon_02", "dungeon_03", "rift_01", "rift_02"]:
 		for s in 12:
 			var r := DungeonAudit.audit(data, id, 1000 + s * 7919)

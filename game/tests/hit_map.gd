@@ -12,7 +12,8 @@ var _evo := ""
 var _glyphs := false
 var _weapon := ""
 const SECS := {"boreumdal": 13.4, "deungdae": 8.8, "ieumjul": 6.0, "byeorak": 3.0, "haetgwi": 2.8, "geuneul": 2.6,
-	"bitjang": 5.4, "bitgil": 4.8, "dolpalmae": 3.6, "doldam": 4.5, "barammaki": 3.5, "moli": 4.0, "milmul": 3.4}
+	"bitjang": 5.4, "bitgil": 4.8, "dolpalmae": 3.6, "doldam": 4.5, "barammaki": 3.5, "moli": 4.0, "milmul": 3.4,
+	"maetdol": 3.8, "goljjagi": 6.2, "baramgaebi": 2.8}
 
 
 func _initialize() -> void:
@@ -97,7 +98,11 @@ func _map(id: String, nm: String) -> Dictionary:
 		for ev in w.events.drain():
 			if ev["kind"] == &"zone_add":
 				var zp: Vector2 = ev["pos"] - o
-				zones.append([zp.x, zp.y, float(ev["r"]), str(ev.get("zkind", ""))])
+				var zd: Vector2 = ev.get("dir", Vector2.RIGHT)
+				var pts: Array = []
+				for q: Vector2 in ev.get("posts", []):
+					pts.append([(q - o).x, (q - o).y])
+				zones.append([zp.x, zp.y, float(ev["r"]), str(ev.get("zkind", "")), float(ev.get("length", 0.0)), zd.x, zd.y, pts])
 			elif ev["kind"] == &"delayed_strike" or ev["kind"] == &"skill_strike":
 				var a: Vector2 = (ev.get("a", ev.get("from", o)) as Vector2) - o
 				var b: Vector2 = (ev.get("b", ev.get("to", o)) as Vector2) - o
