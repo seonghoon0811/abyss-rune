@@ -228,7 +228,7 @@ func _run() -> void:
 			ri = i
 			break
 	g.equip["ring1"] = _roll("ring", 3)
-	g.equip["ring2"] = _roll("ring", 3)
+	g.equip.erase("ring2")   # 반지 칸 하나가 비어도 비교가 떠야 함
 	_ev_move(_cell(ri), false)
 	await _frames(2)
 	var found := false

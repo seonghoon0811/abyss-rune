@@ -799,6 +799,8 @@ func _bag_cell(r: Rect2, it: Dictionary, i: int) -> void:
 		_buttons.append([r, "gear_equip", i])
 	if pass_f:
 		var cmp: Dictionary = g.equip.get(g.equip_key_for(it), {}) if g.can_equip(it) else {}
+		if cmp.is_empty() and str(it.get("slot", "")) == "ring":   # 반지 칸 하나가 비면 낀 다른 반지와 비교(12-22 점검)
+			cmp = g.equip.get("ring1", g.equip.get("ring2", {}))
 		var hint := "누르면 보관함에 맡김" if stash_open else ("누르면 부술 것으로 고름" if bag_salv else "오른쪽 누름 · 끼기    Ctrl 누름 · 잠그기")
 		_hits.append([r, str(it["name"]), PackedStringArray(), Gear.grade_color(grade), true, it, cmp, hint])
 
