@@ -114,6 +114,7 @@ var _p2_gap := 0.55              ## 2단계 쉬는 틈 배율
 var _p2_tempo := 0.86            ## 2단계 기술 시간 배율
 var stagger: float = 0.0
 var stagger_max: float = 0.0     ## 0이면 무력화 없음
+var act_boss := false            ## 막 끝 보스(balance enemies.<종류>.act_boss) — 체력 배율 spawn.act_boss_hp
 var groggy_new := false          ## 방금 무력화됨 — World가 다음 적 차례에 소식(boss_groggy)을 내고 끈다
 var groggy_time: float = 2.5
 var orders: Array = []           ## 이번 칸에 낸 공격(World가 예고를 띄우고 lead초 뒤 판정)
@@ -177,6 +178,7 @@ func setup(kind_name: String, cfg: Dictionary, at: Vector2) -> void:
 	fly = float(cfg.get("fly", 0.0))
 	aura = cfg.get("aura", {}) as Dictionary
 	_boss_kind = bool(cfg.get("boss_body", false))
+	act_boss = bool(cfg.get("act_boss", false))
 	guard = cfg.get("guard", {}) as Dictionary
 	swarm = bool(cfg.get("swarm", false))
 	shard_k = 0.0 if swarm else 1.0
@@ -305,9 +307,13 @@ func go_home() -> void:
 		_enter(State.RETURN)
 
 
-## 순위(정예·네임드·보스) 배율. 정예는 종류 자체가 정예(거구)라 배율 없음.
+## 순위(정예·네임드·보스) 배율. 정예는 종류 자체가 정예(거구 등)라 r이 비어 있어도 정예 배율을 받는다.
 func apply_rank(r: String, s: Dictionary, label: String) -> void:
 	if r == "":
+		if rank == "elite":   # 정예는 종류가 정하지만 배율은 순위 표에서(시트 10 rank.정예, g1.3.221)
+			hp_max *= float(s.get("elite_hp", 1.0))
+			dmg *= float(s.get("elite_dmg", 1.0))
+			hp = hp_max
 		return
 	rank = r
 	if r == "named":
@@ -316,7 +322,7 @@ func apply_rank(r: String, s: Dictionary, label: String) -> void:
 		poise = true
 		name = label if label != "" else "이름 있는 " + name
 	elif r == "boss":
-		hp_max *= float(s.get("boss_hp", 5.0))
+		hp_max *= float(s.get("act_boss_hp", s.get("boss_hp", 5.0))) if act_boss else float(s.get("boss_hp", 5.0))   # 막 끝 보스는 더 길게(g1.3.222)
 		dmg *= float(s.get("boss_dmg", 1.5))
 		poise = true
 		name = label if label != "" else (name if _boss_kind else "묘역의 문지기")

@@ -192,9 +192,12 @@ const BALANCE: Dictionary = {
 		"pack_k": "num:0..5",
 		"gap_k": "num:0.1..5",
 		"horde": "dict",         # 몰려오는 떼(g1.3.211, Hordes)
+		"elite_hp?": "num:>0",
+		"elite_dmg?": "num:>0",
 		"named_hp": "num:>0",
 		"named_dmg": "num:>0",
 		"boss_hp": "num:>0",
+		"act_boss_hp?": "num:>0",
 		"boss_dmg": "num:>0",
 	},
 	"dark": {
