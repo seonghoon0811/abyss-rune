@@ -992,7 +992,7 @@ func letter_found(how: String, info: Dictionary) -> void:
 		var gt: Dictionary = lt.get("get", {})
 		if str(gt.get("how", "")) != how:
 			continue
-		if gt.has("map") and str(gt["map"]) != map.id:
+		if gt.has("map") and str(gt["map"]) != base_map_id(map.id):   # 던전 두 층은 한 곳으로 친다
 			continue
 		if gt.has("id") and str(gt["id"]) != str(info.get("id", "")):
 			continue

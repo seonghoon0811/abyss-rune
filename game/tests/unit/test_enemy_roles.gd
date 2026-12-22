@@ -64,7 +64,7 @@ func test_flying_enemy_has_height() -> void:
 func test_each_dungeon_has_its_own_boss() -> void:
 	var data := default_data()
 	var seen := {}
-	for mid: String in ["dungeon_01", "dungeon_02", "dungeon_03", "rift_01", "rift_02"]:
+	for mid: String in ["dungeon_01_f2", "dungeon_02_f2", "dungeon_03_f2", "rift_01_f2", "rift_02_f2"]:   # 보스는 아래층(g1.3.181)
 		World.spawn_default = true
 		var w := World.new(data, 7, mid)
 		World.spawn_default = false

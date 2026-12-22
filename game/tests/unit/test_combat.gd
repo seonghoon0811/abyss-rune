@@ -301,7 +301,10 @@ func test_field_packs_respawn_after_time_not_near_player() -> void:
 	var evs := _run(w, idle, 6.0)
 	eq(_count(evs, &"pack_respawned"), 0, "가까이 있으면 안 생김")
 	# 멀어지면 정한 시간이 지난 무리가 다시 생김
-	var out_at: Vector2 = w._pack_specs[(pi + 1) % w._pack_specs.size()]["at"]
+	var out_at := at
+	for k: int in w._pack_specs:   # 가장 먼 무리 자리로(지상 밀도 +50% 뒤로 이웃 번호는 가깝다)
+		if ((w._pack_specs[k] as Dictionary)["at"] as Vector2).distance_to(at) > out_at.distance_to(at):
+			out_at = (w._pack_specs[k] as Dictionary)["at"]
 	check(out_at.distance_to(at) > 32.0, "다른 무리 자리는 충분히 멀다")
 	w.player.place(out_at)
 	evs = _run(w, idle, 1.5)

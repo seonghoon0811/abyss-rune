@@ -211,9 +211,12 @@ func test_every_letter_place_exists() -> void:
 					if str(it["what"]) == how and (not gt.has("id") or str(it["id"]) == str(gt["id"])):
 						ok = true
 			"named", "boss":
-				for mk in m.markers:
-					if str(mk.get("type", "")) == "reward" and str(mk.get("reward", "")) == how:
-						ok = true
+				for fm: MapDef in [m, data.map(m.id + "_f2")]:   # 던전은 두 층(보스는 아래층)
+					if fm == null:
+						continue
+					for mk in fm.markers:
+						if str(mk.get("type", "")) == "reward" and str(mk.get("reward", "")) == how:
+							ok = true
 		check(ok, "%s: %s에 %s가 있음" % [lid, m.id, how])
 
 

@@ -1022,7 +1022,7 @@ func equip_skill(k: StringName, id: String) -> bool:
 	if act == Act.SKILL or _data == null:
 		return false
 	var pool := _data.skill_pool(class_id)
-	if not pool.has(id) or not growth.equip(k, pool[id]):
+	if not pool.has(id) or not growth.slot_skill(k, pool[id]):
 		return false
 	rebuild_skills()
 	return true

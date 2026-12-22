@@ -289,7 +289,7 @@ func rank_k(key: StringName, def: Dictionary = {}) -> float:
 
 ## 칸에 기술을 끼운다(언제든 공짜). Q·W = 몸 기술, E·R = 룬 글자. 다른 칸에 같은 기술이 있으면 두 칸을 맞바꾼다.
 ## 낱말(F)은 끼우지 않는다 — Player가 E·R 짝으로 정한다. 성공하면 true.
-func equip(key: StringName, def: Dictionary) -> bool:
+func slot_skill(key: StringName, def: Dictionary) -> bool:
 	var want := {&"skill_q": "art", &"skill_w": "art", &"skill_e": "letter", &"skill_r": "letter"}
 	if not want.has(key) or str(def.get("kind", "")) != want[key]:
 		return false
