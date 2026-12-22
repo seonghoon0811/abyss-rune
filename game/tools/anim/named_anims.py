@@ -41,6 +41,7 @@ MANNER = {
     "elda": [("mf", 1.7, "press3 back2 circle2", {})],                                        # 등을 보이려고 다가왔다 비틀거리며 물러남
     "bren": [("mr", 1.8, "circle3 look2 back2 press1", {"look": "mr_bark"})],                 # 사람들 쪽에 대고 소리침
     "wax_priest": [("lk", 1.4, "back2 circle2 stare3", {"stare": "lk_cup"})],                 # 촛불을 손으로 가림
+    "orban": [("lk", 1.6, "circle3 press2 stare3", {"stare": "lk_look"}), ("lf", 2.0, "press3 circle3 look2", {"look": "lf_look"})],   # 제가 올린 불빛을 올려다보며 셈
     "xbow_ned": [("mr", 2.0, "back4 circle3 look1", {"look": "mr_bark"})],                    # 거리를 벌리며 빚을 부름
 }
 
@@ -79,6 +80,8 @@ MOVES = {
                  "hush": [("lk_plant", 0, 1.3), ("lk_plant", 1, 2.4)], "last_name": [("g_hammer", 0, 1.2), ("g_hammer", 1, 2.0), ("g_slab", 0, 3.0)],
                  "roar": [("lk_call", 0, 1.05)]},
     "elda": {"elda_glass": [("mr_whirl", 0, 1.1)], "elda_stumble": [(F4, 0, 1.0), (F4, 1, 1.75), ("mf_rage", 2, 2.5)]},
+    "orban": {"orban_pot": [("lk_spark", 0, 1.7), ("lk_spark", 1, 2.45)], "orban_rake": [("lk_swing", 0, .95), ("lk_swing", 1, 1.7)],
+              "orban_three": [("lk_call", 0, 1.4)], "orban_two": [("lk_plant", 0, .95), ("g_stomp", 0, 3.6)]},
     "bren": {"bren_chain": [("mr_whirl", 0, 1.2)], "lash3": [("mr_chain", 0, .85), ("mr_swing", 1, 1.25), ("mr_swing", 2, 1.78)], "smash_s": [("mr_pick", 0, 1.1)]},
     "wax_priest": {"wax_line": [("lk_pour", 0, 1.2)], "wax_candle": [("lk_spark", 0, 1.3), ("lk_spark", 1, 1.8), ("lk_spark", 2, 2.3)]},
 }
