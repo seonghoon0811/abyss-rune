@@ -61,8 +61,11 @@ func _run() -> void:
 			await process_frame
 			waited += 1
 	if OS.get_cmdline_user_args().has("--title"):   # 지도에 들어설 때 뜨는 큰 이름
+		var hud: Node = _main.get("hud")
 		for i in 60:
 			await process_frame
+			if (hud.get("_banner") as CanvasItem).modulate.a > 0.9:
+				break
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png(_out.path_join("title.png"))
 	for f in _flags:
