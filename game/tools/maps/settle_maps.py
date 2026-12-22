@@ -245,7 +245,7 @@ def camp_guests():
     fx, fy = B.CAMP_FIRE
     return [
         B.npc('npc_f', 'idle', (fx + 2.6, fy - 1.6), (fx, fy), name='노래꾼 리안', talk='rian_home', tint=[0.95, 0.66, 0.82], routine=['look_around'], after='settled:singer_rian'),
-        B.npc('npc_m3', 'kneel_fix', (-20.4, -21.6), (-22.6, -21.0), name='바일', talk='runaway_home', tint=[0.44, 0.36, 0.32], after='settled:runaway'),
+        B.npc('npc_m3', 'kneel_fix', (-18.8, -19.4), (-20.6, -20.0), name='바일', talk='runaway_home', tint=[0.44, 0.36, 0.32], after='settled:runaway'),
     ]
 
 
