@@ -78,6 +78,12 @@ var lit_t: float = 0.0
 var windup_k := 1.0            ## 준비 동작 배율(레벨 단) — 공격마다 따로 적힌 준비 시간에도 곱한다
 var lit_at: float = -99.0
 var ember_t: float = 0.0        ## 맞아 꺼지는 중인 빛이 남은 시간(이 안에 쓰러져도 빛이 튄다)
+## 쌍도끼 상처(12-23 g1.3.334, 연출 전): 쌍도끼로 맞을 때마다 하나(최대 kits.da.wounds.max), 마지막으로 새로 난 뒤 time초가 지나면 아묾.
+## 터뜨리는 기술(per_wound)이 수만큼 세게 친다. 금(crack_t초): 그동안 맞을 때마다 상처 하나가 터져 crack_mul배 한 대 더(천 개의 상처).
+var wounds: int = 0
+var wound_t: float = 0.0
+var crack_t: float = 0.0
+var crack_mul: float = 0.0
 var cut := false                ## 치기 전에 쓰러졌다(빛 끊기, World가 튀게 한다)
 var settle := 0.0               ## 닿는 곳까지 온 뒤 처음 치기까지 숨 고르는 시간(초)
 var notice := 0.0               ## 알아챈 뒤 다가오기 전에 살피는 시간(초)
@@ -486,6 +492,14 @@ func set_level(lv: int, hp_k: float, dmg_k: float) -> void:
 	dmg *= dmg_k
 
 
+## 상처 n개 더(최대 mx, 아무는 시간 t초로 새로).
+func add_wound(n: int, mx: int, t: float) -> void:
+	if n <= 0 or not targetable():
+		return
+	wounds = mini(wounds + n, mx)
+	wound_t = t
+
+
 ## 주인공이 몸으로 밀 수 없는 무거운 몸: 정예(거구)·네임드·보스(g1.3.34).
 func heavy() -> bool:
 	return poise or rank != "normal"
@@ -525,6 +539,11 @@ func _tick(dt: float, w: World) -> void:
 	hex_t = maxf(hex_t - dt, 0.0)
 	lit_t = maxf(lit_t - dt * haste, 0.0)
 	ember_t = maxf(ember_t - dt, 0.0)
+	crack_t = maxf(crack_t - dt, 0.0)
+	if wounds > 0:
+		wound_t -= dt
+		if wound_t <= 0.0:
+			wounds = 0
 	orders.clear()
 	requests.clear()
 	if manner != null:
