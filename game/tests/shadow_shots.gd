@@ -6,6 +6,7 @@ const MAIN_SCENE := "res://src/app/main.tscn"
 var _out := "/tmp/sh"
 var _spots: Array[Vector2] = []
 var _map := ""
+var _marks: Array[String] = []
 var _frames := 1
 var _near := 0.6
 var _tag := ""
@@ -25,6 +26,10 @@ func _initialize() -> void:
 			_tag = arg.substr(6)
 		elif arg.begins_with("--at="):
 			for s: String in arg.substr(5).split(";", false):
+				if s.begins_with("@"):
+					_marks.append(s.substr(1))   # @표식id[,dx,dy]: 그 지도의 표식 자리에서(시드로 짓는 던전용, g1.3.181)
+					_spots.append(Vector2.INF)
+					continue
 				var xy := s.split(",")
 				_spots.append(Vector2(float(xy[0]), float(xy[1])))
 	DirAccess.make_dir_recursive_absolute(_out)
@@ -47,7 +52,18 @@ func _run() -> void:
 	var rig: CameraRig = main.get("rig")
 	rig.set("_offset", (rig.get("_offset") as Vector3) * _near)
 	var k := 0
-	for p in _spots:
+	var mi := 0
+	for p0 in _spots:
+		var p := p0
+		if p0 == Vector2.INF:
+			var parts := _marks[mi].split(",")
+			mi += 1
+			for mk in world.map.markers:
+				if str(mk.get("id", "")) == parts[0]:
+					p = MapDef.marker_pos(mk) + (Vector2(float(parts[1]), float(parts[2])) if parts.size() == 3 else Vector2(3, 3))
+			if p == Vector2.INF:
+				print("표식 없음 ", parts[0])
+				continue
 		world.player.place(p)
 		for i in 40:
 			await process_frame

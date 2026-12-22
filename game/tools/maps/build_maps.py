@@ -1174,8 +1174,8 @@ def under_01():
 # (그 땅의 사연이 지하의 성격), 지하 깊은 곳(보스방 안쪽)의 균열로 작은 심연에 내려간다. 작은 심연 맨 끝에는
 # 대심연으로 이어지는 하강로가 있지만 봉인돼 있다(아직 못 감 — 보여 주기만).
 # 던전 모양은 판마다 게임이 짓는다(src/sim/map/dungeon_gen.gd). 여기에는 조리법만 둔다(지도 기준서 3-2).
-DUNGEON_BASE = dict(cell=32, jitter=2.5, gap=3.0, main_rooms=[6, 7], branches=[2, 3], loops=[1, 2],
-                    room_r=[9.5, 12.5], hall_r=15.0, boss_r=17.5, branch_r=[7.0, 9.0], corridor_w=[4.5, 6.0],
+DUNGEON_BASE = dict(cell=36, jitter=2.5, gap=3.0, main_rooms=[6, 7], branches=[2, 3], loops=[1, 2],
+                    room_r=[11.0, 14.0], hall_r=17.0, boss_r=19.0, branch_r=[8.0, 10.0], corridor_w=[4.5, 6.0],
                     rewards=['elite_chest', 'rune_altar', 'named'],
                     reward_names={'elite_chest': '정예 무리', 'rune_altar': '룬 제단', 'named': '네임드'})
 
@@ -1240,6 +1240,33 @@ def dungeon(id_, name, depth, about, look, faction, boss_name, altar_name, names
                 id=id_, name=name, kind='dungeon', depth=depth, about=about, generate=g)
 
 
+# g1.3.181 층 나눔(성훈 님 12-22 「던전들도 너무 크기도 작고 재미가 없어」): 던전·작은 심연마다 두 층.
+# 윗층(id 그대로 — 들판·지하 필드 입구가 가리킴) 끝 큰 방 = 층 수호자 무리 + 아래층 계단 문, 아래층(id_f2) 끝 = 보스·제단·더 아래 균열.
+# 걷는 길·무리·탐험 물건이 두 배(한 층 끝까지 20~40초 → 두 층 1분 남짓 + 곁방). 층마다 뼈대(지형 문법)는 같고 시드·이름·사연이 다르다.
+import copy
+
+
+def split_floors(d, guardian, f1_end, f2_name, f2_names, f2_finds, f2_records, **f2_over):
+    f1 = copy.deepcopy(d)
+    g1 = f1['generate']
+    deeper = g1['deeper']
+    g1['deeper'] = {}
+    g1['floor_next'] = dict(to=d['id'] + '_f2', name='아래층으로 — ' + f2_name, guardian=guardian)
+    g1['names'] = dict(g1['names'], boss=f1_end)
+    g1['records'] = g1.get('records', [])[:1]
+    f2 = copy.deepcopy(d)
+    f2['id'] = d['id'] + '_f2'
+    f2['name'] = f2_name
+    g2 = f2['generate']
+    g2['names'] = f2_names
+    g2['back'] = dict(to=d['id'], name='위층으로')
+    g2['deeper'] = deeper
+    g2['finds'] = f2_finds
+    g2['records'] = d['generate'].get('records', [])[1:] + f2_records
+    g2.update(f2_over)
+    return [f1, f2]
+
+
 def dungeon_01():
     return dungeon('dungeon_01', '잊힌 지하 묘소', '지하',
                    '옛 왕국이 죽은 이를 묻던 묘역. 아래에서 스며 오른 뒤틀린 룬에 망자가 일어났다.',
@@ -1250,7 +1277,7 @@ def dungeon_01():
                    dict(to='rift_01', name='속삭이는 균열로 내려가는 틈'),
                    dict(to='field_01', at=[161.5, -103.5], name='지상으로'),
                    # g1.3.113 뼈대(6단계 월드 설계안 v2 6-3): 바둑판 납골 회랑 — 좁고 곧은 통로, 긴 벽감 회랑 방, 고리 여럿
-                   layout='catacomb', cell=22.0, main_rooms=[7, 8], loops=[2, 4], corridor_w=[3.2, 4.2],
+                   layout='catacomb', cell=25.0, main_rooms=[8, 9], loops=[2, 4], corridor_w=[3.2, 4.2],
                    records=[dict(title='묘지기의 일지', text='태양이 떨어진 해, 묻힌 이들이 몸을 일으켰다. 룬이 깃든 뼈는 썩지 않는다. 나는 문을 안에서 잠근다. 누가 이걸 읽는다면 — 나가는 길에 문을 다시 잠가 다오.'),
                             dict(title='덧새긴 비문', text='「빛을 찾아 아래로 간 순례자 엘다, 여기 잠들다.」 그 밑에 손톱으로 긁은 글씨가 있다. — 아래에도 빛은 없었다.')])
 
@@ -1265,7 +1292,7 @@ def dungeon_02():
                    dict(to='rift_02', name='결정 균열로 내려가는 틈'),
                    dict(to='under_01', at=MINE_DEEP_BACK, name='광부 야영지로'),
                    # g1.3.113 뼈대: 큰 광맥 바위 둘레 고리 갱도 + 바깥으로 뻗은 막장 갱도(굽은 굴)
-                   layout='pillar', ring_r=34.0, corridor_w=[3.8, 4.8], loops=[1, 1],
+                   layout='pillar', ring_r=38.0, corridor_w=[3.8, 4.8], loops=[1, 1],
                    records=[dict(title='광부 조합 장부', text='셋째 갱도의 룬 광맥이 숨을 쉰다는 보고. 감독관 모르크는 할당량을 두 배로 올렸다. 그 주에 갱도 둘이 무너졌다.'),
                             dict(title='약탈단 감독의 쪽지', text='노예 열둘을 새 갱도에 넣었다. 나온 건 넷. 광맥이 사람의 룬을 먹는다는 소문은 입 밖에 내지 마라. 목책에 노예는 아직 많다. — 브렌')])
 
@@ -1283,7 +1310,7 @@ def dungeon_03():
                    # g1.3.163: 공방 끝엔 균열이 없다(6단계 v2 4-1 — 작은 균열은 묘소·광산 끝에서만, 공방은 대성당 하층과 이어질 곁길)
                    {},
                    dict(to='under_01', at=VAULT_DOOR_BACK, name='고대 석축으로'),
-                   layout='spine', cell=27.0, main_rooms=[4, 5], gallery_up=22.0, corridor_w=[5.5, 6.5],
+                   layout='spine', cell=31.0, main_rooms=[4, 5], gallery_up=22.0, corridor_w=[5.5, 6.5],
                    records=[dict(title='공방 명령판', text='제7 파수병에게. 태양 룬 공급 끊김. 봉인 절차 유지. 공방장이 돌아올 때까지 누구도 들이지 말 것. — 명령판의 날짜는 수백 해 전이다.'),
                             dict(title='공방장의 마지막 기록', text='태양의 룬은 저절로 사라진 것이 아니다. 무언가가 그것을 아래로 끌어내렸다. 우리 도관이 그 길을 열어 주었는지도 모른다. 도관을 닫아라.')])
 
@@ -1296,9 +1323,9 @@ def rift_01():
                         room=['자줏빛 결정 동굴', '뒤틀린 뿌리 굴', '떠 있는 바위 터', '메아리 골', '부서진 고대 다리', '가시 숲', '숨 쉬는 벽'],
                         branch=['먼저 내려온 이의 야영 자리', '결정 무덤', '빛 없는 웅덩이', '뒤틀린 제단']),
                    dict(name='대심연으로 내려가는 길 — 봉인됨'),
-                   dict(to='dungeon_01', name='위 지하로'),
+                   dict(to='dungeon_01_f2', name='위 지하로'),
                    # g1.3.113 뼈대: 8자로 엮인 두 고리(가운데 방에서 만남), 길은 고리를 따라 굽은 호
-                   layout='figure8', ring_r=27.0, corridor_w=[4.5, 6.0], dark=dict(light_r=7.0),
+                   layout='figure8', ring_r=31.0, corridor_w=[4.5, 6.0], dark=dict(light_r=7.0),
                    records=[dict(title='왕국 연합 조사대의 표식', text='조사대 셋째 날. 균열 벽의 룬이 우리 이름을 부른다. 기록관은 귀를 막고 썼다. 대심연은 이 아래가 아니라, 이 너머에 있다.'),
                             dict(title='바위에 긁힌 글', text='돌아가 돌아가 돌아가. 등불을 꺼뜨리지 마. 빛 밖에서는 내 목소리가 내 것이 아니다.')])
 
@@ -1311,11 +1338,78 @@ def rift_02():
                         room=['갈라진 광맥', '결정 가시 골', '빛나는 웅덩이', '무너진 갱도 끝', '자줏빛 숲', '울리는 동굴'],
                         branch=['광부의 마지막 자리', '결정 알 둥지', '뒤틀린 짐승 굴', '숨은 틈']),
                    dict(name='대심연으로 내려가는 길 — 봉인됨'),
-                   dict(to='dungeon_02', name='위 지하로'),
+                   dict(to='dungeon_02_f2', name='위 지하로'),
                    # g1.3.113 뼈대: 허공 위 결정 섬 + 좁은 결정 다리
-                   layout='islands', islands=[10, 12], corridor_w=[3.0, 3.6], loops=[1, 2], dark=dict(light_r=7.0),
+                   layout='islands', islands=[12, 14], corridor_w=[3.0, 3.6], loops=[1, 2], dark=dict(light_r=7.0),
                    records=[dict(title='결정에 갇힌 편지', text='누이에게. 결정이 팔을 타고 오른다. 아프지 않다. 그게 더 무섭다. 잿불 야영지에 닿거든 내 몫까지 불을 쬐어 줘.'),
                             dict(title='봉인된 하강로 앞 비석', text='여러 왕국의 이름으로 이 길을 봉한다. 이 아래 대심연으로 내려가는 자는 어느 왕국의 보호도 받지 못한다.')])
+
+
+def floors_01():
+    return split_floors(
+        dungeon_01(), '납골당 문지기 무리', '아래층 납골 계단', '잊힌 지하 묘소 — 납골당',
+        dict(entry='반 층 아래 납골 계단', rest='무너진 사제실', lamp='납골당 등불', boss='심연 제단', hall='대납골당',
+             room=['왕의 기사 묘실', '관이 줄지은 방', '무너진 납골 우물', '사제의 회랑', '침묵의 예배실', '봉인 문 앞', '부서진 석관실'],
+             branch=['도굴꾼의 마지막 굴', '숨은 유골함', '고해실', '뼈 쌓인 곁방']),
+        [rem('목이 쉰 사제', '기도문을 새긴 판을 품에 안았다. 판의 마지막 줄만 거꾸로 새겨져 있다 — 「일어나라」.'),
+         stele('기사단 묘비', '「왕을 지킨 기사 일곱, 여기 왕의 발치에 눕다.」 묘비 아래 관은 일곱인데, 뚜껑이 열린 것도 일곱이다.'),
+         rubble('무너진 납골 벽', dict(what='cache', name='납골 벽 뒤 유골함')),
+         rem('묘지기의 열쇠', '일지에 적힌 잃어버린 열쇠. 손잡이에 마른 피. 문은 안에서 잠긴 게 아니라, 밖에서 잠긴 것이다.')],
+        [dict(title='납골당 바닥 틈', text='바닥 틈 아래로 불빛이 보인다. 이 아래에 묘소보다 더 오래된 묘역이 있다. 왕실의 문장이 새겨진 계단이 어둠 속으로 이어진다.')],
+        main_rooms=[8, 9])
+
+
+def floors_02():
+    return split_floors(
+        dungeon_02(), '수직갱을 지키는 무리', '수직갱 입구', '무너진 룬 광산 — 깊은 갱도',
+        dict(entry='승강 바구니 바닥', rest='무너진 승강장', lamp='깊은 갱도 등불', boss='가장 깊은 채굴장', hall='큰 갱도 갈림길',
+             room=['물 고인 갱도', '버팀목 숲', '룬 광맥 동굴', '쇠사슬 막장', '노예 막사', '무너진 채굴장', '숨 쉬는 광맥'],
+             branch=['화약 창고', '막힌 옆 갱도', '감독관의 방', '광부의 은신처']),
+        [rem('사슬에 묶인 채 죽은 노예', '발목의 룬 사슬은 아직 따뜻하다. 사슬이 먼저 그를 놓지 않았다.'),
+         stele('갱도 경계 말뚝', '「이 아래 채굴 금지 — 광맥이 숨 쉼.」 누군가 그 위에 숯으로 덧썼다 — 「할당량」.'),
+         rubble('무너진 버팀목', dict(what='cache', name='버팀목 밑에 깔린 광차')),
+         rem('감독관의 장부', '마지막 장: 「광맥이 노래한다. 노예들이 따라 부른다. 나도 들린다.」')],
+        [dict(title='수직갱 벽의 긁힌 글', text='바구니 줄이 끊긴 날, 아래에서 자줏빛이 올라왔다. 우리는 바구니를 다시 내리지 않았다.')],
+        ring_r=40.0)
+
+
+def floors_03():
+    return split_floors(
+        dungeon_03(), '하층 승강로 파수병', '하층 승강로', '가라앉은 룬 공방 — 하층',
+        dict(entry='승강로 바닥', rest='꺼진 회로실', lamp='꺼진 회로 등불', boss='시험장 — 룬 핵 주조실', hall='도관 집합실',
+             ordered=True,
+             room=['조율실', '도관 집합실', '핵 냉각실', '봉인 시험실', '파수병 대기실'],
+             gallery=['하층 감독 회랑', '도관 보수 통로'],
+             branch=['설계실', '결정 저장고', '공방장의 방', '파수병 정비실']),
+        [rem('쓰러진 공방 기술자', '손에 쥔 조율 공구가 아직 미세하게 떨린다. 도관 하나가 그의 손에서 멈췄다.'),
+         stele('하층 공정 명판', '「제3 공정: 태양 룬 조율. 조율이 끝나기 전에 핵을 열지 말 것.」 명판 아래 핵 냉각실 문은 열려 있다.'),
+         rubble('무너진 도관 덮개', dict(what='cache', name='도관 속 룬 공구함')),
+         rem('공방장의 인장 상자', '열쇠판에 찍힌 인장과 같은 무늬. 상자는 비었고, 안쪽에 손톱으로 긁은 글 — 「닫았다」.')],
+        [dict(title='냉각실 기록판', text='핵 온도가 내려가지 않는다. 태양 룬이 없는데도 핵은 무언가를 먹고 있다. 아래에서 올라오는 무언가를.')])
+
+
+def floors_r1():
+    return split_floors(
+        rift_01(), '균열을 지키는 그림자', '더 깊은 틈', '속삭이는 균열 — 깊은 곳',
+        dict(entry='틈 아래 바위 턱', rest='빛이 남은 바위 틈', lamp='깊은 곳 마지막 등불', boss='균열의 심장', hall='메아리 대동굴',
+             room=['거꾸로 선 방', '그림자 웅덩이', '속삭이는 벽', '뒤틀린 뿌리 굴', '부서진 고대 다리', '숨 쉬는 바닥', '빛 없는 길'],
+             branch=['조사대의 마지막 야영 자리', '결정 무덤', '빛 없는 웅덩이', '뒤틀린 제단']),
+        [rem('조사대장', '등불은 꺼졌고 눈은 감겨 있다. 기록판에는 한 줄 — 「너머는 아래가 아니다」.'),
+         stele('연합 봉인석', '여러 왕국의 문장. 그중 하나가 지워져 있다. 지운 자국이 새것이다.'),
+         rubble('결정 무더기', dict(what='cache', name='결정 밑에 묻힌 조사대 짐'))],
+        [])
+
+
+def floors_r2():
+    return split_floors(
+        rift_02(), '둥지 지키미 무리', '더 깊은 결정 틈', '결정 균열 — 둥지 아래',
+        dict(entry='결정 틈 바닥', rest='식은 결정 틈', lamp='둥지 아래 등불', boss='결정의 둥지', hall='울리는 결정 대동굴',
+             room=['결정 가시 골', '빛나는 웅덩이', '자줏빛 숲', '울리는 동굴', '갈라진 광맥', '결정 다리 끝'],
+             branch=['결정 알 둥지', '뒤틀린 짐승 굴', '숨은 틈', '광부의 마지막 자리']),
+        [rem('결정이 된 사냥꾼', '활시위만 결정이 되지 않았다. 마지막까지 당기고 있었다.'),
+         stele('봉인 표식 조각', '깨진 문장 조각들을 누군가 다시 맞춰 놓았다. 하나가 모자란다.'),
+         rubble('자라난 결정 가시', dict(what='cache', name='가시 속 광부의 짐'))],
+        [])
 
 
 # ---------------------------------------------------------------- 시험용
@@ -1505,7 +1599,7 @@ def settle_npcs(props):
 
 
 def main():
-    maps = [field_01(), under_01(), dungeon_01(), dungeon_02(), dungeon_03(), rift_01(), rift_02(), test_open()]
+    maps = [field_01(), under_01(), *floors_01(), *floors_02(), *floors_03(), *floors_r1(), *floors_r2(), test_open()]
     os.makedirs(OUT, exist_ok=True)
     for m in maps:
         if 'props' in m:

@@ -35,14 +35,17 @@ func test_seeds_pass_audit() -> void:
 func test_records_placed_and_read_once() -> void:
 	var data := default_data()
 	var missing := PackedStringArray()
-	for id: String in ["dungeon_01", "dungeon_02", "dungeon_03", "rift_01", "rift_02"]:
+	# g1.3.181 두 층: 기록은 층마다 1~2개(던전 하나에 둘 이상)
+	for id: String in ["dungeon_01", "dungeon_01_f2", "dungeon_02", "dungeon_02_f2", "dungeon_03", "dungeon_03_f2",
+			"rift_01", "rift_01_f2", "rift_02", "rift_02_f2"]:
 		var f := FileAccess.open("res://data/maps/%s.json" % id, FileAccess.READ)
 		var raw: Dictionary = JSON.parse_string(f.get_as_text())
+		var want := ((raw["generate"] as Dictionary).get("records", []) as Array).size()
 		for s in 8:
 			var m := MapDef.parse(DungeonGen.generate(raw, 2000 + s * 613))
 			var nav := NavGrid.for_map(m, data.num("world.nav_cell"), data.num("world.clearance"))
 			var recs := m.markers_of("record")
-			if recs.size() != 2:
+			if want < 1 or recs.size() != want:
 				missing.append("%s 시드 %d: 기록 %d개" % [id, 2000 + s * 613, recs.size()])
 				continue
 			for mk in recs:

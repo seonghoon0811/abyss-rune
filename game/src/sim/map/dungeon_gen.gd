@@ -767,11 +767,25 @@ static func _realize(raw: Dictionary, g: Dictionary, rooms: Array, rng: RandomNu
 	var boss := _find(rooms, "boss")
 	var into_boss := (boss.center - rest.center).normalized()
 	landmarks.append({"id": "rest_brazier", "look": "brazier", "at": _v(rest.center), "r": 1.2, "h": 1.6, "name": "쉼터 화로"})
-	markers.append({"id": "rest", "type": "rest", "at": _v(rest.center - into_boss * 3.0), "name": "보스방 앞 쉼터"})
-	markers.append({"id": "boss_gate", "type": "gate", "at": _v(boss.center - into_boss * (boss.r + 1.0)), "w": 5, "name": "보스방 문"})
-	markers.append({"id": "boss", "type": "reward", "reward": "boss", "at": _v(boss.center), "name": "보스"})
-	landmarks.append({"id": "boss_altar", "look": "altar", "at": _v(boss.center + into_boss * (boss.r - 4.0)), "r": 2.5, "h": 2.0,
-		"name": str(g.get("altar_name", "심연 제단"))})
+	var floor_next: Dictionary = g.get("floor_next", {})
+	if not floor_next.is_empty():
+		# 층 나눔(g1.3.181, 성훈 님 12-22 「던전들도 너무 작고 재미가 없어」): 윗층 끝 큰 방 = 층 수호자(네임드 무리) +
+		# 아래층으로 내려가는 계단 문(묘소 입구와 같은 돌 문, 카메라 쪽을 봄). 보스·보스방 문·제단은 아래층에만.
+		markers.append({"id": "rest", "type": "rest", "at": _v(rest.center - into_boss * 3.0), "name": str(names.get("rest", "쉼터"))})
+		markers.append({"id": "guardian", "type": "reward", "reward": "named", "at": _v(boss.center - into_boss * 3.0),
+			"name": str(floor_next.get("guardian", "층 수호자"))})
+		var front := Vector2(1, 1).normalized()
+		var door := boss.center + into_boss * (boss.r * 0.45)
+		door = door - front * 1.0
+		markers.append({"id": "next_floor", "type": "exit", "to": str(floor_next["to"]), "at": _v(door), "r": 1.3,
+			"back_at": _v(door + front * 3.5), "name": str(floor_next.get("name", "아래층으로"))})
+		blocks.append({"shape": "circle", "c": _v(door - front * 3.2), "r": 3.0, "look": "prop", "h": 2.6})
+	else:
+		markers.append({"id": "rest", "type": "rest", "at": _v(rest.center - into_boss * 3.0), "name": "보스방 앞 쉼터"})
+		markers.append({"id": "boss_gate", "type": "gate", "at": _v(boss.center - into_boss * (boss.r + 1.0)), "w": 5, "name": "보스방 문"})
+		markers.append({"id": "boss", "type": "reward", "reward": "boss", "at": _v(boss.center), "name": "보스"})
+		landmarks.append({"id": "boss_altar", "look": "altar", "at": _v(boss.center + into_boss * (boss.r - 4.0)), "r": 2.5, "h": 2.0,
+			"name": str(g.get("altar_name", "심연 제단"))})
 	# 더 아래로(g1.3.61, 세계관 v0.7 「지상 → 여러 지하 → 여러 작은 심연 → 대심연」): 보스방 안쪽 깊은 곳에 아래로 이어지는 균열.
 	# deeper = {to, name}이면 들어가는 출구, sealed = 이름만 있으면 봉인된 하강로(대심연 — 아직 못 감, 화면이 보여 주기만)
 	var deeper: Dictionary = g.get("deeper", {})

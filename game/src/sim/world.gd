@@ -846,7 +846,20 @@ func map_lv_range(map_id: String) -> Vector2i:
 	var r: Variant = GameData.map_levels().get(map_id, null)
 	if r is Vector2i:
 		return r
+	# 던전 아래층(g1.3.181, id_f2): 세계 구조 마디는 던전 하나 — 윗층이 낮음~높음을 다 쓰고, 아래층은 높음에 머문다
+	# (예전 한 층 던전의 보스 자리 레벨과 같게 — 밸런스는 그대로, 길만 길어짐)
+	var base: Variant = GameData.map_levels().get(base_map_id(map_id), null)
+	if base is Vector2i:
+		return Vector2i((base as Vector2i).y, (base as Vector2i).y)
 	return Vector2i(1, 1)
+
+
+## 층 지도의 첫 층 id(dungeon_01_f2 → dungeon_01). 층이 아니면 그대로.
+static func base_map_id(map_id: String) -> String:
+	var k := map_id.rfind("_f")
+	if k > 0 and map_id.substr(k + 2).is_valid_int():
+		return map_id.substr(0, k)
+	return map_id
 
 
 ## 적 레벨을 정하고 체력·피해를 키운다: 지도 범위 안에서 들어온 곳(시작점)에서 멀수록 높음, 네임드 +named_lv, 보스 +boss_lv.
@@ -1484,9 +1497,9 @@ func give_moves(e: Enemy) -> void:
 	var kits: Dictionary = b.get("kits", {})
 	var key := e.kind if kits.has(e.kind) else "default"
 	var by_map: Dictionary = b.get("kits_by_map", {})
-	if e.rank == "boss" and map != null and by_map.has(map.id):
-		kits = by_map   # 지도마다 그 보스만의 기술 묶음(g1.3.129)
-		key = map.id
+	if e.rank == "boss" and map != null and by_map.has(base_map_id(map.id)):
+		kits = by_map   # 지도마다 그 보스만의 기술 묶음(g1.3.129) — 층 지도는 첫 층 id로(g1.3.181)
+		key = base_map_id(map.id)
 	var names: Array = (kits.get(key, []) as Array) if e.rank == "boss" else (b.get("named_kit", []) as Array)
 	if e.rank == "named" and (b.get("named_kits", {}) as Dictionary).has(e.kind):
 		names = (b["named_kits"] as Dictionary)[e.kind]   # g1.3.168: 몸마다 다른 네임드 기술(지적 14)
