@@ -36,9 +36,9 @@ func setup(v: EnemyView, w: World, halls: HallView, fx: Node3D, vfx: Node3D) -> 
 	_fire = _flame(0.16, 0.6)
 	_fire.position = Vector3(0.0, 0.74, 0.0)
 	v.model.frame.get_child(0).add_child(_fire)
-	_fire_l = _glow(_fire, 3.0, 7.0)
+	_fire_l = _glow(_fire, 1.4, 7.0)
 	_fire_l.position = Vector3(0.0, 0.3, 0.0)
-	_glow(v.model.lantern, 1.6, 4.0).position = Vector3(0.0, -0.35, 0.0)
+	_glow(v.model.lantern, 0.7, 4.0).position = Vector3(0.0, -0.9, 0.0)
 	_lamp = OmniLight3D.new()
 	_lamp.light_color = Color(0.86, 0.9, 1.0)
 	_lamp.light_energy = 7.0
@@ -135,7 +135,7 @@ func _process(delta: float) -> void:
 	var r := _world.rules
 	_fire_k = move_toward(_fire_k, 0.4 + 0.3 * r.light, delta * 0.8)
 	_fire.scale = Vector3.ONE * _fire_k
-	_fire_l.light_energy = 1.5 + 5.0 * _fire_k
+	_fire_l.light_energy = 0.7 + 2.4 * _fire_k
 	if _warm != null:
 		_warm.scale = Vector3.ONE * minf(_warm.scale.x + _warm_v * delta, 1.0)
 	if _down != null:   # 등에서 내려와 바닥에 선다

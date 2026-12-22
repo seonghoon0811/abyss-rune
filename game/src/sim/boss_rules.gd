@@ -189,7 +189,8 @@ func go_eat(e: Enemy, m: Dictionary) -> Dictionary:
 func eat(e: Enemy) -> void:
 	var c: Dictionary = cfg.get("eat", {})
 	var i := _near_vein(e.pos)
-	e.manner.post = Vector2.INF
+	if e.manner != null:
+		e.manner.post = Vector2.INF
 	if c.is_empty() or i < 0 or e.pos.distance_to(veins[i]) > 6.0:
 		return
 	_drop_vein(i, "eat")
@@ -278,7 +279,8 @@ func snuff(e: Enemy) -> void:
 	light = mini(light + 1, int(cfg["rounds"]["max"]))
 	var i := lamp_next
 	lamp_next = (i + 1) % lamps.size()
-	e.manner.post = Vector2.INF
+	if e.manner != null:
+		e.manner.post = Vector2.INF
 	_set_lamp(i, false, "snuff")
 
 

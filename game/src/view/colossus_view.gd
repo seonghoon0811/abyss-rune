@@ -63,7 +63,7 @@ func _process(delta: float) -> void:
 		return
 	var right := cam.global_basis.x
 	var up := cam.global_basis.y
-	var mid := view.global_position + Vector3.UP * (e.height * view.scale_k * 0.62 + 2.7)
+	var mid := _over_head(cam)
 	var busy := e.state == Enemy.State.MOVE and str(e.move.get("id", "")) == (e.plan[e.plan_at()] if on else "")
 	for i in 4:
 		var p := _plates[i]
@@ -94,6 +94,17 @@ func _process(delta: float) -> void:
 		p.scale = p.scale.lerp(Vector3.ONE * size, minf(delta * 9.0, 1.0))
 		p.global_basis = cam.global_basis.scaled(p.scale)
 		p.global_position = mid + right * ((i - 1.5) * (PLATE + GAP)) + up * (0.12 if now else 0.0)
+
+
+## 판이 뜰 자리: 등 고리 바로 위. 화면 위쪽(보스 이름과 생명 줄)에 걸리면 그 아래까지만 올린다.
+func _over_head(cam: Camera3D) -> Vector3:
+	var at := view.global_position + Vector3.UP * 6.4
+	var size := get_viewport().get_visible_rect().size
+	var on := cam.unproject_position(at)
+	var top := size.y * 0.17
+	if on.y < top:
+		return cam.project_position(Vector2(on.x, top), -(cam.global_transform.affine_inverse() * at).z)
+	return at
 
 
 ## 일마다 다른 무늬 하나(기술이 바닥에 그리는 모양 그대로): 원판·고리·부채·십자·점 셋·막대 셋. 빠진 칸은 금 간 판.

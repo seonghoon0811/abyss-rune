@@ -206,7 +206,8 @@ func test_boss_new_mechanics() -> void:
 	var w2 := _world()
 	w2.player.hp_max = 99999.0
 	w2.player.hp = 99999.0
-	var e2 := _kit_boss(w2, "rift_01")
+	var e2 := _boss(w2)
+	e2.set_moves(bs["moves"], ["rift_blink", "smash"], bs["boss_cfg"])   # 균열의 어미에게서 뺀 기술(g1.3.245) — 순간이동 규칙은 그대로 본다
 	e2.teleport(w2.player.pos + Vector2(9, 0))
 	_force(w2, e2, "rift_blink")
 	var evs := _run(w2, c, 0.7)
@@ -229,7 +230,8 @@ func test_boss_new_mechanics() -> void:
 	var w4 := _world()
 	w4.player.hp_max = 99999.0
 	w4.player.hp = 99999.0
-	var e4 := _kit_boss(w4, "rift_01")
+	var e4 := _boss(w4)
+	e4.set_moves(bs["moves"], ["void_pool", "smash"], bs["boss_cfg"])   # 균열의 어미에게서 뺀 기술(g1.3.245) — 남는 장판 규칙은 그대로 본다
 	_force(w4, e4, "void_pool")
 	var ev4 := _run(w4, c, 5.0)
 	var strikes := 0
