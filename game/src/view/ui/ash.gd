@@ -18,6 +18,8 @@ const ALTAR_TEX: Texture2D = preload("res://assets/ui/altar_base.png")      ## �
 const ALTAR_GLOW: Texture2D = preload("res://assets/ui/altar_glow.png")     ## 받침 빛 홈만(흰빛 — 빛 색으로 물들임)
 const SLAB_TEX: Texture2D = preload("res://assets/ui/slab_panel.png")       ## 깨진 돌판 752×1600
 const PLAQUE_TEX: Texture2D = preload("res://assets/ui/plaque.png")         ## 단추 돌 패 640×140
+const CRYSTAL_TEX: Texture2D = preload("res://assets/ui/crystal.png")       ## 흰 결정(빛 색으로 물들임) 192
+const RULE_TEX: Texture2D = preload("res://assets/ui/rule_ornament.png")    ## 나눔 장식(합금 줄 + 가운데 R02 마디) 1024×64
 const EQUIP_ORDER := ["helm", "armor", "gloves", "boots", "amulet", "ring", "greatsword", "bow", "staff"]
 const MAT_ORDER := ["light", "cinder", "dust", "carve_shard"]
 const ALTAR_C := Vector2(512, 212)    ## 받침 윗면 가운데(그림 픽셀)
@@ -144,9 +146,8 @@ static func spaced(ci: CanvasItem, at: Vector2, s: String, size: int, col: Color
 
 ## 구역 머리글: 띄운 글 + 오른쪽으로 옅어지는 새김 선.
 static func heading(ci: CanvasItem, at: Vector2, w: float, label: String, size := 15) -> void:
-	var tw := spaced(ci, at, label, size, Color(0.76, 0.72, 0.66), 0.14)
-	if w > tw + 24.0:
-		rule(ci, at + Vector2(tw + 12.0, -size * 0.32), at + Vector2(w, -size * 0.32))
+	spaced(ci, at, label, size, Color(0.8, 0.76, 0.7), 0.14)
+	ornament(ci, at + Vector2(w * 0.5, 13.0), w, 0.8)
 
 
 ## 옅어지는 새김 선(양끝으로 사라짐).
@@ -330,6 +331,31 @@ static func altar(ci: CanvasItem, c: Vector2, w: float, glow_k: float, col: Colo
 		glow(ci, c, ALTAR_R * k * 1.2, col, 0.25 * glow_k)
 		ci.draw_texture_rect(ALTAR_GLOW, r, false, Color(col.lerp(Color.WHITE, 0.25), minf(glow_k, 1.0)))
 	return ALTAR_R * k
+
+
+## 나눔 장식(렌더): 가운데 c, 너비 w.
+static func ornament(ci: CanvasItem, c: Vector2, w: float, a := 1.0) -> void:
+	var h := w * 64.0 / 1024.0
+	ci.draw_texture_rect(RULE_TEX, Rect2(c - Vector2(w, h) * 0.5, Vector2(w, h)), false, Color(1, 1, 1, a))
+
+
+## 결정(렌더, 빛 색으로 물들임).
+static func crystal(ci: CanvasItem, c: Vector2, s: float, col: Color, on: bool) -> void:
+	if on:
+		glow(ci, c, Vector2(s, s) * 0.7, col, 0.7)
+	ci.draw_texture_rect(CRYSTAL_TEX, Rect2(c - Vector2(s, s) * 0.5, Vector2(s, s)), false, col.lerp(Color.WHITE, 0.25) if on else Color(col.lerp(Color(0.45, 0.44, 0.42), 0.6), 0.85))
+
+
+## 빛 기둥과 오르는 불티(받침 위 — 움직임). n = 불티 수, k = 세기.
+static func embers(ci: CanvasItem, base: Vector2, w: float, h: float, col: Color, n := 18, k := 1.0) -> void:
+	glow(ci, base - Vector2(0, h * 0.5), Vector2(w * 0.45, h * 0.6), col, 0.16 * k)
+	for i in n:
+		var ph := fmod(t * (0.18 + 0.05 * float(i % 5)) + float(i) * 0.137, 1.0)
+		var x := base.x + sin(float(i) * 12.9898) * w * 0.5 + sin(t * 1.3 + float(i)) * 6.0
+		var y := base.y - ph * h
+		var a := sin(ph * PI) * k
+		ci.draw_circle(Vector2(x, y), 1.4 + float(i % 3) * 0.6, Color(col.lerp(Color.WHITE, 0.5), a))
+		glow(ci, Vector2(x, y), Vector2(7, 7), col, 0.5 * a)
 
 
 ## 깨진 돌판(렌더) — 짐·상점·창고 자리.

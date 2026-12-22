@@ -593,15 +593,27 @@ def bake_slab():
     bmesh.ops.create_grid(bm, x_segments=120, y_segments=250, size=0.5)
     m = mat_principled("slabst", (0.06, 0.058, 0.056), 0.0, 0.75, bump=0.7, scale=4)
     nt = m.node_tree
+    tcn = nt.nodes.new("ShaderNodeTexCoord")
+    ncol = nt.nodes.new("ShaderNodeTexNoise")
+    ncol.inputs["Scale"].default_value = 2.5
+    ncol.inputs["Detail"].default_value = 10.0
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].position = 0.35
+    ramp.color_ramp.elements[0].color = (0.018, 0.018, 0.019, 1)
+    ramp.color_ramp.elements[1].position = 0.7
+    ramp.color_ramp.elements[1].color = (0.075, 0.072, 0.068, 1)
+    nt.links.new(tcn.outputs["Object"], ncol.inputs["Vector"])
+    nt.links.new(ncol.outputs["Fac"], ramp.inputs["Fac"])
+    nt.links.new(ramp.outputs["Color"], nt.nodes["Principled BSDF"].inputs["Base Color"])
     vor = nt.nodes.new("ShaderNodeTexVoronoi")
     vor.feature = "DISTANCE_TO_EDGE"
     vor.inputs["Scale"].default_value = 1.6
     tc = nt.nodes.new("ShaderNodeTexCoord")
     nt.links.new(tc.outputs["Object"], vor.inputs["Vector"])
     mr = nt.nodes.new("ShaderNodeMapRange")
-    mr.inputs["From Max"].default_value = 0.012
+    mr.inputs["From Max"].default_value = 0.02
     bp = nt.nodes.new("ShaderNodeBump")
-    bp.inputs["Strength"].default_value = 0.8
+    bp.inputs["Strength"].default_value = 1.0
     nt.links.new(vor.outputs["Distance"], mr.inputs["Value"])
     nt.links.new(mr.outputs["Result"], bp.inputs["Height"])
     pb = nt.nodes["Principled BSDF"]
@@ -616,8 +628,8 @@ def bake_slab():
     t.noise_scale = 1.2
     d.texture = t
     d.strength = 0.08
-    light("AREA", (-3, 5, 3), (-50, -35, 0), 700, (1.0, 0.9, 0.8), 4.0)
-    light("AREA", (3, -5, 2), (60, 30, 0), 80, (0.6, 0.7, 0.9), 4.0)
+    light("AREA", (-4, 4, 1.6), (-65, -45, 0), 900, (1.0, 0.88, 0.76), 3.0)
+    light("AREA", (3, -5, 2), (60, 30, 0), 40, (0.6, 0.7, 0.9), 4.0)
     camera((0, 0, 10), (0, 0, 0), ortho=8.0)
     render(f"{TMP}/slab_raw.png")
     im = Image.open(f"{TMP}/slab_raw.png").convert("RGBA")
@@ -660,6 +672,59 @@ def bake_plaque():
     print("plaque ok")
 
 
+# ------------------------------------------------------------------ 작은 부품: 결정(빛 색) · 나눔 장식 · 칸 홈
+
+def bake_bits():
+    from PIL import Image
+    # 결정: 흰 결정 하나(게임이 빛 색으로 물들임)
+    reset((192, 192), 64)
+    M = mats()
+    studio()
+    cm = mat_principled("cr", (0.9, 0.9, 0.92), 0.0, 0.05, (1, 1, 1), 0.6)
+    cm.node_tree.nodes["Principled BSDF"].inputs["Transmission Weight"].default_value = 0.7
+    prim("cyl", cm, (0, 0, 0.45 - 0.12), (0, 0, 15), (1, 1, 0.9), seg=6, r1=0.24, r2=0.0)
+    prim("cyl", cm, (0, 0, -0.15 - 0.12), (180, 0, 15), (1, 1, 0.3), seg=6, r1=0.24, r2=0.0)
+    camera((0, -4.2, 1.0), (0, 0, -0.05), ortho=1.35)
+    bpy.context.scene.view_settings.exposure = -0.3
+    render(os.path.join(OUT, "crystal.png"))
+    # 나눔 장식: 가늘고 긴 흰빛 합금 줄 + 가운데 R02 마름모 마디(디아4·라엪 머리 나눔줄 원리)
+    reset((1024, 64), 48)
+    M = mats()
+    prim("cube", M["alloy"], (0, 0, 0), scale=(15.0, 0.06, 0.04), bevel=0.01)
+    prim("cube", M["alloy"], (0, 0, 0.02), (0, 0, 45), (0.42, 0.42, 0.06), bevel=0.02)
+    prim("cube", mat_principled("rb", (0.02, 0.02, 0.022), 0.5, 0.3), (0, 0, 0.05), (0, 0, 45), (0.3, 0.3, 0.06), bevel=0.01)
+    prim("cube", M["teal"], (0, 0, 0.08), (0, 0, 45), (0.1, 0.1, 0.04))
+    for x in (-0.75, 0.75):
+        prim("cube", M["alloy"], (x, 0, 0.02), (0, 0, 45), (0.18, 0.18, 0.04), bevel=0.01)
+    light("AREA", (0, 1.2, 2.5), (-25, 0, 0), 260, (1.0, 0.9, 0.78), 14.0)
+    light("POINT", (0, -0.4, 0.8), (0, 0, 0), 30, (1.0, 0.92, 0.8))
+    camera((0, 0, 6), (0, 0, 0), ortho=16.0)
+    render(f"{TMP}/rule_raw.png")
+    im = Image.open(f"{TMP}/rule_raw.png").convert("RGBA")
+    W, H = im.size
+    a = im.split()[3]
+    fade = Image.linear_gradient("L").rotate(90, expand=True).resize((W // 2, H))
+    ramp = Image.new("L", (W, H), 0)
+    ramp.paste(fade, (0, 0))
+    ramp.paste(fade.transpose(Image.FLIP_LEFT_RIGHT), (W // 2, 0))
+    from PIL import ImageChops
+    im.putalpha(ImageChops.multiply(a, ramp.point(lambda v: min(255, int(v * 1.6)))))
+    im.save(os.path.join(OUT, "rule_ornament.png"))
+    # 칸 홈: 돌에 파인 네모 구멍(위에서)
+    reset((128, 128), 48)
+    M = mats()
+    st = mat_principled("cst", (0.05, 0.048, 0.046), 0.0, 0.75, bump=0.6, scale=12)
+    pts = [(-0.5 + 0.08, 0.5), (0.5 - 0.08, 0.5), (0.5, 0.5 - 0.08), (0.5, -0.5 + 0.08), (0.5 - 0.08, -0.5), (-0.5 + 0.08, -0.5), (-0.5, -0.5 + 0.08), (-0.5, 0.5 - 0.08)]
+    extrude_outline(pts, 0.06, st, 0.03, "rim")
+    inner = [(x * 0.86, y * 0.86) for x, y in pts]
+    hole = extrude_outline(inner, 0.08, mat_principled("ch", (0.008, 0.008, 0.009), 0.0, 0.9), 0.02, "hole")
+    hole.location.z = -0.05
+    light("AREA", (-1.5, 1.5, 2), (-35, -35, 0), 60, (1.0, 0.9, 0.8), 2.0)
+    camera((0, 0, 4), (0, 0, 0), ortho=1.02)
+    render(os.path.join(OUT, "cell_socket.png"))
+    print("bits ok")
+
+
 if __name__ == "__main__":
     want = sys.argv[1:] or ["items"]
     if "items" in want:
@@ -672,3 +737,5 @@ if __name__ == "__main__":
         bake_slab()
     if "plaque" in want:
         bake_plaque()
+    if "bits" in want:
+        bake_bits()

@@ -17,7 +17,7 @@ const GAP := 4.0
 const RING := Vector2(585, 520)   ## 바닥 빛 고리 가운데
 const COL_X := 905.0             ## 오른쪽 작업 글 줄
 const COL_W := 272.0
-const SLAB := Rect2(1196, 48, 376, 800)   ## 짐 돌판
+const SLAB := Rect2(1196, 36, 376, 772)   ## 짐 돌판
 const BAG_COLS := 8
 const HOLD_S := 0.7
 ## 작업대마다 이름·탭(두르간 잿불 화로 g1.3.195 · 해독가 룬 해독대 g1.3.196).
@@ -451,6 +451,7 @@ func _draw_head() -> void:
 	if it.has("hue"):
 		sub += " · 빛 색 " + str(Gear.HUE_NAMES.get(str(it["hue"]), ""))
 	Ash.text(self, Vector2(84, 152), sub, Ash.BODY, Ash.TEXT_DIM)
+	Ash.ornament(self, Vector2(84 + 230, 176), 460, 0.9)
 
 
 ## 왼쪽 탭(틀 없음) + 사람 말 + 돌아가기.
@@ -501,11 +502,16 @@ func _cell(r: Rect2, it: Dictionary, mark := 0, empty_glyph := "") -> void:
 	var grade := int(it.get("grade", 1))
 	var st := 2 if mark == 1 else (1 if hov else (4 if grade >= 3 else 0))
 	Ash.cell(self, r, st, _accent() if mark == 1 else Gear.grade_color(grade))
+	if grade >= 2:   # 등급 빛이 홈 바닥에서 올라옴(로아·라엪 칸 원리)
+		var gc := Gear.grade_color(grade)
+		for k in 4:
+			var hh := r.size.y * (0.5 - 0.1 * k)
+			draw_rect(Rect2(Vector2(r.position.x + 3, r.end.y - 3 - hh), Vector2(r.size.x - 6, hh)), Color(gc, 0.05))
 	if it.has("hue"):   # 빛 부은 장비: 홈 아래에 빛 색 줄(빛 단계만큼)
 		var k := float(it.get("lit", 0)) / float(Gear.pour_max(_cfg()))
 		var hc := _hue_col(str(it["hue"]))
 		draw_line(Vector2(r.position.x + 5.0, r.end.y - 3.0), Vector2(r.position.x + 5.0 + (r.size.x - 10.0) * k, r.end.y - 3.0), hc, 2.0)
-	_glyph(r, _cell_glyph(it), _item_col(it, mark == 1 or hov), 0.74)
+	_glyph(r, _cell_glyph(it), _item_col(it, mark == 1 or hov), 0.86)
 	var lit := int(it.get("lit", 0))
 	if lit > 0:
 		var t := "+%d" % lit
@@ -534,9 +540,9 @@ func _draw_bag() -> void:
 	Ash.slab_tex(self, SLAB)
 	var x0 := SLAB.position.x + 14.0
 	var w := SLAB.size.x - 28.0
-	var y := SLAB.position.y + 40.0
+	var y := SLAB.position.y + 42.0
 	Ash.heading(self, Vector2(x0, y), w, "재료")
-	y += 14.0
+	y += 30.0
 	var mw := w / 4.0
 	for k in Gear.MATS.size():
 		var m: String = Gear.MATS[k]
@@ -544,9 +550,9 @@ func _draw_bag() -> void:
 		Ash.mat(self, Vector2(cx, y + 16.0), 52.0, m)
 		Ash.text(self, Vector2(cx, y + 54.0), str(g.mat(m)), Ash.BODY, Ash.TEXT, UiKit.SANS, 1)
 		Ash.text(self, Vector2(cx, y + 74.0), str(Gear.MAT_NAMES[m]), Ash.SMALL, Ash.TEXT_DIM, null, 1)
-	y += 122.0
+	y += 112.0
 	Ash.heading(self, Vector2(x0, y), w, "낀 장비")
-	y += 12.0
+	y += 28.0
 	for k in Gear.EQUIP_KEYS.size():
 		var key: String = Gear.EQUIP_KEYS[k]
 		var cr := Rect2(x0 + float(k) * (CELL + GAP), y, CELL, CELL)
@@ -555,12 +561,12 @@ func _draw_bag() -> void:
 		_cell(cr, it, emark, "ring" if key.begins_with("ring") else (Gear.slot_of_key(key) if key != "weapon" else "greatsword"))
 		if not it.is_empty():
 			_hits.append([cr, "equip", key])
-	y += CELL + 44.0
+	y += CELL + 42.0
 	Ash.heading(self, Vector2(x0, y), w, "짐  %d / %d" % [g.bag.size(), g.bag_size()])
 	var hint: String = {"pour": "누르면 빛 고리에 올림", "fuse": "같은 등급 셋을 고름", "salvage": "누르면 부술 것으로 표시", "reread": "누르면 해독대에 올림",
 		"move": "먼저 뽑을 것, 다음 받을 것" if _msrc < 0 or _mdst != "" else "받을 장비를 누르세요"}[_tab]
-	Ash.text(self, Vector2(x0, y + 24.0), hint, Ash.SMALL, Ash.TEXT_DIM)
-	y += 38.0
+	Ash.text(self, Vector2(x0, y + 36.0), hint, Ash.SMALL, Ash.TEXT_DIM)
+	y += 50.0
 	for i in g.bag_size():
 		var cr := Rect2(x0 + float(i % BAG_COLS) * (CELL + GAP), y + floorf(float(i) / BAG_COLS) * (CELL + GAP), CELL, CELL)
 		if cr.end.y > SLAB.end.y - 14.0:
@@ -686,9 +692,10 @@ func _draw_pour() -> void:
 	# 가운데: 바닥 빛 고리 + 그 위에 뜬 장비
 	var kk := 0.35 + 0.65 * float(lit) / float(pmax) + 0.5 * _flash
 	Ash.ring(self, RING, 205, 78, pmax, lit, aw, hc, minf(kk, 1.2), not cost.is_empty())
-	var fc := RING + Vector2(0, -200 + sin(Ash.t * 1.4) * 5.0)
-	Ash.glow(self, fc, Vector2(170, 190), hc, 0.18 + 0.3 * kk)
-	_glyph(Rect2(fc - Vector2(140, 140), Vector2(280, 280)), _cell_glyph(it), Gear.grade_color(int(it.get("grade", 1))).lerp(Color.WHITE, 0.35).lerp(hc, 0.25 * kk), 1.0)
+	var fc := RING + Vector2(0, -190 + sin(Ash.t * 1.4) * 5.0)
+	Ash.embers(self, RING, 300, 330, hc, 10 + lit * 2, 0.4 + 0.6 * kk)
+	Ash.glow(self, fc, Vector2(190, 200), hc, 0.16 + 0.3 * kk)
+	_glyph(Rect2(fc - Vector2(170, 170), Vector2(340, 340)), _cell_glyph(it), Gear.grade_color(int(it.get("grade", 1))).lerp(Color.WHITE, 0.35).lerp(hc, 0.25 * kk), 1.0)
 	Ash.spaced(self, RING + Vector2(-78, 196), "빛 단계 %d / %d" % [lit, pmax], 16, hc.lerp(Color(0.85, 0.8, 0.72), 0.5), 0.25)
 	# 빛 색 다섯(고리 아래)
 	var has_hue := it.has("hue")
@@ -701,10 +708,7 @@ func _draw_pour() -> void:
 		var p := Vector2(hx + 50.0, hy)
 		var hr := Rect2(p - Vector2(46, 22), Vector2(92, 56))
 		var hov := hr.has_point(_mouse)
-		if cur:
-			Ash.glow(self, p, Vector2(30, 30), c, 0.7)
-		var cry := PackedVector2Array([p + Vector2(0, -16), p + Vector2(10, -4), p + Vector2(6, 14), p + Vector2(-6, 14), p + Vector2(-10, -4)])
-		draw_colored_polygon(cry, Color(c, 1.0) if cur else c.lerp(Color(0.45, 0.44, 0.42), 0.6 if not hov else 0.3))
+		Ash.crystal(self, p, 58.0 if cur else 50.0, c, cur or hov)
 		Ash.text(self, p + Vector2(0, 36), "%s · %d" % [Gear.HUE_NAMES[h], int(hcnt.get(h, 0))], Ash.SMALL, c.lerp(Color.WHITE, 0.45) if cur else Ash.TEXT_DIM, null, 1)
 		_hits.append([hr, "hue", h])
 		hx += 100.0
