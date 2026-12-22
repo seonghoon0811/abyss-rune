@@ -62,6 +62,8 @@ QUERIES: dict[str, tuple[list[str], int, float, float]] = {
     "whisper_crowd": (["many voices whispering", "crowd whisper"], 4, 2, 60),
     "flutter": (["bird wings flutter", "wings flapping"], 5, 0.2, 10),
     "match": (["match strike", "candle blow out"], 6, 0.2, 5),
+    # g1.3.216 휘두름 바람(kit.whoosh 합성 띠 잡음 대신)
+    "swoosh": (["sword swing whoosh", "stick swing whoosh", "heavy swing whoosh", "whoosh swing"], 14, 0.15, 2.5),
 }
 
 
@@ -111,6 +113,12 @@ def main():
             if not os.path.exists(p) or os.path.getsize(p) < 1000:
                 curl(s["url"], p)
                 n += 1
+    # 목록에서 뺀 소리(손으로 거른 것)가 원재료 폴더에 남아 섞이지 않게 지움
+    keep = {f"FS{g}_{s['id']}.ogg" for g, items in data.items() for s in items}
+    for d in os.listdir(os.path.join(SRC, "freesound")):
+        for f in os.listdir(os.path.join(SRC, "freesound", d)):
+            if f not in keep:
+                os.remove(os.path.join(SRC, "freesound", d, f))
     print("받음", n)
 
 

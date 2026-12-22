@@ -33,7 +33,8 @@ const MATERIAL := {"husk": "husk", "beast": "flesh", "lunger": "husk", "brute": 
 	"husk_priest": "husk", "xbow": "flesh", "gatekeeper": "stone", "morc": "flesh", "hound": "flesh", "chain_hound": "flesh",
 	"beast_alpha": "flesh", "crystal_predator": "crystal", "carrion_crow": "flesh", "colossus": "metal", "drone": "metal",
 	"resonator": "metal", "resonant": "crystal", "rift_mother": "crystal", "lamp_husk": "husk", "lampkeeper": "husk",
-	"garrison_husk": "metal", "garrison_archer": "husk", "faceless_shield": "metal", "gatebearer": "metal"}
+	"garrison_husk": "metal", "garrison_archer": "husk", "faceless_shield": "metal", "gatebearer": "metal",
+	"ash_husk": "husk", "ash_runner": "husk"}
 const BIG := {"brute": true, "slaver": true, "warden": true, "rift_brute": true, "gatekeeper": true, "morc": true,
 	"crystal_predator": true, "colossus": true, "rift_mother": true, "lampkeeper": true, "gatebearer": true}
 const PAW := {"beast": true, "rift_beast": true, "hound": true, "chain_hound": true, "beast_alpha": true}
@@ -600,6 +601,11 @@ func on_events(list: Array[Dictionary]) -> void:
 				var at := _wpos(o.get("center", o.get("from", Vector2.ZERO)), 0.2)
 				if _ok("tele", 0.25):
 					play("tell/charge" if shp == "line" or shp == "path" else "tell/ground", at)
+			&"enemy_tele_cancel":
+				# 예고가 취소됨(맞아서 끊기거나 죽음): 룬 음을 조용히 거둠 — 「끊김 딸깍」은 내지 않음(피하라는 신호가 아니므로)
+				var rk := "rt%d" % int(e.get("id", -1))
+				if _loops.has(rk):
+					loop_stop(rk, 0.1)
 			&"boss_move":
 				var en2 := _enemy(int(e["id"]))
 				var mv := str(e.get("move", ""))

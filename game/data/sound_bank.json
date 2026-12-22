@@ -1,7 +1,7 @@
 {
  "_note": "소리 목록 — game/tools/audio/build.py가 만든다(손으로 고치지 말 것). 출처·라이선스: assets/LICENSES.md 「소리」.",
- "count": 677,
- "files": 2435,
+ "count": 689,
+ "files": 2491,
  "sounds": {
   "amb/bed/abbey": {
    "files": [
@@ -2782,6 +2782,218 @@
    "dist": 20,
    "cat": "emit",
    "desc": "무너진 탑·성 틈 휘파람 바람"
+  },
+  "enemy/ash_husk/attack": {
+   "files": [
+    "res://assets/audio/enemy/ash_husk/attack/0.ogg",
+    "res://assets/audio/enemy/ash_husk/attack/1.ogg",
+    "res://assets/audio/enemy/ash_husk/attack/2.ogg",
+    "res://assets/audio/enemy/ash_husk/attack/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_act",
+   "desc": "ash_husk 공격"
+  },
+  "enemy/ash_husk/vo_attack": {
+   "files": [
+    "res://assets/audio/enemy/ash_husk/vo_attack/0.ogg",
+    "res://assets/audio/enemy/ash_husk/vo_attack/1.ogg",
+    "res://assets/audio/enemy/ash_husk/vo_attack/2.ogg",
+    "res://assets/audio/enemy/ash_husk/vo_attack/3.ogg",
+    "res://assets/audio/enemy/ash_husk/vo_attack/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -1,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "ash_husk 목소리 — attack"
+  },
+  "enemy/ash_husk/vo_death": {
+   "files": [
+    "res://assets/audio/enemy/ash_husk/vo_death/0.ogg",
+    "res://assets/audio/enemy/ash_husk/vo_death/1.ogg",
+    "res://assets/audio/enemy/ash_husk/vo_death/2.ogg",
+    "res://assets/audio/enemy/ash_husk/vo_death/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "ash_husk 목소리 — death"
+  },
+  "enemy/ash_husk/vo_hurt": {
+   "files": [
+    "res://assets/audio/enemy/ash_husk/vo_hurt/0.ogg",
+    "res://assets/audio/enemy/ash_husk/vo_hurt/1.ogg",
+    "res://assets/audio/enemy/ash_husk/vo_hurt/2.ogg",
+    "res://assets/audio/enemy/ash_husk/vo_hurt/3.ogg",
+    "res://assets/audio/enemy/ash_husk/vo_hurt/4.ogg",
+    "res://assets/audio/enemy/ash_husk/vo_hurt/5.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -3,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "ash_husk 목소리 — hurt"
+  },
+  "enemy/ash_husk/vo_idle": {
+   "files": [
+    "res://assets/audio/enemy/ash_husk/vo_idle/0.ogg",
+    "res://assets/audio/enemy/ash_husk/vo_idle/1.ogg",
+    "res://assets/audio/enemy/ash_husk/vo_idle/2.ogg",
+    "res://assets/audio/enemy/ash_husk/vo_idle/3.ogg",
+    "res://assets/audio/enemy/ash_husk/vo_idle/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "ash_husk 목소리 — idle"
+  },
+  "enemy/ash_husk/vo_spot": {
+   "files": [
+    "res://assets/audio/enemy/ash_husk/vo_spot/0.ogg",
+    "res://assets/audio/enemy/ash_husk/vo_spot/1.ogg",
+    "res://assets/audio/enemy/ash_husk/vo_spot/2.ogg",
+    "res://assets/audio/enemy/ash_husk/vo_spot/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "ash_husk 목소리 — spot"
+  },
+  "enemy/ash_runner/attack": {
+   "files": [
+    "res://assets/audio/enemy/ash_runner/attack/0.ogg",
+    "res://assets/audio/enemy/ash_runner/attack/1.ogg",
+    "res://assets/audio/enemy/ash_runner/attack/2.ogg",
+    "res://assets/audio/enemy/ash_runner/attack/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_act",
+   "desc": "ash_runner 공격"
+  },
+  "enemy/ash_runner/vo_attack": {
+   "files": [
+    "res://assets/audio/enemy/ash_runner/vo_attack/0.ogg",
+    "res://assets/audio/enemy/ash_runner/vo_attack/1.ogg",
+    "res://assets/audio/enemy/ash_runner/vo_attack/2.ogg",
+    "res://assets/audio/enemy/ash_runner/vo_attack/3.ogg",
+    "res://assets/audio/enemy/ash_runner/vo_attack/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -1,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "ash_runner 목소리 — attack"
+  },
+  "enemy/ash_runner/vo_death": {
+   "files": [
+    "res://assets/audio/enemy/ash_runner/vo_death/0.ogg",
+    "res://assets/audio/enemy/ash_runner/vo_death/1.ogg",
+    "res://assets/audio/enemy/ash_runner/vo_death/2.ogg",
+    "res://assets/audio/enemy/ash_runner/vo_death/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "ash_runner 목소리 — death"
+  },
+  "enemy/ash_runner/vo_hurt": {
+   "files": [
+    "res://assets/audio/enemy/ash_runner/vo_hurt/0.ogg",
+    "res://assets/audio/enemy/ash_runner/vo_hurt/1.ogg",
+    "res://assets/audio/enemy/ash_runner/vo_hurt/2.ogg",
+    "res://assets/audio/enemy/ash_runner/vo_hurt/3.ogg",
+    "res://assets/audio/enemy/ash_runner/vo_hurt/4.ogg",
+    "res://assets/audio/enemy/ash_runner/vo_hurt/5.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -3,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "ash_runner 목소리 — hurt"
+  },
+  "enemy/ash_runner/vo_idle": {
+   "files": [
+    "res://assets/audio/enemy/ash_runner/vo_idle/0.ogg",
+    "res://assets/audio/enemy/ash_runner/vo_idle/1.ogg",
+    "res://assets/audio/enemy/ash_runner/vo_idle/2.ogg",
+    "res://assets/audio/enemy/ash_runner/vo_idle/3.ogg",
+    "res://assets/audio/enemy/ash_runner/vo_idle/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "ash_runner 목소리 — idle"
+  },
+  "enemy/ash_runner/vo_spot": {
+   "files": [
+    "res://assets/audio/enemy/ash_runner/vo_spot/0.ogg",
+    "res://assets/audio/enemy/ash_runner/vo_spot/1.ogg",
+    "res://assets/audio/enemy/ash_runner/vo_spot/2.ogg",
+    "res://assets/audio/enemy/ash_runner/vo_spot/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "ash_runner 목소리 — spot"
   },
   "enemy/beast/attack": {
    "files": [
@@ -10201,7 +10413,7 @@
    "loop": false,
    "dist": 30,
    "cat": "tell",
-   "desc": "적 룬 예고(시험: 거구): 공격 준비 동안 반음 어긋난 두 음이 맥놀이하며 차오름 — 이 음이 뚝 끊기는 순간이 피할 때"
+   "desc": "적 룬 예고(시험: 거구): 공격 준비 동안 50센트 어긋난 두 음이 맥놀이하며 차오름 — 이 음이 뚝 끊기는 순간이 피할 때"
   },
   "tell/swing": {
    "files": [

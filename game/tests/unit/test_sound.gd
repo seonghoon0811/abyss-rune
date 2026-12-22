@@ -83,6 +83,7 @@ func test_events_call_known_sounds() -> void:
 		ev.append({"kind": &"interact_done", "id": "x", "what": wh, "pos": p})
 		ev.append({"kind": &"interact_broken", "id": "x", "what": wh, "pos": p})
 	ev.append({"kind": &"interact_cancel", "id": "x"})
+	ev.append({"kind": &"enemy_tele_cancel", "id": 999})
 	ev.append({"kind": &"interact_guarded", "id": "x", "name": "", "left": 2})
 	ev.append({"kind": &"npc_talk", "who": "sera", "name": "", "greet": "", "pos": p})
 	ev.append({"kind": &"npc_talk_end", "who": "sera", "why": ""})

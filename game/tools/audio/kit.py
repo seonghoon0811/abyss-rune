@@ -61,10 +61,53 @@ def cut(x: np.ndarray, a: float, b: float | None = None) -> np.ndarray:
 
 # ------------------------------------------------------------------ 바람·휘두름
 
+@lru_cache(maxsize=None)
+def _swoosh_src() -> tuple:
+    """진짜 휘두름 녹음(Oculus Swoosh·Whoosh + Freesound CC0 swoosh): (소리, 가장 큰 곳 비율)."""
+    out = []
+    for pre in ("SWSH_Swoosh", "WHSH_Whoosh", "FSswoosh_"):
+        for nm in dsp.names(pre):
+            x = dsp.trim(dsp._load(nm), -50)
+            if len(x) < sec(0.1):
+                continue
+            x = x[: sec(2.5)]
+            w = sec(0.02)
+            a = np.sqrt(np.convolve(x ** 2, np.ones(w) / w, "same"))
+            out.append((x.astype(np.float32), float(np.argmax(a)) / len(x)))
+    return tuple(out)
+
+
 def whoosh(dur: float, rng, lo: float = 250, hi: float = 2200, peak: float = 0.45, weight: float = 1.0,
            q: float = 1.6, ring: float = 0.0) -> np.ndarray:
-    """무기·몸이 공기를 가르는 소리: 띠 잡음의 중심이 올라갔다 내려가며 커졌다 작아진다.
+    """무기·몸이 공기를 가르는 소리: 진짜 휘두름 녹음을 길이·가장 센 곳(peak)·높낮이(lo~hi)에 맞춰 주로 쓰고,
+    합성 띠 잡음(중심이 올라갔다 내려감)은 결만 조금 섞는다(g1.3.216 — 전에는 합성뿐이라 「쉭」이 전자음처럼 들림).
     weight가 크면 낮고 두꺼운 바람(대검), ring > 0이면 날의 쇠 울림이 살짝 섞임."""
+    syn = _whoosh_syn(dur, rng, lo, hi, peak, weight, q, ring)
+    src = _swoosh_src()
+    if not src or dur < 0.08:
+        return syn
+    x, pk = src[int(rng.integers(len(src)))]
+    # 높낮이: 가운데 주파수가 낮을수록(무거울수록) 녹음을 낮춤
+    mid = np.sqrt(lo * hi)
+    semis = float(np.clip(12 * np.log2(mid / 1200.0), -9, 5)) + rng.uniform(-1, 1)
+    x = resample_pitch(x, semis)
+    # 길이·가장 센 곳 맞추기: 앞뒤를 늘리거나 잘라 peak 자리에 녹음의 가장 센 곳이 오게
+    n = sec(dur)
+    xp = int(pk * len(x))
+    want = int(peak * n)
+    y = np.zeros(n, dtype=np.float32)
+    s0 = want - xp
+    a, b = max(0, s0), min(n, s0 + len(x))
+    if b > a:
+        y[a:b] = x[a - s0:b - s0]
+    y = hp(lp(y, min(16000, hi * 3.0)), max(30, lo * 0.4))
+    y = fade(y, 0.004, min(0.05, dur * 0.2))
+    rs = np.sqrt(np.mean(syn ** 2)) + 1e-9
+    ry = np.sqrt(np.mean(y ** 2)) + 1e-9
+    return (y * (rs / ry) * 0.85 + syn * 0.35).astype(np.float32)
+
+
+def _whoosh_syn(dur: float, rng, lo: float, hi: float, peak: float, weight: float, q: float, ring: float) -> np.ndarray:
     t = np.linspace(0, 1, 64)
     bell_curve = np.exp(-((t - peak) / 0.22) ** 2)
     fc = lo + (hi - lo) * bell_curve
@@ -75,8 +118,13 @@ def whoosh(dur: float, rng, lo: float = 250, hi: float = 2200, peak: float = 0.4
         low = lp(noise(dur, rng, "brown"), 160 * weight ** -0.3) * amp ** 1.5 * 0.6 * (weight - 1)
         y = y + low
     if ring > 0:
-        f = rng.uniform(1700, 2600)
-        r = (osc(f, dur) + 0.5 * osc(f * 2.71, dur)) * env_points(dur, [(0, 0), (dur * peak, 1), (dur, 0)]) ** 2 * 0.05 * ring
+        # 날의 쇠 울림: 진짜 칼 녹음(WEAPSwrd)의 높은 결만(전에는 사인파 둘이라 화면에 줄로 보이고 전자음처럼 들림)
+        n = sec(dur)
+        m = hp(pick("WEAPSwrd_Sword", rng), 2500)[:n]
+        m = np.pad(m, (0, n - len(m)))
+        r = m * env_points(dur, [(0, 0), (dur * peak, 1), (dur, 0)]) ** 2
+        rr = np.sqrt(np.mean(r ** 2)) + 1e-9
+        r = r / rr * np.sqrt(np.mean(y ** 2)) * 0.25 * ring
         y = y + r
     return y.astype(np.float32)
 

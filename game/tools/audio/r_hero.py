@@ -214,7 +214,7 @@ def _flask_charge(rng, i):
 
 @snd("hero/heartbeat", n=1, cat="voice", bus="SFX", vol=-6, pos=False, loop=True, desc="생명 30% 아래: 낮은 심장 박동(반복)")
 def _heart(rng, i):
-    d = 8.0
+    d = 0.86 * 9   # 박동 수가 딱 맞아야 반복 이음매에서 박자가 안 튐
     y = np.zeros(sec(d), dtype=np.float32)
     for k in range(int(d / 0.86)):
         t = k * 0.86
