@@ -1,0 +1,67 @@
+[
+ {
+  "no": 1,
+  "name": "Ada",
+  "asset": "/MetaHumanCharacter/Optional/Presets/Ada"
+ },
+ {
+  "no": 2,
+  "name": "Aera",
+  "asset": "/MetaHumanCharacter/Optional/Presets/Aera"
+ },
+ {
+  "no": 3,
+  "name": "Asha",
+  "asset": "/MetaHumanCharacter/Optional/Presets/Asha"
+ },
+ {
+  "no": 4,
+  "name": "Celeste",
+  "asset": "/MetaHumanCharacter/Optional/Presets/Celeste"
+ },
+ {
+  "no": 5,
+  "name": "Etta",
+  "asset": "/MetaHumanCharacter/Optional/Presets/Etta"
+ },
+ {
+  "no": 6,
+  "name": "Grace",
+  "asset": "/MetaHumanCharacter/Optional/Presets/Grace"
+ },
+ {
+  "no": 7,
+  "name": "Jelena",
+  "asset": "/MetaHumanCharacter/Optional/Presets/Jelena"
+ },
+ {
+  "no": 8,
+  "name": "Lani",
+  "asset": "/MetaHumanCharacter/Optional/Presets/Lani"
+ },
+ {
+  "no": 9,
+  "name": "Sook-ja",
+  "asset": "/MetaHumanCharacter/Optional/Presets/Sook-ja"
+ },
+ {
+  "no": 10,
+  "name": "Sunita",
+  "asset": "/MetaHumanCharacter/Optional/Presets/Sunita"
+ },
+ {
+  "no": 11,
+  "name": "Tuya",
+  "asset": "/MetaHumanCharacter/Optional/Presets/Tuya"
+ },
+ {
+  "no": 12,
+  "name": "Vivian",
+  "asset": "/MetaHumanCharacter/Optional/Presets/Vivian"
+ },
+ {
+  "no": 13,
+  "name": "Zuri",
+  "asset": "/MetaHumanCharacter/Optional/Presets/Zuri"
+ }
+]
