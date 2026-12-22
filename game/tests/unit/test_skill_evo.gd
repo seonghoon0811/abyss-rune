@@ -9,13 +9,27 @@ const KEYS := ["a", "b", "a2", "b2"]
 const FAMS := ["ember", "blade", "frost", "bolt", "shadow"]
 
 
-func _world(cid := "berserker") -> World:
+func _world(cid := "berserker", wid := "") -> World:
 	var d := default_data()
 	d.class_id = cid
 	var w := World.new(d, 1, "test_open")
+	if wid != "":
+		w.set_weapon(wid)   # 새 무기(검과 방패 등)의 기술
 	w.player.rune_regen = 0.0
 	w.player.rune = w.player.rune_max
 	return w
+
+
+## 직업마다 쥘 수 있는 무기 [직업, 무기(""= 첫 무기)] — 새 무기 아홉의 진화·룬 변화도 같은 시험을 받는다(g1.3.326).
+func _sets() -> Array:
+	var out: Array = []
+	var d := default_data()
+	for cid: String in CLASSES:
+		out.append([cid, ""])
+		for wid: String in d.kits(cid):
+			if wid != d.default_weapon(cid):
+				out.append([cid, wid])
+	return out
 
 
 func _cmd(cursor: Vector2, key: StringName = &"") -> PlayerCmd:
@@ -87,9 +101,12 @@ func _skill_hits(evs: Array[Dictionary]) -> int:
 	return _of(evs, &"hit").filter(func(e: Dictionary) -> bool: return e["skill"] == &"skill_w").size()
 
 
-func _arts(cid: String) -> Dictionary:
+func _arts(cid: String, wid := "") -> Dictionary:
 	var out := {}
-	var pool := default_data().skill_pool(cid)
+	var d := default_data()
+	d.class_id = cid
+	d.weapon_id = wid
+	var pool := d.skill_pool(cid)
 	for id: String in pool:
 		if (pool[id] as Dictionary).has("evo"):
 			out[id] = pool[id]
@@ -101,9 +118,11 @@ func _arts(cid: String) -> Dictionary:
 func test_rows_loaded_from_sheet() -> void:
 	var n_evo := 0
 	var n_fam := 0
-	for cid: String in CLASSES:
-		for id: String in _arts(cid):
-			var a: Dictionary = _arts(cid)[id]
+	for cw: Array in _sets():
+		var cid := str(cw[0])
+		var arts := _arts(cid, str(cw[1]))
+		for id: String in arts:
+			var a: Dictionary = arts[id]
 			for k: String in KEYS:
 				var e: Dictionary = (a["evo"] as Dictionary).get(k, {})
 				check(e.has("name") and e.has("hit_k") and int(e.get("rank", 0)) == (3 if k.length() == 1 else 5),
@@ -115,7 +134,7 @@ func test_rows_loaded_from_sheet() -> void:
 				var r: Dictionary = (a["fam"] as Dictionary).get(f, {})
 				check(r.has("eff") and r.has("when") and r.has("v"), "%s.%s %s: 룬 변화 줄" % [cid, id, f])
 				n_fam += 1
-	check(n_evo == 144 and n_fam == 180, "진화 144줄 · 룬 변화 180줄(파수꾼·길잡이·점등사 12씩, 전직 넷 포함)(%d · %d)" % [n_evo, n_fam])
+	check(n_evo == 192 and n_fam == 240, "진화 192줄 · 룬 변화 240줄(첫 무기 셋 12씩 + 검과 방패 12, 전직 넷 포함)(%d · %d)" % [n_evo, n_fam])
 	var mods: Dictionary = default_data().balance["mods"]
 	check(mods.has("blade") and str(mods["blade"]["group"]) == "elem" and int(mods["blade"]["from_lv"]) == 7,
 		"칼날 돌(시트 03 룬변형 19행) 17번째")
@@ -123,10 +142,11 @@ func test_rows_loaded_from_sheet() -> void:
 
 ## 줄마다 써 보기: 진화 72줄 모두 오류 없이 맞히고, 입힌 한 대 배가 그 줄 값.
 func test_every_evolution_casts() -> void:
-	for cid: String in CLASSES:
-		for id: String in _arts(cid):
+	for cw: Array in _sets():
+		var cid := str(cw[0])
+		for id: String in _arts(cid, str(cw[1])):
 			for k: String in KEYS:
-				var w := _world(cid)
+				var w := _world(cid, str(cw[1]))
 				_targets(w)
 				_form(w, id, k)
 				var sd: Dictionary = w.player.skills[&"skill_w"]
@@ -140,10 +160,11 @@ func test_every_evolution_casts() -> void:
 ## 룬 변화 90줄 모두: 그 계열 돌을 끼워 써 보면 오류 없이 맞힌다.
 func test_every_rune_change_casts() -> void:
 	var mid := {"ember": 0.15, "blade": 0.2, "frost": 0.2, "bolt": 0.22, "shadow": 0.08}
-	for cid: String in CLASSES:
-		for id: String in _arts(cid):
+	for cw: Array in _sets():
+		var cid := str(cw[0])
+		for id: String in _arts(cid, str(cw[1])):
 			for f: String in FAMS:
-				var w := _world(cid)
+				var w := _world(cid, str(cw[1]))
 				_targets(w)
 				_form(w, id, "", [_stone(f, float(mid[f]))])
 				var fr: Dictionary = w.player.skills[&"skill_w"]["fam_row"]
@@ -424,6 +445,8 @@ func _one_sum(s: Dictionary, glyph_burst: float) -> float:
 			per *= 1.0 + float(s["rehit"])
 		if s.has("split_hop"):
 			per = m + 2.0 * (per - m)
+		if s.get("catch") is Dictionary:
+			per += float((s["catch"] as Dictionary).get("mul", 0.0))
 		var cnt := float(s.get("count", 1))
 		if s.get("seek_spread") is Dictionary:
 			var ss: Dictionary = s["seek_spread"]
@@ -459,6 +482,8 @@ func _one_sum(s: Dictionary, glyph_burst: float) -> float:
 			t += float(s["jolt"]["mul"])
 		if s.get("staff") is Dictionary:
 			t += _staff_sum(s, s["staff"])
+		if s.get("wall") is Dictionary:   # 천벽: 쏟아짐 n번
+			t += float(((s["wall"] as Dictionary).get("shatter", {}) as Dictionary).get("mul", 0.0)) * float((s["wall"] as Dictionary).get("n", 3))
 		if s.get("strings") is Dictionary:   # 하늘을 매는 시위
 			var sg: Dictionary = s["strings"]
 			t += float(sg["mul"]) * float(sg.get("max", 8))
@@ -581,6 +606,10 @@ func _strike_sum(d: Dictionary, glyph_burst: float) -> float:
 		return tot
 	var t := 0.0
 	for s: Dictionary in st:
+		if str(s.get("shape", "")) == "zig":   # 꺾어 달린 길: 마디마다 + 번개의 별
+			var zn := float((d.get("zig", {}) as Dictionary).get("n", 3))
+			t += float(s.get("mul", 1.0)) * zn + float((s.get("star", {}) as Dictionary).get("mul", 0.0)) * maxf(zn - 1.0, 0.0)
+			continue
 		t += _one_sum(s, glyph_burst)
 	return t
 

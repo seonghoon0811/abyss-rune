@@ -374,3 +374,193 @@ func test_bitjang_cage() -> void:
 	check(_of(evs, &"zone_tick").size() >= 7, "가둔 동안 빛줄기(%d)" % _of(evs, &"zone_tick").size())
 	check(_subs(evs, "zone_end_hit").size() == 1, "끝에 쓰러지며 한 번")
 	check(_dmg_to(evs, e) > 0.0, "안의 적이 맞음")
+
+
+# ------------------------------------------------------------------ 진화(g1.3.326, 시트 기술_진화 48줄)
+
+## 진화 갈래를 입힘(a·b = 랭크 3, a2·b2 = 랭크 5).
+func _evo(w: World, id: String, key: String) -> void:
+	_form(w, id)
+	var g := w.player.growth
+	g.learned[id] = 5 if key.length() == 2 else 3
+	g.evo[id] = key.substr(0, 1)
+	w.player.rebuild_skills()
+	w.player.rune = w.player.rune_max
+	eq(str(w.player.skills[&"skill_w"].get("evo_name", "")), str(w.data.skill_pool()[id]["evo"][key]["name"]), "%s %s 입힘" % [id, key])
+
+
+## 검과 방패 진화 48줄·룬 변화 60줄이 시트에서 들어옴(한 대 배 = 시트 배 × 원래 합 ÷ 새 합 ÷ 잰 몫).
+func test_evo_rows() -> void:
+	var pool := _world().data.skill_pool()
+	var n := 0
+	var m := 0
+	for id: String in IDS:
+		var a: Dictionary = pool[id]
+		for k: String in ["a", "b", "a2", "b2"]:
+			var e: Dictionary = a["evo"][k]
+			check(float(e["hit_k"]) > 0.15 and float(e["hit_k"]) < 3.5, "%s %s %s 한 대 배 %.3f" % [id, k, e["name"], e["hit_k"]])
+			n += 1
+		m += (a["fam"] as Dictionary).size()
+	eq(n, 48, "진화 48줄")
+	eq(m, 60, "룬 변화 60줄")
+
+
+## 천벽 a 둘러선 벽: 옆에서 오는 탄도 막는 반원 · b2: 4초 안에 한 번 더 쓰면 벽이 앞으로 넘어지며 사라짐.
+func test_evo_wall_arc_and_fall() -> void:
+	var w := _world()
+	_evo(w, "barammaki", "a")
+	var e := _dummy(w, w.player.pos + Vector2(0, 7.0))
+	_run(w, _cmd(w.player.pos + Vector2(6, 0), &"skill_w"), 0.7)
+	var hp0 := w.player.hp
+	var at: Vector2 = w.player.pos + Vector2(0.5, 6.0)
+	w.shots.append({"id": 998, "from": e.id, "kind": "dummy", "pos": at, "prev": at, "vel": Vector2(0, -14), "r": 0.25, "dmg": 40.0,
+		"life": 1.6, "fly": false})
+	var evs := _run(w, _cmd(w.player.pos + Vector2(6, 0)), 0.6)
+	check(_of(evs, &"shot_end").any(func(s: Dictionary) -> bool: return str(s["why"]) == "wall"), "옆(왼쪽 6m)에서 온 탄도 휜 벽에 막힘")
+	eq(w.player.hp, hp0, "맞지 않음")
+	var w2 := _world()
+	_evo(w2, "barammaki", "b2")
+	var f := _dummy(w2, w2.player.pos + Vector2(5.0, 0))
+	var c := _cmd(w2.player.pos + Vector2(6, 0), &"skill_w")
+	_run(w2, c, 1.2)
+	eq(w2.combat.zones.filter(func(z: Dictionary) -> bool: return not (z["wall"] as Dictionary).is_empty()).size(), 2, "두 겹 벽")
+	var hp1 := f.hp
+	var evs2 := _run(w2, _cmd(w2.player.pos + Vector2(6, 0), &"skill_w"), 1.0)
+	check(_of(evs2, &"skill_strike").any(func(s: Dictionary) -> bool: return str(s.get("look", "")) == "wall_fall"), "다시 쓰면 벽이 넘어짐")
+	check(f.hp < hp1, "넘어진 벽이 앞의 적을 깔아뭉갬")
+	eq(w2.combat.zones.filter(func(z: Dictionary) -> bool: return not (z["wall"] as Dictionary).is_empty()).size(), 0, "넘어진 벽은 사라짐")
+
+
+## 파쇄 원반 b 박힌 톱날: 첫 적에 박혀 갈고(proj_grind) 돌아와 받음 · b2 받는 순간 둘레 4.5m 내리찍기.
+func test_evo_disc_grind_and_catch() -> void:
+	var w := _world()
+	_evo(w, "dolpalmae", "b2")
+	var e := _dummy(w, w.player.pos + Vector2(5.0, 0))
+	var near := _dummy(w, w.player.pos + Vector2(-3.5, 0))
+	var evs := _run(w, _cmd(w.player.pos + Vector2(6, 0), &"skill_w"), 3.0)
+	check(_of(evs, &"proj_hold").size() == 1, "첫 적에 박힘")
+	check(_of(evs, &"proj_grind").size() >= 4, "1초 동안 갈아 냄(%d)" % _of(evs, &"proj_grind").size())
+	check(_subs(evs, "catch_slam").size() == 1 or _subs(evs, "catch").size() == 1, "돌아와 받음")
+	check(_dmg_to(evs, near) > 0.0, "받는 순간 뒤 3.5m 적도 맞음(둘레 4.5m)")
+	check(_dmg_to(evs, e) > 0.0, "박힌 적이 맞음")
+
+
+## 반격의 섬광 a2 거울 방패: 막았을 때만 조각 여섯이 쏟아짐.
+func test_evo_mirror_needs_block() -> void:
+	for blocked: bool in [false, true]:
+		var w := _world()
+		_evo(w, "doechigi", "a2")
+		_dummy(w, w.player.pos + Vector2(5.0, 0))
+		var evs: Array[Dictionary] = []
+		var c := _cmd(w.player.pos + Vector2(6, 0), &"skill_w")
+		for i in int(0.8 / w.dt):
+			if blocked and w.player.act == Player.Act.SKILL:
+				w.player.guard_hits = maxi(w.player.guard_hits, 1)
+			w.step(c)
+			c.clear_presses()
+			evs.append_array(w.events.drain())
+		var shards := _of(evs, &"proj_fire").size()
+		if blocked:
+			check(shards >= 1, "막으면 조각이 쏟아짐(%d)" % shards)
+		else:
+			eq(shards, 0, "막지 못하면 조각 없음")
+
+
+## 성문 돌진 b2: 9m 달린 끝에서 4m 더 뛰어 내리찍음.
+func test_evo_gate_hop() -> void:
+	var w := _world()
+	_evo(w, "milmul", "b2")
+	var p0 := w.player.pos
+	var evs := _run(w, _cmd(p0 + Vector2(20, 0), &"skill_w"), 1.3)
+	var went := (w.player.pos - p0).x
+	check(went > 11.5 and went < 14.5, "9m + 4m 나아감(%.1fm)" % went)
+	check(_of(evs, &"skill_strike").any(func(s: Dictionary) -> bool: return str(s.get("look", "")) == "gate_slam"), "내리찍기")
+
+
+## 삼연 돌파 a 다섯 갈래(마디 다섯) · a2 번개의 별(하나 건너 이은 줄) · b 곧은 돌파(한 줄).
+func test_evo_zig_five_star_straight() -> void:
+	var w := _world()
+	_evo(w, "mulkko", "a2")
+	w.player.pos = Vector2(-28, 0)   # 시험 지도 끝에 걸리지 않게 왼쪽 끝에서
+	var evs := _run(w, _cmd(w.player.pos + Vector2(30, 0), &"skill_w"), 1.7)
+	var zs := _of(evs, &"skill_strike").filter(func(s: Dictionary) -> bool: return str(s["shape"]) == "zig")
+	check(zs.size() == 2 and (zs[0]["pts"] as Array).size() == 6, "마디 다섯(꺾인 자리 여섯 = %d)" % ((zs[0]["pts"] as Array).size() if zs.size() > 0 else 0))
+	var w2 := _world()
+	_evo(w2, "mulkko", "b")
+	var q0 := w2.player.pos
+	_run(w2, _cmd(q0 + Vector2(30, 0), &"skill_w"), 1.0)
+	check(absf(w2.player.pos.y - q0.y) < 0.6, "곧은 돌파는 꺾지 않음(옆으로 %.2fm)" % absf(w2.player.pos.y - q0.y))
+
+
+## 삼연 돌파 번개의 별: 꺾인 자리 사이 안쪽 적이 이은 줄에 맞음(길 자체엔 안 닿는 자리).
+func test_evo_zig_star_hits_inside() -> void:
+	var dmg := {}
+	for key: String in ["a", "a2"]:
+		var w := _world()
+		_evo(w, "mulkko", key)
+		w.player.pos = Vector2(-28, 0)
+		var p0 := w.player.pos
+		var e := _dummy(w, p0 + Vector2(14.7, 0))   # 둘째 꺾인 자리 가까이(길 마디 둘 사이 골짜기 안)
+		dmg[key] = _dmg_to(_run(w, _cmd(p0 + Vector2(30, 0), &"skill_w"), 1.7), e)
+	check(float(dmg["a2"]) > float(dmg["a"]), "별 줄이 안쪽 적을 더 벰(a %.0f → a2 %.0f)" % [dmg["a"], dmg["a2"]])
+
+
+## 빛길 활강 a2 도는 빛길: 고리를 그리면 안이 터짐 · b2 유성 방패: 끝에 4m 뛰어 내리찍음.
+func test_evo_ride_loop_and_meteor() -> void:
+	var w := _world()
+	_evo(w, "bitgil", "a2")
+	var e := _dummy(w, w.player.pos + Vector2(0, 5.0))
+	var c := _cmd(w.player.pos + Vector2(6, 0), &"skill_w")
+	var ctr: Vector2 = w.player.pos + Vector2(0, 5.0)
+	var evs: Array[Dictionary] = []
+	for i in int(4.6 / w.dt):
+		var ang := -PI * 0.5 + w.time * 1.9   # 반지름 5m 둘레를 돎(커서를 앞으로 끌고)
+		c.cursor = ctr + Vector2.from_angle(ang + 0.6) * 5.0
+		w.step(c)
+		c.clear_presses()
+		evs.append_array(w.events.drain())
+	check(_subs(evs, "loop_burst").size() + _of(evs, &"delayed_strike").filter(func(s: Dictionary) -> bool: return str(s.get("sub", "")) == "loop_burst" or str(s.get("look", "")) == "loop_burst").size() >= 1,
+		"고리 안이 터짐")
+	check(_dmg_to(evs, e) > 0.0, "고리 가운데 적이 맞음")
+	var w2 := _world()
+	_evo(w2, "bitgil", "b2")
+	var p0 := w2.player.pos
+	var evs2 := _run(w2, _cmd(p0 + Vector2(40, 0), &"skill_w"), 4.8)
+	check(_of(evs2, &"skill_strike").any(func(s: Dictionary) -> bool: return str(s.get("look", "")) == "meteor_shield"), "끝에 방패째 떨어짐")
+	eq(_of(evs2, &"proj_fire").size(), 0, "차 올림 대신")
+
+
+## 백벽 검무 b2: 커서 자리(7m까지)에서 닫힘 · 봉쇄 성채 b2: 안의 적이 더 아픔(어스름).
+func test_evo_close_at_cursor_and_dark_cage() -> void:
+	var w := _world()
+	_evo(w, "moli", "b2")
+	var far := _dummy(w, w.player.pos + Vector2(7.0, 0))
+	var evs := _run(w, _cmd(w.player.pos + Vector2(7.0, 0), &"skill_w"), 1.2)
+	var cl := _of(evs, &"skill_strike").filter(func(s: Dictionary) -> bool: return str(s.get("look", "")) == "fortress_close")
+	check(cl.size() == 1 and ((cl[0]["center"] as Vector2) - far.pos).length() < 1.5, "커서 자리에서 닫힘")
+	check(_dmg_to(evs, far) > 0.0, "7m 적이 맞음")
+	var w2 := _world()
+	_evo(w2, "bitjang", "b2")
+	_dummy(w2, w2.player.pos + Vector2(3.0, 0))
+	_run(w2, _cmd(w2.player.pos + Vector2(3, 0), &"skill_w"), 1.2)
+	var cage: Array = w2.combat.zones.filter(func(z: Dictionary) -> bool: return str(z["kind"]) == "cage")
+	check(cage.size() == 1 and absf(float(cage[0]["vuln"]) - 0.15) < 1e-4, "어스름(받는 피해 +15%)")
+
+
+## 룬 변화: 삼연 돌파 벼락 문(끝) = 꺾인 자리마다 벼락 · 빛길 활강 타는 길(장판) = 달린 길에 불.
+func test_fam_zig_points_and_ride_fire() -> void:
+	var w := _world()
+	_form(w, "mulkko")
+	w.player.growth.mods["mulkko"] = [{"id": "t_bolt", "kind": "rune_mod", "mod": "bolt", "val": 0.22, "lv": 40}]
+	w.player.rebuild_skills()
+	w.player.pos = Vector2(-28, 0)
+	var evs := _run(w, _cmd(w.player.pos + Vector2(30, 0), &"skill_w"), 1.8)
+	var drops := _of(evs, &"delayed_strike").filter(func(s: Dictionary) -> bool: return str(s.get("sub", "")).contains("bolt"))
+	check(drops.size() >= 3, "꺾인 자리마다 벼락(%d)" % drops.size())
+	var w2 := _world()
+	_form(w2, "bitgil")
+	w2.player.growth.mods["bitgil"] = [{"id": "t_ember", "kind": "rune_mod", "mod": "ember", "val": 0.15, "lv": 40}]
+	w2.player.rebuild_skills()
+	_run(w2, _cmd(w2.player.pos + Vector2(25, 0), &"skill_w"), 2.0)
+	var fires: Array = w2.combat.zones.filter(func(z: Dictionary) -> bool: return bool(z.get("fam_zone", false)))
+	check(fires.size() >= 3, "달린 길에 불 자리(%d)" % fires.size())

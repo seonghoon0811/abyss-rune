@@ -454,6 +454,10 @@ func _end_at(fr: Dictionary, at: Vector2, d: Dictionary, k: StringName, p := {},
 				_end_point(fr, pt, ref * 2.0 / float(maxi(pts.size(), 1)), k, {}, sdir)
 		"self":
 			_end_point(fr, w.player.pos, ref, k, p, sdir)
+		"zig":   # 꺾인 자리마다(삼연 돌파 — 문마다 벼락·불·칼금)
+			var zp := w.player.zig_pts
+			for zi in range(1, zp.size()):
+				_end_point(fr, zp[zi], ref * 2.0 / float(maxi(zp.size() - 1, 1)), k, {}, sdir)
 		"top3":
 			var ids := hits.keys()
 			ids.sort_custom(func(a: Variant, b: Variant) -> bool: return float(hits[a][1]) > float(hits[b][1]))
@@ -528,7 +532,7 @@ func _ref_mul(d: Dictionary) -> float:
 		return 1.0
 	if str(d.get("shape", "")) == "spin":
 		var s0: Dictionary = st[0]
-		var ticks := floorf((float(d.get("time", 2.0)) - float(d.get("first", 0.08))) / float(d.get("tick", 0.2))) + 1.0
+		var ticks := floorf((float(d.get("time", 2.0)) - float(d.get("first", 0.08))) / float(s0.get("gap", d.get("tick", 0.2))) + 1e-6) + 1.0
 		return float(s0.get("mul", 0.5)) * ticks
 	var tot := 0.0
 	for s: Dictionary in st:
@@ -826,11 +830,20 @@ func _tick_path_fire() -> void:
 	if pl.act != Player.Act.SKILL or not active:
 		return
 	var d := sd(key)
-	if not d.has("dash"):
-		return
-	var t0 := float(d.get("dash_from", 0.0))
-	var t1 := float(d.get("dash_to", 0.2))
-	if pl.act_t < t0 or pl.act_t > t1 + 0.05:
+	if d.has("dash"):
+		var t0 := float(d.get("dash_from", 0.0))
+		var t1 := float(d.get("dash_to", 0.2))
+		if pl.act_t < t0 or pl.act_t > t1 + 0.05:
+			return
+	elif d.get("zig") is Dictionary:   # 꺾어 달린 길(삼연 돌파)
+		var zg: Dictionary = d["zig"]
+		var z0 := float(zg.get("from", 0.1))
+		if pl.act_t < z0 or pl.act_t > z0 + float(zg.get("seg", 0.2)) * float(zg.get("n", 3)) + 0.05:
+			return
+	elif str(d.get("shape", "")) == "spin":   # 미끄러져 달린 길(빛길 활강)
+		if pl.act_t > float(d.get("time", 2.0)):
+			return
+	else:
 		return
 	if _path_last == Vector2.INF:
 		_path_last = pl.skill_from

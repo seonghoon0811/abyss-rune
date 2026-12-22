@@ -271,6 +271,16 @@ func _tick_projectiles(dt: float) -> void:
 			ended = true
 			if float(pr["explode_r"]) > 0.0:
 				_explode(pr, b, null)   # 사거리 끝에서도 터짐(룬 탄)
+		var hd2: Dictionary = pr["hold"]
+		if ended and bool(hd2.get("on_hit", false)) and not bool(pr["held"]) and float(pr["left"]) > 0.0 and (pr["hit"] as Dictionary).size() > 0:
+			pr["held"] = true   # 박힌 톱날(파쇄 원반 b): 첫 적에게 박혀 갈아 낸 뒤 돌아옴
+			pr["hold_t"] = float(hd2.get("t", 1.0))
+			pr["hold_tick"] = float(hd2.get("tick", 0.25))
+			if not (pr["catch"] as Dictionary).is_empty():
+				pr["back"] = true
+			w.events.push(&"proj_hold", {"id": pr["id"], "pos": pr["pos"], "t": float(hd2.get("t", 1.0)), "r": float(hd2.get("r", 2.0)),
+				"style": pr["style"], "look": str(hd2.get("look", "")), "skey": pr["key"]})
+			continue
 		if ended and not (pr["catch"] as Dictionary).is_empty() and not bool(pr["returning"]):
 			_turn_back(pr)   # 파쇄 원반: 다 튀거나 꽂히면 손으로 돌아옴
 			continue
@@ -405,21 +415,43 @@ func _catch_burst(pr: Dictionary) -> void:
 
 ## 빛의 벽(천벽, 12-23): zone.wall = {w 너비, shatter {length, angle, mul, knock}, n 쏟아지는 최대 수, gap 초}.
 ## 벽 = 장판 자리에서 바라보는 쪽(dir)에 수직인 선분. 적 탄이 이 선분을 지나면 막힘.
-func _wall_seg(z: Dictionary) -> Array:
+## 벽 마디들 [[a, b], ...]. 곧은 벽은 한 마디(z.dir에 수직, 너비 w). arc°가 있으면 휜 벽(둘러선 벽): 벽 가운데(z.pos)에서
+## 뒤로 arc_r m 떨어진 점을 중심으로 ±arc/2°를 여섯 마디로 — 나를 감싸듯 앞을 두른다.
+func wall_segs(z: Dictionary) -> Array:
+	var wl: Dictionary = z["wall"]
 	var d: Vector2 = z["dir"]
-	var side := Vector2(-d.y, d.x) * float((z["wall"] as Dictionary).get("w", 8.0)) * 0.5
-	return [(z["pos"] as Vector2) - side, (z["pos"] as Vector2) + side]
+	var pos: Vector2 = z["pos"]
+	if float(wl.get("arc", 0.0)) <= 0.0:
+		var side := Vector2(-d.y, d.x) * float(wl.get("w", 8.0)) * 0.5
+		return [[pos - side, pos + side]]
+	var rr := float(wl.get("arc_r", 4.0))
+	var c := pos - d * rr
+	var half := deg_to_rad(float(wl["arc"])) * 0.5
+	var out: Array = []
+	var n := 6
+	for k in n:
+		var a0 := lerpf(-half, half, float(k) / n)
+		var a1 := lerpf(-half, half, float(k + 1) / n)
+		out.append([c + d.rotated(a0) * rr, c + d.rotated(a1) * rr])
+	return out
+
+
+## 이 기술의 벽을 거둠(천벽 b2 — 넘어뜨림).
+func end_walls(key: StringName) -> void:
+	for z: Dictionary in zones:
+		if not (z["wall"] as Dictionary).is_empty() and z["key"] == key:
+			z["left"] = 0.0
 
 
 func wall_stops(a: Vector2, b: Vector2) -> bool:
 	for z: Dictionary in zones:
 		if (z["wall"] as Dictionary).is_empty():
 			continue
-		var sg := _wall_seg(z)
-		if Geometry2D.segment_intersects_segment(a, b, sg[0], sg[1]) != null:
-			z["blocked"] = int(z.get("blocked", 0)) + 1
-			w.events.push(&"wall_block", {"id": z["id"], "pos": b})
-			return true
+		for sg: Array in wall_segs(z):
+			if Geometry2D.segment_intersects_segment(a, b, sg[0], sg[1]) != null:
+				z["blocked"] = int(z.get("blocked", 0)) + 1
+				w.events.push(&"wall_block", {"id": z["id"], "pos": b})
+				return true
 	return false
 
 
@@ -434,20 +466,27 @@ func wall_struck(center: Vector2, reach: float, _key: StringName) -> void:
 			continue
 		if w.time - float(z.get("wall_at", -9.0)) < float(wl.get("gap", 0.3)):
 			continue
-		var sg := _wall_seg(z)
-		var near := Geometry2D.get_closest_point_to_segment(center, sg[0], sg[1])
+		var near := Vector2.INF
+		for sg: Array in wall_segs(z):
+			var np := Geometry2D.get_closest_point_to_segment(center, sg[0], sg[1])
+			if near == Vector2.INF or np.distance_to(center) < near.distance_to(center):
+				near = np
 		if near.distance_to(center) > reach + 0.5:
 			continue
+		var out_dir: Vector2 = z["dir"]
+		if float(wl.get("arc", 0.0)) > 0.0:   # 휜 벽은 그 자리에서 바깥으로 쏟아짐
+			var cc: Vector2 = (z["pos"] as Vector2) - (z["dir"] as Vector2) * float(wl.get("arc_r", 4.0))
+			out_dir = (near - cc).normalized() if near.distance_to(cc) > 0.1 else out_dir
 		z["wall_n"] = int(z.get("wall_n", 0)) + 1
 		z["wall_at"] = w.time
 		var q: Dictionary = (wl.get("shatter", {}) as Dictionary).duplicate()
 		q["shape"] = "cone"
 		_shattering = true
 		w.mods.ctx = {"last": int(z["wall_n"]) >= int(wl.get("n", 3)), "i": -1}
-		var res := w.strike_area(q, near, z["dir"], str(z["src"]), z["key"], {})
+		var res := w.strike_area(q, near, out_dir, str(z["src"]), z["key"], {})
 		w.mods.ctx = {}
 		_shattering = false
-		w.events.push(&"delayed_strike", {"key": z["key"], "sub": "wall_shatter", "src": str(z["src"]), "pos": near, "dir": z["dir"],
+		w.events.push(&"delayed_strike", {"key": z["key"], "sub": "wall_shatter", "src": str(z["src"]), "pos": near, "dir": out_dir,
 			"center": res["center"], "radius": res["r"], "shape": "cone", "hits": res["hits"], "kills": res["kills"], "from": near,
 			"elem": "", "look": "", "a": res["a"], "b": res["b"]})
 

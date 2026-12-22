@@ -2209,6 +2209,12 @@ func _resolve_skill_strike() -> void:
 	if i < 0 or i >= strikes.size():
 		return
 	var p: Dictionary = strikes[i]
+	if bool(p.get("need_block", false)) and player.guard_hits == 0:   # 거울 방패: 막은 것이 있어야 쏟아짐
+		return
+	if bool(p.get("fell_walls", false)):   # 벽을 쓰러뜨리다: 세워 둔 내 벽이 넘어지며 사라짐
+		combat.end_walls(key)
+	if bool(p.get("spin_end", false)) and def.get("loop") is Dictionary:   # 도는 빛길: 길을 끝낼 때 고리를 봄
+		_spin_loop(def["loop"], key)
 	var origin := player.skill_to if bool(p.get("aim", false)) else player.pos
 	var shp := str(p.get("shape", "circle"))
 	if shp == "proj":   # 화살·탄을 부채꼴로(갈래 화살·물러서며 쏘기·관통 사격)
@@ -2257,7 +2263,18 @@ func _resolve_skill_strike() -> void:
 			zk += int(zr["kills"])
 			if p.get("haste_z") is Dictionary:
 				combat.add_zone(p["haste_z"], ((zp[zi] as Vector2) + (zp[zi + 1] as Vector2)) * 0.5, "skill", key)
+		if p.get("star") is Dictionary:   # 번개의 별(삼연 돌파 a2): 하나 건너 꺾인 자리끼리 빛줄로 이어 그 안을 벤다
+			for zi in range(zp.size() - 2):
+				var q2: Dictionary = (p["star"] as Dictionary).duplicate()
+				q2["shape"] = "seg"
+				q2["pa"] = zp[zi]
+				q2["pb"] = zp[zi + 2]
+				var sr := strike_area(q2, zp[zi], ((zp[zi + 2] as Vector2) - (zp[zi] as Vector2)).normalized(), "skill", key, {})
+				zh += int(sr["hits"])
+				zk += int(sr["kills"])
 		mods.ctx = {}
+		mods.on_strike(def, p, i, {"center": player.pos, "r": float(p.get("width", 4.0)) * 0.5, "a": zp[0] if zp.size() > 0 else player.pos,
+			"b": player.pos, "hits": zh, "kills": zk}, key, player.skill_dir)
 		events.push(&"skill_strike", {"key": key, "i": i, "tick": player.skill_tick_n, "pos": player.pos, "dir": player.skill_dir,
 			"from": zp[0] if zp.size() > 0 else player.pos, "to": player.pos, "center": player.pos, "radius": float(p.get("width", 4.0)) * 0.5,
 			"shape": shp, "hits": zh, "kills": zk, "reset": false, "aim": player.skill_to, "pts": zp})
@@ -2467,6 +2484,31 @@ func _skill_after(def: Dictionary, p: Dictionary, i: int, res: Dictionary, key: 
 			q["at"] = float(last.get("at", 0.0)) + step_at * (j + 1)
 			q.erase("then")
 			_pending.append({"t": step_t * (j + 1), "p": q, "origin": player.pos, "dir": sdir, "src": "skill", "key": key, "kind": "more"})
+
+
+## 도는 빛길(빛길 활강 a2): 달린 길(Player.zig_pts, 0.5m마다)이 고리로 이어졌으면 그 안이 터진다.
+## 고리 = 나중 자리가 min_len m 넘게 달린 뒤 앞 자리에 close m 안으로 돌아옴. 가운데 = 고리 자리들의 평균, 넓이 = 평균 거리(2~8m).
+func _spin_loop(lp: Dictionary, key: StringName) -> void:
+	var pts := player.zig_pts
+	var close := float(lp.get("close", 4.0))
+	var need := float(lp.get("min_len", 10.0))
+	for b in range(pts.size() - 1, 0, -1):
+		var run := 0.0
+		for a in range(b - 1, -1, -1):
+			run += (pts[a] as Vector2).distance_to(pts[a + 1])
+			if run >= need and (pts[a] as Vector2).distance_to(pts[b]) <= close:
+				var c := Vector2.ZERO
+				for k in range(a, b + 1):
+					c += pts[k]
+				c /= float(b - a + 1)
+				var rr := 0.0
+				for k in range(a, b + 1):
+					rr += c.distance_to(pts[k])
+				rr = clampf(rr / float(b - a + 1), 2.0, 8.0)
+				var q := {"shape": "circle", "radius": rr, "mul": float(lp.get("mul", 2.5)), "knock": 1.2, "launch": 0.8,
+					"stun": 0.3, "look": "loop_burst"}
+				_pending.append({"t": 0.15, "p": q, "origin": c, "dir": player.skill_dir, "src": "skill", "key": key, "kind": "loop_burst"})
+				return
 
 
 ## 친 자리에 남는 장판(룬 변형 남김): 잿불이면 불길, 그 밖은 룬빛 장판(서리 = 느려짐).
