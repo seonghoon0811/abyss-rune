@@ -10338,6 +10338,7 @@
     0.62
    ],
    "name": "대장장이 두르간",
+   "until": "m02b_two&!q_m02b",
    "lines": [
     "불 닿는 데까진 내 망치도 닿지. 쇠 가져와.",
     "룬이 뒤틀린 쇠는 내 망치로도 안 펴져.",
@@ -10528,6 +10529,7 @@
     0.74
    ],
    "talk": "gatekeeper",
+   "until": "m02b_two&!q_m02b",
    "talk_off": "q_m03b&!m03b_told",
    "walks": [
     {
@@ -11473,7 +11475,8 @@
      "face": -60,
      "anim": "tired"
     }
-   ]
+   ],
+   "until": "m02b_two"
   },
   {
    "m": "npc",

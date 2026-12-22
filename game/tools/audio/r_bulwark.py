@@ -3,13 +3,14 @@
 원재료 녹음을 새로 굽지 않고, 게임에 이미 든 소리를 공격이 닿는 때(balance named.moves strikes.t)에 맞춰 엮는다.
 휘두름은 닿기 0.22초 앞, 부딪힘은 닿는 때. 공격 시간을 고치면 이 파일을 다시 돌리면 된다.
 
-  python3 tools/audio/r_bulwark.py          # game/ 에서. numpy·ffmpeg만 있으면 됨
+  python3 tools/audio/r_bulwark.py          # game/ 에서. numpy·ffmpeg만 있으면 됨. 뒤에 orban_ 처럼 적으면 그 이름만
 """
 from __future__ import annotations
 
 import json
 import os
 import subprocess
+import sys
 
 import numpy as np
 
@@ -60,6 +61,11 @@ R = {
     "bw_last_bell": ("하록 근무 끝 종: 쇠판을 세 번 쳐 울림이 고리로 번짐", [(.2, VS + "attack", .7, -6)], [(0, METAL, 1, -12), (.01, GROUND, .8, -4), (.05, "tell/rune_hold", .4, -5)]),
     "bw_dig_out": ("구스 담 밑에서 파고들기: 땅속을 긁다가 셋이 터져 나옴", [(.1, "boss/move_burrow", .7, 1)], [(0, HEAVY, .6, 0), (.01, GROUND, .5, 1)]),
     "gnaw_spade": ("구스 흙 퍼 끼얹기: 삽이 흙을 뜸 → 흙이 쏟아짐, 두 번", [(.4, RUB, .6, 3)], [(-.2, SWING, .7, -1), (0, "hero/land_gravel", 1, -2), (.08, "hero/step_gravel_run", 1, -1)]),
+    # 첫 초소의 봉화지기 오르반(g1.3.329, 대본 q_m02b)
+    "orban_pot": ("오르반 불 냄비 던지기: 쇠 냄비를 들어 올림 → 돌에 떨어지고 불이 번짐", [(.25, VH + "attack", .5, -2), (.5, METAL, .4, 4), (.75, SWING, .5, -2)], [(0, METAL, .8, -4), (.05, "camp/ember_offer", .7, -4)]),
+    "orban_three": ("오르반 불 셋: 외치는 목소리 → 냄비 셋이 차례로 떨어짐", [(.1, VH + "spot", .9, -3), (.6, METAL, .5, 3), (.8, METAL, .5, 4), (1.0, METAL, .5, 5)], [(0, METAL, .8, -4), (.05, "camp/ember_offer", .7, -4)]),
+    "orban_hook": ("오르반 걸이 휘두르기: 긴 쇠걸이가 크게 돎", [(.2, VH + "attack", .5, -2)], [(-.25, SWING, .9, -3), (0, METAL, .7, -2)]),
+    "orban_two": ("오르반 불 둘: 쇠 냄비를 두 번 두드려 멈추라고 알림", [(.4, METAL, .9, 0), (.8, METAL, .9, 0)], [(0, GROUND, .5, -2)]),
     "bw_crank": ("태엽 두 바퀴: 톱니 걸리는 소리가 빨라지다 크게 두 번 돎", [(.2, METAL, .4, 6), (.45, METAL, .4, 6), (.65, METAL, .4, 7), (.8, METAL, .4, 7), (.92, METAL, .4, 8)], [(-.25, SWING, 1, -6), (0, METAL, .8, -9)]),
     "bw_spring": ("튀어 나간 태엽: 쇠줄이 핑 튀어 네 갈래로, 두 번", [(.3, METAL, .5, 5), (.6, METAL, .5, 6)], [(-.05, "loot/drop_metal", .9, 4), (0, SWING, .7, 5), (.03, METAL, .6, 3)]),
 }
@@ -75,7 +81,10 @@ def main() -> None:
     bank = json.load(open(BANK, encoding="utf-8"))
     snd = bank["sounds"]
     moves = json.load(open(os.path.join(ROOT, "data", "balance.json"), encoding="utf-8"))["named"]["moves"]
+    only = sys.argv[1] if len(sys.argv) > 1 and __name__ == "__main__" else ""   # 하나만 더할 때: r_bulwark.py orban_
     for mv, (desc, head, each) in R.items():
+        if not mv.startswith(only):
+            continue
         m = moves[mv]
         hits = sorted({round(float(s["t"]), 2) for s in m["strikes"]})
         parts = list(head)

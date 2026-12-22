@@ -442,12 +442,43 @@ func load_state(d: Dictionary) -> void:
 		said[str(k)] = true
 	if d.is_empty():
 		_catch_up()
+	else:
+		_skip_new(d)
 	_next()
 	if cur != "" and cur == str(d.get("cur", "")):
 		step = clampi(int(d.get("step", 0)), 0, (cfg["quests"][cur]["steps"] as Array).size() - 1)
 	if step == 0:
 		return
 	_trail_in = 1.5
+
+
+## 그 사이에 새로 끼워 넣은 퀘스트(g1.3.329 q_m02b): 뒤의 이야기를 이미 시작한 저장은 되돌려 보내지 않는다. 말도 보상도 없이 지나간 것으로
+## 치고, 장면이 켜는 조건은 켜지 않는다(못 만난 사람이 갑자기 가 있지 않게).
+func _skip_new(d: Dictionary) -> void:
+	var later := false
+	var ids: Array = (cfg.get("order", []) as Array).duplicate()
+	ids.reverse()
+	for id: String in ids:
+		if done.has(id):
+			later = true
+		elif later:
+			_mark_done(id, false)
+		elif id == str(d.get("cur", "")):
+			var o: Dictionary = (cfg["quests"][id] as Dictionary).get("offer", {})
+			later = int(d.get("step", 0)) > 0 or said.has(str(o.get("scene", "")))
+
+
+func _mark_done(id: String, with_sets: bool) -> void:
+	done[id] = true
+	w.flags[id] = true
+	for i in (cfg["quests"][id]["steps"] as Array).size():
+		w.flags["%s.%d" % [id, i + 1]] = true
+	for sid: String in cfg["scenes"]:
+		var sc: Dictionary = cfg["scenes"][sid]
+		if str(sc["quest"]) == id:
+			said[sid] = true
+			if with_sets and sc.has("set"):
+				w.flags[str(sc["set"])] = true
 
 
 ## 이야기가 없던 판의 저장: 이미 해 버린 퀘스트는 말도 보상도 없이 끝난 것으로 친다.
@@ -457,16 +488,7 @@ func _catch_up() -> void:
 		for st: Dictionary in steps:
 			if str(st["kind"]) != "scene" and not _is_done(st):
 				return
-		done[id] = true
-		w.flags[id] = true
-		for i in steps.size():
-			w.flags["%s.%d" % [id, i + 1]] = true
-		for sid: String in cfg["scenes"]:
-			var sc: Dictionary = cfg["scenes"][sid]
-			if str(sc["quest"]) == id:
-				said[sid] = true
-				if sc.has("set"):
-					w.flags[str(sc["set"])] = true
+		_mark_done(id, true)
 
 
 # ------------------------------------------------------------------ 데이터 검사(GameData가 부름)

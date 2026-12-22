@@ -31122,8 +31122,8 @@
         "scale": 1.16,
         "lines": {
           "spot": "그 칼은 금 두 개. 입은 건 벗어 봐야 알겠고.",
-          "half": "잠깐, 값을 다시 매기지. 많이 깎였어.",
-          "death": "내 몫은 아직 안 받았는데…"
+          "half": "잠깐, 잠깐. 네 것은 값을 더 쳐 줄게.",
+          "death": "내 몫은 아직 못 받았는데."
         },
         "manner": {
           "turn": 3.4,
@@ -31189,7 +31189,7 @@
         "lines": {
           "spot": "이 판은 내가 먼저 잡았어. 딴 데 가서 뜯어.",
           "half": "사흘 걸려 떼어 낸 거야. 못 줘.",
-          "death": "그거… 반은 구호소에 갖다줘."
+          "death": "떼어 둔 거 반은 구호소에 갖다줘."
         },
         "manner": {
           "turn": 3.4,
@@ -31256,7 +31256,7 @@
         "lines": {
           "spot": "손이 모자라던 참이야. 끌어다 앉혀.",
           "half": "담보다 단단한 놈이네. 전부 이리 붙어!",
-          "death": "수레는… 애들한테 줘라."
+          "death": "수레는 애들한테 넘겨라."
         },
         "manner": {
           "turn": 3.4,
@@ -31317,7 +31317,7 @@
         "scale": 1.16,
         "lines": {
           "spot": "물을 길으러 왔소? 한 사람에 한 통이오.",
-          "half": "줄을 서시오. 줄을…",
+          "half": "줄을 서시오. 새치기하면 못 드리오.",
           "death": "물이 말랐군. 알고는 있었소."
         },
         "manner": {
@@ -31439,9 +31439,9 @@
         ],
         "scale": 1.1,
         "lines": {
-          "spot": "이거 봐. 열두 장이나 둘렀다고.",
+          "spot": "열두 장을 둘렀어. 어디 한번 뚫어 봐.",
           "half": "한 장 벗겨졌잖아! 이게 얼만데!",
-          "death": "무거워… 좀 벗겨 줘."
+          "death": "무거워. 누가 이것 좀 벗겨 줘."
         },
         "manner": {
           "turn": 3.4,
@@ -31515,7 +31515,7 @@
         "lines": {
           "spot": "열람은 근무자만 됩니다. 이름을 대십시오.",
           "half": "명부에 없는 이름입니다. 나가십시오.",
-          "death": "넘겨받은 이… 이름을 아직 못 적었소."
+          "death": "넘겨받은 이의 이름을 아직 못 적었습니다."
         },
         "manner": {
           "turn": 3.4,
@@ -31638,7 +31638,7 @@
         "lines": {
           "spot": "손대지 마. 아직 덜 말랐어.",
           "half": "불씨만 있으면 돼. 불씨만.",
-          "death": "붙으면… 야영지 쪽부터 봐 줘."
+          "death": "불이 붙으면 야영지 쪽부터 봐 줘. 답이 오는지."
         },
         "manner": {
           "turn": 3.4,
@@ -31705,7 +31705,7 @@
         "lines": {
           "spot": "서른하나, 서른둘. 거기 서, 한 발이면 된다.",
           "half": "몇이었지? 너 때문에 다시 세야 하잖아.",
-          "death": "…하나 남았네."
+          "death": "하나 남았네."
         },
         "manner": {
           "turn": 3.4,
@@ -31772,7 +31772,7 @@
         "lines": {
           "spot": "새 명령은 없다. 그러니 돌아가라.",
           "half": "누가 문을 열었나. 당직을 불러라.",
-          "death": "마지막 줄은… 전하지 못했습니다."
+          "death": "마지막 줄은 전하지 못했습니다."
         },
         "manner": {
           "turn": 3.4,
@@ -31903,7 +31903,7 @@
         "lines": {
           "spot": "여기부턴 내 굴이야. 돌아서 가.",
           "half": "무너지면 너도 깔려!",
-          "death": "조금만 더 파면 밖인데…"
+          "death": "조금만 더 파면 밖인데."
         },
         "manner": {
           "turn": 3.4,
@@ -31971,7 +31971,7 @@
         "lines": {
           "spot": "한 바퀴. 두 바퀴. 손대지 마시오.",
           "half": "감기가 풀린다. 다시, 처음부터.",
-          "death": "멈춰도… 되는 것이었나."
+          "death": "멈춰도 되는 것이었나."
         },
         "manner": {
           "turn": 3.4,
@@ -32015,6 +32015,164 @@
               ],
               "gest": {
                 "look": "mr_bark"
+              }
+            }
+          ]
+        }
+      },
+      "orban": {
+        "name": "봉화지기 오르반",
+        "kind": "garrison_husk",
+        "tier": "named",
+        "lv": 6,
+        "relief": true,
+        "moves": [
+          "orban_pot",
+          "orban_three",
+          "orban_hook",
+          "orban_two"
+        ],
+        "hp_k": 0.7,
+        "seq": {
+          "gap": [
+            1.2,
+            2.2
+          ],
+          "phases": [
+            {
+              "at": 1.0,
+              "name": "",
+              "bar": [
+                [
+                  [
+                    "orban_pot",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "orban_three",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "orban_hook",
+                    2
+                  ],
+                  [
+                    "orban_pot",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "orban_hook",
+                    1
+                  ],
+                  [
+                    "orban_pot",
+                    1
+                  ]
+                ]
+              ]
+            },
+            {
+              "at": 0.5,
+              "name": "불 둘",
+              "open": "orban_two",
+              "gap": [
+                1.1,
+                2.2
+              ],
+              "bar": [
+                [
+                  [
+                    "orban_hook",
+                    1
+                  ],
+                  [
+                    "orban_pot",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "orban_three",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "orban_hook",
+                    1
+                  ]
+                ],
+                [
+                  [
+                    "orban_two",
+                    1
+                  ]
+                ]
+              ]
+            }
+          ]
+        },
+        "scale": 1.22,
+        "tint": [
+          1.0,
+          0.82,
+          0.66
+        ],
+        "relic": "pot",
+        "lines": {
+          "spot": "거기 서라. 등이 안 보인다. 사람이면 등을 들어라.",
+          "three": "셋. 셋이다! 다들 다리 쪽을 막아라!",
+          "half": "아니, 잠깐. 쏘지 마라. 자루를 지고 있다. 둘이다, 둘!",
+          "death": "등을 들었군. 그럼 사람이야. 교대인가?"
+        },
+        "manner": {
+          "turn": 3.4,
+          "walk_in": 4.5,
+          "gest_t": 1.2,
+          "reel": {
+            "at": 0.09,
+            "win": 1.6,
+            "cd": 6.0,
+            "t": 0.8,
+            "back": 1.2,
+            "gest": "lk_reel"
+          },
+          "clips": {
+            "run": "lk_run",
+            "fall": "lk_fall",
+            "kneel": "lk_kneel",
+            "end": "lk_end"
+          },
+          "phases": [
+            {
+              "loco": "lk",
+              "speed": 1.6,
+              "time": [
+                0.7,
+                1.3
+              ],
+              "acts": [
+                [
+                  "press",
+                  3
+                ],
+                [
+                  "circle",
+                  2
+                ],
+                [
+                  "stare",
+                  2
+                ]
+              ],
+              "gest": {
+                "stare": "lk_look"
               }
             }
           ]
@@ -40567,6 +40725,254 @@
             0,
             "gt_knock",
             0.9,
+            0
+          ]
+        ]
+      },
+      "orban_pot": {
+        "name": "불 냄비 던지기",
+        "time": 2.4,
+        "range": [
+          3,
+          14
+        ],
+        "weight": 3,
+        "cd": 5,
+        "turn": 3.0,
+        "strikes": [
+          {
+            "t": 1.2,
+            "lead": 0.9,
+            "shape": "circle",
+            "r": 1.8,
+            "dmg": 0.8,
+            "fx": "slam",
+            "on": "player",
+            "linger": 3.0,
+            "tick": 0.6,
+            "toss": {
+              "mesh": "nm_t_urn",
+              "how": "arc",
+              "size": 0.8,
+              "hold": 0.45
+            }
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "lk_swing",
+            0.9,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "lk_swing",
+            0.9,
+            0
+          ]
+        ]
+      },
+      "orban_three": {
+        "name": "불 셋",
+        "time": 3.6,
+        "range": [
+          0,
+          99
+        ],
+        "weight": 2,
+        "cd": 14,
+        "turn": 2.5,
+        "acts": [
+          {
+            "t": 0.3,
+            "do": "say",
+            "when": "three"
+          },
+          {
+            "t": 1.2,
+            "do": "rouse",
+            "r": 22.0
+          },
+          {
+            "t": 1.2,
+            "do": "summon",
+            "kind": "garrison_husk",
+            "n": 2,
+            "r": 5.0,
+            "cap": 3
+          }
+        ],
+        "strikes": [
+          {
+            "t": 1.3,
+            "lead": 0.95,
+            "shape": "circle",
+            "r": 1.7,
+            "dmg": 0.7,
+            "fx": "slam",
+            "on": "player",
+            "linger": 2.0,
+            "tick": 0.6,
+            "toss": {
+              "mesh": "nm_t_urn",
+              "how": "arc",
+              "size": 0.8,
+              "hold": 0.45
+            }
+          },
+          {
+            "t": 1.95,
+            "lead": 0.95,
+            "shape": "circle",
+            "r": 1.7,
+            "dmg": 0.7,
+            "fx": "slam",
+            "on": "player",
+            "linger": 2.0,
+            "tick": 0.6,
+            "toss": {
+              "mesh": "nm_t_urn",
+              "how": "arc",
+              "size": 0.8,
+              "hold": 0.45
+            }
+          },
+          {
+            "t": 2.6,
+            "lead": 0.95,
+            "shape": "circle",
+            "r": 1.7,
+            "dmg": 0.7,
+            "fx": "slam",
+            "on": "player",
+            "linger": 2.0,
+            "tick": 0.6,
+            "toss": {
+              "mesh": "nm_t_urn",
+              "how": "arc",
+              "size": 0.8,
+              "hold": 0.45
+            }
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "lk_swing",
+            0.85,
+            0
+          ],
+          [
+            1.4,
+            "lk_swing",
+            0.95,
+            0.2
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "lk_swing",
+            0.85,
+            0
+          ],
+          [
+            1.4,
+            "lk_swing",
+            0.95,
+            0.2
+          ]
+        ]
+      },
+      "orban_hook": {
+        "name": "걸이 휘두르기",
+        "time": 2.2,
+        "range": [
+          0,
+          4.0
+        ],
+        "weight": 3,
+        "cd": 4,
+        "turn": 3.0,
+        "lunges": [
+          [
+            0.8,
+            1.0,
+            1.0
+          ]
+        ],
+        "strikes": [
+          {
+            "t": 1.0,
+            "lead": 0.8,
+            "shape": "cone",
+            "length": 3.4,
+            "angle": 120,
+            "dmg": 1.0,
+            "fx": "swipe"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "lk_hook",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "lk_hook",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "orban_two": {
+        "name": "불 둘",
+        "time": 3.0,
+        "range": [
+          0,
+          99
+        ],
+        "weight": 1,
+        "cd": 16,
+        "turn": 1.5,
+        "acts": [
+          {
+            "t": 1.0,
+            "do": "halt",
+            "r": 30.0,
+            "time": 5.0
+          }
+        ],
+        "strikes": [
+          {
+            "t": 1.2,
+            "lead": 0.9,
+            "shape": "circle",
+            "r": 2.0,
+            "dmg": 0.4,
+            "fx": "slam"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "lk_swing",
+            0.7,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "lk_swing",
+            0.7,
             0
           ]
         ]

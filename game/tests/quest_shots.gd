@@ -9,6 +9,7 @@ var _only: PackedStringArray = []
 var _abbey := false   ## --abbey = q_m03b 「마지막 등불지기」만
 var _vault := false   ## --vault = q_m04b 「허가할 자가 남지 않았다」만
 var _crypt := false   ## --crypt = q_m04 「안에서 잠근 문」만
+var _beacon := false  ## --beacon = q_m02b 「대답하는 불」만
 var _chain := false   ## --chain = q_m03 「사슬 끊는 소리」만
 var _main: Node
 var w: World
@@ -26,6 +27,8 @@ func _initialize() -> void:
 			_vault = true
 		elif arg == "--crypt":
 			_crypt = true
+		elif arg == "--beacon":
+			_beacon = true
 		elif arg == "--chain":
 			_chain = true
 		elif arg.begins_with("--only="):
@@ -116,6 +119,9 @@ func _run() -> void:
 	if _crypt:
 		await _run_crypt()
 		return
+	if _beacon:
+		await _run_beacon()
+		return
 	if _chain:
 		await _run_chain()
 		return
@@ -169,6 +175,87 @@ func _run() -> void:
 	quit(0)
 
 
+## 둘레 far m 안의 이 무리만 남긴다(다른 무리가 끼어들면 이야기가 멈춘다).
+func _keep(ok: Callable) -> void:
+	for e: Enemy in w.enemies.duplicate():
+		if not bool(ok.call(e)):
+			w.enemies.erase(e)
+			w.active.erase(e)
+
+
+## q_m02b: 문 → 방앗간·비석·수레 → 등진 병사 열 → 무덤 → 일지 → 오르반 → 불 둘 → 문지기가 온다 → 넷째 줄.
+func _run_beacon() -> void:
+	var q := w.quests
+	for id: String in ["q_m01", "q_m02"]:
+		q.call("_mark_done", id, true)
+	q.call("_next")
+	view.map_view.apply_holds(w)
+	q.set("_map_t", 2.0)
+	_put(q.spot("gatekeeper") + Vector2(-0.6, 3.6), q.spot("gatekeeper"))
+	await _line("m02b_gate", 0)
+	await _shot("01_gate")
+	await _until(func() -> bool: return w.flags.has("m02b_ask"))
+	for s: Array in [["w_rem_mill", "m02b_mill", 0, "02_mill"], ["w_rem_bridge", "m02b_bridge", 1, "03_bridge"], ["w_rem_grave", "m02b_graves", 1, "04_graves"]]:
+		_put(q.spot(str(s[0])) + Vector2(-2.4, 2.4), q.spot(str(s[0])))
+		await _line(str(s[1]), int(s[2]))
+		await _shot(str(s[3]))
+		await _until(func() -> bool: return q.scene == "")
+	w.inter.finish_for_test(w, "w_stele_king")
+	_put(q.spot("w_stele_king") + Vector2(1.6, 2.0), q.spot("w_stele_king"))
+	await _wait(0.4)
+	await _shot("05_stele")
+	w.inter.finish_for_test(w, "w_rem_beacon")
+	_put(q.spot("w_rem_beacon") + Vector2(-2.0, 2.2), q.spot("w_rem_beacon"))
+	await _line("m02b_log", 0)
+	await _shot("06_log")
+	w.player.hp_max = 99999.0
+	w.player.hp = 99999.0
+	w.spawn_enabled = true
+	w.call("_spawn_enemies")
+	_keep(func(e: Enemy) -> bool: return bool((w._pack_specs.get(e.pack, {}) as Dictionary).get("still", false)) or str((w._pack_specs.get(e.pack, {}) as Dictionary).get("flag", "")) == "orban_down")
+	_put(q.spot("w_watchdead") + Vector2(-5.0, 4.0), q.spot("w_watchdead"))
+	await _line("m02b_watch", 1)
+	await _shot("07_watch")
+	await _until(func() -> bool: return q.scene == "")
+	var o: Enemy = w.enemies.filter(func(e: Enemy) -> bool: return e.named_id == "orban")[0]
+	_put(o.pos + Vector2(-5.0, 3.0), o.pos)
+	for i in 900:
+		w.step(PlayerCmd.new())
+		_give()
+		if (o.barked & 4) != 0 and o.state_t > 1.2:
+			break
+	await _shot("08_three")
+	o.hp = o.hp_max * 0.49
+	for i in 900:
+		w.step(PlayerCmd.new())
+		_give()
+		if w.enemies.any(func(e: Enemy) -> bool: return e.halt_t > 3.5):
+			break
+	await _shot("09_two")
+	o.hp = 0.0
+	o.drop_dead()
+	w.call("_on_kill", o, Vector2.RIGHT)
+	w.free_hold_for_test("w_post")
+	await _line("m02b_orban", 1)
+	await _shot("10_orban")
+	await _until(func() -> bool: return q.scene == "")
+	_put(q.spot("lamp_fort") + Vector2(1.6, 2.2), q.spot("lamp_fort"))
+	await _line("m02b_two", 0)
+	await _shot("11_two")
+	await _line("m02b_haron", 0)
+	await _wait(3.0)
+	await _shot("12_haron")
+	await _line("m02b_haron", 8)
+	await _shot("13_told")
+	await _line("m02b_haron", 10)
+	await _shot("14_stranded")
+	await _until(func() -> bool: return w.flags.has("q_m02b"))
+	_put(q.spot("w_rem_grave") + Vector2(-10.0, -10.0), Vector2(522.0, -139.4))
+	await _line("m02b_fourth", 1)
+	await _shot("15_fourth")
+	quit(0)
+
+
 func _bren() -> Enemy:
 	for e in w.enemies:
 		if e.named_id == "bren":
@@ -179,7 +266,7 @@ func _bren() -> Enemy:
 ## q_m03: 문 → 마을 → 목책 밖 → 브렌 → 우리 → 문 앞의 이름 → 불가.
 func _run_chain() -> void:
 	var q := w.quests
-	for id: String in ["q_m01", "q_m02"]:
+	for id: String in ["q_m01", "q_m02", "q_m02b"]:
 		q.done[id] = true
 		w.set_flag(id)
 	for sid: String in q.cfg["scenes"]:
@@ -279,7 +366,7 @@ func _goto(map_id: String) -> void:
 ## q_m04b: 해독가와 발굴꾼 → 고원 비석 → 석축 등불 → 파수병 → 고대 문 → 해독가.
 func _run_vault() -> void:
 	var q := w.quests
-	for id: String in ["q_m01", "q_m02", "q_m03", "q_m03b", "q_m04"]:
+	for id: String in ["q_m01", "q_m02", "q_m02b", "q_m03", "q_m03b", "q_m04"]:
 		q.done[id] = true
 		w.set_flag(id)
 	for sid: String in q.cfg["scenes"]:
@@ -356,7 +443,7 @@ func _run_vault() -> void:
 ## q_m04: 해독가의 책상 → 묘소 첫 방 → 일지 → 문지기 → 같은 날 → 기록 창의 여덟 칸.
 func _run_crypt() -> void:
 	var q := w.quests
-	for id: String in ["q_m01", "q_m02", "q_m03", "q_m03b"]:
+	for id: String in ["q_m01", "q_m02", "q_m02b", "q_m03", "q_m03b"]:
 		q.done[id] = true
 		w.set_flag(id)
 	for sid: String in q.cfg["scenes"]:
@@ -440,7 +527,7 @@ func _run_abbey() -> void:
 		await _shot_orn()
 		quit(0)
 		return
-	for id: String in ["q_m01", "q_m02", "q_m03"]:
+	for id: String in ["q_m01", "q_m02", "q_m02b", "q_m03"]:
 		q.done[id] = true
 		w.set_flag(id)
 	for sid: String in q.cfg["scenes"]:

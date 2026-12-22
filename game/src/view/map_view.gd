@@ -3492,11 +3492,15 @@ func _head_of(i: int) -> Vector3:
 
 
 ## 이야기 속 사람(who 키) 또는 말 거는 사람(talk 키)의 머리 자리. 없거나 안 보이면 Vector3.INF.
-func speaker_head(who: String) -> Vector3:
+## 같은 사람이 두 자리에 있으면(문지기: 야영지 문 · 첫 초소, g1.3.329) near에서 가까운 쪽.
+func speaker_head(who: String, near: Vector3) -> Vector3:
+	var best := Vector3.INF
 	for i in npcs.size():
 		if (str(_npc_src[i].get("who", "")) == who or _npc_talk[i] == who) and _npc_on[i]:
-			return _head_of(i)
-	return Vector3.INF
+			var at := _head_of(i)
+			if best == Vector3.INF or at.distance_squared_to(near) < best.distance_squared_to(near):
+				best = at
+	return best
 
 
 # ------------------------------------------------------------------ 걸어서 옮기는 사람(g1.3.275)
