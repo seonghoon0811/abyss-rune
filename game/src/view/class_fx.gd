@@ -67,7 +67,9 @@ var _zones: Dictionary = {}    ## id → {decal, mat, light, extra, kind, t, end
 var _mark: Node3D
 var _mark_ring: MeshInstance3D
 var _ward: MeshInstance3D
-var _ward_mat: StandardMaterial3D
+var _ward_mat: ShaderMaterial
+var _ward_hit := 0.0   ## 막이 방금 깎인 만큼 번쩍(1 → 0)
+var _ward_was := 0.0
 var _ward_broke := 0
 var _lanterns: Array[Node3D] = []
 var vfx: VfxKit   ## 잔상 띠·번쩍·불티 줄(g1.3.130, WorldView가 넣음)
@@ -1118,14 +1120,8 @@ func _build_ward() -> void:
 	sp.radial_segments = 24
 	sp.rings = 12
 	_ward.mesh = sp
-	_ward_mat = StandardMaterial3D.new()
-	_ward_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_ward_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_ward_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	_ward_mat.cull_mode = BaseMaterial3D.CULL_BACK
-	_ward_mat.rim_enabled = false
-	_ward_mat.albedo_color = Color(1.0, 0.7, 0.35, 0.0)
-	_ward_mat.disable_receive_shadows = true
+	_ward_mat = ShaderMaterial.new()
+	_ward_mat.shader = preload("res://src/view/shaders/ward_shell.gdshader")
 	_ward.material_override = _ward_mat
 	_ward.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_ward.visible = false
@@ -1148,7 +1144,11 @@ func _tick_ward(dt: float) -> void:
 	var f := pl.ward / maxf(pl.ward_max, 1.0)
 	_ward.position = player_view.position + Vector3(0, 1.0, 0)
 	_ward.scale = Vector3.ONE * lerpf(0.8, 1.0, smoothstep(0.0, 1.0, _ward_k))
-	_ward_mat.albedo_color = Color(1.0, 0.68, 0.32, (0.05 + 0.09 * f) * (0.85 + 0.15 * sin(_clock * 3.0)) * _ward_k)
+	_ward_mat.set_shader_parameter(&"power", _ward_k * (0.92 + 0.08 * sin(_clock * 3.0)))
+	_ward_mat.set_shader_parameter(&"full", f)
+	_ward_hit = 1.0 if pl.ward < _ward_was - 0.5 else move_toward(_ward_hit, 0.0, dt / 0.25)
+	_ward_was = pl.ward
+	_ward_mat.set_shader_parameter(&"hit", _ward_hit)
 
 
 ## 등불 궤도 룬(점등사 자동): SkillFx 칼날 궤도와 같은 자리 공식(World 판정과 같게) — 칼 대신 작은 등불.
