@@ -869,6 +869,40 @@ func on_events(list: Array[Dictionary]) -> void:
 						play(land, _wpos(o2.get("center", Vector2.ZERO), 0.2))
 				elif _ok("bstrike", 0.15):
 					play("boss/strike_land", _wpos(o2.get("center", Vector2.ZERO), 0.2))
+			# --- 보스 일곱의 그 싸움에만 있는 규칙(BossRules, g1.3.314): 소리가 규칙을 알려 준다
+			&"rift_voice":
+				# 균열의 어미: 바닥 밑 한쪽에서 사람 목소리 — 어미는 이 소리가 나지 않은 쪽에서 솟는다(방향이 또렷해야 함)
+				play("boss/rule_rift_voice", _wpos(e.get("pos", Vector2.ZERO), 0.3))
+			&"relay_lit":
+				play("boss/rule_relay_lit", _wpos(e.get("pos", Vector2.ZERO), 3.0))
+			&"relay_bell":
+				# 드랄의 교대 나팔(종 아님). 그 순간 룬에 서 있었으면 문짝을 내려놓는다
+				play("boss/rule_relay_bell")
+				if bool(e.get("took", false)):
+					var eb := _enemy(int(e.get("id", -1)))
+					if eb != null:
+						var at_b := _wpos(eb.pos, 0.2)
+						later(0.45, func() -> void: play("boss/rule_relay_took", at_b))
+			&"vein_down":
+				var vp := _wpos(e.get("pos", Vector2.ZERO), 0.5)
+				if str(e.get("why", "")) == "crash":
+					play("boss/rule_vein_crash", vp)
+				else:
+					later(0.12, func() -> void: play("boss/rule_vein_eat", vp))
+			&"boss_shell":
+				var es := _enemy(int(e.get("id", -1)))
+				if es != null:
+					var grow := int(e.get("n", 0)) > int(e.get("was", 0))
+					play("boss/rule_shell_up" if grow else "boss/rule_shell_off", _wpos(es.pos, 1.0))
+			&"lamp_set":
+				var why := str(e.get("why", ""))
+				if why == "snuff":
+					play("boss/rule_lamp_snuff", _wpos(e.get("pos", Vector2.ZERO), 1.6))
+				elif why == "relight":
+					play("boss/rule_lamp_relight", _wpos(e.get("pos", Vector2.ZERO), 1.6))
+			&"lamp_warm":
+				if float(e.get("k", 0.0)) > 0.0 and _ok("lampwarm", 0.5):
+					play("boss/rule_lamp_warm", _wpos(e.get("pos", Vector2.ZERO), 1.4))
 			&"light_gain":
 				# 숨등(숨등 스레드): 쓰러뜨린 적의 빛이 날아와 몸에 닿을 때 담기는 소리
 				var big := str(e.get("rank", "")) != ""
