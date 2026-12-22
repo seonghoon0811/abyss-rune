@@ -907,6 +907,19 @@ func _light_eyes(e: Dictionary) -> void:
 		i += 1
 
 
+## 큰 보스 곁에서는 그 몸에 가려진 주인공을 실루엣으로 보인다(g1.3.311, 균열의 어미 뒤에서 내 자리를 잃었다).
+const BEHIND_MIN_R := 0.8   ## 이보다 작은 몸은 주인공을 다 가리지 않는다
+const BEHIND_NEAR := 5.0    ## 몸 가장자리에서 이 거리 안(m)
+var _behind_k := 0.0
+
+
+func _see_behind() -> void:
+	var near := world.active.any(func(e: Enemy) -> bool:
+		return e.alive and e.radius >= BEHIND_MIN_R and (e.rank == "boss" or e.tier == "mid") and e.pos.distance_to(world.player.pos) < e.radius + BEHIND_NEAR)
+	_behind_k = move_toward(_behind_k, 1.0 if near else 0.0, 4.0 * _dt)
+	player_view.model.see_through(_behind_k)
+
+
 func _tick_beasts() -> void:
 	for i in range(_eyes.size() - 1, -1, -1):
 		var y: Dictionary = _eyes[i]
@@ -1056,6 +1069,7 @@ func render(alpha: float) -> void:
 	HitchLog.add(&"지도", te)
 	# 가림 처리 기준점(가슴 높이): 벽·건물·나무 셰이더가 이 둘레를 디더로 옅게 한다(occlude.gdshaderinc)
 	RenderingServer.global_shader_parameter_set(&"player_pos", player_view.position + Vector3(0, 1.0, 0))
+	_see_behind()
 	_zone_light()
 	_tick_beasts()
 	_render_shadows()

@@ -183,3 +183,60 @@ func test_enemy_living_in_safe_light_fights_back() -> void:
 		w.step(PlayerCmd.new())
 		turned = turned or e.state == Enemy.State.RETURN
 	check(not turned and e.hp < e.hp_max, "안전 구역에 사는 적이 돌아서지 않고 싸운다(%s)" % Enemy.State.keys()[e.state])
+
+
+## 보스 방 안은 안전 구역이 아니다: 방 문 쪽으로 밀려도 싸움을 이어 가고 생명을 되찾지 않는다(g1.3.311).
+## 주인공까지 문밖 등불로 물러나면 그때는 보스도 돌아간다.
+func test_boss_keeps_fighting_near_its_door() -> void:
+	for mid: String in ["dungeon_01_f2", "dungeon_02_f2", "dungeon_03_f2", "rift_01_f2", "rift_02_f2"]:
+		var w := _world(mid)
+		var boss: Enemy = null
+		for e: Enemy in w.enemies:
+			if e.rank == "boss":
+				boss = e
+		var door := w.entry_spots[0]
+		for c in w.entry_spots:
+			if c.distance_to(boss.home) < door.distance_to(boss.home):
+				door = c
+		var out := (door - boss.home).normalized()
+		var at := w.nav.nearest_walkable(boss.home + out * 18.5, 3.0)
+		check(at != Vector2.INF and not w.in_safe(at), "%s: 집에서 18.5m 문 쪽은 안전 구역 밖" % mid)
+		boss.wake()
+		boss.hp = boss.hp_max * 0.3
+		boss.pos = at
+		w.player.place(w.nav.nearest_walkable(boss.home + out * 12.0, 3.0))
+		w.player.hp_max = 1e6
+		w.player.hp = 1e6
+		var gave_up := false
+		var cmd := PlayerCmd.new()
+		for i in int(6.0 / w.dt):
+			w.step(cmd)
+			gave_up = gave_up or boss.state == Enemy.State.RETURN or boss.state == Enemy.State.IDLE
+		check(not gave_up and boss.hp <= boss.hp_max * 0.31, "%s: 문 쪽에서도 싸움을 이어 감(생명 %.0f%%)" % [mid, 100.0 * boss.hp / boss.hp_max])
+	var w2 := _world("dungeon_02_f2")
+	for e: Enemy in w2.enemies:
+		if e.rank == "boss":
+			var gate := w2.entry_spots[0]
+			for c in w2.entry_spots:
+				if c.distance_to(e.home) < gate.distance_to(e.home):
+					gate = c
+			w2.player.place(gate)
+			e.wake()
+			e.pos = w2.nav.nearest_walkable(gate + (e.home - gate).normalized() * 4.0, 3.0)
+			for i in int(8.0 / w2.dt):
+				w2.step(PlayerCmd.new())
+			check(e.state == Enemy.State.RETURN or e.state == Enemy.State.IDLE, "주인공이 문밖 등불 곁에 서면 보스는 돌아감")
+			# 돌아간 보스는 한숨 돌린 뒤 천천히 되찾는다. 쓰러졌다 다시 오면 처음부터.
+			e.hp = e.hp_max * 0.1
+			while e.state != Enemy.State.IDLE:
+				w2.step(PlayerCmd.new())
+			for i in int((Enemy.REST_WAIT - 1.0) / w2.dt):
+				w2.step(PlayerCmd.new())
+			check(e.hp <= e.hp_max * 0.11, "돌아가고 9초까지는 생명 그대로(%.0f%%)" % (100.0 * e.hp / e.hp_max))
+			for i in int(7.0 / w2.dt):
+				w2.step(PlayerCmd.new())
+			check(e.hp > e.hp_max * 0.3 and e.hp < e.hp_max * 0.6, "그 뒤 천천히 되찾음(%.0f%%)" % (100.0 * e.hp / e.hp_max))
+			e.phase = 2
+			e.go_home()
+			w2.step(PlayerCmd.new())
+			check(is_equal_approx(e.hp, e.hp_max) and e.phase == 1, "쓰러졌다 다시 오면 생명도 단계도 처음부터")

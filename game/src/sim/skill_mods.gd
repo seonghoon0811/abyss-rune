@@ -187,8 +187,8 @@ func on_hit(e: Enemy, k: StringName, amount: float) -> void:
 		return
 	if bool(ctx.get("zone", false)) and when != "hit":
 		return
-	if (bool(ctx.get("fam", false)) or bool(ctx.get("tick", false))) and eff in ["ground_fire", "edge_wave"]:
-		return   # 룬 변화가 낸 판정은 다시 바닥 불·칼바람을 내지 않음(번지지 않게)
+	if (bool(ctx.get("fam", false)) or (bool(ctx.get("tick", false)) and not bool(ctx.get("zone", false)))) and eff in ["ground_fire", "edge_wave"]:
+		return   # 룬 변화가 낸 판정·남긴 바닥은 다시 바닥 불·칼바람을 내지 않음(번지지 않게) — 기술의 주 장판 틱(광휘의 비 빗발)은 냄(적마다 한 번)
 	if fr.has("mark_t") and e.id == w.combat.mark_id:   # 표식이 오래 남음(매눈 밤매)
 		w.combat.mark_t = maxf(w.combat.mark_t, float(fr["mark_t"]) + 5.0)
 	match when:
@@ -889,6 +889,53 @@ func _schedule_after(a: Dictionary) -> void:
 	for j in n:
 		w.schedule({"t": float(a.get("t", 0.5)) + float(a.get("every", 0.0)) * j, "p": p, "origin": at, "dir": sdir,
 			"src": "skill", "key": pl.skill_key, "kind": str(p.get("look", "after"))})
+
+
+## 멸망의 화살비(g1.3.297): 하늘이 어두운 동안(주 장판 dark_sky) 기다렸다가 화살 물결이 앞 from m → 뒤 to m로 speed m/s로 훑음
+## (옆 너비 half×2, 한 물결에 한 적은 한 번, n물결 every초 사이) → 가장 센 적에게 기둥 화살(pillars, World._drop_picks) →
+## 쉬지 않는 비(linger: 둘레 r 바닥) → 하늘이 무너진 날(final: 가장 센 적 하나에 산만 한 화살).
+func storm(p: Dictionary, origin: Vector2, dir: Vector2, k: StringName) -> void:
+	var side := Vector2(-dir.y, dir.x)
+	var wv: Dictionary = p.get("wave", {})
+	var step := 0.05
+	var end_t := 0.0
+	if not wv.is_empty():
+		var a := float(wv.get("from", 16.0))
+		var b := float(wv.get("to", -16.0))
+		var spd := maxf(float(wv.get("speed", 24.0)), 1.0)
+		var half := float(wv.get("half", 16.0))
+		var steps := int(ceilf(absf(a - b) / (spd * step))) + 1
+		for n in maxi(int(wv.get("n", 1)), 1):
+			var t0 := float(wv.get("delay", 1.0)) + float(wv.get("every", 0.6)) * n
+			var once := {}
+			for j in steps:
+				var c := origin + dir * (a - signf(a - b) * minf(spd * step * j, absf(a - b)))
+				var q := {"shape": "seg", "pa": c - side * half, "pb": c + side * half, "width": float(wv.get("depth", 2.0)),
+					"mul": float(wv.get("mul", 1.5)), "knock": float(wv.get("knock", 0.5)), "stun": float(wv.get("stun", 0.15))}
+				w.schedule({"t": t0 + step * j + 0.001, "p": q, "origin": c, "dir": -dir, "src": "skill", "key": k, "kind": "arrow_wave",
+					"once": once, "silent": true})
+			end_t = t0 + step * steps
+			w.events.push(&"sky_wave", {"pos": origin, "dir": dir, "from": a, "to": b, "half": half, "speed": spd, "delay": t0, "skey": k})
+	if p.get("pillars") is Dictionary:
+		var pl: Dictionary = p["pillars"]
+		w.schedule({"t": maxf(float(pl.get("delay", 2.5)), end_t + 0.1), "pick": pl, "origin": origin, "dir": dir, "src": "skill", "key": k})
+	if p.get("linger") is Dictionary:
+		var lg: Dictionary = (p["linger"] as Dictionary).duplicate()
+		lg["burn"] = float(lg.get("time", 3.0))
+		w.schedule({"t": float(lg.get("delay", end_t)), "zone": lg, "origin": origin, "dir": dir, "src": "skill", "key": k})
+	if p.get("final") is Dictionary:
+		var fn: Dictionary = (p["final"] as Dictionary).duplicate()
+		fn["n"] = 1
+		w.schedule({"t": float(fn.get("delay", 3.4)), "pick": fn, "origin": origin, "dir": dir, "src": "skill", "key": k})
+
+
+## 기둥 화살이 꽂힌 자리들: 룬 변화 「끝」 at pillars(살의 숲 — 박힌 화살이 사라질 때 한 번 더).
+func on_spots(spots: Array[Vector2], ref: float, k: StringName, last: bool) -> void:
+	var fr := fam(k)
+	if fr.is_empty() or not last or str(fr.get("when", "")) != "end" or str(fr.get("at", "")) != "pillars":
+		return
+	for at: Vector2 in spots:
+		_end_point(fr, at, ref, k, {}, w.player.skill_dir)
 
 
 ## 퍼지는 고리(가름 달무리·도리깨 타작마당): r0 → r1을 speed m/s로, 한 적은 한 번만.

@@ -61,7 +61,7 @@ func _art(id: String) -> Dictionary:
 	return _data("berserker").skill_pool("berserker").get(id, {})
 
 
-## 갈래 표 24개: 이름·무기·직업·레벨 15/45, 무기가 게임에 있는 갈래(대검)는 대표·둘째 기술이 그 직업 기술 목록에 있고 path·adv가 맞다.
+## 갈래 표 24개: 이름·무기·직업·레벨 15/45, 무기가 게임에 있는 갈래(대검·활)는 대표·둘째 기술이 그 직업 기술 목록에 있고 path·adv가 맞다.
 func test_path_table() -> void:
 	var g := _grow()
 	var paths: Dictionary = g.cfg.get("paths", {})
@@ -76,12 +76,14 @@ func test_path_table() -> void:
 	for wpn: String in per:
 		check(int(per[wpn]) == 2, "무기 %s: 갈래 둘 (%d)" % [wpn, per[wpn]])
 	check(per.size() == 12, "무기 열둘 (%d)" % per.size())
-	var pool := _data("berserker").skill_pool("berserker")
-	for pid: String in ["gs.hwatotjigi", "gs.gareumkkun"]:
+	for row: Array in [["gs.hwatotjigi", "berserker"], ["gs.gareumkkun", "berserker"], ["bow.byeoljapi", "hunter"], ["bow.bitbalkkun", "hunter"]]:
+		var pid := str(row[0])
+		var pool := _data(str(row[1])).skill_pool(str(row[1]))
 		var pd: Dictionary = paths[pid]
+		check(str(pd["cls"]) == str(row[1]), "%s: 직업 %s" % [pid, row[1]])
 		for n: int in [1, 2]:
 			var aid := str(pd["adv%d" % n])
-			check(pool.has(aid), "%s adv%d = %s 가 파수꾼 기술에 있음" % [pid, n, aid])
+			check(pool.has(aid), "%s adv%d = %s 가 %s 기술에 있음" % [pid, n, aid, row[1]])
 			var a: Dictionary = pool.get(aid, {})
 			check(str(a.get("path", "")) == pid and int(a.get("adv", 0)) == n, "%s: path·adv 맞음" % aid)
 			check(int(a.get("lv", 0)) == (15 if n == 1 else 45), "%s: 레벨 %d" % [aid, 15 if n == 1 else 45])

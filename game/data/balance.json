@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.304",
+  "version": "g1.3.317",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -898,7 +898,7 @@
           "w": 3,
           "reach": 1.2,
           "arc": 60,
-          "windup": 0.42,
+          "windup": 0.6,
           "lunge": 0.4,
           "anim": [
             "z_bite",
@@ -921,9 +921,9 @@
           "recover": 1.1,
           "cd": 5.0,
           "anim": [
-            "z_bite",
-            0.42,
-            1.5
+            "g_leap",
+            1.55,
+            2.3
           ]
         }
       ],
@@ -955,9 +955,9 @@
           "arc": 140,
           "windup": 0.95,
           "anim": [
-            "z_scratch",
-            0.56,
-            1.8
+            "g_sweep",
+            0.96,
+            1.4
           ]
         },
         {
@@ -1111,9 +1111,9 @@
           "arc": 140,
           "windup": 0.85,
           "anim": [
-            "heavy_a",
-            0.5,
-            1.2
+            "mr_swing",
+            1.0,
+            1.45
           ]
         },
         {
@@ -1128,9 +1128,9 @@
           "windup": 0.75,
           "dmg_k": 1.1,
           "anim": [
-            "regular_b",
-            0.42,
-            1.0
+            "lk_hook",
+            1.0,
+            1.5
           ]
         }
       ],
@@ -1186,9 +1186,9 @@
           "recover": 1.0,
           "cd": 4.0,
           "anim": [
-            "ground_pound",
-            0.62,
-            1.17
+            "gf_flail",
+            0.85,
+            1.25
           ]
         }
       ],
@@ -1240,9 +1240,9 @@
           "recover": 1.0,
           "cd": 4.5,
           "anim": [
-            "ground_pound",
-            0.62,
-            1.17
+            "mr_pick",
+            1.3,
+            1.9
           ]
         }
       ],
@@ -1276,7 +1276,7 @@
           "w": 3,
           "reach": 1.2,
           "arc": 60,
-          "windup": 0.42,
+          "windup": 0.6,
           "lunge": 0.4,
           "anim": [
             "z_bite",
@@ -1299,9 +1299,9 @@
           "recover": 1.1,
           "cd": 5.0,
           "anim": [
-            "z_bite",
-            0.42,
-            1.5
+            "g_leap",
+            1.55,
+            2.3
           ]
         }
       ],
@@ -1366,9 +1366,9 @@
           "arc": 100,
           "windup": 0.7,
           "anim": [
-            "z_scratch",
-            0.56,
-            1.8
+            "g_sweep",
+            0.96,
+            1.4
           ]
         },
         {
@@ -1381,9 +1381,9 @@
           "recover": 1.2,
           "cd": 5.0,
           "anim": [
-            "ground_pound",
-            0.62,
-            1.17
+            "mr_pick",
+            1.3,
+            1.9
           ]
         }
       ]
@@ -1395,7 +1395,7 @@
           "w": 3,
           "reach": 1.0,
           "arc": 60,
-          "windup": 0.45,
+          "windup": 0.55,
           "lunge": 0.35,
           "anim": [
             "beast_bite",
@@ -1456,7 +1456,7 @@
           "w": 3,
           "reach": 1.2,
           "arc": 60,
-          "windup": 0.42,
+          "windup": 0.6,
           "lunge": 0.4,
           "anim": [
             "z_bite",
@@ -1479,9 +1479,9 @@
           "recover": 1.1,
           "cd": 5.0,
           "anim": [
-            "z_bite",
-            0.42,
-            1.5
+            "g_leap",
+            1.55,
+            2.3
           ]
         }
       ],
@@ -1519,9 +1519,9 @@
           "arc": 140,
           "windup": 0.95,
           "anim": [
-            "z_scratch",
-            0.56,
-            1.8
+            "gf_flail",
+            0.85,
+            1.25
           ]
         },
         {
@@ -1534,9 +1534,9 @@
           "recover": 1.3,
           "cd": 5.0,
           "anim": [
-            "ground_pound",
-            0.62,
-            1.17
+            "mr_quake",
+            1.25,
+            1.7
           ]
         }
       ],
@@ -2093,7 +2093,7 @@
           ],
           "reach": 1.2,
           "arc": 80,
-          "windup": 0.45,
+          "windup": 0.75,
           "lunge": 2.2,
           "anim": [
             "crow_dive",
@@ -2175,7 +2175,7 @@
       "leash": 30,
       "reach": 1.2,
       "arc": 90,
-      "windup": 0.45,
+      "windup": 0.7,
       "recover": 0.7,
       "cd": 2.2,
       "dmg": 7,
@@ -2335,7 +2335,12 @@
       "aura": {
         "r": 7.0,
         "speed": 1.3
-      }
+      },
+      "atk": [
+        "lk_swing",
+        0.95,
+        1.4
+      ]
     },
     "lampkeeper": {
       "act_boss": true,
@@ -2389,7 +2394,12 @@
       "scale": 1.0,
       "body": "foe_garrison_husk",
       "anim": "human",
-      "crystals": false
+      "crystals": false,
+      "atk": [
+        "lk_hook",
+        1.0,
+        1.5
+      ]
     },
     "garrison_archer": {
       "name": "수비대 궁수",
@@ -2455,7 +2465,12 @@
       "guard": {
         "arc": 110,
         "k": 0.2
-      }
+      },
+      "atk": [
+        "gt_shove",
+        1.0,
+        1.55
+      ]
     },
     "gatebearer": {
       "name": "교대 없는 문지기 드랄",
@@ -2505,7 +2520,7 @@
       "leash": 34,
       "reach": 1.1,
       "arc": 90,
-      "windup": 0.6,
+      "windup": 0.8,
       "recover": 0.8,
       "cd": 1.6,
       "dmg": 3,
@@ -2530,13 +2545,13 @@
       "aggro": 14,
       "leash": 36,
       "reach": 1.3,
-      "arc": 80,
-      "windup": 0.5,
+      "arc": 60,
+      "windup": 0.9,
       "recover": 0.9,
       "cd": 1.9,
       "dmg": 3,
       "exp": 3,
-      "lunge": 1.2,
+      "lunge": 1.0,
       "scale": 0.88,
       "crystals": false,
       "swarm": true,
@@ -12487,10 +12502,10 @@
       },
       "gatekeeper": {
         "say": {
-          "spot": "돌아가라. 이 문은 안 열린다.",
-          "phase2": "조용히 있거라. 아직 아니다.",
+          "spot": "나가면 안 된다. 위에 마을이 있다.",
+          "phase2": "문은 내가 잠갔다. 아무도 못 나간다.",
           "phase3": "이 문만은 안 된다.",
-          "death": "잠갔나. 그럼 됐다."
+          "death": "문을. 문을 다시 잠가 주시오."
         }
       },
       "morc": {
@@ -16141,9 +16156,9 @@
               "mech": "charge",
               "anim": "same",
               "fx": "강처럼 굽이치는 불길",
-              "hit_k": 2.108,
+              "hit_k": 1.301,
               "sum0": 9.0,
-              "sum1": 5.55,
+              "sum1": 8.991,
               "patch": {
                 "strikes.1.merge": {
                   "length": 14.0,
@@ -19129,9 +19144,9 @@
               "mech": "repeat",
               "anim": "same",
               "fx": "잇달아 뚫리는 고리",
-              "hit_k": 0.625,
+              "hit_k": 0.553,
               "sum0": 8.0,
-              "sum1": 16.0,
+              "sum1": 18.08,
               "def": {
                 "recast": {
                   "n": 1,
@@ -19182,9 +19197,9 @@
               "mech": "trail",
               "anim": "same",
               "fx": "길을 따라 쏟아지는 빛",
-              "hit_k": 1.024,
+              "hit_k": 1.249,
               "sum0": 8.0,
-              "sum1": 10.0,
+              "sum1": 8.2,
               "patch": {
                 "strikes.0.sky_rain": {
                   "n": 6,
@@ -19460,6 +19475,802 @@
               "v": 0.3,
               "unit": "비율",
               "delay": 0.6
+            }
+          }
+        },
+        "saetbyeol": {
+          "lv": 15,
+          "path": "bow.byeoljapi",
+          "adv": 1,
+          "name": "샛별 저격",
+          "rune": "샛별",
+          "gloss": "새벽에 뜨는 밝은 별",
+          "icon": "h_pierce",
+          "cost": 30,
+          "cd": 12.0,
+          "time": 1.4,
+          "cancel": 1.17,
+          "strikes": [
+            {
+              "t": 0.6,
+              "shape": "proj",
+              "count": 1,
+              "spread": 0,
+              "speed": 40,
+              "range": 30,
+              "width": 1.0,
+              "grow_w": 2.0,
+              "pierce": -1,
+              "mul": 2.0,
+              "far_k": 0.5,
+              "knock": 0.8,
+              "stun": 0.2,
+              "style": "arrow_pierce",
+              "star": {
+                "delay": 0.15,
+                "radius": 3.5,
+                "mul": 5.2,
+                "knock": 1.8,
+                "stun": 0.4,
+                "break": 2.0,
+                "look": "star_burst"
+              }
+            }
+          ],
+          "desc": "활을 땅에 세우고 온몸으로 당겨 별 하나를 시위에 맺는다. 놓은 별은 앞 30m를 꿰뚫으며 날아갈수록 굵어지고(끝에서 너비 3m), 멀리서 맞힌 적일수록 50%까지 더 아프다. 꿰뚫은 적 가운데 가장 단단한 적에게서 별이 터져 둘레 3.5m를 친다.",
+          "icon_new": "h_saetbyeol",
+          "evo": {
+            "a": {
+              "branch": "a",
+              "rank": 3,
+              "name": "세쌍별",
+              "text": "별 셋이 나란히 날아간다",
+              "mul": 0.9,
+              "cd_mul": 1.0,
+              "cost_add": 2.0,
+              "r_mul": 1.25,
+              "count_add": 2,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "split",
+              "anim": "same",
+              "fx": "세 줄로 커지는 별",
+              "hit_k": 0.3,
+              "sum0": 7.2,
+              "sum1": 21.6,
+              "patch": {
+                "strikes.0.count": 3,
+                "strikes.0.spread": 8
+              },
+              "note": "별 셋이 8° 안에 나란히 — 저마다 가장 단단한 적에게서 터짐"
+            },
+            "b": {
+              "branch": "b",
+              "rank": 3,
+              "name": "멀리 있는 별",
+              "text": "멀수록 커지는 힘이 두 배가 된다",
+              "mul": 1.3,
+              "cd_mul": 1.1,
+              "cost_add": 2.0,
+              "r_mul": 1.0,
+              "count_add": 0,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "charge",
+              "anim": "same",
+              "fx": "끝에서 태양만큼 커지는 별",
+              "hit_k": 1.216,
+              "sum0": 7.2,
+              "sum1": 7.7,
+              "patch": {
+                "strikes.0.far_k": 1.0,
+                "strikes.0.grow_w": 4.0,
+                "strikes.0.star.radius": 5.0
+              },
+              "note": "멀수록 커지는 힘 두 배(끝에서 피해 2배·너비 5배), 터짐 5m — t_extra = 별 피해 2.0 × 늘어난 0.5 × 가운데 거리 반(evo_bot 3·6m 1.15배 → 맞춤)"
+            },
+            "a2": {
+              "branch": "a",
+              "rank": 5,
+              "name": "별길",
+              "text": "날아간 길이 3초 동안 별빛 강으로 남는다",
+              "mul": 1.28,
+              "cd_mul": 1.0,
+              "cost_add": 5.0,
+              "r_mul": 1.29,
+              "count_add": 0,
+              "time": 3.0,
+              "lumen": 0.0,
+              "mech": "trail",
+              "anim": "same",
+              "fx": "반짝이는 별빛 길",
+              "hit_k": 1.138,
+              "sum0": 7.2,
+              "sum1": 8.1,
+              "patch": {
+                "strikes.0.trail_z": {
+                  "every": 3.0,
+                  "r": 1.6,
+                  "t": 3.0,
+                  "tick": 0.5,
+                  "mul": 0.15,
+                  "kind": "star_river"
+                }
+              },
+              "note": "별빛 강은 3m마다 둘레 1.6m(겹치면 한 적이 여러 번 타서 evo_bot 1.65~1.83배였음)"
+            },
+            "b2": {
+              "branch": "b",
+              "rank": 5,
+              "name": "초신성",
+              "text": "터진 별이 오므라들었다가 다시 크게 터진다",
+              "mul": 1.42,
+              "cd_mul": 1.05,
+              "cost_add": 5.0,
+              "r_mul": 1.23,
+              "count_add": 0,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "burst",
+              "anim": "new:anim_bow_saetbyeol_b2",
+              "fx": "화면을 덮는 흰 폭발",
+              "hit_k": 0.913,
+              "sum0": 7.2,
+              "sum1": 11.2,
+              "patch": {
+                "strikes.0.star.then": {
+                  "delay": 0.6,
+                  "shape": "circle",
+                  "radius": 7.0,
+                  "mul": 4.0,
+                  "knock": 2.6,
+                  "stun": 0.6,
+                  "break": 2.0,
+                  "look": "supernova"
+                }
+              },
+              "note": "터진 별이 0.6초 뒤 둘레 7m로 다시 터짐"
+            }
+          },
+          "fam": {
+            "ember": {
+              "name": "타는 별심",
+              "text": "터진 자리가 탄다",
+              "when": "last",
+              "eff": "ground_fire",
+              "v": 0.3,
+              "unit": "비율",
+              "r": 4.0
+            },
+            "blade": {
+              "name": "별 모서리",
+              "text": "별이 터지며 네 갈래 칼빛이 뻗는다",
+              "when": "last",
+              "eff": "edge_wave",
+              "v": 0.35,
+              "unit": "비율",
+              "r": 6.0,
+              "n": 4
+            },
+            "frost": {
+              "name": "얼어붙은 별",
+              "text": "별빛에 닿은 적이 언다",
+              "when": "hit",
+              "eff": "freeze",
+              "v": 1.0,
+              "unit": "초"
+            },
+            "bolt": {
+              "name": "별 벼락",
+              "text": "터진 별에서 번개가 뻗는다",
+              "when": "last",
+              "eff": "chain_bolt",
+              "v": 0.3,
+              "unit": "비율",
+              "r": 7.0
+            },
+            "shadow": {
+              "name": "꺼진 별",
+              "text": "별이 진 자리의 적이 약해진다",
+              "when": "end",
+              "eff": "weaken",
+              "v": 0.12,
+              "unit": "비율"
+            }
+          }
+        },
+        "oejul": {
+          "lv": 45,
+          "path": "bow.byeoljapi",
+          "adv": 2,
+          "name": "하늘을 매는 시위",
+          "rune": "시위",
+          "gloss": "활에 걸어 당기는 줄",
+          "icon": "h_fan",
+          "cost": 36,
+          "cd": 16.0,
+          "time": 1.6,
+          "cancel": 1.34,
+          "strikes": [
+            {
+              "t": 0.5,
+              "shape": "zone",
+              "kind": "sky_strings",
+              "off": [
+                8.0,
+                0.0
+              ],
+              "r": 13.0,
+              "time": 4.0,
+              "light": true,
+              "strings": {
+                "n": 8,
+                "len": 26.0,
+                "gap": 2.6,
+                "width": 2.0,
+                "mul": 0.5,
+                "knock": 0.2,
+                "max": 8,
+                "every": 0.15,
+                "snap": {
+                  "mul": 5.0,
+                  "knock": 1.6,
+                  "stun": 0.4,
+                  "break": 2.5
+                }
+              }
+            }
+          ],
+          "desc": "하늘로 흩어 쏜 화살 여덟이 앞 땅에 빛 줄 여덟을 맨다(길이 26m, 2.6m 사이, 굵기 2m — 줄 사이에 선 적도 닿음). 4초 동안 내가 활을 쏠 때마다 줄이 떨려 줄에 닿은 적을 벤다(많아야 여덟 번). 4초가 지나면 줄을 한꺼번에 튕겨 줄 위의 적을 모두 크게 친다.",
+          "icon_new": "h_oejul",
+          "evo": {
+            "a": {
+              "branch": "a",
+              "rank": 3,
+              "name": "촘촘한 줄",
+              "text": "줄이 열넷으로 늘어난다",
+              "mul": 0.9,
+              "cd_mul": 1.0,
+              "cost_add": 2.0,
+              "r_mul": 1.25,
+              "count_add": 6,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "wall",
+              "anim": "same",
+              "fx": "화면을 채운 빛 줄",
+              "hit_k": 0.9,
+              "sum0": 9.0,
+              "sum1": 9.0,
+              "patch": {
+                "strikes.0.strings.n": 14,
+                "strikes.0.strings.gap": 2.0
+              },
+              "note": "줄 열넷 2m 사이 — 덮는 너비 20.8 → 28m"
+            },
+            "b": {
+              "branch": "b",
+              "rank": 3,
+              "name": "굵은 줄",
+              "text": "줄은 넷으로 줄고 튕길 때 크게 세진다",
+              "mul": 1.3,
+              "cd_mul": 1.1,
+              "cost_add": 2.0,
+              "r_mul": 1.0,
+              "count_add": 0,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "charge",
+              "anim": "same",
+              "fx": "기둥처럼 굵은 빛 줄",
+              "hit_k": 0.975,
+              "sum0": 9.0,
+              "sum1": 12.0,
+              "patch": {
+                "strikes.0.strings.n": 4,
+                "strikes.0.strings.gap": 3.6,
+                "strikes.0.strings.width": 3.0,
+                "strikes.0.strings.snap.mul": 8.0
+              },
+              "note": "굵은 줄 넷(3m) 3.6m 사이 — 덮는 너비 20.8 → 14.4m, 겨눈 줄 가운데도 닿음"
+            },
+            "a2": {
+              "branch": "a",
+              "rank": 5,
+              "name": "스스로 우는 줄",
+              "text": "1초마다 줄이 저절로 울린다",
+              "mul": 1.35,
+              "cd_mul": 1.0,
+              "cost_add": 5.0,
+              "r_mul": 1.12,
+              "count_add": 3,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "repeat",
+              "anim": "same",
+              "fx": "차례로 떨리는 줄",
+              "hit_k": 1.105,
+              "sum0": 9.0,
+              "sum1": 11.0,
+              "patch": {
+                "strikes.0.strings.auto": 1.0
+              },
+              "note": "쏘지 않아도 1초마다 저절로 떨림(쏠 때 떨림 여덟과 따로)"
+            },
+            "b2": {
+              "branch": "b",
+              "rank": 5,
+              "name": "마지막 활",
+              "text": "모든 줄을 하나로 모아 하늘만 한 화살을 쏜다",
+              "mul": 1.42,
+              "cd_mul": 1.05,
+              "cost_add": 5.0,
+              "r_mul": 1.23,
+              "count_add": 0,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "burst",
+              "anim": "new:anim_bow_oejul_b2",
+              "fx": "하늘을 가로지르는 거대한 화살",
+              "hit_k": 1.162,
+              "sum0": 9.0,
+              "sum1": 11.0,
+              "patch": {
+                "strikes.0.strings.snap.mul": 0.0,
+                "strikes.0.strings.final": {
+                  "speed": 45,
+                  "range": 34,
+                  "width": 6.0,
+                  "pierce": -1,
+                  "mul": 7.0,
+                  "knock": 3.0,
+                  "stun": 0.6,
+                  "style": "arrow_hawk"
+                }
+              },
+              "note": "튕기는 대신 줄 끝에서 너비 6m 화살 하나가 줄을 따라 34m를 꿰뚫음"
+            }
+          },
+          "fam": {
+            "ember": {
+              "name": "타는 줄",
+              "text": "줄에 닿은 적이 탄다",
+              "when": "zone",
+              "eff": "burn",
+              "v": 0.3,
+              "unit": "비율"
+            },
+            "blade": {
+              "name": "날 선 시위",
+              "text": "줄이 울릴 때 치명타가 잘 난다",
+              "when": "zone",
+              "eff": "crit",
+              "v": 0.12,
+              "unit": "확률"
+            },
+            "frost": {
+              "name": "얼음 줄기",
+              "text": "튕길 때 맞은 적이 언다",
+              "when": "end",
+              "eff": "freeze",
+              "v": 1.0,
+              "unit": "초"
+            },
+            "bolt": {
+              "name": "줄 위의 번개",
+              "text": "줄과 줄 사이로 번개가 튄다",
+              "when": "zone",
+              "eff": "chain_bolt",
+              "v": 0.3,
+              "unit": "비율",
+              "r": 6.0
+            },
+            "shadow": {
+              "name": "얽힌 그림자",
+              "text": "줄에 닿은 적의 발이 묶인다",
+              "when": "zone",
+              "eff": "root",
+              "v": 0.8,
+              "unit": "초"
+            }
+          }
+        },
+        "yeoubi": {
+          "lv": 15,
+          "path": "bow.bitbalkkun",
+          "adv": 1,
+          "name": "광휘의 비",
+          "rune": "여우비",
+          "gloss": "볕이 난 채 잠깐 오는 비",
+          "icon": "h_dawn_rain",
+          "cost": 30,
+          "cd": 12.0,
+          "time": 1.4,
+          "cancel": 1.17,
+          "walk_k": 0.7,
+          "aim": 16.0,
+          "strikes": [
+            {
+              "t": 0.4,
+              "shape": "zone",
+              "kind": "light_rain",
+              "aim": true,
+              "r": 6.0,
+              "time": 4.0,
+              "tick": 0.25,
+              "burn": 4.0,
+              "mul": 0.3,
+              "light": true,
+              "chase": "cursor",
+              "chase_v": 7.0,
+              "end_hit": {
+                "radius": 2.4,
+                "mul": 2.4,
+                "knock": 1.0,
+                "stun": 0.3,
+                "break": 2.0,
+                "look": "sun_shaft"
+              }
+            }
+          ],
+          "desc": "걸으면서 하늘로 세 발을 쏘아 올리면 구름이 갈라지고 커서 자리에 둘레 6m 빛기둥이 선다. 4초 동안 빛기둥이 커서를 따라다니며 화살비를 내리고, 그동안 다른 기술을 쓸 수 있다. 끝에 구름이 닫히며 굵은 빛 한 줄기가 내리꽂힌다.",
+          "icon_new": "h_yeoubi",
+          "evo": {
+            "a": {
+              "branch": "a",
+              "rank": 3,
+              "name": "넓은 볕",
+              "text": "빛기둥이 넓어지고 1초 더 머문다",
+              "mul": 0.95,
+              "cd_mul": 1.0,
+              "cost_add": 2.0,
+              "r_mul": 1.15,
+              "count_add": 0,
+              "time": 1.0,
+              "lumen": 0.0,
+              "mech": "linger",
+              "anim": "same",
+              "fx": "구름이 크게 갈라진 하늘",
+              "hit_k": 0.814,
+              "sum0": 7.2,
+              "sum1": 8.4,
+              "size": 1.15,
+              "patch": {
+                "strikes.0.time": 5.0,
+                "strikes.0.burn": 5.0
+              }
+            },
+            "b": {
+              "branch": "b",
+              "rank": 3,
+              "name": "모인 볕",
+              "text": "빛기둥이 좁아지고 비가 두 배로 촘촘하다",
+              "mul": 1.0,
+              "cd_mul": 1.0,
+              "cost_add": 2.0,
+              "r_mul": 1.0,
+              "count_add": 6,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "repeat",
+              "anim": "same",
+              "fx": "한 줄기로 쏟아지는 금빛",
+              "hit_k": 0.6,
+              "sum0": 7.2,
+              "sum1": 12.0,
+              "size": 0.6,
+              "patch": {
+                "strikes.0.tick": 0.125
+              }
+            },
+            "a2": {
+              "branch": "a",
+              "rank": 5,
+              "name": "세 갈래 볕",
+              "text": "빛기둥 셋이 제각각 적을 따라다닌다",
+              "mul": 1.22,
+              "cd_mul": 1.0,
+              "cost_add": 5.0,
+              "r_mul": 1.4,
+              "count_add": 2,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "split",
+              "anim": "same",
+              "fx": "들판을 훑는 빛기둥 셋",
+              "hit_k": 0.407,
+              "sum0": 7.2,
+              "sum1": 21.6,
+              "size": 0.7,
+              "patch": {
+                "strikes.0.count": 3,
+                "strikes.0.chase": "enemy",
+                "strikes.0.chase_v": 9.0
+              },
+              "note": "빛기둥 셋이 저마다 다른 적을 따라감(적이 하나면 셋 모두 그 적)"
+            },
+            "b2": {
+              "branch": "b",
+              "rank": 5,
+              "name": "하늘 문",
+              "text": "마지막에 하늘이 열리고 큰 빛이 1초 동안 쏟아진다",
+              "mul": 1.42,
+              "cd_mul": 1.05,
+              "cost_add": 5.0,
+              "r_mul": 1.23,
+              "count_add": 0,
+              "time": 1.0,
+              "lumen": 0.0,
+              "mech": "burst",
+              "anim": "new:anim_bow_yeoubi_b2",
+              "fx": "구름을 밀어낸 둥근 하늘",
+              "hit_k": 1.002,
+              "sum0": 7.2,
+              "sum1": 10.2,
+              "patch": {
+                "strikes.0.end_zone": {
+                  "kind": "sky_gate",
+                  "r": 7.0,
+                  "time": 1.0,
+                  "tick": 0.2,
+                  "mul": 0.6,
+                  "light": true
+                }
+              }
+            }
+          },
+          "fam": {
+            "ember": {
+              "name": "뜨거운 볕",
+              "text": "빛 안의 적이 탄다",
+              "when": "zone",
+              "eff": "burn",
+              "v": 0.3,
+              "unit": "비율"
+            },
+            "blade": {
+              "name": "빗발 칼날",
+              "text": "화살이 박힌 자리에서 칼금이 뻗는다",
+              "when": "hit",
+              "eff": "edge_wave",
+              "v": 0.35,
+              "unit": "비율",
+              "r": 2.0
+            },
+            "frost": {
+              "name": "우박비",
+              "text": "오래 맞은 적이 언다",
+              "when": "zone",
+              "eff": "freeze",
+              "v": 1.0,
+              "unit": "초",
+              "stay": 2.0
+            },
+            "bolt": {
+              "name": "맑은 날 번개",
+              "text": "빛기둥 안에 벼락이 친다",
+              "when": "zone",
+              "eff": "bolt_drop",
+              "v": 0.4,
+              "unit": "비율",
+              "r": 3.0,
+              "every_s": 1.0
+            },
+            "shadow": {
+              "name": "젖은 발",
+              "text": "빗속의 적이 느려진다",
+              "when": "zone",
+              "eff": "slow",
+              "v": 0.3,
+              "unit": "비율"
+            }
+          }
+        },
+        "eoksu": {
+          "lv": 45,
+          "path": "bow.bitbalkkun",
+          "adv": 2,
+          "name": "멸망의 화살비",
+          "rune": "억수",
+          "gloss": "물을 퍼붓듯 오는 비",
+          "icon": "w_gatbalgi",
+          "cost": 36,
+          "cd": 16.0,
+          "time": 1.6,
+          "cancel": 1.34,
+          "strikes": [
+            {
+              "t": 0.5,
+              "shape": "zone",
+              "kind": "dark_sky",
+              "r": 16.0,
+              "time": 1.0
+            },
+            {
+              "t": 0.5,
+              "shape": "storm",
+              "wave": {
+                "delay": 1.0,
+                "from": 16.0,
+                "to": -16.0,
+                "half": 16.0,
+                "speed": 24.0,
+                "depth": 2.0,
+                "mul": 1.5,
+                "knock": 0.5,
+                "stun": 0.15,
+                "n": 1,
+                "every": 0.6
+              },
+              "pillars": {
+                "delay": 2.5,
+                "n": 5,
+                "r": 16.0,
+                "radius": 1.8,
+                "mul": 1.5,
+                "knock": 1.2,
+                "stun": 0.4,
+                "break": 2.5,
+                "step": 0.1,
+                "look": "sky_pillar"
+              }
+            }
+          ],
+          "desc": "활을 눕혀 화살 다발을 하늘로 쏘아 올리면 1초 동안 둘레 16m 하늘이 어두워진다. 이어 빛 화살 물결이 앞에서 뒤로 둘레를 훑고, 마지막에 기둥만 한 화살 다섯이 둘레에서 가장 센 적들에게 꽂힌다(적이 다섯보다 적으면 한 적에 여럿).",
+          "icon_new": "h_eoksu",
+          "evo": {
+            "a": {
+              "branch": "a",
+              "rank": 3,
+              "name": "세 물결",
+              "text": "물결이 세 번 지나간다",
+              "mul": 1.0,
+              "cd_mul": 1.0,
+              "cost_add": 2.0,
+              "r_mul": 1.0,
+              "count_add": 2,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "repeat",
+              "anim": "same",
+              "fx": "겹쳐 밀려오는 화살 물결",
+              "hit_k": 0.75,
+              "sum0": 9.0,
+              "sum1": 12.0,
+              "patch": {
+                "strikes.1.wave.n": 3
+              },
+              "note": "물결 셋이 0.6초 사이로 — 기둥 화살은 마지막 물결 뒤"
+            },
+            "b": {
+              "branch": "b",
+              "rank": 3,
+              "name": "굵은 비",
+              "text": "기둥 화살이 열둘로 늘어난다",
+              "mul": 1.05,
+              "cd_mul": 1.0,
+              "cost_add": 2.0,
+              "r_mul": 1.1,
+              "count_add": 7,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "burst",
+              "anim": "same",
+              "fx": "하늘에서 내리꽂히는 빛기둥",
+              "hit_k": 0.485,
+              "sum0": 9.0,
+              "sum1": 19.5,
+              "patch": {
+                "strikes.1.pillars.n": 12
+              }
+            },
+            "a2": {
+              "branch": "a",
+              "rank": 5,
+              "name": "쉬지 않는 비",
+              "text": "비가 3초 더 이어진다",
+              "mul": 1.28,
+              "cd_mul": 1.0,
+              "cost_add": 5.0,
+              "r_mul": 1.29,
+              "count_add": 0,
+              "time": 3.0,
+              "lumen": 0.0,
+              "mech": "linger",
+              "anim": "same",
+              "fx": "그치지 않는 빛의 비",
+              "hit_k": 1.097,
+              "sum0": 9.0,
+              "sum1": 10.5,
+              "patch": {
+                "strikes.1.linger": {
+                  "kind": "storm_rain",
+                  "r": 16.0,
+                  "time": 3.0,
+                  "tick": 0.5,
+                  "mul": 0.25,
+                  "delay": 2.4
+                }
+              },
+              "note": "물결이 지난 뒤 둘레 16m에 3초 더 비"
+            },
+            "b2": {
+              "branch": "b",
+              "rank": 5,
+              "name": "하늘이 무너진 날",
+              "text": "마지막에 화살 하나가 산만 하게 떨어진다",
+              "mul": 1.76,
+              "cd_mul": 1.16,
+              "cost_add": 5.0,
+              "r_mul": 1.12,
+              "count_add": 0,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "charge",
+              "anim": "new:anim_bow_eoksu_b2",
+              "fx": "화면을 덮는 화살 하나",
+              "hit_k": 1.056,
+              "sum0": 9.0,
+              "sum1": 15.0,
+              "patch": {
+                "strikes.1.final": {
+                  "delay": 3.4,
+                  "r": 16.0,
+                  "radius": 7.0,
+                  "mul": 6.0,
+                  "knock": 3.0,
+                  "stun": 0.8,
+                  "break": 4.0,
+                  "look": "sky_fall"
+                }
+              },
+              "note": "기둥 화살 뒤 가장 센 적 하나에 둘레 7m 화살"
+            }
+          },
+          "fam": {
+            "ember": {
+              "name": "불비",
+              "text": "박힌 화살마다 불이 붙는다",
+              "when": "hit",
+              "eff": "ground_fire",
+              "v": 0.3,
+              "unit": "비율",
+              "r": 2.0
+            },
+            "blade": {
+              "name": "살의 숲",
+              "text": "박힌 화살이 사라질 때 한 번 더 벤다",
+              "when": "end",
+              "eff": "echo",
+              "v": 0.22,
+              "unit": "비율",
+              "at": "pillars"
+            },
+            "frost": {
+              "name": "얼음비",
+              "text": "두 물결 맞은 적이 언다",
+              "when": "last",
+              "eff": "freeze",
+              "v": 1.0,
+              "unit": "초",
+              "need": 2
+            },
+            "bolt": {
+              "name": "천둥비",
+              "text": "기둥 화살마다 벼락이 따라온다",
+              "when": "last",
+              "eff": "bolt_drop",
+              "v": 0.4,
+              "unit": "비율",
+              "r": 4.0
+            },
+            "shadow": {
+              "name": "비 그늘",
+              "text": "하늘이 어두운 동안 적이 약해진다",
+              "when": "zone",
+              "eff": "weaken",
+              "v": 0.12,
+              "unit": "비율"
             }
           }
         }
@@ -20501,7 +21312,7 @@
     "tiers": {
       "minor": {
         "label": "떠도는 네임드",
-        "hp": 1200,
+        "hp": 2350,
         "dmg": 8,
         "exp": 14,
         "shards": 0.5,
@@ -20518,7 +21329,7 @@
       },
       "named": {
         "label": "네임드",
-        "hp": 2500,
+        "hp": 4800,
         "dmg": 12,
         "exp": 40,
         "shards": 1.0,
@@ -20535,7 +21346,7 @@
       },
       "mid": {
         "label": "중간 보스",
-        "hp": 7500,
+        "hp": 13500,
         "dmg": 15,
         "exp": 80,
         "shards": 2.0,
@@ -20574,6 +21385,114 @@
           "spot": "…빻을 것이… 아직 남았어…",
           "half": "…돌이… 무거워…",
           "death": "…이제… 내려놔도 되나…"
+        },
+        "manner": {
+          "turn": 3.4,
+          "walk_in": 4.5,
+          "gest_t": 1.2,
+          "reel": {
+            "at": 0.09,
+            "win": 1.6,
+            "cd": 6.0,
+            "t": 0.8,
+            "back": 1.2,
+            "gest": "g_reel"
+          },
+          "clips": {
+            "run": "g_run",
+            "fall": "g_fall",
+            "kneel": "g_kneel",
+            "end": "g_end"
+          },
+          "phases": [
+            {
+              "loco": "g",
+              "speed": 1.5,
+              "time": [
+                0.7,
+                1.3
+              ],
+              "acts": [
+                [
+                  "press",
+                  3
+                ],
+                [
+                  "circle",
+                  2
+                ],
+                [
+                  "stare",
+                  2
+                ]
+              ],
+              "gest": {
+                "stare": "g_look"
+              }
+            }
+          ]
+        },
+        "anims": {
+          "nm_swing2": [
+            [
+              0.0,
+              "g_sweep",
+              1.2,
+              0.0
+            ],
+            [
+              0.82,
+              "g_sweep",
+              1.45,
+              -1
+            ],
+            [
+              1.37,
+              "g_sweep",
+              1.0,
+              -1
+            ]
+          ],
+          "mill_roll": [
+            [
+              0.0,
+              "gf_push",
+              1.02,
+              0.0
+            ],
+            [
+              1.11,
+              "gf_push",
+              0.98,
+              0.0
+            ],
+            [
+              2.12,
+              "gf_push",
+              1.0,
+              -1
+            ]
+          ],
+          "mill_drop": [
+            [
+              0.0,
+              "g_slab",
+              1.3,
+              0.16
+            ],
+            [
+              1.02,
+              "g_slab",
+              0.89,
+              -1
+            ],
+            [
+              1.57,
+              "g_slab",
+              1.0,
+              -1
+            ]
+          ]
         }
       },
       "abbey_boos": {
@@ -20596,6 +21515,108 @@
           "spot": "…한 그릇씩… 줄을 서…",
           "half": "…모자라… 서른둘인데…",
           "death": "…오늘은… 다들 먹었나…"
+        },
+        "manner": {
+          "turn": 3.4,
+          "walk_in": 4.5,
+          "gest_t": 1.2,
+          "reel": {
+            "at": 0.09,
+            "win": 1.6,
+            "cd": 6.0,
+            "t": 0.8,
+            "back": 1.2,
+            "gest": "mr_reel"
+          },
+          "clips": {
+            "run": "mr_run",
+            "fall": "mr_fall",
+            "kneel": "mr_kneel",
+            "end": "mr_end"
+          },
+          "phases": [
+            {
+              "loco": "mr",
+              "speed": 1.5,
+              "time": [
+                0.7,
+                1.3
+              ],
+              "acts": [
+                [
+                  "press",
+                  3
+                ],
+                [
+                  "circle",
+                  2
+                ],
+                [
+                  "look",
+                  2
+                ]
+              ],
+              "gest": {
+                "look": "mr_bark"
+              }
+            }
+          ]
+        },
+        "anims": {
+          "nm_swing2": [
+            [
+              0.0,
+              "mr_swing",
+              1.25,
+              0.0
+            ],
+            [
+              0.82,
+              "mr_swing",
+              1.36,
+              -1
+            ],
+            [
+              1.37,
+              "mr_swing",
+              1.0,
+              -1
+            ]
+          ],
+          "ladle_splash": [
+            [
+              0.0,
+              "mr_chain",
+              1.05,
+              0.0
+            ],
+            [
+              1.02,
+              "mr_chain",
+              1.0,
+              -1
+            ]
+          ],
+          "pot_spin": [
+            [
+              0.0,
+              "mr_whirl",
+              1.3,
+              0.02
+            ],
+            [
+              1.11,
+              "mr_whirl",
+              1.3,
+              0.16
+            ],
+            [
+              1.97,
+              "mr_whirl",
+              1.0,
+              -1
+            ]
+          ]
         }
       },
       "abbey_mion": {
@@ -20613,6 +21634,120 @@
           "spot": "…하나. 둘. 하나가 더 있군…",
           "half": "…셈이… 맞지 않아…",
           "death": "…백열둘… 까지…"
+        },
+        "manner": {
+          "turn": 3.4,
+          "walk_in": 4.5,
+          "gest_t": 1.2,
+          "reel": {
+            "at": 0.09,
+            "win": 1.6,
+            "cd": 6.0,
+            "t": 0.8,
+            "back": 1.2,
+            "gest": "lk_reel"
+          },
+          "clips": {
+            "run": "lk_run",
+            "fall": "lk_fall",
+            "kneel": "lk_kneel",
+            "end": "lk_end"
+          },
+          "phases": [
+            {
+              "loco": "lk",
+              "speed": 1.6,
+              "time": [
+                0.7,
+                1.3
+              ],
+              "acts": [
+                [
+                  "back",
+                  3
+                ],
+                [
+                  "circle",
+                  3
+                ],
+                [
+                  "stare",
+                  2
+                ]
+              ],
+              "gest": {
+                "stare": "lk_cup"
+              }
+            }
+          ]
+        },
+        "anims": {
+          "tally": [
+            [
+              0.0,
+              "lk_spark",
+              1.3,
+              0.83
+            ],
+            [
+              0.92,
+              "lk_spark",
+              1.1,
+              -1
+            ],
+            [
+              1.42,
+              "lk_spark",
+              1.38,
+              -1
+            ],
+            [
+              1.96,
+              "lk_plant",
+              1.06,
+              0.0
+            ],
+            [
+              3.02,
+              "lk_plant",
+              1.0,
+              -1
+            ]
+          ],
+          "page_fan": [
+            [
+              0.0,
+              "lk_swing",
+              0.95,
+              0.0
+            ],
+            [
+              1.02,
+              "lk_swing",
+              1.25,
+              -1
+            ],
+            [
+              1.62,
+              "lk_swing",
+              1.0,
+              -1
+            ]
+          ],
+          "step_back": [
+            [
+              0.0,
+              "lk_hook",
+              0.8,
+              0.0
+            ],
+            [
+              1.27,
+              "lk_hook",
+              1.0,
+              -1
+            ]
+          ]
         }
       },
       "abbey_kaz": {
@@ -20635,6 +21770,112 @@
           "spot": "…넘으면… 나갈 수 있어…",
           "half": "…왜 자꾸… 안쪽이지…",
           "death": "…바깥… 바람이다…"
+        },
+        "manner": {
+          "turn": 3.4,
+          "walk_in": 4.5,
+          "gest_t": 1.2,
+          "reel": {
+            "at": 0.09,
+            "win": 1.6,
+            "cd": 6.0,
+            "t": 0.8,
+            "back": 1.2,
+            "gest": "g_reel"
+          },
+          "clips": {
+            "run": "g_run",
+            "fall": "g_fall",
+            "kneel": "g_kneel",
+            "end": "g_end"
+          },
+          "phases": [
+            {
+              "loco": "gf",
+              "speed": 2.4,
+              "time": [
+                0.7,
+                1.3
+              ],
+              "acts": [
+                [
+                  "circle",
+                  4
+                ],
+                [
+                  "back",
+                  2
+                ],
+                [
+                  "press",
+                  2
+                ]
+              ],
+              "gest": {}
+            }
+          ]
+        },
+        "anims": {
+          "pounce": [
+            [
+              0.0,
+              "g_leap",
+              1.19,
+              0.0
+            ],
+            [
+              1.32,
+              "g_leap",
+              1.0,
+              -1
+            ]
+          ],
+          "pounce_on": [
+            [
+              0.0,
+              "g_leap",
+              1.19,
+              0.0
+            ],
+            [
+              1.46,
+              "gf_flail",
+              1.3,
+              0.96
+            ],
+            [
+              1.82,
+              "gf_flail",
+              1.0,
+              -1
+            ]
+          ],
+          "hook_rake": [
+            [
+              0.0,
+              "gf_flail",
+              1.06,
+              0.0
+            ],
+            [
+              0.82,
+              "gf_flail",
+              1.83,
+              -1
+            ],
+            [
+              1.12,
+              "gf_flail",
+              1.22,
+              -1
+            ],
+            [
+              1.57,
+              "gf_flail",
+              1.0,
+              -1
+            ]
+          ]
         }
       },
       "abbey_odan": {
@@ -20657,6 +21898,108 @@
           "spot": "…조용히. 먹는 중이다…",
           "half": "…다 불러라… 다…",
           "death": "…내 차례군… 먹어라…"
+        },
+        "manner": {
+          "turn": 3.4,
+          "walk_in": 4.5,
+          "gest_t": 1.2,
+          "reel": {
+            "at": 0.09,
+            "win": 1.6,
+            "cd": 6.0,
+            "t": 0.8,
+            "back": 1.2,
+            "gest": "lk_reel"
+          },
+          "clips": {
+            "run": "lk_run",
+            "fall": "lk_fall",
+            "kneel": "lk_kneel",
+            "end": "lk_end"
+          },
+          "phases": [
+            {
+              "loco": "lk",
+              "speed": 1.5,
+              "time": [
+                0.7,
+                1.3
+              ],
+              "acts": [
+                [
+                  "circle",
+                  3
+                ],
+                [
+                  "back",
+                  2
+                ],
+                [
+                  "look",
+                  3
+                ]
+              ],
+              "gest": {
+                "look": "lk_look"
+              }
+            }
+          ]
+        },
+        "anims": {
+          "pole_sweep": [
+            [
+              0.0,
+              "lk_swing",
+              0.95,
+              0.0
+            ],
+            [
+              1.02,
+              "lk_swing",
+              1.0,
+              -1
+            ]
+          ],
+          "crow_call": [
+            [
+              0.0,
+              "lk_call",
+              1.3,
+              1.17
+            ],
+            [
+              1.12,
+              "lk_call",
+              1.0,
+              -1
+            ]
+          ],
+          "feather_rain": [
+            [
+              0.0,
+              "lk_spark",
+              1.3,
+              0.77
+            ],
+            [
+              0.97,
+              "lk_spark",
+              0.92,
+              -1
+            ],
+            [
+              1.57,
+              "lk_spark",
+              0.92,
+              -1
+            ],
+            [
+              2.17,
+              "lk_spark",
+              1.0,
+              -1
+            ]
+          ]
         }
       },
       "abbey_ben": {
@@ -20680,6 +22023,140 @@
           "spot": "…자리가 하나 비었소. 재 볼까…",
           "half": "…일어들 나시게. 손님이오…",
           "death": "…내 돌에는… 아무것도 쓰지 마시오…"
+        },
+        "manner": {
+          "turn": 3.4,
+          "walk_in": 4.5,
+          "gest_t": 1.2,
+          "reel": {
+            "at": 0.09,
+            "win": 1.6,
+            "cd": 6.0,
+            "t": 0.8,
+            "back": 1.2,
+            "gest": "g_reel"
+          },
+          "clips": {
+            "run": "g_run",
+            "fall": "g_fall",
+            "kneel": "g_kneel",
+            "end": "g_end"
+          },
+          "phases": [
+            {
+              "loco": "g",
+              "speed": 1.6,
+              "time": [
+                0.7,
+                1.3
+              ],
+              "acts": [
+                [
+                  "press",
+                  3
+                ],
+                [
+                  "circle",
+                  2
+                ],
+                [
+                  "look",
+                  2
+                ]
+              ],
+              "gest": {
+                "look": "g_look"
+              }
+            }
+          ]
+        },
+        "anims": {
+          "lash3": [
+            [
+              0.0,
+              "g_sweep",
+              1.13,
+              0.0
+            ],
+            [
+              0.87,
+              "g_sweep",
+              2.0,
+              -1
+            ],
+            [
+              1.41,
+              "gf_push",
+              1.3,
+              0.49
+            ],
+            [
+              1.8,
+              "gf_push",
+              1.0,
+              -1
+            ]
+          ],
+          "grave_row": [
+            [
+              0.0,
+              "g_hammer",
+              1.3,
+              0.02
+            ],
+            [
+              0.97,
+              "g_hammer",
+              1.25,
+              -1
+            ],
+            [
+              1.61,
+              "g_hammer",
+              1.2,
+              -1
+            ],
+            [
+              2.32,
+              "g_hammer",
+              1.0,
+              -1
+            ]
+          ],
+          "stone_toss": [
+            [
+              0.0,
+              "g_throw",
+              1.3,
+              0.52
+            ],
+            [
+              1.26,
+              "g_stomp",
+              1.3,
+              0.31
+            ],
+            [
+              1.77,
+              "g_stomp",
+              1.0,
+              -1
+            ]
+          ],
+          "grave_wake": [
+            [
+              0.0,
+              "g_stomp",
+              0.86,
+              0.0
+            ],
+            [
+              1.12,
+              "g_stomp",
+              1.0,
+              -1
+            ]
+          ]
         }
       },
       "abbey_hagen": {
@@ -20703,6 +22180,138 @@
           "spot": "…앉아라. 불이 켜져 있을 동안은…",
           "half": "…식탁에서… 일어서지 마라…",
           "death": "…등이… 내려왔구나…"
+        },
+        "manner": {
+          "turn": 3.4,
+          "walk_in": 4.5,
+          "gest_t": 1.2,
+          "reel": {
+            "at": 0.09,
+            "win": 1.6,
+            "cd": 6.0,
+            "t": 0.8,
+            "back": 1.2,
+            "gest": "g_reel"
+          },
+          "clips": {
+            "run": "g_run",
+            "fall": "g_fall",
+            "kneel": "g_kneel",
+            "end": "g_end"
+          },
+          "phases": [
+            {
+              "loco": "gf",
+              "speed": 1.7,
+              "time": [
+                0.7,
+                1.3
+              ],
+              "acts": [
+                [
+                  "circle",
+                  3
+                ],
+                [
+                  "press",
+                  2
+                ],
+                [
+                  "stare",
+                  2
+                ]
+              ],
+              "gest": {}
+            }
+          ]
+        },
+        "anims": {
+          "lash3": [
+            [
+              0.0,
+              "gf_flail",
+              1.0,
+              0.0
+            ],
+            [
+              0.87,
+              "gf_flail",
+              1.37,
+              -1
+            ],
+            [
+              1.27,
+              "gf_flail",
+              1.04,
+              -1
+            ],
+            [
+              1.8,
+              "gf_flail",
+              1.0,
+              -1
+            ]
+          ],
+          "ring_throw": [
+            [
+              0.0,
+              "mr_whirl",
+              1.25,
+              0.0
+            ],
+            [
+              1.16,
+              "mr_whirl",
+              1.3,
+              0.16
+            ],
+            [
+              2.02,
+              "mr_whirl",
+              1.0,
+              -1
+            ]
+          ],
+          "ring_dance": [
+            [
+              0.0,
+              "mr_whirl",
+              1.25,
+              0.0
+            ],
+            [
+              1.16,
+              "g_stomp",
+              1.3,
+              0.25
+            ],
+            [
+              1.86,
+              "mr_whirl",
+              1.3,
+              0.55
+            ],
+            [
+              2.42,
+              "mr_whirl",
+              1.0,
+              -1
+            ]
+          ],
+          "charge_s": [
+            [
+              0.0,
+              "mr_ram",
+              1.3,
+              0.13
+            ],
+            [
+              0.84,
+              "mr_ram",
+              1.0,
+              -1
+            ]
+          ]
         }
       },
       "abbey_yurie": {
@@ -20721,6 +22330,134 @@
           "spot": "…왼쪽으로 두 번, 오른쪽으로 한 번…",
           "half": "…매듭이 풀리면… 불도 풀려…",
           "death": "…끝이… 짧았네…"
+        },
+        "manner": {
+          "turn": 3.4,
+          "walk_in": 4.5,
+          "gest_t": 1.2,
+          "reel": {
+            "at": 0.09,
+            "win": 1.6,
+            "cd": 6.0,
+            "t": 0.8,
+            "back": 1.2,
+            "gest": "lk_reel"
+          },
+          "clips": {
+            "run": "lk_run",
+            "fall": "lk_fall",
+            "kneel": "lk_kneel",
+            "end": "lk_end"
+          },
+          "phases": [
+            {
+              "loco": "lk",
+              "speed": 1.5,
+              "time": [
+                0.7,
+                1.3
+              ],
+              "acts": [
+                [
+                  "back",
+                  3
+                ],
+                [
+                  "circle",
+                  2
+                ],
+                [
+                  "stare",
+                  3
+                ]
+              ],
+              "gest": {
+                "stare": "lk_cup"
+              }
+            }
+          ]
+        },
+        "anims": {
+          "wick_net": [
+            [
+              0.0,
+              "lk_swing",
+              0.95,
+              0.0
+            ],
+            [
+              1.02,
+              "lk_swing",
+              1.07,
+              -1
+            ],
+            [
+              1.72,
+              "lk_swing",
+              1.0,
+              -1
+            ]
+          ],
+          "wick_pull": [
+            [
+              0.0,
+              "lk_hook",
+              1.0,
+              0.0
+            ],
+            [
+              1.02,
+              "lk_hook",
+              1.0,
+              -1
+            ]
+          ],
+          "wick_knot": [
+            [
+              0.0,
+              "lk_shine",
+              1.3,
+              0.4
+            ],
+            [
+              1.02,
+              "lk_shine",
+              1.5,
+              -1
+            ],
+            [
+              1.62,
+              "lk_shine",
+              1.0,
+              -1
+            ]
+          ],
+          "wick_burn": [
+            [
+              0.0,
+              "lk_pour",
+              1.3,
+              0.33
+            ],
+            [
+              0.92,
+              "lk_pour",
+              1.33,
+              -1
+            ],
+            [
+              1.52,
+              "lk_pour",
+              1.14,
+              -1
+            ],
+            [
+              2.22,
+              "lk_pour",
+              1.0,
+              -1
+            ]
+          ]
         }
       },
       "abbey_ire": {
@@ -20744,6 +22481,134 @@
           "spot": "…불빛 없는 자는… 올라올 수 없다…",
           "half": "…마을들이… 보이지 않아…",
           "death": "…저기… 불이 하나…"
+        },
+        "manner": {
+          "turn": 3.4,
+          "walk_in": 4.5,
+          "gest_t": 1.2,
+          "reel": {
+            "at": 0.09,
+            "win": 1.6,
+            "cd": 6.0,
+            "t": 0.8,
+            "back": 1.2,
+            "gest": "lk_reel"
+          },
+          "clips": {
+            "run": "lk_run",
+            "fall": "lk_fall",
+            "kneel": "lk_kneel",
+            "end": "lk_end"
+          },
+          "phases": [
+            {
+              "loco": "lf",
+              "speed": 1.8,
+              "time": [
+                0.7,
+                1.3
+              ],
+              "acts": [
+                [
+                  "circle",
+                  3
+                ],
+                [
+                  "look",
+                  2
+                ],
+                [
+                  "back",
+                  2
+                ]
+              ],
+              "gest": {
+                "look": "lf_look"
+              }
+            }
+          ]
+        },
+        "anims": {
+          "beam_sweep": [
+            [
+              0.0,
+              "lk_swing",
+              0.95,
+              0.0
+            ],
+            [
+              1.02,
+              "lk_swing",
+              0.68,
+              -1
+            ],
+            [
+              2.12,
+              "lk_swing",
+              1.0,
+              -1
+            ]
+          ],
+          "light_step": [
+            [
+              0.0,
+              "lf_dash",
+              1.04,
+              0.0
+            ],
+            [
+              1.31,
+              "lf_flurry",
+              1.3,
+              0.42
+            ],
+            [
+              1.62,
+              "lf_flurry",
+              1.0,
+              -1
+            ]
+          ],
+          "lamp_flash": [
+            [
+              0.0,
+              "lk_plant",
+              1.0,
+              0.0
+            ],
+            [
+              1.12,
+              "lk_plant",
+              1.11,
+              -1
+            ],
+            [
+              2.02,
+              "lk_plant",
+              1.0,
+              -1
+            ]
+          ],
+          "nm_swing2": [
+            [
+              0.0,
+              "lf_flurry",
+              1.0,
+              0.0
+            ],
+            [
+              0.82,
+              "lf_flurry",
+              1.09,
+              -1
+            ],
+            [
+              1.37,
+              "lf_flurry",
+              1.0,
+              -1
+            ]
+          ]
         }
       },
       "abbey_morte": {
@@ -20767,6 +22632,134 @@
           "spot": "…조금만 더 곱게… 빚으면 다시 걷지…",
           "half": "…너도… 물만 섞으면 돼…",
           "death": "…내 재는… 흩어 다오…"
+        },
+        "manner": {
+          "turn": 3.4,
+          "walk_in": 4.5,
+          "gest_t": 1.2,
+          "reel": {
+            "at": 0.09,
+            "win": 1.6,
+            "cd": 6.0,
+            "t": 0.8,
+            "back": 1.2,
+            "gest": "lk_reel"
+          },
+          "clips": {
+            "run": "lk_run",
+            "fall": "lk_fall",
+            "kneel": "lk_kneel",
+            "end": "lk_end"
+          },
+          "phases": [
+            {
+              "loco": "lk",
+              "speed": 1.5,
+              "time": [
+                0.7,
+                1.3
+              ],
+              "acts": [
+                [
+                  "back",
+                  3
+                ],
+                [
+                  "circle",
+                  2
+                ],
+                [
+                  "stare",
+                  3
+                ]
+              ],
+              "gest": {
+                "stare": "lk_cup"
+              }
+            }
+          ]
+        },
+        "anims": {
+          "ash_mold": [
+            [
+              0.0,
+              "lk_call",
+              1.3,
+              1.17
+            ],
+            [
+              1.12,
+              "lk_call",
+              1.0,
+              -1
+            ]
+          ],
+          "ash_pool": [
+            [
+              0.0,
+              "lk_spark",
+              1.3,
+              0.7
+            ],
+            [
+              1.02,
+              "lk_spark",
+              0.92,
+              -1
+            ],
+            [
+              1.62,
+              "lk_spark",
+              1.83,
+              -1
+            ],
+            [
+              1.92,
+              "lk_spark",
+              1.0,
+              -1
+            ]
+          ],
+          "ash_wall": [
+            [
+              0.0,
+              "lk_plant",
+              1.1,
+              0.0
+            ],
+            [
+              1.16,
+              "gf_push",
+              1.3,
+              0.01
+            ],
+            [
+              1.92,
+              "gf_push",
+              1.0,
+              -1
+            ]
+          ],
+          "nm_swing2": [
+            [
+              0.0,
+              "lk_swing",
+              1.19,
+              0.0
+            ],
+            [
+              0.82,
+              "lk_swing",
+              1.36,
+              -1
+            ],
+            [
+              1.37,
+              "lk_swing",
+              1.0,
+              -1
+            ]
+          ]
         }
       },
       "abbey_ember": {
@@ -20793,6 +22786,217 @@
           "spot": "…꺼뜨리지 않으려고… 삼켰다…",
           "half": "…뜨겁다. 더. 더 태워라!",
           "death": "…가져가라… 아직… 따뜻할 때…"
+        },
+        "manner": {
+          "turn": 3.4,
+          "walk_in": 4.5,
+          "gest_t": 1.2,
+          "reel": {
+            "at": 0.09,
+            "win": 1.6,
+            "cd": 6.0,
+            "t": 0.8,
+            "back": 1.2,
+            "gest": "g_reel"
+          },
+          "clips": {
+            "run": "g_run",
+            "fall": "g_fall",
+            "kneel": "g_kneel",
+            "end": "g_end"
+          },
+          "phases": [
+            {
+              "loco": "gf",
+              "speed": 1.8,
+              "time": [
+                0.7,
+                1.3
+              ],
+              "acts": [
+                [
+                  "press",
+                  3
+                ],
+                [
+                  "circle",
+                  2
+                ],
+                [
+                  "back",
+                  2
+                ]
+              ],
+              "gest": {}
+            },
+            {
+              "loco": "mf",
+              "speed": 2.4,
+              "time": [
+                0.7,
+                1.3
+              ],
+              "acts": [
+                [
+                  "press",
+                  4
+                ],
+                [
+                  "circle",
+                  3
+                ]
+              ],
+              "gest": {}
+            }
+          ]
+        },
+        "anims": {
+          "lash3": [
+            [
+              0.0,
+              "gf_flail",
+              1.0,
+              0.0
+            ],
+            [
+              0.87,
+              "gf_flail",
+              1.37,
+              -1
+            ],
+            [
+              1.27,
+              "gf_flail",
+              1.04,
+              -1
+            ],
+            [
+              1.8,
+              "gf_flail",
+              1.0,
+              -1
+            ]
+          ],
+          "smash_s": [
+            [
+              0.0,
+              "mf_rage",
+              0.77,
+              0.0
+            ],
+            [
+              1.12,
+              "mf_rage",
+              1.0,
+              -1
+            ]
+          ],
+          "ember_breath": [
+            [
+              0.0,
+              "cl_vent",
+              1.2,
+              0.0
+            ],
+            [
+              1.02,
+              "cl_vent",
+              1.11,
+              -1
+            ],
+            [
+              1.92,
+              "cl_vent",
+              1.29,
+              -1
+            ],
+            [
+              2.62,
+              "cl_vent",
+              1.0,
+              -1
+            ]
+          ],
+          "ember_steps": [
+            [
+              0.0,
+              "mr_ram",
+              1.26,
+              0.0
+            ],
+            [
+              0.97,
+              "mr_ram",
+              1.0,
+              -1
+            ]
+          ],
+          "ember_rain": [
+            [
+              0.0,
+              "cl_over",
+              1.3,
+              0.0
+            ],
+            [
+              1.02,
+              "cl_over",
+              0.87,
+              -1
+            ],
+            [
+              1.82,
+              "cl_over",
+              0.88,
+              -1
+            ],
+            [
+              2.62,
+              "cl_over",
+              1.0,
+              -1
+            ]
+          ],
+          "ember_core": [
+            [
+              0.0,
+              "cl_vent",
+              1.2,
+              0.0
+            ],
+            [
+              1.02,
+              "cl_vent",
+              1.0,
+              -1
+            ],
+            [
+              2.02,
+              "cl_vent",
+              1.0,
+              -1
+            ],
+            [
+              2.92,
+              "cl_vent",
+              1.0,
+              -1
+            ]
+          ],
+          "roar": [
+            [
+              0.0,
+              "cl_over",
+              1.24,
+              0.0
+            ],
+            [
+              1.07,
+              "cl_over",
+              1.0,
+              -1
+            ]
+          ]
         }
       },
       "abbey_moog": {
@@ -20819,6 +23023,219 @@
           "spot": "…사람 대신… 돌을 태우면 된다고 했다…",
           "half": "…한 획만… 한 획만 남았는데!",
           "death": "…다 새기면… 아무도 안 떼어도…"
+        },
+        "manner": {
+          "turn": 3.4,
+          "walk_in": 4.5,
+          "gest_t": 1.2,
+          "reel": {
+            "at": 0.09,
+            "win": 1.6,
+            "cd": 6.0,
+            "t": 0.8,
+            "back": 1.2,
+            "gest": "mr_reel"
+          },
+          "clips": {
+            "run": "mr_run",
+            "fall": "mr_fall",
+            "kneel": "mr_kneel",
+            "end": "mr_end"
+          },
+          "phases": [
+            {
+              "loco": "mr",
+              "speed": 1.6,
+              "time": [
+                0.7,
+                1.3
+              ],
+              "acts": [
+                [
+                  "press",
+                  3
+                ],
+                [
+                  "stare",
+                  3
+                ],
+                [
+                  "circle",
+                  2
+                ]
+              ],
+              "gest": {
+                "stare": "mr_tap"
+              }
+            },
+            {
+              "loco": "mf",
+              "speed": 2.3,
+              "time": [
+                0.7,
+                1.3
+              ],
+              "acts": [
+                [
+                  "press",
+                  4
+                ],
+                [
+                  "circle",
+                  2
+                ]
+              ],
+              "gest": {}
+            }
+          ]
+        },
+        "anims": {
+          "chisel3": [
+            [
+              0.0,
+              "mr_quake",
+              1.3,
+              0.02
+            ],
+            [
+              0.97,
+              "mr_quake",
+              1.0,
+              -1
+            ],
+            [
+              1.67,
+              "mr_quake",
+              0.81,
+              -1
+            ],
+            [
+              2.47,
+              "mr_quake",
+              1.0,
+              -1
+            ]
+          ],
+          "boulder": [
+            [
+              0.0,
+              "g_throw",
+              1.3,
+              0.39
+            ],
+            [
+              1.22,
+              "g_throw",
+              1.0,
+              -1
+            ]
+          ],
+          "grain_split": [
+            [
+              0.0,
+              "mr_pick",
+              1.18,
+              0.0
+            ],
+            [
+              1.12,
+              "mr_pick",
+              1.45,
+              -1
+            ],
+            [
+              2.22,
+              "mr_pick",
+              1.0,
+              -1
+            ]
+          ],
+          "stone_ring": [
+            [
+              0.0,
+              "g_stomp",
+              0.86,
+              0.0
+            ],
+            [
+              1.26,
+              "mr_pick",
+              1.05,
+              0.0
+            ],
+            [
+              2.52,
+              "mr_pick",
+              1.0,
+              -1
+            ]
+          ],
+          "quarry_fall": [
+            [
+              0.0,
+              "g_hammer",
+              1.25,
+              0.0
+            ],
+            [
+              1.02,
+              "g_hammer",
+              1.14,
+              -1
+            ],
+            [
+              1.72,
+              "g_hammer",
+              1.01,
+              -1
+            ],
+            [
+              2.56,
+              "g_hammer",
+              1.0,
+              -1
+            ]
+          ],
+          "lash3": [
+            [
+              0.0,
+              "mr_swing",
+              1.18,
+              0.0
+            ],
+            [
+              0.87,
+              "mr_swing",
+              1.88,
+              -1
+            ],
+            [
+              1.27,
+              "mr_swing",
+              1.7,
+              -1
+            ],
+            [
+              1.8,
+              "mr_swing",
+              1.0,
+              -1
+            ]
+          ],
+          "roar": [
+            [
+              0.0,
+              "g_stomp",
+              0.9,
+              0.0
+            ],
+            [
+              1.07,
+              "g_stomp",
+              1.0,
+              -1
+            ]
+          ]
         }
       },
       "abbey_26": {
@@ -20845,6 +23262,213 @@
           "spot": "우리는… 스물여섯… 너는… 스물일곱…",
           "half": "이름을… 불러라… 하나씩…",
           "death": "…세빈… 유리에… 오르…"
+        },
+        "manner": {
+          "turn": 3.4,
+          "walk_in": 4.5,
+          "gest_t": 1.2,
+          "reel": {
+            "at": 0.09,
+            "win": 1.6,
+            "cd": 6.0,
+            "t": 0.8,
+            "back": 1.2,
+            "gest": "g_reel"
+          },
+          "clips": {
+            "run": "g_run",
+            "fall": "g_fall",
+            "kneel": "g_kneel",
+            "end": "g_end"
+          },
+          "phases": [
+            {
+              "loco": "g",
+              "speed": 1.6,
+              "time": [
+                0.7,
+                1.3
+              ],
+              "acts": [
+                [
+                  "press",
+                  2
+                ],
+                [
+                  "stare",
+                  3
+                ],
+                [
+                  "circle",
+                  2
+                ]
+              ],
+              "gest": {
+                "stare": "g_look"
+              }
+            },
+            {
+              "loco": "gf",
+              "speed": 2.1,
+              "time": [
+                0.7,
+                1.3
+              ],
+              "acts": [
+                [
+                  "press",
+                  3
+                ],
+                [
+                  "circle",
+                  3
+                ]
+              ],
+              "gest": {}
+            }
+          ]
+        },
+        "anims": {
+          "nm_swing2": [
+            [
+              0.0,
+              "gf_flail",
+              1.06,
+              0.0
+            ],
+            [
+              0.82,
+              "gf_flail",
+              1.0,
+              -1
+            ],
+            [
+              1.37,
+              "gf_flail",
+              1.0,
+              -1
+            ]
+          ],
+          "many_hands": [
+            [
+              0.0,
+              "gf_push",
+              0.92,
+              0.0
+            ],
+            [
+              1.21,
+              "gf_push",
+              1.3,
+              0.46
+            ],
+            [
+              1.62,
+              "gf_push",
+              1.0,
+              -1
+            ]
+          ],
+          "chorus": [
+            [
+              0.0,
+              "g_stomp",
+              0.95,
+              0.0
+            ],
+            [
+              1.16,
+              "g_stomp",
+              1.3,
+              0.12
+            ],
+            [
+              1.96,
+              "g_stomp",
+              1.28,
+              0.0
+            ],
+            [
+              2.72,
+              "g_stomp",
+              1.0,
+              -1
+            ]
+          ],
+          "name_call": [
+            [
+              0.0,
+              "lk_call",
+              1.3,
+              1.04
+            ],
+            [
+              1.22,
+              "lk_call",
+              1.0,
+              -1
+            ]
+          ],
+          "hush": [
+            [
+              0.0,
+              "lk_plant",
+              0.85,
+              0.0
+            ],
+            [
+              1.32,
+              "lk_plant",
+              0.91,
+              -1
+            ],
+            [
+              2.42,
+              "lk_plant",
+              1.0,
+              -1
+            ]
+          ],
+          "last_name": [
+            [
+              0.0,
+              "g_hammer",
+              1.04,
+              0.0
+            ],
+            [
+              1.22,
+              "g_hammer",
+              1.0,
+              -1
+            ],
+            [
+              2.16,
+              "g_slab",
+              1.3,
+              0.37
+            ],
+            [
+              3.02,
+              "g_slab",
+              1.0,
+              -1
+            ]
+          ],
+          "roar": [
+            [
+              0.0,
+              "lk_call",
+              1.3,
+              1.23
+            ],
+            [
+              1.07,
+              "lk_call",
+              1.0,
+              -1
+            ]
+          ]
         }
       },
       "elda": {
@@ -20898,6 +23522,92 @@
           "spot": "등 좀 봐 줘요. 뭐가 박혔는데 손이 안 닿아요.",
           "half": "아니, 거기 말고. 조금만 더 위로.",
           "death": "아, 이제 안 가려워요."
+        },
+        "manner": {
+          "turn": 3.4,
+          "walk_in": 4.5,
+          "gest_t": 1.2,
+          "reel": {
+            "at": 0.09,
+            "win": 1.6,
+            "cd": 6.0,
+            "t": 0.8,
+            "back": 1.2,
+            "gest": "mr_reel"
+          },
+          "clips": {
+            "run": "mr_run",
+            "fall": "mr_fall",
+            "kneel": "mr_kneel",
+            "end": "mr_end"
+          },
+          "phases": [
+            {
+              "loco": "mf",
+              "speed": 1.7,
+              "time": [
+                0.7,
+                1.3
+              ],
+              "acts": [
+                [
+                  "press",
+                  3
+                ],
+                [
+                  "back",
+                  2
+                ],
+                [
+                  "circle",
+                  2
+                ]
+              ],
+              "gest": {}
+            }
+          ]
+        },
+        "anims": {
+          "elda_glass": [
+            [
+              0.0,
+              "mr_whirl",
+              1.14,
+              0.0
+            ],
+            [
+              1.12,
+              "mr_whirl",
+              1.0,
+              -1
+            ]
+          ],
+          "elda_stumble": [
+            [
+              0.0,
+              "gf_flail",
+              0.85,
+              0.0
+            ],
+            [
+              1.02,
+              "gf_flail",
+              0.73,
+              -1
+            ],
+            [
+              1.91,
+              "mf_rage",
+              1.3,
+              1.38
+            ],
+            [
+              2.52,
+              "mf_rage",
+              1.0,
+              -1
+            ]
+          ]
         }
       },
       "xbow_ned": {
@@ -20946,6 +23656,52 @@
           "spot": "이름은 됐고, 갚을 돈은 가져왔나?",
           "half": "셈은 정확히 하자고. 나도 위에 바칠 게 있어.",
           "death": "장부는 태워 버려. 거기 내 이름도 있으니까."
+        },
+        "manner": {
+          "turn": 3.4,
+          "walk_in": 4.5,
+          "gest_t": 1.2,
+          "reel": {
+            "at": 0.09,
+            "win": 1.6,
+            "cd": 6.0,
+            "t": 0.8,
+            "back": 1.2,
+            "gest": "mr_reel"
+          },
+          "clips": {
+            "run": "mr_run",
+            "fall": "mr_fall",
+            "kneel": "mr_kneel",
+            "end": "mr_end"
+          },
+          "phases": [
+            {
+              "loco": "mr",
+              "speed": 2.0,
+              "time": [
+                0.7,
+                1.3
+              ],
+              "acts": [
+                [
+                  "back",
+                  4
+                ],
+                [
+                  "circle",
+                  3
+                ],
+                [
+                  "look",
+                  1
+                ]
+              ],
+              "gest": {
+                "look": "mr_bark"
+              }
+            }
+          ]
         }
       },
       "bren": {
@@ -21021,7 +23777,113 @@
           "death": "사슬만은 채우지 마. 다른 건 다 할 테니까."
         },
         "lv": 6,
-        "relic": "yoke"
+        "relic": "yoke",
+        "manner": {
+          "turn": 3.4,
+          "walk_in": 4.5,
+          "gest_t": 1.2,
+          "reel": {
+            "at": 0.09,
+            "win": 1.6,
+            "cd": 6.0,
+            "t": 0.8,
+            "back": 1.2,
+            "gest": "mr_reel"
+          },
+          "clips": {
+            "run": "mr_run",
+            "fall": "mr_fall",
+            "kneel": "mr_kneel",
+            "end": "mr_end"
+          },
+          "phases": [
+            {
+              "loco": "mr",
+              "speed": 1.8,
+              "time": [
+                0.7,
+                1.3
+              ],
+              "acts": [
+                [
+                  "circle",
+                  3
+                ],
+                [
+                  "look",
+                  2
+                ],
+                [
+                  "back",
+                  2
+                ],
+                [
+                  "press",
+                  1
+                ]
+              ],
+              "gest": {
+                "look": "mr_bark"
+              }
+            }
+          ]
+        },
+        "anims": {
+          "bren_chain": [
+            [
+              0.0,
+              "mr_whirl",
+              1.04,
+              0.0
+            ],
+            [
+              1.22,
+              "mr_whirl",
+              1.0,
+              -1
+            ]
+          ],
+          "lash3": [
+            [
+              0.0,
+              "mr_chain",
+              1.24,
+              0.0
+            ],
+            [
+              1.01,
+              "mr_swing",
+              1.3,
+              1.44
+            ],
+            [
+              1.27,
+              "mr_swing",
+              1.7,
+              -1
+            ],
+            [
+              1.8,
+              "mr_swing",
+              1.0,
+              -1
+            ]
+          ],
+          "smash_s": [
+            [
+              0.0,
+              "mr_pick",
+              1.18,
+              0.0
+            ],
+            [
+              1.12,
+              "mr_pick",
+              1.0,
+              -1
+            ]
+          ]
+        }
       },
       "wax_priest": {
         "name": "촛농 사제",
@@ -21069,6 +23931,94 @@
           "spot": "초를 다섯만 더 켜면 다들 앞을 볼 수 있습니다.",
           "half": "밟지 마십시오. 아직 덜 굳었습니다.",
           "death": "하나는 남겨 두세요. 누가 또 올지 모르니까요."
+        },
+        "manner": {
+          "turn": 3.4,
+          "walk_in": 4.5,
+          "gest_t": 1.2,
+          "reel": {
+            "at": 0.09,
+            "win": 1.6,
+            "cd": 6.0,
+            "t": 0.8,
+            "back": 1.2,
+            "gest": "lk_reel"
+          },
+          "clips": {
+            "run": "lk_run",
+            "fall": "lk_fall",
+            "kneel": "lk_kneel",
+            "end": "lk_end"
+          },
+          "phases": [
+            {
+              "loco": "lk",
+              "speed": 1.4,
+              "time": [
+                0.7,
+                1.3
+              ],
+              "acts": [
+                [
+                  "back",
+                  2
+                ],
+                [
+                  "circle",
+                  2
+                ],
+                [
+                  "stare",
+                  3
+                ]
+              ],
+              "gest": {
+                "stare": "lk_cup"
+              }
+            }
+          ]
+        },
+        "anims": {
+          "wax_line": [
+            [
+              0.0,
+              "lk_pour",
+              1.25,
+              0.0
+            ],
+            [
+              1.22,
+              "lk_pour",
+              1.0,
+              -1
+            ]
+          ],
+          "wax_candle": [
+            [
+              0.0,
+              "lk_spark",
+              1.3,
+              0.31
+            ],
+            [
+              1.32,
+              "lk_spark",
+              1.1,
+              -1
+            ],
+            [
+              1.82,
+              "lk_spark",
+              1.1,
+              -1
+            ],
+            [
+              2.32,
+              "lk_spark",
+              1.0,
+              -1
+            ]
+          ]
         }
       },
       "beast_howler": {

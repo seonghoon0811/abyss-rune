@@ -68,10 +68,13 @@ var _bar_fill: MeshInstance3D
 var _name: Label3D           ## 정예·네임드·보스만: 머리 위 이름(디아블로식 — 강한 적을 멀리서도 알아봄)
 var _bark: Label3D = null    ## 네임드·보스 대사(g1.3.71): 이름 위 한 줄, 3.4초 뒤 사라짐
 var _bark_t: float = 0.0
-var _bark_len: float = 3.4   ## 이 대사가 떠 있는 시간(긴 말은 더 오래, g1.3.301)
+var _bark_len: float = 3.4   ## 이 대사가 떠 있는 시간(긴 말은 더 오래, g1.3.303)
 var _bark_h: float = 0.0     ## 대사 전체 높이(m)
+var _bark_w: float = 0.0     ## 대사 전체 너비(m)
 const BARK_W := 540.0        ## 대사 한 줄 너비(글꼴 px) — 넘으면 띄어쓰기에서 줄을 바꾼다
-const BARK_TOP := 0.13       ## 화면 위 이만큼은 보스 체력 막대 자리: 대사가 넘어가면 그 아래로 내린다
+const BARK_MAP := 0.33       ## 오른쪽 위 작은 지도가 차지하는 너비와(화면 높이 배)
+const BARK_MAP_LOW := 0.4     ## 그 아래 끝
+const BARK_TOP := 0.23       ## 화면 위 이만큼은 보스 체력 막대와 단계 이름 띠 자리: 대사가 넘어가면 그 아래로 내린다
 var _fx: CombatFx
 var _aura: MeshInstance3D     ## 정예·네임드·보스 발밑 오라(g1.3.25)
 var _aura_off := false
@@ -116,7 +119,8 @@ func _wrap(text: String) -> String:
 	return out + line
 
 
-## 큰 적은 머리가 화면 위 끝에 닿아 대사가 잘렸다(g1.3.301 오르엔): 넘친 만큼 화면 아래로 내린다. 돌려줌 = 내렸나.
+## 큰 적은 머리가 화면 위 끝에 닿아 대사가 잘렸다(g1.3.303 오르엔): 넘친 만큼 화면 아래로 내린다. 옆으로 넘치거나
+## 작은 지도에 덮이면 그만큼 안쪽으로 당긴다(g1.3.312 묘역의 문지기). 돌려줌 = 내렸나.
 func _keep_bark_in(cam_basis: Basis) -> bool:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
@@ -124,13 +128,17 @@ func _keep_bark_in(cam_basis: Basis) -> bool:
 	var top := _bark.global_position + cam_basis.y * _bark_h
 	if cam.is_position_behind(top):
 		return false
-	var h := get_viewport().get_visible_rect().size.y
-	var over := h * BARK_TOP - cam.unproject_position(top).y
-	if over <= 0.0:
-		return false
+	var view := get_viewport().get_visible_rect().size
+	var at := cam.unproject_position(top)
 	var depth := (cam.global_position - top).dot(cam_basis.z)
-	_bark.global_position -= cam_basis.y * (over * 2.0 * depth * tan(deg_to_rad(cam.fov * 0.5)) / h)
-	return true
+	var per_px := 2.0 * depth * tan(deg_to_rad(cam.fov * 0.5)) / view.y   # 화면 1px = 몇 m
+	var over := maxf(view.y * BARK_TOP - at.y, 0.0)
+	_bark.global_position -= cam_basis.y * (over * per_px)
+	var half := _bark_w * 0.5 / per_px
+	var right := view.x - (view.y * BARK_MAP if at.y + over < view.y * BARK_MAP_LOW else 12.0)
+	var side := clampf(at.x, 12.0 + half, maxf(right - half, 12.0 + half)) - at.x
+	_bark.global_position += cam_basis.x * (side * per_px)
+	return over > 0.0
 
 
 ## 상태 알림(무력화·문짝이 박혔다, g1.3.231)
@@ -230,7 +238,7 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 		# g1.3.60(아트 규칙 0-4·3-4-1): 빛 룬(안쪽 금빛) + 뒤틀린 룬(자주) 두 색, 보스는 땅으로 번지는 룬 금까지
 		_add_aura(Color(0.95, 0.68, 0.3), {"minor": 2.2, "named": 2.9, "mid": 3.5}.get(e.tier, 2.9) if e.rank == "named" else 3.6, 0.5 if not beastly else 0.3, not beastly)   # 짐승 발밑엔 룬 눈금 고리가 없다
 		var am := _aura.material_override as ShaderMaterial
-		_aura_off = e.manner != null   # 바닥 고리가 큰 몸을 떠 있어 보이게 했다: 몸가짐이 있는 보스는 몸으로 읽힌다(g1.3.241)
+		_aura_off = e.grand()   # 바닥 고리가 큰 몸을 떠 있어 보이게 했다: 몸가짐이 있는 보스는 몸으로 읽힌다(g1.3.241)
 		am.set_shader_parameter(&"twist", 1.0)
 		am.set_shader_parameter(&"veins", 1.0 if e.rank == "boss" or e.tier == "mid" else 0.0)
 		am.set_shader_parameter(&"noise_tex", NOISE_TEX)
@@ -249,7 +257,7 @@ func render(alpha: float, delta: float, dist: float, cam_basis: Basis) -> void:
 			model.relic.visible = true
 	var e := enemy
 	var near := dist < SHOW_DIST
-	visible = near and (e.manner != null or e.state != Enemy.State.DEAD or e.loose or _dead_t < PETRIFY_TIME + CRUMBLE_TIME + FREEZE_AT)
+	visible = near and (e.grand() or e.state != Enemy.State.DEAD or e.loose or _dead_t < PETRIFY_TIME + CRUMBLE_TIME + FREEZE_AT)
 	model.anim.active = visible
 	if not visible:
 		_placed = false
@@ -657,11 +665,11 @@ func _drive_death(entered: bool, delta: float) -> void:
 	if entered:
 		_dead_t = 0.0
 		_fx.cancel_telegraph(enemy.id)
-		model.restart(enemy.manner.clip("end") if enemy.manner != null else _death_anim, 0.06 if enemy.manner == null else 0.25, 1.2 if enemy.manner == null else 1.0)
+		model.restart(enemy.manner.clip("end") if enemy.grand() else _death_anim, 0.25 if enemy.grand() else 0.06, 1.0 if enemy.grand() else 1.2)
 		_bar.visible = false
 		return
 	_dead_t += delta
-	if enemy.manner != null:   # 문을 밀어 올린 채 돌로 굳는다 — 부서지지 않고 그 팔 밑으로 지나가게 남는다
+	if enemy.grand():   # 문을 밀어 올린 채 돌로 굳는다 — 부서지지 않고 그 팔 밑으로 지나가게 남는다
 		if _dead_t >= 3.0 and not _petrified:
 			_petrified = true
 			model.anim.pause()
@@ -764,7 +772,9 @@ func bark(text: String, col: Color, whisper: bool) -> void:
 		_bark.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 		add_child(_bark)
 	_bark.text = _wrap(("「%s」" % text) if not whisper else text)   # 속삭임·중얼거림은 따옴표 없이
-	_bark_h = _bark.font.get_multiline_string_size(_bark.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, _bark.font_size).y * _bark.pixel_size
+	var box := _bark.font.get_multiline_string_size(_bark.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, _bark.font_size) * _bark.pixel_size
+	_bark_h = box.y
+	_bark_w = box.x
 	_bark.modulate = col
 	_bark_len = maxf(3.4, 1.6 + 0.075 * float(text.length()))
 	_bark_t = _bark_len
@@ -797,7 +807,7 @@ func on_phase(n: int) -> void:
 		_drop_gate = n >= 3
 		if not _drop_gate:
 			gate.visible = true
-	if enemy.manner != null and n < 3 and model.relic != null:
+	if enemy.grand() and n < 3 and model.relic != null:
 		model.relic.visible = true
 
 
@@ -826,7 +836,7 @@ func _update_bar(cam_basis: Basis, delta: float) -> void:
 			_bark.visible = false
 	var k := clampf(e.hp / maxf(e.hp_max, 1.0), 0.0, 1.0)
 	var alive := e.state != Enemy.State.DEAD
-	var over := e.manner == null   # 몸가짐이 있는 보스는 화면 위 큰 막대가 이름과 생명을 맡는다(머리 위 이름이 그 막대와 겹쳤다)
+	var over := not e.grand()   # 몸가짐이 있는 보스는 화면 위 큰 막대가 이름과 생명을 맡는다(머리 위 이름이 그 막대와 겹쳤다)
 	var show := alive and over and e.state != Enemy.State.RETURN and (k < 0.999 or hover > 0.5 or _name != null)
 	_bar.visible = show
 	if _name != null:

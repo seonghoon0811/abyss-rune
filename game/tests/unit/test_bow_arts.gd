@@ -96,7 +96,7 @@ func test_dolgae_wide_and_grinds() -> void:
 	var evs := _run(w, _cmd(p + Vector2(18.0, 0.0), &"skill_w"), 2.6)   # 머무는 살은 커서 자리에서 멈춘다(g1.3.304) → 끝을 겨눔
 	check(_hits_on(evs, side) >= 1, "옆 1.8m 적도 맞음(너비 4m)")
 	check(_of(evs, &"proj_hold").size() == 1 and _of(evs, &"proj_grind").size() >= 4, "끝에서 머물며 갈아 냄(%d번)" % _of(evs, &"proj_grind").size())
-	check(_hits_on(evs, end) >= 3, "끝 회오리 곁 적이 여러 번 맞음(%d)" % _hits_on(evs, end))
+	check(_hits_on(evs, end) >= 3, "겨눈 자리 회오리 곁 적이 여러 번 맞음(%d)" % _hits_on(evs, end))
 	# 되돌아 부는 바람(b2): 갈고 터진 뒤 되돌아옴
 	w = _world()
 	p = w.player.pos

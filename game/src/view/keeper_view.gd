@@ -77,6 +77,8 @@ func _glow(to: Node3D, energy: float, far: float) -> OmniLight3D:
 
 
 func on_event(e: Dictionary) -> void:
+	if not is_instance_valid(view) and e["kind"] == &"frame_down":
+		return
 	match e["kind"]:
 		&"lamp_set":
 			var p: Vector2 = e["pos"]
@@ -116,7 +118,8 @@ func on_event(e: Dictionary) -> void:
 			if _down != null:
 				_down.queue_free()
 				_down = null
-			view.model.frame.visible = true
+			if is_instance_valid(view):   # 다시 싸우기 전에 몸을 새로 세웠으면 옛 몸은 이미 없다
+				view.model.frame.visible = true
 
 
 func _drop_warm() -> void:
