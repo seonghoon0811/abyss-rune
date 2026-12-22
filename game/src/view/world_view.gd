@@ -1178,7 +1178,7 @@ func _render_shadows() -> void:
 				_shadows.add(-cm.get_instance_id(), cm.foot(), cm.global_position.y, 0.42)
 		for an: CampAnimal in map_view.animals:
 			if an.is_visible_in_tree() and an.kind != "crow":
-				var f := Vector2(an.global_basis.x.x, an.global_basis.x.z).normalized() * 0.5
+				var f := Vector2(an.global_basis.z.x, an.global_basis.z.z).normalized() * 0.5   # 앞 = 몸의 +z(g1.3.283: 옆으로 깔려 발밑에 검은 얼룩으로 보였다)
 				_shadows.add(-an.get_instance_id(), an.global_position, an.global_position.y, 0.5, 1.0, f)
 	_shadows.finish()
 

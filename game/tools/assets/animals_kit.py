@@ -223,13 +223,14 @@ def mule():
 
     B = Build(body, arm); R = B.rng; T = {"spine_3": 0.5, "spine_2": 0.5}
     # 갈기(짧고 뻣뻣함)·앞머리·꼬리 술·발목 털
-    for i in range(95):
-        y = -0.60 - 0.56 * (i / 94) ** 0.95; p, n = B.skin((0, y, 1.3), (R.uniform(-0.05, 0.05), 0, 1), -0.012); s = R.choice((-1, 1, 1))
-        B.lock(p, (0.55 * s + R.uniform(-0.3, 0.3), 0.35 + R.uniform(-0.2, 0.2), 0.9), R.uniform(0.09, 0.15), 0.035, (0.2, 1, 0.3), B.near(p), 0.35)
+    # 갈기(g1.3.283): 성글게 곤두선 가닥은 위에서 보면 등에 돋은 가시로 읽혔다 → 목을 따라 빽빽하게, 양옆으로 눕혀 이어진 한 덩어리로
+    for i in range(300):
+        t = i / 299; y = -0.56 - 0.62 * t; s = 1 if R.random() < 0.72 else -1; p, _ = B.skin((0, y, 1.3), (0.03 * s + R.uniform(-0.05, 0.05), 0, 1), -0.006)
+        B.lock(p, (0.95 * s, 0.22 + R.uniform(-0.18, 0.18), 0.34 + R.uniform(-0.1, 0.12)), R.uniform(0.11, 0.17) * (0.7 + 0.5 * math.sin(math.pi * min(1, t + 0.15))), 0.05, (0.25 * s, 0.3, 1), B.near(p), 0.75)
     for i in range(12): p, _ = B.skin((0, -1.17, 1.7), (R.uniform(-0.3, 0.3), -0.1, 1), -0.01); B.lock(p, (R.uniform(-0.4, 0.4), -0.85, 0.15), R.uniform(0.1, 0.17), 0.03, (0, 0.3, 1), "head", 0.4)
-    for i in range(80):
-        k = R.random() ** 0.6; y = 0.95 + 0.72 * k; a = R.uniform(0, math.tau); d = Vector((math.cos(a), 0, math.sin(a)))
-        B.lock(Vector((0, y, 1.385)) + d * 0.022, d * 0.13 + Vector((0, 1, 0)), R.uniform(0.2, 0.34), 0.035, d, B.near((0, min(y + 0.1, 1.7), 1.385)), 0.0)
+    for i in range(230):                                       # 꼬리: 뿌리부터 털이 붙고 아래로 갈수록 길고 두텁다
+        k = i / 229; y = 0.80 + 0.86 * k; a = R.uniform(0, math.tau); d = Vector((math.cos(a), 0, math.sin(a)))
+        B.lock(Vector((0, y, 1.385)) + d * 0.02, d * (0.08 + 0.16 * k) + Vector((0, 1, 0)), R.uniform(0.13, 0.2) + 0.2 * k, 0.045, d, B.near((0, min(y + 0.08, 1.7), 1.385)), 0.0)
     for x0, y0 in ((0.15, -0.57), (-0.15, -0.57), (0.2, 0.78), (-0.2, 0.78)):
         for i in range(12): a = math.pi * (0.1 + 0.8 * i / 11); d = Vector((math.cos(a), math.sin(a), 0)); p = Vector((x0, y0, 0.2)) + d * 0.045; B.lock(p, d * 0.35 + Vector((0, 0, -1)), 0.11, 0.03, d, None, 0)
     # 담요: 등에서 옆구리까지 살갗을 따라 덮고, 밑단은 조금 들뜬다

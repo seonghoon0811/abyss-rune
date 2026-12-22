@@ -812,7 +812,10 @@ func _dodge_marks(delta: float) -> void:
 		h = 58.0 + maxf(_about.size.y, 26.0)
 	var top := speech.size.y * ZONE_NOTICE_K
 	var band := Rect2(speech.size.x * 0.5 - w * 0.5, top, w, h)
-	var want := notice_shift(band, speech.view.quest_marks.screen_rects(speech.view.camera), 24.0, speech.size.y * 0.38)
+	var marks := speech.view.quest_marks.screen_rects(speech.view.camera)
+	if speech.visible and speech.shown.has_area():
+		marks.append(speech.shown)
+	var want := notice_shift(band, marks, 24.0, speech.size.y * 0.38)
 	var dy := want if a <= 0.05 else move_toward(_notice_dy, want, delta * 260.0)
 	if is_equal_approx(dy, _notice_dy):
 		return

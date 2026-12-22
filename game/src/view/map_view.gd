@@ -2708,6 +2708,9 @@ func _build_props_all() -> void:
 			_prop_light(model, pr, at, yaw)
 		if pr.has("glow"):
 			_hang_light(n, pr["glow"])
+			if model == "lantern" and fixed:   # 불꽃 없이 둘레만 밝지 않게 유리 안에 심지 불(광산 등과 같은 자리)
+				var fy := n.position.y + 0.15
+				_candle_xfs.append(FireFx.candle_xf(AABB(Vector3(at.x - 0.012, fy, at.y - 0.012), Vector3(0.024, 0.06, 0.024))))
 
 
 ## 소품에 매단 등불(g1.3.201 거점 등불·상단 등): glow = [높이, 밝기, 범위(, 종류 "rune"·"ember")]. 소품이 숨거나 옮겨지면 빛도 같이 간다.
