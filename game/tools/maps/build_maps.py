@@ -1202,7 +1202,7 @@ def under_01():
     ]
     # ------------------------------------------------ u4 지하 샘(c04·g02): 빛나는 물 · 결정 · 석순
     P += [
-        prop('cave_pool', (24, -64), 30, pool=[8.0, 130.0]), prop('crystal_cluster_b', (14, -70), 200), prop('crystal_cluster_a', (33, -56), 30),
+        prop('cave_pool', (24, -64), 30, pool=[9.5, 100.6]), prop('crystal_cluster_b', (14, -70), 200), prop('crystal_cluster_a', (33, -56), 30),
         prop('crystal_cluster_b', (30, -73), 120), prop('glow_shrooms', (12, -55), 0), prop('grass_tuft', (14, -59), 0),
         prop('traveler_pack', (17, -52), 60, r=0.6, h=0.6),
     ]
