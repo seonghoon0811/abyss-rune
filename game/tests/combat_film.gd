@@ -21,6 +21,7 @@ var _embers := 0      ## --embers=N 시작 불씨(파수꾼 — 무거운 기술
 var _kit := ""   ## --kit=지도 id: 그 지도 보스의 기술 묶음(balance boss.kits_by_map, g1.3.129)
 var _at := Vector2.INF   ## --at=x,y 촬영 자리(지도 좌표) — 없으면 둘레가 트인 곳을 찾음
 var _dir := Vector2(1, 1)   ## --dir=x,z 바라보고 쓰는 쪽(지도 좌표, +z = 화면 아래) — 앞으로 길게 나가는 기술은 화면 위쪽으로 찍어야 다 보임
+var _level := 0   ## --level=N(0 = 모두 열기 그대로)
 var _equip: Array = []   ## --equip=skill_w:neoseol 그 칸에 기술을 끼우고 찍음(g1.3.181 — 기술 목록의 모든 기술을 찍을 수 있게)
 var _main: Node
 var _cmd := PlayerCmd.new()
@@ -56,6 +57,8 @@ func _initialize() -> void:
 			_equip = arg.substr(8).split(":")
 		elif arg.begins_with("--pack="):   # 무리(g1.3.189): 앞 3~10m 부채꼴에 감염자 N(여럿을 쓸어 버리는 기술 찍기)
 			_pack = int(arg.get_slice("=", 1))
+		elif arg.begins_with("--level="):   # g1.3.193: 사람이 켤 때처럼(모두 열기 끔) 이 레벨 · 첫 몸 기술만 배운 채로 찍기
+			_level = int(arg.get_slice("=", 1))
 		elif arg == "--phase2":
 			_phase2 = true
 	DirAccess.make_dir_recursive_absolute(_out)
@@ -115,6 +118,13 @@ func _run() -> void:
 			e.aggro = 0.0
 	await _frames(20)
 	_world.player.add_ember(_embers)
+	if _level > 0:
+		var g := _world.player.growth
+		g.set_open_all(false)
+		_world.player.set_level(_level, 0.0)
+		g.learned.clear()
+		g.call("_grant_free_art")
+		_world.player.rebuild_skills()
 	if _proto != "":
 		_world.player.skills[&"skill_r"] = (_world.data.section("spare_skills") as Dictionary)[_proto]
 	if _equip.size() == 2 and not _world.player.equip_skill(StringName(_equip[0]), str(_equip[1])):
