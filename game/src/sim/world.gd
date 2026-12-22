@@ -1700,6 +1700,9 @@ func craft_fuse(bag_ids: Array, slot := "") -> String:
 		items.append(g.bag[ii])
 	var cfg: Dictionary = data.balance.get("gear", {})
 	var cost := Gear.fuse_cost(cfg, items, slot != "")
+	if cost.is_empty() and items.size() == 3 and Gear.fuse_ilvl(items) < int(cfg.get("unique_lv", 15)) \
+			and items.all(func(it: Dictionary) -> bool: return int(it.get("grade", 1)) == 3):
+		return "고대 유물은 레벨 %d 장비부터 모을 수 있음" % int(cfg.get("unique_lv", 15))
 	if cost.is_empty():
 		return "같은 등급 장비 %d개가 필요함(고대 유물은 합칠 수 없음)" % int((Gear.craft_cfg(cfg).get("fuse", {}) as Dictionary).get("n", 3))
 	if not g.spend_mats(cost):
@@ -1892,6 +1895,7 @@ func stash_put(bag_i: int, t := -1) -> bool:
 	var _s := stash   # 금고가 없으면 만듦
 	var at := vault.put(g.bag[bag_i], t)
 	if at < 0:
+		events.push(&"gear_denied", {"why": "보관함이 가득 찼다"})   # 12-22 점검: 말없이 안 되던 것
 		return false
 	var it: Dictionary = g.bag.pop_at(bag_i)
 	events.push(&"stash_changed", {"put": str(it.get("name", "")), "tab": at})
@@ -1904,7 +1908,10 @@ func stash_take(j: int, t := -1) -> bool:
 		return false
 	var _s := stash
 	var arr := vault.items(t)
-	if j < 0 or j >= arr.size() or not player.growth.bag_add(arr[j]):
+	if j < 0 or j >= arr.size():
+		return false
+	if not player.growth.bag_add(arr[j]):
+		events.push(&"bag_full", {})   # 12-22 점검: 짐이 차면 말없이 안 꺼내지던 것
 		return false
 	var it: Dictionary = vault.take(t, j)
 	events.push(&"stash_changed", {"take": str(it.get("name", ""))})
