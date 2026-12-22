@@ -928,9 +928,12 @@ func _spawn_enemies() -> void:
 	_lv_far = 1.0
 	for pk: Dictionary in packs:
 		_lv_far = maxf(_lv_far, (pk["at"] as Vector2).distance_to(map.spawn))
+	var arenas := _arenas(packs)
 	var lured := {}   # 구역 → 이미 빠져나간 무리 수
 	for pi in packs.size():
 		var zid := str(map.zone_at(packs[pi]["at"]).get("id", ""))
+		if _in_arena(packs[pi], arenas):
+			continue
 		if is_freed(zid):
 			continue   # 되찾은 거점: 약탈단 무리는 다시 서지 않는다
 		if _lured(packs[pi], zid, lured):
@@ -943,6 +946,29 @@ func _spawn_enemies() -> void:
 		_pack_zone[pi] = zid
 		_spawn_pack(pi, packs[pi])
 	events.push(&"enemies_spawned", {"count": enemies.size(), "packs": packs.size()})
+
+
+## 보스가 싸우는 자리(g1.3.303): 보통 무리가 끼어들면 보스의 몸짓과 바닥 예고가 묻힌다. 보스가 스스로 부르는 졸개는 그대로다.
+const ARENA_R := 22.0
+
+
+func _arenas(packs: Array) -> PackedVector2Array:
+	var out: PackedVector2Array = []
+	for pk: Dictionary in packs:
+		for m: Dictionary in pk["mobs"]:
+			if str(m.get("rank", "")) == "boss":
+				out.append(m["at"])
+	return out
+
+
+func _in_arena(pk: Dictionary, arenas: PackedVector2Array) -> bool:
+	for m: Dictionary in pk["mobs"]:
+		if str(m.get("rank", "")) in ["boss", "named"]:
+			return false
+	for at in arenas:
+		if at.distance_to(pk["at"]) < ARENA_R:
+			return true
+	return false
 
 
 ## 귀환 문으로 돌아왔을 때: 접어 둔 적·무리를 그대로 되돌린다(쫓던 적은 제자리로).
@@ -2987,6 +3013,13 @@ func give_moves(e: Enemy) -> void:
 		var tc: Dictionary = (nd["tiers"][e.tier] as Dictionary).duplicate()
 		if foe.has("seq"):
 			tc["seq"] = foe["seq"]
+		if foe.has("manner"):   # 기술 사이의 몸가짐(g1.3.302)
+			tc["manner"] = foe["manner"]
+		for id: String in foe.get("anims", {}):   # 같은 기술이라도 저마다 제 몸과 든 것으로 친다(tools/anim/named_anims.py)
+			var own: Dictionary = (defs[id] as Dictionary).duplicate()
+			own["anim"] = foe["anims"][id]
+			own["anim_claw"] = foe["anims"][id]
+			defs[id] = own
 		e.set_moves(defs, foe["moves"], tc)
 		return
 	var kits: Dictionary = b.get("kits", {})

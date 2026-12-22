@@ -85,7 +85,20 @@ func _process(delta: float) -> void:
 			var a := smoothstep(0.0, 0.08, u) * (1.0 - smoothstep(0.75, 1.0, u))
 			l.modulate.a = a
 			l.outline_modulate.a = 0.9 * a
-			l.position.y = 1.7 + 0.35 * u
+			l.position = Vector3(0.0, 1.7 + 0.35 * u, 0.0)
+			_below_bar(l)
+
+
+## 화면 위 끝에서 나는 목소리가 보스 이름 막대에 겹치면 글만 화면 아래쪽으로 내린다(g1.3.303). 자리 고리는 그대로 둔다.
+func _below_bar(l: Label3D) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var edge := get_viewport().get_visible_rect().size.y * 0.2
+	for i in 14:
+		if cam.unproject_position(l.global_position).y >= edge:
+			return
+		l.global_position -= cam.global_basis.y * 0.35
 
 
 func _disc(root: Node3D, r: float, mat: ShaderMaterial) -> MeshInstance3D:
