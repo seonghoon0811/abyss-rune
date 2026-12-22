@@ -43,7 +43,11 @@ static func clip_real_time(c: Dictionary, a: float, b: float) -> float:
 ## 대시(g1.3.111): Mesh2Motion 칼 돌진(Sword_Dash_RM) — 몸을 낮게 숙여 박차고 칼을 뒤로 끌며 파고든 뒤 버팀.
 ## 옛 판 g1.3.98 = 달리기 1.7배, g1.3.108 = 손으로 짠 열쇠 자세(「너무 어색」). 박차기~파고듦(0~0.4초)을 규칙의 대시 시간(0.22초)에
 ## 맞춰 빨리, 버팀·일어섬(0.4~0.75초)은 제 속도로 마무리.
-const DASH_CLIP := {"anim": "m_sword_dash_rm", "from": 0.0, "hit": 0.4, "one_hand": true, "warp": [[0.4, 1.8], [9.0, 1.0]], "until": 0.75}
+## g1.3.217(성훈 님 12-22 「대쉬기도 모션 개짜쳐」): 위 칼 돌진은 칼을 머리 위로 세우고 한 발을 든 자세로 0.4초 굳어
+## 쿼터뷰에서 「서서 미끄러지는 조각」처럼 보였다 → b_dash(tools/assets/forge/loco_v2.py): 어깨부터 낮게 박차고(0.05초) →
+## 대검을 오른 엉덩이 뒤로 끌며(StanceIK 들고 감) 낮게 미끄러짐(0.22초 = 규칙의 대시 시간) → 앞발을 디뎌 무릎을 깊이 굽히고
+## 윗몸을 젖혀 버팀(0.22~0.42) → 대검 서기로 일어섬. 몸의 빠르기도 박참에 빠르고 디딤에 늦게(Player._dash_ease).
+const DASH_CLIP := {"anim": "b_dash", "from": 0.0, "hit": 0.22, "one_hand": true, "warp": [[9.0, 1.0]], "until": 0.6}
 const DASH_MOTION := "dash"   ## 옛 열쇠 자세(지금은 안 씀 — data/motions.json에 남김)
 ## 스킬 동작(g1.3.128): 키 → 작가가 만든 동작(평타·대시처럼 COMBO_CLIPS 꼴). 옛 판 = 손으로 짠 열쇠 자세(data/motions.json —
 ## 평타·대시와 같은 「어색함」). hit = 칼이 맞는 순간(손 속도 최고), 시작→hit 실제 시간 = 규칙의 판정 순간(skills.*.strikes[0].t,
