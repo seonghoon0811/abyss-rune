@@ -5,7 +5,7 @@ import json,math,sys
 import numpy as np
 from scipy.ndimage import distance_transform_edt
 B=json.load(open(sys.argv[1] if len(sys.argv)>1 else 'data/balance.json'))
-bo=B['boss']; G=0.15; R=15.0; n=int(2*R/G)+1
+bo=B['boss']; NM=B.get('named',{}).get('moves',{}); G=0.15; R=15.0; n=int(2*R/G)+1
 ax=np.linspace(-R,R,n); X,Y=np.meshgrid(ax,ax,indexing='ij'); PR=0.4; DT=0.05
 def hits(o,x,y,pad=0.0):
     pr=PR+pad; dx=x-o['c'][0]; dy=y-o['c'][1]; l=np.hypot(dx,dy); s=o['shape']
@@ -48,6 +48,7 @@ def run(m,d,rt,spd,tempo,minlead,seed=0,start=0.0,dash=False):
             s=st[sent]; a=face+math.radians(s.get('ang',0)); u=np.array([math.cos(a),math.sin(a)]); on=s.get('on','self')
             c={'player':p+u*s.get('at',0),'leap':leap if leap is not None else p,'prev':last}.get(on, boss+u*s.get('at',0))
             c=np.array(c,float)
+            if on=='self': c=c+np.array([-math.sin(a),math.cos(a)])*s.get('side',0)
             if s.get('scatter'): 
                 q=rng.uniform(-math.pi,math.pi); c=c+np.array([math.cos(q),math.sin(q)])*rng.uniform(0,s['scatter'])
             last=c
@@ -84,13 +85,13 @@ def run(m,d,rt,spd,tempo,minlead,seed=0,start=0.0,dash=False):
         else: vis=key
         T+=DT
     return hit
-def name_cfg(m): return 'named' if m in ('lash3','smash_s','charge_s') else 'boss'
+def name_cfg(m): return 'named' if m in ('lash3','smash_s','charge_s') or m in NM else 'boss'
 if __name__=='__main__':
     spd=float(sys.argv[2]) if len(sys.argv)>2 else 6.2
     out={}
     from multiprocessing import Pool
     jobs=[]; only=sys.argv[3].split(',') if len(sys.argv)>3 and sys.argv[3]!='all' else None; RTS=[float(x) for x in sys.argv[4].split(',')] if len(sys.argv)>4 else (0.4,0.5)
-    for id,m in bo['moves'].items():
+    for id,m in list(bo['moves'].items())+list(NM.items()):
         if only and id not in only: continue
         c=bo['named_cfg'] if name_cfg(id)=='named' else bo['boss_cfg']; ph=c['phase2_tempo'] if name_cfg(id)=='boss' else 1
         jobs.append((id,m,c,ph))
