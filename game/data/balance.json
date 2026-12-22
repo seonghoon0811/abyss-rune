@@ -21309,15 +21309,16 @@
                   "speed": 14.0,
                   "range": 18.0,
                   "width": 2.0,
-                  "pierce": -1,
+                  "pierce": 0,
                   "mul": 2.0,
                   "knock": 1.0,
                   "explode_r": 4.0,
+                  "explode_all": true,
                   "explode_mul": 3.4,
                   "style": "dawn_lantern"
                 }
               },
-              "note": "등불이 하나로 모여 앞으로 날아가 터짐"
+              "note": "등불이 지나온 길 가운데에 하나로 모여 가장 가까운 적에게 날아가 닿으면 터짐"
             }
           },
           "fam": {
@@ -21922,15 +21923,16 @@
                   "speed": 9.0,
                   "range": 14.0,
                   "width": 3.0,
-                  "pierce": -1,
+                  "pierce": 0,
                   "mul": 1.0,
                   "knock": 1.2,
                   "explode_r": 4.0,
+                  "explode_all": true,
                   "explode_mul": 2.4,
                   "style": "sun_roll"
                 }
               },
-              "note": "줄기가 끝나면 모은 빛이 작은 태양으로 굴러가 터짐"
+              "note": "줄기가 끝나면 모은 빛이 작은 태양으로 굴러가 처음 닿은 적에서 터짐"
             }
           },
           "fam": {

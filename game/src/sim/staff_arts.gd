@@ -78,11 +78,12 @@ func _lanterns(p: Dictionary, key: StringName) -> void:
 	var dir := w.player.skill_dir
 	var n := maxi(int(p.get("n", 24)), 1)
 	var delay := float(p.get("delay", 0.4))
-	if p.get("merge") is Dictionary:
-		var mg: Dictionary = (p["merge"] as Dictionary).duplicate()
-		mg["is_last"] = true
-		w.schedule({"t": delay, "proj": mg, "origin": b, "dir": dir, "src": "skill", "key": key})
-		w.events.push(&"lanterns_up", {"pts": [b], "skey": key, "delay": delay, "merge": true})
+	if p.get("merge") is Dictionary:   # 등불의 새벽: 지나온 길 가운데에 모여 가장 가까운 적에게 날아가 터짐
+		var mid := a.lerp(b, 0.5)
+		lights.append({"id": _next, "pos": mid, "t": delay, "key": key, "p": p, "g": {"cnt": {}, "one": -1, "cd": 0.0, "fired": 0},
+			"orbit": 0.0, "a": 0.0, "sd": 1.0, "dir": dir, "merge": true})
+		_next += 1
+		w.events.push(&"lanterns_up", {"pts": [mid], "skey": key, "delay": delay, "merge": true})
 		return
 	var side := Vector2(-dir.y, dir.x)
 	var pts: Array[Vector2] = []
@@ -128,7 +129,10 @@ func _tick_lights(dt: float) -> void:
 			continue
 		if float(lt["t"]) > 0.0:
 			continue
-		_launch(lt, _light_target(lt, float(p.get("seek_r", 12.0)), lt["pos"]))
+		if bool(lt.get("merge", false)):
+			_launch_merge(lt)
+		else:
+			_launch(lt, _light_target(lt, float(p.get("seek_r", 12.0)), lt["pos"]))
 		lights.remove_at(j)
 
 
@@ -163,6 +167,29 @@ func _light_target(lt: Dictionary, r: float, from: Vector2) -> Enemy:
 	if best != null and bool(p.get("one", false)):
 		g["one"] = best.id
 	return best
+
+
+## 하나로 모인 등불: 모인 자리에서 seek_r m 안 가장 가까운 적을 쫓아 날아가 닿으면 터짐(없으면 겨눈 쪽으로).
+func _launch_merge(lt: Dictionary) -> void:
+	var p: Dictionary = lt["p"]
+	var q: Dictionary = (p["merge"] as Dictionary).duplicate()
+	q["is_last"] = true
+	var from: Vector2 = lt["pos"]
+	var tg: Enemy = null
+	var bd := float(p.get("seek_r", 12.0))
+	for c in w.hash.query(from, bd, 1.2):
+		var e := c as Enemy
+		if e != null and e.targetable() and e.pos.distance_to(from) <= bd:
+			bd = e.pos.distance_to(from)
+			tg = e
+	var dir: Vector2 = lt["dir"]
+	var tid := -1
+	if tg != null:
+		dir = (tg.pos - from).normalized() if tg.pos.distance_squared_to(from) > 1e-4 else dir
+		tid = tg.id
+		q["seek"] = true
+		q["turn_rate"] = 9.0
+	w.combat.fire(from, dir, q, "skill", lt["key"], tid)
 
 
 func _launch(lt: Dictionary, tg: Enemy) -> void:
@@ -335,10 +362,13 @@ func _hop_step(hp: Dictionary) -> void:
 		to = best["pos"]
 		gk = str(best["glyph"])
 		w.combat.lift_glyph(best)
-	else:
+	else:   # 문자가 없으면 커서 쪽으로 step m — 커서에 닿았으면 커서 둘레 2.5m를 돌며 딛음(앞뒤로 널뛰지 않게)
 		var dv := aim - pl.pos
 		var stp := float(p.get("step", 4.0))
-		to = pl.pos + (dv.normalized() * minf(stp, dv.length()) if dv.length() > 0.5 else pl.skill_dir * stp)
+		if dv.length() > 1.0:
+			to = pl.pos + dv.normalized() * minf(stp, dv.length())
+		else:
+			to = aim + Vector2.RIGHT.rotated(pl.skill_dir.angle() + 2.1 * float(hp["left"])) * 2.5
 	to = _walkable(to, pl.pos)
 	pl.pos = to
 	(hp["visited"] as Array).append(to)
@@ -378,11 +408,15 @@ func _hop_end(hp: Dictionary) -> void:
 	if p.get("rain") is Dictionary:   # 문자의 비: 디딘 자리마다 문자가 솟았다 떨어짐
 		var rn: Dictionary = p["rain"]
 		var vis: Array = hp["visited"]
-		for k in vis.size():
+		for k in vis.size():   # 솟은 문자는 그 자리 곁(radius + 2m) 가장 가까운 적 위로 떨어짐(밀려난 적도 따라감), 없으면 그 자리
 			var rq := {"shape": "circle", "radius": float(rn.get("radius", 3.0)), "mul": float(rn.get("mul", 1.0)), "knock": 0.8,
 				"stun": 0.2, "look": "glyph_rain"}
-			w.schedule({"t": float(rn.get("delay", 0.6)) + float(rn.get("every", 0.1)) * float(k), "p": rq, "origin": vis[k],
-				"dir": w.player.skill_dir, "src": "skill", "key": hp["key"], "kind": "glyph_rain", "last": true})
+			var pd := {"t": float(rn.get("delay", 0.6)) + float(rn.get("every", 0.1)) * float(k), "p": rq, "origin": vis[k],
+				"dir": w.player.skill_dir, "src": "skill", "key": hp["key"], "kind": "glyph_rain", "last": true}
+			var near := w.combat._nearest(vis[k], float(rn.get("radius", 3.0)) + 2.0, {})
+			if near != null:
+				pd["follow"] = near.id
+			w.schedule(pd)
 	w.mods.end_here(hp["key"], c, float(ed.get("mul", 2.0)), w.player.skill_dir)
 
 

@@ -84,6 +84,7 @@ func fire(from: Vector2, dir: Vector2, p: Dictionary, src: String, key: StringNa
 		"from": from, "range0": float(p.get("range", 15.0)), "mul0": float(p.get("mul", 1.0)), "path": [],
 		"is_last": bool(p.get("is_last", true)), "outer": bool(p.get("outer", true)), "si": int(p.get("si", -1)),
 		"explode_keep": bool(p.get("explode_keep", false)),
+		"explode_all": bool(p.get("explode_all", false)),   # 직접 맞은 적도 터짐에 맞음(등불의 새벽·작은 태양 — 한 덩이가 닿아 터짐)
 		# 활 몸 기술 고침(g1.3.294): retrace_step 되짚는 벼락 사이 초(0 = 한 번에) · mark_split 표식 적에서 튈 때 둘로 ·
 		# sky_rain 끝난 뒤 지나온 길에 하늘 살이 n개 떨어짐
 		"retrace_step": float(p.get("retrace_step", 0.07)), "mark_split": bool(p.get("mark_split", false)),
@@ -536,12 +537,12 @@ func _nearest(at: Vector2, r: float, skip: Dictionary) -> Enemy:
 	return best
 
 
-## 맞은 자리 폭발(룬 탄): 직접 맞은 적은 빼고 둘레만.
+## 맞은 자리 폭발(룬 탄): 직접 맞은 적은 빼고 둘레만(explode_all이면 직접 맞은 적도).
 func _explode(pr: Dictionary, at: Vector2, direct: Enemy) -> void:
 	if float(pr["explode_r"]) <= 0.0:
 		return
 	var once := {}
-	if direct != null:
+	if direct != null and not bool(pr.get("explode_all", false)):
 		once[direct.id] = true
 	var q := {"shape": "circle", "radius": float(pr["explode_r"]), "mul": float(pr["explode_mul"]), "knock": float(pr["knock"]) * 0.6}
 	var res := w.strike_area(q, at, pr["dir"], str(pr["src"]), pr["key"], once)

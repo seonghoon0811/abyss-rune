@@ -651,9 +651,9 @@ S["mage.bandi", "a"] = P(patch={"strikes.0.n": 36, "strikes.0.side": 1.5, "strik
 S["mage.bandi", "b"] = P(patch={"strikes.0.n": 28, "strikes.0.one": True}, note="스물여덟이 모두 처음 고른 한 적에게")
 S["mage.bandi", "a2"] = P(patch={"strikes.0.orbit": {"t": 4.0, "r": 2.6, "w": 3.0, "reach": 11.0, "every": 0.15}},
                           note="등불이 4초 동안 내 둘레를 돌다 11m 안에 적이 들면 하나씩 날아감")
-S["mage.bandi", "b2"] = P(patch={"strikes.0.merge": {"speed": 14.0, "range": 18.0, "width": 2.0, "pierce": -1, "mul": 2.0, "knock": 1.0,
-                                                     "explode_r": 4.0, "explode_mul": 3.4, "style": "dawn_lantern"}},
-                          note="등불이 하나로 모여 앞으로 날아가 터짐")
+S["mage.bandi", "b2"] = P(patch={"strikes.0.merge": {"speed": 14.0, "range": 18.0, "width": 2.0, "pierce": 0, "mul": 2.0, "knock": 1.0,
+                                                     "explode_r": 4.0, "explode_all": True, "explode_mul": 3.4, "style": "dawn_lantern"}},
+                          note="등불이 지나온 길 가운데에 하나로 모여 가장 가까운 적에게 날아가 닿으면 터짐")
 # 얼음골(빙결 파동 3.4 + 서리 문자 틱 0.2×6 + 문자 터짐)
 S["mage.sareoreum", "a"] = P(size=1.25, patch={"strikes.0.angle": 180}, note="파도가 반원으로")
 S["mage.sareoreum", "b"] = P(patch={"strikes.0.angle": 36, "strikes.0.width": 3.2, "strikes.0.r1": 14.0, "strikes.0.freeze": 1.8},
@@ -680,9 +680,9 @@ S["mage.haetgwi", "a"] = P(patch={"strikes.0.n": 3, "strikes.0.spread": 22.0}, n
 S["mage.haetgwi", "b"] = P(patch={"strikes.0.width": 2.0, "strikes.0.length": 22.0, "strikes.0.break": 1.5}, note="가늘고 길게")
 S["mage.haetgwi", "a2"] = P(patch={"strikes.0.glyph_beam": {"length": 13.5, "width": 2.2, "mul": 0.6, "n": 2, "spread": 26.0}},
                             note="문자가 쏘는 줄기가 둘(문자와 엮인 덤이라 합에는 안 셈 — 기본도 같음)")
-S["mage.haetgwi", "b2"] = P(patch={"strikes.0.sun": {"speed": 9.0, "range": 14.0, "width": 3.0, "pierce": -1, "mul": 1.0, "knock": 1.2,
-                                                     "explode_r": 4.0, "explode_mul": 2.4, "style": "sun_roll"}},
-                            note="줄기가 끝나면 모은 빛이 작은 태양으로 굴러가 터짐")
+S["mage.haetgwi", "b2"] = P(patch={"strikes.0.sun": {"speed": 9.0, "range": 14.0, "width": 3.0, "pierce": 0, "mul": 1.0, "knock": 1.2,
+                                                     "explode_r": 4.0, "explode_all": True, "explode_mul": 2.4, "style": "sun_roll"}},
+                            note="줄기가 끝나면 모은 빛이 작은 태양으로 굴러가 처음 닿은 적에서 터짐")
 # 징검다리(문자 도약: 디딤 1.0×4 + 큰 진 2.0)
 S["mage.jinggeomdari", "a"] = P(patch={"strikes.0.n": 6}, note="여섯 번까지 건너뜀")
 S["mage.jinggeomdari", "b"] = P(patch={"strikes.0.n": 1, "strikes.0.radius": 5.0,
