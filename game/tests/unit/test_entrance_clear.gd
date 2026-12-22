@@ -21,6 +21,7 @@ func _near_count(w: World, at: Vector2, r: float) -> int:
 
 func _world(mid: String) -> World:
 	World.spawn_default = true
+	World.release_made()
 	var w := World.new(default_data(), 7, mid)
 	World.spawn_default = false
 	return w

@@ -171,6 +171,7 @@ static func release_made() -> void:
 			old.quests = null
 			old.rules = null
 			old.uniq = null
+			old.thr.drop()   # g1.3.332: 레벨 문턱도 세계를 쥐고 있어 하나도 안 풀렸다(전체 시험이 자동 검사 기계를 메모리로 껐다)
 	_made.clear()
 
 
