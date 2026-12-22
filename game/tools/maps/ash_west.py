@@ -212,15 +212,15 @@ def hunters(s):
     s.puts([('st_house_stub', 0, -5, 0, 2.8, 2.4), ('hide_rack', 6, -3, 200, .8, 1.8), ('hide_rack', -6.4, -2, 160, .8, 1.8), ('fire_pit', 1.5, 3, 0, .8, .5, dict(w=1.4)),
             ('log_bench', -.8, 5, 20, None, 0), ('st_stakes', 9, 3, 100, .5, 1.0), ('firewood', -4.4, 1.5, 70, .8, .8)], c)
     s.taken.append(Point(c).buffer(9))
-    for _ in range(760):
+    for _ in range(2200):
         p = (r.uniform(302, 422), r.uniform(-218, -82))
         d = min(LineString(s.roads[k][0]).distance(Point(p)) for k in ('hamlet',))
-        if d > 4.4 and s.free(p, 1.7):
+        if d > 4.0 and s.free(p, 1.35):
             k = r.random()
             m = r.choice(['dead_pine_a', 'dead_pine_b', 'dead_pine_c', 'dead_tree_a'])
             if k < .8:
                 s.put(m, p, r.uniform(0, 360), .45, 7.0)
-                s.taken[-1] = Point(p).buffer(1.7)
+                s.taken[-1] = Point(p).buffer(1.35)
             else:
                 s.put(r.choice(['stump', 'fallen_log', 'boulder_big']), p, r.uniform(0, 360), .8, .9)
     s.markers.append(dict(id='w_named_hunt', type='reward', reward='named', at=[376.0, -186.0], name='네임드'))

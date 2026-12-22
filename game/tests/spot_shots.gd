@@ -60,6 +60,11 @@ func _run() -> void:
 		while (world.map.id != _map or not bool(_main.get("playing"))) and waited < 600:
 			await process_frame
 			waited += 1
+	if OS.get_cmdline_user_args().has("--title"):   # 지도에 들어설 때 뜨는 큰 이름
+		for i in 60:
+			await process_frame
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png(_out.path_join("title.png"))
 	for f in _flags:
 		world.set_flag(f)
 	for i in _outing:
@@ -110,7 +115,7 @@ func _run() -> void:
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png(_out.path_join("w_%s.png" % gid))
 	for p in _spots:
-		world.player.place(p)
+		world.player.place(world.nav.nearest_walkable(p, 6.0) if not world.nav.walkable(p) else p)
 		RenderingServer.render_loop_enabled = false   # 소프트웨어 그리기에서 기다리는 틀을 건너뛰어 빨리 찍는다
 		for i in 40:
 			await process_frame

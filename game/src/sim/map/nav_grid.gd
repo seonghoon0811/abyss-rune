@@ -288,6 +288,11 @@ func find_path(a: Vector2, b: Vector2) -> PackedVector2Array:
 			return out
 		ca = cell_of(na)
 	var cb := cell_of(b)
+	if not walkable_cell(cb):   # 둔덕·강·담 속: 닿는 길이 없어 온 들판을 다 뒤진다(큰 들판에서 한 번에 22초 멈춤) → 가까운 걷는 칸으로
+		var nb := resolve_target(b, a, 2.0)
+		if nb == Vector2.INF:
+			return out
+		cb = cell_of(nb)
 	var ids := astar.get_id_path(ca, cb, true)
 	if ids.size() < 2:
 		return out

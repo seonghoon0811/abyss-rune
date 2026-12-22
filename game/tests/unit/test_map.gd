@@ -173,6 +173,23 @@ func test_nav_speed() -> void:
 	check(ms < 8.0, "필드 끝까지 길 찾기 8ms 미만")
 
 
+## 못 걷는 곳을 눌러도 멈추지 않는다(12-22 큰 들판에서 둔덕을 목표로 하면 22초 멈추던 것).
+func test_path_to_blocked_spot_is_quick() -> void:
+	var w := _world("field_01")
+	var bad := Vector2.INF
+	for k in range(4, 60):
+		var q := w.player.pos + Vector2(float(k), float(k) * 0.7)
+		if w.nav.in_grid(w.nav.cell_of(q)) and not w.nav.walkable(q):
+			bad = q
+			break
+	check(bad != Vector2.INF, "못 걷는 자리를 찾음")
+	var t0 := Time.get_ticks_usec()
+	var path := w.nav.find_path(w.player.pos, bad)
+	var ms := float(Time.get_ticks_usec() - t0) / 1000.0
+	check(ms < 60.0, "못 걷는 곳으로 길 찾기 %.1f ms" % ms)
+	check(not path.is_empty() and w.nav.walkable(path[path.size() - 1]), "길 끝은 걷는 곳")
+
+
 ## 꺼진 등불(표식 type "lamp"): 반지름 안에 들어서면 한 번만 켜지고, 귀환 지점이 되며, 지도를 바꿔도 유지.
 func test_lamp_lights_on_approach() -> void:
 	var w := _world("field_01")
