@@ -389,9 +389,9 @@ func _draw_area() -> void:
 				_label(sp2 + Vector2(0, -16), ("▼ " if down else "▲ ") + txt, 15, Color(0.82, 0.88, 1.0), placed, false)
 			"rest":
 				draw_circle(sp2, 5.0, Color(0.5, 1.0, 0.6))
-			"settle":   # 거점(g1.3.190): 작은 지도의 야영지 표시와 같은 불꽃 세모
+			"settle":   # 거점(g1.3.201): 작은 지도의 야영지 표시와 같은 불꽃 세모
 				Minimap.draw_home(self, sp2, 1.7, world.places.home == str(mk["id"]))
-	# 소문으로 알게 된 자리(g1.3.194): 안 가 본 땅이라도 찍는다
+	# 소문으로 알게 된 자리(g1.3.205): 안 가 본 땅이라도 찍는다
 	for rp in Minimap.rumor_marks(world, m):
 		Minimap.draw_rumor(self, _to_screen(rp), 1.5)
 	# 적 점(g1.3.132 QA): 작은 지도와 같은 규칙(가까운 적만)

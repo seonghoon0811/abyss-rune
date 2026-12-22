@@ -218,7 +218,7 @@ func test_field_packs_vary_in_size_and_some_wander() -> void:
 			check(e.pos.distance_to(e.leader.pos) < 6.0, "따르는 개체가 앞 개체 곁(%.1fm)" % e.pos.distance_to(e.leader.pos))
 
 
-## 떠도는 적의 수. 야영지에 다녀오면 상단·떠돌이가 자리를 옮겨 그 둘레 무리가 비켜서므로(g1.3.194) 비켜선 무리까지 센다.
+## 떠도는 적의 수. 야영지에 다녀오면 상단·떠돌이가 자리를 옮겨 그 둘레 무리가 비켜서므로(g1.3.205) 비켜선 무리까지 센다.
 func _field_count(w: World) -> int:
 	var n := w.enemies.size() - (w._packs.get(Settlements.PACK_WANDER, []) as Array).size()
 	for pi: int in w.places._benched:

@@ -25,7 +25,7 @@ func _initialize() -> void:
 			_out = arg.substr(6)
 		elif arg.begins_with("--near="):
 			_near = float(arg.substr(7))
-		elif arg.begins_with("--flags="):   # 부탁이 풀린 뒤 모습(g1.3.190): --flags=q_s03,settled:runaway
+		elif arg.begins_with("--flags="):   # 부탁이 풀린 뒤 모습(g1.3.201): --flags=q_s03,settled:runaway
 			_flags = arg.substr(8).split(",", false)
 		elif arg.begins_with("--meet="):   # 떠돌이를 한 사람씩 자기 첫 자리에 세워 찍는다(이름:자리 번호, 예 trapper:2)
 			_meet = arg.substr(7).split(",", false)

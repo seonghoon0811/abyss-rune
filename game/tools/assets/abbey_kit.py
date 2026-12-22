@@ -15,9 +15,9 @@ from mathutils import Matrix, Vector
 R = C = K2 = T = None
 I = Matrix.Identity(4)
 UP = Vector((0, 0, 1))
-ST, AL, WD, PL, IR, LC, DK, AS, UR, WX, FL, PA, CL, CI, CD, RS = range(16)
+ST, AL, WD, PL, IR, LC, DK, AS, UR, WX, FL, PA, CL, CI, CD, RS, BK, WA, GC, GG, EM, SW = range(22)
 MATS = ["abbey_stone", "abbey_alloy", "ruin_wood", "plank", "iron_dark", "lamp_crystal", "rune_crack", "ash_pile", "urn_clay", "wax",
-        "candle_flame", "parchment", "tent_cloth", "rune_faint", "rune_glyph", "rubble_stone"]
+        "candle_flame", "parchment", "tent_cloth", "rune_faint", "rune_glyph", "rubble_stone", "abbey_black", "ash_white", "abbey_cloth", "abbey_gold", "ember_heart", "ash_drift"]
 
 
 def _done(name, bm): return C._finish(name, bm, MATS, 0.7)
@@ -284,14 +284,244 @@ def make_niche(seed):
     return _done("ab_niche", bm)
 
 
+# ---------------------------------------------------------------- g1.3.200 다듬기: 재·이름·고대 룬 공학
+# 세계관: 고대 등탑 자리에 지은 수도원. 심지를 꼬고, 룬을 거두고, 재를 빚고, 마을 이름을 새긴 단지에 담았다.
+# 고대 = 이음매 없는 검은 석재(BK) + 흰빛 합금(AL) + 금빛 홈(GG). 문양은 일식 고리와 빈 해 원반뿐.
+def _xf(bm, before, m):
+    for v in bm.verts:
+        if v not in before: v.co = m @ v.co
+
+
+def _heap(bm, rng, c, rx, ry, h, mat=None, n=11):
+    """재 무더기: 울퉁불퉁한 고리 셋을 이은 낮은 언덕."""
+    mat = WA if mat is None else mat; k = [rng.uniform(0.82, 1.14) for _ in range(n)]
+    rings = []
+    for f, z in ((1.0, 0.0), (0.72, 0.42), (0.34, 0.86)):
+        rings.append([Vector((c[0] + math.cos(math.tau * i / n) * rx * f * k[i], c[1] + math.sin(math.tau * i / n) * ry * f * k[(i + 1) % n], z * h * rng.uniform(0.85, 1.12))) for i in range(n)])
+    rings.append([Vector((c[0] + math.cos(math.tau * i / n) * rx * 0.05, c[1] + math.sin(math.tau * i / n) * ry * 0.05, h)) for i in range(n)])
+    K2._loft(bm, rings, mat)
+
+
+def _eclipse(bm, m, r, back=BK, core=GG):
+    """일식 고리 문양(앞 = 로컬 +z): 검은 원반 + 합금 테 + 가는 금 고리 + 빛살 넷. m = 놓는 행렬."""
+    before = set(bm.verts)
+    _tube(bm, [(-0.05, r), (0.0, r)], back, 28); _hoop(bm, r * 0.9, r, 0.0, 0.05, AL, 14); _hoop(bm, r * 0.46, r * 0.56, 0.0, 0.045, core, 12)
+    for k in range(4):
+        a = math.tau * k / 4 + math.pi / 4; d = Vector((math.cos(a), math.sin(a), 0)); T._strip(bm, d * r * 0.6, d * r * 0.88, UP, 0.05 * max(r, 0.6), AL)
+    _xf(bm, before, m)
+
+
+def _plinth(seed, count, last=False):
+    """마을 하나의 재 단지(두 단 돌 단): 단지마다 이름표, 앞면에 마을 이름 돌판. last = 끝 무더기, 마지막 단지엔 이름 대신 등불지기의 고리."""
+    rng = random.Random(seed); bm = bmesh.new(); w = 3.2 if not last else 2.2
+    _box(bm, (0, 0.1, 0.16), (w, 1.3, 0.32), ST, 0, 0.03); _box(bm, (0, 0.4, 0.5), (w - 0.14, 0.62, 0.4), BK, 0, 0.02); _box(bm, (0, -0.56, 0.17), (w + 0.06, 0.05, 0.1), AL)
+    lo = (count + 1) // 2; hi = count - lo
+    for n, y, z in ((lo, -0.2, 0.32), (hi, 0.4, 0.7)):
+        for k in range(n):
+            x = (k - (n - 1) / 2) * (w - 0.5) / max(n - 1, 1) + rng.uniform(-0.03, 0.03); _urn(bm, rng, x, y, z, rng.uniform(0.9, 1.12))
+            if last and z > 0.5 and k == n - 1: _hoop(bm, 0.13, 0.2, z + 0.62, z + 0.66, GG, 6, (x, y)); continue
+            C._box(bm, (x, y - 0.2, z + 0.13), (0.17, 0.02, 0.11), Matrix.Rotation(-0.2, 4, "X"), AL)
+    C._box(bm, (0, -0.72, 0.24), (0.95, 0.08, 0.42), Matrix.Rotation(-0.25, 4, "X"), RS, 0.015)
+    for k in range(3): K2._glyph(bm, Matrix.Translation((-0.28 + k * 0.28, -0.775, 0.25)) @ Matrix.Rotation(math.pi / 2 - 0.25, 4, "X"), 0.17, rng, CD)
+    _heap(bm, rng, (rng.uniform(-0.9, 0.9), -0.62), 0.55, 0.26, 0.1)
+    for k in range(2): _candle(bm, rng.uniform(-w * 0.45, w * 0.45), -0.48, 0.32, rng.uniform(0.05, 0.14), False)
+    return bm
+
+
+def make_plinth_a(seed): return _done("ab_plinth_a", _plinth(seed, 9))
+def make_plinth_b(seed): return _done("ab_plinth_b", _plinth(seed + 40, 9))
+def make_plinth_end(seed): return _done("ab_plinth_end", _plinth(seed, 4, True))
+
+
+def make_sunring(seed):
+    """빈 해 원반(3.4m, 시안 n04r): 계단 받침에 세운 이음매 없는 검은 돌 원반, 가운데 뚫린 고리와 네 갈래 금 홈. 한쪽 테가 깨져 나갔다."""
+    rng = random.Random(seed); bm = bmesh.new()
+    for w, d, z in ((3.4, 1.6, 0.0), (2.7, 1.2, 0.22)): _box(bm, (0, 0, z + 0.11), (w, d, 0.22), BK if z else ST, 0, 0.03)
+    before = set(bm.verts)
+    n = 26
+    for k in range(n):                                         # 원반 = 마디 고리(마디 둘은 깨짐)
+        a = math.tau * k / n; out = 1.52 + rng.uniform(-0.02, 0.02) - (0.34 if k in (4, 5) else 0.16 if k in (3, 6) else 0)
+        K2._ann_slab(bm, 0.46, out, a, a + math.tau / n, -0.17, 0.17, BK, 0.02, 2)
+    _hoop(bm, 0.4, 0.5, -0.21, 0.21, AL, 12); _hoop(bm, 0.56, 0.62, 0.165, 0.185, GG, 12); _hoop(bm, 1.18, 1.23, 0.165, 0.18, AL, 14)
+    for k in range(4):
+        a = math.tau * k / 4; d = Vector((math.cos(a), math.sin(a), 0)); T._strip(bm, d * 0.64 + UP * 0.17, d * 1.14 + UP * 0.17, UP, 0.045, GG)
+        for s in (-1, 1): e = d.cross(UP) * 0.12 * s; T._strip(bm, d * 0.8 + e + UP * 0.17, d * 1.16 + e + UP * 0.17, UP, 0.025, AL)
+    _xf(bm, before, Matrix.Translation((0, 0, 1.86)) @ Matrix.Rotation(math.pi / 2 - 0.05, 4, "X"))
+    for s in (-1, 1): C._beam(bm, (s * 1.2, 0.25, 0.4), (s * 0.98, 0.16, 1.2), 0.2, 0.16, AL)
+    for x in (-1.0, -0.7, 0.82, 1.1): _candle(bm, x, -0.45 + rng.uniform(-0.1, 0.1), 0.44, rng.uniform(0.06, 0.2), x > 0)
+    for k in range(3): K2._rock(bm, rng, Vector((1.2 + rng.uniform(-0.3, 0.5), -0.6 - rng.uniform(0, 0.4), 0.07)), Vector((0.3, 0.24, 0.16)), BK)
+    return _done("ab_sunring", bm)
+
+
+def make_wickrack(seed):
+    """심지 꼬는 틀(2.6m): 합금 틀에 걸린 굵은 심지 다발, 아래 매듭, 감은 실꾸리와 낮은 걸상."""
+    rng = random.Random(seed); bm = bmesh.new()
+    for s in (-1, 1): C._beam(bm, (s * 1.25, 0.35, 0), (s * 1.18, 0, 1.95), 0.1, 0.1, WD); C._beam(bm, (s * 1.25, -0.35, 0), (s * 1.18, 0, 1.95), 0.1, 0.1, WD)
+    C._beam(bm, (-1.35, 0, 1.92), (1.35, 0, 1.92), 0.1, 0.12, AL); C._beam(bm, (-1.22, 0.2, 0.7), (1.22, 0.2, 0.7), 0.07, 0.07, WD)
+    for k in range(9):
+        x = -1.0 + k * 0.25; ln = rng.uniform(0.7, 1.35); z = 1.86
+        while z > 1.86 - ln:                                   # 꼬인 마디
+            for q in range(3):
+                a = z * 9 + math.tau * q / 3; _box(bm, (x + math.cos(a) * 0.03, math.sin(a) * 0.03, z - 0.06), (0.05, 0.05, 0.15), GC, a)
+            z -= 0.13
+        _tube(bm, [(z - 0.02, 0.03), (z + 0.05, 0.075), (z + 0.12, 0.03)], GC, 7, (x, 0)); C._beam(bm, (x, 0, z), (x + rng.uniform(-0.05, 0.05), 0, z - 0.14), 0.07, 0.03, GC)
+    for x, y, r in ((-0.7, -0.75, 0.2), (-0.25, -0.85, 0.16), (0.2, -0.7, 0.18)):
+        _tube(bm, [(0, r), (0.05, r), (0.06, r * 0.6), (0.26, r * 0.6), (0.27, r), (0.32, r)], GC, 10, (x, y))
+    _tube(bm, [(0.36, 0.26), (0.43, 0.26)], PL, 9, (0.85, -0.8))
+    for k in range(3): a = math.tau * k / 3; C._beam(bm, (0.85 + math.cos(a) * 0.17, -0.8 + math.sin(a) * 0.17, 0.37), (0.85 + math.cos(a) * 0.23, -0.8 + math.sin(a) * 0.23, 0), 0.05, 0.05, WD)
+    return _done("ab_wickrack", bm)
+
+
+def make_reaper(seed):
+    """룬을 거두는 자리(3m): 고대 검은 돌 침대 + 손목 받침 둘 + 위로 굽은 합금 활과 바늘 + 룬을 받는 그릇 + 바닥으로 흐르는 금빛 홈."""
+    rng = random.Random(seed); bm = bmesh.new()
+    _tube(bm, [(0, 1.5), (0.16, 1.5)], BK, 28); _hoop(bm, 1.36, 1.43, 0.16, 0.19, AL, 14)
+    _box(bm, (0, 0.05, 0.42), (0.82, 1.9, 0.52), BK, 0, 0.05); C._box(bm, (0, 0.78, 0.86), (0.76, 0.7, 0.14), Matrix.Rotation(0.6, 4, "X"), BK, 0.03)
+    _box(bm, (0, -0.1, 0.71), (0.66, 1.3, 0.06), GC, 0.02, 0.02)
+    for s in (-1, 1):
+        C._beam(bm, (s * 0.44, 0.2, 0.62), (s * 0.95, -0.15, 0.82), 0.16, 0.07, AL); _hoop(bm, 0.1, 0.14, 0.86, 0.93, AL, 5, (s * 0.88, -0.1))
+        C._beam(bm, (s * 0.88, 0.0, 0.88), (s * 0.7, 0.16, 0.8), 0.03, 0.05, CL)
+    pts = [Vector((0, 1.32, 0.16)), Vector((0, 1.5, 1.3)), Vector((0, 1.2, 2.2)), Vector((0, 0.5, 2.55)), Vector((0, 0.0, 2.4))]
+    for p, q in zip(pts, pts[1:]): C._beam(bm, p, q, 0.16, 0.13, AL)
+    before = set(bm.verts); _hoop(bm, 0.34, 0.42, -0.04, 0.04, AL, 8); _xf(bm, before, Matrix.Translation((0, -0.02, 2.12)))
+    _tube(bm, [(1.5, 0.005), (1.85, 0.05), (2.3, 0.07)], AL, 6, (0, -0.02)); _tube(bm, [(1.42, 0.0), (1.5, 0.03), (1.56, 0.0)], GG, 5, (0, -0.02))
+    _tube(bm, [(0.16, 0.14), (0.7, 0.1), (0.76, 0.27), (0.86, 0.32)], AL, 10, (1.05, 0.75))
+    for k in range(5): K2._rock(bm, rng, Vector((1.05 + rng.uniform(-0.14, 0.14), 0.75 + rng.uniform(-0.14, 0.14), 0.9)), Vector((0.09, 0.09, 0.13)), EM if k < 2 else LC)
+    for a in (-2.2, -1.57, -0.94): d = Vector((math.cos(a), math.sin(a), 0)); T._strip(bm, d * 0.95 + UP * 0.165, d * 1.48 + UP * 0.165, UP, 0.05, GG)
+    _heap(bm, rng, (-0.95, -0.6), 0.34, 0.3, 0.12)
+    return _done("ab_reaper", bm)
+
+
+def make_conduit(seed):
+    """바닥 도관(3m): 검은 돌 홈통에 누운 합금관, 마디 고리, 옆 금빛 홈. 등불이 켜져 있던 때 빛이 흐르던 길."""
+    rng = random.Random(seed); bm = bmesh.new()
+    for s in (-1, 1):
+        for k in range(2): _box(bm, (-0.75 + k * 1.5, s * 0.36, 0.17), (1.47, 0.24, 0.34), BK, 0, 0.03)
+        T._strip(bm, Vector((-1.46, s * 0.36, 0.342)), Vector((1.46, s * 0.36, 0.342)), UP, 0.05, GG)
+    _box(bm, (0, 0, 0.05), (3.0, 0.5, 0.1), DK)
+    before = set(bm.verts); _tube(bm, [(-1.5, 0.15), (1.5, 0.15)], AL, 10)
+    for z in (-1.4, -0.5, 0.45, 1.36): _tube(bm, [(z - 0.06, 0.2), (z + 0.06, 0.2)], AL, 10)
+    _xf(bm, before, Matrix.Translation((0, 0, 0.24)) @ Matrix.Rotation(math.pi / 2, 4, "Y"))
+    return _done("ab_conduit", bm)
+
+
+def make_lampshelf(seed):
+    """꺼진 손등불 선반(2.8m): 돌아오지 않은 순례자가 맡긴 등불. 줄마다 다섯."""
+    rng = random.Random(seed); bm = bmesh.new()
+    for x in (-1.36, 1.36): _box(bm, (x, 0, 1.0), (0.12, 0.5, 2.0), AL, 0, 0.02)
+    for z in (0.1, 0.78, 1.46): _box(bm, (0, 0, z), (2.8, 0.52, 0.08), PL)
+    _box(bm, (0, 0.24, 1.0), (2.7, 0.04, 1.95), WD); _box(bm, (0, 0, 2.02), (2.95, 0.6, 0.08), AL)
+    for z in (0.14, 0.82, 1.5):
+        for k in range(5):
+            if rng.random() < 0.14: continue
+            C._lantern(bm, Vector((-1.05 + k * 0.52 + rng.uniform(-0.05, 0.05), -0.03, z + 0.24)), IR if rng.random() < 0.5 else AL, LC, rng.uniform(0.85, 1.05))
+    return _done("ab_lampshelf", bm)
+
+
+def make_fallring(seed):
+    """떨어진 고리등(3.2m): 천장에 매달렸던 합금 고리가 비스듬히 박혔다. 사슬이 늘어지고 초가 흩어짐."""
+    rng = random.Random(seed); bm = bmesh.new(); before = set(bm.verts)
+    _hoop(bm, 1.38, 1.6, -0.06, 0.1, AL, 16); _hoop(bm, 0.5, 0.6, -0.04, 0.06, AL, 10)
+    for k in range(4): a = math.tau * k / 4; d = Vector((math.cos(a), math.sin(a), 0)); C._beam(bm, d * 0.55, d * 1.42, 0.1, 0.07, AL)
+    for k in range(10):
+        a = math.tau * k / 10; _tube(bm, [(0.1, 0.1), (0.14, 0.12)], IR, 7, (math.cos(a) * 1.49, math.sin(a) * 1.49))
+        if rng.random() < 0.7: _candle(bm, math.cos(a) * 1.49, math.sin(a) * 1.49, 0.14, rng.uniform(0.08, 0.2), False)
+    _xf(bm, before, Matrix.Translation((0, 0, 0.3)) @ Matrix.Rotation(0.17, 4, "X") @ Matrix.Rotation(0.06, 4, "Y"))
+    p = Vector((0.2, 0.2, 0.5))
+    for k in range(13):
+        q = p + Vector((0.13 + rng.uniform(-0.03, 0.03), rng.uniform(-0.1, 0.12), -0.09 if p.z > 0.12 else 0)); C._beam(bm, p, q, 0.05, 0.03 if k % 2 else 0.06, IR); p = q
+    for k in range(5): K2._rock(bm, rng, Vector((rng.uniform(-1.5, 1.5), rng.uniform(-1.6, -0.9), 0.05)), Vector((0.24, 0.2, 0.13)), RS)
+    return _done("ab_fallring", bm)
+
+
+def make_drift(seed):
+    """바람에 쓸린 흰 재(3m): 낮고 매끈한 언덕 하나와 흩어진 덩이. 높이 16cm라 밟고 지나간다."""
+    rng = random.Random(seed); bm = bmesh.new(); n, m = 26, 8
+    def z(x, y):
+        a = math.exp(-((x + 0.25) ** 2 / 0.7 + (y - 0.05) ** 2 / 0.2)) * 0.15 + math.exp(-((x - 0.75) ** 2 / 0.3 + (y + 0.12) ** 2 / 0.12)) * 0.12
+        return a + 0.006 * math.sin(x * 7.0 + y * 4.0) * min(a * 12, 1)
+    rings = []
+    k = [1 + 0.1 * math.sin(3 * math.tau * i / n + 1.0) + rng.uniform(-0.07, 0.07) for i in range(n)]
+    for j in range(m):
+        f = 1 - j / m
+        rings.append([Vector((math.cos(math.tau * i / n) * 1.5 * f * k[i], math.sin(math.tau * i / n) * 0.8 * f * k[i], 0)) for i in range(n)])
+    for j, r in enumerate(rings):
+        for p in r: p.z = -0.03 if j == 0 else max(z(p.x, p.y), 0.012 * j)
+    K2._loft(bm, rings, SW, False, True)
+    for f in bm.faces: f.smooth = True
+    return _done("ab_drift", bm)
+
+
+def make_sunmark(seed):
+    """벽에 박은 일식 고리(1.5m). 앞 = -y, 벽에 등을 댄다."""
+    bm = bmesh.new(); _eclipse(bm, Matrix.Translation((0, 0, 0.76)) @ Matrix.Rotation(math.pi / 2, 4, "X"), 0.75)
+    return _done("ab_sunmark", bm)
+
+
+def make_cloth(seed):
+    """벽에 건 재색 천(1.3 x 2.3m): 빈 해 고리, 아랫단은 해졌다. 앞 = -y."""
+    rng = random.Random(seed); bm = bmesh.new()
+    _box(bm, (0, 0, 2.28), (1.5, 0.08, 0.07), AL)
+    n = 9; top = []
+    for k in range(n):                                         # 세로 주름 띠
+        x0 = -0.62 + k * 1.24 / n; b = rng.uniform(0.02, 0.34) if k not in (3, 4, 5) else rng.uniform(0, 0.08); y = -0.05 - 0.035 * (k % 2)
+        _box(bm, (x0 + 0.62 / n, y, (2.26 + b) / 2), (1.24 / n + 0.012, 0.025, 2.26 - b), GC)
+    before = set(bm.verts); _hoop(bm, 0.3, 0.38, 0, 0.012, AS, 12); _hoop(bm, 0.12, 0.15, 0, 0.012, AS, 8); _xf(bm, before, Matrix.Translation((0, -0.1, 1.5)) @ Matrix.Rotation(math.pi / 2, 4, "X"))
+    return _done("ab_cloth", bm)
+
+
+def make_reliquary(seed):
+    """오르엔의 등짐(2.2m): 무너진 등불 틀과 그 곁의 등불지기 궤. 틀 속 결정엔 아직 잔불이 있다."""
+    rng = random.Random(seed); bm = bmesh.new()
+    _tube(bm, [(0, 1.35), (0.18, 1.35)], BK, 24); _hoop(bm, 1.22, 1.29, 0.18, 0.21, AL, 14); before = set(bm.verts)
+    for k in range(4):
+        a = math.tau * k / 4 + 0.6; d = Vector((math.cos(a), math.sin(a), 0)); C._beam(bm, d * 0.42, d * 0.52 + UP * 1.05, 0.08, 0.08, AL); C._beam(bm, d * 0.52 + UP * 1.05, d * 0.2 + UP * 1.6, 0.07, 0.07, AL)
+    _hoop(bm, 0.4, 0.52, 0.0, 0.1, AL, 8); _hoop(bm, 0.46, 0.56, 1.0, 1.07, AL, 8); _tube(bm, [(0.1, 0.2), (0.4, 0.32), (0.85, 0.24), (1.15, 0.03)], LC, 7); _tube(bm, [(0.35, 0.12), (0.62, 0.345), (0.8, 0.12)], EM, 6)
+    before2 = set(bm.verts); _hoop(bm, 0.55, 0.66, -0.04, 0.04, AL, 12); _xf(bm, before2, Matrix.Translation((0, 0.1, 1.6)) @ Matrix.Rotation(1.2, 4, "X"))
+    _xf(bm, before, Matrix.Translation((-0.45, 0.3, 0.2)) @ Matrix.Rotation(-0.42, 4, "Y") @ Matrix.Rotation(0.12, 4, "X"))
+    _box(bm, (0.5, -0.32, 0.42), (0.95, 0.6, 0.46), BK, -0.25, 0.03); C._box(bm, (0.44, -0.02, 0.86), (0.97, 0.1, 0.55), _rz(-0.25) @ Matrix.Rotation(-0.35, 4, "X"), BK, 0.02)
+    for x in (-0.36, 0.36): v = _rz(-0.25) @ Vector((x, 0, 0)); _box(bm, (0.5 + v.x, -0.32 + v.y, 0.42), (0.07, 0.63, 0.5), AL, -0.25)
+    for k in range(7): K2._rock(bm, rng, Vector((0.5 + rng.uniform(-0.3, 0.3), -0.3 + rng.uniform(-0.15, 0.15), 0.68)), Vector((0.12, 0.1, 0.12)), EM if k % 2 else LC)
+    _heap(bm, rng, (-0.6, -0.6), 0.5, 0.35, 0.18)
+    return _done("ab_reliquary", bm)
+
+
+def make_rib(seed):
+    """땅에서 솟은 고대 등탑의 뼈대(높이 5.6m): 굽은 합금 늑골 둘과 부러진 고리, 밑동은 이음매 없는 검은 돌."""
+    rng = random.Random(seed); bm = bmesh.new()
+    for x, h, cut in ((-1.5, 5.6, 7), (1.5, 3.6, 4)):
+        _box(bm, (x, 0, 0.45), (1.1, 1.3, 1.1), BK, rng.uniform(-0.15, 0.15), 0.06)
+        T._strip(bm, Vector((x, -0.66, 0.1)), Vector((x, -0.66, 0.95)), Vector((0, -1, 0)), 0.07, GG)
+        pts = [Vector((x * (1 - 0.055 * k * k * 0.32), 0.06 * k, 0.9 + (h - 0.9) * k / 7)) for k in range(8)][:cut + 1]
+        for i, (p, q) in enumerate(zip(pts, pts[1:])): C._beam(bm, p, q, 0.5 - i * 0.03, 0.36, AL); _box(bm, p, (0.52, 0.6, 0.16), BK)
+    for k in range(5): K2._ann_slab(bm, 1.5, 1.72, 0.5 + k * 0.32, 0.8 + k * 0.32, 0.02, 0.24, AL, 0.02, 3)
+    for k in range(5): K2._rock(bm, rng, Vector((rng.uniform(-2.0, 2.0), rng.uniform(-1.2, 1.2), 0.1)), Vector((0.45, 0.36, 0.28)), BK)
+    _heap(bm, rng, (0.4, 0.3), 1.1, 0.7, 0.24)
+    return _done("ab_rib", bm)
+
+
+def make_ashvat(seed):
+    """재를 빚는 통(2.4m): 합금 테를 두른 돌 통에 젖은 재, 젓는 막대와 거름체, 빚다 만 단지 셋."""
+    rng = random.Random(seed); bm = bmesh.new()
+    _tube(bm, [(0, 0.95), (0.7, 1.05), (0.78, 1.05), (0.78, 0.9), (0.55, 0.86)], ST, 20, cap1=False); _tube(bm, [(0.5, 0.88), (0.6, 0.5), (0.64, 0.05)], WA, 18)
+    for z in (0.2, 0.6): _tube(bm, [(z, 1.06), (z + 0.08, 1.07)], AL, 20)
+    C._beam(bm, (0.3, 0.1, 0.55), (0.95, 0.5, 1.75), 0.07, 0.07, WD); C._beam(bm, (-1.1, 0.2, 0.84), (1.1, 0.3, 0.84), 0.09, 0.07, WD); _hoop(bm, 0.26, 0.33, 0.88, 1.0, PL, 9, (-0.35, 0.24)); _tube(bm, [(0.9, 0.27), (0.92, 0.27)], AS, 9, (-0.35, 0.24))
+    for x, y, s in ((1.35, -0.5, 1.2), (1.6, 0.05, 1.0), (-1.4, -0.5, 1.1)): _urn(bm, rng, x, y, 0, s)
+    _heap(bm, rng, (-1.2, 0.6), 0.7, 0.5, 0.4); _heap(bm, rng, (0.4, -1.15), 0.5, 0.25, 0.12)
+    return _done("ab_ashvat", bm)
+
+
 def makers(ruins_kit, camp_kit, camp_kit2, runetech_kit) -> dict:
     global R, C, K2, T
     R, C, K2, T = ruins_kit, camp_kit, camp_kit2, runetech_kit
     for name in MATS:
         if name not in R.M:
-            R.M[name] = R._flat_mat(name, {"abbey_stone": (0.2, 0.2, 0.21, 1), "abbey_alloy": (0.5, 0.5, 0.47, 1), "urn_clay": (0.42, 0.36, 0.31, 1)}.get(name, (0.4, 0.38, 0.35, 1)), 0.0, 0.9)
+            R.M[name] = R._flat_mat(name, {"abbey_stone": (0.2, 0.2, 0.21, 1), "abbey_alloy": (0.5, 0.5, 0.47, 1), "urn_clay": (0.42, 0.36, 0.31, 1),
+                                       "abbey_black": (0.09, 0.09, 0.1, 1), "ash_white": (0.66, 0.65, 0.63, 1), "abbey_cloth": (0.4, 0.39, 0.38, 1), "abbey_gold": (0.6, 0.5, 0.3, 1)}.get(name, (0.4, 0.38, 0.35, 1)), 0.0, 0.9)
     fs = [make_tower, make_pillar, make_table, make_partition, make_bed, make_urns, make_urnrack, make_desk, make_shelf, make_lectern, make_beacon,
-          make_hearth, make_lamppost, make_mill, make_slab, make_niche]
+          make_hearth, make_lamppost, make_mill, make_slab, make_niche,
+          make_plinth_a, make_plinth_b, make_plinth_end, make_sunring, make_wickrack, make_reaper, make_conduit, make_lampshelf, make_fallring, make_drift,
+          make_sunmark, make_cloth, make_reliquary, make_rib, make_ashvat]
     out = {"ab_" + f.__name__[5:]: (lambda f=f, i=i: f(700 + i)) for i, f in enumerate(fs)}
     out["ab_lamptower"] = out.pop("ab_tower")
     return out

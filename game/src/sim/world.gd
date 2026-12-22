@@ -31,6 +31,7 @@ const REVIVE_TIME := 3.0             ## 쓰러진 뒤 귀환 지점에서 일어
 const NAMED_NAMES := ["굶주린 순례자 엘다", "탑의 서기 이온", "재를 뒤집어쓴 순례자 하르"]
 ## 집단별 네임드 이름(g1.3.61, 세계관 v0.7 · 심연-지층-크리처 3장): 룬을 악용하는 인간 조직 · 광산 · 룬 공방 · 작은 심연
 const NAMED_BY_FACTION := {
+	"beasts": ["잿빛 갈기", "밤을 우는 것", "들판 끝의 굶주림"],   # g1.3.129 밤짐승 우두머리(전엔 광부 이름이 붙었다)
 	"raiders": ["사슬 감독 브렌", "룬 낙인꾼 오르사", "약탈단 두목 가르크"],
 	"miners": ["갱도의 마지막 광부", "곡괭이를 놓지 못한 톨", "무너진 갱의 감독관"],
 	"vault": ["공방의 파수병 제7호", "꺼지지 않는 서기 이온", "룬 도관 관리인"],
@@ -95,9 +96,14 @@ var portal: Dictionary = {}          ## {map, pos, name, at(야영지 문 자리
 var _stash: Dictionary = {}          ## 지도 id → 떠날 때의 적·무리 상태
 var _recall_hp: float = 0.0
 var visited: Dictionary = {}         ## 가 본 지도 id → true(세계 지도가 밝힘)
+## 적 투사체(g1.3.129 원거리 역할 — 석궁 볼트·룬 사제의 빛 덩이·룬 핵 드론의 빛살):
+## {id, kind(쏜 적 종류), pos, prev, vel, r, dmg, life} — 벽에 닿거나 시간이 다하면 사라지고, 주인공 몸에 닿으면 피해(대시 무적이면 지나감).
+var shots: Array[Dictionary] = []
+var _shot_id: int = 0
+
 ## 탐험 상호작용(g1.3.126): 곳마다 다른 그릇·주검 뒤지기·룬 비석 탁본·룬 제단·부술 잔해·사슬 우리(Interacts)
 var inter := Interacts.new()
-## 야영지 밖 거점·상단·떠돌이(g1.3.190, 거점-마을-만남 기획서): 부탁이 풀렸을 때 · 불 지키기 · 자리 옮기기 · 귀환지
+## 야영지 밖 거점·상단·떠돌이(g1.3.201, 거점-마을-만남 기획서): 부탁이 풀렸을 때 · 불 지키기 · 자리 옮기기 · 귀환지
 var places: Settlements
 ## 야영지 사람과 말 걸기(NPC 상호작용 기준서 v1, NpcTalk): 지금 말하는 사람(talk 키, "" = 없음)과 그 자리,
 ## 만난 사람·읽은 화제("사람/화제" → true) — 판 안에서 유지(저장이 생기면 같이 싣는다).
@@ -170,6 +176,7 @@ func step(cmd: PlayerCmd) -> void:
 	_tick_auto()
 	_tick_growth()
 	_tick_enemies()
+	_tick_shots()
 	_check_down()
 	_check_lamps()
 	_check_records()
@@ -256,7 +263,7 @@ func _do_recall() -> void:
 	var z := map.zone_at(from_pos)
 	var place_name := str(z.get("name", map.name))
 	_stash_map()
-	var hp := places.home_point()   # 귀환지로 고른 거점(g1.3.195), 없으면 잿불 야영지
+	var hp := places.home_point()   # 귀환지로 고른 거점(g1.3.206), 없으면 잿불 야영지
 	var camp_map := str(hp["map"])
 	var off: Array = data.section("recall").get("portal_off", [3.0, 2.0])
 	portal = {"map": from_map, "pos": from_pos, "name": place_name, "map_name": map.name,
@@ -383,7 +390,7 @@ func _apply_doors() -> void:
 	_apply_gates()
 
 
-## 조건 길(g1.3.190): 부탁을 풀면 치워지는 잔해.
+## 조건 길(g1.3.201): 부탁을 풀면 치워지는 잔해.
 func _apply_gates() -> void:
 	for gt in map.gates:
 		nav.set_gate(str(gt["id"]), MapDef.gate_block(gt), not happened(str(gt["open"])))
@@ -634,6 +641,7 @@ func add_enemy(kind: String, at: Vector2) -> Enemy:
 
 func _spawn_enemies() -> void:
 	enemies.clear()
+	shots.clear()
 	_by_id.clear()
 	_packs.clear()
 	_pack_specs.clear()
@@ -664,6 +672,7 @@ func _spawn_enemies() -> void:
 ## 귀환 문으로 돌아왔을 때: 접어 둔 적·무리를 그대로 되돌린다(쫓던 적은 제자리로).
 func _restore_map(st: Dictionary) -> void:
 	enemies.clear()
+	shots.clear()
 	for e: Enemy in st["enemies"]:
 		if e.alive and e.state != Enemy.State.DEAD:
 			enemies.append(e)   # 쓰러진 적은 되돌리지 않는다(무리 기록엔 남아 다시 생김 규칙이 그대로 돈다)
@@ -742,7 +751,7 @@ func _resolve_player_strike() -> void:
 		wake_pack(e)
 		hit_n += 1
 		dmg_by["combo"] = float(dmg_by.get("combo", 0.0)) + amount
-		events.push(&"hit", {"id": e.id, "dmg": amount, "crit": is_crit, "pos": e.pos, "dir": dir, "died": died,
+		events.push(&"hit", {"id": e.id, "dmg": e.last_dmg, "block": e.last_blocked, "crit": is_crit, "pos": e.pos, "dir": dir, "died": died,
 			"combo": player.strike})
 		if died:
 			killed += 1
@@ -798,7 +807,7 @@ func hit_enemy(e: Enemy, mul: float, knock: float, dir: Vector2, src: String, ke
 	var died := e.take_hit(amount, dir, knock, stun, 0.0, time)
 	wake_pack(e)
 	dmg_by[src] = float(dmg_by.get(src, 0.0)) + amount
-	events.push(&"hit", {"id": e.id, "dmg": amount, "crit": is_crit, "pos": e.pos, "dir": dir, "died": died,
+	events.push(&"hit", {"id": e.id, "dmg": e.last_dmg, "block": e.last_blocked, "crit": is_crit, "pos": e.pos, "dir": dir, "died": died,
 		"combo": 2 if src != "combo" else 0, "skill": key, "src": src, "auto": key if src == "auto" else &""})
 	if died:
 		_on_kill(e, dir)
@@ -1069,7 +1078,7 @@ func read_topic(topic_id: String) -> String:
 	for t in NpcTalk.topics(data.person(talking), self, talking):
 		if str(t["id"]) == topic_id:
 			talk_seen[talking + "/" + topic_id] = true
-			set_flag(str(t.get("set", "")))   # 말로 전해 받거나 건네준 것(g1.3.190)
+			set_flag(str(t.get("set", "")))   # 말로 전해 받거나 건네준 것(g1.3.201)
 			if str(t.get("do", "")) == "rumor":
 				return places.rumor()
 			if str(t.get("do", "")) != "":
@@ -1107,7 +1116,7 @@ func set_oath(id: String, on: bool) -> bool:
 	return true
 
 
-## 거점 사람 「이곳을 귀환지로」(g1.3.195): 그 거점으로, 이미 그곳이면 잿불 야영지로 되돌린다. 돌려줌 = 거점이 귀환지가 됐나.
+## 거점 사람 「이곳을 귀환지로」(g1.3.206): 그 거점으로, 이미 그곳이면 잿불 야영지로 되돌린다. 돌려줌 = 거점이 귀환지가 됐나.
 func choose_home() -> bool:
 	if not has_service("home"):
 		return false
@@ -1123,7 +1132,7 @@ func buy(item_id: String) -> String:
 	return Vendor.buy(self, item_id)
 
 
-## 이 일이 일어났나(g1.3.190): 되찾은 구역·부순 우리(지금 지도 또는 "지도/id") · 켜진 조건(flags). !는 반대, &는 모두.
+## 이 일이 일어났나(g1.3.201): 되찾은 구역·부순 우리(지금 지도 또는 "지도/id") · 켜진 조건(flags). !는 반대, &는 모두.
 func happened(key: String, map_id: String = "") -> bool:
 	if key.contains("&"):
 		for part in key.split("&"):
@@ -1377,7 +1386,7 @@ func strike_area(p: Dictionary, origin: Vector2, dir: Vector2, src: String, key:
 		wake_pack(e)
 		hit_n += 1
 		dmg_by[src] = float(dmg_by.get(src, 0.0)) + amount
-		events.push(&"hit", {"id": e.id, "dmg": amount, "crit": is_crit, "pos": e.pos, "dir": hdir, "died": died,
+		events.push(&"hit", {"id": e.id, "dmg": e.last_dmg, "block": e.last_blocked, "crit": is_crit, "pos": e.pos, "dir": hdir, "died": died,
 			"combo": 2, "skill": key, "src": src, "launch": launch if not e.poise else 0.0})
 		if died:
 			killed += 1
@@ -1543,7 +1552,7 @@ func _auto_hit(e: Enemy, mul: float, knock: float, dir: Vector2, key: StringName
 	var died := e.take_hit(amount, dir, knock, stun, 0.0, time)
 	wake_pack(e)
 	dmg_by["auto"] = float(dmg_by.get("auto", 0.0)) + amount
-	events.push(&"hit", {"id": e.id, "dmg": amount, "crit": is_crit, "pos": e.pos, "dir": dir, "died": died,
+	events.push(&"hit", {"id": e.id, "dmg": e.last_dmg, "block": e.last_blocked, "crit": is_crit, "pos": e.pos, "dir": dir, "died": died,
 		"combo": 0, "src": "auto", "auto": key})
 	if died:
 		_on_kill(e, dir)
@@ -1554,6 +1563,7 @@ func _tick_enemies() -> void:
 	for e in enemies:
 		if e.state != Enemy.State.DEAD:
 			hash.insert(e)
+	_apply_auras()
 	for e in enemies:
 		var before := e.state
 		var before_n := e.move_n
@@ -1615,8 +1625,29 @@ func _block_player(e: Enemy) -> void:
 		e.separate(player, 1.0)
 
 
-## 몹 타격 순간: 닿는 거리·부채꼴 안이면 피해(대시 무적이면 피함).
+## 둘레 강화(등불지기 망자): 살아 있는 강화 몹 둘레 r 안 동료의 haste = 가장 큰 배수(겹쳐 곱하지 않음). 강화 몹 자신은 그대로.
+func _apply_auras() -> void:
+	var src: Array[Enemy] = []
+	for e in enemies:
+		e.haste = 1.0
+		if not e.aura.is_empty() and e.state != Enemy.State.DEAD:
+			src.append(e)
+	for a in src:
+		var r := float(a.aura.get("r", 7.0))
+		var k := float(a.aura.get("speed", 1.3))
+		for e in enemies:
+			if e != a and e.state != Enemy.State.DEAD and e.pos.distance_squared_to(a.pos) <= r * r:
+				e.haste = maxf(e.haste, k)
+
+
+## 몹 타격 순간: 닿는 거리·부채꼴 안이면 피해(대시 무적이면 피함). 원거리는 투사체를 띄우고, 자폭은 둘레를 치고 부서진다(g1.3.129).
 func _resolve_enemy_strike(e: Enemy) -> void:
+	if not e.shot.is_empty():
+		_fire_shot(e)
+		return
+	if e.blast_r > 0.0:
+		_blast(e)
+		return
 	var d := player.pos - e.pos
 	var gap := d.length() - e.radius - player.radius
 	var ok := gap <= e.reach + 0.25 and absf(angle_difference(e.attack_dir.angle(), d.angle())) <= deg_to_rad(e.arc) * 0.5 + 0.2
@@ -1627,6 +1658,58 @@ func _resolve_enemy_strike(e: Enemy) -> void:
 		if player.act == Player.Act.DOWN:
 			events.push(&"player_down", {})
 
+
+func _fire_shot(e: Enemy) -> void:
+	var sh := e.shot
+	var dir := e.attack_dir.normalized()
+	_shot_id += 1
+	var at := e.pos + dir * (e.radius + 0.35)
+	var spd := float(sh.get("speed", 14.0))
+	shots.append({"id": _shot_id, "kind": e.kind, "pos": at, "prev": at, "vel": dir * spd, "r": float(sh.get("r", 0.25)),
+		"dmg": e.dmg * in_k(e), "life": float(sh.get("life", 1.6)), "fly": e.fly})
+	events.push(&"enemy_strike", {"id": e.id, "landed": false})
+	events.push(&"shot_fired", {"id": _shot_id, "from": e.id, "kind": e.kind, "pos": at, "dir": dir})
+
+
+func _tick_shots() -> void:
+	for i in range(shots.size() - 1, -1, -1):
+		var s: Dictionary = shots[i]
+		var p: Vector2 = s["pos"]
+		s["prev"] = p
+		var nxt: Vector2 = p + (s["vel"] as Vector2) * dt
+		s["life"] = float(s["life"]) - dt
+		var end := ""
+		# 몸에 닿음: 이번 칸에 지나간 선분과 주인공 원(대시 무적이면 그대로 지나감)
+		var r := float(s["r"]) + player.radius
+		if player.act != Player.Act.DOWN and Geometry2D.get_closest_point_to_segment(player.pos, p, nxt).distance_to(player.pos) <= r:
+			if player.take_hit(float(s["dmg"])):
+				events.push(&"player_hurt", {"dmg": float(s["dmg"]), "from": p, "hp": player.hp})
+				if player.act == Player.Act.DOWN:
+					events.push(&"player_down", {})
+				end = "hit"
+		if end == "" and not nav.walkable(nxt):
+			end = "wall"
+		if end == "" and float(s["life"]) <= 0.0:
+			end = "fade"
+		s["pos"] = nxt
+		if end != "":
+			events.push(&"shot_end", {"id": int(s["id"]), "pos": nxt, "why": end, "kind": str(s["kind"])})
+			shots.remove_at(i)
+
+
+## 자폭: 둘레 blast_r 안이면 피해(대시 무적이면 피함) → 스스로 부서짐(처치로 친다 — 경험치·거점 해방 그대로).
+func _blast(e: Enemy) -> void:
+	var landed := false
+	if e.pos.distance_to(player.pos) <= e.blast_r + player.radius:
+		landed = player.take_hit(e.dmg * in_k(e))
+	events.push(&"enemy_strike", {"id": e.id, "landed": landed})
+	events.push(&"enemy_blast", {"id": e.id, "pos": e.pos, "r": e.blast_r, "kind": e.kind})
+	if landed:
+		events.push(&"player_hurt", {"dmg": e.dmg, "from": e.pos, "hp": player.hp})
+		if player.act == Player.Act.DOWN:
+			events.push(&"player_down", {})
+	e.blow_up()
+	_on_kill(e, Vector2.ZERO)
 
 ## 보스·네임드 기술 묶음 달기(g1.3.110, balance boss): 등급·종류에 맞는 기술 이름들 + 단계·무력화 설정.
 func give_moves(e: Enemy) -> void:

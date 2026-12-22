@@ -550,7 +550,7 @@ func _on_interact_done(e: Dictionary) -> void:
 		_rec.visible = true
 
 
-## 거점의 부탁·떠돌이의 일이 풀렸다(g1.3.190): 이름 띠 + 달라진 것과 받은 것 한 줄. 기록 조각이면 글 한 장.
+## 거점의 부탁·떠돌이의 일이 풀렸다(g1.3.201): 이름 띠 + 달라진 것과 받은 것 한 줄. 기록 조각이면 글 한 장.
 func _on_place_solved(e: Dictionary) -> void:
 	if str(e["title"]) != "":
 		show_banner(str(e["title"]), 2)

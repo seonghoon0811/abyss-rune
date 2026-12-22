@@ -144,6 +144,6 @@ func test_npc_data_valid() -> void:
 	var total := 0
 	for who: Variant in d.npcs:
 		total += (d.npcs[who]["topics"] as Array).size()
-		# 야영지 사람은 셋 이상, 길에서 만나는 사람(g1.3.190~)은 하나 이상
+		# 야영지 사람은 셋 이상, 길에서 만나는 사람(g1.3.201~)은 하나 이상
 		check((d.npcs[who]["topics"] as Array).size() >= (3 if who in CAMP else 1), "%s 화제 수" % who)
 	check(total >= 35, "화제 %d개" % total)

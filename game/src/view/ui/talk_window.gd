@@ -177,7 +177,7 @@ func _records() -> Array[Dictionary]:
 			if str(mk["id"]) == rid:
 				out.append({"key": key, "title": str(mk.get("title", "")), "text": str(mk.get("text", "")), "place": m.name})
 		var given: Dictionary = (world.data.settlements.get("records", {}) as Dictionary).get(key, {})
-		if not given.is_empty():   # 사람에게 받은 기록 조각(g1.3.190)
+		if not given.is_empty():   # 사람에게 받은 기록 조각(g1.3.201)
 			out.append({"key": key, "title": str(given["title"]), "text": str(given["text"]), "place": m.name})
 	return out
 

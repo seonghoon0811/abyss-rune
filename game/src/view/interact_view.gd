@@ -45,6 +45,7 @@ const LOOKS := {
 		["rubble_a", -0.6, 0.4, 0.55, 60.0, 0.0], ["crystal_cluster_b", -0.8, -0.3, 0.6, -30.0, 0.0]],
 	"cage": [["cage", 0.0, 0.0, 2.0, 0.0, 0.0]],
 	"moss": [["glow_shrooms", 0.0, 0.0, 0.34, 0.0, 0.0], ["glow_shrooms", 0.55, 0.3, 0.22, 120.0, 0.0]],
+	"reliquary": [["ab_reliquary", 0.0, 0.0, 2.2, 0.0, 0.0]],   # 오르엔의 등짐(g1.3.200)
 	"none": [],
 }
 ## 부서진 뒤 남는 것(납작하게 흩어진 조각)
@@ -226,7 +227,7 @@ func sync(inter: Interacts) -> void:
 		var st := 0
 		var key := inter.key_of(it)
 		if not str(it["what"]) == "npc" and i < inter.items.size() and bool(inter.items[i].get("away", false)):
-			st = -1   # 아직 없는 것·지금 다른 곳에 있는 무리의 것(g1.3.190)
+			st = -1   # 아직 없는 것·지금 다른 곳에 있는 무리의 것(g1.3.201)
 		elif inter.done.has(key):
 			st = 1
 		elif str(it["hidden_by"]) != "" and not inter.done.has(key.get_base_dir() + "/" + str(it["hidden_by"])):

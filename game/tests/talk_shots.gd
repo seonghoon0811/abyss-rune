@@ -30,7 +30,7 @@ func _initialize() -> void:
 			_map = arg.substr(6)
 		elif arg.begins_with("--flags="):
 			_flags = arg.substr(8).split(",", false)
-		elif arg.begins_with("--outing="):   # 상단·떠돌이가 몇 번째 나들이 자리에 있나(g1.3.194)
+		elif arg.begins_with("--outing="):   # 상단·떠돌이가 몇 번째 나들이 자리에 있나(g1.3.205)
 			_outing = int(arg.substr(9))
 		elif arg == "--freed":
 			_freed = true

@@ -156,7 +156,7 @@ def camp_props():
         prop('fort_tower', (-29.1, -26.1), 45, sunk=True),
         prop('fort_tower', (-29.1, 0.1), 135, sunk=True),
         prop('sacks', (-1.2, -0.4), 200, r=0.6, h=0.8),
-        # 모닥불 + 무너진 고리 돌을 뉘인 자리 둘(g1.3.196). 불가에 모여 앉는 풍경은 게임 전체에서 여기 하나만 둔다
+        # 모닥불 + 무너진 고리 돌을 뉘인 자리 둘(g1.3.207). 불가에 모여 앉는 풍경은 게임 전체에서 여기 하나만 둔다
         prop('fire_pit', CAMP_FIRE, 0, w=1.6, r=0.9, h=0.5, fire=True),
         prop('st_ringseat', (fx - 1.99, fy - 0.2), 0, r=0.45, h=0.5),
         prop('st_ringseat', (fx + 0.3, fy - 1.98), 0, r=0.45, h=0.5),
@@ -1007,7 +1007,7 @@ def field_01():
         landmarks.append(l_)
         markers.append(m_)
         zone_by[zid]['areas'].append(a_['id'])
-    # g1.3.190 야영지 밖 거점·상단·떠돌이(거점-마을-만남 기획서 v1.1)
+    # g1.3.201 야영지 밖 거점·상단·떠돌이(거점-마을-만남 기획서 v1.1)
     groups, gates = settle_maps.add_field(areas, blocks, landmarks, props, markers, zones)
     # g1.3.98 땅 덮개(시안 a01 마른 풀 들판 · a02 이끼 숲 바닥 · a08 광산 자갈, 6단계 월드 설계안 「들판 마른 풀·흙길 /
     # 숲 빛 이끼 / 광산 자갈 / 동쪽 터 깨진 돌·재」): 구역마다 덮개 하나. 얼마나 덮는지는 바닥 look(EnvKit.GROUND cover)이 정한다
@@ -1092,7 +1092,7 @@ def under_01():
     P += [
         prop('sunken_house', (-44, -16), 70, r=0.0), prop('sunken_house', (-31, -2), 200), prop('sunken_house', (-46, -1), 160),
         prop('scaffold', (-40, -27), 20), prop('crypt_candles', (-38, -24.5), 0), prop('crypt_candles', (-35.5, -25.5), 40),
-        # g1.3.196 모닥불 대신 떼어 온 문짝으로 만든 긴 밥상: 연기가 빠질 데가 없어 불을 피우지 않는다
+        # g1.3.207 모닥불 대신 떼어 온 문짝으로 만든 긴 밥상: 연기가 빠질 데가 없어 불을 피우지 않는다
         prop('st_longtable', (-34.6, -12.4), 20, r=0.8, h=0.6, glow=[0.9, 2.4, 8.0]), prop('cauldron', (-38.6, -15.2), 0),
         prop('sacks', (-38.5, -9.0), 30, r=0.6, h=0.8), prop('crate', (-41.0, -8.0), 15, w=0.9), prop('barrel', (-42.0, -6.5), 0, w=0.7),
         prop('traveler_pack', (-30.0, -14.0), 200, r=0.6, h=0.6), prop('laundry_line', (-27.0, -9.0), 100),
@@ -1123,7 +1123,7 @@ def under_01():
     P += [
         prop('camp_tent', (40, -14), 150, r=2.0, h=2.3), prop('camp_tent', (50, -12), 220, r=2.0, h=2.3),
         prop('scaffold', (38, -31), 30), prop('scaffold', (52, -33), 350),
-        # g1.3.196 모닥불 대신 광석 고르는 대: 캐 온 돌을 부어 룬 조각만 골라낸다
+        # g1.3.207 모닥불 대신 광석 고르는 대: 캐 온 돌을 부어 룬 조각만 골라낸다
         prop('st_sorter', (45.4, -20.2), 0, r=0.8, h=1.6, glow=[1.0, 1.0, 6.5]), prop('lantern', (43.2, -18.6), 0, w=0.34, glow=[0.5, 1.0, 6.0]),
         prop('mine_cart', (56, -22), 120), prop('mine_support', (58, -28), 30), prop('ore_pile', (53, -25), 0),
         prop('crate', (36, -19), 10, w=0.9), prop('sacks', (35, -21), 60, r=0.6, h=0.8), prop('barrel', (37, -23), 0, w=0.7),
@@ -1171,7 +1171,7 @@ def under_01():
         dict(id='u5', name='광부 야영지', faction='miners', areas=['u5_camp', 'u5_deep']),
         dict(id='u6', gap=13, name='고대 석축', faction='vault', areas=['u6_ancient', 'u6_nook', 'u6_nook_p']),
     ]
-    groups, gates = settle_maps.add_under(A, P, M, Z)   # g1.3.193 들밑 마을·측량대·떠돌이
+    groups, gates = settle_maps.add_under(A, P, M, Z)   # g1.3.204 들밑 마을·측량대·떠돌이
     zone_cover = {'u1': 'moss', 'u3': 'moss', 'u4': 'moss', 'u5': 'gravel', 'u2': 'gravel'}
     zone_of = {aid: z['id'] for z in Z for aid in z['areas']}
     for a in A:
@@ -1437,7 +1437,7 @@ def preview(m, path_png, scale=4):
 
 
 # g1.3.165 거점 사람 자세(성훈 님 지적 2·19번 「허공에 앉은 사람」·「혼자 허공에 손짓」): 지도를 저장하기 전에 모든 사람을 훑는다.
-#  · 의자에 앉는 동작(sit_idle·sit_talk)은 앉는 물건(SEATS) 위에. 1.6m 안 빈 자리로 옮기고, 없으면 멈춘다(g1.3.196: 통나무를 저절로 놓던 것이 어딜 가든 같은 풍경을 만들었다).
+#  · 의자에 앉는 동작(sit_idle·sit_talk)은 앉는 물건(SEATS) 위에. 1.6m 안 빈 자리로 옮기고, 없으면 멈춘다(g1.3.207: 통나무를 저절로 놓던 것이 어딜 가든 같은 풍경을 만들었다).
 #    몸은 의자 긴 축에 직각(원래 보던 쪽에 가까운 면)을 본다. 통나무 의자 축 = 모델 +x → 지도 (cos ψ, -sin ψ).
 #  · 우리에 갇힌 사람(until)은 의자 없이 바닥에 주저앉음(sit_ground).
 #  · 「이야기」 동작은 앞(±55°, 4m 안)에 상대 사람이 있을 때만. 없으면 서서 쉬는 동작으로.

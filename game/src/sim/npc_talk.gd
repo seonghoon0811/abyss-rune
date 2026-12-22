@@ -21,7 +21,7 @@ const TEXT_MAX := 260                                   ## 화제 답 한 덩이
 
 
 ## 조건이 맞나. need = "" | first | again | freed:구역 | visited:지도 | records:N | lit:N | flag:조건 | met:N(다른 자리에서 만난 횟수).
-## 앞에 !를 붙이면 반대, &로 이으면 모두(g1.3.190 거점의 부탁).
+## 앞에 !를 붙이면 반대, &로 이으면 모두(g1.3.201 거점의 부탁).
 static func need_ok(need: String, w: World, who: String) -> bool:
 	if need == "":
 		return true

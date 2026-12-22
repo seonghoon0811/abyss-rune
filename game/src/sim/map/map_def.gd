@@ -26,12 +26,14 @@ var props: Array[Dictionary] = []
 var buildings: Array[Dictionary] = []
 ## 문: {id, kind back(안쪽에서만 빗장을 엶)·seal(조건을 채우면 열림), at, yaw(지나가는 방향, 도), w, from [x, y] 여는 쪽, need 조건 flag, name, say 잠겼을 때 한 줄}
 var doors: Array[Dictionary] = []
-## 자리를 옮기는 무리(g1.3.190 바람길 상단·떠돌이): {id, sites [[x, y]…]}. 소품·사람·표식에 group이 적혀 있으면 첫 자리 기준으로 적고,
+## 자리를 옮기는 무리(g1.3.201 바람길 상단·떠돌이): {id, sites [[x, y]…]}. 소품·사람·표식에 group이 적혀 있으면 첫 자리 기준으로 적고,
 ## 규칙(Settlements)이 정한 자리로 통째로 옮긴다. 막힘(group_blocks)은 길 격자의 문처럼 켜고 끈다.
 var groups: Dictionary = {}          ## id → Array[Vector2](자리들)
 var group_blocks: Dictionary = {}    ## id → 막는 소품 목록(첫 자리 기준)
-## 조건이 켜지면 열리는 길(g1.3.190): {id, at, r, open: 조건}. 잔해 그림은 until 소품이 따로 그린다.
+## 조건이 켜지면 열리는 길(g1.3.201): {id, at, r, open: 조건}. 잔해 그림은 until 소품이 따로 그린다.
 var gates: Array[Dictionary] = []
+## 둥근 덧바닥(화면만, g1.3.200): {style, at, r, ash} — 건물이 아닌 뜰·등탑 꼭대기의 고리 바닥
+var floors: Array[Dictionary] = []
 var bounds: Rect2
 var errors: PackedStringArray = []
 
@@ -125,6 +127,8 @@ static func parse(d: Dictionary) -> MapDef:
 		m.zones.append(zd)
 
 	var blds := {}
+	for fl: Dictionary in d.get("floors", []):
+		m.floors.append(fl)
 	for bd: Dictionary in d.get("buildings", []):
 		blds[str(bd.get("id", ""))] = true
 		m.buildings.append(bd)

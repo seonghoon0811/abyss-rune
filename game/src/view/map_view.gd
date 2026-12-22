@@ -39,7 +39,7 @@ const LANTERN_AT := Vector3(0.64, 1.9, 0.0)              ## 룬 등불 모델 �
 var npcs: Array[CharacterModel] = []   ## 야영지 사람들(tick_npcs가 거리로 켜고 끔)
 var _npc_on: Array[bool] = []      ## 보여도 되는 사람인가(거점 해방 뒤에 오는 사람은 처음엔 false, g1.3.70)
 var animals: Array[CampAnimal] = []   ## 야영지 짐승(g1.3.91, 지도 데이터 props m="animal") — 사람처럼 가까이만 움직임
-var _npc_src: Array[Dictionary] = []    ## 사람마다 지도 데이터(after·until·group — World.shown이 봄, g1.3.190)
+var _npc_src: Array[Dictionary] = []    ## 사람마다 지도 데이터(after·until·group — World.shown이 봄, g1.3.201)
 var _hold_props: Array[Array] = []  ## [노드, 구역 id] — 거점을 되찾으면 사라지는 것(약탈단 깃발)
 var _pit_n := 0                     ## 숯불 바닥 수(자리마다 다른 숯 모양 씨앗, g1.3.99)
 var _npc_routine: Array[PackedStringArray] = []   ## 사람마다 돌려 가며 하는 동작(첫째가 바탕, g1.3.40)
@@ -1316,9 +1316,10 @@ func _seal_piece(p: Vector2, style: String, low: bool) -> void:
 				var length := _vr.randf_range(2.4, 3.4)
 				var h := _vr.randf_range(0.7, 1.0) if low else _vr.randf_range(1.1, 2.0)
 				_ruin_piece(p + out * 0.45, atan2(-tan.y, tan.x), length, h, _vr.randf_range(0.7, 0.9))
-				_cover_disc(p + out * 0.45, tan, length * 0.5, 0.6)
-				seal_count += 1
-				return
+				if _batch_total() > before:   # g1.3.200: 비탈에 걸쳐 못 세운 담도 메운 것으로 쳐서 빈 채로 남았다 → 바위로
+					_cover_disc(p + out * 0.45, tan, length * 0.5, 0.6)
+					seal_count += 1
+					return
 			_place_batch(ROCKS_LO[_vr.randi() % ROCKS_LO.size()], at, wid, _vr.randf_range(0.6, 1.0) if low else _vr.randf_range(0.9, 1.6),
 				_vr.randf_range(0, TAU), -0.1, not low)
 		"forest":
@@ -1347,9 +1348,10 @@ func _seal_piece(p: Vector2, style: String, low: bool) -> void:
 				var length := _vr.randf_range(2.4, 3.4)
 				_ruin_piece(p + out * 0.45, atan2(-tan.y, tan.x), length, _vr.randf_range(0.6, 0.9) if low else _vr.randf_range(0.8, 1.3),
 					_vr.randf_range(0.6, 0.8))
-				_cover_disc(p + out * 0.45, tan, length * 0.5, 0.6)
-				seal_count += 1
-				return
+				if _batch_total() > before:   # g1.3.200: 비탈에 걸쳐 못 세운 담도 메운 것으로 쳐서 빈 채로 남았다 → 바위로
+					_cover_disc(p + out * 0.45, tan, length * 0.5, 0.6)
+					seal_count += 1
+					return
 			if r < 0.8:
 				var length := _vr.randf_range(4.2, 5.2)
 				var c := p + out * 0.3
@@ -1385,6 +1387,10 @@ func _seal_piece(p: Vector2, style: String, low: bool) -> void:
 
 ## 지하 바닥 안 막힘의 빈 가장자리: 테마에 맞는 작은 덩어리(묘역 돌무더기 · 광산 바위 · 공방 룬 결정 · 균열 비틀린 가시)
 func _seal_inner(p: Vector2) -> void:
+	if halls != null:
+		# 건물 안(g1.3.200): 막는 것이 가구·선반이라 그 자체가 보인다 — 밑에 돌무더기를 두르지 않는다
+		_cover_disc(p, Vector2.RIGHT, 0.6, 0.6)
+		return
 	var before := _batch_total()
 	var wid := _vr.randf_range(0.9, 1.3)
 	match map.theme:
@@ -2597,6 +2603,8 @@ var _spin_t := 0.0
 func _build_props() -> void:
 	for pr in map.props:
 		var model := str(pr["m"])
+		if model == "ab_none":
+			continue   # 불만 있는 자리(HallView._build_fires)
 		if model == "npc":
 			_npc(pr)
 			continue
@@ -2639,6 +2647,8 @@ func _build_props() -> void:
 			_shadow_proxy(n, model)
 		if model in ENTERABLE:
 			_register_house(n, model, at, yaw)
+		if model in WIDE_FADE:
+			_wide_fade(n, float(WIDE_FADE[model]))
 		if pr.has("id"):
 			lamps[str(pr["id"])] = n   # 귀환 등불(규칙의 표식 type "lamp"와 같은 id)
 		if pr.has("until") or pr.has("after") or pr.has("group"):
@@ -2653,7 +2663,7 @@ func _build_props() -> void:
 			_hang_light(n, pr["glow"])
 
 
-## 소품에 매단 등불(g1.3.190 거점 등불·상단 등): glow = [높이, 밝기, 범위(, 종류 "rune"·"ember")]. 소품이 숨거나 옮겨지면 빛도 같이 간다.
+## 소품에 매단 등불(g1.3.201 거점 등불·상단 등): glow = [높이, 밝기, 범위(, 종류 "rune"·"ember")]. 소품이 숨거나 옮겨지면 빛도 같이 간다.
 func _hang_light(n: Node3D, g: Array) -> void:
 	var l := OmniLight3D.new()
 	l.position = Vector3(0, float(g[0]), 0) / n.scale
@@ -2754,7 +2764,7 @@ func _npc(pr: Dictionary) -> void:
 	npcs.append(cm)
 
 
-var _loops: Dictionary = {}   ## 사람 번호 → [가운데 x, y, 반지름, 빠르기, 시작 각](둘레를 도는 아이, g1.3.191)
+var _loops: Dictionary = {}   ## 사람 번호 → [가운데 x, y, 반지름, 빠르기, 시작 각](둘레를 도는 아이, g1.3.202)
 
 func _run_loop(i: int, t: float) -> void:
 	var l: Array = _loops[i]
@@ -2855,7 +2865,7 @@ var _cond_fires: Dictionary = {}   ## 랜드마크 id → [불 묶음, 조건]
 var _towers: Dictionary = {}       ## 거점 id → [불꽃, 불빛, 지금 반지름]
 const TOWER_REACH := 1.55          ## 등탑 불빛 범위 = 안전한 반지름의 몇 배(가장자리까지 바닥이 읽히게)
 
-## 거점 등불과 꺼진 화로를 규칙에 맞춘다(g1.3.191). 부탁이 풀려 빛이 넓어질 때는 2.6초에 걸쳐 번진다.
+## 거점 등불과 꺼진 화로를 규칙에 맞춘다(g1.3.202). 부탁이 풀려 빛이 넓어질 때는 2.6초에 걸쳐 번진다.
 func sync_towers(w: World) -> void:
 	for id: String in _cond_fires:
 		var c: Array = _cond_fires[id]
@@ -3107,6 +3117,30 @@ const ROOF_FADE_RADIUS := 30.0
 const ROOF_FADE_STRENGTH := 1.0   ## 다 들어오면 지붕을 남김없이(점무늬가 남지 않게)
 const WALL_FADE_RADIUS := 6.0   ## 집 안이면 카메라 쪽 벽을 넓게(점무늬 띠가 집 밖으로 밀려나게)
 var _houses: Array[Dictionary] = []
+
+
+## 뜰 한가운데 큰 탑(g1.3.200): 뒤로 돌아가면 싸움터 전체가 탑에 가렸다 — 이 모델만 플레이어 둘레를 넓게(m) 뚫는다.
+const WIDE_FADE := {"ab_lamptower": 9.0}
+
+
+func _wide_fade(n: Node3D, radius: float) -> void:
+	var mine_of := {}
+	for c: Node in n.find_children("*", "MeshInstance3D", true, false):
+		var mi := c as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		for i in mi.mesh.get_surface_count():
+			var occ := kit.occ_variant(mi.get_active_material(i))
+			if not occ is ShaderMaterial:
+				continue
+			var mine: ShaderMaterial = mine_of.get(occ)
+			if mine == null:
+				mine = (occ as ShaderMaterial).duplicate() as ShaderMaterial
+				mine.set_shader_parameter("occ_radius", radius)
+				mine.set_shader_parameter("occ_soft", radius * 0.35)
+				mine.set_shader_parameter("occ_strength", 0.94)
+				mine_of[occ] = mine
+			mi.set_surface_override_material(i, mine)
 
 
 func _register_house(n: Node3D, model: String, at: Vector2, yaw: float) -> void:
@@ -3655,7 +3689,7 @@ func _build_landmarks() -> void:
 				var pit := _model_node("fire_pit", Vector2.ZERO, r2 * 2.0, -1.0, 0.0, 0.0)
 				pit.position.y += h * 0.6
 				root.add_child(pit)
-				# 꺼진 화로(g1.3.191): flag가 적힌 화로는 그 조건이 켜져야 탄다 — 불·불티·연기·빛을 한 묶음으로
+				# 꺼진 화로(g1.3.202): flag가 적힌 화로는 그 조건이 켜져야 탄다 — 불·불티·연기·빛을 한 묶음으로
 				var fire := Node3D.new()
 				root.add_child(fire)
 				if str(lm.get("flag", "")) != "":

@@ -190,7 +190,7 @@ func test_return_point_spacing() -> void:
 		src.append(MapDef.marker_pos(mk))
 	for mk in w.map.markers_of("settle"):
 		if mk.has("home"):
-			src.append(Vector2(float(mk["home"][0]), float(mk["home"][1])))   # 들른 마을에서도 일어난다(g1.3.191)
+			src.append(Vector2(float(mk["home"][0]), float(mk["home"][1])))   # 들른 마을에서도 일어난다(g1.3.202)
 	var t0 := Time.get_ticks_msec()
 	var d := _walk_dist(nav, src)
 	var worst := 0.0
