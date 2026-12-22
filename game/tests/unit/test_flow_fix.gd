@@ -66,3 +66,24 @@ func test_groggy_event_is_sent() -> void:
 	e.take_hit(e.hp_max * 0.3, Vector2.RIGHT, 0.0)
 	var n := _step(w, PlayerCmd.new(), 0.5).filter(func(ev: Dictionary) -> bool: return ev["kind"] == &"boss_groggy").size()
 	check(n == 1, "무력화 소식이 한 번 나간다 (%d)" % n)
+
+
+## 벽 너머 적을 누른 사냥꾼은 벽을 쏘지 않고 돌아가서 맞힌다.
+func test_ranged_attack_walks_around_wall() -> void:
+	var data := default_data()
+	data.class_id = "hunter"
+	var w := World.new(data, 3, "test_open")
+	var pl := w.player
+	pl.place(Vector2(-5.0, -12.0))   # 시험 평지 가운데 기둥(-2..2, -14..-10)의 서쪽
+	var e := _foe(w)
+	e.pos = Vector2(5.0, -12.0)      # 동쪽
+	e.home = e.pos
+	e.aggro = 0.0
+	check(not w.nav.line_clear(pl.pos, e.pos), "사이에 벽이 있다")
+	var cmd := PlayerCmd.new()
+	cmd.cursor = e.pos
+	cmd.target_id = e.id
+	cmd.attack_held = true
+	cmd.attack_pressed = true
+	var got := _step(w, cmd, 6.0).any(func(ev: Dictionary) -> bool: return ev["kind"] == &"hit")
+	check(got, "돌아가서 맞힌다")
