@@ -24,6 +24,7 @@ const SKIP := Color(0.72, 0.9, 1.0)
 const ELEM_C := {"ember": EMBER, "frost": FROST, "bolt": BOLT, "shadow": SHADOW_L, "blade": BLADE}
 const N_GLOW := 320
 const N_LINE := 40
+const N_BAND := 6                  ## 퍼지는 빛 커튼(빛 테·달무리) 수
 const MAX_ICE := 24
 
 var world: World
@@ -46,6 +47,8 @@ var _spikes: Array[Dictionary] = []   ## 얼음 가시·얼음 성 {node, pos, t
 var _holds: Array[Dictionary] = [] ## 머무는 탄 {pos, t, life, r, look, style, acc}
 var _lines: Array[Dictionary] = [] ## 땅·허공 빛 줄 {mi, mat, c, e, t, life, w}
 var _line_free: Array[MeshInstance3D] = []
+var _bands: Array[Dictionary] = [] ## 퍼지는 빛 커튼 {mi, mat, at, r0, r1, h, c, e, t, life, wait}
+var _band_free: Array[MeshInstance3D] = []
 var _traps: Dictionary = {}        ## 덫 zone id → {pos, key, born}
 var _trap_lines: Array[Dictionary] = []   ## {a, b, line}
 var _trails: Dictionary = {}       ## 바람길·땅 가르기·하늘길 "key|kind" → {pos, t}
@@ -69,6 +72,7 @@ func setup(w: World, pv: ActorView, skill_fx: SkillFx, combat_fx: CombatFx, kit:
 	_glow = SkillFx.Particles.new(self, N_GLOW, gm, 1.0)
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(1, 1)
+	var soft := _soft_line_tex()
 	for i in N_LINE:
 		var mi := MeshInstance3D.new()
 		mi.mesh = plane
@@ -79,11 +83,103 @@ func setup(w: World, pv: ActorView, skill_fx: SkillFx, combat_fx: CombatFx, kit:
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		m.disable_receive_shadows = true
 		m.no_depth_test = false
+		m.albedo_texture = soft
 		mi.material_override = m
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.visible = false
 		add_child(mi)
 		_line_free.append(mi)
+	var band := _band_mesh()
+	for i in N_BAND:
+		var mi := MeshInstance3D.new()
+		mi.mesh = band
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.vertex_color_use_as_albedo = true
+		m.disable_receive_shadows = true
+		mi.material_override = m
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.visible = false
+		add_child(mi)
+		_band_free.append(mi)
+
+
+## 빛 줄 무늬: 가로질러 가운데만 밝고(뜨거운 심 + 번진 빛) 양 끝은 스러진다 — 납작한 판자처럼 안 보이게.
+static func _soft_line_tex() -> ImageTexture:
+	var w := 64
+	var h := 32
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	for x in w:
+		var u := (float(x) + 0.5) / float(w)
+		var ends := smoothstep(0.0, 0.16, u) * smoothstep(1.0, 0.84, u)
+		for y in h:
+			var s := sin(PI * (float(y) + 0.5) / float(h))
+			var v := (0.35 * pow(s, 3.0) + 0.65 * pow(s, 14.0)) * ends
+			img.set_pixel(x, y, Color(v, v, v, v))
+	return ImageTexture.create_from_image(img)
+
+
+## 반지름 1·높이 1 빛 커튼 고리: 밑동이 가장 밝고 위로 갈수록 스러진다(납작한 흰 띠 대신 솟는 빛 벽).
+static func _band_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var seg := 56
+	var rows := [[0.0, 1.0], [0.12, 0.8], [0.45, 0.32], [1.0, 0.0]]
+	for i in seg:
+		var a0 := TAU * float(i) / float(seg)
+		var a1 := TAU * float(i + 1) / float(seg)
+		var p0 := Vector3(cos(a0), 0, sin(a0))
+		var p1 := Vector3(cos(a1), 0, sin(a1))
+		for j in rows.size() - 1:
+			var y0 := float(rows[j][0])
+			var y1 := float(rows[j + 1][0])
+			var c0 := Color(1, 1, 1, float(rows[j][1]))
+			var c1 := Color(1, 1, 1, float(rows[j + 1][1]))
+			for q: Array in [[p0, y0, c0], [p1, y0, c0], [p1, y1, c1], [p0, y0, c0], [p1, y1, c1], [p0, y1, c1]]:
+				st.set_color(q[2])
+				st.add_vertex((q[0] as Vector3) + Vector3(0, float(q[1]), 0))
+	return st.commit()
+
+
+## at에서 r0 → r1로 퍼지는 빛 커튼(높이 h m, 밝기 e). delay초 뒤 시작.
+func _band(at: Vector3, r0: float, r1: float, life: float, c: Color, h: float, e: float, delay := 0.0) -> void:
+	if _band_free.is_empty():
+		var old: Dictionary = _bands.pop_front()
+		(old["mi"] as MeshInstance3D).visible = false
+		_band_free.append(old["mi"])
+	var mi: MeshInstance3D = _band_free.pop_back()
+	mi.position = at + Vector3(0, 0.04, 0)
+	mi.scale = Vector3(maxf(r0, 0.1), h, maxf(r0, 0.1))
+	mi.visible = false
+	_bands.append({"mi": mi, "mat": mi.material_override, "r0": r0, "r1": r1, "h": h, "c": c, "e": e, "t": -delay, "life": life})
+
+
+func _tick_bands(dt: float) -> void:
+	var k := 0
+	while k < _bands.size():
+		var b := _bands[k]
+		b["t"] = float(b["t"]) + dt
+		var t := float(b["t"])
+		var life := float(b["life"])
+		var mi := b["mi"] as MeshInstance3D
+		if t >= life:
+			mi.visible = false
+			_band_free.append(mi)
+			_bands.remove_at(k)
+			continue
+		if t >= 0.0:
+			var f := t / life
+			var r := lerpf(float(b["r0"]), float(b["r1"]), 1.0 - pow(1.0 - f, 2.2))
+			mi.visible = true
+			mi.scale = Vector3(r, float(b["h"]) * (1.0 - 0.45 * f), r)
+			var a := smoothstep(0.0, 0.06, t) * pow(1.0 - f, 1.4)
+			var c: Color = b["c"]
+			var e := float(b["e"]) * a
+			(b["mat"] as StandardMaterial3D).albedo_color = Color(c.r * e, c.g * e, c.b * e, 1.0)
+		k += 1
 
 
 func clear_all() -> void:
@@ -106,6 +202,10 @@ func clear_all() -> void:
 	for ln in _lines:
 		_release_line(ln)
 	_lines.clear()
+	for b in _bands:
+		(b["mi"] as MeshInstance3D).visible = false
+		_band_free.append(b["mi"])
+	_bands.clear()
 	_traps.clear()
 	_trap_lines.clear()
 	_trails.clear()
@@ -334,11 +434,11 @@ func _on_strike(e: Dictionary) -> void:
 				_emit(at + d * r * _rng.randf_range(0.85, 1.0) + Vector3(0, 0.3, 0), d.rotated(Vector3.UP, PI * 0.5) * 4.0 + Vector3(0, _rng.randf_range(0.5, 2.0), 0),
 					0.22, 0.06, 0.45, EMBER, 1.5, 2.0)
 		"hoeri.b":   # 조인 회오리: 날 끝이 이어져 하나의 금빛 테
-			fx.shock(at + Vector3(0, 0.9, 0), r * 0.92, 0.18, GOLD)
+			_band(at, r * 0.82, r * 0.95, 0.24, GOLD, 1.3, 1.6)
 			fx.shock(at + Vector3(0, 0.06, 0), r * 0.9, 0.2, AMBER)
 			vfx.sparks(at + Vector3(0, 1.0, 0), Vector3.UP, GOLD, 8, r * 2.0, 175.0, 0.5, 0.18, 0.0)
 		"gareum.b":   # 처형: 호가 좁고 굵어지며 가운데가 흰빛
-			fx.slash(at, dir, 3, r + 0.4, 150.0, Color(1.0, 0.95, 0.85), 2.4, 0.5)
+			fx.slash(at, dir, 3, r + 0.4, 150.0, Color(1.0, 0.8, 0.52), 1.8, 0.36)
 			vfx.star(at + fwd * r * 0.6 + Vector3(0, 1.1, 0), WHITE, 2.6, 0.16, 6.0)
 			vfx.sparks(at + fwd * r * 0.6 + Vector3(0, 1.0, 0), fwd, WHITE, 18, 12.0, 40.0, 0.7, 0.25, 2.0)
 		"gareum.b2":   # 마지막 선고: 가로 호와 세로 줄이 십자로 겹쳐 남음
@@ -684,9 +784,10 @@ func _on_ring_wave(e: Dictionary) -> void:
 	if el != "":
 		c2 = _ec(el)
 	fx.shock(at + Vector3(0, 0.07, 0), r1, life, c)
-	fx.shock(at + Vector3(0, 1.0, 0), r1 * 0.98, life * 0.95, c2)
+	# 솟는 빛 커튼(g1.3.202 촬영: 허리 높이 충격 고리는 쿼터뷰에서 납작한 흰 띠로 읽힘 → 밑동 밝고 위로 스러지는 고리 벽)
+	_band(at, maxf(r0, 0.6), r1, life * 1.15, c2 if el != "" else c, 1.3 if look == "moon_big" else 0.85, 1.25)
 	if look == "moon_big":
-		fx.shock(at + Vector3(0, 0.5, 0), r1 * 0.9, life * 1.1, c, 0.08)
+		_band(at, maxf(r0, 0.6), r1 * 0.92, life * 1.3, c2, 0.55, 1.0, 0.08)
 	vfx.ring_burst(at, c, 40 if look != "moon" else 28, r1 / life * 0.9)
 	vfx.star(at + Vector3(0, 1.2, 0), c2, 2.4 if look == "moon_big" else 1.6, 0.16, 5.0)
 	if look == "fire_ring":
@@ -704,9 +805,6 @@ func _add_wall(at: Vector3, r: float, life: float) -> void:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color(0.3, 0.27, 0.24)
 	m.roughness = 0.95
-	var glow := StandardMaterial3D.new()
-	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	glow.albedo_color = Color(EMBER.r * 2.2, EMBER.g * 2.2, EMBER.b * 2.2)
 	for k in 5:
 		var mi := MeshInstance3D.new()
 		mi.mesh = rock
@@ -715,12 +813,17 @@ func _add_wall(at: Vector3, r: float, life: float) -> void:
 		var off := Vector3(_rng.randf_range(-r, r) * 0.45, 0, _rng.randf_range(-r, r) * 0.45)
 		mi.transform = Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3(s, s * _rng.randf_range(1.8, 2.8), s)), off + Vector3(0, s * 0.8, 0))
 		n.add_child(mi)
-		var seam := MeshInstance3D.new()   # 바위 틈 잿불 빛
-		seam.mesh = rock
-		seam.material_override = glow
-		seam.transform = Transform3D(mi.transform.basis.scaled(Vector3(0.4, 0.92, 0.4)), mi.transform.origin)
-		seam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		n.add_child(seam)
+	if quality > 0 and _walls.size() < 2:
+		var lamp := OmniLight3D.new()   # 솟은 바위 밑동의 잿불 빛(빛나는 면 대신 빛으로 — 1060 예산: 벽 둘까지)
+		lamp.light_color = EMBER
+		lamp.light_energy = 0.8
+		lamp.omni_range = r * 1.8
+		lamp.shadow_enabled = false
+		lamp.position = Vector3(0, 0.35, 0)
+		n.add_child(lamp)
+	for j in 8:   # 바위 틈에서 오르는 불티
+		var d := Vector3.RIGHT.rotated(Vector3.UP, _rng.randf() * TAU) * r * _rng.randf_range(0.2, 0.6)
+		_emit(at + d + Vector3(0, 0.3, 0), Vector3(0, _rng.randf_range(2.0, 4.5), 0), 0.22, 0.05, 0.9, EMBER, 0.6, 1.2, 0.2 + 0.05 * j)
 	n.scale = Vector3(1, 0.01, 1)
 	_walls.append({"node": n, "pos": at, "t": 0.0, "life": life + 0.6, "r": r, "fell": false})
 	sfx._debris_burst(at, 10, Vector3.ZERO, 0.0, 2.0, 5.0, 4.0, 8.0, 0.06, 0.16, 0.6, r * 0.6)
@@ -1375,4 +1478,5 @@ func render(_alpha: float) -> void:
 	_tick_traps()
 	_tick_zone_fx(dt)
 	_tick_lines(dt)
+	_tick_bands(dt)
 	_glow.tick(dt)
