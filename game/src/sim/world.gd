@@ -2472,7 +2472,8 @@ func _tick_enemies() -> void:
 		if e.strike_now:
 			_resolve_enemy_strike(e)
 		for o: Dictionary in e.orders:
-			_enemy_order(e, o)
+			if not _off_floor(o):
+				_enemy_order(e, o)
 		for rq: Dictionary in e.requests:
 			_boss_act(e, rq)
 		if e.move_n != before_n:
@@ -2495,6 +2496,14 @@ func _tick_enemies() -> void:
 			_by_id.erase(e.id)
 			enemies.erase(e)
 			active.remove_at(i)
+
+
+## 바닥 밖 허공에 뜨는 둥근 자리인가(g1.3.248): 방 가장자리에서 싸우면 자리 표시가 벼랑 너머 공중에 떠 보였다. 이름표(tag)가 달린 자리는 규칙이 쓰므로 그대로 둔다.
+func _off_floor(o: Dictionary) -> bool:
+	if str(o["shape"]) != "circle" or str(o["tag"]) != "" or nav.walkable(o["center"]):
+		return false
+	var c: Vector2 = o["center"]
+	return nav.nearest_walkable(c, float(o["r"])).distance_to(c) > float(o["r"]) * 0.5
 
 
 ## 적이 길을 찾아도 되나(한 칸 몫을 하나 씀).
@@ -2666,7 +2675,7 @@ func _fire_shot(e: Enemy) -> void:
 	_shot_id += 1
 	var at := e.pos + dir * (e.radius + 0.35)
 	var spd := float(sh.get("speed", 14.0))
-	shots.append({"id": _shot_id, "kind": e.kind, "pos": at, "prev": at, "vel": dir * spd, "r": float(sh.get("r", 0.25)),
+	shots.append({"id": _shot_id, "from": e.id, "kind": e.kind, "pos": at, "prev": at, "vel": dir * spd, "r": float(sh.get("r", 0.25)),
 		"dmg": e.dmg * in_k(e), "life": float(sh.get("life", 1.6)), "fly": e.fly})
 	events.push(&"enemy_strike", {"id": e.id, "landed": false})
 	events.push(&"shot_fired", {"id": _shot_id, "from": e.id, "kind": e.kind, "pos": at, "dir": dir})

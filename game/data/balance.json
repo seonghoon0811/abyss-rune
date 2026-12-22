@@ -388,7 +388,7 @@
           "w": 3,
           "reach": 1.0,
           "arc": 60,
-          "windup": 0.35,
+          "windup": 0.45,
           "lunge": 0.35,
           "anim": [
             "beast_bite",
@@ -954,7 +954,7 @@
           "w": 3,
           "reach": 1.0,
           "arc": 60,
-          "windup": 0.35,
+          "windup": 0.45,
           "lunge": 0.35,
           "anim": [
             "beast_bite",
@@ -1374,7 +1374,7 @@
           "w": 3,
           "reach": 1.0,
           "arc": 60,
-          "windup": 0.4,
+          "windup": 0.45,
           "lunge": 0.4,
           "anim": [
             "beast_bite",

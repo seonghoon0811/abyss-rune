@@ -1,0 +1,31 @@
+extends TestCase
+## 걸어서 피할 수 있는가(g1.3.248, 성훈 님 12-22 「결국 다 맞을 수 밖에 없는 패턴들 아냐?」).
+## 대시를 안 쓰고 0.4초 늦게 알아채는 사람이 진짜 규칙 안에서 걸어 다닌다. 맞은 몫이 끝(cap)을 넘으면 그 무리의 공격이 억지다.
+
+const BOT := preload("res://tests/dodge_bot.gd")
+
+
+func _share(pack: String, cap: float) -> void:
+	var hits := 0
+	var struck := 0
+	for s in 2:
+		var r: Dictionary = BOT.one(pack, 3, 100 + s, 20.0, 0.4, 6.2)
+		hits += int(r["hits"])
+		struck += int(r["struck"])
+	check(struck > 5, "%s: 공격이 나옴(%d)" % [pack, struck])
+	check(float(hits) <= maxf(float(struck) * cap, 1.0), "%s: 걸어서 피해짐(%d번 가운데 %d번 맞음)" % [pack, struck, hits])
+
+
+func test_shooters() -> void:
+	_share("husk*5+husk_priest*2", 0.06)
+	_share("raider*4+xbow*3", 0.06)
+
+
+func test_beasts() -> void:
+	_share("hound*6", 0.06)
+	_share("beast*6", 0.06)
+
+
+func test_bosses() -> void:
+	for b: String in ["gatekeeper@dungeon_01", "morc@dungeon_02", "colossus@dungeon_03", "rift_mother@rift_01", "crystal_predator@rift_02", "lampkeeper@monastery_01"]:
+		_share("boss:" + b, 0.10)

@@ -81,8 +81,10 @@ static func _threats(w: World, foes: Array[Enemy]) -> Array:
 	for e in w.enemies:   # 부른 졸개까지
 		if e.state == Enemy.State.WINDUP and not e.lobbing and e.shot.is_empty():
 			out.append({"key": "m%d" % e.id, "k": "m", "e": e, "left": maxf(e.windup - e.state_t, 0.0), "at": e.pos, "name": "%s·%s" % [e.kind, e.attack_id if e.attack_id != "" else "기본"]})
+		elif e.state == Enemy.State.WINDUP and not e.lobbing and e.state_t >= e.aim_lock():   # 겨눔이 굳은 뒤(활·지팡이를 치켜든 몸이 보인다)
+			out.append({"key": "a%d" % e.id, "k": "a", "e": e, "left": maxf(e.windup - e.state_t, 0.0), "at": e.pos, "name": "%s·겨눔" % e.kind})
 	for s: Dictionary in w.shots:
-		out.append({"key": "s%d" % int(s["id"]), "k": "s", "s": s, "left": 0.0, "at": s["pos"], "name": "%s·쏨" % str(s["kind"])})
+		out.append({"key": "a%d" % int(s["from"]), "k": "s", "s": s, "left": 0.0, "at": s["pos"], "name": "%s·쏨" % str(s["kind"])})
 	return out
 
 
@@ -103,6 +105,13 @@ static func _hit(w: World, t: Dictionary, p: Vector2, at: float) -> bool:
 			var body := e.pos + e.attack_dir * (e.lunge if float(t["left"]) > Enemy.LUNGE_T else 0.0)
 			var v := p - body
 			return v.length() - e.radius - pr <= e.reach + 0.3 and absf(angle_difference(e.attack_dir.angle(), v.angle())) <= deg_to_rad(e.arc) * 0.5 + 0.25
+		"a":
+			var e: Enemy = t["e"]
+			var fly := at - float(t["left"])
+			var v := float(e.shot["speed"])
+			var q := e.pos + e.attack_dir.normalized() * (e.radius + 0.35 + v * fly)
+			return fly > 0.0 and fly <= float(e.shot["life"]) \
+				and Geometry2D.get_closest_point_to_segment(p, q - e.attack_dir.normalized() * v * STEP, q).distance_to(p) <= float(e.shot["r"]) + pr
 		"s":
 			var s: Dictionary = t["s"]
 			var q: Vector2 = (s["pos"] as Vector2) + (s["vel"] as Vector2) * at

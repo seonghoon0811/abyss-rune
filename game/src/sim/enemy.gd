@@ -42,6 +42,7 @@ var attack_id: String = ""
 var attack_anim: Array = []     ## 보기 쪽이 쓸 동작(비면 종류 기본 동작)
 var _base: Dictionary = {}
 var near_d: float = 1.65          ## 이 거리(몸 사이)까지 다가가 멈춘다
+const SHOT_LOCK := 0.6         ## 쏘는 적의 겨눔이 굳어 있는 초
 const LUNGE_T := 0.16           ## 뛰어드는 데 드는 시간(준비 마지막 구간, 초)
 var exp_value: int = 0
 ## 역할(g1.3.129, 몬스터 설정 2-0 — 돌격·도약·버팀만 있던 것에 원거리·자폭·비행을 더함, 6단계 월드 v1 6장 세력표):
@@ -535,8 +536,8 @@ func _tick(dt: float, w: World) -> void:
 				if _notice_t <= 0.0 and state == State.CHASE:
 					_unstick(dist, dt, w)
 		State.WINDUP:
-			# 준비 동작 동안 몸을 상대 쪽으로 천천히 튼다(마지막 30%는 고정 — 피할 틈)
-			if state_t < windup * 0.7 and pl.alive:
+			# 준비 동작 동안 몸을 상대 쪽으로 천천히 튼다(끝 무렵은 고정 — 피할 틈)
+			if state_t < aim_lock() and pl.alive:
 				attack_dir = attack_dir.slerp(to_pl.normalized(), clampf(dt * 6.0, 0.0, 1.0))
 			_turn(attack_dir.angle(), dt, 12.0)
 			# 뛰어들기: 준비 끝 LUNGE_T초 동안 미끄러지듯 앞으로(g1.3.142 — 예전엔 판정 순간 한 틱에 1.4~1.8m를 옮겨
@@ -593,6 +594,11 @@ func _tick(dt: float, w: World) -> void:
 			dead_t += dt
 			if respawn >= 0.0 and dead_t >= respawn:
 				_revive()
+
+
+## 겨눔이 굳는 때(준비 시작부터 초). 쏘는 적은 쏘기 SHOT_LOCK초 전에 굳는다: 0.27초 전이면 코앞에서 걸어서 비켜설 틈이 없었다(g1.3.248, dodge_bot).
+func aim_lock() -> float:
+	return windup * 0.7 if shot.is_empty() else clampf(windup - SHOT_LOCK, windup * 0.2, windup * 0.7)
 
 
 ## 알아챔(g1.3.217, 성훈 님 12-22 15:58 「몬스터들도 나를 인식하고 오지 않아」): 예전엔 걷는 길이 곧게 뚫려야만 봐서,

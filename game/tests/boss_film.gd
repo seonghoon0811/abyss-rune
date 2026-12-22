@@ -60,7 +60,9 @@ func _run() -> void:
 			e.manner.rouse = 0.0
 		e.phase = int(_a["phase"])
 		for id in only:
-			w.player.place(e.pos + out * 4.2)
+			if not w.nav.walkable(e.pos + out * 9.0):   # 방 안쪽을 보게 돌린다(예전엔 바닥 밖 허공에 세웠다)
+				out = (e.home - e.pos).normalized() if e.home.distance_to(e.pos) > 1.0 else -out
+			w.player.place(w.nav.nearest_walkable(e.pos + out * 4.2, 6.0))
 			e.facing = out.angle()
 			e.state = Enemy.State.CHASE
 			e._start_move(e._move_def(id), w)
