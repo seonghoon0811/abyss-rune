@@ -291,7 +291,7 @@ def _ground(B):
     T('m_pilgrim_cage', 'cage', (-37.6, -3.4), '재로 짠 우리', text='갇혀 있던 순례자가 벽을 짚고 일어선다')
     k.person('npc_hood', 'sit_ground', (-37.6, -3.3), (-45, 5), name='갇힌 순례자 마렐',
              lines=['여기요. 소리 내지 말고요.', '두 분은 어젯밤에 데려갔어요.'])
-    k.P[-1].update(who='marel', wild=True, walks=[dict(on='m03b_free', path=MAREL_OUT, gone=True)])   # 우리가 열리면 제 발로 나간다(g1.3.302)
+    k.P[-1].update(who='marel', wild=True, walks=[dict(on='m03b_free', path=MAREL_OUT, gone=True)])   # 우리가 열리면 제 발로 나간다(g1.3.303)
     T('m_inn_rem', 'remains', (-28, -117), '여관 주인의 자리', '여관 주인의 자리',
       '숙박부가 무릎에 펼쳐져 있다. 마지막 장에 이름 서른둘. 그 옆 칸은 「떠난 날」인데 하나도 채워지지 않았다.', 30)
     T('m_well_rem', 'remains', (6.4, -82.4), '물을 긷던 수도자', '물을 긷던 수도자',

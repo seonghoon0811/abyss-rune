@@ -283,7 +283,7 @@ func test_notice_dodges_marks() -> void:
 	eq(Hud.notice_shift(band, full, 24.0, 342.0), 0.0, "빈 자리가 없으면 제자리")
 
 
-## q_m03b 「마지막 등불지기」(g1.3.302): 문지기 → 수도원의 우리 · 명부 · 불씨 · 오르엔 · 큰 등불 → 불가의 종이.
+## q_m03b 「마지막 등불지기」(g1.3.303): 문지기 → 수도원의 우리 · 명부 · 불씨 · 오르엔 · 큰 등불 → 불가의 종이.
 func test_act1_abbey_quest() -> void:
 	var w := World.new(default_data(), 1, "field_01")
 	var q := w.quests
@@ -364,7 +364,7 @@ func test_last_lampkeeper_speaks() -> void:
 	check(_of(evs, &"enemy_say").size() == 1, "싸움을 열 때 한 마디(%d, 상태 %d)" % [_of(evs, &"enemy_say").size(), orn.state])
 
 
-## q_m04 「안에서 잠근 문」(g1.3.303): 해독가 → 지하 묘소 · 일지 · 묘역의 문지기 → 해독가 · 「그날의 조각」 여덟 칸.
+## q_m04 「안에서 잠근 문」(g1.3.305): 해독가 → 지하 묘소 · 일지 · 묘역의 문지기 → 해독가 · 「그날의 조각」 여덟 칸.
 func test_act1_crypt_quest() -> void:
 	var w := World.new(default_data(), 1, "field_01")
 	var q := w.quests
@@ -442,8 +442,13 @@ func test_crypt_always_has_quest_spots() -> void:
 	b.player.hp = 99999.0
 	b.player.pos = boss.pos + Vector2(-5, 0)
 	check(_of(_run(b, 3.0), &"enemy_say").size() == 1, "문지기의 첫마디")
-	b.events.drain()
-	b.hit_enemy(boss, 1.0e7, 0.0, Vector2.RIGHT, "skill", &"q")
-	var evs := _run(b, 0.5)
+	var evs: Array[Dictionary] = []
+	for i in 40:   # 단계마다 한 번에 깎이는 끝이 있어 여러 번 친다
+		if boss.state == Enemy.State.DEAD:
+			break
+		evs.clear()
+		b.hit_enemy(boss, 1.0e7, 0.0, Vector2.RIGHT, "skill", &"q")
+		evs.append_array(_run(b, 0.5))
+	evs.append_array(_run(b, 0.5))
 	check(b.flags.has("crypt_boss"), "문지기를 쓰러뜨리면 조건이 켜진다")
 	check(_of(evs, &"enemy_say").size() >= 1 and _of(evs, &"enemy_bark").is_empty(), "끝말은 하나만")

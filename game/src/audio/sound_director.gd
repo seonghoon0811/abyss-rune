@@ -36,6 +36,22 @@ const MATERIAL := {"husk": "husk", "beast": "flesh", "lunger": "husk", "brute": 
 	"garrison_husk": "metal", "garrison_archer": "husk", "faceless_shield": "metal", "gatebearer": "metal"}
 ## 제 소리를 아직 굽지 않은 종류 → 빌려 쓸 목소리
 const VOICE_AS := {}   # g1.3.234: 재 떼 2종은 제 소리가 생겨 빌려 쓰지 않음
+## 새 보스 기술의 소리(g1.3.242~247): 제 소리가 만들어지기 전까지 몸놀림이 비슷한 기술의 소리를 쓴다. 목록(sound_bank)에 제 이름이 생기면 그것이 먼저다.
+const MOVE_LIKE := {
+	"gk_sweep": "pole_sweep", "gk_chain": "lash3", "gk_slab": "smash", "gk_shove": "gate_shove", "gk_throw": "stone_toss",
+	"gk_throw3": "stone_toss", "gk_knock": "quake", "gk_stomp": "smash_s", "gk_leap": "leap", "gk_hammer": "death_bell",
+	"gk_break": "gate_fall", "gf_flail": "cleave3", "gf_push": "gate_shove", "mr_swing": "pole_sweep", "mr_pick": "smash",
+	"mr_chain": "chain_hook", "mr_cart": "cart_charge", "mr_ram": "charge", "mr_powder": "dynamite", "mr_quake": "cave_in",
+	"mr_whirl": "whirl", "mr_order": "roar", "mr_strip": "overload", "mf_rage": "cleave3", "cl_press": "cross_slam",
+	"cl_spin": "whirl", "cl_beam": "rune_beam", "cl_vent": "core_pulse", "cl_shot": "boulder", "cl_march": "quake",
+	"cl_over": "overload", "cl_all": "cross_slam", "rm_stab": "tendrils", "rm_rake": "hook_rake", "rm_drum": "quake",
+	"rm_pounce": "pounce", "rm_rush": "charge_s", "rm_spit": "void_pool", "rm_brood": "spawn_brood", "rm_call": "rift_blink",
+	"rm_call2": "rift_blink", "rm_split": "abyss_gaze", "rm_burst": "abyss_gaze", "cp_bite": "pounce_on", "cp_claw": "hook_rake",
+	"cp_quake": "quake", "cp_charge": "charge", "cp_tail": "whirl", "cp_spit": "crystal_spine", "cp_shed": "shard_nova",
+	"cp_eat": "crystal_prison", "cp_bloom": "crystal_spine", "cp_break": "shard_nova", "lk_swing": "lamp_sweep",
+	"lk_hook": "pole_sweep", "lk_plant": "lamp_slam", "lk_spark": "ember_rain", "lk_shine": "lamp_flash", "lk_snuff": "wick_burn",
+	"lk_call": "grave_call", "lk_pour": "ash_wave", "lk_break": "lights_out", "lf_flurry": "lamp_sweep", "lf_dash": "light_step"}
+
 const BIG := {"brute": true, "slaver": true, "warden": true, "rift_brute": true, "gatekeeper": true, "morc": true,
 	"crystal_predator": true, "colossus": true, "rift_mother": true, "lampkeeper": true, "gatebearer": true}
 const PAW := {"beast": true, "rift_beast": true, "hound": true, "chain_hound": true, "beast_alpha": true}
@@ -148,6 +164,9 @@ func setup(w: World, v: WorldView, h: Hud) -> void:
 	var parsed: Variant = JSON.parse_string(f.get_as_text())
 	if parsed is Dictionary:
 		bank = (parsed as Dictionary).get("sounds", {})
+		for mv: String in MOVE_LIKE:
+			if not bank.has("boss/move_" + mv):
+				bank["boss/move_" + mv] = bank.get("boss/move_" + str(MOVE_LIKE[mv]), {})
 	for i in POOL_3D:
 		var p := AudioStreamPlayer3D.new()
 		p.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE

@@ -68,7 +68,7 @@ func target_pos() -> Vector2:
 var _ways: Dictionary = {}     ## "퀘스트/지금 지도/갈 지도" → 나갈 출입구 자리
 
 
-## 할 일이 다른 지도에 있으면 그리로 나가는 출입구(g1.3.302). 퀘스트의 maps에 적힌 지도 사이에서만 찾는다. 길이 없으면 INF.
+## 할 일이 다른 지도에 있으면 그리로 나가는 출입구(g1.3.303). 퀘스트의 maps에 적힌 지도 사이에서만 찾는다. 길이 없으면 INF.
 func _way_out(to_map: String) -> Vector2:
 	var key := "%s/%s/%s" % [cur, w.map.id, to_map]
 	if not _ways.has(key):

@@ -140,6 +140,7 @@ var _data: GameData
 var skill_dir := Vector2.RIGHT
 var skill_from := Vector2.ZERO      ## 쓰기 시작한 자리(돌진의 지나온 길·도약 출발점)
 var skill_to := Vector2.ZERO        ## 도약 내려찍기의 내릴 자리
+var skill_cursor := Vector2.ZERO   ## 쓴 순간의 커서 자리(사거리로 안 자름) — 머무는 탄이 멈출 곳
 var skill_tick_n: int = 0           ## 도는 기술(회오리)의 지난 판정 수
 var skill_strike: int = -1          ## 이번 칸이 판정 순간이면 판정 번호(World가 판정 후 -1로)
 var skill_strike_more: Array[int] = []   ## 같은 칸에 겹친 판정(같은 t의 판정이 둘 이상 — 예전엔 마지막 것만 나갔다, 대일몰 본 폭발이 빠짐)
@@ -342,6 +343,9 @@ func stop() -> void:
 ## w: 적 위치를 묻는 데만 쓴다(다가가서 벨 적). 판정은 World.
 func tick(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 	_repath_cd -= dt
+	if shove.length_squared() > 0.04:   # 떠밀림(보스 떠밀기, g1.3.241): 미끄러지며 잦아든다
+		_slide(shove * dt)
+		shove *= exp(-SHOVE_K * dt)
 	act_dt = dt * skill_speed() if act == Act.SKILL else dt   # 빨라짐(룬 변형 quick·진화 speed): 스킬 동작 시간이 빨리 흐름
 	act_t += act_dt
 	_since_combo += dt
@@ -696,6 +700,15 @@ func _slide(step: Vector2) -> void:
 		pos = sy
 
 
+## 떠밀림: dist m를 부드럽게 밀려난다(벽에서는 멈춤, 움직임은 막지 않음).
+const SHOVE_K := 6.0
+var shove := Vector2.ZERO
+
+
+func push(dir: Vector2, dist: float) -> void:
+	shove = dir * dist * SHOVE_K
+
+
 ## 스킬을 지금 쓸 수 있나(재사용 대기·룬빛).
 func _skill_ready(k: StringName) -> bool:
 	if not skill_usable(k):
@@ -798,6 +811,7 @@ func _try_skill(cmd: PlayerCmd) -> bool:
 	skill_dir = d.normalized() if d.length_squared() > 0.04 else Vector2.from_angle(facing)
 	skill_from = pos
 	skill_to = pos
+	skill_cursor = cmd.cursor
 	if def.has("aim"):
 		# 커서 자리(최대 aim m) — 신호 화살·문자·대일몰처럼 그 자리에 떨어뜨리는 기술. 막힌 곳이면 가장 가까운 걸을 수 있는 곳
 		var to_aim := pos + skill_dir * minf(d.length(), float(def["aim"]))

@@ -318,6 +318,16 @@ func _run_crypt() -> void:
 			break
 	await _shot("04_keeper")
 	w.hit_enemy(boss, 1.0e7, 0.0, Vector2.RIGHT, "skill", &"q")
+	for i in 30:
+		await process_frame
+		_give()
+	await _shot("08_phase")
+	for i in 40:   # 단계마다 한 번에 깎이는 끝이 있다
+		if boss.state == Enemy.State.DEAD:
+			break
+		w.hit_enemy(boss, 1.0e7, 0.0, Vector2.RIGHT, "skill", &"q")
+		await _wait(0.5)
+	_put(boss.pos + Vector2(-3.4, 3.0), boss.pos)
 	await _line("m04_keeper", 0)
 	await _shot("05_wrist")
 	await _until(func() -> bool: return q.said.has("m04_keeper"))

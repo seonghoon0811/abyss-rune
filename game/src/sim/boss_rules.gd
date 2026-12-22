@@ -4,6 +4,17 @@ extends RefCounted
 ##  드랄(gatebearer): 담 셋(표식 cover) — 문짝을 앞세워 달리다 담에 닿으면 박힌다. 담은 두 번 받으면 무너진다.
 ##    교대 나팔 — 40초마다 울리고, 3초 전에 계단 앞 룬(표식 relay)이 켜진다. 울릴 때 그 룬에 서 있으면 문짝을 내린다.
 ##    옥탑 가장자리(표식 edge) — 절반 아래에서 바깥 고리가 무너져 걷는 곳이 좁아진다. 떨어져 죽는 일은 없다: 안쪽으로 옮긴다.
+##  모르크(morc): 따라 하는 벽(cfg.echo) — 방 안의 광맥 기둥 넷에 일꾼이 둘씩 묶여 있다. 그가 크게 내리치면(기술 acts의 do = echo) 1.2초 뒤
+##    그와 가까운 벽의 일꾼들이 같은 모양을 짧게 따라 한다. 일꾼을 쓰러뜨린 벽은 조용하다. 셋째 단계에는 아무도 따라 하지 않는다.
+##  거상(colossus): 다음 할 일(cfg.queue) — 한 바퀴 네 칸을 미리 정해 머리 위 원판에 무늬로 보여 준다(Enemy.plan). 등 뒤를 hits번 치면
+##    다음 칸이 빠져 헛돈다. 한 바퀴에 하나, 한 싸움에 max개.
+##  균열의 어미(rift_mother): 조용한 쪽(cfg.voices) — 바닥 밑으로 꺼진 뒤 사람 목소리가 한쪽(2단계부터 두 쪽)에서 나고,
+##    어미는 목소리가 나지 않은 쪽에서 솟는다.
+##  결정 포식자(crystal_predator): 씹어 먹은 껍질(cfg.eat) — 방에 선 결정 기둥을 먹으면 껍질이 한 겹 늘어 덜 아프고,
+##    돌진이 기둥에 부딪히면 기둥이 깨지며 껍질이 벗겨지고 휘청인다.
+##  오르엔(lampkeeper): 등지기의 순번(cfg.rounds) — 뜰의 등(소품 snuff)을 문 쪽부터 시계 방향으로 하나씩 끄러 다닌다. 끌 때마다 거둔 빛이
+##    등 틀에 쌓여 「거둔 빛 쏟기」의 겹이 는다. 켜진 등(과 셋째 단계에 내려놓은 틀) 곁에서는 더 아프게 맞는다. 끈 등 곁에 서 있으면 다시 켜지고,
+##    그러면 그는 순번이 어긋난 것을 못 견뎌 그 등부터 다시 끄러 돌아간다.
 ##  빚 받는 네드(ned): 부른 액수의 끝자리만큼 화살이 온다. 촛농 사제(wax): 촛농이 굳으면 밟아도 되고 적의 탄을 막는다.
 ##    세운 문짝 — 셋째 단계에서 문짝을 바닥에 세운다(판정 tag plant). 앞이 열리는 대신, 평생 지킨 문짝 쪽으로는 빗장을 휘두르지 않는다
 ##    (판정 away = "leaf"). 여태 칼을 막던 것이 이제 피할 자리가 된다.
@@ -25,6 +36,21 @@ var bells := 0                       ## 지금까지 울린 나팔
 var taken := 0                       ## 교대가 된 횟수
 var lit := false
 var wax: Array[Dictionary] = []      ## 굳은 촛농 {pos, r, left}
+var veins: Array[Vector2] = []       ## 광맥 기둥 자리(모르크)
+var _echo_i := 0
+const VEINS := 6                     ## 방 안에 세울 수 있는 기둥 수
+var vein_up: Array[bool] = []        ## 아직 서 있나(결정 포식자가 먹거나 들이받으면 false)
+var _jam_at := -1                    ## 이번 바퀴에 이미 한 칸을 뺐나(그 바퀴 번호)
+var _jam_n := 0
+var quiet := Vector2.INF             ## 어미가 솟을 자리(목소리의 반대쪽)
+var lamps: Array[Vector2] = []       ## 뜰의 등(순번대로)
+var lamp_on: Array[bool] = []
+var lamp_next := 0                   ## 다음에 끌 등
+var light := 0                       ## 등 틀에 거둔 빛
+var frame_at := Vector2.INF          ## 내려놓은 등 틀
+var _relight := 0.0
+var _relight_i := -1
+var _fix_n := 0
 var _w: World
 var _said_phase := 1
 var _done := false
@@ -50,7 +76,13 @@ func load_map(w: World) -> void:
 	for mk in w.map.markers_of("cover"):
 		covers.append({"id": str(mk["id"]), "pos": MapDef.marker_pos(mk), "yaw": deg_to_rad(float(mk.get("yaw", 0.0))),
 			"l": float(mk.get("l", 3.2)), "w": float(mk.get("w", 0.9)), "hits": int(mk.get("hits", 2)), "left": 0, "up": false})
+	_find_lamps()
+	veins.clear()
+	for i in VEINS:
+		w.nav.set_gate("vein_%d" % i, _leaf_shape(Vector2.ZERO), false)
 	_reset()
+	for e: Enemy in w.enemies.duplicate():
+		post_crew(e)
 
 
 ## 싸움을 처음으로: 담을 세우고 바닥을 되돌린다(져서 다시 왔을 때 · 보스가 제자리로 돌아갔을 때).
@@ -61,7 +93,12 @@ func _reset() -> void:
 	taken = 0
 	lit = false
 	fallen = false
+	if boss != null and boss.manner != null and leaf != Vector2.INF and boss.manner.post == leaf:
+		boss.manner.post = Vector2.INF
 	leaf = Vector2.INF
+	_jam_at = -1
+	_jam_n = 0
+	_reset_lamps()
 	_w.nav.set_gate("leaf", _leaf_shape(Vector2.ZERO), false)
 	if center != Vector2.INF:
 		_w.nav.set_gate("top_edge", _edge_shape(), false)
@@ -70,6 +107,253 @@ func _reset() -> void:
 		c["up"] = true
 		_w.nav.set_gate("cover_" + str(c["id"]), _cover_shape(c), true)
 	_w.events.push(&"arena_reset", {})
+
+
+## 광맥 기둥 넷과 거기 묶인 일꾼을 세운다(쓰러진 일꾼 자리만 다시 채운다). 일꾼은 기둥의 안쪽에 서서 캔다.
+func post_crew(e: Enemy) -> void:
+	var rules: Dictionary = (_w.data.section("boss").get("rules", {}) as Dictionary).get(e.kind, {})
+	var c: Dictionary = rules.get("echo", {})
+	if e.rank != "boss":
+		return
+	if rules.has("eat"):
+		_raise_veins(e, rules["eat"])
+	if c.is_empty():
+		return
+	var vr := float(c["vein_r"])
+	_raise_veins(e, c)
+	var have := {}
+	for o in crew_of():
+		have[o.home.snapped(Vector2.ONE * 0.1)] = true
+	for side in veins.size():
+		var into := (e.home - veins[side]).normalized()
+		for i in int(c["n"]):
+			var at := veins[side] + into * (vr + 0.75) + into.orthogonal() * (i - (int(c["n"]) - 1) * 0.5) * 1.7
+			if have.has(at.snapped(Vector2.ONE * 0.1)) or not _w.nav.walkable(at):
+				continue
+			var m := _w.add_enemy(str(c["kind"]), at)
+			m.crew = side
+			m.crew_dir = into
+			m.summoner = e.id
+			m.faction = e.faction
+			m.facing = (-into).angle()
+			m.prev_facing = m.facing
+			_w.level_enemy(m, 0.0)
+			m.dmg = e.dmg   # 따라 하는 공격의 피해 = 감독의 절반(echo.strike.dmg)
+
+
+## 기둥들을 세운다: walls = 문 쪽에서 잰 각, at = 가운데서 거리 후보(앞에서부터 맞는 자리). 이미 있으면 다시 일으킨다.
+func _raise_veins(e: Enemy, c: Dictionary) -> void:
+	var vr := float(c["vein_r"])
+	if veins.is_empty():
+		var door := Vector2.LEFT
+		for mk in _w.map.markers:
+			if str(mk.get("id", "")) == "boss_gate":
+				door = (MapDef.marker_pos(mk) - e.home).normalized()
+		for a: float in c["walls"]:
+			for r: float in c["at"]:
+				var p := e.home + door.rotated(deg_to_rad(a)) * r
+				if _w.nav.walkable(p) and _w.nav.walkable(p - (p - e.home).normalized() * (vr + 1.0)):
+					veins.append(p)
+					break
+	vein_up.resize(veins.size())
+	for i in veins.size():
+		vein_up[i] = true
+		_w.nav.set_gate("vein_%d" % i, MapShape.make_circle(veins[i], vr, "vein", 3.0), true)
+
+
+func _drop_vein(i: int, why: String) -> void:
+	vein_up[i] = false
+	_w.nav.set_gate("vein_%d" % i, _leaf_shape(Vector2.ZERO), false)
+	_w.events.push(&"vein_down", {"i": i, "pos": veins[i], "why": why})
+
+
+func _near_vein(p: Vector2) -> int:
+	var best := -1
+	for i in veins.size():
+		if vein_up[i] and (best < 0 or p.distance_to(veins[i]) < p.distance_to(veins[best])):
+			best = i
+	return best
+
+
+## 기둥을 먹으러 간다. 돌려줌 = 지금 시작할 기술(빈 사전 = 걸어가는 중). 먹을 기둥이 없으면 씹던 것을 뱉는다.
+func go_eat(e: Enemy, m: Dictionary) -> Dictionary:
+	var c: Dictionary = cfg.get("eat", {})
+	var i := _near_vein(e.pos)
+	if c.is_empty() or i < 0 or vein_up.count(true) <= int(c["keep"]):
+		return e._move_def(str(m.get("else", "cp_spit")))
+	if e.manner.post == veins[i] and e.pos.distance_to(veins[i]) < float(e.manner.cfg.get("open_at", 2.4)) + 1.2:
+		return m
+	e.manner.post = veins[i]
+	e.manner.open(m)
+	return {}
+
+
+func eat(e: Enemy) -> void:
+	var c: Dictionary = cfg.get("eat", {})
+	var i := _near_vein(e.pos)
+	if e.manner != null:
+		e.manner.post = Vector2.INF
+	if c.is_empty() or i < 0 or e.pos.distance_to(veins[i]) > 6.0:
+		return
+	_drop_vein(i, "eat")
+	_shell(e, mini(e.shell + 1, int(c["max"])))
+
+
+func unshell(e: Enemy) -> void:
+	_shell(e, 0)
+
+
+func _shell(e: Enemy, n: int) -> void:
+	e.shell_k = 1.0 - float((cfg.get("eat", {}) as Dictionary).get("layer", 0.0)) * n
+	_w.events.push(&"boss_shell", {"id": e.id, "n": n, "was": e.shell})
+	e.shell = n
+
+
+## 돌진하던 몸이 기둥에 부딪혔나.
+func try_crash(e: Enemy) -> bool:
+	if not e.move.has("crash") or not cfg.has("eat"):
+		return false
+	var reach := float(cfg["eat"]["vein_r"]) + e.radius + 0.3
+	for i in veins.size():
+		var to := veins[i] - e.pos
+		if vein_up[i] and to.length() < reach and to.dot(e.attack_dir) > 0.0:
+			_drop_vein(i, "crash")
+			_shell(e, maxi(e.shell - int(cfg["eat"]["strip"]), 0))
+			e.daze("crash", float(e.move["crash"]))
+			return true
+	return false
+
+
+# ------------------------------------------------------------------ 등지기의 순번
+
+## 뜰의 등: 소품 가운데 snuff 번호가 있는 것. 0번(문 쪽)부터 시계 방향.
+func _find_lamps() -> void:
+	lamps.clear()
+	var first := Vector2.INF
+	for pr in _w.map.props:
+		if pr.has("snuff"):
+			lamps.append(MapDef.marker_pos(pr))
+			if int(pr["snuff"]) == 0:
+				first = lamps[-1]
+	if lamps.is_empty() or first == Vector2.INF:
+		return
+	var mid := Vector2.ZERO
+	for p in lamps:
+		mid += p / lamps.size()
+	var a0 := (first - mid).angle()
+	lamps.sort_custom(func(a: Vector2, b: Vector2) -> bool:
+		return fposmod((a - mid).angle() - a0 + 0.01, TAU) < fposmod((b - mid).angle() - a0 + 0.01, TAU))
+
+
+func _reset_lamps() -> void:
+	lamp_on.resize(lamps.size())
+	lamp_on.fill(true)
+	lamp_next = 0
+	light = 0
+	frame_at = Vector2.INF
+	_relight = 0.0
+	_relight_i = -1
+	_fix_n = 0
+
+
+func _set_lamp(i: int, on: bool, why: String) -> void:
+	lamp_on[i] = on
+	_w.events.push(&"lamp_set", {"i": i, "pos": lamps[i], "on": on, "why": why, "light": light, "next": lamp_next})
+
+
+## 다음 순번의 등으로 간다. 돌려줌 = 지금 시작할 기술(빈 사전 = 걸어가는 중).
+func go_snuff(e: Enemy, m: Dictionary) -> Dictionary:
+	if not cfg.has("rounds") or lamp_on.count(true) == 0:
+		return e._move_def(str(m.get("else", "lk_plant")))
+	while not lamp_on[lamp_next]:
+		lamp_next = (lamp_next + 1) % lamps.size()
+	var at := lamps[lamp_next]
+	if e.manner.post == at and e.pos.distance_to(at) < float(e.manner.cfg.get("open_at", 2.4)) + 1.0:
+		return m
+	e.manner.post = at
+	e.manner.open(m)
+	return {}
+
+
+func snuff(e: Enemy) -> void:
+	if not cfg.has("rounds") or lamps.is_empty() or not lamp_on[lamp_next] or e.pos.distance_to(lamps[lamp_next]) > 5.0:
+		return
+	light = mini(light + 1, int(cfg["rounds"]["max"]))
+	var i := lamp_next
+	lamp_next = (i + 1) % lamps.size()
+	if e.manner != null:
+		e.manner.post = Vector2.INF
+	_set_lamp(i, false, "snuff")
+
+
+func _tick_rounds(c: Dictionary, dt: float) -> void:
+	var near := frame_at != Vector2.INF and boss.pos.distance_to(frame_at) < float(c["near"])
+	var by := -1
+	for i in lamps.size():
+		if lamp_on[i]:
+			near = near or boss.pos.distance_to(lamps[i]) < float(c["near"])
+		elif _w.player.alive and _w.player.pos.distance_to(lamps[i]) < float(c["reach"]):
+			by = i
+	boss.shell_k = float(c["hurt"]) if near else 1.0
+	if by < 0 or by != _relight_i:
+		if _relight_i >= 0 and _relight > 0.0:
+			_w.events.push(&"lamp_warm", {"pos": lamps[_relight_i], "k": 0.0})
+		_relight_i = by
+		_relight = 0.0
+		if by < 0:
+			return
+		_w.events.push(&"lamp_warm", {"pos": lamps[by], "k": 1.0, "time": float(c["time"])})
+	_relight += dt
+	if _relight < float(c["time"]):
+		return
+	_relight = 0.0
+	_relight_i = -1
+	# 켜진 등이 순번에서 앞이면 그는 거기서부터 다시 돈다
+	lamp_next = by
+	light = maxi(light - 1, 0)
+	_set_lamp(by, true, "relight")
+	if boss.phase < int(c["quiet"]) and _fix_n < int(c["fix"]) and boss.state == Enemy.State.CHASE and boss.manner.pending.is_empty():
+		_fix_n += 1
+		_say("fix")
+		boss._start_move(boss._move_def("lk_snuff"), _w)
+
+
+func crew_of() -> Array[Enemy]:
+	var out: Array[Enemy] = []
+	for o in _w.enemies:
+		if o.crew >= 0 and o.state != Enemy.State.DEAD:
+			out.append(o)
+	return out
+
+
+## 감독이 크게 내리쳤다: 벽 한 면이 따라 한다. next = 차례로 다음 벽(신호 셋), 아니면 그와 가장 가까운 벽.
+func echo(e: Enemy, next: bool) -> void:
+	var c: Dictionary = cfg.get("echo", {})
+	if c.is_empty() or e.phase >= int(c.get("quiet", 99)):
+		return
+	var by := {}
+	for m in crew_of():
+		if not by.has(m.crew):
+			by[m.crew] = []
+		(by[m.crew] as Array).append(m)
+	if by.is_empty():
+		return
+	var keys := by.keys()
+	keys.sort()
+	var pick: int = keys[0]
+	if next:
+		_echo_i += 1
+		pick = keys[_echo_i % keys.size()]
+	else:
+		var best := INF
+		for k: int in keys:
+			for m: Enemy in by[k]:
+				var d := m.pos.distance_to(e.pos)
+				if d < best:
+					best = d
+					pick = k
+	for m: Enemy in by[pick]:
+		m.crew_echo = c["strike"]
 
 
 func tick(dt: float) -> void:
@@ -82,9 +366,16 @@ func tick(dt: float) -> void:
 		if boss == null:
 			return
 	if boss.state == Enemy.State.DEAD:
+		if boss.manner != null:   # 재가 되지 않고 마지막 자세 그대로 굳는다: 몸을 치우지 않는다
+			boss.dead_t = minf(boss.dead_t, 2.9)
+			boss.facing = lerp_angle(boss.facing, (boss.manner.post - boss.pos).angle(), minf(dt * 2.0, 1.0)) if boss.manner.post != Vector2.INF else boss.facing
 		if not _done:
 			_done = true
 			lit = false
+			for m in crew_of():   # 부리던 이가 사라지면 묶여 있던 것들도 스러진다
+				m.hp = 0.0
+				_w._drop_enemy_pending(m.id)
+				m._enter(Enemy.State.DEAD)
 			_w.events.push(&"arena_done", {"id": boss.id})
 			_say("death")
 		return
@@ -92,13 +383,19 @@ func tick(dt: float) -> void:
 		if fight_t > 0.0 and boss.state == Enemy.State.IDLE:
 			boss.phase = 1
 			boss.calm()
+			boss.shell = 0
+			boss.shell_k = 1.0
 			_reset()
+			post_crew(boss)
 		return
 	if fight_t <= 0.0:
 		_say("spot")
 	fight_t += dt
 	if boss.phase != _said_phase:
 		_said_phase = boss.phase
+		var quiet := boss.phase >= int((cfg.get("echo", {}) as Dictionary).get("quiet", 99))
+		for m in crew_of():
+			m.crew_quiet = quiet
 		_say("phase%d" % boss.phase)
 	# 문짝을 세우다 끊겼으면(무릎 꿇음 · 교대 나팔) 그 자리에 놓친다 — 셋째 단계에는 늘 등질 문짝이 있다
 	if not boss.seq.is_empty() and not bool(boss._phase().get("guard", true)) and leaf == Vector2.INF and boss.state != Enemy.State.MOVE:
@@ -106,6 +403,49 @@ func tick(dt: float) -> void:
 		_plant(boss, {"center": boss.pos + d * (boss.radius + 0.9), "dir": d})
 	if relay != Vector2.INF:
 		_tick_bell()
+	if cfg.has("queue"):
+		_tick_queue(cfg["queue"])
+	if cfg.has("rounds"):
+		_tick_rounds(cfg["rounds"], dt)
+
+
+## 목소리: 사람을 가운데 두고 n쪽에서 부르고, 남은 한쪽을 quiet로 정한다. 솟을 수 있는 바닥이 있는 방향만 고른다.
+func voice(e: Enemy, rq: Dictionary) -> void:
+	var n := int(rq.get("n", 1))
+	var r := float(rq.get("r", 7.0))
+	var dist := float(rq.get("dist", 3.3))
+	var from := _w.rng.range_f(-PI, PI)
+	quiet = Vector2.INF
+	for i in 12:
+		var d := Vector2.from_angle(from + TAU * float(i) / 12.0)
+		var at := _w.player.pos + d * dist
+		if _w.nav.walkable(at) and _w.nav.walkable(_w.player.pos + d * (dist + 1.5)):
+			quiet = at
+			from = d.angle()
+			break
+	var lines: Array = (cfg.get("voices", {}) as Dictionary).get("lines", [])
+	if lines.is_empty():
+		return
+	var k := _w.rng.range_i(0, lines.size() - 1)
+	for i in n:
+		var a := from + (PI if n == 1 else TAU * float(i + 1) / 3.0)
+		_w.events.push(&"rift_voice", {"id": e.id, "pos": _w.player.pos + Vector2.from_angle(a) * r, "text": str(lines[(k + i) % lines.size()])})
+
+
+func _tick_queue(c: Dictionary) -> void:
+	if boss.seq.is_empty():
+		return
+	boss.make_plan(_w.rng)
+	if boss.plan_n != _jam_at and _jam_n < int(c["max"]) and boss.back_hits >= int(c["hits"]):
+		var i := boss.plan_at() + (1 if boss.state == Enemy.State.MOVE and str(boss.move.get("id", "")) != boss._seq_open() else 0)
+		if i < boss.plan.size():
+			boss.plan[i] = ""
+			_jam_at = boss.plan_n
+			_jam_n += 1
+			boss.back_hits = 0
+			_w.events.push(&"plan_cut", {"id": boss.id, "slot": i})
+	elif boss.plan_n == _jam_at:
+		boss.back_hits = 0
 
 
 func _find_boss() -> void:
@@ -158,6 +498,14 @@ func _say(when: String) -> void:
 func shape_move(e: Enemy, m: Dictionary) -> Dictionary:
 	if str(m.get("volley", "")) != "":
 		return _volley(e, m)
+	if m.has("spill"):   # 거둔 빛만큼만 쏟는다(적어도 한 겹)
+		var c := m.duplicate(true)
+		var n := clampi(light, 1, (c["strikes"] as Array).size())
+		(c["strikes"] as Array).resize(n)
+		c["time"] = float(m["time"]) - float(m["each"]) * float((m["strikes"] as Array).size() - n)
+		light = 0
+		_w.events.push(&"lamp_spill", {"id": e.id, "n": n})
+		return c
 	if fallen and m.has("after"):   # 이미 무너진 뒤의 옥탑 무너뜨리기는 남은 바닥의 가장자리를 친다
 		var a := m.duplicate(true)
 		a["strikes"] = (m["after"] as Array).duplicate(true)
@@ -222,6 +570,12 @@ func on_strike(e: Enemy, o: Dictionary) -> void:
 		_fall(e)
 	elif str(o.get("tag", "")) == "plant" and leaf == Vector2.INF:
 		_plant(e, o)
+	elif str(o.get("tag", "")) == "frame":   # 오르엔이 등 틀을 내려놓는다
+		frame_at = e.pos - Vector2.from_angle(e.facing) * 1.6
+		_w.events.push(&"frame_down", {"id": e.id, "pos": frame_at, "yaw": e.facing})
+	elif str(o.get("tag", "")) == "slab":   # 문지기의 등에서 묘문이 떨어진다
+		var back := e.pos - Vector2.from_angle(e.facing) * 1.5
+		_w.events.push(&"slab_drop", {"id": e.id, "pos": back, "yaw": e.facing})
 
 
 func _fall(e: Enemy) -> void:
@@ -242,6 +596,8 @@ func _plant(e: Enemy, o: Dictionary) -> void:
 		leaf = _w.nav.nearest_walkable(leaf, 4.0)
 	leaf_dir = o["dir"]
 	_w.nav.set_gate("leaf", _leaf_shape(leaf), true)
+	if e.manner != null:
+		e.manner.post = leaf   # 이제 문짝이 지키는 자리다: 사람과 문짝 사이로 끼어든다(BossManner guard)
 	_w.events.push(&"leaf_set", {"pos": leaf, "dir": leaf_dir})
 	_tuck(e)
 
