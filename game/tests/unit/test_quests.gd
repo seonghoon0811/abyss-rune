@@ -362,3 +362,88 @@ func test_last_lampkeeper_speaks() -> void:
 	w.player.pos = orn.pos + Vector2(-5, 0)
 	var evs := _run(w, 3.0)
 	check(_of(evs, &"enemy_say").size() == 1, "싸움을 열 때 한 마디(%d, 상태 %d)" % [_of(evs, &"enemy_say").size(), orn.state])
+
+
+## q_m04 「안에서 잠근 문」(g1.3.302): 해독가 → 지하 묘소 · 일지 · 묘역의 문지기 → 해독가 · 「그날의 조각」 여덟 칸.
+func test_act1_crypt_quest() -> void:
+	var w := World.new(default_data(), 1, "field_01")
+	var q := w.quests
+	w.player.growth.set_open_all(false)
+	for id: String in ["q_m01", "q_m02", "q_m03", "q_m03b"]:
+		q.done[id] = true
+		w.set_flag(id)
+	for sid: String in q.cfg["scenes"]:
+		if not sid.begins_with("m04"):
+			q.said[sid] = true
+			w.set_flag(str((q.cfg["scenes"][sid] as Dictionary).get("set", "")))
+	q.call("_next")
+	check(q.cur == "q_m04" and str(_mark(w, "reader").get("kind", "")) == "new", "해독가 느낌표")
+	check(q.frags().is_empty(), "조각 칸은 아직 안 보인다")
+	_go(w, "reader")
+	var evs := _run(w, 60.0)
+	check(_of(evs, &"quest_line").size() == 6 and w.flags.has("m04_ask"), "책상 앞의 말 %d" % _of(evs, &"quest_line").size())
+	check(q.todo() == "지하 묘소로 내려가기" and q.target_pos() != Vector2.INF, "묘소로 가는 길")
+	w.load_map("dungeon_01")
+	_go(w, "back", Vector2(1.6, 0.4))
+	evs = _run(w, 15.0)
+	check(q.step == 1 and q.todo() == "묘지기의 일지 찾기", "묘소에 들어섰다 %d" % q.step)
+	check(_of(evs, &"quest_line").size() == 2, "첫 방 %d" % _of(evs, &"quest_line").size())
+	check(q.target_pos() == q.spot("rec_0"), "일지 자리")
+	_go(w, "rec_0", Vector2(0.6, 0.4))
+	evs = _run(w, 25.0)
+	check(_of(evs, &"record_read").size() == 1 and q.step == 2, "일지를 읽었다 %d" % q.step)
+	check(str(_of(evs, &"record_read")[0]["text"]).contains("열쇠를 삼켰다"), "일지 전문이 기록에 남는다")
+	check(q.target_pos() == q.spot("next_floor"), "아래층으로")
+	w.load_map("dungeon_01_f2")
+	check(q.target_pos() == q.spot("boss"), "문지기 자리")
+	w.set_flag("crypt_boss")
+	_go(w, "boss")
+	evs = _run(w, 20.0)
+	check(q.step == 3 and _of(evs, &"quest_line").size() == 2, "쓰러진 문지기 %d" % _of(evs, &"quest_line").size())
+	check(q.target_pos() != Vector2.INF, "돌아가는 길")
+	w.load_map("field_01")
+	_go(w, "reader")
+	evs = _run(w, 80.0)
+	check(_of(evs, &"quest_line").size() == 8 and _of(evs, &"quest_paid").size() == 1, "같은 날 %d" % _of(evs, &"quest_line").size())
+	var fr := q.frags()
+	check(fr.size() == 8 and bool(fr[0]["got"]) and not bool(fr[1]["got"]), "그날의 조각 여덟 칸, 첫 칸만 채워짐")
+
+
+## 씨앗이 달라도 묘소에는 돌아가는 문·일지·보스가 꼭 있고, 보스를 쓰러뜨리면 이야기 조건이 켜진다.
+func test_crypt_always_has_quest_spots() -> void:
+	var miss := 0
+	var bare := 0
+	for s in range(1, 41):
+		var w := World.new(default_data(), s, "dungeon_01")
+		if w.quests.spot("rec_0") == Vector2.INF or w.quests.spot("back") == Vector2.INF or w.quests.spot("next_floor") == Vector2.INF:
+			miss += 1
+		var near := 0   # 첫 줄이 가리키는 뚜껑 밀린 석관이 도착한 자리 둘레에 있다
+		for pr in w.map.props:
+			if str(pr.get("m", "")) == "sarcophagus" and MapDef.marker_pos(pr).distance_to(w.map.spawn) < 13.0:
+				near += 1
+		if near == 0:
+			bare += 1
+		w.load_map("dungeon_01_f2")
+		if w.quests.spot("boss") == Vector2.INF:
+			miss += 1
+	check(miss == 0, "자리가 빠진 씨앗 %d" % miss)
+	check(bare == 0, "첫 방에 석관이 없는 씨앗 %d" % bare)
+	World.spawn_default = true
+	var b := World.new(default_data(), 3, "dungeon_01_f2")
+	World.spawn_default = false
+	var boss: Enemy = null
+	for e in b.enemies:
+		if e.rank == "boss":
+			boss = e
+	check(boss != null, "문지기가 있다")
+	if boss == null:
+		return
+	b.player.hp_max = 99999.0
+	b.player.hp = 99999.0
+	b.player.pos = boss.pos + Vector2(-5, 0)
+	check(_of(_run(b, 3.0), &"enemy_say").size() == 1, "문지기의 첫마디")
+	b.events.drain()
+	b.hit_enemy(boss, 1.0e7, 0.0, Vector2.RIGHT, "skill", &"q")
+	var evs := _run(b, 0.5)
+	check(b.flags.has("crypt_boss"), "문지기를 쓰러뜨리면 조건이 켜진다")
+	check(_of(evs, &"enemy_say").size() >= 1 and _of(evs, &"enemy_bark").is_empty(), "끝말은 하나만")

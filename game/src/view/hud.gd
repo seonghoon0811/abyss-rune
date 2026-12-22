@@ -20,6 +20,7 @@ var _rec := PanelContainer.new()   ## 지하 기록 조각 한 장(g1.3.74): 제
 var _rec_title := Label.new()
 var _rec_body := Label.new()
 var _rec_t: float = 0.0
+var _rec_len := 11.0          ## 떠 있는 시간: 90자까지 11초, 넘으면 글자마다 0.09초 더(g1.3.302 묘지기의 일지)
 var _about := Label.new()   ## 지도 이름 밑 한 줄(하강 단계 · 어떤 곳인지, g1.3.61 — 성훈 님 12-16 「어떤 지하인지 보여 주는 게」)
 var _about_t: float = 0.0
 var _about_said := false   ## g1.3.166: _say로 띄운 알림(누르기·✕·Esc로 닫힘). 지도 들어갈 때 설명 줄은 아님
@@ -482,7 +483,7 @@ func on_events(list: Array[Dictionary]) -> void:
 				# 어절 단위로 직접 줄바꿈(엔진 줄바꿈은 한글 글자 사이에서도 끊음 — "두 배\n로")
 				_rec_body.text = "\n".join(UiKit.wrap_words(str(e["text"]), UiKit.serif(), 18, REC_W))
 				_rec.reset_size()
-				_rec_t = 11.0
+				_rec_t = _rec_time()
 				_rec.visible = true
 			&"hold_progress":
 				_say("%s · 남은 무리 %d" % [str(e["name"]), int(e["left"])])
@@ -626,8 +627,13 @@ func _on_interact_done(e: Dictionary) -> void:
 		_rec_title.text = "%s · %s" % [str(e["title"]) if str(e["title"]) != "" else str(e["name"]), str(e["place"])]
 		_rec_body.text = "\n".join(UiKit.wrap_words(str(e["text"]), UiKit.serif(), 18, REC_W))
 		_rec.reset_size()
-		_rec_t = 11.0
+		_rec_t = _rec_time()
 		_rec.visible = true
+
+
+func _rec_time() -> float:
+	_rec_len = 11.0 + maxf(0.0, _rec_body.text.length() - 90) * 0.09
+	return _rec_len
 
 
 ## 거점의 부탁·떠돌이의 일이 풀렸다(g1.3.201): 이름 띠 + 달라진 것과 받은 것 한 줄. 기록 조각이면 글 한 장.
@@ -645,7 +651,7 @@ func _on_place_solved(e: Dictionary) -> void:
 		_rec_title.text = str(rec["title"])
 		_rec_body.text = "\n".join(UiKit.wrap_words(str(rec["text"]), UiKit.serif(), 18, REC_W))
 		_rec.reset_size()
-		_rec_t = 11.0
+		_rec_t = _rec_time()
 		_rec.visible = true
 
 
@@ -952,7 +958,7 @@ func tick(delta: float) -> void:
 			show_banner(str(q[0]), int(q[1]))
 	if _rec_t > 0.0:
 		_rec_t -= delta
-		_rec.modulate.a = clampf(minf(_rec_t / 1.2, (11.0 - _rec_t) / 0.4), 0.0, 1.0)
+		_rec.modulate.a = clampf(minf(_rec_t / 1.2, (_rec_len - _rec_t) / 0.4), 0.0, 1.0)
 		_rec.visible = _rec_t > 0.0
 	if _about_t > 0.0:
 		_about_t -= delta

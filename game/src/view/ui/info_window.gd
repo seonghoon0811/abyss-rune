@@ -717,6 +717,7 @@ func _bag_runes(body: Rect2) -> void:
 func _bag_records(body: Rect2) -> void:
 	var y := body.position.y + 6.0
 	var keys: Array = world.records_read.keys()
+	y = _bag_frags(body, y)
 	if keys.is_empty():
 		return
 	_text_right(body.end.x, y + 2.0, "%d개" % keys.size(), 12, Color(UiKit.BONE_DIM, 0.7), UiKit.SANS_R)
@@ -737,6 +738,30 @@ func _bag_records(body: Rect2) -> void:
 		draw_line(Vector2(body.position.x, y + 56.0), Vector2(body.end.x, y + 56.0), Color(0.36, 0.28, 0.18, 0.3), 1.0)
 		_hits.append([row, str(rec["title"]), PackedStringArray([str(rec["text"]), "— " + str(rec["place"])])])
 		y += 60.0
+
+
+## 「그날의 조각」 여덟 칸(g1.3.302, q_m04 뒤에 열림). 찾은 칸은 금빛 번호, 빈칸은 흐린 홈. 올리면 글. 돌려주는 것 = 다음 줄 높이.
+func _bag_frags(body: Rect2, y: float) -> float:
+	var list := world.quests.frags()
+	if list.is_empty():
+		return y
+	var got := 0
+	for f in list:
+		got += 1 if f["got"] else 0
+	_text(Vector2(body.position.x + 2.0, y + 14.0), "그날의 조각", 15, UiKit.GOLD, UiKit.serif())
+	_text_right(body.end.x, y + 14.0, "%d / %d" % [got, list.size()], 12, Color(UiKit.BONE_DIM, 0.8), UiKit.SANS_R)
+	var gap := 6.0
+	var s := minf(44.0, (body.size.x - gap * (list.size() - 1)) / list.size())
+	var x := body.position.x + (body.size.x - s * list.size() - gap * (list.size() - 1)) * 0.5
+	for i in list.size():
+		var f: Dictionary = list[i]
+		var r := Rect2(x + (s + gap) * i, y + 26.0, s, s)
+		_socket(r, "record" if f["got"] else "", str(f["title"]), PackedStringArray([str(f["text"])]), 0.95)
+		if f["got"]:
+			draw_rect(r.grow(-2.0), Color(UiKit.GOLD, 0.75), false, 1.5)
+	var end := y + 26.0 + s + 12.0
+	draw_line(Vector2(body.position.x, end), Vector2(body.end.x, end), Color(0.36, 0.28, 0.18, 0.5), 1.0)
+	return end + 10.0
 
 
 func _record(key: String) -> Dictionary:

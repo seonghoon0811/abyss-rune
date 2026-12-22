@@ -7,6 +7,7 @@ const MAIN_SCENE := "res://src/app/main.tscn"
 var _out := "/tmp/quest"
 var _only: PackedStringArray = []
 var _abbey := false   ## --abbey = q_m03b 「마지막 등불지기」만
+var _crypt := false   ## --crypt = q_m04 「안에서 잠근 문」만
 var _chain := false   ## --chain = q_m03 「사슬 끊는 소리」만
 var _main: Node
 var w: World
@@ -20,6 +21,8 @@ func _initialize() -> void:
 			_out = arg.substr(6)
 		elif arg == "--abbey":
 			_abbey = true
+		elif arg == "--crypt":
+			_crypt = true
 		elif arg == "--chain":
 			_chain = true
 		elif arg.begins_with("--only="):
@@ -103,6 +106,9 @@ func _run() -> void:
 	q.set("_map_id", w.map.id)
 	if _abbey:
 		await _run_abbey()
+		return
+	if _crypt:
+		await _run_crypt()
 		return
 	if _chain:
 		await _run_chain()
@@ -262,6 +268,74 @@ func _goto(map_id: String) -> void:
 	await _settle()
 	w.quests.set("_map_id", w.map.id)
 	w.quests.set("_map_t", 2.0)
+
+
+## q_m04: 해독가의 책상 → 묘소 첫 방 → 일지 → 문지기 → 같은 날 → 기록 창의 여덟 칸.
+func _run_crypt() -> void:
+	var q := w.quests
+	for id: String in ["q_m01", "q_m02", "q_m03", "q_m03b"]:
+		q.done[id] = true
+		w.set_flag(id)
+	for sid: String in q.cfg["scenes"]:
+		if not sid.begins_with("m04"):
+			q.said[sid] = true
+			w.set_flag(str((q.cfg["scenes"][sid] as Dictionary).get("set", "")))
+	q.call("_next")
+	view.map_view.apply_holds(w)
+	w.player.hp_max = 99999.0
+	w.player.hp = 99999.0
+	q.set("_map_t", 2.0)
+	_put(q.spot("reader") + Vector2(2.4, 2.0), q.spot("reader"))
+	await _line("m04_desk", 2)
+	await _shot("01_desk")
+	await _until(func() -> bool: return w.flags.has("m04_ask"))
+	await _goto("dungeon_01")
+	_put(q.spot("back") + Vector2(2.6, 1.0), q.spot("back"))
+	await _line("m04_open", 0)
+	await _shot("02_open")
+	await _until(func() -> bool: return q.scene == "")
+	_put(q.spot("rec_0") + Vector2(1.4, 1.0), q.spot("rec_0"))
+	await _wait(0.6)
+	await create_timer(1.0).timeout
+	await _shot("03_record")
+	hud.set("_rec_t", 0.0)
+	(hud.get("_rec") as Control).visible = false
+	w.spawn_enabled = true
+	await _goto("dungeon_01_f2")
+	var boss: Enemy = null
+	for e in w.enemies:
+		if e.rank == "boss":
+			boss = e
+	if boss == null:
+		push_error("문지기가 없다")
+		quit(1)
+		return
+	_put(boss.pos + Vector2(-4.5, 3.0), boss.pos)
+	for i in 200:
+		await process_frame
+		_give()
+		if boss.state != Enemy.State.IDLE and w.rules.fight_t > 0.6:
+			break
+	await _shot("04_keeper")
+	w.hit_enemy(boss, 1.0e7, 0.0, Vector2.RIGHT, "skill", &"q")
+	await _line("m04_keeper", 0)
+	await _shot("05_wrist")
+	await _until(func() -> bool: return q.said.has("m04_keeper"))
+	w.spawn_enabled = false
+	w.enemies.clear()
+	w.active.clear()
+	view.call("_clear_enemy_views")
+	await _goto("field_01")
+	view.map_view.apply_holds(w)
+	_put(q.spot("reader") + Vector2(2.4, 2.0), q.spot("reader"))
+	await _line("m04_same_day", 2)
+	await _shot("06_same_day")
+	await _until(func() -> bool: return w.flags.has("q_m04"))
+	await _wait(1.0)
+	hud.window.open("bag")
+	hud.window.bag_tab = "record"
+	await _shot("07_frags")
+	quit(0)
 
 
 ## q_m03b: 문지기 → 세라 → 갇힌 순례자 → 명부 → 오르엔 → 큰 등불 → 불가의 종이.
