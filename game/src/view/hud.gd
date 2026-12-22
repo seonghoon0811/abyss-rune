@@ -34,6 +34,7 @@ var draw_ms := 0.0
 var gpu_ms := 0.0
 var draws := 0           ## 마지막 프레임 그리기 호출 수(웹은 호출마다 브라우저 비용이 커서 fps를 좌우한다)
 var _banner_t: float = 0.0
+var _notice_dy := 0.0       ## 알림 띠가 머리 위 표시를 비켜 옮겨 간 높이(g1.3.282)
 var minimap: Minimap
 var bar: ActionBar
 var target: TargetFrame
@@ -754,8 +755,8 @@ func _say(text: String) -> void:
 	_about_x.anchor_bottom = ZONE_NOTICE_K
 	_about_x.offset_left = w * 0.5 + 8.0
 	_about_x.offset_right = w * 0.5 + 36.0
-	_about_x.offset_top = 56
-	_about_x.offset_bottom = 84
+	_about_x.offset_top = 56.0 + _notice_dy
+	_about_x.offset_bottom = 84.0 + _notice_dy
 	_about_x.visible = true
 
 
@@ -793,6 +794,48 @@ func show_banner(text: String, priority: int = 0) -> void:
 	_banner.text = text
 	_banner_t = NOTICE_TIME
 	_banner_pri = priority
+
+
+## 지역 이름·설명 줄이 머리 위 느낌표·물음표와 겹치면 띠가 위나 아래로 비켜 준다(g1.3.282). 표시는 늘 제자리에 보인다.
+func _dodge_marks(delta: float) -> void:
+	var a := maxf(_banner.modulate.a, _about.modulate.a)
+	if _banner_t <= 0.0 and _about_t <= 0.0 or speech.view == null or speech.view.camera == null:
+		return
+	var f := UiKit.serif()
+	var w := 0.0
+	var h := 0.0
+	if _banner_t > 0.0:
+		w = maxf(f.get_string_size(_banner.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x, 300.0)   # 장식 줄까지
+		h = 66.0
+	if _about_t > 0.0:
+		w = maxf(w, minf(f.get_string_size(_about.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x, 920.0))
+		h = 58.0 + maxf(_about.size.y, 26.0)
+	var top := speech.size.y * ZONE_NOTICE_K
+	var band := Rect2(speech.size.x * 0.5 - w * 0.5, top, w, h)
+	var want := notice_shift(band, speech.view.quest_marks.screen_rects(speech.view.camera), 24.0, speech.size.y * 0.38)
+	var dy := want if a <= 0.05 else move_toward(_notice_dy, want, delta * 260.0)
+	if is_equal_approx(dy, _notice_dy):
+		return
+	for c: Control in [_banner, _banner_rule, _about, _about_x]:
+		c.offset_top += dy - _notice_dy
+		c.offset_bottom += dy - _notice_dy
+	_notice_dy = dy
+
+
+## 띠가 표시들을 모두 비키려면 얼마나 옮겨야 하나. 가장 조금 옮기는 자리를 고르고, lo~hi 안에 빈 자리가 없으면 0.
+static func notice_shift(band: Rect2, marks: Array[Rect2], lo: float, hi: float) -> float:
+	var tries: Array[float] = [0.0]
+	for m in marks:
+		tries.append(m.end.y + 8.0 - band.position.y)
+		tries.append(m.position.y - 8.0 - band.end.y)
+	tries.sort_custom(func(p: float, q: float) -> bool: return absf(p) < absf(q))
+	for dy in tries:
+		var r := Rect2(band.position + Vector2(0.0, dy), band.size)
+		if dy != 0.0 and (r.position.y < lo or r.end.y > hi):
+			continue
+		if not marks.any(func(m: Rect2) -> bool: return m.intersects(r)):
+			return dy
+	return 0.0
 
 
 ## 그리는 장치 이름을 받아 fps 줄에 붙이고, 소프트웨어 그리기면 경고를 띄운다.
@@ -912,6 +955,7 @@ func tick(delta: float) -> void:
 			_about_said = false
 			_about.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			_about_x.visible = false
+	_dodge_marks(delta)
 	_fps_time += delta
 	_fps_frames += 1
 	if delta > 0.0:

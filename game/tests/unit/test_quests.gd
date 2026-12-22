@@ -172,3 +172,19 @@ func test_every_lamp_can_be_lit() -> void:
 func test_trail_length() -> void:
 	var p := Quests.cut_path(Vector2.ZERO, PackedVector2Array([Vector2(10, 0), Vector2(10, 30)]), 24.0)
 	check(p.size() == 3 and p[2].is_equal_approx(Vector2(10, 14)), "빛길 24m에서 자름 %s" % p)
+
+
+## 지역 이름 띠는 머리 위 표시와 겹치면 비켜 준다(g1.3.282). 빈 자리가 없으면 제자리.
+func test_notice_dodges_marks() -> void:
+	var band := Rect2(650, 112, 300, 92)
+	var none: Array[Rect2] = []
+	eq(Hud.notice_shift(band, none, 24.0, 342.0), 0.0, "표시가 없으면 제자리")
+	var side: Array[Rect2] = [Rect2(300, 100, 88, 90)]
+	eq(Hud.notice_shift(band, side, 24.0, 342.0), 0.0, "옆에 있는 표시는 그대로 둠")
+	var over: Array[Rect2] = [Rect2(706, 40, 88, 100)]
+	var dy := Hud.notice_shift(band, over, 24.0, 342.0)
+	near(dy, 36.0, 0.01, "표시 아래로 비킴")
+	var two: Array[Rect2] = [Rect2(706, 40, 88, 100), Rect2(706, 150, 88, 60)]
+	near(Hud.notice_shift(band, two, 24.0, 342.0), 106.0, 0.01, "둘 다 비킴")
+	var full: Array[Rect2] = [Rect2(706, 0, 88, 400)]
+	eq(Hud.notice_shift(band, full, 24.0, 342.0), 0.0, "빈 자리가 없으면 제자리")
