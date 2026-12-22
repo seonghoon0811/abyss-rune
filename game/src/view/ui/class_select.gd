@@ -206,10 +206,10 @@ func _draw_card(i: int) -> void:
 	y += 40.0 * k   # 제목 장식 줄 아래로
 	_center(cx, y, "%s · %s" % [str(info.get("origin", "")), str(info.get("role", ""))], int(15 * k), UiKit.BONE_DIM)
 	y += 30.0 * k
-	_center(cx, y, str(info.get("verb", "")), int(20 * k), AMBER, UiKit.serif())
-	y += 30.0 * k
-	_center(cx, y, "「%s」" % str(info.get("quote", "")), int(15 * k), UiKit.BONE)
-	y += 20.0 * k
+	# g1.3.177: 한 줄 소개(동사)·한마디는 카드 폭 안에서 줄을 나눈다 — 문장이 길어지자(g1.3.155) 옆 카드까지 넘쳤다
+	var tw := r.size.x - 44.0 * k
+	y = _center_wrap(cx, y, str(info.get("verb", "")), int(18 * k), AMBER, UiKit.serif(), tw, 23.0 * k) + 7.0 * k
+	y = _center_wrap(cx, y, "「%s」" % str(info.get("quote", "")), int(15 * k), UiKit.BONE, UiKit.SANS_R, tw, 20.0 * k) - 2.0 * k
 	draw_line(Vector2(r.position.x + 30.0 * k, y), Vector2(r.end.x - 30.0 * k, y), Color(0.5, 0.38, 0.22, 0.7), 1.0)
 	y += 26.0 * k
 	for line in UiKit.wrap_words(str(info.get("card", "")), UiKit.SANS_R, int(14 * k), r.size.x - 56.0 * k):
@@ -265,6 +265,19 @@ func _draw_card(i: int) -> void:
 func _row(r: Rect2, y: float, k: float, head: String, val: String) -> void:
 	draw_string(UiKit.SANS, Vector2(r.position.x + 28.0 * k, y), head, HORIZONTAL_ALIGNMENT_LEFT, -1, int(13 * k), UiKit.BONE_DIM)
 	draw_string(UiKit.SANS_R, Vector2(r.position.x + 66.0 * k, y), val, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 90.0 * k, int(13 * k), UiKit.BONE)
+
+
+## 가운데 맞춤 + 폭 넘으면 줄 나눔(한 줄에 안 들어가면 문장 끝(. )에서 먼저 나눠 「아직 서 / 있다」처럼 끊기지 않게).
+## 다음 줄 자리(y)를 돌려준다.
+func _center_wrap(cx: float, y: float, t: String, px: int, c: Color, font: Font, width: float, line_h: float) -> float:
+	var parts := PackedStringArray([t])
+	if font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > width and t.contains(". "):
+		parts = t.replace(". ", ".\n").split("\n", false)
+	for part in parts:
+		for line in UiKit.wrap_words(part, font, px, width):
+			_center(cx, y, line, px, c, font)
+			y += line_h
+	return y
 
 
 func _center(cx: float, y: float, t: String, px: int, c: Color, font: Font = null) -> void:
