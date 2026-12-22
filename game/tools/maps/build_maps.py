@@ -11,6 +11,7 @@
 import json, math, os, random, sys
 
 import abbey_maps
+import bulwark_maps
 import settle_maps
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -258,7 +259,7 @@ def npc(body, anim, at, face_to, hold=None, tint=None, phase=0.0, name=None, rou
 
 
 def story_npcs():
-    """1막 첫 장면의 사람들(g1.3.270, 시트 09 q_m01): 초소 길 꺼진 등불 곁의 등 고치는 남자(키난)와 어둠에 갇힌 세 사람.
+    """1막 첫 장면의 사람들(g1.3.275, 시트 09 q_m01): 초소 길 꺼진 등불 곁의 등 고치는 남자(키난)와 어둠에 갇힌 세 사람.
     walks = 조건이 켜지면 걸어가는 길(MapView). wild = 들판에 나와 있는 사람이라 적을 물리지 않는다. 막지 않음(r 없음)."""
     def walker(who, *args, walks, after=None, **kw):
         d = npc(*args, after=after, **kw)
@@ -578,7 +579,7 @@ def world_regions():
           dict(id='forest_mouth', look='gate', at=[-9.0, -105.0], size=[8, 3], h=7, solid=False, name='숲 어귀 — 빛 결정 숲 가는 길(막힘)')]
     M += [dict(id='lamp_glade', type='lamp', at=[-6.6, -42.4], r=2.8, name='북쪽 밭둑'),
           dict(id='lamp_hollow', type='lamp', at=[-7.6, -80.0], r=2.8, name='숲 어귀'),
-          dict(id='b6', type='reward', reward='named', at=[-9.0, -84.0], name='네임드')]
+          dict(id='b6', type='reward', reward='named', at=[149.0, -79.0], name='밤을 우는 것', mobs=[['beast_alpha', 'named', 'beast_howler'], ['hound', ''], ['hound', ''], ['hound', '']])]
     P += [prop('rune_lamp', (-6.6, -42.4), 45, r=0.45, h=2.6, lit=False, id='lamp_glade'),
           prop('rune_lamp', (-7.6, -80.0), 45, r=0.45, h=2.6, lit=False, id='lamp_hollow')]
     Z += [dict(id='z5', name='북쪽 밭둑', faction='beasts', gap=11, packs=6, safe=7, areas=['n_path', 'n_glade', 'n_link_b1', 'n_path2']),
@@ -671,7 +672,7 @@ def world_regions():
           dict(id='lamp_village', type='lamp', at=[-3.0, 14.5], r=2.8, name='가라앉은 마을'),
           dict(id='lamp_mine', type='lamp', at=[55.0, 47.5], r=2.8, name='광산 길', hold='z9'),
           dict(id='lamp_stockade', type='lamp', at=[30.5, 36.2], r=2.8, name='약탈단 목책', hold='z8'),
-          dict(id='b7', type='reward', reward='named', at=[30.5, 43.0], name='네임드'),
+          dict(id='b7', type='reward', reward='named', at=[30.5, 43.0], name='빚 받는 네드', mobs=[['xbow', 'named', 'xbow_ned'], ['raider', ''], ['raider', '']]),
           dict(id='b8', type='reward', reward='elite_chest', at=[vx - 6.0, vy + 3.0], name='정예 무리', look='cellar', cache_name='무너진 창고 더미')]
     # 광맥 절벽(g1.3.97, 시안 a08 · cliff_kit.make_ore_cliff): 두 광산 길(서 s_path3 · 북 s_path4) 사이 솟은 땅에 선 세로 결 바위 기둥
     # 무더기(높이 15~30m), 동·남 면 틈에 주황 광맥 — 길을 걸으면 화면 위·왼쪽으로 벽이 솟는다. 걷는 곳 밖이라 막힘 없음.
@@ -1013,14 +1014,14 @@ def field_01():
     props += ash_corpses(road, west, east, areas, blocks, props)
     props += old_zone_fantasy()   # g1.3.63: 맨 뒤에 — 길가 소품·재 시체 자리 고르기(앞 소품을 봄)에 끼지 않게
     props += camp_animals()       # g1.3.91: 맨 뒤에 — 앞 소품 자리 고르기를 바꾸지 않게
-    props += story_npcs() + [dict(prop('traveler_pack', (28.7, -5.9), 70), until='m01_go')]   # g1.3.270: 맨 뒤에(위와 같은 까닭)
+    props += story_npcs() + [dict(prop('traveler_pack', (28.7, -5.9), 70), until='m01_go')]   # g1.3.275: 맨 뒤에(위와 같은 까닭)
     fm, fp = field_finds()        # g1.3.126 탐험 상호작용: 빈 우리 소품 두 곳은 상호작용 우리로 바꿈
     props = [p for p in props if not (p.get('m') == 'cage' and tuple(p['at']) in FIELD_CAGES)] + fp
     markers = [
         dict(id='entrance', type='exit', to='dungeon_01', at=[166, -108], r=2.2, name='잊힌 지하 묘소'),
         dict(id='b1', type='reward', reward='elite_chest', at=[8, -60], name='정예 무리', look='cart_pile', cache_name='무너진 초소의 짐수레'),
         dict(id='b2', type='reward', reward='rune_altar', at=[112, -9], name='룬 제단'),
-        dict(id='b3', type='reward', reward='named', at=[54, -104], name='네임드'),
+        dict(id='b3', type='reward', reward='named', at=[79, -94], name='굶주린 순례자 엘다', mobs=[['brute', 'named', 'elda']]),
         dict(id='b4', type='reward', reward='elite_chest', at=[150, -40], name='정예 무리', look='traveler_pack', cache_name='순례자 무리의 짐'),
         dict(id='b5', type='reward', reward='rune_altar', at=[104, -117], name='룬 제단'),
     ] + lamps + rm + fm
@@ -1826,7 +1827,7 @@ def settle_npcs(props):
 
 def main():
     settle_maps.B = sys.modules[__name__]
-    maps = [field_01(), under_01(), *floors_01(), *floors_02(), *floors_03(), *floors_r1(), *floors_r2(), test_open()] + abbey_maps.build(sys.modules[__name__])
+    maps = [field_01(), under_01(), *floors_01(), *floors_02(), *floors_03(), *floors_r1(), *floors_r2(), test_open()] + abbey_maps.build(sys.modules[__name__]) + bulwark_maps.build(sys.modules[__name__])
     os.makedirs(OUT, exist_ok=True)
     for m in maps:
         if 'props' in m:

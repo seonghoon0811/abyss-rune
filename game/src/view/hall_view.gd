@@ -85,6 +85,7 @@ class Hall:
 
 
 var halls: Array[Hall] = []
+var parts: Dictionary = {}       ## 건물 id → 벽·지붕 메시들(옥탑 난간이 무너질 때 ArenaView가 내린다, g1.3.231)
 var _doors: Dictionary = {}      ## 문 id → [왼짝, 오른짝, 옆 방향, 폭]
 var _mv: MapView
 var _cam := Vector2(0, 1)
@@ -302,6 +303,8 @@ func _post(st: SurfaceTool, c: Vector2, n: Vector2, wid: float, dep: float, y0: 
 
 ## 모은 면을 그 건물 재질로 붙인다. top = 걷히는 쪽
 func _flush(hl: Hall, names: Dictionary) -> void:
+	if not parts.has(hl.id):
+		parts[hl.id] = []
 	for part: String in _sts:
 		var mesh := (_sts[part] as SurfaceTool).commit()
 		if mesh.get_surface_count() == 0:
@@ -314,6 +317,7 @@ func _flush(hl: Hall, names: Dictionary) -> void:
 		mi.material_override = mat
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if top else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		add_child(mi)
+		(parts[hl.id] as Array).append(mi)
 		if top and part.get_slice(":", 1) in ["roof", "stone"]:
 			# 지붕을 걷어도 하늘빛은 안으로 들지 않는다: 그림자만 드리우는 사본(걷히지 않음)
 			var sh := MeshInstance3D.new()

@@ -63,6 +63,20 @@ def vox(kind: str, what: str, rng) -> np.ndarray:
         x = dsp.peak_eq(x, 700, 6, 2)
         rust = resample_pitch(pick("impactPlate_light", rng), -7) * 0.25
         return mix((x, 0, 1.0), (rust, 0.03, 1.0), (pick("CLOTHMvmt_MovementWithGear", rng)[: sec(0.5)] * 0.3, 0, 1.0))
+    if kind in ("ash_husk", "ash_runner"):
+        # 수도원 재 떼(g1.3.2xx #15): 타고 남은 몸이라 목이 말라 쉰 소리, 움직일 때마다 재가 부스스 떨어짐.
+        # 떼로 많이 나오니 짧고 작게. 달리는 자는 숨이 거칠고 한 음 높음.
+        x = base_vox("husk", what, rng)
+        x = hp(dsp.peak_eq(x, 2400, 5, 2), 180)
+        if kind == "ash_runner":
+            x = dsp.pshift(x, rng.uniform(1, 2.5))
+            x = mix((x, 0, 1.0), (lp(kit.seg("HMNBrth_MaleBreathing", rng, -30, 0.15, 0.5), 3000) * 0.35, 0, 1.0))
+        cap = {"spot": 0.9, "idle": 1.0, "attack": 0.6, "hurt": 0.45, "death": 1.6}[what]
+        x = dsp.fade(x[: sec(cap)], 0.003, 0.08)
+        d = 0.5 if what != "death" else 1.2
+        ash = lp(hp(noise(d, rng, "pink"), 900), 5000) * env_points(d, [(0, 0), (0.05, 1), (d, 0)]) * 0.12
+        ash = mix((ash, 0, 1.0), (dsp.crackle(d, rng, 18) * 0.12, 0, 1.0))
+        return mix((x, 0, 1.0), (ash, 0.04, 1.0))
     if kind == "faceless_shield":
         x = base_vox("husk", what, rng)
         x = lp(dsp.peak_eq(x, 400, 8, 3), 1200)   # 얼굴이 없어 입이 막힌 소리
@@ -184,7 +198,8 @@ def attack_sfx(kind: str, rng) -> np.ndarray:
 MATERIAL = {"husk_priest": "husk", "xbow": "flesh", "gatekeeper": "stone", "morc": "flesh", "hound": "flesh", "chain_hound": "flesh",
             "beast_alpha": "flesh", "crystal_predator": "crystal", "carrion_crow": "flesh", "colossus": "metal", "drone": "metal",
             "resonator": "metal", "resonant": "crystal", "rift_mother": "crystal", "lamp_husk": "husk", "lampkeeper": "husk",
-            "garrison_husk": "metal", "garrison_archer": "husk", "faceless_shield": "metal", "gatebearer": "metal"}
+            "garrison_husk": "metal", "garrison_archer": "husk", "faceless_shield": "metal", "gatebearer": "metal",
+            "ash_husk": "husk", "ash_runner": "husk"}
 BIG = {"gatekeeper", "morc", "crystal_predator", "colossus", "rift_mother", "lampkeeper", "gatebearer"}
 
 for _k in MATERIAL:

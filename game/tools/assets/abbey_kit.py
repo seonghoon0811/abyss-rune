@@ -526,4 +526,6 @@ def makers(ruins_kit, camp_kit, camp_kit2, runetech_kit) -> dict:
     out["ab_lamptower"] = out.pop("ab_tower")
     import named_kit   # 네임드가 지닌 물건(g1.3.210)
     out.update(named_kit.makers())
+    import bulwark_kit   # 외성 보루 옥탑(g1.3.231)
+    out.update(bulwark_kit.makers())
     return out

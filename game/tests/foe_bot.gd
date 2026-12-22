@@ -38,6 +38,8 @@ func _initialize() -> void:
 			bal["turns"]["zones"] = {}
 		if c != "all" or _scene == "start":
 			bal["kindle"]["zones"] = {}
+		else:
+			bal["kindle"]["zones"] = {"field_01": ["z3"]}
 		if c == "turns":   # 순번과 화면 밖 막기만
 			bal["turns"]["notice"] = 0.0
 		for t: Dictionary in bal["turns"]["tiers"]:
@@ -91,6 +93,7 @@ func _run(data: GameData, seed_value: int) -> Dictionary:
 		cmd.clear_presses()
 		cmd.attack_held = false
 		cmd.target_id = -1
+		cmd.move_held = false
 		if pl.act != Player.Act.DOWN:
 			if pl.hp < pl.hp_max * 0.4 and pl.flask_charges > 0:
 				cmd.presses[&"flask"] = true
@@ -103,6 +106,10 @@ func _run(data: GameData, seed_value: int) -> Dictionary:
 				e = null
 			if e != null:
 				cmd.cursor = e.pos
+				var seen := w.nav.line_clear(pl.pos, e.pos)   # 담 너머면 쏘지 않고 돌아간다
+				cmd.move_held = not seen
+				cmd.move_pressed = not seen and not pl.has_target
+			if e != null and not cmd.move_held:
 				cmd.target_id = e.id
 				cmd.attack_held = true
 				cmd.attack_pressed = pl.attack_target != e.id

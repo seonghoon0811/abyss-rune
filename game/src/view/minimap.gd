@@ -402,7 +402,7 @@ func _draw_overlay() -> void:
 				o.draw_circle(sz, 4.0, Color(0, 0, 0, 0.6))
 				o.draw_colored_polygon(PackedVector2Array([sz + Vector2(-3, 3), sz + Vector2(0, -4), sz + Vector2(3, 3)]), Color(1.0, 0.7, 0.3))
 				_small_label(sz + Vector2(0, 24), str(z.get("name", "")), Color(1.0, 0.86, 0.55))
-	# 퀘스트 느낌표·물음표와 할 일 자리(g1.3.270): 이름 글자에 가리지 않게 그 뒤에
+	# 퀘스트 느낌표·물음표와 할 일 자리(g1.3.275): 이름 글자에 가리지 않게 그 뒤에
 	QuestMarks.draw_on(o, world, func(q: Vector2) -> Vector2: return _to_screen(q, p, scale_px), _is_seen, c, lim, 1.0)
 	# 돌아가는 문(귀환)
 	if world.portal_here():

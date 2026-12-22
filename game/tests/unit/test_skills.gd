@@ -288,3 +288,31 @@ func test_same_time_strikes_all_fire() -> void:
 			if e["kind"] == &"skill_strike" and e["key"] == key:
 				seen[int(e["i"])] = true
 		check(seen.size() == strikes.size(), "%s %s 판정 %d개 모두(본 것 %s)" % [pair[0], key, strikes.size(), str(seen.keys())])
+
+
+## 공격 단추를 누른 채 기술을 써도 판정이 나간 뒤에야 끊긴다(g1.3.271 — 점등사 서리 각인·잿불 각인이 터지기 전에 평타로 끊겨 룬빛만 쓰고 아무 일도 없었다).
+func test_held_attack_never_cuts_a_skill_before_it_lands() -> void:
+	var balance := default_data().balance
+	for cid: String in balance["classes"]:
+		var arts: Variant = balance["classes"][cid]
+		if not arts is Dictionary:
+			continue
+		for pool: String in ["arts", "letters", "words"]:
+			for id: Variant in (arts as Dictionary).get(pool, {}):
+				var def: Variant = arts[pool][id]
+				if not def is Dictionary or not (def as Dictionary).has("cancel") or not (def as Dictionary).has("strikes"):
+					continue
+				var last := 0.0
+				for sp: Dictionary in def["strikes"]:
+					last = maxf(last, float(sp.get("t", 0.0)))
+				check(float(def["cancel"]) > last, "%s %s 끊을 수 있는 때 %.2f > 마지막 판정 %.2f" % [cid, id, def["cancel"], last])
+	var w := _world()
+	w.set_class("mage")
+	w.player.rune = 200.0
+	var cmd := _cmd(w.player.pos + Vector2(4, 0), &"skill_q")
+	cmd.attack_held = true
+	var seen := 0
+	for e in _run(w, cmd, 1.0):
+		if e["kind"] == &"skill_strike" and e["key"] == &"skill_q":
+			seen += 1
+	check(seen == 2, "공격을 누른 채 쓴 서리 각인도 판정 둘이 나감(본 것 %d)" % seen)

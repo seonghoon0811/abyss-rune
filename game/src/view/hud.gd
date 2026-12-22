@@ -44,8 +44,8 @@ var slots: CharacterSlots       ## 캐릭터 고르기·만들기(g1.3.13x)
 var dock: MenuDock          ## 오른쪽 아래 메뉴 단추(g1.3.49)
 var window: InfoWindow      ## 캐릭터·가방·스킬 창
 var talk: TalkWindow        ## 야영지 사람과 말 걸기 창(NPC 상호작용 기준서 v1)
-var speech: Speech          ## 말하는 사람 머리 위 말풍선(g1.3.270)
-var _todo := Label.new()    ## 지금 할 일 한 줄(작은 지도 구역 이름 밑, g1.3.270)
+var speech: Speech          ## 말하는 사람 머리 위 말풍선(g1.3.275)
+var _todo := Label.new()    ## 지금 할 일 한 줄(작은 지도 구역 이름 밑, g1.3.275)
 var _todo_flash := 0.0
 var craft: CraftWindow      ## 두르간 잿불 화로(g1.3.195 — 빛 붓기·룬 모으기·부수기)
 
@@ -127,10 +127,10 @@ func _draw_cast() -> void:
 	var f := UiKit.serif()
 	var tw := f.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
 	_cast.draw_string_outline(f, Vector2(c.x - tw * 0.5, r.position.y - 14.0), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 5, Color(0, 0, 0, 0.85))
-	_cast.draw_string(f, Vector2(c.x - tw * 0.5, r.position.y - 14.0), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, UiKit.GOLD)
+	UiProbe.ds(_cast, f, Vector2(c.x - tw * 0.5, r.position.y - 14.0), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, UiKit.GOLD)
 	var hw := UiKit.SANS_R.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
 	_cast.draw_string_outline(UiKit.SANS_R, Vector2(c.x - hw * 0.5, r.end.y + 24.0), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color(0, 0, 0, 0.8))
-	_cast.draw_string(UiKit.SANS_R, Vector2(c.x - hw * 0.5, r.end.y + 24.0), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UiKit.BONE_DIM)
+	UiProbe.ds(_cast, UiKit.SANS_R, Vector2(c.x - hw * 0.5, r.end.y + 24.0), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UiKit.BONE_DIM)
 
 
 func setup(version: String, _stage: String, world: World) -> void:
@@ -231,7 +231,7 @@ func setup(version: String, _stage: String, world: World) -> void:
 	_zone_rule.offset_top = mm_b + 30.0
 	_zone_rule.offset_bottom = mm_b + 30.0 + 14.0
 
-	# 지금 할 일 한 줄(g1.3.270, 기획서 21): 구역 이름 장식 줄 바로 밑. 바뀌면 잠깐 밝아진다
+	# 지금 할 일 한 줄(g1.3.275, 기획서 21): 구역 이름 장식 줄 바로 밑. 바뀌면 잠깐 밝아진다
 	_todo.anchor_left = 1.0
 	_todo.anchor_right = 1.0
 	_todo.offset_left = mm_cx - 150.0
@@ -427,6 +427,9 @@ func on_events(list: Array[Dictionary]) -> void:
 				_say("경험치 %d · 빛 조각 %d" % [int(e["xp"]), int(e["shards"])])
 			&"map_loaded":
 				minimap.rebuild()
+				if _banner_pri == 0:   # 앞 지도 이름이 아직 떠 있으면 바로 걷는다(새 지도에 앞 지도 이름이 뜨던 것, g1.3.267)
+					_banner_t = 0.0
+					_banner_queue = _banner_queue.filter(func(q: Array) -> bool: return int(q[1]) != 0)
 				show_banner(str(e["name"]))
 				_set_zone(str(e["name"]))
 				# g1.3.117 성훈 님 12-21 「이렇게 길게 표기되어 있는데 너무 별로」: 들어갈 때는 참고작처럼 이름(띠) + 짧은 한 줄
@@ -496,7 +499,11 @@ func on_events(list: Array[Dictionary]) -> void:
 				_say("약탈단이 지키는 등불 · 이 거점을 되찾으면 밝힐 수 있다 · 남은 무리 %d" % int(e["left"]))
 			&"hold_freed":
 				show_banner("거점 해방 · %s" % str(e["name"]), 2)
-				_say("%s · 이곳 등불이 귀환 지점이 되었다 · 빛 플라스크 충전" % str(e["text"]))
+				_say("%s · 이곳 등불이 귀환 지점이 되었다 · 숨등이 커졌다" % str(e["text"]))
+			&"boss_phase":
+				show_banner(str(e["name"]), 1)
+			&"relay_lit":
+				_say("계단 앞 룬이 켜졌다 · 교대 시각이다")
 			&"horde_start":
 				show_banner(str(e["name"]), 2)
 				if str(e["say"]) != "":
@@ -510,7 +517,7 @@ func on_events(list: Array[Dictionary]) -> void:
 				_say("%s · 떼가 도로 재가 되었다" % str(e["name"]))
 			&"lamp_lit":
 				if not bool(e.get("quiet", false)):
-					show_banner("귀환 등불 · %s · 빛 플라스크 충전" % str(e["name"]), 1)
+					show_banner("귀환 등불 · %s · 숨등이 커졌다" % str(e["name"]), 1)
 			&"hit":
 				target.on_hit(int(e["id"]))
 			&"auto_afterimage":
@@ -560,11 +567,25 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"interact_none":
 				_say("곁에 살필 것이 없다")
 			&"settle_entered":
-				_say("등불 빛 안 · 빛 플라스크 충전" + (" · 이곳 사람에게 귀환지로 부탁할 수 있다" if bool(e["first"]) and bool(e["home"]) else ""))
+				_say("등불 빛 안 · 숨등에 빛이 가득 찼다" + (" · 이곳 사람에게 귀환지로 부탁할 수 있다" if bool(e["first"]) and bool(e["home"]) else ""))
 			&"home_set":
 				_say("귀환지 · %s" % str(e["name"]))
 			&"mark_added":
 				_say("지도에 자리 하나를 표시했다 · Tab 지도")
+			&"kindle_step":
+				if int(e["step"]) == 1:
+					_say("등불이 달아오른다 · 쉬던 무리가 이쪽을 본다 · 밝힌 귀환 등불 곁에서 G를 누르면 옮길 수 있다")
+				elif int(e["step"]) == 2:
+					_say("등불이 타오른다 · 강한 무리가 다가온다")
+			&"kindle_banked":
+				_say("달아오른 빛을 귀환 등불에 옮겼다 · 빛 조각 %d" % int(e["shards"]))
+			&"horde_hush":
+				_say("불빛이 낮아지고 소리가 끊겼다")
+			&"horde_wave":
+				if int(e["n"]) == 1:
+					show_banner("땅이 대답한다", 2)
+			&"horde_end":
+				_say("몰려온 무리를 모두 쓰러뜨렸다 · 빛 조각 %d" % int(e["shards"]) if bool(e["won"]) else "빛이 멀어지자 무리가 재로 돌아갔다")
 			&"vigil_started":
 				_say(str(e["text"]))
 			&"vigil_failed":
@@ -582,7 +603,7 @@ func _on_interact_done(e: Dictionary) -> void:
 	if float(e.get("xp", 0.0)) > 0.0:
 		got.append("경험치 %d" % int(e["xp"]))
 	if int(e.get("flask", 0)) > 0:
-		got.append("빛 플라스크 %d" % int(e["flask"]))
+		got.append("숨등에 담긴 빛")
 	var what := str(e["what"])
 	match what:
 		"stele":
@@ -612,7 +633,7 @@ func _on_place_solved(e: Dictionary) -> void:
 	if int(e.get("shards", 0)) > 0:
 		parts.append("빛 조각 %d" % int(e["shards"]))
 	if bool(e.get("flask", false)):
-		parts.append("빛 플라스크 충전")
+		parts.append("숨등에 빛이 가득")
 	_say(" · ".join(parts))
 	var rec: Dictionary = (_world.data.settlements.get("records", {}) as Dictionary).get(str(e.get("record", "")), {})
 	if not rec.is_empty():

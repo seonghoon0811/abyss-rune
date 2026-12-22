@@ -4632,10 +4632,17 @@
    "type": "reward",
    "reward": "named",
    "at": [
-    54,
-    -104
+    79,
+    -94
    ],
-   "name": "네임드"
+   "name": "굶주린 순례자 엘다",
+   "mobs": [
+    [
+     "brute",
+     "named",
+     "elda"
+    ]
+   ]
   },
   {
    "id": "b4",
@@ -4714,10 +4721,29 @@
    "type": "reward",
    "reward": "named",
    "at": [
-    -9.0,
-    -84.0
+    149.0,
+    -79.0
    ],
-   "name": "네임드"
+   "name": "밤을 우는 것",
+   "mobs": [
+    [
+     "beast_alpha",
+     "named",
+     "beast_howler"
+    ],
+    [
+     "hound",
+     ""
+    ],
+    [
+     "hound",
+     ""
+    ],
+    [
+     "hound",
+     ""
+    ]
+   ]
   },
   {
    "id": "mine",
@@ -4775,7 +4801,22 @@
     30.5,
     43.0
    ],
-   "name": "네임드"
+   "name": "빚 받는 네드",
+   "mobs": [
+    [
+     "xbow",
+     "named",
+     "xbow_ned"
+    ],
+    [
+     "raider",
+     ""
+    ],
+    [
+     "raider",
+     ""
+    ]
+   ]
   },
   {
    "id": "b8",
@@ -10461,15 +10502,6 @@
     -63.5
    ],
    "yaw": 243
-  },
-  {
-   "m": "cairn",
-   "at": [
-    146.5,
-    -67.5
-   ],
-   "yaw": 310,
-   "r": 0.7
   },
   {
    "m": "st_lamptower",

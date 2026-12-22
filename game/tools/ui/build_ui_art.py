@@ -582,7 +582,7 @@ def build_panel():
 # ---------------------------------------------------------------- 스킬 그림
 ICONS = [
     # (칸 종류, [(game-icons 경로, 크기, 가로 밀기, 세로 밀기, 돌림°)], 빛 색, 몸 색 경사)
-    ("flask", [("lorc/round-bottom-flask", 0.8, 0, 0, 0)], (0.9, 0.35, 0.2), "bone"),
+    ("flask", [], (1.0, 0.86, 0.62), "bone"),   # 숨등 — bake_vessel.py tiles가 구운 그림을 끝에 붙임(g1.3.225)
     ("slash", [("lorc/quick-slash", 0.84, 0.1, 0.02, 0), ("lorc/broadsword", 0.56, -0.13, 0.1, 0)], (1.0, 0.62, 0.25), "bone"),
     ("move", [("lorc/boot-prints", 0.74, 0, 0, 0)], (0.75, 0.6, 0.42), "bone"),
     ("skill_q", [("lorc/spinning-sword", 0.86, 0, 0, 0)], (1.0, 0.6, 0.2), "ember"),        # 회오리(g1.3.53)
@@ -732,17 +732,6 @@ def build_icons(icon_dir):
         vert = np.clip(1 - y / N, 0, 1)
         t = 0.25 + 0.55 * diff + 0.25 * vert
         body = _ramp(t, RAMPS[ramp])
-        if kind == "flask":
-            # 병 속 액체: 아래쪽 덩어리를 검붉게
-            lab, nlab = ndi.label(m > 0.5)
-            if nlab > 1:
-                sizes = ndi.sum(np.ones_like(m), lab, range(1, nlab + 1))
-                cys = ndi.center_of_mass(np.ones_like(m), lab, range(1, nlab + 1))
-                for k in range(nlab):
-                    if sizes[k] > 2000 and cys[k][0] > N * 0.55:
-                        liq = blur((lab == k + 1).astype(np.float32), 1.5)
-                        red = _ramp(t, [(0.95, 0.45, 0.3), (0.55, 0.08, 0.05), (0.15, 0.02, 0.02)])
-                        body = body * (1 - liq[..., None]) + red * liq[..., None]
         grit = 0.93 + 0.12 * fbm((N, N), 14, 3, 200 + i)
         body *= grit[..., None]
         # 빛 번짐(실루엣 둘레 호박빛) + 넓은 아지랑이
@@ -766,6 +755,9 @@ def build_icons(icon_dir):
         col = np.clip(col, 0, 1)
         im = Image.fromarray((col * 255 + 0.5).astype(np.uint8), "RGB").resize((ICON_PX, ICON_PX), Image.LANCZOS)
         atlas.paste(im.convert("RGBA"), ((i % 3) * ICON_PX, (i // 3) * ICON_PX))
+    tiles = os.path.join(OUT, "breath_tiles.png")   # 숨등(블렌더 렌더): 오른쪽 = 가득
+    if os.path.exists(tiles):
+        atlas.paste(Image.open(tiles).convert("RGBA").crop((256, 0, 512, 256)).resize((ICON_PX, ICON_PX), Image.LANCZOS), (0, 0))
     atlas.save(os.path.join(OUT, "icons.png"))
     print("   icons.png", atlas.size)
 

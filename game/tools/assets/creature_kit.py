@@ -179,7 +179,7 @@ def _action(arm, name: str, length: float, keys: dict) -> None:
         # → 뼈 지역 축(X = 세계 X, Y = 세계 위, Z = 세계 −Y)으로 바꿈
         up = (rb.tail_local - rb.head_local).normalized().z > 0.99
         for t, rot, loc, scl in ks:
-            if up:
+            if up and not isinstance(rot, Quaternion):
                 if rot is not None:
                     rot = (rot[0], rot[2], -rot[1])
                 if loc is not None:
@@ -187,7 +187,8 @@ def _action(arm, name: str, length: float, keys: dict) -> None:
             f = 1 + round(t * FPS)
             frames.add(f)
             if rot is not None:
-                pb.rotation_quaternion = Euler([math.radians(x) for x in rot]).to_quaternion()
+                # Quaternion이면 그대로(다리 IK가 뼈 지역 회전을 직접 계산), 아니면 오일러(도)
+                pb.rotation_quaternion = rot if isinstance(rot, Quaternion) else Euler([math.radians(x) for x in rot]).to_quaternion()
                 pb.keyframe_insert("rotation_quaternion", frame=f)
             if loc is not None:
                 pb.location = Vector(loc)
@@ -326,6 +327,63 @@ def _gait(arm, names: list[str], period: float, lift: float, swing: float, group
     return keys
 
 
+def _gait_ik(arm, legs: list[str], period: float, stride: float, lift: float, duty: float, offsets: list[float],
+             body_bob: float, n: int = 16) -> dict:
+    """발을 땅에 붙인 걸음(g1.3.219, 성훈 님 12-22 「걷는 모션도 없고 떠다닌다」): 다리마다 발끝 자리를 정하고
+    두 마디 IK로 엉덩이·무릎 뼈 회전을 푼다. 디딘 동안(duty) 발끝은 땅(높이 0)에 붙은 채 몸 뒤로 stride만큼 곧게 밀리고,
+    나머지는 lift 높이 호를 그리며 앞으로 옮긴다 → 동작 1배 보폭 = stride ÷ (duty × period) m/s.
+    앞 = Blender −Y. offsets[i] = 다리 i의 위상(0..1). 무릎은 엉덩이·발을 잇는 세로 평면에서 위로 굽는다.
+    전엔 엉덩이 뼈만 들고 흔들어(_gait) 발이 앞뒤로 거의 안 가고 땅 밑으로 들어갔다(gait_audit: 보폭 0.2m/s·땅 밑 0.45m)."""
+    fwd = Vector((0, -1, 0))
+    keys: dict = {}
+    body_rest = arm.data.bones["body"].head_local.copy()
+    bobs = [body_bob * abs(math.sin(i / n * math.tau * 2)) for i in range(n + 1)]
+    keys["body"] = [(period * i / n, (0, 0, 0), (0, 0, bobs[i]), None) for i in range(n + 1)]
+    for li, nm in enumerate(legs):
+        ba = arm.data.bones[f"{nm}_a"]
+        bb = arm.data.bones[f"{nm}_b"]
+        hip0 = ba.head_local.copy()
+        kn0 = ba.tail_local.copy()
+        ft0 = bb.tail_local.copy()
+        l1 = (kn0 - hip0).length
+        l2 = (ft0 - kn0).length
+        ma = ba.matrix_local.to_3x3()
+        mb = bb.matrix_local.to_3x3()
+        ra = (kn0 - hip0).normalized()
+        rb = (ft0 - kn0).normalized()
+        ka, kb = [], []
+        for i in range(n + 1):
+            ph = (i / n + offsets[li]) % 1.0
+            if ph < duty:
+                f = ft0 + fwd * stride * (0.5 - ph / duty)
+            else:
+                u = (ph - duty) / (1.0 - duty)
+                f = ft0 + fwd * stride * (-0.5 + u) + Vector((0, 0, lift * math.sin(math.pi * u)))
+            hip = hip0 + Vector((0, 0, bobs[i]))
+            d = f - hip
+            dl = min(d.length, (l1 + l2) * 0.999)
+            dn = d.normalized()
+            a = (l1 * l1 - l2 * l2 + dl * dl) / (2 * dl)
+            h = math.sqrt(max(l1 * l1 - a * a, 0.0))
+            upv = Vector((0, 0, 1)) - dn * dn.z
+            upv = upv.normalized() if upv.length > 1e-4 else Vector((0, 0, 1))
+            knee = hip + dn * a + upv * h
+            da = (knee - hip).normalized()
+            db = (hip + dn * dl - knee).normalized()
+            qa = ra.rotation_difference(da)                    # 뼈대 공간에서 엉덩이 뼈를 돌리는 회전
+            qa_loc = (ma.inverted() @ qa.to_matrix() @ ma).to_quaternion()
+            rb_now = qa @ rb
+            qb = rb_now.rotation_difference(db)
+            mb_now = qa.to_matrix() @ mb
+            qb_loc = (mb_now.inverted() @ qb.to_matrix() @ mb_now).to_quaternion()
+            t = period * i / n
+            ka.append((t, qa_loc, None, None))
+            kb.append((t, qb_loc, None, None))
+        keys[f"{nm}_a"] = ka
+        keys[f"{nm}_b"] = kb
+    return keys
+
+
 def build_resonator(out: str) -> None:
     """공명 기계: 납작한 석재 등딱지(지름 0.8m) + 등 위 금빛 공명 핵 셋 + 합금 다리 넷(몸 높이 0.35m)."""
     _reset()
@@ -355,8 +413,9 @@ def build_resonator(out: str) -> None:
     names = [f"leg_{i}" for i in range(4)]
     groups = [0, 1, 0, 1]
     _action(arm, "z_idle", 1.6, {"body": _loop(8, 1.6, lambda ph: ((0, 0, 0), (0, 0, 0.015 * math.sin(ph * math.tau)), None))})
-    _action(arm, "z_walk", 0.7, _gait(arm, names, 0.7, 25, 18, groups, 0.02))
-    _action(arm, "z_run", 0.45, _gait(arm, names, 0.45, 30, 24, groups, 0.03))
+    # 대각선 다리 짝(0·2 / 1·3)이 함께 딛는 걸음 — 발끝이 땅에 붙어 밀린다(g1.3.219 IK, 보폭 걷기 0.57·뛰기 1.6m/s)
+    _action(arm, "z_walk", 0.7, _gait_ik(arm, names, 0.7, 0.24, 0.07, 0.6, [0.0, 0.5, 0.0, 0.5], 0.015))
+    _action(arm, "z_run", 0.45, _gait_ik(arm, names, 0.45, 0.34, 0.1, 0.47, [0.0, 0.5, 0.0, 0.5], 0.025))
     # 터지기 직전: 몸을 낮췄다 들며 부르르 떪(게임 예고 0.9초 동안 되풀이) — 핵이 커짐
     kb = {"body": [(i * 0.05, (6 * (-1) ** i, 0, 4 * (-1) ** (i + 1)), (0, 0, -0.06 + 0.002 * i), 1.0 + 0.012 * i) for i in range(19)]}
     _action(arm, "atk_blast", 0.9, kb)
@@ -476,8 +535,9 @@ def build_rift_mother(out: str) -> None:
               "claw_l": _loop(8, 2.4, lambda ph: ((6 * math.sin(ph * math.tau), 0, 4), None, None)),
               "claw_r": _loop(8, 2.4, lambda ph: ((6 * math.sin(ph * math.tau + 1), 0, -4), None, None))}
     _action(arm, "z_idle", 2.4, k_idle)
-    for name, L, lift, sw in (("z_walk", 1.1, 22, 16), ("z_run", 0.7, 28, 22)):
-        kw = _gait(arm, names, L, lift, sw, groups, 0.04)
+    # 세 다리씩 번갈아(곤충 세발 걸음) — 발끝 결정 침이 땅에 박힌 채 밀린다(g1.3.219 IK, 보폭 걷기 0.77·뛰기 1.95m/s)
+    for name, L, st, lift, duty in (("z_walk", 1.1, 0.55, 0.16, 0.65), ("z_run", 0.7, 0.75, 0.24, 0.55)):
+        kw = _gait_ik(arm, names, L, st, lift, duty, [0.5 * g for g in groups], 0.04)
         kw["abdomen"] = _loop(8, L, lambda ph: ((3 * math.sin(ph * math.tau * 2), 4 * math.sin(ph * math.tau), 0), None, None))
         _action(arm, name, L, kw)
     # 집게 내려찍기: 앞을 들었다(0.6초) 두 집게로 땅을 찍음(0.85초) — 큰 몸 보스의 기본 공격

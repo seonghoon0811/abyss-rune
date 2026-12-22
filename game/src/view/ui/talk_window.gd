@@ -387,15 +387,15 @@ func _draw() -> void:
 	# 이름 · 칭호
 	var name_s := str(_person.get("name", ""))
 	draw_string_outline(serif, Vector2(PAD, 62.0), name_s, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, 6, Color(0, 0, 0, 0.85))
-	draw_string(serif, Vector2(PAD, 62.0), name_s, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, UiKit.GOLD)
-	draw_string(UiKit.SANS_R, Vector2(PAD, 86.0), str(_person.get("title", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UiKit.BONE_DIM)
+	UiProbe.ds(self, serif, Vector2(PAD, 62.0), name_s, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, UiKit.GOLD)
+	UiProbe.ds(self, UiKit.SANS_R, Vector2(PAD, 86.0), str(_person.get("title", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UiKit.BONE_DIM)
 	if _mode in ["offer", "oath", "shop", "forge", "stash", "rune"]:
 		_draw_purse()
 	_rule(96.0)
 	# 말
 	var y := 112.0 + BODY_SIZE
 	for line in _body_lines:
-		draw_string(serif, Vector2(PAD, y), line, HORIZONTAL_ALIGNMENT_LEFT, -1, BODY_SIZE, Color(0.88, 0.84, 0.76))
+		UiProbe.ds(self, serif, Vector2(PAD, y), line, HORIZONTAL_ALIGNMENT_LEFT, -1, BODY_SIZE, Color(0.88, 0.84, 0.76))
 		y += BODY_SIZE + 9.0
 	_rule(_rows_top - 14.0)
 	# 줄들
@@ -439,7 +439,7 @@ func _draw() -> void:
 			col = col.lightened(0.25)
 		var base_y := rr.position.y + _row_h() * 0.5 + ROW_SIZE * 0.36
 		if mark != "":
-			draw_string(UiKit.SANS, Vector2(rr.position.x + 10.0, base_y), mark, HORIZONTAL_ALIGNMENT_LEFT, -1, 12,
+			UiProbe.ds(self, UiKit.SANS, Vector2(rr.position.x + 10.0, base_y), mark, HORIZONTAL_ALIGNMENT_LEFT, -1, 12,
 				col if kind == "record" else UiKit.AMBER)
 		var right := str(row.get("right", ""))
 		var lw := rr.size.x - 40.0
@@ -449,16 +449,16 @@ func _draw() -> void:
 		var fs := ROW_SIZE
 		while fs > 12 and UiKit.SANS_R.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > lw:
 			fs -= 1
-		draw_string(UiKit.SANS if kind == "service" else UiKit.SANS_R, Vector2(rr.position.x + 30.0, base_y), label,
+		UiProbe.ds(self, UiKit.SANS if kind == "service" else UiKit.SANS_R, Vector2(rr.position.x + 30.0, base_y), label,
 			HORIZONTAL_ALIGNMENT_LEFT, lw, fs, col)
 		if right != "":
 			var rw := UiKit.SANS_R.get_string_size(right, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-			draw_string(UiKit.SANS_R, Vector2(rr.end.x - rw - 8.0, base_y), right, HORIZONTAL_ALIGNMENT_LEFT, -1, 13,
+			UiProbe.ds(self, UiKit.SANS_R, Vector2(rr.end.x - rw - 8.0, base_y), right, HORIZONTAL_ALIGNMENT_LEFT, -1, 13,
 				UiKit.BONE_DIM if kind == "oath" else (UiKit.AMBER if not bool(row.get("off", false)) else UiKit.BONE_DIM))
 		if kind == "record":
 			var place := str(row.get("place", ""))
 			var pw := UiKit.SANS_R.get_string_size(place, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-			draw_string(UiKit.SANS_R, Vector2(rr.end.x - pw - 8.0, base_y), place, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiKit.BONE_DIM)
+			UiProbe.ds(self, UiKit.SANS_R, Vector2(rr.end.x - pw - 8.0, base_y), place, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiKit.BONE_DIM)
 	_draw_gear_extra()
 
 
@@ -488,7 +488,7 @@ func _draw_gear_extra() -> void:
 					draw_rect(r, Color(1.0, 0.85, 0.55, 0.8), false, 1.5)
 		var cnt := "%d / %d" % [world.stash.size(), n]
 		var cw := UiKit.SANS_R.get_string_size(cnt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-		draw_string(UiKit.SANS_R, Vector2(W - PAD - cw, _rows_top - 18.0), cnt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiKit.BONE_DIM)
+		UiProbe.ds(self, UiKit.SANS_R, Vector2(W - PAD - cw, _rows_top - 18.0), cnt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiKit.BONE_DIM)
 		if hov_j >= 0:
 			var it: Dictionary = world.stash[hov_j]
 			var g := world.player.growth
@@ -501,7 +501,7 @@ func _draw_purse() -> void:
 	var g := world.player.growth
 	var s1 := "빛 조각 %d" % g.shards
 	var w1 := UiKit.SANS.get_string_size(s1, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-	draw_string(UiKit.SANS, Vector2(W - PAD - w1, 60.0), s1, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UiKit.AMBER)
+	UiProbe.ds(self, UiKit.SANS, Vector2(W - PAD - w1, 60.0), s1, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UiKit.AMBER)
 	var s2 := ""
 	if _mode == "offer":
 		s2 = "야영지 빛 %d / %d" % [g.camp_light(), (g.cfg.get("camp_light", []) as Array).size()]
@@ -509,7 +509,7 @@ func _draw_purse() -> void:
 		s2 = "맹세 불씨 %d / %d" % [g.oaths.size(), g.oath_slots()]
 	if s2 != "":
 		var w2 := UiKit.SANS_R.get_string_size(s2, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-		draw_string(UiKit.SANS_R, Vector2(W - PAD - w2, 84.0), s2, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UiKit.BONE_DIM)
+		UiProbe.ds(self, UiKit.SANS_R, Vector2(W - PAD - w2, 84.0), s2, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UiKit.BONE_DIM)
 
 
 func _rule(y: float) -> void:

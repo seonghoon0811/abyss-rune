@@ -67,8 +67,8 @@ var _say_who := -1
 var _say_t := 0.0
 var _say_clock := 0.0
 var _say_text := ""
-var marked: Dictionary = {}  ## 느낌표·밝은 물음표가 뜬 사람(talk 키): 혼잣말로 표시를 가리지 않는다(g1.3.270)
-var hush := false            ## 이야기 장면이 나오는 동안 둘레 혼잣말을 쉰다(g1.3.270)
+var marked: Dictionary = {}  ## 느낌표·밝은 물음표가 뜬 사람(talk 키): 혼잣말로 표시를 가리지 않는다(g1.3.275)
+var hush := false            ## 이야기 장면이 나오는 동안 둘레 혼잣말을 쉰다(g1.3.275)
 var _pools: Array[Vector4] = []   ## 빛 웅덩이(x, z, 반지름, 세기) — 지도를 다 지은 뒤 한 번에 그린다(_build_pools)
 const POOL_SHADER: Shader = preload("res://src/view/shaders/light_pool.gdshader")
 const POOL_FP := 0.35   ## 고급 그리기에서 그린 빛 웅덩이 세기 배율(g1.3.81)
@@ -148,7 +148,7 @@ func build(m: MapDef, grid: NavGrid) -> void:
 	if map.kind == "dungeon":
 		if halls == null:   # 건물이 있는 지하·높은 곳(g1.3.178)은 바닥·벽도 HallView가 짓는다
 			_build_dungeon_shell()
-		if below != null:
+		if map.theme == "tower":
 			_build_below()
 	else:
 		_build_ground()
@@ -182,10 +182,11 @@ const BELOW_Y := -17.0       ## 등탑 위에서 내려다본 아래 땅 높이
 
 ## 등탑 위(theme tower, g1.3.178): 아래에 수도원 지붕들이 안개에 잠겨 내려다보인다. 두 지도의 좌표가 같아 그대로 겹친다.
 func _build_below() -> void:
-	var hv := HallView.new()
-	hv.position.y = BELOW_Y
-	add_child(hv)
-	hv.build_roofs(self, below)
+	if below != null:
+		var hv := HallView.new()
+		hv.position.y = BELOW_Y
+		add_child(hv)
+		hv.build_roofs(self, below)
 	var mesh := PlaneMesh.new()
 	mesh.size = Vector2(260, 260)
 	var mi := MeshInstance3D.new()
@@ -1557,10 +1558,43 @@ func _place_batch(model: String, p: Vector2, wid: float, hgt: float, yaw: float,
 						return
 		if ty < -0.5 or terrain.slope_at(p) > 0.4:
 			ty -= 0.25 * wid if wid > 0.0 else 0.0   # 비탈·낭떠러지에선 더 묻어 밑이 뜨지 않게
-	var origin := Vector3(p.x, sink - bb.position.y * sy + ty, p.y)
 	var tall := bb.size.y * sy
+	if nav != null and tall > STEP_OVER and (model in HEAPS or (model in JUTS and not _hand)):
+		# g1.3.267: 무더기·낮은 담이 걷는 칸을 덮으면 화면에선 몸이 돌더미를 뚫고 지나간다 → 담은 빼고, 무더기는 밟고 넘을 높이로 낮춘다
+		if _on_walk(p, Vector2(bb.size.x * sx, bb.size.z * sx) * 0.4, yaw) > 0.12:
+			if model.begins_with("ruin_wall"):
+				return
+			if model not in HEAPS:   # 뒤틀린 가시·큰 바위: 낮추면 모양이 무너지므로 통째로 작게, 그래도 덮으면 뺀다
+				for f: float in [0.8, 0.6]:
+					if _on_walk(p, Vector2(bb.size.x * sx, bb.size.z * sx) * 0.4 * f, yaw) <= 0.12:
+						basis = Basis(Vector3.UP, yaw).scaled(Vector3(sx, sy, sx) * f)
+						_add_batch(model, Transform3D(basis, Vector3(p.x, (sink - bb.position.y * sy) * f + ty, p.y)), p, shadow and tall * f >= 1.0,
+							tall * f >= 1.6 and _dist_at(p) < OCC_REACH)
+						return
+				return
+			sy *= STEP_OVER / tall
+			tall = STEP_OVER
+			basis = Basis(Vector3.UP, yaw).scaled(Vector3(sx, sy, sx))
+	var origin := Vector3(p.x, sink - bb.position.y * sy + ty, p.y)
 	# 걷는 곳 가까이 있는 키 큰 모델만 가림 처리 재질(잘라 내기 셰이더는 조금 비싸서 먼 숲은 보통 재질)
 	_add_batch(model, Transform3D(basis, origin), p, shadow and tall >= 1.0, tall >= 1.6 and _dist_at(p) < OCC_REACH)
+
+
+## 무더기·잔해·낮은 담(걷는 곳을 덮으면 낮추거나 뺀다) · 밟고 넘어가 보이는 높이(m)
+const HEAPS := ["dirt_heap", "rubble_a", "rubble_b", "hay_rot", "ruin_wall_low"]
+const STEP_OVER := 0.4
+var _hand := false   ## 지도에 손으로 놓은 소품을 세우는 중(빼거나 줄이지 않는다 — 막힘이 따로 있음)
+const JUTS := ["twist_spike", "twist_spike_b", "boulder_big", "wall_slump", "broken_column", "mine_cart"]   ## 가장자리 큰 덩이
+
+
+## 모델 바닥 네모(half = 반 너비) 25점 중 걸을 수 있는 자리의 몫 0~1.
+func _on_walk(p: Vector2, half: Vector2, yaw: float) -> float:
+	var n := 0
+	for a: float in [-1.0, -0.5, 0.0, 0.5, 1.0]:
+		for b: float in [-1.0, -0.5, 0.0, 0.5, 1.0]:
+			if nav.walkable(p + Vector2(a * half.x, b * half.y).rotated(-yaw)):
+				n += 1
+	return n / 25.0
 
 
 func _add_batch(model: String, xf: Transform3D, p: Vector2, casts: bool, occ: bool) -> void:
@@ -2602,6 +2636,12 @@ var _spin_t := 0.0
 ## 소품(지도 데이터 props): 폐허 조각·석상·룬 비석·도관 파편·등불 기둥·통·상자.
 ## 키 큰 것은 따로 놓는 노드(그림자·가림 처리), 잔해 같은 낮은 것은 묶음.
 func _build_props() -> void:
+	_hand = true
+	_build_props_all()
+	_hand = false
+
+
+func _build_props_all() -> void:
 	for pr in map.props:
 		var model := str(pr["m"])
 		if model == "ab_none":
@@ -3102,7 +3142,7 @@ func _tick_say() -> void:
 		_say_who = -1
 
 
-## 지금 혼잣말하는 사람(말풍선 Speech가 그린다, g1.3.270). 없으면 빈 사전.
+## 지금 혼잣말하는 사람(말풍선 Speech가 그린다, g1.3.275). 없으면 빈 사전.
 func saying() -> Dictionary:
 	if _say_who < 0:
 		return {}
@@ -3122,7 +3162,7 @@ func speaker_head(who: String) -> Vector3:
 	return Vector3.INF
 
 
-# ------------------------------------------------------------------ 걸어서 옮기는 사람(g1.3.270)
+# ------------------------------------------------------------------ 걸어서 옮기는 사람(g1.3.275)
 
 ## 지도 데이터 walks = [{on 조건, path [[x, y] …], face, anim, gone}]: 조건이 켜지면 그 길을 걸어가 멈춘다(gone = 가서 사라짐).
 ## 화면 밖(20m 밖)이면 빨리 가서, 먼저 도착한 내 앞에 갑자기 나타나지 않는다. 지도를 처음 그릴 때와 저장을 불러올 때는 끝자리에 바로 선다.

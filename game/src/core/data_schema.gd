@@ -61,10 +61,20 @@ const BALANCE: Dictionary = {
 		"blink?": "bool",    # 점등사 점멸(g1.3.113)
 	},
 	"flask": {
-		"charges": "num:0..10",
+		"cap": "num:1..1000",
+		"cap_lamp": "num:0..100",
+		"cap_max": "num:1..1000",
+		"sip": "num:1..1000",
+		"min_pour": "num:0..100",
 		"heal": "num:0..1",
+		"burst": "num:0..1",
 		"time": "num:0..10",
-		"kills_per_charge": "num:1..100",
+		"wait": "num:0..10",
+		"trickle": "num:0..50",
+		"gain": "dict",
+		"boss_step": "num:0.01..1",
+		"boss_spill": "num:0..100",
+		"boon": "dict",
 	},
 	"growth": {   # 5단계 성장 v2(g1.3.13x) — 칸 뜻은 balance.json growth._note, 규칙은 src/sim/growth.gd
 		"xp_k": "num:>0",
@@ -175,6 +185,8 @@ const BALANCE: Dictionary = {
 		"named_kits": "dict:list:str",   # 몸마다 네임드 기술(g1.3.168)
 		"tempo_by_kind": "dict:num:0.3..3",
 		"moves": "dict:dict",
+		"seqs": "dict:dict",     # 몸마다 네 칸 차례와 단계(g1.3.230) — test_boss_rules가 확인
+		"rules": "dict:dict",    # 그 싸움에만 있는 규칙(BossRules)
 	},
 	"enemies": "dict:dict",
 	"named": "dict:dict",
@@ -216,7 +228,7 @@ const BALANCE: Dictionary = {
 		"named_hp": "num:>0",
 		"named_dmg": "num:>0",
 		"boss_hp": "num:>0",
-		"act_boss_hp?": "num:>0",
+		"act_boss_hp": "num:>0",
 		"boss_dmg": "num:>0",
 	},
 	"turns": {               # 켜진 룬·빛 끊기(g1.3.216, RuneTurns)

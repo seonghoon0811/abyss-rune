@@ -62,6 +62,7 @@ func _audit_map(d: GameData, id: String, s: int, tot: Dictionary) -> void:
 		var last := {}
 		var best_gap := {}
 		var idle_walk := {}
+		var hit := {}   # 멀리서 쏘거나 던진 적 — 거리를 지키는 것이 규칙이라 못 온 것이 아니다(g1.3.267)
 		for e: Enemy in members:
 			start_ok[e.id] = w.nav.walkable(e.pos)
 			moved[e.id] = 0.0
@@ -74,6 +75,8 @@ func _audit_map(d: GameData, id: String, s: int, tot: Dictionary) -> void:
 			w.player.iframe_t = 1.0
 			w.step(PlayerCmd.new())
 			for e: Enemy in members:
+				if e.state == Enemy.State.WINDUP or e.state == Enemy.State.MOVE:
+					hit[e.id] = true
 				var mv: float = e.pos.distance_to(last[e.id])
 				moved[e.id] = float(moved[e.id]) + mv
 				if e.speed_now > 0.5 and mv < e.speed_now * w.dt * 0.25:
@@ -83,7 +86,7 @@ func _audit_map(d: GameData, id: String, s: int, tot: Dictionary) -> void:
 				best_gap[e.id] = minf(float(best_gap[e.id]), gap)
 		for e: Enemy in members:
 			n_mob += 1
-			var ok := float(best_gap[e.id]) <= maxf(e.reach, 1.0) + 0.8 or e.state == Enemy.State.MOVE
+			var ok := float(best_gap[e.id]) <= maxf(e.reach, 1.0) + 0.8 or e.state == Enemy.State.MOVE or hit.has(e.id)
 			var res := "닿음" if ok else "끼임"
 			if not ok:
 				var path := w.nav.find_path(e.pos, w.player.pos)

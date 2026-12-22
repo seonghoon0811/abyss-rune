@@ -241,7 +241,7 @@ func _tick_approach(w: World, cmd: PlayerCmd, _cfg: Dictionary) -> PlayerCmd:
 	if str(it["what"]) == "npc":
 		p.face_to(it["pos"])
 		if w.talking != str(it["talk"]) and w.quests.hear(str(it["talk"])):
-			return cmd   # 느낌표·물음표가 뜬 사람: 창보다 할 말이 먼저(g1.3.270)
+			return cmd   # 느낌표·물음표가 뜬 사람: 창보다 할 말이 먼저(g1.3.275)
 		w.start_talk(str(it["talk"]), it["pos"])
 		return cmd
 	var why := ""
@@ -328,9 +328,10 @@ func _finish(w: World, i: int) -> void:
 	var gain := float(rw.get("xp", 0.0))
 	var fl := int(rw.get("flask", 0))
 	if fl > 0:
-		var before := w.player.flask_charges
-		w.player.flask_charges = mini(w.player.flask_charges + fl, w.player.flask_max)
-		ev["flask"] = w.player.flask_charges - before
+		var lit := w.player.add_light(fl * w.player.light_sip)
+		ev["flask"] = 1 if lit > 0.0 else 0
+		if lit > 0.0:
+			w.events.push(&"light_gain", {"pos": it["pos"], "amount": lit, "rank": "named"})
 	if float(rw.get("rune", 0.0)) > 0.0:
 		w.player.add_rune(float(rw["rune"]))
 	if what == "stele":
