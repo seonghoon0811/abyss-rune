@@ -3,6 +3,7 @@ extends SceneTree
 ##   xvfb-run -a -s "-screen 0 1600x900x24" godot --path game --rendering-driver opengl3 --resolution 1600x900 \
 ##     -s res://tests/skill_book_shots.gd -- --out=/tmp/book
 var _out := "/tmp/book"
+var _level := 13
 var _main: Node
 var _n := 0
 
@@ -11,6 +12,8 @@ func _initialize() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="):
 			_out = arg.substr(6)
+		elif arg.begins_with("--level="):   # g1.3.191: 낮은 레벨(첫 기술만 배운 채) 화면도 찍기
+			_level = arg.substr(8).to_int()
 	DirAccess.make_dir_recursive_absolute(_out)
 	_run.call_deferred()
 
@@ -47,15 +50,19 @@ func _run() -> void:
 		var pl := world.player
 		var g := pl.growth
 		g.set_open_all(false)
-		pl.set_level(13, 0.0)
+		pl.set_level(_level, 0.0)
 		var pool := world.data.skill_pool(cid)
 		var lo := world.data.loadout(cid)
 		g.learned.clear()
-		g.learned[str(lo["skill_q"])] = 3
-		g.learned[str(lo["skill_w"])] = 1
-		var e_def: Dictionary = pool[str(lo["skill_e"])]
-		g.glyphs = [str(e_def["letter"])]
-		g.learned[str(lo["skill_e"])] = 2
+		g.call("_grant_free_art")
+		if _level >= 5:
+			g.learned[str(lo["skill_q"])] = 3
+			g.learned[str(lo["skill_w"])] = 1
+			var e_def: Dictionary = pool[str(lo["skill_e"])]
+			g.glyphs = [str(e_def["letter"])]
+			g.learned[str(lo["skill_e"])] = 2
+		else:
+			g.glyphs = []
 		pl.rebuild_skills()
 		win.set("_sel", {})
 		win.set("_mouse", Vector2(-1, -1))
