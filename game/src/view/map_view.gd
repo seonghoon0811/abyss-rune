@@ -705,7 +705,7 @@ func _build_edges() -> void:
 		while x < box.end.x:
 			var p := Vector2(x + _vr.randf_range(-0.4, 0.4), y + _vr.randf_range(-0.4, 0.4))
 			var d := _dist_at(p)
-			if d > 0.2 and d < 2.6 and not _in_areas(p) and not _in_abyss(p, 5.0) and not _in_keep(p, 1.5) and not _in_tree(p, 0.0):
+			if d > 0.2 and d < 2.6 and not _in_areas(p) and not _in_flat(p) and not _in_abyss(p, 5.0) and not _in_keep(p, 1.5) and not _in_tree(p, 0.0):
 				_edge_band(p, d, _style_at(p), _occludes(p, 6.0) or _in_keep(p, 8.0))   # 성 둘레는 낮은 것만(성을 가리지 않게)
 			x += step
 		y += step
@@ -720,10 +720,18 @@ func _build_edges() -> void:
 		while x < box.end.x:
 			var p := Vector2(x + _vr.randf_range(-0.9, 0.9), y + _vr.randf_range(-0.9, 0.9))
 			var d := _dist_at(p)
-			if d >= 2.6 and d <= DIST_MAX and not _in_abyss(p, 6.0) and not _in_keep(p, 2.5) and not _in_tree(p, 0.5):
+			if d >= 2.6 and d <= DIST_MAX and not _in_flat(p) and not _in_abyss(p, 6.0) and not _in_keep(p, 2.5) and not _in_tree(p, 0.5):
 				_outer_piece(p, d, _style_at(p))
 			x += step
 		y += step
+
+
+## 사람이 지은 성·도시 안(표식 look "flat", g1.3.208): 담 안의 못 가는 틈에 바깥 나무·바위를 심지 않는다. 땅도 평평하다.
+func _in_flat(p: Vector2) -> bool:
+	for lm in map.landmarks:
+		if str(lm.get("look", "")) == "flat" and p.distance_to(MapDef.marker_pos(lm)) < float(lm.get("r", 0.0)):
+			return true
+	return false
 
 
 ## 대심연 전망(abyss_edge 표식) 구덩이 위·둘레 margin 안인가 — 바깥 숲·바위가 구덩이를 덮지 않게(g1.3.62).
@@ -2713,10 +2721,10 @@ func _build_props_all() -> void:
 				_candle_xfs.append(FireFx.candle_xf(AABB(Vector3(at.x - 0.012, fy, at.y - 0.012), Vector3(0.024, 0.06, 0.024))))
 
 
-## 소품에 매단 등불(g1.3.201 거점 등불·상단 등): glow = [높이, 밝기, 범위(, 종류 "rune"·"ember")]. 소품이 숨거나 옮겨지면 빛도 같이 간다.
+## 소품에 매단 등불(g1.3.201 거점 등불·상단 등): glow = [높이, 밝기, 범위(, 종류 "rune"·"ember"(, 앞으로 뺀 거리))]. 소품이 숨거나 옮겨지면 빛도 같이 간다.
 func _hang_light(n: Node3D, g: Array) -> void:
 	var l := OmniLight3D.new()
-	l.position = Vector3(0, float(g[0]), 0) / n.scale
+	l.position = Vector3(0, float(g[0]), float(g[4]) if g.size() > 4 else 0.0) / n.scale
 	l.light_color = LAMP_LIGHT if g.size() < 4 or str(g[3]) == "rune" else FireFx.LIGHT[str(g[3])]
 	l.light_energy = float(g[1])
 	l.omni_range = float(g[2])
@@ -3264,7 +3272,7 @@ var _houses: Array[Dictionary] = []
 
 
 ## 뜰 한가운데 큰 탑(g1.3.200): 뒤로 돌아가면 싸움터 전체가 탑에 가렸다 — 이 모델만 플레이어 둘레를 넓게(m) 뚫는다.
-const WIDE_FADE := {"ab_lamptower": 9.0}
+const WIDE_FADE := {"ab_lamptower": 9.0, "hd_beacon": 9.0}
 
 
 func _wide_fade(n: Node3D, radius: float) -> void:
@@ -4044,12 +4052,16 @@ func _build_dark() -> void:
 	var noise_tex := load("res://assets/textures/noise_rg.png") as Texture2D
 	var img := Image.create(_dist_w, _dist_h, false, Image.FORMAT_RG8)   # R = 짙기, G = 야영지 둘레
 	var camp_code := STYLES.find("camp")
+	var walled := map.landmarks.any(func(lm: Dictionary) -> bool: return str(lm.get("look", "")) == "flat")
 	for y in _dist_h:
 		for x in _dist_w:
 			var i := y * _dist_w + x
 			var d := minf(_dist[i], 99.0) - DIST_CELL * 0.5
 			var camp := 1.0 if _style[i] == camp_code else 0.0
 			var m := smoothstep(MIST_NEAR, MIST_FULL, d)
+			if walled and _in_flat(_dist_origin + Vector2(x + 0.5, y + 0.5) * DIST_CELL):   # 성 담 안: 사람 사는 뜰에 안개를 깔지 않는다(g1.3.208)
+				m = 0.0
+				camp = 1.0
 			# g1.3.93: 낭떠러지 위엔 땅안개를 두지 않는다 — 벼랑 테두리·바위 면이 보이고, 안개는 벼랑 아래(안개 바다 판)에
 			var drop := smoothstep(-0.4, -2.5, terrain.hgt[i]) if terrain else 0.0
 			img.set_pixel(x, y, Color(maxf(m, MIST_FLOOR * (1.0 - camp)) * (1.0 - drop), camp, 0))
@@ -4092,6 +4104,8 @@ func _build_dark() -> void:
 		var d := _dist_at(p)
 		if d < MIST_FULL - 1.0 or d > 14.0:
 			continue   # 안개가 가득한 곳(카메라에 보이는 둘레)
+		if _in_flat(p):
+			continue   # 성 담 안에는 밤짐승이 없다
 		var st := _style_at(p)
 		if not (st in ["forest", "camp"]) or _occludes(p, 14.0) or _near_light(p, 12.0):
 			continue

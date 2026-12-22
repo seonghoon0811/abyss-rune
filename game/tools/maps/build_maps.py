@@ -12,6 +12,7 @@ import json, math, os, random, sys
 
 import abbey_maps
 import bulwark_maps
+import hold_maps
 import settle_maps
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -1829,7 +1830,7 @@ def settle_npcs(props):
 
 def main():
     settle_maps.B = sys.modules[__name__]
-    maps = [field_01(), under_01(), *floors_01(), *floors_02(), *floors_03(), *floors_r1(), *floors_r2(), test_open()] + abbey_maps.build(sys.modules[__name__]) + bulwark_maps.build(sys.modules[__name__])
+    maps = [field_01(), under_01(), *floors_01(), *floors_02(), *floors_03(), *floors_r1(), *floors_r2(), test_open()] + abbey_maps.build(sys.modules[__name__]) + bulwark_maps.build(sys.modules[__name__]) + hold_maps.build(sys.modules[__name__])
     os.makedirs(OUT, exist_ok=True)
     for m in maps:
         if 'props' in m:
