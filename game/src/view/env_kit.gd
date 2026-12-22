@@ -27,7 +27,7 @@ const MATS := {
 	"alloy_plate": {"alb": 116, "uvtex": "alloy_plate", "tint": Color(0.7, 0.7, 0.68), "sat": 0.12, "grime": 0.4},
 	"ash_cloth": {"alb": 84, "tex": "canvas", "uv": 1.1, "tint": Color(0.46, 0.43, 0.4), "sat": 0.3},
 	# g1.3.208 하늬재 망명 성채: 구리판으로 때운 자리(닳아 어두운 구릿빛) · 밭에 심은 순무 잎
-	"copper_patch": {"alb": 128, "tex": "stone_block", "uv": 0.9, "tint": Color(0.66, 0.37, 0.23), "sat": 0.85, "grime": 0.6, "fill": 0.06},
+	"copper_patch": {"alb": 98, "tex": "stone_block", "uv": 0.9, "tint": Color(0.6, 0.31, 0.15), "sat": 1.0, "grime": 0.6, "fill": 0.06},
 	"leaf_dull": {"color": Color(0.17, 0.22, 0.12), "rough": 0.9},
 	"ruin_stone": {"alb": 120, "tex": "stone_wall", "uv": 0.42, "tint": Color(0.66, 0.65, 0.63), "sat": 0.55},
 	# g1.3.79: 돌 하나 = 통돌 질감(Poly Haven rock_08). 쌓은 돌벽 질감(stone_wall)은 덩이마다 작은 돌·줄눈이 비쳐 '돌 안의 돌' — 베개·찰흙처럼 읽혔다
