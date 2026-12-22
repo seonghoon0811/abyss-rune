@@ -35,6 +35,10 @@ var _zone_bolt: Dictionary = {} ## 장판 id → 다음 벼락까지
 var ctx: Dictionary = {}        ## 지금 판정의 맥락 {i, last, proj, returning, zone, off, snap, glyph} — 부르는 쪽이 채우고 비움
 var _later: Array = []          ## [남은 초, 룬 변화 줄, 기술 키, 쓰기 번호] — 쓰기가 끝난 뒤 맞은 적 모두에게(소나기 그늘비)
 var _delay_done := false
+var cast_t0 := 0.0              ## 이 쓰기를 시작한 때(World.time) — 별의 무덤이 모두 한꺼번에 터지는 때
+var _spawn_done: Dictionary = {} ## 맞힐 때 바닥 불·칼바람을 이미 낸 적(한 쓰기에 적마다 한 번)
+var _grave: Array = []          ## 별의 무덤: 꽂힌 별마다 터질 판정(화살이 다 꽂히면 한꺼번에)
+var _grave_until := 0.0
 
 
 func _init(world: World) -> void:
@@ -62,6 +66,7 @@ func tick(dt: float) -> void:
 	if active:
 		pl.cast_hits = hit_total
 	_tick_later(dt)
+	_tick_grave()
 	_tick_orbit(dt)
 	_tick_path_fire()
 	_tick_zone_effects(dt)
@@ -81,6 +86,8 @@ func _new_cast() -> void:
 	paid_rune = false
 	paid_ember = false
 	_delay_done = false
+	_spawn_done.clear()
+	cast_t0 = w.time
 	_path_last = Vector2.INF
 	var d := sd(key)
 	if d.get("orbit") is Dictionary:
@@ -180,6 +187,8 @@ func on_hit(e: Enemy, k: StringName, amount: float) -> void:
 		return
 	if bool(ctx.get("zone", false)) and when != "hit":
 		return
+	if (bool(ctx.get("fam", false)) or bool(ctx.get("tick", false))) and eff in ["ground_fire", "edge_wave"]:
+		return   # 룬 변화가 낸 판정은 다시 바닥 불·칼바람을 내지 않음(번지지 않게)
 	if fr.has("mark_t") and e.id == w.combat.mark_id:   # 표식이 오래 남음(매눈 밤매)
 		w.combat.mark_t = maxf(w.combat.mark_t, float(fr["mark_t"]) + 5.0)
 	match when:
@@ -242,6 +251,9 @@ func dmg_k(e: Enemy, k: StringName) -> float:
 		var ex: Dictionary = d["execute"]
 		if e.hp < e.hp_max * float(ex.get("below", 0.33)):
 			m *= float(ex.get("k", 2.0))
+	if d.get("charge") is Dictionary:   # 끝까지 당긴 활: 더 당긴 만큼(최대 max초) 1 + k배
+		var ch: Dictionary = d["charge"]
+		m *= 1.0 + float(ch.get("k", 0.5)) * clampf(w.player.charge_t / maxf(float(ch.get("max", 1.0)), 0.01), 0.0, 1.0)
 	if d.has("stack_k") and k == key:
 		m *= 1.0 + float(d["stack_k"]) * float((hits.get(e.id, [0, 0.0]) as Array)[0])
 	return m
@@ -351,6 +363,8 @@ func on_proj_end(pr: Dictionary, at: Vector2) -> void:
 			_delay_all(fr, k)   # 맞은 적 모두가 끝에 한꺼번에(물수제비 밤물결)
 		return
 	var mode := str(fr.get("at", ""))
+	if mode == "first" and not (pr["path"] as Array).is_empty():   # 처음 꿰인 적 자리(하늘눈 — 눈빛이 비춘 곳)
+		at = (pr["path"] as Array)[0]
 	if mode == "turn" or mode == "mirror" or mode == "path" or mode == "self":
 		if mode == "path":
 			_end_path(fr, pr, at, k)
@@ -615,6 +629,54 @@ func _apply(fr: Dictionary, e: Enemy, at: Vector2, amount: float, k: StringName)
 			e.slow(v, 1.5)
 		"stagger":
 			e.take_hit(0.0, Vector2.ZERO, 0.0, 0.0, 0.0, w.time, 1.0 + v * 10.0)
+		"ground_fire":   # 맞힌 적 발밑에 불길(적마다 한 쓰기에 한 번)
+			if _spawn_done.has("g%d" % e.id):
+				return
+			_spawn_done["g%d" % e.id] = true
+			var t := float(fr.get("time", 2.0))
+			w.combat.add_zone({"kind": "fire", "elem": "ember", "r": maxf(float(fr.get("r", 1.5)), 1.2), "time": t, "tick": ZONE_EVERY,
+				"burn": t, "mul": _ref_of(amount) * v / maxf(t / ZONE_EVERY, 1.0), "light": true, "fam_zone": true}, e.pos, "skill", k)
+		"edge_wave":   # 맞힌 적에서 칼바람이 바깥으로 n줄(적마다 한 쓰기에 한 번)
+			if _spawn_done.has("w%d" % e.id):
+				return
+			_spawn_done["w%d" % e.id] = true
+			var n := int(fr.get("n", 2))
+			var side := w.player.skill_dir.orthogonal()
+			for j in n:
+				var dj := side.rotated(TAU * float(j) / float(n)) if n > 2 else (side if j == 0 else -side)
+				var q := {"shape": "line", "from": 0.3, "length": maxf(float(fr.get("r", 3.0)), 2.0), "width": 1.0,
+					"mul": _ref_of(amount) * v, "knock": 0.5}
+				w.schedule({"t": 0.1, "p": q, "origin": e.pos, "dir": dj, "src": "skill", "key": k, "kind": "edge_wave", "quiet": true,
+					"elem": "blade", "fam": true})
+
+
+## 별의 무덤: 꽂힌 별 자리를 모아 둔다(늦어도 쓴 뒤 wait초).
+func grave_add(pd: Dictionary, wait: float) -> void:
+	if _grave.is_empty():
+		_grave_until = cast_t0 + wait
+	_grave.append(pd)
+
+
+func _tick_grave() -> void:
+	if _grave.is_empty():
+		return
+	var k: StringName = _grave[0]["key"]
+	var flying := false
+	for pr: Dictionary in w.combat.projectiles:
+		if pr["key"] == k and str(pr["src"]) == "skill":
+			flying = true
+			break
+	if flying and w.time < _grave_until:
+		return
+	for pd: Dictionary in _grave:
+		pd["t"] = 0.15
+		w.schedule(pd)
+	_grave.clear()
+
+
+## 맞은 피해를 기술 배수로(바닥 불·칼바람 피해의 기준).
+func _ref_of(amount: float) -> float:
+	return amount / maxf(w.player.base_dmg * w.player.dmg_mul(), 0.01)
 
 
 ## 번개 튐: 맞은 적에서 n마리(r m 안)로, 하나마다 피해 × v.

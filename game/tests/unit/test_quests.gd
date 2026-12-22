@@ -283,7 +283,7 @@ func test_notice_dodges_marks() -> void:
 	eq(Hud.notice_shift(band, full, 24.0, 342.0), 0.0, "빈 자리가 없으면 제자리")
 
 
-## q_m03b 「마지막 등불지기」(g1.3.301): 문지기 → 수도원의 우리 · 명부 · 불씨 · 오르엔 · 큰 등불 → 불가의 종이.
+## q_m03b 「마지막 등불지기」(g1.3.302): 문지기 → 수도원의 우리 · 명부 · 불씨 · 오르엔 · 큰 등불 → 불가의 종이.
 func test_act1_abbey_quest() -> void:
 	var w := World.new(default_data(), 1, "field_01")
 	var q := w.quests
@@ -364,7 +364,7 @@ func test_last_lampkeeper_speaks() -> void:
 	check(_of(evs, &"enemy_say").size() == 1, "싸움을 열 때 한 마디(%d, 상태 %d)" % [_of(evs, &"enemy_say").size(), orn.state])
 
 
-## q_m04 「안에서 잠근 문」(g1.3.302): 해독가 → 지하 묘소 · 일지 · 묘역의 문지기 → 해독가 · 「그날의 조각」 여덟 칸.
+## q_m04 「안에서 잠근 문」(g1.3.303): 해독가 → 지하 묘소 · 일지 · 묘역의 문지기 → 해독가 · 「그날의 조각」 여덟 칸.
 func test_act1_crypt_quest() -> void:
 	var w := World.new(default_data(), 1, "field_01")
 	var q := w.quests

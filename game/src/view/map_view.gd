@@ -3054,7 +3054,7 @@ func tick_npcs(focus: Vector3) -> void:
 	var now := Time.get_ticks_msec() * 0.001
 	_say_clock += clampf(get_process_delta_time(), 0.0, 0.1)
 	if hush:
-		_hush_end = _say_clock + 3.0   # 이야기가 막 끝난 자리에서 바로 혼잣말로 넘어가지 않는다(g1.3.301)
+		_hush_end = _say_clock + 3.0   # 이야기가 막 끝난 자리에서 바로 혼잣말로 넘어가지 않는다(g1.3.302)
 	_tick_walks(focus, clampf(get_process_delta_time(), 0.0, 0.05))
 	for i in npcs.size():
 		var cm := npcs[i]

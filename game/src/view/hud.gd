@@ -20,7 +20,7 @@ var _rec := PanelContainer.new()   ## 지하 기록 조각 한 장(g1.3.74): 제
 var _rec_title := Label.new()
 var _rec_body := Label.new()
 var _rec_t: float = 0.0
-var _rec_len := 11.0          ## 떠 있는 시간: 90자까지 11초, 넘으면 글자마다 0.09초 더(g1.3.302 묘지기의 일지)
+var _rec_len := 11.0          ## 떠 있는 시간: 90자까지 11초, 넘으면 글자마다 0.09초 더(g1.3.303 묘지기의 일지)
 var _about := Label.new()   ## 지도 이름 밑 한 줄(하강 단계 · 어떤 곳인지, g1.3.61 — 성훈 님 12-16 「어떤 지하인지 보여 주는 게」)
 var _about_t: float = 0.0
 var _about_said := false   ## g1.3.166: _say로 띄운 알림(누르기·✕·Esc로 닫힘). 지도 들어갈 때 설명 줄은 아님
@@ -547,6 +547,9 @@ func on_events(list: Array[Dictionary]) -> void:
 				_say("짐이 가득 찼다")
 			&"gear_denied":
 				_say(str(e.get("why", "낄 수 없다")))
+			&"stash_changed", &"vault_changed":   # 금고 탭 줄의 칸 수를 새로
+				if talk.visible and talk.mode() == "stash":
+					talk._rebuild()
 			&"recall_cancelled":
 				_say("귀환이 끊겼다")
 			&"recall_done":

@@ -68,7 +68,7 @@ var _bar_fill: MeshInstance3D
 var _name: Label3D           ## 정예·네임드·보스만: 머리 위 이름(디아블로식 — 강한 적을 멀리서도 알아봄)
 var _bark: Label3D = null    ## 네임드·보스 대사(g1.3.71): 이름 위 한 줄, 3.4초 뒤 사라짐
 var _bark_t: float = 0.0
-var _bark_len: float = 3.4   ## 이 대사가 떠 있는 시간(긴 말은 더 오래, g1.3.301)
+var _bark_len: float = 3.4   ## 이 대사가 떠 있는 시간(긴 말은 더 오래, g1.3.302)
 var _bark_h: float = 0.0     ## 대사 전체 높이(m)
 var _bark_w: float = 0.0     ## 대사 전체 너비(m)
 const BARK_W := 540.0        ## 대사 한 줄 너비(글꼴 px) — 넘으면 띄어쓰기에서 줄을 바꾼다
@@ -111,8 +111,8 @@ func _wrap(text: String) -> String:
 	return out + line
 
 
-## 큰 적은 머리가 화면 위 끝에 닿아 대사가 잘렸다(g1.3.301 오르엔): 넘친 만큼 화면 아래로 내린다. 옆으로 넘치거나
-## 작은 지도에 덮이면 그만큼 안쪽으로 당긴다(g1.3.302 묘역의 문지기). 돌려줌 = 내렸나.
+## 큰 적은 머리가 화면 위 끝에 닿아 대사가 잘렸다(g1.3.302 오르엔): 넘친 만큼 화면 아래로 내린다. 옆으로 넘치거나
+## 작은 지도에 덮이면 그만큼 안쪽으로 당긴다(g1.3.303 묘역의 문지기). 돌려줌 = 내렸나.
 func _keep_bark_in(cam_basis: Basis) -> bool:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
