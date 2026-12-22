@@ -618,7 +618,9 @@ func _order(st: Dictionary, pl: Player, rng: Rng = null) -> Dictionary:
 		"from": pos,
 		"dmg": dmg * float(st.get("dmg", 1.0)), "r": float(st.get("r", 2.5)), "r0": float(st.get("r0", 0.0)),
 		"length": float(st.get("length", 4.0)), "width": float(st.get("width", 2.0)), "angle": float(st.get("angle", 120.0)),
-		"fx": str(st.get("fx", "slam"))}
+		"fx": str(st.get("fx", "slam")), "tempo": tempo}
+	if st.has("toss"):
+		o["toss"] = st["toss"]   # 날아가는 물건(화면만, TossFx)
 	if shape == "cone":
 		o["length"] = float(st.get("length", reach + radius + 1.0))
 	return o

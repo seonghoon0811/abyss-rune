@@ -702,6 +702,9 @@ func add_rune_crystals(twisted := false) -> void:
 static var _relic_kit: EnvKit
 
 
+var relic: Node3D                     ## 지닌 물건(던지는 동안 감춘다, g1.3.212)
+
+
 func add_relic(what: String) -> void:
 	var bone_name := "spine_03"
 	var bone := skeleton.find_bone(bone_name)
@@ -710,6 +713,7 @@ func add_relic(what: String) -> void:
 	var att := BoneAttachment3D.new()
 	att.bone_name = bone_name
 	skeleton.add_child(att)
+	relic = att
 	var rest := skeleton.get_bone_global_rest(bone)
 	if _relic_kit == null:
 		_relic_kit = EnvKit.new()

@@ -171,3 +171,22 @@ func test_horde_spots_reachable() -> void:
 				if e.pos.distance_to(w.player.pos) < 6.0:
 					ok += 1
 			check(ok >= 6, "%s: 2초 안에 곁까지 온 수 %d" % [mk["id"], ok])
+
+
+## 던지고 굴리는 기술은 실제로 날아가는 물건이 있다(g1.3.212): 모델이 있고, 맷돌·고리등은 길을 끝까지 따라갔다가 돌아온다.
+func test_tosses_have_models_and_paths() -> void:
+	var moves: Dictionary = default_data().section("named")["moves"]
+	var n := 0
+	for id: String in moves:
+		for st: Dictionary in moves[id]["strikes"]:
+			if not st.has("toss"):
+				continue
+			n += 1
+			var ts: Dictionary = st["toss"]
+			check(str(ts["mesh"]) == "feather" or ResourceLoader.exists("res://assets/env/%s.glb" % ts["mesh"]), id + ": 던지는 모델이 있다")
+			check(str(ts["how"]) in ["arc", "drop", "rise", "roll", "slide"], id + ": 아는 움직임")
+			if ts.has("path"):
+				check((ts["path"] as Array).size() == (moves[id]["strikes"] as Array).size(), id + ": 판정마다 지나는 자리")
+	check(n >= 40, "물건이 나오는 판정 %d" % n)
+	for id: String in ["mill_roll", "ring_throw", "stone_toss", "boulder", "ladle_splash", "ash_pool", "feather_rain", "quarry_fall", "ember_rain"]:
+		check(((moves[id]["strikes"] as Array)[0] as Dictionary).has("toss"), id + ": 날아가는 것이 보인다")

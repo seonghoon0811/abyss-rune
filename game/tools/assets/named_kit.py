@@ -189,5 +189,42 @@ def nm_urns26(s):
     return A._done('nm_urns26', bm)
 
 
-MAKERS = [nm_millstone, nm_pot, nm_ledger, nm_climber, nm_crowpole, nm_gravestone, nm_halo, nm_wick, nm_watchlamp, nm_yoke, nm_ember, nm_quarry, nm_urns26]
+# --- 던지고 굴리고 솟는 것(g1.3.212): 기술이 실제로 날리는 물건. 원점 = 물건 한가운데(솟는 비석은 땅), 원판은 눕힌 채(축 = 위)
+def nm_t_mill(s):
+    bm = bmesh.new()
+    A._tube(bm, [(-.09, .5), (-.07, .54), (.07, .54), (.09, .5)], A.ST, 20)
+    A._hoop(bm, .1, .17, -.12, .12, A.IR, 8); A._hoop(bm, .53, .57, -.03, .03, A.IR, 16)
+    for k in range(10):
+        d = V(math.cos(math.tau * k / 10), math.sin(math.tau * k / 10), 0)
+        for z in (-.092, .092): A.C._beam(bm, d * .2 + UP * z, d * .47 + UP * z, .025, .02, A.DK)
+    return A._done('nm_t_mill', bm)
+
+
+def nm_t_ring(s):
+    bm = bmesh.new(); rng = random.Random(s)
+    A._hoop(bm, .66, .78, -.04, .05, A.AL, 16)
+    for k in range(4): d = V(math.cos(math.tau * (k + .5) / 4), math.sin(math.tau * (k + .5) / 4), 0); A.C._beam(bm, d * .2, d * .68, .06, .04, A.AL)
+    for k in range(9): a = math.tau * k / 9; x, y = math.cos(a) * .72, math.sin(a) * .72; A._tube(bm, [(.05, .05), (.08, .07)], A.IR, 7, (x, y)); A._candle(bm, x, y, .08, rng.uniform(.1, .24), k % 4 != 3)
+    return A._done('nm_t_ring', bm)
+
+
+def nm_t_stone(s):
+    bm = bmesh.new(); A._box(bm, (0, 0, .45), (.46, .15, 1.1), A.ST, 0, .05); A._eclipse(bm, _T(0, .08, .72) @ _rot('X', -90), .13)
+    for r in range(3): A.T._strip(bm, V(-.13, .078, .2 + r * .09), V(.13 - .05 * r, .078, .2 + r * .09), V(0, 1, 0), .02, A.DK)
+    return A._done('nm_t_stone', bm)
+
+
+def nm_t_urn(s):
+    bm = bmesh.new(); A._urn(bm, random.Random(s), 0, 0, -.2, 1.5)
+    return A._done('nm_t_urn', bm)
+
+
+def nm_t_block(s):
+    """다 깎지 못한 룬 벽돌: 한쪽만 다듬어진 돌."""
+    bm = bmesh.new(); rng = random.Random(s); A._box(bm, (0, 0, 0), (.62, .5, .5), A.ST, 0, .05)
+    for k in range(5): A.K2._rock(bm, rng, V(rng.uniform(-.25, .25), rng.uniform(-.2, .2), rng.uniform(-.25, -.1)), V(.22, .2, .16), A.RS)
+    return A._done('nm_t_block', bm)
+
+
+MAKERS = [nm_millstone, nm_pot, nm_ledger, nm_climber, nm_crowpole, nm_gravestone, nm_halo, nm_wick, nm_watchlamp, nm_yoke, nm_ember, nm_quarry, nm_urns26, nm_t_mill, nm_t_ring, nm_t_stone, nm_t_urn, nm_t_block]
 def makers() -> dict: return {f.__name__: (lambda f=f, i=i: f(900 + i)) for i, f in enumerate(MAKERS)}

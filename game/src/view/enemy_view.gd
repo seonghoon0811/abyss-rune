@@ -67,6 +67,7 @@ var _air := 0.0               ## 보스 도약 높이(화면, 규칙 air를 부�
 var _move_n := -1             ## 동작을 건 기술 번호(g1.3.110)
 var _anim_i := 0              ## 기술 동작 목록에서 다음에 걸 칸
 var _groggy_t := 0.0
+var _relic_back := 0.0        ## 지닌 물건이 돌아올 때까지(초)
 const AURA_SHADER: Shader = preload("res://src/view/shaders/rank_aura.gdshader")
 const NOISE_TEX: Texture2D = preload("res://assets/fx/trail_noise.png")
 const TWIST_COL := Color(0.604, 0.353, 0.525)   ## 뒤틀린 룬 #9a5a86(아트 규칙 0-4)
@@ -75,6 +76,14 @@ var _sparks: CPUParticles3D   ## 네임드·보스: 몸 둘레를 떠도는 뒤�
 static var _wisp_mat: StandardMaterial3D
 static var _spark_mat: StandardMaterial3D
 static var _wisp_tex: GradientTexture2D
+
+
+## 지닌 물건을 던지거나 굴리는 동안 몸에서 감춘다(g1.3.212).
+func hide_relic(t: float) -> void:
+	if model.relic == null:
+		return
+	model.relic.visible = false
+	_relic_back = maxf(_relic_back, t)
 
 
 func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
@@ -150,6 +159,10 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 
 ## dist: 플레이어까지 거리(멀면 그리지 않음). cam_basis: 체력 막대를 카메라 쪽으로 돌리는 데 쓴다.
 func render(alpha: float, delta: float, dist: float, cam_basis: Basis) -> void:
+	if _relic_back > 0.0:
+		_relic_back -= delta
+		if _relic_back <= 0.0:
+			model.relic.visible = true
 	var e := enemy
 	var near := dist < SHOW_DIST
 	visible = near and (e.state != Enemy.State.DEAD or _dead_t < PETRIFY_TIME + CRUMBLE_TIME + FREEZE_AT)

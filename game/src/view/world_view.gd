@@ -25,6 +25,7 @@ var _light_check: float = 0.0
 var _flicker: Array[OmniLight3D] = []
 var _time := 0.0
 var fx: CombatFx
+var toss: TossFx                      ## 적이 던지고 굴리는 물건(g1.3.212)
 var skill_fx: SkillFx                  ## 스킬·자동 스킬 이펙트(g1.3.53)
 var vfx: VfxKit                       ## 타격 번쩍·불티 줄·잔상 띠·빛(g1.3.130)
 var class_fx: ClassFx                  ## 길잡이·점등사 화살·탄·바닥 빛·표식·등불막(g1.3.114)
@@ -47,6 +48,9 @@ func setup(w: World) -> void:
 	fx = CombatFx.new()
 	add_child(fx)
 	player_view.fx = fx
+	toss = TossFx.new()
+	add_child(toss)
+	toss.setup(EnvKit.new())
 	skill_fx = SkillFx.new()
 	add_child(skill_fx)
 	skill_fx.setup(world, player_view, fx)
@@ -281,6 +285,9 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"enemy_tele":
 				var o: Dictionary = e["o"]
 				fx.telegraph_order(int(e["id"]), o, float(o["delay"]))
+				var gone := toss.launch(int(e["id"]), o)
+				if gone > 0.0 and _enemy_views.has(int(e["id"])):
+					(_enemy_views[int(e["id"])] as EnemyView).hide_relic(gone)
 			&"enemy_blink":   # 보스 순간이동(g1.3.129): 떠난 자리·나타난 자리에 검은 충격
 				var bf: Vector2 = e["from"]
 				var bt: Vector2 = e["to"]
@@ -302,6 +309,7 @@ func on_events(list: Array[Dictionary]) -> void:
 				_shake_req = maxf(_shake_req, 0.2)
 			&"enemy_tele_cancel":
 				fx.cancel_telegraph(int(e["id"]))
+				toss.cancel(int(e["id"]))
 			&"boss_strike":
 				_on_boss_strike(e)
 			&"boss_move":
