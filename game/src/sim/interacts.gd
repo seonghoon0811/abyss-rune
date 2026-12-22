@@ -164,7 +164,7 @@ func pre_tick(w: World, cmd: PlayerCmd) -> PlayerCmd:
 		asked = cmd.use_id
 	elif cmd.pressed(&"interact"):
 		asked = cmd.use_id if cmd.use_id >= 0 else nearest(p.pos, float(cfg.get("key_r", 3.5)))
-		if asked < 0:
+		if asked < 0 and not w.kindle.bank(w):
 			w.events.push(&"interact_none", {})
 	if asked >= 0 and asked < items.size() and is_open_to_use(items[asked]):
 		_request(w, asked)

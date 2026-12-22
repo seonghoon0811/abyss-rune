@@ -141,7 +141,7 @@ func test_e_ash_bulwark_guards_then_counters() -> void:
 	check(w.player.guarding(), "누르면 버틴다")
 	var hp0 := w.player.hp
 	w.player.take_hit(20.0)
-	check(is_equal_approx(hp0 - w.player.hp, 20.0 * 0.3 * (1.0 - w.player.ember_guard * w.player.ember_max)), "버티는 동안 피해 −70%%(불씨 감쇠 포함, %.2f)" % (hp0 - w.player.hp))
+	check(is_equal_approx(hp0 - w.player.hp, 20.0 * w.player.growth.early_hurt_k() * 0.3 * (1.0 - w.player.ember_guard * w.player.ember_max)), "버티는 동안 피해 −70%%(불씨 감쇠 포함, %.2f)" % (hp0 - w.player.hp))
 	check(w.player.embers == w.player.ember_max, "버티며 맞으면 불씨가 가득 찬다")
 	check(w.player.guard_hits == 1, "버틴 수를 센다")
 	evs.append_array(_run(w, _cmd(p + Vector2(3, 0)), 0.9))
@@ -169,7 +169,7 @@ func test_embers_fill_burn_and_cool() -> void:
 	check(pl.embers == 5, "최대 5")
 	var hp0 := pl.hp
 	pl.take_hit(10.0)
-	check(is_equal_approx(hp0 - pl.hp, 10.0 * (1.0 - 0.03 * 5)), "불씨 5개 = 받는 피해 −15%%")
+	check(is_equal_approx(hp0 - pl.hp, 10.0 * pl.growth.early_hurt_k() * (1.0 - 0.03 * 5)), "불씨 5개 = 받는 피해 −15%%")
 	var p := pl.pos
 	_dummy(w, p + Vector2(2.0, 0))
 	pl.rune = 100.0

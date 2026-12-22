@@ -852,3 +852,14 @@ func load_dict(d: Dictionary) -> void:
 	while spent() > level - 1 and not learned.is_empty():   # 손댄 저장 파일: 점보다 많이 쓴 것은 되돌림
 		learned.clear()
 	_grant_free_art()
+
+
+## 초반에 받는 피해 배: early_hurt_from 레벨까지 early_hurt배 → early_hurt_until 레벨에 1배(고르게).
+## 성훈 님 12-22 15:37 「시작하자마자 나가서 뒤지면 말이 되냐」 — 낮은 레벨에서는 가만히 서 있어야 죽고,
+## 때리거나 움직이면 안 죽는다. 적 레벨이 아니라 내 레벨을 보므로 높은 적·네임드를 만나도 지켜 준다.
+func early_hurt_k() -> float:
+	var to := float(cfg.get("early_hurt_until", 1))
+	var from := float(cfg.get("early_hurt_from", 1))
+	if to <= 1.0 or float(level) >= to:
+		return 1.0
+	return lerpf(float(cfg.get("early_hurt", 1.0)), 1.0, clampf((float(level) - from) / maxf(to - from, 1.0), 0.0, 1.0))

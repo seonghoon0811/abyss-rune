@@ -288,7 +288,9 @@ func _raster(s: MapShape, value: int) -> void:
 func _erode() -> void:
 	var offsets: Array[Vector2i] = []
 	var k := ceili(clearance / cell)
-	var limit := clearance + cell * 0.71
+	# g1.3.195(성훈 님 「솥 근처 가지도 못해」): 예전 clearance + 칸 대각 반(0.71칸)이라 몸 반지름 0.4에 0.18m가 더 붙어
+	# 막힌 칸 가운데에서 0.58m까지 못 갔다(보이는 가장자리에서 평균 1.13m 떨어져 멈춤) → 0.3칸만 더함(평균 0.87m).
+	var limit := clearance + cell * 0.3
 	for dy in range(-k, k + 1):
 		for dx in range(-k, k + 1):
 			if (dx != 0 or dy != 0) and Vector2(dx, dy).length() * cell <= limit:

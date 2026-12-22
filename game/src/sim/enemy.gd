@@ -5,7 +5,7 @@ extends Entity
 ## 피해는 공격 동작의 타격 순간에만 준다(게임 규칙: 닿기만 해서는 피해 없음). 예고 장판은 네임드·보스만.
 ## 수치는 balance.json enemies.<종류>. 규칙 세계(World)가 매 칸 tick()을 부르고, 타격·소식은 World가 처리한다.
 
-enum State { IDLE, CHASE, WINDUP, RECOVER, HURT, RETURN, DEAD, MOVE, GROGGY }
+enum State { IDLE, CHASE, WINDUP, RECOVER, HURT, RETURN, DEAD, MOVE, GROGGY, RISE }
 
 var spill_i: int = 0                 ## 보스가 흘린 빛 구간(World._boss_spill)
 var kind: String = "husk"
@@ -67,6 +67,25 @@ var last_blocked := false
 var _boss_kind := false          ## 보스 전용 몸 종류(문지기·모르크·오르엔 …) — 이름표가 없으면 제 이름을 쓴다
 var level: int = 1               ## 적 레벨(5단계 성장 v2 8-3 — World.level_enemy가 지도 범위로 정함)
 
+## 켜진 룬(g1.3.216, RuneTurns): turns = 순번 규칙을 따르는 적. lit_t = 순번을 쥔 남은 시간, lit_at = 마지막으로 켜진 시각.
+var turns := false
+var lit_t: float = 0.0
+var windup_k := 1.0            ## 준비 동작 배율(레벨 단) — 공격마다 따로 적힌 준비 시간에도 곱한다
+var lit_at: float = -99.0
+var ember_t: float = 0.0        ## 맞아 꺼지는 중인 빛이 남은 시간(이 안에 쓰러져도 빛이 튄다)
+var cut := false                ## 치기 전에 쓰러졌다(빛 끊기, World가 튀게 한다)
+var settle := 0.0               ## 닿는 곳까지 온 뒤 처음 치기까지 숨 고르는 시간(초)
+var notice := 0.0               ## 알아챈 뒤 다가오기 전에 살피는 시간(초)
+var _near_t := 0.0
+var called_t := 0.0             ## 순번을 받고도 아직 못 친 시간(길이 막혔으면 차례를 넘긴다)
+var _notice_t := 0.0
+var _wait_side := 1.0
+var _wait_t := 0.0
+## 큰 무리(g1.3.218, Kindle): called = 타오름이 불러낸 적(지도에 남지 않음). RISE = 땅에서 일어나는 중(맞지만 못 침).
+var called := false
+var rise_time := 0.0
+const EMBER := 0.4
+
 var hurt_t: float = 0.0
 var slow_t: float = 0.0          ## 남은 느려짐 시간(g1.3.113 — 신호 화살·서리 문자·등불 결계·물러서며 쏘기)
 var hex_t: float = 0.0           ## 룬 변형 그림자(g1.3.194): 남은 약해짐 시간
@@ -93,6 +112,9 @@ var attack_dir := Vector2.RIGHT
 var strike_now := false         ## 이번 칸에 타격 순간(World가 판정)
 var _path := PackedVector2Array()
 var _repath: float = 0.0
+var _los: bool = false          ## 목표가 곧게 보이나(LOOK_EVERY칸마다 다시 봄)
+var _crowd: bool = false        ## 앞길을 같은 편이 막고 있나(LOOK_EVERY칸마다 다시 봄)
+var _look_tick: int = -100      ## 위 둘을 마지막으로 본 칸
 ## 배회(g1.3.38): wander_r > 0이면 대기 중에 집 둘레 이 반지름 안을 걷다 서다 한다. leader가 있으면 그 곁을 따른다.
 var wander_r: float = 0.0
 var faction: String = ""        ## 적 집단(g1.3.71 대사 고르기): raiders · miners · vault · rift · beasts · "" = 감염자
@@ -115,6 +137,8 @@ var _p2_gap := 0.55              ## 2단계 쉬는 틈 배율
 var _p2_tempo := 0.86            ## 2단계 기술 시간 배율
 var stagger: float = 0.0
 var stagger_max: float = 0.0     ## 0이면 무력화 없음
+var act_boss := false            ## 막 끝 보스(balance enemies.<종류>.act_boss) — 체력 배율 spawn.act_boss_hp
+var groggy_new := false          ## 방금 무력화됨 — World가 다음 적 차례에 소식(boss_groggy)을 내고 끈다
 var groggy_time: float = 2.5
 var orders: Array = []           ## 이번 칸에 낸 공격(World가 예고를 띄우고 lead초 뒤 판정)
 var summoner := -1               ## 불러낸 보스 id(부르기로 나온 졸개, g1.3.129)
@@ -136,6 +160,8 @@ var _wander_wait: float = 0.0
 
 const HURT_TIME := 0.18          ## Q3 4-2: 맞으면 짧게 움찔
 const KNOCK_DECAY := 14.0
+const LOOK_EVERY := 4             ## 앞길·시야를 몇 칸마다 다시 보나(g1.3.196: 매 칸 → 0.07초마다, 적마다 다른 칸에)
+const REPATH_BLOCKED := 0.1      ## 벽에 막혔을 때 길을 다시 찾기까지(예전엔 매 칸 찾아 무리가 벽에 붙으면 느렸다)
 const REPATH := 0.35             ## 설계서 4장: 적은 0.35초마다만 길을 다시 찾는다
 const REACH_SLACK := 0.15        ## 닿는 거리 여유(m): 몸 밀어내기에 조금 밀려도 다시 걷지 않게(타격 판정은 +0.25까지 닿음)
 const TURN_MOVE := 10.0          ## 걸으며 몸 돌리는 빠르기(라디안/초, g1.3.163 — 가는 쪽과 몸이 어긋나면 그만큼 느리게 걷는다)
@@ -177,6 +203,7 @@ func setup(kind_name: String, cfg: Dictionary, at: Vector2) -> void:
 	fly = float(cfg.get("fly", 0.0))
 	aura = cfg.get("aura", {}) as Dictionary
 	_boss_kind = bool(cfg.get("boss_body", false))
+	act_boss = bool(cfg.get("act_boss", false))
 	guard = cfg.get("guard", {}) as Dictionary
 	swarm = bool(cfg.get("swarm", false))
 	shard_k = 0.0 if swarm else 1.0
@@ -220,6 +247,7 @@ func take_hit(amount: float, from_dir: Vector2, knock: float, stun := 0.0, launc
 			air = 0.0
 			move = {}
 			_enter(State.GROGGY)
+			groggy_new = true
 			hurt_t = groggy_time
 			return false
 	if state == State.GROGGY or state == State.MOVE or last_blocked:
@@ -293,6 +321,9 @@ func root(t: float) -> void:
 
 func wake() -> void:
 	if state == State.IDLE:
+		_notice_t = notice
+		_near_t = 0.0
+		_gap = maxf(_gap, notice + settle)
 		_enter(State.CHASE)
 
 
@@ -304,9 +335,13 @@ func go_home() -> void:
 		_enter(State.RETURN)
 
 
-## 순위(정예·네임드·보스) 배율. 정예는 종류 자체가 정예(거구)라 배율 없음.
+## 순위(정예·네임드·보스) 배율. 정예는 종류 자체가 정예(거구 등)라 r이 비어 있어도 정예 배율을 받는다.
 func apply_rank(r: String, s: Dictionary, label: String) -> void:
 	if r == "":
+		if rank == "elite":   # 정예는 종류가 정하지만 배율은 순위 표에서(시트 10 rank.정예, g1.3.221)
+			hp_max *= float(s.get("elite_hp", 1.0))
+			dmg *= float(s.get("elite_dmg", 1.0))
+			hp = hp_max
 		return
 	rank = r
 	if r == "named":
@@ -315,7 +350,7 @@ func apply_rank(r: String, s: Dictionary, label: String) -> void:
 		poise = true
 		name = label if label != "" else "이름 있는 " + name
 	elif r == "boss":
-		hp_max *= float(s.get("boss_hp", 5.0))
+		hp_max *= float(s.get("act_boss_hp", s.get("boss_hp", 5.0))) if act_boss else float(s.get("boss_hp", 5.0))   # 막 끝 보스는 더 길게(g1.3.222)
 		dmg *= float(s.get("boss_dmg", 1.5))
 		poise = true
 		name = label if label != "" else (name if _boss_kind else "묘역의 문지기")
@@ -337,12 +372,6 @@ func apply_named(nid: String, foe: Dictionary, t: Dictionary) -> void:
 	shot = {}
 	aggro = maxf(aggro, 13.0)
 	leash = maxf(leash, 30.0)
-
-
-## 재를 털고 일어나는 동안(초) 가만히 있는다 — 맞으면 맞는다.
-func rise(t: float) -> void:
-	_enter(State.HURT)
-	hurt_t = t
 
 
 ## 레벨을 정하고 체력·피해에 배수를 곱한다(종류·순위 값 위에). 한 번만 부른다.
@@ -385,6 +414,8 @@ func _tick(dt: float, w: World) -> void:
 	strike_now = false
 	slow_t = maxf(slow_t - dt, 0.0)
 	hex_t = maxf(hex_t - dt, 0.0)
+	lit_t = maxf(lit_t - dt * haste, 0.0)
+	ember_t = maxf(ember_t - dt, 0.0)
 	orders.clear()
 	requests.clear()
 	for k: String in move_cd:
@@ -395,11 +426,15 @@ func _tick(dt: float, w: World) -> void:
 	_knock(dt, w.nav)
 	var pl := w.player
 	var to_pl := pl.pos - pos
-	var dist := to_pl.length() - radius - pl.radius
+	var dist := maxf(to_pl.length() - radius - pl.radius, 0.0)   # 몸이 겹쳐 음수가 되면 거리 [0, …]인 공격을 아무것도 못 골라 멈춰 서던 것(g1.3.225)
 	match state:
 		State.IDLE:
-			if pl.alive and dist < aggro and not w.in_safe(pl.pos) and w.nav.line_clear(pos, pl.pos):
+			if w.kindle.calms(self, w):
+				pass
+			elif pl.alive and dist < aggro and not w.in_safe(pl.pos) and w.can_wake(pack) and w.nav.line_clear(pos, pl.pos):
 				w.wake_pack(self)
+			elif w.kindle.stares(self, w):
+				_turn(to_pl.angle(), dt, 2.5)
 			elif wander_r > 0.0:
 				_wander(dt, w)
 			elif leader != null and leader.state == State.IDLE:
@@ -433,6 +468,9 @@ func _tick(dt: float, w: World) -> void:
 		State.RECOVER:
 			if state_t >= recover:
 				_enter(State.CHASE)
+		State.RISE:
+			if state_t >= rise_time:
+				_enter(State.CHASE)
 		State.MOVE:
 			_tick_move(dt, w)
 		State.GROGGY:
@@ -462,19 +500,31 @@ func _tick(dt: float, w: World) -> void:
 func _chase(dist: float, to_pl: Vector2, dt: float, w: World) -> void:
 	if not attacks.is_empty() and shot.is_empty():   # 공격 여러 가지를 고르는 몸(g1.3.184) — 떼는 때릴 차례를 받아야 고른다
 		turn_want = cd_t <= 0.0 and dist <= near_d
-		if cd_t <= 0.0 and (not swarm or turn) and _try_attack(w, dist, to_pl):
+		if turns and _wait_turn(dist, to_pl, near_d, true, dt, w):
+			return
+		# 순번을 따르는 몸이 멀리서 뛰어드는 공격도 순번을 받아야 한다(곁에 온 뒤의 차례는 _wait_turn이 이미 받음)
+		var may := cd_t <= 0.0 and (not swarm or turn)
+		if may and turns and dist > near_d + RuneTurns.NEAR:
+			may = _has_attack(dist) and w.turns.ask(self, w)
+		if may and _try_attack(w, dist, to_pl):
+			if turns:
+				w.turns.light(self, w)
 			return
 		if dist > near_d:
-			_go_toward(_surround_goal(w, w.player, dist), run_speed, dt, w.nav)
+			_approach(dist, dt, w)
 		else:
 			_turn(to_pl.angle(), dt, 10.0)
 		return
-	var r := attack_reach()
+	var r := minf(attack_reach(), w.turns.shot_range()) if turns else attack_reach()
 	var clear := shot.is_empty() or w.nav.line_clear(pos, w.player.pos)
+	if turns and _wait_turn(dist, to_pl, r, clear, dt, w):
+		return
 	var ready := dist <= r + REACH_SLACK and cd_t <= 0.0 and clear
 	turn_want = ready
 	if ready and (not swarm or turn):
 		attack_dir = to_pl.normalized()
+		if turns:
+			w.turns.light(self, w)
 		_enter(State.WINDUP)
 	elif not shot.is_empty():
 		if clear and dist < float(shot.get("keep", 0.0)):
@@ -488,14 +538,70 @@ func _chase(dist: float, to_pl: Vector2, dt: float, w: World) -> void:
 			_turn(to_pl.angle(), dt, 10.0)
 	elif dist > r + REACH_SLACK:
 		# g1.3.163: 닿는 거리 안에서는 걷지 않고, 가까우면 둘러싸는 자리(슬롯)로 돌아 다가온다
-		_go_toward(_surround_goal(w, w.player, dist), run_speed, dt, w.nav)
+		_approach(dist, dt, w)
 	else:
 		_turn(to_pl.angle(), dt, 10.0)
+
+
+## 둘러싸는 자리로 다가가기: 앞길·시야는 LOOK_EVERY칸마다만 다시 본다(g1.3.231 무리 계산 가볍게).
+func _approach(dist: float, dt: float, w: World) -> void:
+	var look := w.tick - _look_tick >= LOOK_EVERY or (w.tick + id) % LOOK_EVERY == 0
+	if look:
+		_look_tick = w.tick
+	_go_toward(_surround_goal(w, w.player, dist, look), run_speed, dt, w.nav, w, look)
+
+
+## 순번을 기다리는 동안의 움직임(g1.3.216). 돌려줌 = 이번 칸은 기다렸다(치지도 다가가지도 않음).
+## 근접은 2.2~4m 둘레를 돌고, 원거리는 옆걸음으로 자리를 바꾼다. 화면 밖이면 기다리지 않고 다가온다.
+func _wait_turn(dist: float, to_pl: Vector2, r: float, clear: bool, dt: float, w: World) -> bool:
+	var ranged := not shot.is_empty()
+	if _notice_t > 0.0:
+		_notice_t -= dt
+		_turn(to_pl.angle(), dt, 6.0)
+		return true
+	_near_t = _near_t + dt if dist <= r + RuneTurns.NEAR else (0.0 if dist > r + 4.0 else _near_t)
+	if ranged:
+		if not w.turns.on_screen(pos, w.player.pos):
+			_go_toward(w.player.pos, run_speed, dt, w.nav)
+			return true
+		if dist > r or not clear or dist < float(shot.get("keep", 0.0)):
+			return false
+	elif dist > (r + RuneTurns.NEAR if cd_t <= 0.0 else 4.5):
+		return false
+	if cd_t <= 0.0 and _near_t >= settle and w.turns.ask(self, w):
+		return false
+	_wait_t -= dt
+	if _wait_t <= 0.0:
+		_wait_t = 2.0
+		_wait_side = -_wait_side if ranged else (1.0 if id % 2 == 0 else -1.0)
+	var from_pl := -to_pl.normalized() if to_pl.length_squared() > 1e-4 else Vector2.RIGHT
+	var keep := to_pl.length() if ranged else 2.2 + w.player.radius + radius + float(id % 4) * 0.45
+	var goal := w.player.pos + from_pl.rotated(0.35 * _wait_side) * keep
+	if not w.nav.walkable(goal) or not w.nav.line_clear(pos, goal):
+		_wait_side = -_wait_side
+		_wait_t = 2.0
+		_turn(to_pl.angle(), dt, 10.0)
+	else:
+		_go_toward(goal, walk_speed * 1.2, dt, w.nav)
+	return true
 
 
 ## 공격을 시작하는 거리: 원거리면 쏘는 거리, 아니면 닿는 거리.
 func attack_reach() -> float:
 	return float(shot.get("range", reach)) if not shot.is_empty() else reach
+
+
+## 땅에서 일어난다(큰 무리).
+func rise(t: float) -> void:
+	rise_time = t
+	_enter(State.RISE)
+
+
+## 부른 빛이 사라져 재로 돌아간다(처치가 아님 — 경험치·점수 없음).
+func crumble() -> void:
+	hp = 0.0
+	lit_t = 0.0
+	_enter(State.DEAD)
 
 
 ## 자폭(g1.3.129): 터진 뒤 그 자리에서 바로 부서진다(경험치는 World가 처치처럼 준다).
@@ -565,6 +671,17 @@ func _boss_think(dt: float, w: World, dist: float, to_pl: Vector2) -> void:
 	_start_move(pick, w)
 
 
+## 이 거리에서 고를 수 있는 공격이 있나.
+func _has_attack(dist: float) -> bool:
+	for a: Dictionary in attacks:
+		if float(move_cd.get("a_" + str(a.get("id", "")), 0.0)) > 0.0:
+			continue
+		var d: Array = a.get("d", [0.0, float(a.get("reach", reach)) + REACH_SLACK])
+		if dist >= float(d[0]) and dist <= float(d[1]):
+			return true
+	return false
+
+
 ## 일반 몹 공격 고르기(g1.3.184): 거리(d)·대기(cd)가 맞는 것 가운데 무게로 하나, 방금 쓴 것은 무게 절반.
 ## 고른 게 없으면 false(계속 다가감).
 func _try_attack(w: World, dist: float, to_pl: Vector2) -> bool:
@@ -595,7 +712,7 @@ func _try_attack(w: World, dist: float, to_pl: Vector2) -> bool:
 	attack_id = str(pick.get("id", ""))
 	reach = float(pick.get("reach", _base["reach"]))
 	arc = float(pick.get("arc", _base["arc"]))
-	windup = float(pick.get("windup", _base["windup"]))
+	windup = float(pick["windup"]) * windup_k if pick.has("windup") else float(_base["windup"])
 	recover = float(pick.get("recover", _base["recover"]))
 	dmg = float(_base["dmg"]) * float(pick.get("dmg_k", 1.0))
 	lunge = float(pick.get("lunge", 0.0))
@@ -617,6 +734,12 @@ func _reset_attack() -> void:
 	dmg = float(_base["dmg"])
 	lunge = float(_base["lunge"])
 	attack_anim = []
+
+
+## 기술 박자를 k배로 늦춘다(낮은 레벨 네임드 — 예고도 기술 사이도 길어진다).
+func pace(k: float) -> void:
+	tempo *= k
+	_gap_range *= k
 
 
 func _move_def(id: String) -> Dictionary:
@@ -811,6 +934,12 @@ func _follow_leader(dt: float, w: World) -> void:
 
 
 func _enter(s: State) -> void:
+	if turns:
+		if s == State.HURT and state == State.WINDUP:
+			ember_t = EMBER
+		cut = s == State.DEAD and (state == State.WINDUP or (state == State.HURT and ember_t > 0.0))
+		if s != State.WINDUP and s != State.RECOVER and s != State.CHASE:
+			lit_t = 0.0
 	state = s
 	state_t = 0.0
 	_path.clear()
@@ -821,11 +950,14 @@ func _enter(s: State) -> void:
 		alive = true   # 몸은 쓰러진 채 잠깐 남는다(화면이 dead_t로 사라짐을 그림)
 
 
-func _go_toward(goal: Vector2, spd: float, dt: float, nav: NavGrid) -> void:
+func _go_toward(goal: Vector2, spd: float, dt: float, nav: NavGrid, w: World = null, look: bool = true) -> void:
 	var target := goal
-	if not nav.line_clear(pos, goal):
+	if look:
+		_los = nav.line_clear(pos, goal)
+	if not _los:
 		_repath -= dt
-		if _path.is_empty() or _repath <= 0.0:
+		# 한 칸에 길 찾기는 World가 정한 수까지만 — 무리가 한꺼번에 깨어도 한 프레임에 몰리지 않는다(차례는 다음 칸)
+		if (_path.is_empty() or _repath <= 0.0) and (w == null or w.take_path()):
 			_path = nav.find_path(pos, goal)
 			_repath = REPATH
 		# 지난 꺾임점 버리기(g1.3.163): 가까이 왔고 '다음 점이 곧게 보일 때만'. 예전엔 0.3m 안이면 그냥 버려
@@ -862,30 +994,23 @@ func _go_toward(goal: Vector2, spd: float, dt: float, nav: NavGrid) -> void:
 			pos = sx
 		elif nav.walkable(sy) and absf(nxt.y - pos.y) > 1e-4:
 			pos = sy
-		_repath = 0.0
+		_repath = minf(_repath, REPATH_BLOCKED)
+		_look_tick = -100
 	# 걷기 동작 빠르기 = 실제로 움직인 만큼(막혀 못 가면 서 있는 동작 — 제자리걸음 없음)
 	speed_now = pos.distance_to(before) / maxf(dt, 1e-4)
 
 
 ## 둘러싸는 자리(g1.3.163, 성훈 님 12-21 「몹이 막히면 옆으로 돌아 자연스럽게 다가오게」): 상대에게 4.5m 안이면
 ## 같은 무리 몹이 내 앞길(상대 쪽 1.3m 폭)을 막고 있을 때 상대 둘레의 옆 자리(몹마다 정해진 쪽, 35~70°)를 노린다.
-func _surround_goal(w: World, pl: Player, dist: float) -> Vector2:
+func _surround_goal(w: World, pl: Player, dist: float, look: bool = true) -> Vector2:
 	if dist > 4.5:
 		return pl.pos
 	var to_me := pos - pl.pos
 	if to_me.length_squared() < 1e-4:
 		return pl.pos
-	var dir := -to_me.normalized()
-	var blocked := false
-	for o in w.hash.query(pos, dist + radius, 1.2):
-		if o == self or (o as Enemy).state == State.DEAD:
-			continue
-		var rel := (o as Entity).pos - pos
-		var along := rel.dot(dir)
-		if along > 0.0 and along < dist + radius and absf(rel.cross(dir)) < (o as Entity).radius + radius * 0.8:
-			blocked = true
-			break
-	if not blocked:
+	if look:
+		_crowd = _way_blocked(w, -to_me.normalized(), dist)
+	if not _crowd:
 		return pl.pos
 	var side := 1.0 if id % 2 == 0 else -1.0
 	var ang := deg_to_rad(35.0 + float(id % 3) * 17.0) * side
@@ -896,6 +1021,19 @@ func _surround_goal(w: World, pl: Player, dist: float) -> Vector2:
 		if not w.nav.walkable(slot):
 			return pl.pos
 	return slot
+
+
+## dir 쪽으로 dist만큼 가는 길에 같은 편 몸이 있나.
+func _way_blocked(w: World, dir: Vector2, dist: float) -> bool:
+	var far := dist + radius
+	var pad := radius * 0.8
+	for o in w.hash.query(pos + dir * dist * 0.5, dist * 0.5 + radius, 1.2):
+		var rel := o.pos - pos
+		var along := rel.dot(dir)
+		if along > 0.0 and along < far and absf(rel.cross(dir)) < o.radius + pad \
+				and o != self and (o as Enemy).state != State.DEAD:
+			return true
+	return false
 
 
 func _turn(target_angle: float, dt: float, rate: float) -> void:

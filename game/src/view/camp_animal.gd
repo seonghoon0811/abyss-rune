@@ -13,7 +13,7 @@ const KINDS := {
 	"mule": {"body": "mule.glb", "tex": "mule_hide.png", "scale": 0.78,   # 원본 키 2.03·길이 3.27 → 1.6·2.55m
 		"anims": {"eat": "anim_mule_eating.glb", "idle": "anim_mule_idle.glb", "sleep": "anim_mule_sleep.glb"},
 		"base": "eat", "other": ["idle", "idle", "sleep"]},
-	"crow": {"body": "crow.glb", "tex": "crow_feather.png", "scale": 0.32,   # 원본 길이 1.93 → 0.62m(큰까마귀 — 쿼터뷰 기본 줌에서 28px쯤)
+	"crow": {"body": "crow.glb", "tex": "crow_feather.png", "scale": 0.21,   # 원본 길이 1.93 → 0.41m(까마귀). g1.3.209: 0.32는 날개 편 폭이 사람 키를 넘어 보였다
 		"anims": {"idle": "anim_crow_idle.glb", "hop": "anim_crow_hop.glb",   # 걷기는 제자리 걸음이 돼 뺌
 			"takeoff": "anim_crow_takeoff.glb", "flap": "anim_crow_flap.glb", "land": "anim_crow_land.glb"},
 		"base": "idle", "other": ["hop", "idle", "hop"]},
@@ -22,6 +22,7 @@ const LOOPS := ["eat", "idle", "sleep", "flap"]
 const FLEE_R := 3.4   ## 주인공이 이만큼(m) 다가오면 까마귀가 날아오른다
 const BACK_R := 13.0   ## 날아간 뒤 주인공이 이만큼 멀어지면 날아와 내려앉는다
 const FLY_SEC := 3.6   ## 날아가 사라질 때까지
+const FLY_H := 2.3   ## 나는 높이(m)
 const IN_SEC := 2.0   ## 돌아와 제자리 위에 닿을 때까지(그다음 내려앉기 동작)
 
 static var _libs := {}
@@ -109,7 +110,9 @@ func _fly(dt: float, hero: Vector3) -> bool:
 			_t = 0.0
 		1:
 			if _t > 0.2:   # 발 떼는 순간까지는 제자리
-				position += (_vel * minf(_t, 1.0) + Vector3.UP * (0.5 + _t * 0.8)) * dt
+				# g1.3.209: 낮게(약 2.3m) 떠서 빠르게 화면 밖으로 — 7m까지 솟으면 카메라에 가까워져 사람보다 커 보였다
+				position += _vel * minf(_t, 2.4) * dt
+				position.y = move_toward(position.y, FLY_H, minf(_t, 1.0) * 1.7 * dt)
 			if _t > 1.1 and anim.current_animation == "takeoff":
 				anim.play("flap", 0.25)
 			if _t > FLY_SEC:
@@ -117,9 +120,9 @@ func _fly(dt: float, hero: Vector3) -> bool:
 				_state = 2
 				_t = 0.0
 		2:
-			if _t > 6.0 and flat.length() > BACK_R:
+			if _t > 6.0 and Vector2(_home.x - hero.x, _home.z - hero.z).length() > BACK_R:   # 돌아올 자리가 비었을 때만
 				var a := _rng.randf() * TAU
-				_from = _home + Vector3(cos(a) * 6.0, 4.5, sin(a) * 6.0)
+				_from = _home + Vector3(cos(a) * 11.0, FLY_H, sin(a) * 11.0)
 				position = _from
 				rotation.y = atan2(_home.x - _from.x, _home.z - _from.z)
 				_model.visible = true
