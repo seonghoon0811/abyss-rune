@@ -120,7 +120,7 @@ func _wrap(text: String) -> String:
 
 
 ## 큰 적은 머리가 화면 위 끝에 닿아 대사가 잘렸다(g1.3.303 오르엔): 넘친 만큼 화면 아래로 내린다. 옆으로 넘치거나
-## 작은 지도에 덮이면 그만큼 안쪽으로 당긴다(g1.3.305 묘역의 문지기). 돌려줌 = 내렸나.
+## 작은 지도에 덮이면 그만큼 안쪽으로 당긴다(g1.3.312 묘역의 문지기). 돌려줌 = 내렸나.
 func _keep_bark_in(cam_basis: Basis) -> bool:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:

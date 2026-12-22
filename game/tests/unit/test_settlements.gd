@@ -132,6 +132,8 @@ func test_every_condition_has_a_source() -> void:
 		made[q] = true
 		for i in (d.quests["quests"][q]["steps"] as Array).size():
 			made["%s.%d" % [q, i + 1]] = true
+	for sid: String in d.quests["scenes"]:   # 들은 이야기가 켜는 조건
+		made[str((d.quests["scenes"][sid] as Dictionary).get("set", ""))] = true
 	for g: String in d.settlements["all"]:
 		made[g] = true
 	for v: String in d.settlements["vigils"]:

@@ -1012,7 +1012,9 @@ func _spawn_pack(pi: int, pk: Dictionary) -> void:
 		var rk := str(m.get("rank", ""))
 		var names: Array = NAMED_BY_FACTION.get(str(pk.get("faction", map.faction)), NAMED_NAMES)
 		var nm := ""
-		if rk == "named" and str(m.get("named", "")) == "":
+		if rk == "named" and str(pk.get("foe_name", "")) != "":
+			nm = str(pk["foe_name"])
+		elif rk == "named" and str(m.get("named", "")) == "":
 			nm = str(names[_named_i % names.size()])   # g1.3.168: 한 지도에 같은 이름 네임드가 둘 서던 것(무리 번호 나머지가 겹침)
 			_named_i += 1
 		var nid := str(m.get("named", ""))
