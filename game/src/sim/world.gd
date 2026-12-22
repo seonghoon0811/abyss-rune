@@ -16,6 +16,11 @@ var nav: NavGrid
 ## 사람(NPC) 자리 — 적은 이 둘레(spawn.npc_guard) 안으로 쫓아 들어오지 않는다(g1.3.165, 지적 1·19번).
 var safe_spots: Array[Vector2] = []
 var safe_r: float = 10.0
+## 입구 자리(g1.3.203, Spawner.entrance_spots) — 적은 이 둘레(spawn.entrance_guard) 안으로 쫓아 들어오지 않는다
+var entry_spots: Array[Vector2] = []
+var entry_r: float = 16.0
+var _awake: Dictionary = {}          ## 이번 틱에 깨어 있는 무리 번호
+var _max_awake := 2
 var zone_id: String = ""
 var player: Player
 var enemies: Array[Enemy] = []
@@ -226,7 +231,27 @@ func in_safe(p: Vector2) -> bool:
 	for c in safe_spots:
 		if p.distance_squared_to(c) < safe_r * safe_r:
 			return true
+	# g1.3.203: 입구(시작점·출구·야영지·거점 문·쉼터·던전 등불) 둘레와 열린 귀환문 둘레 — 적이 쫓아 들어오지 않고, 안에 선 주인공을 알아채지 않는다
+	for c in entry_spots:
+		if p.distance_squared_to(c) < entry_r * entry_r:
+			return true
+	if not portal.is_empty() and str(portal.get("map", "")) == map.id and portal.get("pos") is Vector2:
+		if p.distance_squared_to(portal["pos"] as Vector2) < entry_r * entry_r:
+			return true
 	return places.in_light(p)
+
+
+## 한꺼번에 깨어 있을 수 있는 무리 수(g1.3.203, spawn.max_awake): 이미 그만큼 깨어 있으면 다른 무리는 주인공을 알아채지 않는다
+## (때리면 깨어남 — wake_pack). 무리 수는 틱마다 한 번 센다(_count_awake).
+func can_wake(pack_id: int) -> bool:
+	return _awake.has(pack_id) or _awake.size() < _max_awake
+
+
+func _count_awake() -> void:
+	_awake.clear()
+	for e: Enemy in active:   # 멀리서 쉬는 적은 어차피 IDLE
+		if e.state != Enemy.State.IDLE and e.state != Enemy.State.RETURN and e.state != Enemy.State.DEAD:
+			_awake[e.pack] = true
 
 
 # ------------------------------------------------------------------ 귀환(g1.3.102)
@@ -344,6 +369,9 @@ func load_map(map_id: String, arrive := Vector2.INF) -> void:
 	_apply_doors()
 	player.nav = nav
 	safe_r = float(data.section("spawn").get("npc_guard", 10.0))
+	entry_spots = Spawner.entrance_spots(map, nav)
+	entry_r = float(data.section("spawn").get("entrance_guard", 16.0))
+	_max_awake = int(data.section("spawn").get("max_awake", 2)) if map.kind == "field" else 99
 	var start_at := map.spawn if arrive == Vector2.INF else arrive
 	if map.kind == "dungeon" and arrive == Vector2.INF:
 		# 던전에서 밝힌 등불이 있으면 다음엔 거기서 시작(지름길, 핵심 루프 10-2)
@@ -654,6 +682,7 @@ func enemy_by_id(eid: int) -> Enemy:
 ## 무리 하나가 깨면 무리 전체가 쫓아온다(설계서 4장 무리 인식).
 func wake_pack(e: Enemy) -> void:
 	_active_t = 0
+	_awake[e.pack] = true   # 같은 틱에 깨는 무리도 세어 둔다(can_wake)
 	var members: Array = _packs.get(e.pack, [e])
 	for m: Enemy in members:
 		m.wake()
@@ -687,7 +716,7 @@ func _spawn_enemies() -> void:
 	_camp_t = -1.0
 	if not spawn_enabled:
 		return
-	var packs := Spawner.packs_for(map, nav, data, rng)
+	var packs := Spawner.packs_for(map, nav, data, rng, player.growth.level if player != null and player.growth != null else 1)
 	_lv_far = 1.0
 	for pk: Dictionary in packs:
 		_lv_far = maxf(_lv_far, (pk["at"] as Vector2).distance_to(map.spawn))
@@ -749,6 +778,10 @@ func _spawn_pack(pi: int, pk: Dictionary) -> void:
 		else:
 			e.apply_rank(rk, data.section("spawn"), map.boss_name if rk == "boss" else nm)
 		level_enemy(e, _lv_far)
+		if bool(pk.get("near", false)):
+			# g1.3.203 입구 가까운 첫 무리: 한두 대에 쓰러지게(썰어 버리는 맛 — 성훈 님 12-22 「나오자마자 바로 죽음」)
+			e.hp_max *= float(data.section("spawn").get("near_hp_k", 0.6))
+			e.hp = e.hp_max
 		give_moves(e)
 		e.pack = pi
 		e.faction = str(pk.get("faction", map.faction))
@@ -2293,6 +2326,7 @@ func _tick_enemies() -> void:
 			hash.insert(e)
 	_apply_auras()
 	_swarm_turns()
+	_count_awake()
 	for i in active.size():   # 부르기 기술이 도중에 새 적을 더해도 이번 칸은 원래 있던 적만
 		var e := active[i]
 		var before := e.state
