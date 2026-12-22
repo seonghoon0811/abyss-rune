@@ -69,10 +69,10 @@ def fields(s):
     s.fields((66, 35), -4, 2, 2, 40, 25, lambda i, j, r: (('grain', 'grain'), ('pasture', 'yard'))[j][i])
     s.fields((-44, 52), 4, 1, 1, 38, 26, pick('grain'))
     # 한 해 두 해 묵은 밭
-    s.fields((-32, -145), -6, 1, 3, 46, 27, lambda i, j, r: ('stubble', 'copse', 'yard')[j])
-    s.fields((78, -165), 5, 2, 3, 36, 27, lambda i, j, r: (('dead', 'stubble'), ('copse', 'dead'), ('yard', 'pasture'))[j][i])
-    s.fields((-34, 126), 7, 1, 3, 46, 27, lambda i, j, r: ('stubble', 'dead', 'copse')[j])
-    s.fields((92, 152), -5, 2, 2, 38, 27, lambda i, j, r: (('stubble', 'pasture'), ('dead', 'copse'))[j][i], drop=())
+    s.fields((-32, -145), -6, 1, 3, 46, 27, lambda i, j, r: ('stubble', 'stubble', 'yard')[j])
+    s.fields((78, -165), 5, 2, 3, 36, 27, lambda i, j, r: (('dead', 'stubble'), ('stubble', 'dead'), ('yard', 'stubble'))[j][i])
+    s.fields((-34, 126), 7, 1, 3, 46, 27, lambda i, j, r: ('dead', 'dead', 'copse')[j])
+    s.fields((92, 152), -5, 2, 2, 38, 27, lambda i, j, r: (('dead', 'pasture'), ('dead', 'dead'))[j][i], drop=())
     s.fields((160, -172), 4, 2, 3, 33, 27, lambda i, j, r: (('copse', 'dead'), ('dead', 'stubble'), ('stubble', 'dead'))[j][i])
     s.fields((272, -72), -7, 2, 2, 34, 25, lambda i, j, r: (('dead', 'stubble'), ('dead', 'stone'))[j][i])
     s.fields((262, -190), 2, 2, 2, 34, 26, lambda i, j, r: (('copse', 'dead'), ('stubble', 'copse'))[j][i])
@@ -432,6 +432,114 @@ SMALL = {
 }
 
 
+# 구역 이름이 화면에 보이게 하는 것(성훈 님 12-22 「이름과 맵배경이 너무 안 어울리는걸?」): (앞부분이 같으면 셈하는 모델, 곡식 종류)
+SIGNS = {
+    'z13': (('ld_sheaves', 'ld_scare', 'st_lamptower', 'garden_rows', 'cauldron'), ('grain',)),
+    'w_north': (('ld_sheaves', 'hay_rot', 'st_house'), ('stubble', 'dead')),
+    'w_south': (('hay_rot', 'st_house'), ('dead', 'stubble')),
+    'w_ham': (('st_house', 'garden_rows', 'st_well', 'laundry_line', 'st_longtable', 'st_kiln'), ('stubble',)),
+    'w_mill': (('ld_wheel', 'great_conduit', 'conduit_frag', 'ab_mill', 'nm_millstone', 'ld_sheaves'), ()),
+    'w_hunt': (('dead_pine', 'hide_rack', 'st_house'), ()),
+    'w_orch': (('ld_fruit', 'ld_ladder'), ()),
+    'w_bridge': (('ld_boat', 'ld_nets', 'st_ringgate'), ()),
+    'w_war': (('ld_barricade', 'st_stakes', 'weapon_rack'), ()),
+    'w_beacon': (('ld_beacon', 'grave_mound', 'ash_brazier'), ()),
+    'w_burn': (('nothing',), ('char',)),
+    'w_post': (('ab_bed', 'weapon_rack', 'st_stakes', 'banner_pole', 'ash_brazier', 'hay_rot'), ()),
+    'w_east': (('rt_shard', 'conduit_frag', 'great_conduit'), ('dead', 'char')),
+}
+
+
+def signs(s, clip):
+    """이름을 말해 주는 것이 9m 안에 없는 자리를 찾아 그 구역의 것을 더 놓는다. 다 놓은 뒤 구역마다 몇 %가 채워졌는지 돌려준다."""
+    r = s.rng
+    B_ = K.Polygon
+    seen = {}
+    for z in s.zones:
+        ms, ks = SIGNS[z['id']]
+        seen[z['id']] = [Point(p['at'][0], p['at'][1]) for p in s.props if p['m'].startswith(ms)] + [B_(c['pts']) for c in s.crops if c['kind'] in ks]
+        if z['id'] in ('w_post', 'w_bridge', 'w_beacon'):
+            seen[z['id']] += [Point(l['at']) for l in s.landmarks if z['poly'].contains(Point(l['at']))] + [LineString(b['pts']) for b in s.blocks if b.get('look') == 'rampart']
+    solid = unary_union(s.solid)
+
+    def add(z, c):
+        """그 구역의 묶음 하나. 놓았으면 놓은 모양을 돌려준다."""
+        d = r.uniform(-9, 9)
+        T = lambda x, y: K.turn((c[0] + x, c[1] + y), c, d)
+        ok = False
+        if z in ('z13', 'w_north', 'w_south', 'w_burn', 'w_east', 'w_ham'):
+            kind = {'z13': 'grain', 'w_north': 'stubble', 'w_south': 'dead', 'w_burn': 'char', 'w_east': 'dead', 'w_ham': 'stubble'}[z]
+            if z == 'w_ham' and r.random() < .6:
+                for i in range(3):
+                    s.put('garden_rows', T(0, (i - 1) * 2.3), -d)
+                s.put('town_fence', T(0, 4.3), -d)
+                return Point(c)
+            for w, h in ((14, 10), (11, 8), (8, 6)):
+                if s.patch(c, d, w, h, kind, fence=r.choice((0, 2, 3)) if z != 'w_burn' else 0):
+                    if z == 'z13':
+                        s.put('ld_sheaves', T(w / 2 + 1.2, 0), r.uniform(0, 360), .9, 1.4)
+                    elif z == 'w_north' and r.random() < .5:
+                        s.put('ld_sheaves', T(-w / 2 - 1.2, 1), r.uniform(0, 360), .9, 1.4)
+                    elif z == 'w_east' and r.random() < .35:
+                        s.put('conduit_frag', T(1, -h / 2 - 1), r.uniform(0, 360), 1.3, .8)
+                    return B_(s.crops[-1]['pts'])
+            return None
+        if z == 'w_mill':                         # 물을 끌던 도관 토막이 줄지어 눕고 곁에 맷돌
+            for i in (-1, 0, 1):
+                ok |= bool(s.put('conduit_frag', T(i * 3.6, r.uniform(-.4, .4)), -d + 90 + r.uniform(-8, 8), 1.2, .8))
+            ok |= bool(r.random() < .45 and s.put('ab_mill', T(2, 3.4), r.uniform(0, 360), 1.2, 1.2))
+        elif z == 'w_hunt':
+            for i in range(5):
+                q = T(r.uniform(-5, 5), r.uniform(-4, 4))
+                if s.put(r.choice(['dead_pine_a', 'dead_pine_b', 'dead_pine_c']), q, r.uniform(0, 360), .45, 7.0):
+                    s.taken[-1] = Point(q).buffer(1.7)
+                    ok = True
+        elif z == 'w_orch':
+            for i in (-1, 0, 1):
+                for j in (-.5, .5):
+                    ok |= bool(s.put(r.choice(['ld_fruit_a', 'ld_fruit_a', 'ld_fruit_b']), T(i * 6.4, j * 6.4), r.uniform(0, 360), .4, 3.0, w=r.uniform(4, 4.8)))
+        elif z == 'w_bridge':
+            ok = s.put(r.choice(['ld_nets', 'ld_boat']), c, 80 + d, 1.0, 1.4)
+        elif z == 'w_war':
+            ok = s.put('ld_barricade', c, 180 + d + 70, 1.6, 1.7)
+            s.put('st_stakes', T(3.4, 1), -d + 70, .5, 1.0), s.put(r.choice(['ash_crawl', 'ash_lying_a']), T(-2.6, 2), 270 + d, .5, .5)
+        elif z == 'w_beacon':
+            if r.random() < .4:
+                ok = s.put('ash_brazier', c, 0, .8, 1.0)
+                s.put('firewood', T(2, .6), 30, .8, .8), s.put('firewood', T(2.2, 2.2), 50, .8, .8), s.put('ash_kneel', T(-1.6, .8), 90, .5, 1.0)
+            else:                                 # 묻을 겨를이 있던 첫 사흘의 무덤이 여기까지 이어진다
+                for i in range(r.choice((2, 3, 4))):
+                    q = T((i % 2) * 3.0, (i // 2) * 3.6)
+                    ok |= bool(s.put('grave_mound', q, -d, .6, .5))
+                    s.put('grave_marker', (q[0] - .9, q[1]), 60, .25, 1.1)
+        elif z == 'w_post':
+            it = r.choice([[('weapon_rack', 0, 0, 0, .6, 2.0), ('crate', 1.8, .4, 10, .5, .9, W(.9)), ('crate', 2.7, .8, 40, .5, .9, W(.9))], [('banner_pole', 0, 0, 0, .35, 3.3), ('ash_kneel', 1.4, .6, 200, .5, 1.0), ('ash_brazier', -1.8, .8, 0, .8, 1.0)],
+                           [('st_stakes', 0, 0, 0, .5, 1.0), ('st_stakes', 3.4, .4, 8, .5, 1.0), ('ash_lying_b', 1.6, 1.8, 120, .5, .4)], [('ab_bed', 0, 0, 0, .9, .7), ('ab_bed', 2.2, .1, 4, .9, .7), ('sacks', 4.2, .4, 20, .6, .8)]])
+            if s.free(c, 1.6):
+                s.puts(it, c, d)
+                ok = True
+        return Point(c) if ok else None
+
+    out = {}
+    for z in s.zones:
+        i = z['id']
+        own = z['poly'].intersection(clip).difference(solid)
+        x0, y0, x1, y1 = own.bounds
+        grid = [(x + (y // 5 % 2) * 2.5, y) for y in range(int(y0) + 3, int(y1), 5) for x in range(int(x0) + 3, int(x1), 5) if own.contains(Point(x + (y // 5 % 2) * 2.5, y))]
+        lack = lambda: [c for c in grid if min((g.distance(Point(c)) for g in seen[i]), default=99) > 9.0]
+        before = len(lack())
+        for _ in range(4):
+            todo = lack()
+            r.shuffle(todo)
+            for c in todo:
+                if min((g.distance(Point(c)) for g in seen[i]), default=99) > 9.0:
+                    g = add(i, (c[0] + r.uniform(-3, 3), c[1] + r.uniform(-3, 3)))
+                    if g is not None:
+                        seen[i].append(g)
+        out[z['name']] = (round(100 - 100 * before / max(1, len(grid))), round(100 - 100 * len(lack()) / max(1, len(grid))))
+    return out
+
+
 def fill(s, clip):
     """한 화면(22 x 16m)에 볼거리가 적어도 둘은 들어오게, 빈 곳에만 그 땅에 맞는 작은 묶음을 하나씩.
     길가 9m 안은 길의 것, 밭은 밭의 것, 숲·싸움터·초소는 저마다의 것. 같은 묶음은 40m 안에 두 번 나오지 않는다."""
@@ -491,6 +599,7 @@ def build(b, map_id='ash_01'):
     s.props += b.camp_props() + b.camp_npcs() + b.camp_outskirts() + b.camp_animals()
     s.blocks += b.camp_blocks()
     roadside(s)
+    print('이름이 보이는 자리(%, 전 → 후):', signs(s, clip))
     s.filled = fill(s, clip)
     s.landmarks += [
         dict(id='camp', look='camp_gate', at=[0.9, -12], size=[2.6, 6.4], h=5, yaw=90, solid=False, name='잿불 야영지'),

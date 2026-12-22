@@ -127,7 +127,7 @@ func setup(w: World, reveal: float) -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	line_mat = ShaderMaterial.new()
 	line_mat.shader = LINES
-	line_mat.set_shader_parameter(&"line_w", 1.4)
+	line_mat.set_shader_parameter(&"line_w", 1.1)
 	line_mat.set_shader_parameter(&"fill_a", 0.5)
 	line_mat.set_shader_parameter(&"road_a", 0.26)
 	line_mat.set_shader_parameter(&"glow_a", 0.38)
@@ -413,23 +413,42 @@ func _draw_overlay() -> void:
 		if spp.distance_to(c) < lim:
 			o.draw_arc(spp, 5.0, 0.0, TAU, 18, Color(1.0, 0.8, 0.45), 2.0)
 			o.draw_circle(spp, 2.4, Color(1.0, 0.92, 0.7))
-	# 나: 앞이 뾰족한 화살촉(검은 테 + 뼈빛) + 앞쪽 옅은 빛 부채(바라보는 쪽이 한눈에)
-	var f := world.player.facing + rot
-	var fd := Vector2(cos(f), sin(f))
+	# 나(g1.3.241): 지도에서 혼자 쓰는 청록 화살촉 + 바라보는 쪽 빛 부채
+	draw_me(o, c, world.player.facing + rot, 1.0, -1.0)
+	_draw_ring(o, c)
+
+
+## 내 표시(g1.3.241, 성훈 님 12-22 「내 캐릭터가 어딨는지도 잘 안 보이고」). 작은 지도·큰 지도·세계 지도가 같이 쓴다.
+## 색 ME는 지도에서 이것만 쓴다(적 붉음 · 등불·거점·퀘스트 금빛 · 출구 옅은 파랑 · 벽 뼈빛). f = 화면에서 바라보는 각도,
+## k = 크기 배율, ping = 지도를 편 뒤 지난 시간(초, 음수면 퍼지는 빛 없음).
+const ME := Color(0.2, 1.0, 0.86)
+
+
+static func draw_me(ci: CanvasItem, c: Vector2, f: float, k: float, ping: float) -> void:
+	if ping >= 0.0 and ping < 1.5:
+		for i in 2:
+			var q := ping / 1.1 - float(i) * 0.28
+			if q > 0.0 and q < 1.0:
+				ci.draw_arc(c, lerpf(14.0, 120.0, 1.0 - pow(1.0 - q, 2.5)) * k, 0.0, TAU, 72, Color(ME, (1.0 - q) * 0.9), (4.5 - q * 3.0) * k, true)
+	# 앞쪽 빛 부채
 	var cone := PackedVector2Array([c])
-	var ccol := PackedColorArray([Color(1.0, 0.9, 0.7, 0.2)])
-	for k in 9:
-		var a := f - 0.5 + float(k) / 8.0
-		cone.append(c + Vector2(cos(a), sin(a)) * 30.0)
-		ccol.append(Color(1.0, 0.9, 0.7, 0.0))
-	o.draw_polygon(cone, ccol)
-	var tip := c + fd * 8.5
-	var l := c + Vector2(cos(f + 2.5), sin(f + 2.5)) * 6.5
-	var r2 := c + Vector2(cos(f - 2.5), sin(f - 2.5)) * 6.5
-	var back := c - fd * 2.5
-	o.draw_colored_polygon(PackedVector2Array([tip + fd * 1.5, l + (l - c).normalized() * 1.5, back - fd * 1.2, r2 + (r2 - c).normalized() * 1.5]),
-		Color(0, 0, 0, 0.75))
-	o.draw_colored_polygon(PackedVector2Array([tip, l, back, r2]), Color(1.0, 0.95, 0.85))
+	var ccol := PackedColorArray([Color(ME, 0.42)])
+	for i in 11:
+		var a := f - 0.55 + 1.1 * float(i) / 10.0
+		cone.append(c + Vector2.from_angle(a) * 46.0 * k)
+		ccol.append(Color(ME, 0.0))
+	ci.draw_polygon(cone, ccol)
+	ci.draw_circle(c, 17.0 * k, Color(0.0, 0.02, 0.02, 0.55))
+	var shape := func(g: float) -> PackedVector2Array:
+		var s := k * g
+		return PackedVector2Array([c + Vector2.from_angle(f) * 17.0 * s, c + Vector2.from_angle(f + 2.45) * 14.0 * s,
+			c - Vector2.from_angle(f) * 5.0 * s, c + Vector2.from_angle(f - 2.45) * 14.0 * s])
+	ci.draw_colored_polygon(shape.call(1.28), Color(0.0, 0.03, 0.03, 0.95))
+	ci.draw_colored_polygon(shape.call(1.0), ME)
+	ci.draw_colored_polygon(shape.call(0.5), Color(0.92, 1.0, 0.98))
+
+
+func _draw_ring(o: Control, c: Vector2) -> void:
 	# 쇠 고리(안쪽 그늘 포함) + 큰 지도 키
 	o.draw_texture_rect(UiKit.RING, Rect2(Vector2.ZERO, SIZE), false)
 	UiKit.draw_keycap(o, c + Vector2(-RADIUS * 0.74, RADIUS * 0.74), "Tab", 10)

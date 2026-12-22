@@ -115,6 +115,7 @@ func test_ember_then_boss_then_tower() -> void:
 
 func test_floors_keep_enemies() -> void:
 	var w := _world("monastery_01", true)
+	w.player.growth.level = 12   # 수도원에 맞는 레벨(g1.3.240 문턱)
 	var n := w.enemies.size()
 	var plain := w.enemies.filter(func(e: Enemy) -> bool: return e.rank == "normal")
 	for i in 5:

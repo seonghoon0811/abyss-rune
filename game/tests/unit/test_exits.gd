@@ -59,6 +59,7 @@ func test_exit_needs_use_and_no_bounce() -> void:
 			eq(w.map.id, id, "%s 출구 %s: 위에 3초 서 있어도 안 넘어감" % [id, mk.get("id", "")])
 	# 넘어간 뒤 도착 자리에 가만히 서 있어도 되돌아가지 않는다
 	var w2 := World.new(d, 1, "field_01")
+	w2.player.growth.level = 13   # 묘소에 맞는 레벨(g1.3.240 문턱)
 	var ex := w2.map.markers_of("exit")[0]
 	w2.player.place(MapDef.marker_pos(ex))
 	var g := PlayerCmd.new()
@@ -70,6 +71,7 @@ func test_exit_needs_use_and_no_bounce() -> void:
 	# 문을 누르면(우클릭·좌클릭) 걸어가 닿는 순간 넘어감
 	for btn: String in ["move", "attack"]:
 		var w3 := World.new(d, 1, "field_01")
+		w3.player.growth.level = 13
 		var ex3 := w3.map.markers_of("exit")[0]
 		var at3 := MapDef.marker_pos(ex3)
 		w3.player.place(w3.nav.nearest_walkable(at3 + Vector2(-6, 3), 3.0))

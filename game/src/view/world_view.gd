@@ -800,6 +800,7 @@ func render(alpha: float) -> void:
 	_render_shadows()
 	if _lantern != null and _lantern_base > 0.0:
 		var want := _lantern_base + 0.5 * float(world.player.embers)
+		want *= 1.0 - 0.5 * world.thr.weight   # 레벨 문턱(g1.3.240): 내 빛보다 깊은 곳에서는 등불이 줄어든다
 		_lantern.omni_range = move_toward(_lantern.omni_range, want, 3.0 * _dt)
 	_time += _dt
 	for l in _flicker:

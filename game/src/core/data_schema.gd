@@ -249,6 +249,15 @@ const BALANCE: Dictionary = {
 		"floor_frac": "num:0..1",
 		"lamp_r": "num:0..100",
 	},
+	"threshold": {           # 레벨 문턱(g1.3.240, Threshold)
+		"warn": "num:1..100",
+		"close": "num:1..100",
+		"confirm_s": "num:0..20",
+		"confirm_keep": "num:1..600",
+		"push_r": "num:1..60",
+		"push_speed": "num:0..40",
+		"fade_s": "num:0..20",
+	},
 	"interact": {            # 탐험 상호작용(g1.3.126, Interacts)
 		"reach": "num:0.3..5",
 		"key_r": "num:0.5..20",

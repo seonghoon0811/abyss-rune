@@ -72,7 +72,55 @@ static func map_levels() -> Dictionary:
 		var hi := parts[parts.size() - 1].strip_edges().to_int()
 		if lo >= 1 and hi >= lo:
 			_map_lv[m] = Vector2i(lo, hi)
+	# 세계 지도 마디가 아직 없는 지도(짓는 중인 들판 장): 구역 레벨 표의 가장 낮은 값 ~ 높은 값
+	var zs: Dictionary = (w as Dictionary).get("zones", {})
+	for mid: String in zs:
+		if _map_lv.has(mid):
+			continue
+		var r := Vector2i(999, 1)
+		for zid: String in zs[mid]:
+			var a: Array = zs[mid][zid]
+			r = Vector2i(mini(r.x, int(a[0])), maxi(r.y, int(a[1])))
+		_map_lv[mid] = r
 	return _map_lv
+
+
+## 지도 id → {구역 id: Vector2i(낮음, 높음)} — data/world.json zones(g1.3.240, 한 지도 안에서도 곳마다 레벨이 다르다).
+static var _zone_lv: Dictionary = {}
+## 지도 id → 마디 gate {kind, why 막힌 까닭, how 여는 방법}
+static var _gates: Dictionary = {}
+static var _zones_read := false
+
+
+static func zone_levels() -> Dictionary:
+	_read_zones()
+	return _zone_lv
+
+
+static func gate_of(map_id: String) -> Dictionary:
+	_read_zones()
+	return _gates.get(map_id, {})
+
+
+static func _read_zones() -> void:
+	if _zones_read:
+		return
+	_zones_read = true
+	if not FileAccess.file_exists(WORLD_PATH):
+		return
+	var w: Variant = JSON.parse_string(FileAccess.get_file_as_string(WORLD_PATH))
+	if not w is Dictionary:
+		return
+	var zs: Dictionary = (w as Dictionary).get("zones", {})
+	for m: String in zs:
+		var one := {}
+		for z: String in zs[m]:
+			var a: Array = zs[m][z]
+			one[z] = Vector2i(int(a[0]), int(a[1]))
+		_zone_lv[m] = one
+	for n: Dictionary in (w as Dictionary).get("nodes", []):
+		if n.has("map") and n.has("gate"):
+			_gates[str(n["map"])] = n["gate"]
 
 
 ## 시험용: 사전을 바로 넣어 만든다(수치를 바꾼 판을 돌릴 때).

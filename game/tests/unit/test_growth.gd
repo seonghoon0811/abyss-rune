@@ -199,7 +199,7 @@ func test_vessel_gates_auto_runes() -> void:
 func test_enemy_level_scales_hp_dmg_xp_and_diff() -> void:
 	var w := _world()
 	var r := w.map_lv_range("dungeon_02")
-	check(r == Vector2i(8, 12), "무너진 룬 광산 = world.json 8~12 (%s)" % r)
+	check(r == Vector2i(24, 28), "무너진 룬 광산 = world.json 24~28 (%s)" % r)
 	var e := w.add_enemy("husk", w.player.pos + Vector2(5, 0))
 	var hp1 := e.hp_max
 	var dmg1 := e.dmg
@@ -223,7 +223,7 @@ func test_spawned_enemies_get_map_levels() -> void:
 		lo = mini(lo, e.level)
 		hi = maxi(hi, e.level)
 	check(not w.enemies.is_empty(), "들판에 적이 선다")
-	check(lo >= 1 and hi <= 10 + 1, "잿빛 들판 적 레벨 1~10(네임드 +1) 안 (%d~%d)" % [lo, hi])
+	check(lo >= 1 and hi <= 20 + 1, "잿빛 들판 적 레벨 1~20(네임드 +1) 안 (%d~%d)" % [lo, hi])
 	check(hi > lo, "시작점에서 멀수록 높다")
 
 

@@ -272,7 +272,7 @@ class Sheet:
                 q = here(rng.uniform(-hw, hw), rng.uniform(-hh, hh))
                 k = rng.random()
                 if k < .7:
-                    self.put(rng.choice(TREES + ['dead_pine_a', 'dead_pine_b', 'dead_pine_c']), q, rng.uniform(0, 360), .45, 6.0)
+                    self.put(rng.choice(TREES), q, rng.uniform(0, 360), .45, 6.0)
                 else:
                     self.put('stump' if k < .88 else 'fallen_log', q, rng.uniform(0, 360))
         elif kind == 'pasture':                   # 가축을 매던 풀밭
@@ -293,6 +293,17 @@ class Sheet:
                 self.put('conduit_frag', here(hw * x, hh * y), a, 1.4, .8)
             for x, y in ((-.7, -.5), (-.2, -.1), (.6, -.7), (.8, .7)):
                 self.put('dirt_heap', here(hw * x, hh * y), 0, .7, .7)
+
+    def patch(self, c, deg, w, h, kind, fence=0):
+        """밭 배미 하나보다 작은 뙈기: 길과 밭 사이 남은 땅까지 갈아 먹던 자리. 막는 것은 없다."""
+        q = Polygon([turn((c[0] + x, c[1] + y), c, deg) for x, y in ((-w / 2, -h / 2), (w * .46, -h * .47), (w / 2, h * .44), (-w * .42, h / 2))])
+        if unary_union([q.intersection(g) for g in self.nogo + self.solid]).area > 2:
+            return False
+        self.plots.append((q, 'char' if kind == 'char' else 'farm', ''))
+        self.crops.append(dict(pts=pts_of(q.buffer(-.7)), deg=round(deg, 1), kind=kind))
+        for i in range(fence):                    # 넘어가다 만 울타리
+            self.put('town_fence', turn((c[0] + (i - (fence - 1) / 2) * 3.4, c[1] + h / 2 + .8), c, deg), -deg + self.rng.uniform(-9, 9))
+        return True
 
     # ------------------------------------------------------------ 집
     # 집마다 하는 일이 다르다: 집 · 곁채 · 마당 물건이 그 일로 이어진다. 마당 앞(+y)에 길로 난 대문이 있고, 집은 뒤에 선다.

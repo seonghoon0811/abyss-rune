@@ -135,6 +135,7 @@ func test_player_walks_detour() -> void:
 
 func test_exit_changes_map() -> void:
 	var w := _world("field_01")
+	w.player.growth.level = 13   # 묘소에 맞는 레벨(g1.3.240 문턱)
 	var ex := MapDef.marker_pos(w.map.markers_of("exit")[0])
 	w.player.place(w.nav.nearest_walkable(ex + Vector2(-4, 2), 3.0))
 	w.events.drain()

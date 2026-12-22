@@ -102,6 +102,7 @@ var _blade_hit: Dictionary = {}      ## "칼번호|적id" → 다시 맞힐 수 
 var dmg_by: Dictionary = {}          ## 출처(combo·skill·auto) → 준 피해 합(자동 칸 비율 재기)
 ## 직업 전투 장치(g1.3.113): 화살·룬 탄 · 바닥에 남는 것 · 사냥감 표식 · 새긴 문자 · 대시 자리 룬
 var combat: ClassCombat
+var thr := Threshold.new()   ## 레벨 문턱(g1.3.240)
 var mods: SkillMods      ## 기술 진화·룬 변화가 싸움에서 하는 일(g1.3.195)
 ## 귀환(g1.3.102, balance recall): T로 모아 야영지로 → 야영지에 '돌아가는 문'이 서고, 들어가면 떠난 자리로.
 ## 떠난 지도의 적·무리 상태는 _stash에 그대로 두었다가 문으로 돌아가면 되돌린다(디아블로4 마을 귀환처럼 그 자리 그대로).
@@ -149,6 +150,7 @@ func _init(game_data: GameData, seed_value: int, map_id: String = "") -> void:
 	player = Player.new(data)
 	_register(player)
 	combat = ClassCombat.new(self)
+	thr.setup(self)
 	mods = SkillMods.new(self)
 	places = Settlements.new(self)
 	turns = RuneTurns.new(data.section("turns"))
@@ -221,6 +223,7 @@ func step(cmd: PlayerCmd) -> void:
 	_tick_dark()
 	_check_exits()
 	_check_portal()
+	thr.tick()
 	_check_zone()
 	_check_respawn()
 	places.tick()
@@ -417,6 +420,7 @@ func load_map(map_id: String, arrive := Vector2.INF) -> void:
 	exit_want = ""
 	_exit_hint = ""
 	zone_id = ""
+	thr.on_map()
 	places.on_map()   # 상단·떠돌이 자리(항목 목록보다 먼저 정한다)
 	inter.load_map(self)
 	end_talk("map")
@@ -503,6 +507,8 @@ func _check_exits() -> void:
 				if time - _locked_hint_t > 4.0:
 					_locked_hint_t = time
 					events.push(&"locked", {"id": str(mk.get("id", "")), "text": str(mk.get("say", "아직 갈 수 없습니다"))})
+				continue
+			if not thr.may_leave(mk):   # 레벨 문턱(g1.3.240): 경고 뒤 입장·닫힘
 				continue
 			_pending_map = str(mk["to"])
 			if bool(mk.get("keep", false)):
@@ -1187,6 +1193,9 @@ func level_enemy(e: Enemy, far: float) -> void:
 	var r := map_lv_range(map.id)
 	var t := clampf(e.home.distance_to(map.spawn) / maxf(far, 1.0), 0.0, 1.0)
 	var lv := r.x + roundi(float(r.y - r.x) * t)
+	var zlv := thr.spawn_lv(e.home)   # 구역마다 레벨이 적힌 지도(g1.3.240)는 거리 대신 그 구역 레벨
+	if zlv > 0:
+		lv = zlv
 	if e.rank == "named":
 		lv += int(g.get("named_lv", 1))
 	elif e.rank == "boss":
@@ -2584,7 +2593,7 @@ func horde_reward(cfg: Dictionary) -> void:
 	var n := int(cfg.get("shards", 15))
 	player.growth.add_shards(n)
 	events.push(&"shards_gained", {"n": n, "pos": player.pos, "source": "horde"})
-	gain_xp(player.growth.kill_xp(float(cfg.get("exp", 120)), "", map_lv_range(map.id).x))
+	gain_xp(player.growth.kill_xp(float(cfg.get("exp", 120)), "", thr.place_lv(map.id, player.pos).x))
 
 
 ## 둘레 강화(등불지기 망자): 살아 있는 강화 몹 둘레 r 안 동료의 haste = 가장 큰 배수(겹쳐 곱하지 않음). 강화 몹 자신은 그대로.
