@@ -11,7 +11,7 @@ extends RefCounted
 ## 항목은 지도 데이터만으로 정해진다(items_of) → 화면(InteractView)과 규칙이 같은 목록을 본다. 상태(열림·부서짐)는 판 안에서 유지.
 
 ##  - 문(door, g1.3.178): 반대쪽에서 빗장을 여는 지름길 문·조건 문. 큰 등불(beacon): 밝히면 조건(flag)이 켜진다
-const HAND := ["cache", "remains", "stele", "altar", "door", "beacon"]
+const HAND := ["cache", "remains", "stele", "altar", "door", "beacon", "herb"]
 const BREAK := ["rubble", "cage"]
 ## 보상 표식 → 그릇 모양(곳·세력마다 다름, v2 7-1 15번)
 const CACHE_BY_FACTION := {"raiders": "raider_crate", "miners": "ore_cart", "vault": "rune_case", "rift": "crystal_pack"}
@@ -44,7 +44,11 @@ static func items_of(map: MapDef) -> Array[Dictionary]:
 				"title": str(mk.get("title", "")), "text": str(mk.get("text", "")),
 				"hidden_by": str(mk.get("hidden_by", "")), "guard": bool(mk.get("guard", false)),
 				"grade": str(mk.get("grade", "small")), "flag": str(mk.get("flag", "")), "need": str(mk.get("need", "")),
-				"say": str(mk.get("say", ""))}
+				"say": str(mk.get("say", "")), "group": str(mk.get("group", "")), "after": str(mk.get("after", "")),
+				"until": str(mk.get("until", "")), "vigil": str(mk.get("vigil", "")), "away": mk.has("after") or mk.has("group"),
+				"wide": float(mk.get("wide", 0.0))}   # 몸이 큰 것(거대 화로): 가장자리에서 손이 닿는다
+			if mk.has("site"):
+				it["site"] = int(mk["site"])   # 옮겨 다니는 무리가 그 자리에 있을 때만 있는 것(제자리)
 			if it["what"] == "cache" and str(it["look"]) == "":
 				it["look"] = _cache_look(map, at)
 			if it["what"] == "cache" and str(it["name"]) == "":
@@ -78,7 +82,7 @@ static func items_of(map: MapDef) -> Array[Dictionary]:
 			"pos": MapShape._vec(pr["at"], "", PackedStringArray()), "yaw": 0.0, "title": "", "text": "", "hidden_by": "",
 			"guard": false, "grade": "", "after": str(pr.get("after", "")), "until": str(pr.get("until", "")),
 			"size": float(pr.get("size", 1.0)), "low": str(pr.get("anim", "")).begins_with("sit") or str(pr.get("anim", "")).begins_with("kneel"),
-			"away": pr.has("after")})
+			"away": pr.has("after") or pr.has("group"), "group": str(pr.get("group", ""))})
 	return out
 
 
@@ -105,19 +109,23 @@ func load_map(w: World) -> void:
 	for it in items:
 		if str(it["what"]) == "door" and w.door_open(w.door_by_id(str(it["id"]))):
 			done[key_of(it)] = true   # 저장에서 되살린 연 문
+		elif str(it.get("flag", "")) != "" and w.flags.has(str(it["flag"])):
+			done[key_of(it)] = true   # 이미 가져간 물건·밝힌 불(조건은 저장에 남는다 — 다시 켤 때 또 집히지 않게)
 	want = -1
 	use_i = -1
 	use_t = -1.0
 
 
-## 사람이 지금 야영지에 있나(거점·우리를 되찾은 뒤 오는 사람, 우리를 부수면 떠나는 사람 — MapView.apply_holds와 같은 셈).
+## 지금 그 자리에 있나(되찾은 뒤 오는 사람, 우리를 부수면 떠나는 사람, 자리를 옮기는 무리 — MapView.apply_holds와 같은 셈).
 func refresh_people(w: World) -> void:
 	for it in items:
-		if str(it["what"]) != "npc":
+		if not it.has("group"):
 			continue
-		var away := str(it["after"]) != "" and not w.is_freed(str(it["after"]), _map_id)
-		if str(it["until"]) != "" and w.is_freed(str(it["until"]), _map_id):
-			away = true
+		var away := not w.shown(it)
+		if str(it["group"]) != "" and not away and not it.has("site"):
+			if not it.has("pos0"):
+				it["pos0"] = it["pos"]
+			it["pos"] = (it["pos0"] as Vector2) + w.places.shift_of(str(it["group"]))
 		it["away"] = away
 
 
@@ -210,7 +218,7 @@ func _request(w: World, i: int) -> void:
 
 func _reach(w: World, it: Dictionary) -> float:
 	var cfg := w.data.section("interact")
-	return float(cfg.get("reach", 1.9)) + (float(cfg.get("block_r", {}).get(str(it["what"]), 0.0)) if cfg.has("block_r") else 0.0)
+	return float(cfg.get("reach", 1.9)) + float(it.get("wide", 0.0)) + (float(cfg.get("block_r", {}).get(str(it["what"]), 0.0)) if cfg.has("block_r") else 0.0)
 
 
 func _tick_approach(w: World, cmd: PlayerCmd, _cfg: Dictionary) -> PlayerCmd:
@@ -301,6 +309,9 @@ func _finish(w: World, i: int) -> void:
 	var it := items[i]
 	var cfg := w.data.section("interact")
 	var what := str(it["what"])
+	if str(it.get("vigil", "")) != "":
+		w.places.start_vigil(str(it["vigil"]), it["pos"])   # 불을 붙였다 → 살아날 때까지 지킨다(끝까지 지켜야 조건이 켜짐)
+		return
 	done[key_of(it)] = true
 	var rw: Dictionary = (cfg.get("reward", {}) as Dictionary).get(what, {})
 	if what == "cache":
@@ -367,7 +378,7 @@ var _block_r: Dictionary = {}
 
 
 func _edge(it: Dictionary) -> float:
-	return float(_block_r.get(str(it["what"]), 0.0))
+	return float(_block_r.get(str(it["what"]), 0.0)) + float(it.get("wide", 0.0))
 
 
 func nearest(p: Vector2, r: float) -> int:

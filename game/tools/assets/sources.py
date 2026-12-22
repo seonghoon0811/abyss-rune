@@ -297,6 +297,11 @@ EDGE_MODELS = {
 
 # 폐허·잔해·룬 유물(ruins_kit.py가 Blender로 직접 지음, 외부 자료 없음): 이름 → 삼각형 상한(넘으면 줄임).
 RUINS = {
+    # g1.3.202 거점 마을(settle_kit.py). 집·등탑·담·샘(st_house_* · st_lamptower* · st_ringgate · st_well · st_fence)은 가지 claude/town-era-style-wip의 town_kit.py로 지은 것을 구운 채로 가져옴
+    "st_kiln": 7000, "st_brickrow": 900,
+    # g1.3.207 곳마다 다른 한가운데
+    "st_ringseat": 900, "st_oilstand": 5200, "st_maptable": 2200, "st_windbreak": 1900, "st_stove": 900, "st_longtable": 4200,
+    "st_sorter": 3600, "st_transit": 1700, "st_stakes": 500, "st_wares": 4200,
     # g1.3.178 꺼진 등불 수도원(abbey_kit.py)
     "ab_lamptower": 15000, "ab_pillar": 300, "ab_table": 1200, "ab_partition": 400, "ab_bed": 400, "ab_urns": 1000, "ab_urnrack": 3300, "ab_desk": 900, "ab_shelf": 1700, "ab_lectern": 300, "ab_beacon": 3000, "ab_hearth": 900, "ab_lamppost": 500, "ab_mill": 2000, "ab_slab": 700, "ab_niche": 400,
     "ab_plinth_a": 2600, "ab_plinth_b": 2600, "ab_plinth_end": 1400, "ab_sunring": 1700, "ab_wickrack": 3000, "ab_reaper": 1300, "ab_conduit": 400, "ab_lampshelf": 2600, "ab_fallring": 1300, "ab_drift": 400,

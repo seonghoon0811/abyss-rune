@@ -103,6 +103,8 @@ var _shot_id: int = 0
 
 ## 탐험 상호작용(g1.3.126): 곳마다 다른 그릇·주검 뒤지기·룬 비석 탁본·룬 제단·부술 잔해·사슬 우리(Interacts)
 var inter := Interacts.new()
+## 야영지 밖 거점·상단·떠돌이(g1.3.201, 거점-마을-만남 기획서): 부탁이 풀렸을 때 · 불 지키기 · 자리 옮기기 · 귀환지
+var places: Settlements
 ## 야영지 사람과 말 걸기(NPC 상호작용 기준서 v1, NpcTalk): 지금 말하는 사람(talk 키, "" = 없음)과 그 자리,
 ## 만난 사람·읽은 화제("사람/화제" → true) — 판 안에서 유지(저장이 생기면 같이 싣는다).
 var talking: String = ""
@@ -122,6 +124,7 @@ func _init(game_data: GameData, seed_value: int, map_id: String = "") -> void:
 	player = Player.new(data)
 	_register(player)
 	combat = ClassCombat.new(self)
+	places = Settlements.new(self)
 	spawn_enabled = spawn_default
 	auto_on = auto_default
 	load_map(map_id if map_id != "" else data.str_of("world.start_map"))
@@ -182,6 +185,7 @@ func step(cmd: PlayerCmd) -> void:
 	_check_portal()
 	_check_zone()
 	_check_respawn()
+	places.tick()
 	tick += 1
 	time = float(tick) * dt
 	if _pending_map != "":
@@ -197,7 +201,7 @@ func in_safe(p: Vector2) -> bool:
 	for c in safe_spots:
 		if p.distance_squared_to(c) < safe_r * safe_r:
 			return true
-	return false
+	return places.in_light(p)
 
 
 # ------------------------------------------------------------------ 귀환(g1.3.102)
@@ -212,8 +216,9 @@ func in_camp() -> bool:
 func start_recall() -> bool:
 	if recall_t >= 0.0 or player.act == Player.Act.DOWN:
 		return false
-	if in_camp():
-		events.push(&"recall_denied", {"why": "이미 야영지입니다"})
+	var hp := places.home_point()
+	if (in_camp() and str(hp["id"]) == "") or (str(hp["zone"]) != "" and map.id == str(hp["map"]) and zone_id == str(hp["zone"])):
+		events.push(&"recall_denied", {"why": "이미 야영지입니다" if str(hp["id"]) == "" else "이미 %s입니다" % hp["name"]})
 		return false
 	if recall_cd > 0.0:
 		events.push(&"recall_denied", {"why": "아직 귀환할 수 없습니다"})
@@ -258,21 +263,28 @@ func _do_recall() -> void:
 	var z := map.zone_at(from_pos)
 	var place_name := str(z.get("name", map.name))
 	_stash_map()
-	var camp_map := data.str_of("world.start_map")
-	var cm := data.map(camp_map)
+	var hp := places.home_point()   # 귀환지로 고른 거점(g1.3.206), 없으면 잿불 야영지
+	var camp_map := str(hp["map"])
 	var off: Array = data.section("recall").get("portal_off", [3.0, 2.0])
 	portal = {"map": from_map, "pos": from_pos, "name": place_name, "map_name": map.name,
-		"at": cm.spawn + Vector2(float(off[0]), float(off[1]))}
-	load_map(camp_map)
+		"home": camp_map, "at": (hp["pos"] as Vector2) + Vector2(float(off[0]), float(off[1]))}
+	if str(hp["id"]) != "":
+		places.advance()   # 거점으로 돌아와도 나들이 하나가 끝난 것
+	load_map(camp_map, hp["pos"] if str(hp["id"]) != "" else Vector2.INF)
 	var near := nav.nearest_walkable(portal["at"], 4.0)
 	if near != Vector2.INF:
 		portal["at"] = near
-	events.push(&"recall_done", {"from": from_map, "name": place_name, "portal": portal["at"]})
+	events.push(&"recall_done", {"from": from_map, "name": place_name, "portal": portal["at"], "home": str(hp["name"])})
+
+
+## 돌아가는 문이 지금 지도에 서 있나.
+func portal_here() -> bool:
+	return not portal.is_empty() and map.id == str(portal.get("home", data.str_of("world.start_map")))
 
 
 ## 야영지의 돌아가는 문에 들어가면 떠난 자리로(그 지도 상태 그대로). 문은 쓰면 닫힌다.
 func _check_portal() -> void:
-	if portal.is_empty() or map.id != data.str_of("world.start_map") or _exit_cool > 0.0:
+	if not portal_here() or _exit_cool > 0.0:
 		return
 	var at: Vector2 = portal["at"]
 	var r := data.num("recall.portal_r")
@@ -306,7 +318,6 @@ func load_map(map_id: String, arrive := Vector2.INF) -> void:
 	nav = NavGrid.for_map(map, data.num("world.nav_cell"), data.num("world.clearance"))
 	_apply_doors()
 	player.nav = nav
-	safe_spots = Spawner.npc_spots(map)
 	safe_r = float(data.section("spawn").get("npc_guard", 10.0))
 	var start_at := map.spawn if arrive == Vector2.INF else arrive
 	if map.kind == "dungeon" and arrive == Vector2.INF:
@@ -331,6 +342,7 @@ func load_map(map_id: String, arrive := Vector2.INF) -> void:
 	_stash.erase(map.id)
 	_exit_cool = 1.0
 	zone_id = ""
+	places.on_map()   # 상단·떠돌이 자리(항목 목록보다 먼저 정한다)
 	inter.load_map(self)
 	end_talk("map")
 	events.push(&"map_loaded", {"id": map.id, "name": map.name, "depth": map.depth, "about": map.about})
@@ -375,6 +387,13 @@ func _check_exits() -> void:
 func _apply_doors() -> void:
 	for dr in map.doors:
 		nav.set_gate(str(dr["id"]), MapDef.door_block(dr), not door_open(dr))
+	_apply_gates()
+
+
+## 조건 길(g1.3.201): 부탁을 풀면 치워지는 잔해.
+func _apply_gates() -> void:
+	for gt in map.gates:
+		nav.set_gate(str(gt["id"]), MapDef.gate_block(gt), not happened(str(gt["open"])))
 
 
 func door_open(dr: Dictionary) -> bool:
@@ -412,7 +431,9 @@ func set_flag(key: String) -> void:
 		return
 	flags[key] = true
 	events.push(&"flag_set", {"key": key, "map": map.id})
+	_apply_gates()
 	_spawn_due()
+	places.on_flag(key)
 
 
 func _spawn_due() -> void:
@@ -450,6 +471,7 @@ func _check_lamps() -> void:
 			lit_lamps[key] = true
 			player.refill_flask()
 			events.push(&"lamp_lit", {"id": str(mk["id"]), "name": str(mk.get("name", "")), "map": map.id})
+			places.on_lamp()
 
 
 ## 기록 조각(표식 type "record")에 다가가면 한 번 읽는다 → record_read 소식(화면이 글 한 장을 띄움).
@@ -537,6 +559,7 @@ func return_points() -> Array[Vector2]:
 	for mk in map.markers_of("lamp"):
 		if is_lamp_lit(str(mk["id"])):
 			out.append(MapDef.marker_pos(mk))
+	out.append_array(places.return_points())
 	return out
 
 
@@ -547,6 +570,7 @@ func _check_zone() -> void:
 		zone_id = zid
 		var left := hold_left(zid) if z.has("hold") and not is_freed(zid) else -1
 		events.push(&"zone_entered", {"id": zid, "name": str(z["name"]), "hold_left": left, "freed": is_freed(zid)})
+		places.on_zone(zid)
 	if zid != "" and map.kind == "field" and not map.zones.is_empty() and zid == str(map.zones[0].get("id", "")):
 		_camp_t = time
 
@@ -828,7 +852,7 @@ func _crit_chain(from: Enemy) -> void:
 func save_state() -> Dictionary:
 	return {"flags": flags.keys(), "map": map.id, "pos": [player.pos.x, player.pos.y], "seed": seed_value, "visited": visited.keys(),
 		"lit": lit_lamps.keys(), "freed": freed.keys(), "records": records_read.keys(),
-		"talk_met": talk_met.keys(), "talk_seen": talk_seen.keys()}
+		"talk_met": talk_met.keys(), "talk_seen": talk_seen.keys(), "places": places.save_state()}
 
 
 ## 저장 지점에서 다시 시작: 지상 들판이면 저장한 자리에서 가장 가까운 귀환 지점(야영지 문 앞·밝힌 등불),
@@ -848,6 +872,9 @@ func load_state(d: Dictionary) -> void:
 		talk_met[str(k)] = true
 	for k: Variant in d.get("talk_seen", []):
 		talk_seen[str(k)] = true
+	places.load_state(d.get("places", {}) as Dictionary)
+	var out := places.was_out
+	places.was_out = false   # 지도를 여는 순간 야영지 어귀를 거치는 것은 나들이로 세지 않는다
 	var start := data.str_of("world.start_map")
 	var mid := str(d.get("map", start))
 	var pa: Array = d.get("pos", [])
@@ -864,6 +891,7 @@ func load_state(d: Dictionary) -> void:
 		var p := nav.nearest_walkable(best + (Vector2(1.5, 1.5) if best != map.spawn else Vector2.ZERO), 6.0)
 		player.place(p if p != Vector2.INF else map.spawn)
 		_check_zone()
+	places.resume(out)
 
 
 # ------------------------------------------------------------------ 성장(5단계 성장 v2 — Growth)
@@ -1014,6 +1042,7 @@ func _on_kill(e: Enemy, dir: Vector2) -> void:
 		set_flag(str((_pack_specs[e.pack] as Dictionary).get("flag", "")))
 	if e.rank == "named" or e.rank == "boss":
 		events.push(&"enemy_bark", {"id": e.id, "when": "death", "faction": e.faction, "name": e.name})
+	places.on_kill(e)
 	_check_hold(e)
 
 
@@ -1029,6 +1058,7 @@ func start_talk(who: String, at: Vector2) -> void:
 	talking = who
 	talk_pos = at
 	player.face_to(at)
+	places.on_meet(who)
 	events.push(&"npc_talk", {"who": who, "name": str(person["name"]), "greet": NpcTalk.greet(person, self, who), "pos": at})
 	talk_met[who] = true
 
@@ -1048,6 +1078,11 @@ func read_topic(topic_id: String) -> String:
 	for t in NpcTalk.topics(data.person(talking), self, talking):
 		if str(t["id"]) == topic_id:
 			talk_seen[talking + "/" + topic_id] = true
+			set_flag(str(t.get("set", "")))   # 말로 전해 받거나 건네준 것(g1.3.201)
+			if str(t.get("do", "")) == "rumor":
+				return places.rumor()
+			if str(t.get("do", "")) != "":
+				places.start_vigil(str(t["do"]), talk_pos)
 			return str(t["text"])
 	return ""
 
@@ -1081,11 +1116,44 @@ func set_oath(id: String, on: bool) -> bool:
 	return true
 
 
+## 거점 사람 「이곳을 귀환지로」(g1.3.206): 그 거점으로, 이미 그곳이면 잿불 야영지로 되돌린다. 돌려줌 = 거점이 귀환지가 됐나.
+func choose_home() -> bool:
+	if not has_service("home"):
+		return false
+	var id := places.home_of(talking)
+	places.set_home("" if places.home == id else id)
+	return places.home == id
+
+
 ## 행상인 「물건 보기」에서 사기(규칙 = Vendor). 돌려주는 값 = "" 성공, 아니면 못 산 까닭.
 func buy(item_id: String) -> String:
 	if not has_service("shop"):
 		return "행상인과 말하는 중이 아님"
 	return Vendor.buy(self, item_id)
+
+
+## 이 일이 일어났나(g1.3.201): 되찾은 구역·부순 우리(지금 지도 또는 "지도/id") · 켜진 조건(flags). !는 반대, &는 모두.
+func happened(key: String, map_id: String = "") -> bool:
+	if key.contains("&"):
+		for part in key.split("&"):
+			if not happened(part, map_id):
+				return false
+		return true
+	if key.begins_with("!"):
+		return not happened(key.substr(1), map_id)
+	return is_freed(key, map_id) or freed.has(key) or flags.has(key)
+
+
+## 지도의 소품·사람·항목이 지금 보이나: after(이 일 뒤에 나타남)·until(이 일 뒤에 사라짐)·group(자리를 옮기는 무리).
+func shown(d: Dictionary) -> bool:
+	if str(d.get("after", "")) != "" and not happened(str(d["after"])):
+		return false
+	if str(d.get("until", "")) != "" and happened(str(d["until"])):
+		return false
+	var gid := str(d.get("group", ""))
+	if gid == "":
+		return true
+	return places.site_of(gid) == int(d["site"]) if d.has("site") else places.site_of(gid) >= 0   # site = 그 자리에 있을 때만
 
 
 func is_freed(zid: String, map_id: String = "") -> bool:
@@ -1802,6 +1870,7 @@ func _check_down() -> void:
 	for p in return_points():
 		if p.distance_squared_to(player.pos) < best.distance_squared_to(player.pos):
 			best = p
+	places.on_down()
 	var at := nav.nearest_walkable(best + Vector2(1.5, 1.5), 6.0)
 	player.revive_at(at if at != Vector2.INF else best)
 	for e in enemies:

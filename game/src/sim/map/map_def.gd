@@ -26,6 +26,12 @@ var props: Array[Dictionary] = []
 var buildings: Array[Dictionary] = []
 ## 문: {id, kind back(안쪽에서만 빗장을 엶)·seal(조건을 채우면 열림), at, yaw(지나가는 방향, 도), w, from [x, y] 여는 쪽, need 조건 flag, name, say 잠겼을 때 한 줄}
 var doors: Array[Dictionary] = []
+## 자리를 옮기는 무리(g1.3.201 바람길 상단·떠돌이): {id, sites [[x, y]…]}. 소품·사람·표식에 group이 적혀 있으면 첫 자리 기준으로 적고,
+## 규칙(Settlements)이 정한 자리로 통째로 옮긴다. 막힘(group_blocks)은 길 격자의 문처럼 켜고 끈다.
+var groups: Dictionary = {}          ## id → Array[Vector2](자리들)
+var group_blocks: Dictionary = {}    ## id → 막는 소품 목록(첫 자리 기준)
+## 조건이 켜지면 열리는 길(g1.3.201): {id, at, r, open: 조건}. 잔해 그림은 until 소품이 따로 그린다.
+var gates: Array[Dictionary] = []
 ## 둥근 덧바닥(화면만, g1.3.200): {style, at, r, ash} — 건물이 아닌 뜰·등탑 꼭대기의 고리 바닥
 var floors: Array[Dictionary] = []
 var bounds: Rect2
@@ -57,6 +63,20 @@ static func parse(d: Dictionary) -> MapDef:
 	if m.areas.is_empty():
 		m.errors.append(w + ": 걸을 수 있는 곳(areas)이 없음")
 
+	for gr: Dictionary in d.get("groups", []):
+		var at_list: Array[Vector2] = []
+		for st: Variant in gr.get("sites", []):
+			at_list.append(MapShape._vec(st, "%s.groups.%s" % [w, gr.get("id", "?")], m.errors))
+		if at_list.is_empty():
+			m.errors.append("%s.groups.%s: 자리(sites) 없음" % [w, gr.get("id", "?")])
+			continue
+		m.groups[str(gr["id"])] = at_list
+		m.group_blocks[str(gr["id"])] = []
+	for gt: Dictionary in d.get("gates", []):
+		m.gates.append(gt)
+		if not gt.has("id") or not gt.has("at") or str(gt.get("open", "")) == "":
+			m.errors.append("%s.gates: id·at·open 필요 (%s)" % [w, gt])
+
 	var blocks_raw: Array = d.get("blocks", [])
 	for i in blocks_raw.size():
 		m.blocks.append(MapShape.parse(blocks_raw[i], "%s.blocks[%d]" % [w, i], m.errors))
@@ -74,7 +94,13 @@ static func parse(d: Dictionary) -> MapDef:
 		var pr_r := float(pr.get("r", 0.0))
 		if pr_r > 0.0:
 			var at := MapShape._vec(pr["at"], "%s.props.at" % w, m.errors)
-			m.blocks.append(prop_block(pr, at, pr_r))
+			var gid := str(pr.get("group", ""))
+			if gid == "":
+				m.blocks.append(prop_block(pr, at, pr_r))
+			elif m.group_blocks.has(gid):
+				(m.group_blocks[gid] as Array).append(pr)
+			else:
+				m.errors.append("%s.props: 없는 무리 '%s'" % [w, gid])
 
 	for mk: Dictionary in d.get("markers", []):
 		m.markers.append(mk)
@@ -214,6 +240,19 @@ func building_at(p: Vector2) -> String:
 		if s.bld != "" and s.contains(p):
 			return s.bld
 	return ""
+
+
+## 무리가 자리 site에 있을 때 첫 자리에서 얼마나 옮겨지나. 자리 번호가 없으면(-1) INF = 지금 없음.
+func group_shift(gid: String, site: int) -> Vector2:
+	var at_list: Array = groups.get(gid, [])
+	if site < 0 or site >= at_list.size():
+		return Vector2.INF
+	return (at_list[site] as Vector2) - (at_list[0] as Vector2)
+
+
+## 조건 길(gates)이 닫혀 있을 때 막는 모양.
+static func gate_block(gt: Dictionary) -> MapShape:
+	return MapShape.make_circle(marker_pos(gt), float(gt.get("r", 2.0)), "gate", 2.0)
 
 
 ## 닫힌 문이 막는 네모(지나가는 방향으로 두께 1m).

@@ -12,6 +12,9 @@ var _out := "user://talk_shots"
 var _near := 0.6
 var _who: PackedStringArray = []
 var _freed := false
+var _map := ""
+var _flags: PackedStringArray = []
+var _outing := 0
 var _main: Node
 
 
@@ -23,6 +26,12 @@ func _initialize() -> void:
 			_near = float(arg.substr(7))
 		elif arg.begins_with("--who="):
 			_who = arg.substr(6).split(",", false)
+		elif arg.begins_with("--map="):
+			_map = arg.substr(6)
+		elif arg.begins_with("--flags="):
+			_flags = arg.substr(8).split(",", false)
+		elif arg.begins_with("--outing="):   # 상단·떠돌이가 몇 번째 나들이 자리에 있나(g1.3.205)
+			_outing = int(arg.substr(9))
 		elif arg == "--freed":
 			_freed = true
 	DirAccess.make_dir_recursive_absolute(_out)
@@ -45,10 +54,21 @@ func _shot(name: String) -> void:
 func _run() -> void:
 	_main = (load(MAIN_SCENE) as PackedScene).instantiate()
 	_main.set("auto_graphics", false)
+	_main.set("skip_warm", true)
 	root.add_child(_main)
 	while not bool(_main.get("playing")):
 		await process_frame
 	var world: World = _main.get("world")
+	if _map != "" and world.map.id != _map:
+		world.load_map(_map)
+		var waited := 0
+		while (world.map.id != _map or not bool(_main.get("playing")) or waited < 5) and waited < 900:
+			await process_frame
+			waited += 1
+	for f in _flags:
+		world.set_flag(f)
+	for i in _outing:
+		world.places.advance()
 	world.spawn_enabled = false
 	world.enemies.clear()
 	_main.get("view").call("_clear_enemy_views")
@@ -95,6 +115,11 @@ func _run() -> void:
 			hud.talk.choose_label(str(topics[0]["id"]))
 			await _frames(20, view, -1)
 			_shot("%s_3_topic" % who)
+		if world.has_service("home"):
+			hud.talk.choose_label("돌아가기")
+			hud.talk.choose_label("home")
+			await _frames(20, view, -1)
+			_shot("%s_4_home" % who)
 		if who == "reader":
 			hud.talk.choose_label("records")
 			await _frames(10, view, -1)

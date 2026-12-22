@@ -21,6 +21,11 @@ const NOISE_TEX: Texture2D = preload("res://assets/fx/trail_noise.png")   ## 자
 ## 여기서 세계 좌표 삼면 투영 돌·흙 재질로 바꾼다 → 조각마다 질감 파일이 따로 없고, 벽·땅과 돌 크기가 같다.
 ## tex = assets/textures 질감 이름(없으면 단색), uv = 1m에 질감 몇 장, tint = 곱하는 색, sat = 채도.
 const MATS := {
+	# g1.3.202 거점 집(고대 룬 공학을 물려받아 고쳐 쓰는 사람들): 재벽돌 · 석회벽 · 굽은 합금판 지붕 · 잿빛 천
+	"ash_brick": {"alb": 96, "tex": "ash_brick", "uv": 0.833, "tint": Color(0.6, 0.55, 0.5), "sat": 0.45},
+	"lime_plaster": {"alb": 136, "tex": "lime_plaster", "uv": 0.5, "tint": Color(0.8, 0.78, 0.74), "sat": 0.3},
+	"alloy_plate": {"alb": 116, "uvtex": "alloy_plate", "tint": Color(0.7, 0.7, 0.68), "sat": 0.12, "grime": 0.4},
+	"ash_cloth": {"alb": 84, "tex": "canvas", "uv": 1.1, "tint": Color(0.46, 0.43, 0.4), "sat": 0.3},
 	"ruin_stone": {"alb": 120, "tex": "stone_wall", "uv": 0.42, "tint": Color(0.66, 0.65, 0.63), "sat": 0.55},
 	# g1.3.79: 돌 하나 = 통돌 질감(Poly Haven rock_08). 쌓은 돌벽 질감(stone_wall)은 덩이마다 작은 돌·줄눈이 비쳐 '돌 안의 돌' — 베개·찰흙처럼 읽혔다
 	"ruin_block": {"alb": 125, "tex": "stone_block", "uv": 0.5, "tint": Color(0.42, 0.41, 0.4), "sat": 0.3},
@@ -170,6 +175,7 @@ const TALL := ["dead_tree_a", "dead_tree_b", "dead_tree_c", "dead_pine_a", "dead
 	"fort_wall_b", "fort_tower", "merchant_tent", "pilgrim_shrine",
 	"giant_tree_a", "giant_tree_b", "giant_tree_c", "ore_cliff",
 	"town_house_a", "town_house_b", "town_corner", "town_arch", "town_lamp", "town_well",   # g1.3.129 R1 성읍
+	"st_house_round", "st_house_long", "st_house_stub", "st_lamptower", "st_lamptower_b", "st_ringgate", "st_kiln",   # g1.3.202 거점
 	# g1.3.131 지하 필드 조각(under_kit)
 	"strata_wall_a", "strata_wall_b", "strata_wall_c", "sunken_house", "scaffold", "great_conduit", "big_shroom_a", "big_shroom_b"]   # g1.3.96 이끼 낀 거목   # g1.3.77 야영지 2판   # g1.3.59 룬 공학 유적. g1.3.33: 고원 수로 조각은 높이 1m 아래라 가림 목록에서 뺌
 

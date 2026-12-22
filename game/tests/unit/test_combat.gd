@@ -218,11 +218,19 @@ func test_field_packs_vary_in_size_and_some_wander() -> void:
 			check(e.pos.distance_to(e.leader.pos) < 6.0, "따르는 개체가 앞 개체 곁(%.1fm)" % e.pos.distance_to(e.leader.pos))
 
 
+## 떠도는 적의 수. 야영지에 다녀오면 상단·떠돌이가 자리를 옮겨 그 둘레 무리가 비켜서므로(g1.3.205) 비켜선 무리까지 센다.
+func _field_count(w: World) -> int:
+	var n := w.enemies.size() - (w._packs.get(Settlements.PACK_WANDER, []) as Array).size()
+	for pi: int in w.places._benched:
+		n += (((w.places._benched[pi] as Array)[1] as Dictionary)["mobs"] as Array).size()
+	return n
+
+
 func test_field_packs_respawn_after_camp_visit() -> void:
 	World.spawn_default = true
 	var w := World.new(default_data(), 7, "field_01")
 	World.spawn_default = false
-	var n0 := w.enemies.size()
+	var n0 := _field_count(w)
 	var pi := _far_pack(w)
 	var killed := _kill_pack(w, pi)
 	var idle := PlayerCmd.new()
@@ -233,12 +241,12 @@ func test_field_packs_respawn_after_camp_visit() -> void:
 	w.player.place(out_at)
 	var evs := _run(w, idle, 5.0)
 	eq(_count(evs, &"pack_respawned"), 0, "5분 전·거점에 안 갔으면 그대로")
-	eq(w.enemies.size(), n0 - killed, "쓰러진 몸은 치워짐")
+	eq(_field_count(w), n0 - killed, "쓰러진 몸은 치워짐")
 	# 거점(야영지)에 들어가면 → 먼 곳의 줄어든 무리가 처음 모습으로
 	w.player.place(w.map.spawn)
 	evs = _run(w, idle, 2.5)
 	eq(_count(evs, &"pack_respawned"), 1, "거점에 다녀오면 다시 생김")
-	eq(w.enemies.size(), n0, "몹 수가 처음과 같다")
+	eq(_field_count(w), n0, "몹 수가 처음과 같다")
 	for m: Enemy in w._packs[pi]:
 		check(m.state == Enemy.State.IDLE and m.hp == m.hp_max, "새 무리는 쉬는 중·체력 가득")
 

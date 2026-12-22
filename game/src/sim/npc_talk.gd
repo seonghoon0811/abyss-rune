@@ -8,21 +8,30 @@ extends RefCounted
 ## 로스트아크(G 키, 머리 위 이름표). 바이블 3-5 「야영지는 걸어 다니는 메뉴」, 몬스터 설정 4-3 「긴 분기 대화 금지」 →
 ## 화제를 고르면 그 답 한 덩이(분기 없음).
 
-const NEEDS := ["first", "again", "freed", "visited", "records", "lit"]
-const SERVICES := ["offer", "oath", "shop", "records"]   ## 시설 단추 종류(기준서 3장)
+const NEEDS := ["first", "again", "freed", "visited", "records", "lit", "flag", "met"]
+const SERVICES := ["offer", "oath", "shop", "records", "home"]   ## 시설 단추 종류(기준서 3장)
 ## 시설마다 그 사람이 해야 하는 말(npcs.json people.*.lines, {이름} 자리는 TalkWindow가 채움 — g1.3.176).
 const SERVICE_LINES := {
 	"offer": ["offer_intro", "offer_done", "offer_up", "offer_short", "offer_full"],
 	"oath": ["oath_intro", "oath_full", "oath_on", "oath_off"],
+	"home": ["home_set", "home_on"],
 	"shop": ["shop_intro", "shop_wait", "shop_empty", "shop_item", "shop_short", "shop_bought"],
 }
 const TEXT_MAX := 260                                   ## 화제 답 한 덩이 글자 수 상한(창 높이)
 
 
-## 조건 하나가 맞나. need = "" | first | again | freed:구역 | visited:지도 | records:N | lit:N.
+## 조건이 맞나. need = "" | first | again | freed:구역 | visited:지도 | records:N | lit:N | flag:조건 | met:N(다른 자리에서 만난 횟수).
+## 앞에 !를 붙이면 반대, &로 이으면 모두(g1.3.201 거점의 부탁).
 static func need_ok(need: String, w: World, who: String) -> bool:
 	if need == "":
 		return true
+	if need.contains("&"):
+		for part in need.split("&"):
+			if not need_ok(part, w, who):
+				return false
+		return true
+	if need.begins_with("!"):
+		return not need_ok(need.substr(1), w, who)
 	var kind := need.get_slice(":", 0)
 	var arg := need.substr(kind.length() + 1)
 	match kind:
@@ -34,6 +43,10 @@ static func need_ok(need: String, w: World, who: String) -> bool:
 			return w.is_freed(arg, str(w.data.str_of("world.start_map")))
 		"visited":
 			return w.visited.has(arg)
+		"flag":
+			return w.happened(arg)
+		"met":
+			return w.places.meets_of(who) >= arg.to_int()
 		"records":
 			return w.records_read.size() >= arg.to_int()
 		"lit":
@@ -109,9 +122,16 @@ static func check(people: Dictionary) -> PackedStringArray:
 static func _check_need(need: String, w: String) -> PackedStringArray:
 	if need == "":
 		return []
+	if need.contains("&"):
+		var all: PackedStringArray = []
+		for part in need.split("&"):
+			all.append_array(_check_need(part, w))
+		return all
+	if need.begins_with("!"):
+		return _check_need(need.substr(1), w)
 	var kind := need.get_slice(":", 0)
 	if not kind in NEEDS:
 		return [w + ": 모르는 조건 '%s'" % need]
-	if kind in ["freed", "visited", "records", "lit"] and need.substr(kind.length() + 1) == "":
+	if kind in ["freed", "visited", "records", "lit", "flag", "met"] and need.substr(kind.length() + 1) == "":
 		return [w + ": 조건 값 없음 '%s'" % need]
 	return []
