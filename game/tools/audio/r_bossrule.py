@@ -271,3 +271,183 @@ def _lk_snuff(rng, i):
     x = mix((creak * 0.6, 0.2, 1.0), (chain, 0.6, 1.0), (draw, 1.55, 0.8), (kit.rec_swoosh(rng, -6, 1.2) * 0.4, 2.0, 1.0),
             (slam, 2.38, 1.0), (_rumble(rng, 0.8), 2.42, 0.5))
     return dsp.fade(x, 0.002, 0.2)
+
+
+# ================================================================== 나머지 새 기술: 판정 박자에 맞춘 몸짓 소리 (g1.3.315)
+# 보스 기술마다 balance.json boss.moves.<id>.strikes(t·fx)와 acts(t·do)를 읽어, 판정 시각에 맞춰 「들어 올림 → 휘두름/내리찍음」을 놓는다.
+# 맞는 순간의 땅 쿵은 게임이 boss_strike 때 따로 내므로(boss/strike_land), 여기서는 그 앞의 몸짓·무기·목소리와 재질을 맡는다.
+# balance의 박자를 바꾸면 이 소리도 다시 구워야 한다(tests test_sound가 길이를 대조).
+
+import json
+import os
+
+_BAL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "data", "balance.json")
+with open(_BAL, encoding="utf-8") as _f:
+    MOVES: dict = json.load(_f)["boss"]["moves"]
+
+# 보스마다: 이름 · 재질(맞는 소리) · 목소리 원재료(음높이) · 몸 소리
+WHO = {
+    "gk": ("묘역의 문지기", "stone", ("FSzombie_", -8), "chain"),
+    "gf": ("문지기(짐을 내린 뒤)", "flesh", ("FSzombie_", -7), "chain"),
+    "mr": ("감독 모르크", "metal", ("VOXEfrt_Male01Effort", -4), "armor"),
+    "mf": ("모르크(투구를 벗은 뒤)", "flesh", ("VOXEfrt_Male02Effort", -3), "armor"),
+    "cl": ("거상", "metal", None, "machine"),
+    "rm": ("균열의 어미", "husk", ("FSscreech_", -7), "chitin"),
+    "cp": ("결정 포식자", "crystal", ("FSgrowl_big_", -6), "crystal"),
+    "lk": ("등지기 오르엔", "metal", ("VOXEfrt_Male02Effort", -2), "lantern"),
+    "lf": ("오르엔(등 틀을 내려놓은 뒤)", "flesh", ("VOXEfrt_Male01Effort", -1), "cloth"),
+}
+DONE = {"gk_knock", "cp_eat", "lk_snuff", "rm_call", "rm_call2"}   # 위에서 따로 만든 것
+
+
+def _body(rng, kind: str, dur: float) -> np.ndarray:
+    """몸이 움직일 때 나는 소리(쇠고랑·갑옷·기계·껍질·결정·등 틀)."""
+    if kind == "chain":
+        return lp(kit.chain_rattle(rng, dur), 3500) * 0.5
+    if kind == "armor":
+        return lp(pick("CLOTHMvmt_MovementWithGear", rng)[: sec(dur)], 5000) * 0.6
+    if kind == "machine":
+        servo = resample_pitch(pick("MACHMisc_ServoMotor", rng) if dsp.names("MACHMisc_ServoMotor") else noise(dur, rng, "pink") * 0.1, -5)
+        steam = lp(hp(fs("steam", rng, dur), 1500), 6000) * 0.12
+        return mix((lp(dsp.pad(servo, sec(dur))[: sec(dur)], 3000) * 0.5, 0, 1.0), (steam, 0.05, 1.0))
+    if kind == "chitin":
+        return mix(*[(bp(kit.impact(rng, "wood", 0.3), 900, 6000) * 0.25, rng.uniform(0, max(0.01, dur - 0.1)), 1.0) for _ in range(4)])
+    if kind == "crystal":
+        return kit.shard_tinkle(rng, dur, 4) * 0.3
+    if kind == "lantern":
+        return mix((_fs_or("lantern_creak", rng, dur, -3, lambda: kit.chain_rattle(rng, dur)) * 0.4, 0, 1.0),
+                   (lp(kit.chain_rattle(rng, dur), 3000) * 0.25, 0.05, 1.0))
+    return lp(pick("CLOTHMvmt_MovementWithGear", rng)[: sec(dur)], 4000) * 0.4
+
+
+def _vox(rng, who: str) -> np.ndarray:
+    spec = WHO[who][2]
+    if spec is None:
+        # 거상: 목소리 대신 기관이 숨 쉼(증기 + 낮은 쇠 신음)
+        st = hp(fs("steam", rng, 0.6), 900)
+        st = dsp.fade(lp(st, 6000)[: sec(0.6)], 0.01, 0.3) * 0.3
+        return mix((st, 0, 1.0), (lp(kit.stone_scrape(rng, 0.7, -10), 1500) * 0.6, 0, 1.0))
+    pre, semis = spec
+    try:
+        x = kit.creature_vox(rng, pre, semis, grit=0.15)
+    except (KeyError, IndexError, ValueError):
+        return np.zeros(sec(0.2), np.float32)
+    return dsp.fade(lp(x[: sec(1.0)], 4000), 0.01, 0.2)
+
+
+def _swing(rng, weight: float, dur: float = 0.42) -> np.ndarray:
+    return mix((kit.rec_swoosh(rng, -3 - 3 * weight, 1.0 + 0.4 * weight), 0, 0.9),
+               (kit.whoosh(dur, rng, 220 / weight, 2400 / weight, 0.8, weight=1 + weight) * 0.5, 0, 1.0))
+
+
+def _fx_at(rng, fx: str, who: str, mat: str) -> list:
+    """판정 하나: (소리, 판정에서 몇 초 앞/뒤, 크기)."""
+    if fx in ("swipe", "chainsweep"):
+        out = [(_swing(rng, 1.2), -0.36, 1.0)]
+        if fx == "chainsweep" or WHO[who][3] == "chain":
+            out.append((lp(kit.chain_rattle(rng, 0.5), 4000) * 0.5, -0.1, 1.0))
+        return out
+    if fx in ("slam", "bite"):
+        lift = kit.rec_swoosh(rng, -6, 1.3) * 0.35
+        if fx == "bite":
+            snap = mix((resample_pitch(pick("ANMLDog_DogBark", rng)[: sec(0.22)], -8) * 0.5, 0, 1.0), (kit.impact(rng, "flesh", 0.8) * 0.6, 0, 1.0))
+            return [(lift, -0.55, 1.0), (snap, -0.02, 1.0)]
+        return [(lift, -0.6, 1.0), (_swing(rng, 1.6, 0.3) * 0.7, -0.28, 1.0), (kit.impact(rng, mat, 1.2) * 0.35, 0.0, 1.0)]
+    if fx in ("rush", "cart"):
+        d = 0.6
+        steps = mix(*[(kit.impact(rng, "stone", 0.5) * 0.35, k * 0.16, 1.0) for k in range(4)])
+        out = [(steps, -d, 1.0), (_swing(rng, 1.8, 0.5) * 0.6, -0.3, 1.0)]
+        if fx == "cart":
+            out.append((lp(kit.chain_rattle(rng, 0.7), 2500) * 0.6, -0.05, 1.0))
+            out.append((resample_pitch(pick("impactPlate_heavy", rng), -8) * 0.5, -0.02, 1.0))
+        return out
+    if fx in ("ring", "rune_ring"):
+        hit = mix((dsp.thump(0.6, 90, 30, 0.16), 0, 1.0), (kit.impact(rng, "stone", 1.1), 0, 0.5))
+        return [(_swing(rng, 1.6, 0.3) * 0.5, -0.3, 1.0), (hit, 0.0, 0.8), (_rumble(rng, 1.0, 1.3), 0.02, 0.7)] + ([(kit.ancient_hum(1.0, rng, 41.2, 2) * env_exp(1.0, 0.4) * 0.5, -0.2, 1.0)] if fx == "rune_ring" else [])
+    if fx in ("rune_burst", "rune_cross", "rune_beam"):
+        d = 0.5
+        a = kit.glass_hum(d, rng, dsp.mtof(57 + rng.integers(-2, 3)), 0.5)
+        b = kit.glass_hum(d, rng, dsp.mtof(57.5 + rng.integers(-2, 3)), 0.5)
+        charge = (a + b) * 0.5 * env_points(d, [(0, 0), (d * 0.9, 1), (d, 0)])
+        out = [(charge * 0.5, -d, 1.0), (kit.ember_burst(rng, 0.4) * 0.35, 0.0, 1.0)]
+        if fx == "rune_beam":
+            out.append((bp(noise(0.35, rng, "pink"), 600, 4000) * env_exp(0.35, 0.15) * 0.5, 0.0, 1.0))
+        return out
+    if fx == "crystal":
+        return [(kit.shard_tinkle(rng, 0.5, 6) * 0.45, -0.05, 1.0), (_fs_or("ice_crunch", rng, 0.4, -5, lambda: kit.impact(rng, "crystal", 0.8)) * 0.4, 0.0, 1.0)]
+    if fx == "tendril":
+        wet = mix((kit.impact(rng, "flesh", 0.7), 0, 0.6), (lp(fs("earth", rng, 0.5, -3), 3000), 0.02, 0.6))
+        return [(wet, 0.0, 0.7), (lp(fs("sand", rng, 0.6, -4), 2500) * 0.4, -0.35, 1.0)]
+    if fx in ("crack", "erupt"):
+        return [(kit.stone_scrape(rng, 0.5, -8) * 0.5, -0.1, 1.0), (earth_burst(rng, 0.8 if fx == "crack" else 1.1) * 0.5, 0.0, 1.0)]
+    if fx == "roar":
+        out = [(_vox(rng, who) * 1.2, -0.35, 1.0), (_vox(rng, who) * 0.8, -0.1, 1.0)]
+        if WHO[who][3] == "lantern":
+            # 오르엔: 소리치는 대신 등 틀의 덮개를 열어 거둔 빛을 쏟음
+            out = [(kit.fire_whoosh(rng, 0.7, 0.25) * 0.8, -0.25, 1.0), (kit.ember_burst(rng, 0.6) * 0.5, 0.0, 1.0),
+                   (kit.impact(rng, "metal", 0.6) * 0.4, -0.3, 1.0)]
+        return out
+    if fx == "rock":
+        return [(lp(fs("rockfall", rng, 1.0, -2), 6000) * 0.5, -0.3, 1.0)]
+    if fx == "blast":
+        return [(hp(fs("fuse", rng, 0.4), 1200) * 0.4, -0.6, 1.0), (fs("deep_boom", rng, 1.2) * 0.9, 0.0, 1.0),
+                (dsp.thump(0.7, 100, 30, 0.2), 0.0, 0.9), (kit.ember_burst(rng, 0.5) * 0.5, 0.0, 1.0)]
+    if fx == "chainlash":
+        return [(_swing(rng, 0.8, 0.35), -0.3, 1.0), (lp(kit.chain_rattle(rng, 0.5), 5000) * 0.7, -0.05, 1.0),
+                (resample_pitch(pick("impactMetal_heavy", rng), -3) * 0.4, 0.0, 1.0)]
+    return [(_swing(rng, 1.0), -0.35, 1.0)]
+
+
+def _act_at(rng, do: str, who: str) -> list:
+    if do == "summon":
+        return [(_vox(rng, who) * 0.9, -0.2, 1.0), (_rumble(rng, 1.0, 1.2), 0.0, 0.5)]
+    if do == "echo":
+        # 모르크가 크게 내리치면 벽의 일꾼들이 1.2초 뒤 따라 함: 갱도 벽을 타고 되돌아오는 쇠 울림
+        ring = resample_pitch(pick("impactMetal_heavy", rng), -6) * 0.4
+        return [(_verb(ring, "mine", 0.6), 0.0, 1.0), (_rumble(rng, 0.8, 1.0), 0.05, 0.4)]
+    if do == "unshell":
+        return [(_shell_off(rng, 0), 0.0, 0.8)]
+    return []
+
+
+def _build_move(rng, mid: str) -> np.ndarray:
+    m = MOVES[mid]
+    who = mid.split("_")[0]
+    mat = WHO[who][1]
+    parts: list = []
+    seen: set = set()
+    hits = sorted({round(float(s["t"]), 2): str(s.get("fx", "slam")) for s in m.get("strikes", [])}.items())
+    # 맨 앞: 목소리(큰 기술일수록) + 몸 소리
+    first = hits[0][0] if hits else 1.0
+    parts.append((_body(rng, WHO[who][3], min(0.8, first)), 0.02, 1.0))
+    if first > 0.7 and rng.random() < 0.85:
+        parts.append((_vox(rng, who) * 0.55, max(0.0, first - 0.75), 1.0))
+    for t, fx in hits:
+        if (t, fx) in seen:
+            continue
+        seen.add((t, fx))
+        for x, dt, g in _fx_at(rng, fx, who, mat):
+            parts.append((x, max(0.0, t + dt), g))
+    for a in m.get("acts", []):
+        for x, dt, g in _act_at(rng, str(a.get("do", "")), who):
+            parts.append((x, max(0.0, float(a["t"]) + dt), g))
+    x = mix(*parts)
+    end = float(m.get("time", 3.0)) + 0.6
+    x = x[: sec(end)]
+    return dsp.fade(x, 0.002, 0.2)
+
+
+def _reg(mid: str) -> None:
+    who = mid.split("_")[0]
+    name = str(MOVES[mid].get("name", mid))
+    fxs = "·".join(sorted({str(s.get("fx", "")) for s in MOVES[mid].get("strikes", [])}))
+
+    @snd(f"boss/move_{mid}", n=3, cat="boss", vol=0, max=1, dist=50, tags=["timed"],
+         desc=f"{WHO[who][0]} 「{name}」: 판정 박자에 맞춘 몸짓({fxs}) — 들어 올림·휘두름·목소리·{WHO[who][3]}")
+    def _f(rng, i, _mid=mid):
+        return _build_move(rng, _mid)
+
+
+for _mid in MOVES:
+    if _mid.split("_")[0] in WHO and _mid not in DONE:
+        _reg(_mid)

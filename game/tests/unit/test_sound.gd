@@ -264,6 +264,25 @@ func test_reach_sounds() -> void:
 	sd.queue_free()
 
 
+## 보스 일곱의 새 기술(g1.3.314·315): 빌린 소리(MOVE_LIKE) 없이 제 소리가 있고, 그 소리가 마지막 판정 시각까지 닿는다
+## (소리는 balance 판정 박자에 맞춰 구웠다 — 박자를 바꾸면 tools/audio/build.py --only boss/move_ 로 다시 구울 것).
+func test_boss_moves_have_own_timed_sounds() -> void:
+	var raw: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/sound_bank.json"))
+	var sounds: Dictionary = raw.get("sounds", {})
+	var moves: Dictionary = ((default_data().balance as Dictionary).get("boss", {}) as Dictionary).get("moves", {})
+	for mv: String in SoundDirector.MOVE_LIKE:
+		var id := "boss/move_" + mv
+		check(sounds.has(id), "제 소리 " + id)
+		if not sounds.has(id) or not moves.has(mv):
+			continue
+		var last := 0.0
+		for st: Dictionary in (moves[mv] as Dictionary).get("strikes", []):
+			last = maxf(last, float(st.get("t", 0.0)))
+		var f: String = (sounds[id]["files"] as Array)[0]
+		var s := load(f) as AudioStream
+		check(s != null and s.get_length() + 0.5 >= last, "%s 길이 %.2f초 ≥ 마지막 판정 %.2f초 − 0.5" % [id, s.get_length() if s else 0.0, last])
+
+
 ## 수도원(PR #15) 보스 오르엔·네임드 13명 기술 — 그 가지가 합쳐지면 balance boss.moves·named.moves로 들어온다(g1.3.196).
 const ABBEY_MOVES := ["lamp_sweep", "ash_wave", "lamp_slam", "rune_reap", "wick_turn", "lights_out", "nm_swing2", "mill_roll", "mill_drop", "ladle_splash", "pot_spin", "tally", "page_fan", "step_back", "pounce", "pounce_on", "hook_rake", "pole_sweep", "crow_call", "feather_rain", "grave_row", "grave_wake", "stone_toss", "ring_throw", "ring_dance", "wick_net", "wick_pull", "wick_knot", "wick_burn", "beam_sweep", "light_step", "lamp_flash", "ash_mold", "ash_pool", "ash_wall", "ember_breath", "ember_steps", "ember_rain", "ember_core", "chisel3", "boulder", "grain_split", "stone_ring", "quarry_fall", "many_hands", "chorus", "name_call", "hush", "last_name"]
 
