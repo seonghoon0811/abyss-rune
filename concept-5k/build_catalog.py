@@ -3,7 +3,7 @@
 출력: catalog.jsonl (id, cat, sub, ko, prompt, negative, ar, seed), catalog.csv, counts.md
 분야마다 '주제 × 구도/빛 변형'으로 늘린다. 시대 양식(중세 유럽 아님)은 STYLE_* 문구로 모든 프롬프트에 고정.
 """
-import json, csv, itertools, random, sys, os
+import json, csv, itertools, random, sys, os, re
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else "."
 random.seed(20261221)
@@ -115,8 +115,19 @@ def add(cat, sub, ko, desc, shots, style, lights=None, extra=""):
                 if cat[:2] in ("01","02"):
                     p = ("conical dry-stone huts and steep triangular hide tents with straight edges, ring walls of stacked black slabs, "
                          "wide flat grey plain under low grey cloud, full-bleed single image edge to edge, " + p)
+                elif cat[:2] == "03":  # v9: 움막·천막 → 사람 사는 나라의 제대로 된 성읍(12-22 기준)
+                    p = ("dense thriving permanent town of a living post-darkfall kingdom, terraced multi-level stone buildings stacked up a slope, "
+                         "built from massive reused blocks of seamless black ancient stone and pale alloy panels, flat slab tops and stepped terraces, "
+                         "narrow lanes busy with crowds of people, many small warm amber fires and smoke, " + p)
                 else:
                     p = "nomadic stone-and-hide survivor architecture of low heavy stone huts, hide tents, stone rings and stacked black slabs, " + p
+            if cat[:2] == "06":  # v9: 분홍 네온 → 탁하고 어두운 뒤틀림
+                p = p.replace("murky magenta-violet crystal growths", "sparse murky grey-violet crystal growths with only a faint dim inner glow, mostly dark ash and black stone, deep shadow")
+            if cat[:2] in ("09","10","11") and "weapon" not in desc:  # v9: 미형(로아식 게임 캐릭터 얼굴)
+                old_age = re.search(r"\b(old|elder|elderly)\b", desc) is not None
+                face = ("refined attractive idealized face, dignified graceful elder features" if old_age else
+                        "refined attractive idealized face, handsome or beautiful youthful features, smooth skin, symmetrical")
+                p = p.replace(", " + BASE, ", " + face + " like a premium AAA MMORPG character portrait, " + BASE, 1)
             items.append(dict(cat=cat, sub=sub, ko=f"{ko} · {sname}" + (f" · {lk}" if lk else ""),
                               prompt=p, negative=NEG, ar=ar))
 
