@@ -19,7 +19,8 @@ var _proto := ""      ## --proto=garum 룬 문자 시험: 파수꾼 spare_skills
 var _embers := 0      ## --embers=N 시작 불씨(파수꾼 — 무거운 기술이 태우는 모습)
 var _kit := ""   ## --kit=지도 id: 그 지도 보스의 기술 묶음(balance boss.kits_by_map, g1.3.129)
 var _at := Vector2.INF   ## --at=x,y 촬영 자리(지도 좌표) — 없으면 둘레가 트인 곳을 찾음
-var _equip: Array = []   ## --equip=skill_w:neoseol 그 칸에 기술을 끼우고 찍음(g1.3.166 — 기술 목록의 모든 기술을 찍을 수 있게)
+var _dir := Vector2(1, 1)   ## --dir=x,z 바라보고 쓰는 쪽(지도 좌표, +z = 화면 아래) — 앞으로 길게 나가는 기술은 화면 위쪽으로 찍어야 다 보임
+var _equip: Array = []   ## --equip=skill_w:neoseol 그 칸에 기술을 끼우고 찍음(g1.3.181 — 기술 목록의 모든 기술을 찍을 수 있게)
 var _main: Node
 var _cmd := PlayerCmd.new()
 var _world: World
@@ -47,6 +48,9 @@ func _initialize() -> void:
 			_at = Vector2(float(xy[0]), float(xy[1]))
 		elif arg.begins_with("--kit="):
 			_kit = arg.substr(6)
+		elif arg.begins_with("--dir="):
+			var dz := arg.substr(6).split(",")
+			_dir = Vector2(float(dz[0]), float(dz[1]))
 		elif arg.begins_with("--equip="):
 			_equip = arg.substr(8).split(":")
 		elif arg == "--phase2":
@@ -78,7 +82,7 @@ func _run() -> void:
 	_world.player.hp = 9999.0
 	_world.player.rune = 100.0
 	_world.auto_on = false
-	var ahead := Vector2(1, 1).normalized()
+	var ahead := _dir.normalized()
 	_world.player.facing = ahead.angle()
 	await _frames(40)
 	if _act == "boss":

@@ -1,6 +1,6 @@
 import sys; import os; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 import motion_forge as M, numpy as np
-## 파수꾼 몸 기술 새 여섯(g1.3.166, knowledge/claude/직업-기술-전체-목록-v1.md 2장 — 성훈 님 12-21 21:20 「스킬 종류 많고 화려하게」).
+## 파수꾼 몸 기술 새 여섯(g1.3.181, knowledge/claude/직업-기술-전체-목록-v1.md 2장 — 성훈 님 12-21 21:20 「스킬 종류 많고 화려하게」).
 ## 동작마다 규칙 판정 시간(balance classes.berserker.arts.*.strikes[].t)에 칼이 맞도록 구웠다: 여러 작가 동작 토막을 이은
 ## '원재료 줄'을 만들고(chain), warp로 출력 시간 ↔ 원재료 시간을 못 박아 손 속도 최고 순간 = 판정 순간이 되게 한다.
 ## 빌린 동작 그대로 쓰는 칸은 없다 — 모두 토막 잇기 + 몸통 비틀기·골반 낮추기·팔 IK로 덧짠 새 동작.

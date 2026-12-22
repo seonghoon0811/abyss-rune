@@ -785,7 +785,7 @@ func _tick_growth() -> void:
 		letter_found("sera", {})
 
 
-## 룬 글자를 정해진 곳에서 얻는다(g1.3.165, data/runes.json letters.*.get — 성훈 님 12-21 21:20 「글자는 확정, 변형만 무작위」).
+## 룬 글자를 정해진 곳에서 얻는다(g1.3.180, data/runes.json letters.*.get — 성훈 님 12-21 21:20 「글자는 확정, 변형만 무작위」).
 ## how = sera · stele · altar · named · boss, info = {id(항목·표식 id)}. 이 지도·방법에 맞는 글자 중 아직 없는 것을 준다(사건 glyph_gained).
 func letter_found(how: String, info: Dictionary) -> void:
 	var g := player.growth
@@ -924,7 +924,7 @@ func _on_kill(e: Enemy, dir: Vector2) -> void:
 		events.push(&"shards_gained", {"n": sh, "pos": e.pos, "source": "kill"})
 	_on_first_kill(e)
 	if e.rank == "named" or e.rank == "boss":
-		letter_found(e.rank, {"id": e.id})   # 정해진 네임드·보스가 지키던 룬 글자(g1.3.165)
+		letter_found(e.rank, {"id": e.id})   # 정해진 네임드·보스가 지키던 룬 글자(g1.3.180)
 		events.push(&"enemy_bark", {"id": e.id, "when": "death", "faction": e.faction, "name": e.name})
 	_check_hold(e)
 

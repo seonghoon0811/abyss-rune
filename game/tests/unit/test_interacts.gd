@@ -142,7 +142,7 @@ func test_rubble_reveals_and_cage_frees() -> void:
 	check(w.is_freed("cage_stockade"), "우리를 부수면 갇힌 사람이 풀려남")
 
 
-## g1.3.165 룬 글자는 정해진 곳에서 확정으로(runes.json letters.*.get): 비석 탁본 · 룬 제단 · 네임드 · 보스 · 세라.
+## g1.3.180 룬 글자는 정해진 곳에서 확정으로(runes.json letters.*.get): 비석 탁본 · 룬 제단 · 네임드 · 보스 · 세라.
 func test_letters_found_at_fixed_places() -> void:
 	var w := _world()
 	var g := w.player.growth

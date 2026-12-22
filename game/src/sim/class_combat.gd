@@ -58,7 +58,7 @@ func fire(from: Vector2, dir: Vector2, p: Dictionary, src: String, key: StringNa
 		"slow": float(p.get("slow", 0.0)), "mark": bool(p.get("mark", false)), "rune": float(p.get("rune", 0.0)),
 		"src": src, "key": key, "style": str(p.get("style", "arrow")), "explode_r": float(p.get("explode_r", 0.0)),
 		"explode_mul": float(p.get("explode_mul", 0.0)), "target": target, "gave_rune": false,
-		# 되돌아오는 것(g1.3.166 선회검「팽이」): 사거리 끝(또는 벽)에서 몸 쪽으로 꺾어 돌아오며 다시 벤다, 손에 닿으면 끝
+		# 되돌아오는 것(g1.3.181 선회검「팽이」): 사거리 끝(또는 벽)에서 몸 쪽으로 꺾어 돌아오며 다시 벤다, 손에 닿으면 끝
 		"back": bool(p.get("back", false)), "back_mul": float(p.get("back_mul", p.get("mul", 1.0))), "returning": false, "age": 0.0,
 	}
 	_next += 1

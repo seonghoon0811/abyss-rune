@@ -219,7 +219,7 @@ func icon_key(kind: String) -> String:
 	return key if UiKit.ICON_ORDER.has(key) else kind
 
 
-## 기술 하나의 그림 이름(g1.3.164 기술 목록): 정의의 icon → 룬 글자는 글자 그림(r_글자, 세 직업 공용)
+## 기술 하나의 그림 이름(g1.3.179 기술 목록): 정의의 icon → 룬 글자는 글자 그림(r_글자, 세 직업 공용)
 ## → 낱말은 낱말 그림(w_낱말). 없으면 "".
 static func def_icon(def: Dictionary) -> String:
 	var ic := str(def.get("icon", ""))

@@ -28,7 +28,7 @@ var open_all := false
 
 var level := 1
 var xp := 0.0                   ## 이번 레벨 안에서 모은 경험치
-var learned: Dictionary = {}    ## 기술 id(String) → 랭크(1..rank_max). g1.3.163부터 칸 키가 아니라 기술 id(직업-기술-전체-목록-v1)
+var learned: Dictionary = {}    ## 기술 id(String) → 랭크(1..rank_max). g1.3.178부터 칸 키가 아니라 기술 id(직업-기술-전체-목록-v1)
 var skill_slots: Dictionary = {}   ## 칸 키(skill_q…ult) → 끼운 기술 id. 장비 칸 이름 equip은 장비 작업 몫으로 비워 둠
 var default_slots: Dictionary = {} ## 직업 기본 칸(balance classes.<직업>.loadout) — 빈 칸·옛 저장 옮기기
 var glyphs: Array = []          ## 가진 룬 글자 id(룬 문자 기준서 v3 — 글자 자료는 직업 스레드가 data/runes.json으로 만든다)

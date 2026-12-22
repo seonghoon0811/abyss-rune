@@ -318,7 +318,7 @@ func test_set_class_keeps_world_links() -> void:
 	check(w.player.pos.distance_to(p) > 2.0, "물러서며 쏘기가 뒤로 뛴다 (%.1fm)" % w.player.pos.distance_to(p))
 
 
-## g1.3.166 파수꾼 몸 기술 새 여섯(직업-기술-전체-목록-v1 2장): W에 끼워 쓰면 판정이 나가고 앞 적을 맞힌다.
+## g1.3.181 파수꾼 몸 기술 새 여섯(직업-기술-전체-목록-v1 2장): W에 끼워 쓰면 판정이 나가고 앞 적을 맞힌다.
 func test_berserker_new_arts_hit() -> void:
 	for id: String in ["neoseol", "chidaleum", "paengi", "kalbaram", "me", "dorikkae"]:
 		var w := _world("berserker")

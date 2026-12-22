@@ -96,7 +96,7 @@ func test_rank_up_and_reset() -> void:
 	check(g.item_blocked(word) != "", "두 글자를 배우기 전에는 낱말이 잠김")
 	for k: StringName in [&"skill_q", &"skill_w", &"skill_e", &"skill_r"]:
 		check(g.learn(k, {}), "%s 배움" % k)
-	check(g.learned.has("a1") and not g.learned.has("skill_q"), "배운 것은 칸 키가 아니라 기술 id로 남는다(g1.3.163)")
+	check(g.learned.has("a1") and not g.learned.has("skill_q"), "배운 것은 칸 키가 아니라 기술 id로 남는다(g1.3.178)")
 	check(g.item_blocked(word) == "" and g.rank(&"ult", word) == 1, "E·R 두 글자를 배우면 낱말이 켜진다(랭크 = 두 글자 중 낮은 쪽)")
 	for i in 4:
 		g.rank_up(&"skill_q")
@@ -122,7 +122,7 @@ func test_skill_slots_equip_and_old_save() -> void:
 		"옛 저장(칸 키로 배운 것)은 그 칸의 기본 기술 id로 옮겨진다")
 
 
-## g1.3.163: 칸에 끼운 기술이 바뀌면 Player.skills가 그 기술 정의로 바뀌고, F는 E·R 두 글자의 낱말이 된다.
+## g1.3.178: 칸에 끼운 기술이 바뀌면 Player.skills가 그 기술 정의로 바뀌고, F는 E·R 두 글자의 낱말이 된다.
 func test_player_equip_rebuilds_skills_and_word() -> void:
 	var w := _world()
 	var pl := w.player
@@ -279,7 +279,7 @@ func test_save_slot_roundtrip_world() -> void:
 	SaveStore.dir = SaveStore.DIR
 
 
-## g1.3.164 스킬 창: 모든 기술이 그림·이름·글자를 가졌고, 룬 글자 12·낱말 6이 다 그림을 가지며, 직업 고르기 화면이 기본 칸을 읽는다.
+## g1.3.179 스킬 창: 모든 기술이 그림·이름·글자를 가졌고, 룬 글자 12·낱말 6이 다 그림을 가지며, 직업 고르기 화면이 기본 칸을 읽는다.
 func test_skill_book_items_have_icons_and_names() -> void:
 	var data := default_data()
 	var letters: Dictionary = data.runes.get("letters", {})
@@ -310,7 +310,7 @@ func test_skill_book_items_have_icons_and_names() -> void:
 				check(letters.has(str(def.get("letter", ""))), "%s.%s 글자가 runes.json에" % [cid, id])
 			if str(def["kind"]) == "word":
 				check((def.get("pair", []) as Array).size() == 2, "%s.%s 두 글자 짝" % [cid, id])
-		# 직업 고르기 화면(주인공 없이 balance에서 바로) — g1.3.163 뒤 빈 이름이 나오던 것
+		# 직업 고르기 화면(주인공 없이 balance에서 바로) — g1.3.178 뒤 빈 이름이 나오던 것
 		var cs := ClassSelect.new()
 		cs.data = data
 		for k: String in ["skill_q", "skill_w", "skill_e", "skill_r", "ult"]:

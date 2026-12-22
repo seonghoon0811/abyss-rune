@@ -265,7 +265,7 @@
     ]
   },
   "skills": {
-    "_note": "g1.3.163: 직업마다 기술 목록으로 옮김 — classes.<직업>.arts(몸 기술 Q·W, 레벨) · letters(룬 글자 E·R, 탐험) · words(낱말 F) · loadout(칸 → 기술 id). GameData.section(\"skills\")가 loadout으로 칸별 정의를 만든다. 기준서 knowledge/claude/직업-기술-전체-목록-v1.md"
+    "_note": "g1.3.178: 직업마다 기술 목록으로 옮김 — classes.<직업>.arts(몸 기술 Q·W, 레벨) · letters(룬 글자 E·R, 탐험) · words(낱말 F) · loadout(칸 → 기술 id). GameData.section(\"skills\")가 loadout으로 칸별 정의를 만든다. 기준서 knowledge/claude/직업-기술-전체-목록-v1.md"
   },
   "auto": {
     "_note": "자동 스킬 4종(g1.3.54, Q3 기준서 §2 「자동 칸 = 검·룬 계열」 — G1에서 빠졌던 것, 실수 기록 37행). 평타·스킬과 함께 늘 돈다. 피해 비율 목표 = 전체의 25~40%(Q3). afterimage: 평타 3타째마다 delay초 뒤 같은 궤적을 mul_k배로. blades: count자루가 radius m에서 spin rad/s로 돌며 on초 켜짐/off초 꺼짐, 칼에 hit_r m 안이면 mul배, 같은 칼·같은 적은 rehit초 뒤 다시. wave: period초마다 seek m 안 가장 가까운 적 쪽으로 speed m/s·range m·width m 검기. burst: 처치 때 chance 확률로 delay초 뒤 radius m 폭발.",

@@ -64,7 +64,7 @@ const SKILL_CLIPS := {
 		"then": {"anim": "gs_swing", "from": 0.30, "hit": 0.55, "one_hand": false, "warp": [[9.0, 1.0]], "until": 1.0}},
 	&"salbyeol": {"anim": "m_jump_attack", "from": 0.30, "hit": 1.30, "one_hand": false, "warp": [[0.55, 1.8], [1.05, 2.1], [1.30, 1.55], [9.0, 1.2]], "until": 1.75, "glow": 0.5},
 	&"sareum": {"anim": "m_air_vertical", "from": 0.0, "hit": 0.45, "one_hand": false, "warp": [[0.25, 0.43], [0.45, 0.9], [9.0, 1.0]], "until": 1.1, "glow": 1.0},
-	# g1.3.166 파수꾼 몸 기술 새 여섯(tools/assets/forge/berserker_arts.py) — 동작을 규칙 판정 시간에 맞춰 구웠다(from 0·빠르기 1·hit = 첫 판정).
+	# g1.3.181 파수꾼 몸 기술 새 여섯(tools/assets/forge/berserker_arts.py) — 동작을 규칙 판정 시간에 맞춰 구웠다(from 0·빠르기 1·hit = 첫 판정).
 	&"neoseol": {"anim": "b_shatter", "from": 0.0, "hit": 0.36, "one_hand": false, "warp": [[9.0, 1.0]], "until": 1.0},    # 뛰어 박고 → 끌어 뽑아 올림
 	&"chidaleum": {"anim": "b_charge", "from": 0.0, "hit": 0.45, "one_hand": false, "warp": [[9.0, 1.0]], "until": 0.95},  # 숙여 내달림 → 올려 벰
 	&"paengi": {"anim": "b_throw", "from": 0.0, "hit": 0.30, "one_hand": true, "warp": [[9.0, 1.0]], "until": 1.15},       # 한 바퀴 돌아 던짐 → 빈손으로 기다렸다 받음

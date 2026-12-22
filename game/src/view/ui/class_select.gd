@@ -97,7 +97,7 @@ func _card_at(p: Vector2) -> int:
 
 
 ## 그 직업 칸의 그림 이름(ActionBar.icon_key와 같은 규칙 — 세계의 주인공을 바꾸지 않고 balance에서 바로).
-## g1.3.164: 칸 정의는 직업 기본 칸(loadout)에서, 그림은 기술마다(ActionBar.def_icon).
+## g1.3.179: 칸 정의는 직업 기본 칸(loadout)에서, 그림은 기술마다(ActionBar.def_icon).
 func _icon(cid: String, slot: String) -> String:
 	var ci: Dictionary = ActionBar.CLASS_ICON.get(cid, {})
 	if ci.has(slot):
@@ -111,7 +111,7 @@ func _icon(cid: String, slot: String) -> String:
 	return key if UiKit.ICON_ORDER.has(key) else slot
 
 
-## 그 직업 기본 칸의 기술 정의(g1.3.163 기술 목록 — classes.<직업>.loadout → arts·letters·words).
+## 그 직업 기본 칸의 기술 정의(g1.3.178 기술 목록 — classes.<직업>.loadout → arts·letters·words).
 func _slot_def(cid: String, slot: String) -> Dictionary:
 	return data.loadout_skills(cid).get(slot, {})
 

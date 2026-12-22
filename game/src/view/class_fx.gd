@@ -18,7 +18,7 @@ const SHADOW := Color(0.62, 0.66, 0.8)     ## 메아리 화살(잔상)
 const PROJ_Y := 1.25                       ## 화살·탄이 나는 높이(m)
 const N_GLOW := 260
 const N_LIGHT := 4
-## 파수꾼 몸 기술이 날리는 것(g1.3.166): 선회검「팽이」= 실제 대검이 눕혀 돌며 날아갔다 돌아옴,
+## 파수꾼 몸 기술이 날리는 것(g1.3.181): 선회검「팽이」= 실제 대검이 눕혀 돌며 날아갔다 돌아옴,
 ## 검풍 일섬「칼바람」= 달궈진 칼바람 초승달(검기 파동과 같은 셰이더 — 바깥 날 흰 금빛 → 안쪽 잿불로 식음).
 ## 파수꾼은 이 노드의 다른 연출(표식·등불막)을 안 쓰지만 날아가는 것은 여기서 그린다.
 const BLADE_STYLES := ["spin_blade", "crescent", "crescent_r", "crescent_big"]
@@ -586,7 +586,7 @@ func _on_skill_strike(e: Dictionary) -> void:
 	var strikes: Array = sk.get("strikes", [{}])
 	var p: Dictionary = strikes[clampi(int(e["i"]), 0, strikes.size() - 1)]
 	var shape := str(p.get("shape", ""))
-	var sid := StringName(str(sk.get("id", key)))   # 칸이 아니라 끼운 기술(g1.3.163)
+	var sid := StringName(str(sk.get("id", key)))   # 칸이 아니라 끼운 기술(g1.3.178)
 	if shape == "circle":
 		var r := float(p.get("radius", 3.0))
 		var c := FROST if cid == "mage" and sid in [&"doenseori", &"daenggim"] else (EMBER if sid == &"haeneomi" else GOLD)
@@ -811,6 +811,16 @@ func _make_proj(style: String) -> Node3D:
 			for mi: Node in sw.find_children("*", "GeometryInstance3D", true, false):
 				(mi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 			spin.add_child(sw)
+			# 칼이 그리는 불 바퀴: 칼날을 따라 도는 잿불 호 둘(서로 마주 봄) — 빨리 날아가도 '도는 칼'로 읽히게
+			var wheel := SkillFx._arc_mesh(0.75, 1.35, 150.0)
+			var mats: Array = []
+			for k in 2:
+				var wm := _wave_mat()
+				mats.append(wm)
+				# 도는 쪽(+Y 돌림 = 칼끝이 −Z로 감)의 뒤(+Z 쪽 75°)에 호를 둬 칼끝이 불 꼬리를 끌고 도는 모양
+				var arc := _part(wheel, wm, Transform3D(Basis(Vector3.UP, PI * float(k) - deg_to_rad(75.0)), Vector3.ZERO))
+				spin.add_child(arc)
+			n.set_meta("mats", mats)
 			n.set_meta("spin", spin)
 			if quality > 0:
 				var l := OmniLight3D.new()
@@ -910,7 +920,7 @@ func _wave_mat() -> ShaderMaterial:
 	return m
 
 
-## 파수꾼이 날린 것 매 프레임(g1.3.166): 도는 칼 = 돌리기 + 칼끝 잿불 고리 띠, 칼바람 = 나타남·사라짐 + 땅을 쓸고 간 흙먼지.
+## 파수꾼이 날린 것 매 프레임(g1.3.181): 도는 칼 = 돌리기 + 칼끝 잿불 고리 띠, 칼바람 = 나타남·사라짐 + 땅을 쓸고 간 흙먼지.
 func _tick_blade_proj(pr: Dictionary, rec: Dictionary, node: Node3D, at: Vector3, fwd: Vector3, dt: float) -> void:
 	if node.has_meta("spin"):
 		var spin := node.get_meta("spin") as Node3D
@@ -927,7 +937,9 @@ func _tick_blade_proj(pr: Dictionary, rec: Dictionary, node: Node3D, at: Vector3
 			_glow.emit(tip2, out * _rng.randf_range(2.0, 4.0) + Vector3(0, _rng.randf_range(0.4, 1.4), 0), 0.08, 0.02,
 				_rng.randf_range(0.2, 0.35), EMBER, -6.0, 1.0, 0.0, _rng)
 	if node.has_meta("mats"):
-		var f := smoothstep(0.0, 0.06, float(pr.get("age", 0.0))) * clampf(float(pr["left"]) / 1.6, 0.0, 1.0)
+		var f := smoothstep(0.0, 0.06, float(pr.get("age", 0.0)))
+		if not bool(pr.get("back", false)) or bool(pr.get("returning", false)):   # 도는 칼은 꺾이는 순간 깜빡이지 않게 돌아올 때만 줄임
+			f *= clampf(float(pr["left"]) / 1.6, 0.0, 1.0)
 		for m: ShaderMaterial in node.get_meta("mats"):
 			m.set_shader_parameter(&"fade", f)
 		var dist := float(rec.get("dust", 0.0)) + (0.0 if rec["last"] == Vector3.INF else at.distance_to(rec["last"]))

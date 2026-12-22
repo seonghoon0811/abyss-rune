@@ -1,5 +1,5 @@
 extends SceneTree
-## 스킬 창(g1.3.164) 캡처: 사람이 켤 때처럼(모두 열기 끔) 레벨·단련 점·글자를 넣고 탭마다 찍는다.
+## 스킬 창(g1.3.179) 캡처: 사람이 켤 때처럼(모두 열기 끔) 레벨·단련 점·글자를 넣고 탭마다 찍는다.
 ##   xvfb-run -a -s "-screen 0 1600x900x24" godot --path game --rendering-driver opengl3 --resolution 1600x900 \
 ##     -s res://tests/skill_book_shots.gd -- --out=/tmp/book
 var _out := "/tmp/book"

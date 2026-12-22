@@ -124,7 +124,7 @@ func setup(kind_name: String, cfg: Dictionary, at: Vector2) -> void:
 
 ## 맞음. 돌려주는 것: 이번에 죽었나.
 ## stun = 묶어 둘 시간(초, 굳센 몸(poise)은 안 묶임), launch = 띄울 높이(m, 굳센 몸은 안 뜸), now = 세계 시각(띄운 순간 기록).
-## brk = 무력화 배수(g1.3.166 파성추「메」처럼 무력화를 크게 쌓는 판정, 판정의 break).
+## brk = 무력화 배수(g1.3.181 파성추「메」처럼 무력화를 크게 쌓는 판정, 판정의 break).
 func take_hit(amount: float, from_dir: Vector2, knock: float, stun := 0.0, launch := 0.0, now := 0.0, brk := 1.0) -> bool:
 	if state == State.DEAD or state == State.RETURN:
 		return false

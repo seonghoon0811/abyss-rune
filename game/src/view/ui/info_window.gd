@@ -13,9 +13,9 @@ signal closed
 
 const W := 440.0          ## 짐 창 너비
 const W_CHAR := 480.0     ## 캐릭터 창 너비(가운데 룬 원 자리)
-const W_SKILL := 820.0    ## 스킬 창 너비(g1.3.164: 왼쪽 전체 목록 + 오른쪽 자세히 + 아래 칸 줄)
+const W_SKILL := 820.0    ## 스킬 창 너비(g1.3.179: 왼쪽 전체 목록 + 오른쪽 자세히 + 아래 칸 줄)
 const PAD := 34.0
-## 스킬 창(g1.3.164, 직업-기술-전체-목록-v1 6장): 탭 = 몸 기술 · 룬 글자 · 낱말 · 그릇 룬. 플라스크·회피는 창에 없다(성훈 님 12-21 21:13).
+## 스킬 창(g1.3.179, 직업-기술-전체-목록-v1 6장): 탭 = 몸 기술 · 룬 글자 · 낱말 · 그릇 룬. 플라스크·회피는 창에 없다(성훈 님 12-21 21:13).
 const BOOK_TABS := [["art", "몸 기술"], ["letter", "룬 글자"], ["word", "낱말"], ["vessel", "그릇 룬"]]
 ## 아래 칸 줄: [칸 키, 키 이름, 받는 갈래]
 const STRIP := [["skill_q", "Q", "art"], ["skill_w", "W", "art"], ["skill_e", "E", "letter"], ["skill_r", "R", "letter"], ["ult", "F", "word"]]
@@ -47,7 +47,7 @@ var _tab_rects: Array = []   ## [Rect2, 탭 id]
 ## 누를 수 있는 곳(그릴 때 모아 둠): [Rect2, 할 일 이름, 값]. 스킬 창 = 배우기·랭크·되돌리기·그릇 칸(5단계 성장 v2).
 var _buttons: Array = []
 var _hover_btn := -1
-## 스킬 창 상태(g1.3.164)
+## 스킬 창 상태(g1.3.179)
 var book_tab := "art"
 var _sel: Dictionary = {}       ## 탭 → 고른 기술 id(그릇 탭은 칸 번호)
 var _scroll: Dictionary = {}    ## 탭 → 목록 맨 위 줄 번호
@@ -205,7 +205,7 @@ func _press(action: String, arg: Variant) -> void:
 	var pl := world.player
 	var g := pl.growth
 	match action:
-		"learn":   # arg = 기술 id(g1.3.164 — 칸이 아니라 목록의 기술)
+		"learn":   # arg = 기술 id(g1.3.179 — 칸이 아니라 목록의 기술)
 			g.learn(StringName(str(arg)), _pool().get(str(arg), {}))
 			pl.rebuild_skills()
 		"rank":
@@ -609,7 +609,7 @@ func _record(key: String) -> Dictionary:
 	return out
 
 
-# ------------------------------------------------------------------ 스킬 창(g1.3.164)
+# ------------------------------------------------------------------ 스킬 창(g1.3.179)
 ## 직업-기술-전체-목록-v1 6장: 탭(몸 기술 · 룬 글자 · 낱말 · 그릇 룬) · 왼쪽 = 그 갈래 전체 목록(잠긴 것도 이름·그림·여는 법)
 ## · 오른쪽 = 고른 기술 자세히(배우기·랭크·칸에 끼우기) · 아래 = 칸 줄 Q W │ E R │ F(목록에서 끌어 놓기).
 ## 참고작 대조: 디아4·로아 = 전체 목록을 먼저 보고 칸에 끼움 · 라스트 에포크 = 목록 + 자세히. 플라스크·회피는 창에 없음.

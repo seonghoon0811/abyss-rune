@@ -46,7 +46,7 @@ const CUES := {
 	&"jat": [[0.0, "brace"]],   # 잿빛 방벽(g1.3.115): 버팀 시작 — 판정(받아치기)은 skill_strike
 	&"salbyeol": [[0.1, "takeoff"]],
 	&"sareum": [[0.22, "rune_charge"]],
-	# 파수꾼 몸 기술 새 여섯(g1.3.166, 직업-기술-전체-목록-v1 2장)
+	# 파수꾼 몸 기술 새 여섯(g1.3.181, 직업-기술-전체-목록-v1 2장)
 	&"neoseol": [[0.27, "plunge"]],                 # 대지 분쇄: 칼을 땅에 박음 → 판정 셋이 박은 자리에서 앞으로 솟음
 	&"chidaleum": [[0.06, "charge"]],               # 성문 돌파: 박차고 내달림(잿불 꼬리)
 	&"paengi": [[0.08, "coil"]],                    # 선회검: 감으며 칼에 잿불이 감김
@@ -656,7 +656,7 @@ func _tick_player_trail(pl: Player, now: float, dt: float) -> void:
 	var m := player_view.model
 	if m == null or m.weapon == null:
 		return
-	if not m.weapon.visible:   # 선회검을 던져 빈손(g1.3.166): 칼 궤적을 새로 긋지 않음
+	if not m.weapon.visible:   # 선회검을 던져 빈손(g1.3.181): 칼 궤적을 새로 긋지 않음
 		_trail.build(now)
 		return
 	var pts := _blade_points(m)
@@ -746,7 +746,7 @@ func _tick_cues(pl: Player, dt: float) -> void:
 		return
 	if pl.skill_id != &"salbyeol" and pl.skill_id != &"chidaleum":
 		_comet_end()
-	var key := pl.skill_id   # 칸이 아니라 끼운 기술(g1.3.163)
+	var key := pl.skill_id   # 칸이 아니라 끼운 기술(g1.3.178)
 	var t := pl.act_t
 	if key != _cue_key or t < _cue_last:
 		_cue_key = key
@@ -811,7 +811,9 @@ func _tick_cues(pl: Player, dt: float) -> void:
 					var from := feet + d * _rng.randf_range(1.6, 3.0) + Vector3(0, _rng.randf_range(0.2, 1.0), 0)
 					var to := bp[0].lerp(bp[1], _rng.randf_range(0.5, 1.0))
 					var life := _rng.randf_range(0.3, 0.45)
-					_glow.emit(from, (to - from) / life + d.rotated(Vector3.UP, PI * 0.5) * 1.5, 0.1, 0.05, life, Color(1.0, 0.5, 0.15), 0.0, 0.0, 0.0, _rng)
+					_glow.emit(from, (to - from) / life + d.rotated(Vector3.UP, PI * 0.5) * 1.5, 0.16, 0.07, life, Color(1.0, 0.5, 0.15), 0.0, 0.0, 0.0, _rng)
+				if vfx != null and _rng.randf() < dt * 8.0:   # 달아오르는 칼끝에서 짧은 불꽃이 튐
+					vfx.sparks(bp[1], Vector3.UP, Color(1.0, 0.62, 0.24), 3, 3.0, 120.0, 0.3, 0.25, 4.0)
 		&"dorikkae":   # 잿불 난무: 밀고 나가는 동안 발밑 흙이 앞으로 갈려 나감
 			if t < 0.8:
 				_dust_acc += pl.cur_speed * dt
@@ -1252,7 +1254,7 @@ func on_skill_strike(e: Dictionary) -> void:
 	var sk: Dictionary = world.player.skills.get(key, {})
 	var strikes: Array = sk.get("strikes", [{}])
 	var p: Dictionary = strikes[clampi(int(e["i"]), 0, strikes.size() - 1)]
-	match StringName(str(sk.get("id", key))):   # 칸이 아니라 끼운 기술(g1.3.163)
+	match StringName(str(sk.get("id", key))):   # 칸이 아니라 끼운 기술(g1.3.178)
 		&"hoeri":   # 회오리 한 바퀴 판정: 맞으면 작은 돌(g1.3.58: 납작한 충격 고리는 뺌 — 기준서 §3-3, 결이 칼을 따라 도는 것으로 충분)
 			var r := float(p.get("radius", 3.1))
 			if hit:   # 판정마다 흔들면 0.2초 박자로 화면이 들썩였다(g1.3.109) — 흔들림은 _tick_whirl의 낮은 떨림 하나로
@@ -1330,11 +1332,15 @@ func on_skill_strike(e: Dictionary) -> void:
 			var r := float(p.get("radius", 1.6))
 			if i == 0:
 				_impact.rip(at + fwd * 1.0, dir, 6.6, deg_to_rad(18.0))
-			_debris_burst(center, 5 + i * 3, Vector3.ZERO, 0.0, 1.0, 3.0, 6.0, 10.0 + 1.5 * i, 0.12, 0.24, 0.7, r * 0.5)
+			_debris_burst(center, 5 + i * 3, Vector3.ZERO, 0.0, 1.0, 3.0, 6.0, 10.0 + 1.5 * i, 0.18, 0.34, 0.7, r * 0.5)
 			_debris_burst(center, 8, Vector3.ZERO, 0.0, 2.0, 5.0, 2.0, 5.0, 0.04, 0.08, 0.4, r * 0.7)
 			_dust_ring(center, 8 + i * 2, r * 0.4, 3.0 + i, 0.6, 1.4 + 0.3 * i, 0.5)
 			if vfx != null:
 				vfx.sparks(center, Vector3.UP, Color(1.0, 0.58, 0.2), 10 + i * 4, 9.0 + 2.0 * i, 35.0, 0.55, 0.35, 10.0)
+				# 터진 틈에서 잿불이 솟구침(판정마다 더 높이 — 땅이 앞으로 차례로 터져 나가는 것이 보이게)
+				var top := center + Vector3(0, 1.8 + 0.7 * i, 0) - fwd * 0.2
+				vfx.beam(center + Vector3(0, 0.05, 0), top, Color(Color(1.0, 0.52, 0.16), 1.5), 0.32 + 0.08 * i, 0.22)
+				vfx.beam(center + Vector3(0, 0.05, 0), center + Vector3(0, 1.0 + 0.4 * i, 0), Color(DUST, 0.55), 0.9 + 0.2 * i, 0.4)
 				if i == 2:
 					vfx.star(center + Vector3(0, 0.8, 0), AMBER, 1.6, 0.12, 3.5)
 					vfx.light(center + Vector3(0, 0.6, 0), AMBER, 2.4, 6.0, 0.35)
@@ -1395,7 +1401,7 @@ func on_skill_strike(e: Dictionary) -> void:
 		&"dorikkae":   # 잿불 난무: 네 번 좌우로 내리치는 짧은 잿불 호(번갈아) → 다섯째 한 바퀴 휩쓸기(둘레 잿불 고리·흙 고리)
 			var i := int(e["i"])
 			if i < 4:
-				fx.slash(at, dir, i % 2, float(p.get("length", 3.2)), float(p.get("angle", 150.0)), Color(1.0, 0.5, 0.16), 1.5, 0.28)
+				fx.slash(at, dir, i % 2, float(p.get("length", 3.2)), float(p.get("angle", 150.0)), Color(1.0, 0.45, 0.14), 1.9, 0.28)
 				if hit:
 					for k in 8:
 						_glow.emit(at + fwd * 1.6 + Vector3(_rng.randf_range(-0.6, 0.6), _rng.randf_range(0.6, 1.3), _rng.randf_range(-0.6, 0.6)),
@@ -1459,7 +1465,7 @@ func on_delayed_strike(e: Dictionary) -> void:
 	var r := float(e["radius"])
 	var hit := int(e["hits"]) > 0
 	var dkey := StringName(str((world.player.skills.get(e["key"], {}) as Dictionary).get("id", e["key"])))
-	if kind == "then" and dkey == &"me":   # 파성추 둘째 고리(g1.3.166): 박힌 자리에서 잿불 충격파가 바깥으로 퍼지며 흙 고리를 민다
+	if kind == "then" and dkey == &"me":   # 파성추 둘째 고리(g1.3.181): 박힌 자리에서 잿불 충격파가 바깥으로 퍼지며 흙 고리를 민다
 		fx.shock(center + Vector3(0, 0.1, 0), r, 0.45, AMBER)
 		fx.shock(center + Vector3(0, 0.1, 0), r * 0.6, 0.35, GOLD, 0.05)
 		_dust_ring(center, 22, r * 0.35, r * 1.7, 0.8, 2.4, 0.6)

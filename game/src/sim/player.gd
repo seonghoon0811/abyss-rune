@@ -102,7 +102,7 @@ const SKILL_KEYS: Array[StringName] = [&"skill_q", &"skill_w", &"skill_e", &"ski
 var skills: Dictionary = {}         ## 키 → 정의
 var skill_cd: Dictionary = {}       ## 키 → 남은 재사용 대기(초)
 var skill_key: StringName = &""     ## 지금(또는 마지막) 쓴 스킬 칸
-var skill_id: StringName = &""      ## 그 칸에 끼워 있던 기술 id(g1.3.163 — 화면 연출·동작은 이것으로 고른다)
+var skill_id: StringName = &""      ## 그 칸에 끼워 있던 기술 id(g1.3.178 — 화면 연출·동작은 이것으로 고른다)
 var _data: GameData
 var skill_dir := Vector2.RIGHT
 var skill_from := Vector2.ZERO      ## 쓰기 시작한 자리(돌진의 지나온 길·도약 출발점)
@@ -826,7 +826,7 @@ func set_growth(g: Growth) -> void:
 	refresh_stats(true)
 
 
-## 칸(skill_q…ult) → 끼운 기술 정의를 다시 만든다(g1.3.163). F = E·R 두 글자의 낱말(짝 없으면 기본 낱말 그대로).
+## 칸(skill_q…ult) → 끼운 기술 정의를 다시 만든다(g1.3.178). F = E·R 두 글자의 낱말(짝 없으면 기본 낱말 그대로).
 func rebuild_skills() -> void:
 	if _data == null:
 		return

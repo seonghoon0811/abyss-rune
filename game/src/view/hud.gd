@@ -402,7 +402,7 @@ func on_events(list: Array[Dictionary]) -> void:
 				show_banner("새 그릇 룬 · %s" % str(e["name"]), 2)
 				_say("%s · %s" % [str(src.get(str(e["source"]), "룬을 얻었다")),
 					"그릇에 담겨 스스로 터진다" if bool(e["in_vessel"]) else "그릇 칸이 차 있다 · K 스킬 창에서 바꿔 담기"])
-			&"glyph_gained":   # g1.3.165 룬 글자(정해진 곳에서 확정)
+			&"glyph_gained":   # g1.3.180 룬 글자(정해진 곳에서 확정)
 				var how := {"sera": "횃불지기 세라가 첫 글자를 새겨 준다", "stele": "비석에 새겨진 글자를 떴다",
 					"altar": "제단 돌에 남은 글자가 손에 옮아 붙었다", "named": "쓰러진 자가 지니고 있던 글자", "boss": "문지기가 지키던 글자"}
 				show_banner("새 룬 글자 · 「%s」" % str(e["name"]), 2)
