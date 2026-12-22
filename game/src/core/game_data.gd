@@ -126,6 +126,26 @@ static func _read_zones() -> void:
 			_gates[str(n["map"])] = n["gate"]
 
 
+## 큰 들판(잿빛 들판 아홉 장)을 한 들판으로 묶는 표 — data/field.json(tools/maps/field_index.py가 만듦). 장 하나가 1MB라
+## 세계 지도·길안내·소문이 장을 열지 않고 여기서 읽는다. {장 id: {bounds, spawn, lamps, exits, walks, settle, rumors, ids, zones}}
+const FIELD_PATH := "res://data/field.json"
+static var _field: Dictionary = {}
+
+
+static func field() -> Dictionary:
+	if _field.is_empty() and FileAccess.file_exists(FIELD_PATH):
+		_field = JSON.parse_string(FileAccess.get_file_as_string(FIELD_PATH))
+	return _field
+
+
+## 표식 id가 있는 들판 장("" = 없음).
+static func sheet_of(id: String) -> String:
+	for s: String in field():
+		if (_field[s]["ids"] as Dictionary).has(id):
+			return s
+	return ""
+
+
 ## 시험용: 사전을 바로 넣어 만든다(수치를 바꾼 판을 돌릴 때).
 static func from_dicts(balance_dict: Dictionary, input_dict: Dictionary = {}) -> GameData:
 	var data := GameData.new()

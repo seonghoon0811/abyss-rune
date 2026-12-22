@@ -11,6 +11,7 @@ import numpy as np
 import shapely
 
 import ash_kit as K
+import settle_maps
 from ash_kit import LineString, Point, Polygon, box, turn, unary_union
 
 X0, Y0, X1, Y1 = -76, -222, 760, 190
@@ -358,8 +359,9 @@ def post(s):
 
 def north_south(s):
     s.farmstead((-28.6, -113), -6, 'c'), s.farmstead((54.8, -135), 5, 'b')
-    s.find('f_rem2', 'remains', (12, -132), '길가에 쓰러진 급보병', '길가에 쓰러진 급보병',
-           '가슴에 품은 통은 비어 있다. 봉인만 새것이다. 뜯은 사람이 다시 닫아 놓고 갔다.', yaw=60)
+    s.find('f_rem2', 'remains', (9.6, -115), '길을 나선 전령', '길을 나선 전령',      # 등을 밝히면 빛 끝에 걸리는 자리(시트 12 첫30분_장면 fs_11)
+           '편지 통은 비었고 봉인만 새것이다. 뜯은 사람이 다시 닫아 놓고 갔다. 통 안쪽에 급히 긁은 글씨. 「북쪽 숲이 저절로 빛난다. 등불도 없고 사람도 없다. 밝은데 하나도 따뜻하지 않다. 백성을 이리로 데려오면 안 된다.」',
+           yaw=60, flag='item_dispatch')
     s.find('w_cache_north', 'cache', (104, -196), '밭둑 밑 씨앗 단지', yaw=30)
     s.farmstead((62, 91), 6, 'a')
     s.find('w_rem_south', 'remains', (22, 150), '남쪽 길의 이정표', '남쪽 길의 이정표',
@@ -640,7 +642,12 @@ def build(b, map_id='ash_01'):
             if not m.intersects(busy):
                 s.solid.append(m)
     s.props += b.camp_props() + b.camp_npcs() + b.camp_outskirts() + b.camp_animals()
+    home = settle_maps.camp_guests()
+    settle_maps.murmur(home)
+    s.props += b.story_npcs((74, -21), [(66, -15), (44, -13.5), (30, -13.4)]) + home + b.freed_npcs()
+    ash_rest.guests(s, clip, lost_guard=[(560, -40), (690, -70), (520, -130)])
     s.blocks += b.camp_blocks()
+    ash_rest.fill_open(s, clip, 16.0)
     ash_rest.fill_lamps(s, clip, 112.0)
     roadside(s)
     print('이름이 보이는 자리(%, 전 → 후):', signs(s, clip))
@@ -652,5 +659,5 @@ def build(b, map_id='ash_01'):
     camp = b.camp_ground()
     m = s.build(b.CAMP_SPAWN, '잿불 야영지에서 왕의 길을 따라 밭과 다리를 지나 첫 초소까지. 강을 건너면 등이 꺼진 땅이다.', clip, camp,
                 dict(id='z0', name='잿불 야영지', areas=[a['id'] for a in camp]))
-    m['_filled'] = s.filled
+    m['_filled'], m['groups'] = s.filled, s.groups
     return m

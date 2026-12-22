@@ -13,7 +13,7 @@ func _initialize() -> void:
 	var seeds := 4
 	var skill := false
 	var stand := false
-	var map_id := "field_01"
+	var map_id := "ash_01"
 	var bal := GameData.load_default().balance.duplicate(true)
 	for arg in OS.get_cmdline_user_args():
 		var kv := arg.trim_prefix("--").split("=", true, 1)

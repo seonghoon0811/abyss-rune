@@ -477,6 +477,7 @@ def build(b, map_id='ash_02'):
             m = K.lump(c, rng.uniform(5, 9), rng)
             if not m.intersects(busy):
                 s.solid.append(m)
+    ash_rest.guests(s, clip, caravan=[(980, 122), (1130, 104), (1336, 206)], silent_pilgrim=[(1120, -84), (1040, -88), (1210, -120)], pinned_porter=[(900, 40), (1020, 146), (1400, 300)])
     ash_rest.fill_open(s, clip, 16.0)
     ash_rest.fill_lamps(s, clip, 108.0)
     roadside(s)
@@ -484,5 +485,5 @@ def build(b, map_id='ash_02'):
     s.filled = W.fill(s, clip, (X0 - 38, Y0 - 38, X1 + 38, Y1 + 38), kind_of)
     home = dict(home, air='gold')
     m = s.build((1272.0, 113.0), '첫 초소를 지나 갈림길에서 늦불 마을까지. 북쪽은 닫힌 성읍, 남쪽은 끊긴 상단길이다.', clip, areas, home)
-    m['_filled'] = s.filled
+    m['_filled'], m['groups'] = s.filled, s.groups
     return m

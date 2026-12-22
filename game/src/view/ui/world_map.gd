@@ -59,6 +59,7 @@ func setup(w: World, mm: Minimap) -> void:
 	_lines.draw.connect(_draw_lines)
 	add_child(_lines)
 	_setup_world_layers()
+	_setup_sheets()
 	var f := FileAccess.open(WORLD_PATH, FileAccess.READ)
 	if f != null:
 		var parsed: Variant = JSON.parse_string(f.get_as_text())
@@ -69,9 +70,43 @@ func setup(w: World, mm: Minimap) -> void:
 ## 지도 id → 세계 지도에 적힌 권장 레벨("1~6"), 없으면 빈칸(화면 위 지도 이름 밑 한 줄에 씀).
 func level_of(map_id: String) -> String:
 	for n: Dictionary in _wdata.get("nodes", []):
-		if str(n.get("map", "")) == World.base_map_id(map_id) and n.has("lv") and str(n.get("kind", "")) != "camp":
+		if _has_map(n, map_id) and n.has("lv") and str(n.get("kind", "")) != "camp":
 			return str(n["lv"])
 	return ""
+
+
+## 이 마디가 그 지도인가. 여러 장으로 나뉜 들판(sheets)은 어느 장이든 같은 마디, 던전 아래층은 첫 층의 마디.
+static func _has_map(n: Dictionary, map_id: String) -> bool:
+	var id := World.base_map_id(map_id)
+	return n.has("map") and (str(n["map"]) == id or (n.get("sheets", []) as Array).has(id))
+
+
+## 지역 마디의 장들 {장 id: 표(data/field.json)}. 한 장짜리 지역이면 빈 사전.
+static func _sheets(n: Dictionary) -> Dictionary:
+	var out := {}
+	for s: String in n.get("sheets", []):
+		if GameData.field().has(s):
+			out[s] = GameData.field()[s]
+	return out
+
+
+## 지역 지도의 크기(여러 장이면 모두 합친 것).
+func _extent(n: Dictionary) -> Rect2:
+	var r := Rect2()
+	for f: Dictionary in _sheets(n).values():
+		var b: Array = f["bounds"]
+		var q := Rect2(float(b[0]), float(b[1]), float(b[2]) - float(b[0]), float(b[3]) - float(b[1]))
+		r = q if r.size.x <= 0.0 else r.merge(q)
+	return r if r.size.x > 0.0 else world.data.map(str(n["map"])).bounds
+
+
+## 지역의 던전·지하로 가는 출구 {to, at, name}(여러 장이면 모두).
+func _exits_in(n: Dictionary) -> Array:
+	var sh := _sheets(n)
+	var out: Array = []
+	for f: Dictionary in sh.values():
+		out.append_array(f["exits"])
+	return out if not sh.is_empty() else world.data.map(str(n["map"])).markers_of("exit")
 
 
 func is_full() -> bool:
@@ -105,6 +140,7 @@ func _open(m: Mode) -> void:
 	visible = true
 	_drag = false
 	_t = 0.0
+	_load_arts(false)
 	_fit_screen()
 	if m == Mode.OVERLAY:
 		zoom = 1.0
@@ -173,6 +209,8 @@ func _redraw() -> void:
 	_lines.queue_redraw()
 	if _inset != null:
 		_inset.queue_redraw()
+		for c: Control in _sheet_ctl.values():
+			c.queue_redraw()
 		_thumb.queue_redraw()
 
 
@@ -329,6 +367,59 @@ func _draw_lines() -> void:
 	_lines.draw_set_transform(size * 0.5, minimap.rot, Vector2(_k(), _k()))
 	_lines.draw_texture_rect(tex, trect, false)
 	_lines.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## 큰 들판의 다른 장들(좌표가 하나라 제자리에 그대로 이어 그린다): 가 본 장마다 판 하나. 세계 지도에서는 지역 모양 안에 줄여 그린다.
+var _sheet_ctl: Dictionary = {}     ## 장 id → Control(선 지도 셰이더)
+
+func _setup_sheets() -> void:
+	for s: String in GameData.field():
+		var c := Control.new()
+		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		c.show_behind_parent = true
+		c.material = _mat.duplicate()
+		c.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		c.draw.connect(_draw_sheet.bind(s, c))
+		add_child(c)
+		_sheet_ctl[s] = c
+
+
+func _draw_sheet(s: String, c: Control) -> void:
+	c.size = size
+	if not _arts.has(s):
+		return
+	var a: Dictionary = _arts[s]
+	var m := c.material as ShaderMaterial
+	var org: Vector2 = a["origin"]
+	var sm: Vector2 = a["size_m"]
+	if _area_view():
+		if s == world.map.id or not GameData.field().has(world.map.id):
+			return
+		for k: StringName in [&"line_w", &"line_a", &"fill_a", &"road_a", &"glow_a", &"shade_a", &"block_a"]:
+			m.set_shader_parameter(k, _mat.get_shader_parameter(k))
+		m.set_shader_parameter(&"base_tex", a["base"])
+		c.draw_set_transform(size * 0.5, minimap.rot, Vector2(_k(), _k()))
+		c.draw_texture_rect(a["seen"], Rect2(org - _mid(), sm), false)
+		c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		return
+	for n: Dictionary in _nodes_in(layer):
+		if str(n.get("kind", "")) != "region" or not _has_map(n, s):
+			continue
+		for k: StringName in [&"line_w", &"line_a", &"fill_a", &"road_a", &"glow_a", &"shade_a", &"block_a"]:
+			m.set_shader_parameter(k, _inset_mat.get_shader_parameter(k))
+		m.set_shader_parameter(&"base_tex", a["base"])
+		var xf := _region_xf(n)
+		var tl := _w2s(_rxf(xf, org))
+		c.draw_texture_rect(a["seen"], Rect2(tl, _w2s(_rxf(xf, org + sm)) - tl), false)
+
+
+## 가 본 들판 장들의 그림을 지금 것으로(지도를 펼 때 한 번).
+func _load_arts(fresh: bool) -> void:
+	_arts.clear()
+	for id: String in world.visited:
+		var a := minimap.map_art(id, fresh)
+		if not a.is_empty():
+			_arts[id] = a
 
 
 func _draw() -> void:
@@ -525,11 +616,7 @@ func _open_world() -> void:
 	_wzoom = 1.0
 	_wpan = Vector2(500, 300)
 	_sel = ""
-	_arts.clear()
-	for id: String in world.visited:
-		var a := minimap.map_art(id, true)
-		if not a.is_empty():
-			_arts[id] = a
+	_load_arts(true)
 
 
 func _w2s(p: Vector2) -> Vector2:
@@ -591,7 +678,7 @@ func _draw_inset() -> void:
 	if mode != Mode.FULL or tab != "world":
 		return
 	for n: Dictionary in _nodes_in(layer):
-		if str(n.get("kind", "")) != "region" or not n.has("map") or not _arts.has(str(n["map"])):
+		if str(n.get("kind", "")) != "region" or not n.has("map") or n.has("sheets") or not _arts.has(str(n["map"])):   # 여러 장이면 _draw_sheet
 			continue
 		var a: Dictionary = _arts[str(n["map"])]
 		var xf := _region_xf(n)
@@ -607,11 +694,8 @@ func _draw_inset() -> void:
 
 ## 실제 지도 좌표(m) → 그 지역 안 세계 지도 자리. 지역 모양(가로 1.45 r × 세로 r) 안 85%에 지도 전체가 들어가게, 북이 위.
 func _region_xf(n: Dictionary) -> Dictionary:
-	var m := world.data.map(str(n["map"]))
-	if m == null:
-		return {}
 	var r := float(n.get("r", 80))
-	var b := m.bounds
+	var b := _extent(n)
 	var k := minf(r * 1.45 * 2.0 * 0.85 / maxf(b.size.x, 1.0), r * 2.0 * 0.85 / maxf(b.size.y, 1.0))
 	return {"c": Vector2(n["at"][0], n["at"][1]), "mc": b.get_center(), "k": k}
 
@@ -629,13 +713,13 @@ func _node_at(n: Dictionary, by_id: Dictionary) -> Vector2:
 	var xf := _region_xf(par)
 	if xf.is_empty():
 		return at
-	var m := world.data.map(str(par["map"]))
 	match str(n.get("kind", "")):
 		"camp":
-			return _rxf(xf, m.spawn)
-		"entrance":
-			var to: Dictionary = by_id.get(str(n.get("to", "")), {})
-			for mk in m.markers_of("exit"):
+			var sp: Variant = GameData.field().get(str(par["map"]), {}).get("spawn")
+			return _rxf(xf, Vector2(float(sp[0]), float(sp[1])) if sp is Array else world.data.map(str(par["map"])).spawn)
+		"entrance", "dungeon":   # 던전 = 땅 위 건물(수도원): 들판의 문 자리에
+			var to: Dictionary = by_id.get(str(n.get("to", "")), {}) if str(n["kind"]) == "entrance" else n
+			for mk: Dictionary in _exits_in(par):
 				if to.has("map") and str(mk.get("to", "")) == str(to["map"]):
 					return _rxf(xf, MapDef.marker_pos(mk))
 	return at
@@ -648,11 +732,8 @@ func _extra_entrances(nodes: Array, by_id: Dictionary) -> Array:
 	for n: Dictionary in nodes:
 		if str(n.get("kind", "")) != "region" or not n.has("map"):
 			continue
-		var m := world.data.map(str(n["map"]))
-		if m == null:
-			continue
 		var xf := _region_xf(n)
-		for mk in m.markers_of("exit"):
+		for mk: Dictionary in _exits_in(n):
 			var to := str(mk.get("to", ""))
 			var shown := false
 			for o: Dictionary in nodes:
@@ -988,7 +1069,7 @@ func _draw_here(nodes: Array, by_id: Dictionary) -> void:
 		return
 	var at := Vector2.INF
 	for n: Dictionary in nodes:
-		if str(n.get("map", "")) != World.base_map_id(world.map.id):
+		if not _has_map(n, world.map.id):
 			continue
 		if str(n.get("kind", "")) == "region":
 			var xf := _region_xf(n)
@@ -1077,7 +1158,7 @@ func _sel_id() -> String:
 		return _sel
 	# 지금 있는 곳
 	for n: Dictionary in _wdata.get("nodes", []):
-		if str(n.get("map", "")) == world.map.id and str(n.get("kind", "")) != "camp":
+		if _has_map(n, world.map.id) and str(n.get("kind", "")) != "camp":
 			return str(n["id"])
 	return ""
 
@@ -1103,7 +1184,7 @@ func _draw_info(by_id: Dictionary) -> void:
 		return
 	var kind := str(n.get("kind", ""))
 	var ready := _is_ready(n)
-	var here := str(n.get("map", "")) == world.map.id and kind != "camp"
+	var here := _has_map(n, world.map.id) and kind != "camp"
 	var seen := _visited(n)
 	# 갈래·이름·레벨
 	UiProbe.ds(self, FONT_R, Vector2(x, y - 12), str(KIND_NAME.get(kind, "")), HORIZONTAL_ALIGNMENT_LEFT, w, 13, Color(0.7, 0.62, 0.48))
@@ -1140,25 +1221,37 @@ func _draw_info(by_id: Dictionary) -> void:
 			UiProbe.ds(self, FONT_R, Vector2(x + 4, y), t, HORIZONTAL_ALIGNMENT_LEFT, w - 4, 14, Color(0.86, 0.82, 0.74))
 			y += 21
 	# 가 본 지도: 탐험 비율·귀환 등불·작은 그림
-	if n.has("map") and _arts.has(str(n["map"])):
-		var a: Dictionary = _arts[str(n["map"])]
-		var m := world.data.map(str(n["map"]))
+	var sh := _sheets(n)
+	if kind != "camp" and (sh.keys().any(func(s: String) -> bool: return _arts.has(s)) or (n.has("map") and sh.is_empty() and _arts.has(str(n["map"])))):
 		y += 8
 		draw_line(Vector2(x, y), Vector2(x + w, y), Color(0.45, 0.38, 0.28, 0.8), 1.0)
 		y += 22
-		var ex := float(a["explored"])
+		var ex := 0.0
+		var lit := 0
+		var lamps := 0
+		if sh.is_empty():
+			ex = float(_arts[str(n["map"])]["explored"])
+			for mk in world.data.map(str(n["map"])).markers_of("lamp"):
+				lamps += 1
+				lit += int(world.is_lamp_lit(str(mk["id"]), str(n["map"])))
+		else:   # 여러 장: 넓이로 무게를 두어 합친다
+			var area := 0.0
+			for s: String in sh:
+				var b: Array = sh[s]["bounds"]
+				var ar := (float(b[2]) - float(b[0])) * (float(b[3]) - float(b[1]))
+				area += ar
+				ex += ar * (float(_arts[s]["explored"]) if _arts.has(s) else 0.0)
+				lamps += int(sh[s]["lamps"])
+				for key: String in world.lit_lamps:
+					lit += int(key.begins_with(s + "/"))
+			ex /= maxf(area, 1.0)
 		UiProbe.ds(self, FONT_R, Vector2(x, y), "탐험 %d%%" % int(round(ex * 100.0)), HORIZONTAL_ALIGNMENT_LEFT, w, 14, BONE)
 		var bar := Rect2(x + 86, y - 10, w - 86, 8)
 		draw_rect(bar, Color(0.1, 0.09, 0.08))
 		draw_rect(Rect2(bar.position, Vector2(bar.size.x * ex, bar.size.y)), Color(0.85, 0.66, 0.36))
 		y += 22
-		var lamps := m.markers_of("lamp")
-		if not lamps.is_empty():
-			var lit := 0
-			for mk in lamps:
-				if world.is_lamp_lit(str(mk["id"]), m.id):
-					lit += 1
-			UiProbe.ds(self, FONT_R, Vector2(x, y), "귀환 등불 %d / %d" % [lit, lamps.size()], HORIZONTAL_ALIGNMENT_LEFT, w, 14, BONE)
+		if lamps > 0:
+			UiProbe.ds(self, FONT_R, Vector2(x, y), "귀환 등불 %d / %d" % [lit, lamps], HORIZONTAL_ALIGNMENT_LEFT, w, 14, BONE)
 			y += 22
 		var room := r.end.y - 20.0 - y
 		if room > 80.0 and kind != "region":
@@ -1323,7 +1416,7 @@ func _draw_tip(by_id: Dictionary) -> void:
 	var mp := get_local_mouse_position()
 	var name := str(n["name"]) if str(n.get("kind", "")) != "seal" else "???"
 	var ready := _is_ready(n)
-	var st := "지금 여기" if str(n.get("map", "")) == world.map.id and str(n.get("kind", "")) != "camp" \
+	var st := "지금 여기" if _has_map(n, world.map.id) and str(n.get("kind", "")) != "camp" \
 		else ("가 본 곳" if _visited(n) else ("가 보지 않은 곳" if ready else "아직 길이 없음"))
 	var sub := str(KIND_NAME.get(str(n.get("kind", "")), "")) + ("  ·  Lv " + str(n["lv"]) if n.has("lv") else "") + "  ·  " + st
 	var f := UiKit.serif()
@@ -1388,6 +1481,8 @@ func _is_ready(n: Dictionary) -> bool:
 
 
 func _visited(n: Dictionary) -> bool:
+	if (n.get("sheets", []) as Array).any(func(s: String) -> bool: return world.visited.has(s)):
+		return true
 	return n.has("map") and world.visited.has(str(n["map"]))
 
 

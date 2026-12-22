@@ -3,7 +3,7 @@ extends TestCase
 ## 모든 지도·던전 시드에서 모든 출구가 시작 자리에서 걸어서 닿고, 도착하자마자 다시 나가지 않는다.
 ## 예전엔 던전·균열의 '위로' 출구가 계단 막힘 안쪽이라 다섯 곳 모든 시드에서 닿을 수 없었다.
 
-const MAPS := ["field_01", "under_01", "dungeon_01", "dungeon_01_f2", "dungeon_02", "dungeon_02_f2", "dungeon_03", "dungeon_03_f2", "rift_01", "rift_01_f2", "rift_02", "rift_02_f2", "monastery_01", "monastery_02", "monastery_03", "bulwark_top"]
+const MAPS := ["ash_05", "ash_06", "ash_07", "under_01", "dungeon_01", "dungeon_01_f2", "dungeon_02", "dungeon_02_f2", "dungeon_03", "dungeon_03_f2", "rift_01", "rift_01_f2", "rift_02", "rift_02_f2", "monastery_01", "monastery_02", "monastery_03", "bulwark_top"]
 
 
 func _reach(w: World, at: Vector2, r: float) -> bool:
@@ -15,12 +15,12 @@ func _reach(w: World, at: Vector2, r: float) -> bool:
 func test_every_exit_reachable() -> void:
 	var d := default_data()
 	for id: String in MAPS:
-		var seeds := [1] if id in ["field_01", "under_01", "monastery_01"] else range(1, 13)
+		var seeds := [1] if id in ["ash_05", "ash_06", "ash_07", "under_01", "monastery_01"] else range(1, 13)
 		for s: int in seeds:
 			var w := World.new(d, s, id)
 			var exits := w.map.markers_of("exit")
 			check(not exits.is_empty(), "%s 시드 %d: 출구가 있다" % [id, s])
-			var has_back := id in ["field_01", "under_01", "monastery_01"]
+			var has_back := id in ["ash_05", "ash_06", "ash_07", "under_01", "monastery_01"]
 			for mk in exits:
 				var at := MapDef.marker_pos(mk)
 				var r := float(mk.get("r", 1.5))
@@ -34,7 +34,7 @@ func test_every_exit_reachable() -> void:
 ## 지하 입구끼리 붙어 있지 않다(6단계 v2 4-0: 지상 입구 → 지하 필드, 던전은 지하 필드 안 특정 장소).
 func test_exits_not_crowded() -> void:
 	var d := default_data()
-	for id: String in ["field_01", "under_01", "monastery_01"]:
+	for id: String in ["ash_05", "ash_06", "ash_07", "under_01", "monastery_01"]:
 		var w := World.new(d, 1, id)
 		var exits := w.map.markers_of("exit")
 		for i in exits.size():
@@ -58,7 +58,7 @@ func test_exit_needs_use_and_no_bounce() -> void:
 				w.step(PlayerCmd.new())
 			eq(w.map.id, id, "%s 출구 %s: 위에 3초 서 있어도 안 넘어감" % [id, mk.get("id", "")])
 	# 넘어간 뒤 도착 자리에 가만히 서 있어도 되돌아가지 않는다
-	var w2 := World.new(d, 1, "field_01")
+	var w2 := World.new(d, 1, "ash_05")
 	w2.player.growth.level = 13   # 묘소에 맞는 레벨(g1.3.240 문턱)
 	var ex := w2.map.markers_of("exit")[0]
 	w2.player.place(MapDef.marker_pos(ex))
@@ -70,7 +70,7 @@ func test_exit_needs_use_and_no_bounce() -> void:
 	eq(w2.map.id, str(ex["to"]), "G로 넘어간 뒤 4초 가만히 — 되돌아가지 않음")
 	# 문을 누르면(우클릭·좌클릭) 걸어가 닿는 순간 넘어감
 	for btn: String in ["move", "attack"]:
-		var w3 := World.new(d, 1, "field_01")
+		var w3 := World.new(d, 1, "ash_05")
 		w3.player.growth.level = 13
 		var ex3 := w3.map.markers_of("exit")[0]
 		var at3 := MapDef.marker_pos(ex3)
@@ -83,7 +83,7 @@ func test_exit_needs_use_and_no_bounce() -> void:
 			c.attack_pressed = true
 		w3.step(c)
 		var n := 0
-		while w3.map.id == "field_01" and n < 600:
+		while w3.map.id == "ash_05" and n < 600:
 			w3.step(PlayerCmd.new())
 			n += 1
 		eq(w3.map.id, str(ex3["to"]), "문을 %s 클릭하면 걸어가 넘어감" % ("우" if btn == "move" else "좌"))

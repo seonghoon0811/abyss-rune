@@ -3,7 +3,7 @@ extends TestCase
 
 
 func _world() -> World:
-	var w := World.new(default_data(), 3, "field_01")
+	var w := World.new(default_data(), 3, "ash_01")
 	w.spawn_enabled = false
 	w.enemies.clear()
 	return w

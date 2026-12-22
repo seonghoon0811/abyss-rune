@@ -1131,7 +1131,8 @@ func save_state() -> Dictionary:
 
 ## 저장 지점에서 다시 시작: 지상 들판이면 저장한 자리에서 가장 가까운 귀환 지점(야영지 문 앞·밝힌 등불),
 ## 던전·작은 심연이면 잿불 야영지(던전은 판마다 다시 생김 — 디아블로4처럼 마을에서 다시 시작).
-func load_state(d: Dictionary) -> void:
+func load_state(saved: Dictionary) -> void:
+	var d := FieldWalk.move_save(saved, data.str_of("world.start_map"))
 	for k: Variant in d.get("visited", []):
 		visited[str(k)] = true
 	for k: Variant in d.get("lit", []):
@@ -1155,8 +1156,8 @@ func load_state(d: Dictionary) -> void:
 	var mid := str(d.get("map", start))
 	var pa: Array = d.get("pos", [])
 	var at := Vector2(float(pa[0]), float(pa[1])) if pa.size() == 2 else Vector2.INF
-	if mid != start or not data.balance["world"]["maps"].has(mid):
-		mid = start
+	if mid != start and not (GameData.field().has(start) and GameData.field().has(mid) and _lit_on(mid)):
+		mid = start   # 들판의 다른 장은 거기 밝힌 등불이 있을 때만 그 장에서 이어 한다
 		at = Vector2.INF
 	var rs := player.growth.restocks
 	load_map(mid)   # 되찾은 거점·밝힌 등불을 알고 무리를 다시 놓는다
@@ -1170,6 +1171,13 @@ func load_state(d: Dictionary) -> void:
 		player.place(p if p != Vector2.INF else map.spawn)
 		_check_zone()
 	places.resume(out)
+
+
+func _lit_on(mid: String) -> bool:
+	for k: String in lit_lamps:
+		if k.begins_with(mid + "/"):
+			return true
+	return false
 
 
 # ------------------------------------------------------------------ 성장(5단계 성장 v2 — Growth)
@@ -1973,6 +1981,7 @@ func _free_hold(z: Dictionary) -> void:
 	var zid := str(z["id"])
 	freed[map.id + "/" + zid] = true
 	var h: Dictionary = z["hold"]
+	set_flag(str(h.get("flag", "")))   # 다른 장·야영지 사람들이 아는 이름
 	var lamp := str(h.get("lamp", ""))
 	if lamp != "":
 		lit_lamps[map.id + "/" + lamp] = true

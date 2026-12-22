@@ -190,9 +190,9 @@ ROAD_SPOTS = [(75.5, -37.0), (100.0, -32.0), (79.0, -68.0), (146.0, -79.5)]   # 
 DEEP_SPOTS = [(-23.0, -42.0), (28.0, -54.0), (-15.5, -63.0)]
 
 
-def caravan():
+def caravan(sites=CARAVAN):
     """바람길 상단 여섯. 바퀴 집·노새·짐을 자리째 옮긴다(첫 자리 기준으로 적음)."""
-    x, y = CARAVAN[0]
+    x, y = sites[0]
     g = dict(group='wind_caravan')
     N = lambda *a, **k: dict(B.npc(*a, **k), **g)
     P = [
@@ -210,10 +210,12 @@ def caravan():
         # 세 번 만난 에워싸인 짐꾼은 상단을 따라다닌다
         N('npc_m2', 'idle', (x + 4.4, y + 3.4), (x + 2.4, y + 3.2), name='짐꾼 도무', talk='porter_home', tint=CLAY, routine=['look_around'], after='settled:pinned_porter'),
     ] + B.tied_mule([x - 5.0, y - 1.0], 335, **g)   # 바람길 상단의 노새 「삼촌」
-    return P, [dict(id='wind_caravan', sites=[list(p) for p in CARAVAN])]
+    return P, [dict(id='wind_caravan', sites=[list(p) for p in sites])]
 
 
 def wanderer(gid, body, anim, name, sites, tint, props=(), routine=None, wear=None, until=None):
+    if not sites:
+        return None
     at = sites[0]
     n = B.npc(body, anim, at, (at[0] + 4, at[1] + 4), name=name, talk=gid, tint=tint, routine=routine, wear=wear, until=until)
     n['group'] = gid
@@ -223,15 +225,19 @@ def wanderer(gid, body, anim, name, sites, tint, props=(), routine=None, wear=No
     return out, dict(id=gid, sites=[list(p) for p in sites])
 
 
-def field_wanderers():
+def field_wanderers(spots=None):
+    """spots = {떠돌이: 자리들}(없으면 옛 들판의 자리에 다섯 모두)."""
     P, G = [], []
+    S = spots or dict.fromkeys(('silent_pilgrim', 'pinned_porter', 'trapper', 'runaway', 'lost_guard'), ROAD_SPOTS)
     for w in [
-        wanderer('silent_pilgrim', 'npc_hood', 'idle', '불 없는 순례자', ROAD_SPOTS, [0.85, 0.85, 0.95], [('traveler_pack', -1.2, -0.6, 40, dict(w=0.9))]),
-        wanderer('pinned_porter', 'npc_m2', 'kneel_fix', '에워싸인 짐꾼', ROAD_SPOTS, CLAY, [('sacks', -1.3, -0.5, 10, dict(w=1.5)), ('crate', -0.6, -1.4, 50, dict(w=0.9))]),
-        wanderer('trapper', 'npc_m4', 'kneel_fix', '덫 놓는 사냥꾼', ROAD_SPOTS, SAGE, [('hide_rack', -1.8, -1.0, 45, dict(w=1.9)), ('lantern', 1.0, -1.0, 0, dict(w=0.32, glow=[0.5, 0.8, 4.5]))]),
-        wanderer('runaway', 'npc_m3', 'idle', '달아난 약탈단원', ROAD_SPOTS, [0.44, 0.36, 0.32], [], routine=['look_around']),
-        wanderer('lost_guard', 'npc_coat_m', 'look_around', '길 잃은 성채령 병사', ROAD_SPOTS, [0.9, 0.88, 0.8], [('lantern', 0.9, -0.7, 0, dict(w=0.32))], routine=['idle']),
+        wanderer('silent_pilgrim', 'npc_hood', 'idle', '불 없는 순례자', S.get('silent_pilgrim'), [0.85, 0.85, 0.95], [('traveler_pack', -1.2, -0.6, 40, dict(w=0.9))]),
+        wanderer('pinned_porter', 'npc_m2', 'kneel_fix', '에워싸인 짐꾼', S.get('pinned_porter'), CLAY, [('sacks', -1.3, -0.5, 10, dict(w=1.5)), ('crate', -0.6, -1.4, 50, dict(w=0.9))]),
+        wanderer('trapper', 'npc_m4', 'kneel_fix', '덫 놓는 사냥꾼', S.get('trapper'), SAGE, [('hide_rack', -1.8, -1.0, 45, dict(w=1.9)), ('lantern', 1.0, -1.0, 0, dict(w=0.32, glow=[0.5, 0.8, 4.5]))]),
+        wanderer('runaway', 'npc_m3', 'idle', '달아난 약탈단원', S.get('runaway'), [0.44, 0.36, 0.32], [], routine=['look_around']),
+        wanderer('lost_guard', 'npc_coat_m', 'look_around', '길 잃은 성채령 병사', S.get('lost_guard'), [0.9, 0.88, 0.8], [('lantern', 0.9, -0.7, 0, dict(w=0.32))], routine=['idle']),
     ]:
+        if w is None:
+            continue
         P += w[0]
         G.append(w[1])
     return P, G

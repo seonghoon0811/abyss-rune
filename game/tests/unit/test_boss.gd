@@ -292,7 +292,7 @@ func test_named_kits_fit_body() -> void:
 				if str((s as Dictionary).get("shape", "")) == "cone":
 					check(float((s as Dictionary)["angle"]) <= 120.0, "%s %s 부채꼴 %d° ≤ 120" % [kind, mname, int((s as Dictionary)["angle"])])
 	check(seen.size() >= 3, "네임드 기술 묶음이 몸마다 다르다(%d가지)" % seen.size())
-	var w := World.new(default_data(), 1, "field_01")
+	var w := World.new(default_data(), 1, "ash_01")
 	var names := {}
 	for e in w.enemies:
 		if e.rank == "named":

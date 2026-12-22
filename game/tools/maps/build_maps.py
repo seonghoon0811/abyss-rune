@@ -13,6 +13,7 @@ import json, math, os, random, sys
 import abbey_maps
 import ash_mid
 import ash_rest
+import field_index
 import ash_west
 import field_between
 import bulwark_maps
@@ -262,17 +263,18 @@ def npc(body, anim, at, face_to, hold=None, tint=None, phase=0.0, name=None, rou
     return d
 
 
-def story_npcs():
+def story_npcs(lamp=(27.0, -6.5), road=()):
     """1막 첫 장면의 사람들(g1.3.275, 시트 09 q_m01): 초소 길 꺼진 등불 곁의 등 고치는 남자(키난)와 어둠에 갇힌 세 사람.
-    walks = 조건이 켜지면 걸어가는 길(MapView). wild = 들판에 나와 있는 사람이라 적을 물리지 않는다. 막지 않음(r 없음)."""
+    lamp = 꺼진 등불 자리, road = 등불에서 야영지 동문 앞까지의 길목(먼 것부터). walks = 조건이 켜지면 걸어가는 길(MapView). wild = 들판에 나와 있는 사람이라 적을 물리지 않는다. 막지 않음(r 없음)."""
     def walker(who, *args, walks, after=None, **kw):
         d = npc(*args, after=after, **kw)
         del d['r'], d['h']
         d.update(who=who, wild=True, walks=walks)
         return d
-    lamp = (27.0, -6.5)
-    home = [[21.0, -9.2], [14.0, -10.4], [4.0, -12.0]]
-    out = [walker('kinan', 'npc_coat_m', 'kneel_fix', (27.7, -5.3), lamp, look=[0.9, 0.84, 0.8, 0.3, 0.27, 0.25],
+    ox, oy = lamp[0] - 27.0, lamp[1] + 6.5
+    at = lambda x, y: (round(x + ox, 1), round(y + oy, 1))
+    home = [list(p) for p in road] + [[21.0, -9.2], [14.0, -10.4], [4.0, -12.0]]
+    out = [walker('kinan', 'npc_coat_m', 'kneel_fix', at(27.7, -5.3), lamp, look=[0.9, 0.84, 0.8, 0.3, 0.27, 0.25],
                   lines=['심지를 너무 짧게 깎았나.', '기름은 넉넉한데.'],
                   tint=[0.42, 0.42, 0.46], coat=[0.5, 0.52, 0.58], size=1.03,
                   walks=[dict(on='m01_go', path=home + [[-3.0, -12.2], [-10.4, -13.4]], face=160, anim='idle'),
@@ -284,9 +286,9 @@ def story_npcs():
             ('npc_m2', (33.2, -5.2), [29.6, -4.2], [-3.0, -14.0], [0.78, 0.7, 0.6]),
             ('npc_f', (34.2, -6.4), [30.4, -5.4], [-4.2, -13.4], [0.6, 0.62, 0.7]),
             ('npc_m4', (33.8, -7.8), [30.5, -3.0], [-3.8, -15.0], [0.55, 0.5, 0.42])]):
-        out.append(walker('stranded' if i == 0 else 'stranded%d' % i, body, 'idle', start, lamp, lines=says[i], tint=tint, phase=0.7 * i, after='q_m01.1',
-                          walks=[dict(on='q_m01.1', path=[[32.4, -2.9 + 0.3 * i], wait], face=200, anim='tired' if i == 0 else 'idle'),
-                                 dict(on='m01_go', path=[[21.0 + i, -8.8 - 0.4 * i]] + home[1:] + [end], face=-60, anim=['tired', 'idle', 'look_around'][i])]))
+        out.append(walker('stranded' if i == 0 else 'stranded%d' % i, body, 'idle', at(*start), lamp, lines=says[i], tint=tint, phase=0.7 * i, after='q_m01.1',
+                          walks=[dict(on='q_m01.1', path=[list(at(32.4, -2.9 + 0.3 * i)), list(at(*wait))], face=200, anim='tired' if i == 0 else 'idle'),
+                                 dict(on='m01_go', path=[[round(home[0][0] + i, 1), round(home[0][1] + 0.4 - 0.4 * i, 1)]] + home[1:] + [end], face=-60, anim=['tired', 'idle', 'look_around'][i])]))
     return out
 
 
@@ -787,20 +789,32 @@ def field_finds():
         find('cage_stockade', 'cage', FIELD_CAGES[0], '사슬 우리', text='풀려난 사람이 잿불 야영지 쪽으로 비틀비틀 달려갔다', yaw=170),
         find('cage_dig', 'cage', FIELD_CAGES[1], '발굴꾼의 우리', text='풀려난 발굴꾼이 잿불 야영지로 떠났다', yaw=230),
     ]
-    P = [
-        # 우리 안 갇힌 사람(부수면 사라짐) · 풀려나 야영지 화톳불 곁에 선 사람(부순 뒤에만)
-        npc('npc_f', 'sit_idle', (FIELD_CAGES[0][0], FIELD_CAGES[0][1] + 0.1), (STOCKADE[0] - 1.0, STOCKADE[1]), phase=0.4, routine=['sit_nod'],
+    P = caged(FIELD_CAGES[0], (STOCKADE[0] - 1.0, STOCKADE[1]), FIELD_CAGES[1], (212.0, -93.0)) + freed_npcs()
+    return M, P
+
+
+def caged(a=None, a_face=None, b=None, b_face=None):
+    """우리 안 갇힌 사람(부수면 사라짐): a = 약탈단 목책의 사슬 우리, b = 발굴지의 우리."""
+    P = []
+    if a:
+        P.append(npc('npc_f', 'sit_idle', (a[0], a[1] + 0.1), a_face, phase=0.4, routine=['sit_nod'],
             tint=[0.5, 0.46, 0.42], until='cage_stockade', name='갇힌 사람',
-            lines=['…누구요. 약탈단이 아니면, 이 우리 좀….']),
-        npc('npc_hood', 'sit_idle', (FIELD_CAGES[1][0], FIELD_CAGES[1][1] + 0.1), (212.0, -93.0), phase=1.2, routine=['sit_nod'],
-            until='cage_dig', name='갇힌 발굴꾼', lines=['고대 문을 열 줄 안다 했더니 가뒀소.', '꺼내 주시오.']),
+            lines=['…누구요. 약탈단이 아니면, 이 우리 좀….']))
+    if b:
+        P.append(npc('npc_hood', 'sit_idle', (b[0], b[1] + 0.1), b_face, phase=1.2, routine=['sit_nod'],
+            until='cage_dig', name='갇힌 발굴꾼', lines=['고대 문을 열 줄 안다 했더니 가뒀소.', '꺼내 주시오.']))
+    return P
+
+
+def freed_npcs():
+    """우리에서 풀려나 야영지 화톳불 곁에 선 사람(부순 뒤에만)."""
+    return [
         npc('npc_f', 'tired', (-14.0, -17.0), CAMP_TORCH, phase=2.1, routine=['idle', 'look_around'], tint=[0.5, 0.46, 0.42],
             after='cage_stockade', name='목책에서 풀려난 사람',
             lines=['사슬을 부숴 준 사람이로군. 고맙소.', '목책엔 아직 갇힌 이가 많소.', '사슬 감독 브렌을 조심하시오.']),
         npc('npc_hood', 'idle', (-19.0, -11.7), CAMP_TORCH, phase=0.6, routine=['look_around'], after='cage_dig', name='풀려난 발굴꾼',
             lines=['발굴지 고리 문 밑에 계단이 있었소.', '공방 사람들은 그걸 「도관」이라 불렀지.']),
     ]
-    return M, P
 
 
 # 들판 ↔ 꺼진 들판 밑(under_01) 꺼진 구멍 셋(성훈 님 12-21 15:51 「무너져서 자연스럽게 지하로 내려갈 수 있는 구멍」).
@@ -1854,7 +1868,8 @@ def settle_npcs(props):
 
 def main():
     settle_maps.B = field_between.B = sys.modules[__name__]
-    maps = [field_01(), under_01(), *floors_01(), *floors_02(), *floors_03(), *floors_r1(), *floors_r2(), test_open(), ash_west.build(sys.modules[__name__]), ash_mid.build(sys.modules[__name__]), *ash_rest.build(sys.modules[__name__])] + abbey_maps.build(sys.modules[__name__]) + bulwark_maps.build(sys.modules[__name__])
+    maps = [field_01(), under_01(), *floors_01(), *floors_02(), *floors_03(), *floors_r1(), *floors_r2(), test_open(), *ash_rest.build(sys.modules[__name__])] + abbey_maps.build(sys.modules[__name__]) + bulwark_maps.build(sys.modules[__name__])
+    field_index.join(maps)
     os.makedirs(OUT, exist_ok=True)
     for m in maps:
         if 'props' in m:
@@ -1862,6 +1877,7 @@ def main():
         with open(os.path.join(OUT, m['id'] + '.json'), 'w', encoding='utf-8') as f:
             json.dump(m, f, ensure_ascii=False, indent=1)
         print('저장', m['id'])
+    field_index.write(maps, os.path.join(OUT, '..', 'field.json'))
     ash_rest.write_levels(os.path.join(OUT, '..', 'world.json'))
     if '--preview' in sys.argv:
         d = sys.argv[sys.argv.index('--preview') + 1]

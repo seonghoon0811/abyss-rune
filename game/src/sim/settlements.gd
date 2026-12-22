@@ -212,7 +212,7 @@ func home_point() -> Dictionary:
 	for mid: String in cfg.get("maps", []):
 		if home == "":
 			break
-		for mk in w.data.map(mid).markers_of("settle"):
+		for mk: Dictionary in GameData.field()[mid]["settle"] if GameData.field().has(mid) else w.data.map(mid).markers_of("settle"):
 			if str(mk["id"]) == home:
 				return {"id": home, "map": mid, "pos": MapShape._vec(mk["home"], "", PackedStringArray()), "name": str(mk["name"]),
 					"zone": str(mk.get("zone", ""))}
@@ -398,7 +398,20 @@ func rumor() -> String:
 	if _rumor_at == outing and _rumor_text != "":
 		return _rumor_text
 	var pool: Array[Array] = []
+	var near := {}
+	for s: String in GameData.field():
+		if w.visited.has(s):
+			near[s] = true
+			for wk: Dictionary in GameData.field()[s]["walks"]:
+				near[str(wk["to"])] = true
 	for mid: String in cfg.get("maps", []):
+		if GameData.field().has(mid):   # 큰 들판의 장은 표만 읽는다(아홉 장을 모두 열면 멈칫한다). 가 본 장과 그 이웃의 소문만
+			if near.has(mid):
+				for ru: Dictionary in GameData.field()[mid]["rumors"]:
+					var rk := mid + "/" + str(ru["id"])
+					if not marks.has(rk) and not w.inter.done.has(rk):
+						pool.append([rk, str(ru["kind"]), null, ru])
+			continue
 		var m := w.data.map(mid)
 		for mk in m.markers:
 			var key := mid + "/" + str(mk.get("id", ""))
@@ -415,7 +428,9 @@ func rumor() -> String:
 		return _rumor_text
 	var got: Array = pool[absi(hash("rumor/%d/%d" % [outing, w.seed_value])) % pool.size()]
 	marks[str(got[0])] = true
-	var place := str((got[2] as MapDef).zone_at(MapDef.marker_pos(got[3])).get("name", (got[2] as MapDef).name))
+	var gm: MapDef = got[2] if got[2] != null else w.data.map(str(got[0]).get_slice("/", 0))
+	var mk_at := gm.markers.filter(func(k: Dictionary) -> bool: return str(k.get("id", "")) == str((got[3] as Dictionary)["id"]))
+	var place := str(gm.zone_at(MapDef.marker_pos(mk_at[0])).get("name", gm.name))
 	_rumor_text = str(lines.get(str(got[1]), "")).format({"place": place})
 	w.events.push(&"mark_added", {"key": str(got[0])})
 	return _rumor_text

@@ -29,7 +29,8 @@
       "kind": "region",
       "name": "잿빛 들판",
       "lv": "1~20",
-      "map": "field_01",
+      "map": "ash_01",
+      "sheets": ["ash_01", "ash_02", "ash_03", "ash_04", "ash_05", "ash_06", "ash_07", "ash_08", "ash_09"],
       "at": [
         430,
         310
@@ -42,7 +43,7 @@
       "layer": "surface",
       "kind": "camp",
       "name": "잿불 야영지",
-      "map": "field_01",
+      "map": "ash_01",
       "at": [
         430,
         352

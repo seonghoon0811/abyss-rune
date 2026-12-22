@@ -18,8 +18,8 @@ func _first(evs: Array[Dictionary], kind: StringName) -> Dictionary:
 	return {}
 
 
-func _world() -> World:
-	var w := World.new(default_data(), 1, "field_01")
+func _world(id := "ash_01") -> World:
+	var w := World.new(default_data(), 1, id)
 	w.spawn_enabled = false
 	w.enemies.clear()
 	return w
@@ -36,10 +36,12 @@ func _use(w: World, id: String, sec := 4.0) -> Array[Dictionary]:
 
 
 func test_items_vary_by_place() -> void:
-	var w := _world()
 	var looks := {}
 	var counts := {}
-	for it in w.inter.items:
+	var all: Array[Dictionary] = []
+	for sheet: String in GameData.field():   # 큰 들판 아홉 장
+		all.append_array(Interacts.items_of(default_data().map(sheet)))
+	for it in all:
 		counts[it["what"]] = int(counts.get(it["what"], 0)) + 1
 		if it["what"] == "cache":
 			looks[it["look"]] = true
@@ -47,9 +49,9 @@ func test_items_vary_by_place() -> void:
 	check(int(counts.get("remains", 0)) >= 4, "주검·짐 뒤지기 %d" % int(counts.get("remains", 0)))
 	check(int(counts.get("stele", 0)) >= 3, "꺼진 비석 %d" % int(counts.get("stele", 0)))
 	check(int(counts.get("rubble", 0)) >= 2 and int(counts.get("cage", 0)) >= 2, "잔해·우리")
-	check(int(counts.get("altar", 0)) == 2, "룬 제단 둘(같은 상자 모양이 아니라 제단)")
+	check(int(counts.get("altar", 0)) >= 5, "룬 제단 다섯 넘게(같은 상자 모양이 아니라 제단)")
 	var cache_n := int(counts.get("cache", 0))
-	var other := w.inter.items.size() - cache_n
+	var other := all.size() - cache_n
 	check(other >= 12, "그릇 말고 다른 상호작용 12곳 이상(설계안 v2 7-2): %d" % other)
 	# 던전마다 그 땅의 그릇 모양 + 찾을 것
 	for mid: String in ["dungeon_01", "dungeon_02", "dungeon_03", "rift_01", "rift_02"]:
@@ -68,24 +70,24 @@ func test_items_vary_by_place() -> void:
 
 func test_remains_and_stele_altar_chain() -> void:
 	var w := _world()
-	var rem := w.inter.items[w.inter.index_of("f_rem1")]
+	var rem := w.inter.items[w.inter.index_of("w_rem_well")]
 	w.player.place(w.nav.nearest_walkable(rem["pos"] + Vector2(2.0, 0), 3.0))
 	var xp0 := w.player.xp
-	var evs := _use(w, "f_rem1")
+	var evs := _use(w, "w_rem_well")
 	var d := _first(evs, &"interact_done")
 	check(not d.is_empty() and str(d["text"]) != "", "주검을 뒤지면 사연 한 장")
 	check(w.player.xp > xp0, "작은 보상(경험치)")
 	check(w.inter.is_done(rem), "한 번만")
 	# 비석 둘 탁본 → 룬 제단 축복이 세짐(연계)
-	for sid: String in ["f_stele4", "f_stele1"]:
+	for sid: String in ["w_stele_mill", "w_stele_king"]:
 		var st := w.inter.items[w.inter.index_of(sid)]
 		w.player.place(w.nav.nearest_walkable(st["pos"] + Vector2(1.5, 1.5), 3.0))
 		evs = _use(w, sid)
 		check(not _first(evs, &"interact_done").is_empty(), "%s 탁본" % sid)
-	check(w.inter.rubbings("field_01") == 2, "탁본 2장")
-	var al := w.inter.items[w.inter.index_of("b2")]
+	check(w.inter.rubbings("ash_01") == 2, "탁본 2장")
+	var al := w.inter.items[w.inter.index_of("w_altar_mill")]
 	w.player.place(w.nav.nearest_walkable(al["pos"] + Vector2(2.0, 1.0), 3.0))
-	evs = _use(w, "b2")
+	evs = _use(w, "w_altar_mill")
 	d = _first(evs, &"interact_done")
 	check(not d.is_empty(), "룬 제단 축복")
 	if not d.is_empty():
@@ -109,18 +111,18 @@ func test_move_cancels_and_guard_blocks() -> void:
 	var evs := _run(w, mv, 0.1)
 	check(not _first(evs, &"interact_cancel").is_empty() and not w.inter.is_done(rem), "움직이면 끊기고 다시 할 수 있음")
 	# 정예가 지키는 그릇: 곁에 적이 있으면 안 열림
-	var cache := w.inter.items[w.inter.index_of("b1")]
+	var cache := w.inter.items[w.inter.index_of("w_elite_orch")]
 	w.player.place(w.nav.nearest_walkable(cache["pos"] + Vector2(1.5, 1.5), 3.0))
 	w.add_enemy("husk", w.nav.nearest_walkable(cache["pos"] + Vector2(-4, 0), 4.0))
-	evs = _use(w, "b1", 1.0)
+	evs = _use(w, "w_elite_orch", 1.0)
 	check(not _first(evs, &"interact_guarded").is_empty() and not w.inter.is_done(cache), "지키는 무리가 있으면 안 열림")
 
 
 func test_rubble_reveals_and_cage_frees() -> void:
 	var w := _world()
-	var hid := w.inter.items[w.inter.index_of("f_hid1")]
+	var hid := w.inter.items[w.inter.index_of("w_hid_house")]
 	check(not w.inter.is_open_to_use(hid), "잔해 밑 그릇은 처음엔 숨음")
-	var rub := w.inter.items[w.inter.index_of("f_rub1")]
+	var rub := w.inter.items[w.inter.index_of("w_rub_house")]
 	w.player.place(w.nav.nearest_walkable(rub["pos"] + Vector2(2.2, 0.5), 3.0))
 	var evs: Array[Dictionary] = []
 	for k in 6:
@@ -135,29 +137,29 @@ func test_rubble_reveals_and_cage_frees() -> void:
 			break
 	check(not _first(evs, &"interact_hit").is_empty(), "평타가 잔해에 닿음")
 	var b := _first(evs, &"interact_broken")
-	check(not b.is_empty() and "f_hid1" in (b["reveals"] as Array), "잔해를 부수면 밑의 그릇이 드러남")
+	check(not b.is_empty() and "w_hid_house" in (b["reveals"] as Array), "잔해를 부수면 밑의 그릇이 드러남")
 	check(w.inter.is_open_to_use(hid), "드러난 그릇을 열 수 있음")
 	# 우리: 부수면 야영지 사람(after)이 나타날 자리(freed)에 적힘
+	w = _world("ash_07")
 	w.inter.finish_for_test(w, "cage_stockade")
 	check(w.is_freed("cage_stockade"), "우리를 부수면 갇힌 사람이 풀려남")
 
 
 ## g1.3.180 룬 글자는 정해진 곳에서 확정으로(runes.json letters.*.get): 비석 탁본 · 룬 제단 · 네임드 · 보스 · 세라.
 func test_letters_found_at_fixed_places() -> void:
-	var w := _world()
+	var w := _world("ash_04")
 	var g := w.player.growth
 	g.set_open_all(false)
-	# 정해진 비석(f_stele1 = 살별)만 글자를 준다 — 다른 비석(f_stele4)은 탁본만
-	for sid: String in ["f_stele4", "f_stele1"]:
+	w.letter_found("stele", {"id": "c_stele_none"})
+	check(g.glyphs.is_empty(), "다른 비석은 글자 없음")
+	# 정해진 비석(f_stele1 = 살별)만 글자를 준다
+	for sid: String in ["f_stele1"]:
 		var st := w.inter.items[w.inter.index_of(sid)]
 		w.player.place(w.nav.nearest_walkable(st["pos"] + Vector2(1.5, 1.5), 3.0))
 		var evs := _use(w, sid)
 		var gl := _first(evs, &"glyph_gained")
-		if sid == "f_stele4":
-			check(gl.is_empty() and g.glyphs.is_empty(), "다른 비석은 글자 없음")
-		else:
-			check(str(gl.get("id", "")) == "salbyeol" and g.glyphs == ["salbyeol"], "성벽 수호 비석 = 살별")
-			check(str(gl.get("form", "")) == "낙성", "파수꾼 손의 살별 = 낙성")
+		check(str(gl.get("id", "")) == "salbyeol" and g.glyphs == ["salbyeol"], "성벽 수호 비석 = 살별")
+		check(str(gl.get("form", "")) == "낙성", "파수꾼 손의 살별 = 낙성")
 	# 같은 글자를 두 번 주지 않는다
 	w.letter_found("stele", {"id": "f_stele1"})
 	eq(g.glyphs.size(), 1, "같은 글자는 한 번")
@@ -176,7 +178,7 @@ func test_letters_found_at_fixed_places() -> void:
 
 ## 세라는 야영지 안에서, E 칸이 열린 레벨부터 첫 글자를 건넨다(그 전엔 주지 않음).
 func test_sera_letter_needs_camp_and_level() -> void:
-	var w := World.new(default_data(), 1, "field_01")
+	var w := World.new(default_data(), 1, "ash_01")
 	var g := w.player.growth
 	g.set_open_all(false)
 	w.player.teleport(w.map.spawn)
@@ -223,7 +225,7 @@ func test_every_letter_place_exists() -> void:
 ## 지적 3·7번: 잔해 앞에서 G = 칼질이 아니라 손으로 치움, 큰 잔해 가장자리에 붙어 서도 G가 닿음.
 func test_key_on_rubble_clears_by_hand_without_swing() -> void:
 	var w := _world()
-	var rub := w.inter.items[w.inter.index_of("f_rub2")]
+	var rub := w.inter.items[w.inter.index_of("w_rub_house")]
 	# 잔해 가운데에서 3.5m 넘게, 가장자리에서는 3.5m 안
 	var spot := w.nav.nearest_walkable(rub["pos"] + Vector2(3.9, 0.0), 1.0)
 	w.player.place(spot)

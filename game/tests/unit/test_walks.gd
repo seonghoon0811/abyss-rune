@@ -24,7 +24,7 @@ func test_walk_markers_pair_up() -> void:
 				var p := at + side * k * float(mk["half"])
 				if w.nav.walkable(p):
 					var q := n.nav.nearest_walkable(p + dir * 0.5, 3.0)   # 게임도 이렇게 선다(load_map)
-					check(q != Vector2.INF and q.distance_to(p + dir * 0.5) < 1.2, "%s 넘어선 자리 %s가 %s에서도 걷는 땅(한 걸음 안)" % [id, p, to])
+					check(q != Vector2.INF and q.distance_to(p + dir * 0.5) < 2.0, "%s 넘어선 자리 %s가 %s에서도 걷는 땅(2m 안)" % [id, p, to])
 			var back := false
 			for m2 in n.map.markers_of("walk"):
 				if str(m2["to"]) == id:

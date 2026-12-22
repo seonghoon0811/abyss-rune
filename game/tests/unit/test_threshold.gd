@@ -37,7 +37,7 @@ func _use(w: World) -> Array[StringName]:
 
 
 func test_states() -> void:
-	var w := _world("field_01")
+	var w := _world("ash_01")
 	w.player.growth.level = 10
 	var want := {10: 0, 14: 0, 15: 1, 19: 1, 20: 2, 60: 2, 1: 0}
 	for lo: int in want:
@@ -46,20 +46,20 @@ func test_states() -> void:
 
 
 func test_closed_exit_stays_shut() -> void:
-	var w := _world("field_01")
+	var w := _world("ash_05")
 	_stand_exit(w, "entrance")   # 묘소 13~17, 레벨 1
 	var ev := _use(w)
 	_use(w)
-	check(w.map.id == "field_01", "닫힌 문은 거듭 눌러도 안 열린다")
+	check(w.map.id == "ash_05", "닫힌 문은 거듭 눌러도 안 열린다")
 	check(ev.has(&"threshold_exit"), "까닭을 알린다")
 
 
 func test_warned_exit_opens_after_wait() -> void:
-	var w := _world("field_01")
+	var w := _world("ash_05")
 	w.player.growth.level = 5   # 묘소 13: 차이 8
 	_stand_exit(w, "entrance")
 	var ev := _use(w)
-	check(w.map.id == "field_01" and ev.has(&"threshold_exit"), "처음 누르면 경고만")
+	check(w.map.id == "ash_05" and ev.has(&"threshold_exit"), "처음 누르면 경고만")
 	_use(w)
 	check(w.map.id == "dungeon_01", "한 번 더 누르면 들어간다")
 
@@ -81,14 +81,14 @@ func test_way_out_never_blocked() -> void:
 
 
 func test_closed_zone_pushes_back_without_harm() -> void:
-	var w := _world("field_01")
+	var w := _world("ash_07")
 	w.enemies.clear()
-	# z10(17~20) 안쪽으로 계속 걸어 들어간다
+	# 외성 보루 앞(15~18) 안쪽으로 계속 걸어 들어간다
 	var z: Dictionary = {}
 	for q in w.map.zones:
-		if str(q["id"]) == "z10":
+		if str(q["id"]) == "s_fort":
 			z = q
-	check(not z.is_empty(), "z10 있음")
+	check(not z.is_empty(), "외성 보루 앞 있음")
 	var goal := Vector2.INF
 	for s in w.map.areas:
 		if (z["areas"] as PackedStringArray).has(s.id):
@@ -101,7 +101,7 @@ func test_closed_zone_pushes_back_without_harm() -> void:
 		var n := int(at.distance_to(p)) + 1
 		for i in n:
 			var q := at.lerp(p, float(i) / n)
-			if enter == Vector2.INF and w.thr.place_lv("field_01", q).x - 1 >= 10 and str(w.map.zone_at(q).get("id", "")) in ["z4", "z10"]:
+			if enter == Vector2.INF and w.thr.place_lv("ash_07", q).x - 1 >= 10 and str(w.map.zone_at(q).get("id", "")) in ["s_cliff", "s_fort"]:
 				enter = q
 		at = p
 	check(enter != Vector2.INF, "가는 길에 닫힌 구역이 있다")
@@ -140,10 +140,10 @@ func test_zone_levels_match_maps() -> void:
 
 func test_enemy_level_follows_zone() -> void:
 	World.spawn_default = true
-	var w := _world("field_01")
+	var w := _world("ash_01")
 	World.spawn_default = false
 	for e in w.enemies:
-		var r := w.thr.place_lv("field_01", e.home)
+		var r := w.thr.place_lv("ash_01", e.home)
 		check(e.level >= r.x and e.level <= r.y + 2, "%s 레벨 %d, 구역 %s" % [e.name, e.level, r])
 		if e.home.distance_to(w.map.spawn) < 45.0:
 			check(e.level <= 8, "야영지 둘레 45 m 안에 센 적 없음 (%d, %.0f m)" % [e.level, e.home.distance_to(w.map.spawn)])

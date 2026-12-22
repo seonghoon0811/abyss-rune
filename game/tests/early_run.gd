@@ -3,7 +3,7 @@ extends RefCounted
 ## 가장 가까운 적에게 걸어가 평타만. 새 캐릭터 그대로(맨몸·레벨 1). stand면 첫 적과 닿은 뒤 손을 놓고 서 있는다.
 
 
-static func run(bal: Dictionary, cls: String, seed_value: int, minutes: float, skill := false, stand := false, map_id := "field_01") -> Dictionary:
+static func run(bal: Dictionary, cls: String, seed_value: int, minutes: float, skill := false, stand := false, map_id := "ash_01") -> Dictionary:
 	World.spawn_default = true
 	Growth.open_all_default = false
 	var data := GameData.from_dicts(bal.duplicate(true), GameData.load_default().input)

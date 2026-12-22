@@ -22825,7 +22825,7 @@
    "look": "remains_kneel"
   },
   {
-   "id": "b_stele_braz",
+   "id": "f_stele3",
    "type": "interact",
    "what": "stele",
    "at": [
@@ -22835,7 +22835,8 @@
    "yaw": 45,
    "name": "화로 고원 이정 비석",
    "title": "화로 고원 이정 비석 탁본",
-   "text": "「이 불이 꺼지면 들판의 등이 차례로 꺼진다. 서쪽부터.」"
+   "text": "「이 불이 꺼지면 들판의 등이 차례로 꺼진다. 서쪽부터.」",
+   "flag": "rub_3"
   },
   {
    "id": "b_stele_grave",

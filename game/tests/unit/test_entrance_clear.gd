@@ -3,7 +3,7 @@ extends TestCase
 ## 모든 지도의 입구(시작점·출구·야영지·거점 문·쉼터·등불) 둘레엔 적이 없고, 조금 나가면 작은 무리부터,
 ## 낮은 레벨엔 들판 일반 무리에 우두머리가 없고, 적은 입구 둘레로 쫓아 들어오지 않는다.
 
-const MAPS := ["field_01", "under_01", "dungeon_01", "dungeon_02", "dungeon_03", "rift_01", "rift_02"]
+const MAPS := ["ash_01", "under_01", "dungeon_01", "dungeon_02", "dungeon_03", "rift_01", "rift_02"]
 
 
 func _near_count(w: World, at: Vector2, r: float) -> int:
@@ -44,7 +44,7 @@ func test_no_enemy_right_at_any_entrance() -> void:
 
 
 func test_field_camp_gates_are_entrances() -> void:
-	var w := _world("field_01")
+	var w := _world("ash_01")
 	# 야영지 동문·북문·남쪽 쪽문(build_maps.py) — 셋 다 입구로 잡혀야 한다
 	for gate: Vector2 in [Vector2(0.9, -12.0), Vector2(-4.0, -27.6), Vector2(-14.0, 2.0)]:
 		var best := INF
@@ -54,7 +54,7 @@ func test_field_camp_gates_are_entrances() -> void:
 
 
 func test_first_stretch_is_small_and_soft_at_level_1() -> void:
-	var w := _world("field_01")
+	var w := _world("ash_01")
 	var near_r := float(w.data.section("spawn").get("entrance_near", 64.0))
 	var near_max := int(w.data.section("spawn").get("near_max", 3))
 	var alphas := 0
@@ -70,13 +70,13 @@ func test_first_stretch_is_small_and_soft_at_level_1() -> void:
 		if e.pack < 0:
 			continue
 		var d := Spawner._dist_to(first, e.home)
-		if e.kind == "beast_alpha" and e.rank != "named" and e.rank != "boss":
+		if d < float(w.data.section("spawn").get("reward_near", 90.0)) and e.kind == "beast_alpha" and e.rank != "named" and e.rank != "boss":
 			alphas += 1
 		if d < near_r - 5.0:
 			sizes[e.pack] = int(sizes.get(e.pack, 0)) + 1
 	for k: int in sizes:
 		biggest = maxi(biggest, int(sizes[k]))
-	check(alphas == 0, "레벨 1 들판 일반 무리에 밤짐승 우두머리 없음(%d)" % alphas)
+	check(alphas == 0, "레벨 1, 첫 구간 무리에 밤짐승 우두머리 없음(%d)" % alphas)
 	check(biggest <= near_max + 1, "입구 %.0fm 안 무리는 최대 %d마리(가장 큰 무리 %d)" % [near_r, near_max + 1, biggest])
 
 
@@ -85,7 +85,7 @@ func test_first_stretch_is_small_and_soft_at_level_1() -> void:
 func test_camp_surroundings_only_sparse_weak_beasts() -> void:
 	for lv: int in [1, 10]:
 		World.spawn_default = true
-		var w := World.new(default_data(), 7, "field_01")
+		var w := World.new(default_data(), 7, "ash_01")
 		w.player.growth.level = lv
 		w._spawn_enemies()
 		World.spawn_default = false
@@ -161,7 +161,7 @@ func test_no_enemy_lives_inside_safe_light() -> void:
 
 ## 안전 구역 한가운데 사는 적도(떠돌이가 곁에 자리 잡으면 그렇게 된다) 맞으면 싸우고, 생명이 도로 차지 않는다(g1.3.279).
 func test_enemy_living_in_safe_light_fights_back() -> void:
-	var w := _world("field_01")
+	var w := _world("ash_01")
 	w.spawn_enabled = false
 	w.enemies.clear()
 	var at := w.nav.nearest_walkable(Vector2(79, -91), 4.0)

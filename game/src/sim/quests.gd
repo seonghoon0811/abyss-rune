@@ -54,13 +54,22 @@ func todo() -> String:
 	return str(step_now().get("text", "")) if o.is_empty() else str(o["text"])
 
 
-## 할 일이 있는 자리. 다른 지도에 있거나 할 일이 없으면 Vector2.INF.
+## 할 일이 있는 자리. 들판의 다른 장에 있으면 그리로 넘어가는 길 끝. 걸어서 이어지지 않거나 할 일이 없으면 Vector2.INF.
 func target_pos() -> Vector2:
 	var st := step_now()
-	if st.is_empty() or str(st["map"]) != w.map.id:
+	if st.is_empty():
 		return Vector2.INF
 	var o := offer()
-	return spot(str(st["target"])) if o.is_empty() else spot(str(o["who"]))
+	var id := str(st["target"]) if o.is_empty() else str(o["who"])
+	if str(st["map"]) == w.map.id:
+		return spot(id)
+	var ids: Dictionary = (GameData.field().get(str(st["map"]), {}) as Dictionary).get("ids", {})
+	if not ids.has(id):   # 사람은 표에 없다: 그 장의 시작점(1막은 모두 야영지) 쪽으로
+		if not GameData.field().has(str(st["map"])):
+			return Vector2.INF
+		var sp: Array = GameData.field()[str(st["map"])]["spawn"]
+		return FieldWalk.toward(w.map.id, w.player.pos, str(st["map"]), Vector2(float(sp[0]), float(sp[1])))
+	return FieldWalk.toward(w.map.id, w.player.pos, str(st["map"]), Vector2(float(ids[id][0]), float(ids[id][1])))
 
 
 ## 표식 id 또는 사람 talk 키의 자리(지금 지도). 없으면 Vector2.INF.

@@ -37,14 +37,14 @@
    "steps": [
     {
      "kind": "light",
-     "map": "field_01",
+     "map": "ash_01",
      "target": "lamp_post",
      "text": "초소 길 등불에 불 붙이기",
      "pay": true
     },
     {
      "kind": "scene",
-     "map": "field_01",
+     "map": "ash_01",
      "target": "sera",
      "scene": "m01_fire",
      "text": "세라가 있는 불가로 가기"
@@ -65,20 +65,20 @@
    "steps": [
     {
      "kind": "light",
-     "map": "field_01",
+     "map": "ash_01",
      "target": "lamp_glade",
      "text": "북쪽 밭둑 등불에 불 붙이기"
     },
     {
      "kind": "flag",
-     "map": "field_01",
+     "map": "ash_01",
      "target": "f_rem2",
      "flag": "item_dispatch",
      "text": "쓰러진 전령 살피기"
     },
     {
      "kind": "scene",
-     "map": "field_01",
+     "map": "ash_01",
      "target": "sera",
      "scene": "m02_fire",
      "text": "세라에게 편지 통 전하기",
@@ -96,7 +96,7 @@
  "scenes": {
   "m01_start": {
    "quest": "q_m01",
-   "map": "field_01",
+   "map": "ash_01",
    "need": "!flag:q_m01.1",
    "at": "sera",
    "r": 7,
@@ -115,7 +115,7 @@
   },
   "m01_meet": {
    "quest": "q_m01",
-   "map": "field_01",
+   "map": "ash_01",
    "need": "!flag:q_m01.1",
    "at": "lamp_post",
    "r": 8,
@@ -133,7 +133,7 @@
   },
   "m01_lit": {
    "quest": "q_m01",
-   "map": "field_01",
+   "map": "ash_01",
    "need": "flag:q_m01.1",
    "at": "lamp_post",
    "r": 16,
@@ -161,7 +161,7 @@
   },
   "m01_gate": {
    "quest": "q_m01",
-   "map": "field_01",
+   "map": "ash_01",
    "need": "flag:m01_go",
    "at": "gatekeeper",
    "r": 6,
@@ -195,7 +195,7 @@
   },
   "m01_fire": {
    "quest": "q_m01",
-   "map": "field_01",
+   "map": "ash_01",
    "need": "flag:m01_go",
    "at": "sera",
    "r": 6,
@@ -238,7 +238,7 @@
   },
   "m02_gate": {
    "quest": "q_m02",
-   "map": "field_01",
+   "map": "ash_01",
    "need": "flag:q_m01&!flag:q_m02.1",
    "at": "gatekeeper",
    "r": 7,
@@ -261,7 +261,7 @@
   },
   "m02_glade": {
    "quest": "q_m02",
-   "map": "field_01",
+   "map": "ash_01",
    "need": "flag:q_m02.1&!flag:item_dispatch",
    "at": "lamp_glade",
    "r": 14,
@@ -280,7 +280,7 @@
   },
   "m02_read": {
    "quest": "q_m02",
-   "map": "field_01",
+   "map": "ash_01",
    "need": "flag:item_dispatch&flag:q_m02.1",
    "at": "f_rem2",
    "r": 10,
@@ -299,7 +299,7 @@
   },
   "m02_fire": {
    "quest": "q_m02",
-   "map": "field_01",
+   "map": "ash_01",
    "need": "flag:q_m02.2",
    "at": "sera",
    "r": 6,

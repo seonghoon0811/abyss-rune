@@ -8,9 +8,9 @@
   },
   "world": {
     "_note": "지도와 길 찾기. nav_cell = 걷기 격자 칸 크기(m, g1.3.100: 0.5 → 0.25 — 수레·벽 사이처럼 눈에 보이는 1~1.5m 틈이 막히던 것), clearance = 몸 반지름(벽에서 떨어지는 거리), snap = 걸을 수 없는 곳을 눌렀을 때 가까운 걸을 곳으로 붙이는 거리, reveal = 미니맵이 밝혀지는 반경.",
-    "start_map": "field_01",
+    "start_map": "ash_01",
     "maps": [
-      "field_01",
+      "ash_01",
       "dungeon_01"
     ],
     "nav_cell": 0.25,
@@ -22754,8 +22754,8 @@
   "kindle": {
     "_note": "타오름과 큰 무리(g1.3.227, Kindle, 기획서 17 2-4·시트 05 타오름). kill·elite·rune(손 기술 룬빛 1마다)·ult = 오르는 점, steps = 단에 닿는 점, hold 뒤 1초에 decay씩 식음. scale = 점수 문턱과 식는 빠르기에 함께 곱함(시험 구역은 적이 기획서 들판의 5분의 1쯤이라 줄여 잡음). waves = 일어나는 몸 차례, alive_max = 함께 살아 있는 끝, next_left·next_t = 다음 물결 조건(남은 수 이하 또는 지난 초). bank = 등불에 옮길 때 빛 조각(1단·2단), win_shards = 큰 무리를 이겼을 때.",
     "zones": {
-      "field_01": [
-        "z3"
+      "ash_04": [
+        "c_town"
       ]
     },
     "kill": 0.5,
