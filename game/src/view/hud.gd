@@ -45,7 +45,7 @@ var dock: MenuDock          ## 오른쪽 아래 메뉴 단추(g1.3.49)
 var window: InfoWindow      ## 캐릭터·가방·스킬 창
 var talk: TalkWindow        ## 야영지 사람과 말 걸기 창(NPC 상호작용 기준서 v1)
 
-signal menu_requested       ## 메뉴 단추 → main이 멈춤 메뉴를 연다
+signal menu_requested       ## 메뉴 단추 → main이 일시 정지 메뉴를 연다
 var _world: World
 var _down := ColorRect.new()
 var _down_label := Label.new()
@@ -357,7 +357,7 @@ func setup(version: String, _stage: String, world: World) -> void:
 	slots.setup(world.data)
 
 
-## 메뉴 단추·키: 캐릭터·가방·스킬 = 창(같은 것을 다시 누르면 닫힘), 지도 = 큰 지도, 메뉴 = 멈춤 메뉴.
+## 메뉴 단추·키: 캐릭터·가방·스킬 = 창(같은 것을 다시 누르면 닫힘), 지도 = 큰 지도, 메뉴 = 일시 정지 메뉴.
 func _on_dock(kind: String) -> void:
 	match kind:
 		"char", "bag", "skills":
@@ -450,10 +450,10 @@ func on_events(list: Array[Dictionary]) -> void:
 				_say("약탈단이 지키는 등불 · 이 거점을 되찾으면 밝힐 수 있다 · 남은 무리 %d" % int(e["left"]))
 			&"hold_freed":
 				show_banner("거점 해방 · %s" % str(e["name"]), 2)
-				_say("%s · 이곳 등불이 귀환 지점이 되었다 · 빛 플라스크 채움" % str(e["text"]))
+				_say("%s · 이곳 등불이 귀환 지점이 되었다 · 빛 플라스크 충전" % str(e["text"]))
 			&"lamp_lit":
 				if not bool(e.get("quiet", false)):
-					show_banner("귀환 등불 · %s · 빛 플라스크 채움" % str(e["name"]), 1)
+					show_banner("귀환 등불 · %s · 빛 플라스크 충전" % str(e["name"]), 1)
 			&"hit":
 				target.on_hit(int(e["id"]))
 			&"auto_afterimage":

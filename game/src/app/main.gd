@@ -15,7 +15,8 @@ var rig: CameraRig
 var hud: Hud
 var loading: LoadingScreen
 var playing := false   ## 불러오기가 끝나 규칙이 돌기 시작했나(시험 도구도 이것을 기다린다)
-var paused := false    ## Esc 메뉴가 열려 규칙이 멈춤
+var paused := false    ## Esc 메뉴(일시 정지)가 열려 규칙이 멈춤
+var display := Display.new()   ## 창 / 전체 화면 · 창 크기(QA 7, g1.3.173)
 signal ready_to_play
 var auto_graphics := true   ## 시험 도구는 끈다(소프트웨어 그리기라 fps가 늘 낮아 단계가 바뀌면 비교가 안 됨)
 var _auto_time := -1.0   ## 자동 그래픽 낮춤용 측정(-1 = 측정 안 함)
@@ -30,10 +31,12 @@ var _save_t := 0.0
 const AUTOSAVE_SEC := 60.0
 ## 이 소식이 오면 바로 저장(레벨 · 지도 옮김 · 귀환 · 등불 · 거점 · 룬 · 기록 = 저장 지점)
 const SAVE_EVENTS := [&"level_up", &"map_loaded", &"recall_done", &"lamp_lit", &"hold_freed", &"rune_gained", &"record_read", &"class_changed"]
+var _changing_gfx := false   ## 그래픽 단계 바꾸는 중(겹쳐 누르기 막음)
 
 
 func _ready() -> void:
 	Settings.load_all()   # 화면을 짓기 전에(밝기·키·피해 숫자)
+	display.apply(get_window())
 	loading = LoadingScreen.new()
 	add_child(loading)
 	# 프레임 시간 나눠 보기(HUD 오른쪽 위): 그리기 준비(CPU)·GPU 시간을 엔진이 재게 한다
@@ -88,7 +91,7 @@ func _boot() -> void:
 			_creating = -1
 			hud.slots.open()
 			return
-		_set_paused(false))
+		_set_paused(true))   # 직업 변경(일시 정지 메뉴에서 연 것)의 뒤로·Esc = 직업 그대로 일시 정지 메뉴로(QA 15)
 	hud.slots.play.connect(_load_slot)
 	hud.slots.create.connect(func(i: int) -> void:
 		_creating = i
@@ -107,6 +110,7 @@ func _boot() -> void:
 	hud.set_adapter(adapter)
 	print("[boot] 그리는 장치: ", adapter)
 	get_viewport().size_changed.connect(func() -> void:
+		Display.fit_ui(get_window())
 		view.fit_render_scale()
 		hud.info = view.graphics.info(get_viewport()))
 
@@ -207,7 +211,7 @@ func _notification(what: int) -> void:
 		_save()
 
 
-## 직업 고르기 열기(멈춤). closable = Esc로 닫을 수 있나(메뉴의 「직업 바꾸기」).
+## 직업 고르기 열기(일시 정지). closable = 뒤로·Esc로 닫을 수 있나(메뉴의 「직업 변경」).
 func _open_class_select(closable: bool) -> void:
 	paused = true
 	hud.menu.close()
@@ -426,9 +430,8 @@ func _input(event: InputEvent) -> void:
 func _set_paused(on: bool) -> void:
 	paused = on
 	if on:
-		hud.menu.graphics_label = view.graphics.label()
 		hud.menu.class_label = str(data.class_info().get("name", ""))
-		hud.menu.fps_mode = hud.fps_mode()
+		_menu_values()
 		hud.menu.open()
 	else:
 		hud.menu.close()
@@ -442,13 +445,20 @@ func _on_menu(action: String) -> void:
 		"graphics":
 			# g1.3.131: 설정 창 안에서 바꾸므로 메뉴는 열어 둔다
 			_auto_time = -1.0
-			await _change_graphics(false, "")
-			hud.menu.graphics_label = view.graphics.label()
-			hud.menu.queue_redraw()
+			await _change_graphics(false, "", posmod(view.graphics.level + hud.menu.last_step, Graphics.LEVELS.size()))
+			_menu_values()
 		"fps":
 			hud.set_fps_mode(hud.menu.fps_mode)
 		"brightness":
 			view.apply_brightness()
+		"window":
+			display.step_mode(hud.menu.last_step)
+			display.apply(get_window())
+			_menu_values()
+		"resolution":
+			display.step_size(hud.menu.last_step)
+			display.apply(get_window())
+			_menu_values()
 		"recall":
 			_set_paused(false)
 			router.press(&"recall")
@@ -457,13 +467,24 @@ func _on_menu(action: String) -> void:
 				_open_class_select(true)
 			else:
 				_set_paused(false)
-				hud.show_banner("직업은 잿불 야영지에서 바꿀 수 있다", 1)
+				hud.show_banner("직업 변경 · 잿불 야영지에서만", 1)
 		"restart", "slots":
 			_save()
 			get_tree().reload_current_scene()   # 처음 화면(캐릭터 고르기)으로 — 판 초기화 없음, 저장한 곳에서 이어 함
 		"quit":
 			_save()
 			get_tree().quit()
+
+
+## 일시 정지 메뉴 값(설정 › 화면 줄 오른쪽 글)을 지금 상태로.
+func _menu_values() -> void:
+	var m := hud.menu
+	m.graphics_label = view.graphics.label()
+	m.fps_mode = hud.fps_mode()
+	m.window_label = display.mode_label() if Display.enabled() else "브라우저"
+	m.size_label = display.size_label() if Display.enabled() else "브라우저"
+	m.disabled = {"window": not Display.enabled(), "resolution": not Display.enabled() or display.mode == 1}
+	m.queue_redraw()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -479,17 +500,32 @@ func _unhandled_input(event: InputEvent) -> void:
 		hud.menu.queue_redraw()
 	elif event.is_action_pressed(&"graphics") and playing:
 		_auto_time = -1.0
-		_change_graphics(false, "")
+		await _change_graphics(false, "")
+		if paused and hud.menu.visible:
+			_menu_values()
 
 
 ## 그래픽 단계를 바꾸면 그림자 방식이 달라져 셰이더 조합이 새로 생긴다 → 잠깐 가리고 다시 미리 굽는다.
-## auto = 자동 낮춤(한 단계 아래로, 저장 안 함, 다시 잰다).
-func _change_graphics(auto: bool, prefix: String) -> void:
+## auto = 자동 낮춤(한 단계 아래로, 저장 안 함, 다시 잰다). to_level = 설정 쪽에서 고른 단계(-1 = F4 다음 단계).
+## g1.3.174(QA 11 「하→중에서 한참 멈췄다 넘어감, 렉인 줄」): 가리는 화면을 먼저 실제로 그린 뒤 바꾼다(전에는 같은 프레임에
+## 단계를 바꿔 그림자 지도·셰이더 굽기가 화면을 붙잡아, 가리는 화면도 안 뜬 채 몇 초 멈춘 것처럼 보였다) + 무엇을 하는지 글로.
+func _change_graphics(auto: bool, prefix: String, to_level: int = -1) -> void:
+	if _changing_gfx:
+		return
+	_changing_gfx = true
 	playing = false
-	loading.show_now("그래픽")
-	var label := view.lower_graphics() if auto else view.cycle_graphics()
-	await view.warmup(func(f: float, t: String) -> void: loading.set_progress(f, t))
+	var from := str(Graphics.LEVELS[view.graphics.level])
+	var to_i := maxi(view.graphics.level - 1, 0) if auto else (to_level if to_level >= 0 else (view.graphics.level + 1) % Graphics.LEVELS.size())
+	var head := "그래픽 단계 %s → %s" % [from, str(Graphics.LEVELS[to_i])]
+	loading.show_now(head + " · 그림자·빛 다시 굽는 중")
+	await get_tree().process_frame
+	await RenderingServer.frame_post_draw   # 가리는 화면이 실제로 그려진 다음 바꾼다
+	var label := view.lower_graphics() if auto else view.set_graphics(to_i)
+	await view.warmup(func(f: float, t: String) -> void: loading.set_progress(f, head + " · " + t))
 	playing = true
+	_changing_gfx = false
+	if hud.menu.visible:
+		_menu_values()   # 가리는 화면이 걷히기 전에 메뉴 값도 새 단계로
 	clock.advance(0.0)
 	await loading.finish()
 	hud.info = view.graphics.info(get_viewport())

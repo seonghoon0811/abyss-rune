@@ -1,16 +1,18 @@
 class_name GameMenu
 extends Control
-## Esc 메뉴(멈춤) — g1.3.131 다시 지음(7단계 UI·UX 기준서 9·10장).
+## Esc 메뉴(일시 정지) — g1.3.131 다시 지음(7단계 UI·UX 기준서 9·10장).
 ## 왼쪽 세로 메뉴 판: 이어 하기 · 설정 · 조작 · 야영지로 돌아가기 · 처음부터 · 게임 끝내기.
 ## 고른 항목 창(설정·조작)은 오른쪽에 붙는다. 바탕 장면은 잿빛으로 가라앉힘(채도 0 + 어둡게).
 ## 설정 = 화면 · 전투 보기 · 키(키 바꾸기 + 기본으로). 실제로 작동하는 것만 둔다. 조작표는 박아 둔 글이 아니라
 ## 지금 키 배치(InputMap)와 스킬 이름(balance → ActionBar.tip_info)에서 읽는다 — 스킬 이름이 바뀌면 같이 바뀜.
 ## 되돌릴 수 없는 일(처음부터·게임 끝내기)은 확인 창(붉은 테 단추).
+## g1.3.172·173(QA 7·15): 「직업 변경」 줄(PR #2 직업 고르기 — 야영지에서만) · 설정 › 화면에 「화면」(창 / 전체 화면)·「창 크기」(모니터 크기 ~ 640×480, Display).
+## 그래픽 단계 ◀ ▶는 양쪽으로(전에는 ◀도 다음 단계) — main이 last_step으로 읽는다.
 
 signal chosen(action: String)
 
 ## 0번(이어 하기) = 가장 크게 강조(QA 12·13)
-const ITEMS := [["resume", "이어 하기"], ["class", "직업 바꾸기"], ["settings", "설정"], ["keys", "조작"], ["recall", "야영지로 돌아가기"],
+const ITEMS := [["resume", "이어 하기"], ["class", "직업 변경"], ["settings", "설정"], ["keys", "조작"], ["recall", "야영지로 돌아가기"],
 	["restart", "처음부터"], ["quit", "게임 끝내기"]]
 const TABS := [["screen", "화면"], ["combat", "전투 보기"], ["bind", "키"]]
 ## 키 탭에 보이는 동작(순서) — 이름은 스킬이면 tip_info에서
@@ -33,7 +35,11 @@ void fragment() {
 
 var graphics_label := ""
 var fps_mode := 0              ## hud가 알려 준다(0 한 줄 · 1 자세히 · 2 끔)
-var class_label := ""          ## 지금 직업 이름(「직업 바꾸기」 줄 오른쪽)
+var class_label := ""          ## 지금 직업 이름(「직업 변경」 줄 오른쪽)
+var window_label := ""         ## 설정 › 화면 「화면」 값(main이 Display에서 채움)
+var size_label := ""           ## 「창 크기」 값
+var disabled := {}             ## 고를 수 없는 설정 줄(전체 화면일 때 창 크기 · 웹판 화면·창 크기)
+var last_step := 1             ## 마지막 ◀(-1) ▶(+1) — main이 그래픽 단계·화면·창 크기를 바꿀 때 읽는다
 var _hover := -1
 var _page := ""                ## "" · settings · keys
 var _tab := "screen"
@@ -201,8 +207,11 @@ func _do_confirm() -> void:
 ## 설정 한 줄 값을 바꾼다(◀ = -1, ▶·줄 누르기 = +1).
 func _change(key: String, step: int) -> void:
 	match key:
-		"graphics":
-			chosen.emit("graphics")
+		"graphics", "window", "resolution":
+			if disabled.get(key, false):
+				return
+			last_step = step
+			chosen.emit(key)
 			return
 		"fps":
 			fps_mode = posmod(fps_mode + step, 3)
@@ -372,7 +381,9 @@ func _draw_settings(pr: Rect2) -> void:
 		"screen":
 			list = [["graphics", "그래픽 단계", graphics_label.replace("그래픽 ", "")],
 				["brightness", "밝기", str(Settings.LABELS["brightness"][Settings.brightness])],
-				["fps", "프레임 표시", ["한 줄", "자세히", "끔"][fps_mode]]]
+				["window", "화면", window_label],
+				["resolution", "창 크기", size_label],
+				["fps", "프레임 표시", ["한 줄", "자세히", "끔"][fps_mode] + " · F3"]]
 		"combat":
 			list = [["shake", "화면 흔들림", "%d%%" % roundi(Settings.shake * 100.0)],
 				["damage_numbers", "피해 숫자", str(Settings.LABELS["damage_numbers"][Settings.damage_numbers])],
