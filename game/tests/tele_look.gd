@@ -1,5 +1,5 @@
 extends SceneTree
-## 예고 재질 견본판(g1.3.200): 지도를 짓지 않고 빈 땅에 재질·모양을 늘어놓고 정한 순간을 찍는다(재질 다듬기용, 몇 초).
+## 예고 재질 견본판(g1.3.215): 지도를 짓지 않고 빈 땅에 재질·모양을 늘어놓고 정한 순간을 찍는다(재질 다듬기용, 몇 초).
 ##   … godot --path game … -s res://tests/tele_look.gd -- --out=/tmp/look.jpg [--t=0.3,0.8,0.97] [--floor=dirt|road] [--hold]
 ## 가로 = 재질, 세로 = 시간. 진짜 화면 확인은 tests/tele_shots.gd로.
 

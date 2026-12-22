@@ -1,5 +1,5 @@
 extends SceneTree
-## 적 공격 예고 촬영(g1.3.200~): 보스 기술 하나씩을 실제 게임에서 처음부터 쓰게 하고, 정한 순간의 화면만 찍는다.
+## 적 공격 예고 촬영(g1.3.215~): 보스 기술 하나씩을 실제 게임에서 처음부터 쓰게 하고, 정한 순간의 화면만 찍는다.
 ## 그 사이 프레임은 그리지 않아 빠르다. 전후 비교는 같은 자리·같은 씨앗으로 두 판을 찍어 나란히 놓는다.
 ##   VK_ICD_FILENAMES=… xvfb-run -a -s "-screen 0 1280x720x24" godot --path game --rendering-driver vulkan \
 ##     --rendering-method forward_plus --fixed-fps 60 --resolution 1280x720 -s res://tests/tele_shots.gd -- \
