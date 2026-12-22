@@ -35,6 +35,11 @@ BODY = {
     "rm_stab": "앞다리로 내리꽂음", "rm_rake": "앞다리로 긁음", "rm_drum": "다리들로 땅을 두드림", "rm_pounce": "땅 밑에서 솟아 덮침", "rm_rush": "여덟 다리로 밀고 감",
     "rm_spit": "입에서 뱉음", "rm_brood": "배의 알을 떨굼", "rm_call": "다친 사람 목소리를 흉내 냄", "rm_split": "앞다리로 바닥을 가름", "rm_burst": "빈 배를 터뜨림",
 }
+ATK = {
+    "claw": "할퀴기", "grab_bite": "붙잡아 물기", "bite": "물기", "pounce": "덮치기", "swipe": "후리기", "leap": "뛰어 덮치기", "sweep": "크게 후리기", "slam": "내리찍기",
+    "slash": "베기", "thrust": "찌르기", "heavy": "크게 베기", "lash": "길게 찌르기", "flail": "묶인 팔 휘두르기", "pick": "내리찍기", "shake": "물고 흔들기", "lunge": "달려들어 물기",
+    "bristle": "갈기 세우고 물기", "dive": "내리꽂기", "기본": "기본 공격",
+}
 SHAPE = {"cone": "부채꼴", "circle": "둥근 자리", "ring": "고리", "line": "길", "wall": "벽"}
 TIER = {"minor": "떠돌이", "named": "네임드", "mid": "중간 보스"}
 
@@ -61,55 +66,52 @@ def shape_text(strikes):
 
 
 def read_dodge(path):
-    """{묶음 이름: (공격, 맞음)} — DODGE <묶음> 공격 n · 맞음 m"""
+    """{묶음 이름: {"종류·공격": 맞은 수}} — DODGE husk*3 공격 n · 맞음 m (…) { "husk·claw": 1 }"""
     out = {}
     for ln in Path(path).read_text(encoding="utf-8").splitlines():
-        m = re.match(r"DODGE (\S+)\s+공격\s+(\d+) · 맞음\s+(\d+)", ln)
+        m = re.match(r"DODGE (\S+)\s+공격.*?(\{.*\})", ln)
         if m:
-            n, h = out.get(m[1], (0, 0))
-            out[m[1]] = (n + int(m[2]), h + int(m[3]))
+            out[m[1].split("*")[0]] = json.loads(m[2])
     return out
 
 
 def rows(b, dodge):
-    def hit(key):
-        if key not in dodge:
-            return ""
-        n, h = dodge[key]
-        return f"{n}번 가운데 {h}번 맞음"
+    def hit(key, kind, attack):
+        return dodge[key].get(f"{kind}·{attack}", 0) if key in dodge else ""
 
     en, boss, named = b["enemies"], b["boss"], b["named"]
     moves = {**boss["moves"], **named["moves"]}
 
-    def big(who, rank, ids, anims, key):
+    def big(who, rank, kind, ids, anims, key):
         for i in ids:
             m = moves[i]
             st = m.get("strikes", [])
             lead = min((float(s["lead"]) for s in st), default=None)
             yield [who, rank, m["name"], body_text(anims.get(i) or m.get("anim_claw") or m.get("anim")), shape_text(st) or "때리지 않음",
-                   len(st), "" if lead is None else f"{lead:.2f}", hit(key), i]
+                   len(st), "" if lead is None else f"{lead:.2f}", hit(key, kind, i), i]
 
-    by_map = {"gatekeeper": "dungeon_01", "morc": "dungeon_02", "colossus": "dungeon_03", "rift_mother": "rift_01", "crystal_predator": "rift_02", "lampkeeper": "monastery_01"}
+    by_map = {"gatekeeper": "dungeon_01", "morc": "dungeon_02", "colossus": "dungeon_03", "rift_mother": "rift_01", "crystal_predator": "rift_02", "lampkeeper": "monastery_01",
+              "gatebearer": "bastion_01"}
     for k, e in en.items():
         if k.startswith("_") or k == "dummy":
             continue
         if e.get("boss_body"):
             ids = boss["kits"][k] if k in boss["kits"] else boss["kits_by_map"][by_map[k]]
-            yield from big(e["name"], "보스", ids, {}, f"boss:{k}@{by_map.get(k, '')}")
+            yield from big(e["name"], "보스", k, ids, {}, f"boss:{k}@{by_map[k]}")
             continue
         base = [e["atk"][0]] if "atk" in e else ["z_scratch"]
         if "shot" in e:
-            yield [e["name"], "보통", "쏘기", body_text(base), f"날아오는 것 {e['shot']['range']}m", 1, f"{e['windup']:.2f}", hit(k), k]
+            yield [e["name"], "보통", "쏘기", body_text(base), f"날아오는 것 {e['shot']['range']}m", 1, f"{e['windup']:.2f}", hit(k, k, "겨눔"), k]
         elif "blast" in e:
-            yield [e["name"], "보통", "터짐", body_text(base), f"둥근 자리 지름 {2 * e['blast']}m", 1, f"{e['windup']:.2f}", hit(k), k]
+            yield [e["name"], "보통", "터짐", body_text(base), f"둥근 자리 지름 {2 * e['blast']}m", 1, f"{e['windup']:.2f}", hit(k, k, "기본"), k]
         else:
             for a in e.get("attacks") or [{"id": "기본", "reach": e["reach"], "arc": e["arc"], "windup": e["windup"], "anim": base}]:
-                yield [e["name"], "정예" if e.get("rank") == "elite" else "보통", a["id"], body_text([a["anim"][0]]), f"부채꼴 {a['reach']}m {a['arc']}도", 1, f"{a['windup']:.2f}", hit(k), k]
+                yield [e["name"], "정예" if e.get("rank") == "elite" else "보통", ATK[a["id"]], body_text([a["anim"][0]]), f"부채꼴 {a['reach']}m {a['arc']}도", 1, f"{a['windup']:.2f}", hit(k, k, a["id"]), k]
         if "lob" in e:
             st = e["lob"]["strikes"]
-            yield [e["name"], "보통", "하늘에서 떨어뜨리기", body_text([e["lob"]["anim"][0]]), shape_text(st), len(st), f"{min(s['lead'] for s in st):.2f}", hit(k), k]
+            yield [e["name"], "보통", "하늘에서 떨어뜨리기", body_text([e["lob"]["anim"][0]]), shape_text(st), len(st), f"{min(s['lead'] for s in st):.2f}", hit(k, k, "lob"), k]
     for nid, f in named["foes"].items():
-        yield from big(f["name"], TIER[f["tier"]], f["moves"], f.get("anims", {}), "named:" + nid)
+        yield from big(f["name"], TIER[f["tier"]], f["kind"], f["moves"], f.get("anims", {}), "named:" + nid)
 
 
 def main():
@@ -117,7 +119,7 @@ def main():
     out = list(rows(b, read_dodge(sys.argv[2]) if len(sys.argv) > 2 else {}))
     with open(sys.argv[1], "w", encoding="utf-8-sig", newline="") as f:
         w = csv.writer(f)
-        w.writerow(["적", "등급", "공격", "몸이 하는 일", "닿는 자리", "때리는 수", "예고(초)", "걸어서만 피하는 봇", "id"])
+        w.writerow(["적", "등급", "공격", "몸이 하는 일", "닿는 자리", "때리는 수", "예고(초)", "걸어서만 피하는 봇이 맞은 수", "id"])
         w.writerows(out)
     print(len(out), "줄 ·", len({r[0] for r in out}), "명 · 몸짓을 모르는 줄", [r[8] + ":" + r[3] for r in out if "?" in r[3] or not r[3]])
 
