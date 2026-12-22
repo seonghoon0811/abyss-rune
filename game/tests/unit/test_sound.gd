@@ -84,6 +84,14 @@ func test_events_call_known_sounds() -> void:
 		ev.append({"kind": &"interact_broken", "id": "x", "what": wh, "pos": p})
 	ev.append({"kind": &"interact_cancel", "id": "x"})
 	ev.append({"kind": &"enemy_tele_cancel", "id": 999})
+	ev.append({"kind": &"enemy_tele", "id": 999, "o": {"shape": "circle", "center": p, "delay": 1.0, "sky": {"what": "bone"}}})
+	ev.append({"kind": &"enemy_tele", "id": 999, "o": {"shape": "circle", "center": p, "delay": 1.0, "under": {}}})
+	ev.append({"kind": &"enemy_tele", "id": 999, "o": {"shape": "circle", "center": p, "delay": 1.0, "fuse": 1.1}})
+	ev.append({"kind": &"enemy_tele", "id": 999, "o": {"shape": "wall", "center": p, "delay": 1.0}})
+	ev.append({"kind": &"boss_strike", "id": 999, "o": {"center": p, "sky": {"what": "crystal"}}, "landed": true})
+	ev.append({"kind": &"light_gain", "pos": p, "amount": 3.0, "rank": ""})
+	ev.append({"kind": &"light_gain", "pos": p, "amount": 9.0, "rank": "named"})
+	ev.append({"kind": &"interact_done", "id": "x", "what": "window", "pos": p, "street": "alley"})
 	ev.append({"kind": &"interact_guarded", "id": "x", "name": "", "left": 2})
 	ev.append({"kind": &"npc_talk", "who": "sera", "name": "", "greet": "", "pos": p})
 	ev.append({"kind": &"npc_talk_end", "who": "sera", "why": ""})
@@ -206,6 +214,35 @@ func test_director_tables_have_sounds() -> void:
 		check(sd.has_sound("amb/bed/" + b), "바탕 " + b)
 	for st: String in ["late_village", "hanui_camp", "sunken_folk", "survey_camp"]:   # 거점(PR #18 지도 settle 표시)
 		check(sd.has_sound("emit/settle/" + st), "거점 생활 " + st)
+	# g1.3.234: 몸 재질별 발소리, 대심연, 숨등
+	for k: String in SoundDirector.MATERIAL:
+		check(sd.has_sound(SoundDirector.step_id(k)), "발소리 " + k)
+	for id: String in ["amb/bed/abyss_sand", "amb/bed/abyss_quiet", "music/abyss_vista", "music/sting_abyss_still", "emit/abyss_window",
+			"world/abyss_window_off", "hero/breath_take", "hero/breath_take_big", "hero/breath_full", "hero/breath_refill"]:
+		check(sd.has_sound(id), id)
+	sd.queue_free()
+
+
+## 적 장판 스레드 g1.3.225 닿는 길(하늘·땅속·늦게 터짐·벽): 예고와 박힘 소리가 모두 있고, 하늘 공격의 떨어지는 소리는
+## 박히기 SKY_FALL초 앞에서 시작한다(귀로 「곧 여기」).
+func test_reach_sounds() -> void:
+	var w := World.new(default_data(), 1)
+	var sd := _director(w)
+	for what: String in ["bone", "crystal", "rock"]:
+		check(sd.has_sound("reach/sky_fall_" + what) and sd.has_sound("reach/sky_land_" + what), "하늘 " + what)
+	for id: String in ["reach/sky_launch", "reach/under_run", "reach/under_burst", "reach/fuse_plant", "reach/fuse_blast", "reach/wall_rise"]:
+		check(sd.has_sound(id), id)
+	check(sd.reach_land_id({"sky": {"what": "bone"}}) == "reach/sky_land_bone", "뼈 박힘")
+	check(sd.reach_land_id({"sky": {"what": "lava"}}) == "reach/sky_land_rock", "모르는 하늘 것은 돌")
+	check(sd.reach_land_id({"under": {}}) == "reach/under_burst", "땅속")
+	check(sd.reach_land_id({"fuse": 1.1}) == "reach/fuse_blast", "화약")
+	check(sd.reach_land_id({"shape": "circle"}) == "", "보통 장판은 그대로")
+	for mv: String in ["bone_rain", "crystal_fall", "rune_tide", "under_maw", "late_charge"]:
+		check(sd.has_sound("boss/move_" + mv), "새 보스 기술 " + mv)
+	var moves: Dictionary = ((default_data().balance as Dictionary).get("boss", {}) as Dictionary).get("moves", {})
+	for mv: String in moves:
+		if not mv.begins_with("_"):
+			check(sd.has_sound("boss/move_" + mv), "보스 기술 " + mv)
 	sd.queue_free()
 
 

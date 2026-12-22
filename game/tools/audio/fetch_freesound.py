@@ -63,6 +63,13 @@ QUERIES: dict[str, tuple[list[str], int, float, float]] = {
     "flutter": (["bird wings flutter", "wings flapping"], 5, 0.2, 10),
     "match": (["match strike", "candle blow out"], 6, 0.2, 5),
     # g1.3.216 휘두름 바람(kit.whoosh 합성 띠 잡음 대신)
+    # g1.3.234 하늘·땅속 공격, 대심연, 몬스터 발소리
+    "sand": (["sand pouring", "sand trickle", "sand falling"], 8, 1.0, 20),
+    "bones": (["bones rattle", "bone clatter", "skeleton bones drop"], 8, 0.2, 4),
+    "fuse": (["fuse burning", "fuse sizzle"], 6, 0.8, 8),
+    "earth": (["dirt debris fall", "earth rumble", "ground crack rumble"], 8, 0.5, 6),
+    "armor_step": (["armor footsteps", "chainmail walking", "plate armor walk"], 8, 0.8, 12),
+    "deep_boom": (["deep boom", "sub boom impact", "distant thunder boom"], 6, 0.8, 8),
     "swoosh": (["sword swing whoosh", "stick swing whoosh", "heavy swing whoosh", "whoosh swing"], 14, 0.15, 2.5),
 }
 

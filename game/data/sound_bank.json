@@ -1,7 +1,7 @@
 {
  "_note": "소리 목록 — game/tools/audio/build.py가 만든다(손으로 고치지 말 것). 출처·라이선스: assets/LICENSES.md 「소리」.",
- "count": 711,
- "files": 2554,
+ "count": 742,
+ "files": 2652,
  "sounds": {
   "amb/bed/abbey": {
    "files": [
@@ -30,6 +30,34 @@
    "dist": 30.0,
    "cat": "amb",
    "desc": "바탕 소리(반복) — 대심연 가장자리"
+  },
+  "amb/bed/abyss_quiet": {
+   "files": [
+    "res://assets/audio/amb/bed/abyss_quiet/0.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": false,
+   "loop": true,
+   "dist": 30.0,
+   "cat": "amb",
+   "desc": "대심연 「멈춰 서는 곳」·닫힌 문 앞: 거의 소리가 없음 — 아주 먼 바람과 내 숨만(그 고요로 깊이를 느끼게)"
+  },
+  "amb/bed/abyss_sand": {
+   "files": [
+    "res://assets/audio/amb/bed/abyss_sand/0.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": false,
+   "loop": true,
+   "dist": 30.0,
+   "cat": "amb",
+   "desc": "대심연 모래의 왕국: 빈 거리를 쓰는 아주 낮은 바람 + 처마에서 흘러내리는 고운 모래 + 먼 데서 낮은 맥동 — 고요가 주인공, 놀래키는 소리 없음"
   },
   "amb/bed/brazier": {
    "files": [
@@ -925,6 +953,21 @@
    "cat": "boss",
    "desc": "뼈 창 부채: 마른 뼈 부러지며 솟는 다섯 줄기"
   },
+  "boss/move_bone_rain": {
+   "files": [
+    "res://assets/audio/boss/move_bone_rain/0.ogg",
+    "res://assets/audio/boss/move_bone_rain/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 50,
+   "cat": "boss",
+   "desc": "뼈 비: 땅을 두 번 치자 묻힌 뼈들이 하늘로 튀어 오름(달그락 + 쏘아 올림)"
+  },
   "boss/move_boulder": {
    "files": [
     "res://assets/audio/boss/move_boulder/0.ogg",
@@ -1120,6 +1163,21 @@
    "dist": 40,
    "cat": "boss",
    "desc": "오단 까마귀 부르기: 휘파람 같은 쉰 소리 → 까마귀 떼가 날아듦"
+  },
+  "boss/move_crystal_fall": {
+   "files": [
+    "res://assets/audio/boss/move_crystal_fall/0.ogg",
+    "res://assets/audio/boss/move_crystal_fall/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 50,
+   "cat": "boss",
+   "desc": "결정 낙하: 결정 무리가 높게 울리며 차올라 → 하늘로 흩어짐"
   },
   "boss/move_crystal_prison": {
    "files": [
@@ -1453,6 +1511,21 @@
    "cat": "boss",
    "desc": "스물여섯 마지막 이름: 넷 겹친 비명 같은 신음이 줄지어 지나감"
   },
+  "boss/move_late_charge": {
+   "files": [
+    "res://assets/audio/boss/move_late_charge/0.ogg",
+    "res://assets/audio/boss/move_late_charge/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 50,
+   "cat": "boss",
+   "desc": "늦게 터지는 화약: 화약 주머니를 털어 던짐(가죽·쇠 짤랑) + 심지에 불 붙는 치익"
+  },
   "boss/move_leap": {
    "files": [
     "res://assets/audio/boss/move_leap/0.ogg",
@@ -1784,6 +1857,21 @@
    "cat": "boss",
    "desc": "룬 거두기: 둘레의 룬빛을 빨아들이는 어긋난 음이 차오름 → 바깥 고리로 터지고 → 안으로 닫힘"
   },
+  "boss/move_rune_tide": {
+   "files": [
+    "res://assets/audio/boss/move_rune_tide/0.ogg",
+    "res://assets/audio/boss/move_rune_tide/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 50,
+   "cat": "boss",
+   "desc": "밀려오는 룬 벽: 두 손으로 땅을 두 번 내려침 + 룬이 땅속으로 번짐"
+  },
   "boss/move_shard_nova": {
    "files": [
     "res://assets/audio/boss/move_shard_nova/0.ogg",
@@ -1920,6 +2008,21 @@
    "dist": 44,
    "cat": "boss",
    "desc": "촉수 부채: 젖은 채찍질 넷 + 낮은 숨"
+  },
+  "boss/move_under_maw": {
+   "files": [
+    "res://assets/audio/boss/move_under_maw/0.ogg",
+    "res://assets/audio/boss/move_under_maw/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 50,
+   "cat": "boss",
+   "desc": "땅속의 입: 땅을 치자 발밑 깊은 곳에서 무언가 깨어나 꿈틀(낮은 숨·긁힘)"
   },
   "boss/move_void_pool": {
    "files": [
@@ -2453,6 +2556,20 @@
    "dist": 40,
    "cat": "emit",
    "desc": "낭떠러지 아래 안개 바다에서 올라오는 깊은 바람"
+  },
+  "emit/abyss_window": {
+   "files": [
+    "res://assets/audio/emit/abyss_window/0.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -10,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": true,
+   "dist": 10,
+   "cat": "emit",
+   "desc": "모래의 왕국 금빛 창: 가까이 가야 들리는 따뜻한 낮은 웅웅 + 아주 작은 유리 떨림(누가 아직 사는 듯)"
   },
   "emit/cage": {
    "files": [
@@ -6610,6 +6727,69 @@
    "cat": "enemy_vox",
    "desc": "slaver 목소리 — spot"
   },
+  "enemy/step_armor": {
+   "files": [
+    "res://assets/audio/enemy/step_armor/0.ogg",
+    "res://assets/audio/enemy/step_armor/1.ogg",
+    "res://assets/audio/enemy/step_armor/2.ogg",
+    "res://assets/audio/enemy/step_armor/3.ogg",
+    "res://assets/audio/enemy/step_armor/4.ogg",
+    "res://assets/audio/enemy/step_armor/5.ogg",
+    "res://assets/audio/enemy/step_armor/6.ogg",
+    "res://assets/audio/enemy/step_armor/7.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -5,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": true,
+   "loop": false,
+   "dist": 14,
+   "cat": "foot",
+   "desc": "갑옷 입은 적 발소리: 장화 디딤 + 녹슨 쇠·사슬 짤랑(수비대·방패병·사람 적)"
+  },
+  "enemy/step_crystal": {
+   "files": [
+    "res://assets/audio/enemy/step_crystal/0.ogg",
+    "res://assets/audio/enemy/step_crystal/1.ogg",
+    "res://assets/audio/enemy/step_crystal/2.ogg",
+    "res://assets/audio/enemy/step_crystal/3.ogg",
+    "res://assets/audio/enemy/step_crystal/4.ogg",
+    "res://assets/audio/enemy/step_crystal/5.ogg",
+    "res://assets/audio/enemy/step_crystal/6.ogg",
+    "res://assets/audio/enemy/step_crystal/7.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": true,
+   "loop": false,
+   "dist": 12,
+   "cat": "foot",
+   "desc": "결정 몸 발소리: 딱딱한 결정 발끝이 돌을 찍음 + 작은 짤랑"
+  },
+  "enemy/step_husk": {
+   "files": [
+    "res://assets/audio/enemy/step_husk/0.ogg",
+    "res://assets/audio/enemy/step_husk/1.ogg",
+    "res://assets/audio/enemy/step_husk/2.ogg",
+    "res://assets/audio/enemy/step_husk/3.ogg",
+    "res://assets/audio/enemy/step_husk/4.ogg",
+    "res://assets/audio/enemy/step_husk/5.ogg",
+    "res://assets/audio/enemy/step_husk/6.ogg",
+    "res://assets/audio/enemy/step_husk/7.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": true,
+   "loop": false,
+   "dist": 12,
+   "cat": "foot",
+   "desc": "망자 발소리: 맨발을 끌며 디딤(흙 끌림 + 마른 살) — 걸음마다 무게가 조금씩 다르게"
+  },
   "enemy/step_light": {
    "files": [
     "res://assets/audio/enemy/step_light/0.ogg",
@@ -6630,6 +6810,25 @@
    "dist": 16,
    "cat": "foot",
    "desc": "사람만 한 적의 발(맨발·넝마 신)"
+  },
+  "enemy/step_machine": {
+   "files": [
+    "res://assets/audio/enemy/step_machine/0.ogg",
+    "res://assets/audio/enemy/step_machine/1.ogg",
+    "res://assets/audio/enemy/step_machine/2.ogg",
+    "res://assets/audio/enemy/step_machine/3.ogg",
+    "res://assets/audio/enemy/step_machine/4.ogg",
+    "res://assets/audio/enemy/step_machine/5.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -5,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 16,
+   "cat": "foot",
+   "desc": "고대 기계 다리 걸음(g1.3.219 IK 다리): 다리가 들리는 서보 윙 + 쇠발이 땅을 찍는 쿵"
   },
   "enemy/step_paw": {
    "files": [
@@ -7339,6 +7538,70 @@
    "dist": 30.0,
    "cat": "voice",
    "desc": "berserker 궁극기 외침(짧게 끊은 함성)"
+  },
+  "hero/breath_full": {
+   "files": [
+    "res://assets/audio/hero/breath_full/0.ogg"
+   ],
+   "bus": "UI",
+   "vol": -8,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "ui",
+   "desc": "숨등이 가득 참: 흰빛이 고리 끝까지 차오르며 맑은 화음이 한 번 고요히 울림"
+  },
+  "hero/breath_refill": {
+   "files": [
+    "res://assets/audio/hero/breath_refill/0.ogg",
+    "res://assets/audio/hero/breath_refill/1.ogg"
+   ],
+   "bus": "UI",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "ui",
+   "desc": "등불·거점에서 숨등을 다시 채움: 큰 불의 빛이 흘러 들어오는 따뜻한 쏴아 + 고리가 맑게 닫힘"
+  },
+  "hero/breath_take": {
+   "files": [
+    "res://assets/audio/hero/breath_take/0.ogg",
+    "res://assets/audio/hero/breath_take/1.ogg",
+    "res://assets/audio/hero/breath_take/2.ogg",
+    "res://assets/audio/hero/breath_take/3.ogg",
+    "res://assets/audio/hero/breath_take/4.ogg",
+    "res://assets/audio/hero/breath_take/5.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -12,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "ui",
+   "desc": "쓰러뜨린 적의 빛이 날아와 숨등에 담김: 아주 작은 맑은 음 하나 + 스며드는 숨(자주 들리니 작고 짧게)"
+  },
+  "hero/breath_take_big": {
+   "files": [
+    "res://assets/audio/hero/breath_take_big/0.ogg",
+    "res://assets/audio/hero/breath_take_big/1.ogg",
+    "res://assets/audio/hero/breath_take_big/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "ui",
+   "desc": "정예·네임드·보스의 빛이 담김: 두세 음이 이어 올라가며 숨등이 크게 들이쉼"
   },
   "hero/cloth": {
    "files": [
@@ -9285,6 +9548,20 @@
    "cat": "music",
    "desc": "배경음 — 대심연 가장자리"
   },
+  "music/abyss_vista": {
+   "files": [
+    "res://assets/audio/music/abyss_vista/0.ogg"
+   ],
+   "bus": "Music",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": true,
+   "dist": 30.0,
+   "cat": "music",
+   "desc": "배경음 — 대심연 전망(발밑의 수도를 내려다볼 때만). 평소·싸움에는 음악 없음(깊이_고요 규칙)"
+  },
   "music/boss": {
    "files": [
     "res://assets/audio/music/boss/0.ogg"
@@ -9410,6 +9687,20 @@
    "dist": 30.0,
    "cat": "music",
    "desc": "배경음 — 속삭이는 균열"
+  },
+  "music/sting_abyss_still": {
+   "files": [
+    "res://assets/audio/music/sting_abyss_still/0.ogg"
+   ],
+   "bus": "Music",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "sting",
+   "desc": "대심연 「멈춰 서는 곳」에 들어섬: 아주 낮은 현 한 숨(놀래키지 않게 4초에 걸쳐 열렸다 닫힘)"
   },
   "music/sting_death": {
    "files": [
@@ -9554,6 +9845,201 @@
    "dist": 22,
    "cat": "skill",
    "desc": "룬 탄이 나는 소리(작은 불꽃 덩이가 웅)"
+  },
+  "reach/fuse_blast": {
+   "files": [
+    "res://assets/audio/reach/fuse_blast/0.ogg",
+    "res://assets/audio/reach/fuse_blast/1.ogg",
+    "res://assets/audio/reach/fuse_blast/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 3,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "impact",
+   "desc": "늦게 터진 화약: 마른 폭발 + 흙·돌 비"
+  },
+  "reach/fuse_plant": {
+   "files": [
+    "res://assets/audio/reach/fuse_plant/0.ogg",
+    "res://assets/audio/reach/fuse_plant/1.ogg",
+    "res://assets/audio/reach/fuse_plant/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "tell",
+   "desc": "화약이 박힘(「늦게 터지는 화약」): 땅에 툭 박히는 쇠 + 심지가 치익 타들어 감(터질 때까지 이어짐)"
+  },
+  "reach/sky_fall_bone": {
+   "files": [
+    "res://assets/audio/reach/sky_fall_bone/0.ogg",
+    "res://assets/audio/reach/sky_fall_bone/1.ogg",
+    "res://assets/audio/reach/sky_fall_bone/2.ogg",
+    "res://assets/audio/reach/sky_fall_bone/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 1,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": true,
+   "loop": false,
+   "dist": 30,
+   "cat": "tell",
+   "desc": "뼈가 떨어져 내려옴(묘역 「뼈 비」): 내려앉기 0.5초 전부터 바람이 커지고 낮아짐 + 뼈끼리 달그락"
+  },
+  "reach/sky_fall_crystal": {
+   "files": [
+    "res://assets/audio/reach/sky_fall_crystal/0.ogg",
+    "res://assets/audio/reach/sky_fall_crystal/1.ogg",
+    "res://assets/audio/reach/sky_fall_crystal/2.ogg",
+    "res://assets/audio/reach/sky_fall_crystal/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 5,
+   "pos": true,
+   "loop": false,
+   "dist": 30,
+   "cat": "tell",
+   "desc": "결정이 떨어져 내려옴(결정 균열 「결정 낙하」): 떨어지는 바람 + 결정이 공기를 가르며 우는 높은 울림(내려갈수록 낮아짐)"
+  },
+  "reach/sky_fall_rock": {
+   "files": [
+    "res://assets/audio/reach/sky_fall_rock/0.ogg",
+    "res://assets/audio/reach/sky_fall_rock/1.ogg",
+    "res://assets/audio/reach/sky_fall_rock/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 1,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": true,
+   "loop": false,
+   "dist": 30,
+   "cat": "tell",
+   "desc": "돌·쇠붙이가 떨어져 내려옴(그 밖의 하늘 공격)"
+  },
+  "reach/sky_land_bone": {
+   "files": [
+    "res://assets/audio/reach/sky_land_bone/0.ogg",
+    "res://assets/audio/reach/sky_land_bone/1.ogg",
+    "res://assets/audio/reach/sky_land_bone/2.ogg",
+    "res://assets/audio/reach/sky_land_bone/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": true,
+   "loop": false,
+   "dist": 34,
+   "cat": "impact",
+   "desc": "뼈가 땅에 박힘: 둔한 쿵 + 뼈 무더기가 흩어지며 달그락·흙 튐"
+  },
+  "reach/sky_land_crystal": {
+   "files": [
+    "res://assets/audio/reach/sky_land_crystal/0.ogg",
+    "res://assets/audio/reach/sky_land_crystal/1.ogg",
+    "res://assets/audio/reach/sky_land_crystal/2.ogg",
+    "res://assets/audio/reach/sky_land_crystal/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 5,
+   "pos": true,
+   "loop": false,
+   "dist": 34,
+   "cat": "impact",
+   "desc": "결정이 땅에 박혀 깨짐: 쿵 + 유리 깨짐 + 파편 짤랑"
+  },
+  "reach/sky_land_rock": {
+   "files": [
+    "res://assets/audio/reach/sky_land_rock/0.ogg",
+    "res://assets/audio/reach/sky_land_rock/1.ogg",
+    "res://assets/audio/reach/sky_land_rock/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": true,
+   "loop": false,
+   "dist": 34,
+   "cat": "impact",
+   "desc": "돌이 땅에 박힘: 쿵 + 부서짐"
+  },
+  "reach/sky_launch": {
+   "files": [
+    "res://assets/audio/reach/sky_launch/0.ogg",
+    "res://assets/audio/reach/sky_launch/1.ogg",
+    "res://assets/audio/reach/sky_launch/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -1,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "tell",
+   "desc": "하늘로 쏘아 올림: 보스가 무언가를 높이 던져 올림 — 무거운 위로 가는 바람 + 손을 떠나는 덜컥(공중 공격의 시작을 귀로)"
+  },
+  "reach/under_burst": {
+   "files": [
+    "res://assets/audio/reach/under_burst/0.ogg",
+    "res://assets/audio/reach/under_burst/1.ogg",
+    "res://assets/audio/reach/under_burst/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 3,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 36,
+   "cat": "impact",
+   "desc": "땅이 터지며 입이 솟아 다묾: 흙 터짐 + 젖은 살이 콱 닫힘 + 낮은 숨"
+  },
+  "reach/under_run": {
+   "files": [
+    "res://assets/audio/reach/under_run/0.ogg",
+    "res://assets/audio/reach/under_run/1.ogg",
+    "res://assets/audio/reach/under_run/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 1,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30,
+   "cat": "tell",
+   "desc": "땅속을 달려옴(「땅속의 입」): 발밑을 긁는 낮은 우르릉이 커지다 멎음 — 솟기 직전 한 박 조용"
+  },
+  "reach/wall_rise": {
+   "files": [
+    "res://assets/audio/reach/wall_rise/0.ogg",
+    "res://assets/audio/reach/wall_rise/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 1,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "tell",
+   "desc": "룬 벽이 솟아 밀려옴(「밀려오는 룬 벽」): 돌이 땅을 밀고 올라오는 갈림 + 어긋난 룬 음이 벽 따라 우는 소리(2초) — 빈틈 쪽은 조용"
   },
   "rune/glyph_fly": {
    "files": [
@@ -11258,6 +11744,21 @@
    "dist": 30.0,
    "cat": "ui",
    "desc": "경험치가 참(아주 작은 불씨 톡)"
+  },
+  "world/abyss_window_off": {
+   "files": [
+    "res://assets/audio/world/abyss_window_off/0.ogg",
+    "res://assets/audio/world/abyss_window_off/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -2,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 24,
+   "cat": "interact",
+   "desc": "금빛 창을 끔(이 나라의 첫 밤): 유리 속 빛이 숨을 내쉬듯 꺼짐 + 거리 전체가 한 번 가라앉는 낮은 한숨 + 모래가 멎음"
   },
   "world/chest_open": {
    "files": [

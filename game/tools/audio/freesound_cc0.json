@@ -944,5 +944,122 @@
    "dur": 0.276825,
    "url": "https://cdn.freesound.org/previews/59/59988_71257-hq.ogg"
   }
+ ],
+ "sand": [
+  {
+   "id": 326304,
+   "user": "Wagna",
+   "title": "sandfall5.wav",
+   "dur": 4.45823,
+   "url": "https://cdn.freesound.org/previews/326/326304_3271346-hq.ogg"
+  },
+  {
+   "id": 137259,
+   "user": "xenognosis",
+   "title": "Salt pour.wav",
+   "dur": 17.0268,
+   "url": "https://cdn.freesound.org/previews/137/137259_2515465-hq.ogg"
+  },
+  {
+   "id": 467301,
+   "user": "XfiXy8",
+   "title": "Sand slidding out of shovel slowly.wav",
+   "dur": 4.45823,
+   "url": "https://cdn.freesound.org/previews/467/467301_9895957-hq.ogg"
+  },
+  {
+   "id": 437567,
+   "user": "Leandri140029",
+   "title": "Pouring sugar into coffee_02.WAV",
+   "dur": 9.21835,
+   "url": "https://cdn.freesound.org/previews/437/437567_4433322-hq.ogg"
+  },
+  {
+   "id": 437566,
+   "user": "Leandri140029",
+   "title": "Sugar sashay into coffee_01.WAV",
+   "dur": 10.7875,
+   "url": "https://cdn.freesound.org/previews/437/437566_4433322-hq.ogg"
+  }
+ ],
+ "bones": [
+  {
+   "id": 381859,
+   "user": "cribbler",
+   "title": "Skeleton bones (game).wav",
+   "dur": 0.842354,
+   "url": "https://cdn.freesound.org/previews/381/381859_3728489-hq.ogg"
+  }
+ ],
+ "fuse": [
+  {
+   "id": 237407,
+   "user": "squareal",
+   "title": "Match Sizzle 02",
+   "dur": 2.272,
+   "url": "https://cdn.freesound.org/previews/237/237407_1502374-hq.ogg"
+  },
+  {
+   "id": 237402,
+   "user": "squareal",
+   "title": "Match Sizzle 01",
+   "dur": 4.408,
+   "url": "https://cdn.freesound.org/previews/237/237402_1502374-hq.ogg"
+  },
+  {
+   "id": 372186,
+   "user": "Seidolon",
+   "title": "FUSE.wav",
+   "dur": 5.14719,
+   "url": "https://cdn.freesound.org/previews/372/372186_5755450-hq.ogg"
+  }
+ ],
+ "earth": [
+  {
+   "id": 569746,
+   "user": "Sheyvan",
+   "title": "Gravel Stone Dirt Debris Falling Small 1 13",
+   "dur": 4.54917,
+   "url": "https://cdn.freesound.org/previews/569/569746_3248005-hq.ogg"
+  }
+ ],
+ "armor_step": [
+  {
+   "id": 876684,
+   "user": "Patinmura",
+   "title": "Walking",
+   "dur": 5.4,
+   "url": "https://cdn.freesound.org/previews/876/876684_19483897-hq.ogg"
+  },
+  {
+   "id": 384902,
+   "user": "Ali_6868",
+   "title": "Knight Left Footstep Forest/Grass 4 (With Chainmail)",
+   "dur": 1.0,
+   "url": "https://cdn.freesound.org/previews/384/384902_984733-hq.ogg"
+  }
+ ],
+ "deep_boom": [
+  {
+   "id": 118934,
+   "user": "Capashen",
+   "title": "whoosh+boom.wav",
+   "dur": 4.15385,
+   "url": "https://cdn.freesound.org/previews/118/118934_643327-hq.ogg"
+  },
+  {
+   "id": 512389,
+   "user": "Kievinay",
+   "title": "Bass Impact - Ki_01.mp3",
+   "dur": 3.93579,
+   "url": "https://cdn.freesound.org/previews/512/512389_3997858-hq.ogg"
+  },
+  {
+   "id": 671306,
+   "user": "xkeril",
+   "title": "Cinematic Hit Bass (title)",
+   "dur": 7.5,
+   "url": "https://cdn.freesound.org/previews/671/671306_13504080-hq.ogg"
+  }
  ]
 }

@@ -209,21 +209,80 @@ def ground_slam(rng, size: float = 1.0, space: str = "field") -> np.ndarray:
 
 # ------------------------------------------------------------------ 불·재·룬빛
 
+@lru_cache(maxsize=None)
+def _rec_pool(prefixes: tuple, maxlen: float = 3.0) -> tuple:
+    """진짜 녹음 묶음: (소리, 가장 센 곳 비율) 목록. 접두가 없으면 빈 묶음."""
+    out = []
+    for pre in prefixes:
+        for nm in dsp.names(pre):
+            x = dsp.trim(dsp._load(nm), -45)
+            if len(x) < sec(0.08):
+                continue
+            x = x[: sec(maxlen)]
+            w = sec(0.02)
+            a = np.sqrt(np.convolve(x ** 2, np.ones(w) / w, "same"))
+            out.append((x.astype(np.float32), float(np.argmax(a)) / len(x)))
+    return tuple(out)
+
+
+def fit_rec(x: np.ndarray, pk: float, dur: float, peak: float) -> np.ndarray:
+    """녹음의 가장 센 곳을 dur초 안의 peak 비율 자리에 맞춰 놓고 나머지는 자르거나 비움."""
+    n = sec(dur)
+    y = np.zeros(n, dtype=np.float32)
+    s0 = int(peak * n) - int(pk * len(x))
+    a, b = max(0, s0), min(n, s0 + len(x))
+    if b > a:
+        y[a:b] = x[a - s0:b - s0]
+    return fade(y, 0.003, min(0.06, dur * 0.25))
+
+
+def _blend(real: np.ndarray, syn: np.ndarray, k_real: float = 0.85, k_syn: float = 0.3) -> np.ndarray:
+    rs = np.sqrt(np.mean(syn ** 2)) + 1e-9
+    rr = np.sqrt(np.mean(real ** 2)) + 1e-9
+    out = real * (rs / rr) * k_real + syn * k_syn
+    # 진짜 녹음은 순간 봉우리가 커서(유리 딸깍 등) 같은 크기라도 튀어 들림 → 봉우리는 합성 때의 1.3배까지만
+    cap = float(np.abs(syn).max()) * 1.3 + 1e-6
+    pk = float(np.abs(out).max())
+    if pk > cap:
+        out = out * (cap / pk)
+    return out.astype(np.float32)
+
+
 def ember_burst(rng, dur: float = 0.7) -> np.ndarray:
-    """불씨가 확 일며 튐(파수꾼 불씨·잿불 문자)."""
+    """불씨가 확 일며 튐(파수꾼 불씨·잿불 문자). g1.3.234: 진짜 불 붙는 녹음 + 숯 튀는 녹음이 주, 합성은 결만."""
     whoom = bp(noise(dur, rng, "pink"), 200, 1500) * env_points(dur, [(0, 0), (0.03, 1), (dur, 0)]) ** 1.5
-    return mix((whoom, 0, 0.8), (dsp.crackle(dur, rng, 70, 1.0) * env_exp(dur, dur * 0.4), 0, 1.0),
-               (lp(noise(dur, rng, "brown"), 150) * env_exp(dur, 0.12), 0, 0.6))
+    syn = mix((whoom, 0, 0.8), (dsp.crackle(dur, rng, 70, 1.0) * env_exp(dur, dur * 0.4), 0, 1.0),
+              (lp(noise(dur, rng, "brown"), 150) * env_exp(dur, 0.12), 0, 0.6))
+    syn = dsp.pad(syn, sec(dur))[: sec(dur)]
+    pool = _rec_pool(("FSfire_whoosh_",), 2.0)
+    emb = _rec_pool(("FSembers_",), 3.0)
+    if not pool:
+        return syn
+    x, pk = pool[int(rng.integers(len(pool)))]
+    real = fit_rec(resample_pitch(x, rng.uniform(-2, 2)), pk, dur, 0.06)
+    if emb:
+        e, _ = emb[int(rng.integers(len(emb)))]
+        o = int(rng.integers(0, max(1, len(e) - sec(dur))))
+        cr = dsp.pad(e[o:o + sec(dur)], sec(dur)) * env_exp(dur, dur * 0.45)
+        real = real + hp(cr, 800) * (np.sqrt(np.mean(real ** 2)) / (np.sqrt(np.mean(cr ** 2)) + 1e-9)) * 0.5
+    return _blend(real, syn)
 
 
 def fire_whoosh(rng, dur: float = 1.0, rise: float = 0.15) -> np.ndarray:
-    """불길이 확 붙음(횃불 켬·등불 점화·불 문자)."""
+    """불길이 확 붙음(횃불 켬·등불 점화·불 문자). g1.3.234: 진짜 불길 녹음을 rise 자리에 맞춰 주로, 합성은 결만."""
     n = noise(dur, rng, "pink")
     fc = np.concatenate([np.linspace(200, 1400, 16), np.linspace(1400, 500, 48)])
     body = sweep_bp_fast(n, fc, q=0.9) * env_points(dur, [(0, 0), (rise, 1), (rise + 0.2, 0.6), (dur, 0)])
     low = lp(noise(dur, rng, "brown"), 120) * env_points(dur, [(0, 0), (rise, 1), (dur, 0)]) * 0.6
     cr = dsp.crackle(dur, rng, 30, 1.0) * env_points(dur, [(0, 0), (rise, 1), (dur, 0.2)]) * 0.6
-    return body + low + cr
+    syn = (body + low + cr).astype(np.float32)
+    pool = _rec_pool(("FSfire_whoosh_",), 3.0)
+    if not pool:
+        return syn
+    x, pk = pool[int(rng.integers(len(pool)))]
+    real = fit_rec(resample_pitch(x, rng.uniform(-2, 1)), pk, dur, min(0.9, rise / max(dur, 1e-3)))
+    real = real * env_points(dur, [(0, 1), (dur * 0.85, 1), (dur, 0)])
+    return _blend(real, syn)
 
 
 def rune_chime(rng, notes: list[int] | None = None, dur: float = 1.6, bright: float = 1.0, spread: float = 0.04) -> np.ndarray:
@@ -239,15 +298,24 @@ def rune_chime(rng, notes: list[int] | None = None, dur: float = 1.6, bright: fl
 
 
 def shard_tinkle(rng, dur: float = 0.8, n: int = 7) -> np.ndarray:
-    """결정 조각 짤랑(높은 유리 배음 여럿)."""
+    """결정 조각 짤랑. g1.3.234: 진짜 유리 부딪힘 녹음의 첫 딸깍들을 높게 흩뿌림 + 룬 음 배음(종)은 결로 조금."""
     y = np.zeros(sec(dur), dtype=np.float32)
+    real = np.zeros(sec(dur), dtype=np.float32)
+    hits = _rec_pool(("GLASImpt_", "impactGlass_light"), 0.4)
     for _ in range(n):
         f = dsp.mtof(int(rng.choice(dsp.PENTA_D)) + 24 + int(rng.choice([0, 12])))
         d = min(rng.uniform(0.15, 0.5), dur * 0.9)
         b = dsp.bell(f, d, rng, 0.6) * rng.uniform(0.2, 0.6)
         s = sec(rng.uniform(0, dur - d))
         y[s:s + len(b)] += b
-    return y
+        if hits:
+            x, _ = hits[int(rng.integers(len(hits)))]
+            x = hp(resample_pitch(x[: sec(0.18)], rng.uniform(5, 12)), 2500)
+            x = fade(x, 0.001, 0.05)[: len(real) - s]
+            real[s:s + len(x)] += x * rng.uniform(0.3, 0.8)
+    if not hits:
+        return y
+    return _blend(real, y, 0.8, 0.45)
 
 
 @lru_cache(maxsize=None)
@@ -307,13 +375,27 @@ def ancient_hum(dur: float, rng, root: float = 49.0, pulse: float = 0.5) -> np.n
 
 
 def tell_snarl(rng, dur: float = 0.6, pitch: float = 0.0) -> np.ndarray:
-    """적 공격 예고 전용 음색(v2 원칙): 거친 금관성 으르렁 + 날카로운 딸깍. 주인공 소리에 쓰지 않는다."""
+    """적 공격 예고 전용 음색(v2 원칙): 거친 으르렁 + 쇠 긁힘 + 날카로운 딸깍. 주인공 소리에 쓰지 않는다.
+    g1.3.234: 톱니파 금관만이던 것(전자 경고음처럼 들림) → 진짜 짐승 으르렁(Freesound)과 칼 긁힘 녹음이 주, 금관은 결만."""
     f = dsp.mtof(38 + pitch)
     brass = osc(f * (1 + 0.02 * osc(23, dur)), dur, "saw") + 0.6 * osc(f * 1.5, dur, "saw")
     brass = peak_eq(lp(brass, 1400), 700, 8, 1.5) * env_points(dur, [(0, 0), (dur * 0.6, 1), (dur, 0)]) * 0.35
     rasp = bp(noise(dur, rng, "white"), 1500, 4000) * env_points(dur, [(0, 0), (dur * 0.6, 0.5), (dur, 0)]) * 0.25
     click = hp(noise(0.012, rng), 3000) * env_exp(0.012, 0.003) * 1.2
-    return mix((drive(brass + rasp, 2.0), 0, 1.0), (click, dur * 0.55, 1.0))
+    syn = mix((drive(brass + rasp, 2.0), 0, 1.0), (click, dur * 0.55, 1.0))
+    syn = dsp.pad(syn, sec(dur))[: sec(dur)]
+    growl = _rec_pool(("FSgrowl_big_", "FSdog_growl_"), 1.5)
+    scr = _rec_pool(("WEAPSwrd_SwordScrape",), 1.0)
+    if not growl:
+        return syn
+    g, pk = growl[int(rng.integers(len(growl)))]
+    real = fit_rec(resample_pitch(g, -3 + pitch * 0.3 + rng.uniform(-1, 1)), pk, dur, 0.6)
+    real = real * env_points(dur, [(0, 0), (dur * 0.6, 1), (dur, 0)])
+    if scr:
+        sc, spk = scr[int(rng.integers(len(scr)))]
+        real = real + hp(fit_rec(sc, spk, dur, 0.55), 1200) * 0.35 * (np.sqrt(np.mean(real ** 2)) / (np.sqrt(np.mean(sc ** 2)) + 1e-9))
+    out = _blend(real, syn, 0.85, 0.25)
+    return mix((out, 0, 1.0), (click * 0.6, dur * 0.55, 1.0))[: sec(dur)]
 
 
 def creature_vox(rng, prefix: str, semis: float = 0.0, stretch: float = 1.0, grit: float = 0.0,

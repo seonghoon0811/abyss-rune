@@ -127,6 +127,18 @@ def fs_loop(group: str, rng, dur: float, lpf: float | None = None, hpf: float | 
     return y
 
 
+def fire_real(d: float, rng, size: float = 1.0) -> np.ndarray:
+    """불 타는 소리(모노) d초: 진짜 불 녹음(크기에 따라 횃불·모닥불·큰 불)이 주, 합성 불은 결만 0.3(g1.3.234 — 기술 불길이 합성뿐이었음)."""
+    grp = "fire_torch" if size < 0.5 else ("fire_camp" if size < 1.5 else "fire_big")
+    syn = dsp.fire_bed(d, rng, size)
+    try:
+        real = fs_loop(grp, rng, max(d, 2.0)).mean(axis=1)[: sec(d)]
+        real = dsp.pad(real, sec(d))[: sec(d)]
+    except (KeyError, IndexError, ValueError):
+        return syn
+    return (real * (_rms(syn) / _rms(real)) * 0.85 + syn * 0.3).astype(np.float32)
+
+
 def fs_one(group: str, rng, maxlen: float = 4.0, semis: float = 0.0, thr: float = -32) -> np.ndarray:
     """Freesound 묶음에서 소리 덩어리 하나(울음 한 번·물방울 하나 등)."""
     x = kit.seg(f"FS{group}_", rng, thr, 0.08, maxlen)

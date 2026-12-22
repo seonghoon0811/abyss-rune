@@ -6,6 +6,7 @@ import numpy as np
 import dsp
 import kit
 from bank import snd
+from r_world import fire_real
 from dsp import bp, env_exp, env_points, hp, lp, mix, noise, osc, pick, resample_pitch, sec
 
 # ------------------------------------------------------------------ 발소리
@@ -366,7 +367,7 @@ def _m_bolt(rng, i):
 @snd("proj/bolt_fly", n=4, cat="skill", vol=-10, max=4, dist=22, desc="룬 탄이 나는 소리(작은 불꽃 덩이가 웅)")
 def _bolt_fly(rng, i):
     d = 0.6
-    return mix((dsp.fire_bed(d, rng, 0.3) * env_points(d, [(0, 0), (0.1, 1), (d, 0)]), 0, 1.0),
+    return mix((fire_real(d, rng, 0.3) * env_points(d, [(0, 0), (0.1, 1), (d, 0)]), 0, 1.0),
                (kit.glass_hum(d, rng, dsp.mtof(74)) * env_points(d, [(0, 0), (0.1, 0.3), (d, 0)]), 0, 1.0))
 
 
