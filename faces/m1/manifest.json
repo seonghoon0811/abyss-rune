@@ -1,0 +1,330 @@
+{
+ "round": "m1",
+ "sex": "m",
+ "mf": "-1.5",
+ "seed": 21,
+ "sigma": 0.9,
+ "pull": 0.55,
+ "ideal": 1.0,
+ "candidates": [
+  {
+   "n": 1,
+   "name": "Cand_01",
+   "asset": "/Game/Hero/m1/Cand_01",
+   "seed": 354226307,
+   "coefficients": "C:/AbyssMH/Saved/Faces\\m1\\Cand_01_coefficients.json",
+   "coef_count": 1397,
+   "ideal": {
+    "landmarks": 79,
+    "moved": 47,
+    "lat_axis": 0,
+    "depth_axis": 1,
+    "forward_sign": -1.0,
+    "height_cm": 26.88,
+    "half_width_cm": 8.97
+   },
+   "body": {
+    "constraints": 30,
+    "set": {
+     "height": "height",
+     "chest": "chest",
+     "waist": "waist",
+     "hip": "hip",
+     "across shoulder": "across shoulder",
+     "fat": "fat",
+     "masculine/feminine": "masculine/feminine",
+     "muscularity": "muscularity"
+    }
+   },
+   "skin_uv": [
+    0.45,
+    0.48
+   ],
+   "iris": "IRIS003",
+   "hair": "/MetaHumanCharacter/Optional/Grooms/Bindings/Hair/WI_Hair_S_SideSweptFringe.WI_Hair_S_SideSweptFringe",
+   "brows": "/MetaHumanCharacter/Optional/Grooms/Bindings/Eyebrows/WI_Eyebrows_M_Natural.WI_Eyebrows_M_Natural",
+   "lashes": "/MetaHumanCharacter/Optional/Grooms/Bindings/Eyelashes/WI_Eyelashes_S_Thin.WI_Eyelashes_S_Thin",
+   "peachfuzz": "/MetaHumanCharacter/Optional/Grooms/Bindings/Peachfuzz/WI_Peachfuzz_M_Thin.WI_Peachfuzz_M_Thin",
+   "melanin": 0.92,
+   "groom_components": [
+    "Hair_S_SideSweptFringe",
+    "Eyebrows_M_Natural",
+    null,
+    null,
+    "Eyelashes_S_Thin",
+    "Peachfuzz_M_Thin"
+   ],
+   "shots": [
+    "C:/AbyssMH/Saved/Faces\\m1\\Cand_01_front.png",
+    "C:/AbyssMH/Saved/Faces\\m1\\Cand_01_34.png",
+    "C:/AbyssMH/Saved/Faces\\m1\\Cand_01_game.png"
+   ]
+  },
+  {
+   "n": 2,
+   "name": "Cand_02",
+   "asset": "/Game/Hero/m1/Cand_02",
+   "seed": 897634528,
+   "coefficients": "C:/AbyssMH/Saved/Faces\\m1\\Cand_02_coefficients.json",
+   "coef_count": 1397,
+   "ideal": {
+    "landmarks": 79,
+    "moved": 47,
+    "lat_axis": 0,
+    "depth_axis": 1,
+    "forward_sign": -1.0,
+    "height_cm": 26.79,
+    "half_width_cm": 8.93
+   },
+   "body": {
+    "constraints": 30,
+    "set": {
+     "height": "height",
+     "chest": "chest",
+     "waist": "waist",
+     "hip": "hip",
+     "across shoulder": "across shoulder",
+     "fat": "fat",
+     "masculine/feminine": "masculine/feminine",
+     "muscularity": "muscularity"
+    }
+   },
+   "skin_uv": [
+    0.5,
+    0.5
+   ],
+   "iris": "IRIS007",
+   "hair": "/MetaHumanCharacter/Optional/Grooms/Bindings/Hair/WI_Hair_M_SideSweptFringe.WI_Hair_M_SideSweptFringe",
+   "brows": "/MetaHumanCharacter/Optional/Grooms/Bindings/Eyebrows/WI_Eyebrows_M_Thick.WI_Eyebrows_M_Thick",
+   "lashes": "/MetaHumanCharacter/Optional/Grooms/Bindings/Eyelashes/WI_Eyelashes_S_Thin.WI_Eyelashes_S_Thin",
+   "peachfuzz": "/MetaHumanCharacter/Optional/Grooms/Bindings/Peachfuzz/WI_Peachfuzz_M_Thin.WI_Peachfuzz_M_Thin",
+   "melanin": 0.85,
+   "groom_components": [
+    "Hair_M_SideSweptFringe",
+    "Eyebrows_M_Thick",
+    null,
+    null,
+    "Eyelashes_S_Thin",
+    "Peachfuzz_M_Thin"
+   ],
+   "shots": [
+    "C:/AbyssMH/Saved/Faces\\m1\\Cand_02_front.png",
+    "C:/AbyssMH/Saved/Faces\\m1\\Cand_02_34.png",
+    "C:/AbyssMH/Saved/Faces\\m1\\Cand_02_game.png"
+   ]
+  },
+  {
+   "n": 3,
+   "name": "Cand_03",
+   "asset": "/Game/Hero/m1/Cand_03",
+   "seed": 897712761,
+   "coefficients": "C:/AbyssMH/Saved/Faces\\m1\\Cand_03_coefficients.json",
+   "coef_count": 1397,
+   "ideal": {
+    "landmarks": 79,
+    "moved": 47,
+    "lat_axis": 0,
+    "depth_axis": 1,
+    "forward_sign": -1.0,
+    "height_cm": 26.99,
+    "half_width_cm": 8.91
+   },
+   "body": {
+    "constraints": 30,
+    "set": {
+     "height": "height",
+     "chest": "chest",
+     "waist": "waist",
+     "hip": "hip",
+     "across shoulder": "across shoulder",
+     "fat": "fat",
+     "masculine/feminine": "masculine/feminine",
+     "muscularity": "muscularity"
+    }
+   },
+   "skin_uv": [
+    0.42,
+    0.46
+   ],
+   "iris": "IRIS002",
+   "hair": "/MetaHumanCharacter/Optional/Grooms/Bindings/Hair/WI_Hair_M_Layered.WI_Hair_M_Layered",
+   "brows": "/MetaHumanCharacter/Optional/Grooms/Bindings/Eyebrows/WI_Eyebrows_M_Full.WI_Eyebrows_M_Full",
+   "lashes": "/MetaHumanCharacter/Optional/Grooms/Bindings/Eyelashes/WI_Eyelashes_S_Thin.WI_Eyelashes_S_Thin",
+   "peachfuzz": "/MetaHumanCharacter/Optional/Grooms/Bindings/Peachfuzz/WI_Peachfuzz_M_Thin.WI_Peachfuzz_M_Thin",
+   "melanin": 0.95,
+   "groom_components": [
+    "Hair_M_Layered",
+    "Eyebrows_M_Full",
+    null,
+    null,
+    "Eyelashes_S_Thin",
+    "Peachfuzz_M_Thin"
+   ],
+   "shots": [
+    "C:/AbyssMH/Saved/Faces\\m1\\Cand_03_front.png",
+    "C:/AbyssMH/Saved/Faces\\m1\\Cand_03_34.png",
+    "C:/AbyssMH/Saved/Faces\\m1\\Cand_03_game.png"
+   ]
+  },
+  {
+   "n": 4,
+   "name": "Cand_04",
+   "asset": "/Game/Hero/m1/Cand_04",
+   "seed": 603994827,
+   "coefficients": "C:/AbyssMH/Saved/Faces\\m1\\Cand_04_coefficients.json",
+   "coef_count": 1397,
+   "ideal": {
+    "landmarks": 79,
+    "moved": 47,
+    "lat_axis": 0,
+    "depth_axis": 1,
+    "forward_sign": -1.0,
+    "height_cm": 26.86,
+    "half_width_cm": 8.95
+   },
+   "body": {
+    "constraints": 30,
+    "set": {
+     "height": "height",
+     "chest": "chest",
+     "waist": "waist",
+     "hip": "hip",
+     "across shoulder": "across shoulder",
+     "fat": "fat",
+     "masculine/feminine": "masculine/feminine",
+     "muscularity": "muscularity"
+    }
+   },
+   "skin_uv": [
+    0.55,
+    0.5
+   ],
+   "iris": "IRIS009",
+   "hair": "/MetaHumanCharacter/Optional/Grooms/Bindings/Hair/WI_Hair_S_Messy.WI_Hair_S_Messy",
+   "brows": "/MetaHumanCharacter/Optional/Grooms/Bindings/Eyebrows/WI_Eyebrows_M_FlatThick.WI_Eyebrows_M_FlatThick",
+   "lashes": "/MetaHumanCharacter/Optional/Grooms/Bindings/Eyelashes/WI_Eyelashes_S_Thin.WI_Eyelashes_S_Thin",
+   "peachfuzz": "/MetaHumanCharacter/Optional/Grooms/Bindings/Peachfuzz/WI_Peachfuzz_M_Thin.WI_Peachfuzz_M_Thin",
+   "melanin": 0.8,
+   "groom_components": [
+    "Hair_S_Messy",
+    "Eyebrows_M_FlatThick",
+    null,
+    null,
+    "Eyelashes_S_Thin",
+    "Peachfuzz_M_Thin"
+   ],
+   "shots": [
+    "C:/AbyssMH/Saved/Faces\\m1\\Cand_04_front.png",
+    "C:/AbyssMH/Saved/Faces\\m1\\Cand_04_34.png",
+    "C:/AbyssMH/Saved/Faces\\m1\\Cand_04_game.png"
+   ]
+  },
+  {
+   "n": 5,
+   "name": "Cand_05",
+   "asset": "/Game/Hero/m1/Cand_05",
+   "seed": 1028860422,
+   "coefficients": "C:/AbyssMH/Saved/Faces\\m1\\Cand_05_coefficients.json",
+   "coef_count": 1397,
+   "ideal": {
+    "landmarks": 79,
+    "moved": 45,
+    "lat_axis": 0,
+    "depth_axis": 1,
+    "forward_sign": -1.0,
+    "height_cm": 26.83,
+    "half_width_cm": 8.91
+   },
+   "body": {
+    "constraints": 30,
+    "set": {
+     "height": "height",
+     "chest": "chest",
+     "waist": "waist",
+     "hip": "hip",
+     "across shoulder": "across shoulder",
+     "fat": "fat",
+     "masculine/feminine": "masculine/feminine",
+     "muscularity": "muscularity"
+    }
+   },
+   "skin_uv": [
+    0.47,
+    0.45
+   ],
+   "iris": "IRIS005",
+   "hair": "/MetaHumanCharacter/Optional/Grooms/Bindings/Hair/WI_Hair_S_Casual.WI_Hair_S_Casual",
+   "brows": "/MetaHumanCharacter/Optional/Grooms/Bindings/Eyebrows/WI_Eyebrows_M_Dense.WI_Eyebrows_M_Dense",
+   "lashes": "/MetaHumanCharacter/Optional/Grooms/Bindings/Eyelashes/WI_Eyelashes_S_Thin.WI_Eyelashes_S_Thin",
+   "peachfuzz": "/MetaHumanCharacter/Optional/Grooms/Bindings/Peachfuzz/WI_Peachfuzz_M_Thin.WI_Peachfuzz_M_Thin",
+   "melanin": 0.9,
+   "groom_components": [
+    "Hair_S_Casual",
+    "Eyebrows_M_Dense",
+    null,
+    null,
+    "Eyelashes_S_Thin",
+    "Peachfuzz_M_Thin"
+   ],
+   "shots": [
+    "C:/AbyssMH/Saved/Faces\\m1\\Cand_05_front.png",
+    "C:/AbyssMH/Saved/Faces\\m1\\Cand_05_34.png",
+    "C:/AbyssMH/Saved/Faces\\m1\\Cand_05_game.png"
+   ]
+  },
+  {
+   "n": 6,
+   "name": "Cand_06",
+   "asset": "/Game/Hero/m1/Cand_06",
+   "seed": 463887275,
+   "coefficients": "C:/AbyssMH/Saved/Faces\\m1\\Cand_06_coefficients.json",
+   "coef_count": 1397,
+   "ideal": {
+    "landmarks": 79,
+    "moved": 46,
+    "lat_axis": 0,
+    "depth_axis": 1,
+    "forward_sign": -1.0,
+    "height_cm": 26.9,
+    "half_width_cm": 9.01
+   },
+   "body": {
+    "constraints": 30,
+    "set": {
+     "height": "height",
+     "chest": "chest",
+     "waist": "waist",
+     "hip": "hip",
+     "across shoulder": "across shoulder",
+     "fat": "fat",
+     "masculine/feminine": "masculine/feminine",
+     "muscularity": "muscularity"
+    }
+   },
+   "skin_uv": [
+    0.4,
+    0.5
+   ],
+   "iris": "IRIS001",
+   "hair": "/MetaHumanCharacter/Optional/Grooms/Bindings/Hair/WI_Hair_S_SlickBack.WI_Hair_S_SlickBack",
+   "brows": "/MetaHumanCharacter/Optional/Grooms/Bindings/Eyebrows/WI_Eyebrows_M_Swept.WI_Eyebrows_M_Swept",
+   "lashes": "/MetaHumanCharacter/Optional/Grooms/Bindings/Eyelashes/WI_Eyelashes_S_Thin.WI_Eyelashes_S_Thin",
+   "peachfuzz": "/MetaHumanCharacter/Optional/Grooms/Bindings/Peachfuzz/WI_Peachfuzz_M_Thin.WI_Peachfuzz_M_Thin",
+   "melanin": 0.88,
+   "groom_components": [
+    "Hair_S_SlickBack",
+    "Eyebrows_M_Swept",
+    null,
+    null,
+    "Eyelashes_S_Thin",
+    "Peachfuzz_M_Thin"
+   ],
+   "shots": [
+    "C:/AbyssMH/Saved/Faces\\m1\\Cand_06_front.png",
+    "C:/AbyssMH/Saved/Faces\\m1\\Cand_06_34.png",
+    "C:/AbyssMH/Saved/Faces\\m1\\Cand_06_game.png"
+   ]
+  }
+ ],
+ "errors": []
+}
