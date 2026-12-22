@@ -30,7 +30,7 @@ var fx: CombatFx
 var reach_fx: ReachFx                 ## 하늘에서·땅속으로·밀려오는 벽·늦게 터짐(g1.3.235)
 var toss: TossFx                      ## 적이 던지고 굴리는 물건(g1.3.212)
 var skill_fx: SkillFx                  ## 스킬·자동 스킬 이펙트(g1.3.53)
-var breath_fx: BreathFx               ## 숨등: 날아와 담기는 빛·붓는 순간(g1.3.225)
+var breath_fx: BreathFx               ## 숨등: 날아와 담기는 빛·붓는 순간(g1.3.274)
 var _pour_seen := 0
 var vfx: VfxKit                       ## 타격 번쩍·불티 줄·잔상 띠·빛(g1.3.130)
 var class_fx: ClassFx                  ## 길잡이·점등사 화살·탄·바닥 빛·표식·등불막(g1.3.114)
@@ -151,6 +151,8 @@ func rebuild_player() -> void:
 	skill_fx.clear_all()
 	class_fx.clear_all()
 	mod_fx.clear_all()
+	breath_fx.actor = player_view
+	breath_fx.clear_all()
 	old.queue_free()
 
 
@@ -283,6 +285,7 @@ func rehearse(progress: Callable) -> void:
 	class_fx.clear_all()
 	glyph_fx.clear_all()
 	mod_fx.clear_all()
+	breath_fx.clear_all()
 	enemy_shots.clear_all()
 	fx.clear_all()
 	_shake_req = 0.0

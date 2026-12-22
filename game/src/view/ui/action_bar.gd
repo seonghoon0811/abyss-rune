@@ -360,7 +360,10 @@ func _draw_over() -> void:
 	var st: Array[Dictionary] = []
 	for i in SLOTS.size():
 		st.append(_slot_state(i, pl))
-	UiKit.draw_breath(_over, _slot_rects[0].grow(-ICON_INSET), _light_shown, st[0]["tint"] as Color)
+	var bglow := _light_flash
+	if pl.hp < pl.hp_max * 0.35 and pl.light >= pl.light_sip * 0.5 and pl.hp > 0.0:   # 부을 때가 됨: 숨등이 숨 쉬듯 밝아짐
+		bglow = maxf(bglow, 0.35 + 0.3 * sin(Time.get_ticks_msec() * 0.007))
+	UiKit.draw_breath(_over, _slot_rects[0].grow(-ICON_INSET), _light_shown, st[0]["tint"] as Color, bglow)
 	for i in range(1, SLOTS.size()):   # 1) 스킬 그림(한 장 묶음). 0번 = 숨등(찬 만큼 차오르는 그림)
 		_over.draw_texture_rect_region(UiKit.ICONS, _slot_rects[i].grow(-ICON_INSET), UiKit.icon_region(icon_key(str(SLOTS[i][1]))), st[i]["tint"] as Color)
 	for i in SLOTS.size():   # 2) 재사용 대기 부채꼴·번쩍(도형)
@@ -552,11 +555,7 @@ func _slot_glow(r: Rect2, i: int, _st: Dictionary, pl: Player) -> void:
 	if StringName(str(SLOTS[i][1])) == &"skill_r" and pl.buff_t > 0.0:   # 함성 강화 중: 칸 둘레 은은한 호박빛
 		var pulse := 0.55 + 0.25 * sin(Time.get_ticks_msec() * 0.006)
 		_over.draw_rect(inner.grow(1.0), Color(1.0, 0.7, 0.3, pulse), false, 2.0)
-	if i == 0:
-		if _light_flash > 0.0:   # 빛이 막 담김
-			_over.draw_rect(inner, Color(1.0, 0.9, 0.68, 0.3 * _light_flash))
-		if pl.hp < pl.hp_max * 0.35 and pl.light >= pl.light_sip * 0.5 and pl.hp > 0.0:   # 부을 때가 됨: 테가 숨 쉬듯 밝아짐
-			_over.draw_rect(inner.grow(1.0), Color(1.0, 0.9, 0.68, 0.45 + 0.4 * sin(Time.get_ticks_msec() * 0.007)), false, 2.0)
+	# 숨등 칸(0)의 「빛이 막 담김」·「부을 때가 됨」은 숨등 그림 모양 그대로 밝힌다(UiKit.draw_breath glow — g1.3.276, 네모 테 뺌)
 	# 룬빛 모자람 번쩍(적 공격 붉은색 대신 푸른 잿빛)
 	if _fail[i] < 0.35:
 		_over.draw_rect(inner.grow(1.0), Color(0.6, 0.68, 0.85, 0.85 * (1.0 - _fail[i] / 0.35)), false, 3.0)

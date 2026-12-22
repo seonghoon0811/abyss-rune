@@ -47,6 +47,7 @@ var approach: float = 0.85
 var buffer: float = 0.3
 var strike: int = -1            ## 이번 칸이 타격 순간이면 타 번호(World가 판정 후 -1로)
 var swing_dir := Vector2.RIGHT  ## 이번 타가 향하는 쪽
+var step_on := false            ## 이번 타에 앞으로 내딛나(타 처음에 정함 — 보기가 내딛는 동작을 고름, g1.3.275)
 var _since_combo: float = 99.0  ## 마지막 타가 끝난 뒤 지난 시간
 var _attack_buf: float = -1.0   ## 기억해 둔 공격 입력 남은 시간
 var _dash_buf: float = -1.0
@@ -71,7 +72,7 @@ var skill_end_n: int = 0        ## 끝난 기술 수 · 마지막으로 끝난 �
 var skill_end_id := ""
 var brace_t: float = 0.0        ## 장비 「버팀」: 맞은 뒤 받는 피해가 줄어드는 남은 시간(g1.3.209)
 var riposte_t: float = 0.0      ## 장비 「되받음」: 회피 뒤 주는 피해가 느는 남은 시간
-## 숨등(g1.3.225, 옛 빛 플라스크): 생명의 빛을 담는 등. 개수가 아니라 이어진 빛 하나 — 값은 balance.json flask.
+## 숨등(g1.3.274, 옛 빛 플라스크): 생명의 빛을 담는 등. 개수가 아니라 이어진 빛 하나 — 값은 balance.json flask.
 ## 1을 누르면 한 번 붓는 양(sip)까지, 모자라면 있는 만큼 부어 그만큼 낫는다. 처치·보스가 흘린 빛·시간으로 차고, 등불을 켤 때마다 담는 양이 는다.
 var light: float = 0.0
 var light_cap: float = 100.0
@@ -524,8 +525,13 @@ func _tick_attack(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 	_turn_toward(swing_dir.angle(), dt)
 	# 내딛기(g1.3.107): 준비 40%부터 판정까지 앞으로 step m — 대검 무게를 몸이 싣는다(제자리 팔 휘두름 = '파리채')
 	var step := float(h.get("step", 0.0))
-	if step > 0.0 and w != null and (_blocked_ahead(w) or not _foe_near(w, 6.0)):
-		step = 0.0   # g1.3.193: 앞에 적이 없으면(빈 땅 휘두르기) 내딛지 않는다 — 누르고 있으면 걸어가는 것처럼 보였다   # 앞에 적 몸이 칼끝 거리 안에 있으면 그 자리에서 벤다(지나쳐 뒤를 베지 않게)
+	if act_t <= dt + 0.0001:
+		# 이번 타에 내딛나를 타 처음에 정한다(g1.3.275) — 보기가 내딛는 동작(앞발 들어 내딛고 뒷발 끌어 붙임)과
+		# 디딘 채 베는 동작 중 하나를 고른다(ActorView.COMBO_CLIPS step_anim). 중간에 적이 붙으면 아래에서 그대로 멈춘다.
+		# g1.3.193: 앞에 적이 없으면(빈 땅 휘두르기) 내딛지 않는다 — 누르고 있으면 걸어가는 것처럼 보였다
+		step_on = step > 0.0 and not (w != null and (_blocked_ahead(w) or not _foe_near(w, 6.0)))
+	if not step_on or (step > 0.0 and w != null and _blocked_ahead(w)):
+		step = 0.0   # 앞에 적 몸이 칼끝 거리 안에 있으면 그 자리에서 벤다(지나쳐 뒤를 베지 않게)
 	if step > 0.0 and act_t > wu * 0.4 and act_t - dt < wu:
 		var span := minf(act_t, wu) - maxf(act_t - dt, wu * 0.4)
 		var spd := step / maxf(wu * 0.6, 0.01)

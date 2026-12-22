@@ -56,13 +56,27 @@ static func serif() -> Font:
 
 
 ## 숨등 그림: 빛이 찬 만큼(0~1) 아래에서부터 차오른다.
-static func draw_breath(ci: CanvasItem, r: Rect2, fill: float, tint := Color.WHITE) -> void:
+## glow(0~1) = 숨등 모양 그대로 밝아짐(빛이 막 담김·부을 때가 됨) — 네모 테를 칸 위에 긋지 않는다(g1.3.276,
+## 깎인 칸 모서리와 안 맞는 얇은 네모 선이 AI 티가 났음). 빛이 찬 높이엔 숨등 안쪽 폭만큼의 밝은 빛 면을 얹어
+## 칼로 자른 듯한 일자 끝 대신 빛이 고인 수면으로 읽히게.
+static func draw_breath(ci: CanvasItem, r: Rect2, fill: float, tint := Color.WHITE, glow := 0.0) -> void:
 	ci.draw_texture_rect_region(BREATH, r, Rect2(0, 0, 256, 256), tint)
 	if fill <= 0.005:
 		return
 	var y := 0.0 if fill >= 0.995 else lerpf(BREATH_BOTTOM, BREATH_TOP, fill)
 	ci.draw_texture_rect_region(BREATH, Rect2(r.position.x, r.position.y + r.size.y * y, r.size.x, r.size.y * (1.0 - y)),
 		Rect2(256, 256 * y, 256, 256 * (1.0 - y)), tint)
+	if glow > 0.0:
+		var g := Color(tint.r * 1.7, tint.g * 1.6, tint.b * 1.4, clampf(glow, 0.0, 1.0) * 0.8)
+		ci.draw_texture_rect_region(BREATH, Rect2(r.position.x, r.position.y + r.size.y * y, r.size.x, r.size.y * (1.0 - y)),
+			Rect2(256, 256 * y, 256, 256 * (1.0 - y)), g)
+	if fill < 0.995:
+		# 수면: 찬 높이 위아래 얇은 띠를 가득 그림의 같은 자리로 밝게 — 숨등 안쪽 모양을 따라 휘고, 숨 쉬듯 조금 일렁임
+		var h := 0.035
+		var wob := 0.006 * sin(Time.get_ticks_msec() * 0.004)
+		var y0 := clampf(y - h * 0.6 + wob, 0.0, 1.0)
+		ci.draw_texture_rect_region(BREATH, Rect2(r.position.x, r.position.y + r.size.y * y0, r.size.x, r.size.y * h),
+			Rect2(256, 256 * y0, 256, 256 * h), Color(tint.r * 1.9, tint.g * 1.8, tint.b * 1.5, 0.75))
 
 
 ## 스킬 그림 한 칸(묶음 안 자리). 없는 종류면 빈 상자.

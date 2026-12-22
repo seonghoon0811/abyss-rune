@@ -366,7 +366,7 @@ func test_dungeon_mid_lamp_becomes_shortcut() -> void:
 	check(w.player.pos.distance_to(at) < 4.0, "다시 들어오면 등불 곁에서 시작(%.1fm)" % w.player.pos.distance_to(at))
 
 
-## g1.3.225 숨등: 개수가 아니라 이어진 빛. 부은 만큼 낫고, 처치·시간·보스로 차고, 등불을 켜면 더 많이 담는다.
+## g1.3.274 숨등: 개수가 아니라 이어진 빛. 부은 만큼 낫고, 처치·시간·보스로 차고, 등불을 켜면 더 많이 담는다.
 func test_breath_pours_and_refills() -> void:
 	var w := _world()
 	var p := w.player
@@ -377,13 +377,15 @@ func test_breath_pours_and_refills() -> void:
 	cmd.presses[&"flask"] = true
 	w.step(cmd)
 	check(absf(p.light - (p.light_cap - p.light_sip)) < 0.1, "한 번 붓는 양만 줄어듦(%.1f)" % p.light)
-	check(p.hp > p.hp_max * 0.3 and p.hp < p.hp_max * 0.5, "앞몫은 바로, 나머지는 퍼져서(%.0f)" % p.hp)
+	# 값은 balance flask에서(g1.3.276 회복 값이 0.45 → 0.2로 바뀜): 바로 낫는 몫 = heal × burst, 나머지는 time초에 퍼짐
+	var now := p.flask_heal * float(p._light_cfg.get("burst", 0.0))
+	check(p.hp > p.hp_max * (0.2 + now * 0.9) and p.hp < p.hp_max * (0.2 + p.flask_heal * 0.95), "앞몫은 바로, 나머지는 퍼져서(%.0f)" % p.hp)
 	w.step(cmd)
 	eq(p.pour_n, 1, "연달아 눌러도 잠깐은 한 번만")
 	cmd.clear_presses()
 	for i in 90:
 		w.step(cmd)
-	check(p.hp >= p.hp_max * 0.64, "1.5초 뒤 45%% 넘게 나음(%.0f)" % p.hp)
+	check(p.hp >= p.hp_max * (0.2 + p.flask_heal) - 1.0, "1.5초 뒤 한 번 붓는 몫(%.0f%%)을 다 나음(%.0f)" % [p.flask_heal * 100.0, p.hp])
 	var before := p.light
 	p.on_kill()
 	var one := p.light - before
