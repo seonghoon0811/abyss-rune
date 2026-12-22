@@ -11,7 +11,7 @@ const G_HIGH := 1.9
 const STEP := 0.18
 const SOFT := ["grass", "leaf", "leaves", "fern", "cloth", "flag", "smoke", "fire", "flame", "mist", "fog", "glow", "light", "beam", "ember",
 	"spark", "npc", "animal", "marker", "label", "shroom", "vine", "ivy", "veil", "dust", "shadow", "cover", "scatter", "decal", "halo", "water",
-	"camp_m", "camp_f", "camp_elder", "tent", "awning", "canopy", "rope", "banner", "smith"]
+	"camp_m", "camp_f", "camp_elder", "tent", "awning", "canopy", "rope", "banner", "smith", "laundry", "hang_roots", "field_dead"]   # 뒤 셋은 일부러 지나가게 둔 것(MapDef.SOLID_SKIP)
 var _who: Dictionary = {}   ## 칸 번호 → 모델 이름
 var _now := ""
 
@@ -22,8 +22,16 @@ func _audit(id: String, mv: MapView) -> int:
 	seen.resize(n.w * n.h)
 	_who.clear()
 	_paint_meshes(mv, mv, n, seen)
+	# 상호작용 물건은 규칙(Interacts.post_tick, block_r)이 몸을 밀어내므로 뺀다
+	var br: Dictionary = _world.data.section("interact").get("block_r", {})
+	for it: Dictionary in Interacts.items_of(_world.map):
+		var r := float(br.get(str(it["what"]), 0.0)) + 0.45
+		for i: int in _who.keys():
+			if n.center_of(Vector2i(i % n.w, i / n.w)).distance_to(it["pos"]) < r:
+				_who.erase(i)
 	var per := {}
 	var cells := 0
+	var deep := 0   # 사방이 걷는 칸 = 가장자리에 살짝 걸친 것이 아니라 정말 뚫고 지나감
 	for i: int in _who:
 		if n.walk[i] != 1:
 			continue
@@ -39,13 +47,20 @@ func _audit(id: String, mv: MapView) -> int:
 		cells += 1
 		var nm: String = _who[i]
 		if not per.has(nm):
-			per[nm] = [0, n.center_of(c)]
+			per[nm] = [0, n.center_of(c), 0]
 		per[nm][0] += 1
-	_report.append("== %s 뚫고 지나가는 칸 %d" % [id, cells])
+		var open := true
+		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			open = open and n.walk[(c.y + d.y) * n.w + c.x + d.x] == 1
+		if open:
+			deep += 1
+			per[nm][2] += 1
+			per[nm][1] = n.center_of(c)
+	_report.append("== %s 뚫고 지나가는 칸 %d (깊이 %d)" % [id, cells, deep])
 	var ks := per.keys()
-	ks.sort_custom(func(a: String, b: String) -> bool: return int(per[a][0]) > int(per[b][0]))
+	ks.sort_custom(func(a: String, b: String) -> bool: return int(per[a][2]) > int(per[b][2]))
 	for k: String in ks.slice(0, 30):
-		_report.append("   %4d칸 %s 예 (%.1f, %.1f)" % [per[k][0], k, (per[k][1] as Vector2).x, (per[k][1] as Vector2).y])
+		_report.append("   %4d칸 깊이 %4d %s 예 (%.1f, %.1f)" % [per[k][0], per[k][2], k, (per[k][1] as Vector2).x, (per[k][1] as Vector2).y])
 	return cells
 
 

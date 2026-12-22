@@ -41,16 +41,47 @@ func build(m: MapDef, cell_size: float, clearance_m: float) -> void:
 	origin = (box.position / cell).floor() * cell
 	w = ceili((box.end.x - origin.x) / cell)
 	h = ceili((box.end.y - origin.y) / cell)
-	raw.resize(w * h)
-	raw.fill(0)
-	for s in m.areas:
-		_raster(s, 1)
-	for b in m.blocks:
-		_raster(b, 0)
-	_erode()
-	islands = _keep_reachable(m.spawn)
+	for pass_i in 3:
+		raw.resize(w * h)
+		raw.fill(0)
+		for s in m.areas:
+			_raster(s, 1)
+		for b in m.blocks:
+			_raster(b, 0)
+		_erode()
+		var before := walk.duplicate()
+		islands = _keep_reachable(m.spawn)
+		if islands < CUT_CELLS or not _drop_cutters(m, before):
+			break
 	_build_astar()
 	build_ms = Time.get_ticks_msec() - t0
+
+
+const CUT_CELLS := 120   ## 이만큼(약 30㎡) 넘게 잘려 나가면 꾸밈 소품이 길을 끊은 것으로 본다(집 한 채 속은 이보다 작다)
+
+## 꾸밈 소품(soft)이 문간을 메워 방이 통째로 잘렸으면, 잘린 쪽과 남은 쪽에 함께 닿은 것을 걷어 낸다. 걷어 냈으면 true(다시 굽는다).
+func _drop_cutters(m: MapDef, before: PackedByteArray) -> bool:
+	var drop: Array[MapShape] = []
+	for b in m.blocks:
+		if not b.soft:
+			continue
+		var box := b.bbox.grow(clearance + cell * 2.0)
+		var a := cell_of(box.position)
+		var z := cell_of(box.end)
+		var lost := false
+		var kept := false
+		for y in range(maxi(a.y, 0), mini(z.y, h - 1) + 1):
+			for x in range(maxi(a.x, 0), mini(z.x, w - 1) + 1):
+				var i := y * w + x
+				if walk[i] == 1:
+					kept = true
+				elif before[i] == 1:
+					lost = true
+		if lost and kept:
+			drop.append(b)
+	for b in drop:
+		m.blocks.erase(b)
+	return not drop.is_empty()
 
 
 # ------------------------------------------------------------------ 문(g1.3.178)
