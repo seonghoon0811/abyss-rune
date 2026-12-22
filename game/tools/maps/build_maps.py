@@ -1282,7 +1282,7 @@ def under_01():
     for wid_, zid, zname, fac, look, edge, cover, pts in [
             ('u_cavern', 'u1', None, None, 'cave', 'cave', 'moss',
              [(-28, -30), (-15, -44), (5, -48), (25, -44), (38, -32), (32, -14), (14, -8), (-8, -12), (-22, -18)]),
-            ('u_shroom', 'u7', '버섯 숲 굴', 'beasts', 'glowmoss', 'cave', 'moss',
+            ('u_shroom', 'u11', '버섯 숲 굴', 'beasts', 'glowmoss', 'cave', 'moss',
              [(-88, -42), (-74, -58), (-56, -56), (-44, -44), (-46, -28), (-60, -20), (-80, -24)]),
             ('u_market', 'u8', '무너진 시장', '', 'ash', 'cave', 'gravel',
              [(-60, -98), (-44, -112), (-20, -112), (-4, -100), (-10, -86), (-30, -84), (-50, -84)]),
@@ -1297,15 +1297,15 @@ def under_01():
                     z['areas'].append(wid_)
         else:
             Z.append(dict(id=zid, name=zname, faction=fac, areas=[wid_]))
-    A += [path([(-46, -36), (-36, -30)], 6.0, 'cave', id='u7_u2', edge='cave'),
+    A += [path([(-46, -36), (-36, -30)], 6.0, 'cave', id='u11_u2', edge='cave'),
           path([(-36, -84), (-34, -78)], 6.0, 'cave', id='u8_u3', edge='cave'),
           path([(-30, 4), (-36, -4)], 6.0, 'cave', id='u9_u2', edge='cave'),
           path([(58, -18), (66, -20)], 6.0, 'cave', id='u10_u5', edge='cave')]
-    for pid, zid in [('u7_u2', 'u7'), ('u8_u3', 'u8'), ('u9_u2', 'u9'), ('u10_u5', 'u10')]:
+    for pid, zid in [('u11_u2', 'u11'), ('u8_u3', 'u8'), ('u9_u2', 'u9'), ('u10_u5', 'u10')]:
         for z in Z:
             if z['id'] == zid:
                 z['areas'].append(pid)
-    L += [dict(id='shaft_u7', look='sky_shaft', at=[-66.0, -40.0], r=4.0, h=30.0, solid=False, name='버섯 굴 틈'),
+    L += [dict(id='shaft_u11', look='sky_shaft', at=[-66.0, -40.0], r=4.0, h=30.0, solid=False, name='버섯 굴 틈'),
           dict(id='shaft_u8', look='sky_shaft', at=[-32.0, -98.0], r=6.0, h=32.0, solid=False, name='시장이 꺼진 구멍'),
           dict(id='shaft_u9', look='sky_shaft', at=[8.0, 24.0], r=7.0, h=32.0, solid=False, name='밭이 꺼진 구멍'),
           dict(id='shaft_u0', look='sky_shaft', at=[6.0, -30.0], r=5.0, h=34.0, solid=False, name='큰 동굴 틈')]
@@ -1320,13 +1320,13 @@ def under_01():
           prop('big_shroom_a', (-70, -50), 20), prop('big_shroom_b', (-58, -30), 140), prop('big_shroom_b', (-82, -34), 260),
           prop('hay_rot', (-10, 26), 30), prop('dead_tree_b', (16, 28), 0), prop('fallen_log', (-24, 12), 60),
           prop('great_conduit', (80, -30), 70), prop('rt_vein', (90, -12), 200), prop('conduit_frag', (72, -6), 20)]
-    kits = {'u7': ['glow_shrooms', 'crystal_cluster_b', 'fallen_log', 'big_shroom_b', 'ash_lying_a'],
+    kits = {'u11': ['glow_shrooms', 'crystal_cluster_b', 'fallen_log', 'big_shroom_b', 'ash_lying_a'],
             'u8': ['rubble_b', 'ruin_beam', 'crate', 'sacks', 'barrel', 'traveler_pack'],
             'u9': ['hay_rot', 'stump', 'fallen_log', 'grass_tuft', 'rubble_a', 'ruin_beam'],
             'u10': ['conduit_frag', 'rubble_a', 'crystal_cluster_b', 'rubble_b'],
             'u1': ['rubble_b', 'glow_shrooms', 'fallen_log', 'crystal_cluster_b', 'ruin_beam', 'traveler_pack']}
     pois = [tuple(l_['at']) for l_ in L] + [tuple(m_['at']) for m_ in M] + [tuple(pr['at']) for pr in P]
-    zone_of_new = {'u_cavern': 'u1', 'u_shroom': 'u7', 'u_market': 'u8', 'u_field': 'u9', 'u_canal': 'u10'}
+    zone_of_new = {'u_cavern': 'u1', 'u_shroom': 'u11', 'u_market': 'u8', 'u_field': 'u9', 'u_canal': 'u10'}
     k_i = 0
     for a in A:
         if a.get('id') not in zone_of_new:
@@ -1346,7 +1346,7 @@ def under_01():
             P.append(prop(kit[k_i % len(kit)], (round(at[0], 1), round(at[1], 1)), (k_i * 67) % 360))
             k_i += 1
             pois.append(at)
-    zone_cover = {'u1': 'moss', 'u3': 'moss', 'u4': 'moss', 'u5': 'gravel', 'u2': 'gravel', 'u7': 'moss', 'u9': 'moss', 'u8': 'gravel'}
+    zone_cover = {'u1': 'moss', 'u3': 'moss', 'u4': 'moss', 'u5': 'gravel', 'u2': 'gravel', 'u11': 'moss', 'u9': 'moss', 'u8': 'gravel'}
     zone_of = {aid: z['id'] for z in Z for aid in z['areas']}
     for a in A:
         c = zone_cover.get(zone_of.get(a.get('id')), '')
@@ -1467,7 +1467,7 @@ def dungeon_01():
                    dict(to='rift_01', name='속삭이는 균열로 내려가는 틈'),
                    dict(to='field_01', at=[161.5, -103.5], name='지상으로'),
                    # g1.3.113 뼈대(6단계 월드 설계안 v2 6-3): 바둑판 납골 회랑 — 좁고 곧은 통로, 긴 벽감 회랑 방, 고리 여럿
-                   layout='catacomb', cell=25.0, main_rooms=[8, 9], loops=[2, 4], corridor_w=[3.2, 4.2],
+                   layout='catacomb', cell=25.0, main_rooms=[8, 9], loops=[2, 4], corridor_w=[3.2, 4.2], room_gap=11.0,
                    records=[dict(title='묘지기의 일지', text='태양이 떨어진 해, 묻힌 이들이 몸을 일으켰다. 룬이 깃든 뼈는 썩지 않는다. 나는 문을 안에서 잠근다. 누가 이걸 읽는다면 — 나가는 길에 문을 다시 잠가 다오.'),
                             dict(title='덧새긴 비문', text='「빛을 찾아 아래로 간 순례자 엘다, 여기 잠들다.」 그 밑에 손톱으로 긁은 글씨가 있다. — 아래에도 빛은 없었다.')])
 

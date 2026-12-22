@@ -32,6 +32,8 @@ var base_dmg: float
 var crit: float
 var crit_mul: float
 var rune: float
+var rune_spent := 0.0           ## 지금까지 기술에 쓴 룬빛(타오름이 읽는다)
+var ult_n := 0                  ## 지금까지 쓴 궁극기 수
 var rune_max: float
 
 enum Act { FREE, ATTACK, DASH, DOWN, SKILL }
@@ -49,6 +51,7 @@ var _since_combo: float = 99.0  ## 마지막 타가 끝난 뒤 지난 시간
 var _attack_buf: float = -1.0   ## 기억해 둔 공격 입력 남은 시간
 var _dash_buf: float = -1.0
 var attack_target: int = -1     ## 다가가서 벨 적 id(-1 = 없음)
+var _press_target := -1   ## 좌클릭을 누른 순간 커서 아래 적(g1.3.193 — 끄는 동안 지나간 적에게는 안 걸어감)
 var dash_dist: float
 var dash_time: float
 var dash_iframe: float
@@ -360,6 +363,7 @@ func tick(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 		drink()
 	if cmd.attack_pressed:
 		_attack_buf = buffer
+		_press_target = cmd.target_id   # 누른 순간 커서 아래 적(이 적에게만 다가감, g1.3.193)
 	if cmd.pressed(&"dash"):
 		_dash_buf = buffer
 	for k: StringName in SKILL_KEYS:
@@ -389,6 +393,11 @@ func tick(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 			return
 	elif cmd.move_held or cmd.move_pressed:
 		attack_target = -1
+	if attack_target >= 0 and w != null and not cmd.attack_held and _attack_buf <= 0.0:
+		attack_target = -1   # g1.3.193(성훈 님 「좌클릭이 맘대로 이동」): 손을 떼면 쫓기를 바로 멈춘다
+		_approach_best = INF
+		_approach_stall = 0.0
+		stop()
 	if attack_target >= 0 and w != null:
 		_approach_target(w, dt)
 		return
@@ -404,6 +413,11 @@ func _try_attack(cmd: PlayerCmd, w: World) -> bool:
 		if e != null and e.targetable():
 			var gap := pos.distance_to(e.pos) - radius - e.radius
 			if gap > float(hit_def["range"]) * approach or not _shot_open(e, hit_def, gap):
+				# g1.3.193: 누른 채 끄는 동안 커서가 지나간 먼 적에게 걸어가지 않는다 — 적을 새로 눌렀을 때만 다가감
+				if attack_target != e.id and e.id != _press_target:
+					var dn := e.pos - pos
+					_start_swing(dn.normalized() if dn.length_squared() > 0.01 else Vector2.from_angle(facing))
+					return true
 				if attack_target != e.id:
 					_approach_best = INF
 					_approach_stall = 0.0
@@ -481,8 +495,8 @@ func _tick_attack(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 	_turn_toward(swing_dir.angle(), dt)
 	# 내딛기(g1.3.107): 준비 40%부터 판정까지 앞으로 step m — 대검 무게를 몸이 싣는다(제자리 팔 휘두름 = '파리채')
 	var step := float(h.get("step", 0.0))
-	if step > 0.0 and w != null and _blocked_ahead(w):
-		step = 0.0   # 앞에 적 몸이 칼끝 거리 안에 있으면 그 자리에서 벤다(지나쳐 뒤를 베지 않게)
+	if step > 0.0 and w != null and (_blocked_ahead(w) or not _foe_near(w, 6.0)):
+		step = 0.0   # g1.3.193: 앞에 적이 없으면(빈 땅 휘두르기) 내딛지 않는다 — 누르고 있으면 걸어가는 것처럼 보였다   # 앞에 적 몸이 칼끝 거리 안에 있으면 그 자리에서 벤다(지나쳐 뒤를 베지 않게)
 	if step > 0.0 and act_t > wu * 0.4 and act_t - dt < wu:
 		var span := minf(act_t, wu) - maxf(act_t - dt, wu * 0.4)
 		var spd := step / maxf(wu * 0.6, 0.01)
@@ -522,6 +536,14 @@ func _tick_attack(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 
 
 ## 내딛기 멈춤(g1.3.107): 휘두르는 쪽 ±60° 안, 몸 가장자리끼리 1.2m 안에 적이 있나.
+## reach m 안에 싸울 적이 있나(내딛기는 싸움 중에만 — 빈 땅 휘두르기는 제자리, g1.3.193).
+func _foe_near(w: World, reach: float) -> bool:
+	for e in w.enemies:
+		if e.targetable() and e.pos.distance_to(pos) - e.radius - radius <= reach:
+			return true
+	return false
+
+
 func _blocked_ahead(w: World) -> bool:
 	for e in w.enemies:
 		if not e.targetable():
@@ -653,6 +675,9 @@ func _try_skill(cmd: PlayerCmd) -> bool:
 		_skill_buf = -1.0
 		return false
 	rune -= cost
+	rune_spent += cost
+	if k == &"ult" and not again:
+		ult_n += 1
 	var cd_full := float(def.get("cd", 1.0)) * maxf(1.0 - growth.oath("cd") - growth.gear("cd") - (growth.oath("ult_cd") if k == &"ult" else 0.0), 0.3)
 	cast_recast = again
 	cast_final = false

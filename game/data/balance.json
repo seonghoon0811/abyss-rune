@@ -1766,8 +1766,16 @@
     "per_zone": 8,
     "pack_k": 1.5,
     "gap_k": 0.77,
-    "entrance_clear": 32, "entrance_near": 64, "entrance_guard": 16, "near_max": 3, "near_hp_k": 0.6, "reward_near": 90,
-    "alpha_lv": 5, "pack_base": 4, "pack_per_lv": 1, "max_awake": 2,
+    "entrance_clear": 32,
+    "entrance_near": 64,
+    "entrance_guard": 16,
+    "near_max": 3,
+    "near_hp_k": 0.6,
+    "reward_near": 90,
+    "alpha_lv": 5,
+    "pack_base": 4,
+    "pack_per_lv": 1,
+    "max_awake": 2,
     "respawn_time": 300,
     "respawn_far": 32,
     "horde": {
@@ -17452,5 +17460,192 @@
       "rank": 8,
       "unique": 6
     }
+  },
+  "turns": {
+    "_note": "켜진 룬(공격 순번)과 빛 끊기(g1.3.216·217, RuneTurns, 기획서 17 2장·시트 05 공격_순번·배치_기준). zones = 규칙을 쓰는 구역(* = 게임 전체). tiers = 레벨이 lv 이하일 때의 단: 함께 켜질 수 있는 끝(all 전체, 나머지는 역할마다)과 잇달아 켜지는 사이 gap초는 내 레벨로, 닿은 뒤 숨 고르기 settle초·알아채는 거리 끝 aggro_max·다가오는 빠르기 run_k배(끝 run_max, 아래 끝 run_min)·준비 동작 windup_k배·네임드 기술 박자 named_tempo배는 적 레벨로 고른다. notice = 알아챈 뒤 살피는 초. view = 화면에 보이는 땅(m, 45도 카메라 앞뒤와 좌우 반폭). break_hp = 튄 빛의 피해(끊긴 적 최대 생명의 몫), dark = 끊긴 뒤 새 룬이 안 켜지는 초, chain = 잇달아 튀는 끝. break_on = 빛 끊기를 켬(봇 비교용).",
+    "zones": {
+      "*": []
+    },
+    "tiers": [
+      {
+        "lv": 5,
+        "all": 2,
+        "melee": 2,
+        "shot": 1,
+        "bomb": 1,
+        "elite": 1,
+        "gap": 0.7,
+        "settle": 0.9,
+        "aggro_max": 9,
+        "run_k": 0.75,
+        "run_max": 4.0,
+        "windup_k": 1.5,
+        "named_tempo": 1.3
+      },
+      {
+        "lv": 15,
+        "all": 4,
+        "melee": 3,
+        "shot": 1,
+        "bomb": 1,
+        "elite": 1,
+        "gap": 0.4,
+        "settle": 0.7,
+        "aggro_max": 10,
+        "run_k": 0.85,
+        "run_max": 4.6,
+        "windup_k": 1.3,
+        "named_tempo": 1.15
+      },
+      {
+        "lv": 70,
+        "all": 6,
+        "melee": 4,
+        "shot": 2,
+        "bomb": 2,
+        "elite": 1,
+        "gap": 0.2,
+        "settle": 0.5,
+        "aggro_max": 12,
+        "run_k": 0.95,
+        "run_max": 5.2,
+        "windup_k": 1.15,
+        "named_tempo": 1.0
+      },
+      {
+        "lv": 999,
+        "all": 8,
+        "melee": 5,
+        "shot": 3,
+        "bomb": 2,
+        "elite": 2,
+        "gap": 0.1,
+        "settle": 0.4,
+        "aggro_max": 12,
+        "run_k": 1.0,
+        "run_max": 5.6,
+        "windup_k": 1.1,
+        "named_tempo": 1.0
+      }
+    ],
+    "notice": 0.5,
+    "run_min": 2.6,
+    "view": {
+      "up": 9.5,
+      "down": 5.6,
+      "half_near": 8.4,
+      "half_far": 14.0
+    },
+    "aggro_min": 9,
+    "shot_range": 10,
+    "break_on": false,
+    "break_r": 3.0,
+    "break_n": 3,
+    "break_hp": 0.35,
+    "break_r_elite": 5.0,
+    "break_n_elite": 6,
+    "spark_t": 0.12,
+    "stun": 0.5,
+    "dark": 0.8,
+    "chain": 5
+  },
+  "kindle": {
+    "_note": "타오름과 큰 무리(g1.3.218, Kindle, 기획서 17 2-4·시트 05 타오름). kill·elite·rune(손 기술 룬빛 1마다)·ult = 오르는 점, steps = 단에 닿는 점, hold 뒤 1초에 decay씩 식음. scale = 점수 문턱과 식는 빠르기에 함께 곱함(시험 구역은 적이 기획서 들판의 5분의 1쯤이라 줄여 잡음). waves = 일어나는 몸 차례, alive_max = 함께 살아 있는 끝, next_left·next_t = 다음 물결 조건(남은 수 이하 또는 지난 초). bank = 등불에 옮길 때 빛 조각(1단·2단), win_shards = 큰 무리를 이겼을 때.",
+    "zones": {},
+    "kill": 0.5,
+    "elite": 3.0,
+    "rune": 0.04,
+    "ult": 6.0,
+    "steps": [
+      40,
+      90,
+      160
+    ],
+    "hold": 5.0,
+    "decay": 1.5,
+    "scale": 0.225,
+    "rest": 90.0,
+    "stare_r": 14.0,
+    "calm_r": 40.0,
+    "elite_r": 17.0,
+    "elite_pack": [
+      "brute",
+      "husk",
+      "husk",
+      "lunger"
+    ],
+    "hush": 2.0,
+    "warn": 1.0,
+    "ring": [
+      5.0,
+      9.0
+    ],
+    "rise": [
+      0.6,
+      1.2
+    ],
+    "stagger": 0.08,
+    "waves": [
+      [
+        "husk",
+        "husk",
+        "husk",
+        "husk",
+        "husk",
+        "husk",
+        "husk",
+        "husk",
+        "husk",
+        "husk",
+        "lunger",
+        "lunger",
+        "lunger",
+        "lunger"
+      ],
+      [
+        "husk",
+        "husk",
+        "husk",
+        "husk",
+        "husk",
+        "husk",
+        "husk",
+        "husk",
+        "husk",
+        "lunger",
+        "lunger",
+        "lunger",
+        "husk_priest",
+        "husk_priest"
+      ],
+      [
+        "brute",
+        "husk",
+        "husk",
+        "husk",
+        "husk",
+        "husk",
+        "husk",
+        "husk",
+        "husk",
+        "husk",
+        "lunger",
+        "lunger",
+        "lunger",
+        "husk_priest"
+      ]
+    ],
+    "alive_max": 40,
+    "next_left": 4,
+    "next_t": 14.0,
+    "leave_r": 40.0,
+    "leave_t": 4.0,
+    "faction": "",
+    "bank_r": 3.5,
+    "bank": [
+      2,
+      5
+    ],
+    "win_shards": 15
   }
 }
