@@ -18,6 +18,7 @@ var _world: World
 
 
 func _init() -> void:
+	GameData.wip_force = true   # 연출 전 기술도 찍는다
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="):
 			_out = arg.get_slice("=", 1)

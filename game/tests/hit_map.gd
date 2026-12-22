@@ -13,6 +13,7 @@ const SECS := {"boreumdal": 13.4, "deungdae": 8.8, "ieumjul": 6.0, "byeorak": 3.
 
 
 func _initialize() -> void:
+	GameData.wip_force = true   # 연출 전 기술도 그린다
 	for arg in OS.get_cmdline_user_args():
 		var kv := arg.trim_prefix("--").split("=", true, 1)
 		var v := kv[1] if kv.size() > 1 else ""

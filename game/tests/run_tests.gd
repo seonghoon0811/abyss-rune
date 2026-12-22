@@ -9,6 +9,7 @@ const WATCHDOG_SEC := 900.0
 
 
 func _initialize() -> void:
+	GameData.wip_force = true   # 연출 전 기술(wip)도 규칙 시험은 돈다. 뺀 판은 test_wip.gd가 따로 본다
 	# 시험 함수 안에서 실행 오류가 나면 그 함수만 멈추지만, 실행기 자체가 멈추면 영원히 기다리게 된다.
 	# → 감시 타이머로 끝낸다(종료 코드 2).
 	create_timer(WATCHDOG_SEC).timeout.connect(func() -> void:

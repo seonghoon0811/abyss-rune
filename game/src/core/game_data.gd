@@ -28,6 +28,8 @@ var _generated: Dictionary = {}   ## 만들어 쓰는 지도 id → true
 ## 지금 직업(g1.3.113, 직업 3종 기준서): balance classes.<직업>에 같은 이름 칸(player·combo·dash·skills·auto·ward…)이 있으면
 ## section()이 그 칸을 돌려준다 — 직업마다 다른 수치를 규칙 코드를 고치지 않고 바꿔 끼운다. 광전사는 맨 위 칸 그대로.
 var class_id: String = "berserker"
+## 연출 전 기술 켜기(12-23): balance growth.wip_on이 꺼져 있어도 켠다 — 시험·진화 봇·판정 그림·촬영·게임 --wip.
+static var wip_force := false
 
 
 ## 기본 데이터 파일을 읽어 검사한 결과. ok()가 false면 게임을 시작하지 않는다.
@@ -39,12 +41,39 @@ static func load_default() -> GameData:
 	data.runes = data._read_json(RUNES_PATH)
 	data.settlements = data._read_json(SETTLEMENTS_PATH)
 	data.quests = data._read_json(QUESTS_PATH)
+	data._drop_wip()
 	data._check()
 	if data.ok():
 		for map_id: String in data.balance["world"]["maps"]:
 			data.map(map_id)
 		data.map(str(data.balance["world"]["start_map"]))
 	return data
+
+
+## 연출 전 기술 빼기(12-23, 성훈 님 12-21 「빌려 쓴 동작·자리 채움으로 내놓지 말 것」): 정의에 wip true인 기술은
+## growth.wip_on도 wip_force도 꺼져 있으면 기술 묶음에서 지우고, 직업의 wip_off(처음 칸 loadout · 열리는 레벨 lv)를 덮어쓴다.
+## 규칙·진화·룬 변화는 그대로 남아 있어 스위치만 켜면 돌아온다.
+func _drop_wip() -> void:
+	if wip_force or bool((balance.get("growth", {}) as Dictionary).get("wip_on", false)):
+		return
+	var classes: Dictionary = balance.get("classes", {})
+	for cid: Variant in classes:
+		if str(cid).begins_with("_") or not classes[cid] is Dictionary:
+			continue
+		var cl: Dictionary = classes[cid]
+		for pool: String in POOLS:
+			var d: Dictionary = cl.get(pool, {})
+			for id: String in d.keys():
+				if d[id] is Dictionary and bool((d[id] as Dictionary).get("wip", false)):
+					d.erase(id)
+		var off: Dictionary = cl.get("wip_off", {})
+		if off.get("loadout") is Dictionary and cl.get("loadout") is Dictionary:
+			(cl["loadout"] as Dictionary).merge(off["loadout"], true)
+		var lv: Dictionary = off.get("lv", {})
+		var arts: Dictionary = cl.get("arts", {})
+		for id: String in lv:
+			if arts.get(id) is Dictionary:
+				arts[id]["lv"] = int(lv[id])
 
 
 ## 지도 id → 적 레벨 범위 Vector2i(낮음, 높음). data/world.json 마디의 map·lv("3~6")를 읽는다(세계 구조 스레드가 정하는 값 —
