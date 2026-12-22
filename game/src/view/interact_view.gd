@@ -44,6 +44,7 @@ const LOOKS := {
 	"rubble_rift": [["crystal_cluster_a", 0.0, -0.2, 1.3, 0.0, 0.0], ["crystal_cluster_b", 0.7, 0.3, 0.8, 40.0, 0.0],
 		["rubble_a", -0.6, 0.4, 0.55, 60.0, 0.0], ["crystal_cluster_b", -0.8, -0.3, 0.6, -30.0, 0.0]],
 	"cage": [["cage", 0.0, 0.0, 2.0, 0.0, 0.0]],
+	"none": [],
 }
 ## 부서진 뒤 남는 것(납작하게 흩어진 조각)
 const BROKEN := {
@@ -185,6 +186,8 @@ func _look_key(it: Dictionary, map: MapDef) -> String:
 	var what := str(it["what"])
 	var look := str(it["look"])
 	match what:
+		"door", "beacon":
+			return "none"   # 문은 HallView, 큰 등불은 소품이 그린다(여기는 이름표·집기만)
 		"cache", "altar":
 			return look
 		"remains":

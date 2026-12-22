@@ -215,6 +215,8 @@ const MAP: Dictionary = {
 	"markers": "list:dict",
 	"zones": "list:dict",
 	"props": "list:dict",
+	"buildings?": "list:dict",   # g1.3.178 안팎이 한 지도인 지상 던전: 벽·지붕을 세울 건물
+	"doors?": "list:dict",       # g1.3.178 반대쪽에서 여는 문·조건 문
 }
 
 const INPUT: Dictionary = {

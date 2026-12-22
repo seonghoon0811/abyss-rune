@@ -43,6 +43,11 @@ var lit_lamps: Dictionary = {}
 ## 처음 자리가 그 구역인 무리를 모두 쓰러뜨리면 되찾는다 → 그 구역 등불이 켜져 귀환 지점이 되고, 약탈단은 다시 생기지 않으며,
 ## 풀려난 사람이 야영지에 자리를 잡는다(화면). "지도id/구역id" → true, 판 안에서 유지.
 var freed: Dictionary = {}
+## 던전 안에서 한 일(g1.3.178, 지상 던전 기준서 v1): 조건 이름 → true. 연 문은 "지도id/문id". 저장에 남는다.
+## 적(보상 표식의 flag)·상호작용(표식의 flag)이 켜고, 문(need)·출구(need)·보스 무리(need)가 본다.
+var flags: Dictionary = {}
+var _due: Array[Dictionary] = []      ## 조건(need)을 기다리는 무리 — 조건이 켜지면 그 자리에 선다
+var _locked_hint_t := -99.0
 var _named_i: int = 0              ## 이 지도에 세운 네임드 수(이름 돌려 쓰기)
 var _pack_zone: Dictionary = {}      ## 무리 번호 → 처음 자리의 구역 id
 var _hold_hint_t: Dictionary = {}    ## 구역 id → 마지막 '잠긴 등불' 알림 시각
@@ -284,7 +289,7 @@ var return_point: Dictionary = {}
 ## 지금 지도의 적·무리 상태를 접어 둔다(귀환으로 떠날 때).
 func _stash_map() -> void:
 	_stash[map.id] = {"enemies": enemies.duplicate(), "by_id": _by_id.duplicate(), "packs": _packs.duplicate(),
-		"specs": _pack_specs.duplicate(), "down_t": _pack_down_t.duplicate(), "pzone": _pack_zone.duplicate()}
+		"due": _due.duplicate(), "specs": _pack_specs.duplicate(), "down_t": _pack_down_t.duplicate(), "pzone": _pack_zone.duplicate()}
 
 
 ## 지도 바꾸기(던전 입구 등). 플레이어는 새 지도의 시작점으로.
@@ -292,6 +297,7 @@ func load_map(map_id: String, arrive := Vector2.INF) -> void:
 	map = data.map(map_id)
 	visited[map.id] = true
 	nav = NavGrid.for_map(map, data.num("world.nav_cell"), data.num("world.clearance"))
+	_apply_doors()
 	player.nav = nav
 	safe_spots = Spawner.npc_spots(map)
 	safe_r = float(data.section("spawn").get("npc_guard", 10.0))
@@ -331,7 +337,16 @@ func _check_exits() -> void:
 	for mk in map.markers_of("exit"):
 		var r := float(mk.get("r", 1.5))
 		if player.pos.distance_squared_to(MapDef.marker_pos(mk)) <= r * r:
+			if str(mk.get("need", "")) != "" and not flags.has(str(mk["need"])):
+				if time - _locked_hint_t > 4.0:
+					_locked_hint_t = time
+					events.push(&"locked", {"id": str(mk.get("id", "")), "text": str(mk.get("say", "아직 갈 수 없습니다"))})
+				continue
 			_pending_map = str(mk["to"])
+			if bool(mk.get("keep", false)):
+				# 한 던전의 층 사이: 떠난 층의 적을 그대로 두고, 돌아온 층은 떠날 때 모습으로(계단 하나에 적이 되살아나지 않게)
+				_stash_map()
+				_pending_restore = true
 			var arr: Array = mk.get("arrive", [])
 			_pending_arrive = Vector2(float(arr[0]), float(arr[1])) if arr.size() == 2 else Vector2.INF
 			# 들어온 곳으로 돌아 나오기(지하 필드 g1.3.126): 같은 던전에 들판·지하 필드 두 곳에서 들어갈 수 있다 —
@@ -343,8 +358,67 @@ func _check_exits() -> void:
 				var rp: Dictionary = return_point[map.id]
 				_pending_map = str(rp["map"])
 				_pending_arrive = rp["at"]
-			events.push(&"exit_used", {"to": _pending_map, "name": str(mk.get("name", ""))})
+			events.push(&"exit_used", {"to": _pending_map, "name": str(mk.get("name", "")), "drop": bool(mk.get("drop", false))})
 			return
+
+
+# ------------------------------------------------------------------ 문·조건(g1.3.178)
+
+## 지도의 문을 지금 상태(연 문은 flags에 남음)대로 길 격자에 맞춘다. 격자는 지도마다 하나를 나눠 쓰므로 들어올 때마다.
+func _apply_doors() -> void:
+	for dr in map.doors:
+		nav.set_gate(str(dr["id"]), MapDef.door_block(dr), not door_open(dr))
+
+
+func door_open(dr: Dictionary) -> bool:
+	return flags.has(map.id + "/" + str(dr["id"]))
+
+
+func door_by_id(door_id: String) -> Dictionary:
+	for dr in map.doors:
+		if str(dr["id"]) == door_id:
+			return dr
+	return {}
+
+
+## 이 자리에서 문을 열 수 있나. 돌려줌 = "" 열 수 있음, 아니면 까닭 한 줄.
+func door_blocked_by(dr: Dictionary, from: Vector2) -> String:
+	if str(dr["kind"]) == "seal":
+		return "" if flags.has(str(dr.get("need", ""))) else str(dr.get("say", "룬 장막이 막고 있다"))
+	var at := MapDef.marker_pos(dr)
+	var side := MapShape._vec(dr["from"], "door.from", PackedStringArray()) - at
+	return "" if (from - at).dot(side) > 0.0 else str(dr.get("say", "안쪽에서 빗장이 걸려 있다"))
+
+
+func open_door(door_id: String) -> void:
+	var dr := door_by_id(door_id)
+	if dr.is_empty() or door_open(dr):
+		return
+	flags[map.id + "/" + door_id] = true
+	nav.set_gate(door_id, MapDef.door_block(dr), false)
+	events.push(&"door_opened", {"id": door_id, "name": str(dr.get("name", "")), "pos": MapDef.marker_pos(dr), "kind": str(dr["kind"])})
+
+
+## 조건 하나를 켠다: 그 조건을 기다리던 무리가 서고, 화면은 flag_set 소식으로 등불·장막을 바꾼다.
+func set_flag(key: String) -> void:
+	if key == "" or flags.has(key):
+		return
+	flags[key] = true
+	events.push(&"flag_set", {"key": key, "map": map.id})
+	_spawn_due()
+
+
+func _spawn_due() -> void:
+	var left: Array[Dictionary] = []
+	for d in _due:
+		var pk: Dictionary = d["pk"]
+		if flags.has(str(pk["need"])):
+			_pack_specs[d["pi"]] = pk
+			_pack_zone[d["pi"]] = str(map.zone_at(pk["at"]).get("id", ""))
+			_spawn_pack(d["pi"], pk)
+		else:
+			left.append(d)
+	_due = left
 
 
 ## 꺼진 등불(표식 type "lamp")에 가까이 가면 밝힌다 → 귀환 지점이 되고 소식(lamp_lit)을 낸다.
@@ -472,7 +546,7 @@ func _check_zone() -> void:
 
 ## 1초마다 줄어든 무리를 살펴 다시 놓는다(규칙 C). 무리 수만큼만 훑으므로 가볍다.
 func _check_respawn() -> void:
-	if map.kind != "field" or _pack_specs.is_empty():
+	if map.kind != "field" or _pack_specs.is_empty() or not map.buildings.is_empty():   # 지상 던전(g1.3.178)은 나갔다 와야 다시 선다
 		return
 	_respawn_t -= dt
 	if _respawn_t > 0.0:
@@ -541,6 +615,7 @@ func _spawn_enemies() -> void:
 	_pack_specs.clear()
 	_pack_down_t.clear()
 	_pack_zone.clear()
+	_due.clear()
 	_named_i = 0
 	_camp_t = -1.0
 	if not spawn_enabled:
@@ -553,6 +628,9 @@ func _spawn_enemies() -> void:
 		var zid := str(map.zone_at(packs[pi]["at"]).get("id", ""))
 		if is_freed(zid):
 			continue   # 되찾은 거점: 약탈단 무리는 다시 서지 않는다
+		if str(packs[pi].get("need", "")) != "" and not flags.has(str(packs[pi]["need"])):
+			_due.append({"pi": pi, "pk": packs[pi]})
+			continue
 		_pack_specs[pi] = packs[pi]
 		_pack_zone[pi] = zid
 		_spawn_pack(pi, packs[pi])
@@ -570,11 +648,13 @@ func _restore_map(st: Dictionary) -> void:
 	_pack_specs = st["specs"]
 	_pack_down_t = st["down_t"]
 	_pack_zone = st["pzone"]
+	_due.assign(st.get("due", []))
 	_camp_t = -1.0
 	for e in enemies:
 		if e.alive and e.state != Enemy.State.DEAD:
 			e.go_home()
 	events.push(&"enemies_spawned", {"count": enemies.size(), "packs": _packs.size(), "restored": true})
+	_spawn_due()   # 떠나 있는 동안 켜진 조건(등탑에서 큰 등불을 밝히고 뛰어내림)
 
 
 ## 무리 하나를 처음 배치대로 놓는다(처음 생김·다시 생김 같은 길).
@@ -737,7 +817,7 @@ func _crit_chain(from: Enemy) -> void:
 
 ## 저장할 세계 쪽 상태: 지금 지도 · 자리 · 다녀간 곳 · 밝힌 등불 · 되찾은 거점 · 읽은 기록.
 func save_state() -> Dictionary:
-	return {"map": map.id, "pos": [player.pos.x, player.pos.y], "seed": seed_value, "visited": visited.keys(),
+	return {"flags": flags.keys(), "map": map.id, "pos": [player.pos.x, player.pos.y], "seed": seed_value, "visited": visited.keys(),
 		"lit": lit_lamps.keys(), "freed": freed.keys(), "records": records_read.keys(),
 		"talk_met": talk_met.keys(), "talk_seen": talk_seen.keys()}
 
@@ -751,6 +831,8 @@ func load_state(d: Dictionary) -> void:
 		lit_lamps[str(k)] = true
 	for k: Variant in d.get("freed", []):
 		freed[str(k)] = true
+	for k: Variant in d.get("flags", []):
+		flags[str(k)] = true
 	for k: Variant in d.get("records", []):
 		records_read[str(k)] = true
 	for k: Variant in d.get("talk_met", []):   # g1.3.176: 만난 사람·읽은 화제(◆ 새 화제 표시가 다시 켜지지 않게)
@@ -919,6 +1001,8 @@ func _on_kill(e: Enemy, dir: Vector2) -> void:
 		player.growth.add_shards(sh)
 		events.push(&"shards_gained", {"n": sh, "pos": e.pos, "source": "kill"})
 	_on_first_kill(e)
+	if (e.rank == "named" or e.rank == "boss") and _pack_specs.has(e.pack):
+		set_flag(str((_pack_specs[e.pack] as Dictionary).get("flag", "")))
 	if e.rank == "named" or e.rank == "boss":
 		events.push(&"enemy_bark", {"id": e.id, "when": "death", "faction": e.faction, "name": e.name})
 	_check_hold(e)

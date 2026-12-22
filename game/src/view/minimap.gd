@@ -364,6 +364,17 @@ func _draw_overlay() -> void:
 				o.draw_circle(sp, 3.2, Color(0.5, 1.0, 0.6))
 			_:
 				pass   # 보상 자리는 지도에 미리 찍지 않는다(g1.3.46, 샛길 찾는 맛)
+	# 닫힌 문(g1.3.178): 길을 가로지르는 주황 막대 — 열면 사라진다
+	for dr in world.map.doors:
+		var da := MapDef.marker_pos(dr)
+		if world.door_open(dr) or not _is_seen(da):
+			continue
+		var sd := Vector2.from_angle(deg_to_rad(float(dr.get("yaw", 0.0)))).orthogonal() * (float(dr.get("w", 4.0)) * 0.5 + 0.6)
+		var d0 := _to_screen(da - sd, p, scale_px)
+		var d1 := _to_screen(da + sd, p, scale_px)
+		if d0.distance_to(c) < lim and d1.distance_to(c) < lim:
+			o.draw_line(d0, d1, Color(0, 0, 0, 0.7), 5.0)
+			o.draw_line(d0, d1, Color(1.0, 0.62, 0.28), 2.6)
 	# 적 점(g1.3.132, QA 12-21 「미니맵에 몬스터가 점으로 표시되면 좋겠다」): 가까운 살아 있는 적만
 	draw_enemy_dots(o, world, func(q: Vector2) -> Vector2: return _to_screen(q, p, scale_px), c, lim, 1.0)
 	# 거점 이름(g1.3.103, 성훈 님 12-21 「시작 지점 ~야영지 표기」): 시작 지도 첫 구역(잿불 야영지)

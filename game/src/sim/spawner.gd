@@ -33,6 +33,8 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng) -> Ar
 					mobs = [["lunger", ""], ["lunger", ""], ["lunger", ""]]
 				"boss":
 					mobs = [["brute", "boss"], ["husk", ""], ["husk", ""], ["lunger", ""]]
+		if mk.has("mobs"):
+			mobs = mk["mobs"]   # 표식이 무리를 직접 정함(g1.3.178)
 		if mobs.is_empty():
 			continue
 		var c := _near_free(nav, at + Vector2(0, 3.0), 6.0)
@@ -40,6 +42,9 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng) -> Ar
 			continue
 		var rp := _pack(nav, rng, c, mobs, str(mk.get("name", "")))
 		rp["faction"] = _fac_at(map, at)
+		for k: String in ["need", "flag"]:   # g1.3.178: 조건이 켜져야 서는 무리 · 쓰러뜨리면 켜지는 조건
+			if mk.has(k):
+				rp[k] = str(mk[k])
 		out.append(rp)
 		taken.append(c)
 	# 2) 구역마다 일반 무리
@@ -190,6 +195,17 @@ static func _mix_faction(fac: String, n: int) -> Dictionary:
 				2: return {"mobs": [R, R], "wander": 9.0}
 				3: return {"mobs": [R, R, R, R]}
 				_: return {"mobs": [T, T, T, R], "wander": 6.0}
+		"abbey":
+			# 꺼진 등불 수도원(g1.3.178): 재가 된 수도자. 등불지기 망자 몸(lamp_husk)이 합쳐지면 여기에 섞는다
+			var H := ["husk", ""]
+			var L := ["lunger", ""]
+			match n % 6:
+				0: return {"mobs": [H, H, H, H]}
+				1: return {"mobs": [H, H, L], "wander": 6.0}
+				2: return {"mobs": [H, H, H, H, H, H]}
+				3: return {"mobs": [["brute", "elite"], H, H]}
+				4: return {"mobs": [L, L, H]}
+				_: return {"mobs": [H, H], "wander": 7.0}
 		"miners":
 			var M := ["miner", ""]
 			var C := ["crawler", ""]

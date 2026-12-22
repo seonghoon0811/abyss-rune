@@ -121,6 +121,8 @@ func build_map(id: String) -> void:
 	var mv := _new_map_view()
 	mv.visible = false
 	add_child(mv)
+	if m.theme == "tower":
+		mv.below = world.data.map(m.id.get_slice("_", 0) + "_01")   # 내려다보이는 아래 지도
 	mv.build(m, nav)
 	_views[id] = mv
 
@@ -211,6 +213,12 @@ func on_events(list: Array[Dictionary]) -> void:
 				glyph_fx.clear_all()
 			&"recall_done", &"portal_used":
 				_on_recall_arrive()
+			&"door_opened":
+				if map_view.halls != null:
+					map_view.halls.open_door(str(e["id"]), true)
+			&"flag_set":
+				if map_view.halls != null:
+					map_view.halls.sync_fires(world, true)   # 큰 등불(g1.3.178)
 			&"lamp_lit":
 				if map_view != null:
 					_add_lamp_light(map_view.light_lamp(str(e["id"]), true))
@@ -481,6 +489,8 @@ func render(alpha: float) -> void:
 		map_view.tick_npcs(player_view.position)
 	if map_view != null:
 		map_view.tick_houses(player_view.position, 1.0 / 60.0)
+		if map_view.halls != null:
+			_hall_k = map_view.halls.tick(player_view.position, 1.0 / 60.0)
 		map_view.tick_props(1.0 / 60.0)
 		if _travel != null:
 			_travel.tick(player_view.position, 1.0 / 60.0)
@@ -710,6 +720,9 @@ func _rebuild_map() -> void:
 	for mk in world.map.markers_of("lamp"):   # 이 지도에서 이미 밝힌 귀환 등불은 켠 채로
 		if world.is_lamp_lit(str(mk["id"])):
 			map_view.light_lamp(str(mk["id"]), false)
+	_hall_k = 0.0
+	if map_view.halls != null:
+		map_view.halls.sync_doors(world)   # 이미 연 문(g1.3.178)
 	map_view.apply_holds(world)   # 되찾은 거점(g1.3.70)
 	if map_view.inter_view != null:
 		map_view.inter_view.sync(world.inter)   # 열어 본 그릇·부순 잔해(g1.3.126)
@@ -718,7 +731,7 @@ func _rebuild_map() -> void:
 	for l in _lights_all():
 		l.visible = false
 	# g1.3.126 지하 필드(theme under): 들판처럼 넓지만 하늘이 없다 — 공기·바탕빛·하늘빛은 지하 것(빛은 하늘 틈 빛 기둥·불)
-	var dungeon := world.map.kind == "dungeon" or world.map.theme == "under"
+	var dungeon := (world.map.kind == "dungeon" or world.map.theme == "under") and world.map.theme != "tower"   # 등탑 위(tower)는 하늘 아래
 	for n in map_view.find_children("*", "OmniLight3D", true, false):
 		_fp_gain(n as OmniLight3D)
 		soften_fire(n as OmniLight3D, not dungeon)
@@ -770,6 +783,9 @@ func _rebuild_map() -> void:
 	# 밝게 드러나 '책상 위 블록'처럼 읽혔다(첫 캡처). 음수 = 높이 오를수록 짙어짐. 다른 지도는 끈다
 	_env.fog_height = 3.0
 	_env.fog_height_density = 0.0
+	if world.map.theme == "tower":   # 등탑 위: 아래로 갈수록 짙은 안개(지붕들이 잠겨 보인다)
+		_env.fog_height = -2.0
+		_env.fog_height_density = 0.07
 	if world.map.theme == "under":
 		_env.volumetric_fog_density = 0.007   # 0.014는 화면 전체가 잿빛으로 뿌옜다(Forward+ 캡처) — 빛 기둥 둘레만 줄기가 서게
 		# 높이 안개는 웹(가벼운 그리기)만: 고급 그리기(Forward+)에선 높이 안개가 잿빛으로 칠해져 솟은 바위가 잿빛 판이 됐다
@@ -802,14 +818,17 @@ func _zone_light() -> void:
 		return
 	var want := map_view.camp_light_weight(Vector2(player_view.position.x, player_view.position.z))
 	var k := want if _zone_k < 0.0 else move_toward(_zone_k, want, 1.5 / 60.0)
-	if absf(k - _zone_k) < 0.0005:
+	if absf(k - _zone_k) < 0.0005 and absf(_hall_k - _hall_lit) < 0.0005:
 		return
 	_zone_k = k
+	_hall_lit = _hall_k
 	var fp := Graphics.is_forward_plus()
 	_sky_light.light_energy = lerpf(MOON_FIELD if fp else MOON_FIELD_GL, MOON_CAMP if fp else MOON_CAMP_GL, k)
 	_env.ambient_light_energy = lerpf(AMBIENT_FIELD if fp else AMBIENT_FIELD_GL, AMBIENT_CAMP if fp else AMBIENT_CAMP_GL, k)
 	if _vignette:
-		_vignette.set_shader_parameter("strength", lerpf(VIGNETTE_FIELD, VIGNETTE_CAMP, k))
+		_vignette.set_shader_parameter("strength", lerpf(lerpf(VIGNETTE_FIELD, VIGNETTE_CAMP, k), VIGNETTE_HALL, _hall_k))
+	_env.ambient_light_energy *= lerpf(1.0, 1.7, _hall_k)   # 어둠 하한: 불에서 먼 방 구석도 벽과 물건이 읽히게
+	_sky_light.light_energy *= lerpf(1.0, 0.7 if fp else 0.5, _hall_k)   # 지붕 밑(g1.3.178): 하늘빛은 그림자가 막고, 그림자 없는 웹은 세기로
 
 
 ## g1.3.81 빛 구조(원인 기준서 4장): 바탕빛 거의 0 · 화면 왼쪽에서 비스듬히 드는 약한 잿빛 달빛(해·파란 하늘 없음 — 아트 규칙 0-5) ·
@@ -843,6 +862,9 @@ const MOON_CAMP_GL := 0.14
 const AMBIENT_CAMP := 0.04
 const AMBIENT_CAMP_GL := 0.08
 const VIGNETTE_CAMP := 0.5
+const VIGNETTE_HALL := 0.38   ## 건물 안(g1.3.178)
+var _hall_k := 0.0           ## 건물 안에 있는 정도(HallView.tick)
+var _hall_lit := 0.0
 const MOON_SHADOW_OPACITY := 0.6   ## g1.3.83: 흐린 하늘빛 = 흐릿하고 옅은 그림자(시안 b01·p05엔 달그림자 같은 단단한 그림자가 없다)
 const MOON_SHADOW_BLUR := 2.5
 const SKY_FOG_FIELD := 1.0   ## g1.3.83: 들판 하늘빛이 볼륨 안개를 비추는 세기(0.15 → 1.0) — 시안 b01·b01_s101의 잿빛 공기

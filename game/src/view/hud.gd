@@ -501,6 +501,10 @@ func on_events(list: Array[Dictionary]) -> void:
 					_say("잔해를 무너뜨렸다")
 			&"interact_guarded":
 				_say("%s · 곁을 지키는 무리가 아직 있다 · 남은 적 %d" % [str(e["name"]), int(e["left"])])
+			&"locked":
+				_say(str(e["text"]))
+			&"door_opened":
+				_say("%s · 이제 이 길로 드나들 수 있다" % str(e["name"]) if str(e["kind"]) == "back" else "%s · 룬 장막이 걷혔다" % str(e["name"]))
 			&"interact_none":
 				_say("곁에 살필 것이 없다")
 

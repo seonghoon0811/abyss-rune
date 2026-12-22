@@ -36,6 +36,12 @@ const MATS := {
 	# g1.3.96 이끼 낀 거목(시안 a02): 어두운 껍질(모델 UV 결) + 꼭짓점 알파 자리에 쿠션 이끼(직접 만든 질감, 삼면 투영)
 	"tree_bark": {"alb": 72, "uvtex": "bark", "tint": Color(0.5, 0.52, 0.5), "sat": 0.25, "grime": 0.5, "normal": 0.8,
 		"moss": 1.0, "moss_tex": "tree_moss", "moss_alb": 104, "moss_hue": Color(0.43, 0.54, 0.19), "moss_sat": 0.82, "moss_fill": 0.07},
+	# g1.3.178 수도원(시대 양식: 합금 늑골로 버틴 검은 돌 · 합금판을 얹은 계단식 고리 지붕)
+	"abbey_stone": {"alb": 96, "tex": "stone_block", "uv": 0.34, "tint": Color(0.4, 0.395, 0.4), "sat": 0.16, "fill": 0.12},
+	"abbey_alloy": {"alb": 128, "tex": "stone_road", "uv": 0.9, "tint": Color(0.5, 0.5, 0.48), "sat": 0.12, "grime": 0.7, "fill": 0.06},
+	"urn_clay": {"alb": 118, "tex": "ground_dirt", "uv": 0.8, "tint": Color(0.52, 0.45, 0.38), "sat": 0.4, "grime": 0.4},
+	"abbey_roof": {"alb": 84, "tex": "stone_block", "uv": 0.42, "tint": Color(0.27, 0.28, 0.3), "sat": 0.2, "grime": 0.0, "fill": 0.06},
+	"abbey_trim": {"alb": 118, "tex": "stone_floor", "uv": 0.8, "tint": Color(0.48, 0.48, 0.46), "sat": 0.12, "grime": 0.0, "fill": 0.06},
 	"rune_slab": {"alb": 115, "tex": "stone_floor", "uv": 0.5, "tint": Color(0.62, 0.6, 0.57), "sat": 0.3, "grime": 0.0},
 	"rune_glyph": {"color": Color(0.22, 0.21, 0.2)},
 	"rune_crack": {"color": Color(0.16, 0.16, 0.16), "dark_ok": true},
@@ -194,6 +200,8 @@ const GROUND := {
 	# 큰 판 테두리·상감은 floor_runes.gdshader가 그린다
 	"vault": {"alb": 64, "a": "stone_block", "b": "stone_block", "sa": 3.2, "sb": 5.0, "ta": Color(0.33, 0.33, 0.36),
 		"tb": Color(0.3, 0.3, 0.33), "mix": 0.3, "macro": 0.15, "sat": 0.2},
+	"hall": {"alb": 92, "a": "stone_floor", "b": "stone_floor", "sa": 3.6, "sb": 5.2, "ta": Color(0.44, 0.43, 0.42),
+		"tb": Color(0.4, 0.385, 0.37), "mix": 0.18, "macro": 0.24, "sat": 0.3},   # g1.3.178 수도원 안 판석
 	"rift": {"alb": 85, "a": "ground_dirt", "b": "stone_floor", "sa": 3.0, "sb": 3.4, "ta": Color(0.42, 0.34, 0.44),
 		"tb": Color(0.34, 0.28, 0.36), "mix": 0.35, "macro": 0.35, "sat": 0.55},
 	# g1.3.126 지하 필드(꺼진 들판 밑, 지하 컨셉 기준서 v1): 동굴 바닥 = 축축한 어두운 흙과 돌가루(시안 c01·c03 갱도 바닥) ·

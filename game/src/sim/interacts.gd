@@ -10,7 +10,8 @@ extends RefCounted
 ##  - 사람(npc, NPC 상호작용 기준서 v1): 지도 사람(props m=npc)에 talk 키가 있으면 같은 입력으로 다가가 말을 건다(World.start_talk)
 ## 항목은 지도 데이터만으로 정해진다(items_of) → 화면(InteractView)과 규칙이 같은 목록을 본다. 상태(열림·부서짐)는 판 안에서 유지.
 
-const HAND := ["cache", "remains", "stele", "altar"]
+##  - 문(door, g1.3.178): 반대쪽에서 빗장을 여는 지름길 문·조건 문. 큰 등불(beacon): 밝히면 조건(flag)이 켜진다
+const HAND := ["cache", "remains", "stele", "altar", "door", "beacon"]
 const BREAK := ["rubble", "cage"]
 ## 보상 표식 → 그릇 모양(곳·세력마다 다름, v2 7-1 15번)
 const CACHE_BY_FACTION := {"raiders": "raider_crate", "miners": "ore_cart", "vault": "rune_case", "rift": "crystal_pack"}
@@ -42,7 +43,8 @@ static func items_of(map: MapDef) -> Array[Dictionary]:
 				"name": str(mk.get("name", "")), "pos": at, "yaw": float(mk.get("yaw", 45.0)),
 				"title": str(mk.get("title", "")), "text": str(mk.get("text", "")),
 				"hidden_by": str(mk.get("hidden_by", "")), "guard": bool(mk.get("guard", false)),
-				"grade": str(mk.get("grade", "small"))}
+				"grade": str(mk.get("grade", "small")), "flag": str(mk.get("flag", "")), "need": str(mk.get("need", "")),
+				"say": str(mk.get("say", ""))}
 			if it["what"] == "cache" and str(it["look"]) == "":
 				it["look"] = _cache_look(map, at)
 			if it["what"] == "cache" and str(it["name"]) == "":
@@ -63,6 +65,10 @@ static func items_of(map: MapDef) -> Array[Dictionary]:
 						"name": "룬 제단", "pos": at, "yaw": 45.0, "title": "", "text": "", "hidden_by": "", "guard": false,
 						"grade": ""})
 				# "named": 이름 있는 적 무리만(상자 없음 — 쓰러뜨리면 경험치·말)
+	for dr in map.doors:
+		out.append({"id": str(dr["id"]), "what": "door", "look": str(dr["kind"]), "name": str(dr.get("name", "문")),
+			"pos": MapDef.marker_pos(dr), "yaw": float(dr.get("yaw", 0.0)), "w": float(dr.get("w", 4.0)), "title": "", "text": "",
+			"hidden_by": "", "guard": false, "grade": ""})
 	# 말 걸 수 있는 사람(talk 키). 아직 안 온 사람(after)·떠난 사람(until)은 away로 막는다(refresh_people).
 	for pr in map.props:
 		if str(pr.get("m", "")) != "npc" or str(pr.get("talk", "")) == "":
@@ -96,6 +102,9 @@ func load_map(w: World) -> void:
 	_block_r = w.data.section("interact").get("block_r", {})
 	items = items_of(w.map)
 	refresh_people(w)
+	for it in items:
+		if str(it["what"]) == "door" and w.door_open(w.door_by_id(str(it["id"]))):
+			done[key_of(it)] = true   # 저장에서 되살린 연 문
 	want = -1
 	use_i = -1
 	use_t = -1.0
@@ -186,7 +195,7 @@ func _request(w: World, i: int) -> void:
 	p.attack_target = -1
 	var it := items[i]
 	var goal := w.nav.nearest_walkable(it["pos"] as Vector2, 3.0)
-	if str(it["what"]) == "npc":
+	if str(it["what"]) in ["npc", "door"]:
 		# 사람은 내 쪽 앞에 선다(사람 칸은 막혀 있어 가장 가까운 걷는 곳이 천막 뒤로 잡히곤 함)
 		var to_me := p.pos - (it["pos"] as Vector2)
 		var front := (it["pos"] as Vector2) + (to_me.normalized() if to_me.length_squared() > 1e-4 else Vector2.RIGHT) * 1.3
@@ -223,6 +232,14 @@ func _tick_approach(w: World, cmd: PlayerCmd, _cfg: Dictionary) -> PlayerCmd:
 	p.stop()
 	if str(it["what"]) == "npc":
 		w.start_talk(str(it["talk"]), it["pos"])
+		return cmd
+	var why := ""
+	if str(it["what"]) == "door":
+		why = w.door_blocked_by(w.door_by_id(str(it["id"])), p.pos)
+	elif str(it.get("need", "")) != "" and not w.flags.has(str(it["need"])):
+		why = str(it["say"]) if str(it["say"]) != "" else "아직 쓸 수 없다"
+	if why != "":
+		w.events.push(&"locked", {"id": str(it["id"]), "text": why})
 		return cmd
 	if is_hand(it):
 		var guard := _guarded(w, it)
@@ -288,6 +305,10 @@ func _finish(w: World, i: int) -> void:
 	var rw: Dictionary = (cfg.get("reward", {}) as Dictionary).get(what, {})
 	if what == "cache":
 		rw = (cfg.get("reward", {}) as Dictionary).get("cache_" + str(it.get("grade", "small")), rw)
+	if what == "door":
+		w.open_door(str(it["id"]))
+		return
+	w.set_flag(str(it.get("flag", "")))
 	var ev := {"id": str(it["id"]), "what": what, "look": str(it["look"]), "name": str(it["name"]), "pos": it["pos"],
 		"title": str(it["title"]), "text": str(it["text"]), "place": w.map.name}
 	var gain := float(rw.get("xp", 0.0))

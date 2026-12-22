@@ -1929,6 +1929,24 @@
    "shape": "path",
    "pts": [
     [
+     154.5,
+     -40.5
+    ],
+    [
+     164.0,
+     -41.2
+    ]
+   ],
+   "w": 5.5,
+   "look": "road",
+   "id": "abbey_gate",
+   "edge": "forest",
+   "cover": "grass"
+  },
+  {
+   "shape": "path",
+   "pts": [
+    [
      -17.5,
      25.6
     ],
@@ -4336,6 +4354,27 @@
    "text": "풀려난 발굴꾼이 잿불 야영지로 떠났다"
   },
   {
+   "id": "abbey",
+   "type": "exit",
+   "to": "monastery_01",
+   "at": [
+    162.6,
+    -41.0
+   ],
+   "r": 2.0,
+   "name": "꺼진 등불 수도원"
+  },
+  {
+   "id": "lamp_abbey",
+   "type": "lamp",
+   "at": [
+    156.2,
+    -42.2
+   ],
+   "r": 2.8,
+   "name": "수도원 어귀"
+  },
+  {
    "id": "sink_village",
    "type": "exit",
    "to": "under_01",
@@ -4407,7 +4446,8 @@
     "loop_east",
     "b4_path",
     "b4_pocket",
-    "cut_west"
+    "cut_west",
+    "abbey_gate"
    ]
   },
   {
@@ -8305,6 +8345,54 @@
     "발굴지 고리 문 밑에 계단이 있었소.",
     "공방 사람들은 그걸 「도관」이라 불렀지."
    ]
+  },
+  {
+   "m": "rune_lamp",
+   "at": [
+    156.2,
+    -42.2
+   ],
+   "yaw": 45,
+   "r": 0.45,
+   "h": 2.6,
+   "lit": false,
+   "id": "lamp_abbey"
+  },
+  {
+   "m": "ab_lamppost",
+   "at": [
+    158.5,
+    -44.6
+   ],
+   "yaw": 45,
+   "r": 0.45,
+   "h": 3.0
+  },
+  {
+   "m": "ab_lamppost",
+   "at": [
+    165.6,
+    -37.4
+   ],
+   "yaw": 45
+  },
+  {
+   "m": "ash_kneel",
+   "at": [
+    157.4,
+    -38.6
+   ],
+   "yaw": 60,
+   "r": 0.5,
+   "h": 0.7
+  },
+  {
+   "m": "ash_huddle",
+   "at": [
+    161.0,
+    -37.6
+   ],
+   "yaw": 200
   },
   {
    "m": "log_bench",

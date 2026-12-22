@@ -13,7 +13,7 @@ extends Node3D
 const LOOKS := {
 	"grass": 0.00, "farm": 0.004, "stone": 0.012, "ash": 0.002, "trail": 0.02, "road": 0.03, "crypt": 0.0,
 	"yard": 0.001, "glowmoss": 0.001, "dig": 0.003, "mine": 0.0, "vault": 0.0, "rift": 0.0,
-	"cave": 0.0015, "cavegrass": 0.0, "ancient": 0.006,   # g1.3.126 지하 필드
+	"hall": 0.009, "cave": 0.0015, "cavegrass": 0.0, "ancient": 0.006,   # g1.3.126 지하 필드
 }
 const DIST_CELL := 2.0          ## 가장자리 거리장 칸 크기(m)
 const DIST_MAX := 18.0          ## 이 거리까지 꾸민다
@@ -24,7 +24,7 @@ const TREES := ["dead_tree_a", "dead_tree_b", "dead_tree_c"]
 const PINES := ["dead_pine_a", "dead_pine_b", "dead_pine_c"]   ## 숲 가장자리를 빽빽하게 메우는 죽은 침엽수(g1.2.2)
 const ROCKS_BIG := ["rock_dark_a", "rock_dark_b", "boulder_big"]
 const ROCKS_OUTCROP := ["boulder_big", "rock_grey"]   ## 바위 고원 노두(g1.3.129) — 잿빛 바위 둘
-const STYLES := ["rocks", "forest", "ruin", "cliff", "camp", "town", "farm", "cave"]   # g1.3.131 cave = 지하 필드 지층 벽   ## 가장자리 꾸밈 방식(MapShape.edge), 번호 = 거리장 칸 값
+const STYLES := ["rocks", "forest", "ruin", "cliff", "camp", "town", "farm", "cave", "hall"]   # hall = 건물 벽(HallView, g1.3.178) · g1.3.131 cave = 지하 필드 지층 벽   ## 가장자리 꾸밈 방식(MapShape.edge), 번호 = 거리장 칸 값
 ## g1.3.129 R1 잿빛 폐허(월드 설계 v2 8장 · 시안 a01·a07): 성읍(town) = 지붕 무너진 집·골목 아치·거리 등·우물,
 ## 농가(farm) = 말라 죽은 밭·부서진 울타리·짚더미·외딴 맨가지 나무. 숲(forest)은 북쪽 숲 어귀(R2 문)에만.
 const TOWN_HOUSES := ["town_house_a", "town_house_b", "town_corner"]
@@ -96,6 +96,8 @@ static var darkness := true
 var map: MapDef
 var nav: NavGrid
 var kit := EnvKit.new()
+var below: MapDef                    ## 등탑 위에서 내려다보이는 아래 지도(g1.3.178) — 짓기 전에 WorldView가 넣는다
+var halls: HallView                  ## 안팎이 한 지도인 건물(g1.3.178) — 없으면 null
 var inter_view: InteractView          ## 탐험 상호작용 그림(g1.3.126)
 var cam_dir := Vector2(0, 1)   ## 땅 위에서 본 '카메라 쪽' 방향(지도 좌표, y = 남쪽). 카메라 yaw로 정한다
 var _vr := RandomNumberGenerator.new()
@@ -135,22 +137,32 @@ func build(m: MapDef, grid: NavGrid) -> void:
 	_taken.clear()
 	_pools.clear()
 	_houses.clear()
+	halls = null
+	if not m.buildings.is_empty():
+		halls = HallView.new()
+		halls.prepare(m)
+		add_child(halls)
 	_build_inside()
 	_build_void()
 	_build_distance()   # g1.3.98: 바닥보다 먼저 — 바닥 꼭짓점 색에 땅 덮개 무게(_cover_w)를 넣는다
 	if map.kind == "dungeon":
-		_build_dungeon_shell()
+		if halls == null:   # 건물이 있는 지하·높은 곳(g1.3.178)은 바닥·벽도 HallView가 짓는다
+			_build_dungeon_shell()
+		if below != null:
+			_build_below()
 	else:
 		_build_ground()
 		_build_paving()
 	_build_terrain()
 	_build_edges()
 	_build_blocks()
+	if halls != null:
+		halls.build(self, m)
 	if dressing:
 		_build_roads()
 		_build_props()
 		_build_scatter()
-		if map.kind == "dungeon":
+		if map.kind == "dungeon" and halls == null:
 			_build_theme_dressing()
 	_build_landmarks()
 	_build_fire_shadows()
@@ -164,6 +176,24 @@ func build(m: MapDef, grid: NavGrid) -> void:
 	_seal_edges()
 	_flush_batches()
 	_build_candles()
+
+
+const BELOW_Y := -17.0       ## 등탑 위에서 내려다본 아래 땅 높이
+
+## 등탑 위(theme tower, g1.3.178): 아래에 수도원 지붕들이 안개에 잠겨 내려다보인다. 두 지도의 좌표가 같아 그대로 겹친다.
+func _build_below() -> void:
+	var hv := HallView.new()
+	hv.position.y = BELOW_Y
+	add_child(hv)
+	hv.build_roofs(self, below)
+	var mesh := PlaneMesh.new()
+	mesh.size = Vector2(260, 260)
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.position.y = BELOW_Y
+	mi.material_override = kit.ground("outer", "far")
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
 
 
 # ------------------------------------------------------------------ 바닥
@@ -216,6 +246,8 @@ func _in_areas(p: Vector2) -> bool:
 
 
 func _build_void() -> void:
+	if map.theme == "tower":
+		return
 	var mesh := PlaneMesh.new()
 	mesh.size = map.bounds.size + Vector2(2.0, 2.0) * (DIST_MAX + 30.0)
 	mesh.subdivide_width = 8
@@ -657,7 +689,7 @@ func compute_terrain() -> void:
 			pits.append(Vector3(float(lm["at"][0]), float(lm["at"][1]), float(lm["r"])))
 	terrain = FieldTerrain.new()
 	terrain.compute(_dist, _src, _style, _dist_origin, _dist_w, _dist_h, STYLES.find("camp"),
-		PackedInt32Array([STYLES.find("forest"), STYLES.find("town"), STYLES.find("farm")]), flat, TERRAIN_REACH, pits, STYLES.find("cave"))
+		PackedInt32Array([STYLES.find("forest"), STYLES.find("town"), STYLES.find("farm")]), flat, TERRAIN_REACH, pits, STYLES.find("cave"), STYLES.find("hall"))
 
 
 func _build_edges() -> void:
@@ -726,8 +758,13 @@ func _in_tree(p: Vector2, margin: float) -> bool:
 	return false
 
 
+## 건물(HallView)에서 r m 안인가 — 바깥 꾸밈이 벽·지붕을 뚫고 서지 않게(g1.3.178).
+func _near_hall(p: Vector2, r: float) -> bool:
+	return halls != null and halls.depth(p) > -r
+
+
 func _edge_band(p: Vector2, d: float, style: String, low: bool) -> void:
-	if style == "camp":
+	if style == "camp" or style == "hall" or _near_hall(p, 3.4):
 		return
 	var r := _vr.randf()
 	match style:
@@ -1008,6 +1045,10 @@ func _edge_rock(p: Vector2, low: bool) -> void:
 
 
 func _outer_piece(p: Vector2, d: float, style: String) -> void:
+	if _near_hall(p, 4.6):
+		return
+	if style == "hall":
+		style = "ruin"
 	var camp := style == "camp"
 	if camp:
 		# 야영지 담 밖: 담(두께 1.2m)에서 조금 떨어져 성긴 죽은 숲(빈터 안 요새). 그 너머는 검은 안개가 덮어서
@@ -1255,8 +1296,10 @@ func _seal_edges() -> void:
 				_seal_inner(p)
 				continue
 			var style := _style_at(p)
-			if style == "camp":
-				continue
+			if style == "camp" or _near_hall(p, 1.75):
+				continue   # 건물 벽(두께 1.2m)이 이미 막고 있다
+			if style == "hall" or _near_hall(p, 3.4):
+				style = "rocks"
 			_seal_piece(p, style, _occludes(p, 6.0) or _in_keep(p, 8.0))
 	seal_ms = Time.get_ticks_msec() - t0
 
@@ -2441,7 +2484,7 @@ func _build_scatter() -> void:
 			var p := Vector2(x + _vr.randf_range(-0.6, 0.6), y + _vr.randf_range(-0.6, 0.6))
 			x += step
 			var look := _look_at(p)
-			if look == "" or not nav.inside_raw(p):
+			if look == "" or not nav.inside_raw(p) or _near_hall(p, 0.0):
 				continue
 			var edge := 0.0
 			for o: Vector2 in [Vector2(2.5, 0), Vector2(-2.5, 0), Vector2(0, 2.5), Vector2(0, -2.5)]:

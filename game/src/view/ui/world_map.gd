@@ -1334,6 +1334,8 @@ static func _layer_of(m: MapDef) -> String:
 
 
 static func _depth_rank(m: MapDef) -> int:
+	if m != null and m.theme == "tower":
+		return -1   # 등탑 위(g1.3.178)는 땅보다 높다
 	if m == null:
 		return 0
 	match m.depth:

@@ -53,6 +53,49 @@ func build(m: MapDef, cell_size: float, clearance_m: float) -> void:
 	build_ms = Time.get_ticks_msec() - t0
 
 
+# ------------------------------------------------------------------ 문(g1.3.178)
+
+var _gates: Dictionary = {}   ## 문 id → 닫혀 있을 때 막은 칸 번호들(열면 그대로 되돌린다)
+
+
+## 문을 닫거나 연다. 격자는 문이 모두 열린 모습으로 굽고(그래야 문 너머가 '갈 수 없는 섬'으로 지워지지 않는다),
+## 닫힌 문은 그 네모를 몸 반지름만큼 넓힌 칸을 막는다. 길 찾기(astar)·시야(line_clear)가 같은 칸을 본다.
+func set_gate(id: String, shape: MapShape, closed: bool) -> void:
+	if closed == _gates.has(id):
+		return
+	if not closed:
+		for i: int in _gates[id]:
+			var shut := false
+			for other: String in _gates:
+				if other != id and (_gates[other] as PackedInt32Array).has(i):
+					shut = true
+			if not shut:
+				walk[i] = 1
+				astar.set_point_solid(Vector2i(i % w, i / w), false)
+		_gates.erase(id)
+		return
+	var cells := PackedInt32Array()
+	var box := shape.bbox.grow(clearance)
+	var a := cell_of(box.position)
+	var b := cell_of(box.end)
+	for y in range(maxi(a.y, 0), mini(b.y, h - 1) + 1):
+		for x in range(maxi(a.x, 0), mini(b.x, w - 1) + 1):
+			var i := y * w + x
+			if shape.sdf(center_of(Vector2i(x, y))) > -clearance and (walk[i] == 1 or _gated(i)):
+				cells.append(i)
+	_gates[id] = cells
+	for i in cells:
+		walk[i] = 0
+		astar.set_point_solid(Vector2i(i % w, i / w), true)
+
+
+func _gated(i: int) -> bool:
+	for id: String in _gates:
+		if (_gates[id] as PackedInt32Array).has(i):
+			return true
+	return false
+
+
 # ------------------------------------------------------------------ 좌표
 
 func cell_of(p: Vector2) -> Vector2i:
