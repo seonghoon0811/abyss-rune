@@ -272,7 +272,14 @@ static func entrance_spots(map: MapDef, nav: NavGrid) -> Array[Vector2]:
 				out.append(Vector2(float(at[0]), float(at[1])))
 	# 야영지 구역의 틈: 구역 안 걷는 자리 중 3m 옆이 걷는 바깥 자리 → 8m 안에 겹치면 하나로
 	if map.kind == "field" and not map.zones.is_empty():
-		var b := map.bounds
+		# 야영지 구역 바닥을 두른 상자만 훑는다(칸 자리는 지도 전체를 훑던 것과 같게 2m 격자에 맞춤)
+		var b := Rect2()
+		for z in map.zones:
+			if _camp_zone(map, z):
+				for s in map.areas:
+					if s.id != "" and (z["areas"] as PackedStringArray).has(s.id):
+						b = s.bbox if b.size == Vector2.ZERO else b.merge(s.bbox)
+		b.position = map.bounds.position + ((b.position - map.bounds.position) / 2.0).floor() * 2.0
 		var y := b.position.y + 1.0
 		while y < b.end.y:
 			var x := b.position.x + 1.0

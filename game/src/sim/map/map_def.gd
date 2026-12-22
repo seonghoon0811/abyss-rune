@@ -18,6 +18,7 @@ var areas: Array[MapShape] = []
 var blocks: Array[MapShape] = []
 var landmarks: Array[Dictionary] = []
 var markers: Array[Dictionary] = []
+var rivers: Array[Dictionary] = []   ## 강 {id, pts, w, depth, water}. 화면(땅 파기·물)과 지도 그림이 쓴다
 var zones: Array[Dictionary] = []    ## {id, name, areas: PackedStringArray, faction?, gap?, packs?, hold?}
 ## 꾸밈 소품(폐허 조각·룬 비석·등불 기둥 등): {m: 모델, at, yaw(도), h 또는 w(m), r(>0이면 막힘), lit}.
 ## r이 있는 것은 같은 자리에 막힌 원(look "prop")을 더해 걷기 격자가 피해 가게 한다.
@@ -72,6 +73,16 @@ static func parse(d: Dictionary) -> MapDef:
 			continue
 		m.groups[str(gr["id"])] = at_list
 		m.group_blocks[str(gr["id"])] = []
+	for rv: Dictionary in d.get("rivers", []):
+		var line := PackedVector2Array()
+		for q: Variant in rv.get("pts", []):
+			line.append(MapShape._vec(q, "%s.rivers" % w, m.errors))
+		if line.size() < 2:
+			m.errors.append("%s.rivers: 점이 둘 넘게 필요" % w)
+			continue
+		var rd := rv.duplicate()
+		rd["pts"] = line
+		m.rivers.append(rd)
 	for gt: Dictionary in d.get("gates", []):
 		m.gates.append(gt)
 		if not gt.has("id") or not gt.has("at") or str(gt.get("open", "")) == "":
@@ -227,7 +238,18 @@ static func _landmark_block(lm: Dictionary, errors: PackedStringArray, w: String
 
 ## 걸을 수 있는 모양(areas) 안인가(막힌 것은 따지지 않음). 화면에서 바깥 가장자리를 찾을 때 쓴다.
 func inside_areas(p: Vector2) -> bool:
-	for s in areas:
+	if _area_grid.is_empty():
+		_area_grid[Vector2i(1 << 30, 0)] = []
+		for s in areas:
+			var a := Vector2i((s.bbox.position / ZONE_CELL).floor())
+			var b := Vector2i((s.bbox.end / ZONE_CELL).floor())
+			for y in range(a.y, b.y + 1):
+				for x in range(a.x, b.x + 1):
+					var k := Vector2i(x, y)
+					if not _area_grid.has(k):
+						_area_grid[k] = []
+					(_area_grid[k] as Array).append(s)
+	for s: MapShape in _area_grid.get(Vector2i((p / ZONE_CELL).floor()), []):
 		if s.contains(p):
 			return true
 	return false
@@ -282,12 +304,35 @@ static func door_block(dr: Dictionary) -> MapShape:
 
 ## p가 속한 구역({} = 구역 밖). 길처럼 여러 구역에 걸친 곳은 목록 앞 구역.
 func zone_at(p: Vector2) -> Dictionary:
+	if _zone_grid.is_empty():
+		_index_zones()
+	for hit: Array in _zone_grid.get(Vector2i((p / ZONE_CELL).floor()), []):
+		if (hit[1] as MapShape).contains(p):
+			return hit[0]
+	return {}
+
+
+## 구역 찾기 색인: 16m 칸마다 그 칸에 걸친 (구역, 모양)을 구역 순서대로. 큰 들판은 바닥 조각이 수백 개라 다 훑으면 느리다.
+const ZONE_CELL := 16.0
+var _zone_grid: Dictionary = {}
+var _area_grid: Dictionary = {}   ## 같은 칸 → 걸친 바닥 모양(inside_areas)
+
+
+func _index_zones() -> void:
+	_zone_grid[Vector2i(1 << 30, 0)] = []   # 구역이 없는 지도도 다시 색인하지 않게
 	for z in zones:
 		for area_id: String in z["areas"]:
 			var s: MapShape = _area_by_id.get(area_id)
-			if s != null and s.contains(p):
-				return z
-	return {}
+			if s == null:
+				continue
+			var a := Vector2i((s.bbox.position / ZONE_CELL).floor())
+			var b := Vector2i((s.bbox.end / ZONE_CELL).floor())
+			for y in range(a.y, b.y + 1):
+				for x in range(a.x, b.x + 1):
+					var k := Vector2i(x, y)
+					if not _zone_grid.has(k):
+						_zone_grid[k] = []
+					(_zone_grid[k] as Array).append([z, s])
 
 
 func markers_of(type_name: String) -> Array[Dictionary]:

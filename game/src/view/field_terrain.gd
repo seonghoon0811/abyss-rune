@@ -39,12 +39,13 @@ var origin := Vector2.ZERO
 var w := 0
 var h := 0
 var hgt := PackedFloat32Array()
+var in_river := PackedFloat32Array()   ## 칸마다 강가에서 물 쪽으로 들어온 거리(m, 강 밖은 음수). 강이 없으면 빈 배열
 var cover := PackedColorArray()   ## 칸마다 땅 덮개 무게(g1.3.98, MapView._cover_w — r 풀 · g 이끼 · b 자갈). 비면 덮개 없음
 
 
 ## dist·src·style = MapView 거리장(칸 가운데 값). flat = 높낮이를 주지 않을 둥근 자리(Vector3 x,z = 가운데, z = 반지름).
 func compute(dist: PackedFloat32Array, src: PackedInt32Array, style: PackedByteArray, o: Vector2, gw: int, gh: int,
-		camp_code: int, low_codes: PackedInt32Array, flat: Array[Vector3], reach: float, pits: Array[Vector3] = [], cave_code := -1, hall_code := -1) -> void:
+		camp_code: int, low_codes: PackedInt32Array, flat: Array[Vector3], reach: float, pits: Array[Vector3] = [], cave_code := -1, hall_code := -1, rivers: Array[Dictionary] = []) -> void:
 	origin = o
 	w = gw
 	h = gh
@@ -116,11 +117,60 @@ func compute(dist: PackedFloat32Array, src: PackedInt32Array, style: PackedByteA
 			hgt[i] *= keep
 	for f: Vector3 in pits:
 		_carve_pit(Vector2(f.x, f.y), f.z, dist)
+	in_river = PackedFloat32Array()
+	for rv: Dictionary in rivers:
+		_carve_river(rv, dist)
 
 
 ## 안개 바다가 필요한 깊은 낭떠러지가 있는가(대심연 구덩이는 따로 본다).
 func deep_drops() -> bool:
 	return DOWN_MAX > DEEP_DROP
+
+
+const RIVER_BANK := 8.0      ## 강가에서 이만큼 들어가면 바닥 깊이에 닿는다(비탈 폭, m)
+const RIVER_FLAT := 7.0      ## 강가 바깥 이만큼은 언덕을 눕힌다(강이 둔덕에 가리지 않게)
+
+## 강: 꺾은선 pts 둘레 폭 w를 depth까지 완만한 비탈로 판다. 다리·건널목(걷는 곳)은 그대로 평지로 남는다.
+func _carve_river(rv: Dictionary, dist: PackedFloat32Array) -> void:
+	if in_river.is_empty():
+		in_river.resize(w * h)
+		in_river.fill(-99.0)
+	var pts: PackedVector2Array = rv["pts"]
+	var half := float(rv.get("w", 20.0)) * 0.5
+	var depth := float(rv.get("depth", 4.0))
+	var reach := half + RIVER_FLAT
+	for k in pts.size() - 1:
+		var a := pts[k]
+		var b := pts[k + 1]
+		var lo := ((a.min(b) - origin) / CELL).floor() - Vector2.ONE * ceilf(reach / CELL)
+		var hi := ((a.max(b) - origin) / CELL).ceil() + Vector2.ONE * ceilf(reach / CELL)
+		for y in range(maxi(int(lo.y), 0), mini(int(hi.y), h - 1) + 1):
+			for x in range(maxi(int(lo.x), 0), mini(int(hi.x), w - 1) + 1):
+				var p := _pos(x, y)
+				var into := half - p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b))
+				if into > in_river[y * w + x]:
+					in_river[y * w + x] = into
+	for y in h:
+		for x in w:
+			var i := y * w + x
+			var into := in_river[i]
+			if into <= -RIVER_FLAT:
+				continue
+			hgt[i] *= 1.0 - smoothstep(-RIVER_FLAT, -1.0, into)
+			if into > 0.0:
+				var p := _pos(x, y)
+				var bank := into + (_fbm(p / 6.0 + Vector2(3.1, 8.7)) - 0.5) * 3.0   # 강가 선이 자로 그은 듯하지 않게
+				hgt[i] -= depth * smoothstep(0.0, RIVER_BANK, bank) * smoothstep(1.2, 3.0, dist[i])
+
+
+## 이 자리가 강가에서 안쪽으로 몇 m인가(강 밖은 음수).
+func river_in(p: Vector2) -> float:
+	if in_river.is_empty():
+		return -99.0
+	var q := ((p - origin) / CELL).floor()
+	if q.x < 0 or q.y < 0 or q.x >= w or q.y >= h:
+		return -99.0
+	return in_river[int(q.y) * w + int(q.x)]
 
 
 ## 대심연 구덩이(g1.3.94, 시안 b03 「끝없이 내려가는 낭떠러지」 · 세계관 v0.7 「대륙이 지층째 무너진 대심연」):

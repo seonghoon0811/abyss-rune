@@ -11,6 +11,7 @@
 import json, math, os, random, sys
 
 import abbey_maps
+import ash_west
 import field_between
 import settle_maps
 
@@ -784,6 +785,24 @@ def sinkhole(id_, at, exit_at, r, to_arrive, name, lead_from):
     mk = dict(id='sink_' + id_, type='exit', to='under_01', at=[exit_at[0], exit_at[1]], r=2.0, arrive=list(to_arrive),
               look='sinkhole', name=name)
     return area, lm, mk
+
+
+def camp_ground():
+    """잿불 야영지의 걷는 곳(마당·광장·안길·문 앞). 큰 들판 첫 장(ash_west)도 같은 좌표로 쓴다."""
+    return [
+        poly([(-30.6, -24.6), (-27.6, -27.6), (1.0, -27.6), (1.0, 1.6), (-27.8, 1.6), (-30.6, -1.2)], 'yard',
+             id='camp_yard', edge='camp'),
+        circle(CAMP_TORCH, 6.6, 'yard', id='camp_plaza', edge='camp'),
+        path([(CAMP_TORCH[0] + 5.5, CAMP_TORCH[1]), (4.5, -12)], 4.2, 'road', id='camp_road', edge='camp'),
+        path([(-14.0, -17.5), (-13.0, -20.2)], 2.2, 'trail', id='camp_p_lodge', edge='camp'),
+        path([(-18.5, -16.0), (-22.6, -19.6)], 2.0, 'trail', id='camp_p_smithy', edge='camp'),
+        path([(-20.0, -12.2), (-23.6, -12.5)], 2.0, 'trail', id='camp_p_archive', edge='camp'),
+        path([(-17.6, -7.6), (-19.2, -5.6)], 2.0, 'trail', id='camp_p_fire', edge='camp'),
+        path([(-10.4, -8.0), (-7.4, -4.4)], 2.0, 'trail', id='camp_p_wagon', edge='camp'),
+        rect((2, -26), (8, -1), 'grass', id='camp_front', edge='camp'),
+        path([(-3.6, -13.0), (-3.8, -24.0), (-4.0, -29.0)], 3.0, 'trail', id='camp_p_north', edge='camp'),
+        path([(-13.5, -6.0), (-13.5, 1.6), (-13.0, 4.0)], 3.0, 'trail', id='camp_p_south', edge='camp'),
+    ]
 
 
 def field_01():
@@ -1795,7 +1814,7 @@ def settle_npcs(props):
 
 def main():
     settle_maps.B = field_between.B = sys.modules[__name__]
-    maps = [field_01(), under_01(), *floors_01(), *floors_02(), *floors_03(), *floors_r1(), *floors_r2(), test_open()] + abbey_maps.build(sys.modules[__name__])
+    maps = [field_01(), under_01(), *floors_01(), *floors_02(), *floors_03(), *floors_r1(), *floors_r2(), test_open(), ash_west.build(sys.modules[__name__])] + abbey_maps.build(sys.modules[__name__])
     os.makedirs(OUT, exist_ok=True)
     for m in maps:
         if 'props' in m:

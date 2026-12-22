@@ -1,0 +1,418 @@
+"""잿빛 들판 첫 장: 잿불 야영지 → 지키는 밭 → 왕의 다리 → 첫 초소 (큰 판 2,160 x 1,656m 가운데 835 x 412m).
+
+땅의 까닭: 야영지는 고대 룬 고리 터 위에 섰고, 동쪽 큰 강까지가 옛 왕국의 밭이었다. 강에서 고대 수로가 밭으로 물을 댔고
+왕의 길이 밭 한가운데를 지나 다리를 건너 초소로 간다. 등불이 꺼지며 사람들은 초소 → 다리 → 밭머리 마을 → 야영지로 차례로 물러났다.
+그래서 야영지에서 멀수록 밭이 묵고(일구는 밭 → 그루터기 → 죽은 밭 → 불 놓은 밭), 다리 건너에는 물러나며 싸운 자국이 있고,
+초소에는 자리를 뜨지 못한 수비대가 망자로 남았다.
+세력: 야영지 둘레 = 사람 / 강 서쪽 = 짐승 / 강 건너 = 등이 꺼진 땅의 망자."""
+import math
+
+import ash_kit as K
+from ash_kit import LineString, Point, Polygon, box, turn, unary_union
+
+X0, Y0, X1, Y1 = -76, -222, 760, 190
+POST = (612.0, -118.0)
+MILL = (203.0, 92.0)
+HAM = (192.0, -66.0)
+BEACON = (505.0, -186.0)
+
+
+def roads(s):
+    s.road('king_w', [(5, -12), (22, -14), (60, -13), (100, -5), (139, 3), (190, -9), (240, -29), (280, -38), (340, -37), (402, -33)], 9.0, 'road')
+    s.road('x_bridge', [(400, -33), (480, -36)], 11.0, 'road', 'ruin', soft=False)
+    s.road('king_e', [(478, -36), (530, -53), (575, -71), (606, -78), (650, -86), (700, -101), (762, -117)], 9.0, 'road')
+    s.road('north', [(-4, -28), (-6, -46), (4, -90), (26, -150), (36, -224)], 5.5)
+    s.road('south', [(-13.5, 2), (-12, 22), (4, 72), (30, 130), (38, 192)], 5.5)
+    s.road('mill', [(139, 3), (160, 44), (196, 76), (250, 106), (320, 112), (402, 114)], 5.0)
+    s.road('x_aqueduct', [(398, 114), (490, 122)], 4.4, 'stone', 'ruin', soft=False)
+    s.road('farside', [(488, 122), (540, 112), (580, 60), (596, -10), (602, -80)], 5.0)
+    s.road('hamlet', [(190, -9), (190, -40), (196, -66), (226, -118), (292, -146), (350, -122), (392, -80), (398, -34)], 5.0)
+    s.road('link_n', [(4, -90), (70, -108), (140, -96), (192, -66)], 4.5)
+    s.road('link_s', [(12, 92), (90, 112), (150, 104), (200, 84)], 4.5)
+    s.road('beacon', [(488, -40), (520, -96), (506, -170), (560, -186), (628, -172), (642, -224)], 5.0)
+    s.road('postern', [(628, -172), (630, -140)], 4.5, soft=False)
+    s.road('fareast', [(580, 60), (650, 44), (704, -20), (708, -102)], 5.0)
+    s.road('post_gate', [(603, -80), (603, -100)], 8.0, 'road', 'ruin', soft=False)
+    s.nogo += [box(-40, -40, 9, 14)]
+
+
+def zones(s):
+    dead = dict(faction='dead')
+    beasts = dict(faction='beasts')
+    s.zone('w_post', '첫 초소', [(566, -150), (658, -150), (658, -88), (566, -88)], 'stone', 'ruin', 'gravel', gap=11, packs=5, safe=7,
+           hold={'lamp': 'lamp_fort', 'text': '초소의 봉화가 다시 켜졌다. 왕의 길이 강 건너까지 밝아졌다'}, **dead)
+    s.zone('w_bridge', '왕의 다리', [(372, -78), (508, -78), (508, 16), (372, 16)], 'grass', 'ruin', 'moss', packs=0, faction='strays')
+    s.zone('z13', '야영지가 지키는 밭', [(X0, -82), (120, -82), (120, 74), (X0, 74)], 'grass', 'farm', 'grass', packs=0, faction='strays')
+    s.zone('w_north', '북쪽 밭둑', [(X0, -230), (120, -230), (120, -82), (X0, -82)], 'grass', 'farm', 'grass', gap=26, packs=6, **beasts)
+    s.zone('w_south', '강둑 묵은 밭', [(X0, 74), (120, 74), (120, 200), (X0, 200)], 'grass', 'farm', 'grass', gap=26, packs=5, **beasts)
+    s.zone('w_ham', '밭머리 마을', [(120, -230), (300, -230), (300, -24), (120, -24)], 'grass', 'farm', 'grass', gap=24, packs=9, **beasts)
+    s.zone('w_mill', '물레방아 들', [(120, -24), (300, -24), (300, 200), (120, 200)], 'grass', 'farm', 'moss', gap=24, packs=8, **beasts)
+    s.zone('w_hunt', '사냥꾼 둔덕', [(300, -230), (424, -230), (424, -78), (300, -78)], 'grass', 'forest', 'moss', gap=22, packs=6, **beasts)
+    s.zone('w_orch', '마른 과수원', [(300, -78), (372, -78), (372, 16), (450, 16), (450, 200), (300, 200)], 'grass', 'farm', 'grass', gap=22, packs=8, **beasts)
+    s.zone('w_war', '물러난 자리', [(424, -230), (668, -230), (668, -78), (560, -78), (560, 200), (450, 200), (450, 16), (508, 16), (508, -78), (424, -78)],
+           'ash', 'ruin', 'gravel', gap=22, packs=10, **dead)
+    s.zone('w_east', '초소 너머 들', [(560, -88), (668, -88), (668, -230), (770, -230), (770, 200), (560, 200)], 'grass', 'rocks', 'gravel', gap=22, packs=10, **dead)
+
+
+def camp_land(s):
+    """야영지 담 밖: 문 셋으로만 드나든다. 담 둘레는 옛 고리 터의 둔덕."""
+    s.solid.append(box(-46, -43, 2.0, 17).buffer(3).difference(box(1.5, -26, 60, -1)))
+    s.taken.append(box(-46, -43, 9.5, 17))
+
+
+def fields(s):
+    pick = lambda *k: (lambda i, j, r: r.choice(k))
+    # 지키는 밭: 등불이 닿는 데만 일군다
+    s.fields((74, -47), 3, 2, 1, 38, 25, lambda i, j, r: ('grain', 'pasture')[i])
+    s.fields((66, 35), -4, 2, 2, 40, 25, lambda i, j, r: (('grain', 'grain'), ('pasture', 'grain'))[j][i])
+    s.fields((-44, 52), 4, 1, 1, 38, 26, pick('grain'))
+    # 한 해 두 해 묵은 밭
+    s.fields((-32, -145), -6, 1, 3, 46, 27, lambda i, j, r: ('stubble', 'copse', 'pasture')[j])
+    s.fields((78, -165), 5, 2, 3, 36, 27, lambda i, j, r: (('dead', 'stubble'), ('copse', 'dead'), ('stubble', 'pasture'))[j][i])
+    s.fields((-34, 126), 7, 1, 3, 46, 27, lambda i, j, r: ('stubble', 'dead', 'copse')[j])
+    s.fields((92, 152), -5, 2, 2, 38, 27, lambda i, j, r: (('stubble', 'pasture'), ('dead', 'copse'))[j][i], drop=())
+    s.fields((160, -172), 4, 2, 3, 33, 27, lambda i, j, r: (('copse', 'dead'), ('dead', 'stubble'), ('stubble', 'dead'))[j][i])
+    s.fields((262, -72), -7, 2, 2, 34, 25, lambda i, j, r: (('dead', 'stubble'), ('dead', 'stone'))[j][i])
+    s.fields((262, -190), 2, 2, 2, 34, 26, lambda i, j, r: (('copse', 'dead'), ('stubble', 'copse'))[j][i])
+    s.fields((234, 30), -6, 3, 1, 34, 27, lambda i, j, r: ('stubble', 'dead', 'dead')[i])
+    s.fields((180, 152), 6, 2, 2, 34, 27, lambda i, j, r: (('dead', 'pasture'), ('copse', 'stubble'))[j][i])
+    s.fields((264, 158), -3, 2, 2, 36, 25, lambda i, j, r: (('dead', 'dead'), ('stubble', 'copse'))[j][i])
+    # 과수원: 수로 양쪽 여섯 배미가 한 집의 것
+    s.fields((352, 62), 2, 3, 2, 33, 30, lambda i, j, r: 'orchard' if (i, j) != (1, 0) else 'pasture')
+    s.fields((364, 158), 2, 3, 1, 33, 30, lambda i, j, r: 'orchard')
+    # 강 건너: 물러나며 불을 놓은 밭
+    s.fields((540, 14), -5, 2, 2, 34, 27, lambda i, j, r: (('burn', 'burn'), ('stone', 'dead'))[j][i])
+    s.fields((640, 104), 4, 3, 3, 35, 27, lambda i, j, r: (('dead', 'burn', 'dead'), ('burn', 'copse', 'dead'), ('dead', 'dead', 'stone'))[j][i])
+    s.fields((654, -10), 6, 2, 2, 32, 26, lambda i, j, r: (('burn', 'dead'), ('dead', 'burn'))[j][i])
+    s.fields((520, 164), 3, 2, 1, 33, 28, lambda i, j, r: ('copse', 'burn')[i])
+    s.fields((708, -180), -6, 2, 2, 34, 28, lambda i, j, r: (('dead', 'copse'), ('burn', 'dead'))[j][i])
+    s.fields((570, -208), 0, 2, 1, 34, 20, lambda i, j, r: ('burn', 'copse')[i])
+
+
+def watch(s):
+    """야영지가 지키는 밭: 등주 네 기가 밭 둘레를 지키고 사람들이 낮밤 없이 돈다."""
+    npc = K.B.npc
+    for c, y in (((38, -30), 200), ((112, -30), 120), ((112, 12), 60), ((36, 66), 20), ((-20, 68), 0)):
+        s.put('st_lamptower', c, y, .7, 5.0, force=True, glow=[4.3, 1.3, 11.0, 'ember'])
+        s.put('sacks', (c[0] + 1.8, c[1] + .8), 40, .5, .7, force=True)
+    for x in (30, 52, 78, 100):
+        s.light(K.B.along(s.roads['king_w'][0], x, 6.2))
+    s.light((-7.6, -52)), s.light((-10.5, 28)), s.light((1.5, 60))
+    # 큰길 끝 경계: 말뚝 방책과 파수
+    for x, y, a in ((116, -14, 80), (117, -9.6, 85), (118, 9.4, 95), (118, 14, 100)):
+        s.put('st_stakes', (x, y), a, .5, 1.0, force=True, w=4.4)
+    s.put('ward_post', (113.5, -6.4), 90, .3, 1.9, force=True), s.put('ward_post', (114.5, 7.2), 90, .3, 1.9, force=True)
+    s.put('weapon_rack', (110, -8.4), 200, .6, 2.0, force=True)
+    s.put('fire_pit', (108.5, 9.6), 0, .8, .5, force=True, w=1.4, fire=True)
+    s.put('log_bench', (106.4, 8.6), 60), s.put('firewood', (106.8, 12.4), 20, .8, .8, force=True)
+    s.props += [
+        npc('npc_coat_m', 'look_around', (111.6, -4.8), (150, 2), name='밭 파수', hold='lantern', tint=[.7, .62, .5], routine=['idle'],
+            lines=['여기까진 우리가 지켜. 저 말뚝부터는 혼자 가지 마.', '길을 따라가면 강이 나와. 다리는 아직 서 있어.', '밭머리 마을 등이 꺼진 지 석 달이야.']),
+        npc('npc_coat_f', 'sit_idle', (107.0, 8.2), (108.5, 9.6), name='밭 파수', tint=[.66, .6, .54], routine=['sit_nod'], phase=1.3,
+            lines=['들개 발자국은 셋. 어제랑 같네.', '교대하면 순무 하나 남겨 줘.']),
+        npc('npc_f4', 'kneel_fix', (52.4, -49.8), (55, -50), tint=[1.1, .95, .8], phase=.7, lines=['재를 두 치 걷으면 흙이 나와.', '등이 닿는 데까지만 심어. 그 밖은 싹이 안 나.']),
+        npc('npc_m2', 'kneel_fix', (84.6, 20.8), (87, 20), tint=[.8, .8, .7], phase=1.8, lines=['싹이 셋. 어제는 둘이었어.']),
+        npc('npc_m4', 'tired', (43.0, 24.0), (60, 20), tint=[.72, .7, .62], phase=2.4, routine=['idle'], lines=['물은 수로에서 왔대. 지금은 우물에서 길어.']),
+        npc('npc_f', 'kneel_fix', (-40.0, 50.0), (-44, 52), tint=[.9, .82, .7], phase=.2, lines=['남쪽 강둑 길로 아이들 보내지 마.'])]
+    s.put('st_well', (58, -27.5), 20, 1.6, 2.4), s.put('crate', (61, -27), 20, .5, .9, w=.9), s.put('barrel', (55, -28.6), 0, .45, 1.0, w=.75)
+    s.farmstead((92, 62), 0, 'b')
+
+
+def hamlet(s):
+    """밭머리 마을: 우물 마당을 둘러싼 여섯 집. 석 달 전까지 사람이 살았고 지금은 들개가 든다."""
+    x, y = HAM
+    s.taken.append(Point(x + 1, y).buffer(5))
+    s.put('st_well', (x + 6.5, y + 3), 0, 1.6, 2.4, force=True)
+    s.put('st_lamptower_b', (x - 6.5, y - 5), 30, 1.2, 1.4, force=True)
+    for c, d, k in (((x - 24, y - 2), 4, 'a'), ((x + 29, y + 16), -8, 'b'), ((x - 20, y + 24), 6, 'c'), ((x - 25, y - 30), -5, 'b'), ((x + 8, y - 26), 8, 'c'), ((x + 44, y - 16), 3, 'a')):
+        s.farmstead(c, d, k)
+    s.puts([('cart_wreck', -9, 9, 200, 1.5, 1.2), ('st_longtable', 2, -9, 10, 1.2, .9), ('ash_kneel', 4.2, -7.6, 220, .5, 1.0), ('wayside_shrine', -11, -1, 90, .65, 1.5),
+            ('sacks', -7.4, 11.6, 0, .6, .8), ('traveler_pack', -5.8, 8.6, 60, .6, .6), ('st_kiln', 17, -8, 300, 1.8, 2.8)], (x, y))
+    s.find('w_rem_well', 'remains', (x + 4.6, y + 5.6), '우물가에 놓고 간 물통', '우물가의 물통',
+           '물이 반쯤 찬 통이 셋, 나란히 놓여 있다. 손잡이에 이름을 새겼다. 「먼저 가. 등 심지만 갈고 갈게.」 셋째 통에는 이름이 없다.', yaw=30)
+    s.find('w_cache_kiln', 'cache', (x + 20.4, y - 5.2), '식은 가마 속 단지', yaw=300)
+    s.find('w_rub_house', 'rubble', (x - 19, y + 18.4), '내려앉은 들보 더미', yaw=20)
+    s.find('w_hid_house', 'cache', (x - 19, y + 18.4), '들보에 깔린 함', hidden_by='w_rub_house', yaw=20)
+
+
+def mill(s):
+    """물레방아와 수로: 강물이 끊긴 뒤 방아는 멈췄고, 고대 석관만 줄지어 남아 밭에서 강까지 길을 가리킨다."""
+    x, y = MILL
+    s.solid.append(Polygon([(x + 5, y + 2), (x + 17, y + 6), (x + 16, y + 13), (x + 3, y + 10)]))
+    s.puts([('ab_mill', -3, -6, 20, 2.2, 2.3), ('sacks', 1.6, -7.4, 0, .6, .8), ('sacks', 2.8, -5.8, 60, .6, .8), ('cart_wreck', -11, 3, 80, 1.5, 1.2)], (x, y))
+    s.wall([(x - 9, y - 4), (x - 9, y - 13), (x + 6, y - 13)], 3.4)
+    s.wall([(x + 6, y - 13), (x + 6, y - 9)], 2.2)
+    s.farmstead((x - 36, y + 8), 0, 'a')
+    # 수로: 마른 석관이 과수원을 지나 강으로
+    line = [(222, 88), (262, 91), (310, 98), (360, 101), (408, 103)]
+    n = 0
+    while n * 11.6 < LineString(line).length - 6:
+        p, q = K.B.along(line, n * 11.6 + .6, 0), K.B.along(line, n * 11.6 + 10.6, 0)
+        c = ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2)
+        if n % 4 != 3 and s.free(c, 1.6):
+            s.props.append(K.B.prop('great_conduit', c, K.yaw_of(p, q)))
+            s.block(K.B.path([p, q], 1.9, 'prop', h=1.6), LineString([p, q]).buffer(1.4))
+        else:
+            s.put('conduit_frag', c, K.yaw_of(p, q) + 25, 1.3, .8), s.put('rubble_a', (c[0] + 1.5, c[1] + 2.4), 0)
+        n += 1
+    s.find('w_stele_mill', 'stele', (x + 12, y - 8), '수로 나눔 비석', '수로 나눔 비석 탁본',
+           '「첫 물은 왕의 밭에, 둘째 물은 마을에, 셋째 물은 강 건너 초소에. 등불이 켜진 동안 물은 끊기지 않는다.」 아래에 다른 손으로 새긴 줄. 「물이 끊긴 지 이레.」', yaw=45)
+    s.find('w_rem_mill', 'remains', (x + 4, y - 10.6), '방앗간 벽의 셈', '방앗간 벽의 셈',
+           '분필로 자루 수를 적었다. 마흔, 서른하나, 열둘, 셋. 마지막 줄은 숫자 대신 「초소로 보냄」이다.', yaw=20)
+    s.markers.append(dict(id='w_altar_mill', type='reward', reward='rune_altar', at=[272.0, 132.0], name='룬 제단'))
+
+
+def orchard(s):
+    s.farmstead((392, 72), -4, 'c')
+    s.find('w_rem_orch', 'remains', (366, 46), '사다리 밑의 광주리', '사다리 밑의 광주리',
+           '광주리 바닥에 마른 잣과 쪽지. 「마지막 나무는 따지 말 것. 누가 돌아오면 먹게.」 나무에는 아무것도 달려 있지 않다.', yaw=60)
+    s.find('w_cache_orch', 'cache', (322, 172), '과수원 끝 도구함', yaw=10)
+    s.markers.append(dict(id='w_elite_orch', type='reward', reward='elite_chest', at=[352.0, 140.0], name='정예 무리', look='cart_pile', cache_name='과수원 일꾼의 수레'))
+
+
+def hunters(s):
+    """사냥꾼 둔덕: 침엽수가 짙어지는 언덕. 움막 하나와 덫, 가죽 걸이. 숲에서 내려온 짐승의 우두머리가 든 곳."""
+    r = s.rng
+    c = (318, -158)
+    s.puts([('st_house_stub', 0, -5, 0, 2.8, 2.4), ('hide_rack', 6, -3, 200, .8, 1.8), ('hide_rack', -6.4, -2, 160, .8, 1.8), ('fire_pit', 1.5, 3, 0, .8, .5, dict(w=1.4)),
+            ('log_bench', -.8, 5, 20, None, 0), ('st_stakes', 9, 3, 100, .5, 1.0), ('firewood', -4.4, 1.5, 70, .8, .8)], c)
+    s.taken.append(Point(c).buffer(9))
+    for _ in range(330):
+        p = (r.uniform(302, 422), r.uniform(-218, -82))
+        d = min(LineString(s.roads[k][0]).distance(Point(p)) for k in ('hamlet',))
+        if d > 5 and s.free(p, 1.9):
+            k = r.random()
+            m = r.choice(['dead_pine_a', 'dead_pine_b', 'dead_pine_c', 'dead_tree_a'])
+            if k < .8:
+                s.put(m, p, r.uniform(0, 360), .45, 7.0)
+                s.taken[-1] = Point(p).buffer(1.9)
+            else:
+                s.put(r.choice(['stump', 'fallen_log', 'boulder_big']), p, r.uniform(0, 360), .8, .9)
+    s.markers.append(dict(id='w_named_hunt', type='reward', reward='named', at=[376.0, -186.0], name='네임드'))
+    s.find('w_rem_hunt', 'remains', (322.6, -153.6), '움막 앞의 덫줄', '움막 앞의 덫줄',
+           '덫 열셋을 꿰어 놓은 줄. 열두 개는 닫혔는데 비어 있다. 「놈은 덫을 볼 줄 안다. 큰 놈이 먼저 밟아 보고 무리를 부른다.」', yaw=45)
+
+
+def bridge(s):
+    """왕의 다리: 길이 72m, 반쯤 마른 강 위. 양 끝에 룬 고리 문. 가운데는 물러나던 이들이 짐수레로 막았던 자리."""
+    a, b = (407, -33.3), (473, -35.7)
+    y = K.yaw_of(a, b)
+    s.landmarks.append(dict(id='king_bridge', look='causeway', at=[440.0, -34.5], size=[66.0, 12.6], h=5.2, yaw=y, solid=False, name='왕의 다리', gone=[[-1, 3], [1, 6], [1, 7]]))
+    for side in (-1, 1):
+        off = side * 6.1
+        for i in range(11):
+            t0, t1 = i / 11, (i + 1) / 11
+            p = [(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t + off) for t in (t0, t1)]
+            broken = (side, i) in ((-1, 3), (1, 6), (1, 7))
+            if not broken:
+                s.block(K.B.path(p, .8, 'prop', h=1.1), LineString(p).buffer(.5))
+    for i, t in enumerate((.04, .27, .5, .73, .96)):
+        for side in (-1, 1):
+            c = (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t + side * 5.1)
+            s.put('town_lamp', c, 90 if side < 0 else 270, .4, 3.4, force=True, **(dict(glow=[3.0, 1.2, 9.0, 'rune']) if i < 2 and side < 0 else {}))
+    s.put('rt_ring_gate', (400, -33), y + 90), s.put('rt_ring_gate', (481, -36), y + 90)
+    for gx, gy in ((400, -33), (481, -36)):
+        for d in (-2.3, 2.3):
+            s.block(K.B.circle((gx + .1 * d, gy + d), 1.2, 'prop', h=1.6), Point(gx, gy + d).buffer(1.4))
+    s.puts([('cart_wreck', 4, 1.8, 100, 1.5, 1.2), ('crate', 1.4, 3.4, 10, .5, .9, dict(w=.9)), ('st_stakes', 10, -2.4, 80, .5, 1.0), ('ash_crawl', -9, -1.2, 270, .5, .5),
+            ('ash_lying_a', 13, 2.2, 60, .5, .4), ('banner_pole', 7, -4.4, 90, .35, 3.3)], (440, -34.5))
+    # 서쪽 다리목: 통행을 지키던 작은 터 / 동쪽 다리목: 무너진 수비 담
+    s.wall([(388, -46), (388, -54), (380, -54)], 3.0), s.wall([(376, -46), (376, -50)], 1.4)
+    s.puts([('st_oilstand', 383, -49, 20, .6, 1.4), ('barrel', 385.6, -51.6, 0, .45, 1.0, dict(w=.75)), ('ledger_stone', 380.6, -47.4, 45, None, 0)])
+    s.wall([(494, -26), (494, -18), (502, -18)], 2.8), s.wall([(495, -48), (502, -52)], 2.0)
+    s.puts([('statue_buried', 390, -21, 60, 1.0, 2.6), ('statue_buried', 493, -47, 300, 1.0, 2.6), ('st_stakes', 499, -31, 95, .5, 1.0), ('st_stakes', 499.6, -41, 85, .5, 1.0),
+            ('ash_kneel', 497, -29, 200, .5, 1.0), ('weapon_rack', 497, -21, 180, .6, 2.0)])
+    s.find('w_stele_king', 'stele', (389, -40.4), '왕의 다리 비석', '왕의 다리 비석 탁본',
+           '「솔렌의 이름으로 이 다리를 잇는다. 등을 든 자는 누구나 건넌다.」 등이라는 글자만 손때로 닳아 반들거린다.', yaw=45)
+    s.find('w_rem_bridge', 'remains', (447.4, -31), '다리를 막은 수레', '다리를 막은 수레',
+           '바퀴를 일부러 부쉈다. 짐칸에 새긴 글. 「여기서 한 시간. 한 시간이면 아이들이 밭머리까지 간다.」 창 자국은 모두 동쪽을 보고 있다.', look='cart_pile', yaw=100)
+    s.wall([(404, 111.6), (424, 112.8)], .8), s.wall([(450, 121.0), (484, 124.4)], .8)
+    s.puts([('cairn', 392, 110, 0, .7, 1.5), ('rune_stone', 494, 128, 30, .6, 2.1)])
+
+
+def war(s):
+    """다리 건너: 초소에서 물러나며 세운 방책이 세 겹. 길을 따라 쓰러진 이들이 모두 다리 쪽을 보고 있다."""
+    for n, (x, y, a) in enumerate(((522, -50, 110), (546, -60, 108), (572, -70, 105))):
+        for off in (-13, -8.4, 8.4, 13):
+            c = (x + off * math.cos(math.radians(a)), y + off * math.sin(math.radians(a)))
+            s.put('st_stakes', c, -a, .5, 1.0, w=4.4)
+        s.put(('weapon_rack', 'banner_pole', 'cart_wreck')[n], (x + 5, y - 8), 200, (.6, .35, 1.5)[n], 1.6)
+        s.put('ash_brazier', (x - 3, y + 7.4), 0, .8, 1.0)
+    r = s.rng
+    e = s.roads['king_e'][0]
+    for d in range(10, 126, 9):
+        s.put(r.choice(['ash_crawl', 'ash_lying_a', 'ash_kneel', 'ash_lying_b', 'ash_huddle']), K.B.along(e, d, r.choice([-1, 1]) * r.uniform(5.4, 9)), 270 + r.uniform(-30, 30), .5, .6)
+    # 무덤 밭: 묻을 겨를이 있었던 첫 사흘
+    for i in range(5):
+        for j in range(3):
+            c = (520 + i * 3.4, -128 - j * 4.4)
+            s.put('grave_mound', c, r.uniform(-8, 8), .6, .5), s.put('grave_marker', (c[0] - .9, c[1]), 60, .25, 1.1)
+    s.put('wayside_shrine', (529, -121.6), 20, .65, 1.5), s.put('dirt_heap', (540, -130), 0, .7, .7), s.put('dirt_heap', (541, -135), 0, .7, .7)
+    s.find('w_rem_grave', 'remains', (536.6, -123.6), '무덤 밭의 삽', '무덤 밭의 삽',
+           '무덤이 열다섯. 넷째 줄은 파다 말았다. 삽자루에 묶은 천에 「나머지는 같이 묻어 줘」라고 적혀 있다.', yaw=20)
+    # 꺼진 봉화
+    x, y = BEACON
+    s.landmarks.append(dict(id='west_beacon', look='tower', at=[x, y - 6], r=3.4, h=8, name='꺼진 봉화'))
+    s.taken.append(Point(x, y - 6).buffer(4.6))
+    s.puts([('ash_brazier', 6, -4, 0, .8, 1.0), ('firewood', 7.4, 0, 30, .8, .8), ('barrel', -6, -2, 0, .45, 1.0, dict(w=.75)), ('ash_kneel', 5, -6.4, 200, .5, 1.0)], (x, y))
+    s.markers.append(dict(id='w_altar_beacon', type='reward', reward='rune_altar', at=[x - 14, y + 4], name='룬 제단'))
+    s.find('w_rem_beacon', 'remains', (x + 5, y + 3.4), '봉화지기의 일지', '봉화지기의 일지',
+           '「초소에서 불빛이 셋 오르면 적, 둘이면 사람. 어젯밤은 불이 없었다. 셋도 둘도 아니면 나는 무엇을 올려야 하나.」', yaw=45)
+    s.farmstead((560, 122), 5, 'c'), s.farmstead((676, 62), -6, 'c')
+    s.markers.append(dict(id='w_named_east', type='reward', reward='named', at=[708.0, 30.0], name='네임드'))
+    s.markers.append(dict(id='w_elite_east', type='reward', reward='elite_chest', at=[598.0, 34.0], name='정예 무리', look='traveler_pack', cache_name='달아나던 이들의 짐'))
+    s.find('w_cache_east', 'cache', (672, 57), '무너진 부엌의 항아리', yaw=30)
+    s.find('w_stele_east', 'stele', (716, -92), '길이 갈리는 비석', '길이 갈리는 비석 탁본',
+           '화살표 셋. 「서, 왕의 다리.」「동, 성읍.」 남쪽을 가리키던 글자는 정으로 쪼아 지웠다.', yaw=45)
+
+
+def post(s):
+    """첫 초소: 왕의 길 북쪽 언덕의 여덟 모 보루. 남문이 길을 보고, 안에 마당·막사 둘·마구간·우물·무기고·봉화탑이 있다.
+    (성훈 님 지적 17: 이름에 맞는 건물이 그 자리에 있을 것)"""
+    x, y = POST
+    o = lambda dx, dy: (x + dx, y + dy)
+    ring = [o(-40, -16), o(-28, -27), o(28, -27), o(40, -16), o(40, 14), o(28, 26), o(-28, 26), o(-40, 14), o(-40, -16)]
+    line = LineString(ring)
+    gaps = unary_union([Point(603, y + 26).buffer(5.2), Point(630, y - 27).buffer(3.4), Point(x + 40, y + 2).buffer(4.0)])   # 남문 · 북쪽 쪽문 · 무너진 동쪽 담
+    for w in K.lines(line.difference(gaps)):
+        pts = [(round(a, 1), round(b, 1)) for a, b in w.coords]
+        for p, q in zip(pts, pts[1:]):
+            s.block(K.B.path([p, q], 2.4, 'rampart', h=4.2 if (p[1] + q[1]) / 2 < y + 10 else 2.2), LineString([p, q]).buffer(1.8))
+    s.solid.append(line.buffer(9).difference(line.buffer(.1).envelope.intersection(Polygon(ring))).difference(line.buffer(2.2)).buffer(-.5))
+    for n, (dx, dy) in enumerate(((-34, -20), (34, -20))):
+        s.landmarks.append(dict(id=f'post_tower_{n}', look='tower', at=[x + dx, y + dy], r=3.4, h=8, name='초소 망루'))
+        s.taken.append(Point(o(dx, dy)).buffer(4.8))
+    s.landmarks.append(dict(id='fort_gate', look='gate', at=[603, y + 26], size=[7.6, 3], h=5.6, solid=False, name='초소 남문'))
+    # 봉화탑(가운데) — 거점을 되찾으면 등불이 켜진다
+    s.put('st_ringgate', o(0, -4), 0, 1.6, 4.0, force=True)
+    s.lamp('lamp_fort', o(4.4, 1.4), '첫 초소')
+    # 막사 둘: 지붕 없는 긴 방, 침상과 짐이 남음
+    for bx in (-27, -9):
+        s.wall([o(bx - 7, -13), o(bx - 7, -23), o(bx + 7, -23), o(bx + 7, -13)], 3.2)
+        s.wall([o(bx - 7, -13), o(bx - 2.4, -13)], 1.1), s.wall([o(bx + 2.4, -13), o(bx + 7, -13)], 1.1)
+        s.puts([('ab_bed', -4.6, -20.4, 0, .9, .7), ('ab_bed', -1.4, -20.4, 0, .9, .7), ('ab_bed', 4.4, -20.4, 0, .9, .7), ('crate', 5.4, -15, 15, .5, .9, dict(w=.9)),
+                ('ruin_beam', 1, -17, 60, None, 0), ('st_stove', -5.6, -15.4, 90, .7, 1.2)], o(bx, 0))
+    # 무기고(북동) · 마구간(남서) · 우물 · 훈련 마당
+    s.wall([o(12, -14), o(12, -23), o(26, -23)], 3.2), s.wall([o(26, -23), o(26, -18)], 2.0)
+    s.puts([('weapon_rack', 15, -21, 0, .6, 2.0), ('weapon_rack', 19, -21, 0, .6, 2.0), ('weapon_rack', 14, -17.6, 90, .6, 2.0), ('crate', 23.4, -20.6, 10, .5, .9, dict(w=.9)),
+            ('st_well', 20, 2, 0, 1.6, 2.4), ('scaffold', 31, -9, 300, 1.2, 3.0), ('camp_tent', 27, 11, 240, 2.0, 2.3), ('fire_pit', 20, 12, 0, .8, .5, dict(w=1.4)),
+            ('log_bench', 18, 14, 40, None, 0), ('hay_rot', -32, 8, 20, 1.2, 1.8, dict(w=2.8)), ('hay_rot', -28, 15, 80, 1.2, 1.8, dict(w=2.8)), ('cart_wreck', -20, 14, 10, 1.5, 1.2),
+            ('banner_pole', -14, 21, 0, .35, 3.3), ('banner_pole', -4, 21, 0, .35, 3.3), ('ash_kneel', -7, 9, 180, .5, 1.0), ('ash_lying_a', 3, 13, 30, .5, .4),
+            ('ash_crawl', -12, 3, 200, .5, .5), ('st_maptable', 9, -9, 20, 1.2, 1.0), ('st_stakes', -14, 31, 0, .5, 1.0), ('st_stakes', -2, 31, 0, .5, 1.0)], POST)
+    s.fence(o(-37, 3), o(-24, 3), 'st_fence'), s.fence(o(-24, 3), o(-24, 18), 'st_fence', skip=(1,))
+    s.markers.append(dict(id='w_post_named', type='reward', reward='named', at=[x + 12, y + 5], name='네임드'))
+    s.markers.append(dict(id='w_post_chest', type='reward', reward='elite_chest', at=[x + 20, y - 17], name='정예 무리', look='cart_pile', cache_name='초소 무기고의 궤'))
+    s.find('w_rem_post', 'remains', o(10.8, -6.2), '지도판 위의 명령서', '지도판 위의 명령서',
+           '「봉화가 꺼져도 자리를 지킨다. 교대는 온다.」 서명 밑에 날마다 그은 금이 마흔한 개. 마지막 금들은 손톱으로 그었다.', yaw=20)
+    s.find('w_rem_stable', 'remains', o(-30, 12.4), '비어 있는 마구간', '비어 있는 마구간', '고삐가 모두 풀려 있다. 말부터 보냈다. 구유에 새 짚을 넣어 두고.', yaw=60)
+    s.find('w_rub_post', 'rubble', o(33.6, 4.6), '무너진 동쪽 담', yaw=0)
+    s.find('w_hid_post', 'cache', o(33.6, 4.6), '담 밑의 수비대 궤짝', look='raider_crate', hidden_by='w_rub_post', yaw=0)
+
+
+def north_south(s):
+    s.farmstead((-24, -100), 0, 'c'), s.farmstead((44, -128), -5, 'b')
+    s.find('f_rem2', 'remains', (12, -132), '길가에 쓰러진 급보병', '길가에 쓰러진 급보병',
+           '가슴에 품은 통은 비어 있다. 봉인만 새것이다. 뜯은 사람이 다시 닫아 놓고 갔다.', yaw=60)
+    s.find('w_cache_north', 'cache', (104, -196), '밭둑 밑 씨앗 단지', yaw=30)
+    s.farmstead((60, 104), 4, 'c')
+    s.find('w_rem_south', 'remains', (22, 150), '강둑길의 이정표', '강둑길의 이정표',
+           '「남쪽 나루까지 반나절.」 밑에 숯으로 덧쓴 글. 「나루는 물 밑에 있음.」', look='signpost', yaw=45)
+    s.find('w_cache_south', 'cache', (112, 178), '돌담 틈의 꾸러미', yaw=200)
+    s.markers.append(dict(id='w_elite_north', type='reward', reward='elite_chest', at=[150.0, -206.0], name='정예 무리', look='traveler_pack', cache_name='길 잃은 상단의 짐'))
+
+
+def lamps(s):
+    for i, c, n in (('lamp_post', (74, -21), '초소 길'), ('lamp_glade', (-2, -104), '북쪽 밭둑'), ('w_lamp_south', (20, 122), '강둑 묵은 밭'), ('w_lamp_ham', (184, -46), '밭머리 마을'),
+                    ('w_lamp_mill', (188, 66), '물레방아 들'), ('w_lamp_road', (286, -28), '왕의 길'), ('w_lamp_hunt', (302, -140), '사냥꾼 둔덕'), ('w_lamp_bridge', (393, -42), '왕의 다리'),
+                    ('w_lamp_orch', (330, 119), '마른 과수원'), ('w_lamp_east', (512, -62), '다리 건너'), ('w_lamp_beacon', (514, -172), '꺼진 봉화'), ('w_lamp_far', (548, 98), '강 건너 남쪽'),
+                    ('w_lamp_fields', (646, 52), '불탄 밭'), ('w_lamp_gate', (700, -88), '초소 너머'), ('w_lamp_nfar', (122, -108), '북쪽 갈림길'), ('w_lamp_sfar', (150, 112), '남쪽 갈림길'),
+                    ('w_lamp_top', (226, -150), '묵은 밭 끝')):
+        s.lamp(i, c, n)
+
+
+def roadside(s):
+    e, w = s.roads['king_e'][0], s.roads['king_w'][0]
+    s.row('town_lamp', w, 27, 5.6, 0, .35, 3.4, start=126, miss=.2, face=True)
+    s.row('town_lamp', e, 27, 5.6, 0, .35, 3.4, start=14, miss=.45, face=True)
+    s.row('rune_stone', w, 61, -5.9, 45, .5, 2.1, start=134)
+    s.row('curb_stones', w, 14, 5.0, 0, start=120, miss=.4), s.row('curb_stones', w, 14, -5.0, 0, start=126, miss=.4)
+    s.row('curb_stones', e, 14, 5.0, 0, start=6, miss=.4), s.row('curb_stones', e, 14, -5.0, 0, start=12, miss=.4)
+    for k, st in (('north', 40), ('south', 40), ('mill', 26), ('hamlet', 80), ('link_n', 24), ('link_s', 24), ('farside', 30), ('fareast', 26), ('beacon', 26)):
+        s.row('cairn', s.roads[k][0], 58, 3.8, 0, .6, 1.5, start=st)
+        s.row('town_fence', s.roads[k][0], 31, -4.0, 0, .5, 1.2, start=st + 12, miss=.35)
+
+
+SMALL = {   # 아무것도 없는 곳을 채우는 작은 묶음(구역마다 다름): [(모델, x, y, yaw, r, h)…]
+    'farm': [[('hay_rot', 0, 0, 30, 1.1, 1.8, dict(w=2.7)), ('sacks', 2.4, .6, 0, .5, .7)], [('dead_tree_b', 0, 0, 0, .45, 6.0), ('stump', 2.6, 1.4, 0, None, 0)],
+             [('dirt_heap', 0, 0, 0, .7, .7), ('town_fence', 2.6, 2, 20, None, 0)], [('cairn', 0, 0, 0, .7, 1.5)], [('boulder_big', 0, 0, 0, 1.2, 1.8), ('boulder_big', 2.2, 1.2, 60, .8, 1.0, dict(w=1.5))],
+             [('fallen_log', 0, 0, 40, None, 0), ('stump', -2.6, 1, 0, None, 0)], [('st_windbreak', 0, 0, 20, 1.0, 1.6)]],
+    'wood': [[('dead_pine_a', 0, 0, 0, .45, 7.0), ('dead_pine_b', 3, 1.5, 80, .45, 7.0), ('stump', -2, 2, 0, None, 0)], [('boulder_big', 0, 0, 0, 1.2, 1.8), ('fallen_log', 2.4, 2, 70, None, 0)]],
+    'war': [[('ash_lying_a', 0, 0, 40, .5, .4), ('weapon_rack', 2.4, -1, 200, .6, 2.0)], [('st_stakes', 0, 0, 80, .5, 1.0), ('ash_crawl', 1.6, 2, 250, .5, .5)], [('rubble_b', 0, 0, 0, None, 0), ('ruin_beam', 1.4, 1, 70, None, 0)],
+            [('dead_tree_c', 0, 0, 0, .45, 6.0), ('dirt_heap', 2, 1, 0, .7, .7)], [('cart_wreck', 0, 0, 40, 1.5, 1.2)], [('broken_column', 0, 0, 0, .8, 1.8), ('rubble_a', 2, .6, 0, None, 0)],
+            [('ash_brazier', 0, 0, 0, .8, 1.0), ('ash_kneel', 1.6, 1, 220, .5, 1.0)], [('boulder_big', 0, 0, 0, 1.2, 1.8)]],
+}
+
+
+def fill(s, clip):
+    """볼거리 사이가 32m(달려서 5초)를 넘지 않게, 빈 곳에만 그 땅에 맞는 작은 묶음을 하나씩."""
+    r = s.rng
+    cell = {}
+    for q in [p['at'] for p in s.props] + [m['at'] for m in s.markers] + [l['at'] for l in s.landmarks]:
+        cell.setdefault((int(q[0] // 13), int(q[1] // 13)), []).append(q)
+    solid = unary_union(s.solid)
+    n = 0
+    for y in range(Y0 + 8, Y1 - 4, 9):
+        for x in range(X0 + 8, X1 - 4, 9):
+            c = (x + r.uniform(-3, 3), y + r.uniform(-3, 3))
+            if not clip.contains(Point(c)) or solid.contains(Point(c)):
+                continue
+            k = (int(c[0] // 13), int(c[1] // 13))
+            if any(math.dist(q, c) < 12.5 for i in (-1, 0, 1) for j in (-1, 0, 1) for q in cell.get((k[0] + i, k[1] + j), [])):
+                continue
+            z = next((z['id'] for z in s.zones if z['poly'].contains(Point(c))), 'w_ham')
+            t = r.choice(SMALL['war' if z in ('w_war', 'w_east', 'w_post') else 'wood' if z == 'w_hunt' else 'farm'])
+            if not s.free(c, 2.6):
+                continue
+            s.puts(t, c, r.uniform(0, 360))
+            cell.setdefault(k, []).append(c)
+            n += 1
+    return n
+
+
+def build(b, map_id='ash_01'):
+    K.B = b
+    s = K.Sheet(map_id, '잿빛 들판', 41)
+    rng = s.rng
+    zones(s)
+    roads(s)
+    river = s.river('grey_river', [K.at(*p) for p in ((340, 170), (374, 262))] + [(424, -200), (418, -138), (432, -84), (441, -34), (452, 20), (452, 66), (442, 118), (424, 168), (410, 224)], 27.0, 4.6, 9.0)
+    rim = [K.lump((x, y), rng.uniform(13, 22), rng) for x, y in
+           [(i, e) for e in (Y0, Y1) for i in range(X0, X1 + 20, 26)] + [(e, i) for e in (X0, X1) for i in range(Y0, Y1 + 20, 26)]]
+    clip = box(X0, Y0, X1, Y1).difference(unary_union(rim).difference(unary_union([LineString(p).buffer(w / 2 + 3) for p, w, _, _ in s.roads.values()])))
+    camp_land(s)
+    s.taken.append(LineString(river).buffer(15))
+    bridge(s), post(s)
+    lamps(s)
+    watch(s), hamlet(s), mill(s), orchard(s), north_south(s), war(s), hunters(s)
+    fields(s)
+    # 밭도 길도 아닌 곳의 둔덕: 열린 곳이 한 화면의 두 배를 넘지 않게
+    busy = unary_union([LineString(p).buffer(w / 2 + 6) for p, w, _, _ in s.roads.values()] + [t.buffer(4) for t in s.taken] + s.solid + [p for p, _, _ in s.plots])
+    for y in range(Y0 + 16, Y1, 30):
+        for x in range(X0 + 16, X1, 34):
+            c = (x + rng.uniform(-8, 8), y + rng.uniform(-7, 7))
+            m = K.lump(c, rng.uniform(5, 9), rng)
+            if not m.intersects(busy):
+                s.solid.append(m)
+    s.props += b.camp_props() + b.camp_npcs() + b.camp_outskirts() + b.camp_animals()
+    s.blocks += b.camp_blocks()
+    roadside(s)
+    s.filled = fill(s, clip)
+    s.landmarks += [
+        dict(id='camp', look='camp_gate', at=[0.9, -12], size=[2.6, 6.4], h=5, yaw=90, solid=False, name='잿불 야영지'),
+        dict(id='camp_n', look='camp_gate', at=[-4.0, -27.6], size=[6.4, 2.6], h=5, yaw=180, solid=False, name='잿불 야영지 북문'),
+        dict(id='camp_s', look='camp_gate', at=[-13.5, 1.6], size=[6.4, 2.6], h=5, yaw=0, solid=False, name='잿불 야영지 남문')]
+    camp = b.camp_ground()
+    m = s.build(b.CAMP_SPAWN, '잿불 야영지에서 왕의 길을 따라 밭과 다리를 지나 첫 초소까지. 강을 건너면 등이 꺼진 땅이다.', clip, camp,
+                dict(id='z0', name='잿불 야영지', areas=[a['id'] for a in camp]))
+    m['_filled'] = s.filled
+    return m

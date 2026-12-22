@@ -41,6 +41,13 @@ func build(m: MapDef, cell_size: float, clearance_m: float) -> void:
 	origin = (box.position / cell).floor() * cell
 	w = ceili((box.end.x - origin.x) / cell)
 	h = ceili((box.end.y - origin.y) / cell)
+	if not _load_baked(m):
+		_bake(m)
+	_build_astar()
+	build_ms = Time.get_ticks_msec() - t0
+
+
+func _bake(m: MapDef) -> void:
 	raw.resize(w * h)
 	raw.fill(0)
 	for s in m.areas:
@@ -49,8 +56,49 @@ func build(m: MapDef, cell_size: float, clearance_m: float) -> void:
 		_raster(b, 0)
 	_erode()
 	islands = _keep_reachable(m.spawn)
-	_build_astar()
-	build_ms = Time.get_ticks_msec() - t0
+
+
+# ------------------------------------------------------------------ 미리 구운 격자
+# 큰 들판 한 장은 굽는 데만 5~15초라, 지도 도구를 돌린 뒤 tests/bake_nav.gd로 구워 둔 파일을 읽는다.
+# 파일에는 지도 모양의 지문이 들어 있어 지도가 바뀌었는데 안 구웠으면 쓰지 않고 그 자리에서 굽는다(느릴 뿐 틀리지 않는다).
+
+const BAKED_DIR := "res://data/nav/"
+const BAKED_AREA := 90000.0   ## 이보다 넓은(㎡, 상자) 지도만 미리 굽는다
+
+
+static func baked_path(m: MapDef) -> String:
+	return BAKED_DIR + m.id + ".bin"
+
+
+## 걷는 곳을 정하는 것 전부(모양·시작점·칸·몸 크기)의 지문.
+func _print_of(m: MapDef) -> int:
+	var v: Array = [2, w, h, origin, cell, clearance, m.spawn]
+	for list: Array in [m.areas, m.blocks]:
+		for s: MapShape in list:
+			v.append([s.kind, s.center, s.r, s.r0, s.rmin, s.rmax, s.half_w, s.pts])
+	return hash(v)
+
+
+func _load_baked(m: MapDef) -> bool:
+	if m.bounds.get_area() < BAKED_AREA or not FileAccess.file_exists(baked_path(m)):
+		return false
+	var f := FileAccess.open_compressed(baked_path(m), FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
+	if f == null or f.get_64() != _print_of(m):
+		return false
+	islands = f.get_32()
+	raw = f.get_buffer(w * h)
+	walk = f.get_buffer(w * h)
+	return raw.size() == w * h and walk.size() == w * h
+
+
+func save_baked(m: MapDef) -> void:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(BAKED_DIR))
+	var f := FileAccess.open_compressed(baked_path(m), FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
+	f.store_64(_print_of(m))
+	f.store_32(islands)
+	f.store_buffer(raw)
+	f.store_buffer(walk)
+	f.close()
 
 
 # ------------------------------------------------------------------ 문(g1.3.178)
@@ -362,7 +410,14 @@ func _build_astar() -> void:
 	astar.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
 	astar.jumping_enabled = true
 	astar.update()
+	# 막힌 칸을 줄 구간으로 한꺼번에(칸마다 부르면 큰 들판에서 1초 넘게 걸린다)
 	for y in h:
-		for x in w:
-			if walk[y * w + x] == 0:
-				astar.set_point_solid(Vector2i(x, y), true)
+		var row := y * w
+		var x := walk.find(0, row) - row
+		while x >= 0 and x < w:
+			var open := walk.find(1, row + x)
+			var end := w if open < 0 else mini(open - row, w)
+			astar.fill_solid_region(Rect2i(x, y, end - x, 1), true)
+			if end >= w:
+				break
+			x = walk.find(0, row + end) - row

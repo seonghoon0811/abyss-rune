@@ -1,0 +1,369 @@
+"""잿빛 들판 큰 판의 장(지도 한 장)을 짓는 도우미. ash_west.py 같은 장 파일이 쓴다.
+
+장 하나 = 구역(zone) 여러 개 + 그 위에 놓인 길·밭·집·담. 걷는 곳은 구역 다각형에서 강·둔덕·밭둑을 뺀 나머지이고,
+물건은 낱개로 뿌리지 않고 여기 있는 묶음(밭 한 배미, 농가 한 채, 울타리 한 줄, 다리 하나)으로만 놓는다.
+묶음은 길과 이미 놓인 것을 비켜 선다(free).
+
+좌표는 큰 판 하나의 전체 좌표다: 야영지 가운데가 (-14, -12)이고 옛 야영지 좌표와 같다. 원본 자리(ash_plan)는 at()으로 바꾼다.
+"""
+import math
+import random
+
+from shapely.geometry import LineString, Point, Polygon, box
+from shapely.ops import unary_union
+
+K = 1.8                                  # 2,160 x 1,656m (성훈 님 12-22 「A안으로 가고 더 크게 지어」)
+OFF = (130 * K + 14, 430 * K + 12)       # 야영지 가운데 = 옛 좌표 (-14, -12)
+TILE = 140.0
+LAP = 0.6
+B = None                                 # build_maps 모듈(ash_west.build가 넣는다)
+
+FENCE_L, WALL_L = 5.2, 4.7
+TREES = ['dead_tree_a', 'dead_tree_b', 'dead_tree_c']
+
+
+def at(x, y):
+    """기획 좌표(ash_plan 단위) → 큰 판 전체 좌표(m)."""
+    return (round(x * K - OFF[0], 1), round(y * K - OFF[1], 1))
+
+
+def smooth(pts, n=6):
+    if len(pts) < 3:
+        return [tuple(p) for p in pts]
+    out, q = [], [pts[0]] + list(pts) + [pts[-1]]
+    for i in range(1, len(q) - 2):
+        a, b, c, d = q[i - 1:i + 3]
+        for k in range(n):
+            t = k / n
+            out.append(tuple(round(.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t
+                                         + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t ** 3), 2) for j in (0, 1)))
+    return out + [tuple(pts[-1])]
+
+
+def polys(g):
+    if g.is_empty:
+        return []
+    return [p for p in getattr(g, 'geoms', [g]) if p.geom_type == 'Polygon']
+
+
+def lines(g):
+    if g.is_empty:
+        return []
+    return [p for p in getattr(g, 'geoms', [g]) if p.geom_type == 'LineString' and p.length > 1.0]
+
+
+def no_holes(p):
+    """구멍 있는 다각형을 구멍을 지나는 세로줄로 갈라 구멍 없는 조각들로."""
+    if not p.interiors:
+        return [p]
+    x = p.interiors[0].centroid.x
+    x0, y0, x1, y1 = p.bounds
+    out = []
+    for half in (box(x0 - 1, y0 - 1, x + LAP / 2, y1 + 1), box(x - LAP / 2, y0 - 1, x1 + 1, y1 + 1)):
+        for q in polys(p.intersection(half)):
+            out += no_holes(q)
+    return out
+
+
+def pts_of(p, tol=.3):
+    return [[round(x, 1), round(y, 1)] for x, y in list(p.simplify(tol).exterior.coords)[:-1]]
+
+
+def turn(p, c, deg):
+    """c를 중심으로 deg도(화면에서 시계 방향) 돌린 점."""
+    a = math.radians(deg)
+    x, y = p[0] - c[0], p[1] - c[1]
+    return (c[0] + x * math.cos(a) - y * math.sin(a), c[1] + x * math.sin(a) + y * math.cos(a))
+
+
+def lump(c, r, rng, n=9):
+    return Polygon([(c[0] + r * rng.uniform(.75, 1.2) * math.cos(i * math.tau / n),
+                     c[1] + r * rng.uniform(.75, 1.2) * math.sin(i * math.tau / n)) for i in range(n)]).buffer(1.5).buffer(0)
+
+
+def yaw_of(a, b):
+    """긴 축(모델 +x)이 a→b를 따라가는 yaw."""
+    return round(math.degrees(-math.atan2(b[1] - a[1], b[0] - a[0])), 1)
+
+
+class Sheet:
+    def __init__(self, id_, name, seed):
+        self.id, self.name = id_, name
+        self.rng = random.Random(seed)
+        self.zones, self.areas, self.blocks, self.landmarks, self.props, self.markers, self.rivers = [], [], [], [], [], [], []
+        self.solid = []            # 걷는 곳에서 뺄 것(강·둔덕·밭둑)
+        self.roads = {}            # id → (꺾은선, 폭, 바닥, 가장자리)
+        self.plots = []            # 밭 배미 [(다각형, 바닥, 덮개)]
+        self.taken = []            # 이미 놓인 자리(shapely)
+        self.nogo = []             # 물건을 두지 않을 곳(길 가운데)
+
+    # ------------------------------------------------------------ 땅
+    def zone(self, id_, name, pts, look='grass', edge='farm', cover='grass', **kw):
+        self.zones.append(dict(id=id_, name=name, poly=Polygon(pts), look=look, edge=edge, cover=cover, kw=kw))
+
+    def road(self, id_, pts, w, look='trail', edge=None, soft=True):
+        pts = smooth(pts) if soft else [tuple(p) for p in pts]
+        self.roads[id_] = (pts, w, look, edge)
+        self.nogo.append(LineString(pts).buffer(w / 2 + .3))
+        return pts
+
+    def river(self, id_, pts, w, depth, water):
+        pts = smooth(pts, 8)
+        self.rivers.append(dict(id=id_, pts=[[round(x, 1), round(y, 1)] for x, y in pts], w=w, depth=depth, water=water))
+        self.solid.append(LineString(pts).buffer(w / 2))
+        return pts
+
+    def mound(self, c, r):
+        self.solid.append(lump(c, r, self.rng))
+
+    def bank(self, pts, w=5.0):
+        """밭둑·흙둑: 걷지 못하는 낮은 둔덕 한 줄(가장자리 꾸밈이 울타리·나무를 세운다)."""
+        self.solid.append(LineString(pts).buffer(w / 2, join_style=1))
+
+    # ------------------------------------------------------------ 물건
+    def free(self, c, r, road=True):
+        d = Point(c).buffer(max(r, .2))
+        if road and any(g.intersects(d) for g in self.nogo):
+            return False
+        return not any(g.intersects(d) for g in self.taken) and not any(g.intersects(d) for g in self.solid)
+
+    def put(self, m, c, yaw=45, r=None, h=1.5, force=False, claim=None, **kw):
+        """물건 하나. 막는 것(r)은 놓을 자리가 비었을 때만 놓는다. 돌려주는 값 = 놓았나."""
+        if r is not None and not force and not self.free(c, r):
+            return False
+        if r is not None:
+            kw.update(r=r, h=h)
+        self.props.append(B.prop(m, c, round(yaw, 1), **kw))
+        if r is not None or claim:
+            self.taken.append(Point(c).buffer(claim or r))
+        return True
+
+    def puts(self, items, c=(0, 0), deg=0.0):
+        """묶음: [(모델, x, y, yaw, r, h, {그 밖})…]을 c에 deg도 돌려 놓는다."""
+        for it in items:
+            m, x, y, yaw, r, h = it[:6]
+            self.put(m, turn((c[0] + x, c[1] + y), c, deg), yaw - deg, r, h, force=True, **(it[6] if len(it) > 6 else {}))
+
+    def block(self, d, geom=None):
+        self.blocks.append(d)
+        if geom is not None:
+            self.taken.append(geom)
+
+    def wall(self, pts, h, w=.8, look='ruin'):
+        self.block(B.path(pts, w, look, h=h), LineString(pts).buffer(w / 2 + .2))
+
+    def fence(self, a, b, model='st_fence', skip=(), miss=0.0):
+        """a→b 울타리 한 줄. 막는 것은 토막마다. miss = 부러져 없어진 토막의 비율."""
+        n = max(1, round(math.dist(a, b) / FENCE_L))
+        yaw = yaw_of(a, b)
+        for i in range(n):
+            if i in skip or self.rng.random() < miss:
+                continue
+            c = (a[0] + (b[0] - a[0]) * (i + .5) / n, a[1] + (b[1] - a[1]) * (i + .5) / n)
+            if not self.free(c, .5):
+                continue
+            self.props.append(B.prop(model, c, yaw))
+            p, q = [(a[0] + (b[0] - a[0]) * t / n, a[1] + (b[1] - a[1]) * t / n) for t in (i + .04, i + .96)]
+            self.block(B.path([p, q], .35, 'prop', h=1.2), LineString([p, q]).buffer(.3))
+
+    def lamp(self, id_, c, name, lit=False):
+        self.put('rune_lamp', c, 45, .45, 2.6, force=True, lit=lit, id=id_)
+        self.markers.append(dict(id=id_, type='lamp', at=[c[0], c[1]], r=2.8, name=name))
+
+    def light(self, c):
+        """길가에 켜진 작은 룬 등불(귀환 자리는 아님)."""
+        self.put('rune_lamp', c, 45, .45, 2.6, force=True, lit=True)
+
+    # ------------------------------------------------------------ 밭
+    def fields(self, c, deg, nx, ny, w, h, kinds, gap=5.0, drop=()):
+        """밭 배미 격자. kinds(i, j, rng) → 종류. 배미 사이는 밭둑(못 걷는 둔덕)이고 배미마다 트인 목이 있다.
+        돌려주는 값 = 배미 [(i, j, 가운데, 종류)]."""
+        rng = self.rng
+        W, H = nx * (w + gap), ny * (h + gap)
+        whole = Polygon([turn((c[0] + sx * W / 2, c[1] + sy * H / 2), c, deg) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+        road = unary_union([LineString(p).buffer(w_ / 2 + 2.0) for p, w_, _, _ in self.roads.values()])
+        cells, out = [], []
+        for j in range(ny):
+            for i in range(nx):
+                if (i, j) in drop:
+                    continue
+                x0, y0 = c[0] - W / 2 + i * (w + gap) + gap / 2, c[1] - H / 2 + j * (h + gap) + gap / 2
+                m = (x0 + w / 2, y0 + h / 2)
+                cs = [turn((x0 + dx * w + rng.uniform(-1.2, 1.2), y0 + dy * h + rng.uniform(-1.2, 1.2)), c, deg) for dx, dy in ((0, 0), (1, 0), (1, 1), (0, 1))]
+                p = Polygon(cs).buffer(-2).buffer(2)
+                cells.append(p)
+                out.append((i, j, turn(m, c, deg), kinds(i, j, rng), p))
+                # 트인 목: 오른쪽·아래쪽 이웃과 바깥으로
+                for dx, dy in ((1, 0), (0, 1), (-1, 0), (0, -1)):
+                    if (dx < 0 and i > 0) or (dy < 0 and j > 0):
+                        continue
+                    inner = 0 <= i + dx < nx and 0 <= j + dy < ny
+                    if rng.random() < (.86 if inner else .7):
+                        t = rng.uniform(-.28, .28)
+                        g = (m[0] + dx * (w / 2 + gap / 2) + (t * w if dy else 0), m[1] + dy * (h / 2 + gap / 2) + (t * h if dx else 0))
+                        gw = rng.uniform(5.5, 9.0)
+                        a = turn((g[0] - dx * (gap / 2 + 1.5), g[1] - dy * (gap / 2 + 1.5)), c, deg)
+                        b = turn((g[0] + dx * (gap / 2 + 1.5), g[1] + dy * (gap / 2 + 1.5)), c, deg)
+                        cells.append(LineString([a, b]).buffer(gw / 2, cap_style=2))
+        self.solid.append(whole.difference(unary_union(cells)).difference(road).buffer(-.6).buffer(.6))
+        for _, _, _, kind, p in out:
+            if kind not in ('grass', 'copse', 'yard'):
+                self.plots.append((p.buffer(-.6), 'ash' if kind == 'burn' else 'farm', 'gravel' if kind == 'burn' else ''))
+        self.taken_plots = out
+        for i, j, m, kind, p in out:
+            self.plot(kind, m, deg, w, h, p)
+        return out
+
+    def plot(self, kind, m, deg, w, h, p):
+        """밭 한 배미를 채운다: 이랑은 늘 밭의 긴 쪽으로 눕고, 한 배미에는 한 가지 쓰임만 있다."""
+        rng = self.rng
+        here = lambda x, y: turn((m[0] + x, m[1] + y), m, deg)
+        hw, hh = w / 2 - 2.4, h / 2 - 2.4
+        if kind == 'grain':                       # 지금 일구는 밭
+            y = -hh + 1
+            while y < hh:
+                x = -hw + 2.4
+                while x < hw - 1:
+                    q = here(x, y)
+                    if self.free(q, .4):
+                        self.put('garden_rows', q, -deg, w=4.3, sunk=True)
+                    x += 4.5
+                y += 4.0
+        elif kind in ('dead', 'stubble'):         # 말라 죽은 밭 / 그루터기만 남은 밭
+            y = -hh + 3
+            while y < hh - 1:
+                x = -hw + 4
+                while x < hw - 2:
+                    q = here(x + rng.uniform(-.4, .4), y)
+                    if (kind == 'dead' and rng.random() < .88 or rng.random() < .4) and self.free(q, .6):
+                        self.put('field_dead', q, -deg + rng.uniform(-3, 3), w=8.2)
+                    x += 8.6
+                y += 6.6
+            for _ in range(3 if kind == 'stubble' else 1):
+                self.put('hay_rot', here(rng.uniform(-hw, hw) * .8, rng.uniform(-hh, hh) * .8), rng.uniform(0, 360), 1.1, 1.8, w=2.7)
+        elif kind == 'orchard':                   # 줄 맞춰 심은 과일나무
+            y = -hh + 2
+            while y < hh:
+                x = -hw + 2
+                while x < hw:
+                    q = here(x + rng.uniform(-.5, .5), y + rng.uniform(-.5, .5))
+                    if rng.random() < .84 and self.free(q, .7):
+                        if rng.random() < .16:
+                            self.put('stump', q, rng.uniform(0, 360), w=1.0)
+                        else:
+                            self.put(rng.choice(TREES), q, rng.uniform(0, 360), .4, 5.0, w=rng.uniform(3.0, 3.9))
+                    x += 7.4
+                y += 7.0
+        elif kind == 'copse':                     # 밭 사이에 남겨 둔 나무숲
+            for _ in range(int(w * h / 42)):
+                q = here(rng.uniform(-hw, hw), rng.uniform(-hh, hh))
+                k = rng.random()
+                if k < .7:
+                    self.put(rng.choice(TREES + ['dead_pine_a', 'dead_pine_b', 'dead_pine_c']), q, rng.uniform(0, 360), .45, 6.0)
+                else:
+                    self.put('stump' if k < .88 else 'fallen_log', q, rng.uniform(0, 360))
+        elif kind == 'pasture':                   # 가축을 매던 풀밭
+            cs = [here(x, y) for x, y in ((-hw, -hh), (hw, -hh), (hw, hh), (-hw, hh))]
+            for a in range(4):
+                self.fence(cs[a], cs[(a + 1) % 4], 'town_fence', miss=.28)
+            self.put('hay_rot', here(-hw * .5, -hh * .4), 20, 1.1, 1.8, w=2.7)
+            self.put('barrel', here(hw * .4, hh * .3), 0, .5, 1.0, w=.8)
+        elif kind == 'burn':                      # 불을 놓아 물러난 밭
+            for _ in range(9):
+                q = here(rng.uniform(-hw, hw), rng.uniform(-hh, hh))
+                self.put(rng.choice(['stump', 'rubble_a', 'dead_tree_c', 'dirt_heap', 'ruin_beam']), q, rng.uniform(0, 360))
+            for _ in range(3):
+                self.put(rng.choice(['ash_lying_a', 'ash_crawl', 'ash_lying_b']), here(rng.uniform(-hw, hw) * .8, rng.uniform(-hh, hh) * .8), rng.uniform(0, 360), .5, .5)
+        elif kind == 'stone':                     # 갈다가 고대 돌이 걸려 나온 밭
+            self.put('rt_shard', here(hw * .2, -hh * .3), 200, 1.4, 4.0, w=4.2)
+            for x, y, a in ((-.5, .3, 20), (.1, .5, 70), (.7, .2, 140)):
+                self.put('conduit_frag', here(hw * x, hh * y), a, 1.4, .8)
+            for x, y in ((-.7, -.5), (-.2, -.1), (.6, -.7), (.8, .7)):
+                self.put('dirt_heap', here(hw * x, hh * y), 0, .7, .7)
+
+    # ------------------------------------------------------------ 집
+    def farmstead(self, c, deg, kind, name=None):
+        """농가 한 채: 집은 북쪽(화면 위)에 서고 앞마당에 우물이나 짚, 옆에 헛간, 마당 둘레 울타리. kind = a·b·c."""
+        a = -deg
+        if kind == 'a':
+            self.puts([('st_house_round', 0, -6, 0, 3.6, 5.0), ('st_house_stub', -10, -4, 90, 2.6, 2.4), ('st_well', 6, 3, 0, 1.6, 2.4),
+                       ('hay_rot', -7, 5, 40, 1.2, 1.8, dict(w=2.8)), ('barrel', 3.6, -2.2, 0, .45, 1.0, dict(w=.75)), ('crate', 4.6, -2.8, 20, .5, .9, dict(w=.9)),
+                       ('firewood', -4.6, -2.0, 0, .8, .8)], c, deg)
+        elif kind == 'b':
+            self.puts([('st_house_long', 0, -5, 0, 4.4, 3.4), ('st_brickrow', 6.6, -3, 80, 1.1, .6), ('cart_wreck', 7, 4, 30, 1.5, 1.2),
+                       ('sacks', -4, -.6, 0, .6, .8), ('laundry_line', -6, 4, 20, None, 0), ('stump', 1, 4, 0, .6, .6, dict(w=1.1))], c, deg)
+        else:
+            self.wall([turn((c[0] + x, c[1] + y), c, deg) for x, y in ((6, -9), (-6, -9), (-6, -3))], 3.2)
+            self.wall([turn((c[0] + x, c[1] + y), c, deg) for x, y in ((6, -9), (6, -5.5))], 2.2)
+            self.wall([turn((c[0] + x, c[1] + y), c, deg) for x, y in ((-6, 0), (-2, 0))], 1.0)
+            self.puts([('ruin_beam', 1, -5, 30, None, 0), ('rubble_a', -3, -6, 0, None, 0), ('st_stove', 4, -7.4, 0, .7, 1.2),
+                       ('ash_huddle', -4.2, -4.4, 60, .5, 1.0), ('barrel', 7.2, -1, 0, .45, 1.0, dict(w=.75))], c, deg)
+        cs = [turn((c[0] + x, c[1] + y), c, deg) for x, y in ((-13, 8), (12, 8), (12, -9))]
+        self.fence(cs[0], cs[1], 'town_fence', skip=(2,), miss=.15)
+        self.fence(cs[1], cs[2], 'town_fence', miss=.25)
+        self.taken.append(Point(c).buffer(5))
+
+    def row(self, model, pts, step, off, yaw_add=0.0, r=None, h=1.5, start=0.0, miss=0.0, face=False, **kw):
+        """길을 따라 같은 것을 고른 간격으로(가로수·이정표·난간). off = 길 가운데에서 왼쪽(+)·오른쪽(-)."""
+        L = LineString(pts).length
+        s = start
+        while s < L:
+            p, q = B.along(pts, s, off), B.along(pts, min(L, s + .5), off)
+            if self.rng.random() >= miss:
+                y = (math.degrees(math.atan2(B.along(pts, s, 0)[0] - p[0], B.along(pts, s, 0)[1] - p[1])) if face else yaw_of(p, q)) + yaw_add
+                if r is None or self.free(p, r):
+                    self.put(model, p, y, r, h, **kw)
+            s += step
+
+    # ------------------------------------------------------------ 마무리
+    def find(self, *a, **kw):
+        m = B.find(*a, **kw)
+        self.markers.append(m)
+        self.taken.append(Point(m['at']).buffer(1.6))
+
+    def build(self, spawn, about, clip, extra_areas=(), extra_zone=None):
+        road_all = unary_union([LineString(p).buffer(w / 2) for p, w, _, _ in self.roads.values()])
+        river = unary_union([LineString(r['pts']).buffer(r['w'] / 2) for r in self.rivers])
+        cross = unary_union([LineString(p).buffer(w / 2) for k, (p, w, _, _) in self.roads.items() if k.startswith('x_')])
+        solid = unary_union([river] + self.solid)
+        areas, zones, used = [], [], Polygon()
+        if extra_zone:
+            zones.append(extra_zone)
+        for z in self.zones:
+            own = z['poly'].intersection(clip).difference(used)
+            used = unary_union([used, z['poly']])
+            ids = []
+            wide = own.buffer(LAP / 2)
+            # 길 먼저(바닥 그림은 look 높이로 겹침), 그다음 밭 배미, 마지막에 바탕 땅
+            for k, (p, w, look, edge) in self.roads.items():
+                seg = LineString(p).intersection(wide)
+                if not k.startswith('x_'):
+                    seg = seg.difference(river.buffer(-.5))
+                for n, ln in enumerate(lines(seg)):
+                    areas.append(dict(shape='path', pts=[[round(x, 1), round(y, 1)] for x, y in ln.coords], w=w, look=look,
+                                      id=f'{z["id"]}_{k}_{n}', edge=edge or z['edge'], **({'cover': z['cover']} if z['cover'] else {})))
+                    ids.append(areas[-1]['id'])
+            walk = own.difference(solid)
+            walk = unary_union([walk, road_all.intersection(own).difference(river), cross.intersection(own)]).buffer(-1.1).buffer(1.1)
+            for n, (p, look, cover) in enumerate(self.plots):
+                for m, q in enumerate(polys(p.intersection(walk))):
+                    if q.area > 8 and not q.interiors:
+                        areas.append(dict(shape='poly', pts=pts_of(q), look=look, id=f'{z["id"]}_f{n}_{m}', edge=z['edge'], **({'cover': cover} if cover else {})))
+                        ids.append(areas[-1]['id'])
+            x0, y0, x1, y1 = own.bounds
+            for j in range(math.floor(y0 / TILE), math.ceil(y1 / TILE)):
+                for i in range(math.floor(x0 / TILE), math.ceil(x1 / TILE)):
+                    cell = box(i * TILE - LAP / 2, j * TILE - LAP / 2, (i + 1) * TILE + LAP / 2, (j + 1) * TILE + LAP / 2)
+                    n = 0
+                    for p in polys(walk.intersection(cell)):
+                        for q in no_holes(p):
+                            q = q.buffer(.2)
+                            if q.area > 6:
+                                areas.append(dict(shape='poly', pts=pts_of(q), look=z['look'], id=f'{z["id"]}_g{i}_{j}_{n}', edge=z['edge'],
+                                                  **({'cover': z['cover']} if z['cover'] else {})))
+                                ids.append(areas[-1]['id'])
+                                n += 1
+            zones.append(dict(id=z['id'], name=z['name'], areas=ids, **z['kw']))
+        return dict(_note='tools/maps 생성(ash_kit·%s) — 손으로 고치지 말 것' % self.id, id=self.id, name=self.name, kind='field', spawn=list(spawn),
+                    theme='field', dark=False, faction='', boss_name='', depth='지상', about=about, areas=list(extra_areas) + areas,
+                    blocks=self.blocks, landmarks=self.landmarks, markers=self.markers, zones=zones, props=self.props, rivers=self.rivers)
