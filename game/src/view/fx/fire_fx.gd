@@ -29,21 +29,23 @@ const PALS := {
 	"ember": [Color(1.0, 0.24, 0.03), Color(1.0, 0.52, 0.11), Color(1.0, 0.76, 0.36), Color(1.0, 0.9, 0.7)],
 	"forge": [Color(1.0, 0.3, 0.05), Color(1.0, 0.6, 0.18), Color(1.0, 0.84, 0.52), Color(1.0, 0.96, 0.86)],
 	"rune": [Color(0.95, 0.45, 0.08), Color(1.0, 0.68, 0.24), Color(1.0, 0.86, 0.52), Color(1.0, 0.97, 0.86)],
+	"cold": [Color(0.1, 0.24, 0.5), Color(0.3, 0.52, 0.86), Color(0.6, 0.8, 1.0), Color(0.9, 0.96, 1.0)],   # 식은 등불(수도원 오르엔, g1.3.200)
 	"twist": [Color(0.42, 0.1, 0.4), Color(0.7, 0.34, 0.64), Color(0.88, 0.6, 0.86), Color(0.98, 0.88, 0.98)],
 	"abyss": [Color(0.3, 0.05, 0.28), Color(0.62, 0.3, 0.58), Color(0.85, 0.55, 0.82), Color(1.0, 0.9, 1.0)],
 }
 ## 불빛 색(OmniLight)·불티 색(밝을 때, 식을 때)
 const LIGHT := {"ember": Color(1.0, 0.57, 0.27), "forge": Color(1.0, 0.5, 0.2), "rune": Color(1.0, 0.72, 0.38),
-	"twist": Color(0.72, 0.4, 0.66), "abyss": Color(0.55, 0.28, 0.52)}
+	"cold": Color(0.5, 0.72, 1.0), "twist": Color(0.72, 0.4, 0.66), "abyss": Color(0.55, 0.28, 0.52)}
 const SPARK := {
 	"ember": [Color(1.0, 0.85, 0.5), Color(1.0, 0.5, 0.12), Color(0.6, 0.12, 0.02)],
 	"forge": [Color(1.0, 0.92, 0.65), Color(1.0, 0.6, 0.18), Color(0.7, 0.18, 0.03)],
 	"rune": [Color(1.0, 0.92, 0.65), Color(1.0, 0.7, 0.28), Color(0.6, 0.3, 0.05)],
+	"cold": [Color(0.85, 0.94, 1.0), Color(0.45, 0.66, 1.0), Color(0.08, 0.16, 0.36)],
 	"twist": [Color(0.95, 0.8, 0.95), Color(0.75, 0.4, 0.7), Color(0.3, 0.08, 0.28)],
 	"abyss": [Color(0.85, 0.6, 0.85), Color(0.55, 0.25, 0.52), Color(0.12, 0.02, 0.12)],
 }
 ## 빛무리 세기(불 둘레 옅은 빛 — 웹에선 빛 번짐이 약해 불이 '붙인 그림'처럼 떠 보이지 않게)
-const HALO_GAIN := {"ember": 0.2, "forge": 0.24, "rune": 0.22, "twist": 0.18, "abyss": 0.12}
+const HALO_GAIN := {"ember": 0.2, "forge": 0.24, "rune": 0.22, "cold": 0.18, "twist": 0.18, "abyss": 0.12}
 
 static var _mats: Dictionary = {}
 static var _quad: QuadMesh

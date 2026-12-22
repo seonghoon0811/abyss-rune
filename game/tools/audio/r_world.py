@@ -44,8 +44,21 @@ def wide(fn, rng, *a, **k):
     return l
 
 
+def _rms(x):
+    return float(np.sqrt(np.mean(np.asarray(x, dtype=np.float64) ** 2))) + 1e-9
+
+
 def wind_st(dur, rng, **k):
-    return np.stack([dsp.wind_bed(dur, rng, **k), dsp.wind_bed(dur, rng, **k)], axis=1)
+    """바람 바탕: 진짜 바람 녹음(Freesound CC0, 여러 조각 이음)을 주로 + 합성 바람은 결(높낮이·휘파람)만 조금.
+    g1.3.195 전에는 합성뿐이라 「쉬이」 하는 소음처럼 들렸음."""
+    syn = np.stack([dsp.wind_bed(dur, rng, **k), dsp.wind_bed(dur, rng, **k)], axis=1)
+    lo, hi = k.get("lo", 150), k.get("hi", 1500)
+    try:
+        real = fs_loop("wind_howl", rng, dur, lpf=min(12000, hi * 2.5), hpf=max(40, lo * 0.5), chunk=(8, 16))
+    except KeyError:
+        return syn
+    real *= _rms(syn) / _rms(real)
+    return real * 0.85 + syn * 0.3
 
 
 def rec_loop(name: str, rng, dur: float, semis: float = 0.0, lpf: float | None = None, hpf: float | None = None):
@@ -73,10 +86,74 @@ def rec_loop(name: str, rng, dur: float, semis: float = 0.0, lpf: float | None =
     return y
 
 
+def fs_loop(group: str, rng, dur: float, lpf: float | None = None, hpf: float | None = None, semis: float = 0.0,
+            chunk: tuple[float, float] = (6.0, 12.0)) -> np.ndarray:
+    """Freesound CC0 녹음 묶음(fetch_freesound.py)에서 여러 파일의 조각을 골라 겹쳐 이어 dur초 스테레오로.
+    조각마다 크기를 맞추고 0.8초씩 겹쳐 이어서, 한 녹음을 통째로 되풀이하는 티가 안 나게."""
+    import soundfile as sf
+    names = dsp.names(f"FS{group}_")
+    if not names:
+        raise KeyError(group)
+    n, xf = sec(dur), sec(0.8)
+    out = np.zeros((n + xf, 2), dtype=np.float32)
+    t = 0
+    while t < n:
+        nm = names[int(rng.integers(len(names)))]
+        raw, r0 = sf.read(dsp._index()[nm], dtype="float32", always_2d=True)
+        if r0 != dsp.SR:
+            from scipy import signal
+            raw = signal.resample_poly(raw, dsp.SR, r0, axis=0).astype(np.float32)
+        if raw.shape[1] == 1:
+            raw = np.concatenate([raw, np.roll(raw, sec(0.37), axis=0)], axis=1)
+        raw = raw[:, :2]
+        if semis:
+            raw = resample_pitch(raw, semis)
+        L = min(len(raw) - 1, sec(rng.uniform(*chunk)))
+        s0 = int(rng.integers(0, max(1, len(raw) - L)))
+        c = raw[s0:s0 + L].copy()
+        c /= np.sqrt(np.mean(c ** 2)) + 1e-6          # 조각 크기 맞춤
+        w = np.ones(len(c), dtype=np.float32)
+        k = min(xf, len(c) // 3)
+        w[:k] = np.sin(np.linspace(0, np.pi / 2, k)) ** 2
+        w[-k:] = np.cos(np.linspace(0, np.pi / 2, k)) ** 2
+        e = min(len(out), t + len(c))
+        out[t:e] += (c * w[:, None])[: e - t]
+        t += len(c) - k
+    y = out[:n] * 0.12
+    if lpf:
+        y = lp(y, lpf)
+    if hpf:
+        y = hp(y, hpf)
+    return y
+
+
+def fire_real(d: float, rng, size: float = 1.0) -> np.ndarray:
+    """불 타는 소리(모노) d초: 진짜 불 녹음(크기에 따라 횃불·모닥불·큰 불)이 주, 합성 불은 결만 0.3(g1.3.234 — 기술 불길이 합성뿐이었음)."""
+    grp = "fire_torch" if size < 0.5 else ("fire_camp" if size < 1.5 else "fire_big")
+    syn = dsp.fire_bed(d, rng, size)
+    try:
+        real = fs_loop(grp, rng, max(d, 2.0)).mean(axis=1)[: sec(d)]
+        real = dsp.pad(real, sec(d))[: sec(d)]
+    except (KeyError, IndexError, ValueError):
+        return syn
+    return (real * (_rms(syn) / _rms(real)) * 0.85 + syn * 0.3).astype(np.float32)
+
+
+def fs_one(group: str, rng, maxlen: float = 4.0, semis: float = 0.0, thr: float = -32) -> np.ndarray:
+    """Freesound 묶음에서 소리 덩어리 하나(울음 한 번·물방울 하나 등)."""
+    x = kit.seg(f"FS{group}_", rng, thr, 0.08, maxlen)
+    return resample_pitch(x, semis) if semis else x
+
+
 # ================================================================== 가끔 들리는 소리(재료)
 
 def crow_caw(rng):
-    """까마귀: 낮춘 닭·오리 울음을 거칠게 → 까악(실제 까마귀 녹음이 없어 새 울음을 비틂)."""
+    """까마귀: 진짜 까마귀 녹음(Freesound CC0) 한두 번 까악."""
+    try:
+        x = fs_one("crow", rng, 0.7, rng.uniform(-1.5, 0.5), thr=-22)   # 까악 한 번씩만(녹음 뒤 바람 소리는 안 따라오게)
+        return dsp.fade(hp(lp(x, 7000), 350), 0.005, 0.12) * 0.8
+    except KeyError:
+        pass
     src = pick("BIRDFowl_Duck", rng) if rng.random() < 0.5 else pick("BIRDFowl_Chicken", rng)
     x = kit.cut(src, 0, 0.5)
     x = dsp.drive(resample_pitch(x, rng.uniform(-6, -3)) * 1.5, 2.5)
@@ -92,8 +169,12 @@ def wing_flap(rng):
 
 
 def distant_howl(rng):
-    """먼 데서 우는 밤짐승(낮춘 개 울음 + 합성 울음, 멀리 잔향)."""
-    from r_enemy import growl
+    """먼 데서 우는 밤짐승: 진짜 늑대 울음(Freesound CC0)을 멀리 둠(높은 소리 깎고 잔향)."""
+    try:
+        x = fs_one("wolf", rng, 4.0, rng.uniform(-3, 0), thr=-36)
+        return dsp.reverb(lp(x, 2200), "field", 0.6).mean(axis=1) * 0.5
+    except KeyError:
+        pass
     d = rng.uniform(1.6, 2.6)
     f = dsp.glide(rng.uniform(330, 420), rng.uniform(220, 280), d, 1.5)
     howl = osc(f, d) * 0.5 + osc(f * 2, d) * 0.15
@@ -125,6 +206,11 @@ def abyss_rumble(rng):
 
 
 def drip(rng):
+    try:
+        if rng.random() < 0.7:
+            return fs_one("drip", rng, 0.5, rng.uniform(-3, 2), thr=-30) * 0.7
+    except KeyError:
+        pass
     f = rng.uniform(900, 2200)
     d = 0.25
     plop = osc(dsp.glide(f * 0.6, f * 1.6, d, -6), d) * env_exp(d, 0.03) * 0.6
@@ -136,6 +222,11 @@ def metal_tick(rng):
 
 
 def steam_hiss(rng):
+    try:
+        x = fs_one("steam", rng, 2.0, rng.uniform(-2, 0), thr=-30)
+        return dsp.fade(x, 0.03, 0.3) * 0.6
+    except KeyError:
+        pass
     d = rng.uniform(0.8, 2.0)
     fc = 3500 + 2500 * dsp.lfo_noise(d, 6, rng)[::480]
     hiss = dsp.sweep_bp_fast(noise(d, rng), fc, q=1.2) * (0.6 + 0.4 * dsp.lfo_noise(d, 9, rng))
@@ -207,7 +298,9 @@ def _bed(place: str, rng) -> np.ndarray:
         return mix((wind, 0, 1.0), (scatter(d, rng, stone_tumble, 0.04, (0.05, 0.15)), 0, 1.0))
     if place == "brazier":
         # 거대 화로 고원: 멀리서도 들리는 큰 불의 숨 + 높은 바람
-        fire = np.stack([lp(dsp.fire_bed(d, rng, 2.0), 1500) for _ in range(2)], axis=1) * 0.35
+        syn = np.stack([lp(dsp.fire_bed(d, rng, 2.0), 1500) for _ in range(2)], axis=1) * 0.35
+        real = lp(fs_loop("fire_big", rng, d), 1500)
+        fire = real * (_rms(syn) / _rms(real)) + syn * 0.25
         return mix((wind_st(d, rng, strength=0.7, lo=200, hi=1600), 0, 0.8), (fire, 0, 1.0))
     if place == "forest":
         # 숲 어귀: 마른 가지 삐걱·잎 쓸림(빛 결정 숲 가는 길)
@@ -306,28 +399,37 @@ EMIT = 24.0
 
 @snd("emit/fire_torch", n=2, cat="emit", vol=-6, loop=True, max=6, dist=12, desc="횃불·등불 불꽃(작은 불)")
 def _torch(rng, i):
-    return dsp.fire_bed(EMIT, rng, 0.35)
+    real = fs_loop("fire_torch", rng, EMIT, lpf=9000).mean(axis=1)
+    return real * 0.8 + dsp.fire_bed(EMIT, rng, 0.35) * 0.25
 
 
 @snd("emit/fire_camp", n=2, cat="emit", vol=-2, loop=True, max=4, dist=20, desc="모닥불·화덕(중간 불)")
 def _campfire(rng, i):
-    return dsp.fire_bed(EMIT, rng, 1.0) + dsp.crackle(EMIT, rng, 4, 0.7) * 0.4   # 장작이 가끔 탁 갈라짐
+    real = fs_loop("fire_camp", rng, EMIT).mean(axis=1)   # 진짜 모닥불 녹음(Freesound CC0)
+    syn = dsp.fire_bed(EMIT, rng, 1.0)
+    return real * (_rms(syn) / _rms(real)) * 1.1 + syn * 0.2
 
 
 @snd("emit/fire_big", n=1, cat="emit", vol=2, loop=True, max=2, dist=40, desc="큰 화로·야영지 큰 화덕(큰 불)")
 def _bigfire(rng, i):
-    return dsp.fire_bed(EMIT, rng, 2.2) + lp(noise(EMIT, rng, "brown"), 90) * 0.4
+    syn = dsp.fire_bed(EMIT, rng, 2.2)
+    real = fs_loop("fire_big", rng, EMIT).mean(axis=1)
+    return real * (_rms(syn) / _rms(real)) * 1.1 + syn * 0.2 + lp(noise(EMIT, rng, "brown"), 90) * 0.3
 
 
 @snd("emit/embers", n=1, cat="emit", vol=-8, loop=True, max=4, dist=10, desc="숯불(화로·솥 밑·대장간 숯): 낮게 지글")
 def _embers(rng, i):
+    syn = dsp.crackle(EMIT, rng, 9, 0.8) * 0.5
+    real = fs_loop("embers", rng, EMIT, hpf=300).mean(axis=1)
+    return real * (_rms(syn) / _rms(real)) + syn * 0.3
     return dsp.crackle(EMIT, rng, 9, 0.8) * 0.5 + bp(noise(EMIT, rng, "pink"), 2000, 7000) * 0.03 * (0.5 + dsp.lfo_noise(EMIT, 0.5, rng))
 
 
 @snd("emit/cauldron", n=1, cat="emit", vol=-6, loop=True, max=2, dist=10, desc="솥이 끓음(보글보글)")
 def _cauldron(rng, i):
     bub = rec_loop("WATRBubl_WaterBubbles_LOOP_01", rng, EMIT, semis=-4, lpf=2500).mean(axis=1)
-    return bub * 0.8 + dsp.crackle(EMIT, rng, 5) * 0.3
+    pot = fs_loop("boil", rng, EMIT, lpf=6000).mean(axis=1)
+    return bub * 0.4 + pot * (_rms(bub) / _rms(pot)) * 0.8 + dsp.crackle(EMIT, rng, 5) * 0.2
 
 
 @snd("emit/forge", n=1, cat="emit", vol=-2, loop=True, max=1, dist=30, desc="대장간: 모루 두드림(간격 두고) + 풀무 숨 + 숯")
@@ -429,12 +531,12 @@ def _shroom(rng, i):
 
 @snd("emit/wind_ruin", n=1, cat="emit", vol=-8, loop=True, max=2, dist=20, desc="무너진 탑·성 틈 휘파람 바람")
 def _ruinwind(rng, i):
-    return dsp.wind_bed(EMIT, rng, 0.7, 0.6, 300, 1600)
+    return wind_st(EMIT, rng, strength=0.7, whistle=0.6, lo=300, hi=1600).mean(axis=1)
 
 
 @snd("emit/abyss_mist", n=1, cat="emit", vol=-4, loop=True, max=1, dist=40, desc="낭떠러지 아래 안개 바다에서 올라오는 깊은 바람")
 def _mist(rng, i):
-    return lp(dsp.wind_bed(EMIT, rng, 0.9, 0, 50, 350), 600) * 1.2
+    return lp(wind_st(EMIT, rng, strength=0.9, lo=50, hi=350).mean(axis=1), 600) * 1.2
 
 
 # ================================================================== 상호작용·세계 사건(한 번)

@@ -1,8 +1,9 @@
 class_name CampAnimal
 extends Node3D
 ## 야영지 짐승(g1.3.91, 성훈 님 12-20 05:46 「주민·동물 추가」 · 시안 a06 유랑 상단의 말): Mesh2Motion CC0 뼈대(말·새)와 그 동작.
-## 노새 = 행상 수레 곁에서 풀 뜯기·쉬기, 까마귀 = 불빛 받는 땅·통 위에서 쉬기·깡충.
-## 원본 색(밝은 갈색 말·흰 갈매기)은 잿빛 세계(아트 규칙 0)에 맞춰 다시 칠한 팔레트 질감으로 바꿔 끼운다(tools 없이 PIL로 칠함, LICENSES.md).
+## 노새(g1.3.210 다시 지음, 성훈 님 12-22 16:04 「이건 뭐냐 대체」) = 짐을 싣고 말뚝에 묶여 여물통 앞에 선 짐승: 털 결·갈기·길마·고삐,
+##   네 발로 선 채 고개만 숙여 먹기·귀 털기·두리번. 까마귀 = 불빛 받는 땅·통 위에서 쉬기·깡충, 깃털 질감.
+## 몸과 동작·질감은 tools/assets/animals_kit.py가 짓는다. 겉감은 재질 이름(hide·hair·leather·cloth·wood·straw·feather)으로 고른다.
 ## 동작은 바탕 하나를 되풀이하다 몇 초마다 다른 동작으로 넘어갔다 돌아온다(사람 _npc 할 일 돌리기와 같은 방식).
 ## 까마귀는 주인공이 다가오면 날아올라 사라졌다가, 멀어지면 날아와 제자리에 내려앉는다(디아블로4·POE 마을 새처럼 —
 ## 쿼터뷰 기본 줌에서 앉은 까마귀는 작은 점이지만 날개 편 모습은 새로 읽힌다).
@@ -10,18 +11,29 @@ extends Node3D
 const DIR := "res://assets/characters/animals/"
 ## kind → 몸·질감·크기(원본 → 게임 m 배율)·동작(이름 → 파일)·바탕 동작·사이 동작
 const KINDS := {
-	"mule": {"body": "mule.glb", "tex": "mule_hide.png", "scale": 0.78,   # 원본 키 2.03·길이 3.27 → 1.6·2.55m
-		"anims": {"eat": "anim_mule_eating.glb", "idle": "anim_mule_idle.glb", "sleep": "anim_mule_sleep.glb"},
-		"base": "eat", "other": ["idle", "idle", "sleep"]},
-	"crow": {"body": "crow.glb", "tex": "crow_feather.png", "scale": 0.32,   # 원본 길이 1.93 → 0.62m(큰까마귀 — 쿼터뷰 기본 줌에서 28px쯤)
+	"mule": {"body": "mule.glb", "scale": 0.78,   # 원본 키 2.03·길이 3.27 → 1.6·2.55m. 동작은 몸 파일 안에 있다
+		"anims": {"eat": "", "idle": "", "look": ""}, "base": "eat", "other": ["idle", "look", "idle"]},
+	"crow": {"body": "crow.glb", "scale": 0.21,   # 원본 길이 1.93 → 0.41m(까마귀). g1.3.209: 0.32는 날개 편 폭이 사람 키를 넘어 보였다
 		"anims": {"idle": "anim_crow_idle.glb", "hop": "anim_crow_hop.glb",   # 걷기는 제자리 걸음이 돼 뺌
 			"takeoff": "anim_crow_takeoff.glb", "flap": "anim_crow_flap.glb", "land": "anim_crow_land.glb"},
 		"base": "idle", "other": ["hop", "idle", "hop"]},
 }
-const LOOPS := ["eat", "idle", "sleep", "flap"]
+const LOOPS := ["eat", "idle", "look", "flap"]
+const TEX := "res://assets/textures/"
+## 겉감 이름 → {색 그림, 법선 그림, 색 배율, 거칠기, 윤, 양면}
+const SKINS := {
+	"hide": {"alb": DIR + "mule_fur.png", "nor": DIR + "mule_fur_n.png", "tint": Color(1.12, 1.24, 1.36), "rough": 0.92, "spec": 0.25},
+	"feather": {"alb": DIR + "crow_plume.png", "nor": DIR + "crow_plume_n.png", "rough": 0.55, "spec": 0.5, "two": true},
+	"hair": {"tint": Color(0.085, 0.068, 0.058), "rough": 0.8, "spec": 0.35, "two": true},
+	"leather": {"alb": TEX + "canvas_diff.jpg", "nor": TEX + "canvas_nor.jpg", "tint": Color(0.36, 0.22, 0.14), "rough": 0.62, "spec": 0.45},
+	"cloth": {"alb": TEX + "canvas_diff.jpg", "nor": TEX + "canvas_nor.jpg", "tint": Color(0.8, 0.74, 0.66), "rough": 0.96, "spec": 0.2},
+	"wood": {"alb": TEX + "rough_wood_diff.jpg", "nor": TEX + "rough_wood_nor.jpg", "tint": Color(1.0, 0.95, 0.88), "rough": 0.9, "spec": 0.25},
+	"straw": {"tint": Color(0.52, 0.43, 0.25), "rough": 0.95, "spec": 0.2, "two": true},
+}
 const FLEE_R := 3.4   ## 주인공이 이만큼(m) 다가오면 까마귀가 날아오른다
 const BACK_R := 13.0   ## 날아간 뒤 주인공이 이만큼 멀어지면 날아와 내려앉는다
 const FLY_SEC := 3.6   ## 날아가 사라질 때까지
+const FLY_H := 2.3   ## 나는 높이(m)
 const IN_SEC := 2.0   ## 돌아와 제자리 위에 닿을 때까지(그다음 내려앉기 동작)
 
 static var _libs := {}
@@ -47,14 +59,18 @@ func setup(k: String, seed: int) -> void:
 	_model = (load(DIR + str(d["body"])) as PackedScene).instantiate()
 	_model.scale = Vector3.ONE * float(d["scale"])
 	add_child(_model)
-	anim = AnimationPlayer.new()
-	_model.add_child(anim)
-	anim.add_animation_library("", _library(k))
-	var mat := _material(k)
+	anim = _model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if anim != null:   # 동작이 몸 파일 안에 있는 짐승(노새)
+		for n: String in anim.get_animation_list():
+			anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR if n in LOOPS else Animation.LOOP_NONE
+	else:
+		anim = AnimationPlayer.new()
+		_model.add_child(anim)
+		anim.add_animation_library("", _library(k))
 	for c: Node in _model.find_children("*", "MeshInstance3D", true, false):
 		var mi := c as MeshInstance3D
 		for i in mi.mesh.get_surface_count():
-			mi.set_surface_override_material(i, mat)
+			mi.set_surface_override_material(i, skin(mi.mesh.surface_get_material(i).resource_name))
 		mi.layers = CharacterModel.ACTOR_LAYER   # 바닥 자국(Decal)이 묻지 않게 — 사람 몸과 같은 층
 	anim.play(str(d["base"]))
 	anim.seek(_rng.randf() * anim.current_animation_length, true)
@@ -109,7 +125,9 @@ func _fly(dt: float, hero: Vector3) -> bool:
 			_t = 0.0
 		1:
 			if _t > 0.2:   # 발 떼는 순간까지는 제자리
-				position += (_vel * minf(_t, 1.0) + Vector3.UP * (0.5 + _t * 0.8)) * dt
+				# g1.3.209: 낮게(약 2.3m) 떠서 빠르게 화면 밖으로 — 7m까지 솟으면 카메라에 가까워져 사람보다 커 보였다
+				position += _vel * minf(_t, 2.4) * dt
+				position.y = move_toward(position.y, FLY_H, minf(_t, 1.0) * 1.7 * dt)
 			if _t > 1.1 and anim.current_animation == "takeoff":
 				anim.play("flap", 0.25)
 			if _t > FLY_SEC:
@@ -117,9 +135,9 @@ func _fly(dt: float, hero: Vector3) -> bool:
 				_state = 2
 				_t = 0.0
 		2:
-			if _t > 6.0 and flat.length() > BACK_R:
+			if _t > 6.0 and Vector2(_home.x - hero.x, _home.z - hero.z).length() > BACK_R:   # 돌아올 자리가 비었을 때만
 				var a := _rng.randf() * TAU
-				_from = _home + Vector3(cos(a) * 6.0, 4.5, sin(a) * 6.0)
+				_from = _home + Vector3(cos(a) * 11.0, FLY_H, sin(a) * 11.0)
 				position = _from
 				rotation.y = atan2(_home.x - _from.x, _home.z - _from.z)
 				_model.visible = true
@@ -161,14 +179,22 @@ static func _library(k: String) -> AnimationLibrary:
 	return lib
 
 
-static func _material(k: String) -> StandardMaterial3D:
-	if _mats.has(k):
-		return _mats[k]
+## 겉감 재질 하나(같은 겉감은 모두 나눠 씀). 까마귀 몬스터(CharacterModel._crow_look)도 feather를 빌려 쓴다.
+static func skin(skin_name: String) -> StandardMaterial3D:
+	if _mats.has(skin_name):
+		return _mats[skin_name]
+	var d: Dictionary = SKINS[skin_name]
 	var m := StandardMaterial3D.new()
-	m.resource_name = "animal_" + k
-	m.albedo_texture = load(DIR + str(KINDS[k]["tex"])) as Texture2D
-	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST   # 팔레트 질감(칸마다 한 색) — 거르면 이웃 칸 색이 번진다
-	m.roughness = 0.85 if k == "crow" else 0.95
-	m.metallic_specular = 0.45 if k == "crow" else 0.25   # 까마귀 깃의 옅은 윤
-	_mats[k] = m
+	m.resource_name = "animal_" + skin_name
+	if d.has("alb"):
+		m.albedo_texture = load(str(d["alb"])) as Texture2D
+		m.normal_enabled = true
+		m.normal_texture = load(str(d["nor"])) as Texture2D
+	m.albedo_color = d.get("tint", Color.WHITE)
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	m.roughness = float(d["rough"])
+	m.metallic_specular = float(d["spec"])
+	if d.has("two"):
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_mats[skin_name] = m
 	return m

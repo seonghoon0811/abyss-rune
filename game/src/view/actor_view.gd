@@ -18,7 +18,7 @@ const COMBO_CLIPS := [
 	{"anim": "b_atk2", "step_anim": "b_atk2s", "from": 0.12, "hit": 0.50, "one_hand": true, "warp": [[0.43, 1.4], [0.50, 1.0], [9.0, 1.0]]},
 	{"anim": "b_atk3", "step_anim": "b_atk3s", "from": 0.1, "hit": 0.55, "one_hand": false, "warp": [[0.40, 0.95], [0.55, 1.0], [0.90, 1.0], [9.0, 1.3]], "until": 1.5},
 ]
-## step_anim(g1.3.265 다듬기): 규칙이 그 타에 몸을 앞으로 미는 때(Player.step_on) 트는 짝 — 앞발 들어 내딛고 뒷발 끌어 붙임.
+## step_anim(g1.3.275): 규칙이 그 타에 몸을 앞으로 미는 때(Player.step_on) 트는 짝 — 앞발 들어 내딛고 뒷발 끌어 붙임.
 ## 박자(from·hit·warp)를 바꾸면 tools/assets/forge/ber_combo.py HITS도 같이(내딛는 발 길이 몸 밀림과 맞게 구워 둠).
 
 
@@ -166,6 +166,8 @@ func setup_character(e: Entity, with_sword: bool, kind := "greatsword") -> void:
 	model = CharacterModel.new()
 	add_child(model)
 	model.setup(with_sword, "hero", kind)
+	model.inert.carry = true   # 주인공은 손발 속도까지 이어 준다(몬스터는 수가 많아 자세만)
+	model.inert.active = true
 
 
 ## 모델이 아직 없는 개체용 캡슐(+ 앞쪽 표시).
@@ -193,29 +195,41 @@ func setup(e: Entity, height: float, color: Color) -> void:
 	add_child(nose)
 
 
+const SOFT_POS := 0.05   ## 몸 자리가 규칙 자리에 뒤처지는 시간(초)
+const TURN_MAX := 17.5   ## 그림이 도는 빠르기 한도(라디안/초) = 뒤로 돌기 0.18초
+const SOFT_YAW := 0.05   ## 몸 방향이 따라 도는 시간
+var _placed := false
+var _follow := SpringFollow.new()
+var _yaw_v := 0.0
+
+
 func render(alpha: float) -> void:
 	var p := entity.interp_pos(alpha)
 	var jumped := Vector2(position.x, position.z).distance_squared_to(p) > 9.0   # 3m 넘게 = 순간 이동(지도 바꿈)
 	if entity is Player and (entity as Player).act == Player.Act.DASH:
 		jumped = false   # 대시는 순간 이동이 아니다
-	position = Vector3(p.x, 0.0, p.y)
-	var want := -entity.interp_facing(alpha)
-	if entity is Player and not jumped and _yaw_ok:
-		# 주인공 몸 돌리기(g1.3.265 다듬기): 규칙의 방향을 그대로 쓰면 길 꺾임마다 한 장면에 15~40°씩 튀고(달리다 몸이 떨림)
-		# 대시·뒤돌아 치기는 한 장면에 90~180° 돌아 두 발이 0.4~0.9m 순간 이동했다(게임 안 발 기록, move_film.csv).
-		# 빠르게 따라가되(약 0.06초에 반) 한 장면에 너무 많이 돌지 않게(초당 900°). 판정·방향은 규칙 그대로 — 보이는 몸만.
-		# 치기·기술·대시를 시작하며 크게 돌 때는 두 배 빠르게(초당 1,800° — 150°를 약 0.08초): 느리게 돌면 디딘 두 발이
-		# 몸 둘레로 0.17초 동안 땅을 쓸었다(게임 안 발 기록 80~86장면, 초속 3~4m). 달리며 길 꺾일 때는 부드럽게 그대로.
-		var acting := (entity as Player).act != Player.Act.FREE
-		var dt := clampf(get_process_delta_time(), 0.0, 0.1)
-		var d := wrapf(want - _yaw, -PI, PI)
-		var step := d * (1.0 - exp(-dt * (30.0 if acting else 16.0)))
-		var lim := deg_to_rad(1800.0 if acting else 900.0) * dt
-		_yaw = wrapf(_yaw + clampf(step, -lim, lim), -PI, PI)
+	var yaw := -entity.interp_facing(alpha)
+	if jumped or model == null or not _placed:
+		_follow.snap(Vector3(p.x, 0.0, p.y))
+		_yaw_v = 0.0
+		position = _follow.pos
+		rotation.y = yaw
+		_placed = true
 	else:
-		_yaw = want
-		_yaw_ok = true
-	rotation.y = _yaw
+		# 규칙은 3칸 만에 제 속도·제 방향이 된다(누르면 바로). 그림은 그 꺾임을 몇 프레임에 걸쳐 풀어 툭 튀지 않게(g1.3.194)
+		var dt := get_process_delta_time()
+		position = _follow.step(Vector3(p.x, 0.0, p.y), SOFT_POS, dt)
+		# g1.3.275: 주인공이 치기·기술·대시를 시작하며 크게 돌 때는 두 배 빠르게(초당 1,800° — 150°를 약 0.08초).
+		# 느리게 돌면 디딘 두 발이 몸 둘레로 0.17초 동안 땅을 쓸었다(게임 안 발 기록 move_film.csv, 초속 3~4m).
+		var acting := entity is Player and (entity as Player).act != Player.Act.FREE
+		var soft := SOFT_YAW * (0.5 if acting else 1.0)
+		var tmax := TURN_MAX * (1.8 if acting else 1.0)
+		var w := 2.0 / soft   # 도는 빠르기도 이어받는다(SpringFollow와 같은 식)
+		var d := angle_difference(yaw, rotation.y)
+		var c := (_yaw_v + d * w) * dt
+		var turn := clampf((d + c) * exp(-w * dt) - d, -tmax * dt, tmax * dt)
+		_yaw_v = clampf((_yaw_v - c * w) * exp(-w * dt), -tmax, tmax)
+		rotation.y = wrapf(rotation.y + turn, -PI, PI)
 	visible = entity.alive
 	if model == null:
 		return
@@ -228,8 +242,6 @@ func render(alpha: float) -> void:
 
 
 var _clip: Dictionary = {}   ## 지금 틀고 있는 평타 동작(COMBO_CLIPS 한 칸)
-var _yaw := 0.0              ## 보이는 몸 방향(주인공은 규칙 방향을 부드럽게 따라감)
-var _yaw_ok := false
 
 
 ## 평타 동작 박자: 지금 재생 위치에 맞는 속도로(맞힌 순간 멈춤은 CharacterModel이 따로).
@@ -256,6 +268,7 @@ func _tick_clip() -> void:
 		return
 	if _clip.has("loop") and pos >= float(_clip["loop"][1]):
 		pos = float(_clip["loop"][0]) + fmod(pos - float(_clip["loop"][0]), float(_clip["loop"][1]) - float(_clip["loop"][0]))
+		model.soften(0.1)
 		model.anim.seek(pos, true)   # 회오리: 한 바퀴 구간을 되풀이
 	model.set_anim_speed(clip_rate(_clip, pos))
 
@@ -343,7 +356,7 @@ func _drive_player(pl: Player) -> void:
 	if pl.act != Player.Act.ATTACK and pl.act != Player.Act.DASH and pl.act != Player.Act.SKILL and not (not _clip.is_empty() and model.current == str(_clip["anim"])):
 		_clip = {}
 	if pl.act != Player.Act.SKILL:
-		model.glow_req = move_toward(model.glow_req, 0.0, 0.05)
+		model.glow_req = move_toward(model.glow_req, 0.0, 3.0 * get_process_delta_time())
 	_last_act = act
 	_last_combo = pl.combo_i
 	_last_act_t = pl.act_t

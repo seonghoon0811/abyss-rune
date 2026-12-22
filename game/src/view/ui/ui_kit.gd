@@ -13,6 +13,9 @@ const RULE: Texture2D = preload("res://assets/ui/rule.png")
 const PANEL: Texture2D = preload("res://assets/ui/panel.png")
 const MENU_ICONS: Texture2D = preload("res://assets/ui/menu_icons.png")   ## 메뉴 단추(캐릭터·가방·스킬·지도·메뉴), 바탕 없음
 const MENU_ORDER := ["char", "bag", "skills", "map", "menu"]
+const BREATH: Texture2D = preload("res://assets/ui/breath_tiles.png")   ## 숨등(tools/ui/bake_vessel.py tiles): 왼쪽 = 빛 없음, 오른쪽 = 가득
+const BREATH_TOP := 0.13   ## 그림 안에서 빛 심의 위·아래 끝(가득·바닥)
+const BREATH_BOTTOM := 0.87
 const SANS: Font = preload("res://assets/fonts/NotoSansKR-Bold.ttf")
 const SANS_R: Font = preload("res://assets/fonts/NotoSansKR-Regular.ttf")
 const SERIF_PATH := "res://assets/fonts/NEXON_Warhaven_Bold.ttf"   ## g1.3.125: 명조(Noto Serif KR)가 고전문학책 같다는 지적 → 게임용 다크 판타지 부리체
@@ -50,6 +53,16 @@ static func serif() -> Font:
 		_serif = load(SERIF_PATH) as FontFile
 		_serif.fallbacks = [SANS]
 	return _serif
+
+
+## 숨등 그림: 빛이 찬 만큼(0~1) 아래에서부터 차오른다.
+static func draw_breath(ci: CanvasItem, r: Rect2, fill: float, tint := Color.WHITE) -> void:
+	ci.draw_texture_rect_region(BREATH, r, Rect2(0, 0, 256, 256), tint)
+	if fill <= 0.005:
+		return
+	var y := 0.0 if fill >= 0.995 else lerpf(BREATH_BOTTOM, BREATH_TOP, fill)
+	ci.draw_texture_rect_region(BREATH, Rect2(r.position.x, r.position.y + r.size.y * y, r.size.x, r.size.y * (1.0 - y)),
+		Rect2(256, 256 * y, 256, 256 * (1.0 - y)), tint)
 
 
 ## 스킬 그림 한 칸(묶음 안 자리). 없는 종류면 빈 상자.
@@ -105,7 +118,7 @@ static func draw_keycap(ci: CanvasItem, center: Vector2, text: String, size_px: 
 	if part != 2:
 		_key_box.draw(ci.get_canvas_item(), Rect2(center - Vector2(w * 0.5, 8), Vector2(w, 16)))
 	if part != 1:
-		ci.draw_string(SANS, Vector2(center.x - tw * 0.5, center.y + size_px * 0.36), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, col)
+		UiProbe.ds(ci, SANS, Vector2(center.x - tw * 0.5, center.y + size_px * 0.36), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, col)
 
 
 ## 쥐 모양(둥근 몸 + 가운데 줄 + 누르는 단추 채움). 몸 12×17.
@@ -191,7 +204,7 @@ static func draw_title(ci: CanvasItem, center_x: float, baseline: float, text: S
 	var f := serif()
 	var tw := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x
 	ci.draw_string_outline(f, Vector2(center_x - tw * 0.5, baseline), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, 6, Color(0, 0, 0, 0.85))
-	ci.draw_string(f, Vector2(center_x - tw * 0.5, baseline), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, col)
+	UiProbe.ds(ci, f, Vector2(center_x - tw * 0.5, baseline), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, col)
 	var rw := clampf(tw + 120.0, 200.0, float(RULE.get_width()) / ART_SCALE)
 	var rh := float(RULE.get_height()) / ART_SCALE
 	var y := baseline + size_px * 0.35
@@ -224,7 +237,7 @@ static func draw_row(ci: CanvasItem, r: Rect2, label: String, hover: bool, size_
 	ci.draw_colored_polygon(PackedVector2Array([Vector2(gx, cy - 4), Vector2(gx + 3, cy), Vector2(gx, cy + 4), Vector2(gx - 3, cy)]), gc)
 	ci.draw_line(r.position + Vector2(0, r.size.y), r.end, Color(ALLOY_DIM, 0.8), 1.0)
 	if label != "":
-		ci.draw_string(serif(), r.position + Vector2(24, r.size.y * 0.5 + size_px * 0.36), label, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px,
+		UiProbe.ds(ci, serif(), r.position + Vector2(24, r.size.y * 0.5 + size_px * 0.36), label, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px,
 			LIGHT if hover else BONE)
 
 
@@ -241,7 +254,7 @@ static func draw_choice(ci: CanvasItem, r: Rect2, value: String, hover: bool) ->
 		var c := ar.get_center()
 		ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-5 * s, -6), c + Vector2(5 * s, 0), c + Vector2(-5 * s, 6)]), col)
 	var tw := SANS.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
-	ci.draw_string(SANS, Vector2(box.get_center().x - tw * 0.5, box.get_center().y + 5.5), value, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, BONE)
+	UiProbe.ds(ci, SANS, Vector2(box.get_center().x - tw * 0.5, box.get_center().y + 5.5), value, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, BONE)
 	return [left, right]
 
 
@@ -267,13 +280,13 @@ static func draw_tip(ci: CanvasItem, at: Vector2, data: Dictionary, screen: Vect
 	ci.draw_rect(r, Color(ALLOY, 0.55), false, 1.0)
 	ci.draw_line(r.position + Vector2(10, 0), r.position + Vector2(r.size.x - 10, 0), Color(LIGHT, 0.5), 1.0)
 	var y := r.position.y + 14.0 + 16.0
-	ci.draw_string(serif(), Vector2(r.position.x + 14, y), name, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, GOLD)
+	UiProbe.ds(ci, serif(), Vector2(r.position.x + 14, y), name, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, GOLD)
 	if tags != "":
 		y += 18.0
-		ci.draw_string(SANS_R, Vector2(r.position.x + 14, y), tags, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, BONE_DIM)
+		UiProbe.ds(ci, SANS_R, Vector2(r.position.x + 14, y), tags, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, BONE_DIM)
 	for l in lines:
 		y += 20.0
-		ci.draw_string(SANS_R, Vector2(r.position.x + 14, y), l, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, BONE)
+		UiProbe.ds(ci, SANS_R, Vector2(r.position.x + 14, y), l, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, BONE)
 	return r
 
 
@@ -288,7 +301,7 @@ static func draw_confirm(ci: CanvasItem, screen: Vector2, title: String, line: S
 	draw_panel(ci, r)
 	draw_title(ci, r.get_center().x, r.position.y + 50.0, title, 24)
 	var lw := SANS_R.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
-	ci.draw_string(SANS_R, Vector2(r.get_center().x - lw * 0.5, r.position.y + 104.0), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, BONE)
+	UiProbe.ds(ci, SANS_R, Vector2(r.get_center().x - lw * 0.5, r.position.y + 104.0), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, BONE)
 	var by := r.end.y - 62.0
 	var b_yes := Rect2(r.get_center().x - 180.0, by, 170.0, 38.0)
 	var b_no := Rect2(r.get_center().x + 10.0, by, 170.0, 38.0)
@@ -303,7 +316,7 @@ static func draw_confirm(ci: CanvasItem, screen: Vector2, title: String, line: S
 		var t := yes if k == 0 else no
 		var key := "Enter" if k == 0 else "Esc"
 		var tw := serif().get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
-		ci.draw_string(serif(), Vector2(b.get_center().x - tw * 0.5 - 18.0, b.get_center().y + 6.0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 18,
+		UiProbe.ds(ci, serif(), Vector2(b.get_center().x - tw * 0.5 - 18.0, b.get_center().y + 6.0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 18,
 			LIGHT if on else BONE)
 		draw_keycap(ci, Vector2(b.get_center().x + tw * 0.5 + 8.0, b.get_center().y), key, 10, on)
 	return [b_yes, b_no]

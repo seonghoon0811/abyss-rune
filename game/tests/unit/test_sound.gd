@@ -50,7 +50,7 @@ func test_every_enemy_kind_has_voice() -> void:
 		if kind.begins_with("_") or kind == "dummy":
 			continue
 		for v: String in ["vo_spot", "vo_idle", "vo_attack", "vo_hurt", "vo_death", "attack"]:
-			check(sd.has_sound("enemy/%s/%s" % [kind, v]), "적 %s %s" % [kind, v])
+			check(sd.has_sound("enemy/%s/%s" % [SoundDirector.voice_kind(kind), v]), "적 %s %s" % [kind, v])
 	sd.queue_free()
 
 
@@ -83,6 +83,15 @@ func test_events_call_known_sounds() -> void:
 		ev.append({"kind": &"interact_done", "id": "x", "what": wh, "pos": p})
 		ev.append({"kind": &"interact_broken", "id": "x", "what": wh, "pos": p})
 	ev.append({"kind": &"interact_cancel", "id": "x"})
+	ev.append({"kind": &"enemy_tele_cancel", "id": 999})
+	ev.append({"kind": &"enemy_tele", "id": 999, "o": {"shape": "circle", "center": p, "delay": 1.0, "sky": {"what": "bone"}}})
+	ev.append({"kind": &"enemy_tele", "id": 999, "o": {"shape": "circle", "center": p, "delay": 1.0, "under": {}}})
+	ev.append({"kind": &"enemy_tele", "id": 999, "o": {"shape": "circle", "center": p, "delay": 1.0, "fuse": 1.1}})
+	ev.append({"kind": &"enemy_tele", "id": 999, "o": {"shape": "wall", "center": p, "delay": 1.0}})
+	ev.append({"kind": &"boss_strike", "id": 999, "o": {"center": p, "sky": {"what": "crystal"}}, "landed": true})
+	ev.append({"kind": &"light_gain", "pos": p, "amount": 3.0, "rank": ""})
+	ev.append({"kind": &"light_gain", "pos": p, "amount": 9.0, "rank": "named"})
+	ev.append({"kind": &"interact_done", "id": "x", "what": "window", "pos": p, "street": "alley"})
 	ev.append({"kind": &"interact_guarded", "id": "x", "name": "", "left": 2})
 	ev.append({"kind": &"npc_talk", "who": "sera", "name": "", "greet": "", "pos": p})
 	ev.append({"kind": &"npc_talk_end", "who": "sera", "why": ""})
@@ -93,11 +102,36 @@ func test_events_call_known_sounds() -> void:
 	ev.append({"kind": &"shards_gained", "n": 3, "pos": p, "source": ""})
 	ev.append({"kind": &"rune_gained", "id": "a", "key": "k", "name": "", "desc": ""})
 	ev.append({"kind": &"player_pulled", "from": p, "to": p})
+	for g in 4:
+		ev.append({"kind": &"loot_drop", "id": g, "pos": p, "from": p, "grade": g, "name": ""})
+	ev.append({"kind": &"loot_pick", "id": 0, "pos": p, "grade": 1, "name": ""})
+	ev.append({"kind": &"bag_full", "pos": p})
+	ev.append({"kind": &"forged", "where": "bag:0", "what": "temper", "line": 0, "cost": 1, "name": ""})
+	ev.append({"kind": &"forged", "where": "bag:0", "what": "salvage", "shards": 2})
+	ev.append({"kind": &"stash_changed", "put": "a"})
+	ev.append({"kind": &"door_opened", "id": "d", "name": "", "pos": p})
+	ev.append({"kind": &"locked", "id": "d", "text": ""})
+	for wh: String in ["salvage", "pour", "rehue", "fuse", "reread", "reread_pick", "move", "socket_open", "stone_set", "stone_take", "stone_fuse"]:
+		ev.append({"kind": &"crafted", "what": wh, "lit": 3, "where": "bag:0"})
+	ev.append({"kind": &"crafted", "what": "pour", "lit": 10, "where": "bag:0"})
+	ev.append({"kind": &"stone_gained", "id": "s", "name": "", "pos": p})
+	ev.append({"kind": &"sold", "name": "", "price": 1, "shards": 1})
+	ev.append({"kind": &"vault_changed", "what": "put"})
+	ev.append({"kind": &"gear_locked", "where": "bag:0", "on": true})
+	ev.append({"kind": &"bag_sorted"})
+	ev.append({"kind": &"settle_entered", "id": "late_village", "name": "", "first": true, "home": false})
+	ev.append({"kind": &"home_set", "id": "late_village", "name": ""})
+	for k: StringName in [&"vigil_started", &"vigil_done", &"vigil_failed", &"place_solved", &"mark_added", &"horde_start", &"horde_wave", &"horde_done", &"horde_lost"]:
+		ev.append({"kind": k, "id": "x", "pos": p, "key": "k", "text": "", "time": 1.0, "wave": 1, "of": 2, "n": 1, "name": ""})
+	ev.append({"kind": &"horde_rise", "id": 1, "pos": p})
 	check(not w.enemies.is_empty(), "적이 있다")
 	var en: Enemy = w.enemies[0] if not w.enemies.is_empty() else null
 	if en != null:
 		ev.append({"kind": &"enemy_blink", "id": en.id, "from": p, "to": p})
 		ev.append({"kind": &"enemy_summoned", "id": en.id, "by": en.id, "pos": p})
+		ev.append({"kind": &"shot_fired", "id": 7, "from": en.id, "pos": p, "dir": Vector2.RIGHT})
+		ev.append({"kind": &"shot_end", "id": 7, "pos": p, "why": "hit"})
+		ev.append({"kind": &"enemy_blast", "id": en.id, "pos": p, "r": 2.0})
 		for mv: String in (data.balance["boss"] as Dictionary)["moves"]:
 			if not mv.begins_with("_"):
 				ev.append({"kind": &"boss_move", "id": en.id, "move": mv, "phase": 1})
@@ -159,3 +193,131 @@ func test_every_art_plays_its_own_sounds() -> void:
 			var miss: Array = sd.missing.keys().filter(func(k: Variant) -> bool: return not str(k).begins_with("enemy/dummy/"))   # 시험용 허수아비는 울음이 없음
 			check(miss.is_empty(), "%s.%s 없는 소리 이름 없음 %s" % [cid, id, miss])
 			sd.queue_free()
+
+
+## 다른 가지에서 들어올 몬스터·탄·나는 적도 소리가 갖춰져 있는지(director 표 기준).
+func test_director_tables_have_sounds() -> void:
+	var w := World.new(default_data(), 1)
+	var sd := _director(w)
+	for k: String in SoundDirector.MATERIAL:
+		if k == "dummy":
+			continue   # 허수아비는 목소리 없음(creak)
+		for v: String in ["vo_spot", "vo_idle", "vo_attack", "vo_hurt", "vo_death", "attack"]:
+			check(sd.has_sound("enemy/%s/%s" % [SoundDirector.voice_kind(k), v]), "%s %s" % [k, v])
+	for k: String in SoundDirector.BIG:
+		check(sd.has_sound("enemy/%s/step" % k), "%s 발소리" % k)
+	for look: String in SoundDirector.SHOT_LOOK.values():
+		check(sd.has_sound("enemy/shot/%s_fire" % look) and sd.has_sound("enemy/shot/%s_end" % look), "탄 %s" % look)
+	for id: String in SoundDirector.FLY.values() + SoundDirector.BLAST.values() + SoundDirector.LOOT_DROP + ["enemy/blast_crystal"]:
+		check(sd.has_sound(id), id)
+	for b: String in ["abbey", "under"]:
+		check(sd.has_sound("amb/bed/" + b), "바탕 " + b)
+	for st: String in ["late_village", "hanui_camp", "sunken_folk", "survey_camp"]:   # 거점(PR #18 지도 settle 표시)
+		check(sd.has_sound("emit/settle/" + st), "거점 생활 " + st)
+	# g1.3.234: 몸 재질별 발소리, 대심연, 숨등
+	for k: String in SoundDirector.MATERIAL:
+		check(sd.has_sound(SoundDirector.step_id(k)), "발소리 " + k)
+	for id: String in ["amb/bed/abyss_sand", "amb/bed/abyss_quiet", "music/abyss_vista", "music/sting_abyss_still", "emit/abyss_window",
+			"world/abyss_window_off", "hero/breath_take", "hero/breath_take_big", "hero/breath_full", "hero/breath_refill"]:
+		check(sd.has_sound(id), id)
+	sd.queue_free()
+
+
+## 적 장판 스레드 g1.3.225 닿는 길(하늘·땅속·늦게 터짐·벽): 예고와 박힘 소리가 모두 있고, 하늘 공격의 떨어지는 소리는
+## 박히기 SKY_FALL초 앞에서 시작한다(귀로 「곧 여기」).
+func test_reach_sounds() -> void:
+	var w := World.new(default_data(), 1)
+	var sd := _director(w)
+	for what: String in ["bone", "crystal", "rock"]:
+		check(sd.has_sound("reach/sky_fall_" + what) and sd.has_sound("reach/sky_land_" + what), "하늘 " + what)
+	for id: String in ["reach/sky_launch", "reach/under_run", "reach/under_burst", "reach/fuse_plant", "reach/fuse_blast", "reach/wall_rise"]:
+		check(sd.has_sound(id), id)
+	check(sd.reach_land_id({"sky": {"what": "bone"}}) == "reach/sky_land_bone", "뼈 박힘")
+	check(sd.reach_land_id({"sky": {"what": "lava"}}) == "reach/sky_land_rock", "모르는 하늘 것은 돌")
+	check(sd.reach_land_id({"under": {}}) == "reach/under_burst", "땅속")
+	check(sd.reach_land_id({"fuse": 1.1}) == "reach/fuse_blast", "화약")
+	check(sd.reach_land_id({"shape": "circle"}) == "", "보통 장판은 그대로")
+	for mv: String in ["bone_rain", "crystal_fall", "rune_tide", "under_maw", "late_charge"]:
+		check(sd.has_sound("boss/move_" + mv), "새 보스 기술 " + mv)
+	var moves: Dictionary = ((default_data().balance as Dictionary).get("boss", {}) as Dictionary).get("moves", {})
+	for mv: String in moves:
+		if not mv.begins_with("_"):
+			check(sd.has_sound("boss/move_" + mv), "보스 기술 " + mv)
+	sd.queue_free()
+
+
+## 수도원(PR #15) 보스 오르엔·네임드 13명 기술 — 그 가지가 합쳐지면 balance boss.moves·named.moves로 들어온다(g1.3.196).
+const ABBEY_MOVES := ["lamp_sweep", "ash_wave", "lamp_slam", "rune_reap", "wick_turn", "lights_out", "nm_swing2", "mill_roll", "mill_drop", "ladle_splash", "pot_spin", "tally", "page_fan", "step_back", "pounce", "pounce_on", "hook_rake", "pole_sweep", "crow_call", "feather_rain", "grave_row", "grave_wake", "stone_toss", "ring_throw", "ring_dance", "wick_net", "wick_pull", "wick_knot", "wick_burn", "beam_sweep", "light_step", "lamp_flash", "ash_mold", "ash_pool", "ash_wall", "ember_breath", "ember_steps", "ember_rain", "ember_core", "chisel3", "boulder", "grain_split", "stone_ring", "quarry_fall", "many_hands", "chorus", "name_call", "hush", "last_name"]
+
+
+func test_abbey_moves_and_rune_tell_have_sounds() -> void:
+	var w := World.new(default_data(), 1)
+	var sd := _director(w)
+	for mv: String in ABBEY_MOVES:
+		check(sd.has_sound("boss/move_" + mv), "수도원 기술 " + mv)
+	var named: Dictionary = (default_data().balance as Dictionary).get("named", {})
+	for mv: String in (named.get("moves", {}) as Dictionary):
+		if not mv.begins_with("_"):
+			check(sd.has_sound("boss/move_" + mv), "네임드 기술 " + mv)
+	check(sd.has_sound("tell/rune_hold") and sd.has_sound("tell/rune_cut"), "적 룬 예고")
+	for k: String in SoundDirector.RUNE_TELL:
+		check(SoundDirector.MATERIAL.has(k), "룬 예고 적 " + k)
+	sd.queue_free()
+
+
+## 적 룬 예고: 준비 동작에 들어서면 울리고, windup × RUNE_CUT에서 끊긴다(끊긴 뒤가 피할 때).
+func test_rune_tell_cuts_at_lock() -> void:
+	var was := World.spawn_default
+	World.spawn_default = true
+	var w := World.new(default_data(), 1)
+	World.spawn_default = was
+	var sd := _director(w)
+	check(not w.enemies.is_empty(), "적이 있다")
+	if w.enemies.is_empty():
+		sd.queue_free()
+		return
+	var en: Enemy = w.enemies[0]
+	en.kind = "brute"
+	en.windup = 0.95
+	en.pos = w.player.pos + Vector2(3, 0)
+	en.state = Enemy.State.WINDUP
+	en.state_t = 0.0
+	var key := "rt%d" % en.id
+	var on_at := -1.0
+	var off_at := -1.0
+	var t := 0.0
+	var prev := int(Enemy.State.CHASE)
+	while t < 0.95:
+		sd.rune_tell_update(en, int(en.state), prev, Vector3.INF)
+		prev = int(en.state)
+		var has := sd._loops.has(key)
+		if has and on_at < 0.0:
+			on_at = t
+		if not has and on_at >= 0.0 and off_at < 0.0:
+			off_at = t
+		t += 0.016
+		en.state_t = t
+	check(on_at >= 0.0 and on_at < 0.05, "준비에 들어서자 룬 음이 남(%.3f)" % on_at)
+	check(absf(off_at - 0.95 * SoundDirector.RUNE_CUT) < 0.04, "몸 방향이 굳는 순간 끊김(%.3f)" % off_at)
+	check(int(sd.played.get("tell/rune_cut", 0)) == 1, "끊기는 딸깍 한 번")
+	sd.queue_free()
+
+
+## 자주 나는 소리(g1.3.235): 섞은 주머니 — 한 바퀴(파일 수만큼) 안에서는 같은 파일이 두 번 안 나오고,
+## 바퀴가 바뀔 때도 방금 것이 바로 다시 나오지 않는다. 발소리·평타·맞는 소리는 변형이 넉넉해야 한다.
+func test_frequent_sounds_do_not_repeat() -> void:
+	var w := World.new(default_data(), 1)
+	var sd := _director(w)
+	for id: String in ["hero/step_ash_walk", "hit/blade_husk", "hero/berserker/swing1", "hero/hurt_body", "loot/pickup"]:
+		var files: Array = (sd.bank[id] as Dictionary)["files"]
+		check(files.size() >= 8, "%s 변형 %d개" % [id, files.size()])
+		var prev := ""
+		for cycle in 3:
+			var seen := {}
+			for j in files.size():
+				var f: String = sd._pick_file(id)
+				check(not seen.has(f), "%s 한 바퀴 안 되풀이" % id)
+				check(f != prev, "%s 바로 되풀이" % id)
+				seen[f] = true
+				prev = f
+	sd.queue_free()

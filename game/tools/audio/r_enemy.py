@@ -25,7 +25,22 @@ def ringmod(x: np.ndarray, f: float, amt: float = 0.6) -> np.ndarray:
 
 
 def growl(rng, dur: float = 0.9, f0: float = 60, rough: float = 1.0) -> np.ndarray:
-    """짐승 목 울림: 성대 떨림(톱니 + 진폭 떨림) → 입 모양 거르개."""
+    """짐승 목 울림: 진짜 개·크리처 으르렁 녹음(Freesound CC0)이 주, 합성 성대 떨림은 두께만 조금.
+    (g1.3.195 전에는 합성뿐이라 「부르르」 기계음처럼 들렸음.)"""
+    syn = _growl_syn(rng, dur, f0, rough)
+    grp = "dog_growl" if f0 >= 65 else "growl_big"
+    try:
+        x = kit.seg(f"FS{grp}_", rng, -30, 0.15, max(dur * 1.5, 1.0))
+    except KeyError:
+        return syn
+    x = resample_pitch(x, float(np.clip(12 * np.log2(f0 / 60), -4, 4)) + rng.uniform(-1, 1))
+    x = dsp.pad(x, sec(dur))[: sec(dur)]
+    x = x * env_points(dur, [(0, 0), (0.03, 1), (dur * 0.75, 0.85), (dur, 0)])
+    x *= (np.sqrt(np.mean(syn ** 2)) + 1e-9) / (np.sqrt(np.mean(x ** 2)) + 1e-9)
+    return x * 0.9 + syn * 0.2
+
+
+def _growl_syn(rng, dur: float, f0: float, rough: float) -> np.ndarray:
     t = dsp.t_axis(dur)
     f = f0 * (1 + 0.08 * dsp.lfo_noise(dur, 4, rng))
     src = osc(f, dur, "saw") * 0.6 + noise(dur, rng, "pink") * 0.8 * rough
@@ -71,15 +86,15 @@ def vox(kind: str, what: str, rng) -> np.ndarray:
         return mix((x, 0, 1.0), (hp(skitter, 1500), 0, 1.0))
     if kind in ("beast", "rift_beast"):
         if what == "spot":
-            x = mix((growl(rng, 0.9, 55), 0, 1.0), (resample_pitch(pick("ANMLDog_DogAttention", rng), -6) * 0.5, 0.1, 1.0))
+            x = mix((growl(rng, 0.9, 55), 0, 1.0), (kit.seg("FSroar_big_", rng, -30, 0.2, 1.5) * 0.6, 0.1, 1.0))
         elif what == "idle":
             x = mix((growl(rng, 1.2, 48, 0.7) * 0.7, 0, 1.0), (lp(kit.seg("HMNBrth_MaleBreathing", rng, -30, 0.25, 1.2), 1500) * 0.6, 0, 1.0))
         elif what == "attack":
-            x = mix((resample_pitch(pick("ANMLDog_DogBark", rng), -7), 0, 1.0), (growl(rng, 0.5, 70, 1.3), 0, 0.8))
+            x = mix((kit.seg("FSroar_big_", rng, -30, 0.15, 1.0), 0, 0.8), (growl(rng, 0.5, 70, 1.3), 0, 0.8))
         elif what == "hurt":
-            x = mix((resample_pitch(pick("ANMLFarm_PigSqueal", rng)[: sec(0.5)], -8), 0, 0.8), (growl(rng, 0.3, 80), 0, 0.6))
+            x = mix((dsp.fade(kit.seg("FSscreech_", rng, -30, 0.1, 0.6)[: sec(0.5)], 0.005, 0.15), 0, 0.6), (growl(rng, 0.3, 80), 0, 0.6))
         else:
-            x = mix((resample_pitch(pick("ANMLFarm_PigSqueal", rng), -10), 0, 0.7), (growl(rng, 1.0, 45, 0.5), 0.1, 0.6))
+            x = mix((resample_pitch(kit.seg("FSroar_big_", rng, -32, 0.3, 2.5), -2), 0, 0.8), (growl(rng, 1.0, 45, 0.5), 0.1, 0.6))
         if kind == "rift_beast":
             x = mix((ringmod(x, rng.uniform(70, 110), 0.5), 0, 1.0), (kit.shard_tinkle(rng, 0.5, 3) * 0.3, 0, 1.0),
                     (_rev(lp(x, 2000))[: sec(0.4)] * 0.3, 0, 1.0))
@@ -168,7 +183,7 @@ for _k in KINDS:
     def _mk(k=_k):
         big = k in BIG
         if k != "dummy":
-            for what, n, vol in (("spot", 4, 0), ("idle", 5, -6), ("attack", 5, -1), ("hurt", 6, -3), ("death", 4, 0)):
+            for what, n, vol in (("spot", 5, 0), ("idle", 8, -6), ("attack", 8, -1), ("hurt", 10, -3), ("death", 6, 0)):
                 def f(rng, i, w=what):
                     return vox(k, w, rng)
                 snd(f"enemy/{k}/vo_{what}", n=n, cat="enemy_vox", bus="Voice", vol=vol, max=2 if what != "hurt" else 3,
@@ -184,12 +199,12 @@ for _k in KINDS:
     _mk()
 
 
-@snd("enemy/step_light", n=8, cat="foot", vol=-4, max=3, dist=16, desc="사람만 한 적의 발(맨발·넝마 신)")
+@snd("enemy/step_light", n=12, cat="foot", vol=-4, max=3, dist=16, desc="사람만 한 적의 발(맨발·넝마 신)")
 def _step_light(rng, i):
     return mix((resample_pitch(pick("FEETHmn_ShoeDirtWalk", rng), -2), 0, 1.0), (pick("cloth", rng) * 0.2, 0, 1.0))
 
 
-@snd("enemy/step_paw", n=8, cat="foot", vol=-6, max=3, dist=16, desc="밤짐승 발톱 디딤")
+@snd("enemy/step_paw", n=12, cat="foot", vol=-6, max=3, dist=16, desc="밤짐승 발톱 디딤")
 def _paw(rng, i):
     return mix((hp(resample_pitch(pick("FEETHmn_ShoeGrassRun", rng), 3), 400) * 0.7, 0, 1.0), (kit.stone_scrape(rng, 0.08, 8) * 0.2, 0, 1.0))
 
@@ -234,7 +249,10 @@ def _shard(rng, i):
 def _tell_ground(rng, i):
     d = 0.9
     rise = lp(noise(d, rng, "brown"), 120) * env_points(d, [(0, 0), (d * 0.9, 1), (d, 0)])
-    return mix((kit.tell_snarl(rng, 0.7, i), 0, 1.0), (rise, 0, 0.9))
+    # g1.3.234: 땅이 차오르는 결에 진짜 흙·돌 갈림 녹음을 깔음(합성 우르릉뿐이던 것)
+    grit = dsp.pad(kit.seg("FSearth_", rng, -36, 0.2, d) if dsp.names("FSearth_") else np.zeros(sec(d), np.float32), sec(d))[: sec(d)]
+    grit = lp(grit, 2500) * env_points(d, [(0, 0), (d * 0.9, 1), (d, 0)])
+    return mix((kit.tell_snarl(rng, 0.7, i), 0, 1.0), (rise, 0, 0.7), (grit * 0.5, 0, 1.0))
 
 
 @snd("tell/charge", n=3, cat="tell", vol=1, max=2, desc="적 돌진 예고(선 장판)")

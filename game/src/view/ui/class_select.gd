@@ -156,9 +156,9 @@ func _draw() -> void:
 		var r := vs.y * (0.25 + 0.1 * float(k))
 		draw_circle(Vector2(vs.x * 0.5, vs.y * 1.05), r, Color(1.0, 0.55, 0.2, 0.018))
 	UiKit.draw_title(self, vs.x * 0.5, _card_rect(0).position.y - 64.0, "누구의 빛으로 걷는가", 34, UiKit.GOLD)
-	var sub := "스킬에 마우스를 올리면 설명 · 손 기술은 레벨로, 그릇 룬은 탐험으로 얻는다 · 1 · 2 · 3으로 고름" + ("  ·  Esc 뒤로" if can_close else "")
+	var sub := "손 기술은 레벨로, 그릇 룬은 탐험으로 얻는다"
 	var sw := UiKit.SANS_R.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
-	draw_string(UiKit.SANS_R, Vector2(vs.x * 0.5 - sw * 0.5, minf(_card_rect(0).end.y + 34.0, vs.y - 12.0)), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, UiKit.BONE_DIM)
+	UiProbe.ds(self, UiKit.SANS_R, Vector2(vs.x * 0.5 - sw * 0.5, minf(_card_rect(0).end.y + 34.0, vs.y - 12.0)), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, UiKit.BONE_DIM)
 	_skill_hot.clear()
 	for i in _ids.size():
 		_draw_card(i)
@@ -186,7 +186,7 @@ func _draw_back() -> void:
 	var cx := br.get_center().x - 22.0
 	draw_colored_polygon(PackedVector2Array([Vector2(cx - tw * 0.5 - 18, br.get_center().y), Vector2(cx - tw * 0.5 - 9, br.get_center().y - 6),
 		Vector2(cx - tw * 0.5 - 9, br.get_center().y + 6)]), AMBER if _hover_back else UiKit.BONE_DIM)
-	draw_string(f, Vector2(cx - tw * 0.5, br.position.y + 31), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, AMBER if _hover_back else UiKit.BONE)
+	UiProbe.ds(self, f, Vector2(cx - tw * 0.5, br.position.y + 31), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, AMBER if _hover_back else UiKit.BONE)
 	UiKit.draw_keycap(self, Vector2(br.end.x - 34, br.get_center().y), "Esc", 11)
 
 
@@ -215,7 +215,7 @@ func _draw_card(i: int) -> void:
 	draw_line(Vector2(r.position.x + 30.0 * k, y), Vector2(r.end.x - 30.0 * k, y), Color(0.5, 0.38, 0.22, 0.7), 1.0)
 	y += 26.0 * k
 	for line in UiKit.wrap_words(str(info.get("card", "")), UiKit.SANS_R, int(14 * k), r.size.x - 56.0 * k):
-		draw_string(UiKit.SANS_R, Vector2(r.position.x + 28.0 * k, y), line, HORIZONTAL_ALIGNMENT_LEFT, -1, int(14 * k), UiKit.BONE)
+		UiProbe.ds(self, UiKit.SANS_R, Vector2(r.position.x + 28.0 * k, y), line, HORIZONTAL_ALIGNMENT_LEFT, -1, int(14 * k), UiKit.BONE)
 		y += 21.0 * k
 	y += 8.0 * k
 	_row(r, y, k, "무기", "%s · 그릇: %s" % [WEAPON_NAME.get(str(info.get("weapon", "")), "-"), str(info.get("vessel", ""))])
@@ -227,12 +227,12 @@ func _draw_card(i: int) -> void:
 		var hot := _hover_skill == Vector2i(i, j)
 		if hot:
 			draw_rect(row, Color(1.0, 0.62, 0.25, 0.16))
-		draw_string(UiKit.SANS, Vector2(r.position.x + 34.0 * k, y), str(KEY_LABEL[j]), HORIZONTAL_ALIGNMENT_LEFT, -1, int(13 * k), AMBER)
-		draw_string(UiKit.SANS_R, Vector2(r.position.x + 62.0 * k, y), _skill_name(cid, str(SKILL_KEYS[j])), HORIZONTAL_ALIGNMENT_LEFT, -1, int(14 * k), UiKit.GOLD if hot else UiKit.BONE)
+		UiProbe.ds(self, UiKit.SANS, Vector2(r.position.x + 34.0 * k, y), str(KEY_LABEL[j]), HORIZONTAL_ALIGNMENT_LEFT, -1, int(13 * k), AMBER)
+		UiProbe.ds(self, UiKit.SANS_R, Vector2(r.position.x + 62.0 * k, y), _skill_name(cid, str(SKILL_KEYS[j])), HORIZONTAL_ALIGNMENT_LEFT, -1, int(14 * k), UiKit.GOLD if hot else UiKit.BONE)
 		var rn := _skill_rune(cid, str(SKILL_KEYS[j]))
 		if rn != "":   # 새기는 룬 글자를 이름 옆에 작게
 			var nw := UiKit.SANS_R.get_string_size(_skill_name(cid, str(SKILL_KEYS[j])), HORIZONTAL_ALIGNMENT_LEFT, -1, int(14 * k)).x
-			draw_string(UiKit.SANS_R, Vector2(r.position.x + 70.0 * k + nw, y), "「%s」" % rn, HORIZONTAL_ALIGNMENT_LEFT, -1, int(12 * k), UiKit.BONE_DIM)
+			UiProbe.ds(self, UiKit.SANS_R, Vector2(r.position.x + 70.0 * k + nw, y), "「%s」" % rn, HORIZONTAL_ALIGNMENT_LEFT, -1, int(12 * k), UiKit.BONE_DIM)
 		y += 21.0 * k
 	y += 6.0 * k
 	var autos := PackedStringArray()
@@ -242,7 +242,7 @@ func _draw_card(i: int) -> void:
 		if au[key] is Dictionary and (au[key] as Dictionary).has("name"):
 			autos.append(str(au[key]["name"]))
 	for line in UiKit.wrap_words("자동 룬 · " + " · ".join(autos), UiKit.SANS_R, int(12 * k), r.size.x - 60.0 * k):
-		draw_string(UiKit.SANS_R, Vector2(r.position.x + 34.0 * k, y), line, HORIZONTAL_ALIGNMENT_LEFT, -1, int(12 * k), UiKit.BONE_DIM)
+		UiProbe.ds(self, UiKit.SANS_R, Vector2(r.position.x + 34.0 * k, y), line, HORIZONTAL_ALIGNMENT_LEFT, -1, int(12 * k), UiKit.BONE_DIM)
 		y += 17.0 * k
 	# 스킬 그림 여섯(좌클릭 평타 + Q W E R F)
 	var n := SKILL_KEYS.size()
@@ -258,15 +258,15 @@ func _draw_card(i: int) -> void:
 		draw_rect(ir.grow(2.0), AMBER if _hover_skill == Vector2i(i, j) else UiKit.KEY_EDGE, false, 1.0 if _hover_skill != Vector2i(i, j) else 2.0)
 		var kl := str(KEY_LABEL[j])
 		var kw := UiKit.SANS.get_string_size(kl, HORIZONTAL_ALIGNMENT_LEFT, -1, int(12 * k)).x
-		draw_string(UiKit.SANS, Vector2(ir.get_center().x - kw * 0.5, ir.end.y + 16.0 * k), kl, HORIZONTAL_ALIGNMENT_LEFT, -1, int(12 * k), UiKit.BONE_DIM)
+		UiProbe.ds(self, UiKit.SANS, Vector2(ir.get_center().x - kw * 0.5, ir.end.y + 16.0 * k), kl, HORIZONTAL_ALIGNMENT_LEFT, -1, int(12 * k), UiKit.BONE_DIM)
 		x += s + gap
 	var tag := "지금 직업" if cur else ("%d" % (i + 1))
 	_center(cx, r.end.y - 14.0 * k, tag, int(13 * k), AMBER if cur else UiKit.BONE_DIM)
 
 
 func _row(r: Rect2, y: float, k: float, head: String, val: String) -> void:
-	draw_string(UiKit.SANS, Vector2(r.position.x + 28.0 * k, y), head, HORIZONTAL_ALIGNMENT_LEFT, -1, int(13 * k), UiKit.BONE_DIM)
-	draw_string(UiKit.SANS_R, Vector2(r.position.x + 66.0 * k, y), val, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 90.0 * k, int(13 * k), UiKit.BONE)
+	UiProbe.ds(self, UiKit.SANS, Vector2(r.position.x + 28.0 * k, y), head, HORIZONTAL_ALIGNMENT_LEFT, -1, int(13 * k), UiKit.BONE_DIM)
+	UiProbe.ds(self, UiKit.SANS_R, Vector2(r.position.x + 66.0 * k, y), val, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 90.0 * k, int(13 * k), UiKit.BONE)
 
 
 ## 가운데 맞춤 + 폭 넘으면 줄 나눔(한 줄에 안 들어가면 문장 끝(. )에서 먼저 나눠 「아직 서 / 있다」처럼 끊기지 않게).
@@ -285,7 +285,7 @@ func _center_wrap(cx: float, y: float, t: String, px: int, c: Color, font: Font,
 func _center(cx: float, y: float, t: String, px: int, c: Color, font: Font = null) -> void:
 	var f := font if font != null else UiKit.SANS_R
 	var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-	draw_string(f, Vector2(cx - w * 0.5, y), t, HORIZONTAL_ALIGNMENT_LEFT, -1, px, c)
+	UiProbe.ds(self, f, Vector2(cx - w * 0.5, y), t, HORIZONTAL_ALIGNMENT_LEFT, -1, px, c)
 
 
 func _fit_screen() -> void:

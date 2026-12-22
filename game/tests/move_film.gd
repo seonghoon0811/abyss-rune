@@ -36,6 +36,7 @@ func _init() -> void:
 func _run() -> void:
 	_main = (load(MAIN_SCENE) as PackedScene).instantiate()
 	_main.set("auto_graphics", false)
+	_main.set("skip_warm", true)   # 셰이더 미리 그리기 건너뜀(소프트웨어 그리기에서 몇 분)
 	root.add_child(_main)
 	while not bool(_main.get("playing")):
 		await process_frame
@@ -139,7 +140,7 @@ func _shot(tag: String) -> void:
 	_n += 1
 
 
-## 발 기록(g1.3.265 다듬기): 매 장면 두 발(foot·ball)의 게임 세상 자리·몸 방향·재생 동작을 <out>.csv에 —
+## 발 기록(g1.3.275): 매 장면 두 발(foot·ball)의 게임 세상 자리·몸 방향·재생 동작을 <out>.csv에 —
 ## 디딘 발(땅 4cm 안)이 한 장면 사이 얼마나 미끄러지는지, 몸 방향 옆으로 두 발이 얼마나 벌어지는지를 tools로 잰다.
 var _csv: FileAccess
 func _log_feet(tag: String) -> void:

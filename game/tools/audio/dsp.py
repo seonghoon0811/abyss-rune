@@ -27,7 +27,7 @@ def _index() -> dict:
     """원재료 이름(확장자 없는 파일 이름) → 경로."""
     out = {}
     for pat in ("meta/corpora/oculus-audio-pack/ogg/*.ogg", "meta/systems/instruments/*/ogg/*.ogg",
-                "kenney/*/Audio/*.ogg", "kenney_rpg/Audio*/*/*.ogg"):
+                "kenney/*/Audio/*.ogg", "kenney_rpg/Audio*/*/*.ogg", "freesound/*/*.ogg"):
         for p in glob.glob(os.path.join(SRC, pat)):
             out[os.path.splitext(os.path.basename(p))[0]] = p
     return out

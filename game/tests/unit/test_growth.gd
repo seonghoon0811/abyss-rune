@@ -47,11 +47,11 @@ func test_xp_curve_matches_design() -> void:
 	var g := _grow()
 	var k := float(g.cfg["xp_k"])
 	var p := float(g.cfg["xp_pow"])
-	for row: Array in [[1, 233.0], [2, 595.0], [3, 1085.0], [10, 8152.0], [16, 19407.0]]:
+	for row: Array in [[1, 233.0], [2, 575.0], [3, 1027.0], [10, 7266.0], [16, 16895.0]]:
 		check(absf(g.xp_need(int(row[0])) - float(row[1])) <= 2.0, "%d레벨 필요 경험치 %.0f ≈ 시트 %.0f" % [row[0], g.xp_need(int(row[0])), row[1]])
 	check(g.xp_need(25) == roundf(k * pow(25.0, p)) and g.xp_need(60) == roundf(k * pow(60.0, p)), "25~70레벨은 줄임·늘림 없이 공식 그대로")
-	check(absf(g.xp_need(99) / (k * pow(99.0, p)) - 3.0) < 0.01, "99레벨은 공식의 3배(대심연 끝)")
-	# 시트 가정: 1레벨 분당 경험치 571.63 × 적 경험치 배율(1 + 0.12×(L−1)) — 레벨 10까지 약 27분 · 12까지 약 42분
+	check(absf(g.xp_need(99) / (k * pow(99.0, p)) - 3.75) < 0.01, "99레벨은 공식의 3.75배(대심연 끝)")
+	# 시트 가정: 1레벨 분당 경험치 571.63 × 적 경험치 배율(1 + 0.12×(L−1)) — 레벨 10까지 약 25분 · 12까지 약 38분
 	var mins := 0.0
 	for l in range(1, 12):
 		mins += g.xp_need(l) / (571.63 * (1.0 + 0.12 * float(l - 1)))
@@ -132,10 +132,10 @@ func test_rank_up_and_reset() -> void:
 func test_skill_slots_equip_and_old_save() -> void:
 	var g := _grow()
 	g.set_default_slots({"skill_q": "a1", "skill_w": "a2", "skill_e": "l1", "skill_r": "l2", "ult": "w1"})
-	check(g.equip(&"skill_q", {"id": "a3", "kind": "art"}) and g.skill_slots["skill_q"] == "a3", "Q에 다른 몸 기술을 끼움")
-	check(not g.equip(&"skill_q", {"id": "l3", "kind": "letter"}), "Q·W에는 룬 글자를 못 끼움")
-	check(not g.equip(&"ult", {"id": "w2", "kind": "word"}), "F(낱말)는 끼우지 않음 — E·R 짝이 정함")
-	check(g.equip(&"skill_w", {"id": "a3", "kind": "art"}) and g.skill_slots["skill_w"] == "a3" and g.skill_slots["skill_q"] == "a2",
+	check(g.slot_skill(&"skill_q", {"id": "a3", "kind": "art"}) and g.skill_slots["skill_q"] == "a3", "Q에 다른 몸 기술을 끼움")
+	check(not g.slot_skill(&"skill_q", {"id": "l3", "kind": "letter"}), "Q·W에는 룬 글자를 못 끼움")
+	check(not g.slot_skill(&"ult", {"id": "w2", "kind": "word"}), "F(낱말)는 끼우지 않음 — E·R 짝이 정함")
+	check(g.slot_skill(&"skill_w", {"id": "a3", "kind": "art"}) and g.skill_slots["skill_w"] == "a3" and g.skill_slots["skill_q"] == "a2",
 		"다른 칸에 있던 기술을 끼우면 두 칸이 맞바뀜")
 	var old := Growth.new()
 	old.load_dict({"level": 10, "learned": {"skill_q": 3, "skill_e": 1}})
@@ -177,9 +177,9 @@ func test_vessel_gates_auto_runes() -> void:
 	check(g.vessel_slots() == 0, "1레벨 그릇 닫힘")
 	check(not w.auto_ready("afterimage") and not w.auto_ready("blades"), "그릇에 없으면 자동 칸이 터지지 않는다")
 	check(not w.blades_state()["active"], "칼날 룬도 꺼짐")
-	w.gain_xp(w.player.xp_next())
-	w.gain_xp(w.player.xp_next())
-	check(g.level == 3 and g.vessel_slots() == 1 and g.vessel == [""], "3레벨 그릇 1칸(빈 칸)")
+	for i in 3:
+		w.gain_xp(w.player.xp_next())
+	check(g.level == 4 and g.vessel_slots() == 1 and g.vessel == [""], "4레벨 그릇 1칸(빈 칸)")
 	w.events.drain()
 	w.player.teleport(w.map.spawn)
 	_run(w, _cmd(w.player.pos), 0.1)
@@ -205,12 +205,12 @@ func test_enemy_level_scales_hp_dmg_xp_and_diff() -> void:
 	var dmg1 := e.dmg
 	var gr: Dictionary = w.data.balance["growth"]
 	e.set_level(11, pow(float(gr["enemy_hp_lv"]), 10.0), pow(float(gr["enemy_dmg_lv"]), 10.0))
-	check(is_equal_approx(e.hp_max, hp1 * pow(1.09, 10.0)), "체력 × 1.09^(L−1)")
-	check(is_equal_approx(e.dmg, dmg1 * pow(1.065, 10.0)), "피해 × 1.065^(L−1)")
+	check(is_equal_approx(e.hp_max, hp1 * pow(1.0527, 10.0)), "체력 × 1.0527^(L−1)")
+	check(is_equal_approx(e.dmg, dmg1 * pow(1.03, 10.0)), "피해 × 1.03^(L−1)")
 	check(is_equal_approx(w.out_k(e, "combo", &""), 0.6), "10레벨 위 적: 주는 피해 −40%(상한)")
 	check(is_equal_approx(w.in_k(e), 1.4), "받는 피해 +40%(상한)")
 	var xp := w.player.growth.kill_xp(10.0, "", 11)
-	check(is_equal_approx(xp, 10.0 * 2.2), "경험치 × (1 + 0.12 × 10)")
+	check(is_equal_approx(xp, 10.0 * float(gr["kill_xp_k"]) * 2.2), "경험치 × 퀘스트 몫 채움(kill_xp_k) × (1 + 0.12 × 10)")
 
 
 func test_spawned_enemies_get_map_levels() -> void:
@@ -223,7 +223,7 @@ func test_spawned_enemies_get_map_levels() -> void:
 		lo = mini(lo, e.level)
 		hi = maxi(hi, e.level)
 	check(not w.enemies.is_empty(), "들판에 적이 선다")
-	check(lo >= 1 and hi <= 6 + 1, "잿빛 들판 적 레벨 1~6(네임드 +1) 안 (%d~%d)" % [lo, hi])
+	check(lo >= 1 and hi <= 10 + 1, "잿빛 들판 적 레벨 1~10(네임드 +1) 안 (%d~%d)" % [lo, hi])
 	check(hi > lo, "시작점에서 멀수록 높다")
 
 
@@ -386,3 +386,17 @@ func test_skill_book_row_twice_learns_then_ranks() -> void:
 	eq(g.rank(&"jat"), 0, "얻지 못한 글자는 줄을 눌러도 안 배워짐")
 	eq(g.train_pts(), pts - 2, "점 그대로")
 	win.free()
+
+
+## 초반에 받는 피해(g1.3.221): 5레벨까지 가장 작고, 레벨이 오르면 늘어 16레벨에 제값.
+func test_early_hurt_curve() -> void:
+	var g := _world().player.growth
+	var last := 0.0
+	for lv in range(1, 21):
+		g.level = lv
+		var k := g.early_hurt_k()
+		check(k >= last and k <= 1.0, "레벨 %d 받는 피해 배 %.2f — 줄지 않음" % [lv, k])
+		last = k
+		if lv <= int(g.cfg["early_hurt_from"]):
+			check(is_equal_approx(k, float(g.cfg["early_hurt"])), "레벨 %d까지 같은 값" % lv)
+	check(last == 1.0, "끝나면 제값")
