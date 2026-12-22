@@ -140,6 +140,10 @@ var cur_speed: float = 0.0
 ## 따라갈 점들(마지막 = 목적지). 비면 멈춤.
 var path := PackedVector2Array()
 var _repath_cd: float = 0.0
+var _approach_best: float = INF   ## 다가가는 동안 가장 가까웠던 틈
+var _approach_stall: float = 0.0   ## 그 뒤로 더 못 가까워진 시간
+const APPROACH_STALL := 0.3
+var _approach_pos := Vector2.INF
 var _last_goal := Vector2.INF
 
 ## 측정용(봇·시험)
@@ -360,6 +364,9 @@ func _try_attack(cmd: PlayerCmd, w: World) -> bool:
 		if e != null and e.targetable():
 			var gap := pos.distance_to(e.pos) - radius - e.radius
 			if gap > float(hit_def["range"]) * approach:
+				if attack_target != e.id:
+					_approach_best = INF
+					_approach_stall = 0.0
 				attack_target = e.id
 				return false
 			_start_swing((e.pos - pos).normalized())
@@ -380,8 +387,18 @@ func _approach_target(w: World, dt: float) -> void:
 		return
 	var hit_def: Dictionary = combo_hits[_next_combo()]
 	var gap := pos.distance_to(e.pos) - radius - e.radius
-	if gap <= float(hit_def["range"]) * approach:
+	# 좁은 틈·소품에 막혀 더 못 다가가면(0.3초 동안 거의 안 가까워짐) 그 자리에서 적 쪽으로 벤다 — 지적 4번.
+	if gap < _approach_best - 0.05:
+		_approach_best = gap
+		_approach_stall = 0.0
+	elif pos.distance_to(_approach_pos) < 0.05:
+		_approach_stall += dt   # 내가 실제로 막혀 서 있을 때만(적이 물러나는 건 쫓는다)
+	_approach_pos = pos
+	var stalled := _approach_stall >= APPROACH_STALL and gap <= float(hit_def["range"]) * approach + 2.5
+	if gap <= float(hit_def["range"]) * approach or stalled:
 		attack_target = -1
+		_approach_best = INF
+		_approach_stall = 0.0
 		_start_swing((e.pos - pos).normalized())
 		return
 	if nav.line_clear(pos, e.pos):

@@ -274,6 +274,9 @@ func ash_burst(at: Vector3, height: float, scale_k: float) -> void:
 
 ## 피해 숫자. crit = 치명타(금빛·크게), to_player = 내가 맞은 피해(어두운 붉은 잿빛, 작게).
 ## auto = 자동 스킬 숫자(작고 옅은 금빛 — 평타·스킬 숫자를 가리지 않게).
+var _num_side := 1.0
+
+
 func number(at: Vector3, value: float, crit: bool, to_player := false, auto := false) -> void:
 	if not Settings.show_number(crit, to_player):   # 설정 「피해 숫자」(g1.3.131)
 		return
@@ -292,10 +295,13 @@ func number(at: Vector3, value: float, crit: bool, to_player := false, auto := f
 	else:
 		l.modulate = Color(0.94, 0.9, 0.82)
 		_num_scale[i] = 1.0
-	l.position = at + Vector3(randf_range(-0.25, 0.25), 0.0, randf_range(-0.25, 0.25))
+	# 화면 왼쪽·오른쪽으로 번갈아(카메라 yaw 45° → 화면 가로 = 월드 (1, 0, -1)/√2), 위로는 조금만
+	_num_side = -_num_side
+	var side := Vector3(0.7071, 0.0, -0.7071) * _num_side
+	l.position = at + side * randf_range(0.45, 0.7) + Vector3(0, randf_range(-0.1, 0.1), 0)
 	l.visible = true
 	_num_t[i] = 0.0
-	_num_v[i] = Vector3(randf_range(-0.5, 0.5), 2.4, randf_range(-0.5, 0.5))
+	_num_v[i] = side * randf_range(0.8, 1.3) + Vector3(0, 1.6, 0)
 
 
 ## 적 공격 예고(네임드·보스): owner = 적 id(맞거나 죽으면 cancel_telegraph), reach·arc = 공격 범위, life = 준비 시간.

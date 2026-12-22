@@ -93,6 +93,7 @@ static func is_hand(it: Dictionary) -> bool:
 
 func load_map(w: World) -> void:
 	_map_id = w.map.id
+	_block_r = w.data.section("interact").get("block_r", {})
 	items = items_of(w.map)
 	refresh_people(w)
 	want = -1
@@ -235,13 +236,15 @@ func _tick_approach(w: World, cmd: PlayerCmd, _cfg: Dictionary) -> PlayerCmd:
 		w.events.push(&"interact_start", {"id": str(it["id"]), "what": str(it["what"]), "name": str(it["name"]),
 			"time": use_time(w, it)})
 		return PlayerCmd.new()
-	# 부수는 것: 그쪽으로 한 번 벤다(커서를 그 자리에 둔 공격 누름)
-	var c := cmd.copy()
-	c.cursor = it["pos"]
-	c.target_id = -1
-	c.attack_pressed = true
-	c.stand_held = true
-	return c
+	# 부수는 것(g1.3.166, 성훈 님 지적 3번 「G를 누르면 평타가 나감」): G·좌클릭으로 집으면 칼을 휘두르지 않고
+	# 손으로 치우거나 우리 빗장을 비틀어 연다(시간이 걸리고, 움직이면 끊김). 평타·스킬로 때려 부수는 길도 그대로.
+	use_i = i
+	use_t = 0.0
+	p.face_to(it["pos"])
+	p.use_anim = "chest_open"
+	w.events.push(&"interact_start", {"id": str(it["id"]), "what": str(it["what"]), "name": str(it["name"]),
+		"time": use_time(w, it)})
+	return PlayerCmd.new()
 
 
 func use_time(w: World, it: Dictionary) -> float:
@@ -257,7 +260,10 @@ func _tick_use(w: World, _cfg: Dictionary) -> PlayerCmd:
 		use_i = -1
 		use_t = -1.0
 		w.player.use_anim = ""
-		_finish(w, i)
+		if is_hand(items[i]):
+			_finish(w, i)
+		else:
+			_break(w, items[i])
 	return PlayerCmd.new()
 
 
@@ -338,6 +344,13 @@ func _altars_left(w: World) -> int:
 
 
 ## 플레이어 둘레 r 안에서 쓸 수 있는 가장 가까운 항목(G 키).
+var _block_r: Dictionary = {}
+
+
+func _edge(it: Dictionary) -> float:
+	return float(_block_r.get(str(it["what"]), 0.0))
+
+
 func nearest(p: Vector2, r: float) -> int:
 	var best := -1
 	var bd := r
@@ -345,7 +358,8 @@ func nearest(p: Vector2, r: float) -> int:
 		var it := items[i]
 		if not is_open_to_use(it):
 			continue
-		var d := p.distance_to(it["pos"])
+		# 가운데가 아니라 몸 가장자리까지(큰 지붕 더미 앞에 붙어 서도 가운데는 3.5m 넘게 멀었다 — 지적 7번)
+		var d := p.distance_to(it["pos"]) - _edge(it)
 		if d <= bd:
 			bd = d
 			best = i

@@ -13,6 +13,9 @@ var time: float = 0.0
 
 var map: MapDef
 var nav: NavGrid
+## 사람(NPC) 자리 — 적은 이 둘레(spawn.npc_guard) 안으로 쫓아 들어오지 않는다(g1.3.165, 지적 1·19번).
+var safe_spots: Array[Vector2] = []
+var safe_r: float = 10.0
 var zone_id: String = ""
 var player: Player
 var enemies: Array[Enemy] = []
@@ -24,7 +27,8 @@ var spawn_enabled := true            ## 몹 배치(시험이 끌 수 있음)
 static var spawn_default := true     ## 새 World의 spawn_enabled 처음 값(단위 시험은 끄고 시작)
 const REVIVE_TIME := 3.0             ## 쓰러진 뒤 귀환 지점에서 일어나기까지(초)
 ## 네임드 이름(몬스터 설정 2-4 · 첫 조우 대사는 아트 단계): 감염자 계통
-const NAMED_NAMES := ["굶주린 순례자 엘다", "탑의 서기 이온", "갱도의 마지막 광부"]
+## g1.3.168: 「갱도의 마지막 광부」가 광산 아닌 숲 어귀 짐승 구역 네임드로 나오던 것 → 광부 이름은 광산(miners) 몫만
+const NAMED_NAMES := ["굶주린 순례자 엘다", "탑의 서기 이온", "재를 뒤집어쓴 순례자 하르"]
 ## 집단별 네임드 이름(g1.3.61, 세계관 v0.7 · 심연-지층-크리처 3장): 룬을 악용하는 인간 조직 · 광산 · 룬 공방 · 작은 심연
 const NAMED_BY_FACTION := {
 	"raiders": ["사슬 감독 브렌", "룬 낙인꾼 오르사", "약탈단 두목 가르크"],
@@ -39,6 +43,7 @@ var lit_lamps: Dictionary = {}
 ## 처음 자리가 그 구역인 무리를 모두 쓰러뜨리면 되찾는다 → 그 구역 등불이 켜져 귀환 지점이 되고, 약탈단은 다시 생기지 않으며,
 ## 풀려난 사람이 야영지에 자리를 잡는다(화면). "지도id/구역id" → true, 판 안에서 유지.
 var freed: Dictionary = {}
+var _named_i: int = 0              ## 이 지도에 세운 네임드 수(이름 돌려 쓰기)
 var _pack_zone: Dictionary = {}      ## 무리 번호 → 처음 자리의 구역 id
 var _hold_hint_t: Dictionary = {}    ## 구역 id → 마지막 '잠긴 등불' 알림 시각
 ## 지하 기록 조각(g1.3.74): "지도id/기록id" → true. 다가가면 한 번 읽힌다(판 안에서 유지).
@@ -175,6 +180,14 @@ func step(cmd: PlayerCmd) -> void:
 		load_map(next, arrive)
 
 
+## 사람이 있는 거점 안인가(적이 쫓아 들어오지 않는 곳).
+func in_safe(p: Vector2) -> bool:
+	for c in safe_spots:
+		if p.distance_squared_to(c) < safe_r * safe_r:
+			return true
+	return false
+
+
 # ------------------------------------------------------------------ 귀환(g1.3.102)
 
 ## 야영지(시작 지도의 첫 구역) 안인가.
@@ -280,6 +293,8 @@ func load_map(map_id: String, arrive := Vector2.INF) -> void:
 	visited[map.id] = true
 	nav = NavGrid.for_map(map, data.num("world.nav_cell"), data.num("world.clearance"))
 	player.nav = nav
+	safe_spots = Spawner.npc_spots(map)
+	safe_r = float(data.section("spawn").get("npc_guard", 10.0))
 	var start_at := map.spawn if arrive == Vector2.INF else arrive
 	if map.kind == "dungeon" and arrive == Vector2.INF:
 		# 던전에서 밝힌 등불이 있으면 다음엔 거기서 시작(지름길, 핵심 루프 10-2)
@@ -526,6 +541,7 @@ func _spawn_enemies() -> void:
 	_pack_specs.clear()
 	_pack_down_t.clear()
 	_pack_zone.clear()
+	_named_i = 0
 	_camp_t = -1.0
 	if not spawn_enabled:
 		return
@@ -571,7 +587,11 @@ func _spawn_pack(pi: int, pk: Dictionary) -> void:
 		e.setup(kind, cfg[kind], m["at"])
 		var rk := str(m.get("rank", ""))
 		var names: Array = NAMED_BY_FACTION.get(str(pk.get("faction", map.faction)), NAMED_NAMES)
-		e.apply_rank(rk, data.section("spawn"), map.boss_name if rk == "boss" else str(names[pi % names.size()]))
+		var nm := ""
+		if rk == "named":
+			nm = str(names[_named_i % names.size()])   # g1.3.168: 한 지도에 같은 이름 네임드가 둘 서던 것(무리 번호 나머지가 겹침)
+			_named_i += 1
+		e.apply_rank(rk, data.section("spawn"), map.boss_name if rk == "boss" else nm)
 		level_enemy(e, _lv_far)
 		give_moves(e)
 		e.pack = pi
@@ -718,7 +738,8 @@ func _crit_chain(from: Enemy) -> void:
 ## 저장할 세계 쪽 상태: 지금 지도 · 자리 · 다녀간 곳 · 밝힌 등불 · 되찾은 거점 · 읽은 기록.
 func save_state() -> Dictionary:
 	return {"map": map.id, "pos": [player.pos.x, player.pos.y], "seed": seed_value, "visited": visited.keys(),
-		"lit": lit_lamps.keys(), "freed": freed.keys(), "records": records_read.keys()}
+		"lit": lit_lamps.keys(), "freed": freed.keys(), "records": records_read.keys(),
+		"talk_met": talk_met.keys(), "talk_seen": talk_seen.keys()}
 
 
 ## 저장 지점에서 다시 시작: 지상 들판이면 저장한 자리에서 가장 가까운 귀환 지점(야영지 문 앞·밝힌 등불),
@@ -732,6 +753,10 @@ func load_state(d: Dictionary) -> void:
 		freed[str(k)] = true
 	for k: Variant in d.get("records", []):
 		records_read[str(k)] = true
+	for k: Variant in d.get("talk_met", []):   # g1.3.176: 만난 사람·읽은 화제(◆ 새 화제 표시가 다시 켜지지 않게)
+		talk_met[str(k)] = true
+	for k: Variant in d.get("talk_seen", []):
+		talk_seen[str(k)] = true
 	var start := data.str_of("world.start_map")
 	var mid := str(d.get("map", start))
 	var pa: Array = d.get("pos", [])
@@ -962,6 +987,42 @@ func read_topic(topic_id: String) -> String:
 			talk_seen[talking + "/" + topic_id] = true
 			return str(t["text"])
 	return ""
+
+
+## 지금 말 거는 사람이 이 시설을 갖고 있나(시설은 그 사람과 말하는 동안만 — 창 밖에서 부를 수 없게).
+func has_service(service: String) -> bool:
+	return talking != "" and (data.person(talking).get("services", []) as Array).has(service)
+
+
+## 세라 「잿불 바치기」: 빛 조각 n을 룬 횃불에 바친다(Growth.offer_shards). 돌려주는 값 = 오른 빛 단계 수, -1 = 못 바침.
+## 소식 embers_offered {n, up, stage, offered, slots} — 화면은 횃불이 확 일고 빛이 넓어진다(WorldView).
+func offer_embers(n: int) -> int:
+	if not has_service("offer"):
+		return -1
+	var g := player.growth
+	var up := g.offer_shards(n)
+	if up < 0:
+		return -1
+	events.push(&"embers_offered", {"n": n, "up": up, "stage": g.camp_light(), "offered": g.offered, "slots": g.oath_slots()})
+	return up
+
+
+## 세라 「맹세」: 켜기·끄기(무료 교체, 칸 = Growth.oath_slots). 능력치를 바로 다시 셈.
+func set_oath(id: String, on: bool) -> bool:
+	if not has_service("oath"):
+		return false
+	if not player.growth.set_oath(id, on):
+		return false
+	player.refresh_stats(false)
+	events.push(&"oath_set", {"id": id, "on": on, "count": player.growth.oaths.size(), "slots": player.growth.oath_slots()})
+	return true
+
+
+## 행상인 「물건 보기」에서 사기(규칙 = Vendor). 돌려주는 값 = "" 성공, 아니면 못 산 까닭.
+func buy(item_id: String) -> String:
+	if not has_service("shop"):
+		return "행상인과 말하는 중이 아님"
+	return Vendor.buy(self, item_id)
 
 
 func is_freed(zid: String, map_id: String = "") -> bool:
@@ -1457,6 +1518,8 @@ func give_moves(e: Enemy) -> void:
 		kits = by_map   # 지도마다 그 보스만의 기술 묶음(g1.3.129)
 		key = map.id
 	var names: Array = (kits.get(key, []) as Array) if e.rank == "boss" else (b.get("named_kit", []) as Array)
+	if e.rank == "named" and (b.get("named_kits", {}) as Dictionary).has(e.kind):
+		names = (b["named_kits"] as Dictionary)[e.kind]   # g1.3.168: 몸마다 다른 네임드 기술(지적 14)
 	var cfg: Dictionary = (b.get("boss_cfg", {}) as Dictionary).duplicate() if e.rank == "boss" else (b.get("named_cfg", {}) as Dictionary).duplicate()
 	cfg["tempo"] = float(cfg.get("tempo", 1.0)) * float((b.get("tempo_by_kind", {}) as Dictionary).get(e.kind, 1.0))
 	e.set_moves(b.get("moves", {}), names, cfg)

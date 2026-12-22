@@ -10,6 +10,12 @@ extends RefCounted
 
 const NEEDS := ["first", "again", "freed", "visited", "records", "lit"]
 const SERVICES := ["offer", "oath", "shop", "records"]   ## 시설 단추 종류(기준서 3장)
+## 시설마다 그 사람이 해야 하는 말(npcs.json people.*.lines, {이름} 자리는 TalkWindow가 채움 — g1.3.176).
+const SERVICE_LINES := {
+	"offer": ["offer_intro", "offer_done", "offer_up", "offer_short", "offer_full"],
+	"oath": ["oath_intro", "oath_full", "oath_on", "oath_off"],
+	"shop": ["shop_intro", "shop_wait", "shop_empty", "shop_item", "shop_short", "shop_bought"],
+}
 const TEXT_MAX := 260                                   ## 화제 답 한 덩이 글자 수 상한(창 높이)
 
 
@@ -87,9 +93,16 @@ static func check(people: Dictionary) -> PackedStringArray:
 			if str(t.get("text", "")).length() > TEXT_MAX:
 				bad.append(w + ".topics.%s: 글이 %d자 넘음(%d)" % [tid, TEXT_MAX, str(t["text"]).length()])
 			bad.append_array(_check_need(str(t.get("need", "")), w + ".topics." + tid))
+		var lines: Dictionary = p.get("lines", {})
 		for s: Variant in p.get("services", []):
 			if not str(s) in SERVICES:
 				bad.append(w + ".services: 모르는 시설 '%s'" % s)
+			for k: String in SERVICE_LINES.get(str(s), []):
+				if str(lines.get(k, "")) == "":
+					bad.append(w + ".lines: 시설 '%s'에 '%s' 말 필요" % [s, k])
+		for k: Variant in lines:
+			if str(lines[k]).length() > TEXT_MAX:
+				bad.append(w + ".lines.%s: 글이 %d자 넘음" % [k, TEXT_MAX])
 	return bad
 
 

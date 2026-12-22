@@ -51,7 +51,7 @@ func test_relief_exists() -> void:
 			continue
 		lo = minf(lo, v)
 		hi = maxf(hi, v)
-	check(sinks.size() == 3, "꺼진 구멍 셋(%d)" % sinks.size())
+	check(sinks.size() == 2, "꺼진 구멍 둘 — 가라앉은 마을·발굴 갱(g1.3.163 광산은 갱구로)(%d)" % sinks.size())
 	check(lo > -3.0, "낭떠러지가 없다(가장 낮은 곳 %.1fm)" % lo)
 	check(lo < -0.3, "얕게 꺼진 땅은 있다(%.1fm)" % lo)
 	check(hi > 4.0, "솟은 언덕이 있다(가장 높은 곳 %.1fm)" % hi)

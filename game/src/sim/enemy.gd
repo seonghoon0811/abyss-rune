@@ -95,6 +95,8 @@ var _wander_wait: float = 0.0
 const HURT_TIME := 0.18          ## Q3 4-2: 맞으면 짧게 움찔
 const KNOCK_DECAY := 14.0
 const REPATH := 0.35             ## 설계서 4장: 적은 0.35초마다만 길을 다시 찾는다
+const REACH_SLACK := 0.15        ## 닿는 거리 여유(m): 몸 밀어내기에 조금 밀려도 다시 걷지 않게(타격 판정은 +0.25까지 닿음)
+const TURN_MOVE := 10.0          ## 걸으며 몸 돌리는 빠르기(라디안/초, g1.3.163 — 가는 쪽과 몸이 어긋나면 그만큼 느리게 걷는다)
 
 
 func setup(kind_name: String, cfg: Dictionary, at: Vector2) -> void:
@@ -254,22 +256,24 @@ func _tick(dt: float, w: World) -> void:
 	var dist := to_pl.length() - radius - pl.radius
 	match state:
 		State.IDLE:
-			if pl.alive and dist < aggro and w.nav.line_clear(pos, pl.pos):
+			if pl.alive and dist < aggro and not w.in_safe(pl.pos) and w.nav.line_clear(pos, pl.pos):
 				w.wake_pack(self)
 			elif wander_r > 0.0:
 				_wander(dt, w)
 			elif leader != null and leader.state == State.IDLE:
 				_follow_leader(dt, w)
 		State.CHASE:
-			if not pl.alive or pos.distance_to(home) > leash:
+			if not pl.alive or pos.distance_to(home) > leash or w.in_safe(pos):
 				_enter(State.RETURN)
 			elif not moves.is_empty():
 				_boss_think(dt, w, dist, to_pl)
-			elif dist <= reach and cd_t <= 0.0:
+			elif dist <= reach + REACH_SLACK and cd_t <= 0.0:
 				attack_dir = to_pl.normalized()
 				_enter(State.WINDUP)
-			elif dist > reach * 0.85:
-				_go_toward(pl.pos, run_speed, dt, w.nav)
+			elif dist > reach + REACH_SLACK:
+				# g1.3.163: 닿는 거리 안에서는 걷지 않는다(예전 0.85배 — 붙은 채 밀치며 제자리걸음 = 문워크).
+				# 가까우면 둘러싸는 자리(슬롯)로 — 앞 몹 뒤에 줄 서지 않고 옆으로 돌아 다가온다(디아블로·로아 무리 움직임)
+				_go_toward(_surround_goal(w, pl, dist), run_speed, dt, w.nav)
 			else:
 				_turn(to_pl.angle(), dt, 10.0)
 		State.WINDUP:
@@ -360,11 +364,15 @@ func _boss_think(dt: float, w: World, dist: float, to_pl: Vector2) -> void:
 		if not w.nav.walkable(goal):
 			_strafe = -_strafe
 		else:
-			var step := want.normalized() * walk_speed * 1.1 * dt
-			if w.nav.walkable(pos + step):
+			# g1.3.163(성훈 님 「대각선으로 미끄러지는 문워크」): 옆걸음 동작이 없으니 옆으로 걸을 땐 몸을 가는 쪽으로 돌려
+			# 걷는다(상대를 본 채 옆으로 미끄러지면 앞으로 걷는 다리가 옆으로 가 문워크가 된다). 거리를 재는 원을 도는 모습.
+			var wd := want.normalized()
+			_turn(wd.angle(), dt, 9.0)
+			var k := clampf(cos(angle_difference(facing, wd.angle())), 0.0, 1.0)
+			var step := wd * walk_speed * 1.1 * k * dt
+			if k > 0.05 and w.nav.walkable(pos + step):
 				pos += step
-				speed_now = walk_speed * 1.1
-		_turn(to_pl.angle(), dt, 8.0)
+				speed_now = walk_speed * 1.1 * k
 		return
 	var pick := _pick_move(w, dist)
 	if pick.is_empty():
@@ -581,7 +589,11 @@ func _go_toward(goal: Vector2, spd: float, dt: float, nav: NavGrid) -> void:
 		if _path.is_empty() or _repath <= 0.0:
 			_path = nav.find_path(pos, goal)
 			_repath = REPATH
-		while not _path.is_empty() and pos.distance_squared_to(_path[0]) < 0.09:
+		# 지난 꺾임점 버리기(g1.3.163): 가까이 왔고 '다음 점이 곧게 보일 때만'. 예전엔 0.3m 안이면 그냥 버려
+		# 벽에 막힌 직선으로 가려다 제자리걸음했다(모든 지도 몹 약 5%, 성훈 님 「몹이 끼어 안 온다」).
+		while _path.size() >= 2 and pos.distance_squared_to(_path[0]) < 0.36 and nav.line_clear(pos, _path[1]):
+			_path.remove_at(0)
+		if _path.size() == 1 and pos.distance_squared_to(_path[0]) < 0.01:
 			_path.remove_at(0)
 		if _path.is_empty():
 			return
@@ -594,12 +606,56 @@ func _go_toward(goal: Vector2, spd: float, dt: float, nav: NavGrid) -> void:
 		return
 	if slow_t > 0.0:
 		spd *= 1.0 - slow_k
-	var step := minf(spd * dt, ln)
+	# 몸 방향 먼저(g1.3.163 문워크): 가려는 쪽과 몸이 많이 어긋나면 돌면서 느리게 — 몸이 보는 쪽으로 걷는다
+	_turn(d.angle(), dt, TURN_MOVE)
+	var k := clampf(cos(angle_difference(facing, d.angle())), 0.2, 1.0)
+	var step := minf(spd * k * dt, ln)
+	var before := pos
 	var nxt := pos + d / ln * step
 	if nav.walkable(nxt):
 		pos = nxt
-	speed_now = spd
-	_turn(d.angle(), dt, 8.0)
+	else:
+		# 벽을 따라 미끄러지기(주인공 _slide와 같은 규칙) — 그래도 막히면 바로 길을 다시 찾는다
+		var sx := pos + Vector2(nxt.x - pos.x, 0.0)
+		var sy := pos + Vector2(0.0, nxt.y - pos.y)
+		if nav.walkable(sx) and absf(nxt.x - pos.x) > 1e-4:
+			pos = sx
+		elif nav.walkable(sy) and absf(nxt.y - pos.y) > 1e-4:
+			pos = sy
+		_repath = 0.0
+	# 걷기 동작 빠르기 = 실제로 움직인 만큼(막혀 못 가면 서 있는 동작 — 제자리걸음 없음)
+	speed_now = pos.distance_to(before) / maxf(dt, 1e-4)
+
+
+## 둘러싸는 자리(g1.3.163, 성훈 님 12-21 「몹이 막히면 옆으로 돌아 자연스럽게 다가오게」): 상대에게 4.5m 안이면
+## 같은 무리 몹이 내 앞길(상대 쪽 1.3m 폭)을 막고 있을 때 상대 둘레의 옆 자리(몹마다 정해진 쪽, 35~70°)를 노린다.
+func _surround_goal(w: World, pl: Player, dist: float) -> Vector2:
+	if dist > 4.5:
+		return pl.pos
+	var to_me := pos - pl.pos
+	if to_me.length_squared() < 1e-4:
+		return pl.pos
+	var dir := -to_me.normalized()
+	var blocked := false
+	for o in w.hash.query(pos, dist + radius, 1.2):
+		if o == self or (o as Enemy).state == State.DEAD:
+			continue
+		var rel := (o as Entity).pos - pos
+		var along := rel.dot(dir)
+		if along > 0.0 and along < dist + radius and absf(rel.cross(dir)) < (o as Entity).radius + radius * 0.8:
+			blocked = true
+			break
+	if not blocked:
+		return pl.pos
+	var side := 1.0 if id % 2 == 0 else -1.0
+	var ang := deg_to_rad(35.0 + float(id % 3) * 17.0) * side
+	var ring := pl.radius + radius + reach * 0.8
+	var slot := pl.pos + to_me.normalized().rotated(ang) * ring
+	if not w.nav.walkable(slot):
+		slot = pl.pos + to_me.normalized().rotated(-ang) * ring
+		if not w.nav.walkable(slot):
+			return pl.pos
+	return slot
 
 
 func _turn(target_angle: float, dt: float, rate: float) -> void:

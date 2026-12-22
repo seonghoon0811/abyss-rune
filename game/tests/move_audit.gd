@@ -21,7 +21,7 @@ func _initialize() -> void:
 	World.spawn_default = false
 	var d := GameData.load_default()
 	var tot := {}
-	for id: String in ["field_01", "dungeon_01", "dungeon_02", "dungeon_03", "rift_01", "rift_02"]:
+	for id: String in ["field_01", "under_01", "dungeon_01", "dungeon_02", "dungeon_03", "rift_01", "rift_02"]:
 		var w := World.new(d, _seed, id)
 		var r := _audit(w)
 		print("%-10s 도착 %3d/%3d  돌아감 %.2f  꺾임 %.2f/m(%d)  멈칫 %d  벽 너머 %.2fm(최대 %.1f)  끌기 멈칫 %d  끌기 꺾임 %.2f/m" % [

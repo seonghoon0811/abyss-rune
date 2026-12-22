@@ -22,6 +22,9 @@ var _rec_body := Label.new()
 var _rec_t: float = 0.0
 var _about := Label.new()   ## 지도 이름 밑 한 줄(하강 단계 · 어떤 곳인지, g1.3.61 — 성훈 님 12-16 「어떤 지하인지 보여 주는 게」)
 var _about_t: float = 0.0
+var _about_said := false   ## g1.3.166: _say로 띄운 알림(누르기·✕·Esc로 닫힘). 지도 들어갈 때 설명 줄은 아님
+var _about_x := Button.new()
+var _rec_x := Button.new()
 var _banner_pri := 0
 var _zone := Label.new()   ## 작은 지도 아래 지금 구역 이름(늘 보임, g1.3.22 — 디아블로4·POE 지도 머리말)
 var _zone_flash: float = 0.0
@@ -42,7 +45,7 @@ var dock: MenuDock          ## 오른쪽 아래 메뉴 단추(g1.3.49)
 var window: InfoWindow      ## 캐릭터·가방·스킬 창
 var talk: TalkWindow        ## 야영지 사람과 말 걸기 창(NPC 상호작용 기준서 v1)
 
-signal menu_requested       ## 메뉴 단추 → main이 멈춤 메뉴를 연다
+signal menu_requested       ## 메뉴 단추 → main이 일시 정지 메뉴를 연다
 var _world: World
 var _down := ColorRect.new()
 var _down_label := Label.new()
@@ -181,6 +184,13 @@ func setup(version: String, _stage: String, world: World) -> void:
 	_about.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_about.modulate.a = 0.0
 	add_child(_about)
+	# g1.3.166(성훈 님 지적 8번): 상호작용 뒤 알림은 글을 누르거나 ✕·Esc로 닫는다
+	_about.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed:
+			dismiss_notice())
+	_close_btn(_about_x)
+	_about_x.visible = false
+	add_child(_about_x)
 	_build_record_panel()
 	_rule(_banner_rule, 420.0)
 	_banner_rule.anchor_left = 0.5
@@ -347,7 +357,7 @@ func setup(version: String, _stage: String, world: World) -> void:
 	slots.setup(world.data)
 
 
-## 메뉴 단추·키: 캐릭터·가방·스킬 = 창(같은 것을 다시 누르면 닫힘), 지도 = 큰 지도, 메뉴 = 멈춤 메뉴.
+## 메뉴 단추·키: 캐릭터·가방·스킬 = 창(같은 것을 다시 누르면 닫힘), 지도 = 큰 지도, 메뉴 = 일시 정지 메뉴.
 func _on_dock(kind: String) -> void:
 	match kind:
 		"char", "bag", "skills":
@@ -377,6 +387,10 @@ func on_events(list: Array[Dictionary]) -> void:
 				talk.open(e)
 			&"npc_talk_end":
 				talk.close()
+			&"embers_offered":
+				if int(e["up"]) > 0:
+					show_banner("야영지 빛 %d단계" % int(e["stage"]), 2)
+					_say("룬 횃불의 원이 넓어졌다 · 맹세 불씨 칸 %d" % int(e["slots"]))
 			&"map_loaded":
 				minimap.rebuild()
 				show_banner(str(e["name"]))
@@ -392,13 +406,17 @@ func on_events(list: Array[Dictionary]) -> void:
 					parts.append("Lv " + lv)
 				if not parts.is_empty():
 					_about.text = "  ·  ".join(parts)
+					_about_said = false
+					_about.mouse_filter = Control.MOUSE_FILTER_IGNORE
+					_about_x.visible = false
 					_about_t = 2.6   # g1.3.132: 이름 띠(2.6초)와 함께 사라지게 — 3.5초면 이름이 사라진 뒤 이 줄만 남았다
 			&"level_up":
 				show_banner("레벨 %d" % int(e["level"]), 3)
 				_on_level_up(e)
 			&"rune_gained":
 				var src := {"sera_gift": "횃불지기 세라가 첫 룬을 건넨다", "first_hold": "되찾은 거점의 등불 곁에서 룬을 찾았다",
-					"first_named": "쓰러진 자의 몸에서 룬이 흩어지지 않고 남았다", "first_boss": "문지기의 몸에 박혀 있던 룬"}
+					"first_named": "쓰러진 자의 몸에서 룬이 흩어지지 않고 남았다", "first_boss": "문지기의 몸에 박혀 있던 룬",
+					"vendor": "가면 쓴 행상인에게서 룬을 샀다"}
 				show_banner("새 그릇 룬 · %s" % str(e["name"]), 2)
 				_say("%s · %s" % [str(src.get(str(e["source"]), "룬을 얻었다")),
 					"그릇에 담겨 스스로 터진다" if bool(e["in_vessel"]) else "그릇 칸이 차 있다 · K 스킬 창에서 바꿔 담기"])
@@ -444,10 +462,10 @@ func on_events(list: Array[Dictionary]) -> void:
 				_say("약탈단이 지키는 등불 · 이 거점을 되찾으면 밝힐 수 있다 · 남은 무리 %d" % int(e["left"]))
 			&"hold_freed":
 				show_banner("거점 해방 · %s" % str(e["name"]), 2)
-				_say("%s · 이곳 등불이 귀환 지점이 되었다 · 빛 플라스크 채움" % str(e["text"]))
+				_say("%s · 이곳 등불이 귀환 지점이 되었다 · 빛 플라스크 충전" % str(e["text"]))
 			&"lamp_lit":
 				if not bool(e.get("quiet", false)):
-					show_banner("귀환 등불 · %s · 빛 플라스크 채움" % str(e["name"]), 1)
+					show_banner("귀환 등불 · %s · 빛 플라스크 충전" % str(e["name"]), 1)
 			&"hit":
 				target.on_hit(int(e["id"]))
 			&"auto_afterimage":
@@ -568,13 +586,71 @@ func _build_record_panel() -> void:
 	_rec.add_child(box)
 	_rec.modulate.a = 0.0
 	_rec.visible = false
+	_rec.mouse_filter = Control.MOUSE_FILTER_STOP   # g1.3.166: 기록 창도 누르거나 ✕·Esc로 닫는다
+	_rec.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed:
+			_rec_t = 0.0
+			_rec.visible = false)
 	add_child(_rec)
+	_close_btn(_rec_x)
+	_rec_x.anchor_left = 1.0
+	_rec_x.anchor_right = 1.0
+	_rec_x.offset_left = -34
+	_rec_x.offset_right = -6
+	_rec_x.offset_top = 6
+	_rec_x.offset_bottom = 34
+	_rec_x.pressed.connect(func() -> void:
+		_rec_t = 0.0
+		_rec.visible = false)
+	_rec.add_child(_rec_x)
+
+
+## 작은 ✕ 단추(알림·기록 창 닫기).
+func _close_btn(b: Button) -> void:
+	b.text = "✕"
+	b.flat = true
+	b.focus_mode = Control.FOCUS_NONE
+	b.add_theme_font_size_override("font_size", 18)
+	b.add_theme_color_override("font_color", Color(0.82, 0.78, 0.7))
+	b.add_theme_color_override("font_hover_color", Color(1.0, 0.9, 0.6))
+	b.custom_minimum_size = Vector2(28, 28)
+	if b != _rec_x:
+		b.pressed.connect(dismiss_notice)
+
+
+## Esc·누르기·✕: 떠 있는 기록 창 → 알림 줄 순서로 하나 닫는다. 닫은 게 있으면 true(Esc가 일시 정지를 열지 않게).
+func dismiss_notice() -> bool:
+	if _rec.visible and _rec_t > 0.0:
+		_rec_t = 0.0
+		_rec.visible = false
+		return true
+	if _about_said and _about_t > 0.0:
+		_about_t = 0.0
+		_about.modulate.a = 0.0
+		_about_said = false
+		_about.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_about_x.visible = false
+		return true
+	return false
 
 
 ## 화면 위 설명 줄(지도 about과 같은 자리, 5초).
 func _say(text: String) -> void:
 	_about.text = text
 	_about_t = 5.0
+	_about_said = true
+	_about.mouse_filter = Control.MOUSE_FILTER_STOP
+	# ✕는 글 오른쪽 끝(가운데 맞춘 글의 폭으로)
+	var w := minf(UiKit.serif().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x, 920.0)
+	_about_x.anchor_left = 0.5
+	_about_x.anchor_right = 0.5
+	_about_x.anchor_top = ZONE_NOTICE_K
+	_about_x.anchor_bottom = ZONE_NOTICE_K
+	_about_x.offset_left = w * 0.5 + 8.0
+	_about_x.offset_right = w * 0.5 + 36.0
+	_about_x.offset_top = 56
+	_about_x.offset_bottom = 84
+	_about_x.visible = true
 
 
 func _set_zone(text: String) -> void:
@@ -702,6 +778,11 @@ func tick(delta: float) -> void:
 	if _about_t > 0.0:
 		_about_t -= delta
 		_about.modulate.a = clampf(minf(_about_t, 5.0 - _about_t) * 1.5, 0.0, 1.0)
+		_about_x.modulate.a = _about.modulate.a
+		if _about_t <= 0.0 and _about_said:
+			_about_said = false
+			_about.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_about_x.visible = false
 	_fps_time += delta
 	_fps_frames += 1
 	if delta > 0.0:

@@ -1,9 +1,10 @@
 class_name ClassSelect
 extends Control
-## 직업 고르기(g1.3.114, 바이블 7-2 직업 카드 · 직업 기준서 v2): 처음 들어올 때 · Esc 메뉴 「직업 바꾸기」(야영지에서만).
+## 직업 고르기(g1.3.114, 바이블 7-2 직업 카드 · 직업 기준서 v2): 처음 들어올 때 · Esc 메뉴 「직업 변경」(야영지에서만).
 ## 카드 셋 = 그 작은 왕국에서 하던 일. 이름 · 온 곳 · 맡은 일 · 동사 · 한마디 · 카드 글 · 무기 그릇 · 스킬 그림 여섯.
 ## 디아블로4·로스트아크처럼 고르기 전에 직업의 결(무기·스킬 모양)이 한눈에 보이게 — 글은 개조식(UI 문구 원칙).
 ## 1·2·3 키 또는 카드를 눌러 고른다. 닫기(Esc)는 바꾸기로 열었을 때만.
+## g1.3.172(QA 15): 변경으로 열었을 때 카드 밑에 「뒤로」 단추(누르거나 Esc → 일시 정지 메뉴로 돌아감, 직업은 그대로).
 
 signal chosen(cid: String)
 signal closed
@@ -21,6 +22,7 @@ var current := ""      ## 지금 직업(바꾸기로 열었을 때 표시)
 var can_close := false
 var _ids: Array = []
 var _hover := -1
+var _hover_back := false
 var _t := 0.0
 var _skill_hot: Array = []          ## 그린 스킬 자리 [Rect2, 카드 번호, 칸] — 올리면 설명(QA 12-21 #14)
 var _hover_skill := Vector2i(-1, -1)
@@ -62,9 +64,17 @@ func _gui_input(event: InputEvent) -> void:
 		for h: Array in _skill_hot:
 			if (h[0] as Rect2).has_point(_mouse):
 				_hover_skill = Vector2i(int(h[1]), int(h[2]))
+		_hover_back = can_close and _back_rect().has_point(_mouse)
+	elif event is InputEventMouseButton and (event as InputEventMouseButton).pressed \
+			and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_RIGHT and can_close:
+		accept_event()
+		closed.emit()   # 우클릭 = 뒤로(창 닫기 관례)
 	elif event is InputEventMouseButton and (event as InputEventMouseButton).pressed \
 			and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
 		accept_event()
+		if can_close and _back_rect().has_point((event as InputEventMouseButton).position):
+			closed.emit()
+			return
 		var i := _card_at((event as InputEventMouseButton).position)
 		if i >= 0:
 			chosen.emit(str(_ids[i]))
@@ -87,6 +97,11 @@ func _card_rect(i: int) -> Rect2:
 	var h := CARD_H * k
 	var x0 := vs.x * 0.5 - total * k * 0.5
 	return Rect2(x0 + float(i) * (w + GAP * k), vs.y * 0.5 - h * 0.5 + 30.0, w, h)
+
+
+## 「뒤로」 단추 자리: 왼쪽 위(창 크기와 상관없이 늘 보이게 — 카드 밑은 768 높이 창에서 잘림). 맨 위 줄은 프레임 표시 글자 자리라 그 밑.
+func _back_rect() -> Rect2:
+	return Rect2(24.0, 60.0, 170.0, 44.0)
 
 
 func _card_at(p: Vector2) -> int:
@@ -141,7 +156,7 @@ func _draw() -> void:
 		var r := vs.y * (0.25 + 0.1 * float(k))
 		draw_circle(Vector2(vs.x * 0.5, vs.y * 1.05), r, Color(1.0, 0.55, 0.2, 0.018))
 	UiKit.draw_title(self, vs.x * 0.5, _card_rect(0).position.y - 64.0, "누구의 빛으로 걷는가", 34, UiKit.GOLD)
-	var sub := "스킬에 마우스를 올리면 설명 · 손 기술은 레벨로, 그릇 룬은 탐험으로 얻는다 · 1 · 2 · 3으로 고름" + ("  ·  Esc 닫기" if can_close else "")
+	var sub := "스킬에 마우스를 올리면 설명 · 손 기술은 레벨로, 그릇 룬은 탐험으로 얻는다 · 1 · 2 · 3으로 고름" + ("  ·  Esc 뒤로" if can_close else "")
 	var sw := UiKit.SANS_R.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
 	draw_string(UiKit.SANS_R, Vector2(vs.x * 0.5 - sw * 0.5, minf(_card_rect(0).end.y + 34.0, vs.y - 12.0)), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, UiKit.BONE_DIM)
 	_skill_hot.clear()
@@ -154,6 +169,25 @@ func _draw() -> void:
 		if not info.is_empty():
 			var key := "LMB" if slot == "slash" else str(KEY_LABEL[_hover_skill.y])
 			ActionBar.draw_info_panel(self, info, key, _mouse.x, _mouse.y - 18.0, 12.0, vs.x - 12.0, 1.0)
+	if can_close:
+		_draw_back()
+
+
+## 뒤로 단추(직업을 바꾸지 않고 일시 정지 메뉴로).
+func _draw_back() -> void:
+	var br := _back_rect()
+	draw_rect(br, Color(0.06, 0.054, 0.048, 0.95))
+	if _hover_back:
+		draw_rect(br, Color(1.0, 0.62, 0.25, 0.14))
+	draw_rect(br, Color(AMBER, 1.0 if _hover_back else 0.55), false, 2.0)
+	var t := "뒤로"
+	var f := UiKit.serif()
+	var tw := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+	var cx := br.get_center().x - 22.0
+	draw_colored_polygon(PackedVector2Array([Vector2(cx - tw * 0.5 - 18, br.get_center().y), Vector2(cx - tw * 0.5 - 9, br.get_center().y - 6),
+		Vector2(cx - tw * 0.5 - 9, br.get_center().y + 6)]), AMBER if _hover_back else UiKit.BONE_DIM)
+	draw_string(f, Vector2(cx - tw * 0.5, br.position.y + 31), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, AMBER if _hover_back else UiKit.BONE)
+	UiKit.draw_keycap(self, Vector2(br.end.x - 34, br.get_center().y), "Esc", 11)
 
 
 func _draw_card(i: int) -> void:
@@ -174,10 +208,10 @@ func _draw_card(i: int) -> void:
 	y += 40.0 * k   # 제목 장식 줄 아래로
 	_center(cx, y, "%s · %s" % [str(info.get("origin", "")), str(info.get("role", ""))], int(15 * k), UiKit.BONE_DIM)
 	y += 30.0 * k
-	_center(cx, y, str(info.get("verb", "")), int(20 * k), AMBER, UiKit.serif())
-	y += 30.0 * k
-	_center(cx, y, "「%s」" % str(info.get("quote", "")), int(15 * k), UiKit.BONE)
-	y += 20.0 * k
+	# g1.3.177: 한 줄 소개(동사)·한마디는 카드 폭 안에서 줄을 나눈다 — 문장이 길어지자(g1.3.155) 옆 카드까지 넘쳤다
+	var tw := r.size.x - 44.0 * k
+	y = _center_wrap(cx, y, str(info.get("verb", "")), int(18 * k), AMBER, UiKit.serif(), tw, 23.0 * k) + 7.0 * k
+	y = _center_wrap(cx, y, "「%s」" % str(info.get("quote", "")), int(15 * k), UiKit.BONE, UiKit.SANS_R, tw, 20.0 * k) - 2.0 * k
 	draw_line(Vector2(r.position.x + 30.0 * k, y), Vector2(r.end.x - 30.0 * k, y), Color(0.5, 0.38, 0.22, 0.7), 1.0)
 	y += 26.0 * k
 	for line in UiKit.wrap_words(str(info.get("card", "")), UiKit.SANS_R, int(14 * k), r.size.x - 56.0 * k):
@@ -233,6 +267,19 @@ func _draw_card(i: int) -> void:
 func _row(r: Rect2, y: float, k: float, head: String, val: String) -> void:
 	draw_string(UiKit.SANS, Vector2(r.position.x + 28.0 * k, y), head, HORIZONTAL_ALIGNMENT_LEFT, -1, int(13 * k), UiKit.BONE_DIM)
 	draw_string(UiKit.SANS_R, Vector2(r.position.x + 66.0 * k, y), val, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 90.0 * k, int(13 * k), UiKit.BONE)
+
+
+## 가운데 맞춤 + 폭 넘으면 줄 나눔(한 줄에 안 들어가면 문장 끝(. )에서 먼저 나눠 「아직 서 / 있다」처럼 끊기지 않게).
+## 다음 줄 자리(y)를 돌려준다.
+func _center_wrap(cx: float, y: float, t: String, px: int, c: Color, font: Font, width: float, line_h: float) -> float:
+	var parts := PackedStringArray([t])
+	if font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > width and t.contains(". "):
+		parts = t.replace(". ", ".\n").split("\n", false)
+	for part in parts:
+		for line in UiKit.wrap_words(part, font, px, width):
+			_center(cx, y, line, px, c, font)
+			y += line_h
+	return y
 
 
 func _center(cx: float, y: float, t: String, px: int, c: Color, font: Font = null) -> void:
