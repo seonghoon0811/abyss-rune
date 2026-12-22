@@ -319,7 +319,8 @@ func _on_hit(e: Dictionary) -> void:
 	fx.spark(at - Vector3(dir.x, 0, dir.y) * 0.25, dir, big)
 	# g1.3.130 타격 묶음(VfxKit): 네 갈래 번쩍 + 속도 방향 불티 줄 + 그 자리를 밝히는 빛 — 직업 빛 색으로
 	vfx.impact(at - Vector3(dir.x, 0, dir.y) * 0.2, Vector3(dir.x, 0, dir.y), _hit_color(e), big)
-	fx.number(at + Vector3(0, h * 0.7 + 0.4, 0), float(e["dmg"]), crit, false, auto)
+	# g1.3.168(지적 13): 머리 위 이름·체력 막대·대사와 겹치지 않게 몸 가운데 높이에서 옆으로 튄다
+	fx.number(at + Vector3(0, h * 0.5 + 0.2, 0), float(e["dmg"]), crit, false, auto)
 	if auto:
 		return   # 자동 스킬은 주인공 손을 멈추지 않는다(손맛 멈춤은 내 손으로 벤 것만)
 	if world.player.class_id != "berserker":
@@ -508,7 +509,9 @@ func render(alpha: float) -> void:
 			if not l.has_meta("flick_at"):
 				l.set_meta("flick_at", l.position)
 			var at0: Vector3 = l.get_meta("flick_at")
-			l.position = at0 + Vector3(sin(_time * 5.3 + ph) * 0.05, sin(_time * 8.7 + ph * 1.3) * 0.035, sin(_time * 6.1 + ph * 0.7) * 0.05)
+			# 그림자를 드리우는 불은 자리를 흔들지 않는다 — 기둥 곁 몇 cm 흔들림이 그림자 폭을 크게 넓혔다 좁혔다 했다(지적 15)
+			var jit := 0.0 if l.shadow_enabled else 1.0
+			l.position = at0 + Vector3(sin(_time * 5.3 + ph) * 0.05, sin(_time * 8.7 + ph * 1.3) * 0.035, sin(_time * 6.1 + ph * 0.7) * 0.05) * jit
 	_light_check -= 1.0 / 60.0
 	if _light_check <= 0.0:
 		_light_check = 0.2
@@ -872,26 +875,64 @@ func _lights_all() -> Array[OmniLight3D]:
 ## 불빛 예산: 웹 그리기 방식은 불빛 하나마다 닿는 물체를 한 번 더 그린다 →
 ## 카메라 근처 가까운 불빛 몇 개만 켠다(등불은 항상 켬). 0.2초마다 다시 고른다.
 func _budget_lights() -> void:
+	# g1.3.167(성훈 님 지적 15·18 「등불 곁 그림자가 넓어졌다 좁아졌다」): 0.2초마다 가까운 순서로 다시 골라서, 걷는 동안
+	# 켜짐·그림자가 이 불 저 불로 옮겨 다녔다 → 지금 켜진 불·그림자 불에 덤(m)을 줘 거리가 확실히 바뀔 때만 바꾼다.
 	var focus := player_view.position
 	var near: Array[OmniLight3D] = []
 	for l in _lights:
 		var d := l.global_position.distance_to(focus)
-		l.set_meta("d", d)
+		var keep_bonus := LIGHT_KEEP_M if l.visible else 0.0
+		l.set_meta("d", d - keep_bonus)
 		if d < 34.0 + l.omni_range:
 			near.append(l)
 		else:
 			l.visible = false
+			l.shadow_enabled = false
 	near.sort_custom(func(a: OmniLight3D, b: OmniLight3D) -> bool:
 		return float(a.get_meta("d")) < float(b.get_meta("d")))
 	var keep := graphics.light_budget() - 1
-	var shadows := graphics.fire_shadows()
 	for i in near.size():
 		near[i].visible = i < keep
-		# g1.3.81: 가까운 큰 불(화톳불·화로·모닥불 — 범위 8.5m 이상) 몇 개만 그림자: 불빛 웅덩이 안에서 사람·소품 모양이 선다
-		var big := near[i].omni_range >= 8.5 and near[i].light_energy >= 1.2
-		near[i].shadow_enabled = near[i].visible and big and shadows > 0
-		if near[i].shadow_enabled:
-			shadows -= 1
+	# 그림자: 가까운 큰 불(화톳불·화로·모닥불·켜진 등불 — 범위 8.5m 이상) 몇 개만, 이미 그림자인 불은 SHADOW_KEEP_M 덤
+	var big: Array[OmniLight3D] = []
+	for l in near:
+		if l.visible and l.omni_range >= 8.5 and l.light_energy >= 1.2:
+			l.set_meta("sd", l.global_position.distance_to(focus) - (SHADOW_KEEP_M if l.shadow_enabled else 0.0))
+			big.append(l)
+		else:
+			l.shadow_enabled = false
+	big.sort_custom(func(a: OmniLight3D, b: OmniLight3D) -> bool:
+		return float(a.get_meta("sd")) < float(b.get_meta("sd")))
+	var shadows := graphics.fire_shadows()
+	for i in big.size():
+		var on := i < shadows
+		if on and not big[i].shadow_enabled:
+			_shadow_ready(big[i])
+		big[i].shadow_enabled = on
+
+
+const LIGHT_KEEP_M := 4.0
+const SHADOW_KEEP_M := 8.0
+
+
+## 그림자를 켜는 불 하나를 다듬는다(한 번만): 불을 감싼 등불 틀·화덕 돌이 제 불빛에 부채꼴 줄무늬 그림자를 바닥에 드리우지
+## 않게 그 모형은 그림자를 안 드리우고, 얕은 각도 점무늬(그림자 여드름)를 줄이게 법선 밀어내기를 키운다(지적 18).
+func _shadow_ready(l: OmniLight3D) -> void:
+	if l.has_meta("shadow_ready"):
+		return
+	l.set_meta("shadow_ready", true)
+	l.shadow_bias = 0.12
+	l.shadow_normal_bias = 2.0
+	l.shadow_blur = 1.5
+	l.omni_shadow_mode = OmniLight3D.SHADOW_CUBE
+	var host := l.get_parent() as Node3D
+	if host == null or host == map_view:
+		return
+	for c: Node in host.find_children("*", "GeometryInstance3D", true, false):
+		var gi := c as GeometryInstance3D
+		var bb := gi.get_aabb()
+		if bb.size.length() * gi.global_transform.basis.get_scale().x < 4.0:
+			gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## 설정 「밝기」(g1.3.131): 노출만 바꾼다 — 빛·바탕색 값은 그대로라 컨셉 명도 서열은 같고 화면 전체만 밝아지거나 어두워짐.

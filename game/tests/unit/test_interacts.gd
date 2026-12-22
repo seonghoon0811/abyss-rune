@@ -140,3 +140,28 @@ func test_rubble_reveals_and_cage_frees() -> void:
 	# 우리: 부수면 야영지 사람(after)이 나타날 자리(freed)에 적힘
 	w.inter.finish_for_test(w, "cage_stockade")
 	check(w.is_freed("cage_stockade"), "우리를 부수면 갇힌 사람이 풀려남")
+
+
+## 지적 3·7번: 잔해 앞에서 G = 칼질이 아니라 손으로 치움, 큰 잔해 가장자리에 붙어 서도 G가 닿음.
+func test_key_on_rubble_clears_by_hand_without_swing() -> void:
+	var w := _world()
+	var rub := w.inter.items[w.inter.index_of("f_rub2")]
+	# 잔해 가운데에서 3.5m 넘게, 가장자리에서는 3.5m 안
+	var spot := w.nav.nearest_walkable(rub["pos"] + Vector2(3.9, 0.0), 1.0)
+	w.player.place(spot)
+	var cmd := PlayerCmd.new()
+	cmd.presses[&"interact"] = true
+	var evs := _run(w, cmd, 0.05)
+	evs.append_array(_run(w, PlayerCmd.new(), 4.0))
+	check(_first(evs, &"interact_none").is_empty(), "곁에 살필 것이 없다고 하지 않음(가운데 %.1fm)" % spot.distance_to(rub["pos"]))
+	eq(_count_kind(evs, &"swing"), 0, "G로는 칼을 휘두르지 않음")
+	check(not _first(evs, &"interact_start").is_empty(), "손으로 치우기 시작")
+	check(w.inter.is_done(rub), "다 치우면 부서진 것과 같음(밑의 것이 드러남)")
+
+
+func _count_kind(evs: Array[Dictionary], k: StringName) -> int:
+	var n := 0
+	for e in evs:
+		if e["kind"] == k:
+			n += 1
+	return n

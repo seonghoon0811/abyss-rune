@@ -272,3 +272,29 @@ func test_boss_pacing_leaves_room() -> void:
 		avg /= maxf(float(rests.size()), 1.0)
 		check(min_delay >= 0.8, "%s 보스 예고가 가장 짧아도 %.2f초 ≥ 0.8초" % [map_id, min_delay])
 		check(rests.size() >= 4 and avg >= 1.3, "%s 보스 기술 사이 평균 %.2f초 ≥ 1.3초(%d번)" % [map_id, avg, rests.size()])
+
+
+## 지적 14번: 네임드는 몸마다 다른 기술 묶음, 돌진·부채꼴은 몸집에 맞게(돌진 5m 이하·부채꼴 120° 이하).
+func test_named_kits_fit_body() -> void:
+	var b := default_data().section("boss")
+	var kits: Dictionary = b["named_kits"]
+	var moves: Dictionary = b["moves"]
+	var seen := {}
+	for kind: String in kits:
+		if kind.begins_with("_"):
+			continue
+		seen[str(kits[kind])] = true
+		for mname: Variant in kits[kind]:
+			var mv: Dictionary = moves[str(mname)]
+			for l: Variant in mv.get("lunges", []):
+				check(float((l as Array)[2]) <= 5.0, "%s %s 내딛기 %.1fm ≤ 5" % [kind, mname, float((l as Array)[2])])
+			for s: Variant in mv["strikes"]:
+				if str((s as Dictionary).get("shape", "")) == "cone":
+					check(float((s as Dictionary)["angle"]) <= 120.0, "%s %s 부채꼴 %d° ≤ 120" % [kind, mname, int((s as Dictionary)["angle"])])
+	check(seen.size() >= 3, "네임드 기술 묶음이 몸마다 다르다(%d가지)" % seen.size())
+	var w := World.new(default_data(), 1, "field_01")
+	var names := {}
+	for e in w.enemies:
+		if e.rank == "named":
+			check(not names.has(e.name), "한 지도에 같은 이름 네임드 둘 없음: %s" % e.name)
+			names[e.name] = true

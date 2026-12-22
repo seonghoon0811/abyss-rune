@@ -142,6 +142,12 @@ func _press(action: String, arg: Variant) -> void:
 			g.learn(StringName(str(arg)), pl.skills.get(StringName(str(arg)), {}))
 		"rank":
 			g.rank_up(StringName(str(arg)))
+		"row":
+			var sk := StringName(str(arg))
+			if g.rank(sk) == 0:
+				g.learn(sk, pl.skills.get(sk, {}))
+			else:
+				g.rank_up(sk)
 		"reset":
 			if world.in_camp():
 				g.reset_training()
@@ -596,6 +602,9 @@ func _draw_skills() -> void:
 				_button(Rect2(W - PAD - 92.0, y + 4.0, 88.0, 24.0), "배우기 · 1점", "learn", kind, g.train_pts() > 0)
 			else:
 				_text_right(W - PAD - 4.0, y + 20.0, why, 12, Color(UiKit.BONE_DIM, 0.8), UiKit.SANS)
+			# g1.3.166(성훈 님 지적 9번 「찍기 단추가 너무 작음」): 줄 어디를 눌러도 배우기·랭크 올리기(작은 단추가 먼저)
+			if g.train_pts() > 0 and ((g.rank(sk) == 0 and why == "") or (g.rank(sk) > 0 and g.rank(sk) < g.rank_max())):
+				_buttons.append([row, "row", kind])
 		var l2 := UiKit.wrap_words(line2, UiKit.SANS, 12, W - tx - PAD)
 		if l2.size() > 0:
 			_text(Vector2(tx, y + 40.0), l2[0] + ("…" if l2.size() > 1 else ""), 12, UiKit.BONE_DIM, UiKit.SANS)

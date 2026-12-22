@@ -22,6 +22,9 @@ var _rec_body := Label.new()
 var _rec_t: float = 0.0
 var _about := Label.new()   ## 지도 이름 밑 한 줄(하강 단계 · 어떤 곳인지, g1.3.61 — 성훈 님 12-16 「어떤 지하인지 보여 주는 게」)
 var _about_t: float = 0.0
+var _about_said := false   ## g1.3.166: _say로 띄운 알림(누르기·✕·Esc로 닫힘). 지도 들어갈 때 설명 줄은 아님
+var _about_x := Button.new()
+var _rec_x := Button.new()
 var _banner_pri := 0
 var _zone := Label.new()   ## 작은 지도 아래 지금 구역 이름(늘 보임, g1.3.22 — 디아블로4·POE 지도 머리말)
 var _zone_flash: float = 0.0
@@ -181,6 +184,13 @@ func setup(version: String, _stage: String, world: World) -> void:
 	_about.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_about.modulate.a = 0.0
 	add_child(_about)
+	# g1.3.166(성훈 님 지적 8번): 상호작용 뒤 알림은 글을 누르거나 ✕·Esc로 닫는다
+	_about.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed:
+			dismiss_notice())
+	_close_btn(_about_x)
+	_about_x.visible = false
+	add_child(_about_x)
 	_build_record_panel()
 	_rule(_banner_rule, 420.0)
 	_banner_rule.anchor_left = 0.5
@@ -392,6 +402,9 @@ func on_events(list: Array[Dictionary]) -> void:
 					parts.append("Lv " + lv)
 				if not parts.is_empty():
 					_about.text = "  ·  ".join(parts)
+					_about_said = false
+					_about.mouse_filter = Control.MOUSE_FILTER_IGNORE
+					_about_x.visible = false
 					_about_t = 2.6   # g1.3.132: 이름 띠(2.6초)와 함께 사라지게 — 3.5초면 이름이 사라진 뒤 이 줄만 남았다
 			&"level_up":
 				show_banner("레벨 %d" % int(e["level"]), 3)
@@ -559,13 +572,71 @@ func _build_record_panel() -> void:
 	_rec.add_child(box)
 	_rec.modulate.a = 0.0
 	_rec.visible = false
+	_rec.mouse_filter = Control.MOUSE_FILTER_STOP   # g1.3.166: 기록 창도 누르거나 ✕·Esc로 닫는다
+	_rec.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed:
+			_rec_t = 0.0
+			_rec.visible = false)
 	add_child(_rec)
+	_close_btn(_rec_x)
+	_rec_x.anchor_left = 1.0
+	_rec_x.anchor_right = 1.0
+	_rec_x.offset_left = -34
+	_rec_x.offset_right = -6
+	_rec_x.offset_top = 6
+	_rec_x.offset_bottom = 34
+	_rec_x.pressed.connect(func() -> void:
+		_rec_t = 0.0
+		_rec.visible = false)
+	_rec.add_child(_rec_x)
+
+
+## 작은 ✕ 단추(알림·기록 창 닫기).
+func _close_btn(b: Button) -> void:
+	b.text = "✕"
+	b.flat = true
+	b.focus_mode = Control.FOCUS_NONE
+	b.add_theme_font_size_override("font_size", 18)
+	b.add_theme_color_override("font_color", Color(0.82, 0.78, 0.7))
+	b.add_theme_color_override("font_hover_color", Color(1.0, 0.9, 0.6))
+	b.custom_minimum_size = Vector2(28, 28)
+	if b != _rec_x:
+		b.pressed.connect(dismiss_notice)
+
+
+## Esc·누르기·✕: 떠 있는 기록 창 → 알림 줄 순서로 하나 닫는다. 닫은 게 있으면 true(Esc가 일시 정지를 열지 않게).
+func dismiss_notice() -> bool:
+	if _rec.visible and _rec_t > 0.0:
+		_rec_t = 0.0
+		_rec.visible = false
+		return true
+	if _about_said and _about_t > 0.0:
+		_about_t = 0.0
+		_about.modulate.a = 0.0
+		_about_said = false
+		_about.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_about_x.visible = false
+		return true
+	return false
 
 
 ## 화면 위 설명 줄(지도 about과 같은 자리, 5초).
 func _say(text: String) -> void:
 	_about.text = text
 	_about_t = 5.0
+	_about_said = true
+	_about.mouse_filter = Control.MOUSE_FILTER_STOP
+	# ✕는 글 오른쪽 끝(가운데 맞춘 글의 폭으로)
+	var w := minf(UiKit.serif().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x, 920.0)
+	_about_x.anchor_left = 0.5
+	_about_x.anchor_right = 0.5
+	_about_x.anchor_top = ZONE_NOTICE_K
+	_about_x.anchor_bottom = ZONE_NOTICE_K
+	_about_x.offset_left = w * 0.5 + 8.0
+	_about_x.offset_right = w * 0.5 + 36.0
+	_about_x.offset_top = 56
+	_about_x.offset_bottom = 84
+	_about_x.visible = true
 
 
 func _set_zone(text: String) -> void:
@@ -693,6 +764,11 @@ func tick(delta: float) -> void:
 	if _about_t > 0.0:
 		_about_t -= delta
 		_about.modulate.a = clampf(minf(_about_t, 5.0 - _about_t) * 1.5, 0.0, 1.0)
+		_about_x.modulate.a = _about.modulate.a
+		if _about_t <= 0.0 and _about_said:
+			_about_said = false
+			_about.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_about_x.visible = false
 	_fps_time += delta
 	_fps_frames += 1
 	if delta > 0.0:

@@ -136,6 +136,7 @@ const BALANCE: Dictionary = {
 		"kits": "dict:list:str",
 		"kits_by_map": "dict:list:str",   # 지도마다 그 보스만의 기술(g1.3.129)
 		"named_kit": "list:str",
+		"named_kits": "dict:list:str",   # 몸마다 네임드 기술(g1.3.168)
 		"tempo_by_kind": "dict:num:0.3..3",
 		"moves": "dict:dict",
 	},
@@ -153,6 +154,8 @@ const BALANCE: Dictionary = {
 		"spawn_clear": "num:0..200",
 		"respawn_time": "num:1..3600",
 		"respawn_far": "num:0..200",
+		"npc_clear": "num:0..100",
+		"npc_guard": "num:0..100",
 		"per_zone": "num:0..50",
 		"named_hp": "num:>0",
 		"named_dmg": "num:>0",

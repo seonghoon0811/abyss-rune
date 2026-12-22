@@ -830,14 +830,18 @@ static func _realize(raw: Dictionary, g: Dictionary, rooms: Array, rng: RandomNu
 			if ((rooms[k] as Room).center - entry.center).normalized().dot(d) > 0.72:
 				clear = false   # 이 쪽으로 통로가 나 있다(약 44° 안)
 		var c := entry.center + d * entry.r * 0.55
-		if not clear or not _in_room(areas, entry.id, c + d * 2.4) or not _in_room(areas, entry.id, c - d * 3.4):
+		if not clear or not _in_room(areas, entry.id, c + d * 2.4) or not _in_room(areas, entry.id, c - d * 5.0):
 			continue
-		landmarks.append({"id": "arrival_stair", "look": "crypt_stair", "at": _v(c), "r": 2.1, "h": 4.0,
+		landmarks.append({"id": "arrival_stair", "look": "crypt_stair", "at": _v(c), "r": STAIR_R, "h": 4.0,
 			"yaw": snappedf(rad_to_deg(atan2(-d.x, -d.y)), 0.1)})
-		spawn = c - d * 3.3
+		# g1.3.163(성훈 님 12-21 「계단 위에 서도 안 올라간다」): 예전엔 출구(c - 1.2d, 반지름 1.4)가 계단 막힘(반지름 2.1)
+		# 안쪽이라 몸(여백 0.4)이 닿을 수 없었다 — 던전·균열 다섯 곳 모든 시드에서 위로 나갈 수 없었다.
+		# 출구 = 계단 발치(막힘 + 몸 여백 바로 앞)에 두고, 시작 자리는 그보다 한 걸음 더 떨어뜨려 도착하자마자 나가지 않게.
+		var foot := c - d * (STAIR_R + STAIR_FOOT)
+		spawn = c - d * 4.7
 		if not back.is_empty():
-			markers.append({"id": "back", "type": "exit", "to": str(back.get("to", "field_01")), "at": _v(c - d * 1.2),
-				"r": 1.4, "arrive": back.get("at", []), "look": "stair", "name": str(back.get("name", "위로"))})
+			markers.append({"id": "back", "type": "exit", "to": str(back.get("to", "field_01")), "at": _v(foot),
+				"r": 1.0, "arrive": back.get("at", []), "look": "stair", "name": str(back.get("name", "위로"))})
 		break
 	return {
 		"_note": "DungeonGen이 조리법(generate)과 시드로 만든 지도",
@@ -850,6 +854,10 @@ static func _realize(raw: Dictionary, g: Dictionary, rooms: Array, rng: RandomNu
 			"dead_empty": _dead_empty(rooms), "graph": _graph(rooms)},
 	}
 
+
+## 내려온 계단 막힘 반지름(m)과 출구를 그 밖 어디에 두나(막힘 가장자리에서 몸 여백 0.4 + 반 걸음).
+const STAIR_R := 2.1
+const STAIR_FOOT := 0.75
 
 ## 모양별로 가운데에서 가장자리까지 거리(반지름 배수): [축 방향, 대각선 방향].
 const EXTENT := {
