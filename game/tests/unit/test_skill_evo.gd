@@ -64,7 +64,9 @@ func _form(w: World, id: String, key: String, stones := []) -> void:
 		g.evo[id] = key.substr(0, 1)
 		if key.length() == 1:
 			g.set_open_all(false)
-			g.level = 40
+			var def: Dictionary = w.player.skills[&"skill_w"]
+			g.level = maxi(40, int(def.get("lv", 1)))   # 전직 둘째 기술(g1.3.289)은 레벨 45 + 그 갈래로 전직한 뒤
+			g.path = str(def.get("path", ""))
 			g.learned[id] = 3
 	g.mods[id] = stones
 	w.player.rebuild_skills()
@@ -113,7 +115,7 @@ func test_rows_loaded_from_sheet() -> void:
 				var r: Dictionary = (a["fam"] as Dictionary).get(f, {})
 				check(r.has("eff") and r.has("when") and r.has("v"), "%s.%s %s: 룬 변화 줄" % [cid, id, f])
 				n_fam += 1
-	check(n_evo == 72 and n_fam == 90, "진화 72줄 · 룬 변화 90줄(파수꾼 8 · 길잡이 8 · 점등사 2)(%d · %d)" % [n_evo, n_fam])
+	check(n_evo == 88 and n_fam == 110, "진화 88줄 · 룬 변화 110줄(파수꾼 12(전직 넷 포함) · 길잡이 8 · 점등사 2)(%d · %d)" % [n_evo, n_fam])
 	var mods: Dictionary = default_data().balance["mods"]
 	check(mods.has("blade") and str(mods["blade"]["group"]) == "elem" and int(mods["blade"]["from_lv"]) == 7,
 		"칼날 돌(시트 03 룬변형 19행) 17번째")

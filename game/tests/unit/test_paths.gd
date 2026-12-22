@@ -237,3 +237,192 @@ func test_adv_cancel_times() -> void:
 		var a := _art(str(row[0]))
 		check(absf(float(a.get("cancel", 0.0)) - float(row[1])) < 0.001, "%s: 취소 %.2f" % [row[0], row[1]])
 		check(ActorView.SKILL_CLIPS.has(StringName(str(row[0]))), "%s: 동작 칸 있음(빌림)" % row[0])
+
+
+# ------------------------------------------------------------------ 진화·룬 변화(g1.3.289, 시트 02 기술_진화·기술_룬변화)
+
+func _stone(kind: String, val: float) -> Dictionary:
+	return {"id": "t_" + kind, "kind": "rune_mod", "mod": kind, "val": val, "lv": 40}
+
+
+## W에 끼우고 진화(a·b 랭크 3, a2·b2 랭크 5)와 돌을 입힌다 — 레벨·갈래는 그 기술이 열리게.
+func _form(w: World, id: String, key: String, stones := []) -> void:
+	var g := w.player.growth
+	w.player.equip_skill(&"skill_w", id)
+	if key != "":
+		g.evo[id] = key.substr(0, 1)
+		if key.length() == 1:
+			var def: Dictionary = w.player.skills[&"skill_w"]
+			g.set_open_all(false)
+			g.level = maxi(40, int(def.get("lv", 1)))
+			g.path = str(def.get("path", ""))
+			g.learned[id] = 3
+	g.mods[id] = stones
+	w.player.rebuild_skills()
+
+
+func _of(evs: Array[Dictionary], kind: StringName) -> Array[Dictionary]:
+	return evs.filter(func(e: Dictionary) -> bool: return e["kind"] == kind)
+
+
+## 겁화 a 두 번 도는 불: 벽이 끝까지 갔다가 안으로 조여 오며 한 번 더. b 한 줄기: 벽 대신 앞 한 줄(불이 있으면 더 길게).
+func test_deulbul_back_and_merge() -> void:
+	var w := _world()
+	_form(w, "deulbul", "a")
+	var p := w.player.pos
+	var d := _dummy(w, p + Vector2(-0.3, 6.0))
+	var evs := _run(w, _cmd(p + Vector2(10, 0), &"skill_w"), 2.6)
+	var back := _of(evs, &"ring_wave").filter(func(e: Dictionary) -> bool: return float(e["r0"]) > float(e["r1"]))
+	check(back.size() == 1, "되돌아오는 벽 하나 (%d)" % back.size())
+	check(_hits_on(evs, d).size() == 2, "6m 적 = 나가는 벽 + 되돌아오는 벽 (%d)" % _hits_on(evs, d).size())
+	var w2 := _world()
+	_form(w2, "deulbul", "b")
+	var p2 := w2.player.pos
+	w2.combat.add_zone({"kind": "fire", "r": 2.0, "time": 5.0, "tick": 0.5, "mul": 0.0}, p2 + Vector2(0, 6.0), "skill", &"skill_q")
+	var far := _dummy(w2, p2 + Vector2(16.0, 0.3))   # 기본 14m + 불 하나 3m = 17m
+	var side := _dummy(w2, p2 + Vector2(-0.5, 7.0))
+	var evs2 := _run(w2, _cmd(p2 + Vector2(20, 0), &"skill_w"), 2.2)
+	check(_of(evs2, &"ring_wave").is_empty(), "합친 줄: 퍼지는 벽 없음")
+	check(_hits_on(evs2, far).size() >= 1, "불 하나를 더해 앞 16m까지 닿음")
+	check(_hits_on(evs2, side).is_empty(), "옆·뒤로는 안 퍼짐")
+
+
+## 겁화 b2 불의 해일: 합친 줄 끝에서 터짐. a2 불타는 지평선: 벽이 지난 자리 8m가 3초 탐.
+func test_deulbul_tide_and_scorch() -> void:
+	var w := _world()
+	_form(w, "deulbul", "b2")
+	var p := w.player.pos
+	var end_e := _dummy(w, p + Vector2(13.0, 2.5))   # 줄(너비 3.2) 밖, 끝 터짐(4.5m) 안
+	var evs := _run(w, _cmd(p + Vector2(20, 0), &"skill_w"), 2.4)
+	check(_hits_on(evs, end_e).size() == 1, "줄 끝 터짐이 줄 밖 적을 맞힘 (%d)" % _hits_on(evs, end_e).size())
+	var w2 := _world()
+	_form(w2, "deulbul", "a2")
+	var n0 := w2.combat.zones.size()
+	_run(w2, _cmd(w2.player.pos + Vector2(10, 0), &"skill_w"), 1.2)
+	var burn := w2.combat.zones.filter(func(z: Dictionary) -> bool: return z["key"] == &"skill_w" and str(z["kind"]) == "fire")
+	check(burn.size() == 1 and absf(float(burn[0]["r"]) - 8.0) < 0.01, "내 자리에 8m 불 자리 (%d)" % burn.size())
+	check(w2.combat.zones.size() > n0, "불 자리가 생김")
+
+
+## 잿불 제단 b: 제단이 몸을 따라옴. a2: 2·4·6초에 가운데 불기둥.
+func test_altar_follow_and_geyser() -> void:
+	var w := _world()
+	_form(w, "hwatotbul", "b")
+	_run(w, _cmd(w.player.pos + Vector2(10, 0), &"skill_w"), 1.5)
+	var start := w.player.pos
+	var mv := _cmd(start + Vector2(0, 12))
+	mv.move_held = true
+	_run(w, mv, 1.5)
+	check(w.player.pos.distance_to(start) > 4.0, "걸어서 4m 넘게 옮김 (%.1f)" % w.player.pos.distance_to(start))
+	check(not w.combat.altar_at(w.player.pos).is_empty(), "옮긴 자리에도 제단(따라옴)")
+	var w2 := _world()
+	_form(w2, "hwatotbul", "a2")
+	var p2 := w2.player.pos
+	_dummy(w2, p2 + Vector2(0.4, 0.4))
+	var evs := _run(w2, _cmd(p2 + Vector2(10, 0), &"skill_w"), 7.2)
+	var geysers := _of(evs, &"delayed_strike").filter(func(e: Dictionary) -> bool: return str(e.get("look", "")) == "fire_geyser")
+	check(geysers.size() == 3, "불기둥 셋 (%d)" % geysers.size())
+	check(geysers.all(func(e: Dictionary) -> bool: return int(e["hits"]) >= 1), "가운데 적이 셋 다 맞음")
+
+
+## 잿불 제단 룬: 서리 = 제단이 꺼질 때만 얼림 · 번개 = 제단 안 적에게 1초마다 튐 · 그림자 = 제단 안 적이 한 번 묶임.
+func test_altar_runes() -> void:
+	var w := _world()
+	_form(w, "hwatotbul", "", [_stone("frost", 0.2)])
+	var p := w.player.pos
+	_dummy(w, p + Vector2(2.0, 0.5))
+	var evs := _run(w, _cmd(p + Vector2(10, 0), &"skill_w"), 2.0)
+	check(_of(evs, &"freeze").is_empty(), "박을 때는 안 얼림")
+	evs = _run(w, _cmd(w.player.pos), 5.5)
+	check(_of(evs, &"freeze").size() >= 1, "제단이 꺼질 때 안의 적이 얼음에 갇힘")
+	var w2 := _world()
+	_form(w2, "hwatotbul", "", [_stone("bolt", 0.2)])
+	var p2 := w2.player.pos
+	_dummy(w2, p2 + Vector2(2.0, 0.5))
+	_dummy(w2, p2 + Vector2(-2.0, 0.5))
+	var evs2 := _run(w2, _cmd(p2 + Vector2(10, 0), &"skill_w"), 4.0)
+	var bolts := _of(evs2, &"hit").filter(func(e: Dictionary) -> bool: return str(e.get("rider", "")) == "bolt")
+	check(bolts.size() >= 2, "제단 안 번개가 여러 번 튐 (%d)" % bolts.size())
+	var w3 := _world()
+	_form(w3, "hwatotbul", "", [_stone("shadow", 0.08)])
+	var p3 := w3.player.pos
+	_dummy(w3, p3 + Vector2(2.0, 0.5))
+	var evs3 := _run(w3, _cmd(p3 + Vector2(10, 0), &"skill_w"), 4.0)
+	check(_of(evs3, &"root_burst").size() == 1, "제단 안 적이 한 번만 묶임 (%d)" % _of(evs3, &"root_burst").size())
+
+
+## 일도양단 b 끊긴 숨: 갈라지기까지 1초. b2 멈춘 세상: 세 번 베고 한꺼번에(같은 장면) 갈라짐.
+func test_hankal_evolutions() -> void:
+	var w := _world()
+	_form(w, "hankal", "b")
+	var p := w.player.pos
+	var d := _dummy(w, p + Vector2(4.0, 0.3))
+	var t := 0.0
+	var times: Array[float] = []
+	var cmd := _cmd(p + Vector2(10, 0), &"skill_w")
+	for i in int(2.2 / w.dt):
+		w.step(cmd)
+		cmd.clear_presses()
+		t += w.dt
+		for e in w.events.drain():
+			if e["kind"] == &"hit" and int(e.get("id", -1)) == d.id:
+				times.append(t)
+	check(times.size() == 2, "두 번 맞음 (%d)" % times.size())
+	if times.size() == 2:
+		check(absf(times[1] - times[0] - 1.0) < 0.05, "갈라짐이 1초 뒤 (%.2f)" % (times[1] - times[0]))
+	var w2 := _world()
+	_form(w2, "hankal", "b2")
+	var p2 := w2.player.pos
+	var d2 := _dummy(w2, p2 + Vector2(4.0, 0.3))
+	var frames := {}
+	var t2 := 0
+	var cmd2 := _cmd(p2 + Vector2(10, 0), &"skill_w")
+	var n := 0
+	for i in int(2.4 / w2.dt):
+		w2.step(cmd2)
+		cmd2.clear_presses()
+		t2 += 1
+		for e in w2.events.drain():
+			if e["kind"] == &"hit" and int(e.get("id", -1)) == d2.id and str(e.get("src", "")) != "rider":
+				n += 1
+				frames[t2] = int(frames.get(t2, 0)) + 1
+	check(n == 4, "얕게 셋 + 한꺼번에 갈라짐 하나 (%d)" % n)
+	check(frames.size() == 4, "네 번이 다른 장면 (%d)" % frames.size())
+	var st: Array = (w2.player.skills[&"skill_w"] as Dictionary)["strikes"]
+	check(st.size() == 3 and st.all(func(x: Dictionary) -> bool: return float(x.get("stun", 0.0)) >= 1.0), "세 칼 모두 1초 멎게 함")
+
+
+## 천지 양단 a 엇갈린 하늘: ±12° 두 줄, 뒤 판정도 틀어진 쪽으로. 룬 잿불: 줄을 따라 불 다섯.
+func test_gareuma_cross_and_along() -> void:
+	var w := _world()
+	_form(w, "gareuma", "a")
+	var p := w.player.pos
+	var up := _dummy(w, p + Vector2(18.0, 0).rotated(deg_to_rad(12.0)))
+	var mid := _dummy(w, p + Vector2(18.0, 0))
+	var evs := _run(w, _cmd(p + Vector2(30, 0), &"skill_w"), 2.0)
+	check(_hits_on(evs, up).size() == 2, "+12° 줄 위 18m 적: 긋기 + 벌어짐 (%d)" % _hits_on(evs, up).size())
+	check(_hits_on(evs, mid).size() == 0, "가운데 18m(두 줄 사이 3.7m)는 안 맞음 (%d)" % _hits_on(evs, mid).size())
+	var w2 := _world()
+	_form(w2, "gareuma", "", [_stone("ember", 0.15)])
+	var n0 := w2.combat.zones.size()
+	_run(w2, _cmd(w2.player.pos + Vector2(30, 0), &"skill_w"), 1.2)
+	var fires := w2.combat.zones.filter(func(z: Dictionary) -> bool: return z["key"] == &"skill_w" and str(z["kind"]) == "fire")
+	check(fires.size() == 5, "줄을 따라 불 다섯 (%d)" % fires.size())
+	var xs: Array = fires.map(func(z: Dictionary) -> float: return (z["pos"] as Vector2).x - w2.player.pos.x)
+	xs.sort()
+	check(xs.size() == 5 and float(xs[4]) - float(xs[0]) > 15.0, "불이 줄 길이로 흩어짐 (%s)" % str(xs))
+	check(w2.combat.zones.size() >= n0 + 5, "장판 늘어남")
+
+
+## 제단 안에서 끌고 나간 불길은 그 기술의 끝 룬 효과를 다시 내지 않는다(불길마다 터지던 것 막음).
+func test_drag_fire_no_rune_end() -> void:
+	var w := _world()
+	check(w.player.equip_skill(&"skill_q", "hwatotbul"), "Q 제단")
+	_form(w, "me", "", [_stone("bolt", 0.2)])   # 메 번개 = 끝에 벼락
+	_run(w, _cmd(w.player.pos + Vector2(10, 0), &"skill_q"), 1.5)
+	var drops0 := 0
+	var evs := _run(w, _cmd(w.player.pos + Vector2(10, 0), &"skill_w"), 4.5)
+	for e in evs:
+		if e["kind"] == &"delayed_strike" and str(e.get("sub", "")) == "bolt_drop":
+			drops0 += 1
+	check(drops0 <= 1, "메 끝 벼락은 한 번만(불길이 꺼질 때 또 안 남) (%d)" % drops0)
