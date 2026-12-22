@@ -136,7 +136,7 @@ func _boot() -> void:
 	playing = true
 	ready_to_play.emit()
 	await loading.finish()
-	_auto_time = 0.0 if auto_graphics and not view.graphics.chosen else -1.0
+	_auto_time = 0.0 if auto_graphics and (not view.graphics.chosen or view.graphics.level == Graphics.LOWEST) else -1.0
 	if _human_start():
 		hitch.start("심연의 룬 %s · %s · %s" % [str(data.balance["version"]), adapter, view.graphics.info(get_viewport())])
 		_open_slots()   # 사람이 켤 때: 캐릭터 고르기(시험 도구는 auto_graphics를 꺼서 건너뜀)
@@ -423,6 +423,10 @@ func _auto_check(delta: float) -> void:
 	var avg := _auto_frames / _auto_time
 	_auto_time = 0.0
 	_auto_frames = 0
+	if view.graphics.squeeze_more(avg):   # 최하: 가리는 화면 없이 3D 해상도만 한 칸 줄이고 다시 잰다
+		view.fit_render_scale()
+		hud.info = view.graphics.info(get_viewport())
+		return
 	if not view.graphics.should_lower(avg):
 		_auto_time = -1.0
 		return
@@ -507,7 +511,7 @@ func _on_menu(action: String) -> void:
 		"graphics":
 			# g1.3.131: 설정 창 안에서 바꾸므로 메뉴는 열어 둔다
 			_auto_time = -1.0
-			await _change_graphics(false, "", posmod(view.graphics.level + hud.menu.last_step, Graphics.LEVELS.size()))
+			await _change_graphics(false, "", view.graphics.stepped(hud.menu.last_step))
 			_menu_values()
 		"fps":
 			hud.set_fps_mode(hud.menu.fps_mode)
@@ -577,7 +581,7 @@ func _change_graphics(auto: bool, prefix: String, to_level: int = -1) -> void:
 	_changing_gfx = true
 	playing = false
 	var from := str(Graphics.LEVELS[view.graphics.level])
-	var to_i := maxi(view.graphics.level - 1, 0) if auto else (to_level if to_level >= 0 else (view.graphics.level + 1) % Graphics.LEVELS.size())
+	var to_i := view.graphics.below() if auto else (to_level if to_level >= 0 else view.graphics.stepped(1))
 	var head := "그래픽 단계 %s → %s" % [from, str(Graphics.LEVELS[to_i])]
 	loading.show_now(head + " · 그림자·빛 다시 굽는 중")
 	await get_tree().process_frame

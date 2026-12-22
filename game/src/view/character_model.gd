@@ -1340,6 +1340,11 @@ func _attach_class_weapon(kind: String) -> void:
 	_own_rune_mat()
 
 
+## 발이 닿는 자리(세계) — 발밑 그림자가 쓴다. 뛰어오른 동작이면 그만큼 높다.
+func foot() -> Vector3:
+	return _model.global_position if _model != null else global_position
+
+
 func _process(delta: float) -> void:
 	if _hang != null:
 		_swing_hang(delta)
