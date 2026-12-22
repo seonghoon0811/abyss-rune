@@ -1582,12 +1582,32 @@
    "type": "reward",
    "reward": "named",
    "at": [
-    71.0,
-    -70.0
+    75.0,
+    -76.0
    ],
    "name": "네임드",
+   "need": "q_m04b.2",
    "flag": "under_warden",
-   "foe_name": "석축의 파수병"
+   "foe_name": "석축의 파수병",
+   "faction": "vault",
+   "mobs": [
+    [
+     "warden",
+     "named"
+    ],
+    [
+     "drone",
+     ""
+    ],
+    [
+     "drone",
+     ""
+    ],
+    [
+     "resonator",
+     ""
+    ]
+   ]
   },
   {
    "id": "sunken_folk",

@@ -785,7 +785,7 @@ static func _realize(raw: Dictionary, g: Dictionary, rooms: Array, rng: RandomNu
 		markers.append({"id": "boss_gate", "type": "gate", "at": _v(boss.center - into_boss * (boss.r + 1.0)), "w": 5, "name": "보스방 문"})
 		markers.append({"id": "boss", "type": "reward", "reward": "boss", "at": _v(boss.center), "name": "보스"})
 		if str(g.get("boss_flag", "")) != "":
-			(markers[-1] as Dictionary)["flag"] = str(g["boss_flag"])   # 쓰러뜨리면 켜지는 조건(이야기, g1.3.305)
+			(markers[-1] as Dictionary)["flag"] = str(g["boss_flag"])   # 쓰러뜨리면 켜지는 조건(이야기, g1.3.307)
 		landmarks.append({"id": "boss_altar", "look": "altar", "at": _v(boss.center + into_boss * (boss.r - 4.0)), "r": 2.5, "h": 2.0,
 			"name": str(g.get("altar_name", "심연 제단"))})
 	# 더 아래로(g1.3.61, 세계관 v0.7 「지상 → 여러 지하 → 여러 작은 심연 → 대심연」): 보스방 안쪽 깊은 곳에 아래로 이어지는 균열.
@@ -881,7 +881,7 @@ static func _realize(raw: Dictionary, g: Dictionary, rooms: Array, rng: RandomNu
 	}
 
 
-## 첫 방 벽가의 뚜껑 밀린 석관(g1.3.305, 이야기 「안에서 잠근 문」의 첫 줄이 가리키는 것): 도착한 자리에서 보이는 가까운 벽부터,
+## 첫 방 벽가의 뚜껑 밀린 석관(g1.3.307, 이야기 「안에서 잠근 문」의 첫 줄이 가리키는 것): 도착한 자리에서 보이는 가까운 벽부터,
 ## 통로 쪽과 계단·도착한 자리 둘레는 비운다. 난수를 쓰지 않아 지도의 나머지 모양은 그대로다.
 static func _place_entry_coffins(rooms: Array, areas: Array, props: Array, spawn: Vector2, stair_dir: Vector2, count: int) -> void:
 	var r := rooms[0] as Room

@@ -364,7 +364,7 @@ func test_last_lampkeeper_speaks() -> void:
 	check(_of(evs, &"enemy_say").size() == 1, "싸움을 열 때 한 마디(%d, 상태 %d)" % [_of(evs, &"enemy_say").size(), orn.state])
 
 
-## q_m04 「안에서 잠근 문」(g1.3.305): 해독가 → 지하 묘소 · 일지 · 묘역의 문지기 → 해독가 · 「그날의 조각」 여덟 칸.
+## q_m04 「안에서 잠근 문」(g1.3.307): 해독가 → 지하 묘소 · 일지 · 묘역의 문지기 → 해독가 · 「그날의 조각」 여덟 칸.
 func test_act1_crypt_quest() -> void:
 	var w := World.new(default_data(), 1, "field_01")
 	var q := w.quests
@@ -458,7 +458,7 @@ func _lines_in(evs: Array[Dictionary], sid: String) -> int:
 	return _of(evs, &"quest_line").filter(func(e: Dictionary) -> bool: return str(e["scene"]) == sid).size()
 
 
-## q_m04b 「허가할 자가 남지 않았다」(g1.3.307): 해독가 → 고원 비석 → 땅 밑 석축의 등불 · 파수병 · 고대 문.
+## q_m04b 「허가할 자가 남지 않았다」(g1.3.308): 해독가 → 고원 비석 → 땅 밑 석축의 등불 · 파수병 · 고대 문.
 func test_act1_vault_door_quest() -> void:
 	for dug: bool in [false, true]:   # 발굴꾼을 풀어 주기 전에도 이야기가 이어진다
 		var w := World.new(default_data(), 1, "field_01")
@@ -500,12 +500,15 @@ func test_act1_vault_door_quest() -> void:
 		check(_lines_in(evs, "m04b_warm") == (3 if dug else 2), "해독가에게 돌아와서 %d" % _lines_in(evs, "m04b_warm"))
 
 
-## 석축의 파수병은 늘 서 있고, 쓰러뜨리면 이야기 조건이 켜진다.
+## 석축의 파수병은 등을 켜기 전에는 없고(광산 뒷문 앞이라), 켜면 일어서고, 쓰러뜨리면 이야기 조건이 켜진다.
 func test_under_warden_flag() -> void:
 	World.spawn_default = true
 	var w := World.new(default_data(), 2, "under_01")
 	World.spawn_default = false
 	var at := w.quests.spot("ub3")
+	check(w.enemies.all(func(e: Enemy) -> bool: return e.name != "석축의 파수병"), "등을 켜기 전에는 없다")
+	w.set_flag("q_m04b.2")
+	_run(w, 0.2)
 	var foe: Enemy = null
 	for e in w.enemies:
 		if e.rank == "named" and e.pos.distance_to(at) < 12.0:
@@ -513,7 +516,7 @@ func test_under_warden_flag() -> void:
 	check(foe != null, "파수병이 있다")
 	if foe == null:
 		return
-	check(foe.name == "석축의 파수병", "제7호는 공방 안에 있다 — 여기 선 이는 " + foe.name)
+	check(foe.name == "석축의 파수병" and foe.kind == "warden", "제7호는 공방 안에 있다 — 여기 선 이는 " + foe.name)
 	for i in 40:
 		if foe.state == Enemy.State.DEAD:
 			break
