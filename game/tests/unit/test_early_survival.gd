@@ -25,7 +25,7 @@ func test_mage_first_ten_minutes() -> void:
 	_survive("mage")
 
 
-## 거꾸로 적 앞에 가만히 서 있으면 죽는다(지켜 주는 것이 무적이 되면 안 됨).
+## 거꾸로 적 앞에 가만히 서 있으면 죽는다(지켜 주는 것이 무적이 되면 안 됨) — 3초 손을 놓으면 받는 피해가 제값이 된다.
 func test_standing_still_kills() -> void:
 	var w := World.new(default_data(), 7, "test_open")
 	for i in 4:
