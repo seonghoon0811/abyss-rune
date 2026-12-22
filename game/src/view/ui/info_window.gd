@@ -1275,13 +1275,16 @@ func _bar_to(y: float) -> void:
 
 ## 굴리는 목록 위·아래에 「더 있음」 표시(희미해지는 끝 + 화살과 남은 수).
 func _more_marks(lr: Rect2, above: int, below: int) -> void:
-	var cx := lr.position.x + (lr.size.x - 10.0) * 0.5
+	if below > 0:   # 끝이 흐려져 아래에 더 있음을 보임
+		for k in 5:
+			draw_rect(Rect2(lr.position.x, lr.end.y - 5.0 * float(k + 1), lr.size.x - 10.0, 5.0), Color(0.02, 0.018, 0.015, 0.12))
+	var parts := PackedStringArray()
 	if above > 0:
-		_text_center(cx, lr.position.y - 2.0, "▲ %d" % above, 12, Color(UiKit.AMBER, 0.85))
+		parts.append("▲ %d" % above)
 	if below > 0:
-		for k in 6:
-			draw_rect(Rect2(lr.position.x, lr.end.y - 6.0 * float(k + 1), lr.size.x - 10.0, 6.0), Color(0.02, 0.018, 0.015, 0.14))
-		_text_center(cx, lr.end.y - 6.0, "▼ %d개 더" % below, 13, UiKit.AMBER)
+		parts.append("▼ %d개 더" % below)
+	if not parts.is_empty():   # 목록 바로 아래 줄(목록 줄과 겹치지 않게)
+		_text_right(lr.end.x - 12.0, lr.end.y + 4.0, "  ".join(parts), 13, UiKit.AMBER)
 
 
 ## 그릇 룬 줄 높이: 이름 + 설명 줄 수(최대 3)에 맞춤. 빈 칸은 44.

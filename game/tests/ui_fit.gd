@@ -46,6 +46,7 @@ func _run() -> void:
 	UiProbe.on = true
 	for s: Array in _sizes:
 		DisplayServer.window_set_size(Vector2i(int(s[0]), int(s[1])))
+		root.size = Vector2i(int(s[0]), int(s[1]))
 		await _frames(3)
 		Display.fit_ui(root)
 		await _frames(3)
@@ -141,12 +142,12 @@ func _look(tag: String, what: String, ctl: CanvasItem) -> void:
 	await _frames(1)
 	var vis := Rect2(Vector2.ZERO, root.get_visible_rect().size).grow(1.0)
 	var bad := 0
-	var texts: Array = UiProbe.texts.duplicate()
+	var texts: Array = UiProbe.texts.filter(func(t: Array) -> bool: return t[0] == ctl or ctl.is_ancestor_of(t[0]))
 	for t: Array in texts:
 		var r: Rect2 = t[1]
 		if not vis.encloses(r):
 			bad += _say(tag, what, "clip", "화면 밖으로 잘림 「%s」 %s" % [_short(t[2]), str(r)])
-	for b: Array in UiProbe.boxes.duplicate():
+	for b: Array in UiProbe.boxes.filter(func(t: Array) -> bool: return t[0] == ctl or ctl.is_ancestor_of(t[0])):
 		var br: Rect2 = (b[1] as Rect2).grow(2.0)
 		for t: Array in texts:
 			var r: Rect2 = t[1]
@@ -156,7 +157,8 @@ func _look(tag: String, what: String, ctl: CanvasItem) -> void:
 	for i in texts.size():
 		var a: Rect2 = texts[i][1]
 		for j in range(i + 1, texts.size()):
-			if texts[i][0] != texts[j][0] or str(texts[i][2]) == str(texts[j][2]):
+			if texts[i][0] != texts[j][0] or str(texts[i][2]) == str(texts[j][2]) \
+					or a.position.distance_to((texts[j][1] as Rect2).position) < 1.5:   # 같은 자리 = 그림자·다시 그림
 				continue
 			var o := a.intersection(texts[j][1])
 			var small := minf(a.get_area(), (texts[j][1] as Rect2).get_area())
