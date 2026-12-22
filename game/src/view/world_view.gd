@@ -100,6 +100,7 @@ func rebuild_player() -> void:
 	skill_fx.player_view = player_view
 	class_fx.player_view = player_view
 	glyph_fx.player_view = player_view
+	fx.tele.clear_all()
 	skill_fx.clear_all()
 	class_fx.clear_all()
 	old.queue_free()
@@ -211,6 +212,7 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"map_loaded":
 				_rebuild_map()
 				_clear_enemy_views()
+				fx.tele.clear_all()
 				skill_fx.clear_all()
 				class_fx.clear_all()
 				glyph_fx.clear_all()
@@ -390,7 +392,7 @@ func _on_boss_strike(e: Dictionary) -> void:
 		"ring":
 			var r0 := float(o.get("r0", 0.0))
 			var r1 := float(o.get("r", 3.0))
-			fx.shock(at + Vector3(0, 0.08, 0), r1, 0.35, Color(0.85, 0.3, 0.32))
+			fx.shock(at + Vector3(0, 0.08, 0), r1, 0.35, Color(0.8, 0.42, 0.28))
 			if impact != null:
 				for i in 14:
 					var d := Vector3.RIGHT.rotated(Vector3.UP, TAU * float(i) / 14.0)

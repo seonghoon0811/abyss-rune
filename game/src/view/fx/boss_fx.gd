@@ -8,7 +8,7 @@ extends Node3D
 ##   공방  rune_beam(룬 빛줄기) · rune_burst(룬 문양 원 + 빛기둥) · rune_ring(호박빛 고리 물결) · rune_cross(땅에 새긴 빛줄)
 ##   속삭이는 균열  void(공허 웅덩이 — 검은 자줏빛 불) · tendril(촉수 가시) · gaze(심연의 눈길 — 자줏빛 기둥·고리) · brood(새끼 부르기) · void_slash
 ##   결정 균열  crystal(결정 가시) · shard(결정 파편 줄) · burrow(파고든 자리 결정 고리) · prison(결정 감옥 벽) · shatter(감옥 깨짐)
-## 예고(enemy_tele) 때 미리 보이는 것: 낙석(떨어지는 돌), 폭약(던진 심지), 룬 빛줄기(가는 겨냥 빛), 사슬(감기는 사슬 소리 대신 손 쪽 고리 빛).
+## 예고(enemy_tele) 때 미리 보이는 것: 낙석(떨어지는 돌), 폭약(던진 심지). 바닥이 변하는 모습은 TelegraphFx(g1.3.200).
 ## 모양은 모두 이 노드가 그 자리에서 짓는다(메시 = 원뿔·원기둥·판, 재질은 종류마다 하나를 같이 씀). 불은 FireFx 묶음.
 
 const SIGIL_SHADER: Shader = preload("res://src/view/shaders/rune_sigil.gdshader")
@@ -143,14 +143,7 @@ func pre(o: Dictionary, delay: float) -> void:
 			_falling_rock(Vector3(c.x, 0, c.y), float(o.get("r", 1.6)), delay)
 		"blast":
 			_thrown_stick(Vector3(from.x, 1.6, from.y), Vector3(c.x, 0.05, c.y), delay)
-		"rune_beam", "rune_cross":
-			var d: Vector2 = o["dir"]
-			var a := Vector3(c.x, 0.06, c.y)
-			_beam(a, a + Vector3(d.x, 0, d.y) * float(o.get("length", 10.0)), 0.12, COL_RUNE, delay, 0.25, true)
-		"soul", "void", "crystal", "burrow":
-			_disc(Vector3(c.x, 0.04, c.y), float(o.get("r", 2.0)) * 0.9, _col(str(o["fx"])), delay, 0.35, true)
-		"prison":
-			_disc(Vector3(c.x, 0.04, c.y), float(o.get("r", 5.0)), COL_CRYSTAL, delay, 0.25, true)
+		# 룬 빛줄기 겨냥선·넋·공허·결정 바닥 빛은 TelegraphFx의 재질 바닥이 대신함(g1.3.200)
 
 
 ## 판정 순간(boss_strike). 모르는 이름이면 false(옛 연출이 맡음).
@@ -170,10 +163,9 @@ func strike(o: Dictionary) -> bool:
 			_dust_line(at, fwd, length, 6)
 		"soul":
 			if again:
-				_disc(at + Vector3(0, 0.04, 0), r * 0.8, COL_SOUL, 0.0, 0.5, false, 0.35)
-				return true
+				return true   # 바닥은 TelegraphFx의 남는 장판이 뛴다(g1.3.200)
 			_pillar(at, r * 0.55, 5.0, COL_SOUL, 0.55)
-			_disc(at + Vector3(0, 0.04, 0), r, COL_SOUL, 0.0, float(o.get("linger", 0.0)) + 0.4, false, 0.6)
+			_disc(at + Vector3(0, 0.04, 0), r, COL_SOUL, 0.0, 0.45, false, 0.5)
 			_spike_ring("bone", at, r * 0.75, 7, 0.5, 0.8)
 			if impact != null:
 				impact.dust(at, 6, r * 0.5, 2.2, 1.2, 0.4, Vector3.UP, 0.2)
@@ -235,7 +227,6 @@ func strike(o: Dictionary) -> bool:
 			if again:
 				return true
 			var lgv := float(o.get("linger", 0.0))
-			_disc(at + Vector3(0, 0.04, 0), r, Color(0.35, 0.12, 0.55), 0.0, lgv + 0.4, false, 0.9)
 			_spike_ring("tendril", at, r * 0.55, 6, 0.6, 1.4)
 			if lgv > 0.0:
 				_fire(at, r * 0.5, 1.0, "abyss", lgv)
