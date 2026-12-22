@@ -1,0 +1,40 @@
+{
+ "parts": [
+  {
+   "component": "Body",
+   "mesh": "/Engine/Transient.UnrealEdEngine_0:MetaHumanCharacterEditorSubsystem_0.BodyMesh_5",
+   "verts_lod0": 32334,
+   "bones": 342,
+   "bone_sample": [
+    "root",
+    "pelvis",
+    "spine_01",
+    "spine_02",
+    "spine_03",
+    "spine_04",
+    "spine_05",
+    "neck_01"
+   ],
+   "fbx": "C:/AbyssMH/Saved/Export/hero_m/hero_m_Body.fbx",
+   "mb": 3.3
+  },
+  {
+   "component": "Face",
+   "mesh": "/Engine/Transient.UnrealEdEngine_0:MetaHumanCharacterEditorSubsystem_0.FaceMesh_4",
+   "verts_lod0": 34657,
+   "bones": 875,
+   "bone_sample": [
+    "root",
+    "pelvis",
+    "spine_01",
+    "spine_02",
+    "spine_03",
+    "spine_04",
+    "spine_05",
+    "clavicle_pec_l"
+   ],
+   "fbx": "C:/AbyssMH/Saved/Export/hero_m/hero_m_Face.fbx",
+   "mb": 4.6
+  }
+ ]
+}
