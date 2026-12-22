@@ -92,7 +92,7 @@ static func parse(d: Dictionary) -> MapDef:
 			continue
 		m.props.append(pr)
 		var pr_r := float(pr.get("r", 0.0))
-		if pr_r > 0.0:
+		if pr_r > 0.0 and not _passable(pr):
 			var at := MapShape._vec(pr["at"], "%s.props.at" % w, m.errors)
 			var gid := str(pr.get("group", ""))
 			if gid == "":
@@ -168,6 +168,22 @@ static func footprints() -> Dictionary:
 				_feet = parsed
 				_feet["_"] = true
 	return _feet
+
+
+## 막지 않는 소품(g1.3.195, 성훈 님 12-22 「NPC는 겹치더라도 지나가게」·「버섯·풀·작은 돌은 막지 말 것」):
+## 사람·짐승(부딪히면 겹쳐 지나감), 버섯, 바닥에 누운 것(높이 0.3m 밑 — 쓰러진 재 주검 등).
+const PASS_MODELS := ["npc", "animal", "glow_shrooms", "grass_tuft", "flagstones"]
+
+
+static func _passable(pr: Dictionary) -> bool:
+	var model := str(pr.get("m", ""))
+	if model in PASS_MODELS:
+		return true
+	var fp: Dictionary = footprints().get(model, {})
+	if fp.is_empty():
+		return false
+	var k := float(pr.get("w", -1.0)) / float(fp["base"]) if float(pr.get("w", -1.0)) > 0.0 else 1.0
+	return float(fp.get("y", 1.0)) * k < 0.3
 
 
 static func prop_block(pr: Dictionary, at: Vector2, pr_r: float) -> MapShape:

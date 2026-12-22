@@ -74,6 +74,39 @@ func test_first_stretch_is_small_and_soft_at_level_1() -> void:
 	check(biggest <= near_max + 1, "입구 %.0fm 안 무리는 최대 %d마리(가장 큰 무리 %d)" % [near_r, near_max + 1, biggest])
 
 
+## g1.3.218 성훈 님 12-22 「왜 망자들이 바로 근처에 있고 바로 근처에 약탈꾼들이 있고」: 야영지 둘레는 약한 짐승만 드문드문.
+## 레벨 1과 레벨 10 둘 다(세력 자리 규칙은 레벨과 상관없음).
+func test_camp_surroundings_only_sparse_weak_beasts() -> void:
+	for lv: int in [1, 10]:
+		World.spawn_default = true
+		var w := World.new(default_data(), 7, "field_01")
+		w.player.growth.level = lv
+		w._spawn_enemies()
+		World.spawn_default = false
+		var s := w.data.section("spawn")
+		var r := float(s.get("camp_calm_r", 100.0))
+		var mx := int(s.get("camp_calm_max", 2))
+		var kinds: Array = s.get("camp_calm_kinds", [])
+		var bad: Array[String] = []
+		var sizes: Dictionary = {}
+		var homes: Dictionary = {}
+		for e: Enemy in w.enemies:
+			if e.pack < 0 or e.home.distance_to(w.map.spawn) > r - 6.0:
+				continue
+			if w.map.zone_at(w._packs[e.pack][0].home).has("hold"):
+				continue   # (무리 앞 개체의 자리로 봄 — 큰 무리의 끝 개체는 목책 밖에 서기도 한다) 거점(목책·광산)은 제 세력 그대로 — 거점 자리는 지도(build_maps.py)가 야영지에서 떨어뜨린다
+			if not kinds.has(e.kind) or e.rank != "normal":
+				bad.append("%s/%s" % [e.kind, e.rank])
+			sizes[e.pack] = int(sizes.get(e.pack, 0)) + 1
+			homes[e.pack] = e.home
+		var biggest := 0
+		for k: int in sizes:
+			biggest = maxi(biggest, int(sizes[k]))
+		check(bad.is_empty(), "레벨 %d: 야영지 %.0fm 안엔 약한 짐승만(다른 것 %s)" % [lv, r, str(bad)])
+		check(biggest <= mx, "레벨 %d: 야영지 둘레 무리는 최대 %d마리(가장 큰 무리 %d)" % [lv, mx, biggest])
+		check(sizes.size() >= 2, "레벨 %d: 야영지 둘레가 텅 비지는 않음(무리 %d)" % [lv, sizes.size()])
+
+
 func test_enemy_does_not_chase_into_entrance() -> void:
 	var w := World.new(default_data(), 7, "test_open")
 	w.entry_spots = [w.player.pos]

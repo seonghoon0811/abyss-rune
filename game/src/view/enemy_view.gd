@@ -277,8 +277,8 @@ func _drive_anim(delta: float) -> void:
 			if entered:
 				var a: Array = _attack_anim()
 				var peak := float(a[1])
-				# 준비 시간 안에 타격 순간까지: 앞부분을 조금 건너뛰어 너무 느리지 않게(최소 0.75배 속도)
-				var speed := clampf(peak / maxf(e.windup, 0.05), 0.75, 2.2)
+				# 준비 시간 안에 타격 순간까지: 앞부분을 조금 건너뛰어 너무 느리지 않게(최소 0.4배 속도 — g1.3.216 준비가 길어져 타격 순간과 어긋나지 않게)
+				var speed := clampf(peak / maxf(e.windup, 0.05), 0.4, 2.2)
 				var offset := maxf(peak - e.windup * speed, 0.0)
 				model.play_from(str(a[0]), offset, speed, 0.1)
 				if e.blast_r > 0.0:

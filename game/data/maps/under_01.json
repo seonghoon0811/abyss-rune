@@ -981,8 +981,7 @@
    "r": 7.2,
    "look": "ancient",
    "id": "u7_survey",
-   "edge": "cave",
-   "cover": "moss"
+   "edge": "cave"
   },
   {
    "shape": "poly",
@@ -1198,7 +1197,7 @@
    ],
    "w": 6.0,
    "look": "cave",
-   "id": "u7_u2",
+   "id": "u11_u2",
    "edge": "cave",
    "cover": "moss"
   },
@@ -1409,7 +1408,7 @@
    "name": "뿌리 사이 틈"
   },
   {
-   "id": "shaft_u7",
+   "id": "shaft_u11",
    "look": "sky_shaft",
    "at": [
     -66.0,
@@ -1869,8 +1868,7 @@
    "name": "등탑령 측량대",
    "camp": true,
    "areas": [
-    "u7_survey",
-    "u7_u2"
+    "u7_survey"
    ]
   },
   {
@@ -1885,12 +1883,12 @@
    ]
   },
   {
-   "id": "u7",
+   "id": "u11",
    "name": "버섯 숲 굴",
    "faction": "beasts",
    "areas": [
     "u_shroom",
-    "u7_u2"
+    "u11_u2"
    ]
   },
   {
