@@ -114,6 +114,7 @@ var _p2_gap := 0.55              ## 2단계 쉬는 틈 배율
 var _p2_tempo := 0.86            ## 2단계 기술 시간 배율
 var stagger: float = 0.0
 var stagger_max: float = 0.0     ## 0이면 무력화 없음
+var groggy_new := false          ## 방금 무력화됨 — World가 다음 적 차례에 소식(boss_groggy)을 내고 끈다
 var groggy_time: float = 2.5
 var orders: Array = []           ## 이번 칸에 낸 공격(World가 예고를 띄우고 lead초 뒤 판정)
 var summoner := -1               ## 불러낸 보스 id(부르기로 나온 졸개, g1.3.129)
@@ -219,6 +220,7 @@ func take_hit(amount: float, from_dir: Vector2, knock: float, stun := 0.0, launc
 			air = 0.0
 			move = {}
 			_enter(State.GROGGY)
+			groggy_new = true
 			hurt_t = groggy_time
 			return false
 	if state == State.GROGGY or state == State.MOVE or last_blocked:
