@@ -124,10 +124,10 @@ func _draw_cast() -> void:
 	var f := UiKit.serif()
 	var tw := f.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
 	_cast.draw_string_outline(f, Vector2(c.x - tw * 0.5, r.position.y - 14.0), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 5, Color(0, 0, 0, 0.85))
-	_cast.draw_string(f, Vector2(c.x - tw * 0.5, r.position.y - 14.0), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, UiKit.GOLD)
+	UiProbe.ds(_cast, f, Vector2(c.x - tw * 0.5, r.position.y - 14.0), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, UiKit.GOLD)
 	var hw := UiKit.SANS_R.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
 	_cast.draw_string_outline(UiKit.SANS_R, Vector2(c.x - hw * 0.5, r.end.y + 24.0), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color(0, 0, 0, 0.8))
-	_cast.draw_string(UiKit.SANS_R, Vector2(c.x - hw * 0.5, r.end.y + 24.0), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UiKit.BONE_DIM)
+	UiProbe.ds(_cast, UiKit.SANS_R, Vector2(c.x - hw * 0.5, r.end.y + 24.0), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UiKit.BONE_DIM)
 
 
 func setup(version: String, _stage: String, world: World) -> void:

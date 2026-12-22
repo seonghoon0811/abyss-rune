@@ -117,8 +117,8 @@ static func text(ci: CanvasItem, at: Vector2, s: String, size: int, col: Color, 
 	if width > 0.0:
 		w = minf(w, width)
 	var x := at.x - (w * 0.5 if align == 1 else (w if align == 2 else 0.0))
-	ci.draw_string(f, Vector2(x, at.y + 1.5), s, HORIZONTAL_ALIGNMENT_LEFT, width, size, Color(0, 0, 0, 0.85 * col.a))
-	ci.draw_string(f, Vector2(x, at.y), s, HORIZONTAL_ALIGNMENT_LEFT, width, size, col)
+	UiProbe.ds(ci, f, Vector2(x, at.y + 1.5), s, HORIZONTAL_ALIGNMENT_LEFT, width, size, Color(0, 0, 0, 0.85 * col.a))
+	UiProbe.ds(ci, f, Vector2(x, at.y), s, HORIZONTAL_ALIGNMENT_LEFT, width, size, col)
 	return w
 
 
@@ -128,8 +128,8 @@ static func glow_text(ci: CanvasItem, at: Vector2, s: String, size: int, col: Co
 	var w := f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	var x := at.x - (w * 0.5 if align == 1 else (w if align == 2 else 0.0))
 	glow(ci, Vector2(x + w * 0.5, at.y - size * 0.35), Vector2(w * 0.5 + size * 1.2, size * 1.25), col, 0.34 * k)
-	ci.draw_string(f, Vector2(x, at.y + 1.5), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(0, 0, 0, 0.7))
-	ci.draw_string(f, Vector2(x, at.y), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col.lerp(Color.WHITE, 0.62))
+	UiProbe.ds(ci, f, Vector2(x, at.y + 1.5), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(0, 0, 0, 0.7))
+	UiProbe.ds(ci, f, Vector2(x, at.y), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col.lerp(Color.WHITE, 0.62))
 	return w
 
 
@@ -138,8 +138,8 @@ static func spaced(ci: CanvasItem, at: Vector2, s: String, size: int, col: Color
 	var f := UiKit.serif()
 	var x := at.x
 	for ch in s:
-		ci.draw_string(f, Vector2(x, at.y + 1.0), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(0, 0, 0, 0.8))
-		ci.draw_string(f, Vector2(x, at.y), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
+		UiProbe.ds(ci, f, Vector2(x, at.y + 1.0), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(0, 0, 0, 0.8))
+		UiProbe.ds(ci, f, Vector2(x, at.y), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
 		x += f.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + size * gap
 	return x - at.x
 
@@ -381,8 +381,8 @@ static func plaque(ci: CanvasItem, r: Rect2, label: String, state := 0, col := E
 	var f := UiKit.serif()
 	var w := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	var tc := TEXT_OFF if state == 2 else col.lerp(Color.WHITE, 0.7 if state == 1 else 0.55)
-	ci.draw_string(f, Vector2(r.get_center().x - w * 0.5, r.get_center().y + size * 0.36 + 1.5), label, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(0, 0, 0, 0.8))
-	ci.draw_string(f, Vector2(r.get_center().x - w * 0.5, r.get_center().y + size * 0.36), label, HORIZONTAL_ALIGNMENT_LEFT, -1, size, tc)
+	UiProbe.ds(ci, f, Vector2(r.get_center().x - w * 0.5, r.get_center().y + size * 0.36 + 1.5), label, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(0, 0, 0, 0.8))
+	UiProbe.ds(ci, f, Vector2(r.get_center().x - w * 0.5, r.get_center().y + size * 0.36), label, HORIZONTAL_ALIGNMENT_LEFT, -1, size, tc)
 
 
 # ------------------------------------------------------------------ 빛

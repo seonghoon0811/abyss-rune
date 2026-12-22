@@ -386,6 +386,7 @@ func _draw() -> void:
 	_hits.clear()
 	_pool()
 	draw_set_transform(_o, 0.0, Vector2(_s, _s))
+	UiProbe.xform = Transform2D(0.0, Vector2(_s, _s), 0.0, _o)
 	# 머리: 작업대 이름(띄운 글) + 큰 이름 + 작은 설명
 	Ash.spaced(self, Vector2(84, 70), "%s의 %s" % [str(_person.get("name", "")), str(STATIONS[_station]["title"])], 16, Color(0.74, 0.7, 0.64), 0.32)
 	_draw_head()
@@ -404,6 +405,7 @@ func _draw() -> void:
 	_draw_bag()
 	_draw_hover_card()
 	draw_set_transform(Vector2.ZERO)
+	UiProbe.xform = Transform2D.IDENTITY
 
 
 ## 작업대 빛 색: 화로 = 잿불, 해독대 = 룬 청록. 빛 붓기는 고른 빛 색.
@@ -515,7 +517,7 @@ func _cell(r: Rect2, it: Dictionary, mark := 0, empty_glyph := "") -> void:
 	var lit := int(it.get("lit", 0))
 	if lit > 0:
 		var t := "+%d" % lit
-		draw_string(UiKit.SANS, r.position + Vector2(r.size.x - 4.0 - UiKit.SANS.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x, 14), t,
+		UiProbe.ds(self, UiKit.SANS, r.position + Vector2(r.size.x - 4.0 - UiKit.SANS.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x, 14), t,
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 14, _hue_col(str(it.get("hue", "ember"))).lightened(0.4))
 	if mark == 3:   # 룬을 뽑을 장비(사라짐)
 		draw_polyline(Ash.closed(Ash.chamfer(r.grow(2.0), 8.0)), Ash.DANGER, 2.0, true)
@@ -563,9 +565,8 @@ func _draw_bag() -> void:
 			_hits.append([cr, "equip", key])
 	y += CELL + 42.0
 	Ash.heading(self, Vector2(x0, y), w, "짐  %d / %d" % [g.bag.size(), g.bag_size()])
-	var hint: String = {"pour": "누르면 빛 고리에 올림", "fuse": "같은 등급 셋을 고름", "salvage": "누르면 부술 것으로 표시", "reread": "누르면 해독대에 올림",
-		"move": "먼저 뽑을 것, 다음 받을 것" if _msrc < 0 or _mdst != "" else "받을 장비를 누르세요"}[_tab]
-	Ash.text(self, Vector2(x0, y + 36.0), hint, Ash.SMALL, Ash.TEXT_DIM)
+	if _tab == "move":   # 두 번 고르는 탭만 지금 고를 차례를 알림
+		Ash.text(self, Vector2(x0, y + 36.0), "먼저 뽑을 것, 다음 받을 것" if _msrc < 0 or _mdst != "" else "받을 장비를 누르세요", Ash.SMALL, Ash.TEXT_DIM)
 	y += 50.0
 	for i in g.bag_size():
 		var cr := Rect2(x0 + float(i % BAG_COLS) * (CELL + GAP), y + floorf(float(i) / BAG_COLS) * (CELL + GAP), CELL, CELL)
@@ -680,7 +681,6 @@ func _draw_pour() -> void:
 	if it.is_empty():
 		Ash.ring(self, RING, 205, 78, pmax, 0, aw, Ash.EMBER, 0.0, false)
 		Ash.text(self, RING + Vector2(0, -190), "빛을 부을 장비를 고르세요", 24, Ash.TEXT, UiKit.serif(), 1)
-		Ash.text(self, RING + Vector2(0, -158), "오른쪽 낀 장비나 짐에서 누르면 고리 위에 올라갑니다", Ash.BODY, Ash.TEXT_DIM, null, 1)
 		Ash.heading(self, Vector2(x, 240), COL_W, "빛 붓기")
 		Ash.para(self, Vector2(x, 276), "빛 조각을 녹여 장비의 룬 홈에 붓습니다. 한 단마다 바탕 수치가 오르고, +5 · +10 · +15 단에서 룬 줄 하나가 깨어나 한 단계 오릅니다. 실패하지 않습니다.", COL_W, Ash.BODY, Ash.TEXT_DIM, 1.55)
 		return
@@ -748,7 +748,7 @@ func _draw_pour() -> void:
 	_cost_row(Vector2(x, 650), cost)
 	var ok := world.player.growth.has_mats(cost) and (not awk or _line >= 0)
 	var label := ("빛 붓기  +%d" % (lit + 1)) if not awk else ("룬 깨우기  +%d" % (lit + 1))
-	var sub := "왼쪽 클릭 · 확정 — 실패하지 않는다"
+	var sub := "확정 — 실패하지 않는다"
 	if awk and _line < 0:
 		label = "깨울 룬을 고르세요"
 		sub = ""
@@ -906,7 +906,6 @@ func _draw_reread() -> void:
 	if it.is_empty():
 		Ash.ring(self, RING, 205, 78, 0, 0, [], Ash.TEAL, 0.2, false, 47)
 		Ash.text(self, RING + Vector2(0, -190), "다시 읽을 장비를 고르세요", 24, Ash.TEXT, UiKit.serif(), 1)
-		Ash.text(self, RING + Vector2(0, -158), "오른쪽 낀 장비나 짐에서 누르면 해독대에 올라갑니다", Ash.BODY, Ash.TEXT_DIM, null, 1)
 		Ash.heading(self, Vector2(x, 240), COL_W, "다시 새기기")
 		Ash.para(self, Vector2(x, 276), "룬 줄 하나를 렌즈로 다시 읽어 새 결 셋 중 하나를 고르거나 그대로 둡니다. 장비마다 처음 고른 줄만 다시 새길 수 있고, 깨어난 단계는 새 줄에도 남습니다.", COL_W, Ash.BODY, Ash.TEXT_DIM, 1.55)
 		return

@@ -268,7 +268,7 @@ func _draw_nudge(pl: Player) -> void:
 	var tw := sf.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
 	var tp := Vector2(inner.get_center().x - tw * 0.5, inner.get_center().y + 7.0)
 	_over.draw_string_outline(sf, tp, t, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 6, Color(0, 0, 0, a))
-	_over.draw_string(sf, tp, t, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1.0, 0.86, 0.55, a))
+	UiProbe.ds(_over, sf, tp, t, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1.0, 0.86, 0.55, a))
 
 
 func pressed(kind: String) -> void:
@@ -464,7 +464,7 @@ func _orb_text(c: Vector2, v: float, vmax: float) -> void:
 	var tw := f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var p := c + Vector2(-tw * 0.5, ORB_R * 0.62)
 	_over.draw_string_outline(f, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5, Color(0, 0, 0, 0.85))
-	_over.draw_string(f, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.97, 0.92, 0.82, 0.92))
+	UiProbe.ds(_over, f, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.97, 0.92, 0.82, 0.92))
 
 
 ## 강화 줄: 판 위 왼쪽(물약 칸 위)부터 작은 그림 + 남은 초. (g1.3.53 전쟁 함성 뺌 — 강화 스킬이 다시 생기면 그림을 그 스킬로)
@@ -485,7 +485,7 @@ func _draw_buffs(pl: Player) -> void:
 	var tw := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
 	var tp := Vector2(r.end.x - tw - 2, r.end.y - 3)
 	_over.draw_string_outline(f, tp, t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color(0, 0, 0))
-	_over.draw_string(f, tp, t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UiKit.BONE)
+	UiProbe.ds(_over, f, tp, t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UiKit.BONE)
 
 
 ## 칸 하나의 지금 상태: 재사용 대기(남은·전체 초), 못 씀(룬빛 모자람·물약 없음), 그림 색.
@@ -566,7 +566,7 @@ func _slot_text(r: Rect2, i: int, st: Dictionary, pl: Player) -> void:
 		var sf := UiKit.serif()
 		var tw := sf.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
 		_over.draw_string_outline(sf, c + Vector2(-tw * 0.5, 6), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 5, Color(0, 0, 0))
-		_over.draw_string(sf, c + Vector2(-tw * 0.5, 6), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, UiKit.BONE)
+		UiProbe.ds(_over, sf, c + Vector2(-tw * 0.5, 6), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, UiKit.BONE)
 	var lk := str(st.get("locked", ""))
 	if lk != "":
 		# 닫힌 칸 = 열리는 레벨, 글자가 없는 칸 = 룬 표, 열렸지만 안 배운 칸 = 단련 점이 있으면 금빛 「+」(K 스킬 창에서 배움)
@@ -583,12 +583,12 @@ func _slot_text(r: Rect2, i: int, st: Dictionary, pl: Player) -> void:
 		var w3 := sf2.get_string_size(t3, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 		var p3 := c + Vector2(-w3 * 0.5, size * 0.36)
 		_over.draw_string_outline(sf2, p3, t3, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 5, Color(0, 0, 0))
-		_over.draw_string(sf2, p3, t3, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
+		UiProbe.ds(_over, sf2, p3, t3, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
 	if str(SLOTS[i][1]) == "flask":
 		var t2 := "%d" % pl.flask_charges
 		var p2 := Vector2(inner.end.x - 11, inner.end.y - 3)
 		_over.draw_string_outline(UiKit.SANS, p2, t2, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(0, 0, 0))
-		_over.draw_string(UiKit.SANS, p2, t2, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UiKit.BONE)
+		UiProbe.ds(_over, UiKit.SANS, p2, t2, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UiKit.BONE)
 
 
 ## 경험치 홈 + 레벨 표식(작은 쇠 원 + 명조 숫자). 올려 두면 숫자 툴팁.
@@ -601,7 +601,7 @@ func _draw_xp(pl: Player) -> void:
 	var t := "%d" % pl.level
 	var sf := UiKit.serif()
 	var tw := sf.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
-	_over.draw_string(sf, LEVEL_AT + Vector2(-tw * 0.5, 5.5), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, UiKit.GOLD.lerp(Color.WHITE, _xp_flash))
+	UiProbe.ds(_over, sf, LEVEL_AT + Vector2(-tw * 0.5, 5.5), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, UiKit.GOLD.lerp(Color.WHITE, _xp_flash))
 	if _xp_hover:
 		var s := "레벨 %d · 경험치 %d / %d (%d%%)" % [pl.level, roundi(pl.xp), roundi(pl.xp_next()), floori(pl.xp / maxf(pl.xp_next(), 1.0) * 100.0)]
 		var f := UiKit.SANS
@@ -609,7 +609,7 @@ func _draw_xp(pl: Player) -> void:
 		var r := Rect2(XP_RECT.get_center().x - w * 0.5, XP_RECT.position.y - 40.0, w, 28.0)
 		_over.draw_rect(r, Color(0.02, 0.018, 0.015, 0.94))
 		_over.draw_rect(r, Color(0.48, 0.38, 0.24), false, 1.0)
-		_over.draw_string(f, r.position + Vector2(12, 19), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UiKit.BONE)
+		UiProbe.ds(_over, f, r.position + Vector2(12, 19), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UiKit.BONE)
 
 
 ## 툴팁(디아블로4·POE2 스킬 칸 툴팁): 이름(명조) + 키 · 태그 줄(자원·재사용 대기·범위) · 장식 줄 · 설명 · 수치.
@@ -652,16 +652,16 @@ static func draw_info_panel(ci: CanvasItem, info: Dictionary, key: String, cx: f
 	var col_a := func(c: Color) -> Color:
 		return Color(c, c.a * a)
 	ci.draw_string_outline(sf, Vector2(rect.position.x + pad, y), str(info["name"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 5, Color(0, 0, 0, 0.8 * a))
-	ci.draw_string(sf, Vector2(rect.position.x + pad, y), str(info["name"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, col_a.call(UiKit.GOLD))
+	UiProbe.ds(ci, sf, Vector2(rect.position.x + pad, y), str(info["name"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, col_a.call(UiKit.GOLD))
 	if key != "":
 		UiKit.draw_keycap(ci, Vector2(rect.end.x - pad - 14.0, y - 8.0), key, 12, true)
 	y += 24.0
-	ci.draw_string(UiKit.SANS, Vector2(rect.position.x + pad, y), str(info["tags"]), HORIZONTAL_ALIGNMENT_LEFT, tw, 13, col_a.call(UiKit.BONE_DIM))
+	UiProbe.ds(ci, UiKit.SANS, Vector2(rect.position.x + pad, y), str(info["tags"]), HORIZONTAL_ALIGNMENT_LEFT, tw, 13, col_a.call(UiKit.BONE_DIM))
 	y += 10.0
 	ci.draw_texture_rect(UiKit.RULE, Rect2(rect.position.x + pad, y, tw, 11.0), false, Color(1, 1, 1, 0.8 * a))
 	y += 30.0
 	for ln in lines:
-		ci.draw_string(f_body, Vector2(rect.position.x + pad, y), ln, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, col_a.call(UiKit.BONE))
+		UiProbe.ds(ci, f_body, Vector2(rect.position.x + pad, y), ln, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, col_a.call(UiKit.BONE))
 		y += 22.0
 	y += 6.0
 	for line in stats:
@@ -670,8 +670,8 @@ static func draw_info_panel(ci: CanvasItem, info: Dictionary, key: String, cx: f
 		var head := line.substr(0, cut + 1) if cut >= 0 else ""
 		var val := line.substr(cut + 1) if cut >= 0 else line
 		var hw := UiKit.SANS_R.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
-		ci.draw_string(UiKit.SANS_R, Vector2(rect.position.x + pad, y), head, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, col_a.call(UiKit.BONE_DIM))
-		ci.draw_string(UiKit.SANS, Vector2(rect.position.x + pad + hw, y), val, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, col_a.call(UiKit.AMBER))
+		UiProbe.ds(ci, UiKit.SANS_R, Vector2(rect.position.x + pad, y), head, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, col_a.call(UiKit.BONE_DIM))
+		UiProbe.ds(ci, UiKit.SANS, Vector2(rect.position.x + pad + hw, y), val, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, col_a.call(UiKit.AMBER))
 		y += 21.0
 	return rect
 
