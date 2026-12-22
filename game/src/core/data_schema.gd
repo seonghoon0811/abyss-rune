@@ -129,6 +129,7 @@ const BALANCE: Dictionary = {
 		"boss_drop": "dict",
 		"cache_drop": "dict:list:int:0..10",
 		"grade_w": "list:num:>=0",
+		"grade_w_by?": "list:dict",   # 깊이마다 등급 무게 [{lv, w}] — lv 오름차순(시트 04 파밍_단계)
 		"unique_lv": "int:1..200",
 		"own_weapon": "num:0..1",
 		"slot_w": "dict:num:>=0",

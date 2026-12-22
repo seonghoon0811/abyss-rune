@@ -184,3 +184,26 @@ func test_salvage() -> void:
 	g.bag_add({"uid": 1, "slot": "helm", "kind": "helm", "grade": 3, "ilvl": 5, "name": "x", "base": {}, "lines": []})
 	var s0 := g.shards
 	check(g.salvage(0) == int((_cfg()["salvage"] as Array)[2]) and g.shards > s0 and g.bag.is_empty(), "각인된 장비를 부수면 빛 조각")
+
+
+## 깊이마다 등급 무게(g1.3.297, 시트 04 파밍_단계): 보통 적이 떨군 것 가운데 고대 유물 몫이 깊을수록 늘고, 보스·상점·봉인된 장비의 무게는 그대로.
+func test_grade_weights_by_depth() -> void:
+	var rng := Rng.new(21)
+	var share := func(lv: int, rank: String, min_g: int) -> float:
+		var n := 0
+		for i in 20000:
+			if Gear.roll_grade(_cfg(), lv, rank, rng, min_g) == 4:
+				n += 1
+		return n / 20000.0
+	var a: Array = [10, 20, 30, 45, 60, 80, 105].map(func(lv: int) -> float: return share.call(lv, "normal", 1))
+	check(a[0] == 0.0 and abs(a[1] - 0.01) < 0.004 and abs(a[3] - 0.021) < 0.005 and abs(a[5] - 0.052) < 0.007,
+		"유물 몫 레벨 10·20·30·45·60·80·105 = %s" % str(a))
+	check(a[1] < a[3] and a[3] < a[4] and a[4] < a[5] and a[5] < a[6], "깊을수록 유물이 잦음")
+	var base: Array = _cfg()["grade_w"]
+	var want := float(base[3]) / (float(base[1]) + float(base[2]) + float(base[3]))
+	var sealed: float = share.call(80, "elite", 2)
+	check(abs(sealed - want) < 0.008, "봉인된 장비(바닥 룬 스민)의 유물 몫은 깊어도 그대로 (%.3f, 바람 %.3f)" % [sealed, want])
+	var lv := 0
+	for b: Dictionary in _cfg()["grade_w_by"]:
+		check(int(b["lv"]) > lv and (b["w"] as Array).size() == base.size(), "깊이 줄은 레벨 차례, 무게 넷 (%s)" % str(b["lv"]))
+		lv = int(b["lv"])
