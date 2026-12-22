@@ -46,6 +46,13 @@ var haste: float = 1.0
 ## 막기(지상 던전 기준서 v1 5장 — 방패 역할 첫 등장: 얼굴 없는 방패병·교대 없는 문지기 드랄): guard = {arc 앞 막는 각도(도),
 ## k 막았을 때 받는 피해 배수}. 앞에서 친 것은 k배만 들고 밀림·묶임이 없다. 옆·뒤, 그리고 빈틈(RECOVER)·움찔·무력화 중엔 그대로.
 var guard: Dictionary = {}
+var swarm := false               ## 재 떼(g1.3.211): 한두 대에 부서지는 몹. 한꺼번에 때리는 수를 World._swarm_turns가 묶는다
+var turn := false                ## 이번 칸에 때릴 차례를 받았다
+var turn_want := false           ## 때릴 거리에 들어 차례를 기다린다
+var turn_at: float = -1.0        ## 마지막으로 차례를 받은 시각
+var tier := ""                   ## 네임드 등급(g1.3.210): minor 떠도는 · named · mid 중간 보스("" = 등급 없는 옛 네임드·일반)
+var named_id := ""               ## balance named.foes의 이름표(지닌 물건·대사·크기를 화면이 읽음)
+var shard_k: float = 1.0         ## 빛 조각 배수(등급)
 var last_dmg: float = 0.0        ## 막기까지 반영해 실제로 든 피해(World가 숫자·사건에 씀)
 var last_blocked := false
 var _boss_kind := false          ## 보스 전용 몸 종류(문지기·모르크·오르엔 …) — 이름표가 없으면 제 이름을 쓴다
@@ -143,6 +150,8 @@ func setup(kind_name: String, cfg: Dictionary, at: Vector2) -> void:
 	aura = cfg.get("aura", {}) as Dictionary
 	_boss_kind = bool(cfg.get("boss_body", false))
 	guard = cfg.get("guard", {}) as Dictionary
+	swarm = bool(cfg.get("swarm", false))
+	shard_k = 0.0 if swarm else 1.0
 	home = at
 	teleport(at)
 
@@ -245,6 +254,29 @@ func apply_rank(r: String, s: Dictionary, label: String) -> void:
 	hp = hp_max
 
 
+## 이름 있는 적으로 세운다(g1.3.210): 등급이 체력·피해·경험치의 절대값(레벨 1)을 정한다 — 몸 종류는 걷기·크기 틀만.
+func apply_named(nid: String, foe: Dictionary, t: Dictionary) -> void:
+	rank = "named"
+	named_id = nid
+	tier = str(foe.get("tier", "named"))
+	name = str(foe["name"])
+	hp_max = float(t["hp"]) * float(foe.get("hp_k", 1.0))
+	hp = hp_max
+	dmg = float(t["dmg"])
+	exp_value = int(t["exp"])
+	shard_k = float(t.get("shards", 1.0))
+	poise = true
+	shot = {}
+	aggro = maxf(aggro, 13.0)
+	leash = maxf(leash, 30.0)
+
+
+## 재를 털고 일어나는 동안(초) 가만히 있는다 — 맞으면 맞는다.
+func rise(t: float) -> void:
+	_enter(State.HURT)
+	hurt_t = t
+
+
 ## 레벨을 정하고 체력·피해에 배수를 곱한다(종류·순위 값 위에). 한 번만 부른다.
 func set_level(lv: int, hp_k: float, dmg_k: float) -> void:
 	level = maxi(lv, 1)
@@ -342,7 +374,9 @@ func tick(dt: float, w: World) -> void:
 func _chase(dist: float, to_pl: Vector2, dt: float, w: World) -> void:
 	var r := attack_reach()
 	var clear := shot.is_empty() or w.nav.line_clear(pos, w.player.pos)
-	if dist <= r + REACH_SLACK and cd_t <= 0.0 and clear:
+	var ready := dist <= r + REACH_SLACK and cd_t <= 0.0 and clear
+	turn_want = ready
+	if ready and (not swarm or turn):
 		attack_dir = to_pl.normalized()
 		_enter(State.WINDUP)
 	elif not shot.is_empty():

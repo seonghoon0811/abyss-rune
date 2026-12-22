@@ -207,8 +207,15 @@ func test_field_packs_vary_in_size_and_some_wander() -> void:
 	var far := 0.0
 	var idle := PlayerCmd.new()
 	idle.cursor = w.player.pos
+	# g1.3.179: 멀리(World.ACTIVE_R 밖) 쉬는 적은 재운다 → 알아채는 거리 밖이지만 깨어 있는 자리(약 35m)에 서서 본다
+	var watch := w.nav.nearest_walkable(e0.home + Vector2(35, 0), 10.0)
+	for a in 12:
+		if watch == Vector2.INF:
+			watch = w.nav.nearest_walkable(e0.home + Vector2.from_angle(TAU * a / 12.0) * 35.0, 10.0)
+	w.player.place(watch)
 	for i in int(20.0 / w.dt):
 		w.step(idle)
+		w.player.hp = w.player.hp_max   # 서 있는 자리 둘레의 다른 무리는 관심 밖
 		far = maxf(far, e0.pos.distance_to(e0.home))
 	check(e0.state == Enemy.State.IDLE, "플레이어가 멀면 계속 대기(배회) 상태")
 	check(e0.pos.distance_to(start) > 1.0 or far > 1.5, "20초 동안 돌아다닌다(최대 %.1fm)" % far)
@@ -224,6 +231,33 @@ func _field_count(w: World) -> int:
 	for pi: int in w.places._benched:
 		n += (((w.places._benched[pi] as Array)[1] as Dictionary)["mobs"] as Array).size()
 	return n
+
+
+## 멀리 쉬는 적은 재우고(자리·상태 그대로), 다가가면 깬다. 쫓던 적은 멀어져도 집까지 돌아온다(g1.3.179).
+func test_far_enemies_sleep_and_wake() -> void:
+	World.spawn_default = true
+	var w := World.new(default_data(), 7, "field_01")
+	World.spawn_default = false
+	var idle := PlayerCmd.new()
+	idle.cursor = w.player.pos
+	for i in 30:
+		w.step(idle)
+	check(w.active.size() < w.enemies.size() / 2, "멀리 있는 적은 재운다(%d / %d)" % [w.active.size(), w.enemies.size()])
+	var e: Enemy = null
+	for c in w.enemies:
+		if not w.active.has(c) and c.rank == "normal":
+			e = c
+			break
+	var near := w.nav.nearest_walkable(e.pos + Vector2(6, 0), 5.0)
+	w.player.place(near if near != Vector2.INF else e.pos)
+	for i in 90:
+		w.player.hp = w.player.hp_max
+		w.step(idle)
+	check(w.active.has(e) and e.state != Enemy.State.IDLE, "다가가면 깨어나 알아챈다")
+	w.player.place(w.map.spawn)
+	for i in 60 * 40:
+		w.step(idle)
+	check(e.pos.distance_to(e.home) < 3.0 and e.state == Enemy.State.IDLE, "멀어지면 집으로 돌아와 쉰다(%.1fm)" % e.pos.distance_to(e.home))
 
 
 func test_field_packs_respawn_after_camp_visit() -> void:

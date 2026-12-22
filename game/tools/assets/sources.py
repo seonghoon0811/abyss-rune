@@ -306,6 +306,8 @@ RUINS = {
     "ab_lamptower": 15000, "ab_pillar": 300, "ab_table": 1200, "ab_partition": 400, "ab_bed": 400, "ab_urns": 1000, "ab_urnrack": 3300, "ab_desk": 900, "ab_shelf": 1700, "ab_lectern": 300, "ab_beacon": 3000, "ab_hearth": 900, "ab_lamppost": 500, "ab_mill": 2000, "ab_slab": 700, "ab_niche": 400,
     "ab_plinth_a": 2600, "ab_plinth_b": 2600, "ab_plinth_end": 1400, "ab_sunring": 1700, "ab_wickrack": 3000, "ab_reaper": 1300, "ab_conduit": 400, "ab_lampshelf": 2600, "ab_fallring": 1300, "ab_drift": 400,
     "ab_sunmark": 500, "ab_cloth": 400, "ab_reliquary": 1300, "ab_rib": 900, "ab_ashvat": 900,
+    # g1.3.210 네임드가 지닌 물건(named_kit.py)
+    "nm_millstone": 900, "nm_pot": 900, "nm_ledger": 1100, "nm_climber": 1000, "nm_crowpole": 900, "nm_gravestone": 1100, "nm_halo": 1500, "nm_wick": 1300, "nm_watchlamp": 1000, "nm_yoke": 1200, "nm_ember": 1400, "nm_quarry": 1300, "nm_urns26": 3400,
     "ruin_wall_tall": 3800, "ruin_wall_half": 3200, "ruin_wall_mid": 1800, "ruin_wall_low": 1100, "ruin_wall_window": 3500,
          "ruin_corner": 2000, "ruin_tower": 16000, "rubble_a": 1400, "rubble_b": 1800, "ruin_beam": 400,
          "curb_stones": 600, "rune_stone": 1600, "conduit_frag": 1000, "rune_lamp": 1600,

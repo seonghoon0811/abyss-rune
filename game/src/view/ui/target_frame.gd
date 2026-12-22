@@ -5,6 +5,7 @@ extends Control
 ## g1.3.45: 쇠 틀(창날 마개) 그림 + 명조 이름, 등급은 이름 아래 작은 고딕 태그.
 
 const BONE := Color(0.9, 0.84, 0.72)
+const TIER_TAG := {"minor": "떠도는 네임드", "named": "네임드", "mid": "중간 보스"}   # g1.3.210
 const RANK_TAG := {"normal": "", "elite": "정예", "named": "네임드", "boss": "수문장"}
 
 var world: World
@@ -99,7 +100,7 @@ func _draw() -> void:
 	var np := Vector2(size.x * 0.5 - tw * 0.5, y - 3)
 	draw_string_outline(f, np, e.name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, Color(0, 0, 0, 0.9))
 	draw_string(f, np, e.name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
-	var tag := str(RANK_TAG.get(e.rank, ""))
+	var tag := str(TIER_TAG.get(e.tier, RANK_TAG.get(e.rank, "")))
 	if tag != "":
 		var ts := 12
 		var gw := UiKit.SANS.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, ts).x

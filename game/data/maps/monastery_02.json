@@ -799,6 +799,108 @@
    "name": "다리를 놓던 사람",
    "title": "다리를 놓던 사람",
    "text": "끊긴 다리 끝에서 저편을 보고 있다. 이 길은 원래 어디로 이어졌을까. 안개 속에 기둥 그림자 하나가 아직 서 있다."
+  },
+  {
+   "id": "n_abbey_ire",
+   "type": "reward",
+   "at": [
+    7.92,
+    -16.97
+   ],
+   "reward": "named",
+   "name": "난간의 파수 이레",
+   "mobs": [
+    [
+     "lamp_husk",
+     "named",
+     "abbey_ire"
+    ],
+    [
+     "ash_husk",
+     ""
+    ],
+    [
+     "ash_husk",
+     ""
+    ],
+    [
+     "ash_husk",
+     ""
+    ],
+    [
+     "ash_husk",
+     ""
+    ],
+    [
+     "ash_husk",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "h_top",
+   "type": "horde",
+   "at": [
+    -31.11,
+    -31.11
+   ],
+   "r": 10.5,
+   "name": "마지막 순례",
+   "say": "꺼진 등불을 향해 수도원 전체가 계단을 오른다",
+   "waves": [
+    {
+     "n": 26,
+     "mix": [
+      "ash_husk",
+      "ash_husk",
+      "ash_runner"
+     ],
+     "with": []
+    },
+    {
+     "n": 32,
+     "mix": [
+      "ash_husk",
+      "ash_runner"
+     ],
+     "with": [
+      [
+       "lamp_husk",
+       ""
+      ],
+      [
+       "lamp_husk",
+       ""
+      ]
+     ]
+    },
+    {
+     "n": 40,
+     "mix": [
+      "ash_husk",
+      "ash_husk",
+      "ash_runner"
+     ],
+     "with": [
+      [
+       "husk_priest",
+       ""
+      ],
+      [
+       "husk_priest",
+       ""
+      ],
+      [
+       "brute",
+       "elite"
+      ],
+      [
+       "brute",
+       "elite"
+      ]
+     ]
+    }
+   ]
   }
  ],
  "zones": [

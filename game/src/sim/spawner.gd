@@ -237,41 +237,47 @@ static func _mix_faction(fac: String, n: int) -> Dictionary:
 				4: return {"mobs": [R, R, R, X]}
 				_: return {"mobs": [T, T, T, R, X], "wander": 6.0}
 		"abbey":
-			# 꺼진 등불 수도원 바깥(g1.3.200): 불빛을 찾아 헤매는 재 망자 떼와 길을 비추는 등불지기 하나
+			# 꺼진 등불 수도원 바깥(g1.3.211): 불빛을 찾아 헤매는 재 떼(10~12)를 돌아다니며 쓸어 버린다. 사이사이 버티는 무리
 			var H := ["husk", ""]
 			var L := ["lunger", ""]
 			var K := ["lamp_husk", ""]
 			var C := ["carrion_crow", ""]
+			var A := ["ash_husk", ""]
+			var R := ["ash_runner", ""]
 			match n % 6:
-				0: return {"mobs": [K, H, H, H, H]}
+				0: return {"mobs": [K, A, A, A, A, A, A, A, R, R], "wander": 5.0}
 				1: return {"mobs": [C, C, C], "wander": 8.0}
-				2: return {"mobs": [H, H, H, H, H, H]}
+				2: return {"mobs": [A, A, A, A, A, A, A, A, R, R, R, R]}
 				3: return {"mobs": [K, L, L], "wander": 6.0}
-				4: return {"mobs": [["brute", "elite"], H, H]}
-				_: return {"mobs": [H, H, H], "wander": 8.0}
+				4: return {"mobs": [["brute", "elite"], H, A, A, A, A, A]}
+				_: return {"mobs": [H, H, A, A, A, A, A, R], "wander": 7.0}
 		"abbey_house":
 			# 먹고 자던 방: 하던 일을 되풀이하는 수도자 떼. 등불지기가 곁에 서면 서두른다
 			var H := ["husk", ""]
 			var L := ["lunger", ""]
 			var K := ["lamp_husk", ""]
+			var A := ["ash_husk", ""]
+			var R := ["ash_runner", ""]
 			match n % 5:
-				0: return {"mobs": [H, H, H, H, K]}
-				1: return {"mobs": [L, L, H, H]}
+				0: return {"mobs": [K, H, H, A, A, A, A, A]}
+				1: return {"mobs": [L, L, R, R, R, R]}
 				2: return {"mobs": [K, H, H], "wander": 5.0}
-				3: return {"mobs": [["lamp_husk", "elite"], H, H, H]}
-				_: return {"mobs": [H, H, H, H, H]}
+				3: return {"mobs": [["lamp_husk", "elite"], H, A, A, A, A]}
+				_: return {"mobs": [A, A, A, A, A, A, A, R, R]}
 		"abbey_rune":
 			# 등불·룬을 다루던 자리: 룬을 던지는 수도자(원거리)를 등불지기가 받친다
 			var H := ["husk", ""]
 			var P := ["husk_priest", ""]
 			var K := ["lamp_husk", ""]
 			var L := ["lunger", ""]
+			var A := ["ash_husk", ""]
+			var R := ["ash_runner", ""]
 			match n % 6:
-				0: return {"mobs": [P, H, H, K]}
+				0: return {"mobs": [P, A, A, A, A, A, A, K]}
 				1: return {"mobs": [K, K, L, L]}
 				2: return {"mobs": [P, P, H, H]}
-				3: return {"mobs": [["brute", "elite"], K, H, H]}
-				4: return {"mobs": [H, H, H, H, P]}
+				3: return {"mobs": [["brute", "elite"], K, A, A, A, A]}
+				4: return {"mobs": [A, A, A, A, A, A, R, R, R, P]}
 				_: return {"mobs": [K, H, H], "wander": 6.0}
 		"miners":
 			var M := ["miner", ""]
@@ -315,16 +321,18 @@ static func _pack(nav: NavGrid, rng: Rng, c: Vector2, mobs: Array, label: String
 		var spec: Array = mobs[i]
 		var at := c
 		if i > 0:
-			# 안쪽 고리 5자리, 그 밖은 바깥 고리(큰 떼가 한 덩어리로 겹치지 않게)
-			var ring := 0 if i <= 5 else 1
-			var slots := mini(mobs.size() - 1, 5) if ring == 0 else mobs.size() - 6
-			var k := (i - 1) if ring == 0 else (i - 6)
+			# 안쪽 고리 5자리, 다음 고리 8자리, 그 밖은 셋째 고리(큰 떼가 한 덩어리로 겹치지 않게)
+			var ring := 0 if i <= 5 else (1 if i <= 13 else 2)
+			var first: int = [1, 6, 14][ring]
+			var slots := mini(mobs.size() - first, [5, 8, 99][ring])
+			var k := i - first
 			var a := TAU * float(k) / float(maxi(slots, 1)) + rng.range_f(-0.4, 0.4) + float(ring) * 0.5
-			var dist := rng.range_f(1.6, 2.8) if ring == 0 else rng.range_f(3.2, 4.2)
+			var dist := rng.range_f(1.6, 2.8) if ring == 0 else rng.range_f(3.2, 4.2) + 1.4 * float(ring - 1)
 			var q := _near_free(nav, c + Vector2.from_angle(a) * dist, 2.0)
 			if q != Vector2.INF:
 				at = q
-		list.append({"kind": spec[0], "rank": spec[1], "at": at, "facing": face + rng.range_f(-0.8, 0.8)})
+		list.append({"kind": spec[0], "rank": spec[1], "at": at, "facing": face + rng.range_f(-0.8, 0.8),
+			"named": str(spec[2]) if spec.size() > 2 else ""})
 	return {"at": c, "mobs": list, "label": label}
 
 
