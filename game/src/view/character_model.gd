@@ -50,10 +50,15 @@ const NPC_BODIES := {
 	"npc_smith": preload("res://assets/characters/camp_smith.glb"),
 	"npc_merchant": preload("res://assets/characters/camp_merchant.glb"),
 	"npc_elder": preload("res://assets/characters/camp_elder.glb"),
+	# 아이(g1.3.191): 몸 원본은 어른과 같고 키를 줄이면서 머리·손은 덜 줄인다(CHILD_BONES) — 어른을 통째로 줄이면 난쟁이로 보인다
+	"npc_child_f": CAMP_F,
+	"npc_child_m": CAMP_M,
 	# 사람 적(g1.3.66): MakeHuman 실사 몸 + 거친 웃옷·가죽 자락·장화 — 약탈자는 두건·어깨 천, 노예상은 맨머리
 	"raider_mh": preload("res://assets/characters/raider_mh.glb"),
 	"slaver_mh": preload("res://assets/characters/slaver_mh.glb"),
 }
+const CHILD_SIZE := 0.67                 ## 아이 키 비율(어른 1.0 → 약 1.2m)
+const CHILD_BONES := {"head": 1.3, "hand_l": 1.12, "hand_r": 1.12, "foot_l": 1.1, "foot_r": 1.1}   ## 키에 견줘 큰 곳(여섯 등신)
 const GREATSWORD: PackedScene = preload("res://assets/weapons/greatsword.glb")
 ## 직업 무기(g1.3.114, 직업 기준서 v2): 길잡이 활(왼손)·점등사 등불 지팡이(오른손). 대검과 달리 자세 IK·열쇠 동작 없이
 ## 손 뼈에만 붙이고, 몸은 작가 동작(Mesh2Motion 활 당기기·주문 쏘기)이 움직인다.
@@ -206,6 +211,11 @@ func setup(with_sword: bool, body := "hero", kind := "greatsword") -> void:
 			_attach_gear()
 		_add_rim()
 		_add_cloak_spring()
+	if body.begins_with("npc_child"):
+		for b: String in CHILD_BONES:
+			var bi := skeleton.find_bone(b)
+			if bi >= 0:
+				skeleton.set_bone_pose_scale(bi, Vector3.ONE * float(CHILD_BONES[b]))
 	_add_metal_env(self)
 	# g1.3.56: 몸은 '몸 층'(2번)에만 — 바닥 자국(Decal)이 어깨·머리 윗면에 묻어 하얗게 보였다(도약 내려찍기 시범 캡처)
 	for c: Node in find_children("*", "VisualInstance3D", true, false):

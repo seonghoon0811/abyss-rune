@@ -11,6 +11,7 @@
 import json, math, os, random, sys
 
 import abbey_maps
+import settle_maps
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.normpath(os.path.join(HERE, '..', '..', 'data', 'maps'))
@@ -1007,11 +1008,13 @@ def field_01():
         landmarks.append(l_)
         markers.append(m_)
         zone_by[zid]['areas'].append(a_['id'])
+    # g1.3.190 야영지 밖 거점·상단·떠돌이(거점-마을-만남 기획서 v1.1)
+    groups, gates = settle_maps.add_field(areas, blocks, landmarks, props, markers, zones)
     # g1.3.98 땅 덮개(시안 a01 마른 풀 들판 · a02 이끼 숲 바닥 · a08 광산 자갈, 6단계 월드 설계안 「들판 마른 풀·흙길 /
     # 숲 빛 이끼 / 광산 자갈 / 동쪽 터 깨진 돌·재」): 구역마다 덮개 하나. 얼마나 덮는지는 바닥 look(EnvKit.GROUND cover)이 정한다
     # (흙길은 조금 — 길 가장자리만 풀). 야영지 마당은 발길에 다져진 흙(덮개 없음), 문 밖 앞마당만 풀
     zone_cover = {'z1': 'grass', 'z2': 'grass', 'z3': 'grass', 'z4': 'gravel', 'z5': 'grass', 'z6': 'grass', 'z7': 'grass',
-                  'z8': 'gravel', 'z9': 'gravel', 'z10': 'gravel'}
+                  'z8': 'gravel', 'z9': 'gravel', 'z10': 'gravel', 'z11': 'gravel', 'z12': 'gravel'}
     zone_of = {aid: z['id'] for z in zones for aid in z['areas']}
     for a in areas:
         c = 'grass' if a.get('id') == 'camp_front' else zone_cover.get(zone_of.get(a.get('id')), '' if zone_of.get(a.get('id')) == 'z0' else 'grass')
@@ -1021,7 +1024,7 @@ def field_01():
                 id='field_01', name='잿빛 들판', kind='field', spawn=list(CAMP_SPAWN),
                 theme='field', dark=False, faction='', boss_name='', depth='지상',
                 about='잿불 야영지 둘레의 잿빛 들판과 인근 외성 폐허 — 문 셋으로 나가 밭·초소·성벽·마을·광산·유적, 북쪽 끝은 빛 결정 숲 어귀',
-                areas=areas, blocks=blocks, landmarks=landmarks, markers=markers, zones=zones, props=props)
+                areas=areas, blocks=blocks, landmarks=landmarks, markers=markers, zones=zones, props=props, groups=groups, gates=gates)
 
 
 # ---------------------------------------------------------------- 지하 필드
@@ -1132,7 +1135,7 @@ def under_01():
           npc('npc_coat_m', 'kneel_fix', (55.2, -23.0), (56, -22), tint=[0.4, 0.38, 0.35])]
     # ------------------------------------------------ u6 고대 석축(d03b·e04): 검은 석재 · 도관 · 금 상감 · 고대 문 · 사람의 발판
     P += [
-        prop('great_conduit', (44, -73), 100), prop('great_conduit', (58, -90), 15), prop('rt_shard', (47, -86), 20),
+        prop('great_conduit', (44, -73), 100), prop('great_conduit', (58, -90), 15), prop('rt_shard', (37.4, -97.6), 20),
         prop('rt_vein', (40, -92), 60), prop('rt_core', (50, -80), 0), prop('scaffold', (31.0, -71.0), 45),
         prop('conduit_frag', (35, -82), 120), prop('rubble_b', (62, -80), 40), prop('crypt_candles', (43, -96), 0),
         prop('rune_lamp', (36, -75), 45, r=0.45, h=2.6, lit=False, id='lamp_u6'),
@@ -1159,12 +1162,13 @@ def under_01():
     ]
     Z += [
         dict(id='u1', name='꺼진 구멍 아래', areas=['u1_hole', 'u1_u2', 'u1_u5'], safe=7),
-        dict(id='u2', name='묻힌 마을', faction='beasts', areas=['u2_village', 'u2_cellar', 'u2_cellar_p', 'u2_u3']),
+        dict(id='u2', name='들밑 마을', faction='beasts', areas=['u2_village', 'u2_cellar', 'u2_cellar_p', 'u2_u3']),
         dict(id='u3', name='뿌리 숲 굴', faction='beasts', areas=['u3_roots', 'u3_nook', 'u3_nook_p', 'u3_u4']),
         dict(id='u4', name='지하 샘', faction='', areas=['u4_spring', 'u5_u4', 'u4_u6']),
         dict(id='u5', name='광부 야영지', faction='miners', areas=['u5_camp', 'u5_deep']),
         dict(id='u6', name='고대 석축', faction='vault', areas=['u6_ancient', 'u6_nook', 'u6_nook_p']),
     ]
+    groups, gates = settle_maps.add_under(A, P, M, Z)   # g1.3.193 들밑 마을·측량대·떠돌이
     zone_cover = {'u1': 'moss', 'u3': 'moss', 'u4': 'moss', 'u5': 'gravel', 'u2': 'gravel'}
     zone_of = {aid: z['id'] for z in Z for aid in z['areas']}
     for a in A:
@@ -1175,7 +1179,7 @@ def under_01():
                 id='under_01', name='꺼진 들판 밑', kind='field', spawn=[4.0, 4.0],
                 theme='under', dark=False, faction='', boss_name='', depth='지하',
                 about='잿빛 들판이 꺼져 내려앉은 땅 밑. 묻힌 마을과 뿌리 굴, 빛나는 샘, 광부들의 야영지, 그리고 처음 드러나는 고대의 석축.',
-                areas=A, blocks=B, landmarks=L, markers=M, zones=Z, props=P)
+                areas=A, blocks=B, landmarks=L, markers=M, zones=Z, props=P, groups=groups, gates=gates)
 
 
 # ---------------------------------------------------------------- 지하 던전 · 작은 심연
@@ -1514,6 +1518,7 @@ def settle_npcs(props):
 
 
 def main():
+    settle_maps.B = sys.modules[__name__]
     maps = [field_01(), under_01(), dungeon_01(), dungeon_02(), dungeon_03(), rift_01(), rift_02(), test_open()] + abbey_maps.build(sys.modules[__name__])
     os.makedirs(OUT, exist_ok=True)
     for m in maps:

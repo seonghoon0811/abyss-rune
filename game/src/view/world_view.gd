@@ -219,6 +219,15 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"flag_set":
 				if map_view.halls != null:
 					map_view.halls.sync_fires(world, true)   # 큰 등불(g1.3.178)
+				_sync_places()
+			&"places_changed":
+				_sync_places()
+			&"vigil_started":
+				if map_view != null:
+					map_view.set_vigil(str(e["id"]), true)
+			&"vigil_failed":
+				if map_view != null:
+					map_view.set_vigil(str(e["id"]), false)
 			&"lamp_lit":
 				if map_view != null:
 					_add_lamp_light(map_view.light_lamp(str(e["id"]), true))
@@ -705,6 +714,18 @@ func _fp_gain(l: OmniLight3D) -> void:
 		l.set_meta("flicker", float(l.get_meta("flicker")) * g)
 
 
+## 거점의 조건·상단·떠돌이가 바뀌었다(g1.3.190): 사람·소품·상호작용 그림을 규칙에 맞춘다.
+func _sync_places() -> void:
+	if map_view == null:
+		return
+	world.inter.refresh_people(world)   # 규칙 한 칸 뒤(같은 칸에 켜진 조건도 바로)
+	map_view.apply_holds(world)
+	map_view.sync_towers(world)
+	if map_view.inter_view != null:
+		map_view.inter_view.sync(world.inter)
+	_light_check = 0.0
+
+
 func _rebuild_map() -> void:
 	if _built_map == world.map.id:
 		return
@@ -724,6 +745,7 @@ func _rebuild_map() -> void:
 	if map_view.halls != null:
 		map_view.halls.sync_doors(world)   # 이미 연 문(g1.3.178)
 	map_view.apply_holds(world)   # 되찾은 거점(g1.3.70)
+	map_view.sync_towers(world)
 	if map_view.inter_view != null:
 		map_view.inter_view.sync(world.inter)   # 열어 본 그릇·부순 잔해(g1.3.126)
 	_lights.clear()
@@ -928,6 +950,8 @@ func _budget_lights() -> void:
 	var focus := player_view.position
 	var near: Array[OmniLight3D] = []
 	for l in _lights:
+		if not (l.get_parent() as Node3D).is_visible_in_tree():
+			continue   # 숨은 소품(아직 없는 등불·다른 곳에 간 상단)의 빛은 예산에 넣지 않는다
 		var d := l.global_position.distance_to(focus)
 		var keep_bonus := LIGHT_KEEP_M if l.visible else 0.0
 		l.set_meta("d", d - keep_bonus)
@@ -946,7 +970,7 @@ func _budget_lights() -> void:
 	for l in near:
 		# g1.3.174(QA 3): 크기는 떨리기 전 기준 밝기로 — 떨리는 밝기(±20%)로 재면 1.2 언저리 불이 0.2초마다 그림자를 켰다 껐다 했다
 		var base_e := float(l.get_meta("flicker")) if l.has_meta("flicker") else l.light_energy
-		if l.visible and l.omni_range >= 8.5 and base_e >= 1.2:
+		if l.visible and l.omni_range >= 8.5 and base_e >= 1.2 and not l.has_meta("no_shadow"):
 			l.set_meta("sd", l.global_position.distance_to(focus) - (SHADOW_KEEP_M if l.shadow_enabled else 0.0))
 			big.append(l)
 		else:
@@ -1159,7 +1183,7 @@ func _tick_recall_fx(dt: float) -> void:
 			_recall_sigil.visible = false
 			_recall_light.visible = false
 			_recall_motes.emitting = false
-	var show := not world.portal.is_empty() and world.map.id == world.data.str_of("world.start_map")
+	var show := world.portal_here()
 	if show and _portal == null:
 		_portal = _make_portal()   # 안에서 add_child(불티가 나무에 들어간 뒤 켜져야 함)
 	if _portal != null:

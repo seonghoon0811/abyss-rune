@@ -971,6 +971,17 @@
    "id": "u5_deep",
    "edge": "cave",
    "cover": "gravel"
+  },
+  {
+   "shape": "circle",
+   "c": [
+    44.0,
+    -91.5
+   ],
+   "r": 7.2,
+   "look": "ancient",
+   "id": "u7_survey",
+   "edge": "cave"
   }
  ],
  "blocks": [
@@ -1256,6 +1267,177 @@
     -70.0
    ],
    "name": "네임드"
+  },
+  {
+   "id": "sunken_folk",
+   "type": "settle",
+   "at": [
+    -37.5,
+    -9.5
+   ],
+   "zone": "u2",
+   "name": "들밑 마을",
+   "flag": "q_s02",
+   "r": 11.0,
+   "r_lit": 15.0,
+   "home": [
+    -34.0,
+    -8.0
+   ]
+  },
+  {
+   "id": "survey_camp",
+   "type": "settle",
+   "at": [
+    44.0,
+    -91.5
+   ],
+   "zone": "u7",
+   "name": "등탑령 측량대",
+   "flag": "q_s21",
+   "r": 8.5,
+   "r_lit": 11.0
+  },
+  {
+   "id": "w_letter",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    -23.0,
+    -42.0
+   ],
+   "yaw": 45,
+   "name": "돌 밑에 눌러 둔 편지",
+   "look": "traveler_pack",
+   "group": "fading_one",
+   "after": "fading_gone",
+   "flag": "w_fading_one"
+  },
+  {
+   "id": "moss_0_0",
+   "type": "interact",
+   "what": "herb",
+   "at": [
+    -28.5,
+    -47.0
+   ],
+   "yaw": 45,
+   "name": "빛 이끼",
+   "group": "herbalist",
+   "site": 0,
+   "flag": "moss_1"
+  },
+  {
+   "id": "moss_0_1",
+   "type": "interact",
+   "what": "herb",
+   "at": [
+    -17.0,
+    -45.0
+   ],
+   "yaw": 45,
+   "name": "빛 이끼",
+   "group": "herbalist",
+   "site": 0,
+   "flag": "moss_2"
+  },
+  {
+   "id": "moss_0_2",
+   "type": "interact",
+   "what": "herb",
+   "at": [
+    -26.5,
+    -36.0
+   ],
+   "yaw": 45,
+   "name": "빛 이끼",
+   "group": "herbalist",
+   "site": 0,
+   "flag": "moss_3"
+  },
+  {
+   "id": "moss_1_0",
+   "type": "interact",
+   "what": "herb",
+   "at": [
+    31.5,
+    -49.0
+   ],
+   "yaw": 45,
+   "name": "빛 이끼",
+   "group": "herbalist",
+   "site": 1,
+   "flag": "moss_1"
+  },
+  {
+   "id": "moss_1_1",
+   "type": "interact",
+   "what": "herb",
+   "at": [
+    18.5,
+    -52.0
+   ],
+   "yaw": 45,
+   "name": "빛 이끼",
+   "group": "herbalist",
+   "site": 1,
+   "flag": "moss_2"
+  },
+  {
+   "id": "moss_1_2",
+   "type": "interact",
+   "what": "herb",
+   "at": [
+    33.0,
+    -60.0
+   ],
+   "yaw": 45,
+   "name": "빛 이끼",
+   "group": "herbalist",
+   "site": 1,
+   "flag": "moss_3"
+  },
+  {
+   "id": "moss_2_0",
+   "type": "interact",
+   "what": "herb",
+   "at": [
+    -19.0,
+    -68.0
+   ],
+   "yaw": 45,
+   "name": "빛 이끼",
+   "group": "herbalist",
+   "site": 2,
+   "flag": "moss_1"
+  },
+  {
+   "id": "moss_2_1",
+   "type": "interact",
+   "what": "herb",
+   "at": [
+    -9.0,
+    -57.0
+   ],
+   "yaw": 45,
+   "name": "빛 이끼",
+   "group": "herbalist",
+   "site": 2,
+   "flag": "moss_2"
+  },
+  {
+   "id": "moss_2_2",
+   "type": "interact",
+   "what": "herb",
+   "at": [
+    -24.0,
+    -56.0
+   ],
+   "yaw": 45,
+   "name": "빛 이끼",
+   "group": "herbalist",
+   "site": 2,
+   "flag": "moss_3"
   }
  ],
  "zones": [
@@ -1271,7 +1453,7 @@
   },
   {
    "id": "u2",
-   "name": "묻힌 마을",
+   "name": "들밑 마을",
    "faction": "beasts",
    "areas": [
     "u2_village",
@@ -1308,6 +1490,14 @@
    "areas": [
     "u5_camp",
     "u5_deep"
+   ]
+  },
+  {
+   "id": "u7",
+   "name": "등탑령 측량대",
+   "camp": true,
+   "areas": [
+    "u7_survey"
    ]
   },
   {
@@ -1668,7 +1858,6 @@
     0.48,
     0.45
    ],
-   "name": "피난민",
    "lines": [
     "위가 꺼질 때 마을째 내려왔소.",
     "여기도 살 만하오. 비만 안 오면."
@@ -2109,8 +2298,8 @@
   {
    "m": "rt_shard",
    "at": [
-    47,
-    -86
+    37.4,
+    -97.6
    ],
    "yaw": 20
   },
@@ -2199,6 +2388,724 @@
    "yaw": 300
   },
   {
+   "m": "garden_rows",
+   "at": [
+    -31.4,
+    -17.6
+   ],
+   "yaw": 30,
+   "w": 3.4
+  },
+  {
+   "m": "glow_shrooms",
+   "at": [
+    -31.6,
+    -17.4
+   ],
+   "yaw": 0,
+   "w": 1.9
+  },
+  {
+   "m": "glow_shrooms",
+   "at": [
+    -30.2,
+    -18.6
+   ],
+   "yaw": 80,
+   "w": 1.7
+  },
+  {
+   "m": "glow_shrooms",
+   "at": [
+    -33.0,
+    -18.8
+   ],
+   "yaw": 160,
+   "w": 1.8
+  },
+  {
+   "m": "garden_rows",
+   "at": [
+    -29.4,
+    -20.6
+   ],
+   "yaw": 60,
+   "w": 3.0
+  },
+  {
+   "m": "laundry_line",
+   "at": [
+    -46.8,
+    -9.4
+   ],
+   "yaw": 60,
+   "r": 0.3,
+   "h": 1.9
+  },
+  {
+   "m": "lantern",
+   "at": [
+    -39.8,
+    -13.6
+   ],
+   "yaw": 0,
+   "w": 0.32,
+   "glow": [
+    0.5,
+    0.7,
+    4.0,
+    "ember"
+   ]
+  },
+  {
+   "m": "rubble_b",
+   "at": [
+    -54.2,
+    -4.2
+   ],
+   "yaw": 60,
+   "w": 4.6,
+   "until": "q_s02"
+  },
+  {
+   "m": "ruin_beam",
+   "at": [
+    -53.4,
+    -4.6
+   ],
+   "yaw": 110,
+   "w": 3.2,
+   "until": "q_s02"
+  },
+  {
+   "m": "rubble_a",
+   "at": [
+    -55.2,
+    -3.2
+   ],
+   "yaw": 20,
+   "w": 2.2,
+   "until": "q_s02"
+  },
+  {
+   "m": "lantern",
+   "at": [
+    -41.4,
+    -14.6
+   ],
+   "yaw": 45,
+   "w": 0.4,
+   "glow": [
+    0.6,
+    1.0,
+    6.0
+   ],
+   "after": "q_s02"
+  },
+  {
+   "m": "lantern",
+   "at": [
+    -34.0,
+    -4.6
+   ],
+   "yaw": 45,
+   "w": 0.4,
+   "glow": [
+    0.6,
+    1.0,
+    6.0
+   ],
+   "after": "q_s02"
+  },
+  {
+   "m": "lantern",
+   "at": [
+    -43.0,
+    -3.4
+   ],
+   "yaw": 45,
+   "w": 0.4,
+   "glow": [
+    0.6,
+    1.0,
+    6.0
+   ],
+   "after": "q_s02"
+  },
+  {
+   "m": "lantern",
+   "at": [
+    -27.4,
+    -12.0
+   ],
+   "yaw": 45,
+   "w": 0.36,
+   "glow": [
+    0.6,
+    1.0,
+    6.0
+   ],
+   "after": "q_s02"
+  },
+  {
+   "m": "lantern",
+   "at": [
+    -52.0,
+    -7.4
+   ],
+   "yaw": 45,
+   "w": 0.36,
+   "glow": [
+    0.6,
+    1.0,
+    6.0
+   ],
+   "after": "q_s02"
+  },
+  {
+   "m": "npc",
+   "at": [
+    -37.2,
+    -8.2
+   ],
+   "body": "npc_hood",
+   "anim": "idle",
+   "face": -11.1,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "routine": [
+    "look_around"
+   ],
+   "tint": [
+    0.5,
+    0.48,
+    0.45
+   ],
+   "name": "마로",
+   "talk": "maro",
+   "lines": [
+    "머리 조심하시오. 거기 들보."
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    -40.2,
+    -10.8
+   ],
+   "body": "npc_child_f",
+   "anim": "idle",
+   "face": -13.0,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "routine": [
+    "look_around"
+   ],
+   "tint": [
+    0.7,
+    0.58,
+    0.4
+   ],
+   "name": "니안",
+   "talk": "nian",
+   "lines": [
+    "움직이면 엄마가 못 찾는댔어."
+   ],
+   "more": {
+    "q_s02": [
+     "누가 빠른지 내기할래?"
+    ]
+   }
+  },
+  {
+   "m": "npc",
+   "at": [
+    -32.6,
+    -16.4
+   ],
+   "body": "npc_f3",
+   "anim": "kneel_fix",
+   "face": -45.0,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.5,
+    0.58,
+    0.5
+   ],
+   "name": "로웬",
+   "talk": "rowen",
+   "lines": [
+    "셋째 줄이 또 시들었네."
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    -34.6,
+    -18.8
+   ],
+   "body": "npc_f3",
+   "anim": "kneel_fix",
+   "face": 0.0,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.56,
+    0.6,
+    0.46
+   ],
+   "name": "약초꾼",
+   "after": "settled:herbalist",
+   "talk": "herbalist_home",
+   "lines": [
+    "심술이는 물 주면 삐져."
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    -45.2,
+    -10.6
+   ],
+   "body": "npc_m4",
+   "anim": "idle",
+   "face": 143.1,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.9,
+   "routine": [
+    "look_around"
+   ],
+   "tint": [
+    0.62,
+    0.48,
+    0.42
+   ],
+   "lines": [
+    "위에서 물이 또 새. 그릇 좀 받쳐 놔."
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    -28.4,
+    -13.4
+   ],
+   "body": "npc_m2",
+   "anim": "look_around",
+   "face": 27.6,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.4,
+   "routine": [
+    "idle"
+   ],
+   "tint": [
+    0.46,
+    0.52,
+    0.62
+   ],
+   "lines": [
+    "짐승은 이 등빛 안으로는 안 들어와. 밖에선 뛰어."
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    -41.6,
+    -5.4
+   ],
+   "body": "npc_f2",
+   "anim": "kneel_fix",
+   "face": -110.0,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 1.3,
+   "tint": [
+    0.66,
+    0.63,
+    0.56
+   ],
+   "lines": [
+    "통에 금이 갔네. 버섯즙은 새면 못 지워."
+   ]
+  },
+  {
+   "m": "ab_desk",
+   "at": [
+    42.4,
+    -94.2
+   ],
+   "yaw": 20,
+   "w": 2.4,
+   "r": 0.8,
+   "h": 1.2
+  },
+  {
+   "m": "ab_lamppost",
+   "at": [
+    45.0,
+    -95.0
+   ],
+   "yaw": 45,
+   "r": 0.35,
+   "h": 2.9,
+   "glow": [
+    2.5,
+    1.5,
+    9.0,
+    "rune"
+   ]
+  },
+  {
+   "m": "camp_tent",
+   "at": [
+    39.2,
+    -89.6
+   ],
+   "yaw": 70,
+   "w": 4.2,
+   "r": 1.7,
+   "h": 2.0
+  },
+  {
+   "m": "crate",
+   "at": [
+    40.2,
+    -86.4
+   ],
+   "yaw": 15,
+   "w": 0.95,
+   "r": 0.45,
+   "h": 0.5
+  },
+  {
+   "m": "sacks",
+   "at": [
+    41.4,
+    -86.0
+   ],
+   "yaw": 60,
+   "r": 0.6,
+   "h": 0.8
+  },
+  {
+   "m": "barrel",
+   "at": [
+    47.8,
+    -94.4
+   ],
+   "yaw": 0,
+   "w": 0.65,
+   "r": 0.35,
+   "h": 0.8
+  },
+  {
+   "m": "npc",
+   "at": [
+    47.2,
+    -91.2
+   ],
+   "body": "npc_coat_f",
+   "anim": "look_around",
+   "face": -8.7,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "routine": [
+    "idle"
+   ],
+   "tint": [
+    0.5,
+    0.46,
+    0.42
+   ],
+   "name": "에디나",
+   "coat": [
+    0.56,
+    0.5,
+    0.42
+   ],
+   "talk": "edina",
+   "lines": [
+    "이백사십. 아니, 이백사십하나."
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    43.4,
+    -92.6
+   ],
+   "body": "npc_dig",
+   "anim": "idle",
+   "face": -122.0,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "routine": [
+    "look_around"
+   ],
+   "tint": [
+    0.48,
+    0.5,
+    0.56
+   ],
+   "name": "유스트",
+   "talk": "yust",
+   "lines": [
+    "저도 이백사십 나왔어요."
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    49.4,
+    -87.6
+   ],
+   "body": "npc_coat_m",
+   "anim": "look_around",
+   "face": 45.0,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.8,
+   "routine": [
+    "idle"
+   ],
+   "tint": [
+    0.46,
+    0.46,
+    0.5
+   ],
+   "name": "등탑령 호위",
+   "lines": [
+    "돌이 숨 쉬는 소리가 나. 나만 들었다고 하지 마."
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    41.0,
+    -97.0
+   ],
+   "body": "npc_m",
+   "anim": "look_around",
+   "face": 135.0,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 1.6,
+   "routine": [
+    "idle"
+   ],
+   "tint": [
+    0.46,
+    0.46,
+    0.5
+   ],
+   "name": "등탑령 호위",
+   "lines": [
+    "저 문, 어제보다 따뜻해."
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    42.2,
+    -87.4
+   ],
+   "body": "npc_m4",
+   "anim": "kneel_fix",
+   "face": 119.7,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.2,
+   "tint": [
+    0.62,
+    0.48,
+    0.42
+   ],
+   "name": "짐꾼",
+   "lines": [
+    "측량 막대만 서른 개야. 허리가 남아나나."
+   ]
+  },
+  {
+   "m": "lantern",
+   "at": [
+    50.6,
+    -93.6
+   ],
+   "yaw": 0,
+   "w": 0.36,
+   "glow": [
+    0.6,
+    1.0,
+    5.5
+   ],
+   "after": "q_s21"
+  },
+  {
+   "m": "lantern",
+   "at": [
+    54.0,
+    -95.2
+   ],
+   "yaw": 0,
+   "w": 0.36,
+   "glow": [
+    0.6,
+    1.0,
+    5.5
+   ],
+   "after": "q_s21"
+  },
+  {
+   "m": "lantern",
+   "at": [
+    57.4,
+    -96.0
+   ],
+   "yaw": 0,
+   "w": 0.36,
+   "glow": [
+    0.6,
+    1.0,
+    5.5
+   ],
+   "after": "q_s21"
+  },
+  {
+   "m": "npc",
+   "at": [
+    -23.0,
+    -42.0
+   ],
+   "body": "npc_f",
+   "anim": "idle",
+   "face": 45.0,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "routine": [
+    "look_around"
+   ],
+   "tint": [
+    0.56,
+    0.44,
+    0.5
+   ],
+   "name": "떠돌이 노래꾼 리안",
+   "talk": "singer_rian",
+   "group": "singer_rian",
+   "lines": [
+    "첫 등은 어머니가 들고."
+   ]
+  },
+  {
+   "m": "lantern",
+   "at": [
+    -23.9,
+    -42.7
+   ],
+   "yaw": 0,
+   "group": "singer_rian",
+   "w": 0.34,
+   "glow": [
+    0.5,
+    0.9,
+    5.0
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    -23.0,
+    -42.0
+   ],
+   "body": "npc_f3",
+   "anim": "kneel_fix",
+   "face": 45.0,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.5,
+    0.58,
+    0.5
+   ],
+   "name": "약초꾼",
+   "talk": "herbalist",
+   "group": "herbalist",
+   "lines": [
+    "무릎아, 조금만 더."
+   ]
+  },
+  {
+   "m": "sacks",
+   "at": [
+    -24.2,
+    -42.7
+   ],
+   "yaw": 20,
+   "group": "herbalist",
+   "w": 1.3
+  },
+  {
+   "m": "lantern",
+   "at": [
+    -22.1,
+    -42.9
+   ],
+   "yaw": 0,
+   "group": "herbalist",
+   "w": 0.32,
+   "glow": [
+    0.5,
+    0.8,
+    4.5
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    -23.0,
+    -42.0
+   ],
+   "body": "npc_hood",
+   "anim": "idle",
+   "face": 45.0,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.0,
+   "tint": [
+    0.4,
+    0.46,
+    0.5
+   ],
+   "name": "룬에 물든 사람",
+   "until": "fading_gone",
+   "talk": "fading_one",
+   "group": "fading_one",
+   "lines": [
+    "달다. 물이 달았어."
+   ]
+  },
+  {
+   "m": "glow_shrooms",
+   "at": [
+    -24.0,
+    -42.8
+   ],
+   "yaw": 0,
+   "group": "fading_one",
+   "w": 1.2
+  },
+  {
    "m": "log_bench",
    "at": [
     -36.2,
@@ -2207,6 +3114,70 @@
    "yaw": 143.1,
    "r": 0.45,
    "h": 0.5
+  }
+ ],
+ "groups": [
+  {
+   "id": "singer_rian",
+   "sites": [
+    [
+     -23.0,
+     -42.0
+    ],
+    [
+     28.0,
+     -54.0
+    ],
+    [
+     -15.5,
+     -63.0
+    ]
+   ]
+  },
+  {
+   "id": "herbalist",
+   "sites": [
+    [
+     -23.0,
+     -42.0
+    ],
+    [
+     28.0,
+     -54.0
+    ],
+    [
+     -15.5,
+     -63.0
+    ]
+   ]
+  },
+  {
+   "id": "fading_one",
+   "sites": [
+    [
+     -23.0,
+     -42.0
+    ],
+    [
+     28.0,
+     -54.0
+    ],
+    [
+     -15.5,
+     -63.0
+    ]
+   ]
+  }
+ ],
+ "gates": [
+  {
+   "id": "u2_cellar",
+   "at": [
+    -54.4,
+    -4.1
+   ],
+   "r": 2.8,
+   "open": "q_s02"
   }
  ]
 }

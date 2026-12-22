@@ -1,0 +1,257 @@
+extends TestCase
+## 야영지 밖 거점·상단·떠돌이(g1.3.190~195): 가는 길이 이어짐 · 부탁이 풀리면 바뀌는 것 · 불 지키기 · 자리 옮기기 · 만남 셈 · 귀환지 · 저장.
+
+const SOLVED := {"q_s03": "field_01", "q_s22": "field_01", "q_s02": "under_01", "q_s21": "under_01"}
+
+
+func _world(id := "field_01", mobs := false) -> World:
+	World.spawn_default = mobs
+	var w := World.new(default_data(), 3, id)
+	World.spawn_default = false
+	return w
+
+
+func _run(w: World, sec: float) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for i in int(sec * 60.0):
+		w.step(PlayerCmd.new())
+		out.append_array(w.events.drain())
+	return out
+
+
+func _has(evs: Array[Dictionary], type: StringName) -> bool:
+	return not _first(evs, type).is_empty()
+
+
+func _first(evs: Array[Dictionary], type: StringName) -> Dictionary:
+	for e in evs:
+		if e["kind"] == type:
+			return e
+	return {}
+
+
+func _item(w: World, id: String) -> Dictionary:
+	var i := w.inter.index_of(id)
+	return w.inter.items[i] if i >= 0 else {}
+
+
+func _reach(w: World, to: Vector2, near := 2.4) -> bool:
+	var a := w.nav.nearest_walkable(w.map.spawn, 3.0)
+	var b := w.nav.nearest_walkable(to, near)
+	if a == Vector2.INF or b == Vector2.INF:
+		return false
+	var path := w.nav.find_path(a, b)
+	return not path.is_empty() and path[path.size() - 1].distance_to(b) < 0.8
+
+
+## 있는 사람·물건·표식에 모두 걸어갈 수 있나(부탁을 풀기 전과 푼 뒤 · 옮겨 다니는 자리마다).
+func test_everyone_reachable() -> void:
+	for id: String in ["field_01", "under_01"]:
+		var w := _world(id)
+		for step in 2:
+			for it in w.inter.items:
+				if it["what"] == "npc" or it.has("site") or it["id"] in ["f_brazier", "w_letter", "f_hid3"]:
+					if bool(it["away"]) and it.has("group") and str(it["group"]) == "":
+						continue
+					check(_reach(w, it["pos"], 2.0 + float(it.get("wide", 0.0))), "%s %s에 걸어갈 수 있음 %s(단계 %d)" % [id, it["id"], it["pos"], step])
+			for mk in w.map.markers_of("settle"):
+				if mk.has("home"):
+					check(_reach(w, MapShape._vec(mk["home"], "", PackedStringArray()), 1.0), "%s 귀환 자리" % mk["id"])
+			for gid: String in w.map.groups:
+				for at: Vector2 in w.map.groups[gid]:
+					check(_reach(w, at), "%s 자리 %s" % [gid, at])
+			for f: String in SOLVED:
+				w.set_flag(f)
+			_run(w, 0.05)
+
+
+func test_gates_open_when_solved() -> void:
+	for row: Array in [["field_01", "q_s22", Vector2(30.3, -99.0)], ["under_01", "q_s02", Vector2(-54.4, -4.1)]]:
+		var w := _world(row[0])
+		check(not w.nav.walkable(row[2]), "%s: 부탁 전엔 잔해가 막음" % row[1])
+		w.set_flag(row[1])
+		check(w.nav.walkable(row[2]), "%s: 푼 뒤 길이 열림" % row[1])
+
+
+func test_light_grows_and_keeps_out() -> void:
+	var w := _world()
+	var mk: Dictionary = w.map.markers_of("settle")[0]
+	var edge := MapDef.marker_pos(mk) + Vector2(0.0, 16.0)
+	var before := w.places.light_r(mk)
+	check(not w.places.in_light(edge), "부탁 전 등탑 빛은 담까지 닿지 않음")
+	w.set_flag("q_s03")
+	check(w.places.light_r(mk) > before and w.places.in_light(edge), "화로가 살아나면 담 밖까지")
+
+
+func test_vigil_done_and_failed() -> void:
+	var w := _world("field_01", true)
+	var it := _item(w, "f_brazier")
+	var at: Vector2 = it["pos"]
+	w.enemies.clear()
+	w.player.place(w.nav.nearest_walkable(at + Vector2(0, 2.0), 4.0))
+	w.places.start_vigil("brazier", at)
+	var evs := _run(w, 3.0)
+	check(_has(evs, &"vigil_started") and not w.places.vigil.is_empty(), "불 지키기 시작")
+	check((w._packs.get(Settlements.PACK_VIGIL, []) as Array).size() >= 3, "첫 물결이 몰려옴")
+	# 멀리 달아나면 꺼진다
+	w.player.place(w.map.spawn)
+	evs = _run(w, 5.0)
+	check(_has(evs, &"vigil_failed") and not w.flags.has("q_s03"), "멀어지면 꺼지고 조건은 안 켜짐")
+	# 다시 붙여 끝까지
+	w.player.place(w.nav.nearest_walkable(at + Vector2(0, 2.0), 4.0))
+	w.places.start_vigil("brazier", at)
+	evs = []
+	for i in 42:
+		w.player.hp = w.player.hp_max
+		evs.append_array(_run(w, 1.0))
+	check(_has(evs, &"vigil_done") and w.flags.has("q_s03"), "40초를 버티면 화로가 살아난다")
+	check(bool(w.inter.done.get(w.inter.key_of(it), false)), "살아난 화로는 다시 집히지 않는다")
+	check(_has(evs, &"place_solved"), "풀림 소식")
+
+
+func test_quest_items_and_talk() -> void:
+	var w := _world()
+	var kael := w.data.person("kael")
+	w.talking = "kael"
+	check(w.read_topic("give") == "", "편지 통 없이는 건넬 수 없음")
+	w.set_flag("item_dispatch")
+	check(w.read_topic("give") != "" and w.flags.has("q_s22"), "건네면 풀림")
+	check(NpcTalk.greet(kael, w, "kael") != "", "푼 뒤 인사말")
+	for f: String in ["rub_1", "rub_2"]:
+		w.set_flag(f)
+	check(not w.flags.has("q_s21_ready"), "탁본 둘로는 모자람")
+	w.set_flag("rub_3")
+	check(w.flags.has("q_s21_ready"), "탁본 셋이면 건넬 수 있음")
+
+
+## 모든 조건 이름이 실제로 켜질 수 있나(오타로 영영 안 풀리는 일 막기).
+func test_every_condition_has_a_source() -> void:
+	var d := default_data()
+	var made := {"fading_gone": true}
+	for g: String in d.settlements["all"]:
+		made[g] = true
+	for v: String in d.settlements["vigils"]:
+		made[str(d.settlements["vigils"][v]["flag"])] = true
+	for g: String in d.settlements["wanderers"]:
+		made["settled:" + g] = true
+		if str(d.settlements["wanderers"][g]["task"]) in ["pack", "named", "lamp"]:
+			made["w_" + g] = true
+	for id: String in d.settlements["maps"]:
+		for mk in d.map(id).markers:
+			if str(mk.get("flag", "")) != "" and str(mk["type"]) != "settle":
+				made[str(mk["flag"])] = true
+	for who: Variant in d.npcs:
+		for t: Dictionary in d.npcs[who]["topics"]:
+			if str(t.get("set", "")) != "":
+				made[str(t["set"])] = true
+	var used := {}
+	for who: Variant in d.npcs:
+		for t: Dictionary in (d.npcs[who]["topics"] as Array) + (d.npcs[who]["greet"] as Array):
+			for part in str(t.get("need", "")).split("&", false):
+				if part.lstrip("!").begins_with("flag:"):
+					used[part.lstrip("!").substr(5)] = str(who)
+	for key: String in d.settlements["solved"]:
+		used[key] = "solved"
+	for id: String in d.settlements["maps"]:
+		for gt in d.map(id).gates:
+			used[str(gt["open"])] = id
+	for f: String in used:
+		check(made.has(f), "조건 %s(%s)를 켜는 곳이 있음" % [f, used[f]])
+	for g: String in d.settlements["wanderers"]:
+		check(made.has("w_" + g), "떠돌이 %s의 일을 풀 수 있음" % g)
+
+
+func test_wanderers_rotate_and_settle() -> void:
+	var w := _world()
+	var seen := {}
+	var spots := {}
+	for i in 30:
+		var here := 0
+		for gid: String in w.map.groups:
+			if w.places.site_of(gid) < 0:
+				continue
+			if w.places.is_wanderer(gid):
+				here += 1
+				seen[gid] = true
+				w.places.on_meet(gid)
+				w.places.on_meet(gid)
+			else:
+				spots[w.places.site_of(gid)] = true
+		check(here <= 1, "떠돌이는 한 번에 하나")
+		w.places.advance()
+	check(seen.size() == 5, "들판 떠돌이 다섯이 다 나옴: %s" % str(seen.keys()))
+	check(spots.size() == 3, "상단이 세 자리를 돎")
+	check(w.places.meets_of("trapper") >= 3 and not w.flags.has("settled:trapper"), "일을 안 풀면 정착하지 않음")
+	w.set_flag("w_runaway")
+	for i in 10:
+		w.places.advance()
+	check(w.flags.has("settled:runaway"), "세 번 만나고 풀리면 정착")
+	check(w.places.site_of("runaway") < 0, "정착한 뒤엔 길에 없음")
+	_run(w, 0.05)
+	check(not bool(_item(w, "npc:runaway_home")["away"]), "야영지 대장간에 와 있음")
+
+
+func test_fading_one_leaves_letter() -> void:
+	var w := _world("under_01")
+	for i in 40:
+		if w.places.site_of("fading_one") >= 0 and not w.flags.has("fading_gone"):
+			w.places.on_meet("fading_one")
+		if w.flags.has("fading_gone") and w.places.site_of("fading_one") >= 0:
+			break
+		w.places.advance()
+	_run(w, 0.05)
+	check(w.flags.has("fading_gone"), "두 번 만나면 떠난다")
+	check(bool(_item(w, "npc:fading_one")["away"]) and not bool(_item(w, "w_letter")["away"]), "세 번째엔 사람 대신 편지")
+
+
+func test_porter_pack_and_camp_clear() -> void:
+	var w := _world("field_01", true)
+	var hit := false
+	for i in 12:
+		if w.places.site_of("pinned_porter") >= 0:
+			hit = true
+			break
+		w.places.advance()
+	check(hit, "짐꾼이 나옴")
+	var pack: Array = w._packs.get(Settlements.PACK_WANDER, [])
+	check(pack.size() >= 3, "짐꾼을 에워싼 무리 %d" % pack.size())
+	for m: Enemy in pack.duplicate():
+		m.hp = 0.0
+		w._on_kill(m, Vector2.RIGHT)
+		m.alive = false
+	check(w.flags.has("w_pinned_porter"), "다 쓰러뜨리면 풀림")
+	# 상단이 옮겨 가면 비켜섰던 무리가 다시 선다
+	var total := w._pack_specs.size() + w.places._benched.size()
+	for i in 6:
+		w.places.advance()
+		check(w._pack_specs.size() + w.places._benched.size() == total or w._packs.has(Settlements.PACK_WANDER), "무리 수가 보존됨")
+
+
+func test_home_and_recall_and_save() -> void:
+	var w := _world()
+	w.start_talk("arin", _item(w, "npc:arin")["pos"])
+	check(w.choose_home() and w.places.home == "late_village", "늦불 마을을 귀환지로")
+	w.end_talk("test")
+	w.player.place(w.nav.nearest_walkable(Vector2(75.5, -37.0), 3.0))
+	_run(w, 0.1)
+	w._do_recall()
+	_run(w, 0.1)
+	check(w.map.id == "field_01" and w.player.pos.distance_to(Vector2(146.6, -7.0)) < 2.5, "귀환하면 늦불 마을 %s" % w.player.pos)
+	w.places.meets["trapper"] = 2
+	w.set_flag("q_s22")
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(w.save_state()))
+	var w2 := _world()
+	w2.load_state(saved)
+	_run(w2, 0.05)
+	check(w2.places.home == "late_village" and w2.places.meets_of("trapper") == 2 and w2.places.outing == w.places.outing, "저장·이어 하기")
+	check(w2.nav.walkable(Vector2(30.3, -99.0)), "이어 해도 열린 길")
+	for gid: String in w.map.groups:
+		check(w2.places.site_of(gid) == w.places.site_of(gid), "%s 자리가 그대로" % gid)
+
+
+func test_rumor_marks_map() -> void:
+	var w := _world()
+	w.start_talk("lior", w.player.pos)
+	var t := w.read_topic("rumor")
+	check(t.length() > 10 and not t.contains("{"), "소문 글: %s" % t)
+	check(w.places.marks.size() == 1 and w.read_topic("rumor") == t and w.places.marks.size() == 1, "나들이마다 하나")

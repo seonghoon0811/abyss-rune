@@ -63,6 +63,9 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng) -> Ar
 	for at in npc_spots(map):
 		avoid.append(at)
 		avoid_r.append(npc_clear)
+	for mk in map.markers_of("settle"):   # g1.3.190 거점: 등불 빛이 가장 넓어졌을 때 둘레까지 비운다
+		avoid.append(MapDef.marker_pos(mk))
+		avoid_r.append(float(mk.get("r_lit", mk.get("r", 8.0))) + safe)
 	var count_by_zone: Dictionary = {}
 	var placed := 0
 	for p in cands:
@@ -305,7 +308,10 @@ static func npc_spots(map: MapDef) -> Array[Vector2]:
 	for pr: Dictionary in map.props:
 		if str(pr.get("m", "")) != "npc" or pr.has("until"):
 			continue
-		out.append(Vector2(float(pr["at"][0]), float(pr["at"][1])))
+		var at := Vector2(float(pr["at"][0]), float(pr["at"][1]))
+		if pr.has("group"):   # 옮겨 다니는 사람은 온 자리에서만 비운다(Settlements._clear_camps)
+			continue
+		out.append(at)
 	return out
 
 

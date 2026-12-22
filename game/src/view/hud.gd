@@ -485,8 +485,8 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"recall_cancelled":
 				_say("귀환이 끊겼다")
 			&"recall_done":
-				show_banner("잿불 야영지", 1)
-				_set_zone("잿불 야영지")
+				show_banner(str(e["home"]), 1)
+				_set_zone(str(e["home"]))
 				_say("떠난 자리로 돌아가는 문이 열려 있다 · %s" % str(e["name"]))
 			&"portal_used":
 				show_banner(str(e["name"]), 1)
@@ -507,6 +507,19 @@ func on_events(list: Array[Dictionary]) -> void:
 				_say("%s · 이제 이 길로 드나들 수 있다" % str(e["name"]) if str(e["kind"]) == "back" else "%s · 룬 장막이 걷혔다" % str(e["name"]))
 			&"interact_none":
 				_say("곁에 살필 것이 없다")
+			&"settle_entered":
+				_say("등불 빛 안 · 빛 플라스크 충전" + (" · 이곳 사람에게 귀환지로 부탁할 수 있다" if bool(e["first"]) and bool(e["home"]) else ""))
+			&"home_set":
+				_say("귀환지 · %s" % str(e["name"]))
+			&"mark_added":
+				_say("지도에 자리 하나를 표시했다 · Tab 지도")
+			&"vigil_started":
+				_say(str(e["text"]))
+			&"vigil_failed":
+				show_banner("불이 꺼졌다", 1)
+				_say(str(e["text"]))
+			&"place_solved":
+				_on_place_solved(e)
 
 
 ## 탐험 상호작용을 마침(g1.3.126): 얻은 것 한 줄 + 글이 있으면 기록 창(주검의 사연·비석 탁본).
@@ -525,11 +538,32 @@ func _on_interact_done(e: Dictionary) -> void:
 		"altar":
 			_say("룬 제단의 축복 · 무기 피해 +%d%% · %d초%s" % [roundi(float(e["buff"]) * 100.0), roundi(float(e["buff_time"])),
 				(" · 탁본 %d장이 공명함" % int(e["rubbings"])) if int(e.get("rubbings", 0)) > 0 else ""])
+		"herb":
+			_say("%s를 땄다" % str(e["name"]))
 		_:
 			_say("%s%s" % [str(e["name"]), (" · " + ", ".join(got)) if not got.is_empty() else " · 빈손"])
 	if str(e.get("text", "")) != "":
 		_rec_title.text = "%s · %s" % [str(e["title"]) if str(e["title"]) != "" else str(e["name"]), str(e["place"])]
 		_rec_body.text = "\n".join(UiKit.wrap_words(str(e["text"]), UiKit.serif(), 18, REC_W))
+		_rec.reset_size()
+		_rec_t = 11.0
+		_rec.visible = true
+
+
+## 거점의 부탁·떠돌이의 일이 풀렸다(g1.3.190): 이름 띠 + 달라진 것과 받은 것 한 줄. 기록 조각이면 글 한 장.
+func _on_place_solved(e: Dictionary) -> void:
+	if str(e["title"]) != "":
+		show_banner(str(e["title"]), 2)
+	var parts: PackedStringArray = [str(e["text"])]
+	if int(e.get("shards", 0)) > 0:
+		parts.append("빛 조각 %d" % int(e["shards"]))
+	if bool(e.get("flask", false)):
+		parts.append("빛 플라스크 충전")
+	_say(" · ".join(parts))
+	var rec: Dictionary = (_world.data.settlements.get("records", {}) as Dictionary).get(str(e.get("record", "")), {})
+	if not rec.is_empty():
+		_rec_title.text = str(rec["title"])
+		_rec_body.text = "\n".join(UiKit.wrap_words(str(rec["text"]), UiKit.serif(), 18, REC_W))
 		_rec.reset_size()
 		_rec_t = 11.0
 		_rec.visible = true

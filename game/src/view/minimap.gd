@@ -362,8 +362,15 @@ func _draw_overlay() -> void:
 			"rest":
 				o.draw_circle(sp, 4.5, Color(0, 0, 0, 0.6))
 				o.draw_circle(sp, 3.2, Color(0.5, 1.0, 0.6))
+			"settle":
+				draw_home(o, sp, 1.0, world.places.home == str(mk["id"]))
+				_small_label(sp + Vector2(0, -8), str(mk.get("name", "")), Color(1.0, 0.86, 0.55))
 			_:
 				pass   # 보상 자리는 지도에 미리 찍지 않는다(g1.3.46, 샛길 찾는 맛)
+	for rp in rumor_marks(world, world.map):
+		var rs := _to_screen(rp, p, scale_px)
+		if rs.distance_to(c) < lim:
+			draw_rumor(o, rs, 1.0)
 	# 닫힌 문(g1.3.178): 길을 가로지르는 주황 막대 — 열면 사라진다
 	for dr in world.map.doors:
 		var da := MapDef.marker_pos(dr)
@@ -394,7 +401,7 @@ func _draw_overlay() -> void:
 				o.draw_colored_polygon(PackedVector2Array([sz + Vector2(-3, 3), sz + Vector2(0, -4), sz + Vector2(3, 3)]), Color(1.0, 0.7, 0.3))
 				_small_label(sz + Vector2(0, -8), str(z.get("name", "")), Color(1.0, 0.86, 0.55))
 	# 돌아가는 문(귀환)
-	if not world.portal.is_empty() and world.map.id == world.data.str_of("world.start_map"):
+	if world.portal_here():
 		var spp := _to_screen(world.portal["at"], p, scale_px)
 		if spp.distance_to(c) < lim:
 			o.draw_arc(spp, 5.0, 0.0, TAU, 18, Color(1.0, 0.8, 0.45), 2.0)
@@ -478,3 +485,28 @@ func _is_seen(at: Vector2) -> bool:
 		if q.x >= 0 and q.y >= 0 and q.x < _seen.get_width() and q.y < _seen.get_height() and _seen.get_pixel(q.x, q.y).a > 0.0:
 			return true
 	return false
+
+
+## 거점 표시(야영지와 같은 불꽃 세모). 귀환지로 고른 곳은 둘레에 고리.
+static func draw_home(ci: CanvasItem, at: Vector2, k: float, chosen: bool) -> void:
+	ci.draw_circle(at, 4.0 * k, Color(0, 0, 0, 0.6))
+	ci.draw_colored_polygon(PackedVector2Array([at + Vector2(-3, 3) * k, at + Vector2(0, -4) * k, at + Vector2(3, 3) * k]), Color(1.0, 0.7, 0.3))
+	if chosen:
+		ci.draw_arc(at, 7.0 * k, 0.0, TAU, 20, Color(1.0, 0.84, 0.5, 0.8), 1.5)
+
+
+## 소문으로 표시된 자리(이 지도의 것, 아직 안 끝낸 것만).
+static func rumor_marks(w: World, m: MapDef) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for mk in m.markers:
+		var key := m.id + "/" + str(mk.get("id", ""))
+		if w.places.marks.has(key) and not w.inter.done.has(key):
+			out.append(MapDef.marker_pos(mk))
+	return out
+
+
+## 소문 자리: 가운데가 빈 호박빛 가위표.
+static func draw_rumor(ci: CanvasItem, at: Vector2, k: float) -> void:
+	for d: Vector2 in [Vector2(1, 1), Vector2(1, -1), Vector2(-1, 1), Vector2(-1, -1)]:
+		ci.draw_line(at + d * 1.6 * k, at + d * 4.6 * k, Color(0, 0, 0, 0.7), 3.4 * k)
+		ci.draw_line(at + d * 1.6 * k, at + d * 4.4 * k, Color(1.0, 0.72, 0.34), 1.7 * k)

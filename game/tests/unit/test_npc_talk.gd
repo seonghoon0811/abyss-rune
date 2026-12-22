@@ -30,19 +30,27 @@ func _person_item(w: World, who: String) -> Dictionary:
 	return w.inter.items[i] if i >= 0 else {}
 
 
+const CAMP := ["sera", "durgan", "masked", "reader", "gatekeeper", "freed_one", "freed_miner", "freed_digger"]
+
+
 func test_only_named_people_with_talk() -> void:
 	var w := _world()
 	var talk := {}
 	for it in w.inter.items:
 		if it["what"] == "npc":
 			talk[it["talk"]] = it
-	check(talk.size() == 8, "말 걸 수 있는 사람 8명(이름 있는 사람): %s" % str(talk.keys()))
+	var under := World.new(default_data(), 3, "under_01")
+	for it in under.inter.items:
+		if it["what"] == "npc":
+			talk[it["talk"]] = it
+	for who: String in CAMP:
+		check(talk.has(who), "야영지 사람 %s" % who)
 	for who: String in talk:
 		check(not w.data.person(who).is_empty(), "%s: npcs.json에 있음" % who)
 		check(str(talk[who]["name"]) == str(w.data.person(who)["name"]), "%s: 지도 이름 = 데이터 이름" % who)
 	# 지도 데이터의 talk 키가 npcs.json에 다 있나 · npcs.json 사람이 지도에 다 있나
 	for who: Variant in w.data.npcs:
-		check(talk.has(str(who)), "npcs.json %s가 야영지에 있음" % who)
+		check(talk.has(str(who)), "npcs.json %s가 지도에 있음" % who)
 	var unnamed := 0
 	for pr in w.map.props:
 		if str(pr.get("m", "")) == "npc" and not pr.has("talk"):
@@ -136,5 +144,6 @@ func test_npc_data_valid() -> void:
 	var total := 0
 	for who: Variant in d.npcs:
 		total += (d.npcs[who]["topics"] as Array).size()
-		check((d.npcs[who]["topics"] as Array).size() >= 3, "%s 화제 셋 이상" % who)
+		# 야영지 사람은 셋 이상, 길에서 만나는 사람(g1.3.190~)은 하나 이상
+		check((d.npcs[who]["topics"] as Array).size() >= (3 if who in CAMP else 1), "%s 화제 수" % who)
 	check(total >= 35, "화제 %d개" % total)

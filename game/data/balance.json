@@ -3698,7 +3698,7 @@
       "rubble": 1.4,
       "cage": 1.2,
       "door": 1.4,
-      "beacon": 2.4
+      "beacon": 2.4, "herb": 0.9
     },
     "block_r": {
       "cache": 0.7,
