@@ -12,6 +12,7 @@ extends Node3D
 ## 모양은 모두 이 노드가 그 자리에서 짓는다(메시 = 원뿔·원기둥·판, 재질은 종류마다 하나를 같이 씀). 불은 FireFx 묶음.
 
 const SIGIL_SHADER: Shader = preload("res://src/view/shaders/rune_sigil.gdshader")
+const CHUNKS: PackedScene = preload("res://assets/fx/slab_chunks.glb")   ## 깨진 돌 덩어리(tools/fx/build_slabs.py)
 const ROCK_ALB: Texture2D = preload("res://assets/textures/ground_trail_diff.jpg")
 
 const COL_SOUL := Color(0.62, 1.0, 0.8)
@@ -23,14 +24,15 @@ const COL_FIRE := Color(1.0, 0.5, 0.15)
 var impact: GroundImpact        ## 먼지·패인 땅(CombatFx.impact)
 var combat: CombatFx            ## 충격 고리·불꽃·땅 갈라짐
 
-var _spike_mesh: Dictionary = {}     ## 종류 → CylinderMesh(원뿔)
+var _spike_mesh: Dictionary = {}     ## 종류 → 가시 메시(SpikeMesh)
 var _mats: Dictionary = {}           ## 종류 → 재질
+var _rock_meshes: Array[Mesh] = []
 var _quad: QuadMesh
 var _plane: PlaneMesh
 var _tube: CylinderMesh
 var _beam_tex: GradientTexture2D
 var _disc_tex: GradientTexture2D
-var _pillar_tex: GradientTexture2D
+var _pillar_tex: Texture2D
 var _link_mesh: TorusMesh
 var _items: Array[Dictionary] = []   ## 살아 있는 조각: {node, kind, t, life, ...}
 var _rng := RandomNumberGenerator.new()
@@ -57,38 +59,15 @@ func _ready() -> void:
 	_link_mesh.ring_segments = 6
 	_beam_tex = _grad_tex(false, [0.0, 0.42, 0.5, 0.58, 1.0], [0.0, 0.55, 1.0, 0.55, 0.0])
 	_disc_tex = _grad_tex(true, [0.0, 0.55, 0.85, 1.0], [0.9, 0.6, 0.25, 0.0])
-	_pillar_tex = _grad_tex(false, [0.0, 0.15, 0.6, 1.0], [0.0, 1.0, 0.45, 0.0])
-	# 가시 모양: 뼈(둥근 8면, 조금 굵게) · 결정(6면 각진) · 촉수(가늘고 긴 4면) · 결정 벽(굵은 6면)
-	_spike_mesh["bone"] = _cone(8)
-	_spike_mesh["crystal"] = _cone(6)
-	_spike_mesh["tendril"] = _cone(5)
-	var bone := StandardMaterial3D.new()
-	bone.albedo_color = Color(0.78, 0.74, 0.64)
-	bone.roughness = 0.75
-	bone.emission_enabled = true
-	bone.emission = Color(0.3, 0.45, 0.36)
-	bone.emission_energy_multiplier = 0.25
-	_mats["bone"] = bone
-	var cr := StandardMaterial3D.new()
-	cr.albedo_color = Color(0.55, 0.85, 1.0)
-	cr.metallic = 0.3
-	cr.roughness = 0.12
-	cr.emission_enabled = true
-	cr.emission = COL_CRYSTAL
-	cr.emission_energy_multiplier = 1.6
-	cr.rim_enabled = true
-	cr.rim = 0.8
-	_mats["crystal"] = cr
-	var vd := StandardMaterial3D.new()
-	vd.albedo_color = Color(0.05, 0.02, 0.07)
-	vd.roughness = 0.35
-	vd.emission_enabled = true
-	vd.emission = COL_VOID
-	vd.emission_energy_multiplier = 0.9
-	vd.rim_enabled = true
-	vd.rim = 1.0
-	vd.rim_tint = 1.0
-	_mats["tendril"] = vd
+	_pillar_tex = _pillar_image()
+	for k: String in SpikeMesh.PROFILE:   # 뼈 창·결정 기둥·촉수(g1.3.200: 원뿔 → 제 모양)
+		_spike_mesh[k] = SpikeMesh.mesh(k)
+		_mats[k] = SpikeMesh.material(k)
+	var chunks := CHUNKS.instantiate()
+	for c: Node in chunks.find_children("*", "MeshInstance3D", true, false):
+		var cm := (c as MeshInstance3D).mesh
+		_rock_meshes.append(cm)
+	chunks.free()
 	var rock := StandardMaterial3D.new()
 	rock.albedo_texture = ROCK_ALB
 	rock.albedo_color = Color(0.55, 0.5, 0.46)
@@ -297,17 +276,6 @@ func _col(fx: String) -> Color:
 
 # ───────────────────────────── 조각 만들기 ─────────────────────────────
 
-func _cone(seg: int) -> CylinderMesh:
-	var m := CylinderMesh.new()
-	m.top_radius = 0.0
-	m.bottom_radius = 1.0
-	m.height = 1.0
-	m.radial_segments = seg
-	m.rings = 1
-	m.cap_bottom = false
-	return m
-
-
 ## 가시 하나: 땅 밑에서 솟았다(0.07초) 머물고(hold) 가라앉음. 기울기 tilt(라디안)·바깥 방향 lean.
 func _spike(kind: String, at: Vector3, r: float, h: float, delay: float, hold := 0.55, lean := Vector3.ZERO) -> void:
 	var mi := MeshInstance3D.new()
@@ -325,13 +293,14 @@ func _spike(kind: String, at: Vector3, r: float, h: float, delay: float, hold :=
 
 
 func _spike_line(kind: String, at: Vector3, fwd: Vector3, length: float, r: float, h: float, step_t: float) -> void:
-	var n := clampi(int(length / (r * 1.25)), 3, 14)
+	var thin := 0.42 if kind == "crystal" else 0.2
+	var n := clampi(int(length / (r * (1.25 if kind == "crystal" else 0.62))), 3, 22)
 	var side := Vector3(-fwd.z, 0, fwd.x)
 	for i in n:
 		var u := (float(i) + 0.5) / float(n)
-		var p := at + fwd * length * u + side * _rng.randf_range(-0.25, 0.25) * r
+		var p := at + fwd * length * u + side * _rng.randf_range(-0.45, 0.45) * r
 		var k := lerpf(0.8, 1.15, _rng.randf())
-		_spike(kind, p, r * 0.42 * k, h * k * lerpf(0.8, 1.15, u), step_t * float(i), 0.45, fwd * 0.35)
+		_spike(kind, p, r * thin * k, h * k * lerpf(0.8, 1.15, u), step_t * float(i) * (1.0 if kind == "crystal" else 0.5), 0.45, fwd * 0.35)
 
 
 func _spike_ring(kind: String, at: Vector3, radius: float, n: int, r: float, h: float, hold := 0.5) -> void:
@@ -340,7 +309,7 @@ func _spike_ring(kind: String, at: Vector3, radius: float, n: int, r: float, h: 
 		var a := off + TAU * float(i) / float(n)
 		var d := Vector3(cos(a), 0, sin(a))
 		var k := lerpf(0.75, 1.2, _rng.randf())
-		_spike(kind, at + d * radius, r * 0.4 * k, h * k, _rng.randf_range(0.0, 0.05), hold, d * 0.3)
+		_spike(kind, at + d * radius, r * (0.4 if kind == "crystal" else 0.2) * k, h * k, _rng.randf_range(0.0, 0.05), hold, d * 0.3)
 
 
 func _spike_cluster(kind: String, at: Vector3, radius: float, r: float, h: float) -> void:
@@ -399,7 +368,10 @@ func _disc(at: Vector3, radius: float, col: Color, delay: float, life: float, gr
 
 ## 빛기둥: 땅에서 솟아 위로 옅어짐.
 func _pillar(at: Vector3, radius: float, height: float, col: Color, life: float) -> void:
-	var mi := _glow_node(_tube, _pillar_tex, col)
+	var mi := _glow_node(_quad, _pillar_tex, col)
+	(mi.material_override as StandardMaterial3D).billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+	(mi.material_override as StandardMaterial3D).billboard_keep_scale = true
+	radius *= 2.6
 	mi.position = at + Vector3(0, height * 0.5, 0)
 	mi.scale = Vector3(radius, height, radius)
 	add_child(mi)
@@ -444,13 +416,12 @@ func _falling_rock(at: Vector3, r: float, delay: float) -> void:
 	var fall := minf(0.45, delay)
 	for i in 3:
 		var mi := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(1, 1, 1)
-		mi.mesh = bm
+		mi.mesh = _rock_meshes[i % _rock_meshes.size()]   # g1.3.200: 네모 상자 → 깨진 돌 덩어리
 		mi.material_override = _mats["rock"]
 		var s := r * (0.42 if i == 0 else 0.24) * _rng.randf_range(0.8, 1.2)
 		var off := Vector3(_rng.randf_range(-0.5, 0.5), 0, _rng.randf_range(-0.5, 0.5)) * r * (0.0 if i == 0 else 1.0)
-		mi.basis = Basis.from_euler(Vector3(_rng.randf() * TAU, _rng.randf() * TAU, _rng.randf() * TAU)).scaled(Vector3(s, s * 0.8, s * 1.1))
+		var fit := s / maxf(mi.mesh.get_aabb().get_longest_axis_size(), 0.01) * 1.25
+		mi.basis = Basis.from_euler(Vector3(_rng.randf() * TAU, _rng.randf() * TAU, _rng.randf() * TAU)).scaled(Vector3.ONE * fit)
 		mi.visible = false
 		add_child(mi)
 		var land := at + off + Vector3(0, s * 0.3, 0)
@@ -591,6 +562,20 @@ func _fade_ring(at: Vector3, radius: float) -> void:
 			if t < 0.07 + hold:
 				it["hold"] = maxf(t - 0.07, 0.0)
 				it["life"] = 0.07 + float(it["hold"]) + 0.2
+
+
+## 빛기둥 그림: 가로로 부드럽게 옅어지고(가운데 심), 위로 갈수록 가늘고 흐려짐. 결은 세로로 흐르는 줄.
+func _pillar_image() -> Texture2D:
+	var img := Image.create(64, 128, false, Image.FORMAT_RGBA8)
+	for y in 128:
+		var up := 1.0 - float(y) / 127.0
+		for x in 64:
+			var u := absf(float(x) - 31.5) / 31.5
+			var w := lerpf(0.95, 0.45, up)
+			var body := pow(maxf(1.0 - u / w, 0.0), 1.8)
+			var streak := 0.72 + 0.28 * sin(float(x) * 0.9 + sin(float(y) * 0.05) * 2.0) * sin(float(x) * 0.37 + 1.0)
+			img.set_pixel(x, y, Color(1, 1, 1, body * streak * pow(1.0 - up, 0.8) * smoothstep(0.0, 0.04, up)))
+	return ImageTexture.create_from_image(img)
 
 
 func _grad_tex(radial: bool, offs: Array, alphas: Array) -> GradientTexture2D:

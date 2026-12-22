@@ -74,6 +74,12 @@ func _one(id: String, kind: String, stand: Vector2, times: Array) -> void:
 		await process_frame
 	e.pos = stand - ahead * float(_opt["gap"])
 	e.set("_gap", 99.0)
+	_world.set("_enemy_pending", [] as Array[Dictionary])
+	for i in 90:   # 부르자마자 쓴 기술이 있으면 그 자국이 걷힐 때까지
+		e.set("_gap", 99.0)
+		await process_frame
+	_world.player.place(stand)
+	e.pos = stand - ahead * float(_opt["gap"])
 	var md: Dictionary = e.call("_move_def", id)
 	e.call("_start_move", md, _world)
 	var film := float(_opt["film"])

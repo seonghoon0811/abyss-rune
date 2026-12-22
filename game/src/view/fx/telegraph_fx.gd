@@ -31,13 +31,13 @@ const MATTER := {
 	"sweep": [Mode.SWEEP, Color(1.0, 0.27, 0.15), Color(1.0, 0.84, 0.70), Color(0.23, 0.20, 0.18), "", 0.0],
 	"gouge": [Mode.GOUGE, Color(1.0, 0.26, 0.13), Color(1.0, 0.82, 0.64), Color(0.23, 0.20, 0.18), "chunk", 0.0],
 	"iron": [Mode.GOUGE, Color(1.0, 0.36, 0.10), Color(1.0, 0.88, 0.62), Color(0.18, 0.17, 0.17), "", 1.2],
-	"bone": [Mode.EARTH, Color(0.42, 0.95, 0.66), Color(0.90, 1.0, 0.90), Color(0.17, 0.19, 0.17), "bone", 0.0],
-	"soul": [Mode.SOUL, Color(0.40, 0.98, 0.68), Color(0.88, 1.0, 0.92), Color(0.10, 0.15, 0.13), "", 1.6],
-	"void": [Mode.VOID, Color(0.60, 0.24, 1.0), Color(0.93, 0.80, 1.0), Color(0.09, 0.05, 0.13), "tendril", 0.8],
+	"bone": [Mode.EARTH, Color(0.46, 0.80, 0.62), Color(0.88, 0.98, 0.90), Color(0.17, 0.19, 0.17), "bone", 0.0],
+	"soul": [Mode.SOUL, Color(0.42, 0.80, 0.64), Color(0.86, 0.98, 0.92), Color(0.08, 0.12, 0.11), "", 1.6],
+	"void": [Mode.VOID, Color(0.58, 0.30, 0.78), Color(0.94, 0.82, 0.98), Color(0.09, 0.05, 0.13), "tendril", 0.8],
 	"char": [Mode.CHAR, Color(1.0, 0.33, 0.07), Color(1.0, 0.88, 0.58), Color(0.14, 0.12, 0.11), "", 1.4],
 	"shadow": [Mode.SHADOW, Color(1.0, 0.42, 0.24), Color(1.0, 0.90, 0.80), Color(0.10, 0.09, 0.09), "chunk", 0.0],
 	"rune": [Mode.RUNE, Color(1.0, 0.72, 0.36), Color(1.0, 0.97, 0.88), Color(0.17, 0.17, 0.18), "", 0.8],
-	"crystal": [Mode.CRYSTAL, Color(0.34, 0.78, 1.0), Color(0.90, 0.98, 1.0), Color(0.16, 0.22, 0.27), "crystal", 0.0],
+	"crystal": [Mode.CRYSTAL, Color(0.38, 0.70, 0.90), Color(0.90, 0.97, 1.0), Color(0.16, 0.22, 0.27), "crystal", 0.0],
 }
 
 ## 기술 연출 이름(balance boss.moves.*.strikes[].fx) → 재질. 모르는 이름은 땅.
@@ -52,8 +52,8 @@ const BY_FX := {
 
 ## 조각: [수/m², 반지름, 높이, 가장자리에 몰림(0~1)]
 const BIT := {
-	"chunk": [2.2, 0.11, 0.10, 0.35], "bone": [2.0, 0.065, 0.42, 0.25],
-	"crystal": [2.4, 0.075, 0.34, 0.6], "tendril": [1.3, 0.05, 0.50, 0.7],
+	"chunk": [2.2, 0.11, 0.10, 0.35], "bone": [2.4, 0.05, 0.42, 0.25],
+	"crystal": [2.4, 0.075, 0.34, 0.6], "tendril": [1.5, 0.045, 0.55, 0.7],
 }
 
 var _slots: Array[Dictionary] = []   ## {mi, mat, on, t, life, hold, owner, beat, tick, ...}
@@ -292,34 +292,8 @@ func _make_bits(kind: String) -> Dictionary:
 		mat.albedo_color = Color(0.62, 0.56, 0.52)
 		mat.roughness = 0.95
 	else:
-		var cone := CylinderMesh.new()
-		cone.top_radius = 0.0
-		cone.bottom_radius = 1.0
-		cone.height = 1.0
-		cone.radial_segments = {"bone": 7, "crystal": 5, "tendril": 5}[kind]
-		cone.rings = 1
-		cone.cap_bottom = false
-		mm.mesh = cone
-		mat.emission_enabled = true
-		match kind:
-			"bone":
-				mat.albedo_color = Color(0.80, 0.77, 0.68)
-				mat.roughness = 0.7
-				mat.emission = Color(0.25, 0.42, 0.33)
-				mat.emission_energy_multiplier = 0.3
-			"crystal":
-				mat.albedo_color = Color(0.45, 0.78, 0.95)
-				mat.roughness = 0.1
-				mat.metallic = 0.3
-				mat.emission = Color(0.3, 0.72, 1.0)
-				mat.emission_energy_multiplier = 1.1
-			"tendril":
-				mat.albedo_color = Color(0.05, 0.02, 0.08)
-				mat.roughness = 0.3
-				mat.rim_enabled = true
-				mat.rim_tint = 1.0
-				mat.emission = Color(0.45, 0.16, 0.85)
-				mat.emission_energy_multiplier = 0.7
+		mm.mesh = SpikeMesh.mesh(kind)
+		mat = SpikeMesh.material(kind)
 	mm.instance_count = N_BIT
 	mm.visible_instance_count = 0
 	var node := MultiMeshInstance3D.new()

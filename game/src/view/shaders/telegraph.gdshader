@@ -89,9 +89,9 @@ void fragment() {
 	// 가장자리 흔들림: 재질마다. 판정보다 안쪽으로만 6cm까지(보이는 것보다 넓게 맞지 않게)
 	float wob = 0.0;
 	if (mode <= 2 || mode == 5 || mode == 6) {
-		wob = (fl.b - 0.5) * 0.12;
+		wob = (fl.g - 0.5) * 0.16 + (fl.b - 0.5) * 0.05;
 	} else if (mode == 3 || mode == 4) {
-		wob = (texture(flow_tex, uv * 1.6 + vec2(TIME * 0.05, -TIME * 0.03)).r - 0.4) * 0.16;
+		wob = (texture(flow_tex, uv * 1.4 + vec2(TIME * 0.05, -TIME * 0.03)).g - 0.5) * 0.26;
 	} else if (mode == 8) {
 		wob = (texture(crystal_tex, uv).a - 0.5) * 0.2;
 	}
@@ -193,9 +193,9 @@ void fragment() {
 		slope = (vec2(s1.g, s2.g) - 0.5) * 0.7;
 		rough = mode == 4 ? 0.18 : 0.6;
 		if (mode == 3) {
-			dark = 0.50 + 0.18 * s2.a;
-			glow = pow(strand, 1.5) * 1.15 + 0.07 * s2.g;
-			heart = pow(strand, 4.0) * 0.5 + surge * pow(strand, 2.0) * 0.4;
+			dark = 0.62 + 0.18 * s2.a;
+			glow = pow(strand, 2.4) * 1.5 + 0.04 * s2.g;
+			heart = pow(strand, 5.0) * 0.45 + surge * pow(strand, 2.0) * 0.4;
 		} else {
 			float hole = smoothstep(0.0, 0.7, d);
 			dark = 0.80 + 0.16 * hole;
@@ -265,7 +265,7 @@ void fragment() {
 	}
 
 	// ── 가장자리: 판정선. 밝은 심 + 안쪽으로 스미는 빛 ──
-	float ew = (mode == 7 ? 0.030 : mix(0.018, 0.055, smoothstep(0.3, 0.7, fl.b))) * edge_w;
+	float ew = (mode == 7 ? 0.030 : mix(0.016, 0.042, smoothstep(0.3, 0.7, fl.g))) * edge_w;
 	float line = smoothstep(ew, ew * 0.35, abs(de - 0.03));
 	float nick = mode == 7 ? 1.0 : mix(0.6, 1.0, smoothstep(0.28, 0.5, fl.b));
 	if (mode == 7) {      // 룬: 안쪽에 얇은 둘째 줄 + 눈금
@@ -284,10 +284,12 @@ void fragment() {
 	float breathe = 1.0 + hold * (0.12 * sin(TIME * 3.0 + seed) + 0.55 * beat);
 	float cool = exp(-after * 9.0);           // 빛은 바로 꺼짐
 
-	float g_all = (glow * grown + lead * (0.045 + glow * 1.1)) * in_k * (0.85 + (mode == 3 || mode == 4 ? 0.55 : 1.5) * surge) * breathe
-		+ edge * (0.95 + 0.9 * surge) * mix(1.0, 0.8, hold) + seep * (0.20 + 0.35 * surge + 0.10 * hold) * breathe;
-	float h_all = (heart * grown * in_k + edge * (0.42 + 0.5 * surge)) * breathe;
-	vec3 lit = hot * g_all * 1.25 + core * h_all * 1.15;
+	// 세상은 잿빛, 빛은 틈에만(그래픽 컨셉 대조표): 평소엔 낮게 타다가 때리기 직전에만 확 오른다
+	float low = mix(0.52, 1.0, surge);
+	float g_all = (glow * grown + lead * (0.03 + glow * 0.9)) * in_k * low * (mode == 3 || mode == 4 ? 0.85 : 1.0 + 0.7 * surge) * breathe
+		+ edge * (0.62 + 0.75 * surge) * mix(1.0, 0.85, hold) + seep * (0.085 + 0.26 * surge + 0.05 * hold) * breathe;
+	float h_all = (heart * grown * in_k * low + edge * (0.34 + 0.42 * surge)) * breathe;
+	vec3 lit = hot * g_all * 1.2 + core * h_all;
 	lit *= cool * shown;
 
 	float body = dark * in_k * mix(0.62, 1.0, grown);
