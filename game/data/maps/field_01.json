@@ -1926,6 +1926,319 @@
    "cover": "gravel"
   },
   {
+   "shape": "poly",
+   "pts": [
+    [
+     0,
+     -40
+    ],
+    [
+     5,
+     -58
+    ],
+    [
+     18,
+     -74
+    ],
+    [
+     40,
+     -80
+    ],
+    [
+     58,
+     -72
+    ],
+    [
+     60,
+     -55
+    ],
+    [
+     50,
+     -42
+    ],
+    [
+     30,
+     -36
+    ],
+    [
+     12,
+     -34
+    ]
+   ],
+   "look": "grass",
+   "id": "wide_post",
+   "edge": "farm",
+   "cover": "grass"
+  },
+  {
+   "shape": "poly",
+   "pts": [
+    [
+     30,
+     -88
+    ],
+    [
+     42,
+     -100
+    ],
+    [
+     60,
+     -104
+    ],
+    [
+     70,
+     -96
+    ],
+    [
+     66,
+     -86
+    ],
+    [
+     50,
+     -82
+    ]
+   ],
+   "look": "grass",
+   "id": "wide_wall",
+   "edge": "ruin",
+   "cover": "grass"
+  },
+  {
+   "shape": "poly",
+   "pts": [
+    [
+     108,
+     -50
+    ],
+    [
+     112,
+     -66
+    ],
+    [
+     124,
+     -80
+    ],
+    [
+     138,
+     -80
+    ],
+    [
+     140,
+     -62
+    ],
+    [
+     132,
+     -46
+    ],
+    [
+     118,
+     -40
+    ]
+   ],
+   "look": "ash",
+   "id": "wide_rise",
+   "edge": "rocks",
+   "cover": "gravel"
+  },
+  {
+   "shape": "poly",
+   "pts": [
+    [
+     116,
+     -30
+    ],
+    [
+     124,
+     -40
+    ],
+    [
+     140,
+     -44
+    ],
+    [
+     152,
+     -36
+    ],
+    [
+     150,
+     -20
+    ],
+    [
+     138,
+     -12
+    ],
+    [
+     124,
+     -14
+    ]
+   ],
+   "look": "farm",
+   "id": "wide_farm_e",
+   "edge": "farm",
+   "cover": "grass"
+  },
+  {
+   "shape": "poly",
+   "pts": [
+    [
+     70,
+     -2
+    ],
+    [
+     90,
+     -4
+    ],
+    [
+     110,
+     -2
+    ],
+    [
+     112,
+     12
+    ],
+    [
+     92,
+     18
+    ],
+    [
+     72,
+     14
+    ]
+   ],
+   "look": "farm",
+   "id": "wide_farm_s",
+   "edge": "farm",
+   "cover": "grass"
+  },
+  {
+   "shape": "poly",
+   "pts": [
+    [
+     2,
+     4
+    ],
+    [
+     14,
+     -2
+    ],
+    [
+     28,
+     2
+    ],
+    [
+     34,
+     14
+    ],
+    [
+     28,
+     28
+    ],
+    [
+     14,
+     30
+    ],
+    [
+     2,
+     22
+    ]
+   ],
+   "look": "grass",
+   "id": "wide_village",
+   "edge": "town",
+   "cover": "grass"
+  },
+  {
+   "shape": "poly",
+   "pts": [
+    [
+     166,
+     -94
+    ],
+    [
+     178,
+     -102
+    ],
+    [
+     192,
+     -96
+    ],
+    [
+     194,
+     -80
+    ],
+    [
+     178,
+     -74
+    ],
+    [
+     168,
+     -80
+    ]
+   ],
+   "look": "ash",
+   "id": "wide_plateau",
+   "edge": "rocks",
+   "cover": "gravel"
+  },
+  {
+   "shape": "poly",
+   "pts": [
+    [
+     142,
+     -72
+    ],
+    [
+     158,
+     -80
+    ],
+    [
+     166,
+     -66
+    ],
+    [
+     160,
+     -48
+    ],
+    [
+     146,
+     -46
+    ]
+   ],
+   "look": "grass",
+   "id": "wide_east",
+   "edge": "rocks",
+   "cover": "grass"
+  },
+  {
+   "shape": "poly",
+   "pts": [
+    [
+     58,
+     -72
+    ],
+    [
+     68,
+     -84
+    ],
+    [
+     80,
+     -80
+    ],
+    [
+     80,
+     -66
+    ],
+    [
+     64,
+     -60
+    ]
+   ],
+   "look": "stone",
+   "id": "wide_court_w",
+   "edge": "ruin",
+   "cover": "grass"
+  },
+  {
    "shape": "path",
    "pts": [
     [
@@ -4336,6 +4649,16 @@
    "text": "풀려난 발굴꾼이 잿불 야영지로 떠났다"
   },
   {
+   "id": "lamp_farm_s",
+   "type": "lamp",
+   "at": [
+    92,
+    6
+   ],
+   "r": 2.8,
+   "name": "남쪽 밭"
+  },
+  {
    "id": "sink_village",
    "type": "exit",
    "to": "under_01",
@@ -4394,7 +4717,8 @@
     "b1_path",
     "b1_squeeze",
     "b1_pocket",
-    "loop_west"
+    "loop_west",
+    "wide_post"
    ]
   },
   {
@@ -4407,7 +4731,10 @@
     "loop_east",
     "b4_path",
     "b4_pocket",
-    "cut_west"
+    "cut_west",
+    "wide_farm_e",
+    "wide_farm_s",
+    "wide_east"
    ]
   },
   {
@@ -4419,7 +4746,9 @@
     "z3_keep",
     "b3_path",
     "b3_squeeze",
-    "b3_pocket"
+    "b3_pocket",
+    "wide_wall",
+    "wide_court_w"
    ]
   },
   {
@@ -4428,7 +4757,9 @@
    "areas": [
     "z4_plateau",
     "b5_path",
-    "b5_pocket"
+    "b5_pocket",
+    "wide_rise",
+    "wide_plateau"
    ]
   },
   {
@@ -4466,6 +4797,7 @@
    "areas": [
     "s_path",
     "s_village",
+    "wide_village",
     "sink_village_p"
    ]
   },
@@ -8321,6 +8653,93 @@
     "발굴지 고리 문 밑에 계단이 있었소.",
     "공방 사람들은 그걸 「도관」이라 불렀지."
    ]
+  },
+  {
+   "m": "rune_lamp",
+   "at": [
+    92,
+    6
+   ],
+   "yaw": 45,
+   "r": 0.45,
+   "h": 2.6,
+   "lit": false,
+   "id": "lamp_farm_s"
+  },
+  {
+   "m": "rubble_b",
+   "at": [
+    32.5,
+    -87.5
+   ],
+   "yaw": 67
+  },
+  {
+   "m": "sacks",
+   "at": [
+    138.5,
+    -13.5
+   ],
+   "yaw": 134,
+   "r": 0.6
+  },
+  {
+   "m": "fallen_log",
+   "at": [
+    126.5,
+    -23.5
+   ],
+   "yaw": 201
+  },
+  {
+   "m": "crate",
+   "at": [
+    108.5,
+    12.5
+   ],
+   "yaw": 268,
+   "r": 0.5
+  },
+  {
+   "m": "stump",
+   "at": [
+    78.5,
+    12.5
+   ],
+   "yaw": 335
+  },
+  {
+   "m": "grave_marker",
+   "at": [
+    20.5,
+    14.5
+   ],
+   "yaw": 42,
+   "r": 0.25
+  },
+  {
+   "m": "crystal_cluster_b",
+   "at": [
+    180.5,
+    -75.5
+   ],
+   "yaw": 109
+  },
+  {
+   "m": "ruin_beam",
+   "at": [
+    164.5,
+    -63.5
+   ],
+   "yaw": 176
+  },
+  {
+   "m": "stump",
+   "at": [
+    144.5,
+    -65.5
+   ],
+   "yaw": 243
   },
   {
    "m": "log_bench",

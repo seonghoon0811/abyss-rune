@@ -988,6 +988,57 @@ def field_01():
         dict(id='z3', name='무너진 성벽', areas=['z3_court', 'z3_north', 'z3_keep', 'b3_path', 'b3_squeeze', 'b3_pocket']),
         dict(id='z4', name='거대 화로 고원', areas=['z4_plateau', 'b5_path', 'b5_pocket']),
     ] + rz
+    # g1.3.182 너른 땅(성훈 님 12-22 「맵 구성을 더 많이 넓혀야 해. 지금은 맵도 너무 좁고」): 들판이 길 그물이라 걷는 곳이
+    # 경계 상자의 25%뿐이었다. 길 사이 빈 땅을 구역마다 다닐 수 있는 너른 들·풀밭으로 — 길은 그대로 '길', 그 사이를 가로질러 다닌다.
+    # 큰 것(무너진 성 78~104·-108~-95, 광맥 절벽 (50, 20), 묘소 입구 언덕)과는 떨어뜨림. 가장자리 높낮이·숲 띠는 걷는 곳에서 다시 계산된다.
+    zone_by = {z['id']: z for z in zones}
+    for fid, zid, look, edge, pts in [
+            ('wide_post', 'z1', 'grass', 'farm', [(0, -40), (5, -58), (18, -74), (40, -80), (58, -72), (60, -55), (50, -42), (30, -36), (12, -34)]),
+            ('wide_wall', 'z3', 'grass', 'ruin', [(30, -88), (42, -100), (60, -104), (70, -96), (66, -86), (50, -82)]),
+            ('wide_rise', 'z4', 'ash', 'rocks', [(108, -50), (112, -66), (124, -80), (138, -80), (140, -62), (132, -46), (118, -40)]),
+            ('wide_farm_e', 'z2', 'farm', 'farm', [(116, -30), (124, -40), (140, -44), (152, -36), (150, -20), (138, -12), (124, -14)]),
+            ('wide_farm_s', 'z2', 'farm', 'farm', [(70, -2), (90, -4), (110, -2), (112, 12), (92, 18), (72, 14)]),
+            ('wide_village', 'z7', 'grass', 'town', [(2, 4), (14, -2), (28, 2), (34, 14), (28, 28), (14, 30), (2, 22)]),
+            ('wide_plateau', 'z4', 'ash', 'rocks', [(166, -94), (178, -102), (192, -96), (194, -80), (178, -74), (168, -80)]),
+            ('wide_east', 'z2', 'grass', 'rocks', [(142, -72), (158, -80), (166, -66), (160, -48), (146, -46)]),
+            ('wide_court_w', 'z3', 'stone', 'ruin', [(58, -72), (68, -84), (80, -80), (80, -66), (64, -60)])]:
+        areas.append(poly(pts, look, id=fid, edge=edge))
+        if zid in zone_by:
+            zone_by[zid]['areas'].append(fid)
+        else:
+            for z in zones:
+                if z['id'] == zid:
+                    z['areas'].append(fid)
+    # 너른 땅 볼거리(g1.3.182, 지도 기준 「빈손 걷기 16m 안에 볼거리」): 새 땅에서 볼거리가 가장 먼 자리부터 그 땅 성격의 소품을 하나씩
+    # (밭 = 수레·짐·말뚝 · 풀밭 = 돌무더기·들보·쓰러진 나무 · 고원 재 = 룬 공학 파편·결정 · 성벽 안 = 깨진 석재), 14m 안이 될 때까지.
+    # 귀환 등불은 남쪽 밭 한가운데에 하나 더(등불 간격 82m).
+    lamps.append(dict(id='lamp_farm_s', type='lamp', at=[92, 6], r=2.8, name='남쪽 밭'))
+    markers.append(lamps[-1])
+    props.append(prop('rune_lamp', (92, 6), 45, r=0.45, h=2.6, lit=False, id='lamp_farm_s'))
+    kits = {'farm': [('cart_wreck', 1.4), ('sacks', 0.6), ('fallen_log', 0.0), ('crate', 0.5), ('stump', 0.0), ('hay_rot', 0.0)],
+            'grass': [('rubble_b', 0.0), ('ruin_beam', 0.0), ('stump', 0.0), ('cairn', 0.7), ('fallen_log', 0.0), ('grave_marker', 0.25)],
+            'ash': [('conduit_frag', 0.0), ('crystal_cluster_b', 0.0), ('rubble_a', 0.0), ('ash_kneel', 0.5), ('rune_stone', 0.6)],
+            'stone': [('rubble_b', 0.0), ('ruin_beam', 0.0), ('column_stub', 0.5), ('rubble_a', 0.0)]}
+    wide = [a for a in areas if a.get('id', '').startswith('wide_')]
+    pois = [tuple(l['at']) for l in landmarks] + [tuple(m_['at']) for m_ in markers if 'at' in m_] + [tuple(pr['at']) for pr in props]
+    k_i = 0
+    for a in wide:
+        xs = [q[0] for q in a['pts']]; ys = [q[1] for q in a['pts']]
+        cells = [(x + 0.5, y + 0.5) for x in range(int(min(xs)), int(max(xs)) + 1, 2) for y in range(int(min(ys)), int(max(ys)) + 1, 2)
+                 if contains(a, x + 0.5, y + 0.5)]
+        kit = kits.get(a['look'], kits['grass'])
+        for _ in range(40):
+            far, at = 0.0, None
+            for c in cells:
+                dmin = min((c[0] - q[0]) ** 2 + (c[1] - q[1]) ** 2 for q in pois)
+                if dmin > far:
+                    far, at = dmin, c
+            if at is None or far <= 13.0 ** 2:
+                break
+            m_, r_ = kit[k_i % len(kit)]
+            k_i += 1
+            props.append(prop(m_, (round(at[0], 1), round(at[1], 1)), (k_i * 67) % 360, **({'r': r_} if r_ > 0 else {})))
+            pois.append(at)
     # 꺼진 들판 밑(under_01)으로 내려가는 꺼진 구멍 셋 — 가라앉은 마을 서쪽 · 광산 길 남서 · 발굴지 북서(화면 위·왼쪽이라 구멍이 보인다)
     zone_by = {z['id']: z for z in zones}
     for sid, at, ex, r, arr, nm, lead, zid in [
@@ -1504,7 +1555,7 @@ def preview(m, path_png, scale=4):
     for mk in m['markers']:
         x, y = P(mk['at'])
         c = {'exit': (120, 180, 255), 'reward': (255, 120, 90), 'rest': (120, 255, 140), 'gate': (255, 255, 255),
-             'lamp': (255, 220, 140)}[mk['type']]
+             'lamp': (255, 220, 140)}.get(mk['type'], (200, 200, 200))
         d.rectangle([x - 5, y - 5, x + 5, y + 5], outline=c, width=2)
         d.text((x + 8, y + 2), mk['id'], fill=c)
     for pr in m.get('props', []):
