@@ -176,6 +176,12 @@ func _click(kind: String, id: String, right: bool) -> void:
 				_mdi = -1
 		"bag":
 			var i := int(id)
+			var g0 := world.player.growth
+			if _tab in ["fuse", "salvage"] or (_tab == "move" and _msrc < 0):
+				if i >= 0 and i < g0.bag.size() and bool((g0.bag[i] as Dictionary).get("locked", false)) and not _fuse.has(i) and not _salv.has(i):
+					_say = "잠근 장비다. 짐에서 Ctrl로 풀어야 쓸 수 있다."   # 12-22 점검: 골라지는 듯하다가 안 되던 것
+					queue_redraw()
+					return
 			match _tab:
 				"pour", "reread":
 					_pick("bag:%d" % i)
@@ -355,6 +361,8 @@ func _do(what: String) -> void:
 				return
 			var got := world.craft_salvage(_salv.keys())
 			_salv.clear()
+			if got.is_empty():
+				return
 			_fuse.clear()
 			_sel = ""
 			_say = _speak("salvage_done", {"got": _mats_text(got)})
