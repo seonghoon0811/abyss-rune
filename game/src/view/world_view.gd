@@ -34,6 +34,7 @@ var vfx: VfxKit                       ## 타격 번쩍·불티 줄·잔상 띠·
 var class_fx: ClassFx                  ## 길잡이·점등사 화살·탄·바닥 빛·표식·등불막(g1.3.114)
 var glyph_fx: RuneGlyphFx              ## 룬 문자 쓰기·새겨짐·남음(g1.3.125, 기준서 v3)
 var mod_fx: ModFx                      ## 기술 진화·룬 변화 이펙트·적 상태(g1.3.202)
+var morc: MorcView                     ## 모르크 싸움의 물건(사슬 채찍·투구, g1.3.243)
 var gatekeeper: GatekeeperView         ## 묘역의 문지기 싸움의 물건(사슬·묘문·문, g1.3.241)
 var boss_fx: BossFx                    ## 보스 기술마다 다른 이펙트(g1.3.178: 뼈 창·넋 기둥·사슬·낙석·폭약·룬 빛줄기·촉수·결정)
 var loot_view: LootView                ## 바닥에 떨어진 장비(g1.3.186)
@@ -426,6 +427,8 @@ func on_events(list: Array[Dictionary]) -> void:
 		arena.on_event(e)
 		if is_instance_valid(gatekeeper):
 			gatekeeper.on_event(e)
+		if is_instance_valid(morc):
+			morc.on_event(e)
 		mod_fx.on_event(e)
 		loot_view.on_event(e)
 		match e["kind"]:
@@ -1125,6 +1128,12 @@ func _render_enemies(alpha: float) -> void:
 				gatekeeper = GatekeeperView.new()
 				add_child(gatekeeper)
 				gatekeeper.setup(v, world, fx)
+			elif e.kind == "morc" and e.rank == "boss":
+				if is_instance_valid(morc):
+					morc.queue_free()
+				morc = MorcView.new()
+				add_child(morc)
+				morc.setup(v, world, toss._kit)
 			HitchLog.add(&"적 새로", t0)
 			HitchLog.count(&"새 적")
 			if _pending_barks.has(e.id):

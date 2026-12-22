@@ -219,6 +219,7 @@ func test_boss_new_mechanics() -> void:
 	w3.player.hp_max = 99999.0
 	w3.player.hp = 99999.0
 	var e3 := _kit_boss(w3, "dungeon_02", "slaver")
+	e3.set_moves(bs["moves"], ["chain_hook", "smash"], bs["boss_cfg"])   # 모르크에게서 뺀 기술(g1.3.243) — 끌어옴 규칙은 그대로 본다
 	e3.teleport(w3.player.pos + Vector2(7, 0))
 	var p0 := w3.player.pos
 	_force(w3, e3, "chain_hook")

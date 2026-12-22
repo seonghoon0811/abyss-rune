@@ -157,6 +157,8 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 	elif bool(cfg.get("crystals", e.kind in ["brute", "rift_brute", "shardling"])) or \
 			((e.rank == "named" or e.rank == "boss") and e.named_id == "" and not _human and _body == "ghoul"):
 		model.add_rune_crystals(twisted)
+	if e.crew >= 0:
+		model.add_tool(0.55)
 	if str(cfg.get("relic", "")) != "":
 		model.add_relic(str(cfg["relic"]))   # 네임드마다 지닌 물건(g1.3.210)
 	if _fly > 0.0:
@@ -339,6 +341,8 @@ func _drive_anim(delta: float) -> void:
 	if e.state != Enemy.State.GROGGY:
 		model.position.x = 0.0
 	match e.state:
+		Enemy.State.IDLE when e.crew >= 0:
+			_drive_crew(e, entered)
 		Enemy.State.IDLE, Enemy.State.CHASE, Enemy.State.RETURN when e.manner != null:
 			_drive_manner(e)
 		Enemy.State.IDLE, Enemy.State.CHASE, Enemy.State.RETURN:
@@ -385,13 +389,13 @@ func _drive_anim(delta: float) -> void:
 				_groggy_t += delta
 				model.position.x = sin(_groggy_t * 34.0) * 0.035
 				return
-			if e.manner != null:   # 문지기: 한 걸음 휘청이고 문 쪽 무릎을 꿇는다
+			if e.manner != null:   # 몸가짐이 있는 보스: 한 걸음 휘청이고 제 버릇대로 무릎을 꿇는다
 				if entered:
-					model.play_from("g_fall", 0.0, 1.0, 0.1)
+					model.play_from(e.manner.clip("fall"), 0.0, 1.0, 0.1)
 					_groggy_t = 0.0
 				_groggy_t += delta
 				if _groggy_t > 1.08:
-					model.play("g_kneel", 0.15, 1.0)
+					model.play(e.manner.clip("kneel"), 0.15, 1.0)
 				return
 			# 무력화(g1.3.110): 크게 휘청였다가 무릎 꿇고 버팀(로아 무력화) — 머리 위에 「무력화」
 			if entered:
@@ -415,6 +419,22 @@ func _drive_anim(delta: float) -> void:
 				_fx.cancel_telegraph(e.id)
 		Enemy.State.DEAD:
 			_drive_death(entered, delta)
+
+
+## 벽의 일꾼(g1.3.243): 벽을 캐다가, 감독이 내리치면 돌아서 따라 내리친다(판정 1.2초 뒤). 감독이 혼자 남으면 손을 놓고 그를 본다.
+const CREW_CLIP := "m_chop_wood"
+const CREW_PEAK := 0.62         ## 동작에서 내리찍는 때(초)
+var _crew_n := 0
+
+
+func _drive_crew(e: Enemy, entered: bool) -> void:
+	if e.crew_quiet:
+		model.play("idle", 0.5)
+	elif e.crew_n != _crew_n:
+		_crew_n = e.crew_n
+		model.play_from(CREW_CLIP, 0.0, CREW_PEAK / 1.2, 0.15)
+	elif e.crew_t <= 0.0 and (entered or not model.anim.is_playing() or model.anim.current_animation != CREW_CLIP):
+		model.play_from(CREW_CLIP, 0.0, 0.62 + 0.07 * float(e.id % 4), 0.25)   # 저마다 다른 박자로 캔다
 
 
 ## 몸가짐이 있는 보스(g1.3.241, BossManner): 상대를 본 채 앞·옆·뒤로 걷고, 쉬는 틈에는 제 몸짓을 한다.
@@ -449,8 +469,8 @@ func _drive_manner(e: Enemy) -> void:
 		nm = kit + "_back"
 	elif absf(a) > 0.85:
 		nm = kit + ("_side_r" if a > 0.0 else "_side_l")   # 게임 각은 시계 방향이 +(y가 아래)
-	elif v > 3.2 and model.anim.has_animation("g_run"):
-		nm = "g_run"
+	elif v > 3.2:
+		nm = m.clip("run")
 	model.play(nm, 0.22, clampf(v / (GiantClips.gait_speed(nm) * scale_k), 0.55, 1.8))
 
 
@@ -553,7 +573,7 @@ func _drive_death(entered: bool, delta: float) -> void:
 	if entered:
 		_dead_t = 0.0
 		_fx.cancel_telegraph(enemy.id)
-		model.restart("g_end" if enemy.manner != null else _death_anim, 0.06 if enemy.manner == null else 0.25, 1.2 if enemy.manner == null else 1.0)
+		model.restart(enemy.manner.clip("end") if enemy.manner != null else _death_anim, 0.06 if enemy.manner == null else 0.25, 1.2 if enemy.manner == null else 1.0)
 		_bar.visible = false
 		return
 	_dead_t += delta

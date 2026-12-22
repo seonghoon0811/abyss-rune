@@ -241,6 +241,64 @@ def pick() -> None:
     save("mr_pick", bm)
 
 
+def helm() -> None:
+    """모르크의 갱도 투구. 원점 = 머리 가운데, 앞 = -y. 셋째 단계를 열 때 벗어 던진다."""
+    bm = bmesh.new()
+    n, r = 16, 0.142
+
+    def ring(z, k, dy=0.0):
+        return [bm.verts.new((math.cos(math.tau * i / n) * r * k, math.sin(math.tau * i / n) * r * k * 1.1 + dy, z)) for i in range(n)]
+    def skin(a, b, mat):
+        for i in range(n):
+            f = bm.faces.new((a[i], a[(i + 1) % n], b[(i + 1) % n], b[i]))
+            f.material_index = mat
+            f.smooth = True
+    low = ring(0.012, 1.0)
+    prev = low
+    for k in range(1, 6):   # 두드려 편 쇠 사발
+        el = math.radians(k * 17)
+        cur = ring(0.012 + math.sin(el) * 0.135, math.cos(el))
+        skin(prev, cur, IRON)
+        prev = cur
+    f = bm.faces.new(prev)
+    f.material_index = IRON
+    lip = [bm.verts.new((v.co.x * 1.3, v.co.y * (1.52 if v.co.y < 0 else 1.24), -0.016)) for v in low]   # 앞이 긴 챙
+    skin(lip, low, METAL)
+    for a in (0.0, math.pi / 2):   # 정수리를 가로지르는 덧쇠 둘
+        for i in range(8):
+            e0, e1 = math.radians(10 + 20 * i), math.radians(30 + 20 * i)
+            q = []
+            for e in (e0, e1):
+                for s in (-0.014, 0.014):
+                    x, z = math.cos(e) * r * 1.03, 0.012 + math.sin(e) * 0.141
+                    q.append(bm.verts.new((x * math.cos(a) - s * math.sin(a), (x * math.sin(a) + s * math.cos(a)) * 1.1, z)))
+            bm.faces.new((q[0], q[1], q[3], q[2])).material_index = METAL
+    box(bm, (0, -0.172, 0.062), (0.062, 0.05, 0.062), METAL, 0.006)   # 이마의 광석 등
+    box(bm, (0, -0.199, 0.062), (0.042, 0.008, 0.042), EMBER, 0.003)
+    save("mr_helm", bm)
+
+
+def keg() -> None:
+    """모르크가 던지는 화약통: 쇠테 두른 작은 나무통, 위에 타들어 가는 심지."""
+    bm = bmesh.new()
+    n = 10
+
+    def ring(z, r):
+        return [bm.verts.new((math.cos(math.tau * i / n) * r, math.sin(math.tau * i / n) * r, z)) for i in range(n)]
+    rs = [ring(z, r) for z, r in ((-0.24, 0.15), (-0.12, 0.185), (0.12, 0.185), (0.24, 0.15))]
+    for a, b in zip(rs, rs[1:]):
+        for i in range(n):
+            bm.faces.new((a[i], a[(i + 1) % n], b[(i + 1) % n], b[i])).material_index = WOOD
+    bm.faces.new(rs[0][::-1]).material_index = WOOD
+    bm.faces.new(rs[-1]).material_index = WOOD
+    for z, r in ((-0.17, 0.178), (0.0, 0.192), (0.17, 0.178)):
+        a, b = ring(z - 0.02, r), ring(z + 0.02, r)
+        for i in range(n):
+            bm.faces.new((a[i], a[(i + 1) % n], b[(i + 1) % n], b[i])).material_index = IRON
+    box(bm, (0, 0, 0.29), (0.05, 0.05, 0.1), EMBER, 0.01, 0.3)
+    save("mr_keg", bm)
+
+
 def strip_slab() -> None:
     """석판만 뺀다(허리·어깨의 X자 사슬은 그대로)."""
     strip("foe_gatekeeper", "spine_03", ("foe_stone", "foe_alloy", "foe_glow_gk"))
@@ -290,11 +348,13 @@ def strip(body_name: str, joint: str, mats: tuple) -> None:
 
 
 if __name__ == "__main__":
-    want = sys.argv[1:]   # 이름을 주면 그것만(slab shard gate pick)
-    for f in (slab, shard, gate, pick):
+    want = sys.argv[1:]   # 이름을 주면 그것만(slab shard gate pick helm keg)
+    for f in (slab, shard, gate, pick, helm, keg):
         if not want or f.__name__ in want:
             f()
     if not want or "slab" in want:
         strip_slab()
     if not want or "pick" in want:
         strip("foe_morc", "hand_r", ("foe_wood", "foe_iron"))
+    if not want or "helm" in want:
+        strip("foe_morc", "Head", ("foe_iron", "foe_lamp"))

@@ -450,10 +450,14 @@ func exit_spots() -> Array[Dictionary]:
 	return out
 
 
-## 이 출구를 몸으로 막고 선 보스(g1.3.241, 문지기). 살아 있는 동안은 지나갈 수 없다. 없으면 null.
+## 이 출구를 막고 있는 보스(g1.3.241 문지기는 몸으로, 다른 보스는 제 방의 bars m 안 문을). 살아 있는 동안은 지나갈 수 없다. 없으면 null.
 func exit_keeper(at: Vector2) -> Enemy:
 	for e in enemies:
-		if e.manner != null and e.state != Enemy.State.DEAD and e.manner.post != Vector2.INF and e.manner.post.distance_squared_to(at) < 0.25:
+		if e.manner == null or e.state == Enemy.State.DEAD:
+			continue
+		if e.manner.post != Vector2.INF and e.manner.post.distance_squared_to(at) < 0.25:
+			return e
+		if e.home.distance_to(at) < float(e.manner.cfg.get("bars", 0.0)):   # 제 방에서 더 깊이 가는 길(g1.3.243): 싸우다 문을 눌러 나가 버리던 것
 			return e
 	return null
 
@@ -2807,6 +2811,8 @@ func _boss_act(e: Enemy, rq: Dictionary) -> void:
 				e.hp = minf(e.hp + e.hp_max * float(rq.get("hp", 0.02)), e.hp_max)
 				events.push(&"beast_gorge", {"id": e.id, "pos": e.pos})
 			e.fed_at = e.hits_taken
+		"echo":
+			rules.echo(e, bool(rq.get("next", false)))
 		"blink":
 			var to_pl := player.pos - e.pos
 			var n := to_pl.normalized() if to_pl.length_squared() > 1e-4 else Vector2.from_angle(e.facing)

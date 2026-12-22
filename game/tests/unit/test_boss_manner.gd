@@ -3,6 +3,7 @@ extends TestCase
 ## 기술 사이에 사람을 본 채 걷고, 문에 다가가면 막고, 멀어지면 돌아가고, 쓰러진 몸이 남는다. 모든 공격은 몸동작이 있다.
 
 const MAP := "dungeon_01_f2"
+const OWN := {"dungeon_01": "gatekeeper", "dungeon_02": "morc"}   ## 전용 동작을 다 갖춘 보스
 
 
 func _world() -> World:
@@ -23,25 +24,74 @@ func _boss(w: World) -> Enemy:
 
 
 func test_gait_speeds_match_clips() -> void:
-	var clips: GDScript = load("res://tools/anim/giant_clips.gd")
-	var gaits: Dictionary = clips.get("GAITS")
 	var lib: AnimationLibrary = load("res://assets/characters/boss_moves.res")
-	for k: String in gaits:
-		var g: Dictionary = gaits[k]
-		check(GiantClips.SPEED.has(k), "%s 걸음 빠르기가 적혀 있다" % k)
-		check(absf(GiantClips.gait_speed(k) - float(g["stride"]) / float(g["t"])) < 0.02, "%s: 발이 미끄러지지 않는 빠르기" % k)
-		check(lib.has_animation(k), "%s 동작이 구워져 있다" % k)
+	for f: String in ["giant_clips", "morc_clips"]:
+		var gaits: Dictionary = (load("res://tools/anim/%s.gd" % f) as GDScript).get_script_constant_map()["GAITS"]
+		for k: String in gaits:
+			var g: Dictionary = gaits[k]
+			check(GiantClips.SPEED.has(k), "%s 걸음 빠르기가 적혀 있다" % k)
+			check(absf(GiantClips.gait_speed(k) - float(g["stride"]) / float(g["t"])) < 0.02, "%s: 발이 미끄러지지 않는 빠르기" % k)
+			check(lib.has_animation(k), "%s 동작이 구워져 있다" % k)
 
 
-func test_every_gatekeeper_move_has_its_own_motion() -> void:
+## 몸가짐이 있는 보스의 모든 기술은 그 몸으로 짠 동작을 쓰고, 동작이 끝나기 전에 기술이 끝나지 않는다.
+func test_every_move_has_its_own_motion() -> void:
 	var b := default_data().section("boss")
 	var lib: AnimationLibrary = load("res://assets/characters/boss_moves.res")
-	for id: Variant in b["kits_by_map"]["dungeon_01"]:
-		var m: Dictionary = b["moves"][str(id)]
-		var n := 0
-		for a: Array in m.get("anim", []):
-			n += int(lib.has_animation(str(a[1])))
-		check(n > 0, "%s: 이 보스 몸으로 짠 동작을 쓴다" % id)
+	for map: String in OWN:
+		for id: Variant in b["kits_by_map"][map]:
+			var m: Dictionary = b["moves"][str(id)]
+			var n := 0
+			for a: Array in m.get("anim", []):
+				n += int(lib.has_animation(str(a[1])))
+			check(n > 0, "%s: 이 보스 몸으로 짠 동작을 쓴다" % id)
+			for st: Dictionary in m["strikes"]:
+				check(float(st["t"]) < float(m["time"]), "%s: 판정이 기술 안에 있다" % id)
+		var man: Dictionary = b["manners"][OWN[map]]
+		for k: String in ["run", "fall", "kneel", "end"]:
+			check(lib.has_animation(BossManner.make(man).clip(k)), "%s: %s 동작이 있다" % [OWN[map], k])
+
+
+func test_morc_wall_follows_and_falls_silent() -> void:
+	World.spawn_default = true
+	var w := World.new(default_data(), 7, "dungeon_02_f2")
+	World.spawn_default = false
+	w.auto_on = false
+	var e := _boss(w)
+	check(e != null and e.kind == "morc" and e.manner != null, "모르크에게 몸가짐이 있다")
+	var crew := w.rules.crew_of()
+	check(crew.size() == 8, "벽 넷에 일꾼 여덟(%d)" % crew.size())
+	w.player.hp_max = 1e6
+	w.player.hp = 1e6
+	w.player.place(e.pos + Vector2(4, 0))
+	e.wake()
+	e.manner.rouse = 0.0
+	var at: Array[Vector2] = []
+	for m in crew:
+		at.append(m.pos)
+	for i in 5:
+		w.step(PlayerCmd.new())
+	w.events.drain()
+	e._start_move(e._move_def("mr_pick"), w)
+	var told := 0
+	for i in int(3.0 / w.dt):
+		w.step(PlayerCmd.new())
+		w.events.drain()
+	for m in crew:
+		told += m.crew_n
+	check(told == 2, "내리치면 가까운 벽의 둘이 따라 한다(%d)" % told)
+	for i in crew.size():
+		check(crew[i].pos.distance_to(at[i]) < 0.6, "일꾼은 벽을 떠나지 않는다")
+	for m in crew:
+		m.take_hit(1e9, Vector2.RIGHT, 0.0)
+	var before := told
+	w.rules.echo(e, false)
+	for i in 10:
+		w.step(PlayerCmd.new())
+	told = 0
+	for m in crew:
+		told += m.crew_n
+	check(told == before, "일꾼을 쓰러뜨리면 벽이 조용하다")
 
 
 func test_starts_in_front_of_the_gate() -> void:

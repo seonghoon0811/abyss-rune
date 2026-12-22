@@ -113,7 +113,7 @@ func warm_nodes() -> Array[Node]:
 
 ## 예고가 뜰 때(enemy_tele): 판정까지 delay초. 미리 보여야 읽히는 기술만.
 func pre(o: Dictionary, delay: float) -> void:
-	if bool(o.get("lingering", false)) or o.has("sky") or o.has("under"):   # 닿는 길이 따로 있으면 ReachFx가 그린다
+	if bool(o.get("lingering", false)) or o.has("sky") or o.has("under") or o.has("toss"):   # 날아가는 물건은 TossFx가, 닿는 길이 따로 있으면 ReachFx가 그린다
 		return
 	var c: Vector2 = o["center"]
 	var from: Vector2 = o.get("from", c)

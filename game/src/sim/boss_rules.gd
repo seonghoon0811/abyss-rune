@@ -4,6 +4,8 @@ extends RefCounted
 ##  드랄(gatebearer): 담 셋(표식 cover) — 문짝을 앞세워 달리다 담에 닿으면 박힌다. 담은 두 번 받으면 무너진다.
 ##    교대 나팔 — 40초마다 울리고, 3초 전에 계단 앞 룬(표식 relay)이 켜진다. 울릴 때 그 룬에 서 있으면 문짝을 내린다.
 ##    옥탑 가장자리(표식 edge) — 절반 아래에서 바깥 고리가 무너져 걷는 곳이 좁아진다. 떨어져 죽는 일은 없다: 안쪽으로 옮긴다.
+##  모르크(morc): 따라 하는 벽(cfg.echo) — 채굴장 벽 네 면에 일꾼이 둘씩 묶여 있다. 그가 크게 내리치면(기술 acts의 do = echo) 1.2초 뒤
+##    그와 가까운 벽의 일꾼들이 같은 모양을 짧게 따라 한다. 일꾼을 쓰러뜨린 벽은 조용하다. 셋째 단계에는 아무도 따라 하지 않는다.
 ##  빚 받는 네드(ned): 부른 액수의 끝자리만큼 화살이 온다. 촛농 사제(wax): 촛농이 굳으면 밟아도 되고 적의 탄을 막는다.
 ##    세운 문짝 — 셋째 단계에서 문짝을 바닥에 세운다(판정 tag plant). 앞이 열리는 대신, 평생 지킨 문짝 쪽으로는 빗장을 휘두르지 않는다
 ##    (판정 away = "leaf"). 여태 칼을 막던 것이 이제 피할 자리가 된다.
@@ -25,6 +27,7 @@ var bells := 0                       ## 지금까지 울린 나팔
 var taken := 0                       ## 교대가 된 횟수
 var lit := false
 var wax: Array[Dictionary] = []      ## 굳은 촛농 {pos, r, left}
+var _echo_i := 0
 var _w: World
 var _said_phase := 1
 var _done := false
@@ -51,6 +54,8 @@ func load_map(w: World) -> void:
 		covers.append({"id": str(mk["id"]), "pos": MapDef.marker_pos(mk), "yaw": deg_to_rad(float(mk.get("yaw", 0.0))),
 			"l": float(mk.get("l", 3.2)), "w": float(mk.get("w", 0.9)), "hits": int(mk.get("hits", 2)), "left": 0, "up": false})
 	_reset()
+	for e: Enemy in w.enemies.duplicate():
+		post_crew(e)
 
 
 ## 싸움을 처음으로: 담을 세우고 바닥을 되돌린다(져서 다시 왔을 때 · 보스가 제자리로 돌아갔을 때).
@@ -72,6 +77,80 @@ func _reset() -> void:
 	_w.events.push(&"arena_reset", {})
 
 
+## 벽의 일꾼을 세운다(빈 자리만): 방 가운데서 네 쪽으로 벽까지 재어, 벽마다 n명.
+func post_crew(e: Enemy) -> void:
+	var c: Dictionary = ((_w.data.section("boss").get("rules", {}) as Dictionary).get(e.kind, {}) as Dictionary).get("echo", {})
+	if c.is_empty() or e.rank != "boss":
+		return
+	var door := Vector2.LEFT
+	for mk in _w.map.markers:
+		if str(mk.get("id", "")) == "boss_gate":
+			door = (MapDef.marker_pos(mk) - e.home).normalized()
+	var have := {}
+	for o in _w.enemies:
+		if o.crew >= 0 and o.state != Enemy.State.DEAD:
+			have["%d_%d" % [o.crew, int(o.home.x * 10.0)]] = true
+	var side := 0
+	for a: float in c["walls"]:
+		var out := door.rotated(deg_to_rad(a))
+		for i in int(c["n"]):
+			var d := out.rotated(deg_to_rad((i - (int(c["n"]) - 1) * 0.5) * float(c["apart"])))
+			var r := 22.0   # 밖에서 안으로: 방 가운데 돌무더기가 아니라 진짜 벽 앞
+			while r > 6.0 and (not _w.nav.walkable(e.home + d * r) or _w.nav.find_path(e.home, e.home + d * r).is_empty()):
+				r -= 0.25
+			var at := e.home + d * (r - 0.45)
+			if have.has("%d_%d" % [side, int(at.x * 10.0)]) or not _w.nav.walkable(at):
+				continue
+			var m := _w.add_enemy(str(c["kind"]), at)
+			m.crew = side
+			m.crew_dir = -out
+			m.summoner = e.id
+			m.faction = e.faction
+			m.facing = out.angle()
+			m.prev_facing = m.facing
+			_w.level_enemy(m, 0.0)
+			m.dmg = e.dmg   # 따라 하는 공격의 피해 = 감독의 절반(echo.strike.dmg)
+		side += 1
+
+
+func crew_of() -> Array[Enemy]:
+	var out: Array[Enemy] = []
+	for o in _w.enemies:
+		if o.crew >= 0 and o.state != Enemy.State.DEAD:
+			out.append(o)
+	return out
+
+
+## 감독이 크게 내리쳤다: 벽 한 면이 따라 한다. next = 차례로 다음 벽(신호 셋), 아니면 그와 가장 가까운 벽.
+func echo(e: Enemy, next: bool) -> void:
+	var c: Dictionary = cfg.get("echo", {})
+	if c.is_empty() or e.phase >= int(c.get("quiet", 99)):
+		return
+	var by := {}
+	for m in crew_of():
+		if not by.has(m.crew):
+			by[m.crew] = []
+		(by[m.crew] as Array).append(m)
+	if by.is_empty():
+		return
+	var keys := by.keys()
+	keys.sort()
+	var pick: int = keys[0]
+	if next:
+		_echo_i += 1
+		pick = keys[_echo_i % keys.size()]
+	else:
+		var best := INF
+		for k: int in keys:
+			for m: Enemy in by[k]:
+				var d := m.pos.distance_to(e.pos)
+				if d < best:
+					best = d
+					pick = k
+	for m: Enemy in by[pick]:
+		m.crew_echo = c["strike"]
+
+
 func tick(dt: float) -> void:
 	for i in range(wax.size() - 1, -1, -1):
 		wax[i]["left"] = float(wax[i]["left"]) - dt
@@ -82,12 +161,16 @@ func tick(dt: float) -> void:
 		if boss == null:
 			return
 	if boss.state == Enemy.State.DEAD:
-		if boss.manner != null:   # 문지기는 재가 되지 않고 문을 밀어 올린 채 굳는다: 몸을 치우지 않는다
+		if boss.manner != null:   # 재가 되지 않고 마지막 자세 그대로 굳는다: 몸을 치우지 않는다
 			boss.dead_t = minf(boss.dead_t, 2.9)
 			boss.facing = lerp_angle(boss.facing, (boss.manner.post - boss.pos).angle(), minf(dt * 2.0, 1.0)) if boss.manner.post != Vector2.INF else boss.facing
 		if not _done:
 			_done = true
 			lit = false
+			for m in crew_of():   # 부리던 이가 사라지면 묶여 있던 것들도 스러진다
+				m.hp = 0.0
+				_w._drop_enemy_pending(m.id)
+				m._enter(Enemy.State.DEAD)
 			_w.events.push(&"arena_done", {"id": boss.id})
 			_say("death")
 		return
@@ -96,12 +179,16 @@ func tick(dt: float) -> void:
 			boss.phase = 1
 			boss.calm()
 			_reset()
+			post_crew(boss)
 		return
 	if fight_t <= 0.0:
 		_say("spot")
 	fight_t += dt
 	if boss.phase != _said_phase:
 		_said_phase = boss.phase
+		var quiet := boss.phase >= int((cfg.get("echo", {}) as Dictionary).get("quiet", 99))
+		for m in crew_of():
+			m.crew_quiet = quiet
 		_say("phase%d" % boss.phase)
 	# 문짝을 세우다 끊겼으면(무릎 꿇음 · 교대 나팔) 그 자리에 놓친다 — 셋째 단계에는 늘 등질 문짝이 있다
 	if not boss.seq.is_empty() and not bool(boss._phase().get("guard", true)) and leaf == Vector2.INF and boss.state != Enemy.State.MOVE:

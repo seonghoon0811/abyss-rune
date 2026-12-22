@@ -218,6 +218,7 @@ func setup(with_sword: bool, body := "hero", kind := "greatsword") -> void:
 			_add_slab()
 		elif body == "foe_morc":
 			_add_pick()
+			_add_helm()
 	elif RIG_BODIES.has(body):
 		# 동작이 몸 glb 안에 있다(AnimationPlayer를 그대로 씀)
 		_model = (load(RIG_DIR + body + ".glb") as PackedScene).instantiate()
@@ -826,6 +827,11 @@ func _add_slab() -> void:
 
 ## 모르크의 망치 곡괭이: 오른손에. 모델은 자루 = +Y, 망치 머리 = +Z → 쉬는 자세(두 팔 벌림)의 손에서는 자루 = 앞, 머리 = 위.
 func _add_pick() -> void:
+	add_tool(1.0)
+
+
+## 망치 곡괭이를 오른손에(size = 몸에 견준 크기): 모르크와 그가 부리는 벽의 일꾼들.
+func add_tool(size: float) -> void:
 	var h := skeleton.find_bone("hand_r")
 	var att := BoneAttachment3D.new()
 	att.bone_name = "hand_r"
@@ -834,8 +840,21 @@ func _add_pick() -> void:
 	var s := gk_model("res://assets/env/mr_pick.glb")
 	var rest := skeleton.get_bone_global_rest(h)
 	var grip := rest.origin.lerp(skeleton.get_bone_global_rest(skeleton.find_bone("middle_01_r")).origin, 0.75)
-	s.transform = rest.affine_inverse() * Transform3D(Basis(Vector3.LEFT, Vector3.BACK, Vector3.UP), grip)
+	s.transform = rest.affine_inverse() * Transform3D(Basis(Vector3.LEFT, Vector3.BACK, Vector3.UP).scaled(Vector3.ONE * size), grip)
 	att.add_child(s)
+
+
+## 모르크의 투구: 셋째 단계를 열며 벗어 던진다(WardenView가 끄고 날린다).
+var helm: Node3D
+
+func _add_helm() -> void:
+	var h := skeleton.find_bone("Head")
+	helm = BoneAttachment3D.new()
+	(helm as BoneAttachment3D).bone_name = "Head"
+	skeleton.add_child(helm)
+	var s := gk_model("res://assets/env/mr_helm.glb")
+	s.transform = skeleton.get_bone_global_rest(h).affine_inverse() * Transform3D(Basis.IDENTITY, Vector3(0.0, 1.7, 0.0))
+	helm.add_child(s)
 
 
 static func gk_model(path: String) -> Node3D:

@@ -145,6 +145,12 @@ var groggy_new := false          ## 방금 무력화됨 — World가 다음 적 
 var groggy_time: float = 2.5
 var orders: Array = []           ## 이번 칸에 낸 공격(World가 예고를 띄우고 lead초 뒤 판정)
 var summoner := -1               ## 불러낸 보스 id(부르기로 나온 졸개, g1.3.129)
+var crew := -1                   ## 벽에 묶인 일꾼: 몇째 벽인가(g1.3.243 「따라 하는 벽」, BossRules) — 걷지도 쫓지도 않는다
+var crew_dir := Vector2.RIGHT    ## 벽에서 방 안쪽
+var crew_echo: Dictionary = {}   ## 이번 칸에 따라 할 일(BossRules.echo가 넣는다)
+var crew_n := 0                  ## 지금까지 따라 한 수(화면이 알아봄)
+var crew_t := 0.0                ## 따라 하는 동작이 남은 시간
+var crew_quiet := false          ## 손을 놓고 감독을 바라본다(감독이 혼자 남은 단계)
 var requests: Array = []         ## 이번 칸에 낸 기술 행동(부르기·순간이동 — World가 처리, g1.3.129)
 var _acted := 0                  ## 지금 기술에서 낸 행동 수(acts)
 const SPOT_GAP := 1.0            ## 흩뿌리는 판정끼리 원 사이에 남기는 틈(m, 몸 지름보다 넓게)
@@ -496,6 +502,9 @@ func _tick(dt: float, w: World) -> void:
 	var pl := w.player
 	var to_pl := pl.pos - pos
 	var dist := maxf(to_pl.length() - radius - pl.radius, 0.0)   # 몸이 겹쳐 음수가 되면 거리 [0, …]인 공격을 아무것도 못 골라 멈춰 서던 것(g1.3.225)
+	if crew >= 0 and state != State.DEAD and state != State.HURT:
+		_work(dt, w)
+		return
 	match state:
 		State.IDLE:
 			if w.kindle.calms(self, w):
@@ -1303,7 +1312,27 @@ func _follow_leader(dt: float, w: World) -> void:
 		_go_toward(goal, walk_speed * (1.4 if pos.distance_to(goal) > 4.0 else 1.0), dt, w.nav)
 
 
+## 벽의 일꾼: 벽을 보고 캐다가, 시키면 안쪽으로 돌아 같은 모양으로 내리친다.
+func _work(dt: float, w: World) -> void:
+	crew_t = maxf(crew_t - dt, 0.0)
+	if not crew_echo.is_empty():
+		attack_dir = crew_dir
+		var o := _order(crew_echo, w.player)
+		crew_echo = {}
+		orders.append(o)
+		crew_n += 1
+		crew_t = float(o["delay"]) + 0.6
+	var look := -crew_dir
+	if crew_quiet and w.rules.boss != null:
+		look = w.rules.boss.pos - pos
+	elif crew_t > 0.0:
+		look = crew_dir
+	_turn(look.angle(), dt, 7.0)
+
+
 func _enter(s: State) -> void:
+	if crew >= 0 and s != State.HURT and s != State.DEAD:
+		s = State.IDLE   # 벽에 묶여 있다
 	if turns:
 		if s == State.HURT and state == State.WINDUP:
 			ember_t = EMBER

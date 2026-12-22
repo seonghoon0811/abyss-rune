@@ -59,6 +59,11 @@ func loco(e: Enemy) -> String:
 	return str(_ph(e).get("loco", ""))
 
 
+## 이 몸의 동작 이름(뛰기 run · 무너짐 fall · 무릎 kneel · 끝 end).
+func clip(what: String) -> String:
+	return str((cfg.get("clips", {}) as Dictionary).get(what, "g_" + what))
+
+
 ## 싸움이 시작된 순간: 등을 보이고 있던 몸이 천천히 돌아선다.
 func wake() -> void:
 	rouse = float(cfg.get("rouse", 0.0))
