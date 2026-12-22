@@ -16,9 +16,20 @@ var nav: NavGrid
 ## 사람(NPC) 자리 — 적은 이 둘레(spawn.npc_guard) 안으로 쫓아 들어오지 않는다(g1.3.165, 지적 1·19번).
 var safe_spots: Array[Vector2] = []
 var safe_r: float = 10.0
+## 입구 자리(g1.3.203, Spawner.entrance_spots) — 적은 이 둘레(spawn.entrance_guard) 안으로 쫓아 들어오지 않는다
+var entry_spots: Array[Vector2] = []
+var entry_r: float = 16.0
+var _awake: Dictionary = {}          ## 이번 틱에 깨어 있는 무리 번호
+var _max_awake := 2
 var zone_id: String = ""
 var player: Player
 var enemies: Array[Enemy] = []
+## 깨어 있는 적(g1.3.179): 가까이 있거나 무언가 하는 중인 적만 매 칸 계산한다. 멀리(ACTIVE_R 밖) 가만히 있는 적은 화면에도 안 보이므로
+## 재워 둔다 — 들판 146마리를 매 칸(1/60초) 다 계산하던 것이 규칙 시간의 대부분이었다. ACTIVE_EVERY칸마다 다시 고른다.
+var active: Array[Enemy] = []
+var _active_t := 0
+const ACTIVE_R := 50.0       ## 화면에 그리는 거리(EnemyView.SHOW_DIST 42m)보다 넉넉히
+const ACTIVE_EVERY := 10
 var hash := SpatialHash.new(2.0)
 var _by_id: Dictionary = {}          ## id → Enemy
 var _packs: Dictionary = {}          ## 무리 번호 → Array[Enemy]
@@ -49,6 +60,7 @@ var freed: Dictionary = {}
 var flags: Dictionary = {}
 var _due: Array[Dictionary] = []      ## 조건(need)을 기다리는 무리 — 조건이 켜지면 그 자리에 선다
 var _locked_hint_t := -99.0
+var hordes := Hordes.new()            ## 몰려오는 떼(g1.3.211)
 var _named_i: int = 0              ## 이 지도에 세운 네임드 수(이름 돌려 쓰기)
 var _pack_zone: Dictionary = {}      ## 무리 번호 → 처음 자리의 구역 id
 var _hold_hint_t: Dictionary = {}    ## 구역 id → 마지막 '잠긴 등불' 알림 시각
@@ -133,8 +145,8 @@ func _init(game_data: GameData, seed_value: int, map_id: String = "") -> void:
 	player = Player.new(data)
 	_register(player)
 	combat = ClassCombat.new(self)
-	places = Settlements.new(self)
 	mods = SkillMods.new(self)
+	places = Settlements.new(self)
 	spawn_enabled = spawn_default
 	auto_on = auto_default
 	load_map(map_id if map_id != "" else data.str_of("world.start_map"))
@@ -168,7 +180,10 @@ func set_class(cid: String) -> void:
 
 func step(cmd: PlayerCmd) -> void:
 	player.save_prev()
-	for e in enemies:
+	_active_t -= 1
+	if _active_t <= 0:
+		_pick_active()
+	for e in active:
 		e.save_prev()
 	cmd = loot.pre_tick(self, cmd)
 	cmd = inter.pre_tick(self, cmd)
@@ -200,6 +215,7 @@ func step(cmd: PlayerCmd) -> void:
 	_check_zone()
 	_check_respawn()
 	places.tick()
+	hordes.tick(self)
 	tick += 1
 	time = float(tick) * dt
 	if _pending_map != "":
@@ -215,7 +231,27 @@ func in_safe(p: Vector2) -> bool:
 	for c in safe_spots:
 		if p.distance_squared_to(c) < safe_r * safe_r:
 			return true
+	# g1.3.203: 입구(시작점·출구·야영지·거점 문·쉼터·던전 등불) 둘레와 열린 귀환문 둘레 — 적이 쫓아 들어오지 않고, 안에 선 주인공을 알아채지 않는다
+	for c in entry_spots:
+		if p.distance_squared_to(c) < entry_r * entry_r:
+			return true
+	if not portal.is_empty() and str(portal.get("map", "")) == map.id and portal.get("pos") is Vector2:
+		if p.distance_squared_to(portal["pos"] as Vector2) < entry_r * entry_r:
+			return true
 	return places.in_light(p)
+
+
+## 한꺼번에 깨어 있을 수 있는 무리 수(g1.3.203, spawn.max_awake): 이미 그만큼 깨어 있으면 다른 무리는 주인공을 알아채지 않는다
+## (때리면 깨어남 — wake_pack). 무리 수는 틱마다 한 번 센다(_count_awake).
+func can_wake(pack_id: int) -> bool:
+	return _awake.has(pack_id) or _awake.size() < _max_awake
+
+
+func _count_awake() -> void:
+	_awake.clear()
+	for e: Enemy in enemies:
+		if e.state != Enemy.State.IDLE and e.state != Enemy.State.RETURN and e.state != Enemy.State.DEAD:
+			_awake[e.pack] = true
 
 
 # ------------------------------------------------------------------ 귀환(g1.3.102)
@@ -322,7 +358,7 @@ var return_point: Dictionary = {}
 ## 지금 지도의 적·무리 상태를 접어 둔다(귀환으로 떠날 때).
 func _stash_map() -> void:
 	_stash[map.id] = {"enemies": enemies.duplicate(), "by_id": _by_id.duplicate(), "packs": _packs.duplicate(),
-		"due": _due.duplicate(), "specs": _pack_specs.duplicate(), "down_t": _pack_down_t.duplicate(), "pzone": _pack_zone.duplicate()}
+		"due": _due.duplicate(), "specs": _pack_specs.duplicate(), "down_t": _pack_down_t.duplicate(), "pzone": _pack_zone.duplicate(), "hordes": hordes.done.duplicate()}
 
 
 ## 지도 바꾸기(던전 입구 등). 플레이어는 새 지도의 시작점으로.
@@ -333,6 +369,9 @@ func load_map(map_id: String, arrive := Vector2.INF) -> void:
 	_apply_doors()
 	player.nav = nav
 	safe_r = float(data.section("spawn").get("npc_guard", 10.0))
+	entry_spots = Spawner.entrance_spots(map, nav)
+	entry_r = float(data.section("spawn").get("entrance_guard", 16.0))
+	_max_awake = int(data.section("spawn").get("max_awake", 2)) if map.kind == "field" else 99
 	var start_at := map.spawn if arrive == Vector2.INF else arrive
 	if map.kind == "dungeon" and arrive == Vector2.INF:
 		# 던전에서 밝힌 등불이 있으면 다음엔 거기서 시작(지름길, 핵심 루프 10-2)
@@ -348,8 +387,10 @@ func load_map(map_id: String, arrive := Vector2.INF) -> void:
 	combat.clear()
 	_blade_hit.clear()
 	recall_t = -1.0
+	hordes.reset()
 	if _pending_restore and _stash.has(map.id):
 		_restore_map(_stash[map.id])
+		hordes.done = (_stash[map.id] as Dictionary).get("hordes", {})
 	else:
 		_spawn_enemies()
 	_pending_restore = false
@@ -626,6 +667,7 @@ func _check_respawn() -> void:
 			m.alive = false
 			_by_id.erase(m.id)
 			enemies.erase(m)
+			active.erase(m)
 		_pack_down_t.erase(pi)
 		_spawn_pack(pi, pk)
 		events.push(&"pack_respawned", {"pack": pi, "at": pk["at"], "count": (_packs[pi] as Array).size()})
@@ -639,6 +681,8 @@ func enemy_by_id(eid: int) -> Enemy:
 
 ## 무리 하나가 깨면 무리 전체가 쫓아온다(설계서 4장 무리 인식).
 func wake_pack(e: Enemy) -> void:
+	_active_t = 0
+	_awake[e.pack] = true   # 같은 틱에 깨는 무리도 세어 둔다(can_wake)
 	var members: Array = _packs.get(e.pack, [e])
 	for m: Enemy in members:
 		m.wake()
@@ -648,9 +692,10 @@ func wake_pack(e: Enemy) -> void:
 func add_enemy(kind: String, at: Vector2) -> Enemy:
 	var e := Enemy.new()
 	e.setup(kind, data.section("enemies")[kind], at)
-	e.pack = -100 - enemies.size()
+	e.pack = -100 - _next_id   # 지운 뒤에도 겹치지 않는 번호
 	_register(e)
 	enemies.append(e)
+	active.append(e)
 	_by_id[e.id] = e
 	_packs[e.pack] = [e]
 	return e
@@ -658,6 +703,8 @@ func add_enemy(kind: String, at: Vector2) -> Enemy:
 
 func _spawn_enemies() -> void:
 	enemies.clear()
+	active.clear()
+	_active_t = 0
 	shots.clear()
 	_by_id.clear()
 	_packs.clear()
@@ -669,7 +716,7 @@ func _spawn_enemies() -> void:
 	_camp_t = -1.0
 	if not spawn_enabled:
 		return
-	var packs := Spawner.packs_for(map, nav, data, rng)
+	var packs := Spawner.packs_for(map, nav, data, rng, player.growth.level if player != null and player.growth != null else 1)
 	_lv_far = 1.0
 	for pk: Dictionary in packs:
 		_lv_far = maxf(_lv_far, (pk["at"] as Vector2).distance_to(map.spawn))
@@ -689,6 +736,8 @@ func _spawn_enemies() -> void:
 ## 귀환 문으로 돌아왔을 때: 접어 둔 적·무리를 그대로 되돌린다(쫓던 적은 제자리로).
 func _restore_map(st: Dictionary) -> void:
 	enemies.clear()
+	active.clear()
+	_active_t = 0
 	shots.clear()
 	for e: Enemy in st["enemies"]:
 		if e.alive and e.state != Enemy.State.DEAD:
@@ -718,11 +767,21 @@ func _spawn_pack(pi: int, pk: Dictionary) -> void:
 		var rk := str(m.get("rank", ""))
 		var names: Array = NAMED_BY_FACTION.get(str(pk.get("faction", map.faction)), NAMED_NAMES)
 		var nm := ""
-		if rk == "named":
+		if rk == "named" and str(m.get("named", "")) == "":
 			nm = str(names[_named_i % names.size()])   # g1.3.168: 한 지도에 같은 이름 네임드가 둘 서던 것(무리 번호 나머지가 겹침)
 			_named_i += 1
-		e.apply_rank(rk, data.section("spawn"), map.boss_name if rk == "boss" else nm)
+		var nid := str(m.get("named", ""))
+		if nid != "":
+			var nd := data.section("named")
+			var foe: Dictionary = nd["foes"][nid]
+			e.apply_named(nid, foe, nd["tiers"][str(foe["tier"])])
+		else:
+			e.apply_rank(rk, data.section("spawn"), map.boss_name if rk == "boss" else nm)
 		level_enemy(e, _lv_far)
+		if bool(pk.get("near", false)):
+			# g1.3.203 입구 가까운 첫 무리: 한두 대에 쓰러지게(썰어 버리는 맛 — 성훈 님 12-22 「나오자마자 바로 죽음」)
+			e.hp_max *= float(data.section("spawn").get("near_hp_k", 0.6))
+			e.hp = e.hp_max
 		give_moves(e)
 		e.pack = pi
 		e.faction = str(pk.get("faction", map.faction))
@@ -730,6 +789,7 @@ func _spawn_pack(pi: int, pk: Dictionary) -> void:
 		e.prev_facing = e.facing
 		_register(e)
 		enemies.append(e)
+		active.append(e)
 		_by_id[e.id] = e
 		members.append(e)
 	# 배회 무리(g1.3.38): 앞 개체가 집 둘레를 천천히 돌아다니고, 나머지는 그 곁을 따라 걷는다
@@ -965,7 +1025,7 @@ func letter_found(how: String, info: Dictionary) -> void:
 		var gt: Dictionary = lt.get("get", {})
 		if str(gt.get("how", "")) != how:
 			continue
-		if gt.has("map") and str(gt["map"]) != map.id:
+		if gt.has("map") and str(gt["map"]) != base_map_id(map.id):   # 던전 두 층은 한 곳으로 친다
 			continue
 		if gt.has("id") and str(gt["id"]) != str(info.get("id", "")):
 			continue
@@ -1016,7 +1076,20 @@ func map_lv_range(map_id: String) -> Vector2i:
 	var r: Variant = GameData.map_levels().get(map_id, null)
 	if r is Vector2i:
 		return r
+	# 던전 아래층(g1.3.181, id_f2): 세계 구조 마디는 던전 하나 — 윗층이 낮음~높음을 다 쓰고, 아래층은 높음에 머문다
+	# (예전 한 층 던전의 보스 자리 레벨과 같게 — 밸런스는 그대로, 길만 길어짐)
+	var base: Variant = GameData.map_levels().get(base_map_id(map_id), null)
+	if base is Vector2i:
+		return Vector2i((base as Vector2i).y, (base as Vector2i).y)
 	return Vector2i(1, 1)
+
+
+## 층 지도의 첫 층 id(dungeon_01_f2 → dungeon_01). 층이 아니면 그대로.
+static func base_map_id(map_id: String) -> String:
+	var k := map_id.rfind("_f")
+	if k > 0 and map_id.substr(k + 2).is_valid_int():
+		return map_id.substr(0, k)
+	return map_id
 
 
 ## 적 레벨을 정하고 체력·피해를 키운다: 지도 범위 안에서 들어온 곳(시작점)에서 멀수록 높음, 네임드 +named_lv, 보스 +boss_lv.
@@ -1047,7 +1120,7 @@ func out_k(e: Enemy, src: String, key: StringName) -> float:
 	var g := player.growth
 	if src == "skill":
 		var sd: Dictionary = player.skills.get(key, {})
-		k *= g.rank_k(key, sd) * (1.0 + g.gear("skill")) * float(sd.get("dmg_k", 1.0)) * mods.dmg_k(e, key)   # 진화·룬 변형 피해 배(ArtForge) · 처형 · 쌓임
+		k *= g.rank_k(key, sd) * float(sd.get("dmg_k", 1.0)) * mods.dmg_k(e, key) * (1.0 + g.gear("skill"))   # 진화·룬 변형 피해 배(ArtForge) · 처형 · 쌓임
 	elif src == "auto":
 		k *= g.vessel_k() * (1.0 + g.gear("vessel"))
 	elif src == "combo":
@@ -1117,7 +1190,7 @@ func _on_kill(e: Enemy, dir: Vector2) -> void:
 			_pending.append({"t": float(bu["delay"]), "p": q, "origin": e.pos, "dir": dir, "src": "auto", "key": &"burst",
 				"kind": "burst", "once": {e.id: true}})
 	gain_xp(gain)
-	var sh := player.growth.kill_shards(e.rank)
+	var sh := roundi(float(player.growth.kill_shards(e.rank)) * e.shard_k)
 	if sh > 0:
 		player.growth.add_shards(sh)
 		events.push(&"shards_gained", {"n": sh, "pos": e.pos, "source": "kill"})
@@ -1127,7 +1200,7 @@ func _on_kill(e: Enemy, dir: Vector2) -> void:
 	loot.on_kill(self, e)
 	if e.rank == "named" or e.rank == "boss":
 		letter_found(e.rank, {"id": e.id})   # 정해진 네임드·보스가 지키던 룬 글자(g1.3.180)
-		events.push(&"enemy_bark", {"id": e.id, "when": "death", "faction": e.faction, "name": e.name})
+		events.push(&"enemy_bark", {"id": e.id, "when": "death", "faction": e.faction, "name": e.name, "named": e.named_id})
 	places.on_kill(e)
 	_check_hold(e)
 
@@ -1240,6 +1313,8 @@ func shown(d: Dictionary) -> bool:
 	if gid == "":
 		return true
 	return places.site_of(gid) == int(d["site"]) if d.has("site") else places.site_of(gid) >= 0   # site = 그 자리에 있을 때만
+
+
 ## 행상인에게 짐의 장비 팔기(g1.3.198). 돌려줌 = 받은 빛 조각(-1 = 못 팖). 판 것은 되사기 목록에 남는다.
 func sell(bag_i: int) -> int:
 	if not has_service("shop"):
@@ -1651,10 +1726,10 @@ func _check_bark(e: Enemy) -> void:
 		return
 	if (e.barked & 1) == 0 and e.state != Enemy.State.IDLE and e.state != Enemy.State.RETURN:
 		e.barked |= 1
-		events.push(&"enemy_bark", {"id": e.id, "when": "spot", "faction": e.faction, "name": e.name})
+		events.push(&"enemy_bark", {"id": e.id, "when": "spot", "faction": e.faction, "name": e.name, "named": e.named_id})
 	elif (e.barked & 2) == 0 and e.hp < e.hp_max * 0.5:
 		e.barked |= 2
-		events.push(&"enemy_bark", {"id": e.id, "when": "half", "faction": e.faction, "name": e.name})
+		events.push(&"enemy_bark", {"id": e.id, "when": "half", "faction": e.faction, "name": e.name, "named": e.named_id})
 
 
 func _check_hold(e: Enemy) -> void:
@@ -2235,13 +2310,28 @@ func _auto_hit(e: Enemy, mul: float, knock: float, dir: Vector2, key: StringName
 		_on_kill(e, dir)
 
 
+## 깨워 둘 적 고르기: 가까운 적 + 쉬는 중이 아닌 적(쫓기·돌아가기·쓰러짐은 멀어도 끝까지 계산).
+func _pick_active() -> void:
+	_active_t = ACTIVE_EVERY
+	active.clear()
+	var c := player.pos
+	for e in enemies:
+		if e.state != Enemy.State.IDLE or e.pos.distance_squared_to(c) < ACTIVE_R * ACTIVE_R:
+			active.append(e)
+		else:
+			e.save_prev()   # 잠든 자리에서 떨리지 않게(보간의 앞 자리 = 지금 자리)
+
+
 func _tick_enemies() -> void:
 	hash.clear()
-	for e in enemies:
+	for e in active:
 		if e.state != Enemy.State.DEAD:
 			hash.insert(e)
 	_apply_auras()
-	for e in enemies:
+	_swarm_turns()
+	_count_awake()
+	for i in active.size():   # 부르기 기술이 도중에 새 적을 더해도 이번 칸은 원래 있던 적만
+		var e := active[i]
 		var before := e.state
 		var before_n := e.move_n
 		e.tick(dt, self)
@@ -2262,9 +2352,11 @@ func _tick_enemies() -> void:
 		_check_bark(e)
 	_tick_enemy_pending()
 	# 겹침 풀기: 이웃 몹·플레이어와 몸이 겹치지 않게(밀린 자리가 벽이면 그대로)
-	for e in enemies:
+	for e in active:
 		if e.state == Enemy.State.DEAD:
 			continue
+		if e.state == Enemy.State.IDLE and e.speed_now == 0.0 and e.pos.distance_squared_to(player.pos) > 9.0:
+			continue   # 가만히 선 적끼리는 밀 것이 없다(g1.3.211)
 		var keep := e.pos
 		for c in hash.query(e.pos, e.radius, 1.2):
 			if c != e and (c as Enemy).state != Enemy.State.DEAD:
@@ -2277,12 +2369,13 @@ func _tick_enemies() -> void:
 		if not nav.walkable(e.pos):
 			e.pos = keep
 	# 죽은 몸은 3초 뒤 치운다
-	for i in range(enemies.size() - 1, -1, -1):
-		var e := enemies[i]
+	for i in range(active.size() - 1, -1, -1):
+		var e := active[i]
 		if e.state == Enemy.State.DEAD and e.respawn < 0.0 and e.dead_t > 3.0:
 			e.alive = false
 			_by_id.erase(e.id)
-			enemies.remove_at(i)
+			enemies.erase(e)
+			active.remove_at(i)
 
 
 ## 무거운 몸(정예·네임드·보스, g1.3.34): 주인공이 몸으로 밀어도 꿈쩍하지 않고, 주인공이 막힌다.
@@ -2303,18 +2396,60 @@ func _block_player(e: Enemy) -> void:
 		e.separate(player, 1.0)
 
 
+## 재 떼의 때리는 차례(g1.3.211): 한꺼번에 때리는 수 = spawn.horde.attack_cap. 준비를 시작한 뒤 다시 칠 수 있을 때까지 차례를 쥐고,
+## 빈 차례는 가장 오래 못 때린 떼부터 받는다(늘 같은 몇 마리만 때리지 않게).
+func _swarm_turns() -> void:
+	var busy := 0
+	var wants: Array[Enemy] = []
+	for e in active:
+		if not e.swarm or e.state == Enemy.State.DEAD:
+			continue
+		e.turn = false
+		if e.state == Enemy.State.WINDUP or e.state == Enemy.State.RECOVER or e.cd_t > 0.0:
+			busy += 1
+		elif e.turn_want:
+			wants.append(e)
+		e.turn_want = false
+	var free := int((data.section("spawn").get("horde", {}) as Dictionary).get("attack_cap", 3)) - busy
+	if free <= 0 or wants.is_empty():
+		return
+	wants.sort_custom(func(a: Enemy, b: Enemy) -> bool: return a.turn_at < b.turn_at)
+	for i in mini(free, wants.size()):
+		wants[i].turn = true
+		wants[i].turn_at = time
+
+
+## 몹 하나를 흔적 없이 지운다(떼가 도로 재가 됨).
+func remove_enemy(e: Enemy) -> void:
+	e.alive = false
+	_by_id.erase(e.id)
+	_packs.erase(e.pack)
+	enemies.erase(e)
+	active.erase(e)
+	_drop_enemy_pending(e.id)
+
+
+## 떼를 다 베었을 때: 빛 조각과 경험치(지도 레벨만큼).
+func horde_reward(cfg: Dictionary) -> void:
+	var n := int(cfg.get("shards", 15))
+	player.growth.add_shards(n)
+	events.push(&"shards_gained", {"n": n, "pos": player.pos, "source": "horde"})
+	gain_xp(player.growth.kill_xp(float(cfg.get("exp", 120)), "", map_lv_range(map.id).x))
+
+
 ## 둘레 강화(등불지기 망자): 살아 있는 강화 몹 둘레 r 안 동료의 haste = 가장 큰 배수(겹쳐 곱하지 않음). 강화 몹 자신은 그대로.
 func _apply_auras() -> void:
 	var src: Array[Enemy] = []
-	for e in enemies:
+	for e in active:
 		e.haste = 1.0
 		if not e.aura.is_empty() and e.state != Enemy.State.DEAD:
 			src.append(e)
 	for a in src:
 		var r := float(a.aura.get("r", 7.0))
 		var k := float(a.aura.get("speed", 1.3))
-		for e in enemies:
-			if e != a and e.state != Enemy.State.DEAD and e.pos.distance_squared_to(a.pos) <= r * r:
+		for o in hash.query(a.pos, r, 0.0):   # 적이 수백인 지도에서 등불지기마다 모두를 훑지 않게(g1.3.211)
+			var e := o as Enemy
+			if e != a and e.pos.distance_squared_to(a.pos) <= r * r:
 				e.haste = maxf(e.haste, k)
 
 
@@ -2394,12 +2529,18 @@ func give_moves(e: Enemy) -> void:
 	if not data.balance.has("boss") or (e.rank != "boss" and e.rank != "named"):
 		return
 	var b := data.section("boss")
+	if e.named_id != "":
+		var nd := data.section("named")
+		var defs: Dictionary = (b["moves"] as Dictionary).duplicate()
+		defs.merge(nd["moves"] as Dictionary)
+		e.set_moves(defs, (nd["foes"][e.named_id] as Dictionary)["moves"], nd["tiers"][e.tier])
+		return
 	var kits: Dictionary = b.get("kits", {})
 	var key := e.kind if kits.has(e.kind) else "default"
 	var by_map: Dictionary = b.get("kits_by_map", {})
-	if e.rank == "boss" and map != null and by_map.has(map.id):
-		kits = by_map   # 지도마다 그 보스만의 기술 묶음(g1.3.129)
-		key = map.id
+	if e.rank == "boss" and map != null and by_map.has(base_map_id(map.id)):
+		kits = by_map   # 지도마다 그 보스만의 기술 묶음(g1.3.129) — 층 지도는 첫 층 id로(g1.3.181)
+		key = base_map_id(map.id)
 	var names: Array = (kits.get(key, []) as Array) if e.rank == "boss" else (b.get("named_kit", []) as Array)
 	if e.rank == "named" and (b.get("named_kits", {}) as Dictionary).has(e.kind):
 		names = (b["named_kits"] as Dictionary)[e.kind]   # g1.3.168: 몸마다 다른 네임드 기술(지적 14)
@@ -2429,6 +2570,8 @@ func _boss_act(e: Enemy, rq: Dictionary) -> void:
 					continue
 				var m := add_enemy(kind, at)
 				m.summoner = e.id
+				if m.swarm:
+					level_enemy(m, _lv_far)
 				m.faction = e.faction
 				m.aggro = 99.0
 				m.wake()
@@ -2553,6 +2696,7 @@ func _check_down() -> void:
 	player.revive_at(at if at != Vector2.INF else best)
 	for e in enemies:
 		e.go_home()
+	_active_t = 0
 	events.push(&"player_revived", {"at": player.pos})
 
 

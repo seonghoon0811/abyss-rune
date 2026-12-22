@@ -34,8 +34,8 @@ static func load_default() -> GameData:
 	data.balance = data._read_json(BALANCE_PATH)
 	data.input = data._read_json(INPUT_PATH)
 	data.npcs = data._read_json(NPCS_PATH).get("people", {})
-	data.settlements = data._read_json(SETTLEMENTS_PATH)
 	data.runes = data._read_json(RUNES_PATH)
+	data.settlements = data._read_json(SETTLEMENTS_PATH)
 	data._check()
 	if data.ok():
 		for map_id: String in data.balance["world"]["maps"]:

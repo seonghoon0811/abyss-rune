@@ -283,7 +283,7 @@ func rank_up(key: StringName, def: Dictionary = {}) -> bool:
 func rank_k(key: StringName, def: Dictionary = {}) -> float:
 	var r := rank(key, def)
 	if r > 0:
-		r += roundi(gear("rank:" + str(key)))   # 장비 「단련」 룬 줄: 배운 기술만 랭크 +1
+		r += roundi(gear("rank:" + str(key)))   # 장비 「단련」 룬 줄: 배운 기술만 그 칸 랭크 +1
 	return 1.0 + float(cfg.get("rank_k", 0.1)) * float(maxi(r - 1, 0))
 
 
@@ -796,8 +796,8 @@ func to_dict() -> Dictionary:
 	return {"level": level, "xp": xp, "learned": learned.duplicate(), "skill_slots": skill_slots.duplicate(), "glyphs": glyphs.duplicate(),
 		"runes": runes.duplicate(), "vessel": vessel.duplicate(), "codex": codex.duplicate(), "shards": shards,
 		"offered": offered, "oaths": oaths.duplicate(), "bag": bag.duplicate(true), "flags": flags.duplicate(),
-		"play_time": play_time, "equip": equip.duplicate(true), "next_uid": next_uid, "mats": mats.duplicate(), "stones": stones.duplicate(), "shop": shop.duplicate(true), "restocks": restocks,
-		"evo": evo.duplicate(), "mods": mods.duplicate(true)}
+		"play_time": play_time, "evo": evo.duplicate(), "mods": mods.duplicate(true),
+		"equip": equip.duplicate(true), "next_uid": next_uid, "mats": mats.duplicate(), "stones": stones.duplicate(), "shop": shop.duplicate(true), "restocks": restocks}
 
 
 func load_dict(d: Dictionary) -> void:

@@ -69,7 +69,7 @@ func setup(w: World, mm: Minimap) -> void:
 ## 지도 id → 세계 지도에 적힌 권장 레벨("1~6"), 없으면 빈칸(화면 위 지도 이름 밑 한 줄에 씀).
 func level_of(map_id: String) -> String:
 	for n: Dictionary in _wdata.get("nodes", []):
-		if str(n.get("map", "")) == map_id and n.has("lv") and str(n.get("kind", "")) != "camp":
+		if str(n.get("map", "")) == World.base_map_id(map_id) and n.has("lv") and str(n.get("kind", "")) != "camp":
 			return str(n["lv"])
 	return ""
 
@@ -955,7 +955,7 @@ func _draw_here(nodes: Array, by_id: Dictionary) -> void:
 		return
 	var at := Vector2.INF
 	for n: Dictionary in nodes:
-		if str(n.get("map", "")) != world.map.id:
+		if str(n.get("map", "")) != World.base_map_id(world.map.id):
 			continue
 		if str(n.get("kind", "")) == "region":
 			var xf := _region_xf(n)
@@ -1343,14 +1343,15 @@ static func _depth_rank(m: MapDef) -> int:
 		return -1   # 등탑 위(g1.3.178)는 땅보다 높다
 	if m == null:
 		return 0
+	var fl := 1 if World.base_map_id(m.id) != m.id else 0   # 던전 아래층(g1.3.181)은 같은 깊이에서 한 단 더 아래
 	match m.depth:
 		"지하":
-			return 1
+			return 10 + fl
 		"작은 심연":
-			return 2
+			return 20 + fl
 		"대심연":
-			return 3
-	return 0 if m.kind == "field" else 1
+			return 30 + fl
+	return 0 if m.kind == "field" else 10 + fl
 
 
 # ------------------------------------------------------------------ 그리기 조각

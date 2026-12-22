@@ -31,9 +31,11 @@ const MATERIAL := {"husk": "husk", "beast": "flesh", "lunger": "husk", "brute": 
 	"slaver": "metal", "thrall": "flesh", "miner": "husk", "crawler": "husk", "warden": "metal", "rift_beast": "crystal",
 	"shardling": "crystal", "rift_brute": "crystal",
 	"husk_priest": "husk", "xbow": "flesh", "gatekeeper": "stone", "morc": "flesh", "hound": "flesh", "chain_hound": "flesh",
-	"beast_alpha": "flesh", "crystal_predator": "crystal", "carrion_crow": "flesh", "colossus": "metal", "drone": "metal",
+	"beast_alpha": "flesh", "ash_husk": "husk", "ash_runner": "husk", "crystal_predator": "crystal", "carrion_crow": "flesh", "colossus": "metal", "drone": "metal",
 	"resonator": "metal", "resonant": "crystal", "rift_mother": "crystal", "lamp_husk": "husk", "lampkeeper": "husk",
 	"garrison_husk": "metal", "garrison_archer": "husk", "faceless_shield": "metal", "gatebearer": "metal"}
+## 제 소리를 아직 굽지 않은 종류 → 빌려 쓸 목소리(재 떼 g1.3.211 = 같은 몸의 망자·뛰어드는 자)
+const VOICE_AS := {"ash_husk": "husk", "ash_runner": "lunger"}
 const BIG := {"brute": true, "slaver": true, "warden": true, "rift_brute": true, "gatekeeper": true, "morc": true,
 	"crystal_predator": true, "colossus": true, "rift_mother": true, "lampkeeper": true, "gatebearer": true}
 const PAW := {"beast": true, "rift_beast": true, "hound": true, "chain_hound": true, "beast_alpha": true}
@@ -389,6 +391,10 @@ func _place() -> Array:
 	return [BED_ZONE.get(z, "field"), MUSIC_ZONE.get(z, "field"), "camp" if z == "z0" else "field", SURFACE_ZONE.get(z, "ash")]
 
 
+static func voice_kind(kind: String) -> String:
+	return str(VOICE_AS.get(kind, kind))
+
+
 func refresh_place() -> void:
 	var pl := _place()
 	set_bed(str(pl[0]))
@@ -602,7 +608,7 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"enemy_strike":
 				var en := _enemy(int(e["id"]))
 				if en != null and en.rank != "boss":
-					play("enemy/%s/attack" % en.kind, _wpos(en.pos))
+					play("enemy/%s/attack" % voice_kind(en.kind), _wpos(en.pos))
 			&"enemy_tele":
 				var o: Dictionary = e.get("o", {})
 				var shp := str(o.get("shape", "circle"))
@@ -615,7 +621,7 @@ func on_events(list: Array[Dictionary]) -> void:
 				if en2 != null:
 					play("boss/move_" + mv, _wpos(en2.pos))
 					if _ok("bossvo", 1.2):
-						play("enemy/%s/vo_attack" % en2.kind, _wpos(en2.pos, 2.0), 3.0, 0.85)
+						play("enemy/%s/vo_attack" % voice_kind(en2.kind), _wpos(en2.pos, 2.0), 3.0, 0.85)
 			&"interact_start":
 				_on_interact_start(e)
 			&"interact_hit":
@@ -825,7 +831,7 @@ func _on_hit(e: Dictionary) -> void:
 		if _ok("hit", 0.035):
 			play(id, at, 2.0 if crit else 0.0)
 	if en != null and not bool(e.get("died", false)) and _ok("ehurt%d" % en.id, 0.45) and _ok("ehurt", 0.12):
-		play("enemy/%s/vo_hurt" % en.kind if en.kind != "dummy" else "enemy/dummy/creak", _wpos(en.pos, 1.6), -2.0)
+		play("enemy/%s/vo_hurt" % voice_kind(en.kind) if en.kind != "dummy" else "enemy/dummy/creak", _wpos(en.pos, 1.6), -2.0)
 
 
 func _on_swing(e: Dictionary) -> void:
@@ -1061,7 +1067,7 @@ func _on_enemy_died(e: Dictionary) -> void:
 	var at := _wpos(e["pos"], 1.0)
 	var mat: String = MATERIAL.get(kind, "flesh")
 	if kind != "dummy" and _ok("edie", 0.08):
-		play("enemy/%s/vo_death" % kind, _wpos(e["pos"], 1.4))
+		play("enemy/%s/vo_death" % voice_kind(kind), _wpos(e["pos"], 1.4))
 	var death := "death/ash"
 	if mat == "crystal":
 		death = "death/crystal" if kind != "rift_beast" else "death/shadow"
@@ -1368,10 +1374,10 @@ func _tick_enemies(delta: float) -> void:
 		if st != prev:
 			if st == Enemy.State.CHASE and (prev == Enemy.State.IDLE or prev == Enemy.State.MOVE or prev == Enemy.State.RETURN):
 				if _ok("spot_pack%d" % en.pack, 3.0) and _ok("spot", 0.35):
-					play("enemy/%s/vo_spot" % en.kind, at)
+					play("enemy/%s/vo_spot" % voice_kind(en.kind), at)
 			elif st == Enemy.State.WINDUP and en.rank != "boss":
 				if _ok("ewind%d" % en.id, 0.6) and _rng.randf() < 0.6 and _ok("ewind", 0.15):
-					play("enemy/%s/vo_attack" % en.kind, at, -2.0)
+					play("enemy/%s/vo_attack" % voice_kind(en.kind), at, -2.0)
 				if not RUNE_TELL.has(en.kind) and (en.poise or BIG.has(en.kind)) and _ok("tswing", 0.3):
 					play("tell/swing", at)
 		elif st == Enemy.State.IDLE and d < 16.0:
@@ -1392,7 +1398,7 @@ func _tick_enemies(delta: float) -> void:
 		elif BIG.has(en.kind):
 			if float(rec[1]) > 1.4 and d < 30.0:
 				rec[1] = 0.0
-				play("enemy/%s/step" % en.kind, _wpos(en.pos, 0.1))
+				play("enemy/%s/step" % voice_kind(en.kind), _wpos(en.pos, 0.1))
 		elif PAW.has(en.kind):
 			if float(rec[1]) > 0.7 and d < 14.0 and light_steps < 3:
 				rec[1] = 0.0
@@ -1411,7 +1417,7 @@ func _tick_enemies(delta: float) -> void:
 	if _idle_t <= 0.0 and not idle_cands.is_empty():
 		_idle_t = _rng.randf_range(3.5, 8.0)
 		var en: Enemy = idle_cands[_rng.randi_range(0, idle_cands.size() - 1)]
-		play("enemy/%s/vo_idle" % en.kind, _wpos(en.pos, en.height * 0.8), -3.0)
+		play("enemy/%s/vo_idle" % voice_kind(en.kind), _wpos(en.pos, en.height * 0.8), -3.0)
 
 
 func _tick_ui() -> void:

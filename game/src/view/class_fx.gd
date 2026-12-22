@@ -78,6 +78,11 @@ var _light_e: PackedFloat32Array = PackedFloat32Array()
 var _light_next := 0
 var _clock := 0.0
 var _blink_from := Vector2.INF
+var enemy_at := Callable()     ## 적 번호 → 그려진 몸 자리(WorldView가 넣음)
+var _mark_k := 0.0             ## 나타남·사라짐 0~1(표식 · 등불막 · 궤도 등불, g1.3.195 — 한 프레임에 불쑥 나타나지 않게)
+var _mark_was := -1
+var _ward_k := 0.0
+var _lant_k := 0.0
 var _last_dash_n := 0
 var _mats: Dictionary = {}
 var _held: Dictionary = {}     ## 바람 덫에 묶인 적 id → {node, end} (발목·무릎을 감고 도는 바람 고리)
@@ -367,7 +372,11 @@ func _sync_zones(dt: float) -> void:
 			(rec["mat"] as ShaderMaterial).set_shader_parameter(&"fade", 1.0 - f)
 			var l := rec["light"] as OmniLight3D
 			if l != null:
-				l.light_energy = float(rec["energy"]) * (1.0 - f)
+				l.light_energy = float(rec["energy"]) * (1.0 - f) * float(rec.get("lit", 1.0))
+			var ex := rec["extra"] as Node3D
+			if ex != null:   # 빛 기둥은 가늘어지고 등불은 오므라들며 꺼진다(예전엔 끝나는 프레임에 툭 사라짐)
+				var g := maxf(1.0 - f * f * (3.0 - 2.0 * f), 0.01)
+				ex.scale = Vector3(g, 1.0, g) if str(rec["kind"]) == "flare" else Vector3.ONE * g
 			if f >= 1.0:
 				_free_zone(rec)
 				_zones.erase(id)
@@ -478,7 +487,9 @@ func _tick_zone(rec: Dictionary, dt: float) -> void:
 	var look := _look(rec)
 	var pulse := 0.85 + 0.15 * sin(_clock * 5.0 + float(rec["id"]))
 	if l != null and float(rec["end_t"]) < 0.0:
-		l.light_energy = float(rec["energy"]) * clampf(t / 0.15, 0.0, 1.0) * pulse * clampf(left / 0.6, 0.3, 1.0)
+		var lit := pulse * clampf(left / 0.6, 0.3, 1.0)
+		rec["lit"] = lit   # 끝날 때 이 밝기에서 이어 꺼진다
+		l.light_energy = float(rec["energy"]) * smoothstep(0.0, 0.15, t) * lit
 	var at: Vector3 = rec["pos"]
 	var r := float(rec["r"])
 	rec["acc"] = float(rec["acc"]) + dt
@@ -507,6 +518,7 @@ func _tick_zone(rec: Dictionary, dt: float) -> void:
 			var ex := rec["extra"] as Node3D
 			if ex != null:
 				ex.position.y = 2.4 + 0.12 * sin(_clock * 2.0)
+				ex.scale = Vector3.ONE * smoothstep(-0.03, 0.3, t)
 				ex.rotation.y += dt * 0.8
 			# 등불이 숨 쉬듯 1.6초마다 둘레(밝아진 땅 끝)까지 빛 고리를 민다 — 안이 지켜지는 곳임을 보이게(g1.3.154)
 			var beat := int(t / 1.6)
@@ -1017,19 +1029,34 @@ func _build_mark() -> void:
 	add_child(_mark_ring)
 
 
-func _tick_mark(_dt: float) -> void:
+func _tick_mark(dt: float) -> void:
 	var id := world.combat.mark_id
 	var e: Enemy = world.enemy_by_id(id) if id >= 0 else null
 	var on := active() and e != null
-	_mark.visible = on
-	_mark_ring.visible = on
-	if not on:
+	if on and id != _mark_was:   # 다른 사냥감으로 옮기면 그 자리에서 새로 돋는다
+		_mark_was = id
+		_mark_k = 0.0
+	_mark_k = move_toward(_mark_k, 1.0 if on else 0.0, dt / 0.15)
+	_mark.visible = _mark_k > 0.01
+	_mark_ring.visible = _mark.visible
+	if not _mark.visible:
+		_mark_was = -1
 		return
+	var g := smoothstep(0.0, 1.0, _mark_k)
+	_mark.scale = Vector3.ONE * g
+	if not on:   # 놓친 자리에서 줄어들며 사라진다
+		_mark_ring.scale *= Vector3(0.9, 1.0, 0.9)
+		return
+	var ep := Vector3(e.pos.x, 0.0, e.pos.y)
+	if enemy_at.is_valid():
+		var seen: Vector3 = enemy_at.call(id)
+		if seen != Vector3.INF:
+			ep = seen
 	var h := float(e.get("height")) if e.get("height") != null else 1.8
-	_mark.position = Vector3(e.pos.x, h + 0.55 + 0.08 * sin(_clock * 4.0), e.pos.y)
+	_mark.position = ep + Vector3(0.0, h + 0.55 + 0.08 * sin(_clock * 4.0), 0.0)
 	_mark.rotation.y = _clock * 2.5
-	_mark_ring.position = Vector3(e.pos.x, 0.06, e.pos.y)
-	var s := e.radius * 1.5 + 0.2
+	_mark_ring.position = Vector3(ep.x, 0.06, ep.z)
+	var s := (e.radius * 1.5 + 0.2) * (1.6 - 0.6 * g)   # 넓은 고리가 조여 들며 잡는다
 	_mark_ring.scale = Vector3(s, 0.2, s)
 	_mark_ring.rotation.y = -_clock
 
@@ -1057,24 +1084,26 @@ func _build_ward() -> void:
 
 
 ## 등불막(점등사): 막이 남은 만큼 옅은 호박빛 껍질 — 맞으면 번쩍, 깨지면 조각.
-func _tick_ward(_dt: float) -> void:
+func _tick_ward(dt: float) -> void:
 	var pl := world.player
 	var on := active() and pl.ward_max > 0.0 and pl.ward > 0.5 and pl.alive
-	_ward.visible = on
+	_ward_k = move_toward(_ward_k, 1.0 if on else 0.0, dt / (0.18 if on else 0.12))
+	_ward.visible = _ward_k > 0.01
 	if pl.ward_broke_n != _ward_broke:
 		_ward_broke = pl.ward_broke_n
 		var at := player_view.position + Vector3(0, 1.0, 0)
 		_burst(at, AMBER, 18, 4.0, 0.4)
 		fx.shock(player_view.position + Vector3(0, 0.1, 0), 2.2, 0.3, AMBER)
-	if not on:
+	if not _ward.visible:
 		return
 	var f := pl.ward / maxf(pl.ward_max, 1.0)
 	_ward.position = player_view.position + Vector3(0, 1.0, 0)
-	_ward_mat.albedo_color = Color(1.0, 0.68, 0.32, (0.05 + 0.09 * f) * (0.85 + 0.15 * sin(_clock * 3.0)))
+	_ward.scale = Vector3.ONE * lerpf(0.8, 1.0, smoothstep(0.0, 1.0, _ward_k))
+	_ward_mat.albedo_color = Color(1.0, 0.68, 0.32, (0.05 + 0.09 * f) * (0.85 + 0.15 * sin(_clock * 3.0)) * _ward_k)
 
 
 ## 등불 궤도 룬(점등사 자동): SkillFx 칼날 궤도와 같은 자리 공식(World 판정과 같게) — 칼 대신 작은 등불.
-func _tick_lanterns(alpha: float, _dt: float) -> void:
+func _tick_lanterns(alpha: float, dt: float) -> void:
 	var auto: Dictionary = world.data.section("auto")
 	var bl: Dictionary = auto.get("blades", {})
 	var want := active() and str(bl.get("style", "")) == "lantern"
@@ -1084,6 +1113,7 @@ func _tick_lanterns(alpha: float, _dt: float) -> void:
 		return
 	var st := world.blades_state()
 	var on := world.auto_on and bool(st["active"]) and world.player.alive
+	_lant_k = move_toward(_lant_k, 1.0 if on else 0.0, dt / 0.25)
 	var n := int(bl.get("count", 2))
 	while _lanterns.size() < n:
 		var ln := _lantern_node(0.55)
@@ -1095,12 +1125,13 @@ func _tick_lanterns(alpha: float, _dt: float) -> void:
 	var c := player_view.position
 	for k in _lanterns.size():
 		var ln := _lanterns[k]
-		ln.visible = on and k < n
+		ln.visible = _lant_k > 0.01 and k < n
 		if not ln.visible:
 			continue
 		var a := tt * spin + TAU * float(k) / float(n)
 		ln.position = c + Vector3(cos(a), 0, sin(a)) * R + Vector3(0, 1.3 + 0.1 * sin(tt * 3.0 + float(k)), 0)
-		if _rng.randf() < 0.5:
+		ln.scale = Vector3.ONE * smoothstep(0.0, 1.0, _lant_k)
+		if on and _rng.randf() < 30.0 * dt:
 			_glow.emit(ln.position, Vector3(0, 0.3, 0), 0.1, 0.03, 0.4, AMBER, 0.0, 1.0, 0.0, _rng)
 
 

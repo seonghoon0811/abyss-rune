@@ -50,7 +50,7 @@ func test_every_enemy_kind_has_voice() -> void:
 		if kind.begins_with("_") or kind == "dummy":
 			continue
 		for v: String in ["vo_spot", "vo_idle", "vo_attack", "vo_hurt", "vo_death", "attack"]:
-			check(sd.has_sound("enemy/%s/%s" % [kind, v]), "적 %s %s" % [kind, v])
+			check(sd.has_sound("enemy/%s/%s" % [SoundDirector.voice_kind(kind), v]), "적 %s %s" % [kind, v])
 	sd.queue_free()
 
 
@@ -184,6 +184,8 @@ func test_every_art_plays_its_own_sounds() -> void:
 			var miss: Array = sd.missing.keys().filter(func(k: Variant) -> bool: return not str(k).begins_with("enemy/dummy/"))   # 시험용 허수아비는 울음이 없음
 			check(miss.is_empty(), "%s.%s 없는 소리 이름 없음 %s" % [cid, id, miss])
 			sd.queue_free()
+
+
 ## 다른 가지에서 들어올 몬스터·탄·나는 적도 소리가 갖춰져 있는지(director 표 기준).
 func test_director_tables_have_sounds() -> void:
 	var w := World.new(default_data(), 1)
@@ -192,7 +194,7 @@ func test_director_tables_have_sounds() -> void:
 		if k == "dummy":
 			continue   # 허수아비는 목소리 없음(creak)
 		for v: String in ["vo_spot", "vo_idle", "vo_attack", "vo_hurt", "vo_death", "attack"]:
-			check(sd.has_sound("enemy/%s/%s" % [k, v]), "%s %s" % [k, v])
+			check(sd.has_sound("enemy/%s/%s" % [SoundDirector.voice_kind(k), v]), "%s %s" % [k, v])
 	for k: String in SoundDirector.BIG:
 		check(sd.has_sound("enemy/%s/step" % k), "%s 발소리" % k)
 	for look: String in SoundDirector.SHOT_LOOK.values():

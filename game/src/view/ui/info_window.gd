@@ -135,7 +135,7 @@ func _gui_input(event: InputEvent) -> void:
 		if mb.button_index == MOUSE_BUTTON_RIGHT and mb.pressed:
 			# 짐 칸 오른쪽 누름 = 빛 조각으로 부수기(고대 유물은 Shift를 함께 — 잘못 눌러 잃지 않게)
 			var ri := _button_at(mb.position)
-			if ri >= 0 and str(_buttons[ri][1]) == "bag_equip":
+			if ri >= 0 and str(_buttons[ri][1]) == "gear_equip":
 				var it: Dictionary = world.player.growth.bag[int(_buttons[ri][2])]
 				if int(it.get("grade", 1)) < 4 or mb.shift_pressed:
 					world.player.growth.salvage(int(_buttons[ri][2]))
@@ -232,7 +232,7 @@ func _press(action: String, arg: Variant) -> void:
 			elif g.rank(sk) < g.rank_max():
 				g.rank_up(sk, def)
 				pl.rebuild_skills()
-		"bag_equip":
+		"gear_equip":   # arg = 짐 번호(장비)
 			if stash_open:
 				world.stash_put(int(arg))
 			else:
@@ -632,7 +632,7 @@ func _item_cell(r: Rect2, it: Dictionary, i: int) -> void:
 	_item_draw(r, it)
 	if r.has_point(_mouse):
 		draw_rect(r.grow(-1.0), Color(1.0, 0.85, 0.55, 0.7), false, 1.5)
-	_buttons.append([r, "bag_equip", i])
+	_buttons.append([r, "gear_equip", i])
 	var g := world.player.growth
 	var cmp: Dictionary = g.equip.get(g.equip_key_for(it), {}) if g.can_equip(it) else {}
 	var hint := "왼쪽 누름 · 보관함에 맡기기" if stash_open else "왼쪽 누름 · 끼우기    오른쪽 누름 · 부수기(빛 조각 %d)%s" % [

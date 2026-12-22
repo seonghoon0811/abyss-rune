@@ -13,6 +13,7 @@ var _view := "iso"
 var _dist := 0.0
 var _name := "sheet"
 var _rot := -PI * 0.5   # 앞(모델 +X)이 화면 쪽
+var _fit := false   # 키(+나는 높이)에 맞춰 카메라 거리·보는 높이를 정함 — 한 종류씩 칸에 꽉 차게 찍을 때
 
 
 func _initialize() -> void:
@@ -33,6 +34,8 @@ func _initialize() -> void:
 			_dist = arg.substr(7).to_float()
 		elif arg.begins_with("--rot="):
 			_rot = deg_to_rad(arg.substr(6).to_float())
+		elif arg == "--fit":
+			_fit = true
 		elif arg.begins_with("--name="):
 			_name = arg.substr(7)
 	DirAccess.make_dir_recursive_absolute(_out)
@@ -111,7 +114,9 @@ func _run() -> void:
 		v.position = Vector3(x, float(c.get("fly", 0.0)), 0)
 		v.rotation.y = _rot
 		x += widths[i] * 0.5 + 0.3
-		var a := _anim if _anim != "" else "z_idle"
+		var a := _anim if _anim != "" and _anim != "auto" else "z_idle"
+		if _anim == "auto":
+			a = v._loco[0]   # 종류마다 제 서기 동작(cfg loco — 사람 몸 sword_idle·사냥꾼 h_idle·짐승 z_idle)
 		if not v.model.anim.has_animation(a):
 			a = "sword_idle" if v.model.anim.has_animation("sword_idle") else v.model.anim.get_animation_list()[0]
 		v.model.play(a, 0.0)
@@ -124,6 +129,68 @@ func _run() -> void:
 	root.add_child(cam)
 	cam.fov = 30.0
 	var d := _dist if _dist > 0.0 else maxf(total * 1.25, 8.0)
+	var hmax := 0.0
+	for kr: String in _kinds:
+		var hc: Dictionary = cfg.get(kr.split(":")[0], {})
+		hmax = maxf(hmax, float(hc.get("height", 1.8)) + float(hc.get("fly", 0.0)))
+	if _fit and _view == "front":
+		# 칸 맞춤: 숫자 키(cfg height)는 판정 키라 실제 모델(뿔·등불 장대·고리)보다 작다 → 그린 모델 크기를 잰다
+		for v in views:
+			if v.position.y > 0.0:
+				v.position.y = 0.35   # 나는 몸은 칸에서 내려 찍는다(높이는 이름표에 적음)
+		await process_frame
+		for v in views:
+			hmax = maxf(hmax if v.position.y == 0.0 else 0.0, _model_top(v))
+		hmax = maxf(hmax, 1.8)   # 사람 키 막대까지는 늘 들어오게
+		var r0 := float((cfg.get(_kinds[0].split(":")[0], {}) as Dictionary).get("radius", 0.5))
+		pole.position.x = views[0].position.x - (r0 * 1.4 + 0.35)   # 막대를 몸 바로 곁에
+		var vs := root.get_viewport().get_visible_rect().size
+		var wmax := (views[-1].position.x - views[0].position.x) + r0 * 2.8 + 1.0
+		for v in views:
+			wmax = maxf(wmax, _model_span(v) + 1.6)   # 다리가 넓게 벌어진 몸(균열의 어미)
+		d = _dist if _dist > 0.0 else maxf(hmax * 3.0, wmax / (0.536 * vs.x / vs.y))
+		print("TOP %.2f" % hmax)
+		cam.position = Vector3(0, hmax * 0.55 + d * 0.12, d)
+		cam.look_at(Vector3(0, hmax * 0.5, 0))
+	else:
+		_place_cam(cam, d)
+	for _i in 8:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	_save(cam, views)
+
+
+## 모델 맨 위 높이(세운 자세 기준 메시 테두리 상자, 세상 좌표 y)
+func _model_top(v: EnemyView) -> float:
+	var top := 0.0
+	for n: Node in v.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if not mi.is_visible_in_tree() or mi.mesh == null:
+			continue
+		var bb := mi.global_transform * mi.get_aabb()
+		if bb.size.x > 20.0 or bb.size.z > 20.0:
+			continue   # 바닥 고리(오라)처럼 넓은 판은 뺀다
+		top = maxf(top, bb.end.y)
+	return top
+
+
+## 모델 좌우 폭(세상 x) — 바닥 고리 같은 넓은 판은 뺀다
+func _model_span(v: EnemyView) -> float:
+	var lo := INF
+	var hi := -INF
+	for n: Node in v.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if not mi.is_visible_in_tree() or mi.mesh == null:
+			continue
+		var bb := mi.global_transform * mi.get_aabb()
+		if bb.size.x > 20.0 or bb.size.z > 20.0 or bb.size.y < 0.05:
+			continue
+		lo = minf(lo, bb.position.x)
+		hi = maxf(hi, bb.end.x)
+	return hi - lo if hi > lo else 0.0
+
+
+func _place_cam(cam: Camera3D, d: float) -> void:
 	match _view:
 		"front":
 			cam.position = Vector3(0, d * 0.22, d)
@@ -134,10 +201,14 @@ func _run() -> void:
 		_:
 			cam.position = Vector3(0, d * 0.7071, d * 0.7071)
 			cam.look_at(Vector3(0, 0.8, 0))
-	for _i in 8:
-		await process_frame
-	await RenderingServer.frame_post_draw
+
+
+func _save(cam: Camera3D, views: Array[EnemyView]) -> void:
 	var img := root.get_viewport().get_texture().get_image()
 	img.save_jpg("%s/%s_%s.jpg" % [_out, _name, _view], 0.9)
+	# 이름표 자리(발밑 화면 좌표) — 대조표를 만들 때 글자를 붙이는 데 쓴다
+	for i in views.size():
+		var foot := cam.unproject_position(views[i].global_position)
+		print("POS %s %d %d" % [_kinds[i].split(":")[0], int(foot.x), int(foot.y)])
 	print("찍음 ", _out)
 	quit()

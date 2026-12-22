@@ -187,6 +187,8 @@ var _hurt_age := 99.0       ## 맞은 뒤 지난 시간(g1.3.142 맞은 반응 �
 var _hurt_amp := 0.0        ## 이번 맞음의 세기(0~1)
 var _hurt_dir := Vector2.ZERO   ## 몸 기준 밀린 쪽(x = 앞 +, y = 왼쪽 +)
 var _hurt_mat_red := false
+var _hurt_bend := Vector2.ZERO   ## 지금 꺾인 만큼·밀린 만큼(이어서 움직인다)
+var _hurt_slide := Vector2.ZERO
 var _hurt_lean := Vector2.ZERO  ## 지난 프레임에 기울임에 얹은 몫(다음 프레임 계산 전에 걷어 낸다)
 var _turn_rate := 0.0
 var _speed := 0.0
@@ -251,6 +253,9 @@ func setup(with_sword: bool, body := "hero", kind := "greatsword") -> void:
 	for n: String in LOOPS:
 		if anim.has_animation(n):
 			anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
+	inert = InertialBlend.new()   # 맨 처음 뼈 보정: 동작이 바뀔 때 자세 차이를 풀어 준다(g1.3.194)
+	skeleton.add_child(inert)
+	inert.active = false
 	lean = BodyLean.new()
 	if lean.setup(skeleton):
 		skeleton.add_child(lean)   # 왼손 IK(GripIK)·망토보다 먼저 — 기울어진 몸 위에서 손·망토를 맞춘다
@@ -708,6 +713,32 @@ func add_rune_crystals(twisted := false) -> void:
 	att.add_child(mi)
 
 
+## 네임드가 지닌 물건(g1.3.210): assets/env/nm_<이름>.glb. 원점 = 등뼈 spine_03, 앞 +z · 위 +y(뼈대 공간).
+static var _relic_kit: EnvKit
+
+
+var relic: Node3D                     ## 지닌 물건(던지는 동안 감춘다, g1.3.212)
+
+
+func add_relic(what: String) -> void:
+	var bone_name := "spine_03"
+	var bone := skeleton.find_bone(bone_name)
+	if bone < 0:
+		return
+	var att := BoneAttachment3D.new()
+	att.bone_name = bone_name
+	skeleton.add_child(att)
+	relic = att
+	var rest := skeleton.get_bone_global_rest(bone)
+	if _relic_kit == null:
+		_relic_kit = EnvKit.new()
+	for m in _relic_kit.meshes("nm_" + what):
+		var mi := MeshInstance3D.new()
+		mi.mesh = m
+		mi.transform = Transform3D(rest.basis.inverse(), Vector3.ZERO)
+		att.add_child(mi)
+
+
 static func _build_crystals(to_bone: Transform3D, list: Array = CRYSTALS, glow := Color(1.0, 0.42, 0.16),
 		energy := 0.2) -> ArrayMesh:
 	var st := SurfaceTool.new()
@@ -775,6 +806,7 @@ const ASH_SHADER: Shader = preload("res://src/view/shaders/ash_dissolve.gdshader
 var _overlay: ShaderMaterial
 var _overlay_on := false
 var _ash_mat: ShaderMaterial
+var inert: InertialBlend
 var _stop_t := 0.0          ## 타격 멈춤(히트스톱) 남은 시간
 var _speed_req := 1.0       ## 멈춤이 끝나면 돌아갈 재생 속도
 var _hang: Node3D           ## 손에 매단 등불(늘 아래로 늘어지게 매 프레임 맞춤)
@@ -786,8 +818,23 @@ var _staff_grip: Node3D     ## 지팡이를 쥔 주먹 자리(뼈에 붙음)
 var _staff_foot := Vector3.ZERO   ## 이 몸 공간(앞 +X)의 짚는 자리
 
 
+## 늘 켜진 옅은 윤곽(g1.3.202, 0 = 없음) — 어두운 땅에 묻히는 작은 몸·밤짐승. set_edge로 한 번 정한다.
+var overlay_edge := 0.0
+
+
+func set_edge(k: float, c: Color) -> void:
+	overlay_edge = k
+	if k > 0.0:
+		if _overlay == null:
+			_overlay = ShaderMaterial.new()
+			_overlay.shader = OVERLAY_SHADER
+		_overlay.set_shader_parameter(&"edge", k)
+		_overlay.set_shader_parameter(&"edge_color", c)
+	set_overlay(0.0, 0.0)
+
+
 func set_overlay(flash_amount: float, hover_amount: float) -> void:
-	var on := flash_amount > 0.001 or hover_amount > 0.001
+	var on := flash_amount > 0.001 or hover_amount > 0.001 or overlay_edge > 0.001
 	if on and _overlay == null:
 		_overlay = ShaderMaterial.new()
 		_overlay.shader = OVERLAY_SHADER
@@ -839,7 +886,7 @@ func hitstop(t: float) -> void:
 ## 맞은 반응(g1.3.142, QA 12-21 「내가 맞았는지 모르겠음」): 몸이 붉게 번쩍 + 윗몸이 맞은 반대쪽으로 꺾였다
 ## 돌아옴 + 몸이 한 뼘 밀렸다 돌아옴. push = 세계 바닥 좌표(x, z)에서 밀리는 쪽, k = 세기 0~1(체력 대비 피해).
 ## 동작(클립)은 건드리지 않는다 — 어떤 동작 위에도 얹힌다(직업별 피격 동작은 따로).
-func hurt(push: Vector2, k: float) -> void:
+func hurt(push: Vector2, k: float, red := true) -> void:
 	k = clampf(k, 0.0, 1.0)
 	if _hurt_age < 0.12:
 		k = maxf(k, _hurt_amp)   # 연달아 맞으면 큰 쪽
@@ -849,37 +896,47 @@ func hurt(push: Vector2, k: float) -> void:
 	var fwd := _model.global_basis.z.normalized() if _model != null else Vector3.FORWARD
 	var left := _model.global_basis.x.normalized() if _model != null else Vector3.LEFT
 	_hurt_dir = Vector2(f.dot(fwd), f.dot(left)).normalized() if f.length_squared() > 1e-6 else Vector2(-1, 0)
+	if cloak != null:
+		cloak.external_force = f * (2.0 + 3.0 * k)
+	if not red:
+		return
 	if _overlay == null:
 		set_overlay(0.01, 0.0)
 	_overlay.set_shader_parameter(&"flash_color", Color(1.0, 0.16, 0.08))
 	_hurt_mat_red = true
 	if k > 0.5:
 		hitstop(0.05)
-	if cloak != null:
-		cloak.external_force = f * (2.0 + 3.0 * k)
+
+
+## 몬스터가 맞은 반응: 꺾임·밀림만(번쩍임·멈춤은 EnemyView가 따로).
+func flinch(push: Vector2, k: float) -> void:
+	hurt(push, k, false)
 
 
 func _tick_hurt(delta: float) -> void:
-	if _hurt_age > 0.6:
+	if _hurt_age > 0.8:
 		return
-	if _hurt_age + delta > 0.6 and _model != null:
-		_model.position.x = 0.0
-		_model.position.z = 0.0
 	_hurt_age += delta
 	var t := _hurt_age
-	# 꺾임 곡선: 0.03초 만에 차오르고 0.15초 시정수로 풀림
-	var c := (1.0 - exp(-t / 0.03)) * exp(-t / 0.15)
-	var amp := c * (HURT_BEND_MIN + (HURT_BEND_MAX - HURT_BEND_MIN) * _hurt_amp)
+	# 0.15초 시정수로 풀리는 꺾임을 0.025초 뒤따라간다 → 바로 반응하되, 풀리기 전에 또 맞아도 몸이 제자리로 튀지 않는다(g1.3.195)
+	var c := exp(-t / 0.15) if t < 0.7 else 0.0
+	var k := 1.0 - exp(-delta / 0.025)
+	_hurt_bend = _hurt_bend.lerp(_hurt_dir * c * (HURT_BEND_MIN + (HURT_BEND_MAX - HURT_BEND_MIN) * _hurt_amp), k)
+	_hurt_slide = _hurt_slide.lerp(_hurt_dir * c * (HURT_SLIDE_MIN + (HURT_SLIDE_MAX - HURT_SLIDE_MIN) * _hurt_amp), k)
+	if _hurt_age > 0.8:
+		_hurt_bend = Vector2.ZERO
+		_hurt_slide = Vector2.ZERO
 	if lean != null:
-		_hurt_lean = Vector2(_hurt_dir.x * amp, _hurt_dir.y * amp * 0.8)
+		_hurt_lean = Vector2(_hurt_bend.x, _hurt_bend.y * 0.8)
 		lean.lean_fwd += _hurt_lean.x
 		lean.lean_side += _hurt_lean.y
 	if _model != null:
-		var slide := c * (HURT_SLIDE_MIN + (HURT_SLIDE_MAX - HURT_SLIDE_MIN) * _hurt_amp)
-		var off := _model.global_basis.z.normalized() * _hurt_dir.x + _model.global_basis.x.normalized() * _hurt_dir.y
-		var loc := global_basis.inverse() * (Vector3(off.x, 0.0, off.z) * slide)
+		var off := _model.global_basis.z.normalized() * _hurt_slide.x + _model.global_basis.x.normalized() * _hurt_slide.y
+		var loc := global_basis.inverse() * Vector3(off.x, 0.0, off.z)
 		_model.position.x = loc.x
 		_model.position.z = loc.z
+	if not _hurt_mat_red:
+		return
 	var fl := clampf(1.0 - t / 0.22, 0.0, 1.0)
 	set_overlay(fl * fl * (0.4 + 0.35 * _hurt_amp), 0.0)
 	if fl <= 0.0 and _hurt_mat_red:
@@ -890,6 +947,16 @@ func _tick_hurt(delta: float) -> void:
 ## 대검을 한 손으로 휘두르는 동작(평타 1·2타): 왼손을 손잡이에서 놓는다(play 뒤에 부름).
 func set_one_hand(on: bool) -> void:
 	_grip_goal = 0.0 if on else 1.0
+
+
+## 다음 동작으로 넘어가기 직전: 지금 보이는 자세를 담아 두고 풀어 준다. blend = 예전 섞는 시간(짧은 것도 최소 SOFT_MIN초).
+func soften(blend: float) -> void:
+	if inert != null and blend > 0.0:
+		inert.begin(clampf(blend * 1.5, SOFT_MIN, 0.3))
+
+
+const SOFT_MIN := 0.12
+const STOP_EASE := 0.04
 
 
 ## 지금 동작의 빠르기만 바꾼다(보스 기술의 준비 버팀 → 내려침, g1.3.110).
@@ -1783,8 +1850,8 @@ func _process(delta: float) -> void:
 		_tick_bow(delta)
 	if _stop_t > 0.0:
 		_stop_t -= delta
-		if _stop_t <= 0.0:
-			anim.speed_scale = _speed_req
+		# 멈춤이 끝날 때 툭 풀리지 않게 마지막 STOP_EASE초 동안 제 빠르기로 돌아온다
+		anim.speed_scale = _speed_req * maxf(0.06, 1.0 - clampf(_stop_t / STOP_EASE, 0.0, 1.0))
 	if anim.current_animation != current and anim.current_animation != "":
 		current = anim.current_animation   # 이어 붙인 동작(queue)으로 넘어감
 	_tick_rig(delta)
@@ -1817,8 +1884,10 @@ func play_motion(name: String, speed := 1.0, from := 0.0, blend := 0.08) -> void
 	_rig_blend = maxf(blend, 0.001)
 	var base := str(m["base"])
 	if anim.has_animation(base) and current != base:
+		soften(blend)
 		current = base
-		anim.play(base, blend)
+		anim.play(base, 0.0)
+		anim.advance(0.0)   # 끝나 멈춰 있던 재생기는 다음 프레임에야 새 자세를 낸다 → 지금 내서 자세 차이를 바로 잰다
 	_speed_req = speed
 	if _stop_t <= 0.0:
 		anim.speed_scale = speed
@@ -1911,8 +1980,10 @@ func play(anim_name: String, blend := 0.12, speed := 1.0) -> void:
 		if _stop_t <= 0.0:
 			anim.speed_scale = speed
 		return
+	soften(blend)
 	current = anim_name
-	anim.play(anim_name, blend)
+	anim.play(anim_name, 0.0)
+	anim.advance(0.0)   # 끝나 멈춰 있던 재생기는 다음 프레임에야 새 자세를 낸다 → 지금 내서 자세 차이를 바로 잰다
 	if _rig_goal > 0.0:
 		stop_motion(maxf(blend, 0.06))
 	_speed_req = speed

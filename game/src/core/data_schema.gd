@@ -176,6 +176,7 @@ const BALANCE: Dictionary = {
 		"moves": "dict:dict",
 	},
 	"enemies": "dict:dict",
+	"named": "dict:dict",
 	"classes": "dict",       # 직업 3종(g1.3.113) — 직업마다 player·combo·dash·skills·auto·직업 장치. GameData.section이 지금 직업 칸을 먼저 본다
 	"recall": {
 		"time": "num:0..20",
@@ -194,8 +195,19 @@ const BALANCE: Dictionary = {
 		"per_zone": "num:0..50",
 		"pack_k": "num:0..5",
 		"gap_k": "num:0.1..5",
+		"horde": "dict",         # 몰려오는 떼(g1.3.211, Hordes)
 		"elite_hp?": "num:>0",
 		"elite_dmg?": "num:>0",
+		"entrance_clear": "num:0..200",
+		"entrance_near": "num:0..300",
+		"reward_near": "num:0..400",
+		"entrance_guard": "num:0..100",
+		"near_max": "num:1..20",
+		"near_hp_k": "num:0.05..1",
+		"alpha_lv": "num:1..100",
+		"pack_base": "num:1..20",
+		"pack_per_lv": "num:0..10",
+		"max_awake": "num:1..50",
 		"named_hp": "num:>0",
 		"named_dmg": "num:>0",
 		"boss_hp": "num:>0",

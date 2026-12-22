@@ -16,6 +16,13 @@ const PLAN := [
 	["rift_02", ["crystal_predator"]],
 ]
 
+## 아직 지도가 없는 지상 던전 적(수도원·외성 보루)은 들판 빈터에 무리로 세워 찍는다 — [이름, [종류(:boss), 앞으로 m, 옆으로 m]...]
+const STAGE := [
+	["monastery", [["lamp_husk", 4.5, -2.0], ["lamp_husk", 4.5, 2.0], ["lamp_husk", 5.5, 0.0], ["lampkeeper:boss", 8.0, 0.0]]],
+	["fort", [["faceless_shield", 4.5, -1.3], ["faceless_shield", 4.5, 1.3], ["garrison_husk", 5.0, -3.2], ["garrison_husk", 5.0, 3.2],
+		["garrison_archer", 7.0, -3.6], ["garrison_archer", 7.0, 3.6], ["gatebearer:boss", 8.0, 0.0]]],
+]
+
 var _out := "/tmp/foes"
 var _only := ""
 var _main: Node
@@ -42,6 +49,7 @@ func _run() -> void:
 	var router: InputRouter = _main.get("router")
 	router.override_cmd = _cmd
 	_world = _main.get("world")
+	_world.auto_on = false   # 주인공 자동 기술(날아다니는 금빛 검·룬 원)이 화면을 가리고 적을 바로 죽인다 — 적만 보이게 끈다
 	for step: Array in PLAN:
 		var mid: String = step[0]
 		if _only != "" and not _only.split(",").has(mid):
@@ -76,11 +84,73 @@ func _run() -> void:
 				await _frames(20)
 			_world.wake_pack(e)
 			await _frames(12)
-			await _shot("%s_%s_a" % [mid, kind])
+			await _shot("%s_%s_a" % [mid, kind], e)
 			await _frames(95)
 			_world.player.hp = _world.player.hp_max
-			await _shot("%s_%s_b" % [mid, kind])
+			await _shot("%s_%s_b" % [mid, kind], e)
+	if _only == "" or _only.split(",").has("stage"):
+		await _stage_all()
 	quit()
+
+
+func _stage_all() -> void:
+	if _world.map.id != "field_01":
+		_world.load_map("field_01")
+		await _frames(30)
+	for st: Array in STAGE:
+		var spot := _quiet_spot()
+		_world.player.place(spot)
+		_world.player.facing = -PI * 0.5   # 화면 위쪽(-y)을 본다 — 무리가 주인공 너머에 선다
+		_world.player.prev_facing = _world.player.facing
+		_world.player.iframe_t = 999.0
+		await _frames(20)
+		var group: Array[Enemy] = []
+		for m: Array in st[1]:
+			var parts := String(m[0]).split(":")
+			var at := spot + Vector2(float(m[2]), -float(m[1]))
+			var e := _world.add_enemy(parts[0], at)
+			if parts.size() > 1:
+				e.apply_rank(parts[1], _world.data.section("spawn"), "")
+			e.facing = PI * 0.5   # 주인공 쪽
+			group.append(e)
+		await _frames(10)
+		for e in group:
+			e.wake()
+		await _frames(12)
+		await _shot("stage_%s_a" % st[0], group[-1])
+		await _frames(70)
+		_world.player.hp = _world.player.hp_max
+		await _shot("stage_%s_b" % st[0], group[-1])
+		await _frames(50)
+		_world.player.hp = _world.player.hp_max
+		await _shot("stage_%s_c" % st[0], group[-1])
+		for e in group:
+			e.hp = 0.0
+			e.state = Enemy.State.DEAD
+		for e in group:
+			_world.enemies.erase(e)
+		await _frames(10)
+
+
+## 야영지에서 60m 넘게 떨어지고 앞(-y) 10m가 트인 들판 빈터 — 둘레 20m 안의 들판 몹은 치운다(무리만 보이게)
+func _quiet_spot() -> Vector2:
+	var c: Vector2 = _world.map.spawn
+	for r in range(70, 260, 10):
+		for i in 24:
+			var p := c + Vector2.from_angle(TAU * i / 24.0 + 0.3) * float(r)
+			if not _world.nav.walkable(p) or not _world.nav.line_clear(p, p + Vector2(0, -10)):
+				continue
+			if not _world.nav.line_clear(p + Vector2(-4, -6), p + Vector2(4, -6)) or not _world.nav.walkable(p + Vector2(0, -8)):
+				continue
+			var near: Array[Enemy] = []
+			for e: Enemy in _world.enemies:
+				if e.pos.distance_to(p) < 20.0:
+					near.append(e)
+			for e in near:
+				_world.enemies.erase(e)
+			print("빈터 %s (치운 몹 %d)" % [p, near.size()])
+			return p
+	return c
 
 
 func _find(kind: String) -> Enemy:
@@ -105,8 +175,15 @@ func _frames(n: int) -> void:
 		await process_frame
 
 
-func _shot(name: String) -> void:
+func _shot(name: String, e: Enemy = null) -> void:
 	await RenderingServer.frame_post_draw
 	var img := root.get_texture().get_image()
 	img.save_jpg(_out.path_join(name + ".jpg"), 0.88)
 	print("캡처 ", name)
+	# 화면 좌표(주인공·대상 몸 가운데) — 모음 그림에서 둘 사이를 잘라 크게 보이게 할 때 쓴다
+	var cam := root.get_camera_3d()
+	if cam != null and e != null:
+		var pp := _world.player.pos
+		var a := cam.unproject_position(Vector3(pp.x, 0.9, pp.y))
+		var b := cam.unproject_position(Vector3(e.pos.x, e.height * 0.5 + e.fly, e.pos.y))
+		print("AT %s %d %d %d %d %d" % [name, int(a.x), int(a.y), int(b.x), int(b.y), int(e.state)])

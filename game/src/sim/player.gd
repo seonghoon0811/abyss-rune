@@ -158,6 +158,8 @@ var cur_speed: float = 0.0
 ## 따라갈 점들(마지막 = 목적지). 비면 멈춤.
 var path := PackedVector2Array()
 var _repath_cd: float = 0.0
+const STILL_T := 3.0
+var _still_t: float = 0.0        ## 아무것도 안 하고 서 있은 시간(맞는 동안에도 흐름)
 var _approach_best: float = INF   ## 다가가는 동안 가장 가까웠던 틈
 var _approach_stall: float = 0.0   ## 그 뒤로 더 못 가까워진 시간
 const APPROACH_STALL := 0.3
@@ -235,9 +237,9 @@ func _init(data: GameData) -> void:
 	flask_time = float(f.get("time", 1.0))
 	flask_per_kill = 1.0 / maxf(float(f.get("kills_per_charge", 4)), 1.0)
 	growth = Growth.new(data.balance.get("growth", {}) as Dictionary, class_id)
+	growth.gear_cfg = data.balance.get("gear", {})
 	_data = data
 	growth.set_default_slots(data.loadout(class_id))
-	growth.gear_cfg = data.balance.get("gear", {})
 	rebuild_skills()
 	refresh_stats(true)
 
@@ -268,7 +270,7 @@ func apply_gear() -> void:
 	var mods := growth.gear_mods()
 	var area := growth.gear("area")   # 장비 「넓힘」: 기술 넓이(반지름·폭) × (1 + area)
 	for k: StringName in _skills_src:
-		var mine: Array = mods.filter(func(m: Dictionary) -> bool: return str(m.get("skill", "")) == str(k))
+		var mine: Array = mods.filter(func(m: Dictionary) -> bool: return str(m.get("skill", "")) in [str(growth.skill_slots.get(str(k), "")), str(k)])   # 고유 룬은 기술 id로(어느 칸에 끼워도)
 		skills[k] = Gear.apply_mods(_skills_src[k], mine)
 		if area > 0.0:
 			Gear.scale_area(skills[k], 1.0 + area)
@@ -333,6 +335,7 @@ func tick(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 		down_t += dt
 		return
 	since_fight += dt
+	_still_t = 0.0 if act != Act.FREE or cur_speed > 0.2 else _still_t + dt
 	if act == Act.ATTACK or act == Act.SKILL:
 		since_fight = 0.0
 	if embers > 0:   # 불씨가 식음: 싸움을 멈추면 잠시 뒤 하나씩
@@ -400,7 +403,7 @@ func _try_attack(cmd: PlayerCmd, w: World) -> bool:
 		var e := w.enemy_by_id(cmd.target_id)
 		if e != null and e.targetable():
 			var gap := pos.distance_to(e.pos) - radius - e.radius
-			if gap > float(hit_def["range"]) * approach or not _shot_clear(hit_def, e):
+			if gap > float(hit_def["range"]) * approach or not _shot_open(e, hit_def, gap):
 				if attack_target != e.id:
 					_approach_best = INF
 					_approach_stall = 0.0
@@ -432,7 +435,7 @@ func _approach_target(w: World, dt: float) -> void:
 		_approach_stall += dt   # 내가 실제로 막혀 서 있을 때만(적이 물러나는 건 쫓는다)
 	_approach_pos = pos
 	var stalled := _approach_stall >= APPROACH_STALL and gap <= float(hit_def["range"]) * approach + 2.5
-	if (gap <= float(hit_def["range"]) * approach and _shot_clear(hit_def, e)) or stalled:
+	if (gap <= float(hit_def["range"]) * approach and _shot_open(e, hit_def, gap)) or stalled:
 		attack_target = -1
 		_approach_best = INF
 		_approach_stall = 0.0
@@ -447,9 +450,9 @@ func _approach_target(w: World, dt: float) -> void:
 	_move(dt)
 
 
-## 쏘는 평타는 적까지 곧게 트여 있어야 쏜다. 막혀 있으면 보이는 곳까지 돌아간다(g1.3.220 — 전엔 벽만 계속 쏘았다).
-func _shot_clear(hit_def: Dictionary, e: Enemy) -> bool:
-	return not hit_def.has("proj") or nav == null or nav.line_clear(pos, e.pos)
+## 쏘는 평타(길잡이·점등사): 사이에 벽이 있으면 사거리 안이라도 벽에 대고 쏘지 않고 길 따라 다가간다(합친 판 g1.3.217 점검에서 찾음).
+func _shot_open(e: Enemy, hit_def: Dictionary, gap: float) -> bool:
+	return not hit_def.has("proj") or gap < 2.0 or nav == null or nav.line_clear(pos, e.pos)
 
 
 func _next_combo() -> int:
@@ -917,7 +920,8 @@ func is_calm() -> bool:
 func take_hit(amount: float) -> bool:
 	if act == Act.DOWN or iframe_t > 0.0:
 		return false
-	amount *= growth.early_hurt_k()
+	if _still_t < STILL_T:   # 초반에 받는 피해 줄임은 싸우거나 움직이는 동안만 — 손 놓고 서 있으면 제값(성훈 님 12-22 15:37)
+		amount *= growth.early_hurt_k()
 	amount *= maxf(1.0 - growth.oath("guard") - growth.gear("guard") - (growth.gear("after_hit_guard") if brace_t > 0.0 else 0.0), 0.1)   # 수호의 맹세 · 장비 성벽 · 버팀 룬
 	if growth.gear("after_hit_guard") > 0.0:
 		brace_t = AFTER_T
@@ -1016,8 +1020,8 @@ func rebuild_skills() -> void:
 	for k: StringName in SKILL_KEYS:
 		var id := str(growth.skill_slots.get(str(k), ""))
 		if pool.has(id):   # g1.3.194 기술 진화·룬 변형을 입힌 정의(ArtForge — 원래 정의는 그대로)
-			_skills_src[k] = ArtForge.build(pool[id], growth.evo_keys(id, pool[id]), growth.mods_of(id), mods_cfg)
-			skills[k] = _skills_src[k]
+			skills[k] = ArtForge.build(pool[id], growth.evo_keys(id, pool[id]), growth.mods_of(id), mods_cfg)
+			_skills_src[k] = skills[k]
 			if not skill_cd.has(k):
 				skill_cd[k] = 0.0
 	apply_gear()
