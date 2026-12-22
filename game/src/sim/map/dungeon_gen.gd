@@ -826,7 +826,12 @@ static func _realize(raw: Dictionary, g: Dictionary, rooms: Array, rng: RandomNu
 			_:
 				zname = str(room_names[n_room % room_names.size()])
 				n_room += 1
-		zones.append({"id": "d%d" % i, "name": zname, "areas": zone_areas[i]})
+		var zd := {"id": "d%d" % i, "name": zname, "areas": zone_areas[i]}
+		# g1.3.191: 방마다 무리 사이 거리(조리법 room_gap). 묘소는 좁은 회랑 방이라 기본 20m 간격·사방 2.5m 빈 자리로는
+		# 일반 방 64%에 적이 0이었다(씨앗 4개, 던전 사건 스레드 측정 74%) → 방 안 촘촘한 후보(Spawner._dense_candidates)와 짧은 간격
+		if g.has("room_gap") and r.role in ["room", "hall", "branch"]:
+			zd["gap"] = float(g["room_gap"])
+		zones.append(zd)
 	var props: Array = []
 	_place_lamp(rooms, areas, markers, props, str(names.get("lamp", "묘역 중턱")))
 	_place_records(rooms, areas, markers, props, g.get("records", []) as Array, look)

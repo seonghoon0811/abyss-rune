@@ -80,6 +80,7 @@
    "name": "위층으로"
   },
   "layout": "catacomb",
+  "room_gap": 11.0,
   "records": [
    {
     "title": "덧새긴 비문",
