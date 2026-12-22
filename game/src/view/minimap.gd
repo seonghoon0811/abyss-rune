@@ -373,6 +373,7 @@ func _draw_overlay() -> void:
 		var rs := _to_screen(rp, p, scale_px)
 		if rs.distance_to(c) < lim:
 			draw_rumor(o, rs, 1.0)
+	QuestMarks.draw_on(o, world, func(q: Vector2) -> Vector2: return _to_screen(q, p, scale_px), _is_seen, c, lim, 1.0)
 	# 닫힌 문(g1.3.178): 길을 가로지르는 주황 막대 — 열면 사라진다
 	for dr in world.map.doors:
 		var da := MapDef.marker_pos(dr)

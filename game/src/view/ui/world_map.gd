@@ -394,6 +394,8 @@ func _draw_area() -> void:
 	# 소문으로 알게 된 자리(g1.3.205): 안 가 본 땅이라도 찍는다
 	for rp in Minimap.rumor_marks(world, m):
 		Minimap.draw_rumor(self, _to_screen(rp), 1.5)
+	if m.id == world.map.id:
+		QuestMarks.draw_on(self, world, _to_screen, minimap.is_seen, Vector2.ZERO, 0.0, 1.5)
 	# 적 점(g1.3.132 QA): 작은 지도와 같은 규칙(가까운 적만)
 	Minimap.draw_enemy_dots(self, world, _to_screen, Vector2.ZERO, 0.0, 1.4)
 	# 돌아가는 문(귀환)

@@ -113,6 +113,7 @@ var _shot_id: int = 0
 var inter := Interacts.new()
 ## 야영지 밖 거점·상단·떠돌이(g1.3.201, 거점-마을-만남 기획서): 부탁이 풀렸을 때 · 불 지키기 · 자리 옮기기 · 귀환지
 var places: Settlements
+var quests: Quests          ## 메인 이야기(할 일 한 줄·걸으며 듣는 말·빛길, g1.3.218)
 ## 야영지 사람과 말 걸기(NPC 상호작용 기준서 v1, NpcTalk): 지금 말하는 사람(talk 키, "" = 없음)과 그 자리,
 ## 만난 사람·읽은 화제("사람/화제" → true) — 판 안에서 유지(저장이 생기면 같이 싣는다).
 var talking: String = ""
@@ -142,6 +143,7 @@ func _init(game_data: GameData, seed_value: int, map_id: String = "") -> void:
 	combat = ClassCombat.new(self)
 	mods = SkillMods.new(self)
 	places = Settlements.new(self)
+	quests = Quests.new(self)
 	spawn_enabled = spawn_default
 	auto_on = auto_default
 	load_map(map_id if map_id != "" else data.str_of("world.start_map"))
@@ -210,6 +212,7 @@ func step(cmd: PlayerCmd) -> void:
 	_check_zone()
 	_check_respawn()
 	places.tick()
+	quests.tick()
 	hordes.tick(self)
 	tick += 1
 	time = float(tick) * dt
@@ -901,7 +904,7 @@ func _crit_chain(from: Enemy) -> void:
 func save_state() -> Dictionary:
 	return {"flags": flags.keys(), "map": map.id, "pos": [player.pos.x, player.pos.y], "seed": seed_value, "visited": visited.keys(),
 		"lit": lit_lamps.keys(), "freed": freed.keys(), "records": records_read.keys(),
-		"talk_met": talk_met.keys(), "talk_seen": talk_seen.keys(), "places": places.save_state()}
+		"talk_met": talk_met.keys(), "talk_seen": talk_seen.keys(), "places": places.save_state(), "quests": quests.save_state()}
 
 
 ## 저장 지점에서 다시 시작: 지상 들판이면 저장한 자리에서 가장 가까운 귀환 지점(야영지 문 앞·밝힌 등불),
@@ -922,6 +925,7 @@ func load_state(d: Dictionary) -> void:
 	for k: Variant in d.get("talk_seen", []):
 		talk_seen[str(k)] = true
 	places.load_state(d.get("places", {}) as Dictionary)
+	quests.load_state(d.get("quests", {}) as Dictionary)
 	var out := places.was_out
 	places.was_out = false   # 지도를 여는 순간 야영지 어귀를 거치는 것은 나들이로 세지 않는다
 	var start := data.str_of("world.start_map")
@@ -971,11 +975,22 @@ func _tick_growth() -> void:
 	g.play_time += dt
 	if g.open_all or not in_camp():
 		return
-	if not g.flags.has("sera_gift") and g.level >= int(g.cfg.get("rune_gift_lv", 3)):
+	if not g.flags.has("sera_gift") and g.level >= int(g.cfg.get("rune_gift_lv", 3)) and not quests.holds_gift():
 		g.flags["sera_gift"] = true
 		_give_class_rune("sera_gift")
 	if g.level >= g.unlock_level(&"skill_e"):
 		letter_found("sera", {})
+
+
+## 이야기 속에서 세라가 건네는 첫 룬과 첫 글자(q_m02 끝, g1.3.218). 이미 받았으면 그것은 건너뛴다.
+func sera_gift() -> void:
+	var g := player.growth
+	if g.open_all:
+		return
+	if not g.flags.has("sera_gift"):
+		g.flags["sera_gift"] = true
+		_give_class_rune("sera_gift")
+	letter_found("sera", {})
 
 
 ## 룬 글자를 정해진 곳에서 얻는다(g1.3.180, data/runes.json letters.*.get — 성훈 님 12-21 21:20 「글자는 확정, 변형만 무작위」).
