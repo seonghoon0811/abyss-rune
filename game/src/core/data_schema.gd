@@ -166,6 +166,7 @@ const BALANCE: Dictionary = {
 		"named_hp": "num:>0",
 		"named_dmg": "num:>0",
 		"boss_hp": "num:>0",
+		"act_boss_hp": "num:>0",
 		"boss_dmg": "num:>0",
 	},
 	"dark": {

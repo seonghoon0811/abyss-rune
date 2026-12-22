@@ -55,6 +55,7 @@ var named_id := ""               ## balance named.foes의 이름표(지닌 물�
 var shard_k: float = 1.0         ## 빛 조각 배수(등급)
 var last_dmg: float = 0.0        ## 막기까지 반영해 실제로 든 피해(World가 숫자·사건에 씀)
 var last_blocked := false
+var act_boss := false            ## 막 끝 보스(g1.3.230): 체력 배수가 spawn.act_boss_hp — 싸움 3~5분
 var _boss_kind := false          ## 보스 전용 몸 종류(문지기·모르크·오르엔 …) — 이름표가 없으면 제 이름을 쓴다
 var level: int = 1               ## 적 레벨(5단계 성장 v2 8-3 — World.level_enemy가 지도 범위로 정함)
 
@@ -168,6 +169,7 @@ func setup(kind_name: String, cfg: Dictionary, at: Vector2) -> void:
 	fly = float(cfg.get("fly", 0.0))
 	aura = cfg.get("aura", {}) as Dictionary
 	_boss_kind = bool(cfg.get("boss_body", false))
+	act_boss = bool(cfg.get("act_boss", false))
 	guard = cfg.get("guard", {}) as Dictionary
 	swarm = bool(cfg.get("swarm", false))
 	shard_k = 0.0 if swarm else 1.0
@@ -296,7 +298,7 @@ func apply_rank(r: String, s: Dictionary, label: String) -> void:
 		poise = true
 		name = label if label != "" else "이름 있는 " + name
 	elif r == "boss":
-		hp_max *= float(s.get("boss_hp", 5.0))
+		hp_max *= float(s.get("act_boss_hp" if act_boss else "boss_hp", 5.0))
 		dmg *= float(s.get("boss_dmg", 1.5))
 		poise = true
 		name = label if label != "" else (name if _boss_kind else "묘역의 문지기")
@@ -356,7 +358,7 @@ func tick(dt: float, w: World) -> void:
 	_knock(dt, w.nav)
 	var pl := w.player
 	var to_pl := pl.pos - pos
-	var dist := to_pl.length() - radius - pl.radius
+	var dist := maxf(to_pl.length() - radius - pl.radius, 0.0)   # 몸이 맞닿으면 살짝 음수가 돼 「0m부터」인 기술이 하나도 안 골라졌다(g1.3.230: 붙어 서면 보스가 멈춤)
 	match state:
 		State.IDLE:
 			if pl.alive and dist < aggro and not w.in_safe(pl.pos) and w.nav.line_clear(pos, pl.pos):
@@ -754,7 +756,7 @@ func _order(st: Dictionary, pl: Player, rng: Rng = null) -> Dictionary:
 	var shape := str(st.get("shape", "circle"))
 	var on := str(st.get("on", "self"))
 	var dir := attack_dir.rotated(deg_to_rad(float(st.get("ang", 0.0))))
-	if st.has("away"):   # 제 문짝 쪽으로는 휘두르지 않는다(드랄 3단계): 그 반대쪽을 본다
+	if st.get("away") is Vector2:   # 제 문짝 쪽으로는 휘두르지 않는다(드랄 3단계): 그 반대쪽을 본다
 		var off: Vector2 = pos - (st["away"] as Vector2)
 		dir = off.normalized() if off.length_squared() > 0.01 else dir
 	elif str(st.get("aim", "")) == "player" and pl.pos.distance_squared_to(pos) > 0.01:

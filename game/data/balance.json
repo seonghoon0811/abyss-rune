@@ -1135,6 +1135,7 @@
     "ash_husk": {"name": "재 떼 망자", "role": "떼(한두 대에 부서짐)", "radius": 0.34, "height": 1.7, "hp": 24, "speed": 1.6, "run": 4.4, "aggro": 13, "leash": 34, "reach": 1.1, "arc": 90, "windup": 0.6, "recover": 0.8, "cd": 1.6, "dmg": 3, "exp": 3, "scale": 0.94, "crystals": false, "swarm": true, "tint": [1.9, 1.95, 2.0]},
     "ash_runner": {"name": "재 떼 달리는 자", "role": "떼(뛰어듦)", "radius": 0.32, "height": 1.65, "hp": 17, "speed": 1.9, "run": 5.9, "aggro": 14, "leash": 36, "reach": 1.3, "arc": 80, "windup": 0.5, "recover": 0.9, "cd": 1.9, "dmg": 3, "exp": 3, "lunge": 1.2, "scale": 0.88, "crystals": false, "swarm": true, "tint": [1.35, 1.4, 1.5]},
     "lampkeeper": {
+      "act_boss": true,
       "name": "마지막 등불지기 오르엔",
       "role": "보스(수도원)",
       "radius": 0.9,
@@ -1232,6 +1233,7 @@
       "guard": {"arc": 110, "k": 0.2}
     },
     "gatebearer": {
+      "act_boss": true,
       "name": "교대 없는 문지기 드랄",
       "role": "보스(외성 보루)",
       "radius": 1.0,
@@ -1283,6 +1285,7 @@
     "named_hp": 1.8,
     "named_dmg": 1.3,
     "boss_hp": 5.0,
+    "act_boss_hp": 24.0,
     "boss_dmg": 1.5
   },
   "boss": {
@@ -1375,7 +1378,7 @@
     },
     "seqs": {
       "_note": "g1.3.230 네 칸 박자(기획서 18 · 2.2): 칸을 왼쪽부터, 마지막 칸 = 큰 것 뒤에 길게 쉰다. at = 단계가 열리는 체력.",
-      "gatebearer": {"gap": [1.4, 3.4], "phases": [{"at": 1.0, "name": "문짝 방패", "bar": [[["gate_shove", 3]], [["gate_bar", 1]], [["gate_relay", 2], ["gate_shove", 2]], [["gate_rush", 1]]]}, {"at": 0.66, "name": "옥탑이 기울다", "open": "gate_fall", "gap": [1.1, 3.2], "tempo": 0.95, "bar": [[["gate_shove", 3]], [["gate_bar", 3], ["gate_relay", 1]], [["gate_rush", 1]], [["gate_fall", 1]]]}, {"at": 0.33, "name": "세워 둔 문짝", "open": "gate_plant", "guard": false, "gap": [1.0, 3.0], "tempo": 0.92, "bar": [[["bar_two", 1]], [["bar_hop", 3], ["gate_bar", 1]], [["bar_two", 2], ["gate_bar", 1]], [["bar_whirl", 1]]]}]}
+      "gatebearer": {"gap": [1.4, 3.4], "phases": [{"at": 1.0, "name": "문짝 방패", "bar": [[["gate_shove", 3]], [["gate_bar", 1]], [["gate_relay", 2], ["gate_shove", 2]], [["gate_rush", 1]]]}, {"at": 0.7, "name": "옥탑이 기울다", "open": "gate_fall", "gap": [1.1, 3.2], "tempo": 0.95, "bar": [[["gate_shove", 3]], [["gate_bar", 3], ["gate_relay", 1]], [["gate_rush", 1]], [["gate_fall", 1]]]}, {"at": 0.4, "name": "세워 둔 문짝", "open": "gate_plant", "guard": false, "gap": [1.0, 3.0], "tempo": 0.92, "bar": [[["bar_two", 1]], [["bar_hop", 3], ["gate_bar", 1]], [["bar_two", 2], ["gate_bar", 1]], [["bar_whirl", 1]]]}]}
     },
     "rules": {
       "_note": "g1.3.230 그 싸움에만 있는 규칙(BossRules · 기획서 18의 6장). bell_every = 교대 나팔 간격(초), bell_lead = 미리 켜지는 시간, bell_max = 한 싸움에 몇 번, relay_t = 문짝을 내리는 시간.",
@@ -4193,9 +4196,9 @@
   "named": {
     "_note": "이름 있는 적(g1.3.210, 성훈 님 12-22 14:52 「네임드 종류도 엄청 많고 공격 패턴도 더 많으면… 쉽게 잡히는 네임드부터 중간 보스급까지」). tiers = 등급: hp·dmg·exp는 레벨 1 절대값(몸 종류 값 대신), shards = 빛 조각 배수, 나머지는 boss.named_cfg와 같은 뜻. foes.<id> = kind(몸·걷기 틀)·tier·moves(boss.moves 또는 아래 moves)·relic(assets/env/nm_<relic>.glb 등에 진 물건)·scale·tint·lines(첫 마디·반 꺾임·마지막). 지도 표식 named로 세운다.",
     "tiers": {
-      "minor": {"label": "떠도는 네임드", "hp": 380, "dmg": 8, "exp": 14, "shards": 0.5, "stagger": 0.3, "groggy": 2.4, "gap": [1.3, 2.1], "tempo": 1.1, "min_lead": 0.75, "phase2_at": 0.0, "aura": 2.2},
-      "named": {"label": "네임드", "hp": 880, "dmg": 12, "exp": 40, "shards": 1.0, "stagger": 0.3, "groggy": 2.4, "gap": [1.2, 2.0], "tempo": 1.08, "min_lead": 0.75, "phase2_at": 0.0, "aura": 2.8},
-      "mid": {"label": "중간 보스", "hp": 1800, "dmg": 15, "exp": 80, "shards": 2.0, "stagger": 0.26, "groggy": 2.8, "gap": [1.2, 2.0], "tempo": 1.1, "min_lead": 0.75, "phase2_at": 0.5, "phase2_gap": 0.8, "phase2_tempo": 0.94, "aura": 3.3}
+      "minor": {"label": "떠도는 네임드", "hp": 1200, "dmg": 8, "exp": 14, "shards": 0.5, "stagger": 0.3, "groggy": 2.4, "gap": [1.3, 2.1], "tempo": 1.1, "min_lead": 0.75, "phase2_at": 0.0, "aura": 2.2},
+      "named": {"label": "네임드", "hp": 2500, "dmg": 12, "exp": 40, "shards": 1.0, "stagger": 0.3, "groggy": 2.4, "gap": [1.2, 2.0], "tempo": 1.08, "min_lead": 0.75, "phase2_at": 0.0, "aura": 2.8},
+      "mid": {"label": "중간 보스", "hp": 7500, "dmg": 15, "exp": 80, "shards": 2.0, "stagger": 0.26, "groggy": 2.8, "gap": [1.2, 2.0], "tempo": 1.1, "min_lead": 0.75, "phase2_at": 0.5, "phase2_gap": 0.8, "phase2_tempo": 0.94, "aura": 3.3}
     },
     "foes": {
       "elda": {"name": "굶주린 순례자 엘다", "kind": "brute", "tier": "minor", "moves": ["elda_beg", "elda_glass", "elda_stumble"], "seq": {"gap": [1.1, 2.0], "phases": [{"at": 1.0, "bar": [[["elda_beg", 1]], [["elda_glass", 1]], [["elda_stumble", 1]]]}]}, "relic": "glass", "scale": 1.28, "tint": [0.84, 0.78, 0.7], "lines": {"spot": "등 좀 봐 줘요. 뭐가 박혔는데 손이 안 닿아요.", "half": "아니, 거기 말고. 조금만 더 위로.", "death": "아, 이제 안 가려워요."}},

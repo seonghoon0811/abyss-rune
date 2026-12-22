@@ -100,6 +100,10 @@ func tick(dt: float) -> void:
 	if boss.phase != _said_phase:
 		_said_phase = boss.phase
 		_say("phase%d" % boss.phase)
+	# 문짝을 세우다 끊겼으면(무릎 꿇음 · 교대 나팔) 그 자리에 놓친다 — 셋째 단계에는 늘 등질 문짝이 있다
+	if not boss.seq.is_empty() and not bool(boss._phase().get("guard", true)) and leaf == Vector2.INF and boss.state != Enemy.State.MOVE:
+		var d := Vector2.from_angle(boss.facing)
+		_plant(boss, {"center": boss.pos + d * (boss.radius + 0.9), "dir": d})
 	if relay != Vector2.INF:
 		_tick_bell()
 
