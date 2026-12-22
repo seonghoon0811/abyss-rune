@@ -190,9 +190,12 @@ const BALANCE: Dictionary = {
 		"per_zone": "num:0..50",
 		"pack_k": "num:0..5",
 		"gap_k": "num:0.1..5",
+		"elite_hp?": "num:>0",
+		"elite_dmg?": "num:>0",
 		"named_hp": "num:>0",
 		"named_dmg": "num:>0",
 		"boss_hp": "num:>0",
+		"act_boss_hp?": "num:>0",
 		"boss_dmg": "num:>0",
 	},
 	"dark": {

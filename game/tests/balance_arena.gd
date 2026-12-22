@@ -10,7 +10,8 @@ extends SceneTree
 const FIGHTS := {
 	"beast": [["beast", ""]], "husk": [["husk", ""]], "warden": [["warden", ""]],
 	"pack": [["husk", ""], ["husk", ""], ["husk", ""], ["husk", ""], ["husk", ""], ["husk", ""]],
-	"elite": [["brute", ""]], "named": [["beast_alpha", "named"]], "boss": [["gatekeeper", "boss"]]}
+	"elite": [["brute", ""]], "named": [["beast_alpha", "named"]], "named2": [["brute", "named"]],
+	"boss": [["gatekeeper", "boss"]], "act": [["lampkeeper", "boss"]]}
 const LIMIT := 400.0
 ## 권하는 빛 붓기 단계(시트 03 힘_점검 「무기 빛 단계(권함)」)와 기술 등급(시트 「기술 등급」 배 → 랭크).
 const LIT := [[1, 0], [5, 3], [10, 4], [15, 5], [30, 7], [40, 8], [50, 9], [60, 10], [80, 12], [90, 14], [100, 15]]
