@@ -1326,7 +1326,14 @@ static func _place_finds(rooms: Array, areas: Array, markers: Array, finds: Arra
 		for r in cands:
 			if n >= finds.size():
 				break
-			var best := _find_spot(rooms, areas, r, taken, float([0.55, 0.42, 0.68, 0.3][pass_i]))
+			var best := Vector2.INF
+			if str((finds[n] as Dictionary).get("what", "")) == "rubble":
+				# g1.3.188(성훈 님 지적 21 「막힌 옆 갱도가 벽도 굴 입구도 없이 바닥 한가운데」): 무너진 굴·벽감 = 벽에 붙인다
+				best = _wall_spot(rooms, areas, r, taken)
+				if best == Vector2.INF and pass_i < 3:
+					continue   # 이 방엔 맞는 벽이 없다 — 다음 방에서
+			if best == Vector2.INF:
+				best = _find_spot(rooms, areas, r, taken, float([0.55, 0.42, 0.68, 0.3][pass_i]))
 			if best == Vector2.INF:
 				continue
 			_add_find(markers, finds[n], "x%d" % n, best, r)
@@ -1347,6 +1354,43 @@ static func _find_spot(rooms: Array, areas: Array, r: Room, taken: Array[Vector2
 			continue
 		var p := r.center + d * r.r * k
 		if not _in_room(areas, r.id, p) or not _in_room(areas, r.id, p + d * 1.6):
+			continue
+		var near := false
+		for t in taken:
+			if p.distance_to(t) < 5.0:
+				near = true
+		if near:
+			continue
+		if score < best_score - 0.05:
+			best_score = score
+			best = p
+	return best
+
+
+## 벽에 붙은 자리(g1.3.188): 통로가 덜 난 쪽으로 방 가장자리까지 나가, 1.2m 뒤가 벽(방 밖)인 첫 자리.
+static func _wall_spot(rooms: Array, areas: Array, r: Room, taken: Array[Vector2]) -> Vector2:
+	var best := Vector2.INF
+	var best_score := 9.0
+	for i: int in 16:
+		var d := Vector2.from_angle(TAU * float(i) / 16.0)
+		var score := -1.0
+		for j: int in r.links:
+			score = maxf(score, ((rooms[j] as Room).center - r.center).normalized().dot(d))
+		if score > 0.6:
+			continue
+		# 카메라 쪽(남동) 벽은 낮게 잘려 낭떠러지처럼 보이므로 화면 위쪽 벽에만 — 굴 입구가 벽에 박힌 게 보이게
+		if d.dot(Vector2(-0.7071, -0.7071)) < 0.35:   # 화면 위쪽(북서) 반원만 — 옆·앞 벽은 낮게 잘려 보인다
+			continue
+		var k := 1.1
+		var p := Vector2.INF
+		while k > 0.4:
+			var q := r.center + d * r.r * k
+			if _in_room(areas, r.id, q) and not _in_room(areas, r.id, q + d * 1.2) \
+					and _in_room(areas, r.id, q - d * 1.6):
+				p = q
+				break
+			k -= 0.05
+		if p == Vector2.INF:
 			continue
 		var near := false
 		for t in taken:
