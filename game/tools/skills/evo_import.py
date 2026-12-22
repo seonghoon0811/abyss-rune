@@ -874,8 +874,9 @@ F["mage.siltarae", "shadow"] = {"delay": 0.5}
 
 
 # ---- 새 무기 아홉(검과 방패 g1.3.326~): 스펙은 evo_nine.py
-from evo_nine import add_sns  # noqa: E402
+from evo_nine import add_sns, add_ga  # noqa: E402
 add_sns(S, F, P)
+add_ga(S, F, P)
 
 
 # ------------------------------------------------------------------ 짓기

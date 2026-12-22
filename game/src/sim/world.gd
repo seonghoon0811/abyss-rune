@@ -1192,6 +1192,7 @@ func _resolve_player_strike() -> void:
 			_on_kill(e, dir)
 	inter.strike(self, "cone", player.pos, player.swing_dir, Vector2.ZERO, Vector2.ZERO, rng_m + player.radius, half, 1)
 	combat.wall_struck(player.pos + player.swing_dir * rng_m * 0.5, rng_m * 0.5 + player.radius, &"combo")   # 천벽: 평타도 벽을 쏟음
+	combat.combo_echo(player.pos, player.swing_dir)   # 남은 거신의 팔(거신의 팔 a2): 평타마다 함께 휘두름
 	if hit_n > 0:
 		player.add_ember(1)
 		var cb := data.section("combo")
@@ -2217,17 +2218,23 @@ func _resolve_skill_strike() -> void:
 		_spin_loop(def["loop"], key)
 	# 양손도끼(12-23): 가진 불씨만큼 넓어짐(Player.area_k) · 거신의 팔 grow_hit {k, cap} — 이번 쓰기에서 맞힌 적 하나마다 다음 휘두름 +k배
 	# (최대 cap) · 천둥의 삼박 beat — 박자에 맞춰 다시 눌렀으면 그 판정 def.beat.k배
+	# (움켜쥔 팔 grow_hit.dmg — 크기 대신 피해가 맞힌 적 하나마다 +dmg배, 최대 cap)
 	var szk := player.area_k
+	var gk_mul := 1.0
 	if def.get("grow_hit") is Dictionary and i > 0:
 		var gh: Dictionary = def["grow_hit"]
-		szk *= 1.0 + minf(float(gh.get("cap", 0.4)), float(gh.get("k", 0.04)) * float(player.cast_hits))
+		var gn := float(player.cast_hits)
+		szk *= 1.0 + minf(float(gh.get("cap", 0.4)), float(gh.get("k", 0.04)) * gn)
+		gk_mul = 1.0 + minf(float(gh.get("cap", 0.4)), float(gh.get("dmg", 0.0)) * gn)
 	var beat := bool(p.get("beat", false)) and player.beat_ok
-	if absf(szk - 1.0) > 1e-4 or beat:
+	if absf(szk - 1.0) > 1e-4 or beat or gk_mul > 1.0:
 		p = p.duplicate(true)
 		if absf(szk - 1.0) > 1e-4:
 			ArtForge._scale(p, szk)
 		if beat:
 			p["mul"] = float(p.get("mul", 1.0)) * float((def.get("beat", {}) as Dictionary).get("k", 1.3))
+		if gk_mul > 1.0:
+			p["mul"] = float(p.get("mul", 1.0)) * gk_mul
 	var origin := player.skill_to if bool(p.get("aim", false)) else player.pos
 	var shp := str(p.get("shape", "circle"))
 	if shp == "proj":   # 화살·탄을 부채꼴로(갈래 화살·물러서며 쏘기·관통 사격)
@@ -2319,12 +2326,19 @@ func _resolve_skill_strike() -> void:
 		var zp: Dictionary = p.duplicate()
 		zp["main"] = true
 		zp["ref_mul"] = _main_mul(def)
+		var zdir := player.skill_dir
+		if bool(p.get("on_path", false)):   # 달려온 길 위에 길게(양손도끼 고랑 a2 녹은 강): 출발점 → 지금 자리
+			var pv := player.pos - player.skill_from
+			if pv.length() > 0.5:
+				at = player.skill_from
+				zdir = pv.normalized()
+				zp["length"] = pv.length()
 		var nz := maxi(int(p.get("count", 1)), 1)   # 세 갈래 볕(광휘의 비 a2): 빛기둥 여럿이 저마다 다른 적을 따라감
 		for zj in nz:
 			var zat := at
 			if nz > 1:
 				zat += player.skill_dir.rotated(TAU * float(zj) / float(nz)) * 2.0
-			combat.add_zone(zp, zat, "skill", key, player.skill_dir)
+			combat.add_zone(zp, zat, "skill", key, zdir)
 		events.push(&"skill_strike", {"key": key, "i": i, "tick": player.skill_tick_n, "pos": player.pos, "dir": player.skill_dir,
 			"from": at, "to": at, "center": at, "radius": float(p.get("r", 3.0)), "shape": shp, "hits": 0, "kills": 0,
 			"reset": false, "aim": player.skill_to})

@@ -718,6 +718,7 @@ func add_zone(p: Dictionary, at: Vector2, src: String, key: StringName, dir := V
 		# 양손도끼(12-23): length = 긴 띠 장판(pos에서 dir로 length m, 반너비 r — 심연 개방의 틈) · fall {below} 틱마다 틈 위의
 		# 보통 적이 생명 below 아래면 떨어져 사라짐 · posts 돌기둥(돌기둥 처형장 — posts_struck)
 		"length": float(p.get("length", 0.0)), "fall": p.get("fall", {}), "posts": p.get("posts", {}),
+		"echo_combo": p.get("echo_combo", {}),   # 남은 거신의 팔: 이 장판이 있는 동안 내 평타마다 {length, angle, mul, knock} 부채꼴 한 번 더
 		"post_at": [], "post_up": [], "post_q": [],
 	}
 	if not (z["posts"] as Dictionary).is_empty():
@@ -867,6 +868,21 @@ func _tick_posts(z: Dictionary, dt: float) -> void:
 			q.remove_at(j)
 	for k: int in due:
 		_break_post(z, k)
+
+
+## 남은 거신의 팔(양손도끼 거신의 팔 a2, 12-23): echo_combo 장판(나를 따라다님)이 있는 동안 평타를 휘두를 때마다 거신의 팔이
+## 같은 쪽으로 크게 한 번 더 휩쓺. 평타가 아무도 못 맞혀도 휘두르면 나감.
+func combo_echo(at: Vector2, dir: Vector2) -> void:
+	for z: Dictionary in zones:
+		var ec: Dictionary = z.get("echo_combo", {})
+		if ec.is_empty():
+			continue
+		var q: Dictionary = ec.duplicate()
+		q["shape"] = "cone"
+		var res := w.strike_area(q, at, dir, str(z["src"]), z["key"], {})
+		w.events.push(&"delayed_strike", {"key": z["key"], "sub": "arm_echo", "src": str(z["src"]), "pos": at, "dir": dir,
+			"center": res["center"], "radius": res["r"], "shape": "cone", "hits": res["hits"], "kills": res["kills"], "from": at,
+			"elem": "", "look": "giant_arm", "a": res["a"], "b": res["b"]})
 
 
 ## 선 돌기둥 자리들(화면·시험).

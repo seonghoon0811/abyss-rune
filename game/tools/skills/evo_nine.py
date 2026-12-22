@@ -229,3 +229,253 @@ def add_sns(S, F, P):
     # ---- 룬 변화: 꺾인 자리마다(삼연 돌파 끝 효과)
     for fam in ("ember", "blade", "bolt"):
         F[B + "mulkko", fam] = {"at": "zig"}
+
+
+# ------------------------------------------------------------------ 양손도끼(ga, g1.3.328)
+
+def _rise(pts, t0, dt, r=1.3, mul=0.6, look="pillar_rise"):
+    return [{"t": round(t0 + dt * i, 3), "shape": "circle", "at": float(p[0]), "side": float(p[1]), "radius": r, "mul": mul,
+             "launch": 0.8, "stun": 0.3, "look": look} for i, p in enumerate(pts)]
+
+
+def _pillars(pts, at, r, shatter, chain_r=3.2):
+    return {"t": 0.55, "shape": "zone", "kind": "pillars", "off": [at, 0.0], "r": r, "time": 6.0,
+            "posts": {"pts": [[round(p[0] - at, 2), float(p[1])] for p in pts], "r": 1.0, "arm": 0.4, "chain_r": chain_r,
+                      "chain_t": 0.12, "shatter": shatter}}
+
+
+def _stroke(t, a, b, mul, width=1.6, **kw):
+    d = {"t": t, "shape": "stroke", "a": a, "b": b, "width": width, "mul": mul}
+    d.update(kw)
+    return d
+
+
+POSTS12 = [[3, 0], [4.5, -2], [4.5, 2], [6, -4], [6, 0], [6, 4], [7.5, -2], [7.5, 2], [9, -4.5], [9, 0], [9, 4.5], [10.5, 0]]
+POSTS3 = [[3.5, 0], [6, -2.5], [6, 2.5]]
+SHATTER = {"length": 6.0, "angle": 50, "mul": 0.4, "knock": 1.2}
+SHATTER_B = {"length": 8.0, "angle": 70, "mul": 1.6, "knock": 2.0, "stun": 0.3}
+NEO_HIT = {"t": 0.5, "shape": "circle", "at": 1.5, "radius": 2.5, "mul": 2.0, "knock": 0.3, "stun": 0.3, "break": 2.0}
+
+# (기술, 갈래) → real. evo_bot(seeds 2, 흩어진 열넷 wide 포함)으로 잰 뒤 채움(12-23 g1.3.328). 셈은 REAL_SNS와 같고, 더해서
+# ① 처형(execute)은 봇이 못 봄 → 그 몫을 real에 넣음(생명 20% 아래 네 배 = 1.18 · 25% 아래 두 배 = 1.14 · 30% 아래 두 배 = 1.18)
+# ② 갈래 맞춤(밸런스 12-23 「두 갈래 가운데 하나가 네 자리 모두 약한 줄이 없게」): 넓은 갈래가 흩어진 열넷에서 이기도록 조금 올리거나
+#    좁은 갈래를 조금 내림. 괄호 = 잰 배(3m · 6m · 무리 · 흩어진 열넷, real 1일 때).
+REAL_GA = {
+    ("jangjak", "a"): 0.92,       # 갈래 맞춤(0.90·0.52·0.75·0.93) — b보다 흩어진 열넷에서 셈
+    ("jangjak", "b"): 1.18,       # 처형 몫(1.20 모든 자리, 처형 빼고)
+    ("jangjak", "b2"): 0.804,     # 처형 몫 넣고도 3m·무리 둘 다 낮음(0.92·1.35·0.61·0.68)
+    ("gorang", "a"): 0.845,       # 가지는 옆 적 몫(0.63·0.63·0.76·0.70)
+    ("gorang", "a2"): 0.914,      # (0.99·0.99·1.17·1.34)
+    ("gorang", "b2"): 0.697,      # 뒤집히는 옆 땅은 가운데 적에 안 닿음(0.99·0.99·0.92·0.92)
+    ("seongkeum", "a2"): 0.875,   # (1.12·1.12·0.94·1.32)
+    ("maetdol", "b2"): 0.908,     # (1.29·1.29·1.16·2.17)
+    ("geuruteogi", "a2"): 0.734,  # 바위 비 여덟 가운데 한 적에 하나 남짓(0.94·0.89·0.93·1.16)
+    ("byeorang", "b"): 1.654,     # 모은 힘 + 커서 자리 봉우리가 한 적에 다 들어감(2.15·2.15·2.15·1.07)
+    ("byeorang", "b2"): 1.717,    # 처형 몫 1.14 넣음(2.68·2.68·2.21·1.15)
+    ("goljjagi", "a2"): 0.885,    # (1.08·0.89·0.97·0.96)
+    ("neodeol", "a"): 0.833,      # 갈래 맞춤(0.58·0.58·0.89·1.00, --shoot) — 기둥 열둘은 흩어진 적 몫
+    ("neodeol", "b"): 1.111,      # 갈래 맞춤(1.38·1.80·1.13·1.21, --shoot)
+    ("neodeol", "b2"): 2.2,       # 돌관 + 처형 몫 1.18이 한 적에 다 들어감(2.70·5.35·3.40·2.40, --shoot)
+    ("supgil", "b"): 1.053,       # 갈래 맞춤(1.08·1.03·1.61·1.20) — 짧게 가서 무리를 여러 번 후림
+    ("supgil", "b2"): 1.19,       # 갈래 맞춤(1.98·1.73·2.54·1.98)
+}
+
+
+def add_ga(S, F, P):
+    B = "berserker."
+
+    # ---- 바위 도리깨(고리 셋 1.5·1.6·1.7 + 터짐 2.08 = 6.88)
+    k = B + "baramgaebi"
+    outer = [{"t": t, "shape": "ring", "radius": r, "width": 2.0, "mul": 0.6, "knock": 0.5, "look": "rock_ring_outer"}
+             for t, r in ((0.42, 5.0), (1.07, 6.4), (1.72, 7.8))]
+    S[k, "a"] = P(size=1.1, add=outer, note="바깥에 엇갈려 도는 바위 한 겹(고리 너비 2m)")
+    heavy = {"time": 1.4, "cancel": 1.25, "strikes": [
+        {"t": 0.6, "shape": "circle", "radius": 5.0, "mul": 4.8, "knock": 1.2, "stun": 0.3, "look": "heavy_wheel"},
+        {"t": 1.1, "shape": "circle", "radius": 6.5, "mul": 2.08, "knock": 1.4, "stun": 0.25, "look": "rock_burst"}]}
+    S[k, "b"] = P(defs=heavy, note="한 바퀴(0.6초)에 크게 + 터짐")
+    S[k, "a2"] = P(size=1.1, add=outer + [{"t": 2.25, "shape": "zone", "kind": "rock_storm", "follow": True, "r": 5.5, "time": 2.0,
+                                           "tick": 0.5, "mul": 0.4, "look": "rock_storm"}],
+                   note="끝난 뒤 바위 고리가 나를 따라 2초 더(0.5초마다)")
+    S[k, "b2"] = P(defs=dict(heavy, time=1.6, cancel=1.45, strikes=[heavy["strikes"][0],
+                   {"t": 1.1, "shape": "proj", "count": 1, "spread": 0, "speed": 16.0, "range": 12.0, "width": 3.5, "pierce": -1,
+                    "mul": 2.0, "back": True, "back_mul": 2.0, "knock": 0.8, "style": "thrown_axe"}]),
+                   note="마지막 바퀴에서 도끼를 놓음(12m 꿰뚫고 돌아옴)")
+
+    # ---- 장작 패기(내려찍기 4.0 + 균열 2.25 = 6.25, 쓰러뜨리면 둘로 갈라짐)
+    k = B + "jangjak"
+    split = {"n": 2, "spread": 40, "length": 5.0, "width": 1.6, "mul": 1.2, "knock": 1.5}
+    crack = {"t": 0.66, "shape": "line", "from": 1.0, "length": 9.0, "width": 2.4, "mul": 2.25, "knock": 0.8, "look": "crack",
+             "kill_split": split}
+    side = [dict(crack, turn=30, width=3.0, look="crack_side"), dict(crack, turn=-30, width=3.0, look="crack_side")]
+    S[k, "a"] = P(add=side, note="균열 셋(±30°, 옆 둘은 너비 3m)")
+    narrow = {"strikes.0.radius": 1.6, "strikes.1.width": 1.4}
+    S[k, "b"] = P(defs={"execute": {"below": 0.2, "k": 4.0}}, patch=narrow,
+                  note="생명 20% 아래는 네 배(보통 적은 한 번에), 찍는 자리·균열이 좁아짐(1.6m·1.4m)")
+    S[k, "a2"] = P(add=side + [
+        {"t": 0.85, "shape": "cone", "length": 9.0, "angle": 50, "mul": 1.0, "launch": 1.2, "look": "ground_lift"},
+        {"t": 1.25, "shape": "cone", "length": 9.0, "angle": 50, "mul": 1.5, "knock": 1.5, "stun": 0.3, "look": "ground_drop"}],
+                   patch={"time": 1.5, "cancel": 1.35}, note="균열 사이 땅이 솟았다(띄움) 꺼짐")
+    hit0 = {"t": 0.6, "shape": "circle", "at": 2.0, "radius": 2.0, "mul": 4.0, "knock": 1.0, "stun": 0.4, "kill_split": split}
+    S[k, "b2"] = P(defs={"execute": {"below": 0.2, "k": 4.0}}, patch=dict(narrow, time=1.55, cancel=1.38),
+                   add=[dict(hit0, t=1.0, radius=1.6, look="second_beat"), dict(crack, t=1.06, width=1.4, look="second_beat")],
+                   note="같은 자리에 한 번 더 찍음")
+
+    # ---- 불고랑(돌진 길 1.6 + 쳐올림 1.0 + 녹은 골 2.9 = 5.5)
+    k = B + "gorang"
+    branch = [_stroke(0.9, [-x, 0.0], [-x + 2.5, s * 5.0], 0.6, width=2.0, launch=0.6, look="furrow_branch")
+              for x in (8.0, 4.0) for s in (1, -1)]
+    S[k, "a"] = P(add=branch, note="골에서 가지 넷이 옆으로(뒤 8m·4m 자리에서 ±5m)")
+    deep = {"strikes.0.width": 2.0, "strikes.2.width": 2.0, "strikes.2.launch": 1.8, "strikes.2.knock": 0.6, "strikes.1.launch": 1.2}
+    S[k, "b"] = P(patch=deep, note="골 너비 2m, 띄움 1.8")
+    S[k, "a2"] = P(add=branch + [{"t": 0.86, "shape": "zone", "kind": "magma", "on_path": True, "r": 2.4, "time": 4.0, "tick": 0.5,
+                                  "mul": 0.25, "look": "magma_river"}], note="달려온 길 전체에 녹은 강 4초")
+    S[k, "b2"] = P(patch=deep, add=[_stroke(0.95, [-10.0, s * 2.5], [0.5, s * 2.5], 1.2, width=2.5, knock=1.0, stun=0.3,
+                                            look="strata_flip") for s in (1, -1)],
+                   note="골 양옆(±2.5m) 땅이 뒤집혀 덮침")
+
+    # ---- 별내림(떨어짐 1.9 + 튀어 다시 2.85 = 4.75)
+    k = B + "seongkeum"
+    third = {"t": 1.25, "shape": "circle", "radius": 5.0, "mul": 2.0, "knock": 1.6, "stun": 0.35, "look": "third_fall"}
+    hops = [{"from": 0.5, "to": 0.8, "dist": 1.5}, {"from": 0.9, "to": 1.2, "dist": 1.5}]
+    S[k, "a"] = P(size=1.15, defs={"hop": hops}, patch={"time": 1.5, "cancel": 1.38}, add=[third],
+                  note="한 번 더 튀어 세 번째 떨어짐(충격 1.15배 넓음)")
+    S[k, "b"] = P(defs={"hop": None, "time": 0.8, "cancel": 0.7, "strikes": [
+        {"t": 0.45, "shape": "circle", "radius": 3.0, "mul": 4.75, "knock": 1.6, "stun": 0.4, "launch": 0.6, "look": "heavy_star"}]},
+                  note="한 번만 좁게(3m) 떨어짐")
+    S[k, "a2"] = P(size=1.15, defs={"hop": hops}, patch={"time": 1.5, "cancel": 1.38},
+                   add=[third, {"t": 1.35, "shape": "path", "width": 2.5, "ahead": 0.0, "mul": 1.0, "knock": 0.4, "look": "star_trail"}],
+                   note="뛴 자리부터 내린 자리까지 이어 터짐")
+    S[k, "b2"] = P(defs={"hop": None, "leap_to": 1.1, "iframe": 1.15, "time": 1.45, "cancel": 1.35, "strikes": [
+        {"t": 1.15, "shape": "circle", "radius": 3.0, "mul": 4.75, "knock": 2.0, "stun": 0.5, "launch": 0.6, "look": "meteor"},
+        {"t": 1.3, "shape": "circle", "radius": 4.0, "mul": 1.0, "knock": 1.0, "look": "meteor_shock"}]},
+                   note="1초 동안 하늘에(맞지 않음) → 바위를 두르고 떨어짐")
+
+    # ---- 맷돌 던지기(굴러감 1.75 + 갈기 0.5 × 4 + 돌아옴 2.0 = 5.75)
+    k = B + "maetdol"
+    small = {"t": 0.45, "shape": "proj", "count": 1, "spread": 0, "turn": 12, "speed": 14.0, "range": 10.0, "width": 2.4, "pierce": -1,
+             "mul": 1.0, "back": True, "back_mul": 1.0, "knock": 0.4, "style": "spin_blade_small"}
+    S[k, "a"] = P(add=[small], note="작은 바퀴가 12° 옆으로 함께")
+    S[k, "b"] = P(patch={"strikes.0.hold.t": 2.0}, note="끝에서 2초 갈기")
+    S[k, "a2"] = P(add=[small], patch={"strikes.0.trail_z": {"every": 1.4, "kind": "spark", "r": 1.4, "t": 2.0, "tick": 0.5, "mul": 0.3}},
+                   note="큰 바퀴가 지난 자리 1.4m마다 번개 자국 2초")
+    S[k, "b2"] = P(defs={"dash": 10.0, "dash_from": 0.3, "dash_to": 1.0, "iframe": 1.0, "time": 1.4, "cancel": 1.25, "strikes": [
+        {"t": 0.65, "shape": "path", "width": 3.5, "ahead": 1.0, "mul": 1.5, "knock": 0.5, "look": "wheel_ride"},
+        {"t": 1.0, "shape": "path", "width": 3.5, "ahead": 1.0, "mul": 1.5, "knock": 0.5, "look": "wheel_ride"},
+        {"t": 1.1, "shape": "circle", "radius": 3.5, "mul": 2.75, "knock": 2.0, "stun": 0.4, "look": "wheel_slam"}]},
+                   note="바퀴를 타고 10m(0.3~1.0초) 갈며 나아가 끝에서 찍음")
+
+    # ---- 그루터기 뽑기(띄움 2.4 + 덮침 4.98 = 7.38)
+    k = B + "geuruteogi"
+    wide = {"strikes.0.angle": 160, "strikes.1.angle": 160}
+    S[k, "a"] = P(size=1.15, patch=wide)
+    lift = {"t": 0.5, "shape": "cone", "length": 4.0, "angle": 80, "mul": 1.5, "launch": 1.0, "stun": 0.3, "look": "slab_lift"}
+    slab = {"t": 0.95, "shape": "proj", "count": 1, "spread": 0, "speed": 18.0, "range": 14.0, "width": 3.0, "pierce": 0, "mul": 3.48,
+            "explode_r": 3.5, "explode_mul": 2.0, "knock": 2.0, "style": "slab"}
+    S[k, "b"] = P(defs={"strikes": [lift, slab]}, note="한 덩이로 뭉쳐 14m 던짐(첫 적에 부딪혀 둘레 3.5m)")
+    rain_pts = [(3, -2), (4, 2), (5, -3.5), (5.5, 0.5), (6.5, -1), (7, 3), (8, -2.5), (8.5, 1)]
+    S[k, "a2"] = P(size=1.15, patch=wide, defs={"after": [
+        {"t": round(1.2 + 0.125 * j, 3), "at": "self", "off": [x, y],
+         "p": {"shape": "circle", "radius": 1.8, "mul": 0.5, "knock": 0.5, "stun": 0.2, "look": "slab_rain"}}
+        for j, (x, y) in enumerate(rain_pts)]}, note="날아간 땅이 1초 동안 여덟 덩이로 쏟아짐")
+    S[k, "b2"] = P(defs={"hop": {"from": 0.55, "to": 0.9, "dist": 4.0}, "iframe": 0.95, "time": 1.6, "cancel": 1.45, "strikes": [
+        {"t": 0.5, "shape": "cone", "length": 7.0, "angle": 100, "mul": 2.4, "knock": 0.3, "stun": 0.5, "launch": 1.4, "look": "upheave"},
+        {"t": 1.0, "shape": "circle", "radius": 4.5, "mul": 4.98, "knock": 3.0, "stun": 0.5, "look": "sky_step_slam"},
+        dict(slab, t=1.15, mul=2.0, explode_mul=1.5)]},
+                   note="떠오른 땅을 밟고 4m 올라 내리찍고, 남은 덩이를 던짐")
+
+    # ---- 벼랑 쪼개기(큰 도끼 4.5 + 봉우리 넷 × 1.25 = 9.5)
+    k = B + "byeorang"
+    axe = {"t": 1.0, "shape": "line", "from": 2.0, "length": 12.0, "width": 5.0, "mul": 4.5, "knock": 1.0, "stun": 0.5, "break": 3.0}
+    ridge = [dict(axe, width=4.0, turn=s * 28, look="ridge_side") for s in (1, -1)]
+    S[k, "a"] = P(add=ridge, note="틈 셋(±28°, 옆 둘은 너비 4m)")
+    big = {"t": 1.2, "shape": "circle", "aim": True, "radius": 2.5, "mul": 5.0, "knock": 1.0, "launch": 1.5, "stun": 0.4, "look": "one_peak"}
+    S[k, "b"] = P(defs={"aim": 12.0, "charge": {"at": 0.7, "max": 1.0, "k": 0.6}, "strikes": [dict(axe, width=3.5, look="giant_axe"), big]},
+                  t_extra=5.7,
+                  note="0.7초부터 누르고 있으면 1초까지 모음(+60%) — 합은 끝까지 모은 값(9.5 × 1.6)")
+    S[k, "a2"] = P(add=ridge, defs={"after": [
+        {"t": 1.9, "at": "self", "off": [x + 1.5, 0.0], "n": 3, "every": 0.6,
+         "p": {"shape": "circle", "radius": 2.5, "mul": 0.6, "knock": 0.3, "launch": 0.6, "look": "peak_echo"}}
+        for x in (3.0, 6.0, 9.0, 12.0)]}, note="봉우리 넷이 2초 동안 세 번 더 솟음")
+    S[k, "b2"] = P(defs={"aim": 12.0, "charge": {"at": 0.7, "max": 1.0, "k": 0.6}, "execute": {"below": 0.25, "k": 2.0}, "time": 1.95,
+                         "cancel": 1.85, "strikes": [dict(axe, width=3.5, look="giant_axe"), big,
+                                     dict(axe, t=1.6, mul=2.5, width=3.0, knock=0.0, stun=0.6, look="cliff_close")]}, t_extra=7.2,
+                   note="벌어진 틈이 닫혀 안을 파묻음 + 생명 25% 아래 두 배")
+
+    # ---- 우레 셋(울림 1.5 + 바위 2.0 + 벼락 4.0 = 7.5, 셋째를 박자에 다시 누르면 1.3배)
+    k = B + "ure"
+    S[k, "a"] = P(size=1.3, note="울림·바위·벼락이 모두 1.3배 넓게(셋째 벼락 15.6m)")
+    S[k, "b"] = P(defs={"beat": None, "time": 1.25, "cancel": 1.1, "strikes": [
+        {"t": 1.0, "shape": "circle", "radius": 6.0, "mul": 7.5, "knock": 1.2, "stun": 0.5, "break": 2.0, "look": "sky_bolt_big"}]},
+                  note="세 박자를 한 번에(박자 없음, 반지름 6m)")
+    S[k, "a2"] = P(size=1.3, add=[{"t": 1.5, "shape": "zone", "kind": "thunder_cloud", "follow": True, "r": 8.0, "time": 3.0, "tick": 0.6,
+                         "tick_one": 8.0, "mul": 0.6, "look": "thunder_cloud"}],
+                   note="머리 위 먹구름 3초, 0.6초마다 가장 가까운 적에 벼락")
+    S[k, "b2"] = P(defs={"beat": None, "time": 1.45, "cancel": 1.3, "strikes": [
+        {"t": 1.0, "shape": "circle", "radius": 6.0, "mul": 7.5, "knock": 1.2, "stun": 0.5, "break": 2.0, "look": "sky_bolt_big"},
+        {"t": 1.2, "shape": "proj", "count": 1, "spread": 0, "speed": 30.0, "range": 16.0, "width": 2.5, "pierce": -1, "mul": 3.0,
+         "knock": 1.0, "style": "bolt_spear"}]}, note="모은 벼락을 도끼에 붙잡아 앞으로 16m 내던짐")
+
+    # ---- 거신의 팔(휩쓸기 2.5·2.75·3.75 = 9, 맞힌 적마다 넓어짐)
+    k = B + "areumdeuri"
+    left = {"t": 1.45, "shape": "circle", "radius": 9.0, "mul": 2.5, "knock": 1.2, "look": "left_arm"}
+    S[k, "a"] = P(add=[left], patch={"time": 1.85, "cancel": 1.65}, note="왼팔이 반대로 한 번 더")
+    grip = {"grow_hit": {"k": 0.0, "dmg": 0.08, "cap": 0.6}, "strikes": [
+        {"t": 0.45, "shape": "cone", "length": 4.0, "angle": 100, "mul": 2.5, "knock": 0.6},
+        {"t": 0.85, "shape": "cone", "length": 6.5, "angle": 100, "mul": 2.75, "knock": 0.8},
+        {"t": 1.25, "shape": "cone", "length": 9.0, "angle": 100, "mul": 3.75, "knock": 1.6, "stun": 0.3, "break": 2.0}]}
+    S[k, "b"] = P(defs=grip, note="앞 100°만, 맞힌 적 하나마다 피해 +8%(최대 +60%)")
+    S[k, "a2"] = P(add=[left, {"t": 1.5, "shape": "zone", "kind": "giant_arm", "follow": True, "r": 3.0, "time": 4.0,
+                               "echo_combo": {"length": 7.0, "angle": 140, "mul": 1.0, "knock": 0.8}}],
+                   patch={"time": 1.85, "cancel": 1.65}, t_extra=4.0, note="팔이 4초 남아 평타마다 7m 140° 함께 휩쓺(넷 셈)")
+    S[k, "b2"] = P(defs=dict(grip, time=1.85, cancel=1.7, strikes=grip["strikes"] + [
+        {"t": 1.5, "shape": "circle", "at": 6.0, "radius": 5.0, "mul": 5.0, "knock": 2.0, "stun": 0.5, "look": "giant_fist"}]),
+                   note="끝에 거신의 주먹(앞 6m 반지름 5m)")
+
+    # ---- 숲길 내기(후림 넷 × 1.8 + 내려찍기 4.05 = 11.25)
+    k = B + "supgil"
+
+    def sweep(i, t, ln=8.0):
+        return {"t": t, "shape": "cone", "length": ln, "angle": 180, "turn": 20 if i % 2 == 0 else -20, "mul": 1.8, "knock": 0.9}
+    smash = {"shape": "circle", "at": 3.5, "radius": 4.5, "mul": 4.05, "knock": 2.0, "stun": 0.4, "break": 2.5, "look": "overhead_smash"}
+    six = [dict(sweep(i, round(0.4 + 0.35 * i, 2), 8.0 + 0.4 * i), angle=220) for i in range(6)]
+    S[k, "a"] = P(defs={"dash": 20.0, "dash_to": 2.15, "time": 2.6, "cancel": 2.45, "strikes": six + [dict(smash, t=2.35)]},
+                  note="여섯 걸음 20m, 날이 8m → 10m")
+    fall = {"delay": 0.25, "shape": "circle", "at": 3.0, "radius": 1.8, "mul": 0.8, "stun": 0.3, "look": "ground_collapse"}
+    four_b = {f"strikes.{i}.then": fall for i in range(4)}
+    four_b.update({f"strikes.{i}.angle": 100 for i in range(4)})
+    S[k, "b"] = P(patch=dict(four_b, dash=9.0), note="9m만 가되 앞 100°로 좁게 후리고 그때마다 앞 3m 땅이 꺼짐")
+    S[k, "a2"] = P(defs={"dash": 20.0, "dash_to": 2.15, "time": 2.6, "cancel": 2.45, "strikes": six + [dict(smash, t=2.35)],
+                         "trail": {"kind": "gale", "r": 3.0, "time": 3.0, "tick": 0.5, "burn": 3.0, "mul": 0.15, "every": 0.3}},
+                   t_extra=1.8, note="후린 자리마다 칼바람 3초(한 적은 둘 남짓)")
+    S[k, "b2"] = P(patch=dict(four_b, dash=9.0, time=2.1, cancel=1.95, **{"strikes.4": {
+        "t": 1.75, "shape": "line", "from": 1.0, "length": 14.0, "width": 5.0, "mul": 6.0, "knock": 2.5, "stun": 0.6, "break": 4.0,
+        "look": "mountain_axe"}}), note="마지막에 너비 5m 14m 도끼")
+
+    # ---- 돌기둥 처형장(내려찍기 2.0 + 솟음 7 × 0.6 + 깨짐 7 × 0.4 = 9)
+    k = B + "neodeol"
+    S[k, "a"] = P(defs={"strikes": [NEO_HIT, _pillars(POSTS12, 6.5, 6.0, SHATTER)] + _rise(POSTS12, 0.58, 0.02, r=1.8)},
+                  note="기둥 열둘(앞 3~10.5m, 옆 ±4.5m)")
+    S[k, "b"] = P(defs={"strikes": [NEO_HIT, _pillars(POSTS3, 5.0, 4.5, SHATTER_B)] + _rise(POSTS3, 0.58, 0.04, r=1.0, mul=1.2)},
+                  note="기둥 셋, 깨지면 8m 70°")
+    S[k, "a2"] = P(defs={"strikes": [NEO_HIT, _pillars(POSTS12, 6.5, 6.0, SHATTER, chain_r=99.0)] + _rise(POSTS12, 0.58, 0.02, r=1.8)},
+                   note="하나를 깨면 열둘이 차례로(0.12초마다)")
+    S[k, "b2"] = P(defs={"aim": 8.0, "execute": {"below": 0.3, "k": 2.0}, "strikes": [
+        NEO_HIT, _pillars(POSTS3, 5.0, 4.5, SHATTER_B)] + _rise(POSTS3, 0.58, 0.04, r=1.0, mul=1.2) + [
+        {"t": 0.9, "shape": "circle", "aim": True, "radius": 2.5, "mul": 3.5, "knock": 0.0, "stun": 0.8, "look": "stone_coffin"}]},
+                   note="커서 자리(8m까지)의 적을 기둥이 둘러 닫힘 + 생명 30% 아래 두 배")
+
+    # ---- 심연 개방(틈 2.0 + 갈림 0.5 × 10 + 닫힘 4.25 = 11.25)
+    k = B + "goljjagi"
+    wide_rift = {"strikes.1.time": 7.0, "strikes.0.from": 3.6, "strikes.1.off": [3.6, 0.0]}   # 넓어진 반폭만큼 앞에서(몸 뒤로 안 번지게)
+    S[k, "a"] = P(size=1.2, patch=wide_rift, note="틈 1.2배, 7초")
+    narrow = {"strikes.0.width": 4.0, "strikes.1.r": 2.0, "strikes.1.fall.below": 0.3}
+    S[k, "b"] = P(patch=narrow, note="틈 너비 4m, 생명 30% 아래 보통 적이 떨어짐")
+    cracks = [_stroke(0.7, [x, 0.0], [x + 2.0, s * w], 0.8, stun=0.2, look="crack_branch")
+              for x, w in ((4.0, 4.0), (9.0, 4.5), (14.0, 5.0)) for s in (1, -1)]
+    S[k, "a2"] = P(size=1.2, patch=wide_rift, add=cracks, note="틈에서 작은 금 여섯")
+    S[k, "b2"] = P(patch=narrow, defs={"after": [{"t": 5.3, "at": "self", "p": {
+        "shape": "line", "from": 3.0, "length": 16.0, "width": 4.0, "mul": 3.0, "knock": 0.0, "stun": 0.5, "look": "abyss_breath"}}]},
+                   note="닫히기 앞서 틈 위로 빛기둥(5.3초)")
+
+    for (aid, key), r in REAL_GA.items():
+        S[B + aid, key]["real"] = r

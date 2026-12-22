@@ -13,7 +13,7 @@ var _glyphs := false
 var _weapon := ""
 const SECS := {"boreumdal": 13.4, "deungdae": 8.8, "ieumjul": 6.0, "byeorak": 3.0, "haetgwi": 2.8, "geuneul": 2.6,
 	"bitjang": 5.4, "bitgil": 4.8, "dolpalmae": 3.6, "doldam": 4.5, "barammaki": 3.5, "moli": 4.0, "milmul": 3.4,
-	"maetdol": 3.8, "goljjagi": 6.2, "baramgaebi": 2.8}
+	"maetdol": 4.8, "goljjagi": 8.0, "baramgaebi": 4.4, "byeorang": 3.4, "supgil": 2.8, "ure": 4.6, "gorang": 4.9}   # 양손도끼 진화(328): 남는 장판·늦은 판정까지
 
 
 func _initialize() -> void:

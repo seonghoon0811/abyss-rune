@@ -16,6 +16,7 @@ var _block := false
 
 
 func _initialize() -> void:
+	World.track_made = true
 	GameData.wip_force = true   # 연출 전 기술도 잰다
 	for arg in OS.get_cmdline_user_args():
 		var kv := arg.trim_prefix("--").split("=", true, 1)
@@ -121,4 +122,5 @@ func _cast(id: String, key: String, rank: int, at: Array[Vector2], aim: float, s
 	var sum := 0.0
 	for e in foes:
 		sum += 1e6 - e.hp
+	World.release_made()   # 판마다 풀어 줌(줄이 늘어 수백 판을 쥐면 메모리 한도를 넘음, g1.3.328)
 	return sum

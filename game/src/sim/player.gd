@@ -825,7 +825,9 @@ func _try_skill(cmd: PlayerCmd) -> bool:
 	beat_miss = false
 	area_k = 1.0
 	if not _ember_area.is_empty() and str(def.get("kind", "")) == "art":   # 양손도끼: 가진 불씨만큼 찍는 자리가 넓어짐(태우기 전 수)
-		area_k = 1.0 + float(_ember_area.get("k", 0.06)) * float(embers)
+		# 진화·커짐 돌로 넓힌 배와 곱해 max(1.6)배를 넘지 않음(밸런스 12-23) — 이미 그 위로 넓힌 기술은 불씨로 더 안 넓어짐
+		var cap := float(_ember_area.get("max", 1.6)) / maxf(float(def.get("size_k", 1.0)), 0.01)
+		area_k = clampf(1.0 + float(_ember_area.get("k", 0.06)) * float(embers), 1.0, maxf(cap, 1.0))
 	if bool(def.get("burn", false)) and embers > 0:   # 무거운 기술: 불씨를 다 태워 이 기술 피해를 키움
 		burned = embers
 		burn_k = 1.0 + ember_dmg * float(embers)
@@ -941,13 +943,15 @@ func _tick_skill(cmd: PlayerCmd, dt: float) -> void:
 			_slide(ddir * spd * span)
 			vel = ddir * spd
 			cur_speed = spd
-	if def.get("hop") is Dictionary:   # 뛰어올라 한 번 더 나아감(성문 돌진 b2 문을 박차고): from~to초 동안 dist m
-		var hp: Dictionary = def["hop"]
-		var h0 := float(hp.get("from", 0.5))
-		var h1 := float(hp.get("to", 0.8))
-		if act_t > h0 and act_t - act_dt < h1:
-			var hs := minf(act_t, h1) - maxf(act_t - act_dt, h0)
-			_slide(skill_dir * float(hp.get("dist", 4.0)) / maxf(h1 - h0, 0.01) * hs)
+	if def.get("hop") is Dictionary or def.get("hop") is Array:   # 뛰어올라 한 번 더 나아감(성문 돌진 b2 문을 박차고): from~to초 동안 dist m
+		var hops: Array = def["hop"] if def["hop"] is Array else [def["hop"]]   # 여러 번 튐(유성 도약 a 연달아 뛰는 별)
+		for hv: Variant in hops:
+			var hp: Dictionary = hv
+			var h0 := float(hp.get("from", 0.5))
+			var h1 := float(hp.get("to", 0.8))
+			if act_t > h0 and act_t - act_dt < h1:
+				var hs := minf(act_t, h1) - maxf(act_t - act_dt, h0)
+				_slide(skill_dir * float(hp.get("dist", 4.0)) / maxf(h1 - h0, 0.01) * hs)
 	if def.get("zig") is Dictionary:
 		_tick_zig(def["zig"])
 	if def.has("leap"):

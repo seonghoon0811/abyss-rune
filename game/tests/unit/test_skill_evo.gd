@@ -134,7 +134,7 @@ func test_rows_loaded_from_sheet() -> void:
 				var r: Dictionary = (a["fam"] as Dictionary).get(f, {})
 				check(r.has("eff") and r.has("when") and r.has("v"), "%s.%s %s: 룬 변화 줄" % [cid, id, f])
 				n_fam += 1
-	check(n_evo == 192 and n_fam == 240, "진화 192줄 · 룬 변화 240줄(첫 무기 셋 12씩 + 검과 방패 12, 전직 넷 포함)(%d · %d)" % [n_evo, n_fam])
+	check(n_evo == 240 and n_fam == 300, "진화 240줄 · 룬 변화 300줄(첫 무기 셋 12씩 + 검과 방패·양손도끼 12씩, 전직 넷 포함)(%d · %d)" % [n_evo, n_fam])
 	var mods: Dictionary = default_data().balance["mods"]
 	check(mods.has("blade") and str(mods["blade"]["group"]) == "elem" and int(mods["blade"]["from_lv"]) == 7,
 		"칼날 돌(시트 03 룬변형 19행) 17번째")
@@ -155,6 +155,7 @@ func test_every_evolution_casts() -> void:
 					"%s.%s %s %s: 입힌 정의" % [cid, id, k, row["name"]])
 				var evs := _run(w, _cmd(w.player.pos + Vector2(6.0, 0.0), &"skill_w"), _cast_t(sd))
 				check(_skill_hits(evs) > 0, "%s.%s %s %s: 써서 맞힘(%d)" % [cid, id, k, row["name"], _skill_hits(evs)])
+				World.release_made()   # 판 하나에 ~23MB — 줄이 240을 넘어 파일 끝까지 쥐고 있으면 메모리 한도를 넘음(g1.3.328)
 
 
 ## 룬 변화 90줄 모두: 그 계열 돌을 끼워 써 보면 오류 없이 맞힌다.
@@ -171,6 +172,7 @@ func test_every_rune_change_casts() -> void:
 				check(str(fr.get("fam", "")) == f, "%s.%s %s: 룬 변화 줄 켜짐" % [cid, id, f])
 				var evs := _run(w, _cmd(w.player.pos + Vector2(6.0, 0.0), &"skill_w"), _cast_t(w.player.skills[&"skill_w"]))
 				check(_skill_hits(evs) > 0, "%s.%s %s %s: 써서 맞힘" % [cid, id, f, fr.get("name", "")])
+				World.release_made()
 
 
 ## 써 보는 시간: 4초, 줄이 끝에 튕기는 기술(하늘을 매는 시위)은 줄이 풀릴 때까지, 만월 강림은 달이 내려앉을 때까지.
