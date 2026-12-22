@@ -251,7 +251,9 @@ static func _rank(look: String) -> int:
 func tick() -> void:
 	var p := world.player.pos
 	if _last_reveal == Vector2.INF or p.distance_squared_to(_last_reveal) > 4.0:
+		var t0 := Time.get_ticks_usec()
 		_reveal(p)
+		HitchLog.add(&"작은 지도 밝히기", t0)
 		_last_reveal = p
 	queue_redraw()
 	_map_layer.queue_redraw()
