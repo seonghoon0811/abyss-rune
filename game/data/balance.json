@@ -21767,13 +21767,13 @@
     "own_weapon": 0.8,
     "slot_empty_k": 3,
     "slot_w": {
-      "weapon": 1.2,
-      "helm": 1,
-      "armor": 1,
-      "gloves": 1,
-      "boots": 1,
-      "amulet": 0.7,
-      "ring": 0.9
+      "weapon": 2,
+      "helm": 1.2,
+      "armor": 1.2,
+      "gloves": 1.2,
+      "boots": 1.2,
+      "amulet": 1.2,
+      "ring": 2
     },
     "tier_lv": [
       1,
