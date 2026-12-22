@@ -200,7 +200,8 @@ func _tick_projectiles(dt: float) -> void:
 
 ## 탄이 끝남: 끝 사건 · 남김 장판 · 이어 나가는 탄 · 되짚기 · 룬 변화 끝 효과.
 func _proj_finish(pr: Dictionary) -> void:
-	w.events.push(&"proj_end", {"id": pr["id"], "pos": pr["pos"], "style": pr["style"]})
+	# hit = 사거리 끝까지 날지 않고 끝남(적·벽에 꽂힘) — 화면이 꽂힌 순간을 터뜨림(g1.3.217)
+	w.events.push(&"proj_end", {"id": pr["id"], "pos": pr["pos"], "style": pr["style"], "dir": pr["dir"], "hit": float(pr["left"]) > 0.0})
 	if str(pr["src"]) != "skill":
 		return
 	if float(pr["leave"]) > 0.0:

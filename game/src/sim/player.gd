@@ -57,6 +57,8 @@ var dash_time: float
 var dash_iframe: float
 var dash_cd: float
 var dash_cd_t: float = 0.0
+## 대시 빠르기 곡선 세기(0 = 같은 빠르기, 0.6 = 처음 1.6배 → 끝 0.4배, g1.3.217)
+const DASH_EASE_K := 0.6
 var dash_dir := Vector2.RIGHT
 var iframe_t: float = 0.0       ## 남은 무적 시간
 var brace_t: float = 0.0        ## 장비 「버팀」: 맞은 뒤 받는 피해가 줄어드는 남은 시간(g1.3.209)
@@ -602,14 +604,25 @@ func _tick_dash(dt: float, _w: World) -> void:
 		if act_t >= dash_time:
 			act = Act.FREE
 		return
-	var spd := dash_dist / dash_time
-	_slide(dash_dir * spd * dt)
+	# g1.3.217(성훈 님 12-22 「대쉬기도 모션 짜침」): 같은 빠르기로 미끄러지던 것을 박참 → 미끄러짐 → 디뎌 멈춤으로.
+	# 간 거리 = dash_dist · DASH_EASE(u), u = 지난 비율. 처음 빠르기 = 평균 × (1 + DASH_EASE_K), 끝 = × (1 − K).
+	# 다 간 거리는 그대로(dash_dist) — 판정·무적 시간도 그대로.
+	var u1 := clampf(act_t / dash_time, 0.0, 1.0)
+	var u0 := clampf((act_t - dt) / dash_time, 0.0, 1.0)
+	var step := dash_dist * (_dash_ease(u1) - _dash_ease(u0))
+	_slide(dash_dir * step)
+	var spd := dash_dist / dash_time * (1.0 + DASH_EASE_K * (1.0 - 2.0 * u1))
 	vel = dash_dir * spd
 	cur_speed = spd
 	if act_t >= dash_time:
 		act = Act.FREE
 		vel = Vector2.ZERO
 		cur_speed = 0.0
+
+
+## 대시로 간 거리 비율(0~1): u + K·u·(1−u) — 처음엔 세게 박차고 끝에선 디뎌 늦춤.
+static func _dash_ease(u: float) -> float:
+	return u + DASH_EASE_K * u * (1.0 - u)
 
 
 ## 한 칸 이동(벽에 닿으면 벽을 따라 미끄러진다) — 대시·돌진 베기.
