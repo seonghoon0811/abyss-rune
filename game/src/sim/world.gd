@@ -2272,17 +2272,43 @@ func _resolve_skill_strike() -> void:
 			zp.append(player.pos)
 		var zh := 0
 		var zk := 0
+		var ram_e: Enemy = null
 		mods.ctx = {"i": i, "last": i == int(def.get("last_i", -1))}
 		for zi in range(zp.size() - 1):
 			var q: Dictionary = p.duplicate()
 			q["shape"] = "seg"
 			q["pa"] = zp[zi]
 			q["pb"] = zp[zi + 1]
-			var zr := strike_area(q, zp[zi], ((zp[zi + 1] as Vector2) - (zp[zi] as Vector2)).normalized(), "skill", key, {})
+			var zonce := {}
+			var zr := strike_area(q, zp[zi], ((zp[zi + 1] as Vector2) - (zp[zi] as Vector2)).normalized(), "skill", key, zonce)
 			zh += int(zr["hits"])
 			zk += int(zr["kills"])
+			if ram_e == null and int(p.get("ram", 0)) > 1:   # 곧은 돌파: 이 마디에서 맞은 적 가운데 길 앞쪽에 가장 먼저 있던 적
+				var best := INF
+				for eid: int in zonce:
+					var re := enemy_by_id(eid)
+					var along := 0.0 if re == null else (re.pos - (zp[zi] as Vector2)).dot(((zp[zi + 1] as Vector2) - (zp[zi] as Vector2)).normalized())
+					if re != null and re.targetable() and along < best:
+						best = along
+						ram_e = re
 			if p.get("haste_z") is Dictionary:
 				combat.add_zone(p["haste_z"], ((zp[zi] as Vector2) + (zp[zi + 1] as Vector2)) * 0.5, "skill", key)
+		if ram_e != null:   # 곧은 돌파(삼연 돌파 b, 밸런스 12-23): 처음 부딪힌 적은 세 마디 몫을 다 맞음(ram번) — 다른 적은 한 번
+			var rq: Dictionary = p.duplicate()
+			rq["shape"] = "circle"
+			rq["radius"] = 0.05
+			rq["at"] = 0.0
+			for rk in int(p["ram"]) - 1:
+				if not ram_e.targetable():
+					break
+				var others := {}
+				for c in hash.query(ram_e.pos, ram_e.radius + 2.0, 1.2):
+					var oe := c as Enemy
+					if oe != null and oe != ram_e:
+						others[oe.id] = true
+				var rr := strike_area(rq, ram_e.pos, player.skill_dir, "skill", key, others)
+				zh += int(rr["hits"])
+				zk += int(rr["kills"])
 		if p.get("star") is Dictionary:   # 번개의 별(삼연 돌파 a2): 하나 건너 꺾인 자리끼리 빛줄로 이어 그 안을 벤다
 			for zi in range(zp.size() - 2):
 				var q2: Dictionary = (p["star"] as Dictionary).duplicate()
@@ -2690,7 +2716,7 @@ func strike_area(p: Dictionary, origin: Vector2, dir: Vector2, src: String, key:
 			b = center
 			reach = float(p.get("radius", 3.0))
 	var query_r := a.distance_to(b) * 0.5 + reach + 1.5
-	if combat != null and (src == "combo" or src == "skill"):   # 천벽: 내 공격이 빛의 벽에 닿으면 그 부분이 앞으로 쏟아짐
+	if combat != null and (src == "combo" or src == "skill") and not bool(p.get("no_shatter", false)):   # 천벽: 내 공격이 빛의 벽에 닿으면 그 부분이 앞으로 쏟아짐(벽 제 틱은 빼고)
 		combat.wall_struck(center, a.distance_to(b) * 0.5 + reach, key)
 	var slow_k := float(p.get("slow", 0.0))
 	if read and combat != null:
@@ -3161,7 +3187,7 @@ func _separate_enemies() -> void:
 		var keep := e.pos
 		if moved:
 			e.pos = Vector2(x, y)
-		if player.act != Player.Act.DOWN:
+		if player.act != Player.Act.DOWN and not player.zig_on:   # 꺾어 달리는 동안은 꿰뚫고 지나감
 			if e.heavy() and player.act != Player.Act.DASH:
 				_block_player(e)
 			else:

@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.329",
+  "version": "g1.3.330",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -17059,9 +17059,9 @@
                   {
                     "t": 1.36,
                     "shape": "line",
-                    "from": 0.0,
+                    "from": 2.5,
                     "length": 9.0,
-                    "width": 8.0,
+                    "width": 5.0,
                     "mul": 2.2,
                     "knock": 2.2,
                     "stun": 0.4,
@@ -17071,7 +17071,7 @@
                     "t": 1.52,
                     "shape": "circle",
                     "at": 6.0,
-                    "radius": 4.0,
+                    "radius": 3.0,
                     "mul": 1.2,
                     "knock": 1.0,
                     "launch": 0.8,
@@ -17079,7 +17079,7 @@
                   }
                 ]
               },
-              "note": "앞 셋은 작게 모이고(파도가 뭉침) 넷째가 너비 8m 성벽 파도 + 무너지는 자리 원"
+              "note": "앞 셋은 작게 모이고(파도가 뭉침) 넷째가 너비 5m 성벽 파도 + 무너지는 자리 원(12-23 g1.3.330 좁힘 — 넓게는 a2 몫)"
             }
           },
           "fam": {
@@ -17236,9 +17236,9 @@
               "mech": "split",
               "anim": "same",
               "fx": "수가 늘어 가는 빛 원반",
-              "hit_k": 0.575,
+              "hit_k": 0.863,
               "sum0": 3.75,
-              "sum1": 7.95,
+              "sum1": 5.303,
               "patch": {
                 "strikes.0.bounce": 8,
                 "strikes.0.bounce_r": 12.0,
@@ -17372,7 +17372,7 @@
               "rank": 3,
               "name": "활짝 열린 틈",
               "text": "막은 뒤 되베기가 둘레 전체로 퍼진다",
-              "mul": 0.9,
+              "mul": 1.0,
               "cd_mul": 1.0,
               "cost_add": 2.0,
               "r_mul": 1.25,
@@ -17382,7 +17382,7 @@
               "mech": "orbit",
               "anim": "same",
               "fx": "한 바퀴를 도는 빛의 칼",
-              "hit_k": 0.9,
+              "hit_k": 1.0,
               "sum0": 3.3,
               "sum1": 3.3,
               "size": 1.1,
@@ -17976,9 +17976,9 @@
               "mech": "trail",
               "anim": "same",
               "fx": "땅을 갈며 나아가는 벽",
-              "hit_k": 0.95,
+              "hit_k": 1.082,
               "sum0": 3.45,
-              "sum1": 4.65,
+              "sum1": 4.082,
               "patch": {
                 "strikes.0": {
                   "t": 0.45,
@@ -17999,10 +17999,10 @@
                 "strikes.1.drift": 3.0,
                 "strikes.1.drift_m": 9.0,
                 "strikes.1.tick": 0.5,
-                "strikes.1.mul": 0.15,
-                "strikes.1.knock": 1.5
+                "strikes.1.mul": 0.45,
+                "strikes.1.knock": 0.0
               },
-              "note": "벽이 3초 동안 9m 나아가며 0.5초마다 닿은 적을 밀어냄"
+              "note": "벽이 3초 동안 9m 나아가며 앞에 닿은 적을 함께 밀고 가고 0.5초마다 벽 앞을 침(무거운 몸·막힌 땅에 걸리면 그 자리에 섬, 12-23 g1.3.330)"
             },
             "b2": {
               "branch": "b",
@@ -18019,9 +18019,9 @@
               "mech": "burst",
               "anim": "new:anim_sns_barammaki_b2",
               "fx": "넘어지는 거대한 빛의 벽",
-              "hit_k": 0.8,
+              "hit_k": 0.829,
               "sum0": 3.45,
-              "sum1": 6.121,
+              "sum1": 5.911,
               "add": [
                 {
                   "t": 0.45,
@@ -18057,9 +18057,9 @@
                       {
                         "t": 0.3,
                         "shape": "line",
-                        "from": 1.0,
+                        "from": 3.0,
                         "length": 8.0,
-                        "width": 10.0,
+                        "width": 6.0,
                         "mul": 3.0,
                         "knock": 3.0,
                         "stun": 0.5,
@@ -18209,7 +18209,7 @@
               "rank": 3,
               "name": "공작 부채",
               "text": "칼이 아홉으로 늘어 앞을 넓게 찌른다",
-              "mul": 0.9,
+              "mul": 1.05,
               "cd_mul": 1.0,
               "cost_add": 2.0,
               "r_mul": 1.25,
@@ -18219,7 +18219,7 @@
               "mech": "split",
               "anim": "same",
               "fx": "공작 깃처럼 펼쳐진 칼",
-              "hit_k": 0.766,
+              "hit_k": 0.893,
               "sum0": 4.43,
               "sum1": 5.207,
               "def": {
@@ -18332,7 +18332,7 @@
               "rank": 3,
               "name": "한 점",
               "text": "모든 칼이 한 적에게 모인다",
-              "mul": 1.15,
+              "mul": 1.35,
               "cd_mul": 1.0,
               "cost_add": 1.0,
               "r_mul": 0.85,
@@ -18342,9 +18342,9 @@
               "mech": "pierce",
               "anim": "same",
               "fx": "한 점에 꽂히는 빛 다발",
-              "hit_k": 1.15,
+              "hit_k": 0.872,
               "sum0": 4.43,
-              "sum1": 4.43,
+              "sum1": 6.858,
               "patch": {
                 "strikes.0.turn": 0,
                 "strikes.1.turn": 0,
@@ -18498,7 +18498,7 @@
               "rank": 5,
               "name": "심장 꿰기",
               "text": "마지막 칼을 박은 채 비틀어 안에서 터뜨린다",
-              "mul": 1.42,
+              "mul": 1.65,
               "cd_mul": 1.05,
               "cost_add": 5.0,
               "r_mul": 1.23,
@@ -18508,9 +18508,9 @@
               "mech": "burst",
               "anim": "new:anim_sns_songgot_b2",
               "fx": "등 뒤로 터져 나오는 빛",
-              "hit_k": 0.978,
+              "hit_k": 0.741,
               "sum0": 4.43,
-              "sum1": 6.43,
+              "sum1": 9.87,
               "patch": {
                 "strikes.0.turn": 0,
                 "strikes.1.turn": 0,
@@ -19530,7 +19530,7 @@
               "rank": 3,
               "name": "넓은 성채",
               "text": "문이 열둘로 늘고 더 넓게 잠근다",
-              "mul": 0.9,
+              "mul": 1.0,
               "cd_mul": 1.0,
               "cost_add": 2.0,
               "r_mul": 1.25,
@@ -19540,7 +19540,7 @@
               "mech": "wall",
               "anim": "same",
               "fx": "열두 문이 두른 광장",
-              "hit_k": 0.904,
+              "hit_k": 1.005,
               "sum0": 6.75,
               "sum1": 6.719,
               "def": {
@@ -19689,7 +19689,7 @@
               "rank": 3,
               "name": "좁은 감옥",
               "text": "좁게 잠가 빛줄기가 쉴 새 없이 오간다",
-              "mul": 1.0,
+              "mul": 1.2,
               "cd_mul": 1.0,
               "cost_add": 2.0,
               "r_mul": 1.0,
@@ -19699,7 +19699,7 @@
               "mech": "repeat",
               "anim": "same",
               "fx": "눈부시게 엇갈리는 빛줄기",
-              "hit_k": 0.738,
+              "hit_k": 0.885,
               "sum0": 6.75,
               "sum1": 9.15,
               "def": {
@@ -19707,7 +19707,7 @@
                   {
                     "t": 0.3,
                     "shape": "circle",
-                    "at": 5.0,
+                    "at": 4.0,
                     "side": 0.0,
                     "radius": 2.0,
                     "mul": 0.25,
@@ -19717,8 +19717,8 @@
                   {
                     "t": 0.35,
                     "shape": "circle",
-                    "at": 3.54,
-                    "side": 3.54,
+                    "at": 2.83,
+                    "side": 2.83,
                     "radius": 2.0,
                     "mul": 0.25,
                     "knock": 0.6,
@@ -19728,7 +19728,7 @@
                     "t": 0.4,
                     "shape": "circle",
                     "at": 0.0,
-                    "side": 5.0,
+                    "side": 4.0,
                     "radius": 2.0,
                     "mul": 0.25,
                     "knock": 0.6,
@@ -19737,8 +19737,8 @@
                   {
                     "t": 0.45,
                     "shape": "circle",
-                    "at": -3.54,
-                    "side": 3.54,
+                    "at": -2.83,
+                    "side": 2.83,
                     "radius": 2.0,
                     "mul": 0.25,
                     "knock": 0.6,
@@ -19747,7 +19747,7 @@
                   {
                     "t": 0.5,
                     "shape": "circle",
-                    "at": -5.0,
+                    "at": -4.0,
                     "side": 0.0,
                     "radius": 2.0,
                     "mul": 0.25,
@@ -19757,8 +19757,8 @@
                   {
                     "t": 0.55,
                     "shape": "circle",
-                    "at": -3.54,
-                    "side": -3.54,
+                    "at": -2.83,
+                    "side": -2.83,
                     "radius": 2.0,
                     "mul": 0.25,
                     "knock": 0.6,
@@ -19768,7 +19768,7 @@
                     "t": 0.6,
                     "shape": "circle",
                     "at": -0.0,
-                    "side": -5.0,
+                    "side": -4.0,
                     "radius": 2.0,
                     "mul": 0.25,
                     "knock": 0.6,
@@ -19777,8 +19777,8 @@
                   {
                     "t": 0.65,
                     "shape": "circle",
-                    "at": 3.54,
-                    "side": -3.54,
+                    "at": 2.83,
+                    "side": -2.83,
                     "radius": 2.0,
                     "mul": 0.25,
                     "knock": 0.6,
@@ -19788,13 +19788,13 @@
                     "t": 0.7,
                     "shape": "zone",
                     "kind": "cage",
-                    "r": 6.0,
+                    "r": 5.0,
                     "time": 4.0,
                     "tick": 0.25,
                     "mul": 0.3,
                     "slow": 0.6,
                     "end_hit": {
-                      "radius": 6.0,
+                      "radius": 5.0,
                       "mul": 2.35,
                       "knock": 1.5,
                       "stun": 0.4
@@ -19802,7 +19802,7 @@
                   }
                 ]
               },
-              "note": "반지름 5m, 빛줄기 0.25초마다"
+              "note": "반지름 5m(문은 4m), 빛줄기 0.25초마다"
             },
             "a2": {
               "branch": "a",
@@ -20017,15 +20017,15 @@
               "mech": "charge",
               "anim": "new:anim_sns_bitjang_b2",
               "fx": "한 점에 모이는 여덟 줄",
-              "hit_k": 0.978,
+              "hit_k": 1.037,
               "sum0": 6.75,
-              "sum1": 12.15,
+              "sum1": 11.457,
               "def": {
                 "strikes": [
                   {
                     "t": 0.3,
                     "shape": "circle",
-                    "at": 5.0,
+                    "at": 4.0,
                     "side": 0.0,
                     "radius": 2.0,
                     "mul": 0.25,
@@ -20035,8 +20035,8 @@
                   {
                     "t": 0.35,
                     "shape": "circle",
-                    "at": 3.54,
-                    "side": 3.54,
+                    "at": 2.83,
+                    "side": 2.83,
                     "radius": 2.0,
                     "mul": 0.25,
                     "knock": 0.6,
@@ -20046,7 +20046,7 @@
                     "t": 0.4,
                     "shape": "circle",
                     "at": 0.0,
-                    "side": 5.0,
+                    "side": 4.0,
                     "radius": 2.0,
                     "mul": 0.25,
                     "knock": 0.6,
@@ -20055,8 +20055,8 @@
                   {
                     "t": 0.45,
                     "shape": "circle",
-                    "at": -3.54,
-                    "side": 3.54,
+                    "at": -2.83,
+                    "side": 2.83,
                     "radius": 2.0,
                     "mul": 0.25,
                     "knock": 0.6,
@@ -20065,7 +20065,7 @@
                   {
                     "t": 0.5,
                     "shape": "circle",
-                    "at": -5.0,
+                    "at": -4.0,
                     "side": 0.0,
                     "radius": 2.0,
                     "mul": 0.25,
@@ -20075,8 +20075,8 @@
                   {
                     "t": 0.55,
                     "shape": "circle",
-                    "at": -3.54,
-                    "side": -3.54,
+                    "at": -2.83,
+                    "side": -2.83,
                     "radius": 2.0,
                     "mul": 0.25,
                     "knock": 0.6,
@@ -20086,7 +20086,7 @@
                     "t": 0.6,
                     "shape": "circle",
                     "at": -0.0,
-                    "side": -5.0,
+                    "side": -4.0,
                     "radius": 2.0,
                     "mul": 0.25,
                     "knock": 0.6,
@@ -20095,8 +20095,8 @@
                   {
                     "t": 0.65,
                     "shape": "circle",
-                    "at": 3.54,
-                    "side": -3.54,
+                    "at": 2.83,
+                    "side": -2.83,
                     "radius": 2.0,
                     "mul": 0.25,
                     "knock": 0.6,
@@ -20106,13 +20106,13 @@
                     "t": 0.7,
                     "shape": "zone",
                     "kind": "cage",
-                    "r": 6.0,
+                    "r": 5.0,
                     "time": 4.0,
                     "tick": 0.25,
                     "mul": 0.3,
                     "slow": 0.6,
                     "end_hit": {
-                      "radius": 6.0,
+                      "radius": 5.0,
                       "mul": 2.35,
                       "knock": 1.5,
                       "stun": 0.4
@@ -20513,15 +20513,17 @@
               "mech": "pierce",
               "anim": "same",
               "fx": "화면 끝까지 뻗는 굵은 빛",
-              "hit_k": 1.15,
+              "hit_k": 0.401,
               "sum0": 6.75,
-              "sum1": 6.75,
+              "sum1": 19.345,
               "patch": {
                 "zig.turn": 0.0,
                 "strikes.0.width": 3.4,
-                "strikes.1.width": 3.4
+                "strikes.1.width": 3.4,
+                "strikes.0.ram": 3,
+                "strikes.1.ram": 3
               },
-              "note": "꺾지 않고 27m 한 줄"
+              "note": "꺾지 않고 27m 한 줄, 처음 부딪힌 적은 세 마디 몫을 다 맞음(밸런스 12-23)"
             },
             "a2": {
               "branch": "a",
@@ -20571,20 +20573,22 @@
               "mech": "execute",
               "anim": "new:anim_sns_mulkko_b2",
               "fx": "한 점에서 겹쳐 터지는 문",
-              "hit_k": 3.093,
+              "hit_k": 0.544,
               "sum0": 6.75,
-              "sum1": 3.535,
+              "sum1": 20.087,
               "patch": {
                 "zig.turn": 0.0,
                 "strikes.0.width": 3.4,
+                "strikes.0.ram": 3,
                 "strikes.1": {
                   "t": 1.0,
                   "shape": "circle",
-                  "radius": 4.5,
+                  "radius": 2.5,
                   "mul": 3.5,
                   "knock": 2.0,
                   "launch": 1.0,
                   "stun": 0.4,
+                  "aim": true,
                   "look": "three_gates"
                 }
               },
@@ -20592,9 +20596,10 @@
                 "execute": {
                   "below": 0.33,
                   "k": 2.0
-                }
+                },
+                "aim": 27.0
               },
-              "note": "세 문이 끝자리로 모여 부딪침 + 생명 33% 아래 두 배"
+              "note": "세 문이 겨눈 자리(커서, 27m까지)로 모여 부딪침 + 생명 33% 아래 두 배(밸런스 12-23)"
             }
           },
           "fam": {

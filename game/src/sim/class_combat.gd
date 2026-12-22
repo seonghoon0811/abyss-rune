@@ -912,6 +912,8 @@ func _tick_zones(dt: float) -> void:
 		var z: Dictionary = zones[j]
 		z["left"] = float(z["left"]) - dt
 		_move_zone(z, dt)
+		if not (z["wall"] as Dictionary).is_empty():
+			_wall_hold(z)
 		var age := float(z["time"]) - float(z["left"])
 		if float(z["grow"]) > 0.0:   # 번지는 잉걸: 가장자리로 번짐
 			z["r"] = float(z["r0"]) * (1.0 + float(z["grow"]) * clampf(age / maxf(float(z["time"]), 0.1), 0.0, 1.0))
@@ -951,6 +953,12 @@ func _tick_zones(dt: float) -> void:
 				if not (z["fall"] as Dictionary).is_empty():
 					_fall_in(z)
 				var tat: Vector2 = z["pos"]
+				var tdir := Vector2.RIGHT
+				if not (z["wall"] as Dictionary).is_empty():   # 걸어가는 벽: 벽 앞 띠만
+					var band := _wall_band(z)
+					q = band[0]
+					tat = band[1]
+					tdir = band[2]
 				var tone := float(z["tick_one"]) > 0.0
 				if tone:   # 벼락 문자: 가장 가까운 적 하나에게만 작은 번개
 					var ne := w.near_enemy(z["pos"], float(z["tick_one"]), {})
@@ -958,7 +966,7 @@ func _tick_zones(dt: float) -> void:
 					q["radius"] = 0.7
 				if tat != Vector2.INF:
 					w.mods.ctx = {"zone": bool(z["main"]), "tick": true}
-					var res := w.strike_area(q, tat, Vector2.RIGHT, str(z["src"]), z["key"], {}, false)
+					var res := w.strike_area(q, tat, tdir, str(z["src"]), z["key"], {}, false)
 					w.mods.ctx = {}
 					w.events.push(&"zone_tick", {"id": z["id"], "kind": z["kind"], "pos": z["pos"], "r": z["r"], "hits": res["hits"],
 						"one": tat if tone else Vector2.INF})
@@ -1096,8 +1104,120 @@ func _move_zone(z: Dictionary, dt: float) -> void:
 		if w.nav != null and not w.nav.walkable(to):
 			z["drift_left"] = 0.0
 			return
+		if not (z["wall"] as Dictionary).is_empty() and not _wall_carry(z, (z["dir"] as Vector2) * step):
+			z["drift_left"] = 0.0   # 무거운 몸·막힌 땅에 걸리면 벽이 그 자리에 서서 짓누름
+			return
 		z["pos"] = to
 		z["drift_left"] = float(z["drift_left"]) - step
+
+
+## 걸어가는 벽(천벽 a2, 밸런스 12-23 「밀리는 적은 벽과 가는 동안 계속 맞게」): 벽이 mv만큼 나아갈 때 벽 앞에 닿은 적을 함께 밀고 감.
+## 휜 벽은 벽 둘레(arc_r) 바깥에 닿은 적을 둘레 밖으로, 곧은 벽은 벽 앞으로. 안쪽(나와 벽 사이)의 적은 밀지 않는다.
+## 무거운 몸(정예·네임드·보스)이나 밀려날 자리가 막혔으면 false — 벽이 그 자리에 선다(적은 그대로 벽 앞에서 계속 맞음).
+func _wall_carry(z: Dictionary, mv: Vector2) -> bool:
+	var wl: Dictionary = z["wall"]
+	var d: Vector2 = z["dir"]
+	var pos: Vector2 = z["pos"]
+	var arc := float(wl.get("arc", 0.0))
+	var rr := float(wl.get("arc_r", 4.0))
+	var half_w := float(wl.get("w", 8.0)) * 0.5
+	var side := Vector2(-d.y, d.x)
+	var cc := pos - d * rr
+	var moves: Array = []
+	for c in w.hash.query(cc if arc > 0.0 else pos, (rr if arc > 0.0 else half_w) + 3.0, 1.2):
+		var e := c as Enemy
+		if e == null or not e.targetable():
+			continue
+		var to := Vector2.INF
+		if arc > 0.0:
+			var v := e.pos - cc
+			var dist := v.length()
+			if dist < rr - 0.3 or dist > rr + e.radius + 0.6:
+				continue
+			if absf(angle_difference(d.angle(), v.angle())) > deg_to_rad(arc) * 0.5 + atan2(e.radius, maxf(dist, 0.1)):
+				continue
+			var vn := e.pos - (cc + mv)
+			var need := rr + e.radius + 0.1
+			if vn.length() >= need:
+				continue
+			to = cc + mv + (vn.normalized() if vn.length_squared() > 1e-6 else d) * need
+		else:
+			var ahead := (e.pos - pos).dot(d)
+			if ahead < -0.3 or ahead > e.radius + 0.6 or absf((e.pos - pos).dot(side)) > half_w + e.radius:
+				continue
+			var ahead_new := ahead - mv.dot(d)
+			if ahead_new >= e.radius + 0.1:
+				continue
+			to = e.pos + d * (e.radius + 0.1 - ahead_new)
+		if e.heavy() or (w.nav != null and not w.nav.walkable(to)):
+			return false
+		moves.append([e, to])
+	for m: Array in moves:
+		(m[0] as Enemy).pos = m[1]
+	return true
+
+
+## 빛의 벽은 몸도 막는다(천벽 「4초 동안 탄과 적을 막는다」, g1.3.330): 벽 앞(바깥)에 있던 적은 벽을 넘어 들어오지 못하고,
+## 안쪽(나와 벽 사이)에 있던 적은 벽을 넘어 나가지 못한다. 처음 본 자리의 쪽을 z.sides에 적어 두고 그쪽으로 되밀어 냄.
+## 휜 벽은 벽이 두른 각 안에서만, 곧은 벽은 벽 너비 안에서만 — 옆으로 돌아가면 지나감.
+func _wall_hold(z: Dictionary) -> void:
+	var wl: Dictionary = z["wall"]
+	var d: Vector2 = z["dir"]
+	var pos: Vector2 = z["pos"]
+	var arc := float(wl.get("arc", 0.0))
+	var rr := float(wl.get("arc_r", 4.0))
+	var half_w := float(wl.get("w", 8.0)) * 0.5
+	var side := Vector2(-d.y, d.x)
+	var cc := pos - d * rr
+	if not z.has("sides"):
+		z["sides"] = {}
+	var sides: Dictionary = z["sides"]
+	for c in w.hash.query(cc if arc > 0.0 else pos, (rr if arc > 0.0 else half_w) + 2.5, 1.2):
+		var e := c as Enemy
+		if e == null or not e.targetable():
+			continue
+		var sd := 0.0
+		var v := e.pos - cc
+		if arc > 0.0:
+			if absf(angle_difference(d.angle(), v.angle())) > deg_to_rad(arc) * 0.5 + atan2(e.radius, maxf(v.length(), 0.1)):
+				sides.erase(e.id)
+				continue
+			sd = v.length() - rr
+		else:
+			if absf((e.pos - pos).dot(side)) > half_w + e.radius:
+				sides.erase(e.id)
+				continue
+			sd = (e.pos - pos).dot(d)
+		if not sides.has(e.id):
+			sides[e.id] = 1 if sd >= 0.0 else -1
+			continue
+		var want := 0.0
+		if int(sides[e.id]) > 0 and sd < e.radius:
+			want = e.radius + 0.02
+		elif int(sides[e.id]) < 0 and sd > -e.radius:
+			want = -e.radius - 0.02
+		else:
+			continue
+		var to := e.pos + d * (want - sd)
+		if arc > 0.0:
+			to = cc + (v.normalized() if v.length_squared() > 1e-6 else d) * (rr + want)
+		if w.nav == null or w.nav.walkable(to):
+			e.pos = to
+
+
+## 벽 장판의 틱 판정: 벽 앞 띠(휜 벽 = 둘레 바깥 고리 한 겹, 곧은 벽 = 벽 앞 띠). 제 벽을 쏟지 않음(no_shatter).
+func _wall_band(z: Dictionary) -> Array:
+	var wl: Dictionary = z["wall"]
+	var d: Vector2 = z["dir"]
+	var q := {"mul": float(z["mul"]), "knock": float(z["knock"]), "stun": float(z["stun"]), "launch": float(z["launch"]), "no_shatter": true}
+	if float(wl.get("arc", 0.0)) > 0.0:
+		var rr := float(wl.get("arc_r", 4.0))
+		q.merge({"shape": "ring", "at": 0.0, "radius": rr + 0.7, "width": 2.0, "angle": float(wl["arc"]) + 10.0})
+		return [q, (z["pos"] as Vector2) - d * rr, d]
+	var side := Vector2(-d.y, d.x) * float(wl.get("w", 8.0)) * 0.5
+	var c: Vector2 = (z["pos"] as Vector2) + d * 0.7
+	q.merge({"shape": "seg", "pa": c - side, "pb": c + side, "width": 2.0})
+	return [q, c, d]
 
 
 ## 세 갈래 볕: 이 빛기둥이 따라갈 적 — 쫓던 적이 살아 18m 안이면 그대로, 아니면 다른 빛기둥이 쫓지 않는 가장 가까운 적(모두 쫓기면 아무나 가까운 적).

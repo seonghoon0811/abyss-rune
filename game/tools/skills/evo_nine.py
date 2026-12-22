@@ -30,7 +30,7 @@ REAL_SNS = {
     ("dolpalmae", "b"): 1.574,    # 박혀 가는 몫이 한 적에 다 들어감(1.76·1.27)
     ("dolpalmae", "b2"): 2.99,    # 받아 찍기가 가까운 적에 다 들어감(4.63·3.90)
     ("doechigi", "a2"): 0.741,    # 두 번 막아도 조각은 한두 개만 맞음(1.00·0.88, --block)
-    ("barammaki", "b2"): 0.669,   # 넘어뜨림은 벽 앞만(0.86·0.89, --shoot)
+    ("barammaki", "b2"): 0.646,   # 넘어뜨림은 벽 앞 너비 6m(1.29·1.42·1.26·1.93, --shoot) + 갈래 맞춤 0.94(g1.3.330) → 1.33·1.47·1.31·2.02
     ("songgot", "a"): 0.878,      # 아홉 칼 가운데 한 적에 셋 남짓(0.79·0.78)
     ("dadeumi", "a2"): 0.852,     # 작은 방패 둘은 앞쪽이라 가까운 적은 하나만(1.15·0.97)
     ("doldam", "a2"): 0.39,       # 여덟 쪽이 가까이서 겹침(2.11·1.72, --block)
@@ -41,6 +41,14 @@ REAL_SNS = {
     ("mulkko", "a"): 0.6,         # 늘어난 두 마디는 다른 적 몫(0.60·0.42)
     ("mulkko", "a2"): 0.625,      # (0.80·0.79)
     ("mulkko", "b2"): 0.667,      # (0.55·1.08)
+    # g1.3.330 밸런스 12-23: 한 점·심장 꿰기는 잰 배를 1.35·1.65로(시트 배도 그 값), 갈라진 원반은 1.5배
+    ("songgot", "b"): 1.548,      # 칼이 한 적에 다 모임(3m 2.09 → 1.35)
+    ("songgot", "b2"): 1.535,     # (3m 2.53 → 1.65)
+    ("dolpalmae", "a2"): 0.667,   # 1.5배(적 하나 0.58·흩어진 무리 0.76이 첫 단보다 약함)
+    ("barammaki", "a2"): 0.579,   # 밀고 가며 치는 벽(0.72·0.65·0.80·1.17, --shoot) + 갈래 맞춤 1.08 → 벽이 몸을 막게 한 뒤 잼 1.42·1.30·1.39·2.09
+    ("bitjang", "b2"): 0.943,     # 좁힌 감옥(1.53·1.45·1.66·1.15)
+    ("mulkko", "b"): 2.866,       # 꿰뚫고 첫 적 세 번(3.62·-·3.00·1.94)
+    ("mulkko", "b2"): 3.79,       # 겨눈 자리로 모이는 세 문(7.29·-·11.63·4.19)
 }
 
 
@@ -60,9 +68,9 @@ def add_sns(S, F, P):
     S[k, "b2"] = P(defs={"strikes": [
         _line(0.22, 0.3, length=3.0, knock=0.2, look="wave_gather"), _line(0.6, 0.3, length=3.0, knock=0.2, look="wave_gather"),
         _line(0.98, 0.3, length=3.0, knock=0.2, look="wave_gather"),
-        _line(1.36, 2.2, length=9.0, width=8.0, knock=2.2, frm=0.0, stun=0.4, look="tidal_wall"),
-        {"t": 1.52, "shape": "circle", "at": 6.0, "radius": 4.0, "mul": 1.2, "knock": 1.0, "launch": 0.8, "look": "tidal_fall"}]},
-        note="앞 셋은 작게 모이고(파도가 뭉침) 넷째가 너비 8m 성벽 파도 + 무너지는 자리 원")
+        _line(1.36, 2.2, length=9.0, width=5.0, knock=2.2, frm=2.5, stun=0.4, look="tidal_wall"),
+        {"t": 1.52, "shape": "circle", "at": 6.0, "radius": 3.0, "mul": 1.2, "knock": 1.0, "launch": 0.8, "look": "tidal_fall"}]},
+        note="앞 셋은 작게 모이고(파도가 뭉침) 넷째가 너비 5m 성벽 파도 + 무너지는 자리 원(12-23 g1.3.330 좁힘 — 넓게는 a2 몫)")
 
     # ---- 파쇄 원반(튕김 5 × 0.5 + 받기 0.75 = 3.75)
     k = B + "dolpalmae"
@@ -117,10 +125,10 @@ def add_sns(S, F, P):
               "wall": {"w": 8.0, "n": 3, "gap": 0.3, "shatter": {"length": 7.0, "angle": 70, "mul": 0.9, "knock": 1.0}}}
     S[k, "b"] = P(add=[layer2], note="1.2m 뒤에 한 겹 더 — 치면 두 겹이 다 쏟아짐")
     S[k, "a2"] = P(patch=dict(arc, **{"strikes.1.drift": 3.0, "strikes.1.drift_m": 9.0, "strikes.1.tick": 0.5,
-                                      "strikes.1.mul": 0.15, "strikes.1.knock": 1.5}),
-                   note="벽이 3초 동안 9m 나아가며 0.5초마다 닿은 적을 밀어냄")
+                                      "strikes.1.mul": 0.45, "strikes.1.knock": 0.0}),
+                   note="벽이 3초 동안 9m 나아가며 앞에 닿은 적을 함께 밀고 가고 0.5초마다 벽 앞을 침(무거운 몸·막힌 땅에 걸리면 그 자리에 섬, 12-23 g1.3.330)")
     fall = {"time": 0.7, "cancel": 0.6, "strikes": [
-        {"t": 0.3, "shape": "line", "from": 1.0, "length": 8.0, "width": 10.0, "mul": 3.0, "knock": 3.0, "stun": 0.5,
+        {"t": 0.3, "shape": "line", "from": 3.0, "length": 8.0, "width": 6.0, "mul": 3.0, "knock": 3.0, "stun": 0.5,
          "fell_walls": True, "look": "wall_fall"}]}
     S[k, "b2"] = P(add=[layer2], defs={"recast": {"n": 1, "window": 4.0, "final": fall}}, t_extra=3.0,
                    note="4초 안에 한 번 더 쓰면(룬빛 안 씀) 벽이 앞으로 넘어짐")
@@ -186,13 +194,13 @@ def add_sns(S, F, P):
         return {"t": 0.7, "shape": "zone", "kind": "cage", "r": r, "time": 4.0, "tick": tick, "mul": 0.3, "slow": 0.6,
                 "end_hit": {"radius": r, "mul": 2.35, "knock": 1.5, "stun": 0.4}}
     S[k, "a"] = P(defs={"strikes": _gates(12, 10.0, 0.3, 0.035) + [cage(11.25, 0.5)]})
-    S[k, "b"] = P(defs={"strikes": _gates(8, 5.0, 0.3, 0.05) + [cage(6.0, 0.25)]}, note="반지름 5m, 빛줄기 0.25초마다")
+    S[k, "b"] = P(defs={"strikes": _gates(8, 4.0, 0.3, 0.05) + [cage(5.0, 0.25)]}, note="반지름 5m(문은 4m), 빛줄기 0.25초마다")
     S[k, "a2"] = P(defs={"strikes": _gates(12, 10.0, 0.3, 0.035) + [cage(11.25, 0.5)],
                          "after": [{"t": 1.7 + j, "at": "self", "p": {"shape": "circle", "radius": 3.5, "mul": 1.0, "knock": 0.5,
                                                                     "stun": 0.3, "look": "bar_fall"}} for j in range(3)]},
                    note="가둔 동안 1초마다 가운데로 문 하나")
-    dark = dict(cage(6.0, 0.25), vuln=0.15)
-    S[k, "b2"] = P(defs={"strikes": _gates(8, 5.0, 0.3, 0.05) + [dark],
+    dark = dict(cage(5.0, 0.25), vuln=0.15)
+    S[k, "b2"] = P(defs={"strikes": _gates(8, 4.0, 0.3, 0.05) + [dark],
                          "after": [{"t": 4.75, "at": "self", "p": {"shape": "circle", "radius": 2.5, "mul": 3.0, "knock": 1.0,
                                                                  "stun": 0.4, "look": "one_point"}}]},
                    note="안이 어스름(받는 피해 +15%), 끝에 한 점")
@@ -214,13 +222,15 @@ def add_sns(S, F, P):
     k = B + "mulkko"
     five = {"zig.n": 5, "time": 1.64, "cancel": 1.56, "iframe": 0.98, "strikes.0.t": 1.0, "strikes.1.t": 1.36}
     S[k, "a"] = P(patch=five)
-    S[k, "b"] = P(patch={"zig.turn": 0.0, "strikes.0.width": 3.4, "strikes.1.width": 3.4}, note="꺾지 않고 27m 한 줄")
+    S[k, "b"] = P(patch={"zig.turn": 0.0, "strikes.0.width": 3.4, "strikes.1.width": 3.4, "strikes.0.ram": 3, "strikes.1.ram": 3},
+                  note="꺾지 않고 27m 한 줄, 처음 부딪힌 적은 세 마디 몫을 다 맞음(밸런스 12-23)")
     S[k, "a2"] = P(patch=dict(five, **{"strikes.1.star": {"width": 2.4, "mul": 0.6, "knock": 0.6}}),
                    note="하나 건너 꺾인 자리끼리 이은 빛줄 넷")
-    S[k, "b2"] = P(patch={"zig.turn": 0.0, "strikes.0.width": 3.4,
-                          "strikes.1": {"t": 1.0, "shape": "circle", "radius": 4.5, "mul": 3.5, "knock": 2.0, "launch": 1.0,
-                                        "stun": 0.4, "look": "three_gates"}},
-                   defs={"execute": {"below": 0.33, "k": 2.0}}, note="세 문이 끝자리로 모여 부딪침 + 생명 33% 아래 두 배")
+    S[k, "b2"] = P(patch={"zig.turn": 0.0, "strikes.0.width": 3.4, "strikes.0.ram": 3,
+                          "strikes.1": {"t": 1.0, "shape": "circle", "radius": 2.5, "mul": 3.5, "knock": 2.0, "launch": 1.0,
+                                        "stun": 0.4, "aim": True, "look": "three_gates"}},
+                   defs={"execute": {"below": 0.33, "k": 2.0}, "aim": 27.0},
+                   note="세 문이 겨눈 자리(커서, 27m까지)로 모여 부딪침 + 생명 33% 아래 두 배(밸런스 12-23)")
 
     # ---- 잰 몫(tests/evo_bot.gd --weapon=sns, 막는 기술은 --block, 천벽은 --shoot): 한 적이 실제로 맞는 몫
     for (aid, key), r in REAL_SNS.items():

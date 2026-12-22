@@ -113,6 +113,8 @@ var guard_hits: int = 0            ## 잿빛 방벽 동안 버틴 수
 var block_t: float = 99.0
 var _after_block: Dictionary = {}
 var zig_pts: Array = []
+## 꺾어 달리는 동안(zig 마디 안) — 몸이 적을 밀지 않고 꿰뚫고 지나감(곧은 돌파가 첫 적을 27m 떠밀고 가던 것, 12-23 g1.3.330)
+var zig_on: bool = false
 var trail_t: float = 0.0           ## 잿불 회오리 자국 다음까지
 ## 양손도끼(12-23 새 무기, 연출 전): 무기의 「불씨만큼 넓어짐」(kits.<무기>.ember_area {k}) — 쓰는 순간 가진 불씨 하나마다
 ## 이 기술의 판정 크기 +k배(World._resolve_skill_strike가 읽음). 박자 누르기(천둥의 삼박 def.beat {from, to, k}) — from~to초에
@@ -838,6 +840,7 @@ func _try_skill(cmd: PlayerCmd) -> bool:
 		embers = 0
 		block_t = 99.0
 	zig_pts.clear()
+	zig_on = false
 	var d := cmd.cursor - pos
 	skill_dir = d.normalized() if d.length_squared() > 0.04 else Vector2.from_angle(facing)
 	skill_from = pos
@@ -1011,7 +1014,8 @@ func _tick_zig(zg: Dictionary) -> void:
 	var seg := maxf(float(zg.get("seg", 0.2)), 0.02)
 	var n := int(zg.get("n", 3))
 	var a := act_t - act_dt
-	if act_t <= t0 or a >= t0 + seg * n:
+	zig_on = act_t > t0 and a < t0 + seg * n
+	if not zig_on:
 		return
 	if zig_pts.is_empty():
 		zig_pts.append(pos)
@@ -1098,6 +1102,7 @@ func _end_skill() -> void:
 		skill_end_id = Gear.skill_id(skills[skill_key])
 	act = Act.FREE
 	act_t = 0.0
+	zig_on = false
 	vel = Vector2.ZERO
 	cur_speed = 0.0
 
