@@ -156,6 +156,7 @@ static func release_made() -> void:
 			old.combat = null
 			old.mods = null
 			old.places = null
+			old.rules = null
 	_made.clear()
 
 
