@@ -14,7 +14,7 @@ signal chosen(action: String)
 ## 0번(이어 하기) = 가장 크게 강조(QA 12·13)
 const ITEMS := [["resume", "이어 하기"], ["class", "직업 변경"], ["settings", "설정"], ["keys", "조작"], ["recall", "야영지로 돌아가기"],
 	["restart", "처음부터"], ["quit", "게임 끝내기"]]
-const TABS := [["screen", "화면"], ["combat", "전투 보기"], ["bind", "키"]]
+const TABS := [["screen", "화면"], ["combat", "전투 보기"], ["sound", "소리"], ["bind", "키"]]
 ## 키 탭에 보이는 동작(순서) — 이름은 스킬이면 tip_info에서
 const BIND_ROWS := [["attack", "공격"], ["move", "이동"], ["skill_q", ""], ["skill_w", ""], ["skill_e", ""], ["skill_r", ""],
 	["ult", ""], ["dash", "대시"], ["flask", "빛 플라스크"], ["recall", "귀환"], ["stand", "제자리 베기"], ["map", "겹친 지도"],
@@ -230,6 +230,9 @@ func _change(key: String, step: int) -> void:
 			Settings.orb_numbers = posmod(Settings.orb_numbers + step, 3)
 		"enemy_outline":
 			Settings.enemy_outline = not Settings.enemy_outline
+		"vol_master", "vol_music", "vol_amb", "vol_sfx", "vol_voice":
+			Settings.set_vol(key, Settings.get_vol(key) + 0.1 * step)
+			chosen.emit("sound")
 	Settings.save_all()
 
 
@@ -389,6 +392,11 @@ func _draw_settings(pr: Rect2) -> void:
 				["damage_numbers", "피해 숫자", str(Settings.LABELS["damage_numbers"][Settings.damage_numbers])],
 				["orb_numbers", "그릇 숫자", str(Settings.LABELS["orb_numbers"][Settings.orb_numbers])],
 				["enemy_outline", "적 공격 테두리 강조", str(Settings.LABELS["enemy_outline"][1 if Settings.enemy_outline else 0])]]
+		"sound":
+			for vk: Array in [["vol_master", "전체 소리"], ["vol_music", "배경음"], ["vol_amb", "환경음(바람·불·물)"],
+					["vol_sfx", "효과음(전투·상호작용)"], ["vol_voice", "목소리"]]:
+				var v := Settings.get_vol(str(vk[0]))
+				list.append([vk[0], vk[1], "끔" if v <= 0.0 else "%d%%" % roundi(v * 100.0)])
 		"bind":
 			_draw_bind_rows(pr, y)
 			return
@@ -400,7 +408,7 @@ func _draw_settings(pr: Rect2) -> void:
 		_rows.append([r, str(list[i][0]), arrows[0], arrows[1]])
 	# 아직 없는 설정은 칸을 만들지 않고 한 줄로만(기준서 10장 — 작동 안 하는 칸 금지)
 	if _tab == "screen" or _tab == "combat":
-		var note := "어둠 강도 · 스킬 효과 투명도 · 깜빡임 줄이기 · UI 크기 · 소리 — 기능이 생기면 추가"
+		var note := "어둠 강도 · 스킬 효과 투명도 · 깜빡임 줄이기 · UI 크기 — 기능이 생기면 추가"
 		draw_string(UiKit.SANS_R, Vector2(pr.position.x + 34, pr.end.y - 30), note, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(UiKit.BONE_DIM, 0.8))
 
 
