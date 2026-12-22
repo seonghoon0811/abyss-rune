@@ -684,12 +684,12 @@ S["mage.haetgwi", "b2"] = P(patch={"strikes.0.sun": {"speed": 9.0, "range": 14.0
                                                      "explode_r": 4.0, "explode_all": True, "explode_mul": 2.4, "style": "sun_roll"}},
                             note="줄기가 끝나면 모은 빛이 작은 태양으로 굴러가 처음 닿은 적에서 터짐")
 # 징검다리(문자 도약: 디딤 1.0×4 + 큰 진 2.0)
-S["mage.jinggeomdari", "a"] = P(patch={"strikes.0.n": 6}, note="여섯 번까지 건너뜀")
+S["mage.jinggeomdari", "a"] = P(real=0.9, patch={"strikes.0.n": 6}, note="여섯 번까지 건너뜀")
 S["mage.jinggeomdari", "b"] = P(patch={"strikes.0.n": 1, "strikes.0.radius": 5.0,
                                        "strikes.0.end": {"rmin": 6.0, "rmax": 9.0, "mul": 4.0, "knock": 2.2, "launch": 1.0, "break": 3.0}},
                                 note="한 번만 건너뛰고 큰 진이 크게 터짐")
 S["mage.jinggeomdari", "a2"] = P(patch={"strikes.0.linger": {"time": 3.0, "tick": 0.5, "mul": 0.3}}, note="큰 진이 3초 남아 태움")
-S["mage.jinggeomdari", "b2"] = P(size=1.23, patch={"strikes.0.rain": {"delay": 0.6, "every": 0.1, "radius": 3.5, "mul": 1.0}},
+S["mage.jinggeomdari", "b2"] = P(size=1.23, patch={"strikes.0.rain": {"delay": 0.6, "every": 0.1, "radius": 4.6, "mul": 1.0, "seek": 6.0}},
                                  note="디딘 자리마다 문자가 솟았다 떨어짐")
 
 # ---- 점등사 전직(g1.3.309): 등대지기 태양탑·만월 강림, 획잡이 살아 있는 문장·천 글자의 폭풍 — 연출 전
