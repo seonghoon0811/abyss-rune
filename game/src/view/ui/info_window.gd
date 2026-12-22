@@ -11,7 +11,12 @@ extends Control
 
 signal closed
 
-const W := 440.0          ## 짐 창 너비
+const W := 440.0          ## (옛) 짐 창 너비 — 짐은 W_BAG
+const W_BAG := 600.0      ## 짐 창 너비(12-22 성훈 님 「인벤 왤캐 작고 불편」: 깨진 돌판 + 낀 장비 + 10열 칸)
+const BAG_CELL := 50.0
+const BAG_GAP := 4.0
+const BAG_COLS := 10
+const BAG_FILTERS := [["all", "전체"], ["weapon", "무기"], ["armor", "방어구"], ["jewel", "장신구"]]
 const W_CHAR := 480.0     ## 캐릭터 창 너비(가운데 룬 원 자리)
 const W_SKILL := 820.0    ## 스킬 창 너비(g1.3.179: 왼쪽 전체 목록 + 오른쪽 자세히 + 아래 칸 줄)
 const PAD := 34.0
@@ -58,6 +63,14 @@ var _press_at := Vector2.ZERO
 var _bar_zone := Rect2()        ## 목록 굴림 띠(끌어서 굴림)
 var _bar_span := 0              ## 굴릴 수 있는 줄 수(목록 수 − 보이는 수)
 var _bar_drag := false
+var bag_filter := "all"
+var bag_salv := false            ## 여럿 부수기 고르는 중
+var _salv_pick: Dictionary = {}  ## 고른 짐 번호 → true
+var _bag_top := 0                ## 짐 칸 맨 위 줄(굴림)
+var _bag_grid := Rect2()         ## 이번에 그린 짐 칸 자리(휠)
+var _bag_cells: Array = []       ## [Rect2, 짐 번호] — 끌어 놓을 자리
+var _gpress := -1                ## 누르고 있는 짐 번호(끌기 후보)
+var _gdrag := false
 var _drag_id := ""              ## 끌고 있는 기술 id(칸에 놓으면 끼움)
 
 
@@ -98,6 +111,8 @@ func _w() -> float:
 			return W_CHAR
 		"skills":
 			return W_SKILL
+		"bag":
+			return W_BAG
 	return W
 
 
@@ -105,6 +120,9 @@ func _place() -> void:
 	var vs := get_viewport_rect().size
 	var h := minf(700.0, vs.y - 64.0 - 186.0)
 	position = Vector2(22.0, 58.0) if mode == "char" else Vector2(vs.x - _w() - 22.0, 58.0)
+	if mode == "bag":   # 짐: 화면 높이를 거의 다 씀(아래 메뉴 단추 줄 위까지)
+		h = vs.y - 40.0 - 96.0
+		position = Vector2(vs.x - _w() - 18.0, 40.0)
 	size = Vector2(_w(), h)
 
 
@@ -124,6 +142,8 @@ func _gui_input(event: InputEvent) -> void:
 		_mouse = mm.position
 		_close_hover = _close_rect().has_point(_mouse)
 		_hover_btn = _button_at(_mouse)
+		if _gpress >= 0 and not _gdrag and mm.position.distance_to(_press_at) > 6.0:
+			_gdrag = true
 		if _bar_drag:
 			if (mm.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
 				_bar_to(mm.position.y)
@@ -140,24 +160,35 @@ func _gui_input(event: InputEvent) -> void:
 			if _list_rect.has_point(mb.position):
 				_scroll[book_tab] = int(_scroll.get(book_tab, 0)) + (1 if mb.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1)
 				queue_redraw()
+		if mode == "bag" and mb.pressed and (mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_DOWN):
+			if _bag_grid.has_point(mb.position):
+				_bag_top += 1 if mb.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1
+				queue_redraw()
+			return
 		if mb.button_index == MOUSE_BUTTON_RIGHT and mb.pressed:
-			# 짐 칸 오른쪽 누름 = 빛 조각으로 부수기(고대 유물은 Shift를 함께 — 잘못 눌러 잃지 않게)
+			# 짐 칸 오른쪽 누름 = 끼기(12-22 — 참고작 공통). 맡기는 중이면 보관함에.
 			var ri := _button_at(mb.position)
 			if ri >= 0 and str(_buttons[ri][1]) == "gear_equip":
-				var it: Dictionary = world.player.growth.bag[int(_buttons[ri][2])]
-				if int(it.get("grade", 1)) < 4 or mb.shift_pressed:
-					world.player.growth.salvage(int(_buttons[ri][2]))
-					queue_redraw()
+				_press("gear_equip", _buttons[ri][2])
+				queue_redraw()
 			return
 		if mb.button_index != MOUSE_BUTTON_LEFT:
 			return
 		if not mb.pressed:
+			if _gpress >= 0:
+				_bag_release(mb.position, mb.ctrl_pressed)
+				return
 			_release(mb.position)
 			return
 		if _close_rect().has_point(mb.position):
 			close()
 			return
 		var bi := _button_at(mb.position)
+		if bi >= 0 and str(_buttons[bi][1]) == "gear_equip":   # 짐 칸: 놓을 때 정함(끌기·누르기)
+			_gpress = int(_buttons[bi][2])
+			_gdrag = false
+			_press_at = mb.position
+			return
 		if bi >= 0:
 			_press(str(_buttons[bi][1]), _buttons[bi][2])
 			queue_redraw()
@@ -253,6 +284,20 @@ func _press(action: String, arg: Variant) -> void:
 		"unequip":
 			g.unequip(str(arg))
 			pl.refresh_stats()
+		"bag_filter":
+			bag_filter = str(arg)
+		"bag_sort":
+			g.bag_sort()
+			_salv_pick.clear()
+		"bag_salv":
+			bag_salv = not bag_salv
+			_salv_pick.clear()
+		"bag_salv_do":
+			var got := g.salvage_many(_salv_pick.keys())
+			_salv_pick.clear()
+			bag_salv = false
+			if not got.is_empty():
+				world.events.push(&"salvage", {"got": got})
 		"reset":
 			if world.in_camp():
 				g.reset_training()
@@ -297,6 +342,10 @@ func _draw() -> void:
 	_buttons.clear()
 	var ww := _w()
 	var r := Rect2(Vector2.ZERO, size)
+	if mode == "bag":
+		_draw_bag()
+		_draw_tip()
+		return
 	draw_rect(r.grow(-8.0), Color(0.02, 0.018, 0.016, 0.95))
 	UiKit.draw_panel(self, r)
 	var titles := {"char": str(world.data.section("player").get("name", "")), "bag": "짐", "skills": "스킬"}   ## g1.3.126: 직업 이름은 지금 직업에서
@@ -537,31 +586,32 @@ func _draw_char() -> void:
 		_hits.append([rr, str(rows[i][0]), PackedStringArray([str(rows[i][2])])])
 
 
-## 짐(g1.3.133): 장비 · 룬 · 기록 탭 + 아래 빛 플라스크·빛 조각 줄.
+## 짐(12-22 다시 지음 — 성훈 님 「인벤도 왤캐 크기도 작고 불편해」): 깨진 돌판(창 방향 A) 한 장에
+## 위 = 낀 장비 여덟(무기 · 투구·갑옷 · 장갑·장화 · 목걸이·반지 둘), 가운데 = 거르기·정리·부수기 줄, 아래 = 10열 짐 칸(60).
+## 칸 = 렌더 장비 그림 크게 + 등급 빛이 홈 바닥에서 + 강화 단 · 새로 주움 · 잠금 표시. 오른쪽 누름 = 끼기, 끌기 = 옮기기, Ctrl 누름 = 잠그기.
 func _draw_bag() -> void:
 	var pl := world.player
-	# 탭
-	var tx := PAD + 4.0
-	var ty := 112.0
-	# 내용이 없는 탭은 글로 채우지 않고 숨김(12-22 성훈 님) — 기록은 하나라도 읽어야 보임.
+	var g := pl.growth
+	_bag_cells.clear()
+	Ash.t = float(Time.get_ticks_msec()) * 0.001
+	Ash.slab_tex(self, Rect2(Vector2(-6.0, -4.0), size + Vector2(12.0, 10.0)))
+	Ash.spaced(self, Vector2(36.0, 50.0), "짐", 22, Ash.TEXT, 0.4)
+	var cr := _close_rect()
+	var xc := UiKit.AMBER if _close_hover else Ash.TEXT_DIM
+	draw_line(cr.position + Vector2(8, 8), cr.end - Vector2(8, 8), xc, 2.0, true)
+	draw_line(Vector2(cr.end.x - 8, cr.position.y + 8), Vector2(cr.position.x + 8, cr.end.y - 8), xc, 2.0, true)
+	# 탭(내용이 없는 탭은 숨김 — 기록은 하나라도 읽어야 보임)
 	var tabs: Array = BAG_TABS.filter(func(t: Array) -> bool: return str(t[0]) != "record" or not world.records_read.is_empty())
 	if not tabs.any(func(t: Array) -> bool: return str(t[0]) == bag_tab):
 		bag_tab = "gear"
-	var tw := (W - 2.0 * (PAD + 4.0)) / float(tabs.size())
-	for i in tabs.size():
-		var id := str(tabs[i][0])
-		var r := Rect2(tx + float(i) * tw, ty - 22.0, tw, 32.0)
-		_tab_rects.append([r, id])
-		var on := id == bag_tab
-		var hov := r.has_point(_mouse)
-		var col := UiKit.GOLD if on else (UiKit.BONE if hov else UiKit.BONE_DIM)
-		_text_center(r.get_center().x, ty, str(tabs[i][1]), 17, col, UiKit.serif())
-		if on:
-			var c := Vector2(r.get_center().x, ty + 10.0)
-			draw_line(c - Vector2(tw * 0.32, 0.0), c + Vector2(tw * 0.32, 0.0), Color(1.0, 0.72, 0.36, 0.9), 2.0, true)
-			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -4), c + Vector2(4, 0), c + Vector2(0, 4), c + Vector2(-4, 0)]), UiKit.GOLD)
-	draw_line(Vector2(PAD, ty + 10.0), Vector2(W - PAD, ty + 10.0), LINE, 1.0)
-	var body := Rect2(PAD, ty + 24.0, W - 2.0 * PAD, size.y - (ty + 24.0) - 96.0)
+	var tx := 110.0
+	for t: Array in tabs:
+		var on := str(t[0]) == bag_tab
+		var lr := Ash.link(self, Vector2(tx, 50.0), str(t[1]), on, false, Ash.EMBER, 17)
+		_tab_rects.append([lr.grow(6.0), str(t[0])])
+		tx += lr.size.x + 34.0
+	Ash.ornament(self, Vector2(size.x * 0.5, 72.0), size.x - 60.0, 0.8)
+	var body := Rect2(30.0, 88.0, size.x - 60.0, size.y - 88.0 - 56.0)
 	match bag_tab:
 		"gear":
 			_bag_gear(body)
@@ -569,39 +619,227 @@ func _draw_bag() -> void:
 			_bag_runes(body)
 		"record":
 			_bag_records(body)
-	# 아래 줄: 빛 플라스크 · 빛 조각
-	var by := size.y - 62.0
-	draw_line(Vector2(PAD, by - 26.0), Vector2(W - PAD, by - 26.0), LINE, 1.0)
-	var fr := Rect2(PAD + 2.0, by - 20.0, 30.0, 30.0)
-	draw_texture_rect_region(UiKit.ICONS, fr, UiKit.icon_region("flask"))
-	_text(Vector2(fr.end.x + 10.0, by), "빛 플라스크", 14, UiKit.BONE_DIM)
-	_text(Vector2(fr.end.x + 98.0, by), "%d / %d" % [pl.flask_charges, pl.flask_max], 15, UiKit.AMBER, UiKit.SANS)
-	_hits.append([Rect2(PAD, by - 22.0, 200.0, 30.0), "빛 플라스크", PackedStringArray(["생명의 빛을 담아 둔 병. 적을 쓰러뜨리면 다시 차고, 귀환 등불에서 가득 찬다."])])
-	var dc := Vector2(W - PAD - 110.0, by - 5.0)
-	draw_colored_polygon(PackedVector2Array([dc + Vector2(0, -8), dc + Vector2(6, 0), dc + Vector2(0, 8), dc + Vector2(-6, 0)]), Color(1.0, 0.8, 0.45))
-	_text(Vector2(dc.x + 14.0, by), "빛 조각", 14, UiKit.BONE_DIM)
-	_text_right(W - PAD - 4.0, by, "%d" % pl.growth.shards, 15, UiKit.AMBER)
-	_hits.append([Rect2(dc.x - 10.0, by - 22.0, 120.0, 30.0), "빛 조각", PackedStringArray(["쓰러진 몸의 룬이 흩어진 것. 야영지 화톳불에 바쳐 불을 키운다."])])
+	# 아래 줄: 빛 조각 · 짐 수(플라스크는 플라스크 규칙이 새로 정해지면 다시 놓음)
+	var by := size.y - 26.0
+	Ash.mat(self, Vector2(48.0, by - 6.0), 30.0, "light", Color.WHITE)
+	Ash.text(self, Vector2(70.0, by), "%d" % g.shards, 18, Ash.TEXT)
+	Ash.text(self, Vector2(70.0 + UiKit.SANS.get_string_size("%d" % g.shards, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 8.0, by), "빛 조각", Ash.SMALL, Ash.TEXT_DIM)
+	_hits.append([Rect2(30.0, by - 24.0, 200.0, 32.0), "빛 조각", PackedStringArray(["쓰러진 몸의 룬이 흩어진 것. 두르간의 화로에서 빛을 붓는 데 쓴다."])])
+	if bag_tab == "gear":
+		var full := g.bag.size() >= g.bag_size()
+		Ash.text(self, Vector2(size.x - 34.0, by), "%d / %d" % [g.bag.size(), g.bag_size()], 16, Ash.DANGER if full else Ash.TEXT_DIM, null, 2)
+	if _gdrag and _gpress >= 0 and _gpress < g.bag.size():   # 끌고 있는 장비
+		var dr := Rect2(_mouse - Vector2(BAG_CELL, BAG_CELL) * 0.6, Vector2(BAG_CELL, BAG_CELL) * 1.2)
+		_bag_item_art(dr, g.bag[_gpress], 0.85)
 
 
+## 장비 탭: 낀 장비(종이 인형 자리를 줄인 판) + 거르기 줄 + 짐 칸.
 func _bag_gear(body: Rect2) -> void:
 	var g := world.player.growth
-	var cols := 8
-	var cell := floorf(body.size.x / float(cols))
-	var rows := mini(5, int(floorf((body.size.y - 30.0) / cell)))
-	var ox := body.position.x + (body.size.x - cell * float(cols)) * 0.5
-	for yy in rows:
-		for xx in cols:
-			var r := Rect2(ox + float(xx) * cell + 2.0, body.position.y + float(yy) * cell + 2.0, cell - 4.0, cell - 4.0)
-			var i := yy * cols + xx
+	# 낀 장비 — 가운데 맞춤: 무기(긴 칸) · 투구/갑옷 · 장갑/장화 · 목걸이/반지 둘
+	var cx := size.x * 0.5
+	var y0 := body.position.y + 6.0
+	var lay := {
+		"weapon": Rect2(cx - 190.0, y0, 76.0, 166.0),
+		"helm": Rect2(cx - 102.0, y0, 72.0, 72.0), "armor": Rect2(cx - 102.0, y0 + 80.0, 72.0, 86.0),
+		"gloves": Rect2(cx - 18.0, y0, 72.0, 72.0), "boots": Rect2(cx - 18.0, y0 + 80.0, 72.0, 86.0),
+		"amulet": Rect2(cx + 66.0, y0, 58.0, 58.0), "ring1": Rect2(cx + 66.0, y0 + 66.0, 58.0, 58.0), "ring2": Rect2(cx + 132.0, y0 + 66.0, 58.0, 58.0),
+	}
+	var names := {"weapon": "무기", "helm": "투구", "armor": "갑옷", "gloves": "장갑", "boots": "장화", "amulet": "목걸이", "ring1": "반지", "ring2": "반지"}
+	var glyphs := {"weapon": str(WEAPON_GLYPH.get(world.player.weapon, "greatsword")), "ring1": "ring", "ring2": "ring"}
+	for k: String in lay:
+		_bag_equip_cell(lay[k], k, str(glyphs.get(k, k)), str(names[k]))
+	# 거르기 · 정리 · 부수기
+	var ty := y0 + 166.0 + 34.0
+	var fx := body.position.x + 4.0
+	for f: Array in BAG_FILTERS:
+		var on := bag_filter == str(f[0])
+		var probe := Rect2(Vector2(fx - 4.0, ty - 18.0), Vector2(60.0, 26.0))
+		var lr := Ash.link(self, Vector2(fx, ty), str(f[1]), on, probe.has_point(_mouse), Ash.EMBER, Ash.SMALL + 1)
+		_buttons.append([lr.grow(5.0), "bag_filter", str(f[0])])
+		fx += lr.size.x + 22.0
+	var rx := body.end.x - 4.0
+	var sl := "부수기 그만" if bag_salv else "여럿 부수기"
+	var sw := UiKit.SANS.get_string_size(sl, HORIZONTAL_ALIGNMENT_LEFT, -1, Ash.SMALL + 1).x
+	var sr := Ash.link(self, Vector2(rx - sw, ty), sl, bag_salv, Rect2(Vector2(rx - sw - 6.0, ty - 18.0), Vector2(sw + 12.0, 26.0)).has_point(_mouse), Ash.DANGER if bag_salv else Ash.EMBER, Ash.SMALL + 1)
+	_buttons.append([sr.grow(5.0), "bag_salv", null])
+	rx -= sw + 26.0
+	var ow := UiKit.SANS.get_string_size("정리", HORIZONTAL_ALIGNMENT_LEFT, -1, Ash.SMALL + 1).x
+	var orr := Ash.link(self, Vector2(rx - ow, ty), "정리", false, Rect2(Vector2(rx - ow - 6.0, ty - 18.0), Vector2(ow + 12.0, 26.0)).has_point(_mouse), Ash.EMBER, Ash.SMALL + 1)
+	_buttons.append([orr.grow(5.0), "bag_sort", null])
+	# 짐 칸(넘치면 휠로 줄 단위 굴림)
+	var gy := ty + 16.0
+	var bottom := body.end.y - (58.0 if bag_salv else 6.0)
+	var step := BAG_CELL + BAG_GAP
+	var vis_rows := maxi(int(floorf((bottom - gy + BAG_GAP) / step)), 1)
+	var rows := ceili(float(g.bag_size()) / float(BAG_COLS))
+	_bag_top = clampi(_bag_top, 0, maxi(rows - vis_rows, 0))
+	var gw := float(BAG_COLS) * step - BAG_GAP
+	var gx := cx - gw * 0.5
+	_bag_grid = Rect2(gx, gy, gw, float(mini(vis_rows, rows)) * step)
+	for row in mini(vis_rows, rows):
+		for col in BAG_COLS:
+			var i := (row + _bag_top) * BAG_COLS + col
+			if i >= g.bag_size():
+				break
+			var r := Rect2(gx + float(col) * step, gy + float(row) * step, BAG_CELL, BAG_CELL)
+			_bag_cells.append([r, i])
 			if i < g.bag.size() and (g.bag[i] as Dictionary).has("slot"):
-				_item_cell(r, g.bag[i], i)
+				_bag_cell(r, g.bag[i], i)
 			else:
-				draw_texture_rect(SOCKET, r, false, Color(1, 1, 1, 0.85))
-	var ny := body.position.y + float(rows) * cell + 22.0
-	# 빈 짐 안내·늘 떠 있는 조작 안내는 뺌(12-22 성훈 님) — 조작은 칸에 올리면 뜨는 카드에.
-	if not g.bag.is_empty():
-		_text_center(W * 0.5, ny, "%d / %d" % [g.bag.size(), g.bag_size()], 12, Color(UiKit.BONE_DIM, 0.75))
+				Ash.cell(self, r, 1 if (_gdrag and r.has_point(_mouse)) else 0)
+	if rows > vis_rows:
+		var above := _bag_top * BAG_COLS
+		var below := maxi(g.bag_size() - (_bag_top + vis_rows) * BAG_COLS, 0)
+		var parts := PackedStringArray()
+		if above > 0:
+			parts.append("▲ %d칸" % above)
+		if below > 0:
+			parts.append("▼ %d칸 더" % below)
+		Ash.text(self, Vector2(_bag_grid.end.x, _bag_grid.end.y + 16.0), "  ".join(parts), Ash.SMALL, Ash.EMBER, null, 2)
+	# 여럿 부수기: 고른 수와 받는 것 + 단추
+	if bag_salv:
+		var n := _salv_pick.size()
+		var gain := {}
+		for i: Variant in _salv_pick:
+			if int(i) < g.bag.size():
+				var y := Gear.salvage_yield(world.data.balance.get("gear", {}), g.bag[int(i)])
+				for k2: String in y:
+					gain[k2] = int(gain.get(k2, 0)) + int(y[k2])
+		var py := body.end.y - 40.0
+		var pr := Rect2(Vector2(cx - 130.0, py), Vector2(260.0, 46.0))
+		var hov := pr.has_point(_mouse) and n > 0
+		Ash.plaque(self, pr, "고른 %d개 부수기" % n if n > 0 else "부술 장비를 누르세요", 1 if hov else (0 if n > 0 else 2), Ash.EMBER, true, 0.0, 18)
+		if n > 0:
+			_buttons.append([pr, "bag_salv_do", null])
+			var gx2 := pr.end.x + 16.0
+			for k2: String in ["light", "dust", "carve_shard", "cinder"]:
+				if int(gain.get(k2, 0)) > 0 and gx2 < size.x - 50.0:
+					Ash.mat(self, Vector2(gx2 + 12.0, py + 22.0), 24.0, k2, Color.WHITE)
+					Ash.text(self, Vector2(gx2 + 26.0, py + 30.0), "+%d" % int(gain[k2]), Ash.SMALL, Ash.TEXT)
+					gx2 += 62.0
+
+
+## 끼운 칸 하나: 빈 칸이면 부위 실루엣을 흐리게, 끼었으면 렌더 그림 + 등급 빛. 누르면 짐으로.
+func _bag_equip_cell(r: Rect2, key: String, glyph: String, label: String) -> void:
+	var it: Dictionary = world.player.growth.equip.get(key, {})
+	var hov := r.has_point(_mouse)
+	if it.is_empty():
+		Ash.cell(self, r, 1 if hov else 0)
+		if not Ash.item(self, r.grow(-r.size.x * 0.18), glyph, Color(1, 1, 1, 0.16)):
+			_glyph_in(r, glyph, Color(1, 1, 1, 0.2))
+		_hits.append([r, label, PackedStringArray()])
+		return
+	_bag_item_bg(r, it, hov)
+	_bag_item_art(r, it, 1.0)
+	_buttons.append([r, "unequip", key])
+	_hits.append([r, str(it["name"]), PackedStringArray(), Gear.grade_color(int(it["grade"])), true, it, null, "누르면 짐으로"])
+
+
+## 짐 칸 하나: 그림 + 표시들. 마우스를 올리면 새로 주움 표시를 지움.
+func _bag_cell(r: Rect2, it: Dictionary, i: int) -> void:
+	var g := world.player.growth
+	var hov := r.has_point(_mouse) and not _gdrag
+	if _gdrag and i == _gpress:
+		Ash.cell(self, r, 0)
+		_bag_cells.append([r, i])
+		_buttons.append([r, "gear_equip", i])
+		return
+	var pass_f := _bag_pass(it)
+	_bag_item_bg(r, it, hov or (_gdrag and r.has_point(_mouse)))
+	_bag_item_art(r, it, 1.0 if pass_f else 0.25)
+	if not pass_f:   # 거르기에서 빠진 칸은 등급 빛까지 어둡게
+		draw_colored_polygon(Ash.chamfer(r, clampf(r.size.x * 0.14, 4.0, 9.0)), Color(0.01, 0.01, 0.012, 0.72))
+	var grade := int(it.get("grade", 1))
+	if int(it.get("lit", 0)) > 0:   # 빛 단(강화) — 왼쪽 위
+		Ash.text(self, r.position + Vector2(4.0, 13.0), "+%d" % int(it["lit"]), 12, Ash.TEXT.lerp(Gear.grade_color(grade), 0.3))
+	if bool(it.get("new", false)):   # 새로 주움 — 오른쪽 위 불씨
+		var p := Vector2(r.end.x - 7.0, r.position.y + 7.0)
+		Ash.glow(self, p, Vector2(10, 10), Ash.EMBER, 0.6 + 0.3 * sin(Ash.t * 4.0))
+		draw_circle(p, 3.0, Ash.EMBER.lerp(Color.WHITE, 0.4))
+		if hov:
+			it.erase("new")
+	if bool(it.get("locked", false)):   # 잠금 — 오른쪽 아래 작은 자물 룬
+		var p2 := Vector2(r.end.x - 9.0, r.end.y - 9.0)
+		draw_rect(Rect2(p2 - Vector2(5, 2), Vector2(10, 8)), Ash.TEXT_DIM)
+		draw_arc(p2 + Vector2(0, -2), 3.5, PI, TAU, 8, Ash.TEXT_DIM, 1.6)
+	if str(it.get("slot", "")) == "weapon" and str(it.get("cls", "")) != world.player.class_id:
+		draw_rect(r.grow(-3.0), Color(0, 0, 0, 0.55))   # 다른 직업 무기: 어둡게
+	if bag_salv and _salv_pick.has(i):
+		draw_rect(r.grow(-2.0), Color(Ash.DANGER, 0.22))
+		draw_polyline(Ash.closed(Ash.chamfer(r.grow(1.0), 6.0)), Ash.DANGER, 2.0, true)
+	_buttons.append([r, "gear_equip", i])
+	if pass_f:
+		var cmp: Dictionary = g.equip.get(g.equip_key_for(it), {}) if g.can_equip(it) else {}
+		var hint := "누르면 보관함에 맡김" if stash_open else ("누르면 부술 것으로 고름" if bag_salv else "오른쪽 누름 · 끼기    Ctrl 누름 · 잠그기")
+		_hits.append([r, str(it["name"]), PackedStringArray(), Gear.grade_color(grade), true, it, cmp, hint])
+
+
+## 거르기를 지나는가.
+func _bag_pass(it: Dictionary) -> bool:
+	var sl := str(it.get("slot", ""))
+	match bag_filter:
+		"weapon":
+			return sl == "weapon"
+		"armor":
+			return sl in ["helm", "armor", "gloves", "boots"]
+		"jewel":
+			return sl in ["amulet", "ring"]
+	return true
+
+
+## 장비 칸 바탕: 깎은 홈 + 등급 빛이 바닥에서 + 등급 테.
+func _bag_item_bg(r: Rect2, it: Dictionary, hov: bool) -> void:
+	var grade := int(it.get("grade", 1))
+	var gc := Gear.grade_color(grade)
+	Ash.cell(self, r, 1 if hov else 0)
+	if grade >= 2:
+		for k in 5:
+			var hh := r.size.y * (0.62 - 0.11 * float(k))
+			draw_rect(Rect2(Vector2(r.position.x + 3.0, r.end.y - 3.0 - hh), Vector2(r.size.x - 6.0, hh)), Color(gc, 0.06 if grade < 4 else 0.09))
+	var c := clampf(r.size.x * 0.14, 4.0, 9.0)
+	draw_polyline(Ash.closed(Ash.chamfer(r.grow(-0.5), c)), Color(gc, 0.85 if hov else (0.55 if grade >= 2 else 0.25)), 1.4 if grade < 4 else 2.0, true)
+	if grade >= 4:
+		Ash.glow(self, r.get_center(), r.size * 0.8, gc, 0.18 + 0.06 * sin(Ash.t * 2.0))
+
+
+## 장비 그림: 렌더 그림(없으면 옛 실루엣).
+func _bag_item_art(r: Rect2, it: Dictionary, a: float) -> void:
+	var glyph := str(it.get("kind", it.get("slot", "")))
+	if str(it.get("slot", "")) == "ring":
+		glyph = "ring"
+	# 렌더 그림은 둘레 여백이 있어 칸보다 조금 크게(그림이 칸을 채우게) · 긴 칸(무기)은 높이에 맞춤
+	var s2 := minf(r.size.y, r.size.x * 1.9) if r.size.y > r.size.x * 1.4 else r.size.x * 1.16
+	var ir := Rect2(r.get_center() - Vector2(s2, s2) * 0.5, Vector2(s2, s2))
+	if not Ash.item(self, ir, glyph, Color(1, 1, 1, a)):
+		_glyph_in(r, glyph if GLYPH_ORDER.has(glyph) else str(it.get("slot", "helm")), Color(Gear.grade_color(int(it.get("grade", 1))).lightened(0.25), 0.95 * a))
+
+
+## 짐 칸을 놓았을 때: 끌었으면 옮기기, 아니면 누르기(부수기 고르기 · Ctrl 잠그기 · 끼기/맡기기).
+func _bag_release(p: Vector2, ctrl: bool) -> void:
+	var i := _gpress
+	var dragged := _gdrag
+	_gpress = -1
+	_gdrag = false
+	var g := world.player.growth
+	if i < 0 or i >= g.bag.size():
+		queue_redraw()
+		return
+	if dragged:
+		for c: Array in _bag_cells:
+			if (c[0] as Rect2).has_point(p):
+				g.bag_move(i, mini(int(c[1]), g.bag.size() - 1))
+				break
+	elif bag_salv:
+		if _salv_pick.has(i):
+			_salv_pick.erase(i)
+		elif not bool((g.bag[i] as Dictionary).get("locked", false)):
+			_salv_pick[i] = true
+	elif ctrl:
+		g.bag_toggle_lock(i)
+	else:
+		_press("gear_equip", i)
+	queue_redraw()
 
 
 ## 장비 칸 홈(g1.3.187): 검은 돌을 판 홈 + 흰빛 합금 실선 + 안쪽 그늘. lit = 든 장비 등급 색(테·바탕이 그 빛으로 물듦).
@@ -673,7 +911,7 @@ func _equip_socket(r: Rect2, key: String, glyph: String, label: String, empty: P
 
 func _bag_runes(body: Rect2) -> void:
 	var y := body.position.y + 8.0
-	UiKit.draw_title(self, W * 0.5, y + 6.0, "그릇에 담긴 룬", 15, UiKit.BONE)
+	UiKit.draw_title(self, size.x * 0.5, y + 6.0, "그릇에 담긴 룬", 15, UiKit.BONE)
 	y += 26.0
 	var vk := _vessel_keys()
 	if vk.is_empty():
@@ -692,7 +930,7 @@ func _bag_runes(body: Rect2) -> void:
 			_text(Vector2(rr.end.x + 12.0, y + 38.0), l[0] + ("…" if l.size() > 1 else ""), 12, Color(UiKit.BONE, 0.8))
 		y += 52.0
 	y += 18.0
-	UiKit.draw_title(self, W * 0.5, y, "담지 않은 룬", 15, UiKit.BONE)
+	UiKit.draw_title(self, size.x * 0.5, y, "담지 않은 룬", 15, UiKit.BONE)
 	y += 22.0
 	var g := world.player.growth
 	var spare: Array = g.runes.filter(func(id: Variant) -> bool: return not g.vessel.has(id))
@@ -724,7 +962,7 @@ func _bag_records(body: Rect2) -> void:
 	for key: String in keys:
 		var rec := _record(key)
 		if y + 58.0 > body.end.y:
-			_text_center(W * 0.5, y + 14.0, "… %d개 더" % (keys.size() - keys.find(key)), 12, Color(UiKit.BONE_DIM, 0.6))
+			_text_center(size.x * 0.5, y + 14.0, "… %d개 더" % (keys.size() - keys.find(key)), 12, Color(UiKit.BONE_DIM, 0.6))
 			break
 		var row := Rect2(body.position.x, y, body.size.x, 56.0)
 		var gr := Rect2(row.position + Vector2(2.0, 6.0), Vector2(44.0, 44.0))
