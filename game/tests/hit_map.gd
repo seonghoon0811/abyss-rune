@@ -1,7 +1,8 @@
 extends SceneTree
 ## 판정 그림 재료: 기술 하나를 쓰고, 둘레 격자에 세운 허수아비마다 받은 피해를 JSON 한 줄로 낸다(그림은 tools/skills/hit_map_draw.py).
 ## 연출(이펙트)이 없는 기술의 판정 모양을 위에서 본 그림으로 확인할 때 — 화면 캡처가 아니다.
-##   godot --headless --path game -s res://tests/hit_map.gd -- --class=mage --only=byeorak,bandi [--evo=a] [--glyphs] < /dev/null
+##   godot --headless --path game -s res://tests/hit_map.gd -- --class=mage --only=byeorak,bandi [--evo=a] [--glyphs] [--weapon=sns] < /dev/null
+## --weapon: 그 직업의 다른 무기(balance classes.<직업>.kits)를 쥐고 그 무기의 기술을 그린다(12-23 새 무기).
 ## 달(만월 강림)은 「오래 뜬 달」이 12초라 13.4초 잰다. 과녁은 생명 100만·자리 고정이라 오래 재도 집으로 돌아가 차오르지 않는다.
 ## --glyphs: 쓰기 전에 문자 둘을 미리 새김(문자를 딛고·걷고·읽는 기술용). 과녁은 움직이지 않음.
 
@@ -9,7 +10,9 @@ var _cls := "mage"
 var _only: PackedStringArray = []
 var _evo := ""
 var _glyphs := false
-const SECS := {"boreumdal": 13.4, "deungdae": 8.8, "ieumjul": 6.0, "byeorak": 3.0, "haetgwi": 2.8, "geuneul": 2.6}
+var _weapon := ""
+const SECS := {"boreumdal": 13.4, "deungdae": 8.8, "ieumjul": 6.0, "byeorak": 3.0, "haetgwi": 2.8, "geuneul": 2.6,
+	"bitjang": 5.4, "bitgil": 4.8, "dolpalmae": 3.0}
 
 
 func _initialize() -> void:
@@ -22,8 +25,12 @@ func _initialize() -> void:
 			"only": _only = v.split(",")
 			"evo": _evo = v
 			"glyphs": _glyphs = true
+			"weapon": _weapon = v
 	World.spawn_default = false
-	var pool := GameData.load_default().skill_pool(_cls)
+	var d0 := GameData.load_default()
+	d0.class_id = _cls
+	d0.weapon_id = _weapon
+	var pool := d0.skill_pool(_cls)
 	for id: String in pool:
 		if (pool[id] as Dictionary).get("kind", "") != "art" or (not _only.is_empty() and not _only.has(id)):
 			continue
@@ -36,6 +43,9 @@ func _map(id: String, nm: String) -> Dictionary:
 	d.class_id = _cls
 	var w := World.new(d, 7, "test_open")
 	w.auto_on = false
+	if _weapon != "":
+		w.player.since_fight = 99.0
+		w.set_weapon(_weapon)
 	var pl := w.player
 	pl.rune = pl.rune_max
 	pl.crit = 0.0

@@ -108,6 +108,11 @@ var cursor := Vector2.ZERO   ## 이번 장면의 커서 자리(광휘의 비 빛
 var charge_t: float = 0.0          ## 더 당긴 초(매눈 b 끝까지 당긴 활 — def.charge, 다음 쓰기에 0)
 var burned: int = 0                ## 지금 스킬이 태운 불씨 수(화면 연출)
 var guard_hits: int = 0            ## 잿빛 방벽 동안 버틴 수
+## 검과 방패(12-23 새 무기, 연출 전): 막은 뒤 지난 초 · 무기의 「막은 직후」 규칙(kits.<무기>.after_block {window, k}) — 막은 뒤
+## window초 안에 쓰는 몸 기술은 불씨를 다 태워 피해 k배. 꺾어 달리기(삼연 돌파 zig)가 지나온 꺾인 자리들.
+var block_t: float = 99.0
+var _after_block: Dictionary = {}
+var zig_pts: Array = []
 var trail_t: float = 0.0           ## 잿불 회오리 자국 다음까지
 
 ## 성장(5단계 성장 v2): 레벨·경험치·단련 점·칸 열림·그릇 룬·도감·빛 조각은 Growth가 가진다(저장 단위).
@@ -204,9 +209,9 @@ func _init(data: GameData) -> void:
 	var p := data.section("player")
 	var c := data.section("controls")
 	class_id = data.class_id
-	weapon = str(data.class_info().get("weapon", "greatsword"))
+	weapon = str(data.kit().get("kind", data.class_info().get("weapon", "greatsword")))
 	radius = float(p["radius"])
-	speed = float(p["speed"])
+	speed = float(p["speed"]) * float(data.kit().get("speed_k", 1.0))   # 무기 걷는 빠르기 배율(시트 무기)
 	_speed_base = speed
 	_hp_base = float(p["hp"])
 	hp_max = _hp_base
@@ -269,6 +274,8 @@ func _init(data: GameData) -> void:
 	growth = Growth.new(data.balance.get("growth", {}) as Dictionary, class_id)
 	growth.gear_cfg = data.balance.get("gear", {})
 	_data = data
+	_after_block = data.kit().get("after_block", {})
+	growth.art_weapon = data.art_weapons(class_id)
 	growth.set_default_slots(data.loadout(class_id))
 	rebuild_skills()
 	refresh_stats(true)
@@ -372,6 +379,7 @@ func tick(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 		down_t += dt
 		return
 	since_fight += dt
+	block_t += dt
 	_still_t = 0.0 if act != Act.FREE or cur_speed > 0.2 else _still_t + dt
 	if act == Act.ATTACK or act == Act.SKILL:
 		since_fight = 0.0
@@ -809,6 +817,12 @@ func _try_skill(cmd: PlayerCmd) -> bool:
 		burned = embers
 		burn_k = 1.0 + ember_dmg * float(embers)
 		embers = 0
+	elif not _after_block.is_empty() and str(def.get("kind", "")) == "art" and block_t <= float(_after_block.get("window", 2.0)) and embers > 0:
+		burned = embers   # 검과 방패: 막은 직후의 몸 기술은 불씨를 다 태워 크게
+		burn_k = float(_after_block.get("k", 1.5))
+		embers = 0
+		block_t = 99.0
+	zig_pts.clear()
 	var d := cmd.cursor - pos
 	skill_dir = d.normalized() if d.length_squared() > 0.04 else Vector2.from_angle(facing)
 	skill_from = pos
@@ -907,6 +921,8 @@ func _tick_skill(cmd: PlayerCmd, dt: float) -> void:
 			_slide(ddir * spd * span)
 			vel = ddir * spd
 			cur_speed = spd
+	if def.get("zig") is Dictionary:
+		_tick_zig(def["zig"])
 	if def.has("leap"):
 		# 도약: leap_from~leap_to 동안 출발점 → 내릴 자리(가속 없이 곧게, 높이는 화면이 그림)
 		var t0 := float(def.get("leap_from", 0.1))
@@ -955,6 +971,31 @@ func _tick_skill(cmd: PlayerCmd, dt: float) -> void:
 			return
 	if act_t >= t_end:
 		_end_skill()
+
+
+## 꺾어 달리기(검과 방패 삼연 돌파, 12-23): zig {n, len, turn°, from, seg} — from초부터 seg초마다 한 마디씩 len m를 달리고,
+## 마디마다 바라보는 쪽에서 ±turn/2°로 번갈아 꺾는다(앞으로 나아가는 번개 모양). 꺾인 자리를 zig_pts에(World의 zig 판정이 씀).
+func _tick_zig(zg: Dictionary) -> void:
+	var t0 := float(zg.get("from", 0.1))
+	var seg := maxf(float(zg.get("seg", 0.2)), 0.02)
+	var n := int(zg.get("n", 3))
+	var a := act_t - act_dt
+	if act_t <= t0 or a >= t0 + seg * n:
+		return
+	if zig_pts.is_empty():
+		zig_pts.append(pos)
+	var k := clampi(int(floorf((maxf(a, t0) - t0) / seg)), 0, n - 1)
+	var half := deg_to_rad(float(zg.get("turn", 50.0))) * 0.5
+	var ddir := skill_dir.rotated(half if k % 2 == 0 else -half)
+	var span := minf(act_t, t0 + seg * float(k + 1)) - maxf(a, t0 + seg * float(k))
+	var spd := float(zg.get("len", 9.0)) / seg
+	_slide(ddir * spd * maxf(span, 0.0))
+	vel = ddir * spd
+	cur_speed = spd
+	facing = ddir.angle()
+	var done := int(floorf((act_t - t0) / seg))
+	while zig_pts.size() < mini(done, n) + 1:   # 마디가 끝날 때마다 꺾인 자리
+		zig_pts.append(pos)
 
 
 ## 이번 쓰기의 끝 시각: time + 맞힌 만큼 늘어난 시간(def.extend {need, per_hit, max} — 맞힌 수가 need 이상이면 per_hit초씩, 최대 max).
@@ -1058,6 +1099,7 @@ func take_hit(amount: float) -> bool:
 	if guarding():   # 잿빛 방벽(파수꾼 E): 받는 피해를 줄이고, 버티는 만큼 불씨가 가득 찬다(받아치기 세짐)
 		amount *= 1.0 - float(skills[skill_key].get("guard_reduce", 0.7))
 		guard_hits += 1
+		block_t = 0.0
 		embers = ember_max
 	if embers > 0:   # 불씨가 있는 동안 받는 피해 줄어듦(성채의 불 — 공격이자 방어)
 		amount *= 1.0 - ember_guard * float(embers)
@@ -1181,6 +1223,7 @@ func set_growth(g: Growth) -> void:
 	growth.set_class(class_id)
 	if changed:   # 다른 직업의 칸은 새 직업 기본 칸으로(배운 글자·기술 랭크는 캐릭터 것이라 남음)
 		growth.skill_slots = {}
+	growth.art_weapon = _data.art_weapons(class_id) if _data != null else {}
 	growth.set_default_slots(_data.loadout(class_id) if _data != null else {})
 	rebuild_skills()
 	refresh_stats(true)

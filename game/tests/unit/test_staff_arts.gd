@@ -384,6 +384,21 @@ func test_siltarae_letters_waves() -> void:
 	check(lb <= 7, "가운데 서도 물결 넷 + 글자 셋까지 (%d)" % lb)
 
 
+## 글자는 적이 선 자리부터 쓰여, 어디에 서 있어도 글자 셋을 다 맞는다(g1.3.321 — 전에는 3m 앞에서 0개였다).
+func test_siltarae_letters_find_enemies() -> void:
+	for d: float in [2.0, 3.0, 5.0, 7.0, 10.0]:
+		var w := _world()
+		_form(w, "siltarae")
+		var e := _dummy(w, w.player.pos + Vector2(d, 0.0))
+		var evs := _run(w, _cmd(w.player.pos + Vector2(d, 0.0), &"skill_w"), 2.6)
+		var n := _hits(evs, e).size()
+		check(n == 7, "%.0fm 앞 적: 물결 넷 + 글자 셋 (%d)" % [d, n])
+		var far := 0
+		for q: Vector2 in _of(evs, &"letters_write")[0]["pts"]:
+			far += 1 if q.distance_to(e.pos) > 4.0 else 0
+		check(far >= 8, "나머지 글자는 둘레에 흩어짐 (%d)" % far)
+
+
 # ------------------------------------------------------------------ 진화
 
 func test_staff_evolutions() -> void:

@@ -91,6 +91,8 @@ func fire(from: Vector2, dir: Vector2, p: Dictionary, src: String, key: StringNa
 		"sky_rain": p.get("sky_rain", {}),
 		# 활 전직(g1.3.297): grow_w 날아간 만큼 굵어짐(끝에서 1 + grow_w배) · star 끝에 맞힌 적 가운데 가장 단단한 적에게서 별이 터짐(샛별 저격)
 		"grow_w": float(p.get("grow_w", 0.0)), "star": p.get("star", {}),
+		# 검과 방패(12-23): catch = 다 튀고(또는 꽂히고) 손으로 돌아온 방패를 받는 순간 몸 둘레 충격 {r, mul, knock}
+		"catch": p.get("catch", {}),
 	}
 	if src == "skill" and not (pr["hold"] as Dictionary).is_empty():
 		# 머무는 것(폭풍을 꿰는 살·맴도는 칼·굴러가는 태양)은 커서 자리에서 멈춰 간다(g1.3.302). 예전엔 늘 사거리 끝(16m·8.5m)에서 멈춰
@@ -218,6 +220,8 @@ func _tick_projectiles(dt: float) -> void:
 			if to.length() <= 0.9 or float(pr["age"]) > 4.0:
 				w.events.push(&"proj_end", {"id": pr["id"], "pos": pr["pos"], "style": pr["style"], "caught": true})
 				projectiles.remove_at(j)
+				if not (pr["catch"] as Dictionary).is_empty() and to.length() <= 0.9:
+					_catch_burst(pr)
 				continue
 			dir = to.normalized()
 			pr["dir"] = dir
@@ -267,6 +271,9 @@ func _tick_projectiles(dt: float) -> void:
 			ended = true
 			if float(pr["explode_r"]) > 0.0:
 				_explode(pr, b, null)   # 사거리 끝에서도 터짐(룬 탄)
+		if ended and not (pr["catch"] as Dictionary).is_empty() and not bool(pr["returning"]):
+			_turn_back(pr)   # 파쇄 원반: 다 튀거나 꽂히면 손으로 돌아옴
+			continue
 		if ended:
 			_proj_finish(pr)
 			projectiles.remove_at(j)
@@ -383,6 +390,68 @@ func _trail_drops(pr: Dictionary, step: float) -> void:
 
 
 ## 되돌아오는 것이 꺾인다: 맞은 적 기록을 비워 돌아오는 길에 다시 벤다(배수 back_mul).
+## 돌아온 방패를 받는 순간: 몸 둘레 충격(파쇄 원반).
+func _catch_burst(pr: Dictionary) -> void:
+	var q: Dictionary = (pr["catch"] as Dictionary).duplicate()
+	q["shape"] = "circle"
+	q["radius"] = float(q.get("r", 3.0))
+	w.mods.ctx = {"last": true, "i": -1}
+	var res := w.strike_area(q, w.player.pos, pr["dir"], str(pr["src"]), pr["key"], {})
+	w.mods.ctx = {}
+	w.events.push(&"delayed_strike", {"key": pr["key"], "sub": "catch", "src": str(pr["src"]), "pos": w.player.pos, "dir": pr["dir"],
+		"center": res["center"], "radius": res["r"], "shape": "circle", "hits": res["hits"], "kills": res["kills"], "from": w.player.pos,
+		"elem": "", "look": str(q.get("look", "")), "a": res["a"], "b": res["b"]})
+
+
+## 빛의 벽(천벽, 12-23): zone.wall = {w 너비, shatter {length, angle, mul, knock}, n 쏟아지는 최대 수, gap 초}.
+## 벽 = 장판 자리에서 바라보는 쪽(dir)에 수직인 선분. 적 탄이 이 선분을 지나면 막힘.
+func _wall_seg(z: Dictionary) -> Array:
+	var d: Vector2 = z["dir"]
+	var side := Vector2(-d.y, d.x) * float((z["wall"] as Dictionary).get("w", 8.0)) * 0.5
+	return [(z["pos"] as Vector2) - side, (z["pos"] as Vector2) + side]
+
+
+func wall_stops(a: Vector2, b: Vector2) -> bool:
+	for z: Dictionary in zones:
+		if (z["wall"] as Dictionary).is_empty():
+			continue
+		var sg := _wall_seg(z)
+		if Geometry2D.segment_intersects_segment(a, b, sg[0], sg[1]) != null:
+			z["blocked"] = int(z.get("blocked", 0)) + 1
+			w.events.push(&"wall_block", {"id": z["id"], "pos": b})
+			return true
+	return false
+
+
+## 내 공격(평타·기술)이 벽에 닿음: 그 부분이 앞으로 산탄처럼 쏟아짐(벽마다 n번까지, gap초 사이). 벽을 세운 그 판정은 빼려고 0.2초 뒤부터.
+var _shattering := false
+func wall_struck(center: Vector2, reach: float, _key: StringName) -> void:
+	if _shattering:
+		return
+	for z: Dictionary in zones:
+		var wl: Dictionary = z["wall"]
+		if wl.is_empty() or float(z["time"]) - float(z["left"]) < 0.2 or int(z.get("wall_n", 0)) >= int(wl.get("n", 3)):
+			continue
+		if w.time - float(z.get("wall_at", -9.0)) < float(wl.get("gap", 0.3)):
+			continue
+		var sg := _wall_seg(z)
+		var near := Geometry2D.get_closest_point_to_segment(center, sg[0], sg[1])
+		if near.distance_to(center) > reach + 0.5:
+			continue
+		z["wall_n"] = int(z.get("wall_n", 0)) + 1
+		z["wall_at"] = w.time
+		var q: Dictionary = (wl.get("shatter", {}) as Dictionary).duplicate()
+		q["shape"] = "cone"
+		_shattering = true
+		w.mods.ctx = {"last": int(z["wall_n"]) >= int(wl.get("n", 3)), "i": -1}
+		var res := w.strike_area(q, near, z["dir"], str(z["src"]), z["key"], {})
+		w.mods.ctx = {}
+		_shattering = false
+		w.events.push(&"delayed_strike", {"key": z["key"], "sub": "wall_shatter", "src": str(z["src"]), "pos": near, "dir": z["dir"],
+			"center": res["center"], "radius": res["r"], "shape": "cone", "hits": res["hits"], "kills": res["kills"], "from": near,
+			"elem": "", "look": "", "a": res["a"], "b": res["b"]})
+
+
 func _turn_back(pr: Dictionary) -> void:
 	pr["returning"] = true
 	pr["hit"] = {}
@@ -403,6 +472,8 @@ func cur_width(pr: Dictionary) -> float:
 
 
 func _sweep(pr: Dictionary, a: Vector2, b: Vector2) -> bool:
+	if bool(pr["returning"]) and float(pr["mul"]) <= 0.0:   # 돌아오는 길엔 치지 않음(파쇄 원반 — 받는 순간 충격만)
+		return false
 	var width := cur_width(pr) * 0.5
 	var hits: Array = []
 	var hit: Dictionary = pr["hit"]
@@ -603,6 +674,7 @@ func add_zone(p: Dictionary, at: Vector2, src: String, key: StringName, dir := V
 		# 지팡이(g1.3.308): tick_one = 틱마다 tick_one m 안 가장 가까운 적 하나만(벼락 문자) · staff = 탑·달(StaffArts.tick_zone)
 		"tick_one": float(p.get("tick_one", 0.0)), "staff": p.get("staff", {}), "sw_a": 0.0, "sw_cd": {},
 		"cast_seen": w.player.cast_n if w.player != null else 0, "echo_n": 0, "pulse_t": 0.0, "moon_n": 0,
+		"wall": p.get("wall", {}),   # 빛의 벽(천벽) — wall_stops·wall_struck
 	}
 	if z["glyph"] != "" and staff.absorb(str(z["glyph"])):   # 글월: 문장이 떠 있으면 새 문자는 문장에 붙음
 		return z
