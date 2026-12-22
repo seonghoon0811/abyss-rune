@@ -278,7 +278,32 @@ static func _beast_library() -> AnimationLibrary:
 				a.loop_mode = Animation.LOOP_LINEAR if n in ["z_idle", "z_walk", "z_run", "z_alert"] else Animation.LOOP_NONE
 				_beast_lib.add_animation(n, a)
 			inst.free()
+		if _beast_lib.has_animation("z_walk"):
+			_beast_lib.add_animation("z_trot", trot_from_walk(_beast_lib.get_animation("z_walk"), "front_leg", TROT_SHIFT))
 	return _beast_lib
+
+
+## 속보(g1.3.219, 코디 「네발짐승은 걷기·속보·달리기가 달라야」): 여우 동작 묶음엔 걷기(네 박자: 앞오른 → 뒤왼 → 앞왼 → 뒤오른,
+## 발 드는 때 0.05·0.29·0.47·0.80바퀴 — tests/gait_audit.gd로 잼)와 질주뿐이다 → 걷기에서 앞다리 트랙만 shift바퀴 늦춰
+## 대각선 다리 짝(앞오른+뒤왼 · 앞왼+뒤오른)이 함께 딛게 한다. 화면이 걷기보다 빠른 배속(TROT_AT)으로 튼다.
+const TROT_SHIFT := 0.27
+
+
+static func trot_from_walk(walk: Animation, leg_key: String, shift: float) -> Animation:
+	var t := walk.duplicate(true) as Animation
+	var L := t.length
+	for ti in t.get_track_count():
+		if not str(t.track_get_path(ti)).contains(leg_key):
+			continue
+		var keys: Array = []
+		for ki in t.track_get_key_count(ti):
+			keys.append([fposmod(t.track_get_key_time(ti, ki) + L * shift, L), t.track_get_key_value(ti, ki)])
+		while t.track_get_key_count(ti) > 0:
+			t.track_remove_key(ti, 0)
+		for k: Array in keys:
+			t.track_insert_key(ti, float(k[0]), k[1])
+	t.loop_mode = Animation.LOOP_LINEAR
+	return t
 
 
 static func _crow_library() -> AnimationLibrary:

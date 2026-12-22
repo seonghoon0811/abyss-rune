@@ -21,14 +21,23 @@ const ATTACK_ANIM := {
 	"rift_brute": ["z_scratch", 0.56, 1.8],
 	"rift_beast": ["beast_bite", 0.36, 0.83],
 }
-## 종류별 걸음 보폭(동작 1배 속도의 실제 속도 m/s, 몸 배율 1 기준) — 밤짐승은 네발이라 따로(g1.3.27).
-## 값 = 디딘 발이 몸 뒤로 미끄러지는 속도를 동작에서 잰 것(g1.3.28: 걷기 앞발 1.13·뒷발 1.47, 달리기 7.3·10.1)
-const STRIDE := {"beast": [1.3, 8.7], "rift_beast": [1.3, 8.7]}
-## 사람 걸음(g1.3.61 약탈자·노예상): 걷기 walk 1.03 · 뛰기 jog 6.14(character_model STRIDE와 같은 값)
-const HUMAN_WALK := 1.03
-const HUMAN_RUN := 6.14
-const STRIDE_WALK := 0.98    ## z_walk 1배 속도의 실제 걸음 속도(m/s)
-const STRIDE_RUN := 3.86
+## 걸음 보폭(g1.3.219, 성훈 님 12-22 「몬스터가 걷는 모션도 없고 공중에도 붕~ 떠다니면서 이동해」): 동작 1배 빠르기에서
+## 디딘 발이 몸 뒤로 가는 속도(m/s, 몸 배율 1). data/gait.json = tests/gait_audit.gd --write가 종류마다 발바닥 정점으로 잰 값
+## {종류: [걷기, 뛰기]}. 화면은 이동 속도 ÷ (보폭 × 몸 배율)로 재생 빠르기를 정하고, 그 빠르기가 1에 가장 가까운 걸음을 고른다
+## (전엔 사람 보폭을 몸 배율 없이 써서 큰 몸 보스가 뒷걸음질하듯 미끄러졌고, 들개는 다리가 속도의 1/4만 움직였다).
+const GAIT_FILE := "res://data/gait.json"
+const STRIDE_HUMAN := Vector2(0.98, 6.2)   ## 표에 없을 때 기본(사람 몸 walk·jog)
+const STRIDE_GHOUL := Vector2(1.1, 3.9)    ## 감염자 몸 z_walk·z_run
+const STRIDE_BEAST := Vector2(1.29, 6.4)   ## 여우 뼈대 z_walk·z_run
+const WALK_RATE := Vector2(0.3, 2.4)       ## 걷기 재생 빠르기 범위
+const TROT_RATE := Vector2(0.6, 2.6)       ## 속보(네발짐승 z_trot = 걷기 다리 대각선 짝)
+const RUN_RATE := Vector2(0.45, 2.4)
+const TROT_AT := 1.6      ## 속보(걷기 다리를 대각선 짝으로 바꾼 동작)가 가장 어울리는 재생 빠르기 — 걷기보다 빨리 돌려야 속보로 읽힌다
+const TROT_BIAS := 0.1    ## 속보는 걷기·달리기보다 이만큼 덜 맞다고 친다(겹치는 속도에선 걷기·달리기가 먼저)
+const GAIT_STICK := 0.12  ## 지금 걸음을 이만큼 더 맞다고 쳐서 경계 속도에서 걸음이 깜빡이지 않게
+const FLY_RATE := Vector2(0.9, 1.6)   ## 나는 적 날갯짓·떠다님 빠르기(서 있으면 0.9, 뛰기 속도에 1.6)
+static var _gait_tbl: Dictionary = {}
+static var _gait_read := false
 const FREEZE_AT := 0.62      ## 죽음 동작을 이 시간(초)에 멈추고 굳힌다(쓰러지는 도중)
 const PETRIFY_TIME := 0.35   ## 굳는 데 걸리는 시간(번쩍 → 잿빛)
 const CRUMBLE_TIME := 1.1    ## 부서져 사라지는 시간
@@ -56,6 +65,10 @@ var _aura: MeshInstance3D     ## 정예·네임드·보스 발밑 오라(g1.3.25
 var _body := "ghoul"          ## 몸 모델(g1.3.61)
 var _human := false           ## 사람 걸음·서기 동작(약탈자·노예상)
 var _loco := PackedStringArray(["z_idle", "z_walk", "z_run"])   ## 서기·걷기·뛰기 동작 이름(cfg "loco"로 바꿈)
+var _stride := STRIDE_GHOUL   ## 걷기·뛰기 보폭(몸 배율 1, g1.3.219)
+var _stride_trot := 0.0       ## 속보 보폭(몸 배율 1, 없으면 0)
+var _trot := false            ## 속보 동작(z_trot)이 있는 네발짐승
+var _gait := 0                ## 지금 걸음: 0 서기 · 1 걷기 · 2 속보 · 3 뛰기
 var _cfg: Dictionary = {}     ## 이 종류의 적 자료(balance enemies.<종류>)
 var _beastly := false         ## 여우 뼈대 몸(밤짐승·들개·사냥개·우두머리·결정 포식자)
 var _fly := 0.0               ## 나는 높이(g1.3.129 비행 역할) — 몸을 띄우고 땅에 그림자를 따로 그린다
@@ -98,10 +111,13 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 	# 서기·걷기·뛰기 동작(g1.3.178): 사람 몸 기본 = 칼 서기·걷기·조깅, 활 든 수비대 궁수 = 사냥꾼 활 서기·걷기·달리기(활을 붙든 상체)
 	var lc: Array = cfg.get("loco", ["sword_idle", "walk", "jog"] if _human else ["z_idle", "z_walk", "z_run"])
 	_loco = PackedStringArray([str(lc[0]), str(lc[1]), str(lc[2])])
+	_stride = stride_for(e.kind, cfg, _body)
+	_stride_trot = trot_stride_for(e.kind)
 	_fly = float(cfg.get("fly", 0.0))
 	var twisted := bool(cfg.get("twist", false))
 	model.setup(false, _body)
 	model.scale = Vector3.ONE * scale_k
+	_trot = model.anim.has_animation("z_trot") and _stride_trot > 0.0
 	var tint: Array = cfg.get("tint", [])
 	if tint.size() == 3:
 		model.tint_body(Color(float(tint[0]), float(tint[1]), float(tint[2])))
@@ -205,18 +221,9 @@ func _drive_anim(delta: float) -> void:
 	var entered := st != _last_state
 	_last_state = st
 	match e.state:
-		Enemy.State.IDLE:
-			model.play(_loco[0], 0.3)
-		Enemy.State.CHASE, Enemy.State.RETURN:
-			var v := e.speed_now
-			var sw: Array = _cfg.get("stride", STRIDE.get(e.kind, [HUMAN_WALK, HUMAN_RUN] if _human else [STRIDE_WALK, STRIDE_RUN]))
-			var k := scale_k if _beastly or _cfg.has("stride") else 1.0
-			if v > 2.4:
-				model.play(_loco[2], 0.2, clampf(v / (float(sw[1]) * k), 0.7, 1.5))
-			elif v > 0.15:
-				model.play(_loco[1], 0.2, clampf(v / (float(sw[0]) * k), 0.6, 1.8))
-			else:
-				model.play(_loco[0], 0.25)
+		Enemy.State.IDLE, Enemy.State.CHASE, Enemy.State.RETURN:
+			# g1.3.219: 쉬는 상태도 배회·앞 개체 따라가기로 실제로 움직인다(전엔 늘 서기 동작 → 선 채 미끄러짐)
+			_drive_loco(e.speed_now)
 		Enemy.State.WINDUP:
 			if entered:
 				var a: Array = _attack_anim()
@@ -255,6 +262,65 @@ func _drive_anim(delta: float) -> void:
 				_fx.cancel_telegraph(e.id)
 		Enemy.State.DEAD:
 			_drive_death(entered, delta)
+
+
+## 걸음 고르기(g1.3.219): 걸음마다 재생 빠르기 = v ÷ (그 걸음 보폭 × 몸 배율) — |ln 빠르기|가 가장 작은 걸음
+## (= 동작 1배에 가장 가까워 디딘 발이 덜 미끄러지는 걸음)을 고른다. 나는 적은 보폭 대신 속도에 맞춘 날갯짓.
+func _drive_loco(v: float) -> void:
+	if _fly > 0.0:
+		var f := clampf(v / maxf(enemy.run_speed, 0.5), 0.0, 1.0)
+		model.play(_loco[0] if v < 0.15 else _loco[2] if f > 0.6 else _loco[1], 0.25, lerpf(FLY_RATE.x, FLY_RATE.y, f))
+		return
+	if v < 0.15:
+		_gait = 0
+		model.play(_loco[0], 0.25)
+		return
+	var rw := v / maxf(_stride.x * scale_k, 0.01)
+	var rr := v / maxf(_stride.y * scale_k, 0.01)
+	var rt := v / maxf(_stride_trot * scale_k, 0.01)
+	var cost: Array[float] = [INF, absf(log(rw)), INF, absf(log(rr))]
+	if _trot:
+		cost[2] = absf(log(rt / TROT_AT)) + TROT_BIAS
+	if _gait > 0:
+		cost[_gait] -= GAIT_STICK
+	var g := 1
+	for i: int in [2, 3]:
+		if cost[i] < cost[g]:
+			g = i
+	_gait = g
+	match g:
+		1:
+			model.play(_loco[1], 0.2, clampf(rw, WALK_RATE.x, WALK_RATE.y))
+		2:
+			model.play("z_trot", 0.18, clampf(rt, TROT_RATE.x, TROT_RATE.y))
+		_:
+			model.play(_loco[2], 0.18, clampf(rr, RUN_RATE.x, RUN_RATE.y))
+
+
+## 속보 보폭(몸 배율 1): data/gait.json의 세 번째 값(속보 동작이 있는 네발짐승만), 없으면 0.
+static func trot_stride_for(kind: String) -> float:
+	var g: Variant = _gait_tbl.get(kind, null)
+	if g is Array and (g as Array).size() >= 3:
+		return float(g[2])
+	return 0.0
+
+
+## 종류의 보폭(몸 배율 1): data/gait.json(잰 값) → balance enemies.<종류>.stride → 몸 틀 기본값.
+static func stride_for(kind: String, cfg: Dictionary, body: String) -> Vector2:
+	if not _gait_read:
+		_gait_read = true
+		if FileAccess.file_exists(GAIT_FILE):
+			var j: Variant = JSON.parse_string(FileAccess.get_file_as_string(GAIT_FILE))
+			if j is Dictionary:
+				_gait_tbl = j
+	var g: Variant = _gait_tbl.get(kind, cfg.get("stride", null))
+	if g is Array and (g as Array).size() >= 2 and float(g[0]) > 0.0 and float(g[1]) > 0.0:
+		return Vector2(float(g[0]), float(g[1]))
+	if str(cfg.get("anim", "")) == "human":
+		return STRIDE_HUMAN
+	if BEAST_FAMILY.has(body):
+		return STRIDE_BEAST
+	return STRIDE_GHOUL
 
 
 ## 보스·네임드 기술 동작(g1.3.110): balance boss.moves.<기술>.anim(사람 몸)·anim_claw(감염자 몸) = [[시작, 동작, 빠르기, 처음 자리]].
