@@ -102,6 +102,8 @@ def add(cat, sub, ko, desc, shots, style, lights=None, extra=""):
             ltxt = LIGHTS[lk] if lk else ""
             if cat.startswith("14"):
                 p = ", ".join(x for x in [desc, stext, "photographic PBR texture scan, dark muted grey tones, high detail", extra] if x)
+            elif cat.startswith("16"):
+                p = ", ".join(x for x in [desc, extra] if x)
             elif cat.startswith("12") or cat.startswith("13"):
                 p = ", ".join(x for x in [desc, stext, ltxt, PROP_BASE, style, extra] if x)
             else:
@@ -591,8 +593,8 @@ fx = ["greatsword three-hit combo slam", "whirlwind spin for two seconds", "leap
       "boss phase change", "rune resonance", "death and return to torch", "level up glow", "skill shower many skills at once"]
 for f in fx:
     for fam in RUNE_FAM:
-        add("16 전투·이펙트", "스킬·연출", f"{f} · {fam}", f"full-bleed single game screenshot edge to edge, huge glowing magic skill effect: {f}, {RUNE_FAM[fam]}, bright particles, light trails and shockwave rings around a small armored warrior in the center of bare dark rock ground seen from high above, the ground fills the whole image",
-            [("쿼터뷰", "isometric 45-degree top-down action RPG gameplay screenshot, effect fills the center", "LANDSCAPE_16_9")], "")
+        add("16 전투·이펙트", "스킬·연출", f"{f} · {fam}", f"visual effect concept, glowing magic skill effect only, {f}, {RUNE_FAM[fam]}, bright particles, light trails, sparks and shockwave rings, isolated on pure black background, seen from 45 degrees above, vfx reference",
+            [("이펙트", "", "SQUARE_1_1")], "")
 
 # =========================================================
 # 17. 기존 5차 시안 보완 (약했던 것)
