@@ -1,5 +1,5 @@
 extends SceneTree
-## 이름 있는 적의 동작 고르기(g1.3.302): 한 줄 = 한 명(제 몸·든 물건), 칸 = 동작@초.
+## 적의 동작 고르기(g1.3.302): 한 줄 = 한 명(이름 있는 적 id 또는 적 종류, 제 몸·든 물건), 칸 = 동작@초.
 ##   xvfb-run -a -s "-screen 0 1600x900x24" godot --path game --rendering-driver opengl3 --resolution 1600x900 \
 ##     -s res://tests/named_sheet.gd -- --out=/tmp/ns "--row=abbey_ben:g_idle@0,g_sweep@0.96" ["--row=…"]
 
@@ -34,8 +34,10 @@ func _run() -> void:
 		var made: Array[Node3D] = []
 		for r in mini(3, rows.size() - page * 3):
 			var row := rows[page * 3 + r]
-			var foe: Dictionary = data.section("named")["foes"][row.get_slice(":", 0)]
-			var body := str((data.section("enemies")[str(foe["kind"])] as Dictionary).get("body", "ghoul"))
+			var id := row.get_slice(":", 0)
+			var foe: Dictionary = (data.section("named")["foes"] as Dictionary).get(id, {"kind": id})
+			var kind: Dictionary = data.section("enemies")[str(foe["kind"])]
+			var body := str(kind.get("body", "ghoul"))
 			var cells := row.get_slice(":", 1).split(",")
 			for i in cells.size():
 				var h := Node3D.new()
@@ -45,6 +47,8 @@ func _run() -> void:
 				m.setup(false, body, "")
 				if foe.has("relic"):
 					m.add_relic(str(foe["relic"]))
+				if str(kind.get("weapon", "")) == "blade":
+					m.hold_blade(0.7)
 				h.position = Vector3((i - (cells.size() - 1) * 0.5) * 14.0 / cells.size(), -r * 2.7, 0)
 				h.rotation_degrees.y = -55.0
 				m.anim.play(cells[i].get_slice("@", 0))
