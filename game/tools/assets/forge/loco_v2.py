@@ -28,6 +28,7 @@ import numpy as np  # noqa: E402
 STAFF_UP = (0.052, -0.707, 0.705)
 STAFF_SIDE = (0, 1, 0)
 SPINE3 = ["spine_01", "spine_02", "spine_03"]
+FPS = M.FPS
 out = {}
 
 
@@ -83,14 +84,52 @@ def contact_start(c, bone):
     return 0.0
 
 
-def stop(run, idle, foot, idle_t=0.0, back=5.0, dip=0.07, length=0.62):
-    """멈춤: 달리다 앞발(foot)을 디디는 순간에서 → 뒤로 버티며(윗몸 back°) 골반이 dip m 가라앉고 → 뒷발을 끌어와 서기로."""
+def settle_feet(c, t0, t1, lift=0.09):
+    """t0~t1 사이 두 발이 옮겨 가는 길을 걸음으로(g1.3.265 다듬기): 섞기(cat)로 자세를 바꾸면 두 발이 땅을 쓸며 동시에 미끄러진다
+    → 다리 IK로 각 발을 들어 옮긴다. 많이 옮길 발이 먼저(앞 70%), 적게 옮길 발이 나중(뒤 55%), 3cm 안이면 그대로 둔다.
+    발 방향은 섞인 그대로(keep_hand)."""
+    _, P = M.fk(c)
+    i0 = int(np.argmin(np.abs(c.times - t0)))
+    i1 = int(np.argmin(np.abs(c.times - t1)))
+    dist = {}
+    for s_ in ("l", "r"):
+        dv = P["foot_" + s_][i1] - P["foot_" + s_][i0]
+        dist[s_] = float(np.hypot(dv[0], dv[2]))
+    order = sorted(dist, key=lambda k: -dist[k])
+    span = t1 - t0
+    wins = {order[0]: (t0, t0 + 0.7 * span), order[1]: (t0 + 0.45 * span, t1)}
+    for s_ in ("l", "r"):
+        if dist[s_] < 0.03:
+            continue
+        a, b = wins[s_]
+        p0, p1 = P["foot_" + s_][i0].copy(), P["foot_" + s_][i1].copy()
+        h = min(lift, 0.03 + 0.25 * dist[s_])
+        keys = []
+        for tt in c.times:
+            f = float(np.clip((tt - a) / max(b - a, 1e-3), 0.0, 1.0))
+            e = f * f * (3 - 2 * f)
+            q = p0 * (1 - e) + p1 * e
+            q[1] += h * np.sin(np.pi * f)
+            w = float(np.clip((tt - (t0 - 0.03)) / 0.03, 0.0, 1.0)) * float(np.clip(1.0 - (tt - t1) / 0.1, 0.0, 1.0))
+            keys.append((tt, tuple(q), w))
+        side = 1.0 if s_ == "l" else -1.0
+        c = M._ik(c, f"thigh_{s_}", f"calf_{s_}", f"foot_{s_}", "pelvis", keys, (0.15 * side, 0.0, 1.0), True)
+    return c
+
+
+def stop(run, idle, foot, idle_t=0.0, back=5.0, dip=0.07, length=0.62, settle=0.32):
+    """멈춤: 달리다 앞발(foot)을 디디는 순간에서 → 뒤로 버티며(윗몸 back°) 골반이 dip m 가라앉고 → 뒷발이 들려 앞으로 와
+    디디고, 이어 앞발이 짧게 고쳐 디뎌 서기로.
+    g1.3.265 다듬기: 예전엔 0.1초 붙잡기 위에 0.36초 섞기를 얹었는데 섞기가 붙잡기 길이(4장면)로 잘려 0.1초 만에
+    달리기 → 서기로 바뀌어 발이 초속 9~16m로 미끄러져 튀었다(게임 안 발 기록). 이제 붙잡기를 섞기만큼 늘리고,
+    두 발은 다리 IK로 땅에서 들어 옮긴다(미끄러지지 않고 걸음으로 읽히게, 뒷발 먼저·앞발 나중)."""
     t = contact_start(run, "ball_" + foot)
-    plant = M.hold(run, t, 0.1)
+    plant = M.hold(run, t, 0.06 + settle)
     rest = M.seg(idle, idle_t, idle_t + length)
-    c = M.cat(plant, rest, blend=0.36)
+    c = M.cat(plant, rest, blend=settle)
     c = M.turn_spread(c, SPINE3, [(0.0, (0, 0, 0)), (0.1, (-back, 0, 0)), (0.28, (-back * 0.4, 0, 0)), (0.5, (0, 0, 0))])
     c = M.sink(c, [(0.0, (0, 0, 0)), (0.12, (0, -dip, 0)), (0.3, (0, -dip * 0.35, 0)), (0.5, (0, 0, 0))])
+    c = settle_feet(c, 0.06, 0.06 + settle)
     return c, t
 
 
@@ -158,7 +197,8 @@ def b_dash():
     tgt = pel + cur
     body = M.reach(body, "l", [(t, tuple(tgt[i]), 1.0) for i, t in enumerate(body.times)], pole=(1.0, -0.5, -0.3), keep_hand=False)
     rise = M.seg(M.load("gs_idle"), 0.0, 0.4)
-    return M.cat(body, rise, blend=0.22)
+    c = M.cat(body, rise, blend=0.22)
+    return settle_feet(c, body.length - 0.24, body.length + 0.02)
 
 
 def h_dash():
@@ -186,7 +226,8 @@ def h_dash():
                     A.R_AXIS, [(0.0, (0, 0, 1)), (0.34, (0.0, 0.3, 1.0)), (0.5, (0.0, 0.3, 1.0))])
     body = A.fingers(body)
     tail = A.solve(*A.stance(0.36, t0=0.1), 0.0, 0.0)
-    return M.cat(body, tail, blend=0.18)
+    c = M.cat(body, tail, blend=0.22)
+    return settle_feet(c, body.length - 0.24, body.length + 0.02)
 
 
 def l_dash():
@@ -215,7 +256,9 @@ def l_dash():
     kl = [(0.0, (0.25, 0.25, 0.15)), (0.1, (0.2, 0.15, 0.3)), (0.2, (0.62, 0.42, 0.1)), (0.42, (0.3, 0.2, 0.1))]
     tl = pel + M._keys_curve(c.times, kl, 3)
     c = M.reach(c, "l", [(t, tuple(tl[i]), 1.0) for i, t in enumerate(c.times)], pole=(1.0, -0.3, -0.3), keep_hand=False)
-    return M.cat(c, M.seg(idle, 0.0, 0.3), blend=0.16)
+    L = c.length
+    c = M.cat(c, M.seg(idle, 0.0, 0.4), blend=0.24)
+    return settle_feet(c, L - 0.26, L + 0.02)
 
 
 def walks():
@@ -242,7 +285,9 @@ def walks():
 
 def check(c, name):
     k, f = spread(c)
-    print(f"  {name:10s} {c.length:4.2f}초 · 윗몸 {lean(c):4.1f}° · 무릎 너비 {k:.3f} · 발 너비 {f:.3f}")
+    _, P = M.fk(c)
+    vmax = max(float((np.linalg.norm(np.diff(P[b], axis=0), axis=1) / np.diff(c.times)).max()) for b in ("foot_l", "foot_r"))
+    print(f"  {name:10s} {c.length:4.2f}초 · 윗몸 {lean(c):4.1f}° · 무릎 너비 {k:.3f} · 발 너비 {f:.3f} · 발 가장 빠름 {vmax:4.1f}m/s")
 
 
 if __name__ == "__main__":

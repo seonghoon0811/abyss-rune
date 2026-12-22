@@ -44,6 +44,7 @@ var approach: float = 0.85
 var buffer: float = 0.3
 var strike: int = -1            ## 이번 칸이 타격 순간이면 타 번호(World가 판정 후 -1로)
 var swing_dir := Vector2.RIGHT  ## 이번 타가 향하는 쪽
+var step_on := false            ## 이번 타에 앞으로 내딛나(타 처음에 정함 — 보기가 내딛는 동작을 고름, g1.3.265 다듬기)
 var _since_combo: float = 99.0  ## 마지막 타가 끝난 뒤 지난 시간
 var _attack_buf: float = -1.0   ## 기억해 둔 공격 입력 남은 시간
 var _dash_buf: float = -1.0
@@ -453,7 +454,11 @@ func _tick_attack(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 	_turn_toward(swing_dir.angle(), dt)
 	# 내딛기(g1.3.107): 준비 40%부터 판정까지 앞으로 step m — 대검 무게를 몸이 싣는다(제자리 팔 휘두름 = '파리채')
 	var step := float(h.get("step", 0.0))
-	if step > 0.0 and w != null and _blocked_ahead(w):
+	if act_t <= dt + 0.0001:
+		# 이번 타에 내딛나를 타 처음에 정한다(g1.3.265 다듬기) — 보기가 내딛는 동작(앞발 들어 내딛고 뒷발 끌어 붙임)과
+		# 디딘 채 베는 동작 중 하나를 고른다(ActorView.COMBO_CLIPS step_anim). 중간에 적이 붙으면 아래에서 그대로 멈춘다.
+		step_on = step > 0.0 and not (w != null and _blocked_ahead(w))
+	if not step_on or (step > 0.0 and w != null and _blocked_ahead(w)):
 		step = 0.0   # 앞에 적 몸이 칼끝 거리 안에 있으면 그 자리에서 벤다(지나쳐 뒤를 베지 않게)
 	if step > 0.0 and act_t > wu * 0.4 and act_t - dt < wu:
 		var span := minf(act_t, wu) - maxf(act_t - dt, wu * 0.4)
