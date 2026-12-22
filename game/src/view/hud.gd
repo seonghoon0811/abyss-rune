@@ -456,6 +456,10 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"hold_freed":
 				show_banner("거점 해방 · %s" % str(e["name"]), 2)
 				_say("%s · 이곳 등불이 귀환 지점이 되었다 · 빛 플라스크 충전" % str(e["text"]))
+			&"boss_phase":
+				show_banner(str(e["name"]), 1)
+			&"relay_lit":
+				_say("계단 앞 룬이 켜졌다 · 교대 시각이다")
 			&"horde_start":
 				show_banner(str(e["name"]), 2)
 				if str(e["say"]) != "":

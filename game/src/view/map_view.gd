@@ -147,7 +147,7 @@ func build(m: MapDef, grid: NavGrid) -> void:
 	if map.kind == "dungeon":
 		if halls == null:   # 건물이 있는 지하·높은 곳(g1.3.178)은 바닥·벽도 HallView가 짓는다
 			_build_dungeon_shell()
-		if below != null:
+		if map.theme == "tower":
 			_build_below()
 	else:
 		_build_ground()
@@ -181,10 +181,11 @@ const BELOW_Y := -17.0       ## 등탑 위에서 내려다본 아래 땅 높이
 
 ## 등탑 위(theme tower, g1.3.178): 아래에 수도원 지붕들이 안개에 잠겨 내려다보인다. 두 지도의 좌표가 같아 그대로 겹친다.
 func _build_below() -> void:
-	var hv := HallView.new()
-	hv.position.y = BELOW_Y
-	add_child(hv)
-	hv.build_roofs(self, below)
+	if below != null:
+		var hv := HallView.new()
+		hv.position.y = BELOW_Y
+		add_child(hv)
+		hv.build_roofs(self, below)
 	var mesh := PlaneMesh.new()
 	mesh.size = Vector2(260, 260)
 	var mi := MeshInstance3D.new()

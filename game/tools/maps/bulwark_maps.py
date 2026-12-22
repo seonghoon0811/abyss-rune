@@ -31,7 +31,7 @@ def _top(B):
     k.mark('edge', 'edge', (0, 0), r0=R0, r=R, keep=34.0, keep_yaw=45.0)
     k.mark('mb_drall', 'reward', (2.12, 2.12), reward='boss', name='교대 없는 문지기 드랄', flag='bulwark_boss', look='reliquary', cache_name='보초의 궤')
     k.mark('back', 'exit', (0, -19.2), to='field_01', r=1.5, arrive=[108.0, -108.0], name='보루 아래로', look='slope')
-    k.drifts((-9.5, -7.5, 130, 3.0), (10.2, -6.0, 230, 2.8), (6.0, 11.0, 330, 2.8))
+    k.drifts((-4.6, -4.4, 130, 2.4), (5.6, 1.8, 230, 2.2), (2.6, -17.0, 330, 2.0))   # 무너지는 고리(8m 밖)에는 두지 않는다
     zones = [dict(id='b1', name='옥탑', areas=['b_top', 'b_stair'], packs=0, gap=12, safe=6)]
     return dict(_note='외성 보루 옥탑. bulwark_maps.py로 만든 파일 — 직접 고치지 말고 스크립트를 고친다.',
                 id='bulwark_top', name='무너진 외성 보루 · 옥탑', kind='dungeon', spawn=list(q(0, -15.6)), theme='tower', dark=False, faction='garrison',

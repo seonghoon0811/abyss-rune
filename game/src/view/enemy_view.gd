@@ -67,6 +67,9 @@ var _air := 0.0               ## 보스 도약 높이(화면, 규칙 air를 부�
 var _move_n := -1             ## 동작을 건 기술 번호(g1.3.110)
 var _anim_i := 0              ## 기술 동작 목록에서 다음에 걸 칸
 var _groggy_t := 0.0
+var _note: Label3D            ## 상태 알림(무력화·문짝이 박혔다, g1.3.231)
+var _note_t := 0.0
+var _drop_gate := false       ## 셋째 단계: 팔의 문짝을 내려놓음
 const AURA_SHADER: Shader = preload("res://src/view/shaders/rank_aura.gdshader")
 const NOISE_TEX: Texture2D = preload("res://assets/fx/trail_noise.png")
 const TWIST_COL := Color(0.604, 0.353, 0.525)   ## 뒤틀린 룬 #9a5a86(아트 규칙 0-4)
@@ -208,6 +211,8 @@ func _drive_anim(delta: float) -> void:
 	var st := int(e.state)
 	var entered := st != _last_state
 	_last_state = st
+	if e.state != Enemy.State.GROGGY:
+		model.position.x = 0.0
 	match e.state:
 		Enemy.State.IDLE:
 			model.play(_loco[0], 0.3)
@@ -246,6 +251,16 @@ func _drive_anim(delta: float) -> void:
 		Enemy.State.MOVE:
 			_drive_move(e)
 		Enemy.State.GROGGY:
+			if e.daze_why == "relay":   # 교대: 휘청이지 않고 문짝을 내리고 선다(g1.3.231)
+				if entered:
+					model.play("crouch", 0.45, 0.6)
+				return
+			if e.daze_why == "wedge":   # 담에 박힌 문짝을 빼느라 버틴다
+				if entered:
+					model.play_from("sword_dash", 0.5, 0.05, 0.05)
+				_groggy_t += delta
+				model.position.x = sin(_groggy_t * 34.0) * 0.035
+				return
 			# 무력화(g1.3.110): 크게 휘청였다가 무릎 꿇고 버팀(로아 무력화) — 머리 위에 「무력화」
 			if entered:
 				model.restart("knockback", 0.06, 1.0)
@@ -403,8 +418,49 @@ func bark(text: String, col: Color, whisper: bool) -> void:
 	_bark.visible = true
 
 
+## 상태 알림(무력화 · 문짝이 박혔다): 대사와 다른 줄 — 막대 밑에 짧게 떠올랐다 사라진다(g1.3.231, 말과 겹쳐 지우던 것).
+func note(text: String, col: Color) -> void:
+	if _note == null:
+		_note = Label3D.new()
+		_note.font = UiKit.serif()
+		_note.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_note.no_depth_test = true
+		_note.pixel_size = 0.0062
+		_note.font_size = 40
+		_note.outline_size = 14
+		_note.outline_modulate = Color(0.03, 0.02, 0.02, 0.92)
+		_note.render_priority = 9
+		add_child(_note)
+	_note.text = text
+	_note.modulate = col
+	_note_t = 1.7
+	_note.visible = true
+
+
+## 단계가 바뀜: 드랄은 셋째 단계에서 문짝을 세워 두고 싸운다 → 팔의 문짝을 끈다(문짝 마디 = tools/assets/split_gate.py).
+func on_phase(n: int) -> void:
+	var gate := model.find_child("Drall_Gate", true, false) as Node3D
+	if gate != null:
+		_drop_gate = n >= 3
+		if not _drop_gate:
+			gate.visible = true
+
+
+func _sync_gate() -> void:
+	var gate := model.find_child("Drall_Gate", true, false) as Node3D
+	if gate != null:
+		gate.visible = not (_drop_gate and enemy.guard.is_empty() and not (enemy.state == Enemy.State.MOVE and str(enemy.move.get("id", "")) == "gate_plant" and enemy.state_t < 1.3))
+
+
 func _update_bar(cam_basis: Basis, delta: float) -> void:
 	var e := enemy
+	if _drop_gate:
+		_sync_gate()
+	if _note != null and _note.visible:
+		_note_t -= delta
+		_note.position = Vector3(0, e.height * scale_k * 0.55 + (1.7 - _note_t) * 0.35, 0)
+		_note.modulate.a = clampf(_note_t / 0.5, 0.0, 1.0)
+		_note.visible = _note_t > 0.0
 	if _bark != null and _bark.visible:
 		_bark_t -= delta
 		_bark.position = Vector3(0, e.height * scale_k + 1.2, 0)   # g1.3.168: 이름과 한 줄 띄움(지적 13)

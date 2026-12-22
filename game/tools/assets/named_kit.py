@@ -189,5 +189,45 @@ def nm_urns26(s):
     return A._done('nm_urns26', bm)
 
 
-MAKERS = [nm_millstone, nm_pot, nm_ledger, nm_climber, nm_crowpole, nm_gravestone, nm_halo, nm_wick, nm_watchlamp, nm_yoke, nm_ember, nm_quarry, nm_urns26]
+def nm_glass(s):
+    """등에 박힌 등불 유리 조각들(굶주린 순례자 엘다): 손이 안 닿는 자리라 아무도 빼 주지 못했다. 빛 도는 큰 조각 셋 + 잔 조각."""
+    bm = bmesh.new(); rng = random.Random(s)
+    big = ((-.16, .02, -34, 1.1, .3), (.1, .1, 12, 1.35, .34), (.3, -.1, 48, .92, .26), (-.3, -.2, -66, .72, .2), (.02, -.26, -8, .6, .2))
+    for i, (x, z, a, h, w) in enumerate(big + tuple((rng.uniform(-.28, .28), rng.uniform(-.34, .14), rng.uniform(-80, 80), rng.uniform(.26, .42), .1) for _ in range(6))):
+        b = set(bm.verts); t = .035 if i < 5 else .02; o = rng.uniform(-.25, .25) * w
+        A.K2._loft(bm, [[V(-w * .3, -t, -.08), V(w * .3, -t, -.08), V(w * .3, t, -.08), V(-w * .3, t, -.08)], [V(-w * .5, -t, h * .4), V(w * .5, -t, h * .3), V(w * .5, t, h * .3), V(-w * .5, t, h * .4)], [V(o - .01, -t * .4, h), V(o + .02, -t * .4, h * .96), V(o + .02, t * .4, h * .96), V(o - .01, t * .4, h)]], A.LC if i in (0, 1, 2) else A.CI)
+        if i < 5: _beam(bm, (-w * .5, 0, h * .36), (o, 0, h), .03, .09, A.AL)   # 창틀이 딸려 온 가장자리
+        _at(bm, b, _T(x, .13, z) @ _rot('Y', a) @ _rot('X', -52 + rng.uniform(-8, 8)))
+    return A._done('nm_glass', bm)
+
+
+def nm_debts(s):
+    """빚 받는 네드: 외상 막대(눈금 새긴 나무쪽) 다발을 부채처럼 지고, 허리께에 쇠돈 꾸러미."""
+    bm = bmesh.new(); rng = random.Random(s)
+    for k in range(9):
+        a = math.radians(-64 + 16 * k); l = rng.uniform(.8, 1.1); d = V(math.sin(a), 0, math.cos(a)); c = V(0, .2 + .02 * (k % 2), -.3)
+        A.C._beam(bm, c + d * .2, c + d * l, .1, .035, A.WD if k % 3 else A.PA)
+        for n in range(rng.randint(3, 7)): q = c + d * (l - .08 - n * .07); A.T._strip(bm, q - d.cross(V(0, 1, 0)) * .04 + V(0, .024, 0), q + d.cross(V(0, 1, 0)) * .04 + V(0, .024, 0), V(0, 1, 0), .018, A.DK)
+    b = set(bm.verts); A._hoop(bm, .3, .34, -.03, .03, A.IR, 8); _at(bm, b, _T(0, .24, -.16) @ _rot('X', 88))
+    for x in (-.3, .34):                                                                     # 돈 꾸러미: 가운데 뚫린 쇠돈을 줄에 꿴 것
+        for n in range(11): b = set(bm.verts); A._tube(bm, [(-.012, .072), (.012, .072)], A.AL if n % 4 else A.GG, 8); _at(bm, b, _T(x + math.sin(n * .5) * .03, .24, -.2 - n * .036) @ _rot('X', rng.uniform(-14, 14)))
+    _straps(bm)
+    return A._done('nm_debts', bm)
+
+
+def nm_candles(s):
+    """촛농 사제: 어깨에서 머리 뒤까지 층층이 켠 초, 굳은 촛농이 등을 타고 흘러내린다."""
+    bm = bmesh.new(); rng = random.Random(s)
+    for r, z, n, y in ((.52, .06, 9, .16), (.4, .3, 7, .24), (.24, .54, 5, .3)):
+        for k in range(n):
+            a = math.radians(-78 + 156 * k / (n - 1)); x = math.sin(a) * r; zz = z + math.cos(a) * .1
+            A._tube(bm, [(zz - .1, .05), (zz - .03, .1), (zz, .1)], A.WX, 8, (x, y)); A._candle(bm, x, y, zz, rng.uniform(.14, .34), k != n // 2 - 1)
+        for k in range(n - 1):
+            a0, a1 = (math.radians(-78 + 156 * q / (n - 1)) for q in (k, k + 1)); _beam(bm, (math.sin(a0) * r, y, z + math.cos(a0) * .1 - .05), (math.sin(a1) * r, y, z + math.cos(a1) * .1 - .05), .06, .06, A.IR)
+    for k in range(13):                                                                        # 흘러내려 굳은 촛농 줄기
+        x = -.42 + k * .07 + rng.uniform(-.02, .02); l = rng.uniform(.3, .85); A._tube(bm, [(.1 - l, .012), (.1 - l * .85, .04), (.02, .035), (.12, .055)], A.WX, 6, (x, .19 + rng.uniform(-.02, .04)))
+    return A._done('nm_candles', bm)
+
+
+MAKERS = [nm_millstone, nm_pot, nm_ledger, nm_climber, nm_crowpole, nm_gravestone, nm_halo, nm_wick, nm_watchlamp, nm_yoke, nm_ember, nm_quarry, nm_urns26, nm_glass, nm_debts, nm_candles]
 def makers() -> dict: return {f.__name__: (lambda f=f, i=i: f(900 + i)) for i, f in enumerate(MAKERS)}

@@ -30,8 +30,10 @@ var vfx: VfxKit                       ## 타격 번쩍·불티 줄·잔상 띠·
 var class_fx: ClassFx                  ## 길잡이·점등사 화살·탄·바닥 빛·표식·등불막(g1.3.114)
 var glyph_fx: RuneGlyphFx              ## 룬 문자 쓰기·새겨짐·남음(g1.3.125, 기준서 v3)
 var _enemy_views: Dictionary = {}      ## 적 id → EnemyView
+var arena: ArenaView                   ## 담·교대 자리·무너지는 옥탑·세워 둔 문짝·굳은 촛농(g1.3.231)
 var enemy_shots: EnemyShots            ## 적 투사체 그림(g1.3.129)
 var _shot_looks: Dictionary = {}       ## 적 종류 → 투사체 모양(bolt·orb·ray)
+var _pending_says: Dictionary = {}     ## 적 id → 그림이 생기기 전에 온 말(BossRules)
 var _pending_barks: Dictionary = {}    ## 적 id → 그림이 생기기 전에 온 대사 소식(g1.3.71)
 var hovered_id := -1                   ## 커서 아래 적(main이 명령에 넣는다)
 var hovered_use := -1                  ## 커서 아래 상호작용 항목(g1.3.126, main이 명령에 넣는다)
@@ -58,6 +60,8 @@ func setup(w: World) -> void:
 			_shot_looks[k] = str(((c as Dictionary)["shot"] as Dictionary).get("look", "bolt"))
 	vfx = VfxKit.new()
 	add_child(vfx)
+	arena = ArenaView.new()
+	add_child(arena)
 	class_fx = ClassFx.new()
 	add_child(class_fx)
 	class_fx.setup(world, player_view, skill_fx, fx)
@@ -131,7 +135,9 @@ func build_map(id: String) -> void:
 	mv.visible = false
 	add_child(mv)
 	if m.theme == "tower":
-		mv.below = world.data.map(m.id.get_slice("_", 0) + "_01")   # 내려다보이는 아래 지도
+		var low := m.id.get_slice("_", 0) + "_01"
+		if (world.data.balance["world"]["maps"] as Array).has(low):
+			mv.below = world.data.map(low)   # 내려다보이는 아래 지도(없으면 안개만 — 외성 보루 안쪽은 아직 지도가 없다)
 	mv.build(m, nav)
 	_views[id] = mv
 
@@ -213,6 +219,7 @@ func lower_graphics() -> String:
 func on_events(list: Array[Dictionary]) -> void:
 	for e in list:
 		class_fx.on_event(e)
+		arena.on_event(e)
 		match e["kind"]:
 			&"map_loaded":
 				_rebuild_map()
@@ -320,9 +327,29 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"boss_groggy":
 				var gv: EnemyView = _enemy_views.get(int(e["id"]))
 				if gv != null:
-					gv.bark("무력화!", Color(1.0, 0.84, 0.5), false)
+					match str(e.get("why", "")):
+						"wedge":
+							gv.note("문짝이 박혔다", Color(1.0, 0.84, 0.5))
+						"relay":
+							gv.note("문짝을 내렸다", ArenaView.SIGNAL)   # 말은 relay_bell이 한다
+						_:
+							gv.note("무력화!", Color(1.0, 0.84, 0.5))
 					fx.shock(gv.position + Vector3(0, 0.1, 0), 3.0, 0.5, Color(1.0, 0.8, 0.45))
 				_shake_req = maxf(_shake_req, 0.25)
+			&"enemy_say", &"relay_bell":   # 그 싸움에서만 하는 말(BossRules)
+				var sv: EnemyView = _enemy_views.get(int(e["id"]))
+				if sv != null and str(e["text"]) != "":
+					sv.bark(str(e["text"]), Color(0.93, 0.9, 0.82), false)
+				elif sv == null:
+					_pending_says[int(e["id"])] = str(e["text"])
+			&"boss_phase":
+				var bv2: EnemyView = _enemy_views.get(int(e["id"]))
+				if bv2 != null:
+					bv2.on_phase(int(e["phase"]))
+				_shake_req = maxf(_shake_req, 0.3)
+			&"arena_reset":
+				for v: EnemyView in _enemy_views.values():
+					v.on_phase(1)
 			&"player_hurt":
 				var from: Vector2 = e["from"]
 				var at := player_view.position
@@ -474,7 +501,8 @@ func _on_swing(e: Dictionary) -> void:
 
 ## 카메라 흔들기 요청을 꺼낸다(한 번 꺼내면 0).
 func take_shake() -> float:
-	var s := maxf(_shake_req, skill_fx.take_shake())
+	var s := maxf(maxf(_shake_req, skill_fx.take_shake()), arena.shake)
+	arena.shake = 0.0
 	_shake_req = 0.0
 	return s
 
@@ -659,6 +687,9 @@ func _render_enemies(alpha: float) -> void:
 			if _pending_barks.has(e.id):
 				_say_bark(v, _pending_barks[e.id])
 				_pending_barks.erase(e.id)
+			if _pending_says.has(e.id):
+				v.bark(_pending_says[e.id], Color(0.93, 0.9, 0.82), false)
+				_pending_says.erase(e.id)
 		v.hovered = e.id == hovered_id
 		var p := e.pos
 		v.render(alpha, delta, Vector2(focus.x, focus.z).distance_to(p), cam_basis)
@@ -819,6 +850,7 @@ func _rebuild_map() -> void:
 	for id: String in _views:
 		(_views[id] as MapView).visible = id == world.map.id
 	map_view = _views[world.map.id]
+	arena.build(world, map_view, fx, vfx)
 	if _travel == null:
 		_travel = TravelMarks.new()
 		add_child(_travel)
