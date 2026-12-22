@@ -521,6 +521,8 @@ func _on_interact_done(e: Dictionary) -> void:
 		"altar":
 			_say("룬 제단의 축복 · 무기 피해 +%d%% · %d초%s" % [roundi(float(e["buff"]) * 100.0), roundi(float(e["buff_time"])),
 				(" · 탁본 %d장이 공명함" % int(e["rubbings"])) if int(e.get("rubbings", 0)) > 0 else ""])
+		"window":
+			pass   # 말로 알리지 않는다: 불이 꺼지고 사람들이 앉는 것으로 안다(기획서 20)
 		_:
 			_say("%s%s" % [str(e["name"]), (" · " + ", ".join(got)) if not got.is_empty() else " · 빈손"])
 	if str(e.get("text", "")) != "":

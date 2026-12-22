@@ -1,0 +1,242 @@
+{
+ "_note": "대심연 모래의 왕국 시험 구간(기획서 20). tools/maps/abyss_map.py가 만듦. 그림은 src/view/abyss_view.gd.",
+ "id": "abyss_01",
+ "name": "모래의 왕국",
+ "kind": "field",
+ "theme": "abyss",
+ "dark": false,
+ "faction": "",
+ "boss_name": "",
+ "depth": "대심연",
+ "about": "",
+ "spawn": [
+  41.5,
+  40.0
+ ],
+ "areas": [
+  {
+   "id": "door",
+   "shape": "rect",
+   "min": [
+    38,
+    36
+   ],
+   "max": [
+    54,
+    44
+   ],
+   "look": "ancient"
+  },
+  {
+   "id": "stair",
+   "shape": "rect",
+   "min": [
+    50.5,
+    20
+   ],
+   "max": [
+    53.5,
+    36.5
+   ],
+   "look": "ancient"
+  },
+  {
+   "id": "still",
+   "shape": "rect",
+   "min": [
+    44,
+    8
+   ],
+   "max": [
+    56,
+    20.5
+   ],
+   "look": "ancient"
+  },
+  {
+   "id": "alley",
+   "shape": "rect",
+   "min": [
+    15,
+    10.5
+   ],
+   "max": [
+    44.5,
+    17.5
+   ],
+   "look": "ancient"
+  },
+  {
+   "id": "well",
+   "shape": "circle",
+   "c": [
+    8,
+    14
+   ],
+   "r": 9,
+   "look": "ancient"
+  },
+  {
+   "id": "tunnel",
+   "shape": "rect",
+   "min": [
+    4.5,
+    -23
+   ],
+   "max": [
+    7.5,
+    6
+   ],
+   "look": "ancient"
+  },
+  {
+   "id": "ledge",
+   "shape": "poly",
+   "look": "ancient",
+   "pts": [
+    [
+     -9,
+     -30
+    ],
+    [
+     -4,
+     -23
+    ],
+    [
+     14,
+     -22.5
+    ],
+    [
+     19,
+     -27
+    ],
+    [
+     15,
+     -34
+    ],
+    [
+     6,
+     -37
+    ],
+    [
+     -1,
+     -38.5
+    ],
+    [
+     -7,
+     -36
+    ]
+   ]
+  }
+ ],
+ "blocks": [
+  {
+   "shape": "circle",
+   "c": [
+    8,
+    14
+   ],
+   "r": 2.3,
+   "look": "well",
+   "h": 1.0
+  },
+  {
+   "shape": "rect",
+   "min": [
+    30.6,
+    10.5
+   ],
+   "max": [
+    32.6,
+    11.7
+   ],
+   "look": "bench",
+   "h": 0.6
+  },
+  {
+   "shape": "rect",
+   "min": [
+    35.4,
+    10.5
+   ],
+   "max": [
+    37.6,
+    11.7
+   ],
+   "look": "bench",
+   "h": 0.6
+  }
+ ],
+ "landmarks": [],
+ "markers": [
+  {
+   "id": "w_first",
+   "type": "interact",
+   "what": "window",
+   "look": "abyss_window",
+   "name": "금빛 창",
+   "at": [
+    34,
+    11.1
+   ],
+   "yaw": 0,
+   "street": "alley"
+  },
+  {
+   "id": "still",
+   "type": "still",
+   "at": [
+    50,
+    14
+   ],
+   "r": 5.0,
+   "sec": 5.0
+  },
+  {
+   "id": "vista",
+   "type": "vista",
+   "at": [
+    2,
+    -31
+   ],
+   "r": 9.5,
+   "zoom": 2.2,
+   "sec": 2.5,
+   "hold": 20.0
+  }
+ ],
+ "zones": [
+  {
+   "id": "quiet",
+   "name": "닫힌 문 앞",
+   "areas": [
+    "door",
+    "stair",
+    "still"
+   ],
+   "camp": true
+  },
+  {
+   "id": "street",
+   "name": "첫 골목",
+   "areas": [
+    "alley",
+    "well"
+   ],
+   "faction": "abyss_sand",
+   "gap": 7,
+   "packs": 5,
+   "safe": 0
+  },
+  {
+   "id": "vista",
+   "name": "발밑의 수도",
+   "areas": [
+    "tunnel",
+    "ledge"
+   ],
+   "camp": true
+  }
+ ],
+ "props": []
+}

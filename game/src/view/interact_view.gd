@@ -44,6 +44,7 @@ const LOOKS := {
 	"rubble_rift": [["crystal_cluster_a", 0.0, -0.2, 1.3, 0.0, 0.0], ["crystal_cluster_b", 0.7, 0.3, 0.8, 40.0, 0.0],
 		["rubble_a", -0.6, 0.4, 0.55, 60.0, 0.0], ["crystal_cluster_b", -0.8, -0.3, 0.6, -30.0, 0.0]],
 	"cage": [["cage", 0.0, 0.0, 2.0, 0.0, 0.0]],
+	"abyss_window": [],   # 창은 벽에 붙어 있다(AbyssView가 짓는다) — 여기서는 이름표와 티끌만
 }
 ## 부서진 뒤 남는 것(납작하게 흩어진 조각)
 const BROKEN := {
@@ -262,6 +263,8 @@ func _done_name(it: Dictionary) -> String:
 			return str(it["name"]) + " · 탁본함"
 		"altar":
 			return "축복받은 룬 제단"
+		"window":
+			return "꺼진 창"
 	return str(it["name"])
 
 

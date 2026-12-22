@@ -59,7 +59,7 @@ func _boot() -> void:
 
 	var arg_class := _class_from_args()
 	Growth.open_all_default = not _human_start()   # 사람: 레벨 1 평타만 · 도구: 모두 열기
-	world = World.new(data, _seed_from_args())
+	world = World.new(data, _seed_from_args(), _map_from_args())
 	if arg_class != "":
 		world.set_class(arg_class)   # 시험 도구·바로 시작: --class=hunter|mage|berserker
 		world.events.drain()
@@ -136,7 +136,7 @@ func _boot() -> void:
 
 ## 사람이 켠 게임인가(시험·촬영 도구·--class= 바로 시작·--open-all이 아님).
 func _human_start() -> bool:
-	return auto_graphics and _class_from_args() == "" and not OS.get_cmdline_user_args().has("--open-all")
+	return auto_graphics and _class_from_args() == "" and _map_from_args() == "" and not OS.get_cmdline_user_args().has("--open-all")
 
 
 ## 캐릭터 고르기 열기(멈춤).
@@ -254,6 +254,15 @@ func _key_rows() -> Array:
 	rows.append(["Tab · M", "큰 지도"])
 	rows.append(["F3 · F4", "프레임 표시 · 그래픽 단계"])
 	return rows
+
+
+## 시험 구간 바로 열기: --map=abyss_01 (없는 이름이면 보통 시작)
+func _map_from_args() -> String:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--map="):
+			var id := arg.substr(6)
+			return id if FileAccess.file_exists("res://data/maps/%s.json" % id) else ""
+	return ""
 
 
 func _class_from_args() -> String:
