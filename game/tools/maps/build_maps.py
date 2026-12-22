@@ -462,8 +462,8 @@ def old_zone_fantasy():
     # 결정 무리는 걷는 곳 가장자리 2m 바깥(바깥 숲 띠 안이면 나무에 가려 안 보임)
     for (x, y), yaw in (((67.4, -60.6), 20), ((127.4, -60.6), 140), ((43.1, -54.9), 250), ((19.8, -48.2), 80),
                         ((112.1, -18.9), 310), ((173.1, -116.9), 190)):
-        P.append(prop('crystal_cluster_a' if int(x) % 2 == 0 else 'crystal_cluster_b', (x, y), yaw))
-        P.append(prop('glow_shrooms', (x - 1.6, y + 1.4), yaw + 90))
+        P.append(prop('crystal_cluster_a' if int(x) % 2 == 0 else 'crystal_cluster_b', (x, y), yaw, sunk=True))
+        P.append(prop('glow_shrooms', (x - 1.6, y + 1.4), yaw + 90, sunk=True))
     return P
 
 
@@ -522,8 +522,9 @@ def world_regions():
         # 숲 어귀: 무너진 관문(길이 막힘) — 관문 너머(걷는 곳 밖)로 청록 빛이 새어 나온다(빛 결정 숲 예고)
         prop('rubble_b', (-11.0, -101.5), 20), prop('rubble_a', (-6.5, -102.0), 0), prop('ruin_beam', (-9.0, -101.0), 80),
         prop('ward_post', (-14.0, -99.5), 20, r=0.3, h=1.9), prop('ward_post', (-4.5, -100.0), 300, r=0.3, h=1.9),
-        prop('crystal_cluster_a', (-14.0, -110.0), 30), prop('crystal_cluster_b', (-6.0, -111.5), 160),
-        prop('glow_shrooms', (-10.0, -112.0), 0), prop('crystal_cluster_b', (-18.5, -108.0), 250),
+        # 관문 너머 비탈 위 결정(g1.3.180): 발자국 가장 낮은 땅에 두면 비탈에 통째로 묻혀 → 가운데 땅 높이(sunk)
+        prop('crystal_cluster_a', (-14.0, -110.0), 30, sunk=True), prop('crystal_cluster_b', (-6.0, -111.5), 160, sunk=True),
+        prop('glow_shrooms', (-10.0, -112.0), 0, sunk=True), prop('crystal_cluster_b', (-18.5, -108.0), 250, sunk=True),
         prop('ash_lying_b', (-12.5, -97.5), 230, r=0.5, h=0.35),
         prop('rubble_b', (9.0, -95.5), 20), prop('cairn', (24.5, -104.5), 0, r=0.7, h=1.5),
         prop('rune_stone', (16.5, -102.5), 30, r=0.6, h=2.1), prop('traveler_pack', (38.5, -107.5), 10, r=0.6, h=0.6),

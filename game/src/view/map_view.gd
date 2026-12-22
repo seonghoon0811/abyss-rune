@@ -2590,7 +2590,9 @@ func _build_props() -> void:
 		var n := _model_node(model, at, w, -1.0 if w > 0.0 else kit.aabb(model).size.y, yaw, 0.0)
 		if model in RUNETECH_SUNK or model in WORLD_SUNK or bool(pr.get("sunk", false)):
 			# 땅속까지 지은 조각(룬 공학 유적 · g1.3.77 야영지 2판의 고대 석재 받침·묻힌 룬 핵): 모델 원점 = 땅
-			n.position.y = 0.0
+			n.position.y = terrain.height_at(at) if terrain else 0.0
+		else:
+			n.position.y += prop_ground(model, at, w, yaw)
 		add_child(n)
 		if model in SHADOW_PROXY:
 			_shadow_proxy(n, model)
@@ -2605,6 +2607,23 @@ func _build_props() -> void:
 		elif model == "rune_lamp" and map.kind == "dungeon":
 			_pools.append(Vector4(at.x, at.y, 2.2, 0.6))   # 던전 어둠 속 꺼진 등불: 바닥에 희미한 룬 빛만(찾을 수 있게, 불빛 수 그대로)
 		_prop_light(model, pr, at, yaw)
+
+
+## 소품 밑면 높이(g1.3.180, 성훈 님 지적 27번 「판잣집이 돌 기단째 땅 위에 떠 있다」): 높낮이 땅에서 발자국(5×5 점) 중
+## 가장 낮은 땅에 밑면을 둔다 — 어디도 뜨지 않는다(비탈 위쪽은 땅에 박힘). 예전엔 땅 높이와 상관없이 0에 두어
+## 꺼진 땅 위는 뜨고 둔덕 위는 통째로 묻혔다. float_audit도 같은 규칙으로 잰다.
+func prop_ground(model: String, at: Vector2, w: float, yaw: float) -> float:
+	if terrain == null:
+		return 0.0
+	var bb := kit.aabb(model)
+	var s := w / maxf(bb.size.x, bb.size.z) if w > 0.0 else 1.0
+	var hx := bb.size.x * s * 0.5
+	var hz := bb.size.z * s * 0.5
+	var lo := INF
+	for a: float in [-1.0, -0.5, 0.0, 0.5, 1.0]:
+		for b: float in [-1.0, -0.5, 0.0, 0.5, 1.0]:
+			lo = minf(lo, terrain.height_at(at + Vector2(a * hx, b * hz).rotated(-yaw)))
+	return lo
 
 
 ## 야영지 사람 옷 색(g1.3.68): 지도 데이터에 tint가 없는 사람의 기본값 — MakeHuman 몸 세 벌을 아홉 명이 나눠 입으니

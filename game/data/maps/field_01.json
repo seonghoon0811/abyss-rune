@@ -5654,7 +5654,8 @@
     -14.0,
     -110.0
    ],
-   "yaw": 30
+   "yaw": 30,
+   "sunk": true
   },
   {
    "m": "crystal_cluster_b",
@@ -5662,7 +5663,8 @@
     -6.0,
     -111.5
    ],
-   "yaw": 160
+   "yaw": 160,
+   "sunk": true
   },
   {
    "m": "glow_shrooms",
@@ -5670,7 +5672,8 @@
     -10.0,
     -112.0
    ],
-   "yaw": 0
+   "yaw": 0,
+   "sunk": true
   },
   {
    "m": "crystal_cluster_b",
@@ -5678,7 +5681,8 @@
     -18.5,
     -108.0
    ],
-   "yaw": 250
+   "yaw": 250,
+   "sunk": true
   },
   {
    "m": "ash_lying_b",
@@ -8084,7 +8088,8 @@
     67.4,
     -60.6
    ],
-   "yaw": 20
+   "yaw": 20,
+   "sunk": true
   },
   {
    "m": "glow_shrooms",
@@ -8092,7 +8097,8 @@
     65.8,
     -59.2
    ],
-   "yaw": 110
+   "yaw": 110,
+   "sunk": true
   },
   {
    "m": "crystal_cluster_b",
@@ -8100,7 +8106,8 @@
     127.4,
     -60.6
    ],
-   "yaw": 140
+   "yaw": 140,
+   "sunk": true
   },
   {
    "m": "glow_shrooms",
@@ -8108,7 +8115,8 @@
     125.8,
     -59.2
    ],
-   "yaw": 230
+   "yaw": 230,
+   "sunk": true
   },
   {
    "m": "crystal_cluster_b",
@@ -8116,7 +8124,8 @@
     43.1,
     -54.9
    ],
-   "yaw": 250
+   "yaw": 250,
+   "sunk": true
   },
   {
    "m": "glow_shrooms",
@@ -8124,7 +8133,8 @@
     41.5,
     -53.5
    ],
-   "yaw": 340
+   "yaw": 340,
+   "sunk": true
   },
   {
    "m": "crystal_cluster_b",
@@ -8132,7 +8142,8 @@
     19.8,
     -48.2
    ],
-   "yaw": 80
+   "yaw": 80,
+   "sunk": true
   },
   {
    "m": "glow_shrooms",
@@ -8140,7 +8151,8 @@
     18.2,
     -46.8
    ],
-   "yaw": 170
+   "yaw": 170,
+   "sunk": true
   },
   {
    "m": "crystal_cluster_a",
@@ -8148,7 +8160,8 @@
     112.1,
     -18.9
    ],
-   "yaw": 310
+   "yaw": 310,
+   "sunk": true
   },
   {
    "m": "glow_shrooms",
@@ -8156,7 +8169,8 @@
     110.5,
     -17.5
    ],
-   "yaw": 400
+   "yaw": 400,
+   "sunk": true
   },
   {
    "m": "crystal_cluster_b",
@@ -8164,7 +8178,8 @@
     173.1,
     -116.9
    ],
-   "yaw": 190
+   "yaw": 190,
+   "sunk": true
   },
   {
    "m": "glow_shrooms",
@@ -8172,7 +8187,8 @@
     171.5,
     -115.5
    ],
-   "yaw": 280
+   "yaw": 280,
+   "sunk": true
   },
   {
    "m": "animal",
