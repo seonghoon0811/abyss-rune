@@ -1,5 +1,6 @@
 extends SceneTree
 ## 성장 측정 봇(5단계 성장 v2 8-3 「G1용 측정 시험: 분당 경험치·등급별 처치 시간·시간당 사망」).
+## g1.3.22x: --class=직업 · --map=지도 · --start=시작 레벨(그 레벨에서 그 지도의 분당 경험치) · 주운 장비는 5초마다 나은 것으로 갈아입음.
 ## 화면 없이 잿빛 들판에서 사냥한다: 가장 가까운 적에게 가서 평타 · 배운 기술(쿨이 돌면) · 생명 40% 밑이면 물약 ·
 ## 단련 점은 열리는 대로 배우고 남으면 Q→W→E→R→F 차례로 랭크 · 3레벨이 되면 야영지로 가서 세라의 첫 룬을 받는다.
 ##   godot --headless --path game -s res://tests/growth_bot.gd -- --minutes=20 --seeds=3 [--open-all] [--set=growth.enemy_hp_lv=1.0]
@@ -9,6 +10,9 @@ extends SceneTree
 var _minutes := 20.0
 var _seeds := 3
 var _open_all := false
+var _class := "berserker"
+var _map := "field_01"
+var _start := 1
 var _sets: Array[String] = []
 
 
@@ -18,6 +22,12 @@ func _initialize() -> void:
 			_minutes = arg.substr(10).to_float()
 		elif arg.begins_with("--seeds="):
 			_seeds = arg.substr(8).to_int()
+		elif arg.begins_with("--class="):
+			_class = arg.substr(8)
+		elif arg.begins_with("--map="):
+			_map = arg.substr(6)
+		elif arg.begins_with("--start="):
+			_start = arg.substr(8).to_int()
 		elif arg == "--open-all":
 			_open_all = true
 		elif arg.begins_with("--set="):
@@ -32,6 +42,7 @@ func _initialize() -> void:
 			node = node[path[i]]
 		node[path[path.size() - 1]] = kv[1].to_float()
 	var data := GameData.from_dicts(bal, base.input)
+	data.class_id = _class
 	for m: String in bal["world"]["maps"]:
 		data.map(m)
 	Growth.open_all_default = _open_all
@@ -43,8 +54,19 @@ func _initialize() -> void:
 
 
 func _run(data: GameData, seed_value: int) -> Dictionary:
-	var w := World.new(data, seed_value, "field_01")
+	var w := World.new(data, seed_value, _map)
 	var pl := w.player
+	if _start > 1:
+		pl.set_level(_start, 0.0)
+		pl.growth.flags["sera_gift"] = true
+		pl.rebuild_skills()
+		pl.refresh_stats(true)
+	var stuck_t := 0.0
+	var stuck_id := -1
+	var stuck_hp := 0.0
+	var skip := {}
+	var start_xp := _xp_total(pl)
+	var foes0 := w.enemies.size()
 	var cmd := PlayerCmd.new()
 	var ticks := int(_minutes * 60.0 / w.dt)
 	var lv_at: Dictionary = {}
@@ -52,7 +74,7 @@ func _run(data: GameData, seed_value: int) -> Dictionary:
 	var kill_t: Dictionary = {"normal": [], "elite": [], "named": [], "boss": []}
 	var combo_hits: Array = []
 	var deaths := 0
-	var last_lv := 1
+	var last_lv := _start
 	var drops := {}       # 등급 → 떨군 장비 수(g1.3.200 재료 수지)
 	var stones := 0
 	var salv := {}        # 떨군 장비를 모두 부쉈다면 받을 재료 합
@@ -64,9 +86,11 @@ func _run(data: GameData, seed_value: int) -> Dictionary:
 		cmd.move_held = false
 		cmd.target_id = -1
 		var g := pl.growth
+		if i % 300 == 0:
+			g.auto_equip()
 		if pl.act == Player.Act.DOWN:
 			pass
-		elif not g.open_all and g.level >= 3 and not g.flags.has("sera_gift"):
+		elif not g.open_all and g.level >= int(g.cfg.get("rune_gift_lv", 3)) and not g.flags.has("sera_gift") and _map == "field_01":
 			cmd.cursor = w.map.spawn   # 세라에게(야영지)
 			cmd.move_held = true
 			if pl.pos.distance_to(w.map.spawn) > 3.0 and not pl.has_target:
@@ -74,8 +98,15 @@ func _run(data: GameData, seed_value: int) -> Dictionary:
 		else:
 			if pl.hp < pl.hp_max * 0.4 and pl.flask_charges > 0:
 				cmd.presses[&"flask"] = true
-			var e := _nearest(w)
+			var e := _nearest(w, skip)
 			if e != null:
+				if e.id != stuck_id or e.hp < stuck_hp:
+					stuck_id = e.id
+					stuck_t = 0.0
+				stuck_hp = e.hp
+				stuck_t += w.dt
+				if stuck_t > 8.0:
+					skip[e.id] = w.time + 40.0
 				cmd.cursor = e.pos
 				cmd.target_id = e.id
 				cmd.attack_held = true
@@ -122,18 +153,22 @@ func _run(data: GameData, seed_value: int) -> Dictionary:
 	for k: String in kill_t:
 		var a: Array = kill_t[k]
 		kill_t[k] = {"n": a.size(), "avg_s": snappedf(_avg(a), 0.01)}
-	var xp_sum := 0.0
-	for l in range(1, pl.level):
-		xp_sum += pl.growth.xp_need(l)
-	xp_sum += pl.xp
+	var xp_sum := _xp_total(pl) - start_xp
 	var dmg_all := 0.0
 	for k: String in w.dmg_by:
 		dmg_all += float(w.dmg_by[k])
 	return {"seed": seed_value, "level": pl.level, "lv_at_min": lv_at, "xp_per_min": snappedf(xp_sum / _minutes, 0.1),
-		"kills": w.kills, "kill_time": kill_t, "normal_combo_hits": snappedf(_avg(combo_hits), 0.01), "deaths": deaths,
+		"kills": w.kills, "foes": foes0, "kill_time": kill_t, "normal_combo_hits": snappedf(_avg(combo_hits), 0.01), "deaths": deaths,
 		"auto_share": snappedf(float(w.dmg_by.get("auto", 0.0)) / maxf(dmg_all, 1.0), 0.001),
 		"learned": pl.growth.learned, "vessel": pl.growth.vessel, "shards": pl.growth.shards,
 		"drops": drops, "stones": stones, "salvage_all": salv}
+
+
+func _xp_total(pl: Player) -> float:
+	var t := pl.xp
+	for l in range(1, pl.level):
+		t += pl.growth.xp_need(l)
+	return t
 
 
 func _rank(e: Enemy) -> String:
@@ -144,11 +179,11 @@ func _rank(e: Enemy) -> String:
 	return "normal"
 
 
-func _nearest(w: World) -> Enemy:
+func _nearest(w: World, skip: Dictionary) -> Enemy:
 	var best: Enemy = null
 	var bd := INF
 	for e in w.enemies:
-		if not e.targetable():
+		if not e.targetable() or w.time < float(skip.get(e.id, 0.0)):
 			continue
 		var d := e.pos.distance_squared_to(w.player.pos)
 		if d < bd:

@@ -86,8 +86,8 @@
     "enemy_xp_lv": 0.12,
     "named_xp": 5.0,
     "boss_xp": 15.0,
-    "enemy_hp_lv": 1.09,
-    "enemy_dmg_lv": 1.065,
+    "enemy_hp_lv": 1.0527,
+    "enemy_dmg_lv": 1.03,
     "named_lv": 1,
     "boss_lv": 2,
     "diff_k": 0.04,
@@ -114,8 +114,8 @@
       "hunter": "agi",
       "mage": "aff"
     },
-    "prime_k": 0.0115,
-    "life_lv": 1.025,
+    "prime_k": 0.0068,
+    "life_lv": 1.0148,
     "agi_crit": 0.0005,
     "aff_rune": 0.5,
     "aff_vessel": 0.005,
@@ -130,13 +130,13 @@
     "rank_k": 0.1,
     "mod_slots": [7, 36],
     "vessel": [
-      3,
-      8,
-      16,
+      4,
+      10,
       24,
-      40
+      44,
+      61
     ],
-    "rune_gift_lv": 3,
+    "rune_gift_lv": 4,
     "dup_shards": 25,
     "shard_kill": 1,
     "named_shards": 8,
@@ -224,9 +224,9 @@
       }
     },
     "early_hurt": 0.2,
-    "early_hurt_from": 5,
     "early_hurt_until": 16,
-    "early_named": 0.3
+    "early_named": 0.3,
+    "early_hurt_from": 5
   },
   "gear": {
     "_note": "장비(g1.3.186, knowledge/claude/장비-파밍-등급-기준서-v1.md · 성장 설계 v2 6장). 규칙 = src/sim/gear.gd(만들기) · growth.gd(끼우기·합) · world.gd(떨굼·줍기). 등급 1 빈 것 · 2 룬 스민(줄 1~2) · 3 각인된(3~4) · 4 고대 유물(3 + 고유 룬, unique_lv 이상) — 왕국 세트(5)는 대장간 판. grade_w = 등급 무게(네임드·보스는 빈 것 0). drop = 처치 한 번에 떨굴 확률(rank별), named/boss_drop = 확정 수와 등급 바닥. tier_lv = 룬 줄 단계 Ⅰ~Ⅴ가 열리는 아이템 레벨. lines = 룬 줄(옵션 = 장비에 새겨진 룬 문자 하나): stat 능력치 이름(gear.gd 첫머리), tiers 단계별 [작은, 큰], pct 퍼센트로 보임, slots 붙는 부위. bases = 부위 바탕 [바탕, 레벨당]. names = 바탕 이름 3띠(name_bands 아이템 레벨). uniques = 직업별 고대 유물(mods = 기술 정의에 더함, path 점 경로). salvage = 부술 때 빛 조각(등급순). score_w = 비교 점수 무게(봇·반지 칸 고르기).",
@@ -2294,13 +2294,13 @@
     "per_zone": 8, "pack_k": 1.5, "gap_k": 0.77,
     "respawn_time": 300,
     "respawn_far": 32,
-    "named_hp": 1.8,
+    "named_hp": 9,
     "named_dmg": 1.3,
-    "boss_hp": 5.0,
+    "boss_hp": 28,
     "boss_dmg": 1.5,
-    "elite_hp": 1.0,
+    "elite_hp": 2,
     "elite_dmg": 1.0,
-    "act_boss_hp": 5.0
+    "act_boss_hp": 56
   },
   "boss": {
     "_note": "보스·네임드 기술 패턴(g1.3.110, 성훈 님 12-21 「보스 패턴이 멍때리다가 한 대 크게 휘두르는 것 말곤 없어. 액션성이 너무 떨어져」). 옛 판 = 일반 몹 몸에 체력·피해 배수만(공격 하나 + 긴 대기). 새 판(로스트아크 가디언 토벌·디아블로4 보스·다크소울 적 공격 해부 참고): 기술 여럿을 거리·대기·단계로 고르고, 기술 사이는 옆걸음으로 거리를 잰다(gap초). 판정마다 lead초 앞서 붉은 예고 장판이 굳어 차오르고 가득 차는 순간 그 자리에 떨어진다 → 대시로 피함. moves.<이름>: time = 기술 전체 시간, range = 쓰는 거리 [최소, 최대], weight = 고를 무게, cd = 다시 쓰기까지, phase = 이 단계부터, turn = 몸 돌리는 빠르기(rad/s), lunges = [[시작, 끝, 거리 m]] 내딛기·돌진, leap = {lock: 내릴 자리를 굳히는 때, from~to: 날아가는 때, max: 최대 거리, h: 높이}, strikes = [{t: 판정 순간, lead: 예고 시간, shape: circle(r, at = 앞으로) | ring(r0~r) | cone(length, angle) | line(length, width), on: self·player(상대 발밑)·leap(내릴 자리), dmg: 피해 배수, fx: 화면 연출}], anim / anim_claw = [[시작, 동작, 빠르기, 처음 자리(-1 = 이어서)]] 사람 몸 / 감염자 몸. boss_cfg·named_cfg: phase2_at = 체력 이 비율 아래면 포효 → 2단계(빨라지고 새 기술), gap = 기술 사이 쉼 [최소, 최대], stagger = 최대 체력 대비 무력화 수치(맞힌 피해 × (1 + 묶음×2 + 띄움)이 쌓임), groggy = 무력화 시간. kits = 종류별 보스 기술, named_kit = 네임드 기술, tempo_by_kind = 종류별 시간 배율(큰 몸 = 느림).",
@@ -5389,7 +5389,7 @@
               "t": 0.0,
               "shape": "circle",
               "radius": 3.1,
-              "mul": 0.5,
+              "mul": 0.62,
               "knock": 0.3
             }
           ],
@@ -7514,7 +7514,7 @@
             "chain_at": 0.08,
             "range": 15.0,
             "arc": 20,
-            "mul": 1.15,
+            "mul": 0.8,
             "knock": 0.15,
             "proj": {
               "speed": 36,
@@ -7533,7 +7533,7 @@
             "chain_at": 0.08,
             "range": 15.0,
             "arc": 20,
-            "mul": 1.15,
+            "mul": 0.8,
             "knock": 0.15,
             "proj": {
               "speed": 36,
@@ -7552,7 +7552,7 @@
             "chain_at": 0.2,
             "range": 16.0,
             "arc": 20,
-            "mul": 2.5,
+            "mul": 1.7,
             "knock": 0.9,
             "proj": {
               "speed": 44,
@@ -7647,7 +7647,7 @@
               "range": 16,
               "width": 2.4,
               "pierce": -1,
-              "mul": 5.5,
+              "mul": 3.6,
               "knock": 2.4,
               "stun": 0.2,
               "side_knock": true,
@@ -7848,7 +7848,7 @@
               "range": 15,
               "width": 0.55,
               "pierce": 0,
-              "mul": 1.5,
+              "mul": 1.1,
               "knock": 0.7,
               "style": "arrow"
             }
@@ -8773,7 +8773,7 @@
               "shape": "circle",
               "aim": true,
               "radius": 2.2,
-              "mul": 3.8,
+              "mul": 2.6,
               "knock": 0.6
             },
             {
@@ -10159,7 +10159,7 @@
             "chain_at": 0.08,
             "range": 13.0,
             "arc": 20,
-            "mul": 1.0,
+            "mul": 1.55,
             "knock": 0.2,
             "proj": {
               "speed": 22,
@@ -10180,7 +10180,7 @@
             "chain_at": 0.08,
             "range": 13.0,
             "arc": 20,
-            "mul": 1.0,
+            "mul": 1.55,
             "knock": 0.2,
             "proj": {
               "speed": 22,
@@ -10201,7 +10201,7 @@
             "chain_at": 0.2,
             "range": 13.0,
             "arc": 20,
-            "mul": 1.6,
+            "mul": 2.5,
             "knock": 0.8,
             "proj": {
               "speed": 20,
@@ -10296,7 +10296,7 @@
               "shape": "circle",
               "aim": true,
               "radius": 3.2,
-              "mul": 3.4,
+              "mul": 6.0,
               "knock": 0.3,
               "stun": 0.9
             },
@@ -10504,7 +10504,7 @@
               "time": 8.0,
               "burn": 4.0,
               "tick": 0.5,
-              "mul": 0.75,
+              "mul": 1.5,
               "knock": 0.0
             }
           ],
@@ -10707,7 +10707,7 @@
               "t": 0.5,
               "shape": "circle",
               "radius": 6.0,
-              "mul": 4.6,
+              "mul": 8.5,
               "knock": 1.4,
               "stun": 1.2,
               "read": 14.0
