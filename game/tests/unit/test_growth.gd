@@ -67,24 +67,36 @@ func test_level_up_raises_stats_and_gives_training_point() -> void:
 	check(pl.growth.train_pts() == 1 and int(ups[0]["pts"]) == 1, "단련 점 1")
 	check(pl.hp_max > hp0 and is_equal_approx(pl.hp, pl.hp_max), "생명의 빛이 오르고 가득 찬다(%.1f → %.1f)" % [hp0, pl.hp_max])
 	check(pl.dmg_mul() > k0, "주 능력치(근력)로 피해 배수가 오른다(%.3f → %.3f)" % [k0, pl.dmg_mul()])
-	check(ups[0]["opened"].has("skill_q"), "2레벨에 Q 칸이 열렸다고 알린다")
+	check((ups[0]["opened"] as Array).is_empty(), "2레벨엔 새 칸 없음(Q는 1레벨부터)")
+	w.gain_xp(pl.xp_next())
+	var ups3 := _kinds(w.events.drain(), &"level_up")
+	check(ups3.size() == 1 and ups3[0]["opened"].has("skill_w"), "3레벨에 W 칸이 열렸다고 알린다(g1.3.191)")
 
 
-func test_level1_basic_attack_only_then_learn_with_points() -> void:
+## g1.3.191(시트 성장_해금 · 12-22 10:58 성훈 님 「저랩부터 썰어 버리는 손맛」): 첫 몸 기술은 1레벨부터 배운 채 Q에, W 칸은 3레벨.
+func test_level1_starts_with_first_art_then_learn_with_points() -> void:
 	var w := _world()
 	var pl := w.player
-	check(not pl.skill_usable(&"skill_q") and not pl.skill_usable(&"ult"), "1레벨은 평타만 — 손 기술 못 씀")
-	var p := pl.pos
-	_run(w, _cmd(p + Vector2(2, 0), &"skill_q"), 0.3)
-	check(pl.act != Player.Act.SKILL, "배우지 않은 Q를 눌러도 기술이 나가지 않는다")
-	check(not pl.growth.learn(&"skill_q", pl.skills[&"skill_q"]), "단련 점이 없으면 못 배운다")
-	w.gain_xp(pl.xp_next())
-	check(pl.growth.learn(&"skill_q", pl.skills[&"skill_q"]), "2레벨 단련 점 1로 Q를 배운다")
-	check(pl.skill_usable(&"skill_q") and pl.growth.train_pts() == 0, "배운 Q는 쓸 수 있고 점은 0")
-	check(not pl.growth.learn(&"skill_w", pl.skills[&"skill_w"]), "W 칸은 아직 닫힘(5레벨)")
-	check(pl.growth.blocked_reason(&"skill_w", pl.skills[&"skill_w"]).contains("5"), "닫힌 까닭 = 레벨 5")
+	pl.growth.set_open_all(false)
+	pl.rebuild_skills()
+	eq(str(pl.skills[&"skill_q"]["id"]), "hoeri", "Q = 첫 몸 기술(잿불 폭풍)")
+	check(pl.skill_usable(&"skill_q"), "1레벨부터 Q를 쓸 수 있다(배운 채 시작)")
+	eq(pl.growth.train_pts(), 0, "첫 기술은 단련 점을 쓰지 않음")
+	check(not pl.skill_usable(&"skill_w") and not pl.skill_usable(&"ult"), "W·F는 아직")
 	_run(w, _cmd(pl.pos + Vector2(2, 0), &"skill_q"), 0.1)
-	check(pl.act == Player.Act.SKILL and pl.skill_key == &"skill_q", "배운 뒤엔 Q가 나간다")
+	check(pl.act == Player.Act.SKILL and pl.skill_key == &"skill_q", "1레벨에 Q가 나간다")
+	_run(w, PlayerCmd.new(), 3.0)
+	w.gain_xp(pl.xp_next())
+	eq(pl.growth.train_pts(), 1, "2레벨 = 단련 점 1")
+	check(not pl.growth.learn(&"skill_w", pl.skills[&"skill_w"]), "W 칸은 아직 닫힘(3레벨)")
+	check(pl.growth.blocked_reason(&"skill_w", pl.skills[&"skill_w"]).contains("3"), "닫힌 까닭 = 레벨 3")
+	check(pl.growth.rank_up(&"skill_q", pl.skills[&"skill_q"]) and pl.growth.rank(&"skill_q", pl.skills[&"skill_q"]) == 2, "점 1로 첫 기술 랭크 2")
+	w.gain_xp(pl.xp_next())
+	check(pl.growth.learn(&"skill_w", pl.skills[&"skill_w"]), "3레벨: W 칸 열림 · 둘째 기술 배움")
+	pl.rebuild_skills()
+	check(pl.skill_usable(&"skill_w"), "W를 쓸 수 있다")
+	var pool := w.data.skill_pool("berserker")
+	check(pl.growth.item_blocked(pool["neoseol"]) == "" and pl.growth.item_blocked(pool["chidaleum"]) != "", "3레벨: 셋째 기술 열림, 넷째는 5레벨")
 
 
 func test_rank_up_and_reset() -> void:
@@ -94,17 +106,18 @@ func test_rank_up_and_reset() -> void:
 	var word := {"id": "w1", "kind": "word", "pair": ["l1", "l2"]}
 	check(not g.learn(&"ult", word), "낱말(F)은 단련 점으로 배우지 않는다(두 글자로 켜짐)")
 	check(g.item_blocked(word) != "", "두 글자를 배우기 전에는 낱말이 잠김")
-	for k: StringName in [&"skill_q", &"skill_w", &"skill_e", &"skill_r"]:
+	check(g.rank(&"skill_q") == 1 and not g.learn(&"skill_q", {}), "Q 기본 기술은 배운 채 시작(g1.3.191)")
+	for k: StringName in [&"skill_w", &"skill_e", &"skill_r"]:
 		check(g.learn(k, {}), "%s 배움" % k)
-	check(g.learned.has("a1") and not g.learned.has("skill_q"), "배운 것은 칸 키가 아니라 기술 id로 남는다(g1.3.178)")
+	check(g.learned.has("a2") and not g.learned.has("skill_w"), "배운 것은 칸 키가 아니라 기술 id로 남는다(g1.3.178)")
 	check(g.item_blocked(word) == "" and g.rank(&"ult", word) == 1, "E·R 두 글자를 배우면 낱말이 켜진다(랭크 = 두 글자 중 낮은 쪽)")
 	for i in 4:
 		g.rank_up(&"skill_q")
 	check(g.rank(&"skill_q") == 5 and not g.rank_up(&"skill_q"), "랭크 5에서 멈춤")
 	check(is_equal_approx(g.rank_k(&"skill_q"), 1.4), "랭크 5 = 피해 +40%")
-	check(g.train_pts() == 59 - 4 - 4, "쓴 점 = 배움 4 + 랭크 4")
+	check(g.train_pts() == 59 - 3 - 4, "쓴 점 = 배움 3 + 랭크 4(첫 기술 랭크 1은 공짜)")
 	g.reset_training()
-	check(g.train_pts() == 59 and g.rank(&"skill_q") == 0, "되돌리기는 점을 다 돌려준다")
+	check(g.train_pts() == 59 and g.rank(&"skill_q") == 1 and g.rank(&"skill_w") == 0, "되돌리기는 점을 다 돌려주고 첫 기술은 남긴다")
 
 
 func test_skill_slots_equip_and_old_save() -> void:
@@ -305,11 +318,17 @@ func test_skill_book_items_have_icons_and_names() -> void:
 			check(str(def.get("name", "")) != "" and str(def.get("rune", "")) != "", "%s.%s 이름·글자" % [cid, id])
 			if str(def["kind"]) == "art":
 				check(str(def.get("gloss", "")) != "", "%s.%s 글자 뜻" % [cid, id])
-				check(int(def.get("lv", 0)) >= 2, "%s.%s 열리는 레벨" % [cid, id])
+				check(int(def.get("lv", 0)) >= 1, "%s.%s 열리는 레벨" % [cid, id])
 			if str(def["kind"]) == "letter":
 				check(letters.has(str(def.get("letter", ""))), "%s.%s 글자가 runes.json에" % [cid, id])
 			if str(def["kind"]) == "word":
 				check((def.get("pair", []) as Array).size() == 2, "%s.%s 두 글자 짝" % [cid, id])
+		# g1.3.191: 기본 Q = 1레벨 몸 기술(배운 채 시작), 몸 기술은 16레벨 안에 다 열림(시트 기술_기준)
+		var q := str(data.loadout(cid).get("skill_q", ""))
+		eq(int((pool[q] as Dictionary).get("lv", 0)), 1, "%s 기본 Q %s = 1레벨" % [cid, q])
+		for id: String in pool:
+			if str((pool[id] as Dictionary)["kind"]) == "art":
+				check(int((pool[id] as Dictionary)["lv"]) <= 16, "%s.%s 16레벨 안에 열림" % [cid, id])
 		# 직업 고르기 화면(주인공 없이 balance에서 바로) — g1.3.178 뒤 빈 이름이 나오던 것
 		var cs := ClassSelect.new()
 		cs.data = data
@@ -329,7 +348,7 @@ func test_skill_book_learn_equip_by_id() -> void:
 	var pool := w.data.skill_pool("berserker")
 	var g := pl.growth
 	check(g.learn(&"gareum", pool["gareum"]), "id로 몸 기술 배우기")
-	check(g.learn(&"hoeri", pool["hoeri"]), "다른 몸 기술 배우기")
+	check(g.rank(&"hoeri") == 1 and not g.learn(&"hoeri", pool["hoeri"]), "첫 기술(잿불 폭풍)은 배운 채")
 	check(pl.equip_skill(&"skill_q", "gareum"), "Q에 단죄")
 	eq(str(pl.skills[&"skill_q"]["id"]), "gareum", "Q = 단죄")
 	eq(str(pl.skills[&"skill_w"]["id"]), "hoeri", "W = 잿불 폭풍(맞바꿈)")
@@ -349,10 +368,10 @@ func test_skill_book_row_twice_learns_then_ranks() -> void:
 	win.setup(w, null)
 	var pts := g.train_pts()
 	check(pts >= 3, "단련 점 %d" % pts)
-	win.call("_press", "row", "hoeri")
-	eq(g.rank(&"hoeri"), 1, "줄 두 번 = 배우기")
-	win.call("_press", "row", "hoeri")
-	eq(g.rank(&"hoeri"), 2, "다시 두 번 = 랭크 올리기")
+	win.call("_press", "row", "neoseol")
+	eq(g.rank(&"neoseol"), 1, "줄 두 번 = 배우기")
+	win.call("_press", "row", "neoseol")
+	eq(g.rank(&"neoseol"), 2, "다시 두 번 = 랭크 올리기")
 	eq(g.train_pts(), pts - 2, "점 두 개 씀")
 	win.call("_press", "row", "jat")
 	eq(g.rank(&"jat"), 0, "얻지 못한 글자는 줄을 눌러도 안 배워짐")

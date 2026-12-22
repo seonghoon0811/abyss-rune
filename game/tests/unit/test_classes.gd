@@ -117,6 +117,7 @@ func test_mark_hops_on_kill() -> void:
 
 func test_hunter_fan_hits_crowd() -> void:
 	var w := _world("hunter")
+	w.player.equip_skill(&"skill_q", "bitsal")   # g1.3.191부터 기본 Q = 돌개
 	var p := w.player.pos
 	var ds: Array[Enemy] = []
 	for i in 5:
@@ -131,6 +132,7 @@ func test_hunter_fan_hits_crowd() -> void:
 
 func test_flare_lights_dark_and_slows() -> void:
 	var w := _world("hunter")
+	w.player.equip_skill(&"skill_w", "hwae")   # g1.3.191부터 기본 W = 빗살
 	var p := w.player.pos
 	var aim := p + Vector2(8, 0)
 	var d := _dummy(w, aim + Vector2(2, 0))

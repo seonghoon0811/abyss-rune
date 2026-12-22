@@ -31,6 +31,7 @@ var xp := 0.0                   ## 이번 레벨 안에서 모은 경험치
 var learned: Dictionary = {}    ## 기술 id(String) → 랭크(1..rank_max). g1.3.178부터 칸 키가 아니라 기술 id(직업-기술-전체-목록-v1)
 var skill_slots: Dictionary = {}   ## 칸 키(skill_q…ult) → 끼운 기술 id. 장비 칸 이름 equip은 장비 작업 몫으로 비워 둠
 var default_slots: Dictionary = {} ## 직업 기본 칸(balance classes.<직업>.loadout) — 빈 칸·옛 저장 옮기기
+var free_art := ""              ## 배운 채 시작하는 첫 몸 기술(= 기본 Q 칸, 시트 성장_해금 lv001.1 「첫 기술은 공짜로 배운 채 시작」) — 단련 점을 쓰지 않음
 var glyphs: Array = []          ## 가진 룬 글자 id(룬 문자 기준서 v3 — 글자 자료는 직업 스레드가 data/runes.json으로 만든다)
 var runes: Array = []           ## 가진 그릇 룬 id("직업.자동키", 예: berserker.afterimage)
 var vessel: Array = []          ## 그릇 칸(앞에서부터). 값 = 그릇 룬 id, "" = 빈 칸. 길이 = 지금 열린 칸 수
@@ -157,6 +158,7 @@ func skill_id(key: StringName, def: Dictionary = {}) -> String:
 ## 직업 기본 칸을 넣는다. 빈 칸을 채우고, 옛 저장(칸 키로 배운 것)을 기술 id로 옮긴다.
 func set_default_slots(lo: Dictionary) -> void:
 	default_slots = lo.duplicate()
+	free_art = str(lo.get("skill_q", ""))
 	for k: String in KEYS:
 		if not skill_slots.has(k) and default_slots.has(k):
 			skill_slots[k] = default_slots[k]
@@ -164,6 +166,13 @@ func set_default_slots(lo: Dictionary) -> void:
 			var to := str(default_slots.get(k, k))
 			learned[to] = maxi(int(learned.get(to, 0)), int(learned[k]))
 			learned.erase(k)
+	_grant_free_art()
+
+
+## 첫 몸 기술은 배운 채(랭크 1) — 1레벨부터 쓸어버리는 기술로 싸운다(12-22 10:58 성훈 님 「저랩부터 손맛」).
+func _grant_free_art() -> void:
+	if free_art != "" and not learned.has(free_art):
+		learned[free_art] = 1
 
 
 func rank(key: StringName, def: Dictionary = {}) -> int:
@@ -177,11 +186,13 @@ func rank(key: StringName, def: Dictionary = {}) -> int:
 	return int(learned.get(id, 0))
 
 
-## 쓴 단련 점 = 배운 기술 수 + 올린 랭크 수.
+## 쓴 단련 점 = 배운 기술 수 + 올린 랭크 수(첫 기술의 랭크 1은 빼고).
 func spent() -> int:
 	var n := 0
 	for k: String in learned:
 		n += int(learned[k])
+	if learned.has(free_art):   # 첫 기술의 랭크 1은 공짜
+		n -= 1
 	return n
 
 
@@ -273,6 +284,7 @@ func equip(key: StringName, def: Dictionary) -> bool:
 func reset_training() -> void:
 	learned.clear()
 	skill_slots = default_slots.duplicate()
+	_grant_free_art()
 
 
 # ------------------------------------------------------------------ 그릇·그릇 룬
@@ -474,3 +486,4 @@ func load_dict(d: Dictionary) -> void:
 	_fit_vessel()
 	while spent() > level - 1 and not learned.is_empty():   # 손댄 저장 파일: 점보다 많이 쓴 것은 되돌림
 		learned.clear()
+	_grant_free_art()
