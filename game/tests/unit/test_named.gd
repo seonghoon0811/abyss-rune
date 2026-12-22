@@ -240,3 +240,17 @@ func test_named_keep_moving_between_attacks() -> void:
 				free += w.dt
 				walked += e.pos.distance_to(p)
 		check(free > 3.0 and walked / maxf(free, 0.1) > 0.35, "%s 쉬는 %.1f초 동안 %.1fm 움직임" % [id, free, walked])
+
+
+## 보스와 중간 보스 자리에는 보통 무리가 서지 않는다(g1.3.303·308): 끼어들면 몸짓과 예고가 묻힌다.
+func test_arenas_are_clear() -> void:
+	var seen := 0
+	for id: String in ["rift_01_f2", "rift_02_f2", "dungeon_03_f2", "monastery_01", "monastery_03"]:
+		var w := _world(id, true)
+		var specs: Array = w._pack_specs.values()
+		for a in w._arenas(specs):
+			seen += 1
+			for pk: Dictionary in specs:
+				var plain: bool = (pk["mobs"] as Array).all(func(m: Dictionary) -> bool: return not str(m.get("rank", "")) in ["boss", "named"])
+				check(not plain or Vector2(a.x, a.y).distance_to(pk["at"]) >= a.z, "%s: 보스 자리 %.0fm 안에 보통 무리 없음" % [id, a.z])
+	check(seen >= 4, "본 자리 %d" % seen)

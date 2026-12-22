@@ -950,23 +950,29 @@ func _spawn_enemies() -> void:
 
 ## 보스가 싸우는 자리(g1.3.303): 보통 무리가 끼어들면 보스의 몸짓과 바닥 예고가 묻힌다. 보스가 스스로 부르는 졸개는 그대로다.
 const ARENA_R := 22.0
+const ARENA_MID_R := 15.0   ## 중간 보스(이름 있는 적의 맨 위 등급) 자리(g1.3.308)
 
 
-func _arenas(packs: Array) -> PackedVector2Array:
-	var out: PackedVector2Array = []
+## 비워 둘 자리들: (x, y, 반지름).
+func _arenas(packs: Array) -> PackedVector3Array:
+	var foes: Dictionary = data.section("named")["foes"]
+	var out: PackedVector3Array = []
 	for pk: Dictionary in packs:
 		for m: Dictionary in pk["mobs"]:
+			var at: Vector2 = m["at"]
 			if str(m.get("rank", "")) == "boss":
-				out.append(m["at"])
+				out.append(Vector3(at.x, at.y, ARENA_R))
+			elif str((foes.get(str(m.get("named", "")), {}) as Dictionary).get("tier", "")) == "mid":
+				out.append(Vector3(at.x, at.y, ARENA_MID_R))
 	return out
 
 
-func _in_arena(pk: Dictionary, arenas: PackedVector2Array) -> bool:
+func _in_arena(pk: Dictionary, arenas: PackedVector3Array) -> bool:
 	for m: Dictionary in pk["mobs"]:
 		if str(m.get("rank", "")) in ["boss", "named"]:
 			return false
 	for at in arenas:
-		if at.distance_to(pk["at"]) < ARENA_R:
+		if Vector2(at.x, at.y).distance_to(pk["at"]) < at.z:
 			return true
 	return false
 
