@@ -53,6 +53,22 @@ func _row_pos(pred: Callable) -> Vector2:
 	return Vector2(-1, -1)
 
 
+## 짐 창 i번째 칸을 누름(그린 자리).
+func _bag_click(w: InfoWindow, i: int) -> void:
+	await _frames(2)
+	var wp := Vector2(-1, -1)
+	for c: Array in w._bag_cells:
+		if int(c[1]) == i:
+			wp = (c[0] as Rect2).get_center()
+	for down: bool in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.position = wp
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.pressed = down
+		w._gui_input(e)
+	await _frames(3)
+
+
 func _said() -> String:
 	var s: String = _hud._about.text
 	_hud._about.text = ""
@@ -127,6 +143,30 @@ func _run() -> void:
 	_check(buy_p.x > 0, "물건을 누르면 「사기」 줄이 보임")
 	await _send(buy_p, MOUSE_BUTTON_LEFT)
 	_check(g.bag.size() == nb + 1 and g.shards < sh, "사기 = 짐 +1, 빛 조각 줄어듦 (%d → %d)" % [sh, g.shards])
+	# 팔기: 짐 창이 같이 열리고 짐 칸 누름 = 팔기 → 되사기 줄
+	var w0: InfoWindow = _hud.window
+	_check(w0.visible and w0.mode == "bag" and w0.sell_open, "물건 보기를 열면 짐 창이 같이 열림")
+	nb = g.bag.size()
+	sh = g.shards
+	var sold_name := str(g.bag[0]["name"])
+	await _bag_click(w0, 0)
+	_check(g.bag.size() == nb - 1 and g.shards > sh, "짐 칸 누름 = 팔기 (빛 조각 %d → %d)" % [sh, g.shards])
+	_check(_said().contains("팔았다"), "판 뒤 알림")
+	var bb_p := _row_pos(func(r: Dictionary) -> bool: return str(r["kind"]) == "bback")
+	if bb_p.x < 0:
+		for k in 30:
+			await _send(Vector2(200, 300), MOUSE_BUTTON_WHEEL_DOWN)
+		bb_p = _row_pos(func(r: Dictionary) -> bool: return str(r["kind"]) == "bback")
+	_check(bb_p.x > 0, "목록에 「되사기」 줄이 생김")
+	await _send(bb_p, MOUSE_BUTTON_LEFT)
+	_check(g.bag.size() == nb and str(g.bag[g.bag.size() - 1]["name"]) == sold_name and g.shards == sh, "되사기 = 같은 장비가 짐으로, 조각은 그대로 돌아감")
+	g.bag[0]["locked"] = true
+	nb = g.bag.size()
+	await _bag_click(w0, 0)
+	_check(g.bag.size() == nb and _said().contains("잠근"), "잠근 장비는 안 팔리고 까닭을 말함")
+	g.bag[0].erase("locked")
+	for k in 30:
+		await _send(Vector2(200, 300), MOUSE_BUTTON_WHEEL_UP)
 	# 짐이 가득일 때 장비 줄: 까닭이 「짐」이어야(예전엔 「빛이 -N 모자라」)
 	while g.bag.size() < g.bag_size():
 		g.bag_add(Gear.roll_item(_world.data.balance["gear"], 20, "named", _world.rng, _world.player.class_id, _world.data.balance["classes"], g.next_uid, 1, "boots", 1))
@@ -162,17 +202,7 @@ func _run() -> void:
 	var v := _world.vault
 	var n0 := v.count()
 	nb = g.bag.size()
-	var cell: Array = w._bag_cells[0]
-	var wp := (cell[0] as Rect2).get_center()
-	var e := InputEventMouseButton.new()
-	e.position = wp
-	e.button_index = MOUSE_BUTTON_LEFT
-	e.pressed = true
-	w._gui_input(e)
-	e = e.duplicate()
-	e.pressed = false
-	w._gui_input(e)
-	await _frames(3)
+	await _bag_click(w, 0)
 	_check(v.count() == n0 + 1 and g.bag.size() == nb - 1, "짐 칸 누름 = 보관함에 맡김")
 	# 둘째 탭으로 바꾸고 꺼낼 수 있나(예전엔 첫 탭만 보였음)
 	v.tabs[1]["items"].append(Gear.roll_item(_world.data.balance["gear"], 20, "named", _world.rng, _world.player.class_id, _world.data.balance["classes"], g.next_uid, 3, "ring", 3))
@@ -187,6 +217,30 @@ func _run() -> void:
 	nb = g.bag.size()
 	await _send((_t.call("_stash_rect", 0) as Rect2).get_center(), MOUSE_BUTTON_LEFT)
 	_check(g.bag.size() == nb + 1 and (v.tabs[1]["items"] as Array).is_empty(), "둘째 탭 칸 누름 = 짐으로 꺼냄")
+	# 이 탭 정리 · 탭 늘리기
+	var vs := _row_pos(func(r: Dictionary) -> bool: return str(r["kind"]) == "vsort")
+	if vs.x < 0:
+		for k in 10:
+			await _send(Vector2(200, (_t as Control).size.y - 60.0), MOUSE_BUTTON_WHEEL_DOWN)
+		vs = _row_pos(func(r: Dictionary) -> bool: return str(r["kind"]) == "vsort")
+	_check(vs.x > 0, "「이 탭 정리」 줄이 보임")
+	await _send(vs, MOUSE_BUTTON_LEFT)
+	var nt := v.tabs.size()
+	sh = g.shards
+	var vb := _row_pos(func(r: Dictionary) -> bool: return str(r["kind"]) == "vbuy")
+	if vb.x < 0:
+		for k in 10:
+			await _send(Vector2(200, (_t as Control).size.y - 60.0), MOUSE_BUTTON_WHEEL_DOWN)
+		vb = _row_pos(func(r: Dictionary) -> bool: return str(r["kind"]) == "vbuy")
+	await _send(vb, MOUSE_BUTTON_LEFT)
+	_check(v.tabs.size() == nt + 1 and g.shards < sh, "탭 늘리기 = 탭 +1, 빛 조각 줄어듦 (%d → %d)" % [sh, g.shards])
+	await _shot("4-보관함-탭늘림")
+	var t1 := _row_pos(func(r: Dictionary) -> bool: return str(r["kind"]) == "vtab" and str(r["id"]) == "1")
+	if t1.x < 0:
+		for k in 10:
+			await _send(Vector2(200, 300), MOUSE_BUTTON_WHEEL_UP)
+		t1 = _row_pos(func(r: Dictionary) -> bool: return str(r["kind"]) == "vtab" and str(r["id"]) == "1")
+	await _send(t1, MOUSE_BUTTON_LEFT)
 	# 짐이 가득일 때 꺼내기 → 까닭 알림
 	await _frames(2)
 	_said()

@@ -545,8 +545,12 @@ func on_events(list: Array[Dictionary]) -> void:
 				_say("짐이 가득 찼다")
 			&"gear_denied":
 				_say(str(e.get("why", "낄 수 없다")))
-			&"stash_changed", &"vault_changed":   # 금고 탭 줄의 칸 수를 새로
-				if talk.visible and talk.mode() == "stash":
+			&"stash_changed", &"vault_changed", &"bought":   # 금고 탭 줄의 칸 수·되사기 줄을 새로
+				if talk.visible and talk.mode() in ["stash", "shop"]:
+					talk._rebuild()
+			&"sold":
+				_say("「%s」 팔았다 · 빛 조각 +%d" % [str(e.get("name", "")), int(e.get("price", 0))])
+				if talk.visible and talk.mode() == "shop":
 					talk._rebuild()
 			&"recall_cancelled":
 				_say("귀환이 끊겼다")
@@ -866,12 +870,14 @@ func tick(delta: float) -> void:
 	craft.tick(delta)
 	# 두르간 「보관함」: 왼쪽 보관함 + 오른쪽 짐(디아블로4 보관함 자리). 짐 칸 누름 = 맡기기
 	var stashing := talk.visible and talk.mode() == "stash"
-	if stashing and window.mode != "bag":
+	var selling := talk.visible and talk.mode() == "shop"   # 행상인: 짐 칸 누름 = 팔기(12-22)
+	if (stashing or selling) and window.mode != "bag":
 		window.open("bag")
 		window.bag_tab = "gear"
-	elif not stashing and window.stash_open and window.mode == "bag":
+	elif not stashing and not selling and (window.stash_open or window.sell_open) and window.mode == "bag":
 		window.close()
 	window.stash_open = stashing
+	window.sell_open = selling
 	dock.active = {"char": window.mode == "char", "bag": window.mode == "bag", "skills": window.mode == "skills",
 		"map": world_map.visible, "menu": menu.visible, "class": class_select.visible}
 	dock.queue_redraw()

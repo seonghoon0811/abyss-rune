@@ -44,6 +44,7 @@ var bar: ActionBar
 var mode := ""
 var bag_tab := "gear"
 var stash_open := false   ## 두르간 「맡기기」 중: 짐 칸 왼쪽 누름 = 보관함에 넣기(Hud가 켬)
+var sell_open := false    ## 행상인 「물건 보기」 중: 짐 칸 왼쪽 누름 = 팔기(Hud가 켬, 12-22)
 var _close_hover := false
 var _mouse := Vector2(-1, -1)
 var _hits: Array = []        ## 이번에 그린 풍선 자리 [Rect2, 제목, 설명 줄들]
@@ -279,6 +280,10 @@ func _press(action: String, arg: Variant) -> void:
 		"gear_equip":   # arg = 짐 번호(장비)
 			if stash_open:
 				world.stash_put(int(arg))
+			elif sell_open:
+				var ii := int(arg)
+				if ii >= 0 and ii < g.bag.size() and world.sell(ii) < 0:
+					world.events.push(&"gear_denied", {"why": "잠근 장비는 팔 수 없다" if bool((g.bag[ii] as Dictionary).get("locked", false)) else "팔 수 없다"})
 			elif int(arg) >= 0 and int(arg) < g.bag.size():
 				if g.equip_from_bag(int(arg)) != "":
 					pl.refresh_stats()
@@ -801,7 +806,7 @@ func _bag_cell(r: Rect2, it: Dictionary, i: int) -> void:
 		var cmp: Dictionary = g.equip.get(g.equip_key_for(it), {}) if g.can_equip(it) else {}
 		if cmp.is_empty() and str(it.get("slot", "")) == "ring":   # 반지 칸 하나가 비면 낀 다른 반지와 비교(12-22 점검)
 			cmp = g.equip.get("ring1", g.equip.get("ring2", {}))
-		var hint := "누르면 보관함에 맡김" if stash_open else ("누르면 부술 것으로 고름" if bag_salv else "오른쪽 누름 · 끼기    Ctrl 누름 · 잠그기")
+		var hint := "누르면 보관함에 맡김" if stash_open else ("누르면 판다 · 빛 조각 %d" % Vendor.sell_price(world, it) if sell_open else ("누르면 부술 것으로 고름" if bag_salv else "오른쪽 누름 · 끼기    Ctrl 누름 · 잠그기"))
 		_hits.append([r, str(it["name"]), PackedStringArray(), Gear.grade_color(grade), true, it, cmp, hint])
 
 
