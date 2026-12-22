@@ -2494,7 +2494,7 @@ func _tick_pending() -> void:
 			if fe != null and fe.targetable():
 				origin = fe.pos
 		var dir: Vector2 = pd["dir"]
-		mods.ctx = {"last": bool(pd.get("last", false)), "i": -1}
+		mods.ctx = {"last": bool(pd.get("last", false)), "i": -1, "fam": bool(pd.get("fam", false))}
 		var res := strike_area(p, origin, dir, str(pd["src"]), pd["key"], once, not bool(pd.get("quiet", false)))
 		mods.ctx = {}
 		if bool(pd.get("silent", false)):

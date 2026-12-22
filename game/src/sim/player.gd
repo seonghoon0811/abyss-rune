@@ -104,6 +104,7 @@ var ember_decay_wait: float = 6.0
 var ember_decay: float = 1.5
 var _ember_idle: float = 0.0
 var burn_k: float = 1.0            ## 지금 스킬이 태운 불씨 배수(스킬이 끝나면 1)
+var charge_t: float = 0.0          ## 더 당긴 초(매눈 b 끝까지 당긴 활 — def.charge, 다음 쓰기에 0)
 var burned: int = 0                ## 지금 스킬이 태운 불씨 수(화면 연출)
 var guard_hits: int = 0            ## 잿빛 방벽 동안 버틴 수
 var trail_t: float = 0.0           ## 잿불 회오리 자국 다음까지
@@ -781,6 +782,7 @@ func _try_skill(cmd: PlayerCmd) -> bool:
 	skill_id = StringName(str(def.get("id", k)))
 	cast_n += 1
 	cast_hits = 0
+	charge_t = 0.0
 	skill_ext = 0.0
 	spin_end_done = false
 	skill_tick_n = 0
@@ -868,6 +870,16 @@ func _tick_skill(cmd: PlayerCmd, dt: float) -> void:
 		_end_skill()
 		_start_dash(cmd)
 		return
+	if def.get("charge") is Dictionary:   # 끝까지 당긴 활(매눈 b): at초부터 키를 누르고 있으면 동작이 멈춘 채 더 당긴다(최대 max초)
+		var ch: Dictionary = def["charge"]
+		if act_t >= float(ch.get("at", 0.0)) and charge_t < float(ch.get("max", 1.0)) and cmd.held(skill_key):
+			act_t -= act_dt
+			charge_t += dt
+			var cd2 := cmd.cursor - pos
+			if cd2.length_squared() > 0.04:
+				skill_dir = cd2.normalized()
+			_turn_toward(skill_dir.angle(), dt)
+			return
 	_turn_toward(skill_dir.angle(), dt)
 	if def.has("dash"):
 		var t0 := float(def.get("dash_from", 0.0))

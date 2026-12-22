@@ -476,4 +476,4 @@ func test_seek_follows_mark() -> void:
 	for e in evs:
 		if e["kind"] == &"hit" and int(e["id"]) == marked.id:
 			n += 1
-	check(n == 3, "세 발 다 표식 적에게 (%d)" % n)
+	check(n == 3, "열두 발 가운데 셋이 표식 적에게(한 적에 셋까지) (%d)" % n)
