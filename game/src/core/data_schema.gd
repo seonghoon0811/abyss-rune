@@ -237,7 +237,7 @@ const BALANCE: Dictionary = {
 		"pack_k": "num:0..5",
 		"gap_k": "num:0.1..5",
 		"horde": "dict",         # 몰려오는 떼(g1.3.211, Hordes)
-		"bells": {               # 묘소의 종(g1.3.331, CryptBells)
+		"bells": {               # 묘소의 종(g1.3.336, CryptBells)
 			"warn": "num:0..30",
 			"bow": "num:0..10",
 			"bow_dmg": "num:1..5",
@@ -373,7 +373,7 @@ const MAP: Dictionary = {
 	"floors?": "list:dict",      # g1.3.178 지상 던전의 바닥 무늬(제단·고리)
 	"groups?": "list:dict",      # g1.3.201 자리를 옮기는 무리(상단·떠돌이) {id, sites}
 	"gates?": "list:dict",       # g1.3.201 부탁을 풀면 열리는 길 {id, at, r, open}
-	"bells?": "dict",            # g1.3.331 묘소의 종·관·깨어나는 차례(CryptBells)
+	"bells?": "dict",            # g1.3.336 묘소의 종·관·깨어나는 차례(CryptBells)
 	"doors?": "list:dict",       # g1.3.178 반대쪽에서 여는 문·조건 문
 }
 

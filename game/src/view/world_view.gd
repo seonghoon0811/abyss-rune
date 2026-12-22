@@ -655,7 +655,7 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"horde_rise":   # 재 떼가 바닥에서 일어남(g1.3.211)
 				var hp: Vector2 = e["pos"]
 				vfx.sparks(Vector3(hp.x, 0.15, hp.y), Vector3.UP, Color(0.62, 0.6, 0.58), 7, 3.0, 60.0, 0.5, 0.35, 5.0)
-			&"coffin_open":   # 묘소: 관 뚜껑이 밀린다(g1.3.331)
+			&"coffin_open":   # 묘소: 관 뚜껑이 밀린다(g1.3.336)
 				var co: Vector2 = e["pos"]
 				vfx.sparks(Vector3(co.x, 0.15, co.y), Vector3.UP, Color(0.6, 0.6, 0.62), 5, 2.4, 60.0, 0.5, 0.35, 5.0)
 				if map_view.crypt_view != null:
