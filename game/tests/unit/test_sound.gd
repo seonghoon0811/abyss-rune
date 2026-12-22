@@ -102,6 +102,19 @@ func test_events_call_known_sounds() -> void:
 	ev.append({"kind": &"stash_changed", "put": "a"})
 	ev.append({"kind": &"door_opened", "id": "d", "name": "", "pos": p})
 	ev.append({"kind": &"locked", "id": "d", "text": ""})
+	for wh: String in ["salvage", "pour", "rehue", "fuse", "reread", "reread_pick", "move", "socket_open", "stone_set", "stone_take", "stone_fuse"]:
+		ev.append({"kind": &"crafted", "what": wh, "lit": 3, "where": "bag:0"})
+	ev.append({"kind": &"crafted", "what": "pour", "lit": 10, "where": "bag:0"})
+	ev.append({"kind": &"stone_gained", "id": "s", "name": "", "pos": p})
+	ev.append({"kind": &"sold", "name": "", "price": 1, "shards": 1})
+	ev.append({"kind": &"vault_changed", "what": "put"})
+	ev.append({"kind": &"gear_locked", "where": "bag:0", "on": true})
+	ev.append({"kind": &"bag_sorted"})
+	ev.append({"kind": &"settle_entered", "id": "late_village", "name": "", "first": true, "home": false})
+	ev.append({"kind": &"home_set", "id": "late_village", "name": ""})
+	for k: StringName in [&"vigil_started", &"vigil_done", &"vigil_failed", &"place_solved", &"mark_added", &"horde_start", &"horde_wave", &"horde_done", &"horde_lost"]:
+		ev.append({"kind": k, "id": "x", "pos": p, "key": "k", "text": "", "time": 1.0, "wave": 1, "of": 2, "n": 1, "name": ""})
+	ev.append({"kind": &"horde_rise", "id": 1, "pos": p})
 	check(not w.enemies.is_empty(), "적이 있다")
 	var en: Enemy = w.enemies[0] if not w.enemies.is_empty() else null
 	if en != null:
@@ -188,4 +201,63 @@ func test_director_tables_have_sounds() -> void:
 		check(sd.has_sound(id), id)
 	for b: String in ["abbey", "under"]:
 		check(sd.has_sound("amb/bed/" + b), "바탕 " + b)
+	for st: String in ["late_village", "hanui_camp", "sunken_folk", "survey_camp"]:   # 거점(PR #18 지도 settle 표시)
+		check(sd.has_sound("emit/settle/" + st), "거점 생활 " + st)
+	sd.queue_free()
+
+
+## 수도원(PR #15) 보스 오르엔·네임드 13명 기술 — 그 가지가 합쳐지면 balance boss.moves·named.moves로 들어온다(g1.3.196).
+const ABBEY_MOVES := ["lamp_sweep", "ash_wave", "lamp_slam", "rune_reap", "wick_turn", "lights_out", "nm_swing2", "mill_roll", "mill_drop", "ladle_splash", "pot_spin", "tally", "page_fan", "step_back", "pounce", "pounce_on", "hook_rake", "pole_sweep", "crow_call", "feather_rain", "grave_row", "grave_wake", "stone_toss", "ring_throw", "ring_dance", "wick_net", "wick_pull", "wick_knot", "wick_burn", "beam_sweep", "light_step", "lamp_flash", "ash_mold", "ash_pool", "ash_wall", "ember_breath", "ember_steps", "ember_rain", "ember_core", "chisel3", "boulder", "grain_split", "stone_ring", "quarry_fall", "many_hands", "chorus", "name_call", "hush", "last_name"]
+
+
+func test_abbey_moves_and_rune_tell_have_sounds() -> void:
+	var w := World.new(default_data(), 1)
+	var sd := _director(w)
+	for mv: String in ABBEY_MOVES:
+		check(sd.has_sound("boss/move_" + mv), "수도원 기술 " + mv)
+	var named: Dictionary = (default_data().balance as Dictionary).get("named", {})
+	for mv: String in (named.get("moves", {}) as Dictionary):
+		if not mv.begins_with("_"):
+			check(sd.has_sound("boss/move_" + mv), "네임드 기술 " + mv)
+	check(sd.has_sound("tell/rune_hold") and sd.has_sound("tell/rune_cut"), "적 룬 예고")
+	for k: String in SoundDirector.RUNE_TELL:
+		check(SoundDirector.MATERIAL.has(k), "룬 예고 적 " + k)
+	sd.queue_free()
+
+
+## 적 룬 예고: 준비 동작에 들어서면 울리고, windup × RUNE_CUT에서 끊긴다(끊긴 뒤가 피할 때).
+func test_rune_tell_cuts_at_lock() -> void:
+	var was := World.spawn_default
+	World.spawn_default = true
+	var w := World.new(default_data(), 1)
+	World.spawn_default = was
+	var sd := _director(w)
+	check(not w.enemies.is_empty(), "적이 있다")
+	if w.enemies.is_empty():
+		sd.queue_free()
+		return
+	var en: Enemy = w.enemies[0]
+	en.kind = "brute"
+	en.windup = 0.95
+	en.pos = w.player.pos + Vector2(3, 0)
+	en.state = Enemy.State.WINDUP
+	en.state_t = 0.0
+	var key := "rt%d" % en.id
+	var on_at := -1.0
+	var off_at := -1.0
+	var t := 0.0
+	var prev := int(Enemy.State.CHASE)
+	while t < 0.95:
+		sd.rune_tell_update(en, int(en.state), prev, Vector3.INF)
+		prev = int(en.state)
+		var has := sd._loops.has(key)
+		if has and on_at < 0.0:
+			on_at = t
+		if not has and on_at >= 0.0 and off_at < 0.0:
+			off_at = t
+		t += 0.016
+		en.state_t = t
+	check(on_at >= 0.0 and on_at < 0.05, "준비에 들어서자 룬 음이 남(%.3f)" % on_at)
+	check(absf(off_at - 0.95 * SoundDirector.RUNE_CUT) < 0.04, "몸 방향이 굳는 순간 끊김(%.3f)" % off_at)
+	check(int(sd.played.get("tell/rune_cut", 0)) == 1, "끊기는 딸깍 한 번")
 	sd.queue_free()

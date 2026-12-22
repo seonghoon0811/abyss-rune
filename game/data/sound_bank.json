@@ -1,7 +1,7 @@
 {
  "_note": "소리 목록 — game/tools/audio/build.py가 만든다(손으로 고치지 말 것). 출처·라이선스: assets/LICENSES.md 「소리」.",
- "count": 616,
- "files": 2325,
+ "count": 677,
+ "files": 2435,
  "sounds": {
   "amb/bed/abbey": {
    "files": [
@@ -835,6 +835,81 @@
    "cat": "boss",
    "desc": "심연의 눈길: 귀를 누르는 낮은 압력 → 바깥으로 퍼지는 쉬는 소리"
   },
+  "boss/move_ash_mold": {
+   "files": [
+    "res://assets/audio/boss/move_ash_mold/0.ogg",
+    "res://assets/audio/boss/move_ash_mold/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "모르테 재 사람 빚기: 젖은 재를 주무르는 소리 → 재 사람이 일어남"
+  },
+  "boss/move_ash_pool": {
+   "files": [
+    "res://assets/audio/boss/move_ash_pool/0.ogg",
+    "res://assets/audio/boss/move_ash_pool/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "모르테 식은 재 웅덩이: 땅 넷이 재로 꺼지며 푸석 가라앉음"
+  },
+  "boss/move_ash_wall": {
+   "files": [
+    "res://assets/audio/boss/move_ash_wall/0.ogg",
+    "res://assets/audio/boss/move_ash_wall/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "모르테 재 벽: 재가 줄지어 솟아 벽이 됨(차례로 일어나는 마른 쓸림)"
+  },
+  "boss/move_ash_wave": {
+   "files": [
+    "res://assets/audio/boss/move_ash_wave/0.ogg",
+    "res://assets/audio/boss/move_ash_wave/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 1,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 44,
+   "cat": "boss",
+   "desc": "재 물결: 등을 바닥에 쓸자 식은 재가 다섯 갈래로 솟음(재 훅 다섯 + 낮은 울림)"
+  },
+  "boss/move_beam_sweep": {
+   "files": [
+    "res://assets/audio/boss/move_beam_sweep/0.ogg",
+    "res://assets/audio/boss/move_beam_sweep/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "이레 등불 빛 훑기: 등 덮개를 열자 빛줄기 넷이 어긋난 음으로 쓸어감"
+  },
   "boss/move_bone_lances": {
    "files": [
     "res://assets/audio/boss/move_bone_lances/0.ogg",
@@ -849,6 +924,21 @@
    "dist": 44,
    "cat": "boss",
    "desc": "뼈 창 부채: 마른 뼈 부러지며 솟는 다섯 줄기"
+  },
+  "boss/move_boulder": {
+   "files": [
+    "res://assets/audio/boss/move_boulder/0.ogg",
+    "res://assets/audio/boss/move_boulder/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 1,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "무그 바위 던지기: 바위를 떼어 들고 → 던져 떨어지며 부서짐"
   },
   "boss/move_burrow": {
    "files": [
@@ -940,6 +1030,36 @@
    "cat": "boss",
    "desc": "네임드 어깨 들이받기: 발 셋 + 숨 + 몸 부딪힘"
   },
+  "boss/move_chisel3": {
+   "files": [
+    "res://assets/audio/boss/move_chisel3/0.ogg",
+    "res://assets/audio/boss/move_chisel3/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "무그 정질 세 번: 큰 정을 돌에 박는 쇠·돌 울림 셋"
+  },
+  "boss/move_chorus": {
+   "files": [
+    "res://assets/audio/boss/move_chorus/0.ogg",
+    "res://assets/audio/boss/move_chorus/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "스물여섯 같은 걸음: 발 여럿이 한 박자로 넷 구름(땅 울림)"
+  },
   "boss/move_cleave3": {
    "files": [
     "res://assets/audio/boss/move_cleave3/0.ogg",
@@ -985,6 +1105,21 @@
    "dist": 50,
    "cat": "boss",
    "desc": "십자 내려찍기: 두 번 찍고 땅이 십자로 갈라짐"
+  },
+  "boss/move_crow_call": {
+   "files": [
+    "res://assets/audio/boss/move_crow_call/0.ogg",
+    "res://assets/audio/boss/move_crow_call/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "오단 까마귀 부르기: 휘파람 같은 쉰 소리 → 까마귀 떼가 날아듦"
   },
   "boss/move_crystal_prison": {
    "files": [
@@ -1046,6 +1181,66 @@
    "cat": "boss",
    "desc": "화약 줄: 심지 타들어감 → 터짐 둘"
   },
+  "boss/move_ember_breath": {
+   "files": [
+    "res://assets/audio/boss/move_ember_breath/0.ogg",
+    "res://assets/audio/boss/move_ember_breath/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 1,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "불씨 토하기: 그르렁 들이쉼 → 불길을 길게 토함"
+  },
+  "boss/move_ember_core": {
+   "files": [
+    "res://assets/audio/boss/move_ember_core/0.ogg",
+    "res://assets/audio/boss/move_ember_core/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "불씨 맥동: 몸속 불씨가 세 번 고동 → 불 고리로 터짐"
+  },
+  "boss/move_ember_rain": {
+   "files": [
+    "res://assets/audio/boss/move_ember_rain/0.ogg",
+    "res://assets/audio/boss/move_ember_rain/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 1,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "불티 비: 하늘로 불씨를 뿌림 → 넷이 쉭 떨어져 지글"
+  },
+  "boss/move_ember_steps": {
+   "files": [
+    "res://assets/audio/boss/move_ember_steps/0.ogg",
+    "res://assets/audio/boss/move_ember_steps/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "타는 걸음: 무거운 발이 디딜 때마다 불씨가 튐"
+  },
   "boss/move_erupt": {
    "files": [
     "res://assets/audio/boss/move_erupt/0.ogg",
@@ -1061,6 +1256,36 @@
    "cat": "boss",
    "desc": "보스 룬 분출: 땅 밑 뒤틀린 룬이 기둥으로 솟음(어긋난 음 — 적 쪽 룬)"
   },
+  "boss/move_feather_rain": {
+   "files": [
+    "res://assets/audio/boss/move_feather_rain/0.ogg",
+    "res://assets/audio/boss/move_feather_rain/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "오단 깃 떨구기: 머리 위 날갯짓 → 깃 섞인 오물이 넷 떨어짐"
+  },
+  "boss/move_grain_split": {
+   "files": [
+    "res://assets/audio/boss/move_grain_split/0.ogg",
+    "res://assets/audio/boss/move_grain_split/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "무그 돌결 가르기: 땅이 돌결 따라 넷으로 쩍쩍 갈라짐"
+  },
   "boss/move_grave_call": {
    "files": [
     "res://assets/audio/boss/move_grave_call/0.ogg",
@@ -1075,6 +1300,127 @@
    "dist": 50,
    "cat": "boss",
    "desc": "묘소 보스 망자 부르기: 땅속 긁는 소리 + 거꾸로 감긴 속삭임 + 흙 갈라짐"
+  },
+  "boss/move_grave_row": {
+   "files": [
+    "res://assets/audio/boss/move_grave_row/0.ogg",
+    "res://assets/audio/boss/move_grave_row/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "벤 묘비 줄 세우기: 묘석이 차례로 땅에서 솟음(돌 끌림 + 쿵 넷)"
+  },
+  "boss/move_grave_wake": {
+   "files": [
+    "res://assets/audio/boss/move_grave_wake/0.ogg",
+    "res://assets/audio/boss/move_grave_wake/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "벤 묻힌 이 깨우기: 삽으로 땅을 두드림 → 흙 속 긁는 소리 + 신음"
+  },
+  "boss/move_hook_rake": {
+   "files": [
+    "res://assets/audio/boss/move_hook_rake/0.ogg",
+    "res://assets/audio/boss/move_hook_rake/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "카즈 갈고리 긁기 셋: 쇠갈고리가 돌바닥을 긁고 지나감"
+  },
+  "boss/move_hush": {
+   "files": [
+    "res://assets/audio/boss/move_hush/0.ogg",
+    "res://assets/audio/boss/move_hush/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "스물여섯 숨죽임: 모든 소리가 빨려들듯 사라짐 → 낮은 고리 울림"
+  },
+  "boss/move_ladle_splash": {
+   "files": [
+    "res://assets/audio/boss/move_ladle_splash/0.ogg",
+    "res://assets/audio/boss/move_ladle_splash/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "부스 끓는 재 끼얹기: 국자로 퍼서 세 번 뿌림(질척한 철퍽 + 지글)"
+  },
+  "boss/move_lamp_flash": {
+   "files": [
+    "res://assets/audio/boss/move_lamp_flash/0.ogg",
+    "res://assets/audio/boss/move_lamp_flash/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 1,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "이레 눈먼 빛: 등이 번쩍 — 높은 유리 울림 고리 + 귀 먹먹함"
+  },
+  "boss/move_lamp_slam": {
+   "files": [
+    "res://assets/audio/boss/move_lamp_slam/0.ogg",
+    "res://assets/audio/boss/move_lamp_slam/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 44,
+   "cat": "boss",
+   "desc": "등불 내리찍기: 큰 등을 들어 땅에 박음 → 유리 깨짐 + 불이 바닥에 번져 탐"
+  },
+  "boss/move_lamp_sweep": {
+   "files": [
+    "res://assets/audio/boss/move_lamp_sweep/0.ogg",
+    "res://assets/audio/boss/move_lamp_sweep/1.ogg",
+    "res://assets/audio/boss/move_lamp_sweep/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 44,
+   "cat": "boss",
+   "desc": "오르엔 등불 휘두르기 셋: 사슬에 매단 큰 등이 크게 돌며 유리·사슬 울림, 마지막이 가장 무거움"
   },
   "boss/move_lash3": {
    "files": [
@@ -1092,6 +1438,21 @@
    "cat": "boss",
    "desc": "네임드 세 번 휘두르기: 짧고 빠른 칼바람 셋 + 쇠 끝음"
   },
+  "boss/move_last_name": {
+   "files": [
+    "res://assets/audio/boss/move_last_name/0.ogg",
+    "res://assets/audio/boss/move_last_name/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 1,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "스물여섯 마지막 이름: 넷 겹친 비명 같은 신음이 줄지어 지나감"
+  },
   "boss/move_leap": {
    "files": [
     "res://assets/audio/boss/move_leap/0.ogg",
@@ -1106,6 +1467,112 @@
    "dist": 44,
    "cat": "boss",
    "desc": "보스 도약 강타: 뛰어오름 → 착지 충격"
+  },
+  "boss/move_light_step": {
+   "files": [
+    "res://assets/audio/boss/move_light_step/0.ogg",
+    "res://assets/audio/boss/move_light_step/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "이레 빛 건너뛰기: 빛 속으로 사라졌다 다른 곳에 나타나 벰"
+  },
+  "boss/move_lights_out": {
+   "files": [
+    "res://assets/audio/boss/move_lights_out/0.ogg",
+    "res://assets/audio/boss/move_lights_out/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 70,
+   "cat": "boss",
+   "desc": "등불 끄기(2단계): 모든 불이 한꺼번에 숨을 빼앗기듯 꺼짐 → 정적 → 어둠 속에서 등불 껍데기가 일어남"
+  },
+  "boss/move_many_hands": {
+   "files": [
+    "res://assets/audio/boss/move_many_hands/0.ogg",
+    "res://assets/audio/boss/move_many_hands/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "스물여섯 여러 손: 손 여럿이 넷으로 뻗어 할큄(겹친 신음 + 할큄)"
+  },
+  "boss/move_mill_drop": {
+   "files": [
+    "res://assets/audio/boss/move_mill_drop/0.ogg",
+    "res://assets/audio/boss/move_mill_drop/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 1,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "도르 맷돌 찧기: 들어 올려 내려찍음 → 땅 고리 울림"
+  },
+  "boss/move_mill_roll": {
+   "files": [
+    "res://assets/audio/boss/move_mill_roll/0.ogg",
+    "res://assets/audio/boss/move_mill_roll/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "도르 맷돌 굴리기: 돌 굴러가는 갈림 + 쿵 넷"
+  },
+  "boss/move_name_call": {
+   "files": [
+    "res://assets/audio/boss/move_name_call/0.ogg",
+    "res://assets/audio/boss/move_name_call/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 1,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "스물여섯 이름 부르기: 여러 목소리가 한 이름을 웅얼대듯 부름 → 굳은 일꾼이 깨어남"
+  },
+  "boss/move_nm_swing2": {
+   "files": [
+    "res://assets/audio/boss/move_nm_swing2/0.ogg",
+    "res://assets/audio/boss/move_nm_swing2/1.ogg",
+    "res://assets/audio/boss/move_nm_swing2/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "네임드 두 번 휘두르기(일하던 물건 그대로)"
   },
   "boss/move_overload": {
    "files": [
@@ -1122,6 +1589,81 @@
    "cat": "boss",
    "desc": "룬 핵 폭주: 높아지는 윙윙 → 유리 터짐 + 큰 울림"
   },
+  "boss/move_page_fan": {
+   "files": [
+    "res://assets/audio/boss/move_page_fan/0.ogg",
+    "res://assets/audio/boss/move_page_fan/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "미온 낱장 부채: 장부를 찢어 날림 — 종이 펄럭 넷이 날아감"
+  },
+  "boss/move_pole_sweep": {
+   "files": [
+    "res://assets/audio/boss/move_pole_sweep/0.ogg",
+    "res://assets/audio/boss/move_pole_sweep/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "오단 장대 후리기: 긴 나무 장대가 낮게 쓸림"
+  },
+  "boss/move_pot_spin": {
+   "files": [
+    "res://assets/audio/boss/move_pot_spin/0.ogg",
+    "res://assets/audio/boss/move_pot_spin/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "부스 솥 휘두르기: 무쇠 솥이 셋 돌며 웅웅 울림"
+  },
+  "boss/move_pounce": {
+   "files": [
+    "res://assets/audio/boss/move_pounce/0.ogg",
+    "res://assets/audio/boss/move_pounce/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "카즈 덮치기: 낮게 웅크린 숨 → 뛰어 덮침"
+  },
+  "boss/move_pounce_on": {
+   "files": [
+    "res://assets/audio/boss/move_pounce_on/0.ogg",
+    "res://assets/audio/boss/move_pounce_on/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "카즈 이어 덮치기: 덮치고 바로 갈고리로 할큄"
+  },
   "boss/move_quake": {
    "files": [
     "res://assets/audio/boss/move_quake/0.ogg",
@@ -1137,6 +1679,21 @@
    "cat": "boss",
    "desc": "보스 충격파 고리: 땅이 둥글게 퍼지며 울림"
   },
+  "boss/move_quarry_fall": {
+   "files": [
+    "res://assets/audio/boss/move_quarry_fall/0.ogg",
+    "res://assets/audio/boss/move_quarry_fall/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "무그 채석장 무너짐: 위에서 돌무더기가 넷 쏟아짐"
+  },
   "boss/move_rift_blink": {
    "files": [
     "res://assets/audio/boss/move_rift_blink/0.ogg",
@@ -1151,6 +1708,36 @@
    "dist": 44,
    "cat": "boss",
    "desc": "균열 넘어 베기: 공간 찢김(거꾸로 바람) → 바로 칼"
+  },
+  "boss/move_ring_dance": {
+   "files": [
+    "res://assets/audio/boss/move_ring_dance/0.ogg",
+    "res://assets/audio/boss/move_ring_dance/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "하겐 고리 춤: 고리등 돌리며 맴돌다 내려찍고 다시 던짐"
+  },
+  "boss/move_ring_throw": {
+   "files": [
+    "res://assets/audio/boss/move_ring_throw/0.ogg",
+    "res://assets/audio/boss/move_ring_throw/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "하겐 고리등 던지기: 쇠고리 등 넷이 휘휘 날아가 떨어지며 쨍"
   },
   "boss/move_roar": {
    "files": [
@@ -1181,6 +1768,21 @@
    "dist": 50,
    "cat": "boss",
    "desc": "공방 보스 도는 룬 빛줄기: 고대 장치가 켜지는 윙 → 높은 음 쓸고 지나감(어긋난 음)"
+  },
+  "boss/move_rune_reap": {
+   "files": [
+    "res://assets/audio/boss/move_rune_reap/0.ogg",
+    "res://assets/audio/boss/move_rune_reap/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 60,
+   "cat": "boss",
+   "desc": "룬 거두기: 둘레의 룬빛을 빨아들이는 어긋난 음이 차오름 → 바깥 고리로 터지고 → 안으로 닫힘"
   },
   "boss/move_shard_nova": {
    "files": [
@@ -1244,6 +1846,66 @@
    "cat": "boss",
    "desc": "새끼 낳기: 질척한 껍질 찢김 + 작은 울음 여럿"
   },
+  "boss/move_step_back": {
+   "files": [
+    "res://assets/audio/boss/move_step_back/0.ogg",
+    "res://assets/audio/boss/move_step_back/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "미온 물러서며 긋기: 발 끌며 뒤로 사라졌다가 날카롭게 그음"
+  },
+  "boss/move_stone_ring": {
+   "files": [
+    "res://assets/audio/boss/move_stone_ring/0.ogg",
+    "res://assets/audio/boss/move_stone_ring/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "무그 돌 울타리: 둘레로 돌기둥 넷이 솟아 막음"
+  },
+  "boss/move_stone_toss": {
+   "files": [
+    "res://assets/audio/boss/move_stone_toss/0.ogg",
+    "res://assets/audio/boss/move_stone_toss/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 1,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "벤 묘석 던지기: 들어 올리는 힘 → 날아감 → 깨지며 둘레로 튐"
+  },
+  "boss/move_tally": {
+   "files": [
+    "res://assets/audio/boss/move_tally/0.ogg",
+    "res://assets/audio/boss/move_tally/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "미온 숫자 세기: 마른 목소리로 하나·둘·셋·넷 세듯 땅이 넷 터짐(낱장 넘김 + 재 훅)"
+  },
   "boss/move_tendrils": {
    "files": [
     "res://assets/audio/boss/move_tendrils/0.ogg",
@@ -1288,6 +1950,81 @@
    "dist": 40,
    "cat": "boss",
    "desc": "보스 회전 베기"
+  },
+  "boss/move_wick_burn": {
+   "files": [
+    "res://assets/audio/boss/move_wick_burn/0.ogg",
+    "res://assets/audio/boss/move_wick_burn/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "유리에 타들어 가는 심지: 땅에 놓인 심지가 넷 차례로 지글지글 타 들어가 터짐"
+  },
+  "boss/move_wick_knot": {
+   "files": [
+    "res://assets/audio/boss/move_wick_knot/0.ogg",
+    "res://assets/audio/boss/move_wick_knot/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "유리에 매듭 풀기: 매듭이 풀리며 불이 확 일고 둘레로 퍼짐"
+  },
+  "boss/move_wick_net": {
+   "files": [
+    "res://assets/audio/boss/move_wick_net/0.ogg",
+    "res://assets/audio/boss/move_wick_net/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "유리에 심지 그물: 불붙은 심지 줄 셋이 쉭쉭 그물처럼 펼쳐짐"
+  },
+  "boss/move_wick_pull": {
+   "files": [
+    "res://assets/audio/boss/move_wick_pull/0.ogg",
+    "res://assets/audio/boss/move_wick_pull/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "유리에 심지 당기기: 줄이 팽팽해지며 끌어당김"
+  },
+  "boss/move_wick_turn": {
+   "files": [
+    "res://assets/audio/boss/move_wick_turn/0.ogg",
+    "res://assets/audio/boss/move_wick_turn/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 1,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 44,
+   "cat": "boss",
+   "desc": "도는 심지 빛(2단계): 등 속 심지가 돌며 빛줄기 넷이 쓸고 지나감(불꽃 쉭 + 어긋난 맥놀이)"
   },
   "boss/phase2": {
    "files": [
@@ -1413,6 +2150,22 @@
    "cat": "interact",
    "desc": "맹세 켬: 불씨 칸에 불이 붙는 짧은 화음"
   },
+  "camp/sell": {
+   "files": [
+    "res://assets/audio/camp/sell/0.ogg",
+    "res://assets/audio/camp/sell/1.ogg",
+    "res://assets/audio/camp/sell/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "loot",
+   "desc": "상점에 팖: 물건 내려놓음 + 빛 조각 셈"
+  },
   "camp/stash": {
    "files": [
     "res://assets/audio/camp/stash/0.ogg",
@@ -1428,6 +2181,193 @@
    "dist": 30.0,
    "cat": "interact",
    "desc": "보관함에 넣고 뺌: 나무 궤 뚜껑 + 물건 놓임"
+  },
+  "craft/awaken": {
+   "files": [
+    "res://assets/audio/craft/awaken/0.ogg",
+    "res://assets/audio/craft/awaken/1.ogg",
+    "res://assets/audio/craft/awaken/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "ui_big",
+   "desc": "룬 깨우기(+5·+10·+15 단): 빛이 차올라 장비 속 룬이 눈뜸 — 낮은 고동 → 다섯 음이 차례로 열림 + 불꽃"
+  },
+  "craft/fail": {
+   "files": [
+    "res://assets/audio/craft/fail/0.ogg",
+    "res://assets/audio/craft/fail/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "loot",
+   "desc": "손보기 못 함(재료 모자람): 빈 홈을 긁는 딸깍 + 낮은 숨"
+  },
+  "craft/fuse": {
+   "files": [
+    "res://assets/audio/craft/fuse/0.ogg",
+    "res://assets/audio/craft/fuse/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "ui_big",
+   "desc": "룬 모으기(합치기): 장비 여럿이 화로에서 녹아 하나로 — 망치 셋 + 불 + 한 등급 위 화음"
+  },
+  "craft/move": {
+   "files": [
+    "res://assets/audio/craft/move/0.ogg",
+    "res://assets/audio/craft/move/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "loot",
+   "desc": "룬 옮기기: 한 장비의 룬이 빠져나와(거꾸로 숨) 다른 장비에 박힘(딸깍 + 음)"
+  },
+  "craft/pick": {
+   "files": [
+    "res://assets/audio/craft/pick/0.ogg",
+    "res://assets/audio/craft/pick/1.ogg",
+    "res://assets/audio/craft/pick/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "ui",
+   "desc": "새길 룬 하나 고름: 판에 정 대는 딸깍"
+  },
+  "craft/pour": {
+   "files": [
+    "res://assets/audio/craft/pour/0.ogg",
+    "res://assets/audio/craft/pour/1.ogg",
+    "res://assets/audio/craft/pour/2.ogg",
+    "res://assets/audio/craft/pour/3.ogg",
+    "res://assets/audio/craft/pour/4.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "loot",
+   "desc": "빛 붓기(강화 한 단): 녹인 빛이 룬 홈에 흘러듦 + 단이 오를 때 룬 한 음(단마다 높아짐은 게임에서 음높이로)"
+  },
+  "craft/rehue": {
+   "files": [
+    "res://assets/audio/craft/rehue/0.ogg",
+    "res://assets/audio/craft/rehue/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "loot",
+   "desc": "빛 색 바꾸기: 유리 속 불꽃 빛깔이 바뀜(유리 울림이 미끄러지듯 옮겨 감)"
+  },
+  "craft/reread": {
+   "files": [
+    "res://assets/audio/craft/reread/0.ogg",
+    "res://assets/audio/craft/reread/1.ogg",
+    "res://assets/audio/craft/reread/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "loot",
+   "desc": "해독가 다시 새기기: 낡은 낱장 넘김 + 정으로 룬을 긁어 새김 + 룬 음"
+  },
+  "craft/socket": {
+   "files": [
+    "res://assets/audio/craft/socket/0.ogg",
+    "res://assets/audio/craft/socket/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "loot",
+   "desc": "룬 돌 홈 뚫기: 정으로 쪼아 홈이 열림(돌 조각 튐)"
+  },
+  "craft/stone_fuse": {
+   "files": [
+    "res://assets/audio/craft/stone_fuse/0.ogg",
+    "res://assets/audio/craft/stone_fuse/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "loot",
+   "desc": "룬 돌 합치기: 작은 돌 셋이 부딪혀 녹아 한 돌로(짤랑 → 불 → 한 음)"
+  },
+  "craft/stone_set": {
+   "files": [
+    "res://assets/audio/craft/stone_set/0.ogg",
+    "res://assets/audio/craft/stone_set/1.ogg",
+    "res://assets/audio/craft/stone_set/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "loot",
+   "desc": "룬 돌 끼움: 돌이 홈에 맞아 들어가며 딸깍 + 맑은 한 음"
+  },
+  "craft/stone_take": {
+   "files": [
+    "res://assets/audio/craft/stone_take/0.ogg",
+    "res://assets/audio/craft/stone_take/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "loot",
+   "desc": "룬 돌 빼냄: 홈에서 비틀어 빼는 긁힘 + 빛이 빠지는 숨"
   },
   "death/ash": {
    "files": [
@@ -1744,6 +2684,62 @@
    "dist": 9,
    "cat": "emit",
    "desc": "룬 등불: 유리 속 불꽃 + 낮은 룬 웅"
+  },
+  "emit/settle/hanui_camp": {
+   "files": [
+    "res://assets/audio/emit/settle/hanui_camp/0.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -2,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": true,
+   "dist": 30,
+   "cat": "emit",
+   "desc": "하늬재 선발대: 망명 성채에서 온 선발대 막사 — 천막 펄럭·쇠 장비 짤랑·칼 가는 숫돌·말 투레질·낮은 지시 웅얼"
+  },
+  "emit/settle/late_village": {
+   "files": [
+    "res://assets/audio/emit/settle/late_village/0.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -2,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": true,
+   "dist": 30,
+   "cat": "emit",
+   "desc": "늦불 마을: 늦게까지 불 켠 마을 — 웅성임·멀리 망치·우물 두레박·닭·개 짖음·문 삐걱·불 탁탁"
+  },
+  "emit/settle/sunken_folk": {
+   "files": [
+    "res://assets/audio/emit/settle/sunken_folk/0.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -3,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": true,
+   "dist": 26,
+   "cat": "emit",
+   "desc": "들밑 마을(땅 밑): 동굴에 울리는 낮은 웅성임·물방울·곡괭이 톡톡·작은 화덕·아이 없는 조용한 생활"
+  },
+  "emit/settle/survey_camp": {
+   "files": [
+    "res://assets/audio/emit/settle/survey_camp/0.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -4,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": true,
+   "dist": 24,
+   "cat": "emit",
+   "desc": "등탑령 측량대(땅 밑): 측량 기구 똑딱·종이 넘김·분필·낮은 말소리·고대 도관 웅"
   },
   "emit/shrooms": {
    "files": [
@@ -5049,6 +6045,23 @@
    "cat": "enemy_vox",
    "desc": "rift_mother 목소리 — spot"
   },
+  "enemy/rise": {
+   "files": [
+    "res://assets/audio/enemy/rise/0.ogg",
+    "res://assets/audio/enemy/rise/1.ogg",
+    "res://assets/audio/enemy/rise/2.ogg",
+    "res://assets/audio/enemy/rise/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 26,
+   "cat": "enemy_act",
+   "desc": "굳은 일꾼이 바닥에서 일어남: 돌·흙 긁힘 + 낮은 신음"
+  },
   "enemy/shardling/attack": {
    "files": [
     "res://assets/audio/enemy/shardling/attack/0.ogg",
@@ -6057,7 +7070,7 @@
     "res://assets/audio/hero/berserker/vo_hurt/7.ogg"
    ],
    "bus": "Voice",
-   "vol": -3,
+   "vol": 1,
    "pitch": 0.03,
    "max": 1,
    "pos": false,
@@ -6074,7 +7087,7 @@
     "res://assets/audio/hero/berserker/vo_hurt_big/3.ogg"
    ],
    "bus": "Voice",
-   "vol": -1,
+   "vol": 3,
    "pitch": 0.03,
    "max": 1,
    "pos": false,
@@ -6416,7 +7429,7 @@
     "res://assets/audio/hero/hunter/vo_hurt/7.ogg"
    ],
    "bus": "Voice",
-   "vol": -3,
+   "vol": 1,
    "pitch": 0.03,
    "max": 1,
    "pos": false,
@@ -6433,7 +7446,7 @@
     "res://assets/audio/hero/hunter/vo_hurt_big/3.ogg"
    ],
    "bus": "Voice",
-   "vol": -1,
+   "vol": 3,
    "pitch": 0.03,
    "max": 1,
    "pos": false,
@@ -6484,7 +7497,7 @@
     "res://assets/audio/hero/hurt_body/5.ogg"
    ],
    "bus": "SFX",
-   "vol": 0.0,
+   "vol": 5,
    "pitch": 0.03,
    "max": 2,
    "pos": false,
@@ -6747,7 +7760,7 @@
     "res://assets/audio/hero/mage/vo_hurt/7.ogg"
    ],
    "bus": "Voice",
-   "vol": -3,
+   "vol": 1,
    "pitch": 0.03,
    "max": 1,
    "pos": false,
@@ -6764,7 +7777,7 @@
     "res://assets/audio/hero/mage/vo_hurt_big/3.ogg"
    ],
    "bus": "Voice",
-   "vol": -1,
+   "vol": 3,
    "pitch": 0.03,
    "max": 1,
    "pos": false,
@@ -8030,6 +9043,22 @@
    "cat": "loot",
    "desc": "빛 조각 얻음: 작은 결정들이 손에 모임"
   },
+  "loot/stone": {
+   "files": [
+    "res://assets/audio/loot/stone/0.ogg",
+    "res://assets/audio/loot/stone/1.ogg",
+    "res://assets/audio/loot/stone/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "loot",
+   "desc": "룬 돌 주움: 작은 돌이 손바닥에 떨어지는 딸깍 + 맑은 한 음"
+  },
   "music/abyss_edge": {
    "files": [
     "res://assets/audio/music/abyss_edge/0.ogg"
@@ -8384,70 +9413,6 @@
    "cat": "rune",
    "desc": "룬 문자 한 획: 칼날이 허공에 빛 글자를 긋는 긁힘 + 획 끝 맑은 음(획마다 음이 다름)"
   },
-  "skill/berserker/chidaleum_rise": {
-   "files": [
-    "res://assets/audio/skill/berserker/chidaleum_rise/0.ogg",
-    "res://assets/audio/skill/berserker/chidaleum_rise/1.ogg",
-    "res://assets/audio/skill/berserker/chidaleum_rise/2.ogg"
-   ],
-   "bus": "SFX",
-   "vol": 0.0,
-   "pitch": 0.03,
-   "max": 1,
-   "pos": true,
-   "loop": false,
-   "dist": 30.0,
-   "cat": "skill_big",
-   "desc": "성문 돌파 끝: 아래에서 위로 크게 올려 베어 띄움(솟는 바람 + 쇠 울림 + 불씨 튐)"
-  },
-  "skill/berserker/chidaleum_rush": {
-   "files": [
-    "res://assets/audio/skill/berserker/chidaleum_rush/0.ogg",
-    "res://assets/audio/skill/berserker/chidaleum_rush/1.ogg"
-   ],
-   "bus": "SFX",
-   "vol": 0.0,
-   "pitch": 0.03,
-   "max": 1,
-   "pos": true,
-   "loop": false,
-   "dist": 30.0,
-   "cat": "skill",
-   "desc": "성문 돌파: 대검을 앞세워 8m를 내달림(쿵쿵 박차는 발 + 낮게 밀리는 바람 + 갑옷)"
-  },
-  "skill/berserker/dorikkae_chop": {
-   "files": [
-    "res://assets/audio/skill/berserker/dorikkae_chop/0.ogg",
-    "res://assets/audio/skill/berserker/dorikkae_chop/1.ogg",
-    "res://assets/audio/skill/berserker/dorikkae_chop/2.ogg",
-    "res://assets/audio/skill/berserker/dorikkae_chop/3.ogg",
-    "res://assets/audio/skill/berserker/dorikkae_chop/4.ogg"
-   ],
-   "bus": "SFX",
-   "vol": 0.0,
-   "pitch": 0.03,
-   "max": 2,
-   "pos": true,
-   "loop": false,
-   "dist": 30.0,
-   "cat": "skill",
-   "desc": "잿불 난무: 도리깨질하듯 빠르게 내리침(짧고 무거운 바람 + 땅 탁 + 불씨)"
-  },
-  "skill/berserker/dorikkae_sweep": {
-   "files": [
-    "res://assets/audio/skill/berserker/dorikkae_sweep/0.ogg",
-    "res://assets/audio/skill/berserker/dorikkae_sweep/1.ogg"
-   ],
-   "bus": "SFX",
-   "vol": 2,
-   "pitch": 0.03,
-   "max": 1,
-   "pos": true,
-   "loop": false,
-   "dist": 30.0,
-   "cat": "skill_big",
-   "desc": "잿불 난무 마무리: 몸을 한 바퀴 돌려 크게 휩쓺(둥근 큰 바람 + 잿불 포효)"
-  },
   "skill/berserker/e_block": {
    "files": [
     "res://assets/audio/skill/berserker/e_block/0.ogg",
@@ -8498,131 +9463,6 @@
    "dist": 30.0,
    "cat": "skill",
    "desc": "E 잿빛 방벽 세움: 대검을 앞에 꽂듯 세움(쇠 쿵 + 재가 막처럼 일어남)"
-  },
-  "skill/berserker/kalbaram_big": {
-   "files": [
-    "res://assets/audio/skill/berserker/kalbaram_big/0.ogg",
-    "res://assets/audio/skill/berserker/kalbaram_big/1.ogg"
-   ],
-   "bus": "SFX",
-   "vol": 2,
-   "pitch": 0.03,
-   "max": 1,
-   "pos": true,
-   "loop": false,
-   "dist": 30.0,
-   "cat": "skill_big",
-   "desc": "검풍 일섬 셋째: 위에서 내려 그은 큰 검기(낮고 두꺼운 칼바람 + 불 포효)"
-  },
-  "skill/berserker/kalbaram_wave": {
-   "files": [
-    "res://assets/audio/skill/berserker/kalbaram_wave/0.ogg",
-    "res://assets/audio/skill/berserker/kalbaram_wave/1.ogg",
-    "res://assets/audio/skill/berserker/kalbaram_wave/2.ogg",
-    "res://assets/audio/skill/berserker/kalbaram_wave/3.ogg"
-   ],
-   "bus": "SFX",
-   "vol": 0.0,
-   "pitch": 0.03,
-   "max": 2,
-   "pos": true,
-   "loop": false,
-   "dist": 30.0,
-   "cat": "skill",
-   "desc": "검풍 일섬: 잿불 초승달 검기가 날아감(넓게 찢는 바람 + 불꽃 꼬리)"
-  },
-  "skill/berserker/me_gather": {
-   "files": [
-    "res://assets/audio/skill/berserker/me_gather/0.ogg",
-    "res://assets/audio/skill/berserker/me_gather/1.ogg"
-   ],
-   "bus": "SFX",
-   "vol": 0.0,
-   "pitch": 0.03,
-   "max": 1,
-   "pos": true,
-   "loop": false,
-   "dist": 30.0,
-   "cat": "skill_big",
-   "desc": "파성추: 대검을 머리 위로 들고 0.8초 불씨를 모음(낮게 차오르는 불 + 쇠가 달아오름)"
-  },
-  "skill/berserker/me_slam": {
-   "files": [
-    "res://assets/audio/skill/berserker/me_slam/0.ogg",
-    "res://assets/audio/skill/berserker/me_slam/1.ogg",
-    "res://assets/audio/skill/berserker/me_slam/2.ogg"
-   ],
-   "bus": "SFX",
-   "vol": 4,
-   "pitch": 0.03,
-   "max": 1,
-   "pos": true,
-   "loop": false,
-   "dist": 30.0,
-   "cat": "skill_big",
-   "desc": "파성추 내리찍음: 성벽을 치는 쇠메(가장 큰 쿵 + 땅 무너짐 + 불씨) → 땅이 한 번 더 울림"
-  },
-  "skill/berserker/neoseol_drive": {
-   "files": [
-    "res://assets/audio/skill/berserker/neoseol_drive/0.ogg",
-    "res://assets/audio/skill/berserker/neoseol_drive/1.ogg"
-   ],
-   "bus": "SFX",
-   "vol": 0.0,
-   "pitch": 0.03,
-   "max": 1,
-   "pos": true,
-   "loop": false,
-   "dist": 30.0,
-   "cat": "skill",
-   "desc": "대지 분쇄: 대검을 앞 땅에 내리박아 끌어 올림(쇠가 돌을 긁는 끌림 + 묵직한 박힘)"
-  },
-  "skill/berserker/neoseol_rock": {
-   "files": [
-    "res://assets/audio/skill/berserker/neoseol_rock/0.ogg",
-    "res://assets/audio/skill/berserker/neoseol_rock/1.ogg",
-    "res://assets/audio/skill/berserker/neoseol_rock/2.ogg",
-    "res://assets/audio/skill/berserker/neoseol_rock/3.ogg"
-   ],
-   "bus": "SFX",
-   "vol": 0.0,
-   "pitch": 0.03,
-   "max": 3,
-   "pos": true,
-   "loop": false,
-   "dist": 30.0,
-   "cat": "skill_big",
-   "desc": "대지 분쇄: 칼끝 줄을 따라 바위가 땅을 찢고 솟음(갈라짐 + 돌 부서짐 + 흙비)"
-  },
-  "skill/berserker/paengi_catch": {
-   "files": [
-    "res://assets/audio/skill/berserker/paengi_catch/0.ogg",
-    "res://assets/audio/skill/berserker/paengi_catch/1.ogg"
-   ],
-   "bus": "SFX",
-   "vol": 0.0,
-   "pitch": 0.03,
-   "max": 1,
-   "pos": true,
-   "loop": false,
-   "dist": 30.0,
-   "cat": "skill",
-   "desc": "선회검: 되돌아온 칼을 손으로 받음(자루 잡는 쇳소리 + 가죽 + 짧은 숨)"
-  },
-  "skill/berserker/paengi_throw": {
-   "files": [
-    "res://assets/audio/skill/berserker/paengi_throw/0.ogg",
-    "res://assets/audio/skill/berserker/paengi_throw/1.ogg"
-   ],
-   "bus": "SFX",
-   "vol": 0.0,
-   "pitch": 0.03,
-   "max": 1,
-   "pos": true,
-   "loop": false,
-   "dist": 30.0,
-   "cat": "skill",
-   "desc": "선회검: 대검을 팽이처럼 돌려 던짐 — 날아가고 되돌아오는 동안 쇳날이 공기를 가르는 붕붕(약 1초)"
   },
   "skill/berserker/q_spin_end": {
    "files": [
@@ -8841,52 +9681,6 @@
    "cat": "ui",
    "desc": "큰 기술(F) 다시 쓸 수 있음: 작은 불씨 화음"
   },
-  "skill/hunter/deot_plant": {
-   "files": [
-    "res://assets/audio/skill/hunter/deot_plant/0.ogg",
-    "res://assets/audio/skill/hunter/deot_plant/1.ogg"
-   ],
-   "bus": "SFX",
-   "vol": 0.0,
-   "pitch": 0.03,
-   "max": 2,
-   "pos": true,
-   "loop": false,
-   "dist": 30.0,
-   "cat": "skill",
-   "desc": "바람 덫 놓기: 빛 화살이 땅에 탁 꽂히고 바람 고리가 감김(꽂힘 + 찰칵 + 낮은 바람)"
-  },
-  "skill/hunter/deot_snap": {
-   "files": [
-    "res://assets/audio/skill/hunter/deot_snap/0.ogg",
-    "res://assets/audio/skill/hunter/deot_snap/1.ogg",
-    "res://assets/audio/skill/hunter/deot_snap/2.ogg"
-   ],
-   "bus": "SFX",
-   "vol": 0.0,
-   "pitch": 0.03,
-   "max": 2,
-   "pos": true,
-   "loop": false,
-   "dist": 30.0,
-   "cat": "skill_big",
-   "desc": "바람 덫이 밟혀 터짐: 바람이 휘감아 오르며 묶음(소용돌이 쉭 + 조이는 삐걱 + 쿵)"
-  },
-  "skill/hunter/dolgae_release": {
-   "files": [
-    "res://assets/audio/skill/hunter/dolgae_release/0.ogg",
-    "res://assets/audio/skill/hunter/dolgae_release/1.ogg"
-   ],
-   "bus": "SFX",
-   "vol": 0.0,
-   "pitch": 0.03,
-   "max": 1,
-   "pos": true,
-   "loop": false,
-   "dist": 30.0,
-   "cat": "skill_big",
-   "desc": "회오리 화살: 몸을 비틀어 놓은 화살이 바람을 감고 천천히 돌며 뚫고 나감(퉁 + 맴도는 회오리 약 1초)"
-  },
   "skill/hunter/e_leap_shot": {
    "files": [
     "res://assets/audio/skill/hunter/e_leap_shot/0.ogg",
@@ -8902,68 +9696,6 @@
    "dist": 30.0,
    "cat": "skill",
    "desc": "E 물러서며 쏘기: 뒤로 뛰는 발 + 망토 + 세 대 연달아 놓음"
-  },
-  "skill/hunter/jachwi_dive": {
-   "files": [
-    "res://assets/audio/skill/hunter/jachwi_dive/0.ogg",
-    "res://assets/audio/skill/hunter/jachwi_dive/1.ogg",
-    "res://assets/audio/skill/hunter/jachwi_dive/2.ogg"
-   ],
-   "bus": "SFX",
-   "vol": 0.0,
-   "pitch": 0.03,
-   "max": 3,
-   "pos": true,
-   "loop": false,
-   "dist": 30.0,
-   "cat": "skill",
-   "desc": "바람의 추적: 휘어 돌아온 화살이 표식 적에게 내리꽂힘(내려오는 휘파람 + 박힘)"
-  },
-  "skill/hunter/jachwi_launch": {
-   "files": [
-    "res://assets/audio/skill/hunter/jachwi_launch/0.ogg",
-    "res://assets/audio/skill/hunter/jachwi_launch/1.ogg",
-    "res://assets/audio/skill/hunter/jachwi_launch/2.ogg"
-   ],
-   "bus": "SFX",
-   "vol": 0.0,
-   "pitch": 0.03,
-   "max": 2,
-   "pos": true,
-   "loop": false,
-   "dist": 30.0,
-   "cat": "skill",
-   "desc": "바람의 추적: 하늘로 비스듬히 쏘아 올림(퉁 + 솟구치는 깃 바람)"
-  },
-  "skill/hunter/maenun_draw": {
-   "files": [
-    "res://assets/audio/skill/hunter/maenun_draw/0.ogg",
-    "res://assets/audio/skill/hunter/maenun_draw/1.ogg"
-   ],
-   "bus": "SFX",
-   "vol": 0.0,
-   "pitch": 0.03,
-   "max": 1,
-   "pos": true,
-   "loop": false,
-   "dist": 30.0,
-   "cat": "skill",
-   "desc": "매의 눈: 활을 머리 위로 들었다 내리며 끝까지 당기고 숨을 멈춤(긴 삐걱 + 빛이 모이는 높은 울림 1초)"
-  },
-  "skill/hunter/maenun_loose": {
-   "files": [
-    "res://assets/audio/skill/hunter/maenun_loose/0.ogg",
-    "res://assets/audio/skill/hunter/maenun_loose/1.ogg"
-   ],
-   "bus": "SFX",
-   "vol": 4,
-   "pitch": 0.03,
-   "max": 1,
-   "pos": true,
-   "loop": false,
-   "dist": 30.0,
-   "cat": "skill_big",
-   "desc": "매의 눈 놓음: 큰 빛 화살이 공기를 찢고 26m를 꿰뚫음(큰 퉁 + 음속 딱 + 매 울음 같은 높은 찢김)"
   },
   "skill/hunter/mark_clear": {
    "files": [
@@ -9011,39 +9743,6 @@
    "cat": "rune",
    "desc": "사냥감 표식 붙음: 맑은 딸깍 + 위로 올라가는 두 음"
   },
-  "skill/hunter/mulsujebi_shot": {
-   "files": [
-    "res://assets/audio/skill/hunter/mulsujebi_shot/0.ogg",
-    "res://assets/audio/skill/hunter/mulsujebi_shot/1.ogg"
-   ],
-   "bus": "SFX",
-   "vol": 0.0,
-   "pitch": 0.03,
-   "max": 1,
-   "pos": true,
-   "loop": false,
-   "dist": 30.0,
-   "cat": "skill",
-   "desc": "도탄 사격: 몸을 낮추고 거의 눕혀 낮게 놓음(낮은 퉁 + 땅을 스치는 바람)"
-  },
-  "skill/hunter/mulsujebi_skip": {
-   "files": [
-    "res://assets/audio/skill/hunter/mulsujebi_skip/0.ogg",
-    "res://assets/audio/skill/hunter/mulsujebi_skip/1.ogg",
-    "res://assets/audio/skill/hunter/mulsujebi_skip/2.ogg",
-    "res://assets/audio/skill/hunter/mulsujebi_skip/3.ogg",
-    "res://assets/audio/skill/hunter/mulsujebi_skip/4.ogg"
-   ],
-   "bus": "SFX",
-   "vol": 0.0,
-   "pitch": 0.04,
-   "max": 3,
-   "pos": true,
-   "loop": false,
-   "dist": 30.0,
-   "cat": "impact",
-   "desc": "도탄 사격: 화살이 적에게 맞고 다음 적으로 튕김(탁 튀는 소리 + 물수제비 같은 맑은 퐁 — 튈수록 높아짐)"
-  },
   "skill/hunter/q_fan": {
    "files": [
     "res://assets/audio/skill/hunter/q_fan/0.ogg",
@@ -9090,25 +9789,6 @@
    "dist": 30.0,
    "cat": "skill_big",
    "desc": "R 관통 사격 놓음: 큰 화살이 공기를 찢고 곧게 꿰뚫어 감"
-  },
-  "skill/hunter/sonagi_shot": {
-   "files": [
-    "res://assets/audio/skill/hunter/sonagi_shot/0.ogg",
-    "res://assets/audio/skill/hunter/sonagi_shot/1.ogg",
-    "res://assets/audio/skill/hunter/sonagi_shot/2.ogg",
-    "res://assets/audio/skill/hunter/sonagi_shot/3.ogg",
-    "res://assets/audio/skill/hunter/sonagi_shot/4.ogg",
-    "res://assets/audio/skill/hunter/sonagi_shot/5.ogg"
-   ],
-   "bus": "SFX",
-   "vol": -1,
-   "pitch": 0.03,
-   "max": 3,
-   "pos": true,
-   "loop": false,
-   "dist": 30.0,
-   "cat": "weapon",
-   "desc": "질풍 연사: 반쯤 눕힌 활로 짧게 당겨 놓기를 쉬지 않고(가볍고 빠른 퉁 + 깃 바람)"
   },
   "skill/hunter/ult_launch": {
    "files": [
@@ -9491,6 +10171,38 @@
    "cat": "tell",
    "desc": "네임드·보스가 알아챔(화면 밖에서도 들리는 낮은 경고)"
   },
+  "tell/rune_cut": {
+   "files": [
+    "res://assets/audio/tell/rune_cut/0.ogg",
+    "res://assets/audio/tell/rune_cut/1.ogg",
+    "res://assets/audio/tell/rune_cut/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -4,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": true,
+   "loop": false,
+   "dist": 30,
+   "cat": "tell",
+   "desc": "적 룬 예고가 끊기는 순간: 유리 딸깍 + 숨 멈춤(지금 피하라)"
+  },
+  "tell/rune_hold": {
+   "files": [
+    "res://assets/audio/tell/rune_hold/0.ogg",
+    "res://assets/audio/tell/rune_hold/1.ogg",
+    "res://assets/audio/tell/rune_hold/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -2,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": true,
+   "loop": false,
+   "dist": 30,
+   "cat": "tell",
+   "desc": "적 룬 예고(시험: 거구): 공격 준비 동안 반음 어긋난 두 음이 맥놀이하며 차오름 — 이 음이 뚝 끊기는 순간이 피할 때"
+  },
   "tell/swing": {
    "files": [
     "res://assets/audio/tell/swing/0.ogg",
@@ -9522,6 +10234,21 @@
    "dist": 30.0,
    "cat": "ui",
    "desc": "뒤로·취소(낮은 딸깍)"
+  },
+  "ui/bag_sort": {
+   "files": [
+    "res://assets/audio/ui/bag_sort/0.ogg",
+    "res://assets/audio/ui/bag_sort/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "ui",
+   "desc": "가방 정리: 가죽 가방 속 물건이 우르르 자리 잡음"
   },
   "ui/banner": {
    "files": [
@@ -9697,6 +10424,21 @@
    "cat": "ui_big",
    "desc": "레벨 오름: 발밑에서 금빛 고리 — 현 + 룬 화음이 올라감"
   },
+  "ui/lock": {
+   "files": [
+    "res://assets/audio/ui/lock/0.ogg",
+    "res://assets/audio/ui/lock/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "ui",
+   "desc": "장비 잠금·풂(실수로 팔지 않게): 작은 쇠 걸쇠"
+  },
   "ui/map_close": {
    "files": [
     "res://assets/audio/ui/map_close/0.ogg",
@@ -9711,6 +10453,22 @@
    "dist": 30.0,
    "cat": "ui",
    "desc": "지도 접음"
+  },
+  "ui/map_mark": {
+   "files": [
+    "res://assets/audio/ui/map_mark/0.ogg",
+    "res://assets/audio/ui/map_mark/1.ogg",
+    "res://assets/audio/ui/map_mark/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "ui",
+   "desc": "지도에 표시가 새로 생김: 숯 펜이 종이를 긋는 소리"
   },
   "ui/map_open": {
    "files": [
@@ -10091,6 +10849,78 @@
    "cat": "interact",
    "desc": "거점 무리 하나 남김없이 줄어듦(북 한 번 + 낮은 현)"
   },
+  "world/home_set": {
+   "files": [
+    "res://assets/audio/world/home_set/0.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "interact",
+   "desc": "이곳을 쉴 곳으로 정함: 등불 심지에 불 옮겨 붙임 + 낮은 룬 화음"
+  },
+  "world/horde_done": {
+   "files": [
+    "res://assets/audio/world/horde_done/0.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 1,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "interact",
+   "desc": "무리를 다 막음: 마지막 신음이 잦아듦 + 룬 세 음이 풀림"
+  },
+  "world/horde_lost": {
+   "files": [
+    "res://assets/audio/world/horde_lost/0.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "interact",
+   "desc": "무리 막기 놓침: 신음이 멀어지며 땅 울림이 꺼짐"
+  },
+  "world/horde_start": {
+   "files": [
+    "res://assets/audio/world/horde_start/0.ogg",
+    "res://assets/audio/world/horde_start/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "interact",
+   "desc": "무리가 깨어남: 땅 울림 + 여럿의 신음이 겹쳐 일어남 + 낮은 북"
+  },
+  "world/horde_wave": {
+   "files": [
+    "res://assets/audio/world/horde_wave/0.ogg",
+    "res://assets/audio/world/horde_wave/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 1,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "interact",
+   "desc": "다음 물결: 낮은 북 둘"
+  },
   "world/lamp_lit": {
    "files": [
     "res://assets/audio/world/lamp_lit/0.ogg",
@@ -10156,6 +10986,21 @@
    "dist": 30.0,
    "cat": "interact",
    "desc": "근처 무리가 다시 일어남(먼 데서 겹친 신음)"
+  },
+  "world/place_solved": {
+   "files": [
+    "res://assets/audio/world/place_solved/0.ogg",
+    "res://assets/audio/world/place_solved/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "interact",
+   "desc": "거점 부탁(곳의 일) 풀림: 돌·나무가 제자리에 딸깍 + 룬 두 음"
   },
   "world/recall_arrive": {
    "files": [
@@ -10245,6 +11090,21 @@
    "cat": "interact",
    "desc": "룬 돌·비석에 손 댐(손바닥 + 낮은 룬 응답)"
   },
+  "world/settle_enter": {
+   "files": [
+    "res://assets/audio/world/settle_enter/0.ogg",
+    "res://assets/audio/world/settle_enter/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -2,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "interact",
+   "desc": "거점에 들어섬: 화덕 불이 훅 일고 따뜻한 룬 두 음(마을 소리가 가까워짐)"
+  },
   "world/stone_door": {
    "files": [
     "res://assets/audio/world/stone_door/0.ogg",
@@ -10320,6 +11180,49 @@
    "cat": "interact",
    "desc": "어둠 잠식 경고: 빛이 줄며 속삭임이 다가옴"
   },
+  "world/vigil_done": {
+   "files": [
+    "res://assets/audio/world/vigil_done/0.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "interact",
+   "desc": "불 지키기 해냄: 불이 크게 살아남 + 숨 돌림 + 룬 세 음"
+  },
+  "world/vigil_fail": {
+   "files": [
+    "res://assets/audio/world/vigil_fail/0.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "interact",
+   "desc": "불 지키기 실패: 불이 꺼지는 숨 + 낮게 내려가는 두 음"
+  },
+  "world/vigil_start": {
+   "files": [
+    "res://assets/audio/world/vigil_start/0.ogg",
+    "res://assets/audio/world/vigil_start/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 1,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "interact",
+   "desc": "불 지키기 시작: 낮은 북 둘 + 멀리서 다가오는 신음·바람(적이 몰려옴)"
+  },
   "world/zone_enter": {
    "files": [
     "res://assets/audio/world/zone_enter/0.ogg",
@@ -10335,6 +11238,355 @@
    "dist": 30.0,
    "cat": "interact",
    "desc": "새 구역에 들어섬(이름이 뜰 때): 바람이 한 번 스치며 낮은 음"
+  },
+  "skill/berserker/chidaleum_rise": {
+   "files": [
+    "res://assets/audio/skill/berserker/chidaleum_rise/0.ogg",
+    "res://assets/audio/skill/berserker/chidaleum_rise/1.ogg",
+    "res://assets/audio/skill/berserker/chidaleum_rise/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill_big",
+   "desc": "성문 돌파 끝: 아래에서 위로 크게 올려 베어 띄움(솟는 바람 + 쇠 울림 + 불씨 튐)"
+  },
+  "skill/berserker/chidaleum_rush": {
+   "files": [
+    "res://assets/audio/skill/berserker/chidaleum_rush/0.ogg",
+    "res://assets/audio/skill/berserker/chidaleum_rush/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill",
+   "desc": "성문 돌파: 대검을 앞세워 8m를 내달림(쿵쿵 박차는 발 + 낮게 밀리는 바람 + 갑옷)"
+  },
+  "skill/berserker/dorikkae_chop": {
+   "files": [
+    "res://assets/audio/skill/berserker/dorikkae_chop/0.ogg",
+    "res://assets/audio/skill/berserker/dorikkae_chop/1.ogg",
+    "res://assets/audio/skill/berserker/dorikkae_chop/2.ogg",
+    "res://assets/audio/skill/berserker/dorikkae_chop/3.ogg",
+    "res://assets/audio/skill/berserker/dorikkae_chop/4.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill",
+   "desc": "잿불 난무: 도리깨질하듯 빠르게 내리침(짧고 무거운 바람 + 땅 탁 + 불씨)"
+  },
+  "skill/berserker/dorikkae_sweep": {
+   "files": [
+    "res://assets/audio/skill/berserker/dorikkae_sweep/0.ogg",
+    "res://assets/audio/skill/berserker/dorikkae_sweep/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill_big",
+   "desc": "잿불 난무 마무리: 몸을 한 바퀴 돌려 크게 휩쓺(둥근 큰 바람 + 잿불 포효)"
+  },
+  "skill/berserker/kalbaram_big": {
+   "files": [
+    "res://assets/audio/skill/berserker/kalbaram_big/0.ogg",
+    "res://assets/audio/skill/berserker/kalbaram_big/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill_big",
+   "desc": "검풍 일섬 셋째: 위에서 내려 그은 큰 검기(낮고 두꺼운 칼바람 + 불 포효)"
+  },
+  "skill/berserker/kalbaram_wave": {
+   "files": [
+    "res://assets/audio/skill/berserker/kalbaram_wave/0.ogg",
+    "res://assets/audio/skill/berserker/kalbaram_wave/1.ogg",
+    "res://assets/audio/skill/berserker/kalbaram_wave/2.ogg",
+    "res://assets/audio/skill/berserker/kalbaram_wave/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill",
+   "desc": "검풍 일섬: 잿불 초승달 검기가 날아감(넓게 찢는 바람 + 불꽃 꼬리)"
+  },
+  "skill/berserker/me_gather": {
+   "files": [
+    "res://assets/audio/skill/berserker/me_gather/0.ogg",
+    "res://assets/audio/skill/berserker/me_gather/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill_big",
+   "desc": "파성추: 대검을 머리 위로 들고 0.8초 불씨를 모음(낮게 차오르는 불 + 쇠가 달아오름)"
+  },
+  "skill/berserker/me_slam": {
+   "files": [
+    "res://assets/audio/skill/berserker/me_slam/0.ogg",
+    "res://assets/audio/skill/berserker/me_slam/1.ogg",
+    "res://assets/audio/skill/berserker/me_slam/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 4,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill_big",
+   "desc": "파성추 내리찍음: 성벽을 치는 쇠메(가장 큰 쿵 + 땅 무너짐 + 불씨) → 땅이 한 번 더 울림"
+  },
+  "skill/berserker/neoseol_drive": {
+   "files": [
+    "res://assets/audio/skill/berserker/neoseol_drive/0.ogg",
+    "res://assets/audio/skill/berserker/neoseol_drive/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill",
+   "desc": "대지 분쇄: 대검을 앞 땅에 내리박아 끌어 올림(쇠가 돌을 긁는 끌림 + 묵직한 박힘)"
+  },
+  "skill/berserker/neoseol_rock": {
+   "files": [
+    "res://assets/audio/skill/berserker/neoseol_rock/0.ogg",
+    "res://assets/audio/skill/berserker/neoseol_rock/1.ogg",
+    "res://assets/audio/skill/berserker/neoseol_rock/2.ogg",
+    "res://assets/audio/skill/berserker/neoseol_rock/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill_big",
+   "desc": "대지 분쇄: 칼끝 줄을 따라 바위가 땅을 찢고 솟음(갈라짐 + 돌 부서짐 + 흙비)"
+  },
+  "skill/berserker/paengi_catch": {
+   "files": [
+    "res://assets/audio/skill/berserker/paengi_catch/0.ogg",
+    "res://assets/audio/skill/berserker/paengi_catch/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill",
+   "desc": "선회검: 되돌아온 칼을 손으로 받음(자루 잡는 쇳소리 + 가죽 + 짧은 숨)"
+  },
+  "skill/berserker/paengi_throw": {
+   "files": [
+    "res://assets/audio/skill/berserker/paengi_throw/0.ogg",
+    "res://assets/audio/skill/berserker/paengi_throw/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill",
+   "desc": "선회검: 대검을 팽이처럼 돌려 던짐 — 날아가고 되돌아오는 동안 쇳날이 공기를 가르는 붕붕(약 1초)"
+  },
+  "skill/hunter/deot_plant": {
+   "files": [
+    "res://assets/audio/skill/hunter/deot_plant/0.ogg",
+    "res://assets/audio/skill/hunter/deot_plant/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill",
+   "desc": "바람 덫 놓기: 빛 화살이 땅에 탁 꽂히고 바람 고리가 감김(꽂힘 + 찰칵 + 낮은 바람)"
+  },
+  "skill/hunter/deot_snap": {
+   "files": [
+    "res://assets/audio/skill/hunter/deot_snap/0.ogg",
+    "res://assets/audio/skill/hunter/deot_snap/1.ogg",
+    "res://assets/audio/skill/hunter/deot_snap/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill_big",
+   "desc": "바람 덫이 밟혀 터짐: 바람이 휘감아 오르며 묶음(소용돌이 쉭 + 조이는 삐걱 + 쿵)"
+  },
+  "skill/hunter/dolgae_release": {
+   "files": [
+    "res://assets/audio/skill/hunter/dolgae_release/0.ogg",
+    "res://assets/audio/skill/hunter/dolgae_release/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill_big",
+   "desc": "회오리 화살: 몸을 비틀어 놓은 화살이 바람을 감고 천천히 돌며 뚫고 나감(퉁 + 맴도는 회오리 약 1초)"
+  },
+  "skill/hunter/jachwi_dive": {
+   "files": [
+    "res://assets/audio/skill/hunter/jachwi_dive/0.ogg",
+    "res://assets/audio/skill/hunter/jachwi_dive/1.ogg",
+    "res://assets/audio/skill/hunter/jachwi_dive/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill",
+   "desc": "바람의 추적: 휘어 돌아온 화살이 표식 적에게 내리꽂힘(내려오는 휘파람 + 박힘)"
+  },
+  "skill/hunter/jachwi_launch": {
+   "files": [
+    "res://assets/audio/skill/hunter/jachwi_launch/0.ogg",
+    "res://assets/audio/skill/hunter/jachwi_launch/1.ogg",
+    "res://assets/audio/skill/hunter/jachwi_launch/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill",
+   "desc": "바람의 추적: 하늘로 비스듬히 쏘아 올림(퉁 + 솟구치는 깃 바람)"
+  },
+  "skill/hunter/maenun_draw": {
+   "files": [
+    "res://assets/audio/skill/hunter/maenun_draw/0.ogg",
+    "res://assets/audio/skill/hunter/maenun_draw/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill",
+   "desc": "매의 눈: 활을 머리 위로 들었다 내리며 끝까지 당기고 숨을 멈춤(긴 삐걱 + 빛이 모이는 높은 울림 1초)"
+  },
+  "skill/hunter/maenun_loose": {
+   "files": [
+    "res://assets/audio/skill/hunter/maenun_loose/0.ogg",
+    "res://assets/audio/skill/hunter/maenun_loose/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 4,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill_big",
+   "desc": "매의 눈 놓음: 큰 빛 화살이 공기를 찢고 26m를 꿰뚫음(큰 퉁 + 음속 딱 + 매 울음 같은 높은 찢김)"
+  },
+  "skill/hunter/mulsujebi_shot": {
+   "files": [
+    "res://assets/audio/skill/hunter/mulsujebi_shot/0.ogg",
+    "res://assets/audio/skill/hunter/mulsujebi_shot/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill",
+   "desc": "도탄 사격: 몸을 낮추고 거의 눕혀 낮게 놓음(낮은 퉁 + 땅을 스치는 바람)"
+  },
+  "skill/hunter/mulsujebi_skip": {
+   "files": [
+    "res://assets/audio/skill/hunter/mulsujebi_skip/0.ogg",
+    "res://assets/audio/skill/hunter/mulsujebi_skip/1.ogg",
+    "res://assets/audio/skill/hunter/mulsujebi_skip/2.ogg",
+    "res://assets/audio/skill/hunter/mulsujebi_skip/3.ogg",
+    "res://assets/audio/skill/hunter/mulsujebi_skip/4.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.04,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "도탄 사격: 화살이 적에게 맞고 다음 적으로 튕김(탁 튀는 소리 + 물수제비 같은 맑은 퐁 — 튈수록 높아짐)"
+  },
+  "skill/hunter/sonagi_shot": {
+   "files": [
+    "res://assets/audio/skill/hunter/sonagi_shot/0.ogg",
+    "res://assets/audio/skill/hunter/sonagi_shot/1.ogg",
+    "res://assets/audio/skill/hunter/sonagi_shot/2.ogg",
+    "res://assets/audio/skill/hunter/sonagi_shot/3.ogg",
+    "res://assets/audio/skill/hunter/sonagi_shot/4.ogg",
+    "res://assets/audio/skill/hunter/sonagi_shot/5.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -1,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "weapon",
+   "desc": "질풍 연사: 반쯤 눕힌 활로 짧게 당겨 놓기를 쉬지 않고(가볍고 빠른 퉁 + 깃 바람)"
   }
  }
 }

@@ -37,6 +37,10 @@ const MATERIAL := {"husk": "husk", "beast": "flesh", "lunger": "husk", "brute": 
 const BIG := {"brute": true, "slaver": true, "warden": true, "rift_brute": true, "gatekeeper": true, "morc": true,
 	"crystal_predator": true, "colossus": true, "rift_mother": true, "lampkeeper": true, "gatebearer": true}
 const PAW := {"beast": true, "rift_beast": true, "hound": true, "chain_hound": true, "beast_alpha": true}
+## 적 룬 예고(소리 기획서 12 「적의 룬은 어긋난 음을 내고 그 음이 끊길 때 피한다」, g1.3.196 시험 — 거구만):
+## 준비 동작에 들어서면 어긋난 음이 차오르고, 몸 방향이 굳는 순간(windup × RUNE_CUT — 그 뒤엔 피할 틈)에 뚝 끊는다.
+const RUNE_TELL := {"brute": true}
+const RUNE_CUT := 0.7
 ## 나는 적(발소리 대신 날갯짓·기관 소리)
 const FLY := {"carrion_crow": "enemy/fly_wings", "drone": "enemy/fly_hum"}
 ## 적 탄 모양(balance enemies.*.shot.look과 같게) → enemy/shot/<모양>_fire·_end
@@ -417,6 +421,11 @@ func rebuild_emitters() -> void:
 				id = "emit/fire_camp"
 			_add_emitter(id, o.global_position)
 	if world != null and world.map != null:
+		# 거점 생활 소리(PR #18 지도 표시 type "settle"): 마을 가운데에서
+		for mk: Dictionary in world.map.markers:
+			if str(mk.get("type", "")) == "settle" and mk.has("at"):
+				var sa: Array = mk["at"]
+				_add_emitter("emit/settle/" + str(mk.get("id", "")), Vector3(float(sa[0]), 1.5, float(sa[1])))
 		for pr: Dictionary in world.map.props:
 			var m := str(pr.get("m", ""))
 			if PROP_EMIT.has(m):
@@ -698,6 +707,49 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"locked":
 				if _ok("locked", 0.8):
 					play("world/locked")
+			# ---- g1.3.196: 장비 손보기(PR #12) ----
+			&"crafted":
+				_on_crafted(e)
+			&"stone_gained":
+				play("loot/stone", _wpos(e.get("pos", world.player.pos), 0.3))
+			&"sold":
+				play("camp/sell")
+			&"vault_changed":
+				play("camp/stash")
+			&"gear_locked":
+				play("ui/lock")
+			&"bag_sorted":
+				play("ui/bag_sort")
+			# ---- 거점(PR #18) ----
+			&"settle_entered":
+				play("world/settle_enter")
+				if bool(e.get("first", false)):
+					later(0.6, func() -> void: play("music/sting_discover"))
+			&"home_set":
+				play("world/home_set")
+			&"vigil_started":
+				play("world/vigil_start")
+			&"vigil_done":
+				play("world/vigil_done")
+			&"vigil_failed":
+				play("world/vigil_fail")
+			&"place_solved":
+				play("world/place_solved")
+			&"mark_added":
+				if _ok("mark", 0.5):
+					play("ui/map_mark")
+			# ---- 수도원 무리 막기(PR #15) ----
+			&"horde_start":
+				play("world/horde_start")
+			&"horde_wave":
+				play("world/horde_wave")
+			&"horde_rise":
+				if _ok("hrise", 0.12):
+					play("enemy/rise", _wpos(e.get("pos", world.player.pos), 0.3))
+			&"horde_done":
+				play("world/horde_done")
+			&"horde_lost":
+				play("world/horde_lost")
 			&"boss_strike":
 				var o2: Dictionary = e.get("o", {})
 				if _ok("bstrike", 0.15):
@@ -902,6 +954,39 @@ func _zone_kind(id: int) -> String:
 
 
 ## 손으로 하는 상호작용: 시작 소리 + 하는 동안 되풀이(끝·끊김·움직이면 멈춤).
+## 장비 손보기(PR #12 World.craft_*): what별 소리. 빛 붓기가 룬 깨우기 단(+5·+10·+15)에 닿으면 깨우기 소리.
+func _on_crafted(e: Dictionary) -> void:
+	match str(e.get("what", "")):
+		"salvage":
+			play("loot/shards")
+		"pour":
+			var lit := int(e.get("lit", 0))
+			if lit > 0 and lit % 5 == 0:
+				play("craft/awaken")
+			else:
+				play("craft/pour", Vector3.INF, 0.0, 1.0 + 0.02 * lit)
+		"rehue":
+			play("craft/rehue")
+		"fuse":
+			play("craft/fuse")
+		"reread":
+			play("craft/reread")
+		"reread_pick":
+			play("craft/pick")
+		"move":
+			play("craft/move")
+		"socket_open":
+			play("craft/socket")
+		"stone_set":
+			play("craft/stone_set")
+		"stone_take":
+			play("craft/stone_take")
+		"stone_fuse":
+			play("craft/stone_fuse")
+		_:
+			play("camp/forge")
+
+
 func _on_interact_start(e: Dictionary) -> void:
 	var at := _wpos(world.player.pos, 0.6)
 	match str(e.get("what", "")):
@@ -1030,6 +1115,22 @@ func _stop_skill_loops() -> void:
 
 
 # ------------------------------------------------------------------ 매 프레임: 상태 훑기
+
+## 적 룬 예고 한 틱: 준비에 들어서면 어긋난 음 시작, 몸 방향이 굳는 순간(= 피할 때) 또는 준비가 끊기면(비틀 등) 끊음.
+func rune_tell_update(en: Enemy, st: int, prev: int, at: Vector3) -> void:
+	if not RUNE_TELL.has(en.kind):
+		return
+	var rk := "rt%d" % en.id
+	if st == Enemy.State.WINDUP and prev != Enemy.State.WINDUP and en.state_t < en.windup * RUNE_CUT:
+		loop_start(rk, "tell/rune_hold", at)
+	if not _loops.has(rk):
+		return
+	if st != Enemy.State.WINDUP:
+		loop_stop(rk, 0.03)
+	elif en.state_t >= en.windup * RUNE_CUT:
+		loop_stop(rk, 0.02)
+		play("tell/rune_cut", at)
+
 
 func tick(delta: float, paused: bool) -> void:
 	_now += delta
@@ -1271,10 +1372,11 @@ func _tick_enemies(delta: float) -> void:
 			elif st == Enemy.State.WINDUP and en.rank != "boss":
 				if _ok("ewind%d" % en.id, 0.6) and _rng.randf() < 0.6 and _ok("ewind", 0.15):
 					play("enemy/%s/vo_attack" % en.kind, at, -2.0)
-				if (en.poise or BIG.has(en.kind)) and _ok("tswing", 0.3):
+				if not RUNE_TELL.has(en.kind) and (en.poise or BIG.has(en.kind)) and _ok("tswing", 0.3):
 					play("tell/swing", at)
 		elif st == Enemy.State.IDLE and d < 16.0:
 			idle_cands.append(en)
+		rune_tell_update(en, st, prev, at)
 		# 발소리(가까운 것만)
 		var rec: Array = _e_step.get(en.id, [en.pos, 0.0])
 		var moved := (rec[0] as Vector2).distance_to(en.pos)
@@ -1303,6 +1405,7 @@ func _tick_enemies(delta: float) -> void:
 	for id: int in _e_state.keys():
 		if not seen.has(id):
 			_e_state.erase(id)
+			loop_stop("rt%d" % id, 0.03)
 			_e_step.erase(id)
 	_idle_t -= delta
 	if _idle_t <= 0.0 and not idle_cands.is_empty():

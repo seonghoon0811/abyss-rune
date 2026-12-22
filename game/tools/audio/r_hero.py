@@ -138,9 +138,9 @@ for _c in VOICE:
                                                               (_vox(rng, c, "effort", take=rng.uniform(0.3, 0.45)), 0.18, 1.0)))
         snd(f"hero/{c}/vo_shout", n=4, cat="voice", bus="Voice", vol=0, max=1, pos=False,
             desc=f"{c} 궁극기 외침(짧게 끊은 함성)")(lambda rng, i: dsp.fade(_vox(rng, c, "scream", 4.0)[: sec(rng.uniform(0.6, 0.9))], 0.005, 0.25))
-        snd(f"hero/{c}/vo_hurt", n=8, cat="voice", bus="Voice", vol=-3, max=1, pos=False,
+        snd(f"hero/{c}/vo_hurt", n=8, cat="voice", bus="Voice", vol=1, max=1, pos=False,
             desc=f"{c} 맞음(윽·크)")(lambda rng, i: _vox(rng, c, "hurt", 0.9))
-        snd(f"hero/{c}/vo_hurt_big", n=4, cat="voice", bus="Voice", vol=-1, max=1, pos=False,
+        snd(f"hero/{c}/vo_hurt_big", n=4, cat="voice", bus="Voice", vol=3, max=1, pos=False,
             desc=f"{c} 크게 맞음(생명 많이 깎임)")(lambda rng, i: _vox(rng, c, "death", 1.0, take=0.55))
         snd(f"hero/{c}/vo_down", n=3, cat="voice", bus="Voice", vol=0, max=1, pos=False,
             desc=f"{c} 쓰러짐")(lambda rng, i: _vox(rng, c, "death", 2.5))
@@ -227,7 +227,7 @@ def _heart(rng, i):
 
 # ------------------------------------------------------------------ 맞음·쓰러짐(몸)
 
-@snd("hero/hurt_body", n=6, cat="impact", max=2, pos=False, desc="주인공이 맞음: 가죽 옷 위로 둔탁한 타격(목소리와 따로)")
+@snd("hero/hurt_body", n=6, cat="impact", vol=5, max=2, pos=False, desc="주인공이 맞음: 가죽 옷 위로 둔탁한 타격(목소리와 따로)")
 def _hurt_body(rng, i):
     return mix((resample_pitch(pick("impactPunch_medium", rng), -3), 0, 1.0), (pick("cloth", rng) * 0.5, 0, 1.0),
                (dsp.thump(0.3, 120, 45, 0.08), 0, 0.7))
