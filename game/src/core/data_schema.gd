@@ -147,6 +147,7 @@ const BALANCE: Dictionary = {
 		"moves": "dict:dict",
 	},
 	"enemies": "dict:dict",
+	"named": "dict:dict",
 	"classes": "dict",       # 직업 3종(g1.3.113) — 직업마다 player·combo·dash·skills·auto·직업 장치. GameData.section이 지금 직업 칸을 먼저 본다
 	"recall": {
 		"time": "num:0..20",
@@ -165,6 +166,7 @@ const BALANCE: Dictionary = {
 		"per_zone": "num:0..50",
 		"pack_k": "num:0..5",
 		"gap_k": "num:0.1..5",
+		"horde": "dict",         # 몰려오는 떼(g1.3.211, Hordes)
 		"named_hp": "num:>0",
 		"named_dmg": "num:>0",
 		"boss_hp": "num:>0",

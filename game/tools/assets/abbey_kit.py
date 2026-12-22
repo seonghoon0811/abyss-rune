@@ -524,4 +524,6 @@ def makers(ruins_kit, camp_kit, camp_kit2, runetech_kit) -> dict:
           make_sunmark, make_cloth, make_reliquary, make_rib, make_ashvat]
     out = {"ab_" + f.__name__[5:]: (lambda f=f, i=i: f(700 + i)) for i, f in enumerate(fs)}
     out["ab_lamptower"] = out.pop("ab_tower")
+    import named_kit   # 네임드가 지닌 물건(g1.3.210)
+    out.update(named_kit.makers())
     return out

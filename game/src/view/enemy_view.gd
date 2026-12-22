@@ -67,6 +67,7 @@ var _air := 0.0               ## 보스 도약 높이(화면, 규칙 air를 부�
 var _move_n := -1             ## 동작을 건 기술 번호(g1.3.110)
 var _anim_i := 0              ## 기술 동작 목록에서 다음에 걸 칸
 var _groggy_t := 0.0
+var _relic_back := 0.0        ## 지닌 물건이 돌아올 때까지(초)
 const AURA_SHADER: Shader = preload("res://src/view/shaders/rank_aura.gdshader")
 const NOISE_TEX: Texture2D = preload("res://assets/fx/trail_noise.png")
 const TWIST_COL := Color(0.604, 0.353, 0.525)   ## 뒤틀린 룬 #9a5a86(아트 규칙 0-4)
@@ -77,13 +78,21 @@ static var _spark_mat: StandardMaterial3D
 static var _wisp_tex: GradientTexture2D
 
 
+## 지닌 물건을 던지거나 굴리는 동안 몸에서 감춘다(g1.3.212).
+func hide_relic(t: float) -> void:
+	if model.relic == null:
+		return
+	model.relic.visible = false
+	_relic_back = maxf(_relic_back, t)
+
+
 func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 	enemy = e
 	_fx = fx
 	_cfg = cfg
 	scale_k = float(cfg.get("scale", 1.0))
 	# 보스 전용 몸(g1.3.129, cfg boss_body)은 이미 제 크기 — 정예 몸을 보스로 쓸 때만 키운다
-	if e.rank == "named":
+	if e.rank == "named" and e.named_id == "":
 		scale_k *= float(cfg.get("named_scale", 1.12))
 	elif e.rank == "boss" and not bool(cfg.get("boss_body", false)):
 		scale_k *= 1.25
@@ -116,8 +125,10 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 			model.add_beast_eyes(Color(float(ec[0]), float(ec[1]), float(ec[2])) if ec.size() == 3 else Color(0, 0, 0, 0),
 					float(cfg.get("eye_size", 1.0)))
 	elif bool(cfg.get("crystals", e.kind in ["brute", "rift_brute", "shardling"])) or \
-			((e.rank == "named" or e.rank == "boss") and not _human and _body == "ghoul"):
+			((e.rank == "named" or e.rank == "boss") and e.named_id == "" and not _human and _body == "ghoul"):
 		model.add_rune_crystals(twisted)
+	if str(cfg.get("relic", "")) != "":
+		model.add_relic(str(cfg["relic"]))   # 네임드마다 지닌 물건(g1.3.210)
 	if _fly > 0.0:
 		_add_ground_shadow(float(cfg.get("radius", 0.4)) * 2.2)
 	if cfg.has("aura"):
@@ -132,21 +143,26 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 			model.add_rune_crown(false)
 		_add_aura(Color(1.0, 0.48, 0.18), 2.3, 0.42, false)
 	elif e.rank == "named" or e.rank == "boss":
-		if crown:
+		if crown and (e.tier == "" or e.tier == "mid"):   # 왕관 결정은 중간 보스부터 — 멀리서 등급이 읽히게
 			model.add_rune_crown(true)
 		# g1.3.60(아트 규칙 0-4·3-4-1): 빛 룬(안쪽 금빛) + 뒤틀린 룬(자주) 두 색, 보스는 땅으로 번지는 룬 금까지
-		_add_aura(Color(0.95, 0.68, 0.3), 2.9 if e.rank == "named" else 3.6, 0.5, true)
+		_add_aura(Color(0.95, 0.68, 0.3), {"minor": 2.2, "named": 2.9, "mid": 3.5}.get(e.tier, 2.9) if e.rank == "named" else 3.6, 0.5, true)
 		var am := _aura.material_override as ShaderMaterial
 		am.set_shader_parameter(&"twist", 1.0)
-		am.set_shader_parameter(&"veins", 1.0 if e.rank == "boss" else 0.0)
+		am.set_shader_parameter(&"veins", 1.0 if e.rank == "boss" or e.tier == "mid" else 0.0)
 		am.set_shader_parameter(&"noise_tex", NOISE_TEX)
-		_add_twist_fx(e.rank == "boss")
+		if e.tier != "minor":
+			_add_twist_fx(e.rank == "boss" or e.tier == "mid")
 	_death_anim = "death_a" if e.id % 2 == 0 else "death_b"
 	_build_bar()
 
 
 ## dist: 플레이어까지 거리(멀면 그리지 않음). cam_basis: 체력 막대를 카메라 쪽으로 돌리는 데 쓴다.
 func render(alpha: float, delta: float, dist: float, cam_basis: Basis) -> void:
+	if _relic_back > 0.0:
+		_relic_back -= delta
+		if _relic_back <= 0.0:
+			model.relic.visible = true
 	var e := enemy
 	var near := dist < SHOW_DIST
 	visible = near and (e.state != Enemy.State.DEAD or _dead_t < PETRIFY_TIME + CRUMBLE_TIME + FREEZE_AT)
@@ -250,7 +266,10 @@ func _drive_anim(delta: float) -> void:
 				model.play("crouch", 0.25, 1.0)
 		Enemy.State.HURT:
 			if entered:
-				model.restart("hit_chest", 0.05, 1.5)
+				if e.swarm and e.hits_taken == 0:
+					model.restart("z_spawn", 0.0, 1.6)   # 재 떼가 바닥에서 몸을 일으킴(g1.3.211)
+				else:
+					model.restart("hit_chest", 0.05, 1.5)
 				_fx.cancel_telegraph(e.id)
 		Enemy.State.DEAD:
 			_drive_death(entered, delta)
@@ -281,7 +300,7 @@ func _drive_move(e: Enemy) -> void:
 
 ## 죽음: 쓰러지기 시작 → FREEZE_AT에 멈추며 잿빛 돌로 굳음 → 위에서부터 부서져 재가 흩날림.
 func _drive_death(entered: bool, delta: float) -> void:
-	if entered and enemy.blast_r > 0.0 and not _blasted:
+	if entered and (enemy.blast_r > 0.0 or enemy.swarm) and not _blasted:   # 재 떼는 베인 자리에서 바로 재로 흩어진다(g1.3.211)
 		_blasted = true
 		_dead_t = FREEZE_AT + PETRIFY_TIME   # 굳는 단계를 건너뛰고 바로 흩어짐
 		_petrified = true

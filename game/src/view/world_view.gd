@@ -25,6 +25,7 @@ var _light_check: float = 0.0
 var _flicker: Array[OmniLight3D] = []
 var _time := 0.0
 var fx: CombatFx
+var toss: TossFx                      ## 적이 던지고 굴리는 물건(g1.3.212)
 var skill_fx: SkillFx                  ## 스킬·자동 스킬 이펙트(g1.3.53)
 var vfx: VfxKit                       ## 타격 번쩍·불티 줄·잔상 띠·빛(g1.3.130)
 var class_fx: ClassFx                  ## 길잡이·점등사 화살·탄·바닥 빛·표식·등불막(g1.3.114)
@@ -48,6 +49,9 @@ func setup(w: World) -> void:
 	fx = CombatFx.new()
 	add_child(fx)
 	player_view.fx = fx
+	toss = TossFx.new()
+	add_child(toss)
+	toss.setup(EnvKit.new())
 	skill_fx = SkillFx.new()
 	add_child(skill_fx)
 	skill_fx.setup(world, player_view, fx)
@@ -300,12 +304,20 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"enemy_tele":
 				var o: Dictionary = e["o"]
 				fx.telegraph_order(int(e["id"]), o, float(o["delay"]))
+				var gone := toss.launch(int(e["id"]), o)
+				if gone > 0.0 and _enemy_views.has(int(e["id"])):
+					(_enemy_views[int(e["id"])] as EnemyView).hide_relic(gone)
 			&"enemy_blink":   # 보스 순간이동(g1.3.129): 떠난 자리·나타난 자리에 검은 충격
 				var bf: Vector2 = e["from"]
 				var bt: Vector2 = e["to"]
 				fx.shock(Vector3(bf.x, 0.1, bf.y), 2.2, 0.35, Color(0.55, 0.35, 0.9))
 				fx.shock(Vector3(bt.x, 0.1, bt.y), 2.6, 0.45, Color(0.6, 0.4, 1.0))
 				_shake_req = maxf(_shake_req, 0.12)
+			&"horde_rise":   # 재 떼가 바닥에서 일어남(g1.3.211)
+				var hp: Vector2 = e["pos"]
+				vfx.sparks(Vector3(hp.x, 0.15, hp.y), Vector3.UP, Color(0.62, 0.6, 0.58), 7, 3.0, 60.0, 0.5, 0.35, 5.0)
+			&"horde_start", &"horde_wave":
+				_shake_req = maxf(_shake_req, 0.2)
 			&"enemy_summoned":   # 부르기: 졸개가 땅에서 솟는 자리
 				var sp: Vector2 = e["pos"]
 				fx.shock(Vector3(sp.x, 0.1, sp.y), 1.6, 0.5, Color(0.9, 0.5, 0.3))
@@ -316,6 +328,7 @@ func on_events(list: Array[Dictionary]) -> void:
 				_shake_req = maxf(_shake_req, 0.2)
 			&"enemy_tele_cancel":
 				fx.cancel_telegraph(int(e["id"]))
+				toss.cancel(int(e["id"]))
 			&"boss_strike":
 				_on_boss_strike(e)
 			&"boss_move":
@@ -636,7 +649,10 @@ func _cast_cue(pl: Player) -> void:
 ## 네임드·보스 대사 한 줄(g1.3.71)을 그 적 머리 위에.
 func _say_bark(v: EnemyView, e: Dictionary) -> void:
 	var fac := str(e.get("faction", ""))
-	v.bark(Barks.pick(fac, str(e["when"]), int(e["id"])), Barks.color(fac), Barks.whisper(fac))
+	var line := Barks.pick(fac, str(e["when"]), int(e["id"]))
+	if str(e.get("named", "")) != "":
+		line = Barks.own(world.data.section("named")["foes"][str(e["named"])], str(e["when"]))
+	v.bark(line, Barks.color(fac), Barks.whisper(fac))
 
 
 ## 규칙 세계의 적 목록과 그림을 맞춘다(새로 생긴 적 → 그림 만들기, 사라진 적 → 지우기) + 그리기.
@@ -653,7 +669,11 @@ func _render_enemies(alpha: float) -> void:
 		if v == null:
 			v = EnemyView.new()
 			add_child(v)
-			v.setup(e, cfg.get(e.kind, {}), fx)
+			var ec: Dictionary = cfg.get(e.kind, {})
+			if e.named_id != "":
+				ec = ec.duplicate()
+				ec.merge(world.data.section("named")["foes"][e.named_id], true)
+			v.setup(e, ec, fx)
 			_enemy_views[e.id] = v
 			if _pending_barks.has(e.id):
 				_say_bark(v, _pending_barks[e.id])
