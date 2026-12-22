@@ -169,13 +169,28 @@ func setup(e: Entity, height: float, color: Color) -> void:
 	add_child(nose)
 
 
+const SOFT_POS := 0.03   ## 몸 자리가 규칙 자리를 따라붙는 시간(초)
+const TURN_MAX := 17.5   ## 그림이 도는 빠르기 한도(라디안/초) = 뒤로 돌기 0.18초
+const SOFT_YAW := 0.05   ## 몸 방향이 따라 도는 시간
+var _placed := false
+
+
 func render(alpha: float) -> void:
 	var p := entity.interp_pos(alpha)
 	var jumped := Vector2(position.x, position.z).distance_squared_to(p) > 9.0   # 3m 넘게 = 순간 이동(지도 바꿈)
 	if entity is Player and (entity as Player).act == Player.Act.DASH:
 		jumped = false   # 대시는 순간 이동이 아니다
-	position = Vector3(p.x, 0.0, p.y)
-	rotation.y = -entity.interp_facing(alpha)
+	var yaw := -entity.interp_facing(alpha)
+	if jumped or model == null or not _placed:
+		position = Vector3(p.x, 0.0, p.y)
+		rotation.y = yaw
+		_placed = true
+	else:
+		# 규칙은 3칸 만에 제 속도·제 방향이 된다(누르면 바로). 그림은 그 꺾임을 몇 프레임에 걸쳐 풀어 툭 튀지 않게(g1.3.194)
+		var dt := get_process_delta_time()
+		position = position.lerp(Vector3(p.x, 0.0, p.y), 1.0 - exp(-dt / SOFT_POS))
+		var turn := angle_difference(rotation.y, yaw) * (1.0 - exp(-dt / SOFT_YAW))
+		rotation.y = wrapf(rotation.y + clampf(turn, -TURN_MAX * dt, TURN_MAX * dt), -PI, PI)
 	visible = entity.alive
 	if model == null:
 		return
@@ -206,6 +221,7 @@ func _tick_clip() -> void:
 		return
 	if _clip.has("loop") and pos >= float(_clip["loop"][1]):
 		pos = float(_clip["loop"][0]) + fmod(pos - float(_clip["loop"][0]), float(_clip["loop"][1]) - float(_clip["loop"][0]))
+		model.soften(0.1)
 		model.anim.seek(pos, true)   # 회오리: 한 바퀴 구간을 되풀이
 	model.set_anim_speed(clip_rate(_clip, pos))
 

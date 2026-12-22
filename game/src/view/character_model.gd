@@ -192,6 +192,9 @@ func setup(with_sword: bool, body := "hero", kind := "greatsword") -> void:
 	for n: String in LOOPS:
 		if anim.has_animation(n):
 			anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
+	inert = InertialBlend.new()   # 맨 처음 뼈 보정: 동작이 바뀔 때 자세 차이를 풀어 준다(g1.3.194)
+	skeleton.add_child(inert)
+	inert.active = false
 	lean = BodyLean.new()
 	if lean.setup(skeleton):
 		skeleton.add_child(lean)   # 왼손 IK(GripIK)·망토보다 먼저 — 기울어진 몸 위에서 손·망토를 맞춘다
@@ -491,6 +494,7 @@ const ASH_SHADER: Shader = preload("res://src/view/shaders/ash_dissolve.gdshader
 var _overlay: ShaderMaterial
 var _overlay_on := false
 var _ash_mat: ShaderMaterial
+var inert: InertialBlend
 var _stop_t := 0.0          ## 타격 멈춤(히트스톱) 남은 시간
 var _speed_req := 1.0       ## 멈춤이 끝나면 돌아갈 재생 속도
 var _hang: Node3D           ## 손에 매단 등불(늘 아래로 늘어지게 매 프레임 맞춤)
@@ -606,6 +610,16 @@ func _tick_hurt(delta: float) -> void:
 ## 대검을 한 손으로 휘두르는 동작(평타 1·2타): 왼손을 손잡이에서 놓는다(play 뒤에 부름).
 func set_one_hand(on: bool) -> void:
 	_grip_goal = 0.0 if on else 1.0
+
+
+## 다음 동작으로 넘어가기 직전: 지금 보이는 자세를 담아 두고 풀어 준다. blend = 예전 섞는 시간(짧은 것도 최소 SOFT_MIN초).
+func soften(blend: float) -> void:
+	if inert != null and blend > 0.0:
+		inert.begin(clampf(blend * 1.5, SOFT_MIN, 0.3))
+
+
+const SOFT_MIN := 0.12
+const STOP_EASE := 0.04
 
 
 ## 지금 동작의 빠르기만 바꾼다(보스 기술의 준비 버팀 → 내려침, g1.3.110).
@@ -1321,8 +1335,8 @@ func _process(delta: float) -> void:
 		_plant_staff()
 	if _stop_t > 0.0:
 		_stop_t -= delta
-		if _stop_t <= 0.0:
-			anim.speed_scale = _speed_req
+		# 멈춤이 끝날 때 툭 풀리지 않게 마지막 STOP_EASE초 동안 제 빠르기로 돌아온다
+		anim.speed_scale = _speed_req * maxf(0.06, 1.0 - clampf(_stop_t / STOP_EASE, 0.0, 1.0))
 	if anim.current_animation != current and anim.current_animation != "":
 		current = anim.current_animation   # 이어 붙인 동작(queue)으로 넘어감
 	_tick_rig(delta)
@@ -1355,8 +1369,10 @@ func play_motion(name: String, speed := 1.0, from := 0.0, blend := 0.08) -> void
 	_rig_blend = maxf(blend, 0.001)
 	var base := str(m["base"])
 	if anim.has_animation(base) and current != base:
+		soften(blend)
 		current = base
-		anim.play(base, blend)
+		anim.play(base, 0.0)
+		anim.advance(0.0)   # 끝나 멈춰 있던 재생기는 다음 프레임에야 새 자세를 낸다 → 지금 내서 자세 차이를 바로 잰다
 	_speed_req = speed
 	if _stop_t <= 0.0:
 		anim.speed_scale = speed
@@ -1449,8 +1465,10 @@ func play(anim_name: String, blend := 0.12, speed := 1.0) -> void:
 		if _stop_t <= 0.0:
 			anim.speed_scale = speed
 		return
+	soften(blend)
 	current = anim_name
-	anim.play(anim_name, blend)
+	anim.play(anim_name, 0.0)
+	anim.advance(0.0)   # 끝나 멈춰 있던 재생기는 다음 프레임에야 새 자세를 낸다 → 지금 내서 자세 차이를 바로 잰다
 	if _rig_goal > 0.0:
 		stop_motion(maxf(blend, 0.06))
 	_speed_req = speed

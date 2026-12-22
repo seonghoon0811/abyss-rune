@@ -581,7 +581,7 @@ func take_shake() -> float:
 ## 말 걸 수 있는 사람 이름표 앞 ◆(안 읽은 화제가 있음) — 0.5초마다(조건: 거점 해방·가 본 지도·기록 수가 바뀔 때 열린다).
 var _mark_t := 0.0
 func _tick_person_marks() -> void:
-	_mark_t -= 1.0 / 60.0
+	_mark_t -= _dt
 	if _mark_t > 0.0:
 		return
 	_mark_t = 0.5
@@ -627,7 +627,12 @@ func pick_enemy(screen_pos: Vector2) -> int:
 	return best
 
 
+## 이번 화면 프레임의 길이(초). g1.3.194: 예전엔 불빛·등불·사물 움직임이 늘 1/60초씩 가서, fps가 떨어지면 느려지고 높으면 빨라졌다.
+var _dt := 1.0 / 60.0
+
+
 func render(alpha: float) -> void:
+	_dt = clampf(get_process_delta_time(), 0.0, 0.1)
 	player_view.recall_on = world.recall_t >= 0.0
 	player_view.render(alpha)
 	var te := Time.get_ticks_usec()
@@ -642,13 +647,13 @@ func render(alpha: float) -> void:
 	if map_view != null and not map_view.npcs.is_empty():
 		map_view.tick_npcs(player_view.position)
 	if map_view != null:
-		map_view.tick_houses(player_view.position, 1.0 / 60.0)
-		map_view.tick_props(1.0 / 60.0)
+		map_view.tick_houses(player_view.position, _dt)
+		map_view.tick_props(_dt)
 		if _travel != null:
-			_travel.tick(player_view.position, 1.0 / 60.0)
+			_travel.tick(player_view.position, _dt)
 		if map_view.inter_view != null:
 			map_view.inter_view.set_hover(hovered_use)
-			map_view.inter_view.tick(player_view.position, 1.0 / 60.0)
+			map_view.inter_view.tick(player_view.position, _dt)
 			_tick_person_marks()
 		if world.talking != "":
 			map_view.talk_follow(player_view.position)
@@ -658,14 +663,14 @@ func render(alpha: float) -> void:
 	_zone_light()
 	if _lantern != null and _lantern_base > 0.0:
 		var want := _lantern_base + 0.5 * float(world.player.embers)
-		_lantern.omni_range = move_toward(_lantern.omni_range, want, 3.0 / 60.0)
-	_time += 1.0 / 60.0
+		_lantern.omni_range = move_toward(_lantern.omni_range, want, 3.0 * _dt)
+	_time += _dt
 	for l in _flicker:
 		if l.visible:
 			var base := float(l.get_meta("flicker"))
 			if l.has_meta("ignite"):
 				# 귀환 등불이 막 켜짐: 확 일었다가(0.25초에 1.8배) 1.2초에 제 밝기로
-				var it := float(l.get_meta("ignite")) + 1.0 / 60.0
+				var it := float(l.get_meta("ignite")) + _dt
 				base *= 1.8 * smoothstep(0.0, 0.25, it) - 0.8 * smoothstep(0.25, 1.2, it) if it < 1.2 else 1.0
 				if it >= 1.2:
 					l.remove_meta("ignite")
@@ -683,13 +688,13 @@ func render(alpha: float) -> void:
 			# 그림자를 드리우는 불은 자리를 흔들지 않는다 — 기둥 곁 몇 cm 흔들림이 그림자 폭을 크게 넓혔다 좁혔다 했다(지적 15)
 			var jit := 0.0 if l.shadow_enabled else 1.0
 			l.position = at0 + Vector3(sin(_time * 5.3 + ph) * 0.05, sin(_time * 8.7 + ph * 1.3) * 0.035, sin(_time * 6.1 + ph * 0.7) * 0.05) * jit
-	_light_check -= 1.0 / 60.0
+	_light_check -= _dt
 	if _light_check <= 0.0:
 		_light_check = 0.2
 		te = Time.get_ticks_usec()
 		_budget_lights()
 		HitchLog.add(&"불빛 고르기", te)
-	_tick_recall_fx(1.0 / 60.0)
+	_tick_recall_fx(_dt)
 	var pl := world.player
 	_cast_cue(pl)
 	_target_marker.visible = pl.has_target
@@ -987,7 +992,7 @@ func _zone_light() -> void:
 	if map_view == null or world.map.kind == "dungeon" or world.map.theme == "under":
 		return
 	var want := map_view.camp_light_weight(Vector2(player_view.position.x, player_view.position.z))
-	var k := want if _zone_k < 0.0 else move_toward(_zone_k, want, 1.5 / 60.0)
+	var k := want if _zone_k < 0.0 else move_toward(_zone_k, want, 1.5 * _dt)
 	if absf(k - _zone_k) < 0.0005:
 		return
 	_zone_k = k
