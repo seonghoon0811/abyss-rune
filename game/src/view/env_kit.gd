@@ -101,7 +101,7 @@ const MATS := {
 	"ember_bed_twist": {"shader": "ember_bed", "energy": 1.5, "params": {"cool": Color(0.3, 0.08, 0.28), "glow": Color(0.7, 0.34, 0.64), "hot": Color(0.95, 0.8, 0.95)}},
 	"ember_ash_twist": {"shader": "ember_bed", "energy": 1.5, "params": {"bed": true, "fill_glow": 1.0, "hot_r": 0.34,
 		"cool": Color(0.3, 0.08, 0.28), "glow": Color(0.7, 0.34, 0.64), "hot": Color(0.95, 0.8, 0.95)}},
-	"char_stalk": {"color": Color(0.028, 0.025, 0.023), "rough": 0.95},   # 불 놓은 밭의 탄 그루
+	"char_stalk": {"color": Color(0.19, 0.176, 0.165), "rough": 0.95},   # 불 놓은 밭의 탄 그루
 	"cinder": {"color": Color(0.2, 0.05, 0.02), "emit": Color(1.0, 0.36, 0.08), "energy": 1.1},
 	"rune_faint": {"color": Color(0.16, 0.09, 0.05), "emit": Color(1.0, 0.5, 0.16), "energy": 0.85},
 	# g1.3.3: 하얗게 뜨던 창 → 안쪽 불빛처럼 낮게(단색 0.75). g1.3.90: 단색은 가까이서 주황 판지·멀리서 어두운 점 → 방 안 불빛 셰이더
@@ -199,7 +199,7 @@ const GROUND := {
 		"tb": Color(0.533, 0.518, 0.504), "mix": 0.4, "macro": 0.22, "sat": 0.45, "cover": 0.18, "cover_rim": 0.5},
 	"ash": {"alb": 110, "a": "ground_dirt", "b": "ground_trail", "sa": 3.0, "sb": 3.6, "ta": Color(0.432, 0.418, 0.418),
 		"tb": Color(0.396, 0.382, 0.374), "mix": 0.35, "macro": 0.28, "sat": 0.22, "cover": 0.45, "cover_rim": 0.3},
-	"char": {"alb": 46, "a": "ground_dirt", "b": "ground_trail", "sa": 2.6, "sb": 3.4, "ta": Color(0.21, 0.2, 0.195),
+	"char": {"alb": 62, "a": "ground_dirt", "b": "ground_trail", "sa": 2.6, "sb": 3.4, "ta": Color(0.21, 0.2, 0.195),
 		"tb": Color(0.33, 0.315, 0.305), "mix": 0.42, "macro": 0.5, "sat": 0.12, "cover": 0.0},   # 불 놓은 밭: 검게 탄 흙에 재가 얼룩진다
 	"trail": {"alb": 115, "a": "ground_trail", "b": "ground_dirt", "sa": 3.0, "sb": 3.2, "ta": Color(0.49, 0.468, 0.446),
 		"tb": Color(0.533, 0.518, 0.504), "mix": 0.3, "macro": 0.2, "sat": 0.4, "cover": 0.04, "cover_rim": 0.75},

@@ -13142,7 +13142,12 @@
    "air": "war",
    "gap": 20,
    "packs": 16,
-   "faction": "dead"
+   "faction": "dead",
+   "hold": {
+    "lamp": "e_lamp_dig",
+    "flag": "z10",
+    "text": "고대 유적을 파헤치던 발굴꾼이 풀려나 야영지 기록관을 찾아갔다"
+   }
   },
   {
    "id": "e_cave",

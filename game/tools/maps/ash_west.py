@@ -168,7 +168,7 @@ def hamlet(s):
     s.puts([('cart_wreck', -7, -7, 200, 1.5, 1.2), ('sacks', -9.4, -5.6, 0, .6, .8), ('traveler_pack', -5.8, -9.6, 60, .6, .6), ('ash_kneel', 8.2, 1.6, 220, .5, 1.0)], (x, y))
     s.find('w_rem_well', 'remains', (x + 4.6, y + 5.6), '우물가에 놓고 간 물통', '우물가의 물통',
            '물이 반쯤 찬 통이 셋, 나란히 놓여 있다. 손잡이에 이름을 새겼다. 「먼저 가. 등 심지만 갈고 갈게.」 셋째 통에는 이름이 없다.', look='cellar', yaw=30)
-    s.find('w_cache_kiln', 'cache', (168.6, -20.4), '식은 가마 속 단지', yaw=300)
+    s.find('w_cache_kiln', 'cache', (168.6, -20.4), '식은 가마 속 단지', yaw=300, look='cellar')
     s.find('w_rub_house', 'rubble', (x + 24, y - 38), '내려앉은 들보 더미', yaw=20)
     s.find('w_hid_house', 'cache', (x + 24, y - 38), '들보에 깔린 함', hidden_by='w_rub_house', yaw=20)
 
@@ -306,7 +306,7 @@ def war(s):
     s.farmstead((568, 128), 5, 'c'), s.farmstead((682, 75), 4, 'c')
     s.markers.append(dict(id='w_named_east', type='reward', reward='named', at=[708.0, 30.0], name='네임드'))
     s.markers.append(dict(id='w_elite_east', type='reward', reward='elite_chest', at=[598.0, 34.0], name='정예 무리', look='traveler_pack', cache_name='달아나던 이들의 짐'))
-    s.find('w_cache_east', 'cache', (678, 70), '무너진 부엌의 항아리', yaw=30)
+    s.find('w_cache_east', 'cache', (678, 70), '무너진 부엌의 항아리', yaw=30, look='cellar')
     s.find('w_stele_east', 'stele', (716, -92), '길이 갈리는 비석', '길이 갈리는 비석 탁본',
            '화살표 셋. 「서, 왕의 다리.」「동, 성읍.」 남쪽을 가리키던 글자는 정으로 쪼아 지웠다.', yaw=45)
 
@@ -362,11 +362,11 @@ def north_south(s):
     s.find('f_rem2', 'remains', (9.6, -115), '길을 나선 전령', '길을 나선 전령',      # 등을 밝히면 빛 끝에 걸리는 자리(시트 12 첫30분_장면 fs_11)
            '편지 통은 비었고 봉인만 새것이다. 뜯은 사람이 다시 닫아 놓고 갔다. 통 안쪽에 급히 긁은 글씨. 「북쪽 숲이 저절로 빛난다. 등불도 없고 사람도 없다. 밝은데 하나도 따뜻하지 않다. 백성을 이리로 데려오면 안 된다.」',
            yaw=60, flag='item_dispatch')
-    s.find('w_cache_north', 'cache', (104, -196), '밭둑 밑 씨앗 단지', yaw=30)
+    s.find('w_cache_north', 'cache', (104, -196), '밭둑 밑 씨앗 단지', yaw=30, look='cellar')
     s.farmstead((62, 91), 6, 'a')
     s.find('w_rem_south', 'remains', (22, 150), '남쪽 길의 이정표', '남쪽 길의 이정표',
            '「남쪽 나루까지 반나절.」 밑에 숯으로 덧쓴 글. 「나루는 물 밑에 있음.」', look='signpost', yaw=45)
-    s.find('w_cache_south', 'cache', (112, 178), '돌담 틈의 꾸러미', yaw=200)
+    s.find('w_cache_south', 'cache', (112, 167), '돌담 틈의 꾸러미', yaw=200)
     s.markers.append(dict(id='w_elite_north', type='reward', reward='elite_chest', at=[150.0, -206.0], name='정예 무리', look='traveler_pack', cache_name='길 잃은 상단의 짐'))
 
 
@@ -401,7 +401,7 @@ def lamps(s):
                     ('w_lamp_fields', (646, 52), '불탄 밭'), ('w_lamp_gate', (700, -88), '초소 너머'), ('w_lamp_nfar', (122, -108), '북쪽 갈림길'), ('w_lamp_sfar', (150, 112), '남쪽 갈림길'),
                     ('w_lamp_top', (226, -150), '묵은 밭 끝'), ('w_lamp_nroad', (27, -198), '북쪽 길 끝'), ('w_lamp_pine', (398, -192), '강가 솔숲'), ('w_lamp_wbank', (417, 60), '과수원 강둑'),
                     ('w_lamp_mill_s', (232, 176), '물 끊긴 밭'), ('w_lamp_ebank', (474, 160), '강 건너 나루터'), ('w_lamp_se', (722, 158), '불탄 밭 끝'), ('w_lamp_nboth', (650, -206), '초소 뒷길'),
-                    ('w_lamp_sfields', (134, 184), '두 밭 사이'), ('w_lamp_ne', (738, -200), '성읍 쪽 밭'), ('w_lamp_efield', (742, 22), '돌 갈던 밭'), ('w_lamp_west', (-60, 30), '담 서쪽 밭'), ('w_lamp_burn', (578, 2), '불 놓은 밭')):
+                    ('w_lamp_sfields', (128, 162), '두 밭 사이'), ('w_lamp_ne', (738, -200), '성읍 쪽 밭'), ('w_lamp_efield', (742, 22), '돌 갈던 밭'), ('w_lamp_west', (-60, 30), '담 서쪽 밭'), ('w_lamp_burn', (578, 2), '불 놓은 밭')):
         s.lamp(i, c, n)
 
 

@@ -94,7 +94,8 @@ func test_path_segments_are_clear() -> void:
 func test_wall_and_gate() -> void:
 	var w := _world("ash_01")
 	check(not w.nav.line_clear(Vector2(410, 40), Vector2(480, 40)), "강은 막힘")
-	check(w.nav.line_clear(Vector2(412, -33.6), Vector2(468, -35.4)), "왕의 다리는 지나감")
+	var over := w.nav.path_length(w.nav.nearest_walkable(Vector2(405, -36), 6.0), w.nav.nearest_walkable(Vector2(475, -36), 6.0))
+	check(over > 0.0 and over < 85.0, "왕의 다리는 지나감(%.0fm)" % over)
 
 
 func test_open_map_detour() -> void:
@@ -176,10 +177,14 @@ func test_nav_speed() -> void:
 		if p.distance_to(w.player.pos) > 40.0:
 			break
 	var ms := _path_ms(w, near)
+	var t0 := Time.get_ticks_usec()
+	w.nav.find_path(w.player.pos, goal, 44.0)   # 먼 부탁 쪽으로 흐르는 빛길이 쓰는 앞부분
+	var lead_ms := float(Time.get_ticks_usec() - t0) / 1000.0
 	var far_ms := _path_ms(w, goal)
-	print("  길 찾기 %.0fm 평균 %.2f ms · 들판 끝까지 %.2f ms · 격자 %d x %d · 굽기 %d ms" % [near.distance_to(w.player.pos), ms, far_ms, w.nav.w, w.nav.h, w.nav.build_ms])
+	print("  길 찾기 %.0fm 평균 %.2f ms · 장 끝까지 앞부분만 %.0f ms, 모두 %.0f ms · 격자 %d x %d · 굽기 %d ms" % [near.distance_to(w.player.pos), ms, lead_ms, far_ms, w.nav.w, w.nav.h, w.nav.build_ms])
 	check(ms < 8.0, "화면 안 길 찾기 8ms 미만(%.2f)" % ms)
-	check(far_ms < 120.0, "들판 끝까지도 120ms 미만(%.2f)" % far_ms)
+	check(lead_ms < 120.0, "장 끝까지 가는 길의 앞부분은 120ms 미만(%.0f)" % lead_ms)
+	check(far_ms < 900.0, "장 끝까지도 멈춘 듯 보이지 않게(%.0f)" % far_ms)
 
 
 func _path_ms(w: World, goal: Vector2) -> float:

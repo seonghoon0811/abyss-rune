@@ -223,7 +223,7 @@ def north(s, P):
     for i, c, n in (('n_lamp_bank', (31, -248), '북쪽 밭둑'), ('n_lamp_forest', (12, -552), '숲 어귀'), ('n_lamp_field', (222, -390), '북쪽 묵은 밭'), ('n_lamp_ford', (420, -408), '돌여울'), ('n_lamp_hill', (572, -330), '바람받이 언덕'),
                     ('n_lamp_hunt', (446, -632), '사냥꾼 숲'), ('n_lamp_deep', (90, -662), '숲의 문'), ('n_lamp_wood', (206, -560), '젖은 숲길'), ('n_lamp_hill2', (676, -350), '언덕 동쪽'), ('n_lamp_field2', (236, -262), '묵은 밭 동쪽'), ('n_lamp_field3', (-20, -400), '묵은 밭 서쪽'), ('n_lamp_hunt2', (640, -600), '사냥꾼 숲 동쪽')):
         s.lamp(i, c, n)
-    pack(s, 'n_named_hunt', (520, -620), 'named', '네임드'), pack(s, 'n_named_forest', (150, -640), 'named', '네임드'), pack(s, 'n_elite_wind', (690, -260), 'elite_chest', '정예 무리', look='traveler_pack', cache_name='바람에 날려 온 짐')
+    pack(s, 'n_named_hunt', (520, -620), 'named', '네임드'), pack(s, 'n_named_forest', (150, -640), 'named', '네임드'), pack(s, 'n_elite_wind', (674, -266), 'elite_chest', '정예 무리', look='traveler_pack', cache_name='바람에 날려 온 짐')
     pack(s, 'n_altar_field', (280, -300), 'rune_altar', '룬 제단'), pack(s, 'n_elite_field', (-40, -470), 'elite_chest', '정예 무리', look='cart_pile', cache_name='버린 씨앗 수레')
     s.find('f_stele2', 'stele', (30, -552), '숲 경계 비석', '숲 경계 비석 탁본', '「여기부터는 불을 들고 걷지 않는다. 숲이 불을 기억한다.」 나무꾼들의 이름이 아래에 새겨졌고, 마지막 이름만 반쯤 새기다 말았다.', yaw=45, flag='rub_2')
     s.find('n_rem_hunt', 'remains', (402, -572), '사냥꾼 움막의 가죽', '사냥꾼 움막의 가죽', '무두질하다 만 가죽이 스물. 안쪽에 숯으로 그린 발자국 하나. 늑대 발보다 두 배가 크다.', look='traveler_pack', yaw=30)
@@ -464,7 +464,7 @@ def walk_grid(s, clip):
     river = unary_union([LineString(q['pts']).buffer(q['w'] / 2 + .5) for q in s.rivers])
     cross = unary_union([LineString(p).buffer(w / 2) for k, (p, w, _, _) in s.roads.items() if k.startswith('x_')])
     land = unary_union([clip.difference(unary_union(s.solid)), ways.intersection(clip).difference(river), cross])
-    walls = unary_union([LineString(b['pts']).buffer(b['w'] / 2 + .5) for b in s.blocks if b.get('shape') == 'path'] + [Point(p['at']).buffer(p['r'] + .4) for p in s.props if p.get('r', 0) > 1.0])
+    walls = unary_union([LineString(b['pts']).buffer(b['w'] / 2 + .5) for b in s.blocks if b.get('shape') == 'path'] + [Point(p['at']).buffer(13 if p['m'] == 'fallen_bastion' else p['r'] + .4) for p in s.props if p.get('r', 0) > 1.0])
     land = land.difference(walls)
     shapely.prepare(land)
     return shapely.contains_xy(land, gx, gy), (x0, y0)
@@ -536,6 +536,7 @@ def fill_lamps(s, clip, far=100.0):
     seeds = [near_ok(m['at']) for m in s.markers if m['type'] in ('lamp', 'settle', 'exit')]
     seeds = [q[1:] for q in seeds if q]
     reach = np.isfinite(steps(ok, seeds))
+    big = [box(m['at'][0] - m['size'][0] / 2, m['at'][1] - m['size'][1] / 2, m['at'][0] + m['size'][0] / 2, m['at'][1] + m['size'][1] / 2).buffer(6) if m.get('size') else Point(m['at']).buffer(m.get('r', 3) + 5) for m in s.landmarks]      # 성벽·탑 발치에는 세우지 않는다
     n = 0
     while n < 24:
         d = np.where(reach, steps(ok, seeds), 0)
@@ -547,7 +548,7 @@ def fill_lamps(s, clip, far=100.0):
         best = None
         for b, a in np.argwhere((back < 62) & (d > 58)):
             c = (x0 + a * CELL, y0 + b * CELL)
-            if s.rng.random() < .25 and s.free(c, 1.6):
+            if s.rng.random() < .25 and s.free(c, 1.6) and not any(q.contains(Point(c)) for q in big):
                 road = min(LineString(p).distance(Point(c)) for p, _, _, _ in s.roads.values())
                 score = abs(back[b, a] - 45) + road
                 if best is None or score < best[0]:
@@ -603,7 +604,7 @@ def sheet(b, P, lay):
     if GUESTS.get(P.id):
         guests(s, clip, **GUESTS[P.id])
     for i, (lamp, flag, text) in HOLDS.get(P.id, {}).items():
-        next(z for z in s.zones if z['id'] == i)['hold'] = dict(lamp=lamp, flag=flag, text=text)
+        next(z for z in s.zones if z['id'] == i)['kw']['hold'] = dict(lamp=lamp, flag=flag, text=text)
         next(m for m in s.markers if m['id'] == lamp)['hold'] = i
     fill_open(s, clip)
     fill_lamps(s, clip)
@@ -626,7 +627,10 @@ def sheet(b, P, lay):
                     return Polygon(s.crops[-1]['pts'])
         if not groups(P, i) or not s.free(c, 1.8):
             return None
-        s.puts(r.choice(groups(P, i)), c, r.uniform(0, 360))
+        g = r.choice(groups(P, i))
+        if g[0][0] == 'fallen_bastion' and not s.free(c, 15):      # 쓰러진 성벽 덩이는 길이가 30m라 넓은 빈터에만
+            g = groups(P, i)[0]
+        s.puts(g, c, r.uniform(0, 360))
         return Point(c)
     print(P.id, '이름이 보이는 자리(%):', W.signs(s, clip, table, add, marks=()))
     kinds = {i: 'war' if P.sig[i] in ('fort', 'barrack', 'keep', 'town', 'brazier', 'craft', 'stones', 'grave') else 'wood' if P.sig[i] in ('pine', 'hut', 'ford', 'sunk') else 'farm' for i in P.sig}

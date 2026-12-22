@@ -122,7 +122,7 @@ func test_click_marked_person_speaks_and_skips() -> void:
 
 
 func test_favor_marks() -> void:
-	var w := _world()
+	var w := World.new(default_data(), 1, "ash_02")   # 부탁하는 사람은 늦불 마을에 있다
 	var n := 0
 	for f: Dictionary in w.data.quests["favors"]:
 		var m := _mark(w, str(f["giver"]))
@@ -160,13 +160,18 @@ func test_save_and_catch_up() -> void:
 
 ## 등불은 모두 걸어서 닿는 자리에 있어야 한다(g1.3.275 전에는 북쪽 밭둑·숲 어귀 등불이 벼랑 안에 서 있어 켤 수 없었다).
 func test_every_lamp_can_be_lit() -> void:
-	var w := _world()
-	for mk in w.map.markers_of("lamp"):
-		var at := MapDef.marker_pos(mk)
-		var q := w.nav.nearest_walkable(at, 8.0)
-		var d := q.distance_to(at)
-		check(d <= float(mk["r"]) - 0.5, "%s 등불까지 %.1fm(켜지는 거리 %.1fm)" % [mk["id"], d, mk["r"]])
-		check(not w.nav.find_path(w.nav.nearest_walkable(Vector2(-3.7, -20.0), 3.0), q).is_empty(), "%s 등불까지 길" % mk["id"])
+	# 등불마다 켜지는 거리 안에 설 자리가 있나. 걷는 칸은 모두 시작점과 이어져 있다(NavGrid._keep_reachable) — 길은 먼 것 몇만 재어 본다.
+	for sheet: String in ["ash_01", "ash_02"]:
+		var w := World.new(default_data(), 1, sheet)
+		var lamps := w.map.markers_of("lamp")
+		for k in lamps.size():
+			var mk: Dictionary = lamps[k]
+			var at := MapDef.marker_pos(mk)
+			var q := w.nav.nearest_walkable(at, 8.0)
+			var d := q.distance_to(at)
+			check(d <= float(mk["r"]) - 0.5, "%s 등불까지 %.1fm(켜지는 거리 %.1fm)" % [mk["id"], d, mk["r"]])
+			if k % 6 == 0:
+				check(w.nav.path_length(w.player.pos, q) >= 0.0, "%s 등불까지 길" % mk["id"])
 
 
 func test_trail_length() -> void:

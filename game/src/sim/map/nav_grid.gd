@@ -132,6 +132,7 @@ func set_gate(id: String, shape: MapShape, closed: bool) -> void:
 				walk[i] = 1
 				_solid(i, false)
 		_gates.erase(id)
+		_recoarse(shape)
 		return
 	var cells := PackedInt32Array()
 	var box := shape.bbox.grow(clearance)
@@ -146,6 +147,15 @@ func set_gate(id: String, shape: MapShape, closed: bool) -> void:
 	for i in cells:
 		walk[i] = 0
 		_solid(i, true)
+	_recoarse(shape)
+
+
+## 문이 여닫힌 자리의 묶음을 다시 잰다.
+func _recoarse(shape: MapShape) -> void:
+	if big:
+		var box := shape.bbox.grow(clearance)
+		var a := cell_of(box.position) / COARSE
+		_mark_coarse(Rect2i(a, cell_of(box.end) / COARSE - a + Vector2i.ONE).intersection(_coarse.region))
 
 
 func _gated(i: int) -> bool:
@@ -287,7 +297,8 @@ func resolve_target(target: Vector2, from: Vector2, snap: float) -> Vector2:
 # ------------------------------------------------------------------ 길 찾기
 
 ## a → b 길(a 제외, 마지막 = b). 못 가면 가장 가까이 가는 길(부분 길). 아예 없으면 빈 목록.
-func find_path(a: Vector2, b: Vector2) -> PackedVector2Array:
+## need = 앞에서부터 이만큼(m)만 알면 될 때(먼 할 일 쪽으로 흐르는 빛길) — 큰 들판에서 나머지는 짓지 않는다.
+func find_path(a: Vector2, b: Vector2, need := INF) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	if line_clear(a, b):
 		out.append(b)
@@ -316,34 +327,48 @@ func find_path(a: Vector2, b: Vector2) -> PackedVector2Array:
 		cb = _dead_goal[key]
 		if cb == ca:
 			return out
-	var ids := _grid_for(ca, cb, 0).get_id_path(ca, cb, true)
-	if big and ids.size() > 0 and ids[ids.size() - 1] != cb:
-		ids = _grid_for(ca, cb, 1).get_id_path(ca, cb, true)   # 창 밖으로 돌아가는 길일 수 있다 → 넓게 한 번 더
+	var ids: Array[Vector2i] = []
+	var span := (ca - cb).abs()
+	if not big or maxi(span.x, span.y) < FAR_CELLS:
+		ids = _window(ca, cb).get_id_path(ca, cb, true)
+	if big and (ids.is_empty() or ids[ids.size() - 1] != cb):
+		ids = _far_path(ca, cb, need)   # 멀거나 창 밖으로 돌아가는 길
+		if need < INF:
+			return _pull(a, _corners(ids)) if ids.size() > 1 else out
 	if ids.size() > 0 and ids[ids.size() - 1] != cb:
 		if not far:
-			_split_sides(ca, cb)
+			far = _split_sides(ca, cb)
 			key.z = _side_of(ca)
-		_dead_goal[key] = ids[ids.size() - 1]
+		if far:
+			_dead_goal[key] = ids[ids.size() - 1]
 	if ids.size() < 2:
 		return out
-	var pts := PackedVector2Array()
-	# 곧게 이어지는 칸은 건너뛰고 꺾이는 칸만(g1.3.179): 당겨 펴기가 칸 수의 제곱으로 느려지던 것 — 격자가 0.25m라 긴 길은 수백 칸
-	var last := ids.size() - 1
-	for i in range(1, ids.size()):
-		if i == last or ids[i + 1] - ids[i] != ids[i] - ids[i - 1]:
-			pts.append(center_of(ids[i]))
+	var pts := _corners(ids)
 	var reached_goal := ids[ids.size() - 1] == cb
 	if reached_goal and walkable(b) and cell_of(b) == cb:
 		pts[pts.size() - 1] = b
 	return _pull(a, pts)
 
 
+## 곧게 이어지는 칸은 건너뛰고 꺾이는 칸만(g1.3.179): 당겨 펴기가 칸 수의 제곱으로 느려지던 것 — 격자가 0.25m라 긴 길은 수백 칸
+func _corners(ids: Array[Vector2i]) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	var last := ids.size() - 1
+	for i in range(1, ids.size()):
+		if i == last or ids[i + 1] - ids[i] != ids[i] - ids[i - 1]:
+			pts.append(center_of(ids[i]))
+	return pts
+
+
 func _side_of(c: Vector2i) -> int:
 	return int(_sides.get(c.y * w + c.x, 0))
 
 
-## 서로 못 가는 두 칸에서 번갈아 번져 먼저 다 찬 쪽(문 뒤 작은 방)을 한 덩이로 적어 둔다.
-func _split_sides(ca: Vector2i, cb: Vector2i) -> void:
+## 서로 못 가는 두 칸에서 번갈아 번져 먼저 다 찬 쪽(문 뒤 작은 방)을 한 덩이로 적어 둔다. 알고 보니 이어져 있으면 false.
+## 걷는 칸은 본디 모두 이어져 있으므로(_keep_reachable) 닫힌 문이 없으면 볼 것도 없다.
+func _split_sides(ca: Vector2i, cb: Vector2i) -> bool:
+	if _gates.is_empty():
+		return false
 	var seen: Array[Dictionary] = [{ca.y * w + ca.x: true}, {cb.y * w + cb.x: true}]
 	var open: Array[PackedInt32Array] = [PackedInt32Array([ca.y * w + ca.x]), PackedInt32Array([cb.y * w + cb.x])]
 	while true:
@@ -352,6 +377,8 @@ func _split_sides(ca: Vector2i, cb: Vector2i) -> void:
 			for i in open[k]:
 				for n: int in [i - 1, i + 1, i - w, i + w]:
 					if n >= 0 and n < walk.size() and walk[n] == 1 and not seen[k].has(n):
+						if seen[1 - k].has(n):
+							return false
 						seen[k][n] = true
 						next.append(n)
 			open[k] = next
@@ -359,7 +386,8 @@ func _split_sides(ca: Vector2i, cb: Vector2i) -> void:
 				_side_n += 1
 				for i: int in seen[k]:
 					_sides[i] = _side_n
-				return
+				return true
+	return false
 
 
 ## a에서 b까지 실제로 걷는 길이(m). 닿는 길이 없으면 -1.
@@ -476,8 +504,8 @@ func _keep_reachable(from: Vector2) -> int:
 
 func _build_astar() -> void:
 	big = w * h > BIG_CELLS
-	_wide = null
 	if big:
+		_fill_coarse()
 		astar.region = Rect2i()   # 첫 길 찾기 때 그 자리 둘레로 만든다
 	else:
 		_fill(astar, Rect2i(0, 0, w, h))
@@ -488,24 +516,131 @@ func _build_astar() -> void:
 const BIG_CELLS := 1500000
 const WIN_CELLS := 640
 const WIN_EDGE := 56        ## 창 끝까지 이만큼 남으면 옮긴다(14m)
-const WIDE_EDGE := 320      ## 넓게 찾을 때 두 끝 둘레로 더 보는 칸(80m)
-var _wide: AStarGrid2D      ## 멀거나 크게 돌아가는 길에만 쓰는 넓은 창
+## 먼 길은 두 번에 나눠 찾는다: 2m 묶음의 성긴 격자로 큰 줄기를 고르고, 그 줄기를 토막 내어 창 안에서 촘촘히 잇는다.
+## (촘촘한 칸만으로 750m를 찾으면 한 번에 8.7초가 걸려, 먼 부탁의 빛길이 흐를 때 게임이 멈췄다.)
+const FAR_CELLS := WIN_CELLS - WIN_EDGE * 2   ## 창 하나에 두 끝이 넉넉히 안 들어가는 거리(132m)부터 성긴 격자로
+const COARSE := 8           ## 묶음 한 변의 칸 수
+const LEG := 24             ## 토막 하나의 묶음 수(48m)
+var _coarse: AStarGrid2D
 
 
-func _grid_for(ca: Vector2i, cb: Vector2i, more: int) -> AStarGrid2D:
-	if not big:
-		return astar
-	var span := (ca - cb).abs()
-	if more == 0 and maxi(span.x, span.y) < WIN_CELLS - WIN_EDGE * 2:
-		if not (_roomy(astar.region, ca) and _roomy(astar.region, cb)):
-			var c := ca if maxi(span.x, span.y) < WIN_CELLS / 2 - WIN_EDGE else (ca + cb) / 2
-			_fill(astar, Rect2i(c - Vector2i.ONE * (WIN_CELLS / 2), Vector2i.ONE * WIN_CELLS).intersection(Rect2i(0, 0, w, h)))
-		return astar
-	var need := Rect2i(ca, Vector2i.ONE).merge(Rect2i(cb, Vector2i.ONE)).grow(WIDE_EDGE).intersection(Rect2i(0, 0, w, h))
-	if _wide == null or not _wide.region.encloses(need):
-		_wide = AStarGrid2D.new()
-		_fill(_wide, need)
-	return _wide
+func _window(ca: Vector2i, cb: Vector2i) -> AStarGrid2D:
+	if big and not (_roomy(astar.region, ca) and _roomy(astar.region, cb)):
+		var span := (ca - cb).abs()
+		var c := ca if maxi(span.x, span.y) < WIN_CELLS / 2 - WIN_EDGE else (ca + cb) / 2
+		_center(c)
+	return astar
+
+
+func _center(c: Vector2i) -> void:
+	_fill(astar, Rect2i(c - Vector2i.ONE * (WIN_CELLS / 2), Vector2i.ONE * WIN_CELLS).intersection(Rect2i(0, 0, w, h)))
+
+
+## 성긴 격자로 고른 줄기를 따라 이은 촘촘한 칸 길. 못 가는 목표면 줄기가 닿은 데까지.
+## 줄기가 얇은 담을 뚫고 갔으면(묶음 경계에 걸친 담) 그 담 둘레를 비싸게 매기고 다시 고른다. 매긴 값은 남아서 다음부터 바로 맞다.
+func _far_path(ca: Vector2i, cb: Vector2i, need: float) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for i in 8:
+		out = [ca]
+		if _follow(out, _coarse.get_id_path(ca / COARSE, cb / COARSE, true), cb, need):
+			break
+	return out
+
+
+## 줄기를 토막 내어 촘촘한 길로 이어 out에 붙인다. 이어지지 않는 토막을 만나면 그 자리를 비싸게 매기고 false.
+func _follow(out: Array[Vector2i], line: Array[Vector2i], cb: Vector2i, need: float) -> bool:
+	if line.is_empty():
+		return true
+	var tip := (line[line.size() - 1] - cb / COARSE).abs()
+	var last := line.size() - 1
+	var left := need / cell
+	var k0 := 0
+	while k0 < last or last == 0:
+		var k1 := k0 + LEG if k0 + LEG * 3 / 2 < last else last
+		var goal := cb if k1 == last and maxi(tip.x, tip.y) <= 2 else _open_cell(line[k1])
+		var at: Vector2i = out[out.size() - 1]
+		var leg := _window(at, goal).get_id_path(at, goal, true)
+		if leg.is_empty() or leg[leg.size() - 1] != goal:   # 창 가장자리에 걸려 돌아갈 길이 안 보였을 수 있다 → 두 자리 가운데로 옮겨 한 번 더
+			_center((at + goal) / 2)
+			leg = astar.get_id_path(at, goal, true)
+		if leg.is_empty() or leg[leg.size() - 1] != goal:
+			if _blame(line, k0, k1):
+				return false
+		if leg.size() > 1:
+			out.append_array(leg.slice(1))
+			left -= leg.size()
+		if left <= 0.0 or last == 0:
+			break
+		k0 = k1
+	return true
+
+
+## 줄기의 k0~k1 가운데 담을 뚫은 곳을 찾아 그 둘레 6m의 담 곁 묶음을 비싸게 매긴다. 못 찾으면 false.
+func _blame(line: Array[Vector2i], k0: int, k1: int) -> bool:
+	for k in range(k0, k1):
+		var a := _open_cell(line[k])
+		var b := _open_cell(line[k + 1])
+		if line_clear(center_of(a), center_of(b)):
+			continue
+		var way := astar.get_id_path(a, b, true)
+		if way.size() < COARSE * 5 and not way.is_empty() and way[way.size() - 1] == b:
+			continue
+		var hit := false
+		for y in range(-3, 5):
+			for x in range(-3, 5):
+				var c := line[k] + Vector2i(x, y)
+				if _coarse.region.has_point(c) and _coarse.get_point_weight_scale(c) < 1000.0 and _count(c) < 16:
+					_coarse.set_point_weight_scale(c, 1000.0)
+					hit = true
+		return hit
+	return false
+
+
+## 묶음 가운데에서 가장 가까운 걷는 칸.
+func _open_cell(b: Vector2i) -> Vector2i:
+	var mid := b * COARSE + Vector2i.ONE * (COARSE / 2)
+	var best := mid
+	var bd := INF
+	for y in range(b.y * COARSE, mini((b.y + 1) * COARSE, h)):
+		for x in range(b.x * COARSE, mini((b.x + 1) * COARSE, w)):
+			var d := (Vector2i(x, y) - mid).length_squared()
+			if walk[y * w + x] == 1 and d < bd:
+				bd = d
+				best = Vector2i(x, y)
+	return best
+
+
+func _fill_coarse() -> void:
+	_coarse = AStarGrid2D.new()
+	_coarse.region = Rect2i(0, 0, ceili(float(w) / COARSE), ceili(float(h) / COARSE))
+	_coarse.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ALWAYS   # 좁은 길이 묶음 모서리로 지나갈 수 있다
+	_coarse.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	_coarse.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	_coarse.update()
+	_mark_coarse(_coarse.region)
+
+
+## 묶음 하나에서 열여섯 곳을 짚어 걷는 데가 몇인가.
+func _count(b: Vector2i) -> int:
+	var n := 0
+	for y in range(b.y * COARSE + 1, mini((b.y + 1) * COARSE, h), 2):
+		var i := y * w + b.x * COARSE + 1
+		var end := mini((b.x + 1) * COARSE, w) + y * w
+		while i < end:
+			n += walk[i]
+			i += 2
+	return n
+
+
+## 묶음마다 열여섯 곳을 짚어 본다: 걷는 데가 없으면 막힘, 좁으면 값을 비싸게(넓은 길을 먼저 고르게).
+func _mark_coarse(r: Rect2i) -> void:
+	for by in range(r.position.y, r.end.y):
+		for bx in range(r.position.x, r.end.x):
+			var c := Vector2i(bx, by)
+			var n := _count(c)
+			_coarse.set_point_solid(c, n < 1)
+			# 겨우 열린 묶음은 담을 사이에 둔 두 자락일 수 있다 → 멀리 돌더라도 제 길을 고르게 아주 비싸게
+			_coarse.set_point_weight_scale(c, 100.0 if n < 5 else 1.0 + maxi(12 - n, 0) * 0.25)
 
 
 ## 칸 c가 창 r 안쪽 넉넉한 자리인가(지도 끝과 맞닿은 창 끝은 더 갈 데가 없으니 괜찮다).
@@ -516,9 +651,8 @@ func _roomy(r: Rect2i, c: Vector2i) -> bool:
 
 func _solid(i: int, on: bool) -> void:
 	var c := Vector2i(i % w, i / w)
-	for g: AStarGrid2D in [astar, _wide]:
-		if g != null and g.region.has_point(c):
-			g.set_point_solid(c, on)
+	if astar.region.has_point(c):
+		astar.set_point_solid(c, on)
 
 
 func _fill(g: AStarGrid2D, r: Rect2i) -> void:

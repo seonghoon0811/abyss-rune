@@ -90,7 +90,7 @@ func test_vigil_done_and_failed() -> void:
 	var it := _item(w, "f_brazier")
 	var at: Vector2 = it["pos"]
 	w.enemies.clear()
-	w.player.place(w.nav.nearest_walkable(at + Vector2(0, 2.0), 4.0))
+	w.player.place(w.nav.nearest_walkable(at + Vector2(0, 5.0), 4.0))
 	w.places.start_vigil("brazier", at)
 	var evs := _run(w, 3.0)
 	check(_has(evs, &"vigil_started") and not w.places.vigil.is_empty(), "불 지키기 시작")
@@ -100,7 +100,7 @@ func test_vigil_done_and_failed() -> void:
 	evs = _run(w, 5.0)
 	check(_has(evs, &"vigil_failed") and not w.flags.has("q_s03"), "멀어지면 꺼지고 조건은 안 켜짐")
 	# 다시 붙여 끝까지
-	w.player.place(w.nav.nearest_walkable(at + Vector2(0, 2.0), 4.0))
+	w.player.place(w.nav.nearest_walkable(at + Vector2(0, 5.0), 4.0))
 	w.places.start_vigil("brazier", at)
 	evs = []
 	for i in 42:
@@ -255,12 +255,15 @@ func test_home_and_recall_and_save() -> void:
 	check(w.map.id == "ash_02" and w.player.pos.distance_to(Vector2(float(hm[0]), float(hm[1]))) < 2.5, "귀환하면 늦불 마을 %s" % w.player.pos)
 	w.places.meets["trapper"] = 2
 	w.set_flag("q_s22")
+	var lamp: Dictionary = w.map.markers_of("lamp")[0]   # 밝힌 등불이 있는 장이면 그 장에서 이어 한다
+	w.lit_lamps["ash_02/" + str(lamp["id"])] = true
+	w.player.place(w.nav.nearest_walkable(MapDef.marker_pos(lamp), 3.0))
 	var saved: Dictionary = JSON.parse_string(JSON.stringify(w.save_state()))
 	var w2 := _world()
 	w2.load_state(saved)
 	_run(w2, 0.05)
 	check(w2.places.home == "late_village" and w2.places.meets_of("trapper") == 2 and w2.places.outing == w.places.outing, "저장·이어 하기")
-	check(w2.map.id == "ash_01", "그 장에 밝힌 등불이 없으면 야영지에서 이어 함(%s)" % w2.map.id)
+	check(w2.map.id == "ash_02", "등불을 밝힌 장에서 이어 함(%s)" % w2.map.id)
 	w2.load_map("ash_03")
 	check(w2.nav.walkable(Vector2(615.3, -504.0)), "이어 해도 열린 길")
 	w2.load_map("ash_02")

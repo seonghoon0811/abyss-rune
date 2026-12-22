@@ -336,7 +336,7 @@ func _flow(to: Vector2) -> void:
 	var goal := w.nav.nearest_walkable(to, 3.0)
 	if goal == Vector2.INF:
 		return
-	var path := cut_path(from, w.nav.find_path(from, goal), float(cfg["trail"]["length"]))
+	var path := cut_path(from, w.nav.find_path(from, goal, float(cfg["trail"]["length"]) + 20.0), float(cfg["trail"]["length"]))
 	if path.size() >= 2:
 		w.events.push(&"light_trail", {"path": path, "time": float(cfg["trail"]["time"])})
 
