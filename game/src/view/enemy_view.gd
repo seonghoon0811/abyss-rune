@@ -45,9 +45,6 @@ var _flash := 0.0
 var _last_state := -1
 var _dead_t := -1.0
 var _petrified := false
-var _hold_t := PETRIFY_TIME    ## 굳은 채 버티는 초·부서지는 초(몸의 재질마다, FoeFx.MATS)
-var _fall_t := CRUMBLE_TIME
-var _broke := false           ## 조각이 쏟아졌나
 var _death_anim := "death_a"
 var _bar: Node3D
 var _bar_fill: MeshInstance3D
@@ -124,7 +121,7 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 func render(alpha: float, delta: float, dist: float, cam_basis: Basis) -> void:
 	var e := enemy
 	var near := dist < SHOW_DIST
-	visible = near and (e.state != Enemy.State.DEAD or _dead_t < _hold_t + _fall_t + FREEZE_AT)
+	visible = near and (e.state != Enemy.State.DEAD or _dead_t < PETRIFY_TIME + CRUMBLE_TIME + FREEZE_AT)
 	model.anim.active = visible
 	if not visible:
 		return
@@ -247,20 +244,11 @@ func _drive_death(entered: bool, delta: float) -> void:
 		_petrified = true
 		model.anim.pause()
 		model.petrify(global_position.y - 0.1, global_position.y + enemy.height * scale_k * 0.95)
-		if _fx.foe != null:
-			var tm := _fx.foe.freeze(enemy.kind, _body, model, global_position, enemy.height * scale_k * 0.8, scale_k, _fx)
-			_hold_t = tm.x
-			_fall_t = tm.y
-		else:
-			_fx.ash_burst(global_position, enemy.height * scale_k * 0.8, scale_k)
+		_fx.ash_burst(global_position, enemy.height * scale_k * 0.8, scale_k)
 	if _petrified:
 		var t := _dead_t - FREEZE_AT
-		var veins := 1.0 - smoothstep(0.0, _hold_t, t)
-		var c := smoothstep(_hold_t, _hold_t + _fall_t, t)
-		if t >= _hold_t and not _broke:
-			_broke = true
-			if _fx.foe != null:
-				_fx.foe.shatter(enemy.kind, _body, enemy.rank, global_position, enemy.height * scale_k * 0.8, scale_k)
+		var veins := 1.0 - smoothstep(0.0, PETRIFY_TIME, t)
+		var c := smoothstep(PETRIFY_TIME, PETRIFY_TIME + CRUMBLE_TIME, t)
 		model.crumble(c, veins)
 
 

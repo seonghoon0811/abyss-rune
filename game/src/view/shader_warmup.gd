@@ -13,7 +13,6 @@ extends Node3D
 const PER_FRAME := 8          ## 한 프레임에 새로 그려 볼 조합 수(브라우저가 '응답 없음'이 되지 않게 나눠서)
 const LAYER := 1 << 19        ## 미리 그리기 전용 층(20번). 이 동안 카메라는 이 층만 본다
 
-static var skip := false      ## 시험 도구 전용(tests/fx_shots.gd): 미리 그리기를 건너뛰어 켜는 시간을 줄인다
 var seen: Dictionary = {}     ## 이미 미리 그린 조합 키 → true
 var _protos: Array[Node3D] = []
 var _base_keys: Dictionary = {}   ## 재질 instance id → 기본 재질 기능 키(같은 재질을 여러 번 훑지 않게)
@@ -138,11 +137,6 @@ func _fmt(mesh: Mesh, surface: int) -> int:
 ## 모은 조합을 카메라 앞 focus 둘레에 작게 늘어놓고 불빛 켬/끔 상태로 한 번씩 그린다.
 ## lights: 등불·지도 불빛(끔 상태를 만들 때 잠깐 끈다). progress(0~1)로 진행을 알린다.
 func run(focus: Vector3, lights: Array[Light3D], progress: Callable) -> void:
-	if skip:
-		for p in _protos:
-			p.free()
-		_protos.clear()
-		return
 	var total := _protos.size()
 	var cam := get_viewport().get_camera_3d()
 	var mask := cam.cull_mask if cam != null else 0
