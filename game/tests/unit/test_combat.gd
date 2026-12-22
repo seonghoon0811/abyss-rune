@@ -185,6 +185,9 @@ func test_field_packs_vary_in_size_and_some_wander() -> void:
 	World.spawn_default = true
 	var w := World.new(default_data(), 7, "field_01")
 	World.spawn_default = false
+	# g1.3.203: 들판 무리 크기는 주인공 레벨을 따라 커진다(레벨 1 = 최대 4마리) → 큰 떼는 레벨이 오른 뒤의 배치로 본다
+	w.player.growth.level = 10
+	w._spawn_enemies()
 	var sizes: Dictionary = {}
 	var wanderers: Array[Enemy] = []
 	for e in w.enemies:
