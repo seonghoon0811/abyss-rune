@@ -8357,7 +8357,40 @@
     0.8,
     0.74
    ],
-   "talk": "gatekeeper"
+   "talk": "gatekeeper",
+   "talk_off": "q_m03b&!m03b_told",
+   "walks": [
+    {
+     "on": "q_m03b",
+     "path": [
+      [
+       -5.0,
+       -14.6
+      ],
+      [
+       -9.4,
+       -12.2
+      ]
+     ],
+     "face": 139,
+     "anim": "lantern"
+    },
+    {
+     "on": "m03b_told",
+     "path": [
+      [
+       -5.0,
+       -14.6
+      ],
+      [
+       -1.4,
+       -16.6
+      ]
+     ],
+     "face": 85.0,
+     "anim": "lantern"
+    }
+   ]
   },
   {
    "m": "npc",

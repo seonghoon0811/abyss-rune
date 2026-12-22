@@ -6,6 +6,7 @@ extends SceneTree
 const MAIN_SCENE := "res://src/app/main.tscn"
 var _out := "/tmp/quest"
 var _only: PackedStringArray = []
+var _abbey := false   ## --abbey = q_m03b 「마지막 등불지기」만
 var _chain := false   ## --chain = q_m03 「사슬 끊는 소리」만
 var _main: Node
 var w: World
@@ -17,6 +18,8 @@ func _initialize() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="):
 			_out = arg.substr(6)
+		elif arg == "--abbey":
+			_abbey = true
 		elif arg == "--chain":
 			_chain = true
 		elif arg.begins_with("--only="):
@@ -98,6 +101,9 @@ func _run() -> void:
 	var q := w.quests
 	RenderingServer.render_loop_enabled = false
 	q.set("_map_id", w.map.id)
+	if _abbey:
+		await _run_abbey()
+		return
 	if _chain:
 		await _run_chain()
 		return
@@ -248,3 +254,105 @@ func _run_chain() -> void:
 	await _wait(0.5)
 	await _shot("14_seat")
 	quit(0)
+
+
+func _goto(map_id: String) -> void:
+	w.load_map(map_id)
+	_give()
+	await _settle()
+	w.quests.set("_map_id", w.map.id)
+	w.quests.set("_map_t", 2.0)
+
+
+## q_m03b: 문지기 → 세라 → 갇힌 순례자 → 명부 → 오르엔 → 큰 등불 → 불가의 종이.
+func _run_abbey() -> void:
+	var q := w.quests
+	if "orn" in _only:   # 오르엔의 첫마디만
+		w.player.hp_max = 99999.0
+		w.player.hp = 99999.0
+		await _shot_orn()
+		quit(0)
+		return
+	for id: String in ["q_m01", "q_m02", "q_m03"]:
+		q.done[id] = true
+		w.set_flag(id)
+	for sid: String in q.cfg["scenes"]:
+		if not sid.begins_with("m03b"):
+			q.said[sid] = true
+			w.set_flag(str((q.cfg["scenes"][sid] as Dictionary).get("set", "")))
+	q.call("_next")
+	view.map_view.apply_holds(w)
+	q.set("_map_t", 2.0)
+	w.player.hp_max = 99999.0
+	w.player.hp = 99999.0
+	_put(q.spot("gatekeeper") + Vector2(-0.6, 3.6), q.spot("gatekeeper"))
+	await _line("m03b_gate", 0)
+	await _shot("01_gate")
+	await _until(func() -> bool: return w.flags.has("m03b_ask"))
+	_put(q.spot("sera") + Vector2(2.4, 2.0), q.spot("sera"))
+	await _line("m03b_sera", 1)
+	await _shot("02_sera")
+	await _goto("monastery_01")
+	_put(q.spot("m_pilgrim_cage") + Vector2(1.2, 3.0), q.spot("m_pilgrim_cage"))
+	await _line("m03b_caged", 1)
+	await _shot("03_caged")
+	await _until(func() -> bool: return q.said.has("m03b_caged"))
+	w.inter.finish_for_test(w, "m_pilgrim_cage")
+	await _line("m03b_marel", 0)
+	await _shot("04_marel")
+	await _until(func() -> bool: return w.flags.has("m03b_free"))
+	await _wait(1.6)
+	await _shot("05_leaves")
+	if "leaves" in _only:   # 떠나는 마렐까지만
+		quit(0)
+		return
+	await _goto("monastery_03")
+	_put(q.spot("s_ledger_stele") + Vector2(1.4, 2.2), q.spot("s_ledger_stele"))
+	w.inter.finish_for_test(w, "s_ledger_stele")
+	await _line("m03b_ledger", 1)
+	await _shot("06_ledger")
+	await _shot_orn()
+	w.set_flag("abbey_boss")
+	await _goto("monastery_02")
+	_put(q.spot("t_beacon") + Vector2(2.6, 3.4), q.spot("t_beacon"))
+	w.inter.finish_for_test(w, "t_beacon")
+	await _line("m03b_beacon", 1)
+	await _shot("08_beacon")
+	await _until(func() -> bool: return q.said.has("m03b_beacon"))
+	await _goto("field_01")
+	view.map_view.apply_holds(w)
+	_put(q.spot("sera") + Vector2(2.0, 3.2), q.spot("sera"))
+	await _line("m03b_paper", 1)
+	await _shot("09_paper")
+	await _line("m03b_paper", 6)
+	await _shot("10_haron")
+	await _until(func() -> bool: return w.flags.has("m03b_told"))
+	await _wait(1.5)
+	await _shot("11_back")
+	quit(0)
+
+
+func _shot_orn() -> void:
+	# 게임에서처럼 불씨를 거둔 뒤에 저절로 나타나는 오르엔을 찍는다(손으로 세운 적은 싸움 규칙이 늦게 알아본다)
+	w.spawn_enabled = true
+	await _goto("monastery_01")
+	w.set_flag("abbey_ember")
+	var orn: Enemy = null
+	for e in w.enemies:
+		if e.kind == "lampkeeper":
+			orn = e
+	if orn == null:
+		push_error("오르엔이 없다")
+		return
+	_put(orn.pos + Vector2(-4.5, 3.0), orn.pos)
+	for i in 200:
+		await process_frame
+		_give()
+		if orn.state != Enemy.State.IDLE and w.rules.fight_t > 0.6:
+			break
+	print("오르엔 상태 %d 싸움 %.2f초" % [orn.state, w.rules.fight_t])
+	await _shot("07_orn")
+	w.spawn_enabled = false
+	w.enemies.clear()
+	w.active.clear()
+	view.call("_clear_enemy_views")

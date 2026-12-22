@@ -45,6 +45,8 @@ const ZONE_LOOK := {
 	"sky_path": [PALE, PALE, Color(1.0, 0.9, 0.7), 0.4],      ## 하늘길(매눈 a2)
 	"frost_field": [FROST, FROST_W, Color(0.6, 0.85, 1.0), 1.2],
 	"fire_pillar": [EMBER, GOLD, Color(1.0, 0.5, 0.2), 3.0],
+	"bolt_line": [Color(0.66, 0.6, 1.0), Color(0.9, 0.88, 1.0), Color(0.7, 0.65, 1.0), 0.6],   ## 번개살이 지난 줄(g1.3.294, 연출 전 — 색만)
+	"bolt_net": [Color(0.66, 0.6, 1.0), Color(0.9, 0.88, 1.0), Color(0.7, 0.65, 1.0), 0.8],    ## 번개 그물(번개살 a2)
 }
 ## 룬 변화가 남긴 바닥(rune·fire)은 그 계열 색(g1.3.202 — 전엔 모두 금빛 신호탄 색이었다).
 const ELEM_LOOK := {

@@ -57,10 +57,41 @@ func todo() -> String:
 ## 할 일이 있는 자리. 다른 지도에 있거나 할 일이 없으면 Vector2.INF.
 func target_pos() -> Vector2:
 	var st := step_now()
-	if st.is_empty() or str(st["map"]) != w.map.id:
+	if st.is_empty():
 		return Vector2.INF
+	if str(st["map"]) != w.map.id:
+		return _way_out(str(st["map"]))
 	var o := offer()
 	return spot(str(st["target"])) if o.is_empty() else spot(str(o["who"]))
+
+
+var _ways: Dictionary = {}     ## "퀘스트/지금 지도/갈 지도" → 나갈 출입구 자리
+
+
+## 할 일이 다른 지도에 있으면 그리로 나가는 출입구(g1.3.301). 퀘스트의 maps에 적힌 지도 사이에서만 찾는다. 길이 없으면 INF.
+func _way_out(to_map: String) -> Vector2:
+	var key := "%s/%s/%s" % [cur, w.map.id, to_map]
+	if not _ways.has(key):
+		_ways[key] = _find_way(w.map.id, to_map, (cfg["quests"][cur] as Dictionary).get("maps", []))
+	return _ways[key]
+
+
+func _find_way(from: String, to_map: String, maps: Array) -> Vector2:
+	if not maps.has(from):
+		return Vector2.INF
+	var seen := {from: Vector2.INF}   # 지도 → 처음 나간 출입구
+	var queue: Array[String] = [from]
+	while not queue.is_empty():
+		var at: String = queue.pop_front()
+		for mk in w.data.map(at).markers_of("exit"):
+			var to := str(mk.get("to", ""))
+			if seen.has(to) or not maps.has(to) or bool(mk.get("drop", false)):
+				continue
+			seen[to] = MapDef.marker_pos(mk) if at == from else seen[at]
+			if to == to_map:
+				return seen[to]
+			queue.append(to)
+	return Vector2.INF
 
 
 ## 표식 id 또는 사람 talk 키의 자리(지금 지도). 없으면 Vector2.INF.

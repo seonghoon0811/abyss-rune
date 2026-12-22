@@ -224,6 +224,8 @@ static func _solid_model(m: MapDef, model: String, at: Vector2, yaw: float, k: f
 		return
 	var ca := cos(yaw)
 	var sa := sin(yaw)
+	var first := m.blocks.size()
+	var body := Rect2()
 	for rc: Array in fp.get("s", []):
 		var mid := Vector2(float(rc[0]) + float(rc[2]), float(rc[1]) + float(rc[3])) * 0.5 * k
 		var hx := maxf((float(rc[2]) - float(rc[0])) * k, THIN) * 0.5
@@ -235,6 +237,9 @@ static func _solid_model(m: MapDef, model: String, at: Vector2, yaw: float, k: f
 		var s := MapShape.make_poly(pts, "prop", minf(float(fp["y"]) * k, 2.0))
 		s.soft = true
 		m.blocks.append(s)
+		body = s.bbox if m.blocks.size() == first + 1 else body.merge(s.bbox)
+	for i in range(first, m.blocks.size()):
+		m.blocks[i].body = body
 
 
 ## 지도 소품이 아니라 표식으로 서는 것(g1.3.288): 정예 그릇의 수레·룬 제단의 선돌·묘소 문·계단. 화면만 있고 막힘이 없었다.

@@ -131,6 +131,17 @@ func _scan(tag: String) -> void:
 			await _look(tag, "대장간-%s" % str(tb[1]), c)
 		c.close()
 	await _frames(2)
+	# 말 걸기 시설: 행상인 물건 보기(줄 많음 → 굴림)·두르간 보관함(금고 탭 줄)
+	_world.player.growth.flags["sera_gift"] = true
+	var tw := _hud.talk
+	for pair: Array in [["masked", "shop", "상점"], ["durgan", "stash", "보관함"], ["sera", "oath", "맹세"]]:
+		_world.start_talk(str(pair[0]), _world.player.pos)
+		await _frames(2)
+		tw.choose_label(str(pair[1]))
+		await _frames(2)
+		await _look(tag, "말-" + str(pair[2]), tw)
+		_world.end_talk("done")
+		await _frames(2)
 
 
 ## 한 화면을 그려 글 네모를 모아 세 가지를 잰다.

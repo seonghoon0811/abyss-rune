@@ -268,6 +268,6 @@ func test_runtime_projectile_mods() -> void:
 	_dummy(w, p + Vector2(6.0, 0.0))
 	_dummy(w, p + Vector2(6.0, 3.5))
 	_equip(w, "dolgae", [_stone("leave", 3.0), _stone("link", 1.0)])
-	var evs := _run(w, _cmd(p + Vector2(8.0, 0.0), &"skill_w"), 2.0)
+	var evs := _run(w, _cmd(p + Vector2(8.0, 0.0), &"skill_w"), 3.0)   # 끝에서 1초 머문 뒤 끝남(g1.3.294)
 	check(_of(evs, &"zone_add").filter(func(e: Dictionary) -> bool: return e["skey"] == &"skill_w").size() == 1, "회오리 화살 + 남김: 끝난 자리에 장판")
 	check(_of(evs, &"skill_link").size() > 0, "화살 + 이음: 맞은 적에서 곁 적으로")

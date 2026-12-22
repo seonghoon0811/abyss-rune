@@ -1018,6 +1018,10 @@ func _on_proj_fire(e: Dictionary) -> void:
 				play("skill/hunter/r_release", at)
 			else:
 				play("hero/hunter/shot_pierce", at)
+		"arrow_spear":   # 질풍 연사 여덟째(창만 한 빛, g1.3.294) — 깊게 당겨 꿰뚫는 소리를 빌려 씀
+			play("hero/hunter/shot_pierce", at, 1.0)
+			if _ok("afly", 0.05):
+				play("proj/arrow_fly", fly, -2.0)
 		"arrow_rapid":
 			play("skill/hunter/sonagi_shot", at)
 			if _ok("afly", 0.09):

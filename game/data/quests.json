@@ -1,5 +1,5 @@
 {
- "_note": "메인 이야기 진행(스토리와 퀘스트 스레드, 시트 09 퀘스트·퀘스트_단계·대사 탭의 q_m01~q_m03). order = 차례로 이어지는 퀘스트. steps.kind: light = 등불 켜기, flag = 조건 켜짐(읽기·살피기), scene = 그 장면이 끝남, happened = 되찾은 구역·부순 우리(key). pay = 이 단계가 끝나는 자리에서 보상을 준다. scenes = 걸으며 듣는 말(게임은 멈추지 않음): need = NpcTalk 조건, at = 사람 talk 키 또는 표식 id, r = 이 안에 들면 시작, fold = 이보다 멀어지면 하던 줄까지만 하고 접음, drop = 못 듣고 이만큼 멀어지면 들은 것으로 침, set = 끝나면 켜는 조건. lines = [말하는 사람, 글], 사람 '-' = 본 것, 'hero' = 주인공. offer = 처음 말을 꺼내는 사람과 장면(머리 위 느낌표), end = 마칠 때 만나는 사람(물음표). favors = 부탁 표시: giver(느낌표) · end(물음표) · ready 조건이 켜지면 밝은 물음표 · flag가 켜지면 사라짐.",
+ "_note": "메인 이야기 진행(스토리와 퀘스트 스레드, 시트 09 퀘스트·퀘스트_단계·대사 탭의 q_m01~q_m03b). order = 차례로 이어지는 퀘스트. steps.kind: light = 등불 켜기, flag = 조건 켜짐(읽기·살피기), scene = 그 장면이 끝남, happened = 되찾은 구역·부순 우리(key). pay = 이 단계가 끝나는 자리에서 보상을 준다. scenes = 걸으며 듣는 말(게임은 멈추지 않음): need = NpcTalk 조건, at = 사람 talk 키 또는 표식 id, r = 이 안에 들면 시작, fold = 이보다 멀어지면 하던 줄까지만 하고 접음, drop = 못 듣고 이만큼 멀어지면 들은 것으로 침, set = 끝나면 켜는 조건. lines = [말하는 사람, 글], 사람 '-' = 본 것, 'hero' = 주인공. offer = 처음 말을 꺼내는 사람과 장면(머리 위 느낌표), end = 마칠 때 만나는 사람(물음표). maps = 할 일이 다른 지도에 있을 때 나갈 출입구를 찾는 지도들. favors = 부탁 표시: giver(느낌표) · end(물음표) · ready 조건이 켜지면 밝은 물음표 · flag가 켜지면 사라짐.",
  "text_max": 130,
  "todo_max": 18,
  "line": {
@@ -27,12 +27,15 @@
   "durgan": "대장장이 두르간",
   "bren": "사슬 감독 브렌",
   "prisoner": "갇힌 사람",
-  "freed_one": "풀려난 사람"
+  "freed_one": "풀려난 사람",
+  "marel": "갇힌 순례자 마렐",
+  "orn": "등불지기 오르엔"
  },
  "order": [
   "q_m01",
   "q_m02",
-  "q_m03"
+  "q_m03",
+  "q_m03b"
  ],
  "quests": {
   "q_m01": {
@@ -152,6 +155,61 @@
     "text": "문지기의 말 들어 보기"
    },
    "end": "sera"
+  },
+  "q_m03b": {
+   "title": "마지막 등불지기",
+   "xp": 3250,
+   "shards": 60,
+   "maps": [
+    "field_01",
+    "monastery_01",
+    "monastery_02",
+    "monastery_03"
+   ],
+   "steps": [
+    {
+     "kind": "happened",
+     "map": "monastery_01",
+     "target": "m_pilgrim_cage",
+     "key": "m_pilgrim_cage",
+     "text": "갇힌 순례자 구하기"
+    },
+    {
+     "kind": "flag",
+     "map": "monastery_03",
+     "target": "s_ledger_stele",
+     "flag": "abbey_register",
+     "text": "저장고의 명부 읽기"
+    },
+    {
+     "kind": "flag",
+     "map": "monastery_01",
+     "target": "mb_named",
+     "flag": "abbey_ember",
+     "text": "불씨를 삼킨 자 쓰러뜨리기"
+    },
+    {
+     "kind": "flag",
+     "map": "monastery_01",
+     "target": "mb_boss",
+     "flag": "abbey_boss",
+     "text": "등불지기 오르엔 쓰러뜨리기"
+    },
+    {
+     "kind": "flag",
+     "map": "monastery_02",
+     "target": "t_beacon",
+     "flag": "abbey_beacon",
+     "text": "등탑의 큰 등불 켜기",
+     "pay": true
+    }
+   ],
+   "offer": {
+    "who": "gatekeeper",
+    "scene": "m03b_gate",
+    "text": "문지기의 말 들어 보기"
+   },
+   "end": ""
   }
  },
  "scenes": {
@@ -616,6 +674,199 @@
     [
      "gatekeeper",
      "깨우니까 다들 멀쩡해. 꿈도 안 꿨대. 사슬에 오래 묶여 있어서 버릇이 들었나."
+    ]
+   ]
+  },
+  "m03b_gate": {
+   "quest": "q_m03b",
+   "map": "field_01",
+   "need": "flag:q_m03",
+   "at": "gatekeeper",
+   "r": 6,
+   "fold": 13,
+   "set": "m03b_ask",
+   "lines": [
+    [
+     "gatekeeper",
+     "동쪽 수도원 쪽으로 간 순례자 셋이 며칠째 소식이 없다. 거기 큰 등이 있다는 말을 듣고 불씨를 얻으러 갔는데."
+    ],
+    [
+     "gatekeeper",
+     "꺼진 지 마흔 해나 된 곳이라고 말렸어. 그래도 안쪽에서 불빛을 봤다는 사람이 있다면서 가더군."
+    ],
+    [
+     "gatekeeper",
+     "세라 님도 그 얘기를 듣고 얼굴이 어두우시더라. 가 볼 거면 불가에 먼저 들러라. 그 수도원을 아시는 분이니까."
+    ]
+   ]
+  },
+  "m03b_sera": {
+   "quest": "q_m03b",
+   "map": "field_01",
+   "need": "flag:m03b_ask",
+   "at": "sera",
+   "r": 5,
+   "fold": 13,
+   "drop": 40,
+   "lines": [
+    [
+     "sera",
+     "그 수도원에 불빛이 있을 리가 없는데. 돌림병으로 다 죽었다고 들었다."
+    ],
+    [
+     "sera",
+     "내가 아는 사람들이 있던 곳이란다. 미안하지만 한번 가 봐 주겠니? 거기 큰 등이 다시 켜지면 들판 동쪽 길도 훨씬 안전해질 게다."
+    ]
+   ]
+  },
+  "m03b_court": {
+   "quest": "q_m03b",
+   "map": "monastery_01",
+   "need": "",
+   "at": "m_urn_last",
+   "r": 6,
+   "fold": 14,
+   "lines": [
+    [
+     "-",
+     "단지 속에는 고운 재가 들었다. 안쪽에 사람 이름이 적혀 있다."
+    ],
+    [
+     "hero",
+     "사람을 태운 재다."
+    ]
+   ]
+  },
+  "m03b_caged": {
+   "quest": "q_m03b",
+   "map": "monastery_01",
+   "need": "!flag:m_pilgrim_cage",
+   "at": "m_pilgrim_cage",
+   "r": 7,
+   "fold": 14,
+   "lines": [
+    [
+     "marel",
+     "쉿, 조용히 하세요! 그 사람 곧 와요. 때가 되면 꼭 밥이라면서 저 재를 들고 와요."
+    ],
+    [
+     "marel",
+     "여기 등불지기였대요. 벌써 죽은 사람 같은데 걸어 다니고 말도 해요. 같이 온 두 분은 등에 넣는다고 데려갔어요. 룬이 떨어져서 사람이라도 태워야 한대요."
+    ]
+   ]
+  },
+  "m03b_marel": {
+   "quest": "q_m03b",
+   "map": "monastery_01",
+   "need": "flag:m_pilgrim_cage",
+   "at": "m_pilgrim_cage",
+   "r": 9,
+   "fold": 16,
+   "drop": 30,
+   "set": "m03b_free",
+   "lines": [
+    [
+     "marel",
+     "열어 주셔서 고마워요. 저는 혼자 나갈 수 있어요. 대신 아래 저장고에 있는 명부를 꼭 보세요. 저는 무서워서 끝까지 못 읽었어요."
+    ]
+   ]
+  },
+  "m03b_ledger": {
+   "quest": "q_m03b",
+   "map": "monastery_03",
+   "need": "flag:abbey_register",
+   "at": "s_ledger_stele",
+   "r": 6,
+   "fold": 14,
+   "lines": [
+    [
+     "-",
+     "「첫째 밤. 앓던 하딘 노인이 그 말을 들었다며 자기를 쓰라고 했다. 안 된다고 했다. 새벽에 불이 꺼지려 했다. 그렇게 했다.」"
+    ],
+    [
+     "-",
+     "「아홉째 밤. 내가 골랐다. 이름은 하딘의 손녀 미오. 열병이라 어차피 못 산다고 적었다가 지운다. 나을 수도 있었다.」"
+    ],
+    [
+     "-",
+     "「예순째 밤. 오늘부터 번호만 적는다.」"
+    ],
+    [
+     "-",
+     "마지막 줄. 「백열셋. 오르엔.」"
+    ],
+    [
+     "hero",
+     "제 차례까지 적었군."
+    ]
+   ]
+  },
+  "m03b_beacon": {
+   "quest": "q_m03b",
+   "map": "monastery_02",
+   "need": "flag:abbey_beacon",
+   "at": "t_beacon",
+   "r": 12,
+   "fold": 20,
+   "lines": [
+    [
+     "-",
+     "큰 등에 불이 붙었다. 들판 끝까지 빛이 번진다."
+    ],
+    [
+     "-",
+     "멀리 늦불 마을에서 작은 불빛이 흔들린다. 누가 등을 흔들어 답하고 있다."
+    ],
+    [
+     "hero",
+     "끝났다, 오르엔. 불은 켜졌어."
+    ]
+   ]
+  },
+  "m03b_paper": {
+   "quest": "q_m03b",
+   "map": "field_01",
+   "need": "flag:q_m03b",
+   "at": "sera",
+   "r": 6,
+   "fold": 13,
+   "set": "m03b_told",
+   "lines": [
+    [
+     "-",
+     "세라가 명부를 옮겨 적은 종이를 읽는다. 첫 줄에서 눈이 멎는다. 거기서 더 내려가지 않는다."
+    ],
+    [
+     "gatekeeper",
+     "돌림병이라고 들었는데, 뭐라고 적혀 있습니까?"
+    ],
+    [
+     "sera",
+     "내가 가르친 아이다. 심지를 참 곱게 꼬았어. 무슨 일이 있어도 꺼뜨리지 말라고, 내가 그랬지."
+    ],
+    [
+     "hero",
+     "첫 줄에 등 고치는 사람이 나오더군."
+    ],
+    [
+     "sera",
+     "등이야 늘 고치러들 다니지."
+    ],
+    [
+     "gatekeeper",
+     "마흔 해 전 일인데 세라 님이 가르치셨다고요?"
+    ],
+    [
+     "sera",
+     "하론아. 단지를 묻어야지. 땅이 얼기 전에."
+    ],
+    [
+     "gatekeeper",
+     "예. 삽 챙기겠습니다."
+    ],
+    [
+     "-",
+     "문지기가 일어난다. 몇 걸음 가다 돌아보고, 묻지 않고 간다."
     ]
    ]
   }

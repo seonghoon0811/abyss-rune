@@ -212,22 +212,30 @@ func test_recast_dash() -> void:
 	check(w.player.skills[&"skill_w"].has("dash"), "마지막 뒤엔 원래 꼴로")
 
 
-func test_extend_by_hits() -> void:
+## 질풍 연사「몰이비」 진화(g1.3.294): 걷는 질풍 열여섯 발 · 한곳에 꽂는 질풍 모두 한 적에게 · 마지막 살 맞힌 적마다 용오름.
+func test_sonagi_evolutions() -> void:
 	var w := _world("hunter")
 	var p := w.player.pos
-	_form(w, "sonagi", "b2")
-	var evs := _run(w, _cmd(p + Vector2(10.0, 0.0), &"skill_w"), 2.4)
+	_form(w, "sonagi", "a2")
+	var evs := _run(w, _cmd(p + Vector2(10.0, 0.0), &"skill_w"), 2.6)
 	var shots := _of(evs, &"proj_fire").filter(func(e: Dictionary) -> bool: return e["skey"] == &"skill_w").size()
-	check(shots == 8, "끊임없는 시위: 못 맞히면 여덟 발(%d)" % shots)
+	check(shots == 16, "걷는 질풍: 열여섯 발(%d)" % shots)
+	w = _world("hunter")
+	p = w.player.pos
+	var tg := _dummy(w, p + Vector2(7.0, 4.0))
+	_dummy(w, p + Vector2(9.0, -3.0))
+	_form(w, "sonagi", "b")
+	evs = _run(w, _cmd(tg.pos, &"skill_w"), 2.4)
+	var on_tg := _of(evs, &"hit").filter(func(e: Dictionary) -> bool: return e["id"] == tg.id).size()
+	check(on_tg == 10, "한곳에 꽂는 질풍: 열 발이 모두 커서 곁 적에게(%d)" % on_tg)
 	w = _world("hunter")
 	p = w.player.pos
 	for i in 3:
-		_dummy(w, p + Vector2(5.0 + i, 0.0))
+		_dummy(w, p + Vector2(5.0 + 2.0 * i, 0.0))
 	_form(w, "sonagi", "b2")
 	evs = _run(w, _cmd(p + Vector2(10.0, 0.0), &"skill_w"), 2.4)
-	shots = _of(evs, &"proj_fire").filter(func(e: Dictionary) -> bool: return e["skey"] == &"skill_w").size()
-	check(shots > 8, "맞힐수록 늘어나 더 쏨(%d)" % shots)
-	check(_of(evs, &"proj_fire").filter(func(e: Dictionary) -> bool: return e["style"] == "arrow_spear").size() == 1, "끝은 창만 한 화살")
+	check(_of(evs, &"delayed_strike").filter(func(e: Dictionary) -> bool: return e["sub"] == "spout").size() == 1,
+		"마지막 살: 창이 처음 맞힌 자리에서 용오름 한 번(적마다 터지면 뭉친 무리에 여섯 번 겹쳐 8배, g1.3.302)")
 
 
 func test_spin_end_slam_and_orbit() -> void:
@@ -268,19 +276,19 @@ func test_ring_wall_hold_drop() -> void:
 	w = _world("hunter")
 	p = w.player.pos
 	_dummy(w, p + Vector2(8.0, 0.0))
-	_form(w, "maenun", "b2")
-	evs = _run(w, _cmd(p + Vector2(8.0, 0.0), &"skill_w"), 2.2)
-	check(_of(evs, &"delayed_strike").filter(func(e: Dictionary) -> bool: return e["sub"] == "hawk_drop").size() == 1, "매가 내린다: 맞은 적 위로 큰 빛 화살")
+	_form(w, "maenun", "a2")
+	evs = _run(w, _cmd(p + Vector2(8.0, 0.0), &"skill_w"), 2.6)
+	check(_of(evs, &"delayed_strike").filter(func(e: Dictionary) -> bool: return e["sub"] == "sky_rain").size() == 6, "꿰뚫린 하늘: 지나온 줄에 하늘 살 여섯")
 
 
 func test_trap_chain_and_kill_rune() -> void:
 	var w := _world("hunter")
 	var p := w.player.pos
-	_form(w, "deot", "a2")
+	_form(w, "deot", "a")
 	var aim := p + Vector2(6.0, 0.0)
 	var evs := _run(w, _cmd(aim, &"skill_w"), 1.2)
 	var traps := _of(evs, &"zone_add").filter(func(e: Dictionary) -> bool: return e["skey"] == &"skill_w")
-	check(traps.size() == 3, "줄지은 덫: 셋을 나란히(%d)" % traps.size())
+	check(traps.size() == 3, "이어진 진: 문양 셋을 나란히(%d)" % traps.size())
 	if traps.is_empty():
 		return
 	_dummy(w, traps[0]["pos"])
@@ -388,6 +396,8 @@ func _one_sum(s: Dictionary, glyph_burst: float) -> float:
 			per += float(tp.get("mul", 0.0)) + float(tp.get("explode_mul", 0.0))
 		if s.get("on_hit_pop") is Dictionary:
 			per += float(s["on_hit_pop"]["mul"])
+		if s.get("sky_rain") is Dictionary:
+			per += float(s["sky_rain"]["mul"])
 		if s.get("hop_pop") is Dictionary:
 			per += float(s["hop_pop"]["mul"]) * (b + 1)
 		var tz: Dictionary = s.get("trail_z", {})
@@ -399,7 +409,11 @@ func _one_sum(s: Dictionary, glyph_burst: float) -> float:
 			per *= 1.0 + float(s["rehit"])
 		if s.has("split_hop"):
 			per = m + 2.0 * (per - m)
-		return per * float(s.get("count", 1))
+		var cnt := float(s.get("count", 1))
+		if s.get("seek_spread") is Dictionary:
+			var ss: Dictionary = s["seek_spread"]
+			cnt = cnt if bool(ss.get("one", false)) else minf(cnt, float(ss.get("max", 3)))
+		return per * cnt
 	if sh == "zone":
 		if s.get("snap") is Dictionary:
 			var sp: Dictionary = s["snap"]
@@ -407,6 +421,8 @@ func _one_sum(s: Dictionary, glyph_burst: float) -> float:
 			if sp.get("linger") is Dictionary:
 				var lg: Dictionary = sp["linger"]
 				t0 += float(lg["mul"]) * floorf(float(lg["t"]) / float(lg["tick"]) + 1e-6)
+			if sp.get("then") is Dictionary:
+				t0 += float(sp["then"].get("mul", 1.0))
 			return t0
 		var t := 0.0
 		if float(s.get("tick", 0.0)) > 0.0 and float(s.get("mul", 0.0)) > 0.0:
@@ -478,3 +494,14 @@ func test_sum0_matches_current_base() -> void:
 				var e: Dictionary = (base["evo"] as Dictionary).get(k, {})
 				check(absf(float(e.get("sum0", -1.0)) - now) < 0.01,
 					"%s.%s %s: 저장된 원래 합 %.3f = 지금 기본 판정 합 %.3f (다르면 evo_import.py를 다시 돌릴 것)" % [cid, id, k, float(e.get("sum0", -1.0)), now])
+
+
+## 머무는 탄은 커서 자리에서 멈춰 간다(g1.3.302): 예전엔 늘 사거리 끝(16m)이라 회오리가 겨눈 적을 지나쳐 혼자 돌았다.
+func test_lingering_shot_stops_at_cursor() -> void:
+	for far: float in [5.0, 9.0]:
+		var w := _world("hunter")
+		_form(w, "dolgae", "")
+		var from := w.player.pos
+		var evs := _run(w, _cmd(from + Vector2(far, 0.0), &"skill_w"), 3.0)
+		var holds := _of(evs, &"proj_hold")
+		check(holds.size() == 1 and absf((holds[0]["pos"] as Vector2).distance_to(from) - far) < 0.8, "돌개가 %.0fm 겨눈 자리에서 멈춤" % far)
