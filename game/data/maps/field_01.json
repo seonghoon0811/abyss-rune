@@ -8593,17 +8593,6 @@
   },
   {
    "m": "animal",
-   "kind": "mule",
-   "at": [
-    -8.6,
-    -4.4
-   ],
-   "yaw": 262,
-   "r": 0.75,
-   "h": 1.6
-  },
-  {
-   "m": "animal",
    "kind": "crow",
    "at": [
     -3.42,
@@ -10192,17 +10181,6 @@
    "yaw": 200,
    "r": 0.5,
    "h": 0.6,
-   "group": "wind_caravan"
-  },
-  {
-   "m": "animal",
-   "kind": "mule",
-   "at": [
-    48.6,
-    -12.1
-   ],
-   "yaw": 60,
-   "r": 0.7,
    "group": "wind_caravan"
   },
   {

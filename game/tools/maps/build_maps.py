@@ -202,7 +202,7 @@ def camp_animals():
     길가 통 뚜껑 위(y = 통 높이 0.87 × w 0.7/0.76)에 둔다. 막지 않음(r 없음).
     yaw = 머리가 보는 쪽(모델 앞 +z → 지도 (sin, cos)); 카메라가 남동쪽에서 보므로 북동(135)·남서(315)를 보면 옆모습."""
     return [
-        dict(m='animal', kind='mule', at=[-8.6, -4.4], yaw=262, r=0.75, h=1.6),
+        # g1.3.209 노새는 잠시 뺐다(성훈 님 12-22 「이건 뭐냐 대체」 — 털·마구 없는 매끈한 몸). 다시 지으면 수레 곁에 묶어 세운다
         dict(m='animal', kind='crow', at=[-3.42, -0.5], yaw=128, y=0.8),
         dict(m='animal', kind='crow', at=[-1.6, -7.1], yaw=315),
         dict(m='animal', kind='crow', at=[-6.2, -5.5], yaw=140),
