@@ -6,6 +6,7 @@ import numpy as np
 import dsp
 import kit
 from bank import snd
+from r_world import fire_real
 from dsp import bp, env_exp, env_points, hp, lp, mix, noise, osc, pick, resample_pitch, sec
 
 # ------------------------------------------------------------------ 발소리
@@ -60,13 +61,16 @@ def _step(rng, surface: str, run: bool) -> np.ndarray:
         raise ValueError(surface)
     if rng.random() < 0.4:
         parts.append((_gear(rng), rng.uniform(0.0, 0.03), 1.0))
-    return mix(*parts)
+    # g1.3.235 자주 들리는 소리 다듬기: 걸음마다 무게·밝기가 조금씩 다르게(같은 녹음이 되풀이되는 티 줄임)
+    y = mix(*parts)
+    y = lp(y, rng.uniform(5500, 11000)) if rng.random() < 0.6 else y
+    return y * rng.uniform(0.8, 1.05)
 
 
 for _s in ("ash", "grass", "stone", "gravel", "wood", "ancient", "crystal"):
     for _run in (False, True):
         def _mk(s=_s, r=_run):
-            snd(f"hero/step_{s}_{'run' if r else 'walk'}", n=8, cat="foot", pitch=0.05, max=3, dist=18,
+            snd(f"hero/step_{s}_{'run' if r else 'walk'}", n=14, cat="foot", pitch=0.05, max=3, dist=18,
                 desc=f"주인공 발소리 — {s} {'뛰기' if r else '걷기'}")(lambda rng, i: _step(rng, s, r))
         _mk()
 
@@ -157,14 +161,14 @@ for _c in VOICE:
 
 # ------------------------------------------------------------------ 피하기(직업 3)
 
-@snd("hero/berserker/dash", n=4, cat="weapon", max=2, desc="파수꾼 돌진 피하기: 무거운 발 디딤 + 망토 펄럭 + 대검 끌리는 바람")
+@snd("hero/berserker/dash", n=8, cat="weapon", max=2, desc="파수꾼 돌진 피하기: 무거운 발 디딤 + 망토 펄럭 + 대검 끌리는 바람")
 def _dash_b(rng, i):
     d = 0.5
     return mix((kit.whoosh(d, rng, 150, 900, 0.35, weight=2.2), 0, 1.0), (_step(rng, "ash", True), 0, 0.9),
                (pick("CLOTHMvmt_", rng), 0.02, 0.8), (_step(rng, "ash", True), 0.28, 0.7))
 
 
-@snd("hero/hunter/dash", n=4, cat="weapon", max=2, desc="길잡이 파고드는 돌진: 가벼운 발 두 번 + 바람 가르는 소리")
+@snd("hero/hunter/dash", n=8, cat="weapon", max=2, desc="길잡이 파고드는 돌진: 가벼운 발 두 번 + 바람 가르는 소리")
 def _dash_h(rng, i):
     return mix((kit.whoosh(0.35, rng, 400, 2600, 0.4), 0, 1.0), (_step(rng, "grass", True), 0, 0.7),
                (_step(rng, "ash", True), 0.16, 0.6), (pick("cloth", rng), 0.03, 0.6))
@@ -214,7 +218,7 @@ def _flask_charge(rng, i):
 
 @snd("hero/heartbeat", n=1, cat="voice", bus="SFX", vol=-6, pos=False, loop=True, desc="생명 30% 아래: 낮은 심장 박동(반복)")
 def _heart(rng, i):
-    d = 8.0
+    d = 0.86 * 9   # 박동 수가 딱 맞아야 반복 이음매에서 박자가 안 튐
     y = np.zeros(sec(d), dtype=np.float32)
     for k in range(int(d / 0.86)):
         t = k * 0.86
@@ -227,7 +231,7 @@ def _heart(rng, i):
 
 # ------------------------------------------------------------------ 맞음·쓰러짐(몸)
 
-@snd("hero/hurt_body", n=6, cat="impact", vol=5, max=2, pos=False, desc="주인공이 맞음: 가죽 옷 위로 둔탁한 타격(목소리와 따로)")
+@snd("hero/hurt_body", n=10, cat="impact", vol=5, max=2, pos=False, desc="주인공이 맞음: 가죽 옷 위로 둔탁한 타격(목소리와 따로)")
 def _hurt_body(rng, i):
     return mix((resample_pitch(pick("impactPunch_medium", rng), -3), 0, 1.0), (pick("cloth", rng) * 0.5, 0, 1.0),
                (dsp.thump(0.3, 120, 45, 0.08), 0, 0.7))
@@ -257,17 +261,17 @@ def _gs_swing(rng, heavy: float) -> np.ndarray:
     return mix((w, 0, 1.0), (r, 0.03, 1.0), (grip, 0, 1.0))
 
 
-@snd("hero/berserker/swing1", n=6, cat="weapon", max=2, desc="파수꾼 평타 1타: 한 손 대각 베기 바람")
+@snd("hero/berserker/swing1", n=10, cat="weapon", max=2, desc="파수꾼 평타 1타: 한 손 대각 베기 바람")
 def _b_sw1(rng, i):
     return _gs_swing(rng, 0.0)
 
 
-@snd("hero/berserker/swing2", n=6, cat="weapon", max=2, desc="파수꾼 평타 2타: 되베기(조금 더 무거움)")
+@snd("hero/berserker/swing2", n=10, cat="weapon", max=2, desc="파수꾼 평타 2타: 되베기(조금 더 무거움)")
 def _b_sw2(rng, i):
     return _gs_swing(rng, 0.4)
 
 
-@snd("hero/berserker/swing3", n=6, cat="weapon", vol=2, max=2, desc="파수꾼 평타 3타: 제자리 두 손 내려찍기(감는 바람 + 쿵)")
+@snd("hero/berserker/swing3", n=10, cat="weapon", vol=2, max=2, desc="파수꾼 평타 3타: 제자리 두 손 내려찍기(감는 바람 + 쿵)")
 def _b_sw3(rng, i):
     wind = kit.whoosh(0.55, rng, 120, 900, 0.7, weight=3.0, ring=0.8)
     return mix((wind, 0, 1.0), (kit.rec_swoosh(rng, -8, 1.3) * 0.6, 0.12, 1.0))
@@ -281,13 +285,13 @@ def _b_slam3(rng, i):
 # 맞힘(바탕 재질별 — 적 종류가 고름)
 for _m in ("flesh", "husk", "metal", "stone", "crystal", "wood"):
     def _mk_hit(m=_m):
-        snd(f"hit/blade_{m}", n=8, cat="impact", max=5, pitch=0.06, desc=f"대검·칼이 {m} 몸에 맞음")(
+        snd(f"hit/blade_{m}", n=12, cat="impact", max=5, pitch=0.06, desc=f"대검·칼이 {m} 몸에 맞음")(
             lambda rng, i: kit.blade_hit(rng, m, 1.0 + 0.3 * (i % 3) / 2))
         snd(f"hit/blade_{m}_crit", n=5, cat="impact", vol=3, max=3, desc=f"치명타 — {m}")(
             lambda rng, i: kit.blade_hit(rng, m, 1.4, crit=True))
-        snd(f"hit/arrow_{m}", n=6, cat="impact", vol=-1, max=5, pitch=0.06, desc=f"화살이 {m} 몸에 박힘")(
+        snd(f"hit/arrow_{m}", n=10, cat="impact", vol=-1, max=5, pitch=0.06, desc=f"화살이 {m} 몸에 박힘")(
             lambda rng, i: _arrow_hit(rng, m))
-        snd(f"hit/rune_{m}", n=6, cat="impact", vol=-1, max=5, pitch=0.06, desc=f"룬 탄·룬빛이 {m} 몸에 터짐")(
+        snd(f"hit/rune_{m}", n=10, cat="impact", vol=-1, max=5, pitch=0.06, desc=f"룬 탄·룬빛이 {m} 몸에 터짐")(
             lambda rng, i: _rune_hit(rng, m))
     _mk_hit()
 
@@ -326,7 +330,7 @@ def _bow_release(rng, power: float = 1.0) -> np.ndarray:
     return mix((snap, 0, 1.0), (twang, 0, 1.0), (thump, 0, 1.0), (leave, 0.01, 1.0))
 
 
-@snd("hero/hunter/shot", n=8, cat="weapon", max=3, desc="길잡이 평타 화살: 당김 → 놓음")
+@snd("hero/hunter/shot", n=12, cat="weapon", max=3, desc="길잡이 평타 화살: 당김 → 놓음")
 def _h_shot(rng, i):
     return mix((_bow_draw(rng, 0.14) * 0.6, 0, 1.0), (_bow_release(rng), 0.12, 1.0))
 
@@ -366,7 +370,7 @@ def _m_bolt(rng, i):
 @snd("proj/bolt_fly", n=4, cat="skill", vol=-10, max=4, dist=22, desc="룬 탄이 나는 소리(작은 불꽃 덩이가 웅)")
 def _bolt_fly(rng, i):
     d = 0.6
-    return mix((dsp.fire_bed(d, rng, 0.3) * env_points(d, [(0, 0), (0.1, 1), (d, 0)]), 0, 1.0),
+    return mix((fire_real(d, rng, 0.3) * env_points(d, [(0, 0), (0.1, 1), (d, 0)]), 0, 1.0),
                (kit.glass_hum(d, rng, dsp.mtof(74)) * env_points(d, [(0, 0), (0.1, 0.3), (d, 0)]), 0, 1.0))
 
 

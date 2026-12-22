@@ -21,7 +21,7 @@ def murmur(rng, dur: float, lpf: float = 700, semis: float = -2) -> np.ndarray:
 
 
 def hammer(rng):
-    return pick("METLImpt_HammerAnvil", rng) * rng.uniform(0.3, 0.6)
+    return pick("METLImpt_HammerAnvil_OS", rng) * rng.uniform(0.3, 0.6)
 
 
 def _life(dur, rng, bits, rate, gain=(0.2, 0.5)):
@@ -179,7 +179,7 @@ def _rehue(rng, i):
 
 @snd("craft/fuse", n=2, cat="ui_big", max=1, pos=False, desc="룬 모으기(합치기): 장비 여럿이 화로에서 녹아 하나로 — 망치 셋 + 불 + 한 등급 위 화음")
 def _fuse(rng, i):
-    parts = [(pick("METLImpt_HammerAnvil", rng) * 0.6, k * 0.35, 1.0) for k in range(3)]
+    parts = [(pick("METLImpt_HammerAnvil_OS", rng) * 0.6, k * 0.35, 1.0) for k in range(3)]
     parts += [(kit.fire_whoosh(rng, 1.0, 0.2) * 0.5, 1.0, 1.0), (kit.rune_chime(rng, [62, 69, 74], 2.0, 1.0, 0.08) * 0.6, 1.2, 1.0)]
     return mix(*parts)
 
@@ -203,7 +203,7 @@ def _rmove(rng, i):
 
 @snd("craft/socket", n=2, cat="loot", max=1, pos=False, desc="룬 돌 홈 뚫기: 정으로 쪼아 홈이 열림(돌 조각 튐)")
 def _socket(rng, i):
-    return mix((pick("METLImpt_HammerAnvil", rng) * 0.4, 0, 1.0), (resample_pitch(pick("impactMining", rng), 2) * 0.6, 0.02, 1.0),
+    return mix((pick("METLImpt_HammerAnvil_OS", rng) * 0.4, 0, 1.0), (resample_pitch(pick("impactMining", rng), 2) * 0.6, 0.02, 1.0),
                (kit.debris(rng, 0.5, 0.2) * 0.3, 0.05, 1.0))
 
 

@@ -1,7 +1,7 @@
 {
  "_note": "소리 목록 — game/tools/audio/build.py가 만든다(손으로 고치지 말 것). 출처·라이선스: assets/LICENSES.md 「소리」.",
- "count": 734,
- "files": 2498,
+ "count": 772,
+ "files": 3123,
  "sounds": {
   "amb/bed/abbey": {
    "files": [
@@ -30,6 +30,34 @@
    "dist": 30.0,
    "cat": "amb",
    "desc": "바탕 소리(반복) — 대심연 가장자리"
+  },
+  "amb/bed/abyss_quiet": {
+   "files": [
+    "res://assets/audio/amb/bed/abyss_quiet/0.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": false,
+   "loop": true,
+   "dist": 30.0,
+   "cat": "amb",
+   "desc": "대심연 「멈춰 서는 곳」·닫힌 문 앞: 거의 소리가 없음 — 아주 먼 바람과 내 숨만(그 고요로 깊이를 느끼게)"
+  },
+  "amb/bed/abyss_sand": {
+   "files": [
+    "res://assets/audio/amb/bed/abyss_sand/0.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": false,
+   "loop": true,
+   "dist": 30.0,
+   "cat": "amb",
+   "desc": "대심연 모래의 왕국: 빈 거리를 쓰는 아주 낮은 바람 + 처마에서 흘러내리는 고운 모래 + 먼 데서 낮은 맥동 — 고요가 주인공, 놀래키는 소리 없음"
   },
   "amb/bed/brazier": {
    "files": [
@@ -895,6 +923,51 @@
    "cat": "boss",
    "desc": "재 물결: 등을 바닥에 쓸자 식은 재가 다섯 갈래로 솟음(재 훅 다섯 + 낮은 울림)"
   },
+  "boss/move_bar_hop": {
+   "files": [
+    "res://assets/audio/boss/move_leap/0.ogg",
+    "res://assets/audio/boss/move_leap/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 44,
+   "cat": "boss",
+   "desc": "(임시: boss/move_leap 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_bar_two": {
+   "files": [
+    "res://assets/audio/boss/move_pole_sweep/0.ogg",
+    "res://assets/audio/boss/move_pole_sweep/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "(임시: boss/move_pole_sweep 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_bar_whirl": {
+   "files": [
+    "res://assets/audio/boss/move_whirl/0.ogg",
+    "res://assets/audio/boss/move_whirl/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "(임시: boss/move_whirl 소리를 빌림, 제 소리 만들 것)"
+  },
   "boss/move_beam_sweep": {
    "files": [
     "res://assets/audio/boss/move_beam_sweep/0.ogg",
@@ -924,6 +997,21 @@
    "dist": 44,
    "cat": "boss",
    "desc": "뼈 창 부채: 마른 뼈 부러지며 솟는 다섯 줄기"
+  },
+  "boss/move_bone_rain": {
+   "files": [
+    "res://assets/audio/boss/move_feather_rain/0.ogg",
+    "res://assets/audio/boss/move_feather_rain/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "(임시: feather_rain 소리를 빌림, 제 소리 만들 것) 뼈 비"
   },
   "boss/move_boulder": {
    "files": [
@@ -1121,6 +1209,21 @@
    "cat": "boss",
    "desc": "오단 까마귀 부르기: 휘파람 같은 쉰 소리 → 까마귀 떼가 날아듦"
   },
+  "boss/move_crystal_fall": {
+   "files": [
+    "res://assets/audio/boss/move_quarry_fall/0.ogg",
+    "res://assets/audio/boss/move_quarry_fall/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "(임시: quarry_fall 소리를 빌림, 제 소리 만들 것) 결정 낙하"
+  },
   "boss/move_crystal_prison": {
    "files": [
     "res://assets/audio/boss/move_crystal_prison/0.ogg",
@@ -1180,6 +1283,56 @@
    "dist": 60,
    "cat": "boss",
    "desc": "화약 줄: 심지 타들어감 → 터짐 둘"
+  },
+  "boss/move_elda_beg": {
+   "files": [
+    "res://assets/audio/enemy/husk/vo_spot/0.ogg",
+    "res://assets/audio/enemy/husk/vo_spot/1.ogg",
+    "res://assets/audio/enemy/husk/vo_spot/2.ogg",
+    "res://assets/audio/enemy/husk/vo_spot/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30,
+   "cat": "boss",
+   "desc": "(임시: enemy/husk/vo_spot 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_elda_glass": {
+   "files": [
+    "res://assets/audio/boss/move_lamp_slam/0.ogg",
+    "res://assets/audio/boss/move_lamp_slam/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 44,
+   "cat": "boss",
+   "desc": "(임시: boss/move_lamp_slam 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_elda_stumble": {
+   "files": [
+    "res://assets/audio/enemy/husk/vo_attack/0.ogg",
+    "res://assets/audio/enemy/husk/vo_attack/1.ogg",
+    "res://assets/audio/enemy/husk/vo_attack/2.ogg",
+    "res://assets/audio/enemy/husk/vo_attack/3.ogg",
+    "res://assets/audio/enemy/husk/vo_attack/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -1,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30,
+   "cat": "boss",
+   "desc": "(임시: enemy/husk/vo_attack 소리를 빌림, 제 소리 만들 것)"
   },
   "boss/move_ember_breath": {
    "files": [
@@ -1270,6 +1423,219 @@
    "dist": 40,
    "cat": "boss",
    "desc": "오단 깃 떨구기: 머리 위 날갯짓 → 깃 섞인 오물이 넷 떨어짐"
+  },
+  "boss/move_fh_burst": {
+   "files": [
+    "res://assets/audio/enemy/beast_alpha/vo_attack/0.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_attack/1.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_attack/2.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_attack/3.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_attack/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -1,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30,
+   "cat": "boss",
+   "desc": "(임시: enemy/beast_alpha/vo_attack 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_fh_gnash": {
+   "files": [
+    "res://assets/audio/enemy/beast_alpha/attack/0.ogg",
+    "res://assets/audio/enemy/beast_alpha/attack/1.ogg",
+    "res://assets/audio/enemy/beast_alpha/attack/2.ogg",
+    "res://assets/audio/enemy/beast_alpha/attack/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30,
+   "cat": "boss",
+   "desc": "(임시: enemy/beast_alpha/attack 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_fh_gorge": {
+   "files": [
+    "res://assets/audio/enemy/beast_alpha/vo_idle/0.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_idle/1.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_idle/2.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_idle/3.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_idle/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30,
+   "cat": "boss",
+   "desc": "(임시: enemy/beast_alpha/vo_idle 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_gate_bar": {
+   "files": [
+    "res://assets/audio/boss/move_pole_sweep/0.ogg",
+    "res://assets/audio/boss/move_pole_sweep/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "(임시: boss/move_pole_sweep 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_gate_fall": {
+   "files": [
+    "res://assets/audio/boss/move_quarry_fall/0.ogg",
+    "res://assets/audio/boss/move_quarry_fall/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "(임시: boss/move_quarry_fall 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_gate_plant": {
+   "files": [
+    "res://assets/audio/boss/move_smash/0.ogg",
+    "res://assets/audio/boss/move_smash/1.ogg",
+    "res://assets/audio/boss/move_smash/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 44,
+   "cat": "boss",
+   "desc": "(임시: boss/move_smash 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_gate_relay": {
+   "files": [
+    "res://assets/audio/boss/move_roar/0.ogg",
+    "res://assets/audio/boss/move_roar/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 3,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 60,
+   "cat": "boss",
+   "desc": "(임시: boss/move_roar 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_gate_rush": {
+   "files": [
+    "res://assets/audio/boss/move_charge/0.ogg",
+    "res://assets/audio/boss/move_charge/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 44,
+   "cat": "boss",
+   "desc": "(임시: boss/move_charge 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_gate_shove": {
+   "files": [
+    "res://assets/audio/boss/move_charge_s/0.ogg",
+    "res://assets/audio/boss/move_charge_s/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "(임시: boss/move_charge_s 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_gm_charge": {
+   "files": [
+    "res://assets/audio/enemy/beast_alpha/vo_spot/0.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_spot/1.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_spot/2.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_spot/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30,
+   "cat": "boss",
+   "desc": "(임시: enemy/beast_alpha/vo_spot 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_gm_drive": {
+   "files": [
+    "res://assets/audio/enemy/beast_alpha/vo_spot/0.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_spot/1.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_spot/2.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_spot/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30,
+   "cat": "boss",
+   "desc": "(임시: enemy/beast_alpha/vo_spot 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_gm_shake": {
+   "files": [
+    "res://assets/audio/enemy/beast_alpha/attack/0.ogg",
+    "res://assets/audio/enemy/beast_alpha/attack/1.ogg",
+    "res://assets/audio/enemy/beast_alpha/attack/2.ogg",
+    "res://assets/audio/enemy/beast_alpha/attack/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30,
+   "cat": "boss",
+   "desc": "(임시: enemy/beast_alpha/attack 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_gm_twice": {
+   "files": [
+    "res://assets/audio/enemy/beast_alpha/vo_attack/0.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_attack/1.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_attack/2.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_attack/3.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_attack/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -1,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30,
+   "cat": "boss",
+   "desc": "(임시: enemy/beast_alpha/vo_attack 소리를 빌림, 제 소리 만들 것)"
   },
   "boss/move_grain_split": {
    "files": [
@@ -1453,6 +1819,21 @@
    "cat": "boss",
    "desc": "스물여섯 마지막 이름: 넷 겹친 비명 같은 신음이 줄지어 지나감"
   },
+  "boss/move_late_charge": {
+   "files": [
+    "res://assets/audio/boss/move_dynamite/0.ogg",
+    "res://assets/audio/boss/move_dynamite/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 60,
+   "cat": "boss",
+   "desc": "(임시: dynamite 소리를 빌림, 제 소리 만들 것) 늦게 터지는 화약"
+  },
   "boss/move_leap": {
    "files": [
     "res://assets/audio/boss/move_leap/0.ogg",
@@ -1557,6 +1938,145 @@
    "dist": 40,
    "cat": "boss",
    "desc": "스물여섯 이름 부르기: 여러 목소리가 한 이름을 웅얼대듯 부름 → 굳은 일꾼이 깨어남"
+  },
+  "boss/move_ned_long": {
+   "files": [
+    "res://assets/audio/enemy/shot/bolt_fire/0.ogg",
+    "res://assets/audio/enemy/shot/bolt_fire/1.ogg",
+    "res://assets/audio/enemy/shot/bolt_fire/2.ogg",
+    "res://assets/audio/enemy/shot/bolt_fire/3.ogg",
+    "res://assets/audio/enemy/shot/bolt_fire/4.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 34,
+   "cat": "boss",
+   "desc": "(임시: enemy/shot/bolt_fire 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_ned_pin": {
+   "files": [
+    "res://assets/audio/enemy/shot/bolt_fire/0.ogg",
+    "res://assets/audio/enemy/shot/bolt_fire/1.ogg",
+    "res://assets/audio/enemy/shot/bolt_fire/2.ogg",
+    "res://assets/audio/enemy/shot/bolt_fire/3.ogg",
+    "res://assets/audio/enemy/shot/bolt_fire/4.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 34,
+   "cat": "boss",
+   "desc": "(임시: enemy/shot/bolt_fire 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_ned_step": {
+   "files": [
+    "res://assets/audio/boss/move_step_back/0.ogg",
+    "res://assets/audio/boss/move_step_back/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "(임시: boss/move_step_back 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_nh_circle": {
+   "files": [
+    "res://assets/audio/enemy/beast_alpha/vo_idle/0.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_idle/1.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_idle/2.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_idle/3.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_idle/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30,
+   "cat": "boss",
+   "desc": "(임시: enemy/beast_alpha/vo_idle 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_nh_cut": {
+   "files": [
+    "res://assets/audio/enemy/beast_alpha/vo_attack/0.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_attack/1.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_attack/2.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_attack/3.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_attack/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -1,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30,
+   "cat": "boss",
+   "desc": "(임시: enemy/beast_alpha/vo_attack 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_nh_dark": {
+   "files": [
+    "res://assets/audio/enemy/beast_alpha/vo_idle/0.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_idle/1.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_idle/2.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_idle/3.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_idle/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30,
+   "cat": "boss",
+   "desc": "(임시: enemy/beast_alpha/vo_idle 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_nh_howl": {
+   "files": [
+    "res://assets/audio/enemy/beast_alpha/vo_spot/0.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_spot/1.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_spot/2.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_spot/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30,
+   "cat": "boss",
+   "desc": "(임시: enemy/beast_alpha/vo_spot 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_nh_snap": {
+   "files": [
+    "res://assets/audio/enemy/beast_alpha/attack/0.ogg",
+    "res://assets/audio/enemy/beast_alpha/attack/1.ogg",
+    "res://assets/audio/enemy/beast_alpha/attack/2.ogg",
+    "res://assets/audio/enemy/beast_alpha/attack/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30,
+   "cat": "boss",
+   "desc": "(임시: enemy/beast_alpha/attack 소리를 빌림, 제 소리 만들 것)"
   },
   "boss/move_nm_swing2": {
    "files": [
@@ -1784,6 +2304,21 @@
    "cat": "boss",
    "desc": "룬 거두기: 둘레의 룬빛을 빨아들이는 어긋난 음이 차오름 → 바깥 고리로 터지고 → 안으로 닫힘"
   },
+  "boss/move_rune_tide": {
+   "files": [
+    "res://assets/audio/boss/move_ash_wall/0.ogg",
+    "res://assets/audio/boss/move_ash_wall/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "(임시: ash_wall 소리를 빌림, 제 소리 만들 것) 밀려오는 룬 벽"
+  },
   "boss/move_shard_nova": {
    "files": [
     "res://assets/audio/boss/move_shard_nova/0.ogg",
@@ -1921,6 +2456,21 @@
    "cat": "boss",
    "desc": "촉수 부채: 젖은 채찍질 넷 + 낮은 숨"
   },
+  "boss/move_under_maw": {
+   "files": [
+    "res://assets/audio/boss/move_burrow/0.ogg",
+    "res://assets/audio/boss/move_burrow/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 50,
+   "cat": "boss",
+   "desc": "(임시: burrow 소리를 빌림, 제 소리 만들 것) 땅속의 입"
+  },
   "boss/move_void_pool": {
    "files": [
     "res://assets/audio/boss/move_void_pool/0.ogg",
@@ -1935,6 +2485,51 @@
    "dist": 44,
    "cat": "boss",
    "desc": "공허 웅덩이: 빨아들이는 거꾸로 숨 + 낮은 물 거품"
+  },
+  "boss/move_wax_candle": {
+   "files": [
+    "res://assets/audio/boss/move_wick_knot/0.ogg",
+    "res://assets/audio/boss/move_wick_knot/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "(임시: boss/move_wick_knot 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_wax_line": {
+   "files": [
+    "res://assets/audio/boss/move_ember_steps/0.ogg",
+    "res://assets/audio/boss/move_ember_steps/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "(임시: boss/move_ember_steps 소리를 빌림, 제 소리 만들 것)"
+  },
+  "boss/move_wax_pray": {
+   "files": [
+    "res://assets/audio/boss/move_wick_burn/0.ogg",
+    "res://assets/audio/boss/move_wick_burn/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "boss",
+   "desc": "(임시: boss/move_wick_burn 소리를 빌림, 제 소리 만들 것)"
   },
   "boss/move_whirl": {
    "files": [
@@ -2454,6 +3049,20 @@
    "cat": "emit",
    "desc": "낭떠러지 아래 안개 바다에서 올라오는 깊은 바람"
   },
+  "emit/abyss_window": {
+   "files": [
+    "res://assets/audio/emit/abyss_window/0.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -10,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": true,
+   "dist": 10,
+   "cat": "emit",
+   "desc": "모래의 왕국 금빛 창: 가까이 가야 들리는 따뜻한 낮은 웅웅 + 아주 작은 유리 떨림(누가 아직 사는 듯)"
+  },
   "emit/cage": {
    "files": [
     "res://assets/audio/emit/cage/0.ogg"
@@ -2783,6 +3392,218 @@
    "cat": "emit",
    "desc": "무너진 탑·성 틈 휘파람 바람"
   },
+  "enemy/ash_husk/attack": {
+   "files": [
+    "res://assets/audio/enemy/ash_husk/attack/0.ogg",
+    "res://assets/audio/enemy/ash_husk/attack/1.ogg",
+    "res://assets/audio/enemy/ash_husk/attack/2.ogg",
+    "res://assets/audio/enemy/ash_husk/attack/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_act",
+   "desc": "ash_husk 공격"
+  },
+  "enemy/ash_husk/vo_attack": {
+   "files": [
+    "res://assets/audio/enemy/ash_husk/vo_attack/0.ogg",
+    "res://assets/audio/enemy/ash_husk/vo_attack/1.ogg",
+    "res://assets/audio/enemy/ash_husk/vo_attack/2.ogg",
+    "res://assets/audio/enemy/ash_husk/vo_attack/3.ogg",
+    "res://assets/audio/enemy/ash_husk/vo_attack/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -1,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "ash_husk 목소리 — attack"
+  },
+  "enemy/ash_husk/vo_death": {
+   "files": [
+    "res://assets/audio/enemy/ash_husk/vo_death/0.ogg",
+    "res://assets/audio/enemy/ash_husk/vo_death/1.ogg",
+    "res://assets/audio/enemy/ash_husk/vo_death/2.ogg",
+    "res://assets/audio/enemy/ash_husk/vo_death/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "ash_husk 목소리 — death"
+  },
+  "enemy/ash_husk/vo_hurt": {
+   "files": [
+    "res://assets/audio/enemy/ash_husk/vo_hurt/0.ogg",
+    "res://assets/audio/enemy/ash_husk/vo_hurt/1.ogg",
+    "res://assets/audio/enemy/ash_husk/vo_hurt/2.ogg",
+    "res://assets/audio/enemy/ash_husk/vo_hurt/3.ogg",
+    "res://assets/audio/enemy/ash_husk/vo_hurt/4.ogg",
+    "res://assets/audio/enemy/ash_husk/vo_hurt/5.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -3,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "ash_husk 목소리 — hurt"
+  },
+  "enemy/ash_husk/vo_idle": {
+   "files": [
+    "res://assets/audio/enemy/ash_husk/vo_idle/0.ogg",
+    "res://assets/audio/enemy/ash_husk/vo_idle/1.ogg",
+    "res://assets/audio/enemy/ash_husk/vo_idle/2.ogg",
+    "res://assets/audio/enemy/ash_husk/vo_idle/3.ogg",
+    "res://assets/audio/enemy/ash_husk/vo_idle/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "ash_husk 목소리 — idle"
+  },
+  "enemy/ash_husk/vo_spot": {
+   "files": [
+    "res://assets/audio/enemy/ash_husk/vo_spot/0.ogg",
+    "res://assets/audio/enemy/ash_husk/vo_spot/1.ogg",
+    "res://assets/audio/enemy/ash_husk/vo_spot/2.ogg",
+    "res://assets/audio/enemy/ash_husk/vo_spot/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "ash_husk 목소리 — spot"
+  },
+  "enemy/ash_runner/attack": {
+   "files": [
+    "res://assets/audio/enemy/ash_runner/attack/0.ogg",
+    "res://assets/audio/enemy/ash_runner/attack/1.ogg",
+    "res://assets/audio/enemy/ash_runner/attack/2.ogg",
+    "res://assets/audio/enemy/ash_runner/attack/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_act",
+   "desc": "ash_runner 공격"
+  },
+  "enemy/ash_runner/vo_attack": {
+   "files": [
+    "res://assets/audio/enemy/ash_runner/vo_attack/0.ogg",
+    "res://assets/audio/enemy/ash_runner/vo_attack/1.ogg",
+    "res://assets/audio/enemy/ash_runner/vo_attack/2.ogg",
+    "res://assets/audio/enemy/ash_runner/vo_attack/3.ogg",
+    "res://assets/audio/enemy/ash_runner/vo_attack/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -1,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "ash_runner 목소리 — attack"
+  },
+  "enemy/ash_runner/vo_death": {
+   "files": [
+    "res://assets/audio/enemy/ash_runner/vo_death/0.ogg",
+    "res://assets/audio/enemy/ash_runner/vo_death/1.ogg",
+    "res://assets/audio/enemy/ash_runner/vo_death/2.ogg",
+    "res://assets/audio/enemy/ash_runner/vo_death/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "ash_runner 목소리 — death"
+  },
+  "enemy/ash_runner/vo_hurt": {
+   "files": [
+    "res://assets/audio/enemy/ash_runner/vo_hurt/0.ogg",
+    "res://assets/audio/enemy/ash_runner/vo_hurt/1.ogg",
+    "res://assets/audio/enemy/ash_runner/vo_hurt/2.ogg",
+    "res://assets/audio/enemy/ash_runner/vo_hurt/3.ogg",
+    "res://assets/audio/enemy/ash_runner/vo_hurt/4.ogg",
+    "res://assets/audio/enemy/ash_runner/vo_hurt/5.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -3,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "ash_runner 목소리 — hurt"
+  },
+  "enemy/ash_runner/vo_idle": {
+   "files": [
+    "res://assets/audio/enemy/ash_runner/vo_idle/0.ogg",
+    "res://assets/audio/enemy/ash_runner/vo_idle/1.ogg",
+    "res://assets/audio/enemy/ash_runner/vo_idle/2.ogg",
+    "res://assets/audio/enemy/ash_runner/vo_idle/3.ogg",
+    "res://assets/audio/enemy/ash_runner/vo_idle/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "ash_runner 목소리 — idle"
+  },
+  "enemy/ash_runner/vo_spot": {
+   "files": [
+    "res://assets/audio/enemy/ash_runner/vo_spot/0.ogg",
+    "res://assets/audio/enemy/ash_runner/vo_spot/1.ogg",
+    "res://assets/audio/enemy/ash_runner/vo_spot/2.ogg",
+    "res://assets/audio/enemy/ash_runner/vo_spot/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "ash_runner 목소리 — spot"
+  },
   "enemy/beast/attack": {
    "files": [
     "res://assets/audio/enemy/beast/attack/0.ogg",
@@ -2807,7 +3628,10 @@
     "res://assets/audio/enemy/beast/vo_attack/1.ogg",
     "res://assets/audio/enemy/beast/vo_attack/2.ogg",
     "res://assets/audio/enemy/beast/vo_attack/3.ogg",
-    "res://assets/audio/enemy/beast/vo_attack/4.ogg"
+    "res://assets/audio/enemy/beast/vo_attack/4.ogg",
+    "res://assets/audio/enemy/beast/vo_attack/5.ogg",
+    "res://assets/audio/enemy/beast/vo_attack/6.ogg",
+    "res://assets/audio/enemy/beast/vo_attack/7.ogg"
    ],
    "bus": "Voice",
    "vol": -1,
@@ -2824,7 +3648,9 @@
     "res://assets/audio/enemy/beast/vo_death/0.ogg",
     "res://assets/audio/enemy/beast/vo_death/1.ogg",
     "res://assets/audio/enemy/beast/vo_death/2.ogg",
-    "res://assets/audio/enemy/beast/vo_death/3.ogg"
+    "res://assets/audio/enemy/beast/vo_death/3.ogg",
+    "res://assets/audio/enemy/beast/vo_death/4.ogg",
+    "res://assets/audio/enemy/beast/vo_death/5.ogg"
    ],
    "bus": "Voice",
    "vol": 0,
@@ -2843,7 +3669,11 @@
     "res://assets/audio/enemy/beast/vo_hurt/2.ogg",
     "res://assets/audio/enemy/beast/vo_hurt/3.ogg",
     "res://assets/audio/enemy/beast/vo_hurt/4.ogg",
-    "res://assets/audio/enemy/beast/vo_hurt/5.ogg"
+    "res://assets/audio/enemy/beast/vo_hurt/5.ogg",
+    "res://assets/audio/enemy/beast/vo_hurt/6.ogg",
+    "res://assets/audio/enemy/beast/vo_hurt/7.ogg",
+    "res://assets/audio/enemy/beast/vo_hurt/8.ogg",
+    "res://assets/audio/enemy/beast/vo_hurt/9.ogg"
    ],
    "bus": "Voice",
    "vol": -3,
@@ -2861,7 +3691,10 @@
     "res://assets/audio/enemy/beast/vo_idle/1.ogg",
     "res://assets/audio/enemy/beast/vo_idle/2.ogg",
     "res://assets/audio/enemy/beast/vo_idle/3.ogg",
-    "res://assets/audio/enemy/beast/vo_idle/4.ogg"
+    "res://assets/audio/enemy/beast/vo_idle/4.ogg",
+    "res://assets/audio/enemy/beast/vo_idle/5.ogg",
+    "res://assets/audio/enemy/beast/vo_idle/6.ogg",
+    "res://assets/audio/enemy/beast/vo_idle/7.ogg"
    ],
    "bus": "Voice",
    "vol": -6,
@@ -2878,7 +3711,8 @@
     "res://assets/audio/enemy/beast/vo_spot/0.ogg",
     "res://assets/audio/enemy/beast/vo_spot/1.ogg",
     "res://assets/audio/enemy/beast/vo_spot/2.ogg",
-    "res://assets/audio/enemy/beast/vo_spot/3.ogg"
+    "res://assets/audio/enemy/beast/vo_spot/3.ogg",
+    "res://assets/audio/enemy/beast/vo_spot/4.ogg"
    ],
    "bus": "Voice",
    "vol": 0,
@@ -3087,7 +3921,10 @@
     "res://assets/audio/enemy/brute/vo_attack/1.ogg",
     "res://assets/audio/enemy/brute/vo_attack/2.ogg",
     "res://assets/audio/enemy/brute/vo_attack/3.ogg",
-    "res://assets/audio/enemy/brute/vo_attack/4.ogg"
+    "res://assets/audio/enemy/brute/vo_attack/4.ogg",
+    "res://assets/audio/enemy/brute/vo_attack/5.ogg",
+    "res://assets/audio/enemy/brute/vo_attack/6.ogg",
+    "res://assets/audio/enemy/brute/vo_attack/7.ogg"
    ],
    "bus": "Voice",
    "vol": -1,
@@ -3104,7 +3941,9 @@
     "res://assets/audio/enemy/brute/vo_death/0.ogg",
     "res://assets/audio/enemy/brute/vo_death/1.ogg",
     "res://assets/audio/enemy/brute/vo_death/2.ogg",
-    "res://assets/audio/enemy/brute/vo_death/3.ogg"
+    "res://assets/audio/enemy/brute/vo_death/3.ogg",
+    "res://assets/audio/enemy/brute/vo_death/4.ogg",
+    "res://assets/audio/enemy/brute/vo_death/5.ogg"
    ],
    "bus": "Voice",
    "vol": 0,
@@ -3123,7 +3962,11 @@
     "res://assets/audio/enemy/brute/vo_hurt/2.ogg",
     "res://assets/audio/enemy/brute/vo_hurt/3.ogg",
     "res://assets/audio/enemy/brute/vo_hurt/4.ogg",
-    "res://assets/audio/enemy/brute/vo_hurt/5.ogg"
+    "res://assets/audio/enemy/brute/vo_hurt/5.ogg",
+    "res://assets/audio/enemy/brute/vo_hurt/6.ogg",
+    "res://assets/audio/enemy/brute/vo_hurt/7.ogg",
+    "res://assets/audio/enemy/brute/vo_hurt/8.ogg",
+    "res://assets/audio/enemy/brute/vo_hurt/9.ogg"
    ],
    "bus": "Voice",
    "vol": -3,
@@ -3141,7 +3984,10 @@
     "res://assets/audio/enemy/brute/vo_idle/1.ogg",
     "res://assets/audio/enemy/brute/vo_idle/2.ogg",
     "res://assets/audio/enemy/brute/vo_idle/3.ogg",
-    "res://assets/audio/enemy/brute/vo_idle/4.ogg"
+    "res://assets/audio/enemy/brute/vo_idle/4.ogg",
+    "res://assets/audio/enemy/brute/vo_idle/5.ogg",
+    "res://assets/audio/enemy/brute/vo_idle/6.ogg",
+    "res://assets/audio/enemy/brute/vo_idle/7.ogg"
    ],
    "bus": "Voice",
    "vol": -6,
@@ -3158,7 +4004,8 @@
     "res://assets/audio/enemy/brute/vo_spot/0.ogg",
     "res://assets/audio/enemy/brute/vo_spot/1.ogg",
     "res://assets/audio/enemy/brute/vo_spot/2.ogg",
-    "res://assets/audio/enemy/brute/vo_spot/3.ogg"
+    "res://assets/audio/enemy/brute/vo_spot/3.ogg",
+    "res://assets/audio/enemy/brute/vo_spot/4.ogg"
    ],
    "bus": "Voice",
    "vol": 0,
@@ -3550,7 +4397,10 @@
     "res://assets/audio/enemy/crawler/vo_attack/1.ogg",
     "res://assets/audio/enemy/crawler/vo_attack/2.ogg",
     "res://assets/audio/enemy/crawler/vo_attack/3.ogg",
-    "res://assets/audio/enemy/crawler/vo_attack/4.ogg"
+    "res://assets/audio/enemy/crawler/vo_attack/4.ogg",
+    "res://assets/audio/enemy/crawler/vo_attack/5.ogg",
+    "res://assets/audio/enemy/crawler/vo_attack/6.ogg",
+    "res://assets/audio/enemy/crawler/vo_attack/7.ogg"
    ],
    "bus": "Voice",
    "vol": -1,
@@ -3567,7 +4417,9 @@
     "res://assets/audio/enemy/crawler/vo_death/0.ogg",
     "res://assets/audio/enemy/crawler/vo_death/1.ogg",
     "res://assets/audio/enemy/crawler/vo_death/2.ogg",
-    "res://assets/audio/enemy/crawler/vo_death/3.ogg"
+    "res://assets/audio/enemy/crawler/vo_death/3.ogg",
+    "res://assets/audio/enemy/crawler/vo_death/4.ogg",
+    "res://assets/audio/enemy/crawler/vo_death/5.ogg"
    ],
    "bus": "Voice",
    "vol": 0,
@@ -3586,7 +4438,11 @@
     "res://assets/audio/enemy/crawler/vo_hurt/2.ogg",
     "res://assets/audio/enemy/crawler/vo_hurt/3.ogg",
     "res://assets/audio/enemy/crawler/vo_hurt/4.ogg",
-    "res://assets/audio/enemy/crawler/vo_hurt/5.ogg"
+    "res://assets/audio/enemy/crawler/vo_hurt/5.ogg",
+    "res://assets/audio/enemy/crawler/vo_hurt/6.ogg",
+    "res://assets/audio/enemy/crawler/vo_hurt/7.ogg",
+    "res://assets/audio/enemy/crawler/vo_hurt/8.ogg",
+    "res://assets/audio/enemy/crawler/vo_hurt/9.ogg"
    ],
    "bus": "Voice",
    "vol": -3,
@@ -3604,7 +4460,10 @@
     "res://assets/audio/enemy/crawler/vo_idle/1.ogg",
     "res://assets/audio/enemy/crawler/vo_idle/2.ogg",
     "res://assets/audio/enemy/crawler/vo_idle/3.ogg",
-    "res://assets/audio/enemy/crawler/vo_idle/4.ogg"
+    "res://assets/audio/enemy/crawler/vo_idle/4.ogg",
+    "res://assets/audio/enemy/crawler/vo_idle/5.ogg",
+    "res://assets/audio/enemy/crawler/vo_idle/6.ogg",
+    "res://assets/audio/enemy/crawler/vo_idle/7.ogg"
    ],
    "bus": "Voice",
    "vol": -6,
@@ -3621,7 +4480,8 @@
     "res://assets/audio/enemy/crawler/vo_spot/0.ogg",
     "res://assets/audio/enemy/crawler/vo_spot/1.ogg",
     "res://assets/audio/enemy/crawler/vo_spot/2.ogg",
-    "res://assets/audio/enemy/crawler/vo_spot/3.ogg"
+    "res://assets/audio/enemy/crawler/vo_spot/3.ogg",
+    "res://assets/audio/enemy/crawler/vo_spot/4.ogg"
    ],
    "bus": "Voice",
    "vol": 0,
@@ -4609,7 +5469,10 @@
     "res://assets/audio/enemy/husk/vo_attack/1.ogg",
     "res://assets/audio/enemy/husk/vo_attack/2.ogg",
     "res://assets/audio/enemy/husk/vo_attack/3.ogg",
-    "res://assets/audio/enemy/husk/vo_attack/4.ogg"
+    "res://assets/audio/enemy/husk/vo_attack/4.ogg",
+    "res://assets/audio/enemy/husk/vo_attack/5.ogg",
+    "res://assets/audio/enemy/husk/vo_attack/6.ogg",
+    "res://assets/audio/enemy/husk/vo_attack/7.ogg"
    ],
    "bus": "Voice",
    "vol": -1,
@@ -4626,7 +5489,9 @@
     "res://assets/audio/enemy/husk/vo_death/0.ogg",
     "res://assets/audio/enemy/husk/vo_death/1.ogg",
     "res://assets/audio/enemy/husk/vo_death/2.ogg",
-    "res://assets/audio/enemy/husk/vo_death/3.ogg"
+    "res://assets/audio/enemy/husk/vo_death/3.ogg",
+    "res://assets/audio/enemy/husk/vo_death/4.ogg",
+    "res://assets/audio/enemy/husk/vo_death/5.ogg"
    ],
    "bus": "Voice",
    "vol": 0,
@@ -4645,7 +5510,11 @@
     "res://assets/audio/enemy/husk/vo_hurt/2.ogg",
     "res://assets/audio/enemy/husk/vo_hurt/3.ogg",
     "res://assets/audio/enemy/husk/vo_hurt/4.ogg",
-    "res://assets/audio/enemy/husk/vo_hurt/5.ogg"
+    "res://assets/audio/enemy/husk/vo_hurt/5.ogg",
+    "res://assets/audio/enemy/husk/vo_hurt/6.ogg",
+    "res://assets/audio/enemy/husk/vo_hurt/7.ogg",
+    "res://assets/audio/enemy/husk/vo_hurt/8.ogg",
+    "res://assets/audio/enemy/husk/vo_hurt/9.ogg"
    ],
    "bus": "Voice",
    "vol": -3,
@@ -4663,7 +5532,10 @@
     "res://assets/audio/enemy/husk/vo_idle/1.ogg",
     "res://assets/audio/enemy/husk/vo_idle/2.ogg",
     "res://assets/audio/enemy/husk/vo_idle/3.ogg",
-    "res://assets/audio/enemy/husk/vo_idle/4.ogg"
+    "res://assets/audio/enemy/husk/vo_idle/4.ogg",
+    "res://assets/audio/enemy/husk/vo_idle/5.ogg",
+    "res://assets/audio/enemy/husk/vo_idle/6.ogg",
+    "res://assets/audio/enemy/husk/vo_idle/7.ogg"
    ],
    "bus": "Voice",
    "vol": -6,
@@ -4680,7 +5552,8 @@
     "res://assets/audio/enemy/husk/vo_spot/0.ogg",
     "res://assets/audio/enemy/husk/vo_spot/1.ogg",
     "res://assets/audio/enemy/husk/vo_spot/2.ogg",
-    "res://assets/audio/enemy/husk/vo_spot/3.ogg"
+    "res://assets/audio/enemy/husk/vo_spot/3.ogg",
+    "res://assets/audio/enemy/husk/vo_spot/4.ogg"
    ],
    "bus": "Voice",
    "vol": 0,
@@ -5053,7 +5926,10 @@
     "res://assets/audio/enemy/lunger/vo_attack/1.ogg",
     "res://assets/audio/enemy/lunger/vo_attack/2.ogg",
     "res://assets/audio/enemy/lunger/vo_attack/3.ogg",
-    "res://assets/audio/enemy/lunger/vo_attack/4.ogg"
+    "res://assets/audio/enemy/lunger/vo_attack/4.ogg",
+    "res://assets/audio/enemy/lunger/vo_attack/5.ogg",
+    "res://assets/audio/enemy/lunger/vo_attack/6.ogg",
+    "res://assets/audio/enemy/lunger/vo_attack/7.ogg"
    ],
    "bus": "Voice",
    "vol": -1,
@@ -5070,7 +5946,9 @@
     "res://assets/audio/enemy/lunger/vo_death/0.ogg",
     "res://assets/audio/enemy/lunger/vo_death/1.ogg",
     "res://assets/audio/enemy/lunger/vo_death/2.ogg",
-    "res://assets/audio/enemy/lunger/vo_death/3.ogg"
+    "res://assets/audio/enemy/lunger/vo_death/3.ogg",
+    "res://assets/audio/enemy/lunger/vo_death/4.ogg",
+    "res://assets/audio/enemy/lunger/vo_death/5.ogg"
    ],
    "bus": "Voice",
    "vol": 0,
@@ -5089,7 +5967,11 @@
     "res://assets/audio/enemy/lunger/vo_hurt/2.ogg",
     "res://assets/audio/enemy/lunger/vo_hurt/3.ogg",
     "res://assets/audio/enemy/lunger/vo_hurt/4.ogg",
-    "res://assets/audio/enemy/lunger/vo_hurt/5.ogg"
+    "res://assets/audio/enemy/lunger/vo_hurt/5.ogg",
+    "res://assets/audio/enemy/lunger/vo_hurt/6.ogg",
+    "res://assets/audio/enemy/lunger/vo_hurt/7.ogg",
+    "res://assets/audio/enemy/lunger/vo_hurt/8.ogg",
+    "res://assets/audio/enemy/lunger/vo_hurt/9.ogg"
    ],
    "bus": "Voice",
    "vol": -3,
@@ -5107,7 +5989,10 @@
     "res://assets/audio/enemy/lunger/vo_idle/1.ogg",
     "res://assets/audio/enemy/lunger/vo_idle/2.ogg",
     "res://assets/audio/enemy/lunger/vo_idle/3.ogg",
-    "res://assets/audio/enemy/lunger/vo_idle/4.ogg"
+    "res://assets/audio/enemy/lunger/vo_idle/4.ogg",
+    "res://assets/audio/enemy/lunger/vo_idle/5.ogg",
+    "res://assets/audio/enemy/lunger/vo_idle/6.ogg",
+    "res://assets/audio/enemy/lunger/vo_idle/7.ogg"
    ],
    "bus": "Voice",
    "vol": -6,
@@ -5124,7 +6009,8 @@
     "res://assets/audio/enemy/lunger/vo_spot/0.ogg",
     "res://assets/audio/enemy/lunger/vo_spot/1.ogg",
     "res://assets/audio/enemy/lunger/vo_spot/2.ogg",
-    "res://assets/audio/enemy/lunger/vo_spot/3.ogg"
+    "res://assets/audio/enemy/lunger/vo_spot/3.ogg",
+    "res://assets/audio/enemy/lunger/vo_spot/4.ogg"
    ],
    "bus": "Voice",
    "vol": 0,
@@ -5160,7 +6046,10 @@
     "res://assets/audio/enemy/miner/vo_attack/1.ogg",
     "res://assets/audio/enemy/miner/vo_attack/2.ogg",
     "res://assets/audio/enemy/miner/vo_attack/3.ogg",
-    "res://assets/audio/enemy/miner/vo_attack/4.ogg"
+    "res://assets/audio/enemy/miner/vo_attack/4.ogg",
+    "res://assets/audio/enemy/miner/vo_attack/5.ogg",
+    "res://assets/audio/enemy/miner/vo_attack/6.ogg",
+    "res://assets/audio/enemy/miner/vo_attack/7.ogg"
    ],
    "bus": "Voice",
    "vol": -1,
@@ -5177,7 +6066,9 @@
     "res://assets/audio/enemy/miner/vo_death/0.ogg",
     "res://assets/audio/enemy/miner/vo_death/1.ogg",
     "res://assets/audio/enemy/miner/vo_death/2.ogg",
-    "res://assets/audio/enemy/miner/vo_death/3.ogg"
+    "res://assets/audio/enemy/miner/vo_death/3.ogg",
+    "res://assets/audio/enemy/miner/vo_death/4.ogg",
+    "res://assets/audio/enemy/miner/vo_death/5.ogg"
    ],
    "bus": "Voice",
    "vol": 0,
@@ -5196,7 +6087,11 @@
     "res://assets/audio/enemy/miner/vo_hurt/2.ogg",
     "res://assets/audio/enemy/miner/vo_hurt/3.ogg",
     "res://assets/audio/enemy/miner/vo_hurt/4.ogg",
-    "res://assets/audio/enemy/miner/vo_hurt/5.ogg"
+    "res://assets/audio/enemy/miner/vo_hurt/5.ogg",
+    "res://assets/audio/enemy/miner/vo_hurt/6.ogg",
+    "res://assets/audio/enemy/miner/vo_hurt/7.ogg",
+    "res://assets/audio/enemy/miner/vo_hurt/8.ogg",
+    "res://assets/audio/enemy/miner/vo_hurt/9.ogg"
    ],
    "bus": "Voice",
    "vol": -3,
@@ -5214,7 +6109,10 @@
     "res://assets/audio/enemy/miner/vo_idle/1.ogg",
     "res://assets/audio/enemy/miner/vo_idle/2.ogg",
     "res://assets/audio/enemy/miner/vo_idle/3.ogg",
-    "res://assets/audio/enemy/miner/vo_idle/4.ogg"
+    "res://assets/audio/enemy/miner/vo_idle/4.ogg",
+    "res://assets/audio/enemy/miner/vo_idle/5.ogg",
+    "res://assets/audio/enemy/miner/vo_idle/6.ogg",
+    "res://assets/audio/enemy/miner/vo_idle/7.ogg"
    ],
    "bus": "Voice",
    "vol": -6,
@@ -5231,7 +6129,8 @@
     "res://assets/audio/enemy/miner/vo_spot/0.ogg",
     "res://assets/audio/enemy/miner/vo_spot/1.ogg",
     "res://assets/audio/enemy/miner/vo_spot/2.ogg",
-    "res://assets/audio/enemy/miner/vo_spot/3.ogg"
+    "res://assets/audio/enemy/miner/vo_spot/3.ogg",
+    "res://assets/audio/enemy/miner/vo_spot/4.ogg"
    ],
    "bus": "Voice",
    "vol": 0,
@@ -5392,7 +6291,10 @@
     "res://assets/audio/enemy/raider/vo_attack/1.ogg",
     "res://assets/audio/enemy/raider/vo_attack/2.ogg",
     "res://assets/audio/enemy/raider/vo_attack/3.ogg",
-    "res://assets/audio/enemy/raider/vo_attack/4.ogg"
+    "res://assets/audio/enemy/raider/vo_attack/4.ogg",
+    "res://assets/audio/enemy/raider/vo_attack/5.ogg",
+    "res://assets/audio/enemy/raider/vo_attack/6.ogg",
+    "res://assets/audio/enemy/raider/vo_attack/7.ogg"
    ],
    "bus": "Voice",
    "vol": -1,
@@ -5409,7 +6311,9 @@
     "res://assets/audio/enemy/raider/vo_death/0.ogg",
     "res://assets/audio/enemy/raider/vo_death/1.ogg",
     "res://assets/audio/enemy/raider/vo_death/2.ogg",
-    "res://assets/audio/enemy/raider/vo_death/3.ogg"
+    "res://assets/audio/enemy/raider/vo_death/3.ogg",
+    "res://assets/audio/enemy/raider/vo_death/4.ogg",
+    "res://assets/audio/enemy/raider/vo_death/5.ogg"
    ],
    "bus": "Voice",
    "vol": 0,
@@ -5428,7 +6332,11 @@
     "res://assets/audio/enemy/raider/vo_hurt/2.ogg",
     "res://assets/audio/enemy/raider/vo_hurt/3.ogg",
     "res://assets/audio/enemy/raider/vo_hurt/4.ogg",
-    "res://assets/audio/enemy/raider/vo_hurt/5.ogg"
+    "res://assets/audio/enemy/raider/vo_hurt/5.ogg",
+    "res://assets/audio/enemy/raider/vo_hurt/6.ogg",
+    "res://assets/audio/enemy/raider/vo_hurt/7.ogg",
+    "res://assets/audio/enemy/raider/vo_hurt/8.ogg",
+    "res://assets/audio/enemy/raider/vo_hurt/9.ogg"
    ],
    "bus": "Voice",
    "vol": -3,
@@ -5446,7 +6354,10 @@
     "res://assets/audio/enemy/raider/vo_idle/1.ogg",
     "res://assets/audio/enemy/raider/vo_idle/2.ogg",
     "res://assets/audio/enemy/raider/vo_idle/3.ogg",
-    "res://assets/audio/enemy/raider/vo_idle/4.ogg"
+    "res://assets/audio/enemy/raider/vo_idle/4.ogg",
+    "res://assets/audio/enemy/raider/vo_idle/5.ogg",
+    "res://assets/audio/enemy/raider/vo_idle/6.ogg",
+    "res://assets/audio/enemy/raider/vo_idle/7.ogg"
    ],
    "bus": "Voice",
    "vol": -6,
@@ -5463,7 +6374,8 @@
     "res://assets/audio/enemy/raider/vo_spot/0.ogg",
     "res://assets/audio/enemy/raider/vo_spot/1.ogg",
     "res://assets/audio/enemy/raider/vo_spot/2.ogg",
-    "res://assets/audio/enemy/raider/vo_spot/3.ogg"
+    "res://assets/audio/enemy/raider/vo_spot/3.ogg",
+    "res://assets/audio/enemy/raider/vo_spot/4.ogg"
    ],
    "bus": "Voice",
    "vol": 0,
@@ -5711,7 +6623,10 @@
     "res://assets/audio/enemy/rift_beast/vo_attack/1.ogg",
     "res://assets/audio/enemy/rift_beast/vo_attack/2.ogg",
     "res://assets/audio/enemy/rift_beast/vo_attack/3.ogg",
-    "res://assets/audio/enemy/rift_beast/vo_attack/4.ogg"
+    "res://assets/audio/enemy/rift_beast/vo_attack/4.ogg",
+    "res://assets/audio/enemy/rift_beast/vo_attack/5.ogg",
+    "res://assets/audio/enemy/rift_beast/vo_attack/6.ogg",
+    "res://assets/audio/enemy/rift_beast/vo_attack/7.ogg"
    ],
    "bus": "Voice",
    "vol": -1,
@@ -5728,7 +6643,9 @@
     "res://assets/audio/enemy/rift_beast/vo_death/0.ogg",
     "res://assets/audio/enemy/rift_beast/vo_death/1.ogg",
     "res://assets/audio/enemy/rift_beast/vo_death/2.ogg",
-    "res://assets/audio/enemy/rift_beast/vo_death/3.ogg"
+    "res://assets/audio/enemy/rift_beast/vo_death/3.ogg",
+    "res://assets/audio/enemy/rift_beast/vo_death/4.ogg",
+    "res://assets/audio/enemy/rift_beast/vo_death/5.ogg"
    ],
    "bus": "Voice",
    "vol": 0,
@@ -5747,7 +6664,11 @@
     "res://assets/audio/enemy/rift_beast/vo_hurt/2.ogg",
     "res://assets/audio/enemy/rift_beast/vo_hurt/3.ogg",
     "res://assets/audio/enemy/rift_beast/vo_hurt/4.ogg",
-    "res://assets/audio/enemy/rift_beast/vo_hurt/5.ogg"
+    "res://assets/audio/enemy/rift_beast/vo_hurt/5.ogg",
+    "res://assets/audio/enemy/rift_beast/vo_hurt/6.ogg",
+    "res://assets/audio/enemy/rift_beast/vo_hurt/7.ogg",
+    "res://assets/audio/enemy/rift_beast/vo_hurt/8.ogg",
+    "res://assets/audio/enemy/rift_beast/vo_hurt/9.ogg"
    ],
    "bus": "Voice",
    "vol": -3,
@@ -5765,7 +6686,10 @@
     "res://assets/audio/enemy/rift_beast/vo_idle/1.ogg",
     "res://assets/audio/enemy/rift_beast/vo_idle/2.ogg",
     "res://assets/audio/enemy/rift_beast/vo_idle/3.ogg",
-    "res://assets/audio/enemy/rift_beast/vo_idle/4.ogg"
+    "res://assets/audio/enemy/rift_beast/vo_idle/4.ogg",
+    "res://assets/audio/enemy/rift_beast/vo_idle/5.ogg",
+    "res://assets/audio/enemy/rift_beast/vo_idle/6.ogg",
+    "res://assets/audio/enemy/rift_beast/vo_idle/7.ogg"
    ],
    "bus": "Voice",
    "vol": -6,
@@ -5782,7 +6706,8 @@
     "res://assets/audio/enemy/rift_beast/vo_spot/0.ogg",
     "res://assets/audio/enemy/rift_beast/vo_spot/1.ogg",
     "res://assets/audio/enemy/rift_beast/vo_spot/2.ogg",
-    "res://assets/audio/enemy/rift_beast/vo_spot/3.ogg"
+    "res://assets/audio/enemy/rift_beast/vo_spot/3.ogg",
+    "res://assets/audio/enemy/rift_beast/vo_spot/4.ogg"
    ],
    "bus": "Voice",
    "vol": 0,
@@ -5837,7 +6762,10 @@
     "res://assets/audio/enemy/rift_brute/vo_attack/1.ogg",
     "res://assets/audio/enemy/rift_brute/vo_attack/2.ogg",
     "res://assets/audio/enemy/rift_brute/vo_attack/3.ogg",
-    "res://assets/audio/enemy/rift_brute/vo_attack/4.ogg"
+    "res://assets/audio/enemy/rift_brute/vo_attack/4.ogg",
+    "res://assets/audio/enemy/rift_brute/vo_attack/5.ogg",
+    "res://assets/audio/enemy/rift_brute/vo_attack/6.ogg",
+    "res://assets/audio/enemy/rift_brute/vo_attack/7.ogg"
    ],
    "bus": "Voice",
    "vol": -1,
@@ -5854,7 +6782,9 @@
     "res://assets/audio/enemy/rift_brute/vo_death/0.ogg",
     "res://assets/audio/enemy/rift_brute/vo_death/1.ogg",
     "res://assets/audio/enemy/rift_brute/vo_death/2.ogg",
-    "res://assets/audio/enemy/rift_brute/vo_death/3.ogg"
+    "res://assets/audio/enemy/rift_brute/vo_death/3.ogg",
+    "res://assets/audio/enemy/rift_brute/vo_death/4.ogg",
+    "res://assets/audio/enemy/rift_brute/vo_death/5.ogg"
    ],
    "bus": "Voice",
    "vol": 0,
@@ -5873,7 +6803,11 @@
     "res://assets/audio/enemy/rift_brute/vo_hurt/2.ogg",
     "res://assets/audio/enemy/rift_brute/vo_hurt/3.ogg",
     "res://assets/audio/enemy/rift_brute/vo_hurt/4.ogg",
-    "res://assets/audio/enemy/rift_brute/vo_hurt/5.ogg"
+    "res://assets/audio/enemy/rift_brute/vo_hurt/5.ogg",
+    "res://assets/audio/enemy/rift_brute/vo_hurt/6.ogg",
+    "res://assets/audio/enemy/rift_brute/vo_hurt/7.ogg",
+    "res://assets/audio/enemy/rift_brute/vo_hurt/8.ogg",
+    "res://assets/audio/enemy/rift_brute/vo_hurt/9.ogg"
    ],
    "bus": "Voice",
    "vol": -3,
@@ -5891,7 +6825,10 @@
     "res://assets/audio/enemy/rift_brute/vo_idle/1.ogg",
     "res://assets/audio/enemy/rift_brute/vo_idle/2.ogg",
     "res://assets/audio/enemy/rift_brute/vo_idle/3.ogg",
-    "res://assets/audio/enemy/rift_brute/vo_idle/4.ogg"
+    "res://assets/audio/enemy/rift_brute/vo_idle/4.ogg",
+    "res://assets/audio/enemy/rift_brute/vo_idle/5.ogg",
+    "res://assets/audio/enemy/rift_brute/vo_idle/6.ogg",
+    "res://assets/audio/enemy/rift_brute/vo_idle/7.ogg"
    ],
    "bus": "Voice",
    "vol": -6,
@@ -5908,7 +6845,8 @@
     "res://assets/audio/enemy/rift_brute/vo_spot/0.ogg",
     "res://assets/audio/enemy/rift_brute/vo_spot/1.ogg",
     "res://assets/audio/enemy/rift_brute/vo_spot/2.ogg",
-    "res://assets/audio/enemy/rift_brute/vo_spot/3.ogg"
+    "res://assets/audio/enemy/rift_brute/vo_spot/3.ogg",
+    "res://assets/audio/enemy/rift_brute/vo_spot/4.ogg"
    ],
    "bus": "Voice",
    "vol": 0,
@@ -6086,7 +7024,10 @@
     "res://assets/audio/enemy/shardling/vo_attack/1.ogg",
     "res://assets/audio/enemy/shardling/vo_attack/2.ogg",
     "res://assets/audio/enemy/shardling/vo_attack/3.ogg",
-    "res://assets/audio/enemy/shardling/vo_attack/4.ogg"
+    "res://assets/audio/enemy/shardling/vo_attack/4.ogg",
+    "res://assets/audio/enemy/shardling/vo_attack/5.ogg",
+    "res://assets/audio/enemy/shardling/vo_attack/6.ogg",
+    "res://assets/audio/enemy/shardling/vo_attack/7.ogg"
    ],
    "bus": "Voice",
    "vol": -1,
@@ -6103,7 +7044,9 @@
     "res://assets/audio/enemy/shardling/vo_death/0.ogg",
     "res://assets/audio/enemy/shardling/vo_death/1.ogg",
     "res://assets/audio/enemy/shardling/vo_death/2.ogg",
-    "res://assets/audio/enemy/shardling/vo_death/3.ogg"
+    "res://assets/audio/enemy/shardling/vo_death/3.ogg",
+    "res://assets/audio/enemy/shardling/vo_death/4.ogg",
+    "res://assets/audio/enemy/shardling/vo_death/5.ogg"
    ],
    "bus": "Voice",
    "vol": 0,
@@ -6122,7 +7065,11 @@
     "res://assets/audio/enemy/shardling/vo_hurt/2.ogg",
     "res://assets/audio/enemy/shardling/vo_hurt/3.ogg",
     "res://assets/audio/enemy/shardling/vo_hurt/4.ogg",
-    "res://assets/audio/enemy/shardling/vo_hurt/5.ogg"
+    "res://assets/audio/enemy/shardling/vo_hurt/5.ogg",
+    "res://assets/audio/enemy/shardling/vo_hurt/6.ogg",
+    "res://assets/audio/enemy/shardling/vo_hurt/7.ogg",
+    "res://assets/audio/enemy/shardling/vo_hurt/8.ogg",
+    "res://assets/audio/enemy/shardling/vo_hurt/9.ogg"
    ],
    "bus": "Voice",
    "vol": -3,
@@ -6140,7 +7087,10 @@
     "res://assets/audio/enemy/shardling/vo_idle/1.ogg",
     "res://assets/audio/enemy/shardling/vo_idle/2.ogg",
     "res://assets/audio/enemy/shardling/vo_idle/3.ogg",
-    "res://assets/audio/enemy/shardling/vo_idle/4.ogg"
+    "res://assets/audio/enemy/shardling/vo_idle/4.ogg",
+    "res://assets/audio/enemy/shardling/vo_idle/5.ogg",
+    "res://assets/audio/enemy/shardling/vo_idle/6.ogg",
+    "res://assets/audio/enemy/shardling/vo_idle/7.ogg"
    ],
    "bus": "Voice",
    "vol": -6,
@@ -6157,7 +7107,8 @@
     "res://assets/audio/enemy/shardling/vo_spot/0.ogg",
     "res://assets/audio/enemy/shardling/vo_spot/1.ogg",
     "res://assets/audio/enemy/shardling/vo_spot/2.ogg",
-    "res://assets/audio/enemy/shardling/vo_spot/3.ogg"
+    "res://assets/audio/enemy/shardling/vo_spot/3.ogg",
+    "res://assets/audio/enemy/shardling/vo_spot/4.ogg"
    ],
    "bus": "Voice",
    "vol": 0,
@@ -6315,7 +7266,10 @@
     "res://assets/audio/enemy/slaver/vo_attack/1.ogg",
     "res://assets/audio/enemy/slaver/vo_attack/2.ogg",
     "res://assets/audio/enemy/slaver/vo_attack/3.ogg",
-    "res://assets/audio/enemy/slaver/vo_attack/4.ogg"
+    "res://assets/audio/enemy/slaver/vo_attack/4.ogg",
+    "res://assets/audio/enemy/slaver/vo_attack/5.ogg",
+    "res://assets/audio/enemy/slaver/vo_attack/6.ogg",
+    "res://assets/audio/enemy/slaver/vo_attack/7.ogg"
    ],
    "bus": "Voice",
    "vol": -1,
@@ -6332,7 +7286,9 @@
     "res://assets/audio/enemy/slaver/vo_death/0.ogg",
     "res://assets/audio/enemy/slaver/vo_death/1.ogg",
     "res://assets/audio/enemy/slaver/vo_death/2.ogg",
-    "res://assets/audio/enemy/slaver/vo_death/3.ogg"
+    "res://assets/audio/enemy/slaver/vo_death/3.ogg",
+    "res://assets/audio/enemy/slaver/vo_death/4.ogg",
+    "res://assets/audio/enemy/slaver/vo_death/5.ogg"
    ],
    "bus": "Voice",
    "vol": 0,
@@ -6351,7 +7307,11 @@
     "res://assets/audio/enemy/slaver/vo_hurt/2.ogg",
     "res://assets/audio/enemy/slaver/vo_hurt/3.ogg",
     "res://assets/audio/enemy/slaver/vo_hurt/4.ogg",
-    "res://assets/audio/enemy/slaver/vo_hurt/5.ogg"
+    "res://assets/audio/enemy/slaver/vo_hurt/5.ogg",
+    "res://assets/audio/enemy/slaver/vo_hurt/6.ogg",
+    "res://assets/audio/enemy/slaver/vo_hurt/7.ogg",
+    "res://assets/audio/enemy/slaver/vo_hurt/8.ogg",
+    "res://assets/audio/enemy/slaver/vo_hurt/9.ogg"
    ],
    "bus": "Voice",
    "vol": -3,
@@ -6369,7 +7329,10 @@
     "res://assets/audio/enemy/slaver/vo_idle/1.ogg",
     "res://assets/audio/enemy/slaver/vo_idle/2.ogg",
     "res://assets/audio/enemy/slaver/vo_idle/3.ogg",
-    "res://assets/audio/enemy/slaver/vo_idle/4.ogg"
+    "res://assets/audio/enemy/slaver/vo_idle/4.ogg",
+    "res://assets/audio/enemy/slaver/vo_idle/5.ogg",
+    "res://assets/audio/enemy/slaver/vo_idle/6.ogg",
+    "res://assets/audio/enemy/slaver/vo_idle/7.ogg"
    ],
    "bus": "Voice",
    "vol": -6,
@@ -6386,7 +7349,8 @@
     "res://assets/audio/enemy/slaver/vo_spot/0.ogg",
     "res://assets/audio/enemy/slaver/vo_spot/1.ogg",
     "res://assets/audio/enemy/slaver/vo_spot/2.ogg",
-    "res://assets/audio/enemy/slaver/vo_spot/3.ogg"
+    "res://assets/audio/enemy/slaver/vo_spot/3.ogg",
+    "res://assets/audio/enemy/slaver/vo_spot/4.ogg"
    ],
    "bus": "Voice",
    "vol": 0,
@@ -6398,6 +7362,69 @@
    "cat": "enemy_vox",
    "desc": "slaver 목소리 — spot"
   },
+  "enemy/step_armor": {
+   "files": [
+    "res://assets/audio/enemy/step_armor/0.ogg",
+    "res://assets/audio/enemy/step_armor/1.ogg",
+    "res://assets/audio/enemy/step_armor/2.ogg",
+    "res://assets/audio/enemy/step_armor/3.ogg",
+    "res://assets/audio/enemy/step_armor/4.ogg",
+    "res://assets/audio/enemy/step_armor/5.ogg",
+    "res://assets/audio/enemy/step_armor/6.ogg",
+    "res://assets/audio/enemy/step_armor/7.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -5,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": true,
+   "loop": false,
+   "dist": 14,
+   "cat": "foot",
+   "desc": "갑옷 입은 적 발소리: 장화 디딤 + 녹슨 쇠·사슬 짤랑(수비대·방패병·사람 적)"
+  },
+  "enemy/step_crystal": {
+   "files": [
+    "res://assets/audio/enemy/step_crystal/0.ogg",
+    "res://assets/audio/enemy/step_crystal/1.ogg",
+    "res://assets/audio/enemy/step_crystal/2.ogg",
+    "res://assets/audio/enemy/step_crystal/3.ogg",
+    "res://assets/audio/enemy/step_crystal/4.ogg",
+    "res://assets/audio/enemy/step_crystal/5.ogg",
+    "res://assets/audio/enemy/step_crystal/6.ogg",
+    "res://assets/audio/enemy/step_crystal/7.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": true,
+   "loop": false,
+   "dist": 12,
+   "cat": "foot",
+   "desc": "결정 몸 발소리: 딱딱한 결정 발끝이 돌을 찍음 + 작은 짤랑"
+  },
+  "enemy/step_husk": {
+   "files": [
+    "res://assets/audio/enemy/step_husk/0.ogg",
+    "res://assets/audio/enemy/step_husk/1.ogg",
+    "res://assets/audio/enemy/step_husk/2.ogg",
+    "res://assets/audio/enemy/step_husk/3.ogg",
+    "res://assets/audio/enemy/step_husk/4.ogg",
+    "res://assets/audio/enemy/step_husk/5.ogg",
+    "res://assets/audio/enemy/step_husk/6.ogg",
+    "res://assets/audio/enemy/step_husk/7.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": true,
+   "loop": false,
+   "dist": 12,
+   "cat": "foot",
+   "desc": "망자 발소리: 맨발을 끌며 디딤(흙 끌림 + 마른 살) — 걸음마다 무게가 조금씩 다르게"
+  },
   "enemy/step_light": {
    "files": [
     "res://assets/audio/enemy/step_light/0.ogg",
@@ -6407,7 +7434,11 @@
     "res://assets/audio/enemy/step_light/4.ogg",
     "res://assets/audio/enemy/step_light/5.ogg",
     "res://assets/audio/enemy/step_light/6.ogg",
-    "res://assets/audio/enemy/step_light/7.ogg"
+    "res://assets/audio/enemy/step_light/7.ogg",
+    "res://assets/audio/enemy/step_light/8.ogg",
+    "res://assets/audio/enemy/step_light/9.ogg",
+    "res://assets/audio/enemy/step_light/10.ogg",
+    "res://assets/audio/enemy/step_light/11.ogg"
    ],
    "bus": "SFX",
    "vol": -4,
@@ -6419,6 +7450,25 @@
    "cat": "foot",
    "desc": "사람만 한 적의 발(맨발·넝마 신)"
   },
+  "enemy/step_machine": {
+   "files": [
+    "res://assets/audio/enemy/step_machine/0.ogg",
+    "res://assets/audio/enemy/step_machine/1.ogg",
+    "res://assets/audio/enemy/step_machine/2.ogg",
+    "res://assets/audio/enemy/step_machine/3.ogg",
+    "res://assets/audio/enemy/step_machine/4.ogg",
+    "res://assets/audio/enemy/step_machine/5.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -5,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 16,
+   "cat": "foot",
+   "desc": "고대 기계 다리 걸음(g1.3.219 IK 다리): 다리가 들리는 서보 윙 + 쇠발이 땅을 찍는 쿵"
+  },
   "enemy/step_paw": {
    "files": [
     "res://assets/audio/enemy/step_paw/0.ogg",
@@ -6428,7 +7478,11 @@
     "res://assets/audio/enemy/step_paw/4.ogg",
     "res://assets/audio/enemy/step_paw/5.ogg",
     "res://assets/audio/enemy/step_paw/6.ogg",
-    "res://assets/audio/enemy/step_paw/7.ogg"
+    "res://assets/audio/enemy/step_paw/7.ogg",
+    "res://assets/audio/enemy/step_paw/8.ogg",
+    "res://assets/audio/enemy/step_paw/9.ogg",
+    "res://assets/audio/enemy/step_paw/10.ogg",
+    "res://assets/audio/enemy/step_paw/11.ogg"
    ],
    "bus": "SFX",
    "vol": -6,
@@ -6480,7 +7534,10 @@
     "res://assets/audio/enemy/thrall/vo_attack/1.ogg",
     "res://assets/audio/enemy/thrall/vo_attack/2.ogg",
     "res://assets/audio/enemy/thrall/vo_attack/3.ogg",
-    "res://assets/audio/enemy/thrall/vo_attack/4.ogg"
+    "res://assets/audio/enemy/thrall/vo_attack/4.ogg",
+    "res://assets/audio/enemy/thrall/vo_attack/5.ogg",
+    "res://assets/audio/enemy/thrall/vo_attack/6.ogg",
+    "res://assets/audio/enemy/thrall/vo_attack/7.ogg"
    ],
    "bus": "Voice",
    "vol": -1,
@@ -6497,7 +7554,9 @@
     "res://assets/audio/enemy/thrall/vo_death/0.ogg",
     "res://assets/audio/enemy/thrall/vo_death/1.ogg",
     "res://assets/audio/enemy/thrall/vo_death/2.ogg",
-    "res://assets/audio/enemy/thrall/vo_death/3.ogg"
+    "res://assets/audio/enemy/thrall/vo_death/3.ogg",
+    "res://assets/audio/enemy/thrall/vo_death/4.ogg",
+    "res://assets/audio/enemy/thrall/vo_death/5.ogg"
    ],
    "bus": "Voice",
    "vol": 0,
@@ -6516,7 +7575,11 @@
     "res://assets/audio/enemy/thrall/vo_hurt/2.ogg",
     "res://assets/audio/enemy/thrall/vo_hurt/3.ogg",
     "res://assets/audio/enemy/thrall/vo_hurt/4.ogg",
-    "res://assets/audio/enemy/thrall/vo_hurt/5.ogg"
+    "res://assets/audio/enemy/thrall/vo_hurt/5.ogg",
+    "res://assets/audio/enemy/thrall/vo_hurt/6.ogg",
+    "res://assets/audio/enemy/thrall/vo_hurt/7.ogg",
+    "res://assets/audio/enemy/thrall/vo_hurt/8.ogg",
+    "res://assets/audio/enemy/thrall/vo_hurt/9.ogg"
    ],
    "bus": "Voice",
    "vol": -3,
@@ -6534,7 +7597,10 @@
     "res://assets/audio/enemy/thrall/vo_idle/1.ogg",
     "res://assets/audio/enemy/thrall/vo_idle/2.ogg",
     "res://assets/audio/enemy/thrall/vo_idle/3.ogg",
-    "res://assets/audio/enemy/thrall/vo_idle/4.ogg"
+    "res://assets/audio/enemy/thrall/vo_idle/4.ogg",
+    "res://assets/audio/enemy/thrall/vo_idle/5.ogg",
+    "res://assets/audio/enemy/thrall/vo_idle/6.ogg",
+    "res://assets/audio/enemy/thrall/vo_idle/7.ogg"
    ],
    "bus": "Voice",
    "vol": -6,
@@ -6551,7 +7617,8 @@
     "res://assets/audio/enemy/thrall/vo_spot/0.ogg",
     "res://assets/audio/enemy/thrall/vo_spot/1.ogg",
     "res://assets/audio/enemy/thrall/vo_spot/2.ogg",
-    "res://assets/audio/enemy/thrall/vo_spot/3.ogg"
+    "res://assets/audio/enemy/thrall/vo_spot/3.ogg",
+    "res://assets/audio/enemy/thrall/vo_spot/4.ogg"
    ],
    "bus": "Voice",
    "vol": 0,
@@ -6606,7 +7673,10 @@
     "res://assets/audio/enemy/warden/vo_attack/1.ogg",
     "res://assets/audio/enemy/warden/vo_attack/2.ogg",
     "res://assets/audio/enemy/warden/vo_attack/3.ogg",
-    "res://assets/audio/enemy/warden/vo_attack/4.ogg"
+    "res://assets/audio/enemy/warden/vo_attack/4.ogg",
+    "res://assets/audio/enemy/warden/vo_attack/5.ogg",
+    "res://assets/audio/enemy/warden/vo_attack/6.ogg",
+    "res://assets/audio/enemy/warden/vo_attack/7.ogg"
    ],
    "bus": "Voice",
    "vol": -1,
@@ -6623,7 +7693,9 @@
     "res://assets/audio/enemy/warden/vo_death/0.ogg",
     "res://assets/audio/enemy/warden/vo_death/1.ogg",
     "res://assets/audio/enemy/warden/vo_death/2.ogg",
-    "res://assets/audio/enemy/warden/vo_death/3.ogg"
+    "res://assets/audio/enemy/warden/vo_death/3.ogg",
+    "res://assets/audio/enemy/warden/vo_death/4.ogg",
+    "res://assets/audio/enemy/warden/vo_death/5.ogg"
    ],
    "bus": "Voice",
    "vol": 0,
@@ -6642,7 +7714,11 @@
     "res://assets/audio/enemy/warden/vo_hurt/2.ogg",
     "res://assets/audio/enemy/warden/vo_hurt/3.ogg",
     "res://assets/audio/enemy/warden/vo_hurt/4.ogg",
-    "res://assets/audio/enemy/warden/vo_hurt/5.ogg"
+    "res://assets/audio/enemy/warden/vo_hurt/5.ogg",
+    "res://assets/audio/enemy/warden/vo_hurt/6.ogg",
+    "res://assets/audio/enemy/warden/vo_hurt/7.ogg",
+    "res://assets/audio/enemy/warden/vo_hurt/8.ogg",
+    "res://assets/audio/enemy/warden/vo_hurt/9.ogg"
    ],
    "bus": "Voice",
    "vol": -3,
@@ -6660,7 +7736,10 @@
     "res://assets/audio/enemy/warden/vo_idle/1.ogg",
     "res://assets/audio/enemy/warden/vo_idle/2.ogg",
     "res://assets/audio/enemy/warden/vo_idle/3.ogg",
-    "res://assets/audio/enemy/warden/vo_idle/4.ogg"
+    "res://assets/audio/enemy/warden/vo_idle/4.ogg",
+    "res://assets/audio/enemy/warden/vo_idle/5.ogg",
+    "res://assets/audio/enemy/warden/vo_idle/6.ogg",
+    "res://assets/audio/enemy/warden/vo_idle/7.ogg"
    ],
    "bus": "Voice",
    "vol": -6,
@@ -6677,7 +7756,8 @@
     "res://assets/audio/enemy/warden/vo_spot/0.ogg",
     "res://assets/audio/enemy/warden/vo_spot/1.ogg",
     "res://assets/audio/enemy/warden/vo_spot/2.ogg",
-    "res://assets/audio/enemy/warden/vo_spot/3.ogg"
+    "res://assets/audio/enemy/warden/vo_spot/3.ogg",
+    "res://assets/audio/enemy/warden/vo_spot/4.ogg"
    ],
    "bus": "Voice",
    "vol": 0,
@@ -6800,7 +7880,11 @@
     "res://assets/audio/hero/berserker/dash/0.ogg",
     "res://assets/audio/hero/berserker/dash/1.ogg",
     "res://assets/audio/hero/berserker/dash/2.ogg",
-    "res://assets/audio/hero/berserker/dash/3.ogg"
+    "res://assets/audio/hero/berserker/dash/3.ogg",
+    "res://assets/audio/hero/berserker/dash/4.ogg",
+    "res://assets/audio/hero/berserker/dash/5.ogg",
+    "res://assets/audio/hero/berserker/dash/6.ogg",
+    "res://assets/audio/hero/berserker/dash/7.ogg"
    ],
    "bus": "SFX",
    "vol": 0.0,
@@ -6900,7 +7984,11 @@
     "res://assets/audio/hero/berserker/swing1/2.ogg",
     "res://assets/audio/hero/berserker/swing1/3.ogg",
     "res://assets/audio/hero/berserker/swing1/4.ogg",
-    "res://assets/audio/hero/berserker/swing1/5.ogg"
+    "res://assets/audio/hero/berserker/swing1/5.ogg",
+    "res://assets/audio/hero/berserker/swing1/6.ogg",
+    "res://assets/audio/hero/berserker/swing1/7.ogg",
+    "res://assets/audio/hero/berserker/swing1/8.ogg",
+    "res://assets/audio/hero/berserker/swing1/9.ogg"
    ],
    "bus": "SFX",
    "vol": 0.0,
@@ -6919,7 +8007,11 @@
     "res://assets/audio/hero/berserker/swing2/2.ogg",
     "res://assets/audio/hero/berserker/swing2/3.ogg",
     "res://assets/audio/hero/berserker/swing2/4.ogg",
-    "res://assets/audio/hero/berserker/swing2/5.ogg"
+    "res://assets/audio/hero/berserker/swing2/5.ogg",
+    "res://assets/audio/hero/berserker/swing2/6.ogg",
+    "res://assets/audio/hero/berserker/swing2/7.ogg",
+    "res://assets/audio/hero/berserker/swing2/8.ogg",
+    "res://assets/audio/hero/berserker/swing2/9.ogg"
    ],
    "bus": "SFX",
    "vol": 0.0,
@@ -6938,7 +8030,11 @@
     "res://assets/audio/hero/berserker/swing3/2.ogg",
     "res://assets/audio/hero/berserker/swing3/3.ogg",
     "res://assets/audio/hero/berserker/swing3/4.ogg",
-    "res://assets/audio/hero/berserker/swing3/5.ogg"
+    "res://assets/audio/hero/berserker/swing3/5.ogg",
+    "res://assets/audio/hero/berserker/swing3/6.ogg",
+    "res://assets/audio/hero/berserker/swing3/7.ogg",
+    "res://assets/audio/hero/berserker/swing3/8.ogg",
+    "res://assets/audio/hero/berserker/swing3/9.ogg"
    ],
    "bus": "SFX",
    "vol": 2,
@@ -7128,6 +8224,70 @@
    "cat": "voice",
    "desc": "berserker 궁극기 외침(짧게 끊은 함성)"
   },
+  "hero/breath_full": {
+   "files": [
+    "res://assets/audio/hero/breath_full/0.ogg"
+   ],
+   "bus": "UI",
+   "vol": -8,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "ui",
+   "desc": "숨등이 가득 참: 흰빛이 고리 끝까지 차오르며 맑은 화음이 한 번 고요히 울림"
+  },
+  "hero/breath_refill": {
+   "files": [
+    "res://assets/audio/hero/breath_refill/0.ogg",
+    "res://assets/audio/hero/breath_refill/1.ogg"
+   ],
+   "bus": "UI",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "ui",
+   "desc": "등불·거점에서 숨등을 다시 채움: 큰 불의 빛이 흘러 들어오는 따뜻한 쏴아 + 고리가 맑게 닫힘"
+  },
+  "hero/breath_take": {
+   "files": [
+    "res://assets/audio/hero/breath_take/0.ogg",
+    "res://assets/audio/hero/breath_take/1.ogg",
+    "res://assets/audio/hero/breath_take/2.ogg",
+    "res://assets/audio/hero/breath_take/3.ogg",
+    "res://assets/audio/hero/breath_take/4.ogg",
+    "res://assets/audio/hero/breath_take/5.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -12,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "ui",
+   "desc": "쓰러뜨린 적의 빛이 날아와 숨등에 담김: 아주 작은 맑은 음 하나 + 스며드는 숨(자주 들리니 작고 짧게)"
+  },
+  "hero/breath_take_big": {
+   "files": [
+    "res://assets/audio/hero/breath_take_big/0.ogg",
+    "res://assets/audio/hero/breath_take_big/1.ogg",
+    "res://assets/audio/hero/breath_take_big/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "ui",
+   "desc": "정예·네임드·보스의 빛이 담김: 두세 음이 이어 올라가며 숨등이 크게 들이쉼"
+  },
   "hero/cloth": {
    "files": [
     "res://assets/audio/hero/cloth/0.ogg",
@@ -7259,7 +8419,11 @@
     "res://assets/audio/hero/hunter/dash/0.ogg",
     "res://assets/audio/hero/hunter/dash/1.ogg",
     "res://assets/audio/hero/hunter/dash/2.ogg",
-    "res://assets/audio/hero/hunter/dash/3.ogg"
+    "res://assets/audio/hero/hunter/dash/3.ogg",
+    "res://assets/audio/hero/hunter/dash/4.ogg",
+    "res://assets/audio/hero/hunter/dash/5.ogg",
+    "res://assets/audio/hero/hunter/dash/6.ogg",
+    "res://assets/audio/hero/hunter/dash/7.ogg"
    ],
    "bus": "SFX",
    "vol": 0.0,
@@ -7280,7 +8444,11 @@
     "res://assets/audio/hero/hunter/shot/4.ogg",
     "res://assets/audio/hero/hunter/shot/5.ogg",
     "res://assets/audio/hero/hunter/shot/6.ogg",
-    "res://assets/audio/hero/hunter/shot/7.ogg"
+    "res://assets/audio/hero/hunter/shot/7.ogg",
+    "res://assets/audio/hero/hunter/shot/8.ogg",
+    "res://assets/audio/hero/hunter/shot/9.ogg",
+    "res://assets/audio/hero/hunter/shot/10.ogg",
+    "res://assets/audio/hero/hunter/shot/11.ogg"
    ],
    "bus": "SFX",
    "vol": 0.0,
@@ -7494,7 +8662,11 @@
     "res://assets/audio/hero/hurt_body/2.ogg",
     "res://assets/audio/hero/hurt_body/3.ogg",
     "res://assets/audio/hero/hurt_body/4.ogg",
-    "res://assets/audio/hero/hurt_body/5.ogg"
+    "res://assets/audio/hero/hurt_body/5.ogg",
+    "res://assets/audio/hero/hurt_body/6.ogg",
+    "res://assets/audio/hero/hurt_body/7.ogg",
+    "res://assets/audio/hero/hurt_body/8.ogg",
+    "res://assets/audio/hero/hurt_body/9.ogg"
    ],
    "bus": "SFX",
    "vol": 5,
@@ -7857,7 +9029,13 @@
     "res://assets/audio/hero/step_ancient_run/4.ogg",
     "res://assets/audio/hero/step_ancient_run/5.ogg",
     "res://assets/audio/hero/step_ancient_run/6.ogg",
-    "res://assets/audio/hero/step_ancient_run/7.ogg"
+    "res://assets/audio/hero/step_ancient_run/7.ogg",
+    "res://assets/audio/hero/step_ancient_run/8.ogg",
+    "res://assets/audio/hero/step_ancient_run/9.ogg",
+    "res://assets/audio/hero/step_ancient_run/10.ogg",
+    "res://assets/audio/hero/step_ancient_run/11.ogg",
+    "res://assets/audio/hero/step_ancient_run/12.ogg",
+    "res://assets/audio/hero/step_ancient_run/13.ogg"
    ],
    "bus": "SFX",
    "vol": 0.0,
@@ -7878,7 +9056,13 @@
     "res://assets/audio/hero/step_ancient_walk/4.ogg",
     "res://assets/audio/hero/step_ancient_walk/5.ogg",
     "res://assets/audio/hero/step_ancient_walk/6.ogg",
-    "res://assets/audio/hero/step_ancient_walk/7.ogg"
+    "res://assets/audio/hero/step_ancient_walk/7.ogg",
+    "res://assets/audio/hero/step_ancient_walk/8.ogg",
+    "res://assets/audio/hero/step_ancient_walk/9.ogg",
+    "res://assets/audio/hero/step_ancient_walk/10.ogg",
+    "res://assets/audio/hero/step_ancient_walk/11.ogg",
+    "res://assets/audio/hero/step_ancient_walk/12.ogg",
+    "res://assets/audio/hero/step_ancient_walk/13.ogg"
    ],
    "bus": "SFX",
    "vol": 0.0,
@@ -7899,7 +9083,13 @@
     "res://assets/audio/hero/step_ash_run/4.ogg",
     "res://assets/audio/hero/step_ash_run/5.ogg",
     "res://assets/audio/hero/step_ash_run/6.ogg",
-    "res://assets/audio/hero/step_ash_run/7.ogg"
+    "res://assets/audio/hero/step_ash_run/7.ogg",
+    "res://assets/audio/hero/step_ash_run/8.ogg",
+    "res://assets/audio/hero/step_ash_run/9.ogg",
+    "res://assets/audio/hero/step_ash_run/10.ogg",
+    "res://assets/audio/hero/step_ash_run/11.ogg",
+    "res://assets/audio/hero/step_ash_run/12.ogg",
+    "res://assets/audio/hero/step_ash_run/13.ogg"
    ],
    "bus": "SFX",
    "vol": 0.0,
@@ -7920,7 +9110,13 @@
     "res://assets/audio/hero/step_ash_walk/4.ogg",
     "res://assets/audio/hero/step_ash_walk/5.ogg",
     "res://assets/audio/hero/step_ash_walk/6.ogg",
-    "res://assets/audio/hero/step_ash_walk/7.ogg"
+    "res://assets/audio/hero/step_ash_walk/7.ogg",
+    "res://assets/audio/hero/step_ash_walk/8.ogg",
+    "res://assets/audio/hero/step_ash_walk/9.ogg",
+    "res://assets/audio/hero/step_ash_walk/10.ogg",
+    "res://assets/audio/hero/step_ash_walk/11.ogg",
+    "res://assets/audio/hero/step_ash_walk/12.ogg",
+    "res://assets/audio/hero/step_ash_walk/13.ogg"
    ],
    "bus": "SFX",
    "vol": 0.0,
@@ -7941,7 +9137,13 @@
     "res://assets/audio/hero/step_crystal_run/4.ogg",
     "res://assets/audio/hero/step_crystal_run/5.ogg",
     "res://assets/audio/hero/step_crystal_run/6.ogg",
-    "res://assets/audio/hero/step_crystal_run/7.ogg"
+    "res://assets/audio/hero/step_crystal_run/7.ogg",
+    "res://assets/audio/hero/step_crystal_run/8.ogg",
+    "res://assets/audio/hero/step_crystal_run/9.ogg",
+    "res://assets/audio/hero/step_crystal_run/10.ogg",
+    "res://assets/audio/hero/step_crystal_run/11.ogg",
+    "res://assets/audio/hero/step_crystal_run/12.ogg",
+    "res://assets/audio/hero/step_crystal_run/13.ogg"
    ],
    "bus": "SFX",
    "vol": 0.0,
@@ -7962,7 +9164,13 @@
     "res://assets/audio/hero/step_crystal_walk/4.ogg",
     "res://assets/audio/hero/step_crystal_walk/5.ogg",
     "res://assets/audio/hero/step_crystal_walk/6.ogg",
-    "res://assets/audio/hero/step_crystal_walk/7.ogg"
+    "res://assets/audio/hero/step_crystal_walk/7.ogg",
+    "res://assets/audio/hero/step_crystal_walk/8.ogg",
+    "res://assets/audio/hero/step_crystal_walk/9.ogg",
+    "res://assets/audio/hero/step_crystal_walk/10.ogg",
+    "res://assets/audio/hero/step_crystal_walk/11.ogg",
+    "res://assets/audio/hero/step_crystal_walk/12.ogg",
+    "res://assets/audio/hero/step_crystal_walk/13.ogg"
    ],
    "bus": "SFX",
    "vol": 0.0,
@@ -7983,7 +9191,13 @@
     "res://assets/audio/hero/step_grass_run/4.ogg",
     "res://assets/audio/hero/step_grass_run/5.ogg",
     "res://assets/audio/hero/step_grass_run/6.ogg",
-    "res://assets/audio/hero/step_grass_run/7.ogg"
+    "res://assets/audio/hero/step_grass_run/7.ogg",
+    "res://assets/audio/hero/step_grass_run/8.ogg",
+    "res://assets/audio/hero/step_grass_run/9.ogg",
+    "res://assets/audio/hero/step_grass_run/10.ogg",
+    "res://assets/audio/hero/step_grass_run/11.ogg",
+    "res://assets/audio/hero/step_grass_run/12.ogg",
+    "res://assets/audio/hero/step_grass_run/13.ogg"
    ],
    "bus": "SFX",
    "vol": 0.0,
@@ -8004,7 +9218,13 @@
     "res://assets/audio/hero/step_grass_walk/4.ogg",
     "res://assets/audio/hero/step_grass_walk/5.ogg",
     "res://assets/audio/hero/step_grass_walk/6.ogg",
-    "res://assets/audio/hero/step_grass_walk/7.ogg"
+    "res://assets/audio/hero/step_grass_walk/7.ogg",
+    "res://assets/audio/hero/step_grass_walk/8.ogg",
+    "res://assets/audio/hero/step_grass_walk/9.ogg",
+    "res://assets/audio/hero/step_grass_walk/10.ogg",
+    "res://assets/audio/hero/step_grass_walk/11.ogg",
+    "res://assets/audio/hero/step_grass_walk/12.ogg",
+    "res://assets/audio/hero/step_grass_walk/13.ogg"
    ],
    "bus": "SFX",
    "vol": 0.0,
@@ -8025,7 +9245,13 @@
     "res://assets/audio/hero/step_gravel_run/4.ogg",
     "res://assets/audio/hero/step_gravel_run/5.ogg",
     "res://assets/audio/hero/step_gravel_run/6.ogg",
-    "res://assets/audio/hero/step_gravel_run/7.ogg"
+    "res://assets/audio/hero/step_gravel_run/7.ogg",
+    "res://assets/audio/hero/step_gravel_run/8.ogg",
+    "res://assets/audio/hero/step_gravel_run/9.ogg",
+    "res://assets/audio/hero/step_gravel_run/10.ogg",
+    "res://assets/audio/hero/step_gravel_run/11.ogg",
+    "res://assets/audio/hero/step_gravel_run/12.ogg",
+    "res://assets/audio/hero/step_gravel_run/13.ogg"
    ],
    "bus": "SFX",
    "vol": 0.0,
@@ -8046,7 +9272,13 @@
     "res://assets/audio/hero/step_gravel_walk/4.ogg",
     "res://assets/audio/hero/step_gravel_walk/5.ogg",
     "res://assets/audio/hero/step_gravel_walk/6.ogg",
-    "res://assets/audio/hero/step_gravel_walk/7.ogg"
+    "res://assets/audio/hero/step_gravel_walk/7.ogg",
+    "res://assets/audio/hero/step_gravel_walk/8.ogg",
+    "res://assets/audio/hero/step_gravel_walk/9.ogg",
+    "res://assets/audio/hero/step_gravel_walk/10.ogg",
+    "res://assets/audio/hero/step_gravel_walk/11.ogg",
+    "res://assets/audio/hero/step_gravel_walk/12.ogg",
+    "res://assets/audio/hero/step_gravel_walk/13.ogg"
    ],
    "bus": "SFX",
    "vol": 0.0,
@@ -8067,7 +9299,13 @@
     "res://assets/audio/hero/step_stone_run/4.ogg",
     "res://assets/audio/hero/step_stone_run/5.ogg",
     "res://assets/audio/hero/step_stone_run/6.ogg",
-    "res://assets/audio/hero/step_stone_run/7.ogg"
+    "res://assets/audio/hero/step_stone_run/7.ogg",
+    "res://assets/audio/hero/step_stone_run/8.ogg",
+    "res://assets/audio/hero/step_stone_run/9.ogg",
+    "res://assets/audio/hero/step_stone_run/10.ogg",
+    "res://assets/audio/hero/step_stone_run/11.ogg",
+    "res://assets/audio/hero/step_stone_run/12.ogg",
+    "res://assets/audio/hero/step_stone_run/13.ogg"
    ],
    "bus": "SFX",
    "vol": 0.0,
@@ -8088,7 +9326,13 @@
     "res://assets/audio/hero/step_stone_walk/4.ogg",
     "res://assets/audio/hero/step_stone_walk/5.ogg",
     "res://assets/audio/hero/step_stone_walk/6.ogg",
-    "res://assets/audio/hero/step_stone_walk/7.ogg"
+    "res://assets/audio/hero/step_stone_walk/7.ogg",
+    "res://assets/audio/hero/step_stone_walk/8.ogg",
+    "res://assets/audio/hero/step_stone_walk/9.ogg",
+    "res://assets/audio/hero/step_stone_walk/10.ogg",
+    "res://assets/audio/hero/step_stone_walk/11.ogg",
+    "res://assets/audio/hero/step_stone_walk/12.ogg",
+    "res://assets/audio/hero/step_stone_walk/13.ogg"
    ],
    "bus": "SFX",
    "vol": 0.0,
@@ -8109,7 +9353,13 @@
     "res://assets/audio/hero/step_wood_run/4.ogg",
     "res://assets/audio/hero/step_wood_run/5.ogg",
     "res://assets/audio/hero/step_wood_run/6.ogg",
-    "res://assets/audio/hero/step_wood_run/7.ogg"
+    "res://assets/audio/hero/step_wood_run/7.ogg",
+    "res://assets/audio/hero/step_wood_run/8.ogg",
+    "res://assets/audio/hero/step_wood_run/9.ogg",
+    "res://assets/audio/hero/step_wood_run/10.ogg",
+    "res://assets/audio/hero/step_wood_run/11.ogg",
+    "res://assets/audio/hero/step_wood_run/12.ogg",
+    "res://assets/audio/hero/step_wood_run/13.ogg"
    ],
    "bus": "SFX",
    "vol": 0.0,
@@ -8130,7 +9380,13 @@
     "res://assets/audio/hero/step_wood_walk/4.ogg",
     "res://assets/audio/hero/step_wood_walk/5.ogg",
     "res://assets/audio/hero/step_wood_walk/6.ogg",
-    "res://assets/audio/hero/step_wood_walk/7.ogg"
+    "res://assets/audio/hero/step_wood_walk/7.ogg",
+    "res://assets/audio/hero/step_wood_walk/8.ogg",
+    "res://assets/audio/hero/step_wood_walk/9.ogg",
+    "res://assets/audio/hero/step_wood_walk/10.ogg",
+    "res://assets/audio/hero/step_wood_walk/11.ogg",
+    "res://assets/audio/hero/step_wood_walk/12.ogg",
+    "res://assets/audio/hero/step_wood_walk/13.ogg"
    ],
    "bus": "SFX",
    "vol": 0.0,
@@ -8149,7 +9405,11 @@
     "res://assets/audio/hit/arrow_crystal/2.ogg",
     "res://assets/audio/hit/arrow_crystal/3.ogg",
     "res://assets/audio/hit/arrow_crystal/4.ogg",
-    "res://assets/audio/hit/arrow_crystal/5.ogg"
+    "res://assets/audio/hit/arrow_crystal/5.ogg",
+    "res://assets/audio/hit/arrow_crystal/6.ogg",
+    "res://assets/audio/hit/arrow_crystal/7.ogg",
+    "res://assets/audio/hit/arrow_crystal/8.ogg",
+    "res://assets/audio/hit/arrow_crystal/9.ogg"
    ],
    "bus": "SFX",
    "vol": -1,
@@ -8168,7 +9428,11 @@
     "res://assets/audio/hit/arrow_flesh/2.ogg",
     "res://assets/audio/hit/arrow_flesh/3.ogg",
     "res://assets/audio/hit/arrow_flesh/4.ogg",
-    "res://assets/audio/hit/arrow_flesh/5.ogg"
+    "res://assets/audio/hit/arrow_flesh/5.ogg",
+    "res://assets/audio/hit/arrow_flesh/6.ogg",
+    "res://assets/audio/hit/arrow_flesh/7.ogg",
+    "res://assets/audio/hit/arrow_flesh/8.ogg",
+    "res://assets/audio/hit/arrow_flesh/9.ogg"
    ],
    "bus": "SFX",
    "vol": -1,
@@ -8187,7 +9451,11 @@
     "res://assets/audio/hit/arrow_husk/2.ogg",
     "res://assets/audio/hit/arrow_husk/3.ogg",
     "res://assets/audio/hit/arrow_husk/4.ogg",
-    "res://assets/audio/hit/arrow_husk/5.ogg"
+    "res://assets/audio/hit/arrow_husk/5.ogg",
+    "res://assets/audio/hit/arrow_husk/6.ogg",
+    "res://assets/audio/hit/arrow_husk/7.ogg",
+    "res://assets/audio/hit/arrow_husk/8.ogg",
+    "res://assets/audio/hit/arrow_husk/9.ogg"
    ],
    "bus": "SFX",
    "vol": -1,
@@ -8206,7 +9474,11 @@
     "res://assets/audio/hit/arrow_metal/2.ogg",
     "res://assets/audio/hit/arrow_metal/3.ogg",
     "res://assets/audio/hit/arrow_metal/4.ogg",
-    "res://assets/audio/hit/arrow_metal/5.ogg"
+    "res://assets/audio/hit/arrow_metal/5.ogg",
+    "res://assets/audio/hit/arrow_metal/6.ogg",
+    "res://assets/audio/hit/arrow_metal/7.ogg",
+    "res://assets/audio/hit/arrow_metal/8.ogg",
+    "res://assets/audio/hit/arrow_metal/9.ogg"
    ],
    "bus": "SFX",
    "vol": -1,
@@ -8225,7 +9497,11 @@
     "res://assets/audio/hit/arrow_stone/2.ogg",
     "res://assets/audio/hit/arrow_stone/3.ogg",
     "res://assets/audio/hit/arrow_stone/4.ogg",
-    "res://assets/audio/hit/arrow_stone/5.ogg"
+    "res://assets/audio/hit/arrow_stone/5.ogg",
+    "res://assets/audio/hit/arrow_stone/6.ogg",
+    "res://assets/audio/hit/arrow_stone/7.ogg",
+    "res://assets/audio/hit/arrow_stone/8.ogg",
+    "res://assets/audio/hit/arrow_stone/9.ogg"
    ],
    "bus": "SFX",
    "vol": -1,
@@ -8244,7 +9520,11 @@
     "res://assets/audio/hit/arrow_wood/2.ogg",
     "res://assets/audio/hit/arrow_wood/3.ogg",
     "res://assets/audio/hit/arrow_wood/4.ogg",
-    "res://assets/audio/hit/arrow_wood/5.ogg"
+    "res://assets/audio/hit/arrow_wood/5.ogg",
+    "res://assets/audio/hit/arrow_wood/6.ogg",
+    "res://assets/audio/hit/arrow_wood/7.ogg",
+    "res://assets/audio/hit/arrow_wood/8.ogg",
+    "res://assets/audio/hit/arrow_wood/9.ogg"
    ],
    "bus": "SFX",
    "vol": -1,
@@ -8265,7 +9545,11 @@
     "res://assets/audio/hit/blade_crystal/4.ogg",
     "res://assets/audio/hit/blade_crystal/5.ogg",
     "res://assets/audio/hit/blade_crystal/6.ogg",
-    "res://assets/audio/hit/blade_crystal/7.ogg"
+    "res://assets/audio/hit/blade_crystal/7.ogg",
+    "res://assets/audio/hit/blade_crystal/8.ogg",
+    "res://assets/audio/hit/blade_crystal/9.ogg",
+    "res://assets/audio/hit/blade_crystal/10.ogg",
+    "res://assets/audio/hit/blade_crystal/11.ogg"
    ],
    "bus": "SFX",
    "vol": 0.0,
@@ -8304,7 +9588,11 @@
     "res://assets/audio/hit/blade_flesh/4.ogg",
     "res://assets/audio/hit/blade_flesh/5.ogg",
     "res://assets/audio/hit/blade_flesh/6.ogg",
-    "res://assets/audio/hit/blade_flesh/7.ogg"
+    "res://assets/audio/hit/blade_flesh/7.ogg",
+    "res://assets/audio/hit/blade_flesh/8.ogg",
+    "res://assets/audio/hit/blade_flesh/9.ogg",
+    "res://assets/audio/hit/blade_flesh/10.ogg",
+    "res://assets/audio/hit/blade_flesh/11.ogg"
    ],
    "bus": "SFX",
    "vol": 0.0,
@@ -8343,7 +9631,11 @@
     "res://assets/audio/hit/blade_husk/4.ogg",
     "res://assets/audio/hit/blade_husk/5.ogg",
     "res://assets/audio/hit/blade_husk/6.ogg",
-    "res://assets/audio/hit/blade_husk/7.ogg"
+    "res://assets/audio/hit/blade_husk/7.ogg",
+    "res://assets/audio/hit/blade_husk/8.ogg",
+    "res://assets/audio/hit/blade_husk/9.ogg",
+    "res://assets/audio/hit/blade_husk/10.ogg",
+    "res://assets/audio/hit/blade_husk/11.ogg"
    ],
    "bus": "SFX",
    "vol": 0.0,
@@ -8382,7 +9674,11 @@
     "res://assets/audio/hit/blade_metal/4.ogg",
     "res://assets/audio/hit/blade_metal/5.ogg",
     "res://assets/audio/hit/blade_metal/6.ogg",
-    "res://assets/audio/hit/blade_metal/7.ogg"
+    "res://assets/audio/hit/blade_metal/7.ogg",
+    "res://assets/audio/hit/blade_metal/8.ogg",
+    "res://assets/audio/hit/blade_metal/9.ogg",
+    "res://assets/audio/hit/blade_metal/10.ogg",
+    "res://assets/audio/hit/blade_metal/11.ogg"
    ],
    "bus": "SFX",
    "vol": 0.0,
@@ -8421,7 +9717,11 @@
     "res://assets/audio/hit/blade_stone/4.ogg",
     "res://assets/audio/hit/blade_stone/5.ogg",
     "res://assets/audio/hit/blade_stone/6.ogg",
-    "res://assets/audio/hit/blade_stone/7.ogg"
+    "res://assets/audio/hit/blade_stone/7.ogg",
+    "res://assets/audio/hit/blade_stone/8.ogg",
+    "res://assets/audio/hit/blade_stone/9.ogg",
+    "res://assets/audio/hit/blade_stone/10.ogg",
+    "res://assets/audio/hit/blade_stone/11.ogg"
    ],
    "bus": "SFX",
    "vol": 0.0,
@@ -8460,7 +9760,11 @@
     "res://assets/audio/hit/blade_wood/4.ogg",
     "res://assets/audio/hit/blade_wood/5.ogg",
     "res://assets/audio/hit/blade_wood/6.ogg",
-    "res://assets/audio/hit/blade_wood/7.ogg"
+    "res://assets/audio/hit/blade_wood/7.ogg",
+    "res://assets/audio/hit/blade_wood/8.ogg",
+    "res://assets/audio/hit/blade_wood/9.ogg",
+    "res://assets/audio/hit/blade_wood/10.ogg",
+    "res://assets/audio/hit/blade_wood/11.ogg"
    ],
    "bus": "SFX",
    "vol": 0.0,
@@ -8497,7 +9801,11 @@
     "res://assets/audio/hit/rune_crystal/2.ogg",
     "res://assets/audio/hit/rune_crystal/3.ogg",
     "res://assets/audio/hit/rune_crystal/4.ogg",
-    "res://assets/audio/hit/rune_crystal/5.ogg"
+    "res://assets/audio/hit/rune_crystal/5.ogg",
+    "res://assets/audio/hit/rune_crystal/6.ogg",
+    "res://assets/audio/hit/rune_crystal/7.ogg",
+    "res://assets/audio/hit/rune_crystal/8.ogg",
+    "res://assets/audio/hit/rune_crystal/9.ogg"
    ],
    "bus": "SFX",
    "vol": -1,
@@ -8516,7 +9824,11 @@
     "res://assets/audio/hit/rune_flesh/2.ogg",
     "res://assets/audio/hit/rune_flesh/3.ogg",
     "res://assets/audio/hit/rune_flesh/4.ogg",
-    "res://assets/audio/hit/rune_flesh/5.ogg"
+    "res://assets/audio/hit/rune_flesh/5.ogg",
+    "res://assets/audio/hit/rune_flesh/6.ogg",
+    "res://assets/audio/hit/rune_flesh/7.ogg",
+    "res://assets/audio/hit/rune_flesh/8.ogg",
+    "res://assets/audio/hit/rune_flesh/9.ogg"
    ],
    "bus": "SFX",
    "vol": -1,
@@ -8535,7 +9847,11 @@
     "res://assets/audio/hit/rune_husk/2.ogg",
     "res://assets/audio/hit/rune_husk/3.ogg",
     "res://assets/audio/hit/rune_husk/4.ogg",
-    "res://assets/audio/hit/rune_husk/5.ogg"
+    "res://assets/audio/hit/rune_husk/5.ogg",
+    "res://assets/audio/hit/rune_husk/6.ogg",
+    "res://assets/audio/hit/rune_husk/7.ogg",
+    "res://assets/audio/hit/rune_husk/8.ogg",
+    "res://assets/audio/hit/rune_husk/9.ogg"
    ],
    "bus": "SFX",
    "vol": -1,
@@ -8554,7 +9870,11 @@
     "res://assets/audio/hit/rune_metal/2.ogg",
     "res://assets/audio/hit/rune_metal/3.ogg",
     "res://assets/audio/hit/rune_metal/4.ogg",
-    "res://assets/audio/hit/rune_metal/5.ogg"
+    "res://assets/audio/hit/rune_metal/5.ogg",
+    "res://assets/audio/hit/rune_metal/6.ogg",
+    "res://assets/audio/hit/rune_metal/7.ogg",
+    "res://assets/audio/hit/rune_metal/8.ogg",
+    "res://assets/audio/hit/rune_metal/9.ogg"
    ],
    "bus": "SFX",
    "vol": -1,
@@ -8573,7 +9893,11 @@
     "res://assets/audio/hit/rune_stone/2.ogg",
     "res://assets/audio/hit/rune_stone/3.ogg",
     "res://assets/audio/hit/rune_stone/4.ogg",
-    "res://assets/audio/hit/rune_stone/5.ogg"
+    "res://assets/audio/hit/rune_stone/5.ogg",
+    "res://assets/audio/hit/rune_stone/6.ogg",
+    "res://assets/audio/hit/rune_stone/7.ogg",
+    "res://assets/audio/hit/rune_stone/8.ogg",
+    "res://assets/audio/hit/rune_stone/9.ogg"
    ],
    "bus": "SFX",
    "vol": -1,
@@ -8592,7 +9916,11 @@
     "res://assets/audio/hit/rune_wood/2.ogg",
     "res://assets/audio/hit/rune_wood/3.ogg",
     "res://assets/audio/hit/rune_wood/4.ogg",
-    "res://assets/audio/hit/rune_wood/5.ogg"
+    "res://assets/audio/hit/rune_wood/5.ogg",
+    "res://assets/audio/hit/rune_wood/6.ogg",
+    "res://assets/audio/hit/rune_wood/7.ogg",
+    "res://assets/audio/hit/rune_wood/8.ogg",
+    "res://assets/audio/hit/rune_wood/9.ogg"
    ],
    "bus": "SFX",
    "vol": -1,
@@ -8981,7 +10309,11 @@
     "res://assets/audio/loot/pickup/0.ogg",
     "res://assets/audio/loot/pickup/1.ogg",
     "res://assets/audio/loot/pickup/2.ogg",
-    "res://assets/audio/loot/pickup/3.ogg"
+    "res://assets/audio/loot/pickup/3.ogg",
+    "res://assets/audio/loot/pickup/4.ogg",
+    "res://assets/audio/loot/pickup/5.ogg",
+    "res://assets/audio/loot/pickup/6.ogg",
+    "res://assets/audio/loot/pickup/7.ogg"
    ],
    "bus": "SFX",
    "vol": -4,
@@ -8998,7 +10330,9 @@
     "res://assets/audio/loot/pickup_coin/0.ogg",
     "res://assets/audio/loot/pickup_coin/1.ogg",
     "res://assets/audio/loot/pickup_coin/2.ogg",
-    "res://assets/audio/loot/pickup_coin/3.ogg"
+    "res://assets/audio/loot/pickup_coin/3.ogg",
+    "res://assets/audio/loot/pickup_coin/4.ogg",
+    "res://assets/audio/loot/pickup_coin/5.ogg"
    ],
    "bus": "SFX",
    "vol": -4,
@@ -9072,6 +10406,20 @@
    "dist": 30.0,
    "cat": "music",
    "desc": "배경음 — 대심연 가장자리"
+  },
+  "music/abyss_vista": {
+   "files": [
+    "res://assets/audio/music/abyss_vista/0.ogg"
+   ],
+   "bus": "Music",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": true,
+   "dist": 30.0,
+   "cat": "music",
+   "desc": "배경음 — 대심연 전망(발밑의 수도를 내려다볼 때만). 평소·싸움에는 음악 없음(깊이_고요 규칙)"
   },
   "music/boss": {
    "files": [
@@ -9198,6 +10546,20 @@
    "dist": 30.0,
    "cat": "music",
    "desc": "배경음 — 속삭이는 균열"
+  },
+  "music/sting_abyss_still": {
+   "files": [
+    "res://assets/audio/music/sting_abyss_still/0.ogg"
+   ],
+   "bus": "Music",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "sting",
+   "desc": "대심연 「멈춰 서는 곳」에 들어섬: 아주 낮은 현 한 숨(놀래키지 않게 4초에 걸쳐 열렸다 닫힘)"
   },
   "music/sting_death": {
    "files": [
@@ -9342,6 +10704,201 @@
    "dist": 22,
    "cat": "skill",
    "desc": "룬 탄이 나는 소리(작은 불꽃 덩이가 웅)"
+  },
+  "reach/fuse_blast": {
+   "files": [
+    "res://assets/audio/reach/fuse_blast/0.ogg",
+    "res://assets/audio/reach/fuse_blast/1.ogg",
+    "res://assets/audio/reach/fuse_blast/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 3,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "impact",
+   "desc": "늦게 터진 화약: 마른 폭발 + 흙·돌 비"
+  },
+  "reach/fuse_plant": {
+   "files": [
+    "res://assets/audio/reach/fuse_plant/0.ogg",
+    "res://assets/audio/reach/fuse_plant/1.ogg",
+    "res://assets/audio/reach/fuse_plant/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "tell",
+   "desc": "화약이 박힘(「늦게 터지는 화약」): 땅에 툭 박히는 쇠 + 심지가 치익 타들어 감(터질 때까지 이어짐)"
+  },
+  "reach/sky_fall_bone": {
+   "files": [
+    "res://assets/audio/reach/sky_fall_bone/0.ogg",
+    "res://assets/audio/reach/sky_fall_bone/1.ogg",
+    "res://assets/audio/reach/sky_fall_bone/2.ogg",
+    "res://assets/audio/reach/sky_fall_bone/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 1,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": true,
+   "loop": false,
+   "dist": 30,
+   "cat": "tell",
+   "desc": "뼈가 떨어져 내려옴(묘역 「뼈 비」): 내려앉기 0.5초 전부터 바람이 커지고 낮아짐 + 뼈끼리 달그락"
+  },
+  "reach/sky_fall_crystal": {
+   "files": [
+    "res://assets/audio/reach/sky_fall_crystal/0.ogg",
+    "res://assets/audio/reach/sky_fall_crystal/1.ogg",
+    "res://assets/audio/reach/sky_fall_crystal/2.ogg",
+    "res://assets/audio/reach/sky_fall_crystal/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 5,
+   "pos": true,
+   "loop": false,
+   "dist": 30,
+   "cat": "tell",
+   "desc": "결정이 떨어져 내려옴(결정 균열 「결정 낙하」): 떨어지는 바람 + 결정이 공기를 가르며 우는 높은 울림(내려갈수록 낮아짐)"
+  },
+  "reach/sky_fall_rock": {
+   "files": [
+    "res://assets/audio/reach/sky_fall_rock/0.ogg",
+    "res://assets/audio/reach/sky_fall_rock/1.ogg",
+    "res://assets/audio/reach/sky_fall_rock/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 1,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": true,
+   "loop": false,
+   "dist": 30,
+   "cat": "tell",
+   "desc": "돌·쇠붙이가 떨어져 내려옴(그 밖의 하늘 공격)"
+  },
+  "reach/sky_land_bone": {
+   "files": [
+    "res://assets/audio/reach/sky_land_bone/0.ogg",
+    "res://assets/audio/reach/sky_land_bone/1.ogg",
+    "res://assets/audio/reach/sky_land_bone/2.ogg",
+    "res://assets/audio/reach/sky_land_bone/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": true,
+   "loop": false,
+   "dist": 34,
+   "cat": "impact",
+   "desc": "뼈가 땅에 박힘: 둔한 쿵 + 뼈 무더기가 흩어지며 달그락·흙 튐"
+  },
+  "reach/sky_land_crystal": {
+   "files": [
+    "res://assets/audio/reach/sky_land_crystal/0.ogg",
+    "res://assets/audio/reach/sky_land_crystal/1.ogg",
+    "res://assets/audio/reach/sky_land_crystal/2.ogg",
+    "res://assets/audio/reach/sky_land_crystal/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 5,
+   "pos": true,
+   "loop": false,
+   "dist": 34,
+   "cat": "impact",
+   "desc": "결정이 땅에 박혀 깨짐: 쿵 + 유리 깨짐 + 파편 짤랑"
+  },
+  "reach/sky_land_rock": {
+   "files": [
+    "res://assets/audio/reach/sky_land_rock/0.ogg",
+    "res://assets/audio/reach/sky_land_rock/1.ogg",
+    "res://assets/audio/reach/sky_land_rock/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": true,
+   "loop": false,
+   "dist": 34,
+   "cat": "impact",
+   "desc": "돌이 땅에 박힘: 쿵 + 부서짐"
+  },
+  "reach/sky_launch": {
+   "files": [
+    "res://assets/audio/reach/sky_launch/0.ogg",
+    "res://assets/audio/reach/sky_launch/1.ogg",
+    "res://assets/audio/reach/sky_launch/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -1,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "tell",
+   "desc": "하늘로 쏘아 올림: 보스가 무언가를 높이 던져 올림 — 무거운 위로 가는 바람 + 손을 떠나는 덜컥(공중 공격의 시작을 귀로)"
+  },
+  "reach/under_burst": {
+   "files": [
+    "res://assets/audio/reach/under_burst/0.ogg",
+    "res://assets/audio/reach/under_burst/1.ogg",
+    "res://assets/audio/reach/under_burst/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 3,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 36,
+   "cat": "impact",
+   "desc": "땅이 터지며 입이 솟아 다묾: 흙 터짐 + 젖은 살이 콱 닫힘 + 낮은 숨"
+  },
+  "reach/under_run": {
+   "files": [
+    "res://assets/audio/reach/under_run/0.ogg",
+    "res://assets/audio/reach/under_run/1.ogg",
+    "res://assets/audio/reach/under_run/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 1,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30,
+   "cat": "tell",
+   "desc": "땅속을 달려옴(「땅속의 입」): 발밑을 긁는 낮은 우르릉이 커지다 멎음 — 솟기 직전 한 박 조용"
+  },
+  "reach/wall_rise": {
+   "files": [
+    "res://assets/audio/reach/wall_rise/0.ogg",
+    "res://assets/audio/reach/wall_rise/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 1,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "tell",
+   "desc": "룬 벽이 솟아 밀려옴(「밀려오는 룬 벽」): 돌이 땅을 밀고 올라오는 갈림 + 어긋난 룬 음이 벽 따라 우는 소리(2초) — 빈틈 쪽은 조용"
   },
   "rune/glyph_fly": {
    "files": [
@@ -10550,7 +12107,7 @@
    "loop": false,
    "dist": 30,
    "cat": "tell",
-   "desc": "적 룬 예고(시험: 거구): 공격 준비 동안 반음 어긋난 두 음이 맥놀이하며 차오름 — 이 음이 뚝 끊기는 순간이 피할 때"
+   "desc": "적 룬 예고(시험: 거구): 공격 준비 동안 50센트 어긋난 두 음이 맥놀이하며 차오름 — 이 음이 뚝 끊기는 순간이 피할 때"
   },
   "tell/swing": {
    "files": [
@@ -11003,33 +12560,35 @@
    "files": [
     "res://assets/audio/ui/window_close/0.ogg",
     "res://assets/audio/ui/window_close/1.ogg",
-    "res://assets/audio/ui/window_close/2.ogg"
+    "res://assets/audio/ui/window_close/2.ogg",
+    "res://assets/audio/ui/window_close/3.ogg"
    ],
    "bus": "UI",
-   "vol": -5,
+   "vol": -7,
    "pitch": 0.02,
    "max": 2,
    "pos": false,
    "loop": false,
    "dist": 30.0,
    "cat": "ui",
-   "desc": "창 닫힘(책을 덮음)"
+   "desc": "창 닫힘: 룬빛이 숨을 거두고 돌판이 가볍게 닫혀 앉음(톡)"
   },
   "ui/window_open": {
    "files": [
     "res://assets/audio/ui/window_open/0.ogg",
     "res://assets/audio/ui/window_open/1.ogg",
-    "res://assets/audio/ui/window_open/2.ogg"
+    "res://assets/audio/ui/window_open/2.ogg",
+    "res://assets/audio/ui/window_open/3.ogg"
    ],
    "bus": "UI",
-   "vol": -4,
+   "vol": -6,
    "pitch": 0.02,
    "max": 2,
    "pos": false,
    "loop": false,
    "dist": 30.0,
    "cat": "ui",
-   "desc": "창 열림(가죽 장정 책을 펼침)"
+   "desc": "창 열림(UI 기준서 「주워 든 고대 룬 기구」·잿빛 판화/돌판): 돌판이 짧게 밀리며 열리고 판 속 룬빛이 낮게 켜짐 — 책 소리(중세 느낌)를 뺌"
   },
   "ui/xp_gain": {
    "files": [
@@ -11046,6 +12605,21 @@
    "dist": 30.0,
    "cat": "ui",
    "desc": "경험치가 참(아주 작은 불씨 톡)"
+  },
+  "world/abyss_window_off": {
+   "files": [
+    "res://assets/audio/world/abyss_window_off/0.ogg",
+    "res://assets/audio/world/abyss_window_off/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -2,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 24,
+   "cat": "interact",
+   "desc": "금빛 창을 끔(이 나라의 첫 밤): 유리 속 빛이 숨을 내쉬듯 꺼짐 + 거리 전체가 한 번 가라앉는 낮은 한숨 + 모래가 멎음"
   },
   "world/chest_open": {
    "files": [
@@ -11587,573 +13161,6 @@
    "dist": 30.0,
    "cat": "interact",
    "desc": "새 구역에 들어섬(이름이 뜰 때): 바람이 한 번 스치며 낮은 음"
-  },
-  "boss/move_bone_rain": {
-   "files": [
-    "res://assets/audio/boss/move_feather_rain/0.ogg",
-    "res://assets/audio/boss/move_feather_rain/1.ogg"
-   ],
-   "bus": "SFX",
-   "vol": 0,
-   "pitch": 0.03,
-   "max": 1,
-   "pos": true,
-   "loop": false,
-   "dist": 40,
-   "cat": "boss",
-   "desc": "(임시: feather_rain 소리를 빌림, 제 소리 만들 것) 뼈 비"
-  },
-  "boss/move_late_charge": {
-   "files": [
-    "res://assets/audio/boss/move_dynamite/0.ogg",
-    "res://assets/audio/boss/move_dynamite/1.ogg"
-   ],
-   "bus": "SFX",
-   "vol": 2,
-   "pitch": 0.03,
-   "max": 1,
-   "pos": true,
-   "loop": false,
-   "dist": 60,
-   "cat": "boss",
-   "desc": "(임시: dynamite 소리를 빌림, 제 소리 만들 것) 늦게 터지는 화약"
-  },
-  "boss/move_rune_tide": {
-   "files": [
-    "res://assets/audio/boss/move_ash_wall/0.ogg",
-    "res://assets/audio/boss/move_ash_wall/1.ogg"
-   ],
-   "bus": "SFX",
-   "vol": 0,
-   "pitch": 0.03,
-   "max": 1,
-   "pos": true,
-   "loop": false,
-   "dist": 40,
-   "cat": "boss",
-   "desc": "(임시: ash_wall 소리를 빌림, 제 소리 만들 것) 밀려오는 룬 벽"
-  },
-  "boss/move_under_maw": {
-   "files": [
-    "res://assets/audio/boss/move_burrow/0.ogg",
-    "res://assets/audio/boss/move_burrow/1.ogg"
-   ],
-   "bus": "SFX",
-   "vol": 2,
-   "pitch": 0.03,
-   "max": 1,
-   "pos": true,
-   "loop": false,
-   "dist": 50,
-   "cat": "boss",
-   "desc": "(임시: burrow 소리를 빌림, 제 소리 만들 것) 땅속의 입"
-  },
-  "boss/move_crystal_fall": {
-   "files": [
-    "res://assets/audio/boss/move_quarry_fall/0.ogg",
-    "res://assets/audio/boss/move_quarry_fall/1.ogg"
-   ],
-   "bus": "SFX",
-   "vol": 2,
-   "pitch": 0.03,
-   "max": 1,
-   "pos": true,
-   "loop": false,
-   "dist": 40,
-   "cat": "boss",
-   "desc": "(임시: quarry_fall 소리를 빌림, 제 소리 만들 것) 결정 낙하"
-  },
-  "boss/move_nh_circle": {
-   "files": [
-    "res://assets/audio/enemy/beast_alpha/vo_idle/0.ogg",
-    "res://assets/audio/enemy/beast_alpha/vo_idle/1.ogg",
-    "res://assets/audio/enemy/beast_alpha/vo_idle/2.ogg",
-    "res://assets/audio/enemy/beast_alpha/vo_idle/3.ogg",
-    "res://assets/audio/enemy/beast_alpha/vo_idle/4.ogg"
-   ],
-   "bus": "Voice",
-   "vol": -6,
-   "pitch": 0.03,
-   "max": 1,
-   "pos": true,
-   "loop": false,
-   "dist": 30,
-   "cat": "boss",
-   "desc": "(임시: enemy/beast_alpha/vo_idle 소리를 빌림, 제 소리 만들 것)"
-  },
-  "boss/move_nh_snap": {
-   "files": [
-    "res://assets/audio/enemy/beast_alpha/attack/0.ogg",
-    "res://assets/audio/enemy/beast_alpha/attack/1.ogg",
-    "res://assets/audio/enemy/beast_alpha/attack/2.ogg",
-    "res://assets/audio/enemy/beast_alpha/attack/3.ogg"
-   ],
-   "bus": "SFX",
-   "vol": 0.0,
-   "pitch": 0.03,
-   "max": 1,
-   "pos": true,
-   "loop": false,
-   "dist": 30,
-   "cat": "boss",
-   "desc": "(임시: enemy/beast_alpha/attack 소리를 빌림, 제 소리 만들 것)"
-  },
-  "boss/move_nh_cut": {
-   "files": [
-    "res://assets/audio/enemy/beast_alpha/vo_attack/0.ogg",
-    "res://assets/audio/enemy/beast_alpha/vo_attack/1.ogg",
-    "res://assets/audio/enemy/beast_alpha/vo_attack/2.ogg",
-    "res://assets/audio/enemy/beast_alpha/vo_attack/3.ogg",
-    "res://assets/audio/enemy/beast_alpha/vo_attack/4.ogg"
-   ],
-   "bus": "Voice",
-   "vol": -1,
-   "pitch": 0.03,
-   "max": 1,
-   "pos": true,
-   "loop": false,
-   "dist": 30,
-   "cat": "boss",
-   "desc": "(임시: enemy/beast_alpha/vo_attack 소리를 빌림, 제 소리 만들 것)"
-  },
-  "boss/move_nh_howl": {
-   "files": [
-    "res://assets/audio/enemy/beast_alpha/vo_spot/0.ogg",
-    "res://assets/audio/enemy/beast_alpha/vo_spot/1.ogg",
-    "res://assets/audio/enemy/beast_alpha/vo_spot/2.ogg",
-    "res://assets/audio/enemy/beast_alpha/vo_spot/3.ogg"
-   ],
-   "bus": "Voice",
-   "vol": 0,
-   "pitch": 0.03,
-   "max": 1,
-   "pos": true,
-   "loop": false,
-   "dist": 30,
-   "cat": "boss",
-   "desc": "(임시: enemy/beast_alpha/vo_spot 소리를 빌림, 제 소리 만들 것)"
-  },
-  "boss/move_nh_dark": {
-   "files": [
-    "res://assets/audio/enemy/beast_alpha/vo_idle/0.ogg",
-    "res://assets/audio/enemy/beast_alpha/vo_idle/1.ogg",
-    "res://assets/audio/enemy/beast_alpha/vo_idle/2.ogg",
-    "res://assets/audio/enemy/beast_alpha/vo_idle/3.ogg",
-    "res://assets/audio/enemy/beast_alpha/vo_idle/4.ogg"
-   ],
-   "bus": "Voice",
-   "vol": -6,
-   "pitch": 0.03,
-   "max": 1,
-   "pos": true,
-   "loop": false,
-   "dist": 30,
-   "cat": "boss",
-   "desc": "(임시: enemy/beast_alpha/vo_idle 소리를 빌림, 제 소리 만들 것)"
-  },
-  "boss/move_gm_charge": {
-   "files": [
-    "res://assets/audio/enemy/beast_alpha/vo_spot/0.ogg",
-    "res://assets/audio/enemy/beast_alpha/vo_spot/1.ogg",
-    "res://assets/audio/enemy/beast_alpha/vo_spot/2.ogg",
-    "res://assets/audio/enemy/beast_alpha/vo_spot/3.ogg"
-   ],
-   "bus": "Voice",
-   "vol": 0,
-   "pitch": 0.03,
-   "max": 1,
-   "pos": true,
-   "loop": false,
-   "dist": 30,
-   "cat": "boss",
-   "desc": "(임시: enemy/beast_alpha/vo_spot 소리를 빌림, 제 소리 만들 것)"
-  },
-  "boss/move_gm_shake": {
-   "files": [
-    "res://assets/audio/enemy/beast_alpha/attack/0.ogg",
-    "res://assets/audio/enemy/beast_alpha/attack/1.ogg",
-    "res://assets/audio/enemy/beast_alpha/attack/2.ogg",
-    "res://assets/audio/enemy/beast_alpha/attack/3.ogg"
-   ],
-   "bus": "SFX",
-   "vol": 0.0,
-   "pitch": 0.03,
-   "max": 1,
-   "pos": true,
-   "loop": false,
-   "dist": 30,
-   "cat": "boss",
-   "desc": "(임시: enemy/beast_alpha/attack 소리를 빌림, 제 소리 만들 것)"
-  },
-  "boss/move_gm_drive": {
-   "files": [
-    "res://assets/audio/enemy/beast_alpha/vo_spot/0.ogg",
-    "res://assets/audio/enemy/beast_alpha/vo_spot/1.ogg",
-    "res://assets/audio/enemy/beast_alpha/vo_spot/2.ogg",
-    "res://assets/audio/enemy/beast_alpha/vo_spot/3.ogg"
-   ],
-   "bus": "Voice",
-   "vol": 0,
-   "pitch": 0.03,
-   "max": 1,
-   "pos": true,
-   "loop": false,
-   "dist": 30,
-   "cat": "boss",
-   "desc": "(임시: enemy/beast_alpha/vo_spot 소리를 빌림, 제 소리 만들 것)"
-  },
-  "boss/move_gm_twice": {
-   "files": [
-    "res://assets/audio/enemy/beast_alpha/vo_attack/0.ogg",
-    "res://assets/audio/enemy/beast_alpha/vo_attack/1.ogg",
-    "res://assets/audio/enemy/beast_alpha/vo_attack/2.ogg",
-    "res://assets/audio/enemy/beast_alpha/vo_attack/3.ogg",
-    "res://assets/audio/enemy/beast_alpha/vo_attack/4.ogg"
-   ],
-   "bus": "Voice",
-   "vol": -1,
-   "pitch": 0.03,
-   "max": 1,
-   "pos": true,
-   "loop": false,
-   "dist": 30,
-   "cat": "boss",
-   "desc": "(임시: enemy/beast_alpha/vo_attack 소리를 빌림, 제 소리 만들 것)"
-  },
-  "boss/move_fh_gnash": {
-   "files": [
-    "res://assets/audio/enemy/beast_alpha/attack/0.ogg",
-    "res://assets/audio/enemy/beast_alpha/attack/1.ogg",
-    "res://assets/audio/enemy/beast_alpha/attack/2.ogg",
-    "res://assets/audio/enemy/beast_alpha/attack/3.ogg"
-   ],
-   "bus": "SFX",
-   "vol": 0.0,
-   "pitch": 0.03,
-   "max": 1,
-   "pos": true,
-   "loop": false,
-   "dist": 30,
-   "cat": "boss",
-   "desc": "(임시: enemy/beast_alpha/attack 소리를 빌림, 제 소리 만들 것)"
-  },
-  "boss/move_fh_burst": {
-   "files": [
-    "res://assets/audio/enemy/beast_alpha/vo_attack/0.ogg",
-    "res://assets/audio/enemy/beast_alpha/vo_attack/1.ogg",
-    "res://assets/audio/enemy/beast_alpha/vo_attack/2.ogg",
-    "res://assets/audio/enemy/beast_alpha/vo_attack/3.ogg",
-    "res://assets/audio/enemy/beast_alpha/vo_attack/4.ogg"
-   ],
-   "bus": "Voice",
-   "vol": -1,
-   "pitch": 0.03,
-   "max": 1,
-   "pos": true,
-   "loop": false,
-   "dist": 30,
-   "cat": "boss",
-   "desc": "(임시: enemy/beast_alpha/vo_attack 소리를 빌림, 제 소리 만들 것)"
-  },
-  "boss/move_fh_gorge": {
-   "files": [
-    "res://assets/audio/enemy/beast_alpha/vo_idle/0.ogg",
-    "res://assets/audio/enemy/beast_alpha/vo_idle/1.ogg",
-    "res://assets/audio/enemy/beast_alpha/vo_idle/2.ogg",
-    "res://assets/audio/enemy/beast_alpha/vo_idle/3.ogg",
-    "res://assets/audio/enemy/beast_alpha/vo_idle/4.ogg"
-   ],
-   "bus": "Voice",
-   "vol": -6,
-   "pitch": 0.03,
-   "max": 1,
-   "pos": true,
-   "loop": false,
-   "dist": 30,
-   "cat": "boss",
-   "desc": "(임시: enemy/beast_alpha/vo_idle 소리를 빌림, 제 소리 만들 것)"
-  },
-  "boss/move_elda_beg": {
-   "files": [
-    "res://assets/audio/enemy/husk/vo_spot/0.ogg",
-    "res://assets/audio/enemy/husk/vo_spot/1.ogg",
-    "res://assets/audio/enemy/husk/vo_spot/2.ogg",
-    "res://assets/audio/enemy/husk/vo_spot/3.ogg"
-   ],
-   "bus": "Voice",
-   "vol": 0,
-   "pitch": 0.03,
-   "max": 1,
-   "pos": true,
-   "loop": false,
-   "dist": 30,
-   "cat": "boss",
-   "desc": "(임시: enemy/husk/vo_spot 소리를 빌림, 제 소리 만들 것)"
-  },
-  "boss/move_elda_glass": {
-   "files": [
-    "res://assets/audio/boss/move_lamp_slam/0.ogg",
-    "res://assets/audio/boss/move_lamp_slam/1.ogg"
-   ],
-   "bus": "SFX",
-   "vol": 2,
-   "pitch": 0.03,
-   "max": 1,
-   "pos": true,
-   "loop": false,
-   "dist": 44,
-   "cat": "boss",
-   "desc": "(임시: boss/move_lamp_slam 소리를 빌림, 제 소리 만들 것)"
-  },
-  "boss/move_elda_stumble": {
-   "files": [
-    "res://assets/audio/enemy/husk/vo_attack/0.ogg",
-    "res://assets/audio/enemy/husk/vo_attack/1.ogg",
-    "res://assets/audio/enemy/husk/vo_attack/2.ogg",
-    "res://assets/audio/enemy/husk/vo_attack/3.ogg",
-    "res://assets/audio/enemy/husk/vo_attack/4.ogg"
-   ],
-   "bus": "Voice",
-   "vol": -1,
-   "pitch": 0.03,
-   "max": 1,
-   "pos": true,
-   "loop": false,
-   "dist": 30,
-   "cat": "boss",
-   "desc": "(임시: enemy/husk/vo_attack 소리를 빌림, 제 소리 만들 것)"
-  },
-  "boss/move_ned_long": {
-   "files": [
-    "res://assets/audio/enemy/shot/bolt_fire/0.ogg",
-    "res://assets/audio/enemy/shot/bolt_fire/1.ogg",
-    "res://assets/audio/enemy/shot/bolt_fire/2.ogg",
-    "res://assets/audio/enemy/shot/bolt_fire/3.ogg",
-    "res://assets/audio/enemy/shot/bolt_fire/4.ogg"
-   ],
-   "bus": "SFX",
-   "vol": 0.0,
-   "pitch": 0.03,
-   "max": 1,
-   "pos": true,
-   "loop": false,
-   "dist": 34,
-   "cat": "boss",
-   "desc": "(임시: enemy/shot/bolt_fire 소리를 빌림, 제 소리 만들 것)"
-  },
-  "boss/move_ned_pin": {
-   "files": [
-    "res://assets/audio/enemy/shot/bolt_fire/0.ogg",
-    "res://assets/audio/enemy/shot/bolt_fire/1.ogg",
-    "res://assets/audio/enemy/shot/bolt_fire/2.ogg",
-    "res://assets/audio/enemy/shot/bolt_fire/3.ogg",
-    "res://assets/audio/enemy/shot/bolt_fire/4.ogg"
-   ],
-   "bus": "SFX",
-   "vol": 0.0,
-   "pitch": 0.03,
-   "max": 1,
-   "pos": true,
-   "loop": false,
-   "dist": 34,
-   "cat": "boss",
-   "desc": "(임시: enemy/shot/bolt_fire 소리를 빌림, 제 소리 만들 것)"
-  },
-  "boss/move_ned_step": {
-   "files": [
-    "res://assets/audio/boss/move_step_back/0.ogg",
-    "res://assets/audio/boss/move_step_back/1.ogg"
-   ],
-   "bus": "SFX",
-   "vol": 0,
-   "pitch": 0.03,
-   "max": 1,
-   "pos": true,
-   "loop": false,
-   "dist": 40,
-   "cat": "boss",
-   "desc": "(임시: boss/move_step_back 소리를 빌림, 제 소리 만들 것)"
-  },
-  "boss/move_wax_candle": {
-   "files": [
-    "res://assets/audio/boss/move_wick_knot/0.ogg",
-    "res://assets/audio/boss/move_wick_knot/1.ogg"
-   ],
-   "bus": "SFX",
-   "vol": 0,
-   "pitch": 0.03,
-   "max": 1,
-   "pos": true,
-   "loop": false,
-   "dist": 40,
-   "cat": "boss",
-   "desc": "(임시: boss/move_wick_knot 소리를 빌림, 제 소리 만들 것)"
-  },
-  "boss/move_wax_line": {
-   "files": [
-    "res://assets/audio/boss/move_ember_steps/0.ogg",
-    "res://assets/audio/boss/move_ember_steps/1.ogg"
-   ],
-   "bus": "SFX",
-   "vol": 0,
-   "pitch": 0.03,
-   "max": 1,
-   "pos": true,
-   "loop": false,
-   "dist": 40,
-   "cat": "boss",
-   "desc": "(임시: boss/move_ember_steps 소리를 빌림, 제 소리 만들 것)"
-  },
-  "boss/move_wax_pray": {
-   "files": [
-    "res://assets/audio/boss/move_wick_burn/0.ogg",
-    "res://assets/audio/boss/move_wick_burn/1.ogg"
-   ],
-   "bus": "SFX",
-   "vol": 0,
-   "pitch": 0.03,
-   "max": 1,
-   "pos": true,
-   "loop": false,
-   "dist": 40,
-   "cat": "boss",
-   "desc": "(임시: boss/move_wick_burn 소리를 빌림, 제 소리 만들 것)"
-  },
-  "boss/move_gate_shove": {
-   "files": [
-    "res://assets/audio/boss/move_charge_s/0.ogg",
-    "res://assets/audio/boss/move_charge_s/1.ogg"
-   ],
-   "bus": "SFX",
-   "vol": 0.0,
-   "pitch": 0.03,
-   "max": 1,
-   "pos": true,
-   "loop": false,
-   "dist": 40,
-   "cat": "boss",
-   "desc": "(임시: boss/move_charge_s 소리를 빌림, 제 소리 만들 것)"
-  },
-  "boss/move_gate_bar": {
-   "files": [
-    "res://assets/audio/boss/move_pole_sweep/0.ogg",
-    "res://assets/audio/boss/move_pole_sweep/1.ogg"
-   ],
-   "bus": "SFX",
-   "vol": 0,
-   "pitch": 0.03,
-   "max": 1,
-   "pos": true,
-   "loop": false,
-   "dist": 40,
-   "cat": "boss",
-   "desc": "(임시: boss/move_pole_sweep 소리를 빌림, 제 소리 만들 것)"
-  },
-  "boss/move_gate_relay": {
-   "files": [
-    "res://assets/audio/boss/move_roar/0.ogg",
-    "res://assets/audio/boss/move_roar/1.ogg"
-   ],
-   "bus": "SFX",
-   "vol": 3,
-   "pitch": 0.03,
-   "max": 1,
-   "pos": true,
-   "loop": false,
-   "dist": 60,
-   "cat": "boss",
-   "desc": "(임시: boss/move_roar 소리를 빌림, 제 소리 만들 것)"
-  },
-  "boss/move_gate_rush": {
-   "files": [
-    "res://assets/audio/boss/move_charge/0.ogg",
-    "res://assets/audio/boss/move_charge/1.ogg"
-   ],
-   "bus": "SFX",
-   "vol": 0.0,
-   "pitch": 0.03,
-   "max": 1,
-   "pos": true,
-   "loop": false,
-   "dist": 44,
-   "cat": "boss",
-   "desc": "(임시: boss/move_charge 소리를 빌림, 제 소리 만들 것)"
-  },
-  "boss/move_gate_fall": {
-   "files": [
-    "res://assets/audio/boss/move_quarry_fall/0.ogg",
-    "res://assets/audio/boss/move_quarry_fall/1.ogg"
-   ],
-   "bus": "SFX",
-   "vol": 2,
-   "pitch": 0.03,
-   "max": 1,
-   "pos": true,
-   "loop": false,
-   "dist": 40,
-   "cat": "boss",
-   "desc": "(임시: boss/move_quarry_fall 소리를 빌림, 제 소리 만들 것)"
-  },
-  "boss/move_gate_plant": {
-   "files": [
-    "res://assets/audio/boss/move_smash/0.ogg",
-    "res://assets/audio/boss/move_smash/1.ogg",
-    "res://assets/audio/boss/move_smash/2.ogg"
-   ],
-   "bus": "SFX",
-   "vol": 2,
-   "pitch": 0.03,
-   "max": 1,
-   "pos": true,
-   "loop": false,
-   "dist": 44,
-   "cat": "boss",
-   "desc": "(임시: boss/move_smash 소리를 빌림, 제 소리 만들 것)"
-  },
-  "boss/move_bar_two": {
-   "files": [
-    "res://assets/audio/boss/move_pole_sweep/0.ogg",
-    "res://assets/audio/boss/move_pole_sweep/1.ogg"
-   ],
-   "bus": "SFX",
-   "vol": 0,
-   "pitch": 0.03,
-   "max": 1,
-   "pos": true,
-   "loop": false,
-   "dist": 40,
-   "cat": "boss",
-   "desc": "(임시: boss/move_pole_sweep 소리를 빌림, 제 소리 만들 것)"
-  },
-  "boss/move_bar_hop": {
-   "files": [
-    "res://assets/audio/boss/move_leap/0.ogg",
-    "res://assets/audio/boss/move_leap/1.ogg"
-   ],
-   "bus": "SFX",
-   "vol": 2,
-   "pitch": 0.03,
-   "max": 1,
-   "pos": true,
-   "loop": false,
-   "dist": 44,
-   "cat": "boss",
-   "desc": "(임시: boss/move_leap 소리를 빌림, 제 소리 만들 것)"
-  },
-  "boss/move_bar_whirl": {
-   "files": [
-    "res://assets/audio/boss/move_whirl/0.ogg",
-    "res://assets/audio/boss/move_whirl/1.ogg"
-   ],
-   "bus": "SFX",
-   "vol": 0.0,
-   "pitch": 0.03,
-   "max": 1,
-   "pos": true,
-   "loop": false,
-   "dist": 40,
-   "cat": "boss",
-   "desc": "(임시: boss/move_whirl 소리를 빌림, 제 소리 만들 것)"
   }
  }
 }
