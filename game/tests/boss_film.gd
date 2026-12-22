@@ -4,7 +4,7 @@ extends SceneTree
 ##     -s res://tests/boss_film.gd -- --map=dungeon_01_f2 --out=/tmp/gk --secs=90 [--from=0 --hp=0.02] [--only=gk_sweep,gk_chain]
 ##  hp = 1초에 깎는 보스 생명 비율(각본 싸움 길이를 줄인다). only = 그 기술만 차례로 걸어 봄. every = 몇 장면마다 한 장(1 = 모두).
 
-var _a := {"map": "dungeon_01_f2", "out": "/tmp/boss", "secs": "60", "hp": "0.012", "only": "", "every": "1", "quiet": "1", "phase": "1", "stand": "0"}
+var _a := {"map": "dungeon_01_f2", "out": "/tmp/boss", "secs": "60", "hp": "0.012", "only": "", "every": "1", "quiet": "1", "phase": "1", "stand": "0", "from": "1"}
 var _cmd := PlayerCmd.new()
 var _n := 0
 var _router: InputRouter
@@ -76,6 +76,10 @@ func _run() -> void:
 	var t := 0.0
 	var side := 1.0
 	var next_side := 3.0
+	if float(_a["from"]) < 1.0:   # 뒤쪽 단계만 찍을 때: 그 단계 바로 앞의 생명에서 시작(예: --phase=2 --from=0.42)
+		e.wake()
+		e.phase = int(_a["phase"])
+		e.hp = e.hp_max * float(_a["from"])
 	while t < float(_a["secs"]):
 		t += 1.0 / 30.0
 		if e.state != Enemy.State.DEAD and e.state != Enemy.State.IDLE and (e.manner == null or e.manner.rouse <= 0.0):
