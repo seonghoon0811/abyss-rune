@@ -14,6 +14,7 @@ var _class := ""      ## --class=berserker|hunter|mage (없으면 기본 직업)
 var _no_flask := false   ## --no-flask: 물약도 안 마심(가장 서툰 사람)
 var _seed0 := 2000    ## --seed0=N 첫 시드
 var _sets: Array[String] = []
+var _class := ""   ## --class=berserker|hunter|mage (비우면 기본 직업)
 
 
 func _initialize() -> void:
@@ -34,6 +35,8 @@ func _initialize() -> void:
 			_open_all = true
 		elif arg.begins_with("--set="):
 			_sets.append(arg.substr(6))
+		elif arg.begins_with("--class="):
+			_class = arg.substr(8)
 	var base := GameData.load_default()
 	var bal := base.balance.duplicate(true)
 	for st in _sets:
@@ -55,6 +58,8 @@ func _initialize() -> void:
 
 
 func _run(data: GameData, seed_value: int) -> Dictionary:
+	if _class != "":
+		data.class_id = _class
 	var w := World.new(data, seed_value, "field_01")
 	if _class != "":
 		w.set_class(_class)
@@ -75,6 +80,10 @@ func _run(data: GameData, seed_value: int) -> Dictionary:
 	var stones := 0
 	var salv := {}        # 떨군 장비를 모두 부쉈다면 받을 재료 합
 	var scfg: Array = (Gear.craft_cfg(data.balance.get("gear", {})).get("salvage", []) as Array)
+	var hp_lo := 1.0        # 가장 낮았던 생명 비율(쓰러짐 = 0)
+	var hp_lost := 0.0      # 받은 피해 합(생명이 줄어든 만큼)
+	var hp_prev := pl.hp
+	var first_down := -1.0  # 처음 쓰러진 시각(초)
 	for i in ticks:
 		_spend(pl)
 		cmd.clear_presses()
@@ -108,6 +117,10 @@ func _run(data: GameData, seed_value: int) -> Dictionary:
 		w.step(cmd)
 		if pl.alive:
 			low = minf(low, pl.hp / maxf(pl.hp_max, 1.0))
+		if pl.hp < hp_prev:
+			hp_lost += hp_prev - pl.hp
+		hp_prev = pl.hp
+		hp_lo = minf(hp_lo, pl.hp / maxf(pl.hp_max, 1.0))
 		for ev in w.events.drain():
 			match ev["kind"]:
 				&"hit":
@@ -144,6 +157,8 @@ func _run(data: GameData, seed_value: int) -> Dictionary:
 							salv[m] = int(salv.get(m, 0)) + int(sy[m])
 				&"stone_gained":
 					stones += 1
+					if first_down < 0.0:
+						first_down = w.time
 				&"level_up":
 					for l in range(last_lv + 1, int(ev["level"]) + 1):
 						lv_at[str(l)] = snappedf(w.time / 60.0, 0.01)
@@ -160,6 +175,7 @@ func _run(data: GameData, seed_value: int) -> Dictionary:
 		dmg_all += float(w.dmg_by[k])
 	return {"seed": seed_value, "level": pl.level, "lv_at_min": lv_at, "xp_per_min": snappedf(xp_sum / _minutes, 0.1),
 		"kills": w.kills, "kill_time": kill_t, "normal_combo_hits": snappedf(_avg(combo_hits), 0.01), "deaths": deaths,
+		"class": pl.class_id, "hp_low": snappedf(hp_lo, 0.01), "hp_lost_per_min": snappedf(hp_lost / _minutes, 0.1), "first_down_s": snappedf(first_down, 0.1),
 		"auto_share": snappedf(float(w.dmg_by.get("auto", 0.0)) / maxf(dmg_all, 1.0), 0.001),
 		"learned": pl.growth.learned, "vessel": pl.growth.vessel, "shards": pl.growth.shards,
 		"hurt_per_min": snappedf(hurt / _minutes, 0.01), "low_hp": snappedf(low, 0.01), "flasks": flasks, "class": _class, "death_at": death_at, "drops": drops, "stones": stones, "salvage_all": salv}
@@ -218,7 +234,11 @@ func _sum(runs: Array) -> Dictionary:
 	var hurt_m := 0.0
 	var lv2 := []
 	var lv5 := []
+	var lo := 0.0
+	var lost := 0.0
 	for r: Dictionary in runs:
+		lo += float(r.get("hp_low", 0.0))
+		lost += float(r.get("hp_lost_per_min", 0.0))
 		lv += float(r["level"])
 		xpm += float(r["xp_per_min"])
 		de += int(r["deaths"])
@@ -234,4 +254,5 @@ func _sum(runs: Array) -> Dictionary:
 	return {"level": snappedf(lv / n, 0.01), "xp_per_min": snappedf(xpm / n, 0.1), "deaths_per_hour": snappedf(float(de) / n / (_minutes / 60.0), 0.1),
 		"normal_combo_hits": snappedf(hits / n, 0.01), "auto_share": snappedf(share / n, 0.001),
 		"lv2_min": snappedf(_avg(lv2), 0.01), "lv5_min": snappedf(_avg(lv5), 0.01),
-		"hurt_per_min": snappedf(hurt_m / n, 0.01), "low_hp": snappedf(hp_low, 0.01)}
+		"hurt_per_min": snappedf(hurt_m / n, 0.01), "low_hp": snappedf(hp_low, 0.01),
+		"hp_low_avg": snappedf(lo / n, 0.01), "hp_lost_per_min": snappedf(lost / n, 0.1)}

@@ -448,7 +448,7 @@ func _tick(dt: float, w: World) -> void:
 	var dist := maxf(to_pl.length() - radius - pl.radius, 0.0)   # 몸이 맞닿으면 살짝 음수가 돼 「0m부터」인 기술이 하나도 안 골라졌다(g1.3.230: 붙어 서면 보스가 멈춤)
 	match state:
 		State.IDLE:
-			if pl.alive and dist < aggro and not w.in_safe(pl.pos) and w.nav.line_clear(pos, pl.pos):
+			if pl.alive and dist < aggro and not w.in_safe(pl.pos) and w.can_wake(pack) and w.nav.line_clear(pos, pl.pos):
 				w.wake_pack(self)
 			elif wander_r > 0.0:
 				_wander(dt, w)
