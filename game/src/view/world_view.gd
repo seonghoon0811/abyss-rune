@@ -3,7 +3,6 @@ extends Node3D
 ## 규칙 세계(World)를 3D 장면으로 그린다. 규칙을 바꾸지 않고 읽기만 한다.
 ## 지도가 바뀌면(map_loaded 소식) 지도 그림을 다시 만든다.
 
-var _snuffed := 0            ## 오르엔이 끈 뜰 등불 수
 var world: World
 var map_view: MapView                  ## 지금 지도의 그림
 var _views: Dictionary = {}            ## 지도 id → MapView (불러오는 화면에서 전부 미리 짓는다)
@@ -35,6 +34,7 @@ var class_fx: ClassFx                  ## 길잡이·점등사 화살·탄·바�
 var glyph_fx: RuneGlyphFx              ## 룬 문자 쓰기·새겨짐·남음(g1.3.125, 기준서 v3)
 var mod_fx: ModFx                      ## 기술 진화·룬 변화 이펙트·적 상태(g1.3.202)
 var morc: MorcView                     ## 모르크 싸움의 물건(사슬 채찍·투구, g1.3.243)
+var keeper: KeeperView                 ## 오르엔 싸움의 물건(등불·등 틀·뜰의 등, g1.3.247)
 var predator: PredatorView             ## 결정 포식자 싸움의 물건(기둥과 껍질, g1.3.246)
 var rift: RiftView                     ## 균열의 어미 싸움의 물건(목소리와 검은 웅덩이, g1.3.245)
 var colossus: ColossusView             ## 거상 싸움의 물건(다음 할 일 판, g1.3.244)
@@ -438,6 +438,8 @@ func on_events(list: Array[Dictionary]) -> void:
 			rift.on_event(e)
 		if is_instance_valid(predator):
 			predator.on_event(e)
+		if is_instance_valid(keeper):
+			keeper.on_event(e)
 		mod_fx.on_event(e)
 		loot_view.on_event(e)
 		match e["kind"]:
@@ -603,10 +605,6 @@ func on_events(list: Array[Dictionary]) -> void:
 				reach_fx.cancel(int(e["id"]))
 			&"boss_strike":
 				_on_boss_strike(e)
-			&"boss_move":
-				if str(e["move"]) == "lights_out" and map_view.halls != null:
-					_snuffed = mini(_snuffed + 3, 8)   # 오르엔이 회랑 등불을 차례로 끈다(g1.3.200)
-					map_view.halls.snuff(world, _snuffed)
 			&"boss_groggy":
 				var gv: EnemyView = _enemy_views.get(int(e["id"]))
 				if gv != null:
@@ -663,9 +661,6 @@ func on_events(list: Array[Dictionary]) -> void:
 				_shake_req = maxf(_shake_req, 0.4)
 			&"player_revived":
 				player_view.model.reset_cloak()
-				_snuffed = 0
-				if map_view.halls != null:
-					map_view.halls.snuff(world, 0)
 			&"level_up":
 				# 레벨업 순간: 발밑에서 금빛 고리 두 겹이 퍼짐(자리 표시 — 스킬·이펙트 다시 만들 때 빛기둥으로)
 				var lp := player_view.position + Vector3(0, 0.05, 0)
@@ -1155,6 +1150,12 @@ func _render_enemies(alpha: float) -> void:
 				predator = PredatorView.new()
 				add_child(predator)
 				predator.setup(v, world, fx, vfx)
+			elif e.kind == "lampkeeper" and e.rank == "boss":
+				if is_instance_valid(keeper):
+					keeper.queue_free()
+				keeper = KeeperView.new()
+				add_child(keeper)
+				keeper.setup(v, world, map_view.halls, fx, vfx)
 			elif e.kind == "rift_mother" and e.rank == "boss":
 				if is_instance_valid(rift):
 					rift.queue_free()

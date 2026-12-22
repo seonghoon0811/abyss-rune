@@ -36,6 +36,8 @@ func _run() -> void:
 	w.auto_on = false
 	w.player.set_level(8, 0.0)
 	w.load_map(str(_a["map"]))
+	if str(_a["map"]) == "monastery_01":   # 오르엔은 불씨를 얻은 뒤에야 뜰에 선다
+		w.set_flag("abbey_ember")
 	for x in w.enemies:
 		if x.rank == "boss":
 			e = x

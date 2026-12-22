@@ -25,8 +25,8 @@ sys.path.insert(0, HERE)
 from strip_shield import read_acc  # noqa: E402
 
 ROOT = os.path.join(HERE, "..", "..", "assets")
-STONE, DARK, METAL, IRON, GLOW, WOOD, EMBER, FLESH, VIOLET, PALE = range(10)
-NAMES = ["gk_stone", "gk_groove", "gk_metal", "gk_iron", "gk_glow", "gk_wood", "gk_ember", "gk_flesh", "gk_violet", "gk_pale"]
+STONE, DARK, METAL, IRON, GLOW, WOOD, EMBER, FLESH, VIOLET, PALE, COLD = range(11)
+NAMES = ["gk_stone", "gk_groove", "gk_metal", "gk_iron", "gk_glow", "gk_wood", "gk_ember", "gk_flesh", "gk_violet", "gk_pale", "gk_cold"]
 
 
 def V(*a): return Vector(a)
@@ -357,13 +357,95 @@ def pillar() -> None:
     save("cp_pillar", bm)
 
 
+def rod(bm, a, b, r0, r1, mat, n=8) -> None:
+    """두 점을 잇는 둥근 막대."""
+    a, b = Vector(a), Vector(b)
+    q = (b - a).to_track_quat("Z", "X").to_matrix()
+    ra, rb = ([bm.verts.new(p + q @ V(math.cos(t) * r, math.sin(t) * r, 0)) for t in (math.tau * i / n for i in range(n))] for p, r in ((a, r0), (b, r1)))
+    fs = [bm.faces.new((ra[i], ra[(i + 1) % n], rb[(i + 1) % n], rb[i])) for i in range(n)]
+    for f in fs:
+        f.smooth = True
+    fs += [bm.faces.new(ra[::-1]), bm.faces.new(rb)]
+    for f in fs:
+        f.material_index = mat
+
+
+def crook() -> None:
+    """등지기의 장대(오르엔, 길이 약 2.1 m): 자루 = +z, 고리 = -y 쪽. 끝에 심지 집게와 불 덮개, 등불은 따로 매단다(lk_lantern).
+    원점 = 쥔 자리. 등불이 걸리는 점 = (0, -0.2, 1.24)."""
+    bm = bmesh.new()
+    pts = [(-0.72, 0.0), (-0.35, 0.012), (0.1, -0.008), (0.55, 0.012), (1.0, 0.0)]
+    for (z0, x0), (z1, x1) in zip(pts, pts[1:]):
+        rod(bm, (x0, 0, z0), (x1, 0, z1), 0.026, 0.024, WOOD)
+    rod(bm, (0, 0, -0.84), (0, 0, -0.68), 0.016, 0.034, IRON)   # 바닥을 짚는 쇠굽
+    for z in (-0.16, 0.16, 0.6):   # 쥐는 자리에 감은 끈과 쇠띠
+        rod(bm, (0.004, 0, z - 0.03), (0.004, 0, z + 0.03), 0.032, 0.032, METAL)
+    rod(bm, (0, 0, 0.96), (0, 0, 1.12), 0.034, 0.02, METAL)
+    prev = V(0, 0, 1.1)
+    for i in range(1, 11):   # 등불을 거는 고리
+        t = math.pi * 1.15 * i / 10
+        p = V(0, -0.1 + 0.1 * math.cos(t), 1.28 + 0.11 * math.sin(t))
+        rod(bm, prev, p, 0.016, 0.014, METAL, 6)
+        prev = p
+    rod(bm, (0, 0.0, 1.16), (0, 0.13, 1.28), 0.012, 0.01, METAL, 6)   # 반대쪽 가지: 불을 덮는 작은 고깔
+    rod(bm, (0, 0.13, 1.2), (0, 0.13, 1.36), 0.085, 0.012, IRON, 10)
+    save("lk_crook", bm)
+
+
+def lantern() -> None:
+    """장대에 매다는 등불. 원점 = 거는 고리, 아래로 0.52 m. 유리 대신 쇠살 여섯, 속은 식은 불."""
+    bm = bmesh.new()
+    torus(bm, Matrix.Rotation(math.pi / 2, 4, "X"), 0.035, 0.008, IRON, 10, 4)
+    rod(bm, (0, 0, -0.03), (0, 0, -0.12), 0.01, 0.02, IRON, 6)
+    rod(bm, (0, 0, -0.18), (0, 0, -0.1), 0.13, 0.03, METAL, 8)
+    rod(bm, (0, 0, -0.2), (0, 0, -0.18), 0.125, 0.13, METAL, 8)
+    rod(bm, (0, 0, -0.5), (0, 0, -0.46), 0.1, 0.13, METAL, 8)
+    for i in range(6):
+        t = math.tau * i / 6
+        rod(bm, (math.cos(t) * 0.112, math.sin(t) * 0.112, -0.47), (math.cos(t) * 0.112, math.sin(t) * 0.112, -0.19), 0.009, 0.009, IRON, 5)
+    rng = random.Random(3)
+    for ln, r, d in ((0.22, 0.04, (0, 0, 1)), (0.15, 0.028, (0.4, 0.1, 1)), (0.14, 0.026, (-0.3, 0.3, 1))):
+        _shard(bm, (0, 0, -0.46), ln, r, d, rng, COLD)
+    save("lk_lantern", bm)
+
+
+def frame() -> None:
+    """오르엔이 등에 진 등 틀(높이 1.45 m). 원점 = 받침 가운데(등허리), 앞(등에 닿는 쪽) = -y. 아래 칸 = 심지 단과 이름패, 위 칸 = 거둔 불(게임이 불꽃을 넣는다)."""
+    bm = bmesh.new()
+    w, d, mid, top = 0.27, 0.19, 0.6, 1.12
+    for z, k in ((0.0, 1.12), (mid, 1.0), (top, 1.14)):
+        box(bm, (0, 0, z), (2 * w * k, 2 * d * k, 0.05), METAL, 0.012)
+    for sx in (1, -1):
+        for sy in (1, -1):
+            rod(bm, (w * sx, d * sy, -0.1), (w * sx * 0.96, d * sy * 0.96, top + 0.05), 0.022, 0.018, METAL, 7)
+            rod(bm, (w * sx, d * sy, -0.16), (w * sx, d * sy, -0.09), 0.03, 0.03, IRON, 7)
+    box(bm, (0, d * 0.86, mid * 0.5), (2 * w - 0.03, 0.03, mid - 0.07), STONE, 0.006)   # 뒤판: 순번을 새긴 돌
+    for i in range(8):   # 여덟 등의 순번: 고리로 놓인 금 여덟
+        t = math.pi / 2 - math.tau * i / 8
+        box(bm, (math.cos(t) * 0.15, d * 0.86 + 0.018, mid * 0.5 + math.sin(t) * 0.17), (0.026, 0.008, 0.06), COLD if i < 5 else DARK, 0.0, t - math.pi / 2)
+    rng = random.Random(12)
+    for i in range(9):   # 심지 단: 꼬아 말린 끈
+        x = -w + 0.07 + i * 0.05
+        rod(bm, (x, -0.02 + rng.uniform(-0.05, 0.05), 0.03), (x + rng.uniform(-0.01, 0.01), rng.uniform(-0.05, 0.05), rng.uniform(0.26, 0.44)), 0.026, 0.02, WOOD, 6)
+    rod(bm, (0, 0, mid + 0.02), (0, 0, mid + 0.12), 0.06, 0.15, IRON, 12)   # 불 그릇
+    rod(bm, (0, 0, top), (0, 0, top + 0.09), 0.07, 0.02, METAL, 8)
+    arc(bm, (0, top + 0.28), 0.18, 0.035, -0.018, 0.018, 0.0, math.tau, METAL, 24)   # 잃은 해의 고리
+    for i in range(12):
+        t = math.tau * i / 12
+        box(bm, (math.cos(t) * 0.225, 0, top + 0.28 + math.sin(t) * 0.225), (0.05, 0.022, 0.014), METAL, 0.0, t)
+    for sx in (1, -1):   # 틀 옆에 매단 여벌 등피와 사슬
+        links(bm, [V(sx * w * 1.05, 0, mid - 0.02), V(sx * (w + 0.05), 0.02, mid - 0.3)], 0.06, 0.009)
+        rod(bm, (sx * (w + 0.05), 0.02, mid - 0.42), (sx * (w + 0.05), 0.02, mid - 0.3), 0.06, 0.035, IRON, 8)
+    save("lk_frame", bm)
+
+
 def strip_slab() -> None:
     """석판만 뺀다(허리·어깨의 X자 사슬은 그대로)."""
     strip("foe_gatekeeper", "spine_03", ("foe_stone", "foe_alloy", "foe_glow_gk"))
 
 
-def strip(body_name: str, joint: str, mats: tuple) -> None:
-    """몸 glb에서 뼈 하나(joint)에만 붙은 그 재질 조각을 뺀다(물건으로 새로 지어 붙이려고). 두 번 돌려도 같다."""
+def strip(body_name: str, joint: str | tuple, mats: tuple) -> None:
+    """몸 glb에서 뼈 하나(joint, 여럿이면 그 뼈들)에만 붙은 그 재질 조각을 뺀다(물건으로 새로 지어 붙이려고). 두 번 돌려도 같다."""
     path = os.path.join(ROOT, "characters", body_name + ".glb")
     data = open(path, "rb").read()
     jl = struct.unpack("<I", data[12:16])[0]
@@ -373,7 +455,7 @@ def strip(body_name: str, joint: str, mats: tuple) -> None:
     raw = bytes(bin_)
     body = next(i for i, n in enumerate(j["nodes"]) if "mesh" in n and "skin" in n)
     joints = [j["nodes"][k]["name"] for k in j["skins"][j["nodes"][body]["skin"]]["joints"]]
-    s3 = joints.index(joint)
+    on_j = [joints.index(n) for n in ((joint,) if isinstance(joint, str) else joint)]
     for p in j["meshes"][j["nodes"][body]["mesh"]]["primitives"]:
         name = j["materials"][p["material"]]["name"]
         if name not in mats:
@@ -381,7 +463,7 @@ def strip(body_name: str, joint: str, mats: tuple) -> None:
         a = p["attributes"]
         w = read_acc(j, raw, a["WEIGHTS_0"]).astype(float)
         w /= w.sum(1, keepdims=True)
-        on = ((read_acc(j, raw, a["JOINTS_0"]) == s3) * w).sum(1) > 0.99
+        on = (np.isin(read_acc(j, raw, a["JOINTS_0"]), on_j) * w).sum(1) > 0.99
         ix = read_acc(j, raw, p["indices"]).reshape(-1, 3).astype(np.uint32)
         keep = ix[~on[ix].all(1)]
         print(name, "뺀 삼각형", len(ix) - len(keep), "/", len(ix))
@@ -406,8 +488,8 @@ def strip(body_name: str, joint: str, mats: tuple) -> None:
 
 
 if __name__ == "__main__":
-    want = sys.argv[1:]   # 이름을 주면 그것만(slab shard gate pick helm keg slug egg splinter pillar)
-    for f in (slab, shard, gate, pick, helm, keg, slug, egg, splinter, pillar):
+    want = sys.argv[1:]   # 이름을 주면 그것만(slab shard gate pick helm keg slug egg splinter pillar crook lantern frame)
+    for f in (slab, shard, gate, pick, helm, keg, slug, egg, splinter, pillar, crook, lantern, frame):
         if not want or f.__name__ in want:
             f()
     if not want or "slab" in want:
@@ -416,3 +498,7 @@ if __name__ == "__main__":
         strip("foe_morc", "hand_r", ("foe_wood", "foe_iron"))
     if not want or "helm" in want:
         strip("foe_morc", "Head", ("foe_iron", "foe_lamp"))
+    if not want or "crook" in want:
+        strip("foe_lampkeeper", "hand_r", ("foe_alloy", "foe_lamp_cold", "foe_iron", "foe_wood"))
+    if not want or "frame" in want:
+        strip("foe_lampkeeper", ("spine_01", "spine_02"), ("foe_wood", "foe_alloy", "foe_lamp_cold", "foe_stone", "foe_iron"))

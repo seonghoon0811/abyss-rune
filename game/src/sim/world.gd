@@ -2819,6 +2819,8 @@ func _boss_act(e: Enemy, rq: Dictionary) -> void:
 			rules.eat(e)
 		"unshell":
 			rules.unshell(e)
+		"snuff":
+			rules.snuff(e)
 		"blink":
 			var to_pl := player.pos - e.pos
 			var n := to_pl.normalized() if to_pl.length_squared() > 1e-4 else Vector2.from_angle(e.facing)

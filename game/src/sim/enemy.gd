@@ -1133,6 +1133,10 @@ func _start_move(m: Dictionary, w: World) -> void:
 		m = w.rules.go_eat(self, m)
 		if m.is_empty():
 			return
+	if m.has("snuff") and manner != null:
+		m = w.rules.go_snuff(self, m)
+		if m.is_empty():
+			return
 	move = w.rules.shape_move(self, m)
 	_last_move = str(m["id"])
 	_slot_wait = 0.0

@@ -76,6 +76,8 @@ func _run(bal: Dictionary, input: Dictionary, seed_value: int) -> Dictionary:
 		World.spawn_default = true
 		w = World.new(data, seed_value, _map)
 		World.spawn_default = false
+		if _map == "monastery_01":   # 오르엔은 불씨를 얻은 뒤에야 뜰에 선다
+			w.set_flag("abbey_ember")
 		pl = w.player
 		g = pl.growth
 		for x in w.enemies:

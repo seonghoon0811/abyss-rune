@@ -3,7 +3,7 @@ extends TestCase
 ## 기술 사이에 사람을 본 채 걷고, 문에 다가가면 막고, 멀어지면 돌아가고, 쓰러진 몸이 남는다. 모든 공격은 몸동작이 있다.
 
 const MAP := "dungeon_01_f2"
-const OWN := {"dungeon_01": "gatekeeper", "dungeon_02": "morc", "dungeon_03": "colossus", "rift_01": "rift_mother", "rift_02": "crystal_predator"}   ## 전용 동작을 다 갖춘 보스
+const OWN := {"monastery_01": "lampkeeper", "dungeon_01": "gatekeeper", "dungeon_02": "morc", "dungeon_03": "colossus", "rift_01": "rift_mother", "rift_02": "crystal_predator"}   ## 전용 동작을 다 갖춘 보스
 
 
 func _world() -> World:
@@ -112,7 +112,7 @@ func test_rift_mother_comes_from_the_quiet_side() -> void:
 
 func test_gait_speeds_match_clips() -> void:
 	var lib: AnimationLibrary = load("res://assets/characters/boss_moves.res")
-	for f: String in ["giant_clips", "morc_clips", "colossus_clips"]:
+	for f: String in ["giant_clips", "morc_clips", "colossus_clips", "keeper_clips"]:
 		var gaits: Dictionary = (load("res://tools/anim/%s.gd" % f) as GDScript).get_script_constant_map()["GAITS"]
 		for k: String in gaits:
 			var g: Dictionary = gaits[k]
@@ -309,3 +309,45 @@ func test_gate_is_barred_while_he_lives() -> void:
 	w._exit_cool = 0.0
 	w.step(c)
 	check(w._pending_map != "" or w.map.id != MAP, "쓰러뜨리면 열린다")
+
+
+func test_keeper_walks_his_rounds_and_goes_back_for_a_relit_lamp() -> void:
+	World.spawn_default = true
+	var w := World.new(default_data(), 7, "monastery_01")
+	World.spawn_default = false
+	w.auto_on = false
+	w.set_flag("abbey_ember")   # 불씨를 얻은 뒤에야 뜰에 선다
+	var e := _boss(w)
+	check(e != null and e.kind == "lampkeeper" and e.manner != null, "오르엔에게 몸가짐이 있다")
+	var r := w.rules
+	check(r.lamps.size() == 8 and r.lamp_on.count(true) == 8, "뜰에 켜진 등 여덟(%d)" % r.lamps.size())
+	for i in r.lamps.size() - 1:
+		check(r.lamps[i].cross(r.lamps[i + 1]) > 0.0, "순번은 시계 방향")
+	w.player.hp_max = 1e6
+	w.player.hp = 1e6
+	w.player.place(w.nav.nearest_walkable(e.pos + Vector2(5, 0), 4.0))
+	e.wake()
+	e.manner.rouse = 0.0
+	w.step(PlayerCmd.new())
+	w.step(PlayerCmd.new())
+	for n in 2:
+		e._enter(Enemy.State.CHASE)
+		e._start_move(e._move_def("lk_snuff"), w)
+		for i in int(14.0 / w.dt):
+			w.step(PlayerCmd.new())
+			w.events.drain()
+			if r.light > n:
+				break
+	check(not r.lamp_on[0] and not r.lamp_on[1] and r.lamp_on.count(true) == 6 and r.light == 2, "순번대로 둘을 끄고 빛을 거둔다 %s" % [r.lamp_on])
+	var m := r.shape_move(e, e._move_def("lk_pour"))
+	check((m["strikes"] as Array).size() == 2 and r.light == 0, "거둔 빛만큼만 쏟는다")
+	e._enter(Enemy.State.CHASE)
+	e._gap = 9.0
+	w.player.place(w.nav.nearest_walkable(r.lamps[0] * 1.1, 2.0))
+	for i in int(1.6 / w.dt):
+		w.step(PlayerCmd.new())
+		w.events.drain()
+		if r.lamp_on[0]:
+			break
+	check(r.lamp_on[0], "끈 등 곁에 서 있으면 다시 켜진다")
+	check(e.manner.post == r.lamps[0], "순번이 어긋난 등으로 되돌아간다")

@@ -10,21 +10,22 @@ extends SceneTree
 ##   el·er = 팔꿈치가 벌어지는 각(0 = 아래, 90 = 옆).  발 칸: fl·fr = 선 자리에서 옮김 [왼쪽, 위, 앞], pl·pr = 발끝 든 각.
 ## 연장 칸: tr = 오른손에 쥔 자루가 향하는 쪽, th = 그 머리가 보는 쪽(위·앞이 바닥 틀이고 yaw + turn만큼만 돈다), two = 왼손도 자루를 쥔 정도.
 ## spin = 허리 위만 왼쪽으로 돈 각(한 바퀴를 넘어도 된다 — 기계 몸만).
+## feet = 두 발과 무릎이 몸 가운데를 축으로 왼쪽으로 돌아선 각(뒤로 돌아설 때 yaw와 함께).
 ## 칸마다 단조 3차 보간(열쇠 사이는 둥글고 넘치지 않음). 빠진 칸은 앞 열쇠 값을 잇는다.
 ## 걸음(gait): 디딘 발은 몸이 가는 만큼 정확히 뒤로 밀려 미끄러지지 않는다 — 몸은 상대를 본 채 앞·옆·뒤로 걷는다.
 
 const OUT := "res://assets/characters/boss_moves.res"
 const FPS := 30.0
-const NUM := ["up", "fwd", "side", "lean", "yaw", "roll", "bend", "turn", "tilt", "nod", "look", "wl", "wr", "el", "er", "pl", "pr", "two", "spin"]
+const NUM := ["up", "fwd", "side", "lean", "yaw", "roll", "bend", "turn", "tilt", "nod", "look", "wl", "wr", "el", "er", "pl", "pr", "two", "spin", "feet"]
 const VEC := ["hl", "hr", "gl", "gr", "fl", "fr", "tr", "th"]
 const WIDE := 0.17         ## 선 자세에서 발이 옆으로 벌어진 거리(엉덩이 중심에서)
 ## 짐을 진 거인의 선 자세(모든 동작이 여기서 시작해 여기로 끝난다)
 const STAND := {"up": -0.1, "fwd": -0.02, "side": 0.0, "lean": 12.0, "yaw": 0.0, "roll": 0.0, "bend": 16.0, "turn": 0.0, "tilt": 0.0,
 	"nod": -14.0, "look": 0.0, "wl": 0.0, "wr": 0.0, "el": 38.0, "er": 38.0, "pl": 0.0, "pr": 0.0,
 	"hl": [0.34, -0.28, 0.14], "hr": [-0.34, -0.28, 0.14], "gl": [0.3, 0.2, 0.5], "gr": [-0.3, 0.2, 0.5],
-	"fl": [0.0, 0.0, 0.1], "fr": [0.0, 0.0, -0.08], "two": 0.0, "spin": 0.0, "tr": [0, 0, 0], "th": [0, 1, 0]}
+	"fl": [0.0, 0.0, 0.1], "fr": [0.0, 0.0, -0.08], "two": 0.0, "spin": 0.0, "feet": 0.0, "tr": [0, 0, 0], "th": [0, 1, 0]}
 
-const SETS := [preload("res://tools/anim/giant_clips.gd"), preload("res://tools/anim/morc_clips.gd"), preload("res://tools/anim/colossus_clips.gd")]
+const SETS := [preload("res://tools/anim/giant_clips.gd"), preload("res://tools/anim/morc_clips.gd"), preload("res://tools/anim/colossus_clips.gd"), preload("res://tools/anim/keeper_clips.gd")]
 const HAFT := 0.36         ## 두 손으로 쥔 자루에서 두 손 사이
 
 var _sk: Skeleton3D
@@ -296,12 +297,13 @@ func _pose(k: Dictionary, fist: float) -> float:
 		var ca: int = _b["calf_" + s]
 		var fo: int = _b["foot_" + s]
 		var d: Vector3 = k["f" + s]
-		var fg := _rest[fo].origin + Vector3(sg * (WIDE - 0.091), 0.0, 0.0) + d
+		var about := Quaternion(Vector3.UP, deg_to_rad(float(k["feet"])))
+		var fg := about * (_rest[fo].origin + Vector3(sg * (WIDE - 0.091), 0.0, 0.0) + d)
 		var pitch := float(k["p" + s])
 		if pitch < 0.0:   # 뒤꿈치가 들리면 발목도 오른다
 			fg.y += 0.13 * sin(deg_to_rad(-pitch))
-		off = maxf(off, _limb(th, ca, fo, fg, Vector3(sg * 0.28, 0.0, 1.0)))
-		_set_rot(fo, Quaternion(Vector3.UP, deg_to_rad(sg * 16.0)) * Quaternion(Vector3.RIGHT, deg_to_rad(-pitch)) * _rest[fo].basis.get_rotation_quaternion())
+		off = maxf(off, _limb(th, ca, fo, fg, about * Vector3(sg * 0.28, 0.0, 1.0)))
+		_set_rot(fo, about * Quaternion(Vector3.UP, deg_to_rad(sg * 16.0)) * Quaternion(Vector3.RIGHT, deg_to_rad(-pitch)) * _rest[fo].basis.get_rotation_quaternion())
 	return off
 
 

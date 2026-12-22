@@ -219,6 +219,8 @@ func setup(with_sword: bool, body := "hero", kind := "greatsword") -> void:
 		elif body == "foe_morc":
 			_add_pick()
 			_add_helm()
+		elif body == "foe_lampkeeper":
+			_add_lamp_gear()
 	elif RIG_BODIES.has(body):
 		# 동작이 몸 glb 안에 있다(AnimationPlayer를 그대로 씀)
 		_model = (load(RIG_DIR + body + ".glb") as PackedScene).instantiate()
@@ -834,13 +836,13 @@ func _add_pick() -> void:
 
 
 ## 망치 곡괭이를 오른손에(size = 몸에 견준 크기): 모르크와 그가 부리는 벽의 일꾼들.
-func add_tool(size: float) -> void:
+func add_tool(size: float, what := "mr_pick") -> void:
 	var h := skeleton.find_bone("hand_r")
 	var att := BoneAttachment3D.new()
 	att.bone_name = "hand_r"
 	skeleton.add_child(att)
 	relic = att
-	var s := gk_model("res://assets/env/mr_pick.glb")
+	var s := gk_model("res://assets/env/%s.glb" % what)
 	var rest := skeleton.get_bone_global_rest(h)
 	var grip := rest.origin.lerp(skeleton.get_bone_global_rest(skeleton.find_bone("middle_01_r")).origin, 0.75)
 	s.transform = rest.affine_inverse() * Transform3D(Basis(Vector3.LEFT, Vector3.BACK, Vector3.UP).scaled(Vector3.ONE * size), grip)
@@ -858,6 +860,25 @@ func _add_helm() -> void:
 	var s := gk_model("res://assets/env/mr_helm.glb")
 	s.transform = skeleton.get_bone_global_rest(h).affine_inverse() * Transform3D(Basis.IDENTITY, Vector3(0.0, 1.7, 0.0))
 	helm.add_child(s)
+
+
+## 오르엔의 장대·등불·등 틀(g1.3.247). 등불은 장대 끝에서 늘 아래로 늘어지고(KeeperView가 흔든다), 틀은 셋째 단계에 내려놓는다.
+var frame: Node3D
+var lantern: Node3D
+const CROOK_HOOK := Vector3(0.0, 1.24, 0.2)   ## 장대 틀에서 등불이 걸리는 점
+
+func _add_lamp_gear() -> void:
+	add_tool(1.0, "lk_crook")
+	lantern = gk_model("res://assets/env/lk_lantern.glb")
+	(relic.get_child(0) as Node3D).add_child(lantern)
+	lantern.position = CROOK_HOOK
+	var b := skeleton.find_bone("spine_02")
+	frame = BoneAttachment3D.new()
+	(frame as BoneAttachment3D).bone_name = "spine_02"
+	skeleton.add_child(frame)
+	var s := gk_model("res://assets/env/lk_frame.glb")
+	s.transform = skeleton.get_bone_global_rest(b).affine_inverse() * Transform3D(Basis(Vector3.UP, 0.0), Vector3(0.0, 1.06, -0.4))
+	frame.add_child(s)
 
 
 static func gk_model(path: String) -> Node3D:
@@ -905,6 +926,11 @@ static func _gk_mat(nm: String) -> Material:
 				m.emission_enabled = true
 				m.emission = Color(0.62, 0.25, 0.8)
 				m.emission_energy_multiplier = 1.6
+			"gk_cold":   # 식은 등불(수도원, 오르엔)
+				m.albedo_color = LAMP_COLD * 0.5
+				m.emission_enabled = true
+				m.emission = LAMP_COLD
+				m.emission_energy_multiplier = 3.0
 			"gk_ember":   # 광석 룬: 잿불 호박
 				m.albedo_color = Color(0.5, 0.26, 0.1)
 				m.emission_enabled = true

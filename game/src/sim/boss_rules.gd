@@ -12,6 +12,9 @@ extends RefCounted
 ##    어미는 목소리가 나지 않은 쪽에서 솟는다.
 ##  결정 포식자(crystal_predator): 씹어 먹은 껍질(cfg.eat) — 방에 선 결정 기둥을 먹으면 껍질이 한 겹 늘어 덜 아프고,
 ##    돌진이 기둥에 부딪히면 기둥이 깨지며 껍질이 벗겨지고 휘청인다.
+##  오르엔(lampkeeper): 등지기의 순번(cfg.rounds) — 뜰의 등(소품 snuff)을 문 쪽부터 시계 방향으로 하나씩 끄러 다닌다. 끌 때마다 거둔 빛이
+##    등 틀에 쌓여 「거둔 빛 쏟기」의 겹이 는다. 켜진 등(과 셋째 단계에 내려놓은 틀) 곁에서는 더 아프게 맞는다. 끈 등 곁에 서 있으면 다시 켜지고,
+##    그러면 그는 순번이 어긋난 것을 못 견뎌 그 등부터 다시 끄러 돌아간다.
 ##  빚 받는 네드(ned): 부른 액수의 끝자리만큼 화살이 온다. 촛농 사제(wax): 촛농이 굳으면 밟아도 되고 적의 탄을 막는다.
 ##    세운 문짝 — 셋째 단계에서 문짝을 바닥에 세운다(판정 tag plant). 앞이 열리는 대신, 평생 지킨 문짝 쪽으로는 빗장을 휘두르지 않는다
 ##    (판정 away = "leaf"). 여태 칼을 막던 것이 이제 피할 자리가 된다.
@@ -40,6 +43,14 @@ var vein_up: Array[bool] = []        ## 아직 서 있나(결정 포식자가 �
 var _jam_at := -1                    ## 이번 바퀴에 이미 한 칸을 뺐나(그 바퀴 번호)
 var _jam_n := 0
 var quiet := Vector2.INF             ## 어미가 솟을 자리(목소리의 반대쪽)
+var lamps: Array[Vector2] = []       ## 뜰의 등(순번대로)
+var lamp_on: Array[bool] = []
+var lamp_next := 0                   ## 다음에 끌 등
+var light := 0                       ## 등 틀에 거둔 빛
+var frame_at := Vector2.INF          ## 내려놓은 등 틀
+var _relight := 0.0
+var _relight_i := -1
+var _fix_n := 0
 var _w: World
 var _said_phase := 1
 var _done := false
@@ -65,6 +76,7 @@ func load_map(w: World) -> void:
 	for mk in w.map.markers_of("cover"):
 		covers.append({"id": str(mk["id"]), "pos": MapDef.marker_pos(mk), "yaw": deg_to_rad(float(mk.get("yaw", 0.0))),
 			"l": float(mk.get("l", 3.2)), "w": float(mk.get("w", 0.9)), "hits": int(mk.get("hits", 2)), "left": 0, "up": false})
+	_find_lamps()
 	veins.clear()
 	for i in VEINS:
 		w.nav.set_gate("vein_%d" % i, _leaf_shape(Vector2.ZERO), false)
@@ -84,6 +96,7 @@ func _reset() -> void:
 	leaf = Vector2.INF
 	_jam_at = -1
 	_jam_n = 0
+	_reset_lamps()
 	_w.nav.set_gate("leaf", _leaf_shape(Vector2.ZERO), false)
 	if center != Vector2.INF:
 		_w.nav.set_gate("top_edge", _edge_shape(), false)
@@ -208,6 +221,99 @@ func try_crash(e: Enemy) -> bool:
 	return false
 
 
+# ------------------------------------------------------------------ 등지기의 순번
+
+## 뜰의 등: 소품 가운데 snuff 번호가 있는 것. 0번(문 쪽)부터 시계 방향.
+func _find_lamps() -> void:
+	lamps.clear()
+	var first := Vector2.INF
+	for pr in _w.map.props:
+		if pr.has("snuff"):
+			lamps.append(MapDef.marker_pos(pr))
+			if int(pr["snuff"]) == 0:
+				first = lamps[-1]
+	if lamps.is_empty() or first == Vector2.INF:
+		return
+	var mid := Vector2.ZERO
+	for p in lamps:
+		mid += p / lamps.size()
+	var a0 := (first - mid).angle()
+	lamps.sort_custom(func(a: Vector2, b: Vector2) -> bool:
+		return fposmod((a - mid).angle() - a0 + 0.01, TAU) < fposmod((b - mid).angle() - a0 + 0.01, TAU))
+
+
+func _reset_lamps() -> void:
+	lamp_on.resize(lamps.size())
+	lamp_on.fill(true)
+	lamp_next = 0
+	light = 0
+	frame_at = Vector2.INF
+	_relight = 0.0
+	_relight_i = -1
+	_fix_n = 0
+
+
+func _set_lamp(i: int, on: bool, why: String) -> void:
+	lamp_on[i] = on
+	_w.events.push(&"lamp_set", {"i": i, "pos": lamps[i], "on": on, "why": why, "light": light, "next": lamp_next})
+
+
+## 다음 순번의 등으로 간다. 돌려줌 = 지금 시작할 기술(빈 사전 = 걸어가는 중).
+func go_snuff(e: Enemy, m: Dictionary) -> Dictionary:
+	if not cfg.has("rounds") or lamp_on.count(true) == 0:
+		return e._move_def(str(m.get("else", "lk_plant")))
+	while not lamp_on[lamp_next]:
+		lamp_next = (lamp_next + 1) % lamps.size()
+	var at := lamps[lamp_next]
+	if e.manner.post == at and e.pos.distance_to(at) < float(e.manner.cfg.get("open_at", 2.4)) + 1.0:
+		return m
+	e.manner.post = at
+	e.manner.open(m)
+	return {}
+
+
+func snuff(e: Enemy) -> void:
+	if not cfg.has("rounds") or lamps.is_empty() or not lamp_on[lamp_next] or e.pos.distance_to(lamps[lamp_next]) > 5.0:
+		return
+	light = mini(light + 1, int(cfg["rounds"]["max"]))
+	var i := lamp_next
+	lamp_next = (i + 1) % lamps.size()
+	e.manner.post = Vector2.INF
+	_set_lamp(i, false, "snuff")
+
+
+func _tick_rounds(c: Dictionary, dt: float) -> void:
+	var near := frame_at != Vector2.INF and boss.pos.distance_to(frame_at) < float(c["near"])
+	var by := -1
+	for i in lamps.size():
+		if lamp_on[i]:
+			near = near or boss.pos.distance_to(lamps[i]) < float(c["near"])
+		elif _w.player.alive and _w.player.pos.distance_to(lamps[i]) < float(c["reach"]):
+			by = i
+	boss.shell_k = float(c["hurt"]) if near else 1.0
+	if by < 0 or by != _relight_i:
+		if _relight_i >= 0 and _relight > 0.0:
+			_w.events.push(&"lamp_warm", {"pos": lamps[_relight_i], "k": 0.0})
+		_relight_i = by
+		_relight = 0.0
+		if by < 0:
+			return
+		_w.events.push(&"lamp_warm", {"pos": lamps[by], "k": 1.0, "time": float(c["time"])})
+	_relight += dt
+	if _relight < float(c["time"]):
+		return
+	_relight = 0.0
+	_relight_i = -1
+	# 켜진 등이 순번에서 앞이면 그는 거기서부터 다시 돈다
+	lamp_next = by
+	light = maxi(light - 1, 0)
+	_set_lamp(by, true, "relight")
+	if boss.phase < int(c["quiet"]) and _fix_n < int(c["fix"]) and boss.state == Enemy.State.CHASE and boss.manner.pending.is_empty():
+		_fix_n += 1
+		_say("fix")
+		boss._start_move(boss._move_def("lk_snuff"), _w)
+
+
 func crew_of() -> Array[Enemy]:
 	var out: Array[Enemy] = []
 	for o in _w.enemies:
@@ -295,6 +401,8 @@ func tick(dt: float) -> void:
 		_tick_bell()
 	if cfg.has("queue"):
 		_tick_queue(cfg["queue"])
+	if cfg.has("rounds"):
+		_tick_rounds(cfg["rounds"], dt)
 
 
 ## 목소리: 사람을 가운데 두고 n쪽에서 부르고, 남은 한쪽을 quiet로 정한다. 솟을 수 있는 바닥이 있는 방향만 고른다.
@@ -386,6 +494,14 @@ func _say(when: String) -> void:
 func shape_move(e: Enemy, m: Dictionary) -> Dictionary:
 	if str(m.get("volley", "")) != "":
 		return _volley(e, m)
+	if m.has("spill"):   # 거둔 빛만큼만 쏟는다(적어도 한 겹)
+		var c := m.duplicate(true)
+		var n := clampi(light, 1, (c["strikes"] as Array).size())
+		(c["strikes"] as Array).resize(n)
+		c["time"] = float(m["time"]) - float(m["each"]) * float((m["strikes"] as Array).size() - n)
+		light = 0
+		_w.events.push(&"lamp_spill", {"id": e.id, "n": n})
+		return c
 	if fallen and m.has("after"):   # 이미 무너진 뒤의 옥탑 무너뜨리기는 남은 바닥의 가장자리를 친다
 		var a := m.duplicate(true)
 		a["strikes"] = (m["after"] as Array).duplicate(true)
@@ -450,6 +566,9 @@ func on_strike(e: Enemy, o: Dictionary) -> void:
 		_fall(e)
 	elif str(o.get("tag", "")) == "plant" and leaf == Vector2.INF:
 		_plant(e, o)
+	elif str(o.get("tag", "")) == "frame":   # 오르엔이 등 틀을 내려놓는다
+		frame_at = e.pos - Vector2.from_angle(e.facing) * 1.6
+		_w.events.push(&"frame_down", {"id": e.id, "pos": frame_at, "yaw": e.facing})
 	elif str(o.get("tag", "")) == "slab":   # 문지기의 등에서 묘문이 떨어진다
 		var back := e.pos - Vector2.from_angle(e.facing) * 1.5
 		_w.events.push(&"slab_drop", {"id": e.id, "pos": back, "yaw": e.facing})

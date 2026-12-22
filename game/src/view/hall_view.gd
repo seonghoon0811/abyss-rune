@@ -843,14 +843,21 @@ func _build_fires(map: MapDef) -> void:
 		_fires.append([n, str(pr.get("fire_flag", "")), l, float(f[3]), str(pr.get("fire_off", "")), int(pr.get("snuff", -1))])
 
 
-## 오르엔이 회랑 등불을 끈다: 앞에서부터 n개까지 꺼진 채. 0 = 모두 되살림(싸움을 다시 시작할 때).
-var _snuffed := 0
+## 오르엔이 끈 뜰의 등(자리 → true). 싸움을 다시 시작하면 undim으로 모두 되살린다.
+var _dark: Dictionary = {}
 
-func snuff(w: World, n: int) -> void:
-	if n == _snuffed:
-		return
-	_snuffed = n
+func dim(w: World, at: Vector2, off: bool) -> void:
+	if off:
+		_dark[at.snapped(Vector2.ONE * 0.1)] = true
+	else:
+		_dark.erase(at.snapped(Vector2.ONE * 0.1))
 	sync_fires(w)
+
+
+func undim(w: World) -> void:
+	if not _dark.is_empty():
+		_dark.clear()
+		sync_fires(w)
 
 
 ## 불을 규칙의 조건에 맞춘다. animate = 방금 켜짐(천천히 살아난다).
@@ -858,7 +865,7 @@ func sync_fires(w: World, animate := false) -> void:
 	for f: Array in _fires:
 		var n: Node3D = f[0]
 		var on := (str(f[1]) == "" or w.flags.has(str(f[1]))) and (str(f[4]) == "" or not w.flags.has(str(f[4])))
-		if on and int(f[5]) >= 0 and int(f[5]) < _snuffed:
+		if on and int(f[5]) >= 0 and _dark.has(Vector2(n.position.x, n.position.z).snapped(Vector2.ONE * 0.1)):
 			on = false
 		if on and not n.visible and animate:
 			n.scale = Vector3.ONE * 0.1
