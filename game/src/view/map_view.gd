@@ -2663,10 +2663,10 @@ func _build_props() -> void:
 			_hang_light(n, pr["glow"])
 
 
-## 소품에 매단 등불(g1.3.201 거점 등불·상단 등): glow = [높이, 밝기, 범위(, 종류 "rune"·"ember")]. 소품이 숨거나 옮겨지면 빛도 같이 간다.
+## 소품에 매단 등불(g1.3.201 거점 등불·상단 등): glow = [높이, 밝기, 범위(, 종류 "rune"·"ember"(, 앞으로 뺀 거리))]. 소품이 숨거나 옮겨지면 빛도 같이 간다.
 func _hang_light(n: Node3D, g: Array) -> void:
 	var l := OmniLight3D.new()
-	l.position = Vector3(0, float(g[0]), 0) / n.scale
+	l.position = Vector3(0, float(g[0]), float(g[4]) if g.size() > 4 else 0.0) / n.scale
 	l.light_color = LAMP_LIGHT if g.size() < 4 or str(g[3]) == "rune" else FireFx.LIGHT[str(g[3])]
 	l.light_energy = float(g[1])
 	l.omni_range = float(g[2])
@@ -3120,7 +3120,7 @@ var _houses: Array[Dictionary] = []
 
 
 ## 뜰 한가운데 큰 탑(g1.3.200): 뒤로 돌아가면 싸움터 전체가 탑에 가렸다 — 이 모델만 플레이어 둘레를 넓게(m) 뚫는다.
-const WIDE_FADE := {"ab_lamptower": 9.0}
+const WIDE_FADE := {"ab_lamptower": 9.0, "hd_beacon": 9.0}
 
 
 func _wide_fade(n: Node3D, radius: float) -> void:

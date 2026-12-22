@@ -231,18 +231,32 @@ func _add_floor(mesh: Mesh, mat: ShaderMaterial, y: float) -> void:
 	_floor_mats.append(mat)
 
 
-## 건물이 아닌 뜰·꼭대기에 까는 둥근 바닥(지도 floors: {style, at, r, ash}).
+## 건물이 아닌 뜰·꼭대기에 까는 바닥(지도 floors: {style, at, r, ash}). pts가 있으면 그 다각형 모양으로 깐다(g1.3.208 성채 골목 마당).
 func _floor_disc(fl: Dictionary) -> void:
 	var at := MapDef.marker_pos(fl)
 	var r := float(fl.get("r", 8.0))
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var n := 48
-	for i in n:
-		for p: Vector2 in [at, at + Vector2.from_angle(TAU * i / n) * r, at + Vector2.from_angle(TAU * (i + 1) / n) * r]:
-			st.set_color(Color.WHITE)
-			st.set_normal(Vector3.UP)
-			st.add_vertex(Vector3(p.x, 0.0, p.y))
+	var tris := PackedVector2Array()
+	if fl.has("pts"):
+		var pts := PackedVector2Array()
+		for p: Array in fl["pts"]:
+			pts.append(Vector2(float(p[0]), float(p[1])))
+		var idx := Geometry2D.triangulate_polygon(pts)
+		for t in range(0, idx.size(), 3):   # 위를 보게 도는 방향을 맞춘다
+			var a := pts[idx[t]]
+			var b := pts[idx[t + 1]]
+			var c := pts[idx[t + 2]]
+			tris.append_array(PackedVector2Array([a, b, c] if (b - a).cross(c - a) > 0.0 else [a, c, b]))
+		r = 0.0
+	else:
+		var n := 48
+		for i in n:
+			tris.append_array(PackedVector2Array([at, at + Vector2.from_angle(TAU * i / n) * r, at + Vector2.from_angle(TAU * (i + 1) / n) * r]))
+	for p in tris:
+		st.set_color(Color.WHITE)
+		st.set_normal(Vector3.UP)
+		st.add_vertex(Vector3(p.x, 0.0, p.y))
 	_add_floor(st.commit(), _mv.kit.hall_floor(str(fl.get("style", "ring")), at, float(fl.get("ash", 0.35)), r), float(fl.get("y", 0.05)))
 
 

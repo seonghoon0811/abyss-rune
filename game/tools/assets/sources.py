@@ -302,6 +302,9 @@ RUINS = {
     # g1.3.207 곳마다 다른 한가운데
     "st_ringseat": 900, "st_oilstand": 5200, "st_maptable": 2200, "st_windbreak": 1900, "st_stove": 900, "st_longtable": 4200,
     "st_sorter": 3600, "st_transit": 1700, "st_stakes": 500, "st_wares": 4200,
+    # g1.3.208 하늬재 망명 성채(hold_kit.py)
+    "hd_wall": 4200, "hd_bastion": 5200, "hd_gate": 11000, "hd_beacon": 22000, "hd_row_a": 9000, "hd_row_b": 6500,
+    "hd_seat": 5200, "hd_wallmap": 900, "hd_lampbed": 5200, "hd_copper": 3800, "hd_register": 3000, "hd_lamppost": 900,
     # g1.3.178 꺼진 등불 수도원(abbey_kit.py)
     "ab_lamptower": 15000, "ab_pillar": 300, "ab_table": 1200, "ab_partition": 400, "ab_bed": 400, "ab_urns": 1000, "ab_urnrack": 3300, "ab_desk": 900, "ab_shelf": 1700, "ab_lectern": 300, "ab_beacon": 3000, "ab_hearth": 900, "ab_lamppost": 500, "ab_mill": 2000, "ab_slab": 700, "ab_niche": 400,
     "ab_plinth_a": 2600, "ab_plinth_b": 2600, "ab_plinth_end": 1400, "ab_sunring": 1700, "ab_wickrack": 3000, "ab_reaper": 1300, "ab_conduit": 400, "ab_lampshelf": 2600, "ab_fallring": 1300, "ab_drift": 400,
