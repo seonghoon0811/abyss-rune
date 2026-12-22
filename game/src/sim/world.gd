@@ -21,6 +21,7 @@ var entry_spots: Array[Vector2] = []
 var entry_r: float = 16.0
 var _entry_rs: PackedFloat32Array = []   ## entry_spots와 같은 차례(_fit_entries)
 const ENTRY_GAP := 3.0    ## 무리 집에서 이만큼은 안전 구역 밖
+const BOSS_GAP := 22.0    ## 보스 집에서는 이만큼(보스 방 반지름 19m + 문턱) — 방 안까지 안전 구역이면 문 쪽으로 밀린 보스가 돌아가며 생명을 다 채웠다(g1.3.311)
 const ENTRY_MIN := 4.0    ## 아무리 가까워도 입구 바로 앞은 안전
 var _awake: Dictionary = {}          ## 이번 틱에 깨어 있는 무리 번호
 var _max_awake := 2
@@ -298,7 +299,7 @@ func _fit_entries() -> void:
 	for c in entry_spots:
 		var r := entry_r
 		for e: Enemy in enemies:
-			r = minf(r, c.distance_to(e.home) - ENTRY_GAP)
+			r = minf(r, c.distance_to(e.home) - (BOSS_GAP if e.rank == "boss" else ENTRY_GAP))
 		_entry_rs.append(maxf(r, ENTRY_MIN))
 
 

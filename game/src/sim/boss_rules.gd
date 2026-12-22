@@ -380,7 +380,7 @@ func tick(dt: float) -> void:
 			_say("death")
 		return
 	if boss.state == Enemy.State.IDLE or boss.state == Enemy.State.RETURN:
-		if fight_t > 0.0 and boss.state == Enemy.State.IDLE:
+		if fight_t > 0.0 and boss.state == Enemy.State.IDLE and boss.hp >= boss.hp_max:   # 생명을 다 되찾아야 처음부터(g1.3.311)
 			boss.phase = 1
 			boss.calm()
 			boss.shell = 0
