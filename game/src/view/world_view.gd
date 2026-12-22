@@ -28,6 +28,8 @@ var skill_fx: SkillFx                  ## 스킬·자동 스킬 이펙트(g1.3.5
 var vfx: VfxKit                       ## 타격 번쩍·불티 줄·잔상 띠·빛(g1.3.130)
 var class_fx: ClassFx                  ## 길잡이·점등사 화살·탄·바닥 빛·표식·등불막(g1.3.114)
 var glyph_fx: RuneGlyphFx              ## 룬 문자 쓰기·새겨짐·남음(g1.3.125, 기준서 v3)
+var loot_view: LootView                ## 바닥에 떨어진 장비(g1.3.186)
+var hovered_loot := -1                 ## 커서 아래 바닥 장비 id(main이 명령에 넣는다)
 var _enemy_views: Dictionary = {}      ## 적 id → EnemyView
 var _pending_barks: Dictionary = {}    ## 적 id → 그림이 생기기 전에 온 대사 소식(g1.3.71)
 var hovered_id := -1                   ## 커서 아래 적(main이 명령에 넣는다)
@@ -57,6 +59,10 @@ func setup(w: World) -> void:
 	glyph_fx = RuneGlyphFx.new()
 	add_child(glyph_fx)
 	glyph_fx.setup(world, player_view)
+	loot_view = LootView.new()
+	add_child(loot_view)
+	loot_view.setup(world)
+	loot_view.vfx = vfx
 	_build_target_marker()
 	_build_vignette()
 	apply_graphics()
@@ -202,6 +208,7 @@ func lower_graphics() -> String:
 func on_events(list: Array[Dictionary]) -> void:
 	for e in list:
 		class_fx.on_event(e)
+		loot_view.on_event(e)
 		match e["kind"]:
 			&"map_loaded":
 				_rebuild_map()
@@ -209,6 +216,7 @@ func on_events(list: Array[Dictionary]) -> void:
 				skill_fx.clear_all()
 				class_fx.clear_all()
 				glyph_fx.clear_all()
+				loot_view.terrain_h = Callable(map_view.terrain, "height_at") if map_view != null and map_view.terrain != null else Callable()
 			&"recall_done", &"portal_used":
 				_on_recall_arrive()
 			&"lamp_lit":
@@ -435,6 +443,10 @@ func _tick_person_marks() -> void:
 
 
 ## 화면 좌표 아래의 상호작용 항목 번호(없으면 -1, g1.3.126).
+func pick_loot(screen_pos: Vector2) -> int:
+	return loot_view.pick(camera, screen_pos)
+
+
 func pick_interact(screen_pos: Vector2) -> int:
 	if map_view == null or map_view.inter_view == null:
 		return -1
@@ -477,6 +489,9 @@ func render(alpha: float) -> void:
 	skill_fx.render(alpha)
 	class_fx.render(alpha)
 	glyph_fx.render(alpha)
+	loot_view.hovered = hovered_loot
+	var ldt := get_process_delta_time()   # 화면 시간(옛 판은 1/60 고정이라 30fps면 떨어지는 데 두 배, 144fps면 절반이 걸렸다)
+	loot_view.tick(ldt if ldt > 0.0 else 1.0 / 60.0)
 	if map_view != null and not map_view.npcs.is_empty():
 		map_view.tick_npcs(player_view.position)
 	if map_view != null:

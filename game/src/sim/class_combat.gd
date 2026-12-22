@@ -58,6 +58,7 @@ func fire(from: Vector2, dir: Vector2, p: Dictionary, src: String, key: StringNa
 		"slow": float(p.get("slow", 0.0)), "mark": bool(p.get("mark", false)), "rune": float(p.get("rune", 0.0)),
 		"src": src, "key": key, "style": str(p.get("style", "arrow")), "explode_r": float(p.get("explode_r", 0.0)),
 		"explode_mul": float(p.get("explode_mul", 0.0)), "target": target, "gave_rune": false,
+		"explode_keep": bool(p.get("explode_keep", false)),
 	}
 	_next += 1
 	projectiles.append(pr)
@@ -135,7 +136,8 @@ func _sweep(pr: Dictionary, a: Vector2, b: Vector2) -> bool:
 			pr["gave_rune"] = true
 		if float(pr["explode_r"]) > 0.0:
 			_explode(pr, e.pos, e)
-			return true
+			if not bool(pr.get("explode_keep", false)):   # 고유 「끝을 본 화살촉」: 꿰뚫으며 맞힐 때마다 터짐
+				return true
 		var left := int(pr["pierce"])
 		if left == 0:
 			pr["pos"] = e.pos
@@ -160,13 +162,15 @@ func _explode(pr: Dictionary, at: Vector2, direct: Enemy) -> void:
 # ------------------------------------------------------------------ 바닥에 남는 것
 
 ## p = balance 스킬 판정(shape zone). at = 놓을 자리.
-func add_zone(p: Dictionary, at: Vector2, src: String, key: StringName) -> Dictionary:
+func add_zone(p: Dictionary, at: Vector2, src: String, key: StringName, dir := Vector2.RIGHT) -> Dictionary:
 	var z := {
 		"id": _next, "kind": str(p.get("kind", "fire")), "key": key, "src": src, "pos": at, "r": float(p.get("r", 3.0)),
 		"time": float(p.get("time", 4.0)), "left": float(p.get("time", 4.0)), "tick": float(p.get("tick", 0.0)), "tick_t": 0.0,
 		"burn": float(p.get("burn", p.get("time", 4.0))), "mul": float(p.get("mul", 0.0)), "knock": float(p.get("knock", 0.0)),
 		"stun": float(p.get("stun", 0.0)), "slow": float(p.get("slow", 0.0)), "light": bool(p.get("light", false)),
 		"vuln": float(p.get("vuln", 0.0)), "ward_k": float(p.get("ward_k", 0.0)), "glyph": str(p.get("glyph", "")),
+		"follow": bool(p.get("follow", false)), "drift": float(p.get("drift", 0.0)), "dir": dir,
+		"drift_left": float(p.get("drift_m", 6.0)),
 	}
 	_next += 1
 	if z["glyph"] != "":
@@ -186,6 +190,7 @@ func _tick_zones(dt: float) -> void:
 	for j in range(zones.size() - 1, -1, -1):
 		var z: Dictionary = zones[j]
 		z["left"] = float(z["left"]) - dt
+		_move_zone(z, dt)
 		var age := float(z["time"]) - float(z["left"])
 		if float(z["slow"]) > 0.0:
 			for c in w.hash.query(z["pos"], float(z["r"]) + 1.0, 1.2):
@@ -203,6 +208,20 @@ func _tick_zones(dt: float) -> void:
 		if float(z["left"]) <= 0.0:
 			zones.remove_at(j)
 			w.events.push(&"zone_end", {"id": z["id"], "kind": z["kind"], "read": false})
+
+
+## 움직이는 바닥(고유 룬 g1.3.222): follow = 나를 따라옴(새벽을 데려가는 자·마지막 등심), drift = 놓은 쪽으로 초당 m씩 drift_m까지(걸어가는 각인).
+func _move_zone(z: Dictionary, dt: float) -> void:
+	if bool(z.get("follow", false)):
+		z["pos"] = w.player.pos
+	elif float(z.get("drift", 0.0)) > 0.0 and float(z["drift_left"]) > 0.0:
+		var step := minf(float(z["drift"]) * dt, float(z["drift_left"]))
+		var to: Vector2 = (z["pos"] as Vector2) + (z["dir"] as Vector2) * step
+		if w.nav != null and not w.nav.walkable(to):
+			z["drift_left"] = 0.0
+			return
+		z["pos"] = to
+		z["drift_left"] = float(z["drift_left"]) - step
 
 
 ## 빛을 내는 바닥(신호 화살·새벽 화살비·등불 결계·대일몰 불길) 안인가 — World.in_light가 묻는다.

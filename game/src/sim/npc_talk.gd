@@ -9,12 +9,15 @@ extends RefCounted
 ## 화제를 고르면 그 답 한 덩이(분기 없음).
 
 const NEEDS := ["first", "again", "freed", "visited", "records", "lit"]
-const SERVICES := ["offer", "oath", "shop", "records"]   ## 시설 단추 종류(기준서 3장)
+const SERVICES := ["offer", "oath", "shop", "records", "forge", "stash", "rune"]   ## 시설 단추 종류(기준서 3장)
 ## 시설마다 그 사람이 해야 하는 말(npcs.json people.*.lines, {이름} 자리는 TalkWindow가 채움 — g1.3.176).
 const SERVICE_LINES := {
 	"offer": ["offer_intro", "offer_done", "offer_up", "offer_short", "offer_full"],
 	"oath": ["oath_intro", "oath_full", "oath_on", "oath_off"],
 	"shop": ["shop_intro", "shop_wait", "shop_empty", "shop_item", "shop_short", "shop_bought"],
+	"forge": ["forge_intro", "hue_pick", "pour_done", "awaken_done", "pour_full", "craft_short", "fuse_done", "salvage_done", "rehue_done"],
+	"stash": ["stash_intro"],
+	"rune": ["rune_intro", "reread_pick", "reread_done", "reread_keep", "move_done", "rune_short", "rune_cant"],
 }
 const TEXT_MAX := 260                                   ## 화제 답 한 덩이 글자 수 상한(창 높이)
 

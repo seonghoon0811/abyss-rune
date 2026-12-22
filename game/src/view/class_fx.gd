@@ -240,6 +240,8 @@ func _sync_zones(dt: float) -> void:
 		var rec: Dictionary = _zones[id]
 		rec["t"] = float(rec["t"]) + dt
 		rec["left"] = float(z["left"])
+		if bool(z.get("follow", false)) or float(z.get("drift", 0.0)) > 0.0:
+			_move_zone_rec(rec, z["pos"])
 		_tick_zone(rec, dt)
 	for id: int in _zones.keys():
 		var rec: Dictionary = _zones[id]
@@ -255,6 +257,19 @@ func _sync_zones(dt: float) -> void:
 			if f >= 1.0:
 				_free_zone(rec)
 				_zones.erase(id)
+
+
+## 움직이는 바닥(고유 룬 follow·drift): 그림·빛·위에 뜬 것을 같이 옮긴다.
+func _move_zone_rec(rec: Dictionary, p2: Vector2) -> void:
+	var to := Vector3(p2.x, 0, p2.y)
+	var d: Vector3 = to - (rec["pos"] as Vector3)
+	if d.length_squared() < 1e-6:
+		return
+	rec["pos"] = to
+	for k: String in ["decal", "light", "extra"]:
+		var n := rec.get(k) as Node3D
+		if n != null and is_instance_valid(n):
+			n.position += d
 
 
 func _look(rec: Dictionary) -> Array:
