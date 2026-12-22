@@ -387,6 +387,10 @@ func on_events(list: Array[Dictionary]) -> void:
 				talk.open(e)
 			&"npc_talk_end":
 				talk.close()
+			&"embers_offered":
+				if int(e["up"]) > 0:
+					show_banner("야영지 빛 %d단계" % int(e["stage"]), 2)
+					_say("룬 횃불의 원이 넓어졌다 · 맹세 불씨 칸 %d" % int(e["slots"]))
 			&"map_loaded":
 				minimap.rebuild()
 				show_banner(str(e["name"]))
@@ -411,7 +415,8 @@ func on_events(list: Array[Dictionary]) -> void:
 				_on_level_up(e)
 			&"rune_gained":
 				var src := {"sera_gift": "횃불지기 세라가 첫 룬을 건넨다", "first_hold": "되찾은 거점의 등불 곁에서 룬을 찾았다",
-					"first_named": "쓰러진 자의 몸에서 룬이 흩어지지 않고 남았다", "first_boss": "문지기의 몸에 박혀 있던 룬"}
+					"first_named": "쓰러진 자의 몸에서 룬이 흩어지지 않고 남았다", "first_boss": "문지기의 몸에 박혀 있던 룬",
+					"vendor": "가면 쓴 행상인에게서 룬을 샀다"}
 				show_banner("새 그릇 룬 · %s" % str(e["name"]), 2)
 				_say("%s · %s" % [str(src.get(str(e["source"]), "룬을 얻었다")),
 					"그릇에 담겨 스스로 터진다" if bool(e["in_vessel"]) else "그릇 칸이 차 있다 · K 스킬 창에서 바꿔 담기"])

@@ -738,7 +738,8 @@ func _crit_chain(from: Enemy) -> void:
 ## 저장할 세계 쪽 상태: 지금 지도 · 자리 · 다녀간 곳 · 밝힌 등불 · 되찾은 거점 · 읽은 기록.
 func save_state() -> Dictionary:
 	return {"map": map.id, "pos": [player.pos.x, player.pos.y], "seed": seed_value, "visited": visited.keys(),
-		"lit": lit_lamps.keys(), "freed": freed.keys(), "records": records_read.keys()}
+		"lit": lit_lamps.keys(), "freed": freed.keys(), "records": records_read.keys(),
+		"talk_met": talk_met.keys(), "talk_seen": talk_seen.keys()}
 
 
 ## 저장 지점에서 다시 시작: 지상 들판이면 저장한 자리에서 가장 가까운 귀환 지점(야영지 문 앞·밝힌 등불),
@@ -752,6 +753,10 @@ func load_state(d: Dictionary) -> void:
 		freed[str(k)] = true
 	for k: Variant in d.get("records", []):
 		records_read[str(k)] = true
+	for k: Variant in d.get("talk_met", []):   # g1.3.176: 만난 사람·읽은 화제(◆ 새 화제 표시가 다시 켜지지 않게)
+		talk_met[str(k)] = true
+	for k: Variant in d.get("talk_seen", []):
+		talk_seen[str(k)] = true
 	var start := data.str_of("world.start_map")
 	var mid := str(d.get("map", start))
 	var pa: Array = d.get("pos", [])
@@ -952,6 +957,42 @@ func read_topic(topic_id: String) -> String:
 			talk_seen[talking + "/" + topic_id] = true
 			return str(t["text"])
 	return ""
+
+
+## 지금 말 거는 사람이 이 시설을 갖고 있나(시설은 그 사람과 말하는 동안만 — 창 밖에서 부를 수 없게).
+func has_service(service: String) -> bool:
+	return talking != "" and (data.person(talking).get("services", []) as Array).has(service)
+
+
+## 세라 「잿불 바치기」: 빛 조각 n을 룬 횃불에 바친다(Growth.offer_shards). 돌려주는 값 = 오른 빛 단계 수, -1 = 못 바침.
+## 소식 embers_offered {n, up, stage, offered, slots} — 화면은 횃불이 확 일고 빛이 넓어진다(WorldView).
+func offer_embers(n: int) -> int:
+	if not has_service("offer"):
+		return -1
+	var g := player.growth
+	var up := g.offer_shards(n)
+	if up < 0:
+		return -1
+	events.push(&"embers_offered", {"n": n, "up": up, "stage": g.camp_light(), "offered": g.offered, "slots": g.oath_slots()})
+	return up
+
+
+## 세라 「맹세」: 켜기·끄기(무료 교체, 칸 = Growth.oath_slots). 능력치를 바로 다시 셈.
+func set_oath(id: String, on: bool) -> bool:
+	if not has_service("oath"):
+		return false
+	if not player.growth.set_oath(id, on):
+		return false
+	player.refresh_stats(false)
+	events.push(&"oath_set", {"id": id, "on": on, "count": player.growth.oaths.size(), "slots": player.growth.oath_slots()})
+	return true
+
+
+## 행상인 「물건 보기」에서 사기(규칙 = Vendor). 돌려주는 값 = "" 성공, 아니면 못 산 까닭.
+func buy(item_id: String) -> String:
+	if not has_service("shop"):
+		return "행상인과 말하는 중이 아님"
+	return Vendor.buy(self, item_id)
 
 
 func is_freed(zid: String, map_id: String = "") -> bool:
