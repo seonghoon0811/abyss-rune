@@ -7692,8 +7692,8 @@
               "anim": "same",
               "fx": "바퀴마다 한 뼘씩 넓어지는 불 띠",
               "hit_k": 0.9,
-              "sum0": 5.5,
-              "sum1": 5.5,
+              "sum0": 9.9,
+              "sum1": 9.9,
               "patch": {
                 "trail.every": 0.3
               },
@@ -7717,8 +7717,8 @@
               "anim": "speed:1.25",
               "fx": "날 끝이 이어져 하나의 금빛 테로 보임",
               "hit_k": 0.943,
-              "sum0": 5.5,
-              "sum1": 7.0,
+              "sum0": 9.9,
+              "sum1": 12.6,
               "speed": 0.25,
               "size": 0.85,
               "patch": {
@@ -7740,9 +7740,9 @@
               "mech": "orbit",
               "anim": "same",
               "fx": "사람 키 두 배의 불기둥 넷, 끝에 사방으로 달려 나감",
-              "hit_k": 0.733,
-              "sum0": 5.5,
-              "sum1": 9.0,
+              "hit_k": 0.887,
+              "sum0": 9.9,
+              "sum1": 13.4,
               "size": 1.15,
               "def": {
                 "orbit": {
@@ -7781,9 +7781,9 @@
               "mech": "burst",
               "anim": "new:anim_berserker_hoeri_b2",
               "fx": "내리찍는 순간 불 고리가 안쪽에서 바깥으로 한 번에 펴짐",
-              "hit_k": 1.1,
-              "sum0": 5.5,
-              "sum1": 8.0,
+              "hit_k": 1.277,
+              "sum0": 9.9,
+              "sum1": 12.4,
               "add": [
                 {
                   "t": 0.0,
@@ -7898,9 +7898,9 @@
               "mech": "burst",
               "anim": "speed:0.95",
               "fx": "칼 뒤로 이어지는 둥근 금빛 테",
-              "hit_k": 0.75,
-              "sum0": 3.0,
-              "sum1": 3.6,
+              "hit_k": 0.804,
+              "sum0": 5.0,
+              "sum1": 5.6,
               "speed": -0.05,
               "size": 1.25,
               "patch": {
@@ -7936,8 +7936,8 @@
               "anim": "same",
               "fx": "호가 좁고 굵어지며 가운데가 흰빛",
               "hit_k": 1.2,
-              "sum0": 3.0,
-              "sum1": 3.0,
+              "sum0": 5.0,
+              "sum1": 5.0,
               "size": 0.85,
               "patch": {
                 "strikes.0.angle": 110
@@ -7964,9 +7964,9 @@
               "mech": "repeat",
               "anim": "new:anim_berserker_gareum_a2",
               "fx": "둘째 바퀴에서 달처럼 둥근 빛 테가 날아감",
-              "hit_k": 0.636,
-              "sum0": 3.0,
-              "sum1": 5.9,
+              "hit_k": 0.791,
+              "sum0": 5.0,
+              "sum1": 7.9,
               "patch": {
                 "strikes.0.angle": 360,
                 "time": 1.3,
@@ -8009,9 +8009,9 @@
               "mech": "execute",
               "anim": "new:anim_berserker_gareum_b2",
               "fx": "가로 호와 세로 줄이 십자로 겹쳐 남음",
-              "hit_k": 0.952,
-              "sum0": 3.0,
-              "sum1": 5.2,
+              "hit_k": 1.146,
+              "sum0": 5.0,
+              "sum1": 7.2,
               "patch": {
                 "strikes.0.angle": 110,
                 "strikes.0.length": 4.0,
@@ -8150,9 +8150,9 @@
               "mech": "split",
               "anim": "same",
               "fx": "갈라진 땅 틈마다 주황빛",
-              "hit_k": 0.283,
-              "sum0": 2.9,
-              "sum1": 8.7,
+              "hit_k": 0.367,
+              "sum0": 4.4,
+              "sum1": 10.2,
               "size": 1.15,
               "add": [
                 {
@@ -8238,9 +8238,9 @@
               "mech": "repeat",
               "anim": "speed:1.1",
               "fx": "바위가 갈수록 커져 마지막은 사람 키 두 배",
-              "hit_k": 0.585,
-              "sum0": 2.9,
-              "sum1": 5.7,
+              "hit_k": 0.703,
+              "sum0": 4.4,
+              "sum1": 7.2,
               "speed": 0.1,
               "size": 0.9,
               "patch": {
@@ -8283,9 +8283,9 @@
               "mech": "wall",
               "anim": "same",
               "fx": "성벽처럼 늘어선 바위가 한꺼번에 무너짐",
-              "hit_k": 0.374,
-              "sum0": 2.9,
-              "sum1": 9.7,
+              "hit_k": 0.491,
+              "sum0": 4.4,
+              "sum1": 11.2,
               "size": 1.25,
               "add": [
                 {
@@ -8381,9 +8381,9 @@
               "mech": "burst",
               "anim": "new:anim_berserker_neoseol_b2",
               "fx": "부서진 돌이 앞 부채꼴로 쏟아짐",
-              "hit_k": 0.977,
-              "sum0": 2.9,
-              "sum1": 4.9,
+              "hit_k": 1.134,
+              "sum0": 4.4,
+              "sum1": 6.4,
               "size": 1.1,
               "patch": {
                 "time": 1.15,
@@ -8513,8 +8513,8 @@
               "anim": "same",
               "fx": "몸 앞에 문짝만 한 금빛 충격막",
               "hit_k": 0.95,
-              "sum0": 2.9,
-              "sum1": 2.9,
+              "sum0": 3.8,
+              "sum1": 3.8,
               "size": 1.35,
               "patch": {
                 "strikes.0.side_knock": true,
@@ -8536,9 +8536,9 @@
               "mech": "repeat",
               "anim": "speed:1.15",
               "fx": "두 번째는 잔상이 셋",
-              "hit_k": 0.575,
-              "sum0": 2.9,
-              "sum1": 5.8,
+              "hit_k": 0.652,
+              "sum0": 3.8,
+              "sum1": 6.7,
               "speed": 0.15,
               "def": {
                 "recast": {
@@ -8562,9 +8562,9 @@
               "mech": "burst",
               "anim": "new:anim_berserker_chidaleum_a2",
               "fx": "달려 나가는 반투명 성문 모양의 빛",
-              "hit_k": 0.877,
-              "sum0": 2.9,
-              "sum1": 4.3,
+              "hit_k": 0.95,
+              "sum0": 3.8,
+              "sum1": 5.2,
               "size": 1.2,
               "patch": {
                 "time": 1.1,
@@ -8601,9 +8601,9 @@
               "mech": "leap",
               "anim": "new:anim_berserker_chidaleum_b2",
               "fx": "꺾일 때마다 땅에 불 자국이 남음",
-              "hit_k": 0.57,
-              "sum0": 2.9,
-              "sum1": 8.4,
+              "hit_k": 0.674,
+              "sum0": 3.8,
+              "sum1": 9.3,
               "def": {
                 "recast": {
                   "n": 2,
@@ -8738,8 +8738,8 @@
               "anim": "same",
               "fx": "하나는 쇠, 하나는 빛으로 된 칼",
               "hit_k": 0.45,
-              "sum0": 2.4,
-              "sum1": 4.8,
+              "sum0": 4.6,
+              "sum1": 9.2,
               "size": 1.1,
               "patch": {
                 "strikes.0.count": 2,
@@ -8765,9 +8765,9 @@
               "mech": "linger",
               "anim": "same",
               "fx": "머무는 동안 땅에 둥근 불꽃 자국",
-              "hit_k": 0.769,
-              "sum0": 2.4,
-              "sum1": 3.9,
+              "hit_k": 0.943,
+              "sum0": 4.6,
+              "sum1": 6.1,
               "patch": {
                 "strikes.0.hold": {
                   "t": 1.0,
@@ -8793,8 +8793,8 @@
               "anim": "new:anim_berserker_paengi_a2",
               "fx": "돌아온 빛 칼이 진짜 칼 하나로 모임",
               "hit_k": 0.312,
-              "sum0": 2.4,
-              "sum1": 9.6,
+              "sum0": 4.6,
+              "sum1": 18.4,
               "size": 1.25,
               "patch": {
                 "strikes.0.count": 4,
@@ -8822,9 +8822,9 @@
               "mech": "burst",
               "anim": "new:anim_berserker_paengi_b2",
               "fx": "도는 칼 둘레로 해처럼 불길이 감김",
-              "hit_k": 0.949,
-              "sum0": 2.4,
-              "sum1": 4.3,
+              "hit_k": 1.448,
+              "sum0": 4.6,
+              "sum1": 5.4,
               "size": 1.35,
               "patch": {
                 "strikes.0.back": false,
@@ -8968,9 +8968,9 @@
               "mech": "split",
               "anim": "speed:1.1",
               "fx": "얇은 초승달 다섯이 겹쳐 남",
-              "hit_k": 0.464,
-              "sum0": 3.4,
-              "sum1": 6.6,
+              "hit_k": 0.462,
+              "sum0": 5.9,
+              "sum1": 11.5,
               "speed": 0.1,
               "size": 1.1,
               "patch": {
@@ -8994,8 +8994,8 @@
               "anim": "same",
               "fx": "초승달이 겹칠수록 흰빛으로 밝아짐",
               "hit_k": 1.2,
-              "sum0": 3.4,
-              "sum1": 3.4,
+              "sum0": 5.9,
+              "sum1": 5.9,
               "size": 0.9,
               "patch": {
                 "strikes.1.style": "crescent",
@@ -9021,9 +9021,9 @@
               "mech": "linger",
               "anim": "same",
               "fx": "멈춘 초승달이 소용돌이로 풀림",
-              "hit_k": 0.85,
-              "sum0": 3.4,
-              "sum1": 5.0,
+              "hit_k": 0.983,
+              "sum0": 5.9,
+              "sum1": 7.5,
               "patch": {
                 "strikes.2.hold": {
                   "t": 2.0,
@@ -9049,9 +9049,9 @@
               "mech": "charge",
               "anim": "new:anim_berserker_kalbaram_b2",
               "fx": "땅이 갈라진 줄이 2초 동안 주황으로 빛남",
-              "hit_k": 1.204,
-              "sum0": 3.4,
-              "sum1": 4.8,
+              "hit_k": 1.644,
+              "sum0": 5.9,
+              "sum1": 6.1,
               "patch": {
                 "strikes.2": {
                   "t": 1.25,
@@ -9179,9 +9179,9 @@
               "mech": "repeat",
               "anim": "same",
               "fx": "땅 물결이 두 겹으로 번짐",
-              "hit_k": 0.776,
-              "sum0": 5.0,
-              "sum1": 5.8,
+              "hit_k": 0.814,
+              "sum0": 7.6,
+              "sum1": 8.4,
               "patch": {
                 "strikes.0.then.radius": 7.3,
                 "strikes.0.then.then": {
@@ -9211,8 +9211,8 @@
               "anim": "speed:0.95",
               "fx": "칼에 모인 불씨가 흰빛까지 달아오름",
               "hit_k": 1.2,
-              "sum0": 5.0,
-              "sum1": 5.0,
+              "sum0": 7.6,
+              "sum1": 7.6,
               "speed": -0.05,
               "size": 0.75,
               "patch": {
@@ -9235,9 +9235,9 @@
               "mech": "repeat",
               "anim": "same",
               "fx": "금 간 땅이 떠올랐다 가라앉음",
-              "hit_k": 0.933,
-              "sum0": 5.0,
-              "sum1": 6.7,
+              "hit_k": 1.022,
+              "sum0": 7.6,
+              "sum1": 9.3,
               "patch": {
                 "strikes.0.then.radius": 6.5,
                 "strikes.0.then.then": {
@@ -9276,9 +9276,9 @@
               "mech": "leap",
               "anim": "new:anim_berserker_me_b2",
               "fx": "떨어지는 길에 불꼬리, 닿으면 둥근 구덩이",
-              "hit_k": 1.574,
-              "sum0": 5.0,
-              "sum1": 5.4,
+              "hit_k": 1.615,
+              "sum0": 7.6,
+              "sum1": 8.0,
               "patch": {
                 "strikes.0.at": 0.0,
                 "strikes.0.t": 0.9
@@ -9426,8 +9426,8 @@
               "anim": "same",
               "fx": "칠 때마다 불 잔상이 한 겹씩 쌓임",
               "hit_k": 0.95,
-              "sum0": 4.3,
-              "sum1": 4.3,
+              "sum0": 6.0,
+              "sum1": 6.0,
               "patch": {
                 "strikes.0.length": 3.2,
                 "strikes.0.angle": 150,
@@ -9456,9 +9456,9 @@
               "mech": "repeat",
               "anim": "speed:1.2",
               "fx": "손이 안 보일 만큼 빠른 불꽃 줄",
-              "hit_k": 0.938,
-              "sum0": 4.3,
-              "sum1": 5.5,
+              "hit_k": 1.0,
+              "sum0": 6.0,
+              "sum1": 7.2,
               "speed": 0.2,
               "size": 0.9,
               "patch": {
@@ -9503,9 +9503,9 @@
               "mech": "burst",
               "anim": "same",
               "fx": "바닥에 둥근 불 고리가 달려 나감",
-              "hit_k": 1.055,
-              "sum0": 4.3,
-              "sum1": 5.3,
+              "hit_k": 1.114,
+              "sum0": 6.0,
+              "sum1": 7.0,
               "size": 1.25,
               "add": [
                 {
@@ -9536,9 +9536,9 @@
               "mech": "repeat",
               "anim": "new:anim_berserker_dorikkae_b2",
               "fx": "갈수록 칼빛이 주황에서 흰빛으로",
-              "hit_k": 0.786,
-              "sum0": 4.3,
-              "sum1": 9.3,
+              "hit_k": 0.927,
+              "sum0": 6.0,
+              "sum1": 11.0,
               "add": [
                 {
                   "t": 1.1,
@@ -11068,8 +11068,8 @@
               "anim": "same",
               "fx": "가는 바람기둥 셋",
               "hit_k": 0.283,
-              "sum0": 2.4,
-              "sum1": 7.2,
+              "sum0": 3.6,
+              "sum1": 10.8,
               "patch": {
                 "strikes.0.count": 3,
                 "strikes.0.spread": 36,
@@ -11091,9 +11091,9 @@
               "mech": "linger",
               "anim": "same",
               "fx": "멈춘 자리에서 낙엽과 불티가 돎",
-              "hit_k": 0.6,
-              "sum0": 2.4,
-              "sum1": 4.8,
+              "hit_k": 0.72,
+              "sum0": 3.6,
+              "sum1": 6.0,
               "patch": {
                 "strikes.0.hold": {
                   "t": 2.0,
@@ -11120,8 +11120,8 @@
               "anim": "same",
               "fx": "땅에 풀이 눕듯 빛 줄이 남음",
               "hit_k": 0.417,
-              "sum0": 2.4,
-              "sum1": 7.2,
+              "sum0": 3.6,
+              "sum1": 10.8,
               "size": 1.3,
               "patch": {
                 "strikes.0.count": 3,
@@ -11152,9 +11152,9 @@
               "mech": "burst",
               "anim": "new:anim_hunter_dolgae_b2",
               "fx": "위로 솟는 큰 회오리와 떠오른 돌조각",
-              "hit_k": 0.619,
-              "sum0": 2.4,
-              "sum1": 6.4,
+              "hit_k": 0.782,
+              "sum0": 3.6,
+              "sum1": 7.6,
               "size": 1.6,
               "patch": {
                 "strikes.0.hold": {
@@ -11266,9 +11266,9 @@
               "mech": "split",
               "anim": "same",
               "fx": "깃털처럼 펼쳐지는 빛살",
-              "hit_k": 0.562,
-              "sum0": 7.5,
-              "sum1": 12.0,
+              "hit_k": 0.563,
+              "sum0": 4.75,
+              "sum1": 7.6,
               "patch": {
                 "strikes.0.count": 8,
                 "strikes.0.spread": 70
@@ -11290,8 +11290,8 @@
               "anim": "same",
               "fx": "화살이 한 점으로 모여 듦",
               "hit_k": 1.2,
-              "sum0": 7.5,
-              "sum1": 7.5,
+              "sum0": 4.75,
+              "sum1": 4.75,
               "patch": {
                 "strikes.0.spread": 10,
                 "strikes.0.pierce": 0
@@ -11312,9 +11312,9 @@
               "mech": "repeat",
               "anim": "new:anim_hunter_bitsal_a2",
               "fx": "앞뒤 두 겹의 빛 부채",
-              "hit_k": 0.65,
-              "sum0": 7.5,
-              "sum1": 15.0,
+              "hit_k": 0.504,
+              "sum0": 4.75,
+              "sum1": 12.25,
               "patch": {
                 "strikes.0.spread": 70,
                 "time": 0.7,
@@ -11352,9 +11352,9 @@
               "mech": "burst",
               "anim": "same",
               "fx": "박힌 자리마다 점멸하다 함께 터짐",
-              "hit_k": 1.238,
-              "sum0": 7.5,
-              "sum1": 10.0,
+              "hit_k": 1.081,
+              "sum0": 4.75,
+              "sum1": 7.25,
               "patch": {
                 "strikes.0.spread": 37,
                 "strikes.0.on_hit_pop": {
@@ -12202,8 +12202,8 @@
               "anim": "same",
               "fx": "기둥처럼 선 빛과 넓은 빛 테",
               "hit_k": 0.8,
-              "sum0": 1.6,
-              "sum1": 1.6,
+              "sum0": 2.6,
+              "sum1": 2.6,
               "size": 1.4,
               "patch": {
                 "strikes.1.time": 10.0,
@@ -12226,8 +12226,8 @@
               "mech": "burst",
               "anim": "same",
               "fx": "꽂힌 자리에서 불꽃이 위로 솟음",
-              "hit_k": 0.985,
-              "sum0": 1.6,
+              "hit_k": 1.6,
+              "sum0": 2.6,
               "sum1": 2.6,
               "size": 0.8,
               "patch": {
@@ -12252,9 +12252,9 @@
               "mech": "chain",
               "anim": "same",
               "fx": "세 봉화 사이에 빛 줄",
-              "hit_k": 0.619,
-              "sum0": 1.6,
-              "sum1": 3.1,
+              "hit_k": 0.761,
+              "sum0": 2.6,
+              "sum1": 4.1,
               "patch": {
                 "strikes.1.time": 11.0,
                 "strikes.1.r": 6.0
@@ -12323,9 +12323,9 @@
               "mech": "repeat",
               "anim": "new:anim_hunter_hwae_b2",
               "fx": "밝은 자리 안으로 빛 꼬리 여섯이 내림",
-              "hit_k": 0.525,
-              "sum0": 1.6,
-              "sum1": 6.7,
+              "hit_k": 0.743,
+              "sum0": 2.6,
+              "sum1": 7.7,
               "size": 1.1,
               "def": {
                 "after": [
@@ -12534,9 +12534,9 @@
               "mech": "split",
               "anim": "same",
               "fx": "덫 사이에 옅은 빛 줄",
-              "hit_k": 0.267,
-              "sum0": 2.4,
-              "sum1": 7.2,
+              "hit_k": 0.343,
+              "sum0": 3.6,
+              "sum1": 8.4,
               "patch": {
                 "strikes.0.max": 9
               },
@@ -12595,8 +12595,8 @@
               "anim": "same",
               "fx": "이빨처럼 솟는 빛 살",
               "hit_k": 1.35,
-              "sum0": 2.4,
-              "sum1": 2.4,
+              "sum0": 3.6,
+              "sum1": 3.6,
               "size": 1.35,
               "patch": {
                 "strikes.0.max": 2,
@@ -12618,9 +12618,9 @@
               "mech": "chain",
               "anim": "same",
               "fx": "빛 줄을 따라 차례로 터짐",
-              "hit_k": 0.417,
-              "sum0": 2.4,
-              "sum1": 7.2,
+              "hit_k": 0.536,
+              "sum0": 3.6,
+              "sum1": 8.4,
               "patch": {
                 "strikes.0.max": 9,
                 "strikes.0.chain": true
@@ -12681,9 +12681,9 @@
               "mech": "linger",
               "anim": "same",
               "fx": "땅이 패이고 바람 날이 돎",
-              "hit_k": 0.882,
-              "sum0": 2.4,
-              "sum1": 4.9,
+              "hit_k": 1.062,
+              "sum0": 3.6,
+              "sum1": 6.1,
               "size": 1.35,
               "patch": {
                 "strikes.0.max": 2,
@@ -12797,8 +12797,8 @@
               "anim": "same",
               "fx": "튄 자리마다 물결 같은 빛 테",
               "hit_k": 0.48,
-              "sum0": 14.607,
-              "sum1": 27.415,
+              "sum0": 29.215,
+              "sum1": 54.829,
               "size": 1.1,
               "patch": {
                 "strikes.0.split_hop": 1
@@ -12820,8 +12820,8 @@
               "anim": "speed:1.1",
               "fx": "튈수록 화살이 굵고 밝아짐",
               "hit_k": 1.187,
-              "sum0": 14.607,
-              "sum1": 14.773,
+              "sum0": 29.215,
+              "sum1": 29.545,
               "speed": 0.1,
               "patch": {
                 "strikes.0.bounce": 4,
@@ -12843,9 +12843,9 @@
               "mech": "burst",
               "anim": "same",
               "fx": "빛 물방울이 사방으로 튐",
-              "hit_k": 0.519,
-              "sum0": 14.607,
-              "sum1": 36.588,
+              "hit_k": 0.557,
+              "sum0": 29.215,
+              "sum1": 68.175,
               "patch": {
                 "strikes.0.bounce": 9,
                 "strikes.0.hop_pop": {
@@ -12870,8 +12870,8 @@
               "anim": "same",
               "fx": "지난 길이 실처럼 남았다가 되감김",
               "hit_k": 0.855,
-              "sum0": 14.607,
-              "sum1": 29.056,
+              "sum0": 29.215,
+              "sum1": 58.113,
               "patch": {
                 "strikes.0.bounce": 6,
                 "strikes.0.retrace": 0.6
@@ -13725,8 +13725,8 @@
               "anim": "same",
               "fx": "유리처럼 얼어 가는 땅",
               "hit_k": 0.9,
-              "sum0": 4.6,
-              "sum1": 4.6,
+              "sum0": 8.4,
+              "sum1": 8.4,
               "size": 1.4,
               "patch": {
                 "strikes.1.burst": {
@@ -13754,9 +13754,9 @@
               "mech": "burst",
               "anim": "same",
               "fx": "문자 한가운데 사람 키의 얼음 가시",
-              "hit_k": 0.927,
-              "sum0": 4.6,
-              "sum1": 6.2,
+              "hit_k": 1.05,
+              "sum0": 8.4,
+              "sum1": 10.0,
               "size": 0.85,
               "patch": {
                 "strikes.1.burst": {
@@ -13784,8 +13784,8 @@
               "anim": "same",
               "fx": "서리 금이 땅을 타고 문자끼리 이어짐",
               "hit_k": 1.3,
-              "sum0": 4.6,
-              "sum1": 4.6,
+              "sum0": 8.4,
+              "sum1": 8.4,
               "size": 1.3,
               "patch": {
                 "strikes.1.time": 11.0,
@@ -13810,9 +13810,9 @@
               "mech": "wall",
               "anim": "new:anim_mage_doenseori_b2",
               "fx": "둥근 얼음 담이 섰다가 안으로 깨짐",
-              "hit_k": 1.348,
-              "sum0": 4.6,
-              "sum1": 5.8,
+              "hit_k": 1.488,
+              "sum0": 8.4,
+              "sum1": 9.6,
               "size": 1.2,
               "patch": {
                 "strikes.1.burst": {
@@ -13921,9 +13921,9 @@
               "mech": "linger",
               "anim": "same",
               "fx": "가장자리로 번져 가는 잉걸 빛",
-              "hit_k": 0.7,
-              "sum0": 8.4,
-              "sum1": 11.4,
+              "hit_k": 0.671,
+              "sum0": 14.4,
+              "sum1": 20.4,
               "patch": {
                 "strikes.0.burn": 6.0,
                 "strikes.0.time": 10.0,
@@ -13945,9 +13945,9 @@
               "mech": "burst",
               "anim": "same",
               "fx": "달아오르다 흰빛으로 터짐",
-              "hit_k": 2.022,
-              "sum0": 8.4,
-              "sum1": 5.4,
+              "hit_k": 2.229,
+              "sum0": 14.4,
+              "sum1": 8.4,
               "patch": {
                 "strikes.0.burn": 2.0,
                 "strikes.0.time": 2.2,
@@ -13969,9 +13969,9 @@
               "mech": "trail",
               "anim": "same",
               "fx": "문자 사이로 달리는 불 도랑",
-              "hit_k": 1.05,
-              "sum0": 8.4,
-              "sum1": 10.8,
+              "hit_k": 1.157,
+              "sum0": 14.4,
+              "sum1": 16.8,
               "patch": {
                 "strikes.0.time": 11.0,
                 "strikes.0.max_add": 1,
@@ -13998,9 +13998,9 @@
               "mech": "charge",
               "anim": "new:anim_mage_ingeol_b2",
               "fx": "문자 모양 그대로 솟는 불기둥",
-              "hit_k": 1.4,
-              "sum0": 8.4,
-              "sum1": 10.8,
+              "hit_k": 1.543,
+              "sum0": 14.4,
+              "sum1": 16.8,
               "size": 1.2,
               "patch": {
                 "strikes.0.burst": {
