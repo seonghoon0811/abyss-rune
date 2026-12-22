@@ -80,7 +80,7 @@ var _pending_map: String = ""
 var _pending_arrive := Vector2.INF   ## 출구에 도착 자리가 적혀 있으면 새 지도의 그 자리에서 시작(g1.3.61)
 var _exit_cool: float = 0.0
 ## 지상 필드 몹 다시 생김(g1.3.29, 핵심 루프 3-2 규칙 C): 무리가 줄면 거점(첫 구역)에 다녀오거나
-## spawn.respawn_time(출발값 5분)이 지나면 — 먼저 오는 쪽 — 처음 배치 그대로 다시 놓는다.
+## spawn.respawn_time(지금 2분)이 지나면 — 먼저 오는 쪽 — 처음 배치 그대로 다시 놓는다.
 ## 눈앞에서 생기지 않게 플레이어가 spawn.respawn_far 밖이고 남은 무리가 제자리에 쉬고 있을 때만. 던전은 다시 생기지 않음.
 var _pack_specs: Dictionary = {}     ## 무리 번호 → Spawner 무리(처음 배치)
 var _pack_down_t: Dictionary = {}    ## 무리 번호 → 처음 줄어든 시각
