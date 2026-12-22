@@ -669,7 +669,7 @@ func _tick_player_trail(pl: Player, now: float, dt: float) -> void:
 		var vel := (pts[1] - _trail.tip[_trail.tip.size() - 2]) / maxf(dt, 0.001)
 		var n := 2 if skill else 1
 		for i in n:
-			if _rng.randf() > 0.6:
+			if _rng.randf() > 36.0 * dt:
 				continue
 			var at := pts[0].lerp(pts[1], _rng.randf_range(0.7, 1.0))
 			_glow.emit(at, vel * _rng.randf_range(0.12, 0.25) + Vector3(_rng.randf_range(-0.6, 0.6), _rng.randf_range(0.4, 1.6), _rng.randf_range(-0.6, 0.6)),
@@ -891,7 +891,7 @@ func _tick_whirl(pl: Player, dt: float) -> void:
 		var a := atan2(tip.z - feet.z, tip.x - feet.x)
 		var d := wrapf(a - _whirl_ang, -PI, PI)
 		if absf(d) > 0.001:
-			_whirl_dir = lerpf(_whirl_dir, signf(d), 0.3)
+			_whirl_dir = lerpf(_whirl_dir, signf(d), 1.0 - exp(-21.0 * dt))
 		_whirl_ang = a
 		m.set_shader_parameter(&"head_ang", a)
 		m.set_shader_parameter(&"dirn", 1.0 if _whirl_dir >= 0.0 else -1.0)
@@ -1027,7 +1027,7 @@ func _tick_dash(pl: Player, dt: float, now: float) -> void:
 		if _dash_gt[i] < 0.0:
 			continue
 		_dash_gt[i] += dt
-		var f := 1.0 - smoothstep(0.04, 0.34, _dash_gt[i])
+		var f := smoothstep(-0.02, 0.04, _dash_gt[i]) * (1.0 - smoothstep(0.04, 0.34, _dash_gt[i]))
 		_dash_gmat[i].set_shader_parameter(&"fade", f * (0.5 if i == 0 else 0.38))   # 1차 캡처: 더 밝으면 하얀 덩어리
 		if _dash_gt[i] > 0.34:
 			_dash_gt[i] = -1.0
@@ -1127,7 +1127,7 @@ func _tick_waves(dt: float) -> void:
 		(mi.material_override as ShaderMaterial).set_shader_parameter(&"fade", f)
 		var grow := 0.75 + 0.35 * smoothstep(0.0, 0.25, _wave_t[i])
 		mi.scale = Vector3(grow, 1.0, grow)
-		if _rng.randf() < 0.6:
+		if _rng.randf() < 36.0 * dt:
 			var side := Vector3(-_wave_dir[i].z, 0, _wave_dir[i].x) * _rng.randf_range(-1.0, 1.0)
 			_glow.emit(mi.position + side + Vector3(0, -0.2, 0), -_wave_dir[i] * 2.0 + Vector3(0, 1.0, 0), 0.1, 0.04, 0.3,
 				AMBER, 0.5, 2.0, 0.0, _rng)

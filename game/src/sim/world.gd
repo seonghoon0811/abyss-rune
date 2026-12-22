@@ -19,7 +19,15 @@ var safe_r: float = 10.0
 var zone_id: String = ""
 var player: Player
 var enemies: Array[Enemy] = []
+## 깨어 있는 적(g1.3.179): 가까이 있거나 무언가 하는 중인 적만 매 칸 계산한다. 멀리(ACTIVE_R 밖) 가만히 있는 적은 화면에도 안 보이므로
+## 재워 둔다 — 들판 146마리를 매 칸(1/60초) 다 계산하던 것이 규칙 시간의 대부분이었다. ACTIVE_EVERY칸마다 다시 고른다.
+var active: Array[Enemy] = []
+var _active_t := 0
+const ACTIVE_R := 50.0       ## 화면에 그리는 거리(EnemyView.SHOW_DIST 42m)보다 넉넉히
+const ACTIVE_EVERY := 10
 var hash := SpatialHash.new(2.0)
+const PATHS_PER_TICK := 3         ## 한 칸에 적이 길을 찾는 수(g1.3.196)
+var _paths_left: int = PATHS_PER_TICK
 var _by_id: Dictionary = {}          ## id → Enemy
 var _packs: Dictionary = {}          ## 무리 번호 → Array[Enemy]
 var kills: int = 0
@@ -144,7 +152,10 @@ func set_class(cid: String) -> void:
 
 func step(cmd: PlayerCmd) -> void:
 	player.save_prev()
-	for e in enemies:
+	_active_t -= 1
+	if _active_t <= 0:
+		_pick_active()
+	for e in active:
 		e.save_prev()
 	cmd = inter.pre_tick(self, cmd)
 	_tick_recall(cmd)
@@ -504,6 +515,7 @@ func _check_respawn() -> void:
 			m.alive = false
 			_by_id.erase(m.id)
 			enemies.erase(m)
+			active.erase(m)
 		_pack_down_t.erase(pi)
 		_spawn_pack(pi, pk)
 		events.push(&"pack_respawned", {"pack": pi, "at": pk["at"], "count": (_packs[pi] as Array).size()})
@@ -517,6 +529,7 @@ func enemy_by_id(eid: int) -> Enemy:
 
 ## 무리 하나가 깨면 무리 전체가 쫓아온다(설계서 4장 무리 인식).
 func wake_pack(e: Enemy) -> void:
+	_active_t = 0
 	var members: Array = _packs.get(e.pack, [e])
 	for m: Enemy in members:
 		m.wake()
@@ -529,6 +542,7 @@ func add_enemy(kind: String, at: Vector2) -> Enemy:
 	e.pack = -100 - enemies.size()
 	_register(e)
 	enemies.append(e)
+	active.append(e)
 	_by_id[e.id] = e
 	_packs[e.pack] = [e]
 	return e
@@ -536,6 +550,8 @@ func add_enemy(kind: String, at: Vector2) -> Enemy:
 
 func _spawn_enemies() -> void:
 	enemies.clear()
+	active.clear()
+	_active_t = 0
 	_by_id.clear()
 	_packs.clear()
 	_pack_specs.clear()
@@ -562,6 +578,8 @@ func _spawn_enemies() -> void:
 ## 귀환 문으로 돌아왔을 때: 접어 둔 적·무리를 그대로 되돌린다(쫓던 적은 제자리로).
 func _restore_map(st: Dictionary) -> void:
 	enemies.clear()
+	active.clear()
+	_active_t = 0
 	for e: Enemy in st["enemies"]:
 		if e.alive and e.state != Enemy.State.DEAD:
 			enemies.append(e)   # 쓰러진 적은 되돌리지 않는다(무리 기록엔 남아 다시 생김 규칙이 그대로 돈다)
@@ -600,6 +618,7 @@ func _spawn_pack(pi: int, pk: Dictionary) -> void:
 		e.prev_facing = e.facing
 		_register(e)
 		enemies.append(e)
+		active.append(e)
 		_by_id[e.id] = e
 		members.append(e)
 	# 배회 무리(g1.3.38): 앞 개체가 집 둘레를 천천히 돌아다니고, 나머지는 그 곁을 따라 걷는다
@@ -1397,12 +1416,26 @@ func _auto_hit(e: Enemy, mul: float, knock: float, dir: Vector2, key: StringName
 		_on_kill(e, dir)
 
 
-func _tick_enemies() -> void:
-	hash.clear()
+## 깨워 둘 적 고르기: 가까운 적 + 쉬는 중이 아닌 적(쫓기·돌아가기·쓰러짐은 멀어도 끝까지 계산).
+func _pick_active() -> void:
+	_active_t = ACTIVE_EVERY
+	active.clear()
+	var c := player.pos
 	for e in enemies:
+		if e.state != Enemy.State.IDLE or e.pos.distance_squared_to(c) < ACTIVE_R * ACTIVE_R:
+			active.append(e)
+		else:
+			e.save_prev()   # 잠든 자리에서 떨리지 않게(보간의 앞 자리 = 지금 자리)
+
+
+func _tick_enemies() -> void:
+	_paths_left = PATHS_PER_TICK
+	hash.clear()
+	for e in active:
 		if e.state != Enemy.State.DEAD:
 			hash.insert(e)
-	for e in enemies:
+	for i in active.size():   # 부르기 기술이 도중에 새 적을 더해도 이번 칸은 원래 있던 적만
+		var e := active[i]
 		var before := e.state
 		var before_n := e.move_n
 		e.tick(dt, self)
@@ -1421,28 +1454,84 @@ func _tick_enemies() -> void:
 			_drop_enemy_pending(e.id)
 		_check_bark(e)
 	_tick_enemy_pending()
-	# 겹침 풀기: 이웃 몹·플레이어와 몸이 겹치지 않게(밀린 자리가 벽이면 그대로)
-	for e in enemies:
+	_separate_enemies()
+	# 죽은 몸은 3초 뒤 치운다
+	for i in range(active.size() - 1, -1, -1):
+		var e := active[i]
+		if e.state == Enemy.State.DEAD and e.respawn < 0.0 and e.dead_t > 3.0:
+			e.alive = false
+			_by_id.erase(e.id)
+			enemies.erase(e)
+			active.remove_at(i)
+
+
+## 적이 길을 찾아도 되나(한 칸 몫을 하나 씀).
+func take_path() -> bool:
+	_paths_left -= 1
+	return _paths_left >= 0
+
+
+## 겹침 풀기: 이웃 몹·주인공과 몸이 겹치지 않게(밀린 자리가 벽이면 그대로).
+## g1.3.196: 자리·반지름을 숫자 배열에 옮겨 놓고 이웃 칸만 본다 — 무리 수십 마리가 붙으면 이 단계가 규칙에서 가장 무거웠다.
+func _separate_enemies() -> void:
+	const CELL := 1.0
+	const ROW := 100003   # 칸 번호 = y × ROW + x(지도 폭보다 훨씬 큰 소수)
+	var body: Array[Enemy] = []
+	var xs := PackedFloat32Array()
+	var ys := PackedFloat32Array()
+	var rs := PackedFloat32Array()
+	var next := PackedInt32Array()   # 같은 칸의 다음 몸(-1 = 끝)
+	var head := {}
+	var max_r := 0.0
+	for e in active:
 		if e.state == Enemy.State.DEAD:
 			continue
+		var i := body.size()
+		var k := floori(e.pos.y / CELL) * ROW + floori(e.pos.x / CELL)
+		body.append(e)
+		xs.append(e.pos.x)
+		ys.append(e.pos.y)
+		rs.append(e.radius)
+		next.append(head.get(k, -1))
+		head[k] = i
+		max_r = maxf(max_r, e.radius)
+	for i in body.size():
+		var e := body[i]
+		var x := xs[i]
+		var y := ys[i]
+		var r := rs[i]
+		var reach := r + max_r
+		var x1 := floori((x + reach) / CELL)
+		var y1 := floori((y + reach) / CELL)
+		var moved := false
+		for cy in range(floori((y - reach) / CELL), y1 + 1):
+			for cx in range(floori((x - reach) / CELL), x1 + 1):
+				var j: int = head.get(cy * ROW + cx, -1)
+				while j >= 0:
+					var dx := x - xs[j]
+					var dy := y - ys[j]
+					var md := r + rs[j]
+					var l2 := dx * dx + dy * dy
+					if l2 < md * md and l2 >= 1e-8 and j != i:
+						var l := sqrt(l2)
+						var push := (md - l) * 0.5 / l
+						x += dx * push
+						y += dy * push
+						moved = true
+					j = next[j]
 		var keep := e.pos
-		for c in hash.query(e.pos, e.radius, 1.2):
-			if c != e and (c as Enemy).state != Enemy.State.DEAD:
-				e.separate(c, 0.5)
+		if moved:
+			e.pos = Vector2(x, y)
 		if player.act != Player.Act.DOWN:
 			if e.heavy() and player.act != Player.Act.DASH:
 				_block_player(e)
 			else:
 				e.separate(player, 1.0)
-		if not nav.walkable(e.pos):
-			e.pos = keep
-	# 죽은 몸은 3초 뒤 치운다
-	for i in range(enemies.size() - 1, -1, -1):
-		var e := enemies[i]
-		if e.state == Enemy.State.DEAD and e.respawn < 0.0 and e.dead_t > 3.0:
-			e.alive = false
-			_by_id.erase(e.id)
-			enemies.remove_at(i)
+		if e.pos != keep:
+			if not nav.walkable(e.pos):
+				e.pos = keep
+			xs[i] = e.pos.x
+			ys[i] = e.pos.y
 
 
 ## 무거운 몸(정예·네임드·보스, g1.3.34): 주인공이 몸으로 밀어도 꿈쩍하지 않고, 주인공이 막힌다.
@@ -1639,6 +1728,7 @@ func _check_down() -> void:
 	player.revive_at(at if at != Vector2.INF else best)
 	for e in enemies:
 		e.go_home()
+	_active_t = 0
 	events.push(&"player_revived", {"at": player.pos})
 
 

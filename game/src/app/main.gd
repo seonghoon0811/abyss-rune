@@ -31,6 +31,7 @@ var _save_t := 0.0
 const AUTOSAVE_SEC := 60.0
 ## 이 소식이 오면 바로 저장(레벨 · 지도 옮김 · 귀환 · 등불 · 거점 · 룬 · 기록 = 저장 지점)
 const SAVE_EVENTS := [&"level_up", &"map_loaded", &"recall_done", &"lamp_lit", &"hold_freed", &"rune_gained", &"record_read", &"class_changed"]
+var hitch := HitchLog.new()   ## 끊김 기록(g1.3.178)
 var _changing_gfx := false   ## 그래픽 단계 바꾸는 중(겹쳐 누르기 막음)
 
 
@@ -125,12 +126,19 @@ func _boot() -> void:
 	rig.follow(view.focus_point(), 1.0)
 	await view.warmup(func(f: float, t: String) -> void: loading.set_progress(0.35 + f * 0.65, t))
 	_mark("셰이더 미리 그리기 %d" % view.warm_count)
+	if not _human_start():
+		await _rehearse()   # 사람은 캐릭터를 고른 뒤 그 직업으로(_start_playing)
+	# 첫 소식(시작 지도)은 여기서 바로 전한다 — _process가 '처음 가는 지도'로 보고 불러오기를 한 번 더 겹쳐 돌리지 않게
+	var first := world.events.drain()
+	view.on_events(first)
+	hud.on_events(first)
 	clock.advance(0.0)
 	playing = true
 	ready_to_play.emit()
 	await loading.finish()
-	_auto_time = 0.0 if auto_graphics and not view.graphics.chosen else -1.0
+	_auto_rearm()
 	if _human_start():
+		hitch.start("심연의 룬 %s · %s · %s" % [str(data.balance["version"]), adapter, view.graphics.info(get_viewport())])
 		_open_slots()   # 사람이 켤 때: 캐릭터 고르기(시험 도구는 auto_graphics를 꺼서 건너뜀)
 
 
@@ -182,12 +190,44 @@ func _new_character(i: int, name: String) -> void:
 func _start_playing(banner: String) -> void:
 	hud.slots.close()
 	hud.class_select.close()
+	playing = false
+	paused = false
+	loading.show_now(world.map.name)
+	await get_tree().process_frame
+	await RenderingServer.frame_post_draw
 	world.events.drain()
 	world.events.push(&"map_loaded", {"id": world.map.id, "name": world.map.name, "depth": world.map.depth, "about": world.map.about})
-	rig.follow(view.focus_point(), 1.0)
-	paused = false
+	await _prepare_map(world.events.drain())
 	clock.advance(0.0)
+	playing = true
 	hud.show_banner(banner, 2)
+	_auto_rearm()
+	await loading.finish()
+
+
+## 불러오는 화면 뒤에서 지금 지도를 놀 준비까지: 짓기(처음이면) → 소식 → 셰이더 → 기술·적 → 지도 훑기.
+func _prepare_map(events: Array[Dictionary]) -> void:
+	view.build_map(world.map.id)
+	view.on_events(events)
+	hud.on_events(events)
+	_mark("지도 짓기 %s" % world.map.id)
+	rig.follow(view.focus_point(), 1.0)
+	await view.warmup(func(f: float, t: String) -> void: loading.set_progress(f * 0.5, t))
+	_mark("셰이더 미리 그리기 %d" % view.warm_count)
+	await _rehearse()
+
+
+## 이 직업의 기술·모든 적·쓰러짐과 이 지도 곳곳을 불러오는 화면 뒤에서 한 번씩 실제로 그려 둔다(WorldView.rehearse·sweep, g1.3.178).
+## 그래픽 단계·직업·지도마다 처음 한 번만. 가리는 화면은 부르는 쪽이 띄운다.
+## 웹판은 안 한다: 가벼운 미리보기라 불러오기를 늘리지 않는다.
+func _rehearse() -> void:
+	if OS.has_feature("web"):
+		return
+	if view.needs_rehearsal():
+		await view.rehearse(func(f: float) -> void: loading.set_progress(0.5 + 0.3 * f, "기술·적 준비 %d%%" % roundi(f * 100.0)))
+		_mark("기술·적 미리 그리기")
+	await view.sweep(func(f: float) -> void: loading.set_progress(0.8 + 0.2 * f, "지도 훑기 %d%%" % roundi(f * 100.0)))
+	_mark("지도 훑기")
 
 
 ## 지금 캐릭터를 슬롯에 저장(슬롯이 없으면 아무것도 안 함).
@@ -195,7 +235,9 @@ func _save() -> void:
 	if slot < 0 or world == null:
 		return
 	_save_t = 0.0
-	SaveStore.write(slot, SaveStore.pack(world, str(data.balance["version"]), _created_at, _place_name()))
+	var t0 := Time.get_ticks_usec()
+	SaveStore.write_later(slot, SaveStore.pack(world, str(data.balance["version"]), _created_at, _place_name()))
+	HitchLog.add(&"저장", t0)
 
 
 ## 저장 목록에 보일 자리 이름: 지도 이름 · 구역 이름.
@@ -209,6 +251,12 @@ func _place_name() -> String:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		_save()
+
+
+## 장면이 사라질 때(끄기 · 처음 화면으로): 뒤에서 쓰던 저장·끊김 기록을 다 마친다. 남겨 두면 엔진이 꺼지며 비정상 종료한다(g1.3.178 흐름 시험).
+func _exit_tree() -> void:
+	SaveStore.finish()
+	hitch.flush(true)
 
 
 ## 직업 고르기 열기(일시 정지). closable = 뒤로·Esc로 닫을 수 있나(메뉴의 「직업 변경」).
@@ -227,6 +275,12 @@ func _on_class_chosen(cid: String) -> void:
 	if cid != world.player.class_id:
 		world.set_class(cid)
 		view.rebuild_player()
+		playing = false
+		loading.show_now("기술 준비")
+		await get_tree().process_frame
+		await _rehearse()
+		playing = true
+		loading.finish()
 	paused = false
 	clock.advance(0.0)
 
@@ -274,12 +328,15 @@ func _process(delta: float) -> void:
 	if world == null or view == null or hud == null:
 		return
 	if not playing:
+		hitch.skip()
 		view.render(1.0)
 		return
 	if paused:
+		hitch.skip()
 		view.render(clock.alpha)
 		hud.tick(delta)
 		return
+	hitch.frame(get_viewport().get_viewport_rid(), "%s/%s%s" % [world.map.id, world.zone_id, " 싸움" if hud.target.engaged() else ""])
 	var t0 := Time.get_ticks_usec()
 	var cmd := router.sample()
 	if router.override_cmd == null:
@@ -293,10 +350,13 @@ func _process(delta: float) -> void:
 		view.hovered_use = view.pick_interact(get_viewport().get_mouse_position()) if view.hovered_id < 0 and not over_ui else -1
 		cmd.use_id = view.hovered_use
 		_flash_presses(cmd)
+	HitchLog.add(&"집기", t0)
+	var t1 := Time.get_ticks_usec()
 	var steps := clock.advance(delta)
 	for i in steps:
 		world.step(cmd)
 		cmd.clear_presses()
+	HitchLog.add(&"규칙", t1)
 	if steps > 0:
 		router.consume()
 	var events := world.events.drain()
@@ -305,8 +365,12 @@ func _process(delta: float) -> void:
 		if unbuilt != "":
 			_enter_new_map(unbuilt, events)   # 처음 가는 지도: 불러오는 화면 뒤에서 짓고 이어서 진행
 			return
+		var t2 := Time.get_ticks_usec()
 		view.on_events(events)
+		HitchLog.add(&"소식 그림", t2)
+		t2 = Time.get_ticks_usec()
 		hud.on_events(events)
+		HitchLog.add(&"소식 글자", t2)
 		for e in events:
 			if SAVE_EVENTS.has(e["kind"]):
 				_save()
@@ -314,18 +378,22 @@ func _process(delta: float) -> void:
 	_save_t += delta
 	if _save_t >= AUTOSAVE_SEC:
 		_save()
+	var t3 := Time.get_ticks_usec()
 	view.render(clock.alpha)
+	HitchLog.add(&"화면", t3)
 	rig.shake(view.take_shake() * Settings.shake)
 	rig.follow(view.focus_point(), delta)
+	t3 = Time.get_ticks_usec()
 	hud.tick(delta)
+	HitchLog.add(&"창", t3)
 	_auto_check(delta)
 	hud.add_script_time(Time.get_ticks_usec() - t0)
 
 
-## 소식 중 아직 3D 그림이 없는 지도로 바뀐 것이 있으면 그 id.
+## 소식 중 아직 3D 그림이 없거나 훑어 두지 않은(셰이더 준비 안 된) 지도로 바뀐 것이 있으면 그 id.
 func _unbuilt_map(events: Array[Dictionary]) -> String:
 	for e in events:
-		if e["kind"] == &"map_loaded" and not view.has_map(str(e["id"])):
+		if e["kind"] == &"map_loaded" and not (view.has_map(str(e["id"])) and view.is_swept(str(e["id"]))):
 			return str(e["id"])
 	return ""
 
@@ -338,21 +406,23 @@ func _enter_new_map(id: String, events: Array[Dictionary]) -> void:
 	_mark("지도 바뀜 → %s" % id)
 	await get_tree().process_frame
 	await RenderingServer.frame_post_draw   # 불러오는 화면이 실제로 그려진 다음 짓는다
-	view.build_map(id)
-	view.on_events(events)
-	hud.on_events(events)
-	_mark("지도 짓기 %s" % id)
-	rig.follow(view.focus_point(), 1.0)
-	await view.warmup(func(f: float, t: String) -> void: loading.set_progress(f, t))
-	_mark("셰이더 미리 그리기 %d" % view.warm_count)
+	await _prepare_map(events)
+	_save()   # 지도 옮김 = 저장 지점(이 소식은 _process의 저장을 거치지 않는다)
 	clock.advance(0.0)
 	playing = true
+	_auto_rearm()
 	await loading.finish()
+
+
+## 평균 fps를 처음부터 다시 잰다(지도에 새로 들어설 때마다 — 야영지에서 괜찮아도 들판·던전에서 느릴 수 있다).
+func _auto_rearm() -> void:
+	_auto_time = 0.0 if auto_graphics and (not view.graphics.chosen or view.graphics.level == Graphics.LOWEST) else -1.0
+	_auto_frames = 0
 
 
 ## 시작 뒤 몇 초 평균 fps가 낮으면 그래픽을 한 단계 내린다(사람이 F4로 고른 적이 없을 때만).
 func _auto_check(delta: float) -> void:
-	if _auto_time < 0.0:
+	if _auto_time < 0.0 or paused or (slot < 0 and _human_start()):   # 캐릭터 고르는 화면·멈춘 동안은 재지 않는다(g1.3.197 — 예전엔 고르는 화면에서 재고 끝냈다)
 		return
 	_auto_time += delta
 	_auto_frames += 1
@@ -361,6 +431,10 @@ func _auto_check(delta: float) -> void:
 	var avg := _auto_frames / _auto_time
 	_auto_time = 0.0
 	_auto_frames = 0
+	if view.graphics.squeeze_more(avg):   # 최하: 가리는 화면 없이 3D 해상도만 한 칸 줄이고 다시 잰다
+		view.fit_render_scale()
+		hud.info = view.graphics.info(get_viewport())
+		return
 	if not view.graphics.should_lower(avg):
 		_auto_time = -1.0
 		return
@@ -445,7 +519,7 @@ func _on_menu(action: String) -> void:
 		"graphics":
 			# g1.3.131: 설정 창 안에서 바꾸므로 메뉴는 열어 둔다
 			_auto_time = -1.0
-			await _change_graphics(false, "", posmod(view.graphics.level + hud.menu.last_step, Graphics.LEVELS.size()))
+			await _change_graphics(false, "", view.graphics.stepped(hud.menu.last_step))
 			_menu_values()
 		"fps":
 			hud.set_fps_mode(hud.menu.fps_mode)
@@ -515,13 +589,15 @@ func _change_graphics(auto: bool, prefix: String, to_level: int = -1) -> void:
 	_changing_gfx = true
 	playing = false
 	var from := str(Graphics.LEVELS[view.graphics.level])
-	var to_i := maxi(view.graphics.level - 1, 0) if auto else (to_level if to_level >= 0 else (view.graphics.level + 1) % Graphics.LEVELS.size())
+	var to_i := view.graphics.below() if auto else (to_level if to_level >= 0 else view.graphics.stepped(1))
 	var head := "그래픽 단계 %s → %s" % [from, str(Graphics.LEVELS[to_i])]
 	loading.show_now(head + " · 그림자·빛 다시 굽는 중")
 	await get_tree().process_frame
 	await RenderingServer.frame_post_draw   # 가리는 화면이 실제로 그려진 다음 바꾼다
 	var label := view.lower_graphics() if auto else view.set_graphics(to_i)
 	await view.warmup(func(f: float, t: String) -> void: loading.set_progress(f, head + " · " + t))
+	if slot >= 0 or not _human_start():
+		await _rehearse()
 	playing = true
 	_changing_gfx = false
 	if hud.menu.visible:
