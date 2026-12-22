@@ -47,6 +47,7 @@ var approach: float = 0.85
 var buffer: float = 0.3
 var strike: int = -1            ## 이번 칸이 타격 순간이면 타 번호(World가 판정 후 -1로)
 var swing_dir := Vector2.RIGHT  ## 이번 타가 향하는 쪽
+var step_on := false            ## 이번 타에 앞으로 내딛나(타 처음에 정함 — 보기가 내딛는 동작을 고름, g1.3.275)
 var _since_combo: float = 99.0  ## 마지막 타가 끝난 뒤 지난 시간
 var _attack_buf: float = -1.0   ## 기억해 둔 공격 입력 남은 시간
 var _dash_buf: float = -1.0
@@ -61,14 +62,35 @@ var dash_cd_t: float = 0.0
 const DASH_EASE_K := 0.6
 var dash_dir := Vector2.RIGHT
 var iframe_t: float = 0.0       ## 남은 무적 시간
+var undying_t: float = 0.0      ## 고유 「이름을 건 자의 숨」(g1.3.222): 생명 1로 버티는 남은 시간
+var undying_cd: float = 0.0     ## 다시 버틸 수 있기까지
+var undying_leech: float = 0.0  ## 버티는 동안 준 피해 → 생명 비율(UniqueProcs가 채움)
+var undying_n: int = 0          ## 버틴 수(UniqueProcs가 사건으로 알림)
+var undying_id := ""
+var drink_n: int = 0            ## 마신 수(고유 「늦불 마을의 마지막 등심」)
+var skill_end_n: int = 0        ## 끝난 기술 수 · 마지막으로 끝난 기술 id(고유 「불씨 왕관」)
+var skill_end_id := ""
 var brace_t: float = 0.0        ## 장비 「버팀」: 맞은 뒤 받는 피해가 줄어드는 남은 시간(g1.3.209)
 var riposte_t: float = 0.0      ## 장비 「되받음」: 회피 뒤 주는 피해가 느는 남은 시간
-var flask_charges: int = 0
-var flask_max: int = 0
-var flask_heal: float = 0.0     ## 최대 체력 대비
+## 숨등(g1.3.274, 옛 빛 플라스크): 생명의 빛을 담는 등. 개수가 아니라 이어진 빛 하나 — 값은 balance.json flask.
+## 1을 누르면 한 번 붓는 양(sip)까지, 모자라면 있는 만큼 부어 그만큼 낫는다. 처치·보스가 흘린 빛·시간으로 차고, 등불을 켤 때마다 담는 양이 는다.
+var light: float = 0.0
+var light_cap: float = 100.0
+var light_sip: float = 25.0
+var flask_heal: float = 0.0     ## 한 번 가득 부었을 때 최대 체력 대비
 var flask_time: float = 1.0
-var flask_per_kill: float = 0.25
-var _flask_progress: float = 0.0
+var pour_n: int = 0             ## 부은 횟수(화면·소리가 순간을 알아봄)
+var pour_wait: float = 0.0
+var pour_amount: float = 1.0    ## 마지막에 부은 양(한 번 가득 대비)
+var dry_n: int = 0              ## 빛이 모자라 못 부은 횟수(빈 소리)
+var boon_t: float = 0.0         ## 부은 뒤 직업마다 다른 덤이 남은 시간
+var boon: Dictionary = {}
+var lamps_lit: int = 0
+var _light_cfg: Dictionary = {}
+## 온전히 부을 수 있는 횟수(봇·소리용, 화면에는 숫자로 안 나옴).
+var flask_charges: int:
+	get:
+		return floori((light + 0.001) / light_sip)
 var _heal_left: float = 0.0     ## 퍼져서 들어올 회복량(체력)
 var _heal_rate: float = 0.0
 var down_t: float = 0.0         ## 쓰러진 뒤 지난 시간
@@ -93,7 +115,6 @@ var _hp_base := 100.0
 var _rune_base := 100.0
 var _crit_base := 0.0
 var _speed_base := 5.0
-var _flask_base := 3
 var level: int:
 	get:
 		return growth.level
@@ -235,12 +256,13 @@ func _init(data: GameData) -> void:
 		ward_delay = float(wd.get("delay", 6.0))
 		ward_rate = float(wd.get("rate", 0.12))
 	var f := data.section("flask")
-	flask_max = int(f.get("charges", 3))
-	_flask_base = flask_max
-	flask_charges = flask_max
+	_light_cfg = f
+	light_cap = float(f.get("cap", 100))
+	light = light_cap
+	light_sip = float(f.get("sip", 25))
+	boon = (f.get("boon", {}) as Dictionary).get(class_id, {})
 	flask_heal = float(f.get("heal", 0.4))
 	flask_time = float(f.get("time", 1.0))
-	flask_per_kill = 1.0 / maxf(float(f.get("kills_per_charge", 4)), 1.0)
 	growth = Growth.new(data.balance.get("growth", {}) as Dictionary, class_id)
 	growth.gear_cfg = data.balance.get("gear", {})
 	_data = data
@@ -258,8 +280,7 @@ func refresh_stats(full: bool = false) -> void:
 	crit_mul = _crit_mul_base + growth.gear("crit_mul")
 	speed = _speed_base * (1.0 + growth.oath("speed") + growth.gear("speed"))
 	apply_gear()
-	flask_max = _flask_base + roundi(growth.oath("flask"))
-	flask_charges = mini(flask_charges, flask_max)
+	_refresh_light_cap()
 	ward_max = hp_max * _ward_frac
 	if full:
 		hp = hp_max
@@ -275,7 +296,9 @@ func apply_gear() -> void:
 	var mods := growth.gear_mods()
 	var area := growth.gear("area")   # 장비 「넓힘」: 기술 넓이(반지름·폭) × (1 + area)
 	for k: StringName in _skills_src:
-		var mine: Array = mods.filter(func(m: Dictionary) -> bool: return str(m.get("skill", "")) in [str(growth.skill_slots.get(str(k), "")), str(k)])   # 고유 룬은 기술 id로(어느 칸에 끼워도)
+		var src: Dictionary = _skills_src[k]
+		var mine: Array = mods.filter(func(m: Dictionary) -> bool:   # 고유 룬은 기술 id로(어느 칸에 끼워도)
+			return Gear.mod_hits(m, str(k), src) or str(m.get("skill", "")) == str(growth.skill_slots.get(str(k), "-")))
 		skills[k] = Gear.apply_mods(_skills_src[k], mine)
 		if area > 0.0:
 			Gear.scale_area(skills[k], 1.0 + area)
@@ -332,6 +355,8 @@ func tick(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 	dash_cd_t = maxf(dash_cd_t - dt, 0.0)
 	iframe_t = maxf(iframe_t - dt, 0.0)
 	brace_t = maxf(brace_t - dt, 0.0)
+	undying_t = maxf(undying_t - dt, 0.0)
+	undying_cd = maxf(undying_cd - dt, 0.0)
 	riposte_t = maxf(riposte_t - dt, 0.0)
 	hurt_flash += dt
 	_attack_buf -= dt
@@ -361,8 +386,11 @@ func tick(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 		var h := minf(_heal_rate * dt, _heal_left)
 		hp = minf(hp + h, hp_max)
 		_heal_left -= h
+	boon_t = maxf(boon_t - dt, 0.0)
+	pour_wait = maxf(pour_wait - dt, 0.0)
+	light = minf(light + float(_light_cfg.get("trickle", 0.0)) * dt, light_cap)
 	if cmd.pressed(&"flask"):
-		drink()
+		pour()
 	if cmd.attack_pressed:
 		_attack_buf = buffer
 		_press_target = cmd.target_id   # 누른 순간 커서 아래 적(이 적에게만 다가감, g1.3.193)
@@ -497,8 +525,13 @@ func _tick_attack(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 	_turn_toward(swing_dir.angle(), dt)
 	# 내딛기(g1.3.107): 준비 40%부터 판정까지 앞으로 step m — 대검 무게를 몸이 싣는다(제자리 팔 휘두름 = '파리채')
 	var step := float(h.get("step", 0.0))
-	if step > 0.0 and w != null and (_blocked_ahead(w) or not _foe_near(w, 6.0)):
-		step = 0.0   # g1.3.193: 앞에 적이 없으면(빈 땅 휘두르기) 내딛지 않는다 — 누르고 있으면 걸어가는 것처럼 보였다   # 앞에 적 몸이 칼끝 거리 안에 있으면 그 자리에서 벤다(지나쳐 뒤를 베지 않게)
+	if act_t <= dt + 0.0001:
+		# 이번 타에 내딛나를 타 처음에 정한다(g1.3.275) — 보기가 내딛는 동작(앞발 들어 내딛고 뒷발 끌어 붙임)과
+		# 디딘 채 베는 동작 중 하나를 고른다(ActorView.COMBO_CLIPS step_anim). 중간에 적이 붙으면 아래에서 그대로 멈춘다.
+		# g1.3.193: 앞에 적이 없으면(빈 땅 휘두르기) 내딛지 않는다 — 누르고 있으면 걸어가는 것처럼 보였다
+		step_on = step > 0.0 and not (w != null and (_blocked_ahead(w) or not _foe_near(w, 6.0)))
+	if not step_on or (step > 0.0 and w != null and _blocked_ahead(w)):
+		step = 0.0   # 앞에 적 몸이 칼끝 거리 안에 있으면 그 자리에서 벤다(지나쳐 뒤를 베지 않게)
 	if step > 0.0 and act_t > wu * 0.4 and act_t - dt < wu:
 		var span := minf(act_t, wu) - maxf(act_t - dt, wu * 0.4)
 		var spd := step / maxf(wu * 0.6, 0.01)
@@ -937,6 +970,9 @@ func _spin_end_i(def: Dictionary) -> int:
 
 
 func _end_skill() -> void:
+	if act == Act.SKILL and skills.has(skill_key):
+		skill_end_n += 1
+		skill_end_id = Gear.skill_id(skills[skill_key])
 	act = Act.FREE
 	act_t = 0.0
 	vel = Vector2.ZERO
@@ -971,6 +1007,8 @@ func take_hit(amount: float) -> bool:
 	amount *= maxf(1.0 - growth.oath("guard") - growth.gear("guard") - (growth.gear("after_hit_guard") if brace_t > 0.0 else 0.0), 0.1)   # 수호의 맹세 · 장비 성벽 · 버팀 룬
 	if growth.gear("after_hit_guard") > 0.0:
 		brace_t = AFTER_T
+	if boon_t > 0.0:
+		amount *= 1.0 - float(boon.get("guard", 0.0))
 	if guarding():   # 잿빛 방벽(파수꾼 E): 받는 피해를 줄이고, 버티는 만큼 불씨가 가득 찬다(받아치기 세짐)
 		amount *= 1.0 - float(skills[skill_key].get("guard_reduce", 0.7))
 		guard_hits += 1
@@ -985,6 +1023,8 @@ func take_hit(amount: float) -> bool:
 			amount -= soak
 			if ward <= 0.0:
 				ward_broke_n += 1
+	if hp - amount <= 0.0 and _try_undying():
+		amount = maxf(hp - 1.0, 0.0)
 	hp -= amount
 	since_fight = 0.0
 	hurt_flash = 0.0
@@ -998,6 +1038,27 @@ func take_hit(amount: float) -> bool:
 	return true
 
 
+## 쓰러질 피해: 버티는 중이면 생명 1, 아니면 낀 고유 룬 가운데 on = lethal인 것이 준비됐으면 버티기 시작.
+func _try_undying() -> bool:
+	if undying_t > 0.0:
+		return true
+	if undying_cd > 0.0 or growth == null:
+		return false
+	for id: String in growth.unique_ids():
+		var u := growth.unique_on(id)
+		var pr: Dictionary = u.get("proc", {})
+		if str(pr.get("on", "")) != "lethal":
+			continue
+		var d: Dictionary = (pr.get("do", {}) as Dictionary).get("undying", {})
+		undying_t = float(d.get("time", 3.0))
+		undying_leech = float(d.get("leech", 0.0))
+		undying_cd = float(pr.get("cd", 90.0))
+		undying_n += 1
+		undying_id = id
+		return true
+	return false
+
+
 func revive_at(p: Vector2) -> void:
 	hp = hp_max
 	ward = ward_max
@@ -1009,27 +1070,57 @@ func revive_at(p: Vector2) -> void:
 	place(p)
 
 
-## 물약: 하나 써서 최대 체력의 flask_heal만큼을 flask_time초에 걸쳐 채운다(행동을 끊지 않음). 돌려주는 것: 썼나.
-func drink() -> bool:
-	if flask_charges <= 0 or act == Act.DOWN or hp >= hp_max:
+## 숨등의 빛을 붓는다: 한 번 붓는 양까지(모자라면 있는 만큼). 앞몫(burst)은 바로, 나머지는 flask_time초에 걸쳐. 행동을 끊지 않음.
+func pour() -> bool:
+	if act == Act.DOWN or hp >= hp_max or pour_wait > 0.0:
 		return false
-	flask_charges -= 1
-	var heal := hp_max * flask_heal * (1.0 + growth.gear("flask"))   # 장비 「머금음」
-	_heal_left += heal
-	_heal_rate = heal / maxf(flask_time, 0.05)
+	if light < float(_light_cfg.get("min_pour", 5.0)):
+		dry_n += 1
+		return false
+	var used := minf(light, light_sip)
+	light -= used
+	var heal := hp_max * flask_heal * (used / light_sip) * (1.0 + growth.gear("flask"))   # 장비 「머금음」
+	var now := heal * float(_light_cfg.get("burst", 0.0))
+	hp = minf(hp + now, hp_max)
+	_heal_left += heal - now
+	_heal_rate = _heal_left / maxf(flask_time, 0.05)
+	pour_wait = float(_light_cfg.get("wait", 0.0))
+	pour_n += 1
+	drink_n += 1
+	pour_amount = used / light_sip
+	if not boon.is_empty():   # 직업 덤: 파수꾼 = 덜 아픔, 길잡이 = 빨라짐, 점등사 = 룬빛
+		boon_t = float(boon.get("time", 0.0)) * used / light_sip
+		add_rune(float(boon.get("rune", 0.0)) * used / light_sip)
 	return true
 
 
-## 처치 하나마다 물약이 조금 찬다.
-func on_kill() -> void:
+## 빛을 담는다. 돌려주는 것: 정말 담긴 양(가득이면 0).
+func add_light(v: float) -> float:
+	var was := light
+	light = clampf(light + v, 0.0, light_cap)
+	return light - was
+
+
+## 켠 등불 수가 바뀌었다: 담는 양이 는다(늘어난 몫은 채워 준다).
+func set_lamps(n: int) -> void:
+	var was := light_cap
+	lamps_lit = n
+	_refresh_light_cap()
+	light = clampf(light + maxf(light_cap - was, 0.0), 0.0, light_cap)
+
+
+func _refresh_light_cap() -> void:
+	var base := float(_light_cfg.get("cap", 100)) + float(_light_cfg.get("cap_lamp", 0)) * lamps_lit
+	light_cap = minf(base, float(_light_cfg.get("cap_max", base))) + growth.oath("flask") * light_sip   # 연금술의 맹세 = 한 번 더
+	light = minf(light, light_cap)
+
+
+## 처치 하나마다 숨등에 빛이 담긴다(강한 적일수록 많이). 돌려주는 것: 담긴 양.
+func on_kill(rank := "") -> float:
 	if growth.gear("kill_hp") > 0.0 and act != Act.DOWN:
 		hp = minf(hp + growth.gear("kill_hp"), hp_max)   # 장비 「불씨 먹기」 룬 줄
-	if flask_charges >= flask_max:
-		return
-	_flask_progress += flask_per_kill
-	if _flask_progress >= 0.999:
-		_flask_progress = 0.0
-		flask_charges += 1
+	var g: Dictionary = _light_cfg.get("gain", {})
+	return add_light(float(g.get(rank, g.get("normal", 0.0))))
 
 
 ## 다음 레벨까지 필요한 경험치(이번 레벨 기준).
@@ -1101,8 +1192,7 @@ func add_xp(v: float) -> int:
 
 
 func refill_flask() -> void:
-	flask_charges = flask_max
-	_flask_progress = 0.0
+	light = light_cap
 
 
 func add_rune(v: float) -> void:
@@ -1173,7 +1263,7 @@ func _move(dt: float) -> void:
 		return
 	# 속도 크기는 시간 상수 accel_tau로 붙고(프레임 수와 무관), 방향은 바로 다음 점 쪽(디아블로·로아식 반응).
 	var k := 1.0 - exp(-dt / accel_tau) if accel_tau > 0.0 else 1.0
-	cur_speed = lerpf(cur_speed, speed * (1.0 + (buff_speed if buff_t > 0.0 else 0.0) + haste_k), k)
+	cur_speed = lerpf(cur_speed, speed * (1.0 + (buff_speed if buff_t > 0.0 else 0.0) + (float(boon.get("speed", 0.0)) if boon_t > 0.0 else 0.0) + haste_k), k)
 	var budget := cur_speed * dt
 	var start := pos
 	# 한 칸 안에서 여러 꺾임점을 지나도 속도를 잃지 않게 남은 거리만큼 이어서 간다.
@@ -1198,7 +1288,11 @@ func _move(dt: float) -> void:
 			if not carrot:
 				path.remove_at(0)
 		else:
-			pos += seg / dist * budget
+			var go := seg / dist * budget
+			if nav.walkable(pos + go) or not nav.walkable(pos):
+				pos += go
+			else:
+				_slide(go)   # 모서리를 스치며 막힌 칸으로 들어가지 않게(g1.3.273)
 			budget = 0.0
 	var step := pos - start
 	walked += step.length()

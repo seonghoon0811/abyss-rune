@@ -308,6 +308,8 @@ RUINS = {
     "ab_sunmark": 500, "ab_cloth": 400, "ab_reliquary": 1300, "ab_rib": 900, "ab_ashvat": 900,
     # g1.3.210 네임드가 지닌 물건(named_kit.py)
     "nm_millstone": 900, "nm_pot": 900, "nm_ledger": 1100, "nm_climber": 1000, "nm_crowpole": 900, "nm_gravestone": 1100, "nm_halo": 1500, "nm_wick": 1300, "nm_watchlamp": 1000, "nm_yoke": 1200, "nm_ember": 1400, "nm_quarry": 1300, "nm_urns26": 3400, "nm_t_mill": 700, "nm_t_ring": 1100, "nm_t_stone": 300, "nm_t_urn": 300, "nm_t_block": 400,
+    # g1.3.231 드랄의 옥탑 · 들판 네임드 둘 · 촛농 사제
+    "nm_glass": 700, "nm_debts": 1500, "nm_candles": 2600, "bw_cover_a": 1400, "bw_cover_b": 1700, "bw_cover_c": 1500, "bw_relay": 900,
     "ruin_wall_tall": 3800, "ruin_wall_half": 3200, "ruin_wall_mid": 1800, "ruin_wall_low": 1100, "ruin_wall_window": 3500,
          "ruin_corner": 2000, "ruin_tower": 16000, "rubble_a": 1400, "rubble_b": 1800, "ruin_beam": 400,
          "curb_stones": 600, "rune_stone": 1600, "conduit_frag": 1000, "rune_lamp": 1600,

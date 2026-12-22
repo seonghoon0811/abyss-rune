@@ -71,7 +71,7 @@ func _initialize() -> void:
 	quit()
 
 
-func _set_path(bal: Dictionary, st: String) -> void:
+static func _set_path(bal: Dictionary, st: String) -> void:
 	var kv := st.split("=")
 	var path := kv[0].split(".")
 	var node: Variant = bal
@@ -80,7 +80,7 @@ func _set_path(bal: Dictionary, st: String) -> void:
 	node[path[path.size() - 1]] = kv[1].to_float()
 
 
-func _step_of(tab: Array, lv: int) -> int:
+static func _step_of(tab: Array, lv: int) -> int:
 	var out := 0
 	for r: Array in tab:
 		if lv >= int(r[0]):
@@ -90,6 +90,10 @@ func _step_of(tab: Array, lv: int) -> int:
 
 ## 그 레벨에 권하는 차림.
 func _dress(w: World, lv: int) -> void:
+	dress(w, lv, _gear)
+
+
+static func dress(w: World, lv: int, gear := true) -> void:
 	var pl := w.player
 	var g := pl.growth
 	pl.set_level(lv, 0.0)
@@ -102,7 +106,7 @@ func _dress(w: World, lv: int) -> void:
 	for k: Variant in w.data.section("auto").keys():
 		if not str(k).begins_with("_") and g.runes.size() < g.vessel_slots():
 			g.give_rune(Growth.rune_id(pl.class_id, str(k)))
-	if _gear:
+	if gear:
 		var cfg: Dictionary = w.data.balance["gear"]
 		var cls: Dictionary = w.data.balance["classes"]
 		var rng := Rng.new(lv * 31 + 5)
@@ -176,7 +180,8 @@ func _fight(bal: Dictionary, input: Dictionary, lv: int, id: String, seed_value:
 		cmd.attack_held = true
 		cmd.attack_pressed = pl.attack_target != tgt.id
 		if _skill and pl.pos.distance_to(tgt.pos) < 6.0 + tgt.radius:
-			for k: StringName in Player.SKILL_KEYS:
+			for i in Player.SKILL_KEYS.size():   # 재사용이 긴 기술부터(사람 손버릇). 앞에서부터 쓰면 회오리만 되풀이해 파수꾼이 실제보다 약하게 잡힌다
+				var k: StringName = Player.SKILL_KEYS[Player.SKILL_KEYS.size() - 1 - i]
 				if pl._skill_ready(k):
 					cmd.presses[k] = true
 					break

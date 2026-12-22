@@ -36,14 +36,18 @@ def _back(rng, i):
     return _soft_tap(rng, -4)
 
 
-@snd("ui/window_open", n=3, vol=-4, **UI, desc="창 열림(가죽 장정 책을 펼침)")
+@snd("ui/window_open", n=4, vol=-6, **UI, desc="창 열림(UI 기준서 「주워 든 고대 룬 기구」·잿빛 판화/돌판): 돌판이 짧게 밀리며 열리고 판 속 룬빛이 낮게 켜짐 — 책 소리(중세 느낌)를 뺌")
 def _wopen(rng, i):
-    return mix((pick("OBJBook_BookOpen", rng)[: sec(0.6)], 0, 1.0), (pick("handleSmallLeather", rng) * 0.4, 0, 1.0))
+    slide = lp(kit.stone_scrape(rng, 0.16, rng.uniform(-2, 2)), 5000) * env_points(0.16, [(0, 0), (0.03, 1), (0.16, 0)])
+    glow = kit.glass_hum(0.45, rng, dsp.mtof(62 + [0, 2, 5, 7][i % 4]), 0.2) * env_points(0.45, [(0, 0), (0.06, 1), (0.45, 0)])
+    return mix((slide * 0.5, 0, 1.0), (pick("handleSmallLeather", rng) * 0.25, 0, 1.0), (glow * 0.25, 0.03, 1.0))
 
 
-@snd("ui/window_close", n=3, vol=-5, **UI, desc="창 닫힘(책을 덮음)")
+@snd("ui/window_close", n=4, vol=-7, **UI, desc="창 닫힘: 룬빛이 숨을 거두고 돌판이 가볍게 닫혀 앉음(톡)")
 def _wclose(rng, i):
-    return mix((pick("OBJBook_BookClose", rng), 0, 1.0), (pick("bookClose", rng) * 0.4, 0, 1.0))
+    tap = lp(resample_pitch(pick("impactPlank_light", rng) if dsp.names("impactPlank_light") else pick("handleSmallLeather", rng), -6), 3000)
+    fade_glow = kit.glass_hum(0.25, rng, dsp.mtof(57), 0.2) * env_exp(0.25, 0.08, 0.005)
+    return mix((fade_glow * 0.18, 0, 1.0), (tap * 0.45, 0.05, 1.0), (lp(kit.stone_scrape(rng, 0.08, -4), 3000) * 0.25, 0.04, 1.0))
 
 
 @snd("ui/tab", n=3, vol=-8, **UI, desc="창 안 쪽 넘김(책장 한 장)")
@@ -199,12 +203,12 @@ def _drop_l(rng, i):
                (bp(noise(d, rng), 2500, 9000) * env_points(d, [(0, 0), (0.15, 1), (d, 0)]) * 0.2, 0.1, 1.0))
 
 
-@snd("loot/pickup", n=4, cat="loot", vol=-4, pos=False, max=2, desc="물건 주움(가방에 넣음)")
+@snd("loot/pickup", n=8, cat="loot", vol=-4, pos=False, max=2, desc="물건 주움(가방에 넣음)")
 def _pickup(rng, i):
     return mix((pick("handleSmallLeather", rng), 0, 1.0), (pick("OBJBag_KnapsackLeatherClose", rng)[: sec(0.4)] * 0.5, 0.05, 1.0))
 
 
-@snd("loot/pickup_coin", n=4, cat="loot", vol=-4, pos=False, max=2, desc="잿불 동전 주움(무거운 옛 동전 짤랑)")
+@snd("loot/pickup_coin", n=6, cat="loot", vol=-4, pos=False, max=2, desc="잿불 동전 주움(무거운 옛 동전 짤랑)")
 def _coin(rng, i):
     return mix((resample_pitch(pick("handleCoins", rng), -3), 0, 1.0), (resample_pitch(pick("OBJCoin_CoinDrop", rng), -2) * 0.4, 0, 1.0))
 

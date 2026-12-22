@@ -79,19 +79,53 @@ static func roll_line(cfg: Dictionary, rid: String, ilvl: int, rng: Rng, skill_k
 
 
 ## 바탕 수치(부위·아이템 레벨). 무기 = 무기 피해 %, 방어구 = 생명 % 등(balance gear.bases).
-static func roll_base(cfg: Dictionary, slot: String, ilvl: int, rng: Rng) -> Dictionary:
+static func roll_base(cfg: Dictionary, slot: String, ilvl: int, rng: Rng, kind := "", fam := "") -> Dictionary:
 	var out := {}
 	var b: Dictionary = (cfg.get("bases", {}) as Dictionary).get(slot, {})
-	for stat: String in (b.get("stats", {}) as Dictionary):
-		var s: Array = b["stats"][stat]   # [바탕, 레벨당]
+	var stats: Dictionary = b.get("stats", {})
+	var f := family(cfg, kind, fam) if fam != "" else {}
+	if not f.is_empty():
+		stats = f.get("stats", stats)
+	for stat: String in stats:
+		var s: Array = stats[stat]   # [바탕, 레벨당]
 		var v := (float(s[0]) + float(s[1]) * float(ilvl)) * (0.9 + 0.2 * rng.roll())
 		out[stat] = snappedf(v, 0.001)
 	return out
 
 
-## 바탕 이름(부위·무기 종류·아이템 레벨 띠 — 중세 무구가 아니라 쓰임·출처로, 기준서 0줄).
-static func base_name(cfg: Dictionary, kind: String, ilvl: int) -> String:
+## 바탕 계열(g1.3.221, balance gear.families): 부위·무기 종류마다 셋(성채·바람길·룬 공학 …) — 이름과 고정 줄이 다르다.
+## fid = ""이면 목록 전체에서 첫째를 돌려줌(있는지만 볼 때). 없으면 {}.
+static func family(cfg: Dictionary, kind: String, fid: String) -> Dictionary:
+	var fl: Array = (cfg.get("families", {}) as Dictionary).get(kind, [])
+	for f: Dictionary in fl:
+		if fid == "" or str(f["id"]) == fid:
+			return f
+	return {}
+
+
+## 계열 굴림(무게 w). 계열 표가 없으면 "".
+static func roll_family(cfg: Dictionary, kind: String, rng: Rng) -> String:
+	var fl: Array = (cfg.get("families", {}) as Dictionary).get(kind, [])
+	if fl.is_empty():
+		return ""
+	var tot := 0.0
+	for f: Dictionary in fl:
+		tot += float(f.get("w", 1.0))
+	var r := rng.roll() * tot
+	for f: Dictionary in fl:
+		r -= float(f.get("w", 1.0))
+		if r <= 0.0:
+			return str(f["id"])
+	return str(fl[fl.size() - 1]["id"])
+
+
+## 바탕 이름(부위·무기 종류·아이템 레벨 띠 — 중세 무구가 아니라 쓰임·출처로, 기준서 0줄). fam이 있으면 그 계열의 띠 이름.
+static func base_name(cfg: Dictionary, kind: String, ilvl: int, fam := "") -> String:
 	var names: Array = (cfg.get("names", {}) as Dictionary).get(kind, [kind])
+	if fam != "":
+		var f := family(cfg, kind, fam)
+		if not f.is_empty():
+			names = f.get("names", names)
 	var bands: Array = cfg.get("name_bands", [12, 30])
 	var i := 0
 	for lv: Variant in bands:
@@ -128,6 +162,11 @@ static func roll_grade(cfg: Dictionary, ilvl: int, rank: String, rng: Rng, min_g
 static func roll_item(cfg: Dictionary, ilvl: int, rank: String, rng: Rng, my_cls: String, classes: Dictionary,
 		uid: int, min_grade := 1, slot := "", max_grade := 4) -> Dictionary:
 	var grade := roll_grade(cfg, ilvl, rank, rng, min_grade, max_grade)
+	if grade == 4:
+		var u0 := pick_unique(cfg, my_cls, slot, rng, ilvl)
+		if not u0.is_empty():
+			return make_unique(cfg, u0, ilvl, rng, my_cls, classes, uid)
+		grade = 3
 	var cls := my_cls
 	if slot == "":
 		var sw: Dictionary = cfg.get("slot_w", {})
@@ -148,8 +187,11 @@ static func roll_item(cfg: Dictionary, ilvl: int, rank: String, rng: Rng, my_cls
 	var kind := slot
 	if slot == "weapon":
 		kind = str((classes.get(cls, {}) as Dictionary).get("weapon", "greatsword"))
+	var fam := roll_family(cfg, kind, rng)
 	var it := {"uid": uid, "slot": slot, "kind": kind, "cls": cls if slot == "weapon" else "", "grade": grade, "ilvl": ilvl,
-		"base": roll_base(cfg, slot, ilvl, rng), "lines": []}
+		"base": roll_base(cfg, slot, ilvl, rng, kind, fam), "lines": []}
+	if fam != "":
+		it["fam"] = fam
 	var skill_keys: Array = []
 	var cs: Dictionary = (classes.get(cls, {}) as Dictionary).get("skills", {})
 	for k: String in ["skill_q", "skill_w", "skill_e", "skill_r", "ult"]:
@@ -171,15 +213,7 @@ static func roll_item(cfg: Dictionary, ilvl: int, rank: String, rng: Rng, my_cls
 		var rid := str(pool[rng.range_i(0, pool.size() - 1)])
 		pool.erase(rid)
 		(it["lines"] as Array).append(roll_line(cfg, rid, ilvl, rng, skill_keys))
-	if grade == 4:
-		var u := pick_unique(cfg, cls, slot, rng)
-		if u.is_empty():
-			it["grade"] = 3
-		else:
-			it["unique"] = u
-			it["slot"] = str(u["slot"])
-			it["kind"] = str(u["slot"]) if str(u["slot"]) != "weapon" else kind
-	it["base_name"] = base_name(cfg, str(it["kind"]), ilvl)
+	it["base_name"] = base_name(cfg, str(it["kind"]), ilvl, str(it.get("fam", "")))
 	if int(it["grade"]) == 3:
 		it["title"] = roll_title(cfg, str(it["slot"]), rng)
 	it["name"] = make_name(cfg, it)
@@ -197,13 +231,80 @@ static func roll_title(cfg: Dictionary, slot: String, rng: Rng) -> String:
 	return "%s의 %s" % [first[rng.range_i(0, first.size() - 1)], second[rng.range_i(0, second.size() - 1)]]
 
 
-## 고대 유물 고유 룬: 이 직업 것 중 하나(그 고유 룬이 정한 부위로 바뀜).
-static func pick_unique(cfg: Dictionary, cls: String, _slot: String, rng: Rng) -> Dictionary:
-	var us: Array = ((cfg.get("uniques", {}) as Dictionary).get(cls, []) as Array)
-	if us.is_empty():
+## 고대 유물 고유 룬(g1.3.222): 이 직업 것 + 모든 직업 것(any) 가운데 아이템 레벨 바닥(lv)을 넘은 하나. slot을 주면 그 부위만(없으면 아무 부위).
+static func pick_unique(cfg: Dictionary, cls: String, slot := "", rng: Rng = null, ilvl := 999) -> Dictionary:
+	var pool := unique_pool(cfg, cls, ilvl)
+	if slot != "":
+		var same := pool.filter(func(u: Dictionary) -> bool: return str(u["slot"]) == slot)
+		if not same.is_empty():
+			pool = same
+	if pool.is_empty() or rng == null:
 		return {}
-	var u: Dictionary = (us[rng.range_i(0, us.size() - 1)] as Dictionary).duplicate(true)
-	return u
+	return (pool[rng.range_i(0, pool.size() - 1)] as Dictionary).duplicate(true)
+
+
+## 이 직업이 얻을 수 있는 고유 룬 목록(직업 것 + any, 아이템 레벨 바닥 안).
+static func unique_pool(cfg: Dictionary, cls: String, ilvl := 999) -> Array:
+	var us: Dictionary = cfg.get("uniques", {})
+	var out: Array = []
+	for group: String in [cls, "any"]:
+		for u: Variant in (us.get(group, []) as Array):
+			if u is Dictionary and int((u as Dictionary).get("lv", 1)) <= ilvl:
+				out.append(u)
+	return out
+
+
+## 고유 룬 id로 찾기({} = 없음). 돌려주는 것은 표의 원본(고치지 말 것).
+static func unique_def(cfg: Dictionary, uid_s: String) -> Dictionary:
+	var us: Dictionary = cfg.get("uniques", {})
+	for group: String in us:
+		if group.begins_with("_"):
+			continue
+		for u: Variant in (us[group] as Array):
+			if u is Dictionary and str((u as Dictionary)["id"]) == uid_s:
+				return u
+	return {}
+
+
+## 고유 룬이 속한 직업("" = 모든 직업).
+static func unique_cls(cfg: Dictionary, uid_s: String) -> String:
+	var us: Dictionary = cfg.get("uniques", {})
+	for group: String in us:
+		if group.begins_with("_") or group == "any":
+			continue
+		for u: Variant in (us[group] as Array):
+			if u is Dictionary and str((u as Dictionary)["id"]) == uid_s:
+				return group
+	return ""
+
+
+## 고대 유물 하나 짓기: 고유 룬의 부위 · 그 부위 바탕 계열 굴림 · 고정 룬 줄(fixed) + 무작위 한 줄 = 셋.
+static func make_unique(cfg: Dictionary, u: Dictionary, ilvl: int, rng: Rng, my_cls: String, classes: Dictionary, uid: int) -> Dictionary:
+	var slot := str(u["slot"])
+	var ucls := unique_cls(cfg, str(u["id"]))
+	var cls := ucls if ucls != "" else my_cls
+	var kind := slot
+	if slot == "weapon":
+		kind = str((classes.get(cls, {}) as Dictionary).get("weapon", "greatsword"))
+	var fam := roll_family(cfg, kind, rng)
+	var it := {"uid": uid, "slot": slot, "kind": kind, "cls": cls if slot == "weapon" else "", "grade": 4, "ilvl": ilvl,
+		"base": roll_base(cfg, slot, ilvl, rng, kind, fam), "lines": [], "unique": u.duplicate(true)}
+	if fam != "":
+		it["fam"] = fam
+	var lines: Dictionary = cfg.get("lines", {})
+	var taken := {}
+	for rid: Variant in (u.get("fixed", []) as Array):
+		if lines.has(str(rid)):
+			(it["lines"] as Array).append(roll_line(cfg, str(rid), ilvl, rng, []))
+			taken[str(rid)] = true
+	var pool := line_pool(cfg, slot, ilvl).filter(func(r: Variant) -> bool: return not taken.has(str(r)))
+	while (it["lines"] as Array).size() < 3 and not pool.is_empty():
+		var rid := str(pool[rng.range_i(0, pool.size() - 1)])
+		pool.erase(rid)
+		(it["lines"] as Array).append(roll_line(cfg, rid, ilvl, rng, []))
+	it["base_name"] = base_name(cfg, kind, ilvl, fam)
+	it["name"] = str(u["name"])
+	return it
 
 
 static func make_name(cfg: Dictionary, it: Dictionary) -> String:
@@ -211,7 +312,7 @@ static func make_name(cfg: Dictionary, it: Dictionary) -> String:
 		return str(it["unique"]["name"])
 	if str(it.get("title", "")) != "":
 		return str(it["title"])
-	return str(it.get("base_name", base_name(cfg, str(it["kind"]), int(it["ilvl"]))))
+	return str(it.get("base_name", base_name(cfg, str(it["kind"]), int(it["ilvl"]), str(it.get("fam", "")))))
 
 
 ## 장비 하나가 주는 능력치 합(바탕 + 룬 줄). rank 줄은 따로(rank:skill_q).
@@ -245,7 +346,27 @@ static func score(cfg: Dictionary, it: Dictionary) -> float:
 	return s
 
 
+## 기술 id(시트 기술 id): 정의에 id가 있으면 그것, 없으면 룬 이름으로(지금 판의 Q~F 다섯 — 직업 스킬 가지가 들어오면 정의마다 id).
+const RUNE_IDS := {"회리": "hoeri", "가름": "gareum", "잣": "jat", "살별": "salbyeol", "사름": "sareum",
+	"빗살": "bitsal", "홰": "hwae", "맞바람": "matbaram", "살": "sal", "갓밝이": "gatbalgi",
+	"된서리": "doenseori", "잉걸": "ingeol", "초롱": "chorong", "댕김": "daenggim", "해넘이": "haeneomi"}
+
+
+static func skill_id(def: Dictionary) -> String:
+	if def.has("id"):
+		return str(def["id"])
+	return str(RUNE_IDS.get(str(def.get("rune", "")), ""))
+
+
+## 이 고치기가 칸 key의 기술(정의 def)에 닿나 — skill이 칸 이름(skill_q 옛 표)이거나 기술 id.
+static func mod_hits(m: Dictionary, key: String, def: Dictionary) -> bool:
+	var s := str(m.get("skill", ""))
+	return s != "" and (s == key or s == skill_id(def))
+
+
 ## 고유 룬 고치기를 기술 정의에 얹는다(깊은 복사본을 돌려줌). path = "time" · "strikes.0.count" 같은 점 경로.
+## add = 더함 · mul = 곱함 · set = 있는 값을 바꿈(부채꼴 각도·발 수) · put = 없어도 넣음(then·follow·explode_r 같은 새 판정 성질) ·
+## append = 배열 끝에 더함(판정 하나 더). 모양을 바꾸는 고유 룬(g1.3.222)은 set·put·append를 쓴다.
 static func apply_mods(def: Dictionary, mods: Array) -> Dictionary:
 	if mods.is_empty():
 		return def
@@ -266,9 +387,36 @@ static func apply_mods(def: Dictionary, mods: Array) -> Dictionary:
 			else:
 				node = null
 				break
+		if node == null:
+			continue
 		var last := parts[parts.size() - 1]
-		if node is Dictionary and (node as Dictionary).has(last):
-			(node as Dictionary)[last] = float((node as Dictionary)[last]) + float(m["add"])
+		if node is Array:
+			var idx := int(last)
+			if idx < (node as Array).size():
+				node = (node as Array)[idx]
+				last = ""
+			else:
+				continue
+		if m.has("append"):
+			var arr: Variant = node if last == "" else (node as Dictionary).get(last)
+			if arr is Array:
+				var v: Variant = m["append"]
+				(arr as Array).append(v.duplicate(true) if v is Dictionary or v is Array else v)
+			continue
+		if not node is Dictionary:
+			continue
+		var nd := node as Dictionary
+		if m.has("put"):
+			var v: Variant = m["put"]
+			nd[last] = v.duplicate(true) if v is Dictionary or v is Array else v
+		elif not nd.has(last):
+			continue
+		elif m.has("set"):
+			nd[last] = m["set"]
+		elif m.has("mul"):
+			nd[last] = float(nd[last]) * float(m["mul"])
+		elif m.has("add"):
+			nd[last] = float(nd[last]) + float(m["add"])
 	return d
 
 
@@ -315,6 +463,28 @@ static func base_text(stat: String, v: float) -> String:
 			return "받는 피해 −%.1f%%" % (v * 100.0)
 		"speed":
 			return "이동 +%d%%" % roundi(v * 100.0)
+		"crit":
+			return "치명 확률 +%.1f%%" % (v * 100.0)
+		"crit_mul":
+			return "치명 피해 +%d%%" % roundi(v * 100.0)
+		"skill":
+			return "기술 피해 +%d%%" % roundi(v * 100.0)
+		"atk":
+			return "평타 피해 +%d%%" % roundi(v * 100.0)
+		"rune":
+			return "룬빛 최대 +%d" % roundi(v)
+		"rune_regen":
+			return "룬빛 회복 +%d%%" % roundi(v * 100.0)
+		"regen":
+			return "초당 생명 +%.1f" % v
+		"hp":
+			return "생명 +%d" % roundi(v)
+		"kill_hp":
+			return "처치 때 생명 +%.1f" % v
+		"cd":
+			return "재사용 대기 −%.1f%%" % (v * 100.0)
+		"dash_cd":
+			return "회피 재사용 대기 −%d%%" % roundi(v * 100.0)
 	return "%s +%.2f" % [stat, v]
 
 
@@ -515,6 +685,16 @@ static func resonance_bonus(cfg: Dictionary, equip: Dictionary) -> Dictionary:
 	var need: Array = rc.get("need", [2, 4, 6])
 	var out := {}
 	var hc := hue_counts(equip)
+	var two := false   # 고유 「두 이름의 반지」: 가장 많이 모은 색을 하나 더 센다
+	for k: String in equip:
+		if str((equip[k] as Dictionary).get("unique", {}).get("id", "")) == "two_names":
+			two = true
+	if two and not hc.is_empty():
+		var top := ""
+		for hue: String in hc:
+			if top == "" or int(hc[hue]) > int(hc[top]):
+				top = hue
+		hc[top] = int(hc[top]) + 1
 	for hue: String in hc:
 		var d: Dictionary = rc.get(hue, {})
 		if d.is_empty():

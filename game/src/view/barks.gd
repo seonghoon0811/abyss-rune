@@ -49,6 +49,8 @@ static func own(foe: Dictionary, when: String) -> String:
 
 ## 같은 적은 늘 같은 줄(id로 고름) — 화면을 다시 그려도 바뀌지 않게.
 static func pick(faction: String, when: String, eid: int) -> String:
+	if faction == "beasts":
+		return ""   # 짐승은 사람 말을 하지 않는다(순례자 말을 빌려 하고 있었다)
 	var tbl: Dictionary = LINES.get(faction, LINES[""])
 	var list: Array = tbl.get(when, [])
 	if list.is_empty():

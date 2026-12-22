@@ -6,7 +6,7 @@ extends Control
 ##   캐릭터 = 가운데 새긴 룬 원 + 직업 문장(쥔 무기 새김을 직업 빛으로) + 장비 칸 8(돌에 판 홈 · 부위 실루엣 새김, 이름은 풍선)
 ##   + 무기 = 룬 그릇(담긴 그릇 룬). g1.3.135: 3D 몸은 뺌(성훈 님 12-21 「저 쓰레기는?」 → 「몸 빼고 칸 중심으로」) —
 ##   주인공을 가까이 봐도 되는 모델로 다시 지은 뒤 돌려놓는다.
-##   + 설정 이름 능력치(생명의 빛·온기·무기 피해…). 짐 = 장비·룬·기록 탭 + 빛 플라스크·빛 조각 줄.
+##   + 설정 이름 능력치(생명의 빛·온기·무기 피해…). 짐 = 장비·룬·기록 탭 + 숨등·빛 조각 줄.
 ## 아이템 체계는 아직 없다 → 장비·주운 룬 칸은 비어 있고 「아직 없음」이라고만 적는다(가짜 수치 금지). 수치는 지금 규칙 세계에서 읽는다.
 
 signal closed
@@ -20,7 +20,7 @@ const BAG_FILTERS := [["all", "전체"], ["weapon", "무기"], ["armor", "방어
 const W_CHAR := 480.0     ## 캐릭터 창 너비(가운데 룬 원 자리)
 const W_SKILL := 820.0    ## 스킬 창 너비(g1.3.179: 왼쪽 전체 목록 + 오른쪽 자세히 + 아래 칸 줄)
 const PAD := 34.0
-## 스킬 창(g1.3.179, 직업-기술-전체-목록-v1 6장): 탭 = 몸 기술 · 룬 글자 · 낱말 · 그릇 룬. 플라스크·회피는 창에 없다(성훈 님 12-21 21:13).
+## 스킬 창(g1.3.179, 직업-기술-전체-목록-v1 6장): 탭 = 몸 기술 · 룬 글자 · 낱말 · 그릇 룬. 숨등·회피는 창에 없다(성훈 님 12-21 21:13).
 const BOOK_TABS := [["art", "몸 기술"], ["letter", "룬 글자"], ["word", "낱말"], ["vessel", "그릇 룬"]]
 ## 아래 칸 줄: [칸 키, 키 이름, 받는 갈래]
 const STRIP := [["skill_q", "Q", "art"], ["skill_w", "W", "art"], ["skill_e", "E", "letter"], ["skill_r", "R", "letter"], ["ult", "F", "word"]]
@@ -279,9 +279,11 @@ func _press(action: String, arg: Variant) -> void:
 		"gear_equip":   # arg = 짐 번호(장비)
 			if stash_open:
 				world.stash_put(int(arg))
-			else:
-				g.equip_from_bag(int(arg))
-				pl.refresh_stats()
+			elif int(arg) >= 0 and int(arg) < g.bag.size():
+				if g.equip_from_bag(int(arg)) != "":
+					pl.refresh_stats()
+				else:   # 12-22 점검: 못 끼면 말없이 아무 일도 안 일어나 고장처럼 보였음
+					world.events.push(&"gear_denied", {"why": _equip_why(g.bag[int(arg)])})
 		"unequip":
 			if g.unequip(str(arg)):
 				pl.refresh_stats()
@@ -623,12 +625,17 @@ func _draw_bag() -> void:
 			_bag_runes(body)
 		"record":
 			_bag_records(body)
-	# 아래 줄: 빛 조각 · 짐 수(플라스크는 플라스크 규칙이 새로 정해지면 다시 놓음)
+	# 아래 줄: 숨등(회복, 숨등 스레드 약속 UiKit.draw_breath) · 빛 조각 · 짐 수
 	var by := size.y - 26.0
-	Ash.mat(self, Vector2(48.0, by - 6.0), 30.0, "light", Color.WHITE)
-	Ash.text(self, Vector2(70.0, by), "%d" % g.shards, 18, Ash.TEXT)
-	Ash.text(self, Vector2(70.0 + UiKit.SANS.get_string_size("%d" % g.shards, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 8.0, by), "빛 조각", Ash.SMALL, Ash.TEXT_DIM)
-	_hits.append([Rect2(30.0, by - 24.0, 200.0, 32.0), "빛 조각", PackedStringArray(["쓰러진 몸의 룬이 흩어진 것. 두르간의 화로에서 빛을 붓는 데 쓴다."])])
+	var fr := Rect2(36.0, by - 22.0, 28.0, 28.0)
+	UiKit.draw_breath(self, fr, pl.light / maxf(pl.light_cap, 1.0))
+	var bt := "%d / %d" % [floori(pl.light), roundi(pl.light_cap)]
+	Ash.text(self, Vector2(fr.end.x + 8.0, by), bt, 16, Ash.TEXT)
+	_hits.append([Rect2(30.0, by - 24.0, 150.0, 32.0), "숨등", PackedStringArray(["생명의 빛을 품는 등. 쓰러진 적의 빛이 담기고, 꺼진 등불을 켤 때마다 더 많이 품는다."])])
+	var sx := fr.end.x + 30.0 + UiKit.SANS.get_string_size(bt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+	Ash.mat(self, Vector2(sx + 12.0, by - 6.0), 30.0, "light", Color.WHITE)
+	Ash.text(self, Vector2(sx + 34.0, by), "%d" % g.shards, 16, Ash.TEXT)
+	_hits.append([Rect2(sx - 4.0, by - 24.0, 140.0, 32.0), "빛 조각", PackedStringArray(["쓰러진 몸의 룬이 흩어진 것. 두르간의 화로에서 빛을 붓는 데 쓴다."])])
 	if bag_tab == "gear":
 		var full := g.bag.size() >= g.bag_size()
 		Ash.text(self, Vector2(size.x - 34.0, by), "%d / %d" % [g.bag.size(), g.bag_size()], 16, Ash.DANGER if full else Ash.TEXT_DIM, null, 2)
@@ -746,6 +753,16 @@ func _bag_equip_cell(r: Rect2, key: String, glyph: String, label: String) -> voi
 	_hits.append([r, str(it["name"]), PackedStringArray(), Gear.grade_color(int(it["grade"])), true, it, null, "누르면 짐으로"])
 
 
+## 이 장비를 (key 칸에) 못 끼는 까닭 — 화면 알림 글.
+func _equip_why(it: Dictionary, key := "") -> String:
+	var g := world.player.growth
+	if str(it.get("slot", "")) == "weapon" and str(it.get("cls", g.class_id)) != g.class_id:
+		return "다른 직업의 무기는 낄 수 없다"
+	if key != "" and Gear.slot_of_key(key) != str(it.get("slot", "")):
+		return "%s 자리가 아니다" % str(Gear.SLOT_NAMES_KO.get(Gear.slot_of_key(key), key))
+	return "낄 수 없다"
+
+
 ## 짐 칸 하나: 그림 + 표시들. 마우스를 올리면 새로 주움 표시를 지움.
 func _bag_cell(r: Rect2, it: Dictionary, i: int) -> void:
 	var g := world.player.growth
@@ -778,7 +795,8 @@ func _bag_cell(r: Rect2, it: Dictionary, i: int) -> void:
 	if bag_salv and _salv_pick.has(i):
 		draw_rect(r.grow(-2.0), Color(Ash.DANGER, 0.22))
 		draw_polyline(Ash.closed(Ash.chamfer(r.grow(1.0), 6.0)), Ash.DANGER, 2.0, true)
-	_buttons.append([r, "gear_equip", i])
+	if pass_f:   # 거르기에서 빠진(어둡게 한) 칸은 누르기·끌기를 받지 않음
+		_buttons.append([r, "gear_equip", i])
 	if pass_f:
 		var cmp: Dictionary = g.equip.get(g.equip_key_for(it), {}) if g.can_equip(it) else {}
 		var hint := "누르면 보관함에 맡김" if stash_open else ("누르면 부술 것으로 고름" if bag_salv else "오른쪽 누름 · 끼기    Ctrl 누름 · 잠그기")
@@ -840,6 +858,8 @@ func _bag_release(p: Vector2, ctrl: bool) -> void:
 			if (e[0] as Rect2).has_point(p):
 				if g.equip_from_bag(i, str(e[1])) != "":
 					world.player.refresh_stats()
+				else:
+					world.events.push(&"gear_denied", {"why": _equip_why(g.bag[i], str(e[1]))})
 				queue_redraw()
 				return
 		for c: Array in _bag_cells:
@@ -1011,7 +1031,7 @@ func _record(key: String) -> Dictionary:
 # ------------------------------------------------------------------ 스킬 창(g1.3.179)
 ## 직업-기술-전체-목록-v1 6장: 탭(몸 기술 · 룬 글자 · 낱말 · 그릇 룬) · 왼쪽 = 그 갈래 전체 목록(잠긴 것도 이름·그림·여는 법)
 ## · 오른쪽 = 고른 기술 자세히(배우기·랭크·칸에 끼우기) · 아래 = 칸 줄 Q W │ E R │ F(목록에서 끌어 놓기).
-## 참고작 대조: 디아4·로아 = 전체 목록을 먼저 보고 칸에 끼움 · 라스트 에포크 = 목록 + 자세히. 플라스크·회피는 창에 없음.
+## 참고작 대조: 디아4·로아 = 전체 목록을 먼저 보고 칸에 끼움 · 라스트 에포크 = 목록 + 자세히. 숨등·회피는 창에 없음.
 
 ## 이 직업의 기술 목록(id → 정의, GameData.skill_pool).
 func _pool() -> Dictionary:

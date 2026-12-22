@@ -25,7 +25,7 @@ const MUSIC_ZONE := {"z0": "camp", "z1": "field", "z2": "field", "z3": "field_da
 	"z7": "field_dark", "z8": "field_dark", "z9": "field_dark", "z10": "field_dark"}
 ## 지도 성격 → 엔진 잔향(SFX·Voice 버스): [방 크기, 젖음]
 const REVERB := {"field": [0.35, 0.06], "camp": [0.4, 0.09], "crypt": [0.75, 0.24], "mine": [0.6, 0.2], "vault": [0.9, 0.26],
-	"rift": [0.95, 0.3], "abbey": [0.85, 0.22], "under": [0.65, 0.2]}
+	"rift": [0.95, 0.3], "abbey": [0.85, 0.22], "under": [0.65, 0.2], "abyss": [0.98, 0.3]}
 ## 적 몸 재질(맞는 소리)·처치 결
 const MATERIAL := {"husk": "husk", "beast": "flesh", "lunger": "husk", "brute": "stone", "dummy": "wood", "raider": "flesh",
 	"slaver": "metal", "thrall": "flesh", "miner": "husk", "crawler": "husk", "warden": "metal", "rift_beast": "crystal",
@@ -34,14 +34,21 @@ const MATERIAL := {"husk": "husk", "beast": "flesh", "lunger": "husk", "brute": 
 	"beast_alpha": "flesh", "ash_husk": "husk", "ash_runner": "husk", "crystal_predator": "crystal", "carrion_crow": "flesh", "colossus": "metal", "drone": "metal",
 	"resonator": "metal", "resonant": "crystal", "rift_mother": "crystal", "lamp_husk": "husk", "lampkeeper": "husk",
 	"garrison_husk": "metal", "garrison_archer": "husk", "faceless_shield": "metal", "gatebearer": "metal"}
-## 제 소리를 아직 굽지 않은 종류 → 빌려 쓸 목소리(재 떼 g1.3.211 = 같은 몸의 망자·뛰어드는 자)
-const VOICE_AS := {"ash_husk": "husk", "ash_runner": "lunger"}
+## 제 소리를 아직 굽지 않은 종류 → 빌려 쓸 목소리
+const VOICE_AS := {}   # g1.3.234: 재 떼 2종은 제 소리가 생겨 빌려 쓰지 않음
 const BIG := {"brute": true, "slaver": true, "warden": true, "rift_brute": true, "gatekeeper": true, "morc": true,
 	"crystal_predator": true, "colossus": true, "rift_mother": true, "lampkeeper": true, "gatebearer": true}
 const PAW := {"beast": true, "rift_beast": true, "hound": true, "chain_hound": true, "beast_alpha": true}
 ## 적 룬 예고(소리 기획서 12 「적의 룬은 어긋난 음을 내고 그 음이 끊길 때 피한다」, g1.3.196 시험 — 거구만):
 ## 준비 동작에 들어서면 어긋난 음이 차오르고, 몸 방향이 굳는 순간(windup × RUNE_CUT — 그 뒤엔 피할 틈)에 뚝 끊는다.
 const RUNE_TELL := {"brute": true}
+## 하늘 공격(ReachFx sky.what) → 떨어지는 소리·박히는 소리 이름 끝
+const SKY_WHAT := {"bone": "bone", "crystal": "crystal"}
+## 걸음 소리: 몸 재질 → 발소리(g1.3.219 걷는 동작과 맞춤). 기계는 다리 서보.
+const STEP_MAT := {"husk": "enemy/step_husk", "metal": "enemy/step_armor", "crystal": "enemy/step_crystal", "stone": "enemy/step_husk"}
+const MACHINE := {"colossus": true, "resonator": true, "drone": true}
+const SKY_FALL := 0.55   ## 떨어지는 바람 길이(박히기 이만큼 앞에서 시작)
+const BREATH_FLY := 0.55   ## 숨등: 빛이 몸에 닿기까지(숨등 스레드 값)
 const RUNE_CUT := 0.7
 ## 나는 적(발소리 대신 날갯짓·기관 소리)
 const FLY := {"carrion_crow": "enemy/fly_wings", "drone": "enemy/fly_hum"}
@@ -93,6 +100,20 @@ var _p_act_t := 0.0
 var _p_combo := -1
 var _p_skill := &""
 var _p_flask := -1
+var _abyss_still := false
+var _bags: Dictionary = {}
+var _hurt_until := -1.0
+## 겹칠 때 크기(g1.3.235): 같은 갈래가 이미 n개 울리면 새 소리를 DENSE_DB × log2(1+n)만큼 줄임(무리를 한꺼번에 베도 귀가 안 터지게)
+const DENSE_CAT := {"impact": true, "enemy_vox": true, "enemy_act": true, "foot": true, "weapon": true, "death": true}
+const DENSE_DB := 2.5
+## 자주 나는 소리는 크기를 조금씩 흔듦(±dB)
+const JITTER_CAT := {"impact": 1.2, "foot": 1.5, "weapon": 1.0, "enemy_vox": 1.5, "enemy_act": 1.0, "loot": 0.8}
+## 주인공이 맞은 순간 SIDE_SEC초 동안 새로 나는 싸움 소리를 SIDE_DB만큼 낮춤(맞은 걸 귀로 놓치지 않게)
+const SIDE_SEC := 0.25
+const SIDE_DB := 4.0
+var _p_full := false
+var _p_pour := 0
+var _p_dry := 0
 var _p_embers := 0
 var _p_ward := 0.0
 var _p_ward_broke := 0
@@ -228,12 +249,27 @@ func _pick_file(id: String) -> String:
 	var files: Array = (bank[id] as Dictionary)["files"]
 	if files.size() == 1:
 		return files[0]
-	var last := int(_last_pick.get(id, -1))
-	var k := _rng.randi_range(0, files.size() - 1)
-	if k == last:
-		k = (k + 1) % files.size()
+	# 섞은 주머니(g1.3.235): 한 바퀴 다 쓰기 전엔 같은 파일이 다시 안 나옴 + 새 바퀴 첫 개가 방금 것과 같지 않게.
+	# 발소리·평타·맞는 소리처럼 1초에 몇 번씩 나는 소리의 「똑같은 게 또 나온다」 티를 줄임.
+	var bag: Array = _bags.get(id, [])
+	if bag.is_empty():
+		for j in files.size():
+			bag.append(j)
+		bag.shuffle()
+		if int(bag[0]) == int(_last_pick.get(id, -1)):
+			bag.append(bag.pop_front())
+	var k := int(bag.pop_front())
+	_bags[id] = bag
 	_last_pick[id] = k
 	return files[k]
+
+
+func _active_cat(cat: String) -> int:
+	var n := 0
+	for p: Node in _playing_id:
+		if is_instance_valid(p) and (p as Variant).playing and str((bank.get(_playing_id[p], {}) as Dictionary).get("cat", "")) == cat:
+			n += 1
+	return n
 
 
 func _active(id: String) -> int:
@@ -256,6 +292,16 @@ func play(id: String, at: Vector3 = Vector3.INF, vol: float = 0.0, pitch: float 
 	var pv := float(e.get("pitch", 0.03))
 	var ps := pitch * (1.0 + _rng.randf_range(-pv, pv))
 	var db := float(e.get("vol", 0.0)) + vol
+	var cat := str(e.get("cat", ""))
+	db += _rng.randf_range(-1.0, 1.0) * float(JITTER_CAT.get(cat, 0.0))
+	if DENSE_CAT.has(cat):
+		var same := _active_cat(cat)
+		if same > 0:
+			db -= DENSE_DB * log(1.0 + same) / log(2.0)
+	if id == "hero/hurt_body":
+		_hurt_until = _now + SIDE_SEC
+	elif _now < _hurt_until and (DENSE_CAT.has(cat) or cat.begins_with("skill")):
+		db -= SIDE_DB
 	var bus := StringName(str(e.get("bus", "SFX")))
 	if at != Vector3.INF and bool(e.get("pos", true)):
 		var p := _free3()
@@ -387,6 +433,11 @@ func _place() -> Array:
 		return [bed, mus, th, SURFACE_THEME.get(th, "stone")]
 	if m.theme == "under":
 		return ["under", "field_dark", "under", "stone"]
+	if m.theme == "abyss":
+		# 대심연(기획서 20 깊이_고요): 평소·싸움엔 음악 없음 — 바탕의 낮은 맥동만. 곡은 전망 자리에서만.
+		var az := world.zone_id
+		var abed := "abyss_quiet" if az == "quiet" else "abyss_sand"
+		return [abed, "abyss_vista" if az == "vista" else "", "abyss", "ash"]
 	var z := world.zone_id
 	return [BED_ZONE.get(z, "field"), MUSIC_ZONE.get(z, "field"), "camp" if z == "z0" else "field", SURFACE_ZONE.get(z, "ash")]
 
@@ -432,6 +483,9 @@ func rebuild_emitters() -> void:
 			if str(mk.get("type", "")) == "settle" and mk.has("at"):
 				var sa: Array = mk["at"]
 				_add_emitter("emit/settle/" + str(mk.get("id", "")), Vector3(float(sa[0]), 1.5, float(sa[1])))
+			elif str(mk.get("type", "")) == "interact" and str(mk.get("what", "")) == "window" and mk.has("at"):
+				var wa: Array = mk["at"]
+				_add_emitter("emit/abyss_window", Vector3(float(wa[0]), 2.0, float(wa[1])))
 		for pr: Dictionary in world.map.props:
 			var m := str(pr.get("m", ""))
 			if PROP_EMIT.has(m):
@@ -519,6 +573,7 @@ func on_events(list: Array[Dictionary]) -> void:
 		var k: StringName = e["kind"]
 		match k:
 			&"map_loaded":
+				_abyss_still = false
 				_e_state.clear()
 				_e_step.clear()
 				_shot_look.clear()
@@ -531,7 +586,12 @@ func on_events(list: Array[Dictionary]) -> void:
 					play("music/sting_dungeon")
 			&"zone_entered":
 				refresh_place()
-				if _ok("zone", 4.0):
+				if world.map.theme == "abyss":
+					# 대심연엔 「구역 들어섬」 쿵 소리를 내지 않음(고요). 멈춰 서는 곳에 처음 들 때만 낮은 현 한 숨.
+					if world.zone_id == "quiet" and not _abyss_still:
+						_abyss_still = true
+						play("music/sting_abyss_still")
+				elif _ok("zone", 4.0):
 					play("world/zone_enter")
 			&"hit":
 				_on_hit(e)
@@ -615,6 +675,12 @@ func on_events(list: Array[Dictionary]) -> void:
 				var at := _wpos(o.get("center", o.get("from", Vector2.ZERO)), 0.2)
 				if _ok("tele", 0.25):
 					play("tell/charge" if shp == "line" or shp == "path" else "tell/ground", at)
+				reach_tele(int(e.get("id", -1)), o)
+			&"enemy_tele_cancel":
+				# 예고가 취소됨(맞아서 끊기거나 죽음): 룬 음을 조용히 거둠 — 「끊김 딸깍」은 내지 않음(피하라는 신호가 아니므로)
+				var rk := "rt%d" % int(e.get("id", -1))
+				if _loops.has(rk):
+					loop_stop(rk, 0.1)
 			&"boss_move":
 				var en2 := _enemy(int(e["id"]))
 				var mv := str(e.get("move", ""))
@@ -638,6 +704,8 @@ func on_events(list: Array[Dictionary]) -> void:
 						play("interact/stele_done", at_d)
 					"altar":
 						play("interact/altar_done")
+					"window":
+						play("world/abyss_window_off", at_d)
 					_:
 						play("interact/cache_done", at_d)
 			&"interact_broken":
@@ -710,7 +778,7 @@ func on_events(list: Array[Dictionary]) -> void:
 				play("camp/stash")
 			&"door_opened":
 				play("world/stone_door", _wpos(e.get("pos", world.player.pos), 1.0))
-			&"locked":
+			&"locked", &"gear_denied":
 				if _ok("locked", 0.8):
 					play("world/locked")
 			# ---- g1.3.196: 장비 손보기(PR #12) ----
@@ -729,6 +797,7 @@ func on_events(list: Array[Dictionary]) -> void:
 			# ---- 거점(PR #18) ----
 			&"settle_entered":
 				play("world/settle_enter")
+				later(1.2, func() -> void: play("hero/breath_refill"))   # 거점의 큰 불에서 숨등이 다시 참
 				if bool(e.get("first", false)):
 					later(0.6, func() -> void: play("music/sting_discover"))
 			&"home_set":
@@ -758,8 +827,20 @@ func on_events(list: Array[Dictionary]) -> void:
 				play("world/horde_lost")
 			&"boss_strike":
 				var o2: Dictionary = e.get("o", {})
-				if _ok("bstrike", 0.15):
+				var land := reach_land_id(o2)
+				if land != "":
+					if bool(e.get("landed", true)) and _ok("bland" + land, 0.08):
+						play(land, _wpos(o2.get("center", Vector2.ZERO), 0.2))
+				elif _ok("bstrike", 0.15):
 					play("boss/strike_land", _wpos(o2.get("center", Vector2.ZERO), 0.2))
+			&"light_gain":
+				# 숨등(숨등 스레드): 쓰러뜨린 적의 빛이 날아와 몸에 닿을 때 담기는 소리
+				var big := str(e.get("rank", "")) != ""
+				later(BREATH_FLY, func() -> void:
+					if big:
+						play("hero/breath_take_big")
+					elif _ok("btake", 0.07):
+						play("hero/breath_take"))
 			&"boss_groggy":
 				play("boss/groggy", _wpos(e["pos"]))
 			&"enemy_bark":
@@ -767,6 +848,7 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"lamp_lit":
 				if not bool(e.get("quiet", false)):
 					play("world/lamp_lit", _wpos(world.player.pos, 1.5))
+					later(0.6, func() -> void: play("hero/breath_refill"))
 			&"record_read":
 				play("world/record_read")
 				later(0.4, func() -> void: play("music/sting_discover"))
@@ -1123,6 +1205,44 @@ func _stop_skill_loops() -> void:
 # ------------------------------------------------------------------ 매 프레임: 상태 훑기
 
 ## 적 룬 예고 한 틱: 준비에 들어서면 어긋난 음 시작, 몸 방향이 굳는 순간(= 피할 때) 또는 준비가 끊기면(비틀 등) 끊음.
+## 적 장판 스레드 g1.3.225 ReachFx의 닿는 길: 하늘(sky)·땅속(under)·늦게 터짐(fuse)·밀려오는 벽(wall).
+## 예고(enemy_tele) 때 시작 소리, 박힐 때(boss_strike)는 reach_land_id. 화면을 안 봐도 「위에서 온다 / 밑에서 온다」가 들리게.
+func reach_tele(eid: int, o: Dictionary) -> void:
+	var at := _wpos(o.get("center", o.get("from", Vector2.ZERO)), 0.2)
+	var delay := float(o.get("delay", 1.0))
+	if o.has("sky"):
+		var sky: Dictionary = o["sky"] if o["sky"] is Dictionary else {}
+		var what := str(SKY_WHAT.get(str(sky.get("what", "")), "rock"))
+		var en := _enemy(eid)
+		if en != null and _ok("skyup%d" % eid, 0.3):
+			play("reach/sky_launch", _wpos(en.pos, en.height))
+		later(maxf(0.0, delay - SKY_FALL), func() -> void: play("reach/sky_fall_" + what, at))
+	elif o.has("under"):
+		later(maxf(0.0, delay - 1.0), func() -> void: play("reach/under_run", at))
+	elif float(o.get("fuse", 0.0)) > 0.0:
+		play("reach/fuse_plant", at)
+	elif str(o.get("shape", "")) == "wall" and _ok("wall", 0.5):
+		play("reach/wall_rise", at)
+
+
+func reach_land_id(o: Dictionary) -> String:
+	if o.has("sky"):
+		var sky: Dictionary = o["sky"] if o["sky"] is Dictionary else {}
+		return "reach/sky_land_" + str(SKY_WHAT.get(str(sky.get("what", "")), "rock"))
+	if o.has("under"):
+		return "reach/under_burst"
+	if float(o.get("fuse", 0.0)) > 0.0:
+		return "reach/fuse_blast"
+	return ""
+
+
+## 몸 재질별 발소리(망자 끌림·갑옷·결정·기계 다리). 큰 몸·발톱·나는 것은 따로.
+static func step_id(kind: String) -> String:
+	if MACHINE.has(kind):
+		return "enemy/step_machine"
+	return str(STEP_MAT.get(str(MATERIAL.get(kind, "")), "enemy/step_light"))
+
+
 func rune_tell_update(en: Enemy, st: int, prev: int, at: Vector3) -> void:
 	if not RUNE_TELL.has(en.kind):
 		return
@@ -1174,6 +1294,8 @@ func _tick_player(delta: float) -> void:
 		_p_class = c
 		_p_embers = pl.embers
 		_p_flask = pl.flask_charges
+		_p_pour = pl.pour_n
+		_p_dry = pl.dry_n
 		_p_ward = pl.ward
 		_p_ward_broke = pl.ward_broke_n
 	var act := int(pl.act)
@@ -1193,13 +1315,25 @@ func _tick_player(delta: float) -> void:
 	_p_act_t = pl.act_t
 	_p_combo = pl.combo_i
 	_p_skill = pl.skill_key
-	# 물약
-	if _p_flask >= 0 and pl.flask_charges < _p_flask:
-		play("hero/flask_drink")
-		later(1.1, func() -> void: play("hero/%s/vo_drink" % c))
+	# 숨등
+	if pl.pour_n > _p_pour:
+		play("hero/breath_pour")
+		later(0.7, func() -> void: play("hero/%s/vo_drink" % c))
 	elif _p_flask >= 0 and pl.flask_charges > _p_flask:
-		play("hero/flask_charge")
+		play("hero/breath_gain")
 	_p_flask = pl.flask_charges
+	_p_pour = pl.pour_n
+	if pl.dry_n > _p_dry:
+		play("hero/breath_empty")
+	_p_dry = pl.dry_n
+	# 숨등이 가득 참(숨등 스레드의 Player.light·light_cap — 그 가지가 합쳐지기 전에는 칸이 없어 건너뜀)
+	var lt: Variant = pl.get("light")
+	var cap: Variant = pl.get("light_cap")
+	if lt != null and cap != null and float(cap) > 0.0:
+		var full := float(lt) >= float(cap) - 0.001
+		if full and not _p_full:
+			play("hero/breath_full")
+		_p_full = full
 	# 불씨(파수꾼)
 	if pl.ember_max > 0:
 		if pl.embers > _p_embers:
@@ -1404,10 +1538,11 @@ func _tick_enemies(delta: float) -> void:
 				rec[1] = 0.0
 				light_steps += 1
 				play("enemy/step_paw", _wpos(en.pos, 0.1))
-		elif float(rec[1]) > 1.0 and d < 12.0 and light_steps < 3:
+		elif float(rec[1]) > 0.95 * en.height / 1.8 and d < 12.0 and light_steps < 3:
+			# 보폭은 몸 크기에 맞춤(g1.3.219 잰 보폭×몸 배율) — 작은 몸은 더 자주 디딤
 			rec[1] = 0.0
 			light_steps += 1
-			play("enemy/step_light", _wpos(en.pos, 0.1))
+			play(step_id(en.kind), _wpos(en.pos, 0.1))
 	for id: int in _e_state.keys():
 		if not seen.has(id):
 			_e_state.erase(id)

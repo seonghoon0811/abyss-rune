@@ -14,10 +14,12 @@ extends Node3D
 ## warp = [[이 초까지, 재생 속도], ...] — 감기는 조금 빠르게, 정점 버팀은 느리게, 휘두름은 제 속도.
 ## 시작부터 hit까지 걸리는 실제 시간 = 규칙의 준비 시간(combo.hits[i].windup) — test_motions가 맞춰 본다.
 const COMBO_CLIPS := [
-	{"anim": "heavy_a", "from": 0.08, "hit": 0.42, "one_hand": true, "warp": [[0.33, 1.25], [0.42, 0.9], [9.0, 1.0]]},
-	{"anim": "heavy_c", "from": 0.12, "hit": 0.50, "one_hand": true, "warp": [[0.43, 1.4], [0.50, 1.0], [9.0, 1.0]]},
-	{"anim": "m_sword_attack_rm", "from": 0.1, "hit": 0.55, "one_hand": false, "warp": [[0.40, 0.95], [0.55, 1.0], [0.90, 1.0], [9.0, 1.3]], "until": 1.5},
+	{"anim": "b_atk1", "step_anim": "b_atk1s", "from": 0.08, "hit": 0.42, "one_hand": true, "warp": [[0.33, 1.25], [0.42, 0.9], [9.0, 1.0]]},
+	{"anim": "b_atk2", "step_anim": "b_atk2s", "from": 0.12, "hit": 0.50, "one_hand": true, "warp": [[0.43, 1.4], [0.50, 1.0], [9.0, 1.0]]},
+	{"anim": "b_atk3", "step_anim": "b_atk3s", "from": 0.1, "hit": 0.55, "one_hand": false, "warp": [[0.40, 0.95], [0.55, 1.0], [0.90, 1.0], [9.0, 1.3]], "until": 1.5},
 ]
+## step_anim(g1.3.275): 규칙이 그 타에 몸을 앞으로 미는 때(Player.step_on) 트는 짝 — 앞발 들어 내딛고 뒷발 끌어 붙임.
+## 박자(from·hit·warp)를 바꾸면 tools/assets/forge/ber_combo.py HITS도 같이(내딛는 발 길이 몸 밀림과 맞게 구워 둠).
 
 
 ## 동작 시간 t에서의 재생 속도.
@@ -205,7 +207,9 @@ func render(alpha: float) -> void:
 	var p := entity.interp_pos(alpha)
 	var jumped := Vector2(position.x, position.z).distance_squared_to(p) > 9.0   # 3m 넘게 = 순간 이동(지도 바꿈)
 	if entity is Player and (entity as Player).act == Player.Act.DASH:
-		jumped = false   # 대시는 순간 이동이 아니다
+		# 대시는 순간 이동이 아니다 — 점등사 점멸만 순간이동 그대로 둔다(g1.3.275: 부드럽게 따라가면 1.5~5m를
+		# 0.1초 동안 미끄러져 가 점멸이 아니라 빠른 썰매로 보였다, 발 기록 초속 30m)
+		jumped = (entity as Player).dash_blink and Vector2(position.x, position.z).distance_squared_to(p) > 0.64
 	var yaw := -entity.interp_facing(alpha)
 	if jumped or model == null or not _placed:
 		_follow.snap(Vector3(p.x, 0.0, p.y))
@@ -217,11 +221,16 @@ func render(alpha: float) -> void:
 		# 규칙은 3칸 만에 제 속도·제 방향이 된다(누르면 바로). 그림은 그 꺾임을 몇 프레임에 걸쳐 풀어 툭 튀지 않게(g1.3.194)
 		var dt := get_process_delta_time()
 		position = _follow.step(Vector3(p.x, 0.0, p.y), SOFT_POS, dt)
-		var w := 2.0 / SOFT_YAW   # 도는 빠르기도 이어받는다(SpringFollow와 같은 식)
+		# g1.3.275: 주인공이 치기·기술·대시를 시작하며 크게 돌 때는 두 배 빠르게(초당 1,800° — 150°를 약 0.08초).
+		# 느리게 돌면 디딘 두 발이 몸 둘레로 0.17초 동안 땅을 쓸었다(게임 안 발 기록 move_film.csv, 초속 3~4m).
+		var acting := entity is Player and (entity as Player).act != Player.Act.FREE
+		var soft := SOFT_YAW * (0.5 if acting else 1.0)
+		var tmax := TURN_MAX * (1.8 if acting else 1.0)
+		var w := 2.0 / soft   # 도는 빠르기도 이어받는다(SpringFollow와 같은 식)
 		var d := angle_difference(yaw, rotation.y)
 		var c := (_yaw_v + d * w) * dt
-		var turn := clampf((d + c) * exp(-w * dt) - d, -TURN_MAX * dt, TURN_MAX * dt)
-		_yaw_v = clampf((_yaw_v - c * w) * exp(-w * dt), -TURN_MAX, TURN_MAX)
+		var turn := clampf((d + c) * exp(-w * dt) - d, -tmax * dt, tmax * dt)
+		_yaw_v = clampf((_yaw_v - c * w) * exp(-w * dt), -tmax, tmax)
 		rotation.y = wrapf(rotation.y + turn, -PI, PI)
 	visible = entity.alive
 	if model == null:
@@ -295,6 +304,9 @@ func _drive_player(pl: Player) -> void:
 			# 새 타: 행동이 바뀌었거나, 타 번호가 바뀌었거나, 같은 번호로 다시 시작(act_t가 되감김)
 			if new_act or pl.combo_i != _last_combo or pl.act_t < _last_act_t:
 				var c: Dictionary = COMBO_CLIPS[clampi(pl.combo_i, 0, COMBO_CLIPS.size() - 1)]
+				if pl.step_on and c.has("step_anim") and model.anim != null and model.anim.has_animation(str(c["step_anim"])):
+					c = c.duplicate()
+					c["anim"] = c["step_anim"]
 				model.play_from(str(c["anim"]), float(c["from"]), clip_rate(c, float(c["from"])), 0.08)
 				model.set_one_hand(bool(c["one_hand"]))
 				_clip = c

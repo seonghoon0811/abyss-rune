@@ -16,8 +16,16 @@ const BOSS_BY_MAP := {
 	"dungeon_02": [["morc", "boss"], ["miner", ""], ["miner", ""], ["crawler", ""]],
 	"dungeon_03": [["colossus", "boss"], ["warden", ""], ["drone", ""], ["drone", ""]],
 	"monastery_01": [["lampkeeper", "boss"], ["lamp_husk", ""], ["lamp_husk", ""], ["husk", ""], ["husk", ""]],
+	"bulwark_top": [["gatebearer", "boss"]],
 	"rift_01": [["rift_mother", "boss"], ["resonant", ""], ["resonant", ""], ["rift_beast", ""]],
 	"rift_02": [["crystal_predator", "boss"], ["shardling", ""], ["shardling", ""], ["rift_beast", ""]],
+}
+
+## 방 배치가 시드마다 달라 표식에 적을 수 없는 던전의 이름 있는 적(g1.3.231)
+## 네임드 자리를 방마다 정해 놓은 지도. 등불·계단이 방마다 있어 입구 규칙을 그대로 쓰면 네임드가 거의 다 사라진다.
+const PLACED_NAMED_MAPS: Array[String] = ["monastery_01", "monastery_02", "monastery_03"]
+const NAMED_BY_MAP := {
+	"dungeon_01": [["husk_priest", "named", "wax_priest"], ["husk", ""], ["husk", ""]],
 }
 
 
@@ -71,6 +79,8 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng, plv: 
 					mobs = [["lunger", ""], ["lunger", ""], ["lunger", ""]]
 				"boss":
 					mobs = [["brute", "boss"], ["husk", ""], ["husk", ""], ["lunger", ""]]
+		if kind == "named" and NAMED_BY_MAP.has(map.id):
+			mobs = NAMED_BY_MAP[map.id]
 		if mk.has("mobs"):
 			mobs = mk["mobs"]   # 표식이 무리를 직접 정함(g1.3.178)
 		if mobs.is_empty():
@@ -80,8 +90,8 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng, plv: 
 			continue
 		var ed := _dist_to(entries, c)
 		var fd := _dist_to(first, c)
-		if mk.has("need") or mk.has("flag") or mobs.any(func(sp: Array) -> bool: return sp.size() > 2):
-			pass   # 이야기·조건이 걸린 무리와 이름이 정해진 네임드는 그대로 둔다(빠지면 보스 문이 안 열린다)
+		if mk.has("need") or mk.has("flag") or (map.id in PLACED_NAMED_MAPS and (mobs[0] as Array).size() > 2):
+			pass   # 이야기·조건이 걸린 무리와 방마다 이름이 정해진 네임드는 그대로 둔다(빠지면 보스 문이 안 열린다)
 		elif ed < e_clear and kind != "boss":
 			continue   # 입구 바로 앞 보상 무리는 두지 않는다(보스 방은 던전 맨 끝이라 해당 없음)
 		elif kind != "boss" and c.distance_to(map.spawn) < calm_r and not map.zone_at(c).has("hold"):
@@ -191,7 +201,7 @@ static func _soften(mobs: Array, n: int, strip: bool) -> Array:
 			break
 		var kind := str(spec[0])
 		var rank := str(spec[1])
-		if kind == "beast_alpha":
+		if kind == "beast_alpha" and (strip or rank != "named"):   # 이름 있는 짐승은 제 몸을 지킨다
 			kind = "hound"
 		if strip and (rank == "elite" or rank == "named"):
 			rank = ""
@@ -522,7 +532,7 @@ static func _dense_candidates(map: MapDef, nav: NavGrid) -> Array[Vector2]:
 static func npc_spots(map: MapDef) -> Array[Vector2]:
 	var out: Array[Vector2] = []
 	for pr: Dictionary in map.props:
-		if str(pr.get("m", "")) != "npc" or pr.has("until"):
+		if str(pr.get("m", "")) != "npc" or pr.has("until") or pr.has("wild"):   # wild = 들판에 나와 있는 이야기 속 사람
 			continue
 		var at := Vector2(float(pr["at"][0]), float(pr["at"][1]))
 		if pr.has("group"):   # 옮겨 다니는 사람은 온 자리에서만 비운다(Settlements._clear_camps)

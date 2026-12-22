@@ -36,6 +36,7 @@ func _init() -> void:
 func _run() -> void:
 	_main = (load(MAIN_SCENE) as PackedScene).instantiate()
 	_main.set("auto_graphics", false)
+	_main.set("skip_warm", true)   # 셰이더 미리 그리기 건너뜀(소프트웨어 그리기에서 몇 분)
 	root.add_child(_main)
 	while not bool(_main.get("playing")):
 		await process_frame
@@ -135,7 +136,34 @@ func _shot(tag: String) -> void:
 		var y := clampi(int(c.y) - s / 2, 0, img.get_height() - s)
 		img = img.get_region(Rect2i(x, y, s, s))
 	img.save_jpg(_out.path_join("%03d_%s.jpg" % [_n, tag]), 0.88)
+	_log_feet(tag)
 	_n += 1
+
+
+## 발 기록(g1.3.275): 매 장면 두 발(foot·ball)의 게임 세상 자리·몸 방향·재생 동작을 <out>.csv에 —
+## 디딘 발(땅 4cm 안)이 한 장면 사이 얼마나 미끄러지는지, 몸 방향 옆으로 두 발이 얼마나 벌어지는지를 tools로 잰다.
+var _csv: FileAccess
+func _log_feet(tag: String) -> void:
+	var view: WorldView = _main.get("view")
+	if view == null or view.player_view == null or view.player_view.model == null:
+		return
+	var m: CharacterModel = view.player_view.model
+	var sk: Skeleton3D = m.skeleton
+	if sk == null:
+		return
+	if _csv == null:
+		_csv = FileAccess.open(_out + ".csv", FileAccess.WRITE)
+		_csv.store_line("n,tag,px,pz,facing,anim,fl_x,fl_y,fl_z,bl_x,bl_y,bl_z,fr_x,fr_y,fr_z,br_x,br_y,br_z,pel_y,vx,vz")
+	var row := [_n, tag, _world.player.pos.x, _world.player.pos.y, _world.player.facing, m.anim.current_animation if m.anim != null else ""]
+	for b: String in ["foot_l", "ball_l", "foot_r", "ball_r"]:
+		var i := sk.find_bone(b)
+		var g := sk.global_transform * sk.get_bone_global_pose(i).origin if i >= 0 else Vector3.ZERO
+		row.append_array([g.x, g.y, g.z])
+	var ip := sk.find_bone("pelvis")
+	row.append((sk.global_transform * sk.get_bone_global_pose(ip).origin).y if ip >= 0 else 0.0)
+	row.append_array([view.player_view.position.x, view.player_view.position.z])   # 보이는 몸 자리(규칙 자리를 부드럽게 따라감)
+	_csv.store_line(",".join(row.map(func(v: Variant) -> String: return ("%.4f" % v) if v is float else str(v))))
+	_csv.flush()
 
 
 ## 둘레 clear m가 트이고, ahead 쪽으로 14m 곧게 걸을 수 있는 자리(달려 나가 멈추는 길이 막히지 않게).

@@ -28,6 +28,7 @@ static var _beast_mat: StandardMaterial3D
 ## 여우 뼈대 몸 변형(g1.3.129, 6단계 월드 v1 세력표 · 몬스터 종류 전수표 v1): 같은 뼈대라 밤짐승 동작 묶음을 같이 쓴다.
 ## 몸 모양·덧붙인 것(쇠 목줄·뼈판 갈기·결정 비늘)은 tools/assets/beast_variants.py가 여우 몸을 고쳐 굽는다.
 const BEAST_DIR := "res://assets/characters/beast/"
+const BEAST_MOVES := "res://assets/characters/beast/beast_moves.res"
 const BEAST_VARIANTS := ["hound", "chain_hound", "beast_alpha", "crystal_predator"]
 ## 새 몸 틀(g1.3.129): 몸·뼈대·동작이 glb 하나에 든 몸 — ⑥ 고대 기계(파수병·룬 핵 드론·공명 기계·파수 거상),
 ## ⑦ 결정·그림자 덩어리(공명체·균열의 어미). tools/assets/creature_kit.py가 Blender로 짓고 동작까지 굽는다.
@@ -306,7 +307,35 @@ static func _beast_library() -> AnimationLibrary:
 				a.loop_mode = Animation.LOOP_LINEAR if n in ["z_idle", "z_walk", "z_run", "z_alert"] else Animation.LOOP_NONE
 				_beast_lib.add_animation(n, a)
 			inst.free()
+		var own: AnimationLibrary = load(BEAST_MOVES)   # 짐승 공격 동작(g1.3.232, tools/anim/beast_moves.gd): b_crouch·b_pounce·b_snap …
+		for n in own.get_animation_list():
+			_beast_lib.add_animation(n, own.get_animation(n))
+		if _beast_lib.has_animation("z_walk"):
+			_beast_lib.add_animation("z_trot", trot_from_walk(_beast_lib.get_animation("z_walk"), "front_leg", TROT_SHIFT))
 	return _beast_lib
+
+
+## 속보(g1.3.219, 코디 「네발짐승은 걷기·속보·달리기가 달라야」): 여우 동작 묶음엔 걷기(네 박자: 앞오른 → 뒤왼 → 앞왼 → 뒤오른,
+## 발 드는 때 0.05·0.29·0.47·0.80바퀴 — tests/gait_audit.gd로 잼)와 질주뿐이다 → 걷기에서 앞다리 트랙만 shift바퀴 늦춰
+## 대각선 다리 짝(앞오른+뒤왼 · 앞왼+뒤오른)이 함께 딛게 한다. 화면이 걷기보다 빠른 배속(TROT_AT)으로 튼다.
+const TROT_SHIFT := 0.27
+
+
+static func trot_from_walk(walk: Animation, leg_key: String, shift: float) -> Animation:
+	var t := walk.duplicate(true) as Animation
+	var L := t.length
+	for ti in t.get_track_count():
+		if not str(t.track_get_path(ti)).contains(leg_key):
+			continue
+		var keys: Array = []
+		for ki in t.track_get_key_count(ti):
+			keys.append([fposmod(t.track_get_key_time(ti, ki) + L * shift, L), t.track_get_key_value(ti, ki)])
+		while t.track_get_key_count(ti) > 0:
+			t.track_remove_key(ti, 0)
+		for k: Array in keys:
+			t.track_insert_key(ti, float(k[0]), k[1])
+	t.loop_mode = Animation.LOOP_LINEAR
+	return t
 
 
 static func _crow_library() -> AnimationLibrary:
@@ -674,6 +703,7 @@ func _beast_eyes(head: int, col := Color(0, 0, 0, 0), size := 1.0) -> void:
 	var att := BoneAttachment3D.new()
 	att.bone_name = skeleton.get_bone_name(head)
 	skeleton.add_child(att)
+	eyes.clear()
 	var to_bone := hr.affine_inverse()
 	for sgn: float in [-1.0, 1.0]:
 		var e := MeshInstance3D.new()
@@ -686,7 +716,39 @@ func _beast_eyes(head: int, col := Color(0, 0, 0, 0), size := 1.0) -> void:
 			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 			m.albedo_color = col
 			e.material_override = m
+		e.set_meta(&"size", size)
+		eyes.append(e)
 		att.add_child(e)
+
+
+var eyes: Array[MeshInstance3D] = []
+
+
+## 눈을 부릅뜸(짐승 공격 예고, g1.3.232): 1 = 평소.
+func glare(k: float) -> void:
+	for e in eyes:
+		e.scale = Vector3.ONE * float(e.get_meta(&"size")) * k
+
+
+## 몸만 어둠에 잠김(눈은 그대로): 0 보임 ~ 1 안 보임.
+func sink(k: float) -> void:
+	for c: Node in _model.find_children("*", "GeometryInstance3D", true, false):
+		if not eyes.has(c):
+			(c as GeometryInstance3D).transparency = k
+
+
+## 몸 없이 눈 한 쌍(어둠 속에서 답하는 짐승). 앞 = -Z.
+static func eye_pair() -> Node3D:
+	if _eye_mesh == null:
+		_make_eye_mesh()
+	var n := Node3D.new()
+	for sgn: float in [-1.0, 1.0]:
+		var e := MeshInstance3D.new()
+		e.mesh = _eye_mesh
+		e.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		e.position = Vector3(0.075 * sgn, 0.0, 0.0)
+		n.add_child(e)
+	return n
 
 
 static func _make_eye_mesh() -> void:
@@ -843,8 +905,9 @@ func set_edge(k: float, c: Color) -> void:
 	set_overlay(0.0, 0.0)
 
 
-func set_overlay(flash_amount: float, hover_amount: float) -> void:
-	var on := flash_amount > 0.001 or hover_amount > 0.001 or overlay_edge > 0.001
+## rune = 켜진 룬이 차오른 높이 0~1(음수면 꺼짐), rune_power = 그 빛의 세기, body_h = 몸 높이(m).
+func set_overlay(flash_amount: float, hover_amount: float, rune := -1.0, rune_power := 1.0, body_h := 1.8) -> void:
+	var on := flash_amount > 0.001 or hover_amount > 0.001 or rune >= 0.0 or overlay_edge > 0.001
 	if on and _overlay == null:
 		_overlay = ShaderMaterial.new()
 		_overlay.shader = OVERLAY_SHADER
@@ -856,6 +919,11 @@ func set_overlay(flash_amount: float, hover_amount: float) -> void:
 	if on:
 		_overlay.set_shader_parameter(&"flash", flash_amount)
 		_overlay.set_shader_parameter(&"hover", hover_amount)
+		_overlay.set_shader_parameter(&"rune", rune)
+		if rune >= 0.0:
+			_overlay.set_shader_parameter(&"rune_power", rune_power)
+			_overlay.set_shader_parameter(&"base_y", global_position.y)
+			_overlay.set_shader_parameter(&"body_h", body_h)
 
 
 ## 잿빛 돌로 굳힘(죽음): 몸 전체에 재 셰이더를 씌운다. crumble 0→1로 위에서부터 부서진다.

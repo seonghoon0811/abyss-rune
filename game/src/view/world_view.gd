@@ -30,6 +30,8 @@ var fx: CombatFx
 var reach_fx: ReachFx                 ## 하늘에서·땅속으로·밀려오는 벽·늦게 터짐(g1.3.235)
 var toss: TossFx                      ## 적이 던지고 굴리는 물건(g1.3.212)
 var skill_fx: SkillFx                  ## 스킬·자동 스킬 이펙트(g1.3.53)
+var breath_fx: BreathFx               ## 숨등: 날아와 담기는 빛·붓는 순간(g1.3.274)
+var _pour_seen := 0
 var vfx: VfxKit                       ## 타격 번쩍·불티 줄·잔상 띠·빛(g1.3.130)
 var class_fx: ClassFx                  ## 길잡이·점등사 화살·탄·바닥 빛·표식·등불막(g1.3.114)
 var glyph_fx: RuneGlyphFx              ## 룬 문자 쓰기·새겨짐·남음(g1.3.125, 기준서 v3)
@@ -38,8 +40,10 @@ var boss_fx: BossFx                    ## 보스 기술마다 다른 이펙트(g
 var loot_view: LootView                ## 바닥에 떨어진 장비(g1.3.186)
 var hovered_loot := -1                 ## 커서 아래 바닥 장비 id(main이 명령에 넣는다)
 var _enemy_views: Dictionary = {}      ## 적 id → EnemyView
+var arena: ArenaView                   ## 담·교대 자리·무너지는 옥탑·세워 둔 문짝·굳은 촛농(g1.3.231)
 var enemy_shots: EnemyShots            ## 적 투사체 그림(g1.3.129)
 var _shot_looks: Dictionary = {}       ## 적 종류 → 투사체 모양(bolt·orb·ray)
+var _pending_says: Dictionary = {}     ## 적 id → 그림이 생기기 전에 온 말(BossRules)
 var _pending_barks: Dictionary = {}    ## 적 id → 그림이 생기기 전에 온 대사 소식(g1.3.71)
 var hovered_id := -1                   ## 커서 아래 적(main이 명령에 넣는다)
 var hovered_use := -1                  ## 커서 아래 상호작용 항목(g1.3.126, main이 명령에 넣는다)
@@ -48,7 +52,13 @@ var _shake_req := 0.0                  ## 카메라 흔들기 요청(main이 꺼
 var _warm_ghoul: EnemyView
 
 
+var quest_marks := QuestMarks.new()   ## 할 말이 있는 사람 머리 위 느낌표·물음표(g1.3.275)
+var light_trail := LightTrail.new()   ## 할 일 자리 쪽으로 흐르는 바닥 빛길(g1.3.275)
+
+
 func setup(w: World) -> void:
+	add_child(quest_marks)
+	add_child(light_trail)
 	world = w
 	_build_environment()
 	_make_player_view()
@@ -69,6 +79,8 @@ func setup(w: World) -> void:
 			_shot_looks[k] = str(((c as Dictionary)["shot"] as Dictionary).get("look", "bolt"))
 	vfx = VfxKit.new()
 	add_child(vfx)
+	arena = ArenaView.new()
+	add_child(arena)
 	class_fx = ClassFx.new()
 	add_child(class_fx)
 	class_fx.setup(world, player_view, skill_fx, fx)
@@ -77,6 +89,9 @@ func setup(w: World) -> void:
 		var ev: EnemyView = _enemy_views.get(id)
 		return ev.position if ev != null else Vector3.INF
 	skill_fx.vfx = vfx
+	breath_fx = BreathFx.new()
+	add_child(breath_fx)
+	breath_fx.setup(vfx, player_view)
 	glyph_fx = RuneGlyphFx.new()
 	add_child(glyph_fx)
 	glyph_fx.setup(world, player_view)
@@ -95,6 +110,7 @@ func setup(w: World) -> void:
 	loot_view.setup(world)
 	_shadows = ContactShadows.new()
 	add_child(_shadows)
+	loot_view.vfx = vfx
 	_build_target_marker()
 	_build_vignette()
 	apply_graphics()
@@ -141,6 +157,8 @@ func rebuild_player() -> void:
 	skill_fx.clear_all()
 	class_fx.clear_all()
 	mod_fx.clear_all()
+	breath_fx.actor = player_view
+	breath_fx.clear_all()
 	old.queue_free()
 
 
@@ -166,7 +184,9 @@ func build_map(id: String) -> void:
 	mv.visible = false
 	add_child(mv)
 	if m.theme == "tower":
-		mv.below = world.data.map(m.id.get_slice("_", 0) + "_01")   # 내려다보이는 아래 지도
+		var low := m.id.get_slice("_", 0) + "_01"
+		if (world.data.balance["world"]["maps"] as Array).has(low):
+			mv.below = world.data.map(low)   # 내려다보이는 아래 지도(없으면 안개만 — 외성 보루 안쪽은 아직 지도가 없다)
 	mv.build(m, nav)
 	_views[id] = mv
 
@@ -271,6 +291,7 @@ func rehearse(progress: Callable) -> void:
 	class_fx.clear_all()
 	glyph_fx.clear_all()
 	mod_fx.clear_all()
+	breath_fx.clear_all()
 	enemy_shots.clear_all()
 	fx.clear_all()
 	_shake_req = 0.0
@@ -416,11 +437,15 @@ func lower_graphics() -> String:
 func on_events(list: Array[Dictionary]) -> void:
 	for e in list:
 		class_fx.on_event(e)
+		arena.on_event(e)
 		mod_fx.on_event(e)
 		loot_view.on_event(e)
 		match e["kind"]:
 			&"map_loaded":
 				_rebuild_map()
+				light_trail.stop()
+				map_view.reset_walks()   # 저장을 불러왔으면 이야기 속 사람도 그때 자리에(g1.3.275)
+				_sync_places()
 				_clear_enemy_views()
 				enemy_shots.clear_all()
 				fx.tele.clear_all()
@@ -446,6 +471,8 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"vigil_failed":
 				if map_view != null:
 					map_view.set_vigil(str(e["id"]), false)
+			&"light_trail":
+				light_trail.flow(e["path"], float(e["time"]), map_view.terrain if map_view != null else null)
 			&"lamp_lit":
 				if map_view != null:
 					_add_lamp_light(map_view.light_lamp(str(e["id"]), true))
@@ -471,7 +498,6 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"npc_talk_end":
 				if map_view != null:
 					map_view.talk_end()
-				_mark_t = 0.0
 			&"embers_offered":
 				_camp_light(true)
 			&"enemy_bark":
@@ -480,6 +506,36 @@ func on_events(list: Array[Dictionary]) -> void:
 					_say_bark(bv, e)
 				else:
 					_pending_barks[int(e["id"])] = e   # 같은 칸에 막 생긴 적: 그림이 생기면 그때 띄움
+			&"rune_break":
+				_on_rune_break(e)
+			&"horde_wave":
+				_on_horde_wave(e)
+			&"enemy_rise":
+				var rp: Vector2 = e["pos"]
+				var ra := Vector3(rp.x, 0.0, rp.y)
+				fx.ash_burst(ra, 0.7, 1.0)
+				if fx.impact != null:
+					fx.impact.dust(ra, 4, 0.5, 2.0, 1.2, 0.5, Vector3.UP, 0.4)
+			&"horde_hush":
+				_hush_t = float(e["time"])
+				_shake_req = maxf(_shake_req, 0.12)
+			&"horde_end":
+				if bool(e["won"]):
+					var hc := player_view.position
+					vfx.star(hc + Vector3(0, 1.3, 0), RUNE_GOLD, 3.0, 0.3, 5.0)
+					vfx.ring_burst(hc, RUNE_GOLD, 40, 9.0)
+					fx.shock(hc, 7.0, 0.8, RUNE_GOLD)
+			&"kindle_step":
+				if int(e["step"]) > 0:
+					var kc := player_view.position
+					vfx.ring_burst(kc, RUNE_GOLD, 16 * int(e["step"]), 4.0 + float(e["step"]))
+					fx.shock(kc, 2.0 + float(e["step"]), 0.6, RUNE_GOLD)
+			&"kindle_banked":
+				var bc := player_view.position
+				for mk in world.map.markers_of("lamp"):
+					var ml := MapDef.marker_pos(mk)
+					if ml.distance_to(world.player.pos) < 5.0:
+						vfx.arc(bc + Vector3(0, 1.0, 0), Vector3(ml.x, 2.0, ml.y), Color(RUNE_GOLD, 2.0), 0.22, 0.7, 0.8)
 			&"hit":
 				_on_hit(e)
 			&"swing":
@@ -497,6 +553,11 @@ func on_events(list: Array[Dictionary]) -> void:
 					skill_fx.on_wave(e)
 			&"enemy_tele":
 				var o: Dictionary = e["o"]
+				if str(o.get("tell", "")) == "body":   # 짐승(g1.3.232): 바닥에 그리지 않고 눈빛·몸짓으로 알린다
+					var tv: EnemyView = _enemy_views.get(int(e["id"]))
+					if tv != null:
+						tv.tell(float(o["delay"]))
+					continue
 				fx.telegraph_order(int(e["id"]), o, float(o["delay"]))
 				var gone := toss.launch(int(e["id"]), o)
 				if gone > 0.0 and _enemy_views.has(int(e["id"])):
@@ -529,6 +590,18 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"enemy_tele_cancel":
 				fx.cancel_telegraph(int(e["id"]))
 				toss.cancel(int(e["id"]))
+			&"beast_dusk":
+				_dusk_t = float(e["time"])
+			&"beast_eyes":
+				_light_eyes(e)
+			&"beast_growl":
+				var gw: EnemyView = _enemy_views.get(int(e["id"]))
+				if gw != null:
+					gw.tell(1.1, 2.2)
+					fx.shock(gw.position + Vector3(0, 0.1, 0), 2.4, 0.5, Color(0.42, 0.4, 0.44))
+			&"beast_gorge":
+				var gp: Vector2 = e["pos"]
+				vfx.sparks(Vector3(gp.x, 0.4, gp.y), Vector3.UP, Color(0.62, 0.6, 0.58), 8, 2.4, 50.0, 0.4, 0.3, 5.0)
 				reach_fx.cancel(int(e["id"]))
 			&"boss_strike":
 				_on_boss_strike(e)
@@ -539,9 +612,29 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"boss_groggy":
 				var gv: EnemyView = _enemy_views.get(int(e["id"]))
 				if gv != null:
-					gv.bark("무력화!", Color(1.0, 0.84, 0.5), false)
+					match str(e.get("why", "")):
+						"wedge":
+							gv.note("문짝이 박혔다", Color(1.0, 0.84, 0.5))
+						"relay":
+							gv.note("문짝을 내렸다", ArenaView.SIGNAL)   # 말은 relay_bell이 한다
+						_:
+							gv.note("무력화!", Color(1.0, 0.84, 0.5))
 					fx.shock(gv.position + Vector3(0, 0.1, 0), 3.0, 0.5, Color(1.0, 0.8, 0.45))
 				_shake_req = maxf(_shake_req, 0.25)
+			&"enemy_say", &"relay_bell":   # 그 싸움에서만 하는 말(BossRules)
+				var sv: EnemyView = _enemy_views.get(int(e["id"]))
+				if sv != null and str(e["text"]) != "":
+					sv.bark(str(e["text"]), Color(0.93, 0.9, 0.82), false)
+				elif sv == null:
+					_pending_says[int(e["id"])] = str(e["text"])
+			&"boss_phase":
+				var bv2: EnemyView = _enemy_views.get(int(e["id"]))
+				if bv2 != null:
+					bv2.on_phase(int(e["phase"]))
+				_shake_req = maxf(_shake_req, 0.3)
+			&"arena_reset":
+				for v: EnemyView in _enemy_views.values():
+					v.on_phase(1)
 			&"player_hurt":
 				var from: Vector2 = e["from"]
 				var at := player_view.position
@@ -571,6 +664,8 @@ func on_events(list: Array[Dictionary]) -> void:
 				_snuffed = 0
 				if map_view.halls != null:
 					map_view.halls.snuff(world, 0)
+			&"light_gain":
+				breath_fx.gain(e["pos"], str(e["rank"]))
 			&"level_up":
 				# 레벨업 순간: 발밑에서 금빛 고리 두 겹이 퍼짐(자리 표시 — 스킬·이펙트 다시 만들 때 빛기둥으로)
 				var lp := player_view.position + Vector3(0, 0.05, 0)
@@ -645,6 +740,9 @@ func _on_boss_strike(e: Dictionary) -> void:
 	var impact := fx.impact
 	if boss_fx.impact == null:
 		boss_fx.impact = impact
+	if str(o.get("tell", "")) == "body":   # 이빨과 발: 땅이 갈라지지 않는다. 문 자리의 침·흙과 발톱 자국만
+		_beast_strike(o, bool(e["landed"]), near)
+		return
 	if reach_fx.strike(int(e["id"]), o) or boss_fx.strike(o):   # 기술마다 고유 이펙트(g1.3.178)
 		if not bool(o.get("lingering", false)):
 			_shake_req = maxf(_shake_req, BOSS_FX_SHAKE.get(str(o.get("fx", "")), 0.2) * near)
@@ -684,6 +782,74 @@ func _on_boss_strike(e: Dictionary) -> void:
 			_shake_req = maxf(_shake_req, 0.12 * near)
 
 
+## 짐승의 물기·덮치기가 닿는 순간(g1.3.232).
+func _beast_strike(o: Dictionary, landed: bool, near: float) -> void:
+	var c: Vector2 = o["center"]
+	var d: Vector2 = o["dir"]
+	var fwd := Vector3(d.x, 0.0, d.y)
+	var at := Vector3(c.x, 0.0, c.y)
+	match str(o.get("fx", "bite")):
+		"pounce":
+			if fx.impact != null:
+				for i in 7:
+					var a := fwd.rotated(Vector3.UP, TAU * float(i) / 7.0)
+					fx.impact.dust(at + a * 0.35, 1, 0.2, 2.6, 0.8, 0.45, a)
+			_shake_req = maxf(_shake_req, 0.2 * near)
+		"rush":
+			if fx.impact != null:
+				for i in 6:
+					fx.impact.dust(at + fwd * float(o["length"]) * float(i) / 6.0, 1, 0.2, 1.8, 0.7, 0.4, -fwd)
+			_shake_req = maxf(_shake_req, 0.12 * near)
+		_:
+			vfx.sparks(at + Vector3(0, 0.7, 0), fwd, Color(0.86, 0.84, 0.8), 5, 3.0, 40.0, 0.2, 0.22, 6.0)
+	if landed:
+		vfx.star(at + Vector3(0, 0.9, 0), Color(1.0, 0.82, 0.7), 0.9, 0.1, 2.5)
+		_shake_req = maxf(_shake_req, 0.22)
+
+
+var _dusk_lit := 0.0
+var _dusk_t := 0.0                    ## 울음에 빛이 흔들리는 남은 시간
+var _dusk := 0.0                      ## 0 평소 ~ 1 가장 어두움
+var _dusk_lantern := 0.0              ## 흔들리기 전 내 등불 세기
+var _eyes: Array[Dictionary] = []     ## 어둠 속에서 답하는 눈빛
+
+
+## 어둠 속 눈빛: 둘레에서 한 쌍씩 차례로 켜졌다가 꺼진다.
+func _light_eyes(e: Dictionary) -> void:
+	var to: Vector2 = e["to"]
+	var i := 0
+	for p: Vector2 in e["at"]:
+		var pair := CharacterModel.eye_pair()
+		add_child(pair)
+		pair.position = Vector3(p.x, 0.55 + 0.12 * float(i % 3), p.y)
+		pair.look_at(Vector3(to.x, 0.7, to.y), Vector3.UP)
+		pair.scale = Vector3.ZERO
+		_eyes.append({"n": pair, "t": -0.28 * float(i), "life": float(e["time"])})
+		i += 1
+
+
+func _tick_beasts() -> void:
+	for i in range(_eyes.size() - 1, -1, -1):
+		var y: Dictionary = _eyes[i]
+		y["t"] = float(y["t"]) + _dt
+		var t := float(y["t"])
+		var life := float(y["life"])
+		var blink := 0.12 if absf(t - life * 0.55) < 0.06 else 1.0
+		(y["n"] as Node3D).scale = Vector3(1.0, blink, 1.0) * maxf(smoothstep(0.0, 0.18, t) * (1.0 - smoothstep(life - 0.25, life, t)), 0.001)
+		if t >= life:
+			(y["n"] as Node3D).queue_free()
+			_eyes.remove_at(i)
+	if _dusk_t <= 0.0 and _dusk <= 0.0:
+		return
+	_dusk_t = maxf(_dusk_t - _dt, 0.0)
+	if _dusk <= 0.0 and _lantern != null:
+		_dusk_lantern = _lantern.light_energy
+	_dusk = move_toward(_dusk, 1.0 if _dusk_t > 0.0 else 0.0, _dt * (2.2 if _dusk_t > 0.0 else 0.9))
+	if _lantern != null:   # 내 등불은 꺼지지 않는다: 떨리다가 되살아난다
+		var gust := 0.5 + 0.5 * sin(_time * 23.0) * sin(_time * 7.3)
+		_lantern.light_energy = _dusk_lantern * lerpf(1.0, 0.62 + 0.3 * gust, _dusk)
+
+
 ## 한 번 휘두름(맞힘 여부와 상관없이): 칼 궤적. 마지막 타는 땅 충격 고리 + 흔들림.
 func _on_swing(e: Dictionary) -> void:
 	if e.has("ranged"):
@@ -706,22 +872,17 @@ func _on_swing(e: Dictionary) -> void:
 
 ## 카메라 흔들기 요청을 꺼낸다(한 번 꺼내면 0).
 func take_shake() -> float:
-	var s := maxf(_shake_req, skill_fx.take_shake())
+	var s := maxf(maxf(_shake_req, skill_fx.take_shake()), arena.shake)
+	arena.shake = 0.0
 	_shake_req = 0.0
 	return s
 
 
-## 말 걸 수 있는 사람 이름표 앞 ◆(안 읽은 화제가 있음) — 0.5초마다(조건: 거점 해방·가 본 지도·기록 수가 바뀔 때 열린다).
-var _mark_t := 0.0
-func _tick_person_marks() -> void:
-	_mark_t -= _dt
-	if _mark_t > 0.0:
-		return
-	_mark_t = 0.5
-	for it in world.inter.items:
-		if str(it["what"]) == "npc":
-			var who := str(it["talk"])
-			map_view.inter_view.set_person_mark(who, NpcTalk.unseen(world.data.person(who), world, who) > 0)
+## 말하는 사람의 머리 자리(말풍선 자리). hero = 주인공. 이 지도에 없으면 Vector3.INF.
+func speaker_head(who: String) -> Vector3:
+	if who == "hero" or who == "-":
+		return player_view.position + Vector3(0, 2.05, 0)
+	return map_view.speaker_head(who) if map_view != null else Vector3.INF
 
 
 ## 화면 좌표 아래의 상호작용 항목 번호(없으면 -1, g1.3.126).
@@ -769,6 +930,10 @@ var _dt := 1.0 / 60.0
 
 
 func render(alpha: float) -> void:
+	breath_fx.actor = player_view
+	if world.player.pour_n > _pour_seen:
+		breath_fx.pour(world.player.pour_amount)
+	_pour_seen = world.player.pour_n
 	_dt = clampf(get_process_delta_time(), 0.0, 0.1)
 	player_view.recall_on = world.recall_t >= 0.0
 	player_view.render(alpha)
@@ -784,9 +949,13 @@ func render(alpha: float) -> void:
 	HitchLog.add(&"이펙트", te)
 	te = Time.get_ticks_usec()
 	loot_view.hovered = hovered_loot
-	loot_view.tick(_dt)
+	var ldt := get_process_delta_time()   # 화면 시간(옛 판은 1/60 고정이라 30fps면 떨어지는 데 두 배, 144fps면 절반이 걸렸다)
+	loot_view.tick(ldt if ldt > 0.0 else 1.0 / 60.0)
 	if map_view != null and not map_view.npcs.is_empty():
 		map_view.tick_npcs(player_view.position)
+	light_trail.tick(_dt)
+	if map_view != null:
+		map_view.marked = quest_marks.bright
 	if map_view != null:
 		map_view.tick_houses(player_view.position, _dt)
 		if map_view.halls != null:
@@ -797,16 +966,18 @@ func render(alpha: float) -> void:
 		if map_view.inter_view != null:
 			map_view.inter_view.set_hover(hovered_use)
 			map_view.inter_view.tick(player_view.position, _dt)
-			_tick_person_marks()
+			quest_marks.tick(world, player_view.position, map_view.inter_view.speaking, _dt)
 		if world.talking != "":
 			map_view.talk_follow(player_view.position)
 	HitchLog.add(&"지도", te)
 	# 가림 처리 기준점(가슴 높이): 벽·건물·나무 셰이더가 이 둘레를 디더로 옅게 한다(occlude.gdshaderinc)
 	RenderingServer.global_shader_parameter_set(&"player_pos", player_view.position + Vector3(0, 1.0, 0))
 	_zone_light()
+	_tick_beasts()
 	_render_shadows()
 	if _lantern != null and _lantern_base > 0.0:
-		var want := _lantern_base + 0.5 * float(world.player.embers)
+		_tick_kindle(_dt)
+		var want := (_lantern_base + 0.5 * float(world.player.embers) + float(world.kindle.step)) * (1.0 - 0.55 * _hush_k)
 		_lantern.omni_range = move_toward(_lantern.omni_range, want, 3.0 * _dt)
 	_time += _dt
 	for l in _flicker:
@@ -825,7 +996,7 @@ func render(alpha: float) -> void:
 			var ph := float(l.get_instance_id() % 97)
 			var n1 := sin(_time * 7.3 + ph) * 0.5 + sin(_time * 12.9 + ph * 1.7) * 0.3 + sin(_time * 21.1 + ph * 0.6) * 0.2
 			var dip := clampf(sin(_time * 1.9 + ph * 2.3) * 1.6 - 1.0, 0.0, 0.6)
-			l.light_energy = base * (1.0 + 0.1 * n1 - 0.12 * dip)
+			l.light_energy = base * (1.0 - 0.7 * _hush_k) * (1.0 + 0.1 * n1 - 0.12 * dip)
 			if not l.has_meta("flick_at"):
 				l.set_meta("flick_at", l.position)
 			var at0: Vector3 = l.get_meta("flick_at")
@@ -880,6 +1051,51 @@ func _cast_cue(pl: Player) -> void:
 	vfx.sparks(at + Vector3(0, 0.15, 0), Vector3.UP, tint, 14 if ult else 7, 4.0, 80.0, 0.3, 0.3, 4.0)
 
 
+const RUNE_GOLD := Color(1.0, 0.8, 0.46)   ## 켜진 룬·타오름의 빛(적 공격의 붉은색과 갈라 둔다)
+var _hush_t := 0.0           ## 큰 무리 앞의 고요가 남은 시간(둘레 불빛이 낮아진다)
+var _hush_k := 0.0
+var _ember_t := 0.0
+
+
+## 빛 끊기(g1.3.226): 끊긴 자리에서 빛이 터지고, 이웃에게 빛줄기가 건너간다.
+func _on_rune_break(e: Dictionary) -> void:
+	var p: Vector2 = e["pos"]
+	var big := bool(e["big"])
+	var at := Vector3(p.x, 1.1, p.y)
+	vfx.star(at, RUNE_GOLD, 3.0 if big else 2.1, 0.2, 5.0)
+	vfx.sparks(at, Vector3.UP, RUNE_GOLD, 26 if big else 16, 8.0, 85.0, 0.6, 0.4)
+	vfx.light(at, RUNE_GOLD, 4.0 if big else 2.6, 7.0 if big else 5.0, 0.25)
+	fx.shock(Vector3(p.x, 0.05, p.y), 5.0 if big else 2.6, 0.4, RUNE_GOLD)
+	for q: Vector2 in e["to"]:
+		vfx.arc(at, Vector3(q.x, 1.0, q.y), Color(RUNE_GOLD, 3.0), 0.42 if big else 0.3, 0.55, 0.45)
+		vfx.star(Vector3(q.x, 1.0, q.y), RUNE_GOLD, 1.3, 0.24, 3.5)
+	_shake_req = maxf(_shake_req, 0.16 if big else 0.08)
+
+
+## 큰 무리의 다음 물결: 일어날 자리마다 금빛 금이 먼저 간다.
+func _on_horde_wave(e: Dictionary) -> void:
+	for s: Vector2 in e["spots"]:
+		var at := Vector3(s.x, 0.05, s.y)
+		fx.shock(at, 1.1, float(e["warn"]), RUNE_GOLD)
+		vfx.sparks(at, Vector3.UP, RUNE_GOLD, 6, 3.0, 40.0, 0.4, 0.7)
+	_shake_req = maxf(_shake_req, 0.3)
+
+
+## 타오름(g1.3.227): 단마다 등불이 1m씩 넓어지고 발밑에 불티가 진다. 2단부터 칼에 불빛이 남는다. 고요에는 둘레 불빛이 낮아진다.
+func _tick_kindle(delta: float) -> void:
+	var step := world.kindle.step
+	_hush_t = maxf(_hush_t - delta, 0.0)
+	_hush_k = move_toward(_hush_k, 1.0 if _hush_t > 0.0 else 0.0, delta * 2.0)
+	if step <= 0:
+		return
+	_ember_t -= delta
+	if _ember_t <= 0.0:
+		_ember_t = 0.5 / float(step)
+		vfx.sparks(player_view.position + Vector3(randf_range(-0.4, 0.4), 0.1, randf_range(-0.4, 0.4)), Vector3.UP, RUNE_GOLD, 2 + step, 1.6, 35.0, 0.16, 0.8, -0.6)
+	if step >= 2 and player_view.model != null:
+		player_view.model.glow_req = maxf(player_view.model.glow_req, 0.45)
+
+
 ## 네임드·보스 대사 한 줄(g1.3.71)을 그 적 머리 위에.
 func _say_bark(v: EnemyView, e: Dictionary) -> void:
 	var fac := str(e.get("faction", ""))
@@ -928,6 +1144,9 @@ func _render_enemies(alpha: float) -> void:
 			if _pending_barks.has(e.id):
 				_say_bark(v, _pending_barks[e.id])
 				_pending_barks.erase(e.id)
+			if _pending_says.has(e.id):
+				v.bark(_pending_says[e.id], Color(0.93, 0.9, 0.82), false)
+				_pending_says.erase(e.id)
 		if not v.visible and dist > EnemyView.SHOW_DIST:
 			continue
 		v.hovered = e.id == hovered_id
@@ -981,6 +1200,8 @@ func _warm_stage() -> Node3D:
 		var n3 := n as Node3D
 		n3.position = player_view.position + Vector3(1.5, 1.0, 1.5)
 	skill_fx.warm_nodes()
+	for n in breath_fx.warm_nodes():
+		stage.add_child(n.duplicate())
 	for n in boss_fx.warm_nodes():   # 보스 기술 조각 재질(g1.3.178) — 무대와 같이 지워짐
 		n.reparent(stage, false)
 		(n as Node3D).position = player_view.position + Vector3(-1.5, 1.0, 1.5)
@@ -1119,6 +1340,7 @@ func _rebuild_map() -> void:
 	for id: String in _views:
 		(_views[id] as MapView).visible = id == world.map.id
 	map_view = _views[world.map.id]
+	arena.build(world, map_view, fx, vfx)
 	if _travel == null:
 		_travel = TravelMarks.new()
 		add_child(_travel)
@@ -1225,8 +1447,9 @@ func _zone_light() -> void:
 		return
 	var want := map_view.camp_light_weight(Vector2(player_view.position.x, player_view.position.z))
 	var k := want if _zone_k < 0.0 else move_toward(_zone_k, want, 1.5 * _dt)
-	if absf(k - _zone_k) < 0.0005 and absf(_hall_k - _hall_lit) < 0.0005:
+	if absf(k - _zone_k) < 0.0005 and absf(_hall_k - _hall_lit) < 0.0005 and absf(_dusk - _dusk_lit) < 0.0005:
 		return
+	_dusk_lit = _dusk
 	_zone_k = k
 	_hall_lit = _hall_k
 	var fp := Graphics.is_forward_plus()
@@ -1235,6 +1458,8 @@ func _zone_light() -> void:
 	if _vignette:
 		_vignette.set_shader_parameter("strength", lerpf(lerpf(VIGNETTE_FIELD, VIGNETTE_CAMP, k), VIGNETTE_HALL, _hall_k))
 	_env.ambient_light_energy *= lerpf(1.0, 1.7, _hall_k)   # 어둠 하한: 불에서 먼 방 구석도 벽과 물건이 읽히게
+	_env.ambient_light_energy *= lerpf(1.0, 0.55, _dusk)
+	_sky_light.light_energy *= lerpf(1.0, 0.45, _dusk)
 	_sky_light.light_energy *= lerpf(1.0, 0.7 if fp else 0.5, _hall_k)   # 지붕 밑(g1.3.178): 하늘빛은 그림자가 막고, 그림자 없는 웹은 세기로
 
 

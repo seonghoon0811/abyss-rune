@@ -102,6 +102,8 @@ static func parse(d: Dictionary) -> MapDef:
 			else:
 				m.errors.append("%s.props: 없는 무리 '%s'" % [w, gid])
 
+	_solid_props(m)
+
 	for mk: Dictionary in d.get("markers", []):
 		m.markers.append(mk)
 		if not mk.has("at") or not mk.has("type"):
@@ -184,6 +186,38 @@ static func _passable(pr: Dictionary) -> bool:
 		return false
 	var k := float(pr.get("w", -1.0)) / float(fp["base"]) if float(pr.get("w", -1.0)) > 0.0 else 1.0
 	return float(fp.get("y", 1.0)) * k < 0.3
+
+
+## r을 안 준 소품도 무릎 위로 솟은 단단한 데는 막는다(g1.3.267): 화면엔 돌·집·결정이 있는데 몸이 뚫고 지나가던 것
+## (걷기 점검 ghost_audit: 들판 2,400칸, 지하 3,200칸). 발자국 표의 칸 목록(s)이라 문·아치·지붕 밑은 그대로 지나간다.
+## 뺀 것: 흩어진 잔해(화면에서 밟고 넘을 높이로 낮춤, MapView.HEAPS)·풀·천·늘어진 뿌리, 나타났다 사라지는 것.
+const SOLID_SKIP := ["rubble_a", "rubble_b", "ruin_beam", "dirt_heap", "field_dead", "hang_roots", "laundry_line", "garden_rows", "cave_pool", "mine_support", "crypt_candles", "lantern",
+	"camp_lodge", "archive_hut", "smithy"]   ## 셋은 벽 막힘이 지도에 따로 있는 들어가는 집(문이 좁아 칸으로 막으면 닫힘)
+
+
+static func _solid_props(m: MapDef) -> void:
+	for pr in m.props:
+		var model := str(pr["m"])
+		if float(pr.get("r", 0.0)) > 0.0 or pr.has("group") or pr.has("after") or pr.has("until") or model in PASS_MODELS or model in SOLID_SKIP:
+			continue
+		var fp: Dictionary = footprints().get(model, {})
+		var rects: Array = fp.get("s", [])
+		if rects.is_empty():
+			continue
+		var wid := float(pr.get("w", -1.0))
+		var k := wid / float(fp["base"]) if wid > 0.0 else 1.0
+		if float(fp["y"]) * k < 0.55:
+			continue
+		var at := Vector2(float(pr["at"][0]), float(pr["at"][1]))
+		var yaw := deg_to_rad(float(pr.get("yaw", 45.0)))
+		var ca := cos(yaw)
+		var sa := sin(yaw)
+		for rc: Array in rects:
+			var pts := PackedVector2Array()
+			for q: Vector2 in [Vector2(rc[0], rc[1]), Vector2(rc[2], rc[1]), Vector2(rc[2], rc[3]), Vector2(rc[0], rc[3])]:
+				var v := q * k
+				pts.append(at + Vector2(v.x * ca + v.y * sa, -v.x * sa + v.y * ca))
+			m.blocks.append(MapShape.make_poly(pts, "prop", minf(float(fp["y"]) * k, 2.0)))
 
 
 static func prop_block(pr: Dictionary, at: Vector2, pr_r: float) -> MapShape:

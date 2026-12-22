@@ -131,6 +131,9 @@ func order(owner: int, o: Dictionary, life: float) -> void:
 			var p := c + side * float(seg[0])
 			show_area(owner, Vector3(p.x, 0.0, p.y), o["dir"], "line", float(o["length"]), 0.0, 0.0, float(seg[1]), life,
 				float(o["length"]) / float(o["speed"]), matter)
+			var lane := _slots[posmod(_next - 1, POOL)]
+			lane["sweep"] = float(o["speed"])
+			(lane["mat"] as ShaderMaterial).set_shader_parameter(&"calm", 0.30)
 		return
 	if o.has("sky"):      # 하늘에서 떨어지는 것: 짙어지는 그림자, 가장자리 빛만 제 색
 		matter = "shadow:" + matter
@@ -139,6 +142,11 @@ func order(owner: int, o: Dictionary, life: float) -> void:
 		reach = float(o["length"])
 	show_area(owner, Vector3(c.x, 0.0, c.y), o["dir"], shape, reach, float(o.get("r0", 0.0)) if shape == "ring" else 0.0,
 		float(o.get("angle", 360.0)), float(o.get("width", 1.0)), life, float(o.get("linger", 0.0)), matter)
+	if o.has("fuse"):     # 던진 것이 박힌 뒤에야 그 자리에 뜬다(날아오는 동안 바닥이 원으로 덮이지 않게)
+		var s := _slots[posmod(_next - 1, POOL)]
+		s["t"] = -float(o["land"])
+		s["life"] = maxf(life - float(o["land"]), 0.05)
+		_push(s)
 
 
 static func matter_of(fx: String) -> String:
@@ -198,6 +206,9 @@ func show_area(owner: int, at: Vector3, dir: Vector2, shape: String, reach: floa
 	mi.position = at + Vector3(0, LIFT, 0)
 	mi.rotation = Vector3(0, -dir.angle(), 0)
 	mi.visible = true
+	m.set_shader_parameter(&"calm", 1.0)
+	m.set_shader_parameter(&"swept", -1000.0)
+	s["sweep"] = 0.0
 	s["on"] = true
 	s["t"] = 0.0
 	s["life"] = maxf(life, 0.05)
@@ -309,6 +320,8 @@ func _push(s: Dictionary) -> void:
 	m.set_shader_parameter(&"hold", clampf((t - life) / 0.12, 0.0, 1.0) if linger > 0.0 else 0.0)
 	m.set_shader_parameter(&"beat", s["beat"])
 	m.set_shader_parameter(&"after", clampf((t - stop) / AFTER_T, 0.0, 1.0))
+	if float(s["sweep"]) > 0.0 and t > life:
+		m.set_shader_parameter(&"swept", (t - life) * float(s["sweep"]))
 
 
 # ───────────────────────────── 돋는 조각 ─────────────────────────────
@@ -440,7 +453,7 @@ func _make_motes() -> void:
 
 func _emit_motes(s: Dictionary, delta: float) -> void:
 	var rate := float(s["mote_k"]) * minf(area_of(s), 30.0)
-	if rate <= 0.0 or float(s["end"]) >= 0.0 or float(s["t"]) > float(s["life"]) + float(s["linger"]):
+	if rate <= 0.0 or float(s["t"]) < 0.0 or float(s["end"]) >= 0.0 or float(s["t"]) > float(s["life"]) + float(s["linger"]):
 		return
 	s["mote_t"] = float(s["mote_t"]) + delta * rate * (0.5 + clampf(float(s["t"]) / float(s["life"]), 0.0, 1.0))
 	while float(s["mote_t"]) >= 1.0:

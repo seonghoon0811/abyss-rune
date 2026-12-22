@@ -19,6 +19,9 @@ var safe_r: float = 10.0
 ## 입구 자리(g1.3.203, Spawner.entrance_spots) — 적은 이 둘레(spawn.entrance_guard) 안으로 쫓아 들어오지 않는다
 var entry_spots: Array[Vector2] = []
 var entry_r: float = 16.0
+var _entry_rs: PackedFloat32Array = []   ## entry_spots와 같은 차례(_fit_entries)
+const ENTRY_GAP := 3.0    ## 무리 집에서 이만큼은 안전 구역 밖
+const ENTRY_MIN := 4.0    ## 아무리 가까워도 입구 바로 앞은 안전
 var _awake: Dictionary = {}          ## 이번 틱에 깨어 있는 무리 번호
 var _max_awake := 2
 var zone_id: String = ""
@@ -62,6 +65,7 @@ var freed: Dictionary = {}
 var flags: Dictionary = {}
 var _due: Array[Dictionary] = []      ## 조건(need)을 기다리는 무리 — 조건이 켜지면 그 자리에 선다
 var _locked_hint_t := -99.0
+var rules := BossRules.new()           ## 그 싸움에만 있는 규칙(기획서 18)
 var hordes := Hordes.new()            ## 몰려오는 떼(g1.3.211)
 var _named_i: int = 0              ## 이 지도에 세운 네임드 수(이름 돌려 쓰기)
 var _pack_zone: Dictionary = {}      ## 무리 번호 → 처음 자리의 구역 id
@@ -77,7 +81,7 @@ var _pending_map: String = ""
 var _pending_arrive := Vector2.INF   ## 출구에 도착 자리가 적혀 있으면 새 지도의 그 자리에서 시작(g1.3.61)
 var _exit_cool: float = 0.0
 ## 지상 필드 몹 다시 생김(g1.3.29, 핵심 루프 3-2 규칙 C): 무리가 줄면 거점(첫 구역)에 다녀오거나
-## spawn.respawn_time(출발값 5분)이 지나면 — 먼저 오는 쪽 — 처음 배치 그대로 다시 놓는다.
+## spawn.respawn_time(지금 2분)이 지나면 — 먼저 오는 쪽 — 처음 배치 그대로 다시 놓는다.
 ## 눈앞에서 생기지 않게 플레이어가 spawn.respawn_far 밖이고 남은 무리가 제자리에 쉬고 있을 때만. 던전은 다시 생기지 않음.
 var _pack_specs: Dictionary = {}     ## 무리 번호 → Spawner 무리(처음 배치)
 var _pack_down_t: Dictionary = {}    ## 무리 번호 → 처음 줄어든 시각
@@ -121,6 +125,7 @@ var _shot_id: int = 0
 var inter := Interacts.new()
 ## 야영지 밖 거점·상단·떠돌이(g1.3.201, 거점-마을-만남 기획서): 부탁이 풀렸을 때 · 불 지키기 · 자리 옮기기 · 귀환지
 var places: Settlements
+var quests: Quests          ## 메인 이야기(할 일 한 줄·걸으며 듣는 말·빛길, g1.3.275)
 var turns: RuneTurns                 ## 켜진 룬·빛 끊기(g1.3.216·217)
 var kindle: Kindle                   ## 타오름과 큰 무리(g1.3.218)
 ## 야영지 사람과 말 걸기(NPC 상호작용 기준서 v1, NpcTalk): 지금 말하는 사람(talk 키, "" = 없음)과 그 자리,
@@ -136,6 +141,7 @@ var stash: Array:
 		if vault == null:
 			vault = Vault.new((data.balance.get("gear", {}) as Dictionary).get("vault", {}))
 		return vault.items()
+var uniq: UniqueProcs                 ## 고대 유물 고유 룬의 기술 밖 효과(g1.3.222)
 var loot := Loot.new()                ## 바닥에 떨어진 장비(g1.3.186)
 
 
@@ -152,6 +158,9 @@ static func release_made() -> void:
 			old.combat = null
 			old.mods = null
 			old.places = null
+			old.quests = null
+			old.rules = null
+			old.uniq = null
 	_made.clear()
 
 
@@ -168,17 +177,19 @@ func _init(game_data: GameData, seed_value: int, map_id: String = "") -> void:
 	combat = ClassCombat.new(self)
 	mods = SkillMods.new(self)
 	places = Settlements.new(self)
+	quests = Quests.new(self)
 	if track_made:
 		_made.append(weakref(self))
 	turns = RuneTurns.new(data.section("turns"))
 	kindle = Kindle.new(data.section("kindle"))
+	uniq = UniqueProcs.new(self)
 	spawn_enabled = spawn_default
 	auto_on = auto_default
 	load_map(map_id if map_id != "" else data.str_of("world.start_map"))
 
 
 ## 직업을 바꾼다(g1.3.114 — 처음 고르기·야영지에서 바꾸기). 새 직업 수치로 주인공을 다시 만들고 자리·레벨·경험치·
-## 물약은 그대로 옮긴다. 바닥에 남은 것·날아가는 것·표식은 지운다. 같은 직업이면 아무것도 안 한다.
+## 숨등의 빛은 그대로 옮긴다. 바닥에 남은 것·날아가는 것·표식은 지운다. 같은 직업이면 아무것도 안 한다.
 func set_class(cid: String) -> void:
 	if cid == player.class_id or not data.class_ids().has(cid):
 		return
@@ -191,7 +202,8 @@ func set_class(cid: String) -> void:
 	np.facing = old.facing
 	np.prev_facing = old.prev_facing
 	np.set_growth(old.growth)   # 레벨·단련·룬·도감·빛 조각은 캐릭터 것 — 직업이 바뀌어도 그대로(그릇은 새 직업 룬으로)
-	np.flask_charges = old.flask_charges
+	np.set_lamps(old.lamps_lit)
+	np.light = minf(old.light, np.light_cap)
 	np.nav = old.nav   # 길·벽(없으면 미끄러지는 스킬 — 길잡이 E 물러서며 쏘기 — 에서 멈췄다)
 	np.regen_blocked = old.regen_blocked
 	player = np
@@ -218,6 +230,7 @@ func step(cmd: PlayerCmd) -> void:
 	inter.post_tick(self)
 	mods.tick(dt)
 	loot.post_tick(self)
+	uniq.tick()
 	if player.strike >= 0:
 		_resolve_player_strike()
 	if player.skill_strike >= 0:
@@ -243,7 +256,9 @@ func step(cmd: PlayerCmd) -> void:
 	_check_zone()
 	_check_respawn()
 	places.tick()
+	quests.tick()
 	hordes.tick(self)
+	rules.tick(dt)
 	tick += 1
 	time = float(tick) * dt
 	if _pending_map != "":
@@ -255,18 +270,36 @@ func step(cmd: PlayerCmd) -> void:
 
 
 ## 사람이 있는 거점 안인가(적이 쫓아 들어오지 않는 곳).
-func in_safe(p: Vector2) -> bool:
+func in_safe(p: Vector2, but := Vector2.INF) -> bool:
+	# but(적의 집)를 주면 안전 구역이 그 집 ENTRY_GAP 앞까지만 닿는다: 제집 앞 싸움에서 돌아서지 않게(g1.3.279)
 	for c in safe_spots:
-		if p.distance_squared_to(c) < safe_r * safe_r:
+		if _covers(c, safe_r, p, but):
 			return true
 	# g1.3.203: 입구(시작점·출구·야영지·거점 문·쉼터·던전 등불) 둘레와 열린 귀환문 둘레 — 적이 쫓아 들어오지 않고, 안에 선 주인공을 알아채지 않는다
-	for c in entry_spots:
-		if p.distance_squared_to(c) < entry_r * entry_r:
+	for i in entry_spots.size():
+		if _covers(entry_spots[i], _entry_rs[i] if i < _entry_rs.size() else entry_r, p, but):
 			return true
 	if not portal.is_empty() and str(portal.get("map", "")) == map.id and portal.get("pos") is Vector2:
-		if p.distance_squared_to(portal["pos"] as Vector2) < entry_r * entry_r:
+		if _covers(portal["pos"], entry_r, p, but):
 			return true
-	return places.in_light(p)
+	return places.in_light(p) and (but == Vector2.INF or not places.in_light(but))
+
+
+static func _covers(c: Vector2, r: float, p: Vector2, but: Vector2) -> bool:
+	if but != Vector2.INF:
+		r = minf(r, c.distance_to(but) - ENTRY_GAP)
+	return r > 0.0 and p.distance_squared_to(c) < r * r
+
+
+## 입구마다 안전한 반지름: 손으로 놓은 무리(수도원 네임드 등)가 쉼터 바로 곁에 살면 그 무리 앞까지만(g1.3.267).
+## 무리 자리까지 안전 구역으로 덮으면 그 적은 맞아도 곧장 돌아서서 끝내 싸우지 않았다(솥을 진 부스 · 우리 스물여섯).
+func _fit_entries() -> void:
+	_entry_rs.clear()
+	for c in entry_spots:
+		var r := entry_r
+		for e: Enemy in enemies:
+			r = minf(r, c.distance_to(e.home) - ENTRY_GAP)
+		_entry_rs.append(maxf(r, ENTRY_MIN))
 
 
 ## 한꺼번에 깨어 있을 수 있는 무리 수(g1.3.203, spawn.max_awake): 이미 그만큼 깨어 있으면 다른 무리는 주인공을 알아채지 않는다
@@ -399,6 +432,11 @@ func load_map(map_id: String, arrive := Vector2.INF) -> void:
 	player.nav = nav
 	safe_r = float(data.section("spawn").get("npc_guard", 10.0))
 	entry_spots = Spawner.entrance_spots(map, nav)
+	# 보스가 선 자리 둘레의 입구·등불은 지키는 자리가 아니다: 외성 보루 옥탑처럼 올라오면 바로 싸움터인 곳에서 보스가 못 덤볐다
+	for mk in map.markers_of("reward"):
+		if str(mk.get("reward", "")) == "boss":
+			var at := MapDef.marker_pos(mk)
+			entry_spots = entry_spots.filter(func(q: Vector2) -> bool: return q.distance_to(at) > entry_r + 8.0)
 	entry_r = float(data.section("spawn").get("entrance_guard", 16.0))
 	_max_awake = int(data.section("spawn").get("max_awake", 2)) if map.kind == "field" else 99
 	var start_at := map.spawn if arrive == Vector2.INF else arrive
@@ -423,10 +461,12 @@ func load_map(map_id: String, arrive := Vector2.INF) -> void:
 		hordes.done = (_stash[map.id] as Dictionary).get("hordes", {})
 	else:
 		_spawn_enemies()
+	_fit_entries()
 	turns.reset()
 	kindle.reset(player)
 	_pending_restore = false
 	_stash.erase(map.id)
+	rules.load_map(self)
 	_exit_cool = 1.0
 	exit_want = ""
 	_exit_hint = ""
@@ -626,6 +666,7 @@ func _check_lamps() -> void:
 			continue
 		if player.pos.distance_squared_to(MapDef.marker_pos(mk)) <= r * r:
 			lit_lamps[key] = true
+			player.set_lamps(lit_lamps.size())
 			player.refill_flask()
 			events.push(&"lamp_lit", {"id": str(mk["id"]), "name": str(mk.get("name", "")), "map": map.id})
 			places.on_lamp()
@@ -870,6 +911,8 @@ func _spawn_pack(pi: int, pk: Dictionary) -> void:
 			nm = str(names[_named_i % names.size()])   # g1.3.168: 한 지도에 같은 이름 네임드가 둘 서던 것(무리 번호 나머지가 겹침)
 			_named_i += 1
 		var nid := str(m.get("named", ""))
+		if nid == "" and nm != "":
+			nid = _foe_named(nm, kind)   # 이름이 정해진 이의 기술·크기를 그대로(g1.3.232: 짐승이 사람·거인 기술을 빌려 썼다)
 		if nid != "":
 			var nd := data.section("named")
 			var foe: Dictionary = nd["foes"][nid]
@@ -902,6 +945,15 @@ func _spawn_pack(pi: int, pk: Dictionary) -> void:
 	_packs[pi] = members
 
 
+## 이름과 몸이 맞는 정해진 네임드(balance named.foes)의 이름표. 없으면 "".
+func _foe_named(nm: String, kind: String) -> String:
+	var foes: Dictionary = data.section("named")["foes"]
+	for k: String in foes:
+		if str(foes[k]["name"]) == nm and str(foes[k]["kind"]) == kind:
+			return k
+	return ""
+
+
 ## 플레이어 타격 순간: 부채꼴 안 적을 모두 벤다(공간 해시로 후보만).
 func _resolve_player_strike() -> void:
 	var h: Dictionary = player.combo_hits[player.strike]
@@ -931,6 +983,7 @@ func _resolve_player_strike() -> void:
 		dmg_by["combo"] = float(dmg_by.get("combo", 0.0)) + amount
 		events.push(&"hit", {"id": e.id, "dmg": e.last_dmg, "block": e.last_blocked, "crit": is_crit, "pos": e.pos, "dir": dir, "died": died,
 			"combo": player.strike})
+		uniq.on_hit(e, "combo")
 		if died:
 			killed += 1
 			_on_kill(e, dir)
@@ -988,6 +1041,7 @@ func hit_enemy(e: Enemy, mul: float, knock: float, dir: Vector2, src: String, ke
 	dmg_by[src] = float(dmg_by.get(src, 0.0)) + amount
 	events.push(&"hit", {"id": e.id, "dmg": e.last_dmg, "block": e.last_blocked, "crit": is_crit, "pos": e.pos, "dir": dir, "died": died,
 		"combo": 2 if src != "combo" else 0, "skill": key, "src": src, "auto": key if src == "auto" else &""})
+	uniq.on_hit(e, src)
 	if died:
 		if src == "skill":
 			mods.on_kill(e, key)
@@ -1035,7 +1089,7 @@ func _crit_chain(from: Enemy) -> void:
 func save_state() -> Dictionary:
 	return {"flags": flags.keys(), "map": map.id, "pos": [player.pos.x, player.pos.y], "seed": seed_value, "visited": visited.keys(),
 		"lit": lit_lamps.keys(), "freed": freed.keys(), "records": records_read.keys(),
-		"talk_met": talk_met.keys(), "talk_seen": talk_seen.keys(), "places": places.save_state()}
+		"talk_met": talk_met.keys(), "talk_seen": talk_seen.keys(), "places": places.save_state(), "quests": quests.save_state()}
 
 
 ## 저장 지점에서 다시 시작: 지상 들판이면 저장한 자리에서 가장 가까운 귀환 지점(야영지 문 앞·밝힌 등불),
@@ -1045,6 +1099,7 @@ func load_state(d: Dictionary) -> void:
 		visited[str(k)] = true
 	for k: Variant in d.get("lit", []):
 		lit_lamps[str(k)] = true
+	player.set_lamps(lit_lamps.size())
 	for k: Variant in d.get("freed", []):
 		freed[str(k)] = true
 	for k: Variant in d.get("flags", []):
@@ -1056,6 +1111,7 @@ func load_state(d: Dictionary) -> void:
 	for k: Variant in d.get("talk_seen", []):
 		talk_seen[str(k)] = true
 	places.load_state(d.get("places", {}) as Dictionary)
+	quests.load_state(d.get("quests", {}) as Dictionary)
 	var out := places.was_out
 	places.was_out = false   # 지도를 여는 순간 야영지 어귀를 거치는 것은 나들이로 세지 않는다
 	var start := data.str_of("world.start_map")
@@ -1065,7 +1121,9 @@ func load_state(d: Dictionary) -> void:
 	if mid != start or not data.balance["world"]["maps"].has(mid):
 		mid = start
 		at = Vector2.INF
+	var rs := player.growth.restocks
 	load_map(mid)   # 되찾은 거점·밝힌 등불을 알고 무리를 다시 놓는다
+	player.growth.restocks = rs   # 껐다 켜는 것만으로 행상인 물건이 바뀌지 않게(g1.3.273)
 	if at != Vector2.INF:
 		var best := map.spawn
 		for rp in return_points():
@@ -1105,11 +1163,22 @@ func _tick_growth() -> void:
 	g.play_time += dt
 	if g.open_all or not in_camp():
 		return
-	if not g.flags.has("sera_gift") and g.level >= int(g.cfg.get("rune_gift_lv", 3)):
+	if not g.flags.has("sera_gift") and g.level >= int(g.cfg.get("rune_gift_lv", 3)) and not quests.holds_gift():
 		g.flags["sera_gift"] = true
 		_give_class_rune("sera_gift")
 	if g.level >= g.unlock_level(&"skill_e"):
 		letter_found("sera", {})
+
+
+## 이야기 속에서 세라가 건네는 첫 룬과 첫 글자(q_m02 끝, g1.3.275). 이미 받았으면 그것은 건너뛴다.
+func sera_gift() -> void:
+	var g := player.growth
+	if g.open_all:
+		return
+	if not g.flags.has("sera_gift"):
+		g.flags["sera_gift"] = true
+		_give_class_rune("sera_gift")
+	letter_found("sera", {})
 
 
 ## 룬 글자를 정해진 곳에서 얻는다(g1.3.180, data/runes.json letters.*.get — 성훈 님 12-21 21:20 「글자는 확정, 변형만 무작위」).
@@ -1259,17 +1328,20 @@ func in_k(e: Enemy) -> float:
 	return 1.0 + _diff(e) if e != null else 1.0
 
 
-## 적 하나를 쓰러뜨렸을 때(평타·스킬·자동 칸 공통): 처치 수 · 물약 충전 · 경험치(레벨이 오르면 level_up 사건).
+## 적 하나를 쓰러뜨렸을 때(평타·스킬·자동 칸 공통): 처치 수 · 숨등에 담기는 빛 · 경험치(레벨이 오르면 level_up 사건).
 func _on_kill(e: Enemy, dir: Vector2, depth := 0) -> void:
 	kills += 1
 	mods.on_death(e)
 	turns.on_kill(e, self, depth)
 	kindle.on_kill(e, self)
-	player.on_kill()
+	var lit := player.on_kill(e.rank)
+	if lit > 0.0:
+		events.push(&"light_gain", {"pos": e.pos, "amount": lit, "rank": e.rank})
 	events.push(&"enemy_died", {"id": e.id, "kind": e.kind, "pos": e.pos, "dir": dir})
 	var gain := player.growth.kill_xp(float(e.exp_value), e.rank, e.level)
 	# 자동 4 · 룬 파열: 쓰러진 자리에서 확률로 룬 조각이 터진다
 	combat.on_kill(e)
+	uniq.on_kill(e)
 	if auto_ready("spark"):
 		# 자동 · 잿불 자국 룬(마법사): 쓰러진 자리에서 불씨가 가까운 적 하나에게 튄다
 		var sp: Dictionary = data.section("auto")["spark"]
@@ -1826,7 +1898,7 @@ func hold_left(zid: String) -> int:
 ## 네임드·보스 대사(g1.3.71, 로스트아크·디아블로4 이름 있는 적의 첫 마디 → 우리: 글로 머리 위에): 알아챘을 때 · 체력 반 · 쓰러질 때.
 ## 규칙은 '언제'만 알리고 무슨 말인지는 화면(EnemyView·Barks)이 집단·이름으로 고른다.
 func _check_bark(e: Enemy) -> void:
-	if e.rank != "named" and e.rank != "boss":
+	if (e.rank != "named" and e.rank != "boss") or rules.speaks_for(e):
 		return
 	if e.state == Enemy.State.DEAD:
 		return
@@ -1862,6 +1934,7 @@ func _free_hold(z: Dictionary) -> void:
 	var lamp := str(h.get("lamp", ""))
 	if lamp != "":
 		lit_lamps[map.id + "/" + lamp] = true
+		player.set_lamps(lit_lamps.size())
 		var lamp_name := ""
 		for mk in map.markers_of("lamp"):
 			if str(mk["id"]) == lamp:
@@ -1927,14 +2000,17 @@ func _resolve_skill_strike() -> void:
 		var at := origin
 		if p.has("side"):   # 나란히 놓는 덫·곁 봉화(덫 a, 봉화대)
 			at += Vector2(-player.skill_dir.y, player.skill_dir.x) * float(p["side"])
-			if nav != null and not nav.walkable(at):
-				var na := nav.nearest_walkable(at, 3.0)
-				at = na if na != Vector2.INF else origin
+		if p.has("off"):   # [앞(m), 오른쪽(m)] — 고유 「짝 잃은 등지기」 등 두 개
+			var off: Array = p["off"]
+			at += player.skill_dir * float(off[0]) + Vector2(-player.skill_dir.y, player.skill_dir.x) * float(off[1])
+		if (p.has("side") or p.has("off")) and nav != null and not nav.walkable(at):
+			var na := nav.nearest_walkable(at, 3.0)
+			at = na if na != Vector2.INF else origin
 		combat.read_glyphs_in(at, float(p.get("r", 3.0)) * 0.5, key)
 		var zp: Dictionary = p.duplicate()
 		zp["main"] = true
 		zp["ref_mul"] = _main_mul(def)
-		combat.add_zone(zp, at, "skill", key)
+		combat.add_zone(zp, at, "skill", key, player.skill_dir)
 		events.push(&"skill_strike", {"key": key, "i": i, "tick": player.skill_tick_n, "pos": player.pos, "dir": player.skill_dir,
 			"from": at, "to": at, "center": at, "radius": float(p.get("r", 3.0)), "shape": shp, "hits": 0, "kills": 0,
 			"reset": false, "aim": player.skill_to})
@@ -1972,7 +2048,7 @@ func _resolve_skill_strike() -> void:
 		"look": str(p.get("look", "")), "split": bool(p.get("split_of", false)), "spin_end": bool(p.get("spin_end", false))})
 	if p.has("then"):
 		var q: Dictionary = p["then"]
-		_pending.append({"t": float(q.get("delay", 0.5)), "p": q, "origin": player.pos, "dir": player.skill_dir,
+		_pending.append({"t": float(q.get("delay", 0.5)), "p": q, "origin": origin, "dir": player.skill_dir,
 			"src": "skill", "key": key, "kind": "then", "last": not q.has("then")})
 
 
@@ -2170,7 +2246,7 @@ func strike_area(p: Dictionary, origin: Vector2, dir: Vector2, src: String, key:
 				b = origin
 				center = origin
 		_:
-			center = origin + dir * float(p.get("at", 0.0))
+			center = origin + dir * float(p.get("at", 0.0)) + Vector2(-dir.y, dir.x) * float(p.get("side", 0.0))
 			a = center
 			b = center
 			reach = float(p.get("radius", 3.0))
@@ -2224,6 +2300,7 @@ func strike_area(p: Dictionary, origin: Vector2, dir: Vector2, src: String, key:
 		dmg_by[src] = float(dmg_by.get(src, 0.0)) + amount
 		events.push(&"hit", {"id": e.id, "dmg": e.last_dmg, "block": e.last_blocked, "crit": is_crit, "pos": e.pos, "dir": hdir, "died": died,
 			"combo": 2, "skill": key, "src": src, "launch": launch if not e.poise else 0.0})
+		uniq.on_hit(e, src)
 		if died:
 			killed += 1
 			if src == "skill":
@@ -2277,6 +2354,10 @@ func _tick_pending() -> void:
 			"pos": origin, "dir": dir, "center": res["center"], "radius": res["r"], "shape": str(p.get("shape", "circle")),
 			"hits": res["hits"], "kills": res["kills"], "from": pd.get("from", origin), "elem": str(pd.get("elem", "")),
 			"look": str(p.get("look", "")), "a": res["a"], "b": res["b"]})
+		if p.has("then"):   # 이어지는 판정(고유 「빈 옥좌의 칙령」·「해가 진 날의 고리」 — then 안의 then)
+			var q: Dictionary = p["then"]
+			_pending.append({"t": float(q.get("delay", 0.4)), "p": q, "origin": origin, "dir": dir, "src": str(pd["src"]),
+				"key": pd["key"], "kind": str(pd["kind"])})
 
 
 ## 자동 2 · 룬 칼날(켜짐/꺼짐 주기로 몸 둘레를 도는 칼 3자루) · 자동 3 · 검기 파동(주기마다 가까운 적 쪽으로 날아감).
@@ -2412,6 +2493,7 @@ func _auto_hit(e: Enemy, mul: float, knock: float, dir: Vector2, key: StringName
 	dmg_by["auto"] = float(dmg_by.get("auto", 0.0)) + amount
 	events.push(&"hit", {"id": e.id, "dmg": e.last_dmg, "block": e.last_blocked, "crit": is_crit, "pos": e.pos, "dir": dir, "died": died,
 		"combo": 0, "src": "auto", "auto": key})
+	uniq.on_hit(e, "auto")
 	if died:
 		_on_kill(e, dir)
 
@@ -2426,6 +2508,19 @@ func _pick_active() -> void:
 			active.append(e)
 		else:
 			e.save_prev()   # 잠든 자리에서 떨리지 않게(보간의 앞 자리 = 지금 자리)
+
+
+## 보스는 체력이 한 구간 깎일 때마다 빛을 흘린다(핵심 루프 「보스방」 — 처치할 적이 없는 싸움에서도 숨등이 찬다).
+## 도로 회복해도 같은 구간을 두 번 흘리지 않는다.
+func _boss_spill(e: Enemy) -> void:
+	var f := data.section("flask")
+	var i := floori((1.0 - e.hp / maxf(e.hp_max, 1.0)) / float(f["boss_step"]) + 0.0001)
+	if i <= e.spill_i:
+		return
+	var got := player.add_light(float(f["boss_spill"]) * (i - e.spill_i))
+	e.spill_i = i
+	if got > 0.0:
+		events.push(&"light_gain", {"pos": e.pos, "amount": got, "rank": "boss"})
 
 
 func _tick_enemies() -> void:
@@ -2444,6 +2539,8 @@ func _tick_enemies() -> void:
 		e.tick(dt, self)
 		if e.state == Enemy.State.WINDUP and before != Enemy.State.WINDUP:
 			events.push(&"enemy_windup", {"id": e.id})
+		if e.rank == "boss" and e.state != Enemy.State.DEAD:
+			_boss_spill(e)
 		if e.strike_now:
 			_resolve_enemy_strike(e)
 		for o: Dictionary in e.orders:
@@ -2452,9 +2549,12 @@ func _tick_enemies() -> void:
 			_boss_act(e, rq)
 		if e.move_n != before_n:
 			events.push(&"boss_move", {"id": e.id, "move": str(e.move.get("id", "")), "phase": e.phase})
-		if e.groggy_new:   # 무력화는 적 차례 밖(내 타격 순간)에 걸리므로 전·후 상태 비교로는 놓친다(g1.3.220)
+		if e.phase_new:
+			e.phase_new = false
+			events.push(&"boss_phase", {"id": e.id, "phase": e.phase, "name": str(e._phase().get("name", ""))})
+		if e.groggy_new:
 			e.groggy_new = false
-			events.push(&"boss_groggy", {"id": e.id, "pos": e.pos, "time": e.groggy_time})
+			events.push(&"boss_groggy", {"id": e.id, "pos": e.pos, "time": e.hurt_t, "why": e.daze_why})
 			_drop_enemy_pending(e.id)
 		_check_bark(e)
 	_tick_enemy_pending()
@@ -2660,6 +2760,8 @@ func _tick_shots() -> void:
 				if player.act == Player.Act.DOWN:
 					events.push(&"player_down", {})
 				end = "hit"
+		if end == "" and rules.stops_shot(nxt):
+			end = "wax"
 		if end == "" and not nav.walkable(nxt):
 			end = "wall"
 		if end == "" and float(s["life"]) <= 0.0:
@@ -2693,7 +2795,11 @@ func give_moves(e: Enemy) -> void:
 		var nd := data.section("named")
 		var defs: Dictionary = (b["moves"] as Dictionary).duplicate()
 		defs.merge(nd["moves"] as Dictionary)
-		e.set_moves(defs, (nd["foes"][e.named_id] as Dictionary)["moves"], nd["tiers"][e.tier])
+		var foe: Dictionary = nd["foes"][e.named_id]
+		var tc: Dictionary = (nd["tiers"][e.tier] as Dictionary).duplicate()
+		if foe.has("seq"):
+			tc["seq"] = foe["seq"]
+		e.set_moves(defs, foe["moves"], tc)
 		return
 	var kits: Dictionary = b.get("kits", {})
 	var key := e.kind if kits.has(e.kind) else "default"
@@ -2706,6 +2812,8 @@ func give_moves(e: Enemy) -> void:
 		names = (b["named_kits"] as Dictionary)[e.kind]   # g1.3.168: 몸마다 다른 네임드 기술(지적 14)
 	var cfg: Dictionary = (b.get("boss_cfg", {}) as Dictionary).duplicate() if e.rank == "boss" else (b.get("named_cfg", {}) as Dictionary).duplicate()
 	cfg["tempo"] = float(cfg.get("tempo", 1.0)) * float((b.get("tempo_by_kind", {}) as Dictionary).get(e.kind, 1.0))
+	if e.rank == "boss" and (b.get("seqs", {}) as Dictionary).has(e.kind):
+		cfg["seq"] = (b["seqs"] as Dictionary)[e.kind]
 	e.set_moves(b.get("moves", {}), names, cfg)
 
 
@@ -2738,6 +2846,21 @@ func _boss_act(e: Enemy, rq: Dictionary) -> void:
 				m.aggro = 99.0
 				m.wake()
 				events.push(&"enemy_summoned", {"id": m.id, "by": e.id, "pos": at})
+		"dusk":      # 울음에 둘레 빛이 흔들린다(화면만 — 길과 적은 그대로 보인다)
+			events.push(&"beast_dusk", {"id": e.id, "pos": e.pos, "time": float(rq.get("time", 5.0))})
+		"eyes":      # 어둠 속에서 짐승들이 답한다: 눈빛만 켜졌다 꺼진다(때리지 않음)
+			var spots: Array[Vector2] = []
+			var a0 := rng.range_f(-PI, PI)
+			for i in int(rq.get("n", 4)):
+				spots.append(player.pos + Vector2.from_angle(a0 + TAU * float(i) / float(rq.get("n", 4)) + rng.range_f(-0.3, 0.3)) * rng.range_f(8.0, 10.5))
+			events.push(&"beast_eyes", {"id": e.id, "at": spots, "to": player.pos, "time": float(rq.get("time", 2.4))})
+		"growl":     # 어디서 튀어나올지 알려 주는 짧은 울음
+			events.push(&"beast_growl", {"id": e.id, "pos": e.pos})
+		"gorge":     # 쓰러진 것을 뜯어 먹는다: 그사이 맞았으면 못 먹는다
+			if e.hits_taken == e.fed_at:
+				e.hp = minf(e.hp + e.hp_max * float(rq.get("hp", 0.02)), e.hp_max)
+				events.push(&"beast_gorge", {"id": e.id, "pos": e.pos})
+			e.fed_at = e.hits_taken
 		"blink":
 			var to_pl := player.pos - e.pos
 			var n := to_pl.normalized() if to_pl.length_squared() > 1e-4 else Vector2.from_angle(e.facing)
@@ -2841,12 +2964,17 @@ static func order_hits(o: Dictionary, p: Vector2, pr: float) -> bool:
 
 
 func _resolve_order(eid: int, o: Dictionary) -> void:
+	if bool(o.get("live", false)):   # 몸으로 하는 공격(물기): 예고 때 자리가 아니라 지금 주둥이가 있는 자리
+		var body := enemy_by_id(eid)
+		if body != null:
+			o["center"] = body.pos + (o["dir"] as Vector2) * float(o["at"])
 	if str(o["shape"]) == "wall":   # 이제부터 간다 — 맞는지는 _tick_enemy_pending이 틱마다
 		_enemy_walls.append({"id": eid, "o": o, "at": 0.0, "hit": false})
 		events.push(&"boss_strike", {"id": eid, "o": o, "landed": false})
 		return
 	var landed := order_hits(o, player.pos, player.radius) and player.take_hit(float(o["dmg"]) * in_k(enemy_by_id(eid)))
 	events.push(&"boss_strike", {"id": eid, "o": o, "landed": landed})
+	rules.on_strike(enemy_by_id(eid), o)
 	# 끌어당김(사슬 갈고리): 맞으면 기술 쓴 자리 쪽으로 pull m(벽 앞에서 멈춤)
 	if landed and float(o.get("pull", 0.0)) > 0.0 and player.alive:
 		var to: Vector2 = o.get("from", o["center"])
@@ -2861,6 +2989,8 @@ func _resolve_order(eid: int, o: Dictionary) -> void:
 			events.push(&"player_pulled", {"from": to, "to": player.pos})
 	# 남는 장판: tick초마다 같은 자리 다시 판정(예고 없이 짧게 깜박이며) — linger초 동안
 	var lg := float(o.get("linger", 0.0))
+	if o.has("lingering") and lg <= 0.0:
+		rules.harden(o)
 	if lg > 0.0:
 		var nx := o.duplicate()
 		var tk := maxf(float(o.get("tick", 0.5)), 0.2)

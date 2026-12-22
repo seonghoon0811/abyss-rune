@@ -98,6 +98,7 @@ func _run(data: GameData, seed_value: int) -> Dictionary:
 	var hp_lost := 0.0      # 받은 피해 합(생명이 줄어든 만큼)
 	var hp_prev := pl.hp
 	var first_down := -1.0  # 처음 쓰러진 시각(초)
+	var stuck_best := INF
 	var per_min := []       # 분마다 처치 수 · 주인공이 움직인 거리(m) · 남은 적
 	var kills0 := 0
 	var walked := 0.0
@@ -137,7 +138,13 @@ func _run(data: GameData, seed_value: int) -> Dictionary:
 				if e.id != stuck_id or e.hp < stuck_hp:
 					stuck_id = e.id
 					stuck_t = 0.0
+					stuck_best = INF
 				stuck_hp = e.hp
+				# 큰 들판은 다음 무리까지 8초 넘게 걸린다: 가까워지는 동안은 막힌 것으로 세지 않는다
+				var gap := pl.pos.distance_to(e.pos)
+				if gap < stuck_best - 1.0:
+					stuck_best = gap
+					stuck_t = 0.0
 				stuck_t += w.dt
 				if stuck_t > 8.0:
 					skip[e.id] = w.time + 40.0

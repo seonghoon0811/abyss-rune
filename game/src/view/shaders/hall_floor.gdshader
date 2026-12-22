@@ -22,6 +22,11 @@ uniform float sat = 0.25;
 uniform float ash = 0.3;
 uniform float lit = 0.0;
 uniform float disc = 0.0;
+// 옥탑 무너짐(g1.3.231, ArenaView): fall_c 둘레 fall_r 밖이 내려앉아 사라진다. fall_dir 쪽 fall_cos 안(계단)은 남는다.
+uniform float fall_r = 0.0;
+uniform vec2 fall_c = vec2(0.0);
+uniform vec2 fall_dir = vec2(0.0, 1.0);
+uniform float fall_cos = 0.95;
 
 varying vec2 wxz;
 varying float wall;
@@ -61,6 +66,13 @@ void fragment() {
 	float fine = texture(noise_rg, wxz / 5.0).g;
 	if (disc > 0.0 && r > disc - 0.35 + (mid - 0.5) * 0.9 + (fine - 0.5) * 0.5) {
 		discard;
+	}
+	if (fall_r > 0.0) {
+		vec2 fv = wxz - fall_c;
+		float fl = length(fv);
+		if (fl > fall_r + (mid - 0.5) * 1.1 + (fine - 0.5) * 0.7 && dot(fv / max(fl, 0.01), fall_dir) < fall_cos + (fine - 0.5) * 0.03) {
+			discard;
+		}
 	}
 	float edge = 1.0;
 	vec2 dir = vec2(0.0);

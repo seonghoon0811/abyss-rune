@@ -1,5 +1,5 @@
 extends TestCase
-## 켜진 룬(공격 순번)·화면 밖 공격 막기·빛 끊기(g1.3.216·217)와 타오름·큰 무리(g1.3.218).
+## 켜진 룬(공격 순번)·화면 밖 공격 막기·빛 끊기(g1.3.216·217)와 타오름·큰 무리(g1.3.227).
 
 
 ## 빛 끊기·타오름은 켜고 본다(들판 어디에 켜 둘지는 balance가 정한다).
@@ -202,4 +202,51 @@ func test_whole_field_follows_turns() -> void:
 			check(e.rank != "named" and e.rank != "boss", "네임드·보스는 빠진다")
 		else:
 			check(e.rank == "named" or e.rank == "boss", "나머지는 모두 순번을 따른다(%s)" % e.kind)
-	check(inside > 100, "들판 전체가 순번을 따른다(%d)" % inside)
+	# 수는 시드마다 103~120으로 흔들려(여섯 판 셈) 한 판의 수 대신 몫으로 본다
+	check(w.enemies.size() > 90, "들판에 적이 있다(%d)" % w.enemies.size())
+	check(inside > w.enemies.size() * 0.8, "들판 전체가 순번을 따른다(%d / %d)" % [inside, w.enemies.size()])
+
+
+## 돌담 너머 가까운 적도 발소리로 알아채고 돌아서 온다(g1.3.226, 성훈 님 12-22 15:58).
+func test_hears_through_wall_and_walks_around() -> void:
+	var w := World.new(default_data(), 11, "field_01")
+	w.spawn_enabled = false
+	w._spawn_enemies()
+	var home := Vector2(215, -96)
+	var at := w.nav.nearest_walkable(Vector2(219, -92), 1.0)
+	check(not w.nav.line_clear(home, at), "사이에 담이 있다")
+	check(w.nav.path_length(home, at) > 0.0, "돌아갈 길은 있다")
+	var e := _foe(w, "slaver", home)
+	w.player.place(at)
+	w.player.hp_max = 1.0e6
+	w.player.hp = 1.0e6
+	var cmd := _idle(w)
+	var saw := -1.0
+	var moved := -1.0
+	for i in int(15.0 / w.dt):
+		w.step(cmd)
+		w.player.pos = at
+		if saw < 0.0 and e.state != Enemy.State.IDLE:
+			saw = w.time
+		if moved < 0.0 and e.pos.distance_to(home) > 0.5:
+			moved = w.time
+		if e.state == Enemy.State.WINDUP and not e._behind_wall(e.pos.distance_to(at), w):
+			break   # 제 공격이 닿는 데까지 왔다(노예상 사슬은 3.8m에서 친다)
+	check(saw >= 0.0 and saw < 1.5, "알아챈다(%.1f초)" % saw)
+	check(moved - saw >= 0.45, "먼저 돌아보고 나서 움직인다(%.2f초)" % (moved - saw))
+	check(e.pos.distance_to(at) < 4.2 and not e._behind_wall(e.pos.distance_to(at), w), "담을 돌아 곁까지 온다(%.1fm)" % e.pos.distance_to(at))
+
+
+func test_stuck_enemy_gives_up_and_goes_home() -> void:
+	var w := _world()
+	var e := _foe(w, "husk", w.player.pos + Vector2(-8, -8))
+	e.wake()
+	e._notice_t = 0.0
+	var back := false
+	for i in int(30.0 / w.dt):
+		e.speed_now = 0.0
+		if e.state == Enemy.State.RETURN:
+			back = true
+			break
+		e._unstick(8.0, w.dt, w)
+	check(back, "길이 없으면 자리를 옮겨 보다 물러난다")
