@@ -1661,9 +1661,7 @@ func gear_lock(where: String) -> bool:
 
 ## 짐 정렬(디아블로4·POE2 짐 정리 단추): 부위 → 등급 높은 것 → 아이템 레벨 높은 것.
 func bag_sort() -> void:
-	var v := Vault.new({"tabs_start": 1, "tab_size": 9999})
-	v.tabs[0]["items"] = player.growth.bag
-	v.sort_tab(0)
+	player.growth.bag_sort()   # 짐 창 「정리」와 같은 차례(잠근 것 먼저)
 	events.push(&"bag_sorted", {})
 
 

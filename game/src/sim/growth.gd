@@ -622,6 +622,57 @@ func bag_add(item: Dictionary) -> bool:
 	return true
 
 
+## 짐 정리(12-22 짐 창): 잠근 것 먼저 → 부위(무기 → … → 반지) → 등급 높은 것 → 아이템 레벨 높은 것. 빈칸 없이 앞으로 모음.
+func bag_sort() -> void:
+	bag.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var la := bool(a.get("locked", false))
+		var lb := bool(b.get("locked", false))
+		if la != lb:
+			return la
+		var sa := Gear.SLOTS.find(str(a.get("slot", "")))
+		var sb := Gear.SLOTS.find(str(b.get("slot", "")))
+		if sa != sb:
+			return sa < sb
+		if int(a.get("grade", 1)) != int(b.get("grade", 1)):
+			return int(a.get("grade", 1)) > int(b.get("grade", 1))
+		return int(a.get("ilvl", 1)) > int(b.get("ilvl", 1)))
+
+
+## 짐 칸 i의 장비를 j 자리로 옮긴다(끌어 놓기). j가 짐 끝 너머면 맨 끝으로.
+func bag_move(i: int, j: int) -> bool:
+	if i < 0 or i >= bag.size() or i == j:
+		return false
+	var it: Dictionary = bag.pop_at(i)
+	bag.insert(clampi(j, 0, bag.size()), it)
+	return true
+
+
+## 잠그기: 잠근 장비는 부수기·팔기·모으기에서 빠진다.
+func bag_toggle_lock(i: int) -> void:
+	if i >= 0 and i < bag.size():
+		var it: Dictionary = bag[i]
+		if bool(it.get("locked", false)):
+			it.erase("locked")
+		else:
+			it["locked"] = true
+
+
+## 여럿 부수기: 고른 짐 번호들(잠근 것은 건너뜀). 돌려줌 = 받은 재료 합.
+func salvage_many(idx: Array) -> Dictionary:
+	var order := idx.duplicate()
+	order.sort()
+	order.reverse()   # 뒤 번호부터 빼야 앞 번호가 안 밀림
+	var got := {}
+	for i: Variant in order:
+		var n := int(i)
+		if n < 0 or n >= bag.size() or bool((bag[n] as Dictionary).get("locked", false)):
+			continue
+		var m := salvage_mats(n)
+		for k: String in m:
+			got[k] = int(got.get(k, 0)) + int(m[k])
+	return got
+
+
 func bag_remove(i: int) -> Dictionary:
 	if i < 0 or i >= bag.size():
 		return {}
@@ -728,13 +779,14 @@ func unequip(k: String) -> bool:
 
 ## 짐 칸 i를 빛 조각으로 부순다. 돌려줌 = 받은 빛 조각.
 func salvage(i: int) -> int:
-	return int(salvage_mats(i).get("light", 0))
+	var got := salvage_mats(i)
+	return -1 if got.is_empty() else int(got.get("light", 0))
 
 
 ## 부수기(g1.3.195): 짐 i를 재료로. 받은 재료 {light, dust, shard, core}({} = 없음).
 func salvage_mats(i: int) -> Dictionary:
-	if i < 0 or i >= bag.size():
-		return {}
+	if i < 0 or i >= bag.size() or bool((bag[i] as Dictionary).get("locked", false)):
+		return {}   # 잠근 장비는 어느 길로도 부수지 않음(12-22 점검: 한 개 부수기는 잠금을 안 봤음)
 	var it: Dictionary = bag.pop_at(i)
 	var got := Gear.salvage_yield(gear_cfg, it)
 	add_mats(got)
