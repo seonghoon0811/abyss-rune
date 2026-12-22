@@ -408,12 +408,12 @@ func _hop_end(hp: Dictionary) -> void:
 	if p.get("rain") is Dictionary:   # 문자의 비: 디딘 자리마다 문자가 솟았다 떨어짐
 		var rn: Dictionary = p["rain"]
 		var vis: Array = hp["visited"]
-		for k in vis.size():   # 솟은 문자는 그 자리 곁(radius + 2m) 가장 가까운 적 위로 떨어짐(밀려난 적도 따라감), 없으면 그 자리
+		for k in vis.size():   # 솟은 문자는 그 자리 곁(radius + seek m) 가장 가까운 적 위로 떨어짐(밀려난 적도 따라감), 없으면 그 자리
 			var rq := {"shape": "circle", "radius": float(rn.get("radius", 3.0)), "mul": float(rn.get("mul", 1.0)), "knock": 0.8,
 				"stun": 0.2, "look": "glyph_rain"}
 			var pd := {"t": float(rn.get("delay", 0.6)) + float(rn.get("every", 0.1)) * float(k), "p": rq, "origin": vis[k],
 				"dir": w.player.skill_dir, "src": "skill", "key": hp["key"], "kind": "glyph_rain", "last": true}
-			var near := w.combat._nearest(vis[k], float(rn.get("radius", 3.0)) + 2.0, {})
+			var near := w.combat._nearest(vis[k], float(rn.get("radius", 3.0)) + float(rn.get("seek", 2.0)), {})
 			if near != null:
 				pd["follow"] = near.id
 			w.schedule(pd)
@@ -528,6 +528,7 @@ func _letters(p: Dictionary, key: StringName) -> void:
 	for j in n:
 		var rr := r * sqrt((float(j) + 0.5) / float(n))
 		pts.append(c + Vector2.RIGHT.rotated(float(j) * 2.39996) * rr)
+	_aim_letters(pts, c, r, float((p.get("letter", {}) as Dictionary).get("radius", 2.2)), int((p.get("letter", {}) as Dictionary).get("cap", 3)))
 	var write := float(p.get("write", 0.72))
 	var wv: Dictionary = p.get("wave", {})
 	var spd := maxf(float(wv.get("speed", 30.0)), 1.0)
@@ -535,7 +536,7 @@ func _letters(p: Dictionary, key: StringName) -> void:
 	var waves: Array = p.get("waves", ["ember", "frost", "bolt", "shadow"])
 	for k in waves.size():
 		var q := {"r0": 0.5, "r1": r + 1.0, "speed": spd, "width": float(wv.get("width", 2.4)), "mul": float(wv.get("mul", 0.75)),
-			"knock": 0.6, "delay": write + every * float(k), "look": "letter_wave_" + str(waves[k])}
+			"knock": 0.0, "delay": write + every * float(k), "look": "letter_wave_" + str(waves[k])}
 		match str(waves[k]):
 			"ember":
 				q["knock"] = 1.0
@@ -543,8 +544,6 @@ func _letters(p: Dictionary, key: StringName) -> void:
 				q["slow"] = 0.5
 			"bolt":
 				q["stun"] = 0.25
-			"shadow":
-				q["knock"] = 0.0
 		w.mods.ring_wave(q, c, dir, key)
 	var t_last := write + every * float(waves.size() - 1)
 	var lt := {"key": key, "p": p, "c": c, "pts": pts, "t": 0.0, "end_t": t_last + (r + 1.0) / spd + 0.1}
@@ -570,6 +569,35 @@ func _letters(p: Dictionary, key: StringName) -> void:
 			var tb2 := float(lt["end_t"]) + float(again.get("delay", 0.6)) + (r - c.distance_to(pts[j])) / spd
 			w.schedule({"t": tb2, "p": lq, "origin": pts[j], "dir": dir, "src": "skill", "key": key, "kind": "letter_burst", "last": true,
 				"cap": cap2})
+
+
+## 글자는 적이 선 자리부터 쓴다(g1.3.321): 고르게만 흩으면 한 적이 글자 셋 가운데 0~1개만 맞아, 레벨 45 큰 기술이 레벨 1 기술보다 약했다.
+## 가까운 적부터 한 바퀴씩 돌며, 글자가 모자란 적 곁으로 가장 가까운 글자를 옮긴다. 셋 가운데 하나는 늘 흩어 둔다(둘레가 비지 않게).
+func _aim_letters(pts: Array[Vector2], c: Vector2, r: float, lr: float, cap: int) -> void:
+	var foes: Array[Enemy] = []
+	for e: Enemy in w.enemies:
+		if e.alive and e.targetable() and e.pos.distance_to(c) <= r:
+			foes.append(e)
+	foes.sort_custom(func(a: Enemy, b: Enemy) -> bool: return a.pos.distance_squared_to(c) < b.pos.distance_squared_to(c))
+	var held: Dictionary = {}   # 이미 어느 적을 맡은 글자(다시 옮기지 않음)
+	var most := ceili(float(pts.size()) * 2.0 / 3.0)
+	for k in cap:
+		for e in foes:
+			var on := 0
+			for j in pts.size():
+				if pts[j].distance_to(e.pos) <= lr * 0.3:   # 불의 물결에 1m쯤 밀려도 맞을 만큼 가까운 글자만 셈
+					on += 1
+					held[j] = true
+			if on > k:
+				continue
+			if held.size() >= most:
+				return
+			var best := -1
+			for j in pts.size():
+				if not held.has(j) and (best < 0 or pts[j].distance_squared_to(e.pos) < pts[best].distance_squared_to(e.pos)):
+					best = j
+			held[best] = true
+			pts[best] = e.pos + Vector2.RIGHT.rotated((e.pos - c).angle() + TAU * float(k) / float(cap)) * lr * 0.25
 
 
 func _tick_letters(dt: float) -> void:
