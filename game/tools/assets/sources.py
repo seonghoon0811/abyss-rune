@@ -310,6 +310,8 @@ RUINS = {
          "ruin_corner": 2000, "ruin_tower": 16000, "rubble_a": 1400, "rubble_b": 1800, "ruin_beam": 400,
          "curb_stones": 600, "rune_stone": 1600, "conduit_frag": 1000, "rune_lamp": 1600,
          "statue_buried": 4000, "palisade": 1800, "camp_gate": 9400, "camp_tent": 3000,
+         "fallen_bastion": 30000,   # 무너진 나라의 등탑 보루(fallen_kit.py, g1.3.262) — giant_keep 자리
+         "anc_ring": 2400, "anc_pylon": 1200, "anc_conduit": 1400, "anc_rib": 1100,   # 들판 가장자리 고대 문명 잔해(fallen_kit.py)
          "giant_keep": 29000,   # 무너진 성(castle_kit.py, g1.3.95 시안 a05)
          "giant_tree_a": 19000, "giant_tree_b": 19000, "giant_tree_c": 19000,   # 이끼 낀 거목(tree_kit.py, g1.3.96 시안 a02)
          "ore_cliff": 32000,   # 광맥 절벽(cliff_kit.py, g1.3.97 시안 a08)
@@ -342,8 +344,10 @@ RUINS = {
          "camp_ring": 40000, "fort_wall_b": 2950, "fort_tower": 9900, "merchant_tent": 3400, "pilgrim_shrine": 1250,
          "ore_pile": 720, "laundry_line": 260, "garden_rows": 1250,
          # R1 잿빛 폐허 성읍·농가 가장자리(town_kit.py, g1.3.129 — 시안 a01·a07, 월드 설계 v2 8장)
-         "town_house_a": 11000, "town_house_b": 7300, "town_corner": 2700, "town_arch": 1600, "town_lamp": 450,
-         "town_lamp_b": 560, "town_well": 1650, "town_fence": 460, "field_dead": 4600, "hay_rot": 520, "ash_brazier": 600}
+         # g1.3.131: 집·등·우물·아치를 잿빛 황혼 시대 양식으로 다시 지음(목골조 = 중세 금지) + 합금판 울타리
+         "town_house_a": 5600, "town_house_b": 5700, "town_corner": 2600, "town_arch": 2600, "town_lamp": 1100,
+         "town_lamp_b": 1500, "town_well": 1200, "town_fence": 460, "town_fence_b": 620, "field_dead": 4600, "hay_rot": 520,
+         "ash_brazier": 600}
 
 # 바닥·벽 질감(1k): 게임 안 이름 → (저장소, 폴더)
 TEXTURES = {

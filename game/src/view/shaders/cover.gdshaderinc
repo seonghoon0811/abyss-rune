@@ -55,7 +55,13 @@ float cover_layer(vec2 xz, vec3 w, float amt, out vec3 col, out vec3 nrm) {
 	}
 	col = c / wt;
 	nrm = n / wt;
-	float v = texture(noise_rg, xz / 30.0 + vec2(0.37, 0.11)).r * 0.7 + texture(noise_rg, xz / 6.5 + vec2(0.71, 0.29)).g * 0.3;
+	// g1.3.264 덮개 얼룩: 시든 풀(누름) · 밟혀 눕고 젖은 풀(어둡고 잿빛) · 마른 짚(밝음)을 약 3~8m 덩이로 —
+	// 한 가지 색 융단(12-22 「주황 카펫」)이 안 되게. 어두운 덩이는 채도도 뺀다.
+	float pv = texture(noise_rg, xz / 5.3 + vec2(0.19, 0.83)).g * 0.65 + texture(noise_rg, xz / 1.9 + vec2(0.57, 0.41)).r * 0.35;
+	float lum = dot(col, vec3(0.299, 0.587, 0.114));
+	col = mix(mix(vec3(lum), col, 0.55) * 0.84, col * 1.12, smoothstep(0.3, 0.72, pv));
+	float v = texture(noise_rg, xz / 30.0 + vec2(0.37, 0.11)).r * 0.6 + texture(noise_rg, xz / 6.5 + vec2(0.71, 0.29)).g * 0.25
+		+ texture(noise_rg, xz / 2.1 + vec2(0.33, 0.67)).r * 0.15;   // 작은 맨땅 구멍(약 1~2m)도
 	float t = clamp((v - 0.3) / 0.4, 0.0, 1.0);
 	float a = max(amt, (w.g * moss_floor + w.b * gravel_floor) / wt) * min(wt, 1.0);
 	// 덮인 곳·맨땅 경계를 덮개 무늬 자체로 들쭉날쭉하게(풀잎·자갈 알이 경계 밖으로 삐져나옴 — 둥근 얼룩 판이 안 되게)
