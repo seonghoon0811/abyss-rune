@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.288",
+  "version": "g1.3.289",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -257,7 +257,419 @@
     "early_hurt": 0.45,
     "early_hurt_from": 5,
     "early_hurt_until": 16,
-    "early_named": 0.3
+    "early_named": 0.3,
+    "paths": {
+      "gs.hwatotjigi": {
+        "name": "화톳지기",
+        "weapon": "gs",
+        "cls": "berserker",
+        "line": "불씨를 땅에 놓아 들판을 태운다",
+        "play": "불을 깔고 그 위에서 싸운다",
+        "axes": [
+          "잿불 피해",
+          "기술 넓이"
+        ],
+        "adv1": "hwatotbul",
+        "adv2": "deulbul",
+        "lv1": 15,
+        "lv2": 45,
+        "trial_id": "trial_gs",
+        "trial": "꺼지지 않는 화로"
+      },
+      "gs.gareumkkun": {
+        "name": "가름꾼",
+        "weapon": "gs",
+        "cls": "berserker",
+        "line": "한 번 크게 갈라 끝낸다",
+        "play": "불씨를 모아 한 번에 태운다",
+        "axes": [
+          "치명 피해",
+          "정예 피해"
+        ],
+        "adv1": "hankal",
+        "adv2": "gareuma",
+        "lv1": 15,
+        "lv2": 45,
+        "trial_id": "trial_gs",
+        "trial": "꺼지지 않는 화로"
+      },
+      "sns.seongbyeokjigi": {
+        "name": "성벽지기",
+        "weapon": "sns",
+        "cls": "berserker",
+        "line": "버티고 막아 되돌려준다",
+        "play": "맞을 때를 골라 막는다",
+        "axes": [
+          "막기",
+          "받는 피해 줄임"
+        ],
+        "adv1": "doldam",
+        "adv2": "bitjang",
+        "lv1": 15,
+        "lv2": 45,
+        "trial_id": "trial_sns",
+        "trial": "닫힌 성문"
+      },
+      "sns.seonbongkkun": {
+        "name": "선봉꾼",
+        "weapon": "sns",
+        "cls": "berserker",
+        "line": "방패를 앞세워 길을 뚫는다",
+        "play": "멈추지 않고 들이받는다",
+        "axes": [
+          "이동 빠르기",
+          "무력화"
+        ],
+        "adv1": "bitgil",
+        "adv2": "mulkko",
+        "lv1": 15,
+        "lv2": 45,
+        "trial_id": "trial_sns",
+        "trial": "닫힌 성문"
+      },
+      "ga.beolmokkkun": {
+        "name": "벌목꾼",
+        "weapon": "ga",
+        "cls": "berserker",
+        "line": "크게 휘둘러 무리를 넘어뜨린다",
+        "play": "무리 한가운데서 휘두른다",
+        "axes": [
+          "기술 넓이",
+          "칼날 피해"
+        ],
+        "adv1": "areumdeuri",
+        "adv2": "supgil",
+        "lv1": 15,
+        "lv2": 45,
+        "trial_id": "trial_ga",
+        "trial": "돌이 된 거목"
+      },
+      "ga.paamkkun": {
+        "name": "파암꾼",
+        "weapon": "ga",
+        "cls": "berserker",
+        "line": "땅을 부숴 단단한 적을 무너뜨린다",
+        "play": "틈을 내고 거기를 다시 친다",
+        "axes": [
+          "무력화",
+          "정예 피해"
+        ],
+        "adv1": "neodeol",
+        "adv2": "goljjagi",
+        "lv1": 15,
+        "lv2": 45,
+        "trial_id": "trial_ga",
+        "trial": "돌이 된 거목"
+      },
+      "da.dokkichumkkun": {
+        "name": "도끼춤꾼",
+        "weapon": "da",
+        "cls": "berserker",
+        "line": "춤추듯 돌며 멈추지 않는다",
+        "play": "손을 쉬지 않고 불씨를 쥐고 있는다",
+        "axes": [
+          "공격 빠르기",
+          "이동 빠르기"
+        ],
+        "adv1": "bukchum",
+        "adv2": "sinbaram",
+        "lv1": 15,
+        "lv2": 45,
+        "trial_id": "trial_da",
+        "trial": "멈추지 않는 북"
+      },
+      "da.pitgilkkun": {
+        "name": "핏길꾼",
+        "weapon": "da",
+        "cls": "berserker",
+        "line": "상처를 쌓아 한꺼번에 터뜨린다",
+        "play": "여럿에게 상처를 묻히고 터뜨린다",
+        "axes": [
+          "상처 피해",
+          "치명 확률"
+        ],
+        "adv1": "saengchaegi",
+        "adv2": "noeul",
+        "lv1": 15,
+        "lv2": 45,
+        "trial_id": "trial_da",
+        "trial": "멈추지 않는 북"
+      },
+      "bow.byeoljapi": {
+        "name": "별잡이",
+        "weapon": "bow",
+        "cls": "hunter",
+        "line": "아주 멀리서 큰 것 하나를 꿰뚫는다",
+        "play": "자리를 잡고 깊이 당긴다",
+        "axes": [
+          "치명 피해",
+          "정예 피해"
+        ],
+        "adv1": "saetbyeol",
+        "adv2": "oejul",
+        "lv1": 15,
+        "lv2": 45,
+        "trial_id": "trial_bow",
+        "trial": "먼 등불"
+      },
+      "bow.bitbalkkun": {
+        "name": "빗발꾼",
+        "weapon": "bow",
+        "cls": "hunter",
+        "line": "하늘을 화살로 덮는다",
+        "play": "넓은 자리에 계속 쏟는다",
+        "axes": [
+          "기술 넓이",
+          "화살 수"
+        ],
+        "adv1": "yeoubi",
+        "adv2": "eoksu",
+        "lv1": 15,
+        "lv2": 45,
+        "trial_id": "trial_bow",
+        "trial": "먼 등불"
+      },
+      "hx.juldaleumkkun": {
+        "name": "줄달음꾼",
+        "weapon": "hx",
+        "cls": "hunter",
+        "line": "달리면서 쏘고 멈추지 않는다",
+        "play": "둘레를 돌며 쏜다",
+        "axes": [
+          "이동 빠르기",
+          "공격 빠르기"
+        ],
+        "adv1": "juldaleum",
+        "adv2": "baramkkot",
+        "lv1": 15,
+        "lv2": 45,
+        "trial_id": "trial_hx",
+        "trial": "무너지는 다리"
+      },
+      "hx.deotsanyangkkun": {
+        "name": "덫사냥꾼",
+        "weapon": "hx",
+        "cls": "hunter",
+        "line": "길목에 덫을 깔고 몰아넣는다",
+        "play": "덫을 먼저 깔고 그쪽으로 몰아넣는다",
+        "axes": [
+          "덫 피해",
+          "묶는 시간"
+        ],
+        "adv1": "olmu",
+        "adv2": "beoljip",
+        "lv1": 15,
+        "lv2": 45,
+        "trial_id": "trial_hx",
+        "trial": "무너지는 다리"
+      },
+      "hvx.posu": {
+        "name": "포수",
+        "weapon": "hvx",
+        "cls": "hunter",
+        "line": "크게 터뜨려 통째로 날린다",
+        "play": "무리가 뭉치기를 기다려 쏜다",
+        "axes": [
+          "터짐 넓이",
+          "잿불 피해"
+        ],
+        "adv1": "bulgama",
+        "adv2": "bulbada",
+        "lv1": 15,
+        "lv2": 45,
+        "trial_id": "trial_hvx",
+        "trial": "막힌 갱도"
+      },
+      "hvx.jaksalkkun": {
+        "name": "작살꾼",
+        "weapon": "hvx",
+        "cls": "hunter",
+        "line": "큰 적을 박아 놓고 무너뜨린다",
+        "play": "한 놈을 묶고 그 뒤까지 꿴다",
+        "axes": [
+          "무력화",
+          "관통"
+        ],
+        "adv1": "jaksal",
+        "adv2": "kkochi",
+        "lv1": 15,
+        "lv2": 45,
+        "trial_id": "trial_hvx",
+        "trial": "막힌 갱도"
+      },
+      "jav.doebureumkkun": {
+        "name": "되부름꾼",
+        "weapon": "jav",
+        "cls": "hunter",
+        "line": "박고 거두기를 되풀이해 두 번 벤다",
+        "play": "창을 뿌려 놓고 거둔다",
+        "axes": [
+          "되돌아오는 피해",
+          "대기 줄임"
+        ],
+        "adv1": "sseolmul",
+        "adv2": "beteul",
+        "lv1": 15,
+        "lv2": 45,
+        "trial_id": "trial_jav",
+        "trial": "열두 과녁"
+      },
+      "jav.ttwimchangkkun": {
+        "name": "뜀창꾼",
+        "weapon": "jav",
+        "cls": "hunter",
+        "line": "공중에서 내리꽂는다",
+        "play": "뛰어들고 뛰어 나온다",
+        "axes": [
+          "치명 확률",
+          "이동 빠르기"
+        ],
+        "adv1": "solgae",
+        "adv2": "mulchongsae",
+        "lv1": 15,
+        "lv2": 45,
+        "trial_id": "trial_jav",
+        "trial": "열두 과녁"
+      },
+      "staff.deungdaejigi": {
+        "name": "등대지기",
+        "weapon": "staff",
+        "cls": "mage",
+        "line": "빛을 세워 그 안을 내 땅으로 만든다",
+        "play": "빛 안에서 버티며 싸운다",
+        "axes": [
+          "빛 반경",
+          "등불막"
+        ],
+        "adv1": "deungdae",
+        "adv2": "boreumdal",
+        "lv1": 15,
+        "lv2": 45,
+        "trial_id": "trial_staff",
+        "trial": "꺼진 벽화"
+      },
+      "staff.hoekjapi": {
+        "name": "획잡이",
+        "weapon": "staff",
+        "cls": "mage",
+        "line": "문자를 이어 한꺼번에 터뜨린다",
+        "play": "많이 새기고 순서대로 터뜨린다",
+        "axes": [
+          "문자 피해",
+          "대기 줄임"
+        ],
+        "adv1": "ieumjul",
+        "adv2": "siltarae",
+        "lv1": 15,
+        "lv2": 45,
+        "trial_id": "trial_staff",
+        "trial": "꺼진 벽화"
+      },
+      "orb.byeoljigi": {
+        "name": "별지기",
+        "weapon": "orb",
+        "cls": "mage",
+        "line": "구슬을 늘려 온 둘레를 별로 채운다",
+        "play": "구슬을 달고 적 사이를 걷는다",
+        "axes": [
+          "구슬 수",
+          "구슬 넓이"
+        ],
+        "adv1": "dalmati",
+        "adv2": "byeoljari",
+        "lv1": 15,
+        "lv2": 45,
+        "trial_id": "trial_orb",
+        "trial": "기울어진 천문대"
+      },
+      "orb.geuneuljigi": {
+        "name": "그늘지기",
+        "weapon": "orb",
+        "cls": "mage",
+        "line": "빛을 삼킨 검은 구슬로 짓누른다",
+        "play": "모아 두었다가 꺼뜨려 터뜨린다",
+        "axes": [
+          "그림자 피해",
+          "느려짐"
+        ],
+        "adv1": "ttanggeomi",
+        "adv2": "hanbam",
+        "lv1": 15,
+        "lv2": 45,
+        "trial_id": "trial_orb",
+        "trial": "기울어진 천문대"
+      },
+      "tome.chaekjangjigi": {
+        "name": "책장지기",
+        "weapon": "tome",
+        "cls": "mage",
+        "line": "책장으로 화면을 덮는다",
+        "play": "넓게 흩뿌리고 걸어 다닌다",
+        "axes": [
+          "기술 넓이",
+          "책장 수"
+        ],
+        "adv1": "nunbora",
+        "adv2": "nabi",
+        "lv1": 15,
+        "lv2": 45,
+        "trial_id": "trial_tome",
+        "trial": "타다 남은 서고"
+      },
+      "tome.nangdokkkun": {
+        "name": "낭독꾼",
+        "weapon": "tome",
+        "cls": "mage",
+        "line": "읽은 것을 되풀이해 울린다",
+        "play": "좋은 기술을 골라 겹쳐 읽는다",
+        "axes": [
+          "되울림 피해",
+          "대기 줄임"
+        ],
+        "adv1": "dolrimnorae",
+        "adv2": "auseong",
+        "lv1": 15,
+        "lv2": 45,
+        "trial_id": "trial_tome",
+        "trial": "타다 남은 서고"
+      },
+      "chain.bulnolikkun": {
+        "name": "불놀이꾼",
+        "weapon": "chain",
+        "cls": "mage",
+        "line": "등불을 휘둘러 불길로 그림을 그린다",
+        "play": "불길을 깔고 그 위를 휩쓴다",
+        "axes": [
+          "잿불 피해",
+          "공격 빠르기"
+        ],
+        "adv1": "bulsure",
+        "adv2": "haebaragi",
+        "lv1": 15,
+        "lv2": 45,
+        "trial_id": "trial_chain",
+        "trial": "바람 골 등불길"
+      },
+      "chain.jongjigi": {
+        "name": "종지기",
+        "weapon": "chain",
+        "cls": "mage",
+        "line": "등불을 내려쳐 빛을 울린다",
+        "play": "박자를 맞춰 찍고 울린다",
+        "axes": [
+          "무력화",
+          "빛 반경"
+        ],
+        "adv1": "soebuk",
+        "adv2": "meondong",
+        "lv1": 15,
+        "lv2": 45,
+        "trial_id": "trial_chain",
+        "trial": "바람 골 등불길"
+      }
+    },
+    "path_trial": false,
+    "_paths_note": "전직(g1.3.289, 시트 02 「전직」 24갈래): 레벨 15에 대표 기술(adv1)을 배우는 순간 그 갈래로 전직, 레벨 45에 둘째 기술(adv2). 바꾸기 = 야영지 단련 되돌리기(무료). path_trial = 전직 시험을 마쳐야 하나(시험 내용은 아직 없음 → false). 무기가 게임에 없는 갈래는 기술도 아직 없음."
   },
   "combo": {
     "_note": "좌클릭 연속 베기(Q3 1-4·1-6). 한 타 = 준비(windup) → 타격(active, 시작 순간 판정) → 마무리(recovery, 이동·대시로 끊김). 누르고 있거나 입력이 기억돼 있으면 chain_at(마무리 시작부터 초)에 다음 타. 3타째 뒤 chain_window 안에 다시 누르면 1타부터. range = 내 중심에서 적 몸 가장자리까지 닿는 거리(m), arc = 부채꼴 각도. 룬빛: 적을 1마리 이상 맞히면 rune_gain, 더 맞힌 적마다 rune_extra, 한 타 최대 rune_max. g1.3.107(성훈 님 12-21 「평타가 휙휙 파리채」): 대검 무게 — 준비 0.08 → 0.18·0.16·0.30초, 마무리 길게, 타마다 앞으로 내딛기 step(m, 준비 40%부터 판정까지). 한 바퀴(3타) 1.02 → 1.6초라 초당 피해·룬빛이 같게 배수(3.9 → 6.1)와 룬빛(rune_gain 10 → 16·extra 2 → 3·max 16 → 25)을 같은 비율로 올림. g1.3.111(성훈 님 12-21 「너무 어색 — 두 손으로도, 한 손으로도 무겁게」): 작가 동작을 제 박자로(view ActorView.COMBO_CLIPS) — 1·2타 한 손 무거운 베기, 3타 두 손 내려찍기(g1.3.128 제자리 — 뛰어오르지 않음, step 0.6 → 0.3). 준비 = 동작의 감기 그대로 0.30·0.29·0.47초, 한 바퀴 1.46 → 1.92초라 배수(1.9·2.05·3.45)·룬빛(16 → 20·3 → 4·25 → 33)을 다시 맞춤(같은 15초 허수아비 시험: 옛 초당 피해 82.5·룬빛 28.9 → 새 83.7·29.2 — 새 판은 21번 다 맞음, 옛 판은 28번 중 26).",
@@ -9013,6 +9425,234 @@
               "at": "last_strike"
             }
           }
+        },
+        "hwatotbul": {
+          "lv": 15,
+          "path": "gs.hwatotjigi",
+          "adv": 1,
+          "name": "잿불 제단",
+          "rune": "사름",
+          "gloss": "불살라 없앰",
+          "icon": "b_me",
+          "cost": 30,
+          "cd": 12.0,
+          "time": 1.4,
+          "cancel": 1.17,
+          "altar": true,
+          "strikes": [
+            {
+              "t": 0.95,
+              "shape": "circle",
+              "at": 0.0,
+              "radius": 4.5,
+              "mul": 1.2,
+              "knock": 0.6,
+              "break": 2.0
+            },
+            {
+              "t": 0.95,
+              "shape": "zone",
+              "kind": "fire",
+              "r": 4.5,
+              "time": 6.0,
+              "tick": 0.5,
+              "burn": 2.0,
+              "mul": 0.35,
+              "light": true,
+              "altar": true,
+              "ember_ps": 1.0,
+              "drag_t": 2.5,
+              "drag_mul": 0.12,
+              "max": 1
+            },
+            {
+              "t": 1.0,
+              "shape": "circle",
+              "at": 3.2,
+              "side": 0.0,
+              "radius": 1.2,
+              "mul": 0.3,
+              "knock": 2.0,
+              "launch": 0.6
+            },
+            {
+              "t": 1.0,
+              "shape": "circle",
+              "at": 1.6,
+              "side": 2.77,
+              "radius": 1.2,
+              "mul": 0.3,
+              "knock": 2.0,
+              "launch": 0.6
+            },
+            {
+              "t": 1.0,
+              "shape": "circle",
+              "at": -1.6,
+              "side": 2.77,
+              "radius": 1.2,
+              "mul": 0.3,
+              "knock": 2.0,
+              "launch": 0.6
+            },
+            {
+              "t": 1.0,
+              "shape": "circle",
+              "at": -3.2,
+              "side": 0.0,
+              "radius": 1.2,
+              "mul": 0.3,
+              "knock": 2.0,
+              "launch": 0.6
+            },
+            {
+              "t": 1.0,
+              "shape": "circle",
+              "at": -1.6,
+              "side": -2.77,
+              "radius": 1.2,
+              "mul": 0.3,
+              "knock": 2.0,
+              "launch": 0.6
+            },
+            {
+              "t": 1.0,
+              "shape": "circle",
+              "at": 1.6,
+              "side": -2.77,
+              "radius": 1.2,
+              "mul": 0.3,
+              "knock": 2.0,
+              "launch": 0.6
+            }
+          ],
+          "desc": "대검을 거꾸로 땅에 박으면 둘레 4.5m에 룬 고리가 새겨지고 불기둥 여섯이 솟아 둘레 적을 밀어낸다. 6초 동안 고리 안이 타오르며, 그 안에서 쓰는 대검 기술은 친 자리에 불길을 끌고 나간다. 고리 안에 서 있으면 불씨가 1초에 하나씩 찬다.",
+          "icon_new": "b_hwatotbul"
+        },
+        "deulbul": {
+          "lv": 45,
+          "path": "gs.hwatotjigi",
+          "adv": 2,
+          "name": "겁화",
+          "rune": "들불",
+          "gloss": "들에 번지는 불",
+          "icon": "auto_wave",
+          "cost": 36,
+          "cd": 16.0,
+          "time": 1.6,
+          "cancel": 1.34,
+          "dash": 6.0,
+          "dash_from": 0.6,
+          "dash_to": 1.0,
+          "strikes": [
+            {
+              "t": 0.55,
+              "shape": "circle",
+              "at": 0.0,
+              "radius": 3.0,
+              "mul": 1.5,
+              "knock": 1.6,
+              "break": 1.0
+            },
+            {
+              "t": 0.6,
+              "shape": "wake_fires",
+              "r0": 1.0,
+              "r1": 9.0,
+              "speed": 14.0,
+              "width": 1.6,
+              "mul": 3.0,
+              "knock": 1.0,
+              "reach": 18.0,
+              "fires": 3,
+              "pillar": {
+                "r": 1.8,
+                "mul": 1.5,
+                "knock": 1.2,
+                "launch": 0.8
+              }
+            }
+          ],
+          "desc": "땅에 있는 내 불(18m 안 셋까지)과 내 자리를 모두 깨운다. 불마다 사람 키 두 배의 불의 벽이 사방 9m로 달려 나가고, 두 벽이 부딪히는 자리에서는 불기둥이 솟는다. 나는 앞으로 6m 나아간다.",
+          "icon_new": "b_deulbul"
+        },
+        "hankal": {
+          "lv": 15,
+          "path": "gs.gareumkkun",
+          "adv": 1,
+          "name": "일도양단",
+          "rune": "한칼",
+          "gloss": "단 한 번의 칼질",
+          "icon": "skill_w",
+          "cost": 30,
+          "cd": 12.0,
+          "time": 1.4,
+          "cancel": 1.17,
+          "burn": true,
+          "kill_ember": 3,
+          "dash": 3.0,
+          "dash_from": 0.42,
+          "dash_to": 0.56,
+          "strikes": [
+            {
+              "t": 0.48,
+              "shape": "cone",
+              "length": 6.0,
+              "angle": 150,
+              "mul": 0.6,
+              "knock": 0.0,
+              "then": {
+                "delay": 0.3,
+                "shape": "cone",
+                "length": 6.0,
+                "angle": 150,
+                "mul": 6.6,
+                "knock": 1.0,
+                "break": 2.0,
+                "look": "late_cut"
+              }
+            }
+          ],
+          "desc": "칼을 감추듯 뒤로 돌렸다가 한 걸음에 적을 지나치며 앞 150° 6m를 단 한 번 벤다. 0.3초 뒤 벤 적이 모두 갈라진다. 불씨를 모두 태워 하나에 피해 +12%, 쓰러뜨리면 불씨 셋을 돌려받는다.",
+          "icon_new": "b_hankal"
+        },
+        "gareuma": {
+          "lv": 45,
+          "path": "gs.gareumkkun",
+          "adv": 2,
+          "name": "천지 양단",
+          "rune": "가르마",
+          "gloss": "둘로 갈라 낸 금",
+          "icon": "b_kalbaram",
+          "cost": 36,
+          "cd": 16.0,
+          "time": 1.6,
+          "cancel": 1.34,
+          "strikes": [
+            {
+              "t": 0.62,
+              "shape": "line",
+              "from": 0.5,
+              "length": 24.0,
+              "width": 3.0,
+              "mul": 3.0,
+              "knock": 0.4,
+              "then": {
+                "delay": 0.4,
+                "shape": "line",
+                "from": 0.5,
+                "length": 24.0,
+                "width": 3.4,
+                "mul": 6.0,
+                "knock": 1.6,
+                "launch": 0.6,
+                "break": 2.5,
+                "look": "sky_rift"
+              }
+            }
+          ],
+          "desc": "대검에 빛이 덧붙어 화면을 넘는 칼이 된다. 비스듬히 한 번 그어 앞 24m를 너비 3m로 가르고, 0.4초 뒤 갈라진 틈이 벌어지며 그 안의 빛이 터져 나와 한 번 더 벤다.",
+          "icon_new": "b_gareuma"
         }
       },
       "letters": {

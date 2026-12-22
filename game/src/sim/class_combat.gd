@@ -427,6 +427,24 @@ func _explode(pr: Dictionary, at: Vector2, direct: Enemy) -> void:
 # ------------------------------------------------------------------ 바닥에 남는 것
 
 ## p = balance 스킬 판정(shape zone). at = 놓을 자리.
+## 주인공이 서 있는 잿불 제단(없으면 {}).
+func altar_at(p: Vector2) -> Dictionary:
+	for z: Dictionary in zones:
+		if bool(z["altar"]) and p.distance_to(z["pos"]) <= float(z["r"]):
+			return z
+	return {}
+
+
+## 내가 땅에 놓은 불(겁화가 깨우는 불): 기술이 남긴 불길·제단, 가까운 차례로 최대 n.
+func my_fires(at: Vector2, reach: float, n: int) -> Array:
+	var out: Array = []
+	for z: Dictionary in zones:
+		if str(z["src"]) in ["skill", "auto"] and str(z["kind"]) == "fire" and at.distance_to(z["pos"]) <= reach:
+			out.append(z)
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return at.distance_squared_to(a["pos"]) < at.distance_squared_to(b["pos"]))
+	return out.slice(0, n)
+
+
 func add_zone(p: Dictionary, at: Vector2, src: String, key: StringName, dir := Vector2.RIGHT) -> Dictionary:
 	var z := {
 		"id": _next, "kind": str(p.get("kind", "fire")), "key": key, "src": src, "pos": at, "r": float(p.get("r", 3.0)),
@@ -445,6 +463,10 @@ func add_zone(p: Dictionary, at: Vector2, src: String, key: StringName, dir := V
 		"grow": float(p.get("grow", 0.0)), "r0": float(p.get("r", 3.0)), "auto_burst": bool(p.get("auto_burst", false)),
 		"link_fire": p.get("link_fire", {}), "link_t": 0.0, "burst": p.get("burst", {}), "small": bool(p.get("small", false)),
 		"launch": float(p.get("launch", 0.0)),
+		# 잿불 제단(g1.3.289 대검 전직 화톳지기): altar = 안에서 쓰는 대검 기술이 불길을 끌고 나감(World._resolve_skill_strike),
+		# ember_ps = 안에 서면 초당 불씨
+		"altar": bool(p.get("altar", false)), "ember_ps": float(p.get("ember_ps", 0.0)), "ember_acc": 0.0,
+		"drag_t": float(p.get("drag_t", 2.5)), "drag_mul": float(p.get("drag_mul", 0.12)),
 		"follow": bool(p.get("follow", false)), "drift": float(p.get("drift", 0.0)), "dir": dir,
 		"drift_left": float(p.get("drift_m", 6.0)),
 	}
@@ -506,6 +528,11 @@ func _tick_zones(dt: float) -> void:
 			z["r"] = float(z["r0"]) * (1.0 + float(z["grow"]) * clampf(age / maxf(float(z["time"]), 0.1), 0.0, 1.0))
 		if float(z["rune_ps"]) > 0.0 and w.player.pos.distance_to(z["pos"]) <= float(z["r"]):   # 큰 봉화: 안에서 룬빛이 빨리 참
 			w.player.add_rune(float(z["rune_ps"]) * dt)
+		if float(z["ember_ps"]) > 0.0 and w.player.pos.distance_to(z["pos"]) <= float(z["r"]):   # 잿불 제단: 안에서 불씨가 저절로 참
+			z["ember_acc"] = float(z["ember_acc"]) + float(z["ember_ps"]) * dt
+			while float(z["ember_acc"]) >= 1.0:
+				z["ember_acc"] = float(z["ember_acc"]) - 1.0
+				w.player.add_ember(1)
 		if not (z["link_fire"] as Dictionary).is_empty():
 			_tick_link_fire(z, dt)
 		if float(z["slow"]) > 0.0:

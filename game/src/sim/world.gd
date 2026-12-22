@@ -1976,6 +1976,12 @@ func _resolve_skill_strike() -> void:
 			"from": player.pos, "to": player.pos, "center": player.pos, "radius": float(p.get("r1", 6.0)), "shape": shp, "hits": 0,
 			"kills": 0, "reset": false, "aim": player.skill_to, "look": str(p.get("look", ""))})
 		return
+	if shp == "wake_fires":   # 겁화(g1.3.289 대검 전직 화톳지기 둘째): 땅에 있는 내 불과 내 자리에서 불의 벽이 사방으로 달림
+		var srcs := _wake_fires(p, key)
+		events.push(&"skill_strike", {"key": key, "i": i, "tick": player.skill_tick_n, "pos": player.pos, "dir": player.skill_dir,
+			"from": player.pos, "to": player.pos, "center": player.pos, "radius": float(p.get("r1", 9.0)), "shape": shp, "hits": 0,
+			"kills": 0, "reset": false, "aim": player.skill_to, "srcs": srcs})
+		return
 	if shp == "zone":   # 바닥에 남는 것(빛 기둥·화살비·문자·등불·불길) — 놓는 자리에 다른 문자가 있으면 읽힘
 		var at := origin
 		if p.has("side"):   # 나란히 놓는 덫·곁 봉화(덫 a, 봉화대)
@@ -2004,6 +2010,11 @@ func _resolve_skill_strike() -> void:
 	mods.ctx = {"i": i, "last": i == int(def.get("last_i", -1)) and not bool(p.get("split_of", false))}
 	var res := strike_area(sp, origin, sdir, "skill", key, {})
 	mods.ctx = {}
+	if not bool(def.get("altar", false)) and not combat.altar_at(player.pos).is_empty():   # 잿불 제단 안: 대검 기술이 불길을 끌고 나감
+		var al := combat.altar_at(player.pos)
+		var lr := maxf(float(res["r"]), (res["a"] as Vector2).distance_to(res["b"]) * 0.5)
+		combat.add_zone({"kind": "fire", "r": clampf(lr, 1.2, 3.5), "time": float(al.get("drag_t", 2.5)), "tick": 0.5, "burn": 2.0,
+			"mul": float(al.get("drag_mul", 0.12)), "light": true, "max": 6}, res["center"], "skill", key)
 	_skill_after(def, p, i, res, key, sdir)
 	mods.on_strike(def, p, i, res, key, sdir)
 	if int(res["hits"]) > 0 and not bool(def.get("burn", false)):
@@ -2033,6 +2044,35 @@ func _resolve_skill_strike() -> void:
 
 
 # ------------------------------------------------------------------ 기술 진화·룬 변형(g1.3.194, ArtForge가 입힌 칸을 읽음)
+
+## 겁화: 불의 벽 = 퍼지는 고리(SkillMods.ring_wave). 내 자리 + 가까운 내 불(최대 p.fires). 두 벽이 마주치는 자리(두 불 사이 가운데)에
+## 불기둥 판정(pillar) — 벽이 그 자리에 닿는 때. 돌려줌 = 벽이 나간 자리들(화면 연출용).
+func _wake_fires(p: Dictionary, key: StringName) -> Array:
+	var srcs: Array = [player.pos]
+	for z: Dictionary in combat.my_fires(player.pos, float(p.get("reach", 18.0)), int(p.get("fires", 3))):
+		if (z["pos"] as Vector2).distance_to(player.pos) > 1.5:
+			srcs.append(z["pos"])
+			z["left"] = maxf(float(z["left"]), 1.0)   # 깨운 불은 벽이 다 나갈 때까지 남음
+	var r1 := float(p.get("r1", 9.0))
+	var spd := maxf(float(p.get("speed", 14.0)), 1.0)
+	for c: Vector2 in srcs:
+		mods.ring_wave({"r0": float(p.get("r0", 1.0)), "r1": r1, "speed": spd, "width": float(p.get("width", 1.6)),
+			"mul": float(p.get("mul", 3.0)), "knock": float(p.get("knock", 1.0)), "look": "fire_wall"}, c, player.skill_dir, key)
+	var pl: Dictionary = p.get("pillar", {})
+	if not pl.is_empty():
+		for a in srcs.size():
+			for b in range(a + 1, srcs.size()):
+				var pa: Vector2 = srcs[a]
+				var pb: Vector2 = srcs[b]
+				var half := pa.distance_to(pb) * 0.5
+				if half > r1:
+					continue
+				var q := {"shape": "circle", "radius": float(pl.get("r", 1.8)), "mul": float(pl.get("mul", 1.5)),
+					"knock": float(pl.get("knock", 1.2)), "launch": float(pl.get("launch", 0.8)), "look": "fire_pillar"}
+				_pending.append({"t": maxf(half - float(p.get("r0", 1.0)), 0.0) / spd + 0.02, "p": q, "origin": (pa + pb) * 0.5,
+					"dir": player.skill_dir, "src": "skill", "key": key, "kind": "pillar"})
+	return srcs
+
 
 ## 근접 판정 뒤에 잇는 것: 남김(친 자리 장판) · 마지막 판정에서 터짐 · 되돌아옴 · 메아리 · 늘어남(앞으로 한 번 더).
 func _skill_after(def: Dictionary, p: Dictionary, i: int, res: Dictionary, key: StringName, sdir: Vector2) -> void:

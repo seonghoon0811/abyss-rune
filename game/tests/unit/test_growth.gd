@@ -335,9 +335,12 @@ func test_skill_book_items_have_icons_and_names() -> void:
 		# g1.3.191: 기본 Q = 1레벨 몸 기술(배운 채 시작), 몸 기술은 16레벨 안에 다 열림(시트 기술_기준)
 		var q := str(data.loadout(cid).get("skill_q", ""))
 		eq(int((pool[q] as Dictionary).get("lv", 0)), 1, "%s 기본 Q %s = 1레벨" % [cid, q])
-		for id: String in pool:
-			if str((pool[id] as Dictionary)["kind"]) == "art":
-				check(int((pool[id] as Dictionary)["lv"]) <= 16, "%s.%s 16레벨 안에 열림" % [cid, id])
+		for id: String in pool:   # 전직 기술(g1.3.289 path)은 빼고 — 대표 기술 15 · 둘째 기술 45(시트 02 전직)
+			var pd: Dictionary = pool[id]
+			if str(pd["kind"]) == "art" and str(pd.get("path", "")) == "":
+				check(int(pd["lv"]) <= 16, "%s.%s 16레벨 안에 열림" % [cid, id])
+			elif str(pd["kind"]) == "art":
+				eq(int(pd["lv"]), 15 if int(pd.get("adv", 1)) == 1 else 45, "%s.%s 전직 기술 레벨" % [cid, id])
 		# 직업 고르기 화면(주인공 없이 balance에서 바로) — g1.3.178 뒤 빈 이름이 나오던 것
 		var cs := ClassSelect.new()
 		cs.data = data

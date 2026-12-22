@@ -77,6 +77,11 @@ const SKILL_CLIPS := {
 	&"kalbaram": {"anim": "b_gale", "from": 0.0, "hit": 0.25, "one_hand": false, "warp": [[9.0, 1.0]], "until": 1.3},      # 좌·우·내려 세 번 칼바람
 	&"me": {"anim": "b_ram", "from": 0.0, "hit": 0.95, "one_hand": false, "warp": [[9.0, 1.0]], "until": 1.45, "glow": 1.0},  # 들어 버티며 불씨 모음 → 쇠메처럼
 	&"dorikkae": {"anim": "b_flurry", "from": 0.0, "hit": 0.15, "one_hand": false, "warp": [[9.0, 1.0]], "until": 1.27},   # 좌우 넷 → 한 바퀴
+	# g1.3.289 대검 전직 기술 넷 — 그래픽 멈춤(12-23)이라 있는 동작을 빌려 씀(연출 전). 시트 02 기술_동작의 자세로 다시 굽기 남음.
+	&"hwatotbul": {"anim": "b_ram", "from": 0.0, "hit": 0.95, "one_hand": false, "warp": [[9.0, 1.0]], "until": 1.4, "glow": 1.0},   # 빌림: 파성추(들어 올려 박음)
+	&"deulbul": {"anim": "gs_swing", "from": 0.0, "hit": 0.55, "one_hand": false, "warp": [[9.0, 1.0]], "until": 1.6},             # 빌림: 두 손 휩쓸기
+	&"hankal": {"anim": "b_exec", "from": 0.0, "hit": 0.48, "one_hand": true, "warp": [[9.0, 1.0]], "until": 1.4},                 # 빌림: 단죄(감았다 휩쓸기)
+	&"gareuma": {"anim": "b_shatter", "from": 0.0, "hit": 0.36, "one_hand": false, "warp": [[0.36, 0.58], [9.0, 1.0]], "until": 1.6},   # 빌림: 대지 분쇄(박고 끌어 올림)
 }
 ## 룬 문자 동작(g1.3.125): 규칙에 glyph가 있으면 키 대신 글자로 고름. 글자 = 칼이 실제로 그은 궤적(성훈 님 15:55 「모션에 맞게」).
 ## 가름 = 칼 연속베기(Sword_Combo) 앞 두 베기: 바깥으로 휩쓸고(0.27) 되돌려 낮게 휩씀(0.62) → 엇갈린 두 초승달 획.
