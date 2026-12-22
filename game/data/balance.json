@@ -1799,8 +1799,8 @@
     "elite_dmg": 1.0,
     "act_boss_hp": 56,
     "camp_calm_r": 100,
-    "camp_calm_max": 2,
-    "camp_calm_gap": 24,
+    "camp_calm_max": 4,
+    "camp_calm_gap": 16,
     "camp_calm_kinds": [
       "beast",
       "hound"
