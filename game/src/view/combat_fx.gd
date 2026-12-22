@@ -14,19 +14,19 @@ const TELEGRAPH_SHADER: Shader = preload("res://src/view/shaders/telegraph.gdsha
 ## 타마다 칼 궤적 모양: [안쪽 반지름 비율, 기울기(도, +면 오른쪽이 높음), 휘두르는 방향(1 = 오른쪽→왼쪽), 높이(m),
 ##   칼끝이 다 지나가는 시간(초), 남는 시간(초)]
 const SLASH_STYLE := [
-	[0.42, 14.0, 1.0, 1.05, 0.075, 0.2],   # 1타: 오른 어깨 위에서 왼쪽 아래로 비껴 베기(heavy_a)
-	[0.42, -16.0, -1.0, 1.0, 0.075, 0.2],  # 2타: 왼쪽 아래에서 오른쪽 위로 올려 베기(heavy_b)
-	[0.36, 4.0, 1.0, 0.95, 0.11, 0.26],    # 3타: 몸을 돌려 넓게 휩쓸기(heavy_c) + 땅 충격 고리
-	[0.3, -6.0, -1.0, 1.0, 0.09, 0.3],     # 처형 베기(W): 왼쪽에서 오른쪽으로 크게 300° 휩쓸기(g1.3.53) — 칼이 휘두르기 시작할 때(0.42초) 띄워 0.09초에 칼을 따라 돈다
+	[0.42, 14.0, 1.0, 1.05, 0.075, 0.2, 1.0],   # 1타: 한 손으로 오른 어깨 위에서 왼쪽 아래로 비껴 베기(heavy_a)
+	[0.36, 4.0, 1.0, 0.95, 0.11, 0.26, 1.0],    # 2타: 한 손으로 몸을 낮춰 넓게 휩쓸기(heavy_c, g1.3.111)
+	[0.3, 80.0, 1.0, 0.95, 0.07, 0.24, 0.62],   # 3타: 제자리에서 두 손으로 머리 위에서 앞 땅으로 내려찍기(sword_attack_rm, g1.3.128) — 세운 호 + 땅 갈라짐
+	[0.3, -6.0, -1.0, 1.0, 0.09, 0.3, 1.0],     # 처형 베기(W): 왼쪽에서 오른쪽으로 크게 300° 휩쓸기(g1.3.53) — 칼이 휘두르기 시작할 때(0.42초) 띄워 0.09초에 칼을 따라 돈다
 ]
-## 칸: [안쪽 반지름 비율, 기울기°, 방향(±1), 높이 m, 휩쓰는 초, 남는 초]
+## 칸: [안쪽 반지름 비율, 기울기°, 방향(±1), 높이 m, 휩쓰는 초, 남는 초, 반지름 배율(세운 호는 작게)]
 const POOL_SLASH := 4
 const SMOKE_HOLD := 0.4   ## 칼 궤적 연기 꼬리가 빛 겹보다 더 남는 초(g1.3.58)
 const POOL_RING := 10   ## 스킬(대지 가르기 고리 줄·룬 폭발 겹고리)까지 넉넉히
 const POOL_SPARK := 8
 const POOL_ASH := 6
 const POOL_NUM := 24
-const POOL_TELE := 6
+const POOL_TELE := 48   ## g1.3.110 보스 기술: 고리 셋·분출 넷 → g1.3.129 결정 가시 18·빛줄기 12·남는 장판이 한꺼번에
 const POOL_STREAK := 4
 
 var impact: GroundImpact   ## 흙먼지 연기 묶음(SkillFx가 넣어 줌) — 적이 재로 부서질 때(g1.3.60)
@@ -182,7 +182,7 @@ func slash(at: Vector3, dir: Vector2, combo: int, reach: float, arc: float, tint
 	var st: Array = SLASH_STYLE[clampi(combo, 0, SLASH_STYLE.size() - 1)]
 	var i := _take("slash", POOL_SLASH)
 	var mi := _slash[i]
-	var r1 := reach * 0.92
+	var r1 := reach * 0.92 * float(st[6])
 	mi.mesh = _sector_mesh(r1 * float(st[0]), r1, arc + 20.0, float(st[1]))
 	mi.position = at + Vector3(0, float(st[3]), 0)
 	mi.rotation = Vector3(0, -dir.angle(), 0)
@@ -274,7 +274,12 @@ func ash_burst(at: Vector3, height: float, scale_k: float) -> void:
 
 ## 피해 숫자. crit = 치명타(금빛·크게), to_player = 내가 맞은 피해(어두운 붉은 잿빛, 작게).
 ## auto = 자동 스킬 숫자(작고 옅은 금빛 — 평타·스킬 숫자를 가리지 않게).
+var _num_side := 1.0
+
+
 func number(at: Vector3, value: float, crit: bool, to_player := false, auto := false) -> void:
+	if not Settings.show_number(crit, to_player):   # 설정 「피해 숫자」(g1.3.131)
+		return
 	var i := _take("num", POOL_NUM)
 	var l := _nums[i]
 	l.text = str(roundi(value))
@@ -290,10 +295,13 @@ func number(at: Vector3, value: float, crit: bool, to_player := false, auto := f
 	else:
 		l.modulate = Color(0.94, 0.9, 0.82)
 		_num_scale[i] = 1.0
-	l.position = at + Vector3(randf_range(-0.25, 0.25), 0.0, randf_range(-0.25, 0.25))
+	# 화면 왼쪽·오른쪽으로 번갈아(카메라 yaw 45° → 화면 가로 = 월드 (1, 0, -1)/√2), 위로는 조금만
+	_num_side = -_num_side
+	var side := Vector3(0.7071, 0.0, -0.7071) * _num_side
+	l.position = at + side * randf_range(0.45, 0.7) + Vector3(0, randf_range(-0.1, 0.1), 0)
 	l.visible = true
 	_num_t[i] = 0.0
-	_num_v[i] = Vector3(randf_range(-0.5, 0.5), 2.4, randf_range(-0.5, 0.5))
+	_num_v[i] = side * randf_range(0.8, 1.3) + Vector3(0, 1.6, 0)
 
 
 ## 적 공격 예고(네임드·보스): owner = 적 id(맞거나 죽으면 cancel_telegraph), reach·arc = 공격 범위, life = 준비 시간.
@@ -304,12 +312,78 @@ func telegraph(owner: int, at: Vector3, dir: Vector2, reach: float, arc: float, 
 	var m := mi.material_override as ShaderMaterial
 	m.set_shader_parameter(&"reach", reach)
 	m.set_shader_parameter(&"arc_deg", arc)
+	m.set_shader_parameter(&"inner", 0.0)
+	m.set_shader_parameter(&"rect_w", 0.0)
+	m.set_shader_parameter(&"edge_w", 2.2 if Settings.enemy_outline else 1.0)
 	mi.position = at + Vector3(0, 0.04, 0)
 	mi.rotation = Vector3(0, -dir.angle(), 0)
 	mi.visible = true
 	_tele_t[i] = 0.0
 	_tele_life[i] = maxf(life, 0.05)
 	_tele_owner[i] = owner
+
+
+## 보스·네임드 기술 예고(g1.3.110): 굳힌 공격 모양 그대로 땅에 — 원·고리(안쪽 안전)·부채꼴·돌진 띠. life초에 가득 차면 판정.
+func telegraph_order(owner: int, o: Dictionary, life: float) -> void:
+	var i := _take("tele", POOL_TELE)
+	var mi := _tele[i]
+	var c: Vector2 = o["center"]
+	var dir: Vector2 = o["dir"]
+	var m := mi.material_override as ShaderMaterial
+	var shape := str(o["shape"])
+	var inner := 0.0
+	var rect_w := 0.0
+	var reach := float(o.get("r", 2.5))
+	var arc := 360.0
+	match shape:
+		"ring":
+			inner = float(o["r0"])
+			mi.mesh = _sector_mesh(inner, reach, 360.0, 0.0)
+		"cone":
+			reach = float(o["length"])
+			arc = float(o["angle"])
+			mi.mesh = _flat_sector(reach, arc)
+		"line":
+			reach = float(o["length"])
+			rect_w = float(o["width"])
+			mi.mesh = _flat_rect(reach, rect_w)
+		_:
+			mi.mesh = _flat_sector(reach, 360.0)
+	m.set_shader_parameter(&"reach", reach)
+	m.set_shader_parameter(&"arc_deg", arc)
+	m.set_shader_parameter(&"inner", inner)
+	m.set_shader_parameter(&"rect_w", rect_w)
+	mi.position = Vector3(c.x, 0.05, c.y)
+	mi.rotation = Vector3(0, -dir.angle(), 0)
+	mi.visible = true
+	_tele_t[i] = 0.0
+	_tele_life[i] = maxf(life, 0.05)
+	_tele_owner[i] = owner
+
+
+## 땅에 붙은 띠(돌진 예고): 몸 쪽 0 → 끝 1(UV.y), 폭 방향 UV.x. +X가 앞.
+func _flat_rect(length: float, width: float) -> ArrayMesh:
+	var key := "R%.2f|%.2f" % [length, width]
+	if _slash_meshes.has(key):
+		return _slash_meshes[key]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var segs := 12
+	var hw := width * 0.5
+	for k in segs:
+		var v0 := float(k) / segs
+		var v1 := float(k + 1) / segs
+		var p00 := Vector3(v0 * length, 0, -hw)
+		var p01 := Vector3(v1 * length, 0, -hw)
+		var p10 := Vector3(v0 * length, 0, hw)
+		var p11 := Vector3(v1 * length, 0, hw)
+		for v: Array in [[p00, Vector2(0, v0)], [p01, Vector2(0, v1)], [p11, Vector2(1, v1)],
+				[p00, Vector2(0, v0)], [p11, Vector2(1, v1)], [p10, Vector2(1, v0)]]:
+			st.set_uv(v[1])
+			st.add_vertex(v[0])
+	var mesh := st.commit()
+	_slash_meshes[key] = mesh
+	return mesh
 
 
 func cancel_telegraph(owner: int) -> void:

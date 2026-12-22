@@ -58,7 +58,12 @@ func _init() -> void:
 
 
 func cycle() -> void:
-	level = (level + 1) % LEVELS.size()
+	set_level((level + 1) % LEVELS.size())
+
+
+## 사람이 고른 단계(설정 쪽 ◀ ▶ · F4). 저장하고 자동 낮춤을 끈다.
+func set_level(l: int) -> void:
+	level = clampi(l, 0, LEVELS.size() - 1)
 	chosen = true
 	_save()
 
@@ -183,6 +188,14 @@ func apply(viewport: Viewport, sun: DirectionalLight3D, env: Environment) -> voi
 	env.volumetric_fog_enabled = fp and bool(p[10])
 	RenderingServer.directional_shadow_atlas_set_size(int(p[6]), true)
 	RenderingServer.directional_soft_shadow_filter_set_quality(int(p[7]) as RenderingServer.ShadowQuality)
+	# g1.3.167: 불빛(점광) 그림자 지도 — 기본 칸 나눔(2·4·16·64)은 화면에 크게 보이는 불일수록 큰 칸이라 걷는 동안 불이 칸을
+	# 옮겨 다니며 그림자 해상도가 바뀌었다(그림자가 넓어졌다 좁아졌다·가장자리 계단). 네 구역 모두 4칸 → 모든 불이 같은 크기 칸.
+	# 거르기 품질도 달그림자와 같게(기본 '낮음'은 FSR로 늘리면 철망 점무늬).
+	viewport.positional_shadow_atlas_size = int(p[6])
+	viewport.positional_shadow_atlas_16_bits = true
+	for q in 4:
+		viewport.set_positional_shadow_atlas_quadrant_subdiv(q, Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_4)
+	RenderingServer.positional_soft_shadow_filter_set_quality(int(p[7]) as RenderingServer.ShadowQuality)
 	env.glow_enabled = bool(p[5])
 	var mode := int(p[0])
 	sun.shadow_enabled = mode >= 0

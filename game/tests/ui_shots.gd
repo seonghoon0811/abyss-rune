@@ -60,13 +60,32 @@ func _run() -> void:
 	await _frames(2)
 	await _shot("u2_fight")
 
-	_hud.menu.graphics_label = "상"
+	# g1.3.131 메뉴: 설정(화면·전투 보기·키) · 조작 · 확인 창
+	_hud.menu.graphics_label = "그래픽 상"
 	_hud.menu.open()
-	_hud.menu.set("_show_keys", true)
 	_hud.menu.set("_hover", 1)
-	_hud.menu.queue_redraw()
-	await _frames(4)
+	await _frames(3)
 	await _shot("u3_menu")
+	_hud.menu.set("_page", "settings")
+	for t: String in ["screen", "combat", "bind"]:
+		_hud.menu.set("_tab", t)
+		_hud.menu.queue_redraw()
+		await _frames(3)
+		await _shot("u3_set_" + t)
+	_hud.menu.set("_capture", "skill_q")
+	_hud.menu.queue_redraw()
+	await _frames(3)
+	await _shot("u3_set_bind_wait")
+	_hud.menu.set("_capture", "")
+	_hud.menu.set("_page", "keys")
+	_hud.menu.queue_redraw()
+	await _frames(3)
+	await _shot("u3_keys")
+	_hud.menu.set("_page", "")
+	_hud.menu.set("_confirm", "restart")
+	_hud.menu.queue_redraw()
+	await _frames(3)
+	await _shot("u3_confirm")
 	_hud.menu.close()
 
 	# 큰 지도: 들판 전체를 가 본 것으로 칠해 겹쳐 보기 모습을 본다
@@ -123,6 +142,24 @@ func _run() -> void:
 		_hud.dock.set_hover(["char", "bag", "skills"].find(k2))
 		await _frames(6)
 		await _shot("u8_win_" + k2)
+	# g1.3.133: 캐릭터 창 풍선(무기 = 룬 그릇 칸 · 투구 칸) · 짐 창 탭(룬 · 기록 — 읽은 기록 둘을 넣어 봄)
+	_hud.window.open("char")
+	await _frames(4)
+	for hv: Array in [["u8_char_tip_weapon", Vector2(64, 446)], ["u8_char_tip_helm", Vector2(64, 160)]]:
+		_hud.window.set("_mouse", hv[1])
+		_hud.window.queue_redraw()
+		await _frames(3)
+		await _shot(str(hv[0]))
+	var recs := _world.data.map("dungeon_01").markers_of("record")
+	for i in mini(2, recs.size()):
+		_world.records_read["dungeon_01/" + str(recs[i]["id"])] = true
+	_hud.window.open("bag")
+	_hud.window.set("_mouse", Vector2(-1, -1))
+	for tab: String in ["rune", "record"]:
+		_hud.window.bag_tab = tab
+		await _frames(3)
+		await _shot("u8_bag_" + tab)
+	_hud.window.bag_tab = "gear"
 	_hud.window.close()
 	_hud.dock.set_hover(-1)
 	var lv := _world.player.level

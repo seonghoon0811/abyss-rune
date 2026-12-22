@@ -7,14 +7,19 @@ extends RefCounted
 const BALANCE_PATH := "res://data/balance.json"
 const INPUT_PATH := "res://data/input.json"
 const MAP_DIR := "res://data/maps"
+const NPCS_PATH := "res://data/npcs.json"   ## 야영지 사람 말 걸기(NPC 상호작용 기준서 v1)
 
 var balance: Dictionary = {}
 var input: Dictionary = {}
+var npcs: Dictionary = {}   ## npcs.json people — 말 걸 수 있는 사람(talk 키 → 이름·인사말·화제·시설)
 var errors: PackedStringArray = []
 var warnings: PackedStringArray = []
 var _maps: Dictionary = {}   ## id → MapDef (한 번 읽으면 재사용)
 var map_seed: int = 1        ## 만들어 쓰는 지도(던전)의 시드. 판(World)마다 정한다
 var _generated: Dictionary = {}   ## 만들어 쓰는 지도 id → true
+## 지금 직업(g1.3.113, 직업 3종 기준서): balance classes.<직업>에 같은 이름 칸(player·combo·dash·skills·auto·ward…)이 있으면
+## section()이 그 칸을 돌려준다 — 직업마다 다른 수치를 규칙 코드를 고치지 않고 바꿔 끼운다. 광전사는 맨 위 칸 그대로.
+var class_id: String = "berserker"
 
 
 ## 기본 데이터 파일을 읽어 검사한 결과. ok()가 false면 게임을 시작하지 않는다.
@@ -22,12 +27,44 @@ static func load_default() -> GameData:
 	var data := GameData.new()
 	data.balance = data._read_json(BALANCE_PATH)
 	data.input = data._read_json(INPUT_PATH)
+	data.npcs = data._read_json(NPCS_PATH).get("people", {})
 	data._check()
 	if data.ok():
 		for map_id: String in data.balance["world"]["maps"]:
 			data.map(map_id)
 		data.map(str(data.balance["world"]["start_map"]))
 	return data
+
+
+## 지도 id → 적 레벨 범위 Vector2i(낮음, 높음). data/world.json 마디의 map·lv("3~6")를 읽는다(세계 구조 스레드가 정하는 값 —
+## 여기서는 읽기만). 같은 지도가 여러 마디에 있으면 처음 것. 한 번 읽고 기억한다.
+static var _map_lv: Dictionary = {}
+static var _map_lv_read := false
+const WORLD_PATH := "res://data/world.json"
+
+
+static func map_levels() -> Dictionary:
+	if _map_lv_read:
+		return _map_lv
+	_map_lv_read = true
+	if not FileAccess.file_exists(WORLD_PATH):
+		return _map_lv
+	var w: Variant = JSON.parse_string(FileAccess.get_file_as_string(WORLD_PATH))
+	if not w is Dictionary:
+		return _map_lv
+	for n: Variant in (w as Dictionary).get("nodes", []):
+		if not n is Dictionary:
+			continue
+		var m := str((n as Dictionary).get("map", ""))
+		var lv := str((n as Dictionary).get("lv", ""))
+		if m == "" or lv == "" or _map_lv.has(m):
+			continue
+		var parts := lv.split("~")
+		var lo := parts[0].strip_edges().to_int()
+		var hi := parts[parts.size() - 1].strip_edges().to_int()
+		if lo >= 1 and hi >= lo:
+			_map_lv[m] = Vector2i(lo, hi)
+	return _map_lv
 
 
 ## 시험용: 사전을 바로 넣어 만든다(수치를 바꾼 판을 돌릴 때).
@@ -47,6 +84,11 @@ func str_of(path: String) -> String:
 			return ""
 		node = (node as Dictionary)[key]
 	return str(node)
+
+
+## 말 걸 수 있는 사람 하나(없으면 빈 사전).
+func person(who: String) -> Dictionary:
+	return npcs.get(who, {})
 
 
 func ok() -> bool:
@@ -83,7 +125,20 @@ func set_map_seed(s: int) -> void:
 
 
 func section(name: String) -> Dictionary:
+	var cl: Dictionary = (balance.get("classes", {}) as Dictionary).get(class_id, {})
+	if cl.has(name) and cl[name] is Dictionary:
+		return cl[name]
 	return balance.get(name, {})
+
+
+## 직업 목록(고르는 차례대로)과 직업 하나의 정보(이름·출신·말·특색·무기).
+func class_ids() -> Array:
+	return (balance.get("classes", {}) as Dictionary).get("order", ["berserker"])
+
+
+func class_info(cid: String = "") -> Dictionary:
+	return (balance.get("classes", {}) as Dictionary).get(cid if cid != "" else class_id, {})
+
 
 
 ## 점으로 이은 경로의 숫자. 시작할 때 한 번 읽는 용도(매 프레임 쓰지 않는다).
@@ -108,8 +163,17 @@ func describe_problems() -> String:
 
 func _check() -> void:
 	DataSchema.validate(balance, DataSchema.BALANCE, "", errors, warnings)
+	# 직업 칸: 맨 위와 같은 이름 칸은 같은 기준으로 검사(직업 전용 칸은 test_classes.gd가 확인)
+	var classes: Dictionary = balance.get("classes", {})
+	for cid: Variant in classes:
+		if str(cid).begins_with("_") or not classes[cid] is Dictionary:
+			continue
+		for name: String in ["player", "dash", "combo"]:
+			if (classes[cid] as Dictionary).has(name):
+				DataSchema.validate(classes[cid][name], DataSchema.BALANCE[name], "classes.%s.%s" % [cid, name], errors, warnings)
 	if not input.is_empty():
 		DataSchema.validate(input, DataSchema.INPUT, "input", errors, warnings)
+	errors.append_array(NpcTalk.check(npcs))
 
 
 func _read_json(path: String) -> Dictionary:

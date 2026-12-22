@@ -65,13 +65,18 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng) -> Ar
 				continue   # g1.3.70: 약탈단이 지키는 등불(거점)은 안전한 원이 아니다 — 되찾은 뒤에야 켜진다
 			avoid.append(MapDef.marker_pos(mk))
 			avoid_r.append(safe)
+	# g1.3.165(성훈 님 지적 1·19번 「사람 바로 곁에 적」): 우리에 갇힌 사람을 뺀 모든 사람(NPC) 둘레는 비운다 — 지하 피난민·광부 야영지도
+	var npc_clear := float(s.get("npc_clear", 16.0))
+	for at in npc_spots(map):
+		avoid.append(at)
+		avoid_r.append(npc_clear)
 	var count_by_zone: Dictionary = {}
 	var placed := 0
 	for p in cands:
 		var z := map.zone_at(p)
 		var zi := map.zones.find(z) if not z.is_empty() else 1
-		if map.kind == "field" and zi <= 0:
-			continue   # 야영지(첫 구역) 안에는 없음
+		if (map.kind == "field" and zi <= 0) or bool(z.get("camp", false)):
+			continue   # 야영지(들판 첫 구역·camp 표시 구역) 안에는 없음
 		var bad := false
 		var zsafe := float(z.get("safe", safe)) if not z.is_empty() else safe
 		for i in avoid.size():
@@ -309,6 +314,16 @@ static func _dense_candidates(map: MapDef, nav: NavGrid) -> Array[Vector2]:
 					out.append(p)
 			x += 3.0
 		y += 3.0
+	return out
+
+
+## 적이 오지 않는 사람 자리(우리에 갇힌 사람 = until 은 뺌).
+static func npc_spots(map: MapDef) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for pr: Dictionary in map.props:
+		if str(pr.get("m", "")) != "npc" or pr.has("until"):
+			continue
+		out.append(Vector2(float(pr["at"][0]), float(pr["at"][1])))
 	return out
 
 

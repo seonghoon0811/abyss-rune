@@ -353,13 +353,15 @@ func _draw_area() -> void:
 	for zi in m.zones.size():
 		var z: Dictionary = m.zones[zi]
 		var zc := _zone_center(z)
+		if z.has("label_at"):
+			zc = Vector2(float(z["label_at"][0]), float(z["label_at"][1]))   # 지도에 적은 이름 자리(대표 구조물 곁)
 		if zc == Vector2.INF or not minimap.is_seen(zc):
 			continue
 		var sp := _to_screen(zc)
 		var camp := zi == 0 and m.kind == "field"
 		var name := str(z.get("name", ""))
-		if sp.distance_to(center) < 40.0 and not camp:
-			sp.y -= 46.0   # 내 화살표 위에 얹지 않게 위로 비킴(지금 있는 구역도 이름이 보이게)
+		# g1.3.169(성훈 님 지적 16번): 이름은 그 장소 자리에 고정 — 예전엔 내 화살표 40px 안이면 위로 비켜서
+		# 걸을 때마다 이름이 위아래로 옮겨 다녔다. 화살표가 글자 위에 그려지므로 가려지지 않는다.
 		_label(sp, name, 22 if camp else 18, GOLD if camp else Color(0.86, 0.78, 0.62), placed, true)
 	# 표식
 	for mk in m.markers:
@@ -387,6 +389,8 @@ func _draw_area() -> void:
 				_label(sp2 + Vector2(0, -16), ("▼ " if down else "▲ ") + txt, 15, Color(0.82, 0.88, 1.0), placed, false)
 			"rest":
 				draw_circle(sp2, 5.0, Color(0.5, 1.0, 0.6))
+	# 적 점(g1.3.132 QA): 작은 지도와 같은 규칙(가까운 적만)
+	Minimap.draw_enemy_dots(self, world, _to_screen, Vector2.ZERO, 0.0, 1.4)
 	# 돌아가는 문(귀환)
 	if not world.portal.is_empty() and m.id == world.data.str_of("world.start_map"):
 		var pp := _to_screen(world.portal["at"])

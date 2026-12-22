@@ -816,6 +816,7 @@ static func _realize(raw: Dictionary, g: Dictionary, rooms: Array, rng: RandomNu
 	var props: Array = []
 	_place_lamp(rooms, areas, markers, props, str(names.get("lamp", "묘역 중턱")))
 	_place_records(rooms, areas, markers, props, g.get("records", []) as Array, look)
+	_place_finds(rooms, areas, markers, g.get("finds", []) as Array)
 	if g.has("dark"):
 		_place_lights(rooms, areas, markers, props, float((g["dark"] as Dictionary).get("light_r", 7.0)))
 	var entry := rooms[0] as Room
@@ -829,14 +830,18 @@ static func _realize(raw: Dictionary, g: Dictionary, rooms: Array, rng: RandomNu
 			if ((rooms[k] as Room).center - entry.center).normalized().dot(d) > 0.72:
 				clear = false   # 이 쪽으로 통로가 나 있다(약 44° 안)
 		var c := entry.center + d * entry.r * 0.55
-		if not clear or not _in_room(areas, entry.id, c + d * 2.4) or not _in_room(areas, entry.id, c - d * 3.4):
+		if not clear or not _in_room(areas, entry.id, c + d * 2.4) or not _in_room(areas, entry.id, c - d * 5.0):
 			continue
-		landmarks.append({"id": "arrival_stair", "look": "crypt_stair", "at": _v(c), "r": 2.1, "h": 4.0,
+		landmarks.append({"id": "arrival_stair", "look": "crypt_stair", "at": _v(c), "r": STAIR_R, "h": 4.0,
 			"yaw": snappedf(rad_to_deg(atan2(-d.x, -d.y)), 0.1)})
-		spawn = c - d * 3.3
+		# g1.3.163(성훈 님 12-21 「계단 위에 서도 안 올라간다」): 예전엔 출구(c - 1.2d, 반지름 1.4)가 계단 막힘(반지름 2.1)
+		# 안쪽이라 몸(여백 0.4)이 닿을 수 없었다 — 던전·균열 다섯 곳 모든 시드에서 위로 나갈 수 없었다.
+		# 출구 = 계단 발치(막힘 + 몸 여백 바로 앞)에 두고, 시작 자리는 그보다 한 걸음 더 떨어뜨려 도착하자마자 나가지 않게.
+		var foot := c - d * (STAIR_R + STAIR_FOOT)
+		spawn = c - d * 4.7
 		if not back.is_empty():
-			markers.append({"id": "back", "type": "exit", "to": str(back.get("to", "field_01")), "at": _v(c - d * 1.2),
-				"r": 1.4, "arrive": back.get("at", []), "look": "stair", "name": str(back.get("name", "위로"))})
+			markers.append({"id": "back", "type": "exit", "to": str(back.get("to", "field_01")), "at": _v(foot),
+				"r": 1.0, "arrive": back.get("at", []), "look": "stair", "name": str(back.get("name", "위로"))})
 		break
 	return {
 		"_note": "DungeonGen이 조리법(generate)과 시드로 만든 지도",
@@ -849,6 +854,10 @@ static func _realize(raw: Dictionary, g: Dictionary, rooms: Array, rng: RandomNu
 			"dead_empty": _dead_empty(rooms), "graph": _graph(rooms)},
 	}
 
+
+## 내려온 계단 막힘 반지름(m)과 출구를 그 밖 어디에 두나(막힘 가장자리에서 몸 여백 0.4 + 반 걸음).
+const STAIR_R := 2.1
+const STAIR_FOOT := 0.75
 
 ## 모양별로 가운데에서 가장자리까지 거리(반지름 배수): [축 방향, 대각선 방향].
 const EXTENT := {
@@ -1277,6 +1286,80 @@ static func _place_records(rooms: Array, areas: Array, markers: Array, props: Ar
 		props.append({"m": str(RECORD_LOOK.get(look, "rune_stone")), "at": _v(best), "yaw": 45, "r": 0.5, "h": 1.6, "pool": pool})
 		taken.append(best)
 		n += 1
+
+
+## 탐험 상호작용(g1.3.126, 6단계 월드 설계안 v2 7-2 「던전 한 판 = 보스 1 + 곁길 1~2 그릇, 다른 것 6~10」): 조리법 finds의
+## 주검·비석·잔해(밑에 묻힌 것 hides)를 큰길 방(입구·쉼터·보스방 빼고) 앞쪽부터 하나씩, 통로가 덜 난 가장자리에 둔다.
+## 등불·기록·다른 상호작용과 6m 넘게. 모자라면 곁방에도. 표식 type 'interact' — 규칙 Interacts, 그림 InteractView.
+static func _place_finds(rooms: Array, areas: Array, markers: Array, finds: Array) -> void:
+	if finds.is_empty():
+		return
+	var taken: Array[Vector2] = []
+	for mk: Dictionary in markers:
+		if str(mk.get("type", "")) in ["lamp", "record", "reward", "exit"]:
+			taken.append(Vector2(float(mk["at"][0]), float(mk["at"][1])))
+	var cands: Array[Room] = []
+	for r: Room in rooms:
+		if r.role in ["room", "hall"] and r.main_index > 0:   # 감독 회랑(gallery)은 높이 떠 있어 빼다
+			cands.append(r)
+	cands.sort_custom(func(x: Room, y: Room) -> bool: return x.main_index < y.main_index)
+	for r: Room in rooms:
+		if r.role == "branch":
+			cands.append(r)
+	var n := 0
+	# 한 바퀴에 방마다 하나씩 — 모자라면 다음 바퀴(큰 방은 둘째·셋째 자리), 가장자리 거리도 바꿔 가며
+	for pass_i: int in 4:
+		for r in cands:
+			if n >= finds.size():
+				break
+			var best := _find_spot(rooms, areas, r, taken, float([0.55, 0.42, 0.68, 0.3][pass_i]))
+			if best == Vector2.INF:
+				continue
+			_add_find(markers, finds[n], "x%d" % n, best, r)
+			taken.append(best)
+			n += 1
+
+
+static func _find_spot(rooms: Array, areas: Array, r: Room, taken: Array[Vector2], k: float) -> Vector2:
+	var best := Vector2.INF
+	var best_score := 9.0
+	for d0: Vector2 in [Vector2(1, -1), Vector2(-1, -1), Vector2(1, 0), Vector2(0, -1), Vector2(-1, 0),
+			Vector2(1, 1), Vector2(0, 1), Vector2(-1, 1)]:
+		var d := d0.normalized()
+		var score := -1.0
+		for j: int in r.links:
+			score = maxf(score, ((rooms[j] as Room).center - r.center).normalized().dot(d))
+		if score > 0.75:
+			continue
+		var p := r.center + d * r.r * k
+		if not _in_room(areas, r.id, p) or not _in_room(areas, r.id, p + d * 1.6):
+			continue
+		var near := false
+		for t in taken:
+			if p.distance_to(t) < 5.0:
+				near = true
+		if near:
+			continue
+		if score < best_score - 0.05:
+			best_score = score
+			best = p
+	return best
+
+
+static func _add_find(markers: Array, f: Dictionary, fid: String, best: Vector2, r: Room) -> void:
+	var yaw := rad_to_deg(atan2(r.center.x - best.x, r.center.y - best.y))   # 방 가운데를 봄
+	var mk := {"id": fid, "type": "interact", "what": str(f.get("what", "remains")), "at": _v(best), "yaw": yaw,
+		"name": str(f.get("name", "")), "title": str(f.get("title", "")), "text": str(f.get("text", ""))}
+	if f.has("look"):
+		mk["look"] = str(f["look"])
+	markers.append(mk)
+	if f.has("hides"):
+		var h: Dictionary = f["hides"]
+		var hk := {"id": fid + "h", "type": "interact", "what": str(h.get("what", "cache")), "at": _v(best), "yaw": yaw,
+			"name": str(h.get("name", "")), "title": str(h.get("title", "")), "text": str(h.get("text", "")), "hidden_by": fid}
+		if h.has("look"):
+			hk["look"] = str(h["look"])
+		markers.append(hk)
 
 
 ## 작은 심연의 빛 결정(g1.3.76, 세계 구조 개편안 6장 다음 제안 ②): 빛 밖의 잠식(World._tick_dark)을 피할 자리.

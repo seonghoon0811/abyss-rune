@@ -63,13 +63,40 @@ var _flask_progress: float = 0.0
 var _heal_left: float = 0.0     ## 퍼져서 들어올 회복량(체력)
 var _heal_rate: float = 0.0
 var down_t: float = 0.0         ## 쓰러진 뒤 지난 시간
-var level: int = 1              ## 임시 성장(g1.3.49, balance growth)
-var xp: float = 0.0             ## 이번 레벨 안에서 모은 경험치
-var _xp_base := 100.0
-var _xp_grow := 1.3
-var _hp_per_level := 0.0
-var _dmg_per_level := 0.0
-var _max_level := 50
+## 불씨(g1.3.114, 파수꾼 장치 — 직업 기준서 v2 4장): 평타·스킬이 맞히면 1씩(최대 ember_max). 무거운 기술(burn)이 다 태워
+## 하나에 +ember_dmg 피해, 가진 동안 받는 피해 −ember_guard씩, 빛 반경 +(화면). 싸움을 멈추면 decay_wait초 뒤 decay초마다 하나씩 꺼짐.
+var embers: int = 0
+var ember_max: int = 0             ## 0 = 이 직업은 불씨 없음
+var ember_dmg: float = 0.12
+var ember_guard: float = 0.03
+var ember_decay_wait: float = 6.0
+var ember_decay: float = 1.5
+var _ember_idle: float = 0.0
+var burn_k: float = 1.0            ## 지금 스킬이 태운 불씨 배수(스킬이 끝나면 1)
+var burned: int = 0                ## 지금 스킬이 태운 불씨 수(화면 연출)
+var guard_hits: int = 0            ## 잿빛 방벽 동안 버틴 수
+var trail_t: float = 0.0           ## 잿불 회오리 자국 다음까지
+
+## 성장(5단계 성장 v2): 레벨·경험치·단련 점·칸 열림·그릇 룬·도감·빛 조각은 Growth가 가진다(저장 단위).
+## 직업 기본 수치(_hp_base 등)는 1레벨 값이고, refresh_stats가 레벨 능력치를 얹어 hp_max·rune_max·crit을 다시 정한다.
+var growth: Growth
+var _hp_base := 100.0
+var _rune_base := 100.0
+var _crit_base := 0.0
+var _speed_base := 5.0
+var _flask_base := 3
+var level: int:
+	get:
+		return growth.level
+var xp: float:
+	get:
+		return growth.xp
+	set(v):
+		growth.xp = v
+## 가진 룬 글자 id(룬 문자 기준서 v3 — 직업 스레드와 맞춘 이름)
+var known_glyphs: Array:
+	get:
+		return growth.glyphs
 ## 임시 스킬(g1.3.41, balance skills): Q·W·E·R·F. 룬빛을 써서 쓰고 재사용 대기가 있다. 판정은 World._resolve_skill_strike.
 const SKILL_KEYS: Array[StringName] = [&"skill_q", &"skill_w", &"skill_e", &"skill_r", &"ult"]
 var skills: Dictionary = {}         ## 키 → 정의
@@ -80,6 +107,7 @@ var skill_from := Vector2.ZERO      ## 쓰기 시작한 자리(돌진의 지나�
 var skill_to := Vector2.ZERO        ## 도약 내려찍기의 내릴 자리
 var skill_tick_n: int = 0           ## 도는 기술(회오리)의 지난 판정 수
 var skill_strike: int = -1          ## 이번 칸이 판정 순간이면 판정 번호(World가 판정 후 -1로)
+var skill_strike_more: Array[int] = []   ## 같은 칸에 겹친 판정(같은 t의 판정이 둘 이상 — 예전엔 마지막 것만 나갔다, 대일몰 본 폭발이 빠짐)
 var skill_fail: StringName = &""    ## 마지막으로 룬빛이 모자라 못 쓴 스킬
 var skill_fail_n: int = 0           ## 못 쓴 횟수(화면이 바뀐 것을 보고 칸을 번쩍 — 한 프레임에 칸이 여러 번 돌아도 안 놓침)
 var _skill_buf: float = -1.0
@@ -88,6 +116,21 @@ var buff_t: float = 0.0             ## 남은 강화 시간(전쟁 함성)
 var buff_dmg: float = 0.0
 var buff_speed: float = 0.0
 var hurt_flash: float = 99.0    ## 맞은 뒤 지난 시간(화면 연출용)
+## 직업(g1.3.113, 직업 3종 기준서): 무기 · 대시 방식(점멸) · 등불막(마법사 마력 보호막)
+var class_id: String = "berserker"
+var weapon: String = "greatsword"
+var dash_blink := false         ## 점멸: 대시가 순간이동(마법사)
+var dash_n: int = 0             ## 지금까지 한 대시 수(World가 새 대시를 알아봄 — 덫 룬·서린 발자국 룬)
+var dash_from := Vector2.ZERO   ## 마지막 대시를 시작한 자리
+var ward: float = 0.0           ## 등불막 남은 양(체력보다 먼저 깎임)
+var ward_max: float = 0.0
+var ward_delay: float = 6.0
+var ward_rate: float = 0.12     ## 초당 최대치 대비
+var ward_k: float = 1.0         ## 차는 배수(등불 결계 안 — World가 매 칸 정함)
+var _ward_wait: float = 0.0     ## 맞은 뒤 다시 차기 시작할 때까지 남은 시간
+var ward_broke_n: int = 0       ## 등불막이 깨진 수(화면 연출)
+var _ward_frac: float = 0.0
+var use_anim: String = ""       ## 상호작용 손 쓰는 중 몸 동작(g1.3.126, Interacts가 정함 — 화면만 읽음)
 
 var nav: NavGrid
 var vel: Vector2 = Vector2.ZERO
@@ -95,6 +138,10 @@ var cur_speed: float = 0.0
 ## 따라갈 점들(마지막 = 목적지). 비면 멈춤.
 var path := PackedVector2Array()
 var _repath_cd: float = 0.0
+var _approach_best: float = INF   ## 다가가는 동안 가장 가까웠던 틈
+var _approach_stall: float = 0.0   ## 그 뒤로 더 못 가까워진 시간
+const APPROACH_STALL := 0.3
+var _approach_pos := Vector2.INF
 var _last_goal := Vector2.INF
 
 ## 측정용(봇·시험)
@@ -105,9 +152,13 @@ var path_searches: int = 0
 func _init(data: GameData) -> void:
 	var p := data.section("player")
 	var c := data.section("controls")
+	class_id = data.class_id
+	weapon = str(data.class_info().get("weapon", "greatsword"))
 	radius = float(p["radius"])
 	speed = float(p["speed"])
-	hp_max = float(p["hp"])
+	_speed_base = speed
+	_hp_base = float(p["hp"])
+	hp_max = _hp_base
 	hp = hp_max
 	accel_tau = float(c["accel_tau"])
 	arrive_dist = float(c["arrive_dist"])
@@ -124,37 +175,75 @@ func _init(data: GameData) -> void:
 	calm_time = float(p.get("calm_time", 5.0))
 	calm_mul = float(p.get("calm_mul", 1.0))
 	base_dmg = float(p.get("dmg", 20.0))
-	crit = float(p.get("crit", 0.0))
+	_crit_base = float(p.get("crit", 0.0))
+	crit = _crit_base
 	crit_mul = float(p.get("crit_mul", 1.5))
-	rune_max = float(p.get("rune_max", 100.0))
+	_rune_base = float(p.get("rune_max", 100.0))
+	rune_max = _rune_base
 	rune = float(p.get("rune_start", 0.0))
 	buffer = float(c.get("buffer", 0.3))
 	var cb := data.section("combo")
 	combo_hits = cb["hits"]
 	chain_window = float(cb["chain_window"])
 	approach = float(cb["approach"])
+	var em: Dictionary = data.section("embers") if data.class_info().has("embers") else {}
+	if not em.is_empty():
+		ember_max = int(em["max"])
+		ember_dmg = float(em["dmg"])
+		ember_guard = float(em["guard"])
+		ember_decay_wait = float(em["decay_wait"])
+		ember_decay = float(em["decay"])
 	var d := data.section("dash")
 	dash_dist = float(d["dist"])
 	dash_time = float(d["time"])
 	dash_iframe = float(d["iframe"])
 	dash_cd = float(d["cd"])
+	dash_blink = bool(d.get("blink", false))
+	if (data.class_info() as Dictionary).has("ward"):
+		var wd := data.section("ward")
+		_ward_frac = float(wd.get("frac", 0.5))
+		ward_max = hp_max * _ward_frac
+		ward = ward_max
+		ward_delay = float(wd.get("delay", 6.0))
+		ward_rate = float(wd.get("rate", 0.12))
 	var f := data.section("flask")
 	flask_max = int(f.get("charges", 3))
+	_flask_base = flask_max
 	flask_charges = flask_max
 	flask_heal = float(f.get("heal", 0.4))
 	flask_time = float(f.get("time", 1.0))
 	flask_per_kill = 1.0 / maxf(float(f.get("kills_per_charge", 4)), 1.0)
-	var gr: Dictionary = data.section("growth") if data.balance.has("growth") else {}
-	_xp_base = float(gr.get("xp_base", 100.0))
-	_xp_grow = float(gr.get("xp_grow", 1.3))
-	_hp_per_level = float(gr.get("hp_per_level", 0.0))
-	_dmg_per_level = float(gr.get("dmg_per_level", 0.0))
-	_max_level = int(gr.get("max_level", 50))
+	growth = Growth.new(data.balance.get("growth", {}) as Dictionary, class_id)
 	var sk: Dictionary = data.section("skills") if data.balance.has("skills") else {}
 	for k: StringName in SKILL_KEYS:
 		if sk.has(str(k)):
 			skills[k] = sk[str(k)]
 			skill_cd[k] = 0.0
+	refresh_stats(true)
+
+
+## 레벨 능력치를 직업 기본 수치에 얹는다(생명의 빛 · 룬빛 최대 · 치명). full = 체력·룬빛 비율 대신 가득 채움.
+func refresh_stats(full: bool = false) -> void:
+	var hp_frac := hp / hp_max if hp_max > 0.0 else 1.0
+	hp_max = _hp_base * growth.life_k() * (1.0 + growth.oath("hp"))
+	rune_max = _rune_base + growth.rune_bonus() + growth.oath("rune")
+	crit = _crit_base + growth.crit_bonus() + growth.oath("crit")
+	speed = _speed_base * (1.0 + growth.oath("speed"))
+	flask_max = _flask_base + roundi(growth.oath("flask"))
+	flask_charges = mini(flask_charges, flask_max)
+	ward_max = hp_max * _ward_frac
+	if full:
+		hp = hp_max
+		ward = ward_max
+	else:
+		hp = clampf(hp_max * hp_frac, 0.0, hp_max)
+		ward = minf(ward, ward_max)
+	rune = minf(rune, rune_max)
+
+
+## 이 기술을 지금 쓸 수 있나(성장: 칸이 열렸고 배웠나). 정의가 없으면 false.
+func skill_usable(k: StringName) -> bool:
+	return skills.has(k) and growth.can_use(k, skills[k])
 
 
 var has_target: bool:
@@ -172,6 +261,13 @@ func place(p: Vector2) -> void:
 	stop()
 
 
+## 그 자리를 바라본다(상호작용 손 쓰기 시작 — 돌리는 동작 없이 바로).
+func face_to(p: Vector2) -> void:
+	var d := p - pos
+	if d.length_squared() > 1e-4:
+		facing = d.angle()
+
+
 func stop() -> void:
 	path.clear()
 	vel = Vector2.ZERO
@@ -186,6 +282,7 @@ func tick(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 	_since_combo += dt
 	strike = -1
 	skill_strike = -1
+	skill_strike_more.clear()
 	for k: StringName in skill_cd:
 		skill_cd[k] = maxf(float(skill_cd[k]) - dt, 0.0)
 	buff_t = maxf(buff_t - dt, 0.0)
@@ -201,11 +298,20 @@ func tick(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 	since_fight += dt
 	if act == Act.ATTACK or act == Act.SKILL:
 		since_fight = 0.0
+	if embers > 0:   # 불씨가 식음: 싸움을 멈추면 잠시 뒤 하나씩
+		_ember_idle += dt
+		if _ember_idle >= ember_decay_wait + ember_decay:
+			_ember_idle = ember_decay_wait
+			embers -= 1
 	var calm := calm_mul if since_fight >= calm_time else 1.0
 	if hp < hp_max and not regen_blocked:
 		hp = minf(hp + hp_regen_per_sec() * calm * dt, hp_max)
 	if rune < rune_max:
 		rune = minf(rune + rune_regen_per_sec() * calm * dt, rune_max)
+	if ward_max > 0.0:
+		_ward_wait = maxf(_ward_wait - dt * ward_k, 0.0)
+		if _ward_wait <= 0.0 and ward < ward_max:
+			ward = minf(ward + ward_max * ward_rate * ward_k * dt, ward_max)
 	if _heal_left > 0.0:
 		var h := minf(_heal_rate * dt, _heal_left)
 		hp = minf(hp + h, hp_max)
@@ -225,7 +331,7 @@ func tick(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 			_tick_dash(dt, w)
 			return
 		Act.ATTACK:
-			_tick_attack(cmd, dt)
+			_tick_attack(cmd, dt, w)
 			if act == Act.ATTACK:
 				return
 		Act.SKILL:
@@ -258,6 +364,9 @@ func _try_attack(cmd: PlayerCmd, w: World) -> bool:
 		if e != null and e.targetable():
 			var gap := pos.distance_to(e.pos) - radius - e.radius
 			if gap > float(hit_def["range"]) * approach:
+				if attack_target != e.id:
+					_approach_best = INF
+					_approach_stall = 0.0
 				attack_target = e.id
 				return false
 			_start_swing((e.pos - pos).normalized())
@@ -278,8 +387,18 @@ func _approach_target(w: World, dt: float) -> void:
 		return
 	var hit_def: Dictionary = combo_hits[_next_combo()]
 	var gap := pos.distance_to(e.pos) - radius - e.radius
-	if gap <= float(hit_def["range"]) * approach:
+	# 좁은 틈·소품에 막혀 더 못 다가가면(0.3초 동안 거의 안 가까워짐) 그 자리에서 적 쪽으로 벤다 — 지적 4번.
+	if gap < _approach_best - 0.05:
+		_approach_best = gap
+		_approach_stall = 0.0
+	elif pos.distance_to(_approach_pos) < 0.05:
+		_approach_stall += dt   # 내가 실제로 막혀 서 있을 때만(적이 물러나는 건 쫓는다)
+	_approach_pos = pos
+	var stalled := _approach_stall >= APPROACH_STALL and gap <= float(hit_def["range"]) * approach + 2.5
+	if gap <= float(hit_def["range"]) * approach or stalled:
 		attack_target = -1
+		_approach_best = INF
+		_approach_stall = 0.0
 		_start_swing((e.pos - pos).normalized())
 		return
 	if nav.line_clear(pos, e.pos):
@@ -308,13 +427,26 @@ func _start_swing(dir: Vector2) -> void:
 
 ## 준비(windup) → 타격 순간(strike) → 판정 시간(active) → 마무리(recovery). 마무리 중 chain_at이 지나면
 ## 기억한 공격 입력·누르고 있음으로 다음 타, 이동·대시는 마무리를 끊는다.
-func _tick_attack(cmd: PlayerCmd, dt: float) -> void:
+func _tick_attack(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 	var h: Dictionary = combo_hits[combo_i]
 	var wu := float(h["windup"])
 	var act_end := wu + float(h["active"])
 	var rec_end := act_end + float(h["recovery"])
 	# 몸 돌리기: 0.05초에 걸쳐 커서 쪽으로, 그 뒤로는 그 방향 유지(Q3 1-5)
 	_turn_toward(swing_dir.angle(), dt)
+	# 내딛기(g1.3.107): 준비 40%부터 판정까지 앞으로 step m — 대검 무게를 몸이 싣는다(제자리 팔 휘두름 = '파리채')
+	var step := float(h.get("step", 0.0))
+	if step > 0.0 and w != null and _blocked_ahead(w):
+		step = 0.0   # 앞에 적 몸이 칼끝 거리 안에 있으면 그 자리에서 벤다(지나쳐 뒤를 베지 않게)
+	if step > 0.0 and act_t > wu * 0.4 and act_t - dt < wu:
+		var span := minf(act_t, wu) - maxf(act_t - dt, wu * 0.4)
+		var spd := step / maxf(wu * 0.6, 0.01)
+		_slide(swing_dir * spd * span)
+		vel = swing_dir * spd
+		cur_speed = spd
+	else:
+		vel = Vector2.ZERO
+		cur_speed = 0.0
 	if act_t - dt < wu and act_t >= wu:
 		strike = combo_i
 	if act_t < act_end:
@@ -344,6 +476,19 @@ func _tick_attack(cmd: PlayerCmd, dt: float) -> void:
 		_end_attack()
 
 
+## 내딛기 멈춤(g1.3.107): 휘두르는 쪽 ±60° 안, 몸 가장자리끼리 1.2m 안에 적이 있나.
+func _blocked_ahead(w: World) -> bool:
+	for e in w.enemies:
+		if not e.targetable():
+			continue
+		var d := e.pos - pos
+		if d.length() - e.radius - radius > 1.2:
+			continue
+		if d.length_squared() < 0.01 or absf(angle_difference(swing_dir.angle(), d.angle())) < deg_to_rad(60.0):
+			return true
+	return false
+
+
 func _end_attack() -> void:
 	act = Act.FREE
 	act_t = 0.0
@@ -361,9 +506,33 @@ func _start_dash(cmd: PlayerCmd) -> void:
 	attack_target = -1
 	path.clear()
 	facing = dash_dir.angle()
+	dash_from = pos
+	dash_n += 1
+	if dash_blink:
+		_blink(dash_dir, minf(dash_dist, maxf(d.length(), 1.5)))
+
+
+## 점멸(마법사): 앞으로 dist m 안에서 곧게 닿는 가장 먼 걸을 수 있는 자리로 순간이동(벽 너머로는 안 넘음).
+func _blink(dir: Vector2, dist: float) -> void:
+	var best := pos
+	var k := dist
+	while k > 0.4:
+		var to := pos + dir * k
+		if nav == null or (nav.walkable(to) and nav.line_clear(pos, to)):
+			best = to
+			break
+		k -= 0.4
+	teleport(best)
+	prev_facing = facing
 
 
 func _tick_dash(dt: float, _w: World) -> void:
+	if dash_blink:
+		vel = Vector2.ZERO
+		cur_speed = 0.0
+		if act_t >= dash_time:
+			act = Act.FREE
+		return
 	var spd := dash_dist / dash_time
 	_slide(dash_dir * spd * dt)
 	vel = dash_dir * spd
@@ -390,7 +559,7 @@ func _slide(step: Vector2) -> void:
 
 ## 스킬을 지금 쓸 수 있나(재사용 대기·룬빛).
 func _skill_ready(k: StringName) -> bool:
-	if not skills.has(k):
+	if not skill_usable(k):
 		return false
 	var def: Dictionary = skills[k]
 	return float(skill_cd[k]) <= 0.0 and rune >= float(def.get("cost", 0.0))
@@ -399,7 +568,7 @@ func _skill_ready(k: StringName) -> bool:
 ## 기억해 둔 스킬 입력을 쓴다. 룬빛이 모자라면 skill_fail로 알리고 입력을 버린다. 재사용 대기 중이면 입력을 잠깐 기억해 둔다.
 func _try_skill(cmd: PlayerCmd) -> bool:
 	var k := _skill_buf_key
-	if not skills.has(k):
+	if not skill_usable(k):
 		_skill_buf = -1.0
 		return false
 	var def: Dictionary = skills[k]
@@ -412,16 +581,31 @@ func _try_skill(cmd: PlayerCmd) -> bool:
 		_skill_buf = -1.0
 		return false
 	rune -= cost
-	skill_cd[k] = float(def.get("cd", 1.0))
+	skill_cd[k] = float(def.get("cd", 1.0)) * maxf(1.0 - growth.oath("cd") - (growth.oath("ult_cd") if k == &"ult" else 0.0), 0.3)
 	_skill_buf = -1.0
 	act = Act.SKILL
 	act_t = 0.0
 	skill_key = k
 	skill_tick_n = 0
+	burn_k = 1.0
+	burned = 0
+	guard_hits = 0
+	trail_t = 0.0
+	if bool(def.get("burn", false)) and embers > 0:   # 무거운 기술: 불씨를 다 태워 이 기술 피해를 키움
+		burned = embers
+		burn_k = 1.0 + ember_dmg * float(embers)
+		embers = 0
 	var d := cmd.cursor - pos
 	skill_dir = d.normalized() if d.length_squared() > 0.04 else Vector2.from_angle(facing)
 	skill_from = pos
 	skill_to = pos
+	if def.has("aim"):
+		# 커서 자리(최대 aim m) — 신호 화살·문자·대일몰처럼 그 자리에 떨어뜨리는 기술. 막힌 곳이면 가장 가까운 걸을 수 있는 곳
+		var to_aim := pos + skill_dir * minf(d.length(), float(def["aim"]))
+		if nav != null and not nav.walkable(to_aim):
+			var near_aim := nav.nearest_walkable(to_aim, 3.0)
+			to_aim = near_aim if near_aim != Vector2.INF else pos
+		skill_to = to_aim
 	if def.has("leap"):
 		# 도약: 커서까지(최소~최대 거리), 내릴 자리가 막혔으면 걸을 수 있는 가장 가까운 곳
 		var dist := clampf(d.length(), float(def.get("leap_min", 2.0)), float(def["leap"]))
@@ -436,9 +620,25 @@ func _try_skill(cmd: PlayerCmd) -> bool:
 	cur_speed = 0.0
 	if def.has("iframe"):
 		iframe_t = maxf(iframe_t, float(def["iframe"]))
-	if def.has("dash") or def.has("leap"):
-		facing = skill_dir.angle()   # 돌진·도약은 바로 그쪽으로
+	if def.has("dash") or def.has("leap") or def.has("aim") or str(def.get("fx", "")) != "":
+		facing = skill_dir.angle()   # 돌진·도약·쏘기는 바로 그쪽으로
 	return true
+
+
+## 불씨 하나 더(맞혔을 때).
+func add_ember(n := 1) -> void:
+	if ember_max <= 0:
+		return
+	embers = mini(embers + n, ember_max)
+	_ember_idle = 0.0
+
+
+## 잿빛 방벽으로 버티는 중인가(E를 누르고 guard초 안).
+func guarding() -> bool:
+	if act != Act.SKILL or not skills.has(skill_key):
+		return false
+	var def: Dictionary = skills[skill_key]
+	return def.has("guard") and act_t < float(def["guard"])
 
 
 ## 판정 목록(balance skills.*.strikes): [{t, shape, …}] — 판정마다 모양·배수·밀침이 다르다.
@@ -455,6 +655,12 @@ func _tick_skill(cmd: PlayerCmd, dt: float) -> void:
 	if str(def.get("shape", "")) == "spin":
 		_tick_spin(cmd, def, dt)
 		return
+	# 회피는 스킬 어디서든 끊는다(QA 12-21 「가까이 있는 장판은 그냥 맞게 됨」 — 로스트아크·D4 회피처럼, 재사용 대기는 그대로 씀).
+	# 예전엔 cancel초 전엔 막혀 있어 느린 스킬(R·F) 도중 장판을 못 피했다. no_dodge인 스킬만 예외.
+	if _dash_buf > 0.0 and dash_cd_t <= 0.0 and not bool(def.get("no_dodge", false)):
+		_end_skill()
+		_start_dash(cmd)
+		return
 	_turn_toward(skill_dir.angle(), dt)
 	if def.has("dash"):
 		var t0 := float(def.get("dash_from", 0.0))
@@ -462,8 +668,9 @@ func _tick_skill(cmd: PlayerCmd, dt: float) -> void:
 		if act_t > t0 and act_t - dt < t1:
 			var span := minf(act_t, t1) - maxf(act_t - dt, t0)
 			var spd := float(def["dash"]) / maxf(t1 - t0, 0.01)
-			_slide(skill_dir * spd * span)
-			vel = skill_dir * spd
+			var ddir := -skill_dir if bool(def.get("dash_back", false)) else skill_dir   # 물러서며 쏘기: 바라보는 쪽은 그대로, 몸은 뒤로
+			_slide(ddir * spd * span)
+			vel = ddir * spd
 			cur_speed = spd
 	if def.has("leap"):
 		# 도약: leap_from~leap_to 동안 출발점 → 내릴 자리(가속 없이 곧게, 높이는 화면이 그림)
@@ -480,7 +687,10 @@ func _tick_skill(cmd: PlayerCmd, dt: float) -> void:
 	for i in strikes.size():
 		var t := float((strikes[i] as Dictionary).get("t", 0.0))
 		if act_t - dt < t and act_t >= t:
-			skill_strike = i
+			if skill_strike < 0:
+				skill_strike = i
+			else:
+				skill_strike_more.append(i)
 	if act_t >= float(def.get("cancel", def.get("time", 0.5))):
 		if _dash_buf > 0.0 and dash_cd_t <= 0.0:
 			_end_skill()
@@ -535,12 +745,12 @@ func _end_skill() -> void:
 
 ## 공격력 배수(전쟁 함성 강화 중이면 더 셈).
 func dmg_mul() -> float:
-	return 1.0 + (buff_dmg if buff_t > 0.0 else 0.0)
+	return (1.0 + (buff_dmg if buff_t > 0.0 else 0.0)) * growth.prime_k() * (1.0 + growth.oath("dmg"))
 
 
 ## 초당 생명·룬빛 회복(싸움 밖 배수 전). 정보 창·툴팁이 같은 값을 읽는다.
 func hp_regen_per_sec() -> float:
-	return regen + hp_max * regen_pct + regen_bonus
+	return regen + hp_max * (regen_pct + growth.oath("regen")) + regen_bonus
 
 
 func rune_regen_per_sec() -> float:
@@ -556,6 +766,21 @@ func is_calm() -> bool:
 func take_hit(amount: float) -> bool:
 	if act == Act.DOWN or iframe_t > 0.0:
 		return false
+	amount *= maxf(1.0 - growth.oath("guard"), 0.1)   # 수호의 맹세
+	if guarding():   # 잿빛 방벽(파수꾼 E): 받는 피해를 줄이고, 버티는 만큼 불씨가 가득 찬다(받아치기 세짐)
+		amount *= 1.0 - float(skills[skill_key].get("guard_reduce", 0.7))
+		guard_hits += 1
+		embers = ember_max
+	if embers > 0:   # 불씨가 있는 동안 받는 피해 줄어듦(성채의 불 — 공격이자 방어)
+		amount *= 1.0 - ember_guard * float(embers)
+	if ward_max > 0.0:
+		_ward_wait = ward_delay
+		if ward > 0.0:
+			var soak := minf(ward, amount)
+			ward -= soak
+			amount -= soak
+			if ward <= 0.0:
+				ward_broke_n += 1
 	hp -= amount
 	since_fight = 0.0
 	hurt_flash = 0.0
@@ -571,6 +796,7 @@ func take_hit(amount: float) -> bool:
 
 func revive_at(p: Vector2) -> void:
 	hp = hp_max
+	ward = ward_max
 	_heal_left = 0.0
 	refill_flask()
 	act = Act.FREE
@@ -601,25 +827,29 @@ func on_kill() -> void:
 
 ## 다음 레벨까지 필요한 경험치(이번 레벨 기준).
 func xp_next() -> float:
-	return roundf(_xp_base * pow(_xp_grow, float(level - 1)))
+	return growth.xp_need()
 
 
-## 경험치를 더한다. 돌려주는 값 = 오른 레벨 수(0이면 그대로). 오르면 최대 체력·공격력이 늘고 체력이 가득 찬다.
+## 성장 상태를 통째로 바꿔 끼운다(직업 바꾸기·저장 불러오기). 능력치를 다시 얹고 체력을 채운다.
+func set_growth(g: Growth) -> void:
+	growth = g
+	growth.set_class(class_id)
+	refresh_stats(true)
+
+
+## 레벨을 바로 정한다(시험·캡처 도구). 단련 점은 새 레벨 기준으로 남는다.
+func set_level(lv: int, xp_left: float) -> void:
+	growth.level = clampi(lv, 1, growth.max_level())
+	growth.xp = xp_left
+	growth.set_open_all(growth.open_all)
+	refresh_stats(true)
+
+
+## 경험치를 더한다. 돌려주는 값 = 오른 레벨 수(0이면 그대로). 오르면 능력치가 다시 얹히고 체력이 가득 찬다.
 func add_xp(v: float) -> int:
-	if level >= _max_level or v <= 0.0:
-		return 0
-	xp += v
-	var ups := 0
-	while level < _max_level and xp >= xp_next():
-		xp -= xp_next()
-		level += 1
-		ups += 1
-		hp_max += _hp_per_level
-		base_dmg += _dmg_per_level
-	if level >= _max_level:
-		xp = 0.0
-	if ups > 0 and act != Act.DOWN:
-		hp = hp_max
+	var ups := growth.add_xp(v)
+	if ups > 0:
+		refresh_stats(act != Act.DOWN)
 	return ups
 
 

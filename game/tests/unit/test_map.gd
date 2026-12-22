@@ -22,7 +22,23 @@ func test_maps_load_clean() -> void:
 	var dn := d.map("dungeon_01")
 	check(f.markers_of("reward").size() >= 4, "필드 샛길 보상 4곳 이상(Q3 3-3)")
 	check(f.landmarks.size() >= 4, "필드 랜드마크 4개 이상(Q3 3-6)")
-	eq(f.markers_of("exit").size(), 3, "필드 → 지하 입구 3개(묘소·광산·룬 공방, g1.3.62)")
+	eq(f.markers_of("exit").size(), 4, "필드 → 지하 입구 4개(던전 묘소 + 지하 필드로 셋 — 꺼진 구멍·광산 갱구·발굴 갱, g1.3.163 6단계 v2 4-0)")
+	var sinks := 0
+	for mk in f.markers_of("exit"):
+		if str(mk["to"]) == "under_01":
+			sinks += 1
+	eq(sinks, 3, "지하 필드로 가는 입구 셋 → 꺼진 들판 밑")
+	var u := d.map("under_01")
+	for mk in u.markers_of("exit"):
+		check(d.map(str(mk["to"])) != null, "지하 필드 출구 %s → %s 있음" % [mk["id"], mk["to"]])
+		var arr: Array = mk.get("arrive", [])
+		if arr.size() == 2:
+			check(d.map(str(mk["to"])).inside_areas(Vector2(arr[0], arr[1])), "지하 필드 출구 %s 도착 자리가 걷는 곳" % mk["id"])
+	for mk in f.markers_of("exit"):
+		var arr2: Array = mk.get("arrive", [])
+		if str(mk["to"]) == "under_01":
+			check(u.inside_areas(Vector2(arr2[0], arr2[1])), "꺼진 구멍 %s 도착 자리가 지하 필드 걷는 곳" % mk["id"])
+		check(f.inside_areas(MapDef.marker_pos(mk)), "들판 출구 %s가 걷는 곳 안" % mk["id"])
 	for mk in f.markers_of("exit"):
 		check(d.map(str(mk["to"])) != null, "입구 %s → 지도 %s 있음" % [mk["id"], mk["to"]])
 	check(dn.markers_of("rest").size() == 1 and dn.markers_of("gate").size() == 1, "던전: 보스방 앞 쉼터·문")
@@ -30,7 +46,7 @@ func test_maps_load_clean() -> void:
 
 
 func test_spawn_and_markers_reachable() -> void:
-	for map_id: String in ["field_01", "dungeon_01", "dungeon_02", "dungeon_03", "rift_01", "rift_02"]:
+	for map_id: String in ["field_01", "under_01", "dungeon_01", "dungeon_02", "dungeon_03", "rift_01", "rift_02"]:
 		var w := _world(map_id)
 		check(w.nav.walkable(w.player.pos), "%s 시작점 걸을 수 있음" % map_id)
 		var targets: Array[Dictionary] = []
@@ -250,3 +266,32 @@ func test_camp_people_have_lines() -> void:
 			check(holds.has(str(zid)), "되찾은 뒤 말은 거점 구역에: %s" % zid)
 	check(people >= 13, "야영지 사람 13명 이상(풀려난 넷 포함): %d" % people)
 	eq(talking, people, "야영지 사람 모두 말이 있다")
+
+
+## 지적 2·19번: 의자에 앉는 동작은 통나무 의자 위에서, 「이야기」 바탕 동작은 마주한 사람이 있을 때만.
+func test_npc_poses_have_their_object() -> void:
+	for id: String in ["field_01", "under_01"]:
+		var m := default_data().map(id)
+		var benches: Array[Vector2] = []
+		var people: Array[Dictionary] = []
+		for pr: Dictionary in m.props:
+			if str(pr["m"]) == "log_bench":
+				benches.append(Vector2(float(pr["at"][0]), float(pr["at"][1])))
+			elif str(pr["m"]) == "npc":
+				people.append(pr)
+		for pr in people:
+			var at := Vector2(float(pr["at"][0]), float(pr["at"][1]))
+			var anim := str(pr["anim"])
+			if anim == "sit_idle" or anim == "sit_talk":
+				var near := 99.0
+				for b in benches:
+					near = minf(near, b.distance_to(at))
+				check(near <= 0.7, "%s %s: 앉은 자리 밑에 의자(가장 가까운 의자 %.1fm)" % [id, pr.get("name", anim), near])
+			if anim == "talk":
+				var f := deg_to_rad(float(pr["face"]))
+				var partner := false
+				for o in people:
+					var d := Vector2(float(o["at"][0]), float(o["at"][1])) - at
+					if o != pr and d.length() > 0.3 and d.length() < 4.0 and d.normalized().dot(Vector2.from_angle(f)) > 0.55:
+						partner = true
+				check(partner, "%s %s: 이야기하는 상대가 앞에 있다" % [id, pr.get("name", anim)])

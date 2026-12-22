@@ -366,3 +366,83 @@ func test_stronghold_frees_after_all_packs_down() -> void:
 			in_z8 += 1
 	eq(in_z8, 0, "다시 와도 목책은 비어 있음")
 	check(w.hold_left("z9") > 0, "다른 거점(광산)은 그대로")
+
+
+## g1.3.142(QA 12-21 「몬스터들이 공격할 때 순간이동」): 뛰어드는 몹은 한 틱에 통째로 옮겨지지 않고
+## 준비 끝 구간에 걸쳐 미끄러진다 — 한 틱 움직임이 달리기 한 틱 + 뛰어들기 거리 ÷ LUNGE_T × dt 를 넘지 않고, 거리는 다 간다.
+func test_enemy_lunge_is_not_a_teleport() -> void:
+	var w := World.new(default_data(), 3, "test_open")
+	var cmd := PlayerCmd.new()
+	for kind: String in ["lunger", "beast"]:
+		var e := w.add_enemy(kind, w.player.pos + Vector2(e_gap(w, kind), 0))
+		e.wake()
+		var max_step := 0.0
+		var prev := e.pos
+		var lunged := false
+		for i in int(4.0 / w.dt):
+			w.step(cmd)
+			w.events.drain()
+			var st := e.pos.distance_to(prev)
+			if e.state == Enemy.State.WINDUP or e.state == Enemy.State.RECOVER:
+				max_step = maxf(max_step, st)
+				if e.state == Enemy.State.RECOVER:
+					lunged = true
+			prev = e.pos
+			w.player.hp = w.player.hp_max
+		var bound := e.lunge / minf(Enemy.LUNGE_T, e.windup * 0.5) * w.dt + 0.05
+		check(lunged, "%s가 공격까지 갔다" % kind)
+		check(max_step <= bound, "%s 한 틱 움직임 %.2fm ≤ %.2fm(예전엔 %.1fm 한 번에)" % [kind, max_step, bound, e.lunge])
+		e.state = Enemy.State.DEAD
+
+
+func e_gap(w: World, kind: String) -> float:
+	var cfg: Dictionary = w.data.section("enemies")[kind]
+	return float(cfg.get("reach", 1.0)) + 1.0
+
+
+## 지적 4번: 좁은 틈에 막혀 더 못 다가가면 제자리에서 적 쪽으로 벤다(멈춰 서 있지 않는다).
+func test_blocked_approach_still_swings() -> void:
+	var w := _world()
+	var p := w.player.pos
+	var e := w.add_enemy("husk", p + Vector2(3.2, 0))
+	e.aggro = 0.0
+	var evs: Array[Dictionary] = []
+	var cmd := _attack(e.pos, true, e.id)
+	for i in int(1.2 / w.dt):
+		w.player.pos = p   # 틈에 끼어 앞으로 못 나가는 상태
+		w.step(cmd)
+		cmd.clear_presses()
+		for ev in w.events.drain():
+			evs.append(ev)
+	check(_count(evs, &"swing") >= 1, "막혀서 못 다가가도 0.3초 뒤에는 적 쪽으로 벤다")
+
+
+## 지적 1·19번: 사람(NPC) 곁에는 적이 서지 않고, 쫓던 적도 거점 안까지 들어오지 않는다.
+func test_no_enemies_near_people() -> void:
+	for id: String in ["field_01", "under_01"]:
+		var w := World.new(default_data(), 1, id)
+		var spots := Spawner.npc_spots(w.map)
+		check(not spots.is_empty(), "%s 사람 자리가 있다" % id)
+		var near := 0
+		for e in w.enemies:
+			for c in spots:
+				if e.pos.distance_to(c) < 12.0:
+					near += 1
+		eq(near, 0, "%s: 사람 12m 안에 적이 없다(우리에 갇힌 사람 빼고)" % id)
+
+
+func test_chasing_enemy_stops_at_camp() -> void:
+	var w := World.new(default_data(), 1, "under_01")
+	var c: Vector2 = Spawner.npc_spots(w.map)[0]
+	w.player.pos = c
+	var e := w.add_enemy("husk", c + Vector2(14.0, 0))
+	e.home = e.pos
+	e.leash = 100.0
+	e._enter(Enemy.State.CHASE)
+	var cmd := PlayerCmd.new()
+	var closest := 99.0
+	for i in int(6.0 / w.dt):
+		w.player.pos = c
+		w.step(cmd)
+		closest = minf(closest, e.pos.distance_to(c))
+	check(closest > 8.5, "쫓던 적이 사람 둘레 10m 안으로 거의 안 들어온다 (가장 가까이 %.1fm)" % closest)

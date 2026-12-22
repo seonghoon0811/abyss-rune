@@ -208,7 +208,7 @@
    ],
    "look": "grass",
    "id": "z1_meadow",
-   "edge": "forest",
+   "edge": "farm",
    "cover": "grass"
   },
   {
@@ -245,7 +245,7 @@
    ],
    "look": "farm",
    "id": "z2_farm",
-   "edge": "ruin",
+   "edge": "farm",
    "cover": "grass"
   },
   {
@@ -270,7 +270,7 @@
    ],
    "look": "stone",
    "id": "z3_court",
-   "edge": "ruin",
+   "edge": "town",
    "cover": "grass"
   },
   {
@@ -299,7 +299,7 @@
    ],
    "look": "grass",
    "id": "z3_north",
-   "edge": "forest",
+   "edge": "ruin",
    "cover": "grass"
   },
   {
@@ -419,7 +419,7 @@
    "w": 8,
    "look": "road",
    "id": "main_road",
-   "edge": "rocks",
+   "edge": "town",
    "cover": "grass"
   },
   {
@@ -449,7 +449,7 @@
    "w": 7,
    "look": "trail",
    "id": "loop_west",
-   "edge": "forest",
+   "edge": "farm",
    "cover": "grass"
   },
   {
@@ -509,7 +509,7 @@
    "w": 5.5,
    "look": "trail",
    "id": "b1_path",
-   "edge": "forest",
+   "edge": "farm",
    "cover": "grass"
   },
   {
@@ -535,7 +535,7 @@
    "w": 3.2,
    "look": "trail",
    "id": "b1_squeeze",
-   "edge": "forest",
+   "edge": "farm",
    "cover": "grass"
   },
   {
@@ -624,7 +624,7 @@
    ],
    "look": "grass",
    "id": "b1_pocket",
-   "edge": "forest",
+   "edge": "farm",
    "cover": "grass"
   },
   {
@@ -650,7 +650,7 @@
    "w": 5.5,
    "look": "trail",
    "id": "b2_path",
-   "edge": "ruin",
+   "edge": "farm",
    "cover": "grass"
   },
   {
@@ -739,7 +739,7 @@
    ],
    "look": "stone",
    "id": "b2_pocket",
-   "edge": "ruin",
+   "edge": "farm",
    "cover": "grass"
   },
   {
@@ -769,7 +769,7 @@
    "w": 5.5,
    "look": "trail",
    "id": "b3_path",
-   "edge": "forest",
+   "edge": "ruin",
    "cover": "grass"
   },
   {
@@ -910,7 +910,7 @@
    "w": 5.5,
    "look": "trail",
    "id": "b4_path",
-   "edge": "forest",
+   "edge": "farm",
    "cover": "grass"
   },
   {
@@ -999,7 +999,7 @@
    ],
    "look": "grass",
    "id": "b4_pocket",
-   "edge": "forest",
+   "edge": "farm",
    "cover": "grass"
   },
   {
@@ -1144,7 +1144,7 @@
    "w": 3.6,
    "look": "trail",
    "id": "cut_west",
-   "edge": "forest",
+   "edge": "farm",
    "cover": "grass"
   },
   {
@@ -1187,7 +1187,7 @@
    "w": 4.6,
    "look": "trail",
    "id": "n_path",
-   "edge": "ruin",
+   "edge": "farm",
    "cover": "grass"
   },
   {
@@ -1276,7 +1276,7 @@
    ],
    "look": "farm",
    "id": "n_glade",
-   "edge": "ruin",
+   "edge": "farm",
    "cover": "grass"
   },
   {
@@ -1474,7 +1474,7 @@
    "w": 4.4,
    "look": "trail",
    "id": "s_path",
-   "edge": "forest",
+   "edge": "town",
    "cover": "grass"
   },
   {
@@ -1563,7 +1563,7 @@
    ],
    "look": "ash",
    "id": "s_village",
-   "edge": "ruin",
+   "edge": "town",
    "cover": "grass"
   },
   {
@@ -1585,7 +1585,7 @@
    "w": 5.0,
    "look": "trail",
    "id": "s_path2",
-   "edge": "forest",
+   "edge": "farm",
    "cover": "gravel"
   },
   {
@@ -1811,7 +1811,7 @@
    "w": 5.0,
    "look": "trail",
    "id": "s_path4",
-   "edge": "forest",
+   "edge": "farm",
    "cover": "gravel"
   },
   {
@@ -1923,6 +1923,40 @@
    "look": "dig",
    "id": "e_dig",
    "edge": "rocks",
+   "cover": "gravel"
+  },
+  {
+   "shape": "path",
+   "pts": [
+    [
+     -17.5,
+     25.6
+    ],
+    [
+     -22.3,
+     26.6
+    ]
+   ],
+   "w": 3.6,
+   "look": "trail",
+   "id": "sink_village_p",
+   "cover": "grass"
+  },
+  {
+   "shape": "path",
+   "pts": [
+    [
+     204.0,
+     -99.6
+    ],
+    [
+     200.4,
+     -103.4
+    ]
+   ],
+   "w": 3.6,
+   "look": "trail",
+   "id": "sink_dig_p",
    "cover": "gravel"
   }
  ],
@@ -3702,29 +3736,6 @@
    "h": 1.6
   },
   {
-   "shape": "poly",
-   "pts": [
-    [
-     210.15,
-     -86.54
-    ],
-    [
-     217.44,
-     -87.82
-    ],
-    [
-     217.89,
-     -85.26
-    ],
-    [
-     210.6,
-     -83.98
-    ]
-   ],
-   "look": "prop",
-   "h": 3.0
-  },
-  {
    "shape": "path",
    "pts": [
     [
@@ -3889,6 +3900,30 @@
    "h": 30,
    "solid": false,
    "name": "광맥 절벽"
+  },
+  {
+   "id": "sink_village",
+   "look": "sinkhole",
+   "at": [
+    -27.5,
+    27.0
+   ],
+   "r": 4.6,
+   "h": 8.0,
+   "solid": false,
+   "name": "꺼진 구멍 — 들판 밑 지하로"
+  },
+  {
+   "id": "sink_dig",
+   "look": "sinkhole",
+   "at": [
+    197.0,
+    -106.5
+   ],
+   "r": 3.8,
+   "h": 8.0,
+   "solid": false,
+   "name": "무너진 발굴 갱 — 고대 석축으로"
   }
  ],
  "markers": [
@@ -3911,7 +3946,9 @@
     8,
     -60
    ],
-   "name": "정예 무리 · 상자"
+   "name": "정예 무리",
+   "look": "cart_pile",
+   "cache_name": "무너진 초소의 짐수레"
   },
   {
    "id": "b2",
@@ -3941,7 +3978,9 @@
     150,
     -40
    ],
-   "name": "정예 무리 · 상자"
+   "name": "정예 무리",
+   "look": "traveler_pack",
+   "cache_name": "순례자 무리의 짐"
   },
   {
    "id": "b5",
@@ -4016,13 +4055,17 @@
   {
    "id": "mine",
    "type": "exit",
-   "to": "dungeon_02",
+   "to": "under_01",
    "at": [
     69.2,
     49.5
    ],
    "r": 2.2,
-   "name": "무너진 룬 광산",
+   "arrive": [
+    53.0,
+    -17.0
+   ],
+   "name": "무너진 룬 광산 갱도 — 광부 야영지로",
    "look": "mine"
   },
   {
@@ -4075,19 +4118,9 @@
     -13.0,
     28.0
    ],
-   "name": "정예 무리 · 상자"
-  },
-  {
-   "id": "vault",
-   "type": "exit",
-   "to": "dungeon_03",
-   "at": [
-    214.44,
-    -83.45
-   ],
-   "r": 2.0,
-   "name": "가라앉은 룬 공방",
-   "look": "vault"
+   "name": "정예 무리",
+   "look": "cellar",
+   "cache_name": "무너진 창고 더미"
   },
   {
    "id": "lamp_dig",
@@ -4108,7 +4141,231 @@
     215.0,
     -99.0
    ],
-   "name": "정예 무리 · 상자"
+   "name": "정예 무리",
+   "look": "raider_crate",
+   "cache_name": "약탈단 궤짝"
+  },
+  {
+   "id": "f_rem1",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    73.5,
+    -5.2
+   ],
+   "yaw": 200,
+   "name": "밭둑에 쓰러진 농부",
+   "title": "밭둑에 쓰러진 농부",
+   "text": "재가 된 손이 아직 괭이 자루를 쥐고 있다. 품 안 주머니에 씨앗 한 줌 — 태양이 돌아오면 심으려 했던 것일까. 씨앗마저 잿빛이다."
+  },
+  {
+   "id": "f_rem2",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    -11.5,
+    -51.4
+   ],
+   "yaw": 120,
+   "name": "길을 나선 전령",
+   "title": "길을 나선 전령",
+   "text": "봉인된 편지 통이 비어 있다. 통 안쪽에 급히 긁은 글씨 — 「북문 밖 숲이 빛난다. 그 빛은 따뜻하지 않다.」"
+  },
+  {
+   "id": "f_rem3",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    -4.0,
+    20.8
+   ],
+   "yaw": 330,
+   "name": "우물가에 굳은 사람",
+   "title": "우물가에 굳은 사람",
+   "text": "아이 신발 한 짝을 끌어안은 채 굳었다. 물이 차오르던 날 마을 사람들은 우물의 룬을 꺼 버렸다고 한다. 그날부터 이 마을은 가라앉았다."
+  },
+  {
+   "id": "f_rem4",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    63.3,
+    27.0
+   ],
+   "yaw": 60,
+   "name": "도망친 광부",
+   "title": "도망친 광부",
+   "text": "발목에 끊긴 룬 사슬이 감겨 있다. 고리마다 사슬 약탈단의 낙인 — 사람의 룬을 묶어 걸음을 무겁게 하는 것. 그는 여기까지 와서 쓰러졌다."
+  },
+  {
+   "id": "f_rem5",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    139.4,
+    -93.8
+   ],
+   "yaw": 250,
+   "name": "화로지기의 마지막 자리",
+   "title": "화로지기의 마지막 자리",
+   "text": "부싯돌, 기름 먹인 심지, 그리고 나무패 하나. 「불을 꺼뜨리지 마라. 꺼지면 아래 것들이 올라온다.」 화로는 꺼져 있다."
+  },
+  {
+   "id": "f_stele1",
+   "type": "interact",
+   "what": "stele",
+   "at": [
+    93.5,
+    -74.2
+   ],
+   "yaw": 20,
+   "name": "성벽 수호 비석",
+   "title": "성벽 수호 비석 탁본",
+   "text": "「이 성벽은 태양의 룬으로 굳혔으니 무너지지 않으리라.」 성벽은 무너졌다. 밑돌에 덧새긴 글 — 룬이 꺼지자 돌은 그냥 돌이 되었다."
+  },
+  {
+   "id": "f_stele2",
+   "type": "interact",
+   "what": "stele",
+   "at": [
+    -9.0,
+    -94.2
+   ],
+   "yaw": 60,
+   "name": "숲 경계 비석",
+   "title": "숲 경계 비석 탁본",
+   "text": "「여기서부터 빛 결정 숲. 결정의 빛을 따라 걷되, 빛이 너를 따라오거든 돌아서라.」"
+  },
+  {
+   "id": "f_stele3",
+   "type": "interact",
+   "what": "stele",
+   "at": [
+    153.5,
+    -86.8
+   ],
+   "yaw": 30,
+   "name": "화로 고원 이정 비석",
+   "title": "화로 고원 이정 비석 탁본",
+   "text": "옛 왕국의 길 표식. 동쪽 화살 밑에 「룬 공방 — 허가받은 자만」. 누군가 칼로 덧그었다. 「허가할 자가 남지 않았다.」"
+  },
+  {
+   "id": "f_stele4",
+   "type": "interact",
+   "what": "stele",
+   "at": [
+    45.8,
+    -23.8
+   ],
+   "yaw": 70,
+   "name": "밭머리 풍요 비석",
+   "title": "밭머리 풍요 비석 탁본",
+   "text": "「해마다 첫 이삭을 이 돌에 바친다.」 풍요의 룬은 꺼졌는데, 비석 밑에는 누군가 올려 둔 마른 이삭 한 줌이 아직 있다."
+  },
+  {
+   "id": "f_rub1",
+   "type": "interact",
+   "what": "rubble",
+   "at": [
+    103.5,
+    -66.8
+   ],
+   "yaw": 10,
+   "name": "금 간 성벽 잔해"
+  },
+  {
+   "id": "f_hid1",
+   "type": "interact",
+   "what": "cache",
+   "at": [
+    103.5,
+    -66.8
+   ],
+   "yaw": 10,
+   "name": "잔해에 묻힌 수비대 궤짝",
+   "look": "raider_crate",
+   "hidden_by": "f_rub1"
+  },
+  {
+   "id": "f_rub2",
+   "type": "interact",
+   "what": "rubble",
+   "at": [
+    -16.8,
+    33.0
+   ],
+   "yaw": 300,
+   "name": "내려앉은 지붕 더미"
+  },
+  {
+   "id": "f_hid2",
+   "type": "interact",
+   "what": "remains",
+   "at": [
+    -16.8,
+    33.0
+   ],
+   "yaw": 300,
+   "name": "지붕에 깔린 사람",
+   "title": "지붕에 깔린 사람",
+   "text": "지붕이 내려앉을 때 누군가를 밖으로 밀어낸 모양이다. 문턱 너머 작은 발자국이 굳어 있다 — 살아서 나갔기를.",
+   "hidden_by": "f_rub2"
+  },
+  {
+   "id": "cage_stockade",
+   "type": "interact",
+   "what": "cage",
+   "at": [
+    29.5,
+    32.8
+   ],
+   "yaw": 170,
+   "name": "사슬 우리",
+   "text": "풀려난 사람이 잿불 야영지 쪽으로 비틀비틀 달려갔다"
+  },
+  {
+   "id": "cage_dig",
+   "type": "interact",
+   "what": "cage",
+   "at": [
+    223.0,
+    -102.0
+   ],
+   "yaw": 230,
+   "name": "발굴꾼의 우리",
+   "text": "풀려난 발굴꾼이 잿불 야영지로 떠났다"
+  },
+  {
+   "id": "sink_village",
+   "type": "exit",
+   "to": "under_01",
+   "at": [
+    -22.3,
+    26.6
+   ],
+   "r": 2.0,
+   "arrive": [
+    5.5,
+    5.5
+   ],
+   "look": "sinkhole",
+   "name": "꺼진 구멍 — 들판 밑 지하로"
+  },
+  {
+   "id": "sink_dig",
+   "type": "exit",
+   "to": "under_01",
+   "at": [
+    200.4,
+    -103.4
+   ],
+   "r": 2.0,
+   "arrive": [
+    35.5,
+    -76.5
+   ],
+   "look": "sinkhole",
+   "name": "무너진 발굴 갱 — 고대 석축으로"
   }
  ],
  "zones": [
@@ -4208,7 +4465,8 @@
    "safe": 7,
    "areas": [
     "s_path",
-    "s_village"
+    "s_village",
+    "sink_village_p"
    ]
   },
   {
@@ -4252,7 +4510,8 @@
    "safe": 7,
    "areas": [
     "e_path",
-    "e_dig"
+    "e_dig",
+    "sink_dig_p"
    ],
    "hold": {
     "lamp": "lamp_dig",
@@ -5703,7 +5962,7 @@
     -16.4,
     22.8
    ],
-   "yaw": 80,
+   "yaw": 282.5,
    "r": 0.45,
    "h": 0.5
   },
@@ -5754,16 +6013,6 @@
     33.0
    ],
    "yaw": 180,
-   "r": 1.2,
-   "h": 2.3
-  },
-  {
-   "m": "cage",
-   "at": [
-    29.5,
-    32.8
-   ],
-   "yaw": 170,
    "r": 1.2,
    "h": 2.3
   },
@@ -6173,16 +6422,6 @@
    "h": 2.3
   },
   {
-   "m": "cage",
-   "at": [
-    223.0,
-    -102.0
-   ],
-   "yaw": 230,
-   "r": 1.2,
-   "h": 2.3
-  },
-  {
    "m": "crate",
    "at": [
     205.0,
@@ -6242,12 +6481,23 @@
    "h": 0.7
   },
   {
-   "m": "vault_door",
+   "m": "dirt_heap",
    "at": [
     214.0,
-    -86.0
+    -85.5
    ],
-   "yaw": 10
+   "yaw": 10,
+   "r": 1.2,
+   "h": 0.9
+  },
+  {
+   "m": "conduit_frag",
+   "at": [
+    216.5,
+    -85.0
+   ],
+   "yaw": 80,
+   "r": 0.0
   },
   {
    "m": "ruin_beam",
@@ -6570,7 +6820,7 @@
     -22.55,
     -4.2
    ],
-   "yaw": 95,
+   "yaw": 264.1,
    "r": 0.45,
    "h": 0.5
   },
@@ -6580,7 +6830,7 @@
     -20.3,
     -6.0
    ],
-   "yaw": 5,
+   "yaw": 171.5,
    "r": 0.45,
    "h": 0.5
   },
@@ -6590,7 +6840,7 @@
     -18.85,
     -2.9
    ],
-   "yaw": 130,
+   "yaw": 57.8,
    "r": 0.45,
    "h": 0.5
   },
@@ -6930,7 +7180,7 @@
     -10.34
    ],
    "body": "npc_elder",
-   "anim": "talk",
+   "anim": "idle",
    "face": -145.0,
    "r": 0.4,
    "h": 1.8,
@@ -6966,7 +7216,8 @@
     "z8": [
      "사슬에서 풀린 이들이 불을 쬐러 왔구나. 잘했다."
     ]
-   }
+   },
+   "talk": "sera"
   },
   {
    "m": "npc",
@@ -7009,7 +7260,8 @@
     "z9": [
      "광부가 돌아왔으니 이제 쇳돌 걱정은 덜었군."
     ]
-   }
+   },
+   "talk": "durgan"
   },
   {
    "m": "npc",
@@ -7104,12 +7356,12 @@
   {
    "m": "npc",
    "at": [
-    -4.77,
-    -5.7
+    -4.69,
+    -2.94
    ],
    "body": "npc_merchant",
    "anim": "idle",
-   "face": 30.0,
+   "face": -50.0,
    "r": 0.4,
    "h": 1.8,
    "phase": 0.0,
@@ -7148,7 +7400,8 @@
     0.5,
     0.47,
     0.47
-   ]
+   ],
+   "talk": "masked"
   },
   {
    "m": "npc",
@@ -7186,7 +7439,8 @@
     0.85,
     0.8,
     0.74
-   ]
+   ],
+   "talk": "gatekeeper"
   },
   {
    "m": "npc",
@@ -7195,15 +7449,15 @@
     -14.2
    ],
    "body": "npc_coat_f",
-   "anim": "talk",
-   "face": -164.4,
+   "anim": "idle",
+   "face": 160.8,
    "r": 0.4,
    "h": 1.8,
    "phase": 0.0,
    "routine": [
-    "idle",
     "look_around",
-    "drink"
+    "drink",
+    "talk"
    ],
    "look": [
     1.0,
@@ -7234,7 +7488,8 @@
     0.66,
     0.68,
     0.72
-   ]
+   ],
+   "talk": "reader"
   },
   {
    "m": "npc",
@@ -7302,12 +7557,12 @@
   {
    "m": "npc",
    "at": [
-    -17.75,
-    -3.4
+    -18.5,
+    -3.45
    ],
    "body": "npc_f",
    "anim": "sit_idle",
-   "face": -168.1,
+   "face": -147.8,
    "r": 0.4,
    "h": 1.8,
    "phase": 0.9,
@@ -7333,7 +7588,8 @@
    "lines": [
     "사슬이 풀렸는데도 손목이 아직 무거워.",
     "고마워. 낙인은 남아도 불은 따뜻하네."
-   ]
+   ],
+   "talk": "freed_one"
   },
   {
    "m": "npc",
@@ -7401,17 +7657,18 @@
    "lines": [
     "모르크가 할당량을 두 배로 올렸지. 그 밑이 열렸어.",
     "광산 밑 균열에선 결정이 자라는 소리가 나."
-   ]
+   ],
+   "talk": "freed_miner"
   },
   {
    "m": "npc",
    "at": [
-    -22.2,
-    -12.95
+    -23.6,
+    -13.05
    ],
    "body": "npc_dig",
    "anim": "talk",
-   "face": -105.6,
+   "face": -47.6,
    "r": 0.4,
    "h": 1.8,
    "phase": 1.1,
@@ -7443,7 +7700,8 @@
     0.8,
     0.74,
     0.66
-   ]
+   ],
+   "talk": "freed_digger"
   },
   {
    "m": "ward_post",
@@ -7954,6 +8212,119 @@
     -5.5
    ],
    "yaw": 140
+  },
+  {
+   "m": "npc",
+   "at": [
+    29.5,
+    32.9
+   ],
+   "body": "npc_f",
+   "anim": "sit_ground",
+   "face": 90.0,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.4,
+   "tint": [
+    0.5,
+    0.46,
+    0.42
+   ],
+   "name": "갇힌 사람",
+   "until": "cage_stockade",
+   "lines": [
+    "…누구요. 약탈단이 아니면, 이 우리 좀…."
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    223.0,
+    -101.9
+   ],
+   "body": "npc_hood",
+   "anim": "sit_ground",
+   "face": 141.0,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 1.2,
+   "name": "갇힌 발굴꾼",
+   "until": "cage_dig",
+   "lines": [
+    "고대 문을 열 줄 안다 했더니 가뒀소.",
+    "꺼내 주시오."
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    -14.0,
+    -17.0
+   ],
+   "body": "npc_f",
+   "anim": "sit_idle",
+   "face": 90.0,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 2.1,
+   "routine": [
+    "sit_nod",
+    "sit_talk"
+   ],
+   "tint": [
+    0.5,
+    0.46,
+    0.42
+   ],
+   "name": "목책에서 풀려난 사람",
+   "after": "cage_stockade",
+   "lines": [
+    "사슬을 부숴 준 사람이로군. 고맙소.",
+    "목책엔 아직 갇힌 이가 많소.",
+    "사슬 감독 브렌을 조심하시오."
+   ]
+  },
+  {
+   "m": "npc",
+   "at": [
+    -19.0,
+    -11.7
+   ],
+   "body": "npc_hood",
+   "anim": "sit_idle",
+   "face": -3.4,
+   "r": 0.4,
+   "h": 1.8,
+   "phase": 0.6,
+   "routine": [
+    "sit_nod"
+   ],
+   "name": "풀려난 발굴꾼",
+   "after": "cage_dig",
+   "lines": [
+    "발굴지 고리 문 밑에 계단이 있었소.",
+    "공방 사람들은 그걸 「도관」이라 불렀지."
+   ]
+  },
+  {
+   "m": "log_bench",
+   "at": [
+    -14.0,
+    -17.0
+   ],
+   "yaw": 0.0,
+   "r": 0.45,
+   "h": 0.5
+  },
+  {
+   "m": "log_bench",
+   "at": [
+    -19.0,
+    -11.7
+   ],
+   "yaw": 93.4,
+   "r": 0.45,
+   "h": 0.5
   }
  ]
 }

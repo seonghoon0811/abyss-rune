@@ -15,15 +15,28 @@ var rig: CameraRig
 var hud: Hud
 var loading: LoadingScreen
 var playing := false   ## 불러오기가 끝나 규칙이 돌기 시작했나(시험 도구도 이것을 기다린다)
-var paused := false    ## Esc 메뉴가 열려 규칙이 멈춤
+var paused := false    ## Esc 메뉴(일시 정지)가 열려 규칙이 멈춤
+var display := Display.new()   ## 창 / 전체 화면 · 창 크기(QA 7, g1.3.173)
 signal ready_to_play
 var auto_graphics := true   ## 시험 도구는 끈다(소프트웨어 그리기라 fps가 늘 낮아 단계가 바뀌면 비교가 안 됨)
 var _auto_time := -1.0   ## 자동 그래픽 낮춤용 측정(-1 = 측정 안 함)
 var _auto_frames := 0
 var _boot_ms := 0   ## 불러오기 단계별 시간(콘솔 [boot] 줄 — 웹은 브라우저 개발자 도구 콘솔에 찍힌다)
+## 캐릭터 슬롯(g1.3.13x, 5단계 성장 v2): 사람이 켤 때는 캐릭터 고르기 → (새로면 직업 → 이름) → 저장 지점에서 시작.
+## 시험·촬영 도구(auto_graphics = false)와 --class= 바로 시작은 슬롯 없이 '모두 열기' 성장으로 돈다(지금까지와 같음).
+var slot := -1               ## 지금 캐릭터의 슬롯(-1 = 저장 안 함)
+var _created_at := 0
+var _creating := -1          ## 새 캐릭터를 만드는 중인 슬롯
+var _save_t := 0.0
+const AUTOSAVE_SEC := 60.0
+## 이 소식이 오면 바로 저장(레벨 · 지도 옮김 · 귀환 · 등불 · 거점 · 룬 · 기록 = 저장 지점)
+const SAVE_EVENTS := [&"level_up", &"map_loaded", &"recall_done", &"lamp_lit", &"hold_freed", &"rune_gained", &"record_read", &"class_changed"]
+var _changing_gfx := false   ## 그래픽 단계 바꾸는 중(겹쳐 누르기 막음)
 
 
 func _ready() -> void:
+	Settings.load_all()   # 화면을 짓기 전에(밝기·키·피해 숫자)
+	display.apply(get_window())
 	loading = LoadingScreen.new()
 	add_child(loading)
 	# 프레임 시간 나눠 보기(HUD 오른쪽 위): 그리기 준비(CPU)·GPU 시간을 엔진이 재게 한다
@@ -44,7 +57,12 @@ func _boot() -> void:
 	for w in data.warnings:
 		push_warning("데이터 경고: " + w)
 
+	var arg_class := _class_from_args()
+	Growth.open_all_default = not _human_start()   # 사람: 레벨 1 평타만 · 도구: 모두 열기
 	world = World.new(data, _seed_from_args())
+	if arg_class != "":
+		world.set_class(arg_class)   # 시험 도구·바로 시작: --class=hunter|mage|berserker
+		world.events.drain()
 	clock = FixedClock.new(int(data.num("sim.hz")), int(data.num("sim.max_steps_per_frame")))
 
 	view = WorldView.new()
@@ -58,13 +76,32 @@ func _boot() -> void:
 
 	router = InputRouter.new()
 	add_child(router)
-	for p in router.setup(rig, data.input):
+	Settings.load_all()
+	for p in router.setup(rig, Settings.merged_input(data.input)):
 		push_warning("키 설정: " + p)
 
 	hud = Hud.new()
 	add_child(hud)
 	hud.setup(str(data.balance["version"]), STAGE_LABEL, world)
 	hud.menu.chosen.connect(_on_menu)
+	hud.class_select.chosen.connect(_on_class_chosen)
+	hud.class_select.closed.connect(func() -> void:
+		hud.class_select.close()
+		if _creating >= 0:   # 새 캐릭터 직업 고르기에서 Esc → 캐릭터 고르기로
+			_creating = -1
+			hud.slots.open()
+			return
+		_set_paused(true))   # 직업 변경(일시 정지 메뉴에서 연 것)의 뒤로·Esc = 직업 그대로 일시 정지 메뉴로(QA 15)
+	hud.slots.play.connect(_load_slot)
+	hud.slots.create.connect(func(i: int) -> void:
+		_creating = i
+		hud.slots.close()
+		hud.class_select.open("", true))
+	hud.slots.named.connect(_new_character)
+	hud.slots.back_to_class.connect(func(i: int) -> void:
+		_creating = i
+		hud.slots.close()
+		hud.class_select.open("", true))
 	hud.menu_requested.connect(func() -> void:
 		if not paused:
 			_set_paused(true))
@@ -73,6 +110,7 @@ func _boot() -> void:
 	hud.set_adapter(adapter)
 	print("[boot] 그리는 장치: ", adapter)
 	get_viewport().size_changed.connect(func() -> void:
+		Display.fit_ui(get_window())
 		view.fit_render_scale()
 		hud.info = view.graphics.info(get_viewport()))
 
@@ -92,6 +130,137 @@ func _boot() -> void:
 	ready_to_play.emit()
 	await loading.finish()
 	_auto_time = 0.0 if auto_graphics and not view.graphics.chosen else -1.0
+	if _human_start():
+		_open_slots()   # 사람이 켤 때: 캐릭터 고르기(시험 도구는 auto_graphics를 꺼서 건너뜀)
+
+
+## 사람이 켠 게임인가(시험·촬영 도구·--class= 바로 시작·--open-all이 아님).
+func _human_start() -> bool:
+	return auto_graphics and _class_from_args() == "" and not OS.get_cmdline_user_args().has("--open-all")
+
+
+## 캐릭터 고르기 열기(멈춤).
+func _open_slots() -> void:
+	paused = true
+	hud.menu.close()
+	hud.window.close()
+	hud.slots.open()
+
+
+## 찬 슬롯 이어 하기: 직업 → 성장 → 세계(지도·저장 지점·등불·거점·기록).
+func _load_slot(i: int) -> void:
+	var d := SaveStore.read(i)
+	if d.is_empty():
+		hud.slots.open()
+		return
+	var cid := world.player.class_id
+	SaveStore.apply(world, d)
+	if world.player.class_id != cid:
+		view.rebuild_player()
+	slot = i
+	_created_at = int((d.get("meta", {}) as Dictionary).get("created_at", 0))
+	_start_playing("%s · 레벨 %d" % [world.save_name, world.player.level])
+
+
+## 새 캐릭터: 고른 직업 · 지은 이름 · 레벨 1 성장으로 야영지 안뜰에서 시작하고 바로 저장.
+func _new_character(i: int, name: String) -> void:
+	var cid := str(hud.class_select.get_meta("picked", world.player.class_id))
+	if cid != world.player.class_id:
+		world.set_class(cid)
+		view.rebuild_player()
+	var g := Growth.new(data.balance.get("growth", {}) as Dictionary, cid)
+	g.set_open_all(false)
+	world.player.set_growth(g)
+	world.save_name = name
+	slot = i
+	_creating = -1
+	_created_at = int(Time.get_unix_time_from_system())
+	_save()
+	_start_playing("%s · %s" % [name, str(data.class_info().get("name", ""))])
+
+
+func _start_playing(banner: String) -> void:
+	hud.slots.close()
+	hud.class_select.close()
+	world.events.drain()
+	world.events.push(&"map_loaded", {"id": world.map.id, "name": world.map.name, "depth": world.map.depth, "about": world.map.about})
+	rig.follow(view.focus_point(), 1.0)
+	paused = false
+	clock.advance(0.0)
+	hud.show_banner(banner, 2)
+
+
+## 지금 캐릭터를 슬롯에 저장(슬롯이 없으면 아무것도 안 함).
+func _save() -> void:
+	if slot < 0 or world == null:
+		return
+	_save_t = 0.0
+	SaveStore.write(slot, SaveStore.pack(world, str(data.balance["version"]), _created_at, _place_name()))
+
+
+## 저장 목록에 보일 자리 이름: 지도 이름 · 구역 이름.
+func _place_name() -> String:
+	for z: Dictionary in world.map.zones:
+		if str(z.get("id", "")) == world.zone_id:
+			return "%s · %s" % [world.map.name, str(z.get("name", ""))] if str(z.get("name", "")) != world.map.name else world.map.name
+	return world.map.name
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		_save()
+
+
+## 직업 고르기 열기(일시 정지). closable = 뒤로·Esc로 닫을 수 있나(메뉴의 「직업 변경」).
+func _open_class_select(closable: bool) -> void:
+	paused = true
+	hud.menu.close()
+	hud.class_select.open(world.player.class_id, closable)
+
+
+func _on_class_chosen(cid: String) -> void:
+	hud.class_select.close()
+	if _creating >= 0:   # 새 캐릭터: 직업을 고른 뒤 이름 짓기
+		hud.class_select.set_meta("picked", cid)
+		hud.slots.ask_name(_creating, cid)
+		return
+	if cid != world.player.class_id:
+		world.set_class(cid)
+		view.rebuild_player()
+	paused = false
+	clock.advance(0.0)
+
+
+## 지금 직업의 조작표(Esc 메뉴 「조작」).
+func _key_rows() -> Array:
+	var pl := world.player
+	var rows: Array = []
+	var co: Dictionary = data.section("combo")
+	var hits: Array = co["hits"]
+	var first := str((hits[0] as Dictionary).get("name", "베기"))
+	rows.append(["LMB", "%s · 적 누르면 다가가 공격 · 누르고 있으면 %d타" % [first, hits.size()]])
+	rows.append(["RMB", "이동 · 누르고 있으면 따라 걷기"])
+	for pair: Array in [["Q", &"skill_q"], ["W", &"skill_w"], ["E", &"skill_e"], ["R", &"skill_r"], ["F", &"ult"]]:
+		var def: Dictionary = pl.skills.get(pair[1], {})
+		var t := str(def.get("name", "-"))
+		if float(def.get("cost", 0.0)) > 0.0:
+			t += " · 룬빛 %d" % int(def["cost"])
+		t += " · 대기 %s초" % str(snappedf(float(def.get("cd", 0.0)), 0.1))
+		rows.append([pair[0], t])
+	var da: Dictionary = data.section("dash")
+	rows.append(["Space", "%s · 무적 %s초 · 대기 %s초 · 스킬 중에도 끊고 피함" % [ActionBar.dodge_name(pl.class_id), str(da["iframe"]), str(da["cd"])]])
+	rows.append(["1", "빛 플라스크"])
+	rows.append(["Shift", "제자리 공격"])
+	rows.append(["Tab · M", "큰 지도"])
+	rows.append(["F3 · F4", "프레임 표시 · 그래픽 단계"])
+	return rows
+
+
+func _class_from_args() -> String:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--class="):
+			return arg.substr(8)
+	return ""
 
 
 ## 불러오기 단계 시간을 콘솔에 남긴다(엔진 시작부터 잰 시각 + 이 단계 걸린 시간).
@@ -114,9 +283,15 @@ func _process(delta: float) -> void:
 	var t0 := Time.get_ticks_usec()
 	var cmd := router.sample()
 	if router.override_cmd == null:
-		view.hovered_id = view.pick_enemy(get_viewport().get_mouse_position())   # 큰 지도는 겹쳐 보기라 펴 둔 채로도 싸운다
+		# g1.3.166: 마우스가 창·단추 위면 그 밑 적·상호작용을 집지 않는다(창 위 = 창 기능만, 지적 10번)
+		var hov := get_viewport().gui_get_hovered_control()
+		var over_ui := hov != null and hov.mouse_filter == Control.MOUSE_FILTER_STOP
+		view.hovered_id = -1 if over_ui else view.pick_enemy(get_viewport().get_mouse_position())   # 큰 지도는 겹쳐 보기라 펴 둔 채로도 싸운다
 		cmd.target_id = view.hovered_id
 		hud.target.hover_id = view.hovered_id
+		# 탐험 상호작용(g1.3.126): 커서 아래 적이 없을 때만 그릇·비석·잔해를 집는다(좌클릭 = 다가가 손 쓰기·부수기)
+		view.hovered_use = view.pick_interact(get_viewport().get_mouse_position()) if view.hovered_id < 0 and not over_ui else -1
+		cmd.use_id = view.hovered_use
 		_flash_presses(cmd)
 	var steps := clock.advance(delta)
 	for i in steps:
@@ -132,8 +307,15 @@ func _process(delta: float) -> void:
 			return
 		view.on_events(events)
 		hud.on_events(events)
+		for e in events:
+			if SAVE_EVENTS.has(e["kind"]):
+				_save()
+				break
+	_save_t += delta
+	if _save_t >= AUTOSAVE_SEC:
+		_save()
 	view.render(clock.alpha)
-	rig.shake(view.take_shake())
+	rig.shake(view.take_shake() * Settings.shake)
 	rig.follow(view.focus_point(), delta)
 	hud.tick(delta)
 	_auto_check(delta)
@@ -208,11 +390,25 @@ func _input(event: InputEvent) -> void:
 	if not paused and hud.world_map.handle_input(event):
 		get_viewport().set_input_as_handled()
 		return
+	if hud.slots.visible:   # 캐릭터 고르기·이름 짓기: 게임 키를 받지 않음(누르기·숫자 키·글자는 CharacterSlots)
+		return
+	if hud.class_select.visible:   # 직업 고르기: Esc는 바꾸기로 열었을 때만 닫음(숫자 키·누르기는 ClassSelect)
+		if event.is_action_pressed(&"pause"):
+			if hud.class_select.can_close:
+				hud.class_select.closed.emit()   # 닫기 뒤 할 일(게임으로 · 새 캐릭터면 캐릭터 고르기로)은 한곳에서
+			get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed(&"pause"):
-		if hud.window.visible and not paused:
+		if paused and hud.menu.back():
+			pass   # 메뉴 안 창(설정·조작·확인 창·키 기다림)부터 닫는다(7단계 기준서 7장 3)
+		elif not paused and hud.dismiss_notice():
+			pass   # 상호작용 알림·기록 창부터 닫는다(g1.3.166, 지적 8번)
+		elif hud.talk.visible and not paused:
+			world.end_talk("esc")   # 말 거는 창이 먼저 닫힌다(NPC 상호작용 기준서 v1)
+		elif hud.window.visible and not paused:
 			hud.window.close()
-		elif hud.world_map.visible and not paused:
-			hud.world_map.close()
+		elif hud.world_map.visible and hud.world_map.is_full() and not paused:
+			hud.world_map.close()   # 전체 지도(M)만 닫는다 — 겹친 지도(Tab)는 펴 둔 채 바로 일시 정지(QA 17)
 		else:
 			_set_paused(not paused)
 		get_viewport().set_input_as_handled()
@@ -225,6 +421,8 @@ func _input(event: InputEvent) -> void:
 	elif not paused:
 		for pair: Array in [[&"char_panel", "char"], [&"bag", "bag"], [&"skill_panel", "skills"]]:
 			if event.is_action_pressed(pair[0] as StringName):
+				if str(pair[1]) == "char" and hud.talk.visible:
+					world.end_talk("panel")   # 같은 왼쪽 자리
 				hud.window.open(str(pair[1]))
 				get_viewport().set_input_as_handled()
 
@@ -232,7 +430,8 @@ func _input(event: InputEvent) -> void:
 func _set_paused(on: bool) -> void:
 	paused = on
 	if on:
-		hud.menu.graphics_label = view.graphics.label()
+		hud.menu.class_label = str(data.class_info().get("name", ""))
+		_menu_values()
 		hud.menu.open()
 	else:
 		hud.menu.close()
@@ -244,13 +443,48 @@ func _on_menu(action: String) -> void:
 		"resume":
 			_set_paused(false)
 		"graphics":
-			_set_paused(false)
+			# g1.3.131: 설정 창 안에서 바꾸므로 메뉴는 열어 둔다
 			_auto_time = -1.0
-			_change_graphics(false, "")
+			await _change_graphics(false, "", posmod(view.graphics.level + hud.menu.last_step, Graphics.LEVELS.size()))
+			_menu_values()
 		"fps":
-			hud.toggle_fps()
-		"restart":
-			get_tree().reload_current_scene()
+			hud.set_fps_mode(hud.menu.fps_mode)
+		"brightness":
+			view.apply_brightness()
+		"window":
+			display.step_mode(hud.menu.last_step)
+			display.apply(get_window())
+			_menu_values()
+		"resolution":
+			display.step_size(hud.menu.last_step)
+			display.apply(get_window())
+			_menu_values()
+		"recall":
+			_set_paused(false)
+			router.press(&"recall")
+		"class":
+			if world.map.id == data.str_of("world.start_map"):
+				_open_class_select(true)
+			else:
+				_set_paused(false)
+				hud.show_banner("직업 변경 · 잿불 야영지에서만", 1)
+		"restart", "slots":
+			_save()
+			get_tree().reload_current_scene()   # 처음 화면(캐릭터 고르기)으로 — 판 초기화 없음, 저장한 곳에서 이어 함
+		"quit":
+			_save()
+			get_tree().quit()
+
+
+## 일시 정지 메뉴 값(설정 › 화면 줄 오른쪽 글)을 지금 상태로.
+func _menu_values() -> void:
+	var m := hud.menu
+	m.graphics_label = view.graphics.label()
+	m.fps_mode = hud.fps_mode()
+	m.window_label = display.mode_label() if Display.enabled() else "브라우저"
+	m.size_label = display.size_label() if Display.enabled() else "브라우저"
+	m.disabled = {"window": not Display.enabled(), "resolution": not Display.enabled() or display.mode == 1}
+	m.queue_redraw()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -262,19 +496,36 @@ func _unhandled_input(event: InputEvent) -> void:
 		rig.zoom_by(1)
 	elif event.is_action_pressed(&"fps"):
 		hud.toggle_fps()
+		hud.menu.fps_mode = hud.fps_mode()   # 메뉴 「프레임 표시」 값도 같이(QA 10)
+		hud.menu.queue_redraw()
 	elif event.is_action_pressed(&"graphics") and playing:
 		_auto_time = -1.0
-		_change_graphics(false, "")
+		await _change_graphics(false, "")
+		if paused and hud.menu.visible:
+			_menu_values()
 
 
 ## 그래픽 단계를 바꾸면 그림자 방식이 달라져 셰이더 조합이 새로 생긴다 → 잠깐 가리고 다시 미리 굽는다.
-## auto = 자동 낮춤(한 단계 아래로, 저장 안 함, 다시 잰다).
-func _change_graphics(auto: bool, prefix: String) -> void:
+## auto = 자동 낮춤(한 단계 아래로, 저장 안 함, 다시 잰다). to_level = 설정 쪽에서 고른 단계(-1 = F4 다음 단계).
+## g1.3.174(QA 11 「하→중에서 한참 멈췄다 넘어감, 렉인 줄」): 가리는 화면을 먼저 실제로 그린 뒤 바꾼다(전에는 같은 프레임에
+## 단계를 바꿔 그림자 지도·셰이더 굽기가 화면을 붙잡아, 가리는 화면도 안 뜬 채 몇 초 멈춘 것처럼 보였다) + 무엇을 하는지 글로.
+func _change_graphics(auto: bool, prefix: String, to_level: int = -1) -> void:
+	if _changing_gfx:
+		return
+	_changing_gfx = true
 	playing = false
-	loading.show_now("그래픽")
-	var label := view.lower_graphics() if auto else view.cycle_graphics()
-	await view.warmup(func(f: float, t: String) -> void: loading.set_progress(f, t))
+	var from := str(Graphics.LEVELS[view.graphics.level])
+	var to_i := maxi(view.graphics.level - 1, 0) if auto else (to_level if to_level >= 0 else (view.graphics.level + 1) % Graphics.LEVELS.size())
+	var head := "그래픽 단계 %s → %s" % [from, str(Graphics.LEVELS[to_i])]
+	loading.show_now(head + " · 그림자·빛 다시 굽는 중")
+	await get_tree().process_frame
+	await RenderingServer.frame_post_draw   # 가리는 화면이 실제로 그려진 다음 바꾼다
+	var label := view.lower_graphics() if auto else view.set_graphics(to_i)
+	await view.warmup(func(f: float, t: String) -> void: loading.set_progress(f, head + " · " + t))
 	playing = true
+	_changing_gfx = false
+	if hud.menu.visible:
+		_menu_values()   # 가리는 화면이 걷히기 전에 메뉴 값도 새 단계로
 	clock.advance(0.0)
 	await loading.finish()
 	hud.info = view.graphics.info(get_viewport())

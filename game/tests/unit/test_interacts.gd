@@ -1,0 +1,167 @@
+extends TestCase
+## 탐험 상호작용(g1.3.126): 같은 보물상자 대신 곳마다 다른 그릇·주검·비석·제단·잔해·우리, 그리고 연계.
+
+
+func _run(w: World, cmd: PlayerCmd, sec: float) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for i in int(sec / w.dt):
+		w.step(cmd)
+		cmd.clear_presses()
+		out.append_array(w.events.drain())
+	return out
+
+
+func _first(evs: Array[Dictionary], kind: StringName) -> Dictionary:
+	for e in evs:
+		if e["kind"] == kind:
+			return e
+	return {}
+
+
+func _world() -> World:
+	var w := World.new(default_data(), 1, "field_01")
+	w.spawn_enabled = false
+	w.enemies.clear()
+	return w
+
+
+func _use(w: World, id: String, sec := 4.0) -> Array[Dictionary]:
+	var i := w.inter.index_of(id)
+	var cmd := PlayerCmd.new()
+	cmd.use_id = i
+	cmd.presses[&"interact"] = true
+	var evs := _run(w, cmd, 0.05)
+	evs.append_array(_run(w, PlayerCmd.new(), sec))
+	return evs
+
+
+func test_items_vary_by_place() -> void:
+	var w := _world()
+	var looks := {}
+	var counts := {}
+	for it in w.inter.items:
+		counts[it["what"]] = int(counts.get(it["what"], 0)) + 1
+		if it["what"] == "cache":
+			looks[it["look"]] = true
+	check(int(counts.get("cache", 0)) >= 4 and looks.size() >= 4, "들판 그릇 모양이 넷 이상 다름 %s" % str(looks.keys()))
+	check(int(counts.get("remains", 0)) >= 4, "주검·짐 뒤지기 %d" % int(counts.get("remains", 0)))
+	check(int(counts.get("stele", 0)) >= 3, "꺼진 비석 %d" % int(counts.get("stele", 0)))
+	check(int(counts.get("rubble", 0)) >= 2 and int(counts.get("cage", 0)) >= 2, "잔해·우리")
+	check(int(counts.get("altar", 0)) == 2, "룬 제단 둘(같은 상자 모양이 아니라 제단)")
+	var cache_n := int(counts.get("cache", 0))
+	var other := w.inter.items.size() - cache_n
+	check(other >= 12, "그릇 말고 다른 상호작용 12곳 이상(설계안 v2 7-2): %d" % other)
+	# 던전마다 그 땅의 그릇 모양 + 찾을 것
+	for mid: String in ["dungeon_01", "dungeon_02", "dungeon_03", "rift_01", "rift_02"]:
+		var m := default_data().map(mid)
+		var its := Interacts.items_of(m)
+		var c := 0
+		var look := ""
+		for it in its:
+			if it["what"] != "cache":
+				c += 1
+			else:
+				look = str(it["look"])
+		check(c >= 4, "%s 상호작용 %d곳" % [mid, c])
+		check(look == str(Interacts.CACHE_BY_THEME[m.theme]), "%s 그릇 = %s" % [mid, look])
+
+
+func test_remains_and_stele_altar_chain() -> void:
+	var w := _world()
+	var rem := w.inter.items[w.inter.index_of("f_rem1")]
+	w.player.place(w.nav.nearest_walkable(rem["pos"] + Vector2(2.0, 0), 3.0))
+	var xp0 := w.player.xp
+	var evs := _use(w, "f_rem1")
+	var d := _first(evs, &"interact_done")
+	check(not d.is_empty() and str(d["text"]) != "", "주검을 뒤지면 사연 한 장")
+	check(w.player.xp > xp0, "작은 보상(경험치)")
+	check(w.inter.is_done(rem), "한 번만")
+	# 비석 둘 탁본 → 룬 제단 축복이 세짐(연계)
+	for sid: String in ["f_stele4", "f_stele1"]:
+		var st := w.inter.items[w.inter.index_of(sid)]
+		w.player.place(w.nav.nearest_walkable(st["pos"] + Vector2(1.5, 1.5), 3.0))
+		evs = _use(w, sid)
+		check(not _first(evs, &"interact_done").is_empty(), "%s 탁본" % sid)
+	check(w.inter.rubbings("field_01") == 2, "탁본 2장")
+	var al := w.inter.items[w.inter.index_of("b2")]
+	w.player.place(w.nav.nearest_walkable(al["pos"] + Vector2(2.0, 1.0), 3.0))
+	evs = _use(w, "b2")
+	d = _first(evs, &"interact_done")
+	check(not d.is_empty(), "룬 제단 축복")
+	if not d.is_empty():
+		check(absf(float(d["buff"]) - 0.2) < 0.001, "탁본 2장만큼 축복이 셈(0.1 + 0.05×2 = %.2f)" % float(d["buff"]))
+	check(w.player.buff_t > 30.0 and w.player.buff_dmg > 0.19, "공격력 강화가 걸림")
+
+
+func test_move_cancels_and_guard_blocks() -> void:
+	var w := _world()
+	var rem := w.inter.items[w.inter.index_of("f_rem2")]
+	w.player.place(w.nav.nearest_walkable(rem["pos"] + Vector2(1.5, 0), 3.0))
+	var cmd := PlayerCmd.new()
+	cmd.use_id = w.inter.index_of("f_rem2")
+	cmd.presses[&"interact"] = true
+	_run(w, cmd, 0.4)
+	check(w.inter.use_i >= 0, "손 쓰는 중")
+	var mv := PlayerCmd.new()
+	mv.move_pressed = true
+	mv.move_held = true
+	mv.cursor = w.player.pos + Vector2(4, 0)
+	var evs := _run(w, mv, 0.1)
+	check(not _first(evs, &"interact_cancel").is_empty() and not w.inter.is_done(rem), "움직이면 끊기고 다시 할 수 있음")
+	# 정예가 지키는 그릇: 곁에 적이 있으면 안 열림
+	var cache := w.inter.items[w.inter.index_of("b1")]
+	w.player.place(w.nav.nearest_walkable(cache["pos"] + Vector2(1.5, 1.5), 3.0))
+	w.add_enemy("husk", w.nav.nearest_walkable(cache["pos"] + Vector2(-4, 0), 4.0))
+	evs = _use(w, "b1", 1.0)
+	check(not _first(evs, &"interact_guarded").is_empty() and not w.inter.is_done(cache), "지키는 무리가 있으면 안 열림")
+
+
+func test_rubble_reveals_and_cage_frees() -> void:
+	var w := _world()
+	var hid := w.inter.items[w.inter.index_of("f_hid1")]
+	check(not w.inter.is_open_to_use(hid), "잔해 밑 그릇은 처음엔 숨음")
+	var rub := w.inter.items[w.inter.index_of("f_rub1")]
+	w.player.place(w.nav.nearest_walkable(rub["pos"] + Vector2(2.2, 0.5), 3.0))
+	var evs: Array[Dictionary] = []
+	for k in 6:
+		var cmd := PlayerCmd.new()
+		cmd.attack_pressed = true
+		cmd.attack_held = true
+		cmd.cursor = rub["pos"]
+		cmd.stand_held = true
+		evs.append_array(_run(w, cmd, 0.05))
+		evs.append_array(_run(w, PlayerCmd.new(), 0.7))
+		if w.inter.is_done(rub):
+			break
+	check(not _first(evs, &"interact_hit").is_empty(), "평타가 잔해에 닿음")
+	var b := _first(evs, &"interact_broken")
+	check(not b.is_empty() and "f_hid1" in (b["reveals"] as Array), "잔해를 부수면 밑의 그릇이 드러남")
+	check(w.inter.is_open_to_use(hid), "드러난 그릇을 열 수 있음")
+	# 우리: 부수면 야영지 사람(after)이 나타날 자리(freed)에 적힘
+	w.inter.finish_for_test(w, "cage_stockade")
+	check(w.is_freed("cage_stockade"), "우리를 부수면 갇힌 사람이 풀려남")
+
+
+## 지적 3·7번: 잔해 앞에서 G = 칼질이 아니라 손으로 치움, 큰 잔해 가장자리에 붙어 서도 G가 닿음.
+func test_key_on_rubble_clears_by_hand_without_swing() -> void:
+	var w := _world()
+	var rub := w.inter.items[w.inter.index_of("f_rub2")]
+	# 잔해 가운데에서 3.5m 넘게, 가장자리에서는 3.5m 안
+	var spot := w.nav.nearest_walkable(rub["pos"] + Vector2(3.9, 0.0), 1.0)
+	w.player.place(spot)
+	var cmd := PlayerCmd.new()
+	cmd.presses[&"interact"] = true
+	var evs := _run(w, cmd, 0.05)
+	evs.append_array(_run(w, PlayerCmd.new(), 4.0))
+	check(_first(evs, &"interact_none").is_empty(), "곁에 살필 것이 없다고 하지 않음(가운데 %.1fm)" % spot.distance_to(rub["pos"]))
+	eq(_count_kind(evs, &"swing"), 0, "G로는 칼을 휘두르지 않음")
+	check(not _first(evs, &"interact_start").is_empty(), "손으로 치우기 시작")
+	check(w.inter.is_done(rub), "다 치우면 부서진 것과 같음(밑의 것이 드러남)")
+
+
+func _count_kind(evs: Array[Dictionary], k: StringName) -> int:
+	var n := 0
+	for e in evs:
+		if e["kind"] == k:
+			n += 1
+	return n

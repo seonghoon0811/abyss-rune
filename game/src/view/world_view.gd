@@ -15,19 +15,25 @@ var _sky_light: DirectionalLight3D
 var _vignette: ShaderMaterial
 var _zone_k := -1.0   ## g1.3.92 야영지 빛 구역 섞기(0 = 들판 잿빛 황혼, 1 = 야영지 빛의 원). -1 = 다음 그림에 바로 맞춤
 var _built_map := ""
+var _travel: TravelMarks          ## 다른 지도로 가는 곳 표시(g1.3.132)
 var graphics := Graphics.new()
 var _lights: Array[OmniLight3D] = []   ## 지도 불빛(등불 제외)
 var _lantern: OmniLight3D
+var _lantern_base := 0.0   ## 지도 빛 범위(불씨가 있으면 그만큼 넓어짐 — 파수꾼 불씨 = 빛 반경, g1.3.115)
 var _light_check: float = 0.0
 var _flicker: Array[OmniLight3D] = []
 var _time := 0.0
 var fx: CombatFx
 var skill_fx: SkillFx                  ## 스킬·자동 스킬 이펙트(g1.3.53)
+var vfx: VfxKit                       ## 타격 번쩍·불티 줄·잔상 띠·빛(g1.3.130)
+var class_fx: ClassFx                  ## 길잡이·점등사 화살·탄·바닥 빛·표식·등불막(g1.3.114)
+var glyph_fx: RuneGlyphFx              ## 룬 문자 쓰기·새겨짐·남음(g1.3.125, 기준서 v3)
 var _enemy_views: Dictionary = {}      ## 적 id → EnemyView
 var enemy_shots: EnemyShots            ## 적 투사체 그림(g1.3.129)
 var _shot_looks: Dictionary = {}       ## 적 종류 → 투사체 모양(bolt·orb·ray)
 var _pending_barks: Dictionary = {}    ## 적 id → 그림이 생기기 전에 온 대사 소식(g1.3.71)
 var hovered_id := -1                   ## 커서 아래 적(main이 명령에 넣는다)
+var hovered_use := -1                  ## 커서 아래 상호작용 항목(g1.3.126, main이 명령에 넣는다)
 var camera: Camera3D                   ## 체력 막대 방향·적 집기에 쓴다(main이 넘김)
 var _shake_req := 0.0                  ## 카메라 흔들기 요청(main이 꺼내 CameraRig에 준다)
 var _warm_ghoul: EnemyView
@@ -36,12 +42,7 @@ var _warm_ghoul: EnemyView
 func setup(w: World) -> void:
 	world = w
 	_build_environment()
-	player_view = ActorView.new()
-	add_child(player_view)
-	player_view.setup_character(world.player, true)
-	var socket := player_view.model.add_belt_lantern()
-	player_view.model.set_layers(CharacterModel.HERO_LAYER)
-	_add_lantern(socket if socket != null else player_view)
+	_make_player_view()
 	fx = CombatFx.new()
 	add_child(fx)
 	player_view.fx = fx
@@ -54,9 +55,57 @@ func setup(w: World) -> void:
 		var c: Variant = world.data.section("enemies")[k]
 		if c is Dictionary and (c as Dictionary).has("shot"):
 			_shot_looks[k] = str(((c as Dictionary)["shot"] as Dictionary).get("look", "bolt"))
+	vfx = VfxKit.new()
+	add_child(vfx)
+	class_fx = ClassFx.new()
+	add_child(class_fx)
+	class_fx.setup(world, player_view, skill_fx, fx)
+	class_fx.vfx = vfx
+	skill_fx.vfx = vfx
+	glyph_fx = RuneGlyphFx.new()
+	add_child(glyph_fx)
+	glyph_fx.setup(world, player_view)
 	_build_target_marker()
 	_build_vignette()
 	apply_graphics()
+
+
+## 주인공 그림(직업 무기: 파수꾼 대검 · 길잡이 활 · 점등사 등불 지팡이, g1.3.114).
+func _make_player_view() -> void:
+	player_view = ActorView.new()
+	add_child(player_view)
+	player_view.setup_character(world.player, true, weapon_kind(world.player.weapon))
+	var socket := player_view.model.add_belt_lantern()
+	player_view.model.set_layers(CharacterModel.HERO_LAYER)
+	_add_lantern(socket if socket != null else player_view)
+
+
+## 규칙의 무기 이름(balance classes.*.weapon) → 그림 무기 종류.
+static func weapon_kind(w: String) -> String:
+	match w:
+		"bow":
+			return "bow"
+		"staff":
+			return "lamp_staff"
+	return "greatsword"
+
+
+## 직업을 바꾼 뒤(World.set_class): 주인공 몸을 새 무기로 다시 짓는다.
+func rebuild_player() -> void:
+	var old := player_view
+	if _lantern != null and is_instance_valid(_lantern):
+		_lantern.queue_free()
+		_lantern = null
+	_make_player_view()
+	player_view.fx = fx
+	player_view.position = old.position
+	player_view.rotation = old.rotation
+	skill_fx.player_view = player_view
+	class_fx.player_view = player_view
+	glyph_fx.player_view = player_view
+	skill_fx.clear_all()
+	class_fx.clear_all()
+	old.queue_free()
 
 
 ## 불러오는 화면: 시작 지도의 3D 그림 + 모든 지도의 미니맵 그림을 짓는다. progress(0~1, 글).
@@ -129,6 +178,9 @@ func apply_graphics() -> void:
 	graphics.apply(get_viewport(), _sky_light, _env)
 	if skill_fx != null:
 		skill_fx.quality = graphics.level
+	if class_fx != null:
+		class_fx.quality = graphics.level
+		vfx.quality = graphics.level
 	_light_check = 0.0
 
 
@@ -143,6 +195,12 @@ func cycle_graphics() -> String:
 	return graphics.label()
 
 
+func set_graphics(l: int) -> String:
+	graphics.set_level(l)
+	apply_graphics()
+	return graphics.label()
+
+
 func lower_graphics() -> String:
 	graphics.lower()
 	apply_graphics()
@@ -151,12 +209,15 @@ func lower_graphics() -> String:
 
 func on_events(list: Array[Dictionary]) -> void:
 	for e in list:
+		class_fx.on_event(e)
 		match e["kind"]:
 			&"map_loaded":
 				_rebuild_map()
 				_clear_enemy_views()
 				enemy_shots.clear_all()
 				skill_fx.clear_all()
+				class_fx.clear_all()
+				glyph_fx.clear_all()
 			&"recall_done", &"portal_used":
 				_on_recall_arrive()
 			&"lamp_lit":
@@ -165,6 +226,28 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"hold_freed":
 				if map_view != null:
 					map_view.apply_holds(world)
+			&"interact_done":
+				if map_view != null and map_view.inter_view != null:
+					map_view.inter_view.on_done(str(e["id"]))
+			&"interact_hit":
+				if map_view != null and map_view.inter_view != null:
+					map_view.inter_view.on_hit(str(e["id"]))
+				_shake_req = maxf(_shake_req, 0.06)
+			&"interact_broken":
+				if map_view != null and map_view.inter_view != null:
+					map_view.inter_view.on_broken(str(e["id"]), world.inter)
+				if map_view != null and str(e["what"]) == "cage":
+					map_view.apply_holds(world)   # 갇힌 사람이 사라지고 야영지에 나타남
+				_shake_req = maxf(_shake_req, 0.18)
+			&"npc_talk":
+				if map_view != null:
+					map_view.talk_begin(str(e["who"]), player_view.position)
+			&"npc_talk_end":
+				if map_view != null:
+					map_view.talk_end()
+				_mark_t = 0.0
+			&"embers_offered":
+				_camp_light(true)
 			&"enemy_bark":
 				var bv: EnemyView = _enemy_views.get(int(e["id"]))
 				if bv != null:
@@ -176,19 +259,54 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"swing":
 				_on_swing(e)
 			&"skill_strike":
-				skill_fx.on_skill_strike(e)
+				if not class_fx.active():
+					skill_fx.on_skill_strike(e)
 			&"delayed_strike":
 				skill_fx.on_delayed_strike(e)
 			&"auto_afterimage":
-				skill_fx.on_afterimage(e, ActorView.COMBO_ANIMS[ActorView.COMBO_ANIMS.size() - 1])
+				if not e.has("ranged"):
+					skill_fx.on_afterimage(e, ActorView.COMBO_CLIPS[ActorView.COMBO_CLIPS.size() - 1])
 			&"auto_wave":
-				skill_fx.on_wave(e)
+				if not e.has("style"):
+					skill_fx.on_wave(e)
+			&"enemy_tele":
+				var o: Dictionary = e["o"]
+				fx.telegraph_order(int(e["id"]), o, float(o["delay"]))
+			&"enemy_blink":   # 보스 순간이동(g1.3.129): 떠난 자리·나타난 자리에 검은 충격
+				var bf: Vector2 = e["from"]
+				var bt: Vector2 = e["to"]
+				fx.shock(Vector3(bf.x, 0.1, bf.y), 2.2, 0.35, Color(0.55, 0.35, 0.9))
+				fx.shock(Vector3(bt.x, 0.1, bt.y), 2.6, 0.45, Color(0.6, 0.4, 1.0))
+				_shake_req = maxf(_shake_req, 0.12)
+			&"enemy_summoned":   # 부르기: 졸개가 땅에서 솟는 자리
+				var sp: Vector2 = e["pos"]
+				fx.shock(Vector3(sp.x, 0.1, sp.y), 1.6, 0.5, Color(0.9, 0.5, 0.3))
+			&"player_pulled":   # 사슬 갈고리에 끌려옴
+				var pf: Vector2 = e["from"]
+				var pt: Vector2 = e["to"]
+				fx.fissure(Vector3(pt.x, 0.05, pt.y), Vector3(pf.x, 0.05, pf.y), 0.25)
+				_shake_req = maxf(_shake_req, 0.2)
+			&"enemy_tele_cancel":
+				fx.cancel_telegraph(int(e["id"]))
+			&"boss_strike":
+				_on_boss_strike(e)
+			&"boss_groggy":
+				var gv: EnemyView = _enemy_views.get(int(e["id"]))
+				if gv != null:
+					gv.bark("무력화!", Color(1.0, 0.84, 0.5), false)
+					fx.shock(gv.position + Vector3(0, 0.1, 0), 3.0, 0.5, Color(1.0, 0.8, 0.45))
+				_shake_req = maxf(_shake_req, 0.25)
 			&"player_hurt":
 				var from: Vector2 = e["from"]
 				var at := player_view.position
 				fx.number(at + Vector3(0, 2.1, 0), float(e["dmg"]), false, true)
-				fx.spark(at + Vector3(0, 1.2, 0), (Vector2(at.x, at.z) - from).normalized(), false)
-				_shake_req = maxf(_shake_req, 0.22)
+				var push := (Vector2(at.x, at.z) - from).normalized()
+				fx.spark(at + Vector3(0, 1.2, 0), push, false)
+				# 맞은 반응(g1.3.142): 체력 대비 피해 세기로 몸 꺾임·밀림·붉은 번쩍, 흔들림도 세기만큼
+				var hk := clampf(float(e["dmg"]) / maxf(world.player.hp_max, 1.0) * 6.0, 0.0, 1.0)
+				player_view.model.hurt(push, hk)
+				fx.spark(at + Vector3(0, 1.0, 0), push, hk > 0.6)
+				_shake_req = maxf(_shake_req, 0.22 + 0.2 * hk)
 			&"enemy_blast":
 				# 자폭(g1.3.129): 붉은 충격 고리 + 불꽃 — 적 공격 색(아트 규칙 2장)
 				var bp: Vector2 = e["pos"]
@@ -225,17 +343,81 @@ func _on_hit(e: Dictionary) -> void:
 		h = ev.enemy.height * ev.scale_k * 0.62
 	var at := Vector3(pos.x, h, pos.y)
 	var auto := str(e.get("src", "")) == "auto"
-	fx.spark(at - Vector3(dir.x, 0, dir.y) * 0.25, dir, not auto and (crit or int(e.get("combo", 0)) >= 2))
-	fx.number(at + Vector3(0, h * 0.7 + 0.4, 0), float(e["dmg"]), crit, false, auto)
+	var big := not auto and (crit or died or int(e.get("combo", 0)) >= 2 or str(e.get("src", "")) == "skill")
+	fx.spark(at - Vector3(dir.x, 0, dir.y) * 0.25, dir, big)
+	# g1.3.130 타격 묶음(VfxKit): 네 갈래 번쩍 + 속도 방향 불티 줄 + 그 자리를 밝히는 빛 — 직업 빛 색으로
+	vfx.impact(at - Vector3(dir.x, 0, dir.y) * 0.2, Vector3(dir.x, 0, dir.y), _hit_color(e), big)
+	# g1.3.168(지적 13): 머리 위 이름·체력 막대·대사와 겹치지 않게 몸 가운데 높이에서 옆으로 튄다
+	fx.number(at + Vector3(0, h * 0.5 + 0.2, 0), float(e["dmg"]), crit, false, auto)
 	if auto:
 		return   # 자동 스킬은 주인공 손을 멈추지 않는다(손맛 멈춤은 내 손으로 벤 것만)
+	if world.player.class_id != "berserker":
+		return   # 활·지팡이는 멀리서 맞힌다 — 손을 멈추면 쏘는 몸이 끊겨 보인다(손맛은 화살 끝의 빛·숫자로)
+	if e.get("skill", &"") == &"skill_q":
+		return   # 회오리(g1.3.109): 0.2초마다 맞힐 때마다 몸이 멈추면 박자 맞춰 끊겨 '붕쯔붕쯔'(성훈 님 12-21) — 도는 몸은 멈추지 않는다
 	player_view.model.hitstop(0.08 if crit or died else 0.05)
 	if crit or died:
 		_shake_req = maxf(_shake_req, 0.12)
 
 
+## 직업·기술마다 타격 빛 색(아트 0-4: 붉은색은 적 공격 전용).
+func _hit_color(e: Dictionary) -> Color:
+	var k := str(e.get("skill", ""))
+	match world.player.class_id:
+		"hunter":
+			return Color(1.0, 0.82, 0.45)
+		"mage":
+			return Color(0.6, 0.85, 1.0) if k == "skill_q" or k == "skill_r" else Color(1.0, 0.6, 0.25)
+	return Color(1.0, 0.55, 0.22)
+
+
+## 보스·네임드 기술이 땅에 떨어짐(g1.3.110): 모양·연출 이름(fx)에 맞게 땅 충격·먼지·돌·흔들림(가까울수록 세게).
+func _on_boss_strike(e: Dictionary) -> void:
+	var o: Dictionary = e["o"]
+	var c: Vector2 = o["center"]
+	var dir: Vector2 = o["dir"]
+	var at := Vector3(c.x, 0.0, c.y)
+	var near := clampf(1.0 - Vector2(player_view.position.x, player_view.position.z).distance_to(c) / 16.0, 0.0, 1.0)
+	var impact := fx.impact
+	match str(o.get("fx", "slam")):
+		"slam":
+			if impact != null:
+				impact.slam(at, dir, float(o.get("r", 2.5)) * (1.0 if str(o["shape"]) != "cone" else 0.6))
+			_shake_req = maxf(_shake_req, 0.38 * near)
+		"ring":
+			var r0 := float(o.get("r0", 0.0))
+			var r1 := float(o.get("r", 3.0))
+			fx.shock(at + Vector3(0, 0.08, 0), r1, 0.35, Color(0.85, 0.3, 0.32))
+			if impact != null:
+				for i in 14:
+					var d := Vector3.RIGHT.rotated(Vector3.UP, TAU * float(i) / 14.0)
+					impact.dust(at + d * lerpf(r0, r1, 0.6), 1, 0.3, 2.5, 1.4, 0.5, d)
+			_shake_req = maxf(_shake_req, 0.3 * near)
+		"erupt":
+			fx.spark(at + Vector3(0, 0.3, 0), Vector2.ZERO, true)
+			if impact != null:
+				impact.dust(at, 6, 0.6, 2.6, 1.3, 0.55, Vector3.UP, 0.4)
+			_shake_req = maxf(_shake_req, 0.2 * near)
+		"rush":
+			if impact != null:
+				var fwd := Vector3(dir.x, 0, dir.y)
+				for i in 8:
+					impact.dust(at + fwd * float(o["length"]) * (float(i) + 0.5) / 8.0, 1, 0.3, 1.6, 1.2, 0.45, fwd)
+			_shake_req = maxf(_shake_req, 0.22 * near)
+		"roar":
+			fx.shock(at + Vector3(0, 0.1, 0), float(o.get("r", 4.0)) * 1.4, 0.6, Color(0.75, 0.3, 0.5))
+			fx.shock(at + Vector3(0, 0.1, 0), float(o.get("r", 4.0)) * 2.2, 0.9, Color(0.6, 0.25, 0.45), 0.12)
+			_shake_req = maxf(_shake_req, 0.45 * near)
+		_:   # swipe
+			if impact != null:
+				impact.scuff(at, dir, float(o.get("length", 3.0)) * 0.8)
+			_shake_req = maxf(_shake_req, 0.12 * near)
+
+
 ## 한 번 휘두름(맞힘 여부와 상관없이): 칼 궤적. 마지막 타는 땅 충격 고리 + 흔들림.
 func _on_swing(e: Dictionary) -> void:
+	if e.has("ranged"):
+		return   # 화살·룬 탄은 ClassFx가 그린다(칼 궤적 없음)
 	var combo := int(e["combo"])
 	var hits: Array = world.player.combo_hits
 	var h: Dictionary = hits[clampi(combo, 0, hits.size() - 1)]
@@ -244,7 +426,12 @@ func _on_swing(e: Dictionary) -> void:
 	fx.slash(at, e["dir"], combo, float(h["range"]) + world.player.radius, float(h["arc"]), Color(0, 0, 0, 0), 1.9, 0.2)
 	if combo >= hits.size() - 1:
 		skill_fx.swing_kick(at, e["dir"], float(h["range"]) + world.player.radius, int(e["hits"]) > 0)   # g1.3.60: 납작한 고리 대신 긁힌 호 + 흙먼지
-		_shake_req = maxf(_shake_req, 0.16 if int(e["hits"]) > 0 else 0.08)
+		# g1.3.111: 마지막 타 = 두 손 뛰어 내려찍기 → 칼이 박힌 앞 땅이 갈라지고 충격이 퍼진다
+		var d: Vector2 = e["dir"]
+		var fwd := Vector3(d.x, 0, d.y)
+		fx.fissure(at + fwd * 0.7, at + fwd * (float(h["range"]) + 0.3), 0.55)
+		fx.shock(at + fwd * 1.4, 2.0, 0.35)
+		_shake_req = maxf(_shake_req, 0.2 if int(e["hits"]) > 0 else 0.12)
 
 
 ## 카메라 흔들기 요청을 꺼낸다(한 번 꺼내면 0).
@@ -252,6 +439,26 @@ func take_shake() -> float:
 	var s := maxf(_shake_req, skill_fx.take_shake())
 	_shake_req = 0.0
 	return s
+
+
+## 말 걸 수 있는 사람 이름표 앞 ◆(안 읽은 화제가 있음) — 0.5초마다(조건: 거점 해방·가 본 지도·기록 수가 바뀔 때 열린다).
+var _mark_t := 0.0
+func _tick_person_marks() -> void:
+	_mark_t -= 1.0 / 60.0
+	if _mark_t > 0.0:
+		return
+	_mark_t = 0.5
+	for it in world.inter.items:
+		if str(it["what"]) == "npc":
+			var who := str(it["talk"])
+			map_view.inter_view.set_person_mark(who, NpcTalk.unseen(world.data.person(who), world, who) > 0)
+
+
+## 화면 좌표 아래의 상호작용 항목 번호(없으면 -1, g1.3.126).
+func pick_interact(screen_pos: Vector2) -> int:
+	if map_view == null or map_view.inter_view == null:
+		return -1
+	return map_view.inter_view.pick(camera, screen_pos, world.inter)
 
 
 ## 화면 좌표 아래의 적 id(없으면 -1): 발→머리 선분을 화면에 투영해 커서와의 거리로 고른다(몸 두께 여유 포함).
@@ -284,18 +491,32 @@ func pick_enemy(screen_pos: Vector2) -> int:
 
 
 func render(alpha: float) -> void:
+	player_view.recall_on = world.recall_t >= 0.0
 	player_view.render(alpha)
 	_render_enemies(alpha)
 	enemy_shots.render(world, alpha, _shot_looks)
 	skill_fx.render(alpha)
+	class_fx.render(alpha)
+	glyph_fx.render(alpha)
 	if map_view != null and not map_view.npcs.is_empty():
 		map_view.tick_npcs(player_view.position)
 	if map_view != null:
 		map_view.tick_houses(player_view.position, 1.0 / 60.0)
 		map_view.tick_props(1.0 / 60.0)
+		if _travel != null:
+			_travel.tick(player_view.position, 1.0 / 60.0)
+		if map_view.inter_view != null:
+			map_view.inter_view.set_hover(hovered_use)
+			map_view.inter_view.tick(player_view.position, 1.0 / 60.0)
+			_tick_person_marks()
+		if world.talking != "":
+			map_view.talk_follow(player_view.position)
 	# 가림 처리 기준점(가슴 높이): 벽·건물·나무 셰이더가 이 둘레를 디더로 옅게 한다(occlude.gdshaderinc)
 	RenderingServer.global_shader_parameter_set(&"player_pos", player_view.position + Vector3(0, 1.0, 0))
 	_zone_light()
+	if _lantern != null and _lantern_base > 0.0:
+		var want := _lantern_base + 0.5 * float(world.player.embers)
+		_lantern.omni_range = move_toward(_lantern.omni_range, want, 3.0 / 60.0)
 	_time += 1.0 / 60.0
 	for l in _flicker:
 		if l.visible:
@@ -317,17 +538,53 @@ func render(alpha: float) -> void:
 			if not l.has_meta("flick_at"):
 				l.set_meta("flick_at", l.position)
 			var at0: Vector3 = l.get_meta("flick_at")
-			l.position = at0 + Vector3(sin(_time * 5.3 + ph) * 0.05, sin(_time * 8.7 + ph * 1.3) * 0.035, sin(_time * 6.1 + ph * 0.7) * 0.05)
+			# 그림자를 드리우는 불은 자리를 흔들지 않는다 — 기둥 곁 몇 cm 흔들림이 그림자 폭을 크게 넓혔다 좁혔다 했다(지적 15)
+			var jit := 0.0 if l.shadow_enabled else 1.0
+			l.position = at0 + Vector3(sin(_time * 5.3 + ph) * 0.05, sin(_time * 8.7 + ph * 1.3) * 0.035, sin(_time * 6.1 + ph * 0.7) * 0.05) * jit
 	_light_check -= 1.0 / 60.0
 	if _light_check <= 0.0:
 		_light_check = 0.2
 		_budget_lights()
 	_tick_recall_fx(1.0 / 60.0)
 	var pl := world.player
+	_cast_cue(pl)
 	_target_marker.visible = pl.has_target
 	if pl.has_target:
 		var t := pl.move_target
 		_target_marker.position = Vector3(t.x, 0.06, t.y)
+
+
+## 스킬을 쓰는 순간의 신호(QA 12-21 #5 「내가 스킬을 썼다는 걸 더 알 수 있게」): 발밑 빛 고리 + 가슴 빛 번쩍 + 둘레를 밝히는 순간 광원.
+## 색은 스킬마다 다르다(CAST_TINT) — 평타와 한눈에 갈리고, 스킬끼리도 갈린다. 궁극기는 고리 둘 + 흔들림.
+const CAST_TINT := {
+	"berserker": {&"skill_q": Color(1.0, 0.62, 0.25), &"skill_w": Color(1.0, 0.36, 0.16), &"skill_e": Color(0.86, 0.82, 0.74),
+		&"skill_r": Color(1.0, 0.5, 0.18), &"ult": Color(1.0, 0.86, 0.55)},
+	"hunter": {&"skill_q": Color(1.0, 0.84, 0.42), &"skill_w": Color(1.0, 0.95, 0.75), &"skill_e": Color(0.62, 0.95, 0.82),
+		&"skill_r": Color(1.0, 0.78, 0.35), &"ult": Color(1.0, 0.7, 0.55)},
+	"mage": {&"skill_q": Color(0.55, 0.82, 1.0), &"skill_w": Color(1.0, 0.52, 0.2), &"skill_e": Color(1.0, 0.8, 0.45),
+		&"skill_r": Color(0.82, 0.72, 1.0), &"ult": Color(1.0, 0.45, 0.28)},
+}
+var _cast_act := -1
+var _cast_t := 0.0
+
+
+func _cast_cue(pl: Player) -> void:
+	var act := int(pl.act)
+	var fresh := act == Player.Act.SKILL and (_cast_act != act or pl.act_t < _cast_t)
+	_cast_act = act
+	_cast_t = pl.act_t
+	if not fresh or vfx == null:
+		return
+	var tint: Color = (CAST_TINT.get(pl.class_id, CAST_TINT["berserker"]) as Dictionary).get(pl.skill_key, Color(1.0, 0.7, 0.4))
+	var ult := pl.skill_key == &"ult"
+	var at := player_view.position
+	fx.shock(at, 2.4 if ult else 1.5, 0.34, tint)
+	if ult:
+		fx.shock(at, 4.2, 0.5, tint, 0.08)
+		_shake_req = maxf(_shake_req, 0.22)
+	vfx.light(at + Vector3(0, 1.2, 0), tint, 9.0 if ult else 5.0, 7.0 if ult else 5.0, 0.4 if ult else 0.28)
+	vfx.star(at + Vector3(0, 1.15, 0), tint, 1.6 if ult else 0.9, 0.12, 3.5)
+	vfx.sparks(at + Vector3(0, 0.15, 0), Vector3.UP, tint, 14 if ult else 7, 4.0, 80.0, 0.3, 0.3, 4.0)
 
 
 ## 네임드·보스 대사 한 줄(g1.3.71)을 그 적 머리 위에.
@@ -380,6 +637,8 @@ func _warm_stage() -> Node3D:
 		var n3 := n as Node3D
 		n3.position = player_view.position + Vector3(1.5, 1.0, 1.5)
 	skill_fx.warm_nodes()
+	vfx.star(player_view.position + Vector3(1.5, 1.0, 1.5), Color.BLACK, 0.01, 0.05, 0.0)   # 번쩍·불티 줄 셰이더 미리 그리기
+	vfx.sparks(player_view.position + Vector3(1.5, 1.0, 1.5), Vector3.UP, Color.BLACK, 1, 0.1)
 	var dummy := Enemy.new()
 	dummy.setup("husk", world.data.section("enemies").get("husk", {"radius": 0.4, "height": 1.8, "hp": 10}),
 		Vector2(player_view.position.x + 1.2, player_view.position.z + 1.2))
@@ -430,6 +689,22 @@ func _add_lamp_light(l: OmniLight3D) -> void:
 	_light_check = 0.0
 
 
+## 야영지 빛 단계(잿불 바치기, Growth.camp_light): 룬 횃불 불빛이 단계마다 CAMP_LIGHT_RANGE씩 넓어진다
+## (바이블 1-5 「잿불을 바치면 빛의 원이 넓어진다」). flare = 방금 바침 → 귀환 등불처럼 확 일었다 가라앉음.
+func _camp_light(flare: bool) -> void:
+	if map_view == null or world.player.growth == null:
+		return
+	var stage := world.player.growth.camp_light()
+	for l in _lights:
+		if not l.has_meta("camp_hearth"):
+			continue
+		if not l.has_meta("range0"):
+			l.set_meta("range0", l.omni_range)
+		l.omni_range = float(l.get_meta("range0")) * (1.0 + CAMP_LIGHT_RANGE * stage)
+		if flare and l.has_meta("flicker"):
+			l.set_meta("ignite", 0.0)
+
+
 ## 지도 불빛 하나에 Forward+ 세기 보정을 한 번만(Graphics.light_gain). 깜박이는 불은 기준 세기도 같이.
 func _fp_gain(l: OmniLight3D) -> void:
 	var g := Graphics.light_gain()
@@ -449,15 +724,22 @@ func _rebuild_map() -> void:
 	for id: String in _views:
 		(_views[id] as MapView).visible = id == world.map.id
 	map_view = _views[world.map.id]
+	if _travel == null:
+		_travel = TravelMarks.new()
+		add_child(_travel)
+	_travel.build(world, map_view.terrain)   # 다른 지도로 가는 곳 위 갈매기·이름(g1.3.132)
 	for mk in world.map.markers_of("lamp"):   # 이 지도에서 이미 밝힌 귀환 등불은 켠 채로
 		if world.is_lamp_lit(str(mk["id"])):
 			map_view.light_lamp(str(mk["id"]), false)
 	map_view.apply_holds(world)   # 되찾은 거점(g1.3.70)
+	if map_view.inter_view != null:
+		map_view.inter_view.sync(world.inter)   # 열어 본 그릇·부순 잔해(g1.3.126)
 	_lights.clear()
 	_flicker.clear()
 	for l in _lights_all():
 		l.visible = false
-	var dungeon := world.map.kind == "dungeon"
+	# g1.3.126 지하 필드(theme under): 들판처럼 넓지만 하늘이 없다 — 공기·바탕빛·하늘빛은 지하 것(빛은 하늘 틈 빛 기둥·불)
+	var dungeon := world.map.kind == "dungeon" or world.map.theme == "under"
 	for n in map_view.find_children("*", "OmniLight3D", true, false):
 		_fp_gain(n as OmniLight3D)
 		soften_fire(n as OmniLight3D, not dungeon)
@@ -465,6 +747,7 @@ func _rebuild_map() -> void:
 		if n.has_meta("flicker"):
 			_flicker.append(n as OmniLight3D)
 	_light_check = 0.0
+	_camp_light(false)
 	# 필드: 해 없는 하늘의 흐린 잿빛 / 던전: 거의 어둠(불빛·랜턴이 주 광원)
 	# g1.2.0: 필드도 더 어둡게(아트 규칙 0-6 「불빛 밖은 어둠」) — 횃불·등불·내 등불 둘레가 밝은 웅덩이가 되게
 	# g1.3.81: 어둠은 바탕색이 아니라 빛으로(원인 기준서) — 바탕빛을 거의 끄고, 들판은 낮은 달빛이 긴 그림자로 모양을 세운다.
@@ -490,6 +773,12 @@ func _rebuild_map() -> void:
 			_env.fog_light_color = Color(0.01, 0.022, 0.026)
 			amb = Color(0.44, 0.54, 0.58)
 			vol = Color(0.75, 0.95, 1.0)
+		"under":
+			# 젖은 흙·이끼 냄새 나는 서늘한 어둠(시안 c01·g01): 바탕빛은 흙 회갈, 볼륨 안개는 하늘 틈 빛줄기가 서게 조금 짙게
+			_env.fog_light_color = Color(0.018, 0.02, 0.02)
+			_env.fog_density = 0.01
+			amb = Color(0.54, 0.55, 0.52)
+			vol = Color(0.92, 0.95, 1.0)
 		"rift":
 			_env.fog_light_color = Color(0.03, 0.01, 0.03)
 			_env.fog_density = 0.016
@@ -498,13 +787,29 @@ func _rebuild_map() -> void:
 	_env.ambient_light_color = amb
 	_env.volumetric_fog_albedo = vol
 	Graphics.map_env(_env, dungeon)
+	# 높이 안개(g1.3.128 지하 필드, 웹만): 키 큰 지층 벽 윗단이 어둠 속으로 사라진다 — 위에서 내려다보는 카메라에 벽 윗면(평평한 흙)이
+	# 밝게 드러나 '책상 위 블록'처럼 읽혔다(첫 캡처). 음수 = 높이 오를수록 짙어짐. 다른 지도는 끈다
+	_env.fog_height = 3.0
+	_env.fog_height_density = 0.0
+	if world.map.theme == "under":
+		_env.volumetric_fog_density = 0.007   # 0.014는 화면 전체가 잿빛으로 뿌옜다(Forward+ 캡처) — 빛 기둥 둘레만 줄기가 서게
+		# 높이 안개는 웹(가벼운 그리기)만: 고급 그리기(Forward+)에선 높이 안개가 잿빛으로 칠해져 솟은 바위가 잿빛 판이 됐다
+		# (같은 자리 켬·끔 캡처 비교). 고급 그리기는 하늘빛을 끈 것만으로 벽 윗단이 어둠에 묻힌다
+		if not fp:
+			_env.fog_height_density = -0.45
 	_sky_light.light_energy = (MOON_FIELD if fp else MOON_FIELD_GL) if not dungeon else MOON_DUNGEON
 	_sky_light.light_volumetric_fog_energy = SKY_FOG_FIELD if not dungeon else Graphics.SKY_FOG_ENERGY
+	if world.map.theme == "under":
+		# 지하 필드엔 하늘이 없다 — 하늘빛(방향광)이 솟은 바위 윗면·볼륨 안개를 고르게 비춰 잿빛 판·잿빛 막이 떴다(Forward+ 캡처).
+		# 빛은 하늘 틈 빛 기둥(스폿)·불·자연 발광만
+		_sky_light.light_energy = 0.0
+		_sky_light.light_volumetric_fog_energy = 0.0
 	# 내 등불: 들판만 키운다. 지하는 예전 세기·범위(바탕색이 밝아진 만큼 이미 더 밝다 — 3배면 방 전체가 베이지로 떴다)
 	# g1.3.83: 등불이 허리(결정 높이 약 0.8m)로 내려와 가까운 바닥이 세게 밝아진다 → 세기는 낮추고, 들판 범위는 '내 둘레 작은 빛무리'로
 	_lantern.light_energy = 2.4 * Graphics.light_gain() * LANTERN_DUNGEON_K if dungeon else \
 		1.6 * Graphics.light_gain() * (LANTERN_FP_GAIN if fp else LANTERN_GL_GAIN)
 	_lantern.omni_range = LANTERN_RANGE if dungeon else LANTERN_FIELD_RANGE
+	_lantern_base = _lantern.omni_range
 	if _vignette:
 		_vignette.set_shader_parameter("strength", VIGNETTE_DUNGEON if dungeon else VIGNETTE_FIELD)
 	_zone_k = -1.0
@@ -514,7 +819,7 @@ func _rebuild_map() -> void:
 ## g1.3.92 야영지 빛 구역(map_view.camp_light_weight): 들판(잿빛 황혼) ↔ 야영지(어둠 속 빛의 원) 하늘빛·바탕빛·가장자리 어둠을
 ## 주인공 자리로 섞는다 — 담 밖으로 나가 14m 사이에 서서히 바뀐다(디아블로4 마을·지역 조명처럼). 지하는 건드리지 않는다.
 func _zone_light() -> void:
-	if map_view == null or world.map.kind == "dungeon":
+	if map_view == null or world.map.kind == "dungeon" or world.map.theme == "under":
 		return
 	var want := map_view.camp_light_weight(Vector2(player_view.position.x, player_view.position.z))
 	var k := want if _zone_k < 0.0 else move_toward(_zone_k, want, 1.5 / 60.0)
@@ -539,6 +844,7 @@ func _zone_light() -> void:
 ## 남은 하늘빛을 흐린 잿빛 황혼으로 되돌림 — 달 0.24 → 0.6, 바탕빛 0.04 → 0.14, 거리 안개는 검정 대신 잿빛(먼 곳이 옅어짐),
 ## 화면 가장자리 어둠은 들판만 0.68 → 0.3(옆 가장자리가 66% 어두워져 빛 밖 밝기가 하한 45% 아래였다). 지하·작은 심연은 그대로.
 ## 후보 6개를 같은 다섯 자리에서 찍어 고름(tests/_exp.gd, /tmp/e92): 들판 L* 15 → 23~26, 빛 밖 39~62% → 57~76%, 검정 0%.
+const CAMP_LIGHT_RANGE := 0.12   ## 야영지 빛 단계 하나에 룬 횃불 불빛 반경 +12%(g1.3.176)
 const AMBIENT_FIELD := 0.14
 const AMBIENT_FIELD_GL := 0.14   ## g1.3.92: 0.08 → 0.14(웹 캡처 L* 11 → 25, 고급 그리기와 같은 자리 ±1)
 const AMBIENT_DUNGEON := 0.15     ## g1.3.83: 0.25 → 0.15 — 방 전체가 고르게 떠 시안 b03(어둠 속 횃불 웅덩이, L* 중앙 6.5)보다 훨씬 밝았다(지하 입구 L* 27)
@@ -616,26 +922,72 @@ func _lights_all() -> Array[OmniLight3D]:
 ## 불빛 예산: 웹 그리기 방식은 불빛 하나마다 닿는 물체를 한 번 더 그린다 →
 ## 카메라 근처 가까운 불빛 몇 개만 켠다(등불은 항상 켬). 0.2초마다 다시 고른다.
 func _budget_lights() -> void:
+	# g1.3.167(성훈 님 지적 15·18 「등불 곁 그림자가 넓어졌다 좁아졌다」): 0.2초마다 가까운 순서로 다시 골라서, 걷는 동안
+	# 켜짐·그림자가 이 불 저 불로 옮겨 다녔다 → 지금 켜진 불·그림자 불에 덤(m)을 줘 거리가 확실히 바뀔 때만 바꾼다.
 	var focus := player_view.position
 	var near: Array[OmniLight3D] = []
 	for l in _lights:
 		var d := l.global_position.distance_to(focus)
-		l.set_meta("d", d)
+		var keep_bonus := LIGHT_KEEP_M if l.visible else 0.0
+		l.set_meta("d", d - keep_bonus)
 		if d < 34.0 + l.omni_range:
 			near.append(l)
 		else:
 			l.visible = false
+			l.shadow_enabled = false
 	near.sort_custom(func(a: OmniLight3D, b: OmniLight3D) -> bool:
 		return float(a.get_meta("d")) < float(b.get_meta("d")))
 	var keep := graphics.light_budget() - 1
-	var shadows := graphics.fire_shadows()
 	for i in near.size():
 		near[i].visible = i < keep
-		# g1.3.81: 가까운 큰 불(화톳불·화로·모닥불 — 범위 8.5m 이상) 몇 개만 그림자: 불빛 웅덩이 안에서 사람·소품 모양이 선다
-		var big := near[i].omni_range >= 8.5 and near[i].light_energy >= 1.2
-		near[i].shadow_enabled = near[i].visible and big and shadows > 0
-		if near[i].shadow_enabled:
-			shadows -= 1
+	# 그림자: 가까운 큰 불(화톳불·화로·모닥불·켜진 등불 — 범위 8.5m 이상) 몇 개만, 이미 그림자인 불은 SHADOW_KEEP_M 덤
+	var big: Array[OmniLight3D] = []
+	for l in near:
+		# g1.3.174(QA 3): 크기는 떨리기 전 기준 밝기로 — 떨리는 밝기(±20%)로 재면 1.2 언저리 불이 0.2초마다 그림자를 켰다 껐다 했다
+		var base_e := float(l.get_meta("flicker")) if l.has_meta("flicker") else l.light_energy
+		if l.visible and l.omni_range >= 8.5 and base_e >= 1.2:
+			l.set_meta("sd", l.global_position.distance_to(focus) - (SHADOW_KEEP_M if l.shadow_enabled else 0.0))
+			big.append(l)
+		else:
+			l.shadow_enabled = false
+	big.sort_custom(func(a: OmniLight3D, b: OmniLight3D) -> bool:
+		return float(a.get_meta("sd")) < float(b.get_meta("sd")))
+	var shadows := graphics.fire_shadows()
+	for i in big.size():
+		var on := i < shadows
+		if on and not big[i].shadow_enabled:
+			_shadow_ready(big[i])
+		big[i].shadow_enabled = on
+
+
+const LIGHT_KEEP_M := 4.0
+const SHADOW_KEEP_M := 8.0
+
+
+## 그림자를 켜는 불 하나를 다듬는다(한 번만): 불을 감싼 등불 틀·화덕 돌이 제 불빛에 부채꼴 줄무늬 그림자를 바닥에 드리우지
+## 않게 그 모형은 그림자를 안 드리우고, 얕은 각도 점무늬(그림자 여드름)를 줄이게 법선 밀어내기를 키운다(지적 18).
+func _shadow_ready(l: OmniLight3D) -> void:
+	if l.has_meta("shadow_ready"):
+		return
+	l.set_meta("shadow_ready", true)
+	l.shadow_bias = 0.12
+	l.shadow_normal_bias = 2.0
+	l.shadow_blur = 1.5
+	l.omni_shadow_mode = OmniLight3D.SHADOW_CUBE
+	var host := l.get_parent() as Node3D
+	if host == null or host == map_view:
+		return
+	for c: Node in host.find_children("*", "GeometryInstance3D", true, false):
+		var gi := c as GeometryInstance3D
+		var bb := gi.get_aabb()
+		if bb.size.length() * gi.global_transform.basis.get_scale().x < 4.0:
+			gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## 설정 「밝기」(g1.3.131): 노출만 바꾼다 — 빛·바탕색 값은 그대로라 컨셉 명도 서열은 같고 화면 전체만 밝아지거나 어두워짐.
+func apply_brightness() -> void:
+	if _env != null:
+		_env.tonemap_exposure = float(Settings.BRIGHTNESS_EXPOSURE[clampi(Settings.brightness, 0, 2)])
 
 
 func _build_environment() -> void:
@@ -646,7 +998,8 @@ func _build_environment() -> void:
 	_env.ambient_light_color = Color(0.52, 0.54, 0.6)
 	_env.ambient_light_energy = AMBIENT_FIELD
 	_env.tonemap_mode = Environment.TONE_MAPPER_FILMIC   # g1.3.81: AgX는 자줏빛 균열·청록 결정·스킬 이펙트 색을 흐리게 바꿔 그대로 둠(지하 캡처)
-	_env.tonemap_exposure = 1.0   # g1.3.81: 1.1 → 1.0(바탕색이 밝아진 만큼)
+	_env.tonemap_exposure = 1.0   # g1.3.81: 1.1 → 1.0(바탕색이 밝아진 만큼). 설정 밝기는 apply_brightness가 곱한다
+	apply_brightness()
 	_env.glow_intensity = 0.6
 	_env.glow_bloom = 0.05
 	_env.glow_hdr_threshold = 1.2
