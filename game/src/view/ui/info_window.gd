@@ -69,6 +69,7 @@ var _salv_pick: Dictionary = {}  ## 고른 짐 번호 → true
 var _bag_top := 0                ## 짐 칸 맨 위 줄(굴림)
 var _bag_grid := Rect2()         ## 이번에 그린 짐 칸 자리(휠)
 var _bag_cells: Array = []       ## [Rect2, 짐 번호] — 끌어 놓을 자리
+var _bag_eq: Array = []          ## [Rect2, 낀 칸 키] — 짐에서 끌어 놓으면 낌
 var _gpress := -1                ## 누르고 있는 짐 번호(끌기 후보)
 var _gdrag := false
 var _drag_id := ""              ## 끌고 있는 기술 id(칸에 놓으면 끼움)
@@ -593,6 +594,7 @@ func _draw_bag() -> void:
 	var pl := world.player
 	var g := pl.growth
 	_bag_cells.clear()
+	_bag_eq.clear()
 	Ash.t = float(Time.get_ticks_msec()) * 0.001
 	Ash.slab_tex(self, Rect2(Vector2(-6.0, -4.0), size + Vector2(12.0, 10.0)))
 	Ash.spaced(self, Vector2(36.0, 50.0), "짐", 22, Ash.TEXT, 0.4)
@@ -724,6 +726,12 @@ func _bag_gear(body: Rect2) -> void:
 func _bag_equip_cell(r: Rect2, key: String, glyph: String, label: String) -> void:
 	var it: Dictionary = world.player.growth.equip.get(key, {})
 	var hov := r.has_point(_mouse)
+	_bag_eq.append([r, key])
+	var g := world.player.growth
+	if _gdrag and _gpress >= 0 and _gpress < g.bag.size():   # 끌고 있는 장비가 들어갈 수 있는 칸만 밝힘
+		var dit: Dictionary = g.bag[_gpress]
+		if g.can_equip(dit) and Gear.slot_of_key(key) == str(dit.get("slot", "")):
+			Ash.glow(self, r.get_center(), r.size * 0.8, Ash.EMBER, 0.35 if hov else 0.18)
 	if it.is_empty():
 		Ash.cell(self, r, 1 if hov else 0)
 		if not Ash.item(self, r.grow(-r.size.x * 0.18), glyph, Color(1, 1, 1, 0.16)):
@@ -826,6 +834,12 @@ func _bag_release(p: Vector2, ctrl: bool) -> void:
 		queue_redraw()
 		return
 	if dragged:
+		for e: Array in _bag_eq:   # 낀 칸에 놓으면 끼기
+			if (e[0] as Rect2).has_point(p):
+				if g.equip_from_bag(i, str(e[1])) != "":
+					world.player.refresh_stats()
+				queue_redraw()
+				return
 		for c: Array in _bag_cells:
 			if (c[0] as Rect2).has_point(p):
 				g.bag_move(i, mini(int(c[1]), g.bag.size() - 1))

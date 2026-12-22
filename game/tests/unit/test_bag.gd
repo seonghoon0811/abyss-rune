@@ -58,3 +58,17 @@ func test_pick_marks_new() -> void:
 	w.loot.drops.append({"id": 77, "item": it, "pos": w.player.pos})
 	w.loot._pick(w, 77)
 	check(w.player.growth.bag.size() == 1 and bool(w.player.growth.bag[0].get("new", false)), "주운 장비 = 새로 주움 표시")
+
+
+func test_compare_names_every_stat() -> void:
+	# 비교 카드(끼면 ▲▼)에 날 이름(elite_dmg 같은)이 나오지 않게: 굴린 장비의 모든 능력치에 한글 이름이 있어야 함
+	var w := _world()
+	var missing := {}
+	for sd in 160:
+		var slot: String = Gear.SLOTS[sd % Gear.SLOTS.size()]
+		var it := _item(w, 1 + sd % 4, slot, 100 + sd)
+		for k: String in Gear.stats_of(it):
+			var base_k := k.get_slice(":", 0)
+			if base_k != "rank" and not ItemCard.STAT_NAMES.has(base_k):
+				missing[base_k] = true
+	check(missing.is_empty(), "이름 없는 능력치: %s" % str(missing.keys()))

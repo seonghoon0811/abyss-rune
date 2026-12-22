@@ -103,6 +103,13 @@ func _scan(tag: String) -> void:
 		win.bag_tab = str(t[0])
 		await _look(tag, "짐-" + str(t[1]), win)
 	win.bag_tab = "gear"
+	for k: int in [0, 9, 55]:   # 칸에 올렸을 때(장비 카드 + 낀 것 비교) — 왼쪽 위·오른쪽 위·아래 칸
+		await _look(tag, "짐-장비", win)
+		for c: Array in win._bag_cells:
+			if int(c[1]) == k:
+				win._mouse = (c[0] as Rect2).get_center()
+		await _look(tag, "짐-올림-%d" % k, win)
+	win._mouse = Vector2(-1, -1)
 	win.bag_salv = true
 	for k: int in [3, 4, 9, 15, 22]:
 		win._salv_pick[k] = true
