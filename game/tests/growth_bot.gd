@@ -274,6 +274,8 @@ func _sum(runs: Array) -> Dictionary:
 	var lv2 := []
 	var lv5 := []
 	for r: Dictionary in runs:
+		lo += float(r["hp_low"])
+		lost += float(r["hp_lost_per_min"])
 		lv += float(r["level"])
 		xpm += float(r["xp_per_min"])
 		de += int(r["deaths"])
@@ -281,8 +283,6 @@ func _sum(runs: Array) -> Dictionary:
 		share += float(r["auto_share"])
 		hp_low = minf(hp_low, float(r["low_hp"]))
 		hurt_m += float(r["hurt_per_min"])
-		lo += float(r["hp_low"])
-		lost += float(r["hp_lost_per_min"])
 		if (r["lv_at_min"] as Dictionary).has("2"):
 			lv2.append(float(r["lv_at_min"]["2"]))
 		if (r["lv_at_min"] as Dictionary).has("5"):
