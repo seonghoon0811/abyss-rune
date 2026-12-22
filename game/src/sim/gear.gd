@@ -101,13 +101,15 @@ static func base_name(cfg: Dictionary, kind: String, ilvl: int) -> String:
 
 
 ## 등급 굴림(무게표). rank가 named·boss면 빈 것을 빼고, 고대 유물은 아이템 레벨 문턱 위에서만.
-static func roll_grade(cfg: Dictionary, ilvl: int, rank: String, rng: Rng, min_grade := 1) -> int:
+static func roll_grade(cfg: Dictionary, ilvl: int, rank: String, rng: Rng, min_grade := 1, max_grade := 4) -> int:
 	var w: Array = (cfg.get("grade_w", [55, 33, 11, 1]) as Array).duplicate()
 	if rank == "named" or rank == "boss":
 		w[0] = 0.0
 	if ilvl < int(cfg.get("unique_lv", 15)):
 		w[3] = 0.0
 	for g in range(min_grade - 1):
+		w[g] = 0.0
+	for g in range(max_grade, w.size()):
 		w[g] = 0.0
 	var tot := 0.0
 	for x: Variant in w:
@@ -124,8 +126,8 @@ static func roll_grade(cfg: Dictionary, ilvl: int, rank: String, rng: Rng, min_g
 
 ## 장비 하나 만들기. cls = 무기가 맞을 직업(내 직업 80%), slot = ""이면 굴림.
 static func roll_item(cfg: Dictionary, ilvl: int, rank: String, rng: Rng, my_cls: String, classes: Dictionary,
-		uid: int, min_grade := 1, slot := "") -> Dictionary:
-	var grade := roll_grade(cfg, ilvl, rank, rng, min_grade)
+		uid: int, min_grade := 1, slot := "", max_grade := 4) -> Dictionary:
+	var grade := roll_grade(cfg, ilvl, rank, rng, min_grade, max_grade)
 	var cls := my_cls
 	if slot == "":
 		var sw: Dictionary = cfg.get("slot_w", {})
@@ -361,3 +363,180 @@ static func upgrade_line(cfg: Dictionary, it: Dictionary, line_i: int, rng: Rng)
 	l["tier"] = t
 	it["upgrades"] = int(it.get("upgrades", 0)) + 1
 	return true
+
+
+# ------------------------------------------------------------------ 장비 손보기 2판(g1.3.195, 설계안 「장비 손보기·상점·창고 v1」 — 룬과 빛 두 축)
+# 강화 = 「빛 붓기」: 두르간의 잿불 화로에서 녹인 빛 조각을 장비 룬 홈에 부어 빛 단계(lit 0~15)를 올린다. 단마다 바탕 수치가 오르고,
+# +5·+10·+15에서 고른 룬 줄 하나가 「깨어나」 단계가 오른다. 처음 부을 때 빛 색(공명 계열 5)을 고르고, 같은 빛 색 장비를 여럿 끼면 공명.
+# 재료: 빛 축 = 빛 조각 light · 꺼지지 않는 불씨 cinder / 룬 축 = 룬 먼지 dust · 각인 파편 carve_shard. 장비는 어떤 일로도 깨지거나 단이 떨어지지 않음.
+
+const MATS := ["light", "cinder", "dust", "carve_shard"]
+const MAT_NAMES := {"light": "빛 조각", "cinder": "꺼지지 않는 불씨", "dust": "룬 먼지", "carve_shard": "각인 파편"}
+const HUES := ["ember", "blade", "frost", "storm", "shadow"]
+const HUE_NAMES := {"ember": "잿불", "blade": "칼날", "frost": "서리", "storm": "번개", "shadow": "그림자"}
+
+
+static func craft_cfg(cfg: Dictionary) -> Dictionary:
+	return cfg.get("craft", {})
+
+
+## 부술 때 받는 재료(등급표 + 빛 붓기에 쓴 재료의 refund 몫).
+static func salvage_yield(cfg: Dictionary, it: Dictionary) -> Dictionary:
+	var cc := craft_cfg(cfg)
+	var tab: Array = cc.get("salvage", [{"light": salvage_value(cfg, it)}])
+	var out: Dictionary = (tab[clampi(int(it.get("grade", 1)) - 1, 0, tab.size() - 1)] as Dictionary).duplicate()
+	var spent: Dictionary = it.get("lit_spent", {})
+	var k := float((cc.get("pour", {}) as Dictionary).get("refund", 0.5))
+	for m: String in spent:
+		out[m] = int(out.get(m, 0)) + int(floorf(float(spent[m]) * k))
+	return out
+
+
+static func pour_max(cfg: Dictionary) -> int:
+	return int((craft_cfg(cfg).get("pour", {}) as Dictionary).get("max", 15))
+
+
+## 다음 단이 룬 깨우기 단(+5·+10·+15)이면 몇 번째 깨우기(1·2·3), 아니면 0.
+static func pour_awakens(cfg: Dictionary, it: Dictionary) -> int:
+	var aw: Array = (craft_cfg(cfg).get("pour", {}) as Dictionary).get("awaken", [5, 10, 15])
+	var n := int(it.get("lit", 0)) + 1
+	for i in aw.size():
+		if int(aw[i]) == n:   # json 수는 float — find는 5 ≠ 5.0
+			return i + 1
+	return 0
+
+
+## 다음 단(+n+1) 비용. {} = 더 못 부음. 빛 축(빛 조각·불씨)이 바탕, 깨우기 단엔 룬 축(룬 먼지·각인 파편)이 더 든다.
+static func pour_cost(cfg: Dictionary, it: Dictionary) -> Dictionary:
+	var h: Dictionary = craft_cfg(cfg).get("pour", {})
+	var n := int(it.get("lit", 0)) + 1
+	if n > int(h.get("max", 15)):
+		return {}
+	var c := {"light": int(h.get("light", 15)) * n}
+	if n >= int(h.get("cinder_from", 11)):
+		c["cinder"] = int(h.get("cinder", 1))
+	var k := pour_awakens(cfg, it)
+	if k > 0:
+		c["dust"] = int(h.get("awaken_dust", 10)) * k
+		c["carve_shard"] = int(h.get("awaken_carve", 1)) * k
+	return c
+
+
+## 깨울 수 있는 줄(단계 Ⅴ 미만 · 기술 랭크 줄 아님).
+static func awaken_lines(it: Dictionary) -> Array:
+	var out := []
+	var lines: Array = it.get("lines", [])
+	for i in lines.size():
+		if int(lines[i]["tier"]) < 5 and str(lines[i]["stat"]) != "rank":
+			out.append(i)
+	return out
+
+
+## 빛 단계 n일 때 바탕 수치(처음 값 base0 × (1 + base_k × n)).
+static func lit_base(cfg: Dictionary, it: Dictionary, n: int) -> Dictionary:
+	var k := float((craft_cfg(cfg).get("pour", {}) as Dictionary).get("base_k", 0.04))
+	var b0: Dictionary = it.get("base0", it.get("base", {}))
+	var out := {}
+	for s: String in b0:
+		out[s] = float(b0[s]) * (1.0 + k * float(n))
+	return out
+
+
+## 빛 붓기 한 단(비용은 부르는 쪽이 이미 냄). hue = 처음 부을 때 빛 색(이미 있으면 무시). 깨우기 단이면 line_i 줄 단계 +1.
+static func pour(cfg: Dictionary, it: Dictionary, line_i: int, hue: String, rng: Rng, paid: Dictionary) -> bool:
+	if pour_cost(cfg, it).is_empty():
+		return false
+	if pour_awakens(cfg, it) > 0 and not awaken_lines(it).is_empty():
+		if not awaken_lines(it).has(line_i):
+			return false
+		var l: Dictionary = it["lines"][line_i]
+		var ld: Dictionary = cfg["lines"][str(l["rune"])]
+		var tiers: Array = ld.get("tiers", [[1, 1]])
+		var t := int(l["tier"]) + 1
+		var rv: Array = tiers[mini(t - 1, tiers.size() - 1)]
+		var v := float(rv[0]) + (float(rv[1]) - float(rv[0])) * rng.roll()
+		var step := float(ld.get("step", 0.01))
+		l["val"] = maxf(roundf(v / step) * step, float(l["val"]))
+		l["tier"] = t
+		l["awake"] = int(l.get("awake", 0)) + 1
+	if not it.has("hue"):
+		it["hue"] = hue if HUES.has(hue) else "ember"
+	if not it.has("base0"):
+		it["base0"] = (it.get("base", {}) as Dictionary).duplicate()
+	var n := int(it.get("lit", 0)) + 1
+	it["lit"] = n
+	it["base"] = lit_base(cfg, it, n)
+	var sp: Dictionary = it.get("lit_spent", {})
+	for m: String in paid:
+		sp[m] = int(sp.get(m, 0)) + int(paid[m])
+	it["lit_spent"] = sp
+	return true
+
+
+## 빛 색 바꾸기 값(이미 빛을 부은 장비만). {} = 못 바꿈.
+static func rehue_cost(cfg: Dictionary, it: Dictionary) -> Dictionary:
+	if not it.has("hue"):
+		return {}
+	var h: Dictionary = craft_cfg(cfg).get("pour", {})
+	return {"light": int(h.get("rehue_light", 10)) * maxi(int(it.get("lit", 0)), 1)}
+
+
+## 낀 장비의 빛 색 공명: {색: 그 빛 색 장비 수}.
+static func hue_counts(equip: Dictionary) -> Dictionary:
+	var out := {}
+	for k: String in equip:
+		var it: Dictionary = equip[k]
+		if it.has("hue"):
+			out[str(it["hue"])] = int(out.get(str(it["hue"]), 0)) + 1
+	return out
+
+
+## 공명 덤 능력치 {stat: 값}(balance craft.resonance: 색마다 stat과 [2개, 4개, 6개] 값 — 가장 높은 문턱 하나만).
+static func resonance_bonus(cfg: Dictionary, equip: Dictionary) -> Dictionary:
+	var rc: Dictionary = craft_cfg(cfg).get("resonance", {})
+	var need: Array = rc.get("need", [2, 4, 6])
+	var out := {}
+	var hc := hue_counts(equip)
+	for hue: String in hc:
+		var d: Dictionary = rc.get(hue, {})
+		if d.is_empty():
+			continue
+		var vals: Array = d.get("val", [])
+		var v := 0.0
+		for i in need.size():
+			if int(hc[hue]) >= int(need[i]) and i < vals.size():
+				v = float(vals[i])
+		if v > 0.0:
+			out[str(d["stat"])] = float(out.get(str(d["stat"]), 0.0)) + v
+	return out
+
+
+## 합치기(룬 모으기): 같은 등급 n개(fuse.n)의 룬을 녹여 한 등급 위 하나. 비용 {} = 못 합침(등급이 다르거나 끝 등급).
+static func fuse_cost(cfg: Dictionary, items: Array, pick_slot: bool) -> Dictionary:
+	var f: Dictionary = craft_cfg(cfg).get("fuse", {})
+	if items.size() != int(f.get("n", 3)):
+		return {}
+	var g := int((items[0] as Dictionary).get("grade", 1))
+	for it: Dictionary in items:
+		if int(it.get("grade", 1)) != g:
+			return {}
+	if g >= int(f.get("max_grade", 4)):
+		return {}
+	var dt: Array = f.get("dust", [5, 20, 60])
+	var c := {"dust": int(dt[mini(g - 1, dt.size() - 1)])}
+	if pick_slot:
+		c["light"] = int(f.get("slot_light", 40)) * g
+	if g + 1 >= 4:
+		c["carve_shard"] = int(f.get("carve_to_relic", 5))
+	return c
+
+
+## 합친 결과 등급 = 넣은 등급 + 1, 아이템 레벨 = 넣은 것 중 가장 높은 것. slot = "" 이면 넣은 것 중 하나의 부위.
+static func fuse(cfg: Dictionary, items: Array, slot: String, rng: Rng, my_cls: String, classes: Dictionary, uid: int) -> Dictionary:
+	var g := int((items[0] as Dictionary).get("grade", 1)) + 1
+	var ilvl := 1
+	for it: Dictionary in items:
+		ilvl = maxi(ilvl, int(it.get("ilvl", 1)))
+	if slot == "":
+		slot = str((items[rng.range_i(0, items.size() - 1)] as Dictionary)["slot"])
+	return roll_item(cfg, ilvl, "boss", rng, my_cls, classes, uid, g, slot, g)

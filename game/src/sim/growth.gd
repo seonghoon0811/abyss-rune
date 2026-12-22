@@ -34,6 +34,7 @@ var runes: Array = []           ## 가진 그릇 룬 id("직업.자동키", 예:
 var vessel: Array = []          ## 그릇 칸(앞에서부터). 값 = 그릇 룬 id, "" = 빈 칸. 길이 = 지금 열린 칸 수
 var codex: Dictionary = {}      ## 룬 id → "known"(읽을 줄 앎) · "seen"(본 적만 있음 = 미확인)
 var shards := 0                 ## 빛 조각(쓰러진 몸의 룬이 흩어진 것 = 돈)
+var mats := {"cinder": 0, "dust": 0, "carve_shard": 0}   ## 손보기 재료(g1.3.195): 꺼지지 않는 불씨(빛 축)·룬 먼지·각인 파편(룬 축) — 빛 조각은 shards
 var offered := 0                ## 야영지 룬 횃불에 바친 잿불(빛 조각) 누계
 var oaths: Array = []           ## 켠 맹세 id
 var bag: Array = []             ## 물건 칸. 물건 하나 = {id, kind, ...}(장비 구조는 3번 장비 작업)
@@ -405,6 +406,9 @@ func _recount_gear() -> void:
 		var st := Gear.stats_of(equip[k])
 		for s: String in st:
 			_gear_sum[s] = float(_gear_sum.get(s, 0.0)) + float(st[s])
+	var rb := Gear.resonance_bonus(gear_cfg, equip)   # 빛 색 공명(g1.3.195)
+	for s: String in rb:
+		_gear_sum[s] = float(_gear_sum.get(s, 0.0)) + float(rb[s])
 
 
 ## 낀 고대 유물 고유 룬 고치기 목록(기술 정의에 얹음 — Player.apply_gear).
@@ -467,12 +471,57 @@ func unequip(k: String) -> bool:
 
 ## 짐 칸 i를 빛 조각으로 부순다. 돌려줌 = 받은 빛 조각.
 func salvage(i: int) -> int:
+	return int(salvage_mats(i).get("light", 0))
+
+
+## 부수기(g1.3.195): 짐 i를 재료로. 받은 재료 {light, dust, shard, core}({} = 없음).
+func salvage_mats(i: int) -> Dictionary:
 	if i < 0 or i >= bag.size():
-		return 0
+		return {}
 	var it: Dictionary = bag.pop_at(i)
-	var n := Gear.salvage_value(gear_cfg, it)
-	add_shards(n)
-	return n
+	var got := Gear.salvage_yield(gear_cfg, it)
+	add_mats(got)
+	return got
+
+
+## 재료 n개 수(light = 빛 조각).
+func mat(m: String) -> int:
+	return shards if m == "light" else int(mats.get(m, 0))
+
+
+func add_mats(d: Dictionary) -> void:
+	for m: String in d:
+		if m == "light":
+			add_shards(int(d[m]))
+		else:
+			mats[m] = int(mats.get(m, 0)) + int(d[m])
+
+
+func has_mats(cost: Dictionary) -> bool:
+	for m: String in cost:
+		if mat(m) < int(cost[m]):
+			return false
+	return true
+
+
+## 모자란 재료 {이름: 모자란 수}.
+func short_mats(cost: Dictionary) -> Dictionary:
+	var out := {}
+	for m: String in cost:
+		if mat(m) < int(cost[m]):
+			out[m] = int(cost[m]) - mat(m)
+	return out
+
+
+func spend_mats(cost: Dictionary) -> bool:
+	if not has_mats(cost):
+		return false
+	for m: String in cost:
+		if m == "light":
+			shards -= int(cost[m])
+		else:
+			mats[m] = int(mats.get(m, 0)) - int(cost[m])
+	return true
 
 
 ## 짐에서 지금 낀 것보다 점수가 높은 것을 모두 낀다(봇·시험용 — 사람은 짐 창에서 고름).
@@ -500,7 +549,7 @@ func to_dict() -> Dictionary:
 	return {"level": level, "xp": xp, "learned": learned.duplicate(), "glyphs": glyphs.duplicate(),
 		"runes": runes.duplicate(), "vessel": vessel.duplicate(), "codex": codex.duplicate(), "shards": shards,
 		"offered": offered, "oaths": oaths.duplicate(), "bag": bag.duplicate(true), "flags": flags.duplicate(),
-		"play_time": play_time, "equip": equip.duplicate(true), "next_uid": next_uid}
+		"play_time": play_time, "equip": equip.duplicate(true), "next_uid": next_uid, "mats": mats.duplicate()}
 
 
 func load_dict(d: Dictionary) -> void:
@@ -528,6 +577,10 @@ func load_dict(d: Dictionary) -> void:
 		if str(k) in Gear.EQUIP_KEYS and it is Dictionary and Gear.slot_of_key(str(k)) == str((it as Dictionary).get("slot", "")):
 			equip[str(k)] = (it as Dictionary).duplicate(true)
 	next_uid = maxi(int(d.get("next_uid", 1)), 1)
+	mats = {"cinder": 0, "dust": 0, "carve_shard": 0}
+	var md: Dictionary = d.get("mats", {})
+	for m: String in mats:
+		mats[m] = maxi(int(md.get(m, 0)), 0)
 	_recount_gear()
 	_fit_vessel()
 	while spent() > level - 1 and not learned.is_empty():   # 손댄 저장 파일: 점보다 많이 쓴 것은 되돌림

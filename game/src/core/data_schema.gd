@@ -121,6 +121,7 @@ const BALANCE: Dictionary = {
 		"titles": "dict",
 		"forge": {"reroll": "list:int:0..100000", "upgrade": "list:int:0..100000", "upgrade_max": "int:0..10"},
 		"stash_size": "int:1..1000",
+		"craft?": {"salvage": "list:dict", "pour": {"max": "int:1..30", "base_k": "num:0..1", "light": "int:0..100000", "cinder_from": "int:1..31", "cinder": "int:0..100", "awaken": "list:int:1..30", "awaken_dust": "int:0..100000", "awaken_carve": "int:0..1000", "rehue_light": "int:0..100000", "refund": "num:0..1"}, "resonance": "dict", "fuse": {"n": "int:2..6", "max_grade": "int:2..5", "dust": "list:int:0..100000", "slot_light": "int:0..100000", "carve_to_relic": "int:0..100"}},
 		"score_w": "dict:num",
 	},
 	"combo": {

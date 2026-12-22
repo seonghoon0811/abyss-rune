@@ -44,6 +44,7 @@ var slots: CharacterSlots       ## 캐릭터 고르기·만들기(g1.3.13x)
 var dock: MenuDock          ## 오른쪽 아래 메뉴 단추(g1.3.49)
 var window: InfoWindow      ## 캐릭터·가방·스킬 창
 var talk: TalkWindow        ## 야영지 사람과 말 걸기 창(NPC 상호작용 기준서 v1)
+var craft: CraftWindow      ## 두르간 잿불 화로(g1.3.195 — 빛 붓기·룬 모으기·부수기)
 
 signal menu_requested       ## 메뉴 단추 → main이 일시 정지 메뉴를 연다
 var _world: World
@@ -342,6 +343,10 @@ func setup(version: String, _stage: String, world: World) -> void:
 	talk = TalkWindow.new()
 	add_child(talk)
 	talk.setup(world)
+	craft = CraftWindow.new()
+	add_child(craft)
+	craft.setup(world)
+	craft.back_requested.connect(func() -> void: talk.back_to_talk())
 	dock = MenuDock.new()
 	add_child(dock)
 	dock.setup()
@@ -736,6 +741,12 @@ func tick(delta: float) -> void:
 	world_map.tick(delta)
 	window.tick()
 	talk.tick()
+	var crafting := talk.visible and talk.mode() == "forge"
+	if crafting and not craft.visible:
+		craft.open(talk.who)
+	elif not crafting and craft.visible:
+		craft.close()
+	craft.tick(delta)
 	# 두르간 「보관함」: 왼쪽 보관함 + 오른쪽 짐(디아블로4 보관함 자리). 짐 칸 누름 = 맡기기
 	var stashing := talk.visible and talk.mode() == "stash"
 	if stashing and window.mode != "bag":

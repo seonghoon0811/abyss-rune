@@ -18,7 +18,6 @@ const BODY_LINES_MAX := 8
 const LIST_ROW_H := 29.0    ## 맹세 12줄처럼 긴 목록 모드의 줄 높이
 const SERVICE_NAMES := {"offer": "잿불 바치기", "oath": "맹세", "shop": "물건 보기", "records": "읽은 기록 다시 보기",
 	"forge": "장비 손보기", "stash": "보관함 열기"}
-const FORGE_PAGE := 11       ## 대장간 장비 목록 한 쪽 줄 수
 const STASH_COLS := 10       ## 보관함 칸(80 = 10 × 8)
 const STASH_CELL := 39.0
 const STASH_GAP := 2.0
@@ -32,7 +31,6 @@ var _sel := ""             ## 고른 화제 id(강조)
 var _mode := "talk"        ## talk = 화제 목록 · records = 읽은 기록 · offer = 잿불 바치기 · oath = 맹세 · shop = 물건 보기
 var _rows: Array[Dictionary] = []   ## {kind: service|topic|record|offer|oath|item|buy|back|bye, id, label, seen, right?, off?, on?}
 var _hover := -1
-var _page := 0             ## 대장간 장비 목록 쪽
 var _mouse := Vector2(-1, -1)
 var _grid_top := 0.0       ## 보관함 칸 맨 위(창 안)
 var _body_lines := PackedStringArray()
@@ -86,8 +84,6 @@ func _rebuild() -> void:
 		_oath_rows()
 	elif _mode == "shop":
 		_shop_rows()
-	elif _mode == "forge":
-		_forge_rows()
 	elif _mode == "stash":
 		_rows.append({"kind": "back", "id": "", "label": "돌아가기", "seen": false})
 	else:
@@ -150,70 +146,6 @@ func _shop_rows() -> void:
 	_rows.append({"kind": "back", "id": "", "label": "돌아가기", "seen": false})
 
 
-## 두르간 「장비 손보기」: 장비 고르기(낀 것 → 짐 중 룬 스민 이상, 쪽 나눔) → 고른 장비의 룬 줄마다 다시 새기기·한 단 깊게 + 부수기.
-func _forge_rows() -> void:
-	var cfg: Dictionary = world.data.balance.get("gear", {})
-	if _sel == "":
-		var all := _forge_items()
-		var from := _page * FORGE_PAGE
-		for k in range(from, mini(from + FORGE_PAGE, all.size())):
-			var e: Dictionary = all[k]
-			_rows.append({"kind": "fitem", "id": e["where"], "label": str(e["it"]["name"]), "right": e["place"], "seen": false,
-				"grade": int(e["it"]["grade"])})
-		if all.size() > from + FORGE_PAGE:
-			_rows.append({"kind": "page", "id": "1", "label": "다음 쪽 (%d/%d)" % [_page + 1, ceili(float(all.size()) / FORGE_PAGE)], "seen": false})
-		elif _page > 0:
-			_rows.append({"kind": "page", "id": "0", "label": "처음 쪽으로", "seen": false})
-	else:
-		var it := world.gear_at(_sel)
-		if it.is_empty():
-			_sel = ""
-			_forge_rows()
-			return
-		var sk := {}
-		for k: StringName in world.player.skills:
-			sk[str(k)] = str(world.player.skills[k].get("name", str(k)))
-		var g := world.player.growth
-		var lines: Array = it.get("lines", [])
-		for i in lines.size():
-			var l: Dictionary = lines[i]
-			var short := Gear.line_text(cfg, l, sk)
-			var rc := Gear.reroll_cost(cfg, it, i)
-			if rc >= 0:
-				_rows.append({"kind": "reroll", "id": str(i), "label": "다시 새기기 · " + short, "right": "%d 조각" % rc, "seen": false, "off": g.shards < rc})
-			var uc := Gear.upgrade_cost(cfg, it, i)
-			if uc >= 0:
-				var t := int(l["tier"])
-				_rows.append({"kind": "upgrade", "id": str(i), "label": "한 단 깊게 · %s %s→%s" % [short, Gear.TIER_NAMES[t], Gear.TIER_NAMES[t + 1]],
-					"right": "%d 조각" % uc, "seen": false, "off": g.shards < uc})
-		if _sel.begins_with("bag:"):
-			_rows.append({"kind": "salvage", "id": _sel, "label": "부수기 (빛 조각 %d)" % Gear.salvage_value(cfg, it), "seen": false})
-	_rows.append({"kind": "back", "id": "", "label": "돌아가기", "seen": false})
-
-
-## 손볼 수 있는 장비(룬 줄이 있는 것): 낀 것 먼저, 그다음 짐.
-func _forge_items() -> Array[Dictionary]:
-	var g := world.player.growth
-	var out: Array[Dictionary] = []
-	for k: String in Gear.EQUIP_KEYS:
-		var it: Dictionary = g.equip.get(k, {})
-		if not it.is_empty() and not (it.get("lines", []) as Array).is_empty():
-			out.append({"where": "equip:" + k, "it": it, "place": "낀 " + str(SLOT_SHORT.get(k, k))})
-	for i in g.bag.size():
-		var it: Dictionary = g.bag[i]
-		if str(it.get("slot", "")) != "" and not (it.get("lines", []) as Array).is_empty():
-			out.append({"where": "bag:%d" % i, "it": it, "place": "짐 · " + str(SLOT_SHORT.get(str(it["slot"]), ""))})
-	return out
-
-
-func _line_short(it: Dictionary, i: int) -> String:
-	var sk := {}
-	for k: StringName in world.player.skills:
-		sk[str(k)] = str(world.player.skills[k].get("name", str(k)))
-	var l: Dictionary = it["lines"][i]
-	return "%s %s" % [Gear.line_text(world.data.balance.get("gear", {}), l, sk), Gear.TIER_NAMES[int(l["tier"])]]
-
-
 ## 보관함 칸 자리(창 안, j번째).
 func _stash_rect(j: int) -> Rect2:
 	var cx := j % STASH_COLS
@@ -228,6 +160,14 @@ func _stash_rows_n() -> int:
 ## 지금 시설 모드(Hud가 보관함일 때 짐 창을 함께 연다).
 func mode() -> String:
 	return _mode
+
+
+## 시설 창(CraftWindow)에서 「돌아가기」: 말 걸기 첫 화면으로.
+func back_to_talk() -> void:
+	_mode = "talk"
+	_sel = ""
+	_body = NpcTalk.greet(_person, world, who)
+	_rebuild()
 
 
 ## 그 사람의 시설 말(npcs.json lines)에 값을 채운다.
@@ -302,10 +242,12 @@ func _row_at(p: Vector2) -> int:
 
 
 func _gui_input(event: InputEvent) -> void:
+	if _mode == "forge":
+		return
 	if event is InputEventMouseMotion:
 		_mouse = (event as InputEventMouseMotion).position
 		var h := _row_at(_mouse)
-		if h != _hover or _mode in ["stash", "forge"]:
+		if h != _hover or _mode == "stash":
 			_hover = h
 			queue_redraw()
 	elif event is InputEventMouseButton:
@@ -335,10 +277,9 @@ func choose(i: int) -> void:
 		"service" when str(r["id"]) in ["offer", "oath", "shop", "forge", "stash"]:
 			_mode = str(r["id"])
 			_sel = ""
-			_page = 0
 			match _mode:
 				"forge":
-					_body = _line("forge_intro") if not _forge_items().is_empty() else _line("forge_empty")
+					_body = _line("forge_intro")   # 두르간 화로 = CraftWindow(Hud가 이 모드에서 연다)
 				"stash":
 					_body = _line("stash_intro")
 				"offer":
@@ -396,35 +337,10 @@ func choose(i: int) -> void:
 				if rec["key"] == r["id"]:
 					_body = "「%s」 — %s\n%s" % [rec["title"], rec["place"], rec["text"]]
 					_sel = str(r["id"])
-		"back" when _mode == "forge" and _sel != "":
-			_sel = ""
-			_body = _line("forge_intro") if not _forge_items().is_empty() else _line("forge_empty")
 		"back":
 			_mode = "talk"
 			_sel = ""
 			_body = NpcTalk.greet(_person, world, who)
-		"page":
-			_page = 0 if str(r["id"]) == "0" else _page + 1
-		"fitem":
-			_sel = str(r["id"])
-			_body = _line("forge_pick", {"name": world.gear_at(_sel).get("name", "")})
-		"reroll", "upgrade":
-			var li := int(r["id"])
-			var it := world.gear_at(_sel)
-			var left_before := int((world.data.balance.get("gear", {}) as Dictionary).get("forge", {}).get("upgrade_max", 3)) - int(it.get("upgrades", 0))
-			var err := world.forge(_sel, str(r["kind"]), li)
-			if err == "":
-				it = world.gear_at(_sel)
-				_body = _line("forge_done" if str(r["kind"]) == "reroll" else "forge_up", {"line": _line_short(it, li), "left": left_before - 1})
-			elif err.contains("모자람"):
-				_body = _line("forge_short", {"short": err.to_int()})
-			else:
-				_body = _line("forge_no")
-		"salvage":
-			var n := world.forge_salvage(int(str(r["id"]).get_slice(":", 1)))
-			_sel = ""
-			if n >= 0:
-				_body = _line("forge_salvage", {"n": n})
 		"bye":
 			world.end_talk("bye")
 			return
@@ -452,7 +368,7 @@ func body_text() -> String:
 
 
 func _draw() -> void:
-	if who == "":
+	if who == "" or _mode == "forge":   # 두르간 화로는 CraftWindow가 화면 가운데에 그린다
 		return
 	var r := Rect2(Vector2.ZERO, size)
 	draw_rect(r.grow(-8.0), Color(0.02, 0.018, 0.016, 0.95))
@@ -480,7 +396,7 @@ func _draw() -> void:
 			break
 		var kind := str(row["kind"])
 		var hot := i == _hover
-		var picked := kind in ["topic", "record", "item", "fitem"] and str(row["id"]) == _sel
+		var picked := kind in ["topic", "record", "item"] and str(row["id"]) == _sel
 		if hot or picked:
 			draw_rect(rr, Color(0.55, 0.36, 0.14, 0.28 if hot else 0.18))
 			draw_rect(Rect2(rr.position, Vector2(2.0, rr.size.y)), UiKit.AMBER)
@@ -505,13 +421,7 @@ func _draw() -> void:
 				col = UiKit.GOLD if bool(row["on"]) else UiKit.BONE
 			"item":
 				mark = "◆"
-			"fitem":
-				mark = "◆"
-				col = Gear.grade_color(int(row["grade"]))
-			"reroll", "upgrade", "salvage":
-				col = UiKit.AMBER
-				mark = "◈"
-			"back", "bye", "page":
+			"back", "bye":
 				col = UiKit.BONE_DIM
 		if bool(row.get("off", false)):
 			col = UiKit.BONE_DIM.darkened(0.25)
@@ -520,7 +430,7 @@ func _draw() -> void:
 		var base_y := rr.position.y + _row_h() * 0.5 + ROW_SIZE * 0.36
 		if mark != "":
 			draw_string(UiKit.SANS, Vector2(rr.position.x + 10.0, base_y), mark, HORIZONTAL_ALIGNMENT_LEFT, -1, 12,
-				col if kind in ["record", "fitem"] else UiKit.AMBER)
+				col if kind == "record" else UiKit.AMBER)
 		var right := str(row.get("right", ""))
 		var lw := rr.size.x - 40.0
 		if right != "":
@@ -574,17 +484,6 @@ func _draw_gear_extra() -> void:
 			var g := world.player.growth
 			var cmp: Variant = g.equip.get(g.equip_key_for(it), {}) if g.can_equip(it) else null
 			ItemCard.draw_pair(self, _stash_rect(hov_j), screen, world, it, cmp, "왼쪽 누름 · 짐으로 꺼내기", Rect2(Vector2.ZERO, size))
-	elif _mode == "forge":
-		var where := ""
-		if _hover >= 0 and _hover < _rows.size() and str(_rows[_hover]["kind"]) == "fitem":
-			where = str(_rows[_hover]["id"])
-		elif _sel != "":
-			where = _sel
-		if where != "":
-			var it := world.gear_at(where)
-			if not it.is_empty():
-				var rs := ItemCard.rows(world, it, null)
-				ItemCard.draw(self, Vector2(W + 10.0, 0.0), rs, int(it.get("grade", 1)))
 
 
 ## 머리 오른쪽: 가진 빛 조각(시설 모드에서만) + 세라 창은 야영지 빛 단계 · 맹세 칸.

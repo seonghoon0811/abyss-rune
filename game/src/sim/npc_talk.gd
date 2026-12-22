@@ -15,7 +15,7 @@ const SERVICE_LINES := {
 	"offer": ["offer_intro", "offer_done", "offer_up", "offer_short", "offer_full"],
 	"oath": ["oath_intro", "oath_full", "oath_on", "oath_off"],
 	"shop": ["shop_intro", "shop_wait", "shop_empty", "shop_item", "shop_short", "shop_bought"],
-	"forge": ["forge_intro", "forge_empty", "forge_pick", "forge_done", "forge_up", "forge_short", "forge_no", "forge_salvage"],
+	"forge": ["forge_intro", "hue_pick", "pour_done", "awaken_done", "pour_full", "craft_short", "fuse_done", "salvage_done", "rehue_done"],
 	"stash": ["stash_intro"],
 }
 const TEXT_MAX := 260                                   ## 화제 답 한 덩이 글자 수 상한(창 높이)
