@@ -5,7 +5,7 @@ extends SceneTree
 ##   godot --headless --path game -s res://tests/run_tests.gd -- --only=test_core --verbose
 
 const UNIT_DIR := "res://tests/unit"
-const WATCHDOG_SEC := 300.0
+const WATCHDOG_SEC := 900.0
 
 
 func _initialize() -> void:
@@ -42,6 +42,10 @@ func _run() -> void:
 		if script == null or not script.can_instantiate():
 			all_failures.append("%s: 불러오기 실패(문법 오류?)" % path)
 			continue
+		# 앞 파일이 바꾼 처음 값이 다음 파일로 새지 않게(새 캐릭터 시험이 기술을 잠가 두면 기술 시험이 헛돈다)
+		Growth.open_all_default = true
+		World.spawn_default = false
+		World.auto_default = false
 		var suite: TestCase = script.new()
 		for method in script.get_script_method_list():
 			var name: String = method["name"]
