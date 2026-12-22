@@ -144,6 +144,8 @@ var orders: Array = []           ## 이번 칸에 낸 공격(World가 예고를 
 var summoner := -1               ## 불러낸 보스 id(부르기로 나온 졸개, g1.3.129)
 var requests: Array = []         ## 이번 칸에 낸 기술 행동(부르기·순간이동 — World가 처리, g1.3.129)
 var _acted := 0                  ## 지금 기술에서 낸 행동 수(acts)
+const SPOT_GAP := 1.0            ## 흩뿌리는 판정끼리 원 사이에 남기는 틈(m, 몸 지름보다 넓게)
+var _spots: Array[Vector2] = []  ## 이번 기술이 이미 놓은 자리
 var _last_center := Vector2.ZERO ## 앞 판정 자리(on = prev)
 var air: float = 0.0             ## 도약 높이(m, 화면)
 var veil := false                ## 어둠에 몸을 숨김(눈빛만 보임, 때리면 그대로 맞는다 — g1.3.232 「밤을 우는 것」)
@@ -1000,6 +1002,7 @@ func _start_move(m: Dictionary, w: World) -> void:
 	attack_dir = (w.player.pos - pos).normalized() if w.player.pos.distance_squared_to(pos) > 1e-4 else Vector2.from_angle(facing)
 	if guard.has("turn"):
 		attack_dir = Vector2.from_angle(facing)   # 앞을 막는 몸은 보던 쪽에서부터 천천히 돌린다
+	_spots.clear()
 	_enter(State.MOVE)
 
 
@@ -1145,7 +1148,24 @@ func _order(st: Dictionary, pl: Player, rng: Rng = null) -> Dictionary:
 		center = _last_center
 	var sc := float(st.get("scatter", 0.0))
 	if sc > 0.0 and rng != null:
-		center += Vector2.from_angle(rng.range_f(-PI, PI)) * rng.range_f(0.0, sc)
+		# 한 기술 안의 자리끼리 떨어뜨린다: 원과 원 사이로 걸어 나갈 틈이 늘 남게(g1.3.241, 겹친 원에 갇히던 것)
+		var room := 2.0 * float(st.get("r", 2.5)) + SPOT_GAP
+		var best := center
+		var best_d := -1.0
+		for _try in 10:
+			var at := center + Vector2.from_angle(rng.range_f(-PI, PI)) * sc * sqrt(rng.range_f(0.0, 1.0))
+			var near := INF
+			for p in _spots:
+				near = minf(near, at.distance_to(p))
+			if near > best_d:
+				best_d = near
+				best = at
+			if near >= room:
+				break
+		center = best
+		_spots.append(center)
+	elif on == "player":
+		_spots.append(center)
 	_last_center = center
 	var o := {"shape": shape, "center": center, "dir": dir, "delay": _lead(st) * tempo,
 		"linger": float(st.get("linger", 0.0)), "tick": float(st.get("tick", 0.5)), "pull": float(st.get("pull", 0.0)),
