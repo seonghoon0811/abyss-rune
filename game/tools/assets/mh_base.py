@@ -161,11 +161,20 @@ def fitted_body(root: str, top: float = 1.81, targets: list | None = None):
     Vb = (Vb - np.array([0.0, 0.0, lo])) * (top / (hi - lo))
     return Vb, VT, faces
 
+# 꺼진 등불 수도원(지상 던전 기준서 v1 4장): 마지막 등불지기 오르엔 = 마르고 키 큰 늙은 몸(살·근육 최소, 좁은 몸통, 긴 목)
+LAMPKEEPER_TARGETS = OLD_BASE + [
+    ("macrodetails/universal-male-old-minmuscle-minweight.target", 1.0),
+    ("torso/torso-scale-horiz-decr.target", 0.35),
+    ("neck/neck-scale-vert-incr.target", 0.5),
+    ("stomach/stomach-pregnant-decr.target", 0.4),
+]
+
 
 def fetch(root: str) -> None:
     """필요한 파일만 내려받기(기본 몸 1.7MB + 목표 열몇 개) → root/3dobjs·root/targets."""
     files = ["3dobjs/base.obj"] + sorted({"targets/" + rel for rel, _w in TARGETS + RAIDER_TARGETS + CAMP_M_TARGETS + CAMP_F_TARGETS
-                                           + ELDER_F_TARGETS + HERO_TARGETS + GATE_TARGETS + MORC_TARGETS})
+                                           + ELDER_F_TARGETS + HERO_TARGETS + GATE_TARGETS + MORC_TARGETS
+                                           + LAMPKEEPER_TARGETS})
     for rel in files:
         path = os.path.join(root, rel)
         if os.path.exists(path):

@@ -747,8 +747,10 @@ FOE_MATS = {   # 사람 뼈대 적 새 몸(g1.3.129, mh_foes.py) — 감염자·
     "foe_lamp": ("lamp", 0.3, 0.0, False),
     "foe_alloy": ("iron", 0.3, 0.9, False),        # 흰빛 합금(게임에서 밝게 칠함 — character_model._tune_creature_mats)
     "foe_glow_gk": ("rune_dead", 0.6, 0.0, False),  # 문지기 녹회빛 룬 홈(게임에서 빛을 넣음)
+    "foe_lamp_cold": ("lamp", 0.3, 0.0, False),     # 꺼진 등불 수도원의 식은 푸른 불(게임에서 색·빛을 넣음)
 }
-FOES = {"gatekeeper": "foe_gatekeeper", "morc": "foe_morc", "priest": "foe_priest", "xbow": "foe_xbow"}
+FOES = {"gatekeeper": "foe_gatekeeper", "morc": "foe_morc", "priest": "foe_priest", "xbow": "foe_xbow",
+        "lamp": "foe_lamp_husk", "lampkeeper": "foe_lampkeeper"}
 
 
 def build_foes(cache: str) -> None:
@@ -787,7 +789,10 @@ def build_foes(cache: str) -> None:
            "stone": {k: f"../textures/ancient_stone_{k}.jpg" for k in ("diff", "nor")},
            "rune_dead": {"diff": "textures/foe_rune_dead_diff.jpg"},
            "lamp": {k: f"textures/foe_lamp_{k}.jpg" for k in ("diff", "emit")}}
+    pick = [f for f in os.environ.get("FOES_ONLY", "").split(",") if f]   # 몇 개만 다시 지을 때(예: FOES_ONLY=lamp,lampkeeper)
     for foe, name in FOES.items():
+        if pick and foe not in pick:
+            continue
         glb_path = os.path.join(cache, "hero", name + ".glb")
         subprocess.run([py, "-I", os.path.join(here, "mh_foes.py"), "--mh", root, "--ref", ref, "--out", glb_path, "--foe", foe],
                        check=True)

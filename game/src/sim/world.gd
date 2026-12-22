@@ -1411,6 +1411,7 @@ func _tick_enemies() -> void:
 	for e in enemies:
 		if e.state != Enemy.State.DEAD:
 			hash.insert(e)
+	_apply_auras()
 	for e in enemies:
 		var before := e.state
 		var before_n := e.move_n
@@ -1470,6 +1471,21 @@ func _block_player(e: Enemy) -> void:
 		player.pos = to
 	else:
 		e.separate(player, 1.0)
+
+
+## 둘레 강화(등불지기 망자): 살아 있는 강화 몹 둘레 r 안 동료의 haste = 가장 큰 배수(겹쳐 곱하지 않음). 강화 몹 자신은 그대로.
+func _apply_auras() -> void:
+	var src: Array[Enemy] = []
+	for e in enemies:
+		e.haste = 1.0
+		if not e.aura.is_empty() and e.state != Enemy.State.DEAD:
+			src.append(e)
+	for a in src:
+		var r := float(a.aura.get("r", 7.0))
+		var k := float(a.aura.get("speed", 1.3))
+		for e in enemies:
+			if e != a and e.state != Enemy.State.DEAD and e.pos.distance_squared_to(a.pos) <= r * r:
+				e.haste = maxf(e.haste, k)
 
 
 ## 몹 타격 순간: 닿는 거리·부채꼴 안이면 피해(대시 무적이면 피함). 원거리는 투사체를 띄우고, 자폭은 둘레를 치고 부서진다(g1.3.129).

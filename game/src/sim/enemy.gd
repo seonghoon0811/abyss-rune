@@ -39,6 +39,11 @@ var exp_value: int = 0
 var shot: Dictionary = {}
 var blast_r: float = 0.0
 var fly: float = 0.0
+## 둘레 강화(지상 던전 기준서 v1 4장 등불지기 망자): aura = {r 반지름, speed 둘레 동료 빠르기 배수}. 살아 있는 동안
+## World가 둘레 동료의 haste를 올린다(이동·공격 대기 회복이 빨라짐) — 먼저 잡을 표적.
+var aura: Dictionary = {}
+var haste: float = 1.0
+var _boss_kind := false          ## 보스 전용 몸 종류(문지기·모르크·오르엔 …) — 이름표가 없으면 제 이름을 쓴다
 var level: int = 1               ## 적 레벨(5단계 성장 v2 8-3 — World.level_enemy가 지도 범위로 정함)
 
 var hurt_t: float = 0.0
@@ -130,6 +135,8 @@ func setup(kind_name: String, cfg: Dictionary, at: Vector2) -> void:
 	shot = cfg.get("shot", {}) as Dictionary
 	blast_r = float(cfg.get("blast", 0.0))
 	fly = float(cfg.get("fly", 0.0))
+	aura = cfg.get("aura", {}) as Dictionary
+	_boss_kind = bool(cfg.get("boss_body", false))
 	home = at
 	teleport(at)
 
@@ -210,7 +217,7 @@ func apply_rank(r: String, s: Dictionary, label: String) -> void:
 		hp_max *= float(s.get("boss_hp", 5.0))
 		dmg *= float(s.get("boss_dmg", 1.5))
 		poise = true
-		name = label if label != "" else "묘역의 문지기"
+		name = label if label != "" else (name if _boss_kind else "묘역의 문지기")
 	hp = hp_max
 
 
@@ -239,7 +246,7 @@ func tick(dt: float, w: World) -> void:
 	for k: String in move_cd:
 		move_cd[k] = maxf(float(move_cd[k]) - dt, 0.0)
 	state_t += dt
-	cd_t = maxf(cd_t - dt, 0.0)
+	cd_t = maxf(cd_t - dt * haste, 0.0)
 	speed_now = 0.0
 	_knock(dt, w.nav)
 	var pl := w.player
@@ -625,6 +632,7 @@ func _go_toward(goal: Vector2, spd: float, dt: float, nav: NavGrid) -> void:
 		return
 	if slow_t > 0.0:
 		spd *= 1.0 - slow_k
+	spd *= haste
 	# 몸 방향 먼저(g1.3.163 문워크): 가려는 쪽과 몸이 많이 어긋나면 돌면서 느리게 — 몸이 보는 쪽으로 걷는다
 	_turn(d.angle(), dt, TURN_MOVE)
 	var k := clampf(cos(angle_difference(facing, d.angle())), 0.2, 1.0)

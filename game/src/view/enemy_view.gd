@@ -59,6 +59,7 @@ var _cfg: Dictionary = {}     ## 이 종류의 적 자료(balance enemies.<종�
 var _beastly := false         ## 여우 뼈대 몸(밤짐승·들개·사냥개·우두머리·결정 포식자)
 var _fly := 0.0               ## 나는 높이(g1.3.129 비행 역할) — 몸을 띄우고 땅에 그림자를 따로 그린다
 var _shadow: MeshInstance3D
+var _aura_ring: MeshInstance3D   ## 둘레 강화 몹(등불지기 망자)의 미치는 둘레 — 바닥에 옅은 식은 푸른 고리
 var _blasted := false         ## 자폭으로 부서짐(굳지 않고 바로 흩어짐)
 const BEAST_FAMILY := ["beast", "hound", "chain_hound", "beast_alpha", "crystal_predator"]
 var _air := 0.0               ## 보스 도약 높이(화면, 규칙 air를 부드럽게)
@@ -115,6 +116,8 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 		model.add_rune_crystals(twisted)
 	if _fly > 0.0:
 		_add_ground_shadow(float(cfg.get("radius", 0.4)) * 2.2)
+	if cfg.has("aura"):
+		_add_aura_ring(float((cfg["aura"] as Dictionary).get("r", 7.0)))
 	if e.kind in ["lunger", "crawler", "shardling"]:
 		model.scale = Vector3(0.88, 1.0, 0.88) * scale_k
 	# 등급 표식(g1.3.25, 아트 규칙 3-4-1 「보면 안다」): 정예 = 잿불빛 결정 왕관 + 몸 주위 오라,
@@ -152,6 +155,9 @@ func render(alpha: float, delta: float, dist: float, cam_basis: Basis) -> void:
 	if _shadow != null:
 		_shadow.global_position = Vector3(p.x, 0.04, p.y)
 		_shadow.visible = e.state != Enemy.State.DEAD
+	if _aura_ring != null:
+		_aura_ring.global_position = Vector3(p.x, 0.1, p.y)
+		_aura_ring.visible = e.state != Enemy.State.DEAD
 	if e.state != Enemy.State.DEAD:
 		rotation.y = -e.interp_facing(alpha)
 	_drive_anim(delta)
@@ -575,3 +581,29 @@ func _add_ground_shadow(size: float) -> void:
 	_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_shadow.top_level = true
 	add_child(_shadow)
+
+
+## 둘레 강화 고리: 이 안의 동료가 빨라진다(먼저 잡을 표적을 바닥으로 읽게). 적 공격 색(붉은색)이 아니라 그 몹의 등불 색으로 옅게.
+func _add_aura_ring(r: float) -> void:
+	_aura_ring = MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(r * 2.0, r * 2.0)
+	q.orientation = PlaneMesh.FACE_Y
+	_aura_ring.mesh = q
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var c := CharacterModel.LAMP_COLD
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.8, 0.95, 1.0])
+	g.colors = PackedColorArray([Color(c, 0.0), Color(c, 0.04), Color(c, 0.24), Color(c, 0.0)])
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.5)
+	gt.fill_to = Vector2(1.0, 0.5)
+	m.albedo_texture = gt
+	_aura_ring.material_override = m
+	_aura_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_aura_ring.top_level = true
+	add_child(_aura_ring)

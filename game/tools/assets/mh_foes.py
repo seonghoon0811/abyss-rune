@@ -33,17 +33,20 @@ import mh_base as B  # noqa: E402
 import mh_human as MH  # noqa: E402
 
 GATE_TARGETS, MORC_TARGETS = B.GATE_TARGETS, B.MORC_TARGETS
-FOE_TARGETS = {"gatekeeper": GATE_TARGETS, "morc": MORC_TARGETS, "priest": B.TARGETS, "xbow": B.RAIDER_TARGETS}
+FOE_TARGETS = {"gatekeeper": GATE_TARGETS, "morc": MORC_TARGETS, "priest": B.TARGETS, "xbow": B.RAIDER_TARGETS,
+               "lamp": B.TARGETS, "lampkeeper": B.LAMPKEEPER_TARGETS}
 GHOUL_M = {"skin": "ghoul_skin", "cloth": "ghoul_rags", "leather": "foe_leather", "eyes": "ghoul_eyes", "hair": "ghoul_rags",
            "coat": "ghoul_rags"}
 RAIDER_M = dict(MH.MATS["raider"])
 FOE_MATS = {"gatekeeper": GHOUL_M, "morc": dict(GHOUL_M, cloth="raider_cloth", coat="raider_leather", hair="raider_cloth"),
-            "priest": GHOUL_M, "xbow": RAIDER_M}
+            "priest": GHOUL_M, "xbow": RAIDER_M, "lamp": GHOUL_M, "lampkeeper": GHOUL_M}
 # 옷 갈래(mh_human 옵션): 문지기 = 긴 수의 + 깊은 두건, 모르크 = 앞치마, 사제 = 긴 수의 + 두건, 석궁수 = 두건 + 외투
 FOE_OPTS = {"gatekeeper": dict(robe=True, hood=True, deep=True, coat=False, apron=False),
             "morc": dict(robe=False, hood=False, deep=False, coat=False, apron=True),
             "priest": dict(robe=True, hood=True, deep=False, coat=False, apron=False),
-            "xbow": dict(robe=False, hood=True, deep=False, coat=True, apron=False)}
+            "xbow": dict(robe=False, hood=True, deep=False, coat=True, apron=False),
+            "lamp": dict(robe=True, hood=True, deep=False, coat=False, apron=False),
+            "lampkeeper": dict(robe=True, hood=True, deep=True, coat=False, apron=False)}
 
 
 # ------------------------------------------------------------------ 도구
@@ -354,7 +357,130 @@ def extras_xbow(arm, body) -> list:
     return out
 
 
-EXTRAS = {"gatekeeper": extras_gatekeeper, "morc": extras_morc, "priest": extras_priest, "xbow": extras_xbow}
+def _lantern(bm, c: Vector, w: float, h: float, seed: int, frame: int = 1, core: int = 2) -> None:
+    """합금 등불 틀(꺼진 등불 수도원): 아래 받침 + 위 테 + 작은 갓 + 고리, 옆은 기둥 넷만(빛이 보이게 열어 둠),
+    가운데 빛 결정 뭉치(식은 푸른 불, 틀 폭의 반쯤을 채움). c = 가운데, w = 폭, h = 높이.
+    (12-22 첫 캡처: 위아래 판이 통짜 원판이라 빛이 가려 회색 덩어리로 보였다 → 판은 얇은 테·작게, 결정은 굵게)"""
+    lo, hi = c - Vector((0, 0, h * 0.5)), c + Vector((0, 0, h * 0.5))
+    _cyl(bm, lo - Vector((0, 0, h * 0.04)), lo, w * 0.56, w * 0.5, 8, frame)
+    _cyl(bm, hi, hi + Vector((0, 0, h * 0.04)), w * 0.56, w * 0.42, 8, frame)
+    _cyl(bm, hi + Vector((0, 0, h * 0.04)), hi + Vector((0, 0, h * 0.2)), w * 0.3, w * 0.05, 8, frame)   # 작은 갓
+    _cyl(bm, hi + Vector((0, 0, h * 0.2)), hi + Vector((0, 0, h * 0.27)), w * 0.08, w * 0.08, 6, frame)
+    for i in range(4):
+        t = math.tau * (i + 0.5) / 4
+        o = Vector((math.cos(t) * w * 0.5, math.sin(t) * w * 0.5, 0))
+        _cyl(bm, lo + o, hi + o, w * 0.035, w * 0.035, 5, frame)
+    rng = random.Random(seed)
+    bm.faces.ensure_lookup_table()
+    n0 = len(bm.faces)
+    for i in range(6):
+        a = rng.uniform(-0.3, 0.3) + i * 1.05
+        G._shard(bm, c - Vector((0, 0, h * 0.38)), h * rng.uniform(0.5, 0.72), w * rng.uniform(0.13, 0.18),
+                 Vector((math.sin(a) * 0.22, math.cos(a) * 0.22, 1.0)), rng)
+    for f in list(bm.faces)[n0:]:   # 방금 만든 결정 면만 core 재질로(_shard는 재질 0으로 만든다)
+        f.material_index = core
+
+
+def extras_lamp(arm, body) -> list:
+    """등불지기 망자: 등에 동여맨 장대가 머리 위로 굽어 얼굴 앞에 등불을 매닮(먼저 잡을 표적 — 멀리서 빛으로 읽힘)."""
+    s3, _ = _bone(arm, "spine_03")
+    s1, _ = _bone(arm, "spine_01")
+    top = max(v.co.z for v in body.data.vertices)
+    back_y = max(v.co.y for v in body.data.vertices if abs(v.co.z - s3.z) < 0.08 and abs(v.co.x) < 0.1)
+    face_y = min(v.co.y for v in body.data.vertices if abs(v.co.z - (top - 0.12)) < 0.05)
+    bm = bmesh.new()
+    x = 0.07
+    base = Vector((x, back_y + 0.04, s1.z - 0.05))
+    up = Vector((x, back_y + 0.1, top + 0.3))
+    bend = Vector((x * 0.6, back_y - 0.02, top + 0.5))
+    tip = Vector((0.0, face_y - 0.18, top + 0.48))
+    for a, b, r in ((base, up, 0.024), (up, bend, 0.021), (bend, tip, 0.019)):
+        _cyl(bm, a, b, r, r * 0.92, 8, 0)
+    for k in (0.15, 0.55, 0.9):   # 주워 감은 합금 띠
+        p = base.lerp(up, k)
+        _cyl(bm, p - Vector((0, 0, 0.03)), p + Vector((0, 0, 0.03)), 0.032, 0.032, 8, 1)
+    _chain(bm, [tip, tip - Vector((0, 0, 0.12))], 0.05, 0.008, 1)
+    _lantern(bm, tip - Vector((0, 0, 0.3)), 0.24, 0.3, 21)
+    out = [_obj("Lamp_Pole", bm, ["foe_wood", "foe_alloy", "foe_lamp_cold"], arm, {"spine_03": 1.0})]
+    # 가슴에 X자로 맨 가죽끈(장대를 등에 묶음)
+    front_y = min(v.co.y for v in body.data.vertices if abs(v.co.z - s3.z) < 0.06 and abs(v.co.x) < 0.1)
+    bm = bmesh.new()
+    for sx in (1, -1):
+        _cyl(bm, Vector((0.16 * sx, front_y + 0.02, s3.z + 0.14)), Vector((-0.15 * sx, front_y + 0.03, s1.z - 0.02)), 0.018, 0.018, 4, 0)
+    out.append(_obj("Lamp_Strap", bm, ["foe_leather"], arm, {"spine_02": 0.5, "spine_03": 0.5}))
+    return out
+
+
+def extras_lampkeeper(arm, body) -> list:
+    """마지막 등불지기 오르엔(보스): 마른 늙은 몸 + 겹겹 재색 수의 + 등에 진 키 큰 합금 등불 틀(머리 위로 0.4m, 빛은 여기서) +
+    오른손 긴 합금 지팡이 끝에 매단 작은 등불(휘두르기). 문지기(비석·두꺼운 몸)와 실루엣이 겹치지 않게: 가늘고 길게, 빛은 등 위."""
+    s3, _ = _bone(arm, "spine_03")
+    s1, _ = _bone(arm, "spine_01")
+    top = max(v.co.z for v in body.data.vertices)
+    back_y = max(v.co.y for v in body.data.vertices if abs(v.co.z - s3.z) < 0.08 and abs(v.co.x) < 0.1)
+    out = []
+    # 등 틀: 아래 받침(허리) → 기둥 넷이 머리 위로 → 위 판 + 일식 고리(잃은 해 문양). 틀 위 칸(머리 위)에 큰 빛 결정 뭉치.
+    # (12-22 첫 캡처: 네모 갓이 회색 큰 마름모로 보였고 판이 기둥보다 좁아 기둥이 떠 보였다 → 갓 대신 고리, 판은 기둥을 덮게)
+    bm = bmesh.new()
+    cy = back_y + 0.22
+    z0, z1 = s1.z - 0.05, top + 0.32
+    w, d = 0.22, 0.15
+    zm = top - 0.12
+    for zz in (z0, zm, z1):
+        _box(bm, Vector((0, cy, zz)), Vector((2 * w + 0.06, 2 * d + 0.06, 0.035)), Matrix.Identity(3), 1, bevel=0.008)
+    for sx in (1, -1):
+        for sy in (1, -1):
+            _cyl(bm, Vector((w * sx, cy + d * sy, z0)), Vector((w * sx, cy + d * sy, z1 + 0.06)), 0.02, 0.018, 6, 1)
+    ring_c = Vector((0, cy, z1 + 0.2))
+    for i in range(16):   # 위 판 위에 세운 합금 고리(지름 0.36, 일식 고리)
+        t0, t1 = math.tau * i / 16, math.tau * (i + 1) / 16
+        _cyl(bm, ring_c + Vector((math.cos(t0) * 0.15, 0, math.sin(t0) * 0.15)),
+             ring_c + Vector((math.cos(t1) * 0.15, 0, math.sin(t1) * 0.15)), 0.018, 0.018, 5, 1)
+    _cyl(bm, Vector((0, cy, z1)), ring_c - Vector((0, 0, 0.15)), 0.02, 0.02, 5, 1)
+    # 아래 칸 뒤 판: 꺼진 룬 홈을 새긴 고대 검은 석재 조각
+    _box(bm, Vector((0, cy + d, (z0 + zm) * 0.5)), Vector((2 * w - 0.02, 0.024, zm - z0 - 0.08)), Matrix.Identity(3), 3, bevel=0.004)
+    _carve_grid(bm, Vector((0, cy + d + 0.013, (z0 + zm) * 0.5)), 2 * w - 0.06, zm - z0 - 0.12, Vector((0, 1, 0)), Matrix.Identity(3), 1, 31)
+    core_c = Vector((0, cy, (zm + z1) * 0.5 - 0.14))
+    rng = random.Random(7)
+    bm.faces.ensure_lookup_table()
+    n0 = len(bm.faces)
+    for i in range(8):
+        a = i * 0.8
+        G._shard(bm, core_c, rng.uniform(0.42, 0.62), rng.uniform(0.05, 0.075), Vector((math.sin(a) * 0.32, math.cos(a) * 0.22, 1.0)), rng)
+    for f in list(bm.faces)[n0:]:
+        f.material_index = 2
+    # 틀은 허리·등 아래 뼈에 붙임: 가슴 뼈(spine_03)에 붙이면 칼 자세(sword_idle)가 가슴을 틀 때 틀이 30° 넘게 옆으로 누웠다(12-22 캡처)
+    out.append(_obj("Keeper_Frame", bm, ["foe_wood", "foe_alloy", "foe_lamp_cold", "foe_stone", "foe_iron"], arm,
+                    {"spine_01": 0.6, "spine_02": 0.4}))
+    # 어깨 사슬 둘(틀을 메고 있음): 틀 가운데 → 어깨 → 가슴 앞 → 겨드랑이 뒤 — 가슴을 따라감
+    bm = bmesh.new()
+    front_y = min(v.co.y for v in body.data.vertices if abs(v.co.z - s3.z) < 0.06 and abs(v.co.x) < 0.1)
+    for sx in (1, -1):
+        _chain(bm, [Vector((0.12 * sx, cy - d, zm - 0.05)), Vector((0.15 * sx, back_y + 0.02, s3.z + 0.24)),
+                    Vector((0.13 * sx, front_y - 0.02, s3.z + 0.1)), Vector((0.2 * sx, front_y + 0.06, s3.z - 0.16)),
+                    Vector((0.2 * sx, back_y + 0.04, s3.z - 0.2))], 0.06, 0.01, 0)
+    out.append(_obj("Keeper_Chain", bm, ["foe_iron"], arm, {"spine_02": 0.4, "spine_03": 0.6}))
+    # 오른손 지팡이(T자 쉬는 자세에서 쥔 칼 방향 = 앞 −y): 앞으로 1.15m, 뒤로 0.35m, 앞 끝에 사슬로 매단 작은 등불
+    ha, _ = _bone(arm, "hand_r")
+    mid_f, _ = _bone(arm, "middle_01_r")
+    grip = ha.lerp(mid_f, 0.55)
+    fwd = Vector((0.0, -1.0, 0.0))
+    bm = bmesh.new()
+    tip = grip + fwd * 1.15
+    _cyl(bm, grip - fwd * 0.35, tip, 0.022, 0.018, 8, 0)
+    for k in (0.0, 0.45, 0.9):
+        p = (grip - fwd * 0.35).lerp(tip, k)
+        _cyl(bm, p - fwd * 0.025, p + fwd * 0.025, 0.03, 0.03, 8, 0)
+    _cyl(bm, tip, tip + fwd * 0.08 + Vector((0, 0, 0.06)), 0.016, 0.012, 6, 0)   # 끝 갈고리
+    hook = tip + fwd * 0.08 + Vector((0, 0, 0.06))
+    _chain(bm, [hook, hook - Vector((0, 0, 0.14))], 0.045, 0.007, 0)
+    _lantern(bm, hook - Vector((0, 0, 0.27)), 0.16, 0.22, 33, frame=0, core=1)
+    out.append(_obj("Keeper_Staff", bm, ["foe_alloy", "foe_lamp_cold"], arm, {"hand_r": 1.0}))
+    return out
+
+
+EXTRAS = {"gatekeeper": extras_gatekeeper, "morc": extras_morc, "priest": extras_priest, "xbow": extras_xbow,
+          "lamp": extras_lamp, "lampkeeper": extras_lampkeeper}
 
 
 class _Args:

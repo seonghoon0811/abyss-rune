@@ -75,6 +75,9 @@ const NPC_BODIES := {
 	"foe_morc": preload("res://assets/characters/foe_morc.glb"),
 	"foe_priest": preload("res://assets/characters/foe_priest.glb"),
 	"foe_xbow": preload("res://assets/characters/foe_xbow.glb"),
+	# 꺼진 등불 수도원(지상 던전 기준서 v1 4장): 등불지기 망자 · 보스 마지막 등불지기 오르엔
+	"foe_lamp_husk": preload("res://assets/characters/foe_lamp_husk.glb"),
+	"foe_lampkeeper": preload("res://assets/characters/foe_lampkeeper.glb"),
 	# 고대 룬 기계(살 없는 몸, tools/assets/machine_foes.py): 파수병·파수 거상 — 사람 동작 그대로
 	"foe_sentinel": preload("res://assets/characters/foe_sentinel.glb"),
 	"foe_colossus": preload("res://assets/characters/foe_colossus.glb"),
@@ -453,7 +456,10 @@ static func _hero_library() -> AnimationLibrary:
 ## 사람 뼈대 적 몸마다 누더기 색(같은 감염자 천을 같이 쓰되 보스는 제 색으로): 문지기 = 녹회 수의
 const ANCIENT_STONE: Texture2D = preload("res://assets/textures/ancient_stone_diff.jpg")
 const ANCIENT_STONE_NOR: Texture2D = preload("res://assets/textures/ancient_stone_nor.jpg")
-const FOE_RAGS_TINT := {"foe_gatekeeper": Color(0.42, 0.47, 0.43)}
+const FOE_RAGS_TINT := {"foe_gatekeeper": Color(0.42, 0.47, 0.43),
+	"foe_lamp_husk": Color(0.62, 0.6, 0.57), "foe_lampkeeper": Color(0.6, 0.59, 0.57)}   # 재색 수의
+## 꺼진 등불 수도원의 식은 푸른 불(오르엔 고유 색 — 다른 보스 녹회·호박·흰 금·탁한 자주·흰 청빛 결정과 겹치지 않게 불꽃 푸른빛)
+const LAMP_COLD := Color(0.5, 0.74, 1.0)
 
 
 func _ghoul_glow(rags_tint := Color.WHITE) -> void:
@@ -474,6 +480,13 @@ func _ghoul_glow(rags_tint := Color.WHITE) -> void:
 				"foe_lamp":   # 모르크 투구의 깨진 갱도 등불
 					m.emission = Color(1.0, 0.62, 0.3)
 					m.emission_energy_multiplier = 3.0
+				"foe_lamp_cold":   # 수도원 등불(등불지기 망자·오르엔): 따뜻한 등불 질감을 빼고 식은 푸른 불로
+					m.albedo_texture = null
+					m.emission_texture = null
+					m.albedo_color = LAMP_COLD * 0.55
+					m.emission_enabled = true
+					m.emission = LAMP_COLD
+					m.emission_energy_multiplier = 5.0
 				"foe_stone":   # 고대 검은 석재(이음매 없이 매끈, 살짝 윤)
 					m.albedo_color = Color(0.2, 0.2, 0.22)
 					m.roughness = 0.42
