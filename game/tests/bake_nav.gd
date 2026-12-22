@@ -21,7 +21,10 @@ func _initialize() -> void:
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(NavGrid.baked_path(m)))
 		g.build(m, data.num("world.nav_cell"), data.num("world.clearance"))
 		g.save_baked(m)
-		Minimap.save_baked(m, g, Minimap.draw_base(m, g))
+		var m2 := data.read_map(m.id)   # 굽는 동안 길을 끊은 소품이 m에서 빠졌을 수 있다 → 게임처럼 새로 읽고 구운 격자를 쓴다
+		var g2 := NavGrid.new()
+		g2.build(m2, g.cell, g.clearance)
+		Minimap.save_baked(m2, g2, Minimap.draw_base(m2, g2))
 		done += 1
 		print("%s %d×%d칸 · 굽기 %d ms · %d KB" % [m.id, g.w, g.h, g.build_ms, FileAccess.get_file_as_bytes(NavGrid.baked_path(m)).size() / 1024])
 	print("구운 지도 %d장" % done)

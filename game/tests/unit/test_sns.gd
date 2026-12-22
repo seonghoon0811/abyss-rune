@@ -431,6 +431,24 @@ func test_evo_wall_arc_and_fall() -> void:
 	eq(w2.combat.zones.filter(func(z: Dictionary) -> bool: return not (z["wall"] as Dictionary).is_empty()).size(), 0, "넘어진 벽은 사라짐")
 
 
+## 천벽(g1.3.330): 빛의 벽은 몸도 막음 — 벽 앞에서 나에게 오려는 적이 벽을 넘지 못하고, 벽 옆으로 돌아오면 지나감.
+func test_wall_blocks_bodies() -> void:
+	var w := _world()
+	_form(w, "barammaki")
+	var p0 := w.player.pos
+	_run(w, _cmd(p0 + Vector2(6, 0), &"skill_w"), 0.7)
+	var e := _dummy(w, p0 + Vector2(4.0, 0))
+	_run(w, _cmd(p0 + Vector2(6, 0)), 0.1)
+	e.knock_v = Vector2(-45.0, 0.0)   # 벽 쪽으로 세게 밀려 옴(벽이 없으면 0.8m까지)
+	_run(w, _cmd(p0 + Vector2(6, 0)), 0.4)
+	check((e.pos - p0).x > 1.8, "벽(1.8m)을 넘어오지 못함(%.2fm)" % (e.pos - p0).x)
+	var f := _dummy(w, p0 + Vector2(4.0, 6.0))
+	_run(w, _cmd(p0 + Vector2(6, 0)), 0.1)
+	f.knock_v = Vector2(-45.0, 0.0)   # 벽 끝(옆 4m) 바깥
+	_run(w, _cmd(p0 + Vector2(6, 0)), 0.4)
+	check((f.pos - p0).x < 1.8, "벽 옆은 지나감(%.2fm)" % (f.pos - p0).x)
+
+
 ## 파쇄 원반 b 박힌 톱날: 첫 적에 박혀 갈고(proj_grind) 돌아와 받음 · b2 받는 순간 둘레 4.5m 내리찍기.
 func test_evo_disc_grind_and_catch() -> void:
 	var w := _world()
@@ -545,6 +563,60 @@ func test_evo_close_at_cursor_and_dark_cage() -> void:
 	_run(w2, _cmd(w2.player.pos + Vector2(3, 0), &"skill_w"), 1.2)
 	var cage: Array = w2.combat.zones.filter(func(z: Dictionary) -> bool: return str(z["kind"]) == "cage")
 	check(cage.size() == 1 and absf(float(cage[0]["vuln"]) - 0.15) < 1e-4, "어스름(받는 피해 +15%)")
+
+
+## 천벽 a2 걸어가는 벽(밸런스 12-23): 벽 앞의 적을 함께 밀고 가며 0.5초마다 침 — 3m 적이 벽과 같이 가며 계속 맞음.
+## 무거운 몸(정예)에 닿으면 벽이 그 자리에 서서 짓누름(밀지 않음, 벽을 넘어오지도 못함). 벽 제 틱은 제 벽을 쏟지 않음.
+func test_evo_walking_wall_carries() -> void:
+	var w := _world()
+	_evo(w, "barammaki", "a2")
+	var p0 := w.player.pos
+	var e := _dummy(w, p0 + Vector2(3.0, 0))
+	var evs := _run(w, _cmd(p0 + Vector2(6, 0), &"skill_w"), 3.6)
+	check((e.pos - p0).x > 8.0, "3m 적이 벽과 함께 밀려 감(%.1fm)" % (e.pos - p0).x)
+	var ticks := _of(evs, &"hit").filter(func(h: Dictionary) -> bool: return int(h["id"]) == e.id).size()
+	check(ticks >= 6, "가는 동안 계속 맞음(%d번)" % ticks)
+	eq(_subs(evs, "wall_shatter").size(), 0, "벽 제 틱으로는 쏟아지지 않음")
+	var w2 := _world()
+	_evo(w2, "barammaki", "a2")
+	var q0 := w2.player.pos
+	var big := _dummy(w2, q0 + Vector2(5.0, 0))
+	big.rank = "elite"
+	var evs2 := _run(w2, _cmd(q0 + Vector2(6, 0), &"skill_w"), 3.6)
+	check((big.pos - q0).x < 6.0, "정예는 밀리지 않음(%.1fm)" % (big.pos - q0).x)
+	var wall: Array = w2.combat.zones.filter(func(z: Dictionary) -> bool: return not (z["wall"] as Dictionary).is_empty())
+	check(wall.size() == 1 and ((wall[0]["pos"] as Vector2) - q0).x < 8.0, "벽이 정예 앞에 섬(다 가면 12m)")
+	check(wall.size() == 1 and (big.pos - (wall[0]["pos"] as Vector2)).x > 0.0, "정예가 선 벽을 넘어 들어오지 못함")
+	check(_of(evs2, &"hit").filter(func(h: Dictionary) -> bool: return int(h["id"]) == big.id).size() >= 5, "선 벽 앞에서 계속 맞음")
+
+
+## 삼연 돌파 b 곧은 돌파(밸런스 12-23): 몸이 적을 떠밀지 않고 꿰뚫고 지나감 · 처음 부딪힌 적만 세 마디 몫(판정마다 세 번), 뒤의 적은 한 번.
+func test_evo_straight_charge_rams_first() -> void:
+	var w := _world()
+	_evo(w, "mulkko", "b")
+	w.player.pos = Vector2(-28, 0)
+	var p0 := w.player.pos
+	var first := _dummy(w, p0 + Vector2(3.0, 0))
+	var second := _dummy(w, p0 + Vector2(12.0, 0.5))
+	var evs := _run(w, _cmd(p0 + Vector2(30, 0), &"skill_w"), 1.3)
+	check((first.pos - p0).x < 8.0, "첫 적을 몸으로 떠밀고 가지 않음(%.1fm — 밀쳐 내기만)" % (first.pos - p0).x)
+	var n1 := _of(evs, &"hit").filter(func(h: Dictionary) -> bool: return int(h["id"]) == first.id).size()
+	var n2 := _of(evs, &"hit").filter(func(h: Dictionary) -> bool: return int(h["id"]) == second.id).size()
+	eq(n1, 6, "처음 부딪힌 적은 두 판정 × 세 번")
+	eq(n2, 2, "뒤의 적은 판정마다 한 번")
+
+
+## 삼연 돌파 b2 세 문의 처형(밸런스 12-23): 세 문이 끝자리가 아니라 겨눈 자리(커서)로 모여 부딪침.
+func test_evo_three_gates_on_aim() -> void:
+	var w := _world()
+	_evo(w, "mulkko", "b2")
+	w.player.pos = Vector2(-28, 0)
+	var p0 := w.player.pos
+	var foe := _dummy(w, p0 + Vector2(6.0, 0))
+	var evs := _run(w, _cmd(foe.pos, &"skill_w"), 1.3)
+	var tg := _of(evs, &"skill_strike").filter(func(s: Dictionary) -> bool: return str(s.get("look", "")) == "three_gates")
+	check(tg.size() == 1 and ((tg[0]["center"] as Vector2) - (p0 + Vector2(6.0, 0))).length() < 1.0, "겨눈 자리에서 부딪침")
+	check(tg.size() == 1 and int(tg[0]["hits"]) == 1, "겨눈 적이 맞음")
 
 
 ## 룬 변화: 삼연 돌파 벼락 문(끝) = 꺾인 자리마다 벼락 · 빛길 활강 타는 길(장판) = 달린 길에 불.

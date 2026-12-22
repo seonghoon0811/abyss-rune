@@ -162,7 +162,7 @@ func adopt(id: String, base: Array) -> void:
 	_bases[id] = base
 
 
-## 큰 들판 한 장은 점마다 갈 수 있는지 재는 데만 10초가 넘어(g1.3.330), 걷기 격자처럼 tests/bake_nav.gd가 구워 둔 그림을 읽는다.
+## 큰 들판 한 장은 점마다 갈 수 있는지 재는 데만 10초가 넘어(g1.3.342), 걷기 격자처럼 tests/bake_nav.gd가 구워 둔 그림을 읽는다.
 ## 지문이 다르면(지도나 격자가 바뀌었는데 안 구웠으면) 쓰지 않고 그 자리에서 그린다.
 static func baked_path(id: String) -> String:
 	return NavGrid.BAKED_DIR + id + "_mini.bin"

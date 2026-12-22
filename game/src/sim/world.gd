@@ -314,6 +314,8 @@ func step(cmd: PlayerCmd) -> void:
 	_tick_recall(cmd)
 	_tick_swap(cmd.move_pressed or cmd.move_held or cmd.attack_pressed or cmd.attack_held or not cmd.presses.is_empty())
 	player.tick(cmd if recall_t < 0.0 else PlayerCmd.new(), dt, self)
+	if player.act == Player.Act.SKILL and player.act_t <= player.act_dt + 1e-6:
+		_leap_big()
 	inter.post_tick(self)
 	mods.tick(dt)
 	loot.post_tick(self)
@@ -1230,6 +1232,8 @@ func _resolve_player_strike() -> void:
 		var amount := player.base_dmg * float(h["mul"]) * player.dmg_mul() * (player.crit_mul if is_crit else 1.0) * combat.dmg_k(e) * out_k(e, "combo", &"")
 		var dir := d.normalized() if d.length_squared() > 1e-6 else player.swing_dir
 		var died := e.take_hit(amount, dir, knock)
+		if not died:
+			died = _wound_hit(e, 0, &"combo")   # 쌍도끼: 평타도 상처를 냄
 		wake_pack(e)
 		hit_n += 1
 		dmg_by["combo"] = float(dmg_by.get("combo", 0.0)) + amount
@@ -1241,6 +1245,7 @@ func _resolve_player_strike() -> void:
 			_on_kill(e, dir)
 	inter.strike(self, "cone", player.pos, player.swing_dir, Vector2.ZERO, Vector2.ZERO, rng_m + player.radius, half, 1)
 	combat.wall_struck(player.pos + player.swing_dir * rng_m * 0.5, rng_m * 0.5 + player.radius, &"combo")   # 천벽: 평타도 벽을 쏟음
+	combat.combo_echo(player.pos, player.swing_dir)   # 남은 거신의 팔(거신의 팔 a2): 평타마다 함께 휘두름
 	if hit_n > 0:
 		player.add_ember(1)
 		var cb := data.section("combo")
@@ -2291,17 +2296,23 @@ func _resolve_skill_strike() -> void:
 		_spin_loop(def["loop"], key)
 	# 양손도끼(12-23): 가진 불씨만큼 넓어짐(Player.area_k) · 거신의 팔 grow_hit {k, cap} — 이번 쓰기에서 맞힌 적 하나마다 다음 휘두름 +k배
 	# (최대 cap) · 천둥의 삼박 beat — 박자에 맞춰 다시 눌렀으면 그 판정 def.beat.k배
+	# (움켜쥔 팔 grow_hit.dmg — 크기 대신 피해가 맞힌 적 하나마다 +dmg배, 최대 cap)
 	var szk := player.area_k
+	var gk_mul := 1.0
 	if def.get("grow_hit") is Dictionary and i > 0:
 		var gh: Dictionary = def["grow_hit"]
-		szk *= 1.0 + minf(float(gh.get("cap", 0.4)), float(gh.get("k", 0.04)) * float(player.cast_hits))
+		var gn := float(player.cast_hits)
+		szk *= 1.0 + minf(float(gh.get("cap", 0.4)), float(gh.get("k", 0.04)) * gn)
+		gk_mul = 1.0 + minf(float(gh.get("cap", 0.4)), float(gh.get("dmg", 0.0)) * gn)
 	var beat := bool(p.get("beat", false)) and player.beat_ok
-	if absf(szk - 1.0) > 1e-4 or beat:
+	if absf(szk - 1.0) > 1e-4 or beat or gk_mul > 1.0:
 		p = p.duplicate(true)
 		if absf(szk - 1.0) > 1e-4:
 			ArtForge._scale(p, szk)
 		if beat:
 			p["mul"] = float(p.get("mul", 1.0)) * float((def.get("beat", {}) as Dictionary).get("k", 1.3))
+		if gk_mul > 1.0:
+			p["mul"] = float(p.get("mul", 1.0)) * gk_mul
 	var origin := player.skill_to if bool(p.get("aim", false)) else player.pos
 	var shp := str(p.get("shape", "circle"))
 	if shp == "proj":   # 화살·탄을 부채꼴로(갈래 화살·물러서며 쏘기·관통 사격)
@@ -2339,17 +2350,43 @@ func _resolve_skill_strike() -> void:
 			zp.append(player.pos)
 		var zh := 0
 		var zk := 0
+		var ram_e: Enemy = null
 		mods.ctx = {"i": i, "last": i == int(def.get("last_i", -1))}
 		for zi in range(zp.size() - 1):
 			var q: Dictionary = p.duplicate()
 			q["shape"] = "seg"
 			q["pa"] = zp[zi]
 			q["pb"] = zp[zi + 1]
-			var zr := strike_area(q, zp[zi], ((zp[zi + 1] as Vector2) - (zp[zi] as Vector2)).normalized(), "skill", key, {})
+			var zonce := {}
+			var zr := strike_area(q, zp[zi], ((zp[zi + 1] as Vector2) - (zp[zi] as Vector2)).normalized(), "skill", key, zonce)
 			zh += int(zr["hits"])
 			zk += int(zr["kills"])
+			if ram_e == null and int(p.get("ram", 0)) > 1:   # 곧은 돌파: 이 마디에서 맞은 적 가운데 길 앞쪽에 가장 먼저 있던 적
+				var best := INF
+				for eid: int in zonce:
+					var re := enemy_by_id(eid)
+					var along := 0.0 if re == null else (re.pos - (zp[zi] as Vector2)).dot(((zp[zi + 1] as Vector2) - (zp[zi] as Vector2)).normalized())
+					if re != null and re.targetable() and along < best:
+						best = along
+						ram_e = re
 			if p.get("haste_z") is Dictionary:
 				combat.add_zone(p["haste_z"], ((zp[zi] as Vector2) + (zp[zi + 1] as Vector2)) * 0.5, "skill", key)
+		if ram_e != null:   # 곧은 돌파(삼연 돌파 b, 밸런스 12-23): 처음 부딪힌 적은 세 마디 몫을 다 맞음(ram번) — 다른 적은 한 번
+			var rq: Dictionary = p.duplicate()
+			rq["shape"] = "circle"
+			rq["radius"] = 0.05
+			rq["at"] = 0.0
+			for rk in int(p["ram"]) - 1:
+				if not ram_e.targetable():
+					break
+				var others := {}
+				for c in hash.query(ram_e.pos, ram_e.radius + 2.0, 1.2):
+					var oe := c as Enemy
+					if oe != null and oe != ram_e:
+						others[oe.id] = true
+				var rr := strike_area(rq, ram_e.pos, player.skill_dir, "skill", key, others)
+				zh += int(rr["hits"])
+				zk += int(rr["kills"])
 		if p.get("star") is Dictionary:   # 번개의 별(삼연 돌파 a2): 하나 건너 꺾인 자리끼리 빛줄로 이어 그 안을 벤다
 			for zi in range(zp.size() - 2):
 				var q2: Dictionary = (p["star"] as Dictionary).duplicate()
@@ -2393,12 +2430,19 @@ func _resolve_skill_strike() -> void:
 		var zp: Dictionary = p.duplicate()
 		zp["main"] = true
 		zp["ref_mul"] = _main_mul(def)
+		var zdir := player.skill_dir
+		if bool(p.get("on_path", false)):   # 달려온 길 위에 길게(양손도끼 고랑 a2 녹은 강): 출발점 → 지금 자리
+			var pv := player.pos - player.skill_from
+			if pv.length() > 0.5:
+				at = player.skill_from
+				zdir = pv.normalized()
+				zp["length"] = pv.length()
 		var nz := maxi(int(p.get("count", 1)), 1)   # 세 갈래 볕(광휘의 비 a2): 빛기둥 여럿이 저마다 다른 적을 따라감
 		for zj in nz:
 			var zat := at
 			if nz > 1:
 				zat += player.skill_dir.rotated(TAU * float(zj) / float(nz)) * 2.0
-			combat.add_zone(zp, zat, "skill", key, player.skill_dir)
+			combat.add_zone(zp, zat, "skill", key, zdir)
 		events.push(&"skill_strike", {"key": key, "i": i, "tick": player.skill_tick_n, "pos": player.pos, "dir": player.skill_dir,
 			"from": at, "to": at, "center": at, "radius": float(p.get("r", 3.0)), "shape": shp, "hits": 0, "kills": 0,
 			"reset": false, "aim": player.skill_to})
@@ -2462,6 +2506,14 @@ func _resolve_skill_strike() -> void:
 		var q: Dictionary = p["then"]
 		_pending.append({"t": float(q.get("delay", 0.5)), "p": q, "origin": origin, "dir": sdir,   # 틀어 친 판정(천지 양단 a 엇갈림)은 뒤 판정도 그쪽으로
 			"src": "skill", "key": key, "kind": "then", "last": not q.has("then")})
+	if bool(p.get("pop_zones", false)):   # 쌍도끼 쏜살 다시 쓰기: 깔아 둔 베인 자리가 한꺼번에 터짐(end_hit)
+		combat.end_zones_of(key)
+	if player.trance_t > 0.0 and player.trance_echo > 0.0 and key != player.trance_key:   # 무아지경: 잔상이 같은 판정을 한 번 더
+		var tp: Dictionary = sp.duplicate()
+		tp["mul"] = float(sp.get("mul", 1.0)) * player.trance_echo
+		tp.erase("then")
+		tp.erase("crack")
+		_pending.append({"t": 0.25, "p": tp, "origin": origin, "dir": sdir, "src": "skill", "key": key, "kind": "trance"})
 
 
 # ------------------------------------------------------------------ 기술 진화·룬 변형(g1.3.194, ArtForge가 입힌 칸을 읽음)
@@ -2750,13 +2802,14 @@ func strike_area(p: Dictionary, origin: Vector2, dir: Vector2, src: String, key:
 			b = center
 			reach = float(p.get("radius", 3.0))
 	var query_r := a.distance_to(b) * 0.5 + reach + 1.5
-	if combat != null and (src == "combo" or src == "skill"):   # 천벽: 내 공격이 빛의 벽에 닿으면 그 부분이 앞으로 쏟아짐
+	if combat != null and (src == "combo" or src == "skill") and not bool(p.get("no_shatter", false)):   # 천벽: 내 공격이 빛의 벽에 닿으면 그 부분이 앞으로 쏟아짐(벽 제 틱은 빼고)
 		combat.wall_struck(center, a.distance_to(b) * 0.5 + reach, key)
 	var slow_k := float(p.get("slow", 0.0))
 	if read and combat != null:
 		combat.read_glyphs_in(center, a.distance_to(b) * 0.5 + reach, key)
 	var hit_n := 0
 	var killed := 0
+	var bloom: Array[Vector2] = []   # 상처가 터진 자리(꽃잎이 옆 적에게 — wound_spread)
 	for c in hash.query(center, query_r, 1.2):
 		var e := c as Enemy
 		if e == null or not e.targetable() or once.has(e.id):
@@ -2781,8 +2834,15 @@ func strike_area(p: Dictionary, origin: Vector2, dir: Vector2, src: String, key:
 				continue
 		elif e.pos.distance_to(center) - e.radius > reach:
 			continue
+		if bool(p.get("wounded_only", false)) and e.wounds <= 0:
+			continue   # 쌍도끼 상흔 개화·마지막 황혼: 상처 난 적만
+		var emul := mul
+		var popped := false
+		if float(p.get("per_wound", 0.0)) > 0.0 and e.wounds >= int(p.get("wound_need", 1)):   # 상처를 터뜨림: 수만큼 세게
+			emul += float(p["per_wound"]) * float(e.wounds)
+			popped = bool(p.get("consume", true))
 		var is_crit := (auto_rng if src == "auto" else rng).chance(player.crit + (mods.crit_bonus(e, key) if src == "skill" else 0.0))
-		var amount := player.base_dmg * mul * player.dmg_mul() * (player.crit_mul if is_crit else 1.0) * combat.dmg_k(e) * out_k(e, src, key)
+		var amount := player.base_dmg * emul * player.dmg_mul() * (player.crit_mul if is_crit else 1.0) * combat.dmg_k(e) * out_k(e, src, key)
 		if src == "skill" and key == player.skill_key:
 			amount *= player.burn_k   # 불씨를 태운 무거운 기술
 			if player.guard_hits > 0 and float(p.get("counter_k", 0.0)) > 0.0:
@@ -2797,6 +2857,15 @@ func strike_area(p: Dictionary, origin: Vector2, dir: Vector2, src: String, key:
 		var hdir := away.normalized() if away.length_squared() > 1e-6 else dir
 		var brk: float = float(p.get("break", 1.0)) * (mods.break_k(e, key) if src == "skill" else 1.0)
 		var died := e.take_hit(amount, hdir, knock, stun, launch, time, brk)
+		if popped:
+			events.push(&"wound_burst", {"id": e.id, "pos": e.pos, "n": e.wounds, "skill": key})
+			e.wounds = 0
+			bloom.append(e.pos)
+		if not died and not popped and (src == "skill" or src == "combo"):
+			died = _wound_hit(e, int(p.get("wound_add", 0)), key)
+			if p.get("crack") is Dictionary:   # 천 개의 상처: 금이 감
+				e.crack_t = float(p["crack"].get("t", 6.0))
+				e.crack_mul = float(p["crack"].get("mul", 1.0))
 		if slow_k > 0.0:
 			e.slow(slow_k, 1.5)
 		if float(p.get("freeze", 0.0)) > 0.0 and not died and e.freeze(float(p["freeze"])):   # 얼음 파도에 갇힘(얼음골)
@@ -2823,12 +2892,76 @@ func strike_area(p: Dictionary, origin: Vector2, dir: Vector2, src: String, key:
 			mods.on_hit(e, key, amount)
 		elif src == "glyph" and mods.ctx.has("glyph"):   # 문자가 읽혀 터짐: 새긴 기술의 룬 변화(된서리 — 「마지막」 = 터짐에 맞음)
 			skill_rider(e, mods.ctx["glyph"], amount)
+	if p.get("wound_spread") is Dictionary and not bloom.is_empty():   # 상흔 개화: 터진 꽃의 꽃잎 칼날이 옆 적(맞지 않은)에게 날아가 새 상처
+		var ws: Dictionary = p["wound_spread"]
+		var wq := {"shape": "circle", "radius": 0.05, "mul": float(ws.get("mul", 0.2)), "wound_add": int(ws.get("add", 1)) - 1}
+		for bp: Vector2 in bloom:
+			for k in int(ws.get("n", 2)):
+				var ne := _near_enemy(bp, float(ws.get("r", 4.0)), once)
+				if ne == null:
+					break
+				var others := {}
+				for c2 in hash.query(ne.pos, ne.radius + 2.0, 1.2):
+					if c2 != ne and c2 is Enemy:
+						others[(c2 as Enemy).id] = true
+				var sr := strike_area(wq, ne.pos, dir, src, key, others, false)
+				once[ne.id] = true
+				hit_n += int(sr["hits"])
+				killed += int(sr["kills"])
+				events.push(&"petal", {"from": bp, "to": ne.pos, "skill": key})
 	if src != "auto":
 		if shape == "cone":
 			inter.strike(self, "cone", origin, dir, a, b, reach, half, 2)
 		else:
 			inter.strike(self, "seg", origin, dir, a, b, reach, half, 2)
 	return {"a": a, "b": b, "r": reach, "center": center, "hits": hit_n, "kills": killed}
+
+
+## 거수 사냥(쌍도끼, 12-23): 막 쓴 도약 기술에 leap_big이 있으면 커서 둘레(leap_big m)에서 가장 큰 적(정예·무거운 몸·생명 최대)
+## 에게 뛰어 그 몸 위에 내림. 큰 적이 없으면 커서 자리(무리 한가운데) 그대로.
+func _leap_big() -> void:
+	var def: Dictionary = player.skills.get(player.skill_key, {})
+	if not def.has("leap_big") or not def.has("leap"):
+		return
+	var best: Enemy = null
+	for c in hash.query(player.skill_cursor, float(def["leap_big"]), 1.2):
+		var e := c as Enemy
+		if e == null or not e.targetable() or not (e.heavy() or e.rank != "normal"):
+			continue
+		if e.pos.distance_to(player.pos) > float(def["leap"]) + e.radius:
+			continue
+		if best == null or e.hp_max > best.hp_max:
+			best = e
+	if best != null:
+		var to := best.pos - player.skill_dir * minf(best.radius * 0.5, 0.5)
+		if nav == null or nav.walkable(to):
+			player.skill_to = to
+			player.skill_dir = (to - player.pos).normalized() if to.distance_to(player.pos) > 0.2 else player.skill_dir
+
+
+## 쌍도끼 상처(12-23 g1.3.334): 쌍도끼(kits.<무기>.wounds)로 맞은 적에게 상처 1 + more. 금이 간 적(crack_t)은 먼저 상처 하나가 터져
+## crack_mul배 한 대 더. 돌려줌: 그 한 대로 쓰러졌나(쓰러짐 처리는 부른 쪽이).
+func _wound_hit(e: Enemy, more: int, key: StringName) -> bool:
+	var wk: Dictionary = data.kit().get("wounds", {})
+	if wk.is_empty():
+		return false
+	var died := false
+	if e.crack_t > 0.0 and e.wounds > 0:   # 금 하나가 터짐(이 한 대는 새 상처를 내지 않음, 금이 다 터지면 끝)
+		e.wounds -= 1
+		if e.wounds == 0:
+			e.crack_t = 0.0
+		var amt := player.base_dmg * e.crack_mul * player.dmg_mul() * combat.dmg_k(e) * out_k(e, "skill", key)
+		var ld0 := e.last_dmg   # 부른 쪽의 맞음 사건이 제 한 대 값을 쓰도록 되돌려 둠
+		var lb0 := e.last_blocked
+		died = e.take_hit(amt, Vector2.ZERO, 0.0, 0.0, 0.0, time)
+		dmg_by["skill"] = float(dmg_by.get("skill", 0.0)) + amt
+		events.push(&"hit", {"id": e.id, "dmg": e.last_dmg, "block": e.last_blocked, "crit": false, "pos": e.pos, "dir": Vector2.ZERO,
+			"died": died, "combo": 2, "skill": key, "src": "skill", "launch": 0.0, "crack": true})
+		e.last_dmg = ld0
+		e.last_blocked = lb0
+		return died   # 쓰러짐 처리(_on_kill)는 부른 쪽이
+	e.add_wound(1 + more, int(wk.get("max", 10)), float(wk.get("time", 6.0)))
+	return false
 
 
 ## 절명의 일격(양손도끼, 12-23): 이 판정에 쓰러진 적이 두 쪽으로 갈라져 맞은 쪽(뒤)으로 날아가 무리에 부딪힘.
@@ -3222,7 +3355,7 @@ func _separate_enemies() -> void:
 		var keep := e.pos
 		if moved:
 			e.pos = Vector2(x, y)
-		if player.act != Player.Act.DOWN:
+		if player.act != Player.Act.DOWN and not player.zig_on and not player.ghost_on:   # 꺾어 달리는·스쳐 지나가는 동안은 꿰뚫고 지나감
 			if e.heavy() and player.act != Player.Act.DASH:
 				_block_player(e)
 			else:
