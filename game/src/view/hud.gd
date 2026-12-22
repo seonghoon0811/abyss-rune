@@ -398,6 +398,9 @@ func on_events(list: Array[Dictionary]) -> void:
 					_say("룬 횃불의 원이 넓어졌다 · 맹세 불씨 칸 %d" % int(e["slots"]))
 			&"map_loaded":
 				minimap.rebuild()
+				if _banner_pri == 0:   # 앞 지도 이름이 아직 떠 있으면 바로 걷는다(새 지도에 앞 지도 이름이 뜨던 것, g1.3.267)
+					_banner_t = 0.0
+					_banner_queue = _banner_queue.filter(func(q: Array) -> bool: return int(q[1]) != 0)
 				show_banner(str(e["name"]))
 				_set_zone(str(e["name"]))
 				# g1.3.117 성훈 님 12-21 「이렇게 길게 표기되어 있는데 너무 별로」: 들어갈 때는 참고작처럼 이름(띠) + 짧은 한 줄

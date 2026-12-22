@@ -1556,10 +1556,43 @@ func _place_batch(model: String, p: Vector2, wid: float, hgt: float, yaw: float,
 						return
 		if ty < -0.5 or terrain.slope_at(p) > 0.4:
 			ty -= 0.25 * wid if wid > 0.0 else 0.0   # 비탈·낭떠러지에선 더 묻어 밑이 뜨지 않게
-	var origin := Vector3(p.x, sink - bb.position.y * sy + ty, p.y)
 	var tall := bb.size.y * sy
+	if nav != null and tall > STEP_OVER and (model in HEAPS or (model in JUTS and not _hand)):
+		# g1.3.267: 무더기·낮은 담이 걷는 칸을 덮으면 화면에선 몸이 돌더미를 뚫고 지나간다 → 담은 빼고, 무더기는 밟고 넘을 높이로 낮춘다
+		if _on_walk(p, Vector2(bb.size.x * sx, bb.size.z * sx) * 0.4, yaw) > 0.12:
+			if model.begins_with("ruin_wall"):
+				return
+			if model not in HEAPS:   # 뒤틀린 가시·큰 바위: 낮추면 모양이 무너지므로 통째로 작게, 그래도 덮으면 뺀다
+				for f: float in [0.8, 0.6]:
+					if _on_walk(p, Vector2(bb.size.x * sx, bb.size.z * sx) * 0.4 * f, yaw) <= 0.12:
+						basis = Basis(Vector3.UP, yaw).scaled(Vector3(sx, sy, sx) * f)
+						_add_batch(model, Transform3D(basis, Vector3(p.x, (sink - bb.position.y * sy) * f + ty, p.y)), p, shadow and tall * f >= 1.0,
+							tall * f >= 1.6 and _dist_at(p) < OCC_REACH)
+						return
+				return
+			sy *= STEP_OVER / tall
+			tall = STEP_OVER
+			basis = Basis(Vector3.UP, yaw).scaled(Vector3(sx, sy, sx))
+	var origin := Vector3(p.x, sink - bb.position.y * sy + ty, p.y)
 	# 걷는 곳 가까이 있는 키 큰 모델만 가림 처리 재질(잘라 내기 셰이더는 조금 비싸서 먼 숲은 보통 재질)
 	_add_batch(model, Transform3D(basis, origin), p, shadow and tall >= 1.0, tall >= 1.6 and _dist_at(p) < OCC_REACH)
+
+
+## 무더기·잔해·낮은 담(걷는 곳을 덮으면 낮추거나 뺀다) · 밟고 넘어가 보이는 높이(m)
+const HEAPS := ["dirt_heap", "rubble_a", "rubble_b", "hay_rot", "ruin_wall_low"]
+const STEP_OVER := 0.4
+var _hand := false   ## 지도에 손으로 놓은 소품을 세우는 중(빼거나 줄이지 않는다 — 막힘이 따로 있음)
+const JUTS := ["twist_spike", "twist_spike_b", "boulder_big", "wall_slump", "broken_column", "mine_cart"]   ## 가장자리 큰 덩이
+
+
+## 모델 바닥 네모(half = 반 너비) 25점 중 걸을 수 있는 자리의 몫 0~1.
+func _on_walk(p: Vector2, half: Vector2, yaw: float) -> float:
+	var n := 0
+	for a: float in [-1.0, -0.5, 0.0, 0.5, 1.0]:
+		for b: float in [-1.0, -0.5, 0.0, 0.5, 1.0]:
+			if nav.walkable(p + Vector2(a * half.x, b * half.y).rotated(-yaw)):
+				n += 1
+	return n / 25.0
 
 
 func _add_batch(model: String, xf: Transform3D, p: Vector2, casts: bool, occ: bool) -> void:
@@ -2601,6 +2634,12 @@ var _spin_t := 0.0
 ## 소품(지도 데이터 props): 폐허 조각·석상·룬 비석·도관 파편·등불 기둥·통·상자.
 ## 키 큰 것은 따로 놓는 노드(그림자·가림 처리), 잔해 같은 낮은 것은 묶음.
 func _build_props() -> void:
+	_hand = true
+	_build_props_all()
+	_hand = false
+
+
+func _build_props_all() -> void:
 	for pr in map.props:
 		var model := str(pr["m"])
 		if model == "ab_none":

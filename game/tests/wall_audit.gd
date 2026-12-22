@@ -39,6 +39,7 @@ func _run() -> void:
 	World.spawn_default = false
 	_main = (load(MAIN_SCENE) as PackedScene).instantiate()
 	_main.set("auto_graphics", false)
+	_main.set("skip_warm", true)
 	root.add_child(_main)
 	while not bool(_main.get("playing")):
 		await process_frame
