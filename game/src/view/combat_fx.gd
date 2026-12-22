@@ -9,7 +9,6 @@ const SLASH_SHADER: Shader = preload("res://src/view/shaders/slash.gdshader")
 const SMOKE_TRAIL_SHADER: Shader = preload("res://src/view/shaders/trail_smoke.gdshader")
 const TRAIL_NOISE: Texture2D = preload("res://assets/fx/trail_noise.png")
 const RING_SHADER: Shader = preload("res://src/view/shaders/shock_ring.gdshader")
-const TELEGRAPH_SHADER: Shader = preload("res://src/view/shaders/telegraph.gdshader")
 
 ## 타마다 칼 궤적 모양: [안쪽 반지름 비율, 기울기(도, +면 오른쪽이 높음), 휘두르는 방향(1 = 오른쪽→왼쪽), 높이(m),
 ##   칼끝이 다 지나가는 시간(초), 남는 시간(초)]
@@ -26,7 +25,6 @@ const POOL_RING := 10   ## 스킬(대지 가르기 고리 줄·룬 폭발 겹고
 const POOL_SPARK := 8
 const POOL_ASH := 6
 const POOL_NUM := 24
-const POOL_TELE := 48   ## g1.3.110 보스 기술: 고리 셋·분출 넷 → g1.3.129 결정 가시 18·빛줄기 12·남는 장판이 한꺼번에
 const POOL_STREAK := 4
 
 var impact: GroundImpact   ## 흙먼지 연기 묶음(SkillFx가 넣어 줌) — 적이 재로 부서질 때(g1.3.60)
@@ -46,10 +44,7 @@ var _nums: Array[Label3D] = []
 var _num_t: Array[float] = []
 var _num_v: Array[Vector3] = []
 var _num_scale: Array[float] = []
-var _tele: Array[MeshInstance3D] = []
-var _tele_t: Array[float] = []
-var _tele_life: Array[float] = []
-var _tele_owner: Array[int] = []
+var tele := TelegraphFx.new()          ## 적 공격 예고·남는 장판(g1.3.215: 기술 재질마다 다른 땅)
 var _streak: Array[MeshInstance3D] = []
 var _streak_t: Array[float] = []
 var _streak_life: Array[float] = []
@@ -115,19 +110,7 @@ func _ready() -> void:
 		_num_t.append(-1.0)
 		_num_v.append(Vector3.ZERO)
 		_num_scale.append(1.0)
-	for i in POOL_TELE:
-		var mi := MeshInstance3D.new()
-		var m := ShaderMaterial.new()
-		m.shader = TELEGRAPH_SHADER
-		m.render_priority = 6   # g1.3.60: 내 이펙트(반투명)보다 뒤에 그려 늘 위 — 아트 규칙 5장 위계 2
-		mi.material_override = m
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.visible = false
-		add_child(mi)
-		_tele.append(mi)
-		_tele_t.append(-1.0)
-		_tele_life.append(0.5)
-		_tele_owner.append(-1)
+	add_child(tele)
 	var streak_mesh := QuadMesh.new()
 	streak_mesh.size = Vector2(1, 1)
 	for i in POOL_STREAK:
@@ -158,33 +141,32 @@ func warm_nodes() -> Array[Node]:
 	s.mesh = _sector_mesh(0.9, 3.0, 120.0, 4.0)
 	s.visible = true
 	_ring[0].visible = true
-	_tele[0].mesh = _flat_sector(2.0, 100.0)
-	_tele[0].visible = true
 	_streak[0].visible = true
 	_nums[0].text = "12"
 	_nums[0].visible = true
-	for n: Node3D in [s, _ring[0], _tele[0], _streak[0], _nums[0], _sparks[0], _flares[0], _ash[0], _embers[0]]:
+	for n: Node3D in [s, _ring[0], _streak[0], _nums[0], _sparks[0], _flares[0], _ash[0], _embers[0]]:
 		out.append(n)
+	out.append_array(tele.warm_nodes())
 	return out
 
 
 func hide_warm() -> void:
 	_slash[0].visible = false
 	_ring[0].visible = false
-	_tele[0].visible = false
+	tele.hide_warm()
 	_streak[0].visible = false
 	_nums[0].visible = false
 
 
 ## 남은 연출을 모두 걷는다(예행 연습 뒤).
 func clear_all() -> void:
-	for pool: Array in [[_slash, _slash_t], [_ring, _ring_t], [_nums, _num_t], [_tele, _tele_t], [_streak, _streak_t]]:
+	for pool: Array in [[_slash, _slash_t], [_ring, _ring_t], [_nums, _num_t], [_streak, _streak_t]]:
 		var nodes: Array = pool[0]
 		var times: Array = pool[1]
 		for i in nodes.size():
 			times[i] = -1.0
 			(nodes[i] as Node3D).visible = false
-	_tele_owner.fill(-1)
+	tele.clear_all()
 
 
 ## 칼 궤적: at = 주인공 발밑, dir = 휘두르는 쪽(땅 평면), combo = 타 번호, reach = 판정 거리(m), arc = 판정 각도(도).
@@ -315,92 +297,21 @@ func number(at: Vector3, value: float, crit: bool, to_player := false, auto := f
 	_num_v[i] = side * randf_range(0.8, 1.3) + Vector3(0, 1.6, 0)
 
 
-## 적 공격 예고(네임드·보스): owner = 적 id(맞거나 죽으면 cancel_telegraph), reach·arc = 공격 범위, life = 준비 시간.
-func telegraph(owner: int, at: Vector3, dir: Vector2, reach: float, arc: float, life: float) -> void:
-	var i := _take("tele", POOL_TELE)
-	var mi := _tele[i]
-	mi.mesh = _flat_sector(reach, arc)
-	var m := mi.material_override as ShaderMaterial
-	m.set_shader_parameter(&"reach", reach)
-	m.set_shader_parameter(&"arc_deg", arc)
-	m.set_shader_parameter(&"inner", 0.0)
-	m.set_shader_parameter(&"rect_w", 0.0)
-	m.set_shader_parameter(&"edge_w", 2.2 if Settings.enemy_outline else 1.0)
-	mi.position = at + Vector3(0, 0.04, 0)
-	mi.rotation = Vector3(0, -dir.angle(), 0)
-	mi.visible = true
-	_tele_t[i] = 0.0
-	_tele_life[i] = maxf(life, 0.05)
-	_tele_owner[i] = owner
+## 적 공격 예고(보통 공격·자폭): owner = 적 id(맞거나 죽으면 cancel_telegraph), reach·arc = 공격 범위, life = 준비 시간.
+## matter = 재질(TelegraphFx.MATTER) — 비우면 부채꼴은 휘두름, 둘레 원은 터지는 땅.
+func telegraph(owner: int, at: Vector3, dir: Vector2, reach: float, arc: float, life: float, matter := "") -> void:
+	if matter == "":
+		matter = "sweep" if arc < 359.0 else "char"
+	tele.show_area(owner, at, dir, "cone", reach, 0.0, arc, 1.0, life, 0.0, matter)
 
 
-## 보스·네임드 기술 예고(g1.3.110): 굳힌 공격 모양 그대로 땅에 — 원·고리(안쪽 안전)·부채꼴·돌진 띠. life초에 가득 차면 판정.
+## 보스·네임드 기술 예고(g1.3.110): 굳힌 공격 모양 그대로 땅에 — 원·고리(안쪽 안전)·부채꼴·돌진 띠. life초 뒤 판정.
 func telegraph_order(owner: int, o: Dictionary, life: float) -> void:
-	var i := _take("tele", POOL_TELE)
-	var mi := _tele[i]
-	var c: Vector2 = o["center"]
-	var dir: Vector2 = o["dir"]
-	var m := mi.material_override as ShaderMaterial
-	var shape := str(o["shape"])
-	var inner := 0.0
-	var rect_w := 0.0
-	var reach := float(o.get("r", 2.5))
-	var arc := 360.0
-	match shape:
-		"ring":
-			inner = float(o["r0"])
-			mi.mesh = _sector_mesh(inner, reach, 360.0, 0.0)
-		"cone":
-			reach = float(o["length"])
-			arc = float(o["angle"])
-			mi.mesh = _flat_sector(reach, arc)
-		"line":
-			reach = float(o["length"])
-			rect_w = float(o["width"])
-			mi.mesh = _flat_rect(reach, rect_w)
-		_:
-			mi.mesh = _flat_sector(reach, 360.0)
-	m.set_shader_parameter(&"reach", reach)
-	m.set_shader_parameter(&"arc_deg", arc)
-	m.set_shader_parameter(&"inner", inner)
-	m.set_shader_parameter(&"rect_w", rect_w)
-	mi.position = Vector3(c.x, 0.05, c.y)
-	mi.rotation = Vector3(0, -dir.angle(), 0)
-	mi.visible = true
-	_tele_t[i] = 0.0
-	_tele_life[i] = maxf(life, 0.05)
-	_tele_owner[i] = owner
-
-
-## 땅에 붙은 띠(돌진 예고): 몸 쪽 0 → 끝 1(UV.y), 폭 방향 UV.x. +X가 앞.
-func _flat_rect(length: float, width: float) -> ArrayMesh:
-	var key := "R%.2f|%.2f" % [length, width]
-	if _slash_meshes.has(key):
-		return _slash_meshes[key]
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var segs := 12
-	var hw := width * 0.5
-	for k in segs:
-		var v0 := float(k) / segs
-		var v1 := float(k + 1) / segs
-		var p00 := Vector3(v0 * length, 0, -hw)
-		var p01 := Vector3(v1 * length, 0, -hw)
-		var p10 := Vector3(v0 * length, 0, hw)
-		var p11 := Vector3(v1 * length, 0, hw)
-		for v: Array in [[p00, Vector2(0, v0)], [p01, Vector2(0, v1)], [p11, Vector2(1, v1)],
-				[p00, Vector2(0, v0)], [p11, Vector2(1, v1)], [p10, Vector2(1, v0)]]:
-			st.set_uv(v[1])
-			st.add_vertex(v[0])
-	var mesh := st.commit()
-	_slash_meshes[key] = mesh
-	return mesh
+	tele.order(owner, o, life)
 
 
 func cancel_telegraph(owner: int) -> void:
-	for i in POOL_TELE:
-		if _tele_owner[i] == owner and _tele_t[i] >= 0.0:
-			_tele_t[i] = _tele_life[i]   # 다음 프레임에 사라지기 시작
+	tele.cancel(owner)
 
 
 ## 대시 자국: from → to(땅 위 점) 사이를 잇는 빛 줄.
@@ -467,18 +378,6 @@ func _process(delta: float) -> void:
 		if t > 0.85:
 			_num_t[i] = -1.0
 			l.visible = false
-	for i in POOL_TELE:
-		if _tele_t[i] < 0.0:
-			continue
-		_tele_t[i] += delta
-		var life := _tele_life[i]
-		var t := _tele_t[i]
-		_param(_tele[i], &"fill", minf(t / life, 1.0))
-		_param(_tele[i], &"fade", smoothstep(-0.02, 0.08, t) * (1.0 - smoothstep(life, life + 0.15, t)))
-		if t > life + 0.15:
-			_tele_t[i] = -1.0
-			_tele_owner[i] = -1
-			_tele[i].visible = false
 	for i in POOL_STREAK:
 		if _streak_t[i] < 0.0:
 			continue
@@ -527,16 +426,6 @@ func _sector_mesh(r0: float, r1: float, arc_deg: float, tilt_deg: float) -> Arra
 			st.set_uv(v[1])
 			st.add_vertex(v[0])
 	var mesh := st.commit()
-	_slash_meshes[key] = mesh
-	return mesh
-
-
-## 땅에 붙은 부채꼴(예고): 몸 쪽 0 → 끝 1(UV.y).
-func _flat_sector(reach: float, arc_deg: float) -> ArrayMesh:
-	var key := "T%.2f|%.0f" % [reach, arc_deg]
-	if _slash_meshes.has(key):
-		return _slash_meshes[key]
-	var mesh := _sector_mesh(0.0001, reach, arc_deg, 0.0)
 	_slash_meshes[key] = mesh
 	return mesh
 

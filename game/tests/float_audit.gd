@@ -43,6 +43,9 @@ func _initialize() -> void:
 					var h := mv.terrain.height_at(at + loc)
 					lo = minf(lo, h)
 					hi = maxf(hi, h)
+			var base := mv.prop_ground(model, at, w, yaw)   # g1.3.180: 소품은 발자국 가장 낮은 땅에 놓임
+			lo -= base
+			hi -= base
 			var tall := bb.size.y * (s if w > 0.0 else 1.0)
 			var tag := ""
 			if lo < -0.25:

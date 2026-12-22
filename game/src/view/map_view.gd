@@ -2618,6 +2618,8 @@ func _build_props() -> void:
 			var pa: Array = pr["pool"]   # 빛 웅덩이(g1.3.74 지하 기록 조각): [반지름, 세기(w — 100 이상 청록, 음수 자주)]
 			_pools.append(Vector4(at.x, at.y, float(pa[0]), float(pa[1])))
 		var fixed := not (pr.has("group") or pr.has("after") or pr.has("until"))   # 묶음으로 굽지 않고 따로 놓을 것(나타나고 사라지고 옮김)
+		if model == "light_pool":
+			continue   # 빛 웅덩이만(g1.3.190 던전 방 무더기 앞) — 모델 없음
 		if fixed and model in ["rubble_a", "rubble_b", "ruin_beam", "curb_stones"]:
 			var bb := kit.aabb(model)
 			_place_batch(model, at, w if w > 0.0 else maxf(bb.size.x, bb.size.z), -1.0, yaw, -0.05)
@@ -2641,7 +2643,9 @@ func _build_props() -> void:
 		var n := _model_node(model, at, w, -1.0 if w > 0.0 else kit.aabb(model).size.y, yaw, 0.0)
 		if model in RUNETECH_SUNK or model in WORLD_SUNK or bool(pr.get("sunk", false)):
 			# 땅속까지 지은 조각(룬 공학 유적 · g1.3.77 야영지 2판의 고대 석재 받침·묻힌 룬 핵): 모델 원점 = 땅
-			n.position.y = 0.0
+			n.position.y = terrain.height_at(at) if terrain else 0.0
+		else:
+			n.position.y += prop_ground(model, at, w, yaw)
 		add_child(n)
 		if model in SHADOW_PROXY:
 			_shadow_proxy(n, model)
@@ -2674,6 +2678,23 @@ func _hang_light(n: Node3D, g: Array) -> void:
 	l.shadow_enabled = false
 	l.set_meta("flicker", float(g[1]))
 	n.add_child(l)
+
+
+## 소품 밑면 높이(g1.3.180, 성훈 님 지적 27번 「판잣집이 돌 기단째 땅 위에 떠 있다」): 높낮이 땅에서 발자국(5×5 점) 중
+## 가장 낮은 땅에 밑면을 둔다 — 어디도 뜨지 않는다(비탈 위쪽은 땅에 박힘). 예전엔 땅 높이와 상관없이 0에 두어
+## 꺼진 땅 위는 뜨고 둔덕 위는 통째로 묻혔다. float_audit도 같은 규칙으로 잰다.
+func prop_ground(model: String, at: Vector2, w: float, yaw: float) -> float:
+	if terrain == null:
+		return 0.0
+	var bb := kit.aabb(model)
+	var s := w / maxf(bb.size.x, bb.size.z) if w > 0.0 else 1.0
+	var hx := bb.size.x * s * 0.5
+	var hz := bb.size.z * s * 0.5
+	var lo := INF
+	for a: float in [-1.0, -0.5, 0.0, 0.5, 1.0]:
+		for b: float in [-1.0, -0.5, 0.0, 0.5, 1.0]:
+			lo = minf(lo, terrain.height_at(at + Vector2(a * hx, b * hz).rotated(-yaw)))
+	return lo
 
 
 ## 야영지 사람 옷 색(g1.3.68): 지도 데이터에 tint가 없는 사람의 기본값 — MakeHuman 몸 세 벌을 아홉 명이 나눠 입으니

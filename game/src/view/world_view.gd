@@ -31,6 +31,7 @@ var vfx: VfxKit                       ## 타격 번쩍·불티 줄·잔상 띠·
 var class_fx: ClassFx                  ## 길잡이·점등사 화살·탄·바닥 빛·표식·등불막(g1.3.114)
 var glyph_fx: RuneGlyphFx              ## 룬 문자 쓰기·새겨짐·남음(g1.3.125, 기준서 v3)
 var mod_fx: ModFx                      ## 기술 진화·룬 변화 이펙트·적 상태(g1.3.202)
+var boss_fx: BossFx                    ## 보스 기술마다 다른 이펙트(g1.3.178: 뼈 창·넋 기둥·사슬·낙석·폭약·룬 빛줄기·촉수·결정)
 var _enemy_views: Dictionary = {}      ## 적 id → EnemyView
 var enemy_shots: EnemyShots            ## 적 투사체 그림(g1.3.129)
 var _shot_looks: Dictionary = {}       ## 적 종류 → 투사체 모양(bolt·orb·ray)
@@ -77,6 +78,10 @@ func setup(w: World) -> void:
 	mod_fx = ModFx.new()
 	add_child(mod_fx)
 	mod_fx.setup(world, player_view, skill_fx, fx, vfx)
+	boss_fx = BossFx.new()
+	boss_fx.combat = fx
+	boss_fx.impact = fx.impact
+	add_child(boss_fx)
 	_build_target_marker()
 	_build_vignette()
 	apply_graphics()
@@ -116,6 +121,7 @@ func rebuild_player() -> void:
 	class_fx.player_view = player_view
 	glyph_fx.player_view = player_view
 	mod_fx.player_view = player_view
+	fx.tele.clear_all()
 	skill_fx.clear_all()
 	class_fx.clear_all()
 	mod_fx.clear_all()
@@ -394,6 +400,7 @@ func on_events(list: Array[Dictionary]) -> void:
 				_rebuild_map()
 				_clear_enemy_views()
 				enemy_shots.clear_all()
+				fx.tele.clear_all()
 				skill_fx.clear_all()
 				class_fx.clear_all()
 				glyph_fx.clear_all()
@@ -470,6 +477,7 @@ func on_events(list: Array[Dictionary]) -> void:
 				var gone := toss.launch(int(e["id"]), o)
 				if gone > 0.0 and _enemy_views.has(int(e["id"])):
 					(_enemy_views[int(e["id"])] as EnemyView).hide_relic(gone)
+				boss_fx.pre(o, float(o["delay"]))
 			&"enemy_blink":   # 보스 순간이동(g1.3.129): 떠난 자리·나타난 자리에 검은 충격
 				var bf: Vector2 = e["from"]
 				var bt: Vector2 = e["to"]
@@ -483,7 +491,11 @@ func on_events(list: Array[Dictionary]) -> void:
 				_shake_req = maxf(_shake_req, 0.2)
 			&"enemy_summoned":   # 부르기: 졸개가 땅에서 솟는 자리
 				var sp: Vector2 = e["pos"]
-				fx.shock(Vector3(sp.x, 0.1, sp.y), 1.6, 0.5, Color(0.9, 0.5, 0.3))
+				var se := world.enemy_by_id(int(e["id"]))
+				if se != null:
+					boss_fx.summon_at(Vector3(sp.x, 0.0, sp.y), se.kind)
+				else:
+					fx.shock(Vector3(sp.x, 0.1, sp.y), 1.6, 0.5, Color(0.9, 0.5, 0.3))
 			&"player_pulled":   # 사슬 갈고리에 끌려옴
 				var pf: Vector2 = e["from"]
 				var pt: Vector2 = e["to"]
@@ -590,6 +602,13 @@ func _hit_color(e: Dictionary) -> Color:
 	return Color(1.0, 0.55, 0.22)
 
 
+## 고유 이펙트마다 화면 흔들림(가까울 때 최대).
+const BOSS_FX_SHAKE := {"bone": 0.25, "soul": 0.2, "bell": 0.35, "grave": 0.3, "chain": 0.1, "cart": 0.3,
+	"rock": 0.3, "blast": 0.45, "rune_beam": 0.2, "rune_cross": 0.3, "rune_burst": 0.42, "rune_ring": 0.28,
+	"void": 0.15, "tendril": 0.22, "gaze": 0.45, "void_burst": 0.4, "brood": 0.25, "void_slash": 0.15,
+	"crystal": 0.25, "shard": 0.12, "burrow": 0.45, "prison": 0.3, "shatter": 0.4}
+
+
 ## 보스·네임드 기술이 땅에 떨어짐(g1.3.110): 모양·연출 이름(fx)에 맞게 땅 충격·먼지·돌·흔들림(가까울수록 세게).
 func _on_boss_strike(e: Dictionary) -> void:
 	var o: Dictionary = e["o"]
@@ -598,6 +617,12 @@ func _on_boss_strike(e: Dictionary) -> void:
 	var at := Vector3(c.x, 0.0, c.y)
 	var near := clampf(1.0 - Vector2(player_view.position.x, player_view.position.z).distance_to(c) / 16.0, 0.0, 1.0)
 	var impact := fx.impact
+	if boss_fx.impact == null:
+		boss_fx.impact = impact
+	if boss_fx.strike(o):   # 기술마다 고유 이펙트(g1.3.178)
+		if not bool(o.get("lingering", false)):
+			_shake_req = maxf(_shake_req, BOSS_FX_SHAKE.get(str(o.get("fx", "")), 0.2) * near)
+		return
 	match str(o.get("fx", "slam")):
 		"slam":
 			if impact != null:
@@ -606,7 +631,7 @@ func _on_boss_strike(e: Dictionary) -> void:
 		"ring":
 			var r0 := float(o.get("r0", 0.0))
 			var r1 := float(o.get("r", 3.0))
-			fx.shock(at + Vector3(0, 0.08, 0), r1, 0.35, Color(0.85, 0.3, 0.32))
+			fx.shock(at + Vector3(0, 0.08, 0), r1, 0.35, Color(0.8, 0.42, 0.28))
 			if impact != null:
 				for i in 14:
 					var d := Vector3.RIGHT.rotated(Vector3.UP, TAU * float(i) / 14.0)
@@ -900,6 +925,9 @@ func _warm_stage() -> Node3D:
 		var n3 := n as Node3D
 		n3.position = player_view.position + Vector3(1.5, 1.0, 1.5)
 	skill_fx.warm_nodes()
+	for n in boss_fx.warm_nodes():   # 보스 기술 조각 재질(g1.3.178) — 무대와 같이 지워짐
+		n.reparent(stage, false)
+		(n as Node3D).position = player_view.position + Vector3(-1.5, 1.0, 1.5)
 	vfx.star(player_view.position + Vector3(1.5, 1.0, 1.5), Color.BLACK, 0.01, 0.05, 0.0)   # 번쩍·불티 줄 셰이더 미리 그리기
 	vfx.sparks(player_view.position + Vector3(1.5, 1.0, 1.5), Vector3.UP, Color.BLACK, 1, 0.1)
 	var dummy := Enemy.new()

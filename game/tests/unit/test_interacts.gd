@@ -240,3 +240,17 @@ func _count_kind(evs: Array[Dictionary], k: StringName) -> int:
 		if e["kind"] == k:
 			n += 1
 	return n
+
+
+## 탐험 물건 모양 크기(g1.3.179, 성훈 님 지적 30번 「원석 창고에서 주인공·적이 바닥에 파묻혀 머리만 보임」):
+## 납작한 모델(묘석 판)을 높이 1.5m로 맞추면 너비 41m 판이 방을 덮었다. 조각마다 다 지은 크기가 4m·3m 안이어야 한다.
+func test_interact_look_parts_fit() -> void:
+	var kit := EnvKit.new()
+	for look: String in InteractView.LOOKS:
+		for p: Array in InteractView.LOOKS[look]:
+			var bb: AABB = kit.aabb(str(p[0]))
+			var size := float(p[3])
+			var base_w := maxf(bb.size.x, bb.size.z)
+			var w := size * base_w / bb.size.y if size > 0.0 else -size
+			var h := size if size > 0.0 else bb.size.y * (-size / base_w)
+			check(w <= 4.0 and h <= 3.0, "%s의 %s: 너비 %.1fm · 높이 %.1fm" % [look, p[0], w, h])

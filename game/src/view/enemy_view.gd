@@ -616,6 +616,8 @@ func _add_twist_fx(boss: bool) -> void:
 
 ## 공격 동작 [이름, 타격 순간, 길이]: 적 자료 atk(g1.3.129 새 몸)가 있으면 그것, 없으면 종류별 표.
 func _attack_anim() -> Array:
+	if enemy.attack_anim.size() == 3:   # 이번에 고른 공격의 동작(g1.3.184)
+		return enemy.attack_anim
 	if _cfg.has("atk"):
 		return _cfg["atk"]
 	return ATTACK_ANIM.get(enemy.kind, ATTACK_ANIM["husk"])

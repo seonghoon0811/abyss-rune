@@ -431,7 +431,14 @@ func test_enemy_lunge_is_not_a_teleport() -> void:
 					lunged = true
 			prev = e.pos
 			w.player.hp = w.player.hp_max
-		var bound := e.lunge / minf(Enemy.LUNGE_T, e.windup * 0.5) * w.dt + 0.05
+		# g1.3.184: 공격이 여러 가지면 가장 긴 뛰어들기·가장 짧은 준비 기준
+		var lg := e.lunge
+		var wu := e.windup
+		for a: Dictionary in e.attacks:
+			if float(a.get("lunge", 0.0)) >= lg:
+				lg = float(a.get("lunge", 0.0))
+				wu = float(a.get("windup", wu))
+		var bound := lg / minf(Enemy.LUNGE_T, wu * 0.5) * w.dt + 0.05
 		check(lunged, "%s가 공격까지 갔다" % kind)
 		check(max_step <= bound, "%s 한 틱 움직임 %.2fm ≤ %.2fm(예전엔 %.1fm 한 번에)" % [kind, max_step, bound, e.lunge])
 		e.state = Enemy.State.DEAD
@@ -488,3 +495,32 @@ func test_chasing_enemy_stops_at_camp() -> void:
 		w.step(cmd)
 		closest = minf(closest, e.pos.distance_to(c))
 	check(closest > 8.5, "쫓던 적이 사람 둘레 10m 안으로 거의 안 들어온다 (가장 가까이 %.1fm)" % closest)
+
+
+## 지적 14(g1.3.184): 일반 몹은 공격이 2~3가지다 — 오래 싸우면 두 가지 넘게 나오고, 2m 안팎 뛰어들기는
+## 떨어져 있을 때만(붙어서는 짧은 물기·할퀴기), 부채꼴은 몸집에 맞게(작은 몸·찌르기는 좁게).
+func test_enemy_attacks_vary() -> void:
+	var en: Dictionary = default_data().section("enemies")
+	for kind: String in ["husk", "beast", "lunger", "raider", "brute"]:
+		var cfg: Dictionary = en[kind]
+		check((cfg.get("attacks", []) as Array).size() >= 2, "%s 공격 2가지 넘음" % kind)
+		for a: Dictionary in cfg.get("attacks", []):
+			var d: Array = a.get("d", [0.0, 9.0])
+			if float(a.get("lunge", 0.0)) > 1.0:
+				check(float(d[0]) >= 1.0, "%s.%s 긴 뛰어들기는 1m 넘게 떨어졌을 때만" % [kind, a["id"]])
+			if float(cfg["radius"]) < 0.5 and float(a.get("dmg_k", 1.0)) <= 1.0:
+				check(float(a.get("arc", 100)) <= 90.0, "%s.%s 작은 몸 보통 공격 부채꼴 90도 이하" % [kind, a["id"]])
+	var w := World.new(default_data(), 5, "test_open")
+	var cmd := PlayerCmd.new()
+	for kind: String in ["husk", "raider", "beast"]:
+		var e := w.add_enemy(kind, w.player.pos + Vector2(4.0, 0))
+		e.wake()
+		var seen: Dictionary = {}
+		for i in int(30.0 / w.dt):
+			w.step(cmd)
+			w.events.drain()
+			w.player.hp = w.player.hp_max
+			if e.state == Enemy.State.WINDUP:
+				seen[e.attack_id] = true
+		check(seen.size() >= 2, "%s 30초 동안 공격 %d가지(2 넘게)" % [kind, seen.size()])
+		e.state = Enemy.State.DEAD
