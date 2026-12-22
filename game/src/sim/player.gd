@@ -618,6 +618,14 @@ func _slide(step: Vector2) -> void:
 	if nav.walkable(to):
 		pos = to
 		return
+	# g1.3.195(성훈 님 「사물을 자연스럽게 옆으로 지나가게」): 비스듬히 닿으면 멈추지 말고 가장자리를 따라 미끄러진다 —
+	# 가던 쪽에서 가까운 각부터(±20°…±80°) 그 각의 cos만큼 줄인 걸음으로. 예전엔 x·z 축 둘만 봐서 45° 쿼터뷰에서 자주 섰다.
+	for deg: float in [20.0, -20.0, 40.0, -40.0, 60.0, -60.0, 80.0, -80.0]:
+		var a := deg_to_rad(deg)
+		var t := pos + step.rotated(a) * cos(a)
+		if nav.walkable(t):
+			pos = t
+			return
 	var sx := pos + Vector2(step.x, 0)
 	var sy := pos + Vector2(0, step.y)
 	if nav.walkable(sx):
