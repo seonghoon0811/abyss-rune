@@ -238,7 +238,7 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 		# g1.3.60(아트 규칙 0-4·3-4-1): 빛 룬(안쪽 금빛) + 뒤틀린 룬(자주) 두 색, 보스는 땅으로 번지는 룬 금까지
 		_add_aura(Color(0.95, 0.68, 0.3), {"minor": 2.2, "named": 2.9, "mid": 3.5}.get(e.tier, 2.9) if e.rank == "named" else 3.6, 0.5 if not beastly else 0.3, not beastly)   # 짐승 발밑엔 룬 눈금 고리가 없다
 		var am := _aura.material_override as ShaderMaterial
-		_aura_off = e.manner != null   # 바닥 고리가 큰 몸을 떠 있어 보이게 했다: 몸가짐이 있는 보스는 몸으로 읽힌다(g1.3.241)
+		_aura_off = e.grand()   # 바닥 고리가 큰 몸을 떠 있어 보이게 했다: 몸가짐이 있는 보스는 몸으로 읽힌다(g1.3.241)
 		am.set_shader_parameter(&"twist", 1.0)
 		am.set_shader_parameter(&"veins", 1.0 if e.rank == "boss" or e.tier == "mid" else 0.0)
 		am.set_shader_parameter(&"noise_tex", NOISE_TEX)
@@ -257,7 +257,7 @@ func render(alpha: float, delta: float, dist: float, cam_basis: Basis) -> void:
 			model.relic.visible = true
 	var e := enemy
 	var near := dist < SHOW_DIST
-	visible = near and (e.manner != null or e.state != Enemy.State.DEAD or e.loose or _dead_t < PETRIFY_TIME + CRUMBLE_TIME + FREEZE_AT)
+	visible = near and (e.grand() or e.state != Enemy.State.DEAD or e.loose or _dead_t < PETRIFY_TIME + CRUMBLE_TIME + FREEZE_AT)
 	model.anim.active = visible
 	if not visible:
 		_placed = false
@@ -665,11 +665,11 @@ func _drive_death(entered: bool, delta: float) -> void:
 	if entered:
 		_dead_t = 0.0
 		_fx.cancel_telegraph(enemy.id)
-		model.restart(enemy.manner.clip("end") if enemy.manner != null else _death_anim, 0.06 if enemy.manner == null else 0.25, 1.2 if enemy.manner == null else 1.0)
+		model.restart(enemy.manner.clip("end") if enemy.grand() else _death_anim, 0.25 if enemy.grand() else 0.06, 1.0 if enemy.grand() else 1.2)
 		_bar.visible = false
 		return
 	_dead_t += delta
-	if enemy.manner != null:   # 문을 밀어 올린 채 돌로 굳는다 — 부서지지 않고 그 팔 밑으로 지나가게 남는다
+	if enemy.grand():   # 문을 밀어 올린 채 돌로 굳는다 — 부서지지 않고 그 팔 밑으로 지나가게 남는다
 		if _dead_t >= 3.0 and not _petrified:
 			_petrified = true
 			model.anim.pause()
@@ -807,7 +807,7 @@ func on_phase(n: int) -> void:
 		_drop_gate = n >= 3
 		if not _drop_gate:
 			gate.visible = true
-	if enemy.manner != null and n < 3 and model.relic != null:
+	if enemy.grand() and n < 3 and model.relic != null:
 		model.relic.visible = true
 
 
@@ -836,7 +836,7 @@ func _update_bar(cam_basis: Basis, delta: float) -> void:
 			_bark.visible = false
 	var k := clampf(e.hp / maxf(e.hp_max, 1.0), 0.0, 1.0)
 	var alive := e.state != Enemy.State.DEAD
-	var over := e.manner == null   # 몸가짐이 있는 보스는 화면 위 큰 막대가 이름과 생명을 맡는다(머리 위 이름이 그 막대와 겹쳤다)
+	var over := not e.grand()   # 몸가짐이 있는 보스는 화면 위 큰 막대가 이름과 생명을 맡는다(머리 위 이름이 그 막대와 겹쳤다)
 	var show := alive and over and e.state != Enemy.State.RETURN and (k < 0.999 or hover > 0.5 or _name != null)
 	_bar.visible = show
 	if _name != null:
