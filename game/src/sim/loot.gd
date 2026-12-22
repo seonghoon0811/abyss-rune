@@ -214,6 +214,9 @@ func pre_tick(w: World, cmd: PlayerCmd) -> PlayerCmd:
 		p.stop()
 		return cmd
 	if p.path.is_empty() and p.act == Player.Act.FREE:
+		# 물건이 돌무더기·담 틈에 떨어져 더 못 다가가도, 갈 수 있는 데까지 갔고 손이 닿을 만하면 줍는다(g1.3.305 — 예전엔 영영 못 주웠다)
+		if p.pos.distance_to(drops[i]["pos"]) <= r + 1.7:
+			_pick(w, want)
 		want = -1
 		return cmd
 	var walk := cmd.copy()
