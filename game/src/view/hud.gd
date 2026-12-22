@@ -527,7 +527,7 @@ func on_events(list: Array[Dictionary]) -> void:
 				if _horn_told < 2:   # 처음 두 번만 말한다
 					_horn_told += 1
 					show_banner("교대 나팔이 울린다", 1)
-					_say("수비대가 방패를 메고 자리를 옮긴다 · 교대 문이 열렸다")
+					_say("교대 문이 열렸다")
 			&"watch_called":
 				_say("나팔 소리에 막사에서 %d명이 나온다" % int(e["n"]))
 			&"watch_tangle":

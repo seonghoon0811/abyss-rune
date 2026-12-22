@@ -130,8 +130,16 @@ func test_every_way_is_open() -> void:
 		var w := _world(id)
 		check(w.map.errors.is_empty(), "%s 지도 오류 %s" % [id, w.map.errors])
 		w.set_flag("bulwark_watch")
-		for dr in w.map.doors:
-			w.open_door(str(dr["id"]))
+		var left := w.map.doors.duplicate()
+		for turn in left.size():   # 빗장이 걸린 쪽에 걸어서 닿을 때만 그 문을 연다(나팔 문은 저절로)
+			for dr: Dictionary in left.duplicate():
+				var from := MapShape._vec(dr["from"], "", PackedStringArray()) if dr.has("from") else w.map.spawn
+				if w.nav.path_length(w.map.spawn, w.nav.nearest_walkable(from, 2.0)) >= 0.0 or from == w.map.spawn:
+					if dr.has("from"):
+						check(w.door_blocked_by(dr, from) == "", "%s/%s: 빗장 쪽에서 손으로 연다" % [id, dr["id"]])
+					w.open_door(str(dr["id"]))
+					left.erase(dr)
+		check(left.is_empty(), "%s: 못 여는 문 %s" % [id, left])
 		for mk in w.map.markers:
 			if str(mk["type"]) in ["horn", "muster", "exit", "lamp", "reward", "interact"]:
 				var g := w.nav.nearest_walkable(MapDef.marker_pos(mk), 3.5)

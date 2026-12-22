@@ -154,7 +154,7 @@ func test_wake_cap_limits_awake_packs() -> void:
 
 ## 어느 지도에서도 적의 집이 안전 구역 안이면 안 된다 — 그 적은 깨어나자마자 돌아서서 끝내 싸우지 않는다(g1.3.267 수도원 네임드 둘).
 func test_no_enemy_lives_inside_safe_light() -> void:
-	for mid: String in MAPS + ["monastery_01", "monastery_02", "monastery_03"]:
+	for mid: String in MAPS + ["monastery_01", "monastery_02", "monastery_03", "bulwark_01", "bulwark_02", "bulwark_03"]:
 		var w := _world(mid)
 		var bad: PackedStringArray = []
 		for e: Enemy in w.enemies:

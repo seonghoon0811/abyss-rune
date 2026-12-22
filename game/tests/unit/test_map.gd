@@ -25,7 +25,7 @@ func test_maps_load_clean() -> void:
 	var exits: Array[Dictionary] = []
 	for sheet: String in GameData.field():
 		exits.append_array(d.map(sheet).markers_of("exit"))
-	eq(exits.size(), 5, "큰 들판 아홉 장 → → 수도원(g1.3.178) + 지하 입구 4개(던전 묘소 + 지하 필드로 셋 — 꺼진 구멍·광산 갱구·발굴 갱, g1.3.163 6단계 v2 4-0)")
+	eq(exits.size(), 6, "큰 들판 아홉 장 → 수도원(g1.3.178) + 외성 보루(g1.3.322) + 지하 입구 4개(던전 묘소 + 지하 필드로 셋 — 꺼진 구멍·광산 갱구·발굴 갱, g1.3.163 6단계 v2 4-0)")
 	var sinks := 0
 	for mk in exits:
 		if str(mk["to"]) == "under_01":
@@ -57,10 +57,12 @@ func test_maps_load_clean() -> void:
 
 
 func test_spawn_and_markers_reachable() -> void:
-	for map_id: String in ["ash_01", "ash_05", "ash_06", "ash_07", "under_01", "dungeon_01", "dungeon_02", "dungeon_03", "rift_01", "rift_02", "monastery_01", "monastery_02", "monastery_03", "bulwark_top", "hanui_hold"]:
+	for map_id: String in ["ash_01", "ash_05", "ash_06", "ash_07", "under_01", "dungeon_01", "dungeon_02", "dungeon_03", "rift_01", "rift_02", "monastery_01", "monastery_02", "monastery_03", "bulwark_01", "bulwark_02", "bulwark_03", "bulwark_top", "hanui_hold"]:
 		var w := _world(map_id)
 		for gt in w.map.gates:
 			w.set_flag(str(gt["open"]))   # 부탁을 풀면 치워지는 잔해 너머까지(막혀 있을 때는 test_settlements가 봄)
+		for dr in w.map.doors:   # 빗장·교대 문은 열린 뒤로 본다 — 여는 차례는 test_crypt·test_abbey·test_watch
+			w.open_door(str(dr["id"]))
 		check(w.nav.walkable(w.player.pos), "%s 시작점 걸을 수 있음" % map_id)
 		var targets: Array[Dictionary] = []
 		targets.append_array(w.map.markers)

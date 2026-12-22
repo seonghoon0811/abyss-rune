@@ -56,8 +56,8 @@ class Ring(Kit):
     def at(self, m, a, r, turn=0.0, **kw): self.put(m, pol(a, r), a - 90 + turn, **kw)      # 긴 축 = 담을 따라, 앞 = 가운데
     def gate(self, id, a, r, w, kind, name, say, frm_r=None, need=None):
         self.door(id, pol(a, r), a, w, kind, name, say, frm=pol(a, frm_r) if frm_r else None, need=need)
-    def heap(self, c, deg=0):                                     # 땅에 박아 세운 방패(드랄의 문짝과 같은 합금판) 넷
-        for i, (x, y, w) in enumerate(((0, 0, 1.5), (1.5, .5, 1.2), (-1.4, .8, 1.3), (.5, 1.7, 1.1))): self.put('bw_leaf', (c[0] + x, c[1] + y), deg + (i * 67) % 50 - 25, w=w)
+    def heap(self, c, deg=0):                                     # 땅에 박아 세운 방패(드랄의 문짝과 같은 판에서 룬 불만 뺀 것) 넷
+        for i, (x, y, w) in enumerate(((0, 0, 1.5), (1.5, .5, 1.2), (-1.4, .8, 1.3), (.5, 1.7, 1.1))): self.put('bw_shield', (c[0] + x, c[1] + y), deg + (i * 67) % 50 - 25, w=w)
     def bunk(self, a, r, turn=0.0):                               # 침상 둘(머리를 담에 대고)
         for d in (-1.1, 1.1): self.put('ab_bed', pol(a + math.degrees(d / r / S), r), a - 90 + turn)
     def horn(self, id, c, a, name): self.find(id, 'horn', c, name, deg=a + 90)      # 사람이 불 수 있는 나팔. a = 나팔이 향한 쪽(화면 각도)

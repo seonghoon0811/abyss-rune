@@ -16,7 +16,7 @@ const NEAR := 0.5
 
 var _out := "/tmp/wall"
 var _px := 4
-var _maps: PackedStringArray = ["field_01", "dungeon_01", "dungeon_02", "dungeon_03", "rift_01", "rift_02", "monastery_01", "monastery_02", "monastery_03"]
+var _maps: PackedStringArray = ["field_01", "dungeon_01", "dungeon_02", "dungeon_03", "rift_01", "rift_02", "monastery_01", "monastery_02", "monastery_03", "bulwark_01", "bulwark_02", "bulwark_03"]
 var _main: Node
 var _world: World
 var _report := PackedStringArray()
