@@ -7,6 +7,7 @@ extends RefCounted
 
 var st := SurfaceTool.new()
 var n := 0
+var xf := Transform3D.IDENTITY   ## 이 뒤로 넣는 점을 옮기고 돌린다(기울어진 토막·눕힌 바퀴)
 
 
 func _init() -> void:
@@ -18,10 +19,10 @@ func done() -> ArrayMesh:
 
 
 func _v(p: Vector3, nr: Vector3, uv: Vector2, c: Color) -> void:
-	st.set_normal(nr)
+	st.set_normal((xf.basis * nr).normalized())
 	st.set_uv(uv)
 	st.set_color(c)
-	st.add_vertex(p)
+	st.add_vertex(xf * p)
 	n += 1
 
 
@@ -229,3 +230,54 @@ func chain_link(length: float, wid: float, r: float) -> void:
 	for z: float in [-half, 0.0, half]:
 		for s: float in [-1.0, 1.0]:
 			tube(circle(Vector3(rr * s, 0, z), r + 0.05, Vector3.RIGHT, Vector3.UP * 0.82, 20), 0.10, 5, Vector3.BACK, Color(0, 1, 0.07))
+
+
+## 테두리로 세운 기둥(길가 집·난간·띠): rings = 바깥 테두리(시계 반대)와 구멍들 [x, z, x, z, …], tris = 윗면 삼각형.
+## top_sand = 윗면에 쌓인 모래, foot = 밑동이 어두워지는 정도(1 = 안 어두움).
+func prism(rings: Array, tris: Array, y0: float, y1: float, top_sand := 0.6, foot := 0.55) -> void:
+	var cut := PackedFloat32Array([y0, y1])
+	if y1 - y0 > 4.0 and y0 > -4.0:
+		cut = PackedFloat32Array([y0, maxf(y0, 0.0) + 2.6, y1])
+	for r: Array in rings:
+		var m := r.size() / 2
+		var run := 0.0
+		for i in m:
+			var j := (i + 1) % m
+			var a := Vector3(r[i * 2], 0, r[i * 2 + 1])
+			var b := Vector3(r[j * 2], 0, r[j * 2 + 1])
+			var d := b - a
+			var ln := d.length()
+			if ln < 0.01:
+				continue
+			var nr := Vector3(d.z, 0, -d.x) / ln
+			for k in cut.size() - 1:
+				var g0 := foot if k == 0 else 1.0
+				var c0 := Color(0, g0, 0)
+				var c1 := Color(0, 1, 0)
+				var lo := Vector3(0, cut[k], 0)
+				var hi := Vector3(0, cut[k + 1], 0)
+				_face([a + lo, b + lo, b + hi, a + hi], [Vector2(run, cut[k]), Vector2(run + ln, cut[k]), Vector2(run + ln, cut[k + 1]), Vector2(run, cut[k + 1])],
+					[c0, c0, c1, c1], nr)
+			run += ln
+	flat(tris, y1, top_sand)
+
+
+## 위를 본 삼각형들 [x, z, x, z, …]. sand = 숫자 하나 또는 꼭짓점마다의 목록.
+func flat(tris: Array, y: float, sand: Variant) -> void:
+	for i in range(0, tris.size() - 5, 6):
+		var q := [Vector3(tris[i], y, tris[i + 1]), Vector3(tris[i + 2], y, tris[i + 3]), Vector3(tris[i + 4], y, tris[i + 5])]
+		var g: Vector3 = (q[1] - q[0]).cross(q[2] - q[0])
+		for k: int in ([0, 1, 2] if g.y < 0.0 else [0, 2, 1]):
+			var s := float((sand as Array)[i / 2 + k]) if sand is Array else float(sand)
+			_v(q[k], Vector3.UP, Vector2(q[k].x, q[k].z), Color(s, 1, 0))
+
+
+## 두 점을 잇는 둥근 막대.
+func rod(a: Vector3, b: Vector3, r: float, seg := 8, r1 := -1.0) -> void:
+	var keep := xf
+	var up := (b - a).normalized()
+	var side := up.cross(Vector3.FORWARD if absf(up.z) < 0.9 else Vector3.RIGHT).normalized()
+	xf = keep * Transform3D(Basis(side, up, side.cross(up)), a)
+	var h := a.distance_to(b)
+	lathe([Vector2(r, 0), Vector2(r if r1 < 0.0 else r1, h), Vector2(0, h)], seg)
+	xf = keep
