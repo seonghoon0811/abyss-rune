@@ -1517,6 +1517,40 @@ static func _place_lights(rooms: Array, areas: Array, markers: Array, props: Arr
 			"yaw": (n * 67) % 360, "r": 0.8, "h": 1.8, "pool": [light_r, 100.5]})
 		taken.append(best)
 		n += 1
+		if r.role != "boss":
+			continue
+		# 보스 방은 빛 셋(g1.3.303): 하나뿐이면 방의 15%만 밝아 싸움 내내 잠식에 깎였다(길잡이 한 판에 47~74번). 셋 사이를 옮겨 다니며 싸운다.
+		var lit: Array[Vector2] = [best]
+		for more in 2:
+			var far := Vector2.INF
+			var far_d := light_r * 1.5   # 이보다 가까우면 빛이 겹쳐 하나나 다름없음
+			for i in 16:
+				var p2 := r.center + Vector2.from_angle(TAU * i / 16.0) * r.r * 0.55
+				if not _in_room(areas, r.id, p2) or not _in_room(areas, r.id, p2 + (p2 - r.center).normalized() * 1.2):
+					continue
+				var ok := true
+				for t in taken:
+					if not lit.has(t) and p2.distance_to(t) < 4.0:
+						ok = false
+				for lk: int in r.links:   # 들어오고 나가는 길 앞은 비움
+					if absf((p2 - r.center).angle_to((rooms[lk] as Room).center - r.center)) < 0.35:
+						ok = false
+				if not ok:
+					continue
+				var dn := INF
+				for t in lit:
+					dn = minf(dn, p2.distance_to(t))
+				if dn > far_d:
+					far_d = dn
+					far = p2
+			if far == Vector2.INF:
+				break
+			markers.append({"id": "light_%d" % n, "type": "light", "at": _v(far), "r": light_r})
+			props.append({"m": "crystal_cluster_a" if n % 2 == 0 else "crystal_cluster_b", "at": _v(far),
+				"yaw": (n * 67) % 360, "r": 0.8, "h": 1.8, "pool": [light_r, 100.5]})
+			lit.append(far)
+			taken.append(far)
+			n += 1
 
 
 static func _in_room(areas: Array, rid: String, p: Vector2) -> bool:
