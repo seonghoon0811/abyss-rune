@@ -659,7 +659,7 @@ func test_act1_beacon_quest() -> void:
 	check(w.flags.has("m02b_two"), "불 둘")
 	evs = _run(w, 120.0)
 	check(w.flags.has("q_m02b") and _of(evs, &"quest_paid").size() == 1 and q.cur == "q_m03", "q_m02b 끝 → %s" % q.cur)
-	_go(w, "w_rem_grave")
+	_go(w, "w_fourth")
 	evs = _run(w, 45.0)
 	check(_lines_in(evs, "m02b_fourth") == 3, "무덤 밭의 문지기")
 

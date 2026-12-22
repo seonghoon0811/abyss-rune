@@ -60,6 +60,8 @@ func _settle() -> void:
 	(_main.get("rig") as CameraRig).follow(view.focus_point(), 5.0)
 	hud.speech.tick(1.0)
 	hud.call("_dodge_marks", 1.0)
+	if _beacon:
+		(hud.get("_banner") as Control).modulate.a = 0.0   # 자리를 옮겨 다니며 찍느라 남은 구역 이름
 
 
 func _shot(name: String) -> void:
@@ -183,6 +185,12 @@ func _keep(ok: Callable) -> void:
 			w.active.erase(e)
 
 
+## 읽은 글을 접는다(찍는 동안은 화면 시계가 안 흘러 저절로 닫히지 않는다).
+func _close_note() -> void:
+	hud.set("_rec_t", 0.0)
+	(hud.get("_rec") as Control).visible = false
+
+
 ## q_m02b: 문 → 방앗간·비석·수레 → 등진 병사 열 → 무덤 → 일지 → 오르반 → 불 둘 → 문지기가 온다 → 넷째 줄.
 func _run_beacon() -> void:
 	var q := w.quests
@@ -204,20 +212,24 @@ func _run_beacon() -> void:
 	_put(q.spot("w_stele_king") + Vector2(1.6, 2.0), q.spot("w_stele_king"))
 	await _wait(0.4)
 	await _shot("05_stele")
+	_close_note()
 	w.inter.finish_for_test(w, "w_rem_beacon")
 	_put(q.spot("w_rem_beacon") + Vector2(-2.0, 2.2), q.spot("w_rem_beacon"))
 	await _line("m02b_log", 0)
 	await _shot("06_log")
+	_close_note()
 	w.player.hp_max = 99999.0
 	w.player.hp = 99999.0
 	w.spawn_enabled = true
 	w.call("_spawn_enemies")
 	_keep(func(e: Enemy) -> bool: return bool((w._pack_specs.get(e.pack, {}) as Dictionary).get("still", false)) or str((w._pack_specs.get(e.pack, {}) as Dictionary).get("flag", "")) == "orban")
-	_put(q.spot("w_watchdead") + Vector2(-5.0, 4.0), q.spot("w_watchdead"))
+	w.auto_on = false   # 다섯 걸음 안이면 자동 기술이 먼저 깨운다. 서 있는 줄을 찍으려고 끈다
+	_put(q.spot("w_watchdead") + Vector2(-3.0, 7.0), q.spot("w_watchdead"))
 	await _line("m02b_watch", 1)
 	await _shot("07_watch")
 	await _until(func() -> bool: return q.scene == "")
 	var o: Enemy = w.enemies.filter(func(e: Enemy) -> bool: return e.named_id == "orban")[0]
+	w.auto_on = true
 	_put(o.pos + Vector2(-5.0, 3.0), o.pos)
 	for i in 900:
 		w.step(PlayerCmd.new())
@@ -250,7 +262,7 @@ func _run_beacon() -> void:
 	await _line("m02b_haron", 10)
 	await _shot("14_stranded")
 	await _until(func() -> bool: return w.flags.has("q_m02b"))
-	_put(q.spot("w_rem_grave") + Vector2(-10.0, -10.0), Vector2(522.0, -139.4))
+	_put(q.spot("w_fourth") + Vector2(-4.2, -2.6), Vector2(522.0, -139.4))
 	await _line("m02b_fourth", 1)
 	await _shot("15_fourth")
 	quit(0)

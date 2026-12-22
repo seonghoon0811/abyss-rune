@@ -318,14 +318,14 @@ def outpost_npcs(post):
     def one(who, body, end, i, walks, **kw):
         d = npc(body, 'idle', (gate[0] + 1.3 * (i - 1), gate[1] + 1.2 * i), yard, after='m02b_two', phase=.6 * i, **kw)
         del d['r'], d['h']
-        d.update(who=who, wild=True, walks=[dict(on='m02b_two', path=[[yard[0] + 1.3 * (i - 1), yard[1] + i], [x + end[0], y + end[1]]],
+        d.update(who=who, wild=True, walks=[dict(on='m02b_two', path=[[yard[0] + 1.3 * (i - 1), yard[1] + i], [lamp[0] - 1.2, lamp[1] + 6.5], [lamp[0] - 1.2, lamp[1] + 3.2], [x + end[0], y + end[1]]],
                                                  face=toward((x + end[0], y + end[1]), lamp), anim=['lantern', 'fold_arms', 'tired'][i])] + walks)
         return d
     back = dict(on='q_m02b', path=[yard, gate], gone=True)
-    out = [one('gatekeeper', 'npc_coat_f', (1.0, 5.4), 0, [back], hold='lantern', look=[0.9, 0.84, 0.78, 1.0, 1.0, 1.0], tint=[0.52, 0.56, 0.6], coat=[0.85, 0.8, 0.74], size=1.01,
+    out = [one('gatekeeper', 'npc_coat_f', (1.8, 3.4), 0, [back], hold='lantern', look=[0.9, 0.84, 0.78, 1.0, 1.0, 1.0], tint=[0.52, 0.56, 0.6], coat=[0.85, 0.8, 0.74], size=1.01,
                lines=['화살통이 비었는데 화살은 한 대도 안 남았군.']),
-           one('durgan', 'npc_smith', (-1.6, 3.6), 1, [back], look=[0.8, 0.8, 0.84, 0.62, 0.62, 0.66], tint=[0.7, 0.66, 0.62], size=1.12, lines=['걸이는 제대로 물렸군.']),
-           one('stranded', 'npc_m2', (3.4, 6.6), 2, [dict(on='q_m02b', path=[[x + 6.6, y + 3.6]], face=toward((x + 6.6, y + 3.6), lamp), anim='sit_ground')], tint=[0.78, 0.7, 0.6],
+           one('durgan', 'npc_smith', (0.2, 2.5), 1, [back], look=[0.8, 0.8, 0.84, 0.62, 0.62, 0.66], tint=[0.7, 0.66, 0.62], size=1.12, lines=['걸이는 제대로 물렸군.']),
+           one('stranded', 'npc_m2', (3.6, 5.6), 2, [dict(on='q_m02b', path=[[x + 6.6, y + 3.6]], face=toward((x + 6.6, y + 3.6), lamp), anim='sit_ground')], tint=[0.78, 0.7, 0.6],
                lines=['여기 밤에 조용해요. 불만 보면 되니까요.', '사흘 뒤면 사람이 와요. 날짜를 세고 있어요.'])]
     grave = npc('npc_coat_f', 'kneel_fix', (522.0, -139.4), (522.0, -141.4), after='q_m02b', look=[0.9, 0.84, 0.78, 1.0, 1.0, 1.0], tint=[0.52, 0.56, 0.6], coat=[0.85, 0.8, 0.74], size=1.01)
     del grave['r'], grave['h']

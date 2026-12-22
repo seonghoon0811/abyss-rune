@@ -293,6 +293,7 @@ def war(s):
     for x in (520, 523.6):                     # 파다 만 넷째 줄
         s.put('dirt_heap', (x, -141.4), 0, .7, .7)
     s.put('wayside_shrine', (529, -121.6), 20, .65, 1.5), s.put('dirt_heap', (540, -130), 0, .7, .7), s.put('dirt_heap', (541, -135), 0, .7, .7)
+    s.markers.append(dict(id='w_fourth', type='spot', at=[523.6, -138.8], name='무덤 밭의 넷째 줄'))   # q_m02b 뒤 문지기가 있는 자리
     s.find('w_rem_grave', 'remains', (536.6, -123.6), '무덤 밭의 삽', '무덤 밭의 삽',
            '무덤이 열다섯. 넷째 줄은 파다 말았다. 삽자루에 묶은 천에 「나머지는 같이 묻어 줘」라고 적혀 있다.', look='signpost', yaw=20)
     # 꺼진 봉화
