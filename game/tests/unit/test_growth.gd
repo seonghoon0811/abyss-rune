@@ -132,10 +132,10 @@ func test_rank_up_and_reset() -> void:
 func test_skill_slots_equip_and_old_save() -> void:
 	var g := _grow()
 	g.set_default_slots({"skill_q": "a1", "skill_w": "a2", "skill_e": "l1", "skill_r": "l2", "ult": "w1"})
-	check(g.equip(&"skill_q", {"id": "a3", "kind": "art"}) and g.skill_slots["skill_q"] == "a3", "Q에 다른 몸 기술을 끼움")
-	check(not g.equip(&"skill_q", {"id": "l3", "kind": "letter"}), "Q·W에는 룬 글자를 못 끼움")
-	check(not g.equip(&"ult", {"id": "w2", "kind": "word"}), "F(낱말)는 끼우지 않음 — E·R 짝이 정함")
-	check(g.equip(&"skill_w", {"id": "a3", "kind": "art"}) and g.skill_slots["skill_w"] == "a3" and g.skill_slots["skill_q"] == "a2",
+	check(g.slot_skill(&"skill_q", {"id": "a3", "kind": "art"}) and g.skill_slots["skill_q"] == "a3", "Q에 다른 몸 기술을 끼움")
+	check(not g.slot_skill(&"skill_q", {"id": "l3", "kind": "letter"}), "Q·W에는 룬 글자를 못 끼움")
+	check(not g.slot_skill(&"ult", {"id": "w2", "kind": "word"}), "F(낱말)는 끼우지 않음 — E·R 짝이 정함")
+	check(g.slot_skill(&"skill_w", {"id": "a3", "kind": "art"}) and g.skill_slots["skill_w"] == "a3" and g.skill_slots["skill_q"] == "a2",
 		"다른 칸에 있던 기술을 끼우면 두 칸이 맞바뀜")
 	var old := Growth.new()
 	old.load_dict({"level": 10, "learned": {"skill_q": 3, "skill_e": 1}})

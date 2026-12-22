@@ -53,6 +53,10 @@ func _run(data: GameData, seed_value: int) -> Dictionary:
 	var combo_hits: Array = []
 	var deaths := 0
 	var last_lv := 1
+	var drops := {}       # 등급 → 떨군 장비 수(g1.3.200 재료 수지)
+	var stones := 0
+	var salv := {}        # 떨군 장비를 모두 부쉈다면 받을 재료 합
+	var scfg: Array = (Gear.craft_cfg(data.balance.get("gear", {})).get("salvage", []) as Array)
 	for i in ticks:
 		_spend(pl)
 		cmd.clear_presses()
@@ -102,6 +106,15 @@ func _run(data: GameData, seed_value: int) -> Dictionary:
 						first_hit.erase(id2)
 				&"player_down":
 					deaths += 1
+				&"loot_drop":
+					var gr := int(ev["grade"])
+					drops[str(gr)] = int(drops.get(str(gr), 0)) + 1
+					if gr - 1 < scfg.size():
+						var sy: Dictionary = scfg[gr - 1]
+						for m: String in sy:
+							salv[m] = int(salv.get(m, 0)) + int(sy[m])
+				&"stone_gained":
+					stones += 1
 				&"level_up":
 					for l in range(last_lv + 1, int(ev["level"]) + 1):
 						lv_at[str(l)] = snappedf(w.time / 60.0, 0.01)
@@ -119,7 +132,8 @@ func _run(data: GameData, seed_value: int) -> Dictionary:
 	return {"seed": seed_value, "level": pl.level, "lv_at_min": lv_at, "xp_per_min": snappedf(xp_sum / _minutes, 0.1),
 		"kills": w.kills, "kill_time": kill_t, "normal_combo_hits": snappedf(_avg(combo_hits), 0.01), "deaths": deaths,
 		"auto_share": snappedf(float(w.dmg_by.get("auto", 0.0)) / maxf(dmg_all, 1.0), 0.001),
-		"learned": pl.growth.learned, "vessel": pl.growth.vessel, "shards": pl.growth.shards}
+		"learned": pl.growth.learned, "vessel": pl.growth.vessel, "shards": pl.growth.shards,
+		"drops": drops, "stones": stones, "salvage_all": salv}
 
 
 func _rank(e: Enemy) -> String:

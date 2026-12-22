@@ -346,6 +346,8 @@ func _finish(w: World, i: int) -> void:
 	w.events.push(&"interact_done", ev)
 	if what == "stele" or what == "altar":   # 정해진 비석·제단에 새겨진 룬 글자(g1.3.180, runes.json letters.*.get)
 		w.letter_found(what, {"id": str(it["id"])})
+	if what == "cache":   # 그릇 = 장비 확정(장비 기준서 v1 7장)
+		w.loot.drop_cache(w, "cache_" + str(it.get("grade", "small")), it["pos"])
 
 
 func _give_xp(w: World, gain: float, ev: Dictionary) -> void:
