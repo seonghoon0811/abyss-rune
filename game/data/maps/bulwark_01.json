@@ -16,6 +16,7 @@
   "every": 60,
   "march": 8,
   "warn": 3,
+  "clear": 20,
   "land": [
    -0.94,
    53.99

@@ -35,7 +35,7 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng, plv: 
 	# g1.3.203 입구 둘레(성훈 님 12-22 「나오자마자 몹이 확 몰려와 바로 죽음」「입구 앞에 적이 와다다」): 시작점·지도 출구·
 	# 야영지·거점 문·쉼터·등불 둘레 entrance_clear 안엔 무리를 두지 않고, entrance_near까지는 작고 약한 무리만(near_*).
 	var entries := entrance_spots(map, nav)
-	var e_clear := float(s.get("entrance_clear", 32.0))
+	var e_clear := float(map.watch.get("clear", s.get("entrance_clear", 32.0)))   # 외성 보루(g1.3.329): 계단 여럿이 담 하나를 사이에 두고 모여 있어 32m면 병영이 통째로 빈다 → 한 화면
 	var e_near := float(s.get("entrance_near", 64.0))
 	# 「첫 구간」(작고 약한 무리)은 시작점 둘레 입구에서만 잰다. 거점 문·지하 굴까지 치면 들판 무리 39개 중 38개가 첫 구간이 된다(합친 판에서 잼).
 	var first: Array[Vector2] = []

@@ -230,7 +230,7 @@ def _ground(B):
     W = dict(h=7.2, ash=0.12)
     return dict(_note='지상 던전 외성 보루 1층(바깥·마당·담 안이 한 지도). bulwark_maps.py로 만든 파일 — 직접 고치지 말고 스크립트를 고친다.',
                 id='bulwark_01', name='무너진 외성 보루', kind='field', spawn=list(sq((4.0, -126))), theme='abbey', dark=False, faction='bw_raid', depth='지상',
-                about='무너진 나라의 바깥 담. 아래에서는 약탈단이 담을 뜯고, 위에서는 수비대가 아직 교대를 돈다.', watch=dict(every=60, march=8, warn=3, land=sq(pol(224, 40)), out=[sq(pol(164, 58)), sq(pol(196, 58)), sq(pol(303, 58)), sq(pol(327, 58)), sq(pol(184, 40)), sq(pol(314, 40))]),
+                about='무너진 나라의 바깥 담. 아래에서는 약탈단이 담을 뜯고, 위에서는 수비대가 아직 교대를 돈다.', watch=dict(every=60, march=8, warn=3, clear=20, land=sq(pol(224, 40)), out=[sq(pol(164, 58)), sq(pol(196, 58)), sq(pol(303, 58)), sq(pol(327, 58)), sq(pol(184, 40)), sq(pol(314, 40))]),
                 buildings=[dict(id='gate', name='무너진 아랫문', floor='slab', **W), dict(id='stable', name='마구간', floor='brick', **W),
                            dict(id='barrack', name='서쪽 계단 병영', floor='ancient', **W), dict(id='cistern', name='깨진 저수통', floor='ancient', **W),
                            dict(id='aid', name='담 밑 구호소', floor='slab', **W), dict(id='armory', name='무기고', floor='slab', **W),
@@ -326,13 +326,13 @@ def _wall(B):
              dict(id='u1', name='담 위 첫 길', areas=['u_sw', 'u_sw2'], packs=8, gap=10.5, safe=8), dict(id='u2', name='무너진 망루', areas=['u_tower'], packs=3, gap=11, safe=5),
              dict(id='u3', name='성문 위 다리', areas=['u_bridge'], packs=6, gap=11, safe=5), dict(id='u4', name='동쪽 담 위', areas=['u_se'], packs=6, gap=11, safe=8),
              dict(id='u5', name='신호 봉화 자리', areas=['u_beacon'], packs=2, gap=14, safe=8), dict(id='u6', name='명령을 쥔 방', areas=['u_order', 'u_order_s', 'u_order_w'], packs=2, gap=11),
-             dict(id='u7', name='위 마당', areas=['u_yard', 'u_span_e', 'u_span_w', 'u_span_n'], packs=10, gap=11, safe=5), dict(id='u8', name='북서쪽 담 위', areas=['u_nw'], packs=3, gap=11, safe=8),
+             dict(id='u7', name='위 마당', areas=['u_yard', 'u_span_e', 'u_span_w', 'u_span_n'], packs=10, gap=11, safe=5), dict(id='u8', name='북서쪽 담 위', areas=['u_nw'], packs=4, gap=10, safe=6),
              dict(id='u9', name='교대조 막사', areas=['u_muster', 'u_muster_s', 'u_muster_e'], packs=10, gap=9), dict(id='u10', name='지붕 꺼진 큰 홀', areas=['u_great', 'u_great_s', 'u_great_e'], packs=3, gap=10),
              dict(id='u11', name='금 간 옥탑 계단', areas=['u_spire'], packs=4, gap=11, safe=6)]
     P = dict(ash=0.1)
     return dict(_note='지상 던전 외성 보루 담 위. bulwark_maps.py로 만든 파일 — 직접 고치지 말고 스크립트를 고친다.',
                 id='bulwark_02', name='무너진 외성 보루 · 담 위', kind='dungeon', spawn=list(sq(pol(186, 57))), theme='tower', dark=False, faction='garrison', boss_name='', depth='지상',
-                about='끝났다는 말을 듣지 못한 수비대가 하루 스무 번 자리를 바꾼다.', watch=dict(every=60, march=8, warn=3, drop=[*sq(pol(224, 60)), round(4.6 * S, 2)], thin='u9', out=[sq(pol(196, 58)), sq(pol(302, 58)), sq((-34, 0)), sq((30, 0)), sq((2, 30)), sq((-42, 60)), sq((12, 52))]),
+                about='끝났다는 말을 듣지 못한 수비대가 하루 스무 번 자리를 바꾼다.', watch=dict(every=60, march=8, warn=3, clear=20, drop=[*sq(pol(224, 60)), round(4.6 * S, 2)], thin='u9', out=[sq(pol(196, 58)), sq(pol(302, 58)), sq((-34, 0)), sq((30, 0)), sq((2, 30)), sq((-42, 60)), sq((12, 52))]),
                 buildings=[dict(id='wall', name='담 위', h=1.0, style='parapet', floor='slab', ash=0.12), dict(id='stair', name='서쪽 계단탑', h=4.6, floor='ancient', **P),
                            dict(id='order', name='명령을 쥔 방', h=5.0, floor='ancient', **P), dict(id='muster', name='교대조 막사', h=5.4, floor='ancient', **P),
                            dict(id='great', name='지붕 꺼진 큰 홀', h=6.4, floor='ancient', holes=[[*sq((9, 58)), 12.5], [*sq((20, 53)), 8.0]], **P)],
