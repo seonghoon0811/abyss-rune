@@ -32,6 +32,23 @@ var poise: bool = false         ## true면 맞아도 공격 준비가 끊기지 
 var lunge: float = 0.0          ## 공격 준비 끝에 앞으로 뛰어드는 거리(m)
 const LUNGE_T := 0.16           ## 뛰어드는 데 드는 시간(준비 마지막 구간, 초)
 var exp_value: int = 0
+## 역할(g1.3.129, 몬스터 설정 2-0 — 돌격·도약·버팀만 있던 것에 원거리·자폭·비행을 더함, 6단계 월드 v1 6장 세력표):
+## shot = 원거리 {range 쏘는 거리, speed 투사체 빠르기, r 투사체 반지름, life 날아가는 시간, keep 이보다 가까우면 물러섬}.
+## 타격 순간에 World가 투사체를 띄운다(적 색 + 꼬리, 대시로 피함). blast = 자폭 반지름(타격 순간 둘레를 치고 스스로 부서짐).
+## fly = 나는 높이(m, 화면만 — 규칙상 걷는 곳은 같다: 쿼터뷰에서 떠 있는 몸 + 땅에 따로 떨어진 그림자로 읽힘).
+var shot: Dictionary = {}
+var blast_r: float = 0.0
+var fly: float = 0.0
+## 둘레 강화(지상 던전 기준서 v1 4장 등불지기 망자): aura = {r 반지름, speed 둘레 동료 빠르기 배수}. 살아 있는 동안
+## World가 둘레 동료의 haste를 올린다(이동·공격 대기 회복이 빨라짐) — 먼저 잡을 표적.
+var aura: Dictionary = {}
+var haste: float = 1.0
+## 막기(지상 던전 기준서 v1 5장 — 방패 역할 첫 등장: 얼굴 없는 방패병·교대 없는 문지기 드랄): guard = {arc 앞 막는 각도(도),
+## k 막았을 때 받는 피해 배수}. 앞에서 친 것은 k배만 들고 밀림·묶임이 없다. 옆·뒤, 그리고 빈틈(RECOVER)·움찔·무력화 중엔 그대로.
+var guard: Dictionary = {}
+var last_dmg: float = 0.0        ## 막기까지 반영해 실제로 든 피해(World가 숫자·사건에 씀)
+var last_blocked := false
+var _boss_kind := false          ## 보스 전용 몸 종류(문지기·모르크·오르엔 …) — 이름표가 없으면 제 이름을 쓴다
 var level: int = 1               ## 적 레벨(5단계 성장 v2 8-3 — World.level_enemy가 지도 범위로 정함)
 
 var hurt_t: float = 0.0
@@ -130,6 +147,12 @@ func setup(kind_name: String, cfg: Dictionary, at: Vector2) -> void:
 	poise = bool(cfg.get("poise", false))
 	lunge = float(cfg.get("lunge", 0.0))
 	exp_value = int(cfg.get("exp", 0))
+	shot = cfg.get("shot", {}) as Dictionary
+	blast_r = float(cfg.get("blast", 0.0))
+	fly = float(cfg.get("fly", 0.0))
+	aura = cfg.get("aura", {}) as Dictionary
+	_boss_kind = bool(cfg.get("boss_body", false))
+	guard = cfg.get("guard", {}) as Dictionary
 	home = at
 	teleport(at)
 
@@ -138,8 +161,17 @@ func setup(kind_name: String, cfg: Dictionary, at: Vector2) -> void:
 ## stun = 묶어 둘 시간(초, 굳센 몸(poise)은 안 묶임), launch = 띄울 높이(m, 굳센 몸은 안 뜸), now = 세계 시각(띄운 순간 기록).
 ## brk = 무력화 배수(g1.3.181 파성추「메」처럼 무력화를 크게 쌓는 판정, 판정의 break).
 func take_hit(amount: float, from_dir: Vector2, knock: float, stun := 0.0, launch := 0.0, now := 0.0, brk := 1.0) -> bool:
+	last_blocked = false
+	last_dmg = amount
 	if state == State.DEAD or state == State.RETURN:
 		return false
+	if blocks(from_dir):
+		amount *= float(guard.get("k", 0.2))
+		knock = 0.0
+		stun = 0.0
+		launch = 0.0
+		last_blocked = true
+	last_dmg = amount
 	hp -= amount
 	hits_taken += 1
 	last_hit_dir = from_dir
@@ -163,8 +195,8 @@ func take_hit(amount: float, from_dir: Vector2, knock: float, stun := 0.0, launc
 			_enter(State.GROGGY)
 			hurt_t = groggy_time
 			return false
-	if state == State.GROGGY or state == State.MOVE:
-		return false
+	if state == State.GROGGY or state == State.MOVE or last_blocked:
+		return false   # 막은 타격엔 움찔하지 않는다(방패를 든 채 버팀)
 	if stun > HURT_TIME and not poise:   # 굳센 몸(정예·네임드·보스)은 묶이지 않는다
 		_enter(State.HURT)
 		hurt_t = stun
@@ -173,6 +205,15 @@ func take_hit(amount: float, from_dir: Vector2, knock: float, stun := 0.0, launc
 		_enter(State.HURT)
 		hurt_t = HURT_TIME
 	return false
+
+
+## 앞에서 오는 타격을 막는가(from_dir = 맞은 쪽에서 나에게로). 빈틈·움찔·무력화·죽음 중엔 못 막음.
+func blocks(from_dir: Vector2) -> bool:
+	if guard.is_empty() or from_dir.length_squared() < 1e-6:
+		return false
+	if state == State.RECOVER or state == State.HURT or state == State.GROGGY or state == State.DEAD:
+		return false
+	return absf(angle_difference(facing, (-from_dir).angle())) <= deg_to_rad(float(guard.get("arc", 120.0))) * 0.5
 
 
 ## 무리가 깨움(플레이어를 봤거나 맞았다).
@@ -250,7 +291,7 @@ func apply_rank(r: String, s: Dictionary, label: String) -> void:
 		hp_max *= float(s.get("boss_hp", 5.0))
 		dmg *= float(s.get("boss_dmg", 1.5))
 		poise = true
-		name = label if label != "" else "묘역의 문지기"
+		name = label if label != "" else (name if _boss_kind else "묘역의 문지기")
 	hp = hp_max
 
 
@@ -299,7 +340,7 @@ func _tick(dt: float, w: World) -> void:
 	for k: String in move_cd:
 		move_cd[k] = maxf(float(move_cd[k]) - dt, 0.0)
 	state_t += dt
-	cd_t = maxf(cd_t - dt, 0.0)
+	cd_t = maxf(cd_t - dt * haste, 0.0)
 	speed_now = 0.0
 	_knock(dt, w.nav)
 	var pl := w.player
@@ -318,15 +359,8 @@ func _tick(dt: float, w: World) -> void:
 				_enter(State.RETURN)
 			elif not moves.is_empty():
 				_boss_think(dt, w, dist, to_pl)
-			elif dist <= reach + REACH_SLACK and cd_t <= 0.0:
-				attack_dir = to_pl.normalized()
-				_enter(State.WINDUP)
-			elif dist > reach + REACH_SLACK:
-				# g1.3.163: 닿는 거리 안에서는 걷지 않는다(예전 0.85배 — 붙은 채 밀치며 제자리걸음 = 문워크).
-				# 가까우면 둘러싸는 자리(슬롯)로 — 앞 몹 뒤에 줄 서지 않고 옆으로 돌아 다가온다(디아블로·로아 무리 움직임)
-				_go_toward(_surround_goal(w, pl, dist), run_speed, dt, w.nav)
 			else:
-				_turn(to_pl.angle(), dt, 10.0)
+				_chase(dist, to_pl, dt, w)
 		State.WINDUP:
 			# 준비 동작 동안 몸을 상대 쪽으로 천천히 튼다(마지막 30%는 고정 — 피할 틈)
 			if state_t < windup * 0.7 and pl.alive:
@@ -372,6 +406,41 @@ func _tick(dt: float, w: World) -> void:
 			if respawn >= 0.0 and dead_t >= respawn:
 				_revive()
 
+
+## 쫓기(g1.3.129): 근접 = 닿으면 공격 준비. 원거리 = 쏘는 거리 안이고 곧게 보이면 멈춰 겨눔, 너무 가까우면 뒤로 물러섬,
+## 벽에 가려 안 보이면 보이는 곳까지 다가감.
+func _chase(dist: float, to_pl: Vector2, dt: float, w: World) -> void:
+	var r := attack_reach()
+	var clear := shot.is_empty() or w.nav.line_clear(pos, w.player.pos)
+	if dist <= r + REACH_SLACK and cd_t <= 0.0 and clear:
+		attack_dir = to_pl.normalized()
+		_enter(State.WINDUP)
+	elif not shot.is_empty():
+		if clear and dist < float(shot.get("keep", 0.0)):
+			var back := pos - to_pl.normalized() * 2.0
+			if w.nav.walkable(back) and w.nav.line_clear(pos, back):
+				_go_toward(back, walk_speed * 1.3, dt, w.nav)
+			_turn(to_pl.angle(), dt, 10.0)
+		elif dist > r or not clear:
+			_go_toward(w.player.pos, run_speed, dt, w.nav)
+		else:
+			_turn(to_pl.angle(), dt, 10.0)
+	elif dist > r + REACH_SLACK:
+		# g1.3.163: 닿는 거리 안에서는 걷지 않고, 가까우면 둘러싸는 자리(슬롯)로 돌아 다가온다
+		_go_toward(_surround_goal(w, w.player, dist), run_speed, dt, w.nav)
+	else:
+		_turn(to_pl.angle(), dt, 10.0)
+
+
+## 공격을 시작하는 거리: 원거리면 쏘는 거리, 아니면 닿는 거리.
+func attack_reach() -> float:
+	return float(shot.get("range", reach)) if not shot.is_empty() else reach
+
+
+## 자폭(g1.3.129): 터진 뒤 그 자리에서 바로 부서진다(경험치는 World가 처치처럼 준다).
+func blow_up() -> void:
+	hp = 0.0
+	_enter(State.DEAD)
 
 # ------------------------------------------------------------------ 보스·네임드 기술(g1.3.110)
 
@@ -657,6 +726,7 @@ func _go_toward(goal: Vector2, spd: float, dt: float, nav: NavGrid) -> void:
 		return
 	if slow_t > 0.0:
 		spd *= 1.0 - slow_k
+	spd *= haste
 	# 몸 방향 먼저(g1.3.163 문워크): 가려는 쪽과 몸이 많이 어긋나면 돌면서 느리게 — 몸이 보는 쪽으로 걷는다
 	_turn(d.angle(), dt, TURN_MOVE)
 	var k := clampf(cos(angle_difference(facing, d.angle())), 0.2, 1.0)

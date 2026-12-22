@@ -163,6 +163,8 @@ const BALANCE: Dictionary = {
 		"npc_clear": "num:0..100",
 		"npc_guard": "num:0..100",
 		"per_zone": "num:0..50",
+		"pack_k": "num:0..5",
+		"gap_k": "num:0.1..5",
 		"named_hp": "num:>0",
 		"named_dmg": "num:>0",
 		"boss_hp": "num:>0",
@@ -222,6 +224,10 @@ const MAP: Dictionary = {
 	"markers": "list:dict",
 	"zones": "list:dict",
 	"props": "list:dict",
+	"buildings?": "list:dict",   # g1.3.178 안팎이 한 지도인 지상 던전: 벽·지붕을 세울 건물
+	"groups?": "list:dict",      # g1.3.201 자리를 옮기는 무리(상단·떠돌이) {id, sites}
+	"gates?": "list:dict",       # g1.3.201 부탁을 풀면 열리는 길 {id, at, r, open}
+	"doors?": "list:dict",       # g1.3.178 반대쪽에서 여는 문·조건 문
 }
 
 const INPUT: Dictionary = {

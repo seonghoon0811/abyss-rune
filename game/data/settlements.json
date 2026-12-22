@@ -1,0 +1,211 @@
+{
+ "_note": "야영지 밖 거점·상단·떠돌이(g1.3.201, 거점-마을-만남 기획서 v1.1). 규칙 = src/sim/settlements.gd, 자리 = tools/maps/settle_maps.py. all = 모두 켜지면 켜지는 조건 · solved = 조건이 켜지는 순간의 이름 띠·글·보상(shards 빛 조각, flask 플라스크 가득, xp, record 기록 조각 열쇠, mark 지도에 표시할 자리) · vigils = 불 지키기(time초, r m 안에 있어야 함, waves [[시작 초, [적]]], ring 몰려오는 거리) · wanderers = 떠돌이가 맡기는 일(task: vigil·pack·named·lamp·listen·gather) · homes = 귀환지로 부탁할 수 있는 사람 → 거점.",
+ "maps": [
+  "field_01",
+  "under_01"
+ ],
+ "homes": {
+  "arin": "late_village",
+  "maro": "sunken_folk"
+ },
+ "all": {
+  "q_s21_ready": [
+   "rub_1",
+   "rub_2",
+   "rub_3"
+  ],
+  "w_herbalist": [
+   "moss_1",
+   "moss_2",
+   "moss_3"
+  ]
+ },
+ "solved": {
+  "q_s03": {
+   "title": "화로에 불이 올랐다",
+   "text": "조금 뒤 늦불 마을 등탑이 밝아진다",
+   "shards": 60,
+   "xp": 120
+  },
+  "q_s22": {
+   "title": "북쪽 샛길이 열렸다",
+   "text": "하늬재 대원들이 잔해를 치웠다",
+   "shards": 40,
+   "xp": 80
+  },
+  "q_s02": {
+   "title": "신발 한 짝",
+   "text": "들밑 마을 지붕마다 등이 걸렸다 · 서쪽 지하실 길의 잔해가 치워졌다",
+   "shards": 40,
+   "xp": 80
+  },
+  "q_s21": {
+   "title": "문에 새긴 글",
+   "text": "측량 등불이 고대 문까지 이어졌다",
+   "shards": 50,
+   "xp": 100,
+   "record": "under_01/survey_note"
+  },
+  "w_silent_pilgrim": {
+   "title": "심지에 불이 붙었다",
+   "text": "순례자의 등이 살아났다",
+   "shards": 30,
+   "flask": true
+  },
+  "w_pinned_porter": {
+   "title": "",
+   "text": "짐꾼을 에워쌌던 무리가 쓰러졌다 · 풀어 놓은 짐에서 기름과 빛 조각을 받았다",
+   "shards": 35,
+   "flask": true
+  },
+  "w_trapper": {
+   "title": "",
+   "text": "사냥꾼이 쫓던 놈이 쓰러졌다",
+   "shards": 45
+  },
+  "w_herbalist": {
+   "title": "",
+   "text": "빛 이끼 셋을 모았다 · 약초꾼의 즙으로 플라스크가 가득 찼다",
+   "flask": true
+  },
+  "w_runaway": {
+   "title": "",
+   "text": "목책 남쪽에 묻은 짐 자리가 지도에 표시되었다",
+   "mark": "field_01/f_hid3"
+  },
+  "w_lost_guard": {
+   "title": "",
+   "text": "병사가 등불을 보고 방향을 잡았다",
+   "shards": 35,
+   "xp": 60
+  },
+  "w_singer_rian": {
+   "title": "",
+   "text": "노래 세 절을 모두 들었다",
+   "record": "under_01/rian_song"
+  },
+  "w_fading_one": {
+   "title": "",
+   "text": "사람은 없고 편지만 남았다",
+   "record": "under_01/fading_letter"
+  }
+ },
+ "records": {
+  "under_01/survey_note": {
+   "title": "측량사 에디나의 풀이",
+   "text": "비석 셋의 화살표를 이으면 한 점에서 만난다. 그 점은 땅 위가 아니라 땅속이다. 길을 낸 사람들은 처음부터 아래에서 위를 재고 있었다."
+  },
+  "under_01/rian_song": {
+   "title": "리안의 노래",
+   "text": "첫 등은 어머니가 들고\n둘째 등은 강가에 두고\n셋째 등은 아무도 못 봤네\n기름 달라 우는 소리만 났네"
+  },
+  "under_01/fading_letter": {
+   "title": "돌 밑에 눌러 둔 편지",
+   "text": "글씨가 갈수록 작아진다. 「손이 비친다. 등을 켜지 않아도 앞이 보인다. 짐은 두고 간다. 신발도. 솥은 약초꾼에게 줄 것.」"
+  }
+ },
+ "vigils": {
+  "brazier": {
+   "flag": "q_s03",
+   "time": 40,
+   "r": 17,
+   "ring": 12,
+   "start": "화로에 불을 붙였다 · 불이 커질 때까지 40초 동안 곁을 지킨다",
+   "fail": "화로에서 너무 멀어졌다 · 다시 불을 붙일 수 있다",
+   "waves": [
+    [
+     1.5,
+     [
+      "husk",
+      "husk",
+      "husk",
+      "husk"
+     ]
+    ],
+    [
+     14,
+     [
+      "husk",
+      "husk",
+      "lunger",
+      "lunger"
+     ]
+    ],
+    [
+     27,
+     [
+      "brute",
+      "husk",
+      "husk",
+      "husk"
+     ]
+    ]
+   ]
+  },
+  "pilgrim": {
+   "flag": "w_silent_pilgrim",
+   "time": 30,
+   "r": 13,
+   "ring": 10,
+   "start": "순례자가 심지를 말리는 30초 동안 곁을 지킨다",
+   "fail": "순례자의 등이 꺼졌다 · 다시 말을 걸 수 있다",
+   "waves": [
+    [
+     1.5,
+     [
+      "husk",
+      "husk",
+      "husk"
+     ]
+    ],
+    [
+     13,
+     [
+      "husk",
+      "husk",
+      "lunger"
+     ]
+    ]
+   ]
+  }
+ },
+ "wanderers": {
+  "silent_pilgrim": {
+   "task": "vigil"
+  },
+  "pinned_porter": {
+   "task": "pack",
+   "mobs": [
+    "beast",
+    "beast",
+    "beast",
+    "beast",
+    "rift_beast"
+   ]
+  },
+  "trapper": {
+   "task": "named"
+  },
+  "runaway": {
+   "task": "listen"
+  },
+  "lost_guard": {
+   "task": "lamp"
+  },
+  "singer_rian": {
+   "task": "listen"
+  },
+  "herbalist": {
+   "task": "gather"
+  },
+  "fading_one": {
+   "task": "listen",
+   "gone_after": 2
+  }
+ },
+ "rumor": {
+  "named": "{place} 쪽에서 짐꾼 둘이 못 돌아왔어. 큰 놈 하나가 길목에 앉아 있다더군. 네 지도 줘 봐, 여기야.",
+  "hidden": "{place}에 묻어 둔 짐이 있대. 묻은 사람은 죽었고. 나는 바빠서 못 가니까 자리만 찍어 줄게.",
+  "none": "이번엔 새로 들은 게 없어. 다들 등 기름 값 얘기뿐이야."
+ }
+}

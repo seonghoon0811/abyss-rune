@@ -51,6 +51,7 @@ MATS = {
     "camp_f": _CAMP,
     "elder_f": _CAMP,
 }
+EXTRA = None   # g1.3.129 mh_foes.py: 종류마다 덧붙이는 것(석판·투구·무기 …) — (뼈대, 몸) → 쉬는 자세로 뼈에 붙인 메시 목록
 KIND_TARGETS = {"raider": RAIDER_TARGETS, "camp_m": CAMP_M_TARGETS, "camp_f": CAMP_F_TARGETS, "elder_f": ELDER_F_TARGETS}
 
 
@@ -592,6 +593,8 @@ def build(a) -> None:
     for m in list(bpy.data.materials):
         if m.name.startswith("_ref_"):
             bpy.data.materials.remove(m)
+    if EXTRA is not None:
+        EXTRA(arm, body)
     H._join_skinned(arm, 1.0)
     tris = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in bpy.data.objects if o.type == "MESH")
     print(f"{kind}(실사 원본{' · 두건' if a.hood else ''}{' · 외투' if a.coat else ''}{' · 긴 옷' if robe else ''}) 조립: 삼각형 약 {tris}")

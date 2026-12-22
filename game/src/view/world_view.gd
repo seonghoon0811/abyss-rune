@@ -3,6 +3,7 @@ extends Node3D
 ## 규칙 세계(World)를 3D 장면으로 그린다. 규칙을 바꾸지 않고 읽기만 한다.
 ## 지도가 바뀌면(map_loaded 소식) 지도 그림을 다시 만든다.
 
+var _snuffed := 0            ## 오르엔이 끈 뜰 등불 수
 var world: World
 var map_view: MapView                  ## 지금 지도의 그림
 var _views: Dictionary = {}            ## 지도 id → MapView (불러오는 화면에서 전부 미리 짓는다)
@@ -30,6 +31,8 @@ var class_fx: ClassFx                  ## 길잡이·점등사 화살·탄·바�
 var glyph_fx: RuneGlyphFx              ## 룬 문자 쓰기·새겨짐·남음(g1.3.125, 기준서 v3)
 var mod_fx: ModFx                      ## 기술 진화·룬 변화 이펙트·적 상태(g1.3.202)
 var _enemy_views: Dictionary = {}      ## 적 id → EnemyView
+var enemy_shots: EnemyShots            ## 적 투사체 그림(g1.3.129)
+var _shot_looks: Dictionary = {}       ## 적 종류 → 투사체 모양(bolt·orb·ray)
 var _pending_barks: Dictionary = {}    ## 적 id → 그림이 생기기 전에 온 대사 소식(g1.3.71)
 var hovered_id := -1                   ## 커서 아래 적(main이 명령에 넣는다)
 var hovered_use := -1                  ## 커서 아래 상호작용 항목(g1.3.126, main이 명령에 넣는다)
@@ -48,6 +51,12 @@ func setup(w: World) -> void:
 	skill_fx = SkillFx.new()
 	add_child(skill_fx)
 	skill_fx.setup(world, player_view, fx)
+	enemy_shots = EnemyShots.new()   # g1.3.129 적 투사체(원거리 역할)
+	add_child(enemy_shots)
+	for k: String in world.data.section("enemies"):
+		var c: Variant = world.data.section("enemies")[k]
+		if c is Dictionary and (c as Dictionary).has("shot"):
+			_shot_looks[k] = str(((c as Dictionary)["shot"] as Dictionary).get("look", "bolt"))
 	vfx = VfxKit.new()
 	add_child(vfx)
 	class_fx = ClassFx.new()
@@ -127,6 +136,8 @@ func build_map(id: String) -> void:
 	var mv := _new_map_view()
 	mv.visible = false
 	add_child(mv)
+	if m.theme == "tower":
+		mv.below = world.data.map(m.id.get_slice("_", 0) + "_01")   # 내려다보이는 아래 지도
 	mv.build(m, nav)
 	_views[id] = mv
 
@@ -215,12 +226,28 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"map_loaded":
 				_rebuild_map()
 				_clear_enemy_views()
+				enemy_shots.clear_all()
 				skill_fx.clear_all()
 				class_fx.clear_all()
 				glyph_fx.clear_all()
 				mod_fx.clear_all()
 			&"recall_done", &"portal_used":
 				_on_recall_arrive()
+			&"door_opened":
+				if map_view.halls != null:
+					map_view.halls.open_door(str(e["id"]), true)
+			&"flag_set":
+				if map_view.halls != null:
+					map_view.halls.sync_fires(world, true)   # 큰 등불(g1.3.178)
+				_sync_places()
+			&"places_changed":
+				_sync_places()
+			&"vigil_started":
+				if map_view != null:
+					map_view.set_vigil(str(e["id"]), true)
+			&"vigil_failed":
+				if map_view != null:
+					map_view.set_vigil(str(e["id"]), false)
 			&"lamp_lit":
 				if map_view != null:
 					_add_lamp_light(map_view.light_lamp(str(e["id"]), true))
@@ -291,6 +318,10 @@ func on_events(list: Array[Dictionary]) -> void:
 				fx.cancel_telegraph(int(e["id"]))
 			&"boss_strike":
 				_on_boss_strike(e)
+			&"boss_move":
+				if str(e["move"]) == "lights_out" and map_view.halls != null:
+					_snuffed = mini(_snuffed + 3, 8)   # 오르엔이 회랑 등불을 차례로 끈다(g1.3.200)
+					map_view.halls.snuff(world, _snuffed)
 			&"boss_groggy":
 				var gv: EnemyView = _enemy_views.get(int(e["id"]))
 				if gv != null:
@@ -308,10 +339,24 @@ func on_events(list: Array[Dictionary]) -> void:
 				player_view.model.hurt(push, hk)
 				fx.spark(at + Vector3(0, 1.0, 0), push, hk > 0.6)
 				_shake_req = maxf(_shake_req, 0.22 + 0.2 * hk)
+			&"enemy_blast":
+				# 자폭(g1.3.129): 붉은 충격 고리 + 불꽃 — 적 공격 색(아트 규칙 2장)
+				var bp: Vector2 = e["pos"]
+				var at := Vector3(bp.x, 0.08, bp.y)
+				fx.shock(at, float(e["r"]) * 1.1, 0.45, Color(0.85, 0.2, 0.3))
+				fx.spark(at + Vector3(0, 0.8, 0), Vector2.RIGHT, true)
+				_shake_req = maxf(_shake_req, 0.14)
+			&"shot_end":
+				if str(e["why"]) != "fade":
+					var sp: Vector2 = e["pos"]
+					fx.spark(Vector3(sp.x, 1.15, sp.y), Vector2.RIGHT, false)
 			&"player_down":
 				_shake_req = maxf(_shake_req, 0.4)
 			&"player_revived":
 				player_view.model.reset_cloak()
+				_snuffed = 0
+				if map_view.halls != null:
+					map_view.halls.snuff(world, 0)
 			&"level_up":
 				# 레벨업 순간: 발밑에서 금빛 고리 두 겹이 퍼짐(자리 표시 — 스킬·이펙트 다시 만들 때 빛기둥으로)
 				var lp := player_view.position + Vector3(0, 0.05, 0)
@@ -334,6 +379,14 @@ func _on_hit(e: Dictionary) -> void:
 	var at := Vector3(pos.x, h, pos.y)
 	var auto := str(e.get("src", "")) == "auto"
 	var big := not auto and (crit or died or int(e.get("combo", 0)) >= 2 or str(e.get("src", "")) == "skill")
+	if bool(e.get("block", false)):
+		# 막힘(방패병·드랄 문짝): 쇠 불꽃만 크게 + 흰 충격 고리, 손맛 멈춤 없이 튕겨 나감(숫자는 작게 든 피해)
+		fx.spark(at - Vector3(dir.x, 0, dir.y) * 0.45, -dir, true)
+		fx.shock(at - Vector3(dir.x, 0, dir.y) * 0.45, 0.9, 0.18, Color(0.9, 0.9, 0.85))
+		fx.number(at + Vector3(0, h * 0.5 + 0.2, 0), float(e["dmg"]), false, false, true)
+		if ev != null:
+			ev.bark("막음", Color(0.85, 0.85, 0.8), false)
+		return
 	fx.spark(at - Vector3(dir.x, 0, dir.y) * 0.25, dir, big)
 	# g1.3.130 타격 묶음(VfxKit): 네 갈래 번쩍 + 속도 방향 불티 줄 + 그 자리를 밝히는 빛 — 직업 빛 색으로
 	vfx.impact(at - Vector3(dir.x, 0, dir.y) * 0.2, Vector3(dir.x, 0, dir.y), _hit_color(e), big)
@@ -484,6 +537,7 @@ func render(alpha: float) -> void:
 	player_view.recall_on = world.recall_t >= 0.0
 	player_view.render(alpha)
 	_render_enemies(alpha)
+	enemy_shots.render(world, alpha, _shot_looks)
 	skill_fx.render(alpha)
 	class_fx.render(alpha)
 	glyph_fx.render(alpha)
@@ -492,6 +546,8 @@ func render(alpha: float) -> void:
 		map_view.tick_npcs(player_view.position)
 	if map_view != null:
 		map_view.tick_houses(player_view.position, 1.0 / 60.0)
+		if map_view.halls != null:
+			_hall_k = map_view.halls.tick(player_view.position, 1.0 / 60.0)
 		map_view.tick_props(1.0 / 60.0)
 		if _travel != null:
 			_travel.tick(player_view.position, 1.0 / 60.0)
@@ -706,6 +762,18 @@ func _fp_gain(l: OmniLight3D) -> void:
 		l.set_meta("flicker", float(l.get_meta("flicker")) * g)
 
 
+## 거점의 조건·상단·떠돌이가 바뀌었다(g1.3.201): 사람·소품·상호작용 그림을 규칙에 맞춘다.
+func _sync_places() -> void:
+	if map_view == null:
+		return
+	world.inter.refresh_people(world)   # 규칙 한 칸 뒤(같은 칸에 켜진 조건도 바로)
+	map_view.apply_holds(world)
+	map_view.sync_towers(world)
+	if map_view.inter_view != null:
+		map_view.inter_view.sync(world.inter)
+	_light_check = 0.0
+
+
 func _rebuild_map() -> void:
 	if _built_map == world.map.id:
 		return
@@ -721,7 +789,11 @@ func _rebuild_map() -> void:
 	for mk in world.map.markers_of("lamp"):   # 이 지도에서 이미 밝힌 귀환 등불은 켠 채로
 		if world.is_lamp_lit(str(mk["id"])):
 			map_view.light_lamp(str(mk["id"]), false)
+	_hall_k = 0.0
+	if map_view.halls != null:
+		map_view.halls.sync_doors(world)   # 이미 연 문(g1.3.178)
 	map_view.apply_holds(world)   # 되찾은 거점(g1.3.70)
+	map_view.sync_towers(world)
 	if map_view.inter_view != null:
 		map_view.inter_view.sync(world.inter)   # 열어 본 그릇·부순 잔해(g1.3.126)
 	_lights.clear()
@@ -729,7 +801,7 @@ func _rebuild_map() -> void:
 	for l in _lights_all():
 		l.visible = false
 	# g1.3.126 지하 필드(theme under): 들판처럼 넓지만 하늘이 없다 — 공기·바탕빛·하늘빛은 지하 것(빛은 하늘 틈 빛 기둥·불)
-	var dungeon := world.map.kind == "dungeon" or world.map.theme == "under"
+	var dungeon := (world.map.kind == "dungeon" or world.map.theme == "under") and world.map.theme != "tower"   # 등탑 위(tower)는 하늘 아래
 	for n in map_view.find_children("*", "OmniLight3D", true, false):
 		_fp_gain(n as OmniLight3D)
 		soften_fire(n as OmniLight3D, not dungeon)
@@ -781,6 +853,9 @@ func _rebuild_map() -> void:
 	# 밝게 드러나 '책상 위 블록'처럼 읽혔다(첫 캡처). 음수 = 높이 오를수록 짙어짐. 다른 지도는 끈다
 	_env.fog_height = 3.0
 	_env.fog_height_density = 0.0
+	if world.map.theme == "tower":   # 등탑 위: 아래로 갈수록 짙은 안개(지붕들이 잠겨 보인다)
+		_env.fog_height = -2.0
+		_env.fog_height_density = 0.07
 	if world.map.theme == "under":
 		_env.volumetric_fog_density = 0.007   # 0.014는 화면 전체가 잿빛으로 뿌옜다(Forward+ 캡처) — 빛 기둥 둘레만 줄기가 서게
 		# 높이 안개는 웹(가벼운 그리기)만: 고급 그리기(Forward+)에선 높이 안개가 잿빛으로 칠해져 솟은 바위가 잿빛 판이 됐다
@@ -813,14 +888,17 @@ func _zone_light() -> void:
 		return
 	var want := map_view.camp_light_weight(Vector2(player_view.position.x, player_view.position.z))
 	var k := want if _zone_k < 0.0 else move_toward(_zone_k, want, 1.5 / 60.0)
-	if absf(k - _zone_k) < 0.0005:
+	if absf(k - _zone_k) < 0.0005 and absf(_hall_k - _hall_lit) < 0.0005:
 		return
 	_zone_k = k
+	_hall_lit = _hall_k
 	var fp := Graphics.is_forward_plus()
 	_sky_light.light_energy = lerpf(MOON_FIELD if fp else MOON_FIELD_GL, MOON_CAMP if fp else MOON_CAMP_GL, k)
 	_env.ambient_light_energy = lerpf(AMBIENT_FIELD if fp else AMBIENT_FIELD_GL, AMBIENT_CAMP if fp else AMBIENT_CAMP_GL, k)
 	if _vignette:
-		_vignette.set_shader_parameter("strength", lerpf(VIGNETTE_FIELD, VIGNETTE_CAMP, k))
+		_vignette.set_shader_parameter("strength", lerpf(lerpf(VIGNETTE_FIELD, VIGNETTE_CAMP, k), VIGNETTE_HALL, _hall_k))
+	_env.ambient_light_energy *= lerpf(1.0, 1.7, _hall_k)   # 어둠 하한: 불에서 먼 방 구석도 벽과 물건이 읽히게
+	_sky_light.light_energy *= lerpf(1.0, 0.7 if fp else 0.5, _hall_k)   # 지붕 밑(g1.3.178): 하늘빛은 그림자가 막고, 그림자 없는 웹은 세기로
 
 
 ## g1.3.81 빛 구조(원인 기준서 4장): 바탕빛 거의 0 · 화면 왼쪽에서 비스듬히 드는 약한 잿빛 달빛(해·파란 하늘 없음 — 아트 규칙 0-5) ·
@@ -854,6 +932,9 @@ const MOON_CAMP_GL := 0.14
 const AMBIENT_CAMP := 0.04
 const AMBIENT_CAMP_GL := 0.08
 const VIGNETTE_CAMP := 0.5
+const VIGNETTE_HALL := 0.38   ## 건물 안(g1.3.178)
+var _hall_k := 0.0           ## 건물 안에 있는 정도(HallView.tick)
+var _hall_lit := 0.0
 const MOON_SHADOW_OPACITY := 0.6   ## g1.3.83: 흐린 하늘빛 = 흐릿하고 옅은 그림자(시안 b01·p05엔 달그림자 같은 단단한 그림자가 없다)
 const MOON_SHADOW_BLUR := 2.5
 const SKY_FOG_FIELD := 1.0   ## g1.3.83: 들판 하늘빛이 볼륨 안개를 비추는 세기(0.15 → 1.0) — 시안 b01·b01_s101의 잿빛 공기
@@ -917,6 +998,8 @@ func _budget_lights() -> void:
 	var focus := player_view.position
 	var near: Array[OmniLight3D] = []
 	for l in _lights:
+		if not (l.get_parent() as Node3D).is_visible_in_tree():
+			continue   # 숨은 소품(아직 없는 등불·다른 곳에 간 상단)의 빛은 예산에 넣지 않는다
 		var d := l.global_position.distance_to(focus)
 		var keep_bonus := LIGHT_KEEP_M if l.visible else 0.0
 		l.set_meta("d", d - keep_bonus)
@@ -935,7 +1018,7 @@ func _budget_lights() -> void:
 	for l in near:
 		# g1.3.174(QA 3): 크기는 떨리기 전 기준 밝기로 — 떨리는 밝기(±20%)로 재면 1.2 언저리 불이 0.2초마다 그림자를 켰다 껐다 했다
 		var base_e := float(l.get_meta("flicker")) if l.has_meta("flicker") else l.light_energy
-		if l.visible and l.omni_range >= 8.5 and base_e >= 1.2:
+		if l.visible and l.omni_range >= 8.5 and base_e >= 1.2 and not l.has_meta("no_shadow"):
 			l.set_meta("sd", l.global_position.distance_to(focus) - (SHADOW_KEEP_M if l.shadow_enabled else 0.0))
 			big.append(l)
 		else:
@@ -1148,7 +1231,7 @@ func _tick_recall_fx(dt: float) -> void:
 			_recall_sigil.visible = false
 			_recall_light.visible = false
 			_recall_motes.emitting = false
-	var show := not world.portal.is_empty() and world.map.id == world.data.str_of("world.start_map")
+	var show := world.portal_here()
 	if show and _portal == null:
 		_portal = _make_portal()   # 안에서 add_child(불티가 나무에 들어간 뒤 켜져야 함)
 	if _portal != null:

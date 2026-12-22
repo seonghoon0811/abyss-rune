@@ -22,7 +22,7 @@ func test_maps_load_clean() -> void:
 	var dn := d.map("dungeon_01")
 	check(f.markers_of("reward").size() >= 4, "필드 샛길 보상 4곳 이상(Q3 3-3)")
 	check(f.landmarks.size() >= 4, "필드 랜드마크 4개 이상(Q3 3-6)")
-	eq(f.markers_of("exit").size(), 4, "필드 → 지하 입구 4개(던전 묘소 + 지하 필드로 셋 — 꺼진 구멍·광산 갱구·발굴 갱, g1.3.163 6단계 v2 4-0)")
+	eq(f.markers_of("exit").size(), 5, "필드 → 수도원(g1.3.178) + 지하 입구 4개(던전 묘소 + 지하 필드로 셋 — 꺼진 구멍·광산 갱구·발굴 갱, g1.3.163 6단계 v2 4-0)")
 	var sinks := 0
 	for mk in f.markers_of("exit"):
 		if str(mk["to"]) == "under_01":
@@ -46,8 +46,10 @@ func test_maps_load_clean() -> void:
 
 
 func test_spawn_and_markers_reachable() -> void:
-	for map_id: String in ["field_01", "under_01", "dungeon_01", "dungeon_02", "dungeon_03", "rift_01", "rift_02"]:
+	for map_id: String in ["field_01", "under_01", "dungeon_01", "dungeon_02", "dungeon_03", "rift_01", "rift_02", "monastery_01", "monastery_02", "monastery_03"]:
 		var w := _world(map_id)
+		for gt in w.map.gates:
+			w.set_flag(str(gt["open"]))   # 부탁을 풀면 치워지는 잔해 너머까지(막혀 있을 때는 test_settlements가 봄)
 		check(w.nav.walkable(w.player.pos), "%s 시작점 걸을 수 있음" % map_id)
 		var targets: Array[Dictionary] = []
 		targets.append_array(w.map.markers)
@@ -244,6 +246,7 @@ func test_houses_enterable() -> void:
 ## 거점을 되찾은 뒤에 하는 말(more)은 실제 거점(hold 있는 구역) id에 붙는다.
 func test_camp_people_have_lines() -> void:
 	var f := default_data().map("field_01")
+	var solved: Dictionary = default_data().settlements["solved"]
 	var holds := {}
 	for z: Dictionary in f.zones:
 		if z.has("hold"):
@@ -263,19 +266,19 @@ func test_camp_people_have_lines() -> void:
 			check(str(l).length() <= 30, "한 줄 30자 이하: %s" % l)
 		var more: Dictionary = pr.get("more", {})
 		for zid: Variant in more:
-			check(holds.has(str(zid)), "되찾은 뒤 말은 거점 구역에: %s" % zid)
+			check(holds.has(str(zid)) or solved.has(str(zid)), "되찾은 뒤 말은 거점 구역이나 풀리는 부탁에: %s" % zid)
 	check(people >= 13, "야영지 사람 13명 이상(풀려난 넷 포함): %d" % people)
 	eq(talking, people, "야영지 사람 모두 말이 있다")
 
 
-## 지적 2·19번: 의자에 앉는 동작은 통나무 의자 위에서, 「이야기」 바탕 동작은 마주한 사람이 있을 때만.
+## 지적 2·19번: 의자에 앉는 동작은 앉는 물건(통나무·고리 돌) 위에서, 「이야기」 바탕 동작은 마주한 사람이 있을 때만.
 func test_npc_poses_have_their_object() -> void:
-	for id: String in ["field_01", "under_01"]:
+	for id: String in ["field_01", "under_01", "monastery_01"]:
 		var m := default_data().map(id)
 		var benches: Array[Vector2] = []
 		var people: Array[Dictionary] = []
 		for pr: Dictionary in m.props:
-			if str(pr["m"]) == "log_bench":
+			if str(pr["m"]) in ["log_bench", "st_ringseat"]:
 				benches.append(Vector2(float(pr["at"][0]), float(pr["at"][1])))
 			elif str(pr["m"]) == "npc":
 				people.append(pr)

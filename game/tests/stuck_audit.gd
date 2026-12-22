@@ -5,7 +5,7 @@ extends SceneTree
 ##   godot --headless --path game -s res://tests/stuck_audit.gd -- [--maps=field_01,under_01] [--seeds=1] [--secs=10] [--dist=9]
 ## 줄마다: 지도 · 무리 자리 · 몹 이름 · 결과(닿음/끼임/못 감) · 처음 걷는 곳이었나 · 마지막 자리 · 움직인 거리 · 헛걸음 시간
 
-var _maps: PackedStringArray = ["field_01", "under_01", "dungeon_01", "dungeon_02", "dungeon_03", "rift_01", "rift_02"]
+var _maps: PackedStringArray = ["field_01", "under_01", "dungeon_01", "dungeon_02", "dungeon_03", "rift_01", "rift_02", "monastery_01", "monastery_02", "monastery_03"]
 var _seeds := 1
 var _secs := 10.0
 var _dist := 9.0

@@ -21,6 +21,11 @@ const NOISE_TEX: Texture2D = preload("res://assets/fx/trail_noise.png")   ## 자
 ## 여기서 세계 좌표 삼면 투영 돌·흙 재질로 바꾼다 → 조각마다 질감 파일이 따로 없고, 벽·땅과 돌 크기가 같다.
 ## tex = assets/textures 질감 이름(없으면 단색), uv = 1m에 질감 몇 장, tint = 곱하는 색, sat = 채도.
 const MATS := {
+	# g1.3.202 거점 집(고대 룬 공학을 물려받아 고쳐 쓰는 사람들): 재벽돌 · 석회벽 · 굽은 합금판 지붕 · 잿빛 천
+	"ash_brick": {"alb": 96, "tex": "ash_brick", "uv": 0.833, "tint": Color(0.6, 0.55, 0.5), "sat": 0.45},
+	"lime_plaster": {"alb": 136, "tex": "lime_plaster", "uv": 0.5, "tint": Color(0.8, 0.78, 0.74), "sat": 0.3},
+	"alloy_plate": {"alb": 116, "uvtex": "alloy_plate", "tint": Color(0.7, 0.7, 0.68), "sat": 0.12, "grime": 0.4},
+	"ash_cloth": {"alb": 84, "tex": "canvas", "uv": 1.1, "tint": Color(0.46, 0.43, 0.4), "sat": 0.3},
 	"ruin_stone": {"alb": 120, "tex": "stone_wall", "uv": 0.42, "tint": Color(0.66, 0.65, 0.63), "sat": 0.55},
 	# g1.3.79: 돌 하나 = 통돌 질감(Poly Haven rock_08). 쌓은 돌벽 질감(stone_wall)은 덩이마다 작은 돌·줄눈이 비쳐 '돌 안의 돌' — 베개·찰흙처럼 읽혔다
 	"ruin_block": {"alb": 125, "tex": "stone_block", "uv": 0.5, "tint": Color(0.42, 0.41, 0.4), "sat": 0.3},
@@ -36,6 +41,19 @@ const MATS := {
 	# g1.3.96 이끼 낀 거목(시안 a02): 어두운 껍질(모델 UV 결) + 꼭짓점 알파 자리에 쿠션 이끼(직접 만든 질감, 삼면 투영)
 	"tree_bark": {"alb": 72, "uvtex": "bark", "tint": Color(0.5, 0.52, 0.5), "sat": 0.25, "grime": 0.5, "normal": 0.8,
 		"moss": 1.0, "moss_tex": "tree_moss", "moss_alb": 104, "moss_hue": Color(0.43, 0.54, 0.19), "moss_sat": 0.82, "moss_fill": 0.07},
+	# g1.3.178 수도원(시대 양식: 합금 늑골로 버틴 검은 돌 · 합금판을 얹은 계단식 고리 지붕)
+	"abbey_stone": {"alb": 96, "tex": "stone_block", "uv": 0.34, "tint": Color(0.4, 0.395, 0.4), "sat": 0.16, "fill": 0.12},
+	"abbey_alloy": {"alb": 128, "tex": "stone_block", "uv": 0.17, "tint": Color(0.5, 0.5, 0.48), "sat": 0.12, "grime": 0.7, "fill": 0.06},
+	"urn_clay": {"alb": 118, "tex": "ground_dirt", "uv": 0.8, "tint": Color(0.52, 0.45, 0.38), "sat": 0.4, "grime": 0.4},
+	"abbey_roof": {"alb": 84, "tex": "stone_block", "uv": 0.42, "tint": Color(0.27, 0.28, 0.3), "sat": 0.2, "grime": 0.0, "fill": 0.06},
+	"abbey_trim": {"alb": 118, "tex": "stone_floor", "uv": 0.8, "tint": Color(0.48, 0.48, 0.46), "sat": 0.12, "grime": 0.0, "fill": 0.06},
+	# g1.3.200 수도원 다듬기: 고대 이음매 없는 검은 석재 · 흰 재 · 재색 천(심지·이불·벽 천) · 식은 금 홈 · 잔불
+	"abbey_black": {"alb": 72, "tex": "stone_block", "uv": 0.2, "tint": Color(0.33, 0.33, 0.36), "sat": 0.12, "grime": 0.5, "fill": 0.1},
+	"ash_white": {"alb": 150, "tex": "ground_dirt", "uv": 0.5, "tint": Color(0.7, 0.69, 0.68), "sat": 0.03, "grime": 0.0, "fill": 0.06},
+	"ash_drift": {"shader": "ash_drift", "body": Color(0.52, 0.51, 0.5)},
+	"abbey_cloth": {"alb": 104, "tex": "canvas", "uv": 0.9, "tint": Color(0.47, 0.46, 0.45), "sat": 0.12, "fill": 0.08},
+	"abbey_gold": {"color": Color(0.34, 0.24, 0.12), "metal": 0.4, "rough": 0.5, "emit": Color(1.0, 0.56, 0.2), "energy": 0.32},
+	"ember_heart": {"color": Color(0.5, 0.26, 0.1), "emit": Color(1.0, 0.55, 0.2), "energy": 1.5},
 	"rune_slab": {"alb": 115, "tex": "stone_floor", "uv": 0.5, "tint": Color(0.62, 0.6, 0.57), "sat": 0.3, "grime": 0.0},
 	"rune_glyph": {"color": Color(0.22, 0.21, 0.2)},
 	"rune_crack": {"color": Color(0.16, 0.16, 0.16), "dark_ok": true},
@@ -157,6 +175,7 @@ const TALL := ["dead_tree_a", "dead_tree_b", "dead_tree_c", "dead_pine_a", "dead
 	"fort_wall_b", "fort_tower", "merchant_tent", "pilgrim_shrine",
 	"giant_tree_a", "giant_tree_b", "giant_tree_c", "ore_cliff",
 	"town_house_a", "town_house_b", "town_corner", "town_arch", "town_lamp", "town_well",   # g1.3.129 R1 성읍
+	"st_house_round", "st_house_long", "st_house_stub", "st_lamptower", "st_lamptower_b", "st_ringgate", "st_kiln",   # g1.3.202 거점
 	# g1.3.131 지하 필드 조각(under_kit)
 	"strata_wall_a", "strata_wall_b", "strata_wall_c", "sunken_house", "scaffold", "great_conduit", "big_shroom_a", "big_shroom_b"]   # g1.3.96 이끼 낀 거목   # g1.3.77 야영지 2판   # g1.3.59 룬 공학 유적. g1.3.33: 고원 수로 조각은 높이 1m 아래라 가림 목록에서 뺌
 
@@ -194,6 +213,8 @@ const GROUND := {
 	# 큰 판 테두리·상감은 floor_runes.gdshader가 그린다
 	"vault": {"alb": 64, "a": "stone_block", "b": "stone_block", "sa": 3.2, "sb": 5.0, "ta": Color(0.33, 0.33, 0.36),
 		"tb": Color(0.3, 0.3, 0.33), "mix": 0.3, "macro": 0.15, "sat": 0.2},
+	"hall": {"alb": 92, "a": "stone_floor", "b": "stone_floor", "sa": 3.6, "sb": 5.2, "ta": Color(0.44, 0.43, 0.42),
+		"tb": Color(0.4, 0.385, 0.37), "mix": 0.18, "macro": 0.24, "sat": 0.3},   # g1.3.178 수도원 안 판석
 	"rift": {"alb": 85, "a": "ground_dirt", "b": "stone_floor", "sa": 3.0, "sb": 3.4, "ta": Color(0.42, 0.34, 0.44),
 		"tb": Color(0.34, 0.28, 0.36), "mix": 0.35, "macro": 0.35, "sat": 0.55},
 	# g1.3.126 지하 필드(꺼진 들판 밑, 지하 컨셉 기준서 v1): 동굴 바닥 = 축축한 어두운 흙과 돌가루(시안 c01·c03 갱도 바닥) ·
@@ -209,6 +230,34 @@ const GROUND := {
 	"outer": {"alb": 95, "a": "ground_dirt", "b": "ground_moss", "sa": 3.2, "sb": 4.0, "ta": Color(0.32, 0.315, 0.305),
 		"tb": Color(0.27, 0.28, 0.255), "mix": 0.3, "macro": 0.3, "sat": 0.3},
 }
+
+## 건물 바닥(g1.3.200, hall_floor.gdshader): 이름 → [무늬 번호, 질감, 바탕색 목표, 색조, 질감 길이(m), 채도]
+const HALL_FLOOR := {
+	"slab": [0, "stone_block", 98.0, Color(0.44, 0.435, 0.43), 2.6, 0.2],
+	"ring": [1, "stone_block", 92.0, Color(0.42, 0.42, 0.425), 2.6, 0.16],
+	"altar": [1, "stone_block", 62.0, Color(0.33, 0.33, 0.355), 4.4, 0.12],
+	"plank": [2, "plank", 84.0, Color(0.46, 0.41, 0.36), 1.0, 0.45],
+	"ancient": [3, "stone_block", 60.0, Color(0.33, 0.33, 0.36), 5.0, 0.12],
+	"brick": [4, "stone_floor", 88.0, Color(0.46, 0.41, 0.38), 1.6, 0.35],
+}
+const HALL_FLOOR_SHADER: Shader = preload("res://src/view/shaders/hall_floor.gdshader")
+
+func hall_floor(style: String, center: Vector2, ash: float, disc := 0.0) -> ShaderMaterial:
+	var d: Array = HALL_FLOOR.get(style, HALL_FLOOR["slab"])
+	var m := ShaderMaterial.new()
+	m.shader = HALL_FLOOR_SHADER
+	m.set_shader_parameter("mode", int(d[0]))
+	m.set_shader_parameter("albedo_a", _tex(str(d[1]), "diff"))
+	m.set_shader_parameter("normal_a", _tex(str(d[1]), "nor"))
+	m.set_shader_parameter("noise_rg", load(TEX + "noise_rg.png") as Texture2D)
+	m.set_shader_parameter("tint", albedo_tint(str(d[1]), d[3] as Color, float(d[2])))
+	m.set_shader_parameter("tex_s", float(d[4]))
+	m.set_shader_parameter("sat", float(d[5]))
+	m.set_shader_parameter("center", center)
+	m.set_shader_parameter("ash", ash)
+	m.set_shader_parameter("disc", disc)
+	return m
+
 
 ## 땅 덮개(g1.3.98 — 시안 a01 「잿빛 들판」 누렇게 시든 풀 · a02 룬 이끼 숲의 어두운 이끼 바닥 · a08 광산 길 자갈,
 ## 6단계 월드 설계 「들판 마른 풀·흙길 / 숲 이끼 / 광산 자갈」): 지도 구역(areas cover)마다 바닥 위에 덮는 질감(cover.gdshaderinc).
