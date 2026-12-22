@@ -6,6 +6,7 @@ extends Entity
 ## 수치는 balance.json의 player·controls·world·dash·combo에서 시작할 때 한 번 읽는다.
 ## 타격 판정(누가 맞나)은 World가 한다: 타격 순간이면 strike(지금 타 번호, 0부터)가 0 이상.
 
+const AFTER_T := 2.0   ## 버팀·되받음 장비 룬이 이어지는 시간(초) — 시트 04 「장비_룬줄」
 var speed: float
 var accel_tau: float
 var turn_rate: float      ## 라디안/초. 반 바퀴(π)를 turn_time에 돈다.
@@ -54,6 +55,8 @@ var dash_cd: float
 var dash_cd_t: float = 0.0
 var dash_dir := Vector2.RIGHT
 var iframe_t: float = 0.0       ## 남은 무적 시간
+var brace_t: float = 0.0        ## 장비 「버팀」: 맞은 뒤 받는 피해가 줄어드는 남은 시간(g1.3.209)
+var riposte_t: float = 0.0      ## 장비 「되받음」: 회피 뒤 주는 피해가 느는 남은 시간
 var flask_charges: int = 0
 var flask_max: int = 0
 var flask_heal: float = 0.0     ## 최대 체력 대비
@@ -251,9 +254,12 @@ func refresh_stats(full: bool = false) -> void:
 ## 고대 유물 고유 룬을 기술 정의에 얹는다(원본에서 다시 — 끼우고 뺄 때마다).
 func apply_gear() -> void:
 	var mods := growth.gear_mods()
+	var area := growth.gear("area")   # 장비 「넓힘」: 기술 넓이(반지름·폭) × (1 + area)
 	for k: StringName in _skills_src:
 		var mine: Array = mods.filter(func(m: Dictionary) -> bool: return str(m.get("skill", "")) == str(k))
 		skills[k] = Gear.apply_mods(_skills_src[k], mine)
+		if area > 0.0:
+			Gear.scale_area(skills[k], 1.0 + area)
 
 
 ## 이 기술을 지금 쓸 수 있나(성장: 칸이 열렸고 배웠나). 정의가 없으면 false.
@@ -304,6 +310,8 @@ func tick(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 	_skill_buf -= dt
 	dash_cd_t = maxf(dash_cd_t - dt, 0.0)
 	iframe_t = maxf(iframe_t - dt, 0.0)
+	brace_t = maxf(brace_t - dt, 0.0)
+	riposte_t = maxf(riposte_t - dt, 0.0)
 	hurt_flash += dt
 	_attack_buf -= dt
 	_dash_buf -= dt
@@ -515,9 +523,11 @@ func _start_dash(cmd: PlayerCmd) -> void:
 	dash_dir = d.normalized() if d.length_squared() > 0.04 else Vector2.from_angle(facing)
 	act = Act.DASH
 	act_t = 0.0
-	dash_cd_t = dash_cd
+	dash_cd_t = dash_cd * maxf(1.0 - growth.gear("dash_cd"), 0.5)   # 장비 「가벼움」
 	iframe_t = dash_iframe
 	_dash_buf = -1.0
+	if growth.gear("after_dash_dmg") > 0.0:
+		riposte_t = AFTER_T
 	attack_target = -1
 	path.clear()
 	facing = dash_dir.angle()
@@ -781,7 +791,9 @@ func is_calm() -> bool:
 func take_hit(amount: float) -> bool:
 	if act == Act.DOWN or iframe_t > 0.0:
 		return false
-	amount *= maxf(1.0 - growth.oath("guard") - growth.gear("guard"), 0.1)   # 수호의 맹세 · 장비 성벽 룬
+	amount *= maxf(1.0 - growth.oath("guard") - growth.gear("guard") - (growth.gear("after_hit_guard") if brace_t > 0.0 else 0.0), 0.1)   # 수호의 맹세 · 장비 성벽 · 버팀 룬
+	if growth.gear("after_hit_guard") > 0.0:
+		brace_t = AFTER_T
 	if guarding():   # 잿빛 방벽(파수꾼 E): 받는 피해를 줄이고, 버티는 만큼 불씨가 가득 찬다(받아치기 세짐)
 		amount *= 1.0 - float(skills[skill_key].get("guard_reduce", 0.7))
 		guard_hits += 1
@@ -825,8 +837,9 @@ func drink() -> bool:
 	if flask_charges <= 0 or act == Act.DOWN or hp >= hp_max:
 		return false
 	flask_charges -= 1
-	_heal_left += hp_max * flask_heal
-	_heal_rate = hp_max * flask_heal / maxf(flask_time, 0.05)
+	var heal := hp_max * flask_heal * (1.0 + growth.gear("flask"))   # 장비 「머금음」
+	_heal_left += heal
+	_heal_rate = heal / maxf(flask_time, 0.05)
 	return true
 
 

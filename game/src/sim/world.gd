@@ -891,7 +891,32 @@ func out_k(e: Enemy, src: String, key: StringName) -> float:
 		k *= g.vessel_k() * (1.0 + g.gear("vessel"))
 	elif src == "combo":
 		k *= 1.0 + g.gear("atk")
+	# 장비 룬(g1.3.209 — 시트 04 장비_룬줄): 겨눔(정예·이름 있는 적·보스) · 쓸기(둘레 적 여섯 넘음) · 되받음(회피 뒤 2초)
+	if g.gear("elite_dmg") > 0.0 and (e.rank in ["elite", "named", "boss"] or e.heavy()):
+		k *= 1.0 + g.gear("elite_dmg")
+	if g.gear("crowd_dmg") > 0.0 and crowd_n() > CROWD_N:
+		k *= 1.0 + g.gear("crowd_dmg")
+	if player.riposte_t > 0.0:
+		k *= 1.0 + g.gear("after_dash_dmg")
 	return k
+
+
+const CROWD_N := 6
+const CROWD_R := 6.0
+var _crowd_at := -1.0
+var _crowd := 0
+
+
+## 내 둘레 CROWD_R m 안의 살아 있는 적 수(한 틱에 한 번만 셈).
+func crowd_n() -> int:
+	if _crowd_at == time:
+		return _crowd
+	_crowd_at = time
+	_crowd = 0
+	for e: Enemy in enemies:
+		if e.targetable() and e.pos.distance_squared_to(player.pos) <= CROWD_R * CROWD_R:
+			_crowd += 1
+	return _crowd
 
 
 ## 받는 피해 배수(레벨 차).
