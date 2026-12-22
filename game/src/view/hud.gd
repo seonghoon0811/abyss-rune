@@ -487,7 +487,7 @@ func on_events(list: Array[Dictionary]) -> void:
 					_fade_zone_banner()
 				_set_zone(str(e["name"]))
 				if int(e.get("hold_left", -1)) > 0:
-					_say("사슬 약탈단 거점 · 무리를 모두 쓰러뜨리면 되찾는다 · 남은 무리 %d" % int(e["hold_left"]))
+					_say("%s · 무리를 모두 쓰러뜨리면 되찾는다 · 남은 무리 %d" % [str(e["name"]), int(e["hold_left"])])
 			&"record_read":
 				_rec_title.text = "%s · %s" % [str(e["title"]), str(e["place"])]
 				# 어절 단위로 직접 줄바꿈(엔진 줄바꿈은 한글 글자 사이에서도 끊음 — "두 배\n로")

@@ -109,7 +109,6 @@ var burn_t: float = 0.0          ## 룬 변형 잿불: 남은 불탐 시간(피�
 var burn_dps: float = 0.0        ## 초당 불탐 피해
 var burn_tick: float = 0.0
 var burn_spread: float = 0.0     ## 옮겨붙는 불(룬 변화 burn_spread): 타다 쓰러지면 이 반지름(m) 안 적에게 불이 옮음
-var halt_t: float = 0.0          ## 멈추라는 신호를 받음(봉화지기의 불 둘, g1.3.329): 남은 시간 동안 걷지도 치지도 않는다
 var frozen_t: float = 0.0        ## 얼음(룬 변화 freeze·shatter, g1.3.195): 남은 언 시간 — 걷기·공격 멈춤(정예 절반, 보스는 안 얼고 20% 느려짐)
 var shatter_amt: float = 0.0     ## 언 채로 쓰러지면 둘레로 튀는 얼음 피해(서릿발·살얼음)
 var shatter_r: float = 0.0
@@ -422,16 +421,6 @@ func freeze(t: float) -> bool:
 	return true
 
 
-## 신호를 보고 멈춰 선다: 하던 공격도 거둔다. 이름 있는 적·보스는 따르지 않는다.
-func halt(t: float) -> void:
-	if state == State.DEAD or rank == "named" or rank == "boss":
-		return
-	halt_t = maxf(halt_t, t)
-	if state in [State.WINDUP, State.RECOVER, State.MOVE]:
-		move = {}
-		_enter(State.CHASE)
-
-
 func frozen() -> bool:
 	return frozen_t > 0.0 and state != State.DEAD
 
@@ -548,14 +537,6 @@ func tick(dt: float, w: World) -> void:
 		speed_now = 0.0
 		strike_now = false
 		return
-	if halt_t > 0.0 and state != State.DEAD:
-		halt_t = maxf(halt_t - dt, 0.0)
-		if state == State.CHASE:
-			speed_now = 0.0
-			strike_now = false
-			state_t += dt
-			_knock(dt, w.nav)
-			return
 	var p0 := pos
 	_tick(dt, w)
 	if root_t > 0.0:   # 묶임: 이 칸의 제 발 움직임(걷기·옆걸음·뛰어들기·밀림)을 모두 되돌림

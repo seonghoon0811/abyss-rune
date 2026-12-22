@@ -690,6 +690,10 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"enemy_tele_cancel":
 				fx.cancel_telegraph(int(e["id"]))
 				toss.cancel(int(e["id"]))
+			&"foe_signal":
+				var sg: EnemyView = _enemy_views.get(int(e["id"]))
+				if sg != null:
+					sg.signal_fires(int(e["n"]), float(e["time"]))
 			&"beast_dusk":
 				_dusk_t = float(e["time"])
 			&"beast_eyes":

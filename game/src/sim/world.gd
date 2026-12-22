@@ -3534,15 +3534,12 @@ func _boss_act(e: Enemy, rq: Dictionary) -> void:
 			if (e.barked & 4) == 0:
 				e.barked |= 4
 				events.push(&"enemy_bark", {"id": e.id, "when": str(rq["when"]), "faction": e.faction, "name": e.name, "named": e.named_id})
-		"rouse":     # 불 셋(봉화지기 오르반): 둘레의 같은 편이 한꺼번에 깨어 달려든다
+		"signal":    # 봉화지기의 불빛(g1.3.329): 하나 = 냄비를 뿌린다 · 둘 = 모두 멈춘다 · 셋 = 군사들이 달려든다. 몸보다 불빛이 먼저 오른다
+			events.push(&"foe_signal", {"id": e.id, "n": int(rq["n"]), "time": float(rq.get("time", 2.6))})
+		"halt":      # 「둘이다, 둘!」: 둘레의 군사들이 그 자리에 멈춰 선다
 			for o in enemies:
-				if o != e and o.state != Enemy.State.DEAD and _same_watch(e, o) and o.pos.distance_to(e.pos) < float(rq.get("r", 20.0)):
-					o.halt_t = 0.0
-					o.wake()
-		"halt":      # 불 둘: 같은 편이 그 자리에 멈춘다
-			for o in enemies:
-				if o != e and o.state != Enemy.State.DEAD and _same_watch(e, o) and o.pos.distance_to(e.pos) < float(rq.get("r", 30.0)):
-					o.halt(float(rq.get("time", 5.0)))
+				if o != e and o.pos.distance_to(e.pos) < float(rq.get("r", 30.0)):
+					o.bow(float(rq.get("time", 1.8)))
 		"dusk":      # 울음에 둘레 빛이 흔들린다(화면만 — 길과 적은 그대로 보인다)
 			events.push(&"beast_dusk", {"id": e.id, "pos": e.pos, "time": float(rq.get("time", 5.0))})
 		"eyes":      # 어둠 속에서 짐승들이 답한다: 눈빛만 켜졌다 꺼진다(때리지 않음)

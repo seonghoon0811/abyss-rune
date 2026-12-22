@@ -41996,7 +41996,7 @@
     -113.0
    ],
    "name": "봉화지기 오르반",
-   "flag": "orban_down",
+   "flag": "orban",
    "faction": "post",
    "mobs": [
     [
@@ -42013,7 +42013,11 @@
      ""
     ],
     [
-     "garrison_archer",
+     "garrison_husk",
+     ""
+    ],
+    [
+     "garrison_husk",
      ""
     ]
    ]
@@ -42698,7 +42702,7 @@
    ],
    "name": "등진 병사들",
    "faction": "post",
-   "need": "m02b_ask&!orban_down",
+   "need": "m02b_ask&!orban",
    "stand": {
     "cols": 5,
     "gap": 1.7,

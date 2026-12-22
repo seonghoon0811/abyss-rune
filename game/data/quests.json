@@ -698,7 +698,7 @@
   "m02b_watch": {
    "quest": "q_m02b",
    "map": "ash_01",
-   "need": "flag:m02b_ask&!flag:orban_down",
+   "need": "flag:m02b_ask&!flag:orban",
    "at": "w_watchdead",
    "r": 12,
    "fold": 18,
@@ -749,7 +749,7 @@
   "m02b_marks": {
    "quest": "q_m02b",
    "map": "ash_01",
-   "need": "flag:m02b_ask&!flag:orban_down",
+   "need": "flag:m02b_ask&!flag:orban",
    "at": "w_rem_post",
    "r": 4,
    "fold": 10,
@@ -763,7 +763,7 @@
   "m02b_orban": {
    "quest": "q_m02b",
    "map": "ash_01",
-   "need": "flag:orban_down&!flag:q_m02b.4",
+   "need": "flag:orban&!flag:q_m02b.4",
    "at": "w_post_named",
    "r": 14,
    "fold": 24,

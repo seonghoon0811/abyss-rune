@@ -191,12 +191,12 @@ func _run_beacon() -> void:
 	q.call("_next")
 	view.map_view.apply_holds(w)
 	q.set("_map_t", 2.0)
-	_put(q.spot("gatekeeper") + Vector2(-0.6, 3.6), q.spot("gatekeeper"))
+	_put(q.spot("gatekeeper") + Vector2(1.5, 2.6), q.spot("gatekeeper"))
 	await _line("m02b_gate", 0)
 	await _shot("01_gate")
 	await _until(func() -> bool: return w.flags.has("m02b_ask"))
 	for s: Array in [["w_rem_mill", "m02b_mill", 0, "02_mill"], ["w_rem_bridge", "m02b_bridge", 1, "03_bridge"], ["w_rem_grave", "m02b_graves", 1, "04_graves"]]:
-		_put(q.spot(str(s[0])) + Vector2(-2.4, 2.4), q.spot(str(s[0])))
+		_put(q.spot(str(s[0])) + (Vector2(-2.4, 2.4) if str(s[0]) != "w_rem_grave" else Vector2(-6.0, -5.0)), q.spot(str(s[0])))
 		await _line(str(s[1]), int(s[2]))
 		await _shot(str(s[3]))
 		await _until(func() -> bool: return q.scene == "")
@@ -212,7 +212,7 @@ func _run_beacon() -> void:
 	w.player.hp = 99999.0
 	w.spawn_enabled = true
 	w.call("_spawn_enemies")
-	_keep(func(e: Enemy) -> bool: return bool((w._pack_specs.get(e.pack, {}) as Dictionary).get("still", false)) or str((w._pack_specs.get(e.pack, {}) as Dictionary).get("flag", "")) == "orban_down")
+	_keep(func(e: Enemy) -> bool: return bool((w._pack_specs.get(e.pack, {}) as Dictionary).get("still", false)) or str((w._pack_specs.get(e.pack, {}) as Dictionary).get("flag", "")) == "orban")
 	_put(q.spot("w_watchdead") + Vector2(-5.0, 4.0), q.spot("w_watchdead"))
 	await _line("m02b_watch", 1)
 	await _shot("07_watch")
@@ -225,11 +225,11 @@ func _run_beacon() -> void:
 		if (o.barked & 4) != 0 and o.state_t > 1.2:
 			break
 	await _shot("08_three")
-	o.hp = o.hp_max * 0.49
+	o.hp = o.hp_max * 0.38
 	for i in 900:
 		w.step(PlayerCmd.new())
 		_give()
-		if w.enemies.any(func(e: Enemy) -> bool: return e.halt_t > 3.5):
+		if w.enemies.any(func(e: Enemy) -> bool: return e.bowed()):
 			break
 	await _shot("09_two")
 	o.hp = 0.0

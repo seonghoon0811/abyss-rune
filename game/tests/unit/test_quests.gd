@@ -624,7 +624,7 @@ func test_act1_beacon_quest() -> void:
 	w.inter.finish_for_test(w, "w_rem_beacon")
 	_run(w, 0.2)
 	check(q.step == 2 and q.target_pos() == q.spot("w_post_named"), "일지 → 첫 초소")
-	# 오르반: 불 셋에 깨고 불 둘에 멈춘다
+	# 오르반: 불 둘에 군사들이 멈춘다
 	var orban: Enemy = null
 	for e: Enemy in _standing(w):
 		if e.named_id == "orban":
@@ -636,9 +636,8 @@ func test_act1_beacon_quest() -> void:
 	w.player.place(w.nav.nearest_walkable(orban.pos + Vector2(-4, 0), 3.0))
 	var mates := _standing(w).filter(func(e: Enemy) -> bool: return e != orban and w.call("_same_watch", orban, e) and e.pos.distance_to(orban.pos) < 20.0)
 	check(mates.size() >= 3, "곁의 군사 %d" % mates.size())
-	w.call("_boss_act", orban, {"do": "rouse", "r": 22.0})
-	check(mates.all(func(e: Enemy) -> bool: return e.state != Enemy.State.IDLE), "불 셋: 모두 깬다")
-	w.call("_boss_act", orban, {"do": "halt", "r": 30.0, "time": 2.0})
+	w.wake_pack(orban)
+	w.call("_boss_act", orban, {"do": "halt", "r": 30.0, "time": 4.0})
 	_run(w, 0.4)
 	var at := {}
 	for e: Enemy in mates:
@@ -649,7 +648,7 @@ func test_act1_beacon_quest() -> void:
 	orban.drop_dead()
 	w.call("_on_kill", orban, Vector2.RIGHT)
 	evs = _run(w, 0.2)
-	check(w.flags.has("orban_down") and w.is_freed("w_post") and w.is_lamp_lit("lamp_fort", "ash_01"), "그가 쓰러지면 초소가 풀리고 봉화가 켜진다")
+	check(w.flags.has("orban") and w.is_freed("w_post") and w.is_lamp_lit("lamp_fort", "ash_01"), "그가 쓰러지면 초소가 풀리고 봉화가 켜진다")
 	check(foes.call().is_empty(), "등진 병사들도 쓰러진다")
 	w.enemies.clear()
 	w.active.clear()
