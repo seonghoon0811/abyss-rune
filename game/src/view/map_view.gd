@@ -994,8 +994,9 @@ func _place_houses() -> void:
 ## 지붕 무너진 집 하나(앞 = 모델 +z가 걷는 곳 쪽). 발자국이 길가 띠(2.4m)에 닿거나 땅이 2m 넘게 기울면 놓지 않는다.
 func _town_house(p: Vector2, out: Vector2, farm := false) -> bool:
 	var k := _vr.randf()
-	var model: String = "town_house_b" if farm and k < 0.6 else ("town_corner" if farm else
-		("town_house_a" if k < 0.5 else ("town_house_b" if k < 0.8 else "town_corner")))
+	# g1.3.261 시대 양식(둥근 평면 마을 — 기준서 2장): 성읍은 둥근 돔 집이 절반 넘게, 농가 띠는 판 지붕 긴 농가가 많게
+	var model: String = ("town_house_b" if k < 0.5 else ("town_house_a" if k < 0.72 else "town_corner")) if farm else \
+		("town_house_a" if k < 0.6 else ("town_house_b" if k < 0.8 else "town_corner"))
 	var yaw := atan2(-out.x, -out.y) + _vr.randf_range(-0.22, 0.22)
 	var s := _vr.randf_range(0.92, 1.08)
 	var bb := kit.aabb(model)
@@ -1004,16 +1005,26 @@ func _town_house(p: Vector2, out: Vector2, farm := false) -> bool:
 	var c := p + ax * (bb.get_center().x * s) + az * (bb.get_center().z * s)
 	var hx := bb.size.x * 0.5 * s
 	var hz := bb.size.z * 0.5 * s
+	var pts: Array[Vector2] = []
+	if model == "town_house_a":
+		# 둥근 집: 네모 발자국 모서리(몸 밖 빈 땅)까지 재면 거의 못 놓였다(g1.3.131 첫 판 3채) → 몸 둘레(처마 3.3m) 여덟 점 + 문 앞 차양
+		pts.append(p)
+		for i in 8:
+			var a := TAU * float(i) / 8.0
+			pts.append(p + Vector2(cos(a), sin(a)) * 3.35 * s)
+		pts.append(p + az * 3.95 * s)
+	else:
+		for a: float in [-1.0, 0.0, 1.0]:
+			for b: float in [-1.0, 0.0, 1.0]:
+				pts.append(c + ax * (hx * a) + az * (hz * b))
 	var lo := INF
 	var hi := -INF
-	for a: float in [-1.0, 0.0, 1.0]:
-		for b: float in [-1.0, 0.0, 1.0]:
-			var q := c + ax * (hx * a) + az * (hz * b)
-			if _dist_at(q) < 2.4 or _in_areas(q) or _in_keep(q, 1.0) or _in_tree(q, 0.5):
-				return false   # 2.4m = 길가 띠(거리 등·낮은 담·무더기, 2.3m까지) 뒤에 선다
-			var hq := terrain.height_at(q) if terrain else 0.0
-			lo = minf(lo, hq)
-			hi = maxf(hi, hq)
+	for q: Vector2 in pts:
+		if _dist_at(q) < 2.4 or _in_areas(q) or _in_keep(q, 1.0) or _in_tree(q, 0.5):
+			return false   # 2.4m = 길가 띠(거리 등·낮은 담·무더기, 2.3m까지) 뒤에 선다
+		var hq := terrain.height_at(q) if terrain else 0.0
+		lo = minf(lo, hq)
+		hi = maxf(hi, hq)
 	if hi - lo > 2.0 or lo < -2.0:
 		return false   # 가장 낮은 모서리에 맞춰 앉힌다 — 오르막(걷는 곳 반대쪽 = 집 뒤)은 비탈에 묻힌 집처럼
 	var basis := Basis(Vector3.UP, yaw).scaled(Vector3(s, s, s))

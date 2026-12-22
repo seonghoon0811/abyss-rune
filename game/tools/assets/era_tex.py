@@ -209,39 +209,74 @@ def lime_plaster() -> None:
 # ------------------------------------------------------------------ 주워 온 고대 합금판
 
 def alloy_plate() -> None:
+    """g1.3.261 고침: 첫 판(g1.3.131)은 게임 거리에서 어두운 잿빛 + 표범 얼룩(0.2~0.5m 산화 꽃·먼지 얼룩의 대비)으로 읽혔다.
+    → 흐린 뼈빛 바탕을 밝게, 얼룩은 넓고 옅게, 대신 고대 것이라는 표시를 '정밀한 곧은 홈'(가공 선)과 판 테두리 줄로 준다.
+    1m 칸마다: 가로 가공 홈 1~2줄(파인 선 + 아래 밝은 모서리) · 가끔 세로 짧은 홈 · 칸 아래쪽 가장자리를 따라 작은 징 줄(겹친 판을 박은 자리)."""
     rng = np.random.default_rng(1313)
-    base = np.array([168, 166, 160], np.float32)
-    low = band_noise(rng, 100, 380)
-    mid = band_noise(rng, 18, 60)
+    base = np.array([186, 184, 176], np.float32)
+    low = band_noise(rng, 140, 480)
+    mid = band_noise(rng, 30, 90)
     fine = band_noise(rng, 2, 5)
-    bloom = np.clip(band_noise(rng, 80, 260) * 1.4 - 0.25, 0, 1)          # 우윳빛 산화 꽃(밝고 거침)
-    dust = np.clip(band_noise(rng, 160, 450) * 1.1 + 0.15, 0, 1)           # 잿빛 먼지·그을음(어두움, 넓고 부드럽게)
-    brush = aniso_noise(rng, 30, 1.5)                                       # 한쪽으로 닳은 결
-    runs = np.clip(aniso_noise(rng, 12, 180) * 1.7 - 0.45, 0, 1)           # 아래로 흐른 줄(v = 아래)
-    pits = np.clip(band_noise(rng, 1.5, 3.5) * 3.2 - 2.4, 0, 1)
-    # 긁힘: 짧고 곧은 밝은 선(방향은 대체로 비슷 — 한쪽으로 끌린 판)
+    patina = np.clip(band_noise(rng, 160, 420) * 1.2 - 0.2, 0, 1)          # 우윳빛 산화(넓고 옅게)
+    dust = np.clip(band_noise(rng, 220, 512) * 1.0 + 0.1, 0, 1)            # 잿빛 먼지(아주 넓고 부드럽게)
+    brush = aniso_noise(rng, 40, 1.5)                                       # 한쪽으로 닳은 결(가로)
+    runs = np.clip(aniso_noise(rng, 10, 200) * 1.6 - 0.5, 0, 1)            # 아래로 흐른 줄(v = 아래)
+    pits = np.clip(band_noise(rng, 1.5, 3.5) * 3.2 - 2.6, 0, 1)
+    # 가공 홈: 1m(N 화소) 칸마다 곧은 선. 감아 그리기(이음매 없음).
+    gv = Image.new("L", (N, N), 0)      # 홈(파인 곳)
+    gl = Image.new("L", (N, N), 0)      # 홈 아래 밝은 모서리
+    dg, dl = ImageDraw.Draw(gv), ImageDraw.Draw(gl)
+    y = int(rng.uniform(N * 0.3, N * 0.6))                # 칸마다 가공 선 한 묶음(두 줄 나란히, 1.6cm 간격)
+    x0 = int(rng.uniform(0, N * 0.25)); x1 = int(x0 + rng.uniform(N * 0.5, N * 0.8))
+    for k, yy in enumerate((y, y + 8)):
+        xe = x1 - 14 * k
+        for ox in (-N, 0, N):
+            dg.line([(x0 + ox, yy), (xe + ox, yy)], fill=255, width=2)
+            dl.line([(x0 + ox, yy + 2), (xe + ox, yy + 2)], fill=255, width=1)
+    ln = int(rng.uniform(40, 80))                        # 끝에서 꺾여 내려가는 짧은 홈 + 끝 마디(꺼진 회로)
+    for ox in (-N, 0, N):
+        dg.line([(x1 + ox, y), (x1 + ox, y + ln)], fill=255, width=2)
+        dl.line([(x1 + ox + 2, y), (x1 + ox + 2, y + ln)], fill=200, width=1)
+        dg.ellipse([x1 + ox - 5, y + ln - 5, x1 + ox + 5, y + ln + 5], outline=255, width=2)
+    groove = blur_wrap(np.asarray(gv, np.float32) / 255.0, 0.6)
+    glint = blur_wrap(np.asarray(gl, np.float32) / 255.0, 0.5)
+    # 칸 아래 가장자리 징 줄(판을 겹쳐 박은 자리) — 게임 거리에선 점선 한 줄로 읽힘
+    rv = Image.new("L", (N, N), 0)
+    dr = ImageDraw.Draw(rv)
+    yb = N - 14
+    for i in range(16):
+        x = (i + 0.5) * N / 16 + rng.uniform(-2, 2)
+        dr.ellipse([x - 4, yb - 4, x + 4, yb + 4], fill=255)
+    rivet = blur_wrap(np.asarray(rv, np.float32) / 255.0, 0.8)
+    seam = np.zeros((N, N), np.float32)
+    seam[N - 3:, :] = 1.0                                # 칸 끝 얇은 이음 선(어둡게)
+    seam = blur_wrap(seam, 0.7)
+    # 긁힘: 짧고 곧은 밝은 선(적게)
     sc = Image.new("L", (N, N), 0)
     d = ImageDraw.Draw(sc)
     main = rng.uniform(0, np.pi)
-    for _ in range(140):
+    for _ in range(60):
         x, y = rng.uniform(0, N), rng.uniform(0, N)
-        a = main + rng.normal(0, 0.35)
-        ln = rng.uniform(10, 60)
-        v = int(rng.uniform(90, 230))
+        a = main + rng.normal(0, 0.3)
+        ln = rng.uniform(10, 50)
+        v = int(rng.uniform(60, 160))
         for ox in (-N, 0, N):
             for oy in (-N, 0, N):
                 d.line([(x + ox, y + oy), (x + np.cos(a) * ln + ox, y + np.sin(a) * ln + oy)], fill=v, width=1)
     scratch = np.asarray(sc, np.float32) / 255.0
-    shade = (1.0 + 0.06 * low + 0.03 * mid + 0.03 * fine + 0.04 * brush)
+    shade = 1.0 + 0.05 * low + 0.025 * mid + 0.02 * fine + 0.03 * brush
     col = base * shade[..., None]
-    col = col * (1 - 0.18 * dust[..., None]) * (1 - 0.1 * runs[..., None]) * (1 - 0.15 * pits[..., None])
-    col = col * (1 - 0.2 * bloom[..., None]) + np.array([192, 192, 186], np.float32) * 0.2 * bloom[..., None]
-    col = col * (1 - 0.3 * scratch[..., None]) + np.array([205, 204, 198], np.float32) * 0.3 * scratch[..., None]
-    col = col * np.array([1.0, 0.995, 0.975], np.float32) * (1 - 0.1 * dust[..., None] * np.array([0.0, 0.3, 0.7], np.float32))
-    h = 0.4 * low + 0.25 * mid + 0.4 * bloom - 1.4 * pits - 0.3 * scratch
-    ao = 1.0 - 0.35 * pits - 0.12 * dust
-    rough = np.clip(0.42 + 0.3 * dust + 0.22 * bloom + 0.08 * fine - 0.18 * scratch, 0.2, 0.95)
-    metal = np.clip(0.55 - 0.4 * dust - 0.3 * bloom + 0.3 * scratch, 0, 1)
+    col = col * (1 - 0.1 * dust[..., None]) * (1 - 0.09 * runs[..., None]) * (1 - 0.12 * pits[..., None])
+    col = col * (1 - 0.08 * patina[..., None]) + np.array([200, 200, 194], np.float32) * 0.08 * patina[..., None]
+    col = col * (1 - 0.15 * scratch[..., None]) + np.array([212, 211, 205], np.float32) * 0.15 * scratch[..., None]
+    col = col * (1 - 0.32 * groove[..., None]) * (1 - 0.4 * seam[..., None])
+    col = col * (1 - 0.35 * rivet[..., None]) + np.array([150, 147, 140], np.float32) * 0.0
+    col = col + 18.0 * glint[..., None]
+    col = col * np.array([1.0, 0.995, 0.975], np.float32) * (1 - 0.08 * dust[..., None] * np.array([0.0, 0.3, 0.7], np.float32))
+    h = 0.3 * low + 0.15 * mid + 0.2 * patina - 1.2 * pits - 0.2 * scratch - 2.2 * groove - 1.5 * seam + 2.0 * rivet
+    ao = 1.0 - 0.3 * pits - 0.08 * dust - 0.35 * groove - 0.3 * seam
+    rough = np.clip(0.5 + 0.25 * dust + 0.15 * patina + 0.06 * fine - 0.15 * scratch - 0.12 * glint, 0.25, 0.95)
+    metal = np.zeros_like(rough)                         # 쓰지 않음(env_uv는 금속 값을 안 읽음 — 어두운 하늘에선 금속이 검게 보였다)
     save("alloy_plate", col, h, 1.4, np.stack([ao, rough, metal], -1))
 
 

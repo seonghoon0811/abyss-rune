@@ -23,8 +23,8 @@ const NOISE_TEX: Texture2D = preload("res://assets/fx/trail_noise.png")   ## 자
 const MATS := {
 	# g1.3.202 거점 집(고대 룬 공학을 물려받아 고쳐 쓰는 사람들): 재벽돌 · 석회벽 · 굽은 합금판 지붕 · 잿빛 천
 	"ash_brick": {"alb": 96, "tex": "ash_brick", "uv": 0.833, "tint": Color(0.6, 0.55, 0.5), "sat": 0.45},
-	"lime_plaster": {"alb": 136, "tex": "lime_plaster", "uv": 0.5, "tint": Color(0.8, 0.78, 0.74), "sat": 0.3},
-	"alloy_plate": {"alb": 116, "uvtex": "alloy_plate", "tint": Color(0.7, 0.7, 0.68), "sat": 0.12, "grime": 0.4},
+	"lime_plaster": {"alb": 150, "tex": "lime_plaster", "uv": 0.5, "tint": Color(0.82, 0.8, 0.76), "sat": 0.3},
+	"alloy_plate": {"alb": 148, "uvtex": "alloy_plate", "tint": Color(0.74, 0.735, 0.71), "sat": 0.14, "grime": 0.35},   # g1.3.261 밝힘(첫 판 116은 게임에서 어두운 양철로 읽힘 — 시대 양식 「흰빛 합금판」)
 	"ash_cloth": {"alb": 84, "tex": "canvas", "uv": 1.1, "tint": Color(0.46, 0.43, 0.4), "sat": 0.3},
 	"ruin_stone": {"alb": 120, "tex": "stone_wall", "uv": 0.42, "tint": Color(0.66, 0.65, 0.63), "sat": 0.55},
 	# g1.3.79: 돌 하나 = 통돌 질감(Poly Haven rock_08). 쌓은 돌벽 질감(stone_wall)은 덩이마다 작은 돌·줄눈이 비쳐 '돌 안의 돌' — 베개·찰흙처럼 읽혔다

@@ -473,7 +473,7 @@ def make_house_a(seed: int):
     c1, c2, c3 = rng.uniform(0, TAU), rng.uniform(0, TAU), rng.uniform(0, TAU)
     _coat_drum(bm, rng, Ro, n, lambda a: 0.74 + 0.45 * max(0.0, math.sin(5 * a + c3)),
                lambda a: top(a) - 0.06,
-               lambda a: (math.sin(3 * a + c1) + 0.6 * math.sin(7 * a + c2) > -0.35) and not _ang_in(a, fall[0], fall[1]),
+               lambda a: (math.sin(3 * a + c1) + 0.6 * math.sin(7 * a + c2) > -0.85) and not _ang_in(a, fall[0], fall[1]),   # 회벽을 넓게(첫 판은 벽돌만 보였다)
                holes)
     # 문: 검은 나무 문설주 + 고대 석판 상인방 + 문턱 석판, 문 위 일식 고리 원반
     for a in door:
@@ -551,7 +551,7 @@ def make_house_a(seed: int):
     _ring(bm, Vector((0, 0, za + 0.42)), Vector((1, 0, 0)), Vector((0, 1, 0)), 0.21, 0.045, 0.04, 10, AP)
     # 꺼진 쪽: 처마에 걸린 판 · 벽에 기대 미끄러진 판 · 집 안 무너진 무더기 · 떨어진 판 · 탄 서까래 · 밖에 흩어진 벽돌
     am = (fall[0] + fall[1]) / 2
-    _lean_plate(bm, rng, Vector((math.cos(am + 0.35), math.sin(am + 0.35), 0)) * (Ro + 0.85), am + 0.35 + math.pi, 0.36, 1.15, 2.4)
+    _lean_plate(bm, rng, Vector((math.cos(am + 0.35), math.sin(am + 0.35), 0)) * (Ro + 0.55), am + 0.35 + math.pi, 0.3, 1.15, 2.2)
     cin = Vector((math.cos(am), math.sin(am), 0)) * 1.25
     _debris(bm, rng, cin.x, cin.y, 1.3, 1.1, 12)
     _bricks(bm, rng, cin.x, cin.y, 1.4, 1.2, 10)
@@ -559,9 +559,9 @@ def make_house_a(seed: int):
     _loose_plate(bm, rng, cin + Vector((-0.6, 0.5, 0.42)), am - 0.8, -0.25, 0.3, 1.0, 1.4)
     _fallen_beam(bm, rng, cin + Vector((-0.4, -0.2, 0.75)), 2.6, am + 1.2, 0.42, 0.13)
     _fallen_beam(bm, rng, cin + Vector((0.5, 0.4, 0.3)), 2.0, am - 0.5, 0.1, 0.12)
-    cout = Vector((math.cos(am), math.sin(am), 0)) * (Ro + 0.9)
-    _bricks(bm, rng, cout.x, cout.y, 1.2, 1.0, 16)
-    _debris(bm, rng, cout.x, cout.y, 0.9, 0.7, 5, 0.8)
+    cout = Vector((math.cos(am), math.sin(am), 0)) * (Ro + 0.5)   # 밖에 흩은 벽돌은 벽 곁에만(첫 판은 7×8m로 퍼져 들판 가장자리에 3채밖에 못 놓였다)
+    _bricks(bm, rng, cout.x, cout.y, 0.8, 0.6, 12)
+    _debris(bm, rng, cout.x, cout.y, 0.6, 0.45, 4, 0.8)
     # 문 앞 잿빛 천 차양(기둥 둘 · 가로대 · 처진 천, 오른쪽 끝은 찢겨 짧음)
     fy = -Ro - 0.86
     for x in (-0.85, 0.85):
@@ -581,7 +581,7 @@ def make_house_a(seed: int):
     # 왼쪽 뒤 벽에 기대 둔 주운 판 더미
     for j in range(3):
         ab = 2.55 + j * 0.24
-        _lean_plate(bm, rng, Vector((math.cos(ab), math.sin(ab), 0)) * (Ro + 0.6 - j * 0.05), ab + math.pi, 0.34 + j * 0.03,
+        _lean_plate(bm, rng, Vector((math.cos(ab), math.sin(ab), 0)) * (Ro + 0.42 - j * 0.05), ab + math.pi, 0.3 + j * 0.03,
                     rng.uniform(0.85, 1.1), rng.uniform(1.4, 1.9))
     return _finish("town_house_a", bm)
 
