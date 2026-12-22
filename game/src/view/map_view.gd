@@ -13,7 +13,7 @@ extends Node3D
 const LOOKS := {
 	"grass": 0.00, "farm": 0.004, "stone": 0.012, "ash": 0.002, "trail": 0.02, "road": 0.03, "crypt": 0.0,
 	"yard": 0.001, "glowmoss": 0.001, "dig": 0.003, "mine": 0.0, "vault": 0.0, "rift": 0.0,
-	"cave": 0.0015, "cavegrass": 0.0, "ancient": 0.006,   # g1.3.126 지하 필드
+	"hall": 0.009, "cave": 0.0015, "cavegrass": 0.0, "ancient": 0.006,   # g1.3.126 지하 필드
 }
 const DIST_CELL := 2.0          ## 가장자리 거리장 칸 크기(m)
 const DIST_MAX := 18.0          ## 이 거리까지 꾸민다
@@ -24,7 +24,7 @@ const TREES := ["dead_tree_a", "dead_tree_b", "dead_tree_c"]
 const PINES := ["dead_pine_a", "dead_pine_b", "dead_pine_c"]   ## 숲 가장자리를 빽빽하게 메우는 죽은 침엽수(g1.2.2)
 const ROCKS_BIG := ["rock_dark_a", "rock_dark_b", "boulder_big"]
 const ROCKS_OUTCROP := ["boulder_big", "rock_grey"]   ## 바위 고원 노두(g1.3.129) — 잿빛 바위 둘
-const STYLES := ["rocks", "forest", "ruin", "cliff", "camp", "town", "farm", "cave"]   # g1.3.131 cave = 지하 필드 지층 벽   ## 가장자리 꾸밈 방식(MapShape.edge), 번호 = 거리장 칸 값
+const STYLES := ["rocks", "forest", "ruin", "cliff", "camp", "town", "farm", "cave", "hall"]   # hall = 건물 벽(HallView, g1.3.178) · g1.3.131 cave = 지하 필드 지층 벽   ## 가장자리 꾸밈 방식(MapShape.edge), 번호 = 거리장 칸 값
 ## g1.3.129 R1 잿빛 폐허(월드 설계 v2 8장 · 시안 a01·a07): 성읍(town) = 지붕 무너진 집·골목 아치·거리 등·우물,
 ## 농가(farm) = 말라 죽은 밭·부서진 울타리·짚더미·외딴 맨가지 나무. 숲(forest)은 북쪽 숲 어귀(R2 문)에만.
 const TOWN_HOUSES := ["town_house_a", "town_house_b", "town_corner"]
@@ -39,8 +39,7 @@ const LANTERN_AT := Vector3(0.64, 1.9, 0.0)              ## 룬 등불 모델 �
 var npcs: Array[CharacterModel] = []   ## 야영지 사람들(tick_npcs가 거리로 켜고 끔)
 var _npc_on: Array[bool] = []      ## 보여도 되는 사람인가(거점 해방 뒤에 오는 사람은 처음엔 false, g1.3.70)
 var animals: Array[CampAnimal] = []   ## 야영지 짐승(g1.3.91, 지도 데이터 props m="animal") — 사람처럼 가까이만 움직임
-var _npc_until: Array[String] = []  ## 이 일(사슬 우리 부수기 등, g1.3.126)이 일어나면 사라지는 사람(갇힌 사람)
-var _npc_after: Array[String] = []  ## 이 구역(거점)을 되찾은 뒤에 오는 사람이면 그 구역 id
+var _npc_src: Array[Dictionary] = []    ## 사람마다 지도 데이터(after·until·group — World.shown이 봄, g1.3.201)
 var _hold_props: Array[Array] = []  ## [노드, 구역 id] — 거점을 되찾으면 사라지는 것(약탈단 깃발)
 var _pit_n := 0                     ## 숯불 바닥 수(자리마다 다른 숯 모양 씨앗, g1.3.99)
 var _npc_routine: Array[PackedStringArray] = []   ## 사람마다 돌려 가며 하는 동작(첫째가 바탕, g1.3.40)
@@ -96,6 +95,8 @@ static var darkness := true
 var map: MapDef
 var nav: NavGrid
 var kit := EnvKit.new()
+var below: MapDef                    ## 등탑 위에서 내려다보이는 아래 지도(g1.3.178) — 짓기 전에 WorldView가 넣는다
+var halls: HallView                  ## 안팎이 한 지도인 건물(g1.3.178) — 없으면 null
 var inter_view: InteractView          ## 탐험 상호작용 그림(g1.3.126)
 var cam_dir := Vector2(0, 1)   ## 땅 위에서 본 '카메라 쪽' 방향(지도 좌표, y = 남쪽). 카메라 yaw로 정한다
 var _vr := RandomNumberGenerator.new()
@@ -135,22 +136,32 @@ func build(m: MapDef, grid: NavGrid) -> void:
 	_taken.clear()
 	_pools.clear()
 	_houses.clear()
+	halls = null
+	if not m.buildings.is_empty():
+		halls = HallView.new()
+		halls.prepare(m)
+		add_child(halls)
 	_build_inside()
 	_build_void()
 	_build_distance()   # g1.3.98: 바닥보다 먼저 — 바닥 꼭짓점 색에 땅 덮개 무게(_cover_w)를 넣는다
 	if map.kind == "dungeon":
-		_build_dungeon_shell()
+		if halls == null:   # 건물이 있는 지하·높은 곳(g1.3.178)은 바닥·벽도 HallView가 짓는다
+			_build_dungeon_shell()
+		if below != null:
+			_build_below()
 	else:
 		_build_ground()
 		_build_paving()
 	_build_terrain()
 	_build_edges()
 	_build_blocks()
+	if halls != null:
+		halls.build(self, m)
 	if dressing:
 		_build_roads()
 		_build_props()
 		_build_scatter()
-		if map.kind == "dungeon":
+		if map.kind == "dungeon" and halls == null:
 			_build_theme_dressing()
 	_build_landmarks()
 	_build_fire_shadows()
@@ -164,6 +175,24 @@ func build(m: MapDef, grid: NavGrid) -> void:
 	_seal_edges()
 	_flush_batches()
 	_build_candles()
+
+
+const BELOW_Y := -17.0       ## 등탑 위에서 내려다본 아래 땅 높이
+
+## 등탑 위(theme tower, g1.3.178): 아래에 수도원 지붕들이 안개에 잠겨 내려다보인다. 두 지도의 좌표가 같아 그대로 겹친다.
+func _build_below() -> void:
+	var hv := HallView.new()
+	hv.position.y = BELOW_Y
+	add_child(hv)
+	hv.build_roofs(self, below)
+	var mesh := PlaneMesh.new()
+	mesh.size = Vector2(260, 260)
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.position.y = BELOW_Y
+	mi.material_override = kit.ground("outer", "far")
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
 
 
 # ------------------------------------------------------------------ 바닥
@@ -216,6 +245,8 @@ func _in_areas(p: Vector2) -> bool:
 
 
 func _build_void() -> void:
+	if map.theme == "tower":
+		return
 	var mesh := PlaneMesh.new()
 	mesh.size = map.bounds.size + Vector2(2.0, 2.0) * (DIST_MAX + 30.0)
 	mesh.subdivide_width = 8
@@ -657,7 +688,7 @@ func compute_terrain() -> void:
 			pits.append(Vector3(float(lm["at"][0]), float(lm["at"][1]), float(lm["r"])))
 	terrain = FieldTerrain.new()
 	terrain.compute(_dist, _src, _style, _dist_origin, _dist_w, _dist_h, STYLES.find("camp"),
-		PackedInt32Array([STYLES.find("forest"), STYLES.find("town"), STYLES.find("farm")]), flat, TERRAIN_REACH, pits, STYLES.find("cave"))
+		PackedInt32Array([STYLES.find("forest"), STYLES.find("town"), STYLES.find("farm")]), flat, TERRAIN_REACH, pits, STYLES.find("cave"), STYLES.find("hall"))
 
 
 func _build_edges() -> void:
@@ -726,8 +757,13 @@ func _in_tree(p: Vector2, margin: float) -> bool:
 	return false
 
 
+## 건물(HallView)에서 r m 안인가 — 바깥 꾸밈이 벽·지붕을 뚫고 서지 않게(g1.3.178).
+func _near_hall(p: Vector2, r: float) -> bool:
+	return halls != null and halls.depth(p) > -r
+
+
 func _edge_band(p: Vector2, d: float, style: String, low: bool) -> void:
-	if style == "camp":
+	if style == "camp" or style == "hall" or _near_hall(p, 3.4):
 		return
 	var r := _vr.randf()
 	match style:
@@ -1008,6 +1044,10 @@ func _edge_rock(p: Vector2, low: bool) -> void:
 
 
 func _outer_piece(p: Vector2, d: float, style: String) -> void:
+	if _near_hall(p, 4.6):
+		return
+	if style == "hall":
+		style = "ruin"
 	var camp := style == "camp"
 	if camp:
 		# 야영지 담 밖: 담(두께 1.2m)에서 조금 떨어져 성긴 죽은 숲(빈터 안 요새). 그 너머는 검은 안개가 덮어서
@@ -1255,8 +1295,10 @@ func _seal_edges() -> void:
 				_seal_inner(p)
 				continue
 			var style := _style_at(p)
-			if style == "camp":
-				continue
+			if style == "camp" or _near_hall(p, 1.75):
+				continue   # 건물 벽(두께 1.2m)이 이미 막고 있다
+			if style == "hall" or _near_hall(p, 3.4):
+				style = "rocks"
 			_seal_piece(p, style, _occludes(p, 6.0) or _in_keep(p, 8.0))
 	seal_ms = Time.get_ticks_msec() - t0
 
@@ -1274,9 +1316,10 @@ func _seal_piece(p: Vector2, style: String, low: bool) -> void:
 				var length := _vr.randf_range(2.4, 3.4)
 				var h := _vr.randf_range(0.7, 1.0) if low else _vr.randf_range(1.1, 2.0)
 				_ruin_piece(p + out * 0.45, atan2(-tan.y, tan.x), length, h, _vr.randf_range(0.7, 0.9))
-				_cover_disc(p + out * 0.45, tan, length * 0.5, 0.6)
-				seal_count += 1
-				return
+				if _batch_total() > before:   # g1.3.200: 비탈에 걸쳐 못 세운 담도 메운 것으로 쳐서 빈 채로 남았다 → 바위로
+					_cover_disc(p + out * 0.45, tan, length * 0.5, 0.6)
+					seal_count += 1
+					return
 			_place_batch(ROCKS_LO[_vr.randi() % ROCKS_LO.size()], at, wid, _vr.randf_range(0.6, 1.0) if low else _vr.randf_range(0.9, 1.6),
 				_vr.randf_range(0, TAU), -0.1, not low)
 		"forest":
@@ -1305,9 +1348,10 @@ func _seal_piece(p: Vector2, style: String, low: bool) -> void:
 				var length := _vr.randf_range(2.4, 3.4)
 				_ruin_piece(p + out * 0.45, atan2(-tan.y, tan.x), length, _vr.randf_range(0.6, 0.9) if low else _vr.randf_range(0.8, 1.3),
 					_vr.randf_range(0.6, 0.8))
-				_cover_disc(p + out * 0.45, tan, length * 0.5, 0.6)
-				seal_count += 1
-				return
+				if _batch_total() > before:   # g1.3.200: 비탈에 걸쳐 못 세운 담도 메운 것으로 쳐서 빈 채로 남았다 → 바위로
+					_cover_disc(p + out * 0.45, tan, length * 0.5, 0.6)
+					seal_count += 1
+					return
 			if r < 0.8:
 				var length := _vr.randf_range(4.2, 5.2)
 				var c := p + out * 0.3
@@ -1343,6 +1387,10 @@ func _seal_piece(p: Vector2, style: String, low: bool) -> void:
 
 ## 지하 바닥 안 막힘의 빈 가장자리: 테마에 맞는 작은 덩어리(묘역 돌무더기 · 광산 바위 · 공방 룬 결정 · 균열 비틀린 가시)
 func _seal_inner(p: Vector2) -> void:
+	if halls != null:
+		# 건물 안(g1.3.200): 막는 것이 가구·선반이라 그 자체가 보인다 — 밑에 돌무더기를 두르지 않는다
+		_cover_disc(p, Vector2.RIGHT, 0.6, 0.6)
+		return
 	var before := _batch_total()
 	var wid := _vr.randf_range(0.9, 1.3)
 	match map.theme:
@@ -2441,7 +2489,7 @@ func _build_scatter() -> void:
 			var p := Vector2(x + _vr.randf_range(-0.6, 0.6), y + _vr.randf_range(-0.6, 0.6))
 			x += step
 			var look := _look_at(p)
-			if look == "" or not nav.inside_raw(p):
+			if look == "" or not nav.inside_raw(p) or _near_hall(p, 0.0):
 				continue
 			var edge := 0.0
 			for o: Vector2 in [Vector2(2.5, 0), Vector2(-2.5, 0), Vector2(0, 2.5), Vector2(0, -2.5)]:
@@ -2555,6 +2603,8 @@ var _spin_t := 0.0
 func _build_props() -> void:
 	for pr in map.props:
 		var model := str(pr["m"])
+		if model == "ab_none":
+			continue   # 불만 있는 자리(HallView._build_fires)
 		if model == "npc":
 			_npc(pr)
 			continue
@@ -2567,13 +2617,14 @@ func _build_props() -> void:
 		if pr.has("pool"):
 			var pa: Array = pr["pool"]   # 빛 웅덩이(g1.3.74 지하 기록 조각): [반지름, 세기(w — 100 이상 청록, 음수 자주)]
 			_pools.append(Vector4(at.x, at.y, float(pa[0]), float(pa[1])))
+		var fixed := not (pr.has("group") or pr.has("after") or pr.has("until"))   # 묶음으로 굽지 않고 따로 놓을 것(나타나고 사라지고 옮김)
 		if model == "light_pool":
 			continue   # 빛 웅덩이만(g1.3.190 던전 방 무더기 앞) — 모델 없음
-		if model in ["rubble_a", "rubble_b", "ruin_beam", "curb_stones"]:
+		if fixed and model in ["rubble_a", "rubble_b", "ruin_beam", "curb_stones"]:
 			var bb := kit.aabb(model)
 			_place_batch(model, at, w if w > 0.0 else maxf(bb.size.x, bb.size.z), -1.0, yaw, -0.05)
 			continue
-		if model in ROADSIDE:
+		if fixed and model in ROADSIDE:
 			# 길가 이야기 소품(g1.3.6): 묶음으로(같은 모델은 조각 칸마다 그리기 1번). 사당은 앞 촛불 밑 빛 웅덩이
 			_place_batch(model, at, -1.0, kit.aabb(model).size.y, yaw, -0.02)
 			if model == "wayside_shrine":
@@ -2600,15 +2651,33 @@ func _build_props() -> void:
 			_shadow_proxy(n, model)
 		if model in ENTERABLE:
 			_register_house(n, model, at, yaw)
+		if model in WIDE_FADE:
+			_wide_fade(n, float(WIDE_FADE[model]))
 		if pr.has("id"):
 			lamps[str(pr["id"])] = n   # 귀환 등불(규칙의 표식 type "lamp"와 같은 id)
-		if pr.has("until"):
-			_hold_props.append([n, str(pr["until"])])
+		if pr.has("until") or pr.has("after") or pr.has("group"):
+			_hold_props.append([n, pr])
 		if model == "rune_lamp" and bool(pr.get("lit", false)):
 			_light_lamp(n, not bool(pr.get("glow_only", false)))
 		elif model == "rune_lamp" and map.kind == "dungeon":
 			_pools.append(Vector4(at.x, at.y, 2.2, 0.6))   # 던전 어둠 속 꺼진 등불: 바닥에 희미한 룬 빛만(찾을 수 있게, 불빛 수 그대로)
-		_prop_light(model, pr, at, yaw)
+		if fixed:
+			_prop_light(model, pr, at, yaw)
+		if pr.has("glow"):
+			_hang_light(n, pr["glow"])
+
+
+## 소품에 매단 등불(g1.3.201 거점 등불·상단 등): glow = [높이, 밝기, 범위(, 종류 "rune"·"ember")]. 소품이 숨거나 옮겨지면 빛도 같이 간다.
+func _hang_light(n: Node3D, g: Array) -> void:
+	var l := OmniLight3D.new()
+	l.position = Vector3(0, float(g[0]), 0) / n.scale
+	l.light_color = LAMP_LIGHT if g.size() < 4 or str(g[3]) == "rune" else FireFx.LIGHT[str(g[3])]
+	l.light_energy = float(g[1])
+	l.omni_range = float(g[2])
+	l.omni_attenuation = 1.2
+	l.shadow_enabled = false
+	l.set_meta("flicker", float(g[1]))
+	n.add_child(l)
 
 
 ## 소품 밑면 높이(g1.3.180, 성훈 님 지적 27번 「판잣집이 돌 기단째 땅 위에 떠 있다」): 높낮이 땅에서 발자국(5×5 점) 중
@@ -2648,6 +2717,8 @@ func _animal(pr: Dictionary) -> void:
 	var at := Vector2(float(pr["at"][0]), float(pr["at"][1]))
 	an.place(Vector3(at.x, float(pr.get("y", 0.0)), at.y), deg_to_rad(float(pr.get("yaw", 0.0))))
 	animals.append(an)
+	if pr.has("group"):
+		_hold_props.append([an, pr])
 
 
 ## 야영지 사람(g1.3.3, 지도 데이터 props m="npc"): 주인공과 같은 뼈대의 몸 + 할 일 동작(반복) + 손에 든 것.
@@ -2679,7 +2750,8 @@ func _npc(pr: Dictionary) -> void:
 		var lk: Array = pr["look"]   # [피부 r,g,b, 머리카락 r,g,b(, 1 = 흰 머리 g1.3.87)]
 		cm.tint_look(Color(float(lk[0]), float(lk[1]), float(lk[2])), Color(float(lk[3]), float(lk[4]), float(lk[5])),
 			lk.size() > 6 and float(lk[6]) > 0.5)
-	cm.scale = Vector3.ONE * float(pr.get("size", 1.0))
+	var child := body.begins_with("npc_child")
+	cm.scale = Vector3.ONE * float(pr.get("size", 1.0)) * (CharacterModel.CHILD_SIZE if child else 1.0)
 	cm.play(anim_name, 0.0)
 	if cm.anim.has_animation(anim_name):
 		cm.anim.seek(fmod(float(pr.get("phase", 0.0)), cm.anim.get_animation(anim_name).length), true)
@@ -2690,13 +2762,15 @@ func _npc(pr: Dictionary) -> void:
 	_npc_routine.append(routine)
 	_npc_rng.seed = hash(str(pr["at"]))
 	_npc_next.append(0.0)   # 처음 보일 때 정한다(tick_npcs)
-	_npc_after.append(str(pr.get("after", "")))
-	_npc_until.append(str(pr.get("until", "")))
-	_npc_on.append(not pr.has("after"))
+	_npc_src.append(pr)
+	_npc_on.append(not pr.has("after") and not pr.has("group"))
 	_npc_name.append(str(pr.get("name", "")))
 	_npc_talk.append(str(pr.get("talk", "")))
 	var low := anim_name.begins_with("sit") or anim_name.begins_with("kneel")
-	_npc_head.append((1.3 if low else 2.0) * float(pr.get("size", 1.0)))
+	_npc_head.append((1.3 if low else 2.0) * float(pr.get("size", 1.0)) * (0.72 if child else 1.0))
+	if pr.has("loop"):
+		_loops[npcs.size()] = pr["loop"]
+		cm.anim.speed_scale = float((pr["loop"] as Array)[3]) / (float(CharacterModel.STRIDE[anim_name]) * cm.scale.x)
 	var said := PackedStringArray()
 	for l: Variant in pr.get("lines", []):
 		said.append(str(l))
@@ -2705,10 +2779,19 @@ func _npc(pr: Dictionary) -> void:
 	_npc_lines.append(said)
 	_npc_say_i.append(0)
 	_npc_say_next.append(0.0)
-	if pr.has("after"):
+	if pr.has("after") or pr.has("group"):
 		cm.visible = false
 		cm.anim.active = false
 	npcs.append(cm)
+
+
+var _loops: Dictionary = {}   ## 사람 번호 → [가운데 x, y, 반지름, 빠르기, 시작 각](둘레를 도는 아이, g1.3.202)
+
+func _run_loop(i: int, t: float) -> void:
+	var l: Array = _loops[i]
+	var a := float(l[4]) + t * float(l[3]) / float(l[2])
+	npcs[i].position = _v3(Vector2(float(l[0]), float(l[1])) + Vector2.from_angle(a) * float(l[2]))
+	npcs[i].rotation.y = -(a + PI * 0.5)
 
 
 ## 말 걸 수 있는 사람의 모델(talk 키로, InteractView가 테두리·이름표를 붙인다). 없으면 null.
@@ -2776,14 +2859,13 @@ func _tick_talk_turn(dt: float) -> void:
 ## 거점 해방(g1.3.70): 되찾은 구역에 맞춰 풀려난 사람을 보이고(야영지), 약탈단 깃발을 치운다(거점).
 func apply_holds(w: World) -> void:
 	for i in npcs.size():
-		if _npc_after[i] != "":
-			_npc_on[i] = w.is_freed(_npc_after[i], map.id)
-		if _npc_until[i] != "" and w.is_freed(_npc_until[i], map.id):
-			_npc_on[i] = false
+		_npc_on[i] = w.shown(_npc_src[i])
+		if _npc_src[i].has("group") and _npc_on[i]:
+			npcs[i].position = _v3(MapDef.marker_pos(_npc_src[i]) + w.places.shift_of(str(_npc_src[i]["group"])))
 		# 되찾은 거점 이야기를 먼저(g1.3.75): 새로 붙는 말이 있으면 처음부터 다시 — 다음에 다가가면 그 말부터 한다
 		var fresh := PackedStringArray()
 		for zid: Variant in _npc_more[i]:
-			if w.is_freed(str(zid), map.id):
+			if w.happened(str(zid), map.id):
 				for l: Variant in _npc_more[i][zid]:
 					fresh.append(str(l))
 		var now_lines := fresh + _npc_base[i]
@@ -2792,7 +2874,76 @@ func apply_holds(w: World) -> void:
 			_npc_say_i[i] = 0
 			_npc_say_next[i] = 0.0
 	for it: Array in _hold_props:
-		(it[0] as Node3D).visible = not w.is_freed(str(it[1]), map.id)
+		var pr: Dictionary = it[1]
+		var n: Node3D = it[0]
+		n.visible = w.shown(pr)
+		if pr.has("group") and n.visible:
+			var p := MapDef.marker_pos(pr) + w.places.shift_of(str(pr["group"]))
+			n.position = Vector3(p.x, n.position.y, p.y)
+
+
+var _cond_fires: Dictionary = {}   ## 랜드마크 id → [불 묶음, 조건]
+var _towers: Dictionary = {}       ## 거점 id → [불꽃, 불빛, 지금 반지름]
+const TOWER_REACH := 1.55          ## 등탑 불빛 범위 = 안전한 반지름의 몇 배(가장자리까지 바닥이 읽히게)
+
+## 거점 등불과 꺼진 화로를 규칙에 맞춘다(g1.3.202). 부탁이 풀려 빛이 넓어질 때는 2.6초에 걸쳐 번진다.
+func sync_towers(w: World) -> void:
+	for id: String in _cond_fires:
+		var c: Array = _cond_fires[id]
+		_show_fire(c[0], w.happened(str(c[1])), 1.0)
+	for mk in map.markers_of("settle"):
+		if not mk.has("top"):
+			continue
+		var id := str(mk["id"])
+		var r := w.places.light_r(mk)
+		if not _towers.has(id):
+			var n := Node3D.new()
+			var p := MapDef.marker_pos(mk)
+			n.position = Vector3(p.x, float(mk["top"]), p.y)
+			add_child(n)
+			n.add_child(FireFx.flame(Vector3.ZERO, float(mk.get("fire_w", 0.35)), float(mk.get("fire_h", 1.1)), "rune", "campfire", true))
+			var l := OmniLight3D.new()
+			l.position = Vector3(0, 0.5, 0)
+			l.light_color = FireFx.LIGHT["rune"]
+			l.omni_attenuation = 0.9
+			l.shadow_enabled = false
+			l.set_meta("no_shadow", true)   # 등롱 살대 그림자가 광장에 굵은 바큇살로 깔려 바닥 무늬처럼 보였다
+			n.add_child(l)
+			_towers[id] = [n, l, 0.0]
+		var t: Array = _towers[id]
+		if is_equal_approx(float(t[2]), r):
+			continue
+		var grow := float(t[2]) > 0.0
+		t[2] = r
+		var lamp: OmniLight3D = t[1]
+		var wide := r > float(mk.get("r", r))
+		var e := float(mk.get("energy", 2.0)) * (1.8 if wide else 1.0) * Graphics.light_gain()
+		lamp.set_meta("fp_gain", true)
+		var k := 1.5 if wide else 1.0
+		if grow:
+			var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE)
+			tw.tween_property(lamp, "omni_range", r * TOWER_REACH, 2.6)
+			tw.tween_property(lamp, "light_energy", e, 2.6)
+			tw.tween_property(t[0], "scale", Vector3.ONE * k, 2.6)
+		else:
+			lamp.omni_range = r * TOWER_REACH
+			lamp.light_energy = e
+			(t[0] as Node3D).scale = Vector3.ONE * k
+
+
+## 불 묶음을 켜고 끈다. 막 켜질 때는 작은 불에서 자란다.
+func _show_fire(n: Node3D, on: bool, size: float) -> void:
+	if on and (not n.visible or n.scale.x < size - 0.01):
+		if not n.visible:
+			n.scale = Vector3.ONE * 0.1
+		create_tween().tween_property(n, "scale", Vector3.ONE * size, 2.4).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	n.visible = on
+
+
+## 불 지키기: 붙인 불은 다 살아날 때까지 작다. 실패하면 꺼진다.
+func set_vigil(id: String, on: bool) -> void:
+	if _cond_fires.has(id):
+		_show_fire((_cond_fires[id] as Array)[0], on, 0.38)
 
 
 ## 빛 웅덩이(g1.3.5): 모든 웅덩이를 판 하나(MultiMesh) — 그리기 호출 1번.
@@ -2834,10 +2985,12 @@ func _build_pools() -> void:
 ## 한 번짜리 동작(마시기 등)은 끝나면 바탕으로. 바꾸는 시각은 사람마다 달라 여럿이 한꺼번에 바뀌지 않는다.
 func tick_npcs(focus: Vector3) -> void:
 	var now := Time.get_ticks_msec() * 0.001
-	_say_clock += 1.0 / 60.0
+	_say_clock += clampf(get_process_delta_time(), 0.0, 0.1)
 	for i in npcs.size():
 		var cm := npcs[i]
 		var near := _npc_on[i] and cm.position.distance_squared_to(focus) < 36.0 * 36.0
+		if near and _loops.has(i):
+			_run_loop(i, now)
 		if cm.visible != near:
 			cm.visible = near
 			cm.anim.active = near
@@ -2959,7 +3112,7 @@ func _start_say(i: int) -> void:
 func _tick_say() -> void:
 	if _say_who < 0:
 		return
-	_say_t -= 1.0 / 60.0
+	_say_t -= clampf(get_process_delta_time(), 0.0, 0.1)
 	var cm := npcs[_say_who]
 	var top := cm.position + Vector3(0, _npc_head[_say_who], 0)
 	var a := clampf(_say_t / 0.6, 0.0, 1.0) * minf(1.0, (SAY_SHOW - _say_t) / 0.25 + 0.15)
@@ -2985,6 +3138,30 @@ const ROOF_FADE_RADIUS := 30.0
 const ROOF_FADE_STRENGTH := 1.0   ## 다 들어오면 지붕을 남김없이(점무늬가 남지 않게)
 const WALL_FADE_RADIUS := 6.0   ## 집 안이면 카메라 쪽 벽을 넓게(점무늬 띠가 집 밖으로 밀려나게)
 var _houses: Array[Dictionary] = []
+
+
+## 뜰 한가운데 큰 탑(g1.3.200): 뒤로 돌아가면 싸움터 전체가 탑에 가렸다 — 이 모델만 플레이어 둘레를 넓게(m) 뚫는다.
+const WIDE_FADE := {"ab_lamptower": 9.0}
+
+
+func _wide_fade(n: Node3D, radius: float) -> void:
+	var mine_of := {}
+	for c: Node in n.find_children("*", "MeshInstance3D", true, false):
+		var mi := c as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		for i in mi.mesh.get_surface_count():
+			var occ := kit.occ_variant(mi.get_active_material(i))
+			if not occ is ShaderMaterial:
+				continue
+			var mine: ShaderMaterial = mine_of.get(occ)
+			if mine == null:
+				mine = (occ as ShaderMaterial).duplicate() as ShaderMaterial
+				mine.set_shader_parameter("occ_radius", radius)
+				mine.set_shader_parameter("occ_soft", radius * 0.35)
+				mine.set_shader_parameter("occ_strength", 0.94)
+				mine_of[occ] = mine
+			mi.set_surface_override_material(i, mine)
 
 
 func _register_house(n: Node3D, model: String, at: Vector2, yaw: float) -> void:
@@ -3533,14 +3710,19 @@ func _build_landmarks() -> void:
 				var pit := _model_node("fire_pit", Vector2.ZERO, r2 * 2.0, -1.0, 0.0, 0.0)
 				pit.position.y += h * 0.6
 				root.add_child(pit)
+				# 꺼진 화로(g1.3.202): flag가 적힌 화로는 그 조건이 켜져야 탄다 — 불·불티·연기·빛을 한 묶음으로
+				var fire := Node3D.new()
+				root.add_child(fire)
+				if str(lm.get("flag", "")) != "":
+					_cond_fires[str(lm["id"])] = [fire, str(lm["flag"])]
 				# 화로 불 색(g1.3.78): 룬 공방 = 룬 금빛 · 작은 심연 = 뒤틀린 자줏빛 · 그 밖(묘소·광산·지상) = 잿불
 				var bp: String = {"vault": "rune", "rift": "twist"}.get(map.theme, "ember")
-				root.add_child(_pit_bed(r2 * 2.0, h * 0.6, bp))
+				fire.add_child(_pit_bed(r2 * 2.0, h * 0.6, bp))
 				# 불 밑은 그릇 속(테 높이 ≈ 그릇 폭의 0.24 — stone_fire_pit 비율), 높이는 테 위로 솟게(g1.3.78 첫 캡처: 테에 가려 납작했음)
-				root.add_child(_flame(Vector3(0, h * 0.6 + r2 * 0.3, 0), r2 * 0.55, h * 1.15, bp, "bonfire"))
-				root.add_child(_embers(Vector3(0, h * 0.9, 0), r2 * 0.5, 30, h * 1.6, bp))
-				root.add_child(_smoke(Vector3(0, h * 1.6, 0), r2 * 0.4, 6))
-				_light(root, Vector3(0, h * 1.4, 0), FireFx.LIGHT[bp], 1.8, maxf(r2 * 6.0, 9.0), true)
+				fire.add_child(_flame(Vector3(0, h * 0.6 + r2 * 0.3, 0), r2 * 0.55, h * 1.15, bp, "bonfire"))
+				fire.add_child(_embers(Vector3(0, h * 0.9, 0), r2 * 0.5, 30, h * 1.6, bp))
+				fire.add_child(_smoke(Vector3(0, h * 1.6, 0), r2 * 0.4, 6))
+				_light(fire, Vector3(0, h * 1.4, 0), FireFx.LIGHT[bp], 1.8, maxf(r2 * 6.0, 9.0), true)
 				if map.kind == "dungeon":
 					_pools.append(Vector4(at.x, at.y, r2 * 4.5, 1.2))
 			"altar":

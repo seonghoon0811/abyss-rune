@@ -31,6 +31,7 @@ Mixamo 원본 파일은 재배포가 금지라 이 공개 저장소에 올리지
 | env/camp_ring·camp_hearth·rune_menhir·fort_wall·fort_wall_b·fort_wall_low·fort_tower·camp_lodge·archive_hut·smithy·merchant_tent·pilgrim_shrine·ore_pile·laundry_line·garden_rows.glb (g1.3.77) | Claude 작성(`tools/assets/camp_kit2.py`, Blender 파이썬 — 외부 모델 없음, 질감은 게임이 위 CC0 질감으로 입힘) | 이 프로젝트 | 잿불 야영지 2판: 고대 룬 공학 고리 바닥(부서진 판석·꺼진 회로·살아 있는 홈 몇 줄) 위에 세운 요새 — 옛 소켓 화로·룬 선돌, 옛 돌 위 성벽·망루(g1.3.89부터 쌓은 돌 성벽·성가퀴·넓적 돌 길, 고대 받침 위 돌 망루), 너와 지붕 숙소·기록소·대장간, 가면 행상 천막, 순례 제단, 광석 더미, 빨랫줄, 텃밭. 같은 이름의 camp_kit 판을 덮어씀 |
 | env/giant_keep.glb (g1.3.95) | Claude 작성(`tools/assets/castle_kit.py`, Blender 파이썬 — 외부 모델 없음, 돌 질감은 위 stone_block = Poly Haven rock_08) | 이 프로젝트 | 무너진 성(시안 a05): 큰 탑·작은 탑·뾰족 아치 성벽·팔각 계단탑 — 돌 하나하나 쌓음 |
 | env/town_house_a·b.glb, env/town_corner.glb, env/town_arch.glb, env/town_lamp·lamp_b.glb, env/town_well.glb, env/town_fence.glb, env/field_dead.glb, env/hay_rot.glb, env/ash_brazier.glb (g1.3.129) | Claude 작성(`tools/assets/town_kit.py`, Blender 파이썬 — 외부 모델 없음, 질감은 위 Poly Haven 돌·흙·나무와 직접 그린 cover_grass를 게임이 끼움) | 이 프로젝트 | 잿빛 들판 성읍·농가(시안 a01·a07): 지붕 무너진 2층·1층 집·모서리 집·골목 아치·쇠 거리 등·우물·울타리·죽은 밭·짚더미·식은 화로 |
+| env/ab_lamptower·ab_pillar·ab_table·ab_partition·ab_bed·ab_urns·ab_urnrack·ab_desk·ab_shelf·ab_lectern·ab_beacon·ab_hearth·ab_lamppost·ab_mill·ab_slab·ab_niche.glb (g1.3.178) | Claude 작성(`tools/assets/abbey_kit.py`, Blender 파이썬 — 외부 모델 없음, 질감은 게임이 위 CC0 돌·나무 질감으로 입힘) | 이 프로젝트 | 꺼진 등불 수도원: 등탑·큰 등불·등 기둥과 방 안 살림 |
 | env/giant_tree_a·b·c.glb (g1.3.96) | Claude 작성(`tools/assets/tree_kit.py`, Blender 파이썬 — 외부 모델 없음, 껍질 질감은 위 bark = ambientCG Bark001) | 이 프로젝트 | 이끼 낀 거목(시안 a02): 판뿌리·땅을 기는 뿌리·가지, 꼭짓점마다 이끼 몫 |
 | textures/tree_moss_* (g1.3.96) | Claude 작성(`tools/assets/moss_tex.py`, 잡음으로 그린 쿠션 이끼 — 사진·외부 자료 없음) | 이 프로젝트 | 거목 이끼 색·법선(이음매 없는 512px) |
 | env/ore_cliff.glb (g1.3.97) | Claude 작성(`tools/assets/cliff_kit.py`, Blender 파이썬 — 외부 모델 없음, 바위 질감은 위 cliff_rock) | 이 프로젝트 | 광맥 절벽(시안 a08): 세로 결 바위 기둥 무더기·주황 광맥·결정 |
@@ -56,3 +57,16 @@ Mixamo 원본 파일은 재배포가 금지라 이 공개 저장소에 올리지
 | fx/trail_noise.png (g1.3.58) | Claude 작성(`tools/fx/build_trail_noise.py`) | 이 프로젝트 | 칼 궤적 잡음(덩어리·가로 결·셀 가장자리) |
 | fx/fire_bonfire.png, fx/fire_campfire.png, fx/fire_torch.png, fx/fire_candle.png (g1.3.78) | Claude 작성(`tools/fx/fire_sim.py`) | 이 프로젝트 | 불꽃 묶음 4종: 2D 연소 유체(연료·온도·부력·소용돌이·식힘)를 직접 계산해 8×8칸 64장 고리로 구움 — 외부 이미지 없음 |
 | fx/tele_ground.png, fx/tele_rune.png, fx/tele_flow.png, fx/tele_crystal.png (g1.3.215) | Claude 작성(`tools/fx/build_telegraph.py`) | 이 프로젝트 | 적 공격 예고 바닥 무늬 4종: 갈라진 틈·룬 홈·흐름 결·결정 면까지의 거리값을 숫자로 계산 — 외부 이미지 없음 |
+
+## 소리(g1.3.182)
+
+`assets/audio/` 아래 소리 399종 1,493개는 모두 Claude가 `tools/audio/`(파이썬: numpy·scipy·pedalboard, 인코딩 ffmpeg libvorbis)로 **새로 만든 것**이다. 원본 녹음을 그대로 넣은 파일은 없다 — 아래 녹음을 잘라·겹치고·음높이·길이·필터·잔향으로 바꾼 재료로 쓰고, 불·바람·룬빛·드론은 합성했다. 원재료 받기: `bash game/tools/audio/fetch_sources.sh` (GitHub 공개 저장소만).
+
+| 원재료 | 라이선스 | 쓴 곳 |
+|---|---|---|
+| **"Oculus Audio Pack 01" by Oculus VR, LLC** (https://developers.meta.com/vr/downloads/package/oculus-audio-pack-1/) — `facebookincubator/Meta-open-sound` 저장소 `corpora/oculus-audio-pack` | **CC BY 4.0 — 크레딧 필수**: "Oculus Audio Pack 01" by Oculus VR, LLC, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). 변경함 | 주인공·적 목소리(추임새·비명·숨), 크리처 울음, 발소리·옷·장비, 칼·타격, 환경 바탕(바람·물·불·동굴) |
+| Meta Piano · Meta Nylon Guitar (`facebookincubator/Meta-open-sound` `systems/instruments`) | CC0 1.0 | 배경음 11곡·짧은 곡 4의 피아노·기타 |
+| Kenney **Impact Sounds** · **Interface Sounds** · **Digital Audio** · **RPG Audio** (kenney.nl, GitHub 사본 `mge372585-png/kenney-audio-packs`, `ismetcabbar9-oss/kenney-audio-assets`) | CC0 1.0 (크레딧 권장: Kenney) | 타격 재질·UI 딸깍·물건 줍기·문·상자·동전 |
+| **Freesound** (freesound.org) 녹음 중 **CC0만** 88개 — 소리 id·올린 사람·제목 전체 목록 `tools/audio/freesound_cc0.json` (g1.3.195~) | CC0 1.0 (크레딧 의무 없음, 목록을 남겨 둠) | 바람(모든 바탕 소리), 모닥불·횃불·큰 불·숯·끓는 솥, 까마귀·늑대·물방울·김, 유리잔 문지른 울림(결정·등불막), 크리처 으르렁·포효·신음(짐승·큰 적 목소리 밑바탕), 돌문·사슬 |
+
+게임 안 「만든 사람들」 화면이 생기면 위 CC BY 문구를 그대로 싣는다.

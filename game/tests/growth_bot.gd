@@ -10,6 +10,9 @@ var _minutes := 20.0
 var _seeds := 3
 var _open_all := false
 var _basic := false   ## --basic: 기술 없이 평타·물약만(처음 하는 사람 대역, g1.3.184)
+var _class := ""      ## --class=berserker|hunter|mage (없으면 기본 직업)
+var _no_flask := false   ## --no-flask: 물약도 안 마심(가장 서툰 사람)
+var _seed0 := 2000    ## --seed0=N 첫 시드
 var _sets: Array[String] = []
 
 
@@ -21,6 +24,12 @@ func _initialize() -> void:
 			_seeds = arg.substr(8).to_int()
 		elif arg == "--basic":
 			_basic = true
+		elif arg.begins_with("--class="):
+			_class = arg.substr(8)
+		elif arg == "--no-flask":
+			_no_flask = true
+		elif arg.begins_with("--seed0="):
+			_seed0 = arg.substr(8).to_int()
 		elif arg == "--open-all":
 			_open_all = true
 		elif arg.begins_with("--set="):
@@ -40,14 +49,17 @@ func _initialize() -> void:
 	Growth.open_all_default = _open_all
 	var runs: Array = []
 	for s in _seeds:
-		runs.append(_run(data, 2000 + s))
+		runs.append(_run(data, _seed0 + s))
 	print(JSON.stringify({"minutes": _minutes, "open_all": _open_all, "sets": _sets, "runs": runs, "sum": _sum(runs)}, "  "))
 	quit()
 
 
 func _run(data: GameData, seed_value: int) -> Dictionary:
 	var w := World.new(data, seed_value, "field_01")
+	if _class != "":
+		w.set_class(_class)
 	var pl := w.player
+	var death_at: Array = []   # 쓰러진 [분, 레벨, 자리, 둘레 9m 적 수]
 	var cmd := PlayerCmd.new()
 	var ticks := int(_minutes * 60.0 / w.dt)
 	var lv_at: Dictionary = {}
@@ -59,6 +71,10 @@ func _run(data: GameData, seed_value: int) -> Dictionary:
 	var hurt := 0.0        # g1.3.184: 받은 피해(최대 생명 대비 합) · 가장 낮았던 생명 비율 · 물약 수(지적 12 「초반 몹이 너무 셈」)
 	var low := 1.0
 	var flasks := 0
+	var drops := {}       # 등급 → 떨군 장비 수(g1.3.200 재료 수지)
+	var stones := 0
+	var salv := {}        # 떨군 장비를 모두 부쉈다면 받을 재료 합
+	var scfg: Array = (Gear.craft_cfg(data.balance.get("gear", {})).get("salvage", []) as Array)
 	for i in ticks:
 		_spend(pl)
 		cmd.clear_presses()
@@ -74,7 +90,7 @@ func _run(data: GameData, seed_value: int) -> Dictionary:
 			if pl.pos.distance_to(w.map.spawn) > 3.0 and not pl.has_target:
 				cmd.move_pressed = true
 		else:
-			if pl.hp < pl.hp_max * 0.4 and pl.flask_charges > 0:
+			if pl.hp < pl.hp_max * 0.4 and pl.flask_charges > 0 and not _no_flask:
 				cmd.presses[&"flask"] = true
 				flasks += 1
 			var e := _nearest(w)
@@ -111,8 +127,23 @@ func _run(data: GameData, seed_value: int) -> Dictionary:
 						first_hit.erase(id2)
 				&"player_down":
 					deaths += 1
+					var near := {}
+					for en2: Enemy in w.enemies:
+						if en2.alive and en2.state != Enemy.State.DEAD and en2.pos.distance_to(pl.pos) < 9.0:
+							var nk := en2.kind + ("·" + en2.rank if en2.rank != "normal" else "")
+							near[nk] = int(near.get(nk, 0)) + 1
+					death_at.append([snappedf(w.time / 60.0, 0.01), pl.level, [roundi(pl.pos.x), roundi(pl.pos.y)], near])
 				&"player_hurt":
 					hurt += float(ev["dmg"]) / maxf(pl.hp_max, 1.0)
+				&"loot_drop":
+					var gr := int(ev["grade"])
+					drops[str(gr)] = int(drops.get(str(gr), 0)) + 1
+					if gr - 1 < scfg.size():
+						var sy: Dictionary = scfg[gr - 1]
+						for m: String in sy:
+							salv[m] = int(salv.get(m, 0)) + int(sy[m])
+				&"stone_gained":
+					stones += 1
 				&"level_up":
 					for l in range(last_lv + 1, int(ev["level"]) + 1):
 						lv_at[str(l)] = snappedf(w.time / 60.0, 0.01)
@@ -131,7 +162,7 @@ func _run(data: GameData, seed_value: int) -> Dictionary:
 		"kills": w.kills, "kill_time": kill_t, "normal_combo_hits": snappedf(_avg(combo_hits), 0.01), "deaths": deaths,
 		"auto_share": snappedf(float(w.dmg_by.get("auto", 0.0)) / maxf(dmg_all, 1.0), 0.001),
 		"learned": pl.growth.learned, "vessel": pl.growth.vessel, "shards": pl.growth.shards,
-		"hurt_per_min": snappedf(hurt / _minutes, 0.01), "low_hp": snappedf(low, 0.01), "flasks": flasks}
+		"hurt_per_min": snappedf(hurt / _minutes, 0.01), "low_hp": snappedf(low, 0.01), "flasks": flasks, "class": _class, "death_at": death_at, "drops": drops, "stones": stones, "salvage_all": salv}
 
 
 func _rank(e: Enemy) -> String:

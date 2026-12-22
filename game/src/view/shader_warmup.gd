@@ -27,7 +27,7 @@ func collect(roots: Array[Node]) -> int:
 			elif n is MultiMeshInstance3D:
 				var mmi := n as MultiMeshInstance3D
 				if mmi.multimesh != null and mmi.multimesh.mesh != null:
-					_add_multi(mmi.multimesh.mesh, mmi.material_override)
+					_add_multi(mmi.multimesh.mesh, mmi.material_override, mmi.multimesh)
 			elif n is MeshInstance3D:
 				var mi := n as MeshInstance3D
 				if mi.mesh != null and mi.skin == null and String(mi.skeleton).is_empty():
@@ -69,17 +69,19 @@ func _add_particles(cp: CPUParticles3D) -> void:
 	_protos.append(p)
 
 
-func _add_multi(mesh: Mesh, override: Material) -> void:
+func _add_multi(mesh: Mesh, override: Material, src: MultiMesh) -> void:
 	var mats := PackedStringArray()
 	for i in mesh.get_surface_count():
 		var m: Material = override if override != null else mesh.surface_get_material(i)
 		mats.append("%s/%d" % [shader_key(m), _fmt(mesh, i)])
-	var key := "m|" + ",".join(mats)
+	var key := "m|%d%d|" % [int(src.use_colors), int(src.use_custom_data)] + ",".join(mats)
 	if seen.has(key):
 		return
 	seen[key] = true
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = src.use_colors
+	mm.use_custom_data = src.use_custom_data
 	mm.mesh = mesh
 	mm.instance_count = 1
 	mm.set_instance_transform(0, Transform3D())
@@ -130,7 +132,7 @@ func _base_key(m: BaseMaterial3D) -> String:
 ## 정점 형식(법선 지도용 접선 유무 등)도 셰이더 조합을 가른다.
 func _fmt(mesh: Mesh, surface: int) -> int:
 	if mesh is ArrayMesh:
-		return (mesh as ArrayMesh).surface_get_format(surface) & 0xFFFF
+		return (mesh as ArrayMesh).surface_get_format(surface)   # 압축 여부(윗자리 깃발)도 조합을 가른다 — 예전 0xFFFF로 잘라 빠졌다(g1.3.178)
 	return 0
 
 

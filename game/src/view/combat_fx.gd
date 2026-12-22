@@ -158,6 +158,17 @@ func hide_warm() -> void:
 	_nums[0].visible = false
 
 
+## 남은 연출을 모두 걷는다(예행 연습 뒤).
+func clear_all() -> void:
+	for pool: Array in [[_slash, _slash_t], [_ring, _ring_t], [_nums, _num_t], [_streak, _streak_t]]:
+		var nodes: Array = pool[0]
+		var times: Array = pool[1]
+		for i in nodes.size():
+			times[i] = -1.0
+			(nodes[i] as Node3D).visible = false
+	tele.clear_all()
+
+
 ## 칼 궤적: at = 주인공 발밑, dir = 휘두르는 쪽(땅 평면), combo = 타 번호, reach = 판정 거리(m), arc = 판정 각도(도).
 ## tint를 주면(알파 > 0) 그 색으로(룬 해방·잔영 베기의 금빛).
 func slash(at: Vector3, dir: Vector2, combo: int, reach: float, arc: float, tint := Color(0, 0, 0, 0), tint_power := 1.9, body := 0.34) -> void:

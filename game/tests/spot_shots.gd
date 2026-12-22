@@ -9,6 +9,9 @@ var _out := "user://spot_shots"
 var _near := 1.0
 var _spots: Array[Vector2] = []
 var _map := ""
+var _flags: PackedStringArray = []
+var _outing := 0
+var _meet: PackedStringArray = []
 var _main: Node
 
 
@@ -22,6 +25,12 @@ func _initialize() -> void:
 			_out = arg.substr(6)
 		elif arg.begins_with("--near="):
 			_near = float(arg.substr(7))
+		elif arg.begins_with("--flags="):   # 부탁이 풀린 뒤 모습(g1.3.201): --flags=q_s03,settled:runaway
+			_flags = arg.substr(8).split(",", false)
+		elif arg.begins_with("--meet="):   # 떠돌이를 한 사람씩 자기 첫 자리에 세워 찍는다(이름:자리 번호, 예 trapper:2)
+			_meet = arg.substr(7).split(",", false)
+		elif arg.begins_with("--outing="):   # 상단·떠돌이가 몇 번째 나들이 자리에 있나
+			_outing = int(arg.substr(9))
 		elif arg.begins_with("--map="):
 			_map = arg.substr(6)
 		elif arg.begins_with("--rooms="):   # 던전 방 가운데(입구·대회랑·보스방·방 몇) — 내부 모습 비교용
@@ -39,6 +48,7 @@ func _initialize() -> void:
 func _run() -> void:
 	_main = (load(MAIN_SCENE) as PackedScene).instantiate()
 	_main.set("auto_graphics", false)
+	_main.set("skip_warm", true)
 	root.add_child(_main)
 	while not bool(_main.get("playing")):
 		await process_frame
@@ -49,6 +59,12 @@ func _run() -> void:
 		while (world.map.id != _map or not bool(_main.get("playing"))) and waited < 600:
 			await process_frame
 			waited += 1
+	for f in _flags:
+		world.set_flag(f)
+	for i in _outing:
+		world.places.advance()
+	if _outing > 0:
+		print("자리: ", world.places._site)
 	if _corridors > 0:   # 던전(시드마다 모양이 달라 자리를 미리 모름): 통로 가운데 자리를 고른다 — 대각선·꺾인 것 먼저
 		var diag: Array[Vector2] = []
 		var other: Array[Vector2] = []
@@ -77,6 +93,21 @@ func _run() -> void:
 	var rig: CameraRig = _main.get("rig")
 	rig.set("_offset", (rig.get("_offset") as Vector3) * _near)
 	var k := 0
+	for row in _meet:
+		var gid := row.get_slice(":", 0)
+		var si := row.get_slice(":", 1).to_int() if row.contains(":") else 0
+		for other: String in world.map.groups:
+			if world.places.is_wanderer(other):
+				world.places._site.erase(other)
+		world.places._site[gid] = si
+		world.places._place()
+		world.events.push(&"places_changed", {})
+		var at: Vector2 = (world.map.groups[gid] as Array)[si]
+		world.player.place(world.nav.nearest_walkable(at + Vector2(2.2, 1.6), 3.0))
+		for i in 26:
+			await process_frame
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png(_out.path_join("w_%s.png" % gid))
 	for p in _spots:
 		world.player.place(p)
 		for i in 30:

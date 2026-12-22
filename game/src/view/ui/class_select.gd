@@ -112,16 +112,23 @@ func _card_at(p: Vector2) -> int:
 
 
 ## 그 직업 칸의 그림 이름(ActionBar.icon_key와 같은 규칙 — 세계의 주인공을 바꾸지 않고 balance에서 바로).
+## g1.3.179: 칸 정의는 직업 기본 칸(loadout)에서, 그림은 기술마다(ActionBar.def_icon).
 func _icon(cid: String, slot: String) -> String:
 	var ci: Dictionary = ActionBar.CLASS_ICON.get(cid, {})
-	if ci.is_empty():
-		return slot
 	if ci.has(slot):
 		return str(ci[slot])
-	var cl: Dictionary = data.class_info(cid)
-	var sk: Dictionary = (cl.get("skills", {}) as Dictionary).get(slot, {})
-	var key := str(ci["pre"]) + str(sk.get("fx", ""))
+	var ic := ActionBar.def_icon(_slot_def(cid, slot))
+	if ic != "":
+		return ic
+	if ci.is_empty():
+		return slot
+	var key := str(ci["pre"]) + str(_slot_def(cid, slot).get("fx", ""))
 	return key if UiKit.ICON_ORDER.has(key) else slot
+
+
+## 그 직업 기본 칸의 기술 정의(g1.3.178 기술 목록 — classes.<직업>.loadout → arts·letters·words).
+func _slot_def(cid: String, slot: String) -> Dictionary:
+	return data.loadout_skills(cid).get(slot, {})
 
 
 ## 다른 직업의 스킬 설명(ActionBar 툴팁과 같은 내용 — 주인공을 바꾸지 않고 balance에서 바로).
@@ -129,20 +136,15 @@ func skill_info(cid: String, slot: String) -> Dictionary:
 	var cl: Dictionary = data.class_info(cid)
 	if slot == "slash":
 		return ActionBar.combo_tip(cl.get("combo", data.balance.get("combo", {})), cid)
-	var skills: Dictionary = cl.get("skills", data.balance.get("skills", {}))
-	return ActionBar.skill_tip(skills.get(slot, {}), slot)
+	return ActionBar.skill_tip(_slot_def(cid, slot), slot)
 
 
 func _skill_rune(cid: String, slot: String) -> String:
-	var cl: Dictionary = data.class_info(cid)
-	var skills: Dictionary = cl.get("skills", data.balance.get("skills", {}))
-	return str((skills.get(slot, {}) as Dictionary).get("rune", ""))
+	return str(_slot_def(cid, slot).get("rune", ""))
 
 
 func _skill_name(cid: String, slot: String) -> String:
-	var cl: Dictionary = data.class_info(cid)
-	var skills: Dictionary = cl.get("skills", data.balance.get("skills", {}))
-	return str((skills.get(slot, {}) as Dictionary).get("name", ""))
+	return str(_slot_def(cid, slot).get("name", ""))
 
 
 func _draw() -> void:

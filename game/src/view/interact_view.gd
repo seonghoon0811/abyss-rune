@@ -44,6 +44,9 @@ const LOOKS := {
 	"rubble_rift": [["crystal_cluster_a", 0.0, -0.2, 1.3, 0.0, 0.0], ["crystal_cluster_b", 0.7, 0.3, 0.8, 40.0, 0.0],
 		["rubble_a", -0.6, 0.4, 0.55, 60.0, 0.0], ["crystal_cluster_b", -0.8, -0.3, 0.6, -30.0, 0.0]],
 	"cage": [["cage", 0.0, 0.0, 2.0, 0.0, 0.0]],
+	"moss": [["glow_shrooms", 0.0, 0.0, 0.34, 0.0, 0.0], ["glow_shrooms", 0.55, 0.3, 0.22, 120.0, 0.0]],
+	"reliquary": [["ab_reliquary", 0.0, 0.0, 2.2, 0.0, 0.0]],   # 오르엔의 등짐(g1.3.200)
+	"none": [],
 }
 ## 부서진 뒤 남는 것(납작하게 흩어진 조각)
 const BROKEN := {
@@ -185,6 +188,8 @@ func _look_key(it: Dictionary, map: MapDef) -> String:
 	var what := str(it["what"])
 	var look := str(it["look"])
 	match what:
+		"door", "beacon":
+			return "none"   # 문은 HallView, 큰 등불은 소품이 그린다(여기는 이름표·집기만)
 		"cache", "altar":
 			return look
 		"remains":
@@ -201,6 +206,8 @@ func _look_key(it: Dictionary, map: MapDef) -> String:
 			return "rubble_mine" if map.theme == "mine" or look == "mine" else "rubble"
 		"cage":
 			return "cage"
+		"herb":
+			return "moss"
 	return look
 
 
@@ -221,10 +228,15 @@ func sync(inter: Interacts) -> void:
 		var it := items[i]
 		var st := 0
 		var key := inter.key_of(it)
-		if inter.done.has(key):
+		if not str(it["what"]) == "npc" and i < inter.items.size() and bool(inter.items[i].get("away", false)):
+			st = -1   # 아직 없는 것·지금 다른 곳에 있는 무리의 것(g1.3.201)
+		elif inter.done.has(key):
 			st = 1
 		elif str(it["hidden_by"]) != "" and not inter.done.has(key.get_base_dir() + "/" + str(it["hidden_by"])):
 			st = -1
+		if i < inter.items.size() and str(it.get("group", "")) != "":
+			var at: Vector2 = inter.items[i]["pos"]
+			roots[i].position = _mv._v3(at)
 		_apply_state(i, st)
 
 
@@ -246,6 +258,9 @@ func _apply_state(i: int, st: int) -> void:
 		_labels[i].text = _done_name(it)
 		if what == "stele":
 			_glow_glyphs(i)
+		if what == "herb":
+			_whole[i].visible = false   # 딴 자리에는 남지 않는다
+			_labels[i].visible = false
 	var l: OmniLight3D = _lights[i]
 	if l != null:
 		if what == "altar":
@@ -296,9 +311,10 @@ func pick(camera: Camera3D, screen: Vector2, inter: Interacts) -> int:
 		var h := 0.8 if what in ["cache", "remains"] else (1.6 if what in ["stele", "altar", "cage"] else 0.9)
 		if what == "npc":
 			h = person_height(items[i])
+		h = maxf(h, float(items[i].get("wide", 0.0)))
 		var a := camera.unproject_position(base + Vector3(0, 0.1, 0))
 		var b := camera.unproject_position(base + Vector3(0, h, 0))
-		var side := camera.unproject_position(base + camera.global_basis.x * (1.0 if what in ["cache", "rubble", "altar"] else (0.45 if what == "npc" else 0.7)))
+		var side := camera.unproject_position(base + camera.global_basis.x * (1.0 if what in ["cache", "rubble", "altar"] else (0.45 if what == "npc" else maxf(0.7, float(items[i].get("wide", 0.0))))))
 		var r := maxf(a.distance_to(side), 16.0)
 		var d := Geometry2D.get_closest_point_to_segment(screen, a, b).distance_to(screen)
 		if d > r:
@@ -340,8 +356,10 @@ func tick(focus: Vector3, delta: float) -> void:
 		if _people.has(i) and not _person_shown(i):
 			_labels[i].visible = false
 			continue
-		_labels[i].visible = (i == _hover) or (near and _state[i] == 0)
-		_labels[i].modulate.a = 1.0 if i == _hover else 0.7
+		var show := 1.0 if i == _hover else (0.7 if near and _state[i] == 0 else 0.0)
+		var a := move_toward(_labels[i].modulate.a if _labels[i].visible else 0.0, show, delta * 6.0)   # 서서히 떠오르고 스러진다
+		_labels[i].visible = a > 0.01
+		_labels[i].modulate.a = a
 	for j in range(_fx.size() - 1, -1, -1):
 		var f: Dictionary = _fx[j]
 		f["t"] = float(f["t"]) + delta

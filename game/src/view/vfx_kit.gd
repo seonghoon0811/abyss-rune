@@ -27,6 +27,7 @@ var _rib_c: Array[Color] = []
 var _rib_w: Array[float] = []
 var _rib_life: Array[float] = []
 var _rib_used: Array[bool] = []
+var _rib_beam: Array[bool] = []  ## 한꺼번에 선 빛 줄기(beam)
 var _sparks: Array[CPUParticles3D] = []
 var _star: Array[MeshInstance3D] = []
 var _star_t: Array[float] = []
@@ -57,6 +58,7 @@ func _ready() -> void:
 		_rib_w.append(0.2)
 		_rib_life.append(0.3)
 		_rib_used.append(false)
+		_rib_beam.append(false)
 	var sm := ShaderMaterial.new()
 	sm.shader = STREAK_SHADER
 	var cross := _cross_mesh()
@@ -141,6 +143,7 @@ func ribbon_begin(color: Color, width: float, life: float) -> int:
 	_next["rib"] = (best + 1) % N_RIBBON
 	_rib_used[best] = true
 	_rib_live[best] = true
+	_rib_beam[best] = false
 	_rib_pts[best] = []
 	_rib_c[best] = color
 	_rib_w[best] = width
@@ -182,6 +185,8 @@ func _draw_ribbon(i: int) -> void:
 	var cam_pos := camera.global_position if camera != null else Vector3(0, 30, 20)
 	var c := _rib_c[i]
 	var w := _rib_w[i]
+	if not _rib_live[i] and life >= 0.3 and _rib_beam[i]:   # 오래 서 있는 빛 기둥은 0.08초에 걸쳐 굵어진다(한 프레임에 불쑥 X)
+		w *= smoothstep(-0.02, 0.08, _now - float(pts[0][1]))
 	im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 	var n := pts.size()
 	for k in range(n - 1, -1, -1):   # 머리(마지막 점)부터
@@ -267,6 +272,7 @@ func beam(from: Vector3, to: Vector3, color: Color, width: float, life: float) -
 	for k in n + 1:
 		ribbon_add(id, from.lerp(to, float(k) / float(n)))
 	ribbon_end(id)
+	_rib_beam[id] = true
 
 
 ## 들린 호 하나(from → to, 가운데가 lift m 솟음): 불길이 댕겨 건너가는 줄·튀는 사슬.
@@ -332,4 +338,4 @@ func _process(delta: float) -> void:
 			_light_t[i] = -1.0
 			_lights[i].visible = false
 			continue
-		_lights[i].light_energy = _light_e[i] * pow(1.0 - f, 2.0)
+		_lights[i].light_energy = _light_e[i] * pow(1.0 - f, 2.0) * (smoothstep(-0.02, 0.06, _light_t[i]) if _light_life[i] >= 0.3 else 1.0)
