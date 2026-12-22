@@ -14507,15 +14507,249 @@
         }
       },
       "loadout": {
-        "skill_q": "doenseori",
-        "skill_w": "ingeol",
+        "skill_q": "byeorak",
+        "skill_w": "doenseori",
         "skill_e": "chorong",
         "skill_r": "daenggim",
         "ult": "haeneomi"
       },
       "arts": {
-        "doenseori": {
+        "byeorak": {
           "lv": 1,
+          "name": "뇌전 각인",
+          "rune": "벼락",
+          "gloss": "하늘에서 치는 번개",
+          "icon": "m_bolt",
+          "aim": 13.0,
+          "cost": 20,
+          "cd": 6.0,
+          "time": 1.0,
+          "cancel": 0.71,
+          "strikes": [
+            {
+              "t": 0.3,
+              "shape": "circle",
+              "aim": true,
+              "radius": 2.0,
+              "mul": 1.6,
+              "knock": 0.6,
+              "stun": 0.3,
+              "look": "bolt_strike"
+            },
+            {
+              "t": 0.3,
+              "shape": "zone",
+              "kind": "glyph",
+              "glyph": "bolt",
+              "aim": true,
+              "r": 2.4,
+              "time": 8.0,
+              "tick": 0.5,
+              "burn": 8.0,
+              "mul": 0.1,
+              "tick_one": 4.0,
+              "jolt": {
+                "n": 8,
+                "r": 6.0,
+                "mul": 0.4,
+                "step": 0.03
+              },
+              "link_fire": {
+                "range": 14.0,
+                "width": 1.2,
+                "tick": 0.5,
+                "mul": 0.1,
+                "ov": true
+              }
+            }
+          ],
+          "desc": "지팡이로 허공에 번개 글자를 한 획에 그으면 커서 자리로 굵은 벼락이 내리꽂힌다(둘레 2m). 글자는 땅에 내려앉으며 둘레 6m 적 여덟에게 번개가 뛰고, 8초 동안 남아 0.5초마다 4m 안 가장 가까운 적을 친다. 벼락 글자 둘이 땅에 있으면 그 사이가 번개로 이어져 지나는 적을 친다. 다른 기술이 글자를 덮치면 터진다.",
+          "icon_new": "m_byeorak",
+          "evo": {
+            "a": {
+              "branch": "a",
+              "rank": 3,
+              "name": "뻗는 각인",
+              "text": "번개가 열넷까지 뛴다",
+              "mul": 0.95,
+              "cd_mul": 1.0,
+              "cost_add": 2.0,
+              "r_mul": 1.2,
+              "count_add": 6,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "chain",
+              "anim": "same",
+              "fx": "나무처럼 뻗는 번개",
+              "hit_k": 0.95,
+              "sum0": 6.0,
+              "sum1": 6.0,
+              "size": 1.2,
+              "patch": {
+                "strikes.1.jolt": {
+                  "n": 14,
+                  "r": 7.2,
+                  "mul": 0.4,
+                  "step": 0.025
+                }
+              },
+              "note": "번개가 문자 둘레 열넷까지 뜀(한 적은 한 번)"
+            },
+            "b": {
+              "branch": "b",
+              "rank": 3,
+              "name": "깊은 각인",
+              "text": "벼락이 한 적에게 굵게 꽂힌다",
+              "mul": 1.3,
+              "cd_mul": 1.1,
+              "cost_add": 2.0,
+              "r_mul": 1.0,
+              "count_add": 0,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "charge",
+              "anim": "same",
+              "fx": "눈부신 한 줄기 벼락",
+              "hit_k": 1.026,
+              "sum0": 6.0,
+              "sum1": 7.6,
+              "patch": {
+                "strikes.0.radius": 1.4,
+                "strikes.0.mul": 2.6,
+                "strikes.0.stun": 0.6,
+                "strikes.1.jolt": {
+                  "n": 1,
+                  "r": 6.0,
+                  "mul": 1.0,
+                  "step": 0.05
+                }
+              },
+              "note": "벼락이 좁고 굵게 · 번개는 가장 가까운 한 적에게만"
+            },
+            "a2": {
+              "branch": "a",
+              "rank": 5,
+              "name": "벼락의 정원",
+              "text": "글자에서 4초 동안 벼락이 이어 솟는다",
+              "mul": 1.28,
+              "cd_mul": 1.0,
+              "cost_add": 5.0,
+              "r_mul": 1.29,
+              "count_add": 6,
+              "time": 4.0,
+              "lumen": 0.0,
+              "mech": "linger",
+              "anim": "same",
+              "fx": "땅에서 피어나는 번개",
+              "hit_k": 1.067,
+              "sum0": 6.0,
+              "sum1": 7.2,
+              "size": 1.29,
+              "patch": {
+                "strikes.1.staff": {
+                  "jolts": {
+                    "every": 0.5,
+                    "time": 4.0,
+                    "n": 6,
+                    "r": 7.7,
+                    "mul": 0.15
+                  }
+                }
+              },
+              "note": "문자에서 4초 동안 0.5초마다 둘레 적 여섯에게 벼락"
+            },
+            "b2": {
+              "branch": "b",
+              "rank": 5,
+              "name": "하늘 글자",
+              "text": "하늘에도 같은 글자가 켜져 위아래에서 함께 친다",
+              "mul": 1.42,
+              "cd_mul": 1.05,
+              "cost_add": 5.0,
+              "r_mul": 1.23,
+              "count_add": 0,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "burst",
+              "anim": "new:anim_mage_byeorak_b2",
+              "fx": "하늘과 땅을 잇는 번개 기둥",
+              "hit_k": 0.926,
+              "sum0": 6.0,
+              "sum1": 9.2,
+              "size": 1.23,
+              "patch": {
+                "strikes.1.burst": {
+                  "spike": {
+                    "radius": 2.4,
+                    "mul": 1.6,
+                    "launch": 0.6
+                  }
+                }
+              },
+              "add": [
+                {
+                  "t": 0.34,
+                  "shape": "circle",
+                  "aim": true,
+                  "radius": 2.0,
+                  "mul": 1.6,
+                  "knock": 0.3,
+                  "stun": 0.3,
+                  "look": "sky_glyph"
+                }
+              ],
+              "note": "하늘에도 같은 글자 — 내리치는 벼락 하나 더, 문자가 터질 때 하늘 글자도 함께 침"
+            }
+          },
+          "fam": {
+            "ember": {
+              "name": "그을린 획",
+              "text": "글자 위가 탄다",
+              "when": "zone",
+              "eff": "ground_fire",
+              "v": 0.3,
+              "unit": "비율",
+              "r": 3.0,
+              "time": 3.0
+            },
+            "blade": {
+              "name": "번개 획",
+              "text": "치명타가 잘 난다",
+              "when": "hit",
+              "eff": "crit",
+              "v": 0.12,
+              "unit": "확률"
+            },
+            "frost": {
+              "name": "찬 번개",
+              "text": "벼락 맞은 적이 언다",
+              "when": "hit",
+              "eff": "freeze",
+              "v": 1.0,
+              "unit": "초"
+            },
+            "bolt": {
+              "name": "겹친 벼락",
+              "text": "벼락이 한 번 더 떨어진다",
+              "when": "hit",
+              "eff": "bolt_drop",
+              "v": 0.4,
+              "unit": "비율",
+              "r": 3.0,
+              "n": 2
+            },
+            "shadow": {
+              "name": "먹구름",
+              "text": "글자 둘레의 적이 약해진다",
+              "when": "zone",
+              "eff": "weaken",
+              "v": 0.12,
+              "unit": "비율"
+            }
+          }
+        },
+        "doenseori": {
+          "lv": 3,
           "name": "서리 각인",
           "rune": "된서리",
           "gloss": "몹시 된 서리",
@@ -14901,6 +15135,1794 @@
               "v": 0.1,
               "unit": "비율",
               "r": 2.8
+            }
+          }
+        },
+        "bandi": {
+          "lv": 5,
+          "name": "만등 유성",
+          "rune": "반디",
+          "gloss": "반딧불이",
+          "icon": "m_blink",
+          "dash": 7.0,
+          "dash_from": 0.19,
+          "dash_to": 0.67,
+          "cost": 18,
+          "cd": 7.0,
+          "time": 0.95,
+          "cancel": 0.77,
+          "strikes": [
+            {
+              "t": 0.67,
+              "shape": "lanterns",
+              "n": 24,
+              "delay": 0.4,
+              "side": 1.2,
+              "mul": 0.475,
+              "speed": 16.0,
+              "range": 16.0,
+              "width": 0.7,
+              "knock": 0.1,
+              "seek_r": 12.0,
+              "max": 8,
+              "style": "lantern"
+            }
+          ],
+          "desc": "등불을 활짝 열고 빛으로 풀려 커서 쪽으로 7m를 흘러간다. 지나간 길에 작은 등불 스물넷이 떠오르고, 0.4초 뒤 저마다 12m 안 적에게 날아가 꽂힌다(한 적에 여덟까지, 남은 등불은 다른 적에게).",
+          "icon_new": "m_bandi",
+          "evo": {
+            "a": {
+              "branch": "a",
+              "rank": 3,
+              "name": "수많은 등",
+              "text": "등불이 서른여섯으로 늘어난다",
+              "mul": 0.9,
+              "cd_mul": 1.0,
+              "cost_add": 2.0,
+              "r_mul": 1.25,
+              "count_add": 12,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "split",
+              "anim": "same",
+              "fx": "강물처럼 흐르는 등불",
+              "hit_k": 0.9,
+              "sum0": 3.8,
+              "sum1": 3.8,
+              "patch": {
+                "strikes.0.n": 36,
+                "strikes.0.side": 1.5,
+                "strikes.0.seek_r": 15.0
+              },
+              "note": "등불 서른여섯(한 적에 여덟까지)"
+            },
+            "b": {
+              "branch": "b",
+              "rank": 3,
+              "name": "한 등",
+              "text": "모든 등불이 한 적에게 모인다",
+              "mul": 1.0,
+              "cd_mul": 1.0,
+              "cost_add": 2.0,
+              "r_mul": 1.0,
+              "count_add": 4,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "repeat",
+              "anim": "same",
+              "fx": "한 점으로 모이는 빛",
+              "hit_k": 0.286,
+              "sum0": 3.8,
+              "sum1": 13.3,
+              "patch": {
+                "strikes.0.n": 28,
+                "strikes.0.one": true
+              },
+              "note": "스물여덟이 모두 처음 고른 한 적에게"
+            },
+            "a2": {
+              "branch": "a",
+              "rank": 5,
+              "name": "떠도는 등",
+              "text": "등불이 4초 동안 나를 따라다니며 적을 찾는다",
+              "mul": 1.22,
+              "cd_mul": 1.0,
+              "cost_add": 5.0,
+              "r_mul": 1.4,
+              "count_add": 0,
+              "time": 4.0,
+              "lumen": 0.0,
+              "mech": "orbit",
+              "anim": "same",
+              "fx": "둘레를 맴도는 등불 무리",
+              "hit_k": 1.22,
+              "sum0": 3.8,
+              "sum1": 3.8,
+              "patch": {
+                "strikes.0.orbit": {
+                  "t": 4.0,
+                  "r": 2.6,
+                  "w": 3.0,
+                  "reach": 11.0,
+                  "every": 0.15
+                }
+              },
+              "note": "등불이 4초 동안 내 둘레를 돌다 11m 안에 적이 들면 하나씩 날아감"
+            },
+            "b2": {
+              "branch": "b",
+              "rank": 5,
+              "name": "등불의 새벽",
+              "text": "등불이 하나로 모여 앞으로 날아가 터진다",
+              "mul": 1.42,
+              "cd_mul": 1.05,
+              "cost_add": 5.0,
+              "r_mul": 1.23,
+              "count_add": 0,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "burst",
+              "anim": "new:anim_mage_bandi_b2",
+              "fx": "작은 해처럼 뭉친 빛",
+              "hit_k": 0.999,
+              "sum0": 3.8,
+              "sum1": 5.4,
+              "patch": {
+                "strikes.0.merge": {
+                  "speed": 14.0,
+                  "range": 18.0,
+                  "width": 2.0,
+                  "pierce": -1,
+                  "mul": 2.0,
+                  "knock": 1.0,
+                  "explode_r": 4.0,
+                  "explode_mul": 3.4,
+                  "style": "dawn_lantern"
+                }
+              },
+              "note": "등불이 하나로 모여 앞으로 날아가 터짐"
+            }
+          },
+          "fam": {
+            "ember": {
+              "name": "불씨 등",
+              "text": "맞은 적이 탄다",
+              "when": "hit",
+              "eff": "burn",
+              "v": 0.3,
+              "unit": "비율"
+            },
+            "blade": {
+              "name": "날카로운 빛",
+              "text": "치명타가 잘 난다",
+              "when": "hit",
+              "eff": "crit",
+              "v": 0.12,
+              "unit": "확률"
+            },
+            "frost": {
+              "name": "얼음 등",
+              "text": "셋을 맞은 적이 언다",
+              "when": "last",
+              "eff": "freeze",
+              "v": 1.0,
+              "unit": "초",
+              "need": 3
+            },
+            "bolt": {
+              "name": "번쩍이는 등",
+              "text": "터질 때 번개가 튄다",
+              "when": "hit",
+              "eff": "chain_bolt",
+              "v": 0.3,
+              "unit": "비율",
+              "r": 4.0,
+              "n": 2
+            },
+            "shadow": {
+              "name": "꺼진 등",
+              "text": "맞은 적이 느려진다",
+              "when": "hit",
+              "eff": "slow",
+              "v": 0.3,
+              "unit": "비율"
+            }
+          }
+        },
+        "sareoreum": {
+          "lv": 7,
+          "name": "빙결 파동",
+          "rune": "얼음골",
+          "gloss": "얼음이 어는 골짜기",
+          "icon": "m_frost_glyph",
+          "cost": 22,
+          "cd": 6.0,
+          "time": 1.15,
+          "cancel": 0.93,
+          "strikes": [
+            {
+              "t": 0.35,
+              "shape": "ring_wave",
+              "r0": 1.0,
+              "r1": 12.0,
+              "speed": 24.0,
+              "width": 2.4,
+              "angle": 70.0,
+              "mul": 3.4,
+              "knock": 0.8,
+              "freeze": 1.2,
+              "look": "ice_wave",
+              "end_at": 8.0
+            },
+            {
+              "t": 0.35,
+              "shape": "zone",
+              "kind": "glyph",
+              "glyph": "frost",
+              "off": [
+                6.5,
+                0.0
+              ],
+              "r": 5.0,
+              "time": 3.0,
+              "tick": 0.5,
+              "burn": 3.0,
+              "mul": 0.2,
+              "slow": 0.4
+            }
+          ],
+          "desc": "지팡이로 땅을 쓸어 올리면 얼음 파도가 일어나 앞 70° 부채꼴로 12m를 덮친다. 파도에 갇힌 적은 1.2초 얼고, 파도가 지난 자리(앞 6.5m 둘레 5m)는 3초 동안 얼음 가시밭이 되어 느려지게 하며 0.5초마다 찌른다. 가시밭은 서리 문자라 다른 기술이 덮치면 통째로 깨진다.",
+          "icon_new": "m_sareoreum",
+          "evo": {
+            "a": {
+              "branch": "a",
+              "rank": 3,
+              "name": "넓은 빙해",
+              "text": "파도가 반원으로 넓어진다",
+              "mul": 0.9,
+              "cd_mul": 1.0,
+              "cost_add": 2.0,
+              "r_mul": 1.25,
+              "count_add": 2,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "split",
+              "anim": "same",
+              "fx": "앞을 모두 덮는 얼음 벽",
+              "hit_k": 0.9,
+              "sum0": 7.0,
+              "sum1": 7.0,
+              "size": 1.25,
+              "patch": {
+                "strikes.0.angle": 180
+              },
+              "note": "파도가 반원으로"
+            },
+            "b": {
+              "branch": "b",
+              "rank": 3,
+              "name": "높은 파도",
+              "text": "좁고 높게 일어나 세게 덮친다",
+              "mul": 1.3,
+              "cd_mul": 1.1,
+              "cost_add": 2.0,
+              "r_mul": 1.0,
+              "count_add": 0,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "charge",
+              "anim": "same",
+              "fx": "탑처럼 솟는 얼음",
+              "hit_k": 1.3,
+              "sum0": 7.0,
+              "sum1": 7.0,
+              "patch": {
+                "strikes.0.angle": 36,
+                "strikes.0.width": 3.2,
+                "strikes.0.r1": 14.0,
+                "strikes.0.freeze": 1.8
+              },
+              "note": "좁고 높게 — 더 멀리, 더 오래 얼림"
+            },
+            "a2": {
+              "branch": "a",
+              "rank": 5,
+              "name": "얼음 바다",
+              "text": "지나간 자리가 5초 동안 얼어 있다",
+              "mul": 1.28,
+              "cd_mul": 1.0,
+              "cost_add": 5.0,
+              "r_mul": 1.29,
+              "count_add": 0,
+              "time": 5.0,
+              "lumen": 0.0,
+              "mech": "linger",
+              "anim": "same",
+              "fx": "거울처럼 언 땅",
+              "hit_k": 1.12,
+              "sum0": 7.0,
+              "sum1": 8.0,
+              "size": 1.29,
+              "add": [
+                {
+                  "t": 0.6,
+                  "shape": "zone",
+                  "kind": "frost_field",
+                  "off": [
+                    6.0,
+                    0.0
+                  ],
+                  "r": 6.5,
+                  "time": 5.0,
+                  "tick": 0.5,
+                  "burn": 5.0,
+                  "mul": 0.1,
+                  "slow": 0.5
+                }
+              ],
+              "note": "지나간 부채꼴이 5초 동안 얼어 느리게 하고 갉음"
+            },
+            "b2": {
+              "branch": "b",
+              "rank": 5,
+              "name": "산산이",
+              "text": "덮친 순간 파도가 통째로 터진다",
+              "mul": 1.42,
+              "cd_mul": 1.05,
+              "cost_add": 5.0,
+              "r_mul": 1.23,
+              "count_add": 0,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "burst",
+              "anim": "new:anim_mage_sareoreum_b2",
+              "fx": "수천 조각으로 터지는 얼음",
+              "hit_k": 1.104,
+              "sum0": 7.0,
+              "sum1": 9.0,
+              "add": [
+                {
+                  "t": 0.68,
+                  "shape": "cone",
+                  "length": 12.0,
+                  "angle": 70,
+                  "mul": 2.0,
+                  "knock": 1.6,
+                  "launch": 0.6,
+                  "break": 2.0,
+                  "look": "wave_burst"
+                }
+              ],
+              "note": "파도가 다 덮친 순간 부채꼴 전체가 한 번 더 터짐"
+            }
+          },
+          "fam": {
+            "ember": {
+              "name": "김 서린 파도",
+              "text": "깨질 때 뜨거운 김이 터진다",
+              "when": "end",
+              "eff": "burn",
+              "v": 0.3,
+              "unit": "비율"
+            },
+            "blade": {
+              "name": "얼음 칼날",
+              "text": "깨진 조각이 칼날로 난다",
+              "when": "end",
+              "eff": "edge_wave",
+              "v": 0.35,
+              "unit": "비율",
+              "r": 5.0,
+              "n": 6
+            },
+            "frost": {
+              "name": "깊은 얼음",
+              "text": "얼어 있는 시간이 길어진다",
+              "when": "hit",
+              "eff": "freeze",
+              "v": 1.0,
+              "unit": "초"
+            },
+            "bolt": {
+              "name": "얼음 속 번개",
+              "text": "얼음을 타고 번개가 흐른다",
+              "when": "hit",
+              "eff": "chain_bolt",
+              "v": 0.3,
+              "unit": "비율",
+              "r": 6.0
+            },
+            "shadow": {
+              "name": "검은 얼음",
+              "text": "갇힌 적이 약해진다",
+              "when": "hit",
+              "eff": "weaken",
+              "v": 0.12,
+              "unit": "비율"
+            }
+          }
+        },
+        "geuneul": {
+          "lv": 10,
+          "name": "암흑 각인",
+          "rune": "그믐",
+          "gloss": "달이 없는 밤",
+          "icon": "r_geumeum",
+          "aim": 13.0,
+          "cost": 26,
+          "cd": 8.0,
+          "time": 1.3,
+          "cancel": 1.1,
+          "strikes": [
+            {
+              "t": 0.26,
+              "shape": "zone",
+              "kind": "dusk",
+              "aim": true,
+              "r": 4.5,
+              "time": 1.5,
+              "tick": 0.5,
+              "burn": 1.5,
+              "mul": 0.3,
+              "slow": 0.5,
+              "end_hit": {
+                "radius": 4.5,
+                "mul": 5.0,
+                "knock": 1.0,
+                "launch": 0.8,
+                "break": 2.0,
+                "per_glyph": 0.3,
+                "look": "dark_pillar"
+              },
+              "end_zone": {
+                "kind": "glyph",
+                "glyph": "shadow",
+                "r": 3.0,
+                "time": 6.0
+              }
+            }
+          ],
+          "desc": "어둠의 글자를 커서 자리에 눌러 새기면 둘레 4.5m의 빛이 그 안으로 스며들며 바닥이 검게 꺼진다. 1.5초 동안 안의 적을 짓눌러 느리게 하고, 빛이 다 사라지는 순간 검은 기둥이 치솟아 크게 친다. 둘레에 문자가 겹쳐 있을수록 기둥이 굵어진다(문자 하나에 30%, 셋까지). 기둥이 선 자리에는 그믐 문자가 6초 남는다.",
+          "icon_new": "m_geuneul",
+          "evo": {
+            "a": {
+              "branch": "a",
+              "rank": 3,
+              "name": "번지는 그믐",
+              "text": "기둥이 셋으로 늘어난다",
+              "mul": 0.9,
+              "cd_mul": 1.0,
+              "cost_add": 2.0,
+              "r_mul": 1.25,
+              "count_add": 2,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "split",
+              "anim": "same",
+              "fx": "세 줄로 솟는 어둠",
+              "hit_k": 0.3,
+              "sum0": 8.3,
+              "sum1": 24.9,
+              "patch": {
+                "strikes.0.count": 3
+              },
+              "note": "기둥 셋이 겨눈 자리 둘레 2m에 — 가운데 적은 셋 모두 맞음"
+            },
+            "b": {
+              "branch": "b",
+              "rank": 3,
+              "name": "깊은 그믐",
+              "text": "더 오래 눌러 더 크게 터진다",
+              "mul": 1.3,
+              "cd_mul": 1.1,
+              "cost_add": 2.0,
+              "r_mul": 1.0,
+              "count_add": 0,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "charge",
+              "anim": "same",
+              "fx": "바닥이 보이지 않는 검은 자리",
+              "hit_k": 0.812,
+              "sum0": 8.3,
+              "sum1": 13.28,
+              "def": {
+                "charge": {
+                  "at": 0.2,
+                  "max": 1.0,
+                  "k": 0.6
+                }
+              },
+              "note": "키를 누르고 있으면 최대 1초 더 모아 피해 최대 1.6배"
+            },
+            "a2": {
+              "branch": "a",
+              "rank": 5,
+              "name": "별 없는 자리",
+              "text": "터진 자리가 3초 동안 어둠으로 남아 갉는다",
+              "mul": 1.28,
+              "cd_mul": 1.0,
+              "cost_add": 5.0,
+              "r_mul": 1.29,
+              "count_add": 0,
+              "time": 3.0,
+              "lumen": 0.0,
+              "mech": "linger",
+              "anim": "same",
+              "fx": "일렁이는 검은 못",
+              "hit_k": 1.084,
+              "sum0": 8.3,
+              "sum1": 9.8,
+              "patch": {
+                "strikes.0.end_zone": {
+                  "kind": "glyph",
+                  "glyph": "shadow",
+                  "r": 3.0,
+                  "time": 6.0,
+                  "tick": 0.5,
+                  "burn": 3.0,
+                  "mul": 0.25,
+                  "slow": 0.3
+                }
+              },
+              "note": "남는 그믐 문자가 3초 동안 갉음"
+            },
+            "b2": {
+              "branch": "b",
+              "rank": 5,
+              "name": "빛을 삼킨 손",
+              "text": "어둠에서 거대한 손이 솟아 움켜쥔다",
+              "mul": 1.62,
+              "cd_mul": 1.1,
+              "cost_add": 5.0,
+              "r_mul": 1.06,
+              "count_add": 0,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "execute",
+              "anim": "new:anim_mage_geuneul_b2",
+              "fx": "검은 손가락 다섯",
+              "hit_k": 1.19,
+              "sum0": 8.3,
+              "sum1": 11.3,
+              "patch": {
+                "strikes.0.end_hit.hand": {
+                  "radius": 3.5,
+                  "mul": 3.0,
+                  "knock": 0.0,
+                  "stun": 1.0,
+                  "delay": 0.4,
+                  "look": "dark_hand"
+                }
+              },
+              "def": {
+                "execute": {
+                  "below": 0.25,
+                  "k": 2.0
+                }
+              },
+              "note": "기둥 뒤 어둠의 손이 안의 가장 센 적을 움켜쥠 · 생명 25% 아래 적은 두 배"
+            }
+          },
+          "fam": {
+            "ember": {
+              "name": "검은 불",
+              "text": "검은 불이 적을 태운다",
+              "when": "zone",
+              "eff": "burn",
+              "v": 0.3,
+              "unit": "비율"
+            },
+            "blade": {
+              "name": "어둠의 날",
+              "text": "기둥 둘레로 칼날이 돈다",
+              "when": "end",
+              "eff": "edge_wave",
+              "v": 0.35,
+              "unit": "비율",
+              "r": 4.0,
+              "n": 6
+            },
+            "frost": {
+              "name": "밤의 냉기",
+              "text": "눌린 적이 언다",
+              "when": "end",
+              "eff": "freeze",
+              "v": 1.0,
+              "unit": "초"
+            },
+            "bolt": {
+              "name": "검은 번개",
+              "text": "기둥에서 번개가 튄다",
+              "when": "end",
+              "eff": "chain_bolt",
+              "v": 0.3,
+              "unit": "비율",
+              "r": 6.0
+            },
+            "shadow": {
+              "name": "발밑의 밤",
+              "text": "눌린 적의 발이 묶인다",
+              "when": "zone",
+              "eff": "root",
+              "v": 0.8,
+              "unit": "초"
+            }
+          }
+        },
+        "haetgwi": {
+          "lv": 13,
+          "name": "태양의 창",
+          "rune": "햇귀",
+          "gloss": "해가 처음 솟을 때의 빛",
+          "icon": "m_sunset",
+          "cost": 30,
+          "cd": 10.0,
+          "time": 1.45,
+          "cancel": 1.17,
+          "strikes": [
+            {
+              "t": 0.8,
+              "shape": "beam",
+              "length": 18.0,
+              "width": 4.0,
+              "time": 1.5,
+              "tick": 0.25,
+              "mul": 1.1,
+              "open_mul": 1.0,
+              "turn": 50.0,
+              "knock": 0.3,
+              "break": 0.5,
+              "glyph_beam": {
+                "length": 12.0,
+                "width": 2.0,
+                "mul": 0.6,
+                "n": 1
+              }
+            }
+          ],
+          "desc": "지팡이를 앞으로 내밀어 두 손으로 받치면 룬 고리 넷이 겹쳐 열리고, 그 가운데로 너비 4m·길이 18m 빛 줄기가 1.5초 동안 뿜어진다(0.25초마다 친다). 줄기는 커서 쪽으로 천천히(초당 50°) 돌고, 땅의 문자를 지나면 그 문자가 같은 쪽으로 12m 빛 줄기를 하나씩 더 쏜다(문자는 남는다).",
+          "icon_new": "m_haetgwi",
+          "evo": {
+            "a": {
+              "branch": "a",
+              "rank": 3,
+              "name": "쪼갠 태양",
+              "text": "줄기가 셋으로 갈라진다",
+              "mul": 0.9,
+              "cd_mul": 1.0,
+              "cost_add": 2.0,
+              "r_mul": 1.25,
+              "count_add": 2,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "split",
+              "anim": "same",
+              "fx": "부채로 뻗는 금빛 줄기",
+              "hit_k": 0.9,
+              "sum0": 7.6,
+              "sum1": 7.6,
+              "patch": {
+                "strikes.0.n": 3,
+                "strikes.0.spread": 22.0
+              },
+              "note": "줄기 셋(한 틱에 한 적은 한 번)"
+            },
+            "b": {
+              "branch": "b",
+              "rank": 3,
+              "name": "모은 태양",
+              "text": "가늘고 훨씬 세다",
+              "mul": 1.15,
+              "cd_mul": 1.0,
+              "cost_add": 1.0,
+              "r_mul": 0.85,
+              "count_add": 0,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "pierce",
+              "anim": "same",
+              "fx": "흰 바늘 같은 빛",
+              "hit_k": 1.15,
+              "sum0": 7.6,
+              "sum1": 7.6,
+              "patch": {
+                "strikes.0.width": 2.0,
+                "strikes.0.length": 22.0,
+                "strikes.0.break": 1.5
+              },
+              "note": "가늘고 길게"
+            },
+            "a2": {
+              "branch": "a",
+              "rank": 5,
+              "name": "문자의 합창",
+              "text": "문자마다 쏘는 줄기가 둘로 는다",
+              "mul": 1.35,
+              "cd_mul": 1.0,
+              "cost_add": 5.0,
+              "r_mul": 1.12,
+              "count_add": 4,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "repeat",
+              "anim": "same",
+              "fx": "사방에서 만나는 빛 줄기",
+              "hit_k": 1.35,
+              "sum0": 7.6,
+              "sum1": 7.6,
+              "patch": {
+                "strikes.0.glyph_beam": {
+                  "length": 13.5,
+                  "width": 2.2,
+                  "mul": 0.6,
+                  "n": 2,
+                  "spread": 26.0
+                }
+              },
+              "note": "문자가 쏘는 줄기가 둘(문자와 엮인 덤이라 합에는 안 셈 — 기본도 같음)"
+            },
+            "b2": {
+              "branch": "b",
+              "rank": 5,
+              "name": "작은 태양",
+              "text": "끝에 태양이 앞으로 굴러가 터진다",
+              "mul": 1.42,
+              "cd_mul": 1.05,
+              "cost_add": 5.0,
+              "r_mul": 1.23,
+              "count_add": 0,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "burst",
+              "anim": "new:anim_mage_haetgwi_b2",
+              "fx": "눈부신 빛의 구",
+              "hit_k": 0.981,
+              "sum0": 7.6,
+              "sum1": 11.0,
+              "patch": {
+                "strikes.0.sun": {
+                  "speed": 9.0,
+                  "range": 14.0,
+                  "width": 3.0,
+                  "pierce": -1,
+                  "mul": 1.0,
+                  "knock": 1.2,
+                  "explode_r": 4.0,
+                  "explode_mul": 2.4,
+                  "style": "sun_roll"
+                }
+              },
+              "note": "줄기가 끝나면 모은 빛이 작은 태양으로 굴러가 터짐"
+            }
+          },
+          "fam": {
+            "ember": {
+              "name": "햇볕에 탄 땅",
+              "text": "지난 땅이 탄다",
+              "when": "hit",
+              "eff": "ground_fire",
+              "v": 0.3,
+              "unit": "비율",
+              "r": 2.0,
+              "time": 2.0
+            },
+            "blade": {
+              "name": "빛의 날",
+              "text": "치명타가 잘 난다",
+              "when": "hit",
+              "eff": "crit",
+              "v": 0.12,
+              "unit": "확률"
+            },
+            "frost": {
+              "name": "찬 햇살",
+              "text": "끝까지 맞은 적이 언다",
+              "when": "last",
+              "eff": "freeze",
+              "v": 1.0,
+              "unit": "초"
+            },
+            "bolt": {
+              "name": "빛가지",
+              "text": "줄기에서 번개가 튄다",
+              "when": "hit",
+              "eff": "chain_bolt",
+              "v": 0.3,
+              "unit": "비율",
+              "r": 5.0
+            },
+            "shadow": {
+              "name": "눈먼 자",
+              "text": "맞은 적이 약해진다",
+              "when": "hit",
+              "eff": "weaken",
+              "v": 0.12,
+              "unit": "비율"
+            }
+          }
+        },
+        "jinggeomdari": {
+          "lv": 16,
+          "name": "문자 도약",
+          "rune": "징검다리",
+          "gloss": "건너뛰며 딛는 돌",
+          "icon": "m_recital",
+          "cost": 28,
+          "cd": 9.0,
+          "time": 1.35,
+          "cancel": 1.17,
+          "strikes": [
+            {
+              "t": 0.27,
+              "shape": "hops",
+              "n": 4,
+              "every": 0.2,
+              "reach": 12.0,
+              "step": 4.0,
+              "radius": 4.0,
+              "mul": 1.0,
+              "knock": 1.0,
+              "break": 1.0,
+              "end": {
+                "rmin": 4.0,
+                "rmax": 9.0,
+                "mul": 2.0,
+                "knock": 1.6,
+                "launch": 0.6,
+                "break": 1.5
+              }
+            }
+          ],
+          "desc": "빛이 되어 12m 안의 새긴 문자에서 문자로 네 번 건너뛴다(커서에 가까운 문자부터, 0.2초마다). 디딘 문자는 두 배로 커져 둘레 4m를 터뜨리고(서리 문자는 얼려 묶고, 잿불 문자는 크게 밀쳐 낸다), 문자가 없으면 커서 쪽 4m에 새로 새겨 딛는다. 마지막에 지나온 자리를 잇는 큰 진이 한꺼번에 솟는다.",
+          "icon_new": "m_jinggeomdari",
+          "evo": {
+            "a": {
+              "branch": "a",
+              "rank": 3,
+              "name": "먼 도약",
+              "text": "여섯 번까지 옮겨 다닌다",
+              "mul": 1.0,
+              "cd_mul": 1.0,
+              "cost_add": 2.0,
+              "r_mul": 1.0,
+              "count_add": 2,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "repeat",
+              "anim": "same",
+              "fx": "화면을 누비는 빛줄기",
+              "hit_k": 0.75,
+              "sum0": 6.0,
+              "sum1": 8.0,
+              "patch": {
+                "strikes.0.n": 6
+              },
+              "note": "여섯 번까지 건너뜀"
+            },
+            "b": {
+              "branch": "b",
+              "rank": 3,
+              "name": "무거운 발",
+              "text": "한 번만 옮기되 크게 터진다",
+              "mul": 1.3,
+              "cd_mul": 1.1,
+              "cost_add": 2.0,
+              "r_mul": 1.0,
+              "count_add": 0,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "charge",
+              "anim": "same",
+              "fx": "땅이 들리는 큰 문자",
+              "hit_k": 1.56,
+              "sum0": 6.0,
+              "sum1": 5.0,
+              "patch": {
+                "strikes.0.n": 1,
+                "strikes.0.radius": 5.0,
+                "strikes.0.end": {
+                  "rmin": 6.0,
+                  "rmax": 9.0,
+                  "mul": 4.0,
+                  "knock": 2.2,
+                  "launch": 1.0,
+                  "break": 3.0
+                }
+              },
+              "note": "한 번만 건너뛰고 큰 진이 크게 터짐"
+            },
+            "a2": {
+              "branch": "a",
+              "rank": 5,
+              "name": "남는 진",
+              "text": "큰 진이 3초 동안 남아 적을 태운다",
+              "mul": 1.28,
+              "cd_mul": 1.0,
+              "cost_add": 5.0,
+              "r_mul": 1.29,
+              "count_add": 0,
+              "time": 3.0,
+              "lumen": 0.0,
+              "mech": "linger",
+              "anim": "same",
+              "fx": "빛나는 거대한 진",
+              "hit_k": 0.985,
+              "sum0": 6.0,
+              "sum1": 7.8,
+              "patch": {
+                "strikes.0.linger": {
+                  "time": 3.0,
+                  "tick": 0.5,
+                  "mul": 0.3
+                }
+              },
+              "note": "큰 진이 3초 남아 태움"
+            },
+            "b2": {
+              "branch": "b",
+              "rank": 5,
+              "name": "문자의 비",
+              "text": "디딘 문자들이 하늘로 솟았다 떨어진다",
+              "mul": 1.42,
+              "cd_mul": 1.05,
+              "cost_add": 5.0,
+              "r_mul": 1.23,
+              "count_add": 4,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "burst",
+              "anim": "new:anim_mage_jinggeomdari_b2",
+              "fx": "하늘에서 떨어지는 문자들",
+              "hit_k": 0.852,
+              "sum0": 6.0,
+              "sum1": 10.0,
+              "size": 1.23,
+              "patch": {
+                "strikes.0.rain": {
+                  "delay": 0.6,
+                  "every": 0.1,
+                  "radius": 3.5,
+                  "mul": 1.0
+                }
+              },
+              "note": "디딘 자리마다 문자가 솟았다 떨어짐"
+            }
+          },
+          "fam": {
+            "ember": {
+              "name": "불의 발자국",
+              "text": "디딘 자리가 탄다",
+              "when": "hit",
+              "eff": "ground_fire",
+              "v": 0.3,
+              "unit": "비율",
+              "r": 3.0,
+              "time": 2.5
+            },
+            "blade": {
+              "name": "빛의 획",
+              "text": "이어진 줄이 적을 벤다",
+              "when": "end",
+              "eff": "edge_wave",
+              "v": 0.35,
+              "unit": "비율",
+              "r": 5.0
+            },
+            "frost": {
+              "name": "얼음 디딤",
+              "text": "디딘 문자 곁의 적이 언다",
+              "when": "hit",
+              "eff": "freeze",
+              "v": 1.0,
+              "unit": "초"
+            },
+            "bolt": {
+              "name": "번개 디딤",
+              "text": "옮길 때 번개가 튄다",
+              "when": "hit",
+              "eff": "chain_bolt",
+              "v": 0.3,
+              "unit": "비율",
+              "r": 6.0
+            },
+            "shadow": {
+              "name": "밤의 디딤",
+              "text": "늦게 한 번 더 터진다",
+              "when": "hit",
+              "eff": "delay_hit",
+              "v": 0.3,
+              "unit": "비율",
+              "delay": 0.5
+            }
+          }
+        },
+        "deungdae": {
+          "lv": 15,
+          "path": "staff.deungdaejigi",
+          "adv": 1,
+          "name": "태양탑",
+          "rune": "횃대",
+          "gloss": "높이 세운 불",
+          "icon": "m_lantern",
+          "cost": 30,
+          "cd": 12.0,
+          "time": 1.4,
+          "cancel": 1.17,
+          "strikes": [
+            {
+              "t": 0.5,
+              "shape": "circle",
+              "radius": 3.0,
+              "mul": 1.2,
+              "knock": 1.5,
+              "launch": 0.6,
+              "break": 2.0,
+              "look": "tower_rise"
+            },
+            {
+              "t": 0.5,
+              "shape": "zone",
+              "kind": "sun_tower",
+              "r": 9.0,
+              "time": 8.0,
+              "light": true,
+              "ward_k": 2.0,
+              "staff": {
+                "sweep": {
+                  "length": 9.0,
+                  "width": 2.0,
+                  "speed": 90.0,
+                  "mul": 1.5,
+                  "n": 1,
+                  "knock": 0.8
+                },
+                "echo": {
+                  "length": 14.0,
+                  "width": 2.5,
+                  "mul": 0.5,
+                  "max": 6
+                }
+              }
+            }
+          ],
+          "desc": "지팡이를 거꾸로 세워 땅에 꽂으면 내 자리에 고대의 빛의 탑이 솟아 둘레 3m를 띄운다. 8초 동안 탑 꼭대기의 빛 줄기(9m)가 4초에 한 바퀴 돌며 닿는 적을 태우고, 내가 다른 기술을 쓸 때마다 탑이 그쪽으로 14m 빛 줄기를 함께 쏜다(여섯 번까지). 탑 둘레 9m 안에서는 등불막이 두 배로 빨리 찬다.",
+          "icon_new": "m_deungdae",
+          "evo": {
+            "a": {
+              "branch": "a",
+              "rank": 3,
+              "name": "두 줄기 탑",
+              "text": "빛 줄기가 둘로 는다",
+              "mul": 0.9,
+              "cd_mul": 1.0,
+              "cost_add": 2.0,
+              "r_mul": 1.25,
+              "count_add": 1,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "split",
+              "anim": "same",
+              "fx": "엇갈려 도는 두 빛",
+              "hit_k": 0.635,
+              "sum0": 7.2,
+              "sum1": 10.2,
+              "patch": {
+                "strikes.1.staff.sweep.n": 2
+              },
+              "note": "빛 줄기 둘(마주 봄)"
+            },
+            "b": {
+              "branch": "b",
+              "rank": 3,
+              "name": "높은 탑",
+              "text": "돌지 않고 커서 쪽만 세게 비춘다",
+              "mul": 1.3,
+              "cd_mul": 1.1,
+              "cost_add": 2.0,
+              "r_mul": 1.0,
+              "count_add": 0,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "charge",
+              "anim": "same",
+              "fx": "한곳을 태우는 굵은 빛",
+              "hit_k": 0.332,
+              "sum0": 7.2,
+              "sum1": 28.2,
+              "patch": {
+                "strikes.1.staff.sweep": {
+                  "length": 11.0,
+                  "width": 2.4,
+                  "mul": 1.5,
+                  "knock": 0.6,
+                  "aim": true,
+                  "turn": 120.0,
+                  "every": 0.5
+                }
+              },
+              "note": "돌지 않고 커서 쪽을 따라 0.5초마다 비춤"
+            },
+            "a2": {
+              "branch": "a",
+              "rank": 5,
+              "name": "탑의 고동",
+              "text": "탑이 2초마다 빛 고리를 뿜는다",
+              "mul": 1.35,
+              "cd_mul": 1.0,
+              "cost_add": 5.0,
+              "r_mul": 1.12,
+              "count_add": 4,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "repeat",
+              "anim": "same",
+              "fx": "탑에서 퍼지는 금빛 고리",
+              "hit_k": 0.935,
+              "sum0": 7.2,
+              "sum1": 10.4,
+              "size": 1.12,
+              "patch": {
+                "strikes.1.staff.pulse": {
+                  "every": 2.0,
+                  "mul": 0.8
+                }
+              },
+              "note": "탑이 2초마다 빛 고리"
+            },
+            "b2": {
+              "branch": "b",
+              "rank": 5,
+              "name": "무너지는 탑",
+              "text": "끝에 탑이 커서 쪽으로 쓰러져 깔아뭉갠다",
+              "mul": 1.42,
+              "cd_mul": 1.05,
+              "cost_add": 5.0,
+              "r_mul": 1.23,
+              "count_add": 0,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "burst",
+              "anim": "new:anim_staff_deungdae_b2",
+              "fx": "쓰러지는 거대한 빛의 탑",
+              "hit_k": 0.913,
+              "sum0": 7.2,
+              "sum1": 11.2,
+              "patch": {
+                "strikes.1.staff.fall": {
+                  "length": 14.0,
+                  "width": 5.0,
+                  "mul": 4.0,
+                  "delay": 0.3
+                }
+              },
+              "note": "끝에 탑이 커서 쪽으로 쓰러져 깔아뭉갬"
+            }
+          },
+          "fam": {
+            "ember": {
+              "name": "타는 등대",
+              "text": "빛 안의 적이 탄다",
+              "when": "zone",
+              "eff": "burn",
+              "v": 0.3,
+              "unit": "비율"
+            },
+            "blade": {
+              "name": "빛의 모서리",
+              "text": "치명타가 잘 난다",
+              "when": "hit",
+              "eff": "crit",
+              "v": 0.12,
+              "unit": "확률"
+            },
+            "frost": {
+              "name": "겨울 탑",
+              "text": "빛에 오래 닿은 적이 언다",
+              "when": "zone",
+              "eff": "freeze",
+              "v": 1.0,
+              "unit": "초",
+              "stay": 2.0
+            },
+            "bolt": {
+              "name": "피뢰탑",
+              "text": "탑에 벼락이 떨어져 번진다",
+              "when": "zone",
+              "eff": "bolt_drop",
+              "v": 0.4,
+              "unit": "비율",
+              "r": 5.0,
+              "every_s": 1.0
+            },
+            "shadow": {
+              "name": "긴 그늘",
+              "text": "탑 그늘의 적이 약해진다",
+              "when": "zone",
+              "eff": "weaken",
+              "v": 0.12,
+              "unit": "비율"
+            }
+          }
+        },
+        "boreumdal": {
+          "lv": 45,
+          "path": "staff.deungdaejigi",
+          "adv": 2,
+          "name": "만월 강림",
+          "rune": "보름",
+          "gloss": "달이 둥글게 찬 때",
+          "icon": "w_eoseureum",
+          "cost": 36,
+          "cd": 16.0,
+          "time": 1.6,
+          "cancel": 1.34,
+          "strikes": [
+            {
+              "t": 0.6,
+              "shape": "zone",
+              "kind": "full_moon",
+              "r": 16.0,
+              "time": 8.0,
+              "slow": 0.25,
+              "light": true,
+              "follow": true,
+              "no_read": true,
+              "staff": {
+                "moon": {
+                  "radius": 3.0,
+                  "mul": 1.0,
+                  "max": 4,
+                  "delay": 0.25
+                }
+              },
+              "end_hit": {
+                "radius": 7.0,
+                "mul": 5.0,
+                "knock": 2.0,
+                "stun": 0.6,
+                "break": 3.0,
+                "look": "moon_fall"
+              }
+            }
+          ],
+          "desc": "지팡이로 하늘에 큰 원을 그려 거대한 달을 불러낸다. 8초 동안 내 둘레 16m가 달빛에 잠겨 적이 25% 느려지고, 새긴 문자가 터질 때마다 그 자리에 달빛 기둥이 함께 떨어진다(넷까지). 8초 끝에 달이 내 자리로 내려앉으며 둘레 7m를 크게 친다.",
+          "icon_new": "m_boreumdal",
+          "evo": {
+            "a": {
+              "branch": "a",
+              "rank": 3,
+              "name": "오래 뜬 달",
+              "text": "달이 4초 더 떠 있다",
+              "mul": 0.95,
+              "cd_mul": 1.0,
+              "cost_add": 2.0,
+              "r_mul": 1.15,
+              "count_add": 0,
+              "time": 4.0,
+              "lumen": 0.0,
+              "mech": "linger",
+              "anim": "same",
+              "fx": "천천히 도는 큰 달",
+              "hit_k": 0.95,
+              "sum0": 9.0,
+              "sum1": 9.0,
+              "patch": {
+                "strikes.0.time": 12.0
+              },
+              "note": "달이 4초 더"
+            },
+            "b": {
+              "branch": "b",
+              "rank": 3,
+              "name": "내려앉는 달",
+              "text": "곧바로 내려앉아 세게 터진다",
+              "mul": 1.05,
+              "cd_mul": 1.0,
+              "cost_add": 2.0,
+              "r_mul": 1.1,
+              "count_add": 0,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "burst",
+              "anim": "same",
+              "fx": "빠르게 커지는 달",
+              "hit_k": 0.859,
+              "sum0": 9.0,
+              "sum1": 11.0,
+              "size": 1.1,
+              "patch": {
+                "strikes.0.time": 3.0,
+                "strikes.0.end_hit.mul": 7.0
+              },
+              "note": "3초 만에 내려앉아 세게 터짐"
+            },
+            "a2": {
+              "branch": "a",
+              "rank": 5,
+              "name": "달비",
+              "text": "달빛 기둥이 1초마다 저절로 떨어진다",
+              "mul": 1.35,
+              "cd_mul": 1.0,
+              "cost_add": 5.0,
+              "r_mul": 1.12,
+              "count_add": 8,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "repeat",
+              "anim": "same",
+              "fx": "줄지어 내리는 은빛 기둥",
+              "hit_k": 0.715,
+              "sum0": 9.0,
+              "sum1": 17.0,
+              "size": 1.12,
+              "patch": {
+                "strikes.0.staff.moon.auto": 1.0
+              },
+              "note": "1초마다 가장 센 적에게 달빛 기둥이 저절로"
+            },
+            "b2": {
+              "branch": "b",
+              "rank": 5,
+              "name": "부서진 달",
+              "text": "내려앉은 달이 깨져 조각이 화면을 덮친다",
+              "mul": 1.28,
+              "cd_mul": 1.0,
+              "cost_add": 5.0,
+              "r_mul": 1.34,
+              "count_add": 8,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "chain",
+              "anim": "new:anim_staff_boreumdal_b2",
+              "fx": "쏟아지는 달 조각",
+              "hit_k": 0.96,
+              "sum0": 9.0,
+              "sum1": 12.0,
+              "patch": {
+                "strikes.0.staff.shards": {
+                  "count": 8,
+                  "spread": 360,
+                  "speed": 16.0,
+                  "range": 16.0,
+                  "width": 1.2,
+                  "pierce": -1,
+                  "mul": 1.0,
+                  "knock": 0.6,
+                  "seek_spread": {
+                    "r": 16.0,
+                    "max": 3
+                  },
+                  "style": "moon_shard"
+                }
+              },
+              "note": "내려앉은 달이 깨져 조각 여덟이 둘레 적에게(한 적에 셋까지)"
+            }
+          },
+          "fam": {
+            "ember": {
+              "name": "붉지 않은 불달",
+              "text": "달빛 기둥이 땅을 태운다",
+              "when": "hit",
+              "eff": "ground_fire",
+              "v": 0.3,
+              "unit": "비율",
+              "r": 3.0,
+              "time": 2.5
+            },
+            "blade": {
+              "name": "그믐 날",
+              "text": "기둥에서 초승달 칼날이 난다",
+              "when": "hit",
+              "eff": "edge_wave",
+              "v": 0.35,
+              "unit": "비율",
+              "r": 4.0
+            },
+            "frost": {
+              "name": "언 달",
+              "text": "달이 닿은 적이 언다",
+              "when": "end",
+              "eff": "freeze",
+              "v": 1.0,
+              "unit": "초"
+            },
+            "bolt": {
+              "name": "달무리 번개",
+              "text": "달 둘레에서 번개가 친다",
+              "when": "zone",
+              "eff": "bolt_drop",
+              "v": 0.4,
+              "unit": "비율",
+              "r": 4.0,
+              "every_s": 1.5
+            },
+            "shadow": {
+              "name": "달의 뒷면",
+              "text": "달빛 아래 적이 약해진다",
+              "when": "zone",
+              "eff": "weaken",
+              "v": 0.12,
+              "unit": "비율"
+            }
+          }
+        },
+        "ieumjul": {
+          "lv": 15,
+          "path": "staff.hoekjapi",
+          "adv": 1,
+          "name": "살아 있는 문장",
+          "rune": "글월",
+          "gloss": "글자로 이은 말",
+          "icon": "r_daenggim",
+          "cost": 30,
+          "cd": 12.0,
+          "time": 1.4,
+          "cancel": 1.17,
+          "strikes": [
+            {
+              "t": 0.35,
+              "shape": "sentence",
+              "time": 5.0,
+              "r": 5.0,
+              "inner": 0.4,
+              "w": 2.4,
+              "band": 2.0,
+              "hit_r": 1.0,
+              "mul": 0.5,
+              "cd": 0.5,
+              "min": 3,
+              "reach": 16.0,
+              "grow_w": 0.15,
+              "end": {
+                "radius": 6.0,
+                "mul": 2.2,
+                "knock": 1.2
+              }
+            }
+          ],
+          "desc": "땅의 모든 문자(16m 안)를 들어 올려 한 문장으로 잇는다. 문장은 5초 동안 내 둘레 5m를 휘감아 돌며 닿는 적을 친다(폭 2m, 한 적에 0.5초마다). 글자 수는 들어 올린 문자 수이고 셋이 안 되면 셋을 채운다. 문장이 떠 있는 동안 새로 새긴 문자는 땅에 남지 않고 문장에 붙어 글자가 늘고 빨라진다. 5초 끝에 마침표를 찍듯 문장이 한꺼번에 터진다(6m).",
+          "icon_new": "m_ieumjul",
+          "evo": {
+            "a": {
+              "branch": "a",
+              "rank": 3,
+              "name": "긴 문장",
+              "text": "글자가 셋 더 붙는다",
+              "mul": 0.95,
+              "cd_mul": 1.0,
+              "cost_add": 2.0,
+              "r_mul": 1.2,
+              "count_add": 3,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "chain",
+              "anim": "same",
+              "fx": "겹겹이 휘감는 문장",
+              "hit_k": 0.95,
+              "sum0": 7.2,
+              "sum1": 7.2,
+              "size": 1.2,
+              "patch": {
+                "strikes.0.n_add": 3
+              },
+              "note": "글자 셋 더"
+            },
+            "b": {
+              "branch": "b",
+              "rank": 3,
+              "name": "짧은 문장",
+              "text": "좁고 빠르게 돌며 세게 벤다",
+              "mul": 0.9,
+              "cd_mul": 1.0,
+              "cost_add": 2.0,
+              "r_mul": 1.25,
+              "count_add": 0,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "orbit",
+              "anim": "same",
+              "fx": "몸을 감싸고 도는 문장",
+              "hit_k": 0.9,
+              "sum0": 7.2,
+              "sum1": 7.2,
+              "patch": {
+                "strikes.0.r": 3.5,
+                "strikes.0.w": 4.8,
+                "strikes.0.hit_r": 1.4
+              },
+              "note": "좁고 빠르게 돎"
+            },
+            "a2": {
+              "branch": "a",
+              "rank": 5,
+              "name": "끝나지 않는 글",
+              "text": "새 문자를 새기면 3초까지 더 이어진다",
+              "mul": 1.28,
+              "cd_mul": 1.0,
+              "cost_add": 5.0,
+              "r_mul": 1.29,
+              "count_add": 0,
+              "time": 3.0,
+              "lumen": 0.0,
+              "mech": "linger",
+              "anim": "same",
+              "fx": "끝없이 이어지는 문장",
+              "hit_k": 1.28,
+              "sum0": 7.2,
+              "sum1": 7.2,
+              "patch": {
+                "strikes.0.extend": {
+                  "per": 1.0,
+                  "max": 3.0
+                }
+              },
+              "note": "떠 있는 동안 새 문자를 새기면 1초씩, 3초까지 더(쓰기에 따라 달라 합에는 안 셈)"
+            },
+            "b2": {
+              "branch": "b",
+              "rank": 5,
+              "name": "한 글자",
+              "text": "문장이 뭉쳐 하나의 거대한 글자로 내려찍힌다",
+              "mul": 1.42,
+              "cd_mul": 1.05,
+              "cost_add": 5.0,
+              "r_mul": 1.23,
+              "count_add": 0,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "burst",
+              "anim": "new:anim_staff_ieumjul_b2",
+              "fx": "하늘에서 떨어지는 큰 글자",
+              "hit_k": 0.838,
+              "sum0": 7.2,
+              "sum1": 12.2,
+              "patch": {
+                "strikes.0.slam": {
+                  "radius": 8.0,
+                  "mul": 5.0,
+                  "delay": 0.4
+                }
+              },
+              "note": "문장이 뭉쳐 큰 글자로 내려찍힘"
+            }
+          },
+          "fam": {
+            "ember": {
+              "name": "타는 글월",
+              "text": "닿은 적이 탄다",
+              "when": "hit",
+              "eff": "burn",
+              "v": 0.3,
+              "unit": "비율"
+            },
+            "blade": {
+              "name": "날 선 글월",
+              "text": "글자 모서리가 치명타를 낸다",
+              "when": "hit",
+              "eff": "crit",
+              "v": 0.12,
+              "unit": "확률"
+            },
+            "frost": {
+              "name": "얼음 글월",
+              "text": "두 번 닿은 적이 언다",
+              "when": "hit",
+              "eff": "freeze",
+              "v": 1.0,
+              "unit": "초",
+              "every": 2,
+              "per_enemy": true
+            },
+            "bolt": {
+              "name": "번개 글월",
+              "text": "글자 사이로 번개가 튄다",
+              "when": "hit",
+              "eff": "chain_bolt",
+              "v": 0.3,
+              "unit": "비율",
+              "r": 5.0
+            },
+            "shadow": {
+              "name": "지워진 글월",
+              "text": "닿은 적이 약해진다",
+              "when": "hit",
+              "eff": "weaken",
+              "v": 0.12,
+              "unit": "비율"
+            }
+          }
+        },
+        "siltarae": {
+          "lv": 45,
+          "path": "staff.hoekjapi",
+          "adv": 2,
+          "name": "천 글자의 폭풍",
+          "rune": "온글",
+          "gloss": "모든 글자",
+          "icon": "r_meari",
+          "cost": 36,
+          "cd": 16.0,
+          "time": 1.6,
+          "cancel": 1.34,
+          "strikes": [
+            {
+              "t": 0.48,
+              "shape": "letters",
+              "n": 24,
+              "r": 12.0,
+              "write": 0.72,
+              "waves": [
+                "ember",
+                "frost",
+                "bolt",
+                "shadow"
+              ],
+              "wave": {
+                "speed": 30.0,
+                "width": 2.4,
+                "mul": 0.75,
+                "every": 0.25
+              },
+              "letter": {
+                "radius": 2.2,
+                "mul": 2.0,
+                "cap": 3
+              }
+            }
+          ],
+          "desc": "지팡이를 붓처럼 고쳐 쥐고 돌며 둘레 12m에 글자 스물넷을 휘갈긴다. 마지막 획을 튕기면 불·얼음·번개·어둠 물결이 0.25초 사이로 차례로 퍼지고(불은 밀치고, 얼음은 느리게, 번개는 멈칫), 마지막 어둠 물결이 지나는 자리의 글자가 모두 터진다(글자마다 2.2m).",
+          "icon_new": "m_siltarae",
+          "evo": {
+            "a": {
+              "branch": "a",
+              "rank": 3,
+              "name": "끝없는 글자",
+              "text": "글자가 서른여섯으로 늘어난다",
+              "mul": 0.9,
+              "cd_mul": 1.0,
+              "cost_add": 2.0,
+              "r_mul": 1.25,
+              "count_add": 12,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "split",
+              "anim": "same",
+              "fx": "겹쳐 쏟아지는 글자",
+              "hit_k": 0.9,
+              "sum0": 9.0,
+              "sum1": 9.0,
+              "size": 1.25,
+              "patch": {
+                "strikes.0.n": 36
+              },
+              "note": "글자 서른여섯(한 적에 셋까지)"
+            },
+            "b": {
+              "branch": "b",
+              "rank": 3,
+              "name": "굵은 붓",
+              "text": "글자 여섯을 크게 써서 세게 터뜨린다",
+              "mul": 1.3,
+              "cd_mul": 1.1,
+              "cost_add": 2.0,
+              "r_mul": 1.0,
+              "count_add": 0,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "charge",
+              "anim": "same",
+              "fx": "화면 절반만 한 글자",
+              "hit_k": 1.3,
+              "sum0": 9.0,
+              "sum1": 9.0,
+              "patch": {
+                "strikes.0.n": 6,
+                "strikes.0.letter": {
+                  "radius": 4.0,
+                  "mul": 2.0,
+                  "cap": 3
+                }
+              },
+              "note": "큰 글자 여섯"
+            },
+            "a2": {
+              "branch": "a",
+              "rank": 5,
+              "name": "두 번 읽는 글",
+              "text": "터진 글자가 거꾸로 한 번 더 터진다",
+              "mul": 1.35,
+              "cd_mul": 1.0,
+              "cost_add": 5.0,
+              "r_mul": 1.12,
+              "count_add": 1,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "repeat",
+              "anim": "same",
+              "fx": "되돌아오는 네 물결",
+              "hit_k": 0.81,
+              "sum0": 9.0,
+              "sum1": 15.0,
+              "patch": {
+                "strikes.0.again": {
+                  "delay": 0.6
+                }
+              },
+              "note": "바깥부터 거꾸로 한 번 더 터짐"
+            },
+            "b2": {
+              "branch": "b",
+              "rank": 5,
+              "name": "하나의 글자",
+              "text": "모든 글자가 모여 하늘만 한 글자가 된다",
+              "mul": 1.42,
+              "cd_mul": 1.05,
+              "cost_add": 5.0,
+              "r_mul": 1.23,
+              "count_add": 0,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "burst",
+              "anim": "new:anim_staff_siltarae_b2",
+              "fx": "하늘을 덮은 한 글자",
+              "hit_k": 1.162,
+              "sum0": 9.0,
+              "sum1": 11.0,
+              "patch": {
+                "strikes.0.one": {
+                  "radius": 13.0,
+                  "mul": 8.0
+                }
+              },
+              "note": "글자 대신 하늘만 한 글자 하나"
+            }
+          },
+          "fam": {
+            "ember": {
+              "name": "불의 글",
+              "text": "불의 물결 뒤에 땅이 탄다",
+              "when": "end",
+              "eff": "ground_fire",
+              "v": 0.3,
+              "unit": "비율",
+              "r": 4.0,
+              "time": 3.0
+            },
+            "blade": {
+              "name": "획의 날",
+              "text": "획마다 칼날이 뻗는다",
+              "when": "hit",
+              "eff": "edge_wave",
+              "v": 0.35,
+              "unit": "비율",
+              "r": 3.0
+            },
+            "frost": {
+              "name": "서리의 글",
+              "text": "얼음 물결에 적이 언다",
+              "when": "end",
+              "eff": "freeze",
+              "v": 1.0,
+              "unit": "초"
+            },
+            "bolt": {
+              "name": "우레의 글",
+              "text": "번개 물결에 벼락이 섞인다",
+              "when": "end",
+              "eff": "bolt_drop",
+              "v": 0.4,
+              "unit": "비율",
+              "r": 4.0
+            },
+            "shadow": {
+              "name": "밤의 글",
+              "text": "어둠 물결 뒤 늦게 한 번 더 터진다",
+              "when": "end",
+              "eff": "delay_hit",
+              "v": 0.3,
+              "unit": "비율",
+              "delay": 0.5
             }
           }
         }

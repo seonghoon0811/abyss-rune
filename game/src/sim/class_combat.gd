@@ -12,17 +12,20 @@ var mark_id: int = -1                     ## 사냥감 표식이 붙은 적(-1 =
 var mark_t: float = 0.0
 var _next: int = 1
 var _last_dash_n: int = 0
+var staff: StaffArts                      ## 점등사 지팡이 기술 장치(g1.3.308 — 등불·빛 줄기·문자 건너뛰기·문장·글자 물결·탑·달)
 
 const HOMING_TURN := 7.0      ## 휘어 날아가는 화살·탄이 도는 빠르기(라디안/초)
 
 
 func _init(world: World) -> void:
 	w = world
+	staff = StaffArts.new(world)
 
 
 func clear() -> void:
 	projectiles.clear()
 	zones.clear()
+	staff.clear()
 	mark_id = -1
 	mark_t = 0.0
 	_last_dash_n = w.player.dash_n if w.player != null else 0
@@ -36,6 +39,7 @@ func tick(dt: float) -> void:
 			_drop_mark()
 	_tick_projectiles(dt)
 	_tick_zones(dt)
+	staff.tick(dt)
 	# 등불 결계 안이면 등불막이 빨리 찬다
 	var wk := 1.0
 	for z: Dictionary in zones:
@@ -595,7 +599,12 @@ func add_zone(p: Dictionary, at: Vector2, src: String, key: StringName, dir := V
 		"chase": str(p.get("chase", "")), "chase_v": float(p.get("chase_v", 7.0)), "chase_id": -1,
 		"end_hit": p.get("end_hit", {}), "end_zone": p.get("end_zone", {}),
 		"strings": p.get("strings", {}), "plucks": 0, "pluck_cd": 0.0, "pluck_n": 0, "auto_t": 0.0,
+		# 지팡이(g1.3.308): tick_one = 틱마다 tick_one m 안 가장 가까운 적 하나만(벼락 문자) · staff = 탑·달(StaffArts.tick_zone)
+		"tick_one": float(p.get("tick_one", 0.0)), "staff": p.get("staff", {}), "sw_a": 0.0, "sw_cd": {},
+		"cast_seen": w.player.cast_n if w.player != null else 0, "echo_n": 0, "pulse_t": 0.0, "moon_n": 0,
 	}
+	if z["glyph"] != "" and staff.absorb(str(z["glyph"])):   # 글월: 문장이 떠 있으면 새 문자는 문장에 붙음
+		return z
 	_next += 1
 	var cap := int(p.get("max", 0))
 	if cap > 0:
@@ -622,7 +631,17 @@ func add_zone(p: Dictionary, at: Vector2, src: String, key: StringName, dir := V
 	zones.append(z)
 	w.events.push(&"zone_add", {"id": z["id"], "zkind": z["kind"], "glyph": z["glyph"], "pos": at, "r": z["r"], "time": z["time"],
 		"skey": key, "elem": z["elem"], "small": z["small"], "haste": z["haste"] > 0.0, "fam": z["fam_zone"]})
+	if p.get("jolt") is Dictionary:   # 벼락: 새긴 문자에서 번개가 둘레 적에게 뜀
+		staff.jolt(at, p["jolt"], key, src)
 	return z
+
+
+## 문자를 터뜨리지 않고 걷는다(징검다리가 딛음 · 글월이 들어 올림).
+func lift_glyph(z: Dictionary) -> void:
+	if not zones.has(z):
+		return
+	zones.erase(z)
+	w.events.push(&"zone_end", {"id": z["id"], "kind": z["kind"], "read": false, "lift": true})
 
 
 ## 바람길(돌개 a2) 위면 빨라짐 비율.
@@ -680,10 +699,20 @@ func _tick_zones(dt: float) -> void:
 				z["tick_t"] = float(z["tick"])
 				var q := {"shape": "circle", "radius": float(z["r"]), "mul": float(z["mul"]), "knock": float(z["knock"]),
 					"stun": float(z["stun"]), "launch": float(z["launch"])}
-				w.mods.ctx = {"zone": bool(z["main"]), "tick": true}
-				var res := w.strike_area(q, z["pos"], Vector2.RIGHT, str(z["src"]), z["key"], {}, false)
-				w.mods.ctx = {}
-				w.events.push(&"zone_tick", {"id": z["id"], "kind": z["kind"], "pos": z["pos"], "r": z["r"], "hits": res["hits"]})
+				var tat: Vector2 = z["pos"]
+				var tone := float(z["tick_one"]) > 0.0
+				if tone:   # 벼락 문자: 가장 가까운 적 하나에게만 작은 번개
+					var ne := w.near_enemy(z["pos"], float(z["tick_one"]), {})
+					tat = ne.pos if ne != null else Vector2.INF
+					q["radius"] = 0.7
+				if tat != Vector2.INF:
+					w.mods.ctx = {"zone": bool(z["main"]), "tick": true}
+					var res := w.strike_area(q, tat, Vector2.RIGHT, str(z["src"]), z["key"], {}, false)
+					w.mods.ctx = {}
+					w.events.push(&"zone_tick", {"id": z["id"], "kind": z["kind"], "pos": z["pos"], "r": z["r"], "hits": res["hits"],
+						"one": tat if tone else Vector2.INF})
+		if not (z["staff"] as Dictionary).is_empty():
+			staff.tick_zone(z, dt)
 		if float(z["left"]) <= 0.0:
 			if bool(z["auto_burst"]) and str(z["glyph"]) != "":   # 터지는 잉걸: 끝에 저절로 크게 터짐
 				_burst_glyph(z)
@@ -695,6 +724,8 @@ func _tick_zones(dt: float) -> void:
 			zones.remove_at(j)
 			w.events.push(&"zone_end", {"id": z["id"], "kind": z["kind"], "read": false})
 			w.mods.on_zone_end(z)
+			if not (z["staff"] as Dictionary).is_empty():
+				staff.zone_end(z)
 			if not (z["end_zone"] as Dictionary).is_empty():   # 하늘 문: 마지막에 큰 빛이 이어서 쏟아짐
 				var ez: Dictionary = (z["end_zone"] as Dictionary).duplicate()
 				ez["burn"] = float(ez.get("time", 1.0))
@@ -918,6 +949,22 @@ func _strings_end(z: Dictionary) -> void:
 func _zone_end_hit(z: Dictionary) -> void:
 	var q: Dictionary = (z["end_hit"] as Dictionary).duplicate()
 	q["shape"] = "circle"
+	if float(q.get("per_glyph", 0.0)) > 0.0:   # 그믐: 둘레에 문자가 많이 겹칠수록 기둥이 굵어짐(셋까지)
+		var ng := 0
+		for o: Dictionary in zones:
+			if o != z and str(o["glyph"]) != "" and (o["pos"] as Vector2).distance_to(z["pos"]) <= float(q.get("radius", 2.0)) + 3.0:
+				ng += 1
+		q["radius"] = float(q.get("radius", 2.0)) * (1.0 + float(q["per_glyph"]) * float(mini(ng, 3)))
+	if q.get("hand") is Dictionary:   # 빛을 삼킨 손: 어둠에서 솟은 손이 그 안의 가장 센 적을 움켜쥠
+		var hd: Dictionary = (q["hand"] as Dictionary).duplicate()
+		hd["shape"] = "circle"
+		var tg := pick_strong(z["pos"], float(q.get("radius", 2.0)), 1)
+		var pd := {"t": float(hd.get("delay", 0.5)), "p": hd, "origin": z["pos"], "dir": Vector2.RIGHT, "src": str(z["src"]),
+			"key": z["key"], "kind": "dark_hand", "last": true}
+		if not tg.is_empty():
+			pd["origin"] = tg[0].pos
+			pd["follow"] = tg[0].id
+		w.schedule(pd)
 	w.mods.ctx = {"snap": true, "last": true}
 	var res := w.strike_area(q, z["pos"], Vector2.RIGHT, str(z["src"]), z["key"], {}, false)
 	w.mods.ctx = {}
@@ -1002,11 +1049,18 @@ func _burst_glyph(z: Dictionary, from := Vector2.INF) -> void:
 		return
 	zones.erase(z)
 	var g := w.data.section("glyph")
-	var frost := str(z["glyph"]) == "frost"
+	var gk := str(z["glyph"])
+	var frost := gk == "frost"
 	var sd: Dictionary = w.player.skills.get(z["key"], {}) if str(z["src"]) == "skill" else {}
 	var q := {"shape": "circle", "radius": float(z["r"]) + 0.4, "mul": float(g.get("burst_mul", 2.4)) * float(sd.get("dmg_k", 1.0)),
 		"knock": float(g.get("ember_knock", 1.6)) if not frost else 0.4,
 		"stun": float(g.get("frost_stun", 1.0)) if frost else 0.0}
+	if gk == "bolt":   # 벼락 문자: 덜 밀고 잠깐 멈칫(g1.3.308)
+		q["knock"] = 0.6
+		q["stun"] = 0.3
+	elif gk == "shadow":   # 그믐 문자: 밀지 않고 발을 무겁게
+		q["knock"] = 0.2
+		q["slow"] = 0.5
 	if not sd.is_empty():
 		w.mods.ctx = {"glyph": z["key"], "last": true}
 	var res := w.strike_area(q, z["pos"], Vector2.RIGHT, "glyph", &"glyph", {}, false)
@@ -1018,6 +1072,7 @@ func _burst_glyph(z: Dictionary, from := Vector2.INF) -> void:
 		"kills": res["kills"], "from": from})
 	if not sd.is_empty():
 		w.mods.on_glyph_burst(z)
+	staff.on_glyph_burst(z)
 
 
 ## 문자 터짐 덧(된서리·잉걸 진화): 서리 들판 · 서리 가시 · 온통 서리(둘레 문자도) · 얼음 성 · 땅속의 해.

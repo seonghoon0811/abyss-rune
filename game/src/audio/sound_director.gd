@@ -1530,6 +1530,19 @@ func _on_skill_start(pl: Player) -> void:
 		"haeneomi":
 			play("skill/mage/ult_summon", at)
 			vo.call("vo_shout")
+		# g1.3.308·309 다시 짠 지팡이 기술 — 소리는 있는 것을 빌려 씀(소리 작업 멈춤 동안, 연출 전)
+		"byeorak", "geuneul":
+			play("skill/mage/q_frost_write", at)
+		"sareoreum", "jinggeomdari":
+			play("skill/mage/w_ember_write", at)
+		"bandi", "ieumjul":
+			play("skill/mage/r_chant", at)
+		"deungdae":
+			play("skill/mage/e_lamp_place", at)
+			vo.call("vo_heavy")
+		"haetgwi", "boreumdal", "siltarae":
+			play("skill/mage/ult_summon", at)
+			vo.call("vo_shout")
 		_:
 			play("rune/glyph_stroke", at)
 

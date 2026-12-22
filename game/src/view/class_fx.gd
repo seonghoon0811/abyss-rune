@@ -53,9 +53,16 @@ const ZONE_LOOK := {
 	"sky_strings": [PALE, PALE, Color(0.85, 0.9, 1.0), 0.0],
 	"dark_sky": [Color(0.2, 0.2, 0.3), Color(0.3, 0.3, 0.4), Color(0.3, 0.3, 0.45), 0.0],
 	"star_river": [Color(0.8, 0.88, 1.0), Color(1.0, 1.0, 1.0), Color(0.85, 0.9, 1.0), 0.5],
+	# 지팡이 다시 짬(g1.3.308·309, 연출 전 — 색만): 벼락·그늘 문자, 그믐 기둥 자리, 큰 진, 태양탑 빛 자리, 만월(화면만 해서 숨김)
+	"bolt": [Color(0.66, 0.6, 1.0), Color(0.9, 0.88, 1.0), Color(0.7, 0.65, 1.0), 0.9],
+	"shadow": [Color(0.35, 0.3, 0.5), Color(0.6, 0.55, 0.75), Color(0.45, 0.4, 0.7), 0.4],
+	"dusk": [Color(0.35, 0.3, 0.5), Color(0.6, 0.55, 0.75), Color(0.45, 0.4, 0.7), 0.6],
+	"glyph_array": [GOLD, PALE, Color(1.0, 0.86, 0.6), 1.4],
+	"sun_tower": [AMBER, PALE, Color(1.0, 0.7, 0.38), 1.2],
+	"full_moon": [Color(0.8, 0.88, 1.0), Color(1.0, 1.0, 1.0), Color(0.85, 0.9, 1.0), 0.0],
 }
 ## 바닥 그림을 그리지 않는 장판(넓이가 화면만 해서 룬 고리로 그리면 판 전체가 금빛이 됨 — 전용 연출 전까지 판정만).
-const ZONE_HIDE := ["sky_strings", "dark_sky", "storm_rain"]
+const ZONE_HIDE := ["sky_strings", "dark_sky", "storm_rain", "full_moon"]
 ## 룬 변화가 남긴 바닥(rune·fire)은 그 계열 색(g1.3.202 — 전엔 모두 금빛 신호탄 색이었다).
 const ELEM_LOOK := {
 	"ember": [EMBER, GOLD, Color(1.0, 0.5, 0.2), 1.6],
