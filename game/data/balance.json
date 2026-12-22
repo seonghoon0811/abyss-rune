@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.347",
+  "version": "g1.3.348",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -33434,6 +33434,1067 @@
               "unit": "비율"
             }
           }
+        },
+        "buchaetsal": {
+          "lv": 1,
+          "name": "쌍탄 폭주",
+          "rune": "부챗살",
+          "gloss": "",
+          "icon": "r_bitsal",
+          "icon_new": "hx_buchaetsal",
+          "weapon": "hx",
+          "wip": true,
+          "cost": 24.0,
+          "cd": 0.4,
+          "time": 1.47,
+          "cancel": 1.42,
+          "walk_k": 0.85,
+          "strikes": [
+            {
+              "t": 0.1,
+              "shape": "proj",
+              "count": 1,
+              "spread": 0,
+              "turn": -44.0,
+              "speed": 40,
+              "range": 10,
+              "width": 0.5,
+              "pierce": 0,
+              "mul": 0.22,
+              "knock": 0.1,
+              "style": "bolt"
+            },
+            {
+              "t": 0.2,
+              "shape": "proj",
+              "count": 1,
+              "spread": 0,
+              "turn": 38.0,
+              "speed": 40,
+              "range": 10,
+              "width": 0.5,
+              "pierce": 0,
+              "mul": 0.22,
+              "knock": 0.1,
+              "style": "bolt"
+            },
+            {
+              "t": 0.3,
+              "shape": "proj",
+              "count": 1,
+              "spread": 0,
+              "turn": -30.0,
+              "speed": 40,
+              "range": 10,
+              "width": 0.5,
+              "pierce": 0,
+              "mul": 0.22,
+              "knock": 0.1,
+              "style": "bolt"
+            },
+            {
+              "t": 0.4,
+              "shape": "proj",
+              "count": 1,
+              "spread": 0,
+              "turn": 24.0,
+              "speed": 40,
+              "range": 10,
+              "width": 0.5,
+              "pierce": 0,
+              "mul": 0.22,
+              "knock": 0.1,
+              "style": "bolt"
+            },
+            {
+              "t": 0.5,
+              "shape": "proj",
+              "count": 1,
+              "spread": 0,
+              "turn": -16.0,
+              "speed": 40,
+              "range": 10,
+              "width": 0.5,
+              "pierce": 0,
+              "mul": 0.22,
+              "knock": 0.1,
+              "style": "bolt"
+            },
+            {
+              "t": 0.6,
+              "shape": "proj",
+              "count": 1,
+              "spread": 0,
+              "turn": 10.0,
+              "speed": 40,
+              "range": 10,
+              "width": 0.5,
+              "pierce": 0,
+              "mul": 0.22,
+              "knock": 0.1,
+              "style": "bolt"
+            },
+            {
+              "t": 0.7,
+              "shape": "proj",
+              "count": 1,
+              "spread": 0,
+              "turn": -4.0,
+              "speed": 40,
+              "range": 10,
+              "width": 0.5,
+              "pierce": 0,
+              "mul": 0.22,
+              "knock": 0.1,
+              "style": "bolt"
+            },
+            {
+              "t": 0.8,
+              "shape": "proj",
+              "count": 1,
+              "spread": 0,
+              "turn": 4.0,
+              "speed": 40,
+              "range": 10,
+              "width": 0.5,
+              "pierce": 0,
+              "mul": 0.22,
+              "knock": 0.1,
+              "style": "bolt"
+            },
+            {
+              "t": 0.9,
+              "shape": "proj",
+              "count": 1,
+              "spread": 0,
+              "turn": -38.0,
+              "speed": 40,
+              "range": 10,
+              "width": 0.5,
+              "pierce": 0,
+              "mul": 0.22,
+              "knock": 0.1,
+              "style": "bolt"
+            },
+            {
+              "t": 1.0,
+              "shape": "proj",
+              "count": 1,
+              "spread": 0,
+              "turn": 30.0,
+              "speed": 40,
+              "range": 10,
+              "width": 0.5,
+              "pierce": 0,
+              "mul": 0.22,
+              "knock": 0.1,
+              "style": "bolt"
+            },
+            {
+              "t": 1.1,
+              "shape": "proj",
+              "count": 1,
+              "spread": 0,
+              "turn": -10.0,
+              "speed": 40,
+              "range": 10,
+              "width": 0.5,
+              "pierce": 0,
+              "mul": 0.22,
+              "knock": 0.1,
+              "style": "bolt"
+            },
+            {
+              "t": 1.2,
+              "shape": "proj",
+              "count": 1,
+              "spread": 0,
+              "turn": 18.0,
+              "speed": 40,
+              "range": 10,
+              "width": 0.5,
+              "pierce": 0,
+              "mul": 0.22,
+              "knock": 0.1,
+              "style": "bolt"
+            },
+            {
+              "t": 1.32,
+              "shape": "proj",
+              "count": 1,
+              "spread": 0,
+              "turn": 0.0,
+              "speed": 46,
+              "range": 11,
+              "width": 1.0,
+              "pierce": 2,
+              "mul": 0.77,
+              "knock": 0.6,
+              "style": "bolt_heavy"
+            }
+          ],
+          "desc": "두 석궁이 룬 탄창을 돌리며 1.5초 동안 빛 살을 퍼붓는다. 달리면서 쏠 수 있고, 쏘는 동안 양쪽 총구에서 빈 룬 탄피가 쏟아진다. 마지막에 두 석궁을 모아 굵은 한 발을 쏜다"
+        },
+        "jaengeoleum": {
+          "lv": 3,
+          "name": "유령 보법",
+          "rune": "바람발",
+          "gloss": "",
+          "icon": "r_bitsal",
+          "icon_new": "hx_jaengeoleum",
+          "weapon": "hx",
+          "wip": true,
+          "cost": 15.0,
+          "cd": 6.0,
+          "time": 0.67,
+          "cancel": 0.6,
+          "strikes": [
+            {
+              "t": 0.2,
+              "shape": "circle",
+              "radius": 2.0,
+              "mul": 0.1,
+              "knock": 0.3,
+              "look": "wind_melt"
+            },
+            {
+              "t": 0.22,
+              "shape": "zone",
+              "kind": "wind_steps",
+              "follow": true,
+              "r": 9.0,
+              "time": 3.0,
+              "haste": 0.4,
+              "ghosts": {
+                "every": 0.5,
+                "max": 6,
+                "r": 9.0,
+                "shot": {
+                  "mul": 0.25,
+                  "speed": 40,
+                  "range": 11,
+                  "width": 0.5,
+                  "pierce": 0,
+                  "knock": 0.1,
+                  "style": "bolt_ghost"
+                },
+                "end": {
+                  "mul": 0.25,
+                  "to": "near",
+                  "speed": 40,
+                  "range": 11,
+                  "width": 0.5,
+                  "pierce": 0,
+                  "knock": 0.2,
+                  "style": "bolt_ghost"
+                }
+              }
+            }
+          ],
+          "desc": "몸이 바람에 녹아 3초 동안 빨라진다. 발을 디딜 때마다 잔상이 남아 저마다 가까운 적을 겨눠 쏘고, 끝날 때 잔상들이 한꺼번에 쏜 뒤 사라진다"
+        },
+        "bulttong": {
+          "lv": 3,
+          "name": "작열 유탄",
+          "rune": "불똥",
+          "gloss": "",
+          "icon": "r_hwae",
+          "icon_new": "hx_bulttong",
+          "weapon": "hx",
+          "wip": true,
+          "cost": 20.0,
+          "cd": 5.0,
+          "time": 0.67,
+          "cancel": 0.6,
+          "strikes": [
+            {
+              "t": 0.3,
+              "shape": "zone",
+              "kind": "grenade",
+              "turn": 12.0,
+              "off": [
+                1.0,
+                0.0
+              ],
+              "r": 0.6,
+              "time": 2.0,
+              "shot": {
+                "r": 1.2
+              },
+              "hops": {
+                "pts": [
+                  [
+                    4.0,
+                    0.0
+                  ],
+                  [
+                    6.5,
+                    0.0
+                  ],
+                  [
+                    9.0,
+                    0.0
+                  ]
+                ],
+                "first": 0.15,
+                "gap": 0.25,
+                "rs": [
+                  2.6,
+                  3.0,
+                  3.4
+                ],
+                "muls": [
+                  0.4,
+                  0.455,
+                  0.51
+                ],
+                "knock": 0.4,
+                "pop": {
+                  "r": 4.5,
+                  "k": 1.2,
+                  "knock": 0.8
+                }
+              }
+            },
+            {
+              "t": 0.3,
+              "shape": "zone",
+              "kind": "grenade",
+              "turn": -12.0,
+              "off": [
+                1.0,
+                0.0
+              ],
+              "r": 0.6,
+              "time": 2.0,
+              "shot": {
+                "r": 1.2
+              },
+              "hops": {
+                "pts": [
+                  [
+                    4.0,
+                    0.0
+                  ],
+                  [
+                    6.5,
+                    0.0
+                  ],
+                  [
+                    9.0,
+                    0.0
+                  ]
+                ],
+                "first": 0.15,
+                "gap": 0.25,
+                "rs": [
+                  2.6,
+                  3.0,
+                  3.4
+                ],
+                "muls": [
+                  0.4,
+                  0.455,
+                  0.51
+                ],
+                "knock": 0.4,
+                "pop": {
+                  "r": 4.5,
+                  "k": 1.2,
+                  "knock": 0.8
+                }
+              }
+            }
+          ],
+          "desc": "두 석궁에서 룬 유탄 둘을 튕겨 쏜다. 유탄이 벽과 적에 부딪혀 세 번씩 튀며 터지고, 튈 때마다 불꽃이 커진다. 쏘아 맞히면 공중에서 바로 크게 터뜨릴 수 있다"
+        },
+        "gongjungjebi": {
+          "lv": 5,
+          "name": "역천 강하",
+          "rune": "거꾸로",
+          "gloss": "",
+          "icon": "r_dolgae",
+          "icon_new": "hx_gongjungjebi",
+          "weapon": "hx",
+          "wip": true,
+          "cost": 18.0,
+          "cd": 7.0,
+          "time": 0.95,
+          "cancel": 0.9,
+          "dash": 7.0,
+          "dash_back": true,
+          "dash_from": 0.0,
+          "dash_to": 0.2,
+          "iframe": 0.85,
+          "leap": 7.0,
+          "leap_min": 3.0,
+          "leap_from": 0.6,
+          "leap_to": 0.85,
+          "leap_here": true,
+          "strikes": [
+            {
+              "t": 0.25,
+              "shape": "cone",
+              "length": 10.5,
+              "angle": 60,
+              "mul": 0.28,
+              "knock": 0.05,
+              "slow": 0.5,
+              "look": "rain_down"
+            },
+            {
+              "t": 0.31,
+              "shape": "cone",
+              "length": 10.5,
+              "angle": 60,
+              "mul": 0.28,
+              "knock": 0.05,
+              "slow": 0.5,
+              "look": "rain_down"
+            },
+            {
+              "t": 0.37,
+              "shape": "cone",
+              "length": 10.5,
+              "angle": 60,
+              "mul": 0.28,
+              "knock": 0.05,
+              "slow": 0.5,
+              "look": "rain_down"
+            },
+            {
+              "t": 0.43,
+              "shape": "cone",
+              "length": 10.5,
+              "angle": 60,
+              "mul": 0.28,
+              "knock": 0.05,
+              "slow": 0.5,
+              "look": "rain_down"
+            },
+            {
+              "t": 0.49,
+              "shape": "cone",
+              "length": 10.5,
+              "angle": 60,
+              "mul": 0.28,
+              "knock": 0.05,
+              "slow": 0.5,
+              "look": "rain_down"
+            },
+            {
+              "t": 0.55,
+              "shape": "cone",
+              "length": 10.5,
+              "angle": 60,
+              "mul": 0.28,
+              "knock": 0.05,
+              "slow": 0.5,
+              "look": "rain_down"
+            },
+            {
+              "t": 0.86,
+              "shape": "circle",
+              "radius": 2.5,
+              "mul": 0.68,
+              "knock": 0.8,
+              "look": "dive_land"
+            }
+          ],
+          "desc": "뒤로 뛰어올라 공중에서 거꾸로 뒤집힌 채 멈춘다. 0.5초 동안 시간이 느려지고 아래로 빛 살을 비처럼 쏟은 뒤, 커서 쪽으로 몸을 날려 내려선다. 도는 동안 맞지 않는다"
+        },
+        "bamsongi": {
+          "lv": 7,
+          "name": "가시 지옥",
+          "rune": "찔레",
+          "gloss": "",
+          "icon": "r_deot",
+          "icon_new": "hx_bamsongi",
+          "weapon": "hx",
+          "wip": true,
+          "cost": 22.0,
+          "cd": 6.0,
+          "time": 0.77,
+          "cancel": 0.7,
+          "strikes": [
+            {
+              "t": 0.32,
+              "shape": "zone",
+              "kind": "trap",
+              "off": [
+                3.0,
+                -1.6
+              ],
+              "r": 2.0,
+              "time": 15.0,
+              "arm": 0.5,
+              "max": 3,
+              "chain": true,
+              "light": true,
+              "snap": {
+                "radius": 4.0,
+                "mul": 0.6,
+                "root": 1.0,
+                "knock": 0.0,
+                "thorn": {
+                  "t": 2.0,
+                  "r": 3.0,
+                  "mul": 1.05,
+                  "knock": 0.3
+                }
+              }
+            },
+            {
+              "t": 0.32,
+              "shape": "zone",
+              "kind": "trap",
+              "off": [
+                4.0,
+                0.0
+              ],
+              "r": 2.0,
+              "time": 15.0,
+              "arm": 0.5,
+              "max": 3,
+              "chain": true,
+              "light": true,
+              "snap": {
+                "radius": 4.0,
+                "mul": 0.6,
+                "root": 1.0,
+                "knock": 0.0,
+                "thorn": {
+                  "t": 2.0,
+                  "r": 3.0,
+                  "mul": 1.05,
+                  "knock": 0.3
+                }
+              }
+            },
+            {
+              "t": 0.32,
+              "shape": "zone",
+              "kind": "trap",
+              "off": [
+                3.0,
+                1.6
+              ],
+              "r": 2.0,
+              "time": 15.0,
+              "arm": 0.5,
+              "max": 3,
+              "chain": true,
+              "light": true,
+              "snap": {
+                "radius": 4.0,
+                "mul": 0.6,
+                "root": 1.0,
+                "knock": 0.0,
+                "thorn": {
+                  "t": 2.0,
+                  "r": 3.0,
+                  "mul": 1.05,
+                  "knock": 0.3
+                }
+              }
+            }
+          ],
+          "desc": "룬 쐐기 셋을 굴리면 땅속으로 파고든다. 적이 다가오면 둘레 4m에 어둠의 가시 덩굴이 꽃처럼 솟구쳐 꿰고, 꿰인 적을 쏘면 가시가 한 번 더 자라 옆 적까지 뻗는다"
+        },
+        "twibap": {
+          "lv": 10,
+          "name": "광란 탄환",
+          "rune": "미친바람",
+          "gloss": "",
+          "icon": "r_sonagi",
+          "icon_new": "hx_twibap",
+          "weapon": "hx",
+          "wip": true,
+          "cost": 26.0,
+          "cd": 8.0,
+          "time": 0.87,
+          "cancel": 0.8,
+          "strikes": [
+            {
+              "t": 0.3,
+              "shape": "zone",
+              "kind": "spin_crossbows",
+              "follow": true,
+              "r": 10.0,
+              "time": 2.0,
+              "tick": 0.1,
+              "mul": 0.13,
+              "tick_one": 10.0,
+              "tick_spread": true,
+              "knock": 0.05,
+              "end_proj": {
+                "count": 2,
+                "spread": 6,
+                "mul": 0.53,
+                "speed": 44,
+                "range": 12,
+                "width": 0.6,
+                "pierce": 0,
+                "knock": 0.5,
+                "style": "bolt_heavy",
+                "press": {
+                  "window": 0.3,
+                  "explode_r": 3.0,
+                  "explode_mul": 0.5
+                }
+              }
+            }
+          ],
+          "desc": "두 석궁을 공중에 던져 올리면 바람이 받쳐 스스로 돌며 사방으로 스무 발을 쏜다. 나는 그 아래를 달리며 떨어지는 석궁을 차례로 받아 마지막 두 발을 쏜다. 받는 순간 누르면 그 두 발이 폭발한다"
+        },
+        "jangdaebi": {
+          "lv": 13,
+          "name": "룬 과충전포",
+          "rune": "벼림",
+          "gloss": "",
+          "icon": "r_maenun",
+          "icon_new": "hx_jangdaebi",
+          "weapon": "hx",
+          "wip": true,
+          "cost": 30.0,
+          "cd": 10.0,
+          "time": 0.97,
+          "cancel": 0.9,
+          "beat": {
+            "from": 0.6,
+            "to": 0.85,
+            "k": 1.0
+          },
+          "strikes": [
+            {
+              "t": 0.86,
+              "shape": "zone",
+              "kind": "rune_beam",
+              "follow": true,
+              "length": 14.0,
+              "r": 1.5,
+              "time": 1.5,
+              "tick": 0.1,
+              "mul": 0.314,
+              "knock": 0.05,
+              "steer": 90.0,
+              "beat": true,
+              "beat_r": 2.0
+            }
+          ],
+          "desc": "두 석궁을 하나로 맞물려 0.8초 모으면 룬 포로 바뀐다. 굵은 번개 줄기를 1.5초 뿜으며 방향을 돌릴 수 있고, 모으는 끝에 딱 맞춰 놓으면 줄기가 두 배로 굵어진다"
+        },
+        "geomijul": {
+          "lv": 16,
+          "name": "성좌 난사",
+          "rune": "별줄",
+          "gloss": "",
+          "icon": "r_jachwi",
+          "icon_new": "hx_geomijul",
+          "weapon": "hx",
+          "wip": true,
+          "cost": 28.0,
+          "cd": 9.0,
+          "time": 0.9,
+          "cancel": 0.85,
+          "strikes": [
+            {
+              "t": 0.35,
+              "shape": "proj",
+              "count": 12,
+              "spread": 330,
+              "speed": 30,
+              "range": 7.0,
+              "width": 0.6,
+              "pierce": -1,
+              "mul": 0.5,
+              "knock": 0.2,
+              "style": "star_bolt",
+              "no_pop": true
+            },
+            {
+              "t": 0.58,
+              "shape": "zone",
+              "kind": "stars",
+              "r": 10.0,
+              "time": 4.0,
+              "tick": 0.25,
+              "mul": 0.12,
+              "shot": {
+                "r": 1.2
+              },
+              "stars": {
+                "n": 12,
+                "spread": 330,
+                "r": 7.0,
+                "link": 5,
+                "width": 1.2,
+                "pop": {
+                  "r": 2.5,
+                  "mul": 0.8,
+                  "knock": 0.6
+                },
+                "flash": {
+                  "mul": 0.5
+                }
+              }
+            }
+          ],
+          "desc": "떠올라 돌며 열두 방향에 빛 살을 박는다. 박힌 살이 별처럼 켜지고 서로 빛 줄로 이어져 별자리가 된다. 4초 동안 줄에 닿은 적이 베이고, 별을 쏘면 그 별이 터지며 줄 전체가 번쩍인다"
+        },
+        "juldaleum": {
+          "lv": 15,
+          "name": "폭풍의 질주자",
+          "rune": "줄달음",
+          "gloss": "",
+          "icon": "r_dolgae",
+          "icon_new": "hx_juldaleum",
+          "weapon": "hx",
+          "wip": true,
+          "cost": 30.0,
+          "cd": 12.0,
+          "time": 0.93,
+          "adv": 1,
+          "path": "hx.juldaleumkkun",
+          "cancel": 0.85,
+          "walk_k": 1.0,
+          "strikes": [
+            {
+              "t": 0.3,
+              "shape": "zone",
+              "kind": "run_wind",
+              "follow": true,
+              "r": 4.0,
+              "time": 5.0,
+              "tick": 0.5,
+              "mul": 0.2,
+              "knock": 0.1,
+              "wind": {
+                "stage_t": 1.4,
+                "muls": [
+                  0.2,
+                  0.3,
+                  0.4
+                ],
+                "rs": [
+                  4.0,
+                  4.5,
+                  5.0
+                ],
+                "haste": [
+                  0.15,
+                  0.25,
+                  0.35
+                ],
+                "knock": 0.1,
+                "knock3": 1.5,
+                "stop": 0.3,
+                "blink": true,
+                "burst": {
+                  "length": 7.0,
+                  "angle": 100,
+                  "knock": 1.0,
+                  "muls": [
+                    0.45,
+                    0.85,
+                    1.36
+                  ]
+                }
+              }
+            }
+          ],
+          "desc": "몸이 바람을 두르고 5초 동안 달린다. 멈추지 않으면 바람이 세 단계로 커져, 셋째 단계에는 스치기만 해도 적이 날아가고 회피가 짧은 번개 이동으로 바뀐다. 멈추면 쌓인 바람이 앞으로 터진다"
+        },
+        "baramkkot": {
+          "lv": 45,
+          "name": "백 개의 그림자",
+          "rune": "온바람",
+          "gloss": "",
+          "icon": "r_sonagi",
+          "icon_new": "hx_baramkkot",
+          "weapon": "hx",
+          "wip": true,
+          "cost": 36.0,
+          "cd": 16.0,
+          "time": 1.07,
+          "adv": 2,
+          "path": "hx.juldaleumkkun",
+          "cancel": 1.0,
+          "iframe": 4.3,
+          "strikes": [
+            {
+              "t": 0.3,
+              "shape": "zone",
+              "kind": "wind_shadow",
+              "follow": true,
+              "r": 14.0,
+              "time": 4.0,
+              "haste": 0.5,
+              "ghosts": {
+                "every": 0.2,
+                "max": 20,
+                "r": 14.0,
+                "shot": {
+                  "mul": 0.0
+                },
+                "end": {
+                  "mul": 0.2,
+                  "to": "center",
+                  "speed": 50,
+                  "width": 0.7,
+                  "pierce": -1,
+                  "knock": 0.3,
+                  "over": 2.0,
+                  "style": "bolt_ghost"
+                }
+              },
+              "end_hit": {
+                "mul": 1.58,
+                "radius": 4.0,
+                "knock": 1.0,
+                "look": "finger_snap"
+              }
+            }
+          ],
+          "desc": "4초 동안 나는 보이지 않고 바람 줄만 화면을 누빈다. 지나간 자리마다 내 잔상이 멈춰 선 채 총구를 겨누고, 다시 나타나 손가락을 튕기면 백 개의 잔상이 한꺼번에 가운데로 쏜다"
+        },
+        "olmu": {
+          "lv": 15,
+          "name": "연쇄 뇌관",
+          "rune": "올무",
+          "gloss": "",
+          "icon": "r_deot",
+          "icon_new": "hx_olmu",
+          "weapon": "hx",
+          "wip": true,
+          "cost": 30.0,
+          "cd": 12.0,
+          "time": 0.93,
+          "adv": 1,
+          "path": "hx.deotsanyangkkun",
+          "cancel": 0.85,
+          "dash": 14.0,
+          "dash_back": true,
+          "dash_from": 0.1,
+          "dash_to": 0.6,
+          "strikes": [
+            {
+              "t": 0.12,
+              "shape": "zone",
+              "kind": "trap",
+              "r": 1.5,
+              "time": 15.0,
+              "arm": 0.3,
+              "max": 6,
+              "chain": true,
+              "chain_gap": 0.12,
+              "last_k": 3.109,
+              "last_r": 1.5,
+              "light": true,
+              "shot": {
+                "r": 1.2
+              },
+              "snap": {
+                "radius": 3.0,
+                "mul": 0.55,
+                "root": 0.6,
+                "knock": 0.3
+              }
+            },
+            {
+              "t": 0.216,
+              "shape": "zone",
+              "kind": "trap",
+              "r": 1.5,
+              "time": 15.0,
+              "arm": 0.3,
+              "max": 6,
+              "chain": true,
+              "chain_gap": 0.12,
+              "last_k": 3.109,
+              "last_r": 1.5,
+              "light": true,
+              "shot": {
+                "r": 1.2
+              },
+              "snap": {
+                "radius": 3.0,
+                "mul": 0.55,
+                "root": 0.6,
+                "knock": 0.3
+              }
+            },
+            {
+              "t": 0.312,
+              "shape": "zone",
+              "kind": "trap",
+              "r": 1.5,
+              "time": 15.0,
+              "arm": 0.3,
+              "max": 6,
+              "chain": true,
+              "chain_gap": 0.12,
+              "last_k": 3.109,
+              "last_r": 1.5,
+              "light": true,
+              "shot": {
+                "r": 1.2
+              },
+              "snap": {
+                "radius": 3.0,
+                "mul": 0.55,
+                "root": 0.6,
+                "knock": 0.3
+              }
+            },
+            {
+              "t": 0.408,
+              "shape": "zone",
+              "kind": "trap",
+              "r": 1.5,
+              "time": 15.0,
+              "arm": 0.3,
+              "max": 6,
+              "chain": true,
+              "chain_gap": 0.12,
+              "last_k": 3.109,
+              "last_r": 1.5,
+              "light": true,
+              "shot": {
+                "r": 1.2
+              },
+              "snap": {
+                "radius": 3.0,
+                "mul": 0.55,
+                "root": 0.6,
+                "knock": 0.3
+              }
+            },
+            {
+              "t": 0.504,
+              "shape": "zone",
+              "kind": "trap",
+              "r": 1.5,
+              "time": 15.0,
+              "arm": 0.3,
+              "max": 6,
+              "chain": true,
+              "chain_gap": 0.12,
+              "last_k": 3.109,
+              "last_r": 1.5,
+              "light": true,
+              "shot": {
+                "r": 1.2
+              },
+              "snap": {
+                "radius": 3.0,
+                "mul": 0.55,
+                "root": 0.6,
+                "knock": 0.3
+              }
+            },
+            {
+              "t": 0.6,
+              "shape": "zone",
+              "kind": "trap",
+              "r": 1.5,
+              "time": 15.0,
+              "arm": 0.3,
+              "max": 6,
+              "chain": true,
+              "chain_gap": 0.12,
+              "last_k": 3.109,
+              "last_r": 1.5,
+              "light": true,
+              "shot": {
+                "r": 1.2
+              },
+              "snap": {
+                "radius": 3.0,
+                "mul": 0.55,
+                "root": 0.6,
+                "knock": 0.3
+              }
+            }
+          ],
+          "desc": "바람을 타고 14m를 미끄러지며 뇌관 여섯을 흩뿌린다. 뇌관끼리 빛 도화선으로 이어지고, 하나를 쏘거나 적이 밟으면 도화선을 따라 차례로 터진다. 마지막 폭발이 가장 크다"
+        },
+        "beoljip": {
+          "lv": 45,
+          "name": "사냥터 붕괴",
+          "rune": "몰아넣기",
+          "gloss": "",
+          "icon": "r_hwae",
+          "icon_new": "hx_beoljip",
+          "weapon": "hx",
+          "wip": true,
+          "cost": 36.0,
+          "cd": 16.0,
+          "time": 1.07,
+          "adv": 2,
+          "path": "hx.deotsanyangkkun",
+          "cancel": 1.0,
+          "strikes": [
+            {
+              "t": 0.5,
+              "shape": "zone",
+              "kind": "trap",
+              "rings": [
+                [
+                  4.0,
+                  6,
+                  0.0
+                ],
+                [
+                  8.5,
+                  8,
+                  22.5
+                ],
+                [
+                  13.0,
+                  10,
+                  9.0
+                ]
+              ],
+              "n_ref": 4,
+              "r": 1.5,
+              "time": 5.0,
+              "arm": 0.3,
+              "light": true,
+              "shot": {
+                "r": 1.2
+              },
+              "snap": {
+                "radius": 2.5,
+                "mul": 0.35,
+                "knock": 0.3
+              },
+              "pop_grow": {
+                "r": 0.08,
+                "mul": 0.02,
+                "cap": 0.8,
+                "mul_cap": 0.2
+              },
+              "end_pop": {
+                "k": 0.5
+              }
+            },
+            {
+              "t": 0.5,
+              "shape": "zone",
+              "kind": "hunt_ground",
+              "r": 14.0,
+              "time": 5.1,
+              "end_hit": {
+                "mul": 4.18,
+                "radius": 14.0,
+                "knock": 1.2,
+                "stun": 0.4,
+                "look": "ground_collapse"
+              }
+            }
+          ],
+          "desc": "땅에 석궁을 대고 쏘면 사냥터 전체에 뇌관 문양이 스물넷 켜진다. 5초 동안 적이 밟거나 내가 쏘는 대로 터지고, 하나가 터질 때마다 다음 문양이 커진다. 끝에 남은 문양이 바깥에서 안으로 조여 오며 모두 터진다"
         }
       },
       "letters": {
@@ -33523,6 +34584,101 @@
             }
           ],
           "desc": "하늘 높이 화살을 쏘아 올린다. 커서 자리 5.5m에 2.4초 동안 빛 화살이 쏟아지고, 그동안 그 자리가 새벽처럼 밝아진다."
+        }
+      },
+      "kits": {
+        "_note": "직업의 무기(12-23 기획서 03 2-2, World.request_weapon). kind = 그릴 무기 모양(없는 모양은 장궁으로 빌려 그림 — 연출 전). 새 무기는 wip true로 받는 판에서 빠짐.",
+        "bow": {
+          "name": "장궁",
+          "kind": "bow"
+        },
+        "hx": {
+          "name": "쌍석궁",
+          "kind": "dual_crossbow",
+          "wip": true,
+          "speed_k": 1.06,
+          "mark_spread": {
+            "r": 5.0,
+            "t": 4.0,
+            "max": 3,
+            "run": 0.35,
+            "_note": "달리며 맞히면 표식이 옆 적으로 번진다(시트 02 무기 hx 장치) — 달린 뒤 0.35초 안에 표식(번진 것 포함) 적을 맞히면 5m 안 가장 가까운 다른 적에게 4초 표식(많아야 셋, 표식과 같은 피해 +25%)."
+          },
+          "loadout": {
+            "skill_q": "buchaetsal",
+            "skill_w": "jaengeoleum"
+          },
+          "combo": {
+            "_note": "쌍석궁 평타(시트 02 무기_평타 hx.hit1~3, 12-23): 오른 석궁 한 발 · 왼 석궁 한 발 · 두 석궁을 모아 쏨(꿰뚫어 둘, 표식). 장궁보다 빠르고(한 바퀴 1.02초) 짧음(쏘기 시작 10m, 날아감 12m), 한 발이 가벼움. 룬빛은 시트 무기 룬빛 배율 0.7 — 장궁 평타(7·7·12, 한 바퀴 1.47초)와 초당 0.7배가 되게 4·4·5.",
+            "chain_window": 0.5,
+            "approach": 0.9,
+            "rune_gain": 4,
+            "rune_extra": 0,
+            "rune_max": 4,
+            "hits": [
+              {
+                "name": "오른 석궁",
+                "windup": 0.11,
+                "active": 0.05,
+                "recovery": 0.11,
+                "chain_at": 0.06,
+                "range": 10.0,
+                "arc": 25,
+                "mul": 0.5,
+                "knock": 0.09,
+                "proj": {
+                  "speed": 42,
+                  "range": 12,
+                  "width": 0.45,
+                  "pierce": 0,
+                  "rune": 4,
+                  "stun": 0.025,
+                  "style": "bolt"
+                }
+              },
+              {
+                "name": "왼 석궁",
+                "windup": 0.1,
+                "active": 0.05,
+                "recovery": 0.11,
+                "chain_at": 0.06,
+                "range": 10.0,
+                "arc": 25,
+                "mul": 0.5,
+                "knock": 0.09,
+                "proj": {
+                  "speed": 42,
+                  "range": 12,
+                  "width": 0.45,
+                  "pierce": 0,
+                  "rune": 4,
+                  "stun": 0.025,
+                  "style": "bolt"
+                }
+              },
+              {
+                "name": "두 석궁을 모아",
+                "windup": 0.24,
+                "active": 0.05,
+                "recovery": 0.2,
+                "chain_at": 0.15,
+                "range": 10.0,
+                "arc": 25,
+                "mul": 1.05,
+                "knock": 0.56,
+                "proj": {
+                  "speed": 48,
+                  "range": 12,
+                  "width": 0.7,
+                  "pierce": 1,
+                  "rune": 5,
+                  "stun": 0.0375,
+                  "style": "bolt_heavy",
+                  "mark": true
+                }
+              }
+            ]
+          }
         }
       }
     },

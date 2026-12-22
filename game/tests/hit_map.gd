@@ -18,7 +18,9 @@ const SECS := {"boreumdal": 13.4, "deungdae": 8.8, "ieumjul": 6.0, "byeorak": 3.
 	"bitjang": 5.4, "bitgil": 4.8, "dolpalmae": 3.6, "doldam": 4.5, "barammaki": 4.6, "moli": 4.0, "milmul": 3.4,
 	"maetdol": 4.8, "goljjagi": 8.0, "baramgaebi": 4.4, "byeorang": 3.4, "supgil": 2.8, "ure": 4.6, "gorang": 4.9,   # 양손도끼 진화(328): 남는 장판·늦은 판정까지
 	"mulre": 3.6, "ssonsal": 7.5, "jebi": 4.0, "talchum": 5.6, "sinbaram": 7.8,   # 쌍도끼(334): 다시 쓰기·남는 장판·끝 돌풍까지
-	"gawi": 3.2, "bongsunga": 3.8, "noeul": 4.2, "ttakttaguri": 2.2, "nanjang": 1.6}   # 쌍도끼 진화(336): 남는 잔상·찢긴 길·긴 저녁·행렬까지
+	"gawi": 3.2, "bongsunga": 3.8, "noeul": 4.2, "ttakttaguri": 2.2, "nanjang": 1.6,
+	"buchaetsal": 1.7, "jaengeoleum": 3.4, "bulttong": 2.5, "gongjungjebi": 1.4, "bamsongi": 4.0, "twibap": 2.6,   # 쌍석궁(348): 남는 장판·잔상·뇌관까지
+	"jangdaebi": 2.6, "geomijul": 4.8, "juldaleum": 5.4, "baramkkot": 4.6, "olmu": 3.5, "beoljip": 5.8}   # 쌍도끼 진화(336): 남는 잔상·찢긴 길·긴 저녁·행렬까지
 
 
 func _initialize() -> void:

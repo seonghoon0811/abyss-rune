@@ -2392,6 +2392,9 @@ func _resolve_skill_strike() -> void:
 		var zp: Dictionary = p.duplicate()
 		zp["main"] = true
 		zp["ref_mul"] = _main_mul(def)
+		zp["home"] = origin   # 몰아넣기: 뇌관이 끝에 조여 올 가운데
+		if beat and p.has("beat_r"):   # 벼림: 모으는 끝에 맞춰 눌렀으면 줄기가 굵어짐
+			zp["r"] = float(p.get("r", 3.0)) * float(p["beat_r"])
 		var zdir := tdir
 		if bool(p.get("on_path", false)):   # 달려온 길 위에 길게(양손도끼 고랑 a2 녹은 강): 출발점 → 지금 자리
 			var pv := player.pos - player.skill_from
@@ -2399,6 +2402,21 @@ func _resolve_skill_strike() -> void:
 				at = player.skill_from
 				zdir = pv.normalized()
 				zp["length"] = pv.length()
+		if p.get("rings") is Array:   # 사냥터 붕괴: 고리마다 [반지름, 수, 돌림°]으로 둘레에 흩어 깖(막힌 곳은 가까운 걸을 수 있는 곳, 없으면 뺌)
+			var rn := 0
+			for rg: Array in p["rings"]:
+				for rk in int(rg[1]):
+					var rat := at + tdir.rotated(deg_to_rad(float(rg[2]) + 360.0 * float(rk) / float(rg[1]))) * float(rg[0])
+					if nav != null and not nav.walkable(rat):
+						rat = nav.nearest_walkable(rat, 2.0)
+						if rat == Vector2.INF:
+							continue
+					combat.add_zone(zp, rat, "skill", key, zdir)
+					rn += 1
+			events.push(&"skill_strike", {"key": key, "i": i, "tick": player.skill_tick_n, "pos": player.pos, "dir": player.skill_dir,
+				"from": at, "to": at, "center": at, "radius": float(p.get("r", 3.0)), "shape": shp, "hits": 0, "kills": 0,
+				"reset": false, "aim": player.skill_to, "n": rn})
+			return
 		var nz := maxi(int(p.get("count", 1)), 1)   # 세 갈래 볕(광휘의 비 a2): 빛기둥 여럿이 저마다 다른 적을 따라감
 		for zj in nz:
 			var zat := at

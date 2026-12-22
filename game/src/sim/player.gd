@@ -188,6 +188,13 @@ var _recast_cd: Dictionary = {}     ## 칸 → 다시 쓰기가 끝나면 걸 �
 var _recast_base: Dictionary = {}   ## 칸 → 마지막 다시 쓰기 동안 바꿔 낀 정의의 원래 것
 var haste_k: float = 0.0            ## 바람길 위 빨라짐(돌개 a2, World가 칸마다 채움)
 const TRIG_EPS := 1e-6   ## 판정 시각 견줌 여유(g1.3.347 — 1/60초 눈금 오차로 0.25초 판정이 빠지던 것)
+## 쌍석궁(12-23): run_age = 마지막으로 달린(빠르기 1m/s 넘게 움직인) 뒤 지난 초 — 달리며 맞히면 표식이 번짐(kits.hx.mark_spread) ·
+## 바람이 자람(줄달음). wind_blink = 줄달음 셋째 단계 동안 회피가 짧은 번개 이동. press_age = 칸마다 마지막으로 누른 뒤 지난 초
+## (미친바람: 떨어지는 석궁을 받는 순간 누르면 두 발이 터짐).
+var run_age: float = 99.0
+var wind_blink := false
+var _dash_is_blink := false
+var press_age: Dictionary = {}
 var spin_end_done := false          ## 도는 기술 끝 내리찍기를 했나(회리 b2)
 var skill_fail: StringName = &""    ## 마지막으로 룬빛이 모자라 못 쓴 스킬
 var skill_fail_n: int = 0           ## 못 쓴 횟수(화면이 바뀐 것을 보고 칸을 번쩍 — 한 프레임에 칸이 여러 번 돌아도 안 놓침)
@@ -404,6 +411,7 @@ func tick(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 	_skill_buf -= dt
 	dash_cd_t = maxf(dash_cd_t - dt, 0.0)
 	iframe_t = maxf(iframe_t - dt, 0.0)
+	run_age = 0.0 if vel.length_squared() > 1.0 else run_age + dt   # 앞 장면에 달렸나(석궁 표식 번짐·줄달음)
 	brace_t = maxf(brace_t - dt, 0.0)
 	undying_t = maxf(undying_t - dt, 0.0)
 	undying_cd = maxf(undying_cd - dt, 0.0)
@@ -448,9 +456,11 @@ func tick(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 	if cmd.pressed(&"dash"):
 		_dash_buf = buffer
 	for k: StringName in SKILL_KEYS:
+		press_age[k] = float(press_age.get(k, 99.0)) + dt
 		if cmd.pressed(k):
 			_skill_buf = buffer
 			_skill_buf_key = k
+			press_age[k] = 0.0
 	match act:
 		Act.DASH:
 			_tick_dash(dt, w)
@@ -663,7 +673,8 @@ func _start_dash(cmd: PlayerCmd) -> void:
 	facing = dash_dir.angle()
 	dash_from = pos
 	dash_n += 1
-	if dash_blink:
+	_dash_is_blink = dash_blink or wind_blink   # 줄달음 셋째 단계: 회피가 짧은 번개 이동
+	if _dash_is_blink:
 		_blink(dash_dir, minf(dash_dist, maxf(d.length(), 1.5)))
 
 
@@ -682,7 +693,7 @@ func _blink(dir: Vector2, dist: float) -> void:
 
 
 func _tick_dash(dt: float, _w: World) -> void:
-	if dash_blink:
+	if _dash_is_blink:
 		vel = Vector2.ZERO
 		cur_speed = 0.0
 		if act_t >= dash_time:
@@ -917,6 +928,21 @@ func _try_skill(cmd: PlayerCmd) -> bool:
 	return true
 
 
+## 도약을 지금 자리에서 다시 잡음(역천 강하: 뒤로 솟아 멈춘 뒤 커서 쪽으로 몸을 날림 — 최소~최대 거리).
+func _leap_from_here(def: Dictionary, cmd: PlayerCmd) -> void:
+	var d := cmd.cursor - pos
+	var dir := d.normalized() if d.length_squared() > 0.04 else skill_dir
+	var to := pos + dir * clampf(d.length(), float(def.get("leap_min", 2.0)), float(def["leap"]))
+	if nav != null and not nav.walkable(to):
+		var near := nav.nearest_walkable(to, 3.0)
+		to = near if near != Vector2.INF else pos
+	skill_from = pos
+	skill_to = to
+	if nav != null and not nav.line_clear(pos, to):
+		skill_to = _leap_reach(to)
+	skill_dir = dir
+
+
 ## 평타 빠르기 배(쌍도끼: 쥔 불씨 하나마다 +ember_speed.k).
 func attack_speed() -> float:
 	var k := 1.0 + (drum_k if drum_t > 0.0 else 0.0)
@@ -1013,6 +1039,8 @@ func _tick_skill(cmd: PlayerCmd, dt: float) -> void:
 		# 도약: leap_from~leap_to 동안 출발점 → 내릴 자리(가속 없이 곧게, 높이는 화면이 그림)
 		var t0 := float(def.get("leap_from", 0.1))
 		var t1 := float(def.get("leap_to", 0.5))
+		if bool(def.get("leap_here", false)) and act_t > t0 and act_t - act_dt <= t0:   # 역천 강하: 물러선 자리에서 다시 커서 쪽으로
+			_leap_from_here(def, cmd)
 		if act_t > t0 and act_t - act_dt < t1:
 			var u := clampf((act_t - t0) / maxf(t1 - t0, 0.01), 0.0, 1.0)
 			var goal := skill_from.lerp(skill_to, u)
