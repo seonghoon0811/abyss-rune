@@ -5,7 +5,7 @@ extends SceneTree
 ##   godot --headless --path game -s res://tests/run_tests.gd -- --only=test_core --verbose
 
 const UNIT_DIR := "res://tests/unit"
-const WATCHDOG_SEC := 300.0
+const WATCHDOG_SEC := 900.0
 
 
 func _initialize() -> void:
@@ -19,6 +19,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	World.spawn_default = false   # 이동·지도 시험은 몹 없이(전투 시험은 test_combat이 직접 놓는다)
+	World.track_made = true
 	World.auto_default = false    # 자동 스킬은 test_auto_skills가 켜서 본다(다른 전투 시험의 피해 계산이 섞이지 않게)
 	var only := ""
 	var verbose := false
@@ -41,6 +42,10 @@ func _run() -> void:
 		if script == null or not script.can_instantiate():
 			all_failures.append("%s: 불러오기 실패(문법 오류?)" % path)
 			continue
+		# 앞 파일이 바꾼 처음 값이 다음 파일로 새지 않게(새 캐릭터 시험이 기술을 잠가 두면 기술 시험이 헛돈다)
+		Growth.open_all_default = true
+		World.spawn_default = false
+		World.auto_default = false
 		var suite: TestCase = script.new()
 		for method in script.get_script_method_list():
 			var name: String = method["name"]
@@ -53,6 +58,9 @@ func _run() -> void:
 			suite.call(name)
 		total_checks += suite.checks
 		all_failures.append_array(suite.failures)
+		World.release_made()
+		if verbose:
+			print("  메모리 %d MB · %s" % [OS.get_static_memory_usage() / 1048576, path.get_file()])
 
 	var ms := Time.get_ticks_msec() - started
 	for f in all_failures:

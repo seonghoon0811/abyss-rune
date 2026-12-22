@@ -2608,6 +2608,8 @@ func _build_props() -> void:
 		if model == "npc":
 			_npc(pr)
 			continue
+		if model == "blocker":   # 그리지 않고 막기만(묶인 노새 둘레)
+			continue
 		if model == "animal":
 			_animal(pr)
 			continue

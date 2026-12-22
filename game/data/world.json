@@ -173,7 +173,7 @@
       ]
     },
     {
-      "id": "abbey",
+      "id": "monastery",
       "layer": "surface",
       "kind": "dungeon",
       "name": "꺼진 등불 수도원",
@@ -187,7 +187,7 @@
       "about": "등탑 하나로 순례자의 밤을 지키던 수도원. 마당과 건물을 걸어서 드나든다. 등탑 위와 재 저장고가 딸려 있다."
     },
     {
-      "id": "abbey_tower",
+      "id": "monastery_tower",
       "layer": "surface",
       "kind": "dungeon",
       "name": "수도원 등탑",
@@ -197,11 +197,11 @@
         556,
         318
       ],
-      "parent": "abbey",
+      "parent": "monastery",
       "hidden": true
     },
     {
-      "id": "abbey_store",
+      "id": "monastery_store",
       "layer": "surface",
       "kind": "dungeon",
       "name": "수도원 재 저장고",
@@ -211,7 +211,7 @@
         524,
         342
       ],
-      "parent": "abbey",
+      "parent": "monastery",
       "hidden": true
     },
     {

@@ -114,6 +114,7 @@ func kill_xp(base: float, rank: String, enemy_lv: int) -> float:
 		mul = float(cfg.get("named_xp", 5.0))
 	elif rank == "boss":
 		mul = float(cfg.get("boss_xp", 15.0))
+	mul *= float(cfg.get("kill_xp_k", 1.0))   # g1.3.226: 퀘스트 몫(경험치의 60%)이 게임에 들어올 때까지 처치가 그만큼 더 준다. 퀘스트가 들어오면 1로
 	return base * mul * (1.0 + float(cfg.get("enemy_xp_lv", 0.12)) * float(maxi(enemy_lv - 1, 0))) * (1.0 + oath("xp"))
 
 
@@ -852,3 +853,14 @@ func load_dict(d: Dictionary) -> void:
 	while spent() > level - 1 and not learned.is_empty():   # 손댄 저장 파일: 점보다 많이 쓴 것은 되돌림
 		learned.clear()
 	_grant_free_art()
+
+
+## 초반에 받는 피해 배: early_hurt_from 레벨까지 early_hurt배 → early_hurt_until 레벨에 1배(고르게).
+## 성훈 님 12-22 15:37 「시작하자마자 나가서 뒤지면 말이 되냐」 — 낮은 레벨에서는 가만히 서 있어야 죽고,
+## 때리거나 움직이면 안 죽는다. 적 레벨이 아니라 내 레벨을 보므로 높은 적·네임드를 만나도 지켜 준다.
+func early_hurt_k() -> float:
+	var to := float(cfg.get("early_hurt_until", 1))
+	var from := float(cfg.get("early_hurt_from", 1))
+	if to <= 1.0 or float(level) >= to:
+		return 1.0
+	return lerpf(float(cfg.get("early_hurt", 1.0)), 1.0, clampf((float(level) - from) / maxf(to - from, 1.0), 0.0, 1.0))
