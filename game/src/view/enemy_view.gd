@@ -38,7 +38,7 @@ const SHOW_DIST := 42.0      ## 이보다 멀면 그리지도 동작을 돌리�
 static var world_time := 0.0   ## 세계 시각(WorldView가 매 프레임 넣음 — 띄우기 포물선)
 var enemy: Enemy
 var _placed := false
-var _shown := Vector2.ZERO    ## 화면에 그린 자리
+var _follow := SpringFollow.new()   ## 화면에 그린 자리
 var _gait_v := 0.0            ## 고른 걸음 빠르기(걷기·뛰기·서기 고르기)
 var _gait := 0                ## 0 서기 · 1 걷기 · 2 뛰기 · -1 아직 안 고름
 var _gait_want := 0
@@ -52,6 +52,8 @@ var scale_k := 1.0
 var hover := 0.0              ## 커서가 올라가 있음(0~1, 화면이 부드럽게)
 var hovered := false
 var _flash := 0.0
+var _hit_big := false         ## 방금 크게(치명타) 맞음
+var _hit_n := 0               ## 맞은 횟수(움찔 동작 번갈기)
 var _last_state := -1
 var _dead_t := -1.0
 var _petrified := false
@@ -139,17 +141,17 @@ func render(alpha: float, delta: float, dist: float, cam_basis: Basis) -> void:
 	var p := e.interp_pos(alpha)
 	_air = lerpf(_air, e.air, 1.0 - exp(-delta * 55.0)) if e.air > 0.0 or _air > 0.01 else 0.0
 	# 규칙의 몸은 한 칸 만에 제 속도로 걷고 서고 밀린다 → 그림은 몇 프레임에 걸쳐 따라붙는다(g1.3.194). 멀리 옮겨지면(점멸·되살아남) 바로.
-	if not _placed or _shown.distance_squared_to(p) > 9.0:
+	if not _placed or Vector2(_follow.pos.x, _follow.pos.z).distance_squared_to(p) > 9.0:
 		_placed = true
-		_shown = p
+		_follow.snap(Vector3(p.x, 0.0, p.y))
 		rotation.y = -e.interp_facing(alpha)
 		model.inert.clear()
 	else:
 		var tau := 0.025 if e.state == Enemy.State.MOVE else SOFT_POS   # 보스 기술은 예고 장판과 자리가 맞아야 한다
-		_shown = _shown.lerp(p, 1.0 - exp(-delta / tau))
+		_follow.step(Vector3(p.x, 0.0, p.y), tau, delta)
 		if e.state != Enemy.State.DEAD:
 			rotation.y = lerp_angle(rotation.y, -e.interp_facing(alpha), 1.0 - exp(-delta / SOFT_YAW))
-	position = Vector3(_shown.x, _launch_y(e) + _air, _shown.y)
+	position = _follow.pos + Vector3(0.0, _launch_y(e) + _air, 0.0)
 	_gait_v = lerpf(_gait_v, e.speed_now, 1.0 - exp(-delta / 0.08))
 	_drive_anim(delta)
 	if _aura != null:
@@ -176,7 +178,11 @@ func _launch_y(e: Enemy) -> float:
 	return e.launch_h * 4.0 * f * (1.0 - f)
 
 
-func on_hit(crit: bool, died: bool) -> void:
+## dir = 맞아 밀리는 쪽(세계 바닥). 막지 못한 몸은 맞은 쪽 반대로 꺾인다 — 연달아 맞거나 버티는(보스) 몸도 매번 반응(g1.3.195).
+func on_hit(crit: bool, died: bool, dir := Vector2.ZERO) -> void:
+	if dir != Vector2.ZERO and not died:
+		model.flinch(dir, (0.25 if enemy.rank == "boss" else 0.45) * (1.6 if crit else 1.0))
+		_hit_big = crit
 	_flash = 1.0 if not crit else 1.3
 	model.hitstop(0.09 if crit or died else 0.06)
 
@@ -235,7 +241,14 @@ func _drive_anim(delta: float) -> void:
 				model.play("crouch", 0.25, 1.0)
 		Enemy.State.HURT:
 			if entered:
-				model.restart("hit_chest", 0.05, 1.5)
+				# 늘 같은 움찔이 되풀이되지 않게: 크게 맞으면 휘청, 아니면 가슴·머리를 번갈아, 빠르기도 조금씩 다르게
+				_hit_n += 1
+				var hs := 1.4 + 0.1 * float((enemy.id + _hit_n * 2) % 4)
+				if _hit_big and _body != "beast":
+					model.restart("knockback", 0.06, 1.5)
+				else:
+					model.restart("hit_head" if (enemy.id + _hit_n) % 2 == 0 and _body != "beast" else "hit_chest", 0.06, hs)
+				_hit_big = false
 				_fx.cancel_telegraph(e.id)
 		Enemy.State.DEAD:
 			_drive_death(entered, delta)

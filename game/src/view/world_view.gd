@@ -53,6 +53,9 @@ func setup(w: World) -> void:
 	add_child(class_fx)
 	class_fx.setup(world, player_view, skill_fx, fx)
 	class_fx.vfx = vfx
+	class_fx.enemy_at = func(id: int) -> Vector3:   # 표식은 규칙 자리가 아니라 그려진 몸을 따라간다
+		var ev: EnemyView = _enemy_views.get(id)
+		return ev.position if ev != null else Vector3.INF
 	skill_fx.vfx = vfx
 	glyph_fx = RuneGlyphFx.new()
 	add_child(glyph_fx)
@@ -476,7 +479,7 @@ func _on_hit(e: Dictionary) -> void:
 	var ev: EnemyView = _enemy_views.get(id)
 	var h := 1.2
 	if ev != null:
-		ev.on_hit(crit, died)
+		ev.on_hit(crit, died, dir)
 		h = ev.enemy.height * ev.scale_k * 0.62
 	var at := Vector3(pos.x, h, pos.y)
 	var auto := str(e.get("src", "")) == "auto"

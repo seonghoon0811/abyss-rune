@@ -142,6 +142,8 @@ func setup_character(e: Entity, with_sword: bool, kind := "greatsword") -> void:
 	model = CharacterModel.new()
 	add_child(model)
 	model.setup(with_sword, "hero", kind)
+	model.inert.carry = true   # 주인공은 손발 속도까지 이어 준다(몬스터는 수가 많아 자세만)
+	model.inert.active = true
 
 
 ## 모델이 아직 없는 개체용 캡슐(+ 앞쪽 표시).
@@ -169,10 +171,12 @@ func setup(e: Entity, height: float, color: Color) -> void:
 	add_child(nose)
 
 
-const SOFT_POS := 0.03   ## 몸 자리가 규칙 자리를 따라붙는 시간(초)
+const SOFT_POS := 0.05   ## 몸 자리가 규칙 자리에 뒤처지는 시간(초)
 const TURN_MAX := 17.5   ## 그림이 도는 빠르기 한도(라디안/초) = 뒤로 돌기 0.18초
 const SOFT_YAW := 0.05   ## 몸 방향이 따라 도는 시간
 var _placed := false
+var _follow := SpringFollow.new()
+var _yaw_v := 0.0
 
 
 func render(alpha: float) -> void:
@@ -182,15 +186,21 @@ func render(alpha: float) -> void:
 		jumped = false   # 대시는 순간 이동이 아니다
 	var yaw := -entity.interp_facing(alpha)
 	if jumped or model == null or not _placed:
-		position = Vector3(p.x, 0.0, p.y)
+		_follow.snap(Vector3(p.x, 0.0, p.y))
+		_yaw_v = 0.0
+		position = _follow.pos
 		rotation.y = yaw
 		_placed = true
 	else:
 		# 규칙은 3칸 만에 제 속도·제 방향이 된다(누르면 바로). 그림은 그 꺾임을 몇 프레임에 걸쳐 풀어 툭 튀지 않게(g1.3.194)
 		var dt := get_process_delta_time()
-		position = position.lerp(Vector3(p.x, 0.0, p.y), 1.0 - exp(-dt / SOFT_POS))
-		var turn := angle_difference(rotation.y, yaw) * (1.0 - exp(-dt / SOFT_YAW))
-		rotation.y = wrapf(rotation.y + clampf(turn, -TURN_MAX * dt, TURN_MAX * dt), -PI, PI)
+		position = _follow.step(Vector3(p.x, 0.0, p.y), SOFT_POS, dt)
+		var w := 2.0 / SOFT_YAW   # 도는 빠르기도 이어받는다(SpringFollow와 같은 식)
+		var d := angle_difference(yaw, rotation.y)
+		var c := (_yaw_v + d * w) * dt
+		var turn := clampf((d + c) * exp(-w * dt) - d, -TURN_MAX * dt, TURN_MAX * dt)
+		_yaw_v = clampf((_yaw_v - c * w) * exp(-w * dt), -TURN_MAX, TURN_MAX)
+		rotation.y = wrapf(rotation.y + turn, -PI, PI)
 	visible = entity.alive
 	if model == null:
 		return
@@ -303,7 +313,7 @@ func _drive_player(pl: Player) -> void:
 	if pl.act != Player.Act.ATTACK and pl.act != Player.Act.DASH and pl.act != Player.Act.SKILL and not (not _clip.is_empty() and model.current == str(_clip["anim"])):
 		_clip = {}
 	if pl.act != Player.Act.SKILL:
-		model.glow_req = move_toward(model.glow_req, 0.0, 0.05)
+		model.glow_req = move_toward(model.glow_req, 0.0, 3.0 * get_process_delta_time())
 	_last_act = act
 	_last_combo = pl.combo_i
 	_last_act_t = pl.act_t

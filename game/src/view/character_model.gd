@@ -149,6 +149,8 @@ var _hurt_age := 99.0       ## 맞은 뒤 지난 시간(g1.3.142 맞은 반응 �
 var _hurt_amp := 0.0        ## 이번 맞음의 세기(0~1)
 var _hurt_dir := Vector2.ZERO   ## 몸 기준 밀린 쪽(x = 앞 +, y = 왼쪽 +)
 var _hurt_mat_red := false
+var _hurt_bend := Vector2.ZERO   ## 지금 꺾인 만큼·밀린 만큼(이어서 움직인다)
+var _hurt_slide := Vector2.ZERO
 var _hurt_lean := Vector2.ZERO  ## 지난 프레임에 기울임에 얹은 몫(다음 프레임 계산 전에 걷어 낸다)
 var _turn_rate := 0.0
 var _speed := 0.0
@@ -559,7 +561,7 @@ func hitstop(t: float) -> void:
 ## 맞은 반응(g1.3.142, QA 12-21 「내가 맞았는지 모르겠음」): 몸이 붉게 번쩍 + 윗몸이 맞은 반대쪽으로 꺾였다
 ## 돌아옴 + 몸이 한 뼘 밀렸다 돌아옴. push = 세계 바닥 좌표(x, z)에서 밀리는 쪽, k = 세기 0~1(체력 대비 피해).
 ## 동작(클립)은 건드리지 않는다 — 어떤 동작 위에도 얹힌다(직업별 피격 동작은 따로).
-func hurt(push: Vector2, k: float) -> void:
+func hurt(push: Vector2, k: float, red := true) -> void:
 	k = clampf(k, 0.0, 1.0)
 	if _hurt_age < 0.12:
 		k = maxf(k, _hurt_amp)   # 연달아 맞으면 큰 쪽
@@ -569,37 +571,47 @@ func hurt(push: Vector2, k: float) -> void:
 	var fwd := _model.global_basis.z.normalized() if _model != null else Vector3.FORWARD
 	var left := _model.global_basis.x.normalized() if _model != null else Vector3.LEFT
 	_hurt_dir = Vector2(f.dot(fwd), f.dot(left)).normalized() if f.length_squared() > 1e-6 else Vector2(-1, 0)
+	if cloak != null:
+		cloak.external_force = f * (2.0 + 3.0 * k)
+	if not red:
+		return
 	if _overlay == null:
 		set_overlay(0.01, 0.0)
 	_overlay.set_shader_parameter(&"flash_color", Color(1.0, 0.16, 0.08))
 	_hurt_mat_red = true
 	if k > 0.5:
 		hitstop(0.05)
-	if cloak != null:
-		cloak.external_force = f * (2.0 + 3.0 * k)
+
+
+## 몬스터가 맞은 반응: 꺾임·밀림만(번쩍임·멈춤은 EnemyView가 따로).
+func flinch(push: Vector2, k: float) -> void:
+	hurt(push, k, false)
 
 
 func _tick_hurt(delta: float) -> void:
-	if _hurt_age > 0.6:
+	if _hurt_age > 0.8:
 		return
-	if _hurt_age + delta > 0.6 and _model != null:
-		_model.position.x = 0.0
-		_model.position.z = 0.0
 	_hurt_age += delta
 	var t := _hurt_age
-	# 꺾임 곡선: 0.03초 만에 차오르고 0.15초 시정수로 풀림
-	var c := (1.0 - exp(-t / 0.03)) * exp(-t / 0.15)
-	var amp := c * (HURT_BEND_MIN + (HURT_BEND_MAX - HURT_BEND_MIN) * _hurt_amp)
+	# 0.15초 시정수로 풀리는 꺾임을 0.025초 뒤따라간다 → 바로 반응하되, 풀리기 전에 또 맞아도 몸이 제자리로 튀지 않는다(g1.3.195)
+	var c := exp(-t / 0.15) if t < 0.7 else 0.0
+	var k := 1.0 - exp(-delta / 0.025)
+	_hurt_bend = _hurt_bend.lerp(_hurt_dir * c * (HURT_BEND_MIN + (HURT_BEND_MAX - HURT_BEND_MIN) * _hurt_amp), k)
+	_hurt_slide = _hurt_slide.lerp(_hurt_dir * c * (HURT_SLIDE_MIN + (HURT_SLIDE_MAX - HURT_SLIDE_MIN) * _hurt_amp), k)
+	if _hurt_age > 0.8:
+		_hurt_bend = Vector2.ZERO
+		_hurt_slide = Vector2.ZERO
 	if lean != null:
-		_hurt_lean = Vector2(_hurt_dir.x * amp, _hurt_dir.y * amp * 0.8)
+		_hurt_lean = Vector2(_hurt_bend.x, _hurt_bend.y * 0.8)
 		lean.lean_fwd += _hurt_lean.x
 		lean.lean_side += _hurt_lean.y
 	if _model != null:
-		var slide := c * (HURT_SLIDE_MIN + (HURT_SLIDE_MAX - HURT_SLIDE_MIN) * _hurt_amp)
-		var off := _model.global_basis.z.normalized() * _hurt_dir.x + _model.global_basis.x.normalized() * _hurt_dir.y
-		var loc := global_basis.inverse() * (Vector3(off.x, 0.0, off.z) * slide)
+		var off := _model.global_basis.z.normalized() * _hurt_slide.x + _model.global_basis.x.normalized() * _hurt_slide.y
+		var loc := global_basis.inverse() * Vector3(off.x, 0.0, off.z)
 		_model.position.x = loc.x
 		_model.position.z = loc.z
+	if not _hurt_mat_red:
+		return
 	var fl := clampf(1.0 - t / 0.22, 0.0, 1.0)
 	set_overlay(fl * fl * (0.4 + 0.35 * _hurt_amp), 0.0)
 	if fl <= 0.0 and _hurt_mat_red:

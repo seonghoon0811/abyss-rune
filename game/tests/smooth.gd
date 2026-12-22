@@ -5,6 +5,7 @@ extends SceneTree
 ##   홱 돌기 = 몸이 한 칸에 20도 넘게 돎 · 동작 깜빡 = 0.12초도 안 돼 다른 동작으로 다시 바뀜 · 화면 덜컥 = 카메라 속도가 한 칸에 4m/s 넘게 바뀜
 ##   XDG_DATA_HOME=/tmp/s xvfb-run -a -s "-screen 0 640x360x24" godot --path game --rendering-driver opengl3 --resolution 320x180 \
 ##     --fixed-fps 60 -s res://tests/smooth.gd -- --class=berserker --seed=1001 --frames=1500 --out=/tmp/smooth.json
+##   --map=dungeon_01 다른 지도에서 · --foe=boss 보스만 상대(죽지 않게 채움)
 
 const BONES := ["pelvis", "head", "Head", "hand_l", "hand_r", "foot_l", "foot_r"]
 var _main: Node
@@ -43,6 +44,11 @@ func _run() -> void:
 	(_main.get("router") as InputRouter).override_cmd = _cmd
 	for i in 30:
 		await process_frame
+	if _arg("map", "") != "":
+		var w: World = _main.get("world")
+		w.load_map(_arg("map", ""))
+		for i in 60:
+			await process_frame
 	await _tour(_main.get("world"), view, int(_arg("frames", "1500")))
 	_report()
 	quit(0)
@@ -56,12 +62,16 @@ func _tour(world: World, view: WorldView, frames: int) -> void:
 	for i in frames:
 		var pl := world.player
 		pl.hp = pl.hp_max
+		if goal != null and _arg("foe", "") != "":
+			goal.hp = goal.hp_max   # 끝까지 싸운다
 		if goal == null or not goal.targetable() or stay > 400:
 			goal = null
 			stay = 0
 			var best := INF
 			for e: Enemy in world.enemies:
 				var d := e.pos.distance_to(pl.pos)
+				if e.targetable() and _arg("foe", "") != "" and e.rank != _arg("foe", ""):
+					continue   # --foe=boss: 보스만 상대
 				if e.targetable() and d < best:
 					best = d
 					goal = e
@@ -123,6 +133,11 @@ func _sample(m: CharacterModel, t: Dictionary) -> void:
 	rows.append([_n, body.global_position, body.global_rotation.y, m.current if m.motion_name == "" else m.motion_name, bs])
 
 
+## 몸 자리는 빼고 몸 방향은 넣은 뼈 자리.
+func _turned(row: Array, b: String) -> Vector3:
+	return (row[4][b] as Vector3).rotated(Vector3.UP, row[2])
+
+
 func _report() -> void:
 	var out := {"pops": {}, "who": {}, "series": {}}
 	var sum := {}
@@ -144,6 +159,11 @@ func _report() -> void:
 				var d1: float = rows[i][4][b].distance_to(rows[i - 1][4][b])
 				var d2: float = rows[i + 1][4][b].distance_to(rows[i][4][b])
 				var ex := d1 - 2.5 * maxf(d0, d2) - 0.03
+				if ex > 0.0:   # 몸이 도는 첫 칸엔 땅에 붙은 발이 '몸 기준'으로만 움직인다 → 세계 방향으로도 튀었을 때만 센다
+					var w0 := _turned(rows[i - 1], b).distance_to(_turned(rows[i - 2], b))
+					var w1 := _turned(rows[i], b).distance_to(_turned(rows[i - 1], b))
+					var w2 := _turned(rows[i + 1], b).distance_to(_turned(rows[i], b))
+					ex = minf(ex, w1 - 2.5 * maxf(w0, w2) - 0.03)
 				if ex > worst:
 					worst = ex
 					wb = b
@@ -153,10 +173,24 @@ func _report() -> void:
 				var p: Array = out["pops"].get_or_add(key, [0, 0.0])
 				p[0] += 1
 				p[1] = maxf(p[1], worst)
+				if _arg("trace", "") != "" and kind == "주인공":   # 튄 칸 앞뒤로 그 뼈가 한 칸에 간 거리(cm)
+					var tr := []
+					for j in range(maxi(i - 4, 1), mini(i + 5, rows.size())):
+						tr.append("%.0f" % (rows[j][4][wb].distance_to(rows[j - 1][4][wb]) * 100.0))
+					print("    %d %s [%s] (다섯째가 튄 칸)" % [rows[i][0], key, " ".join(tr)])
 			var v0: Vector3 = (rows[i - 1][1] - rows[i - 2][1]) * 60.0
 			var v1: Vector3 = (rows[i][1] - rows[i - 1][1]) * 60.0
 			if v0.distance_to(v1) > 4.0 and v1.length() < 60.0 and v0.length() < 60.0:
 				s["출발·멈춤 툭"] += 1
+				var jk := "출발멈춤 %s %s → %s" % [kind if kind == "주인공" else who.get_slice("#", 0), rows[i - 1][3], rows[i][3]]
+				var jp: Array = out["pops"].get_or_add(jk, [0, 0.0])
+				jp[0] += 1
+				if _arg("trace", "") != "" and kind == "주인공":
+					var vs := []
+					for j in range(maxi(i - 4, 1), mini(i + 5, rows.size())):
+						vs.append("%.1f" % ((rows[j][1] as Vector3).distance_to(rows[j - 1][1]) * 60.0))
+					print("    %d %s 빠르기 [%s] (다섯째가 그 칸)" % [rows[i][0], jk, " ".join(vs)])
+				jp[1] = maxf(jp[1], v0.distance_to(v1) / 100.0)   # cm 자리에 m/s로 찍힌다
 			if absf(angle_difference(rows[i][2], rows[i - 1][2])) > deg_to_rad(20.0):
 				s["홱 돌기"] += 1
 			if changed:

@@ -7,6 +7,14 @@ extends SkeletonModifier3D
 
 const EPS := 0.004   ## 이보다 작은 각 차이(라디안)·자리 차이(m)는 버린다
 
+## 켜면 손발의 속도까지 이어 준다(g1.3.195): 자세만 이으면 바뀌는 프레임에 몸이 한 칸 멈췄다 다시 나가 툭 끊겨 보였다.
+## 매 프레임 자세를 적어 두므로 주인공에만 켠다.
+var carry := false
+var _seen := -1                           ## 마지막으로 자세를 적은 프레임
+var _last_r: Array[Quaternion] = []       ## 화면에 보인 자세(지난 프레임)
+var _last_p := PackedVector3Array()
+var _step_r: Array[Quaternion] = []       ## 그 프레임에 움직인 몫
+var _step_p := PackedVector3Array()
 var _dur := 0.0
 var _age := 0.0
 var _k := 0.0                             ## 지금 남은 몫(1 → 0)
@@ -32,7 +40,11 @@ func begin(dur: float) -> void:
 	for i in n:
 		_from_r[i] = sk.get_bone_pose_rotation(i)
 		_from_p[i] = sk.get_bone_pose_position(i)
-	if _k > 0.0 and not _fresh:   # 아직 풀리는 중에 또 바뀜: 화면에 보이던 자세에서 잇는다
+	if carry and _last_r.size() == n and now - _seen <= 1:   # 보이던 자세에서 한 칸 더 나아간 자리부터 잇는다
+		for i in n:
+			_from_r[i] = (_step_r[i] * _last_r[i]).normalized()
+			_from_p[i] = _last_p[i] + _step_p[i]
+	elif _k > 0.0 and not _fresh:   # 아직 풀리는 중에 또 바뀜: 화면에 보이던 자세에서 잇는다
 		for j in _bones.size():
 			var b := _bones[j]
 			_from_r[b] = Quaternion.IDENTITY.slerp(_off_r[j], _k) * _from_r[b]
@@ -48,7 +60,7 @@ func begin(dur: float) -> void:
 func clear() -> void:
 	_k = 0.0
 	_fresh = false
-	active = false
+	active = carry
 
 
 func _process(delta: float) -> void:
@@ -63,8 +75,35 @@ func _process(delta: float) -> void:
 
 func _process_modification() -> void:
 	var sk := get_skeleton()
-	if sk == null or _k <= 0.0:
+	if sk == null:
 		return
+	if _k > 0.0:
+		_blend(sk)
+	if carry:
+		_note(sk)
+
+
+func _note(sk: Skeleton3D) -> void:
+	var now := Engine.get_process_frames()
+	var n := sk.get_bone_count()
+	if now == _seen and _last_r.size() == n:
+		return
+	var first := _last_r.size() != n or now - _seen > 1
+	_last_r.resize(n)
+	_last_p.resize(n)
+	_step_r.resize(n)
+	_step_p.resize(n)
+	for i in n:
+		var r := sk.get_bone_pose_rotation(i)
+		var p := sk.get_bone_pose_position(i)
+		_step_r[i] = Quaternion.IDENTITY if first else (r * _last_r[i].inverse()).normalized()
+		_step_p[i] = Vector3.ZERO if first else p - _last_p[i]
+		_last_r[i] = r
+		_last_p[i] = p
+	_seen = now
+
+
+func _blend(sk: Skeleton3D) -> void:
 	if _fresh:
 		_fresh = false
 		_bones.clear()

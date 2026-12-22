@@ -474,7 +474,7 @@ func _process(delta: float) -> void:
 		var life := _tele_life[i]
 		var t := _tele_t[i]
 		_param(_tele[i], &"fill", minf(t / life, 1.0))
-		_param(_tele[i], &"fade", 1.0 - smoothstep(life, life + 0.15, t))
+		_param(_tele[i], &"fade", smoothstep(-0.02, 0.08, t) * (1.0 - smoothstep(life, life + 0.15, t)))
 		if t > life + 0.15:
 			_tele_t[i] = -1.0
 			_tele_owner[i] = -1
