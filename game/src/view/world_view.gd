@@ -220,6 +220,8 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"interact_done":
 				if map_view != null and map_view.inter_view != null:
 					map_view.inter_view.on_done(str(e["id"]))
+				if map_view != null and map_view.abyss != null and str(e["what"]) == "window":
+					map_view.abyss.window_off(str(e["street"]), e["pos"])
 			&"interact_hit":
 				if map_view != null and map_view.inter_view != null:
 					map_view.inter_view.on_hit(str(e["id"]))
@@ -488,6 +490,8 @@ func render(alpha: float) -> void:
 			map_view.inter_view.set_hover(hovered_use)
 			map_view.inter_view.tick(player_view.position, 1.0 / 60.0)
 			_tick_person_marks()
+		if map_view.abyss != null:
+			_tick_abyss()
 		if world.talking != "":
 			map_view.talk_follow(player_view.position)
 	# 가림 처리 기준점(가슴 높이): 벽·건물·나무 셰이더가 이 둘레를 디더로 옅게 한다(occlude.gdshaderinc)
@@ -718,7 +722,7 @@ func _rebuild_map() -> void:
 	for l in _lights_all():
 		l.visible = false
 	# g1.3.126 지하 필드(theme under): 들판처럼 넓지만 하늘이 없다 — 공기·바탕빛·하늘빛은 지하 것(빛은 하늘 틈 빛 기둥·불)
-	var dungeon := world.map.kind == "dungeon" or world.map.theme == "under"
+	var dungeon := world.map.kind == "dungeon" or world.map.theme in ["under", "abyss"]
 	for n in map_view.find_children("*", "OmniLight3D", true, false):
 		_fp_gain(n as OmniLight3D)
 		soften_fire(n as OmniLight3D, not dungeon)
@@ -758,6 +762,12 @@ func _rebuild_map() -> void:
 			_env.fog_density = 0.01
 			amb = Color(0.54, 0.55, 0.52)
 			vol = Color(0.92, 0.95, 1.0)
+		"abyss":
+			# 모래의 왕국: 하늘 없는 어스름. 먼지는 도시 셰이더가 그리므로 거리 안개는 거의 없다
+			_env.fog_light_color = Color(0.055, 0.062, 0.08)
+			_env.fog_density = 0.0015
+			amb = Color(0.52, 0.60, 0.76)
+			vol = Color(1.0, 0.85, 0.7)
 		"rift":
 			_env.fog_light_color = Color(0.03, 0.01, 0.03)
 			_env.fog_density = 0.016
@@ -792,13 +802,56 @@ func _rebuild_map() -> void:
 	if _vignette:
 		_vignette.set_shader_parameter("strength", VIGNETTE_DUNGEON if dungeon else VIGNETTE_FIELD)
 	_zone_k = -1.0
+	_env.background_color = Color(0.05, 0.058, 0.078) if world.map.theme == "abyss" else Color(0.02, 0.02, 0.025)
+	_sky_light.rotation_degrees = MOON_ROT
+	_sky_light.light_color = MOON_COLOR
+	if camera != null and camera.get_parent() is CameraRig:
+		var rig := camera.get_parent() as CameraRig
+		rig.set_far(900.0 if world.map.theme == "abyss" else 0.0)
+		rig.vista = 0.0
+	if world.map.theme == "abyss":
+		# 노을은 도시 쪽(화면 위)에서 비스듬히 온다 → 그림자가 내 쪽으로 길게 눕는다
+		_sky_light.basis = Basis.looking_at(Vector3(0.62, -0.62, 0.48).normalized(), Vector3.UP)
+		_sky_light.light_color = Color(1.0, 0.84, 0.66)
+		_env.volumetric_fog_density = 0.004
+		if _vignette:
+			_vignette.set_shader_parameter("strength", 0.42)
+		if map_view.inter_view != null:
+			for it in world.inter.items:   # 다시 들어온 지도: 이미 끈 창
+				if str(it["what"]) == "window" and world.inter.is_done(it):
+					map_view.abyss.window_off(str(it["street"]), it["pos"], true)
 	_zone_light()
+
+
+## 대심연 구간 한 프레임: 카메라가 물러나는 정도·노을 세기를 화면에 옮긴다(규칙은 바꾸지 않는다).
+func _tick_abyss() -> void:
+	var pl := world.player
+	var ab := map_view.abyss
+	var moving := pl.pos.distance_to(pl.prev_pos) > 0.001
+	var fighting := pl.act == Player.Act.SKILL or pl.act == Player.Act.ATTACK
+	if not fighting:
+		for e in world.enemies:
+			if e.alive and e.state not in [Enemy.State.IDLE, Enemy.State.RETURN, Enemy.State.DEAD] and e.pos.distance_to(pl.pos) < 14.0:
+				fighting = true
+				break
+	ab.tick(player_view.position, moving, fighting, 1.0 / 60.0)
+	_sky_light.light_energy = lerpf(ABYSS_SKY.x, ABYSS_SKY.y, ab.dusk)
+	_env.ambient_light_energy = lerpf(ABYSS_AMB.x, ABYSS_AMB.y, ab.dusk)
+	if camera != null and camera.get_parent() is CameraRig:
+		var rig := camera.get_parent() as CameraRig
+		rig.vista = ab.vista
+		rig.vista_zoom = ab.vista_zoom
+		rig.vista_shift = ab.vista_shift
+
+
+const ABYSS_SKY := Vector2(0.34, 0.95)   ## 노을 세기: 닫힌 문 앞 → 발밑의 수도
+const ABYSS_AMB := Vector2(0.62, 0.75)
 
 
 ## g1.3.92 야영지 빛 구역(map_view.camp_light_weight): 들판(잿빛 황혼) ↔ 야영지(어둠 속 빛의 원) 하늘빛·바탕빛·가장자리 어둠을
 ## 주인공 자리로 섞는다 — 담 밖으로 나가 14m 사이에 서서히 바뀐다(디아블로4 마을·지역 조명처럼). 지하는 건드리지 않는다.
 func _zone_light() -> void:
-	if map_view == null or world.map.kind == "dungeon" or world.map.theme == "under":
+	if map_view == null or world.map.kind == "dungeon" or world.map.theme in ["under", "abyss"]:
 		return
 	var want := map_view.camp_light_weight(Vector2(player_view.position.x, player_view.position.z))
 	var k := want if _zone_k < 0.0 else move_toward(_zone_k, want, 1.5 / 60.0)

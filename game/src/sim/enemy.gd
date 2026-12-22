@@ -21,6 +21,7 @@ var respawn: float = -1.0       ## 0 이상이면 죽은 뒤 이 시간 후 되�
 var walk_speed: float = 2.0
 var run_speed: float = 4.0
 var aggro: float = 10.0
+var asleep := false   ## 대심연 모래의 왕국: 창이 꺼진 거리에서 앉아 잠듦(AbyssRule). 맞기 전에는 깨지 않는다
 var leash: float = 24.0
 var reach: float = 1.5          ## 내 몸 가장자리에서 상대 몸 가장자리까지 닿는 거리(m)
 var arc: float = 100.0          ## 공격 부채꼴(도)
@@ -129,6 +130,7 @@ func setup(kind_name: String, cfg: Dictionary, at: Vector2) -> void:
 func take_hit(amount: float, from_dir: Vector2, knock: float, stun := 0.0, launch := 0.0, now := 0.0) -> bool:
 	if state == State.DEAD or state == State.RETURN:
 		return false
+	asleep = false
 	hp -= amount
 	hits_taken += 1
 	last_hit_dir = from_dir
@@ -174,7 +176,7 @@ func slow(k: float, t: float) -> void:
 
 
 func wake() -> void:
-	if state == State.IDLE:
+	if state == State.IDLE and not asleep:
 		_enter(State.CHASE)
 
 
@@ -237,7 +239,9 @@ func tick(dt: float, w: World) -> void:
 	var dist := to_pl.length() - radius - pl.radius
 	match state:
 		State.IDLE:
-			if pl.alive and dist < aggro and not w.in_safe(pl.pos) and w.nav.line_clear(pos, pl.pos):
+			if asleep:
+				pass
+			elif pl.alive and dist < aggro and not w.in_safe(pl.pos) and w.nav.line_clear(pos, pl.pos):
 				w.wake_pack(self)
 			elif wander_r > 0.0:
 				_wander(dt, w)

@@ -171,6 +171,10 @@ static func _reward_faction(kind: String, fac: String) -> Array:
 ## vault = 가라앉은 룬 공방(잠식된 파수병·룬 박힌 거구) · rift = 작은 심연(뒤틀린 짐승·결정 망자·뒤틀린 거구)
 static func _mix_faction(fac: String, n: int) -> Dictionary:
 	match fac:
+		"abyss_sand":
+			# 모래의 왕국 백성(시험 구간): 서 있던 이들. 전용 몸이 생기기 전까지 망자·파수병 몸을 쓴다
+			var P := ["husk", ""]
+			return {"mobs": [P, P, P, P, P, P] if n % 2 == 0 else [P, P, P, P, ["warden", ""]]}
 		"beasts":
 			# 지상 숲(g1.3.61): 밤짐승 떼 + 룬에 뒤틀린 짐승이 섞이기 시작(작은 균열이 가까움)
 			var B := ["beast", ""]

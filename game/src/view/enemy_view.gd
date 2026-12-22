@@ -166,6 +166,8 @@ func _drive_anim(delta: float) -> void:
 	var entered := st != _last_state
 	_last_state = st
 	match e.state:
+		Enemy.State.IDLE when e.asleep:
+			model.play("sit_ground", 1.1)   # 창이 꺼진 거리: 천천히 앉아 잠든다
 		Enemy.State.IDLE:
 			model.play("sword_idle" if _human else "z_idle", 0.3)
 		Enemy.State.CHASE, Enemy.State.RETURN:

@@ -107,6 +107,7 @@ var _batches: Dictionary = {}        ## "모델|cx|cy|그림자|가림" → Arra
 var _candle_xfs: Array[Transform3D] = []   ## 촛불 판 자리(지도 기준) — _build_candles가 MultiMesh 하나로
 var _style := PackedByteArray()      ## 거리장 칸 → 가장 가까운 걷는 곳의 꾸밈 방식(STYLES 번호)
 var _src := PackedInt32Array()       ## 거리장 칸 → 가장 가까운 걷는 곳 칸 번호(g1.3.93 지형 — 바깥 방향 재기)
+var abyss: AbyssView                 ## 대심연 구간 그림(theme "abyss"일 때만)
 var terrain: FieldTerrain            ## 들판 높낮이(g1.3.93). 지하·들판 외엔 null
 var _cover := PackedByteArray()      ## 거리장 칸 → 가장 가까운 걷는 곳 구역의 땅 덮개(COVERS 번호, g1.3.98)
 var _cover_w := PackedColorArray()   ## 거리장 칸 → 흐린 덮개 무게(r 풀 · g 이끼 · b 자갈) — 바닥·지형 꼭짓점 색
@@ -136,6 +137,16 @@ func build(m: MapDef, grid: NavGrid) -> void:
 	_pools.clear()
 	_houses.clear()
 	_build_inside()
+	if map.theme == "abyss":
+		# 대심연(기획서 20): 바닥·벽·발밑의 도시를 AbyssView가 통째로 짓는다. 여기선 표식과 상호작용만
+		abyss = AbyssView.new()
+		add_child(abyss)
+		abyss.build(self, map)
+		_build_markers()
+		inter_view = InteractView.new()
+		add_child(inter_view)
+		inter_view.build(self, map)
+		return
 	_build_void()
 	_build_distance()   # g1.3.98: 바닥보다 먼저 — 바닥 꼭짓점 색에 땅 덮개 무게(_cover_w)를 넣는다
 	if map.kind == "dungeon":

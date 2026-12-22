@@ -17,6 +17,11 @@ var _zoom_min := 1.0
 var _zoom_max := 1.0
 var _zoom_step := 0.08
 var _base_far := 100.0
+## 웅장한 자리(기획서 20, 시트 12 「웅장한_자리」): 발밑이 열리는 곳에서 카메라가 저절로 물러난다. 조작은 빼앗지 않는다.
+var vista := 0.0            ## 0 = 평소, 1 = 다 물러남(WorldView가 매 프레임 넣음)
+var vista_zoom := 2.2       ## 다 물러났을 때 거리 배율
+var vista_tilt := 13.0       ## 다 물러났을 때 덜 내려다보는 각(도) — 화면 위쪽에 먼 곳이 더 든다
+var vista_shift := Vector3.ZERO   ## 다 물러났을 때 바라보는 점을 옮기는 만큼(m)
 
 
 func setup(cfg: Dictionary) -> void:
@@ -50,8 +55,19 @@ func follow(target: Vector3, delta: float) -> void:
 		# 부드러운 떨림(두 사인파) — 무작위 튐보다 눈이 덜 피곤하다
 		jitter = (camera.global_basis.x * sin(_shake_t * 61.0) + camera.global_basis.y * sin(_shake_t * 47.0 + 1.3)) * _shake
 	_zoom_cur = lerpf(_zoom_cur, zoom, 1.0 - exp(-delta * 10.0))
-	camera.global_position = _focus + _offset * _zoom_cur + jitter
-	camera.look_at(_focus + jitter, Vector3.UP)
+	var off := _offset * _zoom_cur
+	var look := _focus
+	if vista > 0.001:
+		var flat := Vector3(_offset.x, 0.0, _offset.z).normalized()
+		off = off.rotated(flat.cross(Vector3.UP).normalized(), deg_to_rad(-vista_tilt * vista)) * lerpf(1.0, vista_zoom / maxf(_zoom_cur, 0.1), vista)
+		look += vista_shift * vista
+	camera.global_position = look + off + jitter
+	camera.look_at(look + jitter, Vector3.UP)
+
+
+## 지도마다 보이는 거리(대심연은 300m 아래 도시까지). 0 = 보통.
+func set_far(m: float) -> void:
+	camera.far = m if m > 0.0 else _base_far * _zoom_max
 
 
 ## 휠 한 칸: dir = -1 가까이(확대), +1 멀리(축소).

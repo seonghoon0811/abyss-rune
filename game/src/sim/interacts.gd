@@ -10,7 +10,7 @@ extends RefCounted
 ##  - 사람(npc, NPC 상호작용 기준서 v1): 지도 사람(props m=npc)에 talk 키가 있으면 같은 입력으로 다가가 말을 건다(World.start_talk)
 ## 항목은 지도 데이터만으로 정해진다(items_of) → 화면(InteractView)과 규칙이 같은 목록을 본다. 상태(열림·부서짐)는 판 안에서 유지.
 
-const HAND := ["cache", "remains", "stele", "altar"]
+const HAND := ["cache", "remains", "stele", "altar", "window"]   ## window = 대심연 모래의 왕국의 창(AbyssRule)
 const BREAK := ["rubble", "cage"]
 ## 보상 표식 → 그릇 모양(곳·세력마다 다름, v2 7-1 15번)
 const CACHE_BY_FACTION := {"raiders": "raider_crate", "miners": "ore_cart", "vault": "rune_case", "rift": "crystal_pack"}
@@ -42,7 +42,7 @@ static func items_of(map: MapDef) -> Array[Dictionary]:
 				"name": str(mk.get("name", "")), "pos": at, "yaw": float(mk.get("yaw", 45.0)),
 				"title": str(mk.get("title", "")), "text": str(mk.get("text", "")),
 				"hidden_by": str(mk.get("hidden_by", "")), "guard": bool(mk.get("guard", false)),
-				"grade": str(mk.get("grade", "small"))}
+				"grade": str(mk.get("grade", "small")), "street": str(mk.get("street", ""))}
 			if it["what"] == "cache" and str(it["look"]) == "":
 				it["look"] = _cache_look(map, at)
 			if it["what"] == "cache" and str(it["name"]) == "":
@@ -310,6 +310,9 @@ func _finish(w: World, i: int) -> void:
 		ev["buff"] = amount
 		ev["buff_time"] = float(ab.get("time", 60.0))
 		ev["rubbings"] = n
+	if what == "window":
+		ev["street"] = str(it.get("street", ""))
+		ev["slept"] = AbyssRule.window_off(w, str(ev["street"]))
 	_give_xp(w, gain, ev)
 	w.events.push(&"interact_done", ev)
 

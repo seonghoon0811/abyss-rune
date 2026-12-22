@@ -1503,8 +1503,11 @@ def settle_npcs(props):
     return props
 
 
+from abyss_map import abyss_01  # noqa: E402  (대심연 시험 구간, 기획서 20)
+
+
 def main():
-    maps = [field_01(), under_01(), dungeon_01(), dungeon_02(), dungeon_03(), rift_01(), rift_02(), test_open()]
+    maps = [field_01(), under_01(), dungeon_01(), dungeon_02(), dungeon_03(), rift_01(), rift_02(), abyss_01(), test_open()]
     os.makedirs(OUT, exist_ok=True)
     for m in maps:
         if 'props' in m:
