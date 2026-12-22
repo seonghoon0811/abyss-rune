@@ -308,10 +308,7 @@ static func _crow_library() -> AnimationLibrary:
 ## 시체 까마귀 깃털: 야영지 까마귀와 같은 검은 청회색 질감(camp_animal.gd와 같은 파일) + 잿불 눈 둘.
 func _crow_look() -> void:
 	if _crow_mat == null:
-		_crow_mat = StandardMaterial3D.new()
-		_crow_mat.albedo_texture = load("res://assets/characters/animals/crow_feather.png")
-		_crow_mat.roughness = 0.9
-		_crow_mat.metallic_specular = 0.35
+		_crow_mat = CampAnimal.skin("feather").duplicate() as StandardMaterial3D
 	for c: Node in _model.find_children("*", "MeshInstance3D", true, false):
 		var mi := c as MeshInstance3D
 		for i in mi.mesh.get_surface_count():

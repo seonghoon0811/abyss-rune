@@ -196,13 +196,21 @@ def camp_props():
                         r=0.5 if b else 0.42, h=1.85 if b else 1.65, sunk=True))
     return out
 
+def tied_mule(at, yaw, **g):
+    """말뚝에 묶인 짐 노새(g1.3.210, tools/assets/animals_kit.py): 몸통 둘·여물통·말뚝 자리를 따로 막는다(가운데 하나로 막으면 머리와 여물통을 뚫고 지난다).
+    yaw = 머리가 보는 쪽(지도 (sin, cos)). 여물통은 머리 앞 1.1m, 말뚝은 그 왼쪽."""
+    s, c = math.sin(math.radians(yaw)), math.cos(math.radians(yaw))
+    spot = lambda fwd, side: [round(at[0] + side * c + fwd * s, 2), round(at[1] - side * s + fwd * c, 2)]
+    return [dict(m='animal', kind='mule', at=list(at), yaw=yaw, r=0.42, h=1.6, **g)] + [
+        dict(m='blocker', at=spot(f, d), r=r, h=h, **g) for f, d, r, h in ((-0.55, 0.0, 0.42, 1.6), (0.55, 0.0, 0.36, 1.6), (1.09, 0.0, 0.42, 0.7), (1.34, 0.48, 0.2, 1.0))]
+
+
 def camp_animals():
-    """야영지 짐승(g1.3.91, 성훈 님 「주민·동물 추가」 · 시안 a06 유랑 상단의 말): 행상 수레 곁 노새(풀 뜯기·쉬기, 0.75m 막음),
+    """야영지 짐승(g1.3.91, 성훈 님 「주민·동물 추가」 · 시안 a06 유랑 상단의 말): 행상 수레 곁에 묶인 짐 노새(g1.3.210),
     까마귀 셋 — 지붕·담 위는 쿼터뷰에서 어두운 면에 묻혀 안 읽혀서, 불빛 받는 밝은 땅(행상 자루 곁·수레 등불 밑)과
     길가 통 뚜껑 위(y = 통 높이 0.87 × w 0.7/0.76)에 둔다. 막지 않음(r 없음).
     yaw = 머리가 보는 쪽(모델 앞 +z → 지도 (sin, cos)); 카메라가 남동쪽에서 보므로 북동(135)·남서(315)를 보면 옆모습."""
-    return [
-        # g1.3.209 노새는 잠시 뺐다(성훈 님 12-22 「이건 뭐냐 대체」 — 털·마구 없는 매끈한 몸). 다시 지으면 수레 곁에 묶어 세운다
+    return tied_mule([-8.8, -5.8], 325) + [
         dict(m='animal', kind='crow', at=[-3.42, -0.5], yaw=128, y=0.8),
         dict(m='animal', kind='crow', at=[-1.6, -7.1], yaw=315),
         dict(m='animal', kind='crow', at=[-6.2, -5.5], yaw=140),
