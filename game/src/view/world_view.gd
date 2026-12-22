@@ -225,6 +225,7 @@ func rehearse(progress: Callable) -> void:
 	var rw := World.new(real.data, real.seed_value, real.map.id)
 	World.spawn_default = spawn_was
 	rw.safe_spots = [] as Array[Vector2]
+	rw.entry_spots = [] as Array[Vector2]
 	rw.player.place(real.player.pos)
 	rw.player.facing = real.player.facing
 	rw.player.growth.set_open_all(true)

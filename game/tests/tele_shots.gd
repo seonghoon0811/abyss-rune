@@ -35,10 +35,11 @@ func _run() -> void:
 	(_main.get("router") as InputRouter).override_cmd = _cmd
 	_world = _main.get("world")
 	if str(_opt["map"]) != "":
-		_main.call("travel_now", str(_opt["map"]))
-		for i in 30:
+		_world.load_map(str(_opt["map"]))
+		for i in 30:   # 지도 바뀜 소식이 화면에 닿을 때까지
 			await process_frame
-		_world = _main.get("world")
+		while not bool(_main.get("playing")):
+			await process_frame
 	for e in _world.enemies:
 		e.state = Enemy.State.DEAD
 		e.respawn = -1.0

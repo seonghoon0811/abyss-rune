@@ -81,6 +81,7 @@
    "name": "지상으로"
   },
   "layout": "catacomb",
+  "room_gap": 11.0,
   "records": [
    {
     "title": "묘지기의 일지",
