@@ -532,6 +532,18 @@ func petrify(base_y: float, top_y: float) -> void:
 	_overlay_on = false
 
 
+## 굳은 몸의 재질(FoeFx.MATS 한 칸): 색·매끈함·조각 크기·회로 줄·발밑부터 꺼짐. petrify 뒤에 부른다. 빠진 칸은 재(기본값).
+func petrify_look(m: Dictionary) -> void:
+	if _ash_mat == null:
+		return
+	_ash_mat.set_shader_parameter(&"ash", m.get("body", Color(0.2, 0.19, 0.18)))
+	_ash_mat.set_shader_parameter(&"ember", m.get("ember", Color(1.0, 0.42, 0.12)))
+	_ash_mat.set_shader_parameter(&"gloss", float(m.get("body_gloss", 0.0)))
+	_ash_mat.set_shader_parameter(&"cell", float(m.get("cell", 0.0)))
+	_ash_mat.set_shader_parameter(&"circuit", float(m.get("circuit", 0.0)))
+	_ash_mat.set_shader_parameter(&"melt", float(m.get("melt", 0.0)))
+
+
 func crumble(amount: float, vein: float) -> void:
 	if _ash_mat != null:
 		_ash_mat.set_shader_parameter(&"crumble", amount)

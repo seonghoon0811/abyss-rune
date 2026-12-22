@@ -28,6 +28,7 @@ var skill_fx: SkillFx                  ## 스킬·자동 스킬 이펙트(g1.3.5
 var vfx: VfxKit                       ## 타격 번쩍·불티 줄·잔상 띠·빛(g1.3.130)
 var class_fx: ClassFx                  ## 길잡이·점등사 화살·탄·바닥 빛·표식·등불막(g1.3.114)
 var glyph_fx: RuneGlyphFx              ## 룬 문자 쓰기·새겨짐·남음(g1.3.125, 기준서 v3)
+var foe_fx: FoeFx                      ## 맞고 죽는 몸의 재질 조각·풀려나는 룬 빛
 var _enemy_views: Dictionary = {}      ## 적 id → EnemyView
 var _pending_barks: Dictionary = {}    ## 적 id → 그림이 생기기 전에 온 대사 소식(g1.3.71)
 var hovered_id := -1                   ## 커서 아래 적(main이 명령에 넣는다)
@@ -54,6 +55,11 @@ func setup(w: World) -> void:
 	class_fx.setup(world, player_view, skill_fx, fx)
 	class_fx.vfx = vfx
 	skill_fx.vfx = vfx
+	foe_fx = FoeFx.new()
+	add_child(foe_fx)
+	foe_fx.vfx = vfx
+	foe_fx.impact = fx.impact
+	fx.foe = foe_fx
 	glyph_fx = RuneGlyphFx.new()
 	add_child(glyph_fx)
 	glyph_fx.setup(world, player_view)
@@ -145,6 +151,8 @@ func warmup(progress: Callable) -> void:
 	roots.append(stage)
 	roots.append(fx)
 	roots.append(skill_fx)
+	foe_fx.warm()
+	roots.append(foe_fx)
 	var n := w.collect(roots)
 	warm_count = n
 	var lights: Array[Light3D] = [_lantern]
@@ -173,6 +181,7 @@ func apply_graphics() -> void:
 	if class_fx != null:
 		class_fx.quality = graphics.level
 		vfx.quality = graphics.level
+		foe_fx.quality = graphics.level
 	_light_check = 0.0
 
 
@@ -206,6 +215,7 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"map_loaded":
 				_rebuild_map()
 				_clear_enemy_views()
+				foe_fx.clear_all()
 				skill_fx.clear_all()
 				class_fx.clear_all()
 				glyph_fx.clear_all()
@@ -327,6 +337,9 @@ func _on_hit(e: Dictionary) -> void:
 	fx.spark(at - Vector3(dir.x, 0, dir.y) * 0.25, dir, big)
 	# g1.3.130 타격 묶음(VfxKit): 네 갈래 번쩍 + 속도 방향 불티 줄 + 그 자리를 밝히는 빛 — 직업 빛 색으로
 	vfx.impact(at - Vector3(dir.x, 0, dir.y) * 0.2, Vector3(dir.x, 0, dir.y), _hit_color(e), big)
+	if ev != null:
+		foe_fx.hit(ev.enemy.kind, ev._body, at - Vector3(dir.x, 0, dir.y) * 0.15, Vector3(dir.x, 0, dir.y), big,
+			auto or e.get("skill", &"") == &"skill_q")
 	# g1.3.168(지적 13): 머리 위 이름·체력 막대·대사와 겹치지 않게 몸 가운데 높이에서 옆으로 튄다
 	fx.number(at + Vector3(0, h * 0.5 + 0.2, 0), float(e["dmg"]), crit, false, auto)
 	if auto:
@@ -473,6 +486,7 @@ func pick_enemy(screen_pos: Vector2) -> int:
 func render(alpha: float) -> void:
 	player_view.recall_on = world.recall_t >= 0.0
 	player_view.render(alpha)
+	foe_fx.target = player_view.position
 	_render_enemies(alpha)
 	skill_fx.render(alpha)
 	class_fx.render(alpha)

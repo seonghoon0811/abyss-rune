@@ -30,6 +30,7 @@ const POOL_TELE := 48   ## g1.3.110 보스 기술: 고리 셋·분출 넷 → g1
 const POOL_STREAK := 4
 
 var impact: GroundImpact   ## 흙먼지 연기 묶음(SkillFx가 넣어 줌) — 적이 재로 부서질 때(g1.3.60)
+var foe: FoeFx            ## 맞고 죽는 몸의 재질 조각·풀려나는 룬 빛(WorldView가 넣어 줌)
 var _slash: Array[MeshInstance3D] = []
 var _slash_t: Array[float] = []
 var _slash_style: Array[int] = []
