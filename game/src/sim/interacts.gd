@@ -166,6 +166,8 @@ func pre_tick(w: World, cmd: PlayerCmd) -> PlayerCmd:
 		asked = cmd.use_id if cmd.use_id >= 0 else nearest(p.pos, float(cfg.get("key_r", 3.5)))
 		if asked < 0 and not w.kindle.bank(w):
 			w.events.push(&"interact_none", {})
+	if asked >= 0 and asked == use_i:
+		return _tick_use(w, cfg)   # 손을 쓰는 중에 같은 것을 또 누름: 처음부터 다시 하지 않고 이어 간다(빨리 여러 번 누르면 끝내 안 열렸다)
 	if asked >= 0 and asked < items.size() and is_open_to_use(items[asked]):
 		_request(w, asked)
 		var c := cmd.copy()

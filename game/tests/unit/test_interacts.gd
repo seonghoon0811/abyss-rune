@@ -259,3 +259,17 @@ func test_interact_look_parts_fit() -> void:
 			var w := size * base_w / bb.size.y if size > 0.0 else -size
 			var h := size if size > 0.0 else bb.size.y * (-size / base_w)
 			check(w <= 4.0 and h <= 3.0, "%s의 %s: 너비 %.1fm · 높이 %.1fm" % [look, p[0], w, h])
+
+
+## 손을 쓰는 동안 같은 키를 여러 번 눌러도 끝까지 간다(g1.3.318, 수도원 봇이 찾음: 0.6초마다 누르면 끝내 안 열렸다).
+func test_mashing_the_key_still_finishes() -> void:
+	var w := World.new(default_data(), 1, "monastery_01")
+	var it: Dictionary = w.inter.items[w.inter.index_of("m_tent_rem")]
+	w.player.place(w.nav.nearest_walkable((it["pos"] as Vector2) + Vector2(1.2, 0.0), 2.0))
+	var c := PlayerCmd.new()
+	for i in 240:
+		if i % 12 == 0:
+			c.presses[&"interact"] = true
+		w.step(c)
+		c.clear_presses()
+	check(w.inter.is_done(it), "0.2초마다 눌러도 다 뒤진다")
