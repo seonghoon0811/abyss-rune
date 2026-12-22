@@ -4,11 +4,12 @@ extends SceneTree
 ##   VK_ICD_FILENAMES=… xvfb-run -a -s "-screen 0 1280x720x24" godot --path game --rendering-driver vulkan \
 ##     --rendering-method forward_plus --fixed-fps 60 --resolution 1280x720 -s res://tests/tele_shots.gd -- \
 ##     --out=/tmp/tele --set=smash:brute,bone_lances:brute --at=24,-20 --t=0.5,0.9,1.3 [--map=dungeon_01] [--film=2.0]
+## --foe=네임드 id 면 그 이의 몸·기술로 찍는다(기술 id는 named.moves). --rank=named 로 순위를 바꾼다.
 ## --t = 기술이 시작된 뒤 초(게임 시간). --film=초 면 그동안 두 프레임마다 다 찍음(동영상용).
 
 const MAIN_SCENE := "res://src/app/main.tscn"
 
-var _opt := {"out": "/tmp/tele", "set": "smash:brute", "at": "", "t": "0.5,0.9,1.3", "film": "0", "map": "", "gap": "5.0", "level": ""}
+var _opt := {"out": "/tmp/tele", "set": "smash:brute", "at": "", "t": "0.5,0.9,1.3", "film": "0", "map": "", "gap": "5.0", "level": "", "foe": "", "rank": "boss"}
 var _main: Node
 var _cmd := PlayerCmd.new()
 var _world: World
@@ -27,8 +28,10 @@ func _run() -> void:
 	_main = (load(MAIN_SCENE) as PackedScene).instantiate()
 	_main.set("auto_graphics", false)
 	root.add_child(_main)
+	_draw(false)
 	while not bool(_main.get("playing")):
 		await process_frame
+	print("시작 %.0f초" % (Time.get_ticks_msec() / 1000.0))
 	(_main.get("router") as InputRouter).override_cmd = _cmd
 	_world = _main.get("world")
 	if str(_opt["map"]) != "":
@@ -62,9 +65,15 @@ func _one(id: String, kind: String, stand: Vector2, times: Array) -> void:
 	seed(11)
 	var bb := _world.data.section("boss")
 	var e := _world.add_enemy(kind, stand - ahead * float(_opt["gap"]))
-	e.apply_rank("boss", _world.data.section("spawn"), "시험 보스")
-	_world.give_moves(e)
-	e.set_moves(bb["moves"], [id], bb["boss_cfg"])
+	if str(_opt["foe"]) != "":   # 이름 있는 이의 몸·크기·기술 그대로(--foe=beast_howler)
+		var nd := _world.data.section("named")
+		var foe: Dictionary = nd["foes"][str(_opt["foe"])]
+		e.apply_named(str(_opt["foe"]), foe, nd["tiers"][str(foe["tier"])])
+		_world.give_moves(e)
+	else:
+		e.apply_rank(str(_opt["rank"]), _world.data.section("spawn"), "시험 보스")
+		_world.give_moves(e)
+		e.set_moves(bb["moves"], [id], bb["boss_cfg"])
 	e.stagger_max = 1e9
 	e.hp_max = 1e6
 	e.hp = 1e6
