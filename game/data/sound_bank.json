@@ -1,7 +1,7 @@
 {
  "_note": "소리 목록 — game/tools/audio/build.py가 만든다(손으로 고치지 말 것). 출처·라이선스: assets/LICENSES.md 「소리」.",
- "count": 450,
- "files": 1608,
+ "count": 472,
+ "files": 1671,
  "sounds": {
   "amb/bed/abyss_edge": {
    "files": [
@@ -5889,6 +5889,70 @@
    "cat": "rune",
    "desc": "룬 문자 한 획: 칼날이 허공에 빛 글자를 긋는 긁힘 + 획 끝 맑은 음(획마다 음이 다름)"
   },
+  "skill/berserker/chidaleum_rise": {
+   "files": [
+    "res://assets/audio/skill/berserker/chidaleum_rise/0.ogg",
+    "res://assets/audio/skill/berserker/chidaleum_rise/1.ogg",
+    "res://assets/audio/skill/berserker/chidaleum_rise/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill_big",
+   "desc": "성문 돌파 끝: 아래에서 위로 크게 올려 베어 띄움(솟는 바람 + 쇠 울림 + 불씨 튐)"
+  },
+  "skill/berserker/chidaleum_rush": {
+   "files": [
+    "res://assets/audio/skill/berserker/chidaleum_rush/0.ogg",
+    "res://assets/audio/skill/berserker/chidaleum_rush/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill",
+   "desc": "성문 돌파: 대검을 앞세워 8m를 내달림(쿵쿵 박차는 발 + 낮게 밀리는 바람 + 갑옷)"
+  },
+  "skill/berserker/dorikkae_chop": {
+   "files": [
+    "res://assets/audio/skill/berserker/dorikkae_chop/0.ogg",
+    "res://assets/audio/skill/berserker/dorikkae_chop/1.ogg",
+    "res://assets/audio/skill/berserker/dorikkae_chop/2.ogg",
+    "res://assets/audio/skill/berserker/dorikkae_chop/3.ogg",
+    "res://assets/audio/skill/berserker/dorikkae_chop/4.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill",
+   "desc": "잿불 난무: 도리깨질하듯 빠르게 내리침(짧고 무거운 바람 + 땅 탁 + 불씨)"
+  },
+  "skill/berserker/dorikkae_sweep": {
+   "files": [
+    "res://assets/audio/skill/berserker/dorikkae_sweep/0.ogg",
+    "res://assets/audio/skill/berserker/dorikkae_sweep/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill_big",
+   "desc": "잿불 난무 마무리: 몸을 한 바퀴 돌려 크게 휩쓺(둥근 큰 바람 + 잿불 포효)"
+  },
   "skill/berserker/e_block": {
    "files": [
     "res://assets/audio/skill/berserker/e_block/0.ogg",
@@ -5939,6 +6003,131 @@
    "dist": 30.0,
    "cat": "skill",
    "desc": "E 잿빛 방벽 세움: 대검을 앞에 꽂듯 세움(쇠 쿵 + 재가 막처럼 일어남)"
+  },
+  "skill/berserker/kalbaram_big": {
+   "files": [
+    "res://assets/audio/skill/berserker/kalbaram_big/0.ogg",
+    "res://assets/audio/skill/berserker/kalbaram_big/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill_big",
+   "desc": "검풍 일섬 셋째: 위에서 내려 그은 큰 검기(낮고 두꺼운 칼바람 + 불 포효)"
+  },
+  "skill/berserker/kalbaram_wave": {
+   "files": [
+    "res://assets/audio/skill/berserker/kalbaram_wave/0.ogg",
+    "res://assets/audio/skill/berserker/kalbaram_wave/1.ogg",
+    "res://assets/audio/skill/berserker/kalbaram_wave/2.ogg",
+    "res://assets/audio/skill/berserker/kalbaram_wave/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill",
+   "desc": "검풍 일섬: 잿불 초승달 검기가 날아감(넓게 찢는 바람 + 불꽃 꼬리)"
+  },
+  "skill/berserker/me_gather": {
+   "files": [
+    "res://assets/audio/skill/berserker/me_gather/0.ogg",
+    "res://assets/audio/skill/berserker/me_gather/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill_big",
+   "desc": "파성추: 대검을 머리 위로 들고 0.8초 불씨를 모음(낮게 차오르는 불 + 쇠가 달아오름)"
+  },
+  "skill/berserker/me_slam": {
+   "files": [
+    "res://assets/audio/skill/berserker/me_slam/0.ogg",
+    "res://assets/audio/skill/berserker/me_slam/1.ogg",
+    "res://assets/audio/skill/berserker/me_slam/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 4,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill_big",
+   "desc": "파성추 내리찍음: 성벽을 치는 쇠메(가장 큰 쿵 + 땅 무너짐 + 불씨) → 땅이 한 번 더 울림"
+  },
+  "skill/berserker/neoseol_drive": {
+   "files": [
+    "res://assets/audio/skill/berserker/neoseol_drive/0.ogg",
+    "res://assets/audio/skill/berserker/neoseol_drive/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill",
+   "desc": "대지 분쇄: 대검을 앞 땅에 내리박아 끌어 올림(쇠가 돌을 긁는 끌림 + 묵직한 박힘)"
+  },
+  "skill/berserker/neoseol_rock": {
+   "files": [
+    "res://assets/audio/skill/berserker/neoseol_rock/0.ogg",
+    "res://assets/audio/skill/berserker/neoseol_rock/1.ogg",
+    "res://assets/audio/skill/berserker/neoseol_rock/2.ogg",
+    "res://assets/audio/skill/berserker/neoseol_rock/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill_big",
+   "desc": "대지 분쇄: 칼끝 줄을 따라 바위가 땅을 찢고 솟음(갈라짐 + 돌 부서짐 + 흙비)"
+  },
+  "skill/berserker/paengi_catch": {
+   "files": [
+    "res://assets/audio/skill/berserker/paengi_catch/0.ogg",
+    "res://assets/audio/skill/berserker/paengi_catch/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill",
+   "desc": "선회검: 되돌아온 칼을 손으로 받음(자루 잡는 쇳소리 + 가죽 + 짧은 숨)"
+  },
+  "skill/berserker/paengi_throw": {
+   "files": [
+    "res://assets/audio/skill/berserker/paengi_throw/0.ogg",
+    "res://assets/audio/skill/berserker/paengi_throw/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill",
+   "desc": "선회검: 대검을 팽이처럼 돌려 던짐 — 날아가고 되돌아오는 동안 쇳날이 공기를 가르는 붕붕(약 1초)"
   },
   "skill/berserker/q_spin_end": {
    "files": [
@@ -6157,6 +6346,52 @@
    "cat": "ui",
    "desc": "큰 기술(F) 다시 쓸 수 있음: 작은 불씨 화음"
   },
+  "skill/hunter/deot_plant": {
+   "files": [
+    "res://assets/audio/skill/hunter/deot_plant/0.ogg",
+    "res://assets/audio/skill/hunter/deot_plant/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill",
+   "desc": "바람 덫 놓기: 빛 화살이 땅에 탁 꽂히고 바람 고리가 감김(꽂힘 + 찰칵 + 낮은 바람)"
+  },
+  "skill/hunter/deot_snap": {
+   "files": [
+    "res://assets/audio/skill/hunter/deot_snap/0.ogg",
+    "res://assets/audio/skill/hunter/deot_snap/1.ogg",
+    "res://assets/audio/skill/hunter/deot_snap/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill_big",
+   "desc": "바람 덫이 밟혀 터짐: 바람이 휘감아 오르며 묶음(소용돌이 쉭 + 조이는 삐걱 + 쿵)"
+  },
+  "skill/hunter/dolgae_release": {
+   "files": [
+    "res://assets/audio/skill/hunter/dolgae_release/0.ogg",
+    "res://assets/audio/skill/hunter/dolgae_release/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill_big",
+   "desc": "회오리 화살: 몸을 비틀어 놓은 화살이 바람을 감고 천천히 돌며 뚫고 나감(퉁 + 맴도는 회오리 약 1초)"
+  },
   "skill/hunter/e_leap_shot": {
    "files": [
     "res://assets/audio/skill/hunter/e_leap_shot/0.ogg",
@@ -6172,6 +6407,68 @@
    "dist": 30.0,
    "cat": "skill",
    "desc": "E 물러서며 쏘기: 뒤로 뛰는 발 + 망토 + 세 대 연달아 놓음"
+  },
+  "skill/hunter/jachwi_dive": {
+   "files": [
+    "res://assets/audio/skill/hunter/jachwi_dive/0.ogg",
+    "res://assets/audio/skill/hunter/jachwi_dive/1.ogg",
+    "res://assets/audio/skill/hunter/jachwi_dive/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill",
+   "desc": "바람의 추적: 휘어 돌아온 화살이 표식 적에게 내리꽂힘(내려오는 휘파람 + 박힘)"
+  },
+  "skill/hunter/jachwi_launch": {
+   "files": [
+    "res://assets/audio/skill/hunter/jachwi_launch/0.ogg",
+    "res://assets/audio/skill/hunter/jachwi_launch/1.ogg",
+    "res://assets/audio/skill/hunter/jachwi_launch/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill",
+   "desc": "바람의 추적: 하늘로 비스듬히 쏘아 올림(퉁 + 솟구치는 깃 바람)"
+  },
+  "skill/hunter/maenun_draw": {
+   "files": [
+    "res://assets/audio/skill/hunter/maenun_draw/0.ogg",
+    "res://assets/audio/skill/hunter/maenun_draw/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill",
+   "desc": "매의 눈: 활을 머리 위로 들었다 내리며 끝까지 당기고 숨을 멈춤(긴 삐걱 + 빛이 모이는 높은 울림 1초)"
+  },
+  "skill/hunter/maenun_loose": {
+   "files": [
+    "res://assets/audio/skill/hunter/maenun_loose/0.ogg",
+    "res://assets/audio/skill/hunter/maenun_loose/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 4,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill_big",
+   "desc": "매의 눈 놓음: 큰 빛 화살이 공기를 찢고 26m를 꿰뚫음(큰 퉁 + 음속 딱 + 매 울음 같은 높은 찢김)"
   },
   "skill/hunter/mark_clear": {
    "files": [
@@ -6219,6 +6516,39 @@
    "cat": "rune",
    "desc": "사냥감 표식 붙음: 맑은 딸깍 + 위로 올라가는 두 음"
   },
+  "skill/hunter/mulsujebi_shot": {
+   "files": [
+    "res://assets/audio/skill/hunter/mulsujebi_shot/0.ogg",
+    "res://assets/audio/skill/hunter/mulsujebi_shot/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "skill",
+   "desc": "도탄 사격: 몸을 낮추고 거의 눕혀 낮게 놓음(낮은 퉁 + 땅을 스치는 바람)"
+  },
+  "skill/hunter/mulsujebi_skip": {
+   "files": [
+    "res://assets/audio/skill/hunter/mulsujebi_skip/0.ogg",
+    "res://assets/audio/skill/hunter/mulsujebi_skip/1.ogg",
+    "res://assets/audio/skill/hunter/mulsujebi_skip/2.ogg",
+    "res://assets/audio/skill/hunter/mulsujebi_skip/3.ogg",
+    "res://assets/audio/skill/hunter/mulsujebi_skip/4.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.04,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "도탄 사격: 화살이 적에게 맞고 다음 적으로 튕김(탁 튀는 소리 + 물수제비 같은 맑은 퐁 — 튈수록 높아짐)"
+  },
   "skill/hunter/q_fan": {
    "files": [
     "res://assets/audio/skill/hunter/q_fan/0.ogg",
@@ -6265,6 +6595,25 @@
    "dist": 30.0,
    "cat": "skill_big",
    "desc": "R 관통 사격 놓음: 큰 화살이 공기를 찢고 곧게 꿰뚫어 감"
+  },
+  "skill/hunter/sonagi_shot": {
+   "files": [
+    "res://assets/audio/skill/hunter/sonagi_shot/0.ogg",
+    "res://assets/audio/skill/hunter/sonagi_shot/1.ogg",
+    "res://assets/audio/skill/hunter/sonagi_shot/2.ogg",
+    "res://assets/audio/skill/hunter/sonagi_shot/3.ogg",
+    "res://assets/audio/skill/hunter/sonagi_shot/4.ogg",
+    "res://assets/audio/skill/hunter/sonagi_shot/5.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -1,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "weapon",
+   "desc": "질풍 연사: 반쯤 눕힌 활로 짧게 당겨 놓기를 쉬지 않고(가볍고 빠른 퉁 + 깃 바람)"
   },
   "skill/hunter/ult_launch": {
    "files": [

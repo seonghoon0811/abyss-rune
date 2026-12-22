@@ -106,3 +106,56 @@ func test_events_call_known_sounds() -> void:
 	check(sd.missing.is_empty(), "없는 소리 이름을 부르지 않는다 %s" % [sd.missing.keys()])
 	check(sd.played.size() >= 20, "소식에 소리가 났다(%d가지)" % sd.played.size())
 	sd.queue_free()
+
+
+## g1.3.193: 몸 기술마다 제 소리 — 칸 키가 아니라 끼운 기술 id로 고르므로 어느 칸(여기선 Q)에 끼워도 그 기술 소리가 난다.
+func test_every_art_plays_its_own_sounds() -> void:
+	var want := {
+		"berserker": {"hoeri": ["skill/berserker/q_spin_start"], "gareum": ["skill/berserker/w_windup", "skill/berserker/w_sweep"],
+			"neoseol": ["skill/berserker/neoseol_drive", "skill/berserker/neoseol_rock"],
+			"chidaleum": ["skill/berserker/chidaleum_rush", "skill/berserker/chidaleum_rise"],
+			"paengi": ["skill/berserker/paengi_throw", "skill/berserker/paengi_catch"],
+			"kalbaram": ["skill/berserker/kalbaram_wave", "skill/berserker/kalbaram_big"],
+			"me": ["skill/berserker/me_gather", "skill/berserker/me_slam"],
+			"dorikkae": ["skill/berserker/dorikkae_chop", "skill/berserker/dorikkae_sweep"]},
+		"hunter": {"bitsal": ["skill/hunter/q_fan"], "hwae": ["skill/hunter/w_flare_shot", "skill/hunter/w_flare_land"],
+			"sonagi": ["skill/hunter/sonagi_shot", "hero/hunter/shot_pierce"],
+			"deot": ["skill/hunter/deot_plant", "skill/hunter/deot_snap"],
+			"dolgae": ["skill/hunter/dolgae_release"],
+			"mulsujebi": ["skill/hunter/mulsujebi_shot", "skill/hunter/mulsujebi_skip"],
+			"maenun": ["skill/hunter/maenun_draw", "skill/hunter/maenun_loose"],
+			"jachwi": ["skill/hunter/jachwi_launch", "skill/hunter/jachwi_dive"]},
+	}
+	for cid: String in want:
+		var pool := default_data().skill_pool(cid)
+		for id: String in pool:
+			if str((pool[id] as Dictionary)["kind"]) == "art":
+				check((want[cid] as Dictionary).has(id), "%s.%s 소리 시험 목록에 있음" % [cid, id])
+		for id: String in want[cid]:
+			var d := default_data()
+			d.class_id = cid
+			var w := World.new(d, 1, "test_open")
+			w.player.rune_regen = 0.0
+			w.player.rune = w.player.rune_max
+			check(w.player.equip_skill(&"skill_q", id), "%s를 Q에" % id)
+			var sd := _director(w)
+			var p := w.player.pos
+			for off: Vector2 in [Vector2(6, 0), Vector2(8.5, 1.8), Vector2(10, -1.8), Vector2(12, 0.5)]:
+				var en := w.add_enemy("dummy", p + off)
+				en.aggro = 0.0
+				en.hp_max = 1e6
+				en.hp = 1e6
+			var cmd := PlayerCmd.new()
+			cmd.cursor = p + Vector2(6, 0)
+			cmd.presses[&"skill_q"] = true
+			for i in int(3.0 / w.dt):
+				w.step(cmd)
+				cmd.clear_presses()
+				sd.tick(w.dt, false)
+				sd.call("_tick_player", w.dt)
+				sd.on_events(w.events.drain())
+			for s: String in want[cid][id]:
+				check(sd.played.has(s), "%s.%s → %s" % [cid, id, s])
+			var miss: Array = sd.missing.keys().filter(func(k: Variant) -> bool: return not str(k).begins_with("enemy/dummy/"))   # 시험용 허수아비는 울음이 없음
+			check(miss.is_empty(), "%s.%s 없는 소리 이름 없음 %s" % [cid, id, miss])
+			sd.queue_free()
