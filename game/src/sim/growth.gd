@@ -6,7 +6,7 @@ extends RefCounted
 ## 수치는 balance.json growth 칸(위임 결정 값). 화면은 이 객체를 읽기만 한다.
 ##
 ## 여기 있는 것:
-##  - 레벨·경험치: 다음 레벨까지 = round(xp_k × L^xp_pow), 상한 max_level(60).
+##  - 레벨·경험치: 다음 레벨까지 = round(xp_k × L^xp_pow × 초반 줄임 × 대심연 늘림), 상한 max_level(100, g1.3.192).
 ##  - 단련 점: 레벨이 하나 오를 때마다 1점. 칸(Q·W·E·R·F)이 열린 기술을 배우는 데 1점, 랭크를 올리는 데 1점(최대 rank_max).
 ##    되돌리기는 야영지에서 무료(Growth.reset_training).
 ##  - 칸 열림: growth.unlock(키 → 레벨). E·R은 룬 문자 기준서 v3 4-1대로 기술 정의에 glyph가 있으면 그 글자를 가져야 쓴다.
@@ -64,9 +64,20 @@ func max_level() -> int:
 
 
 ## 다음 레벨까지 필요한 경험치(레벨 lv 기준, 기본 = 지금 레벨).
+## = 반올림(xp_k × L^xp_pow × 초반 줄임 × 대심연 늘림) — g1.3.192 시트 레벨_점검 탭(최고 100 · 레벨 12까지 약 42분).
+##   초반 줄임: 1레벨 early_xp배에서 early_xp_until 레벨까지 고르게 1배로(성훈 님 12-22 10:58 「초반 빡센 레벨업 싫다」).
+##   대심연 늘림: late_xp_from 레벨 1배에서 late_xp_to 레벨 late_xp배까지 고르게.
 func xp_need(lv: int = -1) -> float:
 	var l := level if lv < 0 else lv
-	return roundf(float(cfg.get("xp_k", 120.0)) * pow(float(l), float(cfg.get("xp_pow", 1.85))))
+	var need := float(cfg.get("xp_k", 120.0)) * pow(float(l), float(cfg.get("xp_pow", 1.85)))
+	var e_to := float(cfg.get("early_xp_until", 1))
+	if e_to > 1.0:
+		need *= lerpf(float(cfg.get("early_xp", 1.0)), 1.0, clampf((float(l) - 1.0) / (e_to - 1.0), 0.0, 1.0))
+	var l_from := float(cfg.get("late_xp_from", 0))
+	var l_to := float(cfg.get("late_xp_to", 0))
+	if l_from > 0.0 and l_to > l_from:
+		need *= lerpf(1.0, float(cfg.get("late_xp", 1.0)), clampf((float(l) - l_from) / (l_to - l_from), 0.0, 1.0))
+	return roundf(need)
 
 
 ## 경험치를 더한다. 돌려주는 값 = 오른 레벨 수. 오를 때마다 그릇 칸이 열리면 빈 칸이 붙는다.

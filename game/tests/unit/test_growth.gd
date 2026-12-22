@@ -42,17 +42,25 @@ func _kinds(evs: Array[Dictionary], kind: StringName) -> Array[Dictionary]:
 	return out
 
 
+## g1.3.192: 구글 시트 레벨_점검·레벨표 「제안 경험치」 그대로 — 1레벨 233 · 2레벨 595 · 3레벨 1,085 · 16레벨 19,407, 최고 100.
 func test_xp_curve_matches_design() -> void:
 	var g := _grow()
 	var k := float(g.cfg["xp_k"])
-	check(g.xp_need(1) == k, "1 → 2레벨 = xp_k × 1^1.85 (%.0f)" % g.xp_need(1))
-	check(g.xp_need(20) == roundf(k * pow(20.0, 1.85)), "20레벨 = round(xp_k × 20^1.85) (%.0f)" % g.xp_need(20))
-	check(g.xp_need(30) / g.xp_need(20) < 2.2, "20 → 30레벨 필요량 증가가 옛 공식처럼 폭주하지 않음(거듭제곱 1.85) (%.2f배)" % (g.xp_need(30) / g.xp_need(20)))
-	check(g.max_level() == 60, "상한 60")
+	var p := float(g.cfg["xp_pow"])
+	for row: Array in [[1, 233.0], [2, 595.0], [3, 1085.0], [10, 8152.0], [16, 19407.0]]:
+		check(absf(g.xp_need(int(row[0])) - float(row[1])) <= 2.0, "%d레벨 필요 경험치 %.0f ≈ 시트 %.0f" % [row[0], g.xp_need(int(row[0])), row[1]])
+	check(g.xp_need(25) == roundf(k * pow(25.0, p)) and g.xp_need(60) == roundf(k * pow(60.0, p)), "25~70레벨은 줄임·늘림 없이 공식 그대로")
+	check(absf(g.xp_need(99) / (k * pow(99.0, p)) - 3.0) < 0.01, "99레벨은 공식의 3배(대심연 끝)")
+	# 시트 가정: 1레벨 분당 경험치 571.63 × 적 경험치 배율(1 + 0.12×(L−1)) — 레벨 10까지 약 27분 · 12까지 약 42분
+	var mins := 0.0
+	for l in range(1, 12):
+		mins += g.xp_need(l) / (571.63 * (1.0 + 0.12 * float(l - 1)))
+	check(mins > 35.0 and mins < 45.0, "F 칸(12레벨)까지 시트 가정으로 %.1f분(목표 45분 안)" % mins)
+	check(g.max_level() == 100, "상한 100")
 	var ups := g.add_xp(g.xp_need() + 7.0)
 	check(ups == 1 and g.level == 2 and is_equal_approx(g.xp, 7.0), "넘친 경험치는 다음 레벨로")
 	g.add_xp(1e12)
-	check(g.level == 60 and g.xp == 0.0, "상한에서 멈추고 경험치 0")
+	check(g.level == 100 and g.xp == 0.0, "상한에서 멈추고 경험치 0")
 
 
 func test_level_up_raises_stats_and_gives_training_point() -> void:
@@ -102,7 +110,8 @@ func test_level1_starts_with_first_art_then_learn_with_points() -> void:
 func test_rank_up_and_reset() -> void:
 	var g := _grow()
 	g.set_default_slots({"skill_q": "a1", "skill_w": "a2", "skill_e": "l1", "skill_r": "l2", "ult": "w1"})
-	g.add_xp(1e9)   # 60레벨 = 59점
+	g.add_xp(1e12)   # 최고 레벨 = (최고 − 1)점
+	var top := g.max_level() - 1
 	var word := {"id": "w1", "kind": "word", "pair": ["l1", "l2"]}
 	check(not g.learn(&"ult", word), "낱말(F)은 단련 점으로 배우지 않는다(두 글자로 켜짐)")
 	check(g.item_blocked(word) != "", "두 글자를 배우기 전에는 낱말이 잠김")
@@ -115,9 +124,9 @@ func test_rank_up_and_reset() -> void:
 		g.rank_up(&"skill_q")
 	check(g.rank(&"skill_q") == 5 and not g.rank_up(&"skill_q"), "랭크 5에서 멈춤")
 	check(is_equal_approx(g.rank_k(&"skill_q"), 1.4), "랭크 5 = 피해 +40%")
-	check(g.train_pts() == 59 - 3 - 4, "쓴 점 = 배움 3 + 랭크 4(첫 기술 랭크 1은 공짜)")
+	check(g.train_pts() == top - 3 - 4, "쓴 점 = 배움 3 + 랭크 4(첫 기술 랭크 1은 공짜)")
 	g.reset_training()
-	check(g.train_pts() == 59 and g.rank(&"skill_q") == 1 and g.rank(&"skill_w") == 0, "되돌리기는 점을 다 돌려주고 첫 기술은 남긴다")
+	check(g.train_pts() == top and g.rank(&"skill_q") == 1 and g.rank(&"skill_w") == 0, "되돌리기는 점을 다 돌려주고 첫 기술은 남긴다")
 
 
 func test_skill_slots_equip_and_old_save() -> void:
