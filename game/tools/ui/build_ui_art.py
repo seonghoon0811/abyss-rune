@@ -646,6 +646,13 @@ ICONS = [
     ("b_kalbaram", [("lorc/crescent-blade", 0.84, 0, 0, 0)], (1.0, 0.62, 0.26), "ember"),    # 검풍 일섬「칼바람」
     ("b_me", [("lorc/hammer-drop", 0.86, 0, 0, 0)], (1.0, 0.45, 0.12), "ember"),             # 파성추「메」
     ("b_dorikkae", [("lorc/dervish-swords", 0.86, 0, 0, 0)], (1.0, 0.52, 0.18), "ember"),    # 잿불 난무「도리깨」
+    # g1.3.189 길잡이 몸 기술 새 여섯(흰 금빛 — 바람·빛)
+    ("h_sonagi", [("lorc/striking-arrows", 0.86, 0, 0, 0)], (1.0, 0.86, 0.55), "gold"),     # 질풍 연사「소나기」
+    ("h_deot", [("lorc/mantrap", 0.86, 0, 0.04, 0)], (1.0, 0.86, 0.55), "gold"),         # 바람 덫「덫」
+    ("h_dolgae", [("lorc/pentarrows-tornado", 0.86, 0, 0, 0)], (0.9, 0.95, 0.9), "bone"),   # 회오리 화살「돌개」
+    ("h_mulsujebi", [("caro-asercion/ricochet", 0.84, 0, 0, 0)], (0.75, 0.9, 1.0), "gold"),  # 도탄 사격「물수제비」
+    ("h_maenun", [("lorc/hawk-emblem", 0.88, 0, 0, 0)], (1.0, 0.8, 0.45), "gold"),          # 매의 눈「매눈」
+    ("h_jachwi", [("lorc/lob-arrow", 0.86, 0, 0, 0)], (1.0, 0.86, 0.55), "gold"),           # 바람의 추적「자취」
 ]
 ICON_PX = 128
 RAMPS = {

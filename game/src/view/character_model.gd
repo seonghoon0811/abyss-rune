@@ -1316,7 +1316,7 @@ func _attach_class_weapon(kind: String) -> void:
 		_make_bow_string()
 
 
-## 길잡이 활 시위·빛 화살(g1.3.182, 성훈 님 12-21 「쏘는 동작 매우 어색」): 시위는 모델에 없고 여기서 두 토막 빛 실로 그린다.
+## 길잡이 활 시위·빛 화살(g1.3.188, 성훈 님 12-21 「쏘는 동작 매우 어색」): 시위는 모델에 없고 여기서 두 토막 빛 실로 그린다.
 ## 쏘는 동작(h_* 중 서기·걷기·달리기·대시 빼고)에서 오른손 손가락이 시위 자리(쉬는 시위 ±0.1m)에 오면 시위를 잡고,
 ## 그다음엔 손가락을 따라 시위가 V로 꺾이며 빛 화살이 걸린다. 손이 잡는 틀 밖으로 튀거나(놓는 동작) 화살이 실제로
 ## 나가면(bow_loose — ClassFx가 proj_fire에서 부름) 놓고, 시위가 잠깐 떨리며 제자리로. 동작만 바르게 지으면 모든 쏘기에 맞는다.
@@ -1409,13 +1409,22 @@ func _make_bow_string() -> void:
 
 
 ## 화살이 실제로 나간 순간(ClassFx proj_fire) — 시위를 놓는다.
+## 걸린 빛 화살의 촉 자리(세계 좌표, g1.3.189 — 매의 눈 겨눔 줄·모이는 빛이 여기서). 활이 없으면 가슴 높이.
+func bow_tip() -> Vector3:
+	if weapon == null or _bow_seg.is_empty() or not weapon.is_inside_tree():
+		return global_position + Vector3(0, 1.3, 0)
+	if _bow_hold:
+		return weapon.global_transform * (_bow_arrow.transform * Vector3(BOW_ARROW_LEN, 0, 0))
+	return weapon.global_transform * BOW_REST
+
+
 func bow_loose() -> void:
 	if _bow_seg.is_empty():
 		return
 	if _bow_hold:
 		_bow_hold = false
 		_bow_snap = 0.0
-		_bow_cool = 0.1
+		_bow_cool = 0.05   # 다시 잡기까지(질풍 연사가 0.133초마다 쏨 — 놓고 0.067초 뒤 다시 시위)
 	_bow_arrow.visible = false
 
 
@@ -1452,7 +1461,7 @@ func _tick_bow(delta: float) -> void:
 		if not gate or p.x < -0.98 or absf(p.z) > 0.085 or absf(p.y) > 0.32 or p.x > rest_x + 0.08:
 			_bow_hold = false
 			_bow_snap = 0.0
-			_bow_cool = 0.1
+			_bow_cool = 0.05   # 다시 잡기까지(질풍 연사가 0.133초마다 쏨 — 놓고 0.067초 뒤 다시 시위)
 	elif gate and _bow_cool <= 0.0 and absf(p.y) < 0.24 and absf(p.z) < 0.075 \
 			and (absf(p.x - rest_x) < 0.11 or (_bow_fresh > 0.0 and p.x < rest_x and p.x > -0.8)):
 		_bow_hold = true

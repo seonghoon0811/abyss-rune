@@ -91,7 +91,7 @@ const SKILL_MOTIONS := {   ## 옛 열쇠 자세(g1.3.53~111) — 지금은 안 �
 ## 구웠으므로 from 0 · 빠르기 1 · hit = 규칙의 windup / strikes[0].t (test_skill_clips_match_rules가 확인).
 const CLASS_CLIPS := {
 	"hunter": {
-		# g1.3.182(성훈 님 12-21 「쏘는 동작 매우 어색」): forge/archery.py 틀로 다시 지음 — 활 손은 어깨에서 과녁으로 뻗고,
+		# g1.3.188(성훈 님 12-21 「쏘는 동작 매우 어색」): forge/archery.py 틀로 다시 지음 — 활 손은 어깨에서 과녁으로 뻗고,
 		# 시위 손가락이 활 기준 시위 자리 → 턱 옆 닻까지 당김(게임이 시위를 손가락 따라 V로 그리고 빛 화살을 건다).
 		# 쏜 뒤엔 시위 손이 다시 시위로 와서 set(가슴 높이로 든 겨눔 준비)으로 ready초까지 버팀 → 낮은 준비(= 서기)로 내림.
 		# chain = 앞 동작이 아직 set이면(ready 전) 트는 판 — set에서 바로 시작해 연사 중 활이 내려갔다 올라오지 않음.
@@ -108,6 +108,13 @@ const CLASS_CLIPS := {
 			&"matbaram": {"anim": "h_leap", "chain": "h_leap_c", "ready": 0.72, "from": 0.0, "hit": 0.22, "warp": [[9.0, 1.0]]},     # 뒤로 뛰며 공중에서 당겨 쏨
 			&"sal": {"anim": "h_pierce", "chain": "h_pierce_c", "ready": 1.22, "from": 0.0, "hit": 0.6, "warp": [[9.0, 1.0]]},    # 무릎 꿇으며 길게 당김 → 반동
 			&"gatbalgi": {"anim": "h_dawn", "chain": "h_dawn_c", "ready": 1.08, "from": 0.0, "hit": 0.5, "warp": [[9.0, 1.0]]},          # 웅크렸다 튀어 오르며 하늘 높이
+			# g1.3.189 몸 기술 새 여섯(tools/assets/forge/hunter_arts.py) — hit = 첫 화살이 시위를 떠나는 순간 = strikes[0].t
+			&"sonagi": {"anim": "h_rapid", "chain": "h_rapid_c", "ready": 1.45, "from": 0.0, "hit": 0.2, "warp": [[9.0, 1.0]]},     # 반쯤 눕혀 짧게 당겨 놓기 여덟 번
+			&"deot": {"anim": "h_trap", "chain": "h_trap_c", "ready": 0.85, "from": 0.0, "hit": 0.3, "warp": [[9.0, 1.0]]},        # 숙이며 아래로 겨눠 땅에 내리꽂음
+			&"dolgae": {"anim": "h_twist", "chain": "h_twist_c", "ready": 1.1, "from": 0.0, "hit": 0.42, "warp": [[9.0, 1.0]]},     # 몸을 감고 활을 돌리며 당겨 놓음
+			&"mulsujebi": {"anim": "h_skip", "chain": "h_skip_c", "ready": 0.85, "from": 0.0, "hit": 0.3, "warp": [[9.0, 1.0]]},    # 낮게 웅크려 눕힌 활로 옆에서 쓸며
+			&"maenun": {"anim": "h_hawk", "chain": "h_hawk_c", "ready": 1.62, "from": 0.0, "hit": 1.0, "warp": [[9.0, 1.0]]},      # 거궁 → 내리며 만작 → 숨 멈춤 → 발시
+			&"jachwi": {"anim": "h_seek", "chain": "h_seek_c", "ready": 1.15, "from": 0.0, "hit": 0.4, "warp": [[9.0, 1.0]]},      # 젖혀 하늘로 오른쪽·가운데·왼쪽 세 발
 		},
 	},
 	"mage": {
@@ -233,7 +240,7 @@ func _tick_clip() -> void:
 func _start_clip(c: Dictionary, blend := 0.06) -> void:
 	if c.has("chain") and _in_ready():
 		c = c.duplicate()
-		c["anim"] = c["chain"]   # 앞 쏘기가 아직 겨눔 준비(set)면 set에서 시작하는 판(g1.3.182)
+		c["anim"] = c["chain"]   # 앞 쏘기가 아직 겨눔 준비(set)면 set에서 시작하는 판(g1.3.188)
 	model.play_from(str(c["anim"]), float(c["from"]), clip_rate(c, float(c["from"])), blend)
 	model.set_one_hand(bool(c.get("one_hand", true)))
 	_clip = c

@@ -15,6 +15,7 @@ var _seconds := 2.4
 var _crop := 640
 var _boss := "brute"
 var _phase2 := false
+var _pack := 0
 var _proto := ""      ## --proto=garum 룬 문자 시험: 파수꾼 spare_skills의 그 글자를 R 칸에 끼우고 --act=skill_r로 찍음
 var _embers := 0      ## --embers=N 시작 불씨(파수꾼 — 무거운 기술이 태우는 모습)
 var _kit := ""   ## --kit=지도 id: 그 지도 보스의 기술 묶음(balance boss.kits_by_map, g1.3.129)
@@ -53,6 +54,8 @@ func _initialize() -> void:
 			_dir = Vector2(float(dz[0]), float(dz[1]))
 		elif arg.begins_with("--equip="):
 			_equip = arg.substr(8).split(":")
+		elif arg.begins_with("--pack="):   # 무리(g1.3.189): 앞 3~10m 부채꼴에 감염자 N(여럿을 쓸어 버리는 기술 찍기)
+			_pack = int(arg.get_slice("=", 1))
 		elif arg == "--phase2":
 			_phase2 = true
 	DirAccess.make_dir_recursive_absolute(_out)
@@ -97,6 +100,14 @@ func _run() -> void:
 	# 앞 2.2~4m에 감염자 셋(맞는 반응·튐까지 보이게)
 	for k in 3:
 		var p := _world.player.pos + ahead * (2.2 + 0.9 * float(k)) + side * (float(k) - 1.0) * 1.4
+		if _world.nav.walkable(p):
+			var e := _world.add_enemy("husk", p)
+			e.hp_max = 9000.0
+			e.hp = 9000.0
+			e.aggro = 0.0
+	for k in _pack:
+		var a := (float(k % 4) - 1.5) * 0.32
+		var p := _world.player.pos + ahead.rotated(a) * (5.0 + 1.6 * float(k / 4)) + side * _rng_film(k) * 0.6
 		if _world.nav.walkable(p):
 			var e := _world.add_enemy("husk", p)
 			e.hp_max = 9000.0
@@ -220,6 +231,10 @@ func _open_spot(clear: float) -> Vector2:
 			if ok:
 				return p
 	return c
+
+
+func _rng_film(k: int) -> float:
+	return sin(float(k) * 12.9898) * 0.5
 
 
 func _frames(n: int) -> void:

@@ -37,6 +37,7 @@ var level: int = 1               ## 적 레벨(5단계 성장 v2 8-3 — World.l
 var hurt_t: float = 0.0
 var slow_t: float = 0.0          ## 남은 느려짐 시간(g1.3.113 — 신호 화살·서리 문자·등불 결계·물러서며 쏘기)
 var slow_k: float = 0.0          ## 느려짐 정도(0~0.8, 이동 빠르기에서 뺌)
+var root_t: float = 0.0          ## 묶임 남은 시간(g1.3.189 길잡이 바람 덫) — 제자리에 묶여 걷기·뛰어들기·밀림 없음, 공격은 함
 var launch_t: float = -1.0       ## 띄워진 순간의 세계 시각(화면이 몸을 띄움). 띄워진 동안은 움찔(HURT)로 묶임
 var launch_h: float = 0.0        ## 띄운 높이(m)
 var dead_t: float = 0.0
@@ -172,6 +173,13 @@ func slow(k: float, t: float) -> void:
 	slow_t = maxf(slow_t, t)
 
 
+## 묶임(g1.3.189 바람 덫): 정예·보스는 절반만. 더 긴 쪽을 남김.
+func root(t: float) -> void:
+	if state == State.DEAD:
+		return
+	root_t = maxf(root_t, t * (0.5 if heavy() else 1.0))
+
+
 func wake() -> void:
 	if state == State.IDLE:
 		_enter(State.CHASE)
@@ -221,6 +229,16 @@ func targetable() -> bool:
 
 
 func tick(dt: float, w: World) -> void:
+	var p0 := pos
+	_tick(dt, w)
+	if root_t > 0.0:   # 묶임: 이 칸의 제 발 움직임(걷기·옆걸음·뛰어들기·밀림)을 모두 되돌림
+		root_t = maxf(root_t - dt, 0.0)
+		pos = p0
+		knock_v = Vector2.ZERO
+		speed_now = 0.0
+
+
+func _tick(dt: float, w: World) -> void:
 	strike_now = false
 	slow_t = maxf(slow_t - dt, 0.0)
 	orders.clear()

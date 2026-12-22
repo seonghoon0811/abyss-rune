@@ -667,9 +667,9 @@ func add_pending(t: float, p: Dictionary, origin: Vector2, dir: Vector2, src: St
 
 
 ## 적 하나에게 피해(화살·탄·자동 칸 공통): 치명타·표식·빛 기둥 배수 · 묶음 · 사건 · 쓰러짐 · 번개 사슬 룬.
-func hit_enemy(e: Enemy, mul: float, knock: float, dir: Vector2, src: String, key: StringName, stun := 0.0) -> bool:
+func hit_enemy(e: Enemy, mul: float, knock: float, dir: Vector2, src: String, key: StringName, stun := 0.0, sure_crit := false) -> bool:
 	var r := auto_rng if src == "auto" else rng
-	var is_crit := r.chance(player.crit)
+	var is_crit := r.chance(player.crit) or sure_crit   # sure_crit = 매의 눈(g1.3.189)처럼 반드시 급소
 	var amount := player.base_dmg * mul * player.dmg_mul() * (player.crit_mul if is_crit else 1.0) * combat.dmg_k(e) * out_k(e, src, key)
 	var died := e.take_hit(amount, dir, knock, stun, 0.0, time)
 	wake_pack(e)

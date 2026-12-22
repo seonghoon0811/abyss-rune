@@ -9,7 +9,7 @@ def follow(c, off, bone='pelvis'):
 
 legs=M.blend_loops(M.load('jog'),M.load('sprint'),0.2,bob=0.55)
 out={}
-# 길잡이 서기·걷기·달리기는 g1.3.182부터 forge/hunter.py(낮은 준비 자세·시위 손가락과 함께)
+# 길잡이 서기·걷기·달리기는 g1.3.188부터 forge/hunter.py(낮은 준비 자세·시위 손가락과 함께)
 # 점등사 달리기: 몸은 곧게, 지팡이는 오른손에 세워 들고(등불이 위), 왼팔만 흔듦
 m=M.turn_spread(legs,['spine_01','spine_02'],[(0,(-12,0,0))])
 m=M.reach(m,'r',follow(m,(-0.27,0.12,0.22)),pole=(-1,-0.2,-0.6),keep_hand=False)
