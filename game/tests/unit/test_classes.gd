@@ -238,9 +238,10 @@ func test_ward_soaks_first() -> void:
 	var w := _world("mage")
 	var pl := w.player
 	var hp0 := pl.hp
-	pl.take_hit(pl.ward_max * 0.5)
+	var k := pl.growth.early_hurt_k()   # 초반에 받는 피해 줄임(g1.3.221)을 걷어 낸 크기로 맞춘다
+	pl.take_hit(pl.ward_max * 0.5 / k)
 	check(pl.hp == hp0, "등불막이 먼저 깎임")
-	pl.take_hit(pl.ward_max)
+	pl.take_hit(pl.ward_max / k)
 	check(pl.ward == 0.0 and pl.hp < hp0, "막이 깨지면 생명이 깎임")
 	_run(w, PlayerCmd.new(), 3.0)
 	check(pl.ward == 0.0, "맞은 뒤 잠깐은 안 참")
