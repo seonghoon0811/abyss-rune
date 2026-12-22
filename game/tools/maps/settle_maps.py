@@ -186,7 +186,6 @@ def caravan():
         B.prop('st_wares', (x - 0.5, y + 1.5), 6, r=0.5, h=0.4, glow=[0.6, 0.9, 5.5], **g),   # g1.3.207 펼친 좌판
         B.prop('crate', (x + 3.2, y - 0.6), 30, w=0.95, r=0.45, h=0.5, **g), B.prop('sacks', (x + 4.0, y + 0.8), 80, r=0.6, h=0.8, **g),
         B.prop('traveler_pack', (x - 3.6, y + 1.8), 200, r=0.5, h=0.6, **g),
-        dict(m='animal', kind='mule', at=[x - 4.4, y - 0.6], yaw=60, r=0.7, **g),
         N('npc_m2', 'idle', (x - 0.3, y - 0.2), (x + 0.4, y + 6), name='리오르', talk='lior', tint=[0.55, 1.05, 1.1], routine=['look_around', 'talk']),
         N('npc_m', 'idle', (x - 3.2, y + 0.4), (x - 4.4, y - 0.6), name='하벨', talk='habel', tint=OCHRE, routine=['look_around'], size=0.95),
         N('npc_coat_m', 'look_around', (x + 4.4, y - 3.2), (x + 9, y - 6), tint=[0.5, 0.5, 0.46], routine=['idle'], phase=0.6, name='상단 호위', lines=['바퀴 자국은 쓸고 간다. 따라오는 놈들이 있어서.']),

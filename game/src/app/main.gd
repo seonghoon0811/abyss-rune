@@ -358,6 +358,11 @@ func _process(delta: float) -> void:
 	hitch.frame(get_viewport().get_viewport_rid(), "%s/%s%s" % [world.map.id, world.zone_id, " 싸움" if hud.target.engaged() else ""])
 	var t0 := Time.get_ticks_usec()
 	var cmd := router.sample()
+	if router.lost_focus:
+		router.lost_focus = false
+		world.player.attack_target = -1   # 창을 벗어났다 돌아오면 쫓던 적·걷던 길을 버린다(g1.3.193)
+		world.player.stop()
+		world.inter.want = -1
 	if router.override_cmd == null:
 		# g1.3.166: 마우스가 창·단추 위면 그 밑 적·상호작용을 집지 않는다(창 위 = 창 기능만, 지적 10번)
 		var hov := get_viewport().gui_get_hovered_control()

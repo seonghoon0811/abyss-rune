@@ -45,8 +45,8 @@ var _shake_req := 0.0                  ## 카메라 흔들기 요청(main이 꺼
 var _warm_ghoul: EnemyView
 
 
-var quest_marks := QuestMarks.new()   ## 할 말이 있는 사람 머리 위 느낌표·물음표(g1.3.218)
-var light_trail := LightTrail.new()   ## 할 일 자리 쪽으로 흐르는 바닥 빛길(g1.3.218)
+var quest_marks := QuestMarks.new()   ## 할 말이 있는 사람 머리 위 느낌표·물음표(g1.3.234)
+var light_trail := LightTrail.new()   ## 할 일 자리 쪽으로 흐르는 바닥 빛길(g1.3.234)
 
 
 func setup(w: World) -> void:
@@ -225,6 +225,7 @@ func rehearse(progress: Callable) -> void:
 	var rw := World.new(real.data, real.seed_value, real.map.id)
 	World.spawn_default = spawn_was
 	rw.safe_spots = [] as Array[Vector2]
+	rw.entry_spots = [] as Array[Vector2]
 	rw.player.place(real.player.pos)
 	rw.player.facing = real.player.facing
 	rw.player.growth.set_open_all(true)
@@ -411,7 +412,7 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"map_loaded":
 				_rebuild_map()
 				light_trail.stop()
-				map_view.reset_walks()   # 저장을 불러왔으면 이야기 속 사람도 그때 자리에(g1.3.218)
+				map_view.reset_walks()   # 저장을 불러왔으면 이야기 속 사람도 그때 자리에(g1.3.234)
 				_sync_places()
 				_clear_enemy_views()
 				enemy_shots.clear_all()

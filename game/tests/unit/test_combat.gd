@@ -185,6 +185,9 @@ func test_field_packs_vary_in_size_and_some_wander() -> void:
 	World.spawn_default = true
 	var w := World.new(default_data(), 7, "field_01")
 	World.spawn_default = false
+	# g1.3.203: 들판 무리 크기는 주인공 레벨을 따라 커진다(레벨 1 = 최대 4마리) → 큰 떼는 레벨이 오른 뒤의 배치로 본다
+	w.player.growth.level = 10
+	w._spawn_enemies()
 	var sizes: Dictionary = {}
 	var wanderers: Array[Enemy] = []
 	for e in w.enemies:
@@ -198,7 +201,21 @@ func test_field_packs_vary_in_size_and_some_wander() -> void:
 			big += 1
 		if int(sizes[k]) <= 2:
 			small += 1
-	check(big >= 2, "큰 떼(6마리 이상)가 있다(%d)" % big)
+	# g1.3.218: 야영지 둘레 100m는 작은 짐승 무리뿐이라 큰 떼는 그 밖에만 선다 — 시드 하나에 몇 개 서는지는 지도 자리에 달려
+	# 시드 셋을 합쳐 본다(시드 7 = 1, 11 = 4, 23 = 1)
+	for sd: int in [11, 23]:
+		World.spawn_default = true
+		var w2 := World.new(default_data(), sd, "field_01")
+		World.spawn_default = false
+		w2.player.growth.level = 10
+		w2._spawn_enemies()
+		var s2: Dictionary = {}
+		for e2: Enemy in w2.enemies:
+			s2[e2.pack] = int(s2.get(e2.pack, 0)) + 1
+		for k2: int in s2:
+			if int(s2[k2]) >= 6:
+				big += 1
+	check(big >= 3, "큰 떼(6마리 이상)가 시드 셋에 걸쳐 있다(%d)" % big)
 	check(small >= 3, "혼자·둘 무리가 있다(%d)" % small)
 	check(wanderers.size() >= 3, "배회하는 몹이 있다(%d)" % wanderers.size())
 	# 배회: 대기 중에도 움직이고, 집에서 반지름 안에 머문다. 따르는 개체는 앞 개체 곁에 있다
@@ -245,11 +262,17 @@ func test_far_enemies_sleep_and_wake() -> void:
 	check(w.active.size() < w.enemies.size() / 2, "멀리 있는 적은 재운다(%d / %d)" % [w.active.size(), w.enemies.size()])
 	var e: Enemy = null
 	for c in w.enemies:
-		if not w.active.has(c) and c.rank == "normal":
+		# 입구 둘레(entrance_guard)에 선 주인공은 알아채지 않는 규칙이라 입구에서 먼 적으로 본다
+		if not w.active.has(c) and c.rank == "normal" and Spawner._dist_to(w.entry_spots, c.home) > w.entry_r + 12.0:
 			e = c
 			break
-	var near := w.nav.nearest_walkable(e.pos + Vector2(6, 0), 5.0)
-	w.player.place(near if near != Vector2.INF else e.pos)
+	var near := e.pos   # 6m 곁에서 곧게 보이는 자리(벽 너머로는 알아채지 않는다)
+	for k in 12:
+		var q := w.nav.nearest_walkable(e.pos + Vector2.from_angle(TAU * k / 12.0) * 6.0, 1.0)
+		if q != Vector2.INF and w.nav.line_clear(e.pos, q) and not w.in_safe(q):
+			near = q
+			break
+	w.player.place(near)
 	for i in 90:
 		w.player.hp = w.player.hp_max
 		w.step(idle)

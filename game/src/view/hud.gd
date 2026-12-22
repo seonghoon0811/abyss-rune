@@ -44,8 +44,8 @@ var slots: CharacterSlots       ## 캐릭터 고르기·만들기(g1.3.13x)
 var dock: MenuDock          ## 오른쪽 아래 메뉴 단추(g1.3.49)
 var window: InfoWindow      ## 캐릭터·가방·스킬 창
 var talk: TalkWindow        ## 야영지 사람과 말 걸기 창(NPC 상호작용 기준서 v1)
-var speech: Speech          ## 말하는 사람 머리 위 말풍선(g1.3.218)
-var _todo := Label.new()    ## 지금 할 일 한 줄(작은 지도 구역 이름 밑, g1.3.218)
+var speech: Speech          ## 말하는 사람 머리 위 말풍선(g1.3.234)
+var _todo := Label.new()    ## 지금 할 일 한 줄(작은 지도 구역 이름 밑, g1.3.234)
 var _todo_flash := 0.0
 var craft: CraftWindow      ## 두르간 잿불 화로(g1.3.195 — 빛 붓기·룬 모으기·부수기)
 
@@ -231,7 +231,7 @@ func setup(version: String, _stage: String, world: World) -> void:
 	_zone_rule.offset_top = mm_b + 30.0
 	_zone_rule.offset_bottom = mm_b + 30.0 + 14.0
 
-	# 지금 할 일 한 줄(g1.3.218, 기획서 21): 구역 이름 장식 줄 바로 밑. 바뀌면 잠깐 밝아진다
+	# 지금 할 일 한 줄(g1.3.234, 기획서 21): 구역 이름 장식 줄 바로 밑. 바뀌면 잠깐 밝아진다
 	_todo.anchor_left = 1.0
 	_todo.anchor_right = 1.0
 	_todo.offset_left = mm_cx - 150.0
@@ -572,6 +572,8 @@ func on_events(list: Array[Dictionary]) -> void:
 				_say(str(e["text"]))
 			&"place_solved":
 				_on_place_solved(e)
+			&"exit_near":
+				_say("G · %s" % str(e["name"]))   # 문·계단은 닿기만 해서는 안 넘어감(g1.3.193)
 
 
 ## 탐험 상호작용을 마침(g1.3.126): 얻은 것 한 줄 + 글이 있으면 기록 창(주검의 사연·비석 탁본).

@@ -1,5 +1,5 @@
 extends SceneTree
-## 퀘스트 표시·말풍선·할 일·빛길·지도 찍기(g1.3.218). 1막 첫 이야기를 차례로 지나가며 찍는다.
+## 퀘스트 표시·말풍선·할 일·빛길·지도 찍기(g1.3.234). 1막 첫 이야기를 차례로 지나가며 찍는다.
 ##   VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a -s "-screen 0 1600x900x24" godot --path game --resolution 1600x900 \
 ##     --rendering-driver vulkan -s res://tests/quest_shots.gd -- --out=/tmp/quest [--only=start,meet]
 

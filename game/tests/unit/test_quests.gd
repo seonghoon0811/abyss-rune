@@ -1,5 +1,5 @@
 extends TestCase
-## 메인 이야기 진행(g1.3.218): 1막 q_m01·q_m02가 처음부터 끝까지 이어지나 · 안 듣고 가도 막히지 않나 · 머리 위 표시 · 저장.
+## 메인 이야기 진행(g1.3.234): 1막 q_m01·q_m02가 처음부터 끝까지 이어지나 · 안 듣고 가도 막히지 않나 · 머리 위 표시 · 저장.
 
 
 func _world() -> World:
@@ -158,7 +158,7 @@ func test_save_and_catch_up() -> void:
 	check(w3.quests.done.has("q_m01") and w3.quests.cur == "q_m02", "옛 저장: 이미 켠 등불은 끝난 것으로")
 
 
-## 등불은 모두 걸어서 닿는 자리에 있어야 한다(g1.3.218 전에는 북쪽 밭둑·숲 어귀 등불이 벼랑 안에 서 있어 켤 수 없었다).
+## 등불은 모두 걸어서 닿는 자리에 있어야 한다(g1.3.234 전에는 북쪽 밭둑·숲 어귀 등불이 벼랑 안에 서 있어 켤 수 없었다).
 func test_every_lamp_can_be_lit() -> void:
 	var w := _world()
 	for mk in w.map.markers_of("lamp"):
