@@ -3,7 +3,7 @@ extends TestCase
 ## 모든 지도·던전 시드에서 모든 출구가 시작 자리에서 걸어서 닿고, 도착하자마자 다시 나가지 않는다.
 ## 예전엔 던전·균열의 '위로' 출구가 계단 막힘 안쪽이라 다섯 곳 모든 시드에서 닿을 수 없었다.
 
-const MAPS := ["field_01", "under_01", "dungeon_01", "dungeon_02", "dungeon_03", "rift_01", "rift_02"]
+const MAPS := ["field_01", "under_01", "dungeon_01", "dungeon_01_f2", "dungeon_02", "dungeon_02_f2", "dungeon_03", "dungeon_03_f2", "rift_01", "rift_01_f2", "rift_02", "rift_02_f2"]
 
 
 func _reach(w: World, at: Vector2, r: float) -> bool:
@@ -41,3 +41,47 @@ func test_exits_not_crowded() -> void:
 			for j in range(i + 1, exits.size()):
 				var g := MapDef.marker_pos(exits[i]).distance_to(MapDef.marker_pos(exits[j]))
 				check(g >= 30.0, "%s: 출구 %s·%s 사이 %.1fm(30m 이상)" % [id, exits[i].get("id", ""), exits[j].get("id", ""), g])
+
+
+## g1.3.193(성훈 님 12-22 「포탈을 다시 타고 가는 것도 상호작용을 해야 할 것 같은데? 그냥 비비면 원하지도 않게 다시 돌아가」):
+## 출구는 닿기만 해서는 안 넘어가고, 도착하자마자 문 위에 서 있어도 되돌아가지 않으며, 문을 누르면 걸어가 넘어간다.
+func test_exit_needs_use_and_no_bounce() -> void:
+	var d := default_data()
+	for id: String in MAPS:
+		var w := World.new(d, 1, id)
+		for mk in w.map.markers_of("exit"):
+			if str(mk.get("to", "")) == "":
+				continue
+			var at := MapDef.marker_pos(mk)
+			w.player.place(at)
+			for i in int(3.0 / w.dt):
+				w.step(PlayerCmd.new())
+			eq(w.map.id, id, "%s 출구 %s: 위에 3초 서 있어도 안 넘어감" % [id, mk.get("id", "")])
+	# 넘어간 뒤 도착 자리에 가만히 서 있어도 되돌아가지 않는다
+	var w2 := World.new(d, 1, "field_01")
+	var ex := w2.map.markers_of("exit")[0]
+	w2.player.place(MapDef.marker_pos(ex))
+	var g := PlayerCmd.new()
+	g.presses[&"interact"] = true
+	w2.step(g)
+	for i in int(4.0 / w2.dt):
+		w2.step(PlayerCmd.new())
+	eq(w2.map.id, str(ex["to"]), "G로 넘어간 뒤 4초 가만히 — 되돌아가지 않음")
+	# 문을 누르면(우클릭·좌클릭) 걸어가 닿는 순간 넘어감
+	for btn: String in ["move", "attack"]:
+		var w3 := World.new(d, 1, "field_01")
+		var ex3 := w3.map.markers_of("exit")[0]
+		var at3 := MapDef.marker_pos(ex3)
+		w3.player.place(w3.nav.nearest_walkable(at3 + Vector2(-6, 3), 3.0))
+		var c := PlayerCmd.new()
+		c.cursor = at3
+		if btn == "move":
+			c.move_pressed = true
+		else:
+			c.attack_pressed = true
+		w3.step(c)
+		var n := 0
+		while w3.map.id == "field_01" and n < 600:
+			w3.step(PlayerCmd.new())
+			n += 1
+		eq(w3.map.id, str(ex3["to"]), "문을 %s 클릭하면 걸어가 넘어감" % ("우" if btn == "move" else "좌"))

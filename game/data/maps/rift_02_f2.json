@@ -1,0 +1,117 @@
+{
+ "_note": "지하 조리법. 모양은 DungeonGen이 판 시드로 짓는다 — build_maps.py로 만든 파일.",
+ "id": "rift_02_f2",
+ "name": "결정 균열 — 둥지 아래",
+ "kind": "dungeon",
+ "depth": "작은 심연",
+ "about": "광산 밑바닥에서 열린 작은 균열. 룬 광맥이 뒤틀려 자줏빛 결정이 살아 있는 것처럼 자란다.",
+ "generate": {
+  "cell": 36,
+  "jitter": 2.5,
+  "gap": 3.0,
+  "main_rooms": [
+   6,
+   7
+  ],
+  "branches": [
+   2,
+   3
+  ],
+  "loops": [
+   1,
+   2
+  ],
+  "room_r": [
+   11.0,
+   14.0
+  ],
+  "hall_r": 17.0,
+  "boss_r": 19.0,
+  "branch_r": [
+   8.0,
+   10.0
+  ],
+  "corridor_w": [
+   3.0,
+   3.6
+  ],
+  "rewards": [
+   "elite_chest",
+   "rune_altar",
+   "named"
+  ],
+  "reward_names": {
+   "elite_chest": "정예 무리",
+   "rune_altar": "룬 제단",
+   "named": "네임드"
+  },
+  "look": "rift",
+  "faction": "rift",
+  "boss_name": "결정 포식자",
+  "altar_name": "자라나는 결정 핵",
+  "names": {
+   "entry": "결정 틈 바닥",
+   "rest": "식은 결정 틈",
+   "lamp": "둥지 아래 등불",
+   "boss": "결정의 둥지",
+   "hall": "울리는 결정 대동굴",
+   "room": [
+    "결정 가시 골",
+    "빛나는 웅덩이",
+    "자줏빛 숲",
+    "울리는 동굴",
+    "갈라진 광맥",
+    "결정 다리 끝"
+   ],
+   "branch": [
+    "결정 알 둥지",
+    "뒤틀린 짐승 굴",
+    "숨은 틈",
+    "광부의 마지막 자리"
+   ]
+  },
+  "deeper": {
+   "name": "대심연으로 내려가는 길 — 봉인됨"
+  },
+  "back": {
+   "to": "rift_02",
+   "name": "위층으로"
+  },
+  "layout": "islands",
+  "islands": [
+   12,
+   14
+  ],
+  "dark": {
+   "light_r": 7.0
+  },
+  "records": [
+   {
+    "title": "봉인된 하강로 앞 비석",
+    "text": "여러 왕국의 이름으로 이 길을 봉한다. 이 아래 대심연으로 내려가는 자는 어느 왕국의 보호도 받지 못한다."
+   }
+  ],
+  "finds": [
+   {
+    "what": "remains",
+    "name": "결정이 된 사냥꾼",
+    "title": "결정이 된 사냥꾼",
+    "text": "활시위만 결정이 되지 않았다. 마지막까지 당기고 있었다."
+   },
+   {
+    "what": "stele",
+    "name": "봉인 표식 조각",
+    "title": "봉인 표식 조각 탁본",
+    "text": "깨진 문장 조각들을 누군가 다시 맞춰 놓았다. 하나가 모자란다."
+   },
+   {
+    "what": "rubble",
+    "name": "자라난 결정 가시",
+    "hides": {
+     "what": "cache",
+     "name": "가시 속 광부의 짐"
+    }
+   }
+  ]
+ }
+}

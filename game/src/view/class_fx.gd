@@ -193,6 +193,10 @@ func _trail(style: String, rec: Dictionary, at: Vector3, fwd: Vector3, _dt: floa
 	var last: Vector3 = rec["last"]
 	if last == Vector3.INF:
 		return
+	# g1.3.192(성훈 님 지적 24 「발밑에서 흰 점이 줄지어 흐름 — 오줌 싸?」): 보통 화살 뒤 흰 알갱이가 화살이 꽂힌 뒤에도
+	# 0.3초 넘게 발밑부터 줄로 남아 떨어져 보였다. 화살은 이어진 띠(_ribbon_for)만 남기고 알갱이는 뺀다(무거운·꿰는 화살은 금빛 그대로).
+	if style.trim_prefix("shadow_") in ["arrow", "feather"]:
+		return
 	var dist := at.distance_to(last)
 	var gap := 0.18 if quality > 0 else 0.4
 	var n := mini(int(dist / gap), 10)

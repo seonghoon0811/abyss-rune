@@ -503,6 +503,8 @@ func on_events(list: Array[Dictionary]) -> void:
 				_say("%s · 곁을 지키는 무리가 아직 있다 · 남은 적 %d" % [str(e["name"]), int(e["left"])])
 			&"interact_none":
 				_say("곁에 살필 것이 없다")
+			&"exit_near":
+				_say("G · %s" % str(e["name"]))   # 문·계단은 닿기만 해서는 안 넘어감(g1.3.193)
 
 
 ## 탐험 상호작용을 마침(g1.3.126): 얻은 것 한 줄 + 글이 있으면 기록 창(주검의 사연·비석 탁본).
