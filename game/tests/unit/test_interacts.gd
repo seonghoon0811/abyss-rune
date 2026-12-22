@@ -253,6 +253,8 @@ func test_interact_look_parts_fit() -> void:
 	var kit := EnvKit.new()
 	for look: String in InteractLooks.LOOKS:
 		for p: Array in InteractLooks.LOOKS[look]:
+			if str(p[0]).begins_with("@"):
+				continue   # 코드로 빚은 종(CryptView.bell)
 			var bb: AABB = kit.aabb(str(p[0]))
 			var size := float(p[3])
 			var base_w := maxf(bb.size.x, bb.size.z)

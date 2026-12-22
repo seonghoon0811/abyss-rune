@@ -4,7 +4,7 @@ extends TestCase
 
 
 func _recipe() -> Dictionary:
-	var f := FileAccess.open("res://data/maps/dungeon_01.json", FileAccess.READ)
+	var f := FileAccess.open("res://data/maps/dungeon_02.json", FileAccess.READ)
 	return JSON.parse_string(f.get_as_text())
 
 
@@ -21,14 +21,14 @@ func test_seeds_pass_audit() -> void:
 	var data := default_data()
 	var bad := 0
 	var notes := PackedStringArray()
-	# g1.3.61: 지하 셋 + 작은 심연 둘 — 조리법마다 시드 12개
-	for id: String in ["dungeon_01", "dungeon_02", "dungeon_03", "rift_01", "rift_02"]:
+	# g1.3.61: 지하 셋 + 작은 심연 둘 — 조리법마다 시드 12개(g1.3.318 묘소는 정해진 도면이라 뺌 → test_crypt)
+	for id: String in ["dungeon_02", "dungeon_03", "rift_01", "rift_02"]:
 		for s in 12:
 			var r := DungeonAudit.audit(data, id, 1000 + s * 7919)
 			if not bool(r.get("ok", false)):
 				bad += 1
 				notes.append("%s 시드 %d: %s" % [id, 1000 + s * 7919, ", ".join(r.get("problems", PackedStringArray()))])
-	eq(bad, 0, "지하 다섯 × 시드 12개 모두 점검 통과 " + "; ".join(notes))
+	eq(bad, 0, "조리법 넷 × 시드 12개 모두 점검 통과 " + "; ".join(notes))
 
 
 ## g1.3.74 지하 기록 조각: 지하 다섯 × 시드 8개 모두 기록 둘이 걷는 곳·등불과 떨어진 자리에 있고, 다가가면 한 번 읽힌다.
@@ -36,7 +36,7 @@ func test_records_placed_and_read_once() -> void:
 	var data := default_data()
 	var missing := PackedStringArray()
 	# g1.3.181 두 층: 기록은 층마다 1~2개(던전 하나에 둘 이상)
-	for id: String in ["dungeon_01", "dungeon_01_f2", "dungeon_02", "dungeon_02_f2", "dungeon_03", "dungeon_03_f2",
+	for id: String in ["dungeon_02", "dungeon_02_f2", "dungeon_03", "dungeon_03_f2",
 			"rift_01", "rift_01_f2", "rift_02", "rift_02_f2"]:
 		var f := FileAccess.open("res://data/maps/%s.json" % id, FileAccess.READ)
 		var raw: Dictionary = JSON.parse_string(f.get_as_text())

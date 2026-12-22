@@ -850,6 +850,10 @@ func on_events(list: Array[Dictionary]) -> void:
 				if _ok("mark", 0.5):
 					play("ui/map_mark")
 			# ---- 수도원 무리 막기(PR #15) ----
+			&"bell_big":
+				play("boss/move_death_bell")
+			&"bell_small":
+				play("boss/move_death_bell", _wpos(e["pos"], 1.4), -9.0 if e["auto"] else -4.0, 1.7)
 			&"horde_start":
 				play("world/horde_start")
 			&"horde_wave":

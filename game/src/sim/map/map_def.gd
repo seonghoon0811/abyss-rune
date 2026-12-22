@@ -36,6 +36,8 @@ var group_blocks: Dictionary = {}    ## id → 막는 소품 목록(첫 자리 �
 var gates: Array[Dictionary] = []
 ## 둥근 덧바닥(화면만, g1.3.200): {style, at, r, ash} — 건물이 아닌 뜰·등탑 꼭대기의 고리 바닥
 var floors: Array[Dictionary] = []
+## 종 규칙(묘소): {every, rooms: […]} — CryptBells가 읽는다. 없으면 빈 칸
+var bells: Dictionary = {}
 var bounds: Rect2
 var errors: PackedStringArray = []
 
@@ -156,6 +158,8 @@ static func parse(d: Dictionary) -> MapDef:
 	var blds := {}
 	for fl: Dictionary in d.get("floors", []):
 		m.floors.append(fl)
+	m.bells = d.get("bells", {})
+	m.errors.append_array(CryptBells.check(m.bells, m))
 	for bd: Dictionary in d.get("buildings", []):
 		blds[str(bd.get("id", ""))] = true
 		m.buildings.append(bd)
@@ -393,6 +397,11 @@ static func door_block(dr: Dictionary) -> MapShape:
 	var sd := fw.orthogonal() * (float(dr.get("w", 4.0)) * 0.5 + 0.8)
 	var th := fw * 0.5
 	return MapShape.make_poly(PackedVector2Array([at - th - sd, at + th - sd, at + th + sd, at - th + sd]), "door", 3.0)
+
+
+## id로 찾는 바닥 모양(없으면 null).
+func area(area_id: String) -> MapShape:
+	return _area_by_id.get(area_id)
 
 
 ## p가 속한 구역({} = 구역 밖). 길처럼 여러 구역에 걸친 곳은 목록 앞 구역.

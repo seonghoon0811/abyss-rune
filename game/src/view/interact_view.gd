@@ -145,6 +145,11 @@ func _compose(parts: Array) -> Node3D:
 	var n := Node3D.new()
 	for p: Array in parts:
 		var model := str(p[0])
+		if model == "@bell":
+			var bl := CryptView.bell(float(p[3]) * 0.55, float(p[3]), _mv.kit.named("copper_patch"))
+			bl.position = Vector3(float(p[1]), float(p[5]), float(p[2]))
+			n.add_child(bl)
+			continue
 		var size := float(p[3])   # 높이(m). 음수면 너비(납작한 모델 — 높이로 맞추면 수십 m로 커짐, g1.3.179)
 		var piece := _mv._model_node(model, Vector2(float(p[1]), float(p[2])), maxf(-size, -1.0), size if size > 0.0 else -1.0,
 			deg_to_rad(float(p[4])), float(p[5]))

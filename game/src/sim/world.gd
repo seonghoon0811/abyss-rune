@@ -68,6 +68,7 @@ var _due: Array[Dictionary] = []      ## 조건(need)을 기다리는 무리 —
 var _locked_hint_t := -99.0
 var rules := BossRules.new()           ## 그 싸움에만 있는 규칙(기획서 18)
 var hordes := Hordes.new()            ## 몰려오는 떼(g1.3.211)
+var bells := CryptBells.new()         ## 묘소의 종(g1.3.318)
 var _named_i: int = 0              ## 이 지도에 세운 네임드 수(이름 돌려 쓰기)
 var _pack_zone: Dictionary = {}      ## 무리 번호 → 처음 자리의 구역 id
 var _hold_hint_t: Dictionary = {}    ## 구역 id → 마지막 '잠긴 등불' 알림 시각
@@ -264,6 +265,7 @@ func step(cmd: PlayerCmd) -> void:
 	places.tick()
 	quests.tick()
 	hordes.tick(self)
+	bells.tick(self)
 	rules.tick(dt)
 	tick += 1
 	time = float(tick) * dt
@@ -432,7 +434,7 @@ var return_point: Dictionary = {}
 ## 지금 지도의 적·무리 상태를 접어 둔다(귀환으로 떠날 때).
 func _stash_map() -> void:
 	_stash[map.id] = {"enemies": enemies.duplicate(), "by_id": _by_id.duplicate(), "packs": _packs.duplicate(),
-		"due": _due.duplicate(), "specs": _pack_specs.duplicate(), "down_t": _pack_down_t.duplicate(), "pzone": _pack_zone.duplicate(), "hordes": hordes.done.duplicate()}
+		"due": _due.duplicate(), "specs": _pack_specs.duplicate(), "down_t": _pack_down_t.duplicate(), "pzone": _pack_zone.duplicate(), "hordes": hordes.done.duplicate(), "bells": bells.save()}
 
 
 ## 지도 바꾸기(던전 입구 등). 플레이어는 새 지도의 시작점으로.
@@ -476,6 +478,10 @@ func load_map(map_id: String, arrive := Vector2.INF) -> void:
 	_fit_entries()
 	turns.reset()
 	kindle.reset(player)
+	if _pending_restore and _stash.has(map.id):
+		bells.restore(self, (_stash[map.id] as Dictionary).get("bells", {}))
+	else:
+		bells.reset(self)
 	_pending_restore = false
 	_stash.erase(map.id)
 	rules.load_map(self)
@@ -676,7 +682,7 @@ func open_door(door_id: String) -> void:
 		return
 	flags[map.id + "/" + door_id] = true
 	nav.set_gate(door_id, MapDef.door_block(dr), false)
-	events.push(&"door_opened", {"id": door_id, "name": str(dr.get("name", "")), "pos": MapDef.marker_pos(dr), "kind": str(dr["kind"])})
+	events.push(&"door_opened", {"id": door_id, "name": str(dr.get("name", "")), "pos": MapDef.marker_pos(dr), "kind": str(dr["kind"]), "say": str(dr.get("opened", ""))})
 
 
 ## 조건 하나를 켠다: 그 조건을 기다리던 무리가 서고, 화면은 flag_set 소식으로 등불·장막을 바꾼다.
@@ -1448,6 +1454,8 @@ func _diff(e: Enemy) -> float:
 ## 내가 주는 피해에 성장이 곱하는 것: 레벨 차 · 기술 랭크(손 스킬) · 룬 감응(그릇 룬).
 func out_k(e: Enemy, src: String, key: StringName) -> float:
 	var k := 1.0 - _diff(e)
+	if e.bowed():
+		k *= bells.bow_dmg()
 	var g := player.growth
 	if src == "skill":
 		var sd: Dictionary = player.skills.get(key, {})

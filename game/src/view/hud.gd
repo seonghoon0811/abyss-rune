@@ -9,6 +9,7 @@ extends CanvasLayer
 const ZONE_NOTICE_K := 0.125   ## 알림 띠 윗변 = 화면 높이 × 이 값(900이면 112 — 대상 띠 아래, 야영지 화톳불 말풍선 위)
 const NOTICE_TIME := 2.6
 
+var _bell_told := 0                   ## 묘소의 큰 종을 몇 번 알렸나
 var _version := ""
 var _banner_queue: Array = []   ## [글, 순위] — 떠 있는 띠가 끝나면 차례로(겹쳐 덮지 않음)
 var _fps_mode := 0       ## 0 = 한 줄(흐림), 1 = 자세히(시간 나눔·장치 전체 이름), 2 = 숨김
@@ -514,6 +515,15 @@ func on_events(list: Array[Dictionary]) -> void:
 				show_banner(str(e["name"]), 1)
 			&"relay_lit":
 				_say("계단 앞 룬이 켜졌다 · 교대 시각이다")
+			&"bell_warn":
+				if str(e["room"]) != "" and _bell_told < 2:   # 처음 두 번만 말하고, 그 뒤엔 빛과 소리로 안다
+					_say("관의 새김이 켜졌다 · 곧 큰 종이 울린다")
+			&"bell_big":
+				if _bell_told < 2:
+					_bell_told += 1
+					show_banner("큰 종이 울린다", 1)
+			&"crypt_quiet":
+				_say("%s · 이 방의 관이 모두 비었다" % str(e["name"]))
 			&"horde_start":
 				show_banner(str(e["name"]), 2)
 				if str(e["say"]) != "":
@@ -594,7 +604,10 @@ func on_events(list: Array[Dictionary]) -> void:
 					show_banner("위험한 곳 · %s" % str(e["name"]), 1)
 					_say("등불이 줄어든다. 이곳의 어둠이 내 빛보다 깊다\n이곳 적 레벨 %d~%d, 나보다 %d 높다" % [int(e["lo"]), int(e["hi"]), int(e["gap"])])
 			&"door_opened":
-				_say("%s · 이제 이 길로 드나들 수 있다" % str(e["name"]) if str(e["kind"]) == "back" else "%s · 룬 장막이 걷혔다" % str(e["name"]))
+				if str(e.get("say", "")) != "":
+					_say(str(e["say"]))
+				else:
+					_say("%s · 이제 이 길로 드나들 수 있다" % str(e["name"]) if str(e["kind"]) == "back" else "%s · 룬 장막이 걷혔다" % str(e["name"]))
 			&"interact_none":
 				_say("곁에 살필 것이 없다")
 			&"settle_entered":

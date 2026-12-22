@@ -333,6 +333,19 @@ func daze(why: String, t: float) -> void:
 	hurt_t = t
 
 
+## 종소리에 고개를 숙인다(묘소 — CryptBells). 굳센 몸·보스·이제 막 일어나는 이·하던 일에 묶인 이는 숙이지 않는다.
+func bow(t: float) -> bool:
+	if heavy() or manner != null or state in [State.DEAD, State.RISE, State.GROGGY]:
+		return false
+	daze("bell", t)
+	groggy_new = false   # 무력화 알림은 띄우지 않는다
+	return true
+
+
+func bowed() -> bool:
+	return state == State.GROGGY and daze_why == "bell"
+
+
 ## 싸움이 처음으로 돌아감: 단계·차례·빠르기를 되돌린다.
 func calm() -> void:
 	phase = 1

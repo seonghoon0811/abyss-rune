@@ -18,6 +18,9 @@ func test_every_exit_reachable() -> void:
 		var seeds := [1] if id in ["ash_05", "ash_06", "ash_07", "under_01", "monastery_01"] else range(1, 13)
 		for s: int in seeds:
 			var w := World.new(d, s, id)
+			for dr in w.map.doors:   # 조건 문(묘소의 빗장)은 풀린 뒤로 본다 — 푸는 시험은 test_crypt·test_abbey
+				if str(dr["kind"]) == "seal":
+					w.open_door(str(dr["id"]))
 			var exits := w.map.markers_of("exit")
 			check(not exits.is_empty(), "%s 시드 %d: 출구가 있다" % [id, s])
 			var has_back := id in ["ash_05", "ash_06", "ash_07", "under_01", "monastery_01"]

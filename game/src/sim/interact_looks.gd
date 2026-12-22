@@ -37,6 +37,7 @@ const LOOKS := {
 	"cage": [["cage", 0.0, 0.0, 2.0, 0.0, 0.0]],
 	"moss": [["glow_shrooms", 0.0, 0.0, 0.34, 0.0, 0.0], ["glow_shrooms", 0.55, 0.3, 0.22, 120.0, 0.0]],
 	"reliquary": [["ab_reliquary", 0.0, 0.0, 2.2, 0.0, 0.0]],   # 오르엔의 등짐(g1.3.200)
+	"bell": [["mine_support", 0.0, 0.0, 2.3, 0.0, 0.0], ["@bell", 0.0, 0.0, 0.62, 0.0, 1.32]],   # 틀에 매단 작은 종(묘소)
 	"none": [],
 }
 
@@ -46,6 +47,8 @@ static func key_of(it: Dictionary, map: MapDef) -> String:
 	var what := str(it["what"])
 	var look := str(it["look"])
 	match what:
+		"bell":
+			return "bell"
 		"door", "beacon":
 			return "none"   # 문은 HallView, 큰 등불은 소품이 그린다(여기는 이름표·집기만)
 		"cache", "altar":

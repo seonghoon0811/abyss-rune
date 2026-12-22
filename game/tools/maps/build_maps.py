@@ -17,6 +17,7 @@ import field_index
 import ash_west
 import field_between
 import bulwark_maps
+import crypt_maps
 import hold_maps
 import settle_maps
 
@@ -1896,7 +1897,7 @@ def settle_npcs(props):
 
 def main():
     settle_maps.B = field_between.B = sys.modules[__name__]
-    maps = [field_01(), under_01(), *floors_01(), *floors_02(), *floors_03(), *floors_r1(), *floors_r2(), test_open(), *ash_rest.build(sys.modules[__name__])] + abbey_maps.build(sys.modules[__name__]) + bulwark_maps.build(sys.modules[__name__]) + hold_maps.build(sys.modules[__name__])
+    maps = [field_01(), under_01(), *crypt_maps.build(sys.modules[__name__]), *floors_02(), *floors_03(), *floors_r1(), *floors_r2(), test_open(), *ash_rest.build(sys.modules[__name__])] + abbey_maps.build(sys.modules[__name__]) + bulwark_maps.build(sys.modules[__name__]) + hold_maps.build(sys.modules[__name__])
     field_index.join(maps)
     os.makedirs(OUT, exist_ok=True)
     for m in maps:

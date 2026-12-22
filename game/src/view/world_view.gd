@@ -655,6 +655,16 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"horde_rise":   # 재 떼가 바닥에서 일어남(g1.3.211)
 				var hp: Vector2 = e["pos"]
 				vfx.sparks(Vector3(hp.x, 0.15, hp.y), Vector3.UP, Color(0.62, 0.6, 0.58), 7, 3.0, 60.0, 0.5, 0.35, 5.0)
+			&"coffin_open":   # 묘소: 관 뚜껑이 밀린다(g1.3.318)
+				var co: Vector2 = e["pos"]
+				vfx.sparks(Vector3(co.x, 0.15, co.y), Vector3.UP, Color(0.6, 0.6, 0.62), 5, 2.4, 60.0, 0.5, 0.35, 5.0)
+				if map_view.crypt_view != null:
+					map_view.crypt_view.on_open(str(e["room"]), int(e["i"]))
+			&"bell_big":
+				_shake_req = maxf(_shake_req, 0.18)
+			&"bell_small":
+				var bp: Vector2 = e["pos"]
+				fx.shock(Vector3(bp.x, 0.1, bp.y), 4.5, 0.6, Color(0.62, 0.78, 1.0))
 			&"horde_start", &"horde_wave":
 				_shake_req = maxf(_shake_req, 0.2)
 			&"enemy_summoned":   # 부르기: 졸개가 땅에서 솟는 자리
@@ -1063,6 +1073,8 @@ func render(alpha: float) -> void:
 		if map_view.inter_view != null:
 			map_view.inter_view.set_hover(hovered_use)
 			map_view.inter_view.tick(player_view.position, _dt)
+			if map_view.crypt_view != null:
+				map_view.crypt_view.tick(_dt, world.bells)
 			quest_marks.tick(world, player_view.position, map_view.inter_view.speaking, _dt)
 		if world.talking != "":
 			map_view.talk_follow(player_view.position)
@@ -1464,6 +1476,8 @@ func _sync_places() -> void:
 	map_view.sync_towers(world)
 	if map_view.inter_view != null:
 		map_view.inter_view.sync(world.inter)
+		if map_view.crypt_view != null:
+			map_view.crypt_view.sync(world.bells)
 	_light_check = 0.0
 
 
@@ -1490,6 +1504,8 @@ func _rebuild_map() -> void:
 	map_view.sync_towers(world)
 	if map_view.inter_view != null:
 		map_view.inter_view.sync(world.inter)   # 열어 본 그릇·부순 잔해(g1.3.126)
+		if map_view.crypt_view != null:
+			map_view.crypt_view.sync(world.bells)
 	_lights.clear()
 	_flicker.clear()
 	for l in _lights_all():

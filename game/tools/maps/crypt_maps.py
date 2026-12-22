@@ -100,22 +100,23 @@ def _upper(B):
     k = Crypt(B)
     # 1 무너진 들머리 계단: 아무도 없다. 들어와서 첫 종소리를 듣는 자리
     k.room('c1', '무너진 들머리 계단', 0, 6, 22, 18, 4)
-    spawn = k.stair_up(8, 4.4, 'field_01', '지상으로', arrive=[161.5, -103.5])
+    spawn = k.stair_up(8, 4.4, 'field_01', '지상으로')
     k.dress(('broken_column', 17.4, 3.4, 20, 0.6), ('wall_slump', 2.4, 13.8, 60), ('dirt_heap', 15.0, 15.6, 10), ('rubble_a', 4.2, 9.0, 40), ('statue_buried', 18.6, 14.4, 330, 1.1), ('ash_huddle', 13.0, 2.0, 10))
     k.candles((12.4, 4.0), (19.6, 6.2))
-    k.f('x5', 'remains', 14.6, 6.4, '묘지기의 등불', '기름이 다 탄 등불과 열쇠 꾸러미. 열쇠 하나가 없다. 일지에 적힌 대로 문을 안에서 잠근 것이다.', 20)
+    k.put('sarcophagus', k.at(4.4, 11.4), 80, r=1.0, h=1.1); k.put('sarcophagus', k.at(13.6, 12.2), 100, r=1.0, h=1.1)   # 뚜껑 밀린 관(q_m04 첫 줄)
+    k.f('x5', 'remains', 14.6, 6.4, '문 앞의 젊은이', '기름이 다 탄 등불을 쥔 채 문을 보고 앉았다. 옷에 꽂힌 쪽지. 「묘지기님이 나가라고 하셨지만 남았습니다. 혼자서는 문을 못 버팁니다.」', 20)
     # 2 종지기의 앞방: 규칙을 배우는 방. 큰 종에 넷, 작은 종에 나머지
     k.room('c2', '종지기의 앞방', 30, 5, 24, 20, 3); k.link('l12', 'c2', [(20, 15), (32, 15)])
     k.dress(('ledger_stone', 5.0, 9.8, 90), ('column_stub', 3.0, 5.6, 0, 0.6), ('column_stub', 21.0, 14.8, 0, 0.6)); k.candles((8.6, 1.8), (15.4, 1.8), (21.4, 6.0))
     k.f('x1', 'stele', 15.6, 6.4, '종지기의 셈돌', '「마흔다섯을 세면 큰 종. 한 줄이 일어나 고개를 숙인다. 숙인 동안 눕혀라. 작은 종을 치면 남은 이가 다 일어나니, 셈이 되는 날에만 칠 것.」')
-    k.rec('rec_0', 4.0, 15.0, '묘지기의 일지', '태양이 떨어진 해, 묻힌 이들이 몸을 일으켰다. 룬이 깃든 뼈는 썩지 않는다. 나는 문을 안에서 잠근다. 누가 이걸 읽는다면, 나가는 길에 문을 다시 잠가 다오.')
+    k.rec('rec_0', 4.0, 15.0, '묘지기의 일지', '「해가 떨어진 해. 날이 갑자기 어두워지고 땅이 울렸다. 그러더니 관마다 안에서 두드리는 소리가 났다. 전부 한꺼번에. 묻힌 이들이 일어나 돌아다닌다. 말을 걸어도 모른다. 위에는 마을이 있다. 이들이 나가지 못하게 문을 안에서 잠근다. 배가 고프면 마음이 약해질 것 같아 열쇠를 삼켰다. 누가 이걸 읽거든 나갈 때 문을 꼭 다시 잠가 주시오.」')
     k.bells('c2', '종지기의 앞방', ['c2'], [('bell_c2', 12, 6.4)], k.lying(rng(4.2, 9.2, 4) + rng(14.8, 19.8, 4), [3.6]) + k.lying(rng(6.0, 18.4, 7), [16.4]) + k.upright(rng(5.2, 18.8, 6), 0.1),
             [k.wave('big', 'husk', 4, 6, 4), k.wave('any', 'husk', 8, 14, 15, after=0)], dict(kinds=['husk'], n=7, row=4))
     # 3 긴 관 복도: 한 줄로 늘어선 관 사이를 지나간다
     k.room('c3', '긴 관 복도', 62, 9, 52, 12, 1.5); k.link('l23', 'c3', [(52, 15), (64, 15)])
     for i, x in enumerate((6, 16, 37.5, 47)): k.nook('n3%d' % i, x, -0.6, 6.4, 4.4, 'c3')
     k.dress(('broken_column', 21.4, 6.6, 60, 0.6), ('rubble_a', 10.4, 6.2, 80), ('broken_column', 43.0, 5.4, 200, 0.6)); k.candles((6, -1.6), (16, -1.6), (37.5, -1.6), (47, -1.6))
-    k.f('x4', 'stele', 34.0, 1.2, '봉인된 묘실 문패', '「이 묘실의 망자는 대일몰 전에 묻혔다.」 문패의 룬이 꺼진 뒤로, 그 망자들이 가장 먼저 일어났다.')
+    k.f('x4', 'stele', 34.0, 1.2, '봉인된 묘실 문패', '「큰물에 간 이들을 이 방에 함께 눕힌다. 관 서른둘.」 관 서른둘의 뚜껑이 모두 안쪽에서 밀려나 있다.')
     up = [x + d for x in (6, 16, 37.5, 47) for d in (-1.9, 1.9)]
     k.bells('c3', '긴 관 복도', ['c3'] + ['n3%d' % i for i in range(4)], [('bell_c3', 49.2, 6.2)],
             k.lying(rng(3, 49, 29), [10.0]) + k.lying([x for x in rng(3.2, 48.8, 18) if not 23.4 < x < 31.4], [2.4]) + k.upright(up, -2.4),
@@ -149,7 +150,7 @@ def _upper(B):
     # 6 엘다의 비문 앞: 적 없음, 귀환 등불
     k.room('c6', '엘다의 비문 앞', 132, 42, 20, 18, 4); k.link('l56', 'c6', [(142, 32), (142, 44)])
     x, y = k.at(6.0, 7.0); k.lamp('lamp_mid', (x, y), '엘다의 비문 앞')
-    k.rec('rec_1', 13.4, 4.6, '덧새긴 비문', '「빛을 찾아 아래로 간 순례자 엘다, 여기 잠들다.」 그 밑에 손톱으로 긁은 글씨가 있다. 아래에도 빛은 없었다.')
+    k.rec('rec_1', 13.4, 4.6, '덧새긴 비문', '「빛을 찾아 아래로 간 순례자 엘다, 여기 잠들다.」 그 밑에 손톱으로 긁은 글씨가 있다. 「아래에도 빛은 없었다.」')
     k.f('x3', 'remains', 16.4, 8.0, '순례자의 짐', '엘다라는 이름을 새긴 지팡이. 짐 속 지도에 묘소 아래로 그은 선 하나, 끝에 물음표. 「빛?」', 300)
     k.dress(('rune_menhir', 13.4, 2.4, 0, 0.6), ('log_bench', 4.0, 11.6, 60), ('ash_kneel', 11.6, 6.2, 150)); k.candles((11.4, 3.4), (15.6, 3.6), (4.0, 3.8))
     # 7 무너진 물길 방: 물이 스민 관에서 기어 나온다
@@ -161,7 +162,8 @@ def _upper(B):
             [k.wave('near', 'husk', 9, 27, 7, p=(28, 11), r=5.5), k.wave('small', 'lunger', 9, 24, 18, delay=3.0), k.wave('big', 'husk', 8, 8, 6)], dict(kinds=['husk', 'lunger', 'husk'], n=24, row=7))
     # 8 종 만드는 이의 굴: 걸어 둔 종 셋이 저 혼자 운다. 두 소리가 겹칠 때 그 방의 망자가 길게 숙인다
     k.room('c8', '종 만드는 이의 굴', 54, 34, 26, 22, 5); k.link('l78', 'c8', [(90, 49), (78, 46)], 4.2)
-    k.dress(('st_kiln', 5.4, 3.6, 0, 1.6, dict(h=2.4)), ('bell_mold', 11.6, 3.4, 0, 1.2, dict(h=1.2)), ('bell_mold', 21.4, 18.0, 40, 1.2, dict(h=1.2)), ('crate', 17.0, 3.0, 20, 0.5, dict(w=0.9)), ('firewood', 2.6, 8.8, 90), ('ab_table', 19.6, 3.6, 0, 1.2, dict(h=0.9)), ('dirt_heap', 3.4, 18.4, 30)); k.candles((8.6, 5.4), (22.6, 5.6))
+    k.dress(('st_kiln', 5.4, 3.6, 0, 1.6, dict(h=2.4)), ('crate', 17.0, 3.0, 20, 0.5, dict(w=0.9)), ('firewood', 2.6, 8.8, 90), ('ab_table', 19.6, 3.6, 0, 1.2, dict(h=0.9)), ('dirt_heap', 3.4, 18.4, 30)); k.candles((8.6, 5.4), (22.6, 5.6))
+    for n, (x, y, r, h) in enumerate(((11.6, 3.4, 0.9, 1.5), (21.4, 18.0, 0.7, 1.15), (8.4, 2.6, 0.5, 0.8))): k.lm.append(dict(id='cast%d' % n, look='bell_cast', at=k.m(x, y), r=r, h=h, yaw=n * 50))
     k.M.append(dict(id='b1', type='reward', reward='rune_altar', at=k.m(4.8, 13.0), name='룬 제단', mobs=[['husk_priest', ''], ['husk', ''], ['husk', '']]))
     k.bells('c8', '종 만드는 이의 굴', ['c8'], [('bell_c8a', 9, 10), ('bell_c8b', 14.4, 15.4), ('bell_c8c', 18.6, 9.4)], k.lying(rng(6.2, 20, 9), [19.6]) + k.lying(rng(12, 23.6, 7), [7.2]) + k.upright(rng(7.4, 19, 6), 0.1) + k.lying(rng(3.4, 8, 3), [16.0]) + k.lying(rng(18, 23.4, 4), [13.4]) + k.lying(rng(6, 12.4, 4), [13.2]),
             [k.wave('near', 'husk', 12, 18, 14, p=(22, 11), r=4.5), k.wave('near', 'husk_priest', 5, 6, 6, p=(13, 11), r=4.5)], dict(kinds=['husk'], n=20, row=6), auto=[7, 9, 12])
@@ -209,24 +211,22 @@ def _lower(B):
             [k.wave('start', 'husk', 1, 14.0, 7.4, stand=1, sit=1, face=(14.0, 5.0), r=0.0, name='문지기를 기다리는 이'), k.wave('hit:0', 'husk', 5, 6, 12)], peace=True)
     # 12 안에서 잠근 문: 안쪽에서 문을 두드리는 이들
     k.room('d12', '안에서 잠근 문', 222, 85, 30, 14, 2); k.link('m3', 'd12', [(212, 92), (224, 92)])
-    k.f('x3', 'remains', 5.0, 11.6, '묘지기의 열쇠', '일지에 적힌 잃어버린 열쇠. 손잡이에 마른 피. 문은 안에서 잠긴 게 아니라, 밖에서 잠긴 것이다.', 60)
+    k.f('x3', 'stele', 5.0, 11.6, '날을 센 돌', '돌에 금을 그어 날을 셌다. 서른하나에서 멈췄다. 그 밑에 한 줄. 「문은 아직 잠겨 있음.」', 60)
     k.dress(('column_stub', 9.0, 4.0, 0, 0.6), ('column_stub', 19.0, 10.6, 0, 0.6), ('rubble_a', 13.4, 11.6, 10)); k.candles((12.4, 1.8), (25.4, 1.8), (25.4, 12.4))
     k.bells('d12', '안에서 잠근 문', ['d12'], [], k.lying(rng(3.4, 24, 9), [2.6]) + k.lying(rng(3.4, 24, 9), [12.0]) + k.upright(rng(4, 25, 9), 0.1),
             [k.wave('start', 'husk', 12, 26.4, 7, r=3.2, stand=1, work=1, knock=1, face=(30, 7)), k.wave('cleared:0', 'brute', 1, 15, 7, left=6, rank='elite'), k.wave('cleared:0', 'husk', 8, 6, 5, left=6, delay=3.0)], dict(kinds=['husk'], n=10, row=5), opens='bolt')
-    k.D.append(dict(id='bolt', kind='seal', at=k.m(31.8, 7), yaw=_deg(0), w=4.6, name='안에서 잠근 문', say='문 앞에 매달린 이들을 모두 눕혀야 빗장이 빠진다', need='crypt_bolt'))
+    k.D.append(dict(id='bolt', kind='seal', at=k.m(31.8, 7), yaw=_deg(0), w=4.6, name='안에서 잠근 문', say='문 앞에 매달린 이들을 모두 눕혀야 빗장이 빠진다', need='crypt_bolt', opened='안에서 걸어 잠갔던 빗장이 빠졌다'))
     # 13 문지기의 둥근 방
     k.o = (0, 0); k.disc('d13', (276, -92), 16.0, 'crypt'); k.zones.append(dict(id='d13', name='문지기의 둥근 방', areas=['d13'], packs=0)); k.link('m4', 'd13', [(250, 92), (264, 92)])
     ring = [[*k.m(276 + 15.7 * math.cos(math.radians(a)), 92 - 15.7 * math.sin(math.radians(a))), Y(90 + a) % 360, 1, 1.0] for a in range(25, 160, 9)]
     k.lm.append(dict(id='great_bell', look='great_bell', at=k.m(276, 81.6), r=2.2, h=5.0)); k.M.append(dict(id='boss_gate', type='gate', at=k.m(261, 92), w=5, name='보스방 문'))
-    k.M.append(dict(id='boss', type='reward', reward='boss', at=k.m(276, 90), name='묘역의 문지기', flag='crypt_boss', look='coffin', cache_name='문지기가 지키던 관', mobs=[['gatekeeper', 'boss']]))
-    k.candles((264.6, 86.4), (287.6, 86.4), (266, 101), (286, 101))
-    k.bells('d13', '문지기의 둥근 방', ['d13'], [], ring, [], dict(kinds=['husk'], n=15, row=5), boss=True)
-    # 문지기 뒤: 더 아래로
-    k.disc('d14', (305, -92), 9.5, 'crypt'); k.zones.append(dict(id='d14', name='심연 제단', areas=['d14'], packs=0)); k.link('m5', 'd14', [(290, 92), (298, 92)])
-    k.D.append(dict(id='below', kind='seal', at=k.m(294.4, 92), yaw=_deg(0), w=4.6, name='문지기가 막던 길', say='문지기가 아직 길을 막고 있다', need='crypt_boss'))
-    k.lm += [dict(id='boss_altar', look='altar', at=k.m(305.6, 87.4), r=2.5, h=2.0, name='심연 제단'), dict(id='descent', look='rift_crack', at=k.m(308.4, 95.4), r=2.4, h=0.4, solid=False, sealed=False, name='속삭이는 균열로 내려가는 틈')]
-    k.M.append(dict(id='deeper', type='exit', to='rift_01', at=k.m(308.4, 95.4), r=2.0, look='descent', name='속삭이는 균열로 내려가는 틈'))
-    k.rec('rec_1', 300.6, 98.0, '납골당 바닥 틈', '바닥 틈 아래로 불빛이 보인다. 이 아래에 묘소보다 더 오래된 묘역이 있다. 왕실의 문장이 새겨진 계단이 어둠 속으로 이어진다.')
+    # 문지기는 아래로 가는 틈을 등지고 선다. 망자를 막는 사람이라 이 방의 관은 열리지 않는다(몬스터·보스 스레드와 맞춤)
+    k.M.append(dict(id='boss', type='reward', reward='boss', at=k.m(286.4, 92), name='묘역의 문지기', flag='crypt_boss', look='coffin', cache_name='문지기가 지키던 관', mobs=[['gatekeeper', 'boss']]))
+    k.candles((264.6, 86.4), (287.6, 84.4), (266, 101), (286, 103))
+    k.rooms.append(dict(id='d13', name='문지기의 둥근 방', areas=['d13'], bells=[], coffins=ring, waves=[], sealed=True))   # 벽을 두른 관(열리지 않는다)
+    k.lm.append(dict(id='descent', look='rift_crack', at=k.m(289.2, 92), r=2.4, h=0.4, solid=False, sealed=False, name='속삭이는 균열로 내려가는 틈'))
+    k.M.append(dict(id='deeper', type='exit', to='rift_01', at=k.m(289.2, 92), r=2.0, look='descent', name='속삭이는 균열로 내려가는 틈'))
+    k.rec('rec_1', 279.6, 104.0, '납골당 바닥 틈', '바닥 틈 아래로 불빛이 보인다. 이 아래에 묘소보다 더 오래된 묘역이 있다. 왕실의 문장이 새겨진 계단이 어둠 속으로 이어진다.')
     return k.out('dungeon_01_f2', '잊힌 지하 묘소 — 납골당', spawn, ABOUT)
 
 

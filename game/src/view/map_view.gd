@@ -100,6 +100,7 @@ var nav: NavGrid
 var kit := EnvKit.new()
 var below: MapDef                    ## 등탑 위에서 내려다보이는 아래 지도(g1.3.178) — 짓기 전에 WorldView가 넣는다
 var halls: HallView                  ## 안팎이 한 지도인 건물(g1.3.178) — 없으면 null
+var crypt_view: CryptView            ## 묘소의 관·종(g1.3.318)
 var inter_view: InteractView          ## 탐험 상호작용 그림(g1.3.126)
 var cam_dir := Vector2(0, 1)   ## 땅 위에서 본 '카메라 쪽' 방향(지도 좌표, y = 남쪽). 카메라 yaw로 정한다
 var _vr := RandomNumberGenerator.new()
@@ -212,6 +213,10 @@ func _build_people() -> void:
 	inter_view = InteractView.new()
 	add_child(inter_view)
 	inter_view.build(self, map)
+	if not map.bells.is_empty():
+		crypt_view = CryptView.new()
+		add_child(crypt_view)
+		crypt_view.build(self, map)
 
 
 const BELOW_Y := -17.0       ## 등탑 위에서 내려다본 아래 땅 높이
@@ -4096,6 +4101,15 @@ func _build_landmarks() -> void:
 				_build_causeway(root, lm)
 			"abyss_edge":
 				_build_abyss(root, at, float(lm.get("r", 15.0)))
+			"great_bell":   # 묘소 맨 아래의 큰 종(g1.3.318): 갱목 틀에 매달려 있다
+				root.add_child(_model_node("mine_support", Vector2.ZERO, -1.0, h, deg_to_rad(45.0), 0.0))
+				var big := CryptView.bell(1.25, 2.3, kit.named("copper_patch"))
+				big.position.y = h * 0.36
+				root.add_child(big)
+			"bell_cast":    # 부어 놓고 매달지 못한 종(바닥에 엎어 둠)
+				var cast := CryptView.bell(float(lm.get("r", 0.8)), h, kit.named("copper_patch"))
+				cast.rotation = Vector3(0.0, deg_to_rad(float(lm.get("yaw", 0.0))), 0.06)
+				root.add_child(cast)
 			"sky_shaft":
 				_sky_shaft(root, at, float(lm.get("r", 6.0)), h)
 			"sinkhole":
