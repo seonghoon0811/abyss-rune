@@ -199,7 +199,7 @@ func test_vessel_gates_auto_runes() -> void:
 func test_enemy_level_scales_hp_dmg_xp_and_diff() -> void:
 	var w := _world()
 	var r := w.map_lv_range("dungeon_02")
-	check(r == Vector2i(19, 28), "무너진 룬 광산 = world.json 19~28 (%s)" % r)
+	check(r == Vector2i(8, 12), "무너진 룬 광산 = world.json 8~12 (%s)" % r)
 	var e := w.add_enemy("husk", w.player.pos + Vector2(5, 0))
 	var hp1 := e.hp_max
 	var dmg1 := e.dmg

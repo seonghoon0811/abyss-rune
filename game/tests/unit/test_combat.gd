@@ -248,7 +248,8 @@ func test_far_enemies_sleep_and_wake() -> void:
 	check(w.active.size() < w.enemies.size() / 2, "멀리 있는 적은 재운다(%d / %d)" % [w.active.size(), w.enemies.size()])
 	var e: Enemy = null
 	for c in w.enemies:
-		if not w.active.has(c) and c.rank == "normal":
+		# 입구 둘레(entrance_guard)에 선 주인공은 알아채지 않는 규칙이라 입구에서 먼 적으로 본다
+		if not w.active.has(c) and c.rank == "normal" and Spawner._dist_to(w.entry_spots, c.home) > w.entry_r + 12.0:
 			e = c
 			break
 	var near := w.nav.nearest_walkable(e.pos + Vector2(6, 0), 5.0)
