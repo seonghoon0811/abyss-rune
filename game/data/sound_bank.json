@@ -1,8 +1,22 @@
 {
  "_note": "소리 목록 — game/tools/audio/build.py가 만든다(손으로 고치지 말 것). 출처·라이선스: assets/LICENSES.md 「소리」.",
- "count": 450,
- "files": 1608,
+ "count": 594,
+ "files": 2262,
  "sounds": {
+  "amb/bed/abbey": {
+   "files": [
+    "res://assets/audio/amb/bed/abbey/0.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": false,
+   "loop": true,
+   "dist": 30.0,
+   "cat": "amb",
+   "desc": "꺼진 등불 수도원: 높은 돌 회랑의 찬 바람·먼 물방울·식은 등의 유리 짤랑(성가·종 없음)"
+  },
   "amb/bed/abyss_edge": {
    "files": [
     "res://assets/audio/amb/bed/abyss_edge/0.ogg"
@@ -254,6 +268,20 @@
    "dist": 30.0,
    "cat": "amb",
    "desc": "어둠 잠식이 차는 동안 겹치는 압력(심장 아래 낮은 웅 + 속삭임)"
+  },
+  "amb/bed/under": {
+   "files": [
+    "res://assets/audio/amb/bed/under/0.ogg"
+   ],
+   "bus": "Ambience",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": false,
+   "loop": true,
+   "dist": 30.0,
+   "cat": "amb",
+   "desc": "꺼진 들판 밑(지하 들판): 위 구멍에서 내려오는 바람 + 먼 고대 도관 맥동 + 흙 부스러기"
   },
   "amb/bed/wind_high": {
    "files": [
@@ -1324,6 +1352,23 @@
    "cat": "interact",
    "desc": "세라에게 잿불 바침: 불씨를 화로에 쏟음(확 이는 불 + 불티)"
   },
+  "camp/forge": {
+   "files": [
+    "res://assets/audio/camp/forge/0.ogg",
+    "res://assets/audio/camp/forge/1.ogg",
+    "res://assets/audio/camp/forge/2.ogg",
+    "res://assets/audio/camp/forge/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 1,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "interact",
+   "desc": "대장간 벼림: 모루 망치 셋 + 불티 + 담금질 김"
+  },
   "camp/light_up": {
    "files": [
     "res://assets/audio/camp/light_up/0.ogg"
@@ -1367,6 +1412,22 @@
    "dist": 30.0,
    "cat": "interact",
    "desc": "맹세 켬: 불씨 칸에 불이 붙는 짧은 화음"
+  },
+  "camp/stash": {
+   "files": [
+    "res://assets/audio/camp/stash/0.ogg",
+    "res://assets/audio/camp/stash/1.ogg",
+    "res://assets/audio/camp/stash/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -3,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "interact",
+   "desc": "보관함에 넣고 뺌: 나무 궤 뚜껑 + 물건 놓임"
   },
   "death/ash": {
    "files": [
@@ -1833,6 +1894,144 @@
    "cat": "enemy_vox",
    "desc": "beast 목소리 — spot"
   },
+  "enemy/beast_alpha/attack": {
+   "files": [
+    "res://assets/audio/enemy/beast_alpha/attack/0.ogg",
+    "res://assets/audio/enemy/beast_alpha/attack/1.ogg",
+    "res://assets/audio/enemy/beast_alpha/attack/2.ogg",
+    "res://assets/audio/enemy/beast_alpha/attack/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_act",
+   "desc": "beast_alpha 공격"
+  },
+  "enemy/beast_alpha/vo_attack": {
+   "files": [
+    "res://assets/audio/enemy/beast_alpha/vo_attack/0.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_attack/1.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_attack/2.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_attack/3.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_attack/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -1,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "beast_alpha 목소리 — attack"
+  },
+  "enemy/beast_alpha/vo_death": {
+   "files": [
+    "res://assets/audio/enemy/beast_alpha/vo_death/0.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_death/1.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_death/2.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_death/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "beast_alpha 목소리 — death"
+  },
+  "enemy/beast_alpha/vo_hurt": {
+   "files": [
+    "res://assets/audio/enemy/beast_alpha/vo_hurt/0.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_hurt/1.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_hurt/2.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_hurt/3.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_hurt/4.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_hurt/5.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -3,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "beast_alpha 목소리 — hurt"
+  },
+  "enemy/beast_alpha/vo_idle": {
+   "files": [
+    "res://assets/audio/enemy/beast_alpha/vo_idle/0.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_idle/1.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_idle/2.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_idle/3.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_idle/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "beast_alpha 목소리 — idle"
+  },
+  "enemy/beast_alpha/vo_spot": {
+   "files": [
+    "res://assets/audio/enemy/beast_alpha/vo_spot/0.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_spot/1.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_spot/2.ogg",
+    "res://assets/audio/enemy/beast_alpha/vo_spot/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "beast_alpha 목소리 — spot"
+  },
+  "enemy/blast_crystal": {
+   "files": [
+    "res://assets/audio/enemy/blast_crystal/0.ogg",
+    "res://assets/audio/enemy/blast_crystal/1.ogg",
+    "res://assets/audio/enemy/blast_crystal/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 3,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "enemy_act",
+   "desc": "공명체 자폭: 결정 터져 사방으로 흩어짐"
+  },
+  "enemy/blast_machine": {
+   "files": [
+    "res://assets/audio/enemy/blast_machine/0.ogg",
+    "res://assets/audio/enemy/blast_machine/1.ogg",
+    "res://assets/audio/enemy/blast_machine/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 3,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "enemy_act",
+   "desc": "공명 기계 자폭: 금속 파열 + 둥근 충격"
+  },
   "enemy/blink": {
    "files": [
     "res://assets/audio/enemy/blink/0.ogg",
@@ -1975,6 +2174,218 @@
    "cat": "enemy_vox",
    "desc": "brute 목소리 — spot"
   },
+  "enemy/carrion_crow/attack": {
+   "files": [
+    "res://assets/audio/enemy/carrion_crow/attack/0.ogg",
+    "res://assets/audio/enemy/carrion_crow/attack/1.ogg",
+    "res://assets/audio/enemy/carrion_crow/attack/2.ogg",
+    "res://assets/audio/enemy/carrion_crow/attack/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_act",
+   "desc": "carrion_crow 공격"
+  },
+  "enemy/carrion_crow/vo_attack": {
+   "files": [
+    "res://assets/audio/enemy/carrion_crow/vo_attack/0.ogg",
+    "res://assets/audio/enemy/carrion_crow/vo_attack/1.ogg",
+    "res://assets/audio/enemy/carrion_crow/vo_attack/2.ogg",
+    "res://assets/audio/enemy/carrion_crow/vo_attack/3.ogg",
+    "res://assets/audio/enemy/carrion_crow/vo_attack/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -1,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "carrion_crow 목소리 — attack"
+  },
+  "enemy/carrion_crow/vo_death": {
+   "files": [
+    "res://assets/audio/enemy/carrion_crow/vo_death/0.ogg",
+    "res://assets/audio/enemy/carrion_crow/vo_death/1.ogg",
+    "res://assets/audio/enemy/carrion_crow/vo_death/2.ogg",
+    "res://assets/audio/enemy/carrion_crow/vo_death/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "carrion_crow 목소리 — death"
+  },
+  "enemy/carrion_crow/vo_hurt": {
+   "files": [
+    "res://assets/audio/enemy/carrion_crow/vo_hurt/0.ogg",
+    "res://assets/audio/enemy/carrion_crow/vo_hurt/1.ogg",
+    "res://assets/audio/enemy/carrion_crow/vo_hurt/2.ogg",
+    "res://assets/audio/enemy/carrion_crow/vo_hurt/3.ogg",
+    "res://assets/audio/enemy/carrion_crow/vo_hurt/4.ogg",
+    "res://assets/audio/enemy/carrion_crow/vo_hurt/5.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -3,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "carrion_crow 목소리 — hurt"
+  },
+  "enemy/carrion_crow/vo_idle": {
+   "files": [
+    "res://assets/audio/enemy/carrion_crow/vo_idle/0.ogg",
+    "res://assets/audio/enemy/carrion_crow/vo_idle/1.ogg",
+    "res://assets/audio/enemy/carrion_crow/vo_idle/2.ogg",
+    "res://assets/audio/enemy/carrion_crow/vo_idle/3.ogg",
+    "res://assets/audio/enemy/carrion_crow/vo_idle/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "carrion_crow 목소리 — idle"
+  },
+  "enemy/carrion_crow/vo_spot": {
+   "files": [
+    "res://assets/audio/enemy/carrion_crow/vo_spot/0.ogg",
+    "res://assets/audio/enemy/carrion_crow/vo_spot/1.ogg",
+    "res://assets/audio/enemy/carrion_crow/vo_spot/2.ogg",
+    "res://assets/audio/enemy/carrion_crow/vo_spot/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "carrion_crow 목소리 — spot"
+  },
+  "enemy/chain_hound/attack": {
+   "files": [
+    "res://assets/audio/enemy/chain_hound/attack/0.ogg",
+    "res://assets/audio/enemy/chain_hound/attack/1.ogg",
+    "res://assets/audio/enemy/chain_hound/attack/2.ogg",
+    "res://assets/audio/enemy/chain_hound/attack/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_act",
+   "desc": "chain_hound 공격"
+  },
+  "enemy/chain_hound/vo_attack": {
+   "files": [
+    "res://assets/audio/enemy/chain_hound/vo_attack/0.ogg",
+    "res://assets/audio/enemy/chain_hound/vo_attack/1.ogg",
+    "res://assets/audio/enemy/chain_hound/vo_attack/2.ogg",
+    "res://assets/audio/enemy/chain_hound/vo_attack/3.ogg",
+    "res://assets/audio/enemy/chain_hound/vo_attack/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -1,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "chain_hound 목소리 — attack"
+  },
+  "enemy/chain_hound/vo_death": {
+   "files": [
+    "res://assets/audio/enemy/chain_hound/vo_death/0.ogg",
+    "res://assets/audio/enemy/chain_hound/vo_death/1.ogg",
+    "res://assets/audio/enemy/chain_hound/vo_death/2.ogg",
+    "res://assets/audio/enemy/chain_hound/vo_death/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "chain_hound 목소리 — death"
+  },
+  "enemy/chain_hound/vo_hurt": {
+   "files": [
+    "res://assets/audio/enemy/chain_hound/vo_hurt/0.ogg",
+    "res://assets/audio/enemy/chain_hound/vo_hurt/1.ogg",
+    "res://assets/audio/enemy/chain_hound/vo_hurt/2.ogg",
+    "res://assets/audio/enemy/chain_hound/vo_hurt/3.ogg",
+    "res://assets/audio/enemy/chain_hound/vo_hurt/4.ogg",
+    "res://assets/audio/enemy/chain_hound/vo_hurt/5.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -3,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "chain_hound 목소리 — hurt"
+  },
+  "enemy/chain_hound/vo_idle": {
+   "files": [
+    "res://assets/audio/enemy/chain_hound/vo_idle/0.ogg",
+    "res://assets/audio/enemy/chain_hound/vo_idle/1.ogg",
+    "res://assets/audio/enemy/chain_hound/vo_idle/2.ogg",
+    "res://assets/audio/enemy/chain_hound/vo_idle/3.ogg",
+    "res://assets/audio/enemy/chain_hound/vo_idle/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "chain_hound 목소리 — idle"
+  },
+  "enemy/chain_hound/vo_spot": {
+   "files": [
+    "res://assets/audio/enemy/chain_hound/vo_spot/0.ogg",
+    "res://assets/audio/enemy/chain_hound/vo_spot/1.ogg",
+    "res://assets/audio/enemy/chain_hound/vo_spot/2.ogg",
+    "res://assets/audio/enemy/chain_hound/vo_spot/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "chain_hound 목소리 — spot"
+  },
   "enemy/collapse": {
    "files": [
     "res://assets/audio/enemy/collapse/0.ogg",
@@ -1993,6 +2404,131 @@
    "dist": 30.0,
    "cat": "impact",
    "desc": "적이 쓰러져 땅에 닿음(몸 + 무기 떨어짐)"
+  },
+  "enemy/colossus/attack": {
+   "files": [
+    "res://assets/audio/enemy/colossus/attack/0.ogg",
+    "res://assets/audio/enemy/colossus/attack/1.ogg",
+    "res://assets/audio/enemy/colossus/attack/2.ogg",
+    "res://assets/audio/enemy/colossus/attack/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 34,
+   "cat": "enemy_act",
+   "desc": "colossus 공격"
+  },
+  "enemy/colossus/step": {
+   "files": [
+    "res://assets/audio/enemy/colossus/step/0.ogg",
+    "res://assets/audio/enemy/colossus/step/1.ogg",
+    "res://assets/audio/enemy/colossus/step/2.ogg",
+    "res://assets/audio/enemy/colossus/step/3.ogg",
+    "res://assets/audio/enemy/colossus/step/4.ogg",
+    "res://assets/audio/enemy/colossus/step/5.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 30,
+   "cat": "foot",
+   "desc": "colossus 무거운 발"
+  },
+  "enemy/colossus/vo_attack": {
+   "files": [
+    "res://assets/audio/enemy/colossus/vo_attack/0.ogg",
+    "res://assets/audio/enemy/colossus/vo_attack/1.ogg",
+    "res://assets/audio/enemy/colossus/vo_attack/2.ogg",
+    "res://assets/audio/enemy/colossus/vo_attack/3.ogg",
+    "res://assets/audio/enemy/colossus/vo_attack/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 1,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "enemy_vox",
+   "desc": "colossus 목소리 — attack"
+  },
+  "enemy/colossus/vo_death": {
+   "files": [
+    "res://assets/audio/enemy/colossus/vo_death/0.ogg",
+    "res://assets/audio/enemy/colossus/vo_death/1.ogg",
+    "res://assets/audio/enemy/colossus/vo_death/2.ogg",
+    "res://assets/audio/enemy/colossus/vo_death/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "enemy_vox",
+   "desc": "colossus 목소리 — death"
+  },
+  "enemy/colossus/vo_hurt": {
+   "files": [
+    "res://assets/audio/enemy/colossus/vo_hurt/0.ogg",
+    "res://assets/audio/enemy/colossus/vo_hurt/1.ogg",
+    "res://assets/audio/enemy/colossus/vo_hurt/2.ogg",
+    "res://assets/audio/enemy/colossus/vo_hurt/3.ogg",
+    "res://assets/audio/enemy/colossus/vo_hurt/4.ogg",
+    "res://assets/audio/enemy/colossus/vo_hurt/5.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -1,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "enemy_vox",
+   "desc": "colossus 목소리 — hurt"
+  },
+  "enemy/colossus/vo_idle": {
+   "files": [
+    "res://assets/audio/enemy/colossus/vo_idle/0.ogg",
+    "res://assets/audio/enemy/colossus/vo_idle/1.ogg",
+    "res://assets/audio/enemy/colossus/vo_idle/2.ogg",
+    "res://assets/audio/enemy/colossus/vo_idle/3.ogg",
+    "res://assets/audio/enemy/colossus/vo_idle/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -4,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "enemy_vox",
+   "desc": "colossus 목소리 — idle"
+  },
+  "enemy/colossus/vo_spot": {
+   "files": [
+    "res://assets/audio/enemy/colossus/vo_spot/0.ogg",
+    "res://assets/audio/enemy/colossus/vo_spot/1.ogg",
+    "res://assets/audio/enemy/colossus/vo_spot/2.ogg",
+    "res://assets/audio/enemy/colossus/vo_spot/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "enemy_vox",
+   "desc": "colossus 목소리 — spot"
   },
   "enemy/crawler/attack": {
    "files": [
@@ -2101,6 +2637,237 @@
    "cat": "enemy_vox",
    "desc": "crawler 목소리 — spot"
   },
+  "enemy/crystal_predator/attack": {
+   "files": [
+    "res://assets/audio/enemy/crystal_predator/attack/0.ogg",
+    "res://assets/audio/enemy/crystal_predator/attack/1.ogg",
+    "res://assets/audio/enemy/crystal_predator/attack/2.ogg",
+    "res://assets/audio/enemy/crystal_predator/attack/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 34,
+   "cat": "enemy_act",
+   "desc": "crystal_predator 공격"
+  },
+  "enemy/crystal_predator/step": {
+   "files": [
+    "res://assets/audio/enemy/crystal_predator/step/0.ogg",
+    "res://assets/audio/enemy/crystal_predator/step/1.ogg",
+    "res://assets/audio/enemy/crystal_predator/step/2.ogg",
+    "res://assets/audio/enemy/crystal_predator/step/3.ogg",
+    "res://assets/audio/enemy/crystal_predator/step/4.ogg",
+    "res://assets/audio/enemy/crystal_predator/step/5.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 30,
+   "cat": "foot",
+   "desc": "crystal_predator 무거운 발"
+  },
+  "enemy/crystal_predator/vo_attack": {
+   "files": [
+    "res://assets/audio/enemy/crystal_predator/vo_attack/0.ogg",
+    "res://assets/audio/enemy/crystal_predator/vo_attack/1.ogg",
+    "res://assets/audio/enemy/crystal_predator/vo_attack/2.ogg",
+    "res://assets/audio/enemy/crystal_predator/vo_attack/3.ogg",
+    "res://assets/audio/enemy/crystal_predator/vo_attack/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 1,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "enemy_vox",
+   "desc": "crystal_predator 목소리 — attack"
+  },
+  "enemy/crystal_predator/vo_death": {
+   "files": [
+    "res://assets/audio/enemy/crystal_predator/vo_death/0.ogg",
+    "res://assets/audio/enemy/crystal_predator/vo_death/1.ogg",
+    "res://assets/audio/enemy/crystal_predator/vo_death/2.ogg",
+    "res://assets/audio/enemy/crystal_predator/vo_death/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "enemy_vox",
+   "desc": "crystal_predator 목소리 — death"
+  },
+  "enemy/crystal_predator/vo_hurt": {
+   "files": [
+    "res://assets/audio/enemy/crystal_predator/vo_hurt/0.ogg",
+    "res://assets/audio/enemy/crystal_predator/vo_hurt/1.ogg",
+    "res://assets/audio/enemy/crystal_predator/vo_hurt/2.ogg",
+    "res://assets/audio/enemy/crystal_predator/vo_hurt/3.ogg",
+    "res://assets/audio/enemy/crystal_predator/vo_hurt/4.ogg",
+    "res://assets/audio/enemy/crystal_predator/vo_hurt/5.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -1,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "enemy_vox",
+   "desc": "crystal_predator 목소리 — hurt"
+  },
+  "enemy/crystal_predator/vo_idle": {
+   "files": [
+    "res://assets/audio/enemy/crystal_predator/vo_idle/0.ogg",
+    "res://assets/audio/enemy/crystal_predator/vo_idle/1.ogg",
+    "res://assets/audio/enemy/crystal_predator/vo_idle/2.ogg",
+    "res://assets/audio/enemy/crystal_predator/vo_idle/3.ogg",
+    "res://assets/audio/enemy/crystal_predator/vo_idle/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -4,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "enemy_vox",
+   "desc": "crystal_predator 목소리 — idle"
+  },
+  "enemy/crystal_predator/vo_spot": {
+   "files": [
+    "res://assets/audio/enemy/crystal_predator/vo_spot/0.ogg",
+    "res://assets/audio/enemy/crystal_predator/vo_spot/1.ogg",
+    "res://assets/audio/enemy/crystal_predator/vo_spot/2.ogg",
+    "res://assets/audio/enemy/crystal_predator/vo_spot/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "enemy_vox",
+   "desc": "crystal_predator 목소리 — spot"
+  },
+  "enemy/drone/attack": {
+   "files": [
+    "res://assets/audio/enemy/drone/attack/0.ogg",
+    "res://assets/audio/enemy/drone/attack/1.ogg",
+    "res://assets/audio/enemy/drone/attack/2.ogg",
+    "res://assets/audio/enemy/drone/attack/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_act",
+   "desc": "drone 공격"
+  },
+  "enemy/drone/vo_attack": {
+   "files": [
+    "res://assets/audio/enemy/drone/vo_attack/0.ogg",
+    "res://assets/audio/enemy/drone/vo_attack/1.ogg",
+    "res://assets/audio/enemy/drone/vo_attack/2.ogg",
+    "res://assets/audio/enemy/drone/vo_attack/3.ogg",
+    "res://assets/audio/enemy/drone/vo_attack/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -1,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "drone 목소리 — attack"
+  },
+  "enemy/drone/vo_death": {
+   "files": [
+    "res://assets/audio/enemy/drone/vo_death/0.ogg",
+    "res://assets/audio/enemy/drone/vo_death/1.ogg",
+    "res://assets/audio/enemy/drone/vo_death/2.ogg",
+    "res://assets/audio/enemy/drone/vo_death/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "drone 목소리 — death"
+  },
+  "enemy/drone/vo_hurt": {
+   "files": [
+    "res://assets/audio/enemy/drone/vo_hurt/0.ogg",
+    "res://assets/audio/enemy/drone/vo_hurt/1.ogg",
+    "res://assets/audio/enemy/drone/vo_hurt/2.ogg",
+    "res://assets/audio/enemy/drone/vo_hurt/3.ogg",
+    "res://assets/audio/enemy/drone/vo_hurt/4.ogg",
+    "res://assets/audio/enemy/drone/vo_hurt/5.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -3,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "drone 목소리 — hurt"
+  },
+  "enemy/drone/vo_idle": {
+   "files": [
+    "res://assets/audio/enemy/drone/vo_idle/0.ogg",
+    "res://assets/audio/enemy/drone/vo_idle/1.ogg",
+    "res://assets/audio/enemy/drone/vo_idle/2.ogg",
+    "res://assets/audio/enemy/drone/vo_idle/3.ogg",
+    "res://assets/audio/enemy/drone/vo_idle/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "drone 목소리 — idle"
+  },
+  "enemy/drone/vo_spot": {
+   "files": [
+    "res://assets/audio/enemy/drone/vo_spot/0.ogg",
+    "res://assets/audio/enemy/drone/vo_spot/1.ogg",
+    "res://assets/audio/enemy/drone/vo_spot/2.ogg",
+    "res://assets/audio/enemy/drone/vo_spot/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "drone 목소리 — spot"
+  },
   "enemy/dummy/creak": {
    "files": [
     "res://assets/audio/enemy/dummy/creak/0.ogg",
@@ -2116,6 +2883,711 @@
    "dist": 30.0,
    "cat": "enemy_act",
    "desc": "허수아비 맞고 삐걱"
+  },
+  "enemy/faceless_shield/attack": {
+   "files": [
+    "res://assets/audio/enemy/faceless_shield/attack/0.ogg",
+    "res://assets/audio/enemy/faceless_shield/attack/1.ogg",
+    "res://assets/audio/enemy/faceless_shield/attack/2.ogg",
+    "res://assets/audio/enemy/faceless_shield/attack/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_act",
+   "desc": "faceless_shield 공격"
+  },
+  "enemy/faceless_shield/vo_attack": {
+   "files": [
+    "res://assets/audio/enemy/faceless_shield/vo_attack/0.ogg",
+    "res://assets/audio/enemy/faceless_shield/vo_attack/1.ogg",
+    "res://assets/audio/enemy/faceless_shield/vo_attack/2.ogg",
+    "res://assets/audio/enemy/faceless_shield/vo_attack/3.ogg",
+    "res://assets/audio/enemy/faceless_shield/vo_attack/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -1,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "faceless_shield 목소리 — attack"
+  },
+  "enemy/faceless_shield/vo_death": {
+   "files": [
+    "res://assets/audio/enemy/faceless_shield/vo_death/0.ogg",
+    "res://assets/audio/enemy/faceless_shield/vo_death/1.ogg",
+    "res://assets/audio/enemy/faceless_shield/vo_death/2.ogg",
+    "res://assets/audio/enemy/faceless_shield/vo_death/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "faceless_shield 목소리 — death"
+  },
+  "enemy/faceless_shield/vo_hurt": {
+   "files": [
+    "res://assets/audio/enemy/faceless_shield/vo_hurt/0.ogg",
+    "res://assets/audio/enemy/faceless_shield/vo_hurt/1.ogg",
+    "res://assets/audio/enemy/faceless_shield/vo_hurt/2.ogg",
+    "res://assets/audio/enemy/faceless_shield/vo_hurt/3.ogg",
+    "res://assets/audio/enemy/faceless_shield/vo_hurt/4.ogg",
+    "res://assets/audio/enemy/faceless_shield/vo_hurt/5.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -3,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "faceless_shield 목소리 — hurt"
+  },
+  "enemy/faceless_shield/vo_idle": {
+   "files": [
+    "res://assets/audio/enemy/faceless_shield/vo_idle/0.ogg",
+    "res://assets/audio/enemy/faceless_shield/vo_idle/1.ogg",
+    "res://assets/audio/enemy/faceless_shield/vo_idle/2.ogg",
+    "res://assets/audio/enemy/faceless_shield/vo_idle/3.ogg",
+    "res://assets/audio/enemy/faceless_shield/vo_idle/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "faceless_shield 목소리 — idle"
+  },
+  "enemy/faceless_shield/vo_spot": {
+   "files": [
+    "res://assets/audio/enemy/faceless_shield/vo_spot/0.ogg",
+    "res://assets/audio/enemy/faceless_shield/vo_spot/1.ogg",
+    "res://assets/audio/enemy/faceless_shield/vo_spot/2.ogg",
+    "res://assets/audio/enemy/faceless_shield/vo_spot/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "faceless_shield 목소리 — spot"
+  },
+  "enemy/fly_hum": {
+   "files": [
+    "res://assets/audio/enemy/fly_hum/0.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -10,
+   "pitch": 0.03,
+   "max": 4,
+   "pos": true,
+   "loop": true,
+   "dist": 16,
+   "cat": "emit",
+   "desc": "드론 떠 있는 웅웅(되풀이)"
+  },
+  "enemy/fly_wings": {
+   "files": [
+    "res://assets/audio/enemy/fly_wings/0.ogg",
+    "res://assets/audio/enemy/fly_wings/1.ogg",
+    "res://assets/audio/enemy/fly_wings/2.ogg",
+    "res://assets/audio/enemy/fly_wings/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 18,
+   "cat": "foot",
+   "desc": "까마귀 날갯짓(나는 적 곁)"
+  },
+  "enemy/garrison_archer/attack": {
+   "files": [
+    "res://assets/audio/enemy/garrison_archer/attack/0.ogg",
+    "res://assets/audio/enemy/garrison_archer/attack/1.ogg",
+    "res://assets/audio/enemy/garrison_archer/attack/2.ogg",
+    "res://assets/audio/enemy/garrison_archer/attack/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_act",
+   "desc": "garrison_archer 공격"
+  },
+  "enemy/garrison_archer/vo_attack": {
+   "files": [
+    "res://assets/audio/enemy/garrison_archer/vo_attack/0.ogg",
+    "res://assets/audio/enemy/garrison_archer/vo_attack/1.ogg",
+    "res://assets/audio/enemy/garrison_archer/vo_attack/2.ogg",
+    "res://assets/audio/enemy/garrison_archer/vo_attack/3.ogg",
+    "res://assets/audio/enemy/garrison_archer/vo_attack/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -1,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "garrison_archer 목소리 — attack"
+  },
+  "enemy/garrison_archer/vo_death": {
+   "files": [
+    "res://assets/audio/enemy/garrison_archer/vo_death/0.ogg",
+    "res://assets/audio/enemy/garrison_archer/vo_death/1.ogg",
+    "res://assets/audio/enemy/garrison_archer/vo_death/2.ogg",
+    "res://assets/audio/enemy/garrison_archer/vo_death/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "garrison_archer 목소리 — death"
+  },
+  "enemy/garrison_archer/vo_hurt": {
+   "files": [
+    "res://assets/audio/enemy/garrison_archer/vo_hurt/0.ogg",
+    "res://assets/audio/enemy/garrison_archer/vo_hurt/1.ogg",
+    "res://assets/audio/enemy/garrison_archer/vo_hurt/2.ogg",
+    "res://assets/audio/enemy/garrison_archer/vo_hurt/3.ogg",
+    "res://assets/audio/enemy/garrison_archer/vo_hurt/4.ogg",
+    "res://assets/audio/enemy/garrison_archer/vo_hurt/5.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -3,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "garrison_archer 목소리 — hurt"
+  },
+  "enemy/garrison_archer/vo_idle": {
+   "files": [
+    "res://assets/audio/enemy/garrison_archer/vo_idle/0.ogg",
+    "res://assets/audio/enemy/garrison_archer/vo_idle/1.ogg",
+    "res://assets/audio/enemy/garrison_archer/vo_idle/2.ogg",
+    "res://assets/audio/enemy/garrison_archer/vo_idle/3.ogg",
+    "res://assets/audio/enemy/garrison_archer/vo_idle/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "garrison_archer 목소리 — idle"
+  },
+  "enemy/garrison_archer/vo_spot": {
+   "files": [
+    "res://assets/audio/enemy/garrison_archer/vo_spot/0.ogg",
+    "res://assets/audio/enemy/garrison_archer/vo_spot/1.ogg",
+    "res://assets/audio/enemy/garrison_archer/vo_spot/2.ogg",
+    "res://assets/audio/enemy/garrison_archer/vo_spot/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "garrison_archer 목소리 — spot"
+  },
+  "enemy/garrison_husk/attack": {
+   "files": [
+    "res://assets/audio/enemy/garrison_husk/attack/0.ogg",
+    "res://assets/audio/enemy/garrison_husk/attack/1.ogg",
+    "res://assets/audio/enemy/garrison_husk/attack/2.ogg",
+    "res://assets/audio/enemy/garrison_husk/attack/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_act",
+   "desc": "garrison_husk 공격"
+  },
+  "enemy/garrison_husk/vo_attack": {
+   "files": [
+    "res://assets/audio/enemy/garrison_husk/vo_attack/0.ogg",
+    "res://assets/audio/enemy/garrison_husk/vo_attack/1.ogg",
+    "res://assets/audio/enemy/garrison_husk/vo_attack/2.ogg",
+    "res://assets/audio/enemy/garrison_husk/vo_attack/3.ogg",
+    "res://assets/audio/enemy/garrison_husk/vo_attack/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -1,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "garrison_husk 목소리 — attack"
+  },
+  "enemy/garrison_husk/vo_death": {
+   "files": [
+    "res://assets/audio/enemy/garrison_husk/vo_death/0.ogg",
+    "res://assets/audio/enemy/garrison_husk/vo_death/1.ogg",
+    "res://assets/audio/enemy/garrison_husk/vo_death/2.ogg",
+    "res://assets/audio/enemy/garrison_husk/vo_death/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "garrison_husk 목소리 — death"
+  },
+  "enemy/garrison_husk/vo_hurt": {
+   "files": [
+    "res://assets/audio/enemy/garrison_husk/vo_hurt/0.ogg",
+    "res://assets/audio/enemy/garrison_husk/vo_hurt/1.ogg",
+    "res://assets/audio/enemy/garrison_husk/vo_hurt/2.ogg",
+    "res://assets/audio/enemy/garrison_husk/vo_hurt/3.ogg",
+    "res://assets/audio/enemy/garrison_husk/vo_hurt/4.ogg",
+    "res://assets/audio/enemy/garrison_husk/vo_hurt/5.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -3,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "garrison_husk 목소리 — hurt"
+  },
+  "enemy/garrison_husk/vo_idle": {
+   "files": [
+    "res://assets/audio/enemy/garrison_husk/vo_idle/0.ogg",
+    "res://assets/audio/enemy/garrison_husk/vo_idle/1.ogg",
+    "res://assets/audio/enemy/garrison_husk/vo_idle/2.ogg",
+    "res://assets/audio/enemy/garrison_husk/vo_idle/3.ogg",
+    "res://assets/audio/enemy/garrison_husk/vo_idle/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "garrison_husk 목소리 — idle"
+  },
+  "enemy/garrison_husk/vo_spot": {
+   "files": [
+    "res://assets/audio/enemy/garrison_husk/vo_spot/0.ogg",
+    "res://assets/audio/enemy/garrison_husk/vo_spot/1.ogg",
+    "res://assets/audio/enemy/garrison_husk/vo_spot/2.ogg",
+    "res://assets/audio/enemy/garrison_husk/vo_spot/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "garrison_husk 목소리 — spot"
+  },
+  "enemy/gatebearer/attack": {
+   "files": [
+    "res://assets/audio/enemy/gatebearer/attack/0.ogg",
+    "res://assets/audio/enemy/gatebearer/attack/1.ogg",
+    "res://assets/audio/enemy/gatebearer/attack/2.ogg",
+    "res://assets/audio/enemy/gatebearer/attack/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 34,
+   "cat": "enemy_act",
+   "desc": "gatebearer 공격"
+  },
+  "enemy/gatebearer/step": {
+   "files": [
+    "res://assets/audio/enemy/gatebearer/step/0.ogg",
+    "res://assets/audio/enemy/gatebearer/step/1.ogg",
+    "res://assets/audio/enemy/gatebearer/step/2.ogg",
+    "res://assets/audio/enemy/gatebearer/step/3.ogg",
+    "res://assets/audio/enemy/gatebearer/step/4.ogg",
+    "res://assets/audio/enemy/gatebearer/step/5.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 30,
+   "cat": "foot",
+   "desc": "gatebearer 무거운 발"
+  },
+  "enemy/gatebearer/vo_attack": {
+   "files": [
+    "res://assets/audio/enemy/gatebearer/vo_attack/0.ogg",
+    "res://assets/audio/enemy/gatebearer/vo_attack/1.ogg",
+    "res://assets/audio/enemy/gatebearer/vo_attack/2.ogg",
+    "res://assets/audio/enemy/gatebearer/vo_attack/3.ogg",
+    "res://assets/audio/enemy/gatebearer/vo_attack/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 1,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "enemy_vox",
+   "desc": "gatebearer 목소리 — attack"
+  },
+  "enemy/gatebearer/vo_death": {
+   "files": [
+    "res://assets/audio/enemy/gatebearer/vo_death/0.ogg",
+    "res://assets/audio/enemy/gatebearer/vo_death/1.ogg",
+    "res://assets/audio/enemy/gatebearer/vo_death/2.ogg",
+    "res://assets/audio/enemy/gatebearer/vo_death/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "enemy_vox",
+   "desc": "gatebearer 목소리 — death"
+  },
+  "enemy/gatebearer/vo_hurt": {
+   "files": [
+    "res://assets/audio/enemy/gatebearer/vo_hurt/0.ogg",
+    "res://assets/audio/enemy/gatebearer/vo_hurt/1.ogg",
+    "res://assets/audio/enemy/gatebearer/vo_hurt/2.ogg",
+    "res://assets/audio/enemy/gatebearer/vo_hurt/3.ogg",
+    "res://assets/audio/enemy/gatebearer/vo_hurt/4.ogg",
+    "res://assets/audio/enemy/gatebearer/vo_hurt/5.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -1,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "enemy_vox",
+   "desc": "gatebearer 목소리 — hurt"
+  },
+  "enemy/gatebearer/vo_idle": {
+   "files": [
+    "res://assets/audio/enemy/gatebearer/vo_idle/0.ogg",
+    "res://assets/audio/enemy/gatebearer/vo_idle/1.ogg",
+    "res://assets/audio/enemy/gatebearer/vo_idle/2.ogg",
+    "res://assets/audio/enemy/gatebearer/vo_idle/3.ogg",
+    "res://assets/audio/enemy/gatebearer/vo_idle/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -4,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "enemy_vox",
+   "desc": "gatebearer 목소리 — idle"
+  },
+  "enemy/gatebearer/vo_spot": {
+   "files": [
+    "res://assets/audio/enemy/gatebearer/vo_spot/0.ogg",
+    "res://assets/audio/enemy/gatebearer/vo_spot/1.ogg",
+    "res://assets/audio/enemy/gatebearer/vo_spot/2.ogg",
+    "res://assets/audio/enemy/gatebearer/vo_spot/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "enemy_vox",
+   "desc": "gatebearer 목소리 — spot"
+  },
+  "enemy/gatekeeper/attack": {
+   "files": [
+    "res://assets/audio/enemy/gatekeeper/attack/0.ogg",
+    "res://assets/audio/enemy/gatekeeper/attack/1.ogg",
+    "res://assets/audio/enemy/gatekeeper/attack/2.ogg",
+    "res://assets/audio/enemy/gatekeeper/attack/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 34,
+   "cat": "enemy_act",
+   "desc": "gatekeeper 공격"
+  },
+  "enemy/gatekeeper/step": {
+   "files": [
+    "res://assets/audio/enemy/gatekeeper/step/0.ogg",
+    "res://assets/audio/enemy/gatekeeper/step/1.ogg",
+    "res://assets/audio/enemy/gatekeeper/step/2.ogg",
+    "res://assets/audio/enemy/gatekeeper/step/3.ogg",
+    "res://assets/audio/enemy/gatekeeper/step/4.ogg",
+    "res://assets/audio/enemy/gatekeeper/step/5.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 30,
+   "cat": "foot",
+   "desc": "gatekeeper 무거운 발"
+  },
+  "enemy/gatekeeper/vo_attack": {
+   "files": [
+    "res://assets/audio/enemy/gatekeeper/vo_attack/0.ogg",
+    "res://assets/audio/enemy/gatekeeper/vo_attack/1.ogg",
+    "res://assets/audio/enemy/gatekeeper/vo_attack/2.ogg",
+    "res://assets/audio/enemy/gatekeeper/vo_attack/3.ogg",
+    "res://assets/audio/enemy/gatekeeper/vo_attack/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 1,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "enemy_vox",
+   "desc": "gatekeeper 목소리 — attack"
+  },
+  "enemy/gatekeeper/vo_death": {
+   "files": [
+    "res://assets/audio/enemy/gatekeeper/vo_death/0.ogg",
+    "res://assets/audio/enemy/gatekeeper/vo_death/1.ogg",
+    "res://assets/audio/enemy/gatekeeper/vo_death/2.ogg",
+    "res://assets/audio/enemy/gatekeeper/vo_death/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "enemy_vox",
+   "desc": "gatekeeper 목소리 — death"
+  },
+  "enemy/gatekeeper/vo_hurt": {
+   "files": [
+    "res://assets/audio/enemy/gatekeeper/vo_hurt/0.ogg",
+    "res://assets/audio/enemy/gatekeeper/vo_hurt/1.ogg",
+    "res://assets/audio/enemy/gatekeeper/vo_hurt/2.ogg",
+    "res://assets/audio/enemy/gatekeeper/vo_hurt/3.ogg",
+    "res://assets/audio/enemy/gatekeeper/vo_hurt/4.ogg",
+    "res://assets/audio/enemy/gatekeeper/vo_hurt/5.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -1,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "enemy_vox",
+   "desc": "gatekeeper 목소리 — hurt"
+  },
+  "enemy/gatekeeper/vo_idle": {
+   "files": [
+    "res://assets/audio/enemy/gatekeeper/vo_idle/0.ogg",
+    "res://assets/audio/enemy/gatekeeper/vo_idle/1.ogg",
+    "res://assets/audio/enemy/gatekeeper/vo_idle/2.ogg",
+    "res://assets/audio/enemy/gatekeeper/vo_idle/3.ogg",
+    "res://assets/audio/enemy/gatekeeper/vo_idle/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -4,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "enemy_vox",
+   "desc": "gatekeeper 목소리 — idle"
+  },
+  "enemy/gatekeeper/vo_spot": {
+   "files": [
+    "res://assets/audio/enemy/gatekeeper/vo_spot/0.ogg",
+    "res://assets/audio/enemy/gatekeeper/vo_spot/1.ogg",
+    "res://assets/audio/enemy/gatekeeper/vo_spot/2.ogg",
+    "res://assets/audio/enemy/gatekeeper/vo_spot/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "enemy_vox",
+   "desc": "gatekeeper 목소리 — spot"
+  },
+  "enemy/hound/attack": {
+   "files": [
+    "res://assets/audio/enemy/hound/attack/0.ogg",
+    "res://assets/audio/enemy/hound/attack/1.ogg",
+    "res://assets/audio/enemy/hound/attack/2.ogg",
+    "res://assets/audio/enemy/hound/attack/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_act",
+   "desc": "hound 공격"
+  },
+  "enemy/hound/vo_attack": {
+   "files": [
+    "res://assets/audio/enemy/hound/vo_attack/0.ogg",
+    "res://assets/audio/enemy/hound/vo_attack/1.ogg",
+    "res://assets/audio/enemy/hound/vo_attack/2.ogg",
+    "res://assets/audio/enemy/hound/vo_attack/3.ogg",
+    "res://assets/audio/enemy/hound/vo_attack/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -1,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "hound 목소리 — attack"
+  },
+  "enemy/hound/vo_death": {
+   "files": [
+    "res://assets/audio/enemy/hound/vo_death/0.ogg",
+    "res://assets/audio/enemy/hound/vo_death/1.ogg",
+    "res://assets/audio/enemy/hound/vo_death/2.ogg",
+    "res://assets/audio/enemy/hound/vo_death/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "hound 목소리 — death"
+  },
+  "enemy/hound/vo_hurt": {
+   "files": [
+    "res://assets/audio/enemy/hound/vo_hurt/0.ogg",
+    "res://assets/audio/enemy/hound/vo_hurt/1.ogg",
+    "res://assets/audio/enemy/hound/vo_hurt/2.ogg",
+    "res://assets/audio/enemy/hound/vo_hurt/3.ogg",
+    "res://assets/audio/enemy/hound/vo_hurt/4.ogg",
+    "res://assets/audio/enemy/hound/vo_hurt/5.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -3,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "hound 목소리 — hurt"
+  },
+  "enemy/hound/vo_idle": {
+   "files": [
+    "res://assets/audio/enemy/hound/vo_idle/0.ogg",
+    "res://assets/audio/enemy/hound/vo_idle/1.ogg",
+    "res://assets/audio/enemy/hound/vo_idle/2.ogg",
+    "res://assets/audio/enemy/hound/vo_idle/3.ogg",
+    "res://assets/audio/enemy/hound/vo_idle/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "hound 목소리 — idle"
+  },
+  "enemy/hound/vo_spot": {
+   "files": [
+    "res://assets/audio/enemy/hound/vo_spot/0.ogg",
+    "res://assets/audio/enemy/hound/vo_spot/1.ogg",
+    "res://assets/audio/enemy/hound/vo_spot/2.ogg",
+    "res://assets/audio/enemy/hound/vo_spot/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "hound 목소리 — spot"
   },
   "enemy/husk/attack": {
    "files": [
@@ -2223,6 +3695,343 @@
    "dist": 28,
    "cat": "enemy_vox",
    "desc": "husk 목소리 — spot"
+  },
+  "enemy/husk_priest/attack": {
+   "files": [
+    "res://assets/audio/enemy/husk_priest/attack/0.ogg",
+    "res://assets/audio/enemy/husk_priest/attack/1.ogg",
+    "res://assets/audio/enemy/husk_priest/attack/2.ogg",
+    "res://assets/audio/enemy/husk_priest/attack/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_act",
+   "desc": "husk_priest 공격"
+  },
+  "enemy/husk_priest/vo_attack": {
+   "files": [
+    "res://assets/audio/enemy/husk_priest/vo_attack/0.ogg",
+    "res://assets/audio/enemy/husk_priest/vo_attack/1.ogg",
+    "res://assets/audio/enemy/husk_priest/vo_attack/2.ogg",
+    "res://assets/audio/enemy/husk_priest/vo_attack/3.ogg",
+    "res://assets/audio/enemy/husk_priest/vo_attack/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -1,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "husk_priest 목소리 — attack"
+  },
+  "enemy/husk_priest/vo_death": {
+   "files": [
+    "res://assets/audio/enemy/husk_priest/vo_death/0.ogg",
+    "res://assets/audio/enemy/husk_priest/vo_death/1.ogg",
+    "res://assets/audio/enemy/husk_priest/vo_death/2.ogg",
+    "res://assets/audio/enemy/husk_priest/vo_death/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "husk_priest 목소리 — death"
+  },
+  "enemy/husk_priest/vo_hurt": {
+   "files": [
+    "res://assets/audio/enemy/husk_priest/vo_hurt/0.ogg",
+    "res://assets/audio/enemy/husk_priest/vo_hurt/1.ogg",
+    "res://assets/audio/enemy/husk_priest/vo_hurt/2.ogg",
+    "res://assets/audio/enemy/husk_priest/vo_hurt/3.ogg",
+    "res://assets/audio/enemy/husk_priest/vo_hurt/4.ogg",
+    "res://assets/audio/enemy/husk_priest/vo_hurt/5.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -3,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "husk_priest 목소리 — hurt"
+  },
+  "enemy/husk_priest/vo_idle": {
+   "files": [
+    "res://assets/audio/enemy/husk_priest/vo_idle/0.ogg",
+    "res://assets/audio/enemy/husk_priest/vo_idle/1.ogg",
+    "res://assets/audio/enemy/husk_priest/vo_idle/2.ogg",
+    "res://assets/audio/enemy/husk_priest/vo_idle/3.ogg",
+    "res://assets/audio/enemy/husk_priest/vo_idle/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "husk_priest 목소리 — idle"
+  },
+  "enemy/husk_priest/vo_spot": {
+   "files": [
+    "res://assets/audio/enemy/husk_priest/vo_spot/0.ogg",
+    "res://assets/audio/enemy/husk_priest/vo_spot/1.ogg",
+    "res://assets/audio/enemy/husk_priest/vo_spot/2.ogg",
+    "res://assets/audio/enemy/husk_priest/vo_spot/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "husk_priest 목소리 — spot"
+  },
+  "enemy/lamp_husk/attack": {
+   "files": [
+    "res://assets/audio/enemy/lamp_husk/attack/0.ogg",
+    "res://assets/audio/enemy/lamp_husk/attack/1.ogg",
+    "res://assets/audio/enemy/lamp_husk/attack/2.ogg",
+    "res://assets/audio/enemy/lamp_husk/attack/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_act",
+   "desc": "lamp_husk 공격"
+  },
+  "enemy/lamp_husk/vo_attack": {
+   "files": [
+    "res://assets/audio/enemy/lamp_husk/vo_attack/0.ogg",
+    "res://assets/audio/enemy/lamp_husk/vo_attack/1.ogg",
+    "res://assets/audio/enemy/lamp_husk/vo_attack/2.ogg",
+    "res://assets/audio/enemy/lamp_husk/vo_attack/3.ogg",
+    "res://assets/audio/enemy/lamp_husk/vo_attack/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -1,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "lamp_husk 목소리 — attack"
+  },
+  "enemy/lamp_husk/vo_death": {
+   "files": [
+    "res://assets/audio/enemy/lamp_husk/vo_death/0.ogg",
+    "res://assets/audio/enemy/lamp_husk/vo_death/1.ogg",
+    "res://assets/audio/enemy/lamp_husk/vo_death/2.ogg",
+    "res://assets/audio/enemy/lamp_husk/vo_death/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "lamp_husk 목소리 — death"
+  },
+  "enemy/lamp_husk/vo_hurt": {
+   "files": [
+    "res://assets/audio/enemy/lamp_husk/vo_hurt/0.ogg",
+    "res://assets/audio/enemy/lamp_husk/vo_hurt/1.ogg",
+    "res://assets/audio/enemy/lamp_husk/vo_hurt/2.ogg",
+    "res://assets/audio/enemy/lamp_husk/vo_hurt/3.ogg",
+    "res://assets/audio/enemy/lamp_husk/vo_hurt/4.ogg",
+    "res://assets/audio/enemy/lamp_husk/vo_hurt/5.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -3,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "lamp_husk 목소리 — hurt"
+  },
+  "enemy/lamp_husk/vo_idle": {
+   "files": [
+    "res://assets/audio/enemy/lamp_husk/vo_idle/0.ogg",
+    "res://assets/audio/enemy/lamp_husk/vo_idle/1.ogg",
+    "res://assets/audio/enemy/lamp_husk/vo_idle/2.ogg",
+    "res://assets/audio/enemy/lamp_husk/vo_idle/3.ogg",
+    "res://assets/audio/enemy/lamp_husk/vo_idle/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "lamp_husk 목소리 — idle"
+  },
+  "enemy/lamp_husk/vo_spot": {
+   "files": [
+    "res://assets/audio/enemy/lamp_husk/vo_spot/0.ogg",
+    "res://assets/audio/enemy/lamp_husk/vo_spot/1.ogg",
+    "res://assets/audio/enemy/lamp_husk/vo_spot/2.ogg",
+    "res://assets/audio/enemy/lamp_husk/vo_spot/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "lamp_husk 목소리 — spot"
+  },
+  "enemy/lampkeeper/attack": {
+   "files": [
+    "res://assets/audio/enemy/lampkeeper/attack/0.ogg",
+    "res://assets/audio/enemy/lampkeeper/attack/1.ogg",
+    "res://assets/audio/enemy/lampkeeper/attack/2.ogg",
+    "res://assets/audio/enemy/lampkeeper/attack/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 34,
+   "cat": "enemy_act",
+   "desc": "lampkeeper 공격"
+  },
+  "enemy/lampkeeper/step": {
+   "files": [
+    "res://assets/audio/enemy/lampkeeper/step/0.ogg",
+    "res://assets/audio/enemy/lampkeeper/step/1.ogg",
+    "res://assets/audio/enemy/lampkeeper/step/2.ogg",
+    "res://assets/audio/enemy/lampkeeper/step/3.ogg",
+    "res://assets/audio/enemy/lampkeeper/step/4.ogg",
+    "res://assets/audio/enemy/lampkeeper/step/5.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 30,
+   "cat": "foot",
+   "desc": "lampkeeper 무거운 발"
+  },
+  "enemy/lampkeeper/vo_attack": {
+   "files": [
+    "res://assets/audio/enemy/lampkeeper/vo_attack/0.ogg",
+    "res://assets/audio/enemy/lampkeeper/vo_attack/1.ogg",
+    "res://assets/audio/enemy/lampkeeper/vo_attack/2.ogg",
+    "res://assets/audio/enemy/lampkeeper/vo_attack/3.ogg",
+    "res://assets/audio/enemy/lampkeeper/vo_attack/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 1,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "enemy_vox",
+   "desc": "lampkeeper 목소리 — attack"
+  },
+  "enemy/lampkeeper/vo_death": {
+   "files": [
+    "res://assets/audio/enemy/lampkeeper/vo_death/0.ogg",
+    "res://assets/audio/enemy/lampkeeper/vo_death/1.ogg",
+    "res://assets/audio/enemy/lampkeeper/vo_death/2.ogg",
+    "res://assets/audio/enemy/lampkeeper/vo_death/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "enemy_vox",
+   "desc": "lampkeeper 목소리 — death"
+  },
+  "enemy/lampkeeper/vo_hurt": {
+   "files": [
+    "res://assets/audio/enemy/lampkeeper/vo_hurt/0.ogg",
+    "res://assets/audio/enemy/lampkeeper/vo_hurt/1.ogg",
+    "res://assets/audio/enemy/lampkeeper/vo_hurt/2.ogg",
+    "res://assets/audio/enemy/lampkeeper/vo_hurt/3.ogg",
+    "res://assets/audio/enemy/lampkeeper/vo_hurt/4.ogg",
+    "res://assets/audio/enemy/lampkeeper/vo_hurt/5.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -1,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "enemy_vox",
+   "desc": "lampkeeper 목소리 — hurt"
+  },
+  "enemy/lampkeeper/vo_idle": {
+   "files": [
+    "res://assets/audio/enemy/lampkeeper/vo_idle/0.ogg",
+    "res://assets/audio/enemy/lampkeeper/vo_idle/1.ogg",
+    "res://assets/audio/enemy/lampkeeper/vo_idle/2.ogg",
+    "res://assets/audio/enemy/lampkeeper/vo_idle/3.ogg",
+    "res://assets/audio/enemy/lampkeeper/vo_idle/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -4,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "enemy_vox",
+   "desc": "lampkeeper 목소리 — idle"
+  },
+  "enemy/lampkeeper/vo_spot": {
+   "files": [
+    "res://assets/audio/enemy/lampkeeper/vo_spot/0.ogg",
+    "res://assets/audio/enemy/lampkeeper/vo_spot/1.ogg",
+    "res://assets/audio/enemy/lampkeeper/vo_spot/2.ogg",
+    "res://assets/audio/enemy/lampkeeper/vo_spot/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "enemy_vox",
+   "desc": "lampkeeper 목소리 — spot"
   },
   "enemy/lunger/attack": {
    "files": [
@@ -2438,6 +4247,131 @@
    "cat": "enemy_vox",
    "desc": "miner 목소리 — spot"
   },
+  "enemy/morc/attack": {
+   "files": [
+    "res://assets/audio/enemy/morc/attack/0.ogg",
+    "res://assets/audio/enemy/morc/attack/1.ogg",
+    "res://assets/audio/enemy/morc/attack/2.ogg",
+    "res://assets/audio/enemy/morc/attack/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 34,
+   "cat": "enemy_act",
+   "desc": "morc 공격"
+  },
+  "enemy/morc/step": {
+   "files": [
+    "res://assets/audio/enemy/morc/step/0.ogg",
+    "res://assets/audio/enemy/morc/step/1.ogg",
+    "res://assets/audio/enemy/morc/step/2.ogg",
+    "res://assets/audio/enemy/morc/step/3.ogg",
+    "res://assets/audio/enemy/morc/step/4.ogg",
+    "res://assets/audio/enemy/morc/step/5.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 30,
+   "cat": "foot",
+   "desc": "morc 무거운 발"
+  },
+  "enemy/morc/vo_attack": {
+   "files": [
+    "res://assets/audio/enemy/morc/vo_attack/0.ogg",
+    "res://assets/audio/enemy/morc/vo_attack/1.ogg",
+    "res://assets/audio/enemy/morc/vo_attack/2.ogg",
+    "res://assets/audio/enemy/morc/vo_attack/3.ogg",
+    "res://assets/audio/enemy/morc/vo_attack/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 1,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "enemy_vox",
+   "desc": "morc 목소리 — attack"
+  },
+  "enemy/morc/vo_death": {
+   "files": [
+    "res://assets/audio/enemy/morc/vo_death/0.ogg",
+    "res://assets/audio/enemy/morc/vo_death/1.ogg",
+    "res://assets/audio/enemy/morc/vo_death/2.ogg",
+    "res://assets/audio/enemy/morc/vo_death/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "enemy_vox",
+   "desc": "morc 목소리 — death"
+  },
+  "enemy/morc/vo_hurt": {
+   "files": [
+    "res://assets/audio/enemy/morc/vo_hurt/0.ogg",
+    "res://assets/audio/enemy/morc/vo_hurt/1.ogg",
+    "res://assets/audio/enemy/morc/vo_hurt/2.ogg",
+    "res://assets/audio/enemy/morc/vo_hurt/3.ogg",
+    "res://assets/audio/enemy/morc/vo_hurt/4.ogg",
+    "res://assets/audio/enemy/morc/vo_hurt/5.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -1,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "enemy_vox",
+   "desc": "morc 목소리 — hurt"
+  },
+  "enemy/morc/vo_idle": {
+   "files": [
+    "res://assets/audio/enemy/morc/vo_idle/0.ogg",
+    "res://assets/audio/enemy/morc/vo_idle/1.ogg",
+    "res://assets/audio/enemy/morc/vo_idle/2.ogg",
+    "res://assets/audio/enemy/morc/vo_idle/3.ogg",
+    "res://assets/audio/enemy/morc/vo_idle/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -4,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "enemy_vox",
+   "desc": "morc 목소리 — idle"
+  },
+  "enemy/morc/vo_spot": {
+   "files": [
+    "res://assets/audio/enemy/morc/vo_spot/0.ogg",
+    "res://assets/audio/enemy/morc/vo_spot/1.ogg",
+    "res://assets/audio/enemy/morc/vo_spot/2.ogg",
+    "res://assets/audio/enemy/morc/vo_spot/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "enemy_vox",
+   "desc": "morc 목소리 — spot"
+  },
   "enemy/raider/attack": {
    "files": [
     "res://assets/audio/enemy/raider/attack/0.ogg",
@@ -2544,6 +4478,218 @@
    "dist": 28,
    "cat": "enemy_vox",
    "desc": "raider 목소리 — spot"
+  },
+  "enemy/resonant/attack": {
+   "files": [
+    "res://assets/audio/enemy/resonant/attack/0.ogg",
+    "res://assets/audio/enemy/resonant/attack/1.ogg",
+    "res://assets/audio/enemy/resonant/attack/2.ogg",
+    "res://assets/audio/enemy/resonant/attack/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_act",
+   "desc": "resonant 공격"
+  },
+  "enemy/resonant/vo_attack": {
+   "files": [
+    "res://assets/audio/enemy/resonant/vo_attack/0.ogg",
+    "res://assets/audio/enemy/resonant/vo_attack/1.ogg",
+    "res://assets/audio/enemy/resonant/vo_attack/2.ogg",
+    "res://assets/audio/enemy/resonant/vo_attack/3.ogg",
+    "res://assets/audio/enemy/resonant/vo_attack/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -1,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "resonant 목소리 — attack"
+  },
+  "enemy/resonant/vo_death": {
+   "files": [
+    "res://assets/audio/enemy/resonant/vo_death/0.ogg",
+    "res://assets/audio/enemy/resonant/vo_death/1.ogg",
+    "res://assets/audio/enemy/resonant/vo_death/2.ogg",
+    "res://assets/audio/enemy/resonant/vo_death/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "resonant 목소리 — death"
+  },
+  "enemy/resonant/vo_hurt": {
+   "files": [
+    "res://assets/audio/enemy/resonant/vo_hurt/0.ogg",
+    "res://assets/audio/enemy/resonant/vo_hurt/1.ogg",
+    "res://assets/audio/enemy/resonant/vo_hurt/2.ogg",
+    "res://assets/audio/enemy/resonant/vo_hurt/3.ogg",
+    "res://assets/audio/enemy/resonant/vo_hurt/4.ogg",
+    "res://assets/audio/enemy/resonant/vo_hurt/5.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -3,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "resonant 목소리 — hurt"
+  },
+  "enemy/resonant/vo_idle": {
+   "files": [
+    "res://assets/audio/enemy/resonant/vo_idle/0.ogg",
+    "res://assets/audio/enemy/resonant/vo_idle/1.ogg",
+    "res://assets/audio/enemy/resonant/vo_idle/2.ogg",
+    "res://assets/audio/enemy/resonant/vo_idle/3.ogg",
+    "res://assets/audio/enemy/resonant/vo_idle/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "resonant 목소리 — idle"
+  },
+  "enemy/resonant/vo_spot": {
+   "files": [
+    "res://assets/audio/enemy/resonant/vo_spot/0.ogg",
+    "res://assets/audio/enemy/resonant/vo_spot/1.ogg",
+    "res://assets/audio/enemy/resonant/vo_spot/2.ogg",
+    "res://assets/audio/enemy/resonant/vo_spot/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "resonant 목소리 — spot"
+  },
+  "enemy/resonator/attack": {
+   "files": [
+    "res://assets/audio/enemy/resonator/attack/0.ogg",
+    "res://assets/audio/enemy/resonator/attack/1.ogg",
+    "res://assets/audio/enemy/resonator/attack/2.ogg",
+    "res://assets/audio/enemy/resonator/attack/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_act",
+   "desc": "resonator 공격"
+  },
+  "enemy/resonator/vo_attack": {
+   "files": [
+    "res://assets/audio/enemy/resonator/vo_attack/0.ogg",
+    "res://assets/audio/enemy/resonator/vo_attack/1.ogg",
+    "res://assets/audio/enemy/resonator/vo_attack/2.ogg",
+    "res://assets/audio/enemy/resonator/vo_attack/3.ogg",
+    "res://assets/audio/enemy/resonator/vo_attack/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -1,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "resonator 목소리 — attack"
+  },
+  "enemy/resonator/vo_death": {
+   "files": [
+    "res://assets/audio/enemy/resonator/vo_death/0.ogg",
+    "res://assets/audio/enemy/resonator/vo_death/1.ogg",
+    "res://assets/audio/enemy/resonator/vo_death/2.ogg",
+    "res://assets/audio/enemy/resonator/vo_death/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "resonator 목소리 — death"
+  },
+  "enemy/resonator/vo_hurt": {
+   "files": [
+    "res://assets/audio/enemy/resonator/vo_hurt/0.ogg",
+    "res://assets/audio/enemy/resonator/vo_hurt/1.ogg",
+    "res://assets/audio/enemy/resonator/vo_hurt/2.ogg",
+    "res://assets/audio/enemy/resonator/vo_hurt/3.ogg",
+    "res://assets/audio/enemy/resonator/vo_hurt/4.ogg",
+    "res://assets/audio/enemy/resonator/vo_hurt/5.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -3,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "resonator 목소리 — hurt"
+  },
+  "enemy/resonator/vo_idle": {
+   "files": [
+    "res://assets/audio/enemy/resonator/vo_idle/0.ogg",
+    "res://assets/audio/enemy/resonator/vo_idle/1.ogg",
+    "res://assets/audio/enemy/resonator/vo_idle/2.ogg",
+    "res://assets/audio/enemy/resonator/vo_idle/3.ogg",
+    "res://assets/audio/enemy/resonator/vo_idle/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "resonator 목소리 — idle"
+  },
+  "enemy/resonator/vo_spot": {
+   "files": [
+    "res://assets/audio/enemy/resonator/vo_spot/0.ogg",
+    "res://assets/audio/enemy/resonator/vo_spot/1.ogg",
+    "res://assets/audio/enemy/resonator/vo_spot/2.ogg",
+    "res://assets/audio/enemy/resonator/vo_spot/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "resonator 목소리 — spot"
   },
   "enemy/rift_beast/attack": {
    "files": [
@@ -2778,6 +4924,131 @@
    "cat": "enemy_vox",
    "desc": "rift_brute 목소리 — spot"
   },
+  "enemy/rift_mother/attack": {
+   "files": [
+    "res://assets/audio/enemy/rift_mother/attack/0.ogg",
+    "res://assets/audio/enemy/rift_mother/attack/1.ogg",
+    "res://assets/audio/enemy/rift_mother/attack/2.ogg",
+    "res://assets/audio/enemy/rift_mother/attack/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 34,
+   "cat": "enemy_act",
+   "desc": "rift_mother 공격"
+  },
+  "enemy/rift_mother/step": {
+   "files": [
+    "res://assets/audio/enemy/rift_mother/step/0.ogg",
+    "res://assets/audio/enemy/rift_mother/step/1.ogg",
+    "res://assets/audio/enemy/rift_mother/step/2.ogg",
+    "res://assets/audio/enemy/rift_mother/step/3.ogg",
+    "res://assets/audio/enemy/rift_mother/step/4.ogg",
+    "res://assets/audio/enemy/rift_mother/step/5.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 30,
+   "cat": "foot",
+   "desc": "rift_mother 무거운 발"
+  },
+  "enemy/rift_mother/vo_attack": {
+   "files": [
+    "res://assets/audio/enemy/rift_mother/vo_attack/0.ogg",
+    "res://assets/audio/enemy/rift_mother/vo_attack/1.ogg",
+    "res://assets/audio/enemy/rift_mother/vo_attack/2.ogg",
+    "res://assets/audio/enemy/rift_mother/vo_attack/3.ogg",
+    "res://assets/audio/enemy/rift_mother/vo_attack/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 1,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "enemy_vox",
+   "desc": "rift_mother 목소리 — attack"
+  },
+  "enemy/rift_mother/vo_death": {
+   "files": [
+    "res://assets/audio/enemy/rift_mother/vo_death/0.ogg",
+    "res://assets/audio/enemy/rift_mother/vo_death/1.ogg",
+    "res://assets/audio/enemy/rift_mother/vo_death/2.ogg",
+    "res://assets/audio/enemy/rift_mother/vo_death/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "enemy_vox",
+   "desc": "rift_mother 목소리 — death"
+  },
+  "enemy/rift_mother/vo_hurt": {
+   "files": [
+    "res://assets/audio/enemy/rift_mother/vo_hurt/0.ogg",
+    "res://assets/audio/enemy/rift_mother/vo_hurt/1.ogg",
+    "res://assets/audio/enemy/rift_mother/vo_hurt/2.ogg",
+    "res://assets/audio/enemy/rift_mother/vo_hurt/3.ogg",
+    "res://assets/audio/enemy/rift_mother/vo_hurt/4.ogg",
+    "res://assets/audio/enemy/rift_mother/vo_hurt/5.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -1,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "enemy_vox",
+   "desc": "rift_mother 목소리 — hurt"
+  },
+  "enemy/rift_mother/vo_idle": {
+   "files": [
+    "res://assets/audio/enemy/rift_mother/vo_idle/0.ogg",
+    "res://assets/audio/enemy/rift_mother/vo_idle/1.ogg",
+    "res://assets/audio/enemy/rift_mother/vo_idle/2.ogg",
+    "res://assets/audio/enemy/rift_mother/vo_idle/3.ogg",
+    "res://assets/audio/enemy/rift_mother/vo_idle/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -4,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "enemy_vox",
+   "desc": "rift_mother 목소리 — idle"
+  },
+  "enemy/rift_mother/vo_spot": {
+   "files": [
+    "res://assets/audio/enemy/rift_mother/vo_spot/0.ogg",
+    "res://assets/audio/enemy/rift_mother/vo_spot/1.ogg",
+    "res://assets/audio/enemy/rift_mother/vo_spot/2.ogg",
+    "res://assets/audio/enemy/rift_mother/vo_spot/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "enemy_vox",
+   "desc": "rift_mother 목소리 — spot"
+  },
   "enemy/shardling/attack": {
    "files": [
     "res://assets/audio/enemy/shardling/attack/0.ogg",
@@ -2884,6 +5155,109 @@
    "dist": 28,
    "cat": "enemy_vox",
    "desc": "shardling 목소리 — spot"
+  },
+  "enemy/shot/bolt_end": {
+   "files": [
+    "res://assets/audio/enemy/shot/bolt_end/0.ogg",
+    "res://assets/audio/enemy/shot/bolt_end/1.ogg",
+    "res://assets/audio/enemy/shot/bolt_end/2.ogg",
+    "res://assets/audio/enemy/shot/bolt_end/3.ogg",
+    "res://assets/audio/enemy/shot/bolt_end/4.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 24,
+   "cat": "enemy_act",
+   "desc": "석궁 볼트가 땅·벽에 박힘"
+  },
+  "enemy/shot/bolt_fire": {
+   "files": [
+    "res://assets/audio/enemy/shot/bolt_fire/0.ogg",
+    "res://assets/audio/enemy/shot/bolt_fire/1.ogg",
+    "res://assets/audio/enemy/shot/bolt_fire/2.ogg",
+    "res://assets/audio/enemy/shot/bolt_fire/3.ogg",
+    "res://assets/audio/enemy/shot/bolt_fire/4.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 34,
+   "cat": "enemy_act",
+   "desc": "석궁·수비대 활: 시위 퉁 + 짧은 바람"
+  },
+  "enemy/shot/orb_end": {
+   "files": [
+    "res://assets/audio/enemy/shot/orb_end/0.ogg",
+    "res://assets/audio/enemy/shot/orb_end/1.ogg",
+    "res://assets/audio/enemy/shot/orb_end/2.ogg",
+    "res://assets/audio/enemy/shot/orb_end/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 26,
+   "cat": "enemy_act",
+   "desc": "룬 구슬 터짐: 유리 같은 퍽 + 낮은 울림"
+  },
+  "enemy/shot/orb_fire": {
+   "files": [
+    "res://assets/audio/enemy/shot/orb_fire/0.ogg",
+    "res://assets/audio/enemy/shot/orb_fire/1.ogg",
+    "res://assets/audio/enemy/shot/orb_fire/2.ogg",
+    "res://assets/audio/enemy/shot/orb_fire/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30,
+   "cat": "enemy_act",
+   "desc": "룬 사제 구슬 던짐: 어긋난 룬 음 + 쉭"
+  },
+  "enemy/shot/ray_end": {
+   "files": [
+    "res://assets/audio/enemy/shot/ray_end/0.ogg",
+    "res://assets/audio/enemy/shot/ray_end/1.ogg",
+    "res://assets/audio/enemy/shot/ray_end/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 24,
+   "cat": "enemy_act",
+   "desc": "빛줄기가 닿아 지글거림"
+  },
+  "enemy/shot/ray_fire": {
+   "files": [
+    "res://assets/audio/enemy/shot/ray_fire/0.ogg",
+    "res://assets/audio/enemy/shot/ray_fire/1.ogg",
+    "res://assets/audio/enemy/shot/ray_fire/2.ogg",
+    "res://assets/audio/enemy/shot/ray_fire/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30,
+   "cat": "enemy_act",
+   "desc": "룬 핵 드론 빛줄기: 고대 장치가 짧게 쏨(유리 울림 + 쉬익)"
   },
   "enemy/slaver/attack": {
    "files": [
@@ -3301,6 +5675,112 @@
    "dist": 34,
    "cat": "enemy_vox",
    "desc": "warden 목소리 — spot"
+  },
+  "enemy/xbow/attack": {
+   "files": [
+    "res://assets/audio/enemy/xbow/attack/0.ogg",
+    "res://assets/audio/enemy/xbow/attack/1.ogg",
+    "res://assets/audio/enemy/xbow/attack/2.ogg",
+    "res://assets/audio/enemy/xbow/attack/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_act",
+   "desc": "xbow 공격"
+  },
+  "enemy/xbow/vo_attack": {
+   "files": [
+    "res://assets/audio/enemy/xbow/vo_attack/0.ogg",
+    "res://assets/audio/enemy/xbow/vo_attack/1.ogg",
+    "res://assets/audio/enemy/xbow/vo_attack/2.ogg",
+    "res://assets/audio/enemy/xbow/vo_attack/3.ogg",
+    "res://assets/audio/enemy/xbow/vo_attack/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -1,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "xbow 목소리 — attack"
+  },
+  "enemy/xbow/vo_death": {
+   "files": [
+    "res://assets/audio/enemy/xbow/vo_death/0.ogg",
+    "res://assets/audio/enemy/xbow/vo_death/1.ogg",
+    "res://assets/audio/enemy/xbow/vo_death/2.ogg",
+    "res://assets/audio/enemy/xbow/vo_death/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "xbow 목소리 — death"
+  },
+  "enemy/xbow/vo_hurt": {
+   "files": [
+    "res://assets/audio/enemy/xbow/vo_hurt/0.ogg",
+    "res://assets/audio/enemy/xbow/vo_hurt/1.ogg",
+    "res://assets/audio/enemy/xbow/vo_hurt/2.ogg",
+    "res://assets/audio/enemy/xbow/vo_hurt/3.ogg",
+    "res://assets/audio/enemy/xbow/vo_hurt/4.ogg",
+    "res://assets/audio/enemy/xbow/vo_hurt/5.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -3,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "xbow 목소리 — hurt"
+  },
+  "enemy/xbow/vo_idle": {
+   "files": [
+    "res://assets/audio/enemy/xbow/vo_idle/0.ogg",
+    "res://assets/audio/enemy/xbow/vo_idle/1.ogg",
+    "res://assets/audio/enemy/xbow/vo_idle/2.ogg",
+    "res://assets/audio/enemy/xbow/vo_idle/3.ogg",
+    "res://assets/audio/enemy/xbow/vo_idle/4.ogg"
+   ],
+   "bus": "Voice",
+   "vol": -6,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "xbow 목소리 — idle"
+  },
+  "enemy/xbow/vo_spot": {
+   "files": [
+    "res://assets/audio/enemy/xbow/vo_spot/0.ogg",
+    "res://assets/audio/enemy/xbow/vo_spot/1.ogg",
+    "res://assets/audio/enemy/xbow/vo_spot/2.ogg",
+    "res://assets/audio/enemy/xbow/vo_spot/3.ogg"
+   ],
+   "bus": "Voice",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 28,
+   "cat": "enemy_vox",
+   "desc": "xbow 목소리 — spot"
   },
   "hero/berserker/dash": {
    "files": [
@@ -5387,6 +7867,21 @@
    "cat": "interact",
    "desc": "돌 치우기·빗장 비틀기(힘주는 숨 + 긁힘, 되풀이)"
   },
+  "loot/bag_full": {
+   "files": [
+    "res://assets/audio/loot/bag_full/0.ogg",
+    "res://assets/audio/loot/bag_full/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -3,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "ui",
+   "desc": "가방 가득: 가죽 가방이 꽉 눌림 + 막힘"
+  },
   "loot/drop_common": {
    "files": [
     "res://assets/audio/loot/drop_common/0.ogg",
@@ -7263,6 +9758,21 @@
    "cat": "interact",
    "desc": "귀환 등불(룬 등불) 밝힘: 심지가 확 붙고 유리 속에서 룬 화음"
   },
+  "world/locked": {
+   "files": [
+    "res://assets/audio/world/locked/0.ogg",
+    "res://assets/audio/world/locked/1.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -2,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "interact",
+   "desc": "잠겨 있음: 쇠 빗장 덜컥"
+  },
   "world/npc_greet": {
    "files": [
     "res://assets/audio/world/npc_greet/0.ogg",
@@ -7385,6 +9895,22 @@
    "dist": 30.0,
    "cat": "interact",
    "desc": "룬 돌·비석에 손 댐(손바닥 + 낮은 룬 응답)"
+  },
+  "world/stone_door": {
+   "files": [
+    "res://assets/audio/world/stone_door/0.ogg",
+    "res://assets/audio/world/stone_door/1.ogg",
+    "res://assets/audio/world/stone_door/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 1,
+   "pos": true,
+   "loop": false,
+   "dist": 30,
+   "cat": "interact",
+   "desc": "무거운 돌문이 열림: 긁히며 미끄러짐 + 마지막 쿵"
   },
   "world/taint_clear": {
    "files": [
