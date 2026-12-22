@@ -785,7 +785,7 @@ static func _realize(raw: Dictionary, g: Dictionary, rooms: Array, rng: RandomNu
 		markers.append({"id": "boss_gate", "type": "gate", "at": _v(boss.center - into_boss * (boss.r + 1.0)), "w": 5, "name": "보스방 문"})
 		markers.append({"id": "boss", "type": "reward", "reward": "boss", "at": _v(boss.center), "name": "보스"})
 		if str(g.get("boss_flag", "")) != "":
-			(markers[-1] as Dictionary)["flag"] = str(g["boss_flag"])   # 쓰러뜨리면 켜지는 조건(이야기, g1.3.307)
+			(markers[-1] as Dictionary)["flag"] = str(g["boss_flag"])   # 쓰러뜨리면 켜지는 조건(이야기, g1.3.312)
 		landmarks.append({"id": "boss_altar", "look": "altar", "at": _v(boss.center + into_boss * (boss.r - 4.0)), "r": 2.5, "h": 2.0,
 			"name": str(g.get("altar_name", "심연 제단"))})
 	# 더 아래로(g1.3.61, 세계관 v0.7 「지상 → 여러 지하 → 여러 작은 심연 → 대심연」): 보스방 안쪽 깊은 곳에 아래로 이어지는 균열.
@@ -881,7 +881,7 @@ static func _realize(raw: Dictionary, g: Dictionary, rooms: Array, rng: RandomNu
 	}
 
 
-## 첫 방 벽가의 뚜껑 밀린 석관(g1.3.307, 이야기 「안에서 잠근 문」의 첫 줄이 가리키는 것): 도착한 자리에서 보이는 가까운 벽부터,
+## 첫 방 벽가의 뚜껑 밀린 석관(g1.3.312, 이야기 「안에서 잠근 문」의 첫 줄이 가리키는 것): 도착한 자리에서 보이는 가까운 벽부터,
 ## 통로 쪽과 계단·도착한 자리 둘레는 비운다. 난수를 쓰지 않아 지도의 나머지 모양은 그대로다.
 static func _place_entry_coffins(rooms: Array, areas: Array, props: Array, spawn: Vector2, stair_dir: Vector2, count: int) -> void:
 	var r := rooms[0] as Room
@@ -1517,6 +1517,40 @@ static func _place_lights(rooms: Array, areas: Array, markers: Array, props: Arr
 			"yaw": (n * 67) % 360, "r": 0.8, "h": 1.8, "pool": [light_r, 100.5]})
 		taken.append(best)
 		n += 1
+		if r.role != "boss":
+			continue
+		# 보스 방은 빛 셋(g1.3.303): 하나뿐이면 방의 15%만 밝아 싸움 내내 잠식에 깎였다(길잡이 한 판에 47~74번). 셋 사이를 옮겨 다니며 싸운다.
+		var lit: Array[Vector2] = [best]
+		for more in 2:
+			var far := Vector2.INF
+			var far_d := light_r * 1.5   # 이보다 가까우면 빛이 겹쳐 하나나 다름없음
+			for i in 16:
+				var p2 := r.center + Vector2.from_angle(TAU * i / 16.0) * r.r * 0.55
+				if not _in_room(areas, r.id, p2) or not _in_room(areas, r.id, p2 + (p2 - r.center).normalized() * 1.2):
+					continue
+				var ok := true
+				for t in taken:
+					if not lit.has(t) and p2.distance_to(t) < 4.0:
+						ok = false
+				for lk: int in r.links:   # 들어오고 나가는 길 앞은 비움
+					if absf((p2 - r.center).angle_to((rooms[lk] as Room).center - r.center)) < 0.35:
+						ok = false
+				if not ok:
+					continue
+				var dn := INF
+				for t in lit:
+					dn = minf(dn, p2.distance_to(t))
+				if dn > far_d:
+					far_d = dn
+					far = p2
+			if far == Vector2.INF:
+				break
+			markers.append({"id": "light_%d" % n, "type": "light", "at": _v(far), "r": light_r})
+			props.append({"m": "crystal_cluster_a" if n % 2 == 0 else "crystal_cluster_b", "at": _v(far),
+				"yaw": (n * 67) % 360, "r": 0.8, "h": 1.8, "pool": [light_r, 100.5]})
+			lit.append(far)
+			taken.append(far)
+			n += 1
 
 
 static func _in_room(areas: Array, rid: String, p: Vector2) -> bool:

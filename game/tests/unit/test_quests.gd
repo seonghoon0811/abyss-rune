@@ -364,7 +364,7 @@ func test_last_lampkeeper_speaks() -> void:
 	check(_of(evs, &"enemy_say").size() == 1, "싸움을 열 때 한 마디(%d, 상태 %d)" % [_of(evs, &"enemy_say").size(), orn.state])
 
 
-## q_m04 「안에서 잠근 문」(g1.3.307): 해독가 → 지하 묘소 · 일지 · 묘역의 문지기 → 해독가 · 「그날의 조각」 여덟 칸.
+## q_m04 「안에서 잠근 문」(g1.3.312): 해독가 → 지하 묘소 · 일지 · 묘역의 문지기 → 해독가 · 「그날의 조각」 여덟 칸.
 func test_act1_crypt_quest() -> void:
 	var w := World.new(default_data(), 1, "field_01")
 	var q := w.quests
@@ -458,7 +458,7 @@ func _lines_in(evs: Array[Dictionary], sid: String) -> int:
 	return _of(evs, &"quest_line").filter(func(e: Dictionary) -> bool: return str(e["scene"]) == sid).size()
 
 
-## q_m04b 「허가할 자가 남지 않았다」(g1.3.308): 해독가 → 고원 비석 → 땅 밑 석축의 등불 · 파수병 · 고대 문.
+## q_m04b 「허가할 자가 남지 않았다」(g1.3.314): 해독가 → 고원 비석 → 땅 밑 석축의 등불 · 파수병 · 고대 문.
 func test_act1_vault_door_quest() -> void:
 	for dug: bool in [false, true]:   # 발굴꾼을 풀어 주기 전에도 이야기가 이어진다
 		var w := World.new(default_data(), 1, "field_01")

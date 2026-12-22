@@ -740,7 +740,7 @@ func _bag_records(body: Rect2) -> void:
 		y += 60.0
 
 
-## 「그날의 조각」 여덟 칸(g1.3.307, q_m04 뒤에 열림). 찾은 칸은 금빛 번호, 빈칸은 흐린 홈. 올리면 글. 돌려주는 것 = 다음 줄 높이.
+## 「그날의 조각」 여덟 칸(g1.3.312, q_m04 뒤에 열림). 찾은 칸은 금빛 번호, 빈칸은 흐린 홈. 올리면 글. 돌려주는 것 = 다음 줄 높이.
 func _bag_frags(body: Rect2, y: float) -> float:
 	var list := world.quests.frags()
 	if list.is_empty():

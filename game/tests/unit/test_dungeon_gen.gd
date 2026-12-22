@@ -152,3 +152,30 @@ func test_rift_dark_and_lights() -> void:
 	for i in 60:
 		w2.step(idle)
 	eq(w2.taint, 0.0, "지하는 잠식 없음")
+
+## 작은 심연의 보스 방에는 빛이 둘 넘게 있고 서로 떨어져 있다(g1.3.306) — 빛 사이를 옮겨 다니며 싸운다.
+func test_rift_boss_room_lights() -> void:
+	var bad := PackedStringArray()
+	var three := 0
+	for id: String in ["rift_01_f2", "rift_02_f2"]:
+		var raw: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/maps/%s.json" % id))
+		for s in 12:
+			var gen := DungeonGen.generate(raw, 2000 + s * 613)
+			var room := {}
+			for r: Dictionary in gen["_gen"]["graph"]:
+				if r["role"] == "boss":
+					room = r
+			var c := Vector2(float(room["at"][0]), float(room["at"][1]))
+			var at: Array[Vector2] = []
+			for mk in MapDef.parse(gen).markers_of("light"):
+				var p := MapDef.marker_pos(mk)
+				if p.distance_to(c) < float(room["r"]):
+					for q in at:
+						if p.distance_to(q) < 10.0:
+							bad.append("%s 시드 %d: 빛이 %.1fm로 붙음" % [id, 2000 + s * 613, p.distance_to(q)])
+					at.append(p)
+			if at.size() < 2:
+				bad.append("%s 시드 %d: 보스 방 빛 %d개" % [id, 2000 + s * 613, at.size()])
+			three += 1 if at.size() >= 3 else 0
+	print("  보스 방 빛 셋인 판 %d / 24" % three)
+	eq(bad.size(), 0, "작은 심연 보스 방 빛 둘+ · 서로 10m+ " + "; ".join(bad))

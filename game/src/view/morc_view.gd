@@ -62,7 +62,7 @@ func on_event(e: Dictionary) -> void:
 			_helm.queue_free()
 			_helm = null
 		_helm_t = -1.0
-		if view.model.helm != null:
+		if is_instance_valid(view) and view.model.helm != null:
 			view.model.helm.visible = true
 
 

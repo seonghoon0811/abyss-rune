@@ -483,6 +483,11 @@ func heavy() -> bool:
 	return poise or rank != "normal"
 
 
+## 방을 지키는 보스의 몸(몸가짐이 있는 보스): 화면 위 큰 막대가 이름을 맡고, 쓰러지면 돌로 남는다. 이름 있는 적은 몸가짐이 있어도 아니다.
+func grand() -> bool:
+	return manner != null and rank == "boss"
+
+
 func targetable() -> bool:
 	return state != State.DEAD and state != State.RETURN
 

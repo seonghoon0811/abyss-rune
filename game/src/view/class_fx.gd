@@ -47,7 +47,15 @@ const ZONE_LOOK := {
 	"fire_pillar": [EMBER, GOLD, Color(1.0, 0.5, 0.2), 3.0],
 	"bolt_line": [Color(0.66, 0.6, 1.0), Color(0.9, 0.88, 1.0), Color(0.7, 0.65, 1.0), 0.6],   ## 번개살이 지난 줄(g1.3.294, 연출 전 — 색만)
 	"bolt_net": [Color(0.66, 0.6, 1.0), Color(0.9, 0.88, 1.0), Color(0.7, 0.65, 1.0), 0.8],    ## 번개 그물(번개살 a2)
+	# 활 전직(g1.3.297, 연출 전 — 색만 · 전용 이펙트는 그래픽 작업 때): 광휘의 비 빛기둥·하늘 문 = 화살비 색, 하늘을 매는 시위·어두운 하늘은 그림 없음
+	"light_rain": [GOLD, PALE, Color(1.0, 0.82, 0.55), 1.2],
+	"sky_gate": [GOLD, PALE, Color(1.0, 0.86, 0.6), 2.0],
+	"sky_strings": [PALE, PALE, Color(0.85, 0.9, 1.0), 0.0],
+	"dark_sky": [Color(0.2, 0.2, 0.3), Color(0.3, 0.3, 0.4), Color(0.3, 0.3, 0.45), 0.0],
+	"star_river": [Color(0.8, 0.88, 1.0), Color(1.0, 1.0, 1.0), Color(0.85, 0.9, 1.0), 0.5],
 }
+## 바닥 그림을 그리지 않는 장판(넓이가 화면만 해서 룬 고리로 그리면 판 전체가 금빛이 됨 — 전용 연출 전까지 판정만).
+const ZONE_HIDE := ["sky_strings", "dark_sky", "storm_rain"]
 ## 룬 변화가 남긴 바닥(rune·fire)은 그 계열 색(g1.3.202 — 전엔 모두 금빛 신호탄 색이었다).
 const ELEM_LOOK := {
 	"ember": [EMBER, GOLD, Color(1.0, 0.5, 0.2), 1.6],
@@ -392,7 +400,7 @@ func _sync_zones(dt: float) -> void:
 		var rec: Dictionary = _zones[id]
 		rec["t"] = float(rec["t"]) + dt
 		rec["left"] = float(z["left"])
-		if bool(z.get("follow", false)) or float(z.get("drift", 0.0)) > 0.0:
+		if bool(z.get("follow", false)) or float(z.get("drift", 0.0)) > 0.0 or str(z.get("chase", "")) != "":
 			_move_zone_rec(rec, z["pos"])
 		_tick_zone(rec, dt)
 	for id: int in _zones.keys():
@@ -463,6 +471,7 @@ func _make_zone(z: Dictionary) -> Dictionary:
 	mi.position = Vector3(pos.x, 0.04 + 0.001 * float(int(z["id"]) % 20), pos.y)
 	var dsize := r * 2.0 * (1.0 if str(z["kind"]) != "rain" else 1.08)
 	mi.scale = Vector3(dsize, 1.0, dsize)
+	mi.visible = not ZONE_HIDE.has(str(z["kind"]))
 	add_child(mi)
 	rec["decal"] = mi
 	rec["mat"] = m
