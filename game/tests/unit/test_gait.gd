@@ -65,3 +65,68 @@ func test_big_bosses_walk_instead_of_moonwalking_jog() -> void:
 		check(v.model.current == v._loco[1], "%s: 쫓을 때 걷기(%s)" % [k, v.model.current])
 		v.free()
 	fx.free()
+
+
+func _view(kind: String, id: int, fx: CombatFx) -> EnemyView:
+	var e := Enemy.new()
+	var c: Dictionary = default_data().section("enemies")[kind]
+	e.setup(kind, c, Vector2.ZERO)
+	e.id = id
+	e.state = Enemy.State.CHASE
+	var v := EnemyView.new()
+	v.setup(e, c, fx)
+	return v
+
+
+func test_pack_does_not_march_in_step() -> void:
+	var fx := CombatFx.new()
+	var at: Array[float] = []
+	for id in 3:
+		var v := _view("husk", id + 1, fx)
+		v.enemy.speed_now = v.enemy.walk_speed
+		v._drive_anim(1.0 / 60.0)
+		at.append(v.model.anim.current_animation_position / v.model.anim.current_animation_length)
+		v.free()
+	for i in 3:
+		var gap := absf(at[i] - at[(i + 1) % 3])
+		check(minf(gap, 1.0 - gap) > 0.1, "같은 무리라도 걸음을 떼는 자리가 다르다(%s)" % str(at))
+	fx.free()
+
+
+func test_walk_to_run_keeps_the_same_foot() -> void:
+	var fx := CombatFx.new()
+	var v := _view("husk", 1, fx)
+	var a := v.model.anim
+	v.enemy.speed_now = v.enemy.walk_speed
+	v._drive_anim(1.0 / 60.0)
+	a.seek(a.current_animation_length * 0.4, true)
+	v.enemy.speed_now = v.enemy.run_speed
+	v._drive_anim(1.0 / 60.0)
+	eq(v.model.current, "z_run", "뛰는 속도에서 뛴다")
+	near(a.current_animation_position / a.current_animation_length, 0.4, 0.02, "걷다 뛰어도 내딛던 발이 이어진다")
+	v.free()
+	fx.free()
+
+
+func test_turning_on_the_spot_moves_the_feet() -> void:
+	var fx := CombatFx.new()
+	for kind: String in ["husk", "hound", "raider"]:
+		var v := _view(kind, 1, fx)
+		v.enemy.speed_now = 0.0
+		v.model._turn_rate = 3.0
+		v._drive_anim(1.0 / 60.0)
+		eq(v.model.current, v._loco[1], "%s: 제자리에서 돌 때 발을 옮긴다" % kind)
+		v.model._turn_rate = 0.0
+		v._pivot_t = 0.0
+		v._drive_anim(1.0 / 60.0)
+		eq(v.model.current, v._loco[0], "%s: 다 돌면 선다" % kind)
+		v.free()
+	fx.free()
+
+
+func test_beasts_bend_when_turning() -> void:
+	var fx := CombatFx.new()
+	var v := _view("hound", 1, fx)
+	check(v.model.lean != null and v.model.lean.four, "네발짐승도 앞다리부터 도는 휨이 있다")
+	v.free()
+	fx.free()

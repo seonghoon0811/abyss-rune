@@ -304,6 +304,20 @@ def story_npcs():
     return out
 
 
+GATE_TO_FIRE = [[-5.0, -14.6], [-9.4, -12.2]]   # 문에서 세라 곁까지
+GATE_AT_FIRE = 139
+
+
+def gate_walk(npcs):
+    """문지기(g1.3.303): 수도원의 명부를 들고 오면 불가로 와서 같이 듣고, 다 들으면 문으로 돌아간다. 그동안 문에서는 말을 걸 수 없다."""
+    for d in npcs:
+        if d.get('talk') == 'gatekeeper':
+            d.update(talk_off='q_m03b&!m03b_told',
+                     walks=[dict(on='q_m03b', path=GATE_TO_FIRE, face=GATE_AT_FIRE, anim='lantern'),
+                            dict(on='m03b_told', path=GATE_TO_FIRE[-2::-1] + [d['at']], face=d['face'], anim='lantern')])
+    return npcs
+
+
 def camp_npcs():
     """잿불 야영지 사람들(바이블 3-2 「꺼지지 않는 불 둘레에 모인 방랑자들」, 디아블로4 마을처럼 저마다 할 일을 하는 모습).
     대장장이(모루 앞 망치질) · 모닥불 둘레 셋(앉아 이야기 · 땅에 앉아 쉼) · 상인(수레 옆 팔짱) · 문지기(등불) ·
@@ -1029,7 +1043,7 @@ def field_01():
     props += roadside_props(road, areas, blocks, props)
     # 숲길·언덕길에도 길표 돌탑·순례자의 짐(고리 길은 먼저 간 이가 드문 샛길)
     props += [prop('cairn', along(west, 20, -4.6), 0, r=0.7, h=1.5), prop('traveler_pack', along(east, 36, -4.4), 200, r=0.6, h=0.6)]
-    props += camp_props() + camp_npcs() + camp_outskirts()
+    props += camp_props() + gate_walk(camp_npcs()) + camp_outskirts()
     props += ash_corpses(road, west, east, areas, blocks, props)
     props += old_zone_fantasy()   # g1.3.63: 맨 뒤에 — 길가 소품·재 시체 자리 고르기(앞 소품을 봄)에 끼지 않게
     props += camp_animals()       # g1.3.91: 맨 뒤에 — 앞 소품 자리 고르기를 바꾸지 않게
@@ -1320,7 +1334,8 @@ def under_01():
         dict(id='lamp_u6', type='lamp', at=[36.0, -75.0], r=2.8, name='고대 석축'),
         dict(id='ub1', type='reward', reward='elite_chest', at=[-62.0, -2.0], name='정예 무리 · 묻힌 지하실'),
         dict(id='ub2', type='reward', reward='rune_altar', at=[-34.0, -76.0], name='룬 제단'),
-        dict(id='ub3', type='reward', reward='named', at=[71.0, -70.0], name='네임드'),
+        dict(id='ub3', type='reward', reward='named', at=[75.0, -76.0], name='네임드', need='q_m04b.2', flag='under_warden', foe_name='석축의 파수병', faction='vault',
+             mobs=[['warden', 'named'], ['drone', ''], ['drone', ''], ['resonator', '']]),
     ]
     Z += [
         dict(id='u1', name='꺼진 구멍 아래', areas=['u1_hole', 'u1_u2', 'u1_u5'], safe=7),
@@ -1440,8 +1455,8 @@ DUNGEON_FINDS = {
         stele('묘역 수호 비석', '「망자는 룬과 함께 잠든다. 깨우지 마라.」 그 밑에 다른 손으로 — 「우리가 깨운 게 아니다.」'),
         rubble('무너진 벽감', dict(what='cache', name='벽감 속 석관')),
         rem('순례자의 짐', '엘다라는 이름을 새긴 지팡이. 짐 속 지도에 묘소 아래로 그은 선 하나, 끝에 물음표 — 「빛?」'),
-        stele('봉인된 묘실 문패', '「이 묘실의 망자는 대일몰 전에 묻혔다.」 문패의 룬이 꺼진 뒤로, 그 망자들이 가장 먼저 일어났다.'),
-        rem('묘지기의 등불', '기름이 다 탄 등불과 열쇠 꾸러미. 열쇠 하나가 없다 — 일지에 적힌 대로 문을 안에서 잠근 것이다.'),
+        stele('봉인된 묘실 문패', '「큰물에 간 이들을 이 방에 함께 눕힌다. 관 서른둘.」 관 서른둘의 뚜껑이 모두 안쪽에서 밀려나 있다.'),
+        rem('문 앞의 젊은이', '기름이 다 탄 등불을 쥔 채 문을 보고 앉았다. 옷에 꽂힌 쪽지. 「묘지기님이 나가라고 하셨지만 남았습니다. 혼자서는 문을 못 버팁니다.」'),
     ],
     'dungeon_02': [
         rem('사슬에 묶인 광부', '곡괭이를 쥔 손과 발목이 한 사슬에 묶였다. 사슬은 벽의 룬 광맥으로 이어진다 — 광맥이 사람을 붙잡고 캔 것처럼.'),
@@ -1516,7 +1531,7 @@ def split_floors(d, guardian, f1_end, f2_name, f2_names, f2_finds, f2_records, *
 
 def dungeon_01():
     return dungeon('dungeon_01', '잊힌 지하 묘소', '지하',
-                   '옛 왕국이 죽은 이를 묻던 묘역. 아래에서 스며 오른 뒤틀린 룬에 망자가 일어났다.',
+                   '옛 왕국이 죽은 이를 묻던 묘역. 묻혔던 이들이 일어나 돌아다닌다.',
                    'crypt', '', '묘역의 문지기', '심연 제단',
                    dict(entry='묘소 입구', rest='보스방 앞 쉼터', lamp='묘역 중턱', boss='심연 제단', hall='무너진 대회랑',
                         room=['서쪽 납골실', '뼈 무덤', '침수된 묘실', '기둥 묘실', '부서진 예배실', '무너진 회랑', '봉인된 묘실'],
@@ -1524,9 +1539,9 @@ def dungeon_01():
                    dict(to='rift_01', name='속삭이는 균열로 내려가는 틈'),
                    dict(to='field_01', at=[161.5, -103.5], name='지상으로'),
                    # g1.3.113 뼈대(6단계 월드 설계안 v2 6-3): 바둑판 납골 회랑 — 좁고 곧은 통로, 긴 벽감 회랑 방, 고리 여럿
-                   layout='catacomb', cell=25.0, main_rooms=[8, 9], loops=[2, 4], corridor_w=[3.2, 4.2], room_gap=11.0,
-                   records=[dict(title='묘지기의 일지', text='태양이 떨어진 해, 묻힌 이들이 몸을 일으켰다. 룬이 깃든 뼈는 썩지 않는다. 나는 문을 안에서 잠근다. 누가 이걸 읽는다면 — 나가는 길에 문을 다시 잠가 다오.'),
-                            dict(title='덧새긴 비문', text='「빛을 찾아 아래로 간 순례자 엘다, 여기 잠들다.」 그 밑에 손톱으로 긁은 글씨가 있다. — 아래에도 빛은 없었다.')])
+                   entry_coffins=3, layout='catacomb', cell=25.0, main_rooms=[8, 9], loops=[2, 4], corridor_w=[3.2, 4.2], room_gap=11.0,
+                   records=[dict(title='묘지기의 일지', text='「해가 떨어진 해. 날이 갑자기 어두워지고 땅이 울렸다. 그러더니 관마다 안에서 두드리는 소리가 났다. 전부 한꺼번에. 묻힌 이들이 일어나 돌아다닌다. 말을 걸어도 모른다. 위에는 마을이 있다. 이들이 나가지 못하게 문을 안에서 잠근다. 배가 고프면 마음이 약해질 것 같아 열쇠를 삼켰다. 누가 이걸 읽거든 나갈 때 문을 꼭 다시 잠가 주시오.」'),
+                            dict(title='덧새긴 비문', text='「빛을 찾아 아래로 간 순례자 엘다, 여기 잠들다.」 그 밑에 손톱으로 긁은 글씨가 있다. 「아래에도 빛은 없었다.」')])
 
 
 def dungeon_02():
@@ -1601,9 +1616,9 @@ def floors_01():
         [rem('목이 쉰 사제', '기도문을 새긴 판을 품에 안았다. 판의 마지막 줄만 거꾸로 새겨져 있다 — 「일어나라」.'),
          stele('기사단 묘비', '「왕을 지킨 기사 일곱, 여기 왕의 발치에 눕다.」 묘비 아래 관은 일곱인데, 뚜껑이 열린 것도 일곱이다.'),
          rubble('무너진 납골 벽', dict(what='cache', name='납골 벽 뒤 유골함')),
-         rem('묘지기의 열쇠', '일지에 적힌 잃어버린 열쇠. 손잡이에 마른 피. 문은 안에서 잠긴 게 아니라, 밖에서 잠긴 것이다.')],
+         stele('날을 센 돌', '돌에 금을 그어 날을 셌다. 서른하나에서 멈췄다. 그 밑에 한 줄. 「문은 아직 잠겨 있음.」')],
         [dict(title='납골당 바닥 틈', text='바닥 틈 아래로 불빛이 보인다. 이 아래에 묘소보다 더 오래된 묘역이 있다. 왕실의 문장이 새겨진 계단이 어둠 속으로 이어진다.')],
-        main_rooms=[8, 9])
+        main_rooms=[8, 9], entry_coffins=0, boss_flag='crypt_boss')
 
 
 def floors_02():

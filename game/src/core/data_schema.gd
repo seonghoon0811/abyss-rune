@@ -193,6 +193,7 @@ const BALANCE: Dictionary = {
 		"tempo_by_kind": "dict:num:0.3..3",
 		"moves": "dict:dict",
 		"seqs": "dict:dict",     # 몸마다 네 칸 차례와 단계(g1.3.230) — test_boss_rules가 확인
+		"manners": "dict:dict",  # 기술 사이의 몸가짐(BossManner, g1.3.241) — test_boss_manner가 확인
 		"rules": "dict:dict",    # 그 싸움에만 있는 규칙(BossRules)
 	},
 	"enemies": "dict:dict",
@@ -325,6 +326,7 @@ const MAP: Dictionary = {
 	"zones": "list:dict",
 	"props": "list:dict",
 	"buildings?": "list:dict",   # g1.3.178 안팎이 한 지도인 지상 던전: 벽·지붕을 세울 건물
+	"floors?": "list:dict",      # g1.3.178 지상 던전의 바닥 무늬(제단·고리)
 	"groups?": "list:dict",      # g1.3.201 자리를 옮기는 무리(상단·떠돌이) {id, sites}
 	"gates?": "list:dict",       # g1.3.201 부탁을 풀면 열리는 길 {id, at, r, open}
 	"doors?": "list:dict",       # g1.3.178 반대쪽에서 여는 문·조건 문

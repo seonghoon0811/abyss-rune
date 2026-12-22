@@ -8,7 +8,7 @@ extends RefCounted
 ##  - 빛길(소식 light_trail): 할 일이 바뀐 자리에서 다음 자리 쪽으로 바닥의 룬 홈을 따라 빛이 흐른다. 오래 맴돌면 한 번 더.
 ## 단계가 끝나면 조건 「퀘스트.단계」(q_m01.1), 다 끝나면 「퀘스트」(q_m01)가 켜진다 — 지도의 사람·대화 조건이 이것을 본다.
 
-const KINDS := ["light", "flag", "scene", "happened"]   ## happened = 되찾은 구역·부순 우리(World.happened)
+const KINDS := ["light", "flag", "scene", "happened", "reach", "read"]   ## happened = 되찾은 구역·부순 우리(World.happened) · reach = 그 지도에 발을 들임 · read = 남은 기록을 읽음
 const START_WAIT := 1.2        ## 지도에 들어선 뒤 첫 말까지(초)
 
 var w: World
@@ -19,6 +19,10 @@ var done: Dictionary = {}
 var said: Dictionary = {}      ## 끝난(또는 지나친) 장면
 var scene: String = ""         ## 지금 나오는 장면
 var line_i: int = -1
+var _lines: Array = []   ## 지금 장면의 말(조건에 맞는 것만)
+var _rest := 0.0          ## 한 퀘스트의 이야기가 끝나고 다음 퀘스트 이야기가 이어지기까지 쉬는 틈(초)
+var _last_quest := ""
+const QUEST_REST := 7.0
 var _line_t: float = 0.0       ## 지금 줄이 끝날 때까지
 var _gap: float = 0.0
 var _map_t: float = 0.0        ## 이 지도에 들어선 뒤 지난 시간
@@ -57,10 +61,41 @@ func todo() -> String:
 ## 할 일이 있는 자리. 다른 지도에 있거나 할 일이 없으면 Vector2.INF.
 func target_pos() -> Vector2:
 	var st := step_now()
-	if st.is_empty() or str(st["map"]) != w.map.id:
+	if st.is_empty():
 		return Vector2.INF
+	if str(st["map"]) != w.map.id:
+		return _way_out(str(st["map"]))
 	var o := offer()
 	return spot(str(st["target"])) if o.is_empty() else spot(str(o["who"]))
+
+
+var _ways: Dictionary = {}     ## "퀘스트/지금 지도/갈 지도" → 나갈 출입구 자리
+
+
+## 할 일이 다른 지도에 있으면 그리로 나가는 출입구(g1.3.303). 퀘스트의 maps에 적힌 지도 사이에서만 찾는다. 길이 없으면 INF.
+func _way_out(to_map: String) -> Vector2:
+	var key := "%s/%s/%s" % [cur, w.map.id, to_map]
+	if not _ways.has(key):
+		_ways[key] = _find_way(w.map.id, to_map, (cfg["quests"][cur] as Dictionary).get("maps", []))
+	return _ways[key]
+
+
+func _find_way(from: String, to_map: String, maps: Array) -> Vector2:
+	if not maps.has(from):
+		return Vector2.INF
+	var seen := {from: Vector2.INF}   # 지도 → 처음 나간 출입구
+	var queue: Array[String] = [from]
+	while not queue.is_empty():
+		var at: String = queue.pop_front()
+		for mk in w.data.map(at).markers_of("exit"):
+			var to := str(mk.get("to", ""))
+			if seen.has(to) or not maps.has(to) or bool(mk.get("drop", false)):
+				continue
+			seen[to] = MapDef.marker_pos(mk) if at == from else seen[at]
+			if to == to_map:
+				return seen[to]
+			queue.append(to)
+	return Vector2.INF
 
 
 ## 표식 id 또는 사람 talk 키의 자리(지금 지도). 없으면 Vector2.INF.
@@ -158,7 +193,25 @@ func _is_done(st: Dictionary) -> bool:
 			return said.has(str(st["scene"]))
 		"happened":
 			return w.happened(str(st["key"]), str(st["map"]))
+		"reach":
+			return w.visited.has(str(st["map"]))
+		"read":
+			return w.records_read.has(str(st["map"]) + "/" + str(st["target"]))
 	return false
+
+
+## 「그날의 조각」 여덟 칸(q_m04 뒤 기록 창에 보임): [{title, text, got}]. 아직 안 열렸으면 빈 목록.
+func frags() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var f: Dictionary = cfg.get("frags", {})
+	if f.is_empty() or not w.flags.has(str(f["open"])):
+		return out
+	for i in int(f["count"]):
+		var have: Array = f["list"]
+		var fr: Dictionary = have[i] if i < have.size() else {}
+		var got := not fr.is_empty() and w.flags.has(str(fr["flag"]))
+		out.append({"title": str(fr["title"]) if got else "빈칸", "text": str(fr["text"]) if got else str(f["blank"]), "got": got})
+	return out
 
 
 func _finish_step() -> void:
@@ -214,6 +267,7 @@ func quiet() -> bool:
 
 func _tick_scene() -> void:
 	if scene == "":
+		_rest = maxf(0.0, _rest - w.dt)
 		if _map_t >= START_WAIT and w.talking == "" and quiet():
 			_try_start()
 		return
@@ -225,7 +279,7 @@ func _tick_scene() -> void:
 			_gap = float(cfg["line"]["gap"])
 		return
 	_gap -= w.dt
-	var lines: Array = sc["lines"]
+	var lines := _lines
 	var far := w.player.pos.distance_to(spot(str(sc["at"]))) > float(sc["fold"])
 	if line_i + 1 >= lines.size() or far or not NpcTalk.need_ok(str(sc["need"]), w, ""):
 		_end_scene()
@@ -241,6 +295,8 @@ func _try_start() -> void:
 		var sc: Dictionary = cfg["scenes"][id]
 		if said.has(id) or str(sc["map"]) != w.map.id or not NpcTalk.need_ok(str(sc["need"]), w, ""):
 			continue
+		if _rest > 0.0 and str(sc["quest"]) != _last_quest:
+			continue
 		var d := w.player.pos.distance_to(spot(str(sc["at"])))
 		if d <= float(sc["r"]):
 			_begin(id)
@@ -250,9 +306,19 @@ func _try_start() -> void:
 
 
 func _begin(id: String) -> void:
+	_lines = lines_of(id)
+	if _lines.is_empty():
+		_close(id)
+		return
 	scene = id
 	line_i = 0
-	_say((cfg["scenes"][id]["lines"] as Array)[0])
+	_say(_lines[0])
+
+
+## 그 장면에서 지금 할 말(셋째 칸 = 조건: 아직 야영지에 없는 사람의 말은 뺀다).
+func lines_of(id: String) -> Array:
+	return (cfg["scenes"][id]["lines"] as Array).filter(func(ln: Array) -> bool:
+		return ln.size() < 3 or NpcTalk.need_ok(str(ln[2]), w, ""))
 
 
 func _say(ln: Array) -> void:
@@ -269,6 +335,8 @@ func _end_scene() -> void:
 	var id := scene
 	_stop_scene()
 	_close(id)
+	_rest = QUEST_REST
+	_last_quest = str(cfg["scenes"][id]["quest"])
 	if bool((cfg["scenes"][id] as Dictionary).get("trail", false)):
 		_trail_in = 0.1
 
@@ -441,7 +509,9 @@ static func check(cfg: Dictionary, data: GameData) -> PackedStringArray:
 		if float(sc.get("fold", 0.0)) <= float(sc.get("r", 0.0)):
 			bad.append(at + ": fold는 r보다 커야 함")
 		for ln: Array in sc.get("lines", []):
-			if ln.size() != 2 or (str(ln[0]) != "-" and not (cfg.get("names", {}) as Dictionary).has(str(ln[0]))):
+			if ln.size() == 3:
+				bad.append_array(NpcTalk._check_need(str(ln[2]), at))
+			if not ln.size() in [2, 3] or (str(ln[0]) != "-" and not (cfg.get("names", {}) as Dictionary).has(str(ln[0]))):
 				bad.append(at + ": 말하는 사람 이름 없음 '%s'" % str(ln))
 			elif str(ln[1]).length() > int(cfg.get("text_max", 130)):
 				bad.append(at + ": 말이 너무 김(%d자)" % str(ln[1]).length())

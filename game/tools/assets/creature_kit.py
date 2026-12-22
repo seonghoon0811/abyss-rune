@@ -24,6 +24,7 @@ from mathutils import Euler, Matrix, Quaternion, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ghoul_assemble as G  # noqa: E402
+import rift_clips  # noqa: E402
 
 FPS = 30
 
@@ -164,8 +165,8 @@ class Mesh:
 
 # ------------------------------------------------------------------ 동작 도구
 
-def _action(arm, name: str, length: float, keys: dict) -> None:
-    """keys: {뼈: [(시간, 회전 오일러(도) 또는 None, 위치 또는 None, 크기 또는 None), ...]} — 모든 뼈 키는 쉬는 자세 기준."""
+def _action(arm, name: str, length: float, keys: dict, local: bool = False) -> None:
+    """local = 옮김이 이미 뼈 지역 축이다. keys: {뼈: [(시간, 회전 오일러(도) 또는 None, 위치 또는 None, 크기 또는 None), ...]} — 모든 뼈 키는 쉬는 자세 기준."""
     act = bpy.data.actions.new(name)
     arm.animation_data_create()
     arm.animation_data.action = act
@@ -182,7 +183,7 @@ def _action(arm, name: str, length: float, keys: dict) -> None:
             if up and not isinstance(rot, Quaternion):
                 if rot is not None:
                     rot = (rot[0], rot[2], -rot[1])
-                if loc is not None:
+                if loc is not None and not local:
                     loc = (loc[0], loc[2], -loc[1])
             f = 1 + round(t * FPS)
             frames.add(f)
@@ -473,7 +474,9 @@ def build_rift_mother(out: str) -> None:
     angs = [-35, 0, 35, 145, 180, 215]   # 오른쪽 셋(−x는 왼쪽) → x = cos
     bones = [("root", None, (0, 0, 0), (0, 0, 0.3)), ("body", "root", (0, 0, 0.75), (0, 0, 1.05)),
              ("abdomen", "body", (0, 0.35, 0.8), (0, 1.2, 0.95)), ("head", "body", (0, -0.45, 0.8), (0, -0.85, 0.8)),
-             ("claw_l", "head", (0.25, -0.6, 0.75), (0.4, -1.25, 0.55)), ("claw_r", "head", (-0.25, -0.6, 0.75), (-0.4, -1.25, 0.55))]
+             # 낫팔(g1.3.245): 어깨 → 높이 선 팔꿈치 → 앞으로 내리꽂히는 결정 낫(끝이 뼈 끝)
+             ("arm_l", "body", (0.26, -0.42, 0.86), (0.6, -0.72, 1.32)), ("claw_l", "arm_l", (0.6, -0.72, 1.32), (0.34, -1.5, 0.5)),
+             ("arm_r", "body", (-0.26, -0.42, 0.86), (-0.6, -0.72, 1.32)), ("claw_r", "arm_r", (-0.6, -0.72, 1.32), (-0.34, -1.5, 0.5))]
     legs = []
     for i, a in enumerate(angs):
         t = math.radians(a)
@@ -490,15 +493,33 @@ def build_rift_mother(out: str) -> None:
     for k in range(5):   # 등줄기 결정
         y = -0.35 + k * 0.17
         m.shard((rng.uniform(-0.05, 0.05), y, 1.02), 0.3 + 0.05 * (k % 2), 0.06, (rng.uniform(-0.3, 0.3), 0.3, 1), 1, rng)
+    for i in range(3):
+        for j in (-1, 0, 1):
+            a = j * 0.75
+            y = -0.42 + 0.22 * i
+            m.petal((math.sin(a) * 0.36, y, 0.8 + math.cos(a) * 0.27), (math.sin(a) * 0.45, y + 0.34, 0.8 + math.cos(a) * 0.34), 0.17, 0.035, 3)
     m.done("Mother_Body")
     m = Mesh(arm, "abdomen", mats)
-    m.ellipsoid((0, 0.85, 0.95), (0.62, 0.78, 0.55), 0, seg=20)          # 부푼 배
-    for k in range(7):   # 알주머니(자주 빛) — 배 옆·뒤에 반쯤 묻힘
-        t = rng.uniform(-2.4, 2.4)
-        p = Vector((math.sin(t) * 0.55, 0.85 + math.cos(t) * 0.55, 0.85 + rng.uniform(-0.15, 0.25)))
-        r = rng.uniform(0.12, 0.2)
-        m.ellipsoid(tuple(p), (r, r, r * 1.1), 2, seg=10)
-    for k in range(9):   # 배를 뚫고 솟은 결정
+    mid, rad = Vector((0, 0.85, 0.95)), Vector((0.56, 0.76, 0.48))
+    m.ellipsoid(mid, rad, 0, seg=20)          # 부푼 배
+
+    def skin(a: float, b: float, k: float = 1.0) -> Vector:
+        """배 겉의 점: a = 등줄기에서 옆으로 돈 각, b = 앞(0)에서 뒤(π)로."""
+        return mid + Vector((math.sin(a) * math.sin(b) * rad.x, -math.cos(b) * rad.y, math.cos(a) * math.sin(b) * rad.z)) * k
+    for i in range(6):   # 겹쳐 덮은 등딱지(g1.3.245): 줄마다 어긋나고, 끝이 들려 그 틈으로 살이 보인다
+        b0 = 0.42 + 0.4 * i
+        n = 5 if i % 2 == 0 else 4
+        for j in range(n):
+            a = (j - (n - 1) / 2) * 0.52
+            m.petal(skin(a, b0, 1.0), skin(a * 1.05, b0 + 0.66, 1.12), 0.27, 0.035, 3)
+    for k in range(9):   # 배 아래와 옆에 매달린 알주머니: 살빛, 그 가운데 셋만 속이 비친다
+        a = (1.75 + 0.3 * (k % 3)) * (1 if k % 2 else -1)
+        q = skin(a, 1.2 + 0.18 * k, 1.0)
+        r = rng.uniform(0.1, 0.16)
+        m.ellipsoid(tuple(q), (r, r * 1.1, r), 0, seg=10)
+        if k % 3 == 0:
+            m.ellipsoid(tuple(q + (q - mid).normalized() * r * 0.75), (r * 0.42, r * 0.42, r * 0.42), 2, seg=8)
+    for k in range(7):   # 배를 뚫고 솟은 결정
         t = rng.uniform(0, math.tau)
         d = Vector((math.cos(t) * 0.8, math.sin(t) * 0.8, 1.0)).normalized()
         m.shard(Vector((0, 0.85, 0.95)) + Vector((d.x * 0.5, d.y * 0.6, d.z * 0.45)), rng.uniform(0.35, 0.65), 0.08, d, 1, rng)
@@ -509,13 +530,27 @@ def build_rift_mother(out: str) -> None:
         for k in range(3):
             m.ellipsoid((sx * (0.09 + 0.05 * k), -0.83 + 0.03 * k, 0.88 - 0.02 * k), (0.025, 0.02, 0.018), 2, seg=8)
     m.shard((0, -0.6, 0.95), 0.35, 0.05, (0, -0.4, 1), 1, rng)
+    for sx in (1, -1):   # 큰턱과 뒤로 누운 뿔
+        m.shard((sx * 0.1, -0.8, 0.72), 0.3, 0.035, (-sx * 0.25, -1, -0.7), 1, rng)
+        m.shard((sx * 0.17, -0.76, 0.74), 0.2, 0.028, (sx * 0.2, -1, -0.5), 1, rng)
+        m.shard((sx * 0.14, -0.55, 0.95), 0.42, 0.04, (sx * 0.55, 0.7, 0.8), 1, rng)
+        m.petal((sx * 0.06, -0.78, 0.96), (sx * 0.16, -0.42, 1.0), 0.13, 0.03, 3)
     m.done("Mother_Head")
     for s, sx in (("l", 1), ("r", -1)):
-        b = arm.data.bones[f"claw_{s}"]
+        a, b = arm.data.bones[f"arm_{s}"], arm.data.bones[f"claw_{s}"]
+        m = Mesh(arm, f"arm_{s}", mats)
+        m.ellipsoid(a.head_local, (0.13, 0.13, 0.12), 0, seg=12)
+        m.capsule(a.head_local, a.tail_local, 0.1, 0.075, 0, 10)
+        m.shard(a.tail_local, 0.3, 0.05, (sx * 0.5, 0.5, 1), 1, rng)
+        m.done(f"Mother_Arm_{s}")
         m = Mesh(arm, f"claw_{s}", mats)
-        m.capsule(b.head_local, b.tail_local, 0.09, 0.05, 0, 10)
-        m.shard(b.tail_local, 0.55, 0.07, (sx * 0.2, -1, -0.5), 1, rng)
-        m.shard(b.head_local.lerp(b.tail_local, 0.5), 0.25, 0.04, (sx, -0.3, 0.5), 1, rng)
+        h, t = b.head_local, b.tail_local
+        d = (t - h).normalized()
+        m.ellipsoid(h, (0.09, 0.09, 0.09), 0, seg=10)
+        m.capsule(h, h.lerp(t, 0.42), 0.085, 0.07, 0, 10)
+        m.shard(h.lerp(t, 0.3), (t - h).length * 0.7, 0.085, d, 1, rng)          # 낫날: 끝이 뼈 끝과 맞는다
+        for k in range(3):   # 날 안쪽의 톱니
+            m.shard(h.lerp(t, 0.42 + 0.14 * k), 0.17 - 0.03 * k, 0.03, (-sx * 0.5, 0.5, -0.9), 1, rng)
         m.done(f"Mother_Claw_{s}")
     for i in range(6):
         a = arm.data.bones[f"leg_{i}_a"]
@@ -532,20 +567,14 @@ def build_rift_mother(out: str) -> None:
     breathe = lambda ph: ((0, 0, 0), None, 1.0 + 0.04 * math.sin(ph * math.tau))  # noqa: E731
     k_idle = {"body": _loop(8, 2.4, lambda ph: ((2 * math.sin(ph * math.tau), 0, 0), (0, 0, 0.03 * math.sin(ph * math.tau)), None)),
               "abdomen": _loop(8, 2.4, breathe),
-              "claw_l": _loop(8, 2.4, lambda ph: ((6 * math.sin(ph * math.tau), 0, 4), None, None)),
-              "claw_r": _loop(8, 2.4, lambda ph: ((6 * math.sin(ph * math.tau + 1), 0, -4), None, None))}
+              "arm_l": _loop(8, 2.4, lambda ph: ((6 * math.sin(ph * math.tau), 0, 4), None, None)),
+              "arm_r": _loop(8, 2.4, lambda ph: ((6 * math.sin(ph * math.tau + 1), 0, -4), None, None))}
     _action(arm, "z_idle", 2.4, k_idle)
     # 세 다리씩 번갈아(곤충 세발 걸음) — 발끝 결정 침이 땅에 박힌 채 밀린다(g1.3.219 IK, 보폭 걷기 0.77·뛰기 1.95m/s)
     for name, L, st, lift, duty in (("z_walk", 1.1, 0.55, 0.16, 0.65), ("z_run", 0.7, 0.75, 0.24, 0.55)):
         kw = _gait_ik(arm, names, L, st, lift, duty, [0.5 * g for g in groups], 0.04)
         kw["abdomen"] = _loop(8, L, lambda ph: ((3 * math.sin(ph * math.tau * 2), 4 * math.sin(ph * math.tau), 0), None, None))
         _action(arm, name, L, kw)
-    # 집게 내려찍기: 앞을 들었다(0.6초) 두 집게로 땅을 찍음(0.85초) — 큰 몸 보스의 기본 공격
-    ks = {"body": [(0, (0, 0, 0), (0, 0, 0), None), (0.6, (-18, 0, 0), (0, 0.12, 0.15), None), (0.85, (12, 0, 0), (0, -0.15, -0.05), None),
-                   (1.5, (0, 0, 0), (0, 0, 0), None)],
-          "claw_l": [(0, (0, 0, 0), None, None), (0.6, (-55, 0, 15), None, None), (0.85, (35, 0, 0), None, None), (1.5, (0, 0, 0), None, None)],
-          "claw_r": [(0, (0, 0, 0), None, None), (0.6, (-55, 0, -15), None, None), (0.85, (35, 0, 0), None, None), (1.5, (0, 0, 0), None, None)]}
-    _action(arm, "atk_slam", 1.5, ks)
     # 낳기: 배를 떨며 부풀림(공명체를 낳는 기술 — 전투 스레드가 보스 기술에 쓸 수 있게)
     _action(arm, "atk_spawn", 1.4, {"abdomen": [(i * 0.1, (4 * (-1) ** i, 0, 0), None, 1.0 + 0.1 * math.sin(i / 14 * math.pi)) for i in range(15)],
                                     "body": [(0, (0, 0, 0), None, None), (0.7, (8, 0, 0), None, None), (1.4, (0, 0, 0), None, None)]})
@@ -557,6 +586,7 @@ def build_rift_mother(out: str) -> None:
         for i in range(6):
             kd[f"leg_{i}_a"] = [(0, (0, 0, 0), None, None), (0.6, (-30, 0, 0), None, None), (1.6, (-60, 0, 10), None, None)]
         _action(arm, name, 1.6, kd)
+    rift_clips.build(arm, _action)
     _export(arm, os.path.join(out, "rift_mother.glb"))
 
 

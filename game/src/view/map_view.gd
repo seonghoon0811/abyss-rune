@@ -3053,6 +3053,8 @@ func _build_pools() -> void:
 func tick_npcs(focus: Vector3) -> void:
 	var now := Time.get_ticks_msec() * 0.001
 	_say_clock += clampf(get_process_delta_time(), 0.0, 0.1)
+	if hush:
+		_hush_end = _say_clock + 3.0   # 이야기가 막 끝난 자리에서 바로 혼잣말로 넘어가지 않는다(g1.3.303)
 	_tick_walks(focus, clampf(get_process_delta_time(), 0.0, 0.05))
 	for i in npcs.size():
 		var cm := npcs[i]
@@ -3062,7 +3064,7 @@ func tick_npcs(focus: Vector3) -> void:
 		if cm.visible != near:
 			cm.visible = near
 			cm.anim.active = near
-		if near and not hush and not _leaving(i) and not marked.has(_npc_talk[i]) and _say_who < 0 and i != _talk_i and not _npc_lines[i].is_empty() and _say_clock >= _npc_say_next[i]:
+		if near and not hush and _say_clock >= _hush_end and not _leaving(i) and not marked.has(_npc_talk[i]) and _say_who < 0 and i != _talk_i and not _npc_lines[i].is_empty() and _say_clock >= _npc_say_next[i]:
 			var flat := Vector2(cm.position.x - focus.x, cm.position.z - focus.z)
 			if flat.length_squared() < SAY_R * SAY_R:
 				_start_say(i)
@@ -3161,7 +3163,7 @@ func _tick_say() -> void:
 	if _say_who < 0:
 		return
 	_say_t -= clampf(get_process_delta_time(), 0.0, 0.1)
-	if _say_t <= 0.0 or not npcs[_say_who].visible or marked.has(_npc_talk[_say_who]):
+	if _say_t <= 0.0 or hush or _leaving(_say_who) or not npcs[_say_who].visible or marked.has(_npc_talk[_say_who]):   # 이야기가 시작되면 하던 혼잣말을 거둔다
 		_say_who = -1
 
 
@@ -3191,6 +3193,7 @@ func speaker_head(who: String) -> Vector3:
 ## 화면 밖(20m 밖)이면 빨리 가서, 먼저 도착한 내 앞에 갑자기 나타나지 않는다. 지도를 처음 그릴 때와 저장을 불러올 때는 끝자리에 바로 선다.
 const WALK_SPEED := 1.75
 const WALK_UNSEEN := 9.0
+var _hush_end := 0.0
 var _walks: Dictionary = {}   ## 사람 번호 → {leg: 끝낸 길 수, todo: 켜진 길 수, pts, k}
 
 

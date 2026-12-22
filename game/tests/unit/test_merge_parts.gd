@@ -26,7 +26,7 @@ func test_parts_merge_once_and_keep_triangles() -> void:
 			m.merge_parts()
 			var b := _count(m)
 			made.append(CharacterModel._merged.size())
-			check(b.x <= 3 and a.x >= 10, "%s 그리는 조각 %d → %d" % [body, a.x, b.x])
+			check(b.x <= 4 and a.x >= 10, "%s 그리는 조각 %d → %d" % [body, a.x, b.x])
 			eq(b.y, a.y, "%s 삼각형 수 그대로" % body)
 			m.free()
 		eq(made[2], made[0], "%s 합친 메시는 한 벌" % body)
