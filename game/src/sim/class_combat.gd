@@ -332,15 +332,26 @@ func _proj_finish(pr: Dictionary) -> void:
 	w.mods.on_proj_end(pr, end_at)
 
 
+## 세쌍별(샛별 저격 a): 나란히 난 별들이 이 시간(초) 안에는 서로 다른 적을 고른다. 적이 모자라면 같은 적에게 겹친다.
+const STAR_SHARE := 1.0
+var _star_took := {}
+
 ## 샛별 저격: 꿰뚫은 적 가운데 가장 단단한 적(생명 최대가 가장 큰 적, 같으면 나중에 맞은 적)에게서 별이 터진다.
 ## 아무도 못 맞혔으면 끝난 자리. then이 있으면(초신성) 그 판정이 마지막. 돌려줌: 터진 자리.
 func _star_burst(pr: Dictionary) -> Vector2:
 	var st: Dictionary = pr["star"]
 	var best: Enemy = null
+	var best_free := false
 	for id: Variant in (pr["hit"] as Dictionary):
 		var e := w.enemy_by_id(int(id))
-		if e != null and e.targetable() and (best == null or e.hp_max >= best.hp_max):
+		if e == null or not e.targetable():
+			continue
+		var free: bool = w.time - float(_star_took.get(e.id, -99.0)) > STAR_SHARE   # 나란히 난 다른 별이 아직 안 고른 적부터
+		if best == null or (free and not best_free) or (free == best_free and e.hp_max >= best.hp_max):
 			best = e
+			best_free = free
+	if best != null:
+		_star_took[best.id] = w.time
 	var at: Vector2 = best.pos if best != null else pr["pos"]
 	var q: Dictionary = st.duplicate(true)
 	q["shape"] = "circle"
