@@ -34,7 +34,7 @@ var draw_ms := 0.0
 var gpu_ms := 0.0
 var draws := 0           ## 마지막 프레임 그리기 호출 수(웹은 호출마다 브라우저 비용이 커서 fps를 좌우한다)
 var _banner_t: float = 0.0
-var _notice_dy := 0.0       ## 알림 띠가 머리 위 표시를 비켜 옮겨 간 높이(g1.3.282)
+var _notice_dy := 0.0       ## 알림 띠가 머리 위 표시를 비켜 옮겨 간 높이(g1.3.284)
 var minimap: Minimap
 var bar: ActionBar
 var target: TargetFrame
@@ -796,7 +796,7 @@ func show_banner(text: String, priority: int = 0) -> void:
 	_banner_pri = priority
 
 
-## 지역 이름·설명 줄이 머리 위 느낌표·물음표와 겹치면 띠가 위나 아래로 비켜 준다(g1.3.282). 표시는 늘 제자리에 보인다.
+## 지역 이름·설명 줄이 머리 위 느낌표·물음표와 겹치면 띠가 위나 아래로 비켜 준다(g1.3.284). 표시는 늘 제자리에 보인다.
 func _dodge_marks(delta: float) -> void:
 	var a := maxf(_banner.modulate.a, _about.modulate.a)
 	if _banner_t <= 0.0 and _about_t <= 0.0 or speech.view == null or speech.view.camera == null:

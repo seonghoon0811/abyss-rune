@@ -174,7 +174,7 @@ func test_trail_length() -> void:
 	check(p.size() == 3 and p[2].is_equal_approx(Vector2(10, 14)), "빛길 24m에서 자름 %s" % p)
 
 
-## 지역 이름 띠는 머리 위 표시와 겹치면 비켜 준다(g1.3.282). 빈 자리가 없으면 제자리.
+## 지역 이름 띠는 머리 위 표시와 겹치면 비켜 준다(g1.3.284). 빈 자리가 없으면 제자리.
 func test_notice_dodges_marks() -> void:
 	var band := Rect2(650, 112, 300, 92)
 	var none: Array[Rect2] = []
