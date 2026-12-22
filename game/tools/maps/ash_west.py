@@ -660,7 +660,7 @@ def build(b, map_id='ash_01'):
         dict(id='camp', look='camp_gate', at=[0.9, -12], size=[2.6, 6.4], h=5, yaw=90, solid=False, name='잿불 야영지'),
         dict(id='camp_n', look='camp_gate', at=[-4.0, -27.6], size=[6.4, 2.6], h=5, yaw=180, solid=False, name='잿불 야영지 북문'),
         dict(id='camp_s', look='camp_gate', at=[-13.5, 1.6], size=[6.4, 2.6], h=5, yaw=0, solid=False, name='잿불 야영지 남문')]
-    # 「대답하는 불」(g1.3.329): 다리를 등지고 선 죽은 군사 열, 봉화를 보고 야영지에서 온 세 사람
+    # 「대답하는 불」(g1.3.337): 다리를 등지고 선 죽은 군사 열, 봉화를 보고 야영지에서 온 세 사람
     s.markers.append(dict(id='w_watchdead', type='reward', reward='watch', at=[516.0, -49.0], name='등진 병사들', faction='post', need='m02b_ask&!orban',
                           stand=dict(cols=5, gap=1.7, face=-20), mobs=[['garrison_husk', '']] * 10))
     s.props += b.outpost_npcs(POST)

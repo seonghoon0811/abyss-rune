@@ -575,7 +575,7 @@ func test_vault_door_locked_until_quest() -> void:
 	check(_of(_run(w2, 0.3), &"exit_used").size() == 1, "퀘스트를 마치면 열린다")
 
 
-## 1막 q_m02b 「대답하는 불」(g1.3.329): 문 → 왕의 다리 비석 → 봉화지기의 일지 → 오르반 → 불 둘 → 문지기가 온다.
+## 1막 q_m02b 「대답하는 불」(g1.3.337): 문 → 왕의 다리 비석 → 봉화지기의 일지 → 오르반 → 불 둘 → 문지기가 온다.
 func test_act1_beacon_quest() -> void:
 	World.spawn_default = true
 	var w := World.new(default_data(), 1, "ash_01")

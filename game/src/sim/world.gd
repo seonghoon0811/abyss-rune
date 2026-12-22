@@ -1459,7 +1459,7 @@ func letter_found(how: String, info: Dictionary) -> void:
 		var gt: Dictionary = lt.get("get", {})
 		if str(gt.get("how", "")) != how:
 			continue
-		var here := false   # 같은 글자가 적힌 다른 자리(also, g1.3.329: 살별 = 왕의 다리 비석 · 목책의 비석 조각)
+		var here := false   # 같은 글자가 적힌 다른 자리(also, g1.3.337: 살별 = 왕의 다리 비석 · 목책의 비석 조각)
 		for a: Dictionary in gt.get("also", []):
 			here = here or (str(a["map"]) == base_map_id(map.id) and str(a["id"]) == str(info.get("id", "")))
 		if not here and gt.has("map") and str(gt["map"]) != base_map_id(map.id):   # 던전 두 층은 한 곳으로 친다
@@ -1677,7 +1677,7 @@ func _loose_all(boss: Enemy) -> void:
 		_on_kill(o, Vector2.ZERO)
 
 
-## 봉화지기가 교대를 받으면 그가 부리던 죽은 군사들도 창을 내려놓는다(g1.3.329, 대본 q_m02b). 이 지도의 같은 편 모두.
+## 봉화지기가 교대를 받으면 그가 부리던 죽은 군사들도 창을 내려놓는다(g1.3.337, 대본 q_m02b). 이 지도의 같은 편 모두.
 func _stand_down(boss: Enemy) -> void:
 	for o: Enemy in enemies.duplicate():
 		if o == boss or not o.alive or o.state == Enemy.State.DEAD or not _same_watch(boss, o):
