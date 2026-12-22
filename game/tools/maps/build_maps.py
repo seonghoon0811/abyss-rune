@@ -1467,7 +1467,7 @@ def dungeon_01():
                    dict(to='rift_01', name='속삭이는 균열로 내려가는 틈'),
                    dict(to='field_01', at=[161.5, -103.5], name='지상으로'),
                    # g1.3.113 뼈대(6단계 월드 설계안 v2 6-3): 바둑판 납골 회랑 — 좁고 곧은 통로, 긴 벽감 회랑 방, 고리 여럿
-                   layout='catacomb', cell=25.0, main_rooms=[8, 9], loops=[2, 4], corridor_w=[3.2, 4.2],
+                   layout='catacomb', cell=25.0, main_rooms=[8, 9], loops=[2, 4], corridor_w=[3.2, 4.2], room_gap=11.0,
                    records=[dict(title='묘지기의 일지', text='태양이 떨어진 해, 묻힌 이들이 몸을 일으켰다. 룬이 깃든 뼈는 썩지 않는다. 나는 문을 안에서 잠근다. 누가 이걸 읽는다면 — 나가는 길에 문을 다시 잠가 다오.'),
                             dict(title='덧새긴 비문', text='「빛을 찾아 아래로 간 순례자 엘다, 여기 잠들다.」 그 밑에 손톱으로 긁은 글씨가 있다. — 아래에도 빛은 없었다.')])
 
