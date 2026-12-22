@@ -418,6 +418,17 @@ func on_zone_end(z: Dictionary) -> void:
 	_end_point(fr, z["pos"], ref, z["key"], {"radius": float(z["r"])}, Vector2.RIGHT)
 
 
+## 지팡이 장치(StaffArts)가 끝난 자리: 룬 변화 「끝」을 그 자리에(빛 줄기 끝 · 큰 진 · 문장의 마침표 · 글자 폭풍 가운데).
+func end_here(k: StringName, at: Vector2, ref: float, dir: Vector2) -> void:
+	var fr := fam(k)
+	if fr.is_empty() or str(fr.get("when", "")) != "end":
+		return
+	if str(fr.get("eff", "")) == "delay_hit":
+		_delay_all(fr, k)
+		return
+	_end_point(fr, at, maxf(ref, 0.5), k, {}, dir)
+
+
 ## 문자가 읽혀 터짐(점등사 된서리·잉걸): 끝 효과(서리 속 불씨 · 얼음칼).
 func on_glyph_burst(z: Dictionary) -> void:
 	if str(z["src"]) != "skill":
@@ -952,6 +963,9 @@ func ring_wave(p: Dictionary, origin: Vector2, dir: Vector2, k: StringName) -> v
 		var r := r0 + sgn * minf(spd * step * j, absf(r1 - r0))
 		var q := {"shape": "ring", "radius": r, "width": float(p.get("width", 1.4)), "mul": float(p.get("mul", 1.0)),
 			"knock": float(p.get("knock", 0.6)) if sgn > 0.0 else 0.0}
+		for kk: String in ["angle", "freeze", "stun", "slow", "break", "launch"]:   # 얼음골 부채꼴 파도·온글 물결(g1.3.308)
+			if p.has(kk):
+				q[kk] = p[kk]
 		w.schedule({"t": delay + step * j + 0.001, "p": q, "origin": origin, "dir": dir, "src": "skill", "key": k, "kind": "ring",
 			"once": once, "silent": j > 0})
 	w.events.push(&"ring_wave", {"pos": origin, "r0": r0, "r1": r1, "speed": spd, "look": str(p.get("look", "")), "skey": k, "delay": delay,

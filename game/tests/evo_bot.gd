@@ -13,6 +13,7 @@ var _shoot := false
 
 
 func _initialize() -> void:
+	GameData.wip_force = true   # 연출 전 기술도 잰다
 	for arg in OS.get_cmdline_user_args():
 		var kv := arg.trim_prefix("--").split("=", true, 1)
 		var v := kv[1] if kv.size() > 1 else ""

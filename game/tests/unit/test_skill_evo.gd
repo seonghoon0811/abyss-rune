@@ -121,7 +121,7 @@ func test_rows_loaded_from_sheet() -> void:
 				var r: Dictionary = (a["fam"] as Dictionary).get(f, {})
 				check(r.has("eff") and r.has("when") and r.has("v"), "%s.%s %s: 룬 변화 줄" % [cid, id, f])
 				n_fam += 1
-	check(n_evo == 104 and n_fam == 130, "진화 104줄 · 룬 변화 130줄(파수꾼 12(전직 넷 포함) · 길잡이 12(전직 넷 포함) · 점등사 2)(%d · %d)" % [n_evo, n_fam])
+	check(n_evo == 144 and n_fam == 180, "진화 144줄 · 룬 변화 180줄(파수꾼·길잡이·점등사 12씩, 전직 넷 포함)(%d · %d)" % [n_evo, n_fam])
 	var mods: Dictionary = default_data().balance["mods"]
 	check(mods.has("blade") and str(mods["blade"]["group"]) == "elem" and int(mods["blade"]["from_lv"]) == 7,
 		"칼날 돌(시트 03 룬변형 19행) 17번째")
@@ -160,12 +160,14 @@ func test_every_rune_change_casts() -> void:
 				World.release_made()
 
 
-## 써 보는 시간: 4초, 줄이 끝에 튕기는 기술(하늘을 매는 시위)은 줄이 풀릴 때까지.
+## 써 보는 시간: 4초, 줄이 끝에 튕기는 기술(하늘을 매는 시위)은 줄이 풀릴 때까지, 만월 강림은 달이 내려앉을 때까지.
 func _cast_t(sd: Dictionary) -> float:
 	var t := 4.0
 	for s: Dictionary in sd.get("strikes", []):
 		if s.get("strings") is Dictionary:
 			t = maxf(t, float(s.get("t", 0.5)) + float(s.get("time", 4.0)) + 0.4)
+		if str(s.get("kind", "")) == "full_moon":   # 만월 강림: 달이 끝에 내려앉아야 크게 침(문자가 없으면 그 전엔 기둥 없음)
+			t = maxf(t, float(s.get("t", 0.5)) + float(s.get("time", 8.0)) + 0.6)
 	return t
 
 
@@ -458,9 +460,13 @@ func _one_sum(s: Dictionary, glyph_burst: float) -> float:
 			if bu.get("pillar") is Dictionary:
 				var pl: Dictionary = bu["pillar"]
 				t += float(pl["mul"]) * floorf(float(pl["t"]) / float(pl["tick"]) + 1e-6)
-		if s.get("link_fire") is Dictionary:
+		if s.get("link_fire") is Dictionary and not bool((s["link_fire"] as Dictionary).get("ov", false)):
 			var lf: Dictionary = s["link_fire"]
 			t += float(lf["mul"]) * floorf(minf(float(s["time"]), float(s.get("burn", s["time"]))) / float(lf["tick"]) + 1e-6)
+		if s.get("jolt") is Dictionary:
+			t += float(s["jolt"]["mul"])
+		if s.get("staff") is Dictionary:
+			t += _staff_sum(s, s["staff"])
 		if s.get("strings") is Dictionary:   # 하늘을 매는 시위
 			var sg: Dictionary = s["strings"]
 			t += float(sg["mul"]) * float(sg.get("max", 8))
@@ -471,14 +477,47 @@ func _one_sum(s: Dictionary, glyph_burst: float) -> float:
 				t += float(sg["final"]["mul"])
 		if s.get("end_hit") is Dictionary:
 			t += float(s["end_hit"]["mul"])
+			if s["end_hit"].get("hand") is Dictionary:
+				t += float(s["end_hit"]["hand"]["mul"])
 		if s.get("end_zone") is Dictionary:
 			var ez: Dictionary = s["end_zone"]
-			t += float(ez["mul"]) * floorf(float(ez["time"]) / float(ez["tick"]) + 1e-6)
+			if float(ez.get("tick", 0.0)) > 0.0:
+				t += float(ez.get("mul", 0.0)) * floorf(minf(float(ez["time"]), float(ez.get("burn", ez["time"]))) / float(ez["tick"]) + 1e-6)
+			if str(ez.get("glyph", "")) != "":
+				t += glyph_burst
 		if int(s.get("count", 1)) > 1:
 			t *= float(s["count"])
 		return t
 	if sh == "ring_wave":
 		return float(s.get("mul", 1.0))
+	if sh == "lanterns":
+		if s.get("merge") is Dictionary:
+			return float(s["merge"].get("mul", 0.0)) + float(s["merge"].get("explode_mul", 0.0))
+		var ln := float(s.get("n", 24))
+		return float(s["mul"]) * (ln if bool(s.get("one", false)) else minf(ln, float(s.get("max", 8))))
+	if sh == "beam":
+		var bt := float(s.get("open_mul", 0.0)) + float(s["mul"]) * floorf(float(s["time"]) / float(s["tick"]) + 1e-6)
+		if s.get("sun") is Dictionary:
+			bt += float(s["sun"].get("mul", 0.0)) + float(s["sun"].get("explode_mul", 0.0))
+		return bt
+	if sh == "hops":
+		var ht := float(s["mul"]) * float(s["n"]) + float((s.get("end", {}) as Dictionary).get("mul", 0.0))
+		if s.get("linger") is Dictionary:
+			ht += float(s["linger"]["mul"]) * floorf(float(s["linger"]["time"]) / float(s["linger"]["tick"]) + 1e-6)
+		if s.get("rain") is Dictionary:
+			ht += float(s["rain"]["mul"]) * float(s["n"])
+		return ht
+	if sh == "sentence":
+		var stt := float(s["mul"]) * floorf(float(s["time"]) / float(s["cd"]) + 1e-6) + float((s.get("end", {}) as Dictionary).get("mul", 0.0))
+		if s.get("slam") is Dictionary:
+			stt += float(s["slam"]["mul"])
+		return stt
+	if sh == "letters":
+		var lt := float(s["wave"]["mul"]) * float((s.get("waves", [1, 1, 1, 1]) as Array).size())
+		if s.get("one") is Dictionary:
+			return lt + float(s["one"]["mul"])
+		var ld: Dictionary = s["letter"]
+		return lt + float(ld["mul"]) * minf(float(s["n"]), float(ld.get("cap", 3))) * (2.0 if s.get("again") is Dictionary else 1.0)
 	if sh == "storm":   # 멸망의 화살비
 		var wv: Dictionary = s.get("wave", {})
 		var pl2: Dictionary = s.get("pillars", {})
@@ -507,6 +546,36 @@ func _one_sum(s: Dictionary, glyph_burst: float) -> float:
 		tt += float((q as Dictionary).get("mul", 1.0))
 		q = (q as Dictionary).get("then")
 	return tt
+
+
+## evo_import.staff_sum 옮김: 탑·달·벼락 문자.
+func _staff_sum(z: Dictionary, st: Dictionary) -> float:
+	var t := 0.0
+	var tm := float(z.get("time", 8.0))
+	if st.get("sweep") is Dictionary:
+		var sw: Dictionary = st["sweep"]
+		if bool(sw.get("aim", false)):
+			t += float(sw["mul"]) * floorf(tm / float(sw.get("every", 1.0)) + 1e-6)
+		else:
+			t += float(sw["mul"]) * float(sw.get("n", 1)) * floorf(tm * float(sw.get("speed", 90.0)) / 360.0 + 1e-6)
+	if st.get("echo") is Dictionary:
+		t += float(st["echo"]["mul"]) * float(st["echo"].get("max", 6))
+	if st.get("pulse") is Dictionary:
+		t += float(st["pulse"]["mul"]) * floorf(tm / float(st["pulse"].get("every", 2.0)) + 1e-6)
+	if st.get("moon") is Dictionary:
+		var mo: Dictionary = st["moon"]
+		t += float(mo["mul"]) * float(mo.get("max", 4))
+		if float(mo.get("auto", 0.0)) > 0.0:
+			t += float(mo["mul"]) * floorf(tm / float(mo["auto"]) + 1e-6)
+	if st.get("jolts") is Dictionary:
+		var jl: Dictionary = st["jolts"]
+		t += float(jl["mul"]) * floorf(minf(tm, float(jl.get("time", tm))) / float(jl["every"]) + 1e-6)
+	if st.get("fall") is Dictionary:
+		t += float(st["fall"]["mul"])
+	if st.get("shards") is Dictionary:
+		var sh: Dictionary = st["shards"]
+		t += float(sh["mul"]) * minf(float(sh.get("count", 8)), float((sh.get("seek_spread", {}) as Dictionary).get("max", 3)))
+	return t
 
 
 func _strike_sum(d: Dictionary, glyph_burst: float) -> float:

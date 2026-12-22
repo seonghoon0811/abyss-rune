@@ -305,6 +305,11 @@ func _run_vault() -> void:
 	(hud.get("_rec") as Control).visible = false
 	w.spawn_enabled = true
 	await _goto("under_01")
+	_put(q.spot("vault_door"), q.spot("vault_door"))
+	await _wait(1.5)
+	w.exit_want = "vault_door"
+	await _wait(1.0)
+	await _shot("02b_shut")
 	_put(q.spot("lamp_u6") + Vector2(1.6, 1.2), q.spot("lamp_u6"))
 	await _line("m04b_wall", 0)
 	await _shot("03_wall")

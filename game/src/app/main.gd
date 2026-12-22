@@ -53,6 +53,8 @@ func _boot() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	_mark("엔진 시작~첫 화면")
+	if "--wip" in OS.get_cmdline_user_args():   # 연출 전 기술까지 켜고 보기(GameData._drop_wip)
+		GameData.wip_force = true
 	data = GameData.load_default()
 	if not data.ok():
 		_show_fatal("데이터 검사 실패\n" + data.describe_problems())
