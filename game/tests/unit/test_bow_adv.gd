@@ -142,6 +142,24 @@ func test_saetbyeol_grows_and_bursts() -> void:
 	check(_hits(evs, hard).size() == 2, "단단한 적 = 꿰뚫림 + 터짐 (%d)" % _hits(evs, hard).size())
 
 
+## 세쌍별(a): 나란히 난 별 셋이 저마다 다른 적에게서 터지고, 적이 하나뿐이면 셋 다 그 적에게서 터진다.
+func test_saetbyeol_three_stars_share_out() -> void:
+	var w := _world()
+	_form(w, "saetbyeol", "a")
+	var p := w.player.pos
+	for i in 3:
+		_dummy(w, p + Vector2(4.0 + 1.5 * i, 0.0))
+	var ids := {}
+	for e: Dictionary in _of(_run(w, _cmd(p + Vector2(30, 0), &"skill_w"), 2.4), &"star_mark"):
+		ids[int(e["id"])] = true
+	check(ids.size() == 3, "별 셋이 서로 다른 적에게서 (%d)" % ids.size())
+	var w2 := _world()
+	_form(w2, "saetbyeol", "a")
+	var one := _dummy(w2, w2.player.pos + Vector2(4.0, 0.0))
+	var sm := _of(_run(w2, _cmd(w2.player.pos + Vector2(30, 0), &"skill_w"), 2.4), &"star_mark")
+	check(sm.size() == 3 and sm.all(func(e: Dictionary) -> bool: return int(e["id"]) == one.id), "하나뿐이면 겹침 (%d)" % sm.size())
+
+
 # ------------------------------------------------------------------ 하늘을 매는 시위
 
 ## 줄 위 적: 내가 쏜 만큼 떨림(한 장면 여러 발 = 한 번) + 끝에 한꺼번에 튕김. 줄 굵기 2m라 줄 사이도 닿고, 줄 밖 적은 안 맞음. 떨림은 많아야 여덟.

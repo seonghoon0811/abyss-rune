@@ -35,7 +35,7 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng, plv: 
 	# g1.3.203 입구 둘레(성훈 님 12-22 「나오자마자 몹이 확 몰려와 바로 죽음」「입구 앞에 적이 와다다」): 시작점·지도 출구·
 	# 야영지·거점 문·쉼터·등불 둘레 entrance_clear 안엔 무리를 두지 않고, entrance_near까지는 작고 약한 무리만(near_*).
 	var entries := entrance_spots(map, nav)
-	var e_clear := float(map.watch.get("clear", s.get("entrance_clear", 32.0)))   # 외성 보루(g1.3.331): 계단 여럿이 담 하나를 사이에 두고 모여 있어 32m면 병영이 통째로 빈다 → 한 화면
+	var e_clear := float(map.watch.get("clear", s.get("entrance_clear", 32.0)))   # 외성 보루(g1.3.334): 계단 여럿이 담 하나를 사이에 두고 모여 있어 32m면 병영이 통째로 빈다 → 한 화면
 	var e_near := float(s.get("entrance_near", 64.0))
 	# 「첫 구간」(작고 약한 무리)은 시작점 둘레 입구에서만 잰다. 거점 문·지하 굴까지 치면 들판 무리 39개 중 38개가 첫 구간이 된다(합친 판에서 잼).
 	var first: Array[Vector2] = []
@@ -170,7 +170,7 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng, plv: 
 			g = maxf(g, calm_gap)
 		if _crowded(near_grid, p, g):
 			continue
-		if map.kind == "field" and _rival_near(out, group_of(str(z.get("faction", map.faction))), p, f_gap if map.watch.is_empty() else minf(f_gap, 14.0)):   # 보루는 약탈단과 수비대가 맞붙은 곳이라 먼저 놓인 쪽이 상대 방을 비우지 않게(g1.3.331)
+		if map.kind == "field" and _rival_near(out, group_of(str(z.get("faction", map.faction))), p, f_gap if map.watch.is_empty() else minf(f_gap, 14.0)):   # 보루는 약탈단과 수비대가 맞붙은 곳이라 먼저 놓인 쪽이 상대 방을 비우지 않게(g1.3.334)
 			continue
 		count_by_zone[zi] = n + 1
 		# 들판은 구역마다 순서대로, 던전(구역 하나에 몇 무리뿐)은 지도 전체 순서로 돌려 큰 떼만 몰리지 않게.
@@ -485,7 +485,7 @@ static func _mix_faction(fac: String, n: int) -> Dictionary:
 				4: return {"mobs": [R, R, R, X]}
 				_: return {"mobs": [T, T, T, R, X], "wander": 6.0}
 		"bw_raid":
-			# 외성 보루의 약탈단(g1.3.328): 담을 뜯는 일꾼 떼와 지키는 칼잡이. 레벨 15~18이라 들판 약탈단보다 무리가 크다
+			# 외성 보루의 약탈단(g1.3.331): 담을 뜯는 일꾼 떼와 지키는 칼잡이. 레벨 15~18이라 들판 약탈단보다 무리가 크다
 			var R := ["raider", ""]
 			var T := ["thrall", ""]
 			var X := ["xbow", ""]
@@ -498,7 +498,7 @@ static func _mix_faction(fac: String, n: int) -> Dictionary:
 				4: return {"mobs": [X, X, X, R, R]}
 				_: return {"mobs": [T, T, T, T, R, X, D], "wander": 5.0}
 		"garrison":
-			# 수비대(g1.3.328): 방패를 앞에, 장창과 활을 뒤에 둔 근무조. 나팔이 울리면 조째로 자리를 바꾼다
+			# 수비대(g1.3.331): 방패를 앞에, 장창과 활을 뒤에 둔 근무조. 나팔이 울리면 조째로 자리를 바꾼다
 			var H := ["garrison_husk", ""]
 			var A := ["garrison_archer", ""]
 			var S := ["faceless_shield", ""]

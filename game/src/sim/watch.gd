@@ -1,6 +1,6 @@
 class_name Watch
 extends RefCounted
-## 교대 나팔(g1.3.328, 무너진 외성 보루의 규칙 하나). 지도에 watch = {every, march, warn, …}가 적힌 곳에서만 돈다.
+## 교대 나팔(g1.3.331, 무너진 외성 보루의 규칙 하나). 지도에 watch = {every, march, warn, …}가 적힌 곳에서만 돈다.
 ## 60초마다 담이 스스로 운다. 사람이 나팔을 불어 앞당길 수도 있다. 울리면
 ##  - 교대 문(door kind "watch")이 열려 그대로 선다.
 ##  - 수비대(faction garrison)는 싸우던 중이라도 방패를 등에 메고 줄지어 자리를 바꾼다 → 그동안 앞을 못 막는다.

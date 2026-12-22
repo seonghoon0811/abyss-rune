@@ -10,7 +10,7 @@ extends RefCounted
 ## 같은 지도는 한 번만 굽고 재사용한다(_cache). 던전처럼 판마다 새로 짓는 지도는 MapDef가 바뀌므로 다시 굽는다.
 
 static var _cache: Dictionary = {}
-const KEEP := 6   ## 들고 있을 격자 수(g1.3.332). 지도마다 60~140MB라 다니는 대로 다 쥐면 스무 곳쯤에 2GB가 넘는다 → 가장 오래 안 쓴 것부터 놓는다
+const KEEP := 6   ## 들고 있을 격자 수(g1.3.335). 지도마다 60~140MB라 다니는 대로 다 쥐면 스무 곳쯤에 2GB가 넘는다 → 가장 오래 안 쓴 것부터 놓는다
 
 var cell: float = 0.5
 var clearance: float = 0.45
