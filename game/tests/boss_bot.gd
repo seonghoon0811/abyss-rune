@@ -88,7 +88,10 @@ func _run(bal: Dictionary, input: Dictionary, seed_value: int) -> Dictionary:
 		e.apply_rank("boss", data.section("spawn"), "")
 	if lv <= 0:
 		lv = 8
-	e.set_level(lv, pow(float(g.cfg["enemy_hp_lv"]), lv - 1), pow(float(g.cfg["enemy_dmg_lv"]), lv - 1))
+	if _map != "":   # 지도가 이미 레벨을 매겼다(여기서 또 매기면 생명이 두 번 곱해진다 — g1.3.244까지 그랬다). 주인공은 그 지도의 레벨
+		lv = _lv if _lv > 0 else w.map_lv_range(_map).y
+	else:
+		e.set_level(lv, pow(float(g.cfg["enemy_hp_lv"]), lv - 1), pow(float(g.cfg["enemy_dmg_lv"]), lv - 1))
 	if _map == "":
 		w.give_moves(e)
 	pl.set_level(lv, 0.0)

@@ -25,8 +25,8 @@ sys.path.insert(0, HERE)
 from strip_shield import read_acc  # noqa: E402
 
 ROOT = os.path.join(HERE, "..", "..", "assets")
-STONE, DARK, METAL, IRON, GLOW, WOOD, EMBER = range(7)
-NAMES = ["gk_stone", "gk_groove", "gk_metal", "gk_iron", "gk_glow", "gk_wood", "gk_ember"]
+STONE, DARK, METAL, IRON, GLOW, WOOD, EMBER, FLESH, VIOLET = range(9)
+NAMES = ["gk_stone", "gk_groove", "gk_metal", "gk_iron", "gk_glow", "gk_wood", "gk_ember", "gk_flesh", "gk_violet"]
 
 
 def V(*a): return Vector(a)
@@ -309,6 +309,19 @@ def slug() -> None:
     save("co_slug", bm)
 
 
+def egg() -> None:
+    """균열의 어미가 뱉는 알주머니: 쭈글한 살 껍질, 터진 틈으로 자주 빛."""
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=3, radius=0.24)
+    for v in bm.verts:
+        v.co *= 1 + 0.35 * noise.noise(v.co * 7)
+        v.co.z *= 1.25
+    for f in bm.faces:
+        f.material_index = VIOLET if noise.noise(f.calc_center_median() * 9 + V(3, 1, 7)) > 0.3 else FLESH
+        f.smooth = True
+    save("rm_egg", bm)
+
+
 def strip_slab() -> None:
     """석판만 뺀다(허리·어깨의 X자 사슬은 그대로)."""
     strip("foe_gatekeeper", "spine_03", ("foe_stone", "foe_alloy", "foe_glow_gk"))
@@ -358,8 +371,8 @@ def strip(body_name: str, joint: str, mats: tuple) -> None:
 
 
 if __name__ == "__main__":
-    want = sys.argv[1:]   # 이름을 주면 그것만(slab shard gate pick helm keg slug)
-    for f in (slab, shard, gate, pick, helm, keg, slug):
+    want = sys.argv[1:]   # 이름을 주면 그것만(slab shard gate pick helm keg slug egg)
+    for f in (slab, shard, gate, pick, helm, keg, slug, egg):
         if not want or f.__name__ in want:
             f()
     if not want or "slab" in want:

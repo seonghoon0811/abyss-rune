@@ -2813,6 +2813,8 @@ func _boss_act(e: Enemy, rq: Dictionary) -> void:
 			e.fed_at = e.hits_taken
 		"echo":
 			rules.echo(e, bool(rq.get("next", false)))
+		"voice":
+			rules.voice(e, rq)
 		"blink":
 			var to_pl := player.pos - e.pos
 			var n := to_pl.normalized() if to_pl.length_squared() > 1e-4 else Vector2.from_angle(e.facing)
@@ -2823,6 +2825,8 @@ func _boss_act(e: Enemy, rq: Dictionary) -> void:
 					goal = player.pos - n * dist
 				"back":
 					goal = e.pos - n * dist
+				"quiet":   # 목소리가 나지 않은 쪽(rules.voice가 정해 둔 자리)
+					goal = rules.quiet if rules.quiet != Vector2.INF else player.pos - n * dist
 			var at := nav.nearest_walkable(goal, 3.0)
 			if at == Vector2.INF:
 				return

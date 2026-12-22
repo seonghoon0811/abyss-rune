@@ -3,7 +3,7 @@ extends TestCase
 ## 기술 사이에 사람을 본 채 걷고, 문에 다가가면 막고, 멀어지면 돌아가고, 쓰러진 몸이 남는다. 모든 공격은 몸동작이 있다.
 
 const MAP := "dungeon_01_f2"
-const OWN := {"dungeon_01": "gatekeeper", "dungeon_02": "morc", "dungeon_03": "colossus"}   ## 전용 동작을 다 갖춘 보스
+const OWN := {"dungeon_01": "gatekeeper", "dungeon_02": "morc", "dungeon_03": "colossus", "rift_01": "rift_mother"}   ## 전용 동작을 다 갖춘 보스
 
 
 func _world() -> World:
@@ -23,6 +23,50 @@ func _boss(w: World) -> Enemy:
 	return null
 
 
+## 이 보스의 동작 묶음: 사람 뼈대는 함께 구운 것, 제 뼈대를 가진 몸은 그 몸 안에 있다.
+func _lib(kind: String) -> AnimationLibrary:
+	var path := "res://assets/characters/creatures/%s.glb" % kind
+	if not ResourceLoader.exists(path):
+		return load("res://assets/characters/boss_moves.res")
+	var body := (load(path) as PackedScene).instantiate()
+	var ap: AnimationPlayer = body.find_child("AnimationPlayer", true, false)
+	var lib := ap.get_animation_library("")
+	body.free()
+	return lib
+
+
+func test_rift_mother_comes_from_the_quiet_side() -> void:
+	World.spawn_default = true
+	var w := World.new(default_data(), 7, "rift_01_f2")
+	World.spawn_default = false
+	w.auto_on = false
+	var e := _boss(w)
+	check(e != null and e.kind == "rift_mother" and e.manner != null, "균열의 어미에게 몸가짐이 있다")
+	w.player.hp_max = 1e6
+	w.player.hp = 1e6
+	w.player.place(e.pos + Vector2(3, 0))
+	e.wake()
+	e.manner.rouse = 0.0
+	for id: String in ["rm_call", "rm_call2"]:
+		w.step(PlayerCmd.new())
+		w.events.drain()
+		e._start_move(e._move_def(id), w)
+		var at := w.player.pos
+		var voices: Array[Vector2] = []
+		var up := Vector2.INF
+		for i in int(2.0 / w.dt):
+			w.step(PlayerCmd.new())
+			for ev: Dictionary in w.events.drain():
+				if ev["kind"] == &"rift_voice":
+					voices.append(ev["pos"])
+				elif ev["kind"] == &"enemy_blink":
+					up = ev["to"]
+		check(voices.size() == (1 if id == "rm_call" else 2) and up != Vector2.INF, "%s: 목소리가 나고 다른 자리에서 솟는다" % id)
+		for v in voices:
+			check((v - at).normalized().dot((up - at).normalized()) < -0.3, "%s: 목소리가 난 쪽에서는 나오지 않는다" % id)
+		e._enter(Enemy.State.CHASE)
+
+
 func test_gait_speeds_match_clips() -> void:
 	var lib: AnimationLibrary = load("res://assets/characters/boss_moves.res")
 	for f: String in ["giant_clips", "morc_clips", "colossus_clips"]:
@@ -37,8 +81,8 @@ func test_gait_speeds_match_clips() -> void:
 ## 몸가짐이 있는 보스의 모든 기술은 그 몸으로 짠 동작을 쓰고, 동작이 끝나기 전에 기술이 끝나지 않는다.
 func test_every_move_has_its_own_motion() -> void:
 	var b := default_data().section("boss")
-	var lib: AnimationLibrary = load("res://assets/characters/boss_moves.res")
 	for map: String in OWN:
+		var lib := _lib(OWN[map])
 		for id: Variant in b["kits_by_map"][map]:
 			var m: Dictionary = b["moves"][str(id)]
 			var n := 0

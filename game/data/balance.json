@@ -1298,7 +1298,7 @@
       "role": "보스(거인 망자)",
       "radius": 1.05,
       "height": 4.2,
-      "hp": 380,
+      "hp": 510,
       "speed": 1.0,
       "run": 2.6,
       "aggro": 14,
@@ -1322,7 +1322,7 @@
       "role": "보스(거구 광부)",
       "radius": 0.95,
       "height": 3.6,
-      "hp": 360,
+      "hp": 520,
       "speed": 1.15,
       "run": 2.9,
       "aggro": 14,
@@ -1695,7 +1695,7 @@
       "role": "보스(공방)",
       "radius": 1.25,
       "height": 5.0,
-      "hp": 400,
+      "hp": 520,
       "speed": 0.9,
       "run": 2.4,
       "aggro": 20,
@@ -1859,9 +1859,9 @@
       "no_crown": true,
       "crystals": false,
       "atk": [
-        "atk_slam",
-        0.85,
-        1.5
+        "rm_stab",
+        1.0,
+        3.7
       ],
       "stride": [
         1.2,
@@ -8828,6 +8828,803 @@
             0
           ]
         ]
+      },
+      "rm_stab": {
+        "name": "낫 내리꽂기",
+        "time": 3.7,
+        "range": [
+          0,
+          5.2
+        ],
+        "weight": 3,
+        "cd": 4,
+        "turn": 2.6,
+        "lunges": [
+          [
+            0.88,
+            1.0,
+            1.0
+          ],
+          [
+            1.58,
+            1.7,
+            1.0
+          ],
+          [
+            2.6,
+            2.75,
+            0.8
+          ]
+        ],
+        "strikes": [
+          {
+            "t": 1.0,
+            "lead": 0.85,
+            "shape": "circle",
+            "r": 1.9,
+            "at": 3.0,
+            "ang": -8,
+            "dmg": 0.8,
+            "fx": "slam"
+          },
+          {
+            "t": 1.7,
+            "lead": 0.78,
+            "shape": "circle",
+            "r": 1.9,
+            "at": 3.0,
+            "ang": 8,
+            "dmg": 0.8,
+            "fx": "slam"
+          },
+          {
+            "t": 2.75,
+            "lead": 1.0,
+            "shape": "line",
+            "length": 6.0,
+            "width": 2.6,
+            "dmg": 1.3,
+            "fx": "rush"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "rm_stab",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "rm_stab",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "rm_rake": {
+        "name": "낫 가위질",
+        "time": 3.1,
+        "range": [
+          0,
+          5
+        ],
+        "weight": 3,
+        "cd": 4,
+        "turn": 2.2,
+        "lunges": [
+          [
+            1.06,
+            1.24,
+            1.2
+          ]
+        ],
+        "strikes": [
+          {
+            "t": 1.2,
+            "lead": 1.0,
+            "shape": "cone",
+            "length": 4.6,
+            "angle": 130,
+            "dmg": 1.0,
+            "fx": "swipe"
+          },
+          {
+            "t": 2.1,
+            "lead": 0.85,
+            "shape": "cone",
+            "length": 4.6,
+            "angle": 170,
+            "dmg": 0.9,
+            "fx": "swipe"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "rm_rake",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "rm_rake",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "rm_drum": {
+        "name": "여섯 다리로 두드리기",
+        "time": 3.6,
+        "range": [
+          0,
+          6
+        ],
+        "weight": 3,
+        "cd": 5,
+        "turn": 1.4,
+        "strikes": [
+          {
+            "t": 1.1,
+            "lead": 0.95,
+            "shape": "circle",
+            "r": 1.75,
+            "at": 3.2,
+            "ang": -30,
+            "dmg": 0.8,
+            "fx": "rune_burst"
+          },
+          {
+            "t": 1.1,
+            "lead": 0.95,
+            "shape": "circle",
+            "r": 1.75,
+            "at": 3.2,
+            "ang": -150,
+            "dmg": 0.8,
+            "fx": "rune_burst"
+          },
+          {
+            "t": 1.1,
+            "lead": 0.95,
+            "shape": "circle",
+            "r": 1.75,
+            "at": 3.2,
+            "ang": 90,
+            "dmg": 0.8,
+            "fx": "rune_burst"
+          },
+          {
+            "t": 1.9,
+            "lead": 0.8,
+            "shape": "circle",
+            "r": 1.75,
+            "at": 3.2,
+            "ang": 30,
+            "dmg": 0.8,
+            "fx": "rune_burst"
+          },
+          {
+            "t": 1.9,
+            "lead": 0.8,
+            "shape": "circle",
+            "r": 1.75,
+            "at": 3.2,
+            "ang": 150,
+            "dmg": 0.8,
+            "fx": "rune_burst"
+          },
+          {
+            "t": 1.9,
+            "lead": 0.8,
+            "shape": "circle",
+            "r": 1.75,
+            "at": 3.2,
+            "ang": -90,
+            "dmg": 0.8,
+            "fx": "rune_burst"
+          },
+          {
+            "t": 2.7,
+            "lead": 0.8,
+            "shape": "circle",
+            "r": 1.75,
+            "at": 3.2,
+            "ang": -30,
+            "dmg": 0.8,
+            "fx": "rune_burst"
+          },
+          {
+            "t": 2.7,
+            "lead": 0.8,
+            "shape": "circle",
+            "r": 1.75,
+            "at": 3.2,
+            "ang": -150,
+            "dmg": 0.8,
+            "fx": "rune_burst"
+          },
+          {
+            "t": 2.7,
+            "lead": 0.8,
+            "shape": "circle",
+            "r": 1.75,
+            "at": 3.2,
+            "ang": 90,
+            "dmg": 0.8,
+            "fx": "rune_burst"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "rm_drum",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "rm_drum",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "rm_pounce": {
+        "name": "덮치기",
+        "time": 2.9,
+        "range": [
+          3,
+          15
+        ],
+        "weight": 3,
+        "cd": 6,
+        "turn": 4.0,
+        "leap": {
+          "lock": 0.5,
+          "from": 0.78,
+          "to": 1.45,
+          "max": 12,
+          "h": 2.4
+        },
+        "strikes": [
+          {
+            "t": 1.5,
+            "lead": 1.0,
+            "shape": "circle",
+            "r": 3.0,
+            "at": 0,
+            "dmg": 1.3,
+            "fx": "slam",
+            "on": "leap"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "rm_pounce",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "rm_pounce",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "rm_rush": {
+        "name": "낫 앞세워 내닫기",
+        "time": 3.0,
+        "range": [
+          2,
+          15
+        ],
+        "weight": 3,
+        "cd": 6,
+        "turn": 2.6,
+        "lunges": [
+          [
+            1.0,
+            1.8,
+            10.0
+          ]
+        ],
+        "strikes": [
+          {
+            "t": 1.2,
+            "lead": 1.0,
+            "shape": "line",
+            "length": 5.5,
+            "width": 2.6,
+            "dmg": 1.1,
+            "fx": "rush"
+          },
+          {
+            "t": 1.65,
+            "lead": 1.45,
+            "shape": "line",
+            "length": 6.0,
+            "width": 2.6,
+            "at": 5.5,
+            "dmg": 1.1,
+            "fx": "rush"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "rm_rush",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "rm_rush",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "rm_spit": {
+        "name": "알주머니 뱉기",
+        "time": 3.4,
+        "range": [
+          2,
+          18
+        ],
+        "weight": 3,
+        "cd": 6,
+        "turn": 2.4,
+        "strikes": [
+          {
+            "t": 2.1,
+            "lead": 1.35,
+            "shape": "circle",
+            "r": 2.1,
+            "on": "player",
+            "at": 0,
+            "side": 0,
+            "dmg": 0.8,
+            "fx": "rune_burst",
+            "toss": {
+              "mesh": "rm_egg",
+              "how": "arc",
+              "size": 1.2,
+              "lift": 3.4,
+              "out": -1.6,
+              "hold": 0.4
+            }
+          },
+          {
+            "t": 2.65,
+            "lead": 1.35,
+            "shape": "circle",
+            "r": 2.1,
+            "on": "player",
+            "at": 0,
+            "side": 3.2,
+            "dmg": 0.8,
+            "fx": "rune_burst",
+            "toss": {
+              "mesh": "rm_egg",
+              "how": "arc",
+              "size": 1.2,
+              "lift": 3.4,
+              "out": -1.6,
+              "hold": 0.4
+            }
+          },
+          {
+            "t": 3.2,
+            "lead": 1.35,
+            "shape": "circle",
+            "r": 2.1,
+            "on": "player",
+            "at": 0,
+            "side": -3.2,
+            "dmg": 0.8,
+            "fx": "rune_burst",
+            "toss": {
+              "mesh": "rm_egg",
+              "how": "arc",
+              "size": 1.2,
+              "lift": 3.4,
+              "out": -1.6,
+              "hold": 0.4
+            }
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "rm_spit",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "rm_spit",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "rm_brood": {
+        "name": "알 낳기",
+        "time": 2.6,
+        "range": [
+          0,
+          18
+        ],
+        "weight": 1,
+        "cd": 16,
+        "first_cd": 12,
+        "turn": 1.0,
+        "acts": [
+          {
+            "t": 1.5,
+            "do": "summon",
+            "kind": "rift_beast",
+            "n": 2,
+            "r": 4.0,
+            "cap": 3
+          }
+        ],
+        "strikes": [
+          {
+            "t": 1.5,
+            "lead": 1.0,
+            "shape": "circle",
+            "r": 2.8,
+            "at": -2.4,
+            "dmg": 0.6,
+            "fx": "rune_burst"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "rm_brood",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "rm_brood",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "rm_call": {
+        "name": "아는 목소리",
+        "time": 4.2,
+        "range": [
+          0,
+          99
+        ],
+        "weight": 2,
+        "cd": 12,
+        "turn": 1.0,
+        "veil": [
+          0.85,
+          1.9
+        ],
+        "acts": [
+          {
+            "t": 1.0,
+            "do": "voice",
+            "n": 1,
+            "r": 7.0,
+            "dist": 3.3
+          },
+          {
+            "t": 1.7,
+            "do": "blink",
+            "to": "quiet"
+          }
+        ],
+        "strikes": [
+          {
+            "t": 2.9,
+            "lead": 1.1,
+            "shape": "circle",
+            "r": 3.3,
+            "at": 2.4,
+            "dmg": 1.4,
+            "fx": "slam"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "rm_call",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "rm_call",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "rm_call2": {
+        "name": "두 목소리",
+        "time": 4.2,
+        "range": [
+          0,
+          99
+        ],
+        "weight": 0,
+        "cd": 12,
+        "turn": 1.0,
+        "phase": 2,
+        "veil": [
+          0.85,
+          1.9
+        ],
+        "acts": [
+          {
+            "t": 1.0,
+            "do": "voice",
+            "n": 2,
+            "r": 7.0,
+            "dist": 3.3
+          },
+          {
+            "t": 1.7,
+            "do": "blink",
+            "to": "quiet"
+          }
+        ],
+        "strikes": [
+          {
+            "t": 2.9,
+            "lead": 1.1,
+            "shape": "circle",
+            "r": 3.3,
+            "at": 2.4,
+            "dmg": 1.4,
+            "fx": "slam"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "rm_call",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "rm_call",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "rm_split": {
+        "name": "바닥을 가르다",
+        "time": 4.0,
+        "range": [
+          0,
+          99
+        ],
+        "weight": 0,
+        "cd": 30,
+        "turn": 0.6,
+        "phase": 2,
+        "strikes": [
+          {
+            "t": 1.4,
+            "lead": 1.1,
+            "shape": "line",
+            "length": 11.0,
+            "width": 1.7,
+            "ang": 0,
+            "dmg": 0.9,
+            "fx": "tendril"
+          },
+          {
+            "t": 1.4,
+            "lead": 1.1,
+            "shape": "line",
+            "length": 11.0,
+            "width": 1.7,
+            "ang": 60,
+            "dmg": 0.9,
+            "fx": "tendril"
+          },
+          {
+            "t": 1.4,
+            "lead": 1.1,
+            "shape": "line",
+            "length": 11.0,
+            "width": 1.7,
+            "ang": 120,
+            "dmg": 0.9,
+            "fx": "tendril"
+          },
+          {
+            "t": 1.4,
+            "lead": 1.1,
+            "shape": "line",
+            "length": 11.0,
+            "width": 1.7,
+            "ang": 180,
+            "dmg": 0.9,
+            "fx": "tendril"
+          },
+          {
+            "t": 1.4,
+            "lead": 1.1,
+            "shape": "line",
+            "length": 11.0,
+            "width": 1.7,
+            "ang": 240,
+            "dmg": 0.9,
+            "fx": "tendril"
+          },
+          {
+            "t": 1.4,
+            "lead": 1.1,
+            "shape": "line",
+            "length": 11.0,
+            "width": 1.7,
+            "ang": 300,
+            "dmg": 0.9,
+            "fx": "tendril"
+          },
+          {
+            "t": 2.4,
+            "lead": 0.95,
+            "shape": "line",
+            "length": 11.0,
+            "width": 1.7,
+            "ang": 30,
+            "dmg": 0.9,
+            "fx": "tendril"
+          },
+          {
+            "t": 2.4,
+            "lead": 0.95,
+            "shape": "line",
+            "length": 11.0,
+            "width": 1.7,
+            "ang": 90,
+            "dmg": 0.9,
+            "fx": "tendril"
+          },
+          {
+            "t": 2.4,
+            "lead": 0.95,
+            "shape": "line",
+            "length": 11.0,
+            "width": 1.7,
+            "ang": 150,
+            "dmg": 0.9,
+            "fx": "tendril"
+          },
+          {
+            "t": 2.4,
+            "lead": 0.95,
+            "shape": "line",
+            "length": 11.0,
+            "width": 1.7,
+            "ang": 210,
+            "dmg": 0.9,
+            "fx": "tendril"
+          },
+          {
+            "t": 2.4,
+            "lead": 0.95,
+            "shape": "line",
+            "length": 11.0,
+            "width": 1.7,
+            "ang": 270,
+            "dmg": 0.9,
+            "fx": "tendril"
+          },
+          {
+            "t": 2.4,
+            "lead": 0.95,
+            "shape": "line",
+            "length": 11.0,
+            "width": 1.7,
+            "ang": 330,
+            "dmg": 0.9,
+            "fx": "tendril"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "rm_split",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "rm_split",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "rm_burst": {
+        "name": "배가 터지다",
+        "time": 3.1,
+        "range": [
+          0,
+          99
+        ],
+        "weight": 0,
+        "cd": 30,
+        "turn": 0.6,
+        "phase": 3,
+        "acts": [
+          {
+            "t": 1.9,
+            "do": "summon",
+            "kind": "rift_beast",
+            "n": 3,
+            "r": 4.5,
+            "cap": 4
+          }
+        ],
+        "strikes": [
+          {
+            "t": 1.9,
+            "lead": 1.4,
+            "shape": "circle",
+            "r": 4.4,
+            "at": 0,
+            "dmg": 1.1,
+            "fx": "rune_burst",
+            "push": 3.0
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "rm_burst",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "rm_burst",
+            1.0,
+            0
+          ]
+        ]
       }
     },
     "kits_by_map": {
@@ -8880,15 +9677,17 @@
         "cl_all"
       ],
       "rift_01": [
-        "cleave3",
-        "rift_blink",
-        "void_pool",
-        "tendrils",
-        "spawn_brood",
-        "erupt",
-        "abyss_gaze",
-        "under_maw",
-        "roar"
+        "rm_stab",
+        "rm_rake",
+        "rm_drum",
+        "rm_pounce",
+        "rm_rush",
+        "rm_spit",
+        "rm_brood",
+        "rm_call",
+        "rm_call2",
+        "rm_split",
+        "rm_burst"
       ],
       "rift_02": [
         "cleave3",
@@ -9502,6 +10301,160 @@
             ]
           }
         ]
+      },
+      "rift_mother": {
+        "gap": [
+          1.4,
+          3.0
+        ],
+        "phases": [
+          {
+            "at": 1.0,
+            "name": "아는 목소리",
+            "bar": [
+              [
+                [
+                  "rm_stab",
+                  3
+                ],
+                [
+                  "rm_rake",
+                  2
+                ]
+              ],
+              [
+                [
+                  "rm_pounce",
+                  2
+                ],
+                [
+                  "rm_rush",
+                  2
+                ],
+                [
+                  "rm_spit",
+                  2
+                ]
+              ],
+              [
+                [
+                  "rm_drum",
+                  2
+                ],
+                [
+                  "rm_spit",
+                  1
+                ]
+              ],
+              [
+                [
+                  "rm_call",
+                  1
+                ]
+              ]
+            ]
+          },
+          {
+            "at": 0.65,
+            "name": "갈라진 바닥",
+            "open": "rm_split",
+            "gap": [
+              1.2,
+              2.8
+            ],
+            "tempo": 0.96,
+            "bar": [
+              [
+                [
+                  "rm_rush",
+                  2
+                ],
+                [
+                  "rm_spit",
+                  2
+                ]
+              ],
+              [
+                [
+                  "rm_stab",
+                  2
+                ],
+                [
+                  "rm_rake",
+                  2
+                ],
+                [
+                  "rm_drum",
+                  2
+                ]
+              ],
+              [
+                [
+                  "rm_brood",
+                  1
+                ],
+                [
+                  "rm_pounce",
+                  2
+                ]
+              ],
+              [
+                [
+                  "rm_call2",
+                  1
+                ]
+              ]
+            ]
+          },
+          {
+            "at": 0.3,
+            "name": "빈 배",
+            "open": "rm_burst",
+            "gap": [
+              0.8,
+              2.4
+            ],
+            "tempo": 0.92,
+            "bar": [
+              [
+                [
+                  "rm_pounce",
+                  2
+                ],
+                [
+                  "rm_rush",
+                  2
+                ]
+              ],
+              [
+                [
+                  "rm_rake",
+                  2
+                ],
+                [
+                  "rm_stab",
+                  2
+                ]
+              ],
+              [
+                [
+                  "rm_drum",
+                  2
+                ],
+                [
+                  "rm_rush",
+                  1
+                ]
+              ],
+              [
+                [
+                  "rm_call2",
+                  1
+                ]
+              ]
+            ]
+          }
+        ]
       }
     },
     "rules": {
@@ -9585,6 +10538,20 @@
           "phase3": "밀린 일 여덟. 한꺼번에 처리.",
           "death": "작업 종료. 다음 지시 없음."
         }
+      },
+      "rift_mother": {
+        "voices": {
+          "_note": "조용한 쪽(g1.3.245): 바닥 밑으로 꺼진 뒤 목소리가 나고, 어미는 목소리가 나지 않은 쪽에서 솟는다",
+          "lines": [
+            "여기야. 이쪽으로 와.",
+            "나 여기 있어. 안 보여?",
+            "다리를 다쳤어. 좀 도와줘.",
+            "불 좀 비춰 봐. 앞이 안 보여.",
+            "거기 누구야? 이쪽이야.",
+            "같이 가. 나 두고 가지 마."
+          ]
+        },
+        "say": {}
       }
     },
     "manners": {
@@ -9957,6 +10924,127 @@
             "gest": {
               "look": "cl_look",
               "stare": "cl_read"
+            }
+          }
+        ]
+      },
+      "rift_mother": {
+        "turn": 2.6,
+        "walk_in": 6.5,
+        "rouse": 2.4,
+        "rouse_gest": "rm_rouse",
+        "gest_t": 1.7,
+        "bars": 20.0,
+        "bar_say": "그것이 살아 있는 동안에는 나가는 길이 닫혀 있다",
+        "clips": {
+          "run": "rm_run",
+          "fall": "rm_fall",
+          "kneel": "rm_kneel",
+          "end": "rm_end"
+        },
+        "reel": {
+          "at": 0.045,
+          "win": 2.0,
+          "cd": 8.0,
+          "t": 0.95,
+          "back": 2.4,
+          "gest": "rm_reel"
+        },
+        "rest": [
+          [
+            "look",
+            3
+          ],
+          [
+            "stare",
+            2
+          ]
+        ],
+        "phases": [
+          {
+            "loco": "rm",
+            "speed": 2.6,
+            "time": [
+              0.9,
+              1.7
+            ],
+            "acts": [
+              [
+                "circle",
+                5
+              ],
+              [
+                "back",
+                2
+              ],
+              [
+                "look",
+                2
+              ],
+              [
+                "stare",
+                1
+              ],
+              [
+                "press",
+                2
+              ]
+            ],
+            "gest": {
+              "look": "rm_listen",
+              "stare": "rm_clean"
+            }
+          },
+          {
+            "loco": "rm",
+            "speed": 3.0,
+            "time": [
+              0.8,
+              1.5
+            ],
+            "acts": [
+              [
+                "circle",
+                5
+              ],
+              [
+                "press",
+                3
+              ],
+              [
+                "back",
+                1
+              ],
+              [
+                "look",
+                1
+              ]
+            ],
+            "gest": {
+              "look": "rm_listen",
+              "stare": "rm_clean"
+            }
+          },
+          {
+            "loco": "rm",
+            "speed": 3.6,
+            "time": [
+              0.5,
+              1.0
+            ],
+            "acts": [
+              [
+                "press",
+                5
+              ],
+              [
+                "circle",
+                4
+              ]
+            ],
+            "gest": {
+              "look": "rm_listen",
+              "stare": "rm_clean"
             }
           }
         ]

@@ -8,6 +8,8 @@ extends RefCounted
 ##    그와 가까운 벽의 일꾼들이 같은 모양을 짧게 따라 한다. 일꾼을 쓰러뜨린 벽은 조용하다. 셋째 단계에는 아무도 따라 하지 않는다.
 ##  거상(colossus): 다음 할 일(cfg.queue) — 한 바퀴 네 칸을 미리 정해 머리 위 원판에 무늬로 보여 준다(Enemy.plan). 등 뒤를 hits번 치면
 ##    다음 칸이 빠져 헛돈다. 한 바퀴에 하나, 한 싸움에 max개.
+##  균열의 어미(rift_mother): 조용한 쪽(cfg.voices) — 바닥 밑으로 꺼진 뒤 사람 목소리가 한쪽(2단계부터 두 쪽)에서 나고,
+##    어미는 목소리가 나지 않은 쪽에서 솟는다.
 ##  빚 받는 네드(ned): 부른 액수의 끝자리만큼 화살이 온다. 촛농 사제(wax): 촛농이 굳으면 밟아도 되고 적의 탄을 막는다.
 ##    세운 문짝 — 셋째 단계에서 문짝을 바닥에 세운다(판정 tag plant). 앞이 열리는 대신, 평생 지킨 문짝 쪽으로는 빗장을 휘두르지 않는다
 ##    (판정 away = "leaf"). 여태 칼을 막던 것이 이제 피할 자리가 된다.
@@ -33,6 +35,7 @@ var veins: Array[Vector2] = []       ## 광맥 기둥 자리(모르크)
 var _echo_i := 0
 var _jam_at := -1                    ## 이번 바퀴에 이미 한 칸을 뺐나(그 바퀴 번호)
 var _jam_n := 0
+var quiet := Vector2.INF             ## 어미가 솟을 자리(목소리의 반대쪽)
 var _w: World
 var _said_phase := 1
 var _done := false
@@ -211,6 +214,29 @@ func tick(dt: float) -> void:
 		_tick_bell()
 	if cfg.has("queue"):
 		_tick_queue(cfg["queue"])
+
+
+## 목소리: 사람을 가운데 두고 n쪽에서 부르고, 남은 한쪽을 quiet로 정한다. 솟을 수 있는 바닥이 있는 방향만 고른다.
+func voice(e: Enemy, rq: Dictionary) -> void:
+	var n := int(rq.get("n", 1))
+	var r := float(rq.get("r", 7.0))
+	var dist := float(rq.get("dist", 3.3))
+	var from := _w.rng.range_f(-PI, PI)
+	quiet = Vector2.INF
+	for i in 12:
+		var d := Vector2.from_angle(from + TAU * float(i) / 12.0)
+		var at := _w.player.pos + d * dist
+		if _w.nav.walkable(at) and _w.nav.walkable(_w.player.pos + d * (dist + 1.5)):
+			quiet = at
+			from = d.angle()
+			break
+	var lines: Array = (cfg.get("voices", {}) as Dictionary).get("lines", [])
+	if lines.is_empty():
+		return
+	var k := _w.rng.range_i(0, lines.size() - 1)
+	for i in n:
+		var a := from + (PI if n == 1 else TAU * float(i + 1) / 3.0)
+		_w.events.push(&"rift_voice", {"id": e.id, "pos": _w.player.pos + Vector2.from_angle(a) * r, "text": str(lines[(k + i) % lines.size()])})
 
 
 func _tick_queue(c: Dictionary) -> void:

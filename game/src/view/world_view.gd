@@ -35,6 +35,7 @@ var class_fx: ClassFx                  ## 길잡이·점등사 화살·탄·바�
 var glyph_fx: RuneGlyphFx              ## 룬 문자 쓰기·새겨짐·남음(g1.3.125, 기준서 v3)
 var mod_fx: ModFx                      ## 기술 진화·룬 변화 이펙트·적 상태(g1.3.202)
 var morc: MorcView                     ## 모르크 싸움의 물건(사슬 채찍·투구, g1.3.243)
+var rift: RiftView                     ## 균열의 어미 싸움의 물건(목소리와 검은 웅덩이, g1.3.245)
 var colossus: ColossusView             ## 거상 싸움의 물건(다음 할 일 판, g1.3.244)
 var gatekeeper: GatekeeperView         ## 묘역의 문지기 싸움의 물건(사슬·묘문·문, g1.3.241)
 var boss_fx: BossFx                    ## 보스 기술마다 다른 이펙트(g1.3.178: 뼈 창·넋 기둥·사슬·낙석·폭약·룬 빛줄기·촉수·결정)
@@ -432,6 +433,8 @@ func on_events(list: Array[Dictionary]) -> void:
 			morc.on_event(e)
 		if is_instance_valid(colossus):
 			colossus.on_event(e)
+		if is_instance_valid(rift):
+			rift.on_event(e)
 		mod_fx.on_event(e)
 		loot_view.on_event(e)
 		match e["kind"]:
@@ -557,6 +560,8 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"enemy_blink":   # 보스 순간이동(g1.3.129): 떠난 자리·나타난 자리에 검은 충격
 				var bf: Vector2 = e["from"]
 				var bt: Vector2 = e["to"]
+				if is_instance_valid(rift) and rift.owns(int(e["id"])):   # 어미는 소리 없이 솟는다(RiftView)
+					continue
 				fx.shock(Vector3(bf.x, 0.1, bf.y), 2.2, 0.35, Color(0.55, 0.35, 0.9))
 				fx.shock(Vector3(bt.x, 0.1, bt.y), 2.6, 0.45, Color(0.6, 0.4, 1.0))
 				_shake_req = maxf(_shake_req, 0.12)
@@ -1139,6 +1144,12 @@ func _render_enemies(alpha: float) -> void:
 				morc = MorcView.new()
 				add_child(morc)
 				morc.setup(v, world, toss._kit)
+			elif e.kind == "rift_mother" and e.rank == "boss":
+				if is_instance_valid(rift):
+					rift.queue_free()
+				rift = RiftView.new()
+				add_child(rift)
+				rift.setup(v)
 			elif e.kind == "colossus" and e.rank == "boss":
 				if is_instance_valid(colossus):
 					colossus.queue_free()

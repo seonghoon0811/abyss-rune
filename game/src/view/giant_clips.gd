@@ -6,7 +6,8 @@ const SPEED := {"g_walk": 0.754, "g_run": 2.035, "g_back": 0.593, "g_side_l": 0.
 	"gf_walk": 1.1, "gf_back": 0.857, "gf_side_l": 0.758, "gf_side_r": 0.758,
 	"mr_walk": 0.833, "mr_run": 2.134, "mr_back": 0.64, "mr_side_l": 0.574, "mr_side_r": 0.574,
 	"mf_walk": 1.25, "mf_back": 0.918, "mf_side_l": 0.822, "mf_side_r": 0.822,
-	"cl_walk": 0.708, "cl_run": 1.63, "cl_back": 0.585, "cl_side_l": 0.533, "cl_side_r": 0.533}
+	"cl_walk": 0.708, "cl_run": 1.63, "cl_back": 0.585, "cl_side_l": 0.533, "cl_side_r": 0.533,
+	"rm_walk": 0.896, "rm_run": 2.96, "rm_back": 0.789, "rm_side_l": 0.958, "rm_side_r": 0.958}
 
 
 static func gait_speed(nm: String) -> float:

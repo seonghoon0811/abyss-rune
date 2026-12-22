@@ -229,6 +229,9 @@ func setup(with_sword: bool, body := "hero", kind := "greatsword") -> void:
 		for n: String in LOOPS:
 			if anim.has_animation(n):
 				anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
+		for n in anim.get_animation_list():   # 보스 걸음·숨쉬기(g1.3.245)
+			if n.begins_with("rm_") and n.get_slice("_", 1) in ["idle", "wait", "kneel", "walk", "run", "back", "side"]:
+				anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
 		_tune_creature_mats()
 		_ghoul_glow()   # 고대 석재·합금·금빛 핵 재질(foe_*)
 	elif body == "crow":
@@ -892,6 +895,14 @@ static func _gk_mat(nm: String) -> StandardMaterial3D:
 			"gk_wood":
 				m.albedo_color = Color(0.3, 0.21, 0.14)
 				m.roughness = 0.8
+			"gk_flesh":   # 균열의 살: 젖은 검자주
+				m.albedo_color = Color(0.2, 0.12, 0.17)
+				m.roughness = 0.35
+			"gk_violet":
+				m.albedo_color = Color(0.35, 0.14, 0.4)
+				m.emission_enabled = true
+				m.emission = Color(0.62, 0.25, 0.8)
+				m.emission_energy_multiplier = 1.6
 			"gk_ember":   # 광석 룬: 잿불 호박
 				m.albedo_color = Color(0.5, 0.26, 0.1)
 				m.emission_enabled = true
