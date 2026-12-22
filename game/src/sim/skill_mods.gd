@@ -25,6 +25,7 @@ var hit_total := 0
 var fam_done: Dictionary = {}   ## 「마지막」 효과를 이미 받은 적
 var counter := 0                ## every 셈(이 쓰기에서 맞힌 수)
 var paid_rune := false
+var paid_ember := false
 var claimed: Dictionary = {}    ## 흩어진 자취: 이미 쫓는 적
 var orbit: Dictionary = {}      ## 맴도는 불기둥(회리 a2) {key, t, tick, def}
 var _path_last := Vector2.INF
@@ -78,6 +79,7 @@ func _new_cast() -> void:
 	hit_total = 0
 	counter = 0
 	paid_rune = false
+	paid_ember = false
 	_delay_done = false
 	_path_last = Vector2.INF
 	var d := sd(key)
@@ -263,13 +265,17 @@ func on_mark_move(from: Vector2, to: Enemy) -> void:
 	w.rider_hit(to, amt, from, k, "bolt")
 
 
-## 쓰러뜨림(이 기술로): 룬빛 돌려받기(한 번 쓰기에 한 번).
+## 쓰러뜨림(이 기술로): 룬빛 돌려받기 · 불씨 돌려받기(일도양단 「쓰러뜨리면 셋을 돌려받는다」) — 한 번 쓰기에 한 번.
 func on_kill(_e: Enemy, k: StringName) -> void:
 	var d := sd(k)
 	if d.has("kill_rune") and not paid_rune and k == key:
 		paid_rune = true
 		w.player.add_rune(float(d["kill_rune"]))
 		w.events.push(&"rune_refund", {"pos": w.player.pos, "v": float(d["kill_rune"]), "skey": k})
+	if d.has("kill_ember") and not paid_ember and k == key:
+		paid_ember = true
+		w.player.add_ember(int(d["kill_ember"]))
+		w.events.push(&"ember_refund", {"pos": w.player.pos, "v": int(d["kill_ember"]), "skey": k})
 
 
 ## 어떤 까닭으로든 적이 쓰러짐: 옮겨붙는 불 · 얼음 깨짐.
