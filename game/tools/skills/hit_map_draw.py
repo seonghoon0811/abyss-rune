@@ -97,6 +97,15 @@ def main():
         if a.startswith("--only="):
             only = a[7:].split(",")
     out, files = args[0], args[1:]
+    title = "지팡이 기술 판정 그림 — 위에서 본 맞은 자리(이펙트 없음 · 연출 전, 게임 규칙을 그대로 돌려 셈)"
+    grid = 0
+    for a in sys.argv[1:]:
+        if a.startswith("--title="):
+            title = a[8:]
+        if a.startswith("--grid="):
+            grid = int(a[7:])
+    if grid > 0:
+        return _grid(out, _load(files[0]), only, title, grid)
     cols = [_load(p) for p in files]
     tags = [p.rsplit("/", 1)[-1].split(".")[0].replace("m_", "") for p in files]
     ids = [i for i in cols[0] if not only or i in only]
@@ -112,7 +121,7 @@ def main():
     fb = ImageFont.truetype(FONT_B, 22)
     fm = ImageFont.truetype(FONT_B, 17)
     fs = ImageFont.truetype(FONT, 14)
-    dr.text((12, 8), "지팡이 기술 판정 그림 — 위에서 본 맞은 자리(이펙트 없음 · 연출 전, 게임 규칙을 그대로 돌려 셈)", font=fb, fill=(240, 240, 240))
+    dr.text((12, 8), title, font=fb, fill=(240, 240, 240))
     names = {"base": "기본(랭크 3)", "a": "진화 a", "b": "진화 b", "a2": "진화 a2", "b2": "진화 b2"}
     for c, tag in enumerate(tags):
         dr.text((LEFT + c * (PW + 10) + 4, HEAD + 4), names.get(tag, tag), font=fm, fill=(210, 210, 210))
@@ -134,6 +143,41 @@ def main():
         for c, d in enumerate(rows):
             _panel(img, d, LEFT + c * (PW + 10), oy, top, fs)
     dr.text((12, H - 30), "점 = 2m 간격 허수아비 142(움직이지 않음) · 밝고 클수록 많이 맞음(한 줄 안에서 같은 잣대) · 흰 세모 = 쓴 자리(오른쪽 봄) · 초록 × = 커서 8m · 하늘색 테 = 장판 · 흰 원 = 기술 뒤 선 자리 · 이 기술 하나만 씀(다른 기술로 새긴 문자 없음)",
+            font=fs, fill=(170, 170, 170))
+    img.save(out, quality=88)
+    print(out, img.size)
+
+
+def _grid(out, rows, only, title, ncol):
+    """진화 없이 기본만: 기술 여럿을 ncol칸 격자로(칸마다 제 잣대)."""
+    ids = [i for i in rows if not only or i in only]
+    bal = json.load(open("data/balance.json", encoding="utf-8"))
+    arts = {}
+    for cls in bal["classes"].values():
+        if isinstance(cls, dict):
+            arts.update(cls.get("arts", {}))
+    nrow = (len(ids) + ncol - 1) // ncol
+    TOP = 52
+    W = ncol * (PW + 12) + 12
+    H = HEAD + nrow * (PH + TOP + 12) + 40
+    img = Image.new("RGB", (W, H), (10, 11, 14))
+    dr = ImageDraw.Draw(img)
+    fb = ImageFont.truetype(FONT_B, 22)
+    fm = ImageFont.truetype(FONT_B, 17)
+    fs = ImageFont.truetype(FONT, 14)
+    dr.text((12, 8), title, font=fb, fill=(240, 240, 240))
+    for n, sid in enumerate(ids):
+        r, c = divmod(n, ncol)
+        ox = 12 + c * (PW + 12)
+        oy = HEAD + r * (PH + TOP + 12)
+        a = arts.get(sid, {})
+        pth = bal.get("growth", {}).get("paths", {}).get(a.get("path", ""), {})
+        tag = "전직 %s" % pth.get("name", a.get("path", "")) if a.get("path") else "몸 기술"
+        dr.text((ox + 2, oy + 4), "%s 「%s」" % (a.get("name", sid), a.get("rune", "")), font=fm, fill=(255, 225, 160))
+        dr.text((ox + 2, oy + 28), "Lv%s · %s · 대기 %s초" % (a.get("lv", ""), tag, a.get("cd", "")), font=fs, fill=(190, 190, 190))
+        d = rows[sid]
+        _panel(img, d, ox, oy + TOP, max(max(d["dmg"]), 1), fs)
+    dr.text((12, H - 30), "점 = 2m 간격 허수아비(움직이지 않음) · 밝고 클수록 많이 맞음(칸마다 제 잣대) · 흰 세모 = 쓴 자리(오른쪽 봄) · 초록 × = 커서 8m · 하늘색 테 = 장판 · 흰 원 = 기술 뒤 선 자리 · 이 기술 하나만 씀",
             font=fs, fill=(170, 170, 170))
     img.save(out, quality=88)
     print(out, img.size)
