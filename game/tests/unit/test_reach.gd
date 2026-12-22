@@ -1,5 +1,5 @@
 extends TestCase
-## 적 공격이 닿는 길(g1.3.225): 밀려오는 벽은 빈틈으로 비킬 수 있고 한 번만 맞히며, 늦게 터지는 것은 그만큼 늦게 판정한다.
+## 적 공격이 닿는 길(g1.3.233): 밀려오는 벽은 빈틈으로 비킬 수 있고 한 번만 맞히며, 늦게 터지는 것은 그만큼 늦게 판정한다.
 
 const WALL := {"shape": "wall", "center": Vector2.ZERO, "dir": Vector2.RIGHT, "length": 14.0, "width": 12.0, "thick": 0.8,
 	"speed": 6.0, "gaps": [-3.0, 2.0], "gap_w": 2.6}

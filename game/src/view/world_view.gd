@@ -25,7 +25,7 @@ var _light_check: float = 0.0
 var _flicker: Array[OmniLight3D] = []
 var _time := 0.0
 var fx: CombatFx
-var reach_fx: ReachFx                 ## 하늘에서·땅속으로·밀려오는 벽·늦게 터짐(g1.3.225)
+var reach_fx: ReachFx                 ## 하늘에서·땅속으로·밀려오는 벽·늦게 터짐(g1.3.233)
 var toss: TossFx                      ## 적이 던지고 굴리는 물건(g1.3.212)
 var skill_fx: SkillFx                  ## 스킬·자동 스킬 이펙트(g1.3.53)
 var vfx: VfxKit                       ## 타격 번쩍·불티 줄·잔상 띠·빛(g1.3.130)
@@ -224,6 +224,7 @@ func rehearse(progress: Callable) -> void:
 	var rw := World.new(real.data, real.seed_value, real.map.id)
 	World.spawn_default = spawn_was
 	rw.safe_spots = [] as Array[Vector2]
+	rw.entry_spots = [] as Array[Vector2]
 	rw.player.place(real.player.pos)
 	rw.player.facing = real.player.facing
 	rw.player.growth.set_open_all(true)

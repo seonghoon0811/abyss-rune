@@ -1,5 +1,5 @@
 extends SceneTree
-## 보스 기술 견본 무대(g1.3.225): 지도를 짓지 않고 빈 땅에서 기술 하나의 예고·날아오는 것·판정 모습을 시간 순서로 찍는다(다듬기용).
+## 보스 기술 견본 무대(g1.3.233): 지도를 짓지 않고 빈 땅에서 기술 하나의 예고·날아오는 것·판정 모습을 시간 순서로 찍는다(다듬기용).
 ##   … godot --path game … -s res://tests/reach_look.gd -- --set=bone_rain,rune_tide --t=0.4,0.8,1.3 [--every=2 (두 프레임마다 모두)] [--gap=7] --out=/tmp/reach
 ## 기둥 둘 = 적(위)과 주인공(아래, 옆으로 천천히 걸음). 진짜 화면 확인은 tests/tele_shots.gd로.
 
