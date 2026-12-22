@@ -5,7 +5,7 @@ extends Entity
 ## 피해는 공격 동작의 타격 순간에만 준다(게임 규칙: 닿기만 해서는 피해 없음). 예고 장판은 네임드·보스만.
 ## 수치는 balance.json enemies.<종류>. 규칙 세계(World)가 매 칸 tick()을 부르고, 타격·소식은 World가 처리한다.
 
-enum State { IDLE, CHASE, WINDUP, RECOVER, HURT, RETURN, DEAD, MOVE, GROGGY }
+enum State { IDLE, CHASE, WINDUP, RECOVER, HURT, RETURN, DEAD, MOVE, GROGGY, RISE }
 
 var kind: String = "husk"
 var name: String = ""
@@ -50,6 +50,24 @@ var last_dmg: float = 0.0        ## 막기까지 반영해 실제로 든 피해(
 var last_blocked := false
 var _boss_kind := false          ## 보스 전용 몸 종류(문지기·모르크·오르엔 …) — 이름표가 없으면 제 이름을 쓴다
 var level: int = 1               ## 적 레벨(5단계 성장 v2 8-3 — World.level_enemy가 지도 범위로 정함)
+
+## 켜진 룬(g1.3.216, RuneTurns): turns = 순번 규칙을 따르는 적. lit_t = 순번을 쥔 남은 시간, lit_at = 마지막으로 켜진 시각.
+var turns := false
+var lit_t: float = 0.0
+var lit_at: float = -99.0
+var ember_t: float = 0.0        ## 맞아 꺼지는 중인 빛이 남은 시간(이 안에 쓰러져도 빛이 튄다)
+var cut := false                ## 치기 전에 쓰러졌다(빛 끊기, World가 튀게 한다)
+var settle := 0.0               ## 닿는 곳까지 온 뒤 처음 치기까지 숨 고르는 시간(초)
+var notice := 0.0               ## 알아챈 뒤 다가오기 전에 살피는 시간(초)
+var _near_t := 0.0
+var called_t := 0.0             ## 순번을 받고도 아직 못 친 시간(길이 막혔으면 차례를 넘긴다)
+var _notice_t := 0.0
+var _wait_side := 1.0
+var _wait_t := 0.0
+## 큰 무리(g1.3.218, Kindle): called = 타오름이 불러낸 적(지도에 남지 않음). RISE = 땅에서 일어나는 중(맞지만 못 침).
+var called := false
+var rise_time := 0.0
+const EMBER := 0.4
 
 var hurt_t: float = 0.0
 var slow_t: float = 0.0          ## 남은 느려짐 시간(g1.3.113 — 신호 화살·서리 문자·등불 결계·물러서며 쏘기)
@@ -216,6 +234,9 @@ func slow(k: float, t: float) -> void:
 
 func wake() -> void:
 	if state == State.IDLE:
+		_notice_t = notice
+		_near_t = 0.0
+		_gap = maxf(_gap, notice + settle)
 		_enter(State.CHASE)
 
 
@@ -265,6 +286,8 @@ func targetable() -> bool:
 func tick(dt: float, w: World) -> void:
 	strike_now = false
 	slow_t = maxf(slow_t - dt, 0.0)
+	lit_t = maxf(lit_t - dt * haste, 0.0)
+	ember_t = maxf(ember_t - dt, 0.0)
 	orders.clear()
 	requests.clear()
 	for k: String in move_cd:
@@ -278,8 +301,12 @@ func tick(dt: float, w: World) -> void:
 	var dist := to_pl.length() - radius - pl.radius
 	match state:
 		State.IDLE:
-			if pl.alive and dist < aggro and not w.in_safe(pl.pos) and w.nav.line_clear(pos, pl.pos):
+			if w.kindle.calms(self, w):
+				pass
+			elif pl.alive and dist < aggro and not w.in_safe(pl.pos) and w.nav.line_clear(pos, pl.pos):
 				w.wake_pack(self)
+			elif w.kindle.stares(self, w):
+				_turn(to_pl.angle(), dt, 2.5)
 			elif wander_r > 0.0:
 				_wander(dt, w)
 			elif leader != null and leader.state == State.IDLE:
@@ -313,6 +340,9 @@ func tick(dt: float, w: World) -> void:
 		State.RECOVER:
 			if state_t >= recover:
 				_enter(State.CHASE)
+		State.RISE:
+			if state_t >= rise_time:
+				_enter(State.CHASE)
 		State.MOVE:
 			_tick_move(dt, w)
 		State.GROGGY:
@@ -340,10 +370,14 @@ func tick(dt: float, w: World) -> void:
 ## 쫓기(g1.3.129): 근접 = 닿으면 공격 준비. 원거리 = 쏘는 거리 안이고 곧게 보이면 멈춰 겨눔, 너무 가까우면 뒤로 물러섬,
 ## 벽에 가려 안 보이면 보이는 곳까지 다가감.
 func _chase(dist: float, to_pl: Vector2, dt: float, w: World) -> void:
-	var r := attack_reach()
+	var r := minf(attack_reach(), w.turns.shot_range()) if turns else attack_reach()
 	var clear := shot.is_empty() or w.nav.line_clear(pos, w.player.pos)
+	if turns and _wait_turn(dist, to_pl, r, clear, dt, w):
+		return
 	if dist <= r + REACH_SLACK and cd_t <= 0.0 and clear:
 		attack_dir = to_pl.normalized()
+		if turns:
+			w.turns.light(self, w)
 		_enter(State.WINDUP)
 	elif not shot.is_empty():
 		if clear and dist < float(shot.get("keep", 0.0)):
@@ -362,9 +396,57 @@ func _chase(dist: float, to_pl: Vector2, dt: float, w: World) -> void:
 		_turn(to_pl.angle(), dt, 10.0)
 
 
+## 순번을 기다리는 동안의 움직임(g1.3.216). 돌려줌 = 이번 칸은 기다렸다(치지도 다가가지도 않음).
+## 근접은 2.2~4m 둘레를 돌고, 원거리는 옆걸음으로 자리를 바꾼다. 화면 밖이면 기다리지 않고 다가온다.
+func _wait_turn(dist: float, to_pl: Vector2, r: float, clear: bool, dt: float, w: World) -> bool:
+	var ranged := not shot.is_empty()
+	if _notice_t > 0.0:
+		_notice_t -= dt
+		_turn(to_pl.angle(), dt, 6.0)
+		return true
+	_near_t = _near_t + dt if dist <= r + RuneTurns.NEAR else (0.0 if dist > r + 4.0 else _near_t)
+	if ranged:
+		if not w.turns.on_screen(pos, w.player.pos):
+			_go_toward(w.player.pos, run_speed, dt, w.nav)
+			return true
+		if dist > r or not clear or dist < float(shot.get("keep", 0.0)):
+			return false
+	elif dist > (r + RuneTurns.NEAR if cd_t <= 0.0 else 4.5):
+		return false
+	if cd_t <= 0.0 and _near_t >= settle and w.turns.ask(self, w):
+		return false
+	_wait_t -= dt
+	if _wait_t <= 0.0:
+		_wait_t = 2.0
+		_wait_side = -_wait_side if ranged else (1.0 if id % 2 == 0 else -1.0)
+	var from_pl := -to_pl.normalized() if to_pl.length_squared() > 1e-4 else Vector2.RIGHT
+	var keep := to_pl.length() if ranged else 2.2 + w.player.radius + radius + float(id % 4) * 0.45
+	var goal := w.player.pos + from_pl.rotated(0.35 * _wait_side) * keep
+	if not w.nav.walkable(goal) or not w.nav.line_clear(pos, goal):
+		_wait_side = -_wait_side
+		_wait_t = 2.0
+		_turn(to_pl.angle(), dt, 10.0)
+	else:
+		_go_toward(goal, walk_speed * 1.2, dt, w.nav)
+	return true
+
+
 ## 공격을 시작하는 거리: 원거리면 쏘는 거리, 아니면 닿는 거리.
 func attack_reach() -> float:
 	return float(shot.get("range", reach)) if not shot.is_empty() else reach
+
+
+## 땅에서 일어난다(큰 무리).
+func rise(t: float) -> void:
+	rise_time = t
+	_enter(State.RISE)
+
+
+## 부른 빛이 사라져 재로 돌아간다(처치가 아님 — 경험치·점수 없음).
+func crumble() -> void:
+	hp = 0.0
+	lit_t = 0.0
+	_enter(State.DEAD)
 
 
 ## 자폭(g1.3.129): 터진 뒤 그 자리에서 바로 부서진다(경험치는 World가 처치처럼 준다).
@@ -432,6 +514,12 @@ func _boss_think(dt: float, w: World, dist: float, to_pl: Vector2) -> void:
 			_turn(to_pl.angle(), dt, 10.0)
 		return
 	_start_move(pick, w)
+
+
+## 기술 박자를 k배로 늦춘다(낮은 레벨 네임드 — 예고도 기술 사이도 길어진다).
+func pace(k: float) -> void:
+	tempo *= k
+	_gap_range *= k
 
 
 func _move_def(id: String) -> Dictionary:
@@ -624,6 +712,12 @@ func _follow_leader(dt: float, w: World) -> void:
 
 
 func _enter(s: State) -> void:
+	if turns:
+		if s == State.HURT and state == State.WINDUP:
+			ember_t = EMBER
+		cut = s == State.DEAD and (state == State.WINDUP or (state == State.HURT and ember_t > 0.0))
+		if s != State.WINDUP and s != State.RECOVER and s != State.CHASE:
+			lit_t = 0.0
 	state = s
 	state_t = 0.0
 	_path.clear()
