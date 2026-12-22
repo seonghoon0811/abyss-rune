@@ -82,6 +82,9 @@ func tick(dt: float) -> void:
 		if boss == null:
 			return
 	if boss.state == Enemy.State.DEAD:
+		if boss.manner != null:   # 문지기는 재가 되지 않고 문을 밀어 올린 채 굳는다: 몸을 치우지 않는다
+			boss.dead_t = minf(boss.dead_t, 2.9)
+			boss.facing = lerp_angle(boss.facing, (boss.manner.post - boss.pos).angle(), minf(dt * 2.0, 1.0)) if boss.manner.post != Vector2.INF else boss.facing
 		if not _done:
 			_done = true
 			lit = false
@@ -222,6 +225,9 @@ func on_strike(e: Enemy, o: Dictionary) -> void:
 		_fall(e)
 	elif str(o.get("tag", "")) == "plant" and leaf == Vector2.INF:
 		_plant(e, o)
+	elif str(o.get("tag", "")) == "slab":   # 문지기의 등에서 묘문이 떨어진다
+		var back := e.pos - Vector2.from_angle(e.facing) * 1.5
+		_w.events.push(&"slab_drop", {"id": e.id, "pos": back, "yaw": e.facing})
 
 
 func _fall(e: Enemy) -> void:

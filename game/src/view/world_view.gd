@@ -34,6 +34,7 @@ var vfx: VfxKit                       ## 타격 번쩍·불티 줄·잔상 띠·
 var class_fx: ClassFx                  ## 길잡이·점등사 화살·탄·바닥 빛·표식·등불막(g1.3.114)
 var glyph_fx: RuneGlyphFx              ## 룬 문자 쓰기·새겨짐·남음(g1.3.125, 기준서 v3)
 var mod_fx: ModFx                      ## 기술 진화·룬 변화 이펙트·적 상태(g1.3.202)
+var gatekeeper: GatekeeperView         ## 묘역의 문지기 싸움의 물건(사슬·묘문·문, g1.3.241)
 var boss_fx: BossFx                    ## 보스 기술마다 다른 이펙트(g1.3.178: 뼈 창·넋 기둥·사슬·낙석·폭약·룬 빛줄기·촉수·결정)
 var loot_view: LootView                ## 바닥에 떨어진 장비(g1.3.186)
 var hovered_loot := -1                 ## 커서 아래 바닥 장비 id(main이 명령에 넣는다)
@@ -423,6 +424,8 @@ func on_events(list: Array[Dictionary]) -> void:
 	for e in list:
 		class_fx.on_event(e)
 		arena.on_event(e)
+		if is_instance_valid(gatekeeper):
+			gatekeeper.on_event(e)
 		mod_fx.on_event(e)
 		loot_view.on_event(e)
 		match e["kind"]:
@@ -1116,6 +1119,12 @@ func _render_enemies(alpha: float) -> void:
 				ec.merge(world.data.section("named")["foes"][e.named_id], true)
 			v.setup(e, ec, fx)
 			_enemy_views[e.id] = v
+			if e.kind == "gatekeeper" and e.rank == "boss":
+				if is_instance_valid(gatekeeper):
+					gatekeeper.queue_free()
+				gatekeeper = GatekeeperView.new()
+				add_child(gatekeeper)
+				gatekeeper.setup(v, world, fx)
 			HitchLog.add(&"적 새로", t0)
 			HitchLog.count(&"새 적")
 			if _pending_barks.has(e.id):

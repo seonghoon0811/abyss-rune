@@ -158,6 +158,20 @@ func strike(o: Dictionary) -> bool:
 			_pillar(at, 1.4, 6.0, COL_SOUL, 0.7)
 			_disc(at + Vector3(0, 0.04, 0), r * 1.2, COL_SOUL, 0.0, 0.9, false, 0.7)
 			_spike_ring("bone", at, r * 0.9, 9, 0.6, 1.0)
+		"chainlash":   # 문지기의 사슬이 바닥을 친다(사슬 자체는 GatekeeperView)
+			_sparks_line(at, fwd, length, COL_FIRE)
+			_dust_line(at + fwd * 1.5, fwd, length - 1.5, 9)
+			if impact != null:
+				impact.scuff(at + fwd * length * 0.55, d, length * 0.4)
+		"chainsweep":
+			for i in 5:
+				var a := deg_to_rad(lerpf(-0.45, 0.45, i / 4.0) * float(o.get("angle", 90.0)))
+				if impact != null:
+					impact.dust(at + fwd.rotated(Vector3.UP, a) * length * 0.82, 2, 0.5, 2.0, 1.2, 0.4, fwd.rotated(Vector3.UP, a + 1.4))
+		"crack":   # 석판이 찍은 자리에서 돌바닥이 갈라져 나간다
+			combat.fissure(at + Vector3(0, 0.05, 0), at + fwd * length + Vector3(0, 0.05, 0), 0.5)
+			_spike_line("rock" if _spike_mesh.has("rock") else "bone", at + fwd * 2.5, fwd, length - 2.5, 0.8, 0.7, 0.03)
+			_dust_line(at + fwd * 2.0, fwd, length - 2.0, 8)
 		# ── 광산 ──
 		"chain":
 			_chain(Vector3(from.x, 1.1, from.y), fwd, length)

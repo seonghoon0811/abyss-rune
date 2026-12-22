@@ -199,7 +199,7 @@ func render(alpha: float, delta: float, dist: float, cam_basis: Basis) -> void:
 			model.relic.visible = true
 	var e := enemy
 	var near := dist < SHOW_DIST
-	visible = near and (e.state != Enemy.State.DEAD or _dead_t < PETRIFY_TIME + CRUMBLE_TIME + FREEZE_AT)
+	visible = near and (e.manner != null or e.state != Enemy.State.DEAD or _dead_t < PETRIFY_TIME + CRUMBLE_TIME + FREEZE_AT)
 	model.anim.active = visible
 	if not visible:
 		_placed = false
@@ -337,6 +337,8 @@ func _drive_anim(delta: float) -> void:
 	if e.state != Enemy.State.GROGGY:
 		model.position.x = 0.0
 	match e.state:
+		Enemy.State.IDLE, Enemy.State.CHASE, Enemy.State.RETURN when e.manner != null:
+			_drive_manner(e)
 		Enemy.State.IDLE, Enemy.State.CHASE, Enemy.State.RETURN:
 			# g1.3.219: 쉬는 상태도 배회·앞 개체 따라가기로 실제로 움직인다(전엔 늘 서기 동작 → 선 채 미끄러짐)
 			_drive_loco(e.speed_now)
@@ -381,6 +383,14 @@ func _drive_anim(delta: float) -> void:
 				_groggy_t += delta
 				model.position.x = sin(_groggy_t * 34.0) * 0.035
 				return
+			if e.manner != null:   # 문지기: 한 걸음 휘청이고 문 쪽 무릎을 꿇는다
+				if entered:
+					model.play_from("g_fall", 0.0, 1.0, 0.1)
+					_groggy_t = 0.0
+				_groggy_t += delta
+				if _groggy_t > 1.08:
+					model.play("g_kneel", 0.15, 1.0)
+				return
 			# 무력화(g1.3.110): 크게 휘청였다가 무릎 꿇고 버팀(로아 무력화) — 머리 위에 「무력화」
 			if entered:
 				model.restart("knockback" if not _beastly else "hit_chest", 0.06, 1.0)
@@ -403,6 +413,43 @@ func _drive_anim(delta: float) -> void:
 				_fx.cancel_telegraph(e.id)
 		Enemy.State.DEAD:
 			_drive_death(entered, delta)
+
+
+## 몸가짐이 있는 보스(g1.3.241, BossManner): 상대를 본 채 앞·옆·뒤로 걷고, 쉬는 틈에는 제 몸짓을 한다.
+## 걸음 동작마다 1배일 때 빠르기(m/s, 몸 배율 1)는 굽는 도구가 적어 둔다(giant_clips.gd: stride ÷ t).
+var _gest_n := 0
+var _gest_t := 0.0
+
+
+func _drive_manner(e: Enemy) -> void:
+	var m := e.manner
+	var kit := m.loco(e)
+	if e.state == Enemy.State.IDLE:
+		model.play(kit + "_wait" if model.anim.has_animation(kit + "_wait") else kit + "_idle", 0.3)
+		_gest_n = m.gest_n
+		return
+	if m.gest_n != _gest_n:
+		_gest_n = m.gest_n
+		if model.anim.has_animation(m.gest):
+			model.play_from(m.gest, 0.0, 1.0, 0.18)
+			_gest_t = model.anim.get_animation(m.gest).length
+	_gest_t -= get_process_delta_time()
+	var v := e.speed_now
+	if _gest_t > 0.05 and (m.reeling() or v < 0.3):
+		return
+	_gest_t = 0.0
+	if v < 0.15:
+		model.play(kit + "_idle", 0.3)
+		return
+	var a := angle_difference(e.facing, m.vel.angle())
+	var nm := kit + "_walk"
+	if absf(a) > 2.2:
+		nm = kit + "_back"
+	elif absf(a) > 0.85:
+		nm = kit + ("_side_r" if a > 0.0 else "_side_l")   # 게임 각은 시계 방향이 +(y가 아래)
+	elif v > 3.2 and model.anim.has_animation("g_run"):
+		nm = "g_run"
+	model.play(nm, 0.22, clampf(v / (GiantClips.gait_speed(nm) * scale_k), 0.55, 1.8))
 
 
 ## 걸음 고르기(g1.3.219): 걸음마다 재생 빠르기 = v ÷ (그 걸음 보폭 × 몸 배율) — |ln 빠르기|가 가장 작은 걸음
@@ -504,10 +551,19 @@ func _drive_death(entered: bool, delta: float) -> void:
 	if entered:
 		_dead_t = 0.0
 		_fx.cancel_telegraph(enemy.id)
-		model.restart(_death_anim, 0.06, 1.2)
+		model.restart("g_end" if enemy.manner != null else _death_anim, 0.06 if enemy.manner == null else 0.25, 1.2 if enemy.manner == null else 1.0)
 		_bar.visible = false
 		return
 	_dead_t += delta
+	if enemy.manner != null:   # 문을 밀어 올린 채 돌로 굳는다 — 부서지지 않고 그 팔 밑으로 지나가게 남는다
+		if _dead_t >= 3.0 and not _petrified:
+			_petrified = true
+			model.anim.pause()
+			model.petrify(global_position.y - 0.1, global_position.y + enemy.height * scale_k * 0.95)
+			_fx.ash_burst(global_position, enemy.height, scale_k * 0.5)
+		if _petrified:
+			model.crumble(0.0, 1.0 - smoothstep(3.0, 4.6, _dead_t))
+		return
 	if not _petrified and _dead_t >= FREEZE_AT:
 		_petrified = true
 		model.anim.pause()
@@ -632,6 +688,8 @@ func on_phase(n: int) -> void:
 		_drop_gate = n >= 3
 		if not _drop_gate:
 			gate.visible = true
+	if enemy.manner != null and n < 3 and model.relic != null:
+		model.relic.visible = true
 
 
 func _sync_gate() -> void:

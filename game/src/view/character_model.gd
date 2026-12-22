@@ -29,6 +29,7 @@ static var _beast_mat: StandardMaterial3D
 ## 몸 모양·덧붙인 것(쇠 목줄·뼈판 갈기·결정 비늘)은 tools/assets/beast_variants.py가 여우 몸을 고쳐 굽는다.
 const BEAST_DIR := "res://assets/characters/beast/"
 const BEAST_MOVES := "res://assets/characters/beast/beast_moves.res"
+const BOSS_MOVES := "res://assets/characters/boss_moves.res"
 const BEAST_VARIANTS := ["hound", "chain_hound", "beast_alpha", "crystal_predator"]
 ## 새 몸 틀(g1.3.129): 몸·뼈대·동작이 glb 하나에 든 몸 — ⑥ 고대 기계(파수병·룬 핵 드론·공명 기계·파수 거상),
 ## ⑦ 결정·그림자 덩어리(공명체·균열의 어미). tools/assets/creature_kit.py가 Blender로 짓고 동작까지 굽는다.
@@ -213,6 +214,8 @@ func setup(with_sword: bool, body := "hero", kind := "greatsword") -> void:
 		skeleton = _model.find_child("Skeleton3D", true, false)
 		if body == "ghoul" or body.begins_with("foe_"):
 			_ghoul_glow(FOE_RAGS_TINT.get(body, Color.WHITE))
+		if body == "foe_gatekeeper":
+			_add_slab()
 	elif RIG_BODIES.has(body):
 		# 동작이 몸 glb 안에 있다(AnimationPlayer를 그대로 씀)
 		_model = (load(RIG_DIR + body + ".glb") as PackedScene).instantiate()
@@ -497,6 +500,9 @@ static func _hero_library() -> AnimationLibrary:
 			if _shared_lib.has_animation(n):
 				_shared_lib.get_animation(n).loop_mode = Animation.LOOP_LINEAR
 		hero.free()
+		var own: AnimationLibrary = load(BOSS_MOVES)   # 보스 몸마다 짠 동작(g1.3.241, tools/anim/giant_moves.gd): g_ = 묘역의 문지기
+		for n in own.get_animation_list():
+			_shared_lib.add_animation(n, own.get_animation(n))
 	return _shared_lib
 
 
@@ -799,6 +805,62 @@ func add_relic(what: String) -> void:
 		mi.mesh = m
 		mi.transform = Transform3D(rest.basis.inverse(), Vector3.ZERO)
 		att.add_child(mi)
+
+
+## 묘역의 문지기가 등에 진 묘문 한 짝(g1.3.241, tools/assets/boss_kit.py). 셋째 단계에서 떨어져 바닥에 남는다 → relic을 끄고 같은 모델을 놓는다.
+const GK_SLAB := "res://assets/env/gk_slab.glb"
+static var _gk_mats: Dictionary = {}
+
+
+func _add_slab() -> void:
+	var att := BoneAttachment3D.new()
+	att.bone_name = "spine_03"
+	skeleton.add_child(att)
+	relic = att
+	var s := gk_model(GK_SLAB)
+	s.transform = Transform3D(skeleton.get_bone_global_rest(skeleton.find_bone("spine_03")).basis.inverse(), Vector3.ZERO)
+	att.add_child(s)
+
+
+static func gk_model(path: String) -> Node3D:
+	var s := (load(path) as PackedScene).instantiate() as Node3D
+	for c: Node in s.find_children("*", "MeshInstance3D", true, false):
+		var mi := c as MeshInstance3D
+		for i in mi.mesh.get_surface_count():
+			mi.set_surface_override_material(i, _gk_mat(mi.mesh.surface_get_material(i).resource_name))
+	return s
+
+
+static func _gk_mat(nm: String) -> StandardMaterial3D:
+	if not _gk_mats.has(nm):
+		var m := StandardMaterial3D.new()
+		m.roughness = 0.85
+		match nm:
+			"gk_stone":   # 묘지에 오래 선 잿빛 돌(어두운 납골당에서 몸과 갈라져 보이게 밝게)
+				m.albedo_texture = ANCIENT_STONE
+				m.albedo_color = Color(0.86, 0.87, 0.84)
+				m.normal_enabled = true
+				m.normal_texture = ANCIENT_STONE_NOR
+				m.normal_scale = 0.8
+				m.uv1_triplanar = true
+				m.uv1_scale = Vector3.ONE * 1.3
+			"gk_groove":
+				m.albedo_color = Color(0.07, 0.07, 0.07)
+			"gk_metal":
+				m.albedo_color = Color(0.5, 0.47, 0.4)
+				m.metallic = 0.75
+				m.roughness = 0.45
+			"gk_iron":
+				m.albedo_color = Color(0.27, 0.25, 0.23)
+				m.metallic = 0.7
+				m.roughness = 0.5
+			_:   # 룬 홈: 녹회빛(이 보스의 색)
+				m.albedo_color = Color(0.3, 0.42, 0.34)
+				m.emission_enabled = true
+				m.emission = Color(0.42, 0.72, 0.54)
+				m.emission_energy_multiplier = 1.3
+		_gk_mats[nm] = m
+	return _gk_mats[nm]
 
 
 static func _build_crystals(to_bone: Transform3D, list: Array = CRYSTALS, glow := Color(1.0, 0.42, 0.16),

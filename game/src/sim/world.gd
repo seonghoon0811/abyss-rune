@@ -877,6 +877,7 @@ func _spawn_pack(pi: int, pk: Dictionary) -> void:
 		e.pack = pi
 		e.faction = str(pk.get("faction", map.faction))
 		e.facing = float(m.get("facing", 0.0))
+		_stand_guard(e)
 		e.prev_facing = e.facing
 		_register(e)
 		enemies.append(e)
@@ -2720,7 +2721,29 @@ func give_moves(e: Enemy) -> void:
 	cfg["tempo"] = float(cfg.get("tempo", 1.0)) * float((b.get("tempo_by_kind", {}) as Dictionary).get(e.kind, 1.0))
 	if e.rank == "boss" and (b.get("seqs", {}) as Dictionary).has(e.kind):
 		cfg["seq"] = (b["seqs"] as Dictionary)[e.kind]
+	if e.rank == "boss" and (b.get("manners", {}) as Dictionary).has(e.kind):
+		cfg["manner"] = (b["manners"] as Dictionary)[e.kind]
 	e.set_moves(b.get("moves", {}), names, cfg)
+
+
+## 지키는 자리가 있는 보스(BossManner.post)는 방 가운데가 아니라 그 앞에 등을 보이고 서 있다.
+func _stand_guard(e: Enemy) -> void:
+	if e.manner == null:
+		return
+	for mk in map.markers:
+		if str(mk.get("id", "")) != str(e.manner.cfg.get("post", "")):
+			continue
+		var at := MapDef.marker_pos(mk)
+		if at.distance_to(e.pos) > 30.0:
+			continue
+		e.manner.post = at
+		var d := (e.pos - at).normalized()
+		var p := nav.nearest_walkable(at + d * float(e.manner.cfg.get("open_at", 2.4)), 3.0)
+		if p != Vector2.INF:
+			e.teleport(p)
+			e.home = p
+		e.facing = (at - e.pos).angle()
+		return
 
 
 ## 보스 기술 행동(g1.3.129): summon = 졸개 부르기(kind, n, r, cap = 동시에 살아 있는 최대), blink = 순간이동
@@ -2881,6 +2904,8 @@ func _resolve_order(eid: int, o: Dictionary) -> void:
 	var landed := order_hits(o, player.pos, player.radius) and player.take_hit(float(o["dmg"]) * in_k(enemy_by_id(eid)))
 	events.push(&"boss_strike", {"id": eid, "o": o, "landed": landed})
 	rules.on_strike(enemy_by_id(eid), o)
+	if landed and float(o.get("push", 0.0)) > 0.0 and player.alive:
+		player.push(o["dir"] as Vector2, float(o["push"]))
 	# 끌어당김(사슬 갈고리): 맞으면 기술 쓴 자리 쪽으로 pull m(벽 앞에서 멈춤)
 	if landed and float(o.get("pull", 0.0)) > 0.0 and player.alive:
 		var to: Vector2 = o.get("from", o["center"])

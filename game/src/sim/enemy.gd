@@ -171,6 +171,7 @@ var _locked := false
 ##         gap·tempo: 이 단계의 쉬는 틈·빠르기(없으면 처음 것), guard: false면 앞 막기를 버림, bar: [[[기술, 무게], …], …]}, …]}
 ## 단계 수는 정해져 있지 않다. 장비가 좋아도 단계는 건너뛰지 않는다: 다음 문턱보다 SEQ_FLOOR 아래로는 그 단계가 열릴 때까지 안 내려간다.
 var seq: Dictionary = {}
+var manner: BossManner = null    ## 기술 사이의 몸가짐(g1.3.241, balance boss.manners) — 없으면 옛 옆걸음
 var phase_new := false           ## 방금 단계가 바뀜(World가 알리고 끈다)
 var _slot := 0
 var _slot_wait := 0.0            ## 이 칸 기술이 닿는 거리까지 걸어간 시간
@@ -255,6 +256,8 @@ func take_hit(amount: float, from_dir: Vector2, knock: float, stun := 0.0, launc
 		stun = 0.0
 		launch = 0.0
 		last_blocked = true
+	if manner != null:
+		amount = manner.soak(self, amount, from_dir)
 	last_dmg = amount
 	hp -= amount
 	if not seq.is_empty():
@@ -319,6 +322,8 @@ func calm() -> void:
 	resting = false
 	stagger = 0.0
 	barked = 0
+	if manner != null:
+		manner.reset()
 
 
 ## 앞에서 오는 타격을 막는가(from_dir = 맞은 쪽에서 나에게로). 빈틈·움찔·무력화·죽음 중엔 못 막음.
@@ -383,6 +388,8 @@ func wake() -> void:
 		_notice_t = notice
 		_near_t = 0.0
 		_gap = maxf(_gap, notice + settle)
+		if manner != null:
+			manner.wake()
 		_enter(State.CHASE)
 
 
@@ -478,6 +485,8 @@ func _tick(dt: float, w: World) -> void:
 	ember_t = maxf(ember_t - dt, 0.0)
 	orders.clear()
 	requests.clear()
+	if manner != null:
+		manner.cool(dt)
 	for k: String in move_cd:
 		move_cd[k] = maxf(float(move_cd[k]) - dt, 0.0)
 	state_t += dt
@@ -783,6 +792,7 @@ func set_moves(defs: Dictionary, names: Array, cfg: Dictionary) -> void:
 	stagger_max = hp_max * float(cfg.get("stagger", 0.0))
 	groggy_time = float(cfg.get("groggy", 2.5))
 	seq = cfg.get("seq", {})
+	manner = BossManner.make(cfg["manner"]) if cfg.has("manner") else null
 	_tempo0 = tempo
 	_gap0 = _gap_range
 	_guard0 = guard
@@ -804,8 +814,12 @@ func _boss_think(dt: float, w: World, dist: float, to_pl: Vector2) -> void:
 			phase_new = true
 			var open := _move_def(_seq_open())
 			if not open.is_empty():
-				_start_move(open, w)
-				return
+				if manner != null and str(open.get("face", "")) == "post" and manner.post != Vector2.INF:
+					manner.pending = open   # 지키는 자리로 돌아가 거기서 연다
+					manner._pend_t = 0.0
+				else:
+					_start_move(open, w)
+					return
 	elif phase == 1 and phase2_at > 0.0 and hp < hp_max * phase2_at:
 		phase = 2
 		tempo *= _p2_tempo
@@ -815,10 +829,13 @@ func _boss_think(dt: float, w: World, dist: float, to_pl: Vector2) -> void:
 			_start_move(roar, w)
 			return
 	_gap -= dt
-	if _gap > 0.0 and resting and rest_look != Vector2.INF:
+	if manner != null:
+		if manner.tick(self, dt, w, dist, to_pl, _gap):
+			return
+	elif _gap > 0.0 and resting and rest_look != Vector2.INF:
 		_turn((rest_look - pos).angle(), dt, 2.2)   # 큰 것 뒤: 싸우다 말고 그쪽을 본다(그동안 등이 비기도 한다)
 		return
-	if _gap > 0.0 and guard.has("turn"):
+	if manner == null and _gap > 0.0 and guard.has("turn"):
 		# 앞을 막는 몸은 옆걸음을 치지 않는다: 문짝을 앞에 두고 느리게 따라 돈다 → 옆으로 돌면 열린다
 		_turn(to_pl.angle(), dt, float(guard["turn"]))
 		if dist > 2.2:
@@ -849,7 +866,9 @@ func _boss_think(dt: float, w: World, dist: float, to_pl: Vector2) -> void:
 		return
 	var pick := _pick_move(w, dist) if seq.is_empty() else _pick_seq(w, dist, dt)
 	if pick.is_empty():
-		if dist > 1.0:
+		if manner != null and dist < float(manner.cfg.get("walk_in", 5.0)):   # 가까우면 뛰지 않고 노려보며 걸어 들어온다
+			manner._go(self, to_pl.normalized() * walk_speed * 1.5 if dist > 0.6 else Vector2.ZERO, to_pl.angle(), dt, w)
+		elif dist > 1.0:
 			_go_toward(w.player.pos, run_speed, dt, w.nav)
 		else:
 			_turn(to_pl.angle(), dt, 10.0)
@@ -1070,6 +1089,9 @@ func _tick_move(dt: float, w: World) -> void:
 		if t >= hit - _lead(st) and t <= hit + 0.1:
 			frozen = true
 	var prowling := _prowl(t, dt, w)
+	if str(move.get("face", "")) == "post" and manner != null and manner.post != Vector2.INF:
+		prowling = true   # 지키는 것을 보고 하는 기술(문 두드리기): 사람을 보지 않는다
+		attack_dir = (manner.post - pos).normalized()
 	if not frozen and not _locked and not prowling and pl.alive:
 		var want := (pl.pos - pos).normalized()
 		attack_dir = Vector2.from_angle(rotate_toward(attack_dir.angle(), want.angle(), float(move.get("turn", 5.0)) * dt))
@@ -1192,7 +1214,7 @@ func _order(st: Dictionary, pl: Player, rng: Rng = null) -> Dictionary:
 			attack_dir = dir   # 이어 물기: 몸도 그쪽으로 튼다
 	var center := pos + dir * float(st.get("at", 0.0)) + Vector2(-dir.y, dir.x) * float(st.get("side", 0.0))
 	if on == "player":
-		center = pl.pos + dir * float(st.get("at", 0.0))
+		center = pl.pos + dir * float(st.get("at", 0.0)) + Vector2(-dir.y, dir.x) * float(st.get("side", 0.0))
 	elif on == "leap":
 		center = _leap_to
 	elif on == "prev":
@@ -1220,6 +1242,7 @@ func _order(st: Dictionary, pl: Player, rng: Rng = null) -> Dictionary:
 	_last_center = center
 	var o := {"shape": shape, "center": center, "dir": dir, "delay": _lead(st) * tempo,
 		"linger": float(st.get("linger", 0.0)), "tick": float(st.get("tick", 0.5)), "pull": float(st.get("pull", 0.0)),
+		"push": float(st.get("push", 0.0)),
 		"from": pos,
 		"dmg": dmg * float(st.get("dmg", 1.0)), "r": float(st.get("r", 2.5)), "r0": float(st.get("r0", 0.0)),
 		"length": float(st.get("length", 4.0)), "width": float(st.get("width", 2.0)), "angle": float(st.get("angle", 120.0)),

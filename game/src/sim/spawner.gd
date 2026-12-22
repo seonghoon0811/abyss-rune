@@ -12,7 +12,7 @@ const STEP := 4.0
 ## 몸·크기·색이 서로 다르다: 문지기 녹회 수의+비석(4.2m) · 모르크 잿불 호박 광부(3.6m) · 파수 거상 흰 금 고대 기계(5m) ·
 ## 균열의 어미 탁한 자주 다리 여섯(폭 5m) · 결정 포식자 흰 청빛 결정 짐승(6m). 기술 묶음은 전투 쪽(balance boss)이 지도별로.
 const BOSS_BY_MAP := {
-	"dungeon_01": [["gatekeeper", "boss"], ["husk_priest", ""], ["husk", ""], ["husk", ""]],
+	"dungeon_01": [["gatekeeper", "boss"]],   # 망자를 막는 사람이라 곁에 망자가 없다(g1.3.241)
 	"dungeon_02": [["morc", "boss"], ["miner", ""], ["miner", ""], ["crawler", ""]],
 	"dungeon_03": [["colossus", "boss"], ["warden", ""], ["drone", ""], ["drone", ""]],
 	"monastery_01": [["lampkeeper", "boss"], ["lamp_husk", ""], ["lamp_husk", ""], ["husk", ""], ["husk", ""]],

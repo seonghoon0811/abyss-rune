@@ -1,0 +1,251 @@
+"""보스가 지닌 물건(g1.3.241). 묘역의 문지기가 등에 진 묘문 한 짝(gk_slab), 던지는 비석 조각(gk_shard), 그가 지키는 문(gk_gate).
+
+왜 따로: mh_foes.py가 몸과 함께 구운 석판은 반쪽 크기로 구워져(상자 크기에 반지름을 넘김) 합금 테와 머릿돌이 허공에 떠 있었다.
+그 조각은 strip_slab()이 몸 glb에서 떼어 내고, 문짝은 등뼈(spine_03)에 붙는 물건으로 새로 짓는다 → 셋째 단계에서 떨어져 바닥에 남는다.
+
+좌표(Blender): 원점 = spine_03(땅에서 1.311m), 앞 = -y, 등 = +y, 위 = +z. 배율 1(게임은 몸 배율 2.3을 곱함).
+  python3 game/tools/assets/boss_kit.py            (bpy 필요)
+"""
+from __future__ import annotations
+
+import json
+import math
+import os
+import random
+import struct
+import sys
+
+import bpy  # bmesh보다 먼저
+import bmesh
+import numpy as np
+from mathutils import Matrix, Vector, noise
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from strip_shield import read_acc  # noqa: E402
+
+ROOT = os.path.join(HERE, "..", "..", "assets")
+STONE, DARK, METAL, IRON, GLOW = range(5)
+NAMES = ["gk_stone", "gk_groove", "gk_metal", "gk_iron", "gk_glow"]
+
+
+def V(*a): return Vector(a)
+
+
+def prism(bm, pts, y0, y1, mat, bevel=0.0):
+    """x-z 평면의 다각형을 y0~y1로 세운다."""
+    a = [bm.verts.new((x, y0, z)) for x, z in pts]
+    b = [bm.verts.new((x, y1, z)) for x, z in pts]
+    n = len(pts)
+    fs = [bm.faces.new(a), bm.faces.new(b[::-1])]
+    fs += [bm.faces.new((a[(i + 1) % n], a[i], b[i], b[(i + 1) % n])) for i in range(n)]
+    for f in fs:
+        f.material_index = mat
+    if bevel:
+        bmesh.ops.bevel(bm, geom=list({e for f in fs for e in f.edges}), offset=bevel, segments=2, profile=0.6, affect="EDGES")
+
+
+def box(bm, c, s, mat, bevel=0.0, rot=0.0):
+    ca, sa = math.cos(rot), math.sin(rot)
+    q = [(-s[0] / 2, -s[2] / 2), (s[0] / 2, -s[2] / 2), (s[0] / 2, s[2] / 2), (-s[0] / 2, s[2] / 2)]
+    prism(bm, [(c[0] + x * ca - z * sa, c[2] + x * sa + z * ca) for x, z in q], c[1] - s[1] / 2, c[1] + s[1] / 2, mat, bevel)
+
+
+def arc(bm, c, r, w, y0, y1, a0, a1, mat, n=10):
+    for i in range(n):
+        p, q = a0 + (a1 - a0) * i / n, a0 + (a1 - a0) * (i + 1) / n
+        prism(bm, [(c[0] + math.cos(t) * rr, c[1] + math.sin(t) * rr) for t, rr in ((p, r - w / 2), (p, r + w / 2), (q, r + w / 2), (q, r - w / 2))], y0, y1, mat)
+
+
+def torus(bm, m, R, r, mat, n=12, k=6, sx=1.0):
+    rings = [[bm.verts.new(m @ V((R + r * math.cos(b)) * math.cos(a) * sx, (R + r * math.cos(b)) * math.sin(a), r * math.sin(b)))
+              for b in (math.tau * j / k for j in range(k))] for a in (math.tau * i / n for i in range(n))]
+    for i in range(n):
+        for j in range(k):
+            f = bm.faces.new((rings[i][j], rings[(i + 1) % n][j], rings[(i + 1) % n][(j + 1) % k], rings[i][(j + 1) % k]))
+            f.material_index = mat
+            f.smooth = True
+
+
+def links(bm, pts, size, r):
+    """점을 잇는 사슬: 한 마디씩 90도 엇갈린다."""
+    seg = [(p, q, (q - p).length) for p, q in zip(pts, pts[1:])]
+    total = sum(s[2] for s in seg)
+    n = max(int(total / (size * 0.72)), 1)
+    for i in range(n):
+        d = total * (i + 0.5) / n
+        for p, q, l in seg:
+            if d <= l:
+                break
+            d -= l
+        t = (q - p).normalized()
+        m = Matrix.Translation(p.lerp(q, d / l)) @ t.to_track_quat("X", "Z").to_matrix().to_4x4() @ Matrix.Rotation(math.pi / 2 * (i % 2) + 0.5, 4, "X")
+        torus(bm, m, size * 0.36, r, IRON, 8, 4, 1.35)
+
+
+def save(name: str, bm) -> None:
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    for n in NAMES:
+        me.materials.append(bpy.data.materials.new(n))
+    o = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(o)
+    print(name, "삼각형", sum(len(p.vertices) - 2 for p in me.polygons))
+    bpy.ops.export_scene.gltf(filepath=os.path.join(ROOT, "env", name + ".glb"), export_format="GLB", export_yup=True, export_apply=True)
+
+
+def rough(bm, k: float, f: float) -> None:
+    for v in {v for g in bm.faces if g.material_index == STONE for v in g.verts}:
+        v.co += noise.noise_vector(v.co * f) * k
+
+
+def shard() -> None:
+    """허리에 매단 비석 조각 하나: 깨진 가장자리, 이름 두 줄, 끊긴 사슬 몇 마디. 가로 0.6 m."""
+    bm = bmesh.new()
+    prism(bm, [(-0.3, -0.36), (0.26, -0.4), (0.31, 0.08), (0.12, 0.2), (0.16, 0.36), (-0.12, 0.42), (-0.27, 0.2)], -0.07, 0.07, STONE, 0.02)
+    for s in (1, -1):
+        for z, w in ((0.1, 0.3), (0.0, 0.36), (-0.1, 0.24), (-0.2, 0.33)):
+            box(bm, (-0.03, s * 0.071, z), (w, 0.006, 0.03), GLOW if z == 0.0 else DARK)
+    links(bm, [V(-0.1, 0, 0.36), V(-0.2, 0.05, 0.55), V(-0.12, 0.1, 0.72)], 0.13, 0.02)
+    rough(bm, 0.02, 4.0)
+    save("gk_shard", bm)
+
+
+def gate() -> None:
+    """묘역의 안쪽 문(폭 6.2 m, 높이 5.6 m): 통돌 기둥 둘과 처진 인방, 왼쪽 문짝만 닫혀 있다. 오른쪽 문짝은 문지기가 떼어 등에 졌다.
+    앞(방 쪽) = -y. 원점 = 문지방 가운데."""
+    rng = random.Random(5)
+    bm = bmesh.new()
+    for sx in (-1, 1):   # 기둥: 위로 갈수록 좁은 통돌 셋을 쌓고 이음에 합금 띠
+        z = 0.0
+        for k, h in enumerate((1.7, 1.55, 1.35)):
+            w = 0.62 - 0.05 * k
+            x = sx * (2.55 - 0.02 * k)
+            prism(bm, [(x - w, z), (x + w, z), (x + w - 0.03, z + h), (x - w + 0.03, z + h)], -0.55 + 0.03 * k, 0.6, STONE, 0.06)
+            z += h
+            box(bm, (x, 0.02, z), (w * 2 + 0.06, 1.2, 0.09), METAL, 0.015)
+        for k in range(9):   # 기둥 앞면의 이름 줄
+            zz = 0.5 + k * 0.42
+            box(bm, (sx * 2.55 + rng.uniform(-0.08, 0.08), -0.565 + 0.012 * (zz // 1.6), zz), (rng.uniform(0.3, 0.75), 0.02, 0.07), GLOW if k in (2, 5, 6) else DARK)
+    prism(bm, [(-3.25, 4.62), (3.2, 4.68), (2.9, 5.3), (0.9, 5.42), (0.5, 5.62), (-0.6, 5.6), (-0.95, 5.4), (-3.0, 5.2)], -0.62, 0.62, STONE, 0.07)
+    for r, w, m in ((0.4, 0.05, METAL), (0.29, 0.025, GLOW), (0.12, 0.04, GLOW)):
+        arc(bm, (0, 5.02), r, w, -0.68, -0.6, 0.35 if m == GLOW else 0, math.tau - (0.4 if m == GLOW else 0), m, 22)
+    # 닫힌 왼쪽 문짝(문지기 등에 진 것과 한 짝)
+    prism(bm, [(-1.95, 0.05), (-0.04, 0.05), (-0.04, 4.45), (-1.95, 4.45)], 0.1, 0.42, STONE, 0.04)
+    for z in (0.7, 2.25, 3.85):
+        box(bm, (-1.05, 0.07, z), (1.8, 0.1, 0.16), METAL, 0.02)
+    for x in (-1.75, -0.3):
+        box(bm, (x, 0.06, 2.25), (0.2, 0.08, 4.1), STONE, 0.02)
+    arc(bm, (-0.05, 3.05), 0.62, 0.06, 0.05, 0.11, math.pi / 2, math.pi * 1.5, GLOW, 14)
+    torus(bm, Matrix.Translation((-0.32, -0.02, 1.5)) @ Matrix.Rotation(math.pi / 2, 4, "X"), 0.2, 0.035, METAL, 16, 7)
+    # 뜯긴 오른쪽 경첩, 끊긴 사슬
+    for z in (0.75, 3.9):
+        torus(bm, Matrix.Translation((1.95, -0.05, z)), 0.13, 0.07, METAL, 12, 7)
+    links(bm, [V(2.0, -0.5, 3.6), V(1.9, -0.7, 2.6), V(2.0, -0.75, 1.4), V(1.7, -1.0, 0.1), V(1.0, -1.3, 0.08)], 0.3, 0.045)
+    links(bm, [V(-2.0, -0.6, 3.9), V(-1.0, -0.2, 3.1), V(-0.2, -0.15, 1.6)], 0.3, 0.045)
+    prism(bm, [(-2.6, 0.0), (2.6, 0.0), (2.6, 0.12), (-2.6, 0.12)], -0.9, 0.9, STONE, 0.03)   # 문지방
+    for k in range(9):   # 떨어져 나온 돌
+        x, y, r = rng.choice((-1, 1)) * rng.uniform(1.9, 3.4), -rng.uniform(0.9, 1.7), rng.uniform(0.1, 0.24)
+        prism(bm, [(x + math.cos(a) * r * rng.uniform(0.7, 1.2), max(0.0, r * 0.6 + math.sin(a) * r * 0.8)) for a in (math.tau * i / 6 for i in range(6))], y - r * 0.7, y + r * 0.7, STONE, 0.02)
+    rough(bm, 0.05, 1.3)
+    save("gk_gate", bm)
+
+
+def slab() -> None:
+    rng = random.Random(11)
+    bm = bmesh.new()
+    # 돌문 한 짝: 위가 뾰족하고 오른쪽 윗귀가 떨어져 나갔다
+    H0, H1, W = -0.62, 0.86, 0.47
+    out = [(-W, H0), (W * 0.96, H0 + 0.02), (W, 0.5), (0.36, 0.6), (0.31, 0.71), (0.17, 0.76), (0.0, H1 + 0.05), (-0.3, H1 - 0.05), (-W, 0.64)]
+    prism(bm, out, -0.075, 0.075, STONE, 0.016)
+    for s in (1, -1):   # 앞뒤 면: 두른 테, 가운데 문 이음매, 새긴 이름 줄, 해 고리
+        y = 0.075 * s
+        a, b = sorted((y, y + 0.03 * s))
+        g0, g1 = sorted((y - 0.004 * s, y + 0.006 * s))
+        h0, h1 = sorted((y, y + 0.012 * s))
+        for x in (-W + 0.05, W - 0.055):
+            box(bm, (x, (a + b) / 2, -0.06 if x > 0 else 0.0), (0.075, 0.03, 1.06 if x > 0 else 1.2), STONE, 0.008)
+        box(bm, (0, (a + b) / 2, H0 + 0.06), (0.8, 0.03, 0.09), STONE, 0.008)
+        box(bm, (-0.05, (a + b) / 2, 0.62), (0.62, 0.03, 0.075), STONE, 0.008, 0.03)
+        box(bm, (0, (g0 + g1) / 2, -0.24), (0.016, g1 - g0, 0.62), DARK)
+        for r, w, m in ((0.235, 0.034, STONE), (0.19, 0.012, GLOW), (0.075, 0.02, GLOW)):
+            arc(bm, (-0.0, 0.3), r, w, h0 if m == STONE else g0, (h1 + 0.012 if m == STONE else g1) if s > 0 else g1, 0.35 if m == GLOW else 0, math.tau - (0.5 if m == GLOW else 0), m, 18)
+        for k in range(8):
+            t = math.tau * k / 8 + 0.2
+            box(bm, (math.cos(t) * 0.132, (g0 + g1) / 2, 0.3 + math.sin(t) * 0.132), (0.07, g1 - g0, 0.012), GLOW, 0, t)
+        for sx in (-1, 1):   # 묻힌 이들의 이름: 길이가 제각각인 줄
+            for k in range(8):
+                x = sx * 0.2 - 0.135
+                z = 0.0 - k * 0.066
+                while x < sx * 0.2 + 0.12:
+                    w = rng.uniform(0.02, 0.065)
+                    box(bm, (x + w / 2, (g0 + g1) / 2, z + rng.uniform(-0.004, 0.004)), (w, g1 - g0, 0.018), GLOW if rng.random() < 0.12 else DARK)
+                    x += w + 0.018
+    # 귀를 감싼 합금 띠와 경첩(문이었다는 표): 왼쪽 옆
+    for z in (-0.42, 0.42):
+        box(bm, (-W + 0.1, 0, z), (0.26, 0.24, 0.09), METAL, 0.012)
+        torus(bm, Matrix.Translation((-W - 0.06, 0, z)), 0.045, 0.026, METAL, 10, 6)
+    box(bm, (W - 0.06, 0, -0.5), (0.16, 0.23, 0.16), METAL, 0.012)
+    # 문고리 둘
+    for x in (-0.09, 0.09):
+        torus(bm, Matrix.Translation((x, 0.128, -0.1)) @ Matrix.Rotation(math.pi / 2 - 0.12, 4, "X"), 0.06, 0.012, METAL, 14, 6)
+        box(bm, (x, 0.11, -0.035), (0.045, 0.05, 0.045), METAL, 0.008)
+    # 석판을 동여맨 사슬 두 바퀴
+    for z, dz in ((0.12, 0.05), (-0.3, -0.04)):
+        y = 0.115
+        pts = [V(W + 0.02, -0.09, z), V(W + 0.02, y, z), V(0, y + 0.03, z + dz), V(-W - 0.02, y, z), V(-W - 0.02, -0.09, z), V(0, -0.1, z), V(W + 0.02, -0.09, z)]
+        links(bm, pts, 0.085, 0.0135)
+    rough(bm, 0.007, 5.0)   # 거친 돌
+    # 등 뒤로 세운다(어깨가 버티게 살짝 눕힘)
+    bmesh.ops.transform(bm, matrix=Matrix.Translation((0, 0.235, 0.08)) @ Matrix.Rotation(math.radians(-9), 4, "X") @ Matrix.Scale(0.88, 4), verts=bm.verts)
+    save("gk_slab", bm)
+
+
+def strip_slab() -> None:
+    """몸 glb에서 등뼈에만 붙은 돌·합금·빛(석판)과 허리·어깨가 아닌 X자 사슬은 그대로 두고 석판만 뺀다. 두 번 돌려도 같다."""
+    path = os.path.join(ROOT, "characters", "foe_gatekeeper.glb")
+    data = open(path, "rb").read()
+    jl = struct.unpack("<I", data[12:16])[0]
+    j = json.loads(data[20:20 + jl])
+    off = 20 + jl
+    bin_ = bytearray(data[off + 8:off + 8 + struct.unpack("<I", data[off:off + 4])[0]])
+    raw = bytes(bin_)
+    body = next(i for i, n in enumerate(j["nodes"]) if "mesh" in n and "skin" in n)
+    joints = [j["nodes"][k]["name"] for k in j["skins"][j["nodes"][body]["skin"]]["joints"]]
+    s3 = joints.index("spine_03")
+    for p in j["meshes"][j["nodes"][body]["mesh"]]["primitives"]:
+        name = j["materials"][p["material"]]["name"]
+        if name not in ("foe_stone", "foe_alloy", "foe_glow_gk"):
+            continue
+        a = p["attributes"]
+        w = read_acc(j, raw, a["WEIGHTS_0"]).astype(float)
+        w /= w.sum(1, keepdims=True)
+        on = ((read_acc(j, raw, a["JOINTS_0"]) == s3) * w).sum(1) > 0.99
+        ix = read_acc(j, raw, p["indices"]).reshape(-1, 3).astype(np.uint32)
+        keep = ix[~on[ix].all(1)]
+        print(name, "석판 삼각형", len(ix) - len(keep), "/", len(ix))
+        if len(keep) == len(ix):
+            continue
+        while len(bin_) % 4:
+            bin_.append(0)
+        b = keep.reshape(-1).tobytes()
+        j["bufferViews"].append({"buffer": 0, "byteOffset": len(bin_), "byteLength": len(b), "target": 34963})
+        bin_.extend(b)
+        j["accessors"].append({"bufferView": len(j["bufferViews"]) - 1, "componentType": 5125, "count": int(keep.size), "type": "SCALAR"})
+        p["indices"] = len(j["accessors"]) - 1
+    while len(bin_) % 4:
+        bin_.append(0)
+    j["buffers"][0]["byteLength"] = len(bin_)
+    js = json.dumps(j, separators=(",", ":")).encode()
+    js += b" " * (-len(js) % 4)
+    with open(path, "wb") as f:
+        f.write(struct.pack("<III", 0x46546C67, 2, 28 + len(js) + len(bin_)) + struct.pack("<II", len(js), 0x4E4F534A) + js + struct.pack("<II", len(bin_), 0x004E4942) + bytes(bin_))
+
+
+if __name__ == "__main__":
+    slab()
+    shard()
+    gate()
+    strip_slab()

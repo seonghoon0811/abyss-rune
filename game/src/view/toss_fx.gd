@@ -12,13 +12,14 @@ const FEATHER := "feather"
 var _kit: EnvKit
 var _live: Array[Dictionary] = []
 static var _feather: ArrayMesh
+static var _gk: Array[Mesh] = []
 static var _embers: Dictionary = {}
 
 
 func setup(kit: EnvKit) -> void:
 	_kit = kit
-	for m: String in ["nm_t_mill", "nm_t_ring", "nm_t_stone", "nm_t_urn", "nm_t_block", "rock_dark_b"]:
-		_kit.meshes(m)   # 싸움 도중에 불러와 끊기지 않게
+	for m: String in ["nm_t_mill", "nm_t_ring", "nm_t_stone", "nm_t_urn", "nm_t_block", "rock_dark_b", "gk_shard"]:
+		_meshes(m)   # 싸움 도중에 불러와 끊기지 않게
 
 
 ## 예고가 나온 순간 부른다. tempo = 기술 빠르기 배율. 돌려주는 값 = 지닌 물건을 감출 시간(초, 0 = 그대로).
@@ -42,7 +43,7 @@ func launch(eid: int, o: Dictionary) -> float:
 	add_child(node)
 	var delay := maxf(float(o["delay"]), 0.05)
 	var it := {"id": eid, "node": node, "how": how, "t": 0.0, "hit": delay, "size": size, "yaw": -dir.angle(),
-		"from": Vector3(from.x, 1.7, from.y), "to": Vector3(c.x, float(ts.get("y", 0.25)) * size, c.y), "end": delay + float(ts.get("hold", 0.9)),
+		"from": Vector3(from.x, float(ts.get("lift", 1.7)), from.y) + Vector3(dir.x, 0.0, dir.y) * float(ts.get("out", 0.0)), "to": Vector3(c.x, float(ts.get("y", 0.25)) * size, c.y), "end": delay + float(ts.get("hold", 0.9)),
 		"axis": Vector3(sin(c.x * 7.1 + c.y), 0.35, cos(c.y * 5.3)).normalized()}
 	if how == "roll" or how == "slide":
 		var pts: Array = [[-delay * 0.55, 0.5]]
@@ -139,6 +140,16 @@ static func _ember_mat(k: float) -> StandardMaterial3D:
 
 
 func _meshes(what: String) -> Array[Mesh]:
+	if what.begins_with("gk_"):   # 문지기의 비석 조각(CharacterModel의 석판 재질)
+		if _gk.is_empty():
+			var s := CharacterModel.gk_model("res://assets/env/%s.glb" % what)
+			for c: Node in s.find_children("*", "MeshInstance3D", true, false):
+				var mi := c as MeshInstance3D
+				for i in mi.mesh.get_surface_count():
+					mi.mesh.surface_set_material(i, mi.get_surface_override_material(i))
+				_gk.append(mi.mesh)
+			s.free()
+		return _gk
 	if what != FEATHER:
 		return _kit.meshes(what)
 	if _feather == null:   # 까마귀 깃: 가운데가 접힌 길쭉한 두 장
