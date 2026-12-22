@@ -305,6 +305,7 @@ const MAP: Dictionary = {
 	"props": "list:dict",
 	"buildings?": "list:dict",   # g1.3.178 안팎이 한 지도인 지상 던전: 벽·지붕을 세울 건물
 	"rivers?": "list:dict",      # 큰 들판의 강 {id, pts, w 폭, depth 바닥 깊이, water 물 폭} — 걷는 곳은 지도 도구가 이미 뺐다(그림·지도 표시용)
+	"crops?": "list:dict",       # 큰 들판의 곡식밭 {pts 배미, deg 이랑 방향, kind grain·stubble·dead} — 그림만(길은 막지 않는다)
 	"groups?": "list:dict",      # g1.3.201 자리를 옮기는 무리(상단·떠돌이) {id, sites}
 	"gates?": "list:dict",       # g1.3.201 부탁을 풀면 열리는 길 {id, at, r, open}
 	"doors?": "list:dict",       # g1.3.178 반대쪽에서 여는 문·조건 문

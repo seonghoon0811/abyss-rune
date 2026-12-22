@@ -24,7 +24,7 @@ const TREES := ["dead_tree_a", "dead_tree_b", "dead_tree_c"]
 const PINES := ["dead_pine_a", "dead_pine_b", "dead_pine_c"]   ## 숲 가장자리를 빽빽하게 메우는 죽은 침엽수(g1.2.2)
 const ROCKS_BIG := ["rock_dark_a", "rock_dark_b", "boulder_big"]
 const ROCKS_OUTCROP := ["boulder_big", "rock_grey"]   ## 바위 고원 노두(g1.3.129) — 잿빛 바위 둘
-const STYLES := ["rocks", "forest", "ruin", "cliff", "camp", "town", "farm", "cave", "hall"]   # hall = 건물 벽(HallView, g1.3.178) · g1.3.131 cave = 지하 필드 지층 벽   ## 가장자리 꾸밈 방식(MapShape.edge), 번호 = 거리장 칸 값
+const STYLES := ["rocks", "forest", "ruin", "cliff", "camp", "town", "farm", "cave", "hall", "bank"]   # hall = 건물 벽(HallView, g1.3.178) · g1.3.131 cave = 지하 필드 지층 벽   ## 가장자리 꾸밈 방식(MapShape.edge), 번호 = 거리장 칸 값
 ## g1.3.129 R1 잿빛 폐허(월드 설계 v2 8장 · 시안 a01): 성읍(town) = 무너진 집·성문 터 고리·룬 등탑·우물,
 ## 농가(farm) = 말라 죽은 밭·부서진 울타리·짚더미·외딴 맨가지 나무. 숲(forest)은 북쪽 숲 어귀(R2 문)에만.
 ## g1.3.131: 집·등·우물·아치는 잿빛 황혼 시대 양식(둥근 돔 집·판 지붕 긴 농가 — 주운 고대 석판·합금판, 재 벽돌·석회 회벽).
@@ -754,7 +754,7 @@ func compute_terrain() -> void:
 			pits.append(Vector3(float(lm["at"][0]), float(lm["at"][1]), float(lm["r"])))
 	terrain = FieldTerrain.new()
 	terrain.compute(_dist, _src, _style, _dist_origin, _dist_w, _dist_h, STYLES.find("camp"),
-		PackedInt32Array([STYLES.find("forest"), STYLES.find("town"), STYLES.find("farm")]), flat, TERRAIN_REACH, pits, STYLES.find("cave"), STYLES.find("hall"), map.rivers)
+		PackedInt32Array([STYLES.find("forest"), STYLES.find("town"), STYLES.find("farm"), STYLES.find("bank")]), flat, TERRAIN_REACH, pits, STYLES.find("cave"), STYLES.find("hall"), map.rivers)
 
 
 func _build_edges() -> void:
@@ -874,6 +874,8 @@ func _edge_band(p: Vector2, d: float, style: String, low: bool) -> void:
 			_town_band(p, d, low, r)
 		"farm":
 			_farm_band(p, d, low, r)
+		"bank":
+			_bank_band(p, d, low, r)
 		"rocks":
 			_rocks_band(p, d, low, r)
 		"cave":
@@ -964,6 +966,29 @@ func _farm_band(p: Vector2, d: float, low: bool, r: float) -> void:
 			_vr.randf_range(0, TAU), -0.1)
 	elif r < 0.17 and not low:
 		_place_batch("stump", p, _vr.randf_range(0.8, 1.2), -1.0, _vr.randf_range(0, TAU), 0.0)
+
+
+## 밭둑 띠(큰 들판): 돌을 골라내 쌓은 낮은 밭담이 이어지다 무너지고, 둑 위에는 바람막이로 심은 나무가 줄지어 선다.
+## 울타리는 담이 헐린 자리를 메운 것이라 드물다. 카메라 쪽(low)은 낮은 담과 그루터기만.
+func _bank_band(p: Vector2, d: float, low: bool, r: float) -> void:
+	var tan := _out_dir(p).orthogonal()
+	if d > 0.5 and d < 1.5 and _claim("fence", p, 4.3):
+		var k := _vr.randf()
+		if k < 0.62:
+			_ruin_piece(p, _yaw_x(tan) + _vr.randf_range(-0.08, 0.08), _vr.randf_range(4.2, 5.2), _vr.randf_range(0.45, 0.75) if low else _vr.randf_range(0.55, 1.05),
+				_vr.randf_range(0.6, 0.8))
+		elif k < 0.78:
+			_place_batch("town_fence", p, _vr.randf_range(4.8, 5.6), -1.0, _yaw_x(tan) + _vr.randf_range(-0.12, 0.12), 0.0)
+		elif k < 0.9:
+			_place_batch("rubble_a", p, _vr.randf_range(1.8, 2.8), -1.0, _yaw_x(tan), -0.05)
+		return
+	if d > 1.3 and not low and _claim("tree", p, 7.5):
+		if _vr.randf() < 0.8:
+			_place_batch(TREES[_vr.randi() % TREES.size()], p, -1.0, _vr.randf_range(4.0, 6.5), _vr.randf_range(0, TAU), 0.0)
+		else:
+			_place_batch("stump", p, _vr.randf_range(0.9, 1.3), -1.0, _vr.randf_range(0, TAU), 0.0)
+	elif r < 0.14 and _claim("rubble", p, 2.6):
+		_place_batch(ROCKS_LO[_vr.randi() % ROCKS_LO.size()], p, _vr.randf_range(0.8, 1.5), _vr.randf_range(0.3, 0.6), _vr.randf_range(0, TAU), -0.1)
 
 
 ## 성읍·농가 바깥(걷는 곳에서 2.6m 넘게): 집·아치·우물 / 밭·짚더미·외딴 나무. 카메라 쪽(south)은 낮은 것만.
@@ -1130,7 +1155,7 @@ func _place_relics() -> void:
 			if d < 4.0 or d > 11.0:
 				continue
 			var style := _style_at(p)
-			if not style in ["ruin", "rocks", "farm", "town"]:
+			if not style in ["ruin", "rocks", "farm", "town", "bank"]:
 				continue
 			if _vr.randf() > 0.35 or _occludes(p, 16.0) or _in_keep(p, 10.0) or _in_tree(p, 2.0) or _in_abyss(p, 8.0) or not _free("house", p, 10.0):
 				continue
@@ -1241,7 +1266,7 @@ func _outer_piece(p: Vector2, d: float, style: String) -> void:
 		_cave_piece(p, d, south)
 		return
 	var r := _vr.randf()
-	if style == "town" or style == "farm":
+	if style == "town" or style == "farm" or style == "bank":
 		_r1_outer(p, d, style, south, r)
 		return
 	if south:
@@ -1520,9 +1545,9 @@ func _seal_piece(p: Vector2, style: String, low: bool) -> void:
 			else:
 				_place_batch(ROCKS_LO[_vr.randi() % ROCKS_LO.size()], at, wid, _vr.randf_range(0.6, 0.95) if low else _vr.randf_range(0.9, 1.7),
 					_vr.randf_range(0, TAU), -0.1, not low)
-		"farm", "town":
+		"farm", "town", "bank":
 			# g1.3.129 잿빛 들판 성읍·농가: 같은 바위 대신 가장자리를 따라 부서진 울타리(시안 a01 말뚝) · 성읍은 낮은 담 토막
-			if style == "town" and r < 0.5:
+			if (style == "town" and r < 0.5) or (style == "bank" and r < 0.72):
 				var length := _vr.randf_range(2.4, 3.4)
 				_ruin_piece(p + out * 0.45, atan2(-tan.y, tan.x), length, _vr.randf_range(0.6, 0.9) if low else _vr.randf_range(0.8, 1.3),
 					_vr.randf_range(0.6, 0.8))
@@ -1533,14 +1558,14 @@ func _seal_piece(p: Vector2, style: String, low: bool) -> void:
 			if r < 0.8:
 				var length := _vr.randf_range(4.2, 5.2)
 				var c := p + out * 0.3
-				_place_batch(_fence_model(), c, length, -1.0, atan2(-tan.y, tan.x) + _vr.randf_range(-0.1, 0.1), 0.0, not low)
+				_place_batch("town_fence" if style == "bank" else _fence_model(), c, length, -1.0, atan2(-tan.y, tan.x) + _vr.randf_range(-0.1, 0.1), 0.0, not low)
 				if _batch_total() > before:
 					seal_count += 1
 					_cover_disc(c, tan, length * 0.48, 0.45)
 				else:
 					_cover_disc(p, tan, 0.4, 0.4)
 				return
-			if r < 0.9 and style == "farm":
+			if r < 0.9 and style != "town":
 				_place_batch("hay_rot", at, _vr.randf_range(1.8, 2.4), -1.0, _vr.randf_range(0, TAU), -0.05, not low)
 			else:
 				_place_batch(ROCKS_LO[_vr.randi() % ROCKS_LO.size()], at, wid, _vr.randf_range(0.6, 1.0) if low else _vr.randf_range(0.9, 1.5),
@@ -2649,6 +2674,12 @@ func _build_scatter() -> void:
 	noise.frequency = 0.06
 	var rg := RandomNumberGenerator.new()   # g1.3.98 땅 덮개 풀 포기 — _vr과 따로(다른 꾸밈 자리를 바꾸지 않게)
 	rg.seed = hash(map.id) + 98
+	# 풀숲 띠(성훈 님 12-22 「들판이라 해놓고 어딜 봐서 이게 들판이야」): 풀 바닥에는 무릎~허리 높이 풀이 30m쯤 되는 띠로 모여 눕는다.
+	# 띠 사이는 지금처럼 성긴 풀이라 싸울 자리와 길은 트여 있다.
+	var meadow := FastNoiseLite.new()
+	meadow.seed = noise.seed + 7
+	meadow.frequency = 0.022
+	meadow.fractal_octaves = 2
 	var box := map.bounds
 	var step := 1.35
 	var y := box.position.y
@@ -2684,6 +2715,12 @@ func _build_scatter() -> void:
 			if look == "dig" and r < 0.05 and _claim("dig_scatter", p, 4.0):
 				_place_batch("rubble_a", p, 0.0, _vr.randf_range(0.3, 0.5), _vr.randf_range(0, TAU), -0.05, false)
 				continue
+			if look == "grass":
+				var band := meadow.get_noise_2dv(p)
+				if band > 0.05 and rg.randf() < clampf(0.35 + band * 2.2, 0.0, 0.92):
+					for k in 2:
+						var q := p + Vector2(rg.randf_range(-0.65, 0.65), rg.randf_range(-0.65, 0.65))
+						_place_batch("grass_tuft", q, -1.0, rg.randf_range(1.35, 2.1) * kit.aabb("grass_tuft").size.y, rg.randf_range(0, TAU), 0.0, false)
 			var grassy := _cover_w.size() > 0 and cover_at(p).r > 0.5   # g1.3.98 마른 풀 덮개 구역(들판·성벽·마을)
 			if r < chance:
 				var tall := (look in ["grass", "farm"] or grassy) and _vr.randf() < 0.6
@@ -2699,8 +2736,39 @@ func _build_scatter() -> void:
 			elif grassy and look in ["grass", "ash", "stone", "farm"] and rg.randf() < 0.5:
 				_tuft(rg, p, 0.7)   # 풀 덮개 구역은 포기를 더(따로 뽑는 수 — 다른 꾸밈 자리는 그대로)
 		y += step
+	_build_crops(rg)
 	_fringe_tufts(rg, noise)
 	_paving_tufts(rg, noise)
+
+
+## 곡식밭(큰 들판): 이랑을 따라 줄 맞춰 선 포기. grain = 허리 높이로 빽빽이 · stubble = 베고 남은 발목 높이 그루 · dead = 듬성듬성 쓰러진 키 큰 줄기.
+## 이랑이 곧아야 풀밭과 한눈에 갈린다 → 줄 사이는 고르게, 줄 안에서만 흩는다. 소품·담 자리는 비운다.
+const CROPS := {"grain": [1.0, 0.62, 1.5, 1.9, 0.95], "stubble": [1.1, 0.7, 0.42, 0.6, 0.8], "dead": [1.5, 1.0, 1.1, 1.7, 0.5]}   # 줄 사이, 포기 사이, 키 배율 최소·최대, 남은 비율
+
+func _build_crops(rg: RandomNumberGenerator) -> void:
+	for cr in map.crops:
+		var spec: Array = CROPS.get(str(cr.get("kind", "")), [])
+		if spec.is_empty():
+			continue
+		var pts: PackedVector2Array = cr["pts"]
+		var u := Vector2.RIGHT.rotated(deg_to_rad(float(cr.get("deg", 0.0))))
+		var v := u.orthogonal()
+		var lo := Vector2(INF, INF)
+		var hi := Vector2(-INF, -INF)
+		for q in pts:
+			var k := Vector2(q.dot(u), q.dot(v))
+			lo = lo.min(k)
+			hi = hi.max(k)
+		var row := lo.y + 0.5
+		while row < hi.y:
+			var t := lo.x + rg.randf_range(0.0, float(spec[1]))
+			while t < hi.x:
+				var p := u * t + v * (row + rg.randf_range(-0.09, 0.09))
+				t += float(spec[1]) * rg.randf_range(0.8, 1.2)
+				if rg.randf() > float(spec[4]) or not Geometry2D.is_point_in_polygon(p, pts) or not nav.inside_raw(p):
+					continue
+				_place_batch("grass_tuft", p, -1.0, rg.randf_range(float(spec[2]), float(spec[3])) * kit.aabb("grass_tuft").size.y, rg.randf_range(0, TAU), 0.0, false)
+			row += float(spec[0])
 
 
 ## g1.3.98 땅 덮개: 풀 포기 하나(키 큰 것 tall 몫, 둘셋씩 모여 남). rg = 꾸밈 자리와 따로 뽑는 수.

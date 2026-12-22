@@ -18,6 +18,7 @@ var areas: Array[MapShape] = []
 var blocks: Array[MapShape] = []
 var landmarks: Array[Dictionary] = []
 var markers: Array[Dictionary] = []
+var crops: Array[Dictionary] = []    ## 곡식밭 {pts, deg, kind} — 화면이 이랑을 따라 곡식 포기를 세운다
 var rivers: Array[Dictionary] = []   ## 강 {id, pts, w, depth, water}. 화면(땅 파기·물)과 지도 그림이 쓴다
 var zones: Array[Dictionary] = []    ## {id, name, areas: PackedStringArray, faction?, gap?, packs?, hold?}
 ## 꾸밈 소품(폐허 조각·룬 비석·등불 기둥 등): {m: 모델, at, yaw(도), h 또는 w(m), r(>0이면 막힘), lit}.
@@ -83,6 +84,16 @@ static func parse(d: Dictionary) -> MapDef:
 		var rd := rv.duplicate()
 		rd["pts"] = line
 		m.rivers.append(rd)
+	for cr: Dictionary in d.get("crops", []):
+		var ring := PackedVector2Array()
+		for q: Variant in cr.get("pts", []):
+			ring.append(MapShape._vec(q, "%s.crops" % w, m.errors))
+		if ring.size() < 3:
+			m.errors.append("%s.crops: 점이 셋 넘게 필요" % w)
+			continue
+		var cd := cr.duplicate()
+		cd["pts"] = ring
+		m.crops.append(cd)
 	for gt: Dictionary in d.get("gates", []):
 		m.gates.append(gt)
 		if not gt.has("id") or not gt.has("at") or str(gt.get("open", "")) == "":

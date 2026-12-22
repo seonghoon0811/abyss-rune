@@ -93,6 +93,7 @@ class Sheet:
         self.zones, self.areas, self.blocks, self.landmarks, self.props, self.markers, self.rivers = [], [], [], [], [], [], []
         self.solid = []            # 걷는 곳에서 뺄 것(강·둔덕·밭둑)
         self.roads = {}            # id → (꺾은선, 폭, 바닥, 가장자리)
+        self.crops = []            # 곡식밭(화면이 이랑을 따라 곡식을 세운다)
         self.plots = []            # 밭 배미 [(다각형, 바닥, 덮개)]
         self.taken = []            # 이미 놓인 자리(shapely)
         self.nogo = []             # 물건을 두지 않을 곳(길 가운데)
@@ -219,7 +220,15 @@ class Sheet:
         rng = self.rng
         here = lambda x, y: turn((m[0] + x, m[1] + y), m, deg)
         hw, hh = w / 2 - 2.4, h / 2 - 2.4
-        if kind == 'grain':                       # 지금 일구는 밭
+        if kind in ('grain', 'stubble', 'dead'):
+            q = p.buffer(-2.2)
+            if q.geom_type == 'Polygon' and not q.is_empty:
+                self.crops.append(dict(pts=pts_of(q), deg=round(deg, 1), kind=kind))
+        if kind == 'grain':                       # 지금 일구는 밭: 서 있는 곡식, 가장자리에 벤 단, 가운데 헌 옷
+            self.put('ld_scare', here(rng.uniform(-hw, hw) * .4, rng.uniform(-hh, hh) * .4), rng.uniform(0, 360), .3, 2.0)
+            for x, y in ((-hw + 1.5, hh - 1), (-hw + 5, hh - .6), (hw - 2, -hh + 1)):
+                self.put('ld_sheaves', here(x, y), rng.uniform(0, 360), .9, 1.4)
+        elif kind == 'garden':                    # 집 곁 텃밭
             y = -hh + 1
             while y < hh:
                 x = -hw + 2.4
@@ -235,12 +244,14 @@ class Sheet:
                 x = -hw + 4
                 while x < hw - 2:
                     q = here(x + rng.uniform(-.4, .4), y)
-                    if (kind == 'dead' and rng.random() < .88 or rng.random() < .4) and self.free(q, .6):
+                    if (kind == 'dead' and rng.random() < .3) and self.free(q, .6):
                         self.put('field_dead', q, -deg + rng.uniform(-3, 3), w=8.2)
                     x += 8.6
                 y += 6.6
+            if kind == 'dead' and rng.random() < .6:
+                self.put('ld_scare', here(rng.uniform(-hw, hw) * .5, rng.uniform(-hh, hh) * .5), rng.uniform(0, 360), .3, 2.0)
             for _ in range(3 if kind == 'stubble' else 1):
-                self.put('hay_rot', here(rng.uniform(-hw, hw) * .8, rng.uniform(-hh, hh) * .8), rng.uniform(0, 360), 1.1, 1.8, w=2.7)
+                self.put('ld_sheaves' if kind == 'stubble' and rng.random() < .5 else 'hay_rot', here(rng.uniform(-hw, hw) * .8, rng.uniform(-hh, hh) * .8), rng.uniform(0, 360), 1.1, 1.8, w=2.7)
         elif kind == 'orchard':                   # 줄 맞춰 심은 과일나무
             y = -hh + 2
             while y < hh:
@@ -254,6 +265,8 @@ class Sheet:
                             self.put(rng.choice(TREES), q, rng.uniform(0, 360), .4, 5.0, w=rng.uniform(3.0, 3.9))
                     x += 7.4
                 y += 7.0
+            for x, y in ((-.35, .28), (.42, -.3)):      # 따다 만 자리: 사다리와 광주리
+                self.put('ld_ladder', here(hw * x + 3.5, hh * y + 3.3), rng.uniform(0, 360), .9, 3.0)
         elif kind == 'copse':                     # 밭 사이에 남겨 둔 나무숲
             for _ in range(int(w * h / 42)):
                 q = here(rng.uniform(-hw, hw), rng.uniform(-hh, hh))
@@ -398,4 +411,4 @@ class Sheet:
             zones.append(dict(id=z['id'], name=z['name'], areas=ids, **z['kw']))
         return dict(_note='tools/maps 생성(ash_kit·%s) — 손으로 고치지 말 것' % self.id, id=self.id, name=self.name, kind='field', spawn=list(spawn),
                     theme='field', dark=False, faction='', boss_name='', depth='지상', about=about, areas=list(extra_areas) + areas,
-                    blocks=self.blocks, landmarks=self.landmarks, markers=self.markers, zones=zones, props=self.props, rivers=self.rivers)
+                    blocks=self.blocks, landmarks=self.landmarks, markers=self.markers, zones=zones, props=self.props, rivers=self.rivers, crops=self.crops)

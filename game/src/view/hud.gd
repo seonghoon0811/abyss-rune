@@ -398,13 +398,20 @@ func on_events(list: Array[Dictionary]) -> void:
 					_say("룬 횃불의 원이 넓어졌다 · 맹세 불씨 칸 %d" % int(e["slots"]))
 			&"map_loaded":
 				minimap.rebuild()
-				show_banner(str(e["name"]))
-				_set_zone(str(e["name"]))
+				# 큰 제목 = 지금 선 곳의 이름, 그곳을 품은 지역 이름은 밑줄로. 지역 이름을 크게 띄우니 늦불 마을 한가운데에
+				# 「잿빛 들판」이라고 떴다(성훈 님 12-22 「들판이라 해놓고 어딜 봐서 이게 들판이야」).
+				var here := str(e["name"])
+				if _world != null:
+					here = str(_world.map.zone_at(_world.player.pos).get("name", here))
+				show_banner(here)
+				_set_zone(here)
 				# g1.3.117 성훈 님 12-21 「이렇게 길게 표기되어 있는데 너무 별로」: 들어갈 때는 참고작처럼 이름(띠) + 짧은 한 줄
 				# (깊이 · 권장 레벨)만. 어떤 곳인지 긴 설명은 세계 지도(M) 정보 패널로 옮김.
 				var depth := str(e.get("depth", ""))
 				var lv := world_map.level_of(str(e.get("id", _world.map.id if _world != null else "")))
 				var parts: PackedStringArray = []
+				if here != str(e["name"]):
+					parts.append(str(e["name"]))
 				if depth != "":
 					parts.append(depth)
 				if lv != "":

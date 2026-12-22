@@ -51,8 +51,8 @@ def late_village():
     prop, npc, circle = B.prop, B.npc, B.circle
     c, sol = LATE, 'q_s03'
     A = [
-        B.poly([(c[0] + 20.0 * math.cos(t * math.pi / 10), c[1] + 17.0 * math.sin(t * math.pi / 10)) for t in range(20)], 'yard', id='late_yard', edge='farm'),
-        circle(c, 6.2, 'road', id='late_plaza', edge='farm'),
+        B.poly([(c[0] + 20.0 * math.cos(t * math.pi / 10), c[1] + 17.0 * math.sin(t * math.pi / 10)) for t in range(20)], 'grass', id='late_yard', edge='farm'),
+        circle(c, 5.4, 'road', id='late_plaza', edge='farm'),
         B.path([(116.5, -9.4), (121.0, -8.6), (127.0, -8.0), (137.0, -8.0)], 4.6, 'trail', id='late_west', edge='farm'),
         B.path([(151.0, -35.0), (150.0, -28.0), (147.0, -21.0), (143.5, -13.0)], 4.6, 'trail', id='late_north', edge='farm'),
     ]
@@ -74,9 +74,24 @@ def late_village():
             P.append(prop('lantern', lamp, 45, w=0.32, glow=[0.5, 0.9, 5.0, 'ember'], after=sol))
         else:
             P.append(prop('lantern', lamp, 45, w=0.32, **({'glow': [0.5, 0.8, 4.5, 'ember']} if nm in ('노르의 집', '아린의 집') else {})))
+    # 바닥은 들판의 풀밭 그대로이고, 사람이 밟은 데만 길이 났다: 등탑에서 집마다 문 앞까지(성훈 님 12-22 「어딜 봐서 이게 들판이야」)
+    for n, (at, w, m, nm) in enumerate(houses):
+        door = B.local_at(at, face_yaw(at, c), 0.0, w * 0.5 + 0.2)
+        A.append(B.path([c, door], 1.9 if nm != '곳간' else 2.8, 'trail', id=f'late_door{n}', edge='farm'))
+    # 집과 담 사이의 남는 땅은 모두 심었다: 텃밭 두 배미와 짚더미, 담 밑 땔감
+    for n, (at, deg, rows) in enumerate((((131.6, -9.0), 80, 2), ((144.2, -20.4), 8, 3), ((143.4, 5.6), -6, 2), ((155.6, 1.8), 60, 2), ((125.8, -8.2 + 5.0), 90, 2))):
+        for k in range(rows):
+            a = math.radians(deg)
+            P.append(prop('garden_rows', (at[0] + math.sin(a) * 1.9 * k, at[1] + math.cos(a) * 1.9 * k), deg, w=3.4))
+    P += [prop('hay_rot', (150.2, 6.2), 30, w=2.6, r=1.1, h=1.6), prop('hay_rot', (153.4, 5.0), 100, w=2.1, r=0.9, h=1.4), prop('dead_tree_b', (133.6, 6.6), 40, w=3.4, r=0.4, h=5.0),
+          prop('dead_tree_a', (155.6, -18.6), 200, w=3.6, r=0.4, h=5.0), prop('firewood', (134.4, -19.6), 30, r=0.8, h=0.8)]
     # 고리 담: 서쪽 입구(180°)와 북쪽 입구(약 -68°)를 비운다
     for p, yaw in ring(c, 20.6, 17.6, -56, 168, 4.7) + ring(c, 20.6, 17.6, 194, 281, 4.7):
         P.append(prop('st_fence', p, round(yaw, 1), r=0.4, h=1.3))
+    # 담 밖: 등탑 빛이 닿던 밭이 담을 따라 이랑으로 이어진다(안에서 울타리 너머로 보인다). 멀수록 묵은 밭
+    for off, m, w in ((3.4, 'garden_rows', 4.2), (7.4, 'field_dead', 7.6)):
+        for p, yaw in ring(c, 20.6 + off, 17.6 + off, -50, 164, 4.6 if m == 'garden_rows' else 9.4) + ring(c, 20.6 + off, 17.6 + off, 202, 274, 4.6 if m == 'garden_rows' else 9.4):
+            P.append(prop(m, p, round(yaw, 1), w=w))
     # 벽돌 가마와 마르는 벽돌(노르) — 불 드는 아궁이는 있는 화덕 모델
     kiln = (155.0, -14.0)
     P += [prop('st_kiln', kiln, round(face_yaw(kiln, (149, -10)), 1), w=4.4, r=1.9, h=3.0),
@@ -121,7 +136,7 @@ def late_village():
     ]
     M += [dict(id='late_village', type='settle', at=list(c), zone='z11', name='늦불 마을', flag=sol, r=8.0, r_lit=18.5, home=[146.6, -7.0], top=5.25,
                fire_w=0.3, fire_h=0.7, energy=3.6)]
-    Z = [dict(id='z11', name='늦불 마을', camp=True, areas=['late_yard', 'late_plaza', 'late_west', 'late_north'])]
+    Z = [dict(id='z11', name='늦불 마을', camp=True, areas=['late_yard', 'late_plaza', 'late_west', 'late_north'] + [f'late_door{n}' for n in range(len(houses))])]
     return A, blocks, P, M, Z
 
 
@@ -136,7 +151,7 @@ def hanui_camp():
     prop, npc = B.prop, B.npc
     c, sol = HANUI, 'q_s22'
     A = [
-        B.blob(c, 9.6, 'yard', 0.8, id='hanui_yard', edge='ruin'),
+        B.blob(c, 9.6, 'grass', 0.8, id='hanui_yard', edge='ruin'),
         B.path([(44.6, -70.6), (41.0, -77.0), (36.0, -82.0)], 4.4, 'trail', id='hanui_south', edge='ruin'),
         B.path([(30.2, -94.0), (30.4, -104.0)], 4.0, 'trail', id='hanui_north', edge='ruin'),
     ]

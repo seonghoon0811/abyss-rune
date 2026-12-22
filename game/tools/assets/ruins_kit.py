@@ -1432,6 +1432,8 @@ def main() -> None:
     makers.update(fallen_kit.makers(sys.modules[__name__], camp_kit, camp_kit2, castle_kit, town_kit))
     import settle_kit  # 거점 마을 물건(g1.3.202): 재벽돌 가마·말리는 벽돌
     makers.update(settle_kit.makers(sys.modules[__name__], camp_kit, camp_kit2))
+    import land_kit  # 들판의 상징물(12-22 이름과 배경 맞추기): 물바퀴·그물·강배·곡식 단·방책·봉화대
+    makers.update(land_kit.makers(sys.modules[__name__], camp_kit, camp_kit2))
     only = [s for s in a.only.split(",") if s] or list(makers)
     made = [makers[k]() for k in only]
     for o in made:

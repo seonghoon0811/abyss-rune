@@ -43,16 +43,17 @@ def zones(s):
     s.zone('w_post', '첫 초소', [(566, -150), (658, -150), (658, -88), (566, -88)], 'stone', 'ruin', 'gravel', gap=11, packs=5, safe=7,
            hold={'lamp': 'lamp_fort', 'text': '초소의 봉화가 다시 켜졌다. 왕의 길이 강 건너까지 밝아졌다'}, **dead)
     s.zone('w_bridge', '왕의 다리', [(372, -78), (508, -78), (508, 16), (372, 16)], 'grass', 'ruin', 'moss', packs=0, faction='strays')
-    s.zone('z13', '야영지가 지키는 밭', [(X0, -82), (120, -82), (120, 74), (X0, 74)], 'grass', 'farm', 'grass', packs=0, faction='strays')
-    s.zone('w_north', '북쪽 밭둑', [(X0, -230), (120, -230), (120, -82), (X0, -82)], 'grass', 'farm', 'grass', gap=21, packs=9, **beasts)
-    s.zone('w_south', '강둑 묵은 밭', [(X0, 74), (120, 74), (120, 200), (X0, 200)], 'grass', 'farm', 'grass', gap=21, packs=8, **beasts)
-    s.zone('w_ham', '밭머리 마을', [(120, -230), (300, -230), (300, -24), (120, -24)], 'grass', 'farm', 'grass', gap=20, packs=13, **beasts)
-    s.zone('w_mill', '물레방아 들', [(120, -24), (300, -24), (300, 200), (120, 200)], 'grass', 'farm', 'moss', gap=20, packs=12, **beasts)
-    s.zone('w_hunt', '사냥꾼 둔덕', [(300, -230), (424, -230), (424, -78), (300, -78)], 'grass', 'forest', 'moss', gap=18, packs=9, **beasts)
-    s.zone('w_orch', '마른 과수원', [(300, -78), (372, -78), (372, 16), (450, 16), (450, 200), (300, 200)], 'grass', 'farm', 'grass', gap=19, packs=12, **beasts)
-    s.zone('w_war', '물러난 자리', [(424, -230), (668, -230), (668, -78), (560, -78), (560, 200), (450, 200), (450, 16), (508, 16), (508, -78), (424, -78)],
-           'ash', 'ruin', 'gravel', gap=20, packs=14, **dead)
-    s.zone('w_east', '초소 너머 들', [(560, -88), (668, -88), (668, -230), (770, -230), (770, 200), (560, 200)], 'grass', 'rocks', 'gravel', gap=20, packs=14, **dead)
+    s.zone('z13', '야영지가 지키는 밭', [(X0, -82), (120, -82), (120, 74), (X0, 74)], 'grass', 'bank', 'grass', packs=0, faction='strays')
+    s.zone('w_north', '북쪽 밭둑', [(X0, -230), (120, -230), (120, -82), (X0, -82)], 'grass', 'bank', 'grass', gap=21, packs=9, **beasts)
+    s.zone('w_south', '남쪽 묵은 밭', [(X0, 74), (120, 74), (120, 200), (X0, 200)], 'grass', 'bank', 'grass', gap=21, packs=8, **beasts)
+    s.zone('w_ham', '밭머리 마을', [(120, -230), (300, -230), (300, -24), (120, -24)], 'grass', 'bank', 'grass', gap=20, packs=13, **beasts)
+    s.zone('w_mill', '물레방아 들', [(120, -24), (300, -24), (300, 200), (120, 200)], 'grass', 'bank', 'moss', gap=20, packs=12, **beasts)
+    s.zone('w_hunt', '사냥꾼 솔숲', [(300, -230), (424, -230), (424, -78), (300, -78)], 'grass', 'forest', 'moss', gap=18, packs=9, **beasts)
+    s.zone('w_orch', '마른 과수원', [(300, -78), (372, -78), (372, 16), (450, 16), (450, 200), (300, 200)], 'grass', 'bank', 'grass', gap=19, packs=12, **beasts)
+    s.zone('w_war', '마지막 방책', [(508, -98), (566, -98), (566, -88), (596, -88), (596, -40), (508, -30)], 'grass', 'ruin', 'grass', gap=18, packs=4, **dead)
+    s.zone('w_beacon', '꺼진 봉화 터', [(424, -230), (668, -230), (668, -78), (424, -78)], 'grass', 'ruin', 'grass', gap=20, packs=8, **dead)
+    s.zone('w_burn', '불 놓은 밭', [(450, 16), (508, 16), (508, -40), (560, -40), (560, 200), (450, 200)], 'ash', 'bank', 'gravel', gap=20, packs=8, **dead)
+    s.zone('w_east', '초소 너머 들', [(560, -88), (668, -88), (668, -230), (770, -230), (770, 200), (560, 200)], 'grass', 'rocks', 'grass', gap=20, packs=14, **dead)
 
 
 def camp_land(s):
@@ -122,7 +123,7 @@ def watch(s):
         npc('npc_f4', 'kneel_fix', (52.4, -49.8), (55, -50), tint=[1.1, .95, .8], phase=.7, lines=['재를 두 치 걷으면 흙이 나와.', '등이 닿는 데까지만 심어. 그 밖은 싹이 안 나.']),
         npc('npc_m2', 'kneel_fix', (84.6, 20.8), (87, 20), tint=[.8, .8, .7], phase=1.8, lines=['싹이 셋. 어제는 둘이었어.']),
         npc('npc_m4', 'tired', (43.0, 24.0), (60, 20), tint=[.72, .7, .62], phase=2.4, routine=['idle'], lines=['물은 수로에서 왔대. 지금은 우물에서 길어.']),
-        npc('npc_f', 'kneel_fix', (-40.0, 50.0), (-44, 52), tint=[.9, .82, .7], phase=.2, lines=['남쪽 강둑 길로 아이들 보내지 마.'])]
+        npc('npc_f', 'kneel_fix', (-40.0, 50.0), (-44, 52), tint=[.9, .82, .7], phase=.2, lines=['남쪽 묵은 밭으로 아이들 보내지 마.'])]
     # 큰길가에서 사람들이 사는 모습: 거둔 것을 싣는 수레 · 새참 자리 · 묻은 이들 곁의 등
     s.puts([('merchant_wagon', 41, -5.4, 100, 1.7, 2.2), ('sacks', 44.4, -4.2, 20, .6, .8), ('sacks', 45.6, -5.0, 70, .6, .8), ('crate', 38.4, -3.6, 15, .5, .9, dict(w=.9)),
             ('st_longtable', 66, -1.6, 8, 1.2, .9), ('log_bench', 66, .6, 0, None, 0), ('cauldron', 70.6, -.4, 0, .7, 1.0), ('barrel', 62.6, -1.4, 0, .45, 1.0, dict(w=.75)),
@@ -171,6 +172,7 @@ def mill(s):
     """물레방아와 수로: 강물이 끊긴 뒤 방아는 멈췄고, 고대 석관만 줄지어 남아 밭에서 강까지 길을 가리킨다."""
     x, y = MILL
     s.solid.append(Polygon([(x + 5, y + 2), (x + 17, y + 6), (x + 16, y + 13), (x + 3, y + 10)]))
+    s.put('ld_wheel', (x + 11.5, y - 1.8), -14, 2.6, 5.0, force=True), s.put('ld_wheel', (336, 103.6), -8, 2.6, 5.0, force=True)
     s.puts([('ab_mill', -3, -6, 20, 2.2, 2.3), ('sacks', 1.6, -7.4, 0, .6, .8), ('sacks', 2.8, -5.8, 60, .6, .8), ('cart_wreck', -11, 3, 80, 1.5, 1.2)], (x, y))
     s.wall([(x - 9, y - 4), (x - 9, y - 13), (x + 6, y - 13)], 3.4)
     s.wall([(x + 6, y - 13), (x + 6, y - 9)], 2.2)
@@ -268,6 +270,8 @@ def war(s):
         for off in (-13, -8.4, 8.4, 13):
             c = (x + off * math.cos(math.radians(a)), y + off * math.sin(math.radians(a)))
             s.put('st_stakes', c, -a, .5, 1.0, w=4.4)
+        for off, t in ((-10.6, 0), (10.6, 0), (3.6, 14)):      # 뜯어 온 문짝과 밥상으로 막은 방책, 가운데 하나는 밀려 열렸다
+            s.put('ld_barricade', (x + off * math.cos(math.radians(a)), y + off * math.sin(math.radians(a))), -a + 180 + t, 1.6, 1.7, force=True)
         s.put(('weapon_rack', 'banner_pole', 'cart_wreck')[n], (x + 5, y - 8), 200, (.6, .35, 1.5)[n], 1.6)
         s.put('ash_brazier', (x - 3, y + 7.4), 0, .8, 1.0)
     r = s.rng
@@ -286,7 +290,7 @@ def war(s):
     x, y = BEACON
     s.landmarks.append(dict(id='west_beacon', look='tower', at=[x, y - 6], r=3.4, h=8, name='꺼진 봉화'))
     s.taken.append(Point(x, y - 6).buffer(4.6))
-    s.puts([('ash_brazier', 6, -4, 0, .8, 1.0), ('firewood', 7.4, 0, 30, .8, .8), ('barrel', -6, -2, 0, .45, 1.0, dict(w=.75)), ('ash_kneel', 5, -6.4, 200, .5, 1.0)], (x, y))
+    s.puts([('ld_beacon', 5.5, -1.5, 20, 1.7, 3.0), ('ld_beacon', -24, 8, 80, 1.7, 3.0), ('ld_beacon', 27, -11, 140, 1.7, 3.0), ('ash_brazier', 6, -6, 0, .8, 1.0), ('firewood', 9.4, 1.6, 30, .8, .8), ('barrel', -6, -2, 0, .45, 1.0, dict(w=.75)), ('ash_kneel', 5, -6.4, 200, .5, 1.0)], (x, y))
     s.markers.append(dict(id='w_altar_beacon', type='reward', reward='rune_altar', at=[x - 14, y + 4], name='룬 제단'))
     s.find('w_rem_beacon', 'remains', (x + 5, y + 3.4), '봉화지기의 일지', '봉화지기의 일지',
            '「초소에서 불빛이 셋 오르면 적, 둘이면 사람. 어젯밤은 불이 없었다. 셋도 둘도 아니면 나는 무엇을 올려야 하나.」', look='remains_kneel', yaw=45)
@@ -347,20 +351,44 @@ def north_south(s):
            '가슴에 품은 통은 비어 있다. 봉인만 새것이다. 뜯은 사람이 다시 닫아 놓고 갔다.', yaw=60)
     s.find('w_cache_north', 'cache', (104, -196), '밭둑 밑 씨앗 단지', yaw=30)
     s.farmstead((62, 91), 6, 'a')
-    s.find('w_rem_south', 'remains', (22, 150), '강둑길의 이정표', '강둑길의 이정표',
+    s.find('w_rem_south', 'remains', (22, 150), '남쪽 길의 이정표', '남쪽 길의 이정표',
            '「남쪽 나루까지 반나절.」 밑에 숯으로 덧쓴 글. 「나루는 물 밑에 있음.」', look='signpost', yaw=45)
     s.find('w_cache_south', 'cache', (112, 178), '돌담 틈의 꾸러미', yaw=200)
     s.markers.append(dict(id='w_elite_north', type='reward', reward='elite_chest', at=[150.0, -206.0], name='정예 무리', look='traveler_pack', cache_name='길 잃은 상단의 짐'))
 
 
+def riverside(s):
+    """강가: 물이 줄어 드러난 자갈 턱. 다리 서쪽은 나루터 사람들이 그물을 말리고 배를 묶던 자리, 수로가 강물을 끌던 머리, 동쪽은 물러나며 버린 짐."""
+    # 서쪽 다리목 남쪽: 나루터(걸이 둘 · 움막 · 엎어 둔 통나무배 · 땔감)
+    s.puts([('st_house_stub', -7, -3, 90, 2.6, 2.4), ('ld_nets', 1, -6, 200, 1.0, 1.9), ('ld_nets', 6.4, -4.6, 160, 1.0, 1.9), ('ld_boat', 6.4, 2.4, 75, 1.2, 1.2), ('ld_boat', 9.6, 7.4, 100, 1.2, 1.2),
+            ('barrel', -2.6, -1.0, 0, .45, 1.0, dict(w=.75)), ('barrel', -3.4, .2, 0, .45, 1.0, dict(w=.75)), ('sacks', -3.2, 1.8, 30, .6, .8), ('fire_pit', 1.0, 1.6, 0, .8, .5, dict(w=1.4)),
+            ('log_bench', -.6, 4.2, 15, None, 0), ('st_windbreak', -8, 4.6, 80, 1.0, 1.6), ('firewood', -5.4, 5.8, 20, .8, .8)], (409, -14))
+    s.taken.append(Point(409, -14).buffer(9))
+    s.wall([(425, -22), (425, -14)], 1.0), s.wall([(426, -10), (427, -1)], .8)
+    # 물가를 따라: 그물 말뚝 · 매어 둔 자리 · 물에 쓸려 온 것
+    r = s.rng
+    bank = s.rivers[0]['pts']
+    for side, start in ((-1, 6), (1, 20)):
+        L = LineString(bank).length
+        d = start
+        while d < L - 8:
+            c = K.B.along(bank, d, side * (17.4 + r.uniform(-.6, 2.2)))
+            kind = r.choice([[('fallen_log', 0, 0, 20, None, 0), ('boulder_big', 2.6, .4, 60, .8, 1.0, dict(w=1.6))], [('ld_nets', 0, 0, 80, 1.0, 1.9)], [('ld_boat', 0, 0, 80, 1.2, 1.2), ('st_stakes', 3, 1.6, 20, .5, 1.0)],
+                             [('boulder_big', 0, 0, 0, 1.1, 1.4, dict(w=2.2)), ('boulder_big', 2.0, 1.2, 120, .7, .9, dict(w=1.3)), ('stump', -1.8, 1.0, 0, None, 0)],
+                             [('conduit_frag', 0, 0, 40, 1.3, .8)], [('ruin_beam', 0, 0, 100, None, 0), ('sacks', 1.8, .8, 30, .6, .8)], [('cairn', 0, 0, 0, .7, 1.5)]])
+            if s.free(c, 2.2) and Y0 + 6 < c[1] < Y1 - 6:
+                s.puts(kind, c, r.uniform(0, 360))
+            d += r.uniform(11, 17)
+
+
 def lamps(s):
-    for i, c, n in (('lamp_post', (74, -21), '초소 길'), ('lamp_glade', (-2, -104), '북쪽 밭둑'), ('w_lamp_south', (20, 122), '강둑 묵은 밭'), ('w_lamp_ham', (184, -46), '밭머리 마을'),
-                    ('w_lamp_mill', (188, 66), '물레방아 들'), ('w_lamp_road', (286, -28), '왕의 길'), ('w_lamp_hunt', (302, -140), '사냥꾼 둔덕'), ('w_lamp_bridge', (393, -42), '왕의 다리'),
+    for i, c, n in (('lamp_post', (74, -21), '초소 길'), ('lamp_glade', (-2, -104), '북쪽 밭둑'), ('w_lamp_south', (20, 122), '남쪽 묵은 밭'), ('w_lamp_ham', (184, -46), '밭머리 마을'),
+                    ('w_lamp_mill', (188, 66), '물레방아 들'), ('w_lamp_road', (286, -28), '왕의 길'), ('w_lamp_hunt', (302, -140), '사냥꾼 솔숲'), ('w_lamp_bridge', (393, -42), '왕의 다리'),
                     ('w_lamp_orch', (330, 119), '마른 과수원'), ('w_lamp_east', (512, -62), '다리 건너'), ('w_lamp_beacon', (514, -172), '꺼진 봉화'), ('w_lamp_far', (548, 98), '강 건너 남쪽'),
                     ('w_lamp_fields', (646, 52), '불탄 밭'), ('w_lamp_gate', (700, -88), '초소 너머'), ('w_lamp_nfar', (122, -108), '북쪽 갈림길'), ('w_lamp_sfar', (150, 112), '남쪽 갈림길'),
                     ('w_lamp_top', (226, -150), '묵은 밭 끝'), ('w_lamp_nroad', (27, -198), '북쪽 길 끝'), ('w_lamp_pine', (398, -192), '강가 솔숲'), ('w_lamp_wbank', (417, 60), '과수원 강둑'),
                     ('w_lamp_mill_s', (232, 176), '물 끊긴 밭'), ('w_lamp_ebank', (474, 160), '강 건너 나루터'), ('w_lamp_se', (722, 158), '불탄 밭 끝'), ('w_lamp_nboth', (650, -206), '초소 뒷길'),
-                    ('w_lamp_ne', (738, -200), '성읍 쪽 밭'), ('w_lamp_efield', (742, 22), '돌 갈던 밭')):
+                    ('w_lamp_sfields', (134, 184), '두 밭 사이'), ('w_lamp_ne', (738, -200), '성읍 쪽 밭'), ('w_lamp_efield', (742, 22), '돌 갈던 밭')):
         s.lamp(i, c, n)
 
 
@@ -376,38 +404,59 @@ def roadside(s):
         s.row('town_fence', s.roads[k][0], 31, -4.0, 0, .5, 1.2, start=st + 12, miss=.35)
 
 
-SMALL = {   # 아무것도 없는 곳을 채우는 작은 묶음(구역마다 다름): [(모델, x, y, yaw, r, h)…]
-    'farm': [[('hay_rot', 0, 0, 30, 1.1, 1.8, dict(w=2.7)), ('sacks', 2.4, .6, 0, .5, .7)], [('dead_tree_b', 0, 0, 0, .45, 6.0), ('stump', 2.6, 1.4, 0, None, 0)],
-             [('dirt_heap', 0, 0, 0, .7, .7), ('town_fence', 2.6, 2, 20, None, 0)], [('cairn', 0, 0, 0, .7, 1.5)], [('boulder_big', 0, 0, 0, 1.2, 1.8), ('boulder_big', 2.2, 1.2, 60, .8, 1.0, dict(w=1.5))],
-             [('fallen_log', 0, 0, 40, None, 0), ('stump', -2.6, 1, 0, None, 0)], [('st_windbreak', 0, 0, 20, 1.0, 1.6)]],
-    'wood': [[('dead_pine_a', 0, 0, 0, .45, 7.0), ('dead_pine_b', 3, 1.5, 80, .45, 7.0), ('stump', -2, 2, 0, None, 0)], [('boulder_big', 0, 0, 0, 1.2, 1.8), ('fallen_log', 2.4, 2, 70, None, 0)]],
+W = lambda w: dict(w=w)
+SMALL = {
+    # 길가: 오가던 사람이 남긴 것
+    'road': [[('log_bench', 0, 0, 0, None, 0), ('fire_pit', 1.2, 2.0, 0, .8, .5, W(1.4)), ('firewood', -1.8, 2.2, 60, .8, .8)], [('wayside_shrine', 0, 0, 0, .65, 1.5), ('flagstones', .4, 2.0, 30, None, 0)],
+             [('cart_wreck', 0, 0, 30, 1.5, 1.2), ('sacks', 2.6, 1.0, 0, .6, .8), ('crate', 2.2, -1.0, 40, .5, .9, W(.9))], [('ledger_stone', 0, 0, 0, .7, 1.0), ('curb_stones', 2.2, .6, 10, None, 0)],
+             [('curb_stones', 0, 0, 0, None, 0), ('rubble_a', 2.0, .8, 60, None, 0), ('flagstones', -2.0, .6, 80, None, 0)], [('traveler_pack', 0, 0, 40, .6, .6), ('ash_huddle', 1.6, .4, 200, .5, 1.0)],
+             [('barrel', 0, 0, 0, .45, 1.0, W(.75)), ('barrel', .9, .5, 0, .45, 1.0, W(.75)), ('crate', -.9, .7, 15, .5, .9, W(.9)), ('crate', -.2, 1.5, 50, .5, .9, W(.8))]],
+    # 밭머리: 일하던 자리
+    'farm': [[('hay_rot', 0, 0, 0, 1.2, 1.8, W(2.8)), ('hay_rot', 2.6, 1, 70, 1.0, 1.6, W(2.2))], [('hay_rot', 0, 0, 0, 1.2, 1.8, W(2.8)), ('town_fence', -1, 3, 10, None, 0), ('barrel', 2.4, .4, 0, .45, 1.0, W(.75))],
+             [('dead_tree_a', 0, 0, 0, .45, 6.0), ('log_bench', 1.4, 1.8, 20, None, 0), ('sacks', -1.4, 1.4, 0, .6, .8)], [('dead_tree_b', 0, 0, 0, .45, 6.0), ('boulder_big', 1.8, 1.4, 0, .8, 1.0, W(1.5)), ('stump', -2.2, .8, 0, None, 0)],
+             [('dirt_heap', 0, 0, 0, .7, .7), ('dirt_heap', 1.6, .7, 70, .7, .7), ('town_fence', 2.6, 2.4, 20, None, 0)], [('st_windbreak', 0, 0, 20, 1.0, 1.6), ('firewood', 2.0, 1.0, 10, .8, .8)],
+             [('fallen_log', 0, 0, 40, None, 0), ('stump', -2.6, 1, 0, None, 0), ('stump', 1.8, 2.0, 0, None, 0)], [('boulder_big', 0, 0, 0, 1.2, 1.8), ('boulder_big', 2.2, 1.2, 60, .8, 1.0, W(1.5)), ('cairn', -2, 1, 0, .6, 1.2)],
+             [('st_sorter', 0, 0, 30, .9, 1.2), ('sacks', 1.8, .4, 0, .6, .8), ('sacks', 1.2, 1.6, 70, .6, .8)], [('garden_rows', 0, 0, 0, None, 0), ('garden_rows', 0, 2.4, 0, None, 0), ('town_fence', 0, 4.4, 0, None, 0)],
+             [('conduit_frag', 0, 0, 30, 1.3, .8), ('rubble_a', 2.2, 1.2, 0, None, 0)], [('st_brickrow', 0, 0, 10, 1.1, .6), ('rubble_a', 2.2, .6, 40, None, 0), ('ruin_beam', -1.4, 1.8, 70, None, 0)]],
+    'wood': [[('dead_pine_a', 0, 0, 0, .45, 7.0), ('dead_pine_b', 3, 1.5, 80, .45, 7.0), ('stump', -2, 2, 0, None, 0)], [('boulder_big', 0, 0, 0, 1.2, 1.8), ('fallen_log', 2.4, 2, 70, None, 0)],
+             [('stump', 0, 0, 0, None, 0), ('stump', 1.8, .9, 0, None, 0), ('firewood', -1.6, 1.2, 40, .8, .8)], [('dead_tree_a', 0, 0, 0, .45, 6.0), ('boulder_big', 1.8, 1.4, 0, .8, 1.0, W(1.5))],
+             [('hide_rack', 0, 0, 0, .8, 1.8), ('fire_pit', 2.0, 1.6, 0, .8, .5, W(1.4))], [('cairn', 0, 0, 0, .7, 1.5), ('fallen_log', -2, 1.4, 20, None, 0)]],
     'war': [[('ash_lying_a', 0, 0, 40, .5, .4), ('weapon_rack', 2.4, -1, 200, .6, 2.0)], [('st_stakes', 0, 0, 80, .5, 1.0), ('ash_crawl', 1.6, 2, 250, .5, .5)], [('rubble_b', 0, 0, 0, None, 0), ('ruin_beam', 1.4, 1, 70, None, 0)],
-            [('dead_tree_c', 0, 0, 0, .45, 6.0), ('dirt_heap', 2, 1, 0, .7, .7)], [('cart_wreck', 0, 0, 40, 1.5, 1.2)], [('broken_column', 0, 0, 0, .8, 1.8), ('rubble_a', 2, .6, 0, None, 0)],
-            [('ash_brazier', 0, 0, 0, .8, 1.0), ('ash_kneel', 1.6, 1, 220, .5, 1.0)], [('boulder_big', 0, 0, 0, 1.2, 1.8)]],
+            [('dead_tree_c', 0, 0, 0, .45, 6.0), ('dirt_heap', 2, 1, 0, .7, .7)], [('cart_wreck', 0, 0, 40, 1.5, 1.2), ('traveler_pack', 2.4, .8, 0, .6, .6)], [('broken_column', 0, 0, 0, .8, 1.8), ('rubble_a', 2, .6, 0, None, 0)],
+            [('ash_brazier', 0, 0, 0, .8, 1.0), ('ash_kneel', 1.6, 1, 220, .5, 1.0)], [('boulder_big', 0, 0, 0, 1.2, 1.8), ('rubble_a', 2.0, .8, 0, None, 0)], [('banner_pole', 0, 0, 0, .35, 3.3), ('crate', 1.4, .8, 30, .5, .9, W(.9)), ('sacks', -1.2, 1, 0, .6, .8)],
+            [('grave_mound', 0, 0, 0, .6, .5), ('grave_marker', -.9, 0, 60, .25, 1.1), ('grave_mound', 2.0, .4, 10, .6, .5)], [('st_stakes', 0, 0, 0, .5, 1.0), ('st_stakes', 3.4, .6, 20, .5, 1.0), ('dirt_heap', 1.6, -1.6, 0, .7, .7)]],
+    'fort': [[('crate', 0, 0, 10, .5, .9, W(.9)), ('crate', 1.1, .1, 30, .5, .9, W(.9)), ('barrel', .4, 1.1, 0, .45, 1.0, W(.75))], [('weapon_rack', 0, 0, 0, .6, 2.0), ('sacks', 1.8, .6, 0, .6, .8)], [('ash_brazier', 0, 0, 0, .8, 1.0), ('log_bench', 1.8, 1.0, 60, None, 0)],
+             [('ash_kneel', 0, 0, 0, .5, 1.0), ('banner_pole', 1.4, -.4, 0, .35, 3.3)], [('rubble_b', 0, 0, 0, None, 0), ('ruin_beam', 1.8, .8, 50, None, 0)], [('flagstones', 0, 0, 0, None, 0), ('ash_lying_b', 1.2, 1.0, 120, .5, .4)], [('st_stakes', 0, 0, 0, .5, 1.0), ('st_stakes', 0, 2.2, 0, .5, 1.0)]],
 }
 
 
 def fill(s, clip):
-    """볼거리 사이가 32m(달려서 5초)를 넘지 않게, 빈 곳에만 그 땅에 맞는 작은 묶음을 하나씩."""
+    """한 화면(22 x 16m)에 볼거리가 적어도 둘은 들어오게, 빈 곳에만 그 땅에 맞는 작은 묶음을 하나씩.
+    길가 9m 안은 길의 것, 밭은 밭의 것, 숲·싸움터·초소는 저마다의 것. 같은 묶음은 40m 안에 두 번 나오지 않는다."""
     r = s.rng
     cell = {}
     for q in [p['at'] for p in s.props] + [m['at'] for m in s.markers] + [l['at'] for l in s.landmarks]:
-        cell.setdefault((int(q[0] // 13), int(q[1] // 13)), []).append(q)
+        cell.setdefault((int(q[0] // 10), int(q[1] // 10)), []).append(q)
     solid = unary_union(s.solid)
-    n = 0
-    for y in range(Y0 + 8, Y1 - 4, 9):
-        for x in range(X0 + 8, X1 - 4, 9):
-            c = (x + r.uniform(-3, 3), y + r.uniform(-3, 3))
+    ways = unary_union([LineString(p).buffer(w / 2 + 7) for p, w, _, _ in s.roads.values()])
+    used, n = [], 0
+    for y in range(Y0 + 8, Y1 - 4, 7):
+        for x in range(X0 + 8, X1 - 4, 7):
+            c = (x + r.uniform(-2.5, 2.5), y + r.uniform(-2.5, 2.5))
             if not clip.contains(Point(c)) or solid.contains(Point(c)):
                 continue
-            k = (int(c[0] // 13), int(c[1] // 13))
-            if any(math.dist(q, c) < 12.5 for i in (-1, 0, 1) for j in (-1, 0, 1) for q in cell.get((k[0] + i, k[1] + j), [])):
+            k = (int(c[0] // 10), int(c[1] // 10))
+            if any(math.dist(q, c) < 9.0 for i in (-1, 0, 1) for j in (-1, 0, 1) for q in cell.get((k[0] + i, k[1] + j), [])):
                 continue
             z = next((z['id'] for z in s.zones if z['poly'].contains(Point(c))), 'w_ham')
-            t = r.choice(SMALL['war' if z in ('w_war', 'w_east', 'w_post') else 'wood' if z == 'w_hunt' else 'farm'])
-            if not s.free(c, 2.6):
+            kind = 'fort' if z == 'w_post' else 'war' if z in ('w_war', 'w_beacon', 'w_burn') else 'road' if ways.contains(Point(c)) and r.random() < .7 else 'wood' if z == 'w_hunt' else 'farm'
+            near = {t for q, t in used if math.dist(q, c) < 40}
+            pool = [i for i in range(len(SMALL[kind])) if (kind, i) not in near] or list(range(len(SMALL[kind])))
+            if not s.free(c, 2.4):
                 continue
-            s.puts(t, c, r.uniform(0, 360))
+            i = r.choice(pool)
+            s.puts(SMALL[kind][i], c, r.uniform(0, 360))
+            used.append((c, (kind, i)))
             cell.setdefault(k, []).append(c)
             n += 1
     return n
@@ -425,7 +474,7 @@ def build(b, map_id='ash_01'):
     clip = box(X0, Y0, X1, Y1).difference(unary_union(rim).difference(unary_union([LineString(p).buffer(w / 2 + 3) for p, w, _, _ in s.roads.values()])))
     camp_land(s)
     s.taken.append(LineString(river).buffer(15))
-    bridge(s), post(s)
+    bridge(s), post(s), riverside(s)
     lamps(s)
     watch(s), hamlet(s), mill(s), orchard(s), north_south(s), war(s), hunters(s)
     fields(s)
