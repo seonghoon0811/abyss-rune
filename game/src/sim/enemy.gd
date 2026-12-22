@@ -112,6 +112,9 @@ var attack_dir := Vector2.RIGHT
 var strike_now := false         ## 이번 칸에 타격 순간(World가 판정)
 var _path := PackedVector2Array()
 var _repath: float = 0.0
+var _los: bool = false          ## 목표가 곧게 보이나(LOOK_EVERY칸마다 다시 봄)
+var _crowd: bool = false        ## 앞길을 같은 편이 막고 있나(LOOK_EVERY칸마다 다시 봄)
+var _look_tick: int = -100      ## 위 둘을 마지막으로 본 칸
 ## 배회(g1.3.38): wander_r > 0이면 대기 중에 집 둘레 이 반지름 안을 걷다 서다 한다. leader가 있으면 그 곁을 따른다.
 var wander_r: float = 0.0
 var faction: String = ""        ## 적 집단(g1.3.71 대사 고르기): raiders · miners · vault · rift · beasts · "" = 감염자
@@ -157,6 +160,8 @@ var _wander_wait: float = 0.0
 
 const HURT_TIME := 0.18          ## Q3 4-2: 맞으면 짧게 움찔
 const KNOCK_DECAY := 14.0
+const LOOK_EVERY := 4             ## 앞길·시야를 몇 칸마다 다시 보나(g1.3.196: 매 칸 → 0.07초마다, 적마다 다른 칸에)
+const REPATH_BLOCKED := 0.1      ## 벽에 막혔을 때 길을 다시 찾기까지(예전엔 매 칸 찾아 무리가 벽에 붙으면 느렸다)
 const REPATH := 0.35             ## 설계서 4장: 적은 0.35초마다만 길을 다시 찾는다
 const REACH_SLACK := 0.15        ## 닿는 거리 여유(m): 몸 밀어내기에 조금 밀려도 다시 걷지 않게(타격 판정은 +0.25까지 닿음)
 const TURN_MOVE := 10.0          ## 걸으며 몸 돌리는 빠르기(라디안/초, g1.3.163 — 가는 쪽과 몸이 어긋나면 그만큼 느리게 걷는다)
@@ -506,7 +511,7 @@ func _chase(dist: float, to_pl: Vector2, dt: float, w: World) -> void:
 				w.turns.light(self, w)
 			return
 		if dist > near_d:
-			_go_toward(_surround_goal(w, w.player, dist), run_speed, dt, w.nav)
+			_approach(dist, dt, w)
 		else:
 			_turn(to_pl.angle(), dt, 10.0)
 		return
@@ -533,9 +538,17 @@ func _chase(dist: float, to_pl: Vector2, dt: float, w: World) -> void:
 			_turn(to_pl.angle(), dt, 10.0)
 	elif dist > r + REACH_SLACK:
 		# g1.3.163: 닿는 거리 안에서는 걷지 않고, 가까우면 둘러싸는 자리(슬롯)로 돌아 다가온다
-		_go_toward(_surround_goal(w, w.player, dist), run_speed, dt, w.nav)
+		_approach(dist, dt, w)
 	else:
 		_turn(to_pl.angle(), dt, 10.0)
+
+
+## 둘러싸는 자리로 다가가기: 앞길·시야는 LOOK_EVERY칸마다만 다시 본다(g1.3.231 무리 계산 가볍게).
+func _approach(dist: float, dt: float, w: World) -> void:
+	var look := w.tick - _look_tick >= LOOK_EVERY or (w.tick + id) % LOOK_EVERY == 0
+	if look:
+		_look_tick = w.tick
+	_go_toward(_surround_goal(w, w.player, dist, look), run_speed, dt, w.nav, w, look)
 
 
 ## 순번을 기다리는 동안의 움직임(g1.3.216). 돌려줌 = 이번 칸은 기다렸다(치지도 다가가지도 않음).
@@ -937,11 +950,14 @@ func _enter(s: State) -> void:
 		alive = true   # 몸은 쓰러진 채 잠깐 남는다(화면이 dead_t로 사라짐을 그림)
 
 
-func _go_toward(goal: Vector2, spd: float, dt: float, nav: NavGrid) -> void:
+func _go_toward(goal: Vector2, spd: float, dt: float, nav: NavGrid, w: World = null, look: bool = true) -> void:
 	var target := goal
-	if not nav.line_clear(pos, goal):
+	if look:
+		_los = nav.line_clear(pos, goal)
+	if not _los:
 		_repath -= dt
-		if _path.is_empty() or _repath <= 0.0:
+		# 한 칸에 길 찾기는 World가 정한 수까지만 — 무리가 한꺼번에 깨어도 한 프레임에 몰리지 않는다(차례는 다음 칸)
+		if (_path.is_empty() or _repath <= 0.0) and (w == null or w.take_path()):
 			_path = nav.find_path(pos, goal)
 			_repath = REPATH
 		# 지난 꺾임점 버리기(g1.3.163): 가까이 왔고 '다음 점이 곧게 보일 때만'. 예전엔 0.3m 안이면 그냥 버려
@@ -978,30 +994,23 @@ func _go_toward(goal: Vector2, spd: float, dt: float, nav: NavGrid) -> void:
 			pos = sx
 		elif nav.walkable(sy) and absf(nxt.y - pos.y) > 1e-4:
 			pos = sy
-		_repath = 0.0
+		_repath = minf(_repath, REPATH_BLOCKED)
+		_look_tick = -100
 	# 걷기 동작 빠르기 = 실제로 움직인 만큼(막혀 못 가면 서 있는 동작 — 제자리걸음 없음)
 	speed_now = pos.distance_to(before) / maxf(dt, 1e-4)
 
 
 ## 둘러싸는 자리(g1.3.163, 성훈 님 12-21 「몹이 막히면 옆으로 돌아 자연스럽게 다가오게」): 상대에게 4.5m 안이면
 ## 같은 무리 몹이 내 앞길(상대 쪽 1.3m 폭)을 막고 있을 때 상대 둘레의 옆 자리(몹마다 정해진 쪽, 35~70°)를 노린다.
-func _surround_goal(w: World, pl: Player, dist: float) -> Vector2:
+func _surround_goal(w: World, pl: Player, dist: float, look: bool = true) -> Vector2:
 	if dist > 4.5:
 		return pl.pos
 	var to_me := pos - pl.pos
 	if to_me.length_squared() < 1e-4:
 		return pl.pos
-	var dir := -to_me.normalized()
-	var blocked := false
-	for o in w.hash.query(pos, dist + radius, 1.2):
-		if o == self or (o as Enemy).state == State.DEAD:
-			continue
-		var rel := (o as Entity).pos - pos
-		var along := rel.dot(dir)
-		if along > 0.0 and along < dist + radius and absf(rel.cross(dir)) < (o as Entity).radius + radius * 0.8:
-			blocked = true
-			break
-	if not blocked:
+	if look:
+		_crowd = _way_blocked(w, -to_me.normalized(), dist)
+	if not _crowd:
 		return pl.pos
 	var side := 1.0 if id % 2 == 0 else -1.0
 	var ang := deg_to_rad(35.0 + float(id % 3) * 17.0) * side
@@ -1012,6 +1021,19 @@ func _surround_goal(w: World, pl: Player, dist: float) -> Vector2:
 		if not w.nav.walkable(slot):
 			return pl.pos
 	return slot
+
+
+## dir 쪽으로 dist만큼 가는 길에 같은 편 몸이 있나.
+func _way_blocked(w: World, dir: Vector2, dist: float) -> bool:
+	var far := dist + radius
+	var pad := radius * 0.8
+	for o in w.hash.query(pos + dir * dist * 0.5, dist * 0.5 + radius, 1.2):
+		var rel := o.pos - pos
+		var along := rel.dot(dir)
+		if along > 0.0 and along < far and absf(rel.cross(dir)) < o.radius + pad \
+				and o != self and (o as Enemy).state != State.DEAD:
+			return true
+	return false
 
 
 func _turn(target_angle: float, dt: float, rate: float) -> void:

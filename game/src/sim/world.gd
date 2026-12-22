@@ -31,6 +31,8 @@ var _active_t := 0
 const ACTIVE_R := 50.0       ## 화면에 그리는 거리(EnemyView.SHOW_DIST 42m)보다 넉넉히
 const ACTIVE_EVERY := 10
 var hash := SpatialHash.new(2.0)
+const PATHS_PER_TICK := 3         ## 한 칸에 적이 길을 찾는 수(g1.3.196)
+var _paths_left: int = PATHS_PER_TICK
 var _by_id: Dictionary = {}          ## id → Enemy
 var _packs: Dictionary = {}          ## 무리 번호 → Array[Enemy]
 var kills: int = 0
@@ -2417,6 +2419,7 @@ func _pick_active() -> void:
 
 
 func _tick_enemies() -> void:
+	_paths_left = PATHS_PER_TICK
 	hash.clear()
 	for e in active:
 		if e.state != Enemy.State.DEAD:
@@ -2445,23 +2448,7 @@ func _tick_enemies() -> void:
 			_drop_enemy_pending(e.id)
 		_check_bark(e)
 	_tick_enemy_pending()
-	# 겹침 풀기: 이웃 몹·플레이어와 몸이 겹치지 않게(밀린 자리가 벽이면 그대로)
-	for e in active:
-		if e.state == Enemy.State.DEAD:
-			continue
-		if e.state == Enemy.State.IDLE and e.speed_now == 0.0 and e.pos.distance_squared_to(player.pos) > 9.0:
-			continue   # 가만히 선 적끼리는 밀 것이 없다(g1.3.211)
-		var keep := e.pos
-		for c in hash.query(e.pos, e.radius, 1.2):
-			if c != e and (c as Enemy).state != Enemy.State.DEAD:
-				e.separate(c, 0.5)
-		if player.act != Player.Act.DOWN:
-			if e.heavy() and player.act != Player.Act.DASH:
-				_block_player(e)
-			else:
-				e.separate(player, 1.0)
-		if not nav.walkable(e.pos):
-			e.pos = keep
+	_separate_enemies()
 	# 죽은 몸은 3초 뒤 치운다
 	for i in range(active.size() - 1, -1, -1):
 		var e := active[i]
@@ -2470,6 +2457,75 @@ func _tick_enemies() -> void:
 			_by_id.erase(e.id)
 			enemies.erase(e)
 			active.remove_at(i)
+
+
+## 적이 길을 찾아도 되나(한 칸 몫을 하나 씀).
+func take_path() -> bool:
+	_paths_left -= 1
+	return _paths_left >= 0
+
+
+## 겹침 풀기: 이웃 몹·주인공과 몸이 겹치지 않게(밀린 자리가 벽이면 그대로).
+## g1.3.196: 자리·반지름을 숫자 배열에 옮겨 놓고 이웃 칸만 본다 — 무리 수십 마리가 붙으면 이 단계가 규칙에서 가장 무거웠다.
+func _separate_enemies() -> void:
+	const CELL := 1.0
+	const ROW := 100003   # 칸 번호 = y × ROW + x(지도 폭보다 훨씬 큰 소수)
+	var body: Array[Enemy] = []
+	var xs := PackedFloat32Array()
+	var ys := PackedFloat32Array()
+	var rs := PackedFloat32Array()
+	var next := PackedInt32Array()   # 같은 칸의 다음 몸(-1 = 끝)
+	var head := {}
+	var max_r := 0.0
+	for e in active:
+		if e.state == Enemy.State.DEAD:
+			continue
+		var i := body.size()
+		var k := floori(e.pos.y / CELL) * ROW + floori(e.pos.x / CELL)
+		body.append(e)
+		xs.append(e.pos.x)
+		ys.append(e.pos.y)
+		rs.append(e.radius)
+		next.append(head.get(k, -1))
+		head[k] = i
+		max_r = maxf(max_r, e.radius)
+	for i in body.size():
+		var e := body[i]
+		var x := xs[i]
+		var y := ys[i]
+		var r := rs[i]
+		var reach := r + max_r
+		var x1 := floori((x + reach) / CELL)
+		var y1 := floori((y + reach) / CELL)
+		var moved := false
+		for cy in range(floori((y - reach) / CELL), y1 + 1):
+			for cx in range(floori((x - reach) / CELL), x1 + 1):
+				var j: int = head.get(cy * ROW + cx, -1)
+				while j >= 0:
+					var dx := x - xs[j]
+					var dy := y - ys[j]
+					var md := r + rs[j]
+					var l2 := dx * dx + dy * dy
+					if l2 < md * md and l2 >= 1e-8 and j != i:
+						var l := sqrt(l2)
+						var push := (md - l) * 0.5 / l
+						x += dx * push
+						y += dy * push
+						moved = true
+					j = next[j]
+		var keep := e.pos
+		if moved:
+			e.pos = Vector2(x, y)
+		if player.act != Player.Act.DOWN:
+			if e.heavy() and player.act != Player.Act.DASH:
+				_block_player(e)
+			else:
+				e.separate(player, 1.0)
+		if e.pos != keep:
+			if not nav.walkable(e.pos):
+				e.pos = keep
+			xs[i] = e.pos.x
+			ys[i] = e.pos.y
 
 
 ## 무거운 몸(정예·네임드·보스, g1.3.34): 주인공이 몸으로 밀어도 꿈쩍하지 않고, 주인공이 막힌다.
