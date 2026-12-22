@@ -415,6 +415,21 @@
             0.5,
             1.0
           ]
+        },
+        {
+          "id": "swipe",
+          "w": 2,
+          "reach": 1.15,
+          "arc": 110,
+          "windup": 0.55,
+          "recover": 0.9,
+          "cd": 3.5,
+          "dmg_k": 1.1,
+          "anim": [
+            "b_swipe",
+            0.56,
+            1.0
+          ]
         }
       ],
       "name": "밤짐승",
@@ -539,7 +554,37 @@
       "dmg": 15,
       "poise": true,
       "exp": 45,
-      "scale": 1.32
+      "scale": 1.32,
+      "lob": {
+        "_note": "등의 룬 조각을 뽑아 던짐: 느린 몸이 멀리 있는 사람에게 쓰는 것",
+        "d": [
+          3.4,
+          9.0
+        ],
+        "windup": 1.0,
+        "recover": 1.1,
+        "cd": 9.0,
+        "anim": [
+          "b_throw",
+          0.5,
+          1.27
+        ],
+        "strikes": [
+          {
+            "shape": "circle",
+            "on": "player",
+            "lead": 1.15,
+            "r": 1.7,
+            "dmg": 0.9,
+            "fx": "slam",
+            "sky": {
+              "what": "ember",
+              "up": 0.4,
+              "size": 1.1
+            }
+          }
+        ]
+      }
     },
     "dummy": {
       "name": "허수아비",
@@ -1112,6 +1157,49 @@
         "life": 1.8,
         "keep": 4.5,
         "look": "orb"
+      },
+      "lob": {
+        "_note": "룬 내림: 룬을 하늘로 올려 발밑에 새긴다. 둘째는 곁에",
+        "d": [
+          3.5,
+          11.0
+        ],
+        "windup": 0.9,
+        "recover": 1.0,
+        "cd": 7.5,
+        "anim": [
+          "power_burst",
+          1.6,
+          4.21
+        ],
+        "strikes": [
+          {
+            "shape": "circle",
+            "on": "player",
+            "lead": 1.1,
+            "r": 1.5,
+            "dmg": 1.0,
+            "fx": "rune_burst",
+            "sky": {
+              "what": "rune",
+              "up": 0.35
+            }
+          },
+          {
+            "shape": "circle",
+            "on": "player",
+            "lead": 1.1,
+            "wait": 0.45,
+            "scatter": 4.2,
+            "r": 1.5,
+            "dmg": 1.0,
+            "fx": "rune_burst",
+            "sky": {
+              "what": "rune",
+              "up": 0.35
+            }
+          }
+        ]
       }
     },
     "xbow": {
@@ -1146,6 +1234,63 @@
         "life": 1.2,
         "keep": 5.0,
         "look": "bolt"
+      },
+      "lob": {
+        "_note": "하늘로 쏜 살: 한 대는 선 자리, 둘은 곁에 떨어진다",
+        "d": [
+          4.5,
+          13.0
+        ],
+        "windup": 0.85,
+        "recover": 0.9,
+        "cd": 8.0,
+        "anim": [
+          "h_sky",
+          0.6,
+          1.35
+        ],
+        "strikes": [
+          {
+            "shape": "circle",
+            "on": "player",
+            "lead": 1.05,
+            "r": 1.0,
+            "dmg": 0.8,
+            "fx": "rock",
+            "sky": {
+              "what": "arrow",
+              "up": 0.25
+            }
+          },
+          {
+            "shape": "circle",
+            "on": "player",
+            "lead": 1.05,
+            "wait": 0.18,
+            "scatter": 3.4,
+            "r": 1.0,
+            "dmg": 0.8,
+            "fx": "rock",
+            "sky": {
+              "what": "arrow",
+              "up": 0.25
+            }
+          },
+          {
+            "shape": "circle",
+            "on": "player",
+            "lead": 1.05,
+            "wait": 0.36,
+            "scatter": 3.4,
+            "r": 1.0,
+            "dmg": 0.8,
+            "fx": "rock",
+            "sky": {
+              "what": "arrow",
+              "up": 0.25
+            }
+          }
+        ]
       }
     },
     "gatekeeper": {
@@ -1254,6 +1399,26 @@
             "b_pounce",
             0.5,
             1.0
+          ]
+        },
+        {
+          "id": "shake",
+          "w": 1,
+          "d": [
+            0,
+            0.9
+          ],
+          "reach": 0.9,
+          "arc": 45,
+          "windup": 0.6,
+          "recover": 1.1,
+          "cd": 6.0,
+          "dmg_k": 1.2,
+          "lunge": 0.3,
+          "anim": [
+            "b_shake",
+            0.24,
+            0.95
           ]
         }
       ]
@@ -1474,7 +1639,56 @@
         0.8,
         0.86,
         0.42
-      ]
+      ],
+      "attacks": [
+        {
+          "id": "dive",
+          "w": 3,
+          "d": [
+            0,
+            2.4
+          ],
+          "reach": 1.2,
+          "arc": 80,
+          "windup": 0.45,
+          "lunge": 2.2,
+          "anim": [
+            "crow_dive",
+            0.0,
+            0.45
+          ]
+        }
+      ],
+      "lob": {
+        "_note": "물고 온 뼈를 떨어뜨림: 위에 뜬 채로",
+        "d": [
+          2.4,
+          8.0
+        ],
+        "windup": 0.6,
+        "recover": 0.8,
+        "cd": 6.5,
+        "anim": [
+          "z_run",
+          0.2,
+          0.6
+        ],
+        "strikes": [
+          {
+            "shape": "circle",
+            "on": "player",
+            "lead": 1.0,
+            "r": 1.1,
+            "dmg": 0.9,
+            "fx": "bone",
+            "sky": {
+              "what": "bone",
+              "up": 0.05,
+              "size": 0.7
+            }
+          }
+        ]
+      }
     },
     "colossus": {
       "name": "공방의 파수 거상",

@@ -175,7 +175,7 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 	if e.rank == "elite":
 		if crown:
 			model.add_rune_crown(false)
-		_add_aura(Color(1.0, 0.48, 0.18), 2.3, 0.42, false)
+		_add_aura(Color(0.74, 0.66, 0.54), 2.3, 0.34, false)   # 붉은 기는 공격 자리에만(g1.3.242)
 	elif e.rank == "named" or e.rank == "boss":
 		if crown and (e.tier == "" or e.tier == "mid"):   # 왕관 결정은 중간 보스부터 — 멀리서 등급이 읽히게
 			model.add_rune_crown(true)
@@ -809,7 +809,7 @@ func _fly_y(e: Enemy) -> float:
 	var bob := sin(world_time * 2.3 + float(e.id)) * 0.12 * _fly
 	match e.state:
 		Enemy.State.WINDUP:
-			if e.shot.is_empty():
+			if e.shot.is_empty() and not e.lobbing:
 				var f := clampf(e.state_t / maxf(e.windup, 0.05), 0.0, 1.0)
 				return lerpf(_fly, 0.35, f * f) + bob * (1.0 - f)
 		Enemy.State.RECOVER:

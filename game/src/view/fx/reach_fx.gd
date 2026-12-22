@@ -90,6 +90,24 @@ func _body(what: String, size: float, col: Color) -> Node3D:
 		mi.material_override = SpikeMesh.material(what)
 		mi.scale = Vector3(size * 0.32, size * 2.3, size * 0.32)
 		mi.rotation.z = PI            # 뾰족한 끝이 아래
+	elif what == "ember":             # 제 등에서 뽑은 붉은 룬 조각
+		mi.mesh = SpikeMesh.mesh("crystal")
+		mi.material_override = _hot_shard(col)
+		mi.scale = Vector3(size * 0.26, size * 1.5, size * 0.26)
+		mi.rotation.z = PI
+	elif what == "rune":              # 새긴 돌판(룬 벽과 같은 것)
+		mi.mesh = _slab_mesh()
+		mi.scale = Vector3.ONE * size * 0.75
+		mi.position.y = -0.4 * size
+	elif what == "arrow":
+		var rod := CylinderMesh.new()
+		rod.top_radius = 0.028
+		rod.bottom_radius = 0.028
+		rod.height = 1.0
+		rod.radial_segments = 6
+		mi.mesh = rod
+		mi.material_override = boss._mats["iron"]
+		mi.scale = Vector3.ONE * size * 1.25
 	else:
 		mi.mesh = boss._rock_meshes[_rng.randi() % boss._rock_meshes.size()]
 		var fit := size * 0.8 / maxf(mi.mesh.get_aabb().get_longest_axis_size(), 0.01)
@@ -275,6 +293,18 @@ func _lit_rock(col: Color) -> Material:
 		m.emission_energy_multiplier = 0.05
 		boss._mats[key] = m
 	return boss._mats[key]
+
+
+func _hot_shard(col: Color) -> Material:
+	if not boss._mats.has("hot_shard"):
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.16, 0.05, 0.04)
+		m.roughness = 0.35
+		m.emission_enabled = true
+		m.emission = col
+		m.emission_energy_multiplier = 0.7
+		boss._mats["hot_shard"] = m
+	return boss._mats["hot_shard"]
 
 
 func _many(mesh: Mesh, mat: Material, n: int, a: Vector3, b: Vector3) -> MultiMeshInstance3D:
