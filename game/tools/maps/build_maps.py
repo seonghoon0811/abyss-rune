@@ -1015,6 +1015,50 @@ def field_01():
             for z in zones:
                 if z['id'] == zid:
                     z['areas'].append(fid)
+    # g1.3.187 이름에 맞는 대표 구조물(성훈 님 지적 17 「무너진 초소라는 곳에 무너진 초소가 없음 — 맵 대충 구성하고 이름 갖다 붙였다」,
+    # 「숲 어귀에 숲이 없다」, 묘소 입구 = 무너진 예배당). 있는 모델로 짓는다(새 모델은 그래픽 작업 때).
+    # ① 무너진 초소(정예 짐수레 자리, 둥근 빈터 (8, -60)): 망루 하나 + 반쯤 선 돌담이 빈터를 둘러싸고 남쪽(샛길)·동쪽(길)만 열림,
+    #    남쪽 입구 양옆 말뚝 방책, 무기 거치대·깃대·식은 화덕 — 초소를 지키던 이들이 버리고 간 자리
+    landmarks.append(dict(id='post_tower', look='tower', at=[1.5, -68.5], r=2.6, h=7, name='무너진 초소 망루'))
+    props += [prop('ruin_wall_half', (-0.8, -59.5), 90, r=1.2, h=2.4), prop('ruin_wall_half', (8.5, -71.2), 0, r=1.2, h=2.4),
+              prop('ruin_wall_half', (15.2, -67.4), 135, r=1.2, h=2.4), prop('ruin_wall_half', (1.8, -52.6), 30, r=1.2, h=2.4),
+              prop('ward_post', (5.6, -51.6), 20, r=0.4, h=1.6), prop('ward_post', (11.2, -52.4), 160, r=0.4, h=1.6),
+              prop('banner_pole', (15.6, -57.6), 0, r=0.3, h=4.0), prop('weapon_rack', (3.2, -63.5), 90, r=0.6, h=2.0),
+              prop('fire_pit', (6.5, -64.5), 0, w=1.4), prop('crate', (11.5, -64.8), 20, w=0.9), prop('barrel', (12.6, -63.6), 0, w=0.7)]
+    # ② 숲 어귀(n_hollow): 둘레 안쪽에 마른 침엽수·죽은 나무 띠, 바깥으로 두 겹 더(막힘 없음) — 관문 너머 청록 빛이 새는 숲 가장자리.
+    #    길이 드나드는 곳(동쪽 길·북쪽 관문·등불·네임드 자리) 6m 안은 비운다
+    hol = next(a for a in areas if a.get('id') == 'n_hollow')
+    keep = [(3.5, -91.0), (2.0, -99.0), (-9.0, -103.0), (-1.5, -80.0), (-9.0, -84.0), (-9.0, -78.0)]
+    pts_ = hol['pts']; cx = sum(q[0] for q in pts_) / len(pts_); cy = sum(q[1] for q in pts_) / len(pts_)
+    trees = ['dead_pine_a', 'dead_pine_b', 'dead_tree_c', 'dead_pine_c', 'dead_tree_a']
+    k_t = 0
+    for i in range(len(pts_)):
+        (ax, ay), (bx, by) = pts_[i], pts_[(i + 1) % len(pts_)]
+        for t in (0.0, 0.5):
+            x, y = ax + (bx - ax) * t, ay + (by - ay) * t
+            dx, dy = x - cx, y - cy; dl = math.hypot(dx, dy) or 1.0
+            for off, solid in ((-2.2, True), (3.0, False), (6.5, False)):
+                px_, py_ = x + dx / dl * off, y + dy / dl * off
+                if any(math.hypot(px_ - q[0], py_ - q[1]) < 6.0 for q in keep):
+                    continue
+                k_t += 1
+                kw = {'r': 0.45, 'h': 5.0} if solid else {}
+                props.append(prop(trees[k_t % len(trees)], (round(px_, 1), round(py_, 1)), (k_t * 73) % 360, **kw))
+    props += [prop('crystal_cluster_a', (-12.5, -101.5), 30, sunk=True), prop('crystal_cluster_b', (-5.5, -101.0), 200, sunk=True),
+              prop('glow_shrooms', (-14.5, -98.5), 0), prop('glow_shrooms', (-3.5, -98.0), 90)]
+    # ③ 가라앉은 마을: 땅이 꺼지며 반쯤 묻힌 집 넷(마을 둘레 바깥 — 걷는 곳은 그대로), 길가 우물·수레는 이미 있음
+    props += [prop('sunken_house', (-24.5, 18.0), 80), prop('sunken_house', (-22.0, 36.0), 130),
+              prop('sunken_house', (37.5, 8.0), 250), prop('sunken_house', (22.0, 34.0), 340)]
+    # ④ 무너진 예배당(잊힌 지하 묘소 입구 (166, -108)): 입구에서 화면 앞(남동)으로 신랑(본당) 길 — 양옆 부러진 기둥 세 쌍,
+    #    입구 곁 창 난 벽 둘(뒤쪽 반만 — 앞쪽 벽은 카메라를 가림), 순례자 제단. 묘소는 예배당 밑 납골당으로 내려가는 계단이 된다
+    ux, uy = 0.7071, 0.7071; vx, vy = 0.7071, -0.7071
+    def nave(d, w):
+        return (round(166 + ux * d + vx * w, 1), round(-108 + uy * d + vy * w, 1))
+    for d in (4.0, 8.0, 12.0):
+        for w in (-3.4, 3.4):
+            props.append(prop('broken_column', nave(d, w), (int(d * 31)) % 360, r=0.5, h=3.0))
+    props += [prop('ruin_wall_window', nave(0.5, -5.6), 135, r=1.0, h=3.6), prop('ruin_wall_window', nave(0.5, 5.6), 315, r=1.0, h=3.6),
+              prop('pilgrim_shrine', nave(2.2, -2.2), 135, sunk=True), prop('grave_slab', nave(6.0, 0.0), 45)]
     # 너른 땅 볼거리(g1.3.182, 지도 기준 「빈손 걷기 16m 안에 볼거리」): 새 땅에서 볼거리가 가장 먼 자리부터 그 땅 성격의 소품을 하나씩
     # (밭 = 수레·짐·말뚝 · 풀밭 = 돌무더기·들보·쓰러진 나무 · 고원 재 = 룬 공학 파편·결정 · 성벽 안 = 깨진 석재), 14m 안이 될 때까지.
     # 귀환 등불은 남쪽 밭 한가운데에 하나 더(등불 간격 82m).
