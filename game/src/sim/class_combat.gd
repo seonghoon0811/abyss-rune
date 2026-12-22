@@ -49,6 +49,8 @@ func tick(dt: float) -> void:
 
 # ------------------------------------------------------------------ 날아가는 판정
 
+const HOLD_MIN := 3.0   ## 머무는 탄이 멈추는 가장 가까운 자리(m)
+
 ## 화살·탄 하나를 쏜다. p = {speed, range, width, pierce, mul, knock, stun, slow, mark, rune, style, explode_r, explode_mul, homing}.
 func fire(from: Vector2, dir: Vector2, p: Dictionary, src: String, key: StringName, target := -1) -> Dictionary:
 	var pr := {
@@ -85,6 +87,11 @@ func fire(from: Vector2, dir: Vector2, p: Dictionary, src: String, key: StringNa
 		# 활 전직(g1.3.297): grow_w 날아간 만큼 굵어짐(끝에서 1 + grow_w배) · star 끝에 맞힌 적 가운데 가장 단단한 적에게서 별이 터짐(샛별 저격)
 		"grow_w": float(p.get("grow_w", 0.0)), "star": p.get("star", {}),
 	}
+	if src == "skill" and not (pr["hold"] as Dictionary).is_empty():
+		# 머무는 것(폭풍을 꿰는 살·맴도는 칼·굴러가는 태양)은 커서 자리에서 멈춰 간다(g1.3.302). 예전엔 늘 사거리 끝(16m·8.5m)에서 멈춰
+		# 회오리가 겨눈 적을 지나쳐 화면 밖에서 혼자 돌았다. 더 멀리 꿰려면 더 멀리 겨눈다.
+		pr["left"] = clampf(from.distance_to(w.player.skill_cursor), minf(HOLD_MIN, float(pr["left"])), float(pr["left"]))
+		pr["range0"] = pr["left"]
 	_next += 1
 	projectiles.append(pr)
 	if (src == "combo" or src == "skill") and not bool(p.get("no_pluck", false)):   # 하늘을 매는 시위: 내가 쏠 때마다 줄이 떨림
@@ -428,7 +435,8 @@ func _sweep(pr: Dictionary, a: Vector2, b: Vector2) -> bool:
 		(pr["path"] as Array).append(e.pos)
 		w.events.push(&"proj_hit", {"id": pr["id"], "pos": e.pos, "dir": dir, "style": pr["style"], "n": int(pr["bounce_n"])})
 		var hp: Dictionary = pr["on_hit_pop"]
-		if not hp.is_empty() and str(pr["src"]) == "skill":   # 박힌 화살이 터짐(벌집) · 매가 내린다
+		if not hp.is_empty() and str(pr["src"]) == "skill" and not (bool(hp.get("first", false)) and bool(pr.get("popped", false))):
+			pr["popped"] = true   # first = 처음 맞힌 자리에서 한 번만(마지막 살의 용오름)   # 박힌 화살이 터짐(벌집) · 매가 내린다
 			var q := {"shape": "circle", "radius": float(hp.get("r", 1.6)), "mul": float(hp.get("mul", 0.5)), "knock": float(hp.get("knock", 0.4))}
 			if hp.has("sync"):   # 별의 무덤: 이 기술의 화살이 다 꽂힌 뒤(늦어도 쓴 뒤 sync초) 모두 한꺼번에 터짐
 				w.mods.grave_add({"p": q, "origin": e.pos, "dir": dir, "src": "skill", "key": pr["key"],
