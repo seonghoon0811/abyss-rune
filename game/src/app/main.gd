@@ -409,6 +409,7 @@ func _process(delta: float) -> void:
 		_save()
 	var t3 := Time.get_ticks_usec()
 	view.render(clock.alpha)
+	view.look_ahead(hud.minimap)
 	HitchLog.add(&"화면", t3)
 	rig.shake(view.take_shake() * Settings.shake)
 	rig.follow(view.focus_point(), delta)

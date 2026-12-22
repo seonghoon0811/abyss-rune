@@ -11,6 +11,7 @@
 import json, math, os, random, sys
 
 import abbey_maps
+import ash_mid
 import ash_west
 import field_between
 import bulwark_maps
@@ -1852,7 +1853,7 @@ def settle_npcs(props):
 
 def main():
     settle_maps.B = field_between.B = sys.modules[__name__]
-    maps = [field_01(), under_01(), *floors_01(), *floors_02(), *floors_03(), *floors_r1(), *floors_r2(), test_open(), ash_west.build(sys.modules[__name__])] + abbey_maps.build(sys.modules[__name__]) + bulwark_maps.build(sys.modules[__name__])
+    maps = [field_01(), under_01(), *floors_01(), *floors_02(), *floors_03(), *floors_r1(), *floors_r2(), test_open(), ash_west.build(sys.modules[__name__]), ash_mid.build(sys.modules[__name__])] + abbey_maps.build(sys.modules[__name__]) + bulwark_maps.build(sys.modules[__name__])
     os.makedirs(OUT, exist_ok=True)
     for m in maps:
         if 'props' in m:

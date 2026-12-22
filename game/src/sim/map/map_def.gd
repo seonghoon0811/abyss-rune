@@ -132,6 +132,9 @@ static func parse(d: Dictionary) -> MapDef:
 			m.errors.append("%s.markers: at·type 필요 (%s)" % [w, mk])
 			continue
 		# 쉼터 모닥불(지름 1.8m)은 밟고 지나가지 않게 막는다. 다른 표식은 solid_r를 주면 막힘
+		if str(mk["type"]) == "walk" and not (mk.has("dir") and mk.has("half") and mk.has("to") and mk.has("id")):
+			m.errors.append("%s.markers: walk는 id·to·dir·half 필요 (%s)" % [w, mk])
+			continue
 		var solid_r := float(mk.get("solid_r", 0.9 if str(mk["type"]) == "rest" else 0.0))
 		if solid_r > 0.0:
 			m.blocks.append(MapShape.make_circle(marker_pos(mk), solid_r, "marker", 0.4))

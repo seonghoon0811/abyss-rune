@@ -149,8 +149,20 @@ func setup(w: World, reveal: float) -> void:
 ## 지도 그림을 미리 만들어 둔다(불러오는 화면에서). 지도가 바뀌는 순간에는 꺼내 쓰기만 한다.
 ## 그림 = 구조만: R 갈 수 있는 곳(1), G 길(큰길 1·샛길 0.6), B 건물·막힌 곳(1), A 늘 1. 1m = RES화소.
 func prebuild(m: MapDef) -> void:
-	if _bases.has(m.id):
-		return
+	if not _bases.has(m.id):
+		_bases[m.id] = make_base(m)
+
+
+func has_base(id: String) -> bool:
+	return _bases.has(id)
+
+
+## 뒤에서 make_base로 그려 둔 그림을 넣는다.
+func adopt(id: String, base: Array) -> void:
+	_bases[id] = base
+
+
+func make_base(m: MapDef, nav: NavGrid = null) -> Array:
 	var box := m.bounds.grow(4.0)
 	var origin := box.position.floor()
 	var wpx := int(ceil(box.size.x * RES)) + 1
@@ -184,8 +196,8 @@ func prebuild(m: MapDef) -> void:
 			for x in range(bp[k + 1], bp[k + 2] + 1):
 				if base.get_pixel(x, bp[k]).r > 0.5:
 					base.set_pixel(x, bp[k], Color(0.0, 0.0, 1.0, 1.0))
-	_carve_unreachable(m, base, origin, small)
-	_bases[m.id] = [base, origin, ImageTexture.create_from_image(base)]
+	_carve_unreachable(m, base, origin, small, nav)
+	return [base, origin, ImageTexture.create_from_image(base)]
 
 
 ## g1.3.100: 지도에는 '실제로 갈 수 있는 곳'만 길로 그린다(성훈 님 12-21 「미니맵엔 갈 수 있는 길처럼 보이는데 못 가」).
@@ -196,10 +208,11 @@ const REACH_PROBE: Array[Vector2] = [Vector2.ZERO, Vector2(0.5, 0), Vector2(-0.5
 	Vector2(0.36, 0.36), Vector2(-0.36, 0.36), Vector2(0.36, -0.36), Vector2(-0.36, -0.36)]
 
 
-func _carve_unreachable(m: MapDef, base: Image, origin: Vector2, small: Array[MapShape]) -> void:
+func _carve_unreachable(m: MapDef, base: Image, origin: Vector2, small: Array[MapShape], nav: NavGrid) -> void:
 	if world == null:
 		return
-	var nav := NavGrid.for_map(m, world.data.num("world.nav_cell"), world.data.num("world.clearance"))
+	if nav == null:
+		nav = NavGrid.for_map(m, world.data.num("world.nav_cell"), world.data.num("world.clearance"))
 	var cell := 1.0 / RES
 	for y in base.get_height():
 		for x in base.get_width():

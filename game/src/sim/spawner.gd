@@ -117,7 +117,7 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng, plv: 
 	cands.append_array(_dense_candidates(map, nav))
 	var avoid: Array[Vector2] = [map.spawn]
 	var avoid_r: Array[float] = [spawn_clear]
-	for t: String in ["lamp", "exit", "rest"]:
+	for t: String in ["lamp", "exit", "walk", "rest"]:
 		for mk in map.markers_of(t):
 			if t == "lamp" and str(mk.get("hold", "")) != "":
 				continue   # g1.3.70: 약탈단이 지키는 등불(거점)은 안전한 원이 아니다 — 되찾은 뒤에야 켜진다
@@ -136,11 +136,21 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng, plv: 
 		avoid_r.append(e_clear)
 	var count_by_zone: Dictionary = {}
 	var placed := 0
+	# 큰 들판은 후보가 4만 곳이라 싼 거르개부터(g1.3.290): 구역 번호는 찾아 둔 표로, 이미 놓은 무리는 16m 칸으로 묶어 둘레만 본다. 결과는 같다.
+	var zone_i := {}
+	for i in map.zones.size():
+		zone_i[str(map.zones[i].get("id", ""))] = i
+	var near_grid := {}
+	for t2 in taken:
+		_bucket(near_grid, t2)
 	for p in cands:
 		var z := map.zone_at(p)
-		var zi := map.zones.find(z) if not z.is_empty() else 1
+		var zi := int(zone_i.get(str(z.get("id", "")), -1)) if not z.is_empty() else 1
 		if (map.kind == "field" and zi <= 0) or bool(z.get("camp", false)):
 			continue   # 야영지(들판 첫 구역·camp 표시 구역) 안에는 없음
+		var n := int(count_by_zone.get(zi, 0))
+		if n >= roundi(float(int(z.get("packs", per_zone)) if not z.is_empty() else per_zone) * pack_k):
+			continue
 		var bad := false
 		var zsafe := float(z.get("safe", safe)) if not z.is_empty() else safe
 		for i in avoid.size():
@@ -156,16 +166,9 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng, plv: 
 		var calm := calm_r > 0.0 and p.distance_to(map.spawn) < calm_r and not z.has("hold")
 		if calm:
 			g = maxf(g, calm_gap)
-		for t2 in taken:
-			if p.distance_to(t2) < g:
-				bad = true
-				break
-		if bad:
+		if _crowded(near_grid, p, g):
 			continue
 		if map.kind == "field" and _rival_near(out, group_of(str(z.get("faction", map.faction))), p, f_gap):
-			continue
-		var n := int(count_by_zone.get(zi, 0))
-		if n >= roundi(float(int(z.get("packs", per_zone)) if not z.is_empty() else per_zone) * pack_k):
 			continue
 		count_by_zone[zi] = n + 1
 		# 들판은 구역마다 순서대로, 던전(구역 하나에 몇 무리뿐)은 지도 전체 순서로 돌려 큰 떼만 몰리지 않게.
@@ -190,8 +193,31 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng, plv: 
 		pk["wander"] = float(plan.get("wander", 0.0))
 		pk["faction"] = fac
 		out.append(pk)
-		taken.append(p)
+		_bucket(near_grid, p)
 	return out
+
+
+const NEAR_CELL := 16.0
+
+static func _bucket(grid: Dictionary, p: Vector2) -> void:
+	var k := Vector2i((p / NEAR_CELL).floor())
+	if not grid.has(k):
+		grid[k] = PackedVector2Array()
+	var arr: PackedVector2Array = grid[k]
+	arr.append(p)
+	grid[k] = arr
+
+
+## g 안에 이미 놓은 무리가 있나.
+static func _crowded(grid: Dictionary, p: Vector2, g: float) -> bool:
+	var a := Vector2i(((p - Vector2(g, g)) / NEAR_CELL).floor())
+	var b := Vector2i(((p + Vector2(g, g)) / NEAR_CELL).floor())
+	for y in range(a.y, b.y + 1):
+		for x in range(a.x, b.x + 1):
+			for q: Vector2 in grid.get(Vector2i(x, y), PackedVector2Array()):
+				if p.distance_to(q) < g:
+					return true
+	return false
 
 
 ## 적 집단의 편(g1.3.218): 짐승 · 망자 · 약탈단 … 빈 집단(옛 구역 순서 규칙) = 망자.
@@ -269,7 +295,7 @@ static func entrance_spots(map: MapDef, nav: NavGrid) -> Array[Vector2]:
 	if map.spawn != Vector2.INF:
 		out.append(map.spawn)
 	# 등불은 던전에서만 입구(밝힌 등불에서 다시 시작) — 들판 등불은 길가 쉼터라 safe_r로 충분하고, 입구로 치면 들판 대부분이 「첫 구간」이 된다
-	for t: String in (["exit", "rest", "lamp"] if map.kind != "field" else ["exit", "rest"]):
+	for t: String in (["exit", "rest", "lamp"] if map.kind != "field" else ["exit", "rest", "walk"]):
 		for mk in map.markers_of(t):
 			if t == "lamp" and str(mk.get("hold", "")) != "":
 				continue
@@ -568,6 +594,8 @@ static func _candidates(map: MapDef, nav: NavGrid, rng: Rng) -> Array[Vector2]:
 ## 무리 밀도를 따로 적은 구역(gap)의 덧 후보(g1.3.69): 좁은 길·마당이라 기본 후보(사방 2.5m 비어야 함)가 거의 없다 →
 ## 3m 간격, 사방 1.5m만 비면 후보. 기본 후보 뒤에 붙여(난수를 쓰지 않음) 옛 구역의 배치는 그대로 둔다.
 static func _dense_candidates(map: MapDef, nav: NavGrid) -> Array[Vector2]:
+	if nav.has_meta(&"dense"):   # 뒤에서 미리 뽑아 둔 것(warm)
+		return nav.get_meta(&"dense")
 	var out: Array[Vector2] = []
 	var b := map.bounds
 	var y := b.position.y + 1.5
@@ -583,6 +611,12 @@ static func _dense_candidates(map: MapDef, nav: NavGrid) -> Array[Vector2]:
 			x += 3.0
 		y += 3.0
 	return out
+
+
+## 다음 장 미리 짓기: 무리 후보 자리를 뒤에서 뽑아 격자에 적어 둔다(넘어가는 순간의 일을 줄인다).
+static func warm(map: MapDef, nav: NavGrid) -> void:
+	map.zone_at(map.spawn)
+	nav.set_meta(&"dense", _dense_candidates(map, nav))
 
 
 ## 적이 오지 않는 사람 자리(우리에 갇힌 사람 = until 은 뺌).

@@ -78,6 +78,12 @@ def turn(p, c, deg):
     return (c[0] + x * math.cos(a) - y * math.sin(a), c[1] + x * math.sin(a) + y * math.cos(a))
 
 
+def ends(s, road, at_, ahead=34.0, wide=13.0):
+    """다른 장으로 이어지는 길 끝: 경계 너머 겹쳐 짓는 길 토막(양옆 땅까지). clip에 더한다."""
+    line = LineString(s.roads[road][0])
+    return [line.intersection(Point(at_).buffer(ahead)).buffer(wide, cap_style=2)]
+
+
 def lump(c, r, rng, n=9):
     return Polygon([(c[0] + r * rng.uniform(.75, 1.2) * math.cos(i * math.tau / n),
                      c[1] + r * rng.uniform(.75, 1.2) * math.sin(i * math.tau / n)) for i in range(n)]).buffer(1.5).buffer(0)
@@ -302,12 +308,13 @@ class Sheet:
             for x, y in ((-.7, -.5), (-.2, -.1), (.6, -.7), (.8, .7)):
                 self.put('dirt_heap', here(hw * x, hh * y), 0, .7, .7)
 
-    def patch(self, c, deg, w, h, kind, fence=0):
+    def patch(self, c, deg, w, h, kind, fence=0, soil=True):
         """밭 배미 하나보다 작은 뙈기: 길과 밭 사이 남은 땅까지 갈아 먹던 자리. 막는 것은 없다."""
         q = Polygon([turn((c[0] + x, c[1] + y), c, deg) for x, y in ((-w / 2, -h / 2), (w * .46, -h * .47), (w / 2, h * .44), (-w * .42, h / 2))])
         if unary_union([q.intersection(g) for g in self.nogo + self.solid]).area > 2:
             return False
-        self.plots.append((q, 'char' if kind == 'char' else 'farm', ''))
+        if soil:
+            self.plots.append((q, 'char' if kind == 'char' else 'farm', ''))
         self.crops.append(dict(pts=pts_of(q.buffer(-.7)), deg=round(deg, 1), kind=kind))
         for i in range(fence):                    # 넘어가다 만 울타리
             self.put('town_fence', turn((c[0] + (i - (fence - 1) / 2) * 3.4, c[1] + h / 2 + .8), c, deg), -deg + self.rng.uniform(-9, 9))

@@ -169,17 +169,45 @@ func build(m: MapDef, grid: NavGrid) -> void:
 		if map.kind == "dungeon" and halls == null:
 			_build_theme_dressing()
 	_build_landmarks()
-	_build_fire_shadows()
+	if not behind:
+		_build_people()
 	_build_markers()
-	inter_view = InteractView.new()
-	add_child(inter_view)
-	inter_view.build(self, map)
 	_build_pools()
 	_build_dark()
 	_build_glow_mist()
 	_seal_edges()
 	_flush_batches()
 	_build_candles()
+
+
+## 다음 장을 뒤(다른 실)에서 지을 때 true: 사람·짐승은 본 화면과 함께 쓰는 동작·재질 표를 만지므로 빼 두었다가
+## finish_step으로 본 실에서 한 번에 하나씩 세운다.
+var behind := false
+var _late: Array[Dictionary] = []
+
+
+## 빼 둔 것 하나를 세운다. 다 끝났으면 true.
+func finish_step() -> bool:
+	if not behind:
+		return true
+	if not _late.is_empty():
+		var pr: Dictionary = _late.pop_front()
+		if str(pr["m"]) == "npc":
+			_npc(pr)
+		else:
+			_animal(pr)
+		return false
+	behind = false
+	_build_people()
+	return true
+
+
+## 사람이 다 선 다음에 하는 것: 불빛 그림자 · 말 걸 사람과 만질 것.
+func _build_people() -> void:
+	_build_fire_shadows()
+	inter_view = InteractView.new()
+	add_child(inter_view)
+	inter_view.build(self, map)
 
 
 const BELOW_Y := -17.0       ## 등탑 위에서 내려다본 아래 땅 높이
@@ -2778,7 +2806,8 @@ func _build_scatter() -> void:
 
 ## 곡식밭(큰 들판): 이랑을 따라 줄 맞춰 선 포기. grain = 허리 높이로 빽빽이 · stubble = 베고 남은 발목 높이 그루 · dead = 듬성듬성 쓰러진 키 큰 줄기.
 ## 이랑이 곧아야 풀밭과 한눈에 갈린다 → 줄 사이는 고르게, 줄 안에서만 흩는다. 소품·담 자리는 비운다.
-const CROPS := {"grain": [1.0, 0.62, 1.5, 1.9, 0.95], "stubble": [1.1, 0.7, 0.42, 0.6, 0.8], "dead": [1.5, 1.0, 1.1, 1.7, 0.5], "char": [1.2, 0.6, 0.9, 1.7, 0.72]}   # 줄 사이, 포기 사이, 키 배율 최소·최대, 남은 비율
+const CROPS := {"grain": [1.0, 0.62, 1.5, 1.9, 0.95], "stubble": [1.1, 0.7, 0.42, 0.6, 0.8], "dead": [1.5, 1.0, 1.1, 1.7, 0.5], "char": [1.2, 0.6, 0.9, 1.7, 0.72],
+	"reed": [0.75, 0.6, 1.9, 2.9, 0.8]}   # 줄 사이, 포기 사이, 키 배율 최소·최대, 남은 비율
 
 func _build_crops(rg: RandomNumberGenerator) -> void:
 	for cr in map.crops:
@@ -2798,7 +2827,7 @@ func _build_crops(rg: RandomNumberGenerator) -> void:
 		while row < hi.y:
 			var t := lo.x + rg.randf_range(0.0, float(spec[1]))
 			while t < hi.x:
-				var p := u * t + v * (row + rg.randf_range(-0.09, 0.09))
+				var p := u * t + v * (row + rg.randf_range(-0.09, 0.09) * (1.0 if str(cr["kind"]) != "reed" else 5.0))
 				t += float(spec[1]) * rg.randf_range(0.8, 1.2)
 				if rg.randf() > float(spec[4]) or not Geometry2D.is_point_in_polygon(p, pts) or not nav.inside_raw(p):
 					continue
@@ -2913,6 +2942,9 @@ func _build_props_all() -> void:
 		var model := str(pr["m"])
 		if model == "ab_none":
 			continue   # 불만 있는 자리(HallView._build_fires)
+		if behind and (model == "npc" or model == "animal"):
+			_late.append(pr)
+			continue
 		if model == "npc":
 			_npc(pr)
 			continue

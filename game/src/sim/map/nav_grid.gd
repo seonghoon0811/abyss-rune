@@ -19,7 +19,8 @@ var h: int = 0
 var raw := PackedByteArray()
 var walk := PackedByteArray()
 var islands: int = 0       ## 시작점과 이어지지 않아 지운 걷는 칸 수(진단용)
-var astar := AStarGrid2D.new()
+var astar := AStarGrid2D.new()   ## 작은 지도는 온 격자, 큰 들판(big)은 걷는 자리 둘레 창(WIN_CELLS칸 네모) 하나
+var big := false
 var build_ms: int = 0
 
 
@@ -31,6 +32,11 @@ static func for_map(m: MapDef, cell_size: float, clearance_m: float) -> NavGrid:
 	g.build(m, cell_size, clearance_m)
 	_cache[key] = [m.get_instance_id(), g]   # 지도 id마다 가장 최근 것 하나만 둔다
 	return g
+
+
+## 뒤에서 구워 둔 격자를 넣는다(다음 for_map이 그대로 쓴다).
+static func adopt(m: MapDef, g: NavGrid) -> void:
+	_cache["%s|%s|%s" % [m.id, g.cell, g.clearance]] = [m.get_instance_id(), g]
 
 
 func build(m: MapDef, cell_size: float, clearance_m: float) -> void:
@@ -124,7 +130,7 @@ func set_gate(id: String, shape: MapShape, closed: bool) -> void:
 					shut = true
 			if not shut:
 				walk[i] = 1
-				astar.set_point_solid(Vector2i(i % w, i / w), false)
+				_solid(i, false)
 		_gates.erase(id)
 		return
 	var cells := PackedInt32Array()
@@ -139,7 +145,7 @@ func set_gate(id: String, shape: MapShape, closed: bool) -> void:
 	_gates[id] = cells
 	for i in cells:
 		walk[i] = 0
-		astar.set_point_solid(Vector2i(i % w, i / w), true)
+		_solid(i, true)
 
 
 func _gated(i: int) -> bool:
@@ -310,7 +316,9 @@ func find_path(a: Vector2, b: Vector2) -> PackedVector2Array:
 		cb = _dead_goal[key]
 		if cb == ca:
 			return out
-	var ids := astar.get_id_path(ca, cb, true)
+	var ids := _grid_for(ca, cb, 0).get_id_path(ca, cb, true)
+	if big and ids.size() > 0 and ids[ids.size() - 1] != cb:
+		ids = _grid_for(ca, cb, 1).get_id_path(ca, cb, true)   # 창 밖으로 돌아가는 길일 수 있다 → 넓게 한 번 더
 	if ids.size() > 0 and ids[ids.size() - 1] != cb:
 		if not far:
 			_split_sides(ca, cb)
@@ -467,23 +475,70 @@ func _keep_reachable(from: Vector2) -> int:
 
 
 func _build_astar() -> void:
-	astar.region = Rect2i(0, 0, w, h)
-	astar.cell_size = Vector2.ONE
-	astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
-	astar.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
-	astar.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	big = w * h > BIG_CELLS
+	_wide = null
+	if big:
+		astar.region = Rect2i()   # 첫 길 찾기 때 그 자리 둘레로 만든다
+	else:
+		_fill(astar, Rect2i(0, 0, w, h))
+
+
+## 엔진 길 찾기 격자는 칸마다 약 70바이트라 큰 들판 한 장(3,346×1,682칸)에 387MB가 들었다 → 큰 지도는 걷는 자리 둘레
+## 160m 네모 창만 만들고(약 14ms, 24MB 안쪽), 창 끝에 가까워지면 그 자리 가운데로 다시 만든다.
+const BIG_CELLS := 1500000
+const WIN_CELLS := 640
+const WIN_EDGE := 56        ## 창 끝까지 이만큼 남으면 옮긴다(14m)
+const WIDE_EDGE := 320      ## 넓게 찾을 때 두 끝 둘레로 더 보는 칸(80m)
+var _wide: AStarGrid2D      ## 멀거나 크게 돌아가는 길에만 쓰는 넓은 창
+
+
+func _grid_for(ca: Vector2i, cb: Vector2i, more: int) -> AStarGrid2D:
+	if not big:
+		return astar
+	var span := (ca - cb).abs()
+	if more == 0 and maxi(span.x, span.y) < WIN_CELLS - WIN_EDGE * 2:
+		if not (_roomy(astar.region, ca) and _roomy(astar.region, cb)):
+			var c := ca if maxi(span.x, span.y) < WIN_CELLS / 2 - WIN_EDGE else (ca + cb) / 2
+			_fill(astar, Rect2i(c - Vector2i.ONE * (WIN_CELLS / 2), Vector2i.ONE * WIN_CELLS).intersection(Rect2i(0, 0, w, h)))
+		return astar
+	var need := Rect2i(ca, Vector2i.ONE).merge(Rect2i(cb, Vector2i.ONE)).grow(WIDE_EDGE).intersection(Rect2i(0, 0, w, h))
+	if _wide == null or not _wide.region.encloses(need):
+		_wide = AStarGrid2D.new()
+		_fill(_wide, need)
+	return _wide
+
+
+## 칸 c가 창 r 안쪽 넉넉한 자리인가(지도 끝과 맞닿은 창 끝은 더 갈 데가 없으니 괜찮다).
+func _roomy(r: Rect2i, c: Vector2i) -> bool:
+	return r.has_point(c) and (c.x - r.position.x >= WIN_EDGE or r.position.x == 0) and (c.y - r.position.y >= WIN_EDGE or r.position.y == 0) \
+			and (r.end.x - c.x > WIN_EDGE or r.end.x == w) and (r.end.y - c.y > WIN_EDGE or r.end.y == h)
+
+
+func _solid(i: int, on: bool) -> void:
+	var c := Vector2i(i % w, i / w)
+	for g: AStarGrid2D in [astar, _wide]:
+		if g != null and g.region.has_point(c):
+			g.set_point_solid(c, on)
+
+
+func _fill(g: AStarGrid2D, r: Rect2i) -> void:
+	g.region = r
+	g.cell_size = Vector2.ONE
+	g.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	g.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	g.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
 	# 건너뛰기(점프) 끔(g1.3.273): 켜 두면 가끔 길 찾기가 끝나지 않아 게임이 통째로 멈췄다(첫 1시간 봇이 찾음, 엔진 안쪽 문제).
 	# 들판에서 재니 끈 쪽이 오히려 세 배 빠르다(길 찾기 한 번 평균 약 4.5ms → 1.3ms, 가장 느린 것 156 → 43ms).
-	astar.jumping_enabled = false
-	astar.update()
+	g.jumping_enabled = false
+	g.update()
 	# 막힌 칸을 줄 구간으로 한꺼번에(칸마다 부르면 큰 들판에서 1초 넘게 걸린다)
-	for y in h:
+	for y in range(r.position.y, r.end.y):
 		var row := y * w
-		var x := walk.find(0, row) - row
-		while x >= 0 and x < w:
+		var x := walk.find(0, row + r.position.x) - row
+		while x >= 0 and x < r.end.x:
 			var open := walk.find(1, row + x)
-			var end := w if open < 0 else mini(open - row, w)
-			astar.fill_solid_region(Rect2i(x, y, end - x, 1), true)
-			if end >= w:
+			var end := r.end.x if open < 0 else mini(open - row, r.end.x)
+			g.fill_solid_region(Rect2i(x, y, end - x, 1), true)
+			if end >= r.end.x:
 				break
 			x = walk.find(0, row + end) - row

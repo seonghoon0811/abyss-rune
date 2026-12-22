@@ -169,7 +169,8 @@ func prepare_maps(ids: Array, minimap: Minimap, progress: Callable) -> void:
 	await get_tree().process_frame
 	build_map(world.map.id)
 	for id: Variant in ids:
-		minimap.prebuild(world.data.map(str(id)))
+		if str(id) == world.map.id or world.data.map(str(id)).markers_of("walk").is_empty():   # 이어진 큰 장은 다가갈 때(look_ahead)
+			minimap.prebuild(world.data.map(str(id)))
 	progress.call(1.0, "지도")
 	_rebuild_map()
 
@@ -177,6 +178,9 @@ func prepare_maps(ids: Array, minimap: Minimap, progress: Callable) -> void:
 ## 아직 짓지 않은 지도면 3D 그림을 짓는다(보이지 않게). 이미 있으면 아무것도 안 한다.
 func build_map(id: String) -> void:
 	if _views.has(id):
+		return
+	if ahead.id == id:   # 짓는 중이던 장을 벌써 넘었다: 불러오는 화면 뒤에서 마저 짓는다
+		_views[id] = ahead.finish(world.data, self, _ahead_map)
 		return
 	var m := world.data.map(id)
 	var nav := NavGrid.for_map(m, world.data.num("world.nav_cell"), world.data.num("world.clearance"))
@@ -193,6 +197,59 @@ func build_map(id: String) -> void:
 
 func has_map(id: String) -> bool:
 	return _views.has(id)
+
+
+## 들판 다음 장을 걷는 동안 지어 둔다(프레임마다, main이 부름).
+func look_ahead(minimap: Minimap) -> void:
+	_ahead_map = minimap
+	if ahead.busy():
+		var nid := ahead.id
+		var mv := ahead.tick(world.data, self, minimap)
+		if mv != null:
+			_views[nid] = mv
+			_ready_ahead[nid] = true
+		return
+	if OS.has_feature("web"):   # 웹판은 실이 없다 → 넘을 때 불러오는 화면
+		return
+	_ahead_t -= _dt
+	if _ahead_t > 0.0:
+		return
+	_ahead_t = 0.5
+	var nid2 := SheetAhead.want(world, _views)
+	if nid2 != "":
+		_drop_far_sheets()
+		ahead.start(world.data, nid2, _new_map_view(), minimap)
+
+
+## 이어진 장은 지금 장과 가장 가까운 것 몇 장만 남긴다.
+func _drop_far_sheets() -> void:
+	var sheets: Array[String] = []
+	for id: String in _views:
+		if id != world.map.id and not (_views[id] as MapView).map.markers_of("walk").is_empty():
+			sheets.append(id)
+	while sheets.size() > SheetAhead.KEEP - 2:
+		var far := ""
+		var far_d := -1.0
+		for id in sheets:
+			var b := (_views[id] as MapView).map.bounds
+			var d := world.player.pos.distance_to(world.player.pos.clamp(b.position, b.end))
+			if d > far_d:
+				far_d = d
+				far = id
+		sheets.erase(far)
+		(_views[far] as MapView).queue_free()
+		_views.erase(far)
+		_ready_ahead.erase(far)
+
+
+var ahead := SheetAhead.new()
+var _ahead_t := 0.0
+var _ahead_map: Minimap
+var _ready_ahead: Dictionary = {}   ## 걸어서 넘을 장 → true(같은 들판 재료라 따로 훑지 않는다)
+
+
+func _exit_tree() -> void:
+	ahead.drop()
 
 
 static var prewarm := true   ## 시험 도구만 끈다(소프트웨어 그리기에선 미리 그리기만 4분)
@@ -338,7 +395,7 @@ func sweep(progress: Callable) -> void:
 
 ## 이 그래픽 단계에서 훑어 둔 지도인가(아니면 처음 들어갈 때 불러오는 화면 뒤에서 훑는다).
 func is_swept(id: String) -> bool:
-	return OS.has_feature("web") or _rehearsed.has("지도|%d|%s" % [graphics.level, id])
+	return OS.has_feature("web") or _ready_ahead.has(id) or _rehearsed.has("지도|%d|%s" % [graphics.level, id])
 
 
 const SWEEP_STEP := 22.0
@@ -1482,6 +1539,11 @@ const AIRS := {
 	"war": [1.5, 1.6, Color(0.88, 0.8, 0.76), Color(0.17, 0.14, 0.13)],
 	"beacon": [1.5, 1.6, Color(0.82, 0.86, 0.94), Color(0.14, 0.16, 0.2)],
 	"burnt": [1.3, 1.5, Color(0.96, 0.84, 0.77), Color(0.165, 0.14, 0.125)],
+	"pasture": [1.5, 1.65, Color(0.9, 0.94, 0.8), Color(0.17, 0.185, 0.15)],
+	"pilgrim": [1.5, 1.6, Color(1.0, 0.9, 0.74), Color(0.2, 0.18, 0.145)],
+	"crow": [1.3, 1.5, Color(0.8, 0.8, 0.92), Color(0.135, 0.135, 0.175)],
+	"reed": [1.3, 1.6, Color(0.76, 0.92, 0.8), Color(0.11, 0.165, 0.14)],
+	"caravan": [1.45, 1.6, Color(1.0, 0.86, 0.7), Color(0.2, 0.165, 0.13)],
 	"fort": [1.45, 1.5, Color(0.86, 0.86, 0.88), Color(0.17, 0.17, 0.18)],
 }
 const AIR_TIME := 2.2   ## 구역을 넘을 때 공기가 바뀌는 시간(초)

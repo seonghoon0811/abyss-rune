@@ -7,6 +7,9 @@
 세력: 야영지 둘레 = 사람 / 강 서쪽 = 짐승 / 강 건너 = 등이 꺼진 땅의 망자."""
 import math
 
+import numpy as np
+import shapely
+
 import ash_kit as K
 from ash_kit import LineString, Point, Polygon, box, turn, unary_union
 
@@ -20,7 +23,7 @@ BEACON = (505.0, -186.0)
 def roads(s):
     s.road('king_w', [(5, -12), (22, -14), (60, -13), (100, -5), (139, 3), (190, -9), (240, -29), (280, -38), (340, -37), (402, -33)], 9.0, 'road')
     s.road('x_bridge', [(400, -33), (480, -36)], 11.0, 'road', 'ruin', soft=False)
-    s.road('king_e', [(478, -36), (530, -53), (575, -71), (606, -78), (650, -86), (700, -101), (762, -117)], 9.0, 'road')
+    s.road('king_e', [(478, -36), (530, -53), (575, -71), (606, -78), (650, -86), (700, -101), (762, -117), (800, -120), (840, -104)], 9.0, 'road')
     s.road('north', [(-4, -28), (-6, -46), (4, -90), (26, -150), (36, -224)], 5.5)
     s.road('south', [(-13.5, 2), (-12, 22), (4, 72), (30, 130), (38, 192)], 5.5)
     s.road('mill', [(139, 3), (160, 44), (196, 76), (250, 106), (320, 112), (402, 114)], 5.0)
@@ -53,7 +56,7 @@ def zones(s):
     s.zone('w_war', '마지막 방책', [(508, -98), (566, -98), (566, -88), (596, -88), (596, -40), (508, -30)], 'grass', 'ruin', 'grass', air='war', gap=18, packs=4, **dead)
     s.zone('w_beacon', '꺼진 봉화 터', [(424, -230), (668, -230), (668, -78), (424, -78)], 'grass', 'ruin', 'grass', air='beacon', gap=20, packs=8, **dead)
     s.zone('w_burn', '불 놓은 밭', [(450, 16), (508, 16), (508, -40), (560, -40), (560, 200), (450, 200)], 'ash', 'bank', 'gravel', air='burnt', gap=20, packs=8, **dead)
-    s.zone('w_east', '초소 너머 들', [(560, -88), (668, -88), (668, -230), (770, -230), (770, 200), (560, 200)], 'grass', 'rocks', 'grass', air='stubble', gap=20, packs=14, **dead)
+    s.zone('w_east', '초소 너머 들', [(560, -88), (668, -88), (668, -230), (806, -230), (806, 200), (560, 200)], 'grass', 'rocks', 'grass', air='stubble', gap=20, packs=14, **dead)
 
 
 def camp_land(s):
@@ -458,15 +461,16 @@ SIGNS = {
 }
 
 
-def signs(s, clip):
-    """이름을 말해 주는 것이 9m 안에 없는 자리를 찾아 그 구역의 것을 더 놓는다. 다 놓은 뒤 구역마다 몇 %가 채워졌는지 돌려준다."""
+def signs(s, clip, table=SIGNS, adder=None, marks=('w_post', 'w_bridge', 'w_beacon')):
+    """이름을 말해 주는 것이 9m 안에 없는 자리를 찾아 그 구역의 것을 더 놓는다. 다 놓은 뒤 구역마다 몇 %가 채워졌는지 돌려준다.
+    다른 장은 table(구역 → 이름을 말하는 모델·곡식)과 adder(그 구역의 묶음 하나를 놓는 함수), marks(담·큰 것도 이름으로 치는 구역)를 넘긴다."""
     r = s.rng
     B_ = K.Polygon
     seen = {}
     for z in s.zones:
-        ms, ks = SIGNS[z['id']]
+        ms, ks = table[z['id']]
         seen[z['id']] = [Point(p['at'][0], p['at'][1]) for p in s.props if p['m'].startswith(ms)] + [B_(c['pts']) for c in s.crops if c['kind'] in ks]
-        if z['id'] in ('w_post', 'w_bridge', 'w_beacon'):
+        if z['id'] in marks:
             seen[z['id']] += [Point(l['at']) for l in s.landmarks if z['poly'].contains(Point(l['at']))] + [LineString(b['pts']) for b in s.blocks if b.get('look') == 'rampart']
     solid = unary_union(s.solid)
 
@@ -529,30 +533,42 @@ def signs(s, clip):
                 ok = True
         return Point(c) if ok else None
 
+    add = adder or add
     out = {}
     for z in s.zones:
         i = z['id']
         own = z['poly'].intersection(clip).difference(solid)
         x0, y0, x1, y1 = own.bounds
         grid = [(x + (y // 5 % 2) * 2.5, y) for y in range(int(y0) + 3, int(y1), 5) for x in range(int(x0) + 3, int(x1), 5) if own.contains(Point(x + (y // 5 % 2) * 2.5, y))]
-        lack = lambda: [c for c in grid if min((g.distance(Point(c)) for g in seen[i]), default=99) > 9.0]
+        spots = shapely.points(np.array(grid, float).reshape(-1, 2))
+        gap = np.full(len(grid), 99.0)               # 자리마다 이름을 말하는 것까지의 거리
+        for g in seen[i]:
+            np.minimum(gap, shapely.distance(g, spots), out=gap)
+        lack = lambda: [k for k in range(len(grid)) if gap[k] > 9.0]
         before = len(lack())
         for _ in range(4):
             todo = lack()
             r.shuffle(todo)
-            for c in todo:
-                if min((g.distance(Point(c)) for g in seen[i]), default=99) > 9.0:
+            for k in todo:
+                if gap[k] > 9.0:
+                    c = grid[k]
                     g = add(i, (c[0] + r.uniform(-3, 3), c[1] + r.uniform(-3, 3)))
                     if g is not None:
-                        seen[i].append(g)
+                        np.minimum(gap, shapely.distance(g, spots), out=gap)
         out[z['name']] = (round(100 - 100 * before / max(1, len(grid))), round(100 - 100 * len(lack()) / max(1, len(grid))))
     return out
 
 
-def fill(s, clip):
+def small_kind(z, road, r):
+    """빈 곳을 채울 묶음의 종류."""
+    return 'fort' if z == 'w_post' else 'war' if z in ('w_war', 'w_beacon', 'w_burn') else 'road' if road() and r.random() < .7 else 'wood' if z == 'w_hunt' else 'farm'
+
+
+def fill(s, clip, area=(X0, Y0, X1, Y1), kind_of=small_kind, small=SMALL):
     """한 화면(22 x 16m)에 볼거리가 적어도 둘은 들어오게, 빈 곳에만 그 땅에 맞는 작은 묶음을 하나씩.
     길가 9m 안은 길의 것, 밭은 밭의 것, 숲·싸움터·초소는 저마다의 것. 같은 묶음은 40m 안에 두 번 나오지 않는다."""
     r = s.rng
+    X0, Y0, X1, Y1 = area
     cell = {}
     for q in [p['at'] for p in s.props] + [m['at'] for m in s.markers] + [l['at'] for l in s.landmarks]:
         cell.setdefault((int(q[0] // 10), int(q[1] // 10)), []).append(q)
@@ -568,23 +584,26 @@ def fill(s, clip):
             if any(math.dist(q, c) < 9.0 for i in (-1, 0, 1) for j in (-1, 0, 1) for q in cell.get((k[0] + i, k[1] + j), [])):
                 continue
             z = next((z['id'] for z in s.zones if z['poly'].contains(Point(c))), 'w_ham')
-            kind = 'fort' if z == 'w_post' else 'war' if z in ('w_war', 'w_beacon', 'w_burn') else 'road' if ways.contains(Point(c)) and r.random() < .7 else 'wood' if z == 'w_hunt' else 'farm'
+            kind = kind_of(z, lambda: ways.contains(Point(c)), r)
             near = {t for q, t in used if math.dist(q, c) < 40}
-            pool = [i for i in range(len(SMALL[kind])) if (kind, i) not in near] or list(range(len(SMALL[kind])))
+            pool = [i for i in range(len(small[kind])) if (kind, i) not in near] or list(range(len(small[kind])))
             if not s.free(c, 2.4):
                 continue
             i = r.choice(pool)
-            s.puts(SMALL[kind][i], c, r.uniform(0, 360))
+            s.puts(small[kind][i], c, r.uniform(0, 360))
             used.append((c, (kind, i)))
             cell.setdefault(k, []).append(c)
             n += 1
     # 묶음이 못 들어간 좁은 가장자리: 12m 안에 아무것도 없으면 하나만
-    spots = [p['at'] for p in s.props]
+    spots = {}
+    for p in s.props:
+        spots.setdefault((int(p['at'][0] // 11), int(p['at'][1] // 11)), []).append(p['at'])
+    lone = lambda x, y: all(math.dist(q, (x, y)) > 11.0 for i in (-1, 0, 1) for j in (-1, 0, 1) for q in spots.get((x // 11 + i, y // 11 + j), []))
     for y in range(Y0 + 5, Y1 - 3, 5):
         for x in range(X0 + 5, X1 - 3, 5):
-            if clip.contains(Point(x, y)) and not solid.contains(Point(x, y)) and min((math.dist(q, (x, y)) for q in spots), default=99) > 11.0:
+            if clip.contains(Point(x, y)) and not solid.contains(Point(x, y)) and lone(x, y):
                 if s.put(r.choice(['boulder_big', 'stump', 'dead_tree_b', 'cairn']), (x, y), r.uniform(0, 360), .6, 1.2):
-                    spots.append((x, y))
+                    spots.setdefault((x // 11, y // 11), []).append((x, y))
                     n += 1
     return n
 
@@ -599,6 +618,8 @@ def build(b, map_id='ash_01'):
     rim = [K.lump((x, y), rng.uniform(13, 22), rng) for x, y in
            [(i, e) for e in (Y0, Y1) for i in range(X0, X1 + 20, 26)] + [(e, i) for e in (X0, X1) for i in range(Y0, Y1 + 20, 26)]]
     clip = box(X0, Y0, X1, Y1).difference(unary_union(rim).difference(unary_union([LineString(p).buffer(w / 2 + 3) for p, w, _, _ in s.roads.values()])))
+    clip = unary_union([clip, *K.ends(s, 'king_e', (756, -117))])      # 다음 장과 겹치는 길 끝(넘는 순간 땅이 이어져 보이게)
+    s.markers.append(dict(id='walk_mid', type='walk', to='ash_02', at=[757.0, -116.5], dir=[1.0, 0.0], half=12.0, name='늦불 마을 쪽'))
     camp_land(s)
     s.taken.append(LineString(river).buffer(15))
     bridge(s), post(s), riverside(s)

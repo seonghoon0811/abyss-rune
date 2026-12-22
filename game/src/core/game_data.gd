@@ -160,6 +160,24 @@ func ok() -> bool:
 func map(map_id: String) -> MapDef:
 	if _maps.has(map_id):
 		return _maps[map_id]
+	var m := read_map(map_id)
+	_maps[map_id] = m
+	return m
+
+
+func has_map(map_id: String) -> bool:
+	return _maps.has(map_id)
+
+
+## 뒤에서(다른 실에서) read_map으로 읽어 둔 지도를 넣는다. 이미 있으면 있던 것을 쓴다.
+func adopt_map(m: MapDef) -> MapDef:
+	if not _maps.has(m.id):
+		_maps[m.id] = m
+	return _maps[m.id]
+
+
+## 지도 파일을 읽어 새 MapDef로(기억해 두지 않는다).
+func read_map(map_id: String) -> MapDef:
 	var path := MAP_DIR.path_join(map_id + ".json")
 	var raw := _read_json(path)
 	if raw.has("generate"):
@@ -171,7 +189,6 @@ func map(map_id: String) -> MapDef:
 	errors.append_array(m.errors)
 	if m.id != map_id:
 		errors.append("%s: 파일 이름과 id가 다름(%s)" % [path, m.id])
-	_maps[map_id] = m
 	return m
 
 

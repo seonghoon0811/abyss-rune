@@ -727,7 +727,8 @@ func scene(model: String) -> PackedScene:
 			for i in mi.mesh.get_surface_count():
 				var src := mi.mesh.surface_get_material(i)
 				if src != null and MATS.has(src.resource_name):
-					mi.mesh.surface_set_material(i, named(src.resource_name))  # 폐허 조각: 이름 → 게임 재질
+					# 폐허 조각: 이름 → 게임 재질. 모델은 모든 지도가 함께 쓰므로 한 번 입힌 것은 다시 만지지 않는다(이름이 없는 재질이라 위 검사에 안 걸린다)
+					mi.mesh.surface_set_material(i, named(src.resource_name))
 					continue
 				var mat := src as StandardMaterial3D
 				if mat == null or mat.has_meta("tinted"):

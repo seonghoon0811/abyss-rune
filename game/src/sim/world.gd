@@ -80,6 +80,7 @@ var _next_id: int = 1
 var _pending_map: String = ""
 var _pending_arrive := Vector2.INF   ## 출구에 도착 자리가 적혀 있으면 새 지도의 그 자리에서 시작(g1.3.61)
 var _exit_cool: float = 0.0
+var _walked := false                 ## 지금 바꾸는 지도로 걸어서 넘어왔나(_check_walks)
 ## 지상 필드 몹 다시 생김(g1.3.29, 핵심 루프 3-2 규칙 C): 무리가 줄면 거점(첫 구역)에 다녀오거나
 ## spawn.respawn_time(지금 2분)이 지나면 — 먼저 오는 쪽 — 처음 배치 그대로 다시 놓는다.
 ## 눈앞에서 생기지 않게 플레이어가 spawn.respawn_far 밖이고 남은 무리가 제자리에 쉬고 있을 때만. 던전은 다시 생기지 않음.
@@ -254,6 +255,7 @@ func step(cmd: PlayerCmd) -> void:
 	_check_records()
 	_tick_dark()
 	_check_exits()
+	_check_walks()
 	_check_portal()
 	thr.tick()
 	_check_zone()
@@ -485,15 +487,36 @@ func load_map(map_id: String, arrive := Vector2.INF) -> void:
 	inter.load_map(self)
 	end_talk("map")
 	loot.clear()
-	if map.kind == "field" and player.growth != null:
+	var walked := _walked
+	_walked = false
+	if map.kind == "field" and player.growth != null and not walked:
 		player.growth.restocks += 1   # 행상인 물건 바뀜(g1.3.198 — 야영지가 있는 들판으로 돌아올 때마다)
-	events.push(&"map_loaded", {"id": map.id, "name": map.name, "depth": map.depth, "about": map.about})
+	events.push(&"map_loaded", {"id": map.id, "name": map.name, "depth": map.depth, "about": map.about, "walked": walked})
 	_check_zone()
+
+
+## 들판의 다음 장으로 걸어 넘어가기(표식 type "walk"): 같은 들판을 이은 장끼리는 좌표가 하나라 선 자리 그대로 이어 걷는다.
+## 선(at)을 dir 쪽으로 half 안에서 넘으면 바뀐다. 두 장의 선은 6m 어긋나 있어 경계에서 서성여도 되풀이해 넘어가지 않는다.
+## 떠난 장의 적은 그대로 두고 돌아오면 떠날 때 모습이다. 던전 문·귀환문은 여전히 눌러야 넘어간다.
+func _check_walks() -> void:
+	if _exit_cool > 0.0 or _pending_map != "":
+		return
+	for mk in map.markers_of("walk"):
+		var d := player.pos - MapDef.marker_pos(mk)
+		var dir := Vector2(float(mk["dir"][0]), float(mk["dir"][1]))
+		if d.dot(dir) < 0.0 or d.dot(dir) > 12.0 or absf(d.dot(dir.orthogonal())) > float(mk["half"]):
+			continue
+		_pending_map = str(mk["to"])
+		_pending_arrive = player.pos
+		_stash_map()
+		_pending_restore = true
+		_walked = true
+		return
 
 
 ## 문·계단·구멍·야영지 귀환문은 닿기만 해서는 넘어가지 않는다(g1.3.193, 성훈 님 12-22 「그냥 비비면 원하지도 않게 다시 돌아가」).
 ## 넘어가는 법 = 가까이(반지름 + EXIT_KEY_R) 서서 G(상호작용) · 문을 좌클릭/우클릭(그리로 걸어가 닿으면 넘어감).
-## 들판끼리 걸어서 이어지는 길은 아직 없어 모든 출구가 같은 규칙이다.
+## 들판끼리 걸어서 이어지는 길만 다르다(_check_walks).
 const EXIT_KEY_R := 2.5
 const EXIT_CLICK_R := 1.2
 var exit_want := ""                  ## 눌러서 가려는 출구 id("portal" = 야영지 귀환문, "" = 없음)
