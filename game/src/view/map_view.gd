@@ -67,6 +67,7 @@ var _say_who := -1
 var _say_t := 0.0
 var _say_clock := 0.0
 var _say_text := ""
+var marked: Dictionary = {}  ## 느낌표·밝은 물음표가 뜬 사람(talk 키): 혼잣말로 표시를 가리지 않는다(g1.3.234)
 var hush := false            ## 이야기 장면이 나오는 동안 둘레 혼잣말을 쉰다(g1.3.234)
 var _pools: Array[Vector4] = []   ## 빛 웅덩이(x, z, 반지름, 세기) — 지도를 다 지은 뒤 한 번에 그린다(_build_pools)
 const POOL_SHADER: Shader = preload("res://src/view/shaders/light_pool.gdshader")
@@ -2996,7 +2997,7 @@ func tick_npcs(focus: Vector3) -> void:
 		if cm.visible != near:
 			cm.visible = near
 			cm.anim.active = near
-		if near and not hush and _say_who < 0 and i != _talk_i and not _npc_lines[i].is_empty() and _say_clock >= _npc_say_next[i]:
+		if near and not hush and not marked.has(_npc_talk[i]) and _say_who < 0 and i != _talk_i and not _npc_lines[i].is_empty() and _say_clock >= _npc_say_next[i]:
 			var flat := Vector2(cm.position.x - focus.x, cm.position.z - focus.z)
 			if flat.length_squared() < SAY_R * SAY_R:
 				_start_say(i)
@@ -3095,7 +3096,7 @@ func _tick_say() -> void:
 	if _say_who < 0:
 		return
 	_say_t -= clampf(get_process_delta_time(), 0.0, 0.1)
-	if _say_t <= 0.0 or not npcs[_say_who].visible:
+	if _say_t <= 0.0 or not npcs[_say_who].visible or marked.has(_npc_talk[_say_who]):
 		_say_who = -1
 
 

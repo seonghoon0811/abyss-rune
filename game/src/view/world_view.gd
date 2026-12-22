@@ -775,6 +775,8 @@ func render(alpha: float) -> void:
 		map_view.tick_npcs(player_view.position)
 	light_trail.tick(_dt)
 	if map_view != null:
+		map_view.marked = quest_marks.bright
+	if map_view != null:
 		map_view.tick_houses(player_view.position, _dt)
 		if map_view.halls != null:
 			_hall_k = map_view.halls.tick(player_view.position, _dt)

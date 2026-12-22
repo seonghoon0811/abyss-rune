@@ -373,7 +373,6 @@ func _draw_overlay() -> void:
 		var rs := _to_screen(rp, p, scale_px)
 		if rs.distance_to(c) < lim:
 			draw_rumor(o, rs, 1.0)
-	QuestMarks.draw_on(o, world, func(q: Vector2) -> Vector2: return _to_screen(q, p, scale_px), _is_seen, c, lim, 1.0)
 	# 닫힌 문(g1.3.178): 길을 가로지르는 주황 막대 — 열면 사라진다
 	for dr in world.map.doors:
 		var da := MapDef.marker_pos(dr)
@@ -402,7 +401,9 @@ func _draw_overlay() -> void:
 			if sz.distance_to(c) < lim - 12.0:
 				o.draw_circle(sz, 4.0, Color(0, 0, 0, 0.6))
 				o.draw_colored_polygon(PackedVector2Array([sz + Vector2(-3, 3), sz + Vector2(0, -4), sz + Vector2(3, 3)]), Color(1.0, 0.7, 0.3))
-				_small_label(sz + Vector2(0, -8), str(z.get("name", "")), Color(1.0, 0.86, 0.55))
+				_small_label(sz + Vector2(0, 24), str(z.get("name", "")), Color(1.0, 0.86, 0.55))
+	# 퀘스트 느낌표·물음표와 할 일 자리(g1.3.234): 이름 글자에 가리지 않게 그 뒤에
+	QuestMarks.draw_on(o, world, func(q: Vector2) -> Vector2: return _to_screen(q, p, scale_px), _is_seen, c, lim, 1.0)
 	# 돌아가는 문(귀환)
 	if world.portal_here():
 		var spp := _to_screen(world.portal["at"], p, scale_px)

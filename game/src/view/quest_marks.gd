@@ -17,6 +17,7 @@ const FLAME := Color(1.0, 0.72, 0.34)
 var _t := 0.0
 var _check := 0.0
 var _marks: Array[Dictionary] = []
+var bright: Dictionary = {}     ## 밝은 표시(느낌표·밝은 물음표)가 뜬 사람
 var _pool: Dictionary = {}      ## 사람 → Sprite3D
 
 
@@ -26,6 +27,10 @@ func tick(w: World, focus: Vector3, speaking: String, dt: float) -> void:
 	if _check <= 0.0:
 		_check = 0.2
 		_marks = w.quests.marks()
+		bright.clear()
+		for m in _marks:
+			if str(m["kind"]) != "doing":
+				bright[str(m["who"])] = true
 	var want := {}
 	for m in _marks:
 		want[str(m["who"])] = m

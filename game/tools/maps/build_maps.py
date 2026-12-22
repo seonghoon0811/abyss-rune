@@ -260,14 +260,18 @@ def story_npcs():
     lamp = (27.0, -6.5)
     home = [[21.0, -9.2], [14.0, -10.4], [4.0, -12.0]]
     out = [walker('kinan', 'npc_coat_m', 'kneel_fix', (27.7, -5.3), lamp, look=[0.9, 0.84, 0.8, 0.3, 0.27, 0.25],
+                  lines=['심지를 너무 짧게 깎았나.', '기름은 넉넉한데.'],
                   tint=[0.42, 0.42, 0.46], coat=[0.5, 0.52, 0.58], size=1.03,
                   walks=[dict(on='m01_go', path=home + [[-3.0, -12.2], [-10.4, -13.4]], face=160, anim='idle'),
                          dict(on='m01_gone', path=[[-3.0, -12.2], [4.0, -12.0], [17.0, -10.0]], gone=True)])]
+    says = [['발목이 부었는데 그래도 걸을 만해요.', '바위 뒤에서 한참 웅크리고 있었어요.', '깜깜해지니까 길을 모르겠더라고요.'],
+            ['국이 뜨거워서 좋네요.', '소금 자루는 두고 왔어요. 뛰어야 해서요.'],
+            ['여기 있으면 자도 되는 거죠?', '저 불, 밤새 안 꺼지는 거 맞죠?']]
     for i, (body, start, wait, end, tint) in enumerate([
             ('npc_m2', (33.2, -5.2), [29.6, -4.2], [-3.0, -14.0], [0.78, 0.7, 0.6]),
             ('npc_f', (34.2, -6.4), [30.4, -5.4], [-4.2, -13.4], [0.6, 0.62, 0.7]),
             ('npc_m4', (33.8, -7.8), [30.5, -3.0], [-3.8, -15.0], [0.55, 0.5, 0.42])]):
-        out.append(walker('stranded' if i == 0 else 'stranded%d' % i, body, 'idle', start, lamp, tint=tint, phase=0.7 * i, after='q_m01.1',
+        out.append(walker('stranded' if i == 0 else 'stranded%d' % i, body, 'idle', start, lamp, lines=says[i], tint=tint, phase=0.7 * i, after='q_m01.1',
                           walks=[dict(on='q_m01.1', path=[[32.4, -2.9 + 0.3 * i], wait], face=200, anim='tired' if i == 0 else 'idle'),
                                  dict(on='m01_go', path=[[21.0 + i, -8.8 - 0.4 * i]] + home[1:] + [end], face=-60, anim=['tired', 'idle', 'look_around'][i])]))
     return out

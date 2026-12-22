@@ -95,7 +95,11 @@ func _bubble(head: Vector3, who: String, text: String, a: float, story: bool, pl
 		# 꼬리: 풍선 가장자리에서 말하는 사람 쪽으로(화면 밖이면 그 방향으로 짧게)
 		var from := Vector2(clampf(tip.x, r.position.x + 24.0, r.end.x - 24.0), r.end.y - 1.0)
 		var to := tip - Vector2(0, 2)
-		if to.y < r.end.y:   # 머리가 풍선보다 위·옆에 있다
+		if to.y < r.position.y:   # 화면 위쪽 밖
+			from = Vector2(from.x, r.position.y + 1.0)
+			to = from + (tip - from).limit_length(TAIL + 6.0)
+			draw_colored_polygon(PackedVector2Array([from + Vector2(-9, 0), to, from + Vector2(9, 0)]), bg)
+		elif to.y < r.end.y:   # 머리가 풍선보다 위·옆에 있다
 			from = Vector2(r.position.x + 1.0 if tip.x < r.get_center().x else r.end.x - 1.0, clampf(tip.y, r.position.y + 16.0, r.end.y - 16.0))
 			to = from + (tip - from).limit_length(TAIL + 6.0)
 			draw_colored_polygon(PackedVector2Array([from + Vector2(0, -8), to, from + Vector2(0, 8)]), bg)

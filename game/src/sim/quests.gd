@@ -116,6 +116,8 @@ func marks() -> Array[Dictionary]:
 
 ## 표시가 뜬 사람에게 말을 걸었다(좌클릭·G): 그 사람이 할 말이 있으면 창 대신 그 말을 한다. 하던 말이면 다음 줄로 넘긴다.
 func hear(who: String) -> bool:
+	if cfg.is_empty():
+		return false
 	if scene != "":
 		if str(cfg["scenes"][scene]["at"]) != who:
 			return false
@@ -132,6 +134,8 @@ func hear(who: String) -> bool:
 # ------------------------------------------------------------------ 한 칸
 
 func tick() -> void:
+	if cfg.is_empty():
+		return   # 이야기 자료 없는 판(시험용 작은 자료)
 	if _map_id != w.map.id:
 		_map_id = w.map.id
 		_map_t = 0.0
