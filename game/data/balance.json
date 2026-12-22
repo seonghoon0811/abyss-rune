@@ -1695,7 +1695,7 @@
       "role": "보스(공방)",
       "radius": 1.25,
       "height": 5.0,
-      "hp": 460,
+      "hp": 400,
       "speed": 0.9,
       "run": 2.4,
       "aggro": 20,
@@ -8037,7 +8037,7 @@
             "toss": {
               "mesh": "rock_dark_b",
               "how": "drop",
-              "size": 0.8
+              "size": 5.5
             }
           },
           {
@@ -8052,7 +8052,7 @@
             "toss": {
               "mesh": "rock_dark_b",
               "how": "drop",
-              "size": 0.8
+              "size": 5.5
             }
           },
           {
@@ -8067,7 +8067,7 @@
             "toss": {
               "mesh": "rock_dark_b",
               "how": "drop",
-              "size": 0.8
+              "size": 5.5
             }
           },
           {
@@ -8082,7 +8082,7 @@
             "toss": {
               "mesh": "rock_dark_b",
               "how": "drop",
-              "size": 0.8
+              "size": 5.5
             }
           },
           {
@@ -8097,7 +8097,7 @@
             "toss": {
               "mesh": "rock_dark_b",
               "how": "drop",
-              "size": 0.8
+              "size": 5.5
             }
           }
         ],
@@ -8245,6 +8245,589 @@
             0
           ]
         ]
+      },
+      "cl_press": {
+        "name": "찍는 일",
+        "glyph": "disc",
+        "time": 3.9,
+        "range": [
+          0,
+          5.5
+        ],
+        "weight": 3,
+        "cd": 3,
+        "turn": 1.8,
+        "lunges": [
+          [
+            0.9,
+            1.0,
+            0.6
+          ],
+          [
+            1.65,
+            1.75,
+            0.6
+          ],
+          [
+            2.8,
+            2.9,
+            0.6
+          ]
+        ],
+        "strikes": [
+          {
+            "t": 1.0,
+            "lead": 0.9,
+            "shape": "circle",
+            "r": 2.2,
+            "at": 3.0,
+            "dmg": 0.8,
+            "fx": "slam"
+          },
+          {
+            "t": 1.75,
+            "lead": 0.78,
+            "shape": "circle",
+            "r": 2.2,
+            "at": 3.0,
+            "dmg": 0.8,
+            "fx": "slam"
+          },
+          {
+            "t": 2.9,
+            "lead": 1.0,
+            "shape": "circle",
+            "r": 3.2,
+            "at": 3.0,
+            "dmg": 1.4,
+            "fx": "slam"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "cl_press",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "cl_press",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "cl_spin": {
+        "name": "깎는 일",
+        "glyph": "ring",
+        "time": 3.2,
+        "range": [
+          0,
+          4.5
+        ],
+        "weight": 2,
+        "cd": 4,
+        "turn": 1.0,
+        "strikes": [
+          {
+            "t": 1.35,
+            "lead": 1.1,
+            "shape": "circle",
+            "r": 5.2,
+            "at": 0,
+            "dmg": 1.0,
+            "fx": "swipe"
+          },
+          {
+            "t": 2.1,
+            "lead": 0.75,
+            "shape": "circle",
+            "r": 5.2,
+            "at": 0,
+            "dmg": 0.7,
+            "fx": "swipe"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "cl_spin",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "cl_spin",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "cl_beam": {
+        "name": "지지는 일",
+        "glyph": "fan",
+        "time": 3.7,
+        "range": [
+          0,
+          12
+        ],
+        "weight": 3,
+        "cd": 4,
+        "turn": 1.6,
+        "strikes": [
+          {
+            "t": 1.2,
+            "lead": 1.0,
+            "shape": "line",
+            "length": 13.0,
+            "width": 1.5,
+            "ang": 38,
+            "dmg": 0.8,
+            "fx": "rune_beam"
+          },
+          {
+            "t": 1.55,
+            "lead": 1.0,
+            "shape": "line",
+            "length": 13.0,
+            "width": 1.5,
+            "ang": 19,
+            "dmg": 0.8,
+            "fx": "rune_beam"
+          },
+          {
+            "t": 1.9,
+            "lead": 1.0,
+            "shape": "line",
+            "length": 13.0,
+            "width": 1.5,
+            "ang": 0,
+            "dmg": 0.8,
+            "fx": "rune_beam"
+          },
+          {
+            "t": 2.25,
+            "lead": 1.0,
+            "shape": "line",
+            "length": 13.0,
+            "width": 1.5,
+            "ang": -19,
+            "dmg": 0.8,
+            "fx": "rune_beam"
+          },
+          {
+            "t": 2.6,
+            "lead": 1.0,
+            "shape": "line",
+            "length": 13.0,
+            "width": 1.5,
+            "ang": -38,
+            "dmg": 0.8,
+            "fx": "rune_beam"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "cl_beam",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "cl_beam",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "cl_vent": {
+        "name": "식히는 일",
+        "glyph": "cross",
+        "time": 4.1,
+        "range": [
+          0,
+          8
+        ],
+        "weight": 2,
+        "cd": 5,
+        "turn": 1.0,
+        "strikes": [
+          {
+            "t": 1.2,
+            "lead": 1.05,
+            "shape": "circle",
+            "r": 3.0,
+            "at": 1.2,
+            "dmg": 1.2,
+            "fx": "slam"
+          },
+          {
+            "t": 2.2,
+            "lead": 0.95,
+            "shape": "line",
+            "length": 11.0,
+            "width": 1.7,
+            "ang": 45,
+            "dmg": 0.8,
+            "fx": "rune_cross"
+          },
+          {
+            "t": 2.2,
+            "lead": 0.95,
+            "shape": "line",
+            "length": 11.0,
+            "width": 1.7,
+            "ang": 135,
+            "dmg": 0.8,
+            "fx": "rune_cross"
+          },
+          {
+            "t": 2.2,
+            "lead": 0.95,
+            "shape": "line",
+            "length": 11.0,
+            "width": 1.7,
+            "ang": 225,
+            "dmg": 0.8,
+            "fx": "rune_cross"
+          },
+          {
+            "t": 2.2,
+            "lead": 0.95,
+            "shape": "line",
+            "length": 11.0,
+            "width": 1.7,
+            "ang": 315,
+            "dmg": 0.8,
+            "fx": "rune_cross"
+          },
+          {
+            "t": 3.1,
+            "lead": 0.85,
+            "shape": "line",
+            "length": 11.0,
+            "width": 1.7,
+            "ang": 0,
+            "dmg": 0.8,
+            "fx": "rune_cross"
+          },
+          {
+            "t": 3.1,
+            "lead": 0.85,
+            "shape": "line",
+            "length": 11.0,
+            "width": 1.7,
+            "ang": 90,
+            "dmg": 0.8,
+            "fx": "rune_cross"
+          },
+          {
+            "t": 3.1,
+            "lead": 0.85,
+            "shape": "line",
+            "length": 11.0,
+            "width": 1.7,
+            "ang": 180,
+            "dmg": 0.8,
+            "fx": "rune_cross"
+          },
+          {
+            "t": 3.1,
+            "lead": 0.85,
+            "shape": "line",
+            "length": 11.0,
+            "width": 1.7,
+            "ang": 270,
+            "dmg": 0.8,
+            "fx": "rune_cross"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "cl_vent",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "cl_vent",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "cl_shot": {
+        "name": "보내는 일",
+        "glyph": "dots",
+        "time": 3.2,
+        "range": [
+          0,
+          16
+        ],
+        "weight": 3,
+        "cd": 4,
+        "turn": 2.6,
+        "strikes": [
+          {
+            "t": 1.7,
+            "lead": 1.3,
+            "shape": "circle",
+            "r": 2.1,
+            "on": "player",
+            "at": 0,
+            "side": 0,
+            "dmg": 0.8,
+            "fx": "rune_burst",
+            "toss": {
+              "mesh": "co_slug",
+              "how": "arc",
+              "size": 1.3,
+              "lift": 4.2,
+              "out": 2.0,
+              "hold": 0.4
+            }
+          },
+          {
+            "t": 2.3,
+            "lead": 1.3,
+            "shape": "circle",
+            "r": 2.1,
+            "on": "player",
+            "at": 0,
+            "side": 3.4,
+            "dmg": 0.8,
+            "fx": "rune_burst",
+            "toss": {
+              "mesh": "co_slug",
+              "how": "arc",
+              "size": 1.3,
+              "lift": 4.2,
+              "out": 2.0,
+              "hold": 0.4
+            }
+          },
+          {
+            "t": 2.9,
+            "lead": 1.3,
+            "shape": "circle",
+            "r": 2.1,
+            "on": "player",
+            "at": 0,
+            "side": -3.4,
+            "dmg": 0.8,
+            "fx": "rune_burst",
+            "toss": {
+              "mesh": "co_slug",
+              "how": "arc",
+              "size": 1.3,
+              "lift": 4.2,
+              "out": 2.0,
+              "hold": 0.4
+            }
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "cl_shot",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "cl_shot",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "cl_march": {
+        "name": "다지는 일",
+        "glyph": "bars",
+        "time": 3.4,
+        "range": [
+          1.5,
+          12
+        ],
+        "weight": 3,
+        "cd": 4,
+        "turn": 2.2,
+        "lunges": [
+          [
+            0.8,
+            0.95,
+            2.4
+          ],
+          [
+            1.6,
+            1.75,
+            2.4
+          ],
+          [
+            2.4,
+            2.55,
+            2.8
+          ]
+        ],
+        "strikes": [
+          {
+            "t": 0.95,
+            "lead": 0.95,
+            "shape": "circle",
+            "r": 2.6,
+            "at": 2.8,
+            "dmg": 0.8,
+            "fx": "slam"
+          },
+          {
+            "t": 1.75,
+            "lead": 0.95,
+            "shape": "circle",
+            "r": 2.6,
+            "at": 2.8,
+            "dmg": 0.8,
+            "fx": "slam"
+          },
+          {
+            "t": 2.55,
+            "lead": 1.05,
+            "shape": "circle",
+            "r": 3.6,
+            "at": 3.2,
+            "dmg": 1.3,
+            "fx": "slam"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "cl_march",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "cl_march",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "cl_over": {
+        "name": "열이 넘치다",
+        "glyph": "ring",
+        "time": 5.2,
+        "range": [
+          0,
+          99
+        ],
+        "weight": 0,
+        "cd": 30,
+        "turn": 0.6,
+        "phase": 2,
+        "strikes": [
+          {
+            "t": 1.3,
+            "lead": 1.1,
+            "shape": "circle",
+            "r": 3.4,
+            "at": 0,
+            "dmg": 1.0,
+            "fx": "rune_ring"
+          },
+          {
+            "t": 2.0,
+            "lead": 1.0,
+            "shape": "ring",
+            "r0": 3.4,
+            "r": 5.8,
+            "at": 0,
+            "dmg": 1.0,
+            "fx": "rune_ring"
+          },
+          {
+            "t": 2.7,
+            "lead": 1.0,
+            "shape": "ring",
+            "r0": 5.8,
+            "r": 8.4,
+            "at": 0,
+            "dmg": 1.0,
+            "fx": "rune_ring"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "cl_over",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "cl_over",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "cl_all": {
+        "name": "밀린 일을 한꺼번에",
+        "glyph": "ring",
+        "time": 2.9,
+        "range": [
+          0,
+          99
+        ],
+        "weight": 0,
+        "cd": 30,
+        "turn": 0.6,
+        "phase": 3,
+        "strikes": [
+          {
+            "t": 1.9,
+            "lead": 1.4,
+            "shape": "circle",
+            "r": 4.6,
+            "at": 0,
+            "dmg": 1.0,
+            "fx": "slam",
+            "push": 4.0
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "cl_all",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "cl_all",
+            1.0,
+            0
+          ]
+        ]
       }
     },
     "kits_by_map": {
@@ -8287,16 +8870,14 @@
         "mf_rage"
       ],
       "dungeon_03": [
-        "smash",
-        "cleave3",
-        "rune_beam",
-        "core_pulse",
-        "cross_slam",
-        "erupt",
-        "overload",
-        "quake",
-        "rune_tide",
-        "roar"
+        "cl_press",
+        "cl_spin",
+        "cl_beam",
+        "cl_vent",
+        "cl_shot",
+        "cl_march",
+        "cl_over",
+        "cl_all"
       ],
       "rift_01": [
         "cleave3",
@@ -8769,6 +9350,158 @@
             ]
           }
         ]
+      },
+      "colossus": {
+        "plan": true,
+        "jam": 1.8,
+        "gap": [
+          1.5,
+          3.4
+        ],
+        "phases": [
+          {
+            "at": 1.0,
+            "name": "멈춘 적 없는 공방",
+            "bar": [
+              [
+                [
+                  "cl_press",
+                  3
+                ],
+                [
+                  "cl_march",
+                  2
+                ]
+              ],
+              [
+                [
+                  "cl_beam",
+                  2
+                ],
+                [
+                  "cl_shot",
+                  2
+                ]
+              ],
+              [
+                [
+                  "cl_press",
+                  1
+                ],
+                [
+                  "cl_spin",
+                  2
+                ]
+              ],
+              [
+                [
+                  "cl_vent",
+                  1
+                ]
+              ]
+            ]
+          },
+          {
+            "at": 0.65,
+            "name": "열이 넘치다",
+            "open": "cl_over",
+            "gap": [
+              1.3,
+              3.2
+            ],
+            "tempo": 0.95,
+            "bar": [
+              [
+                [
+                  "cl_shot",
+                  2
+                ],
+                [
+                  "cl_beam",
+                  2
+                ]
+              ],
+              [
+                [
+                  "cl_march",
+                  3
+                ],
+                [
+                  "cl_press",
+                  1
+                ]
+              ],
+              [
+                [
+                  "cl_spin",
+                  2
+                ],
+                [
+                  "cl_shot",
+                  1
+                ]
+              ],
+              [
+                [
+                  "cl_vent",
+                  1
+                ]
+              ]
+            ]
+          },
+          {
+            "at": 0.3,
+            "name": "밀린 일을 한꺼번에",
+            "open": "cl_all",
+            "gap": [
+              0.9,
+              3.0
+            ],
+            "tempo": 0.92,
+            "bar": [
+              [
+                [
+                  "cl_march",
+                  1
+                ],
+                [
+                  "cl_press",
+                  1
+                ]
+              ],
+              [
+                [
+                  "cl_beam",
+                  1
+                ],
+                [
+                  "cl_spin",
+                  1
+                ]
+              ],
+              [
+                [
+                  "cl_shot",
+                  1
+                ],
+                [
+                  "cl_march",
+                  1
+                ]
+              ],
+              [
+                [
+                  "cl_vent",
+                  2
+                ],
+                [
+                  "cl_beam",
+                  1
+                ]
+              ]
+            ]
+          }
+        ]
       }
     },
     "rules": {
@@ -8804,7 +9537,7 @@
       },
       "morc": {
         "echo": {
-          "_note": "따라 하는 벽(g1.3.243): walls = 문 쪽에서 잰 각, n = 벽마다 일꾼 수, apart = 사이 각, quiet = 이 단계부터 아무도 안 따라 함",
+          "_note": "따라 하는 벽(g1.3.243): 방 안에 선 광맥 기둥 넷. walls = 문 쪽에서 잰 각, at = 가운데서 거리, vein_r = 기둥 반지름, n = 기둥마다 일꾼 수, quiet = 이 단계부터 아무도 안 따라 함",
           "kind": "miner",
           "walls": [
             55,
@@ -8813,7 +9546,6 @@
             -55
           ],
           "n": 2,
-          "apart": 9,
           "quiet": 3,
           "strike": {
             "t": 1.2,
@@ -8823,13 +9555,35 @@
             "width": 2.0,
             "dmg": 0.5,
             "fx": "crack"
-          }
+          },
+          "at": [
+            9.0,
+            10.0,
+            8.0,
+            11.0,
+            12.0,
+            7.0
+          ],
+          "vein_r": 1.25
         },
         "say": {
           "spot": "일하는 시간에 누가 돌아다니나. 곡괭이 들어라.",
           "phase2": "버팀목을 쳐라. 시키면 시키는 대로 해라.",
           "phase3": "왜 손을 놓나. 일해라. 일하라고 했다.",
           "death": "오늘 몫이 아직 안 찼다."
+        }
+      },
+      "colossus": {
+        "queue": {
+          "_note": "다음 할 일(g1.3.244): hits = 등 뒤를 이만큼 치면 다음 칸이 빠짐, max = 한 싸움에",
+          "hits": 6,
+          "max": 4
+        },
+        "say": {
+          "spot": "작업 재개.",
+          "phase2": "열 한계. 식히며 계속.",
+          "phase3": "밀린 일 여덟. 한꺼번에 처리.",
+          "death": "작업 종료. 다음 지시 없음."
         }
       }
     },
@@ -9092,6 +9846,120 @@
         ],
         "bars": 20.0,
         "bar_say": "감독이 살아 있는 동안은 아래 갱도로 못 내려간다"
+      },
+      "colossus": {
+        "turn": 1.3,
+        "walk_in": 6.0,
+        "rouse": 2.4,
+        "rouse_gest": "cl_rouse",
+        "gest_t": 1.7,
+        "bars": 20.0,
+        "bar_say": "거상이 멈추기 전에는 안쪽 문이 안 열린다",
+        "clips": {
+          "run": "cl_run",
+          "fall": "cl_fall",
+          "kneel": "cl_kneel",
+          "end": "cl_end",
+          "jam": "cl_jam"
+        },
+        "reel": {
+          "at": 0.045,
+          "win": 2.0,
+          "cd": 9.0,
+          "t": 0.95,
+          "back": 1.2,
+          "gest": "cl_reel"
+        },
+        "rest": [
+          [
+            "look",
+            3
+          ],
+          [
+            "stare",
+            3
+          ]
+        ],
+        "phases": [
+          {
+            "loco": "cl",
+            "speed": 1.8,
+            "time": [
+              1.0,
+              1.8
+            ],
+            "acts": [
+              [
+                "press",
+                4
+              ],
+              [
+                "stare",
+                2
+              ],
+              [
+                "circle",
+                2
+              ],
+              [
+                "look",
+                1
+              ]
+            ],
+            "gest": {
+              "look": "cl_look",
+              "stare": "cl_read"
+            }
+          },
+          {
+            "loco": "cl",
+            "speed": 2.1,
+            "time": [
+              0.9,
+              1.6
+            ],
+            "acts": [
+              [
+                "press",
+                4
+              ],
+              [
+                "circle",
+                2
+              ],
+              [
+                "stare",
+                2
+              ]
+            ],
+            "gest": {
+              "look": "cl_look",
+              "stare": "cl_read"
+            }
+          },
+          {
+            "loco": "cl",
+            "speed": 2.6,
+            "time": [
+              0.7,
+              1.2
+            ],
+            "acts": [
+              [
+                "press",
+                5
+              ],
+              [
+                "circle",
+                2
+              ]
+            ],
+            "gest": {
+              "look": "cl_look",
+              "stare": "cl_read"
+            }
+          }
+        ]
       }
     }
   },
@@ -16342,7 +17210,7 @@
             "toss": {
               "mesh": "rock_dark_b",
               "how": "arc",
-              "size": 1.9,
+              "size": 5.5,
               "hold": 0.05,
               "glow": 0.35
             }
@@ -16361,7 +17229,7 @@
             "toss": {
               "mesh": "rock_dark_b",
               "how": "arc",
-              "size": 1.9,
+              "size": 5.5,
               "hold": 0.05,
               "glow": 0.35
             }
@@ -16380,7 +17248,7 @@
             "toss": {
               "mesh": "rock_dark_b",
               "how": "arc",
-              "size": 1.9,
+              "size": 5.5,
               "hold": 0.05,
               "glow": 0.35
             }

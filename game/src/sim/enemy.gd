@@ -180,6 +180,9 @@ var seq: Dictionary = {}
 var manner: BossManner = null    ## 기술 사이의 몸가짐(g1.3.241, balance boss.manners) — 없으면 옛 옆걸음
 var phase_new := false           ## 방금 단계가 바뀜(World가 알리고 끈다)
 var _slot := 0
+var plan: Array[String] = []     ## 미리 정한 다음 칸들(seq.plan, 거상의 「다음 할 일」 — 화면이 보여 준다). "" = 빠진 칸(헛돈다)
+var plan_n := 0                  ## 지금까지 짠 차례 수
+var back_hits := 0               ## 등 뒤에서 맞은 수(BossRules가 세고 지운다)
 var _slot_wait := 0.0            ## 이 칸 기술이 닿는 거리까지 걸어간 시간
 var _last_move := ""
 var resting := false             ## 큰 것 뒤의 긴 틈(몸짓을 하며 선다)
@@ -272,6 +275,8 @@ func take_hit(amount: float, from_dir: Vector2, knock: float, stun := 0.0, launc
 			hp = maxf(hp, minf(hp + amount, hp_max * (nx - SEQ_FLOOR)))
 	hits_taken += 1
 	last_hit_dir = from_dir
+	if from_dir.dot(Vector2.from_angle(facing)) > 0.35:
+		back_hits += 1
 	if knock > 0.0 and not poise:
 		knock_v = from_dir * knock * KNOCK_DECAY
 	if launch > 0.0 and not poise:
@@ -324,6 +329,7 @@ func calm() -> void:
 	_gap_range = _gap0
 	guard = _guard0
 	_slot = 0
+	plan.clear()
 	_slot_wait = 0.0
 	resting = false
 	stagger = 0.0
@@ -818,6 +824,7 @@ func _boss_think(dt: float, w: World, dist: float, to_pl: Vector2) -> void:
 			if not bool(ph.get("guard", true)):
 				guard = {}
 			_slot = 0
+			plan.clear()
 			_slot_wait = 0.0
 			resting = false
 			phase_new = true
@@ -1040,6 +1047,8 @@ func _seq_gap(big: int) -> float:
 ## (호출한 쪽이 다가감), 그래도 없으면 다음 칸으로 넘어간다 — 멀리 도망만 다녀도 기술은 온다.
 func _pick_seq(w: World, dist: float, dt: float) -> Dictionary:
 	var bar := _bar()
+	if bool(seq.get("plan", false)):
+		return _pick_plan(w, dist, dt)
 	var cands: Array = []
 	var total := 0.0
 	for c: Array in bar[_slot % bar.size()]:
@@ -1063,6 +1072,58 @@ func _pick_seq(w: World, dist: float, dt: float) -> Dictionary:
 		if x <= 0.0:
 			return c[0]
 	return cands[cands.size() - 1][0]
+
+
+func _step_slot(n: int) -> void:
+	_slot = (_slot + 1) % n
+	if _slot == 0:
+		plan.clear()
+
+
+## 미리 짠 차례를 한 번도 어기지 않고 쓴다. 빠진 칸은 헛돌아 jam초 멈춘다.
+func _pick_plan(w: World, dist: float, dt: float) -> Dictionary:
+	make_plan(w.rng)
+	var id := plan[_slot]
+	if id == "":
+		_step_slot(plan.size())
+		daze("jam", float(seq.get("jam", 1.8)))
+		return {}
+	var m := _move_def(id)
+	var r: Array = m.get("range", [0.0, 99.0])
+	if (dist < float(r[0]) or dist > float(r[1])) and _slot_wait < SEQ_WAIT:
+		_slot_wait += dt
+		return {}
+	return m
+
+
+## 한 바퀴를 미리 정한다(이미 있으면 그대로). 앞 칸과 같은 일은 되도록 잇지 않는다.
+func make_plan(rng: Rng) -> void:
+	var bar := _bar()
+	if plan.size() == bar.size():
+		return
+	plan.clear()
+	plan_n += 1
+	for slot: Array in bar:
+		var total := 0.0
+		var ok: Array = []
+		for c: Array in slot:
+			if slot.size() > 1 and not plan.is_empty() and plan[plan.size() - 1] == str(c[0]):
+				continue
+			ok.append(c)
+			total += float(c[1])
+		var x := rng.range_f(0.0, total)
+		var id := str((ok[ok.size() - 1] as Array)[0])
+		for c: Array in ok:
+			x -= float(c[1])
+			if x <= 0.0:
+				id = str(c[0])
+				break
+		plan.append(id)
+
+
+## 다음에 할 칸(0부터).
+func plan_at() -> int:
+	return _slot
 
 
 func _start_move(m: Dictionary, w: World) -> void:
@@ -1177,7 +1238,7 @@ func _tick_move(dt: float, w: World) -> void:
 			resting = _slot % n == n - 1 or str(move["id"]) == _seq_open()
 			_gap = _seq_gap(1 if resting else 0)
 			if str(move["id"]) != _seq_open() or phase == 1 or _slot % n == n - 1:
-				_slot = (_slot + 1) % n
+				_step_slot(n)
 		_strafe = 1.0 if w.rng.chance(0.5) else -1.0
 		_enter(State.CHASE)
 

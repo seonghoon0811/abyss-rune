@@ -35,6 +35,7 @@ var class_fx: ClassFx                  ## 길잡이·점등사 화살·탄·바�
 var glyph_fx: RuneGlyphFx              ## 룬 문자 쓰기·새겨짐·남음(g1.3.125, 기준서 v3)
 var mod_fx: ModFx                      ## 기술 진화·룬 변화 이펙트·적 상태(g1.3.202)
 var morc: MorcView                     ## 모르크 싸움의 물건(사슬 채찍·투구, g1.3.243)
+var colossus: ColossusView             ## 거상 싸움의 물건(다음 할 일 판, g1.3.244)
 var gatekeeper: GatekeeperView         ## 묘역의 문지기 싸움의 물건(사슬·묘문·문, g1.3.241)
 var boss_fx: BossFx                    ## 보스 기술마다 다른 이펙트(g1.3.178: 뼈 창·넋 기둥·사슬·낙석·폭약·룬 빛줄기·촉수·결정)
 var loot_view: LootView                ## 바닥에 떨어진 장비(g1.3.186)
@@ -429,6 +430,8 @@ func on_events(list: Array[Dictionary]) -> void:
 			gatekeeper.on_event(e)
 		if is_instance_valid(morc):
 			morc.on_event(e)
+		if is_instance_valid(colossus):
+			colossus.on_event(e)
 		mod_fx.on_event(e)
 		loot_view.on_event(e)
 		match e["kind"]:
@@ -602,6 +605,8 @@ func on_events(list: Array[Dictionary]) -> void:
 					match str(e.get("why", "")):
 						"wedge":
 							gv.note("문짝이 박혔다", Color(1.0, 0.84, 0.5))
+						"jam":
+							gv.note("일감이 빠졌다", Color(1.0, 0.84, 0.5))
 						"relay":
 							gv.note("문짝을 내렸다", ArenaView.SIGNAL)   # 말은 relay_bell이 한다
 						_:
@@ -1134,6 +1139,12 @@ func _render_enemies(alpha: float) -> void:
 				morc = MorcView.new()
 				add_child(morc)
 				morc.setup(v, world, toss._kit)
+			elif e.kind == "colossus" and e.rank == "boss":
+				if is_instance_valid(colossus):
+					colossus.queue_free()
+				colossus = ColossusView.new()
+				add_child(colossus)
+				colossus.setup(v)
 			HitchLog.add(&"적 새로", t0)
 			HitchLog.count(&"새 적")
 			if _pending_barks.has(e.id):

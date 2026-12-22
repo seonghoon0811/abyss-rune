@@ -299,6 +299,16 @@ def keg() -> None:
     save("mr_keg", bm)
 
 
+def slug() -> None:
+    """거상이 쏘는 달군 쇳덩이: 여섯모 마개, 허리에 룬 홈."""
+    bm = bmesh.new()
+    hexa = [(math.cos(math.tau * i / 6), math.sin(math.tau * i / 6)) for i in range(6)]
+    prism(bm, [(x * 0.2, z * 0.2) for x, z in hexa], -0.26, 0.2, IRON, 0.03)
+    prism(bm, [(x * 0.215, z * 0.215) for x, z in hexa], -0.05, 0.03, EMBER, 0.004)
+    prism(bm, [(x * 0.13, z * 0.13) for x, z in hexa], 0.2, 0.32, METAL, 0.02)
+    save("co_slug", bm)
+
+
 def strip_slab() -> None:
     """석판만 뺀다(허리·어깨의 X자 사슬은 그대로)."""
     strip("foe_gatekeeper", "spine_03", ("foe_stone", "foe_alloy", "foe_glow_gk"))
@@ -348,8 +358,8 @@ def strip(body_name: str, joint: str, mats: tuple) -> None:
 
 
 if __name__ == "__main__":
-    want = sys.argv[1:]   # 이름을 주면 그것만(slab shard gate pick helm keg)
-    for f in (slab, shard, gate, pick, helm, keg):
+    want = sys.argv[1:]   # 이름을 주면 그것만(slab shard gate pick helm keg slug)
+    for f in (slab, shard, gate, pick, helm, keg, slug):
         if not want or f.__name__ in want:
             f()
     if not want or "slab" in want:

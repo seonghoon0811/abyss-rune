@@ -3,7 +3,7 @@ extends TestCase
 ## 기술 사이에 사람을 본 채 걷고, 문에 다가가면 막고, 멀어지면 돌아가고, 쓰러진 몸이 남는다. 모든 공격은 몸동작이 있다.
 
 const MAP := "dungeon_01_f2"
-const OWN := {"dungeon_01": "gatekeeper", "dungeon_02": "morc"}   ## 전용 동작을 다 갖춘 보스
+const OWN := {"dungeon_01": "gatekeeper", "dungeon_02": "morc", "dungeon_03": "colossus"}   ## 전용 동작을 다 갖춘 보스
 
 
 func _world() -> World:
@@ -25,7 +25,7 @@ func _boss(w: World) -> Enemy:
 
 func test_gait_speeds_match_clips() -> void:
 	var lib: AnimationLibrary = load("res://assets/characters/boss_moves.res")
-	for f: String in ["giant_clips", "morc_clips"]:
+	for f: String in ["giant_clips", "morc_clips", "colossus_clips"]:
 		var gaits: Dictionary = (load("res://tools/anim/%s.gd" % f) as GDScript).get_script_constant_map()["GAITS"]
 		for k: String in gaits:
 			var g: Dictionary = gaits[k]
@@ -92,6 +92,43 @@ func test_morc_wall_follows_and_falls_silent() -> void:
 	for m in crew:
 		told += m.crew_n
 	check(told == before, "일꾼을 쓰러뜨리면 벽이 조용하다")
+
+
+func test_colossus_keeps_its_plan_and_loses_a_job_from_behind() -> void:
+	World.spawn_default = true
+	var w := World.new(default_data(), 7, "dungeon_03_f2")
+	World.spawn_default = false
+	w.auto_on = false
+	var e := _boss(w)
+	check(e != null and e.kind == "colossus" and e.manner != null, "거상에게 몸가짐이 있다")
+	w.player.hp_max = 1e6
+	w.player.hp = 1e6
+	w.player.place(e.pos + Vector2(4, 0))
+	e.wake()
+	e.manner.rouse = 0.0
+	for i in 3:
+		w.step(PlayerCmd.new())
+	var plan := e.plan.duplicate()
+	check(plan.size() == 4, "네 칸이 미리 정해진다")
+	var did: Array[String] = []
+	var last := 0
+	var jammed := false
+	for i in int(90.0 / w.dt):
+		w.player.hp = 1e6
+		if did.size() == 1 and e.state == Enemy.State.CHASE and not plan.has(""):
+			for k in 6:
+				e.take_hit(1.0, Vector2.from_angle(e.facing), 0.0)
+			plan[1] = ""
+		w.step(PlayerCmd.new())
+		w.events.drain()
+		if e.move_n != last:
+			last = e.move_n
+			did.append(str(e.move["id"]))
+		jammed = jammed or (e.state == Enemy.State.GROGGY and e.daze_why == "jam")
+		if did.size() == 3:
+			break
+	check(did.size() == 3 and did[0] == plan[0] and did[1] == plan[2] and did[2] == plan[3], "보여 준 차례를 어기지 않는다 %s %s" % [plan, did])
+	check(jammed, "등 뒤를 치면 다음 칸이 빠져 헛돈다")
 
 
 func test_starts_in_front_of_the_gate() -> void:

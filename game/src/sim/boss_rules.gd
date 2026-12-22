@@ -4,8 +4,10 @@ extends RefCounted
 ##  드랄(gatebearer): 담 셋(표식 cover) — 문짝을 앞세워 달리다 담에 닿으면 박힌다. 담은 두 번 받으면 무너진다.
 ##    교대 나팔 — 40초마다 울리고, 3초 전에 계단 앞 룬(표식 relay)이 켜진다. 울릴 때 그 룬에 서 있으면 문짝을 내린다.
 ##    옥탑 가장자리(표식 edge) — 절반 아래에서 바깥 고리가 무너져 걷는 곳이 좁아진다. 떨어져 죽는 일은 없다: 안쪽으로 옮긴다.
-##  모르크(morc): 따라 하는 벽(cfg.echo) — 채굴장 벽 네 면에 일꾼이 둘씩 묶여 있다. 그가 크게 내리치면(기술 acts의 do = echo) 1.2초 뒤
+##  모르크(morc): 따라 하는 벽(cfg.echo) — 방 안의 광맥 기둥 넷에 일꾼이 둘씩 묶여 있다. 그가 크게 내리치면(기술 acts의 do = echo) 1.2초 뒤
 ##    그와 가까운 벽의 일꾼들이 같은 모양을 짧게 따라 한다. 일꾼을 쓰러뜨린 벽은 조용하다. 셋째 단계에는 아무도 따라 하지 않는다.
+##  거상(colossus): 다음 할 일(cfg.queue) — 한 바퀴 네 칸을 미리 정해 머리 위 원판에 무늬로 보여 준다(Enemy.plan). 등 뒤를 hits번 치면
+##    다음 칸이 빠져 헛돈다. 한 바퀴에 하나, 한 싸움에 max개.
 ##  빚 받는 네드(ned): 부른 액수의 끝자리만큼 화살이 온다. 촛농 사제(wax): 촛농이 굳으면 밟아도 되고 적의 탄을 막는다.
 ##    세운 문짝 — 셋째 단계에서 문짝을 바닥에 세운다(판정 tag plant). 앞이 열리는 대신, 평생 지킨 문짝 쪽으로는 빗장을 휘두르지 않는다
 ##    (판정 away = "leaf"). 여태 칼을 막던 것이 이제 피할 자리가 된다.
@@ -27,7 +29,10 @@ var bells := 0                       ## 지금까지 울린 나팔
 var taken := 0                       ## 교대가 된 횟수
 var lit := false
 var wax: Array[Dictionary] = []      ## 굳은 촛농 {pos, r, left}
+var veins: Array[Vector2] = []       ## 광맥 기둥 자리(모르크)
 var _echo_i := 0
+var _jam_at := -1                    ## 이번 바퀴에 이미 한 칸을 뺐나(그 바퀴 번호)
+var _jam_n := 0
 var _w: World
 var _said_phase := 1
 var _done := false
@@ -53,6 +58,9 @@ func load_map(w: World) -> void:
 	for mk in w.map.markers_of("cover"):
 		covers.append({"id": str(mk["id"]), "pos": MapDef.marker_pos(mk), "yaw": deg_to_rad(float(mk.get("yaw", 0.0))),
 			"l": float(mk.get("l", 3.2)), "w": float(mk.get("w", 0.9)), "hits": int(mk.get("hits", 2)), "left": 0, "up": false})
+	veins.clear()
+	for i in 4:
+		w.nav.set_gate("vein_%d" % i, _leaf_shape(Vector2.ZERO), false)
 	_reset()
 	for e: Enemy in w.enemies.duplicate():
 		post_crew(e)
@@ -67,6 +75,8 @@ func _reset() -> void:
 	lit = false
 	fallen = false
 	leaf = Vector2.INF
+	_jam_at = -1
+	_jam_n = 0
 	_w.nav.set_gate("leaf", _leaf_shape(Vector2.ZERO), false)
 	if center != Vector2.INF:
 		_w.nav.set_gate("top_edge", _edge_shape(), false)
@@ -77,40 +87,43 @@ func _reset() -> void:
 	_w.events.push(&"arena_reset", {})
 
 
-## 벽의 일꾼을 세운다(빈 자리만): 방 가운데서 네 쪽으로 벽까지 재어, 벽마다 n명.
+## 광맥 기둥 넷과 거기 묶인 일꾼을 세운다(쓰러진 일꾼 자리만 다시 채운다). 일꾼은 기둥의 안쪽에 서서 캔다.
 func post_crew(e: Enemy) -> void:
 	var c: Dictionary = ((_w.data.section("boss").get("rules", {}) as Dictionary).get(e.kind, {}) as Dictionary).get("echo", {})
 	if c.is_empty() or e.rank != "boss":
 		return
-	var door := Vector2.LEFT
-	for mk in _w.map.markers:
-		if str(mk.get("id", "")) == "boss_gate":
-			door = (MapDef.marker_pos(mk) - e.home).normalized()
+	var vr := float(c["vein_r"])
+	if veins.is_empty():
+		var door := Vector2.LEFT
+		for mk in _w.map.markers:
+			if str(mk.get("id", "")) == "boss_gate":
+				door = (MapDef.marker_pos(mk) - e.home).normalized()
+		for a: float in c["walls"]:
+			for r: float in c["at"]:
+				var p := e.home + door.rotated(deg_to_rad(a)) * r
+				if _w.nav.walkable(p) and _w.nav.walkable(p - (p - e.home).normalized() * (vr + 1.0)):
+					veins.append(p)
+					break
+		for i in veins.size():
+			_w.nav.set_gate("vein_%d" % i, MapShape.make_circle(veins[i], vr, "vein", 3.0), true)
 	var have := {}
-	for o in _w.enemies:
-		if o.crew >= 0 and o.state != Enemy.State.DEAD:
-			have["%d_%d" % [o.crew, int(o.home.x * 10.0)]] = true
-	var side := 0
-	for a: float in c["walls"]:
-		var out := door.rotated(deg_to_rad(a))
+	for o in crew_of():
+		have[o.home.snapped(Vector2.ONE * 0.1)] = true
+	for side in veins.size():
+		var into := (e.home - veins[side]).normalized()
 		for i in int(c["n"]):
-			var d := out.rotated(deg_to_rad((i - (int(c["n"]) - 1) * 0.5) * float(c["apart"])))
-			var r := 22.0   # 밖에서 안으로: 방 가운데 돌무더기가 아니라 진짜 벽 앞
-			while r > 6.0 and (not _w.nav.walkable(e.home + d * r) or _w.nav.find_path(e.home, e.home + d * r).is_empty()):
-				r -= 0.25
-			var at := e.home + d * (r - 0.45)
-			if have.has("%d_%d" % [side, int(at.x * 10.0)]) or not _w.nav.walkable(at):
+			var at := veins[side] + into * (vr + 0.75) + into.orthogonal() * (i - (int(c["n"]) - 1) * 0.5) * 1.7
+			if have.has(at.snapped(Vector2.ONE * 0.1)) or not _w.nav.walkable(at):
 				continue
 			var m := _w.add_enemy(str(c["kind"]), at)
 			m.crew = side
-			m.crew_dir = -out
+			m.crew_dir = into
 			m.summoner = e.id
 			m.faction = e.faction
-			m.facing = out.angle()
+			m.facing = (-into).angle()
 			m.prev_facing = m.facing
 			_w.level_enemy(m, 0.0)
 			m.dmg = e.dmg   # 따라 하는 공격의 피해 = 감독의 절반(echo.strike.dmg)
-		side += 1
 
 
 func crew_of() -> Array[Enemy]:
@@ -196,6 +209,24 @@ func tick(dt: float) -> void:
 		_plant(boss, {"center": boss.pos + d * (boss.radius + 0.9), "dir": d})
 	if relay != Vector2.INF:
 		_tick_bell()
+	if cfg.has("queue"):
+		_tick_queue(cfg["queue"])
+
+
+func _tick_queue(c: Dictionary) -> void:
+	if boss.seq.is_empty():
+		return
+	boss.make_plan(_w.rng)
+	if boss.plan_n != _jam_at and _jam_n < int(c["max"]) and boss.back_hits >= int(c["hits"]):
+		var i := boss.plan_at() + (1 if boss.state == Enemy.State.MOVE and str(boss.move.get("id", "")) != boss._seq_open() else 0)
+		if i < boss.plan.size():
+			boss.plan[i] = ""
+			_jam_at = boss.plan_n
+			_jam_n += 1
+			boss.back_hits = 0
+			_w.events.push(&"plan_cut", {"id": boss.id, "slot": i})
+	elif boss.plan_n == _jam_at:
+		boss.back_hits = 0
 
 
 func _find_boss() -> void:

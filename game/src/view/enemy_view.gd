@@ -389,6 +389,10 @@ func _drive_anim(delta: float) -> void:
 				_groggy_t += delta
 				model.position.x = sin(_groggy_t * 34.0) * 0.035
 				return
+			if e.daze_why == "jam" and e.manner != null:   # 거상: 일감이 빠져 손을 든 채 덜컹거린다
+				if entered:
+					model.play_from(e.manner.clip("jam"), 0.0, 1.0, 0.08)
+				return
 			if e.manner != null:   # 몸가짐이 있는 보스: 한 걸음 휘청이고 제 버릇대로 무릎을 꿇는다
 				if entered:
 					model.play_from(e.manner.clip("fall"), 0.0, 1.0, 0.1)
@@ -737,10 +741,11 @@ func _update_bar(cam_basis: Basis, delta: float) -> void:
 			_bark.visible = false
 	var k := clampf(e.hp / maxf(e.hp_max, 1.0), 0.0, 1.0)
 	var alive := e.state != Enemy.State.DEAD
-	var show := alive and e.state != Enemy.State.RETURN and (k < 0.999 or hover > 0.5 or _name != null)
+	var over := e.manner == null   # 몸가짐이 있는 보스는 화면 위 큰 막대가 이름과 생명을 맡는다(머리 위 이름이 그 막대와 겹쳤다)
+	var show := alive and over and e.state != Enemy.State.RETURN and (k < 0.999 or hover > 0.5 or _name != null)
 	_bar.visible = show
 	if _name != null:
-		_name.visible = alive
+		_name.visible = alive and over
 		_name.position = Vector3(0, e.height * scale_k + 0.68, 0)
 	if not show:
 		return

@@ -59,7 +59,7 @@ func loco(e: Enemy) -> String:
 	return str(_ph(e).get("loco", ""))
 
 
-## 이 몸의 동작 이름(뛰기 run · 무너짐 fall · 무릎 kneel · 끝 end).
+## 이 몸의 동작 이름(뛰기 run · 무너짐 fall · 무릎 kneel · 끝 end · 헛돎 jam).
 func clip(what: String) -> String:
 	return str((cfg.get("clips", {}) as Dictionary).get(what, "g_" + what))
 

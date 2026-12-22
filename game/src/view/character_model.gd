@@ -897,6 +897,12 @@ static func _gk_mat(nm: String) -> StandardMaterial3D:
 				m.emission_enabled = true
 				m.emission = Color(1.0, 0.5, 0.18)
 				m.emission_energy_multiplier = 1.8
+			"gk_amber":   # 바위에 박힌 광석 결정: 속에서만 은은하게
+				m.albedo_color = Color(0.62, 0.34, 0.12)
+				m.roughness = 0.25
+				m.emission_enabled = true
+				m.emission = Color(1.0, 0.42, 0.1)
+				m.emission_energy_multiplier = 0.28
 			_:   # 룬 홈: 녹회빛(이 보스의 색)
 				m.albedo_color = Color(0.3, 0.42, 0.34)
 				m.emission_enabled = true

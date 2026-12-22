@@ -28,21 +28,31 @@ func setup(v: EnemyView, w: World, kit: EnvKit) -> void:
 	_lamp.omni_attenuation = 1.1
 	_lamp.shadow_enabled = false
 	add_child(_lamp)
-	for m in w.rules.crew_of():   # 일꾼이 캐는 광맥: 바위에 박힌 잿불 호박 광석 — 벽이 일하는 벽으로 읽히게
-		var out := -Vector3(m.crew_dir.x, 0.0, m.crew_dir.y)
-		var at := Vector3(m.pos.x, 0.0, m.pos.y) + out * 1.25
-		var yaw := float(m.id) * 1.7
-		_vein(kit, "rock_dark_a", at + out * 0.5 + Vector3.DOWN * 0.2, yaw, 0.85, false)
-		_vein(kit, "crystal_cluster_a", at + Vector3.UP * 0.25, yaw + 1.0, 0.5, true)
+	for p in w.rules.veins:   # 일꾼이 캐는 광맥 기둥: 갱도 바위에 박힌 잿불 호박 광석
+		var at := Vector3(p.x, 0.0, p.y)
+		var yaw := p.x * 1.7
+		# 바위 하나를 세워 묻고, 작은 것 셋을 밑동에 기대 묻는다(바닥이 열린 모델이라 아래가 보이면 안 된다)
+		for q: Array in [[0.0, 0.0, 0.95, 11.5, 0.0], [0.75, 0.5, 0.35, 7.0, 0.35], [-0.6, 0.75, 0.25, 6.0, -0.4], [0.35, -0.8, 0.4, 7.0, 0.3]]:
+			_vein(kit, "rock_dark_b", at + Vector3(q[0], q[2], q[1]), Basis(Vector3.UP, yaw + float(q[3])) * Basis(Vector3.RIGHT, PI * 0.5 + float(q[4])), q[3], false)
+		for k in 3:
+			var d := Vector3.FORWARD.rotated(Vector3.UP, yaw + k * 2.1)
+			_vein(kit, "crystal_cluster_b", at + d * 0.62 + Vector3.UP * (0.35 + 0.5 * k), Basis(Vector3.UP, yaw + k) * Basis(d.cross(Vector3.UP), -0.9), 0.8, true)
+		var glow := OmniLight3D.new()
+		glow.light_color = Color(1.0, 0.62, 0.28)
+		glow.light_energy = 2.2
+		glow.omni_range = 5.0
+		glow.shadow_enabled = false
+		glow.position = at + Vector3.UP * 2.6 + Vector3(1.4, 0.0, 1.4)
+		add_child(glow)
 
 
-func _vein(kit: EnvKit, what: String, at: Vector3, yaw: float, size: float, ore: bool) -> void:
+func _vein(kit: EnvKit, what: String, at: Vector3, turn: Basis, size: float, ore: bool) -> void:
 	for mesh: Mesh in kit.meshes(what):
 		var mi := MeshInstance3D.new()
 		mi.mesh = mesh
 		if ore:
-			mi.material_override = CharacterModel._gk_mat("gk_ember")
-		mi.transform = Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * size), at)
+			mi.material_override = CharacterModel._gk_mat("gk_amber")
+		mi.transform = Transform3D(turn.scaled(Vector3.ONE * size), at)
 		add_child(mi)
 
 
