@@ -2346,24 +2346,50 @@
     1.0
    ],
    "max": [
-    -15.4,
+    -16.5,
     2.2
    ],
-   "look": "fort_wall_low",
-   "h": 1.75
+   "look": "fort_wall",
+   "h": 3.9
   },
   {
    "shape": "rect",
    "min": [
-    -11.6,
+    -10.5,
     1.0
    ],
    "max": [
     0.4,
     2.2
    ],
-   "look": "fort_wall_low",
-   "h": 1.75
+   "look": "fort_wall",
+   "h": 3.9
+  },
+  {
+   "shape": "rect",
+   "min": [
+    -16.65,
+    0.7
+   ],
+   "max": [
+    -14.85,
+    2.5
+   ],
+   "look": "prop",
+   "h": 5.0
+  },
+  {
+   "shape": "rect",
+   "min": [
+    -12.15,
+    0.7
+   ],
+   "max": [
+    -10.35,
+    2.5
+   ],
+   "look": "prop",
+   "h": 5.0
   },
   {
    "shape": "rect",
@@ -4183,6 +4209,22 @@
    "yaw": 180,
    "solid": false,
    "name": "잿불 야영지 북문"
+  },
+  {
+   "id": "camp_s",
+   "look": "camp_gate",
+   "at": [
+    -13.5,
+    1.6
+   ],
+   "size": [
+    6.4,
+    2.6
+   ],
+   "h": 5,
+   "yaw": 0,
+   "solid": false,
+   "name": "잿불 야영지 남문"
   },
   {
    "id": "forest_mouth",
