@@ -217,7 +217,12 @@ func loadout(cid: String = "") -> Dictionary:
 
 ## 직업의 무기들(balance classes.<직업>.kits: 무기 id → {name, kind, loadout, combo, speed_k…}). 없으면 {}.
 func kits(cid: String = "") -> Dictionary:
-	return class_info(cid).get("kits", {})
+	var out := {}
+	var ks: Dictionary = class_info(cid).get("kits", {})
+	for wid: String in ks:
+		if ks[wid] is Dictionary:   # "_note" 같은 글 칸은 빼고
+			out[wid] = ks[wid]
+	return out
 
 
 ## 직업의 첫 무기 id(kits 가운데 kind가 직업 weapon과 같은 것, 없으면 직업 weapon 그대로).

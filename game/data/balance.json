@@ -16812,6 +16812,668 @@
               "r": 2.0
             }
           }
+        },
+        "hwimori": {
+          "lv": 1,
+          "name": "성광 연격",
+          "rune": "휘모리",
+          "gloss": "",
+          "icon": "b_dorikkae",
+          "icon_new": "sns_hwimori",
+          "weapon": "sns",
+          "wip": true,
+          "cost": 24.0,
+          "cd": 0.4,
+          "time": 1.76,
+          "cancel": 1.5,
+          "walk_k": 0.75,
+          "strikes": [
+            {
+              "t": 0.22,
+              "shape": "cone",
+              "length": 5.0,
+              "angle": 120,
+              "mul": 0.826,
+              "knock": 0.7
+            },
+            {
+              "t": 0.6,
+              "shape": "cone",
+              "length": 5.0,
+              "angle": 120,
+              "mul": 0.826,
+              "knock": 0.7
+            },
+            {
+              "t": 0.98,
+              "shape": "cone",
+              "length": 5.0,
+              "angle": 120,
+              "mul": 0.826,
+              "knock": 0.7
+            },
+            {
+              "t": 1.36,
+              "shape": "cone",
+              "length": 7.0,
+              "angle": 150,
+              "mul": 1.652,
+              "knock": 1.4,
+              "stun": 0.2
+            }
+          ],
+          "desc": "걸으면서 방패로 치고 칼로 베기를 네 박자로 잇는다. 칠 때마다 방패 앞에 빛 판이 펼쳐져 부채꼴 빛의 파도가 밀려 나가고, 네 번째 파도는 두 배로 크다"
+        },
+        "dolpalmae": {
+          "lv": 3,
+          "name": "파쇄 원반",
+          "rune": "번득임",
+          "gloss": "",
+          "icon": "b_paengi",
+          "icon_new": "sns_dolpalmae",
+          "weapon": "sns",
+          "wip": true,
+          "cost": 15.0,
+          "cd": 6.0,
+          "time": 0.8,
+          "cancel": 0.6,
+          "strikes": [
+            {
+              "t": 0.3,
+              "shape": "proj",
+              "count": 1,
+              "spread": 0,
+              "speed": 26.0,
+              "range": 9.0,
+              "width": 1.4,
+              "pierce": 0,
+              "bounce": 5,
+              "bounce_r": 9.0,
+              "bounce_mul": 1.0,
+              "mul": 0.5,
+              "back_mul": 0.0,
+              "knock": 0.5,
+              "style": "spin_blade",
+              "catch": {
+                "r": 3.0,
+                "mul": 0.75,
+                "knock": 0.8
+              }
+            }
+          ],
+          "desc": "방패 테두리에 빛 톱날이 돋고, 던진 방패가 적 여섯을 번개처럼 꺾어 다니며 친다. 돌아온 방패를 받는 순간 둘레 3m로 충격이 퍼진다"
+        },
+        "doechigi": {
+          "lv": 3,
+          "name": "반격의 섬광",
+          "rune": "되치기",
+          "gloss": "",
+          "icon": "skill_w",
+          "icon_new": "sns_doechigi",
+          "weapon": "sns",
+          "wip": true,
+          "cost": 20.0,
+          "cd": 5.0,
+          "time": 0.8,
+          "cancel": 0.7,
+          "guard": 0.42,
+          "guard_reduce": 0.85,
+          "strikes": [
+            {
+              "t": 0.5,
+              "shape": "cone",
+              "length": 7.0,
+              "angle": 180,
+              "mul": 3.3,
+              "knock": 1.4,
+              "stun": 0.3,
+              "no_block": {
+                "length": 3.5
+              }
+            }
+          ],
+          "desc": "0.4초 방패를 세운다. 맞는 순간 화면이 느려지고, 막은 힘이 칼에 실려 7m짜리 빛의 칼로 되벤다. 막지 못해도 벨 수 있지만 칼은 절반 길이다"
+        },
+        "milmul": {
+          "lv": 5,
+          "name": "성문 돌진",
+          "rune": "밀물",
+          "gloss": "",
+          "icon": "b_chidaleum",
+          "icon_new": "sns_milmul",
+          "weapon": "sns",
+          "wip": true,
+          "cost": 18.0,
+          "cd": 7.0,
+          "time": 0.76,
+          "cancel": 0.7,
+          "dash": 9.0,
+          "dash_from": 0.08,
+          "dash_to": 0.5,
+          "strikes": [
+            {
+              "t": 0.5,
+              "shape": "path",
+              "width": 5.0,
+              "ahead": 1.0,
+              "mul": 0.85,
+              "knock": 0.6,
+              "stun": 0.2
+            },
+            {
+              "t": 0.56,
+              "shape": "circle",
+              "at": 1.6,
+              "radius": 3.2,
+              "mul": 2.0,
+              "knock": 3.0,
+              "launch": 0.8
+            }
+          ],
+          "desc": "방패 앞에 폭 5m의 빛 성문이 펼쳐지고, 그 문을 밀며 9m를 내달린다. 길 위의 무리가 문 앞에 쌓이고, 끝에서 문이 폭발해 모두 날려 보낸다"
+        },
+        "barammaki": {
+          "lv": 7,
+          "name": "천벽",
+          "rune": "벼랑",
+          "gloss": "",
+          "icon": "b_me",
+          "icon_new": "sns_barammaki",
+          "weapon": "sns",
+          "wip": true,
+          "cost": 22.0,
+          "cd": 6.0,
+          "time": 0.92,
+          "cancel": 0.8,
+          "strikes": [
+            {
+              "t": 0.45,
+              "shape": "line",
+              "from": 1.0,
+              "length": 2.6,
+              "width": 8.0,
+              "mul": 0.75,
+              "knock": 1.6
+            },
+            {
+              "t": 0.45,
+              "shape": "zone",
+              "kind": "wall",
+              "off": [
+                1.8,
+                0.0
+              ],
+              "r": 4.0,
+              "time": 4.0,
+              "wall": {
+                "w": 8.0,
+                "n": 3,
+                "gap": 0.3,
+                "shatter": {
+                  "length": 7.0,
+                  "angle": 70,
+                  "mul": 0.9,
+                  "knock": 1.0
+                }
+              }
+            }
+          ],
+          "desc": "방패를 땅에 박으면 사람 키 세 배의 빛의 벽이 솟아 4초 동안 탄과 적을 막는다. 벽을 내 기술로 치면 그 부분이 산탄처럼 앞으로 쏟아진다"
+        },
+        "songgot": {
+          "lv": 10,
+          "name": "백광 천격",
+          "rune": "서슬",
+          "gloss": "",
+          "icon": "b_kalbaram",
+          "icon_new": "sns_songgot",
+          "weapon": "sns",
+          "wip": true,
+          "cost": 26.0,
+          "cd": 8.0,
+          "time": 1.04,
+          "cancel": 0.96,
+          "strikes": [
+            {
+              "t": 0.18,
+              "shape": "line",
+              "from": 0.6,
+              "length": 8.0,
+              "width": 1.6,
+              "turn": -40,
+              "mul": 0.5,
+              "knock": 0.3
+            },
+            {
+              "t": 0.28,
+              "shape": "line",
+              "from": 0.6,
+              "length": 8.0,
+              "width": 1.6,
+              "turn": -24,
+              "mul": 0.5,
+              "knock": 0.3
+            },
+            {
+              "t": 0.38,
+              "shape": "line",
+              "from": 0.6,
+              "length": 8.0,
+              "width": 1.6,
+              "turn": -8,
+              "mul": 0.5,
+              "knock": 0.3
+            },
+            {
+              "t": 0.48,
+              "shape": "line",
+              "from": 0.6,
+              "length": 8.0,
+              "width": 1.6,
+              "turn": 8,
+              "mul": 0.5,
+              "knock": 0.3
+            },
+            {
+              "t": 0.58,
+              "shape": "line",
+              "from": 0.6,
+              "length": 8.0,
+              "width": 1.6,
+              "turn": 24,
+              "mul": 0.5,
+              "knock": 0.3
+            },
+            {
+              "t": 0.68,
+              "shape": "line",
+              "from": 0.6,
+              "length": 8.0,
+              "width": 1.6,
+              "turn": 40,
+              "mul": 0.5,
+              "knock": 0.3
+            },
+            {
+              "t": 0.85,
+              "shape": "line",
+              "from": 0.6,
+              "length": 12.0,
+              "width": 2.4,
+              "mul": 1.43,
+              "knock": 1.2,
+              "stun": 0.25
+            }
+          ],
+          "desc": "방패의 룬 틈으로 칼을 찔러 넣으면 방패 앞에서 거대한 빛의 칼이 되어 튀어나온다. 여섯 번을 부채꼴로 찌르고 마지막은 가운데로 모아 12m를 꿰뚫는다"
+        },
+        "dadeumi": {
+          "lv": 13,
+          "name": "거인의 방패",
+          "rune": "누리",
+          "gloss": "",
+          "icon": "b_me",
+          "icon_new": "sns_dadeumi",
+          "weapon": "sns",
+          "wip": true,
+          "cost": 30.0,
+          "cd": 10.0,
+          "time": 1.16,
+          "cancel": 1.0,
+          "leap": 6.0,
+          "leap_min": 0.0,
+          "leap_from": 0.12,
+          "leap_to": 0.62,
+          "iframe": 0.62,
+          "strikes": [
+            {
+              "t": 0.66,
+              "shape": "circle",
+              "radius": 6.0,
+              "mul": 5.7,
+              "knock": 1.8,
+              "stun": 0.6,
+              "break": 3.0
+            },
+            {
+              "t": 0.66,
+              "shape": "zone",
+              "kind": "shield_mark",
+              "r": 6.0,
+              "time": 3.0,
+              "vuln": 0.15
+            }
+          ],
+          "desc": "뛰어오르면 하늘에 집채만 한 빛의 방패가 나타나고, 나와 함께 떨어져 땅에 찍힌다. 둘레가 굳고 정예의 무력화가 크게 쌓인다. 찍힌 자국은 3초 동안 남아 그 위의 적이 다음 기술에 더 아프다"
+        },
+        "moli": {
+          "lv": 16,
+          "name": "백벽 검무",
+          "rune": "너울",
+          "gloss": "",
+          "icon": "b_dorikkae",
+          "icon_new": "sns_moli",
+          "weapon": "sns",
+          "wip": true,
+          "cost": 28.0,
+          "cd": 9.0,
+          "time": 1.08,
+          "cancel": 1.0,
+          "walk_k": 0.7,
+          "strikes": [
+            {
+              "t": 0.12,
+              "shape": "cone",
+              "length": 6.0,
+              "angle": 150,
+              "turn": 30,
+              "mul": 0.62,
+              "knock": 0.5
+            },
+            {
+              "t": 0.27,
+              "shape": "cone",
+              "length": 6.0,
+              "angle": 150,
+              "turn": -30,
+              "mul": 0.62,
+              "knock": 0.5
+            },
+            {
+              "t": 0.42,
+              "shape": "cone",
+              "length": 6.0,
+              "angle": 150,
+              "turn": 30,
+              "mul": 0.62,
+              "knock": 0.5
+            },
+            {
+              "t": 0.57,
+              "shape": "cone",
+              "length": 6.0,
+              "angle": 150,
+              "turn": -30,
+              "mul": 0.62,
+              "knock": 0.5
+            },
+            {
+              "t": 0.72,
+              "shape": "cone",
+              "length": 6.0,
+              "angle": 150,
+              "turn": 0,
+              "mul": 0.62,
+              "knock": 0.5
+            },
+            {
+              "t": 0.9,
+              "shape": "circle",
+              "radius": 6.0,
+              "mul": 1.4,
+              "knock": 1.6,
+              "stun": 0.3
+            }
+          ],
+          "desc": "방패가 여덟 장의 빛 판으로 갈라져 몸 둘레를 돈다. 칼을 휘두를 때마다 판 여덟이 같은 쪽으로 날아가 함께 베고, 마지막에 모두 모여 거대한 방패로 닫히며 터진다"
+        },
+        "doldam": {
+          "lv": 15,
+          "name": "불락의 성벽",
+          "rune": "버팀",
+          "gloss": "",
+          "icon": "skill_w",
+          "icon_new": "sns_doldam",
+          "weapon": "sns",
+          "wip": true,
+          "cost": 30.0,
+          "cd": 12.0,
+          "time": 1.12,
+          "adv": 1,
+          "path": "sns.seongbyeokjigi",
+          "cancel": 1.0,
+          "guard": 0.4,
+          "guard_reduce": 1.0,
+          "charge": {
+            "at": 0.3,
+            "max": 2.7
+          },
+          "strikes": [
+            {
+              "t": 0.2,
+              "shape": "cone",
+              "length": 3.0,
+              "angle": 180,
+              "mul": 1.2,
+              "knock": 1.0
+            },
+            {
+              "t": 0.8,
+              "shape": "line",
+              "from": 0.5,
+              "length": 9.0,
+              "width": 7.0,
+              "mul": 4.2,
+              "knock": 3.0,
+              "stun": 0.5,
+              "per_block": 0.2,
+              "block_cap": 8
+            }
+          ],
+          "desc": "방패 뒤로 룬 성벽이 겹겹이 솟아 3초 동안 앞의 모든 공격을 막는다. 막을 때마다 성벽이 한 겹씩 두꺼워지고, 끝에 성벽 전체를 앞으로 쏘아 보낸다"
+        },
+        "bitjang": {
+          "lv": 45,
+          "name": "봉쇄 성채",
+          "rune": "빗장",
+          "gloss": "",
+          "icon": "auto_wave",
+          "icon_new": "sns_bitjang",
+          "weapon": "sns",
+          "wip": true,
+          "cost": 36.0,
+          "cd": 16.0,
+          "time": 1.28,
+          "adv": 2,
+          "path": "sns.seongbyeokjigi",
+          "cancel": 1.0,
+          "strikes": [
+            {
+              "t": 0.3,
+              "shape": "circle",
+              "at": 8.0,
+              "side": 0.0,
+              "radius": 2.0,
+              "mul": 0.25,
+              "knock": 0.6,
+              "look": "gate"
+            },
+            {
+              "t": 0.35,
+              "shape": "circle",
+              "at": 5.66,
+              "side": 5.66,
+              "radius": 2.0,
+              "mul": 0.25,
+              "knock": 0.6,
+              "look": "gate"
+            },
+            {
+              "t": 0.4,
+              "shape": "circle",
+              "at": 0.0,
+              "side": 8.0,
+              "radius": 2.0,
+              "mul": 0.25,
+              "knock": 0.6,
+              "look": "gate"
+            },
+            {
+              "t": 0.45,
+              "shape": "circle",
+              "at": -5.66,
+              "side": 5.66,
+              "radius": 2.0,
+              "mul": 0.25,
+              "knock": 0.6,
+              "look": "gate"
+            },
+            {
+              "t": 0.5,
+              "shape": "circle",
+              "at": -8.0,
+              "side": 0.0,
+              "radius": 2.0,
+              "mul": 0.25,
+              "knock": 0.6,
+              "look": "gate"
+            },
+            {
+              "t": 0.55,
+              "shape": "circle",
+              "at": -5.66,
+              "side": -5.66,
+              "radius": 2.0,
+              "mul": 0.25,
+              "knock": 0.6,
+              "look": "gate"
+            },
+            {
+              "t": 0.6,
+              "shape": "circle",
+              "at": -0.0,
+              "side": -8.0,
+              "radius": 2.0,
+              "mul": 0.25,
+              "knock": 0.6,
+              "look": "gate"
+            },
+            {
+              "t": 0.65,
+              "shape": "circle",
+              "at": 5.66,
+              "side": -5.66,
+              "radius": 2.0,
+              "mul": 0.25,
+              "knock": 0.6,
+              "look": "gate"
+            },
+            {
+              "t": 0.7,
+              "shape": "zone",
+              "kind": "cage",
+              "r": 9.0,
+              "time": 4.0,
+              "tick": 0.5,
+              "mul": 0.3,
+              "slow": 0.6,
+              "end_hit": {
+                "radius": 9.0,
+                "mul": 2.35,
+                "knock": 1.5,
+                "stun": 0.4
+              }
+            }
+          ],
+          "desc": "하늘에서 룬 성문 여덟이 차례로 내리꽂혀 둘레를 잠근다. 4초 동안 안의 적은 나가지 못하고, 성문에서 성문으로 빛줄기가 오가며 벤다. 끝에 여덟 문이 안으로 쓰러진다"
+        },
+        "bitgil": {
+          "lv": 15,
+          "name": "빛길 활강",
+          "rune": "빛길",
+          "gloss": "",
+          "icon": "b_chidaleum",
+          "icon_new": "sns_bitgil",
+          "weapon": "sns",
+          "wip": true,
+          "cost": 30.0,
+          "cd": 12.0,
+          "time": 4.0,
+          "adv": 1,
+          "path": "sns.seonbongkkun",
+          "shape": "spin",
+          "tick": 0.25,
+          "first": 0.2,
+          "move_k": 1.9,
+          "min_time": 0.3,
+          "spin_end": {
+            "hit": 0.2,
+            "total": 0.45
+          },
+          "strikes": [
+            {
+              "t": 0.0,
+              "shape": "circle",
+              "at": 0.8,
+              "radius": 1.8,
+              "mul": 0.1875,
+              "knock": 1.5,
+              "launch": 1.0
+            },
+            {
+              "t": 0.0,
+              "spin_end": true,
+              "shape": "proj",
+              "count": 1,
+              "spread": 0,
+              "speed": 26.0,
+              "range": 10.0,
+              "width": 2.2,
+              "pierce": -1,
+              "mul": 2.4,
+              "knock": 1.2,
+              "style": "spin_blade"
+            }
+          ],
+          "desc": "방패를 발밑에 던져 올라타고 4초 동안 빛의 길을 미끄러져 달린다. 커서로 방향을 틀 수 있고, 부딪힌 적은 공중으로 튀어 오른다. 다시 누르면 방패를 차 올려 앞으로 날린다"
+        },
+        "mulkko": {
+          "lv": 45,
+          "name": "삼연 돌파",
+          "rune": "벼락길",
+          "gloss": "",
+          "icon": "b_chidaleum",
+          "icon_new": "sns_mulkko",
+          "weapon": "sns",
+          "wip": true,
+          "cost": 36.0,
+          "cd": 16.0,
+          "time": 1.28,
+          "adv": 2,
+          "path": "sns.seonbongkkun",
+          "cancel": 1.2,
+          "iframe": 0.6,
+          "zig": {
+            "n": 3,
+            "len": 9.0,
+            "turn": 70.0,
+            "from": 0.08,
+            "seg": 0.18
+          },
+          "strikes": [
+            {
+              "t": 0.64,
+              "shape": "zig",
+              "width": 4.0,
+              "mul": 0.6,
+              "stun": 0.15
+            },
+            {
+              "t": 1.0,
+              "shape": "zig",
+              "width": 4.0,
+              "mul": 1.65,
+              "knock": 1.5,
+              "launch": 1.0,
+              "haste_z": {
+                "kind": "haste",
+                "r": 2.5,
+                "time": 4.0,
+                "haste": 0.3
+              }
+            }
+          ],
+          "desc": "번개처럼 세 번을 꺾어 9m씩 꿰뚫고 지나간다. 꺾은 자리마다 빛 성문이 하나씩 서고, 마지막에 멈추면 세 줄이 한꺼번에 터진다. 지난 길 위에서는 빨라진다"
         }
       },
       "letters": {
@@ -16897,6 +17559,73 @@
           ],
           "desc": "대검을 머리 위로 들어 룬을 모았다가 땅까지 내려벤다. 벤 자리에 룬 원이 새겨지고, 잠시 뒤 한 번 더 크게 터진다. 불씨를 모두 태워 하나에 피해 +12%.",
           "burn": true
+        }
+      },
+      "kits": {
+        "_note": "직업의 무기(12-23 기획서 03 2-2, World.request_weapon). kind = 그릴 무기 모양(없는 모양은 대검으로 빌려 그림 — 연출 전). 새 무기는 wip true로 받는 판에서 빠짐.",
+        "gs": {
+          "name": "대검",
+          "kind": "greatsword"
+        },
+        "sns": {
+          "name": "검과 방패",
+          "kind": "sns",
+          "wip": true,
+          "speed_k": 1.0,
+          "after_block": {
+            "window": 2.0,
+            "k": 1.5
+          },
+          "loadout": {
+            "skill_q": "hwimori",
+            "skill_w": "dolpalmae"
+          },
+          "combo": {
+            "_note": "검과 방패 평타(시트 02 무기_평타 sns.hit1~3, 12-23): 칼로 짧게 가로 베기 · 방패로 앞을 침 · 방패를 치우며 깊이 찌름. 대검보다 빠르고(한 바퀴 1.37초) 좁음(2.8m 110°). 룬빛은 대검 평타와 초당 같게.",
+            "chain_window": 0.5,
+            "approach": 0.85,
+            "rune_gain": 15,
+            "rune_extra": 3,
+            "rune_max": 25,
+            "hits": [
+              {
+                "name": "칼로 짧게 가로 베기",
+                "windup": 0.24,
+                "active": 0.08,
+                "recovery": 0.18,
+                "chain_at": 0.1,
+                "range": 2.8,
+                "arc": 110,
+                "mul": 1.43,
+                "knock": 0.0,
+                "step": 0.25
+              },
+              {
+                "name": "방패로 앞을 침",
+                "windup": 0.23,
+                "active": 0.08,
+                "recovery": 0.16,
+                "chain_at": 0.1,
+                "range": 2.8,
+                "arc": 110,
+                "mul": 1.54,
+                "knock": 0.0,
+                "step": 0.2
+              },
+              {
+                "name": "방패를 치우며 깊이 찌름",
+                "windup": 0.38,
+                "active": 0.08,
+                "recovery": 0.4,
+                "chain_at": 0.22,
+                "range": 2.8,
+                "arc": 110,
+                "mul": 2.59,
+                "knock": 0.9,
+                "step": 0.35
+              }
+            ]
+          }
         }
       }
     },

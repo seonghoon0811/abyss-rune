@@ -1189,6 +1189,7 @@ func _resolve_player_strike() -> void:
 			killed += 1
 			_on_kill(e, dir)
 	inter.strike(self, "cone", player.pos, player.swing_dir, Vector2.ZERO, Vector2.ZERO, rng_m + player.radius, half, 1)
+	combat.wall_struck(player.pos + player.swing_dir * rng_m * 0.5, rng_m * 0.5 + player.radius, &"combo")   # 천벽: 평타도 벽을 쏟음
 	if hit_n > 0:
 		player.add_ember(1)
 		var cb := data.section("combo")
@@ -2237,6 +2238,28 @@ func _resolve_skill_strike() -> void:
 			"from": player.pos, "to": player.pos, "center": player.pos, "radius": float(p.get("r1", 6.0)), "shape": shp, "hits": 0,
 			"kills": 0, "reset": false, "aim": player.skill_to, "look": str(p.get("look", ""))})
 		return
+	if shp == "zig":   # 꺾어 달린 길(검과 방패 삼연 돌파): 마디마다 띠 판정(한 마디에 한 적 한 번) · 꺾인 자리에 빠르기 바닥
+		var zp := player.zig_pts.duplicate()
+		if zp.size() > 0 and (zp[zp.size() - 1] as Vector2).distance_to(player.pos) > 0.3:
+			zp.append(player.pos)
+		var zh := 0
+		var zk := 0
+		mods.ctx = {"i": i, "last": i == int(def.get("last_i", -1))}
+		for zi in range(zp.size() - 1):
+			var q: Dictionary = p.duplicate()
+			q["shape"] = "seg"
+			q["pa"] = zp[zi]
+			q["pb"] = zp[zi + 1]
+			var zr := strike_area(q, zp[zi], ((zp[zi + 1] as Vector2) - (zp[zi] as Vector2)).normalized(), "skill", key, {})
+			zh += int(zr["hits"])
+			zk += int(zr["kills"])
+			if p.get("haste_z") is Dictionary:
+				combat.add_zone(p["haste_z"], ((zp[zi] as Vector2) + (zp[zi + 1] as Vector2)) * 0.5, "skill", key)
+		mods.ctx = {}
+		events.push(&"skill_strike", {"key": key, "i": i, "tick": player.skill_tick_n, "pos": player.pos, "dir": player.skill_dir,
+			"from": zp[0] if zp.size() > 0 else player.pos, "to": player.pos, "center": player.pos, "radius": float(p.get("width", 4.0)) * 0.5,
+			"shape": shp, "hits": zh, "kills": zk, "reset": false, "aim": player.skill_to, "pts": zp})
+		return
 	if shp == "storm":   # 멸망의 화살비(g1.3.297 활 전직 빗발꾼 둘째): 하늘이 어두워진 뒤 화살 물결 → 가장 센 적에게 기둥 화살
 		mods.storm(p, player.pos, player.skill_dir, key)
 		events.push(&"skill_strike", {"key": key, "i": i, "tick": player.skill_tick_n, "pos": player.pos, "dir": player.skill_dir,
@@ -2276,6 +2299,9 @@ func _resolve_skill_strike() -> void:
 		return
 	var sdir := player.skill_dir.rotated(deg_to_rad(float(p.get("turn", 0.0))))   # 갈라진 판정(룬 변형 갈라짐)은 옆으로 틀어 침
 	var sp := p
+	if p.get("no_block") is Dictionary and player.guard_hits == 0:   # 되치기: 막지 못하면 칼이 절반 길이
+		sp = p.duplicate()
+		sp.merge(p["no_block"], true)
 	if def.has("spin_grow") and str(def.get("shape", "")) == "spin" and not bool(p.get("spin_end", false)):   # 번지는 불폭풍: 돌수록 넓어짐
 		sp = p.duplicate()
 		var u := clampf(player.act_t / maxf(float(def.get("time", 2.0)), 0.1), 0.0, 1.0)
@@ -2577,6 +2603,8 @@ func strike_area(p: Dictionary, origin: Vector2, dir: Vector2, src: String, key:
 			b = center
 			reach = float(p.get("radius", 3.0))
 	var query_r := a.distance_to(b) * 0.5 + reach + 1.5
+	if combat != null and (src == "combo" or src == "skill"):   # 천벽: 내 공격이 빛의 벽에 닿으면 그 부분이 앞으로 쏟아짐
+		combat.wall_struck(center, a.distance_to(b) * 0.5 + reach, key)
 	var slow_k := float(p.get("slow", 0.0))
 	if read and combat != null:
 		combat.read_glyphs_in(center, a.distance_to(b) * 0.5 + reach, key)
@@ -2612,6 +2640,8 @@ func strike_area(p: Dictionary, origin: Vector2, dir: Vector2, src: String, key:
 			amount *= player.burn_k   # 불씨를 태운 무거운 기술
 			if player.guard_hits > 0 and float(p.get("counter_k", 0.0)) > 0.0:
 				amount *= float(p["counter_k"])   # 잿빛 방벽: 버틴 뒤 받아치기
+			if float(p.get("per_block", 0.0)) > 0.0:   # 불락의 성벽: 막은 만큼 두꺼워진 성벽
+				amount *= 1.0 + float(p["per_block"]) * float(mini(player.guard_hits, int(p.get("block_cap", 8))))
 		var away := e.pos - from_pt
 		if shape == "line" or shape == "path" or shape == "stroke" or shape == "seg":   # 띠에 맞으면 앞으로 밀리며 옆으로 비킨다
 			away = dir * 0.6 + (away.normalized() if away.length_squared() > 1e-6 else Vector2.ZERO) * 0.4
@@ -3150,7 +3180,10 @@ func _tick_shots() -> void:
 		var end := ""
 		# 몸에 닿음: 이번 칸에 지나간 선분과 주인공 원(대시 무적이면 그대로 지나감)
 		var r := float(s["r"]) + player.radius
-		if player.act != Player.Act.DOWN and Geometry2D.get_closest_point_to_segment(player.pos, p, nxt).distance_to(player.pos) <= r:
+		var walled := combat.wall_stops(p, nxt)   # 천벽: 빛의 벽이 탄을 막음(벽 뒤의 몸까지 오지 않음)
+		if walled:
+			end = "wall"
+		if not walled and player.act != Player.Act.DOWN and Geometry2D.get_closest_point_to_segment(player.pos, p, nxt).distance_to(player.pos) <= r:
 			if player.take_hit(float(s["dmg"])):
 				events.push(&"player_hurt", {"dmg": float(s["dmg"]), "from": p, "hp": player.hp})
 				if player.act == Player.Act.DOWN:

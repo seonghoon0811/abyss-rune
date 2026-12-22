@@ -42,17 +42,20 @@ func _wait(w: World, secs: float) -> void:
 		w.step(PlayerCmd.new())
 
 
-## 무기를 적지 않은 지금 판: 세 직업 모두 이전과 같은 기술 묶음·처음 칸(틀만 들어가고 바뀐 것 없음).
+## 처음 쥔 무기(직업 무기)의 기술 묶음·처음 칸은 이전과 같다 — 새 무기 기술(weapon이 다른 것)만 빠짐.
 func test_no_kits_same_as_before() -> void:
 	var d := default_data()
 	for cid: String in ["berserker", "hunter", "mage"]:
-		eq(d.kits(cid).size(), 0, "%s: 아직 무기 목록 없음" % cid)
-		eq(d.weapon(cid), str(d.class_info(cid)["weapon"]), "%s: 쥔 무기 = 직업 무기" % cid)
+		var k0 := d.kits(cid).get(d.weapon(cid), {}) as Dictionary
+		check(d.weapon(cid) == str(d.class_info(cid)["weapon"]) or str(k0.get("kind", "")) == str(d.class_info(cid)["weapon"]),
+			"%s: 처음 쥔 무기 = 직업 무기(%s)" % [cid, d.weapon(cid)])
 		var arts: Dictionary = d.class_info(cid)["arts"]
 		var pool := d.skill_pool(cid)
 		for id: String in arts:
 			if arts[id] is Dictionary:
-				check(pool.has(id), "%s: 몸 기술 %s 그대로" % [cid, id])
+				var mine := str((arts[id] as Dictionary).get("weapon", d.default_weapon(cid))) == d.default_weapon(cid)
+				check(pool.has(id) == mine, "%s: 몸 기술 %s %s" % [cid, id, "그대로" if mine else "다른 무기 것이라 빠짐"])
+		eq(str(d.loadout(cid)["skill_q"]), str(d.class_info(cid)["loadout"]["skill_q"]), "%s: 처음 Q 그대로" % cid)
 	d.class_id = "berserker"
 	var w := World.new(d, 1, "test_open")
 	eq(w.request_weapon("tk"), "없는 무기", "없는 무기는 못 바꿈")

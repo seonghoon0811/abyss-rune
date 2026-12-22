@@ -1,0 +1,345 @@
+extends TestCase
+## 검과 방패(파수꾼 둘째 무기, 12-23 — 시트 02 무기_기술 sns.* · 무기_평타 sns.hit1~3 · redesign/02_sns) 기술 열둘의 규칙.
+## 몸 기술 여덟(성광 연격·파쇄 원반·반격의 섬광·성문 돌진·천벽·백광 천격·거인의 방패·백벽 검무) + 전직 넷
+## (성벽지기 불락의 성벽·봉쇄 성채, 선봉꾼 빛길 활강·삼연 돌파). 무기 바꾸기 틀(g1.3.322) 위에서 kits.sns로 쥔다.
+## 새 규칙: 막기(guard)와 막은 직후 몸 기술이 불씨를 태워 1.5배 · 막지 못하면 짧아지는 칼(no_block) · 막은 만큼 두꺼워지는 성벽(per_block) ·
+## 탄을 막고 내 공격에 쏟아지는 빛의 벽(zone.wall) · 다 튀고 돌아와 받는 방패(proj.catch) · 꺾어 달리기(zig).
+## 연출 전: 방패 모델·동작·이펙트·소리가 없어 대검 것을 빌린다 → wip로 받는 판에서 빠짐. 판정·수치만 잰다.
+
+const IDS := ["hwimori", "dolpalmae", "doechigi", "milmul", "barammaki", "songgot", "dadeumi", "moli", "doldam", "bitjang", "bitgil", "mulkko"]
+
+
+func _data() -> GameData:
+	var d := default_data()
+	d.class_id = "berserker"
+	return d
+
+
+func _world() -> World:
+	var w := World.new(_data(), 1, "test_open")
+	w.player.rune_regen = 0.0
+	w.player.crit = 0.0
+	w.auto_on = false
+	w.player.since_fight = 99.0
+	w.set_weapon("sns")
+	w.player.rune = w.player.rune_max
+	return w
+
+
+func _cmd(cursor: Vector2, key: StringName = &"") -> PlayerCmd:
+	var c := PlayerCmd.new()
+	c.cursor = cursor
+	if key != &"":
+		c.presses[key] = true
+	return c
+
+
+func _run(w: World, cmd: PlayerCmd, seconds: float) -> Array[Dictionary]:
+	var evs: Array[Dictionary] = []
+	for i in int(seconds / w.dt):
+		w.step(cmd)
+		cmd.clear_presses()
+		for e in w.events.drain():
+			evs.append(e)
+	return evs
+
+
+func _dummy(w: World, at: Vector2, hp := 50000.0) -> Enemy:
+	var e := w.add_enemy("dummy", at)
+	e.aggro = 0.0
+	e.hp_max = hp
+	e.hp = hp
+	return e
+
+
+func _of(evs: Array[Dictionary], kind: StringName) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for e in evs:
+		if e["kind"] == kind:
+			out.append(e)
+	return out
+
+
+func _subs(evs: Array[Dictionary], sub: String) -> Array[Dictionary]:
+	return _of(evs, &"delayed_strike").filter(func(e: Dictionary) -> bool: return str(e.get("sub", "")) == sub)
+
+
+func _dmg_to(evs: Array[Dictionary], e: Enemy) -> float:
+	var s := 0.0
+	for ev in _of(evs, &"hit"):
+		if int(ev["id"]) == e.id:
+			s += float(ev["dmg"])
+	return s
+
+
+## W에 끼움(레벨 45, 전직 기술이면 그 갈래).
+func _form(w: World, id: String) -> void:
+	var g := w.player.growth
+	var pool := w.data.skill_pool()
+	g.set_open_all(false)
+	g.level = 45
+	g.path = str((pool.get(id, {}) as Dictionary).get("path", ""))
+	g.learned[id] = 1
+	check(w.player.equip_skill(&"skill_w", id), "W에 %s" % id)
+	w.player.rebuild_skills()
+	w.player.rune = w.player.rune_max
+
+
+## 한 적이 다 맞는 합(이 무기에서 쓰는 모양만).
+func _sum(a: Dictionary) -> float:
+	var s := 0.0
+	var st: Array = a["strikes"]
+	if str(a.get("shape", "")) == "spin":
+		var ticks := floorf((float(a["time"]) - float(a.get("first", 0.08))) / float(a["tick"]) + 1e-6) + 1.0
+		for sp: Dictionary in st:
+			s += float(sp["mul"]) * (1.0 if bool(sp.get("spin_end", false)) else ticks)
+		return s
+	for sp: Dictionary in st:
+		match str(sp.get("shape", "circle")):
+			"proj":
+				s += float(sp["mul"]) * float(int(sp.get("bounce", 0)) + 1) + float((sp.get("catch", {}) as Dictionary).get("mul", 0.0))
+			"zone":
+				if float(sp.get("tick", 0.0)) > 0.0:
+					s += float(sp.get("mul", 0.0)) * floorf(float(sp["time"]) / float(sp["tick"]) + 1e-6)
+				s += float((sp.get("end_hit", {}) as Dictionary).get("mul", 0.0))
+				var wl: Dictionary = sp.get("wall", {})
+				if not wl.is_empty():
+					s += float(wl["shatter"]["mul"]) * float(wl.get("n", 3))
+			"zig":
+				s += float(sp["mul"]) * float(a["zig"]["n"])
+			_:
+				s += float(sp.get("mul", 0.0))
+	return s
+
+
+# ------------------------------------------------------------------ 표
+
+## 시트 02 무기_기술(열리는 레벨·룬빛·대기·시간·피해 합) · 갈래 · 무기 · 연출 전 표시 · 빌린 동작 칸 · 처음 칸 · 평타.
+func test_sns_table() -> void:
+	var d := _data()
+	d.weapon_id = "sns"
+	var pool := d.skill_pool()
+	var paths: Dictionary = d.balance["growth"]["paths"]
+	for row: Array in [["hwimori", 1, 24, 0.4, 1.76, 4.13, ""], ["dolpalmae", 3, 15, 6.0, 0.8, 3.75, ""], ["doechigi", 3, 20, 5.0, 0.8, 3.3, ""],
+			["milmul", 5, 18, 7.0, 0.76, 2.85, ""], ["barammaki", 7, 22, 6.0, 0.92, 3.45, ""], ["songgot", 10, 26, 8.0, 1.04, 4.43, ""],
+			["dadeumi", 13, 30, 10.0, 1.16, 5.7, ""], ["moli", 16, 28, 9.0, 1.08, 4.5, ""],
+			["doldam", 15, 30, 12.0, 1.12, 5.4, "sns.seongbyeokjigi/1"], ["bitjang", 45, 36, 16.0, 1.28, 6.75, "sns.seongbyeokjigi/2"],
+			["bitgil", 15, 30, 12.0, 4.0, 5.4, "sns.seonbongkkun/1"], ["mulkko", 45, 36, 16.0, 1.28, 6.75, "sns.seonbongkkun/2"]]:
+		var id := str(row[0])
+		check(pool.has(id), "%s 검과 방패 기술에 있음" % id)
+		var a: Dictionary = pool.get(id, {})
+		check(int(a.get("lv", 0)) == int(row[1]) and int(a.get("cost", 0)) == int(row[2]) and absf(float(a.get("cd", 0.0)) - float(row[3])) < 0.01,
+			"%s: 레벨 %d · 룬빛 %d · 대기 %.1f" % [id, row[1], row[2], row[3]])
+		check(absf(float(a.get("time", 0.0)) - float(row[4])) < 0.01, "%s: 시간 %.2f" % [id, row[4]])
+		near(_sum(a), float(row[5]), 0.011, "%s: 한 적이 다 맞는 합 = 시트" % id)
+		check(str(a.get("weapon", "")) == "sns" and bool(a.get("wip", false)), "%s: 검과 방패 · 연출 전(wip)" % id)
+		check(str(a.get("icon_new", "")) != "" and str(a.get("desc", "")) != "", "%s: 새 그림 이름 · 설명" % id)
+		check(ActorView.SKILL_CLIPS.has(StringName(id)), "%s: 동작 칸(빌림)" % id)
+		if str(row[6]) != "":
+			var pid := str(row[6]).get_slice("/", 0)
+			var n := int(str(row[6]).get_slice("/", 1))
+			check(str(a.get("path", "")) == pid and int(a.get("adv", 0)) == n, "%s: 갈래 %s %d" % [id, pid, n])
+			check(str((paths[pid] as Dictionary)["adv%d" % n]) == id, "%s: 갈래 표의 adv%d" % [id, n])
+		if a.has("cancel"):
+			var last := 0.0
+			for sp: Dictionary in a["strikes"]:
+				last = maxf(last, float(sp.get("t", 0.0)))
+			check(float(a["cancel"]) > last, "%s: 끊기 %.2f > 마지막 판정 %.2f" % [id, a["cancel"], last])
+	eq(pool.keys().filter(func(k: String) -> bool: return str(pool[k].get("kind", "")) == "art").size(), 12, "검과 방패 몸·전직 기술 열둘(대검 기술 없음)")
+	check(not pool.has("hoeri") and pool.has("jat"), "대검 회리는 없고 E 글자는 함께")
+	var lo := d.loadout()
+	eq(str(lo["skill_q"]), "hwimori", "처음 Q = 성광 연격")
+	eq(str(lo["skill_w"]), "dolpalmae", "처음 W = 파쇄 원반")
+	var hits: Array = d.section("combo")["hits"]
+	eq(hits.size(), 3, "평타 세 타")
+	for i in 3:
+		near(float(hits[i]["range"]), 2.8, 0.001, "평타 %d타 2.8m" % (i + 1))
+		eq(int(hits[i]["arc"]), 110, "평타 %d타 110°" % (i + 1))
+	near(float(hits[0]["mul"]) + float(hits[1]["mul"]) + float(hits[2]["mul"]), 1.43 + 1.54 + 2.59, 0.001, "평타 배수 = 시트")
+
+
+## 받는 판(wip 꺼짐): 검과 방패 무기·기술이 없다.
+func test_shipped_has_no_sns() -> void:
+	var was := GameData.wip_force
+	GameData.wip_force = false
+	var d := GameData.load_default()
+	GameData.wip_force = was
+	check(d.kits("berserker").has("gs") and not d.kits("berserker").has("sns"), "받는 판: 대검만")
+	for id: String in IDS:
+		check(not (d.balance["classes"]["berserker"]["arts"] as Dictionary).has(id), "받는 판: %s 없음" % id)
+	d.class_id = "berserker"
+	var w := World.new(d, 1, "test_open")
+	w.player.since_fight = 99.0
+	eq(w.request_weapon("sns"), "없는 무기", "받는 판: 검과 방패로 못 바꿈")
+
+
+## 열둘 모두 오류 없이 써서 앞의 허수아비를 맞힌다.
+func test_every_sns_art_casts() -> void:
+	for id: String in IDS:
+		var w := _world()
+		_form(w, id)
+		var foes: Array[Enemy] = []
+		for at: Vector2 in [Vector2(3, 0), Vector2(5, 1), Vector2(7, -1), Vector2(9, 0)]:
+			foes.append(_dummy(w, w.player.pos + at))
+		var evs := _run(w, _cmd(w.player.pos + Vector2(6, 0), &"skill_w"), 5.5)
+		var n := _of(evs, &"hit").size()
+		check(n > 0, "%s: 써서 맞힘(%d)" % [id, n])
+		check(_of(evs, &"skill_strike").size() + _of(evs, &"proj_fire").size() > 0, "%s: 판정이 나감" % id)
+
+
+# ------------------------------------------------------------------ 막기
+
+## 반격의 섬광: 막으면 7m 칼, 막지 못하면 절반(3.5m). 막은 피해는 85% 줄어듦.
+func test_doechigi_block_and_short_blade() -> void:
+	var w := _world()
+	_form(w, "doechigi")
+	var far := _dummy(w, w.player.pos + Vector2(6.0, 0))
+	var near_e := _dummy(w, w.player.pos + Vector2(2.5, 0))
+	var evs := _run(w, _cmd(w.player.pos + Vector2(6, 0), &"skill_w"), 1.0)
+	check(_dmg_to(evs, near_e) > 0.0, "막지 않음: 2.5m 적은 맞음")
+	eq(_dmg_to(evs, far), 0.0, "막지 않음: 6m 적은 안 닿음(칼 절반)")
+	var w2 := _world()
+	_form(w2, "doechigi")
+	var far2 := _dummy(w2, w2.player.pos + Vector2(6.0, 0))
+	var cmd := _cmd(w2.player.pos + Vector2(6, 0), &"skill_w")
+	var evs2 := _run(w2, cmd, 0.1)
+	var hp0 := w2.player.hp
+	w2.player.take_hit(100.0)
+	check(hp0 - w2.player.hp <= 100.0 * 0.15 + 0.01, "막은 피해 85%% 줄어듦 (%.1f)" % (hp0 - w2.player.hp))
+	eq(w2.player.guard_hits, 1, "막은 수 1")
+	evs2.append_array(_run(w2, cmd, 1.0))
+	check(_dmg_to(evs2, far2) > 0.0, "막음: 6m 적도 7m 칼에 맞음")
+
+
+## 막은 직후 2초 안에 쓰는 몸 기술은 불씨를 다 태워 1.5배, 지나면 보통.
+func test_after_block_burns_embers() -> void:
+	var w := _world()
+	_form(w, "doechigi")
+	var cmd := _cmd(w.player.pos + Vector2(6, 0), &"skill_w")
+	_run(w, cmd, 0.1)
+	w.player.take_hit(50.0)
+	check(w.player.embers > 0, "막으면 불씨가 참(%d)" % w.player.embers)
+	_run(w, _cmd(w.player.pos + Vector2(6, 0)), 0.9)
+	for k: StringName in w.player.skill_cd:
+		w.player.skill_cd[k] = 0.0
+	w.player.rune = w.player.rune_max
+	_run(w, _cmd(w.player.pos + Vector2(6, 0), &"skill_q"), 0.1)
+	eq(w.player.skill_key, &"skill_q", "막은 뒤 Q(성광 연격)")
+	near(w.player.burn_k, 1.5, 0.001, "막은 직후: 피해 1.5배")
+	eq(w.player.embers, 0, "불씨를 다 태움")
+	var w2 := _world()
+	_form(w2, "doechigi")
+	var c2 := _cmd(w2.player.pos + Vector2(6, 0), &"skill_w")
+	_run(w2, c2, 0.1)
+	w2.player.take_hit(50.0)
+	_run(w2, _cmd(w2.player.pos + Vector2(6, 0)), 2.6)
+	for k: StringName in w2.player.skill_cd:
+		w2.player.skill_cd[k] = 0.0
+	_run(w2, _cmd(w2.player.pos + Vector2(6, 0), &"skill_q"), 0.1)
+	near(w2.player.burn_k, 1.0, 0.001, "2초가 지나면 보통")
+
+
+## 불락의 성벽: 누르고 있는 동안 막고(피해 없음), 막은 만큼 끝의 성벽이 세다(한 번에 +20%).
+func test_doldam_holds_and_grows() -> void:
+	var dmg := []
+	for blocks: int in [0, 3]:
+		var w := _world()
+		_form(w, "doldam")
+		var e := _dummy(w, w.player.pos + Vector2(6.0, 0))
+		var cmd := _cmd(w.player.pos + Vector2(6, 0), &"skill_w")
+		cmd.holds[&"skill_w"] = true
+		var evs := _run(w, cmd, 0.5)
+		var hp0 := w.player.hp
+		for k in blocks:
+			w.player.take_hit(80.0)
+		eq(w.player.hp, hp0, "막는 동안 피해 없음(%d번)" % blocks)
+		evs.append_array(_run(w, cmd, 1.0))
+		cmd.holds.clear()
+		evs.append_array(_run(w, cmd, 1.6))
+		dmg.append(_dmg_to(evs, e))
+	check(float(dmg[0]) > 0.0, "막지 않아도 성벽은 나감")
+	near(float(dmg[1]) / maxf(float(dmg[0]), 1.0), 1.6, 0.05, "세 번 막으면 끝 성벽 1.6배(6m 적은 끝 성벽만 맞음)")
+
+
+# ------------------------------------------------------------------ 벽·방패·달리기
+
+## 천벽: 빛의 벽이 적 탄을 막고, 내 공격이 벽에 닿으면 앞으로 쏟아진다(세 번까지).
+func test_wall_blocks_shots_and_shatters() -> void:
+	var w := _world()
+	_form(w, "barammaki")
+	var e := _dummy(w, w.player.pos + Vector2(6.0, 0))
+	_run(w, _cmd(w.player.pos + Vector2(6, 0), &"skill_w"), 0.7)
+	var walls: Array = w.combat.zones.filter(func(z: Dictionary) -> bool: return not (z["wall"] as Dictionary).is_empty())
+	eq(walls.size(), 1, "벽 하나")
+	var hp0 := w.player.hp
+	var at: Vector2 = w.player.pos + Vector2(5.0, 0.3)
+	w.shots.append({"id": 999, "from": e.id, "kind": "dummy", "pos": at, "prev": at, "vel": Vector2(-14, 0), "r": 0.25, "dmg": 40.0,
+		"life": 1.6, "fly": false})
+	var evs := _run(w, _cmd(w.player.pos + Vector2(6, 0)), 0.6)
+	eq(w.player.hp, hp0, "벽 뒤에선 탄을 안 맞음")
+	check(_of(evs, &"shot_end").any(func(s: Dictionary) -> bool: return str(s["why"]) == "wall"), "탄이 벽에 막힘")
+	var c := _cmd(w.player.pos + Vector2(6, 0))
+	c.attack_pressed = true
+	c.attack_held = true
+	var evs2 := _run(w, c, 2.0)
+	var sh := _subs(evs2, "wall_shatter")
+	check(sh.size() >= 1 and sh.size() <= 3, "평타가 벽에 닿아 쏟아짐(%d번, 셋까지)" % sh.size())
+	check(_dmg_to(evs2, e) > 0.0, "쏟아진 조각이 6m 적을 맞힘")
+
+
+## 파쇄 원반: 적 사이를 튀고, 손으로 돌아와 받는 순간 둘레 충격.
+func test_shield_bounces_and_catch() -> void:
+	var w := _world()
+	_form(w, "dolpalmae")
+	for at: Vector2 in [Vector2(4, 0), Vector2(6, 2), Vector2(8, -1), Vector2(2.0, 1.2)]:
+		_dummy(w, w.player.pos + at)
+	var evs := _run(w, _cmd(w.player.pos + Vector2(6, 0), &"skill_w"), 3.0)
+	check(_of(evs, &"proj_bounce").size() >= 2, "튐 %d번" % _of(evs, &"proj_bounce").size())
+	check(_of(evs, &"proj_end").any(func(p: Dictionary) -> bool: return bool(p.get("caught", false))), "손으로 돌아옴")
+	var ct := _subs(evs, "catch")
+	check(ct.size() == 1 and int(ct[0]["hits"]) >= 1, "받는 순간 둘레 충격(2m 적이 맞음)")
+
+
+## 삼연 돌파: 세 번 꺾어 달려 마디 넷을 남기고, 두 판정이 마디마다 나가며 꺾인 자리에 빠르기 바닥.
+func test_mulkko_zigzag() -> void:
+	var w := _world()
+	_form(w, "mulkko")
+	var p0 := w.player.pos
+	for at: Vector2 in [Vector2(4, 2), Vector2(12, -2), Vector2(18, 2)]:
+		_dummy(w, p0 + at)
+	var evs := _run(w, _cmd(p0 + Vector2(20, 0), &"skill_w"), 1.6)
+	eq(w.player.zig_pts.size(), 4, "꺾인 자리 넷(마디 셋)")
+	var ahead := (w.player.pos - p0).dot(Vector2.RIGHT)
+	check(ahead > 15.0, "앞으로 나아감(%.1fm)" % ahead)
+	var zs := _of(evs, &"skill_strike").filter(func(s: Dictionary) -> bool: return str(s["shape"]) == "zig")
+	eq(zs.size(), 2, "지나며 한 번 · 터지며 한 번")
+	check(int(zs[1]["hits"]) >= 2, "터질 때 여럿(%d)" % int(zs[1]["hits"]))
+	eq(w.combat.zones.filter(func(z: Dictionary) -> bool: return str(z["kind"]) == "haste").size(), 3, "빠르기 바닥 셋")
+
+
+## 빛길 활강: 4초 동안 커서 쪽으로 빠르게 달리며 부딪힌 적을 띄우고, 끝에 방패를 앞으로 찬다.
+func test_bitgil_ride() -> void:
+	var w := _world()
+	_form(w, "bitgil")
+	var p0 := w.player.pos
+	_dummy(w, p0 + Vector2(6, 0.8))
+	var cmd := _cmd(p0 + Vector2(25, 0), &"skill_w")
+	var evs := _run(w, cmd, 1.2)
+	var went := (w.player.pos - p0).dot(Vector2.RIGHT)
+	check(went > w.player.speed * 1.0 * 1.6, "1.2초에 걷는 것보다 빨리 달림(%.1fm, 걸음 %.1fm/s)" % [went, w.player.speed])
+	evs.append_array(_run(w, cmd, 3.6))
+	check(_of(evs, &"hit").size() >= 1, "부딪힌 적이 맞음")
+	check(_of(evs, &"proj_fire").size() == 1, "끝에 방패를 찬다")
+
+
+## 봉쇄 성채: 성문 여덟이 둘레에 떨어지고, 4초 가둔 뒤 안으로 쓰러지며 크게.
+func test_bitjang_cage() -> void:
+	var w := _world()
+	_form(w, "bitjang")
+	var e := _dummy(w, w.player.pos + Vector2(5, 0))
+	var evs := _run(w, _cmd(w.player.pos + Vector2(5, 0), &"skill_w"), 5.6)
+	var gates := _of(evs, &"skill_strike").filter(func(s: Dictionary) -> bool: return str(s.get("look", "")) == "gate")
+	eq(gates.size(), 8, "성문 여덟")
+	check(_of(evs, &"zone_tick").size() >= 7, "가둔 동안 빛줄기(%d)" % _of(evs, &"zone_tick").size())
+	check(_subs(evs, "zone_end_hit").size() == 1, "끝에 쓰러지며 한 번")
+	check(_dmg_to(evs, e) > 0.0, "안의 적이 맞음")
