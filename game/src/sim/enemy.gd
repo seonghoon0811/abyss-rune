@@ -537,9 +537,9 @@ func _tick(dt: float, w: World) -> void:
 			if hurt_t <= 0.0:
 				_enter(State.CHASE)
 		State.RETURN:
-			# 돌아가는 길에 곁을 지나가면 다시 쫓는다(g1.3.217 — 예전엔 집에 닿을 때까지 나를 못 본 척했다)
+			# 돌아가는 길에 곁을 지나가면 다시 쫓는다(g1.3.226 — 예전엔 집에 닿을 때까지 나를 못 본 척했다)
 			if pl.alive and state_t > 1.5 and dist < aggro * 0.7 and pos.distance_to(home) < leash * 0.7 and not w.in_safe(pl.pos) \
-					and not w.kindle.calms(self, w) and _senses(dist, dt, w):
+					and not w.kindle.calms(self, w) and w.can_wake(pack) and _senses(dist, dt, w):
 				_enter(State.CHASE)
 			elif pos.distance_to(home) < 1.0:
 				hp = hp_max
@@ -553,7 +553,7 @@ func _tick(dt: float, w: World) -> void:
 				_revive()
 
 
-## 알아챔(g1.3.217, 성훈 님 12-22 15:58 「몬스터들도 나를 인식하고 오지 않아」): 예전엔 걷는 길이 곧게 뚫려야만 봐서,
+## 알아챔(g1.3.226, 성훈 님 12-22 15:58 「몬스터들도 나를 인식하고 오지 않아」): 예전엔 걷는 길이 곧게 뚫려야만 봐서,
 ## 돌담·상자 하나 너머 몇 걸음 거리의 무리가 서 있기만 했다. 이제 셋 중 하나면 알아챈다.
 ##   곧게 보임 · 낮은 물건만 사이에 있음(돌아가는 길이 거의 곧음) · 가까운 발소리(HEAR m 안, 돌아올 길이 있음)
 const HEAR := 6.0
@@ -570,7 +570,7 @@ func _senses(dist: float, dt: float, w: World) -> bool:
 	return way >= 0.0 and way <= (HEAR_PATH if dist < HEAR else (dist + radius + w.player.radius) * 1.35)
 
 
-## 길이 막혀 제자리에 선 몸을 풀어 준다(g1.3.217): 다가가야 하는데 STUCK초 동안 못 움직이면 옆으로 자리를 옮겨 보고,
+## 길이 막혀 제자리에 선 몸을 풀어 준다(g1.3.226): 다가가야 하는데 STUCK초 동안 못 움직이면 옆으로 자리를 옮겨 보고,
 ## 세 번 그래도 안 되면 집으로 물러난다(멍하니 서 있지 않는다).
 const STUCK := 1.6
 var _stuck_t := 0.0
@@ -625,6 +625,8 @@ func _chase(dist: float, to_pl: Vector2, dt: float, w: World) -> void:
 		var may := cd_t <= 0.0 and (not swarm or turn)
 		if may and turns and dist > near_d + RuneTurns.NEAR:
 			may = _has_attack(dist) and w.turns.ask(self, w)
+		if may and dist > near_d and not w.nav.line_clear(pos, w.player.pos):
+			may = false   # 뛰어드는 공격은 담 너머로 하지 않는다
 		if may and _try_attack(w, dist, to_pl):
 			if turns:
 				w.turns.light(self, w)
@@ -687,6 +689,8 @@ func _wait_turn(dist: float, to_pl: Vector2, r: float, clear: bool, dt: float, w
 			return false
 	elif dist > (r + RuneTurns.NEAR if cd_t <= 0.0 else 4.5):
 		return false
+	elif dist > r and not w.nav.line_clear(pos, w.player.pos):
+		return false   # 사이에 담이 있으면 거기서 차례를 기다리지 않고 돌아서 온다(g1.3.226)
 	if cd_t <= 0.0 and _near_t >= settle and w.turns.ask(self, w):
 		return false
 	_wait_t -= dt

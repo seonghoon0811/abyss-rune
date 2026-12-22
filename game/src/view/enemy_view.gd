@@ -242,7 +242,7 @@ func render(alpha: float, delta: float, dist: float, cam_basis: Basis) -> void:
 	_update_bar(cam_basis, delta)
 
 
-## 땅에서 일어남(큰 무리, g1.3.218): 땅 밑에서 제 높이로 올라온다.
+## 땅에서 일어남(큰 무리, g1.3.227): 땅 밑에서 제 높이로 올라온다.
 func _rise_y(e: Enemy) -> float:
 	if e.state != Enemy.State.RISE:
 		return 0.0
@@ -250,7 +250,7 @@ func _rise_y(e: Enemy) -> float:
 	return -e.height * scale_k * 0.85 * pow(1.0 - f, 1.6)
 
 
-## 켜진 룬(g1.3.217): 준비 동작 동안 발에서 머리로 빛이 차오르고, 치는 순간 꺼진다. 맞아 끊기면 잠깐 사그라진다.
+## 켜진 룬(g1.3.226): 준비 동작 동안 발에서 머리로 빛이 차오르고, 치는 순간 꺼진다. 맞아 끊기면 잠깐 사그라진다.
 func _render_rune(delta: float) -> void:
 	var e := enemy
 	if e.turns and e.state == Enemy.State.WINDUP:

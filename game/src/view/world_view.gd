@@ -1034,7 +1034,7 @@ var _hush_k := 0.0
 var _ember_t := 0.0
 
 
-## 빛 끊기(g1.3.217): 끊긴 자리에서 빛이 터지고, 이웃에게 빛줄기가 건너간다.
+## 빛 끊기(g1.3.226): 끊긴 자리에서 빛이 터지고, 이웃에게 빛줄기가 건너간다.
 func _on_rune_break(e: Dictionary) -> void:
 	var p: Vector2 = e["pos"]
 	var big := bool(e["big"])
@@ -1058,7 +1058,7 @@ func _on_horde_wave(e: Dictionary) -> void:
 	_shake_req = maxf(_shake_req, 0.3)
 
 
-## 타오름(g1.3.218): 단마다 등불이 1m씩 넓어지고 발밑에 불티가 진다. 2단부터 칼에 불빛이 남는다. 고요에는 둘레 불빛이 낮아진다.
+## 타오름(g1.3.227): 단마다 등불이 1m씩 넓어지고 발밑에 불티가 진다. 2단부터 칼에 불빛이 남는다. 고요에는 둘레 불빛이 낮아진다.
 func _tick_kindle(delta: float) -> void:
 	var step := world.kindle.step
 	_hush_t = maxf(_hush_t - delta, 0.0)
