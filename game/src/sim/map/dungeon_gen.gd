@@ -767,11 +767,25 @@ static func _realize(raw: Dictionary, g: Dictionary, rooms: Array, rng: RandomNu
 	var boss := _find(rooms, "boss")
 	var into_boss := (boss.center - rest.center).normalized()
 	landmarks.append({"id": "rest_brazier", "look": "brazier", "at": _v(rest.center), "r": 1.2, "h": 1.6, "name": "쉼터 화로"})
-	markers.append({"id": "rest", "type": "rest", "at": _v(rest.center - into_boss * 3.0), "name": "보스방 앞 쉼터"})
-	markers.append({"id": "boss_gate", "type": "gate", "at": _v(boss.center - into_boss * (boss.r + 1.0)), "w": 5, "name": "보스방 문"})
-	markers.append({"id": "boss", "type": "reward", "reward": "boss", "at": _v(boss.center), "name": "보스"})
-	landmarks.append({"id": "boss_altar", "look": "altar", "at": _v(boss.center + into_boss * (boss.r - 4.0)), "r": 2.5, "h": 2.0,
-		"name": str(g.get("altar_name", "심연 제단"))})
+	var floor_next: Dictionary = g.get("floor_next", {})
+	if not floor_next.is_empty():
+		# 층 나눔(g1.3.181, 성훈 님 12-22 「던전들도 너무 작고 재미가 없어」): 윗층 끝 큰 방 = 층 수호자(네임드 무리) +
+		# 아래층으로 내려가는 계단 문(묘소 입구와 같은 돌 문, 카메라 쪽을 봄). 보스·보스방 문·제단은 아래층에만.
+		markers.append({"id": "rest", "type": "rest", "at": _v(rest.center - into_boss * 3.0), "name": str(names.get("rest", "쉼터"))})
+		markers.append({"id": "guardian", "type": "reward", "reward": "named", "at": _v(boss.center - into_boss * 3.0),
+			"name": str(floor_next.get("guardian", "층 수호자"))})
+		var front := Vector2(1, 1).normalized()
+		var door := boss.center + into_boss * (boss.r * 0.45)
+		door = door - front * 1.0
+		markers.append({"id": "next_floor", "type": "exit", "to": str(floor_next["to"]), "at": _v(door), "r": 1.3,
+			"back_at": _v(door + front * 3.5), "name": str(floor_next.get("name", "아래층으로"))})
+		blocks.append({"shape": "circle", "c": _v(door - front * 3.2), "r": 3.0, "look": "prop", "h": 2.6})
+	else:
+		markers.append({"id": "rest", "type": "rest", "at": _v(rest.center - into_boss * 3.0), "name": "보스방 앞 쉼터"})
+		markers.append({"id": "boss_gate", "type": "gate", "at": _v(boss.center - into_boss * (boss.r + 1.0)), "w": 5, "name": "보스방 문"})
+		markers.append({"id": "boss", "type": "reward", "reward": "boss", "at": _v(boss.center), "name": "보스"})
+		landmarks.append({"id": "boss_altar", "look": "altar", "at": _v(boss.center + into_boss * (boss.r - 4.0)), "r": 2.5, "h": 2.0,
+			"name": str(g.get("altar_name", "심연 제단"))})
 	# 더 아래로(g1.3.61, 세계관 v0.7 「지상 → 여러 지하 → 여러 작은 심연 → 대심연」): 보스방 안쪽 깊은 곳에 아래로 이어지는 균열.
 	# deeper = {to, name}이면 들어가는 출구, sealed = 이름만 있으면 봉인된 하강로(대심연 — 아직 못 감, 화면이 보여 주기만)
 	var deeper: Dictionary = g.get("deeper", {})
@@ -812,11 +826,17 @@ static func _realize(raw: Dictionary, g: Dictionary, rooms: Array, rng: RandomNu
 			_:
 				zname = str(room_names[n_room % room_names.size()])
 				n_room += 1
-		zones.append({"id": "d%d" % i, "name": zname, "areas": zone_areas[i]})
+		var zd := {"id": "d%d" % i, "name": zname, "areas": zone_areas[i]}
+		# g1.3.191: 방마다 무리 사이 거리(조리법 room_gap). 묘소는 좁은 회랑 방이라 기본 20m 간격·사방 2.5m 빈 자리로는
+		# 일반 방 64%에 적이 0이었다(씨앗 4개, 던전 사건 스레드 측정 74%) → 방 안 촘촘한 후보(Spawner._dense_candidates)와 짧은 간격
+		if g.has("room_gap") and r.role in ["room", "hall", "branch"]:
+			zd["gap"] = float(g["room_gap"])
+		zones.append(zd)
 	var props: Array = []
 	_place_lamp(rooms, areas, markers, props, str(names.get("lamp", "묘역 중턱")))
 	_place_records(rooms, areas, markers, props, g.get("records", []) as Array, look)
 	_place_finds(rooms, areas, markers, g.get("finds", []) as Array)
+	_dress_rooms(rooms, areas, markers, props, zones, rng, look)
 	if g.has("dark"):
 		_place_lights(rooms, areas, markers, props, float((g["dark"] as Dictionary).get("light_r", 7.0)))
 	var entry := rooms[0] as Room
@@ -1312,7 +1332,14 @@ static func _place_finds(rooms: Array, areas: Array, markers: Array, finds: Arra
 		for r in cands:
 			if n >= finds.size():
 				break
-			var best := _find_spot(rooms, areas, r, taken, float([0.55, 0.42, 0.68, 0.3][pass_i]))
+			var best := Vector2.INF
+			if str((finds[n] as Dictionary).get("what", "")) == "rubble":
+				# g1.3.188(성훈 님 지적 21 「막힌 옆 갱도가 벽도 굴 입구도 없이 바닥 한가운데」): 무너진 굴·벽감 = 벽에 붙인다
+				best = _wall_spot(rooms, areas, r, taken)
+				if best == Vector2.INF and pass_i < 3:
+					continue   # 이 방엔 맞는 벽이 없다 — 다음 방에서
+			if best == Vector2.INF:
+				best = _find_spot(rooms, areas, r, taken, float([0.55, 0.42, 0.68, 0.3][pass_i]))
 			if best == Vector2.INF:
 				continue
 			_add_find(markers, finds[n], "x%d" % n, best, r)
@@ -1333,6 +1360,43 @@ static func _find_spot(rooms: Array, areas: Array, r: Room, taken: Array[Vector2
 			continue
 		var p := r.center + d * r.r * k
 		if not _in_room(areas, r.id, p) or not _in_room(areas, r.id, p + d * 1.6):
+			continue
+		var near := false
+		for t in taken:
+			if p.distance_to(t) < 5.0:
+				near = true
+		if near:
+			continue
+		if score < best_score - 0.05:
+			best_score = score
+			best = p
+	return best
+
+
+## 벽에 붙은 자리(g1.3.188): 통로가 덜 난 쪽으로 방 가장자리까지 나가, 1.2m 뒤가 벽(방 밖)인 첫 자리.
+static func _wall_spot(rooms: Array, areas: Array, r: Room, taken: Array[Vector2]) -> Vector2:
+	var best := Vector2.INF
+	var best_score := 9.0
+	for i: int in 16:
+		var d := Vector2.from_angle(TAU * float(i) / 16.0)
+		var score := -1.0
+		for j: int in r.links:
+			score = maxf(score, ((rooms[j] as Room).center - r.center).normalized().dot(d))
+		if score > 0.6:
+			continue
+		# 카메라 쪽(남동) 벽은 낮게 잘려 낭떠러지처럼 보이므로 화면 위쪽 벽에만 — 굴 입구가 벽에 박힌 게 보이게
+		if d.dot(Vector2(-0.7071, -0.7071)) < 0.35:   # 화면 위쪽(북서) 반원만 — 옆·앞 벽은 낮게 잘려 보인다
+			continue
+		var k := 1.1
+		var p := Vector2.INF
+		while k > 0.4:
+			var q := r.center + d * r.r * k
+			if _in_room(areas, r.id, q) and not _in_room(areas, r.id, q + d * 1.2) \
+					and _in_room(areas, r.id, q - d * 1.6):
+				p = q
+				break
+			k -= 0.05
+		if p == Vector2.INF:
 			continue
 		var near := false
 		for t in taken:
@@ -1424,3 +1488,182 @@ static func _in_room(areas: Array, rid: String, p: Vector2) -> bool:
 				if p.distance_to(Vector2(float(cc[0]), float(cc[1]))) <= float(a["r"]):
 					return true
 	return false
+
+
+## 방 이름에 맞는 꾸밈(g1.3.190, 성훈 님 지적 30 「원석 창고가 평평한 판 + 검은 띠뿐 — 원석 창고로 안 보임」·12-22
+## 「던전들도 재미가 없어」): 방 이름의 낱말로 묶음을 골라(아래 표, 앞에 있는 낱말이 먼저) 그 방의 벽가(edge)·안쪽(mid)에 놓는다.
+## 표 = [낱말, [[모델, 개수, 자리 edge|mid, 막힘 반지름(0 = 안 막음)]...]]. 통로 쪽·표식 3m 안·방 가운데 2.5m(지나는 길)는 비운다.
+const ROOM_KITS := [
+	# 묘소(crypt)
+	["석관", [["sarcophagus", 4, "edge", 1.0], ["crypt_candles", 3, "mid", 0.0], ["grave_slab", 2, "mid", 0.0]]],
+	["기사", [["sarcophagus", 3, "edge", 1.0], ["statue_buried", 2, "edge", 1.0], ["crypt_candles", 2, "mid", 0.0]]],
+	["유골", [["grave_slab", 3, "edge", 0.0], ["crypt_candles", 3, "mid", 0.0], ["grave_marker", 3, "edge", 0.3]]],
+	["뒤틀린 제단", [["rune_menhir", 3, "edge", 0.5], ["twist_spike_b", 3, "edge", 0.0], ["rift_crack", 1, "mid", 0.0]]],
+	["감독 회랑", [["great_conduit", 2, "edge", 0.0], ["statue_buried", 1, "edge", 1.0], ["conduit_frag", 2, "mid", 0.0]]],
+	["관이", [["sarcophagus", 5, "edge", 1.0], ["crypt_candles", 2, "mid", 0.0]]],
+	["납골", [["grave_slab", 3, "edge", 0.0], ["grave_marker", 4, "edge", 0.3], ["crypt_candles", 2, "mid", 0.0], ["rubble_b", 1, "edge", 0.0]]],
+	["뼈", [["grave_mound", 3, "edge", 0.0], ["grave_slab", 3, "mid", 0.0], ["crypt_candles", 2, "mid", 0.0]]],
+	["기둥", [["broken_column", 4, "mid", 0.5], ["column_stub", 3, "edge", 0.5]]],
+	["예배", [["pilgrim_shrine", 1, "edge", 0.0], ["broken_column", 2, "edge", 0.5], ["crypt_candles", 3, "mid", 0.0], ["statue_buried", 1, "edge", 1.0]]],
+	["회랑", [["broken_column", 4, "edge", 0.5], ["rubble_a", 2, "mid", 0.0]]],
+	["봉인", [["vault_door", 1, "edge", 0.0], ["rune_menhir", 2, "edge", 0.5], ["crypt_candles", 2, "mid", 0.0]]],
+	["고해", [["pilgrim_shrine", 1, "edge", 0.0], ["crypt_candles", 2, "mid", 0.0], ["ledger_stone", 1, "edge", 0.0]]],
+	["사제", [["ledger_stone", 2, "edge", 0.0], ["crypt_candles", 3, "mid", 0.0], ["sarcophagus", 1, "edge", 1.0]]],
+	["제단", [["pilgrim_shrine", 1, "edge", 0.0], ["crypt_candles", 3, "mid", 0.0], ["rune_menhir", 2, "edge", 0.5]]],
+	["도굴", [["dirt_heap", 2, "edge", 0.0], ["traveler_pack", 1, "mid", 0.6], ["lantern", 1, "mid", 0.0], ["sacks", 1, "edge", 0.6]]],
+	["침수", [["rubble_b", 2, "edge", 0.0], ["crypt_candles", 2, "mid", 0.0], ["grave_slab", 2, "mid", 0.0]]],
+	# 광산(mine)
+	["광차", [["mine_cart", 3, "edge", 1.0], ["mine_support", 2, "edge", 0.4], ["ore_pile", 2, "edge", 0.8]]],
+	["버팀목", [["mine_support", 6, "mid", 0.4], ["ruin_beam", 2, "mid", 0.0]]],
+	["광맥", [["ore_vein", 3, "edge", 0.0], ["crystal_cluster_b", 2, "edge", 0.0], ["ore_pile", 1, "mid", 0.8]]],
+	["숙소", [["log_bench", 2, "mid", 0.6], ["fire_pit", 1, "mid", 0.7], ["sacks", 2, "edge", 0.6], ["firewood", 1, "edge", 0.6], ["barrel", 2, "edge", 0.4]]],
+	["막사", [["log_bench", 2, "mid", 0.6], ["cage", 2, "edge", 1.0], ["fire_pit", 1, "mid", 0.7], ["sacks", 2, "edge", 0.6]]],
+	["은신처", [["log_bench", 1, "mid", 0.6], ["fire_pit", 1, "mid", 0.7], ["traveler_pack", 2, "edge", 0.6], ["crate", 2, "edge", 0.5]]],
+	["채굴장", [["ore_pile", 3, "edge", 0.8], ["rubble_a", 3, "mid", 0.0], ["mine_cart", 1, "edge", 1.0], ["mine_support", 2, "edge", 0.4]]],
+	["쇠사슬", [["cage", 2, "edge", 1.0], ["weapon_rack", 1, "edge", 0.6], ["ore_pile", 2, "edge", 0.8]]],
+	["화약", [["crate", 5, "edge", 0.5], ["barrel", 5, "edge", 0.4], ["sacks", 2, "mid", 0.6]]],
+	["감독관", [["weapon_rack", 1, "edge", 0.6], ["ledger_stone", 1, "edge", 0.0], ["crate", 2, "edge", 0.5], ["lantern", 1, "mid", 0.0], ["banner_pole", 1, "edge", 0.3]]],
+	["승강", [["scaffold", 1, "edge", 0.0], ["mine_support", 3, "edge", 0.4], ["crate", 2, "edge", 0.5], ["rubble_a", 1, "mid", 0.0]]],
+	["수직갱", [["scaffold", 1, "edge", 0.0], ["mine_support", 2, "edge", 0.4], ["barrel", 2, "edge", 0.4]]],
+	["갱도", [["mine_support", 3, "edge", 0.4], ["rubble_a", 2, "mid", 0.0], ["lantern", 1, "mid", 0.0]]],
+	# 공방(vault)
+	["원석 창고", [["ore_pile", 5, "edge", 0.8], ["crate", 4, "edge", 0.5], ["mine_cart", 2, "mid", 1.0], ["rt_shard", 1, "edge", 0.0]]],
+	["분쇄", [["ore_pile", 3, "edge", 0.8], ["conduit_frag", 3, "mid", 0.0], ["rt_ring_inner", 1, "edge", 0.0]]],
+	["정제", [["great_conduit", 2, "edge", 0.0], ["rt_core", 1, "edge", 0.0], ["conduit_frag", 2, "mid", 0.0]]],
+	["각인", [["ledger_stone", 3, "edge", 0.0], ["rt_shard", 2, "edge", 0.0], ["conduit_frag", 1, "mid", 0.0]]],
+	["조립", [["rt_ring_inner", 2, "edge", 0.0], ["great_pillar", 2, "edge", 0.0], ["conduit_frag", 3, "mid", 0.0]]],
+	["설계", [["ledger_stone", 3, "edge", 0.0], ["crate", 2, "edge", 0.5]]],
+	["저장고", [["crystal_cluster_a", 3, "edge", 0.0], ["crystal_cluster_b", 3, "edge", 0.0], ["crate", 2, "mid", 0.5]]],
+	["파수병", [["statue_buried", 2, "edge", 1.0], ["weapon_rack", 1, "edge", 0.6], ["conduit_frag", 2, "mid", 0.0]]],
+	["공방장", [["ledger_stone", 2, "edge", 0.0], ["rt_core", 1, "edge", 0.0], ["crate", 2, "edge", 0.5]]],
+	["조율", [["rt_ring_inner", 2, "edge", 0.0], ["great_conduit", 1, "edge", 0.0]]],
+	["도관", [["great_conduit", 3, "edge", 0.0], ["conduit_frag", 2, "mid", 0.0]]],
+	["냉각", [["rt_core", 1, "edge", 0.0], ["crystal_cluster_a", 3, "edge", 0.0]]],
+	["시험", [["vault_door", 1, "edge", 0.0], ["rt_ring_inner", 1, "edge", 0.0], ["rt_shard", 2, "mid", 0.0]]],
+	# 작은 심연(rift)
+	["야영", [["fire_pit", 1, "mid", 0.7], ["traveler_pack", 2, "edge", 0.6], ["sacks", 1, "edge", 0.6], ["log_bench", 1, "mid", 0.6], ["ash_lying_a", 1, "edge", 0.5]]],
+	["마지막 자리", [["ash_huddle", 1, "edge", 0.5], ["traveler_pack", 1, "edge", 0.6], ["lantern", 1, "mid", 0.0]]],
+	["가시", [["twist_spike", 4, "mid", 0.5], ["twist_spike_b", 4, "edge", 0.0]]],
+	["뿌리", [["hang_roots", 3, "edge", 0.0], ["dead_tree_c", 2, "edge", 0.0], ["glow_shrooms", 2, "mid", 0.0]]],
+	["숲", [["twist_spike", 3, "mid", 0.5], ["glow_shrooms", 3, "edge", 0.0], ["dead_tree_b", 2, "edge", 0.0]]],
+	["웅덩이", [["rift_crack", 1, "mid", 0.0], ["glow_shrooms", 3, "edge", 0.0]]],
+	["결정", [["crystal_cluster_a", 3, "edge", 0.0], ["crystal_cluster_b", 4, "mid", 0.0]]],
+	["둥지", [["crystal_cluster_b", 4, "edge", 0.0], ["dirt_heap", 2, "mid", 0.0]]],
+	["짐승", [["dirt_heap", 3, "edge", 0.0], ["rubble_a", 2, "mid", 0.0], ["ash_lying_b", 1, "edge", 0.5]]],
+	["다리", [["broken_column", 3, "edge", 0.5], ["rubble_b", 2, "mid", 0.0]]],
+	["바위", [["boulder_big", 2, "edge", 0.0], ["rubble_a", 2, "mid", 0.0]]],
+	["회로", [["conduit_frag", 3, "mid", 0.0], ["rt_shard", 2, "edge", 0.0], ["great_conduit", 1, "edge", 0.0]]],
+	["동굴", [["crystal_cluster_b", 3, "edge", 0.0], ["boulder_big", 1, "edge", 0.0], ["glow_shrooms", 2, "mid", 0.0]]],
+	["틈", [["twist_spike_b", 3, "edge", 0.0], ["crystal_cluster_a", 2, "edge", 0.0], ["rift_crack", 1, "mid", 0.0]]],
+	["골", [["twist_spike_b", 3, "edge", 0.0], ["boulder_big", 1, "edge", 0.0], ["dirt_heap", 2, "mid", 0.0]]],
+]
+
+
+static func _dress_rooms(rooms: Array, areas: Array, markers: Array, props: Array, zones: Array, rng: RandomNumberGenerator, look: String) -> void:
+	# 흩뿌리면 어두운 방에서 읽히지 않는다 → 벽가 것은 벽 한두 곳에 무더기로 모으고(창고·막사처럼), 무더기 앞 바닥에
+	# 빛 웅덩이(불빛 수는 그대로 — 1060 예산)를 깐다. 무더기 자리는 화면 위쪽(먼 벽)을 먼저 고른다(카메라 쪽 벽 앞은 가림).
+	var taken: Array[Vector2] = []
+	for mk: Dictionary in markers:
+		if mk.has("at"):
+			taken.append(Vector2(float(mk["at"][0]), float(mk["at"][1])))
+	for pr: Dictionary in props:
+		taken.append(Vector2(float(pr["at"][0]), float(pr["at"][1])))
+	var far := Vector2(-1, -1).normalized()
+	for i in rooms.size():
+		var r := rooms[i] as Room
+		if r.role in ["entry", "rest", "boss"] or i >= zones.size():
+			continue
+		var zname := str((zones[i] as Dictionary).get("name", ""))
+		var kit: Array = []
+		for row: Array in ROOM_KITS:
+			if zname.contains(str(row[0])):
+				kit = row[1]
+				break
+		if kit.is_empty():
+			continue
+		var link_dirs: Array[Vector2] = []
+		for j: int in r.links:
+			link_dirs.append(((rooms[j] as Room).center - r.center).normalized())
+		# 무더기 자리(벽가): 통로 쪽이 아니고 먼 벽 쪽일수록 먼저
+		var anchors: Array[Vector2] = []
+		var cands: Array = []
+		for t in 24:
+			var d := Vector2.from_angle(TAU * t / 24.0 + rng.randf_range(-0.1, 0.1))
+			var bad := false
+			for ld in link_dirs:
+				if ld.dot(d) > 0.75:
+					bad = true
+			if bad:
+				continue
+			for k: float in [0.8, 0.72, 0.64]:
+				var p := r.center + d * r.r * k
+				if _in_room(areas, r.id, p) and _in_room(areas, r.id, p - d * 2.0):
+					cands.append([d.dot(far) + rng.randf_range(0.0, 0.5), p, d])
+					break
+		cands.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) > float(b[0]))
+		var anchor_dirs: Array[Vector2] = []
+		for c: Array in cands:
+			if anchors.size() >= clampi(int(r.r / 4.0), 2, 4):
+				break
+			var ok := true
+			for q in anchors:
+				if (c[1] as Vector2).distance_to(q) < 6.0:
+					ok = false
+			for q in taken:
+				if (c[1] as Vector2).distance_to(q) < 2.4:
+					ok = false
+			if ok:
+				anchors.append(c[1])
+				anchor_dirs.append(c[2])
+		# 무더기 앞 빛 웅덩이 색: 광산·묘소 등불 주황, 공방 청록 룬빛, 균열 자줏빛(map_view _pools — 세기 100+ 청록, 음수 자주)
+		var pool_w: float = {"vault": 100.75, "rift": -0.8}.get(look, 0.8)
+		for a_i in anchors.size():
+			var ap := anchors[a_i]
+			var ad := anchor_dirs[a_i]
+			var front := ap - ad * 1.6
+			props.append({"m": "light_pool", "at": _v(front), "pool": [3.4, pool_w]})
+		var slot := 0
+		for item: Array in kit:
+			var model := str(item[0])
+			var edge := str(item[2]) == "edge"
+			var want := int(ceil(float(item[1]) * maxf(1.0, r.r / 8.0)))   # 큰 방은 그만큼 더(빈 방처럼 안 보이게)
+			var br := float(item[3])
+			var got := 0
+			for t in 60:
+				if got >= want:
+					break
+				var p := Vector2.INF
+				var d := Vector2.ZERO
+				if edge and not anchors.is_empty():
+					# 무더기: 자리 둘레 벽을 따라(옆으로 ±3m, 안쪽으로 0~1.2m)
+					var ai := slot % anchors.size()
+					d = anchor_dirs[ai]
+					var side := Vector2(-d.y, d.x)
+					p = anchors[ai] + side * rng.randf_range(-2.6, 2.6) - d * rng.randf_range(0.0, 1.4)
+				else:
+					d = Vector2.from_angle(rng.randf_range(0.0, TAU))
+					p = r.center + d * r.r * (rng.randf_range(0.66, 0.84) if edge else rng.randf_range(0.32, 0.55))
+				if p.distance_to(r.center) < 2.5 or not _in_room(areas, r.id, p):
+					continue
+				var near_link := false
+				for ld in link_dirs:
+					if ld.dot((p - r.center).normalized()) > 0.8 and (p - r.center).length() > r.r * 0.4:
+						near_link = true
+				if near_link:
+					continue
+				var clash := false
+				for q in taken:
+					if p.distance_to(q) < (1.35 if br > 0.0 else 1.0):
+						clash = true
+						break
+				if clash:
+					continue
+				var yaw := rad_to_deg(atan2(-d.x, -d.y)) + rng.randf_range(-25.0, 25.0) if edge else rng.randf_range(0.0, 360.0)
+				var pr := {"m": model, "at": _v(p), "yaw": snappedf(yaw, 1.0)}
+				if br > 0.0:
+					pr["r"] = br
+					pr["h"] = 1.4
+				props.append(pr)
+				taken.append(p)
+				got += 1
+				slot += 1

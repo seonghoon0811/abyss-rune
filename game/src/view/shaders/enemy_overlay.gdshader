@@ -1,17 +1,20 @@
 // 적 덧그리기: 맞은 순간 번쩍(flash) + 커서가 올라간 적의 외곽 빛(hover). 둘 다 0이면 화면이 떼어 낸다.
 // 외곽 빛은 차가운 잿빛 흰색(커서 집기 표시) — 적 공격 붉은색은 공격 예고에만.
+// edge(g1.3.202): 어두운 땅에 묻히는 작은 몸·밤짐승의 늘 켜진 옅은 윤곽(종류마다 제 색, 주인공 테두리 0.5보다 약하게).
 shader_type spatial;
 render_mode blend_add, unshaded, cull_back, depth_draw_never, shadows_disabled, fog_disabled;
 
 uniform float flash = 0.0;
 uniform float hover = 0.0;
-// 켜진 룬(g1.3.217, 기획서 17): 칠 차례가 온 적은 발에서 머리로 빛이 차오른다. rune = 차오른 높이 0~1(다 차면 친다), 음수면 꺼짐.
+// 켜진 룬(g1.3.226, 기획서 17): 칠 차례가 온 적은 발에서 머리로 빛이 차오른다. rune = 차오른 높이 0~1(다 차면 친다), 음수면 꺼짐.
 // 붉은색은 공격이 닿는 자리에만 쓰므로 여기는 등불의 흰 금빛.
 uniform float rune = -1.0;
 uniform float rune_power = 1.0;
 uniform float base_y = 0.0;
 uniform float body_h = 1.8;
 varying float wy;
+uniform float edge = 0.0;
+uniform vec4 edge_color : source_color = vec4(0.78, 0.7, 0.6, 1.0);
 
 #include "res://src/view/shaders/add_space.gdshaderinc"
 uniform vec4 flash_color : source_color = vec4(1.0, 0.86, 0.68, 1.0);
@@ -29,9 +32,11 @@ void fragment() {
 		float h = (wy - base_y) / body_h;
 		float below = 1.0 - smoothstep(rune - 0.04, rune + 0.04, h);
 		float d = (h - rune) * 9.0;
-		float edge = exp(-d * d);
+		float band = exp(-d * d);
 		float full = smoothstep(0.75, 1.0, rune);
-		c += rune_color.rgb * rune_power * (edge * 0.8 + below * (0.1 + (0.55 + 0.5 * full) * f));
+		c += rune_color.rgb * rune_power * (band * 0.8 + below * (0.1 + (0.55 + 0.5 * full) * f));
 	}
+	float fe = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 2.6);
+	c += edge_color.rgb * edge * fe;
 	ALBEDO = add_space(c);
 }

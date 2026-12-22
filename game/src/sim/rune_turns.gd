@@ -44,7 +44,7 @@ func covers(map_id: String, zone: String) -> bool:
 
 ## 이 적을 순번 규칙에 넣고, 레벨 단에 맞춰 다가오는 박자를 늦춘다.
 func enlist(e: Enemy) -> void:
-	if e.rank == "boss":
+	if e.rank == "boss" or e.swarm:   # 재 떼는 제 차례 규칙이 따로 있다(World._swarm_turns)
 		return
 	var t := tier(e.level)
 	if e.rank == "named":   # 순번은 안 받지만 첫 기술 전에 살피는 시간은 둔다(만나자마자 한 대 맞지 않게)
@@ -56,7 +56,8 @@ func enlist(e: Enemy) -> void:
 	e.turns = true
 	e.aggro = clampf(e.aggro, float(cfg["aggro_min"]), float(t["aggro_max"]))
 	e.run_speed = minf(maxf(e.run_speed * float(t["run_k"]), minf(e.run_speed, float(cfg["run_min"]))), float(t["run_max"]))
-	e.windup *= float(t["windup_k"])
+	e.windup_k = float(t["windup_k"])
+	e.windup *= e.windup_k
 	e.settle = float(t["settle"])
 	e.notice = float(cfg["notice"]) * (1.0 + 0.35 * float(e.id % 4))   # 무리가 한 몸처럼 튀어나오지 않게 조금씩 어긋남
 
@@ -91,7 +92,7 @@ func begin(w: World) -> void:
 	_asked = _asking
 	_asking = []
 	_lit = {"all": 0}
-	for e in w.enemies:
+	for e in w.active:
 		if e.lit_t > 0.0 and e.state != Enemy.State.DEAD:
 			_count(e)
 		elif e.state == Enemy.State.MOVE:

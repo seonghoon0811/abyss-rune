@@ -882,9 +882,128 @@
     28.28
    ],
    "reward": "elite_chest",
-   "name": "정예 무리 · 재 빚는 방",
+   "name": "재를 빚는 모르테",
+   "mobs": [
+    [
+     "husk_priest",
+     "named",
+     "abbey_morte"
+    ],
+    [
+     "ash_husk",
+     ""
+    ],
+    [
+     "ash_husk",
+     ""
+    ],
+    [
+     "ash_husk",
+     ""
+    ],
+    [
+     "ash_husk",
+     ""
+    ],
+    [
+     "ash_husk",
+     ""
+    ]
+   ],
    "look": "rune_case",
    "cache_name": "재 빚는 방의 궤"
+  },
+  {
+   "id": "n_abbey_26",
+   "type": "reward",
+   "at": [
+    28.99,
+    -15.56
+   ],
+   "reward": "named",
+   "name": "우리 스물여섯",
+   "mobs": [
+    [
+     "brute",
+     "named",
+     "abbey_26"
+    ],
+    [
+     "ash_husk",
+     ""
+    ],
+    [
+     "ash_husk",
+     ""
+    ],
+    [
+     "ash_husk",
+     ""
+    ],
+    [
+     "ash_husk",
+     ""
+    ],
+    [
+     "ash_husk",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "h_urns",
+   "type": "horde",
+   "at": [
+    -7.42,
+    4.6
+   ],
+   "r": 6.0,
+   "name": "단지가 깨진다",
+   "say": "이름을 새기지 못한 재가 쏟아져 나온다",
+   "waves": [
+    {
+     "n": 22,
+     "mix": [
+      "ash_husk"
+     ],
+     "with": []
+    },
+    {
+     "n": 28,
+     "mix": [
+      "ash_husk",
+      "ash_husk",
+      "ash_runner"
+     ],
+     "with": [
+      [
+       "lamp_husk",
+       ""
+      ]
+     ]
+    },
+    {
+     "n": 32,
+     "mix": [
+      "ash_husk",
+      "ash_runner"
+     ],
+     "with": [
+      [
+       "lunger",
+       ""
+      ],
+      [
+       "lunger",
+       ""
+      ],
+      [
+       "husk_priest",
+       ""
+      ]
+     ]
+    }
+   ]
   },
   {
    "id": "s_ledger_stele",

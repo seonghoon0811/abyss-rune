@@ -44,6 +44,7 @@ var slots: CharacterSlots       ## 캐릭터 고르기·만들기(g1.3.13x)
 var dock: MenuDock          ## 오른쪽 아래 메뉴 단추(g1.3.49)
 var window: InfoWindow      ## 캐릭터·가방·스킬 창
 var talk: TalkWindow        ## 야영지 사람과 말 걸기 창(NPC 상호작용 기준서 v1)
+var craft: CraftWindow      ## 두르간 잿불 화로(g1.3.195 — 빛 붓기·룬 모으기·부수기)
 
 signal menu_requested       ## 메뉴 단추 → main이 일시 정지 메뉴를 연다
 var _world: World
@@ -342,6 +343,10 @@ func setup(version: String, _stage: String, world: World) -> void:
 	talk = TalkWindow.new()
 	add_child(talk)
 	talk.setup(world)
+	craft = CraftWindow.new()
+	add_child(craft)
+	craft.setup(world)
+	craft.back_requested.connect(func() -> void: talk.back_to_talk())
 	dock = MenuDock.new()
 	add_child(dock)
 	dock.setup()
@@ -420,6 +425,13 @@ func on_events(list: Array[Dictionary]) -> void:
 				show_banner("새 그릇 룬 · %s" % str(e["name"]), 2)
 				_say("%s · %s" % [str(src.get(str(e["source"]), "룬을 얻었다")),
 					"그릇에 담겨 스스로 터진다" if bool(e["in_vessel"]) else "그릇 칸이 차 있다 · K 스킬 창에서 바꿔 담기"])
+			&"glyph_gained":   # g1.3.180 룬 글자(정해진 곳에서 확정)
+				var how := {"sera": "횃불지기 세라가 첫 글자를 새겨 준다", "stele": "비석에 새겨진 글자를 떴다",
+					"altar": "제단 돌에 남은 글자가 손에 옮아 붙었다", "named": "쓰러진 자가 지니고 있던 글자", "boss": "문지기가 지키던 글자"}
+				show_banner("새 룬 글자 · 「%s」" % str(e["name"]), 2)
+				var form := str(e.get("form", ""))
+				_say("%s · 「%s」(%s)%s · K 스킬 창 룬 글자에서 배운다" % [str(how.get(str(e["how"]), "룬 글자를 얻었다")), str(e["name"]),
+					str(e["gloss"]), (" — 이 손으로 쓰면 「%s」" % form) if form != "" else ""])
 			&"zone_entered":
 				if _about_t < 2.0:
 					_about_t = 0.0   # 지도 들어갈 때의 깊이·레벨 줄이 나중 다른 구역 이름 밑에 남지 않게(들어간 바로 그 순간의 첫 구역은 그대로)
@@ -456,6 +468,17 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"hold_freed":
 				show_banner("거점 해방 · %s" % str(e["name"]), 2)
 				_say("%s · 이곳 등불이 귀환 지점이 되었다 · 빛 플라스크 충전" % str(e["text"]))
+			&"horde_start":
+				show_banner(str(e["name"]), 2)
+				if str(e["say"]) != "":
+					_say(str(e["say"]))
+			&"horde_wave":
+				if int(e["wave"]) > 1:
+					_say("재 떼가 다시 일어난다 · %d / %d" % [int(e["wave"]), int(e["of"])])
+			&"horde_done":
+				show_banner("재가 가라앉았다 · %d" % int(e["n"]), 1)
+			&"horde_lost":
+				_say("%s · 떼가 도로 재가 되었다" % str(e["name"]))
 			&"lamp_lit":
 				if not bool(e.get("quiet", false)):
 					show_banner("귀환 등불 · %s · 빛 플라스크 충전" % str(e["name"]), 1)
@@ -534,6 +557,8 @@ func on_events(list: Array[Dictionary]) -> void:
 				_say(str(e["text"]))
 			&"place_solved":
 				_on_place_solved(e)
+			&"exit_near":
+				_say("G · %s" % str(e["name"]))   # 문·계단은 닿기만 해서는 안 넘어감(g1.3.193)
 
 
 ## 탐험 상호작용을 마침(g1.3.126): 얻은 것 한 줄 + 글이 있으면 기록 창(주검의 사연·비석 탁본).
@@ -597,6 +622,8 @@ func _on_level_up(e: Dictionary) -> void:
 	var gift_lv := int(g.cfg.get("rune_gift_lv", 3))
 	if int(e["level"]) >= gift_lv and not g.flags.has("sera_gift") and not _world.in_camp():
 		parts.append("그릇이 열렸다 · 야영지의 횃불지기 세라에게")
+	if (e.get("opened", []) as Array).has("skill_e") and g.glyphs.is_empty() and not _world.in_camp():
+		parts.append("첫 룬 글자는 야영지의 세라에게")
 	if not parts.is_empty():
 		_say(" · ".join(parts))
 
@@ -788,6 +815,20 @@ func tick(delta: float) -> void:
 	world_map.tick(delta)
 	window.tick()
 	talk.tick()
+	var crafting := talk.visible and talk.mode() in ["forge", "rune"]
+	if crafting and not craft.visible:
+		craft.open(talk.who, talk.mode())
+	elif not crafting and craft.visible:
+		craft.close()
+	craft.tick(delta)
+	# 두르간 「보관함」: 왼쪽 보관함 + 오른쪽 짐(디아블로4 보관함 자리). 짐 칸 누름 = 맡기기
+	var stashing := talk.visible and talk.mode() == "stash"
+	if stashing and window.mode != "bag":
+		window.open("bag")
+		window.bag_tab = "gear"
+	elif not stashing and window.stash_open and window.mode == "bag":
+		window.close()
+	window.stash_open = stashing
 	dock.active = {"char": window.mode == "char", "bag": window.mode == "bag", "skills": window.mode == "skills",
 		"map": world_map.visible, "menu": menu.visible, "class": class_select.visible}
 	dock.queue_redraw()

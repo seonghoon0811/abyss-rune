@@ -30,6 +30,14 @@ var cooldown: float = 1.2
 var dmg: float = 6.0
 var poise: bool = false         ## true면 맞아도 공격 준비가 끊기지 않음(정예·네임드)
 var lunge: float = 0.0          ## 공격 준비 끝에 앞으로 뛰어드는 거리(m)
+## 일반 몹 공격 여러 가지(g1.3.184, 지적 14 「패턴이 다 똑같고 터무니없이 먼 돌진만」): balance enemies.<종류>.attacks =
+## [{id, w 무게, d [가까이,멀리] 몸 사이 거리, windup, reach, arc, dmg_k, lunge, recover, cd 이 공격만의 대기, anim [동작, 타격 순간, 길이]}].
+## 고른 공격 값이 reach·arc·windup·dmg·lunge·recover를 잠깐 바꾸고, 다시 쫓을 때 기본으로 돌아간다.
+var attacks: Array = []
+var attack_id: String = ""
+var attack_anim: Array = []     ## 보기 쪽이 쓸 동작(비면 종류 기본 동작)
+var _base: Dictionary = {}
+var near_d: float = 1.65          ## 이 거리(몸 사이)까지 다가가 멈춘다
 const LUNGE_T := 0.16           ## 뛰어드는 데 드는 시간(준비 마지막 구간, 초)
 var exp_value: int = 0
 ## 역할(g1.3.129, 몬스터 설정 2-0 — 돌격·도약·버팀만 있던 것에 원거리·자폭·비행을 더함, 6단계 월드 v1 6장 세력표):
@@ -46,6 +54,13 @@ var haste: float = 1.0
 ## 막기(지상 던전 기준서 v1 5장 — 방패 역할 첫 등장: 얼굴 없는 방패병·교대 없는 문지기 드랄): guard = {arc 앞 막는 각도(도),
 ## k 막았을 때 받는 피해 배수}. 앞에서 친 것은 k배만 들고 밀림·묶임이 없다. 옆·뒤, 그리고 빈틈(RECOVER)·움찔·무력화 중엔 그대로.
 var guard: Dictionary = {}
+var swarm := false               ## 재 떼(g1.3.211): 한두 대에 부서지는 몹. 한꺼번에 때리는 수를 World._swarm_turns가 묶는다
+var turn := false                ## 이번 칸에 때릴 차례를 받았다
+var turn_want := false           ## 때릴 거리에 들어 차례를 기다린다
+var turn_at: float = -1.0        ## 마지막으로 차례를 받은 시각
+var tier := ""                   ## 네임드 등급(g1.3.210): minor 떠도는 · named · mid 중간 보스("" = 등급 없는 옛 네임드·일반)
+var named_id := ""               ## balance named.foes의 이름표(지닌 물건·대사·크기를 화면이 읽음)
+var shard_k: float = 1.0         ## 빛 조각 배수(등급)
 var last_dmg: float = 0.0        ## 막기까지 반영해 실제로 든 피해(World가 숫자·사건에 씀)
 var last_blocked := false
 var _boss_kind := false          ## 보스 전용 몸 종류(문지기·모르크·오르엔 …) — 이름표가 없으면 제 이름을 쓴다
@@ -54,6 +69,7 @@ var level: int = 1               ## 적 레벨(5단계 성장 v2 8-3 — World.l
 ## 켜진 룬(g1.3.216, RuneTurns): turns = 순번 규칙을 따르는 적. lit_t = 순번을 쥔 남은 시간, lit_at = 마지막으로 켜진 시각.
 var turns := false
 var lit_t: float = 0.0
+var windup_k := 1.0            ## 준비 동작 배율(레벨 단) — 공격마다 따로 적힌 준비 시간에도 곱한다
 var lit_at: float = -99.0
 var ember_t: float = 0.0        ## 맞아 꺼지는 중인 빛이 남은 시간(이 안에 쓰러져도 빛이 튄다)
 var cut := false                ## 치기 전에 쓰러졌다(빛 끊기, World가 튀게 한다)
@@ -71,7 +87,17 @@ const EMBER := 0.4
 
 var hurt_t: float = 0.0
 var slow_t: float = 0.0          ## 남은 느려짐 시간(g1.3.113 — 신호 화살·서리 문자·등불 결계·물러서며 쏘기)
+var hex_t: float = 0.0           ## 룬 변형 그림자(g1.3.194): 남은 약해짐 시간
+var hex_k: float = 0.0           ## 약해짐 = 더 받는 피해 비율
+var burn_t: float = 0.0          ## 룬 변형 잿불: 남은 불탐 시간(피해는 World._tick_burns)
+var burn_dps: float = 0.0        ## 초당 불탐 피해
+var burn_tick: float = 0.0
+var burn_spread: float = 0.0     ## 옮겨붙는 불(룬 변화 burn_spread): 타다 쓰러지면 이 반지름(m) 안 적에게 불이 옮음
+var frozen_t: float = 0.0        ## 얼음(룬 변화 freeze·shatter, g1.3.195): 남은 언 시간 — 걷기·공격 멈춤(정예 절반, 보스는 안 얼고 20% 느려짐)
+var shatter_amt: float = 0.0     ## 언 채로 쓰러지면 둘레로 튀는 얼음 피해(서릿발·살얼음)
+var shatter_r: float = 0.0
 var slow_k: float = 0.0          ## 느려짐 정도(0~0.8, 이동 빠르기에서 뺌)
+var root_t: float = 0.0          ## 묶임 남은 시간(g1.3.189 길잡이 바람 덫) — 제자리에 묶여 걷기·뛰어들기·밀림 없음, 공격은 함
 var launch_t: float = -1.0       ## 띄워진 순간의 세계 시각(화면이 몸을 띄움). 띄워진 동안은 움찔(HURT)로 묶임
 var launch_h: float = 0.0        ## 띄운 높이(m)
 var dead_t: float = 0.0
@@ -107,6 +133,8 @@ var _p2_gap := 0.55              ## 2단계 쉬는 틈 배율
 var _p2_tempo := 0.86            ## 2단계 기술 시간 배율
 var stagger: float = 0.0
 var stagger_max: float = 0.0     ## 0이면 무력화 없음
+var act_boss := false            ## 막 끝 보스(balance enemies.<종류>.act_boss) — 체력 배율 spawn.act_boss_hp
+var groggy_new := false          ## 방금 무력화됨 — World가 다음 적 차례에 소식(boss_groggy)을 내고 끈다
 var groggy_time: float = 2.5
 var orders: Array = []           ## 이번 칸에 낸 공격(World가 예고를 띄우고 lead초 뒤 판정)
 var summoner := -1               ## 불러낸 보스 id(부르기로 나온 졸개, g1.3.129)
@@ -154,20 +182,33 @@ func setup(kind_name: String, cfg: Dictionary, at: Vector2) -> void:
 	dmg = float(cfg.get("dmg", 6.0))
 	poise = bool(cfg.get("poise", false))
 	lunge = float(cfg.get("lunge", 0.0))
+	attacks = cfg.get("attacks", []) as Array
+	_base = {}
+	near_d = 99.0 if not attacks.is_empty() else reach + REACH_SLACK
+	for a: Dictionary in attacks:   # 붙어서 쓰는 공격(d가 0부터) 가운데 가장 짧은 거리까지 다가간다
+		var d: Array = a.get("d", [0.0, float(a.get("reach", reach)) + REACH_SLACK])
+		if float(d[0]) <= 0.0:
+			near_d = minf(near_d, float(d[1]))
+	if near_d > 90.0:
+		near_d = reach + REACH_SLACK
 	exp_value = int(cfg.get("exp", 0))
 	shot = cfg.get("shot", {}) as Dictionary
 	blast_r = float(cfg.get("blast", 0.0))
 	fly = float(cfg.get("fly", 0.0))
 	aura = cfg.get("aura", {}) as Dictionary
 	_boss_kind = bool(cfg.get("boss_body", false))
+	act_boss = bool(cfg.get("act_boss", false))
 	guard = cfg.get("guard", {}) as Dictionary
+	swarm = bool(cfg.get("swarm", false))
+	shard_k = 0.0 if swarm else 1.0
 	home = at
 	teleport(at)
 
 
 ## 맞음. 돌려주는 것: 이번에 죽었나.
 ## stun = 묶어 둘 시간(초, 굳센 몸(poise)은 안 묶임), launch = 띄울 높이(m, 굳센 몸은 안 뜸), now = 세계 시각(띄운 순간 기록).
-func take_hit(amount: float, from_dir: Vector2, knock: float, stun := 0.0, launch := 0.0, now := 0.0) -> bool:
+## brk = 무력화 배수(g1.3.181 파성추「메」처럼 무력화를 크게 쌓는 판정, 판정의 break).
+func take_hit(amount: float, from_dir: Vector2, knock: float, stun := 0.0, launch := 0.0, now := 0.0, brk := 1.0) -> bool:
 	last_blocked = false
 	last_dmg = amount
 	if state == State.DEAD or state == State.RETURN:
@@ -194,12 +235,13 @@ func take_hit(amount: float, from_dir: Vector2, knock: float, stun := 0.0, launc
 		_enter(State.DEAD)
 		return true
 	if stagger_max > 0.0 and state != State.GROGGY:
-		stagger += amount * (1.0 + stun * 2.0 + launch)
+		stagger += amount * (1.0 + stun * 2.0 + launch) * brk
 		if stagger >= stagger_max:
 			stagger = 0.0
 			air = 0.0
 			move = {}
 			_enter(State.GROGGY)
+			groggy_new = true
 			hurt_t = groggy_time
 			return false
 	if state == State.GROGGY or state == State.MOVE or last_blocked:
@@ -232,6 +274,45 @@ func slow(k: float, t: float) -> void:
 	slow_t = maxf(slow_t, t)
 
 
+## 약해짐(룬 변형 그림자): 더 센 쪽·더 긴 쪽을 남김.
+func hex(k: float, t: float) -> void:
+	if state == State.DEAD:
+		return
+	hex_k = maxf(hex_k if hex_t > 0.0 else 0.0, k)
+	hex_t = maxf(hex_t, t)
+
+
+## 불탐(룬 변형 잿불): 초당 피해는 센 쪽, 시간은 새로 채움.
+func ignite(dps: float, t: float) -> void:
+	if state == State.DEAD:
+		return
+	burn_dps = maxf(burn_dps if burn_t > 0.0 else 0.0, dps)
+	burn_t = maxf(burn_t, t)
+
+
+## 얼음(g1.3.195 룬 변화): 보통 적은 t초 꽁꽁 묶임(걷기·공격·몸 돌리기 멈춤), 정예·네임드는 절반, 보스는 얼지 않고 20% 느려짐.
+## 돌려줌: 실제로 얼었나.
+func freeze(t: float) -> bool:
+	if state == State.DEAD or t <= 0.0:
+		return false
+	if rank == "boss":
+		slow(0.2, t)
+		return false
+	frozen_t = maxf(frozen_t, t * (0.5 if heavy() else 1.0))
+	return true
+
+
+func frozen() -> bool:
+	return frozen_t > 0.0 and state != State.DEAD
+
+
+## 묶임(g1.3.189 바람 덫): 정예·보스는 절반만. 더 긴 쪽을 남김.
+func root(t: float) -> void:
+	if state == State.DEAD:
+		return
+	root_t = maxf(root_t, t * (0.5 if heavy() else 1.0))
+
+
 func wake() -> void:
 	if state == State.IDLE:
 		_notice_t = notice
@@ -248,9 +329,13 @@ func go_home() -> void:
 		_enter(State.RETURN)
 
 
-## 순위(정예·네임드·보스) 배율. 정예는 종류 자체가 정예(거구)라 배율 없음.
+## 순위(정예·네임드·보스) 배율. 정예는 종류 자체가 정예(거구 등)라 r이 비어 있어도 정예 배율을 받는다.
 func apply_rank(r: String, s: Dictionary, label: String) -> void:
 	if r == "":
+		if rank == "elite":   # 정예는 종류가 정하지만 배율은 순위 표에서(시트 10 rank.정예, g1.3.221)
+			hp_max *= float(s.get("elite_hp", 1.0))
+			dmg *= float(s.get("elite_dmg", 1.0))
+			hp = hp_max
 		return
 	rank = r
 	if r == "named":
@@ -259,11 +344,28 @@ func apply_rank(r: String, s: Dictionary, label: String) -> void:
 		poise = true
 		name = label if label != "" else "이름 있는 " + name
 	elif r == "boss":
-		hp_max *= float(s.get("boss_hp", 5.0))
+		hp_max *= float(s.get("act_boss_hp", s.get("boss_hp", 5.0))) if act_boss else float(s.get("boss_hp", 5.0))   # 막 끝 보스는 더 길게(g1.3.222)
 		dmg *= float(s.get("boss_dmg", 1.5))
 		poise = true
 		name = label if label != "" else (name if _boss_kind else "묘역의 문지기")
 	hp = hp_max
+
+
+## 이름 있는 적으로 세운다(g1.3.210): 등급이 체력·피해·경험치의 절대값(레벨 1)을 정한다 — 몸 종류는 걷기·크기 틀만.
+func apply_named(nid: String, foe: Dictionary, t: Dictionary) -> void:
+	rank = "named"
+	named_id = nid
+	tier = str(foe.get("tier", "named"))
+	name = str(foe["name"])
+	hp_max = float(t["hp"]) * float(foe.get("hp_k", 1.0))
+	hp = hp_max
+	dmg = float(t["dmg"])
+	exp_value = int(t["exp"])
+	shard_k = float(t.get("shards", 1.0))
+	poise = true
+	shot = {}
+	aggro = maxf(aggro, 13.0)
+	leash = maxf(leash, 30.0)
 
 
 ## 레벨을 정하고 체력·피해에 배수를 곱한다(종류·순위 값 위에). 한 번만 부른다.
@@ -284,8 +386,28 @@ func targetable() -> bool:
 
 
 func tick(dt: float, w: World) -> void:
+	if frozen_t > 0.0:   # 얼음: 이 칸은 아무것도 안 함(하던 공격도 멈춘 채 — 녹으면 이어 함)
+		frozen_t = maxf(frozen_t - dt, 0.0)
+		slow_t = maxf(slow_t - dt, 0.0)
+		hex_t = maxf(hex_t - dt, 0.0)
+		root_t = maxf(root_t - dt, 0.0)
+		knock_v = Vector2.ZERO
+		speed_now = 0.0
+		strike_now = false
+		return
+	var p0 := pos
+	_tick(dt, w)
+	if root_t > 0.0:   # 묶임: 이 칸의 제 발 움직임(걷기·옆걸음·뛰어들기·밀림)을 모두 되돌림
+		root_t = maxf(root_t - dt, 0.0)
+		pos = p0
+		knock_v = Vector2.ZERO
+		speed_now = 0.0
+
+
+func _tick(dt: float, w: World) -> void:
 	strike_now = false
 	slow_t = maxf(slow_t - dt, 0.0)
+	hex_t = maxf(hex_t - dt, 0.0)
 	lit_t = maxf(lit_t - dt * haste, 0.0)
 	ember_t = maxf(ember_t - dt, 0.0)
 	orders.clear()
@@ -298,12 +420,12 @@ func tick(dt: float, w: World) -> void:
 	_knock(dt, w.nav)
 	var pl := w.player
 	var to_pl := pl.pos - pos
-	var dist := to_pl.length() - radius - pl.radius
+	var dist := maxf(to_pl.length() - radius - pl.radius, 0.0)   # 몸이 겹쳐 음수가 되면 거리 [0, …]인 공격을 아무것도 못 골라 멈춰 서던 것(g1.3.225)
 	match state:
 		State.IDLE:
 			if w.kindle.calms(self, w):
 				pass
-			elif pl.alive and dist < aggro and not w.in_safe(pl.pos) and _senses(dist, dt, w):
+			elif pl.alive and dist < aggro and not w.in_safe(pl.pos) and w.can_wake(pack) and _senses(dist, dt, w):
 				w.wake_pack(self)
 			elif w.kindle.stares(self, w):
 				_turn(to_pl.angle(), dt, 2.5)
@@ -357,9 +479,9 @@ func tick(dt: float, w: World) -> void:
 			if hurt_t <= 0.0:
 				_enter(State.CHASE)
 		State.RETURN:
-			# 돌아가는 길에 곁을 지나가면 다시 쫓는다(g1.3.217 — 예전엔 집에 닿을 때까지 나를 못 본 척했다)
+			# 돌아가는 길에 곁을 지나가면 다시 쫓는다(g1.3.226 — 예전엔 집에 닿을 때까지 나를 못 본 척했다)
 			if pl.alive and state_t > 1.5 and dist < aggro * 0.7 and pos.distance_to(home) < leash * 0.7 and not w.in_safe(pl.pos) \
-					and not w.kindle.calms(self, w) and _senses(dist, dt, w):
+					and not w.kindle.calms(self, w) and w.can_wake(pack) and _senses(dist, dt, w):
 				_enter(State.CHASE)
 			elif pos.distance_to(home) < 1.0:
 				hp = hp_max
@@ -373,7 +495,7 @@ func tick(dt: float, w: World) -> void:
 				_revive()
 
 
-## 알아챔(g1.3.217, 성훈 님 12-22 15:58 「몬스터들도 나를 인식하고 오지 않아」): 예전엔 걷는 길이 곧게 뚫려야만 봐서,
+## 알아챔(g1.3.226, 성훈 님 12-22 15:58 「몬스터들도 나를 인식하고 오지 않아」): 예전엔 걷는 길이 곧게 뚫려야만 봐서,
 ## 돌담·상자 하나 너머 몇 걸음 거리의 무리가 서 있기만 했다. 이제 셋 중 하나면 알아챈다.
 ##   곧게 보임 · 낮은 물건만 사이에 있음(돌아가는 길이 거의 곧음) · 가까운 발소리(HEAR m 안, 돌아올 길이 있음)
 const HEAR := 6.0
@@ -390,7 +512,7 @@ func _senses(dist: float, dt: float, w: World) -> bool:
 	return way >= 0.0 and way <= (HEAR_PATH if dist < HEAR else (dist + radius + w.player.radius) * 1.35)
 
 
-## 길이 막혀 제자리에 선 몸을 풀어 준다(g1.3.217): 다가가야 하는데 STUCK초 동안 못 움직이면 옆으로 자리를 옮겨 보고,
+## 길이 막혀 제자리에 선 몸을 풀어 준다(g1.3.226): 다가가야 하는데 STUCK초 동안 못 움직이면 옆으로 자리를 옮겨 보고,
 ## 세 번 그래도 안 되면 집으로 물러난다(멍하니 서 있지 않는다).
 const STUCK := 1.6
 var _stuck_t := 0.0
@@ -430,11 +552,32 @@ func _unstick(dist: float, dt: float, w: World) -> bool:
 ## 쫓기(g1.3.129): 근접 = 닿으면 공격 준비. 원거리 = 쏘는 거리 안이고 곧게 보이면 멈춰 겨눔, 너무 가까우면 뒤로 물러섬,
 ## 벽에 가려 안 보이면 보이는 곳까지 다가감.
 func _chase(dist: float, to_pl: Vector2, dt: float, w: World) -> void:
+	if not attacks.is_empty() and shot.is_empty():   # 공격 여러 가지를 고르는 몸(g1.3.184) — 떼는 때릴 차례를 받아야 고른다
+		turn_want = cd_t <= 0.0 and dist <= near_d
+		if turns and _wait_turn(dist, to_pl, near_d, true, dt, w):
+			return
+		# 순번을 따르는 몸이 멀리서 뛰어드는 공격도 순번을 받아야 한다(곁에 온 뒤의 차례는 _wait_turn이 이미 받음)
+		var may := cd_t <= 0.0 and (not swarm or turn)
+		if may and turns and dist > near_d + RuneTurns.NEAR:
+			may = _has_attack(dist) and w.turns.ask(self, w)
+		if may and dist > near_d and not w.nav.line_clear(pos, w.player.pos):
+			may = false   # 뛰어드는 공격은 담 너머로 하지 않는다
+		if may and _try_attack(w, dist, to_pl):
+			if turns:
+				w.turns.light(self, w)
+			return
+		if dist > near_d:
+			_go_toward(_surround_goal(w, w.player, dist), run_speed, dt, w.nav)
+		else:
+			_turn(to_pl.angle(), dt, 10.0)
+		return
 	var r := minf(attack_reach(), w.turns.shot_range()) if turns else attack_reach()
 	var clear := shot.is_empty() or w.nav.line_clear(pos, w.player.pos)
 	if turns and _wait_turn(dist, to_pl, r, clear, dt, w):
 		return
-	if dist <= r + REACH_SLACK and cd_t <= 0.0 and clear:
+	var ready := dist <= r + REACH_SLACK and cd_t <= 0.0 and clear
+	turn_want = ready
+	if ready and (not swarm or turn):
 		attack_dir = to_pl.normalized()
 		if turns:
 			w.turns.light(self, w)
@@ -473,6 +616,8 @@ func _wait_turn(dist: float, to_pl: Vector2, r: float, clear: bool, dt: float, w
 			return false
 	elif dist > (r + RuneTurns.NEAR if cd_t <= 0.0 else 4.5):
 		return false
+	elif dist > r and not w.nav.line_clear(pos, w.player.pos):
+		return false   # 사이에 담이 있으면 거기서 차례를 기다리지 않고 돌아서 온다(g1.3.226)
 	if cd_t <= 0.0 and _near_t >= settle and w.turns.ask(self, w):
 		return false
 	_wait_t -= dt
@@ -574,6 +719,71 @@ func _boss_think(dt: float, w: World, dist: float, to_pl: Vector2) -> void:
 			_turn(to_pl.angle(), dt, 10.0)
 		return
 	_start_move(pick, w)
+
+
+## 이 거리에서 고를 수 있는 공격이 있나.
+func _has_attack(dist: float) -> bool:
+	for a: Dictionary in attacks:
+		if float(move_cd.get("a_" + str(a.get("id", "")), 0.0)) > 0.0:
+			continue
+		var d: Array = a.get("d", [0.0, float(a.get("reach", reach)) + REACH_SLACK])
+		if dist >= float(d[0]) and dist <= float(d[1]):
+			return true
+	return false
+
+
+## 일반 몹 공격 고르기(g1.3.184): 거리(d)·대기(cd)가 맞는 것 가운데 무게로 하나, 방금 쓴 것은 무게 절반.
+## 고른 게 없으면 false(계속 다가감).
+func _try_attack(w: World, dist: float, to_pl: Vector2) -> bool:
+	if _base.is_empty():   # 순위·레벨 배율이 다 곱해진 뒤의 값을 기본으로(처음 공격할 때 한 번)
+		_base = {"reach": reach, "arc": arc, "windup": windup, "recover": recover, "dmg": dmg, "lunge": lunge}
+	var cands: Array = []
+	var total := 0.0
+	for a: Dictionary in attacks:
+		var id := str(a.get("id", ""))
+		if float(move_cd.get("a_" + id, 0.0)) > 0.0:
+			continue
+		var r := float(a.get("reach", _base["reach"]))
+		var d: Array = a.get("d", [0.0, r + REACH_SLACK])
+		if dist < float(d[0]) or dist > float(d[1]):
+			continue
+		var wt := float(a.get("w", 1.0)) * (0.5 if id == attack_id else 1.0)
+		cands.append([a, wt])
+		total += wt
+	if cands.is_empty():
+		return false
+	var x := w.rng.range_f(0.0, total)
+	var pick: Dictionary = cands[cands.size() - 1][0]
+	for c: Array in cands:
+		x -= float(c[1])
+		if x <= 0.0:
+			pick = c[0]
+			break
+	attack_id = str(pick.get("id", ""))
+	reach = float(pick.get("reach", _base["reach"]))
+	arc = float(pick.get("arc", _base["arc"]))
+	windup = float(pick["windup"]) * windup_k if pick.has("windup") else float(_base["windup"])
+	recover = float(pick.get("recover", _base["recover"]))
+	dmg = float(_base["dmg"]) * float(pick.get("dmg_k", 1.0))
+	lunge = float(pick.get("lunge", 0.0))
+	attack_anim = pick.get("anim", []) as Array
+	if pick.has("cd"):
+		move_cd["a_" + attack_id] = float(pick["cd"])
+	attack_dir = to_pl.normalized()
+	_enter(State.WINDUP)
+	return true
+
+
+func _reset_attack() -> void:
+	if _base.is_empty() or attacks.is_empty():
+		return
+	reach = float(_base["reach"])
+	arc = float(_base["arc"])
+	windup = float(_base["windup"])
+	recover = float(_base["recover"])
+	dmg = float(_base["dmg"])
+	lunge = float(_base["lunge"])
+	attack_anim = []
 
 
 ## 기술 박자를 k배로 늦춘다(낮은 레벨 네임드 — 예고도 기술 사이도 길어진다).
@@ -732,7 +942,9 @@ func _order(st: Dictionary, pl: Player, rng: Rng = null) -> Dictionary:
 		"from": pos,
 		"dmg": dmg * float(st.get("dmg", 1.0)), "r": float(st.get("r", 2.5)), "r0": float(st.get("r0", 0.0)),
 		"length": float(st.get("length", 4.0)), "width": float(st.get("width", 2.0)), "angle": float(st.get("angle", 120.0)),
-		"fx": str(st.get("fx", "slam"))}
+		"fx": str(st.get("fx", "slam")), "tempo": tempo}
+	if st.has("toss"):
+		o["toss"] = st["toss"]   # 날아가는 물건(화면만, TossFx)
 	if shape == "cone":
 		o["length"] = float(st.get("length", reach + radius + 1.0))
 	return o
@@ -782,6 +994,8 @@ func _enter(s: State) -> void:
 	state_t = 0.0
 	_path.clear()
 	_side_goal = Vector2.INF
+	if s != State.WINDUP and s != State.RECOVER and not _base.is_empty():
+		_reset_attack()
 	if s == State.DEAD:
 		dead_t = 0.0
 		alive = true   # 몸은 쓰러진 채 잠깐 남는다(화면이 dead_t로 사라짐을 그림)
@@ -855,7 +1069,7 @@ func _surround_goal(w: World, pl: Player, dist: float) -> Vector2:
 		return pl.pos
 	var side := 1.0 if id % 2 == 0 else -1.0
 	var ang := deg_to_rad(35.0 + float(id % 3) * 17.0) * side
-	var ring := pl.radius + radius + reach * 0.8
+	var ring := pl.radius + radius + minf(reach, near_d) * 0.8
 	var slot := pl.pos + to_me.normalized().rotated(ang) * ring
 	if not w.nav.walkable(slot):
 		slot = pl.pos + to_me.normalized().rotated(-ang) * ring

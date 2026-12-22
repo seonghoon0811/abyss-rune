@@ -136,6 +136,8 @@ func line_clear(a: Vector2, b: Vector2) -> bool:
 	var ey := floori(q.y)
 	if not _ok(x, y) or not _ok(ex, ey):
 		return false
+	if x == ex and y == ey:
+		return true
 	var d := q - p
 	var sx := 1 if d.x > 0.0 else -1
 	var sy := 1 if d.y > 0.0 else -1
@@ -154,13 +156,17 @@ func line_clear(a: Vector2, b: Vector2) -> bool:
 			y += sy
 			tmx += tdx
 			tmy += tdy
-		elif tmx < tmy:
+			if x < 0 or y < 0 or x >= w or y >= h or walk[y * w + x] != 1:
+				return false
+			continue
+		if tmx < tmy:
 			x += sx
 			tmx += tdx
 		else:
 			y += sy
 			tmy += tdy
-		if not _ok(x, y):
+		# 칸 검사를 함수로 부르지 않고 그 자리에서(g1.3.179 — 적마다 매 칸 수십 번 도는 가장 뜨거운 줄)
+		if x < 0 or y < 0 or x >= w or y >= h or walk[y * w + x] != 1:
 			return false
 	return true
 
@@ -238,8 +244,11 @@ func find_path(a: Vector2, b: Vector2) -> PackedVector2Array:
 	if ids.size() < 2:
 		return out
 	var pts := PackedVector2Array()
+	# 곧게 이어지는 칸은 건너뛰고 꺾이는 칸만(g1.3.179): 당겨 펴기가 칸 수의 제곱으로 느려지던 것 — 격자가 0.25m라 긴 길은 수백 칸
+	var last := ids.size() - 1
 	for i in range(1, ids.size()):
-		pts.append(center_of(ids[i]))
+		if i == last or ids[i + 1] - ids[i] != ids[i] - ids[i - 1]:
+			pts.append(center_of(ids[i]))
 	var reached_goal := ids[ids.size() - 1] == cb
 	if reached_goal and walkable(b):
 		pts[pts.size() - 1] = b
@@ -292,7 +301,9 @@ func _raster(s: MapShape, value: int) -> void:
 func _erode() -> void:
 	var offsets: Array[Vector2i] = []
 	var k := ceili(clearance / cell)
-	var limit := clearance + cell * 0.71
+	# g1.3.195(성훈 님 「솥 근처 가지도 못해」): 예전 clearance + 칸 대각 반(0.71칸)이라 몸 반지름 0.4에 0.18m가 더 붙어
+	# 막힌 칸 가운데에서 0.58m까지 못 갔다(보이는 가장자리에서 평균 1.13m 떨어져 멈춤) → 0.3칸만 더함(평균 0.87m).
+	var limit := clearance + cell * 0.3
 	for dy in range(-k, k + 1):
 		for dx in range(-k, k + 1):
 			if (dx != 0 or dy != 0) and Vector2(dx, dy).length() * cell <= limit:
