@@ -683,8 +683,44 @@ func _warm_skinned() -> void:
 
 
 ## 보간된 플레이어 위치(카메라가 따라감).
+## 카메라가 따라갈 점: 주인공 + 큰 적 맞춤(g1.3.202). 깨어난 보스나 키 3m 넘는 적이 18m 안에 있으면 주인공과 그 머리
+## 사이 쪽으로 화면을 천천히 옮긴다 — 주인공 위쪽(화면 위)에 선 거상·문지기·드랄 머리가 화면 밖으로 나갔다(게임 안 캡처).
+## 평소(큰 적 없음)엔 지금처럼 주인공이 화면 가운데(Q2 1-10). 카메라 뒤따름(CameraRig.follow_rate)은 그대로 위에 얹힌다.
 func focus_point() -> Vector3:
-	return player_view.position
+	var now := Time.get_ticks_msec() * 0.001
+	var dt := 0.0 if _frame_t < 0.0 else clampf(now - _frame_t, 0.0, 0.1)
+	_frame_t = now
+	_frame_lead = _frame_lead.lerp(_big_foe_lead(), 1.0 - exp(-dt * FRAME_RATE))
+	return player_view.position + _frame_lead
+
+
+const FRAME_RANGE := 18.0   ## 이 안의 깨어난 큰 적만 맞춤
+const FRAME_K := 0.42       ## 주인공 → 큰 적 머리 쪽으로 옮기는 몫
+const FRAME_MAX := 5.0      ## 최대 옮김(m)
+const FRAME_RATE := 2.2     ## 옮겨 가는 빠르기(약 0.45초 시정수 — 화면이 툭 움직이지 않게)
+var _frame_lead := Vector3.ZERO
+var _frame_t := -1.0
+
+
+func _big_foe_lead() -> Vector3:
+	if world == null or world.player == null:
+		return Vector3.ZERO
+	var pp := world.player.pos
+	var best: Enemy = null
+	var bd := FRAME_RANGE
+	for e: Enemy in world.enemies:
+		if e.state == Enemy.State.IDLE or e.state == Enemy.State.DEAD or e.state == Enemy.State.RETURN:
+			continue
+		if e.rank != "boss" and e.height < 3.0:
+			continue
+		var d := e.pos.distance_to(pp)
+		if d < bd:
+			bd = d
+			best = e
+	if best == null:
+		return Vector3.ZERO
+	var top := best.height * 1.25 + best.fly   # 그린 모델은 판정 키보다 크다(뿔·등불 장대·고리)
+	return (Vector3(best.pos.x - pp.x, top - 1.0, best.pos.y - pp.y) * FRAME_K).limit_length(FRAME_MAX)
 
 
 func _add_lamp_light(l: OmniLight3D) -> void:

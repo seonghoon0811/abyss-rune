@@ -122,6 +122,11 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 		_add_ground_shadow(float(cfg.get("radius", 0.4)) * 2.2)
 	if cfg.has("aura"):
 		_add_aura_ring(float((cfg["aura"] as Dictionary).get("r", 7.0)))
+	# g1.3.202 늘 켜진 옅은 윤곽: 밤 들판의 어두운 짐승 무리가 한 덩어리로, 작은 기계·까마귀가 땅에 묻혀 안 보였다(게임 안 캡처).
+	# cfg edge [r, g, b, 세기], 없으면 짐승 몸(보스 빼고)만 잿불빛 0.3
+	var ed: Array = cfg.get("edge", [0.8, 0.7, 0.58, 0.3] if beastly and e.rank != "boss" else [])
+	if ed.size() == 4:
+		model.set_edge(float(ed[3]), Color(float(ed[0]), float(ed[1]), float(ed[2])))
 	if e.kind in ["lunger", "crawler", "shardling"]:
 		model.scale = Vector3(0.88, 1.0, 0.88) * scale_k
 	# 등급 표식(g1.3.25, 아트 규칙 3-4-1 「보면 안다」): 정예 = 잿불빛 결정 왕관 + 몸 주위 오라,

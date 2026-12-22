@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.192",
+  "version": "g1.3.202",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -962,8 +962,8 @@
     "carrion_crow": {
       "name": "시체 까마귀",
       "role": "비행(위에서 내리꽂기)",
-      "radius": 0.35,
-      "height": 0.6,
+      "radius": 0.45,
+      "height": 0.9,
       "hp": 22,
       "speed": 2.0,
       "run": 6.8,
@@ -977,10 +977,11 @@
       "dmg": 4,
       "lunge": 2.2,
       "exp": 8,
-      "scale": 0.6,
+      "scale": 0.95,
       "body": "crow",
       "fly": 2.2,
-      "atk": ["crow_dive", 0.0, 0.45]
+      "atk": ["crow_dive", 0.0, 0.45],
+      "edge": [0.78, 0.8, 0.86, 0.42]
     },
     "colossus": {
       "name": "공방의 파수 거상",
@@ -1011,8 +1012,8 @@
     "drone": {
       "name": "룬 핵 드론",
       "role": "비행·원거리(고대 기계)",
-      "radius": 0.4,
-      "height": 0.9,
+      "radius": 0.5,
+      "height": 1.25,
       "hp": 40,
       "speed": 1.6,
       "run": 3.4,
@@ -1025,18 +1026,19 @@
       "cd": 2.2,
       "dmg": 7,
       "exp": 14,
-      "scale": 1.0,
+      "scale": 1.4,
       "body": "drone",
       "fly": 1.8,
       "crystals": false,
       "atk": ["atk_shoot", 0.45, 0.9],
-      "shot": {"range": 12.0, "speed": 14.0, "r": 0.25, "life": 1.2, "keep": 6.0, "look": "ray"}
+      "shot": {"range": 12.0, "speed": 14.0, "r": 0.25, "life": 1.2, "keep": 6.0, "look": "ray"},
+      "edge": [0.95, 0.8, 0.46, 0.34]
     },
     "resonator": {
       "name": "공명 기계",
       "role": "자폭(다가와 떨다 터짐)",
-      "radius": 0.42,
-      "height": 0.6,
+      "radius": 0.52,
+      "height": 0.8,
       "hp": 36,
       "speed": 1.4,
       "run": 4.6,
@@ -1049,18 +1051,19 @@
       "cd": 1.5,
       "dmg": 18,
       "exp": 12,
-      "scale": 1.1,
+      "scale": 1.5,
       "body": "resonator",
       "blast": 2.6,
       "crystals": false,
       "atk": ["atk_blast", 0.9, 0.9],
-      "stride": [0.9, 1.8]
+      "stride": [0.9, 1.8],
+      "edge": [0.95, 0.8, 0.46, 0.34]
     },
     "resonant": {
       "name": "공명체",
       "role": "자폭(균열)",
-      "radius": 0.4,
-      "height": 1.0,
+      "radius": 0.5,
+      "height": 1.35,
       "hp": 30,
       "speed": 1.3,
       "run": 4.2,
@@ -1073,12 +1076,13 @@
       "cd": 1.5,
       "dmg": 20,
       "exp": 12,
-      "scale": 1.0,
+      "scale": 1.35,
       "body": "resonant",
       "blast": 2.8,
       "crystals": false,
       "atk": ["atk_blast", 0.9, 0.9],
-      "stride": [1.2, 2.0]
+      "stride": [1.2, 2.0],
+      "edge": [0.86, 0.56, 0.95, 0.4]
     },
     "rift_mother": {
       "name": "균열의 어미",
