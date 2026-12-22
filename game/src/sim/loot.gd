@@ -133,7 +133,7 @@ func _spawn(w: World, ilvl: int, rank: String, at: Vector2, min_grade: int) -> v
 	drop_item(w, it, at)
 
 
-## 이야기 보상: 내 직업 무기 하나를 발밑에(g1.3.289). 등급은 정해져 있고 룬 줄만 굴린다.
+## 이야기 보상: 내 직업 무기 하나를 발밑에(g1.3.292). 등급은 정해져 있고 룬 줄만 굴린다.
 func give_weapon(w: World, grade: int) -> void:
 	var c := cfg(w).duplicate()
 	if c.is_empty():
@@ -225,6 +225,7 @@ func _pick(w: World, id: int) -> void:
 	if i < 0:
 		return
 	var d: Dictionary = drops[i]
+	(d["item"] as Dictionary)["new"] = true   # 짐 창에서 「새로 주움」 표시(올리면 지워짐)
 	if not w.player.growth.bag_add(d["item"]):
 		w.events.push(&"bag_full", {"pos": d["pos"]})
 		return

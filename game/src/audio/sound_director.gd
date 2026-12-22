@@ -778,7 +778,7 @@ func on_events(list: Array[Dictionary]) -> void:
 				play("camp/stash")
 			&"door_opened":
 				play("world/stone_door", _wpos(e.get("pos", world.player.pos), 1.0))
-			&"locked":
+			&"locked", &"gear_denied":
 				if _ok("locked", 0.8):
 					play("world/locked")
 			# ---- g1.3.196: 장비 손보기(PR #12) ----
@@ -955,6 +955,21 @@ func _on_skill_strike(e: Dictionary) -> void:
 				play("skill/berserker/dorikkae_chop", at, 0.0, 1.0 + 0.03 * float(i))
 			else:
 				play("skill/berserker/dorikkae_sweep", at)
+		# g1.3.289 대검 전직 기술 넷 — 소리는 있는 것을 빌려 씀(소리 작업 멈춤 동안, 연출 전)
+		"hwatotbul":
+			if i == 0:
+				play("skill/berserker/me_slam", at)
+			elif i == 2:
+				play("skill/berserker/neoseol_rock", at, 0.0, 1.15)
+		"deulbul":
+			if i == 0:
+				play("skill/berserker/dorikkae_sweep", at)
+			else:
+				play("skill/berserker/kalbaram_big", at)
+		"hankal":
+			play("skill/berserker/w_sweep" if i == 0 else "skill/berserker/me_slam", at)
+		"gareuma":
+			play("skill/berserker/kalbaram_big", at, 0.0, 0.85 if i == 0 else 0.7)
 
 
 func _on_proj_fire(e: Dictionary) -> void:
@@ -1421,6 +1436,9 @@ func _on_skill_start(pl: Player) -> void:
 			play("skill/berserker/w_windup", at)
 			later(0.2, func() -> void: play("skill/berserker/w_sweep", _wpos(world.player.pos, 1.2)))
 			later(0.3, func() -> void: vo.call("vo_heavy"))
+		"hwatotbul", "hankal", "gareuma", "deulbul":   # g1.3.289 대검 전직(빌린 소리)
+			play("skill/berserker/me_gather" if sid != "hankal" else "skill/berserker/w_windup", at)
+			later(0.35, func() -> void: vo.call("vo_heavy" if sid != "deulbul" else "vo_shout"))
 		"jat":
 			_guard_until = _now + 0.8
 			play("skill/berserker/e_guard", at)

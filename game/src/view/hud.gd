@@ -542,6 +542,10 @@ func on_events(list: Array[Dictionary]) -> void:
 				show_banner("귀환 등불에서 일어남", 1)
 			&"recall_denied":
 				_say(str(e["why"]))
+			&"bag_full":   # 12-22 점검: 소리만 나고 글이 없어 왜 못 줍는지 몰랐음
+				_say("짐이 가득 찼다")
+			&"gear_denied":
+				_say(str(e.get("why", "낄 수 없다")))
 			&"recall_cancelled":
 				_say("귀환이 끊겼다")
 			&"recall_done":

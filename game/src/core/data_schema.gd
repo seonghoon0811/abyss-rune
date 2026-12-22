@@ -120,6 +120,8 @@ const BALANCE: Dictionary = {
 		"oath_base": "int:0..10",
 		"bag_size": "int:1..500",
 		"oaths": "dict:dict",
+		"paths?": "dict:dict",   # 전직 24갈래(g1.3.289, 시트 02 전직) — 규칙은 Growth.path_blocked
+		"path_trial?": "bool",
 	},
 	"gear?": {   # 장비(g1.3.186) — 칸 뜻은 balance.json gear._note, 규칙은 src/sim/gear.gd
 		"drop": "dict:num:0..1",

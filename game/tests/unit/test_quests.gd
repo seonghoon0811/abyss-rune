@@ -84,7 +84,7 @@ func _alive(w: World, kind := "") -> Array:
 	return w.enemies.filter(func(e: Enemy) -> bool: return e.state != Enemy.State.DEAD and w._pack_zone.get(e.pack, "") == "z8" and (kind == "" or e.kind == kind))
 
 
-## q_m03 「사슬 끊는 소리」(g1.3.289): 담 위의 부탁 → 목책 → 풀려난 사람이 불가에 앉기까지.
+## q_m03 「사슬 끊는 소리」(g1.3.292): 담 위의 부탁 → 목책 → 풀려난 사람이 불가에 앉기까지.
 func test_act1_chain_quest() -> void:
 	World.spawn_default = true
 	var w := World.new(default_data(), 1, "field_01")

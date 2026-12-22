@@ -1323,7 +1323,7 @@ func level_enemy(e: Enemy, far: float) -> void:
 		lv += int(g.get("named_lv", 1))
 	elif e.rank == "boss":
 		lv = r.y + int(g.get("boss_lv", 2))
-	if e.named_id != "":   # 이야기가 정한 적은 그 이야기의 레벨보다 낮아지지 않는다(g1.3.289)
+	if e.named_id != "":   # 이야기가 정한 적은 그 이야기의 레벨보다 낮아지지 않는다(g1.3.292)
 		lv = maxi(lv, int((data.section("named")["foes"][e.named_id] as Dictionary).get("lv", 0)))
 	var hp_k := pow(float(g.get("enemy_hp_lv", 1.09)), float(lv - 1))
 	if e.rank == "named":   # 첫 네임드는 짧게(1레벨 early_named배 → early_hurt_until 레벨에 1배, g1.3.221)
@@ -1440,7 +1440,7 @@ func _on_kill(e: Enemy, dir: Vector2, depth := 0) -> void:
 		events.push(&"thrall_loose", {"id": e.id, "pos": e.pos})
 
 
-## 사슬 감독이 쓰러지면 그가 부리던 사람들의 사슬이 한꺼번에 풀린다(g1.3.289, 대본 q_m03).
+## 사슬 감독이 쓰러지면 그가 부리던 사람들의 사슬이 한꺼번에 풀린다(g1.3.292, 대본 q_m03).
 func _loose_all(boss: Enemy) -> void:
 	var zid := str(_pack_zone.get(boss.pack, ""))
 	for o: Enemy in enemies.duplicate():
@@ -1731,9 +1731,7 @@ func gear_lock(where: String) -> bool:
 
 ## 짐 정렬(디아블로4·POE2 짐 정리 단추): 부위 → 등급 높은 것 → 아이템 레벨 높은 것.
 func bag_sort() -> void:
-	var v := Vault.new({"tabs_start": 1, "tab_size": 9999})
-	v.tabs[0]["items"] = player.growth.bag
-	v.sort_tab(0)
+	player.growth.bag_sort()   # 짐 창 「정리」와 같은 차례(잠근 것 먼저)
 	events.push(&"bag_sorted", {})
 
 
@@ -2071,6 +2069,12 @@ func _resolve_skill_strike() -> void:
 			"from": player.pos, "to": player.pos, "center": player.pos, "radius": float(p.get("r1", 6.0)), "shape": shp, "hits": 0,
 			"kills": 0, "reset": false, "aim": player.skill_to, "look": str(p.get("look", ""))})
 		return
+	if shp == "wake_fires":   # 겁화(g1.3.289 대검 전직 화톳지기 둘째): 땅에 있는 내 불과 내 자리에서 불의 벽이 사방으로 달림
+		var srcs := _wake_fires(p, key)
+		events.push(&"skill_strike", {"key": key, "i": i, "tick": player.skill_tick_n, "pos": player.pos, "dir": player.skill_dir,
+			"from": player.pos, "to": player.pos, "center": player.pos, "radius": float(p.get("r1", 9.0)), "shape": shp, "hits": 0,
+			"kills": 0, "reset": false, "aim": player.skill_to, "srcs": srcs})
+		return
 	if shp == "zone":   # 바닥에 남는 것(빛 기둥·화살비·문자·등불·불길) — 놓는 자리에 다른 문자가 있으면 읽힘
 		var at := origin
 		if p.has("side"):   # 나란히 놓는 덫·곁 봉화(덫 a, 봉화대)
@@ -2099,6 +2103,11 @@ func _resolve_skill_strike() -> void:
 	mods.ctx = {"i": i, "last": i == int(def.get("last_i", -1)) and not bool(p.get("split_of", false))}
 	var res := strike_area(sp, origin, sdir, "skill", key, {})
 	mods.ctx = {}
+	if not bool(def.get("altar", false)) and not combat.altar_at(player.pos).is_empty():   # 잿불 제단 안: 대검 기술이 불길을 끌고 나감
+		var al := combat.altar_at(player.pos)
+		var lr := maxf(float(res["r"]), (res["a"] as Vector2).distance_to(res["b"]) * 0.5)
+		combat.add_zone({"kind": "fire", "r": clampf(lr, 1.2, 3.5), "time": float(al.get("drag_t", 2.5)), "tick": 0.5, "burn": 2.0,
+			"mul": float(al.get("drag_mul", 0.12)), "light": true, "max": 6}, res["center"], "skill", key)
 	_skill_after(def, p, i, res, key, sdir)
 	mods.on_strike(def, p, i, res, key, sdir)
 	if int(res["hits"]) > 0 and not bool(def.get("burn", false)):
@@ -2128,6 +2137,35 @@ func _resolve_skill_strike() -> void:
 
 
 # ------------------------------------------------------------------ 기술 진화·룬 변형(g1.3.194, ArtForge가 입힌 칸을 읽음)
+
+## 겁화: 불의 벽 = 퍼지는 고리(SkillMods.ring_wave). 내 자리 + 가까운 내 불(최대 p.fires). 두 벽이 마주치는 자리(두 불 사이 가운데)에
+## 불기둥 판정(pillar) — 벽이 그 자리에 닿는 때. 돌려줌 = 벽이 나간 자리들(화면 연출용).
+func _wake_fires(p: Dictionary, key: StringName) -> Array:
+	var srcs: Array = [player.pos]
+	for z: Dictionary in combat.my_fires(player.pos, float(p.get("reach", 18.0)), int(p.get("fires", 3))):
+		if (z["pos"] as Vector2).distance_to(player.pos) > 1.5:
+			srcs.append(z["pos"])
+			z["left"] = maxf(float(z["left"]), 1.0)   # 깨운 불은 벽이 다 나갈 때까지 남음
+	var r1 := float(p.get("r1", 9.0))
+	var spd := maxf(float(p.get("speed", 14.0)), 1.0)
+	for c: Vector2 in srcs:
+		mods.ring_wave({"r0": float(p.get("r0", 1.0)), "r1": r1, "speed": spd, "width": float(p.get("width", 1.6)),
+			"mul": float(p.get("mul", 3.0)), "knock": float(p.get("knock", 1.0)), "look": "fire_wall"}, c, player.skill_dir, key)
+	var pl: Dictionary = p.get("pillar", {})
+	if not pl.is_empty():
+		for a in srcs.size():
+			for b in range(a + 1, srcs.size()):
+				var pa: Vector2 = srcs[a]
+				var pb: Vector2 = srcs[b]
+				var half := pa.distance_to(pb) * 0.5
+				if half > r1:
+					continue
+				var q := {"shape": "circle", "radius": float(pl.get("r", 1.8)), "mul": float(pl.get("mul", 1.5)),
+					"knock": float(pl.get("knock", 1.2)), "launch": float(pl.get("launch", 0.8)), "look": "fire_pillar"}
+				_pending.append({"t": maxf(half - float(p.get("r0", 1.0)), 0.0) / spd + 0.02, "p": q, "origin": (pa + pb) * 0.5,
+					"dir": player.skill_dir, "src": "skill", "key": key, "kind": "pillar"})
+	return srcs
+
 
 ## 근접 판정 뒤에 잇는 것: 남김(친 자리 장판) · 마지막 판정에서 터짐 · 되돌아옴 · 메아리 · 늘어남(앞으로 한 번 더).
 func _skill_after(def: Dictionary, p: Dictionary, i: int, res: Dictionary, key: StringName, sdir: Vector2) -> void:
@@ -2580,7 +2618,7 @@ func _pick_active() -> void:
 	var c := player.pos
 	for e in enemies:
 		if e.state != Enemy.State.IDLE or e.pos.distance_squared_to(c) < ACTIVE_R * ACTIVE_R \
-				or (e.leader != null and e.leader.pos.distance_squared_to(c) < ACTIVE_R * ACTIVE_R):   # 앞 개체가 깨어 걸으면 따르는 개체도 깬다(g1.3.289)
+				or (e.leader != null and e.leader.pos.distance_squared_to(c) < ACTIVE_R * ACTIVE_R):   # 앞 개체가 깨어 걸으면 따르는 개체도 깬다(g1.3.292)
 			active.append(e)
 		else:
 			e.save_prev()   # 잠든 자리에서 떨리지 않게(보간의 앞 자리 = 지금 자리)

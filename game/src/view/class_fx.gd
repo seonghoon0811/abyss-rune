@@ -28,6 +28,7 @@ const BLADE_STYLES := ["spin_blade", "crescent", "crescent_r", "crescent_big",
 const SPIN_RATE := 21.0      ## 도는 칼 각속도(rad/s, 초당 3.3바퀴)
 const SPIN_SCALE := 1.25     ## 던진 칼 크기(손에 든 것보다 조금 크게 — 쿼터뷰 거리에서 칼 모양이 읽히게)
 const SPIN_PIVOT := 0.8      ## 칼(+Y 날) 위 도는 축 자리(m): 날밑 0.55 ~ 칼끝 1.6 사이
+const KB_BIG_R := 3.5        ## 칼바람 셋째(큰) 검기 바깥 반지름 — 기술 연출표 「셋째 검기만 두 배로」(작은 검기 1.75의 두 배, 판정 너비 6m와 맞춤, g1.3.279)
 
 ## 바닥에 남는 것 종류 → [룬 원 색, 흰 핵 색, 불빛 색, 불빛 세기]
 const ZONE_LOOK := {
@@ -1247,7 +1248,7 @@ func _make_proj(style: String) -> Node3D:
 	var s := style.trim_prefix("shadow_")
 	var glow_c := SHADOW if shadow else (AMBER if s.begins_with("bolt") or s == "book" else PALE)
 	match s:
-		"spin_blade":   # 선회검「팽이」: 손에 들었던 그 대검이 눕혀 돈다 + 잿불빛(바닥·적을 비춤)
+		"spin_blade":   # 선회검「맴」: 손에 들었던 그 대검이 눕혀 돈다 + 잿불빛(바닥·적을 비춤)
 			var spin := Node3D.new()
 			spin.position = Vector3(0, -0.35, 0)   # 허리 높이(1.25 → 0.9m)
 			spin.rotation.z = deg_to_rad(7.0)        # 살짝 기울어 도는 팽이
@@ -1372,8 +1373,8 @@ func _make_proj(style: String) -> Node3D:
 				n.add_child(l)
 		"crescent", "crescent_r", "crescent_big":   # 칼바람 초승달: 달궈진 칼바람(바깥 날 흰 금 → 안쪽 잿불), 휘두른 쪽으로 기울어 남
 			var big := s == "crescent_big"
-			var r1 := 2.4 if big else 1.75
-			var mesh := SkillFx._arc_mesh(r1 - (1.2 if big else 0.85), r1, 130.0 if big else 118.0)
+			var r1 := KB_BIG_R if big else 1.75
+			var mesh := SkillFx._arc_mesh(r1 - (1.7 if big else 0.85), r1, 130.0 if big else 118.0)
 			var tilt := 0.0 if big else (deg_to_rad(16.0) if s == "crescent" else deg_to_rad(-16.0))
 			var mats: Array = []
 			var flat := _wave_mat()

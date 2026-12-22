@@ -3226,7 +3226,7 @@ func _walked_off(i: int) -> bool:
 	return bool((_npc_src[i]["walks"] as Array)[int(_walks[i]["leg"]) - 1].get("gone", false))
 
 
-## 떠나는 길에 오른 사람은 머물 때 하던 혼잣말을 하지 않는다(g1.3.289, 우리에서 나온 사람).
+## 떠나는 길에 오른 사람은 머물 때 하던 혼잣말을 하지 않는다(g1.3.292, 우리에서 나온 사람).
 func _leaving(i: int) -> bool:
 	if not _walks.has(i) or int(_walks[i]["todo"]) == 0:
 		return false
