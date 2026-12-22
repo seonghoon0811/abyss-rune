@@ -217,6 +217,38 @@ func test_r_leap_lands_at_cursor_and_slams() -> void:
 	check(w2.player.pos.distance_to(p2) < 7.6, "최대 7.5m까지만 뛴다")
 
 
+## g1.3.293: 벽·담 쪽으로 도약해도 한 프레임에 훌쩍 건너뛰지 않고, 벽 너머로 넘어가지 않는다(들판 지도 여러 자리·여러 쪽).
+func test_r_leap_never_teleports() -> void:
+	var worst := 0.0
+	var crossed := 0
+	var blocked := 0
+	var w := World.new(default_data(), 1, "field_01")
+	var home := w.player.pos
+	w.enemies.clear()
+	for seed_i in 60:
+		w.player.rune = 100.0
+		for k: StringName in w.player.skill_cd:
+			w.player.skill_cd[k] = 0.0
+		var ang := seed_i * 2.399
+		var spot := w.nav.nearest_walkable(home + Vector2.from_angle(ang) * (4.0 + seed_i * 0.6), 6.0)
+		if spot == Vector2.INF:
+			continue
+		w.player.pos = spot
+		var to := spot + Vector2.from_angle(ang * 1.7) * 7.0
+		if not w.nav.line_clear(spot, to):
+			blocked += 1
+		var last := spot
+		for i in 60:
+			w.step(_cmd(to, &"skill_r") if i == 0 else _cmd(to))
+			worst = maxf(worst, w.player.pos.distance_to(last))
+			last = w.player.pos
+		if w.nav.path_length(spot, last) > 16.0:
+			crossed += 1
+	check(blocked >= 10, "막힌 쪽으로 뛴 경우가 충분 (%d)" % blocked)
+	check(worst < 0.55, "한 프레임에 가장 멀리 %.2fm" % worst)
+	eq(crossed, 0, "벽 너머로 넘어간 적 없음")
+
+
 func test_ult_cleave_then_delayed_blast() -> void:
 	var w := _world()
 	var p := w.player.pos

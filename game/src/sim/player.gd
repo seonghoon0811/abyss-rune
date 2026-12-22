@@ -659,6 +659,21 @@ static func _dash_ease(u: float) -> float:
 
 
 ## 한 칸 이동(벽에 닿으면 벽을 따라 미끄러진다) — 대시·돌진 베기.
+## 도약이 실제로 닿는 자리(g1.3.293): 벽·닫힌 문을 넘지 않게, 가장자리를 비껴가며 갈 수 있는 데까지.
+## 예전엔 벽 너머를 내릴 자리로 잡아 두고 벽에 걸렸다가 2m쯤 건너뛰었다.
+func _leap_reach(to: Vector2) -> Vector2:
+	var from := pos
+	var dir := (to - from).normalized()
+	for i in ceili(from.distance_to(to) / 0.25):
+		var was := pos
+		_slide((to - pos).limit_length(0.25))
+		if (pos - was).dot(dir) < 0.04:   # 더는 앞으로 못 감
+			break
+	var out := pos
+	pos = from
+	return out
+
+
 func _slide(step: Vector2) -> void:
 	var to := pos + step
 	if nav.walkable(to):
@@ -795,6 +810,8 @@ func _try_skill(cmd: PlayerCmd) -> bool:
 		if nav != null and not nav.walkable(to):
 			var near := nav.nearest_walkable(to, 3.0)
 			to = near if near != Vector2.INF else pos
+		if nav != null and not nav.line_clear(pos, to):
+			to = _leap_reach(to)
 		skill_to = to
 	attack_target = -1
 	path.clear()
@@ -869,7 +886,8 @@ func _tick_skill(cmd: PlayerCmd, dt: float) -> void:
 		if act_t > t0 and act_t - act_dt < t1:
 			var u := clampf((act_t - t0) / maxf(t1 - t0, 0.01), 0.0, 1.0)
 			var goal := skill_from.lerp(skill_to, u)
-			var step := goal - pos
+			# 물건을 비껴가느라 뒤처졌을 때 한 프레임에 몰아 따라잡으면 몸이 순간 이동한 듯 보인다 → 도약 빠르기의 1.6배까지만
+			var step := (goal - pos).limit_length(skill_from.distance_to(skill_to) / maxf(t1 - t0, 0.01) * dt * 1.6)
 			vel = step / maxf(dt, 1e-4)
 			cur_speed = vel.length()
 			_slide(step)
