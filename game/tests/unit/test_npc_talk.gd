@@ -39,10 +39,10 @@ func test_only_named_people_with_talk() -> void:
 	for it in w.inter.items:
 		if it["what"] == "npc":
 			talk[it["talk"]] = it
-	var under := World.new(default_data(), 3, "under_01")
-	for it in under.inter.items:
-		if it["what"] == "npc":
-			talk[it["talk"]] = it
+	for id: String in ["under_01", "hanui_hold"]:
+		for it in World.new(default_data(), 3, id).inter.items:
+			if it["what"] == "npc":
+				talk[it["talk"]] = it
 	for who: String in CAMP:
 		check(talk.has(who), "야영지 사람 %s" % who)
 	for who: String in talk:

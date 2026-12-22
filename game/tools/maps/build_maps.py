@@ -12,6 +12,7 @@ import json, math, os, random, sys
 
 import abbey_maps
 import bulwark_maps
+import hold_maps
 import settle_maps
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -215,7 +216,9 @@ def camp_animals():
     까마귀 셋 — 지붕·담 위는 쿼터뷰에서 어두운 면에 묻혀 안 읽혀서, 불빛 받는 밝은 땅(행상 자루 곁·수레 등불 밑)과
     길가 통 뚜껑 위(y = 통 높이 0.87 × w 0.7/0.76)에 둔다. 막지 않음(r 없음).
     yaw = 머리가 보는 쪽(모델 앞 +z → 지도 (sin, cos)); 카메라가 남동쪽에서 보므로 북동(135)·남서(315)를 보면 옆모습."""
-    return tied_mule([-8.8, -5.8], 325) + [
+    # g1.3.285: 노새가 천막 그늘에서 선돌과 겹쳐 검은 덩어리로 보였다 → 수레 뒤 빈 마당으로 옮기고 여물통 곁에 등을 하나 놓는다
+    return tied_mule([-9.6, -4.1], 315) + [
+        prop('lantern', (-8.75, -2.95), 20, w=0.35, glow=[0.8, 0.65, 4.6, 'ember']),
         dict(m='animal', kind='crow', at=[-3.42, -0.5], yaw=128, y=0.8),
         dict(m='animal', kind='crow', at=[-1.6, -7.1], yaw=315),
         dict(m='animal', kind='crow', at=[-6.2, -5.5], yaw=140),
@@ -1827,7 +1830,7 @@ def settle_npcs(props):
 
 def main():
     settle_maps.B = sys.modules[__name__]
-    maps = [field_01(), under_01(), *floors_01(), *floors_02(), *floors_03(), *floors_r1(), *floors_r2(), test_open()] + abbey_maps.build(sys.modules[__name__]) + bulwark_maps.build(sys.modules[__name__])
+    maps = [field_01(), under_01(), *floors_01(), *floors_02(), *floors_03(), *floors_r1(), *floors_r2(), test_open()] + abbey_maps.build(sys.modules[__name__]) + bulwark_maps.build(sys.modules[__name__]) + hold_maps.build(sys.modules[__name__])
     os.makedirs(OUT, exist_ok=True)
     for m in maps:
         if 'props' in m:

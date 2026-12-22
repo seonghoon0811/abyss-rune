@@ -44,6 +44,7 @@ func _settle() -> void:
 		await process_frame
 	(_main.get("rig") as CameraRig).follow(view.focus_point(), 5.0)
 	hud.speech.tick(1.0)
+	hud.call("_dodge_marks", 1.0)
 
 
 func _shot(name: String) -> void:
