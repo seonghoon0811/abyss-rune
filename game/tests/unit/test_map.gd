@@ -22,7 +22,7 @@ func test_maps_load_clean() -> void:
 	var dn := d.map("dungeon_01")
 	check(f.markers_of("reward").size() >= 4, "필드 샛길 보상 4곳 이상(Q3 3-3)")
 	check(f.landmarks.size() >= 4, "필드 랜드마크 4개 이상(Q3 3-6)")
-	eq(f.markers_of("exit").size(), 4, "필드 → 지하 입구 4개(던전 묘소 + 지하 필드로 셋 — 꺼진 구멍·광산 갱구·발굴 갱, g1.3.163 6단계 v2 4-0)")
+	eq(f.markers_of("exit").size(), 5, "필드 → 수도원(g1.3.178) + 지하 입구 4개(던전 묘소 + 지하 필드로 셋 — 꺼진 구멍·광산 갱구·발굴 갱, g1.3.163 6단계 v2 4-0)")
 	var sinks := 0
 	for mk in f.markers_of("exit"):
 		if str(mk["to"]) == "under_01":
@@ -46,7 +46,7 @@ func test_maps_load_clean() -> void:
 
 
 func test_spawn_and_markers_reachable() -> void:
-	for map_id: String in ["field_01", "under_01", "dungeon_01", "dungeon_02", "dungeon_03", "rift_01", "rift_02"]:
+	for map_id: String in ["field_01", "under_01", "dungeon_01", "dungeon_02", "dungeon_03", "rift_01", "rift_02", "monastery_01", "monastery_02", "monastery_03"]:
 		var w := _world(map_id)
 		check(w.nav.walkable(w.player.pos), "%s 시작점 걸을 수 있음" % map_id)
 		var targets: Array[Dictionary] = []
@@ -270,7 +270,7 @@ func test_camp_people_have_lines() -> void:
 
 ## 지적 2·19번: 의자에 앉는 동작은 통나무 의자 위에서, 「이야기」 바탕 동작은 마주한 사람이 있을 때만.
 func test_npc_poses_have_their_object() -> void:
-	for id: String in ["field_01", "under_01"]:
+	for id: String in ["field_01", "under_01", "monastery_01"]:
 		var m := default_data().map(id)
 		var benches: Array[Vector2] = []
 		var people: Array[Dictionary] = []

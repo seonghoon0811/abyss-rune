@@ -31,7 +31,7 @@ const LOOKS := {
 	"remains_crystal": [["ash_kneel", 0.0, 0.0, 1.05, 0.0, 0.0], ["crystal_cluster_b", 0.5, -0.3, 0.9, 10.0, 0.0]],
 	"stele": [["rune_stone", 0.0, 0.0, 1.95, 0.0, 0.0]],
 	"stele_menhir": [["rune_menhir_b", 0.0, 0.0, 1.85, 0.0, 0.0]],
-	"stele_ledger": [["ledger_stone", 0.0, 0.0, 1.5, 0.0, 0.0]],
+	"stele_ledger": [["ledger_stone", 0.0, 0.0, 0.12, 0.0, 0.0]],
 	"altar_field": [["rune_fountain", 0.0, 0.0, 1.0, 0.0, 0.0], ["rune_menhir", -1.15, -1.0, 1.55, 20.0, 0.0],
 		["rune_menhir", 1.15, -1.0, 1.4, -20.0, 0.0]],
 	"altar_crypt": [["rune_stone", 0.0, -0.4, 1.6, 0.0, 0.0], ["crypt_candles", 0.0, 0.35, 0.5, 0.0, 0.0]],
@@ -44,6 +44,8 @@ const LOOKS := {
 	"rubble_rift": [["crystal_cluster_a", 0.0, -0.2, 1.3, 0.0, 0.0], ["crystal_cluster_b", 0.7, 0.3, 0.8, 40.0, 0.0],
 		["rubble_a", -0.6, 0.4, 0.55, 60.0, 0.0], ["crystal_cluster_b", -0.8, -0.3, 0.6, -30.0, 0.0]],
 	"cage": [["cage", 0.0, 0.0, 2.0, 0.0, 0.0]],
+	"reliquary": [["ab_reliquary", 0.0, 0.0, 2.2, 0.0, 0.0]],   # 오르엔의 등짐(g1.3.200)
+	"none": [],
 }
 ## 부서진 뒤 남는 것(납작하게 흩어진 조각)
 const BROKEN := {
@@ -185,6 +187,8 @@ func _look_key(it: Dictionary, map: MapDef) -> String:
 	var what := str(it["what"])
 	var look := str(it["look"])
 	match what:
+		"door", "beacon":
+			return "none"   # 문은 HallView, 큰 등불은 소품이 그린다(여기는 이름표·집기만)
 		"cache", "altar":
 			return look
 		"remains":

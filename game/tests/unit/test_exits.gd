@@ -3,7 +3,7 @@ extends TestCase
 ## 모든 지도·던전 시드에서 모든 출구가 시작 자리에서 걸어서 닿고, 도착하자마자 다시 나가지 않는다.
 ## 예전엔 던전·균열의 '위로' 출구가 계단 막힘 안쪽이라 다섯 곳 모든 시드에서 닿을 수 없었다.
 
-const MAPS := ["field_01", "under_01", "dungeon_01", "dungeon_02", "dungeon_03", "rift_01", "rift_02"]
+const MAPS := ["field_01", "under_01", "dungeon_01", "dungeon_02", "dungeon_03", "rift_01", "rift_02", "monastery_01", "monastery_02", "monastery_03"]
 
 
 func _reach(w: World, at: Vector2, r: float) -> bool:
@@ -15,12 +15,12 @@ func _reach(w: World, at: Vector2, r: float) -> bool:
 func test_every_exit_reachable() -> void:
 	var d := default_data()
 	for id: String in MAPS:
-		var seeds := [1] if id in ["field_01", "under_01"] else range(1, 13)
+		var seeds := [1] if id in ["field_01", "under_01", "monastery_01"] else range(1, 13)
 		for s: int in seeds:
 			var w := World.new(d, s, id)
 			var exits := w.map.markers_of("exit")
 			check(not exits.is_empty(), "%s 시드 %d: 출구가 있다" % [id, s])
-			var has_back := id in ["field_01", "under_01"]
+			var has_back := id in ["field_01", "under_01", "monastery_01"]
 			for mk in exits:
 				var at := MapDef.marker_pos(mk)
 				var r := float(mk.get("r", 1.5))
@@ -34,7 +34,7 @@ func test_every_exit_reachable() -> void:
 ## 지하 입구끼리 붙어 있지 않다(6단계 v2 4-0: 지상 입구 → 지하 필드, 던전은 지하 필드 안 특정 장소).
 func test_exits_not_crowded() -> void:
 	var d := default_data()
-	for id: String in ["field_01", "under_01"]:
+	for id: String in ["field_01", "under_01", "monastery_01"]:
 		var w := World.new(d, 1, id)
 		var exits := w.map.markers_of("exit")
 		for i in exits.size():

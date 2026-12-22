@@ -22,6 +22,12 @@ var zones: Array[Dictionary] = []    ## {id, name, areas: PackedStringArray, fac
 ## 꾸밈 소품(폐허 조각·룬 비석·등불 기둥 등): {m: 모델, at, yaw(도), h 또는 w(m), r(>0이면 막힘), lit}.
 ## r이 있는 것은 같은 자리에 막힌 원(look "prop")을 더해 걷기 격자가 피해 가게 한다.
 var props: Array[Dictionary] = []
+## 안팎이 한 지도인 지상 던전(g1.3.178): 건물 = 같은 bld를 가진 바닥(areas)의 합. {id, name, h 벽 높이, tier 지붕 한 단 높이, holes [[x, y, r]…] 지붕 구멍}
+var buildings: Array[Dictionary] = []
+## 문: {id, kind back(안쪽에서만 빗장을 엶)·seal(조건을 채우면 열림), at, yaw(지나가는 방향, 도), w, from [x, y] 여는 쪽, need 조건 flag, name, say 잠겼을 때 한 줄}
+var doors: Array[Dictionary] = []
+## 둥근 덧바닥(화면만, g1.3.200): {style, at, r, ash} — 건물이 아닌 뜰·등탑 꼭대기의 고리 바닥
+var floors: Array[Dictionary] = []
 var bounds: Rect2
 var errors: PackedStringArray = []
 
@@ -93,6 +99,22 @@ static func parse(d: Dictionary) -> MapDef:
 		zd["name"] = str(z.get("name", ""))
 		zd["areas"] = ids
 		m.zones.append(zd)
+
+	var blds := {}
+	for fl: Dictionary in d.get("floors", []):
+		m.floors.append(fl)
+	for bd: Dictionary in d.get("buildings", []):
+		blds[str(bd.get("id", ""))] = true
+		m.buildings.append(bd)
+	for s in m.areas:
+		if s.bld != "" and not blds.has(s.bld):
+			m.errors.append("%s: 없는 건물 '%s'" % [w, s.bld])
+	for dr: Dictionary in d.get("doors", []):
+		m.doors.append(dr)
+		if not dr.has("id") or not dr.has("at") or not str(dr.get("kind", "")) in ["back", "seal"]:
+			m.errors.append("%s.doors: id·at·kind(back|seal) 필요 (%s)" % [w, dr])
+		elif str(dr["kind"]) == "back" and not dr.has("from"):
+			m.errors.append("%s.doors.%s: 여는 쪽 from 필요" % [w, dr["id"]])
 
 	if m.areas.size() > 0:
 		m.bounds = m.areas[0].bbox
@@ -182,6 +204,25 @@ func walkable_exact(p: Vector2) -> bool:
 		if b.contains(p):
 			return false
 	return true
+
+
+## p가 지붕 밑(건물 안)이면 그 건물 id, 하늘 아래면 "".
+func building_at(p: Vector2) -> String:
+	if buildings.is_empty():
+		return ""
+	for s in areas:
+		if s.bld != "" and s.contains(p):
+			return s.bld
+	return ""
+
+
+## 닫힌 문이 막는 네모(지나가는 방향으로 두께 1m).
+static func door_block(dr: Dictionary) -> MapShape:
+	var at := marker_pos(dr)
+	var fw := Vector2.from_angle(deg_to_rad(float(dr.get("yaw", 0.0))))
+	var sd := fw.orthogonal() * (float(dr.get("w", 4.0)) * 0.5 + 0.8)
+	var th := fw * 0.5
+	return MapShape.make_poly(PackedVector2Array([at - th - sd, at + th - sd, at + th + sd, at - th + sd]), "door", 3.0)
 
 
 ## p가 속한 구역({} = 구역 밖). 길처럼 여러 구역에 걸친 곳은 목록 앞 구역.

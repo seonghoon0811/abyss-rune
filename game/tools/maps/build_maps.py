@@ -10,6 +10,8 @@
 """
 import json, math, os, random, sys
 
+import abbey_maps
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.normpath(os.path.join(HERE, '..', '..', 'data', 'maps'))
 
@@ -987,6 +989,14 @@ def field_01():
         dict(id='z3', name='무너진 성벽', areas=['z3_court', 'z3_north', 'z3_keep', 'b3_path', 'b3_squeeze', 'b3_pocket']),
         dict(id='z4', name='거대 화로 고원', areas=['z4_plateau', 'b5_path', 'b5_pocket']),
     ] + rz
+    # g1.3.178 꺼진 등불 수도원 어귀: 순례자 짐 공터(b4) 동쪽 끝에서 이어지는 순례자 길
+    areas.append(path([(154.5, -40.5), (164.0, -41.2)], 5.5, 'road', id='abbey_gate', edge='forest'))
+    zones[2]['areas'].append('abbey_gate')
+    markers.append(dict(id='abbey', type='exit', to='monastery_01', at=[162.6, -41.0], r=2.0, name='꺼진 등불 수도원'))
+    markers.append(dict(id='lamp_abbey', type='lamp', at=[156.2, -42.2], r=2.8, name='수도원 어귀'))
+    props.append(prop('rune_lamp', (156.2, -42.2), 45, r=0.45, h=2.6, lit=False, id='lamp_abbey'))
+    props += [prop('ab_lamppost', (158.5, -44.6), 45, r=0.45, h=3.0), prop('ab_lamppost', (165.6, -37.4), 45), prop('ash_kneel', (157.4, -38.6), 60, r=0.5, h=0.7),
+              prop('ash_huddle', (161.0, -37.6), 200)]
     # 꺼진 들판 밑(under_01)으로 내려가는 꺼진 구멍 셋 — 가라앉은 마을 서쪽 · 광산 길 남서 · 발굴지 북서(화면 위·왼쪽이라 구멍이 보인다)
     zone_by = {z['id']: z for z in zones}
     for sid, at, ex, r, arr, nm, lead, zid in [
@@ -1504,7 +1514,7 @@ def settle_npcs(props):
 
 
 def main():
-    maps = [field_01(), under_01(), dungeon_01(), dungeon_02(), dungeon_03(), rift_01(), rift_02(), test_open()]
+    maps = [field_01(), under_01(), dungeon_01(), dungeon_02(), dungeon_03(), rift_01(), rift_02(), test_open()] + abbey_maps.build(sys.modules[__name__])
     os.makedirs(OUT, exist_ok=True)
     for m in maps:
         if 'props' in m:

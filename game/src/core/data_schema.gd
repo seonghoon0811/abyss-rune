@@ -141,6 +141,7 @@ const BALANCE: Dictionary = {
 		"moves": "dict:dict",
 	},
 	"enemies": "dict:dict",
+	"named": "dict:dict",
 	"classes": "dict",       # 직업 3종(g1.3.113) — 직업마다 player·combo·dash·skills·auto·직업 장치. GameData.section이 지금 직업 칸을 먼저 본다
 	"recall": {
 		"time": "num:0..20",
@@ -157,6 +158,9 @@ const BALANCE: Dictionary = {
 		"npc_clear": "num:0..100",
 		"npc_guard": "num:0..100",
 		"per_zone": "num:0..50",
+		"pack_k": "num:0..5",
+		"gap_k": "num:0.1..5",
+		"horde": "dict",         # 몰려오는 떼(g1.3.211, Hordes)
 		"named_hp": "num:>0",
 		"named_dmg": "num:>0",
 		"boss_hp": "num:>0",
@@ -215,6 +219,8 @@ const MAP: Dictionary = {
 	"markers": "list:dict",
 	"zones": "list:dict",
 	"props": "list:dict",
+	"buildings?": "list:dict",   # g1.3.178 안팎이 한 지도인 지상 던전: 벽·지붕을 세울 건물
+	"doors?": "list:dict",       # g1.3.178 반대쪽에서 여는 문·조건 문
 }
 
 const INPUT: Dictionary = {
