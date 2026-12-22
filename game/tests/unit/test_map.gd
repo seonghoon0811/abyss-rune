@@ -271,14 +271,14 @@ func test_camp_people_have_lines() -> void:
 	eq(talking, people, "야영지 사람 모두 말이 있다")
 
 
-## 지적 2·19번: 의자에 앉는 동작은 통나무 의자 위에서, 「이야기」 바탕 동작은 마주한 사람이 있을 때만.
+## 지적 2·19번: 의자에 앉는 동작은 앉는 물건(통나무·고리 돌) 위에서, 「이야기」 바탕 동작은 마주한 사람이 있을 때만.
 func test_npc_poses_have_their_object() -> void:
 	for id: String in ["field_01", "under_01", "monastery_01"]:
 		var m := default_data().map(id)
 		var benches: Array[Vector2] = []
 		var people: Array[Dictionary] = []
 		for pr: Dictionary in m.props:
-			if str(pr["m"]) == "log_bench":
+			if str(pr["m"]) in ["log_bench", "st_ringseat"]:
 				benches.append(Vector2(float(pr["at"][0]), float(pr["at"][1])))
 			elif str(pr["m"]) == "npc":
 				people.append(pr)

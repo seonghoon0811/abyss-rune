@@ -58,7 +58,9 @@ def late_village():
     ]
     P, M, blocks = [], [], []
     # 등탑: 밑에 한 단 돌(고리 받침), 둘레에 기름통과 심지 걸이
+    # g1.3.196 마을 한가운데에서 하는 일 = 저녁마다 기름을 나눠 받는 줄. 둘러앉는 의자는 두지 않는다
     P += [prop('st_lamptower', c, 45, w=1.75, r=0.95, h=7.0),
+          prop('st_oilstand', (140.2, -3.6), 0, r=0.8, h=1.6, glow=[1.5, 0.7, 5.0, 'ember']),
           prop('barrel', (143.7, -9.2), 0, w=0.75, r=0.4, h=0.9), prop('barrel', (144.3, -8.4), 40, w=0.7, r=0.4, h=0.9)]
     houses = [  # 자리, 크기(w), 모델, 이름
         ((138.4, -18.6), 6.6, 'st_house_round', '타무의 집'), ((129.8, -15.2), 6.6, 'st_house_round', '베나의 집'),
@@ -87,8 +89,8 @@ def late_village():
     P += [prop('st_well', well, 30, w=2.6, r=1.15, h=2.3), prop('barrel', (133.5, -2.4), 0, w=0.65, r=0.35, h=0.8)]
     # 살림: 빨래 · 텃밭 · 곳간 앞 자루
     P += [prop('laundry_line', (133.2, -10.2), 118, r=0.3, h=1.9), prop('garden_rows', (149.4, -21.0), 20, w=3.6), prop('garden_rows', (131.0, 4.6), 70, w=3.4),
-          prop('sacks', (146.0, -1.2), 20, r=0.6, h=0.8), prop('sacks', (151.4, -1.0), 110, r=0.6, h=0.8), prop('crate', (144.4, -0.2), 30, w=0.9, r=0.45, h=0.5),
-          prop('hide_rack', (159.4, -7.6), 260, r=0.3, h=1.9), prop('log_bench', (139.6, -5.0), 0, r=0.4, h=0.5), prop('log_bench', (145.2, -11.2), 0, r=0.4, h=0.5)]
+          prop('sacks', (146.0, -1.2), 20, r=0.6, h=0.8), prop('sacks', (151.4, -1.0), 110, r=0.6, h=0.8), prop('crate', (145.2, 0.4), 30, w=0.9, r=0.45, h=0.5),
+          prop('hide_rack', (159.4, -7.6), 260, r=0.3, h=1.9)]
     # 이름 있는 사람 넷
     P += [
         npc('npc_f2', 'idle', (143.6, -5.9), (137, -8), name='등지기 아린', talk='arin', tint=OCHRE, routine=['look_around', 'talk'], hold='lantern'),
@@ -99,9 +101,11 @@ def late_village():
     # 이름 없는 마을 사람(말은 지나갈 때 한마디)
     P += [
         npc('npc_f3', 'idle', (134.0, -11.6), (133.2, -10.2), tint=BONE, routine=['look_around'], phase=0.8, lines=['마른 재가 붙어서 두 번 빨아야 해.']),
-        npc('npc_m2', 'sit_talk', (139.6, -5.0), (142, -8), tint=CLAY, routine=['sit_idle', 'sit_nod'], phase=0.3, lines=['곳간에 기름이 여섯 통. 어제는 일곱이었는데.'],
+        npc('npc_m2', 'kneel_fix', (140.2, -2.35), (140.2, -3.4), tint=CLAY, phase=0.3, lines=['곳간에 기름이 여섯 통. 어제는 일곱이었는데.'],
             more={sol: ['화로가 살아나니 기름을 절반만 써도 돼.']}),
-        npc('npc_f', 'sit_idle', (138.8, -5.2), (142, -8), tint=SAGE, routine=['sit_nod', 'sit_talk'], phase=1.9, lines=['어제도 여섯이었어. 네가 잘못 셌지.']),
+        npc('npc_f', 'idle', (141.5, -2.0), (140.2, -2.4), tint=SAGE, routine=['look_around'], phase=1.9, lines=['어제도 여섯이었어. 네가 잘못 셌지.']),
+        npc('npc_elder', 'tired', (142.7, -1.8), (141.5, -2.0), tint=BONE, routine=['idle'], phase=0.7, lines=['싸우지 말고 따르기나 해. 다리 아프다.']),
+        npc('npc_m4', 'fold_arms', (143.9, -1.9), (142.7, -1.8), tint=OCHRE, routine=['look_around', 'idle'], phase=2.4, lines=['우리 집은 한 국자면 돼. 일찍 자니까.']),
         npc('npc_m', 'idle', (147.2, -0.6), (146, -1.2), tint=SLATE, routine=['look_around'], phase=1.4, lines=['순무 자루가 하나 비네. 애들이 또 가져갔나.']),
         runner('npc_child_f', (140.2, -11.9), 1.9, 0.0, OCHRE, ['잡히면 두레박 네가 들어!']),
         runner('npc_child_m', (140.2, -11.9), 1.9, 2.4, SAGE, ['안 잡혔어! 옷만 스쳤어!']),
@@ -113,7 +117,7 @@ def late_village():
         # 꺼진 등불 수도원의 우리에서 구한 순례자(지상 던전 m_pilgrim_cage) → 빈집
         npc('npc_hood', 'idle', (139.4, -0.6), (142, -8), name='순례자 마렐', talk='marel', tint=[0.5, 0.48, 0.45], routine=['look_around'], after='monastery_01/m_pilgrim_cage'),
         # 세 번 만난 불 없는 순례자
-        npc('npc_hood', 'sit_idle', (145.2, -11.2), (142, -8), name='불 없는 순례자', talk='silent_home', tint=[0.42, 0.42, 0.46], routine=['sit_nod'], after='settled:silent_pilgrim'),
+        npc('npc_hood', 'idle', (145.2, -10.6), (142, -8), name='불 없는 순례자', talk='silent_home', tint=[0.42, 0.42, 0.46], routine=['tired'], after='settled:silent_pilgrim'),
     ]
     M += [dict(id='late_village', type='settle', at=list(c), zone='z11', name='늦불 마을', flag=sol, r=8.0, r_lit=18.5, home=[146.6, -7.0], top=5.25,
                fire_w=0.3, fire_h=0.7, energy=3.6)]
@@ -127,6 +131,7 @@ HANUI = (31.0, -87.0)
 
 def hanui_camp():
     """여왕이 정착할 땅을 찾으라고 보낸 여섯 명의 야영. 오래 머물 곳이 아니라 짐을 풀지 않았다.
+    불빛이 보이면 쫓기니 모닥불도 피우지 않는다: 바람막이 안쪽에 지도 상자와 작은 화덕(g1.3.196).
     전령의 빈 편지 통을 가져다주면(q_s22) 북쪽 샛길의 잔해를 치워 성벽 길과 숲 어귀 길이 이어진다."""
     prop, npc = B.prop, B.npc
     c, sol = HANUI, 'q_s22'
@@ -135,25 +140,25 @@ def hanui_camp():
         B.path([(44.6, -70.6), (41.0, -77.0), (36.0, -82.0)], 4.4, 'trail', id='hanui_south', edge='ruin'),
         B.path([(30.2, -94.0), (30.4, -104.0)], 4.0, 'trail', id='hanui_north', edge='ruin'),
     ]
-    fire = (31.4, -86.6)
-    P = [
-        prop('camp_tent', (24.8, -89.4), round(face_yaw((24.8, -89.4), fire), 1), w=4.6, r=1.9, h=2.0),
-        prop('camp_tent', (27.4, -81.4), round(face_yaw((27.4, -81.4), fire), 1), w=4.4, r=1.8, h=2.0),
-        prop('camp_tent', (36.8, -91.6), round(face_yaw((36.8, -91.6), fire), 1), w=4.4, r=1.8, h=2.0),
-        prop('banner_pole', (28.4, -92.2), 30, r=0.3, h=3.3), prop('banner_pole', (35.4, -80.6), 200, r=0.3, h=3.3),
-        prop('fire_pit', fire, 0, fire=True, w=1.4, r=0.8, h=0.4), prop('log_bench', (33.6, -85.4), 60, r=0.4, h=0.5), prop('log_bench', (30.0, -84.6), 0, r=0.4, h=0.5),
-        prop('weapon_rack', (38.4, -86.4), 280, r=0.6, h=1.9), prop('crate', (23.6, -84.8), 20, w=0.95, r=0.45, h=0.5), prop('crate', (23.2, -83.6), 60, w=0.9, r=0.45, h=0.5),
-        prop('sacks', (25.0, -84.0), 10, r=0.6, h=0.8), prop('traveler_pack', (34.6, -89.2), 200, r=0.5, h=0.6), prop('lantern', (29.2, -90.4), 0, w=0.32, glow=[0.5, 0.8, 4.5]),
+    table, stove = (33.0, -87.2), (36.2, -88.6)
+    P = [   # 천막 셋은 서쪽에 한 줄로(군인의 줄), 북쪽 바람은 가죽 벽이 막는다
+        prop('camp_tent', (24.6, -91.4), 90, w=4.4, r=1.8, h=2.0), prop('camp_tent', (24.0, -86.8), 90, w=4.4, r=1.8, h=2.0),
+        prop('camp_tent', (25.4, -80.4), 70, w=4.4, r=1.8, h=2.0),
+        prop('st_windbreak', (34.6, -91.0), 0, r=0.5, h=1.9), prop('st_maptable', table, 8, r=0.6, h=1.0, glow=[1.1, 1.1, 7.5]),
+        prop('st_stove', stove, 20, r=0.35, h=1.3, glow=[0.5, 0.7, 4.5, 'ember']),
+        prop('banner_pole', (39.4, -90.4), 30, r=0.3, h=3.3), prop('banner_pole', (35.4, -80.6), 200, r=0.3, h=3.3),
+        prop('weapon_rack', (38.4, -86.4), 280, r=0.6, h=1.9), prop('crate', (23.0, -83.8), 20, w=0.95, r=0.45, h=0.5),
+        prop('sacks', (24.4, -83.6), 10, r=0.6, h=0.8), prop('traveler_pack', (37.6, -89.6), 200, r=0.5, h=0.6), prop('lantern', (28.2, -89.2), 0, w=0.32, glow=[0.5, 0.8, 4.5]),
         # 북쪽 샛길을 막은 잔해 → 카엘이 치운다
         prop('rubble_b', (30.3, -99.0), 8, w=4.8, until=sol), prop('ruin_beam', (30.8, -98.2), 25, w=3.4, until=sol), prop('rubble_a', (29.0, -100.0), 70, w=2.4, until=sol),
         prop('lantern', (32.8, -99.4), 0, w=0.34, glow=[0.5, 0.9, 5.5], after=sol),
     ]
     P += [
-        npc('npc_coat_m', 'idle', (33.0, -88.4), (44, -76), name='카엘', talk='kael', tint=[0.7, 0.8, 1.0], coat=[0.6, 0.78, 1.1], routine=['look_around', 'talk']),
+        npc('npc_coat_m', 'idle', (32.8, -88.5), table, name='카엘', talk='kael', tint=[0.7, 0.8, 1.0], coat=[0.6, 0.78, 1.1], routine=['look_around', 'talk']),
         npc('npc_m2', 'look_around', (38.6, -81.6), (44, -71), tint=SLATE, routine=['idle'], phase=0.7, name='하늬재 대원', lines=['남쪽 길에 발자국이 늘었어.', '교대는 등 기름 두 번 갈고 나서야.']),
-        npc('npc_f', 'sit_idle', (30.0, -84.6), fire, tint=SLATE, routine=['sit_nod', 'sit_talk'], phase=1.2, name='하늬재 대원', lines=['성채에 있는 애가 이번 달에 걷는다던데.'],
+        npc('npc_f', 'idle', (31.3, -87.3), table, tint=SLATE, routine=['look_around', 'fold_arms'], phase=1.2, name='하늬재 대원', lines=['성채에 있는 애가 이번 달에 걷는다던데.'],
             more={sol: ['도렌 짐은 내가 싸 뒀어. 가져다줘야지.']}),
-        npc('npc_m4', 'sit_talk', (33.6, -85.4), fire, tint=SLATE, routine=['sit_idle'], phase=0.2, lines=['이걸 죽이라고 부르면 죽이 화낸다.']),
+        npc('npc_m4', 'kneel_fix', (35.6, -87.7), stove, tint=SLATE, phase=0.2, lines=['이걸 죽이라고 부르면 죽이 화낸다.']),
         npc('npc_f4', 'kneel_fix', (37.4, -87.0), (38.4, -86.4), tint=SLATE, phase=0.5, name='하늬재 대원', lines=['날이 또 나갔어. 숫돌이 손바닥만큼 남았네.']),
         npc('npc_m', 'look_around', (30.6, -94.6), (30.4, -104), tint=SLATE, routine=['idle'], phase=1.7, name='하늬재 대원', lines=['잔해가 무너져서 북쪽은 못 가. 돌아가야 해.'],
             more={sol: ['치웠어. 셋이 붙으니까 금방이더라.']}),
@@ -178,17 +183,18 @@ def caravan():
     P = [
         B.prop('merchant_wagon', (x - 1.4, y - 3.6), 20, w=4.6, r=1.6, h=2.2, **g),
         B.prop('town_lamp', (x + 1.8, y - 3.0), 45, w=1.0, r=0.25, h=3.0, glow=[2.7, 1.3, 8.0, 'rune'], **g),
+        B.prop('st_wares', (x - 0.5, y + 1.5), 6, r=0.5, h=0.4, glow=[0.6, 0.9, 5.5], **g),   # g1.3.196 펼친 좌판
         B.prop('crate', (x + 3.2, y - 0.6), 30, w=0.95, r=0.45, h=0.5, **g), B.prop('sacks', (x + 4.0, y + 0.8), 80, r=0.6, h=0.8, **g),
         B.prop('traveler_pack', (x - 3.6, y + 1.8), 200, r=0.5, h=0.6, **g),
         dict(m='animal', kind='mule', at=[x - 4.4, y - 0.6], yaw=60, r=0.7, **g),
-        N('npc_m2', 'idle', (x + 0.6, y - 0.4), (x + 2, y + 6), name='리오르', talk='lior', tint=[0.55, 1.05, 1.1], routine=['look_around', 'talk']),
+        N('npc_m2', 'idle', (x - 0.3, y - 0.2), (x + 0.4, y + 6), name='리오르', talk='lior', tint=[0.55, 1.05, 1.1], routine=['look_around', 'talk']),
         N('npc_m', 'idle', (x - 3.2, y + 0.4), (x - 4.4, y - 0.6), name='하벨', talk='habel', tint=OCHRE, routine=['look_around'], size=0.95),
         N('npc_coat_m', 'look_around', (x + 4.4, y - 3.2), (x + 9, y - 6), tint=[0.5, 0.5, 0.46], routine=['idle'], phase=0.6, name='상단 호위', lines=['바퀴 자국은 쓸고 간다. 따라오는 놈들이 있어서.']),
         N('npc_coat_f', 'look_around', (x - 4.8, y - 3.6), (x - 9, y - 4), tint=[0.52, 0.5, 0.46], routine=['idle'], phase=1.5, name='상단 호위', lines=['뒤쪽 조용함. 너무 조용함.']),
         N('npc_m4', 'kneel_fix', (x + 2.4, y + 0.6), (x + 3.2, y - 0.6), tint=CLAY, phase=0.3, name='짐꾼', lines=['끈이 또 풀렸어. 누가 묶었나 보자.']),
-        N('npc_f3', 'idle', (x + 1.6, y + 2.2), (x + 2.4, y + 0.6), tint=BONE, routine=['look_around'], phase=1.0, name='짐꾼', lines=['네가 묶었잖아.']),
+        N('npc_f3', 'idle', (x + 2.4, y + 3.2), (x + 2.4, y + 0.6), tint=BONE, routine=['look_around'], phase=1.0, name='짐꾼', lines=['네가 묶었잖아.']),
         # 세 번 만난 에워싸인 짐꾼은 상단을 따라다닌다
-        N('npc_m2', 'idle', (x - 0.6, y + 2.8), (x + 1.6, y + 2.2), name='짐꾼 도무', talk='porter_home', tint=CLAY, routine=['look_around'], after='settled:pinned_porter'),
+        N('npc_m2', 'idle', (x + 4.4, y + 3.4), (x + 2.4, y + 3.2), name='짐꾼 도무', talk='porter_home', tint=CLAY, routine=['look_around'], after='settled:pinned_porter'),
     ]
     return P, [dict(id='wind_caravan', sites=[list(p) for p in CARAVAN])]
 
@@ -280,6 +286,7 @@ def survey_camp():
         prop('ab_desk', (42.4, -94.2), 20, w=2.4, r=0.8, h=1.2), prop('ab_lamppost', (45.0, -95.0), 45, r=0.35, h=2.9, glow=[2.5, 1.5, 9.0, 'rune']),
         prop('camp_tent', (39.2, -89.6), 70, w=4.2, r=1.7, h=2.0), prop('crate', (40.2, -86.4), 15, w=0.95, r=0.45, h=0.5), prop('sacks', (41.4, -86.0), 60, r=0.6, h=0.8),
         prop('barrel', (47.8, -94.4), 0, w=0.65, r=0.35, h=0.8),
+        prop('st_transit', (48.4, -91.5), 100, r=0.45, h=1.6, glow=[1.4, 0.8, 5.0, 'rune']), prop('st_stakes', (53.2, -92.6), 14, r=0.3, h=0.9),   # g1.3.196 문까지 줄을 띄워 잰다
         npc('npc_coat_f', 'look_around', (47.2, -91.2), (59, -93), name='에디나', talk='edina', tint=[0.95, 0.85, 0.7], coat=[1.2, 1.05, 0.8], routine=['idle', 'talk']),
         npc('npc_dig', 'idle', (43.4, -92.6), (42.4, -94.2), name='유스트', talk='yust', tint=[0.8, 0.9, 1.1], routine=['look_around']),
         npc('npc_coat_m', 'look_around', (49.4, -87.6), (55, -82), tint=[0.46, 0.46, 0.5], routine=['idle'], phase=0.8, name='등탑령 호위', lines=['돌이 숨 쉬는 소리가 나. 나만 들었다고 하지 마.']),

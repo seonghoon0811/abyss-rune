@@ -149,7 +149,7 @@ def _ground(B):
     k.lamp('lamp_abbey_road', (-3.0, -121.0), '순례자 길')
     k.put('traveler_pack', (3.8, -121), 40, r=0.6, h=0.6)
     k.solid('cart_wreck', (-22, -105.5), 3.0, 2.0, 30, 1.2); k.put('laundry_line', (-31, -118), 10); k.put('fire_pit', (-26, -113), 0, w=1.6, r=0.7, h=0.4)
-    k.put('log_bench', (-23.5, -114.5), 120); k.put('log_bench', (-28.5, -111.5), 300); k.put('barrel', (-35, -109), 0, w=0.7, r=0.4, h=0.9)
+    k.put('crate', (-23.5, -114.5), 20, w=0.9, r=0.45, h=0.5); k.put('traveler_pack', (-28.5, -111.5), 300, r=0.5, h=0.6); k.put('barrel', (-35, -109), 0, w=0.7, r=0.4, h=0.9)
     k.solid('camp_tent', (-33, -114), 3.2, 3.0, 60, 2.3); k.put('sacks', (-20, -118), 0, r=0.6, h=0.8)
     k.pillar('town_well', (10, -79), 1.5, 2.0); k.put('field_dead', (-11, -66), 0); k.put('field_dead', (-11, -60.5), 0); k.put('garden_rows', (11, -62), 0)
     k.solid('camp_tent', (-15, -79), 3.2, 3.0, 30, 2.3); k.solid('camp_tent', (14.5, -72), 3.2, 3.0, 250, 2.3)
@@ -167,10 +167,10 @@ def _ground(B):
     k.solid('sarcophagus', (78, -46), 2.6, 1.3, 90, 1.0)
     for c in ((66, -70), (52, -84), (30, -98)): k.pillar('ab_lamppost', c, 0.45)
     k.solid('camp_tent', (42, -88), 3.2, 3.0, 20, 2.3); k.solid('camp_tent', (54, -90), 3.2, 3.0, 290, 2.3); k.put('fire_pit', (48, -94), 0, w=1.6, r=0.7, h=0.4)
-    k.put('log_bench', (50.4, -95.6), 40); k.put('traveler_pack', (44, -98), 200, r=0.6, h=0.6); k.put('sacks', (55, -97), 80, r=0.6, h=0.8)
+    k.put('crate', (50.4, -95.6), 40, w=0.9, r=0.45, h=0.5); k.put('traveler_pack', (44, -98), 200, r=0.6, h=0.6); k.put('sacks', (55, -97), 80, r=0.6, h=0.8)
 
     # ------------------------------------------------ 문간채 · 곳간과 부엌 · 식당 · 침소
-    for x in (-5.6, 5.6): k.pillar('ab_pillar', (x, -38.5), 0.6); k.solid('log_bench', (x * 1.25, -44), 1.8, 0.5, 0, 0.5)
+    for x in (-5.6, 5.6): k.pillar('ab_pillar', (x, -38.5), 0.6); k.solid('ab_slab', (x * 1.25, -44), 1.8, 0.5, 0, 0.5)
     k.put('weapon_rack', (-7.4, -34), 0, r=0.6, h=1.6); k.put('crypt_candles', (7, -34), 0)
     k.solid('ab_hearth', (-44, -14.2), 4.6, 1.8, 0, 2.4); k.solid('ab_table', (-44, -20.5), 5.8, 1.9, 0, 0.9)
     for c, m in (((-56.5, -16), 'sacks'), ((-54.5, -14.5), 'barrel'), ((-39.5, -29), 'crate'), ((-41.3, -29.6), 'barrel'), ((-39.8, -26.6), 'sacks')):
