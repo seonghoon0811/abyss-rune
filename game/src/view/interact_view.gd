@@ -18,7 +18,7 @@ const LOOKS := {
 	"cart_pile": [["cart_wreck", 0.7, -0.9, 1.45, 18.0, 0.0], ["sacks", -0.55, 0.45, 0.55, -20.0, 0.0], ["crate", 0.15, 0.65, 0.55, 28.0, 0.0],
 		["barrel", -1.25, -0.35, 0.85, 0.0, 0.0]],
 	"cellar": [["barrel", 0.0, -0.3, 0.9, 0.0, 0.0], ["barrel", 0.75, -0.55, 0.8, 0.0, 0.0], ["sacks", -0.85, 0.2, 0.6, -25.0, 0.0],
-		["crate", 0.45, 0.55, 0.5, 15.0, 0.0], ["ruin_beam", -0.2, -1.0, 0.35, 70.0, 0.0]],
+		["crate", 0.45, 0.55, 0.5, 15.0, 0.0], ["ruin_beam", -0.2, -1.0, -2.4, 70.0, 0.0]],
 	"traveler_pack": [["traveler_pack", 0.0, 0.0, 0.85, 0.0, 0.0], ["crate", 0.85, -0.45, 0.45, 25.0, 0.0],
 		["firewood", -1.0, 0.35, 0.45, 60.0, 0.0], ["sacks", 0.3, 0.85, 0.45, -10.0, 0.0]],
 	"coffin": [["sarcophagus", 0.0, 0.0, 1.05, 0.0, 0.0]],
@@ -31,14 +31,14 @@ const LOOKS := {
 	"remains_crystal": [["ash_kneel", 0.0, 0.0, 1.05, 0.0, 0.0], ["crystal_cluster_b", 0.5, -0.3, 0.9, 10.0, 0.0]],
 	"stele": [["rune_stone", 0.0, 0.0, 1.95, 0.0, 0.0]],
 	"stele_menhir": [["rune_menhir_b", 0.0, 0.0, 1.85, 0.0, 0.0]],
-	"stele_ledger": [["ledger_stone", 0.0, 0.0, 0.12, 0.0, 0.0]],
+	"stele_ledger": [["ledger_stone", 0.0, 0.0, -1.9, 0.0, 0.0]],   # 바닥에 박힌 판 — 너비 1.9m(g1.3.179: 높이 1.5로 맞춰 41m 판이 방을 덮던 것)
 	"altar_field": [["rune_fountain", 0.0, 0.0, 1.0, 0.0, 0.0], ["rune_menhir", -1.15, -1.0, 1.55, 20.0, 0.0],
 		["rune_menhir", 1.15, -1.0, 1.4, -20.0, 0.0]],
 	"altar_crypt": [["rune_stone", 0.0, -0.4, 1.6, 0.0, 0.0], ["crypt_candles", 0.0, 0.35, 0.5, 0.0, 0.0]],
 	"altar_vault": [["rune_fountain", 0.0, 0.0, 0.9, 0.0, 0.0], ["conduit_frag", 0.0, -1.3, 0.7, 0.0, 0.0]],
 	"altar_rift": [["rune_menhir_b", 0.0, -0.3, 1.7, 0.0, 0.0], ["crystal_cluster_b", 0.8, 0.1, 0.9, 30.0, 0.0],
 		["crystal_cluster_b", -0.75, 0.2, 0.7, -30.0, 0.0]],
-	"rubble": [["rubble_b", 0.0, 0.0, 0.9, 0.0, 0.0], ["ruin_beam", 0.3, -0.3, 0.2, 35.0, 0.55], ["rubble_a", -0.7, 0.45, 0.55, 60.0, 0.0],
+	"rubble": [["rubble_b", 0.0, 0.0, -2.8, 0.0, 0.0], ["ruin_beam", 0.3, -0.3, 0.2, 35.0, 0.55], ["rubble_a", -0.7, 0.45, 0.55, 60.0, 0.0],
 		["rubble_a", 0.8, 0.5, 0.4, 150.0, 0.0]],
 	"rubble_mine": [["ore_pile", 0.0, 0.0, 0.95, 0.0, 0.0], ["mine_support", 0.0, -0.4, 1.4, 75.0, 0.0], ["rubble_a", 0.8, 0.35, 0.55, 20.0, 0.0]],
 	"rubble_rift": [["crystal_cluster_a", 0.0, -0.2, 1.3, 0.0, 0.0], ["crystal_cluster_b", 0.7, 0.3, 0.8, 40.0, 0.0],
@@ -215,7 +215,9 @@ func _compose(parts: Array) -> Node3D:
 	var n := Node3D.new()
 	for p: Array in parts:
 		var model := str(p[0])
-		var piece := _mv._model_node(model, Vector2(float(p[1]), float(p[2])), -1.0, float(p[3]), deg_to_rad(float(p[4])), float(p[5]))
+		var size := float(p[3])   # 높이(m). 음수면 너비(납작한 모델 — 높이로 맞추면 수십 m로 커짐, g1.3.179)
+		var piece := _mv._model_node(model, Vector2(float(p[1]), float(p[2])), maxf(-size, -1.0), size if size > 0.0 else -1.0,
+			deg_to_rad(float(p[4])), float(p[5]))
 		n.add_child(piece)
 	return n
 
@@ -354,8 +356,10 @@ func tick(focus: Vector3, delta: float) -> void:
 		if _people.has(i) and not _person_shown(i):
 			_labels[i].visible = false
 			continue
-		_labels[i].visible = (i == _hover) or (near and _state[i] == 0)
-		_labels[i].modulate.a = 1.0 if i == _hover else 0.7
+		var show := 1.0 if i == _hover else (0.7 if near and _state[i] == 0 else 0.0)
+		var a := move_toward(_labels[i].modulate.a if _labels[i].visible else 0.0, show, delta * 6.0)   # 서서히 떠오르고 스러진다
+		_labels[i].visible = a > 0.01
+		_labels[i].modulate.a = a
 	for j in range(_fx.size() - 1, -1, -1):
 		var f: Dictionary = _fx[j]
 		f["t"] = float(f["t"]) + delta

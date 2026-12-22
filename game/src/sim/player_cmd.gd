@@ -11,6 +11,7 @@ var attack_pressed: bool = false
 var stand_held: bool = false        ## 제자리 공격(Shift)
 var target_id: int = -1             ## 커서 아래 적(-1 = 없음)
 var use_id: int = -1                ## 커서 아래 상호작용 항목 번호(g1.3.126, Interacts.items — -1 = 없음)
+var loot_id: int = -1               ## 커서 아래 바닥 장비 id(g1.3.186, Loot.drops — -1 = 없음)
 var presses: Dictionary = {}        ## StringName → true: 이번 칸에 새로 누른 스킬 키
 var holds: Dictionary = {}          ## StringName → true: 누르고 있는 스킬 키(회오리처럼 누르는 동안 이어지는 기술)
 
@@ -40,6 +41,7 @@ func copy() -> PlayerCmd:
 	c.stand_held = stand_held
 	c.target_id = target_id
 	c.use_id = use_id
+	c.loot_id = loot_id
 	c.presses = presses.duplicate()
 	c.holds = holds.duplicate()
 	return c

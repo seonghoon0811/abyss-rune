@@ -64,10 +64,10 @@ func test_combo_clips_match_rules() -> void:
 
 ## g1.3.117: 스킬 동작(작가 동작) — 칼이 맞는 순간이 규칙의 판정 순간(strikes[0].t)과 맞는다. 회오리는 한 바퀴 구간을 되풀이.
 func test_skill_clips_match_rules() -> void:
-	var skills: Dictionary = default_data().section("skills")
+	var skills: Dictionary = default_data().skill_pool("berserker")   # g1.3.178: 동작은 칸이 아니라 기술 id로
 	for key: StringName in ActorView.SKILL_CLIPS:
 		var c: Dictionary = ActorView.SKILL_CLIPS[key]
-		check(skills.has(str(key)), "%s: 규칙에 있는 스킬" % key)
+		check(skills.has(str(key)), "%s: 규칙에 있는 기술" % key)
 		if c.has("loop"):
 			check(float(c["loop"][0]) < float(c["loop"][1]), "%s: 되풀이 구간" % key)
 			check(float(c.get("until", 99.0)) <= 0.0, "%s: 끝나면 바로 걷기(되풀이 멈춤)" % key)
@@ -112,13 +112,18 @@ func test_class_clips_match_rules() -> void:
 			var t := ActorView.clip_real_time(c, float(c["from"]), float(c["hit"]))
 			check(absf(t - float(hits[i]["windup"])) < 0.015, "%s %d타 %s: 시작→놓음 %.3f초 = 준비 %.2f초" % [cid, i + 1, c["anim"], t, float(hits[i]["windup"])])
 			check(lib.has_animation(StringName(str(c["anim"]))), "%s 동작 %s 있음" % [cid, c["anim"]])
+			if c.has("chain"):   # g1.3.188 연사 판(set에서 시작)
+				check(lib.has_animation(StringName(str(c["chain"]))), "%s 연사 동작 %s 있음" % [cid, c["chain"]])
 			if c.has("then"):
 				check(lib.has_animation(StringName(str(c["then"]))), "%s 이어 동작 %s 있음" % [cid, c["then"]])
-		var skills: Dictionary = d.section("skills")
+		var skills: Dictionary = d.skill_pool(cid)
 		var sc: Dictionary = ActorView.CLASS_CLIPS[cid]["skills"]
 		for key: StringName in sc.keys():
 			var c: Dictionary = sc[key]
-			var first := float((skills[key]["strikes"] as Array)[0]["t"])
+			check(skills.has(str(key)), "%s %s: 규칙에 있는 기술" % [cid, key])
+			var first := float((skills[str(key)]["strikes"] as Array)[0]["t"])
 			var t := ActorView.clip_real_time(c, float(c["from"]), float(c["hit"]))
 			check(absf(t - first) < 0.03, "%s %s: 동작 %.3f초 = 첫 판정 %.2f초" % [cid, key, t, first])
 			check(lib.has_animation(StringName(str(c["anim"]))), "%s %s 동작 %s 있음" % [cid, key, c["anim"]])
+			if c.has("chain"):
+				check(lib.has_animation(StringName(str(c["chain"]))), "%s %s 연사 동작 %s 있음" % [cid, key, c["chain"]])

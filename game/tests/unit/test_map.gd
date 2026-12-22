@@ -41,7 +41,15 @@ func test_maps_load_clean() -> void:
 		check(f.inside_areas(MapDef.marker_pos(mk)), "들판 출구 %s가 걷는 곳 안" % mk["id"])
 	for mk in f.markers_of("exit"):
 		check(d.map(str(mk["to"])) != null, "입구 %s → 지도 %s 있음" % [mk["id"], mk["to"]])
-	check(dn.markers_of("rest").size() == 1 and dn.markers_of("gate").size() == 1, "던전: 보스방 앞 쉼터·문")
+	check(dn.markers_of("rest").size() == 1, "던전 윗층: 끝 방 앞 쉼터")
+	# g1.3.181 두 층: 윗층 끝 = 아래층 계단 문, 보스방 문·보스는 아래층에
+	var has_next := false
+	for mk in dn.markers_of("exit"):
+		if str(mk.get("id", "")) == "next_floor":
+			has_next = d.map(str(mk["to"])) != null
+	check(has_next, "던전 윗층: 아래층 계단 문 → 아래층 지도 있음")
+	var dn2 := d.map("dungeon_01_f2")
+	check(dn2 != null and dn2.markers_of("rest").size() == 1 and dn2.markers_of("gate").size() == 1, "던전 아래층: 보스방 앞 쉼터·문")
 	check(f.bounds.size.x >= 150.0 and f.bounds.size.y >= 100.0, "필드 크기(Q3 3-1, 약 175 x 112m)")
 
 

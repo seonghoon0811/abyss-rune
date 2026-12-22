@@ -44,8 +44,8 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng) -> Ar
 		var at := MapDef.marker_pos(mk)
 		var kind := str(mk.get("reward", ""))
 		var mobs: Array = _reward_faction(kind, _fac_at(map, at))
-		if kind == "boss" and BOSS_BY_MAP.has(map.id):
-			mobs = BOSS_BY_MAP[map.id]
+		if kind == "boss" and BOSS_BY_MAP.has(World.base_map_id(map.id)):   # 던전 보스는 아래층(_f2)에 있다
+			mobs = BOSS_BY_MAP[World.base_map_id(map.id)]
 		if mobs.is_empty():
 			match kind:
 				"elite_chest":

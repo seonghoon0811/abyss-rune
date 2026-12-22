@@ -16,7 +16,12 @@ const BODY_SIZE := 18
 const ROW_SIZE := 16
 const BODY_LINES_MAX := 8
 const LIST_ROW_H := 29.0    ## 맹세 12줄처럼 긴 목록 모드의 줄 높이
-const SERVICE_NAMES := {"offer": "잿불 바치기", "oath": "맹세", "shop": "물건 보기", "records": "읽은 기록 다시 보기", "home": "이곳을 귀환지로 삼는다"}
+const SERVICE_NAMES := {"offer": "잿불 바치기", "oath": "맹세", "shop": "물건 보기", "records": "읽은 기록 다시 보기", "home": "이곳을 귀환지로 삼는다",
+	"forge": "장비 손보기", "stash": "보관함 열기", "rune": "룬 다시 읽기"}
+const STASH_COLS := 10       ## 보관함 칸(80 = 10 × 8)
+const STASH_CELL := 39.0
+const STASH_GAP := 2.0
+const SLOT_SHORT := {"weapon": "무기", "helm": "투구", "armor": "갑옷", "gloves": "장갑", "boots": "장화", "amulet": "목걸이", "ring1": "반지", "ring2": "반지", "ring": "반지"}
 
 var world: World
 var who := ""
@@ -26,6 +31,8 @@ var _sel := ""             ## 고른 화제 id(강조)
 var _mode := "talk"        ## talk = 화제 목록 · records = 읽은 기록 · offer = 잿불 바치기 · oath = 맹세 · shop = 물건 보기
 var _rows: Array[Dictionary] = []   ## {kind: service|topic|record|offer|oath|item|buy|back|bye, id, label, seen, right?, off?, on?}
 var _hover := -1
+var _mouse := Vector2(-1, -1)
+var _grid_top := 0.0       ## 보관함 칸 맨 위(창 안)
 var _body_lines := PackedStringArray()
 var _rows_top := 0.0
 
@@ -60,7 +67,7 @@ func available(service: String) -> bool:
 	match service:
 		"records", "home":
 			return true
-		"offer", "oath", "shop":
+		"offer", "oath", "shop", "forge", "stash", "rune":
 			return world.player.growth != null
 	return false
 
@@ -77,6 +84,8 @@ func _rebuild() -> void:
 		_oath_rows()
 	elif _mode == "shop":
 		_shop_rows()
+	elif _mode == "stash":
+		_rows.append({"kind": "back", "id": "", "label": "돌아가기", "seen": false})
 	else:
 		for s: Variant in _person.get("services", []):
 			if available(str(s)):
@@ -140,6 +149,30 @@ func _shop_rows() -> void:
 	_rows.append({"kind": "back", "id": "", "label": "돌아가기", "seen": false})
 
 
+## 보관함 칸 자리(창 안, j번째).
+func _stash_rect(j: int) -> Rect2:
+	var cx := j % STASH_COLS
+	var cy := j / STASH_COLS
+	return Rect2(PAD + cx * (STASH_CELL + STASH_GAP), _grid_top + cy * (STASH_CELL + STASH_GAP), STASH_CELL, STASH_CELL)
+
+
+func _stash_rows_n() -> int:
+	return ceili(float(int((world.data.balance.get("gear", {}) as Dictionary).get("stash_size", 80))) / STASH_COLS)
+
+
+## 지금 시설 모드(Hud가 보관함일 때 짐 창을 함께 연다).
+func mode() -> String:
+	return _mode
+
+
+## 시설 창(CraftWindow)에서 「돌아가기」: 말 걸기 첫 화면으로.
+func back_to_talk() -> void:
+	_mode = "talk"
+	_sel = ""
+	_body = NpcTalk.greet(_person, world, who)
+	_rebuild()
+
+
 ## 그 사람의 시설 말(npcs.json lines)에 값을 채운다.
 func _line(key: String, vals: Dictionary = {}) -> String:
 	var t := str((_person.get("lines", {}) as Dictionary).get(key, ""))
@@ -186,6 +219,9 @@ func _layout() -> void:
 	var vs := get_viewport_rect().size if is_inside_tree() else Vector2(1600, 900)   # 시험은 트리 밖에서 창 흐름만 본다
 	var body_h := float(maxi(_body_lines.size(), 2)) * (BODY_SIZE + 9.0)
 	_rows_top = 112.0 + body_h + 26.0
+	if _mode == "stash":
+		_grid_top = _rows_top
+		_rows_top += _stash_rows_n() * (STASH_CELL + STASH_GAP) + 14.0
 	var h := _rows_top + _rows.size() * _row_h() + 26.0
 	position = Vector2(22.0, 58.0)
 	size = Vector2(W, minf(h, vs.y - 58.0 - 190.0))
@@ -212,15 +248,24 @@ func _row_at(p: Vector2) -> int:
 
 
 func _gui_input(event: InputEvent) -> void:
+	if _mode == "forge":
+		return
 	if event is InputEventMouseMotion:
-		var h := _row_at((event as InputEventMouseMotion).position)
-		if h != _hover:
+		_mouse = (event as InputEventMouseMotion).position
+		var h := _row_at(_mouse)
+		if h != _hover or _mode == "stash":
 			_hover = h
 			queue_redraw()
 	elif event is InputEventMouseButton:
 		accept_event()   # 창 위 누르기·휠은 게임으로 넘기지 않는다(뒤 땅으로 걸어가지 않게)
 		var mb := event as InputEventMouseButton
 		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+			if _mode == "stash":
+				for j in world.stash.size():
+					if _stash_rect(j).has_point(mb.position):
+						world.stash_take(j)
+						_rebuild()
+						return
 			choose(_row_at(mb.position))
 
 
@@ -237,10 +282,16 @@ func choose(i: int) -> void:
 				_sel = str(r["id"])
 		"service" when str(r["id"]) == "home":
 			_body = _line("home_set" if world.choose_home() else "home_on")
-		"service" when str(r["id"]) in ["offer", "oath", "shop"]:
+		"service" when str(r["id"]) in ["offer", "oath", "shop", "forge", "stash", "rune"]:
 			_mode = str(r["id"])
 			_sel = ""
 			match _mode:
+				"forge":
+					_body = _line("forge_intro")
+				"rune":
+					_body = _line("rune_intro")   # 해독가 룬 해독대 = CraftWindow(g1.3.196)   # 두르간 화로 = CraftWindow(Hud가 이 모드에서 연다)
+				"stash":
+					_body = _line("stash_intro")
 				"offer":
 					_body = _offer_intro()
 				"oath":
@@ -327,7 +378,7 @@ func body_text() -> String:
 
 
 func _draw() -> void:
-	if who == "":
+	if who == "" or _mode in ["forge", "rune"]:   # 두르간 화로는 CraftWindow가 화면 가운데에 그린다
 		return
 	var r := Rect2(Vector2.ZERO, size)
 	draw_rect(r.grow(-8.0), Color(0.02, 0.018, 0.016, 0.95))
@@ -338,7 +389,7 @@ func _draw() -> void:
 	draw_string_outline(serif, Vector2(PAD, 62.0), name_s, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, 6, Color(0, 0, 0, 0.85))
 	draw_string(serif, Vector2(PAD, 62.0), name_s, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, UiKit.GOLD)
 	draw_string(UiKit.SANS_R, Vector2(PAD, 86.0), str(_person.get("title", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UiKit.BONE_DIM)
-	if _mode in ["offer", "oath", "shop"]:
+	if _mode in ["offer", "oath", "shop", "forge", "stash", "rune"]:
 		_draw_purse()
 	_rule(96.0)
 	# 말
@@ -389,10 +440,17 @@ func _draw() -> void:
 		var base_y := rr.position.y + _row_h() * 0.5 + ROW_SIZE * 0.36
 		if mark != "":
 			draw_string(UiKit.SANS, Vector2(rr.position.x + 10.0, base_y), mark, HORIZONTAL_ALIGNMENT_LEFT, -1, 12,
-				UiKit.AMBER if kind != "record" else col)
-		draw_string(UiKit.SANS if kind == "service" else UiKit.SANS_R, Vector2(rr.position.x + 30.0, base_y), str(row["label"]),
-			HORIZONTAL_ALIGNMENT_LEFT, rr.size.x - 40.0, ROW_SIZE, col)
+				col if kind == "record" else UiKit.AMBER)
 		var right := str(row.get("right", ""))
+		var lw := rr.size.x - 40.0
+		if right != "":
+			lw -= UiKit.SANS_R.get_string_size(right, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 14.0
+		var label := str(row["label"])
+		var fs := ROW_SIZE
+		while fs > 12 and UiKit.SANS_R.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > lw:
+			fs -= 1
+		draw_string(UiKit.SANS if kind == "service" else UiKit.SANS_R, Vector2(rr.position.x + 30.0, base_y), label,
+			HORIZONTAL_ALIGNMENT_LEFT, lw, fs, col)
 		if right != "":
 			var rw := UiKit.SANS_R.get_string_size(right, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
 			draw_string(UiKit.SANS_R, Vector2(rr.end.x - rw - 8.0, base_y), right, HORIZONTAL_ALIGNMENT_LEFT, -1, 13,
@@ -401,6 +459,41 @@ func _draw() -> void:
 			var place := str(row.get("place", ""))
 			var pw := UiKit.SANS_R.get_string_size(place, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
 			draw_string(UiKit.SANS_R, Vector2(rr.end.x - pw - 8.0, base_y), place, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiKit.BONE_DIM)
+	_draw_gear_extra()
+
+
+## 보관함 칸(10 × 8) + 마우스 올린 장비 카드. 대장간에선 올린(또는 고른) 장비 카드를 창 오른쪽에.
+func _draw_gear_extra() -> void:
+	var screen := Rect2(-position, get_viewport_rect().size) if is_inside_tree() else Rect2(0, 0, 1600, 900)
+	if _mode == "stash":
+		var n := int((world.data.balance.get("gear", {}) as Dictionary).get("stash_size", 80))
+		var hov_j := -1
+		for j in n:
+			var r := _stash_rect(j)
+			draw_rect(r, Color(0.05, 0.05, 0.055, 0.95))
+			draw_rect(r, Color(UiKit.ALLOY_DIM, 0.6), false, 1.0)
+			if j < world.stash.size():
+				var it: Dictionary = world.stash[j]
+				var col := Gear.grade_color(int(it.get("grade", 1)))
+				draw_rect(r.grow(-2.0), Color(col, 0.12 + 0.04 * float(it.get("grade", 1))))
+				var glyph := str(it.get("kind", it.get("slot", "")))
+				if not InfoWindow.GLYPH_ORDER.has(glyph):
+					glyph = str(it.get("slot", "helm"))
+				var gi := maxi(InfoWindow.GLYPH_ORDER.find(glyph), 0)
+				draw_texture_rect_region(InfoWindow.GLYPHS, r.grow(-4.0), Rect2(float(gi % 4) * 128.0, floorf(float(gi) / 4.0) * 128.0, 128.0, 128.0),
+					Color(col.lightened(0.25), 0.95))
+				draw_rect(r.grow(-1.0), Color(col, 0.9), false, 1.0)
+				if r.has_point(_mouse):
+					hov_j = j
+					draw_rect(r, Color(1.0, 0.85, 0.55, 0.8), false, 1.5)
+		var cnt := "%d / %d" % [world.stash.size(), n]
+		var cw := UiKit.SANS_R.get_string_size(cnt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+		draw_string(UiKit.SANS_R, Vector2(W - PAD - cw, _rows_top - 18.0), cnt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiKit.BONE_DIM)
+		if hov_j >= 0:
+			var it: Dictionary = world.stash[hov_j]
+			var g := world.player.growth
+			var cmp: Variant = g.equip.get(g.equip_key_for(it), {}) if g.can_equip(it) else null
+			ItemCard.draw_pair(self, _stash_rect(hov_j), screen, world, it, cmp, "왼쪽 누름 · 짐으로 꺼내기", Rect2(Vector2.ZERO, size))
 
 
 ## 머리 오른쪽: 가진 빛 조각(시설 모드에서만) + 세라 창은 야영지 빛 단계 · 맹세 칸.
