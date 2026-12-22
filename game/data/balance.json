@@ -19475,6 +19475,802 @@
               "delay": 0.6
             }
           }
+        },
+        "saetbyeol": {
+          "lv": 15,
+          "path": "bow.byeoljapi",
+          "adv": 1,
+          "name": "샛별 저격",
+          "rune": "샛별",
+          "gloss": "새벽에 뜨는 밝은 별",
+          "icon": "h_pierce",
+          "cost": 30,
+          "cd": 12.0,
+          "time": 1.4,
+          "cancel": 1.17,
+          "strikes": [
+            {
+              "t": 0.6,
+              "shape": "proj",
+              "count": 1,
+              "spread": 0,
+              "speed": 40,
+              "range": 30,
+              "width": 1.0,
+              "grow_w": 2.0,
+              "pierce": -1,
+              "mul": 2.0,
+              "far_k": 0.5,
+              "knock": 0.8,
+              "stun": 0.2,
+              "style": "arrow_pierce",
+              "star": {
+                "delay": 0.15,
+                "radius": 3.5,
+                "mul": 5.2,
+                "knock": 1.8,
+                "stun": 0.4,
+                "break": 2.0,
+                "look": "star_burst"
+              }
+            }
+          ],
+          "desc": "활을 땅에 세우고 온몸으로 당겨 별 하나를 시위에 맺는다. 놓은 별은 앞 30m를 꿰뚫으며 날아갈수록 굵어지고(끝에서 너비 3m), 멀리서 맞힌 적일수록 50%까지 더 아프다. 꿰뚫은 적 가운데 가장 단단한 적에게서 별이 터져 둘레 3.5m를 친다.",
+          "icon_new": "h_saetbyeol",
+          "evo": {
+            "a": {
+              "branch": "a",
+              "rank": 3,
+              "name": "세쌍별",
+              "text": "별 셋이 나란히 날아간다",
+              "mul": 0.9,
+              "cd_mul": 1.0,
+              "cost_add": 2.0,
+              "r_mul": 1.25,
+              "count_add": 2,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "split",
+              "anim": "same",
+              "fx": "세 줄로 커지는 별",
+              "hit_k": 0.3,
+              "sum0": 7.2,
+              "sum1": 21.6,
+              "patch": {
+                "strikes.0.count": 3,
+                "strikes.0.spread": 8
+              },
+              "note": "별 셋이 8° 안에 나란히 — 저마다 가장 단단한 적에게서 터짐"
+            },
+            "b": {
+              "branch": "b",
+              "rank": 3,
+              "name": "멀리 있는 별",
+              "text": "멀수록 커지는 힘이 두 배가 된다",
+              "mul": 1.3,
+              "cd_mul": 1.1,
+              "cost_add": 2.0,
+              "r_mul": 1.0,
+              "count_add": 0,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "charge",
+              "anim": "same",
+              "fx": "끝에서 태양만큼 커지는 별",
+              "hit_k": 1.216,
+              "sum0": 7.2,
+              "sum1": 7.7,
+              "patch": {
+                "strikes.0.far_k": 1.0,
+                "strikes.0.grow_w": 4.0,
+                "strikes.0.star.radius": 5.0
+              },
+              "note": "멀수록 커지는 힘 두 배(끝에서 피해 2배·너비 5배), 터짐 5m — t_extra = 별 피해 2.0 × 늘어난 0.5 × 가운데 거리 반(evo_bot 3·6m 1.15배 → 맞춤)"
+            },
+            "a2": {
+              "branch": "a",
+              "rank": 5,
+              "name": "별길",
+              "text": "날아간 길이 3초 동안 별빛 강으로 남는다",
+              "mul": 1.28,
+              "cd_mul": 1.0,
+              "cost_add": 5.0,
+              "r_mul": 1.29,
+              "count_add": 0,
+              "time": 3.0,
+              "lumen": 0.0,
+              "mech": "trail",
+              "anim": "same",
+              "fx": "반짝이는 별빛 길",
+              "hit_k": 1.138,
+              "sum0": 7.2,
+              "sum1": 8.1,
+              "patch": {
+                "strikes.0.trail_z": {
+                  "every": 3.0,
+                  "r": 1.6,
+                  "t": 3.0,
+                  "tick": 0.5,
+                  "mul": 0.15,
+                  "kind": "star_river"
+                }
+              },
+              "note": "별빛 강은 3m마다 둘레 1.6m(겹치면 한 적이 여러 번 타서 evo_bot 1.65~1.83배였음)"
+            },
+            "b2": {
+              "branch": "b",
+              "rank": 5,
+              "name": "초신성",
+              "text": "터진 별이 오므라들었다가 다시 크게 터진다",
+              "mul": 1.42,
+              "cd_mul": 1.05,
+              "cost_add": 5.0,
+              "r_mul": 1.23,
+              "count_add": 0,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "burst",
+              "anim": "new:anim_bow_saetbyeol_b2",
+              "fx": "화면을 덮는 흰 폭발",
+              "hit_k": 0.913,
+              "sum0": 7.2,
+              "sum1": 11.2,
+              "patch": {
+                "strikes.0.star.then": {
+                  "delay": 0.6,
+                  "shape": "circle",
+                  "radius": 7.0,
+                  "mul": 4.0,
+                  "knock": 2.6,
+                  "stun": 0.6,
+                  "break": 2.0,
+                  "look": "supernova"
+                }
+              },
+              "note": "터진 별이 0.6초 뒤 둘레 7m로 다시 터짐"
+            }
+          },
+          "fam": {
+            "ember": {
+              "name": "타는 별심",
+              "text": "터진 자리가 탄다",
+              "when": "last",
+              "eff": "ground_fire",
+              "v": 0.3,
+              "unit": "비율",
+              "r": 4.0
+            },
+            "blade": {
+              "name": "별 모서리",
+              "text": "별이 터지며 네 갈래 칼빛이 뻗는다",
+              "when": "last",
+              "eff": "edge_wave",
+              "v": 0.35,
+              "unit": "비율",
+              "r": 6.0,
+              "n": 4
+            },
+            "frost": {
+              "name": "얼어붙은 별",
+              "text": "별빛에 닿은 적이 언다",
+              "when": "hit",
+              "eff": "freeze",
+              "v": 1.0,
+              "unit": "초"
+            },
+            "bolt": {
+              "name": "별 벼락",
+              "text": "터진 별에서 번개가 뻗는다",
+              "when": "last",
+              "eff": "chain_bolt",
+              "v": 0.3,
+              "unit": "비율",
+              "r": 7.0
+            },
+            "shadow": {
+              "name": "꺼진 별",
+              "text": "별이 진 자리의 적이 약해진다",
+              "when": "end",
+              "eff": "weaken",
+              "v": 0.12,
+              "unit": "비율"
+            }
+          }
+        },
+        "oejul": {
+          "lv": 45,
+          "path": "bow.byeoljapi",
+          "adv": 2,
+          "name": "하늘을 매는 시위",
+          "rune": "시위",
+          "gloss": "활에 걸어 당기는 줄",
+          "icon": "h_fan",
+          "cost": 36,
+          "cd": 16.0,
+          "time": 1.6,
+          "cancel": 1.34,
+          "strikes": [
+            {
+              "t": 0.5,
+              "shape": "zone",
+              "kind": "sky_strings",
+              "off": [
+                8.0,
+                0.0
+              ],
+              "r": 13.0,
+              "time": 4.0,
+              "light": true,
+              "strings": {
+                "n": 8,
+                "len": 26.0,
+                "gap": 2.6,
+                "width": 2.0,
+                "mul": 0.5,
+                "knock": 0.2,
+                "max": 8,
+                "every": 0.15,
+                "snap": {
+                  "mul": 5.0,
+                  "knock": 1.6,
+                  "stun": 0.4,
+                  "break": 2.5
+                }
+              }
+            }
+          ],
+          "desc": "하늘로 흩어 쏜 화살 여덟이 앞 땅에 빛 줄 여덟을 맨다(길이 26m, 2.6m 사이, 굵기 2m — 줄 사이에 선 적도 닿음). 4초 동안 내가 활을 쏠 때마다 줄이 떨려 줄에 닿은 적을 벤다(많아야 여덟 번). 4초가 지나면 줄을 한꺼번에 튕겨 줄 위의 적을 모두 크게 친다.",
+          "icon_new": "h_oejul",
+          "evo": {
+            "a": {
+              "branch": "a",
+              "rank": 3,
+              "name": "촘촘한 줄",
+              "text": "줄이 열넷으로 늘어난다",
+              "mul": 0.9,
+              "cd_mul": 1.0,
+              "cost_add": 2.0,
+              "r_mul": 1.25,
+              "count_add": 6,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "wall",
+              "anim": "same",
+              "fx": "화면을 채운 빛 줄",
+              "hit_k": 0.9,
+              "sum0": 9.0,
+              "sum1": 9.0,
+              "patch": {
+                "strikes.0.strings.n": 14,
+                "strikes.0.strings.gap": 2.0
+              },
+              "note": "줄 열넷 2m 사이 — 덮는 너비 20.8 → 28m"
+            },
+            "b": {
+              "branch": "b",
+              "rank": 3,
+              "name": "굵은 줄",
+              "text": "줄은 넷으로 줄고 튕길 때 크게 세진다",
+              "mul": 1.3,
+              "cd_mul": 1.1,
+              "cost_add": 2.0,
+              "r_mul": 1.0,
+              "count_add": 0,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "charge",
+              "anim": "same",
+              "fx": "기둥처럼 굵은 빛 줄",
+              "hit_k": 0.975,
+              "sum0": 9.0,
+              "sum1": 12.0,
+              "patch": {
+                "strikes.0.strings.n": 4,
+                "strikes.0.strings.gap": 3.6,
+                "strikes.0.strings.width": 3.0,
+                "strikes.0.strings.snap.mul": 8.0
+              },
+              "note": "굵은 줄 넷(3m) 3.6m 사이 — 덮는 너비 20.8 → 14.4m, 겨눈 줄 가운데도 닿음"
+            },
+            "a2": {
+              "branch": "a",
+              "rank": 5,
+              "name": "스스로 우는 줄",
+              "text": "1초마다 줄이 저절로 울린다",
+              "mul": 1.35,
+              "cd_mul": 1.0,
+              "cost_add": 5.0,
+              "r_mul": 1.12,
+              "count_add": 3,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "repeat",
+              "anim": "same",
+              "fx": "차례로 떨리는 줄",
+              "hit_k": 1.105,
+              "sum0": 9.0,
+              "sum1": 11.0,
+              "patch": {
+                "strikes.0.strings.auto": 1.0
+              },
+              "note": "쏘지 않아도 1초마다 저절로 떨림(쏠 때 떨림 여덟과 따로)"
+            },
+            "b2": {
+              "branch": "b",
+              "rank": 5,
+              "name": "마지막 활",
+              "text": "모든 줄을 하나로 모아 하늘만 한 화살을 쏜다",
+              "mul": 1.42,
+              "cd_mul": 1.05,
+              "cost_add": 5.0,
+              "r_mul": 1.23,
+              "count_add": 0,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "burst",
+              "anim": "new:anim_bow_oejul_b2",
+              "fx": "하늘을 가로지르는 거대한 화살",
+              "hit_k": 1.162,
+              "sum0": 9.0,
+              "sum1": 11.0,
+              "patch": {
+                "strikes.0.strings.snap.mul": 0.0,
+                "strikes.0.strings.final": {
+                  "speed": 45,
+                  "range": 34,
+                  "width": 6.0,
+                  "pierce": -1,
+                  "mul": 7.0,
+                  "knock": 3.0,
+                  "stun": 0.6,
+                  "style": "arrow_hawk"
+                }
+              },
+              "note": "튕기는 대신 줄 끝에서 너비 6m 화살 하나가 줄을 따라 34m를 꿰뚫음"
+            }
+          },
+          "fam": {
+            "ember": {
+              "name": "타는 줄",
+              "text": "줄에 닿은 적이 탄다",
+              "when": "zone",
+              "eff": "burn",
+              "v": 0.3,
+              "unit": "비율"
+            },
+            "blade": {
+              "name": "날 선 시위",
+              "text": "줄이 울릴 때 치명타가 잘 난다",
+              "when": "zone",
+              "eff": "crit",
+              "v": 0.12,
+              "unit": "확률"
+            },
+            "frost": {
+              "name": "얼음 줄기",
+              "text": "튕길 때 맞은 적이 언다",
+              "when": "end",
+              "eff": "freeze",
+              "v": 1.0,
+              "unit": "초"
+            },
+            "bolt": {
+              "name": "줄 위의 번개",
+              "text": "줄과 줄 사이로 번개가 튄다",
+              "when": "zone",
+              "eff": "chain_bolt",
+              "v": 0.3,
+              "unit": "비율",
+              "r": 6.0
+            },
+            "shadow": {
+              "name": "얽힌 그림자",
+              "text": "줄에 닿은 적의 발이 묶인다",
+              "when": "zone",
+              "eff": "root",
+              "v": 0.8,
+              "unit": "초"
+            }
+          }
+        },
+        "yeoubi": {
+          "lv": 15,
+          "path": "bow.bitbalkkun",
+          "adv": 1,
+          "name": "광휘의 비",
+          "rune": "여우비",
+          "gloss": "볕이 난 채 잠깐 오는 비",
+          "icon": "h_dawn_rain",
+          "cost": 30,
+          "cd": 12.0,
+          "time": 1.4,
+          "cancel": 1.17,
+          "walk_k": 0.7,
+          "aim": 16.0,
+          "strikes": [
+            {
+              "t": 0.4,
+              "shape": "zone",
+              "kind": "light_rain",
+              "aim": true,
+              "r": 6.0,
+              "time": 4.0,
+              "tick": 0.25,
+              "burn": 4.0,
+              "mul": 0.3,
+              "light": true,
+              "chase": "cursor",
+              "chase_v": 7.0,
+              "end_hit": {
+                "radius": 2.4,
+                "mul": 2.4,
+                "knock": 1.0,
+                "stun": 0.3,
+                "break": 2.0,
+                "look": "sun_shaft"
+              }
+            }
+          ],
+          "desc": "걸으면서 하늘로 세 발을 쏘아 올리면 구름이 갈라지고 커서 자리에 둘레 6m 빛기둥이 선다. 4초 동안 빛기둥이 커서를 따라다니며 화살비를 내리고, 그동안 다른 기술을 쓸 수 있다. 끝에 구름이 닫히며 굵은 빛 한 줄기가 내리꽂힌다.",
+          "icon_new": "h_yeoubi",
+          "evo": {
+            "a": {
+              "branch": "a",
+              "rank": 3,
+              "name": "넓은 볕",
+              "text": "빛기둥이 넓어지고 1초 더 머문다",
+              "mul": 0.95,
+              "cd_mul": 1.0,
+              "cost_add": 2.0,
+              "r_mul": 1.15,
+              "count_add": 0,
+              "time": 1.0,
+              "lumen": 0.0,
+              "mech": "linger",
+              "anim": "same",
+              "fx": "구름이 크게 갈라진 하늘",
+              "hit_k": 0.814,
+              "sum0": 7.2,
+              "sum1": 8.4,
+              "size": 1.15,
+              "patch": {
+                "strikes.0.time": 5.0,
+                "strikes.0.burn": 5.0
+              }
+            },
+            "b": {
+              "branch": "b",
+              "rank": 3,
+              "name": "모인 볕",
+              "text": "빛기둥이 좁아지고 비가 두 배로 촘촘하다",
+              "mul": 1.0,
+              "cd_mul": 1.0,
+              "cost_add": 2.0,
+              "r_mul": 1.0,
+              "count_add": 6,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "repeat",
+              "anim": "same",
+              "fx": "한 줄기로 쏟아지는 금빛",
+              "hit_k": 0.6,
+              "sum0": 7.2,
+              "sum1": 12.0,
+              "size": 0.6,
+              "patch": {
+                "strikes.0.tick": 0.125
+              }
+            },
+            "a2": {
+              "branch": "a",
+              "rank": 5,
+              "name": "세 갈래 볕",
+              "text": "빛기둥 셋이 제각각 적을 따라다닌다",
+              "mul": 1.22,
+              "cd_mul": 1.0,
+              "cost_add": 5.0,
+              "r_mul": 1.4,
+              "count_add": 2,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "split",
+              "anim": "same",
+              "fx": "들판을 훑는 빛기둥 셋",
+              "hit_k": 0.407,
+              "sum0": 7.2,
+              "sum1": 21.6,
+              "size": 0.7,
+              "patch": {
+                "strikes.0.count": 3,
+                "strikes.0.chase": "enemy",
+                "strikes.0.chase_v": 9.0
+              },
+              "note": "빛기둥 셋이 저마다 다른 적을 따라감(적이 하나면 셋 모두 그 적)"
+            },
+            "b2": {
+              "branch": "b",
+              "rank": 5,
+              "name": "하늘 문",
+              "text": "마지막에 하늘이 열리고 큰 빛이 1초 동안 쏟아진다",
+              "mul": 1.42,
+              "cd_mul": 1.05,
+              "cost_add": 5.0,
+              "r_mul": 1.23,
+              "count_add": 0,
+              "time": 1.0,
+              "lumen": 0.0,
+              "mech": "burst",
+              "anim": "new:anim_bow_yeoubi_b2",
+              "fx": "구름을 밀어낸 둥근 하늘",
+              "hit_k": 1.002,
+              "sum0": 7.2,
+              "sum1": 10.2,
+              "patch": {
+                "strikes.0.end_zone": {
+                  "kind": "sky_gate",
+                  "r": 7.0,
+                  "time": 1.0,
+                  "tick": 0.2,
+                  "mul": 0.6,
+                  "light": true
+                }
+              }
+            }
+          },
+          "fam": {
+            "ember": {
+              "name": "뜨거운 볕",
+              "text": "빛 안의 적이 탄다",
+              "when": "zone",
+              "eff": "burn",
+              "v": 0.3,
+              "unit": "비율"
+            },
+            "blade": {
+              "name": "빗발 칼날",
+              "text": "화살이 박힌 자리에서 칼금이 뻗는다",
+              "when": "hit",
+              "eff": "edge_wave",
+              "v": 0.35,
+              "unit": "비율",
+              "r": 2.0
+            },
+            "frost": {
+              "name": "우박비",
+              "text": "오래 맞은 적이 언다",
+              "when": "zone",
+              "eff": "freeze",
+              "v": 1.0,
+              "unit": "초",
+              "stay": 2.0
+            },
+            "bolt": {
+              "name": "맑은 날 번개",
+              "text": "빛기둥 안에 벼락이 친다",
+              "when": "zone",
+              "eff": "bolt_drop",
+              "v": 0.4,
+              "unit": "비율",
+              "r": 3.0,
+              "every_s": 1.0
+            },
+            "shadow": {
+              "name": "젖은 발",
+              "text": "빗속의 적이 느려진다",
+              "when": "zone",
+              "eff": "slow",
+              "v": 0.3,
+              "unit": "비율"
+            }
+          }
+        },
+        "eoksu": {
+          "lv": 45,
+          "path": "bow.bitbalkkun",
+          "adv": 2,
+          "name": "멸망의 화살비",
+          "rune": "억수",
+          "gloss": "물을 퍼붓듯 오는 비",
+          "icon": "w_gatbalgi",
+          "cost": 36,
+          "cd": 16.0,
+          "time": 1.6,
+          "cancel": 1.34,
+          "strikes": [
+            {
+              "t": 0.5,
+              "shape": "zone",
+              "kind": "dark_sky",
+              "r": 16.0,
+              "time": 1.0
+            },
+            {
+              "t": 0.5,
+              "shape": "storm",
+              "wave": {
+                "delay": 1.0,
+                "from": 16.0,
+                "to": -16.0,
+                "half": 16.0,
+                "speed": 24.0,
+                "depth": 2.0,
+                "mul": 1.5,
+                "knock": 0.5,
+                "stun": 0.15,
+                "n": 1,
+                "every": 0.6
+              },
+              "pillars": {
+                "delay": 2.5,
+                "n": 5,
+                "r": 16.0,
+                "radius": 1.8,
+                "mul": 1.5,
+                "knock": 1.2,
+                "stun": 0.4,
+                "break": 2.5,
+                "step": 0.1,
+                "look": "sky_pillar"
+              }
+            }
+          ],
+          "desc": "활을 눕혀 화살 다발을 하늘로 쏘아 올리면 1초 동안 둘레 16m 하늘이 어두워진다. 이어 빛 화살 물결이 앞에서 뒤로 둘레를 훑고, 마지막에 기둥만 한 화살 다섯이 둘레에서 가장 센 적들에게 꽂힌다(적이 다섯보다 적으면 한 적에 여럿).",
+          "icon_new": "h_eoksu",
+          "evo": {
+            "a": {
+              "branch": "a",
+              "rank": 3,
+              "name": "세 물결",
+              "text": "물결이 세 번 지나간다",
+              "mul": 1.0,
+              "cd_mul": 1.0,
+              "cost_add": 2.0,
+              "r_mul": 1.0,
+              "count_add": 2,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "repeat",
+              "anim": "same",
+              "fx": "겹쳐 밀려오는 화살 물결",
+              "hit_k": 0.75,
+              "sum0": 9.0,
+              "sum1": 12.0,
+              "patch": {
+                "strikes.1.wave.n": 3
+              },
+              "note": "물결 셋이 0.6초 사이로 — 기둥 화살은 마지막 물결 뒤"
+            },
+            "b": {
+              "branch": "b",
+              "rank": 3,
+              "name": "굵은 비",
+              "text": "기둥 화살이 열둘로 늘어난다",
+              "mul": 1.05,
+              "cd_mul": 1.0,
+              "cost_add": 2.0,
+              "r_mul": 1.1,
+              "count_add": 7,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "burst",
+              "anim": "same",
+              "fx": "하늘에서 내리꽂히는 빛기둥",
+              "hit_k": 0.485,
+              "sum0": 9.0,
+              "sum1": 19.5,
+              "patch": {
+                "strikes.1.pillars.n": 12
+              }
+            },
+            "a2": {
+              "branch": "a",
+              "rank": 5,
+              "name": "쉬지 않는 비",
+              "text": "비가 3초 더 이어진다",
+              "mul": 1.28,
+              "cd_mul": 1.0,
+              "cost_add": 5.0,
+              "r_mul": 1.29,
+              "count_add": 0,
+              "time": 3.0,
+              "lumen": 0.0,
+              "mech": "linger",
+              "anim": "same",
+              "fx": "그치지 않는 빛의 비",
+              "hit_k": 1.097,
+              "sum0": 9.0,
+              "sum1": 10.5,
+              "patch": {
+                "strikes.1.linger": {
+                  "kind": "storm_rain",
+                  "r": 16.0,
+                  "time": 3.0,
+                  "tick": 0.5,
+                  "mul": 0.25,
+                  "delay": 2.4
+                }
+              },
+              "note": "물결이 지난 뒤 둘레 16m에 3초 더 비"
+            },
+            "b2": {
+              "branch": "b",
+              "rank": 5,
+              "name": "하늘이 무너진 날",
+              "text": "마지막에 화살 하나가 산만 하게 떨어진다",
+              "mul": 1.76,
+              "cd_mul": 1.16,
+              "cost_add": 5.0,
+              "r_mul": 1.12,
+              "count_add": 0,
+              "time": 0.0,
+              "lumen": 0.0,
+              "mech": "charge",
+              "anim": "new:anim_bow_eoksu_b2",
+              "fx": "화면을 덮는 화살 하나",
+              "hit_k": 1.056,
+              "sum0": 9.0,
+              "sum1": 15.0,
+              "patch": {
+                "strikes.1.final": {
+                  "delay": 3.4,
+                  "r": 16.0,
+                  "radius": 7.0,
+                  "mul": 6.0,
+                  "knock": 3.0,
+                  "stun": 0.8,
+                  "break": 4.0,
+                  "look": "sky_fall"
+                }
+              },
+              "note": "기둥 화살 뒤 가장 센 적 하나에 둘레 7m 화살"
+            }
+          },
+          "fam": {
+            "ember": {
+              "name": "불비",
+              "text": "박힌 화살마다 불이 붙는다",
+              "when": "hit",
+              "eff": "ground_fire",
+              "v": 0.3,
+              "unit": "비율",
+              "r": 2.0
+            },
+            "blade": {
+              "name": "살의 숲",
+              "text": "박힌 화살이 사라질 때 한 번 더 벤다",
+              "when": "end",
+              "eff": "echo",
+              "v": 0.22,
+              "unit": "비율",
+              "at": "pillars"
+            },
+            "frost": {
+              "name": "얼음비",
+              "text": "두 물결 맞은 적이 언다",
+              "when": "last",
+              "eff": "freeze",
+              "v": 1.0,
+              "unit": "초",
+              "need": 2
+            },
+            "bolt": {
+              "name": "천둥비",
+              "text": "기둥 화살마다 벼락이 따라온다",
+              "when": "last",
+              "eff": "bolt_drop",
+              "v": 0.4,
+              "unit": "비율",
+              "r": 4.0
+            },
+            "shadow": {
+              "name": "비 그늘",
+              "text": "하늘이 어두운 동안 적이 약해진다",
+              "when": "zone",
+              "eff": "weaken",
+              "v": 0.12,
+              "unit": "비율"
+            }
+          }
         }
       },
       "letters": {

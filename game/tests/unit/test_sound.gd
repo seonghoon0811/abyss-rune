@@ -163,7 +163,10 @@ func test_every_art_plays_its_own_sounds() -> void:
 			"dolgae": ["skill/hunter/dolgae_release"],
 			"mulsujebi": ["skill/hunter/mulsujebi_shot", "skill/hunter/mulsujebi_skip"],
 			"maenun": ["skill/hunter/maenun_draw", "skill/hunter/maenun_loose"],
-			"jachwi": ["skill/hunter/jachwi_launch", "skill/hunter/jachwi_dive"]},
+			"jachwi": ["skill/hunter/jachwi_launch", "skill/hunter/jachwi_dive"],
+			# g1.3.297 활 전직 넷 — 빌린 소리
+			"saetbyeol": ["skill/hunter/r_draw", "hero/hunter/shot_pierce"], "oejul": ["skill/hunter/ult_launch"],
+			"yeoubi": ["skill/hunter/w_flare_shot", "skill/hunter/ult_rain_loop"], "eoksu": ["skill/hunter/ult_launch", "skill/hunter/sonagi_shot"]},
 	}
 	for cid: String in want:
 		var pool := default_data().skill_pool(cid)

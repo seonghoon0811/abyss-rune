@@ -2131,6 +2131,12 @@ func _resolve_skill_strike() -> void:
 			"from": player.pos, "to": player.pos, "center": player.pos, "radius": float(p.get("r1", 6.0)), "shape": shp, "hits": 0,
 			"kills": 0, "reset": false, "aim": player.skill_to, "look": str(p.get("look", ""))})
 		return
+	if shp == "storm":   # 멸망의 화살비(g1.3.297 활 전직 빗발꾼 둘째): 하늘이 어두워진 뒤 화살 물결 → 가장 센 적에게 기둥 화살
+		mods.storm(p, player.pos, player.skill_dir, key)
+		events.push(&"skill_strike", {"key": key, "i": i, "tick": player.skill_tick_n, "pos": player.pos, "dir": player.skill_dir,
+			"from": player.pos, "to": player.pos, "center": player.pos, "radius": float((p.get("pillars", {}) as Dictionary).get("r", 16.0)),
+			"shape": shp, "hits": 0, "kills": 0, "reset": false, "aim": player.skill_to})
+		return
 	if shp == "wake_fires":   # 겁화(g1.3.289 대검 전직 화톳지기 둘째): 땅에 있는 내 불과 내 자리에서 불의 벽이 사방으로 달림
 		var srcs := _wake_fires(p, key, def)
 		events.push(&"skill_strike", {"key": key, "i": i, "tick": player.skill_tick_n, "pos": player.pos, "dir": player.skill_dir,
@@ -2151,7 +2157,12 @@ func _resolve_skill_strike() -> void:
 		var zp: Dictionary = p.duplicate()
 		zp["main"] = true
 		zp["ref_mul"] = _main_mul(def)
-		combat.add_zone(zp, at, "skill", key, player.skill_dir)
+		var nz := maxi(int(p.get("count", 1)), 1)   # 세 갈래 볕(광휘의 비 a2): 빛기둥 여럿이 저마다 다른 적을 따라감
+		for zj in nz:
+			var zat := at
+			if nz > 1:
+				zat += player.skill_dir.rotated(TAU * float(zj) / float(nz)) * 2.0
+			combat.add_zone(zp, zat, "skill", key, player.skill_dir)
 		events.push(&"skill_strike", {"key": key, "i": i, "tick": player.skill_tick_n, "pos": player.pos, "dir": player.skill_dir,
 			"from": at, "to": at, "center": at, "radius": float(p.get("r", 3.0)), "shape": shp, "hits": 0, "kills": 0,
 			"reset": false, "aim": player.skill_to})
@@ -2540,6 +2551,12 @@ func _tick_pending() -> void:
 		if pd.has("proj"):   # 늦게 나가는 화살(메아리 화살 룬)
 			combat.fire(pd["origin"], pd["dir"], pd["proj"], str(pd["src"]), pd["key"])
 			continue
+		if pd.has("zone"):   # 늦게 까는 바닥(쉬지 않는 비)
+			combat.add_zone(pd["zone"], pd["origin"], str(pd["src"]), pd["key"], pd["dir"])
+			continue
+		if pd.has("pick"):   # 가장 센 적에게 하나씩(멸망의 화살비 기둥 화살·산만 한 화살)
+			_drop_picks(pd)
+			continue
 		if pd.has("rider"):   # 늦은 한 번 더(룬 변화 다시 베기·그림자): 그 적이 아직 있으면 그대로
 			var te := enemy_by_id(int(pd.get("follow", -1)))
 			if te != null and te.targetable():
@@ -2565,7 +2582,34 @@ func _tick_pending() -> void:
 		if p.has("then"):   # 이어지는 판정(고유 「빈 옥좌의 칙령」·「해가 진 날의 고리」 — then 안의 then)
 			var q: Dictionary = p["then"]
 			_pending.append({"t": float(q.get("delay", 0.4)), "p": q, "origin": origin, "dir": dir, "src": str(pd["src"]),
-				"key": pd["key"], "kind": str(pd["kind"]), "last": str(pd["kind"]) == "then" and not q.has("then")})
+				"key": pd["key"], "kind": str(pd["kind"]), "last": (str(pd["kind"]) == "then" or bool(pd.get("then_last", false))) and not q.has("then"),
+				"then_last": bool(pd.get("then_last", false))})
+
+
+## 기둥 화살(pick): 그때 둘레 r m 안의 가장 센 적 n에게 step초 사이로 하나씩 내리꽂음(적이 적으면 한 적이 여럿). 적이 없으면 앞으로 줄지어.
+## 다 꽂힌 뒤 룬 변화 「끝」(at pillars)이 꽂힌 자리마다.
+func _drop_picks(pd: Dictionary) -> void:
+	var pk: Dictionary = pd["pick"]
+	var origin: Vector2 = pd["origin"]
+	var dir: Vector2 = pd["dir"]
+	var n := maxi(int(pk.get("n", 1)), 1)
+	var tg := combat.pick_strong(origin, float(pk.get("r", 16.0)), n)
+	var spots: Array[Vector2] = []
+	var q: Dictionary = pk.duplicate()
+	q["shape"] = "circle"
+	for j in n:
+		var at := origin + dir * (4.0 + 2.5 * j)
+		var sub := {"t": float(pk.get("step", 0.1)) * j + 0.001, "p": q, "origin": at, "dir": dir, "src": str(pd["src"]), "key": pd["key"],
+			"kind": str(pk.get("look", "sky_pillar")), "last": bool(pk.get("last", true))}
+		if j < tg.size():
+			at = tg[j].pos
+			sub["origin"] = at
+			sub["follow"] = tg[j].id
+		spots.append(at)
+		_pending.append(sub)
+	events.push(&"sky_pillars", {"pos": origin, "spots": spots, "ids": tg.map(func(e: Enemy) -> int: return e.id), "skey": pd["key"],
+		"look": str(pk.get("look", "sky_pillar")), "step": float(pk.get("step", 0.1))})
+	mods.on_spots(spots, float(pk.get("mul", 1.0)), pd["key"], bool(pk.get("last", true)))
 
 
 ## 자동 2 · 룬 칼날(켜짐/꺼짐 주기로 몸 둘레를 도는 칼 3자루) · 자동 3 · 검기 파동(주기마다 가까운 적 쪽으로 날아감).
