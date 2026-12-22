@@ -111,7 +111,7 @@ const SKILL_CLIPS := {
 	# 12-23 쌍도끼(새 무기, 연출 전 — 받는 판엔 wip로 빠짐): 두 도끼 모델·동작이 없어 대검 동작을 빌림(맞는 순간만 첫 판정 시간에 맞춤).
 	&"mulre": {"anim": "b_whirl", "from": 0.0, "hit": 0.0, "one_hand": true, "loop": [0.2, 0.77], "warp": [[9.0, 1.0]], "until": 0.0},
 	&"gawi": {"anim": "b_exec", "from": 0.0, "hit": 0.48, "one_hand": true, "warp": [[0.48, 2.400], [9.0, 1.0]], "until": 0.71},
-	&"nanjang": {"anim": "b_flurry", "from": 0.0, "hit": 0.15, "one_hand": false, "warp": [[0.15, 2.500], [9.0, 1.0]], "until": 0.71},
+	&"nanjang": {"anim": "b_flurry", "from": 0.0, "hit": 0.15, "one_hand": false, "warp": [[0.15, 1.613], [9.0, 1.0]], "until": 1.1},
 	&"ssonsal": {"anim": "b_charge", "from": 0.0, "hit": 0.45, "one_hand": false, "warp": [[0.45, 1.500], [9.0, 1.0]], "until": 0.68},
 	&"jebi": {"anim": "b_throw", "from": 0.0, "hit": 0.3, "one_hand": true, "warp": [[0.3, 1.000], [9.0, 1.0]], "until": 0.82},
 	&"bongsunga": {"anim": "b_ram", "from": 0.0, "hit": 0.95, "one_hand": false, "warp": [[0.95, 1.900], [9.0, 1.0]], "until": 0.93, "glow": 1.0},

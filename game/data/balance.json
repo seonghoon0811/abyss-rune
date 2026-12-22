@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.334",
+  "version": "g1.3.335",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -25400,99 +25400,54 @@
           "wip": true,
           "cost": 20.0,
           "cd": 5.0,
-          "time": 0.71,
-          "cancel": 0.65,
+          "time": 1.1,
+          "cancel": 1.008,
           "dash": 3.0,
-          "dash_from": 0.04,
-          "dash_to": 0.55,
+          "dash_from": 0.062,
+          "dash_to": 0.853,
           "strikes": [
             {
-              "t": 0.06,
+              "t": 0.093,
               "shape": "cone",
               "length": 4.0,
               "angle": 120,
-              "mul": 0.2,
+              "mul": 0.274,
               "knock": 0.12,
               "look": "claw"
             },
             {
-              "t": 0.12,
+              "t": 0.186,
               "shape": "cone",
               "length": 4.0,
               "angle": 120,
-              "mul": 0.2,
+              "mul": 0.274,
               "knock": 0.12,
               "look": "claw"
             },
             {
-              "t": 0.17,
+              "t": 0.264,
               "shape": "cone",
               "length": 4.0,
               "angle": 120,
-              "mul": 0.2,
+              "mul": 0.274,
               "knock": 0.12,
               "look": "claw"
             },
             {
-              "t": 0.22,
+              "t": 0.341,
               "shape": "cone",
               "length": 4.0,
               "angle": 120,
-              "mul": 0.2,
+              "mul": 0.274,
               "knock": 0.12,
               "look": "claw"
             },
             {
-              "t": 0.27,
+              "t": 0.419,
               "shape": "cone",
               "length": 4.0,
               "angle": 120,
-              "mul": 0.2,
-              "knock": 0.12,
-              "look": "claw"
-            },
-            {
-              "t": 0.31,
-              "shape": "cone",
-              "length": 4.0,
-              "angle": 120,
-              "mul": 0.2,
-              "knock": 0.12,
-              "look": "claw"
-            },
-            {
-              "t": 0.35,
-              "shape": "cone",
-              "length": 4.0,
-              "angle": 120,
-              "mul": 0.2,
-              "knock": 0.12,
-              "look": "claw"
-            },
-            {
-              "t": 0.39,
-              "shape": "cone",
-              "length": 4.0,
-              "angle": 120,
-              "mul": 0.2,
-              "knock": 0.12,
-              "look": "claw"
-            },
-            {
-              "t": 0.42,
-              "shape": "cone",
-              "length": 4.0,
-              "angle": 120,
-              "mul": 0.2,
-              "knock": 0.12,
-              "look": "claw"
-            },
-            {
-              "t": 0.45,
-              "shape": "cone",
-              "length": 4.0,
-              "angle": 120,
-              "mul": 0.2,
+              "mul": 0.274,
               "knock": 0.12,
               "look": "claw"
             },
@@ -25501,25 +25456,70 @@
               "shape": "cone",
               "length": 4.0,
               "angle": 120,
-              "mul": 0.2,
+              "mul": 0.274,
               "knock": 0.12,
               "look": "claw"
             },
             {
-              "t": 0.51,
+              "t": 0.542,
               "shape": "cone",
               "length": 4.0,
               "angle": 120,
-              "mul": 0.2,
+              "mul": 0.274,
               "knock": 0.12,
               "look": "claw"
             },
             {
-              "t": 0.6,
+              "t": 0.605,
+              "shape": "cone",
+              "length": 4.0,
+              "angle": 120,
+              "mul": 0.274,
+              "knock": 0.12,
+              "look": "claw"
+            },
+            {
+              "t": 0.651,
+              "shape": "cone",
+              "length": 4.0,
+              "angle": 120,
+              "mul": 0.274,
+              "knock": 0.12,
+              "look": "claw"
+            },
+            {
+              "t": 0.698,
+              "shape": "cone",
+              "length": 4.0,
+              "angle": 120,
+              "mul": 0.274,
+              "knock": 0.12,
+              "look": "claw"
+            },
+            {
+              "t": 0.744,
+              "shape": "cone",
+              "length": 4.0,
+              "angle": 120,
+              "mul": 0.274,
+              "knock": 0.12,
+              "look": "claw"
+            },
+            {
+              "t": 0.791,
+              "shape": "cone",
+              "length": 4.0,
+              "angle": 120,
+              "mul": 0.274,
+              "knock": 0.12,
+              "look": "claw"
+            },
+            {
+              "t": 0.93,
               "shape": "cone",
               "length": 4.0,
               "angle": 140,
-              "mul": 0.59,
+              "mul": 0.808,
               "knock": 0.8,
               "launch": 0.8,
               "look": "uproot"
@@ -26220,14 +26220,14 @@
           "wip": true,
           "speed_k": 1.06,
           "ember_speed": {
-            "k": 0.04,
-            "_note": "불씨를 태우지 않고 쥐고 있을수록 손이 빨라진다(시트 02 무기 da 장치) — 쥔 불씨 하나마다 평타 빠르기 +4%(다섯이면 +20%). Claude 제안 값, 밸런스 스레드 확인 전."
+            "k": 0.02,
+            "_note": "불씨를 태우지 않고 쥐고 있을수록 손이 빨라진다(시트 02 무기 da 장치) — 쥔 불씨 하나마다 평타 빠르기 +2%(다섯이면 +10%). 밸런스 12-23: 0.04면 평타만 치는 쪽(1초 310)이 기술을 섞은 쪽(290)보다 세서 0.02(282·281)."
           },
           "wounds": {
             "max": 10,
             "time": 6.0,
             "ref": 5,
-            "_note": "상처(쌍도끼 10겹, 기획서 단련판): 쌍도끼 평타·기술이 맞을 때마다 상처 하나(wound_add만큼 더), 적마다 최대 10, 마지막으로 새로 난 뒤 6초면 아묾. 터뜨리는 기술(per_wound)이 수만큼 세게 치고 다 씀. ref = 시트 피해 합을 셀 때 잡은 상처 수. 6초·ref 5는 Claude 제안, 밸런스 스레드 확인 전."
+            "_note": "상처(쌍도끼 10겹, 기획서 단련판): 쌍도끼 평타·기술이 맞을 때마다 상처 하나(wound_add만큼 더), 적마다 최대 10, 마지막으로 새로 난 뒤 6초면 아묾. 터뜨리는 기술(per_wound)이 수만큼 세게 치고 다 씀. ref = 시트 피해 합을 셀 때 잡은 상처 수. 6초·ref 5는 밸런스 스레드 확인(12-23)."
           },
           "loadout": {
             "skill_q": "mulre",

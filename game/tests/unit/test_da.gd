@@ -140,13 +140,13 @@ func _attack(w: World, at: Vector2) -> PlayerCmd:
 
 # ------------------------------------------------------------------ 표
 
-## 시트 02 무기_기술(열리는 레벨·룬빛·대기·시간·피해 합) · 갈래 · 무기 · 연출 전 표시 · 빌린 동작 칸 · 처음 칸 · 평타 · 무기 칸.
+## 시트 02 무기_기술(열리는 레벨·룬빛·대기·시간·피해 합 — 야성 해방은 밸런스 12-23 1.1초·4.1) · 갈래 · 무기 · 연출 전 표시 · 빌린 동작 칸 · 처음 칸 · 평타 · 무기 칸.
 func test_da_table() -> void:
 	var d := _data()
 	d.weapon_id = "da"
 	var pool := d.skill_pool()
 	var paths: Dictionary = d.balance["growth"]["paths"]
-	for row: Array in [["mulre", 1, 24, 0.4, 1.57, 3.74, ""], ["gawi", 3, 15, 6.0, 0.71, 3.4, ""], ["nanjang", 3, 20, 5.0, 0.71, 2.99, ""],
+	for row: Array in [["mulre", 1, 24, 0.4, 1.57, 3.74, ""], ["gawi", 3, 15, 6.0, 0.71, 3.4, ""], ["nanjang", 3, 20, 5.0, 1.1, 4.1, ""],
 			["ssonsal", 5, 18, 7.0, 0.68, 2.58, ""], ["jebi", 7, 22, 6.0, 0.82, 3.13, ""], ["bongsunga", 10, 26, 8.0, 0.93, 4.01, ""],
 			["ttakttaguri", 13, 30, 10.0, 1.04, 5.17, ""], ["talchum", 16, 28, 9.0, 0.96, 4.08, ""],
 			["bukchum", 15, 30, 12.0, 1.0, 4.9, "da.dokkichumkkun/1"], ["sinbaram", 45, 36, 16.0, 1.14, 6.12, "da.dokkichumkkun/2"],
@@ -237,9 +237,9 @@ func test_wounds_stack_and_heal() -> void:
 	check(e.wounds >= 2 and e.wounds <= 3, "1초 평타 = 상처 %d(두셋)" % e.wounds)
 	_run(w, _attack(w, e.pos), 8.0)
 	eq(e.wounds, 10, "10겹에서 멈춤")
-	_run(w, _cmd(w.player.pos), 5.5)
-	eq(e.wounds, 10, "5.5초는 남음")
-	_run(w, _cmd(w.player.pos), 1.0)
+	_run(w, _cmd(w.player.pos), 5.0)
+	eq(e.wounds, 10, "5초는 남음(마지막 평타가 한 바퀴 안쪽)")
+	_run(w, _cmd(w.player.pos), 1.5)
 	eq(e.wounds, 0, "6초 지나 아묾")
 	var w2 := _world()
 	w2.set_weapon("gs")
@@ -248,7 +248,7 @@ func test_wounds_stack_and_heal() -> void:
 	eq(e2.wounds, 0, "대검은 상처 없음")
 
 
-## 불씨를 쥐고 있으면 평타가 빨라짐: 불씨 다섯이면 같은 4초에 휘두름이 더 많다(+20%).
+## 불씨를 쥐고 있으면 평타가 빨라짐: 불씨 다섯이면 같은 4초에 휘두름이 더 많다(+10%, 밸런스 12-23 하나마다 0.02).
 func test_embers_quicken_attacks() -> void:
 	var n := []
 	for em: int in [0, 5]:
@@ -264,7 +264,7 @@ func test_embers_quicken_attacks() -> void:
 				if ev["kind"] == &"swing":
 					sw += 1
 		n.append(sw)
-		near(w.player.attack_speed(), 1.0 + 0.04 * em, 0.001, "불씨 %d = 빠르기 %.2f" % [em, 1.0 + 0.04 * em])
+		near(w.player.attack_speed(), 1.0 + 0.02 * em, 0.001, "불씨 %d = 빠르기 %.2f" % [em, 1.0 + 0.02 * em])
 	check(int(n[1]) > int(n[0]), "불씨 다섯이 더 빨리 휘두름(%d > %d)" % [n[1], n[0]])
 
 
@@ -306,7 +306,7 @@ func test_nanjang_twelve_claws() -> void:
 	_form(w, "nanjang")
 	var p0 := w.player.pos
 	var e := _dummy(w, p0 + Vector2(2.5, 0))
-	var evs := _run(w, _cmd(p0 + Vector2(6, 0), &"skill_w"), 1.0)
+	var evs := _run(w, _cmd(p0 + Vector2(6, 0), &"skill_w"), 1.4)
 	eq(_hits_on(evs, e), 13, "열두 번 + 뜯어 올림")
 	check(w.player.pos.distance_to(p0) > 1.5, "앞으로 밀고 나감(%.1fm)" % w.player.pos.distance_to(p0))
 
