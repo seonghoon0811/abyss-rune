@@ -808,8 +808,23 @@ var _staff_grip: Node3D     ## 지팡이를 쥔 주먹 자리(뼈에 붙음)
 var _staff_foot := Vector3.ZERO   ## 이 몸 공간(앞 +X)의 짚는 자리
 
 
+## 늘 켜진 옅은 윤곽(g1.3.202, 0 = 없음) — 어두운 땅에 묻히는 작은 몸·밤짐승. set_edge로 한 번 정한다.
+var overlay_edge := 0.0
+
+
+func set_edge(k: float, c: Color) -> void:
+	overlay_edge = k
+	if k > 0.0:
+		if _overlay == null:
+			_overlay = ShaderMaterial.new()
+			_overlay.shader = OVERLAY_SHADER
+		_overlay.set_shader_parameter(&"edge", k)
+		_overlay.set_shader_parameter(&"edge_color", c)
+	set_overlay(0.0, 0.0)
+
+
 func set_overlay(flash_amount: float, hover_amount: float) -> void:
-	var on := flash_amount > 0.001 or hover_amount > 0.001
+	var on := flash_amount > 0.001 or hover_amount > 0.001 or overlay_edge > 0.001
 	if on and _overlay == null:
 		_overlay = ShaderMaterial.new()
 		_overlay.shader = OVERLAY_SHADER
