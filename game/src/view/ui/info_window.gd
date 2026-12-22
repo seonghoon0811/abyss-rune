@@ -156,13 +156,15 @@ func _gui_input(event: InputEvent) -> void:
 				queue_redraw()
 				return
 		if mode == "skills":
-			_book_press(mb.position)
+			_book_press(mb.position, mb.double_click)
 
 
-## 스킬 창 목록 줄·칸 줄을 눌렀을 때: 줄 = 고르기(끌기 후보), 칸 = 그 칸의 기술을 고름.
-func _book_press(p: Vector2) -> void:
+## 스킬 창 목록 줄·칸 줄을 눌렀을 때: 줄 = 고르기(끌기 후보), 줄 두 번 = 배우기·랭크 올리기(지적 9), 칸 = 그 칸의 기술을 고름.
+func _book_press(p: Vector2, twice := false) -> void:
 	for rw: Array in _rows:
 		if (rw[0] as Rect2).has_point(p):
+			if twice and book_tab != "word" and not world.player.growth.open_all and world.player.growth.train_pts() > 0:
+				_press("row", rw[1])
 			_sel[book_tab] = rw[1]
 			_press_id = str(rw[1])
 			_press_at = p
@@ -212,6 +214,15 @@ func _press(action: String, arg: Variant) -> void:
 			g.rank_up(StringName(str(arg)), _pool().get(str(arg), {}))
 		"equip":   # arg = [칸 키, 기술 id]
 			pl.equip_skill(StringName(str(arg[0])), str(arg[1]))
+		"row":   # g1.3.166 지적 9(줄을 눌러 바로 찍기) — 새 스킬 창에선 목록 줄 두 번 누르기: 안 배웠으면 배우기, 배웠으면 랭크 올리기
+			var sk := StringName(str(arg))
+			var def: Dictionary = _pool().get(str(arg), {})
+			if g.rank(sk) == 0:
+				if g.item_blocked(def) == "":
+					g.learn(sk, def)
+					pl.rebuild_skills()
+			elif g.rank(sk) < g.rank_max():
+				g.rank_up(sk, def)
 		"reset":
 			if world.in_camp():
 				g.reset_training()

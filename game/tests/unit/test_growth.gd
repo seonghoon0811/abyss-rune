@@ -336,3 +336,25 @@ func test_skill_book_learn_equip_by_id() -> void:
 	check(g.rank_up(&"gareum", pool["gareum"]), "랭크 올리기")
 	eq(g.rank(&"skill_q", pl.skills[&"skill_q"]), 2, "칸으로 읽어도 같은 랭크")
 	check(not pl.equip_skill(&"skill_e", "gareum"), "몸 기술은 E에 못 끼움")
+
+
+## g1.3.190 지적 9(찍기 단추가 작음 → 줄을 눌러 바로 찍기)를 새 스킬 창에: 목록 줄 두 번 누르기 = 배우기, 다시 = 랭크 올리기, 못 얻은 글자는 안 배워짐.
+func test_skill_book_row_twice_learns_then_ranks() -> void:
+	var w := _world()
+	var pl := w.player
+	var g := pl.growth
+	g.set_open_all(false)
+	pl.set_level(10, 0.0)
+	var win := InfoWindow.new()
+	win.setup(w, null)
+	var pts := g.train_pts()
+	check(pts >= 3, "단련 점 %d" % pts)
+	win.call("_press", "row", "hoeri")
+	eq(g.rank(&"hoeri"), 1, "줄 두 번 = 배우기")
+	win.call("_press", "row", "hoeri")
+	eq(g.rank(&"hoeri"), 2, "다시 두 번 = 랭크 올리기")
+	eq(g.train_pts(), pts - 2, "점 두 개 씀")
+	win.call("_press", "row", "jat")
+	eq(g.rank(&"jat"), 0, "얻지 못한 글자는 줄을 눌러도 안 배워짐")
+	eq(g.train_pts(), pts - 2, "점 그대로")
+	win.free()
