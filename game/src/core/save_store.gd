@@ -76,6 +76,24 @@ static func stash_path() -> String:
 	return "%s/stash.json" % dir
 
 
+## 룬 금고(g1.3.199): 탭 있는 창고. 옛 한 판 보관함 파일도 읽어 옮김(Vault.from_dict).
+static func read_vault(cfg: Dictionary) -> Vault:
+	var v: Variant = null
+	if FileAccess.file_exists(stash_path()):
+		v = JSON.parse_string(FileAccess.get_file_as_string(stash_path()))
+	return Vault.from_dict(v, cfg)
+
+
+static func write_vault(vault: Vault) -> bool:
+	DirAccess.make_dir_recursive_absolute(dir)
+	var f := FileAccess.open(stash_path(), FileAccess.WRITE)
+	if f == null:
+		return false
+	f.store_string(JSON.stringify(vault.to_dict(), "\t"))
+	f.close()
+	return true
+
+
 static func read_stash() -> Array:
 	if not FileAccess.file_exists(stash_path()):
 		return []

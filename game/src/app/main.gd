@@ -30,7 +30,7 @@ var _creating := -1          ## 새 캐릭터를 만드는 중인 슬롯
 var _save_t := 0.0
 const AUTOSAVE_SEC := 60.0
 ## 이 소식이 오면 바로 저장(레벨 · 지도 옮김 · 귀환 · 등불 · 거점 · 룬 · 기록 = 저장 지점)
-const SAVE_EVENTS := [&"level_up", &"map_loaded", &"recall_done", &"lamp_lit", &"hold_freed", &"rune_gained", &"record_read", &"class_changed", &"loot_pick", &"forged", &"stash_changed", &"bought", &"embers_offered", &"oath_set", &"crafted"]
+const SAVE_EVENTS := [&"level_up", &"map_loaded", &"recall_done", &"lamp_lit", &"hold_freed", &"rune_gained", &"record_read", &"class_changed", &"loot_pick", &"forged", &"stash_changed", &"bought", &"embers_offered", &"oath_set", &"crafted", &"vault_changed", &"sold"]
 var _changing_gfx := false   ## 그래픽 단계 바꾸는 중(겹쳐 누르기 막음)
 
 
@@ -155,7 +155,7 @@ func _load_slot(i: int) -> void:
 		return
 	var cid := world.player.class_id
 	SaveStore.apply(world, d)
-	world.stash = SaveStore.read_stash()
+	world.vault = SaveStore.read_vault((world.data.balance.get("gear", {}) as Dictionary).get("vault", {}))
 	if world.player.class_id != cid:
 		view.rebuild_player()
 	slot = i
@@ -172,7 +172,7 @@ func _new_character(i: int, name: String) -> void:
 	var g := Growth.new(data.balance.get("growth", {}) as Dictionary, cid)
 	g.set_open_all(false)
 	world.player.set_growth(g)
-	world.stash = SaveStore.read_stash()
+	world.vault = SaveStore.read_vault((world.data.balance.get("gear", {}) as Dictionary).get("vault", {}))
 	world.save_name = name
 	slot = i
 	_creating = -1
@@ -198,7 +198,7 @@ func _save() -> void:
 		return
 	_save_t = 0.0
 	SaveStore.write(slot, SaveStore.pack(world, str(data.balance["version"]), _created_at, _place_name()))
-	SaveStore.write_stash(world.stash)
+	SaveStore.write_vault(world.vault)
 
 
 ## 저장 목록에 보일 자리 이름: 지도 이름 · 구역 이름.

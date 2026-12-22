@@ -126,9 +126,9 @@ func test_stash_put_take_and_saved() -> void:
 	w.stash_put(1)
 	var old_dir := SaveStore.dir
 	SaveStore.dir = "user://test_saves_stash"
-	check(SaveStore.write_stash(w.stash), "보관함 씀")
-	var back := SaveStore.read_stash()
-	check(back.size() == 1 and str(back[0]["name"]) == str(w.stash[0]["name"]), "보관함 다시 읽음(캐릭터 모두 같은 파일)")
+	check(SaveStore.write_vault(w.vault), "금고 씀")
+	var back := SaveStore.read_vault(w.data.balance["gear"]["vault"])
+	check(back.items(0).size() == 1 and str(back.items(0)[0]["name"]) == str(w.stash[0]["name"]), "금고 다시 읽음(캐릭터 모두 같은 파일)")
 	DirAccess.remove_absolute(SaveStore.stash_path())
 	SaveStore.dir = old_dir
 

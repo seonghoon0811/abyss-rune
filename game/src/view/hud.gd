@@ -741,9 +741,9 @@ func tick(delta: float) -> void:
 	world_map.tick(delta)
 	window.tick()
 	talk.tick()
-	var crafting := talk.visible and talk.mode() == "forge"
+	var crafting := talk.visible and talk.mode() in ["forge", "rune"]
 	if crafting and not craft.visible:
-		craft.open(talk.who)
+		craft.open(talk.who, talk.mode())
 	elif not crafting and craft.visible:
 		craft.close()
 	craft.tick(delta)

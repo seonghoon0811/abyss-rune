@@ -34,6 +34,9 @@ var runes: Array = []           ## 가진 그릇 룬 id("직업.자동키", 예:
 var vessel: Array = []          ## 그릇 칸(앞에서부터). 값 = 그릇 룬 id, "" = 빈 칸. 길이 = 지금 열린 칸 수
 var codex: Dictionary = {}      ## 룬 id → "known"(읽을 줄 앎) · "seen"(본 적만 있음 = 미확인)
 var shards := 0                 ## 빛 조각(쓰러진 몸의 룬이 흩어진 것 = 돈)
+var shop := {"gen": -1, "gear": [], "buyback": []}   ## 행상인 진열(g1.3.198): gen = 진열한 restocks, gear = 파는 장비, buyback = 판 것(최근 12)
+var restocks := 0   ## 야영지 들판으로 돌아온 횟수(진열이 바뀜)
+var stones := {}   ## 룬석 주머니(g1.3.197): "빛색:등급" → 개수
 var mats := {"cinder": 0, "dust": 0, "carve_shard": 0}   ## 손보기 재료(g1.3.195): 꺼지지 않는 불씨(빛 축)·룬 먼지·각인 파편(룬 축) — 빛 조각은 shards
 var offered := 0                ## 야영지 룬 횃불에 바친 잿불(빛 조각) 누계
 var oaths: Array = []           ## 켠 맹세 id
@@ -404,6 +407,9 @@ func _recount_gear() -> void:
 	_gear_sum = {}
 	for k: String in equip:
 		var st := Gear.stats_of(equip[k])
+		var ss := Gear.socket_stats(gear_cfg, equip[k])   # 박힌 룬석(g1.3.197)
+		for s: String in ss:
+			st[s] = float(st.get(s, 0.0)) + float(ss[s])
 		for s: String in st:
 			_gear_sum[s] = float(_gear_sum.get(s, 0.0)) + float(st[s])
 	var rb := Gear.resonance_bonus(gear_cfg, equip)   # 빛 색 공명(g1.3.195)
@@ -485,6 +491,18 @@ func salvage_mats(i: int) -> Dictionary:
 
 
 ## 재료 n개 수(light = 빛 조각).
+## 룬석 주머니에 넣기·꺼내기(n < 0). 돌려줌 = 됐나.
+func add_stone(id: String, n := 1) -> bool:
+	var have := int(stones.get(id, 0))
+	if have + n < 0:
+		return false
+	if have + n == 0:
+		stones.erase(id)
+	else:
+		stones[id] = have + n
+	return true
+
+
 func mat(m: String) -> int:
 	return shards if m == "light" else int(mats.get(m, 0))
 
@@ -549,7 +567,7 @@ func to_dict() -> Dictionary:
 	return {"level": level, "xp": xp, "learned": learned.duplicate(), "glyphs": glyphs.duplicate(),
 		"runes": runes.duplicate(), "vessel": vessel.duplicate(), "codex": codex.duplicate(), "shards": shards,
 		"offered": offered, "oaths": oaths.duplicate(), "bag": bag.duplicate(true), "flags": flags.duplicate(),
-		"play_time": play_time, "equip": equip.duplicate(true), "next_uid": next_uid, "mats": mats.duplicate()}
+		"play_time": play_time, "equip": equip.duplicate(true), "next_uid": next_uid, "mats": mats.duplicate(), "stones": stones.duplicate(), "shop": shop.duplicate(true), "restocks": restocks}
 
 
 func load_dict(d: Dictionary) -> void:
@@ -581,6 +599,14 @@ func load_dict(d: Dictionary) -> void:
 	var md: Dictionary = d.get("mats", {})
 	for m: String in mats:
 		mats[m] = maxi(int(md.get(m, 0)), 0)
+	restocks = maxi(int(d.get("restocks", 0)), 0)
+	var shd: Dictionary = d.get("shop", {})
+	shop = {"gen": int(shd.get("gen", -1)), "gear": (shd.get("gear", []) as Array).duplicate(true), "buyback": (shd.get("buyback", []) as Array).duplicate(true)}
+	stones = {}
+	var sd: Dictionary = d.get("stones", {})
+	for k: Variant in sd:
+		if str(k).get_slice(":", 0) in Gear.HUES and int(sd[k]) > 0:
+			stones[str(k)] = int(sd[k])
 	_recount_gear()
 	_fit_vessel()
 	while spent() > level - 1 and not learned.is_empty():   # 손댄 저장 파일: 점보다 많이 쓴 것은 되돌림

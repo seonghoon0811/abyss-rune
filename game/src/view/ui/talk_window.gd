@@ -17,7 +17,7 @@ const ROW_SIZE := 16
 const BODY_LINES_MAX := 8
 const LIST_ROW_H := 29.0    ## 맹세 12줄처럼 긴 목록 모드의 줄 높이
 const SERVICE_NAMES := {"offer": "잿불 바치기", "oath": "맹세", "shop": "물건 보기", "records": "읽은 기록 다시 보기",
-	"forge": "장비 손보기", "stash": "보관함 열기"}
+	"forge": "장비 손보기", "stash": "보관함 열기", "rune": "룬 다시 읽기"}
 const STASH_COLS := 10       ## 보관함 칸(80 = 10 × 8)
 const STASH_CELL := 39.0
 const STASH_GAP := 2.0
@@ -67,7 +67,7 @@ func available(service: String) -> bool:
 	match service:
 		"records":
 			return true
-		"offer", "oath", "shop", "forge", "stash":
+		"offer", "oath", "shop", "forge", "stash", "rune":
 			return world.player.growth != null
 	return false
 
@@ -274,12 +274,14 @@ func choose(i: int) -> void:
 			if text != "":
 				_body = text
 				_sel = str(r["id"])
-		"service" when str(r["id"]) in ["offer", "oath", "shop", "forge", "stash"]:
+		"service" when str(r["id"]) in ["offer", "oath", "shop", "forge", "stash", "rune"]:
 			_mode = str(r["id"])
 			_sel = ""
 			match _mode:
 				"forge":
-					_body = _line("forge_intro")   # 두르간 화로 = CraftWindow(Hud가 이 모드에서 연다)
+					_body = _line("forge_intro")
+				"rune":
+					_body = _line("rune_intro")   # 해독가 룬 해독대 = CraftWindow(g1.3.196)   # 두르간 화로 = CraftWindow(Hud가 이 모드에서 연다)
 				"stash":
 					_body = _line("stash_intro")
 				"offer":
@@ -368,7 +370,7 @@ func body_text() -> String:
 
 
 func _draw() -> void:
-	if who == "" or _mode == "forge":   # 두르간 화로는 CraftWindow가 화면 가운데에 그린다
+	if who == "" or _mode in ["forge", "rune"]:   # 두르간 화로는 CraftWindow가 화면 가운데에 그린다
 		return
 	var r := Rect2(Vector2.ZERO, size)
 	draw_rect(r.grow(-8.0), Color(0.02, 0.018, 0.016, 0.95))
@@ -379,7 +381,7 @@ func _draw() -> void:
 	draw_string_outline(serif, Vector2(PAD, 62.0), name_s, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, 6, Color(0, 0, 0, 0.85))
 	draw_string(serif, Vector2(PAD, 62.0), name_s, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, UiKit.GOLD)
 	draw_string(UiKit.SANS_R, Vector2(PAD, 86.0), str(_person.get("title", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UiKit.BONE_DIM)
-	if _mode in ["offer", "oath", "shop", "forge", "stash"]:
+	if _mode in ["offer", "oath", "shop", "forge", "stash", "rune"]:
 		_draw_purse()
 	_rule(96.0)
 	# 말

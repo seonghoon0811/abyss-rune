@@ -16,12 +16,23 @@ const CELL := 42.0
 const GAP := 4.0
 const BAG_COLS := 8
 const HOLD_S := 0.7
-const TABS := [["pour", "빛 붓기", "강화 — 빛을 부어 룬을 깨운다"], ["fuse", "룬 모으기", "같은 등급 셋의 룬을 하나로"], ["salvage", "부수기", "룬만 걷어 재료로"]]
+## 작업대마다 이름·탭(두르간 잿불 화로 g1.3.195 · 해독가 룬 해독대 g1.3.196).
+const STATIONS := {
+	"forge": {"title": "잿불 화로", "intro": "forge_intro", "short": "craft_short",
+		"tabs": [["pour", "빛 붓기", "강화 — 빛을 부어 룬을 깨운다"], ["fuse", "룬 모으기", "같은 등급 셋의 룬을 하나로"], ["salvage", "부수기", "룬만 걷어 재료로"]]},
+	"rune": {"title": "룬 해독대", "intro": "rune_intro", "short": "rune_short",
+		"tabs": [["reread", "다시 새기기", "한 줄을 다시 읽어 셋 중 고름"], ["move", "룬 옮기기", "한 장비의 룬을 다른 장비로"]]},
+}
 const EQ_SHORT := {"weapon": "무기", "helm": "투구", "armor": "갑옷", "gloves": "장갑", "boots": "장화", "amulet": "목걸이", "ring1": "반지", "ring2": "반지"}
 
 var world: World
 var _person: Dictionary = {}
+var _station := "forge"
 var _tab := "pour"
+var _msrc := -1               ## 룬 옮기기: 뽑을 장비(짐 번호)
+var _msi := -1                ## 뽑을 줄
+var _mdst := ""               ## 받을 장비(where)
+var _mdi := -1                ## 받을 자리(바꿀 줄)
 var _sel := ""                 ## 빛 붓기: "equip:키" · "bag:번호"
 var _line := -1                ## 깨울 룬 줄
 var _hue := "ember"            ## 처음 부을 빛 색
@@ -44,14 +55,16 @@ func setup(w: World) -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 
-func open(who: String) -> void:
+func open(who: String, station := "forge") -> void:
 	_person = world.data.person(who)
-	_tab = "pour"
+	_station = station if STATIONS.has(station) else "forge"
+	_tab = str(STATIONS[_station]["tabs"][0][0])
+	_move_clear()
 	_sel = ""
 	_fuse.clear()
 	_salv.clear()
 	_hue = _common_hue()
-	_say = _speak("forge_intro")
+	_say = _speak(str(STATIONS[_station]["intro"]))
 	visible = true
 	_layout()
 	queue_redraw()
@@ -135,17 +148,33 @@ func _click(kind: String, id: String, right: bool) -> void:
 	match kind:
 		"tab":
 			_tab = id
-			_say = _speak("forge_intro")
+			_say = _speak(str(STATIONS[_station]["intro"]))
 		"back":
 			back_requested.emit()
 		"equip":
-			if _tab == "pour":
+			if _tab in ["pour", "reread"]:
 				_pick("equip:" + id)
+			elif _tab == "move":
+				_mdst = "equip:" + id
+				_mdi = -1
 		"bag":
 			var i := int(id)
 			match _tab:
-				"pour":
+				"pour", "reread":
 					_pick("bag:%d" % i)
+				"move":
+					if _msrc == i:
+						_msrc = -1
+						_msi = -1
+					elif _mdst == "bag:%d" % i:
+						_mdst = ""
+						_mdi = -1
+					elif _msrc < 0:
+						_msrc = i
+						_msi = -1
+					else:
+						_mdst = "bag:%d" % i
+						_mdi = -1
 				"fuse":
 					if _fuse.has(i):
 						_fuse.erase(i)
@@ -160,6 +189,22 @@ func _click(kind: String, id: String, right: bool) -> void:
 				_pick("bag:%d" % i)
 		"line":
 			_line = int(id)
+		"offer":
+			var k := int(id)
+			var err := world.craft_reread_pick(_sel, k)
+			if err != "":
+				_say = err
+			else:
+				var it := world.gear_at(_sel)
+				_flash_line = int(it.get("reread_line", -1))
+				_say = _speak("reread_keep") if k < 0 else _speak("reread_done", {"line": _line_text(it, _flash_line)})
+				_flash = 1.0
+		"msl":
+			_msi = int(id)
+		"mdl":
+			_mdi = int(id)
+		"mclear":
+			_move_clear()
 		"hue":
 			_hue = id
 			var it := world.gear_at(_sel)
@@ -190,8 +235,19 @@ func _pick(where: String) -> void:
 	_sel = where
 	_line = -1
 	var it := world.gear_at(where)
-	if not it.is_empty() and not it.has("hue"):
+	if _station == "forge" and not it.is_empty() and not it.has("hue"):
 		_say = _speak("hue_pick")
+	if _station == "rune" and it.has("reread_offers"):
+		_say = _speak("reread_pick")
+	if _station == "rune" and it.has("reread_line"):
+		_line = int(it["reread_line"])
+
+
+func _move_clear() -> void:
+	_msrc = -1
+	_msi = -1
+	_mdst = ""
+	_mdi = -1
 
 
 func _fuse_n() -> int:
@@ -203,7 +259,7 @@ func _short_say(cost: Dictionary) -> String:
 	var parts := PackedStringArray()
 	for m: String in short:
 		parts.append("%s %d" % [Gear.MAT_NAMES.get(m, m), int(short[m])])
-	return _speak("craft_short", {"short": ", ".join(parts)})
+	return _speak(str(STATIONS[_station]["short"]), {"short": ", ".join(parts)})
 
 
 func _do(what: String) -> void:
@@ -250,6 +306,33 @@ func _do(what: String) -> void:
 			var made: Dictionary = g.bag[g.bag.size() - 1]
 			_say = _speak("fuse_done", {"name": str(made.get("name", ""))})
 			_flash = 1.0
+		"reread":
+			var it := world.gear_at(_sel)
+			var cost := Gear.reread_cost(_cfg(), it, _line)
+			if cost.is_empty():
+				return
+			if not g.has_mats(cost):
+				_say = _short_say(cost)
+				return
+			var err := world.craft_reread(_sel, _line)
+			if err != "":
+				_say = err
+				return
+			_say = _speak("reread_pick")
+		"move":
+			var err := world.craft_move(_msrc, _msi, _mdst, _mdi)
+			if err != "":
+				_say = _speak("rune_cant", {"why": err}) if not err.begins_with("재료") else _short_say(Gear.move_check(_cfg(), g.bag[_msrc], _msi, world.gear_at(_mdst), _mdi).get("cost", {}))
+				return
+			var d := _mdst
+			if d.begins_with("bag:") and int(d.get_slice(":", 1)) > _msrc:
+				d = "bag:%d" % (int(d.get_slice(":", 1)) - 1)
+			_say = _speak("move_done", {"name": str(world.gear_at(d).get("name", ""))})
+			_flash = 1.0
+			_flash_line = _mdi
+			_move_clear()
+			_mdst = d
+			_sel = ""
 		"salvage":
 			if _salv.is_empty():
 				return
@@ -289,7 +372,7 @@ func _draw() -> void:
 	_frame(r, UiKit.ALLOY)
 	# 머리: 이름 · 칭호 · 두르간 말 · 재료
 	var serif := UiKit.serif()
-	draw_string(serif, Vector2(28, 48), "%s · 잿불 화로" % str(_person.get("name", "대장장이")), HORIZONTAL_ALIGNMENT_LEFT, -1, 26, UiKit.GOLD)
+	draw_string(serif, Vector2(28, 48), "%s · %s" % [str(_person.get("name", "")), str(STATIONS[_station]["title"])], HORIZONTAL_ALIGNMENT_LEFT, -1, 26, UiKit.GOLD)
 	draw_string(UiKit.SANS_R, Vector2(30, 72), "「%s」" % _say, HORIZONTAL_ALIGNMENT_LEFT, W - 560.0, 15, Color(0.86, 0.82, 0.74))
 	_draw_mats(Vector2(W - 28.0, 40.0))
 	draw_line(Vector2(20, 90), Vector2(W - 20, 90), Color(UiKit.ALLOY_DIM, 0.8), 1.0)
@@ -303,6 +386,10 @@ func _draw() -> void:
 			_draw_fuse(work)
 		"salvage":
 			_draw_salvage(work)
+		"reread":
+			_draw_reread(work)
+		"move":
+			_draw_move(work)
 	_draw_bag(bag)
 	_draw_hover_card()
 
@@ -350,7 +437,7 @@ func _mat_col(m: String) -> Color:
 
 func _draw_tabs(r: Rect2) -> void:
 	var y := r.position.y
-	for t: Array in TABS:
+	for t: Array in STATIONS[_station]["tabs"]:
 		var tr := Rect2(r.position.x, y, r.size.x, 64.0)
 		var on := _tab == str(t[0])
 		var hov := tr.has_point(_mouse)
@@ -407,6 +494,9 @@ func _cell(r: Rect2, it: Dictionary, mark := 0, empty_glyph := "") -> void:
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 12, _hue_col(str(it.get("hue", "ember"))).lightened(0.3))
 	if mark == 1:
 		draw_rect(r.grow(1.0), UiKit.LIGHT, false, 2.0)
+	elif mark == 3:   # 룬을 뽑을 장비(사라짐): 붉은 테 + 아래로 빠지는 화살
+		draw_rect(r.grow(1.0), UiKit.DANGER_EDGE, false, 2.0)
+		draw_string(UiKit.SANS, r.position + Vector2(3, r.size.y - 4.0), "뽑음", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, UiKit.DANGER_EDGE.lightened(0.3))
 	elif mark == 2:
 		draw_rect(r.grow(-2.0), Color(0, 0, 0, 0.55))
 		draw_line(r.position + Vector2(8, 8), r.end - Vector2(8, 8), Color(UiKit.DANGER_EDGE, 0.9), 2.0)
@@ -426,13 +516,15 @@ func _draw_bag(r: Rect2) -> void:
 		var key: String = Gear.EQUIP_KEYS[k]
 		var cr := Rect2(x0 + float(k) * (CELL + GAP), y, CELL, CELL)
 		var it: Dictionary = g.equip.get(key, {})
-		_cell(cr, it, 1 if _sel == "equip:" + key and _tab == "pour" else 0, "ring" if key.begins_with("ring") else (Gear.slot_of_key(key) if key != "weapon" else "greatsword"))
+		var emark := 1 if (_sel == "equip:" + key and _tab in ["pour", "reread"]) or (_tab == "move" and _mdst == "equip:" + key) else 0
+		_cell(cr, it, emark, "ring" if key.begins_with("ring") else (Gear.slot_of_key(key) if key != "weapon" else "greatsword"))
 		if not it.is_empty():
 			_hits.append([cr, "equip", key])
 	y += CELL + 26.0
 	var title := "짐 %d / %d" % [g.bag.size(), g.bag_size()]
 	draw_string(UiKit.serif(), Vector2(x0, y), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UiKit.BONE)
-	var hint: String = {"pour": "누르면 작업대에 올림", "fuse": "같은 등급 셋을 고름", "salvage": "누르면 부술 것으로 표시"}[_tab]
+	var hint: String = {"pour": "누르면 작업대에 올림", "fuse": "같은 등급 셋을 고름", "salvage": "누르면 부술 것으로 표시", "reread": "누르면 해독대에 올림",
+		"move": "먼저 뽑을 것, 다음 받을 것" if _msrc < 0 or _mdst != "" else "받을 장비를 누르세요"}[_tab]
 	draw_string(UiKit.SANS_R, Vector2(r.end.x - 16.0 - UiKit.SANS_R.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x, y), hint,
 		HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiKit.BONE_DIM)
 	y += 12.0
@@ -442,7 +534,11 @@ func _draw_bag(r: Rect2) -> void:
 			break
 		var it: Dictionary = g.bag[i] if i < g.bag.size() else {}
 		var mark := 0
-		if _tab == "pour" and _sel == "bag:%d" % i:
+		if _tab in ["pour", "reread"] and _sel == "bag:%d" % i:
+			mark = 1
+		elif _tab == "move" and _msrc == i:
+			mark = 3
+		elif _tab == "move" and _mdst == "bag:%d" % i:
 			mark = 1
 		elif _tab == "fuse" and _fuse.has(i):
 			mark = 1
@@ -784,3 +880,165 @@ func _draw_salvage(r: Rect2) -> void:
 		draw_string(UiKit.SANS, box.position + Vector2(12, 48), "+%d" % n, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, _mat_col(m) if n > 0 else UiKit.BONE_DIM.darkened(0.3))
 		mx += 158.0
 	_button(Rect2(r.end.x - 18.0 - 300.0, r.end.y - 62.0, 300.0, 50.0), "고른 %d개 부수기" % _salv.size(), "salvage", not _salv.is_empty(), true)
+
+
+# --- 해독가: 다시 새기기 · 룬 옮기기(g1.3.196)
+
+## 작업대 위 장비 머리(큰 칸 + 이름 + 등급·부위·아이템 레벨). 돌려줌 = 아래 y.
+func _item_head(at: Vector2, w: float, it: Dictionary, cell := 96.0) -> float:
+	var big := Rect2(at, Vector2(cell, cell))
+	_cell(big, it)
+	var col := Gear.grade_color(int(it.get("grade", 1)))
+	var lit := int(it.get("lit", 0))
+	var fs := 22 if cell >= 90.0 else 17
+	draw_string(UiKit.serif(), Vector2(big.end.x + 14.0, at.y + fs + 6.0), ("+%d  " % lit if lit > 0 else "") + str(it.get("name", "")),
+		HORIZONTAL_ALIGNMENT_LEFT, w - cell - 18.0, fs, col.lightened(0.15))
+	var slot := str(it.get("slot", ""))
+	draw_string(UiKit.SANS_R, Vector2(big.end.x + 14.0, at.y + fs + 30.0), "%s %s · 아이템 레벨 %d" % [Gear.GRADE_NAMES[clampi(int(it.get("grade", 1)), 1, 5)],
+		ItemCard.SLOT_NAMES.get(slot, slot), int(it.get("ilvl", 1))], HORIZONTAL_ALIGNMENT_LEFT, w - cell - 18.0, 13, Color(col, 0.85))
+	return big.end.y
+
+
+## 룬 줄 한 칸(고를 수 있으면 kind로 누름). state: 0 보통 · 1 고름 · 2 흐림(못 고름) · 3 붉음(사라질 줄).
+func _line_row(lr: Rect2, it: Dictionary, i: int, state: int, kind: String, right_note := "") -> void:
+	var l: Dictionary = it["lines"][i]
+	var hov := kind != "" and lr.has_point(_mouse)
+	var c := UiKit.LIGHT if state == 1 else (UiKit.DANGER_EDGE if state == 3 else UiKit.ALLOY_DIM)
+	var fl := _flash if _flash_line == i and (_sel == "" or world.gear_at(_sel) == it) else 0.0
+	draw_rect(lr, Color(0.09, 0.075, 0.05, 0.95) if state == 1 else Color(0.03, 0.03, 0.036, 0.9))
+	if fl > 0.0:
+		draw_rect(lr, Color(UiKit.LIGHT, 0.3 * fl))
+	draw_rect(lr, Color(c if state != 0 or not hov else UiKit.ALLOY, 0.9 if state == 1 or state == 3 or hov else 0.5), false, 1.5 if state == 1 else 1.0)
+	var gem := lr.position + Vector2(14, lr.size.y * 0.5)
+	draw_colored_polygon(PackedVector2Array([gem + Vector2(0, -6), gem + Vector2(6, 0), gem + Vector2(0, 6), gem + Vector2(-6, 0)]),
+		Color(0.6, 0.75, 1.0, 0.9) if state != 2 else Color(UiKit.ALLOY_DIM, 0.6))
+	var tcol := Color(0.82, 0.88, 1.0) if state != 2 else UiKit.BONE_DIM.darkened(0.25)
+	var tt: String = "단계 " + Gear.TIER_NAMES[clampi(int(l["tier"]), 1, 5)]
+	if int(l.get("awake", 0)) > 0:
+		tt = "깨어남 · " + tt
+	if right_note != "":
+		tt = right_note + " · " + tt
+	var tw := UiKit.SANS.get_string_size(tt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+	draw_string(UiKit.SANS_R, lr.position + Vector2(30, lr.size.y * 0.5 + 5.0), _line_text(it, i), HORIZONTAL_ALIGNMENT_LEFT, lr.size.x - tw - 44.0, 14, tcol)
+	draw_string(UiKit.SANS, Vector2(lr.end.x - 10.0 - tw, lr.position.y + lr.size.y * 0.5 + 5.0), tt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12,
+		c.lightened(0.3) if state == 1 or state == 3 else UiKit.BONE_DIM)
+	if kind != "":
+		_hits.append([lr, kind, str(i)])
+
+
+func _draw_reread(r: Rect2) -> void:
+	var it := world.gear_at(_sel)
+	if it.is_empty():
+		_empty_note(r, "오른쪽에서 다시 읽을 장비를 고르세요", "룬 줄 하나를 렌즈로 다시 읽어 새 결 셋 중 하나를 고르거나 그대로 둡니다. 장비마다 처음 고른 줄만 다시 새길 수 있고, 깨어난 단계는 새 줄에도 남습니다.")
+		return
+	var cfg := _cfg()
+	var x0 := r.position.x + 18.0
+	var w := r.size.x - 36.0
+	var y := _item_head(Vector2(x0, r.position.y + 8.0), w, it) + 26.0
+	var lines: Array = it.get("lines", [])
+	var locked := int(it.get("reread_line", -1))
+	var pending := it.has("reread_offers")
+	draw_string(UiKit.serif(), Vector2(x0, y), "룬 줄" + ("  — 다시 읽을 줄을 고르세요" if locked < 0 and not pending else ""), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UiKit.BONE)
+	if locked >= 0:
+		var t := "이 장비는 %d번째 줄만 다시 새길 수 있습니다 · %d번 새김" % [locked + 1, int(it.get("rereads", 0))]
+		draw_string(UiKit.SANS_R, Vector2(r.end.x - 18.0 - UiKit.SANS_R.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x, y), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiKit.BONE_DIM)
+	y += 12.0
+	if lines.is_empty():
+		draw_string(UiKit.SANS_R, Vector2(x0, y + 22.0), "룬 줄이 없는 빈 장비는 다시 읽을 것이 없습니다.", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UiKit.BONE_DIM)
+		return
+	for i in lines.size():
+		var can := not pending and (locked < 0 or locked == i)
+		var st := 1 if (_line == i) else (2 if not can and not (pending and locked == i) else 0)
+		_line_row(Rect2(x0, y, w, 32.0), it, i, st, "line" if can else "", "굳은 줄" if locked == i else "")
+		y += 36.0
+	y += 10.0
+	if pending:
+		# 후보 셋 + 그대로 두기: 카드 넷을 나란히
+		draw_string(UiKit.serif(), Vector2(x0, y + 14.0), "렌즈에 비친 결 — 하나를 고르세요", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UiKit.GOLD)
+		y += 28.0
+		var offers: Array = it["reread_offers"]
+		var n := offers.size() + 1
+		var cw := (w - float(n - 1) * 10.0) / float(n)
+		for k in n:
+			var cr := Rect2(x0 + float(k) * (cw + 10.0), y, cw, 92.0)
+			var hov := cr.has_point(_mouse)
+			var keep := k == 0
+			draw_rect(cr, Color(0.06, 0.05, 0.035, 0.95) if hov else Color(0.03, 0.03, 0.036, 0.95))
+			draw_rect(cr, Color(UiKit.LIGHT if hov else (UiKit.ALLOY if keep else Color(0.6, 0.75, 1.0)), 0.9 if hov else 0.5), false, 1.5 if hov else 1.0)
+			var l: Dictionary = (it["lines"] as Array)[locked] if keep else offers[k - 1]
+			var head := "그대로 두기" if keep else "새 결 %d" % k
+			draw_string(UiKit.SANS, cr.position + Vector2(12, 22), head, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiKit.BONE_DIM if keep else Color(0.6, 0.75, 1.0))
+			var sk := {}
+			for kk: StringName in world.player.skills:
+				sk[str(kk)] = str(world.player.skills[kk].get("name", str(kk)))
+			var ls := UiKit.wrap_words(Gear.line_text(cfg, l, sk), UiKit.SANS, 15, cw - 24.0)
+			for li in mini(ls.size(), 2):
+				draw_string(UiKit.SANS, cr.position + Vector2(12, 48 + li * 20), ls[li], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, UiKit.BONE if keep else Color(0.85, 0.9, 1.0))
+			_hits.append([cr, "offer", str(k - 1)])
+		return
+	var cost := Gear.reread_cost(cfg, it, _line)
+	var by2 := r.end.y - 62.0
+	if not cost.is_empty():
+		_cost_row(Vector2(x0, by2 - 18.0), cost)
+		draw_string(UiKit.SANS_R, Vector2(x0, by2 + 22.0), "값은 다시 새길 때마다 %s배로 오릅니다." % ItemCard._num(float((Gear.craft_cfg(cfg).get("reread", {}) as Dictionary).get("grow", 1.5))),
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiKit.BONE_DIM)
+	_button(Rect2(r.end.x - 18.0 - 300.0, by2, 300.0, 50.0), "다시 새기기" if _line >= 0 else "다시 읽을 줄을 고르세요", "reread",
+		not cost.is_empty() and world.player.growth.has_mats(cost), false)
+
+
+func _draw_move(r: Rect2) -> void:
+	var g := world.player.growth
+	var cfg := _cfg()
+	var x0 := r.position.x + 18.0
+	var y := r.position.y + 8.0
+	draw_string(UiKit.serif(), Vector2(x0, y + 22.0), "한 장비의 룬 줄을 뽑아 다른 장비의 줄 자리에 옮겨 새깁니다", HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 36.0, 17, UiKit.BONE)
+	draw_string(UiKit.SANS_R, Vector2(x0, y + 46.0), "단계 · 수치 · 깨어남이 그대로 옮겨집니다. 룬을 뽑힌 장비는 부서져 사라집니다. 받는 장비마다 옮겨 받는 줄은 하나입니다.",
+		HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 36.0, 12, UiKit.BONE_DIM)
+	var src: Dictionary = g.bag[_msrc] if _msrc >= 0 and _msrc < g.bag.size() else {}
+	var dst := world.gear_at(_mdst)
+	var cw := (r.size.x - 36.0 - 40.0) * 0.5
+	var top := y + 70.0
+	for side in 2:
+		var cx := x0 + float(side) * (cw + 40.0)
+		var it: Dictionary = src if side == 0 else dst
+		var head := "뽑을 장비 — 사라짐" if side == 0 else "받을 장비"
+		draw_string(UiKit.SANS, Vector2(cx, top + 14.0), head, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UiKit.DANGER_EDGE.lightened(0.3) if side == 0 else UiKit.LIGHT)
+		var yy := top + 26.0
+		if it.is_empty():
+			var er := Rect2(cx, yy, cw, 64.0)
+			draw_rect(er, Color(UiKit.ALLOY_DIM, 0.4), false, 1.0)
+			var t := "짐에서 장비를 누르세요" if side == 0 else "낀 장비나 짐의 장비를 누르세요"
+			draw_string(UiKit.SANS_R, er.position + Vector2(14, 38), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UiKit.BONE_DIM)
+			continue
+		yy = _item_head(Vector2(cx, yy), cw, it, 56.0) + 10.0
+		var lines: Array = it.get("lines", [])
+		for i in lines.size():
+			var pick := (_msi == i) if side == 0 else (_mdi == i)
+			var st := (3 if side == 0 else 1) if pick else 0
+			var note := ""
+			if side == 1 and int(it.get("moved_line", -1)) == i:
+				note = "옮겨 받은 줄"
+			_line_row(Rect2(cx, yy, cw, 30.0), it, i, st, "msl" if side == 0 else "mdl", note)
+			yy += 34.0
+		if lines.is_empty():
+			draw_string(UiKit.SANS_R, Vector2(cx, yy + 16.0), "룬 줄이 없습니다", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UiKit.BONE_DIM)
+	# 가운데 화살
+	var ay := top + 60.0
+	var ax := x0 + cw + 8.0
+	draw_line(Vector2(ax, ay), Vector2(ax + 24.0, ay), Color(UiKit.LIGHT, 0.7), 2.0)
+	draw_colored_polygon(PackedVector2Array([Vector2(ax + 24.0, ay - 6.0), Vector2(ax + 32.0, ay), Vector2(ax + 24.0, ay + 6.0)]), Color(UiKit.LIGHT, 0.7))
+	# 결과 · 비용
+	var chk := Gear.move_check(cfg, src, _msi, dst, _mdi)
+	var by2 := r.end.y - 62.0
+	if chk.has("cost"):
+		var t := "받을 장비의 「%s」 → 「%s」" % [_line_text(dst, _mdi), _line_text(src, _msi)]
+		draw_string(UiKit.SANS, Vector2(x0, by2 - 52.0), t, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 36.0, 15, UiKit.GOLD)
+		_cost_row(Vector2(x0, by2 - 18.0), chk["cost"])
+	else:
+		draw_string(UiKit.SANS_R, Vector2(x0, by2 - 18.0), str(chk.get("why", "")), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 36.0, 14, UiKit.BONE_DIM)
+	if _msrc >= 0 or _mdst != "":
+		var cr := Rect2(x0, by2 + 10.0, 110.0, 32.0)
+		draw_rect(cr, Color(UiKit.ALLOY_DIM, 0.5), false, 1.0)
+		draw_string(UiKit.SANS_R, cr.position + Vector2(14, 21), "고른 것 비우기", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UiKit.BONE_DIM)
+		_hits.append([cr, "mclear", ""])
+	_button(Rect2(r.end.x - 18.0 - 300.0, by2, 300.0, 50.0), "룬 옮기기", "move", chk.has("cost") and g.has_mats(chk["cost"]), true)

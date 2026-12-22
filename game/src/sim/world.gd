@@ -98,7 +98,13 @@ var talking: String = ""
 var talk_pos := Vector2.ZERO
 var talk_met: Dictionary = {}
 var talk_seen: Dictionary = {}
-var stash: Array = []   ## 보관함 장비(캐릭터 모두가 함께 — main이 SaveStore stash.json에서 읽고 씀)
+var vault: Vault          ## 룬 금고(캐릭터 모두가 함께 — main이 SaveStore stash.json에서 읽고 씀, g1.3.199 탭 여럿)
+## 옛 보관함 이름: 지금 보는 금고 탭의 장비 목록(같은 배열 — 고치면 금고가 바뀜).
+var stash: Array:
+	get:
+		if vault == null:
+			vault = Vault.new((data.balance.get("gear", {}) as Dictionary).get("vault", {}))
+		return vault.items()
 var loot := Loot.new()                ## 바닥에 떨어진 장비(g1.3.186)
 
 
@@ -325,6 +331,8 @@ func load_map(map_id: String, arrive := Vector2.INF) -> void:
 	inter.load_map(self)
 	end_talk("map")
 	loot.clear()
+	if map.kind == "field" and player.growth != null:
+		player.growth.restocks += 1   # 행상인 물건 바뀜(g1.3.198 — 야영지가 있는 들판으로 돌아올 때마다)
 	events.push(&"map_loaded", {"id": map.id, "name": map.name, "depth": map.depth, "about": map.about})
 	_check_zone()
 
@@ -1004,6 +1012,20 @@ func buy(item_id: String) -> String:
 	return Vendor.buy(self, item_id)
 
 
+## 행상인에게 짐의 장비 팔기(g1.3.198). 돌려줌 = 받은 빛 조각(-1 = 못 팖). 판 것은 되사기 목록에 남는다.
+func sell(bag_i: int) -> int:
+	if not has_service("shop"):
+		return -1
+	return Vendor.sell(self, bag_i)
+
+
+## 되사기: 판 값 그대로 다시 사서 짐으로.
+func buy_back(k: int) -> String:
+	if not has_service("shop"):
+		return "행상인과 말하는 중이 아님"
+	return Vendor.buy_back(self, k)
+
+
 ## 두르간 「대장간」(성장 v2 6-4, 실패 없음): where = "equip:칸" 또는 "bag:번호", what = reroll(다시 새기기)·upgrade(단계 올리기).
 ## 돌려주는 값 = "" 성공, 아니면 못 한 까닭. 값(빛 조각) = balance gear.forge.
 func forge(where: String, what: String, line_i: int) -> String:
@@ -1134,6 +1156,131 @@ func craft_fuse(bag_ids: Array, slot := "") -> String:
 	return ""
 
 
+## 해독가 「다시 새기기」(g1.3.196): 값을 내고 후보 셋을 굴려 장비에 둔다(고르기 = craft_reread_pick). "" = 성공, 아니면 까닭.
+func craft_reread(where: String, line_i: int) -> String:
+	if not has_service("rune"):
+		return "해독가와 말하는 중이 아님"
+	var it := gear_at(where)
+	if it.is_empty():
+		return "장비가 없음"
+	var cfg: Dictionary = data.balance.get("gear", {})
+	var cost := Gear.reread_cost(cfg, it, line_i)
+	if cost.is_empty():
+		return "이 줄은 다시 새길 수 없음"
+	if not player.growth.spend_mats(cost):
+		return "재료가 모자람"
+	var keys: Array = player.skills.keys().map(func(k: Variant) -> String: return str(k))
+	Gear.reread_roll(cfg, it, line_i, rng, keys)
+	events.push(&"crafted", {"what": "reread", "where": where, "line": line_i})
+	return ""
+
+
+## 다시 새기기 후보 고르기: k = 후보 번호, -1 = 지금 줄 그대로.
+func craft_reread_pick(where: String, k: int) -> String:
+	if not has_service("rune"):
+		return "해독가와 말하는 중이 아님"
+	var it := gear_at(where)
+	if not Gear.reread_pick(data.balance.get("gear", {}), it, k):
+		return "고를 후보가 없음"
+	_gear_changed(where)
+	events.push(&"crafted", {"what": "reread_pick", "where": where, "pick": k})
+	return ""
+
+
+## 해독가 「룬 옮기기」: 짐의 장비(src_bag)의 줄 si를 dst의 줄 di 자리에. 뽑힌 장비는 사라진다.
+func craft_move(src_bag: int, si: int, dst_where: String, di: int) -> String:
+	if not has_service("rune"):
+		return "해독가와 말하는 중이 아님"
+	var g := player.growth
+	if src_bag < 0 or src_bag >= g.bag.size():
+		return "룬을 뽑을 장비는 짐에 있어야 함"
+	var src: Dictionary = g.bag[src_bag]
+	var dst := gear_at(dst_where)
+	var cfg: Dictionary = data.balance.get("gear", {})
+	var chk := Gear.move_check(cfg, src, si, dst, di)
+	if not chk.has("cost"):
+		return str(chk.get("why", "옮길 수 없음"))
+	if not g.spend_mats(chk["cost"]):
+		return "재료가 모자람"
+	Gear.move_apply(cfg, src, si, dst, di)
+	g.bag.remove_at(src_bag)
+	if dst_where.begins_with("equip:"):
+		_gear_changed(dst_where)
+	events.push(&"crafted", {"what": "move", "name": str(dst["name"])})
+	return ""
+
+
+## 해독가 「룬 홈 열기」(g1.3.197): 장비에 홈 하나를 더 엶.
+func craft_socket_open(where: String) -> String:
+	if not has_service("rune"):
+		return "해독가와 말하는 중이 아님"
+	var it := gear_at(where)
+	var cfg: Dictionary = data.balance.get("gear", {})
+	var cost := Gear.socket_open_cost(cfg, it)
+	if it.is_empty() or cost.is_empty():
+		return "더 열 수 있는 홈이 없음"
+	if not player.growth.spend_mats(cost):
+		return "재료가 모자람"
+	Gear.socket_open(cfg, it)
+	events.push(&"crafted", {"what": "socket_open", "where": where})
+	return ""
+
+
+## 룬석 박기(공짜): 주머니의 룬석 id를 장비 홈 k에. 홈에 이미 있으면 먼저 빼야 함.
+func craft_stone_set(where: String, k: int, id: String) -> String:
+	if not has_service("rune"):
+		return "해독가와 말하는 중이 아님"
+	var it := gear_at(where)
+	var socks: Array = it.get("sockets", [])
+	if k < 0 or k >= socks.size():
+		return "룬 홈이 없음"
+	if str(socks[k]) != "":
+		return "홈에 이미 룬석이 있음"
+	if not player.growth.add_stone(id, -1):
+		return "그 룬석이 없음"
+	socks[k] = id
+	_gear_changed(where)
+	events.push(&"crafted", {"what": "stone_set", "where": where, "stone": id})
+	return ""
+
+
+## 룬석 빼기: 빛 조각을 내고 룬석은 주머니로 돌아옴.
+func craft_stone_take(where: String, k: int) -> String:
+	if not has_service("rune"):
+		return "해독가와 말하는 중이 아님"
+	var it := gear_at(where)
+	var socks: Array = it.get("sockets", [])
+	if k < 0 or k >= socks.size() or str(socks[k]) == "":
+		return "뺄 룬석이 없음"
+	var id := str(socks[k])
+	if not player.growth.spend_mats(Gear.stone_take_cost(data.balance.get("gear", {}), id)):
+		return "재료가 모자람"
+	socks[k] = ""
+	player.growth.add_stone(id, 1)
+	_gear_changed(where)
+	events.push(&"crafted", {"what": "stone_take", "where": where, "stone": id})
+	return ""
+
+
+## 룬석 모으기: 같은 룬석 셋 → 한 등급 위 하나.
+func craft_stone_fuse(id: String) -> String:
+	if not has_service("rune"):
+		return "해독가와 말하는 중이 아님"
+	var g := player.growth
+	var cost := Gear.stone_fuse_cost(data.balance.get("gear", {}), id)
+	if cost.is_empty():
+		return "더 올릴 수 없는 룬석"
+	if int(g.stones.get(id, 0)) < 3:
+		return "같은 룬석 셋이 필요함"
+	if not g.spend_mats(cost):
+		return "재료가 모자람"
+	g.add_stone(id, -3)
+	var up := "%s:%d" % [id.get_slice(":", 0), int(id.get_slice(":", 1)) + 1]
+	g.add_stone(up, 1)
+	events.push(&"crafted", {"what": "stone_fuse", "stone": up})
+	return ""
+
+
 ## where("equip:칸" · "bag:번호" · "stash:번호")가 가리키는 장비({} = 없음). 고치면 그 자리 장비가 바뀐다(같은 사전).
 func gear_at(where: String) -> Dictionary:
 	var g := player.growth
@@ -1147,30 +1294,72 @@ func gear_at(where: String) -> Dictionary:
 		"stash":
 			var j := int(key)
 			return stash[j] if j >= 0 and j < stash.size() else {}
+		"vault":   # "vault:탭:번호"
+			var arr: Array = stash if vault == null else vault.items(int(key))
+			var j2 := int(where.get_slice(":", 2))
+			return arr[j2] if j2 >= 0 and j2 < arr.size() else {}
 	return {}
 
 
-## 두르간 「맡기기」(보관함 — 캐릭터 모두가 함께 씀, SaveStore stash.json). 짐 i → 보관함.
-func stash_put(bag_i: int) -> bool:
-	if not has_service("stash") or stash.size() >= int((data.balance.get("gear", {}) as Dictionary).get("stash_size", 80)):
+## 두르간 「맡기기」 → 룬 금고(g1.3.199). 짐 i → 금고 탭 t(−1 = 지금 탭, 차면 다음 탭).
+func stash_put(bag_i: int, t := -1) -> bool:
+	if not has_service("stash"):
 		return false
-	var it := player.growth.bag_remove(bag_i)
-	if it.is_empty():
+	var g := player.growth
+	if bag_i < 0 or bag_i >= g.bag.size():
 		return false
-	stash.append(it)
-	events.push(&"stash_changed", {"put": str(it.get("name", ""))})
+	var _s := stash   # 금고가 없으면 만듦
+	var at := vault.put(g.bag[bag_i], t)
+	if at < 0:
+		return false
+	var it: Dictionary = g.bag.pop_at(bag_i)
+	events.push(&"stash_changed", {"put": str(it.get("name", "")), "tab": at})
 	return true
 
 
-## 보관함 j → 짐.
-func stash_take(j: int) -> bool:
-	if not has_service("stash") or j < 0 or j >= stash.size():
+## 금고 탭 t(−1 = 지금 탭)의 j번째 → 짐.
+func stash_take(j: int, t := -1) -> bool:
+	if not has_service("stash"):
 		return false
-	if not player.growth.bag_add(stash[j]):
+	var _s := stash
+	var arr := vault.items(t)
+	if j < 0 or j >= arr.size() or not player.growth.bag_add(arr[j]):
 		return false
-	var it: Dictionary = stash.pop_at(j)
+	var it: Dictionary = vault.take(t, j)
 	events.push(&"stash_changed", {"take": str(it.get("name", ""))})
 	return true
+
+
+## 금고 손보기: 탭 보기 · 탭 사기(빛 조각) · 이름 · 정렬 · 옮기기. 돌려줌 = "" 성공, 아니면 까닭.
+func vault_do(what: String, a: Variant = null, b: Variant = null, c: Variant = null, d: Variant = null) -> String:
+	if not has_service("stash"):
+		return "금고 앞이 아님"
+	var _s := stash
+	match what:
+		"tab":
+			if int(a) < 0 or int(a) >= vault.tabs.size():
+				return "없는 탭"
+			vault.cur = int(a)
+			return ""
+		"buy_tab":
+			var cost := vault.next_tab_cost()
+			if cost.is_empty():
+				return "탭을 더 늘릴 수 없음"
+			if not player.growth.spend_mats(cost):
+				return "빛 조각이 모자람"
+			vault.buy_tab()
+		"rename":
+			if not vault.rename(int(a), str(b)):
+				return "이름을 바꿀 수 없음"
+		"sort":
+			vault.sort_tab(vault.cur if a == null else int(a))
+		"move":
+			if not vault.move(int(a), int(b), int(c), int(d)):
+				return "옮길 수 없음"
+		_:
+			return "모르는 일"
+	events.push(&"vault_changed", {"what": what})
+	return ""
 
 
 func is_freed(zid: String, map_id: String = "") -> bool:
