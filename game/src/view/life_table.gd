@@ -29,7 +29,7 @@ const STRIDE := {
 	"l_walk_casual": 1.24,
 	"l_walk_b": 1.28,
 	"l_trot": 2.85,
-	"l_run": 3.64,
+	"l_run_a": 3.64,
 	"l_run_b": 3.70,
 	"l_run_fast": 4.24,
 	"l_walk_g": 0.98,

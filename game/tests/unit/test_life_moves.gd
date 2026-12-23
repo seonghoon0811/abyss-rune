@@ -13,6 +13,7 @@ func test_every_named_move_exists() -> void:
 	var cm := _man("npc_m")
 	for name: String in LifeTable.STRIDE.keys() + LifeTable.ONCE:
 		check(cm.anim.has_animation(name), "동작 묶음에 있음: " + name)
+		check(not CharacterModel.STRIDE.has(name), "주인공 걸음과 이름이 안 겹침: " + name)
 	for who: String in LifeMoves.GAITS:
 		for set_: Array in LifeMoves.GAITS[who]:
 			for name: String in set_:

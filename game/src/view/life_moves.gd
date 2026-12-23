@@ -5,20 +5,20 @@ class_name LifeMoves
 
 ## 걸음새: 느린 것 → 빠른 것. 속도에 맞는 것을 골라 재생 빠르기를 조금만 맞춘다(많이 늦추면 겅중거린다).
 const GAITS := {
-	"man": [["l_walk_slow", "l_walk_plain", "l_walk_brisk", "l_trot", "l_run", "l_run_fast", "l_dash_b"],
+	"man": [["l_walk_slow", "l_walk_plain", "l_walk_brisk", "l_trot", "l_run_a", "l_run_fast", "l_dash_b"],
 		["l_walk_low", "l_walk_easy", "l_walk_brisk_b", "l_trot", "l_run_b", "l_run_fast", "l_dash_b"],
-		["l_walk_stroll", "l_walk_firm", "l_walk_stern", "l_trot", "l_run", "l_run_fast", "l_dash_b"],
+		["l_walk_stroll", "l_walk_relax", "l_walk_firm", "l_walk_stern", "l_trot", "l_run_a", "l_run_fast", "l_dash_b"],
 		["l_walk_relax", "l_walk_b", "l_walk_quick", "l_walk_brisk", "l_trot", "l_run_b", "l_dash_b"]],
 	"young": [["l_walk_slow", "l_walk_casual", "l_walk_quick", "l_walk_brisk_b", "l_trot", "l_run_b", "l_dash_b"],
-		["l_walk_wary", "l_walk_happy", "l_walk_brisk", "l_trot", "l_run", "l_run_fast", "l_dash_b"]],
+		["l_walk_wary", "l_walk_happy", "l_walk_brisk", "l_trot", "l_run_a", "l_run_fast", "l_dash_b"]],
 	"woman": [["l_walk_f_b", "l_walk_f", "l_walk_quick", "l_walk_brisk", "l_run_f", "l_dash_f"],
 		["l_walk_shy", "l_walk_g", "l_walk_happy", "l_walk_quick", "l_run_f", "l_dash_f"],
 		["l_walk_formal", "l_walk_f_c", "l_walk_f", "l_walk_quick", "l_run_f", "l_dash_f"]],
 	"old": [["l_walk_old", "l_walk_ache", "l_walk_slow", "l_walk_plain", "l_walk_quick", "l_trot"],
 		["l_walk_ache", "l_walk_sad", "l_walk_down", "l_walk_easy", "l_walk_quick", "l_trot"]],
-	"big": [["l_walk_strong", "l_walk_easy", "l_walk_firm", "l_walk_stern", "l_trot", "l_run", "l_dash_b"]],
+	"big": [["l_walk_strong", "l_walk_easy", "l_walk_firm", "l_walk_stern", "l_trot", "l_run_a", "l_dash_b"]],
 	"hurt": [["l_walk_limp", "l_walk_hurt", "l_walk_belly", "l_walk_down", "l_walk_quick", "l_trot"]],
-	"child": [["l_walk_casual", "l_walk_happy", "l_walk_quick", "l_trot", "l_run", "l_run_fast", "l_dash_b"],
+	"child": [["l_walk_casual", "l_walk_happy", "l_walk_quick", "l_trot", "l_run_a", "l_run_fast", "l_dash_b"],
 		["l_walk_casual", "l_walk_happy", "l_walk_quick", "l_run_f", "l_run_fast", "l_dash_f"]],
 }
 const KEEP := [0.74, 1.3]     ## 지금 걸음의 재생 빠르기가 이 안이면 걸음을 바꾸지 않는다

@@ -547,6 +547,9 @@ static func _add_life(lib: AnimationLibrary) -> void:
 	var src := (load(LIFE_MOVES) as PackedScene).instantiate()
 	var life: AnimationLibrary = (src.find_child("AnimationPlayer", true, false) as AnimationPlayer).get_animation_library("")
 	for n in life.get_animation_list():
+		if lib.has_animation(n):   # 점등사 달리기(l_run)를 덮을 뻔했다
+			push_error("살아가는 동작 이름이 주인공 동작과 겹침: " + n)
+			continue
 		var a := life.get_animation(n)
 		a.loop_mode = Animation.LOOP_NONE if LifeTable.ONCE.has(str(n)) else Animation.LOOP_LINEAR
 		lib.add_animation(n, a)
