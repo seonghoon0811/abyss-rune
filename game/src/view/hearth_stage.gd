@@ -24,7 +24,8 @@ const SEATS := {
 	4: [LOG, [-0.75, 2.45, "knl", 0.2], [1.05, 2.2, "knl", 1.9], GROUND],
 }
 ## 직업 소개를 여는 동안: 인물 앞에서 [물러난 거리, 오른쪽으로 비킨 거리](m) — 오른쪽 창에 가리지 않게 인물이 화면 왼쪽에 온다
-const SEL := {"back": 4.7, "side": 0.92, "h": 1.5, "aim": 0.98}
+## 앉은 사람은 팔다리와 무기가 옆으로 뻗어 설명 풍선에 얼굴·손이 가렸다 → sit만큼 더 왼쪽에
+const SEL := {"sit": {"log": 0.3, "gnd": 0.72}, "back": 4.7, "side": 0.92, "h": 1.5, "aim": 0.98}
 const CAM := {"back": 6.9, "h": 1.95, "aim": 1.02, "fov": 34.0}
 const FORGE := {"greatsword": "gs", "lamp_staff": "staff", "bow": "bow"}   ## 그림 무기 → 동작 이름
 ## 다가간 카메라: 인물에서 [옆으로, 앞으로](m), 높이, 보는 높이(앉은 때 → 선 때), 화각
@@ -273,7 +274,8 @@ func _home_cam(dt: float) -> Transform3D:
 	var from := Vector3(c.x, float(CAM["h"]) + sin(_age * 0.26) * 0.03, c.y)
 	var to := Vector3(aim.x, float(CAM["aim"]), aim.y)
 	if sel >= 0 and sel < men.size():
-		var at: Vector2 = men[sel]["at"] + _r * float(SEL["side"])
+		var off := float(SEL["side"]) + float((SEL["sit"] as Dictionary).get(str(men[sel]["seat"]), 0.0))
+		var at: Vector2 = men[sel]["at"] + _r * off
 		var eye := at - _b * float(SEL["back"]) + _r * sin(_age * 0.21) * 0.05
 		from = Vector3(eye.x, float(SEL["h"]) + sin(_age * 0.26) * 0.02, eye.y)
 		to = Vector3(at.x, float(SEL["aim"]), at.y)
