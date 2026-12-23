@@ -127,8 +127,8 @@ const MATS := {
 	"rt_core": {"color": Color(0.9, 0.78, 0.5), "emit": Color(1.0, 0.86, 0.56), "energy": 4.0},
 	"crystal_teal": {"shader": "rune_crystal", "energy": 1.0},   # 어두운 유리 몸 + 모서리·안쪽 결만 빛남(셰이더)
 	"shroom_cap": {"shader": "glow_cap", "energy": 0.9},
-	# g1.3.126 지하 필드: 큰 빛 버섯 갓(잔 점·윗면 조금 밝게) · 지하 샘 물(물 밑 청록 빛)
-	"shroom_cap_big": {"shader": "glow_cap", "energy": 0.85, "params": {"spot_k": 10.0, "spot_amt": 0.18, "top_glow": 0.1,
+	# g1.3.126 지하 필드: 큰 빛 버섯 갓(살결 얼룩, 주인공을 가리면 뚫림 — 잔 점은 점무늬 천처럼 보여 뺌) · 지하 샘 물(물 밑 청록 빛)
+	"shroom_cap_big": {"shader": "glow_cap", "energy": 0.85, "params": {"spot_amt": 0.0, "top_glow": 0.085, "wave_k": 0.12, "mottle": 1.0, "see_through": 1.0,
 		"cap": Color(0.13, 0.17, 0.17)}},
 	"water_glow": {"shader": "water_still", "energy": 1.0, "dark_ok": true, "params": {"deep_glow": Vector3(0.03, 0.17, 0.16),
 		"sky": Vector3(0.08, 0.13, 0.14), "drip_every": 2.4, "drip_r": 1.6, "pool_r": 7.2}},         # 윗면 어둡고 빛 점, 아랫면 주름이 빛남(셰이더)
