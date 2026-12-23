@@ -397,6 +397,10 @@ func _drive_anim(delta: float) -> void:
 		model.position.x = 0.0
 	model.foe_gait = 0.0
 	model.set_speed(0.0)
+	if model.lean != null:   # 겨누고 버티는 자세가 석상처럼 굳지 않게(g1.3.399)
+		var busy := e.state in [Enemy.State.WINDUP, Enemy.State.RECOVER, Enemy.State.MOVE]
+		model.lean.strain = move_toward(model.lean.strain, 1.0 if busy else 0.0, delta * 4.0)
+		model.lean.strain_t = world_time + float(e.id) * 0.37
 	match e.state:
 		_ when e.duty == "cower" and e.state != Enemy.State.DEAD:   # 담이 우는 소리에 엎드린다(외성 보루)
 			model.play("crouch" if not _beastly else "b_pant", 0.2, 1.0)
@@ -428,7 +432,12 @@ func _drive_anim(delta: float) -> void:
 			if entered:
 				var a: Array = _attack_anim()
 				var rest := float(a[2]) - float(a[1])
-				model.play(str(a[0]), 0.1, clampf(rest / maxf(e.recover, 0.1), 0.8, 2.4))
+				if a.size() > 3 and model.anim.has_animation(str(a[3])):   # 닿은 뒤가 다른 동작(활: 당김 → 놓음)
+					model.play_from(str(a[3]), 0.0, 1.0, 0.05)
+				else:
+					model.play(str(a[0]), 0.1, clampf(rest / maxf(e.recover, 0.1), 0.8, 2.4))
+			elif not model.anim.is_playing():   # 거두는 동작이 먼저 끝나면 마지막 자세로 굳지 않고 제 서기로
+				model.play(_loco[0], 0.25)
 		Enemy.State.RISE:
 			if entered:
 				if model.anim.has_animation("z_spawn"):
@@ -639,6 +648,8 @@ func _drive_move(e: Enemy) -> void:
 			model.play_from(nm, maxf(float(a[3]), 0.0), sp, 0.08)
 			model.current = nm if _beastly else model.current
 		_anim_i += 1
+	if _anim_i >= list.size() and e.air <= 0.0 and not model.anim.is_playing():
+		model.play(_loco[0] if e.manner == null else e.manner.loco(e) + "_idle", 0.25)   # 동작이 기술보다 먼저 끝남 → 제 서기로
 	if _beastly and e.speed_now > 0.1 and STEP_ANIMS.has(model.current):   # 돌며 걷는 발은 실제 빠르기에 맞춘다
 		model.set_anim_speed(clampf(e.speed_now / (_stride[int(STEP_ANIMS[model.current])] * scale_k), 0.6, 2.2))
 
@@ -1010,7 +1021,7 @@ func _add_twist_fx(boss: bool) -> void:
 
 ## 공격 동작 [이름, 타격 순간, 길이]: 적 자료 atk(g1.3.129 새 몸)가 있으면 그것, 없으면 종류별 표.
 func _attack_anim() -> Array:
-	if enemy.attack_anim.size() == 3:   # 이번에 고른 공격의 동작(g1.3.184)
+	if enemy.attack_anim.size() >= 3:   # 이번에 고른 공격의 동작(g1.3.184)
 		return enemy.attack_anim
 	if _cfg.has("atk"):
 		return _cfg["atk"]
