@@ -20,6 +20,7 @@ import bulwark_maps
 import crypt_maps
 import deep_maps
 import hold_maps
+import scenery
 import settle_maps
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -1935,6 +1936,8 @@ def settle_npcs(props):
 def main():
     settle_maps.B = field_between.B = sys.modules[__name__]
     maps = [field_01(), under_01(), *crypt_maps.build(sys.modules[__name__]), *deep_maps.build(sys.modules[__name__]), test_open(), *ash_rest.build(sys.modules[__name__])] + abbey_maps.build(sys.modules[__name__]) + bulwark_maps.build(sys.modules[__name__]) + hold_maps.build(sys.modules[__name__])
+    for m in maps:
+        scenery.fill(m, prop)
     field_index.join(maps)
     os.makedirs(OUT, exist_ok=True)
     for m in maps:

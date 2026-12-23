@@ -61043,6 +61043,14 @@
     "dark": 0.8,
     "chain": 5
   },
+  "laws": {
+    "_note": "깊은 던전의 하나뿐인 규칙(src/sim/deep_laws.gd, 기획서 19)",
+    "knock": { "touch": 1.2, "answer": 5.0, "show": 3.0, "see": 24.0, "cap": 8, "mobs": ["miner", "miner", "crawler", "miner"], "leash": 40, "rise": 0.7 },
+    "edict": { "every": 30, "tell": 1.0, "grace": 2.5, "warn": 1.0, "r": 1.8, "again": 3.5, "max": 5, "still_t": 1.6, "crowd_n": 5, "crowd_r": 2.4, "groove_w": 0.9,
+      "me": 0.12, "foe": 0.3, "foe_named": 0.06, "foe_boss": 0.012 },
+    "shadow": { "after": 4.0, "k": 0.4, "steal": 0.5, "foe_warn": 1.0, "max": 6 },
+    "hold": { "touch": 0.9, "r": 8.0, "keep": 10.0, "k": 0.3, "fill": 24, "breaks": 3, "again": 0.8, "length": 13.0, "width": 3.4, "red_n": 3, "red_warn": 1.3, "red_cool": 10.0, "me": 0.12 }
+  },
   "kindle": {
     "_note": "타오름과 큰 무리(g1.3.227, Kindle, 기획서 17 2-4·시트 05 타오름). kill·elite·rune(손 기술 룬빛 1마다)·ult = 오르는 점, steps = 단에 닿는 점, hold 뒤 1초에 decay씩 식음. scale = 점수 문턱과 식는 빠르기에 함께 곱함(시험 구역은 적이 기획서 들판의 5분의 1쯤이라 줄여 잡음). waves = 일어나는 몸 차례, alive_max = 함께 살아 있는 끝, next_left·next_t = 다음 물결 조건(남은 수 이하 또는 지난 초). bank = 등불에 옮길 때 빛 조각(1단·2단), win_shards = 큰 무리를 이겼을 때.",
     "zones": {

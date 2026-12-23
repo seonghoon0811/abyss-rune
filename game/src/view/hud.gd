@@ -10,6 +10,9 @@ const ZONE_NOTICE_K := 0.125   ## 알림 띠 윗변 = 화면 높이 × 이 값(9
 const NOTICE_TIME := 2.6
 
 var _horn_told := 0                   ## 교대 나팔을 몇 번 알렸나
+var edict_sign := EdictSign.new()        ## 공방의 규정판
+var _law_told: Dictionary = {}
+var _law_at := -99999
 var _bell_told := 0                   ## 묘소의 큰 종을 몇 번 알렸나
 var _version := ""
 var _banner_queue: Array = []   ## [글, 순위] — 떠 있는 띠가 끝나면 차례로(겹쳐 덮지 않음)
@@ -227,6 +230,12 @@ func setup(version: String, _stage: String, world: World) -> void:
 	_zone.add_theme_constant_override("outline_size", 5)
 	_zone.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_zone)
+	edict_sign.anchor_left = 1.0
+	edict_sign.anchor_right = 1.0
+	edict_sign.offset_left = mm_cx - Minimap.SIZE.x * 0.5 - 220.0   # 작은 지도 왼쪽: 화면 위 제목·적 체력과 겹치지 않게
+	edict_sign.offset_right = edict_sign.offset_left + 220.0
+	edict_sign.offset_top = 30.0
+	add_child(edict_sign)
 	_rule(_zone_rule, 220.0)
 	_zone_rule.anchor_left = 1.0
 	_zone_rule.anchor_right = 1.0
@@ -516,6 +525,19 @@ func on_events(list: Array[Dictionary]) -> void:
 				show_banner(str(e["name"]), 1)
 			&"relay_lit":
 				_say("계단 앞 룬이 켜졌다 · 교대 시각이다")
+			&"law_edict":
+				edict_sign.flash()
+			&"law_knock":
+				_law_say("벽이 대답한다 · 곧 벽 속 광부들이 이 자리로 나온다")
+			&"law_beam_warn":
+				_law_say("규정을 어긴 자리에 빛이 떨어진다 · 적도 마찬가지다")
+			&"delayed_strike":
+				if str(e["sub"]) == "late_shadow":
+					_law_say("그림자가 늦게 따라 한다")
+			&"law_pour":
+				_law_say("결정이 가둔 소리가 쏟아졌다 · 금이 갔다" if not bool(e["broken"]) else "결정이 깨졌다")
+			&"law_red_warn":
+				_law_say("결정이 내 비명을 담았다 · 비켜야 한다")
 			&"bell_warn":
 				if str(e["room"]) != "" and _bell_told < 2:   # 처음 두 번만 말하고, 그 뒤엔 빛과 소리로 안다
 					_say("관의 새김이 켜졌다 · 곧 큰 종이 울린다")
@@ -806,6 +828,15 @@ func dismiss_notice() -> bool:
 	return false
 
 
+## 던전의 규칙을 처음 겪을 때만 한 줄(같은 글은 한 번 접속에 두 번까지).
+func _law_say(text: String) -> void:
+	var n := int(_law_told.get(text, 0))
+	if n < 2 and (n == 0 or Time.get_ticks_msec() - _law_at > 20000):
+		_law_told[text] = n + 1
+		_law_at = Time.get_ticks_msec()
+		_say(text)
+
+
 ## 화면 위 설명 줄(지도 about과 같은 자리, 5초).
 func _say(text: String) -> void:
 	_about.text = text
@@ -973,6 +1004,8 @@ func toggle_fps() -> void:
 
 ## 0.5초마다 평균 프레임 수와 그 사이 최저를 표시. 60 아래면 노랑, 40 아래면 빨강.
 func tick(delta: float) -> void:
+	if _world != null:
+		edict_sign.tick(delta, _world.laws, float(_world.data.section("laws")["edict"]["every"]))
 	_cast.queue_redraw()
 	minimap.tick()
 	bar.tick(delta)

@@ -861,6 +861,19 @@ func on_events(list: Array[Dictionary]) -> void:
 			# ---- 수도원 무리 막기(PR #15) ----
 			&"watch_horn":
 				play("world/watch_horn")
+			&"law_knock":
+				play("boss/move_death_bell", _wpos(e["pos"], 1.2), -12.0, 0.6)
+			&"law_burst":
+				play("world/stone_door", _wpos(e["pos"], 0.6), -2.0, 1.2)
+				play("enemy/rise", _wpos(e["pos"], 0.3))
+			&"law_edict":
+				if e["duty"]:
+					play("boss/move_death_bell", Vector3.INF, -10.0, 1.9)
+			&"law_beam":
+				if _ok("lawbeam", 0.1):
+					play("enemy/blast_machine", _wpos(e["pos"], 0.6), -4.0, 1.3)
+			&"law_pour", &"law_red":
+				play("enemy/blast_crystal", _wpos(e["pos"], 1.0), 0.0, 0.8)
 			&"bell_big":
 				play("boss/move_death_bell")
 			&"bell_small":

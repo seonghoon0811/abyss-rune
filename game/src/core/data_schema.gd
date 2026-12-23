@@ -291,6 +291,7 @@ const BALANCE: Dictionary = {
 		"break_r_elite": "num:0..20", "break_n_elite": "int:0..40",
 		"spark_t": "num:0..2", "stun": "num:0..3", "dark": "num:0..10", "chain": "int:0..20",
 	},
+	"laws": "dict",          # 깊은 던전 넷의 규칙(DeepLaws)
 	"kindle": {              # 타오름과 큰 무리(g1.3.218, Kindle)
 		"zones": "dict:list:str",
 		"kill": "num:0..100", "elite": "num:0..100", "rune": "num:0..10", "ult": "num:0..100",
@@ -386,6 +387,7 @@ const MAP: Dictionary = {
 	"groups?": "list:dict",      # g1.3.201 자리를 옮기는 무리(상단·떠돌이) {id, sites}
 	"gates?": "list:dict",       # g1.3.201 부탁을 풀면 열리는 길 {id, at, r, open}
 	"bells?": "dict",            # g1.3.336 묘소의 종·관·깨어나는 차례(CryptBells)
+	"law?": "dict",              # 깊은 던전의 하나뿐인 규칙(DeepLaws)
 	"doors?": "list:dict",       # g1.3.178 반대쪽에서 여는 문·조건 문
 }
 

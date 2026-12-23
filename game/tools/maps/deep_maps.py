@@ -42,7 +42,7 @@ class Deep(Crypt):
     LOOK, POOL = 'mine', 0.8
 
     def __init__(self, B, seed):
-        super().__init__(B); self.rnd = random.Random(seed); self.frames, self.n_light = {}, 0
+        super().__init__(B); self.rnd = random.Random(seed); self.frames, self.n_light = {}, 0; self.law = {}
 
     # ------------------------------------------------ 방: 윤곽 넷
     def outline(self, w, h, shape):
@@ -82,6 +82,8 @@ class Deep(Crypt):
             p = (x + tx * al + ix * inn, y + ty * al + iy * inn)
             self.dress((m, p[0], p[1], deg + d, r))
         self.pool(x + ix * 2.2, y + iy * 2.2, 3.4, self.POOL)
+        if kind == 'vein':                                       # 두드리면 대답하는 광맥 벽(DeepLaws knock)
+            a, b = self.m(x, y), self.m(x + ix, y + iy); self.law.setdefault('walls', []).append(dict(at=a, to=[round(b[0] - a[0], 3), round(b[1] - a[1], 3)]))
 
     def light(self, x, y, r=7.0, m=None):
         """작은 심연의 안전한 빛(잠식이 멎는 자리)."""
@@ -105,9 +107,23 @@ class Deep(Crypt):
         self.lm.append(dict(id='descent', look='rift_crack', at=self.m(x, y), r=2.4, h=0.4, solid=False, sealed=not to, name=name))
         if to: self.exit('deeper', to, x, y, name, look='descent')
 
+    def laws(self):
+        """이 던전의 하나뿐인 규칙(src/sim/deep_laws.gd)."""
+        if self.LOOK == 'mine': return dict(kind='knock', **self.law)
+        if self.LOOK == 'vault':
+            half, out = 2.6, []
+            for p in self.P:
+                if p['m'] != 'rt_vein': continue
+                t = math.radians(p['yaw']); dx, dy = math.cos(t) * half, -math.sin(t) * half; x, y = p['at']
+                out.append([[round(x - dx, 2), round(y - dy, 2)], [round(x + dx, 2), round(y + dy, 2)]])
+            return dict(kind='edict', grooves=out)
+        return dict(kind='hold', **self.law) if 'stones' in self.law else dict(kind='shadow', foes=self.deep)
+
+    deep = False                                                  # 깊은 층: 적의 큰 공격도 그림자로 되풀이
+
     def done(self, id, name, depth, about, faction, boss, spawn, **kw):
         return dict(dict(_note='build_maps.py(deep_maps.py)로 만든 파일. 기획서 19 판 2의 칸', id=id, name=name, kind='dungeon', depth=depth, about=about, theme=self.LOOK, dark=self.LOOK == 'rift',
-                         faction=faction, boss_name=boss, spawn=spawn, areas=self.A, blocks=self.X, landmarks=self.lm, markers=self.M, zones=self.zones, props=self.P, doors=self.D), **kw)
+                         faction=faction, boss_name=boss, spawn=spawn, areas=self.A, blocks=self.X, landmarks=self.lm, markers=self.M, zones=self.zones, law=self.laws(), props=self.P, doors=self.D), **kw)
 
 
 class Vault(Deep): LOOK, POOL = 'vault', 100.75
@@ -371,7 +387,7 @@ def _whisper1(B):
 
 
 def _whisper2(B):
-    k = Rift(B, 42)
+    k = Rift(B, 42); k.deep = True
     k.rm('s0', '틈 아래 바위 턱', 0, 14, 26, 22, 'torn'); _slope(k, 8.0, 5.4, 'rift_01', '위층으로'); spawn = k.m(9.8, 11.2); k.light(15.0, 7.6)
     # 9 불빛 닮은 것들
     k.rm('s9', '불빛 닮은 것들', 38, 4, 52, 42, 'torn', 2, 14); k.link('u09', 's9', [(22, 26), (45, 26)], 5.0)
@@ -411,6 +427,7 @@ def grove(k, spots, toward, w=2.6):
     for i, (x, y) in enumerate(spots):
         X, Yy = k.o[0] + x, k.o[1] + y; dx, dy = toward[0] - X, toward[1] - Yy; L = math.hypot(dx, dy) or 1; dx, dy = dx / L, dy / L
         k.put('twist_spike', k.at(x, y), (i * 53) % 360, r=0.95, h=2.6, w=w + 0.6 + (i % 3) * 0.7, pool=[3.2, -0.9])
+        a, b = k.m(x, y), k.m(x + dx, y + dy); k.law.setdefault('stones', []).append(dict(at=a, to=[round(b[0] - a[0], 3), round(b[1] - a[1], 3)]))
         for n, (d, side, size) in enumerate(((1.9, 0.5, 1.7), (3.0, -0.5, 1.3), (4.0, 0.3, 0.9))):
             side *= 1 if i % 2 else -1
             k.put('twist_spike_b', k.at(x + dx * d - dy * side, y + dy * d + dx * side), (i * 31 + n * 97) % 360, w=size)

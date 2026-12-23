@@ -4246,10 +4246,10 @@ func _sky_shaft(root: Node3D, at: Vector2, r: float, h: float) -> void:
 	sp.position = Vector3(0, h, 0)
 	sp.rotation = Vector3(-PI * 0.5, 0, 0)
 	sp.light_color = SKY_GREY
-	sp.light_energy = (3.6 if fp else 1.9) * (r / 9.0 + 0.4)
+	sp.light_energy = (1.3 if fp else 0.8) * (r / 9.0 + 0.4)   # g1.3.400: 해가 없으니 틈으로 드는 빛도 흐리다(잿빛 원판처럼 보이던 것)
 	sp.spot_range = h + 6.0
 	sp.spot_angle = clampf(rad_to_deg(atan((r * 1.15) / h)), 6.0, 40.0)
-	sp.spot_angle_attenuation = 0.6
+	sp.spot_angle_attenuation = 2.4
 	sp.spot_attenuation = 0.15
 	sp.shadow_enabled = fp and r >= 4.0
 	sp.light_volumetric_fog_energy = 0.8   # 첫 고급 그리기 캡처(1.6): 빛 기둥이 하얀 원기둥으로 화면을 덮었다 — 안개를 옅게 한 만큼 조금 되돌림
