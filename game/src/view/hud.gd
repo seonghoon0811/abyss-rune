@@ -929,8 +929,11 @@ func warn_card(card: String) -> void:
 func _tick_vitals(delta: float) -> void:
 	var pl := _world.player
 	var down := pl.act == Player.Act.DOWN
-	_down.color.a = move_toward(_down.color.a, 0.55 if down else 0.0, delta * 1.5)
-	_down_label.visible = down
+	var dark := 0.55 if down else 0.0
+	if _world.tale.held:   # 야영지 서쪽 문 앞에서 쓰러짐: 불가에서 깨어날 때까지(g1.3.366)
+		dark = 1.0 if _world.tale.black else 0.25
+	_down.color.a = move_toward(_down.color.a, dark, delta * 1.5)
+	_down_label.visible = down and not _world.tale.held
 	if down:
 		var left := maxf(World.REVIVE_TIME - pl.down_t, 0.0)
 		_down_label.text = "쓰러짐 · 귀환 등불 %d" % ceili(left)
@@ -990,6 +993,7 @@ func tick(delta: float) -> void:
 	dock.active = {"char": window.mode == "char", "bag": window.mode == "bag", "skills": window.mode == "skills",
 		"map": world_map.visible, "menu": menu.visible, "class": class_select.visible}
 	dock.queue_redraw()
+	dock.visible = not _world.tale.black
 	minimap.visible = not world_map.visible and not window.is_right()   # 큰 지도·오른쪽 창을 펴면 작은 지도는 접는다
 	target.visible = not world_map.visible and not menu.visible and not class_select.visible and not slots.visible
 	_zone.visible = minimap.visible

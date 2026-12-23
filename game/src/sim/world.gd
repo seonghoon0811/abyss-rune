@@ -136,6 +136,7 @@ var inter := Interacts.new()
 ## 야영지 밖 거점·상단·떠돌이(g1.3.201, 거점-마을-만남 기획서): 부탁이 풀렸을 때 · 불 지키기 · 자리 옮기기 · 귀환지
 var places: Settlements
 var quests: Quests          ## 메인 이야기(할 일 한 줄·걸으며 듣는 말·빛길, g1.3.275)
+var tale: PrologueTale          ## 게임 첫 5분의 이야기(g1.3.366)
 var turns: RuneTurns                 ## 켜진 룬·빛 끊기(g1.3.216·217)
 var kindle: Kindle                   ## 타오름과 큰 무리(g1.3.218)
 ## 야영지 사람과 말 걸기(NPC 상호작용 기준서 v1, NpcTalk): 지금 말하는 사람(talk 키, "" = 없음)과 그 자리,
@@ -169,6 +170,7 @@ static func release_made() -> void:
 			old.mods = null
 			old.places = null
 			old.quests = null
+			old.tale = null
 			old.rules = null
 			old.uniq = null
 			old.thr.drop()   # g1.3.340: 레벨 문턱도 세계를 쥐고 있어 하나도 안 풀렸다(전체 시험이 자동 검사 기계를 메모리로 껐다)
@@ -190,6 +192,7 @@ func _init(game_data: GameData, seed_value: int, map_id: String = "") -> void:
 	mods = SkillMods.new(self)
 	places = Settlements.new(self)
 	quests = Quests.new(self)
+	tale = PrologueTale.new(self)
 	if track_made:
 		_made.append(weakref(self))
 	turns = RuneTurns.new(data.section("turns"))
@@ -350,6 +353,7 @@ func step(cmd: PlayerCmd) -> void:
 	_check_zone()
 	_check_respawn()
 	places.tick()
+	tale.tick(cmd)
 	quests.tick()
 	hordes.tick(self)
 	bells.tick(self)
@@ -427,6 +431,9 @@ func in_camp() -> bool:
 ## 귀환 키를 눌렀을 때: 모으기 시작(돌려주는 것: 시작했나). 못 쓰면 이유를 소식으로.
 func start_recall() -> bool:
 	if recall_t >= 0.0 or player.act == Player.Act.DOWN:
+		return false
+	if tale.running() or Prologue.active(self):
+		events.push(&"recall_denied", {"why": "돌아갈 불이 아직 없습니다"})
 		return false
 	var hp := places.home_point()
 	if (in_camp() and str(hp["id"]) == "") or (str(hp["zone"]) != "" and map.id == str(hp["map"]) and zone_id == str(hp["zone"])):
@@ -528,6 +535,8 @@ func _stash_map() -> void:
 func load_map(map_id: String, arrive := Vector2.INF) -> void:
 	map = data.map(map_id)
 	visited[map.id] = true
+	if map.id == data.str_of("world.start_map"):
+		Prologue.finish(self)
 	nav = NavGrid.for_map(map, data.num("world.nav_cell"), data.num("world.clearance"))
 	_apply_doors()
 	player.nav = nav
@@ -864,6 +873,8 @@ func _spawn_due() -> void:
 ## 꺼진 등불(표식 type "lamp")에 가까이 가면 밝힌다 → 귀환 지점이 되고 소식(lamp_lit)을 낸다.
 ## 처음부터 켜진 등불(lit: true, 야영지 등)은 건너뛴다.
 func _check_lamps() -> void:
+	if Prologue.active(self):
+		return
 	for mk in map.markers_of("lamp"):
 		if bool(mk.get("lit", false)):
 			continue
@@ -984,7 +995,7 @@ func _check_zone() -> void:
 		var left := hold_left(zid) if z.has("hold") and not is_freed(zid) else -1
 		events.push(&"zone_entered", {"id": zid, "name": str(z["name"]), "hold_left": left, "freed": is_freed(zid)})
 		places.on_zone(zid)
-	if zid != "" and map.kind == "field" and not map.zones.is_empty() and zid == str(map.zones[0].get("id", "")):
+	if map.kind == "field" and Spawner._camp_zone(map, z):
 		_camp_t = time
 
 
@@ -1381,7 +1392,8 @@ func load_state(saved: Dictionary) -> void:
 	var mid := str(d.get("map", start))
 	var pa: Array = d.get("pos", [])
 	var at := Vector2(float(pa[0]), float(pa[1])) if pa.size() == 2 else Vector2.INF
-	if mid != start and not (GameData.field().has(start) and GameData.field().has(mid) and _lit_on(mid)):
+	var pro := flags.has(Prologue.ON) and mid == Prologue.MAP
+	if mid != start and not pro and not (GameData.field().has(start) and GameData.field().has(mid) and _lit_on(mid)):
 		mid = start   # 들판의 다른 장은 거기 밝힌 등불이 있을 때만 그 장에서 이어 한다
 		at = Vector2.INF
 	var rs := player.growth.restocks
@@ -1392,6 +1404,8 @@ func load_state(saved: Dictionary) -> void:
 		for rp in return_points():
 			if rp.distance_to(at) < best.distance_to(at):
 				best = rp
+		if pro:
+			best = Prologue.revive_spot(self, at)
 		var p := nav.nearest_walkable(best + (Vector2(1.5, 1.5) if best != map.spawn else Vector2.ZERO), 6.0)
 		player.place(p if p != Vector2.INF else map.spawn)
 		_check_zone()
@@ -4038,13 +4052,16 @@ func _hurt_by_order(o: Dictionary) -> void:
 
 ## 쓰러지면 REVIVE_TIME 뒤 가장 가까운 귀환 지점에서 일어나고, 몹은 제자리로 돌아간다.
 func _check_down() -> void:
-	if player.act != Player.Act.DOWN or player.down_t < REVIVE_TIME:
+	if player.act != Player.Act.DOWN or player.down_t < REVIVE_TIME or tale.held:
 		return
 	var best := map.spawn
 	for p in return_points():
 		if p.distance_squared_to(player.pos) < best.distance_squared_to(player.pos):
 			best = p
 	places.on_down()
+	var pro := Prologue.revive_spot(self, player.pos)
+	if pro != Vector2.INF:
+		best = pro
 	var at := nav.nearest_walkable(best + Vector2(1.5, 1.5), 6.0)
 	player.revive_at(at if at != Vector2.INF else best)
 	for e in enemies:

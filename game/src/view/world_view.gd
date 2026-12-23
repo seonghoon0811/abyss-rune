@@ -58,10 +58,13 @@ var _warm_ghoul: EnemyView
 
 
 var quest_marks := QuestMarks.new()   ## 할 말이 있는 사람 머리 위 느낌표·물음표(g1.3.275)
+var crew_view := CrewView.new()   ## 프롤로그 길동무(g1.3.366)
 var light_trail := LightTrail.new()   ## 할 일 자리 쪽으로 흐르는 바닥 빛길(g1.3.275)
 
 
 func setup(w: World) -> void:
+	crew_view.view = self
+	add_child(crew_view)
 	add_child(quest_marks)
 	add_child(light_trail)
 	world = w
@@ -538,6 +541,7 @@ func on_events(list: Array[Dictionary]) -> void:
 		if is_instance_valid(keeper):
 			keeper.on_event(e)
 		mod_fx.on_event(e)
+		crew_view.on_event(e)
 		loot_view.on_event(e)
 		match e["kind"]:
 			&"map_loaded":
@@ -784,6 +788,11 @@ func on_events(list: Array[Dictionary]) -> void:
 				if str(e["why"]) != "fade":
 					var sp: Vector2 = e["pos"]
 					fx.spark(Vector3(sp.x, 1.15, sp.y), Vector2.RIGHT, false)
+			&"pro_cue":
+				if str(e["what"]) == "rocks":
+					_shake_req = maxf(_shake_req, 0.6)
+				elif str(e["what"]) == "wake":
+					player_view.model.reset_cloak()
 			&"player_down":
 				_shake_req = maxf(_shake_req, 0.4)
 			&"player_revived":
@@ -1019,6 +1028,8 @@ func take_shake() -> float:
 func speaker_head(who: String) -> Vector3:
 	if who == "hero" or who == "-":
 		return player_view.position + Vector3(0, 2.05, 0)
+	if crew_view != null and crew_view.has(who):
+		return crew_view.head(who)
 	var at := map_view.speaker_head(who, player_view.position) if map_view != null else Vector3.INF
 	if at == Vector3.INF:   # 이름 있는 적이 멀리서 하는 말(대본 q_m03 목책 밖)
 		for en in world.enemies:
@@ -1095,6 +1106,7 @@ func render(alpha: float) -> void:
 	loot_view.tick(ldt if ldt > 0.0 else 1.0 / 60.0)
 	if map_view != null and not map_view.npcs.is_empty():
 		map_view.tick_npcs(player_view.position)
+	crew_view.tick(_dt)
 	light_trail.tick(_dt)
 	if map_view != null:
 		map_view.marked = quest_marks.bright
@@ -1123,6 +1135,7 @@ func render(alpha: float) -> void:
 	if _lantern != null and _lantern_base > 0.0:
 		_tick_kindle(_dt)
 		var want := (_lantern_base + 0.5 * float(world.player.embers) + float(world.kindle.step)) * (1.0 - 0.55 * _hush_k)
+		want *= crew_view.lamp_k()
 		want *= 1.0 - 0.5 * world.thr.weight   # 레벨 문턱(g1.3.240): 내 빛보다 깊은 곳에서는 등불이 줄어든다
 		_lantern.omni_range = move_toward(_lantern.omni_range, want, 3.0 * _dt)
 	_time += _dt
@@ -1658,26 +1671,29 @@ func _zone_light() -> void:
 ## 구역 공기(성훈 님 12-22 「이름과 맵배경이 너무 안 어울리는걸?」): 지도 구역의 air 이름마다 하늘빛·바탕빛 배율과 색, 안개 색.
 ## 이웃 구역이 바닥만 다른 같은 잿빛으로 보이지 않게, 등탑 빛이 닿는 밭은 금빛, 솔숲은 청록 그늘, 불 놓은 밭은 붉은 재로 갈린다.
 ## 이름이 없는 구역과 옛 지도는 "" = 예전 잿빛 황혼 그대로.
+## g1.3.362(성훈 님 12-23 「왜 어두웠다가 나오니까 바로 밝아져? … 태양이 없는데 왜 이렇게 밝아?」): 배율이 1.3~1.8이라 문밖 바탕빛이 야영지의 여섯 배였다 →
+## 구역은 밝기가 아니라 색으로만 가른다(1.25배를 넘지 않는다, test_field_light). 따뜻한 빛은 하늘이 아니라 등불에서만.
 const AIRS := {
 	"": [1.0, 1.0, MOON_COLOR, FOG_FIELD],
-	"gold": [1.75, 1.8, Color(1.0, 0.85, 0.6), Color(0.25, 0.2, 0.12)],
-	"stubble": [1.45, 1.6, Color(0.95, 0.88, 0.74), Color(0.2, 0.185, 0.15)],
-	"mill": [1.45, 1.6, Color(0.84, 0.92, 0.8), Color(0.15, 0.18, 0.15)],
-	"hamlet": [1.45, 1.6, Color(0.96, 0.87, 0.76), Color(0.2, 0.175, 0.15)],
-	"pine": [1.05, 1.5, Color(0.6, 0.82, 0.8), Color(0.07, 0.13, 0.13)],
-	"orchard": [1.5, 1.6, Color(1.0, 0.86, 0.68), Color(0.21, 0.17, 0.13)],
-	"river": [1.4, 1.6, Color(0.78, 0.88, 0.96), Color(0.15, 0.18, 0.2)],
-	"war": [1.5, 1.6, Color(0.88, 0.8, 0.76), Color(0.17, 0.14, 0.13)],
-	"beacon": [1.5, 1.6, Color(0.82, 0.86, 0.94), Color(0.14, 0.16, 0.2)],
-	"burnt": [1.3, 1.5, Color(0.96, 0.84, 0.77), Color(0.165, 0.14, 0.125)],
-	"pasture": [1.5, 1.65, Color(0.9, 0.94, 0.8), Color(0.17, 0.185, 0.15)],
-	"pilgrim": [1.5, 1.6, Color(1.0, 0.9, 0.74), Color(0.2, 0.18, 0.145)],
-	"crow": [1.3, 1.5, Color(0.8, 0.8, 0.92), Color(0.135, 0.135, 0.175)],
-	"reed": [1.3, 1.6, Color(0.76, 0.92, 0.8), Color(0.11, 0.165, 0.14)],
-	"caravan": [1.45, 1.6, Color(1.0, 0.86, 0.7), Color(0.2, 0.165, 0.13)],
-	"fort": [1.45, 1.5, Color(0.86, 0.86, 0.88), Color(0.17, 0.17, 0.18)],
+	"forest": [1.22, 1.23, Color(0.64, 0.84, 0.88), Color(0.022, 0.045, 0.045)],
+	"gold": [1.23, 1.20, Color(0.90, 0.87, 0.82), Color(0.090, 0.072, 0.043)],
+	"stubble": [1.14, 1.15, Color(0.88, 0.89, 0.90), Color(0.072, 0.067, 0.054)],
+	"mill": [1.14, 1.15, Color(0.80, 0.88, 0.90), Color(0.054, 0.065, 0.054)],
+	"hamlet": [1.14, 1.15, Color(0.88, 0.88, 0.90), Color(0.072, 0.063, 0.054)],
+	"pine": [1.22, 1.23, Color(0.69, 0.83, 0.90), Color(0.025, 0.047, 0.047)],
+	"orchard": [1.15, 1.15, Color(0.90, 0.87, 0.86), Color(0.076, 0.061, 0.047)],
+	"river": [1.12, 1.15, Color(0.71, 0.80, 0.90), Color(0.054, 0.065, 0.072)],
+	"war": [1.15, 1.15, Color(0.84, 0.84, 0.90), Color(0.061, 0.050, 0.047)],
+	"beacon": [1.15, 1.15, Color(0.74, 0.79, 0.90), Color(0.050, 0.058, 0.072)],
+	"burnt": [1.09, 1.12, Color(0.87, 0.86, 0.90), Color(0.059, 0.050, 0.045)],
+	"pasture": [1.15, 1.16, Color(0.83, 0.89, 0.90), Color(0.061, 0.067, 0.054)],
+	"pilgrim": [1.15, 1.15, Color(0.90, 0.89, 0.89), Color(0.072, 0.065, 0.052)],
+	"crow": [1.09, 1.12, Color(0.74, 0.78, 0.90), Color(0.049, 0.049, 0.063)],
+	"reed": [1.09, 1.15, Color(0.77, 0.88, 0.90), Color(0.040, 0.059, 0.050)],
+	"caravan": [1.14, 1.15, Color(0.90, 0.87, 0.87), Color(0.072, 0.059, 0.047)],
+	"fort": [1.14, 1.12, Color(0.78, 0.82, 0.90), Color(0.061, 0.061, 0.065)],
 }
-const AIR_TIME := 2.2   ## 구역을 넘을 때 공기가 바뀌는 시간(초)
+const AIR_TIME := 4.0   ## 구역을 넘을 때 공기가 바뀌는 시간(초)
 var _air_sky := 1.0
 var _air_amb := 1.0
 var _air_col := MOON_COLOR
@@ -1721,17 +1737,19 @@ func _blend_air(now: bool) -> bool:
 ## 화면 가장자리 어둠은 들판만 0.68 → 0.3(옆 가장자리가 66% 어두워져 빛 밖 밝기가 하한 45% 아래였다). 지하·작은 심연은 그대로.
 ## 후보 6개를 같은 다섯 자리에서 찍어 고름(tests/_exp.gd, /tmp/e92): 들판 L* 15 → 23~26, 빛 밖 39~62% → 57~76%, 검정 0%.
 const CAMP_LIGHT_RANGE := 0.12   ## 야영지 빛 단계 하나에 룬 횃불 불빛 반경 +12%(g1.3.176)
-const AMBIENT_FIELD := 0.14
-const AMBIENT_FIELD_GL := 0.14   ## g1.3.92: 0.08 → 0.14(웹 캡처 L* 11 → 25, 고급 그리기와 같은 자리 ±1)
+## g1.3.362: 해가 없는 땅 — 하늘에 남은 것은 재 구름 너머 식은 빛 한 겹뿐이고, 환한 곳은 등불·불·룬 둘레와 내 숨등 둘레다.
+## 92의 황혼(달 0.6·바탕빛 0.14)을 야영지 안과 거의 같은 세기로 내렸다(가장 낮은 단계 들판 L* 31 → 15, 거의 검정 3%). 적·길은 숨등이 넓어져 읽힌다.
+const AMBIENT_FIELD := 0.065
+const AMBIENT_FIELD_GL := 0.08   ## g1.3.92: 0.08 → 0.14(웹 캡처 L* 11 → 25, 고급 그리기와 같은 자리 ±1)
 const AMBIENT_DUNGEON := 0.15     ## g1.3.83: 0.25 → 0.15 — 방 전체가 고르게 떠 시안 b03(어둠 속 횃불 웅덩이, L* 중앙 6.5)보다 훨씬 밝았다(지하 입구 L* 27)
 const AMBIENT_DUNGEON_GL := 0.2
 const LANTERN_RANGE := 12.0
-const MOON_FIELD := 0.6      ## g1.3.92: 0.24 → 0.6 — 흐린 잿빛 황혼(시안 a01·a05). 83의 0.24는 밤 시안(b01·b02)에 맞춘 값이었다
-const MOON_FIELD_GL := 0.35  ## 웹(가벼운 그리기): 그림자가 흐려지지 않고 볼륨 안개도 없어 같은 세기면 바닥이 더 밝다 → 고급 그리기 0.6의 약 0.6배(g1.3.92, 0.14 → 0.35)
-const FOG_GL_FIELD := Color(0.16, 0.16, 0.165)   ## g1.3.92: 웹도 같은 잿빛 거리 안개(0.07 → 0.16, 짙기 0.02 — 볼륨 안개 대신)
-const FOG_FIELD := Color(0.16, 0.16, 0.165)   ## g1.3.92: 들판 거리 안개 = 잿빛(예전 0.03 검정 — 먼 곳이 어두워졌다). 시안은 먼 곳이 옅어진다
+const MOON_FIELD := 0.24      ## g1.3.92: 0.24 → 0.6 — 흐린 잿빛 황혼(시안 a01·a05). 83의 0.24는 밤 시안(b01·b02)에 맞춘 값이었다
+const MOON_FIELD_GL := 0.16  ## 웹(가벼운 그리기): 그림자가 흐려지지 않고 볼륨 안개도 없어 같은 세기면 바닥이 더 밝다 → 고급 그리기 0.6의 약 0.6배(g1.3.92, 0.14 → 0.35)
+const FOG_GL_FIELD := Color(0.05, 0.054, 0.062)   ## g1.3.92: 웹도 같은 잿빛 거리 안개(0.07 → 0.16, 짙기 0.02 — 볼륨 안개 대신)
+const FOG_FIELD := Color(0.05, 0.054, 0.062)   ## g1.3.92: 들판 거리 안개 = 잿빛(예전 0.03 검정 — 먼 곳이 어두워졌다). 시안은 먼 곳이 옅어진다
 const FOG_FIELD_DENSITY := 0.016
-const VIGNETTE_FIELD := 0.3     ## g1.3.92 화면 가장자리 어둠 세기(지상)
+const VIGNETTE_FIELD := 0.42     ## g1.3.92 화면 가장자리 어둠 세기(지상)
 const VIGNETTE_DUNGEON := 0.68  ## 지하·작은 심연(시안 b03 — 어둠 속 횃불 웅덩이)은 그대로
 ## 야영지 빛 구역(_zone_light): 담 안은 시안 b01 s202(L* 24)·바이블 3-1 「어둠 속 빛의 원」 — 83~91 값 그대로(캡처 L* 23, 빛 밖 69%로
 ## 시안·아트 규칙 0-6 안이었다 — 들판과 같이 밝히면 L* 33으로 불빛 원이 묻혔다). 가장자리 어둠만 0.68 → 0.5(화면 네 귀가 검정).
@@ -1747,16 +1765,16 @@ const MOON_SHADOW_OPACITY := 0.8   ## g1.3.196: 0.6 → 0.8(몸·담 그림자�
 const MOON_SHADOW_BLUR := 2.5
 const SKY_FOG_FIELD := 1.0   ## g1.3.83: 들판 하늘빛이 볼륨 안개를 비추는 세기(0.15 → 1.0) — 시안 b01·b01_s101의 잿빛 공기
 const MOON_DUNGEON := 0.1
-const MOON_COLOR := Color(0.78, 0.8, 0.85)   ## 남은 하늘빛 = 흐린 잿빛(파란 달빛 아님, 아트 규칙 0-5·0-6) — g1.3.83
+const MOON_COLOR := Color(0.72, 0.78, 0.88)   ## 남은 하늘빛 = 흐린 잿빛(파란 달빛 아님, 아트 규칙 0-5·0-6) — g1.3.83
 const MOON_ROT := Vector3(-35.0, 315.0, 0.0)   # 카메라(지도 +x+z 쪽 45°)에서 보아 왼쪽 뒤 → 그림자가 오른쪽으로 길게 보인다
 const FIRE_WHITE := Color(1.0, 0.84, 0.66)
 const FIRE_DESAT := 0.2   ## g1.3.83: 0.55 → 0.2 — 불빛이 흰 베이지 조명이 아니라 잿불 주황(아트 규칙 5장 #e8843a)으로 색을 준다
 const FIRE_FP_GAIN := 1.25    ## 고급 그리기 따뜻한 불빛 세기 배율(Graphics.light_gain 1.9 위에) — 3.0은 볼륨 안개가 불빛을 받아 화면이 뿌옇게 떴다
 const ENEMY_SHADOW := 0.75     ## 몬스터 발밑 그림자 진하기(주인공 1) — 무리가 겹치면 곱해져 새까매지지 않게
 const LANTERN_SELF := 0.9      ## 등불이 제 몸을 비추는 세기
-const LANTERN_FP_GAIN := 0.3  ## g1.3.196: 0.45 → 0.3(발밑이 가장 밝아 그림자를 지우고 둥근 조명처럼 보였다). 고급 그리기 들판 내 등불 세기 배율(g1.3.81의 3.0 = 세기 9.1·17m → 행상 자리처럼 이유 없이 밝은 원, g1.3.83)
+const LANTERN_FP_GAIN := 0.6  ## g1.3.196: 0.45 → 0.3(발밑이 가장 밝아 그림자를 지우고 둥근 조명처럼 보였다). 고급 그리기 들판 내 등불 세기 배율(g1.3.81의 3.0 = 세기 9.1·17m → 행상 자리처럼 이유 없이 밝은 원, g1.3.83)
 const LANTERN_GL_GAIN := 0.7  ## 가벼운 그리기(웹) 들판 내 등불 세기 배율
-const LANTERN_FIELD_RANGE := 9.0   ## 들판 내 등불 범위(시안 p05 「빛 반경 — 바닥 원」: 내 둘레 작은 원)
+const LANTERN_FIELD_RANGE := 12.0   ## 들판 내 등불 범위(시안 p05 「빛 반경 — 바닥 원」: 내 둘레 작은 원)
 const LANTERN_COLOR := Color(1.0, 0.76, 0.52)   ## g1.3.83: 호박 결정이 내는 빛(결정 유리보다 옅게 — 지하에선 이 빛이 주 광원이라 진하면 방 전체가 주황)
 const LANTERN_DUNGEON_K := 0.5     ## 지하 내 등불 세기 배율(허리 높이로 내려와 발밑이 타지 않게)
 const FIRE_DESAT_DUNGEON := 0.35   ## 지하 횃불 색: 들판보다 조금 덜 진하게(방 전체를 비추는 주 광원이라)

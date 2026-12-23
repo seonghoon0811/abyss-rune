@@ -46,7 +46,7 @@ func step_now() -> Dictionary:
 
 ## 아직 듣지 않은 첫 부탁 {who, scene, text}(들었거나 첫 단계를 이미 했으면 빈 사전).
 func offer() -> Dictionary:
-	if cur == "" or step > 0:
+	if cur == "" or step > 0 or _tale():
 		return {}
 	var o: Dictionary = (cfg["quests"][cur] as Dictionary).get("offer", {})
 	return {} if o.is_empty() or said.has(str(o["scene"])) else o
@@ -54,12 +54,16 @@ func offer() -> Dictionary:
 
 ## 화면 한 줄(할 일이 없으면 빈 글).
 func todo() -> String:
+	if _tale():
+		return w.tale.todo()
 	var o := offer()
 	return str(step_now().get("text", "")) if o.is_empty() else str(o["text"])
 
 
 ## 할 일이 있는 자리. 들판의 다른 장이나 다른 지도에 있으면 그리로 가는 길 끝·출입구. 길이 없거나 할 일이 없으면 Vector2.INF.
 func target_pos() -> Vector2:
+	if _tale():
+		return w.tale.target_pos()
 	var st := step_now()
 	if st.is_empty():
 		return Vector2.INF
@@ -132,6 +136,8 @@ func holds_gift() -> bool:
 ## 지금 지도에서 표시가 뜨는 사람들 {who, pos, kind: new|ready|doing, main}. 이야기만 하는 사람은 없다.
 ##  new = 새 이야기·부탁이 있음(밝은 느낌표) · ready = 마칠 수 있음(밝은 물음표) · doing = 하는 중(흐린 물음표)
 func marks() -> Array[Dictionary]:
+	if _tale():
+		return []
 	var kinds := {}   # 사람 → [kind, main]
 	for f: Dictionary in cfg.get("favors", []):
 		var at := favor_state(f)
@@ -241,6 +247,10 @@ func tick() -> void:
 		_stop_scene()
 		_reset_lost()
 	_map_t += w.dt
+	if _tale():
+		if w.tale.lit:   # 등이 꺼진 뒤에는 바닥에 빛길도 흐르지 않는다
+			_tick_trail()
+		return
 	while cur != "" and _is_done(step_now()):
 		_finish_step()
 	_tick_scene()
@@ -392,9 +402,19 @@ func lines_of(id: String) -> Array:
 		return ln.size() < 3 or NpcTalk.need_ok(str(ln[2]), w, ""))
 
 
-func _say(ln: Array) -> void:
+## 프롤로그의 이야기가 도는 동안은 메인 이야기가 비켜 선다(g1.3.366).
+func _tale() -> bool:
+	return w.tale != null and w.tale.running()
+
+
+## 말 한 줄이 떠 있는 시간(초): 글자 수대로.
+func line_time(text: String) -> float:
 	var c: Dictionary = cfg["line"]
-	_line_t = clampf(float(c["base"]) + float(c["per_char"]) * float(str(ln[1]).length()), float(c["min"]), float(c["max"]))
+	return clampf(float(c["base"]) + float(c["per_char"]) * float(text.length()), float(c["min"]), float(c["max"]))
+
+
+func _say(ln: Array) -> void:
+	_line_t = line_time(str(ln[1]))
 	w.events.push(&"quest_line", {"scene": scene, "who": str(ln[0]), "name": name_of(str(ln[0])), "text": str(ln[1]), "time": _line_t})
 
 

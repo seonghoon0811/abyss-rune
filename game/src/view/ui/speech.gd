@@ -46,7 +46,7 @@ func tick(dt: float) -> void:
 		_line = {}
 	if view == null or view.map_view == null:
 		return
-	view.map_view.hush = world.quests.scene != ""
+	view.map_view.hush = world.quests.scene != "" or world.tale.running()
 	if view.map_view.inter_view != null:
 		var who := str(_line.get("who", ""))
 		view.map_view.inter_view.speaking = who if who != "" else str(view.map_view.saying().get("talk", ""))
@@ -59,6 +59,8 @@ func _draw() -> void:
 		return
 	if not _line.is_empty():
 		var who := str(_line["who"])
+		if world.tale.black:   # 눈을 감고 듣는 말: 화면 가운데
+			who = "hero"
 		_bubble(view.speaker_head(who), str(_line["name"]), str(_line["text"]), _a, true, who == "-")
 		return
 	var s := view.map_view.saying()
