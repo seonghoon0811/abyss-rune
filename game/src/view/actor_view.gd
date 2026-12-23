@@ -512,8 +512,8 @@ func _body_override(pl: Player, act: int) -> bool:
 		_clip = {}
 	# 맞아 묶임(g1.3.390, balance player.hurt): 비틀거림·넘어져 누움·일어남 — 직업마다 무기 쥔 동작(tools/assets/forge/hurt.py).
 	# 비틀거림은 섞는 시간 없이 바로(둥둥 떠 보이지 않게), 일어남은 규칙의 일어나는 시간에 빠르기를 맞춤.
-	# 비틀거림은 직업마다 몸이 다름(g1.3.391). 넘어짐·일어남(g1.3.393)은 실제 사람 몸짓 기록(CMU 90_18 발이 쓸려 등으로 떨어짐,
-	# 140_09 손 안 짚고 일으켜 쪼그렸다 섬)에서 — 직업마다 빠르기와 무기 다루기만 다름.
+	# 비틀거림은 직업마다 몸이 다름(g1.3.391). 넘어짐·일어남은 실제 사람 몸짓 기록(CMU)에서 — 넘어짐은 셋 다 90_18(발이 쓸려
+	# 날려 떨어짐, 393), 일어남은 직업마다(394): 파수꾼 한 무릎 꿇고 대검 짚고, 길잡이 뒤로 짚고 넘어 구름(몸째 옮겨 감), 점등사 지팡이 붙잡고.
 	if pl.held_kind != "" and act == Player.Act.FREE:
 		var hc := _cls_clip(pl, {"stagger": "x_stag_", "knock": "x_knock_", "rise": "x_rise_"}.get(pl.held_kind, "x_stag_"))
 		if model.current != hc and model.anim.has_animation(hc):

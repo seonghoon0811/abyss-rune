@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.393",
+  "version": "g1.3.394",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -48,11 +48,12 @@
     "rune_max": 100,
     "rune_start": 50,
     "hurt": {
-      "_note": "g1.3.390 맞기 규칙(기획서 스레드 12-23 답 — 밸런스 쪽 의견, 성훈 님 결정 아님). on false = 꺼짐(하나씩 켜고 잼). 보통 맞음은 안 멈춤(화면에서 윗몸만 움찔, 지금과 같음). stagger: ranks 등급이 최대 생명 frac를 넘게 친 한 방(줄인 뒤 피해)에 time초 묶임(하던 평타·기술 끊김), again초 안엔 다시 안 걸림(again은 Claude 가정). knock: ranks 등급의 moves 기술 가운데 fx 판정(찍기·도약·돌진 — 같은 기술의 고리·금·남는 장판은 아님)에 맞으면 친 쪽을 보며 push m 밀려 time초 누웠다가 rise초 일어남(일어나는 동안 무적), 누운 동안과 그 뒤 again초는 다시 안 넘어짐. 누운 뒤 roll_after초부터 대시(회피가 찼을 때) = 커서 쪽으로 구르며 일어남, rise_iframe초 무적(로스트아크 기상).",
+      "_note": "g1.3.390 맞기 규칙(기획서 스레드 12-23 답 — 밸런스 쪽 의견, 성훈 님 결정 아님). on false = 꺼짐(하나씩 켜고 잼). 보통 맞음은 안 멈춤(화면에서 윗몸만 움찔, 지금과 같음). stagger: ranks 등급이 최대 생명 frac를 넘게 친 한 방(줄인 뒤 피해)에 time초 묶임(하던 평타·기술 끊김), again초 안엔 다시 안 걸림(again은 Claude 가정). knock: ranks 등급의 moves 기술 가운데 fx 판정(찍기·도약·돌진 — 같은 기술의 고리·금·남는 장판은 아님)에 맞으면 친 쪽을 보며 push m 밀려 time초 누웠다가 rise초 일어남(일어나는 동안 무적), 누운 동안과 그 뒤 again초는 다시 안 넘어짐. 누운 뒤 roll_after초부터 대시(회피가 찼을 때) = 커서 쪽으로 구르며 일어남, rise_iframe초 무적(로스트아크 기상). push 1.2 → 2.0(g1.3.394 날려 가는 힘, 동작 스레드). rise_move = 직업마다 일어나며 뒤로 옮겨 가는 [거리 m, 시작 초, 끝 초](길잡이 뒤로 짚고 넘어 구름 — 동작 forge/hurt.py ROLL_H와 같게).",
       "stagger": {"on": false, "ranks": ["elite", "named", "boss"], "frac": 0.15, "time": 0.4, "again": 2.0},
       "knock": {"on": false, "ranks": ["named", "boss"],
         "moves": ["smash", "smash_s", "lamp_slam", "gate_bar", "gk_slab", "cp_quake", "leap", "gk_leap", "gk_roof", "rm_pounce", "bar_hop", "charge", "charge_s", "cart_charge", "gate_rush", "gate_rush2", "mr_ram", "cp_charge", "rm_rush"],
-        "fx": ["slam", "rush", "cart"], "time": 0.75, "rise": 0.8, "push": 1.2, "again": 10.0, "roll_after": 0.25, "rise_iframe": 1.0}
+        "fx": ["slam", "rush", "cart"], "time": 0.75, "rise": 0.8, "push": 2.0, "again": 10.0, "roll_after": 0.25, "rise_iframe": 1.0,
+        "rise_move": {"hunter": [2.24, 0.05, 0.62]}}
     }
   },
   "camera": {

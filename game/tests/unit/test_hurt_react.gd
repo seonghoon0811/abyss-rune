@@ -148,3 +148,22 @@ func test_world_order_knocks() -> void:
 	p.iframe_t = 0.0
 	w._resolve_order(e.id, lo)
 	eq(p.held_kind, "", "남는 장판의 다시 맞음은 안 넘어뜨림")
+
+
+## g1.3.394: 길잡이는 일어나며 뒤로 짚고 넘어 구름 — 친 쪽 반대로 rise_move 거리만큼 옮겨 감(동작 forge/hurt.py ROLL_H와 같은 박자), 파수꾼은 제자리.
+func test_rise_move() -> void:
+	for cid: String in ["hunter", "berserker"]:
+		var w := _world(false, true)
+		var p := w.player
+		p.class_id = cid
+		var kn: Dictionary = p._hurt_cfg["knock"]
+		var from := p.pos + Vector2(0, 3)
+		eq(p.hurt_react("boss", "slam", from, "smash"), "knock", "%s 넘어짐" % cid)
+		_run(w, _cmd(p.pos), float(kn["time"]) + 0.02)
+		eq(p.held_kind, "rise", "%s 일어나는 중" % cid)
+		var at := p.pos
+		_run(w, _cmd(p.pos), float(kn["rise"]))
+		var mv: Array = (kn.get("rise_move", {}) as Dictionary).get(cid, [0.0, 0.0, 1.0])
+		near(p.pos.distance_to(at), float(mv[0]), 0.15, "%s 일어나며 옮겨 간 거리" % cid)
+		if float(mv[0]) > 0.0:
+			check((p.pos - at).dot(at - from) > 0.0, "%s 친 쪽 반대로 물러남" % cid)
