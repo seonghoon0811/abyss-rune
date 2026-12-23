@@ -337,6 +337,67 @@ def forge_panel(w_px, h_px, ring_c=(320, 300), ring_r=150, steps=15):
     R.light("POINT", (cx, cy, 1.4), (0, 0, 0), 22, (1.0, 0.55, 0.22), 1.0)
 
 
+def machine_panel(w_px, h_px):
+    """룬 기구 강화 판(4차 뒤): 위 장비 카드 받침 → 가운데 도관 → 룬 마디 셋 → 아래 도가니와 강화 단계 열다섯 홈."""
+    forge_panel(w_px, h_px, (0, 0), 0)
+    M = mats()
+    M["alloy"] = mat_tex("m_alloy", "ancient_stone", (0.7, 0.66, 0.6), 0.9, 0.85, 0.45, 1.2)
+    M["alloy_dk"] = mat_tex("m_alloy_dk", "ancient_stone", (0.16, 0.15, 0.14), 0.9, 0.7, 0.55, 1.0)
+    w, h = w_px / U, h_px / U
+
+    def P(x, y):
+        return x / U - w / 2, h / 2 - y / U
+
+    # 뒤에 새긴 큰 원 두 줄(디아식 문장 원판 자리)
+    cx, cy = P(320, 400)
+    R.prim("torus", M["groove"], loc=(cx, cy, 0.16), R=2.35, r=0.03, seg=128)
+    R.prim("torus", M["alloy"], loc=(cx, cy, 0.165), R=2.22, r=0.008, seg=128)
+    R.prim("torus", M["alloy"], loc=(cx, cy, 0.165), R=2.48, r=0.008, seg=128)
+    # 장비 카드 받침: 바깥 판 + 안 홈 + 양 날개
+    kx, ky = P(320, 190)
+    o = [(kx + x, ky + y) for x, y in chamfer(1.5, 1.9, 0.18)]
+    R.extrude_outline(o, 0.2, M["alloy_dk"], 0.012)
+    ring(o, inset(o, 0.06), 0.2, 0.24, M["alloy"], "card_rim", 0.008)
+    i2 = [(kx + x, ky + y) for x, y in chamfer(1.12, 1.52, 0.1)]
+    ring(inset(i2, -0.04), i2, 0.2, 0.215, M["groove"], "card_in", 0.0)
+    for sgn in (-1, 1):
+        wing = [(kx + sgn * 0.75, ky + 0.55), (kx + sgn * 1.35, ky + 0.2), (kx + sgn * 1.35, ky - 0.3), (kx + sgn * 0.75, ky - 0.75)]
+        if sgn < 0:
+            wing = wing[::-1]
+        R.extrude_outline(wing, 0.17, M["alloy_dk"], 0.01)
+        R.groove_line((kx + sgn * 0.85, ky - 0.1, 0.175), (kx + sgn * 1.28, ky - 0.1, 0.175), M["alloy"], 0.025, 0)
+    # 가운데 도관(카드 → 도가니): 넓은 검은 홈 + 양쪽 흰빛 합금 얇은 테
+    a, b = P(320, 290), P(320, 530)
+    R.groove_line((a[0], a[1], 0.17), (b[0], b[1], 0.17), M["groove"], 0.13, 0)
+    for dx in (-0.085, 0.085):
+        R.groove_line((a[0] + dx, a[1], 0.175), (b[0] + dx, b[1], 0.175), M["alloy"], 0.018, 0)
+    # 룬 마디 셋: 곁가지 도관 + 둥근 받침
+    for sx, sy in ((150, 335), (490, 410), (150, 485)):
+        jx, jy = P(320, sy)
+        nx, ny = P(sx, sy)
+        bend = (nx + (0.36 if sx < 320 else -0.36), ny)
+        R.groove_line((jx, jy, 0.17), (bend[0], bend[1], 0.17), M["groove"], 0.09, 0)
+        R.groove_line((jx, jy + 0.06, 0.175), (bend[0], bend[1] + 0.06, 0.175), M["alloy"], 0.012, 0)
+        R.groove_line((jx, jy - 0.06, 0.175), (bend[0], bend[1] - 0.06, 0.175), M["alloy"], 0.012, 0)
+        R.prim("cyl", M["alloy"], loc=(nx, ny, 0.19), scale=(0.8, 0.8, 0.05), seg=48, bevel=0.01)
+        R.prim("cyl", M["alloy_dk"], loc=(nx, ny, 0.215), scale=(0.62, 0.62, 0.04), seg=48, bevel=0.006)
+        R.prim("cube", M["groove"], loc=(nx, ny, 0.25), rot=(0, 0, 45), scale=(0.34, 0.34, 0.01))
+    # 도가니(빛 조각을 붓는 곳) + 강화 단계 열다섯 홈
+    gx, gy = P(320, 595)
+    R.prim("cyl", M["alloy"], loc=(gx, gy, 0.19), scale=(1.56, 1.56, 0.05), seg=96, bevel=0.012)
+    R.prim("cyl", M["alloy_dk"], loc=(gx, gy, 0.215), scale=(1.32, 1.32, 0.04), seg=96, bevel=0.008)
+    R.prim("cyl", M["groove"], loc=(gx, gy, 0.24), scale=(1, 1, 0.01), seg=96)
+    R.prim("torus", M["groove"], loc=(gx, gy, 0.17), R=0.88, r=0.06, seg=96)
+    for i in range(15):
+        a = math.pi / 2 - 2 * math.pi * i / 15
+        x, y = gx + math.cos(a) * 0.88, gy + math.sin(a) * 0.88
+        big = (i + 1) % 5 == 0
+        R.prim("cyl", M["alloy"], loc=(x, y, 0.19), scale=(0.22 if big else 0.17,) * 2 + (0.03,), seg=24, bevel=0.005)
+        R.prim("cyl", M["groove"], loc=(x, y, 0.205), scale=(0.14 if big else 0.1,) * 2 + (0.01,), seg=24)
+    # 도가니 속 낮은 잿불
+    R.light("POINT", (gx, gy, 0.6), (0, 0, 0), 4, (1.0, 0.5, 0.18), 0.3)
+
+
 def heated_button(w_px, h_px):
     """달군 쇠 단추: 검붉은 낡은 금속 판 + 가운데가 달아오른 빛 + 안쪽 잿불 테 + 낡은 테."""
     M = mats()
@@ -381,6 +442,11 @@ def bake(out, spec):
         scene(W, H, 32, 0.45)
         forge_panel(W, H, (0, 0), 0)
         name = "stone_%dx%d" % (W, H)
+    elif kind == "machine":
+        W, H = int(a[0]), int(a[1])
+        scene(W, H, 32, 1.0)
+        machine_panel(W, H)
+        name = "machine_%dx%d" % (W, H)
     elif kind == "forge":
         W, H = int(a[0]), int(a[1])
         scene(W, H, 32, 0.45)
