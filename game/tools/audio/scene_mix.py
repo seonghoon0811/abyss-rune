@@ -4,7 +4,7 @@
 
 섞는 규칙(SoundDirector·Godot와 같게): 소리 dB(bank vol + 크기 흔들기·겹침 줄임까지 게임이 정한 값) · 빠르기(음높이) ·
 3D 소리는 귀와의 거리로 줄임(Godot 「거리 반비례」: unit_size/거리, max_distance 밖은 안 들림) · 좌우 = 귀 앞 방향 기준 ·
-배경음·바탕 = 페이드 인·아웃 · 버스 크기 = BUSES 기본(음악 −9·바탕 −5·효과 −1·목소리 −2·UI −4 dB) × 설정(음악 0.7·바탕 0.8, 전체 0.8). 잔향 버스 효과는 빠짐.
+배경음·바탕 = 페이드 인·아웃 · 버스 크기 = BUSES 기본(음악 −5·바탕 −1(475, 옛 기록은 bus_music·bus_amb 칸)·효과 −1·목소리 −2·UI −4 dB) × 설정(음악 0.7·바탕 0.8, 전체 0.8). 잔향 버스 효과는 빠짐.
 """
 from __future__ import annotations
 
@@ -40,7 +40,7 @@ def main(src: str, out: str) -> None:
     y = np.zeros((n, 2), np.float32)
     vol = d["vol"]
     # 버스 기본 크기(SoundDirector.BUSES) × 설정 크기
-    bus = {"Music": db(-9) * vol["music"], "Ambience": db(-5) * vol["amb"], "SFX": db(-1) * vol["sfx"],
+    bus = {"Music": db(d.get("bus_music", -5)) * vol["music"], "Ambience": db(d.get("bus_amb", -1)) * vol["amb"], "SFX": db(-1) * vol["sfx"],
            "Voice": db(-2) * vol["voice"], "UI": db(-4)}
     ear = np.array(d["ear"], np.float64) if d["ear"] else np.zeros((1, 6))
 
@@ -112,10 +112,30 @@ def main(src: str, out: str) -> None:
     for k, (st, p_, v_, po, di, un) in emits.items():
         _emit(place, p_, st, t1, v_, po, di, un, bus["Ambience"], t0)
     y *= vol["master"]
+    y = _master_comp(y)
     pk = float(np.abs(y).max())
     print(f"섞음 {len(d['trace'])}개 · {t1 - t0:.1f}초 · 봉우리 {pk:.2f}(1 넘으면 게임에서도 찌그러짐)")
     import soundfile as sf
     sf.write(out, np.clip(y, -1, 1), SR)
+
+
+def _master_comp(y: np.ndarray) -> np.ndarray:
+    """게임 마스터 버스 압축기와 같게(문턱 −8dB·3:1·잡기 2ms·놓기 180ms), 1ms 조각으로."""
+    blk = SR // 1000
+    n = len(y) // blk
+    lvl = np.abs(y[: n * blk]).max(axis=1).reshape(n, blk).max(axis=1)
+    thr = db(-8)
+    env = np.zeros(n)
+    e = 0.0
+    a, r = np.exp(-1 / 2.0), np.exp(-1 / 180.0)
+    for i in range(n):
+        e = a * e + (1 - a) * lvl[i] if lvl[i] > e else r * e + (1 - r) * lvl[i]
+        env[i] = e
+    g = np.where(env > thr, (thr * (env / thr) ** (1 / 3.0)) / np.maximum(env, 1e-9), 1.0)
+    gs = np.repeat(g, blk)
+    out = y.copy()
+    out[: n * blk] *= gs[:, None]
+    return out
 
 
 def _emit(place, path, st, en, vdb, pos, dist, unit, busg, t0):

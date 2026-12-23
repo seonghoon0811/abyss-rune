@@ -9,7 +9,8 @@ extends Node
 ## 귀(AudioListener3D)는 주인공 머리 위에 두고 카메라 방향을 따른다(쿼터뷰 카메라는 멀어서 거기 두면 다 작게 들림).
 
 const BANK_PATH := "res://data/sound_bank.json"
-const BUSES := {"World": ["Master", 0.0], "Music": ["World", -9.0], "Ambience": ["World", -5.0], "SFX": ["World", -1.0],
+## g1.3.475: 장면 기록(tests/sound_scene.gd)으로 재 보니 싸움 중 음악이 효과음보다 17~20dB, 들판 바탕이 28dB 작아 거의 안 들림 → 음악 −9→−5, 바탕 −5→−1
+const BUSES := {"World": ["Master", 0.0], "Music": ["World", -5.0], "Ambience": ["World", -1.0], "SFX": ["World", -1.0],
 	"Voice": ["World", -2.0], "UI": ["Master", -4.0]}
 const POOL_3D := 40
 const POOL_2D := 20
@@ -1306,7 +1307,10 @@ func _on_hit(e: Dictionary) -> void:
 			id += "_crit"
 		if _ok("hit", 0.035):
 			play(id, at, 2.0 if crit else 0.0)
-	if en != null and not bool(e.get("died", false)) and _ok("ehurt%d" % en.id, 0.45) and _ok("ehurt", 0.12):
+	# g1.3.475: 보스 장면 40초에 보스 아픈 목소리가 58번(맞을 때마다) — 사람 귀엔 녹음 되풀이로 들림 →
+	# 한 적마다 쉬는 때를 몸집에 따라(보통 0.9초·정예 1.4초·보스 2.4초), 맞을 때마다가 아니라 셋에 둘꼴로만.
+	var rest := 2.4 if en != null and (en.rank == "boss" or en.rank == "named") else (1.4 if en != null and en.rank == "elite" else 0.9)
+	if en != null and not bool(e.get("died", false)) and (crit or _rng.randf() < 0.65) and _ok("ehurt%d" % en.id, rest) and _ok("ehurt", 0.2):
 		play("enemy/%s/vo_hurt" % voice_kind(en.kind) if en.kind != "dummy" else "enemy/dummy/creak", _wpos(en.pos, 1.6), -2.0)
 
 
@@ -1738,7 +1742,7 @@ func _tick_fight(delta: float) -> void:
 	var want := _fight_track
 	if _fight_hot > 1.2:
 		want = "fight_deep" if world.map.kind == "dungeon" or world.map.theme == "under" else "fight"
-	elif _fight_cool > 8.0:
+	elif _fight_cool > 15.0:   # g1.3.475: 8초 → 15초(무리 사이 잠깐 조용할 때 들판 곡과 싸움 곡이 번갈아 바뀌던 것)
 		want = ""
 	if want != _fight_track:
 		_fight_track = want

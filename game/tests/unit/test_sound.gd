@@ -368,9 +368,12 @@ func test_fight_and_boss_music() -> void:
 	for k in 50:
 		sd._tick_fight(0.1)
 	check(sd._fight_track.begins_with("fight"), "5초 조용해도 아직 켜 둠")
-	for k in 40:
+	for k in 60:
 		sd._tick_fight(0.1)
-	check(sd._fight_track == "", "8초 넘게 조용하면 끔")
+	check(sd._fight_track.begins_with("fight"), "11초 조용해도 아직 켜 둠(무리 사이 쉬는 틈에 곡이 바뀌지 않게, 475)")
+	for k in 50:
+		sd._tick_fight(0.1)
+	check(sd._fight_track == "", "15초 넘게 조용하면 끔")
 	sd.queue_free()
 
 
