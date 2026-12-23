@@ -67845,6 +67845,32 @@
    "talk": "yura"
   },
   {
+   "m": "npc",
+   "at": [
+    -14.2,
+    -2.6
+   ],
+   "body": "npc_m",
+   "anim": "sit_ground",
+   "face": 14.5,
+   "phase": 0.4,
+   "routine": [
+    "tired"
+   ],
+   "tint": [
+    0.5,
+    0.52,
+    0.56
+   ],
+   "name": "게일",
+   "after": "pro_woke&later:q_l04",
+   "lines": [
+    "페일. 페일이지, 그래.",
+    "이 불은 안 꺼지네."
+   ],
+   "talk": "gale"
+  },
+  {
    "m": "fire_pit",
    "at": [
     -11.5,

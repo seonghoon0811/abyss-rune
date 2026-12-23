@@ -1622,7 +1622,7 @@ func _tick_growth() -> void:
 		return
 	if not g.flags.has("sera_gift") and g.level >= int(g.cfg.get("rune_gift_lv", 3)) and not quests.holds_gift():
 		g.flags["sera_gift"] = true
-		_give_class_rune("sera_gift")
+		give_class_rune("sera_gift")
 	if g.level >= g.unlock_level(&"skill_e"):
 		letter_found("sera", {})
 
@@ -1634,7 +1634,7 @@ func sera_gift() -> void:
 		return
 	if not g.flags.has("sera_gift"):
 		g.flags["sera_gift"] = true
-		_give_class_rune("sera_gift")
+		give_class_rune("sera_gift")
 	letter_found("sera", {})
 
 
@@ -1698,11 +1698,11 @@ func _on_first_kill(e: Enemy) -> void:
 	if src == "":
 		return
 	g.flags[src] = true
-	_give_class_rune(src)
+	give_class_rune(src)
 
 
 ## 이 직업의 아직 없는 다음 그릇 룬을 준다(사건 rune_gained: id·이름·어디서·담겼나). 다 가졌으면 빛 조각으로.
-func _give_class_rune(source: String) -> void:
+func give_class_rune(source: String) -> void:
 	var g := player.growth
 	var au := data.section("auto")
 	var id := g.next_rune(au.keys().filter(func(k: Variant) -> bool: return not str(k).begins_with("_")))
@@ -2548,7 +2548,7 @@ func _free_hold(z: Dictionary) -> void:
 	events.push(&"hold_freed", {"id": zid, "name": str(z["name"]), "text": str(h.get("text", "")), "lamp": lamp})
 	if not player.growth.open_all and not player.growth.flags.has("first_hold"):
 		player.growth.flags["first_hold"] = true
-		_give_class_rune("first_hold")   # 되찾은 거점의 등불 곁에서 룬 하나(탐험으로 얻는 빛)
+		give_class_rune("first_hold")   # 되찾은 거점의 등불 곁에서 룬 하나(탐험으로 얻는 빛)
 
 
 ## 시험·캡처용: 그 거점의 무리를 모두 쓰러뜨린 것으로 치고 해방한다.

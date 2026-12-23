@@ -310,6 +310,10 @@ const FAVOR_SHOTS := [
 	["ash_07", "l02_free", ["l02_ask", "l02_won", "cage_convoy_a", "cage_convoy_b"], 2, [-1.0, -2.0], "33_convoyfree"],
 	["ash_02", "l03_ask", ["q_m03b", "q_l01", "monastery_01/m_pilgrim_cage"], 2, [-1.5, 1.3], "35_yardask"],
 	["monastery_01", "l03_free", ["l03_ask", "l03_won", "item_levy_draw", "cage_yard_a", "cage_yard_b"], 3, [-1.6, 0.6], "36_yardfree"],
+	["ash_01", "l04_ask", ["q_l02", "pro_woke"], 5, [-1.3, 0.9], "38_priceask"],
+	["bulwark_01", "l04_meet", ["l04_ask", "l04_sien"], 3, [-2.6, 1.6], "39_pricemeet"],
+	["bulwark_01", "l04_gale", ["l04_ask", "l04_won", "item_levy_ledger", "item_rune_crate", "l04_pen_a", "l04_pen_b"], 3, [-1.4, 1.2], "40_pricegale"],
+	["ash_01", "l04_home", ["pro_woke", "q_l04", "later:q_l04"], 2, [-1.3, 0.9], "41_pricehome"],
 	# 직업 장면(--class=berserker|hunter|mage와 함께)
 	["ash_01", "c1_ber", ["pro_woke", "w_lost_guard"], 2, [-1.5, 1.3], "29_classber"],
 	["ash_02", "c1_hun", ["pro_woke"], 2, [-1.5, 1.3], "30_classhun"],
@@ -361,7 +365,9 @@ func _run_favors() -> void:
 		_close_note()
 	# 부탁을 들은 뒤에 서는 군대: 수레를 지키는 조 둘, 수도원 바깥뜰의 추출조
 	for g: Array in [["convoyguard", "34", "ash_07", ["l02_won", "cage_convoy_a", "cage_convoy_b", "q_l02"], ["q_l01", "l02_ask"], [["l02_front", Vector2(1.5, -7.0)], ["l02_rear", Vector2(0.5, -2.5)]]],
-			["yardguard", "37", "monastery_01", ["l03_won", "cage_yard_a", "cage_yard_b", "item_levy_draw", "q_l03"], ["l03_ask"], [["l03_yard", Vector2(-3.0, 3.0)], ["l03_log", Vector2(0.6, 1.8)]]]]:
+			["yardguard", "37", "monastery_01", ["l03_won", "cage_yard_a", "cage_yard_b", "item_levy_draw", "q_l03"], ["l03_ask"], [["l03_yard", Vector2(-3.0, 3.0)], ["l03_log", Vector2(0.6, 1.8)]]],
+			["priceguard", "42", "bulwark_01", ["l04_won", "l04_sien", "l04_pen_a", "l04_pen_b", "item_levy_ledger", "item_rune_crate", "q_l04", "later:q_l04"], ["l04_ask", "l04_meet"],
+				[["l04_sien", Vector2(-3.0, 3.0)], ["l04_berhan", Vector2(-4.0, -2.0)], ["l04_pen_a", Vector2(-1.5, 2.0)], ["l04_pen_b", Vector2(-1.5, 2.0)], ["l04_crate", Vector2(1.0, 2.0)], ["l04_ledger", Vector2(1.0, 2.0)]]]]:
 		if not (_only.is_empty() or str(g[0]) in _only):
 			continue
 		for k: String in g[3]:
