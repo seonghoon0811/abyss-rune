@@ -96,6 +96,10 @@ const NPC_BODIES := {
 	"foe_rune_ash": preload("res://assets/characters/foe_rune_ash.glb"), "foe_rune_dart": preload("res://assets/characters/foe_rune_dart.glb"),
 	"foe_rune_crawl": preload("res://assets/characters/foe_rune_crawl.glb"), "foe_rune_twin": preload("res://assets/characters/foe_rune_twin.glb"),
 	"foe_rune_host": preload("res://assets/characters/foe_rune_host.glb"),
+	# 여섯째 징발군(g1.3.427, tools/assets/levy_kit.py): 한 벌로 맞춘 등갓 투구와 외투, 하는 일마다 다른 연장
+	"foe_levy_shield": preload("res://assets/characters/foe_levy_shield.glb"), "foe_levy_bow": preload("res://assets/characters/foe_levy_bow.glb"),
+	"foe_levy_catch": preload("res://assets/characters/foe_levy_catch.glb"), "foe_levy_draw": preload("res://assets/characters/foe_levy_draw.glb"),
+	"foe_levy_chief": preload("res://assets/characters/foe_levy_chief.glb"), "foe_levy_clerk": preload("res://assets/characters/foe_levy_clerk.glb"),
 	# 고대 룬 기계(살 없는 몸, tools/assets/machine_foes.py): 파수병·파수 거상 — 사람 동작 그대로
 	"foe_sentinel": preload("res://assets/characters/foe_sentinel.glb"),
 	"foe_colossus": preload("res://assets/characters/foe_colossus.glb"),
@@ -615,6 +619,15 @@ func _ghoul_glow(rags_tint := Color.WHITE) -> void:
 					m.emission_enabled = true
 					m.emission = LAMP_COLD
 					m.emission_energy_multiplier = 5.0
+				"levy_plate":   # 징발군 갑옷: 쇠 질감이 어두워 밤에 묻힌다 → 청동 섞인 잿빛으로 밝힌다
+					m.albedo_color = Color(1.08, 0.99, 0.87)
+					m.metallic = 0.55
+				"levy_glass":   # 추출병의 유리: 속의 룬이 비쳐야 하므로 얇게 비친다
+					m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+					m.albedo_color = Color(0.72, 0.8, 0.84, 0.3)
+				"levy_sap":   # 뽑아 담은 룬: 징발군에서 빛나는 것은 이것뿐
+					m.emission = Color(1.0, 0.82, 0.5)
+					m.emission_energy_multiplier = 2.4
 				"foe_stone":   # 고대 검은 석재(이음매 없이 매끈, 살짝 윤)
 					m.albedo_color = Color(0.2, 0.2, 0.22)
 					m.roughness = 0.42
