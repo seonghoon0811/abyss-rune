@@ -1,0 +1,149 @@
+extends TestCase
+## 맞기 규칙(g1.3.390, 기획서 스레드 12-23 답, balance player.hurt): 보통 맞음은 안 멈춤 · 비틀거림 = 정예 이상이 최대 생명 15%를 넘게 친
+## 한 방에 0.4초 · 넘어짐 = 보스·네임드의 찍기·도약·돌진 판정에 누웠다 일어남(일어나는 동안 무적), 누운 동안·뒤 10초는 다시 안 넘어짐,
+## 누운 채 대시 = 구르며 일어남. 기본값은 모두 꺼짐.
+
+
+func _world(stagger_on := true, knock_on := true) -> World:
+	var w := World.new(default_data(), 1, "test_open")
+	var hc: Dictionary = w.player._hurt_cfg.duplicate(true)
+	(hc["stagger"] as Dictionary)["on"] = stagger_on
+	(hc["knock"] as Dictionary)["on"] = knock_on
+	w.player._hurt_cfg = hc
+	return w
+
+
+func _cmd(cursor: Vector2) -> PlayerCmd:
+	var c := PlayerCmd.new()
+	c.cursor = cursor
+	return c
+
+
+func _run(w: World, cmd: PlayerCmd, seconds: float) -> Array[Dictionary]:
+	var evs: Array[Dictionary] = []
+	for i in int(round(seconds / w.dt)):
+		w.step(cmd)
+		cmd.clear_presses()
+		for e in w.events.drain():
+			evs.append(e)
+	return evs
+
+
+func test_off_by_default() -> void:
+	var w := World.new(default_data(), 1, "test_open")
+	var p := w.player
+	p.last_hit = p.hp_max * 0.5
+	eq(p.hurt_react("elite", "", p.pos + Vector2(2, 0)), "", "기본값: 비틀거림 꺼짐")
+	eq(p.hurt_react("boss", "slam", p.pos + Vector2(2, 0), "smash"), "", "기본값: 넘어짐 꺼짐")
+	eq(p.held_kind, "", "묶이지 않음")
+
+
+func test_stagger() -> void:
+	var w := _world(true, false)
+	var p := w.player
+	var from := p.pos + Vector2(2, 0)
+	p.last_hit = p.hp_max * 0.2
+	eq(p.hurt_react("normal", "", from), "", "보통 적은 아무리 세게 쳐도 안 비틀거림")
+	p.last_hit = p.hp_max * 0.1
+	eq(p.hurt_react("elite", "", from), "", "정예라도 최대 생명 15% 밑이면 안 비틀거림")
+	p.last_hit = p.hp_max * 0.16
+	eq(p.hurt_react("elite", "", from), "stagger", "정예가 15% 넘게 치면 비틀거림")
+	near(p.held_t, 0.4, 0.001, "0.4초")
+	var start := p.pos
+	var c := _cmd(p.pos + Vector2(10, 0))
+	c.move_held = true
+	_run(w, c, 0.3)
+	check(p.pos.distance_to(start) < 0.05, "비틀거리는 동안 못 움직임(%.2fm)" % p.pos.distance_to(start))
+	_run(w, c, 0.2)
+	eq(p.held_kind, "", "0.4초 뒤 풀림")
+	check(p.pos.distance_to(start) > 0.1, "풀리면 다시 걸어감")
+	p.last_hit = p.hp_max * 0.3
+	eq(p.hurt_react("boss", "", from), "", "2초 안엔 다시 안 비틀거림")
+	_run(w, _cmd(p.pos), 2.0)
+	eq(p.hurt_react("named", "", from), "stagger", "2초 뒤엔 다시")
+
+
+func test_stagger_breaks_skill() -> void:
+	var w := _world(true, false)
+	var p := w.player
+	p.rune = p.rune_max
+	var c := _cmd(p.pos + Vector2(4, 0))
+	c.presses[&"skill_q"] = true
+	_run(w, c, 0.1)
+	eq(p.act, Player.Act.SKILL, "기술을 쓰는 중")
+	p.last_hit = p.hp_max * 0.2
+	eq(p.hurt_react("elite", "", p.pos + Vector2(1, 0)), "stagger", "비틀거림")
+	eq(p.act, Player.Act.FREE, "하던 기술이 끊김")
+
+
+func test_knock_rules() -> void:
+	var w := _world(false, true)
+	var p := w.player
+	var from := p.pos + Vector2(0, 3)
+	eq(p.hurt_react("elite", "slam", from, "smash"), "", "정예의 찍기는 안 넘어뜨림")
+	eq(p.hurt_react("boss", "ring", from, "lamp_slam"), "", "찍기 기술의 고리 판정은 안 넘어뜨림")
+	eq(p.hurt_react("boss", "swipe", from, "cleave3"), "", "베기 기술은 안 넘어뜨림")
+	eq(p.hurt_react("boss", "slam", from, "smash"), "knock", "보스의 내려찍기는 넘어뜨림")
+	near(p.facing, (from - p.pos).angle(), 0.01, "친 쪽을 보며 뒤로 넘어짐")
+	check(p.shove.length() > 0.1 and p.shove.dot(p.pos - from) > 0.0, "친 반대쪽으로 밀려남")
+	eq(p.hurt_react("named", "rush", from, "charge"), "", "누워 있는 동안 다시 안 넘어짐")
+	_run(w, _cmd(p.pos), 1.25)
+	eq(p.held_kind, "rise", "1.2초 누운 뒤 일어남")
+	check(p.iframe_t > 0.5, "일어나는 동안 무적")
+	check(not p.take_hit(30.0), "일어나는 동안 안 맞음")
+	_run(w, _cmd(p.pos), 1.0)
+	eq(p.held_kind, "", "일어나 풀림")
+	eq(p.hurt_react("boss", "slam", from, "leap"), "", "넘어진 뒤 10초 안엔 다시 안 넘어짐")
+	_run(w, _cmd(p.pos), 9.0)
+	eq(p.hurt_react("boss", "slam", p.pos + Vector2(0, 3), "leap"), "knock", "10초 뒤엔 다시 넘어짐")
+
+
+func test_roll_getup() -> void:
+	var w := _world(false, true)
+	var p := w.player
+	eq(p.hurt_react("boss", "rush", p.pos + Vector2(3, 0), "charge"), "knock", "돌진에 넘어짐")
+	var c := _cmd(p.pos + Vector2(0, 6))
+	c.presses[&"dash"] = true
+	_run(w, c, 0.1)
+	eq(p.held_kind, "knock", "넘어진 바로 뒤(0.25초 전)엔 대시가 안 먹힘")
+	p._dash_buf = -1.0   # (일찍 누른 것이 버퍼에 남아 있으면 0.25초에 곧장 구름 — 여기선 새로 누르는 것을 봄)
+	_run(w, _cmd(p.pos), 0.2)
+	eq(p.held_kind, "knock", "누르지 않으면 그대로 누움")
+	var c2 := _cmd(p.pos + Vector2(0, 6))
+	c2.presses[&"dash"] = true
+	var at := p.pos
+	_run(w, c2, 0.05)
+	eq(p.held_kind, "", "누운 채 대시 = 구르며 일어남")
+	eq(p.act, Player.Act.DASH, "대시로")
+	check(p.iframe_t >= 0.9, "구르며 일어나는 동안 무적")
+	_run(w, _cmd(p.pos), 0.5)
+	check(p.pos.y > at.y + 1.0, "커서 쪽으로 굴러감(%s → %s)" % [at, p.pos])
+	eq(p.rise_roll_n, 1, "센 수")
+
+
+func test_world_order_knocks() -> void:
+	var w := _world(true, true)
+	var p := w.player
+	var e := w.add_enemy("dummy", p.pos + Vector2(3, 0))
+	e.aggro = 0.0
+	e.rank = "boss"
+	w.step(_cmd(p.pos))
+	w.events.drain()
+	var o := {"shape": "circle", "center": p.pos, "dir": Vector2.LEFT, "r": 2.5, "dmg": 10.0, "fx": "slam", "move": "smash", "delay": 0.0,
+		"linger": 0.0, "push": 0.0, "pull": 0.0}
+	w._resolve_order(e.id, o)
+	var evs := w.events.drain()
+	eq(p.held_kind, "knock", "보스 내려찍기 판정에 맞으면 넘어짐")
+	var how := ""
+	for ev in evs:
+		if ev["kind"] == &"player_react":
+			how = str(ev["how"])
+	eq(how, "knock", "player_react 사건(how = knock)")
+	var lo := o.duplicate()
+	lo["lingering"] = true
+	p.held_kind = ""
+	p.held_t = 0.0
+	p.knock_safe_t = 0.0
+	p.iframe_t = 0.0
+	w._resolve_order(e.id, lo)
+	eq(p.held_kind, "", "남는 장판의 다시 맞음은 안 넘어뜨림")

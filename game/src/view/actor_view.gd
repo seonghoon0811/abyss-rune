@@ -247,6 +247,7 @@ var _dash_from := Vector3.ZERO
 var recall_on := false          ## 귀환 모으는 중(WorldView가 매 칸 넣음) — 무릎 꿇고 빈손을 머리 위 귀환 문자로(g1.3.152)
 var _getup_t := 0.0             ## 쓰러졌다 일어나는 동작 남은 시간(움직이면 바로 끊김)
 const GETUP_CLIP := "x_getup"
+var _held_clip := ""            ## 맞아 묶인 동안 튼 동작(g1.3.390) — 풀린 뒤 서 있으면 끝까지
 
 
 ## 사람 모델(주인공 몸 + 동작).
@@ -467,7 +468,7 @@ func _drive_player(pl: Player) -> void:
 			model.set_speed(pl.cur_speed)
 		Player.Act.DOWN:
 			if new_act:
-				model.restart("death_a", 0.12, 1.0)
+				model.restart(_death_clip(pl), 0.12, 1.0)
 		_ when pl.use_anim != "":
 			# 탐험 상호작용 손 쓰기(g1.3.126): 그릇·주검 = 몸을 숙여 뒤짐, 비석·제단 = 손을 댐
 			if model.current != pl.use_anim:
@@ -501,10 +502,34 @@ func _drive_player(pl: Player) -> void:
 ## (길잡이는 왼손에 활이라 오른손), 쓰러졌다 귀환 자리에서 일어날 때 = 누운 자세에서 몸을 일으켜 섬. 처리했으면 true.
 func _body_override(pl: Player, act: int) -> bool:
 	if _last_act == Player.Act.DOWN and act != Player.Act.DOWN:
-		_getup_t = 1.2
-		model.restart(GETUP_CLIP, 0.0, 1.0)
+		var up := _cls_clip(pl, "x_rise_")   # g1.3.390: 직업마다 무기 쥔 채 일어남(예전 공통 x_getup은 활·지팡이가 땅을 뚫음)
+		if not model.anim.has_animation(up):
+			up = GETUP_CLIP
+		_getup_t = model.anim.get_animation(up).length if model.anim.has_animation(up) else 1.2
+		model.restart(up, 0.0, 1.0)
 		model.set_one_hand(true)
 		_clip = {}
+	# 맞아 묶임(g1.3.390, balance player.hurt): 비틀거림·넘어져 누움·일어남 — 직업마다 무기 쥔 동작(tools/assets/forge/hurt.py).
+	# 비틀거림은 섞는 시간 없이 바로(둥둥 떠 보이지 않게), 일어남은 규칙의 일어나는 시간에 빠르기를 맞춤.
+	# 몸은 직업마다 다름(g1.3.391): 파수꾼 = 대검을 땅에 박아 버팀·짚고 일어남, 길잡이 = 뒤로 뛰어 물러남·뒤구르기·굴러 일어남,
+	# 점등사 = 지팡이에 기댐·다리가 풀려 주저앉음·지팡이 붙잡고 일어남.
+	if pl.held_kind != "" and act == Player.Act.FREE:
+		var hc := _cls_clip(pl, {"stagger": "x_stag_", "knock": "x_knock_", "rise": "x_rise_"}.get(pl.held_kind, "x_stag_"))
+		if model.current != hc and model.anim.has_animation(hc):
+			var rate := 1.0
+			if pl.held_kind == "rise":
+				# 규칙의 일어나는 시간(무적)보다 0.5초 길게 틂 — 남은 끝(서기로 섞임)은 서 있으면 이어 틀고 움직이면 끊김(g1.3.391)
+				rate = clampf(model.anim.get_animation(hc).length / (pl.held_t + pl.held_age + 0.5), 1.0, 1.6)
+			model.restart(hc, 0.0 if pl.held_kind == "stagger" else 0.06, rate)
+			model.set_one_hand(true)
+			_clip = {}
+			_held_clip = hc
+		model.set_speed(0.0)
+		return true
+	if _held_clip != "":   # 막 풀림: 서 있으면 동작 끝(비틀거림 풀림·일어나 서기)까지
+		if act == Player.Act.FREE and model.current == _held_clip and model.anim.is_playing():
+			_getup_t = maxf(model.anim.current_animation_length - model.anim.current_animation_position, 0.0) / maxf(absf(model.anim.speed_scale), 0.05)
+		_held_clip = ""
 	if _getup_t > 0.0:
 		_getup_t -= get_process_delta_time()
 		if act == Player.Act.FREE and pl.cur_speed < 0.25 and not recall_on:
@@ -520,6 +545,17 @@ func _body_override(pl: Player, act: int) -> bool:
 		model.set_speed(0.0)
 		return true
 	return false
+
+
+## 직업 글자를 붙인 동작 이름(파수꾼 b · 길잡이 h · 점등사 m).
+func _cls_clip(pl: Player, head: String) -> String:
+	return head + str({"hunter": "h", "mage": "m"}.get(pl.class_id, "b"))
+
+
+## 쓰러짐(죽음): 직업마다 무기를 몸 옆 땅에 눕히는 넘어짐(g1.3.390 — 공통 death_a는 활·지팡이가 땅을 뚫음). 없으면 예전 것.
+func _death_clip(pl: Player) -> String:
+	var k := _cls_clip(pl, "x_knock_")
+	return k if model.anim.has_animation(k) else "death_a"
 
 
 ## 길잡이·점등사 몸: 작가 동작만(대검 열쇠 자세 없음). 행동이 끝나도 동작은 hit 뒤 마무리까지(until) 서 있으면 둔다.
@@ -550,7 +586,7 @@ func _drive_class(pl: Player, cc: Dictionary, new_act: bool) -> void:
 			model.set_speed(pl.cur_speed)
 		Player.Act.DOWN:
 			if new_act:
-				model.restart("death_a", 0.12, 1.0)
+				model.restart(_death_clip(pl), 0.12, 1.0)
 		_:
 			var rec := false
 			if not _clip.is_empty() and model.current == str(_clip["anim"]) and model.anim.is_playing():

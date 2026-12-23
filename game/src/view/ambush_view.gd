@@ -1,46 +1,51 @@
 class_name AmbushView
 extends Node3D
-## 약탈단이 덮친 수레 자리(서쪽 길 pro_cart): 싸우다 죽은 둘, 떨어진 무기, 터진 짐, 피, 끌고 간 자국.
-## 물건 하나로 말하지 않고 한눈에 습격당한 자리로 읽히게(성훈 님 12-23 「왜 하나의 사물에만 꽂혀서 만드냐」).
+## 징발군이 지나간 두 자리(서쪽 길): 역참의 잠자리(룬을 뽑혀 죽은 둘, 그대로 남은 짐과 돈, 줄 맞춘 발자국)와 수레를 세워 두고 지키는 자리.
+## 물건 하나로 말하지 않고 흔적 여럿으로 한눈에 읽히게(성훈 님 12-23 「왜 하나의 사물에만 꽂혀서 만드냐」).
 
 const MARK := preload("res://src/view/shaders/ground_mark.gdshader")
-const BLOOD := Color(0.13, 0.012, 0.01)
 const DIRT := Color(0.24, 0.19, 0.14)
-const GRAIN := Color(0.42, 0.33, 0.16)
+const TREAD := Color(0.035, 0.027, 0.022)
+const COLD := Color(0.05, 0.05, 0.052)
+const BROTH := Color(0.2, 0.14, 0.07)
+const PALE_SKIN := [1.25, 1.27, 1.3]
 ## 죽은 사람(몸·옷은 MapView.dress와 같은 칸)
 const DEAD := [
-	{"body": "npc_m4", "at": [-300.3, 17.0], "face": 235.0, "tint": [0.8, 0.74, 0.62], "look": [0.7, 0.68, 0.66, 0.3, 0.28, 0.26]},
-	{"body": "raider_mh", "at": [-306.8, 18.6], "face": 140.0, "clip": "death_b"},
+	{"body": "npc_m4", "at": [-506.4, -63.4], "face": 250.0, "tint": [0.8, 0.74, 0.62], "look": PALE_SKIN + [0.3, 0.28, 0.26]},
+	{"body": "npc_f2", "at": [-503.2, -61.8], "face": 205.0, "clip": "death_b", "tint": [0.66, 0.62, 0.58], "look": PALE_SKIN + [0.24, 0.2, 0.18]},
 ]
-## 떨어진 것 [모델, x, y, 긴 쪽 길이(m), 돌림(도)]
+## 떨어진 것 [모델, x, y, 긴 쪽 길이(m), 돌림(도), 서 있나]
 const THINGS := [
-	["res://assets/env/mr_pick.glb", -301.9, 19.0, 1.1, 25.0],
-	["res://assets/env/mr_pick.glb", -301.6, 15.6, 1.1, 110.0],
-	["res://assets/weapons/greatsword.glb", -304.6, 20.4, 1.25, -35.0],
-	["res://assets/env/bw_shield.glb", -307.6, 21.4, 0.8, 70.0],
-	["res://assets/env/lantern.glb", -300.6, 28.6, 0.5, 10.0],
-	["res://assets/env/crate.glb", -296.4, 16.4, 0.8, 38.0],
-	["res://assets/env/barrel.glb", -292.0, 24.4, 0.9, 65.0],
+	["res://assets/env/traveler_pack.glb", -508.4, -61.6, 2.3, 30.0, true],
+	["res://assets/env/traveler_pack.glb", -500.6, -60.2, 2.3, 200.0, true],
+	["res://assets/env/cauldron.glb", -504.9, -59.9, 1.3, 10.0, true],
+	["res://assets/env/sacks.glb", -501.9, -58.2, 1.5, 70.0, true],
+	["res://assets/env/firewood.glb", -507.2, -58.4, 1.5, 120.0, true],
+	["res://assets/env/lantern.glb", -502.6, -63.9, 0.5, 10.0, false],
+	["res://assets/env/mr_pick.glb", -508.9, -64.0, 1.1, 25.0, false],
+	["res://assets/env/mr_pick.glb", -293.0, 15.8, 1.1, 60.0, false],
 ]
 ## 땅의 흔적 [종류, 색, x, y, 너비, 길이, 돌림(도)]
 const MARKS := [
-	[0, BLOOD, -299.8, 17.7, 2.6, 2.2, 20.0], [0, BLOOD, -307.5, 19.4, 2.2, 1.9, 70.0], [0, BLOOD, -303.0, 23.0, 1.5, 1.3, 0.0],
-	[2, GRAIN, -293.6, 22.4, 3.0, 2.2, 15.0], [2, GRAIN, -303.6, 28.6, 2.4, 2.0, 60.0],
-	[1, DIRT, -306.6, 27.0, 2.0, 13.0, -14.0], [1, DIRT, -304.0, 28.0, 1.4, 11.0, -20.0],
+	[0, COLD, -504.9, -59.9, 1.7, 1.6, 0.0], [2, BROTH, -503.9, -60.6, 0.9, 0.7, 40.0],
+	[1, DIRT, -305.6, 26.6, 1.6, 9.0, -30.0], [1, DIRT, -304.2, 27.2, 1.2, 8.0, -24.0],
 ]
+## 줄 맞춘 발자국 [시작 x, y, 끝 x, y]: 두 줄, 보폭이 같다
+const TREADS := [[-509.0, -67.6, -491.0, -60.4], [-312.0, 10.0, -304.6, 14.6]]
 
-## 약탈단이 떨어뜨린 횃불 [x, y, 돌림(도), 불 크기, 빛 닿는 거리(m)]: 싸움이 난 수레 앞, 짐을 뒤지던 뒤쪽, 페일이 끌려간 풀숲 어귀, 오는 길(성훈 님 12-23)
+## 징발군이 세워 둔 횃불 [x, y, 돌림(도), 불 크기, 빛 닿는 거리(m), 꽂아 세웠나]
 const TORCHES := [
-	[-302.6, 20.6, 65.0, 1.0, 12.0],
-	[-295.2, 24.6, -40.0, 0.8, 9.0],
-	[-311.0, 23.5, 75.0, 0.75, 9.0],
-	[-341.0, 3.5, 20.0, 0.8, 11.0],   # 수레로 가는 어두운 길 가운데
+	[-304.4, 17.8, 0.0, 1.0, 12.0, true],
+	[-295.0, 20.2, 0.0, 0.9, 11.0, true],
+	[-300.4, 29.2, 0.0, 0.8, 9.0, true],
+	[-500.8, -63.0, 35.0, 0.7, 10.0, false],   # 역참 잠자리 곁에 떨어뜨리고 간 것
+	[-341.0, 3.5, 20.0, 0.8, 11.0, false],     # 수레로 가는 어두운 길 가운데
 ]
 const TORCH_COLOR := Color(1.0, 0.62, 0.34)
 const TORCH_E := 2.0
 
 const RUSTY: Array[String] = ["mr_pick.glb", "greatsword.glb", "bw_shield.glb"]
-const SHEEN: Array[Vector2] = [Vector2(-296, 22), Vector2(-304, 22), Vector2(-302, 31)]
+const SHEEN: Array[Vector2] = [Vector2(-505, -61.5), Vector2(-297, 23), Vector2(-303, 20)]
 const SHEEN_E := 2.0
 
 var _fires: Array[OmniLight3D] = []
@@ -61,6 +66,8 @@ func _ready() -> void:
 		_lay(t)
 	for i in MARKS.size():
 		mark(MARKS[i], float(i) * 3.7)
+	for t: Array in TREADS:
+		_treads(Vector2(t[0], t[1]), Vector2(t[2], t[3]))
 	for c: Node in find_children("*", "VisualInstance3D", true, false):
 		(c as VisualInstance3D).layers |= CrewView.LAYER
 	for t: Array in TORCHES:
@@ -108,16 +115,23 @@ func shade(s: ContactShadows) -> void:
 		s.add(-20 - i, q[0], 0.0, float(q[1]), 0.55, q[2])
 
 
-## 땅에 떨어져 타는 횃불 하나(TORCHES와 같은 칸): 누운 자루 + 천 머리 + 위로 타는 불 + 둘레 빛.
+## 횃불 하나(TORCHES와 같은 칸): 눕거나 꽂아 세운 자루 + 천 머리 + 위로 타는 불 + 둘레 빛.
 func _torch(t: Array) -> void:
 	var root := Node3D.new()
 	root.position = Vector3(float(t[0]), 0.0, float(t[1]))
 	root.rotation.y = deg_to_rad(float(t[2]))
 	add_child(root)
-	root.add_child(_rod(0.035, 0.95, Vector3(-0.5, 0.06, 0), Color(0.2, 0.13, 0.08)))
-	root.add_child(_rod(0.065, 0.24, Vector3(0.06, 0.08, 0), Color(0.05, 0.035, 0.03)))
+	var up := bool(t[5])
+	var top := Vector3(0.0, 1.62, 0.0) if up else Vector3(0.06, 0.08, 0)
+	if up:
+		root.add_child(rod(0.035, 1.6, Vector3(0, 0.75, 0), Color(0.2, 0.13, 0.08), true))
+		root.add_child(rod(0.065, 0.24, Vector3(0, 1.55, 0), Color(0.05, 0.035, 0.03), true))
+		_lain.append([Vector3(float(t[0]), 0.0, float(t[1])), 0.2, Vector2.ZERO])
+	else:
+		root.add_child(rod(0.035, 0.95, Vector3(-0.5, 0.06, 0), Color(0.2, 0.13, 0.08)))
+		root.add_child(rod(0.065, 0.24, Vector3(0.06, 0.08, 0), Color(0.05, 0.035, 0.03)))
 	var k := float(t[3])
-	root.add_child(FireFx.flame(Vector3(0.06, 0.08, 0), 0.17 * k, 0.75 * k, "ember", "campfire", true))
+	root.add_child(FireFx.flame(top, 0.17 * k, 0.75 * k, "ember", "campfire", true))
 	var l := OmniLight3D.new()
 	l.light_color = TORCH_COLOR
 	l.set_meta("base", TORCH_E * k * CrewView.gain())
@@ -129,12 +143,12 @@ func _torch(t: Array) -> void:
 	l.shadow_bias = 0.12
 	l.shadow_normal_bias = 2.0
 	l.shadow_blur = 1.5
-	l.position = Vector3(0.06, 1.5, 0)
+	l.position = Vector3(0.06, 2.1 if up else 1.5, 0)
 	root.add_child(l)
 	_fires.append(l)
 
 
-func _rod(r: float, len_: float, at: Vector3, col: Color) -> MeshInstance3D:
+static func rod(r: float, len_: float, at: Vector3, col: Color, up := false) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var c := CylinderMesh.new()
 	c.top_radius = r
@@ -147,7 +161,7 @@ func _rod(r: float, len_: float, at: Vector3, col: Color) -> MeshInstance3D:
 	mat.roughness = 0.9
 	mi.material_override = mat
 	mi.position = at
-	mi.rotation.z = -PI * 0.5
+	mi.rotation.z = 0.0 if up else -PI * 0.5
 	return mi
 
 
@@ -179,7 +193,7 @@ func _lay(t: Array) -> void:
 			c.material_override = mat
 	hold.basis = Basis(Vector3.UP, deg_to_rad(float(t[4])))
 	var flat := box.size
-	if box.size.y >= maxf(box.size.x, box.size.z) * 0.98:   # 서 있던 것은 얇은 쪽이 위로 오게 눕힌다
+	if not bool(t[5]) and box.size.y >= maxf(box.size.x, box.size.z) * 0.98:   # 서 있던 것은 얇은 쪽이 위로 오게 눕힌다
 		if box.size.z < box.size.x:
 			hold.basis = hold.basis * Basis(Vector3.RIGHT, -PI * 0.5)
 			flat = Vector3(box.size.x, box.size.z, box.size.y)
@@ -187,14 +201,25 @@ func _lay(t: Array) -> void:
 			hold.basis = hold.basis * Basis(Vector3.BACK, PI * 0.5)
 			flat = Vector3(box.size.y, box.size.x, box.size.z)
 	hold.scale = Vector3.ONE * k
-	hold.position = Vector3(float(t[1]), flat.y * k * 0.5 + 0.07, float(t[2]))   # 돌길 포장이 땅보다 조금 높다
+	hold.position = Vector3(float(t[1]), flat.y * k * 0.5 + (0.0 if bool(t[5]) else 0.07), float(t[2]))   # 돌길 포장이 땅보다 조금 높다
 	var long := maxf(flat.x, flat.z) * k
 	var thin := minf(flat.x, flat.z) * k
 	var ax := Basis(Vector3.UP, deg_to_rad(float(t[4]))) * (Vector3.RIGHT if flat.x >= flat.z else Vector3.BACK)
 	_lain.append([Vector3(float(t[1]), 0.0, float(t[2])), clampf(thin * 0.5, 0.2, 0.45), Vector2(ax.x, ax.z) * long * 0.17])
 
 
-## 땅의 흔적 한 장(MARKS와 같은 칸). 페일이 끌려간 자리에도 쓴다(CrewView).
+## 두 줄로 발을 맞춰 간 신발 자국.
+func _treads(a: Vector2, b: Vector2) -> void:
+	var dir := (b - a).normalized()
+	var turn := rad_to_deg(atan2(dir.x, dir.y))
+	for i in int(a.distance_to(b) / 0.72):
+		var foot := 0.13 if i % 2 == 0 else -0.13
+		for file: float in [-0.62, 0.62]:
+			var p := a + dir * (i * 0.72) + dir.orthogonal() * (file + foot)
+			mark([0, TREAD, p.x, p.y, 0.24, 0.46, turn], float(i) * 1.3 + file)
+
+
+## 땅의 흔적 한 장(MARKS와 같은 칸).
 func mark(q: Array, seed_: float) -> void:
 	var mi := MeshInstance3D.new()
 	var pl := PlaneMesh.new()

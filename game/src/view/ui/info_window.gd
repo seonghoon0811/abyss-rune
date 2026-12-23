@@ -163,7 +163,10 @@ func _gui_input(event: InputEvent) -> void:
 				_scroll[book_tab] = int(_scroll.get(book_tab, 0)) + (1 if mb.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1)
 				queue_redraw()
 		if mode == "bag" and mb.pressed and (mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_DOWN):
-			if _bag_grid.has_point(mb.position):
+			if bag_tab == "record":
+				_scroll["record"] = int(_scroll.get("record", 0)) + (1 if mb.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1)
+				queue_redraw()
+			elif _bag_grid.has_point(mb.position):
 				_bag_top += 1 if mb.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1
 				queue_redraw()
 			return
@@ -612,7 +615,7 @@ func _draw_bag() -> void:
 	draw_line(cr.position + Vector2(8, 8), cr.end - Vector2(8, 8), xc, 2.0, true)
 	draw_line(Vector2(cr.end.x - 8, cr.position.y + 8), Vector2(cr.position.x + 8, cr.end.y - 8), xc, 2.0, true)
 	# 탭(내용이 없는 탭은 숨김 — 기록은 하나라도 읽어야 보임)
-	var tabs: Array = BAG_TABS.filter(func(t: Array) -> bool: return str(t[0]) != "record" or not world.records_read.is_empty() or not world.quests.favor_list().is_empty())
+	var tabs: Array = BAG_TABS.filter(func(t: Array) -> bool: return str(t[0]) != "record" or RecordBook.has_any(world))
 	if not tabs.any(func(t: Array) -> bool: return str(t[0]) == bag_tab):
 		bag_tab = "gear"
 	var tx := 110.0
@@ -994,21 +997,23 @@ func _bag_runes(body: Rect2) -> void:
 			_socket(r, "rune", "", PackedStringArray(), 0.28)
 
 
-## 읽은 지하 기록(World.records_read) — 제목 · 읽은 곳 · 첫 줄. 올리면 전문.
+## 기록: 지금 하는 일의 일지 · 맡은 부탁 · 그날의 조각 · 찾은 글(새로 읽은 것부터 — RecordBook). 올리면 전문.
 func _bag_records(body: Rect2) -> void:
 	var y := body.position.y + 6.0
-	var keys: Array = world.records_read.keys()
+	y = _bag_journal(body, y)
 	y = _bag_favors(body, y)
 	y = _bag_frags(body, y)
-	if keys.is_empty():
+	var list := RecordBook.newest(world)
+	if list.is_empty():
 		return
-	_text_right(body.end.x, y + 2.0, "%d개" % keys.size(), 12, Color(UiKit.BONE_DIM, 0.7), UiKit.SANS_R)
-	y += 10.0
-	for key: String in keys:
-		var rec := _record(key)
-		if y + 58.0 > body.end.y:
-			_text_center(size.x * 0.5, y + 14.0, "… %d개 더" % (keys.size() - keys.find(key)), 12, Color(UiKit.BONE_DIM, 0.6))
-			break
+	_text(Vector2(body.position.x + 2.0, y + 14.0), "찾은 글", 15, UiKit.GOLD, UiKit.serif())
+	_text_right(body.end.x, y + 14.0, "%d개" % list.size(), 12, Color(UiKit.BONE_DIM, 0.7), UiKit.SANS_R)
+	y += 24.0
+	var vis := maxi(int((body.end.y - y - 18.0) / 60.0), 1)
+	var top := clampi(int(_scroll.get("record", 0)), 0, maxi(list.size() - vis, 0))   # 휠로 넘긴다
+	_scroll["record"] = top
+	for i in range(top, mini(top + vis, list.size())):
+		var rec: Dictionary = list[i]
 		var row := Rect2(body.position.x, y, body.size.x, 56.0)
 		var gr := Rect2(row.position + Vector2(2.0, 6.0), Vector2(44.0, 44.0))
 		_socket(gr, "record", "", PackedStringArray(), 0.6)
@@ -1018,8 +1023,28 @@ func _bag_records(body: Rect2) -> void:
 		if l.size() > 0:
 			_text(Vector2(gr.end.x + 12.0, y + 42.0), l[0] + ("…" if l.size() > 1 else ""), 12, Color(UiKit.BONE, 0.75))
 		draw_line(Vector2(body.position.x, y + 56.0), Vector2(body.end.x, y + 56.0), Color(0.36, 0.28, 0.18, 0.3), 1.0)
-		_hits.append([row, str(rec["title"]), PackedStringArray([str(rec["text"]), "— " + str(rec["place"])])])
+		_hits.append([row, str(rec["title"]), PackedStringArray([str(rec["text"]), str(rec["place"])])])
 		y += 60.0
+	if list.size() > vis:
+		_text_center(size.x * 0.5, y + 14.0, "%d~%d / %d" % [top + 1, top + vis, list.size()], 12, Color(UiKit.BONE_DIM, 0.6))
+
+
+## 방랑자의 일지 맨 위 한 편(지금 하는 일, 없으면 마지막에 끝낸 일). 올리면 온 글. 돌려주는 것 = 다음 줄 높이.
+func _bag_journal(body: Rect2, y: float) -> float:
+	var list := RecordBook.journal(world)
+	if list.is_empty():
+		return y
+	var e: Dictionary = list[0]
+	var top := y
+	_text(Vector2(body.position.x + 2.0, y + 14.0), str(e["title"]), 15, UiKit.GOLD, UiKit.serif())
+	y += 34.0
+	var last := str(e["text"]).get_slice("\n\n", str(e["text"]).get_slice_count("\n\n") - 1)
+	for l in UiKit.wrap_words(last, UiKit.SANS_R, 13, body.size.x - 14.0):
+		_text(Vector2(body.position.x + 10.0, y), l, 13, Color(UiKit.BONE, 0.85))
+		y += 19.0
+	_hits.append([Rect2(body.position.x, top, body.size.x, y - top), str(e["title"]), PackedStringArray(str(e["text"]).split("\n\n"))])
+	draw_line(Vector2(body.position.x, y - 6.0), Vector2(body.end.x, y - 6.0), Color(0.36, 0.28, 0.18, 0.5), 1.0)
+	return y + 6.0
 
 
 ## 맡은 부탁(g1.3.354): 이름과 지금 할 일 한 줄. 돌아가면 끝나는 것은 밝게. 돌려주는 것 = 다음 줄 높이.
@@ -1040,7 +1065,7 @@ func _bag_favors(body: Rect2, y: float) -> float:
 
 ## 「그날의 조각」 여덟 칸(g1.3.312, q_m04 뒤에 열림). 찾은 칸은 금빛 번호, 빈칸은 흐린 홈. 올리면 글. 돌려주는 것 = 다음 줄 높이.
 func _bag_frags(body: Rect2, y: float) -> float:
-	var list := world.quests.frags()
+	var list := RecordBook.pieces(world)
 	if list.is_empty():
 		return y
 	var got := 0
@@ -1054,27 +1079,12 @@ func _bag_frags(body: Rect2, y: float) -> float:
 	for i in list.size():
 		var f: Dictionary = list[i]
 		var r := Rect2(x + (s + gap) * i, y + 26.0, s, s)
-		_socket(r, "record" if f["got"] else "", str(f["title"]), PackedStringArray([str(f["text"])]), 0.95)
+		_socket(r, "record" if f["got"] else "", str(f["title"]), PackedStringArray([str(f["text"])] if str(f["side"]) == "" else [str(f["text"]), str(f["side"])]), 0.95)
 		if f["got"]:
 			draw_rect(r.grow(-2.0), Color(UiKit.GOLD, 0.75), false, 1.5)
 	var end := y + 26.0 + s + 12.0
 	draw_line(Vector2(body.position.x, end), Vector2(body.end.x, end), Color(0.36, 0.28, 0.18, 0.5), 1.0)
 	return end + 10.0
-
-
-func _record(key: String) -> Dictionary:
-	var out := {"title": "기록", "place": "", "text": ""}
-	var mid := key.get_slice("/", 0)
-	var rid := key.get_slice("/", 1)
-	var m := world.data.map(mid)
-	if m == null:
-		return out
-	out["place"] = m.name
-	for mk in m.markers_of("record"):
-		if str(mk.get("id", "")) == rid:
-			out["title"] = str(mk.get("title", "기록"))
-			out["text"] = str(mk.get("text", ""))
-	return out
 
 
 # ------------------------------------------------------------------ 스킬 창(g1.3.179)

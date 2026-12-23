@@ -52,6 +52,9 @@ const BALANCE: Dictionary = {
 		"crit_mul": "num:1..10",
 		"rune_max": "num:>0",
 		"rune_start": "num:>=0",
+		"hurt?": {"stagger": {"on": "bool", "ranks": "list:str", "frac": "num:0..1", "time": "num:0..3", "again": "num:0..60"},
+			"knock": {"on": "bool", "ranks": "list:str", "moves": "list:str", "fx": "list:str", "time": "num:0..5", "rise": "num:0..5",
+				"push": "num:0..10", "again": "num:0..60", "roll_after": "num:0..5", "rise_iframe": "num:0..3"}},
 	},
 	"dash": {
 		"dist": "num:0..30",

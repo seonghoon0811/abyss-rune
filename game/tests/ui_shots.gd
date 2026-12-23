@@ -152,7 +152,7 @@ func _run() -> void:
 		await _shot(str(hv[0]))
 	var recs := _world.data.map("dungeon_01").markers_of("record")
 	for i in mini(2, recs.size()):
-		_world.records_read["dungeon_01/" + str(recs[i]["id"])] = true
+		_world.texts_read["dungeon_01/" + str(recs[i]["id"])] = true
 	_hud.window.open("bag")
 	_hud.window.set("_mouse", Vector2(-1, -1))
 	for tab: String in ["rune", "record"]:

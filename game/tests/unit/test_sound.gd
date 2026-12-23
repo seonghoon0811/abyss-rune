@@ -328,6 +328,13 @@ func test_foe_body_fall_and_move() -> void:
 		check(sd.has_sound("enemy/move_" + str(SoundDirector.FOE_MOVE[kind])), "움직임 소리 " + kind)
 	check(sd.has_sound("enemy/fall_heavy"), "큰 몸 땅 울림")
 	check(sd.has_sound("enemy/dummy/attack"), "허수아비 공격 소리(전엔 없어 경고)")
+	# g1.3.463: 모든 적 종류가 빌리지 않은 제 목소리·공격 소리를 가짐(징발군 여섯 포함)
+	check(SoundDirector.VOICE_AS.is_empty(), "목소리 빌려 쓰기 없음")
+	for kind: String in SoundDirector.MATERIAL:
+		if kind == "dummy":
+			continue
+		for wh: String in ["vo_spot", "vo_attack", "vo_hurt", "vo_death", "attack"]:
+			check(sd.has_sound("enemy/%s/%s" % [kind, wh]), "제 소리 %s %s" % [kind, wh])
 	sd.queue_free()
 
 
@@ -390,7 +397,7 @@ func test_weapon_hits_and_hurt_kinds() -> void:
 ## 소리가 없던 소식들(g1.3.429): 표의 소리가 다 있고, 게임이 내는 소식 가운데 표에도 match에도 없는 것이 남지 않는다
 ## (일부러 소리를 안 내는 소식은 SILENT_OK에 이유와 함께).
 const SILENT_OK := ["enemies_spawned", "enemy_say", "enemy_windup", "exit_near", "flag_set", "places_changed", "loot_gone",
-	"quest_line_end", "arena_reset", "horde_end", "beam_tick"]   # beam_tick = 빛줄기 켜진 동안 매 칸(켜짐·꺼짐 소리가 따로)
+	"quest_line_end", "arena_reset", "horde_end", "beam_tick", "foe_cue"]   # beam_tick = 빛줄기 켜진 동안 매 칸(켜짐·꺼짐 소리가 따로), foe_cue = 몸짓만(소리는 troop_horn·troop_draw·troop_form이 냄)
 
 
 func test_every_event_has_a_sound() -> void:

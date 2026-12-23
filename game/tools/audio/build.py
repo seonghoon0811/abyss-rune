@@ -21,7 +21,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import bank  # noqa: E402
 
-MODULES = [m for m in ["r_hero", "r_skills", "r_enemy", "r_world", "r_ui", "r_music", "r_foes", "r_abbey", "r_life", "r_reach", "r_bossrule", "r_place", "r_foe_body", "r_combat2", "r_events"] if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), m + ".py"))]
+MODULES = [m for m in ["r_hero", "r_skills", "r_enemy", "r_world", "r_ui", "r_music", "r_foes", "r_abbey", "r_life", "r_reach", "r_bossrule", "r_place", "r_foe_body", "r_combat2", "r_events", "r_levy"] if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), m + ".py"))]
 
 
 def load_all():

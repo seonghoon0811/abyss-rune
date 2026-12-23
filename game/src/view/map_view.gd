@@ -3462,6 +3462,8 @@ func _npc(pr: Dictionary) -> void:
 	npcs.append(cm)
 	if pr.has("carry"):
 		work.add(npcs.size() - 1, pr)
+	if pr.has("rounds"):
+		rounds.add(npcs.size() - 1, pr)
 
 
 var _loops: Dictionary = {}   ## 사람 번호 → [가운데 x, y, 반지름, 빠르기, 시작 각](둘레를 도는 아이, g1.3.202)
@@ -3554,6 +3556,7 @@ static func _low(clip: String) -> bool:
 # ------------------------------------------------------------------ 반응(NpcReact)이 묻는 것
 var react := NpcReact.new(self)
 var work := NpcWork.new(self)
+var rounds := NpcRounds.new(self)
 
 
 func npc_src(i: int) -> Dictionary:
@@ -3579,7 +3582,7 @@ func is_moved(i: int) -> bool:
 
 
 func strolling(i: int) -> bool:
-	return _strolls.has(i) and bool((_strolls[i] as Dictionary).get("going", false))
+	return rounds.walking(i) or (_strolls.has(i) and bool((_strolls[i] as Dictionary).get("going", false)))
 
 
 func home_of(i: int) -> Vector2:
@@ -3776,7 +3779,7 @@ func tick_npcs(focus: Vector3) -> void:
 		var routine := _npc_routine[i]
 		if near and react.tick(i, Vector2(focus.x, focus.z), now, clampf(get_process_delta_time(), 0.0, 0.05)):
 			continue
-		if not near or i == _talk_i or i == _talk_back or work.tick(i, clampf(get_process_delta_time(), 0.0, 0.05)) or _stroll(i, clampf(get_process_delta_time(), 0.0, 0.05)) or routine.size() < 2:
+		if not near or i == _talk_i or i == _talk_back or work.tick(i, clampf(get_process_delta_time(), 0.0, 0.05)) or rounds.tick(i, clampf(get_process_delta_time(), 0.0, 0.05)) or _stroll(i, clampf(get_process_delta_time(), 0.0, 0.05)) or routine.size() < 2:
 			continue
 		if _npc_next[i] <= 0.0:
 			_npc_next[i] = now + _npc_rng.randf_range(4.0, 12.0)
@@ -3990,7 +3993,7 @@ func _stroll_plan(i: int) -> Dictionary:
 	var n := LifeMoves.seed_of(pr)
 	if nav == null or n % 100 >= STROLL_SHARE or not str(pr.get("anim", "idle")) in ["idle", "look_around", "fold_arms", "talk", "tired"]:
 		return {}
-	for key: String in ["talk", "after", "until", "group", "loop", "walks", "who", "set", "hold", "carry"]:
+	for key: String in ["talk", "after", "until", "group", "loop", "walks", "who", "set", "hold", "carry", "rounds"]:
 		if str(pr.get(key, "")) != "":
 			return {}
 	var home := Vector2(npcs[i].position.x, npcs[i].position.z)

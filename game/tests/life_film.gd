@@ -68,10 +68,10 @@ func _game() -> void:
 	view.call("_clear_enemy_views")
 	var cmd := PlayerCmd.new()
 	(main.get("router") as InputRouter).override_cmd = cmd
+	var g := Growth.new(world.data.balance["growth"], world.data.class_id)
+	g.set_open_all(false)   # 저절로 나가는 기술(도는 칼)이 사람을 가리지 않게
+	world.player.set_growth(g)
 	if _tale:
-		var g := Growth.new(world.data.balance["growth"], world.data.class_id)
-		g.set_open_all(false)
-		world.player.set_growth(g)
 		Prologue.begin(world)
 	if _map != "":
 		world.load_map(_map)
