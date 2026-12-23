@@ -370,7 +370,7 @@ def eaten():
 def crack():
     """땅의 균열(길이 7m, x 방향). 아래층으로 내려가는 틈과 작은 심연 바닥에 쓴다(world_kit의 옛 판을 대신한다).
     바닥 면이 땅속을 가리므로 구덩이를 파는 대신 둘레 암반이 밀려 올라와 바깥으로 넘어간 모양으로 만들고,
-    틈 안은 거의 검게, 빛은 가장 깊은 가운데에 끊겨서만 비친다. 틈의 휜 줄은 map_view._rift_flames와 같은 식이라 바꾸면 함께 고칠 것."""
+    틈 안은 거의 검다. 빛나는 판을 깔지 않는다(분홍 종이로 읽힌다). 빛은 틈의 결정과 _rift_flames가 맡는다. 틈의 휜 줄은 map_view._rift_flames와 같은 식이라 바꾸면 함께 고칠 것."""
     p, g = Piece(), random.Random(107)
 
     def mid(t):
@@ -383,9 +383,7 @@ def crack():
             e = 0.0 if i in (0, n) else 1.0
             rows.append((Vector((x, y - w * k * e * g.uniform(1 - jag, 1 + jag), z)), Vector((x, y + w * k * e * g.uniform(1 - jag, 1 + jag), z))))
         p.sheet(lambda u, v: rows[round(u * n)][0].lerp(rows[round(u * n)][1], v), n, 1, mat)
-    strip(.02, .98, 1.15, .03, "mono_core", 24, .12)
-    for t0, t1 in ((.22, .4), (.44, .58), (.63, .8)):
-        strip(t0, t1, .24, .05, "rift_glow", 7, .5)
+    strip(.02, .98, 1.15, .03, "rift_void", 24, .12)
     for side in (-1, 1):
         t = .0
         while t < 1:
@@ -402,7 +400,7 @@ def crack():
     for t, side, ln in ((.2, 1, .5), (.27, -1, .9), (.36, 1, .7), (.5, -1, .55), (.62, 1, 1.05), (.67, 1, .6), (.78, -1, .75)):
         x, y, w = mid(t)
         shard(p, (x, y + side * w * .85, .0), ln, .1 + ln * .05, g.uniform(18, 40), 90 * side + g.uniform(-30, 30), "crystal_violet", seed=int(t * 100))
-    p.save("rift_crack")
+    p.save("rift_crack", both=("rift_void",))
 
 
 def shell():

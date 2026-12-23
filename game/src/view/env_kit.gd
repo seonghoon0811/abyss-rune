@@ -155,6 +155,7 @@ const MATS := {
 	# 세계 넓히기(tools/assets/world_kit.py, g1.3.61): 약탈단 쇠·작은 심연(뒤틀린 룬 = 탁한 자주 #9a5a86, 아트 규칙 0-4)
 	"iron_dark": {"color": Color(0.28, 0.27, 0.28), "metal": 0.55, "rough": 0.55},
 	"crystal_violet": {"shader": "rune_crystal", "energy": 0.9, "body": Color(0.06, 0.025, 0.06), "glow": Color(0.68, 0.38, 0.6)},   # g1.3.85: 분홍기 → 탁한 자주(#9a5a86 쪽)
+	"rift_void": {"color": Color(0.012, 0.006, 0.014), "flat": true, "dark_ok": true},   # 땅의 균열 속: 거의 검다
 	"rift_glow": {"color": Color(0.2, 0.08, 0.18), "emit": Color(0.64, 0.36, 0.56), "energy": 1.9},   # g1.3.85: 탁한 자주 쪽으로
 	"void_black": {"color": Color(0.0, 0.0, 0.0), "rough": 1.0, "dark_ok": true},
 	# 잿불 야영지 2판(tools/assets/camp_kit2.py, g1.3.77): 폐허에서 걷어 온 판돌 기와 · 지붕을 기운 고대 합금 판(집 안에 들면 옅게) · 쪽지·빨래 천
@@ -647,6 +648,9 @@ func named(mat_name: String) -> Material:
 			sm.emission_enabled = true
 			sm.emission = d["emit"]
 			sm.emission_energy_multiplier = float(d.get("energy", 1.0))
+		if bool(d.get("flat", false)):   # 빛을 받지 않는 어둠: 바로 위 불빛에 매끈한 판이 잿빛으로 떴다
+			sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			sm.disable_fog = true
 		if bool(d.get("hidden", false)):
 			sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			sm.albedo_color = Color(0, 0, 0, 0)
