@@ -164,7 +164,7 @@ func _draw() -> void:
 		var r := vs.y * (0.25 + 0.1 * float(k))
 		draw_circle(Vector2(vs.x * 0.5, vs.y * 1.05), r, Color(1.0, 0.55, 0.2, 0.018))
 	UiKit.draw_title(self, vs.x * 0.5, _card_rect(0).position.y - 64.0, "누구의 빛으로 걷는가", 34, UiKit.GOLD)
-	var sub := "손 기술은 레벨로, 그릇 룬은 탐험으로 얻는다"
+	var sub := "손 기술은 레벨로, 자동 룬은 탐험으로 얻는다"
 	var sw := UiKit.SANS_R.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
 	UiProbe.ds(self, UiKit.SANS_R, Vector2(vs.x * 0.5 - sw * 0.5, minf(_card_rect(0).end.y + 34.0, vs.y - 12.0)), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, UiKit.BONE_DIM)
 	_skill_hot.clear()
@@ -226,7 +226,7 @@ func _draw_card(i: int) -> void:
 		UiProbe.ds(self, UiKit.SANS_R, Vector2(r.position.x + 28.0 * k, y), line, HORIZONTAL_ALIGNMENT_LEFT, -1, int(14 * k), UiKit.BONE)
 		y += 21.0 * k
 	y += 8.0 * k
-	_row(r, y, k, "무기", "%s · 그릇: %s" % [WEAPON_NAME.get(str(info.get("weapon", "")), "-"), str(info.get("vessel", ""))])
+	_row(r, y, k, "무기", "%s · 자동 룬 자리: %s" % [WEAPON_NAME.get(str(info.get("weapon", "")), "-"), str(info.get("vessel", ""))])
 	y += 30.0 * k
 	# 스킬 이름(Q W E R F) + 자동 룬 — 직업의 결을 글로도
 	for j in range(1, SKILL_KEYS.size()):
@@ -238,7 +238,7 @@ func _draw_card(i: int) -> void:
 		UiProbe.ds(self, UiKit.SANS, Vector2(r.position.x + 34.0 * k, y), str(KEY_LABEL[j]), HORIZONTAL_ALIGNMENT_LEFT, -1, int(13 * k), AMBER)
 		UiProbe.ds(self, UiKit.SANS_R, Vector2(r.position.x + 62.0 * k, y), _skill_name(cid, str(SKILL_KEYS[j])), HORIZONTAL_ALIGNMENT_LEFT, -1, int(14 * k), UiKit.GOLD if hot else UiKit.BONE)
 		var rn := _skill_rune(cid, str(SKILL_KEYS[j]))
-		if rn != "":   # 새기는 룬 글자를 이름 옆에 작게
+		if rn != "":   # 새기는 룬 기술을 이름 옆에 작게
 			var nw := UiKit.SANS_R.get_string_size(_skill_name(cid, str(SKILL_KEYS[j])), HORIZONTAL_ALIGNMENT_LEFT, -1, int(14 * k)).x
 			UiProbe.ds(self, UiKit.SANS_R, Vector2(r.position.x + 70.0 * k + nw, y), "「%s」" % rn, HORIZONTAL_ALIGNMENT_LEFT, -1, int(12 * k), UiKit.BONE_DIM)
 		y += 21.0 * k

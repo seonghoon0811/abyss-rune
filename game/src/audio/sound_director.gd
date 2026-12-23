@@ -257,16 +257,37 @@ func setup(w: World, v: WorldView, h: Hud) -> void:
 	apply_volumes()
 
 
-## 소리 파일을 모두 미리 불러 둔다(싸움 중 처음 울릴 때 멈칫하지 않게). 불러오는 화면에서 부른다.
-func preload_all(progress: Callable = Callable()) -> void:
-	var ids := bank.keys()
-	var n := 0
-	for id: String in ids:
-		for path: String in (bank[id] as Dictionary)["files"]:
-			_stream(path, bool((bank[id] as Dictionary).get("loop", false)))
-		n += 1
-		if progress.is_valid() and n % 40 == 0:
-			progress.call(float(n) / ids.size())
+## 소리 파일을 노는 동안 뒤에서 조금씩 모두 읽어 둔다(g1.3.475): 처음 울리는 소리를 그 자리에서 디스크에서 읽으면
+## 느린 디스크에서 그 프레임이 멈칫한다. 한 프레임에 READ_AHEAD개까지만 맡기고, 다 읽힌 것만 받는다(기다리지 않음).
+const READ_AHEAD := 4
+var _ahead_files: Array = []       ## 아직 안 맡긴 것 [경로, 되풀이]
+var _ahead_wait: Array = []        ## 뒤에서 읽는 중인 것 [경로, 되풀이]
+var _ahead_listed := false
+
+
+func _tick_read_ahead() -> void:
+	if not _ahead_listed:
+		_ahead_listed = true
+		if DisplayServer.get_name() == "headless" or OS.has_feature("web"):   # 시험은 소리를 안 내고, 웹판은 실이 없다
+			return
+		for id: String in bank:
+			var e: Dictionary = bank[id]
+			for path: String in e["files"]:
+				_ahead_files.append([path, bool(e.get("loop", false))])
+		_ahead_files.reverse()   # 뒤에서 꺼낸다
+	for i in range(_ahead_wait.size() - 1, -1, -1):
+		var w: Array = _ahead_wait[i]
+		if ResourceLoader.load_threaded_get_status(w[0]) != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			var s := ResourceLoader.load_threaded_get(w[0]) as AudioStream
+			_ahead_wait.remove_at(i)
+			if s != null and not _streams.has(w[0]):
+				if s is AudioStreamOggVorbis:
+					(s as AudioStreamOggVorbis).loop = w[1]
+				_streams[w[0]] = s
+	while _ahead_wait.size() < READ_AHEAD and not _ahead_files.is_empty():
+		var f: Array = _ahead_files.pop_back()
+		if not _streams.has(f[0]) and ResourceLoader.load_threaded_request(f[0]) == OK:
+			_ahead_wait.append(f)
 
 
 func _make_buses() -> void:
@@ -304,7 +325,9 @@ func _make_buses() -> void:
 func _stream(path: String, loop: bool) -> AudioStream:
 	if _streams.has(path):
 		return _streams[path]
+	var t0 := Time.get_ticks_usec()
 	var s: AudioStream = load(path)
+	HitchLog.add(&"소리 읽기", t0)
 	if s is AudioStreamOggVorbis:
 		(s as AudioStreamOggVorbis).loop = loop
 	_streams[path] = s
@@ -1664,6 +1687,7 @@ func tick(delta: float, paused: bool) -> void:
 	for p: Node in _playing_id.keys():
 		if not is_instance_valid(p) or not (p as Variant).playing:
 			_playing_id.erase(p)
+	_tick_read_ahead()
 	_tick_ui()
 	if view == null or view.player_view == null:
 		return

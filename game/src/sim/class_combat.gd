@@ -870,6 +870,7 @@ func add_zone(p: Dictionary, at: Vector2, src: String, key: StringName, dir := V
 		"vuln": float(p.get("vuln", 0.0)), "ward_k": float(p.get("ward_k", 0.0)), "glyph": str(p.get("glyph", "")),
 		# 덫(g1.3.189 바람 덫): arm초 뒤부터 적이 r m 안에 들면 터져 snap 판정(둘레 피해 + 묶음) 하고 사라짐. max = 같은 종류 최대 수
 		"snap": p.get("snap", {}), "arm": float(p.get("arm", 0.0)),
+		"form": str(p.get("form", "")),   # 「다른 기술」이 된 변화의 장판(FormFx가 그림)
 		"elem": str(p.get("elem", "")),   # 룬 변형 속성(g1.3.194): 장판 빛 색
 		# 기술 진화·룬 변화(g1.3.195): main 기술의 주 장판 · ref_mul 룬 변화 기준 배 · fam_zone 룬 변화가 남긴 장판 ·
 		# rune_ps 안에 서면 초당 룬빛(큰 봉화) · haste 안에서 빨라짐(바람길) · chain 하나가 터지면 이어진 덫 모두 ·
@@ -974,7 +975,7 @@ func add_zone(p: Dictionary, at: Vector2, src: String, key: StringName, dir := V
 	zones.append(z)
 	w.events.push(&"zone_add", {"id": z["id"], "zkind": z["kind"], "glyph": z["glyph"], "pos": at, "r": z["r"], "time": z["time"],
 		"skey": key, "elem": z["elem"], "small": z["small"], "haste": z["haste"] > 0.0, "fam": z["fam_zone"],
-		"length": z["length"], "dir": dir, "posts": (z["post_at"] as Array).duplicate()})   # 긴 틈 · 돌기둥(양손도끼)
+		"length": z["length"], "dir": dir, "posts": (z["post_at"] as Array).duplicate(), "form": str(z.get("form", ""))})   # 긴 틈 · 돌기둥(양손도끼)
 	if p.get("jolt") is Dictionary:   # 벼락: 새긴 문자에서 번개가 둘레 적에게 뜀
 		staff.jolt(at, p["jolt"], key, src)
 	return z

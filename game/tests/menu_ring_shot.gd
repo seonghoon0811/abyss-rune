@@ -59,9 +59,13 @@ func _run() -> void:
 		g.note_foe("husk", "", "normal")
 	for i in 6:
 		g.note_foe("beast", "", "elite")
-	g.note_foe("brute", "밤을 우는 것", "named")
+	g.note_foe("beast_alpha", "밤을 우는 것", "named", "beast_howler")
+	g.note_foe("husk", "맷돌을 멘 도르", "named", "abbey_dor")
 	g.note_foe("warden", "묘역의 문지기", "boss")
 	var w: World = _main.get("world")
+	for cls: String in ["berserker", "hunter"]:
+		var u: Dictionary = (w.data.balance["gear"]["uniques"][cls] as Array)[0]
+		g.relics[str(u["id"])] = {"name": str(u["name"]), "slot": str(u["slot"])}
 	var keys: Array = (w.data.records.get("texts", {}) as Dictionary).keys()
 	var stele := keys.filter(func(k: String) -> bool: return k.contains("stele"))
 	for k: String in keys.slice(0, 5) + stele.slice(0, 2):

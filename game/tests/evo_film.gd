@@ -48,6 +48,8 @@ func _run() -> void:
 		rig.set("_zoom_min", 0.5)
 		rig.set("zoom", 0.5)
 		(_main.get("hud") as CanvasLayer).visible = false
+	if "--nohud" in OS.get_cmdline_user_args():   # 전후 비교 그림: 같은 거리에서 막대·글만 끔
+		(_main.get("hud") as CanvasLayer).visible = false
 	var stand := _open_spot(12.0)
 	_world.auto_on = false
 	var lines := FileAccess.get_file_as_string(_list).split("\n", false)

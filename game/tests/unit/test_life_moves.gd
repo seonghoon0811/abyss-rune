@@ -235,7 +235,7 @@ func test_tools_fit_the_hands() -> void:
 				cm.tool.tick(1.0 / 15.0)
 				var t := cm.tool.global_transform
 				check(t.is_finite(), clip)
-				if WorkTool.KINDS[kind]["way"] == "one":
+				if WorkTool.KINDS[kind].has("one"):
 					worst = maxf(worst, t.origin.distance_to(cm.tool._r.global_position))
 					low = minf(low, (t * Vector3(0, -0.32, 0.3)).y)
 					continue
@@ -247,6 +247,35 @@ func test_tools_fit_the_hands() -> void:
 			check(worst < 0.16, "%s %s 자루에서 손까지 %.2f" % [kind, clip, worst])
 			check(low > -0.12, "%s %s 땅속으로 %.2f" % [kind, clip, low])
 		map.free()
+
+
+## 일하는 동안 손목이 사람 범위 안에서만 꺾이고(넘으면 팔에 마디가 하나 더 있는 것처럼 보인다), 팔만이 아니라 골반과 등도 움직인다.
+func test_work_uses_the_whole_body() -> void:
+	for clip: String in ["l_mine", "l_chop", "l_shovel", "l_sweep", "l_rake", "l_saw", "l_forge"]:
+		var cm := CharacterModel.new()
+		(Engine.get_main_loop() as SceneTree).root.add_child(cm)
+		cm.setup(false, "npc_m", "")
+		cm.anim.active = true
+		cm.play(clip, 0.0)
+		var sk := cm.skeleton
+		var bent := 0.0
+		var hips := AABB(sk.get_bone_pose_position(sk.find_bone("pelvis")), Vector3.ZERO)
+		var chest := AABB()
+		for k in 90:
+			cm.anim.advance(1.0 / 30.0)
+			if k < 3:
+				continue
+			for s: String in ["l", "r"]:
+				var hand := sk.get_bone_global_pose(sk.find_bone("hand_" + s))
+				var low := sk.get_bone_global_pose(sk.find_bone("lowerarm_" + s)).origin
+				bent = maxf(bent, rad_to_deg(hand.basis.y.angle_to(hand.origin - low)))
+			var hip := sk.get_bone_global_pose(sk.find_bone("pelvis")).origin
+			var top := sk.get_bone_global_pose(sk.find_bone("spine_03")).origin
+			hips = AABB(hip, Vector3.ZERO) if k == 3 else hips.expand(hip)
+			chest = AABB(top, Vector3.ZERO) if k == 3 else chest.expand(top)
+		check(bent < 60.0, "%s 손목 %.0f°" % [clip, bent])
+		check(hips.size.length() > 0.04 and chest.size.length() > 0.07, "%s 골반 %.2f 가슴 %.2f" % [clip, hips.size.length(), chest.size.length()])
+		cm.free()
 
 
 ## 할 자리를 옮겨 다니는 사람: 모든 자리에서 그 일을 하고, 뛰지 않고 걸어 옮기며, 놀라 달아났다 와도 이어서 돈다.

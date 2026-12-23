@@ -84,7 +84,7 @@ func _film(stand: Vector2, ahead: Vector2, f: PackedStringArray) -> void:
 	var pl := _world.player
 	var g := pl.growth
 	g.set_open_all(false)
-	pl.set_level(30, 0.0)
+	pl.set_level(60, 0.0)
 	pl.place(stand)
 	pl.hp_max = 99999.0
 	pl.hp = 99999.0
@@ -100,6 +100,7 @@ func _film(stand: Vector2, ahead: Vector2, f: PackedStringArray) -> void:
 	g.mods[sid] = stones
 	pl.equip_skill(&"skill_w", sid)
 	pl.rebuild_skills()
+	g.path = str((pl.skills.get(&"skill_w", {}) as Dictionary).get("path", ""))   # 전직 기술은 그 갈래여야 쓴다
 	if str((pl.skills.get(&"skill_w", {}) as Dictionary).get("id", "")) != sid:
 		push_error("기술을 못 끼움: " + sid)
 	var reach := float(f[5])
@@ -119,6 +120,7 @@ func _film(stand: Vector2, ahead: Vector2, f: PackedStringArray) -> void:
 	_hand.queue([["wait", 0.9], ["key", "skill_w"], ["wait", 99.0]])
 	var dt := 1.0 / FPS
 	var i := -1
+	var idle := 0
 	var took := Time.get_ticks_msec()
 	var frames := int(float(f[6]) * FPS)
 	while i < frames:
@@ -127,6 +129,10 @@ func _film(stand: Vector2, ahead: Vector2, f: PackedStringArray) -> void:
 		RenderingServer.render_loop_enabled = _only.is_empty() or (i + 1) in _only   # 안 쓰는 장은 그리지 않아 빨리 넘긴다
 		await process_frame
 		if i < 0 and pl.act != Player.Act.SKILL:
+			idle += 1
+			if idle > int(6.0 * FPS):
+				push_error("기술이 안 나감: " + sid)
+				break
 			continue
 		i += 1
 		if _only.is_empty() or i in _only:

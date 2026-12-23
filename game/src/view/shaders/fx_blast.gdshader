@@ -70,5 +70,4 @@ void fragment() {
 	vec3 sm = smoke * (0.35 + 1.5 * s.b * s.b);
 	ALBEDO = fx_space(sm * a + fire) * fade;
 	ALPHA = a * fade;
-	PREMUL_ALPHA_FACTOR = 1.0;
 }

@@ -6534,11 +6534,12 @@
     -9.33
    ],
    "body": "npc_smith",
-   "anim": "hammer",
+   "anim": "l_forge",
    "face": -151.5,
    "r": 0.4,
    "h": 1.8,
    "phase": 0.0,
+   "hold": "hammer",
    "tint": [
     1.0,
     0.72,

@@ -179,7 +179,7 @@ func _sync_projectiles(alpha: float, dt: float) -> void:
 		var id := int(pr["id"])
 		seen[id] = true
 		var style := str(pr["style"])
-		if style.begins_with("glyph"):
+		if style.begins_with("glyph") or style.begins_with("form_"):
 			continue   # 날아가는 룬 문자는 RuneGlyphFx가 그린다(칼이 새긴 글자 그대로)
 		if not _proj.has(id):
 			var n := _make_proj(style)
@@ -400,6 +400,8 @@ func _trail(style: String, rec: Dictionary, at: Vector3, fwd: Vector3, _dt: floa
 func _sync_zones(dt: float) -> void:
 	var seen := {}
 	for z: Dictionary in world.combat.zones:
+		if str(z.get("form", "")) != "":   # FormFx가 그린다
+			continue
 		var id := int(z["id"])
 		seen[id] = true
 		if not _zones.has(id):
@@ -640,7 +642,7 @@ func _free_zone(rec: Dictionary) -> void:
 
 func on_event(e: Dictionary) -> void:
 	var est := str(e.get("style", ""))
-	if est.begins_with("glyph") or (not active() and not est in BLADE_STYLES):
+	if est.begins_with("glyph") or est.begins_with("form_") or (not active() and not est in BLADE_STYLES):
 		return
 	if est in BLADE_STYLES:
 		_blade_event(e, est)
@@ -801,6 +803,8 @@ func on_event(e: Dictionary) -> void:
 
 ## 직업 스킬 판정 순간의 큰 연출(바닥에 남는 것·화살은 따로 그린다 — 여기는 판정 자리의 충격만).
 func _on_skill_strike(e: Dictionary) -> void:
+	if e.has("form_drawn"):
+		return
 	var key: StringName = e["key"]
 	var aim: Vector2 = e.get("aim", e["pos"])
 	var at := Vector3(aim.x, 0, aim.y)
@@ -991,7 +995,7 @@ func _tick_arts(dt: float) -> void:
 	var tip := player_view.model.bow_tip()
 	var fwd := Vector3(pl.skill_dir.x, 0, pl.skill_dir.y)
 	_art_acc += dt
-	match pl.skill_id:
+	match pl.look_id():
 		&"maenun":
 			if t >= 0.3 and t < 1.0:
 				var k := clampf((t - 0.3) / 0.45, 0.0, 1.0)
