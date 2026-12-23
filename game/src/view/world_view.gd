@@ -1525,6 +1525,9 @@ func _render_shadows() -> void:
 			if an.is_visible_in_tree() and an.kind != "crow":
 				var f := Vector2(an.global_basis.z.x, an.global_basis.z.z).normalized() * 0.5   # 앞 = 몸의 +z(g1.3.285: 옆으로 깔려 발밑에 검은 얼룩으로 보였다)
 				_shadows.add(-an.get_instance_id(), an.global_position, an.global_position.y, 0.5, 1.0, f)
+	for cm: CharacterModel in (map_view.laid if map_view != null else []):
+		if cm.is_visible_in_tree():
+			CrewView.shade_lying(_shadows, cm)
 	crew_view.shade(_shadows)
 	_shadows.finish()
 

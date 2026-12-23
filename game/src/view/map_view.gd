@@ -38,6 +38,7 @@ const ROAD_SHADER := preload("res://src/view/shaders/road.gdshader")
 const LAMP_LIGHT := Color(1.0, 0.74, 0.46)              ## 룬 등불 빛(안전한 원) — 흰빛이 아닌 따뜻한 등잔 빛
 const LANTERN_AT := Vector3(0.64, 1.9, 0.0)              ## 룬 등불 모델 속 등 자리(camp_kit.LANTERN_AT)
 ## 땅에 붙은 낮은 것: 그림자를 그려도 거의 안 보여서 그림자 그리기에서 뺀다(그림자 비용 약 10%).
+var laid: Array[CharacterModel] = []   ## 숨진 채 누운 사람(바닥 그림자는 WorldView가 넣는다)
 var npcs: Array[CharacterModel] = []   ## 야영지 사람들(tick_npcs가 거리로 켜고 끔)
 var _npc_on: Array[bool] = []      ## 보여도 되는 사람인가(거점 해방 뒤에 오는 사람은 처음엔 false, g1.3.70)
 var animals: Array[CampAnimal] = []   ## 야영지 짐승(g1.3.91, 지도 데이터 props m="animal") — 사람처럼 가까이만 움직임
@@ -3526,6 +3527,11 @@ const NEAR := 11.0   ## 이 안에 있는 사람끼리는 얼굴·머리 모양�
 func _npc(pr: Dictionary) -> void:
 	var cm := dress(pr, self)
 	var anim_name := str(pr.get("anim", "idle"))
+	if anim_name.begins_with("death"):   # 숨진 사람(광산의 셋): 쓰러진 끝 자세로 머물고, 둘레 사람의 반응·혼잣말에 끼지 않는다
+		cm.play(anim_name, 0.0, 30.0)
+		laid.append(cm)
+		_hold_props.append([cm, pr])
+		return
 	var child := str(pr.get("body", "npc_m")).begins_with("npc_child")
 	var routine := PackedStringArray([anim_name])
 	for a: Variant in pr.get("routine", []):

@@ -356,6 +356,19 @@ def story_npcs(lamp=(27.0, -6.5), road=()):
     return out
 
 
+def mine_four():
+    """2막 「깊이 판 자리」(q_m05b) 뒤: 셋째 갱도에서 살아 나온 넷. 풀려난 사람 곁에서 큰불을 보고 앉는다. 막지 않음(r 없음)."""
+    fire = (-14.6, -11.0)
+    out = [npc('npc_f', 'sit_ground', (-15.4, -4.5), fire, tint=[.52, .48, .44], after='q_m05b', name='셋째 갱도의 광부', talk='third_miner', lines=['밝은 데는 아직 눈이 시려요.']),
+           npc('npc_m2', 'sit_ground', (-14.0, -5.0), fire, tint=[.47, .47, .46], routine=['tired'], after='q_m05b', name='셋째 갱도의 광부', lines=['물맛이 이렇게 좋은 줄 몰랐소.']),
+           npc('npc_m4', 'sit_ground', (-16.0, -6.1), fire, tint=[.5, .46, .42], routine=['tired'], after='q_m05b', name='셋째 갱도의 광부', lines=['자다가도 숨소리가 들려서 깨요.']),
+           npc('npc_f3', 'tired', (-13.9, -6.8), (-16.0, -5.6), tint=[.46, .48, .5], routine=['look_around'], after='q_m05b', name='셋째 갱도의 광부', lines=['루벤, 이드, 사라요. 다 적으셨죠?'])]
+    for d in out:
+        d.pop('r', None)
+        d['wild'] = True
+    return out
+
+
 def cart_crew():
     """수레를 끌고 온 넷(g1.3.466): 프롤로그가 끝나면(pro_woke) 야영지에 남는다. 몸·옷 색은 data/prologue.json의 cast 그대로라 불가에서 깨어난 장면과 이어진다.
     막지 않음(r 없음). 프롤로그를 안 겪은 저장에는 안 보인다."""
@@ -490,7 +503,7 @@ def camp_npcs():
             lines=['어디서 왔어? …아니, 말 안 해도 돼.', '균열에 내려갔다 온 사람은 말을 잘 안 하더라.']),
         # g1.3.70 거점 해방(디아블로4 거점 → 우리 '잿불 야영지 재정착'): 되찾은 곳에서 풀려난 사람이 야영지로 와 자리를 잡는다.
         # 목책 = 룬 사슬에 묶였던 둘(story_npcs), 광산 = 대장간 곁 광부, 발굴지 = 기록관과 이야기하는 발굴꾼.
-        npc('npc_m2', 'fold_arms', (-19.3, -24.6), (-20.3, -25.9), phase=0.5, routine=['look_around', 'tired'], tint=[0.48, 0.46, 0.44],
+        npc('npc_m2', 'fold_arms', (-21.4, -23.2), (-23.2, -24.6), phase=0.5, routine=['look_around', 'tired'], tint=[0.48, 0.46, 0.44],
             look=[0.8, 0.72, 0.66, 0.35, 0.33, 0.32], size=1.04, after='z9', name='풀려난 광부', talk='freed_miner',
             lines=['모르크가 할당량을 두 배로 올렸지. 그 밑이 열렸어.', '광산 밑 균열에선 결정이 자라는 소리가 나.']),
         npc('npc_dig', 'talk', (stele[0] + 0.2, stele[1] + 1.5), (stele[0] + 1.25, stele[1] + 0.35), phase=1.1,   # 비석 곁에서 해독가와 마주 봄

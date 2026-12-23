@@ -130,6 +130,23 @@ func test_hunter_fan_hits_crowd() -> void:
 	check(hit.size() >= 4, "갈래 화살 다섯 대가 앞 무리를 맞힘 (%d)" % hit.size())
 
 
+## 갈래바람 화살은 줄지어 선 적 둘을 꿰뚫고 셋째에 박힌다(넷째는 안 맞음).
+func test_hunter_fan_pierces_two() -> void:
+	var w := _world("hunter")
+	w.player.equip_skill(&"skill_q", "bitsal")
+	var p := w.player.pos
+	var row: Array[Enemy] = []
+	for i in 4:
+		row.append(_dummy(w, p + Vector2(5.0 + 2.0 * i, 0.0)))
+	var evs := _run(w, _cmd(p + Vector2(12, 0), &"skill_q"), 1.2)
+	var hit := {}
+	for e in evs:
+		if e["kind"] == &"hit" and e.get("skill", &"") == &"skill_q":
+			hit[int(e["id"])] = true
+	check(hit.has(row[0].id) and hit.has(row[1].id) and hit.has(row[2].id), "앞의 셋이 맞음 (%d)" % hit.size())
+	check(not hit.has(row[3].id), "넷째는 안 맞음")
+
+
 func test_flare_lights_dark_and_slows() -> void:
 	var w := _world("hunter")
 	w.player.equip_skill(&"skill_w", "hwae")   # g1.3.191부터 기본 W = 빗살

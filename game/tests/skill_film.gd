@@ -124,7 +124,7 @@ func _run() -> void:
 				for d: Vector2 in [side * 5.0, -ahead * 5.0, ahead * 4.0 - side * 3.0]:
 					steps += [["key", str(c[0])], ["drag", d.x, d.y, 1.4], ["wait", 0.5]]
 			else:
-				steps += [["equip", str(c[0]), str(c[1])], _mv(ahead * 1.5 + sway), ["wait", 0.45], ["key", str(c[0])], ["wait", 2.4]]
+				steps += [["equip", str(c[0]), str(c[1])], _mv(ahead * 1.5 + sway), ["wait", 0.45], ["aim", (ahead * 4.0 - sway).x, (ahead * 4.0 - sway).y], ["key", str(c[0])], ["wait", 2.4]]
 			k += 1
 	elif _runs:
 		steps += [_mv(ahead * 7.0), ["wait", 0.55], _mv(side * 4.5 + ahead * 2.0), ["wait", 1.6], ["wait", 0.5],
