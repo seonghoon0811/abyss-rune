@@ -109,7 +109,7 @@ static func _hit(w: World, t: Dictionary, p: Vector2, at: float) -> bool:
 			if absf(float(t["left"]) + STEP * 0.5 - at) > STEP * 0.75:
 				return false
 			var e: Enemy = t["e"]
-			var body := e.pos + e.attack_dir * (e.lunge if float(t["left"]) > Enemy.LUNGE_T else 0.0)
+			var body := e.pos + e.attack_dir * e.lunge * clampf(float(t["left"]) / e.lunge_t, 0.0, 1.0)
 			var v := p - body
 			return v.length() - e.radius - pr <= e.reach + 0.3 and absf(angle_difference(e.attack_dir.angle(), v.angle())) <= deg_to_rad(e.arc) * 0.5 + 0.25
 		"a":

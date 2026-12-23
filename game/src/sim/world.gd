@@ -445,7 +445,7 @@ func can_wake(pack_id: int) -> bool:
 	if _awake.has(pack_id):
 		return true
 	var most := int(_grow.get("awake", 0))
-	if most > 0 and map.kind == "field":   # 큰 무리는 합친 마리 수로도 묶는다(g1.3.376)
+	if most > 0:   # 큰 무리는 합친 마리 수로도 묶는다(g1.3.395)
 		if not _awake.is_empty() and _awake_n + (_packs.get(pack_id, []) as Array).size() > most:
 			return false
 	return _awake.size() < _max_awake

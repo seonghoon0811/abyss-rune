@@ -98,7 +98,7 @@ func test_named_use_their_moves() -> void:
 			for i in 60 * 45:
 				w.player.hp = w.player.hp_max
 				if i % 200 == 0:
-					w.player.place(e.pos + Vector2.from_angle(float(i)) * (3.0 + float(i / 200 % 4) * 2.0))
+					w.player.place(e.pos + Vector2.from_angle(float(i)) * (2.0 if i / 200 % 2 == 1 else 4.0 + float(i / 400 % 3) * 2.0))   # 붙어 싸우는 때와 떨어진 때를 번갈아
 				w.step(PlayerCmd.new())
 				w.events.drain()
 				if e.state == Enemy.State.MOVE:
