@@ -29,6 +29,7 @@ var _fades: Array[Dictionary] = []   ## 사그라지는 것 {node, mats, t, life
 var _orbs: Array[Dictionary] = []    ## 떠오른 등불 {n, at, t, go}
 var _glass: ArrayMesh
 var _rock: ArrayMesh
+var _wall: ArrayMesh
 var _stone: StandardMaterial3D
 var _charge := 0.0
 
@@ -44,6 +45,7 @@ func setup(w: World, pv: ActorView, rf: RuneFx, ff: FormFx) -> void:
 	_disc.size = Vector2(2, 2)
 	_glass = _lamp_mesh()
 	_rock = BoomFx.rock_mesh()
+	_wall = _wall_mesh()
 	_stone = form._rock_mat.duplicate()
 	_stone.albedo_color = Color(0.42, 0.38, 0.35)
 	_stone.uv1_world_triplanar = false
@@ -800,13 +802,13 @@ func _sentence_off(at: Vector3, r: float) -> void:
 func _letters_on(e: Dictionary) -> void:
 	var pts: Array = e["pts"]
 	var write := float(e["write"])
-	var big := 1.25 if pts.size() > 8 else 2.5
+	var big := 0.95 if pts.size() > 8 else 2.5
 	for i in pts.size():
 		var l := _letter(i * 5 + (_rng.randi() % 3))
 		var nd := l["n"] as Node3D
 		nd.position = _v3(pts[i], 0.02)
 		var k := big * _r(0.88, 1.12)
-		nd.transform.basis = Basis(Vector3.UP, atan2(1.0, 1.0) + _r(-0.35, 0.35)) * Basis.from_scale(Vector3(k, k * 0.9, k))
+		nd.transform.basis = Basis(Vector3.UP, atan2(1.0, 1.0) + _r(-0.35, 0.35)) * Basis.from_scale(Vector3(k, k * 0.5, k))
 		(l["m"] as ShaderMaterial).set_shader_parameter(&"grow", 0.0)
 		l.merge({"at": _v3(pts[i]), "t": 0.0, "t0": write * 0.9 * float(i) / float(pts.size()), "k": k, "c": Color(1.0, 0.42, 0.1), "lit": 0.0})
 		_script.append(l)
@@ -845,6 +847,8 @@ func _letter_wave(e: Dictionary) -> void:
 	for i in steps:
 		var r := r1 * (float(i) + 0.7) / float(steps)
 		rune._wait(wait + r / spd, _wave_step.bind(at, r, kind, r1 / steps))
+	if kind == "ember":
+		rune._wait(wait, _fire_ring.bind(at, r1, spd))
 	if kind == "shadow":
 		rune._wait(wait, _dark_wave.bind(at, r1, r1 / spd))
 
@@ -866,7 +870,6 @@ func _wave_step(at: Vector3, r: float, kind: String, gap: float) -> void:
 		var p := at + o * (r + _r(-0.4, 0.4))
 		match kind:
 			"ember":
-				rune._puff(p + Vector3(0, 0.7, 0), _r(1.7, 2.7), _r(0.28, 0.42), _r(0.0, 0.03), 0.95, 0.8, 1.4, 0.8)
 				for k in 2:
 					rune.fling(p + Vector3(0, _r(0.1, 0.8), 0), o * _r(6.0, 16.0) + Vector3(0, _r(0.5, 5.0), 0), _r(0.04, 0.1), _r(0.2, 0.45), Color(1.0, 0.55, 0.18, 2.0), 8.0, 1.4, 0.09, 0.0, 0.0, 0.7)
 			"frost":
@@ -884,6 +887,50 @@ func _wave_step(at: Vector3, r: float, kind: String, gap: float) -> void:
 	if fposmod(r, gap * 2.0) < gap:
 		rune.light(at + Vector3(0, 2.0, 0), Color(lerpf(c.r, 1.0, 0.3), lerpf(c.g, 1.0, 0.3), lerpf(c.b, 1.0, 0.3)), 7.0 if kind != "shadow" else 2.0, r + 6.0, 0.2)
 	rune._shake(0.1)
+
+
+## 둥글게 달려 나가는 불의 담: 세 겹의 혀가 뒤로 누우며 바깥으로 커진다.
+func _fire_ring(at: Vector3, r: float, spd: float) -> void:
+	var n := Node3D.new()
+	add_child(n)
+	n.position = at
+	var mats: Array = []
+	for k in 3:
+		var m := form._flame([0.06, -0.09, 0.05][k], [0.05, -0.08, 0.1][k], [1.5, 1.9, 2.4][k], [-0.04, 0.02, 0.1][k], [10.0, 14.0, 20.0][k], 0.0, 0.015)
+		m.set_shader_parameter(&"base", 0.12)
+		m.set_shader_parameter(&"tear", 0.1)
+		m.set_shader_parameter(&"heat", [0.75, 0.5, 0.3][k])
+		m.set_shader_parameter(&"tint", Vector3(1.0, 0.44, 0.1))
+		var mi := form._mesh(n, _wall, m, 42.0 + k)
+		mi.rotation.y = 2.1 * k
+		mi.scale = Vector3(1.0 - 0.05 * k, [1.0, 1.25, 1.6][k], 1.0 - 0.05 * k)
+		mats.append(m)
+	_fades.append({"node": n, "mats": mats, "t": 0.0, "life": r / spd + 0.22, "rise": 0.0, "ring": r, "spd": spd})
+
+
+## 둘러선 담(반지름 1, 높이 1): 위로 갈수록 안쪽으로 눕는다.
+static func _wall_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var r := RandomNumberGenerator.new()
+	r.seed = 31
+	var tall := PackedFloat32Array()   # 혀마다 키가 다르다
+	for i in 160:
+		tall.append(r.randf_range(0.35, 0.8) if i % 2 == 0 else r.randf_range(0.7, 1.7))
+	for j in 9:
+		var h := float(j) / 8.0
+		var rad := 1.0 - 0.13 * h * h
+		for i in 161:
+			var a := TAU * float(i) / 160.0
+			st.set_uv(Vector2(float(i) / 160.0, h))
+			st.set_normal(Vector3(cos(a), 0, sin(a)))
+			st.add_vertex(Vector3(cos(a) * rad, h * lerpf(1.0, tall[i % 160], h), sin(a) * rad))
+	for j in 8:
+		for i in 160:
+			var b := j * 161 + i
+			for k: int in [b, b + 1, b + 161, b + 1, b + 162, b + 161]:
+				st.add_index(k)
+	return st.commit()
 
 
 func _dark_wave(at: Vector3, r: float, time: float) -> void:
@@ -1089,6 +1136,9 @@ func render(dt: float) -> void:
 			m.set_shader_parameter(&"gain", 1.0 - smoothstep(0.35, 1.0, u))
 			if float(f["rise"]) > 0.0:
 				m.set_shader_parameter(&"grow", 1.0 - pow(1.0 - clampf(float(f["t"]) / float(f["rise"]), 0.0, 1.0), 2.0))
+		if f.has("ring"):   # 달려 나가는 담
+			var rr := minf(0.6 + float(f["t"]) * float(f["spd"]), float(f["ring"]))
+			(f["node"] as Node3D).scale = Vector3(rr, 1.0 + 0.7 * minf(float(f["t"]) * 6.0, 1.0), rr)
 		if f.has("v"):   # 튀어 나가는 글자
 			var nd := f["node"] as Node3D
 			nd.position += (f["v"] as Vector3) * dt

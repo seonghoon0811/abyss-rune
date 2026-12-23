@@ -51,8 +51,8 @@ static func _build(form: Array) -> ArrayMesh:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_smooth_group(-1)
 	var xs := [-1.0, -0.8, -0.55, 0.0, 0.55, 0.8, 1.0]
-	var hs := [-0.12, 0.8, 1.0, 0.3, 1.0, 0.8, -0.12]
-	var hot := [0.0, 0.0, 0.45, 1.0, 0.45, 0.0, 0.0]
+	var hs := [-0.12, 0.85, 1.0, 0.55, 1.0, 0.8, -0.12]
+	var hot := [0.0, 0.0, 1.0, 1.0, 1.0, 0.0, 0.0]
 	var total := 0.0
 	var paths: Array[PackedVector2Array] = []
 	for s: Array in form:

@@ -27,13 +27,16 @@ void fragment() {
 	float fresh = exp(-ahead * 14.0) * (1.0 - smoothstep(0.97, 1.0, grow));   // 막 지나간 붓끝은 아직 하얗게 단다
 	float bite = (1.0 - smoothstep(0.0, 0.07, eaten)) * step(gain, 0.995);     // 바스러지는 가장자리
 	float flick = 0.72 + 0.5 * textureLod(noise3, vec3(v_o.xy * 0.8, clock * 0.55), 0.0).r;
-	float core = pow(clamp(COLOR.r, 0.0, 1.0), 1.5);   // 가장자리에서 음수로 새면 흰 점이 번진다
+	float d = abs(UV.x * 2.0 - 1.0);
+	float core = smoothstep(0.52, 0.16, d + (f.g - 0.5) * 0.3) * step(0.001, COLOR.r);   // 홈 바닥: 가장자리가 들쭉날쭉한 쇳물
+	float crust = smoothstep(0.42, 0.6, f.g * 0.55 + n.r * 0.45);                       // 위에 앉은 식은 껍질
 	float vein = pow(clamp(1.0 - abs(f.r - 0.5) * 9.0, 0.0, 1.0), 3.0) * (1.0 - core) * 0.35;   // 몸에 간 잔금
 	ALBEDO = mix(vec3(0.022, 0.019, 0.018), vec3(0.07, 0.058, 0.05), n.g * f.r * 1.6);
 	ROUGHNESS = 0.85;
 	METALLIC = 0.0;
-	vec3 hot = tint * (core * (0.7 + 2.4 * smoothstep(0.36, 0.66, f.g)) * flick + vein * 0.6) * heat;
-	hot += (tint * 0.8 + 0.2) * pow(core, 5.0) * 0.45 * heat * flick;
-	hot += (tint * 0.5 + 0.5) * (fresh * 2.6 + bite * 1.6);
+	float melt = core * mix(1.0, 0.16, crust) * flick;
+	vec3 hot = tint * tint * vein * 0.5 * heat;
+	hot += (tint * tint * 0.9 + tint * 1.5 * melt * melt) * melt * heat;
+	hot += (tint * 0.8 + 0.2) * (fresh * 1.1 + bite * 1.2);
 	EMISSION = clamp(hot, vec3(0.0), vec3(8.0));
 }
