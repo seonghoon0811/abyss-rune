@@ -3528,7 +3528,7 @@ func _separate_enemies() -> void:
 	var head := {}
 	var max_r := 0.0
 	for e in active:
-		if e.state == Enemy.State.DEAD:
+		if e.state == Enemy.State.DEAD or e.gone:
 			continue
 		var i := body.size()
 		var k := floori(e.pos.y / CELL) * ROW + floori(e.pos.x / CELL)
@@ -3845,6 +3845,8 @@ func _boss_act(e: Enemy, rq: Dictionary) -> void:
 				m.aggro = 99.0
 				m.wake()
 				events.push(&"enemy_summoned", {"id": m.id, "by": e.id, "pos": at})
+		"away", "back":   # 하늘이나 땅속으로 사라짐·돌아옴(Enemy._tick_away): 화면과 소리만
+			events.push(&"boss_away", {"id": e.id, "by": str(rq["by"]), "back": rq["do"] == "back", "pos": e.pos})
 		"say":       # 기술에 붙은 말(한 싸움에 한 번)
 			if (e.barked & 4) == 0:
 				e.barked |= 4

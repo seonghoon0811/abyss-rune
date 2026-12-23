@@ -53,6 +53,12 @@ func _run() -> void:
 		await process_frame
 	root.disable_3d = false
 	print("방에 섬 ", Time.get_ticks_msec())
+	if _a.has("try"):   # --try=기술.json: 표에 넣기 전의 기술({id: 정의})을 이 적에게 쥐여 줘 본다(--only와 같이)
+		var tries: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(str(_a["try"])))
+		for id: String in tries:
+			var d: Dictionary = tries[id]
+			d["id"] = id
+			e.moves.append(d)
 	var only: PackedStringArray = str(_a["only"]).split(",", false)
 	if not only.is_empty():
 		e.wake()

@@ -184,6 +184,8 @@ var _spots: Array[Vector2] = []  ## 이번 기술이 이미 놓은 자리
 var _last_center := Vector2.ZERO ## 앞 판정 자리(on = prev)
 var air: float = 0.0             ## 도약 높이(m, 화면)
 var veil := false                ## 어둠에 몸을 숨김(눈빛만 보임, 때리면 그대로 맞는다 — g1.3.232 「밤을 우는 것」)
+var gone := false                ## 자리에 없음: 하늘 위나 땅속(away). 짧게만 — 그사이 때릴 수도 부딪칠 수도 없다
+var _away_i := -1                ## 지금 기술에서 자리를 비운 차례(away 목록의 몇 번째)
 var fed_at := -1                 ## 뜯어 먹기 시작할 때까지 맞은 수(그 뒤 맞으면 못 먹음)
 var _prowl_side := 1.0           ## 상대 둘레를 도는 쪽
 var move_n: int = 0              ## 지금까지 시작한 기술 수(화면이 새 기술을 알아봄)
@@ -460,6 +462,7 @@ const REST_RATE := 0.05
 ## 쫓던 것을 그만두고 집으로(플레이어가 쓰러졌을 때 등).
 func go_home() -> void:
 	air = 0.0
+	gone = false
 	veil = false
 	move = {}
 	if rank == "boss" and state != State.DEAD:
@@ -541,7 +544,7 @@ func grand() -> bool:
 
 
 func targetable() -> bool:
-	return state != State.DEAD and state != State.RETURN and duty != "leave" and duty != "fall"
+	return state != State.DEAD and state != State.RETURN and duty != "leave" and duty != "fall" and not gone
 
 
 func tick(dt: float, w: World) -> void:
@@ -1359,6 +1362,8 @@ func _start_move(m: Dictionary, w: World) -> void:
 	_lunge_done = []
 	_prowl_side = 1.0 if w.rng.chance(0.5) else -1.0
 	_locked = false
+	_away_i = -1
+	gone = false
 	air = 0.0
 	move_n += 1
 	attack_dir = (w.player.pos - pos).normalized() if w.player.pos.distance_squared_to(pos) > 1e-4 else Vector2.from_angle(facing)
@@ -1428,6 +1433,8 @@ func _tick_move(dt: float, w: World) -> void:
 			air = float(lp.get("h", 2.0)) * 4.0 * u * (1.0 - u)
 		elif t > b:
 			air = 0.0
+	if move.has("away"):
+		_tick_away(t, dt, w)
 	# 어둠에 숨기(veil: [시작, 끝])
 	var vl: Array = move.get("veil", [])
 	veil = vl.size() == 2 and t >= float(vl[0]) and t < float(vl[1])
@@ -1449,6 +1456,7 @@ func _tick_move(dt: float, w: World) -> void:
 		_sent += 1
 	if t >= float(move.get("time", 2.0)):
 		air = 0.0
+		gone = false
 		veil = false
 		var nxt := str(move.get("next", ""))
 		if nxt != "" and w.rng.chance(float(move.get("next_p", 0.0))):
@@ -1465,6 +1473,47 @@ func _tick_move(dt: float, w: World) -> void:
 				_step_slot(n)
 		_strafe = 1.0 if w.rng.chance(0.5) else -1.0
 		_enter(State.CHASE)
+
+
+## 자리를 비웠다 돌아오기(away: [{by: sky·ground, out: [떠나기 시작, 사라짐], in: [나타남, 닿음], until, follow, h}], g1.3.353).
+## 사라진 동안 follow(m/초)로 상대를 따라가다 until에 자리를 굳힌다 — 판정 예고(on self)는 그 뒤에 나가므로 예고 자리와 내리는 자리가 같다.
+func _tick_away(t: float, dt: float, w: World) -> void:
+	var list: Array = move["away"]
+	for i in list.size():
+		var aw: Dictionary = list[i]
+		var out: Array = aw["out"]
+		var back: Array = aw["in"]
+		if t < float(out[0]) or t >= float(back[1]) + dt * 1.5:
+			continue
+		var sky := str(aw["by"]) == "sky"
+		var far := float(aw.get("h", 20.0)) if sky else -(height + 0.4)
+		if t < float(out[1]):
+			var u := (t - float(out[0])) / maxf(float(out[1]) - float(out[0]), 0.01)
+			air = far * u * u
+		elif t < float(back[0]):
+			air = far
+			if _away_i < i:
+				_away_i = i
+				gone = true
+				requests.append({"do": "away", "by": aw["by"]})
+			if t < float(aw["until"]):
+				pos = pos.move_toward(w.player.pos, float(aw.get("follow", 6.0)) * dt)
+			elif not w.nav.walkable(pos):
+				var at := w.nav.nearest_walkable(pos, 5.0)
+				pos = at if at != Vector2.INF else w.player.pos
+		else:
+			var u := clampf((t - float(back[0])) / maxf(float(back[1]) - float(back[0]), 0.01), 0.0, 1.0)
+			air = far * (1.0 - u * u) if sky else far * (1.0 - u)
+			if gone:
+				gone = false
+				prev_pos = pos
+				attack_dir = (w.player.pos - pos).normalized() if w.player.pos.distance_squared_to(pos) > 0.01 else attack_dir
+				facing = attack_dir.angle()
+				prev_facing = facing
+				requests.append({"do": "back", "by": aw["by"]})
+		return
+	air = 0.0
+	gone = false
 
 
 ## 상대 둘레를 돌며 거리를 잰다(prowl: [[시작, 끝, 반지름, 빠르기]], g1.3.232): 몸은 가는 쪽을 보고, 막히면 반대로 돈다.
@@ -1627,6 +1676,9 @@ func _enter(s: State) -> void:
 	state = s
 	if s != State.MOVE:
 		veil = false
+		if gone or not (move.get("away", []) as Array).is_empty():
+			gone = false
+			air = 0.0
 	state_t = 0.0
 	_path.clear()
 	if s != State.WINDUP and s != State.RECOVER and not _base.is_empty():

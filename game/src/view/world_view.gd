@@ -675,6 +675,8 @@ func on_events(list: Array[Dictionary]) -> void:
 				vfx.sparks(Vector3(ft.x, 1.1, ft.y), Vector3.UP, Color(0.75, 0.7, 0.62), 4, 2.6, 60.0, 0.35, 0.3, 5.0)
 			&"horde_start", &"horde_wave":
 				_shake_req = maxf(_shake_req, 0.2)
+			&"boss_away":
+				_on_boss_away(e)
 			&"enemy_summoned":   # 부르기: 졸개가 땅에서 솟는 자리
 				var sp: Vector2 = e["pos"]
 				var se := world.enemy_by_id(int(e["id"]))
@@ -1331,6 +1333,8 @@ func _render_shadows() -> void:
 	for v: EnemyView in _enemy_views.values():
 		if v.visible:
 			_shadows.add(v.enemy.id, v.model.foot(), 0.0, v.enemy.radius * (1.9 if v.enemy.rank == "boss" else 1.3), v.shadow_fade() * ENEMY_SHADOW, v.shadow_along())
+		elif v.enemy.gone:
+			_render_gone(v.enemy)
 	if map_view != null:
 		for cm: CharacterModel in map_view.npcs:
 			if cm.is_visible_in_tree():
@@ -1342,7 +1346,36 @@ func _render_shadows() -> void:
 	_shadows.finish()
 
 
+var _gone_at: Dictionary = {}          ## 땅속으로 움직이는 적 → 마지막으로 흙이 솟은 자리
+const TRAIL_STEP := 0.8                ## 흙이 솟는 간격(m)
+
+
+## 자리를 비운 적이 지금 어디 있는지 땅에서 읽힌다(g1.3.353): 하늘 위 = 따라오는 짙은 그림자, 땅속 = 들썩이는 흙.
+func _render_gone(e: Enemy) -> void:
+	var at := Vector3(e.pos.x, 0.0, e.pos.y)
+	if e.air > 0.0:
+		_shadows.add(e.id, at, 0.0, e.radius * 2.6, 1.0)
+		return
+	if (_gone_at.get(e.id, Vector2.INF) as Vector2).distance_to(e.pos) < TRAIL_STEP:
+		return
+	_gone_at[e.id] = e.pos
+	vfx.sparks(at + Vector3(0, 0.1, 0), Vector3.UP, Color(0.42, 0.36, 0.3), 6, 3.2, 45.0, 0.4, 0.4, 9.0)
+	if fx.impact != null:
+		fx.impact.dust(at, 3, e.radius * 0.6, 1.2, 1.1, 0.6, Vector3.UP, 0.0)
+
+
+func _on_boss_away(e: Dictionary) -> void:
+	var p: Vector2 = e["pos"]
+	var at := Vector3(p.x, 0.0, p.y)
+	_gone_at.erase(int(e["id"]))
+	if str(e["by"]) == "ground" or not bool(e["back"]):   # 박차고 오른 자리·흙을 헤친 자리
+		if fx.impact != null:
+			fx.impact.dust(at, 9, 1.0, 2.6, 1.6, 0.6, Vector3.UP, 0.0)
+		_shake_req = maxf(_shake_req, 0.14)
+
+
 func _clear_enemy_views() -> void:
+	_gone_at.clear()
 	for v: EnemyView in _enemy_views.values():
 		v.queue_free()
 	_enemy_views.clear()
