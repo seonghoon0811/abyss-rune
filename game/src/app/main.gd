@@ -148,14 +148,14 @@ func _boot() -> void:
 	clock.advance(0.0)
 	playing = true
 	ready_to_play.emit()
-	await loading.finish()
-	_auto_rearm()
 	if _human_start():
 		hitch.start("심연의 룬 %s · %s · %s" % [str(data.balance["version"]), adapter, view.graphics.info(get_viewport())])
 		if Graphics.is_integrated():
 			_cards = Thread.new()
 			_cards.start(Graphics.installed_adapters)
 		_open_slots()   # 사람이 켤 때: 캐릭터 고르기(시험 도구는 auto_graphics를 꺼서 건너뜀)
+	await loading.finish()   # 캐릭터 고르기가 뜬 다음 걷는다(사이에 야영지가 비치던 것)
+	_auto_rearm()
 
 
 ## 사람이 켠 게임인가(시험·촬영 도구·--class= 바로 시작·--open-all이 아님).

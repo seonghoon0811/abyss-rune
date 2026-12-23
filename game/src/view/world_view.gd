@@ -177,10 +177,12 @@ func prepare_maps(ids: Array, minimap: Minimap, progress: Callable) -> void:
 		# 큰 들판은 몇 초가 걸린다 → 토막마다 한 프레임씩 그려 불러오는 막대가 얼어붙지 않게(g1.3.361)
 		var m := world.data.map(world.map.id)
 		var steps := mv.build_steps(m, _nav_of(m))
+		get_viewport().disable_3d = true   # 가려진 3D까지 그리느라 토막마다 늦어지지 않게
 		for i in steps.size():
 			steps[i].call()
 			progress.call(0.95 * float(i + 1) / float(steps.size()))
 			await get_tree().process_frame
+		get_viewport().disable_3d = false
 		_views[world.map.id] = mv
 	for id: Variant in ids:
 		if str(id) == world.map.id or world.data.map(str(id)).markers_of("walk").is_empty():   # 이어진 큰 장은 다가갈 때(look_ahead)
