@@ -7,6 +7,7 @@ extends SceneTree
 var _a := {"map": "dungeon_01_f2", "out": "/tmp/boss", "secs": "60", "hp": "0.012", "only": "", "every": "1", "quiet": "1", "phase": "1", "stand": "0", "from": "1", "named": ""}
 var _cmd := PlayerCmd.new()
 var _n := 0
+var _cost_t := 0
 var _router: InputRouter
 var w: World
 var e: Enemy
@@ -41,6 +42,10 @@ func _run() -> void:
 	for x in w.enemies:
 		if (x.named_id == str(_a["named"])) if str(_a["named"]) != "" else x.rank == "boss":   # --named=이름 있는 적의 id
 			e = x
+	if e == null:
+		print("ERROR: 이 지도에 그 보스가 없다: ", _a["map"], " ", _a["named"])
+		quit(1)
+		return
 	if _a.has("gfx"):
 		(m.get("view") as WorldView).graphics.set_level(int(str(_a["gfx"])))
 	w.player.iframe_t = 99999.0
@@ -53,6 +58,12 @@ func _run() -> void:
 		await process_frame
 	root.disable_3d = false
 	print("방에 섬 ", Time.get_ticks_msec())
+	if _a.has("try"):   # --try=기술.json: 표에 넣기 전의 기술({id: 정의})을 이 적에게 쥐여 줘 본다(--only와 같이)
+		var tries: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(str(_a["try"])))
+		for id: String in tries:
+			var d: Dictionary = tries[id]
+			d["id"] = id
+			e.moves.append(d)
 	var only: PackedStringArray = str(_a["only"]).split(",", false)
 	if not only.is_empty():
 		e.wake()
@@ -67,7 +78,11 @@ func _run() -> void:
 			e.state = Enemy.State.CHASE
 			e._start_move(e._move_def(id), w)
 			print("%s = %d장부터" % [id, _n])
+			var tm := 0.0
 			while e.state == Enemy.State.MOVE:
+				tm += 1.0 / 30.0
+				if _a.has("walk"):   # --walk=1: 기술을 하나씩 걸되 주인공은 걸어서 피하고 틈에 때린다
+					_play(1.0 + tm, 1.0)
 				await _frame()
 			for i in 6:
 				await _frame()
@@ -138,9 +153,27 @@ func _frame() -> void:
 	var take := _n % int(str(_a["every"])) == 0
 	root.disable_3d = not take   # 찍지 않는 장면은 3D를 그리지 않는다(소프트웨어 그리기)
 	await process_frame
-	if take:
+	if take and _a.has("cost"):   # --cost=1: 그림을 남기지 않고 그리기 횟수와 그리는 시간을 잰다. --cost=bare = BodyFx를 숨기고
+		_cost()
+	elif take:
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_jpg(str(_a["out"]).path_join("%05d.jpg" % _n), 0.88)
 	_n += 1
 	if _n % 30 == 1:
 		print("장 ", _n, " ", Time.get_ticks_msec())
+
+
+## 장마다 그리기 호출 · 삼각형 · 앞 장에서 지난 시간(소프트웨어 그리기라 시간은 숨긴 판과의 비율만 본다).
+func _cost() -> void:
+	var fx := (w.get_meta("view") as WorldView).body_fx if w.has_meta("view") else null
+	if fx == null:
+		for n in root.find_children("*", "", true, false):
+			if n is BodyFx:
+				fx = n
+				w.set_meta("view", fx.get_parent())
+				break
+	fx.visible = str(_a["cost"]) != "bare"
+	var now := Time.get_ticks_usec()
+	print("COST %d %d %d %d" % [_n, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), now - _cost_t])
+	_cost_t = now

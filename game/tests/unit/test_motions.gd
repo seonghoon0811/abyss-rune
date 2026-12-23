@@ -136,3 +136,40 @@ func test_class_clips_match_rules() -> void:
 			check(lib.has_animation(StringName(str(c["anim"]))), "%s %s 동작 %s 있음" % [cid, key, c["anim"]])
 			if c.has("chain"):
 				check(lib.has_animation(StringName(str(c["chain"]))), "%s %s 연사 동작 %s 있음" % [cid, key, c["chain"]])
+
+
+## 12-23(성훈 님 「저 모션인 채로 멈추고 앞으로 공중부양하듯이 날아가는데」): 되풀이 동작이 끝에 닿아 멈추면 몸이 그 자세로 굳어
+## 미끄러진다(회리 b_whirl 0.767초 < 되풀이 끝 0.77초). 장 빠르기 10~144장마다 되감기가 늘 동작 끝보다 먼저 오는지 흉내 내 본다.
+func test_loop_clips_never_run_out() -> void:
+	var lib := CharacterModel._hero_library()
+	var loops := {}
+	for key: StringName in ActorView.SKILL_CLIPS:
+		if ActorView.SKILL_CLIPS[key].has("loop"):
+			loops["berserker " + str(key)] = ActorView.SKILL_CLIPS[key]
+	for cid: String in ["hunter", "mage"]:
+		var sc: Dictionary = ActorView.CLASS_CLIPS[cid]["skills"]
+		for key: StringName in sc:
+			if sc[key].has("loop"):
+				loops[cid + " " + str(key)] = sc[key]
+	check(loops.size() >= 4, "되풀이 동작이 있음(회리 무리 넷 이상)")
+	for name: String in loops:
+		var c: Dictionary = loops[name]
+		var a := lib.get_animation(StringName(str(c["anim"])))
+		check(a != null, "%s: 동작 %s 있음" % [name, c["anim"]])
+		if a == null:
+			continue
+		var length := a.length
+		for fps: int in [10, 20, 25, 30, 60, 144]:
+			var dt := 1.0 / float(fps)
+			var le := ActorView.loop_end(c, length, dt)
+			check(le > float(c["loop"][0]) + 0.2, "%s %d장: 되풀이 구간이 0.2초보다 김(%.3f)" % [name, fps, le])
+			var pos := float(c["loop"][0])
+			var ran_out := false
+			for f in int(3.0 * fps):   # 3초 = 가장 긴 회오리보다 김
+				pos += dt * ActorView.clip_rate(c, pos)
+				if pos >= length:
+					ran_out = true
+					break
+				if pos >= le:
+					pos = float(c["loop"][0]) + fmod(pos - float(c["loop"][0]), maxf(le - float(c["loop"][0]), 0.05))
+			check(not ran_out, "%s %d장: 동작 끝(%.3f초)에 닿기 전에 되감음" % [name, fps, length])

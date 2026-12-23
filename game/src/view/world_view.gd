@@ -42,6 +42,8 @@ var rift: RiftView                     ## 균열의 어미 싸움의 물건(목�
 var colossus: ColossusView             ## 거상 싸움의 물건(다음 할 일 판, g1.3.244)
 var gatekeeper: GatekeeperView         ## 묘역의 문지기 싸움의 물건(사슬·묘문·문, g1.3.241)
 var boss_fx: BossFx                    ## 보스 기술마다 다른 이펙트(g1.3.178: 뼈 창·넋 기둥·사슬·낙석·폭약·룬 빛줄기·촉수·결정)
+var body_fx: BodyFx                    ## 공격이 몸에서 나오는 모습: 모으기·지나간 자국·줄기·번쩍(g1.3.373)
+var shades: ShadeView                  ## 차례로 내닫는 분신(g1.3.355)
 var loot_view: LootView                ## 바닥에 떨어진 장비(g1.3.186)
 var hovered_loot := -1                 ## 커서 아래 바닥 장비 id(main이 명령에 넣는다)
 var _enemy_views: Dictionary = {}      ## 적 id → EnemyView
@@ -58,13 +60,17 @@ var _warm_ghoul: EnemyView
 
 
 var quest_marks := QuestMarks.new()   ## 할 말이 있는 사람 머리 위 느낌표·물음표(g1.3.275)
+var crew_view := CrewView.new()   ## 프롤로그 길동무(g1.3.366)
 var light_trail := LightTrail.new()   ## 할 일 자리 쪽으로 흐르는 바닥 빛길(g1.3.275)
 
 
 func setup(w: World) -> void:
+	crew_view.view = self
+	add_child(crew_view)
 	add_child(quest_marks)
 	add_child(light_trail)
 	world = w
+	CameraRig.tune(w.data.section("camera"))
 	_build_environment()
 	_make_player_view()
 	fx = CombatFx.new()
@@ -107,6 +113,16 @@ func setup(w: World) -> void:
 	boss_fx.combat = fx
 	boss_fx.impact = fx.impact
 	add_child(boss_fx)
+	body_fx = BodyFx.new()
+	add_child(body_fx)
+	body_fx.fx = fx
+	body_fx.boss = boss_fx
+	body_fx.vfx = vfx
+	toss.vfx = vfx
+	body_fx.setup(_enemy_views)
+	shades = ShadeView.new()
+	shades.fx = fx
+	add_child(shades)
 	reach_fx = ReachFx.new()
 	reach_fx.boss = boss_fx
 	add_child(reach_fx)
@@ -134,7 +150,7 @@ func _make_player_view() -> void:
 ## 규칙의 무기 이름(balance classes.*.weapon) → 그림 무기 종류.
 static func weapon_kind(w: String) -> String:
 	match w:
-		"bow", "dual_crossbow":   # 쌍석궁(12-23)은 모델 전이라 장궁을 빌려 그림(연출 전)
+		"bow", "dual_crossbow", "heavy_crossbow":   # 쌍석궁·대쇠뇌(12-23)는 모델 전이라 장궁을 빌려 그림(연출 전)
 			return "bow"
 		"staff":
 			return "lamp_staff"
@@ -159,6 +175,7 @@ func rebuild_player() -> void:
 	mod_fx.player_view = player_view
 	fx.tele.clear_all()
 	reach_fx.clear_all()
+	body_fx.clear()
 	skill_fx.clear_all()
 	class_fx.clear_all()
 	mod_fx.clear_all()
@@ -538,6 +555,7 @@ func on_events(list: Array[Dictionary]) -> void:
 		if is_instance_valid(keeper):
 			keeper.on_event(e)
 		mod_fx.on_event(e)
+		crew_view.on_event(e)
 		loot_view.on_event(e)
 		match e["kind"]:
 			&"map_loaded":
@@ -662,11 +680,17 @@ func on_events(list: Array[Dictionary]) -> void:
 						tv.tell(float(o["delay"]))
 					continue
 				fx.telegraph_order(int(e["id"]), o, float(o["delay"]))
-				var gone := toss.launch(int(e["id"]), o)
+				var by := world.enemy_by_id(int(e["id"]))
+				var gone := toss.launch(int(e["id"]), o, BodyFx.look(by)["col"] if by != null and by.grand() else Color(0.8, 0.76, 0.68, 0.6))
 				if gone > 0.0 and _enemy_views.has(int(e["id"])):
 					(_enemy_views[int(e["id"])] as EnemyView).hide_relic(gone)
 				boss_fx.pre(o, float(o["delay"]))
+				body_fx.pre(_enemy_views.get(int(e["id"])), o, float(o["delay"]))
 				reach_fx.pre(int(e["id"]), o, float(o["delay"]))
+				if o.has("shade"):
+					var sb := world.enemy_by_id(int(e["id"]))
+					if sb != null:
+						shades.raise(sb, _body_cfg(sb), o, float(o["delay"]))
 			&"enemy_blink":   # 보스 순간이동(g1.3.129): 떠난 자리·나타난 자리에 검은 충격
 				var bf: Vector2 = e["from"]
 				var bt: Vector2 = e["to"]
@@ -698,6 +722,8 @@ func on_events(list: Array[Dictionary]) -> void:
 				vfx.sparks(Vector3(ft.x, 1.1, ft.y), Vector3.UP, Color(0.75, 0.7, 0.62), 4, 2.6, 60.0, 0.35, 0.3, 5.0)
 			&"horde_start", &"horde_wave":
 				_shake_req = maxf(_shake_req, 0.2)
+			&"boss_away":
+				_on_boss_away(e)
 			&"enemy_summoned":   # 부르기: 졸개가 땅에서 솟는 자리
 				var sp: Vector2 = e["pos"]
 				var se := world.enemy_by_id(int(e["id"]))
@@ -713,6 +739,9 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"enemy_tele_cancel":
 				fx.cancel_telegraph(int(e["id"]))
 				toss.cancel(int(e["id"]))
+				reach_fx.cancel(int(e["id"]))
+				body_fx.cancel(int(e["id"]))
+				shades.cancel(int(e["id"]))
 			&"foe_signal":
 				var sg: EnemyView = _enemy_views.get(int(e["id"]))
 				if sg != null:
@@ -729,7 +758,6 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"beast_gorge":
 				var gp: Vector2 = e["pos"]
 				vfx.sparks(Vector3(gp.x, 0.4, gp.y), Vector3.UP, Color(0.62, 0.6, 0.58), 8, 2.4, 50.0, 0.4, 0.3, 5.0)
-				reach_fx.cancel(int(e["id"]))
 			&"boss_strike":
 				_on_boss_strike(e)
 			&"boss_groggy":
@@ -784,6 +812,11 @@ func on_events(list: Array[Dictionary]) -> void:
 				if str(e["why"]) != "fade":
 					var sp: Vector2 = e["pos"]
 					fx.spark(Vector3(sp.x, 1.15, sp.y), Vector2.RIGHT, false)
+			&"pro_cue":
+				if str(e["what"]) == "rocks":
+					_shake_req = maxf(_shake_req, 0.6)
+				elif str(e["what"]) == "wake":
+					player_view.model.reset_cloak()
 			&"player_down":
 				_shake_req = maxf(_shake_req, 0.4)
 			&"player_revived":
@@ -867,6 +900,7 @@ func _on_boss_strike(e: Dictionary) -> void:
 	if str(o.get("tell", "")) == "body":   # 이빨과 발: 땅이 갈라지지 않는다. 문 자리의 침·흙과 발톱 자국만
 		_beast_strike(o, bool(e["landed"]), near)
 		return
+	body_fx.strike(_enemy_views.get(int(e["id"])), o, near)
 	if reach_fx.strike(int(e["id"]), o) or boss_fx.strike(o):   # 기술마다 고유 이펙트(g1.3.178)
 		if not bool(o.get("lingering", false)):
 			_shake_req = maxf(_shake_req, BOSS_FX_SHAKE.get(str(o.get("fx", "")), 0.2) * near)
@@ -897,8 +931,6 @@ func _on_boss_strike(e: Dictionary) -> void:
 					impact.dust(at + fwd * float(o["length"]) * (float(i) + 0.5) / 8.0, 1, 0.3, 1.6, 1.2, 0.45, fwd)
 			_shake_req = maxf(_shake_req, 0.22 * near)
 		"roar":
-			fx.shock(at + Vector3(0, 0.1, 0), float(o.get("r", 4.0)) * 1.4, 0.6, Color(0.75, 0.3, 0.5))
-			fx.shock(at + Vector3(0, 0.1, 0), float(o.get("r", 4.0)) * 2.2, 0.9, Color(0.6, 0.25, 0.45), 0.12)
 			_shake_req = maxf(_shake_req, 0.45 * near)
 		_:   # swipe
 			if impact != null:
@@ -1019,6 +1051,8 @@ func take_shake() -> float:
 func speaker_head(who: String) -> Vector3:
 	if who == "hero" or who == "-":
 		return player_view.position + Vector3(0, 2.05, 0)
+	if crew_view != null and crew_view.has(who):
+		return crew_view.head(who)
 	var at := map_view.speaker_head(who, player_view.position) if map_view != null else Vector3.INF
 	if at == Vector3.INF:   # 이름 있는 적이 멀리서 하는 말(대본 q_m03 목책 밖)
 		for en in world.enemies:
@@ -1081,6 +1115,7 @@ func render(alpha: float) -> void:
 	player_view.render(alpha)
 	var te := Time.get_ticks_usec()
 	_render_enemies(alpha)
+	body_fx.tick(_dt, camera)
 	enemy_shots.render(world, alpha, _shot_looks)
 	HitchLog.add(&"적", te)
 	te = Time.get_ticks_usec()
@@ -1095,6 +1130,7 @@ func render(alpha: float) -> void:
 	loot_view.tick(ldt if ldt > 0.0 else 1.0 / 60.0)
 	if map_view != null and not map_view.npcs.is_empty():
 		map_view.tick_npcs(player_view.position)
+	crew_view.tick(_dt)
 	light_trail.tick(_dt)
 	if map_view != null:
 		map_view.marked = quest_marks.bright
@@ -1123,6 +1159,7 @@ func render(alpha: float) -> void:
 	if _lantern != null and _lantern_base > 0.0:
 		_tick_kindle(_dt)
 		var want := (_lantern_base + 0.5 * float(world.player.embers) + float(world.kindle.step)) * (1.0 - 0.55 * _hush_k)
+		want *= crew_view.lamp_k()
 		want *= 1.0 - 0.5 * world.thr.weight   # 레벨 문턱(g1.3.240): 내 빛보다 깊은 곳에서는 등불이 줄어든다
 		_lantern.omni_range = move_toward(_lantern.omni_range, want, 3.0 * _dt)
 	_time += _dt
@@ -1261,7 +1298,6 @@ func _render_enemies(alpha: float) -> void:
 	EnemyView.world_time = world.time - (1.0 - alpha) * world.dt
 	var delta := get_process_delta_time()
 	var seen := {}
-	var cfg := world.data.section("enemies")
 	var focus := player_view.position
 	var here := Vector2(focus.x, focus.z)
 	var made := 0
@@ -1279,11 +1315,7 @@ func _render_enemies(alpha: float) -> void:
 			var t0 := Time.get_ticks_usec()
 			v = EnemyView.new()
 			add_child(v)
-			var ec: Dictionary = cfg.get(e.kind, {})
-			if e.named_id != "":
-				ec = ec.duplicate()
-				ec.merge(world.data.section("named")["foes"][e.named_id], true)
-			v.setup(e, ec, fx)
+			v.setup(e, _body_cfg(e), fx)
 			_enemy_views[e.id] = v
 			if e.kind == "gatekeeper" and e.rank == "boss":
 				if is_instance_valid(gatekeeper):
@@ -1354,6 +1386,8 @@ func _render_shadows() -> void:
 	for v: EnemyView in _enemy_views.values():
 		if v.visible:
 			_shadows.add(v.enemy.id, v.model.foot(), 0.0, v.enemy.radius * (1.9 if v.enemy.rank == "boss" else 1.3), v.shadow_fade() * ENEMY_SHADOW, v.shadow_along())
+		elif v.enemy.gone:
+			_render_gone(v.enemy)
 	if map_view != null:
 		for cm: CharacterModel in map_view.npcs:
 			if cm.is_visible_in_tree():
@@ -1365,7 +1399,46 @@ func _render_shadows() -> void:
 	_shadows.finish()
 
 
+## 이 적의 몸 자료: 종류 칸 위에 이름 있는 적의 제 칸을 얹는다.
+func _body_cfg(e: Enemy) -> Dictionary:
+	var c: Dictionary = (world.data.section("enemies") as Dictionary).get(e.kind, {})
+	if e.named_id != "":
+		c = c.duplicate()
+		c.merge(world.data.section("named")["foes"][e.named_id], true)
+	return c
+
+
+var _gone_at: Dictionary = {}          ## 땅속으로 움직이는 적 → 마지막으로 흙이 솟은 자리
+const TRAIL_STEP := 0.8                ## 흙이 솟는 간격(m)
+
+
+## 자리를 비운 적이 지금 어디 있는지 땅에서 읽힌다(g1.3.353): 하늘 위 = 따라오는 짙은 그림자, 땅속 = 들썩이는 흙.
+func _render_gone(e: Enemy) -> void:
+	var at := Vector3(e.pos.x, 0.0, e.pos.y)
+	if e.air > 0.0:
+		_shadows.add(e.id, at, 0.0, e.radius * 2.6, 1.0)
+		return
+	if (_gone_at.get(e.id, Vector2.INF) as Vector2).distance_to(e.pos) < TRAIL_STEP:
+		return
+	_gone_at[e.id] = e.pos
+	vfx.sparks(at + Vector3(0, 0.1, 0), Vector3.UP, Color(0.42, 0.36, 0.3), 6, 3.2, 45.0, 0.4, 0.4, 9.0)
+	if fx.impact != null:
+		fx.impact.dust(at, 3, e.radius * 0.6, 1.2, 1.1, 0.6, Vector3.UP, 0.0)
+
+
+func _on_boss_away(e: Dictionary) -> void:
+	var p: Vector2 = e["pos"]
+	var at := Vector3(p.x, 0.0, p.y)
+	_gone_at.erase(int(e["id"]))
+	if str(e["by"]) == "ground" or not bool(e["back"]):   # 박차고 오른 자리·흙을 헤친 자리
+		if fx.impact != null:
+			fx.impact.dust(at, 9, 1.0, 2.6, 1.6, 0.6, Vector3.UP, 0.0)
+		_shake_req = maxf(_shake_req, 0.14)
+
+
 func _clear_enemy_views() -> void:
+	_gone_at.clear()
+	shades.clear()
 	for v: EnemyView in _enemy_views.values():
 		v.queue_free()
 	_enemy_views.clear()
@@ -1604,6 +1677,7 @@ func _rebuild_map() -> void:
 	if world.map.theme == "hold":   # 성채(g1.3.208): 등을 켜고 사는 곳이라 잿빛 막을 걷는다(첫 캡처에서 뜰과 성문이 뿌옇게 묻혔다)
 		_env.volumetric_fog_density = 0.005
 		_env.fog_density *= 0.4
+	_env.fog_density /= CameraRig.text_k   # 카메라가 멀어진 만큼 주인공 앞에 낀 안개가 두꺼워지지 않게(g1.3.365)
 	if world.map.theme == "under":
 		_env.volumetric_fog_density = 0.007   # 0.014는 화면 전체가 잿빛으로 뿌옜다(Forward+ 캡처) — 빛 기둥 둘레만 줄기가 서게
 		# 높이 안개는 웹(가벼운 그리기)만: 고급 그리기(Forward+)에선 높이 안개가 잿빛으로 칠해져 솟은 바위가 잿빛 판이 됐다
@@ -1658,26 +1732,29 @@ func _zone_light() -> void:
 ## 구역 공기(성훈 님 12-22 「이름과 맵배경이 너무 안 어울리는걸?」): 지도 구역의 air 이름마다 하늘빛·바탕빛 배율과 색, 안개 색.
 ## 이웃 구역이 바닥만 다른 같은 잿빛으로 보이지 않게, 등탑 빛이 닿는 밭은 금빛, 솔숲은 청록 그늘, 불 놓은 밭은 붉은 재로 갈린다.
 ## 이름이 없는 구역과 옛 지도는 "" = 예전 잿빛 황혼 그대로.
+## g1.3.362(성훈 님 12-23 「왜 어두웠다가 나오니까 바로 밝아져? … 태양이 없는데 왜 이렇게 밝아?」): 배율이 1.3~1.8이라 문밖 바탕빛이 야영지의 여섯 배였다 →
+## 구역은 밝기가 아니라 색으로만 가른다(1.25배를 넘지 않는다, test_field_light). 따뜻한 빛은 하늘이 아니라 등불에서만.
 const AIRS := {
 	"": [1.0, 1.0, MOON_COLOR, FOG_FIELD],
-	"gold": [1.75, 1.8, Color(1.0, 0.85, 0.6), Color(0.25, 0.2, 0.12)],
-	"stubble": [1.45, 1.6, Color(0.95, 0.88, 0.74), Color(0.2, 0.185, 0.15)],
-	"mill": [1.45, 1.6, Color(0.84, 0.92, 0.8), Color(0.15, 0.18, 0.15)],
-	"hamlet": [1.45, 1.6, Color(0.96, 0.87, 0.76), Color(0.2, 0.175, 0.15)],
-	"pine": [1.05, 1.5, Color(0.6, 0.82, 0.8), Color(0.07, 0.13, 0.13)],
-	"orchard": [1.5, 1.6, Color(1.0, 0.86, 0.68), Color(0.21, 0.17, 0.13)],
-	"river": [1.4, 1.6, Color(0.78, 0.88, 0.96), Color(0.15, 0.18, 0.2)],
-	"war": [1.5, 1.6, Color(0.88, 0.8, 0.76), Color(0.17, 0.14, 0.13)],
-	"beacon": [1.5, 1.6, Color(0.82, 0.86, 0.94), Color(0.14, 0.16, 0.2)],
-	"burnt": [1.3, 1.5, Color(0.96, 0.84, 0.77), Color(0.165, 0.14, 0.125)],
-	"pasture": [1.5, 1.65, Color(0.9, 0.94, 0.8), Color(0.17, 0.185, 0.15)],
-	"pilgrim": [1.5, 1.6, Color(1.0, 0.9, 0.74), Color(0.2, 0.18, 0.145)],
-	"crow": [1.3, 1.5, Color(0.8, 0.8, 0.92), Color(0.135, 0.135, 0.175)],
-	"reed": [1.3, 1.6, Color(0.76, 0.92, 0.8), Color(0.11, 0.165, 0.14)],
-	"caravan": [1.45, 1.6, Color(1.0, 0.86, 0.7), Color(0.2, 0.165, 0.13)],
-	"fort": [1.45, 1.5, Color(0.86, 0.86, 0.88), Color(0.17, 0.17, 0.18)],
+	"forest": [1.22, 1.23, Color(0.64, 0.84, 0.88), Color(0.022, 0.045, 0.045)],
+	"gold": [1.23, 1.20, Color(0.90, 0.87, 0.82), Color(0.090, 0.072, 0.043)],
+	"stubble": [1.14, 1.15, Color(0.88, 0.89, 0.90), Color(0.072, 0.067, 0.054)],
+	"mill": [1.14, 1.15, Color(0.80, 0.88, 0.90), Color(0.054, 0.065, 0.054)],
+	"hamlet": [1.14, 1.15, Color(0.88, 0.88, 0.90), Color(0.072, 0.063, 0.054)],
+	"pine": [1.22, 1.23, Color(0.69, 0.83, 0.90), Color(0.025, 0.047, 0.047)],
+	"orchard": [1.15, 1.15, Color(0.90, 0.87, 0.86), Color(0.076, 0.061, 0.047)],
+	"river": [1.12, 1.15, Color(0.71, 0.80, 0.90), Color(0.054, 0.065, 0.072)],
+	"war": [1.15, 1.15, Color(0.84, 0.84, 0.90), Color(0.061, 0.050, 0.047)],
+	"beacon": [1.15, 1.15, Color(0.74, 0.79, 0.90), Color(0.050, 0.058, 0.072)],
+	"burnt": [1.09, 1.12, Color(0.87, 0.86, 0.90), Color(0.059, 0.050, 0.045)],
+	"pasture": [1.15, 1.16, Color(0.83, 0.89, 0.90), Color(0.061, 0.067, 0.054)],
+	"pilgrim": [1.15, 1.15, Color(0.90, 0.89, 0.89), Color(0.072, 0.065, 0.052)],
+	"crow": [1.09, 1.12, Color(0.74, 0.78, 0.90), Color(0.049, 0.049, 0.063)],
+	"reed": [1.09, 1.15, Color(0.77, 0.88, 0.90), Color(0.040, 0.059, 0.050)],
+	"caravan": [1.14, 1.15, Color(0.90, 0.87, 0.87), Color(0.072, 0.059, 0.047)],
+	"fort": [1.14, 1.12, Color(0.78, 0.82, 0.90), Color(0.061, 0.061, 0.065)],
 }
-const AIR_TIME := 2.2   ## 구역을 넘을 때 공기가 바뀌는 시간(초)
+const AIR_TIME := 4.0   ## 구역을 넘을 때 공기가 바뀌는 시간(초)
 var _air_sky := 1.0
 var _air_amb := 1.0
 var _air_col := MOON_COLOR
@@ -1721,17 +1798,19 @@ func _blend_air(now: bool) -> bool:
 ## 화면 가장자리 어둠은 들판만 0.68 → 0.3(옆 가장자리가 66% 어두워져 빛 밖 밝기가 하한 45% 아래였다). 지하·작은 심연은 그대로.
 ## 후보 6개를 같은 다섯 자리에서 찍어 고름(tests/_exp.gd, /tmp/e92): 들판 L* 15 → 23~26, 빛 밖 39~62% → 57~76%, 검정 0%.
 const CAMP_LIGHT_RANGE := 0.12   ## 야영지 빛 단계 하나에 룬 횃불 불빛 반경 +12%(g1.3.176)
-const AMBIENT_FIELD := 0.14
-const AMBIENT_FIELD_GL := 0.14   ## g1.3.92: 0.08 → 0.14(웹 캡처 L* 11 → 25, 고급 그리기와 같은 자리 ±1)
+## g1.3.362: 해가 없는 땅 — 하늘에 남은 것은 재 구름 너머 식은 빛 한 겹뿐이고, 환한 곳은 등불·불·룬 둘레와 내 숨등 둘레다.
+## 92의 황혼(달 0.6·바탕빛 0.14)을 야영지 안과 거의 같은 세기로 내렸다(가장 낮은 단계 들판 L* 31 → 15, 거의 검정 3%). 적·길은 숨등이 넓어져 읽힌다.
+const AMBIENT_FIELD := 0.065
+const AMBIENT_FIELD_GL := 0.08   ## g1.3.92: 0.08 → 0.14(웹 캡처 L* 11 → 25, 고급 그리기와 같은 자리 ±1)
 const AMBIENT_DUNGEON := 0.15     ## g1.3.83: 0.25 → 0.15 — 방 전체가 고르게 떠 시안 b03(어둠 속 횃불 웅덩이, L* 중앙 6.5)보다 훨씬 밝았다(지하 입구 L* 27)
 const AMBIENT_DUNGEON_GL := 0.2
 const LANTERN_RANGE := 12.0
-const MOON_FIELD := 0.6      ## g1.3.92: 0.24 → 0.6 — 흐린 잿빛 황혼(시안 a01·a05). 83의 0.24는 밤 시안(b01·b02)에 맞춘 값이었다
-const MOON_FIELD_GL := 0.35  ## 웹(가벼운 그리기): 그림자가 흐려지지 않고 볼륨 안개도 없어 같은 세기면 바닥이 더 밝다 → 고급 그리기 0.6의 약 0.6배(g1.3.92, 0.14 → 0.35)
-const FOG_GL_FIELD := Color(0.16, 0.16, 0.165)   ## g1.3.92: 웹도 같은 잿빛 거리 안개(0.07 → 0.16, 짙기 0.02 — 볼륨 안개 대신)
-const FOG_FIELD := Color(0.16, 0.16, 0.165)   ## g1.3.92: 들판 거리 안개 = 잿빛(예전 0.03 검정 — 먼 곳이 어두워졌다). 시안은 먼 곳이 옅어진다
+const MOON_FIELD := 0.24      ## g1.3.92: 0.24 → 0.6 — 흐린 잿빛 황혼(시안 a01·a05). 83의 0.24는 밤 시안(b01·b02)에 맞춘 값이었다
+const MOON_FIELD_GL := 0.16  ## 웹(가벼운 그리기): 그림자가 흐려지지 않고 볼륨 안개도 없어 같은 세기면 바닥이 더 밝다 → 고급 그리기 0.6의 약 0.6배(g1.3.92, 0.14 → 0.35)
+const FOG_GL_FIELD := Color(0.05, 0.054, 0.062)   ## g1.3.92: 웹도 같은 잿빛 거리 안개(0.07 → 0.16, 짙기 0.02 — 볼륨 안개 대신)
+const FOG_FIELD := Color(0.05, 0.054, 0.062)   ## g1.3.92: 들판 거리 안개 = 잿빛(예전 0.03 검정 — 먼 곳이 어두워졌다). 시안은 먼 곳이 옅어진다
 const FOG_FIELD_DENSITY := 0.016
-const VIGNETTE_FIELD := 0.3     ## g1.3.92 화면 가장자리 어둠 세기(지상)
+const VIGNETTE_FIELD := 0.42     ## g1.3.92 화면 가장자리 어둠 세기(지상)
 const VIGNETTE_DUNGEON := 0.68  ## 지하·작은 심연(시안 b03 — 어둠 속 횃불 웅덩이)은 그대로
 ## 야영지 빛 구역(_zone_light): 담 안은 시안 b01 s202(L* 24)·바이블 3-1 「어둠 속 빛의 원」 — 83~91 값 그대로(캡처 L* 23, 빛 밖 69%로
 ## 시안·아트 규칙 0-6 안이었다 — 들판과 같이 밝히면 L* 33으로 불빛 원이 묻혔다). 가장자리 어둠만 0.68 → 0.5(화면 네 귀가 검정).
@@ -1747,16 +1826,16 @@ const MOON_SHADOW_OPACITY := 0.8   ## g1.3.196: 0.6 → 0.8(몸·담 그림자�
 const MOON_SHADOW_BLUR := 2.5
 const SKY_FOG_FIELD := 1.0   ## g1.3.83: 들판 하늘빛이 볼륨 안개를 비추는 세기(0.15 → 1.0) — 시안 b01·b01_s101의 잿빛 공기
 const MOON_DUNGEON := 0.1
-const MOON_COLOR := Color(0.78, 0.8, 0.85)   ## 남은 하늘빛 = 흐린 잿빛(파란 달빛 아님, 아트 규칙 0-5·0-6) — g1.3.83
+const MOON_COLOR := Color(0.72, 0.78, 0.88)   ## 남은 하늘빛 = 흐린 잿빛(파란 달빛 아님, 아트 규칙 0-5·0-6) — g1.3.83
 const MOON_ROT := Vector3(-35.0, 315.0, 0.0)   # 카메라(지도 +x+z 쪽 45°)에서 보아 왼쪽 뒤 → 그림자가 오른쪽으로 길게 보인다
 const FIRE_WHITE := Color(1.0, 0.84, 0.66)
 const FIRE_DESAT := 0.2   ## g1.3.83: 0.55 → 0.2 — 불빛이 흰 베이지 조명이 아니라 잿불 주황(아트 규칙 5장 #e8843a)으로 색을 준다
 const FIRE_FP_GAIN := 1.25    ## 고급 그리기 따뜻한 불빛 세기 배율(Graphics.light_gain 1.9 위에) — 3.0은 볼륨 안개가 불빛을 받아 화면이 뿌옇게 떴다
 const ENEMY_SHADOW := 0.75     ## 몬스터 발밑 그림자 진하기(주인공 1) — 무리가 겹치면 곱해져 새까매지지 않게
 const LANTERN_SELF := 0.9      ## 등불이 제 몸을 비추는 세기
-const LANTERN_FP_GAIN := 0.3  ## g1.3.196: 0.45 → 0.3(발밑이 가장 밝아 그림자를 지우고 둥근 조명처럼 보였다). 고급 그리기 들판 내 등불 세기 배율(g1.3.81의 3.0 = 세기 9.1·17m → 행상 자리처럼 이유 없이 밝은 원, g1.3.83)
+const LANTERN_FP_GAIN := 0.6  ## g1.3.196: 0.45 → 0.3(발밑이 가장 밝아 그림자를 지우고 둥근 조명처럼 보였다). 고급 그리기 들판 내 등불 세기 배율(g1.3.81의 3.0 = 세기 9.1·17m → 행상 자리처럼 이유 없이 밝은 원, g1.3.83)
 const LANTERN_GL_GAIN := 0.7  ## 가벼운 그리기(웹) 들판 내 등불 세기 배율
-const LANTERN_FIELD_RANGE := 9.0   ## 들판 내 등불 범위(시안 p05 「빛 반경 — 바닥 원」: 내 둘레 작은 원)
+const LANTERN_FIELD_RANGE := 12.0   ## 들판 내 등불 범위(시안 p05 「빛 반경 — 바닥 원」: 내 둘레 작은 원)
 const LANTERN_COLOR := Color(1.0, 0.76, 0.52)   ## g1.3.83: 호박 결정이 내는 빛(결정 유리보다 옅게 — 지하에선 이 빛이 주 광원이라 진하면 방 전체가 주황)
 const LANTERN_DUNGEON_K := 0.5     ## 지하 내 등불 세기 배율(허리 높이로 내려와 발밑이 타지 않게)
 const FIRE_DESAT_DUNGEON := 0.35   ## 지하 횃불 색: 들판보다 조금 덜 진하게(방 전체를 비추는 주 광원이라)

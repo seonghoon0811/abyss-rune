@@ -65,6 +65,12 @@ var next_uid := 1               ## 다음 장비 번호(떨굼마다 +1, 저장�
 var gear_cfg: Dictionary = {}   ## balance gear(Player가 넣음)
 var _gear_sum: Dictionary = {}  ## 낀 장비 능력치 합(끼우고 뺄 때 다시 셈)
 var _lamp_sum: Dictionary = {}  ## 숨등 심지(칸 "lamp") 접사 합 — 다른 장비 능력치와 섞지 않음(lamp_mods)
+## 패시브 나무(12-23 성훈 님 「A 패시브 나무 하나」, balance passive · 규칙 PassiveTree): 무기 id → {pts: 길 → 점수, pick: "길.점" → "a"|"b"}.
+## 점수는 무기 넷이 함께 쓰고(레벨 − 1), 찍은 모양은 무기마다 따로 기억했다가 무기를 바꾸면 따라 바뀐다(시트 03 패시브_규칙 per_weapon).
+var tree: Dictionary = {}
+var tree_cfg: Dictionary = {}   ## balance passive(Player가 넣음)
+var _on: Dictionary = {}        ## 지금 켜진 큰 칸 id → 칸 정의(모양이 바뀔 때 다시 셈)
+var _on_w := "?"
 
 
 func _init(growth_cfg: Dictionary = {}, cid: String = "berserker") -> void:
@@ -241,9 +247,15 @@ func _cur_weapon() -> String:
 	return str(art_weapon.get(str(default_slots.get("skill_q", "")), ""))
 
 
-## 남은 단련 점 = (레벨 − 1) − 쓴 점.
+## 남은 단련(기술) 점 = (레벨 − 1, 끝 passive.skill_pts_max) − 쓴 점. 패시브 나무 점은 따로(tree_left).
 func train_pts() -> int:
-	return maxi(level - 1 - spent(), 0)
+	return maxi(train_max() - spent(), 0)
+
+
+## 지금까지 받은 기술 점(레벨 2부터 1점씩, 시트 03 패시브_규칙 skill_pts = 49에서 끝).
+func train_max() -> int:
+	var cap := int(tree_cfg.get("skill_pts_max", 0))
+	return mini(level - 1, cap) if cap > 0 else level - 1
 
 
 ## 칸이 열렸나(레벨).
@@ -361,6 +373,157 @@ func reset_training() -> void:
 	path = ""   # 전직 바꾸기(시트 02 전직 「야영지 룬 횃불에서 언제든 무료」)
 	skill_slots = default_slots.duplicate()
 	_grant_free_art()
+
+
+# ------------------------------------------------------------------ 패시브 나무(12-23, 시트 03 패시브_나무·패시브_규칙)
+## 길 넷(str 힘 · agi 민첩 · int 지능 · vit 체력)에 레벨마다 1점. 한 길 끝 path_cap. 길 점수가 steps(4·9·18·28·40)에 닿으면
+## 그 자리의 큰 칸 가(a)·나(b) 가운데 하나를 고른다(고르기 전엔 꺼짐). 가·나는 점을 빼지 않고 바꾼다. 다시 찍기는 거저(tree_reset).
+
+const TREE_PATHS: Array[String] = ["str", "agi", "int", "vit"]
+
+
+## 쥔 무기의 나무 모양(없으면 빈 모양을 만듦).
+func _shape() -> Dictionary:
+	var k := _cur_weapon()
+	if not tree.has(k):
+		tree[k] = {"pts": {}, "pick": {}}
+	return tree[k]
+
+
+func tree_steps() -> Array:
+	return (tree_cfg.get("steps", [4, 9, 18, 28, 40]) as Array).map(func(x: Variant) -> int: return int(x))
+
+
+## 받은 패시브 점 = (레벨 − 1) × pts_lv.
+func tree_max() -> int:
+	return (level - 1) * int(tree_cfg.get("pts_lv", 1))
+
+
+## 이 길에 찍은 점수(쥔 무기 모양). 캐릭터 창의 힘·민첩·지능·체력 숫자가 이것.
+func tree_pts(p: String) -> int:
+	return int((_shape()["pts"] as Dictionary).get(p, 0))
+
+
+func tree_spent() -> int:
+	var n := 0
+	for p: String in TREE_PATHS:
+		n += tree_pts(p)
+	return n
+
+
+## 남은 패시브 점.
+func tree_left() -> int:
+	return maxi(tree_max() - tree_spent(), 0)
+
+
+## 길에 점 n을 찍는다(남은 점·한 길 끝까지). 돌려주는 값 = 실제로 찍은 수.
+func tree_add(p: String, n := 1) -> int:
+	if not TREE_PATHS.has(p) or n <= 0:
+		return 0
+	var add := mini(n, mini(tree_left(), int(tree_cfg.get("path_cap", 40)) - tree_pts(p)))
+	if add <= 0:
+		return 0
+	(_shape()["pts"] as Dictionary)[p] = tree_pts(p) + add
+	_on_w = "?"
+	return add
+
+
+## 큰 칸 하나를 고른다(그 길 점수가 at에 닿아야). side = "a" 가 | "b" 나 | "" 비움.
+func tree_pick(p: String, at: int, side: String) -> bool:
+	if not TREE_PATHS.has(p) or not tree_steps().has(at) or not side in ["a", "b", ""] or tree_pts(p) < at:
+		return false
+	var pk: Dictionary = _shape()["pick"]
+	if side == "":
+		pk.erase("%s.%d" % [p, at])
+	else:
+		pk["%s.%d" % [p, at]] = side
+	_on_w = "?"
+	return true
+
+
+## 이 자리에서 고른 쪽("a"|"b", 안 골랐거나 점이 모자라면 "").
+func tree_side(p: String, at: int) -> String:
+	if tree_pts(p) < at:
+		return ""
+	return str((_shape()["pick"] as Dictionary).get("%s.%d" % [p, at], ""))
+
+
+## 쥔 무기의 나무를 모두 되돌림(야영지·마을에서 거저 — 자리는 창이 정함).
+func tree_reset() -> void:
+	tree[_cur_weapon()] = {"pts": {}, "pick": {}}
+	_on_w = "?"
+
+
+## 켜진 큰 칸의 정의(꺼졌으면 {}). id = 시트 id(예 "str.burst1").
+func tree_node(id: String) -> Dictionary:
+	if _on_w != _cur_weapon():
+		_tree_recount()
+	return _on.get(id, {})
+
+
+func tree_on(id: String) -> bool:
+	return not tree_node(id).is_empty()
+
+
+## 켜진 큰 칸 id 모두(창·시험).
+func tree_nodes_on() -> Array:
+	if _on_w != _cur_weapon():
+		_tree_recount()
+	return _on.keys()
+
+
+func _tree_recount() -> void:
+	_on_w = _cur_weapon()
+	_on = {}
+	var nodes: Dictionary = tree_cfg.get("nodes", {})
+	for id: String in nodes:
+		var nd: Dictionary = nodes[id]
+		if tree_side(str(nd["path"]), int(nd["at"])) == str(nd["side"]):
+			_on[id] = nd
+
+
+## 길이 주는 1점 몫의 합(키: dmg 힘 · crit agi · dash_cd 민첩 둘째 · area 지능 · rune 지능 둘째 · hp 체력).
+func tree_stat(key: String) -> float:
+	var t := 0.0
+	var paths: Dictionary = tree_cfg.get("paths", {})
+	for p: String in paths:
+		var v: Variant = (paths[p] as Dictionary).get(key, null)
+		if v != null:
+			t += float(v) * float(tree_pts(p))
+	return t
+
+
+## 레벨이 내려갔거나 손댄 저장: 무기마다 받은 점보다 많이 찍은 것·한 길 끝을 넘은 것은 그 모양을 되돌림.
+func _tree_fit() -> void:
+	var cap := int(tree_cfg.get("path_cap", 40))
+	for k: String in tree:
+		var n := 0
+		var bad := false
+		for p: Variant in (tree[k]["pts"] as Dictionary):
+			var v := int(tree[k]["pts"][p])
+			n += v
+			bad = bad or not TREE_PATHS.has(str(p)) or v < 0 or v > cap
+		if bad or n > tree_max():
+			tree[k] = {"pts": {}, "pick": {}}
+	_on_w = "?"
+
+
+## 봇·시험용: "str=29:aaba,int=4" → 길마다 점수와 고른 쪽(steps 차례, 빈 칸은 a). 남은 점을 넘으면 넘는 만큼 안 찍힘.
+func tree_set_text(s: String) -> void:
+	tree_reset()
+	for part: String in s.split(",", false):
+		var kv := part.split("=")
+		if kv.size() != 2:
+			continue
+		var p := kv[0].strip_edges()
+		var bits := kv[1].split(":")
+		tree_add(p, int(bits[0]))
+		var picks := bits[1] if bits.size() > 1 else ""
+		var i := 0
+		for at: Variant in tree_steps():
+			if tree_pts(p) >= int(at):
+				tree_pick(p, int(at), picks.substr(i, 1) if i < picks.length() else "a")
+			i += 1
 
 
 # ------------------------------------------------------------------ 기술 진화·룬 변형(g1.3.194)
@@ -937,7 +1100,7 @@ func to_dict() -> Dictionary:
 		"play_time": play_time, "evo": evo.duplicate(), "mods": mods.duplicate(true),
 		"equip": equip.duplicate(true), "next_uid": next_uid, "mats": mats.duplicate(), "shop": shop.duplicate(true), "restocks": restocks,
 		"chase": chase.duplicate(), "chase_got": chase_got.keys(), "path": path,
-		"weapon": weapon, "weapon_slots": weapon_slots.duplicate(true), "weapon_path": weapon_path.duplicate()}
+		"weapon": weapon, "weapon_slots": weapon_slots.duplicate(true), "weapon_path": weapon_path.duplicate(), "tree": tree.duplicate(true)}
 
 
 func load_dict(d: Dictionary) -> void:
@@ -1009,7 +1172,13 @@ func load_dict(d: Dictionary) -> void:
 	mats["dust"] = int(mats["dust"]) + back
 	_recount_gear()
 	_fit_vessel()
-	while spent() > level - 1 and not learned.is_empty():   # 손댄 저장 파일: 점보다 많이 쓴 것은 되돌림
+	tree = {}
+	for k: Variant in (d.get("tree", {}) as Dictionary):
+		var sh: Variant = d["tree"][k]
+		if sh is Dictionary:
+			tree[str(k)] = {"pts": ((sh as Dictionary).get("pts", {}) as Dictionary).duplicate(), "pick": ((sh as Dictionary).get("pick", {}) as Dictionary).duplicate()}
+	_tree_fit()
+	while spent() > train_max() and not learned.is_empty():   # 손댄 저장 파일: 점보다 많이 쓴 것은 되돌림
 		learned.clear()
 	_grant_free_art()
 

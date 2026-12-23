@@ -198,6 +198,7 @@ var _rune_e0 := 1.0
 var glow_req := 0.0          ## 칼 룬 빛 세기 요청(작가 동작 스킬 — 룬 해방 등, ActorView가 정함)
 var motion_name := ""       ## 지금 열쇠 자세 동작(없으면 "")
 var _rig_goal := 0.0
+var whirl := 0.0              ## 몸째 도는 각(라디안) — 회오리 기술(ActorView._tick_whirl)이 정함, 열쇠 자세 spin에 더함(12-23)
 var _rig_speed := 1.0
 var _rig_blend := 0.1
 var cloak: SpringBoneSimulator3D
@@ -1421,6 +1422,32 @@ const BELT_LANTERN_SCALE := 1.4   ## 허리 등불 크기 배율(아래 add_belt
 
 ## 룬 방랑자의 허리 등불(g1.3.83, 컨셉 대조표 3줄 · 시안 i02b 「광전사 — 손에 든 등불」 · o01 「룬 등불 — 호박 결정」):
 ## 예전엔 주인공 머리 위 2.6m에 안 보이는 빛만 있어 '이유 없이 밝은 곳'이 생겼다 → 빛은 보이는 등불에서 나온다.
+## 손에 든 등을 보이거나 감추고, 불을 켜거나 끈다(프롤로그의 그란, g1.3.366).
+func hand_lantern(shown: bool, burning: bool) -> void:
+	_show_hang(shown, burning)
+
+
+## 허리의 등을 보이거나 감추고, 불을 켜거나 끈다(프롤로그에서는 받아 들기 전까지 없다, g1.3.366).
+func belt_lantern(shown: bool, burning: bool) -> void:
+	_show_hang(shown, burning)
+
+
+var _hang_state := -1
+
+func _show_hang(shown: bool, burning: bool) -> void:
+	var now := (1 if shown else 0) + (2 if burning else 0)
+	if _hang == null or now == _hang_state:
+		return
+	_hang_state = now
+	_hang.visible = shown
+	for n: Node in _hang.find_children("*", "MeshInstance3D", true, false):
+		var mat := (n as MeshInstance3D).get_active_material(0) as StandardMaterial3D
+		if mat != null and mat.emission_enabled:
+			if not mat.has_meta("glow"):
+				mat.set_meta("glow", mat.emission_energy_multiplier)
+			mat.emission_energy_multiplier = float(mat.get_meta("glow")) if burning else 0.0
+
+
 ## 왼 허리 뒤(룬 함 뒤쪽)에 사슬로 매달아 늘 아래로 처지고 걸음에 흔들린다(_swing_hang). 돌려주는 자리 = 결정 가운데(빛을 붙일 곳).
 func add_belt_lantern() -> Node3D:
 	var hip := skeleton.find_bone("pelvis")
@@ -2272,7 +2299,7 @@ func _tick_rig(delta: float) -> void:
 	blade_glow = maxf(blade_glow, glow_req)   # 작가 동작 스킬(g1.3.128)은 ActorView가 정한다
 	if _rune_mat != null:
 		_rune_mat.emission_energy_multiplier = _rune_e0 * (1.0 + 2.6 * blade_glow)
-	_model.rotation.y = PI * 0.5 + spin
+	_model.rotation.y = PI * 0.5 + spin + whirl
 	_model.position.y = lift
 
 

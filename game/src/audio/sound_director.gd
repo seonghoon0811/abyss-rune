@@ -51,7 +51,10 @@ const MOVE_LIKE := {
 	"cp_eat": "crystal_prison", "cp_bloom": "crystal_spine", "cp_break": "shard_nova", "lk_swing": "lamp_sweep",
 	"lk_hook": "pole_sweep", "lk_plant": "lamp_slam", "lk_spark": "ember_rain", "lk_shine": "lamp_flash", "lk_snuff": "wick_burn",
 	"lk_call": "grave_call", "lk_pour": "ash_wave", "lk_break": "lights_out", "lf_flurry": "lamp_sweep", "lf_dash": "light_step",
-	"orban_pot": "ladle_splash", "orban_rake": "hook_rake", "orban_three": "bw_call_up", "orban_two": "bw_last_bell"}
+	"orban_pot": "ladle_splash", "orban_rake": "hook_rake", "orban_three": "bw_call_up", "orban_two": "bw_last_bell",
+	"gk_roof": "leap", "gk_knock_rev": "quake", "mr_lanes": "dynamite", "mr_lanes3": "dynamite", "cl_cut": "overload", "cl_plan": "rune_beam",
+	"rm_three": "rift_blink", "rm_drum4": "quake", "cp_dive": "burrow", "cp_dive2": "burrow", "lk_shelter": "lights_out",
+	"lk_shelter2": "lights_out", "gate_rows": "gate_shove", "gate_rush2": "gate_rush", "nm_two": "many_hands"}   # g1.3.372
 
 const BIG := {"brute": true, "slaver": true, "warden": true, "rift_brute": true, "gatekeeper": true, "morc": true,
 	"crystal_predator": true, "colossus": true, "rift_mother": true, "lampkeeper": true, "gatebearer": true}
@@ -689,6 +692,8 @@ func on_events(list: Array[Dictionary]) -> void:
 				play("skill/hunter/mark_clear")
 			&"player_hurt":
 				_on_player_hurt(e)
+			&"pro_cue":
+				_on_pro_cue(e)
 			&"player_down":
 				_stop_skill_loops()
 				play("hero/down")
@@ -1711,3 +1716,25 @@ func bed_id() -> String:
 
 func music_id() -> String:
 	return _music_id
+
+
+## 프롤로그의 일(PrologueTale): 바위가 쏟아짐 · 등이 꺼짐 · 끌려가는 쇠사슬 · 쓰러짐 · 불가에서 깨어남.
+func _on_pro_cue(e: Dictionary) -> void:
+	var at := _wpos(e["pos"], 0.5)
+	match str(e["what"]):
+		"rocks":
+			play("reach/sky_land_rock", at)
+			later(0.35, func() -> void: play("interact/rubble_break", at, -2.0, 0.8))
+			later(0.9, func() -> void: play("interact/rubble_break", at, -6.0, 0.7))
+		"lamp_out":
+			play("skill/mage/e_lamp_end", at, 2.0)
+		"vanish":
+			for i in 3:
+				later(0.28 * i, func() -> void: play("amb/one/chain", at, 5.0, 0.85))
+		"fall":
+			play("enemy/collapse", at, 2.0)
+		"drop":
+			play("hero/down")
+			_duck_music(6.0)
+		"wake":
+			play("hero/revive")

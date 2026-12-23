@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.361",
+  "version": "g1.3.377",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -52,11 +52,11 @@
     "_note": "고정 쿼터뷰. pitch = 내려다보는 각도, distance = 캐릭터에서 카메라까지 거리, fov = 세로 시야각. follow_rate = 뒤따르는 빠르기(클수록 바짝, 0이면 완전히 고정). zoom_min~zoom_max = 마우스 휠 확대·축소 배율(거리에 곱함), zoom_step = 한 칸.",
     "pitch": 55,
     "yaw": 45,
-    "distance": 18,
+    "distance": 23,
     "fov": 38,
     "follow_rate": 12,
-    "zoom_min": 0.72,
-    "zoom_max": 1.22,
+    "zoom_min": 0.6,
+    "zoom_max": 1.3,
     "zoom_step": 0.1
   },
   "dash": {
@@ -1749,7 +1749,7 @@
       "role": "보스(거인 망자)",
       "radius": 1.05,
       "height": 4.2,
-      "hp": 310,
+      "hp": 420,
       "speed": 1.0,
       "run": 2.6,
       "aggro": 14,
@@ -1773,7 +1773,7 @@
       "role": "보스(거구 광부)",
       "radius": 0.95,
       "height": 3.6,
-      "hp": 440,
+      "hp": 660,
       "speed": 1.15,
       "run": 2.9,
       "aggro": 14,
@@ -2148,7 +2148,7 @@
       "role": "보스(공방)",
       "radius": 1.25,
       "height": 5.0,
-      "hp": 400,
+      "hp": 840,
       "speed": 0.9,
       "run": 2.4,
       "aggro": 20,
@@ -2689,7 +2689,9 @@
         "gate_plant",
         "bar_two",
         "bar_hop",
-        "bar_whirl"
+        "bar_whirl",
+        "gate_rush2",
+        "gate_rows"
       ],
       "default": [
         "cleave3",
@@ -9317,7 +9319,7 @@
             "at": 3.2,
             "ang": -30,
             "dmg": 0.8,
-            "fx": "rune_burst"
+            "fx": "void_burst"
           },
           {
             "t": 1.1,
@@ -9327,7 +9329,7 @@
             "at": 3.2,
             "ang": -150,
             "dmg": 0.8,
-            "fx": "rune_burst"
+            "fx": "void_burst"
           },
           {
             "t": 1.1,
@@ -9337,7 +9339,7 @@
             "at": 3.2,
             "ang": 90,
             "dmg": 0.8,
-            "fx": "rune_burst"
+            "fx": "void_burst"
           },
           {
             "t": 1.9,
@@ -9347,7 +9349,7 @@
             "at": 3.2,
             "ang": 30,
             "dmg": 0.8,
-            "fx": "rune_burst"
+            "fx": "void_burst"
           },
           {
             "t": 1.9,
@@ -9357,7 +9359,7 @@
             "at": 3.2,
             "ang": 150,
             "dmg": 0.8,
-            "fx": "rune_burst"
+            "fx": "void_burst"
           },
           {
             "t": 1.9,
@@ -9367,7 +9369,7 @@
             "at": 3.2,
             "ang": -90,
             "dmg": 0.8,
-            "fx": "rune_burst"
+            "fx": "void_burst"
           },
           {
             "t": 2.7,
@@ -9377,7 +9379,7 @@
             "at": 3.2,
             "ang": -30,
             "dmg": 0.8,
-            "fx": "rune_burst"
+            "fx": "void_burst"
           },
           {
             "t": 2.7,
@@ -9387,7 +9389,7 @@
             "at": 3.2,
             "ang": -150,
             "dmg": 0.8,
-            "fx": "rune_burst"
+            "fx": "void_burst"
           },
           {
             "t": 2.7,
@@ -9397,7 +9399,7 @@
             "at": 3.2,
             "ang": 90,
             "dmg": 0.8,
-            "fx": "rune_burst"
+            "fx": "void_burst"
           }
         ],
         "anim": [
@@ -9538,7 +9540,7 @@
             "at": 0,
             "side": 0,
             "dmg": 0.8,
-            "fx": "rune_burst",
+            "fx": "void_burst",
             "toss": {
               "mesh": "rm_egg",
               "how": "arc",
@@ -9557,7 +9559,7 @@
             "at": 0,
             "side": 3.2,
             "dmg": 0.8,
-            "fx": "rune_burst",
+            "fx": "void_burst",
             "toss": {
               "mesh": "rm_egg",
               "how": "arc",
@@ -9576,7 +9578,7 @@
             "at": 0,
             "side": -3.2,
             "dmg": 0.8,
-            "fx": "rune_burst",
+            "fx": "void_burst",
             "toss": {
               "mesh": "rm_egg",
               "how": "arc",
@@ -9633,7 +9635,7 @@
             "r": 2.8,
             "at": -2.4,
             "dmg": 0.6,
-            "fx": "rune_burst"
+            "fx": "void_burst"
           }
         ],
         "anim": [
@@ -9945,7 +9947,7 @@
             "r": 4.4,
             "at": 0,
             "dmg": 1.1,
-            "fx": "rune_burst",
+            "fx": "void_burst",
             "push": 3.0
           }
         ],
@@ -11374,6 +11376,1304 @@
             0
           ]
         ]
+      },
+      "gk_roof": {
+        "name": "지붕까지 뛰어 막아서기",
+        "time": 5.0,
+        "range": [
+          0,
+          99
+        ],
+        "weight": 2,
+        "turn": 3.0,
+        "cd": 9,
+        "away": [
+          {
+            "by": "sky",
+            "out": [
+              0.62,
+              1.0
+            ],
+            "in": [
+              2.62,
+              3.0
+            ],
+            "until": 1.65,
+            "follow": 9.0,
+            "h": 20.0
+          }
+        ],
+        "strikes": [
+          {
+            "shape": "circle",
+            "t": 3.0,
+            "lead": 1.3,
+            "r": 3.4,
+            "dmg": 1.4,
+            "fx": "slam",
+            "at": 0
+          },
+          {
+            "shape": "ring",
+            "t": 3.8,
+            "lead": 1.0,
+            "r0": 3.4,
+            "r": 6.4,
+            "dmg": 0.8,
+            "on": "prev",
+            "fx": "ring",
+            "at": 0
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "g_roof",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "g_roof",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "gk_knock_rev": {
+        "name": "거꾸로 두드리기",
+        "time": 4.2,
+        "range": [
+          0,
+          8
+        ],
+        "weight": 2,
+        "turn": 1.5,
+        "cd": 9,
+        "strikes": [
+          {
+            "shape": "ring",
+            "t": 1.2,
+            "lead": 1.05,
+            "r0": 5.2,
+            "r": 8.2,
+            "dmg": 1,
+            "fx": "ring",
+            "at": 0
+          },
+          {
+            "shape": "ring",
+            "t": 2.1,
+            "lead": 1.1,
+            "r0": 2.7,
+            "r": 5.2,
+            "dmg": 1,
+            "fx": "ring",
+            "at": 0
+          },
+          {
+            "shape": "circle",
+            "t": 3.0,
+            "lead": 1.1,
+            "r": 2.7,
+            "dmg": 1.1,
+            "fx": "slam",
+            "at": 0
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "g_knock_in",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "g_knock_in",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "mr_lanes": {
+        "name": "선로 발파",
+        "time": 4.0,
+        "range": [
+          0,
+          99
+        ],
+        "weight": 2,
+        "turn": 2.0,
+        "cd": 8,
+        "strikes": [
+          {
+            "shape": "line",
+            "t": 1.7,
+            "lead": 1.4,
+            "length": 18,
+            "width": 3,
+            "ang": 0,
+            "dmg": 0.9,
+            "at": -4,
+            "side": -6,
+            "fx": "blast"
+          },
+          {
+            "shape": "line",
+            "t": 1.7,
+            "lead": 1.4,
+            "length": 18,
+            "width": 3,
+            "ang": 0,
+            "dmg": 0.9,
+            "at": -4,
+            "side": 0,
+            "fx": "blast"
+          },
+          {
+            "shape": "line",
+            "t": 1.7,
+            "lead": 1.4,
+            "length": 18,
+            "width": 3,
+            "ang": 0,
+            "dmg": 0.9,
+            "at": -4,
+            "side": 6,
+            "fx": "blast"
+          },
+          {
+            "shape": "line",
+            "t": 2.8,
+            "lead": 1.05,
+            "length": 18,
+            "width": 3,
+            "ang": 0,
+            "dmg": 0.9,
+            "at": -4,
+            "side": -3,
+            "fx": "blast"
+          },
+          {
+            "shape": "line",
+            "t": 2.8,
+            "lead": 1.05,
+            "length": 18,
+            "width": 3,
+            "ang": 0,
+            "dmg": 0.9,
+            "at": -4,
+            "side": 3,
+            "fx": "blast"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "mr_fuse2",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "mr_fuse2",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "mr_lanes3": {
+        "name": "선로 발파 세 번",
+        "time": 5.0,
+        "range": [
+          0,
+          99
+        ],
+        "weight": 2,
+        "turn": 2.0,
+        "cd": 8,
+        "strikes": [
+          {
+            "shape": "line",
+            "t": 1.7,
+            "lead": 1.4,
+            "length": 18,
+            "width": 3,
+            "ang": 0,
+            "dmg": 0.9,
+            "at": -4,
+            "side": -6,
+            "fx": "blast"
+          },
+          {
+            "shape": "line",
+            "t": 1.7,
+            "lead": 1.4,
+            "length": 18,
+            "width": 3,
+            "ang": 0,
+            "dmg": 0.9,
+            "at": -4,
+            "side": 0,
+            "fx": "blast"
+          },
+          {
+            "shape": "line",
+            "t": 1.7,
+            "lead": 1.4,
+            "length": 18,
+            "width": 3,
+            "ang": 0,
+            "dmg": 0.9,
+            "at": -4,
+            "side": 6,
+            "fx": "blast"
+          },
+          {
+            "shape": "line",
+            "t": 2.8,
+            "lead": 1.05,
+            "length": 18,
+            "width": 3,
+            "ang": 0,
+            "dmg": 0.9,
+            "at": -4,
+            "side": -3,
+            "fx": "blast"
+          },
+          {
+            "shape": "line",
+            "t": 2.8,
+            "lead": 1.05,
+            "length": 18,
+            "width": 3,
+            "ang": 0,
+            "dmg": 0.9,
+            "at": -4,
+            "side": 3,
+            "fx": "blast"
+          },
+          {
+            "shape": "line",
+            "t": 3.9,
+            "lead": 1.05,
+            "length": 18,
+            "width": 3,
+            "ang": 0,
+            "dmg": 0.9,
+            "at": -4,
+            "side": -6,
+            "fx": "blast"
+          },
+          {
+            "shape": "line",
+            "t": 3.9,
+            "lead": 1.05,
+            "length": 18,
+            "width": 3,
+            "ang": 0,
+            "dmg": 0.9,
+            "at": -4,
+            "side": 0,
+            "fx": "blast"
+          },
+          {
+            "shape": "line",
+            "t": 3.9,
+            "lead": 1.05,
+            "length": 18,
+            "width": 3,
+            "ang": 0,
+            "dmg": 0.9,
+            "at": -4,
+            "side": 6,
+            "fx": "blast"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "mr_fuse3",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "mr_fuse3",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "cl_cut": {
+        "name": "나누는 일",
+        "time": 4.0,
+        "range": [
+          0,
+          10
+        ],
+        "weight": 2,
+        "turn": 1.0,
+        "cd": 5,
+        "glyph": "cross",
+        "strikes": [
+          {
+            "shape": "cone",
+            "t": 1.7,
+            "lead": 1.4,
+            "length": 14,
+            "angle": 45,
+            "ang": 0,
+            "dmg": 0.9,
+            "fx": "rune_beam",
+            "at": 0
+          },
+          {
+            "shape": "cone",
+            "t": 1.7,
+            "lead": 1.4,
+            "length": 14,
+            "angle": 45,
+            "ang": 90,
+            "dmg": 0.9,
+            "fx": "rune_beam",
+            "at": 0
+          },
+          {
+            "shape": "cone",
+            "t": 1.7,
+            "lead": 1.4,
+            "length": 14,
+            "angle": 45,
+            "ang": 180,
+            "dmg": 0.9,
+            "fx": "rune_beam",
+            "at": 0
+          },
+          {
+            "shape": "cone",
+            "t": 1.7,
+            "lead": 1.4,
+            "length": 14,
+            "angle": 45,
+            "ang": 270,
+            "dmg": 0.9,
+            "fx": "rune_beam",
+            "at": 0
+          },
+          {
+            "shape": "cone",
+            "t": 2.8,
+            "lead": 1.05,
+            "length": 14,
+            "angle": 45,
+            "ang": 45,
+            "dmg": 0.9,
+            "fx": "rune_beam",
+            "at": 0
+          },
+          {
+            "shape": "cone",
+            "t": 2.8,
+            "lead": 1.05,
+            "length": 14,
+            "angle": 45,
+            "ang": 135,
+            "dmg": 0.9,
+            "fx": "rune_beam",
+            "at": 0
+          },
+          {
+            "shape": "cone",
+            "t": 2.8,
+            "lead": 1.05,
+            "length": 14,
+            "angle": 45,
+            "ang": 225,
+            "dmg": 0.9,
+            "fx": "rune_beam",
+            "at": 0
+          },
+          {
+            "shape": "cone",
+            "t": 2.8,
+            "lead": 1.05,
+            "length": 14,
+            "angle": 45,
+            "ang": 315,
+            "dmg": 0.9,
+            "fx": "rune_beam",
+            "at": 0
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "cl_cut",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "cl_cut",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "cl_plan": {
+        "name": "적힌 차례대로",
+        "time": 5.4,
+        "range": [
+          0,
+          99
+        ],
+        "weight": 2,
+        "turn": 1.0,
+        "cd": 5,
+        "glyph": "fan",
+        "strikes": [
+          {
+            "shape": "cone",
+            "t": 2.4,
+            "lead": 2.0,
+            "length": 14,
+            "angle": 115,
+            "ang": 0,
+            "dmg": 1,
+            "fx": "rune_beam",
+            "at": 0
+          },
+          {
+            "shape": "cone",
+            "t": 3.4,
+            "lead": 2.0,
+            "length": 14,
+            "angle": 115,
+            "ang": 120,
+            "dmg": 1,
+            "fx": "rune_beam",
+            "at": 0
+          },
+          {
+            "shape": "cone",
+            "t": 4.4,
+            "lead": 2.0,
+            "length": 14,
+            "angle": 115,
+            "ang": 240,
+            "dmg": 1,
+            "fx": "rune_beam",
+            "at": 0
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "cl_plan",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "cl_plan",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "rm_three": {
+        "name": "셋이 부르고 하나가 문다",
+        "time": 5.6,
+        "range": [
+          0,
+          99
+        ],
+        "weight": 2,
+        "turn": 1.0,
+        "cd": 12,
+        "veil": [
+          0.85,
+          3.6
+        ],
+        "acts": [
+          {
+            "t": 3.3,
+            "do": "blink",
+            "to": "player",
+            "dist": 0.6
+          }
+        ],
+        "strikes": [
+          {
+            "shape": "line",
+            "t": 1.9,
+            "lead": 1.1,
+            "length": 14,
+            "width": 2.4,
+            "ang": 0,
+            "dmg": 0.8,
+            "at": -7,
+            "on": "player",
+            "fx": "rush",
+            "shade": {
+              "clip": "rm_rush",
+              "hit": 1.2
+            }
+          },
+          {
+            "shape": "line",
+            "t": 2.65,
+            "lead": 1.1,
+            "length": 14,
+            "width": 2.4,
+            "ang": 120,
+            "dmg": 0.8,
+            "at": -7,
+            "on": "player",
+            "fx": "rush",
+            "shade": {
+              "clip": "rm_rush",
+              "hit": 1.2
+            }
+          },
+          {
+            "shape": "line",
+            "t": 3.4,
+            "lead": 1.1,
+            "length": 14,
+            "width": 2.4,
+            "ang": 240,
+            "dmg": 0.8,
+            "at": -7,
+            "on": "player",
+            "fx": "rush",
+            "shade": {
+              "clip": "rm_rush",
+              "hit": 1.2
+            }
+          },
+          {
+            "shape": "circle",
+            "t": 4.6,
+            "lead": 1.35,
+            "r": 3.2,
+            "dmg": 1.4,
+            "on": "player",
+            "fx": "slam",
+            "at": 0
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "rm_call",
+            1.0,
+            0
+          ],
+          [
+            0.95,
+            "rm_call",
+            0.02,
+            -1
+          ],
+          [
+            3.6,
+            "rm_call",
+            1.0,
+            1.9
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "rm_call",
+            1.0,
+            0
+          ],
+          [
+            0.95,
+            "rm_call",
+            0.02,
+            -1
+          ],
+          [
+            3.6,
+            "rm_call",
+            1.0,
+            1.9
+          ]
+        ]
+      },
+      "rm_drum4": {
+        "name": "두드리다 주저앉기",
+        "time": 4.6,
+        "range": [
+          0,
+          6
+        ],
+        "weight": 2,
+        "turn": 1.4,
+        "cd": 5,
+        "strikes": [
+          {
+            "shape": "circle",
+            "t": 1.1,
+            "lead": 0.95,
+            "r": 1.75,
+            "dmg": 0.8,
+            "at": 3.2,
+            "ang": -30,
+            "fx": "void_burst"
+          },
+          {
+            "shape": "circle",
+            "t": 1.1,
+            "lead": 0.95,
+            "r": 1.75,
+            "dmg": 0.8,
+            "at": 3.2,
+            "ang": -150,
+            "fx": "void_burst"
+          },
+          {
+            "shape": "circle",
+            "t": 1.1,
+            "lead": 0.95,
+            "r": 1.75,
+            "dmg": 0.8,
+            "at": 3.2,
+            "ang": 90,
+            "fx": "void_burst"
+          },
+          {
+            "shape": "circle",
+            "t": 1.9,
+            "lead": 0.8,
+            "r": 1.75,
+            "dmg": 0.8,
+            "at": 3.2,
+            "ang": 30,
+            "fx": "void_burst"
+          },
+          {
+            "shape": "circle",
+            "t": 1.9,
+            "lead": 0.8,
+            "r": 1.75,
+            "dmg": 0.8,
+            "at": 3.2,
+            "ang": 150,
+            "fx": "void_burst"
+          },
+          {
+            "shape": "circle",
+            "t": 1.9,
+            "lead": 0.8,
+            "r": 1.75,
+            "dmg": 0.8,
+            "at": 3.2,
+            "ang": -90,
+            "fx": "void_burst"
+          },
+          {
+            "shape": "circle",
+            "t": 2.7,
+            "lead": 0.8,
+            "r": 1.75,
+            "dmg": 0.8,
+            "at": 3.2,
+            "ang": -30,
+            "fx": "void_burst"
+          },
+          {
+            "shape": "circle",
+            "t": 2.7,
+            "lead": 0.8,
+            "r": 1.75,
+            "dmg": 0.8,
+            "at": 3.2,
+            "ang": -150,
+            "fx": "void_burst"
+          },
+          {
+            "shape": "circle",
+            "t": 2.7,
+            "lead": 0.8,
+            "r": 1.75,
+            "dmg": 0.8,
+            "at": 3.2,
+            "ang": 90,
+            "fx": "void_burst"
+          },
+          {
+            "shape": "circle",
+            "t": 3.8,
+            "lead": 1.2,
+            "r": 3.9,
+            "dmg": 1.2,
+            "fx": "slam",
+            "at": 0
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "rm_drum",
+            1.0,
+            0
+          ],
+          [
+            3.0,
+            "rm_pounce",
+            1.0,
+            0.7
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "rm_drum",
+            1.0,
+            0
+          ],
+          [
+            3.0,
+            "rm_pounce",
+            1.0,
+            0.7
+          ]
+        ]
+      },
+      "cp_dive": {
+        "name": "땅속으로 쫓아와 솟기",
+        "time": 5.8,
+        "range": [
+          0,
+          99
+        ],
+        "weight": 2,
+        "turn": 3.0,
+        "cd": 8,
+        "away": [
+          {
+            "by": "ground",
+            "out": [
+              0.55,
+              1.0
+            ],
+            "in": [
+              3.55,
+              3.9
+            ],
+            "until": 2.7,
+            "follow": 7.5
+          }
+        ],
+        "strikes": [
+          {
+            "shape": "circle",
+            "t": 1.6,
+            "lead": 1.05,
+            "r": 1.9,
+            "dmg": 0.7,
+            "on": "player",
+            "fx": "crystal",
+            "at": 0
+          },
+          {
+            "shape": "circle",
+            "t": 2.25,
+            "lead": 1.05,
+            "r": 1.9,
+            "dmg": 0.7,
+            "on": "player",
+            "fx": "crystal",
+            "at": 0
+          },
+          {
+            "shape": "circle",
+            "t": 2.9,
+            "lead": 1.05,
+            "r": 1.9,
+            "dmg": 0.7,
+            "on": "player",
+            "fx": "crystal",
+            "at": 0
+          },
+          {
+            "shape": "circle",
+            "t": 3.9,
+            "lead": 1.15,
+            "r": 3.0,
+            "dmg": 1.3,
+            "fx": "burrow",
+            "at": 0
+          },
+          {
+            "shape": "line",
+            "t": 4.8,
+            "lead": 0.95,
+            "length": 10,
+            "width": 1.7,
+            "ang": 0,
+            "dmg": 0.8,
+            "on": "prev",
+            "fx": "shard",
+            "at": 0
+          },
+          {
+            "shape": "line",
+            "t": 4.8,
+            "lead": 0.95,
+            "length": 10,
+            "width": 1.7,
+            "ang": 90,
+            "dmg": 0.8,
+            "on": "prev",
+            "fx": "shard",
+            "at": 0
+          },
+          {
+            "shape": "line",
+            "t": 4.8,
+            "lead": 0.95,
+            "length": 10,
+            "width": 1.7,
+            "ang": 180,
+            "dmg": 0.8,
+            "on": "prev",
+            "fx": "shard",
+            "at": 0
+          },
+          {
+            "shape": "line",
+            "t": 4.8,
+            "lead": 0.95,
+            "length": 10,
+            "width": 1.7,
+            "ang": 270,
+            "dmg": 0.8,
+            "on": "prev",
+            "fx": "shard",
+            "at": 0
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "cp_dive",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "cp_dive",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "cp_dive2": {
+        "name": "파고들어 두 번 터뜨리기",
+        "time": 6.6,
+        "range": [
+          0,
+          99
+        ],
+        "weight": 2,
+        "turn": 3.0,
+        "cd": 8,
+        "away": [
+          {
+            "by": "ground",
+            "out": [
+              0.55,
+              1.0
+            ],
+            "in": [
+              3.55,
+              3.9
+            ],
+            "until": 2.7,
+            "follow": 7.5
+          }
+        ],
+        "strikes": [
+          {
+            "shape": "circle",
+            "t": 1.6,
+            "lead": 1.05,
+            "r": 1.9,
+            "dmg": 0.7,
+            "on": "player",
+            "fx": "crystal",
+            "at": 0
+          },
+          {
+            "shape": "circle",
+            "t": 2.25,
+            "lead": 1.05,
+            "r": 1.9,
+            "dmg": 0.7,
+            "on": "player",
+            "fx": "crystal",
+            "at": 0
+          },
+          {
+            "shape": "circle",
+            "t": 2.9,
+            "lead": 1.05,
+            "r": 1.9,
+            "dmg": 0.7,
+            "on": "player",
+            "fx": "crystal",
+            "at": 0
+          },
+          {
+            "shape": "circle",
+            "t": 3.9,
+            "lead": 1.15,
+            "r": 3.0,
+            "dmg": 1.3,
+            "fx": "burrow",
+            "at": 0
+          },
+          {
+            "shape": "line",
+            "t": 4.8,
+            "lead": 0.95,
+            "length": 10,
+            "width": 1.7,
+            "ang": 0,
+            "dmg": 0.8,
+            "on": "prev",
+            "fx": "shard",
+            "at": 0
+          },
+          {
+            "shape": "line",
+            "t": 4.8,
+            "lead": 0.95,
+            "length": 10,
+            "width": 1.7,
+            "ang": 90,
+            "dmg": 0.8,
+            "on": "prev",
+            "fx": "shard",
+            "at": 0
+          },
+          {
+            "shape": "line",
+            "t": 4.8,
+            "lead": 0.95,
+            "length": 10,
+            "width": 1.7,
+            "ang": 180,
+            "dmg": 0.8,
+            "on": "prev",
+            "fx": "shard",
+            "at": 0
+          },
+          {
+            "shape": "line",
+            "t": 4.8,
+            "lead": 0.95,
+            "length": 10,
+            "width": 1.7,
+            "ang": 270,
+            "dmg": 0.8,
+            "on": "prev",
+            "fx": "shard",
+            "at": 0
+          },
+          {
+            "shape": "line",
+            "t": 5.7,
+            "lead": 0.95,
+            "length": 10,
+            "width": 1.7,
+            "ang": 45,
+            "dmg": 0.8,
+            "at": 0,
+            "on": "prev",
+            "fx": "shard"
+          },
+          {
+            "shape": "line",
+            "t": 5.7,
+            "lead": 0.95,
+            "length": 10,
+            "width": 1.7,
+            "ang": 135,
+            "dmg": 0.8,
+            "at": 0,
+            "on": "prev",
+            "fx": "shard"
+          },
+          {
+            "shape": "line",
+            "t": 5.7,
+            "lead": 0.95,
+            "length": 10,
+            "width": 1.7,
+            "ang": 225,
+            "dmg": 0.8,
+            "at": 0,
+            "on": "prev",
+            "fx": "shard"
+          },
+          {
+            "shape": "line",
+            "t": 5.7,
+            "lead": 0.95,
+            "length": 10,
+            "width": 1.7,
+            "ang": 315,
+            "dmg": 0.8,
+            "at": 0,
+            "on": "prev",
+            "fx": "shard"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "cp_dive2",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "cp_dive2",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "lk_shelter": {
+        "name": "큰 등 곁만 남기기",
+        "time": 4.4,
+        "range": [
+          0,
+          99
+        ],
+        "weight": 2,
+        "turn": 1.0,
+        "cd": 9,
+        "strikes": [
+          {
+            "shape": "ring",
+            "t": 2.9,
+            "lead": 2.5,
+            "r0": 3.4,
+            "r": 30,
+            "dmg": 1.2,
+            "at": 5,
+            "fx": "roar",
+            "safe": "lamps"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "lk_shelter",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "lk_shelter",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "lk_shelter2": {
+        "name": "옮겨 켜지는 등",
+        "time": 6.9,
+        "range": [
+          0,
+          99
+        ],
+        "weight": 2,
+        "turn": 1.0,
+        "cd": 9,
+        "strikes": [
+          {
+            "shape": "ring",
+            "t": 2.9,
+            "lead": 2.5,
+            "r0": 3.4,
+            "r": 30,
+            "dmg": 1.1,
+            "at": 5,
+            "fx": "roar",
+            "safe": "lamps"
+          },
+          {
+            "shape": "ring",
+            "t": 5.4,
+            "lead": 2.3,
+            "r0": 3.4,
+            "r": 30,
+            "dmg": 1.1,
+            "at": 5,
+            "ang": 120,
+            "fx": "roar",
+            "safe": "lamps"
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "lf_shelter",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "lf_shelter",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "gate_rows": {
+        "name": "문짝 줄 밀기",
+        "time": 6.0,
+        "range": [
+          2,
+          14
+        ],
+        "weight": 2,
+        "turn": 2.0,
+        "cd": 9,
+        "strikes": [
+          {
+            "shape": "wall",
+            "t": 1.4,
+            "lead": 1.2,
+            "length": 15,
+            "width": 14,
+            "thick": 0.8,
+            "speed": 6.0,
+            "gap_w": 3.0,
+            "dmg": 0.9,
+            "gaps": [
+              -3.4,
+              3.0
+            ]
+          },
+          {
+            "shape": "wall",
+            "t": 3.9,
+            "lead": 1.2,
+            "length": 15,
+            "width": 14,
+            "thick": 0.8,
+            "speed": 6.0,
+            "gap_w": 3.0,
+            "dmg": 0.9,
+            "gaps": [
+              0
+            ]
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "gt_rows",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "gt_rows",
+            1.0,
+            0
+          ]
+        ]
+      },
+      "gate_rush2": {
+        "name": "달려가 문짝 찍기",
+        "time": 4.0,
+        "range": [
+          0,
+          16
+        ],
+        "weight": 2,
+        "turn": 2.6,
+        "cd": 9,
+        "wedge": 2.4,
+        "lunges": [
+          [
+            1.2,
+            1.65,
+            11
+          ]
+        ],
+        "strikes": [
+          {
+            "shape": "line",
+            "t": 1.3,
+            "lead": 1.0,
+            "length": 12,
+            "width": 2.8,
+            "ang": 0,
+            "dmg": 1.2,
+            "fx": "rush",
+            "at": 0
+          },
+          {
+            "shape": "circle",
+            "t": 2.8,
+            "lead": 1.15,
+            "r": 3.4,
+            "dmg": 1.0,
+            "fx": "slam",
+            "at": 0
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "gt_rush2",
+            1.0,
+            0
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "gt_rush2",
+            1.0,
+            0
+          ]
+        ]
       }
     },
     "kits_by_map": {
@@ -11388,7 +12688,9 @@
         "lk_pour",
         "lk_break",
         "lf_flurry",
-        "lf_dash"
+        "lf_dash",
+        "lk_shelter",
+        "lk_shelter2"
       ],
       "_note": "지도마다 그 보스만의 기술(g1.3.129, 성훈 님 12-21 「보스 다 똑같이 생겼고 패턴도 똑같다」). 로스트아크 가디언처럼 보스마다 「이 보스 하면 떠오르는 기술」 둘 이상 + 2단계 대기술.",
       "dungeon_01": [
@@ -11404,7 +12706,9 @@
         "gk_hammer",
         "gk_break",
         "gf_flail",
-        "gf_push"
+        "gf_push",
+        "gk_roof",
+        "gk_knock_rev"
       ],
       "dungeon_02": [
         "mr_swing",
@@ -11417,7 +12721,9 @@
         "mr_whirl",
         "mr_order",
         "mr_strip",
-        "mf_rage"
+        "mf_rage",
+        "mr_lanes",
+        "mr_lanes3"
       ],
       "dungeon_03": [
         "cl_press",
@@ -11427,7 +12733,9 @@
         "cl_shot",
         "cl_march",
         "cl_over",
-        "cl_all"
+        "cl_all",
+        "cl_cut",
+        "cl_plan"
       ],
       "rift_01": [
         "rm_stab",
@@ -11440,7 +12748,9 @@
         "rm_call",
         "rm_call2",
         "rm_split",
-        "rm_burst"
+        "rm_burst",
+        "rm_three",
+        "rm_drum4"
       ],
       "rift_02": [
         "cp_bite",
@@ -11452,7 +12762,9 @@
         "cp_shed",
         "cp_eat",
         "cp_bloom",
-        "cp_break"
+        "cp_break",
+        "cp_dive",
+        "cp_dive2"
       ]
     },
     "named_kits": {
@@ -11548,11 +12860,15 @@
               ],
               [
                 [
-                  "gate_rush",
+                  "gate_rush2",
                   1
                 ]
               ],
               [
+                [
+                  "gate_rows",
+                  2
+                ],
                 [
                   "gate_fall",
                   1
@@ -11731,21 +13047,17 @@
               ],
               [
                 [
-                  "gk_chain",
-                  1
+                  "gk_roof",
+                  2
                 ],
                 [
-                  "gf_flail",
+                  "gk_chain",
                   1
                 ]
               ],
               [
                 [
-                  "gk_knock",
-                  1
-                ],
-                [
-                  "gk_leap",
+                  "gk_knock_rev",
                   1
                 ]
               ]
@@ -11844,10 +13156,10 @@
               [
                 [
                   "mr_quake",
-                  2
+                  1
                 ],
                 [
-                  "mr_pick",
+                  "mr_lanes",
                   1
                 ]
               ]
@@ -11891,7 +13203,7 @@
               ],
               [
                 [
-                  "mr_quake",
+                  "mr_lanes3",
                   2
                 ],
                 [
@@ -11975,21 +13287,21 @@
               ],
               [
                 [
-                  "cl_march",
-                  3
+                  "cl_cut",
+                  2
                 ],
                 [
-                  "cl_press",
+                  "cl_shot",
                   1
                 ]
               ],
               [
                 [
-                  "cl_spin",
-                  2
+                  "cl_march",
+                  3
                 ],
                 [
-                  "cl_shot",
+                  "cl_press",
                   1
                 ]
               ],
@@ -12013,21 +13325,21 @@
             "bar": [
               [
                 [
-                  "cl_march",
-                  1
+                  "cl_plan",
+                  2
                 ],
                 [
-                  "cl_press",
+                  "cl_beam",
                   1
                 ]
               ],
               [
                 [
-                  "cl_beam",
+                  "cl_march",
                   1
                 ],
                 [
-                  "cl_spin",
+                  "cl_press",
                   1
                 ]
               ],
@@ -12043,11 +13355,11 @@
               ],
               [
                 [
-                  "cl_vent",
-                  2
+                  "cl_beam",
+                  1
                 ],
                 [
-                  "cl_beam",
+                  "cl_spin",
                   1
                 ]
               ]
@@ -12191,7 +13503,7 @@
               ],
               [
                 [
-                  "rm_drum",
+                  "rm_drum4",
                   2
                 ],
                 [
@@ -12201,7 +13513,7 @@
               ],
               [
                 [
-                  "rm_call2",
+                  "rm_three",
                   1
                 ]
               ]
@@ -12295,11 +13607,11 @@
               ],
               [
                 [
-                  "cp_shed",
+                  "cp_dive",
                   2
                 ],
                 [
-                  "cp_tail",
+                  "cp_shed",
                   1
                 ]
               ]
@@ -12343,11 +13655,11 @@
               ],
               [
                 [
-                  "cp_charge",
-                  1
+                  "cp_dive2",
+                  2
                 ],
                 [
-                  "cp_spit",
+                  "cp_charge",
                   1
                 ]
               ]
@@ -12447,6 +13759,10 @@
                 [
                   "lk_pour",
                   1
+                ],
+                [
+                  "lk_shelter",
+                  1
                 ]
               ]
             ]
@@ -12485,7 +13801,7 @@
               ],
               [
                 [
-                  "lk_plant",
+                  "lk_shelter2",
                   2
                 ],
                 [
@@ -12506,27 +13822,27 @@
         "bell_max": 5,
         "relay_t": 4.0,
         "bell_took": [
-          "교대인가. 늦었군.",
-          "자네가 다음 번인가?",
-          "처음 보는 얼굴이군. 그래도 왔으니 됐네."
+          "교대냐? 왜 이제 와! 너희가 늦어서 다 죽었잖아!",
+          "교대야? 늦은 놈은 목을 치는 게 여기 법이다…",
+          "또 왔어? 아니, 너… 누구야."
         ],
         "bell_missed": [
-          "나팔이 울렸는데 왜 안 올라오나.",
-          "오늘도 안 오는가. 그럼 내가 더 서지."
+          "나팔이 울렸잖아! 왜 아무도 안 올라와!",
+          "안 오네. 그럼 너부터 죽이고 내가 더 서야지."
         ],
         "say": {
-          "spot": "거기 서라. 교대 시각은 진작 지났다. 자네 이름이 뭔가?",
-          "phase2": "여기까지는 아무도 못 올라왔다. 이 바닥이 다 내려앉아도 못 지나간다.",
-          "phase3": "팔이 무겁군. 문은 여기 세워 두지. 이걸 등지고 싸운 게 몇 해인데, 이쪽으로는 안 휘두른다.",
-          "death": "그래, 이제 자네 차례네. 문은 바로 세워 놨어."
+          "spot": "거기 서! 이 문 넘으려던 놈들, 전부 문짝 밑에 깔려 있다.",
+          "phase2": "바닥이 꺼져도 문은 안 열어! 너부터 저 밑으로 떨어뜨려 주마!",
+          "phase3": "문은 여기 세워 뒀다. 이제 두 손이 비었거든. 네놈 뼈를 다 부숴 주마!",
+          "death": "교대… 교대는 아직이야? 문을 비우면 다 죽는데…"
         }
       },
       "gatekeeper": {
         "say": {
-          "spot": "나가면 안 된다. 위에 마을이 있다.",
-          "phase2": "문은 내가 잠갔다. 아무도 못 나간다.",
-          "phase3": "이 문만은 안 된다.",
-          "death": "문을. 문을 다시 잠가 주시오."
+          "spot": "아무도 못 나간다. 위엔 사람이 살아. 꼭 나가야겠다면 여기서 죽어!",
+          "phase2": "문은 내가 잠갔어! 산 놈이든 죽은 놈이든 못 나가!",
+          "phase3": "문에서 손 떼! 그 손목부터 잘라 버린다!",
+          "death": "문을… 문 좀 다시 잠가 주시오…"
         }
       },
       "morc": {
@@ -12561,10 +13877,10 @@
           "vein_r": 1.25
         },
         "say": {
-          "spot": "일하는 시간에 누가 돌아다니나. 곡괭이 들어라.",
-          "phase2": "버팀목을 쳐라. 시키면 시키는 대로 해라.",
-          "phase3": "왜 손을 놓나. 일해라. 일하라고 했다.",
-          "death": "오늘 몫이 아직 안 찼다."
+          "spot": "누가 고개 들래! 곡괭이 잡아. 싫어? 그럼 네 뼈다귀로 파게 해 줄까?",
+          "phase2": "버팀목 쳐! 안에 누가 있든 알 게 뭐야. 같이 묻어 버려!",
+          "phase3": "곡괭이 놓은 놈부터 죽인다! 모자란 만큼은 네 시체로 채우면 돼!",
+          "death": "아직… 덜 찼는데. 하나만, 하나만 더 실으면…"
         }
       },
       "colossus": {
@@ -12574,22 +13890,22 @@
           "max": 4
         },
         "say": {
-          "spot": "작업 재개.",
-          "phase2": "열 한계. 식히며 계속.",
-          "phase3": "밀린 일 여덟. 한꺼번에 처리.",
-          "death": "작업 종료. 다음 지시 없음."
+          "spot": "방해물 하나. 으깬다.",
+          "phase2": "열 한계. 멈추지 않는다. 방해물을 태운다.",
+          "phase3": "밀린 일 여덟. 방해물부터 전부 갈아 없앤다.",
+          "death": "방해물… 남음. 작업… 중단."
         }
       },
       "rift_mother": {
         "voices": {
           "_note": "조용한 쪽(g1.3.245): 바닥 밑으로 꺼진 뒤 목소리가 나고, 어미는 목소리가 나지 않은 쪽에서 솟는다",
           "lines": [
-            "여기야. 이쪽으로 와.",
-            "나 여기 있어. 안 보여?",
-            "다리를 다쳤어. 좀 도와줘.",
-            "불 좀 비춰 봐. 앞이 안 보여.",
-            "거기 누구야? 이쪽이야.",
-            "같이 가. 나 두고 가지 마."
+            "여기야. 불 끄고 이리 와.",
+            "나 아직 살아 있어. 왜 그냥 가?",
+            "다리가 없어. 나 좀 꺼내 줘.",
+            "그 불 치워. 아프단 말이야.",
+            "네 뒤에 있는 거, 나 아니야.",
+            "저번에도 두고 갔잖아. 이번엔 같이 죽자."
           ]
         },
         "say": {}
@@ -12623,8 +13939,9 @@
       },
       "lampkeeper": {
         "rounds": {
-          "_note": "등지기의 순번(g1.3.247): near = 켜진 등 곁, hurt = 그 곁에서 받는 피해 배, reach·time = 꺼진 등 곁에 서서 다시 켜는 거리·초, max = 거두는 빛의 한도, fix = 다시 끄러 돌아가는 횟수 한도, quiet = 이 단계부터 돌지 않음",
+          "_note": "등지기의 순번(g1.3.247): near = 켜진 등 곁, hurt = 그 곁에서 받는 피해 배, reach·time = 꺼진 등 곁에 서서 다시 켜는 거리·초, max = 거두는 빛의 한도, fix = 다시 끄러 돌아가는 횟수 한도, quiet = 이 단계부터 돌지 않음, safe = 「큰 등 곁만 남기기」에서 켜진 등 둘레의 안전한 반지름",
           "near": 3.6,
+          "safe": 3.0,
           "hurt": 1.2,
           "reach": 1.9,
           "time": 1.0,
@@ -12633,11 +13950,11 @@
           "quiet": 3
         },
         "say": {
-          "spot": "왔느냐. 어서 문 닫아라, 바람 들어온다. 마을 사람들이 다 이 불만 보고 있어.",
-          "fix": "그 등은 왜 켰느냐! 큰 불에 넣을 기름이다.",
-          "phase2": "네 몸에도 룬이 있구나. 미안하다. 하룻밤만 더 버티면 된다.",
-          "phase3": "안 된다! 이 불이 꺼지면 이천삼백 명이 얼어 죽어! 네가 책임질 테냐!",
-          "death": "기름, 누가 기름이라도 좀 가져다 다오. 아이들이 춥다고 한다."
+          "spot": "왔구나. 문 닫아라, 더운 김 새어 나간다. 마침 태울 게 다 떨어졌는데.",
+          "fix": "그 등을 왜 켜! 그 불에 사람이 몇이나 들어갔는지 알아?",
+          "phase2": "네 몸에도 룬이 있었구나. 잘됐다, 너 하나 태우면 사흘은 버티겠어.",
+          "phase3": "안 돼! 이 불이 꺼지면 이천삼백 명이 얼어 죽어! 그럼 네가 대신 타!",
+          "death": "기름 가져와… 기름이 없으면, 사람이라도 데려와!"
         }
       }
     },
@@ -39722,6 +41039,736 @@
               "unit": "비율"
             }
           }
+        },
+        "ubak": {
+          "lv": 1,
+          "name": "섬멸 산탄",
+          "rune": "누리비",
+          "gloss": "",
+          "icon": "r_sonagi",
+          "icon_new": "hvx_ubak",
+          "weapon": "hvx",
+          "wip": true,
+          "cost": 24.0,
+          "cd": 0.4,
+          "time": 2.93,
+          "cancel": 2.6,
+          "walk_k": 0.6,
+          "strikes": [
+            {
+              "t": 0.35,
+              "shape": "cone",
+              "length": 9.0,
+              "angle": 80,
+              "mul": 1.55,
+              "knock": 1.4,
+              "stun": 0.1,
+              "look": "scatter_blast"
+            },
+            {
+              "t": 1.05,
+              "shape": "cone",
+              "length": 9.0,
+              "angle": 80,
+              "mul": 1.55,
+              "knock": 1.4,
+              "stun": 0.1,
+              "look": "scatter_blast"
+            },
+            {
+              "t": 1.75,
+              "shape": "cone",
+              "length": 9.0,
+              "angle": 80,
+              "mul": 1.55,
+              "knock": 1.4,
+              "stun": 0.1,
+              "look": "scatter_blast"
+            },
+            {
+              "t": 2.45,
+              "shape": "cone",
+              "length": 9.0,
+              "angle": 80,
+              "mul": 2.78,
+              "knock": 2.2,
+              "stun": 0.25,
+              "look": "chamber_blast"
+            }
+          ],
+          "desc": "고대 룬 포를 허리에 끼고 걸으며 네 번 쾅쾅 쏜다. 한 발마다 빛 쇠구슬 스무 개가 부채꼴로 터져 앞의 무리를 벽까지 날려 보내고, 넷째 발은 약실에 남은 빛을 모두 뿜는다"
+        },
+        "daemot": {
+          "lv": 3,
+          "name": "관통 철추",
+          "rune": "대못",
+          "gloss": "",
+          "icon": "r_bitsal",
+          "icon_new": "hvx_daemot",
+          "weapon": "hvx",
+          "wip": true,
+          "cost": 15.0,
+          "cd": 6.0,
+          "time": 1.33,
+          "cancel": 1.0,
+          "strikes": [
+            {
+              "t": 0.45,
+              "shape": "proj",
+              "count": 1,
+              "spread": 0,
+              "speed": 45,
+              "range": 20.0,
+              "width": 2.4,
+              "pierce": -1,
+              "mul": 3.4,
+              "knock": 1.2,
+              "stun": 0.2,
+              "aim_stop": 6.0,
+              "carry": 4,
+              "carry_m": 10.0,
+              "style": "iron_spike",
+              "stick": {
+                "kind": "iron_spike",
+                "r": 1.0,
+                "time": 4.0,
+                "light": true,
+                "struck": {
+                  "r": 2.0,
+                  "radius": 4.0,
+                  "mul": 3.35,
+                  "knock": 1.6,
+                  "stun": 0.4,
+                  "break": 1.2,
+                  "n": 1,
+                  "look": "spike_burst"
+                }
+              }
+            }
+          ],
+          "desc": "기둥만 한 룬 쇠못이 날아가 한 줄의 적을 모두 꿰고 끝에 박힌다. 박힌 쇠못은 4초 동안 남고, 다음 포격이 닿으면 그 자리에서 크게 터진다"
+        },
+        "dokkaebibul": {
+          "lv": 3,
+          "name": "혼불 유도포",
+          "rune": "도깨비불",
+          "gloss": "",
+          "icon": "r_jachwi",
+          "icon_new": "hvx_dokkaebibul",
+          "weapon": "hvx",
+          "wip": true,
+          "cost": 20.0,
+          "cd": 5.0,
+          "time": 1.33,
+          "cancel": 1.0,
+          "strikes": [
+            {
+              "t": 0.4,
+              "shape": "proj",
+              "count": 5,
+              "spread": 140,
+              "speed": 11,
+              "range": 24.0,
+              "width": 0.8,
+              "pierce": 0,
+              "mul": 0.3,
+              "knock": 0.5,
+              "seek_spread": {
+                "r": 14.0,
+                "max": 5,
+                "mark": 2
+              },
+              "seek_delay": 0.5,
+              "turn_rate": 5.0,
+              "explode_r": 4.0,
+              "explode_mul": 0.888,
+              "explode_all": true,
+              "style": "ghost_fire"
+            }
+          ],
+          "desc": "푸른 혼불 다섯을 쏘아 올린다. 혼불은 해골처럼 일그러진 불꽃으로 둥실 떠 있다가, 0.5초 뒤 저마다 적을 향해 울부짖으며 내리꽂힌다"
+        },
+        "dwitgeoleum": {
+          "lv": 5,
+          "name": "폭렬 도약",
+          "rune": "튀어오름",
+          "gloss": "",
+          "icon": "r_dolgae",
+          "icon_new": "hvx_dwitgeoleum",
+          "weapon": "hvx",
+          "wip": true,
+          "cost": 18.0,
+          "cd": 7.0,
+          "time": 1.27,
+          "cancel": 1.0,
+          "leap": 9.0,
+          "leap_min": 4.0,
+          "leap_from": 0.15,
+          "leap_to": 0.8,
+          "iframe": 0.8,
+          "beat": {
+            "from": 0.2,
+            "to": 0.6,
+            "k": 1.0
+          },
+          "strikes": [
+            {
+              "t": 0.12,
+              "shape": "circle",
+              "radius": 5.0,
+              "mul": 1.8,
+              "knock": 1.6,
+              "look": "blast_off"
+            },
+            {
+              "t": 0.6,
+              "shape": "circle",
+              "radius": 3.0,
+              "mul": 1.4,
+              "knock": 0.8,
+              "need_beat": true,
+              "look": "down_shot"
+            },
+            {
+              "t": 0.82,
+              "shape": "circle",
+              "radius": 3.5,
+              "mul": 1.93,
+              "knock": 1.0,
+              "stun": 0.3,
+              "look": "barrel_slam"
+            }
+          ],
+          "desc": "발밑에 포를 쏘아 그 폭발로 커서 쪽 9m를 날아간다. 나는 동안 한 번 더 누르면 아래로 포격하고, 내려설 때 포신으로 땅을 내리찍는다"
+        },
+        "geumul": {
+          "lv": 7,
+          "name": "전격 봉쇄망",
+          "rune": "그물",
+          "gloss": "",
+          "icon": "r_deot",
+          "icon_new": "hvx_geumul",
+          "weapon": "hvx",
+          "wip": true,
+          "cost": 22.0,
+          "cd": 6.0,
+          "time": 1.53,
+          "cancel": 1.2,
+          "spot": 9.0,
+          "strikes": [
+            {
+              "t": 0.45,
+              "shape": "circle",
+              "spot": true,
+              "radius": 7.0,
+              "mul": 0.9,
+              "knock": 0.1,
+              "stun": 0.4,
+              "look": "net_drop"
+            },
+            {
+              "t": 0.46,
+              "shape": "zone",
+              "spot": true,
+              "kind": "shock_net",
+              "r": 7.0,
+              "time": 3.0,
+              "tick": 0.5,
+              "mul": 0.885,
+              "knock": 0.05,
+              "slow": 0.4,
+              "light": true,
+              "net": {
+                "share": 0.35
+              }
+            }
+          ],
+          "desc": "말뚝 여섯을 흩뿌려 쏘면 땅에 박히며 번개 그물이 펼쳐진다. 3초 동안 안의 적은 감전되어 느려지고, 그 위에서 터지는 포격은 그물을 타고 안의 모든 적에게 번진다"
+        },
+        "hambaknun": {
+          "lv": 10,
+          "name": "천공 폭격",
+          "rune": "무더기비",
+          "gloss": "",
+          "icon": "r_sonagi",
+          "icon_new": "hvx_hambaknun",
+          "weapon": "hvx",
+          "wip": true,
+          "cost": 26.0,
+          "cd": 8.0,
+          "time": 1.73,
+          "cancel": 1.65,
+          "strikes": [
+            {
+              "t": 0.5,
+              "shape": "circle",
+              "cursor": 8.0,
+              "radius": 4.0,
+              "mul": 1.15,
+              "knock": 0.6,
+              "stun": 0.1,
+              "look": "shell_fall"
+            },
+            {
+              "t": 0.7,
+              "shape": "circle",
+              "cursor": 8.0,
+              "radius": 4.0,
+              "mul": 1.15,
+              "knock": 0.6,
+              "stun": 0.1,
+              "look": "shell_fall"
+            },
+            {
+              "t": 0.9,
+              "shape": "circle",
+              "cursor": 8.0,
+              "radius": 4.0,
+              "mul": 1.15,
+              "knock": 0.6,
+              "stun": 0.1,
+              "look": "shell_fall"
+            },
+            {
+              "t": 1.1,
+              "shape": "circle",
+              "cursor": 8.0,
+              "radius": 4.0,
+              "mul": 1.15,
+              "knock": 0.6,
+              "stun": 0.1,
+              "look": "shell_fall"
+            },
+            {
+              "t": 1.3,
+              "shape": "circle",
+              "cursor": 8.0,
+              "radius": 4.0,
+              "mul": 1.15,
+              "knock": 0.6,
+              "stun": 0.1,
+              "look": "shell_fall"
+            },
+            {
+              "t": 1.55,
+              "shape": "circle",
+              "cursor": 8.0,
+              "radius": 5.6,
+              "mul": 2.22,
+              "knock": 1.4,
+              "stun": 0.4,
+              "look": "shell_big",
+              "break": 1.2
+            }
+          ],
+          "desc": "포를 하늘로 세워 여섯 발을 연달아 쏜다. 커서를 움직이면 포탄이 그 길을 따라 차례로 떨어져, 내가 그린 줄대로 땅이 뒤집힌다. 여섯째 포탄은 두 배로 크다"
+        },
+        "sswaegi": {
+          "lv": 13,
+          "name": "심장 파쇄탄",
+          "rune": "쐐기",
+          "gloss": "",
+          "icon": "r_maenun",
+          "icon_new": "hvx_sswaegi",
+          "weapon": "hvx",
+          "wip": true,
+          "cost": 30.0,
+          "cd": 10.0,
+          "time": 1.93,
+          "cancel": 1.25,
+          "aim": 16.0,
+          "strikes": [
+            {
+              "t": 1.0,
+              "shape": "proj",
+              "count": 1,
+              "spread": 0,
+              "speed": 70,
+              "range": 20.0,
+              "width": 0.8,
+              "pierce": 0,
+              "mul": 2.2,
+              "knock": 0.3,
+              "seek": true,
+              "turn_rate": 9.0,
+              "style": "heart_wedge",
+              "pulses": [
+                {
+                  "delay": 0.35,
+                  "r": 0.4,
+                  "mul": 1.2,
+                  "knock": 0.2,
+                  "stun": 0.15,
+                  "break": 3.0,
+                  "look": "heartbeat"
+                },
+                {
+                  "delay": 0.7,
+                  "r": 0.4,
+                  "mul": 1.2,
+                  "knock": 0.2,
+                  "stun": 0.15,
+                  "break": 3.0,
+                  "look": "heartbeat"
+                },
+                {
+                  "delay": 1.05,
+                  "r": 6.0,
+                  "mul": 5.66,
+                  "knock": 1.8,
+                  "stun": 0.5,
+                  "break": 3.0,
+                  "look": "heart_burst"
+                }
+              ]
+            }
+          ],
+          "desc": "1초 동안 겨누면 적의 몸에 룬 과녁이 좁혀진다. 박힌 쐐기가 몸속을 파고들며 세 번 심장처럼 뛰고, 세 번째에 안에서 터진다. 정예의 무력화가 크게 쌓인다"
+        },
+        "sanulrim": {
+          "lv": 16,
+          "name": "여명포",
+          "rune": "새벽벌",
+          "gloss": "",
+          "icon": "r_maenun",
+          "icon_new": "hvx_sanulrim",
+          "weapon": "hvx",
+          "wip": true,
+          "cost": 28.0,
+          "cd": 9.0,
+          "time": 1.8,
+          "cancel": 1.6,
+          "strikes": [
+            {
+              "t": 0.3,
+              "shape": "zone",
+              "kind": "dawn_beam",
+              "length": 20.0,
+              "r": 2.0,
+              "time": 1.8,
+              "tick": 0.1,
+              "mul": 0.3,
+              "knock": 0.1,
+              "steer": 40.0,
+              "light": true,
+              "melt": {
+                "every": 0.15,
+                "mul": 2.7,
+                "knock": 1.4,
+                "stun": 0.3,
+                "break": 1.5
+              }
+            }
+          ],
+          "desc": "포를 땅에 박아 버티고 새벽빛 포를 1.8초 뿜는다. 천천히 방향을 돌리며 훑을 수 있고, 포가 지난 땅은 녹아 빛나다가 끝나는 순간 줄 전체가 뒤늦게 솟구쳐 터진다"
+        },
+        "bulgama": {
+          "lv": 15,
+          "name": "용광로 포탄",
+          "rune": "도가니",
+          "gloss": "",
+          "icon": "r_hwae",
+          "icon_new": "hvx_bulgama",
+          "weapon": "hvx",
+          "wip": true,
+          "cost": 30.0,
+          "cd": 12.0,
+          "time": 1.87,
+          "adv": 1,
+          "path": "hvx.posu",
+          "cancel": 1.5,
+          "strikes": [
+            {
+              "t": 0.5,
+              "shape": "proj",
+              "count": 1,
+              "spread": 0,
+              "speed": 11,
+              "range": 14.0,
+              "width": 1.0,
+              "pierce": 0,
+              "mul": 0.0,
+              "knock": 1.2,
+              "lob": true,
+              "aim_stop": 4.0,
+              "explode_r": 6.0,
+              "explode_mul": 4.2,
+              "explode_all": true,
+              "style": "molten_shell",
+              "trail_z": {
+                "every": 1.5,
+                "kind": "molten_trail",
+                "r": 1.2,
+                "t": 3.0,
+                "tick": 0.5,
+                "mul": 0.0,
+                "slow": 0.3
+              },
+              "stick": {
+                "kind": "molten_pool",
+                "r": 6.0,
+                "time": 5.0,
+                "tick": 0.5,
+                "mul": 0.35,
+                "slow": 0.2,
+                "light": true,
+                "struck": {
+                  "r": 6.0,
+                  "radius": 6.0,
+                  "mul": 2.02,
+                  "knock": 1.6,
+                  "stun": 0.3,
+                  "break": 2.0,
+                  "n": 1,
+                  "end": false,
+                  "look": "molten_geyser"
+                }
+              }
+            }
+          ],
+          "desc": "녹은 쇳물 덩어리를 천천히 쏘아 올린다. 지나는 길에 쇳물을 흘리고, 떨어지면 크게 터져 5초 동안 끓는 쇳물 못이 된다. 못에 포격을 더하면 쇳물이 하늘로 솟구친다"
+        },
+        "bulbada": {
+          "lv": 45,
+          "name": "종말 포격",
+          "rune": "불바다",
+          "gloss": "",
+          "icon": "r_hwae",
+          "icon_new": "hvx_bulbada",
+          "weapon": "hvx",
+          "wip": true,
+          "cost": 36.0,
+          "cd": 16.0,
+          "time": 2.13,
+          "adv": 2,
+          "path": "hvx.posu",
+          "cancel": 1.95,
+          "spot": 10.0,
+          "strikes": [
+            {
+              "t": 1.4,
+              "shape": "circle",
+              "spot": true,
+              "radius": 5.0,
+              "mul": 6.0,
+              "knock": 0.0,
+              "stun": 0.6,
+              "break": 2.5,
+              "look": "doom_fall"
+            },
+            {
+              "t": 1.5,
+              "shape": "circle",
+              "spot": true,
+              "radius": 13.0,
+              "mul": 2.55,
+              "knock": 0.5,
+              "stun": 0.3,
+              "look": "light_wall"
+            },
+            {
+              "t": 1.75,
+              "shape": "circle",
+              "spot": true,
+              "at": 2.5,
+              "side": 0.0,
+              "radius": 3.0,
+              "mul": 0.9,
+              "knock": 1.0,
+              "look": "fire_pillar"
+            },
+            {
+              "t": 1.75,
+              "shape": "circle",
+              "spot": true,
+              "at": -2.5,
+              "side": 0.0,
+              "radius": 3.0,
+              "mul": 0.9,
+              "knock": 1.0,
+              "look": "fire_pillar"
+            },
+            {
+              "t": 1.75,
+              "shape": "circle",
+              "spot": true,
+              "at": 0.0,
+              "side": 2.5,
+              "radius": 3.0,
+              "mul": 0.9,
+              "knock": 1.0,
+              "look": "fire_pillar"
+            },
+            {
+              "t": 1.75,
+              "shape": "circle",
+              "spot": true,
+              "at": 0.0,
+              "side": -2.5,
+              "radius": 3.0,
+              "mul": 0.9,
+              "knock": 1.0,
+              "look": "fire_pillar"
+            }
+          ],
+          "desc": "하늘로 거대한 포탄을 쏘아 올린다. 1초 동안 모든 소리가 멎고, 구름이 둥글게 밀려나며 불타는 룬 덩어리가 천천히 내려온다. 닿는 순간 빛의 벽이 화면 끝까지 밀려 나가고 불기둥 넷이 솟는다"
+        },
+        "jaksal": {
+          "lv": 15,
+          "name": "거수 포박",
+          "rune": "작살",
+          "gloss": "",
+          "icon": "r_deot",
+          "icon_new": "hvx_jaksal",
+          "weapon": "hvx",
+          "wip": true,
+          "cost": 30.0,
+          "cd": 12.0,
+          "time": 1.87,
+          "adv": 1,
+          "path": "hvx.jaksalkkun",
+          "cancel": 1.3,
+          "aim": 16.0,
+          "strikes": [
+            {
+              "t": 0.35,
+              "shape": "proj",
+              "count": 1,
+              "spread": 0,
+              "speed": 50,
+              "range": 18.0,
+              "width": 0.6,
+              "pierce": 0,
+              "mul": 1.1,
+              "knock": 0.0,
+              "seek": true,
+              "seek_strong": 6.0,
+              "turn_rate": 9.0,
+              "root": 3.0,
+              "style": "chain_harpoon",
+              "bind": {
+                "kind": "chain_bind",
+                "r": 5.0,
+                "time": 3.0,
+                "tick": 0.5,
+                "mul": 0.62,
+                "light": true,
+                "bound": {
+                  "r": 5.0,
+                  "mul": 0.9,
+                  "gap": 0.2,
+                  "max": 3
+                }
+              }
+            },
+            {
+              "t": 0.6,
+              "shape": "proj",
+              "count": 1,
+              "spread": 0,
+              "speed": 50,
+              "range": 18.0,
+              "width": 0.6,
+              "pierce": 0,
+              "mul": 1.1,
+              "knock": 0.0,
+              "seek": true,
+              "seek_strong": 6.0,
+              "turn_rate": 9.0,
+              "root": 3.0,
+              "style": "chain_harpoon",
+              "bind": {
+                "kind": "chain_bind",
+                "r": 5.0,
+                "time": 3.0,
+                "tick": 0.5,
+                "mul": 0.62,
+                "light": true,
+                "bound": {
+                  "r": 5.0,
+                  "mul": 0.9,
+                  "gap": 0.2,
+                  "max": 3
+                }
+              }
+            },
+            {
+              "t": 0.85,
+              "shape": "proj",
+              "count": 1,
+              "spread": 0,
+              "speed": 50,
+              "range": 18.0,
+              "width": 0.6,
+              "pierce": 0,
+              "mul": 1.1,
+              "knock": 0.0,
+              "seek": true,
+              "seek_strong": 6.0,
+              "turn_rate": 9.0,
+              "root": 3.0,
+              "style": "chain_harpoon",
+              "bind": {
+                "kind": "chain_bind",
+                "r": 5.0,
+                "time": 3.0,
+                "tick": 0.5,
+                "mul": 0.62,
+                "light": true,
+                "bound": {
+                  "r": 5.0,
+                  "mul": 0.9,
+                  "gap": 0.2,
+                  "max": 3
+                }
+              }
+            }
+          ],
+          "desc": "사슬 달린 작살 셋을 잇달아 쏘아 큰 적을 땅에 못 박는다. 3초 동안 사슬을 타고 번개가 흐르며, 묶인 적을 칠 때마다 둘레로 번개가 터진다. 보스는 묶이지 않고 느려진다"
+        },
+        "kkochi": {
+          "lv": 45,
+          "name": "신살의 창",
+          "rune": "꿰뚫음",
+          "gloss": "",
+          "icon": "r_maenun",
+          "icon_new": "hvx_kkochi",
+          "weapon": "hvx",
+          "wip": true,
+          "cost": 36.0,
+          "cd": 16.0,
+          "time": 2.13,
+          "adv": 2,
+          "path": "hvx.jaksalkkun",
+          "cancel": 1.6,
+          "strikes": [
+            {
+              "t": 1.3,
+              "shape": "proj",
+              "count": 1,
+              "spread": 0,
+              "speed": 60,
+              "range": 30.0,
+              "width": 1.6,
+              "grow_w": 1.5,
+              "pierce": -1,
+              "mul": 6.15,
+              "knock": 0.5,
+              "carry": 6,
+              "carry_m": 8.0,
+              "style": "god_spear",
+              "pierced_pop": {
+                "delay": 0.3,
+                "radius": 3.0,
+                "mul": 6.0,
+                "knock": 1.8,
+                "stun": 0.5,
+                "break": 2.5,
+                "look": "spear_burst"
+              }
+            }
+          ],
+          "desc": "포가 스스로 펼쳐져 사람 키 네 배의 거대한 노가 된다. 룬 문이 앞에 셋 열리고, 쏜 작살이 문을 지날 때마다 커져 화면 끝까지 모든 것을 꿰고 지나간다. 꿰인 적은 끝에 함께 박혀 터진다"
         }
       },
       "letters": {
@@ -39913,6 +41960,100 @@
           "trait": {
             "name": "달리며 번지는 표식",
             "desc": "사냥감 표식(받는 피해 +25%)에 더해, 달린 뒤 0.35초 안에 표식 적을 맞히면 5m 안 가장 가까운 다른 적에게 4초 표식이 번진다(셋까지)."
+          }
+        },
+        "hvx": {
+          "name": "대쇠뇌",
+          "kind": "heavy_crossbow",
+          "wip": true,
+          "speed_k": 0.94,
+          "mark_burst": {
+            "r": 5.0,
+            "max": 3,
+            "t": 4.0,
+            "cap": 6,
+            "_note": "표식 적을 터뜨리면 둘레 적에게 표식이 옮는다(시트 02 무기 hvx 장치) — 표식(번진 표식 포함) 적이 쓰러지면 5m 안 가까운 적 셋까지 4초 표식(표식과 같은 피해 +25%, 번진 표식은 모두 여섯까지)."
+          },
+          "loadout": {
+            "skill_q": "ubak",
+            "skill_w": "daemot"
+          },
+          "combo": {
+            "_note": "대쇠뇌 평타(시트 02 무기_평타 hvx.hit1~3, 12-23): 허리에 받쳐 한 발 · 어깨에 메고 한 발 · 큰 한 발(표식, 맞은 자리 둘레 2.5m 터짐 0.8). 느리고(한 바퀴 1.92초) 멀리 쏨(쏘기 시작 13m, 날아감 15m), 한 발이 무거움(배 1.08·1.08·2.3 = 장궁 × 시트 세기 1.35). 룬빛 = 장궁 초당 룬빛 × 시트 룬빛 배율 1.3 → 13·13·18.",
+            "chain_window": 0.6,
+            "approach": 0.9,
+            "rune_gain": 13,
+            "rune_extra": 0,
+            "rune_max": 13,
+            "hits": [
+              {
+                "name": "허리 한 발",
+                "windup": 0.23,
+                "active": 0.05,
+                "recovery": 0.23,
+                "chain_at": 0.08,
+                "range": 13.0,
+                "arc": 35,
+                "mul": 1.08,
+                "knock": 0.2,
+                "proj": {
+                  "speed": 50,
+                  "range": 15,
+                  "width": 0.6,
+                  "pierce": 0,
+                  "rune": 13,
+                  "stun": 0.09,
+                  "style": "bolt_heavy"
+                }
+              },
+              {
+                "name": "어깨 한 발",
+                "windup": 0.2,
+                "active": 0.05,
+                "recovery": 0.23,
+                "chain_at": 0.08,
+                "range": 13.0,
+                "arc": 35,
+                "mul": 1.08,
+                "knock": 0.2,
+                "proj": {
+                  "speed": 50,
+                  "range": 15,
+                  "width": 0.6,
+                  "pierce": 0,
+                  "rune": 13,
+                  "stun": 0.09,
+                  "style": "bolt_heavy"
+                }
+              },
+              {
+                "name": "큰 한 발",
+                "windup": 0.48,
+                "active": 0.05,
+                "recovery": 0.4,
+                "chain_at": 0.15,
+                "range": 13.0,
+                "arc": 35,
+                "mul": 2.3,
+                "knock": 1.22,
+                "proj": {
+                  "speed": 55,
+                  "range": 15,
+                  "width": 0.9,
+                  "pierce": 0,
+                  "rune": 18,
+                  "stun": 0.12,
+                  "style": "bolt_huge",
+                  "mark": true,
+                  "explode_r": 2.5,
+                  "explode_mul": 0.8
+                }
+              }
+            ]
+          },
+          "trait": {
+            "name": "터지는 표식",
+            "desc": "사냥감 표식(받는 피해 +25%)에 더해, 표식이 붙은 적(번진 표식 포함)이 쓰러지면 5m 안 가까운 적 셋까지 4초 표식이 옮는다."
           }
         }
       }
@@ -42968,9 +45109,9 @@
           0.72
         ],
         "lines": {
-          "spot": "…빻을 것이… 아직 남았어…",
-          "half": "…돌이… 무거워…",
-          "death": "…이제… 내려놔도 되나…"
+          "spot": "빻을 게 왔네. 뼈째로 넣어.",
+          "half": "덜 갈렸잖아. 다시 넣어. 다시!",
+          "death": "이제… 내려놔도 되나…"
         },
         "manner": {
           "turn": 3.4,
@@ -43098,9 +45239,9 @@
           0.66
         ],
         "lines": {
-          "spot": "…한 그릇씩… 줄을 서…",
-          "half": "…모자라… 서른둘인데…",
-          "death": "…오늘은… 다들 먹었나…"
+          "spot": "솥이 비었는데 잘 왔다. 너 하나 넣으면 서른둘이 먹어.",
+          "half": "모자라. 팔 하나로는 모자란다고!",
+          "death": "오늘은… 다들 먹었나…"
         },
         "manner": {
           "turn": 3.4,
@@ -43217,9 +45358,9 @@
         "relic": "ledger",
         "scale": 1.12,
         "lines": {
-          "spot": "…하나. 둘. 하나가 더 있군…",
-          "half": "…셈이… 맞지 않아…",
-          "death": "…백열둘… 까지…"
+          "spot": "하나, 둘. 어, 하나가 남네. 남는 건 태워야지.",
+          "half": "왜 자꾸 셈이 틀려! 네가 죽어야 맞는다고!",
+          "death": "백열둘… 이제 맞네…"
         },
         "manner": {
           "turn": 3.4,
@@ -43353,9 +45494,9 @@
           0.84
         ],
         "lines": {
-          "spot": "…넘으면… 나갈 수 있어…",
-          "half": "…왜 자꾸… 안쪽이지…",
-          "death": "…바깥… 바람이다…"
+          "spot": "너, 나가는 길 알지? 네 가죽을 쓰면 나도 나갈 수 있겠다.",
+          "half": "왜 또 안쪽이야! 길 어디야, 말해! 말하라고!",
+          "death": "바깥… 바람이다…"
         },
         "manner": {
           "turn": 3.4,
@@ -43481,9 +45622,9 @@
           0.68
         ],
         "lines": {
-          "spot": "…조용히. 먹는 중이다…",
-          "half": "…다 불러라… 다…",
-          "death": "…내 차례군… 먹어라…"
+          "spot": "쉿. 새들이 며칠 굶었어. 눈부터 먹더라.",
+          "half": "다 내려와! 산 놈이야. 아직 따뜻해!",
+          "death": "내 차례구나… 먹어…"
         },
         "manner": {
           "turn": 3.4,
@@ -43606,9 +45747,9 @@
           0.72
         ],
         "lines": {
-          "spot": "…자리가 하나 비었소. 재 볼까…",
-          "half": "…일어들 나시게. 손님이오…",
-          "death": "…내 돌에는… 아무것도 쓰지 마시오…"
+          "spot": "자리 하나 파 뒀소. 산 채로 들어가도 상관없소.",
+          "half": "다들 일어나 보시오! 저놈 좀 끌어다 묻읍시다!",
+          "death": "내 비석에는… 아무것도 쓰지 마시오…"
         },
         "manner": {
           "turn": 3.4,
@@ -43763,9 +45904,9 @@
           0.7
         ],
         "lines": {
-          "spot": "…앉아라. 불이 켜져 있을 동안은…",
-          "half": "…식탁에서… 일어서지 마라…",
-          "death": "…등이… 내려왔구나…"
+          "spot": "앉아. 일어나는 놈은 목을 쳐서 상에 올린다.",
+          "half": "누가 일어나래! 도로 앉혀!",
+          "death": "등이… 내려왔구나…"
         },
         "manner": {
           "turn": 3.4,
@@ -43913,9 +46054,9 @@
         "relic": "wick",
         "scale": 1.3,
         "lines": {
-          "spot": "…왼쪽으로 두 번, 오른쪽으로 한 번…",
-          "half": "…매듭이 풀리면… 불도 풀려…",
-          "death": "…끝이… 짧았네…"
+          "spot": "심지가 다 떨어졌는데, 네 힘줄이면 길게 꼬겠다.",
+          "half": "풀리지 마! 자꾸 풀리면 네 목에 감아 버린다!",
+          "death": "끝이… 좀 짧았네…"
         },
         "manner": {
           "turn": 3.4,
@@ -44064,9 +46205,9 @@
           0.95
         ],
         "lines": {
-          "spot": "…불빛 없는 자는… 올라올 수 없다…",
-          "half": "…마을들이… 보이지 않아…",
-          "death": "…저기… 불이 하나…"
+          "spot": "불도 없이 뭐가 올라온다! 밀어 버려!",
+          "half": "마을이 안 보이잖아. 네가 껐지! 네가 다 껐지!",
+          "death": "저기… 불 하나 보인다…"
         },
         "manner": {
           "turn": 3.4,
@@ -44215,9 +46356,9 @@
           0.95
         ],
         "lines": {
-          "spot": "…조금만 더 곱게… 빚으면 다시 걷지…",
-          "half": "…너도… 물만 섞으면 돼…",
-          "death": "…내 재는… 흩어 다오…"
+          "spot": "걱정 마. 너도 재가 되면 내가 예쁘게 빚어 줄게.",
+          "half": "덜 탔네. 덜 탄 건 부숴서 한 번 더 태워야지.",
+          "death": "내 재는… 그냥 뿌려 줘…"
         },
         "manner": {
           "turn": 3.4,
@@ -44369,9 +46510,9 @@
           0.46
         ],
         "lines": {
-          "spot": "…꺼뜨리지 않으려고… 삼켰다…",
-          "half": "…뜨겁다. 더. 더 태워라!",
-          "death": "…가져가라… 아직… 따뜻할 때…"
+          "spot": "배 속이 타는 것 같아. 너라도 삼키면 좀 나을까.",
+          "half": "뜨거워! 더! 너까지 다 타 버려!",
+          "death": "가져가… 아직… 따뜻할 때…"
         },
         "manner": {
           "turn": 3.4,
@@ -44606,9 +46747,9 @@
           0.86
         ],
         "lines": {
-          "spot": "…사람 대신… 돌을 태우면 된다고 했다…",
-          "half": "…한 획만… 한 획만 남았는데!",
-          "death": "…다 새기면… 아무도 안 떼어도…"
+          "spot": "돌을 태우면 된다고 했는데 아무도 안 믿더라. 그럼 사람을 태워야지 뭐.",
+          "half": "한 획 남았어! 네 피로 마저 채운다!",
+          "death": "이거만 다 새기면… 아무도 안 태워도 되는데…"
         },
         "manner": {
           "turn": 3.4,
@@ -44835,6 +46976,7 @@
           "name_call",
           "hush",
           "last_name",
+          "nm_two",
           "roar"
         ],
         "relic": "urns26",
@@ -44845,9 +46987,9 @@
           0.92
         ],
         "lines": {
-          "spot": "우리는… 스물여섯… 너는… 스물일곱…",
-          "half": "이름을… 불러라… 하나씩…",
-          "death": "…세빈… 유리에… 오르…"
+          "spot": "우리는 스물여섯이야. 너까지 하면 스물일곱.",
+          "half": "이름 불러! 못 부르면 네 이름부터 뺏는다!",
+          "death": "세빈… 유리에… 오르…"
         },
         "manner": {
           "turn": 3.4,
@@ -45054,6 +47196,26 @@
               1.0,
               -1
             ]
+          ],
+          "nm_two": [
+            [
+              0.0,
+              "lk_call",
+              1.3,
+              1.17
+            ],
+            [
+              1.26,
+              "g_leap",
+              0.7,
+              0.0
+            ],
+            [
+              3.62,
+              "g_leap",
+              1.0,
+              -1
+            ]
           ]
         }
       },
@@ -45105,8 +47267,8 @@
           0.7
         ],
         "lines": {
-          "spot": "저기요, 불 좀 있어요? 조금만 나눠 주세요.",
-          "half": "우리 식구들이 저 밑에 있어요. 어두워서 못 찾겠어요.",
+          "spot": "불 좀 있어요? 조금만 줘요. 왜 안 줘요?",
+          "half": "우리 식구들이 저 밑에서 못 나오고 있는데, 왜 다들 안 줘요! 내놔요!",
           "death": "여기가 아니네. 더 내려가 봐야겠다."
         },
         "manner": {
@@ -45239,9 +47401,9 @@
         "relic": "debts",
         "scale": 1.18,
         "lines": {
-          "spot": "이름은 됐고, 갚을 돈은 가져왔나?",
-          "half": "셈은 정확히 하자고. 나도 위에 바칠 게 있어.",
-          "death": "장부는 태워 버려. 거기 내 이름도 있으니까."
+          "spot": "돈 안 가져왔지? 그럼 손가락 놓고 가. 하나에 열흘씩 미뤄 줄게.",
+          "half": "네 목만 가져가면 내 빚이 끝나. 그러니까 좀 가만히 있어!",
+          "death": "장부 태워 줘… 거기 우리 애 이름도 있어…"
         },
         "manner": {
           "turn": 3.4,
@@ -45357,10 +47519,10 @@
           0.7
         ],
         "lines": {
-          "spot": "하나 더 왔네? 제 발로 걸어 들어온 놈은 처음인데.",
-          "whistle": "어디 쳐 봐. 이 사람들부터 다칠 텐데?",
-          "half": "그만해! 이번 달 몫을 못 채우면 나도 다시 저기 묶인단 말이야!",
-          "death": "사슬만은 채우지 마. 다른 건 다 할 테니까."
+          "spot": "제 발로 걸어 들어온 놈은 또 처음이네. 팔다리도 멀쩡하고. 야, 사슬 하나 더 가져와!",
+          "whistle": "어딜 봐? 한 발짝만 더 와 봐. 이것들부터 다 죽여 버린다!",
+          "half": "다 붙어! 오늘 몫 못 채우면 내가 저 줄에 묶인다고! 너희를 다 갈아 넣어서라도 채울 거야!",
+          "death": "사슬은… 사슬은 채우지 마. 그냥 죽여. 죽이고 가라고!"
         },
         "lv": 6,
         "relic": "yoke",
@@ -45514,9 +47676,9 @@
         "relic": "candles",
         "scale": 1.2,
         "lines": {
-          "spot": "초를 다섯만 더 켜면 다들 앞을 볼 수 있습니다.",
-          "half": "밟지 마십시오. 아직 덜 굳었습니다.",
-          "death": "하나는 남겨 두세요. 누가 또 올지 모르니까요."
+          "spot": "초가 다섯 자루 모자라는데 마침 잘 오셨습니다. 한 사람 녹이면 딱 그만큼 나옵니다.",
+          "half": "움직이지 마십시오. 산 채로 굳어야 오래 탄단 말입니다.",
+          "death": "불 좀… 제 몸에라도 붙여 주십시오. 어두운 건 싫습니다…"
         },
         "manner": {
           "turn": 3.4,
@@ -45958,9 +48120,9 @@
         ],
         "scale": 1.16,
         "lines": {
-          "spot": "그 칼은 금 두 개. 입은 건 벗어 봐야 알겠고.",
-          "half": "잠깐, 잠깐. 네 것은 값을 더 쳐 줄게.",
-          "death": "내 몫은 아직 못 받았는데."
+          "spot": "칼은 금 두 개. 너는 산 채로 넘기면 셋, 죽으면 하나야.",
+          "half": "값 떨어지게 자꾸 움직이네. 됐어, 그냥 하나 받고 만다!",
+          "death": "내 몫… 아직 못 받았는데…"
         },
         "manner": {
           "turn": 3.4,
@@ -46024,9 +48186,9 @@
         ],
         "scale": 1.16,
         "lines": {
-          "spot": "이 판은 내가 먼저 잡았어. 딴 데 가서 뜯어.",
-          "half": "사흘 걸려 떼어 낸 거야. 못 줘.",
-          "death": "떼어 둔 거 반은 구호소에 갖다줘."
+          "spot": "이 판에 손댄 놈이 셋이야. 셋 다 저 밑으로 던져 버렸고.",
+          "half": "이거 뺏기면 우리가 굶어. 그러니까 네가 죽어!",
+          "death": "떼어 놓은 거… 반은 구호소에 갖다줘…"
         },
         "manner": {
           "turn": 3.4,
@@ -46091,9 +48253,9 @@
         ],
         "scale": 1.12,
         "lines": {
-          "spot": "손이 모자라던 참이야. 끌어다 앉혀.",
-          "half": "담보다 단단한 놈이네. 전부 이리 붙어!",
-          "death": "수레는 애들한테 넘겨라."
+          "spot": "마침 일손이 모자랐는데. 두 다리만 분질러서 끌고 와!",
+          "half": "에이, 못 쓰겠다. 그냥 죽여! 다 붙어!",
+          "death": "수레는… 애들한테 줘…"
         },
         "manner": {
           "turn": 3.4,
@@ -46153,9 +48315,9 @@
         ],
         "scale": 1.16,
         "lines": {
-          "spot": "물을 길으러 왔소? 한 사람에 한 통이오.",
-          "half": "줄을 서시오. 새치기하면 못 드리오.",
-          "death": "물이 말랐군. 알고는 있었소."
+          "spot": "물은 못 주오. 한 통 줄 때마다 안에서 한 사람씩 죽었소. 돌아가시오.",
+          "half": "달라는 놈은 다 우물에 처넣었소. 당신도 들어가시오!",
+          "death": "물이 말랐네. 나도 알고는 있었소…"
         },
         "manner": {
           "turn": 3.4,
@@ -46215,9 +48377,9 @@
         ],
         "scale": 1.16,
         "lines": {
-          "spot": "가자, 보리야. 콩이도. 저기 손님 왔다.",
-          "half": "보리! 콩이! 어디 갔어, 이리 와!",
-          "death": "개들 밥은… 저녁에 한 번이야."
+          "spot": "콩아, 밥 왔다. 목부터 물어!",
+          "half": "콩이 어디 갔어! 네가 죽였지! 찢어 죽일 거야!",
+          "death": "개들 밥은… 저녁에 한 번만 주면 돼…"
         },
         "manner": {
           "turn": 3.4,
@@ -46276,9 +48438,9 @@
         ],
         "scale": 1.1,
         "lines": {
-          "spot": "열두 장을 둘렀어. 어디 한번 뚫어 봐.",
-          "half": "한 장 벗겨졌잖아! 이게 얼만데!",
-          "death": "무거워. 누가 이것 좀 벗겨 줘."
+          "spot": "열두 장을 껴입었거든. 네 칼이 먼저 부러지고, 그다음엔 네 목이 부러질 거다.",
+          "half": "한 장 벗겼겠다? 네 가죽으로 때워 줄게!",
+          "death": "무거워… 누가 이것 좀 벗겨 줘…"
         },
         "manner": {
           "turn": 3.4,
@@ -46350,9 +48512,9 @@
         },
         "scale": 1.24,
         "lines": {
-          "spot": "열람은 근무자만 됩니다. 이름을 대십시오.",
-          "half": "명부에 없는 이름입니다. 나가십시오.",
-          "death": "넘겨받은 이의 이름을 아직 못 적었습니다."
+          "spot": "이름 대. 명부에 없으면 여기서 벤다.",
+          "half": "없는 이름이잖아. 없는 사람이니까 죽여도 적을 게 없지.",
+          "death": "누구한테 넘겨야 하는지… 아직 못 적었는데…"
         },
         "manner": {
           "turn": 3.4,
@@ -46412,9 +48574,9 @@
         ],
         "scale": 1.16,
         "lines": {
-          "spot": "교대하러 왔나? 왜 답례가 없지?",
-          "half": "내 앞에 섰으면 이름부터 대라.",
-          "death": "수고했다. 이제 내려가도 좋다."
+          "spot": "경례도 안 해? 그럼 적이네.",
+          "half": "똑바로 서! 못 서겠으면 세워 놓고 찔러 주마!",
+          "death": "수고했다… 이제 내려가도 돼…"
         },
         "manner": {
           "turn": 3.4,
@@ -46473,9 +48635,9 @@
         ],
         "scale": 1.16,
         "lines": {
-          "spot": "손대지 마. 아직 덜 말랐어.",
-          "half": "불씨만 있으면 돼. 불씨만.",
-          "death": "불이 붙으면 야영지 쪽부터 봐 줘. 답이 오는지."
+          "spot": "장작에 손대면 죽는다! 이거 지키다가 넷이 얼어 죽었어.",
+          "half": "이게 끝까지 안 마르면, 네 기름이라도 짜서 붙일 거야!",
+          "death": "불이 붙으면… 야영지 쪽 좀 봐 줘. 답이 오는지…"
         },
         "manner": {
           "turn": 3.4,
@@ -46540,9 +48702,9 @@
         ],
         "scale": 1.16,
         "lines": {
-          "spot": "서른하나, 서른둘. 거기 서, 한 발이면 된다.",
-          "half": "몇이었지? 너 때문에 다시 세야 하잖아.",
-          "death": "하나 남았네."
+          "spot": "서른둘 쏴서 서른둘 다 죽었어. 네가 서른셋이야.",
+          "half": "움직이지 마. 배에 맞으면 오래 아파.",
+          "death": "하나… 남았네…"
         },
         "manner": {
           "turn": 3.4,
@@ -46607,9 +48769,9 @@
         },
         "scale": 1.16,
         "lines": {
-          "spot": "새 명령은 없다. 그러니 돌아가라.",
-          "half": "누가 문을 열었나. 당직을 불러라.",
-          "death": "마지막 줄은 전하지 못했습니다."
+          "spot": "마지막 명령이다. 들어오는 놈은 다 죽이랬어.",
+          "half": "누가 문 열었어! 연 놈도 같이 베어 버려!",
+          "death": "마지막 줄은… 못 전했습니다…"
         },
         "manner": {
           "turn": 3.4,
@@ -46677,9 +48839,9 @@
         },
         "scale": 1.3,
         "lines": {
-          "spot": "교대 시각이 아닌데. 소속이 어디냐.",
-          "half": "당직자 전원 큰 홀로! 아직 내 근무다.",
-          "death": "위에 드랄이 있다. 이제 내려오라고 해라."
+          "spot": "교대 전에 올라오면 탈영병이다. 탈영병은 목을 친다!",
+          "half": "당직들 다 큰 홀로 모여! 저놈 목을 문에 걸어!",
+          "death": "위에 드랄이 있어. 이제… 그만 내려오라고 해…"
         },
         "manner": {
           "turn": 3.4,
@@ -46738,9 +48900,9 @@
         ],
         "scale": 1.08,
         "lines": {
-          "spot": "여기부턴 내 굴이야. 돌아서 가.",
-          "half": "무너지면 너도 깔려!",
-          "death": "조금만 더 파면 밖인데."
+          "spot": "여긴 내 굴이야. 들어온 놈은 묻어 버리고 그 위를 또 파.",
+          "half": "무너뜨릴 거야! 너도 여기서 숨 막혀 죽어!",
+          "death": "조금만 더… 파면 밖인데…"
         },
         "manner": {
           "turn": 3.4,
@@ -46806,9 +48968,9 @@
         "hp_k": 1.0,
         "scale": 1.3,
         "lines": {
-          "spot": "한 바퀴. 두 바퀴. 손대지 마시오.",
-          "half": "감기가 풀린다. 다시, 처음부터.",
-          "death": "멈춰도 되는 것이었나."
+          "spot": "손대지 마시오. 못 감게 막은 놈은 톱니에 넣어 버렸소.",
+          "half": "풀린다, 풀려! 네 팔이라도 끼워서 멈춰야겠소!",
+          "death": "멈춰도… 되는 거였소…?"
         },
         "manner": {
           "turn": 3.4,
@@ -46947,10 +49109,10 @@
         "scale": 1.34,
         "relic": "pot",
         "lines": {
-          "spot": "거기 서라. 등이 안 보인다. 사람이면 등을 들어라.",
-          "three": "셋. 셋이다! 다들 다리 쪽을 막아라!",
-          "half": "아니, 잠깐. 쏘지 마라. 자루를 지고 있다. 멈춰! 둘이다, 둘!",
-          "death": "등을 들었군. 그럼 사람이야. 교대인가?"
+          "spot": "거기 서! 등 없는 놈은 다 쏜다! 사람이면 등을 들어!",
+          "three": "셋이다, 셋! 다리에서 다 막아! 하나도 넘어오게 하지 마!",
+          "half": "아니, 잠깐. 쏘지 마! 자루를 지고 있잖아. 멈춰! 둘이야, 둘!",
+          "death": "등을 들었네. 그럼 사람이구먼. 교대하러 왔나?"
         },
         "manner": {
           "turn": 3.4,
@@ -55936,6 +58098,85 @@
             0
           ]
         ]
+      },
+      "nm_two": {
+        "name": "둘이 먼저 나선다",
+        "time": 4.6,
+        "range": [
+          0,
+          99
+        ],
+        "weight": 2,
+        "turn": 3.0,
+        "cd": 12,
+        "phase": 2,
+        "leap": {
+          "lock": 2.2,
+          "from": 2.3,
+          "to": 3.55,
+          "max": 14,
+          "h": 3.0
+        },
+        "strikes": [
+          {
+            "shape": "line",
+            "t": 1.8,
+            "lead": 1.1,
+            "length": 12,
+            "width": 2.2,
+            "ang": 60,
+            "dmg": 0.7,
+            "at": -6,
+            "on": "player",
+            "fx": "rush",
+            "shade": {
+              "clip": "g_shove",
+              "hit": 1.2
+            }
+          },
+          {
+            "shape": "line",
+            "t": 2.6,
+            "lead": 1.1,
+            "length": 12,
+            "width": 2.2,
+            "ang": -60,
+            "dmg": 0.7,
+            "at": -6,
+            "on": "player",
+            "fx": "rush",
+            "shade": {
+              "clip": "g_shove",
+              "hit": 1.2
+            }
+          },
+          {
+            "shape": "circle",
+            "t": 3.6,
+            "lead": 1.25,
+            "r": 2.8,
+            "dmg": 1.1,
+            "on": "leap",
+            "fx": "slam",
+            "at": 0
+          }
+        ],
+        "anim": [
+          [
+            0,
+            "lk_call",
+            1.3,
+            1.04
+          ]
+        ],
+        "anim_claw": [
+          [
+            0,
+            "lk_call",
+            1.3,
+            1.04
+          ]
+        ]
       }
     }
   },
@@ -58532,5 +60773,529 @@
     "feud_break": 16,
     "feud_dmg": 0.12,
     "fallen_max": 12
+  },
+  "passive": {
+    "_note": "패시브 나무(12-23 성훈 님 카드 「A 패시브 나무 하나」, 시트 03 패시브_나무·패시브_규칙 → tools/growth/passive_import.py). 패시브 점 = (레벨 − 1) × pts_lv, 한 길 끝 path_cap. 길마다 1점 몫(paths), 큰 칸은 길 점수가 steps에 닿으면 가(a)·나(b) 가운데 하나를 고름. 점수는 무기 넷이 함께, 찍은 모양은 무기마다 따로(Growth.tree). 나무 피해 %는 무기 숙련 자리에서 더한 뒤 한 번 곱함(Player.dmg_mul). 큰 칸이 만든 피해(터짐·튄 치명타·땅울림)는 다른 큰 칸을 켜지 않음(연쇄 폭발만 예외). 기술 점은 따로 skill_pts_max까지. 규칙 = src/sim/passive_tree.gd.",
+    "pts_lv": 1,
+    "path_cap": 40,
+    "steps": [
+      4,
+      9,
+      18,
+      28,
+      40
+    ],
+    "skill_pts_max": 49,
+    "save2_lv": 75,
+    "burst_fx": 12,
+    "burst_fx_t": 0.6,
+    "chain_gap": 0.08,
+    "chain_per_s": 40,
+    "heavy_cap_n": 3,
+    "heavy_take": 0.5,
+    "crowd_every": 0.25,
+    "area_cap": 0.6,
+    "speed_cap": 0.5,
+    "paths": {
+      "str": {
+        "name": "힘",
+        "motto": "크게 쓸어버린다",
+        "dmg": 0.005
+      },
+      "agi": {
+        "name": "민첩",
+        "motto": "빠르게 이어 친다",
+        "crit": 0.003,
+        "dash_cd": -0.004
+      },
+      "int": {
+        "name": "지능",
+        "motto": "기술을 크고 자주 쓴다",
+        "area": 0.005,
+        "rune": 1
+      },
+      "vit": {
+        "name": "체력",
+        "motto": "버티며 밀고 들어간다",
+        "hp": 0.01
+      }
+    },
+    "nodes": {
+      "str.burst1": {
+        "path": "str",
+        "at": 4,
+        "side": "a",
+        "pair": "str.wide_last",
+        "name": "터지는 적",
+        "text": "쓰러뜨린 적이 터져 둘레의 적을 친다",
+        "note": "터져 죽은 적은 다시 터지지 않음(40점 「연쇄 폭발」이 풀어 줌). 네임드·보스는 받는 몫 절반. 네임드·보스가 터질 때는 그 곳 보통 적 셋의 생명까지만",
+        "r": 3.0,
+        "share": 1.0
+      },
+      "str.wide_last": {
+        "path": "str",
+        "at": 4,
+        "side": "b",
+        "pair": "str.burst1",
+        "name": "넓은 마무리",
+        "text": "평타 마지막 타가 40% 넓어진다",
+        "note": "시트 10의 넓이 끝 +60%에 함께 셈",
+        "wide": 0.4,
+        "cls": {
+          "berserker": "휘두르는 각과 거리",
+          "hunter": "꿰뚫는 줄의 굵기와 터짐",
+          "mage": "솟는 빛의 반지름"
+        }
+      },
+      "str.crowd": {
+        "path": "str",
+        "at": 9,
+        "side": "a",
+        "pair": "str.broken",
+        "name": "몰아 베기",
+        "text": "적이 여섯 넘게 몰리면 피해가 15% 오른다",
+        "note": "마릿수는 0.25초마다 셈. 쓰러진 적은 안 셈",
+        "dmg": 0.15,
+        "n": 6,
+        "r": 5,
+        "cls": {
+          "hunter": "센 둘레를 내가 아니라 맞은 적에서 잼",
+          "mage": "센 둘레를 내가 아니라 맞은 적에서 잼"
+        }
+      },
+      "str.broken": {
+        "path": "str",
+        "at": 9,
+        "side": "b",
+        "pair": "str.crowd",
+        "name": "빈틈 노리기",
+        "text": "무너진 적에게 주는 피해가 25% 오른다",
+        "note": "무력화가 다 차서 멈춘 적에게만",
+        "dmg": 0.25
+      },
+      "str.burst2": {
+        "path": "str",
+        "at": 18,
+        "side": "a",
+        "pair": "str.big_game",
+        "name": "큰 폭발",
+        "text": "터지는 넓이와 피해가 한 단계 커진다",
+        "note": "터짐의 단 = 고른 터짐 칸(4·18·40점)의 수. 4점에서 다른 것을 골랐으면 여기서 첫 단이 켜짐",
+        "r": 3.5,
+        "share": 1.2
+      },
+      "str.big_game": {
+        "path": "str",
+        "at": 18,
+        "side": "b",
+        "pair": "str.burst2",
+        "name": "큰 적 사냥",
+        "text": "정예와 보스에게 주는 피해가 12% 오른다",
+        "note": "정예·네임드·보스",
+        "dmg": 0.12
+      },
+      "str.spree": {
+        "path": "str",
+        "at": 28,
+        "side": "a",
+        "pair": "str.aftershock",
+        "name": "휩쓰는 기세",
+        "text": "1초 안에 열 마리를 잡으면 3초 동안 공격이 20% 빨라진다",
+        "note": "켜진 동안 또 채우면 시간만 다시 3초. 공격 빠르기 끝 +50%에 함께 셈",
+        "n": 10,
+        "speed": 0.2,
+        "t": 3
+      },
+      "str.aftershock": {
+        "path": "str",
+        "at": 28,
+        "side": "b",
+        "pair": "str.spree",
+        "name": "땅울림",
+        "text": "큰 기술 뒤에 그 자리의 땅이 한 번 더 울린다",
+        "note": "치명 없음. 땅울림은 다른 칸을 부르지 않음",
+        "r": 3.5,
+        "share": 0.15,
+        "cost": 24,
+        "cls": {
+          "berserker": "기술이 끝난 내 자리",
+          "hunter": "기술이 마지막으로 맞은 자리",
+          "mage": "기술이 마지막으로 맞은 자리"
+        }
+      },
+      "str.burst3": {
+        "path": "str",
+        "at": 40,
+        "side": "a",
+        "pair": "str.echo_last",
+        "name": "연쇄 폭발",
+        "text": "터져 죽은 적도 다시 터진다",
+        "note": "다음 터짐까지 0.08초. 한 번 시작한 연쇄는 1초에 마흔 번까지. 빛과 소리는 열두 개까지만 그리고 나머지는 셈만",
+        "r": 4.0,
+        "share": 1.2,
+        "chain_k": 0.5
+      },
+      "str.echo_last": {
+        "path": "str",
+        "at": 40,
+        "side": "b",
+        "pair": "str.burst3",
+        "name": "되치는 마무리",
+        "text": "평타 마지막 타에 방금 쓴 기술이 절반 세기로 다시 나간다",
+        "note": "10초 안에 쓴 무기 기술·룬 기술만. 맺음 기술은 빼고, 룬빛을 안 쓰고 대기도 안 돎",
+        "k": 0.5,
+        "cd": 6
+      },
+      "agi.arc1": {
+        "path": "agi",
+        "at": 4,
+        "side": "a",
+        "pair": "agi.after_dodge",
+        "name": "튀는 치명타",
+        "text": "치명 확률이 10%p 오르고 치명타가 옆 적 둘에게 튄다",
+        "note": "4m 안. 튄 피해에는 치명이 없고 다시 튀지 않음",
+        "n": 2,
+        "share": 0.7,
+        "crit": 0.1
+      },
+      "agi.after_dodge": {
+        "path": "agi",
+        "at": 4,
+        "side": "b",
+        "pair": "agi.arc1",
+        "name": "가벼운 발",
+        "text": "회피한 뒤 2초 동안 20% 빨리 움직인다",
+        "note": "이동 빠르기 끝 +40%에 함께 셈",
+        "speed": 0.2,
+        "t": 2
+      },
+      "agi.kill_dodge": {
+        "path": "agi",
+        "at": 9,
+        "side": "a",
+        "pair": "agi.dodge_cut",
+        "name": "이어 달리기",
+        "text": "적을 쓰러뜨릴 때마다 회피 대기가 0.3초 줄어든다",
+        "note": "",
+        "cut": 0.3,
+        "max": 1.5
+      },
+      "agi.dodge_cut": {
+        "path": "agi",
+        "at": 9,
+        "side": "b",
+        "pair": "agi.kill_dodge",
+        "name": "스치는 칼바람",
+        "text": "회피로 지나간 자리에 베기가 남는다",
+        "note": "회피 한 번에 적 하나를 한 번만",
+        "mul": 1.5,
+        "w": 2.0,
+        "cls": {
+          "berserker": "칼금이 남음",
+          "hunter": "화살 자국이 줄지어 터짐",
+          "mage": "빛 글자가 이어져 터짐"
+        }
+      },
+      "agi.dodge2": {
+        "path": "agi",
+        "at": 18,
+        "side": "a",
+        "pair": "agi.crit_cd",
+        "name": "두 번째 회피",
+        "text": "회피를 두 번까지 모아 둔다",
+        "note": "대기는 하나씩 참",
+        "n": 2
+      },
+      "agi.crit_cd": {
+        "path": "agi",
+        "at": 18,
+        "side": "b",
+        "pair": "agi.dodge2",
+        "name": "날 선 손",
+        "text": "치명타마다 기술 대기가 0.2초 줄어든다",
+        "note": "맺음 기술은 빼고. 대기 줄임 끝 40%와 따로 셈",
+        "cut": 0.2,
+        "per_s": 0.6
+      },
+      "agi.arc2": {
+        "path": "agi",
+        "at": 28,
+        "side": "a",
+        "pair": "agi.far_crit",
+        "name": "사방으로 튀는 치명타",
+        "text": "튀는 치명타가 셋까지 이어진다",
+        "note": "4점에서 다른 것을 골랐으면 여기서 처음 켜짐. 튄 피해에는 치명이 없음",
+        "n": 3,
+        "share": 0.7,
+        "r": 4
+      },
+      "agi.far_crit": {
+        "path": "agi",
+        "at": 28,
+        "side": "b",
+        "pair": "agi.arc2",
+        "name": "급소 거리",
+        "text": "제 거리에서 맞힌 치명타가 더 아프다",
+        "note": "치명 피해에 더함",
+        "crit_mul": 0.15,
+        "cls": {
+          "berserker": "4m 안의 적",
+          "hunter": "8m 넘게 떨어진 적",
+          "mage": "6m 넘게 떨어진 적"
+        }
+      },
+      "agi.free_recast": {
+        "path": "agi",
+        "at": 40,
+        "side": "a",
+        "pair": "agi.dodge_storm",
+        "name": "멈추지 않는 칼",
+        "text": "치명타로 적을 잡으면 그 기술을 룬빛 없이 바로 다시 쓴다",
+        "note": "맺음 기술은 빼고. 거저 쓴 기술은 이 칸을 다시 부르지 않음",
+        "cd": 6,
+        "window": 3
+      },
+      "agi.dodge_storm": {
+        "path": "agi",
+        "at": 40,
+        "side": "b",
+        "pair": "agi.free_recast",
+        "name": "지나간 자리의 폭풍",
+        "text": "회피로 지나간 적 모두를 평타 한 바퀴로 벤다",
+        "note": "폭 3m. 9점 「스치는 칼바람」과 함께 켜짐",
+        "mul": 1.0,
+        "cd": 3,
+        "cls": {
+          "hunter": "지나간 적마다 화살 셋",
+          "mage": "지나간 적마다 빛 탄 셋"
+        }
+      },
+      "int.auto_jump": {
+        "path": "int",
+        "at": 4,
+        "side": "a",
+        "pair": "int.refill",
+        "name": "더 튀는 자동 룬",
+        "text": "자동 룬이 20% 세지고 적 둘에게 더 튄다",
+        "note": "6m 안. 자동 룬마다 따로",
+        "n": 2,
+        "share": 1.0,
+        "dmg": 0.2
+      },
+      "int.refill": {
+        "path": "int",
+        "at": 4,
+        "side": "b",
+        "pair": "int.auto_jump",
+        "name": "채우는 손",
+        "text": "기술을 쓴 뒤 평타 세 대가 룬빛을 두 배로 채운다",
+        "note": "기술을 또 써도 세 대로만 다시 참",
+        "k": 2.0,
+        "hits": 3
+      },
+      "int.variety": {
+        "path": "int",
+        "at": 9,
+        "side": "a",
+        "pair": "int.full_light",
+        "name": "번갈아 쓰기",
+        "text": "서로 다른 기술을 이어 쓰면 점점 넓어진다",
+        "note": "같은 기술을 되풀이하면 처음부터. 기술 넓이 끝 +60%에 함께 셈",
+        "step": 0.1,
+        "max": 0.3,
+        "t": 5
+      },
+      "int.full_light": {
+        "path": "int",
+        "at": 9,
+        "side": "b",
+        "pair": "int.variety",
+        "name": "넘치는 룬빛",
+        "text": "룬빛이 가득하면 다음 기술의 피해가 20% 오른다",
+        "note": "누르는 순간의 룬빛으로 셈",
+        "dmg": 0.2,
+        "full": 0.9
+      },
+      "int.auto_color": {
+        "path": "int",
+        "at": 18,
+        "side": "a",
+        "pair": "int.linger",
+        "name": "물드는 자동 룬",
+        "text": "자동 룬이 방금 쓴 기술의 색으로 터진다",
+        "note": "그 색의 상태(불탐·얼어붙음 등)를 한 겹 묻힘. 룬 돌이 없으면 룬 공명의 색",
+        "r": 2.6,
+        "mul": 1.0,
+        "t": 5
+      },
+      "int.linger": {
+        "path": "int",
+        "at": 18,
+        "side": "b",
+        "pair": "int.auto_color",
+        "name": "오래 남는 빛",
+        "text": "기술이 남긴 불과 덫이 2초 더 간다",
+        "note": "한꺼번에 놓을 수 있는 수는 그대로",
+        "t": 2.0,
+        "share": 0.2
+      },
+      "int.ult_cd": {
+        "path": "int",
+        "at": 28,
+        "side": "a",
+        "pair": "int.blood_cast",
+        "name": "빠른 맺음",
+        "text": "맺음 기술의 대기가 20% 줄어든다",
+        "note": "대기 줄임 끝 40%에 함께 셈",
+        "cd": 0.2
+      },
+      "int.blood_cast": {
+        "path": "int",
+        "at": 28,
+        "side": "b",
+        "pair": "int.ult_cd",
+        "name": "생명으로 쓰는 기술",
+        "text": "룬빛이 모자라면 생명으로 기술을 쓴다",
+        "note": "이 생명 소모로 쓰러지지 않음. 피해 감소로 줄지 않음",
+        "per": 0.005,
+        "floor": 0.2
+      },
+      "int.third_twice": {
+        "path": "int",
+        "at": 40,
+        "side": "a",
+        "pair": "int.empty_burst",
+        "name": "세 번째는 두 번",
+        "text": "세 번째 기술마다 두 번 나간다",
+        "note": "둘째는 룬빛과 대기를 안 쓰고 셈에도 안 들어감. 맺음 기술은 빼고",
+        "nth": 3,
+        "k": 0.6,
+        "gap": 0.25
+      },
+      "int.empty_burst": {
+        "path": "int",
+        "at": 40,
+        "side": "b",
+        "pair": "int.third_twice",
+        "name": "다 쏟아붓기",
+        "text": "룬빛을 다 쓰면 둘레 전체가 터진다",
+        "note": "룬빛이 10 아래로 내려가는 순간. 룬빛 100이면 배수 6",
+        "r": 8.0,
+        "per": 0.06,
+        "cd": 8
+      },
+      "vit.feast": {
+        "path": "vit",
+        "at": 4,
+        "side": "a",
+        "pair": "vit.lamp_heal",
+        "name": "싸워서 낫기",
+        "text": "열 마리를 잡을 때마다 생명을 5% 회복한다",
+        "note": "보스와 싸울 때 보스가 부른 적도 셈",
+        "n": 10,
+        "heal": 0.05
+      },
+      "vit.lamp_heal": {
+        "path": "vit",
+        "at": 4,
+        "side": "b",
+        "pair": "vit.feast",
+        "name": "밝은 숨등",
+        "text": "숨등이 낫게 하는 양이 20% 는다",
+        "note": "심지의 접사와 더해서 셈",
+        "heal": 0.2
+      },
+      "vit.push_back": {
+        "path": "vit",
+        "at": 9,
+        "side": "a",
+        "pair": "vit.thick_skin",
+        "name": "되미는 힘",
+        "text": "맞으면 둘레의 적을 밀쳐 낸다",
+        "note": "네임드·보스는 안 밀리고 무력화만 조금 참",
+        "r": 4.0,
+        "dist": 2.5,
+        "cd": 6
+      },
+      "vit.thick_skin": {
+        "path": "vit",
+        "at": 9,
+        "side": "b",
+        "pair": "vit.push_back",
+        "name": "둘러싸여도",
+        "text": "적이 많이 붙을수록 덜 아프다",
+        "note": "받는 피해 줄임 끝 60%에 함께 셈",
+        "per": 0.02,
+        "max": 0.16,
+        "r": 4
+      },
+      "vit.last_stand": {
+        "path": "vit",
+        "at": 18,
+        "side": "a",
+        "pair": "vit.lamp_fire",
+        "name": "물러서지 않기",
+        "text": "생명이 절반 아래면 받는 피해가 15% 준다",
+        "note": "받는 피해 줄임 끝 60%에 함께 셈",
+        "cut": 0.15,
+        "below": 0.5
+      },
+      "vit.lamp_fire": {
+        "path": "vit",
+        "at": 18,
+        "side": "b",
+        "pair": "vit.last_stand",
+        "name": "타오르는 숨등",
+        "text": "숨등을 부으면 둘레가 타오른다",
+        "note": "룬 공명의 색으로 탐. 다시 부으면 시간만 다시 참",
+        "r": 5.0,
+        "mul": 0.6,
+        "t": 3
+      },
+      "vit.life_power": {
+        "path": "vit",
+        "at": 28,
+        "side": "a",
+        "pair": "vit.steady",
+        "name": "몸이 곧 힘",
+        "text": "늘어난 최대 생명만큼 피해도 오른다",
+        "note": "장비·맹세·나무로 늘어난 몫만. 레벨로 늘어난 것은 안 셈",
+        "per": 0.06,
+        "max": 0.18
+      },
+      "vit.steady": {
+        "path": "vit",
+        "at": 28,
+        "side": "b",
+        "pair": "vit.life_power",
+        "name": "버티는 자세",
+        "text": "기술을 쓰는 동안 밀리지 않고 덜 아프다",
+        "note": "붉은 예고가 있는 큰 공격에는 밀림",
+        "cut": 0.1
+      },
+      "vit.cheat_death": {
+        "path": "vit",
+        "at": 40,
+        "side": "a",
+        "pair": "vit.lamp_power",
+        "name": "꺼지지 않는 숨",
+        "text": "쓰러질 공격을 한 번 버틴다",
+        "note": "켜지면 화면 가장자리가 한 번 밝아지고 칸에 남은 시간이 보임",
+        "left": 0.2,
+        "cd": 120,
+        "safe": 1.0
+      },
+      "vit.lamp_power": {
+        "path": "vit",
+        "at": 40,
+        "side": "b",
+        "pair": "vit.cheat_death",
+        "name": "가득한 숨등",
+        "text": "숨등이 가득하면 피해가 20% 오른다",
+        "note": "부으면 바로 꺼짐: 낫느냐 세냐를 고르는 칸",
+        "dmg": 0.2,
+        "full": 0.9
+      }
+    }
   }
 }

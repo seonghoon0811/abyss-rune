@@ -239,6 +239,7 @@ class Sheet:
             if q.geom_type == 'Polygon' and not q.is_empty:
                 self.crops.append(dict(pts=pts_of(q), deg=round(deg, 1), kind='char' if kind == 'burn' else kind))
         if kind == 'grain':                       # 지금 일구는 밭: 서 있는 곡식, 가장자리에 벤 단, 가운데 헌 옷
+            self.light(m)                          # 해가 없어 등불 둘레에서만 자란다(map_view LIVE_R) — 배미 가운데에 밭 등
             self.put('ld_scare', here(rng.uniform(-hw, hw) * .4, rng.uniform(-hh, hh) * .4), rng.uniform(0, 360), .3, 2.0)
             for x, y in ((-hw + 1.5, hh - 1), (-hw + 5, hh - .6), (hw - 2, -hh + 1)):
                 self.put('ld_sheaves', here(x, y), rng.uniform(0, 360), .9, 1.4)

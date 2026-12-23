@@ -98,7 +98,7 @@ func _ready() -> void:
 		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		l.no_depth_test = true
 		l.fixed_size = false
-		l.pixel_size = 0.0055
+		l.pixel_size = 0.0055 * CameraRig.text_k
 		l.font_size = 44
 		l.outline_size = 12
 		l.outline_modulate = Color(0.05, 0.04, 0.04, 0.9)
