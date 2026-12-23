@@ -15,6 +15,23 @@ uniform float rune_power = 1.0;
 uniform float base_y = 0.0;
 uniform float body_h = 1.8;
 varying float wy;
+// 몸에 붙은 불·전기(룬을 건 기술에 맞은 뒤): 살갗 위로 기어오르며 조각조각 갉아먹다 꺼진다. 0 = 없음.
+uniform float burn = 0.0;
+uniform vec3 burn_color = vec3(1.0, 0.5, 0.13);
+varying vec3 wp;
+
+float bh(vec3 p) {
+	p = fract(p * 0.3183099 + vec3(0.1, 0.2, 0.3)) * 17.0;
+	return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+}
+
+float bn(vec3 x) {
+	vec3 i = floor(x);
+	vec3 f = fract(x);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(mix(bh(i), bh(i + vec3(1, 0, 0)), f.x), mix(bh(i + vec3(0, 1, 0)), bh(i + vec3(1, 1, 0)), f.x), f.y),
+		mix(mix(bh(i + vec3(0, 0, 1)), bh(i + vec3(1, 0, 1)), f.x), mix(bh(i + vec3(0, 1, 1)), bh(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
 
 #include "res://src/view/shaders/add_space.gdshaderinc"
 uniform vec4 flash_color : source_color = vec4(1.0, 0.86, 0.68, 1.0);
@@ -22,7 +39,8 @@ uniform vec4 rune_color : source_color = vec4(1.0, 0.8, 0.46, 1.0);
 uniform vec4 hover_color : source_color = vec4(0.85, 0.82, 0.78, 1.0);
 
 void vertex() {
-	wy = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y;
+	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	wy = wp.y;
 }
 
 void fragment() {
@@ -37,5 +55,15 @@ void fragment() {
 		float full = smoothstep(0.75, 1.0, rune);
 		c += rune_color.rgb * rune_power * (line * 0.8 + below * (0.1 + (0.55 + 0.5 * full) * f));
 	}
-	ALBEDO = add_space(c);
+	vec3 add = add_space(c);
+	if (burn > 0.001) {
+		vec3 q = wp * vec3(5.0, 3.2, 5.0) - vec3(0.0, TIME * 2.4, 0.0);
+		float n = bn(q) * 0.55 + bn(q * 2.6 + 3.1) * 0.3 + bn(q * 6.0 + 7.7) * 0.15;
+		float th = mix(0.74, 0.5, burn);
+		float on = smoothstep(th, th + 0.05, n);
+		float hot = smoothstep(th + 0.05, th + 0.24, n);
+		vec3 fire = mix(burn_color * burn_color * vec3(0.9, 0.5, 0.4), burn_color * 0.9, hot) + burn_color * vec3(1.0, 1.3, 1.4) * hot * hot * 0.9;
+		add += fx_space(fire * on * (0.5 + 0.5 * f) + burn_color * f * burn * 0.12);
+	}
+	ALBEDO = add;
 }

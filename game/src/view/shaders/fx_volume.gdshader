@@ -3,7 +3,7 @@
 // 고급 그리기(Forward+)에서만 쓴다. 웹·그래픽 「하」는 옛 그림 묶음(fx_blast·fire)을 그대로 쓴다.
 // 개체 변환: 원점 = 땅에 닿는 가운데, x축 = 뻗는 쪽 반길이, y축 = 높이, z축 = 반너비(m). 상자 메시 = x·z ±1, y 0~1.
 // INSTANCE_CUSTOM: x = 종류(0 솟는 폭발 · 1 앞으로 뿜는 폭발 · 2 갈라진 땅에서 솟음 · 3 타는 땅 · 4 칼이 그은 불 ·
-//                  5 불회오리 · 6 뿜는 불줄기(원점에서 +x로) · 7 떠 있는 불덩이 · 8 먹구름),
+//                  5 불회오리 · 6 뿜는 불줄기(원점에서 +x로) · 7 떠 있는 불덩이 · 8 먹구름 · 9 달리는 불의 벽(+x로) · 10 몸을 도는 불 셋(b = 도는 빠르기, a = 반지름)),
 //                  y = 나이(초), z = 진행 0~1(타는 땅·5~8은 사그라짐 0~1), w = 씨
 // COLOR: r = 불 밝기(0보다 작으면 불이 아니라 번개: 푸른빛, 부피 속에 실핏줄처럼 뻗는 전기 · 2보다 크면 불이 아니라 흙먼지: 2를 뺀 만큼 속에 빛이 돈다), g = 연기 짙기, b = 종류마다 다른 값(칼: 호 각 rad, 타는 땅: 띠 1), a = 칼: 바깥 반지름 m
 shader_type spatial;
@@ -183,6 +183,35 @@ vec2 field(vec3 p) {
 		float t = on * exp(-dot(p.xz - fl, p.xz - fl) * 9.0) * (0.4 + 0.9 * f);
 		return vec2(d, t * d);
 	}
+	if (kind == 9) {   // 불의 벽: 가운데가 앞선 활꼴로 달리고, 혀는 뒤로 눕는다
+		float z = p.z;
+		float front = v_half.x * (0.62 - 0.75 * z * z);
+		float lag = front - m.x;                                     // 앞머리에서 뒤로 m
+		vec2 tall = nz(vec3(m.z * 0.17, age * 0.35, 0.3) + seed.yzx);
+		float h = (0.5 + 0.62 * smoothstep(0.3, 0.8, tall.g)) * (1.0 - 0.75 * z * z) * smoothstep(0.0, 0.2, age);
+		float lean = lag - p.y * p.y * v_half.x * 0.85;               // 위로 갈수록 뒤로 눕는다
+		vec2 n = nz(vec3(lag * 0.4 - age * 1.1, m.y * 0.2 - age * 1.0, m.z * 0.42) + seed);
+		vec2 n2 = nz(vec3(lag * 0.9 - age * 2.0, m.y * 0.5 - age * 2.1, m.z * 1.05) + seed.zxy);
+		float f = n.g * 0.6 + n2.g * 0.4;
+		float body = smoothstep(-0.25, 0.1, lean) * (1.0 - smoothstep(0.35, 1.5 + 1.2 * (1.0 - p.y), lean));
+		float d = body * 0.85 + f - 0.72 - 0.42 * p.y / max(h, 0.05) - x * 0.9;
+		d = smoothstep(0.0, 0.26, d) * (1.0 - smoothstep(0.86, 1.0, abs(z)));
+		float smoke = smoothstep(0.5, 0.78, n.r) * smoothstep(0.35, 0.8, p.y) * (1.0 - smoothstep(0.85, 1.0, p.y)) * smoothstep(0.2, 1.4, lean) * (1.0 - smoothstep(0.8, 1.0, abs(z))) * (1.0 - x);
+		return vec2(d * 0.85 + smoke * 0.3 * v_c.g, d * (1.12 - 0.6 * p.y / max(h, 0.05)) * (0.2 + 1.05 * smoothstep(0.35, 0.8, f)));
+	}
+	if (kind == 10) {   // 칼 셋이 도는 자리: 날마다 뒤로 끌리는 불꼬리
+		float rr = length(m.xz);
+		float back = mod(age * v_c.b - atan(m.z, m.x), 2.0943951);   // 날에서 뒤로 rad
+		float lag = back / v_c.b;
+		vec2 n = nz(vec3(rr * 0.5 - lag * 1.6, m.y * 0.55 - lag * 1.2, back * 0.75 + age * 0.4) + seed);
+		vec2 n2 = nz(vec3(rr * 1.2 - lag * 3.0, m.y * 1.3 - lag * 2.6, back * 2.0 + age * 0.9) + seed.yzx);
+		float f = n.g * 0.58 + n2.g * 0.42;
+		float band = 1.0 - abs(rr - v_c.a * (0.86 + 0.06 * back)) / (v_c.a * (0.13 + 0.11 * back));
+		float lay = 1.0 - abs(m.y - 1.05 - back * 0.16) / (0.09 + back * 0.32);
+		float d = min(band, lay) * 0.75 + f - 0.55 - back * 0.27 - x * 0.8;
+		d = smoothstep(0.0, 0.22, d) * smoothstep(0.0, 0.05, back) * smoothstep(0.0, 0.25, age);
+		return vec2(d * 1.2, d * (1.1 - 0.42 * back) * (0.3 + 0.95 * smoothstep(0.35, 0.8, f)));
+	}
 	// 터지는 것 셋: 가운데서 밀려난 겉을 잡음으로 세게 밀어, 둥근 공이 아니라 갈래로 뿜는다
 	float grow = 1.0 - exp(-x * 7.5);
 	vec3 c = m;
@@ -258,8 +287,8 @@ void fragment() {
 		vec3 p = v_cam + rd * mix(t0, t1, 1.0 - (1.0 - u) * (1.0 - u));
 		vec2 f = field(p);
 		if (f.x > 0.004) {
-			bool flame = v_k.x > 2.5 && v_k.x < 7.5;
-			bool sky = v_k.x > 7.5;
+			bool flame = v_k.x > 2.5 && (v_k.x < 7.5 || v_k.x > 8.5);
+			bool sky = v_k.x > 7.5 && v_k.x < 8.5;
 			float sig = f.x * (flame ? 1.7 : 5.5 * v_c.g);
 			float al = 1.0 - exp(-sig * dm);
 			if (v_c.r < 0.0 && !sky) {

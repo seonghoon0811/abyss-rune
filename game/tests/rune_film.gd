@@ -92,6 +92,9 @@ func _film(stand: Vector2, ahead: Vector2, f: PackedStringArray) -> void:
 	pl.skill_cd.clear()
 	g.learned[sid] = 5
 	g.evo.erase(sid)
+	if f.size() > 7 and f[7] != "":   # 여덟째 칸: 기술 변화(a·b·a2·b2)
+		g.evo[sid] = f[7].substr(0, 1)
+		g.learned[sid] = 3 if f[7].length() == 1 else 5
 	var stones: Array = []
 	if f[2] != "-":
 		for s in f[2].split(","):

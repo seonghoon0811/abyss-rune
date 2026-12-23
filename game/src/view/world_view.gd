@@ -118,6 +118,9 @@ func setup(w: World) -> void:
 	add_child(rune_fx)
 	rune_fx.setup(world, player_view, skill_fx, vfx)
 	rune_fx.enemy_at = class_fx.enemy_at
+	rune_fx.enemy_model = func(id: int) -> CharacterModel:   # 몸에 붙는 불
+		var ev: EnemyView = _enemy_views.get(id)
+		return ev.model if ev != null else null
 	skill_fx.rune_fx = rune_fx
 	form_fx = FormFx.new()
 	add_child(form_fx)
@@ -949,6 +952,8 @@ func _on_hit(e: Dictionary) -> void:
 ## 직업·기술마다 타격 빛 색(아트 0-4: 붉은색은 적 공격 전용).
 func _hit_color(e: Dictionary) -> Color:
 	var k := str(e.get("skill", ""))
+	if rune_fx != null and k != "" and float(rune_fx.look(StringName(k))["bolt"]) > 0.0:   # 번개를 건 기술은 푸른 불꽃
+		return RuneFx.BOLT_L
 	match world.player.class_id:
 		"hunter":
 			return Color(1.0, 0.82, 0.45)

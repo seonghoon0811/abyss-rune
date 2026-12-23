@@ -3,7 +3,8 @@ extends SceneTree
 ## 쓰기: xvfb-run … godot --rendering-driver vulkan -s res://tests/fx_lab.gd -- --out=/tmp/lab --kinds=0,1,2,3,4
 const T := {0: [0.03, 0.1, 0.2, 0.38, 0.6, 0.85], 1: [0.03, 0.1, 0.2, 0.38, 0.6, 0.85], 2: [0.03, 0.1, 0.2, 0.38, 0.6, 0.85],
 	3: [0.12, 0.3, 0.55, 1.2, 2.0, 2.6], 4: [0.05, 0.09, 0.13, 0.2, 0.28, 0.36], 5: [0.15, 0.4, 0.8, 1.2, 1.6, 2.4],
-	6: [0.08, 0.2, 0.5, 0.9, 1.3, 2.35], 7: [0.1, 0.4, 0.8, 1.2, 1.6, 2.4], 8: [0.3, 0.7, 1.1, 1.5, 1.9, 2.5]}
+	6: [0.08, 0.2, 0.5, 0.9, 1.3, 2.35], 7: [0.1, 0.4, 0.8, 1.2, 1.6, 2.4], 8: [0.3, 0.7, 1.1, 1.5, 1.9, 2.5],
+	9: [0.1, 0.4, 0.8, 1.2, 1.6, 2.4], 10: [0.15, 0.4, 0.8, 1.2, 1.6, 2.4]}
 
 func _initialize() -> void:
 	_go()
@@ -67,15 +68,46 @@ func _go() -> void:
 	mi.material_override = mat
 	mi.custom_aabb = AABB(Vector3(-50, -5, -50), Vector3(100, 50, 100))
 	w.add_child(mi)
+	if "--boom" in OS.get_cmdline_user_args():   # 터지는 순간의 뼈대(BoomFx)
+		mm.set_instance_transform(0, RuneFx._hidden())
+		var bm := BoomFx.new()
+		w.add_child(bm)
+		bm.build()
+		l.light_energy = 0.0
+		var sky := DirectionalLight3D.new()
+		sky.light_energy = 0.35
+		sky.rotation = Vector3(-1.0, 0.6, 0)
+		w.add_child(sky)
+		var tint: Array = [Color(1.0, 0.5, 0.13), Color(0.36, 0.62, 1.0)]
+		for j in 2:
+			bm.tick(j * 20.0 + 1.0)
+			if "--arc" in OS.get_cmdline_user_args():
+				bm.arc(Vector3(0, 1.0, 0), Vector2(0, 1), 3.4, 2.45, 5.0 if j == 0 else 2.4, tint[j], 0.12, 0.3, 1.15, 0.3, 0.12)
+				bm.arc(Vector3(0, 0.75, 0), Vector2(0, 1), 3.2, 1.7, 4.7 if j == 0 else 2.2, tint[j], 0.12, 0.46, 0.7, 0.6, 0.12, 0.015)
+			else:
+				bm.burst(Vector3.ZERO, 3.0, tint[j], 1.0)
+			l.light_color = tint[j]
+			for i in 12:
+				var t: float = [0.02, 0.06, 0.1, 0.15, 0.2, 0.27, 0.35, 0.45, 0.6, 0.9, 1.5, 3.0][i]
+				l.light_energy = 9.0 * exp(-t * 6.0)
+				bm.tick(j * 20.0 + 1.0 + t)
+				for f in 2:
+					await process_frame
+				await RenderingServer.frame_post_draw
+				root.get_texture().get_image().save_png("%s/b%d_%02d.png" % [out, j, i])
+		quit()
+		return
 	if "--volt" in OS.get_cmdline_user_args():   # 불 대신 번개
 		l.light_color = Color(0.45, 0.68, 1.0)
 	for ks in kinds.split(","):
 		var k := int(ks)
 		var half: Vector3 = [Vector3(2.4, 3.2, 2.4), Vector3(2.8, 2.8, 1.7), Vector3(2.6, 3.4, 1.5), Vector3(3.0, 2.6, 3.0), Vector3(3.6, 1.8, 3.6),
-			Vector3(1.6, 4.4, 1.6), Vector3(3.6, 2.4, 1.7), Vector3(1.7, 5.5, 1.7), Vector3(4.5, 2.6, 4.5)][k]
+			Vector3(1.6, 4.4, 1.6), Vector3(3.6, 2.4, 1.7), Vector3(1.7, 5.5, 1.7), Vector3(4.5, 2.6, 4.5),
+			Vector3(2.2, 3.2, 3.6), Vector3(3.6, 2.4, 3.6)][k]
 		mm.set_instance_transform(0, Transform3D(Basis.from_scale(half), Vector3.ZERO))
 		mm.set_instance_color(0, [Color(.8, 1, 0, 0), Color(.8, 1, 0, 0), Color(.8, 1, 1, 0), Color(1, 1, 0, 0), Color(1, 1, 2.6, 3.3),
-			Color(1, 1, 0, 0), Color(1, 1, 0, 0), Color(1, 1, 0, 0), Color(1, 1, 0, 0)][k])
+			Color(1, 1, 0, 0), Color(1, 1, 0, 0), Color(1, 1, 0, 0), Color(1, 1, 0, 0),
+			Color(1, 1, 0, 0), Color(1, 1, 7.4, 3.0)][k])
 		if "--volt" in OS.get_cmdline_user_args():
 			var c0 := mm.get_instance_color(0)
 			mm.set_instance_color(0, Color(-1.0, 1.0, c0.b, c0.a))
