@@ -8,7 +8,8 @@
 gamedeveloper 「맞는 동작은 섞는 시간 0으로 바로 시작해 천천히 끝나야 둥둥 떠 보이지 않는다」.
 
 재료: 모션 자료 묶음(/mnt/project-files/motion-1223/bank/motion_bank.glb, 저장소에 안 올림 — 환경 변수 MOTION_BANK로 바꿀 수 있음)의
-b_knocked(Quaternius UAL2 Hit_Knockback, CC0)·b_wake(UAL2 LayToIdle, CC0). 둘 다 CC0라 이름 밝힐 의무 없음.
+b_knocked(Quaternius UAL2 Hit_Knockback, CC0)·b_wake(UAL2 LayToIdle, CC0)·b_roll(UAL1 Roll, CC0)·b_death(UAL1 Death01, CC0).
+모두 CC0라 이름 밝힐 의무 없음. g1.3.391부터 직업마다 몸이 다름(아래 stagger_*·knock_*·rise_*).
 무기: 쥔 손가락은 직업 서기 동작에서 옮기고, 누워 있는 동안은 무기를 몸 옆 땅 위에 눕힌다(활·지팡이·대검이 땅을 뚫지 않게 —
 g1.3.389까지 직업 공통 death_a·x_getup에서 활 56%·지팡이 53% 장면이 땅을 뚫었음). 몸 비율이 바뀌면 이 스크립트를 다시 돌린다.
 
@@ -131,36 +132,195 @@ def step(c, side, keys):
                  (0.15 * sg, 0.0, 1.0), True)
 
 
-def stagger(cls):
-    """비틀거림 0.7초(규칙 0.4초 묶임 + 풀림): 섞는 시간 없이 0.07초에 윗몸이 뒤로 26° 꺾이고 골반이 뒤로 밀리며 →
-    0.1~0.28초에 오른발을 뒤로 한 걸음(28cm) 디뎌 버팀, 윗몸이 옆으로 틀림(머리가 늦게 따라옴) → 0.45초부터 서기 자세로(발은 제자리로 끌어옴).
-    첫 판(윗몸 18°·발 그대로)은 게임 시점에서 거의 안 보였음. 무기는 쥔 채 몸을 따라감."""
-    c = M.hold(M.load(IDLE[cls]), 0.0, 0.7)
-    tw = {"b": -22, "h": 20, "m": -20}[cls]   # 둘째 판: 위에서 내려다보는 게임 시점에선 뒤로 젖힘이 잘 안 보여 몸을 옆으로 크게 틀고 기울임
-    c = step(c, "r", [(0.0, (0, 0, 0)), (0.08, (0, 0.0, 0)), (0.17, (0.03, 0.1, -0.2)), (0.26, (0.05, 0.0, -0.36)), (0.48, (0.05, 0.0, -0.36)),
-                      (0.58, (0.02, 0.06, -0.15)), (0.68, (0, 0, 0))])
-    c = M.sink(c, [(0.0, (0, 0, 0)), (0.06, (0, -0.06, -0.14)), (0.26, (0.03, -0.13, -0.22)), (0.48, (0.02, -0.1, -0.18)), (0.7, (0, 0, 0))])
-    c = M.turn_spread(c, SPINE, [(0.0, (0, 0, 0)), (0.06, (-28, tw * 0.5, 10)), (0.18, (-20, tw, 14)), (0.34, (-8, tw * 0.6, 6)), (0.7, (0, 0, 0))])
-    c = M.turn(c, "Head", [(0.0, (0, 0, 0)), (0.08, (-26, 0, 0)), (0.22, (-8, -tw * 0.5, 6)), (0.45, (5, 0, 0)), (0.7, (0, 0, 0))])
-    if cls == "m":
-        c = M.staff_clear(c)
-    return clear(c, cls)
+def cv(c, keys, dim=1):
+    return M._keys_curve(c.times, keys, dim)
 
 
-def knock(cls):
-    """넘어짐 1.2초(규칙 time): 0.1초 만에 맞은 자세로 → 뒤로 날려 0.45초쯤 등으로 떨어짐 → 누움(숨만). 무기는 떨어지는 동안
-    손에 쥔 채 휘둘리다 땅에 닿는 0.26~0.44초에 몸 옆 땅 위로 눕힌다(늦게 눕히면 떨어지는 동안 지팡이 물미가 땅을 45cm 뚫었음)."""
+def put_grip(c, side, off, pts, w, pole):
+    """손 국소 off 점(쥔 자리)을 장면마다 pts(T×3)에 둔다 — 손 방향은 그대로, w(T) 무게."""
+    for _ in range(2):
+        G, _ = M.fk(c)
+        wrist = pts - M.qrot(G[f"hand_{side}"], np.repeat(np.asarray(off, float)[None], c.T, 0))
+        c = M.reach(c, side, [(t, tuple(wrist[i]), float(w[i])) for i, t in enumerate(c.times)], pole=pole, keep_hand=True)
+    return c
+
+
+def fist(c, side, wkeys):
+    """손을 꽉 쥠(활 쥔 왼손 손가락을 거울로) — 대검 자루를 두 손으로 쥘 때."""
+    src = M.load("m_bow_pull")
+    f = M.copy_fingers(c, side, src, 1.0) if side == "l" else c
+    w = cv(c, wkeys)[:, 0]
+    out = c.copy()
+    for b in (M.FINGERS_L if side == "l" else []):
+        out.rot[b] = M.qslerp(c.rot[b], f.rot[b], w)
+    return out
+
+
+def sword_plant(c, palm_keys, dir_keys, wkeys, left=True):
+    """대검을 땅에 박아 짚음: 오른손 손바닥 점을 palm_keys에, 날을 dir_keys 방향(아래)으로, 면은 옆으로. 왼손은 자루 위(자루 끝 쪽 20cm)를 함께 쥠."""
+    blade, flat, palm = _sword_frame()
+    d = _u(cv(c, dir_keys, 3))
+    side = _u(np.cross(d, np.array([[0.0, 0.0, 1.0]])))
+    ks = lambda v: [(t, tuple(v[i])) for i, t in enumerate(c.times)]  # noqa: E731
+    c = M.orient(c, "hand_r", blade, ks(d), flat, ks(side), weight_keys=wkeys)
+    w = cv(c, wkeys)[:, 0]
+    c = put_grip(c, "r", palm, cv(c, palm_keys, 3), w, (-0.8, -1.0, -0.3))
+    if left:
+        G, P = M.fk(c)
+        p0 = P["hand_r"] + M.qrot(G["hand_r"], np.repeat(palm[None], c.T, 0))
+        dw = M.qrot(G["hand_r"], np.repeat(blade[None], c.T, 0))
+        lp = p0 - dw * 0.2 + np.array([0.05, 0.0, 0.0])
+        c = M.reach(c, "l", [(t, tuple(lp[i]), float(w[i])) for i, t in enumerate(c.times)], pole=(0.8, -1.0, -0.3), keep_hand=False)
+        c = fist(c, "l", wkeys)
+    return c
+
+
+def staff_plant(c, butt_keys, hand_keys, wkeys):
+    """지팡이 물미를 땅(butt_keys)에 짚고 오른손이 자루를 쥔 채 hand_keys 쪽에 — 지팡이 길이(쥔 자리~물미 1.27m)를 지키려고
+    손 자리는 물미에서 그 방향으로 1.27m인 점으로 고친다."""
+    B = cv(c, butt_keys, 3)
+    Hd = cv(c, hand_keys, 3)
+    u = _u(Hd - B)
+    G = B + u * abs(M.STAFF_BOTTOM)
+    ref = np.where(np.abs(u[:, 1:2]) > 0.7, np.array([[0.0, 0.0, 1.0]]), np.array([[0.0, -1.0, 0.0]]))
+    sd = _u(ref - np.sum(ref * u, 1, keepdims=True) * u)
+    ks = lambda v: [(t, tuple(v[i])) for i, t in enumerate(c.times)]  # noqa: E731
+    c = M.orient(c, "hand_r", M.STAFF_UP, ks(u), (0.0, 1.0, 0.0), ks(sd), weight_keys=wkeys)
+    return put_grip(c, "r", A.R_GRIP, G, cv(c, wkeys)[:, 0], (-0.6, -1.0, -0.3))
+
+
+def arm(c, side, keys, pole=None):
+    """손목을 keys = [(t, (x, y, z), 무게)]로(팔 IK)."""
+    pole = pole or ((-1, -0.3, -0.5) if side == "r" else (1, -0.3, -0.5))
+    return M.reach(c, side, keys, pole=pole, keep_hand=False)
+
+
+def clear(c, cls, floor=0.03, skip=None):
+    """무기 끝이 땅(floor) 밑으로 들어가는 장면만 무기 손을 그만큼 들어 올린다(M.staff_clear를 세 무기로).
+    skip = [(t0, t1)] — 일부러 땅에 박는 동안(대검 짚기)은 그대로."""
+    s = HAND[cls]
+    for _ in range(3):
+        _, P = M.fk(c)
+        pen = np.clip(floor - lowest(c, cls), 0.0, None)
+        for t0, t1 in (skip or []):
+            pen[(c.times >= t0) & (c.times <= t1)] = 0.0
+        if pen.max() < 0.004:
+            break
+        n = len(pen)
+        q = np.array([pen[max(0, i - 3):i + 4].max() for i in range(n)])
+        k = np.array([1, 2, 3, 2, 1], float) / 9.0
+        q = np.convolve(np.pad(q, 2, mode="edge"), k, mode="valid")
+        w = np.clip(q / 0.015, 0.0, 1.0)
+        tgt = P[f"hand_{s}"] + np.stack([np.zeros(n), q + 0.004 * (q > 0), np.zeros(n)], 1)
+        pole = (-0.6, -1.0, -0.3) if s == "r" else (0.6, -1.0, -0.3)
+        c = M.reach(c, s, [(t, tuple(tgt[i]), float(w[i])) for i, t in enumerate(c.times)], pole=pole, keep_hand=True)
+    return c
+
+
+PLANT_B = {"x_stag_b": [(0.17, 0.55)], "x_rise_b": [(0.55, 1.22)]}   ## 대검을 일부러 땅에 박는 동안(땅 밑 재기에서 뺌)
+
+
+# ---------------------------------------------------------------- 비틀거림(직업마다 몸이 다름, g1.3.391)
+
+def stagger_b():
+    """파수꾼 0.8초 — 대검을 땅에 박아 버팀: 0.05초 맞아 윗몸이 젖혀짐 → 0.17초에 두 발이 뒤로 20cm 밀려 미끄러지며
+    대검 끝을 앞 땅에 박고(날은 앞 아래로) 두 손으로 자루를 쥐고 무릎을 깊이 굽혀 칼에 몸을 실음 → 0.55초부터 칼을 뽑아 겨눔으로."""
+    c = M.hold(M.load(IDLE["b"]), 0.0, 0.8)
+    c = step(c, "r", [(0.0, (0, 0, 0)), (0.05, (0, 0, 0)), (0.17, (0.0, 0.0, -0.22)), (0.55, (0, 0, -0.22)), (0.66, (0, 0.05, -0.1)), (0.78, (0, 0, 0))])
+    c = step(c, "l", [(0.0, (0, 0, 0)), (0.05, (0, 0, 0)), (0.17, (0.02, 0.0, -0.18)), (0.55, (0.02, 0, -0.18)), (0.62, (0.01, 0.05, -0.07)), (0.72, (0, 0, 0))])
+    c = M.sink(c, [(0.0, (0, 0, 0)), (0.05, (0, -0.05, -0.12)), (0.17, (0, -0.22, -0.27)), (0.55, (0, -0.2, -0.25)), (0.8, (0, 0, 0))])
+    c = M.turn_spread(c, SPINE, [(0.0, (0, 0, 0)), (0.05, (-16, 0, 4)), (0.17, (22, -6, 0)), (0.55, (18, -4, 0)), (0.8, (0, 0, 0))])
+    c = M.turn(c, "Head", [(0.0, (0, 0, 0)), (0.05, (-16, 0, 0)), (0.17, (8, 0, 0)), (0.55, (4, 0, 0)), (0.8, (0, 0, 0))])
+    c = sword_plant(c, [(0.0, (-0.08, 0.9, 0.2)), (0.17, (-0.06, 0.84, 0.26)), (0.55, (-0.06, 0.86, 0.25)), (0.8, (-0.08, 0.95, 0.2))],
+                    [(0.0, (0, -0.75, 0.66)), (0.8, (0, -0.75, 0.66))],
+                    [(0.0, 0.0), (0.08, 0.0), (0.17, 1.0), (0.55, 1.0), (0.72, 0.0)])
+    return clear(c, "b", skip=PLANT_B["x_stag_b"])
+
+
+def stagger_h():
+    """길잡이 0.75초 — 가볍게 뒤로 뛰어 물러남: 0.06초 맞아 젖혀짐 → 두 발로 뒤로 32cm 뛰어(8cm 뜸) 0.26초에 낮게 웅크려 내려섬,
+    활 든 왼팔은 옆으로 뻗어 몸을 잡고 오른손은 뒤로 → 0.48초부터 오른발·왼발 차례로 앞으로 디뎌 제자리로."""
+    c = M.hold(M.load(IDLE["h"]), 0.0, 0.75)
+    for sd, dl in (("r", 0.0), ("l", 0.02)):
+        c = step(c, sd, [(0.0, (0, 0, 0)), (0.06 + dl, (0, 0, 0)), (0.15 + dl, (0, 0.09, -0.17)), (0.25 + dl, (0, 0.0, -0.32)), (0.48, (0, 0, -0.32))]
+                 + ([(0.55, (0, 0.08, -0.16)), (0.62, (0, 0, 0))] if sd == "r" else [(0.58, (0, 0, -0.32)), (0.65, (0, 0.08, -0.14)), (0.72, (0, 0, 0))]))
+    c = M.sink(c, [(0.0, (0, 0, 0)), (0.06, (0, -0.06, 0)), (0.15, (0, 0.04, -0.17)), (0.27, (0, -0.2, -0.34)), (0.46, (0, -0.13, -0.3)),
+                   (0.6, (0, -0.05, -0.12)), (0.75, (0, 0, 0))])
+    c = M.turn_spread(c, SPINE, [(0.0, (0, 0, 0)), (0.06, (-12, 0, 0)), (0.15, (-4, 6, 0)), (0.27, (24, 10, 0)), (0.46, (14, 6, 0)), (0.75, (0, 0, 0))])
+    c = M.turn(c, "Head", [(0.0, (0, 0, 0)), (0.06, (-14, 0, 0)), (0.27, (-14, -8, 0)), (0.46, (-6, -4, 0)), (0.75, (0, 0, 0))])
+    c = arm(c, "l", [(0.0, (0.22, 0.96, 0.17), 0.0), (0.1, (0.45, 1.1, 0.05), 1.0), (0.27, (0.62, 0.92, -0.1), 1.0), (0.46, (0.55, 0.9, -0.05), 1.0), (0.7, (0.22, 0.96, 0.17), 0.0)])
+    c = arm(c, "r", [(0.0, (0.14, 1.05, 0.04), 0.0), (0.12, (-0.4, 1.0, -0.2), 1.0), (0.27, (-0.48, 0.7, -0.15), 1.0), (0.46, (-0.4, 0.75, -0.1), 1.0), (0.7, (0.14, 1.05, 0.04), 0.0)])
+    return clear(c, "h")
+
+
+def stagger_m():
+    """점등사 0.8초 — 지팡이에 기대어 버팀: 0.05초 맞아 젖혀짐 → 0.16초에 지팡이를 오른쪽 앞 땅에 짚고(쥔 손은 어깨 높이 그대로)
+    무릎이 풀려 골반이 18cm 내려앉으며 몸이 지팡이 쪽으로 쏠림(윗몸 앞 24°·오른쪽 12°, 머리 떨굼), 왼손은 배를 움켜쥠 → 0.5초부터 서기로."""
+    c = M.hold(M.load(IDLE["m"]), 0.0, 0.8)
+    c = M.sink(c, [(0.0, (0, 0, 0)), (0.05, (0, -0.04, -0.08)), (0.16, (-0.06, -0.18, -0.1)), (0.5, (-0.05, -0.16, -0.08)), (0.8, (0, 0, 0))])
+    c = M.turn_spread(c, SPINE, [(0.0, (0, 0, 0)), (0.05, (-14, 0, 0)), (0.16, (24, -8, -12)), (0.5, (20, -6, -10)), (0.8, (0, 0, 0))])
+    c = M.turn(c, "Head", [(0.0, (0, 0, 0)), (0.05, (-12, 0, 0)), (0.16, (18, 0, 0)), (0.5, (14, 0, 0)), (0.8, (0, 0, 0))])
+    c = staff_plant(c, [(0.0, (-0.21, 0.0, -0.02)), (0.16, (-0.52, 0.0, 0.42)), (0.5, (-0.52, 0.0, 0.42)), (0.8, (-0.21, 0.0, -0.02))],
+                    [(0.0, (-0.29, 1.26, 0.15)), (0.16, (-0.36, 1.2, 0.3)), (0.5, (-0.36, 1.2, 0.3)), (0.8, (-0.29, 1.26, 0.15))],
+                    [(0.0, 0.0), (0.06, 0.0), (0.16, 1.0), (0.5, 1.0), (0.72, 0.0)])
+    c = arm(c, "l", [(0.0, (0.33, 0.97, 0.0), 0.0), (0.16, (0.06, 1.0, 0.18), 1.0), (0.5, (0.07, 1.02, 0.17), 1.0), (0.75, (0.33, 0.97, 0.0), 0.0)])
+    c = fist_l(c, [(0.0, 0.0), (0.12, 0.0), (0.2, 1.0), (0.5, 1.0), (0.7, 0.0)])
+    c = M.alive(c, 0.2, 0.5, amp=1.2, hz=5.0, fade=0.06)
+    return clear(c, "m")
+
+
+def fist_l(c, wkeys):
+    return fist(c, "l", wkeys)
+
+
+# ---------------------------------------------------------------- 넘어짐
+
+def knocked(damp):
     k = M.load("b_knocked", BANK)
     _, Pk = M.fk(k)
-    hop = np.clip(Pk["pelvis"][:, 1] - 0.93, 0.0, None) * 0.9   # 원본은 서기보다 골반이 30cm 넘게 뛰어올라 「뛰는」 것처럼 보임 → 덜 뜨게
-    k = M.move(k, "pelvis", [(t, (0.0, -float(hop[i]), 0.0)) for i, t in enumerate(k.times)])
-    c = M.cat(M.hold(M.load(IDLE[cls]), 0.0, 0.06), k, blend=0.1)
+    hop = np.clip(Pk["pelvis"][:, 1] - 0.93, 0.0, None) * damp   # 원본은 서기보다 골반이 30cm 넘게 뛰어올라 「뛰는」 것처럼 보임
+    return M.move(k, "pelvis", [(t, (0.0, -float(hop[i]), 0.0)) for i, t in enumerate(k.times)])
+
+
+def knock_b():
+    """파수꾼 1.2초 — 무겁게 뒤로 날려 등으로 떨어짐(덜 뜸, 원본 뛰어오름 90% 줄임) → 누움(숨만). 대검은 땅에 닿는 0.26~0.44초에 몸 옆에 눕힘."""
+    k = knocked(0.9)
+    c = M.cat(M.hold(M.load(IDLE["b"]), 0.0, 0.06), k, blend=0.1)
     c = M.cat(c, M.hold(k, k.length, 1.2 - c.length + 0.05), blend=0.0)
     c = M.retime(c, 1.2) if abs(c.length - 1.2) > 0.02 else c
-    c = M.sink(c, [(0.0, (0, 0, 0)), (0.7, (0, 0, 0)), (0.85, (0, 0.006, 0)), (1.0, (0, -0.004, 0)), (1.2, (0, 0.006, 0))])   # 누워 숨
-    c = grip_fingers(c, cls)
-    c = lay_weapon(c, cls, [(0.0, 0.0), (0.26, 0.0), (0.44, 1.0), (1.2, 1.0)])
-    return clear(c, cls)
+    c = M.sink(c, [(0.0, (0, 0, 0)), (0.7, (0, 0, 0)), (0.85, (0, 0.006, 0)), (1.0, (0, -0.004, 0)), (1.2, (0, 0.006, 0))])
+    c = grip_fingers(c, "b")
+    c = lay_weapon(c, "b", [(0.0, 0.0), (0.2, 0.0), (0.36, 1.0), (1.2, 1.0)])
+    return clear(c, "b")
+
+
+def knock_h():
+    """길잡이 1.2초 — 가볍게 높이 날려(원본 뛰어오름 절반) 등으로 떨어지고, 그 힘에 다리가 머리 위로 넘어갔다(뒤구르기 반) 다시 누움."""
+    k = knocked(0.5)
+    roll = M.move(M.hold(M.load("b_roll", BANK), 0.6, 0.2), "pelvis", [(0.0, (0.0, -0.04, -0.33))])
+    c = M.cat(M.hold(M.load(IDLE["h"]), 0.0, 0.05), M.seg(k, 0.0, 0.4), blend=0.08)
+    c = M.cat(c, roll, blend=0.1)
+    c = M.cat(c, M.hold(k, k.length, 1.2 - c.length + 0.18), blend=0.18)
+    c = M.retime(c, 1.2) if abs(c.length - 1.2) > 0.02 else c
+    c = M.sink(c, [(0.0, (0, 0, 0)), (0.85, (0, 0, 0)), (1.0, (0, 0.006, 0)), (1.2, (0, -0.004, 0))])
+    c = grip_fingers(c, "h")
+    c = lay_weapon(c, "h", [(0.0, 0.0), (0.24, 0.0), (0.4, 1.0), (1.2, 1.0)])
+    return clear(c, "h")
+
+
+def knock_m():
+    """점등사 1.2초 — 다리가 풀려 무너짐: 무릎이 꺾여 주저앉으며 뒤로 넘어가 누움(b_death를 1.6배로). 넘어가는 동안 다리가 앞으로 미끄러져
+    누운 자리가 다른 넘어짐과 같아짐(일어남이 이어지게). 지팡이는 땅에 닿는 0.45~0.62초에 몸 옆에 눕힘."""
+    d = M.speed(M.seg(M.load("b_death", BANK), 0.0, 1.4), 1.6)
+    c = M.cat(M.hold(M.load(IDLE["m"]), 0.0, 0.05), d, blend=0.08)
+    c = M.cat(c, M.hold(d, d.length, 1.2 - c.length + 0.05), blend=0.0)
+    c = M.retime(c, 1.2) if abs(c.length - 1.2) > 0.02 else c
+    c = M.move(c, "pelvis", [(0.0, (0, 0, 0)), (0.3, (0, 0, 0)), (0.7, (0, 0, 0.33)), (1.2, (0, 0, 0.33))])
+    c = M.sink(c, [(0.0, (0, 0, 0)), (0.8, (0, 0, 0)), (0.95, (0, 0.006, 0)), (1.1, (0, -0.004, 0)), (1.2, (0, 0.004, 0))])
+    c = grip_fingers(c, "m")
+    c = to_idle_grip(c, "m", [(0.0, 1.0), (0.38, 1.0), (0.5, 0.0)])   # 무너지는 동안 지팡이는 서 있게(원본 팔 따라 옆으로 눕던 것)
+    c = lay_weapon(c, "m", [(0.0, 0.0), (0.45, 0.0), (0.62, 1.0), (1.2, 1.0)])
+    return clear(c, "m")
 
 
 def idle_weapon_dirs(cls):
@@ -177,28 +337,80 @@ def idle_weapon_dirs(cls):
     return blade, M.qrot(q, blade), flat, M.qrot(q, flat)
 
 
-def rise(cls):
-    """일어남(규칙 rise초, 화면은 빠르기로 맞춤): 누운 자세에서 팔로 짚고 무릎을 세워 일어섬(b_wake) → 끝 0.3초에 그 직업 서기 자세로.
-    무기는 손이 땅을 짚는 동안(앞 0.45초) 땅 위에 눕혀 두고, 몸을 세우는 0.45~0.95초에 서기 때 쥔 방향으로 돌려 세움
-    (지팡이는 곧추 세워 짚고 일어나는 꼴). 첫 판은 그 사이 원본 손 방향을 따라 지팡이가 가슴 높이에 가로로 누웠음."""
-    w = M.load("b_wake", BANK)
-    c = M.cat(w, M.hold(M.load(IDLE[cls]), 0.0, 0.35), blend=0.3)
-    c = grip_fingers(c, cls)
+def to_idle_grip(c, cls, wkeys):
     la, da, lb, db = idle_weapon_dirs(cls)
-    c = M.orient(c, f"hand_{HAND[cls]}", la, [(0, tuple(da))], lb, [(0, tuple(db))], weight_keys=[(0.0, 0.0), (0.45, 0.0), (0.95, 1.0), (9.0, 1.0)])
-    c = lay_weapon(c, cls, [(0.0, 1.0), (0.42, 1.0), (0.7, 0.0)])
-    return clear(c, cls)
+    return M.orient(c, f"hand_{HAND[cls]}", la, [(0, tuple(da))], lb, [(0, tuple(db))], weight_keys=wkeys)
 
 
-out = {}
-for cl in ("b", "h", "m"):
-    out[f"x_stag_{cl}"] = stagger(cl)
-    out[f"x_knock_{cl}"] = knock(cl)
-    out[f"x_rise_{cl}"] = rise(cl)
+# ---------------------------------------------------------------- 일어남(넘어진 끝 자세에서 이어 시작)
+
+def from_lying(knock_clip, body):
+    return M.cat(M.hold(knock_clip, knock_clip.length, 0.06), body, blend=0.2)
+
+
+def rise_b(kb):
+    """파수꾼 — 대검을 짚고 일어남: 팔로 짚어 윗몸을 일으키고(b_wake) 쪼그려 앉는 0.62초에 대검을 앞 땅에 곧게 박고 두 손으로 자루를 쥠 →
+    칼에 기대 몸을 밀어 올려 서며(손이 1.2m까지 올라가며 칼이 뽑힘) → 겨눔으로."""
+    c = from_lying(kb, M.cat(M.load("b_wake", BANK), M.hold(M.load(IDLE["b"]), 0.0, 0.35), blend=0.3))
+    c = grip_fingers(c, "b")
+    c = lay_weapon(c, "b", [(0.0, 1.0), (0.4, 1.0), (0.6, 0.0)])
+    c = to_idle_grip(c, "b", [(0.0, 0.0), (1.2, 0.0), (1.5, 1.0), (9.0, 1.0)])
+    c = sword_plant(c, [(0.0, (-0.08, 0.7, 0.45)), (0.62, (-0.08, 0.86, 0.45)), (0.95, (-0.08, 0.95, 0.42)), (1.22, (-0.1, 1.22, 0.35)), (1.5, (-0.24, 1.09, 0.2))],
+                    [(0.0, (0, -0.96, 0.28)), (1.22, (0, -0.96, 0.28))],
+                    [(0.0, 0.0), (0.44, 0.0), (0.62, 1.0), (1.22, 1.0), (1.45, 0.0)])
+    return clear(c, "b", skip=PLANT_B["x_rise_b"])
+
+
+def rise_h(kh):
+    """길잡이 — 굴러 일어남: 누운 채 무릎을 가슴으로 당겨 뒤로 굴렀다가(다리가 머리 위로) 그 반동으로 앞으로 굴러 쪼그려 앉고 바로 섬(b_roll 뒷부분).
+    활은 구르는 동안 몸 옆에 붙였다가 앉는 0.55초부터 쥔 자세로."""
+    r = M.move(M.seg(M.load("b_roll", BANK), 0.56, 1.47), "pelvis", [(0.0, (0.0, 0.0, -0.12))])
+    c = from_lying(kh, M.cat(r, M.hold(M.load(IDLE["h"]), 0.0, 0.35), blend=0.3))
+    c = grip_fingers(c, "h")
+    c = lay_weapon(c, "h", [(0.0, 1.0), (0.3, 1.0), (0.5, 0.0)])
+    c = to_idle_grip(c, "h", [(0.0, 0.0), (0.5, 0.0), (0.9, 1.0), (9.0, 1.0)])
+    return clear(c, "h")
+
+
+def rise_m(km):
+    """점등사 — 지팡이에 기대 일어남: 팔로 짚어 윗몸을 일으키고(b_wake) 0.6초에 지팡이 물미를 오른쪽 앞 땅에 짚어 두 손으로 자루를 높이 붙잡음 →
+    지팡이를 타고 끌어올리듯 일어섬(물미는 땅에 그대로, 손이 몸 쪽으로 따라옴) → 1.25초부터 지팡이를 들어 서기로."""
+    c = from_lying(km, M.cat(M.load("b_wake", BANK), M.hold(M.load(IDLE["m"]), 0.0, 0.35), blend=0.3))
+    c = grip_fingers(c, "m")
+    c = lay_weapon(c, "m", [(0.0, 1.0), (0.4, 1.0), (0.58, 0.0)])
+    c = to_idle_grip(c, "m", [(0.0, 0.0), (1.2, 0.0), (1.5, 1.0), (9.0, 1.0)])
+    c = staff_plant(c, [(0.0, (-0.45, 0.0, 0.55)), (1.25, (-0.45, 0.0, 0.55))],
+                    [(0.0, (-0.25, 0.8, 0.2)), (0.62, (-0.28, 0.8, 0.2)), (0.95, (-0.3, 1.0, 0.25)), (1.25, (-0.32, 1.2, 0.3))],
+                    [(0.0, 0.0), (0.45, 0.0), (0.62, 1.0), (1.25, 1.0), (1.5, 0.0)])
+    c = on_shaft_l(c, -0.32, [(0.0, 0.0), (0.55, 0.0), (0.7, 1.0), (1.2, 1.0), (1.35, 0.0)])
+    return clear(c, "m")
+
+
+def on_shaft_l(c, s_left, wkeys, pole=(0.8, -1.0, -0.3)):
+    """왼손으로 지팡이 자루를 함께 쥠(forge/mage.on_shaft와 같은 셈)."""
+    w = cv(c, wkeys)[:, 0]
+    for _ in range(2):
+        G, P = M.fk(c)
+        g = P["hand_r"] + M.qrot(G["hand_r"], np.repeat(np.asarray(A.R_GRIP)[None], c.T, 0))
+        ax = M.qrot(G["hand_r"], np.repeat(np.asarray(M.STAFF_UP)[None], c.T, 0))
+        pl = g + ax * s_left
+        fa = P["hand_l"] - P["lowerarm_l"]
+        c = M.orient(c, "hand_l", A.BOW_AXIS, [(t, tuple(ax[i])) for i, t in enumerate(c.times)], A.BOW_FWD, [(t, tuple(fa[i])) for i, t in enumerate(c.times)], weight_keys=wkeys)
+        G, _ = M.fk(c)
+        hp = pl - M.qrot(G["hand_l"], np.repeat(np.asarray(A.BOW_GRIP)[None], c.T, 0))
+        c = M.reach(c, "l", [(t, tuple(hp[i]), float(w[i])) for i, t in enumerate(c.times)], pole=pole, keep_hand=True)
+    return c
+
+
+out = {"x_stag_b": stagger_b(), "x_stag_h": stagger_h(), "x_stag_m": stagger_m()}
+out["x_knock_b"], out["x_knock_h"], out["x_knock_m"] = knock_b(), knock_h(), knock_m()
+out["x_rise_b"], out["x_rise_h"], out["x_rise_m"] = rise_b(out["x_knock_b"]), rise_h(out["x_knock_h"]), rise_m(out["x_knock_m"])
 
 if __name__ == "__main__":
     for k_, v in out.items():
         lo = lowest(v, k_[-1])
+        for t0, t1 in PLANT_B.get(k_, []):
+            lo[(v.times >= t0) & (v.times <= t1)] = 1.0   # 일부러 박은 동안은 빼고 잼
         print(f"{k_:10s} {v.length:4.2f}초  무기 끝 가장 낮음 {lo.min():+.3f}m  땅 밑 장면 {np.mean(lo < -0.01) * 100:3.0f}%")
     if "--dry" not in sys.argv:
         M.write(out)
