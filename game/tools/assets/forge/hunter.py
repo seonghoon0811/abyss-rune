@@ -219,7 +219,7 @@ both("h_dawn", dawn, 1.08)
 def idle():
     """서기 = 낮은 준비: 활을 몸 앞 아래로 비스듬히 들고 오른손 손가락은 시위에(쏘기 첫 칸과 같은 자세 — 튐 없음)."""
     hi, lo = A.stance(2.3, t0=0.1)
-    c = A.solve(hi, lo, 0.0, 0.0)
+    c = A.solve(hi, lo, 0.0, 0.0, low_up=A.REST_UP, low_fwd=A.REST_FWD, low_l=A.REST_L)   # g1.3.402: 활을 55° 세워 듦(가로 막대처럼 보이던 것)
     return M.loopify(c, 0.35)
 
 
