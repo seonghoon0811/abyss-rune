@@ -165,7 +165,11 @@ def _third(k):
                                         ('npc_m4', 'sit_ground', 25.0, 17.6, [.5, .46, .42], ['등이 켜져 있다고요? 정말로요?']), ('npc_f3', 'tired', 23.8, 18.9, [.46, .48, .5], ['저분들도 데리고 올라가야 돼요.'])):
         k.person(body, anim, k.at(x, y), k.at(18.0, 15.6), name='셋째 갱도의 광부', tint=tint, routine=['tired'] if anim != 'tired' else ['look_around'], after=on, lines=say,
                  **(dict(talk='third_miner') if body == 'npc_f' else {}))
-    k.dress(('ash_lying_a', 26.4, 18.6, 80), ('ash_lying_b', 26.3, 19.8, 95), ('ash_lying_a', 25.6, 20.8, 70))   # 옷을 덮어 놓은 셋
+        k.P[-1].pop('r', None)   # 숨어 있을 때도 길을 막지 않게
+    for body, clip, x, y, turn, tint in (('npc_m', 'death_a', 26.2, 18.4, 200, [.46, .44, .42]), ('npc_f2', 'death_b', 26.3, 19.9, 160, [.5, .47, .44]), ('npc_m2', 'death_a', 25.0, 21.0, 215, [.42, .42, .44])):   # 먼저 간 셋(움직이지 않음)
+        c = k.at(x, y); a = math.radians(turn)
+        k.person(body, clip, c, (c[0] + math.cos(a), c[1] + math.sin(a)), tint=tint, look=[1.2, 1.22, 1.25, .28, .25, .23], after='m05b_third'); k.P[-1]['wild'] = True; k.P[-1].pop('r', None)
+    k.put('nm_shackles', k.at(25.0, 18.4), 30, w=1.1)
     k.rew('m05b_tol', 'named', 9.4, 9.0, '곡괭이를 놓지 못한 톨', need='s04_ask&!s04_tol', flag='s04_tol', mobs=[['miner', 'named', 'mn_tol'], ['miner', ''], ['miner', ''], ['miner', '']])
 
 

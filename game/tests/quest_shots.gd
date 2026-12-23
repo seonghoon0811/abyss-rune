@@ -389,7 +389,7 @@ func _run_favors() -> void:
 		w.auto_on = false
 		w.spawn_enabled = true
 		w.call("_spawn_enemies")
-		_keep(func(e: Enemy) -> bool: return bool((w._pack_specs.get(e.pack, {}) as Dictionary).get("still", false)))
+		_keep(func(e: Enemy) -> bool: return bool((w._pack_specs.get(e.pack, {}) as Dictionary).get("still", false)) or e.named_id == "mn_tol")
 		view.map_view.apply_holds(w)
 		q.call("_stop_scene")
 		for m: Array in g[5]:

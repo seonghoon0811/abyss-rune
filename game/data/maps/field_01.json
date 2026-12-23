@@ -10749,12 +10749,12 @@
   {
    "m": "npc",
    "at": [
-    -19.3,
-    -24.6
+    -21.4,
+    -23.2
    ],
    "body": "npc_m2",
    "anim": "fold_arms",
-   "face": -127.6,
+   "face": -142.1,
    "r": 0.4,
    "h": 1.8,
    "phase": 0.5,
@@ -10826,108 +10826,6 @@
     0.66
    ],
    "talk": "freed_digger"
-  },
-  {
-   "m": "npc",
-   "at": [
-    -3.6,
-    -17.4
-   ],
-   "body": "npc_f",
-   "anim": "sit_ground",
-   "face": 28.3,
-   "r": 0.4,
-   "h": 1.8,
-   "phase": 0.0,
-   "tint": [
-    0.52,
-    0.48,
-    0.44
-   ],
-   "name": "셋째 갱도의 광부",
-   "after": "q_m05b",
-   "lines": [
-    "밝은 데는 아직 눈이 시려요."
-   ],
-   "talk": "third_miner"
-  },
-  {
-   "m": "npc",
-   "at": [
-    -4.8,
-    -16.0
-   ],
-   "body": "npc_m2",
-   "anim": "sit_ground",
-   "face": 12.1,
-   "r": 0.4,
-   "h": 1.8,
-   "phase": 0.0,
-   "routine": [
-    "tired"
-   ],
-   "tint": [
-    0.47,
-    0.47,
-    0.46
-   ],
-   "name": "셋째 갱도의 광부",
-   "after": "q_m05b",
-   "lines": [
-    "물맛이 이렇게 좋은 줄 몰랐소."
-   ]
-  },
-  {
-   "m": "npc",
-   "at": [
-    -4.6,
-    -18.8
-   ],
-   "body": "npc_m4",
-   "anim": "sit_ground",
-   "face": 34.7,
-   "r": 0.4,
-   "h": 1.8,
-   "phase": 0.0,
-   "routine": [
-    "tired"
-   ],
-   "tint": [
-    0.5,
-    0.46,
-    0.42
-   ],
-   "name": "셋째 갱도의 광부",
-   "after": "q_m05b",
-   "lines": [
-    "자다가도 숨소리가 들려서 깨요."
-   ]
-  },
-  {
-   "m": "npc",
-   "at": [
-    -2.6,
-    -19.2
-   ],
-   "body": "npc_f3",
-   "anim": "tired",
-   "face": 80.5,
-   "r": 0.4,
-   "h": 1.8,
-   "phase": 0.0,
-   "routine": [
-    "look_around"
-   ],
-   "tint": [
-    0.46,
-    0.48,
-    0.5
-   ],
-   "name": "셋째 갱도의 광부",
-   "after": "q_m05b",
-   "lines": [
-    "루벤, 이드, 사라요. 다 적으셨죠?"
-   ]
   },
   {
    "m": "ward_post",
