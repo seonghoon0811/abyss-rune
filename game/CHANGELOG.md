@@ -5,6 +5,14 @@
 
 ---
 
+## g1.3.377 — 2026-12-23 · 패시브 나무: 모양 저장 둘째 벌(레벨 75)
+
+- 왜: 시트 03 패시브_규칙 save2 — 무기마다 두 벌까지 적어 두고 야영지에서 한 번에 바꿈(사냥용·보스용).
+- Growth.tree_alt(무기 → 안 쓰는 모양)·tree_slot(무기 → 지금 벌 0/1) · tree_save2_open()(레벨 passive.save2_lv 75) · tree_swap() · tree_slot_now(). 점수는 함께, 두 벌은 무기마다 따로. 바꾼 뒤 Player.tree_changed().
+- 저장에 tree_alt·tree_slot이 들어감. 받은 점보다 많이 찍은 저장은 그 벌만 되돌림(첫째·둘째 같은 규칙).
+- 바꾸는 자리(야영지)와 단추는 창 쪽(UI·장비 스레드) — 규칙만 들어감.
+- 시험: test_passive_tree에 test_save2. test_passive_tree 47·test_growth·test_data·test_gear·test_paths·test_shop·test_craft 실패 0.
+
 ## g1.3.376 — 2026-12-23 · 패시브 나무: 지능 길 「나」 다섯
 
 - 왜: 넣는 차례의 나머지(시트 03 패시브_나무 int.* 「나」 다섯).

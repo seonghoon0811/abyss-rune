@@ -1158,3 +1158,39 @@ func test_empty_burst() -> void:
 	p.rune = 5.0
 	eq(_of(_step(w, 0.05), &"tree_empty").size(), 0, "8초 안엔 다시 안 함")
 	World.release_made()
+
+
+# ------------------------------------------------------------------ 모양 저장 둘째 벌(g1.3.377)
+
+## 레벨 75부터 무기마다 두 벌 — 맞바꾸면 다른 모양, 점수는 함께, 저장에 남음.
+func test_save2() -> void:
+	var w := _world()
+	_lv(w, 74, "str=40:aaaaa")
+	var g := w.player.growth
+	check(not g.tree_swap(), "74엔 못 바꿈")
+	_lv(w, 75, "str=40:aaaaa")
+	g = w.player.growth
+	check(g.tree_save2_open(), "75에 열림")
+	check(g.tree_swap(), "바꿈")
+	w.player.tree_changed()
+	eq([g.tree_slot_now(), g.tree_pts("str"), g.tree_left()], [1, 0, 74], "둘째 벌은 비어 있고 점은 다 남음")
+	g.tree_set_text("int=40:bbbbb")
+	check(g.tree_on("int.empty_burst"), "둘째 벌 찍음")
+	check(g.tree_swap(), "다시 바꿈")
+	w.player.tree_changed()
+	eq([g.tree_slot_now(), g.tree_pts("str"), g.tree_pts("int")], [0, 40, 0], "첫째 벌 그대로")
+	check(g.tree_on("str.burst3") and not g.tree_on("int.empty_burst"), "고른 칸도 그대로")
+	w.set_weapon("ga")
+	g = w.player.growth
+	eq(g.tree_slot_now(), 0, "다른 무기는 제 벌")
+	w.set_weapon("gs")
+	g = w.player.growth
+	var d := g.to_dict()
+	var g2 := Growth.new(default_data().balance["growth"], "berserker")
+	g2.tree_cfg = g.tree_cfg
+	g2.art_weapon = g.art_weapon
+	g2.default_slots = g.default_slots
+	g2.load_dict(d)
+	check(g2.tree_swap(), "불러온 뒤 바꿈")
+	eq([g2.tree_slot_now(), g2.tree_pts("int")], [1, 40], "둘째 벌 저장 → 불러오기")
+	World.release_made()
