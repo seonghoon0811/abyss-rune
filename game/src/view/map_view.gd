@@ -2445,8 +2445,8 @@ func _build_floor_runes(kind: int) -> void:
 	mat.set_shader_parameter("b_pos", b_pos)
 	mat.set_shader_parameter("b_size", Vector2(w, h))
 	mat.set_shader_parameter("kind", kind)
+	mat.set_shader_parameter("slab_tex", load("res://assets/textures/%s.jpg" % ("ancient_stone_diff" if kind == 0 else "cliff_rock_diff")))
 	if kind == 0:
-		mat.set_shader_parameter("slab_tex", load("res://assets/textures/ancient_stone_diff.jpg"))
 		mat.set_shader_parameter("slab_nor", load("res://assets/textures/ancient_stone_nor.jpg"))
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(w, h)
@@ -2600,8 +2600,7 @@ func _theme_floor() -> void:
 			continue
 		match map.theme:
 			"mine":
-				_place_batch("rubble_a", p, 0.0, _vr.randf_range(0.35, 0.5), _vr.randf_range(0, TAU), -0.05)
-				_pools.append(Vector4(p.x, p.y, 3.4, 0.55))
+				_place_batch("rubble_a", p, 0.0, _vr.randf_range(0.35, 0.5), _vr.randf_range(0, TAU), -0.05)   # 불 없는 돌무더기 밑 주황 웅덩이는 뺌
 			"vault":
 				# 바닥 무늬는 _build_floor_runes(회로 홈) — 둘레 빛 웅덩이 넷은 불빛 없는 주황 얼룩으로 읽혀 뺌(g1.3.62)
 				if floaters < 6:
@@ -2614,7 +2613,7 @@ func _theme_floor() -> void:
 					add_child(_motes(Vector3(p.x, 2.6, p.y), 1.8, 6, RUNE_GOLD))
 					_pools.append(Vector4(p.x, p.y, 3.2, 0.9))
 			"rift":
-				_pools.append(Vector4(p.x, p.y, 3.6, -1.0))
+				# 9m마다 깔리던 자주 웅덩이는 빛나는 물건 없이 바닥만 밝아 뺌
 				if floaters < 8:
 					floaters += 1
 					var sh := kit.instance("twist_spike_b")

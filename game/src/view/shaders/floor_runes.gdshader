@@ -74,8 +74,8 @@ vec2 cracks(vec2 x) {
 	}
 	float e = sqrt(d2) - sqrt(d1);
 	float wob = vnoise(x * 1.7) * 0.04;
-	float core = 1.0 - smoothstep(0.0015, 0.005 + wob * 0.15, e);   // 칸 단위(5m) — 틈 너비 약 3~5cm
-	float halo = 1.0 - smoothstep(0.008, 0.035 + wob * 0.5, e);
+	float core = 1.0 - smoothstep(0.004, 0.012 + wob * 0.55, e);   // 칸 단위(5m) — 틈 너비 약 6~18cm
+	float halo = 1.0 - smoothstep(0.016, 0.05 + wob * 0.7, e);
 	return vec2(core, halo);
 }
 
@@ -133,13 +133,20 @@ void fragment() {
 		NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
 		a = 1.0;
 	} else {
+		// (12-23) 틈을 고르게 채운 자줏빛 줄은 네온 선으로 보였다 → 폭이 들쭉날쭉한 깊은 틈으로. 벌어진 입술이 빛을 받고, 불씨 같은 자줏빛은
+		// 틈 바닥에 드문드문 끼어 있다. 바닥 위로는 번지지 않는다.
 		vec2 k = cracks(wp.xz);
 		float spread = smoothstep(0.42, 0.62, vnoise(wp.xz * 0.06 + 7.7));     // 금이 간 자리(약 절반)
-		float seep = smoothstep(0.66, 0.8, vnoise(wp.xz * 0.22 + 2.9));       // 그중 빛이 새는 곳(약 1할)
-		float breath = 0.55 + 0.45 * sin(TIME * 0.8 + vnoise(wp.xz * 0.3) * 6.28);
-		col = mix(vec3(0.03, 0.022, 0.03), vec3(0.006, 0.004, 0.007), k.x);   // 그을린 둘레 → 검은 틈
-		emit = rift_col * energy * breath * seep * (k.x * 0.8 + k.y * 0.35);
-		a = max(k.x * 0.9, k.y * 0.5) * spread;
+		float seep = smoothstep(0.68, 0.84, vnoise(wp.xz * 0.22 + 2.9));       // 그중 속이 살아 있는 곳
+		float grain = smoothstep(0.52, 0.8, vnoise(wp.xz * 5.3)) * smoothstep(0.35, 0.7, vnoise(wp.xz * 1.4 + 3.1));
+		float lip = smoothstep(0.1, 0.5, k.y) * (1.0 - smoothstep(0.02, 0.5, k.x));
+		vec3 rock = texture(slab_tex, wp.xz * 0.32).rgb * vec3(0.4, 0.36, 0.4);
+		col = mix(rock, vec3(0.004, 0.003, 0.005), smoothstep(0.05, 0.6, k.x));
+		vec2 tilt = vec2(dFdx(k.y), dFdy(k.y));
+		NORMAL = normalize(NORMAL + vec3(-tilt * 9.0, 0.0) * lip);
+		rough = 0.92;
+		emit = rift_col * energy * 0.5 * seep * grain * smoothstep(0.55, 1.0, k.x);
+		a = max(smoothstep(0.05, 0.5, k.x), lip * 0.85) * spread;
 	}
 	ALBEDO = col;
 	METALLIC = metal;

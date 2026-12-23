@@ -216,7 +216,7 @@ static func footprints() -> Dictionary:
 
 ## 막지 않는 소품(g1.3.195, 성훈 님 12-22 「NPC는 겹치더라도 지나가게」·「버섯·풀·작은 돌은 막지 말 것」):
 ## 사람·짐승(부딪히면 겹쳐 지나감), 버섯, 바닥에 누운 것(높이 0.3m 밑 — 쓰러진 재 주검 등).
-const PASS_MODELS := ["npc", "animal", "glow_shrooms", "grass_tuft", "flagstones"]
+const PASS_MODELS := ["npc", "animal", "glow_shrooms", "rc_crust", "rf_survey", "grass_tuft", "flagstones"]
 
 
 static func _passable(pr: Dictionary) -> bool:
