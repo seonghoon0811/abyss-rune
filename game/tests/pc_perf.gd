@@ -167,6 +167,9 @@ func _measure(label: String, want: Callable, secs := 0.0, tail := "") -> void:
 	var gpu: Array[float] = []
 	var cpu: Array[float] = []
 	var foes := 0
+	var parts := {}
+	var log: HitchLog = _main.get("hitch")
+	log.hitches.clear()
 	_t = 0.0
 	var last := Time.get_ticks_usec()
 	while _t < total:
@@ -175,6 +178,8 @@ func _measure(label: String, want: Callable, secs := 0.0, tail := "") -> void:
 		last = now
 		if _film:
 			dt = 1.0 / 60.0
+		for k: StringName in HitchLog.parts:
+			parts[k] = int(parts.get(k, 0)) + int(HitchLog.parts[k])
 		if _t > 0.0:
 			times.append(dt * 1000.0)
 			gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid()))
@@ -207,6 +212,13 @@ func _measure(label: String, want: Callable, secs := 0.0, tail := "") -> void:
 		sorted.filter(func(v: float) -> bool: return v > 50.0).size(), n, gpu[n / 2], gpu[int(n * 0.99)], cpu[n / 2], foes,
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 10000, tail])
+	var names := parts.keys()
+	names.sort_custom(func(a: StringName, b: StringName) -> bool: return int(parts[a]) > int(parts[b]))
+	_say("    한 장 평균(ms): " + " · ".join(names.slice(0, 9).map(func(k: StringName) -> String: return "%s %.2f" % [k, int(parts[k]) / 1000.0 / n])))
+	var worst := log.hitches.duplicate()
+	worst.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["ms"]) > float(b["ms"]))
+	for h: Dictionary in worst.slice(0, 5):
+		_say("    끊김 " + HitchLog.describe(h, log.median))
 	var f := FileAccess.open(str(_a["out"]).path_join("frames_%s.csv" % label.replace(" ", "_")), FileAccess.WRITE)
 	f.store_string("\n".join(times.map(func(v: float) -> String: return "%.2f" % v)))
 	f.close()

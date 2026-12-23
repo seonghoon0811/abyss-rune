@@ -19,18 +19,22 @@ HIT = {
     "cl_vent": [1.2, 2.2, 3.1], "cl_over": [1.3, 2.0, 2.7], "cl_press": [1.0, 1.75, 2.9],
     "lk_swing": [0.95, 1.7, 2.75], "lk_hook": [1.0, 1.8], "lk_plant": [1.1, 2.1], "lk_spark": [2.0, 2.55, 3.1], "lk_shine": [1.7, 2.6],
     "lk_call": [2.6], "lk_pour": [1.5, 2.3, 3.1], "lf_flurry": [0.8, 1.4, 2.0, 3.0], "lf_dash": [1.2],
+    # 손에 쥔 것마다 짠 공격(tools/anim/weapon_clips.gd): 닿는 때가 기술의 판정 때와 같아 제 빠르기로 튼다
+    "wc_sweep": [1.0], "wc_call": [1.1], "wc_rain": [0.95, 1.4, 1.85, 2.3], "wk_swing2": [0.8, 1.35], "wk_splash": [1.0], "wk_spin": [0.95, 1.45, 1.95],
+    "ws_lash3": [0.85, 1.25, 1.78], "ws_row": [0.95, 1.59, 2.3], "ws_toss": [1.1, 1.75], "ws_wake": [1.1],
 }
 
-CLIPS = {"g": "g", "gf": "g", "mr": "mr", "mf": "mr", "lk": "lk", "lf": "lk"}
+CLIPS = {"g": "g", "gf": "g", "mr": "mr", "mf": "mr", "lk": "lk", "lf": "lk", "wd": "g", "wo": "mr"}
+RUNS = {"wd": "wd_run", "wo": "wo_run"}   # 맞고 쓰러지는 몸짓은 빌리고 달리기는 제 것
 
 # 걸음 묶음 · 빠르기 · 기술 사이에 하는 일. look/stare = 그 사람의 버릇.
 MANNER = {
     "abbey_dor": [("g", 1.5, "press3 circle2 stare2", {"stare": "g_look"})],                  # 맷돌이 무거워 느리게 밀고 들어옴
-    "abbey_boos": [("mr", 1.5, "press3 circle2 look2", {"look": "mr_bark"})],                 # 줄을 서라고 부름
+    "abbey_boos": [("wo", 1.5, "press3 circle2 look2", {"look": "mr_bark"})],                 # 줄을 서라고 부름
     "abbey_mion": [("lk", 1.6, "back3 circle3 stare2", {"stare": "lk_cup"})],                 # 물러나 손에 든 것을 셈
     "abbey_kaz": [("gf", 2.4, "circle4 back2 press2", {})],                                   # 담을 넘던 사람: 쉬지 않고 돎
     "abbey_odan": [("lk", 1.5, "circle3 back2 look3", {"look": "lk_look"})],                  # 까마귀를 올려다봄
-    "abbey_ben": [("g", 1.6, "press3 circle2 look2", {"look": "g_look"})],                    # 묏자리를 돌아봄
+    "abbey_ben": [("wd", 1.6, "press3 circle2 look2", {"look": "g_look"})],                    # 묏자리를 돌아봄
     "abbey_hagen": [("gf", 1.7, "circle3 press2 stare2", {})],                                # 고리등이 기울지 않게 꼿꼿이
     "abbey_yurie": [("lk", 1.5, "back3 circle2 stare3", {"stare": "lk_cup"})],                # 손에서 심지를 꼼
     "abbey_ire": [("lf", 1.8, "circle3 look2 back2", {"look": "lf_look"})],                   # 난간 너머를 살핌
@@ -49,16 +53,20 @@ F4 = "gf_flail"
 MOVES = {
     "abbey_dor": {"nm_swing2": [("g_sweep", 0, .8), ("g_sweep", 1, 1.35)], "mill_roll": [("gf_push", 0, .95), ("gf_push", 0, 2.1)],
                   "mill_drop": [("g_slab", 0, 1.0), ("g_slab", 1, 1.55)]},
-    "abbey_boos": {"nm_swing2": [("mr_swing", 0, .8), ("mr_swing", 1, 1.35)], "ladle_splash": [("mr_chain", 0, 1.0)],
-                   "pot_spin": [("mr_whirl", 0, .95), ("mr_whirl", 0, 1.95)]},
+    "abbey_boos": {"nm_swing2": [("wk_swing2", 0, 0.8), ("wk_swing2", 1, 1.35)],
+                  "ladle_splash": [("wk_splash", 0, 1.0)],
+                  "pot_spin": [("wk_spin", 0, 0.95), ("wk_spin", 1, 1.45), ("wk_spin", 2, 1.95)]},
     "abbey_mion": {"tally": [("lk_spark", 0, .9), ("lk_spark", 1, 1.4), ("lk_spark", 2, 1.8), ("lk_plant", 0, 3.0)],
                    "page_fan": [("lk_swing", 0, 1.0), ("lk_swing", 1, 1.6)], "step_back": [("lk_hook", 0, 1.25)]},
     "abbey_kaz": {"pounce": [("g_leap", 0, 1.3)], "pounce_on": [("g_leap", 0, 1.3), (F4, 1, 1.8)],
                   "hook_rake": [(F4, 0, .8), (F4, 1, 1.1), (F4, 2, 1.55)]},
-    "abbey_odan": {"pole_sweep": [("lk_swing", 0, 1.0)], "crow_call": [("lk_call", 0, 1.1)],
-                   "feather_rain": [("lk_spark", 0, .95), ("lk_spark", 1, 1.55), ("lk_spark", 2, 2.15)]},
-    "abbey_ben": {"lash3": [("g_sweep", 0, .85), ("g_sweep", 1, 1.25), ("gf_push", 0, 1.78)], "grave_row": [("g_hammer", 0, .95), ("g_hammer", 1, 1.59), ("g_hammer", 2, 2.3)],
-                  "stone_toss": [("g_throw", 0, 1.1), ("g_stomp", 0, 1.75)], "grave_wake": [("g_stomp", 0, 1.1)]},
+    "abbey_odan": {"pole_sweep": [("wc_sweep", 0, 1.0)],
+                  "crow_call": [("wc_call", 0, 1.1)],
+                  "feather_rain": [("wc_rain", 0, 0.95), ("wc_rain", 1, 1.4), ("wc_rain", 2, 1.85), ("wc_rain", 3, 2.3)]},
+    "abbey_ben": {"lash3": [("ws_lash3", 0, 0.85), ("ws_lash3", 1, 1.25), ("ws_lash3", 2, 1.78)],
+                  "grave_row": [("ws_row", 0, 0.95), ("ws_row", 1, 1.59), ("ws_row", 2, 2.3)],
+                  "stone_toss": [("ws_toss", 0, 1.1), ("ws_toss", 1, 1.75)],
+                  "grave_wake": [("ws_wake", 0, 1.1)]},
     "abbey_hagen": {"lash3": [(F4, 0, .85), (F4, 1, 1.25), (F4, 2, 1.78)], "ring_throw": [("mr_whirl", 0, 1.0), ("mr_whirl", 0, 2.0)],
                     "ring_dance": [("mr_whirl", 0, 1.0), ("g_stomp", 0, 1.7), ("mr_whirl", 0, 2.4)], "charge_s": [("mr_ram", 0, .82)]},
     "abbey_yurie": {"wick_net": [("lk_swing", 0, 1.0), ("lk_swing", 1, 1.7)], "wick_pull": [("lk_hook", 0, 1.0)],
@@ -108,9 +116,10 @@ def manner(foe):
     ph = []
     for loco, speed, acts, gest in MANNER[foe]:
         ph.append({"loco": loco, "speed": speed, "time": [0.7, 1.3], "acts": [[a[:-1], int(a[-1])] for a in acts.split()], "gest": gest})
-    c = CLIPS[ph[0]["loco"]]
+    own = ph[0]["loco"]
+    c = CLIPS[own]
     return {"turn": 3.4, "walk_in": 4.5, "gest_t": 1.2, "reel": {"at": 0.09, "win": 1.6, "cd": 6.0, "t": 0.8, "back": 1.2, "gest": c + "_reel"},
-            "clips": {k: f"{c}_{k}" for k in ("run", "fall", "kneel", "end")}, "phases": ph}
+            "clips": {k: RUNS.get(own, c + "_run") if k == "run" else f"{c}_{k}" for k in ("run", "fall", "kneel", "end")}, "phases": ph}
 
 
 def main():

@@ -117,8 +117,8 @@ func _run() -> void:
 		var a := _anim if _anim != "" and _anim != "auto" else "z_idle"
 		if _anim == "auto":
 			a = v._loco[0]   # 종류마다 제 서기 동작(cfg loco — 사람 몸 sword_idle·사냥꾼 h_idle·짐승 z_idle)
-		if not v.model.anim.has_animation(a):
-			a = "sword_idle" if v.model.anim.has_animation("sword_idle") else v.model.anim.get_animation_list()[0]
+		if not v.model.has_move(a):
+			a = "sword_idle" if v.model.has_move("sword_idle") else v.model.anim.get_animation_list()[0]
 		v.model.play(a, 0.0)
 		v.model.anim.seek(_t * v.model.anim.current_animation_length, true)
 		v.model.anim.pause()

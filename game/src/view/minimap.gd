@@ -32,6 +32,8 @@ var _bases: Dictionary = {}        ## 지도 id → [_base, _origin, _base_tex] 
 var _mask: Image                   ## 밝히는 원 모양(흰 원) — 칠하기를 엔진 함수 한 번으로
 var _map_layer: Control            ## 선 지도(셰이더 재질) — 배경 위, 표식·고리 아래
 var _overlay: Control              ## 가장자리 그늘·표식·나·쇠 고리
+var _shade: Control      ## 가장자리 그늘(한 번만 그림)
+var _rim: Control        ## 쇠 고리(한 번만 그림)
 var line_mat: ShaderMaterial       ## 작은 지도 선 재질(큰 지도는 같은 셰이더로 따로)
 
 
@@ -141,12 +143,24 @@ func setup(w: World, reveal: float) -> void:
 	_map_layer.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_map_layer.draw.connect(_draw_map)
 	add_child(_map_layer)
+	# 가장자리 그늘과 쇠 고리는 바뀌지 않는다 → 저마다 한 번만 그린다(g1.3.423, 매 장 다각형 48개를 다시 그리던 것)
+	_shade = _still_layer(_draw_shade)
 	_overlay = Control.new()
 	_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_overlay.size = SIZE
 	_overlay.draw.connect(_draw_overlay)
 	add_child(_overlay)
+	_rim = _still_layer(func() -> void: _draw_ring(_rim, SIZE * 0.5))
 	rebuild()
+
+
+func _still_layer(paint: Callable) -> Control:
+	var l := Control.new()
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.size = SIZE
+	l.draw.connect(paint)
+	add_child(l)
+	return l
 
 
 ## 지도 그림을 미리 만들어 둔다(불러오는 화면에서). 지도가 바뀌는 순간에는 꺼내 쓰기만 한다.
@@ -392,13 +406,9 @@ func _draw_map() -> void:
 	_map_layer.draw_polygon(pts, PackedColorArray([Color(1, 1, 1, 1)]), uvs, _tex)
 
 
-## 가장자리 그늘·표식·나·쇠 고리.
-func _draw_overlay() -> void:
-	var o := _overlay
-	var scale_px := RADIUS * 2.0 / SPAN_M
-	var p := world.player.interp_pos(1.0)
+## 가장자리 안쪽 그늘(지도가 고리 밑으로 스며드는 느낌 — 디아블로4 모서리 지도).
+func _draw_shade() -> void:
 	var c := SIZE * 0.5
-	# 가장자리 안쪽 그늘(지도가 고리 밑으로 스며드는 느낌 — 디아블로4 모서리 지도)
 	var seg := 48
 	for k in seg:
 		var a0 := float(k) * TAU / float(seg)
@@ -407,17 +417,40 @@ func _draw_overlay() -> void:
 		var d1 := Vector2(cos(a1), sin(a1))
 		var dark := Color(0.02, 0.018, 0.02, 0.85)
 		var clear := Color(0.02, 0.018, 0.02, 0.0)
-		o.draw_polygon(PackedVector2Array([c + d0 * RADIUS, c + d1 * RADIUS, c + d1 * (RADIUS - 22.0), c + d0 * (RADIUS - 22.0)]),
+		_shade.draw_polygon(PackedVector2Array([c + d0 * RADIUS, c + d1 * RADIUS, c + d1 * (RADIUS - 22.0), c + d0 * (RADIUS - 22.0)]),
 			PackedColorArray([dark, dark, clear, clear]))
+
+
+var _camp_map: MapDef          ## _camp_at을 셈한 지도
+var _camp_at := Vector2.INF
+
+## 시작 구역(야영지) 한가운데. 들판 한 장은 바닥이 750개라 매 장 찾으면 4ms가 든다(g1.3.423) → 지도마다 한 번.
+static func _camp_center(m: MapDef) -> Vector2:
+	var ids := {}
+	for aid: String in m.zones[0].get("areas", []):
+		ids[aid] = true
+	var sum := Vector2.ZERO
+	var n := 0
+	for a in m.areas:
+		if ids.has(a.id):
+			sum += a.bbox.get_center()
+			n += 1
+	return sum / n if n > 0 else Vector2.INF
+
+
+## 표식·적·할 일·나.
+func _draw_overlay() -> void:
+	var o := _overlay
+	var scale_px := RADIUS * 2.0 / SPAN_M
+	var p := world.player.interp_pos(1.0)
+	var c := SIZE * 0.5
 	var lim := RADIUS - 5.0
 	# 표식: 본 곳에 있는 것만
 	for mk in world.map.markers:
 		var at := MapDef.marker_pos(mk)
-		if not _is_seen(at):
+		if at.distance_to(p) * scale_px > lim or not _is_seen(at):   # 가까운 것만 '가 본 곳'인지 본다(그림 화소를 읽는 일이라 느림)
 			continue
 		var sp := _to_screen(at, p, scale_px)
-		if sp.distance_to(c) > lim:
-			continue
 		match str(mk["type"]):
 			"lamp":
 				# 귀환 등불: 밝힌 것 = 금빛 점 + 빛 고리, 꺼진 것 = 잿빛 빈 고리
@@ -465,15 +498,11 @@ func _draw_overlay() -> void:
 	# 거점 이름(g1.3.103, 성훈 님 12-21 「시작 지점 ~야영지 표기」): 시작 지도 첫 구역(잿불 야영지)
 	if world.map.kind == "field" and not world.map.zones.is_empty():
 		var z: Dictionary = world.map.zones[0]
-		var zc := Vector2.ZERO
-		var zn := 0
-		for aid: String in z.get("areas", []):
-			for a in world.map.areas:
-				if a.id == aid:
-					zc += a.bbox.get_center()
-					zn += 1
-		if zn > 0:
-			var sz := _to_screen(zc / zn, p, scale_px)
+		if _camp_map != world.map:
+			_camp_map = world.map
+			_camp_at = _camp_center(world.map)
+		if _camp_at != Vector2.INF:
+			var sz := _to_screen(_camp_at, p, scale_px)
 			if sz.distance_to(c) < lim - 12.0:
 				o.draw_circle(sz, 4.0, Color(0, 0, 0, 0.6))
 				o.draw_colored_polygon(PackedVector2Array([sz + Vector2(-3, 3), sz + Vector2(0, -4), sz + Vector2(3, 3)]), Color(1.0, 0.7, 0.3))
@@ -488,7 +517,6 @@ func _draw_overlay() -> void:
 			o.draw_circle(spp, 2.4, Color(1.0, 0.92, 0.7))
 	# 나(g1.3.241): 지도에서 혼자 쓰는 청록 화살촉 + 바라보는 쪽 빛 부채
 	draw_me(o, c, world.player.facing + rot, 1.0, -1.0)
-	_draw_ring(o, c)
 
 
 ## 내 표시(g1.3.241 성훈 님 12-22 「내 캐릭터가 어딨는지도 잘 안 보이고」 → 12-23 카드 「가 잿불 길」로 다시 그림).

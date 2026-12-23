@@ -271,3 +271,82 @@ func test_runtime_projectile_mods() -> void:
 	var evs := _run(w, _cmd(p + Vector2(8.0, 0.0), &"skill_w"), 3.0)   # 끝에서 1초 머문 뒤 끝남(g1.3.294)
 	check(_of(evs, &"zone_add").filter(func(e: Dictionary) -> bool: return e["skey"] == &"skill_w").size() == 1, "회오리 화살 + 남김: 끝난 자리에 장판")
 	check(_of(evs, &"skill_link").size() > 0, "화살 + 이음: 맞은 적에서 곁 적으로")
+
+
+## 룬 엮기 1판(g1.3.387, 기획서 스레드 12-23 확정): 연쇄·폭발·숨등이 직업마다 다른 자리에서 일어남.
+func test_rune_weave_v1() -> void:
+	# 폭발 + 단죄(파수꾼 300° 베기) = 칼이 지난 호 위 세 자리에서 0.07초 간격으로, 몫은 셋으로 나눔
+	var w := _world()
+	var p := w.player.pos
+	_dummy(w, p + Vector2(2.0, 0.0))
+	_equip(w, "gareum", [_stone("pop", 0.3)])
+	var evs := _run(w, _cmd(p + Vector2(4.0, 0.0), &"skill_w"), 1.6)
+	var pops := _of(evs, &"delayed_strike").filter(func(e: Dictionary) -> bool: return e["sub"] == "pop")
+	check(pops.size() == 3, "단죄 + 터짐: 호 위 세 번(%d)" % pops.size())
+	if pops.size() == 3:
+		var a: Vector2 = pops[0]["pos"]
+		var c: Vector2 = pops[2]["pos"]
+		check(a.distance_to(c) > 3.0, "세 자리가 호를 따라 벌어짐(%.1fm)" % a.distance_to(c))
+	# 몫: 한 자리 = 옛 한 번의 1/3
+	var sd: Dictionary = w.player.skills[&"skill_w"]
+	var spots := w.pop_spots((sd["strikes"] as Array)[0], {"a": p, "r": 4.4, "center": p}, Vector2.RIGHT)
+	check(spots.size() == 3, "pop_spots: 넓은 부채꼴은 셋")
+	# 연쇄: 1단은 둘에게(돌 값 상관없이), 50%
+	w = _world()
+	p = w.player.pos
+	_dummy(w, p + Vector2(2.0, 0.0))
+	for j in 5:
+		_dummy(w, p + Vector2(6.0 + 2.5 * j, 0.0))
+	_equip(w, "neoseol", [_stone("link", 2.0)])
+	evs = _run(w, _cmd(p + Vector2(3.0, 0.0), &"skill_w"), 1.4)
+	var links := _of(evs, &"skill_link").filter(func(e: Dictionary) -> bool: return e["how"] == "link")
+	var firsts := _of(evs, &"hit").filter(func(e: Dictionary) -> bool: return e["src"] != "rider" and e["skill"] == &"skill_w")
+	check(firsts.size() > 0 and links.size() == 2 * firsts.size(), "1단 연쇄: 맞은 적마다 둘에게 튐(맞음 %d, 줄 %d)" % [firsts.size(), links.size()])
+	# 2단: 넷, 처음 맞은 적에서 두 갈래
+	w = _world()
+	p = w.player.pos
+	var e0 := _dummy(w, p + Vector2(20.0, 0.0))
+	for v: Vector2 in [Vector2(3, 1), Vector2(3, -1), Vector2(6, 2), Vector2(6, -2), Vector2(9, 3)]:
+		_dummy(w, e0.pos + v)
+	w.step(_cmd(p))   # 새 적은 한 번 돌아야 찾는 칸(hash)에 듦
+	w.player.skills[&"skill_w"] = {"mech": {"link": 2.0, "link_tier": 2}}
+	w.events.drain()
+	w.skill_rider(e0, &"skill_w", 100.0)
+	links = _of(w.events.drain(), &"skill_link").filter(func(e: Dictionary) -> bool: return e["how"] == "link")
+	check(links.size() == 4, "2단 연쇄: 넷에게(%d)" % links.size())
+	var from_first := links.filter(func(e: Dictionary) -> bool: return (e["from"] as Vector2).distance_to(e0.pos) < 0.01)
+	check(from_first.size() == 2, "2단: 처음 맞은 적에서 두 갈래로 갈라짐(%d)" % from_first.size())
+	# 번개 줄은 한 번 쓸 때 16개까지(피해는 그대로)
+	w.player.cast_n += 1
+	var drawn := 0
+	for j in 20:
+		if w._link_line_ok("link"):
+			drawn += 1
+	check(drawn == 16, "번개 줄 16개까지만 그림(%d)" % drawn)
+	# 폭발 + 화살(갈래바람) = 박히고 0.25초 뒤 터짐
+	w = _world("hunter")
+	p = w.player.pos
+	_dummy(w, p + Vector2(5.0, 0.0))
+	_dummy(w, p + Vector2(6.0, 1.0))
+	_equip(w, "bitsal", [_stone("pop", 0.3)])
+	evs = _run(w, _cmd(p + Vector2(8.0, 0.0), &"skill_w"), 1.5)
+	var sticks := _of(evs, &"proj_stick")
+	var bursts := _of(evs, &"proj_burst")
+	check(sticks.size() > 0 and bursts.size() == sticks.size(), "갈래바람 + 터짐: 박힌 화살마다 늦게 터짐(박힘 %d, 터짐 %d)" % [sticks.size(), bursts.size()])
+	var i_stick := evs.find(sticks[0]) if sticks.size() > 0 else -1
+	var i_burst := evs.find(bursts[0]) if bursts.size() > 0 else -1
+	check(i_stick >= 0 and i_burst > i_stick, "박힘 뒤에 터짐")
+	# 폭발 + 문자 장판 = 장판이 끝날 때 터짐(end_hit)
+	var d := ArtForge.build(_art("mage", "ingeol"), [], [_stone("pop", 0.3)], _mods())
+	var eh := {}
+	for s: Dictionary in d["strikes"]:
+		if str(s.get("shape", "")) == "zone":
+			eh = s.get("end_hit", {})
+	check(not eh.is_empty() and float(eh.get("mul", 0.0)) > 0.0, "잿불 각인 + 터짐: 문자가 사라질 때 터짐")
+	# 숨등(남김) + 돌진 = 달린 길이 띠 장판
+	w = _world()
+	p = w.player.pos
+	_equip(w, "chidaleum", [_stone("leave", 4.0)])
+	evs = _run(w, _cmd(p + Vector2(8.0, 0.0), &"skill_w"), 1.4)
+	var strips := w.combat.zones.filter(func(z: Dictionary) -> bool: return float(z.get("length", 0.0)) > 3.0)
+	check(strips.size() == 1, "성문 돌파 + 남김: 달린 길에 띠 장판 하나(%d)" % strips.size())
