@@ -185,3 +185,19 @@ func test_tale_survives_saving_and_rushing() -> void:
 	check(not o.tale.running() and o.tale.crew.is_empty(), "옛 저장에는 아무 일도 없다")
 	for v: World in [w, n, c, o]:
 		v.release_made()
+
+
+## 캐릭터 고르는 불가(HearthStage): 표식이 있고, 앉고 일어서는 자리와 길동무 자리가 모두 걷는 땅이다.
+func test_hearth_seats() -> void:
+	var w := World.new(GameData.load_default(), 1, Prologue.MAP)
+	var fire := Quests.place_of(w.map, HearthStage.HEARTH)
+	check(fire != Vector2.INF, "불가 표식")
+	for n: int in HearthStage.SEATS:
+		for s: Array in HearthStage.SEATS[n]:
+			var at := fire + HearthStage._r * float(s[0]) + HearthStage._b * float(s[1])
+			check(w.nav.walkable(at.move_toward(fire, HearthStage.STEP if str(s[2]) != "" else 0.0)), "%d명일 때 자리 %s" % [n, s])
+	Prologue.begin(w)
+	w.tale.gather()
+	eq(w.tale.crew.size(), 4, "길동무 넷")
+	for who: String in w.tale.crew:
+		check(w.nav.walkable(w.tale.crew[who]["pos"]) and fire.distance_to(w.tale.crew[who]["pos"]) < 7.0, "%s 불 둘레" % who)

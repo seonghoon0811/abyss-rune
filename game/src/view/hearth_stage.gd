@@ -61,6 +61,8 @@ func setup(v: WorldView, r: CameraRig) -> void:
 ## 자리를 연다. 지금 세계의 지도는 Prologue.MAP이어야 한다.
 func open() -> void:
 	_fire = Quests.place_of(view.world.map, HEARTH)
+	if _fire == Vector2.INF:   # 불가가 없는 지도(시험 도구)
+		_fire = view.world.map.spawn
 	active = true
 	view.hide_player = true
 	view.world.player.place(_fire + _r * 1.4 - _b * 1.4)   # 불빛 예산·구역 공기의 기준점(보이지 않는다)
