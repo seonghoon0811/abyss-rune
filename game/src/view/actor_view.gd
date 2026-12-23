@@ -355,7 +355,7 @@ func _tick_clip(speed := -1.0) -> void:
 		return
 	if _clip.has("run_anim") and speed >= 0.0 and model.anim.is_playing():   # 제자리 ↔ 달리며 도는 판(같은 시간·같은 윗몸, 발만 다름)
 		var want := str(_clip["run_anim"]) if speed > 1.5 else str(_clip["anim"])
-		if model.current != want and model.anim.has_animation(want):
+		if model.current != want and model.has_move(want):
 			var at := model.anim.current_animation_position
 			model.play_from(want, at, clip_rate(_clip, at), 0.12)
 			model.current = want
@@ -431,7 +431,7 @@ func _drive_player(pl: Player) -> void:
 			# 새 타: 행동이 바뀌었거나, 타 번호가 바뀌었거나, 같은 번호로 다시 시작(act_t가 되감김)
 			if new_act or pl.combo_i != _last_combo or pl.act_t < _last_act_t:
 				var c: Dictionary = COMBO_CLIPS[clampi(pl.combo_i, 0, COMBO_CLIPS.size() - 1)]
-				if pl.step_on and c.has("step_anim") and model.anim != null and model.anim.has_animation(str(c["step_anim"])):
+				if pl.step_on and c.has("step_anim") and model.anim != null and model.has_move(str(c["step_anim"])):
 					c = c.duplicate()
 					c["anim"] = c["step_anim"]
 				model.play_from(str(c["anim"]), float(c["from"]), clip_rate(c, float(c["from"])), 0.08)

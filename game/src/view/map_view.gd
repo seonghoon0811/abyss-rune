@@ -3384,7 +3384,7 @@ static func dress(pr: Dictionary, parent: Node3D) -> CharacterModel:
 	var child := body.begins_with("npc_child")
 	cm.scale = Vector3.ONE * float(pr.get("size", 1.0)) * (CharacterModel.CHILD_SIZE if child else 1.0)
 	cm.play(anim_name, 0.0)
-	if cm.anim.has_animation(anim_name):
+	if cm.has_move(anim_name):
 		cm.anim.seek(fmod(float(pr.get("phase", 0.0)), cm.anim.get_animation(anim_name).length), true)
 	return cm
 
@@ -3395,7 +3395,7 @@ func _npc(pr: Dictionary) -> void:
 	var child := str(pr.get("body", "npc_m")).begins_with("npc_child")
 	var routine := PackedStringArray([anim_name])
 	for a: Variant in pr.get("routine", []):
-		if cm.anim.has_animation(str(a)):
+		if cm.has_move(str(a)):
 			routine.append(str(a))
 	routine = LifeMoves.routine(pr, routine)
 	if cm.current != routine[0]:
@@ -3464,7 +3464,7 @@ func talk_begin(talk: String, hero_at: Vector3) -> void:
 	var sitting := _low(cm.current)
 	var a := "sit_talk" if sitting else str(LifeMoves.TALK[i % 3])
 	_talk_clip = a
-	if cm.anim.has_animation(a):
+	if cm.has_move(a):
 		cm.play(a, 0.4)
 	_npc_next[i] = _npc_clock + 9999.0   # 말하는 동안은 하던 일 돌려 가기를 멈춤
 
@@ -3477,7 +3477,7 @@ func talk_end() -> void:
 	_talk_i = -1
 	_talk_back = i
 	var base := _npc_routine[i][0]
-	if npcs[i].anim.has_animation(base):
+	if npcs[i].has_move(base):
 		npcs[i].play(base, 0.6)
 	_npc_next[i] = 0.0
 
@@ -3509,7 +3509,7 @@ func _turn_npc(i: int, want: float, dt: float, after: String) -> void:
 		cm.rotation.y = rotate_toward(cm.rotation.y, _talk_yaw0 + most, 1.2 * dt)
 		return
 	var stepped := CharacterModel.stride(cm.current) > 0.0
-	if not LifeMoves.turn(cm, LifeMoves.kind(_npc_src[i]), LifeMoves.seed_of(_npc_src[i]), want, dt) and stepped and cm.anim.has_animation(after):
+	if not LifeMoves.turn(cm, LifeMoves.kind(_npc_src[i]), LifeMoves.seed_of(_npc_src[i]), want, dt) and stepped and cm.has_move(after):
 		cm.play(after, 0.3)
 
 
@@ -3654,6 +3654,8 @@ func tick_npcs(focus: Vector3) -> void:
 	if hush:
 		_hush_end = _say_clock + 3.0   # 이야기가 막 끝난 자리에서 바로 혼잣말로 넘어가지 않는다(g1.3.303)
 	_tick_walks(focus, clampf(get_process_delta_time(), 0.0, 0.05))
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	var sight: Array[Plane] = cam.get_frustum() if cam != null else ([] as Array[Plane])
 	for i in npcs.size():
 		var cm := npcs[i]
 		var near := _npc_on[i] and cm.position.distance_squared_to(focus) < 36.0 * 36.0 and not (away != "" and _npc_talk[i] == away)
@@ -3662,11 +3664,8 @@ func tick_npcs(focus: Vector3) -> void:
 		if cm.visible != near:
 			cm.visible = near
 			cm.anim.active = near
-		if cm.drape != null:   # 화면 밖 멀리 있는 사람의 치마는 셈하지 않는다(한 사람 0.03ms)
-			var close := near and cm.position.distance_squared_to(focus) < DRAPE_R * DRAPE_R
-			if cm.drape.active != close:
-				cm.drape.active = close
-				cm.drape.still()
+		# 화면 밖이거나 멀리 있는 사람의 치마·몸 기울임은 셈하지 않는다(치마는 한 사람 0.03ms)
+		cm.set_detail(near and cm.position.distance_squared_to(focus) < DRAPE_R * DRAPE_R and CharacterModel.in_sight(sight, cm.global_position + Vector3.UP, 3.0))
 		if near and not hush and _say_clock >= _hush_end and not _leaving(i) and not marked.has(_npc_talk[i]) and _say_who < 0 and i != _talk_i and not _npc_lines[i].is_empty() and _say_clock >= _npc_say_next[i]:
 			var flat := Vector2(cm.position.x - focus.x, cm.position.z - focus.z)
 			if flat.length_squared() < SAY_R * SAY_R:
