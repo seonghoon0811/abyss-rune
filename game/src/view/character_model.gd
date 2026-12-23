@@ -524,7 +524,7 @@ static func giant_mat(nm: String) -> StandardMaterial3D:
 		var m := StandardMaterial3D.new()
 		m.resource_name = nm
 		m.vertex_color_use_as_albedo = true
-		m.albedo_color = Color(1.2, 1.17, 1.105) if iron else Color(0.88, 0.88, 0.905)
+		m.albedo_color = Color(1.05, 1.02, 0.97) if iron else Color(0.58, 0.58, 0.6)
 		m.metallic = 0.75 if iron else 0.0
 		m.roughness = 0.42 if iron else 0.92
 		m.metallic_specular = 0.5 if iron else 0.2
