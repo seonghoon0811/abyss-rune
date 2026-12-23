@@ -347,7 +347,7 @@ func tick(delta: float) -> void:
 			h = i
 	for ai in _auto_rects.size():
 		_auto_flash[ai] += delta
-		if _auto_rects[ai].grow(2.0).has_point(m):
+		if _auto_rects[ai].grow(2.0).has_point(m) and _auto_shown(ai):
 			h = SLOTS.size() + ai   # 자동 칸은 칸 번호 뒤에 이어 붙인다(툴팁 한 곳에서 처리)
 	if h != _hover:
 		_hover = h
@@ -397,6 +397,13 @@ func _draw_over() -> void:
 		_draw_tip(_hover, pl)
 
 
+## 이 자동 룬을 찾았나(못 찾은 칸은 그리지도 설명하지도 않는다).
+func _auto_shown(k: int) -> bool:
+	var keys := auto_keys()
+	var pl := world.player
+	return k < keys.size() and (pl.growth.vessel_has(str(keys[k])) or pl.growth.runes.has(Growth.rune_id(pl.class_id, str(keys[k]))))
+
+
 ## 자동 스킬 칸 4개: 그림 + 상태(켜짐 시계·다음까지 시계·터짐 번쩍) + 얇은 금빛 테.
 func _draw_auto() -> void:
 	if not world.auto_on:
@@ -408,12 +415,12 @@ func _draw_auto() -> void:
 		var key := str(keys[k])
 		var dim := 1.0
 		var clock := -1.0   # 0~1: 위에서부터 어두운 막이 걷히는 정도(-1 = 시계 없음)
-		# 성장: 그릇에 담긴 룬만 돈다. 가졌지만 안 담은 룬 = 흐리게, 아직 못 찾은 룬 = 빈 홈
-		var gid := Growth.rune_id(world.player.class_id, key)
+		# 성장: 그릇에 담긴 룬만 돈다. 가졌지만 안 담은 룬 = 흐리게, 아직 못 찾은 룬 = 안 그림
 		if not world.player.growth.vessel_has(key):
+			if not _auto_shown(k):
+				continue   # 아직 못 찾은 룬 자리는 안 그린다(g1.3.494): 레벨 1에 뜻 모를 검은 네모 넷이 떠 있었다
 			_over.draw_rect(r.grow(2.0), Color(0.02, 0.02, 0.02, 0.92))
-			if world.player.growth.runes.has(gid):
-				UiKit.draw_skill_icon(_over, r, icon_key("auto_" + key), UiKit.TINT_AUTO, 0.3)
+			UiKit.draw_skill_icon(_over, r, icon_key("auto_" + key), UiKit.TINT_AUTO, 0.3)
 			_over.draw_rect(r.grow(2.0), UiKit.KEY_EDGE, false, 1.0)
 			continue
 		match key:

@@ -74,20 +74,24 @@ func tick(i: int, dt: float) -> bool:
 	return true
 
 
-func _walk(i: int, cm: CharacterModel, one: Dictionary, stop: Array, dt: float) -> void:
-	var goal := Vector2(float(stop[1]), float(stop[2]))
+func _walk(i: int, _cm: CharacterModel, one: Dictionary, stop: Array, dt: float) -> void:
+	if step(i, one, Vector2(float(stop[1]), float(stop[2])), -deg_to_rad(float(stop[3])), dt):
+		_start(one)
+
+
+## 빈손으로 goal까지 걸어가 face로 돌아서면 true(npc_work.gd·npc_well.gd도 쓴다).
+func step(i: int, one: Dictionary, goal: Vector2, face: float, dt: float) -> bool:
+	var cm := view.npcs[i]
 	var at := Vector2(cm.position.x, cm.position.z)
 	var left := at.distance_to(goal)
 	var who := LifeMoves.kind(view.npc_src(i))
 	var pick := LifeMoves.seed_of(view.npc_src(i))
 	var v := float(one["v"])
 	if left < 0.03:
-		if not LifeMoves.turn(cm, who, pick, -deg_to_rad(float(stop[3])), dt) and absf(angle_difference(cm.rotation.y, -deg_to_rad(float(stop[3])))) < 0.05:
-			_start(one)
-		return
+		return not LifeMoves.turn(cm, who, pick, face, dt) and absf(angle_difference(cm.rotation.y, face)) < 0.05
 	var yaw := -(goal - at).angle()
 	if v < 0.05 and LifeMoves.turn(cm, who, pick, yaw, dt):   # 먼저 돌아선 뒤에 걷는다
-		return
+		return false
 	cm.rotation.y = rotate_toward(cm.rotation.y, yaw, dt * 3.0)
 	v = move_toward(v, minf(SPEED, maxf(left * 1.8, 0.3)), dt * 1.8)
 	one["v"] = v
@@ -96,3 +100,4 @@ func _walk(i: int, cm: CharacterModel, one: Dictionary, stop: Array, dt: float) 
 	var g := LifeMoves.gait(who, pick, maxf(v, 0.4) / cm.scale.x, cm.current)
 	cm.play_gait(g[0], 0.25, g[1], 0.0, CharacterModel.stride(cm.current) > 0.0)
 	cm.pace(g[1])
+	return false

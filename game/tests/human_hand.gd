@@ -132,7 +132,7 @@ func _read(want: PlayerCmd, w: World) -> void:
 	_foe = want.target_id if b == "attack" or b == "" else -1
 	if aims and want.cursor.distance_to(_goal) > (0.35 if b == "attack" else 0.6):
 		_goal = want.cursor
-		_miss = Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(0.0, 0.12 + 0.02 * want.cursor.distance_to(w.player.pos))
+		_miss = Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(0.0, 0.12 + 0.02 * minf(want.cursor.distance_to(w.player.pos), 15.0))   # 화면 안 거리까지만: 240m 앞을 겨눌 때 정한 5m 빗나감이 다 와서도 남아 제자리에 섰다(g1.3.491)
 		_aim(_goal + _miss)
 
 
