@@ -16,6 +16,11 @@ var marks2: Dictionary = {}
 var thorns: Dictionary = {}
 ## 되풀이 시계(장판 틱·머무는 탄·잔상 등) 견줌 여유(g1.3.350): 0.1을 1/60씩 여섯 번 빼면 0이 아니라 1e-17쯤 남아 한 칸 늦던 것.
 const TICK_EPS := 1e-6
+## 쌍석궁 진화(g1.3.353): volleys = 잔상이 한 번 더 쏠 차례 [{t, z, en}](두 번째 신호) · revives = 다시 켜질 덫 [{t, p, pos, src, key, dir}]
+## (되살아나는 덫) · rewind_pts = 기술마다 이어 터진 뇌관 자리(되감기는 불꽃 — 마지막이 터지면 거꾸로 한 번 더)
+var volleys: Array[Dictionary] = []
+var revives: Array[Dictionary] = []
+var rewind_pts: Dictionary = {}
 var _next: int = 1
 var _last_dash_n: int = 0
 var staff: StaffArts                      ## 점등사 지팡이 기술 장치(g1.3.308 — 등불·빛 줄기·문자 건너뛰기·문장·글자 물결·탑·달)
@@ -36,6 +41,9 @@ func clear() -> void:
 	mark_t = 0.0
 	marks2.clear()
 	thorns.clear()
+	volleys.clear()
+	revives.clear()
+	rewind_pts.clear()
 	_last_dash_n = w.player.dash_n if w.player != null else 0
 
 
@@ -56,6 +64,19 @@ func tick(dt: float) -> void:
 		th["t"] = float(th["t"]) - dt
 		if float(th["t"]) <= 0.0:
 			thorns.erase(id)
+	for i in range(volleys.size() - 1, -1, -1):
+		var vo: Dictionary = volleys[i]
+		vo["t"] = float(vo["t"]) - dt
+		if float(vo["t"]) <= 0.0:
+			volleys.remove_at(i)
+			_volley(vo["z"], vo["en"], vo["pts"])
+	for i in range(revives.size() - 1, -1, -1):
+		var rv: Dictionary = revives[i]
+		rv["t"] = float(rv["t"]) - dt
+		if float(rv["t"]) <= 0.0:
+			revives.remove_at(i)
+			add_zone(rv["p"], rv["pos"], str(rv["src"]), rv["key"], rv["dir"])
+			w.events.push(&"trap_revive", {"pos": rv["pos"], "skey": rv["key"]})
 	_tick_projectiles(dt)
 	_tick_zones(dt)
 	staff.tick(dt)
@@ -108,6 +129,7 @@ func fire(from: Vector2, dir: Vector2, p: Dictionary, src: String, key: StringNa
 		# sky_rain 끝난 뒤 지나온 길에 하늘 살이 n개 떨어짐
 		"retrace_step": float(p.get("retrace_step", 0.07)), "mark_split": bool(p.get("mark_split", false)),
 		"sky_rain": p.get("sky_rain", {}),
+		"no_pop": bool(p.get("no_pop", false)),   # 쌍석궁: 쏘면 터지는 것(별·유탄·뇌관)을 지나가도 안 터뜨림(별을 박는 빛 살·잔상 살·받는 두 발) — g1.3.353 전엔 탄에 안 옮겨 늘 터뜨렸음
 		# 활 전직(g1.3.297): grow_w 날아간 만큼 굵어짐(끝에서 1 + grow_w배) · star 끝에 맞힌 적 가운데 가장 단단한 적에게서 별이 터짐(샛별 저격)
 		"grow_w": float(p.get("grow_w", 0.0)), "star": p.get("star", {}),
 		# 검과 방패(12-23): catch = 다 튀고(또는 꽂히고) 손으로 돌아온 방패를 받는 순간 몸 둘레 충격 {r, mul, knock}
@@ -767,6 +789,10 @@ func add_zone(p: Dictionary, at: Vector2, src: String, key: StringName, dir := V
 		"end_proj": p.get("end_proj", {}), "chain_gap": float(p.get("chain_gap", 0.0)), "last_k": float(p.get("last_k", 0.0)),
 		"last_r": float(p.get("last_r", 1.0)), "pop_grow": p.get("pop_grow", {}), "end_pop": p.get("end_pop", {}),
 		"home": p.get("home", at), "fuse_t": 0.0,
+		# 쌍석궁 진화(g1.3.353): steer_off 커서에서 비낀 채 따라 돎(두 갈래 포 — 처음 turn°) · sweep_pop 줄기가 훑은 자리가 뒤늦게 터짐
+		# (지나간 자리) · rewind 이어 터진 뇌관이 마지막 뒤 거꾸로 한 번 더 · revived 다시 켜진 덫(또 켜지지 않음)
+		"steer_off": float(p.get("turn", 0.0)), "sweep_pop": p.get("sweep_pop", {}), "sweep_t": 0.0, "sweep_n": 0,
+		"rewind": p.get("rewind", {}), "revived": bool(p.get("revived", false)), "trail_last": Vector2.INF,
 	}
 	if not (z["stars"] as Dictionary).is_empty():   # 별줄: 쓴 자리 둘레 r m에 n개(쏜 빛 살과 같은 방향 — 앞에서 반 칸씩 비낌)
 		var st: Dictionary = z["stars"]
@@ -1073,6 +1099,8 @@ func _tick_zones(dt: float) -> void:
 				continue
 			if not (z["ghosts"] as Dictionary).is_empty():
 				_ghosts_end(z)
+			if not (z["stars"] as Dictionary).is_empty() and (z["stars"] as Dictionary).get("fall") is Dictionary:
+				_stars_fall(z)
 			if not (z["wind"] as Dictionary).is_empty():
 				_wind_burst(z, true)
 			if not (z["end_proj"] as Dictionary).is_empty():
@@ -1181,9 +1209,28 @@ func _fire_trap(z: Dictionary) -> void:
 		for c in w.hash.query(z["pos"], float(q["radius"]) + 1.0, 1.2):
 			var e := c as Enemy
 			if e != null and e.targetable() and e.pos.distance_to(z["pos"]) - e.radius <= float(q["radius"]):
-				thorns[e.id] = {"t": float(th.get("t", 2.0)), "key": z["key"], "src": str(z["src"]),
+				thorns[e.id] = {"t": float(th.get("t", 2.0)), "key": z["key"], "src": str(z["src"]), "spread": th.get("spread", {}),
 					"q": {"shape": "circle", "radius": float(th.get("r", 3.0)), "mul": float(th.get("mul", 1.0)), "knock": float(th.get("knock", 0.3))}}
 	zones.erase(z)
+	var rw: Dictionary = z["rewind"]
+	if not rw.is_empty():   # 되감기는 불꽃(연쇄 뇌관 a2): 터진 자리를 모아 두었다가 마지막 뒤 거꾸로 gap초마다 한 번 더
+		var rp: Array = rewind_pts.get(z["key"], [])
+		rp.append(z["pos"])
+		rewind_pts[z["key"]] = rp
+		if is_last:
+			rewind_pts.erase(z["key"])
+			var k := 0
+			for i in range(rp.size() - 2, -1, -1):
+				k += 1
+				w.schedule({"t": float(rw.get("gap", 0.12)) * float(k), "origin": rp[i], "dir": Vector2.RIGHT, "src": str(z["src"]),
+					"key": z["key"], "kind": "fuse_rewind", "last": i == 0,
+					"p": {"shape": "circle", "radius": float(rw.get("r", 3.0)), "mul": float(rw.get("mul", 0.5)), "knock": 0.4}})
+	var rv: Dictionary = sp.get("revive", {})
+	if not rv.is_empty() and not bool(z["revived"]):   # 되살아나는 덫(사냥터 붕괴 a2): 터진 문양이 t초 뒤 한 번 다시 켜짐(처음 크기)
+		var s0: Dictionary = z.get("snap0", sp)
+		revives.append({"t": float(rv.get("t", 2.0)), "pos": z["pos"], "src": str(z["src"]), "key": z["key"], "dir": z["dir"],
+			"p": {"kind": "trap", "r": float(z.get("r0", z["r"])), "time": float(rv.get("life", 3.0)), "arm": float(rv.get("arm", 0.3)),
+				"light": true, "shot": z["shot"], "snap": s0, "revived": true}})
 	w.events.push(&"zone_end", {"id": z["id"], "kind": z["kind"], "read": true})
 	w.events.push(&"trap_snap", {"pos": z["pos"], "r": float(q["radius"]), "hits": res["hits"], "held": held, "root": root,
 		"skey": z["key"], "elem": str(fr.get("fam", "")), "last": is_last, "shot": bool(z.get("shot_hit", false))})
@@ -1246,7 +1293,10 @@ func _move_zone(z: Dictionary, dt: float) -> void:
 			var want: Vector2 = w.player.cursor - w.player.pos
 			if want.length_squared() > 0.04:
 				var da := deg_to_rad(float(z["steer"])) * dt
-				z["dir"] = Vector2.from_angle(rotate_toward((z["dir"] as Vector2).angle(), want.angle(), da))
+				var wa := want.angle() + deg_to_rad(float(z["steer_off"]))
+				z["dir"] = Vector2.from_angle(rotate_toward((z["dir"] as Vector2).angle(), wa, da))
+		if not (z["sweep_pop"] as Dictionary).is_empty():
+			_tick_sweep(z, dt)
 	elif float(z.get("drift", 0.0)) > 0.0 and float(z["drift_left"]) > 0.0:
 		var step := minf(float(z["drift"]) * dt, float(z["drift_left"]))
 		var to: Vector2 = (z["pos"] as Vector2) + (z["dir"] as Vector2) * step
@@ -1471,6 +1521,16 @@ func _zone_end_hit(z: Dictionary) -> void:
 	q["shape"] = "circle"
 	if bool(q.get("per_beat", false)):   # 마지막 북(광란의 장단 b2): 그동안 친 박자를 한 번에(박자마다 mul)
 		q["mul"] = float(q.get("mul", 0.1)) * float(maxi(int(z.get("ec_n", 0)), 1))
+	if bool(q.get("far", false)) and float(z["length"]) > 0.0:   # 임계(룬 과충전포 b2): 다 뿜은 뒤 줄기 위 커서 거리(줄기 끝까지)에서 크게 터짐
+		var fat: Vector2 = (z["pos"] as Vector2) + (z["dir"] as Vector2) * clampf((w.player.cursor - (z["pos"] as Vector2)).length(),
+			float(q.get("radius", 3.0)), float(z["length"]))
+		w.mods.ctx = {"snap": true, "last": true}
+		var rf := w.strike_area(q, fat, z["dir"], str(z["src"]), z["key"], {}, false)
+		w.mods.ctx = {}
+		w.events.push(&"delayed_strike", {"key": z["key"], "sub": str(q.get("look", "zone_end_hit")), "src": str(z["src"]), "pos": fat,
+			"dir": z["dir"], "center": fat, "radius": float(q.get("radius", 3.0)), "shape": "circle", "hits": rf["hits"], "kills": rf["kills"],
+			"from": z["pos"], "elem": "", "look": str(q.get("look", "")), "a": fat, "b": fat})
+		return
 	var to_hand := bool(q.get("to_hand", false))   # 쌍익 투척: 도끼가 손으로 돌아오며 그 길을 벰(장판 자리 → 지금 내 자리)
 	if float(z["length"]) > 0.0 or to_hand:   # 긴 틈이 닫히며 씹어 부숨: 띠 전체
 		q["shape"] = "seg"
@@ -1672,6 +1732,18 @@ func _bolt_hit(pr: Dictionary, e: Enemy) -> void:
 		w.events.push(&"delayed_strike", {"key": th["key"], "sub": "thorn_grow", "src": str(th["src"]), "pos": e.pos, "dir": pr["dir"],
 			"center": e.pos, "radius": float((th["q"] as Dictionary)["radius"]), "shape": "circle", "hits": res["hits"], "kills": res["kills"],
 			"from": e.pos, "elem": "", "look": "thorn_grow", "a": e.pos, "b": e.pos})
+		var spd: Dictionary = th.get("spread", {})
+		if not spd.is_empty():   # 번지는 가시밭(가시 지옥 a2): 자란 가시 둘레 r m 안 적 n에게 새 가시(가시는 cap까지)
+			var ns := 0
+			for c in w.hash.query(e.pos, float(spd.get("r", 4.0)) + 1.0, 1.2):
+				var o := c as Enemy
+				if o == null or o == e or not o.targetable() or thorns.has(o.id) or o.pos.distance_to(e.pos) > float(spd.get("r", 4.0)):
+					continue
+				if ns >= int(spd.get("n", 2)) or thorns.size() >= int(spd.get("cap", 12)):
+					break
+				thorns[o.id] = {"t": float(spd.get("t", 2.0)), "key": th["key"], "src": th["src"], "spread": spd, "q": th["q"]}
+				w.events.push(&"thorn_spread", {"from": e.pos, "to": o.pos, "id": o.id, "skey": th["key"]})
+				ns += 1
 
 
 ## 탄이 a→b를 지나며 「쏘면 터지는」 것(장판 shot)을 맞혔나: 별(가장 가까운 별 하나) · 유탄 · 뇌관.
@@ -1710,6 +1782,12 @@ func _tick_ghosts(z: Dictionary, dt: float) -> void:
 		return
 	z["ghost_t"] = maxf(float(z["ghost_t"]) + float(gh.get("every", 0.5)), 0.0)   # g1.3.350 남은 몫을 이어 더함
 	var at := w.player.pos
+	if str(gh.get("place", "")) == "near":   # 한 놈 둘러싸기(온바람 b): 가장 가까운 적 하나의 둘레 ring m에 돌아가며
+		var tg := w.near_enemy(w.player.pos, float(gh.get("r", 14.0)), {})
+		if tg != null:
+			at = tg.pos + Vector2.from_angle(2.39996 * float(pts.size())) * float(gh.get("ring", 4.0))
+			if w.nav != null and not w.nav.walkable(at):
+				at = tg.pos.lerp(at, 0.5)
 	pts.append(at)
 	w.events.push(&"ghost_drop", {"id": z["id"], "pos": at, "n": pts.size(), "skey": z["key"], "kind": z["kind"]})
 	var shp: Dictionary = gh.get("shot", {})
@@ -1731,15 +1809,23 @@ func _ghost_fire(z: Dictionary, at: Vector2, shp: Dictionary, to: String) -> voi
 		dir = d.normalized()
 		q["range"] = d.length() + float(shp.get("over", 2.0))
 	else:
-		var ne := w.near_enemy(at, float(gh.get("r", 9.0)), {})
+		var seen: Dictionary = z["spread_seen"] if bool(gh.get("spread", false)) else {}   # 긴 잔상(a): 아직 안 겨눈 적부터 돌아가며
+		var ne := w.near_enemy(at, float(gh.get("r", 9.0)), seen)
+		if ne == null and not seen.is_empty():
+			seen.clear()
+			ne = w.near_enemy(at, float(gh.get("r", 9.0)), seen)
 		if ne == null:
 			return
+		if bool(gh.get("spread", false)):
+			seen[ne.id] = true
 		dir = (ne.pos - at).normalized() if ne.pos.distance_to(at) > 0.05 else Vector2.from_angle(w.player.facing)
 		tid = ne.id
 	fire(at, dir, q, str(z["src"]), z["key"], tid)
 
 
-## 끝: 잔상 모두가 한꺼번에 쏘고 사라짐(end.to = near 저마다 가까운 적 · center 내 쪽).
+## 끝: 잔상 모두가 한꺼번에 쏘고 사라짐(end.to = near 저마다 가까운 적 · center 내 쪽 · cursor 끝날 때 커서 자리, 351).
+## 진화(g1.3.353): to = surround 잔상들이 가장 가까운 적을 둘러싸고 쏨(에워싸기) · swap 쏜 뒤 가장 먼 잔상 자리로 옮겨 가 잔상 모두가
+## 한 번 더(자리 바꿈) · again 초 뒤 한 번 더(두 번째 신호) · end_dash 다 쏜 뒤 잔상들 가운데를 가르며 지나감(바람의 처형).
 func _ghosts_end(z: Dictionary) -> void:
 	var gh: Dictionary = z["ghosts"]
 	var en: Dictionary = gh.get("end", {})
@@ -1751,10 +1837,53 @@ func _ghosts_end(z: Dictionary) -> void:
 			var ns := w.nav.nearest_walkable(sp, 3.0)
 			sp = ns if ns != Vector2.INF else w.player.pos
 		z["pos"] = sp
-	for at: Vector2 in z["ghost_pts"]:
-		_ghost_fire(z, at, en, str(en.get("to", "near")))
-	w.events.push(&"ghost_volley", {"id": z["id"], "pts": (z["ghost_pts"] as Array).duplicate(), "to": str(en.get("to", "near")),
-		"pos": z["pos"] if str(en.get("to", "near")) == "cursor" else w.player.pos, "skey": z["key"], "kind": z["kind"]})
+	var pts: Array = (z["ghost_pts"] as Array).duplicate()
+	if str(en.get("to", "")) == "surround":
+		var tg := w.near_enemy(w.player.pos, float(gh.get("r", 9.0)) + 3.0, {})
+		if tg != null:
+			for i in pts.size():
+				var sp := tg.pos + Vector2.from_angle(TAU * float(i) / float(maxi(pts.size(), 1))) * float(en.get("ring", 3.0))
+				pts[i] = sp if w.nav == null or w.nav.walkable(sp) else tg.pos.lerp(sp, 0.5)
+	_volley(z, en, pts)
+	if bool(en.get("swap", false)) and not pts.is_empty():
+		var far: Vector2 = pts[0]
+		for q: Vector2 in pts:
+			if q.distance_to(w.player.pos) > far.distance_to(w.player.pos):
+				far = q
+		w.events.push(&"ghost_swap", {"from": w.player.pos, "to": far, "skey": z["key"]})
+		w.player.pos = far
+		_volley(z, en, pts)
+	if float(en.get("again", 0.0)) > 0.0:
+		volleys.append({"t": float(en["again"]), "z": z, "en": en, "pts": pts})
+	if gh.get("end_dash") is Dictionary and not pts.is_empty():
+		var ed: Dictionary = gh["end_dash"]
+		var mid := Vector2.ZERO
+		for q: Vector2 in pts:
+			mid += q
+		mid /= float(pts.size())
+		var from := w.player.pos
+		var go := mid - from
+		var dir := go.normalized() if go.length() > 0.3 else Vector2.from_angle(w.player.facing)
+		var to := mid + dir * float(ed.get("over", 3.0))
+		if w.nav != null and not w.nav.line_clear(from, to):
+			to = mid if w.nav.walkable(mid) else from
+		w.player.pos = to
+		var q2 := {"shape": "seg", "pa": from, "pb": to, "width": float(ed.get("width", 2.0)), "mul": float(ed.get("mul", 1.0)),
+			"knock": float(ed.get("knock", 0.6))}
+		w.mods.ctx = {"snap": true, "last": true}
+		var res := w.strike_area(q2, from, dir, str(z["src"]), z["key"], {}, false)
+		w.mods.ctx = {}
+		w.events.push(&"delayed_strike", {"key": z["key"], "sub": "ghost_cut", "src": str(z["src"]), "pos": from, "dir": dir,
+			"center": from.lerp(to, 0.5), "radius": from.distance_to(to), "shape": "seg", "hits": res["hits"], "kills": res["kills"],
+			"from": from, "elem": "", "look": "ghost_cut", "a": from, "b": to})
+
+
+func _volley(z: Dictionary, en: Dictionary, pts: Array) -> void:
+	var to := str(en.get("to", "near"))
+	for at: Vector2 in pts:
+		_ghost_fire(z, at, en, "near" if to == "surround" else to)
+	w.events.push(&"ghost_volley", {"id": z["id"], "pts": pts.duplicate(), "to": to, "pos": z["pos"] if to == "cursor" else w.player.pos,
+		"skey": z["key"], "kind": z["kind"]})
 
 
 ## 유탄(불똥): first초 뒤부터 gap초마다 pts의 다음 자리로 튀어 rs[i] m · muls[i]로 터짐. 다 튀면 끝. 돌려줌: 끝났나.
@@ -1786,31 +1915,50 @@ func _tick_hops(z: Dictionary, dt: float) -> bool:
 		"look": "grenade_hop", "a": at, "b": at, "n": i})
 	z["hop_i"] = i + 1
 	z["hop_t"] = float(hp.get("gap", 0.25))
-	if i + 1 >= pts.size():
+	var done := i + 1 >= pts.size()
+	if done:
 		zones.erase(z)
 		w.events.push(&"zone_end", {"id": z["id"], "kind": z["kind"], "read": false})
-		return true
-	return false
+	# 불꽃 연쇄(작열 유탄 a2)는 쏘아 맞혀 크게 터진 유탄(_hop_pop)에서만 옮겨 붙음 — 함께 튀는 유탄끼리 첫 튐에서 서로 터뜨리면
+	# 남은 몫이 모두 가까운 자리에서 터져 6m 적엔 0.2배였음(g1.3.353 봇).
+	return done
+
+
+## 불꽃 연쇄(작열 유탄 a2): 터진 불꽃 안의 같은 기술 다른 유탄이 남은 터짐 몫 그대로(chain.k) 함께 터짐 — 그 불꽃이 또 다른 것을.
+func _hop_chain(z: Dictionary, at: Vector2, r: float) -> void:
+	var ch: Dictionary = (z["hops"] as Dictionary).get("chain", {})
+	if ch.is_empty():
+		return
+	for o: Dictionary in zones.duplicate():
+		if o == z or not zones.has(o) or o["key"] != z["key"] or (o["hops"] as Dictionary).is_empty():
+			continue
+		if (o["pos"] as Vector2).distance_to(at) <= r + float(ch.get("reach", 0.5)):
+			w.events.push(&"grenade_chain", {"from": at, "to": o["pos"], "skey": z["key"]})
+			_hop_pop(o, float(ch.get("k", 1.0)))
 
 
 ## 유탄을 쏘아 맞힘: 공중에서 바로 크게(남은 터짐 몫 × pop.k, pop.r m) 터지고 끝.
-func _hop_pop(z: Dictionary) -> void:
+func _hop_pop(z: Dictionary, k_over := -1.0) -> void:
+	if not zones.has(z):
+		return
 	var hp: Dictionary = z["hops"]
 	var pop: Dictionary = hp.get("pop", {})
 	var ms: Array = hp.get("muls", [0.4])
 	var left := 0.0
 	for k in range(int(z["hop_i"]), (hp.get("pts", []) as Array).size()):
 		left += float(ms[mini(k, ms.size() - 1)])
-	var q := {"shape": "circle", "radius": float(pop.get("r", 4.5)), "mul": left * float(pop.get("k", 1.2)), "knock": float(pop.get("knock", 0.8))}
+	var q := {"shape": "circle", "radius": float(pop.get("r", 4.5)), "mul": left * (k_over if k_over > 0.0 else float(pop.get("k", 1.2))),
+		"knock": float(pop.get("knock", 0.8))}
 	var at: Vector2 = z["pos"]
+	zones.erase(z)
 	w.mods.ctx = {"snap": true, "last": true}
 	var res := w.strike_area(q, at, z["dir"], str(z["src"]), z["key"], {}, false)
 	w.mods.ctx = {}
-	zones.erase(z)
 	w.events.push(&"zone_end", {"id": z["id"], "kind": z["kind"], "read": true})
 	w.events.push(&"delayed_strike", {"key": z["key"], "sub": "grenade_pop", "src": str(z["src"]), "pos": at, "dir": z["dir"], "center": at,
 		"radius": float(q["radius"]), "shape": "circle", "hits": res["hits"], "kills": res["kills"], "from": at, "elem": "",
 		"look": "grenade_pop", "a": at, "b": at})
+	_hop_chain(z, at, float(q["radius"]))
 
 
 ## 별자리 줄(별 k → k + link): 띠 판정 목록. link가 목록이면 칸마다(성좌 난사 [5, 6] = 다섯 칸 건너 + 가운데를 지나는 맞은편).
@@ -1843,6 +1991,12 @@ func _strike_stars(z: Dictionary, mul: float, ctx: Dictionary) -> int:
 
 ## 별줄: tick초마다 줄에 닿은 적을 한 번씩.
 func _tick_stars(z: Dictionary, dt: float) -> void:
+	var spin := float((z["stars"] as Dictionary).get("spin", 0.0))
+	if spin != 0.0:   # 도는 별자리(성좌 난사 a2): 별이 쓴 자리를 두고 초당 spin°
+		var c: Vector2 = z["pos"]
+		var pts: Array = z["star_pts"]
+		for k in pts.size():
+			pts[k] = c + ((pts[k] as Vector2) - c).rotated(deg_to_rad(spin) * dt)
 	z["tick_t"] = float(z["tick_t"]) - dt
 	if float(z["tick_t"]) > TICK_EPS or float(z["mul"]) <= 0.0:
 		return
@@ -1890,6 +2044,14 @@ func _tick_wind(z: Dictionary, dt: float) -> void:
 	z["haste"] = float(hs[mini(st - 1, hs.size() - 1)])
 	z["knock"] = float(wd.get("knock3", 1.5)) if st >= 3 else float(wd.get("knock", 0.1))
 	w.player.wind_blink = st >= 3 and bool(wd.get("blink", true))
+	var tr: Dictionary = wd.get("trail", {})
+	if not tr.is_empty() and w.player.run_age <= 0.12:   # 폭풍 길(a2): 달린 길에 every m마다 바람이 t초 남아 벰
+		if z["trail_last"] == Vector2.INF:
+			z["trail_last"] = w.player.pos
+		elif w.player.pos.distance_to(z["trail_last"]) >= float(tr.get("every", 1.5)):
+			z["trail_last"] = w.player.pos
+			add_zone({"kind": "wind_trail", "r": float(tr.get("r", 2.0)), "time": float(tr.get("t", 2.0)), "tick": float(tr.get("tick", 0.5)),
+				"burn": float(tr.get("t", 2.0)), "mul": float(tr.get("mul", 0.1)), "light": true}, w.player.pos, str(z["src"]), z["key"])
 
 
 ## 쌓인 바람이 앞(바라보는 쪽)으로 터짐 — 단계마다 burst.muls. 끝(last)이면 번개 이동도 거둠.
@@ -1929,6 +2091,39 @@ func _end_proj(z: Dictionary) -> void:
 	ep["no_pop"] = true
 	fire_fan(from, dir, ep, str(z["src"]), z["key"])
 	w.events.push(&"catch_shots", {"pos": from, "dir": dir, "pressed": pressed, "skey": z["key"]})
+
+
+## 지나간 자리(룬 과충전포 a2): 줄기가 every초마다 지금 훑는 자리(길이의 at배)에 표를 남기고, delay초 뒤 그 자리가 터짐(max번).
+func _tick_sweep(z: Dictionary, dt: float) -> void:
+	var sw: Dictionary = z["sweep_pop"]
+	z["sweep_t"] = float(z["sweep_t"]) - dt
+	if float(z["sweep_t"]) > TICK_EPS or int(z["sweep_n"]) >= int(sw.get("max", 5)):
+		return
+	z["sweep_t"] = maxf(float(z["sweep_t"]) + float(sw.get("every", 0.3)), 0.0)
+	z["sweep_n"] = int(z["sweep_n"]) + 1
+	var at: Vector2 = (z["pos"] as Vector2) + (z["dir"] as Vector2) * float(z["length"]) * float(sw.get("at", 0.6))
+	var q := {"shape": "circle", "radius": float(sw.get("r", 2.2)), "mul": float(sw.get("mul", 0.3)), "knock": 0.3}
+	if bool(sw.get("line", false)):   # 줄 따라 이어지는 폭발: 그때 훑던 줄기 전체가 뒤늦게 터짐(너비 r×2)
+		q = {"shape": "seg", "pa": z["pos"], "pb": zone_end(z), "width": float(sw.get("r", 1.5)) * 2.0, "mul": float(sw.get("mul", 0.3)),
+			"knock": 0.3}
+	w.schedule({"t": float(sw.get("delay", 0.8)), "origin": at, "dir": z["dir"], "src": str(z["src"]), "key": z["key"], "kind": "sweep_pop",
+		"last": false, "p": q})
+	w.events.push(&"sweep_mark", {"pos": at, "delay": float(sw.get("delay", 0.8)), "skey": z["key"]})
+
+
+## 떨어지는 별자리(성좌 난사 b2): 끝에 아직 남은 별이 모두 한꺼번에 제자리로 떨어짐(별마다 fall.r m).
+func _stars_fall(z: Dictionary) -> void:
+	var fl: Dictionary = (z["stars"] as Dictionary)["fall"]
+	var pts: Array = z["star_pts"]
+	var hits := 0
+	for k in pts.size():
+		if (z["star_out"] as Dictionary).has(k):
+			continue
+		var q := {"shape": "circle", "radius": float(fl.get("r", 2.0)), "mul": float(fl.get("mul", 0.4)), "knock": float(fl.get("knock", 0.6))}
+		w.mods.ctx = {"snap": true, "last": true}
+		hits += int(w.strike_area(q, pts[k], z["dir"], str(z["src"]), z["key"], {}, false)["hits"])
+		w.mods.ctx = {}
+	w.events.push(&"stars_fall", {"id": z["id"], "pts": pts.duplicate(), "r": float(fl.get("r", 2.0)), "hits": hits, "skey": z["key"]})
 
 
 # ------------------------------------------------------------------ 사냥감 표식(사냥꾼)

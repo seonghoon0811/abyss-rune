@@ -77,13 +77,52 @@ def strike_sum(d):
             tot += s.get("mul", 1.0)
         return tot
     tot = 0.0
+    thorn = last = 0.0
     for s in d.get("strikes", []):
+        if s.get("ext_only"):   # 늘어난 동안만 나가는 판정(쓰러뜨린 만큼 — 꺼지지 않는 방아쇠): 합에 안 넣음
+            continue
+        sn = s.get("snap") or {}
+        thorn = max(thorn, (sn.get("thorn") or {}).get("mul", 0.0))   # 쌍석궁 가시: 한 적에 한 번(덫 셋이 함께 솟아도)
+        if s.get("last_k", 0) > 0:   # 도화선 마지막 뇌관은 last_k배
+            last = sn["mul"] * (s["last_k"] - 1.0)
         if s.get("shape") == "zig":   # 꺾어 달린 길: 마디마다 한 번 + 번개의 별(하나 건너 이은 줄)
             n = d.get("zig", {}).get("n", 3)
             tot += s.get("mul", 1.0) * n + s.get("star", {}).get("mul", 0.0) * max(n - 1, 0)
             continue
         tot += one_sum(s)
-    return tot
+    return tot + thorn + last
+
+
+def hx_zone_sum(s):
+    """쌍석궁 장판(g1.3.348·353): 잔상 · 유탄 · 별 · 끝 탄 · 훑은 자리 · 바람(틱은 단계마다 — 일반 틱 대신)."""
+    t = 0.0
+    gh = s.get("ghosts")
+    if gh:
+        en = gh.get("end", {})
+        times = 1 + (1 if en.get("swap") else 0) + (1 if en.get("again", 0) > 0 else 0)
+        t += (gh.get("shot", {}).get("mul", 0.0) + en.get("mul", 0.0) * times) * gh["max"]
+        if gh.get("end_dash"):
+            t += gh["end_dash"]["mul"]
+    if s.get("hops"):
+        t += sum(s["hops"]["muls"])
+    st = s.get("stars")
+    if st:
+        t += st["pop"]["mul"] + st.get("flash", {}).get("mul", 0.0) + st.get("fall", {}).get("mul", 0.0)
+    ep = s.get("end_proj")
+    if ep:
+        t += ep["mul"] * (1 if ep.get("spread", 0) > 300 else ep.get("count", 1))
+    sw = s.get("sweep_pop")
+    if sw:
+        t += sw["mul"] * sw.get("max", 5)
+    wd = s.get("wind")
+    if wd:
+        nt = math.floor(s["time"] / s["tick"] + 1e-6)
+        ms = wd["muls"]
+        t += sum(ms[min(int(k * s["tick"] / wd["stage_t"]), 2)] for k in range(nt)) + wd["burst"]["muls"][-1]
+        tr = wd.get("trail")
+        if tr:
+            t += tr["mul"] * math.floor(tr["t"] / tr.get("tick", 0.5) + 1e-6)
+    return t
 
 
 def one_sum(s):
@@ -128,6 +167,8 @@ def one_sum(s):
         if s.get("stack_k"):
             pass
         n = s.get("count", 1)
+        if s.get("spread", 0) > 300:   # 둘레 사방으로 흩는 살(성좌 난사 330°): 한 적에 한 발(소나기 a 200°는 부채꼴이라 다 셈)
+            n = 1
         if s.get("seek_spread"):   # 별찌: 한 적에 max발까지(한 별 = 모두)
             sp = s["seek_spread"]
             n = n if sp.get("one") else min(n, sp.get("max", 3))
@@ -135,15 +176,17 @@ def one_sum(s):
     if sh == "zone":
         if s.get("snap"):
             sp = s["snap"]
-            t = sp.get("mul", 1.0)
+            t = sp.get("mul", 1.0) * s.get("n_ref", 1) * (2 if sp.get("revive") else 1)   # 고리로 깐 문양: 한 적이 n_ref개 · 다시 켜지면 두 번
+            if s.get("rewind"):
+                t += s["rewind"]["mul"]
             if sp.get("linger"):
                 lg = sp["linger"]
                 t += lg["mul"] * math.floor(lg["t"] / lg["tick"] + 1e-6)
             if sp.get("then"):   # 하늘 매듭: 띄운 뒤 꿰뚫는 빛 화살
                 t += sp["then"].get("mul", 1.0)
             return t
-        t = 0.0
-        if s.get("tick", 0) > 0 and s.get("mul", 0) > 0:
+        t = hx_zone_sum(s)
+        if s.get("tick", 0) > 0 and s.get("mul", 0) > 0 and not s.get("wind"):
             t += s["mul"] * math.floor(min(s["time"], s.get("burn", s["time"])) / s["tick"] + 1e-6)
         if s.get("strings"):   # 하늘을 매는 시위: 쏠 때 떨림 max번 + 스스로 우는 줄 + 튕김 + 마지막 활(한 떨림에 한 적은 한 번)
             sg = s["strings"]
@@ -886,10 +929,11 @@ F["mage.siltarae", "shadow"] = {"delay": 0.5}
 
 
 # ---- 새 무기 아홉(검과 방패 g1.3.326~): 스펙은 evo_nine.py
-from evo_nine import add_sns, add_ga, add_da  # noqa: E402
+from evo_nine import add_sns, add_ga, add_da, add_hx  # noqa: E402
 add_sns(S, F, P)
 add_ga(S, F, P)
 add_da(S, F, P)
+add_hx(S, F, P)
 
 
 # ------------------------------------------------------------------ 짓기

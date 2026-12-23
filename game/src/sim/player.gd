@@ -179,6 +179,7 @@ var skill_strike: int = -1          ## 이번 칸이 판정 순간이면 판정 
 var skill_strike_more: Array[int] = []   ## 같은 칸에 겹친 판정(같은 t의 판정이 둘 이상 — 예전엔 마지막 것만 나갔다, 대일몰 본 폭발이 빠짐)
 var cast_n: int = 0                 ## 스킬을 쓴 횟수(g1.3.195 — World가 새로 쓴 것을 알아채 한 번 쓰기 기록을 새로 함)
 var cast_hits: int = 0              ## 이번에 쓴 스킬이 맞힌 수(World가 셈) — 늘어남(소나기 b2·도리깨 b2)이 읽음
+var cast_kills: int = 0             ## 이번에 쓴 스킬로 쓰러뜨린 수(SkillMods가 셈) — extend.on = kill(꺼지지 않는 방아쇠)이 읽음
 var skill_ext: float = 0.0          ## 맞힌 만큼 늘어난 스킬 시간(초, def.extend)
 var cast_still := false             ## 서서 쏨(움직이지 않던 채로 씀 — 매눈 b 숨은 급소가 빨리 당김)
 var cast_recast := false            ## 이번 쓰기가 다시 쓰기(치달음 b·b2)인가
@@ -853,6 +854,7 @@ func _try_skill(cmd: PlayerCmd) -> bool:
 	skill_id = StringName(str(def.get("id", k)))
 	cast_n += 1
 	cast_hits = 0
+	cast_kills = 0
 	charge_t = 0.0
 	skill_ext = 0.0
 	spin_end_done = false
@@ -1129,7 +1131,8 @@ func skill_time(def: Dictionary) -> float:
 	if def.get("extend") is Dictionary:
 		var ex: Dictionary = def["extend"]
 		var need := int(ex.get("need", 1))
-		skill_ext = 0.0 if cast_hits < need else minf(float(ex.get("max", 0.5)), float(ex.get("per_hit", 0.1)) * float(cast_hits - need + 1))
+		var n := cast_kills if str(ex.get("on", "hit")) == "kill" else cast_hits   # on = kill: 쓰러뜨린 만큼(쌍탄 폭주 a2)
+		skill_ext = 0.0 if n < need else minf(float(ex.get("max", 0.5)), float(ex.get("per_hit", 0.1)) * float(n - need + 1))
 		t += skill_ext
 	return t
 

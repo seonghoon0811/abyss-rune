@@ -95,7 +95,14 @@ func _map(id: String, nm: String) -> Dictionary:
 	var lines: Array = []
 	var charge: bool = pl.skills[&"skill_w"].get("charge") is Dictionary
 	var recast: bool = pl.skills[&"skill_w"].get("recast") is Dictionary
-	for i in int(float(SECS.get(id, 3.0)) / w.dt):
+	var secs := float(SECS.get(id, 3.0))
+	if _evo != "":   # 진화가 늘인 시간(더 떠 있기·긴 잔상·두 번째 신호)까지 — 6초 넘는 장판(덫 15초 등)은 빼고 셈(g1.3.353)
+		var ed: Dictionary = pl.skills[&"skill_w"]
+		secs = maxf(secs, float(ed.get("time", 0.0)) + 0.6)
+		for s: Dictionary in ed.get("strikes", []):
+			if str(s.get("shape", "")) == "zone" and float(s.get("time", 0.0)) < 6.0:
+				secs = maxf(secs, float(s.get("t", 0.0)) + float(s.get("time", 0.0)) + 1.6)
+	for i in int(secs / w.dt):
 		if charge and w.time < 2.7:
 			c.holds[&"skill_w"] = true   # 누르고 버팀(불락의 성벽)·끝까지 당김
 		elif charge:
