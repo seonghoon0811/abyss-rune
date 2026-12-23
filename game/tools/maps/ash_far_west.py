@@ -19,7 +19,7 @@ START = (-575, -106)      # 새 캐릭터가 서는 자리: 등 뒤로 길을 �
 HEARTH = (-569.6, -102.4)  # 캐릭터를 고르는 모닥불(HearthStage). 카메라가 남동쪽에서 북서쪽을 보므로 등 뒤로 막힌 고개가 든다
 W_ = lambda w: dict(w=w)
 SIG = {
-    'pass': [[('rock_dark_a', 0, 0, 0, 1.2, 1.6), ('rubble_b', 2.6, 1.2, 40, None, 0)], [('rock_dark_b', 0, 0, 60, 1.2, 1.6), ('boulder_big', 2.6, .8, 0, .9, 1.2, W_(1.9))], [('strata_wall_a', 0, 0, 20, 1.6, 2.0)]],
+    'pass': [[('rock_dark_a', 0, 0, 0, 1.2, 1.6), ('rubble_b', 2.6, 1.2, 40, None, 0)], [('rock_dark_b', 0, 0, 60, 1.2, 1.6), ('boulder_big', 2.6, .8, 0, .9, 1.2, W_(1.9))], [('crag', 0, 0, 20, 1.6, 2.0)]],
     'inn': [[('st_house_stub', 0, 0, 0, 2.6, 2.4), ('barrel', 3.6, 1.2, 0, .45, 1.0, W_(.75))], [('hay_rot', 0, 0, 30, 1.1, 1.8, W_(2.6)), ('st_fence', 0, 2.6, 5, None, 0)], [('cart_wreck', 0, 0, 30, 1.5, 1.2), ('crate', 2.4, 1, 10, .5, .9, W_(.9))]],
     'dark': [[('town_lamp', 0, 0, 0, .35, 3.4), ('dead_tree_b', 3.2, 1.6, 0, .45, 6.0)], [('town_lamp', 0, 0, 90, .35, 3.4), ('stump', 2.2, 1.2, 0, None, 0)]],
     'cart': [[('sacks', 0, 0, 0, .6, .8), ('traveler_pack', 1.8, .8, 40, .6, .6)], [('cart_wreck', 0, 0, 60, 1.5, 1.2)], [('traveler_pack', 0, 0, 0, .6, .6), ('crate', 1.6, .6, 20, .5, .9, W_(.9))]],
@@ -112,8 +112,8 @@ def town(s):
 
 
 def clear_view(m):
-    """모닥불 앞(화면 아래쪽)에 선 키 큰 바위벽은 첫 장면을 가리므로 뺀다. 다 놓은 뒤에 빼야 다른 물건 자리가 안 바뀐다."""
-    m['props'] = [p for p in m['props'] if not (p['m'] == 'strata_wall_a' and Point(p['at'][:2]).distance(Point(HEARTH)) < 24)]
+    """모닥불 앞(화면 아래쪽)에 선 큰 바위는 첫 장면을 가리므로 뺀다. 다 놓은 뒤에 빼야 다른 물건 자리가 안 바뀐다."""
+    m['props'] = [p for p in m['props'] if not (p['m'] == 'crag' and Point(p['at'][:2]).distance(Point(HEARTH)) < 24)]
 
 
 def walkers(s):
