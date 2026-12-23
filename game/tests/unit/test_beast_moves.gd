@@ -1,7 +1,7 @@
 extends TestCase
 ## 짐승은 짐승답게 싸운다(g1.3.232, 성훈 님 12-22 「땅을 쾅 찍는 패턴이나 부채꼴 모양의 이상한 공격을 해, 컨셉도 안 맞아」).
 
-const NIDS := ["beast_howler", "beast_mane", "beast_hunger"]
+const NIDS := ["beast_howler", "beast_mane", "beast_hunger", "beast_barq", "beast_ear", "beast_reed", "beast_cliff", "beast_den", "beast_cinder", "beast_salt"]
 
 
 func _world() -> World:
@@ -29,7 +29,7 @@ func test_beasts_use_body_attacks() -> void:
 			var m: Dictionary = nd["moves"][mv]
 			for st: Dictionary in m["strikes"]:
 				check(str(st["shape"]) in ["circle", "line"], mv + ": 부채꼴·고리가 없다")
-				check(str(st["tell"]) == "body", mv + ": 몸으로 알린다")
+				check(str(st.get("tell", "")) == "body" or st.has("toss"), mv + ": 몸으로 알리거나 던진 것이 떨어진다")
 				check(str(st["shape"]) != "circle" or float(st["r"]) <= 1.6, mv + ": 닿는 자리는 몸 크기만")
 			for a: Array in m["anim"]:
 				check(lib.has_animation(str(a[1])), "%s: 동작 %s가 있다" % [mv, a[1]])
@@ -57,7 +57,23 @@ func test_field_beasts_get_own_moves() -> void:
 	check(n >= 1, "들판에 이름 있는 짐승이 있다(%d)" % n)
 
 
-## 셋 다 오래 싸우면 가진 기술을 모두 쓰고, 가만히 선 주인공을 문다.
+## 이름 있는 적은 세상에 한 자리씩만 선다(g1.3.481). 전에는 같은 엘다와 밤을 우는 것이 들판 여덟 곳에 되풀이됐다.
+func test_posts_are_unique() -> void:
+	var nd := default_data().section("named")
+	var seen := {}
+	for id: String in nd["posts"]:
+		var w := World.new(default_data(), 5, id)
+		var zones := {}
+		for z: Dictionary in w.map.zones:
+			zones[str(z["id"])] = true
+		for zone: String in nd["posts"][id]:
+			var nid := str(nd["posts"][id][zone])
+			check(zones.has(zone), "%s에 구역 %s가 있다" % [id, zone])
+			check((nd["foes"] as Dictionary).has(nid) and not seen.has(nid), "%s는 한 자리만" % nid)
+			seen[nid] = true
+
+
+## 오래 싸우면 가진 기술을 모두 쓰고, 가만히 선 주인공을 문다.
 func test_fights() -> void:
 	for nid: String in NIDS:
 		var w := _world()

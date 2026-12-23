@@ -1069,8 +1069,6 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"enemy_summoned":
 				if _ok("summon", 0.2):
 					play("enemy/summon", _wpos(e["pos"], 0.2))
-			&"player_pulled":
-				play("hero/pulled")
 			&"shot_fired":
 				var sk := _enemy(int(e.get("from", -1)))
 				var look: String = SHOT_LOOK.get(sk.kind, "orb") if sk != null else "orb"
