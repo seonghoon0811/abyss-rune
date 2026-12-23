@@ -46,7 +46,9 @@ def mat(name,col,rough,metal=0.0,bump=0.25,scale=60.0,sheen=0.0,emit=None):
     b.inputs['Base Color'].default_value=(*col,1); b.inputs['Roughness'].default_value=rough; b.inputs['Metallic'].default_value=metal
     tc=nt.nodes.new('ShaderNodeTexCoord'); nz=nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value=scale; nz.inputs['Detail'].default_value=6
     nt.links.new(tc.outputs['Object'],nz.inputs['Vector'])
-    bp=nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value=bump; bp.inputs['Distance'].default_value=0.002; nt.links.new(nz.outputs['Fac'],bp.inputs['Height']); nt.links.new(bp.outputs[0],b.inputs['Normal'])
+    wv=nt.nodes.new('ShaderNodeTexWave'); wv.inputs['Scale'].default_value=scale*4; wv.inputs['Distortion'].default_value=2; nt.links.new(tc.outputs['Object'],wv.inputs['Vector'])
+    mx_=nt.nodes.new('ShaderNodeMath'); mx_.operation='MULTIPLY_ADD'; mx_.inputs[1].default_value=0.35; nt.links.new(wv.outputs['Fac'],mx_.inputs[0]); nt.links.new(nz.outputs['Fac'],mx_.inputs[2])
+    bp=nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value=bump; bp.inputs['Distance'].default_value=0.002; nt.links.new(mx_.outputs[0],bp.inputs['Height']); nt.links.new(bp.outputs[0],b.inputs['Normal'])
     rr=nt.nodes.new('ShaderNodeMapRange'); rr.inputs[3].default_value=rough*0.8; rr.inputs[4].default_value=min(1,rough*1.2); nt.links.new(nz.outputs['Fac'],rr.inputs[0]); nt.links.new(rr.outputs[0],b.inputs['Roughness'])
     if emit: b.inputs['Emission Color'].default_value=(*emit,1); b.inputs['Emission Strength'].default_value=6.0
     return m
@@ -111,7 +113,8 @@ for sgn in (1,-1):
 glove=(dom==ci['hand'])|((dom==ci['lowerarm'])&(np.abs(CO[:,0])>np.quantile(np.abs(CO[dom==ci['lowerarm'],0]),0.80)))
 ob_g=piece('W_gloves',glove,0.0025,0.0015,M_GLOVE,smooth=0)
 coat=((dom==ci['torso'])&(Z>z_waist-0.06))|(dom==ci['upperarm'])|((dom==ci['lowerarm'])&(np.abs(CO[:,0])<np.quantile(np.abs(CO[dom==ci['lowerarm'],0]),0.86)))
-ob_c=piece('W_coat',coat,P['COFF'],0.004,M_COAT,smooth=6)
+ob_c=piece('W_coat',coat,P['COFF'],0.004,M_COAT,smooth=0)
+ls=ob_c.modifiers.new('ls','LAPLACIANSMOOTH'); ls.iterations=int(P.get('CSM',25)); ls.lambda_factor=0.6; ls.use_volume_preserve=True; ob_c.modifiers.move(len(ob_c.modifiers)-1,0)
 # ---------- 외투 자락(허리 아래) ----------
 rng=np.random.default_rng(int(P['SEED']))
 sel=(Z>z_waist-0.03)&(Z<z_waist+0.03)&(dom==ci['torso'])
@@ -128,7 +131,7 @@ for k in range(NR+1):
     ax=wrx+(rx-wrx)*min(1,th_hip)+P['FLARE']*0.12*max(0,t-0.15)**1.2
     ay=wry+(ry-wry)*min(1,th_hip)+P['FLARE']*0.07*max(0,t-0.15)**1.2
     yc=wcy+(cy-wcy)*min(1,th_hip)
-    gap=math.radians(P['GAP']*min(1,t*3)+18*t)       # 앞 트임: 아래로 갈수록 넓게
+    gap=math.radians(P['GAP']+32*t**1.5)       # 앞 트임: 아래로 갈수록 넓게
     gb=math.radians(P['GAPB'])*max(0,(t-0.35)/0.65)    # 뒤 트임: 엉덩이 아래부터
     row=[]
     for j in range(NT+1):
@@ -157,16 +160,20 @@ for f in bm.faces:
 ms=bpy.data.meshes.new('W_skirt'); bm.to_mesh(ms); bm.free()
 sk=bpy.data.objects.new('W_skirt',ms); bpy.context.scene.collection.objects.link(sk)
 for p in ms.polygons: p.use_smooth=True
-ms.materials.append(M_COAT); ms.materials.append(M_COAT_IN)
-so=sk.modifiers.new('so','SOLIDIFY'); so.thickness=0.005; so.offset=-1; so.material_offset=1; so.use_rim=True
+ms.materials.append(M_COAT); ms.materials.append(M_COAT_IN); ms.materials.append(M_BELT)
+for p_ in ms.polygons:
+    kk=p_.index//NT; jj=p_.index%NT
+    if kk>=NR-2 or jj<2 or jj>=NT-2: p_.material_index=2
+so=sk.modifiers.new('so','SOLIDIFY'); so.thickness=0.005; so.offset=-1; so.material_offset=1; so.material_offset_rim=2; so.use_rim=True
 s_=sk.modifiers.new('sub','SUBSURF'); s_.levels=1; s_.render_levels=1
 # 다리 안 뚫게: 다리 세로선과 겹치면 밖으로
 # ---------- 허리띠 ----------
-def ring(name,z,rx_,ry_,yc_,w,th,m,n=96):
+def ring(name,z,rx_,ry_,yc_,w,th,m,n=96,flare=0.0,yb=None):
     bm=bmesh.new(); r0=[];r1=[]
     for j in range(n):
         t=2*math.pi*j/n; x=math.sin(t)*rx_; y=yc_-math.cos(t)*ry_
-        r0.append(bm.verts.new((x,y,z-w/2))); r1.append(bm.verts.new((x,y,z+w/2)))
+        xb=math.sin(t)*(rx_+flare); ybb=(yc_ if yb is None else yb)-math.cos(t)*(ry_+flare*0.8)
+        r0.append(bm.verts.new((xb,ybb,z-w/2))); r1.append(bm.verts.new((x,y,z+w/2)))
     for j in range(n): bm.faces.new((r0[j],r0[(j+1)%n],r1[(j+1)%n],r1[j]))
     mm=bpy.data.meshes.new(name); bm.to_mesh(mm); bm.free(); o=bpy.data.objects.new(name,mm); bpy.context.scene.collection.objects.link(o)
     for p in mm.polygons: p.use_smooth=True
@@ -188,6 +195,10 @@ for k in range(41):
     if m_.sum()==0: continue
     i=np.nonzero(m_)[0][CO[m_,1].argmin()]
     pts.append(Vector(CO[i])+Vector(NO[i])*(P['COFF']+0.010))
+import copy
+for _ in range(6):
+    pts=[pts[0]]+[(pts[i-1]+pts[i]*2+pts[i+1])/4 for i in range(1,len(pts)-1)]+[pts[-1]]
+pts=[p+Vector((0,-0.006,0)) for p in pts]
 bm=bmesh.new(); prev=None
 for k,p in enumerate(pts):
     tg=(pts[min(k+1,len(pts)-1)]-pts[max(k-1,0)]).normalized(); sd=tg.cross(Vector((0,-1,0))).normalized()*0.019
@@ -203,18 +214,19 @@ for k in range(5):
     bpy.ops.mesh.primitive_uv_sphere_add(segments=12,ring_count=8,radius=0.0065,location=p+Vector((0,-0.0075,0))); e1=bpy.context.object; e1.name=f'W_ember{k}'; e1.scale=(1,0.5,1); e1.data.materials.append(M_EMBER if k<3 else M_ALLOY)
 # ---------- 선 깃 ----------
 _fm=[o for o in bpy.data.objects if o.type=='MESH' and o.name.startswith('FaceMesh')][0]
-_F=np.array([_fm.matrix_world@v.co for v in _fm.data.vertices]); nk=_F[(_F[:,2]>z_neck+0.02)&(_F[:,2]<z_neck+0.05)&(np.abs(_F[:,0])<0.09)]
+_F=np.array([_fm.matrix_world@v.co for v in _fm.data.vertices]); nk=_F[(_F[:,2]>z_neck+0.04)&(_F[:,2]<z_neck+0.07)&(np.abs(_F[:,0])<0.065)]
 ncy=nk[:,1].mean(); nrx=np.abs(nk[:,0]).max()+0.016; nry=(nk[:,1].max()-nk[:,1].min())/2+0.016
-c=ring('W_collar',z_neck+0.012,nrx+0.004,nry+0.004,ncy,0.055,0.004,M_COAT,n=96)
+c=ring('W_collar',z_neck+0.02,nrx+0.006,nry+0.006,ncy,0.075,0.004,M_COAT,n=96,flare=0.05,yb=ncy+0.005)
+s_=c.modifiers.new('sub','SUBSURF'); s_.levels=2
 fm=[o for o in bpy.data.objects if o.type=='MESH' and o.name.startswith('FaceMesh')][0]
 bmf=bmesh.new(); bmf.from_mesh(fm.data); fmw=fm.matrix_world
-bmesh.ops.delete(bmf,geom=[f for f in bmf.faces if (fmw@f.calc_center_median()).z<z_neck-0.035],context='FACES'); bmf.to_mesh(fm.data); bmf.free()
+bmesh.ops.delete(bmf,geom=[f for f in bmf.faces if (lambda c_:(c_.z<z_neck-0.035) or (abs(c_.x)>0.07 and c_.z<z_neck+0.035))(fmw@f.calc_center_median())],context='FACES'); bmf.to_mesh(fm.data); bmf.free()
 # 앞 여밈 띠(깃~허리띠)
 fr=[i for i in range(NV) if dom[i]==ci['torso'] and abs(CO[i,0])<0.006 and CO[i,1]<cy and z_waist<CO[i,2]<z_neck]
 fr=sorted(fr,key=lambda i:CO[i,2])
 bm=bmesh.new(); prev=None
 for i in fr[::2]:
-    p=Vector(CO[i])+Vector(NO[i])*(P['COFF']+0.0045); v0=bm.verts.new(p+Vector((-0.012,0,0))); v1=bm.verts.new(p+Vector((0.012,0,0)))
+    p=Vector(CO[i])+Vector(NO[i])*(P['COFF']+0.012); v0=bm.verts.new(p+Vector((-0.012,0,0))); v1=bm.verts.new(p+Vector((0.012,0,0)))
     if prev: bm.faces.new((prev[0],prev[1],v1,v0))
     prev=(v0,v1)
 mf_=bpy.data.meshes.new('W_placket'); bm.to_mesh(mf_); bm.free(); pl=bpy.data.objects.new('W_placket',mf_); bpy.context.scene.collection.objects.link(pl); mf_.materials.append(M_BELT)

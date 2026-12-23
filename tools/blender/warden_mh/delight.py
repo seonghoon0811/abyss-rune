@@ -15,4 +15,15 @@ for idx in ([33,133,159,145,160,144,158,153,157,154,173,155,246,7],[263,362,386,
     cv2.ellipse(m,tuple(int(v) for v in c),tuple(int(v) for v in r),0,0,360,1,-1)
 m=cv2.GaussianBlur(m,(0,0),8)[...,None]
 g=J.mean(2,keepdims=True); J=J*(1-0.45*m)+g*(0.45*m)
+# BROWTHIN: 눈썹(눈 위 띠)의 어두운 부분을 깎아 가늘고 옅게
+import os
+bt=int(os.environ.get('BROWTHIN','0'))
+if bt:
+    bm_=np.zeros(Y.shape,np.float32)
+    for idx in ([70,63,105,66,107,46,53,52,65,55],[300,293,334,296,336,276,283,282,295,285]):
+        p=L[idx]; c=p.mean(0); r=np.abs(p-c).max(0)*np.array([1.25,2.2])
+        cv2.ellipse(bm_,tuple(int(v) for v in c),tuple(int(v) for v in r),0,0,360,1,-1)
+    bm_=cv2.GaussianBlur(bm_,(0,0),5)[...,None]
+    Jd=cv2.dilate(J,np.ones((bt,bt),np.uint8))   # 밝은 쪽이 번짐 = 어두운 털이 가늘어짐
+    J=J*(1-bm_)+(0.55*Jd+0.45*J)*bm_
 cv2.imwrite(out,np.clip(J,0,255).astype(np.uint8)); print('skin',skin,'Yc',Yc)
