@@ -387,6 +387,33 @@ func test_weapon_hits_and_hurt_kinds() -> void:
 	sd.queue_free()
 
 
+## 소리가 없던 소식들(g1.3.429): 표의 소리가 다 있고, 게임이 내는 소식 가운데 표에도 match에도 없는 것이 남지 않는다
+## (일부러 소리를 안 내는 소식은 SILENT_OK에 이유와 함께).
+const SILENT_OK := ["enemies_spawned", "enemy_say", "enemy_windup", "exit_near", "flag_set", "places_changed", "loot_gone",
+	"quest_line_end", "arena_reset", "horde_end", "beam_tick"]   # beam_tick = 빛줄기 켜진 동안 매 칸(켜짐·꺼짐 소리가 따로)
+
+
+func test_every_event_has_a_sound() -> void:
+	var w := World.new(default_data(), 1)
+	var sd := _director(w)
+	for k: StringName in SoundDirector.EVENT_SND:
+		check(sd.has_sound(str(SoundDirector.EVENT_SND[k][0])), "소식 %s → %s" % [k, SoundDirector.EVENT_SND[k][0]])
+	var src := FileAccess.get_file_as_string("res://src/audio/sound_director.gd")
+	var pushed := {}
+	var re := RegEx.create_from_string('events\\.push\\(&"([a-z_0-9]+)"')
+	for dir: String in ["res://src/sim", "res://src/app", "res://src/view"]:
+		for f: String in DirAccess.get_files_at(dir):
+			if f.ends_with(".gd"):
+				for m: RegExMatch in re.search_all(FileAccess.get_file_as_string(dir + "/" + f)):
+					pushed[m.get_string(1)] = true
+	var missing: Array = []
+	for k: String in pushed:
+		if not SoundDirector.EVENT_SND.has(StringName(k)) and src.find('&"%s"' % k) < 0 and not SILENT_OK.has(k):
+			missing.append(k)
+	check(missing.is_empty(), "소리 없는 소식: %s" % [missing])
+	sd.queue_free()
+
+
 ## 보스·이름 있는 적의 기술(g1.3.314·315·376): 빌린 소리(MOVE_LIKE) 없이 제 소리가 있고, 박자를 맞춰 구운 것은 마지막 판정 시각까지 닿는다
 ## (tools/audio/r_bossrule.py가 balance 판정 박자를 읽어 굽는다 — 박자를 바꾸면 build.py --only boss/move_ 로 다시 구울 것).
 func test_boss_moves_have_own_timed_sounds() -> void:

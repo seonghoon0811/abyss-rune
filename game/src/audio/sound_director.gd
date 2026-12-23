@@ -724,11 +724,91 @@ func vo(what: String, cls: String = "") -> String:
 	return "hero/%s/f/%s" % [c, what] if gender() == "f" else "hero/%s/%s" % [c, what]
 
 
+## 표로 처리하는 소식(g1.3.429): 소식 → [소리 이름, 같은 소식 최소 간격(초), 크기 dB]. 자리는 소식의 pos·at·to·from·pts[0]·path[0] 순으로 찾고,
+## 없으면 화면 소리. 퀘스트·무기 바꾸기·룬 변형·패시브 발동·던전 규칙·망루 등 소리가 없던 소식들(tools/audio/r_events.py).
+const EVENT_SND := {
+	&"quest_step": ["ui/quest_step", 0.5, 0.0], &"quest_done": ["ui/quest_done", 0.5, 0.0], &"quest_paid": ["ui/quest_paid", 0.5, 0.0],
+	&"quest_line": ["ui/quest_line", 1.5, 0.0], &"glyph_gained": ["ui/glyph_gained", 0.5, 0.0],
+	&"threshold_zone": ["ui/threshold_warn", 3.0, 0.0], &"threshold_exit": ["ui/threshold_clear", 3.0, 0.0],
+	&"rune_lit": ["ui/rune_lit", 0.1, 0.0], &"kindle_step": ["ui/kindle_step", 0.5, 0.0], &"kindle_banked": ["ui/kindle_bank", 0.5, 0.0],
+	&"prologue_done": ["music/sting_discover", 1.0, 0.0],
+	&"weapon_swap_start": ["hero/weapon_swap", 0.3, 0.0], &"weapon_changed": ["hero/weapon_ready", 0.3, 0.0],
+	&"weapon_swap_cut": ["hero/weapon_swap_cut", 0.3, 0.0],
+	&"freeze": ["mod/freeze", 0.15, 0.0], &"frost_burst": ["mod/frost_burst", 0.15, 0.0], &"ice_ring": ["mod/ice_ring", 0.3, 0.0],
+	&"shatter": ["mod/shatter", 0.12, 0.0], &"melt_burst": ["mod/melt_burst", 0.2, 0.0], &"root_burst": ["mod/root_burst", 0.2, 0.0],
+	&"thorn_spread": ["mod/thorn", 0.25, 0.0], &"bind": ["mod/bind", 0.2, 0.0], &"net_spread": ["mod/net", 0.3, 0.0],
+	&"mark_burst": ["mod/mark_burst", 0.12, 0.0], &"mark_spread": ["mod/mark_spread", 0.2, 0.0], &"wound_burst": ["mod/wound_burst", 0.15, 0.0],
+	&"weaken": ["mod/weaken", 0.4, 0.0], &"ember_refund": ["mod/refund", 0.3, 0.0], &"rune_refund": ["mod/refund", 0.3, 0.0],
+	&"ember_burst": ["mod/ember_burst", 0.15, 0.0], &"star_pop": ["mod/star_pop", 0.1, 0.0], &"stars_fall": ["mod/stars_fall", 0.3, 0.0],
+	&"grenade_chain": ["mod/grenade", 0.12, 0.0], &"trap_chain": ["mod/trap_snap", 0.15, 0.0], &"trap_revive": ["mod/trap_set", 0.3, 0.0],
+	&"sweep_mark": ["mod/sweep_mark", 0.3, 0.0], &"petal": ["mod/petal", 0.12, 0.0], &"light_jump": ["mod/light_jump", 0.1, 0.0],
+	&"kill_split": ["mod/split", 0.2, 0.0], &"kill_turn": ["mod/turn", 0.2, 0.0], &"skill_link": ["mod/link", 0.25, 0.0],
+	&"fire_link": ["mod/fire_link", 0.2, 0.0], &"orbit_on": ["mod/orbit_on", 0.5, 0.0], &"orbit_end": ["mod/orbit_end", 0.5, 0.0],
+	&"ring_wave": ["mod/ring_wave", 0.2, 0.0], &"wall_add": ["mod/wall_up", 0.3, 0.0], &"wall_block": ["mod/wall_block", 0.12, 0.0],
+	&"proj_seek": ["mod/proj_turn", 0.2, 0.0], &"proj_turn": ["mod/proj_turn", 0.2, 0.0], &"proj_hold": ["mod/proj_hold", 0.4, 0.0],
+	&"proj_grind": ["mod/proj_grind", 0.4, 0.0], &"proj_retrace": ["mod/proj_retrace", 0.3, 0.0], &"pulse_set": ["mod/pulse_set", 0.3, 0.0],
+	&"wind_stage": ["mod/wind_stage", 0.4, 0.0], &"ghost_drop": ["mod/ghost_drop", 0.3, 0.0], &"ghost_swap": ["mod/ghost_swap", 0.3, 0.0],
+	&"ghost_volley": ["mod/ghost_volley", 0.3, 0.0], &"glyph_chain": ["mod/glyph", 0.15, 0.0], &"glyph_hop": ["mod/glyph", 0.15, 0.0],
+	&"glyph_jolt": ["mod/glyph", 0.15, 0.0], &"glyph_stack": ["mod/glyph", 0.15, 0.0], &"glyph_array": ["mod/glyph_array", 0.4, 0.0],
+	&"letters_write": ["mod/letters_write", 0.3, 0.0], &"sentence_on": ["mod/sentence_on", 0.5, 0.0], &"sentence_grow": ["mod/sentence_grow", 0.15, 0.0],
+	&"sentence_end": ["mod/sentence_end", 0.4, 0.0], &"lanterns_up": ["mod/lanterns_up", 0.5, 0.0], &"beam_on": ["mod/beam_on", 0.3, 0.0],
+	&"beam_off": ["mod/beam_off", 0.3, 0.0], &"tower_sweep": ["mod/tower_sweep", 0.5, 0.0], &"catch_shots": ["mod/catch", 0.12, 0.0],
+	&"unique_proc": ["mod/unique", 0.4, 0.0],
+	&"tree_burst": ["mod/tree_burst", 0.3, 0.0], &"tree_shock": ["mod/tree_shock", 0.3, 0.0], &"tree_arc": ["mod/tree_shock", 0.3, 0.0],
+	&"tree_fire": ["mod/tree_fire", 0.5, 0.0], &"tree_color": ["mod/tree_burst", 0.3, 0.0], &"tree_push": ["mod/tree_push", 0.4, 0.0],
+	&"tree_empty": ["mod/tree_burst", 0.4, -2.0], &"tree_feast": ["mod/tree_heal", 0.6, 0.0], &"tree_spree": ["mod/tree_tick", 0.6, 0.0],
+	&"tree_cheat": ["mod/tree_tick", 0.6, 0.0], &"tree_free": ["mod/tree_tick", 0.6, 0.0], &"tree_twin": ["mod/tree_tick", 0.6, 0.0],
+	&"tree_echo": ["mod/tree_tick", 0.6, 0.0], &"tree_linger": ["mod/tree_tick", 0.6, 0.0], &"tree_dodge_cut": ["mod/tree_cut", 0.4, 0.0],
+	&"tree_dodge_storm": ["mod/tree_push", 0.4, 0.0],
+	&"bell_warn": ["world/bell_warn", 2.0, 0.0], &"bell_bow": ["world/bell_bow", 3.0, 0.0], &"coffin_open": ["world/coffin_open", 0.4, 0.0],
+	&"crypt_quiet": ["world/crypt_quiet", 3.0, 0.0], &"law_beam_warn": ["world/law_warn", 0.6, 0.0], &"law_red_warn": ["world/law_warn", 0.6, 0.0],
+	&"law_edict_soon": ["world/law_edict", 2.0, 0.0], &"law_shadow_kept": ["world/law_shadow", 1.0, 0.0],
+	&"crack_spread": ["world/crack_spread", 0.4, 0.0], &"rune_break": ["world/rune_break", 0.15, 0.0], &"light_trail": ["world/light_trail", 2.0, 0.0],
+	&"edge_fall": ["boss/edge_fall", 1.0, 0.0], &"slab_drop": ["boss/slab_drop", 0.3, 0.0], &"frame_down": ["boss/frame_down", 0.5, 0.0],
+	&"cover_hit": ["boss/cover_hit", 0.15, 0.0], &"cover_down": ["boss/cover_down", 0.5, 0.0], &"wax_hard": ["boss/wax_hard", 0.5, 0.0],
+	&"lamp_spill": ["boss/lamp_spill", 0.5, 0.0], &"leaf_set": ["boss/leaf_set", 0.5, 0.0], &"arena_done": ["boss/arena_done", 2.0, 0.0],
+	&"plan_cut": ["boss/plan_cut", 0.5, 0.0], &"boss_away": ["boss/away", 2.0, 0.0],
+	&"foe_signal": ["enemy/foe_signal", 3.0, 0.0], &"beast_dusk": ["enemy/beast_dusk", 10.0, 0.0], &"beast_eyes": ["enemy/beast_eyes", 4.0, 0.0],
+	&"beast_gorge": ["enemy/beast_gorge", 2.0, 0.0], &"beast_growl": ["enemy/beast_alpha/vo_idle", 2.0, 0.0],
+	&"enemy_rise": ["enemy/rise", 0.2, 0.0], &"thrall_loose": ["interact/cage_break", 0.3, 0.0], &"feud_hit": ["hit/blade_flesh", 0.15, -4.0],
+	&"kindle_elite": ["tell/named", 2.0, 0.0], &"fall": ["enemy/collapse", 0.15, 0.0],
+	&"watch_called": ["world/watch_horn", 3.0, 0.0], &"watch_warn": ["world/watch_warn", 3.0, 0.0], &"watch_fell": ["world/watch_fell", 0.5, 0.0],
+	&"watch_settled": ["world/watch_settled", 3.0, 0.0], &"watch_tangle": ["world/watch_tangle", 1.0, 0.0], &"watch_truce": ["world/watch_truce", 3.0, 0.0],
+	&"horde_hush": ["world/horde_hush", 3.0, 0.0], &"lamp_pool": ["hero/lamp_pool", 0.5, 0.0], &"lamp_push": ["hero/lamp_push", 0.4, 0.0],
+}
+
+
+func _event_pos(e: Dictionary) -> Variant:
+	for key: String in ["pos", "at", "to", "from", "center"]:
+		var v: Variant = e.get(key)
+		if v is Vector2:
+			return v
+	for key: String in ["pts", "path"]:
+		var a: Variant = e.get(key)
+		if a is Array and not (a as Array).is_empty() and (a as Array)[0] is Vector2:
+			return (a as Array)[0]
+	return null
+
+
+func _on_table_event(k: StringName, e: Dictionary) -> void:
+	var row: Array = EVENT_SND[k]
+	if not _ok("ev_" + str(k), float(row[1])):
+		return
+	var p: Variant = _event_pos(e)
+	if p != null:
+		play(str(row[0]), _wpos(p, 1.0), float(row[2]))
+	else:
+		play(str(row[0]), Vector3.INF, float(row[2]))
+
+
 func on_events(list: Array[Dictionary]) -> void:
 	if world == null or bank.is_empty():
 		return
 	for e in list:
 		var k: StringName = e["kind"]
+		if EVENT_SND.has(k):
+			_on_table_event(k, e)
+			continue
 		match k:
 			&"map_loaded":
 				_abyss_still = false
