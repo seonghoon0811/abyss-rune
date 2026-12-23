@@ -1758,6 +1758,7 @@ func _rebuild_map() -> void:
 		# 빛은 하늘 틈 빛 기둥(스폿)·불·자연 발광만
 		_sky_light.light_energy = 0.0
 		_sky_light.light_volumetric_fog_energy = 0.0
+	_body_light.light_energy = BODY_UNDER if dungeon or world.map.theme == "under" else BODY_FIELD
 	# 내 등불: 들판만 키운다. 지하는 예전 세기·범위(바탕색이 밝아진 만큼 이미 더 밝다 — 3배면 방 전체가 베이지로 떴다)
 	# g1.3.83: 등불이 허리(결정 높이 약 0.8m)로 내려와 가까운 바닥이 세게 밝아진다 → 세기는 낮추고, 들판 범위는 '내 둘레 작은 빛무리'로
 	_lantern.light_energy = 2.4 * Graphics.light_gain() * LANTERN_DUNGEON_K if dungeon else \
@@ -1893,6 +1894,14 @@ const MOON_SHADOW_OPACITY := 0.8   ## g1.3.196: 0.6 → 0.8(몸·담 그림자�
 const MOON_SHADOW_BLUR := 2.5
 const SKY_FOG_FIELD := 1.0   ## g1.3.83: 들판 하늘빛이 볼륨 안개를 비추는 세기(0.15 → 1.0) — 시안 b01·b01_s101의 잿빛 공기
 const MOON_DUNGEON := 0.1
+## 몸 빛(성훈 님 12-23 「몬스터가 다 검정으로 진하게 블러 처리 되어있잖아」): 지하엔 하늘빛이 없고 들판은 어두워, 내 등불 밖의 적은
+## 받는 빛이 하나도 없는 새까만 덩어리였다. 땅과 벽은 그대로 어둡게 두고 적과 사람의 몸(ACTOR_LAYER)만 비추는 그림자 없는 빛.
+## 카메라 왼쪽 위에서 와 보이는 면의 색을 살리고 오른쪽은 그늘로 남긴다(정면에서 비추면 납작해진다).
+const BODY_ROT := Vector3(-38.0, 5.0, 0.0)
+const BODY_COLOR := Color(0.86, 0.88, 0.92)
+const BODY_UNDER := 1.8   ## 지하 들판·던전·균열
+const BODY_FIELD := 1.6   ## 지상(남은 하늘빛이 있어 덜)
+var _body_light: DirectionalLight3D
 const MOON_COLOR := Color(0.72, 0.78, 0.88)   ## 남은 하늘빛 = 흐린 잿빛(파란 달빛 아님, 아트 규칙 0-5·0-6) — g1.3.83
 const MOON_ROT := Vector3(-35.0, 315.0, 0.0)   # 카메라(지도 +x+z 쪽 45°)에서 보아 왼쪽 뒤 → 그림자가 오른쪽으로 길게 보인다
 const FIRE_WHITE := Color(1.0, 0.84, 0.66)
@@ -2048,6 +2057,16 @@ func _build_environment() -> void:
 	_sky_light.shadow_opacity = MOON_SHADOW_OPACITY
 	_sky_light.shadow_blur = MOON_SHADOW_BLUR
 	add_child(_sky_light)
+
+	_body_light = DirectionalLight3D.new()
+	_body_light.rotation_degrees = BODY_ROT
+	_body_light.light_color = BODY_COLOR
+	_body_light.light_cull_mask = CharacterModel.ACTOR_LAYER | CharacterModel.HERO_LAYER
+	_body_light.light_specular = 0.25
+	_body_light.light_volumetric_fog_energy = 0.0
+	_body_light.shadow_enabled = false
+	_body_light.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+	add_child(_body_light)
 
 
 ## 화면 가장자리 어둠(덮개 한 장). HUD(층 1)보다 밑, 3D 화면보다 위.

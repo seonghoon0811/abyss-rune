@@ -35,7 +35,7 @@ var enemies: Array[Enemy] = []
 var active: Array[Enemy] = []
 var _active_t := 0
 const ACTIVE_R := 50.0       ## 화면에 그리는 거리(EnemyView.SHOW_DIST 42m)보다 넉넉히
-const ACTIVE_EVERY := 10
+const ACTIVE_EVERY := 10   ## 다친 보스는 멀어도 깨워 둔다: 방이 넓어져(12-23) 문 앞 쉼터가 50m를 넘으면 보스가 되찾지 않았다
 var hash := SpatialHash.new(2.0)
 const PATHS_PER_TICK := 3         ## 한 칸에 적이 길을 찾는 수(g1.3.196)
 var _paths_left: int = PATHS_PER_TICK
@@ -3756,6 +3756,7 @@ func _pick_active() -> void:
 	var c := player.pos
 	for e in enemies:
 		if e.state != Enemy.State.IDLE or e.pos.distance_squared_to(c) < ACTIVE_R * ACTIVE_R \
+				or (e.rank == "boss" and (e.hp < e.hp_max or e.phase > 1)) \
 				or (e.leader != null and e.leader.pos.distance_squared_to(c) < ACTIVE_R * ACTIVE_R):   # 앞 개체가 깨어 걸으면 따르는 개체도 깬다(g1.3.292)
 			active.append(e)
 		else:
