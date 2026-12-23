@@ -174,6 +174,21 @@ light('key',(cen.x-0.55,cen.y+FWD*0.75,cen.z+0.55),30,0.6)
 light('fill',(cen.x+0.7,cen.y+FWD*0.6,cen.z+0.0),4,1.2)
 light('rim',(cen.x+0.3,cen.y-FWD*0.8,cen.z+0.5),30,0.5)
 light('front',(cen.x+0.05,cen.y+FWD*1.0,cen.z+0.15),10,1.5)
+if __import__('os').environ.get('SELECT'):
+    import sys as _s; _s.path.insert(0,'/tmp/sty'); import select_shot as SS
+    if __import__('os').environ.get('OUTFIT'):
+        import outfit_shot as OS; hz=OS.build(sc, face, float((eL[2]+eR[2])/2), eL)
+    else: SS.build(sc, face, float((eL[2]+eR[2])/2), eL); hz=1.45
+    SS.stage(sc, cen)
+    sc.cycles.samples=int(argv[2]) if len(argv)>2 else 24
+    cam=bpy.data.cameras.new('c'); co=bpy.data.objects.new('c',cam); sc.collection.objects.link(co); sc.camera=co
+    for tag,res,lens,loc,tgt in (('sel',(900,1350),55,(1.25,-3.6,1.25),(0,0,0.98)),('selclose',(900,1100),70,(0.55,-1.9,hz+0.02),(0,0,hz-0.13)),('game',(1920,1080),'fov38',(-9.328,-9.328,19.740),(0,0,0.9))):
+        sc.render.resolution_x,sc.render.resolution_y=res
+        if lens=='fov38': cam.sensor_fit='VERTICAL'; cam.angle_y=math.radians(38)
+        else: cam.sensor_fit='AUTO'; cam.lens=lens
+        co.location=loc; co.rotation_euler=(Vector(tgt)-Vector(loc)).to_track_quat('-Z','Y').to_euler()
+        sc.render.filepath=f'{out}_{tag}.png'; bpy.ops.render.render(write_still=True)
+    raise SystemExit
 cam=bpy.data.cameras.new('c'); cam.lens=85; co=bpy.data.objects.new('c',cam); sc.collection.objects.link(co); sc.camera=co
 VIEWS=(('front',0),('34',35),('side',90)) if len(argv)<4 else tuple((v,{'front':0,'34':35,'side':90}[v]) for v in argv[3].split(','))
 for tag,ang in VIEWS:
