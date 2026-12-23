@@ -235,10 +235,65 @@ func test_favor_marks() -> void:
 		check(not bool(m["main"]), "%s 부탁은 작은 표시" % f["giver"])
 	check(n >= 2, "들판에 부탁 표시가 있다(%d)" % n)
 	check(str(_mark(w, "arin").get("kind", "")) == "new", "아린 = 느낌표")
-	w.talk_met["arin"] = true
-	check(str(_mark(w, "arin").get("kind", "")) == "doing", "들은 뒤 = 흐린 물음표")
+	w.set_flag("s03_ask")
+	check(_mark(w, "arin").is_empty() and str(_mark(w, "tamu").get("kind", "")) == "doing", "맡은 뒤 = 끝나는 사람(타무)에게 흐린 물음표")
+	w.set_flag("item_plate")
 	w.set_flag("q_s03")
-	check(_mark(w, "arin").is_empty(), "끝나면 사라짐")
+	check(str(_mark(w, "tamu").get("kind", "")) == "ready", "다 하면 밝은 물음표")
+	w.set_flag("s03_told")
+	check(_mark(w, "tamu").is_empty(), "끝나면 사라짐")
+
+
+## 부탁 아홉을 실제로 장면을 들어 가며 끝까지: 조건이 켜지면 그 사람 앞에서 장면이 나오고, 끝나고, 보상이 들어오고, 뒷이야기는 야영지에 다녀온 뒤.
+func test_favors_run_to_the_end() -> void:
+	var before := {"q_s01": ["m03_sat", "item_seed"], "q_s08": ["q_m02b"], "q_s07": ["q_m03"], "q_s06a": ["q_m04"], "q_s10a": ["q_m04"]}
+	var people_on := ["z8", "z9", "z10", "m03_free", "m03_in", "m03_sat"]   # 야영지에 와 있는 사람들
+	for f: Dictionary in default_data().quests["favors"]:
+		if not f.has("title"):
+			continue
+		var flag := str(f["flag"])
+		var w := World.new(default_data(), 1, str(f["map"]))
+		w.spawn_enabled = false
+		for sid: String in w.data.quests["scenes"]:   # 메인 이야기의 장면은 다 들은 셈
+			if (w.data.quests["quests"] as Dictionary).has(str(w.data.quests["scenes"][sid]["quest"])):
+				w.quests.said[sid] = true
+		w.quests.cur = ""
+		for k: String in people_on + (before.get(flag, []) as Array):
+			w.flags[k] = true
+		var g := w.player.growth
+		var had := g.shards
+		var bag := g.bag_size()
+		var cap := w.player.light_cap
+		if flag != "q_s01" and flag != "q_s22" and flag != "q_s02":
+			_stand(w, str(f["giver"]))
+			_run(w, 90.0)
+			check(w.flags.has(str(f["open"])), "%s: 앞에 서면 부탁을 듣는다" % flag)
+			check(not w.quests.favor_list().is_empty(), "%s: 맡은 부탁에 적힌다" % flag)
+		for st: Dictionary in f["steps"]:
+			var need := str(st["done"])
+			if need.begins_with("read:"):
+				w.records_read[need.substr(5)] = true
+			else:
+				w.set_flag(need.substr(5))
+		check(w.flags.has(flag) or w.quests.favor_state(f) == "ready", "%s: 할 일을 다 하면 돌아갈 차례" % flag)
+		_stand(w, str(f["end"]))
+		_run(w, 130.0)
+		check(w.flags.has(flag), "%s: 돌아가 말하면 끝난다" % flag)
+		check(w.quests.favor_state(f) == "", "%s: 목록에서 사라짐" % flag)
+		check(g.shards > had, "%s: 빛 조각을 받음" % flag)
+		check(g.bag_size() == bag + (5 if flag == "q_s01" else 0), "%s: 짐 칸 %d" % [flag, g.bag_size()])
+		check((w.player.light_cap > cap + 1.0) == (flag == "q_s02"), "%s: 숨등 %d" % [flag, roundi(w.player.light_cap)])
+		check(not w.flags.has("later:" + flag), "%s: 뒷이야기는 바로 안 나옴" % flag)
+		w.places.advance()
+		check(w.flags.has("later:" + flag), "%s: 야영지에 다녀오면 뒷이야기" % flag)
+		var w2 := World.new(default_data(), 1, str(f["map"]))
+		w2.load_state(w.save_state())
+		check(w2.player.growth.bag_size() == g.bag_size() and is_equal_approx(w2.player.light_cap, w.player.light_cap), "%s: 저장했다 열어도 남은 것이 그대로" % flag)
+
+
+func _stand(w: World, who: String) -> void:
+	w.player.pos = w.nav.nearest_walkable(w.quests.spot(who) + Vector2(0.9, 0.9), 3.0)
+	w.player.prev_pos = w.player.pos
 
 
 func test_save_and_catch_up() -> void:
@@ -575,7 +630,7 @@ func test_vault_door_locked_until_quest() -> void:
 	check(_of(_run(w2, 0.3), &"exit_used").size() == 1, "퀘스트를 마치면 열린다")
 
 
-## 1막 q_m02b 「대답하는 불」(g1.3.337): 문 → 왕의 다리 비석 → 봉화지기의 일지 → 오르반 → 불 둘 → 문지기가 온다.
+## 1막 q_m02b 「대답하는 불」(g1.3.345): 문 → 왕의 다리 비석 → 봉화지기의 일지 → 오르반 → 불 둘 → 문지기가 온다.
 func test_act1_beacon_quest() -> void:
 	World.spawn_default = true
 	var w := World.new(default_data(), 1, "ash_01")

@@ -113,6 +113,12 @@ static func draw_on(ci: CanvasItem, w: World, to_screen: Callable, seen: Callabl
 				continue
 			sp = _rim(ci, sp, c, lim, size, FLAME if main else Color(0.8, 0.88, 1.0))
 		draw_glyph(ci, sp, size, int(COL[kind]) + (0 if main else 3))
+	for at in w.quests.favor_spots():   # 맡은 부탁의 할 일 자리: 작은 흰빛 점(메인의 잿불보다 약하게)
+		var fp: Vector2 = to_screen.call(at)
+		if lim > 0.0 and fp.distance_to(c) > lim - 7.0:
+			continue
+		ci.draw_circle(fp, 4.6 * k, Color(0, 0, 0, 0.75))
+		ci.draw_circle(fp, 3.2 * k, Color(0.8, 0.88, 1.0))
 	if goal == Vector2.INF:
 		return
 	# 사람이 아닌 할 일 자리(등불·쓰러진 전령): 잿불 하나

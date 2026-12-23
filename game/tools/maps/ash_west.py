@@ -364,6 +364,10 @@ def north_south(s):
     s.find('f_rem2', 'remains', (9.6, -115), '길을 나선 전령', '길을 나선 전령',      # 등을 밝히면 빛 끝에 걸리는 자리(시트 12 첫30분_장면 fs_11)
            '편지 통은 비었고 봉인만 새것이다. 뜯은 사람이 다시 닫아 놓고 갔다. 통 안쪽에 급히 긁은 글씨. 「북쪽 숲이 저절로 빛난다. 등불도 없고 사람도 없다. 밝은데 하나도 따뜻하지 않다. 백성을 이리로 데려오면 안 된다.」',
            yaw=60, flag='item_dispatch')
+    s.find('w_rem_seed', 'remains', (50.9, -161.1), '밭둑에 쓰러진 농부', '씨앗 한 줌',
+           '씨앗 한 줌을 꼭 쥐고 있다. 반은 재가 됐다. 주머니 안쪽에 바늘로 글자를 수놓았다. 「봄보리. 물 많이 줄 것.」', yaw=70, flag='item_seed')
+    s.find('w_stele_plenty', 'stele', (200, -74), '풍요 비석', '풍요 비석 탁본',
+           '「해마다 첫 이삭을 이 돌 앞에 올린다. 등불이 닿는 땅에서 모두 배불리 먹기를.」 밑에 마른 이삭 한 묶음이 놓여 있다. 묶은 끈은 최근 것이다.', yaw=45)
     s.find('w_cache_north', 'cache', (104, -196), '밭둑 밑 씨앗 단지', yaw=30, look='cellar')
     s.farmstead((62, 91), 6, 'a')
     s.find('w_rem_south', 'remains', (22, 150), '남쪽 길의 이정표', '남쪽 길의 이정표',
@@ -660,7 +664,7 @@ def build(b, map_id='ash_01'):
         dict(id='camp', look='camp_gate', at=[0.9, -12], size=[2.6, 6.4], h=5, yaw=90, solid=False, name='잿불 야영지'),
         dict(id='camp_n', look='camp_gate', at=[-4.0, -27.6], size=[6.4, 2.6], h=5, yaw=180, solid=False, name='잿불 야영지 북문'),
         dict(id='camp_s', look='camp_gate', at=[-13.5, 1.6], size=[6.4, 2.6], h=5, yaw=0, solid=False, name='잿불 야영지 남문')]
-    # 「대답하는 불」(g1.3.337): 다리를 등지고 선 죽은 군사 열, 봉화를 보고 야영지에서 온 세 사람
+    # 「대답하는 불」(g1.3.345): 다리를 등지고 선 죽은 군사 열, 봉화를 보고 야영지에서 온 세 사람
     s.markers.append(dict(id='w_watchdead', type='reward', reward='watch', at=[516.0, -49.0], name='등진 병사들', faction='post', need='m02b_ask&!orban',
                           stand=dict(cols=5, gap=1.7, face=-20), mobs=[['garrison_husk', '']] * 10))
     s.props += b.outpost_npcs(POST)

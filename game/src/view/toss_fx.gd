@@ -59,7 +59,7 @@ func launch(eid: int, o: Dictionary, tail := Color(0.8, 0.76, 0.68, 0.6)) -> flo
 		it["dir"] = Vector3(dir.x, 0.0, dir.y)
 		it["end"] = way[-1].x + 0.15
 		it["rad"] = float(ts.get("rad", 0.55)) * size
-	if vfx != null and how == "arc":   # 날아가는 뒤로 띠(g1.3.354)
+	if vfx != null and how == "arc":   # 날아가는 뒤로 띠(g1.3.363)
 		it["rib"] = vfx.ribbon_begin(tail, 0.34 * size, 0.28)
 	_place(it)
 	_live.append(it)

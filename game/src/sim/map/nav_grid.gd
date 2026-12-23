@@ -10,7 +10,7 @@ extends RefCounted
 ## 같은 지도는 한 번만 굽고 재사용한다(_cache). 던전처럼 판마다 새로 짓는 지도는 MapDef가 바뀌므로 다시 굽는다.
 
 static var _cache: Dictionary = {}
-const KEEP := 6   ## 들고 있을 격자 수(g1.3.335). 지도마다 60~140MB라 다니는 대로 다 쥐면 스무 곳쯤에 2GB가 넘는다 → 가장 오래 안 쓴 것부터 놓는다
+const KEEP := 6   ## 들고 있을 격자 수(g1.3.340). 지도마다 60~140MB라 다니는 대로 다 쥐면 스무 곳쯤에 2GB가 넘는다 → 가장 오래 안 쓴 것부터 놓는다
 
 var cell: float = 0.5
 var clearance: float = 0.45
@@ -100,6 +100,11 @@ func _print_of(m: MapDef) -> int:
 		for s: MapShape in list:
 			v.append([s.kind, s.center, s.r, s.r0, s.rmin, s.rmax, s.half_w, s.pts])
 	return hash(v)
+
+
+## 이 격자를 구운 지도 모양의 지문(작은 지도 그림이 같은 지도인지 볼 때).
+func shape_print() -> int:
+	return _print
 
 
 func _load_baked(m: MapDef) -> bool:
@@ -623,11 +628,34 @@ func _center(c: Vector2i) -> void:
 ## 줄기가 얇은 담을 뚫고 갔으면(묶음 경계에 걸친 담) 그 담 둘레를 비싸게 매기고 다시 고른다. 매긴 값은 남아서 다음부터 바로 맞다.
 func _far_path(ca: Vector2i, cb: Vector2i, need: float) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
+	var from := _open_block(ca)
+	var to := _open_block(cb)
 	for i in 8:
 		out = [ca]
-		if _follow(out, _coarse.get_id_path(ca / COARSE, cb / COARSE, true), cb, need):
+		if _follow(out, _coarse.get_id_path(from, to, true), cb, need):
 			break
 	return out
+
+
+## 칸 c가 든 묶음. 좁은 틈이라 짚은 열여섯 곳이 다 막혀 '막힘'으로 적힌 묶음이면 둘레에서 촘촘한 길로 이어진 가장 가까운 열린 묶음
+## (g1.3.356: 그런 틈에 서면 먼 길을 통째로 못 찾았다).
+func _open_block(c: Vector2i) -> Vector2i:
+	var b := c / COARSE
+	if not _coarse.is_point_solid(b):
+		return b
+	var near: Array[Vector2i] = []
+	for y in range(-2, 3):
+		for x in range(-2, 3):
+			var n := b + Vector2i(x, y)
+			if _coarse.region.has_point(n) and not _coarse.is_point_solid(n):
+				near.append(n)
+	near.sort_custom(func(p: Vector2i, q: Vector2i) -> bool: return (p - b).length_squared() < (q - b).length_squared())
+	for n in near:
+		var goal := _open_cell(n)
+		var way := _window(c, goal).get_id_path(c, goal, true)
+		if way.size() < COARSE * 6 and not way.is_empty() and way[way.size() - 1] == goal:
+			return n
+	return b
 
 
 ## 줄기를 토막 내어 촘촘한 길로 이어 out에 붙인다. 이어지지 않는 토막을 만나면 그 자리를 비싸게 매기고 false.

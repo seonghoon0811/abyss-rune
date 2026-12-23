@@ -230,7 +230,7 @@ const KNOCK_DECAY := 14.0
 const SEQ_FLOOR := 0.08
 const SEQ_WAIT := 1.5              ## 차례표: 거리가 안 맞을 때 걸어서 맞춰 보는 시간(초)
 const LOOK_EVERY := 4             ## 앞길·시야를 몇 칸마다 다시 보나(g1.3.196: 매 칸 → 0.07초마다, 적마다 다른 칸에)
-const REPATH_MARCH := 30.0         ## 행진은 갈 자리가 안 움직이니 길을 자주 다시 찾지 않는다(g1.3.331)
+const REPATH_MARCH := 30.0         ## 행진은 갈 자리가 안 움직이니 길을 자주 다시 찾지 않는다(g1.3.336)
 const REPATH_BLOCKED := 0.1      ## 벽에 막혔을 때 길을 다시 찾기까지(예전엔 매 칸 찾아 무리가 벽에 붙으면 느렸다)
 const REPATH := 0.35             ## 설계서 4장: 적은 0.35초마다만 길을 다시 찾는다
 const REACH_SLACK := 0.15        ## 닿는 거리 여유(m): 몸 밀어내기에 조금 밀려도 다시 걷지 않게(타격 판정은 +0.25까지 닿음)
@@ -1485,7 +1485,7 @@ func _tick_move(dt: float, w: World) -> void:
 		_enter(State.CHASE)
 
 
-## 자리를 비웠다 돌아오기(away: [{by: sky·ground, out: [떠나기 시작, 사라짐], in: [나타남, 닿음], until, follow, h}], g1.3.353).
+## 자리를 비웠다 돌아오기(away: [{by: sky·ground, out: [떠나기 시작, 사라짐], in: [나타남, 닿음], until, follow, h}], g1.3.361).
 ## 사라진 동안 follow(m/초)로 상대를 따라가다 until에 자리를 굳힌다 — 판정 예고(on self)는 그 뒤에 나가므로 예고 자리와 내리는 자리가 같다.
 func _tick_away(t: float, dt: float, w: World) -> void:
 	var list: Array = move["away"]

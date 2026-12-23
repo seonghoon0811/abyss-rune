@@ -58,11 +58,14 @@ var offered := 0                ## 야영지 룬 횃불에 바친 잿불(빛 조
 var oaths: Array = []           ## 켠 맹세 id
 var bag: Array = []             ## 물건 칸. 물건 하나 = {id, kind, ...}(장비 구조는 3번 장비 작업)
 var flags: Dictionary = {}      ## 한 번뿐인 일(첫 룬 선물·첫 거점·첫 네임드·첫 보스 …)
+var perk_cap := 0.0   ## 끝낸 부탁이 남긴 숨등 담는 양 +비율(Settlements.refresh_perks가 조건에서 셈 — 저장하지 않음)
+var perk_bag := 0     ## 끝낸 부탁이 남긴 짐 칸
 var play_time := 0.0            ## 이 캐릭터로 논 시간(초)
 var equip: Dictionary = {}      ## 장비 칸(Gear.EQUIP_KEYS) → 장비(Gear 장비 사전). 빈 칸은 키 없음
 var next_uid := 1               ## 다음 장비 번호(떨굼마다 +1, 저장됨)
 var gear_cfg: Dictionary = {}   ## balance gear(Player가 넣음)
 var _gear_sum: Dictionary = {}  ## 낀 장비 능력치 합(끼우고 뺄 때 다시 셈)
+var _lamp_sum: Dictionary = {}  ## 숨등 심지(칸 "lamp") 접사 합 — 다른 장비 능력치와 섞지 않음(lamp_mods)
 
 
 func _init(growth_cfg: Dictionary = {}, cid: String = "berserker") -> void:
@@ -659,7 +662,7 @@ func kill_shards(rank: String) -> int:
 
 
 func bag_size() -> int:
-	return int(cfg.get("bag_size", 40))
+	return int(cfg.get("bag_size", 40)) + perk_bag
 
 
 func bag_add(item: Dictionary) -> bool:
@@ -733,9 +736,24 @@ func gear(stat: String) -> float:
 	return float(_gear_sum.get(stat, 0.0))
 
 
+## 숨등 심지(12-23 성훈 님 A안 — UI·UX 기획서 v2 「숨등 칸」): 장비 창 가운데 아래 칸 "lamp"에 낀 심지의 접사 합.
+## 키(값은 바탕 값에 더하는 몫): sip 한 번 붓는 양 · burst 바로 낫는 몫 · wait 다시 붓기 초 · gain_k 처치 담김 배(+) ·
+## trickle 1초에 저절로 · boon_t 직업 덤 초 · boon_rune 부을 때 룬빛 · boon_push 부을 때 둘레 적 밀침 세기 · boon_cleanse(아직 풀 것 없음) ·
+## pour_hurt 붓는 동안 받는 피해 +(대신 낫는 양 +, 유물) · low_full 생명이 낮을 때만 붓고 한꺼번에 나음(유물). 규칙 = Player.pour.
+func lamp_mods() -> Dictionary:
+	return _lamp_sum
+
+
+func lamp(stat: String) -> float:
+	return float(_lamp_sum.get(stat, 0.0))
+
+
 func _recount_gear() -> void:
 	_gear_sum = {}
+	_lamp_sum = Gear.stats_of(equip["lamp"]) if equip.get("lamp") is Dictionary else {}
 	for k: String in equip:
+		if k == "lamp":
+			continue
 		var st := Gear.stats_of(equip[k])
 		var ss := Gear.socket_stats(gear_cfg, equip[k])   # 박힌 룬석(g1.3.197)
 		for s: String in ss:

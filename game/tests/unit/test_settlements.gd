@@ -113,12 +113,10 @@ func test_vigil_done_and_failed() -> void:
 
 func test_quest_items_and_talk() -> void:
 	var w := _world()
-	var kael := w.data.person("kael")
-	w.talking = "kael"
-	check(w.read_topic("give") == "", "편지 통 없이는 건넬 수 없음")
 	w.set_flag("item_dispatch")
-	check(w.read_topic("give") != "" and w.flags.has("q_s22"), "건네면 풀림")
-	check(NpcTalk.greet(kael, w, "kael") != "", "푼 뒤 인사말")
+	check(not w.flags.has("q_s22"), "편지 통을 주운 것만으로는 안 풀림(건네는 장면 = test_quests)")
+	w.set_flag("q_s22")
+	check(NpcTalk.greet(w.data.person("kael"), w, "kael") != "", "푼 뒤 인사말")
 	for f: String in ["rub_1", "rub_2"]:
 		w.set_flag(f)
 	check(not w.flags.has("q_s21_ready"), "탁본 둘로는 모자람")
@@ -136,6 +134,9 @@ func test_every_condition_has_a_source() -> void:
 			made["%s.%d" % [q, i + 1]] = true
 	for sid: String in d.quests["scenes"]:   # 들은 이야기가 켜는 조건
 		made[str((d.quests["scenes"][sid] as Dictionary).get("set", ""))] = true
+	for f: Dictionary in d.quests["favors"]:   # 끝난 부탁은 야영지에 다녀오면 뒷이야기 조건을 켠다
+		if f.has("title"):
+			made["later:" + str(f["flag"])] = true
 	for g: String in d.settlements["all"]:
 		made[g] = true
 	for v: String in d.settlements["vigils"]:
@@ -148,6 +149,8 @@ func test_every_condition_has_a_source() -> void:
 		for mk in d.map(id).markers:
 			if str(mk.get("flag", "")) != "" and str(mk["type"]) != "settle":
 				made[str(mk["flag"])] = true
+			if str(mk.get("what", "")) == "cage":   # 부순 우리도 조건으로 읽힌다(World.happened)
+				made[str(mk["id"])] = true
 	for who: Variant in d.npcs:
 		for t: Dictionary in d.npcs[who]["topics"]:
 			if str(t.get("set", "")) != "":

@@ -61,3 +61,15 @@ func test_walk_over_and_back() -> void:
 	for e in w.enemies:
 		back = back or e.id == gone
 	check(not back, "쓰러뜨린 적은 다시 서지 않는다")
+
+
+## 좁은 틈에 서 있어도 먼 길을 찾는다(g1.3.356 — 그 자리의 2m 묶음이 '막힘'으로 적혀 길이 통째로 비던 것, 처음 1시간 봇이 찾음).
+func test_far_path_from_narrow_spot() -> void:
+	var d := default_data()
+	var m := d.map("ash_01")
+	var g := NavGrid.for_map(m, d.num("world.nav_cell"), d.num("world.clearance"))
+	var at := Vector2(21.5, 47.9)
+	check(g._coarse.is_point_solid(g.cell_of(at) / NavGrid.COARSE), "막힘으로 적힌 묶음에서 떠남(지도가 바뀌면 다른 틈으로)")
+	for pair: Array in [[at, Vector2(38.0, 189.0)], [Vector2(38.0, 189.0), at]]:
+		var p := g.find_path(pair[0], pair[1])
+		check(not p.is_empty() and p[p.size() - 1].distance_to(pair[1]) < 0.5, "%s → %s 끝까지 감(길점 %d)" % [pair[0], pair[1], p.size()])

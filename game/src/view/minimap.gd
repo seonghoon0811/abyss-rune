@@ -162,7 +162,64 @@ func adopt(id: String, base: Array) -> void:
 	_bases[id] = base
 
 
+## 큰 들판 한 장은 점마다 갈 수 있는지 재는 데만 10초가 넘어(g1.3.342), 걷기 격자처럼 tests/bake_nav.gd가 구워 둔 그림을 읽는다.
+## 지문이 다르면(지도나 격자가 바뀌었는데 안 구웠으면) 쓰지 않고 그 자리에서 그린다.
+static func baked_path(id: String) -> String:
+	return NavGrid.BAKED_DIR + id + "_mini.bin"
+
+
+## 그림을 정하는 것 전부의 지문: 걷기 격자의 지문 + 모양의 종류(길·샛길·소품) + 강 + 화소 크기.
+static func _print_of(m: MapDef, nav: NavGrid) -> int:
+	var v: Array = [1, RES, SMALL_BLOCK_M2, nav.shape_print(), nav.cell, m.bounds]
+	for list: Array in [m.areas, m.blocks]:
+		for s: MapShape in list:
+			v.append(s.look)
+	for rv in m.rivers:
+		v.append([rv["pts"], rv.get("w", 20.0)])
+	return hash(v)
+
+
+func _load_baked(m: MapDef, nav: NavGrid) -> Array:
+	if not FileAccess.file_exists(baked_path(m.id)):
+		return []
+	var f := FileAccess.open_compressed(baked_path(m.id), FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
+	if f == null or f.get_64() != _print_of(m, nav):
+		return []
+	var origin := Vector2(f.get_float(), f.get_float())
+	var w := f.get_32()
+	var h := f.get_32()
+	var px := f.get_buffer(w * h * 4)
+	if px.size() != w * h * 4:
+		return []
+	var base := Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, px)
+	return [base, origin, ImageTexture.create_from_image(base)]
+
+
+static func save_baked(m: MapDef, nav: NavGrid, base: Array) -> void:
+	var im: Image = base[0]
+	var at: Vector2 = base[1]
+	var f := FileAccess.open_compressed(baked_path(m.id), FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
+	f.store_64(_print_of(m, nav))
+	f.store_float(at.x)
+	f.store_float(at.y)
+	f.store_32(im.get_width())
+	f.store_32(im.get_height())
+	f.store_buffer(im.get_data())
+	f.close()
+
+
 func make_base(m: MapDef, nav: NavGrid = null) -> Array:
+	if nav == null and world != null:
+		nav = NavGrid.for_map(m, world.data.num("world.nav_cell"), world.data.num("world.clearance"))
+	if nav != null:
+		var got := _load_baked(m, nav)
+		if not got.is_empty():
+			return got
+	return draw_base(m, nav)
+
+
+## 그림을 처음부터 그린다. nav = 걷기 격자(없으면 갈 수 없는 곳을 지우지 않는다).
+static func draw_base(m: MapDef, nav: NavGrid) -> Array:
 	var box := m.bounds.grow(4.0)
 	var origin := box.position.floor()
 	var wpx := int(ceil(box.size.x * RES)) + 1
@@ -196,7 +253,7 @@ func make_base(m: MapDef, nav: NavGrid = null) -> Array:
 			for x in range(bp[k + 1], bp[k + 2] + 1):
 				if base.get_pixel(x, bp[k]).r > 0.5:
 					base.set_pixel(x, bp[k], Color(0.0, 0.0, 1.0, 1.0))
-	_carve_unreachable(m, base, origin, small, nav)
+	_carve_unreachable(base, origin, small, nav)
 	return [base, origin, ImageTexture.create_from_image(base)]
 
 
@@ -208,11 +265,9 @@ const REACH_PROBE: Array[Vector2] = [Vector2.ZERO, Vector2(0.5, 0), Vector2(-0.5
 	Vector2(0.36, 0.36), Vector2(-0.36, 0.36), Vector2(0.36, -0.36), Vector2(-0.36, -0.36)]
 
 
-func _carve_unreachable(m: MapDef, base: Image, origin: Vector2, small: Array[MapShape], nav: NavGrid) -> void:
-	if world == null:
-		return
+static func _carve_unreachable(base: Image, origin: Vector2, small: Array[MapShape], nav: NavGrid) -> void:
 	if nav == null:
-		nav = NavGrid.for_map(m, world.data.num("world.nav_cell"), world.data.num("world.clearance"))
+		return
 	var cell := 1.0 / RES
 	for y in base.get_height():
 		for x in base.get_width():

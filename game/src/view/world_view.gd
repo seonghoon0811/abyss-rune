@@ -42,7 +42,7 @@ var rift: RiftView                     ## 균열의 어미 싸움의 물건(목�
 var colossus: ColossusView             ## 거상 싸움의 물건(다음 할 일 판, g1.3.244)
 var gatekeeper: GatekeeperView         ## 묘역의 문지기 싸움의 물건(사슬·묘문·문, g1.3.241)
 var boss_fx: BossFx                    ## 보스 기술마다 다른 이펙트(g1.3.178: 뼈 창·넋 기둥·사슬·낙석·폭약·룬 빛줄기·촉수·결정)
-var body_fx: BodyFx                    ## 공격이 몸에서 나오는 모습: 모으기·지나간 자국·줄기·번쩍(g1.3.354)
+var body_fx: BodyFx                    ## 공격이 몸에서 나오는 모습: 모으기·지나간 자국·줄기·번쩍(g1.3.363)
 var shades: ShadeView                  ## 차례로 내닫는 분신(g1.3.355)
 var loot_view: LootView                ## 바닥에 떨어진 장비(g1.3.186)
 var hovered_loot := -1                 ## 커서 아래 바닥 장비 id(main이 명령에 넣는다)
@@ -180,16 +180,16 @@ func rebuild_player() -> void:
 	old.queue_free()
 
 
-## 불러오는 화면: 시작 지도의 3D 그림 + 모든 지도의 미니맵 그림을 짓는다. progress(0~1, 글).
+## 불러오는 화면: 시작 지도의 3D 그림 + 모든 지도의 미니맵 그림을 짓는다. progress(0~1).
 ## g1.1.10: 던전은 처음 들어갈 때 짓는다(불러오기 시간을 시작 지도만큼으로 — 디아블로·POE도 던전 입구에서 불러오기 화면).
 func prepare_maps(ids: Array, minimap: Minimap, progress: Callable) -> void:
-	progress.call(0.0, "지도")
+	progress.call(0.0)
 	await get_tree().process_frame
 	build_map(world.map.id)
 	for id: Variant in ids:
 		if str(id) == world.map.id or world.data.map(str(id)).markers_of("walk").is_empty():   # 이어진 큰 장은 다가갈 때(look_ahead)
 			minimap.prebuild(world.data.map(str(id)))
-	progress.call(1.0, "지도")
+	progress.call(1.0)
 	_rebuild_map()
 
 
@@ -302,7 +302,7 @@ func warmup(progress: Callable) -> void:
 	for l in _lights:
 		lights.append(l)
 	await w.run(player_view.position, lights, func(f: float) -> void:
-		progress.call(f, "그림 준비 %d/%d" % [roundi(f * n), n]))
+		progress.call(f))
 	await _warm_skinned()
 	fx.hide_warm()
 	skill_fx.hide_warm()
@@ -674,7 +674,7 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"horde_rise":   # 재 떼가 바닥에서 일어남(g1.3.211)
 				var hp: Vector2 = e["pos"]
 				vfx.sparks(Vector3(hp.x, 0.15, hp.y), Vector3.UP, Color(0.62, 0.6, 0.58), 7, 3.0, 60.0, 0.5, 0.35, 5.0)
-			&"coffin_open":   # 묘소: 관 뚜껑이 밀린다(g1.3.331)
+			&"coffin_open":   # 묘소: 관 뚜껑이 밀린다(g1.3.336)
 				var co: Vector2 = e["pos"]
 				vfx.sparks(Vector3(co.x, 0.15, co.y), Vector3.UP, Color(0.6, 0.6, 0.62), 5, 2.4, 60.0, 0.5, 0.35, 5.0)
 				if map_view.crypt_view != null:

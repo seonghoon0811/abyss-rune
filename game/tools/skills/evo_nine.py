@@ -724,3 +724,240 @@ def add_da(S, F, P):
 
     for (aid, key), r in REAL_DA.items():
         S[B + aid, key]["real"] = r
+
+
+# ------------------------------------------------------------------ 쌍석궁(hx, g1.3.353)
+# 기본 판정은 351 밸런스(피해 ×1.097) 뒤 balance.json에서 읽음. 쓰러뜨려야 나는 몫(꺼지지 않는 방아쇠의 늘어난 살)은 합에 안 넣음(ext_only).
+# 봇이 못 보는 몫: 달려야 커지는 바람(폭풍의 질주자) · 적이 밟아야 터지는 뇌관(연쇄 뇌관) · 다른 탄으로 쏘아야 터지는 별·유탄은
+# real 없이 시트 배 그대로(밸런스 스레드에 알림).
+REAL_HX = {
+    ("buchaetsal", "a"): 0.922,   # 둘레 30°씩이라 한 적엔 몇 발만(0.53·0.82·0.83·0.86) → 무리 0.9
+    ("buchaetsal", "b"): 1.532,   # 한 줄로 모아 꿰뚫음(1.41·2.18·1.73·1.26) → 적 하나·무리 기하 평균 1.15
+    ("buchaetsal", "a2"): 0.918,  # a와 같은 꼴(0.80·1.24·1.24·1.28) — 쓰러뜨려 늘어난 살은 봇이 못 봄(더 셈)
+    ("buchaetsal", "b2"): 1.654,  # 빛 포가 모두 꿰뚫음(1.74·2.69·2.49·3.17) → 기하 평균 1.42
+    ("bamsongi", "b2"): 1.176,    # 처형(30% 아래 ×2) 몫
+    ("twibap", "b"): 0.915,       # 받는 두 발 가운데 한 발이 비낌(1.19 모든 자리) → 1.3
+    ("twibap", "a2"): 0.882,      # 갈래: b2(1.32·1.32·4.37·35.5)가 네 자리 모두 셌음(1.20·1.04·2.61·13.0) → 3m 적 하나에서 a2가 앞서게
+    ("jaengeoleum", "a2"): 1.042, # 갈래: 꿰뚫는 a2(1.48·1.48·3.09·2.34)가 b2(1.46·1.46·1.46·1.42)를 네 자리 모두 이김 → 적 하나는 b2가 앞서게
+    ("baramkkot", "b2"): 1.176,   # 처형(30% 아래 ×2) 몫
+}
+
+
+def _hx_ring(n, r, turn):
+    """둘레 사방(빈틈 한 칸)으로 n개 — 하나가 커서 쪽에 오게 반 칸 틂(성좌 난사 351)."""
+    step = 360.0 / n
+    return {"spread": round(360.0 - step, 3), "turn": round(step / 2.0 if turn is None else turn, 3), "r": r}
+
+
+def add_hx(S, F, P):
+    import copy
+    import json
+    import os
+    H = "hunter."
+    bal = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "data", "balance.json")
+    A = json.load(open(bal, encoding="utf-8"))["classes"]["hunter"]["arts"]
+
+    def st(aid):
+        return copy.deepcopy(A[aid]["strikes"])
+
+    # ---- 쌍탄 폭주(빛 살 열둘 + 굵은 한 발 2.4)
+    k = H + "buchaetsal"
+    bs = st("buchaetsal")
+    bolts, heavy = bs[:12], bs[12]
+    around = [dict(copy.deepcopy(b), turn=float(30 * i), range=12.5) for i, b in enumerate(bolts)]
+    focus = [dict(copy.deepcopy(b), turn=0.0, pierce=1, width=0.6) for b in bolts]
+    ext = [dict(copy.deepcopy(bolts[i % 12]), t=round(1.5 + 0.1 * i, 2), turn=float(30 * i), range=12.5, ext_only=True) for i in range(6)]
+    heavy_end = dict(copy.deepcopy(heavy), at_end=0.15)
+    beam = {"t": heavy["t"], "shape": "line", "from": 0.5, "length": 14.0, "width": 2.0, "mul": heavy["mul"], "knock": 1.0,
+            "look": "overheat_beam"}
+    S[k, "a"] = P(defs={"strikes": around + [heavy]}, note="몸을 돌리며 열두 발을 둘레 전체(30°씩, 12.5m)에, 굵은 한 발은 앞으로")
+    S[k, "b"] = P(defs={"strikes": focus + [heavy]}, note="열두 발을 커서 한 줄로 모음(하나씩 꿰뚫음)")
+    S[k, "a2"] = P(defs={"strikes": around + ext + [heavy_end], "extend": {"on": "kill", "need": 1, "per_hit": 0.1, "max": 0.6}},
+                   note="a + 쓰러뜨릴 때마다 0.1초(0.6초까지) 더 쏨 — 늘어난 동안 0.1초마다 한 발씩 더(여섯까지), 굵은 한 발은 끝에")
+    S[k, "b2"] = P(defs={"strikes": focus + [beam]}, note="b + 마지막 한 발이 14m 빛 포(너비 2m, 모두 꿰뚫음)")
+
+    # ---- 유령 보법(바람 0.11 + 잔상 여섯 × (놓일 때 + 끝))
+    k = H + "jaengeoleum"
+    S[k, "a"] = P(patch={"strikes.1.ghosts.max": 10, "strikes.1.ghosts.every": 0.3, "strikes.1.ghosts.spread": True,
+                         "strikes.1.ghosts.shot.pierce": 2, "strikes.1.ghosts.end.pierce": 2},
+                  note="잔상 열(0.3초마다), 잔상마다 아직 안 겨눈 적부터 돌아가며, 줄지어 겨눈 살이 셋까지 꿰뚫음")
+    fast = {"strikes.1.time": 1.5, "strikes.1.haste": 0.8, "strikes.1.ghosts.every": 0.25}
+    S[k, "b"] = P(patch=fast, note="1.5초로 짧고 0.8배 빨라짐, 잔상 여섯(0.25초마다)")
+    S[k, "a2"] = P(patch={"strikes.1.ghosts.max": 10, "strikes.1.ghosts.every": 0.3, "strikes.1.ghosts.spread": True,
+                          "strikes.1.ghosts.shot.pierce": 2, "strikes.1.ghosts.end.pierce": 2, "strikes.1.ghosts.end.to": "surround",
+                          "strikes.1.ghosts.end.ring": 3.0}, note="a + 끝에 잔상들이 가장 가까운 적을 3m로 둘러싸고 쏨")
+    S[k, "b2"] = P(patch=dict(fast, **{"strikes.1.ghosts.end.swap": True}), note="b + 끝에 가장 먼 잔상 자리로 옮겨 가 모두 한 번 더")
+
+    # ---- 작열 유탄(유탄 둘 × 세 번 튐)
+    k = H + "bulttong"
+    gr = st("bulttong")[0]
+
+    def grenades(turns, rk=1.0, **kw):
+        out = []
+        for tn in turns:
+            g = copy.deepcopy(gr)
+            g["turn"] = float(tn)
+            g["hops"]["rs"] = [round(x * rk, 3) for x in g["hops"]["rs"]]
+            g["hops"].update(kw)
+            out.append(g)
+        return out
+
+    one_total = round(sum(gr["hops"]["muls"]), 3)
+    big = copy.deepcopy(gr)
+    big["turn"] = 0.0
+    big["hops"].update({"pts": [[6.5, 0.0]], "first": 0.4, "rs": [gr["hops"]["rs"][0]], "muls": [round(one_total * 2, 3)], "knock": 1.0,
+                        "pop": {"r": 4.5, "k": 1.2, "knock": 1.2}})
+    sticky = [{"t": 0.3, "shape": "proj", "count": 1, "spread": 0, "turn": float(tn), "speed": 26, "range": 10, "width": 0.8, "pierce": 0,
+               "mul": 0.1, "knock": 0.2, "style": "grenade", "meet": True,
+               "on_hit_pop": {"sync": 1.0, "r": round(gr["hops"]["rs"][0] * 1.23, 2), "mul": one_total, "knock": 1.0, "look": "grenade_stick"}} for tn in (6.0, -6.0)]
+    S[k, "a"] = P(defs={"strikes": grenades((30, 10, -10, -30), 1.25)}, note="유탄 넷이 흩어져(±10°·±30°), 터짐 1.25배")
+    S[k, "b"] = P(defs={"strikes": [big]}, note="유탄 하나가 커서 자리에서 한 번만 세게(둘이 세 번 튄 몫을 한 번에, 눌러 담아 둘레는 첫 튐 2.6m)")
+    S[k, "a2"] = P(defs={"strikes": grenades((30, 18, 6, -6, -18, -30), 1.34, chain={"k": 1.0, "reach": 0.5})},
+                   note="a + 유탄 여섯(±6°·±18°·±30°, 터짐 1.34배), 쏘아 터뜨린 유탄의 불꽃 안 다른 유탄이 남은 몫 그대로 함께 터짐")
+    S[k, "b2"] = P(defs={"strikes": sticky}, note="유탄 둘이 맞힌 적에 붙어 늦어도 1초 뒤 한꺼번에 3.2m(b의 1.23배)로 터짐")
+
+    # ---- 역천 강하(커서 자리 살비 여섯 + 내려섬)
+    k = H + "gongjungjebi"
+    gj = st("gongjungjebi")
+    rain, land = gj[0], gj[6]
+    long_rain = [dict(copy.deepcopy(rain), t=round(0.25 + 0.1 * i, 2)) for i in range(14)]
+    hang = {"time": 1.95, "cancel": 1.9, "iframe": 1.85, "leap_from": 1.6, "leap_to": 1.85}
+    land_a = dict(copy.deepcopy(land), t=1.86)
+    land_b = dict(copy.deepcopy(land), radius=3.5, mul=round(land["mul"] * 1.6, 3), knock=1.2, stun=0.3, look="dive_stomp")
+    S[k, "a"] = P(defs=dict(hang, strikes=long_rain + [land_a]), note="1초 더 떠서 0.1초마다 열네 번, 1.95초")
+    S[k, "b"] = P(defs={"strikes": [copy.deepcopy(s) for s in gj[:6]] + [land_b]}, note="내려설 때 발로 내리찍음(둘레 3.5m, 1.6배)")
+    again = [dict(copy.deepcopy(rain), t=round(1.95 + 0.06 * i, 2)) for i in range(6)]
+    S[k, "a2"] = P(defs=dict(hang, time=2.55, cancel=2.5, strikes=long_rain + [land_a] + again + [dict(copy.deepcopy(land), t=2.4)]),
+                   note="a + 내려선 뒤 한 번 더 같은 자리에 살 여섯 + 내려섬(두 번째 솟는 몸 움직임은 연출 때)")
+    halt = {"t": 0.3, "shape": "circle", "radius": 4.0, "spot": True, "mul": 0.2, "knock": 0.0, "stun": 1.0, "look": "sky_halt"}
+    fall = {"t": 1.3, "shape": "circle", "radius": 4.0, "spot": True, "mul": round(rain["mul"] * 6, 3), "knock": 1.0, "look": "arrows_fall"}
+    S[k, "b2"] = P(defs=dict(hang, strikes=[halt, fall, dict(land_b, t=1.86)]),
+                   note="b + 커서 자리 4m 적이 1초 멎고 그동안 모인 살이 한꺼번에 떨어짐")
+
+    # ---- 가시 지옥(쐐기 셋, 하나가 솟으면 셋이 함께 + 꿰인 적을 쏘면 가시가 자람)
+    k = H + "bamsongi"
+    tr = st("bamsongi")[1]
+    line5 = [dict(copy.deepcopy(tr), off=[x, 0.0], max=5) for x in (2.0, 3.5, 5.0, 6.5, 8.0)]
+    deep = []
+    for s0 in st("bamsongi"):
+        s0["snap"]["radius"] = round(s0["snap"]["radius"] * 1.15, 3)
+        s0["snap"]["thorn"].update({"t": 4.0, "r": round(s0["snap"]["thorn"]["r"] * 1.3, 3)})
+        deep.append(s0)
+    spread = {"r": 4.0, "n": 2, "cap": 12, "t": 2.0}
+    line5s = copy.deepcopy(line5)
+    for s0 in line5s:
+        s0["snap"]["thorn"]["spread"] = spread
+    S[k, "a"] = P(defs={"strikes": line5}, note="쐐기 다섯이 앞 2~8m 한 줄")
+    S[k, "b"] = P(defs={"strikes": deep}, note="가시 둘레 1.15배, 꿰인 시간 4초·다시 자라는 둘레 1.3배")
+    S[k, "a2"] = P(defs={"strikes": line5s}, note="a + 다시 자란 가시 둘레 4m 적 둘에게 새 가시(열둘까지)")
+    S[k, "b2"] = P(defs={"strikes": copy.deepcopy(deep), "execute": {"below": 0.3, "k": 2.0}},
+                   note="b + 생명 30% 아래는 두 배(닫히는 가시)")
+
+    # ---- 광란 탄환(2초 동안 0.1초마다 하나씩 + 받아 두 발)
+    k = H + "twibap"
+    S[k, "a"] = P(patch={"strikes.0.time": 3.0}, note="3초 동안(서른 발)")
+    strong = {"strikes.0.time": 1.0, "strikes.0.end_proj.mul": round(A["twibap"]["strikes"][0]["end_proj"]["mul"] * 3, 3)}
+    S[k, "b"] = P(patch=strong, note="1초만 돌고(열 발) 받는 두 발이 세 배")
+    ring = {"t": 0.3, "shape": "zone", "kind": "bolt_ring", "follow": True, "r": 6.0, "time": 3.0, "tick": 0.25,
+            "mul": A["twibap"]["strikes"][0]["mul"], "knock": 0.05}
+    S[k, "a2"] = P(patch={"strikes.0.time": 3.0}, add=[ring], note="a + 머리 위 살의 고리가 나를 따라 둘레 6m를 0.25초마다")
+    S[k, "b2"] = P(patch=dict(strong, **{"strikes.0.end_proj.count": 12, "strikes.0.end_proj.spread": 330, "strikes.0.end_proj.turn": 15.0,
+                                         "strikes.0.end_proj.pierce": -1}),
+                   note="b + 받으며 한 바퀴 돌아 굵은 살 열둘이 둘레를 모두 꿰뚫음")
+
+    # ---- 룬 과충전포(14m 줄기 1.5초)
+    k = H + "jangdaebi"
+    bm = st("jangdaebi")[0]
+    two = [dict(copy.deepcopy(bm), turn=float(d)) for d in (15, -15)]
+    sweep = {"every": 0.3, "at": 0.6, "delay": 0.8, "r": 1.5, "line": True, "mul": round(bm["mul"] * 1.2, 3), "max": 5}
+    S[k, "a"] = P(defs={"strikes": two}, note="줄기 둘이 커서에서 ±15° 벌어져 따라 돎")
+    S[k, "b"] = P(patch={"strikes.0.r": 1.0, "strikes.0.length": 18.0}, note="너비 2m로 가늘고 18m")
+    S[k, "a2"] = P(defs={"strikes": [dict(copy.deepcopy(s), sweep_pop=sweep) for s in two]},
+                   note="a + 줄기마다 0.3초마다 그때 훑던 줄 전체가 0.8초 뒤 터짐(다섯 번)")
+    S[k, "b2"] = P(patch={"strikes.0.r": 1.0, "strikes.0.length": 18.0,
+                          "strikes.0.end_hit": {"far": True, "mul": 2.0, "radius": 3.5, "knock": 1.2, "look": "overload"}},
+                   note="b + 다 뿜은 뒤 줄기 위 커서 거리(18m까지)에서 3.5m 번개 구가 터짐")
+
+    # ---- 성좌 난사(빛 살 + 별 열둘 · 줄 4초 + 별 쏘기)
+    k = H + "geomijul"
+    gp, gz = st("geomijul")
+
+    def sky(n, r, links, tick=None, **stk):
+        rg = _hx_ring(n, r, None)
+        p = dict(copy.deepcopy(gp), count=n, spread=rg["spread"], turn=rg["turn"], range=r)
+        z = copy.deepcopy(gz)
+        z["stars"].update({"n": n, "spread": rg["spread"], "turn": rg["turn"], "r": r, "link": links}, **stk)
+        z["r"] = r + 3.0
+        if tick:
+            z["tick"] = tick
+        return [p, z]
+
+    S[k, "a"] = P(defs={"strikes": sky(18, 9.0, [7, 9])}, note="별 열여덟이 9m에(일곱 칸 건너 + 맞은편)")
+    S[k, "b"] = P(defs={"strikes": sky(15, 5.0, [4, 7], tick=0.2)}, note="별 열다섯이 5m에 촘촘히(네 칸·일곱 칸 건너), 0.2초마다")
+    S[k, "a2"] = P(defs={"strikes": sky(18, 9.0, [7, 9], spin=30.0)}, note="a + 별자리가 초당 30° 돎")
+    S[k, "b2"] = P(defs={"strikes": sky(15, 5.0, [4, 7], tick=0.2, fall={"r": 2.0, "mul": 0.4, "knock": 0.6})},
+                   note="b + 끝에 남은 별이 모두 제자리로 떨어짐(2m)")
+
+    # ---- 폭풍의 질주자(달릴수록 세 단계 바람 + 멈추면 터짐)
+    k = H + "juldaleum"
+    rs = A["juldaleum"]["strikes"][0]["wind"]["rs"]
+    wide = {"strikes.0.r": round(rs[0] * 1.25, 3), "strikes.0.wind.rs": [round(x * 1.25, 3) for x in rs]}
+    S[k, "a"] = P(patch=wide, note="바람 둘레 1.25배")
+    S[k, "b"] = P(patch={"strikes.0.wind.stage_t": 0.7}, note="0.7초마다 한 단계(두 배 빨리)")
+    S[k, "a2"] = P(patch=dict(wide, **{"strikes.0.wind.trail": {"every": 1.5, "r": 2.0, "t": 2.0, "tick": 0.5, "mul": 0.12}}),
+                   note="a + 달린 길 1.5m마다 바람이 2초 남아 0.5초마다")
+    S[k, "b2"] = P(patch={"strikes.0.wind.stage_t": 0.7, "strikes.0.wind.burst.angle": 360}, note="b + 멈출 때 사방으로 터짐")
+
+    # ---- 백 개의 그림자(잔상 스물이 끝날 때 커서 자리로 + 터짐)
+    k = H + "baramkkot"
+    S[k, "a"] = P(patch={"strikes.0.r": 18.0, "strikes.0.ghosts.max": 26, "strikes.0.ghosts.every": 0.15, "strikes.0.ghosts.r": 18.0},
+                  note="잔상 스물여섯(0.15초마다), 18m")
+    near = {"strikes.0.ghosts.place": "near", "strikes.0.ghosts.ring": 4.0, "strikes.0.ghosts.max": 24, "strikes.0.ghosts.every": 0.165,
+            "strikes.0.ghosts.end.to": "near"}
+    S[k, "b"] = P(patch=near, note="잔상 스물넷이 가장 가까운 적 둘레 4m에만, 끝에 그 적에게")
+    S[k, "a2"] = P(patch={"strikes.0.r": 18.0, "strikes.0.ghosts.max": 26, "strikes.0.ghosts.every": 0.15, "strikes.0.ghosts.r": 18.0,
+                          "strikes.0.ghosts.end.again": 1.0}, note="a + 1초 뒤 잔상들이 한 번 더 쏨")
+    S[k, "b2"] = P(patch=dict(near, **{"strikes.0.ghosts.end_dash": {"over": 3.0, "width": 2.0, "mul": 1.2, "knock": 0.6}}),
+                   defs={"execute": {"below": 0.3, "k": 2.0}},
+                   note="b + 쏘는 동안 잔상들 가운데를 가르며 지나감(1.2) · 생명 30% 아래 두 배")
+
+    # ---- 연쇄 뇌관(뒤로 14m 뇌관 여섯, 마지막이 크게)
+    k = H + "olmu"
+    ol = st("olmu")
+    t0 = ol[0]
+
+    def fuse(n, **kw):
+        out = []
+        for i in range(n):
+            s0 = dict(copy.deepcopy(t0), t=round(0.12 + 0.48 * i / max(n - 1, 1), 3), max=n)
+            for kk, vv in kw.items():
+                if kk == "snap":
+                    s0["snap"].update(vv)
+                else:
+                    s0[kk] = vv
+            out.append(s0)
+        return out
+
+    big3 = {"radius": 4.5, "mul": round(t0["snap"]["mul"] * 2.0, 3), "knock": 0.8}
+    S[k, "a"] = P(defs={"strikes": fuse(10)}, note="뇌관 열")
+    S[k, "b"] = P(defs={"strikes": fuse(3, snap=big3)}, note="뇌관 셋, 4.5m·두 배")
+    S[k, "a2"] = P(defs={"strikes": fuse(10, rewind={"gap": 0.12, "r": 3.0, "mul": round(t0["snap"]["mul"] * 0.5, 3)})},
+                   note="a + 마지막이 터진 뒤 거꾸로 0.12초마다 한 번 더(반)")
+    S[k, "b2"] = P(defs={"strikes": fuse(3, chain_gap=0.0, snap=dict(big3, launch=1.0, then={
+        "delay": 0.6, "shape": "circle", "radius": 3.0, "mul": round(t0["snap"]["mul"] * 1.3, 3), "knock": 0.3, "look": "air_shot"}))},
+                   note="b + 한꺼번에 터져 띄우고 0.6초 뒤 공중의 적을 쏘아 맞힘")
+
+    # ---- 사냥터 붕괴(문양 스물넷 · 한 적 넷 + 무너짐)
+    k = H + "beoljip"
+    S[k, "a"] = P(patch={"strikes.0.rings": [[4.0, 8, 0.0], [8.5, 12, 15.0], [13.0, 16, 11.25]]}, note="문양 서른여섯(8·12·16)")
+    tight = {"strikes.0.rings": [[2.5, 7, 0.0], [5.0, 9, 20.0], [7.5, 11, 8.0]], "strikes.0.n_ref": 7,
+             "strikes.1.r": 9.0, "strikes.1.end_hit.radius": 9.0}
+    S[k, "b"] = P(patch=tight, note="문양 스물일곱이 7.5m 안에 겹쳐(한 적 일곱), 무너짐 9m")
+    S[k, "a2"] = P(patch={"strikes.0.rings": [[4.0, 8, 0.0], [8.5, 12, 15.0], [13.0, 16, 11.25]],
+                          "strikes.0.snap.revive": {"t": 2.0, "life": 3.0, "arm": 0.3}}, note="a + 터진 문양이 2초 뒤 한 번 다시 켜짐(3초)")
+    pillar = {"t": 0.5, "shape": "zone", "kind": "sky_pillar", "r": 3.0, "time": 5.3,
+              "end_hit": {"mul": 2.5, "radius": 3.5, "knock": 1.5, "launch": 1.0, "look": "sky_pillar"}}
+    S[k, "b2"] = P(patch=tight, add=[pillar], note="b + 조여 온 가운데서 불기둥이 치솟음(3.5m, 2.5)")
+
+    for (aid, key), r in REAL_HX.items():
+        S[H + aid, key]["real"] = r

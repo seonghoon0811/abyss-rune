@@ -87,6 +87,8 @@ var boon_t: float = 0.0         ## 부은 뒤 직업마다 다른 덤이 남은 
 var boon: Dictionary = {}
 var lamps_lit: int = 0
 var _light_cfg: Dictionary = {}
+var pour_hurt_t: float = 0.0    ## 유물 심지 「붓는 동안 받는 피해 +」가 남은 초(growth.lamp("pour_hurt"))
+var lamp_push_n: int = 0        ## 심지 「부을 때 둘레 적 밀침」 한 횟수(화면·소리)
 ## 온전히 부을 수 있는 횟수(봇·소리용, 화면에는 숫자로 안 나옴).
 var flask_charges: int:
 	get:
@@ -179,6 +181,7 @@ var skill_strike: int = -1          ## 이번 칸이 판정 순간이면 판정 
 var skill_strike_more: Array[int] = []   ## 같은 칸에 겹친 판정(같은 t의 판정이 둘 이상 — 예전엔 마지막 것만 나갔다, 대일몰 본 폭발이 빠짐)
 var cast_n: int = 0                 ## 스킬을 쓴 횟수(g1.3.195 — World가 새로 쓴 것을 알아채 한 번 쓰기 기록을 새로 함)
 var cast_hits: int = 0              ## 이번에 쓴 스킬이 맞힌 수(World가 셈) — 늘어남(소나기 b2·도리깨 b2)이 읽음
+var cast_kills: int = 0             ## 이번에 쓴 스킬로 쓰러뜨린 수(SkillMods가 셈) — extend.on = kill(꺼지지 않는 방아쇠)이 읽음
 var skill_ext: float = 0.0          ## 맞힌 만큼 늘어난 스킬 시간(초, def.extend)
 var cast_still := false             ## 서서 쏨(움직이지 않던 채로 씀 — 매눈 b 숨은 급소가 빨리 당김)
 var cast_recast := false            ## 이번 쓰기가 다시 쓰기(치달음 b·b2)인가
@@ -327,7 +330,7 @@ func refresh_stats(full: bool = false) -> void:
 	crit_mul = _crit_mul_base + growth.gear("crit_mul")
 	speed = _speed_base * (1.0 + growth.oath("speed") + growth.gear("speed"))
 	apply_gear()
-	_refresh_light_cap()
+	refresh_light_cap()
 	ward_max = hp_max * _ward_frac
 	if full:
 		hp = hp_max
@@ -448,9 +451,11 @@ func tick(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 		_heal_left -= h
 	boon_t = maxf(boon_t - dt, 0.0)
 	pour_wait = maxf(pour_wait - dt, 0.0)
-	light = minf(light + float(_light_cfg.get("trickle", 0.0)) * dt, light_cap)
+	pour_hurt_t = maxf(pour_hurt_t - dt, 0.0)
+	light = minf(light + maxf(float(_light_cfg.get("trickle", 0.0)) + growth.lamp("trickle"), 0.0) * dt, light_cap)
 	if cmd.pressed(&"flask"):
-		pour()
+		if pour() and w != null and growth.lamp("boon_push") > 0.0:
+			_lamp_push(w)
 	if cmd.attack_pressed:
 		_attack_buf = buffer
 		_press_target = cmd.target_id   # 누른 순간 커서 아래 적(이 적에게만 다가감, g1.3.193)
@@ -853,6 +858,7 @@ func _try_skill(cmd: PlayerCmd) -> bool:
 	skill_id = StringName(str(def.get("id", k)))
 	cast_n += 1
 	cast_hits = 0
+	cast_kills = 0
 	charge_t = 0.0
 	skill_ext = 0.0
 	spin_end_done = false
@@ -1129,7 +1135,8 @@ func skill_time(def: Dictionary) -> float:
 	if def.get("extend") is Dictionary:
 		var ex: Dictionary = def["extend"]
 		var need := int(ex.get("need", 1))
-		skill_ext = 0.0 if cast_hits < need else minf(float(ex.get("max", 0.5)), float(ex.get("per_hit", 0.1)) * float(cast_hits - need + 1))
+		var n := cast_kills if str(ex.get("on", "hit")) == "kill" else cast_hits   # on = kill: 쓰러뜨린 만큼(쌍탄 폭주 a2)
+		skill_ext = 0.0 if n < need else minf(float(ex.get("max", 0.5)), float(ex.get("per_hit", 0.1)) * float(n - need + 1))
 		t += skill_ext
 	return t
 
@@ -1228,6 +1235,8 @@ func take_hit(amount: float) -> bool:
 		brace_t = AFTER_T
 	if boon_t > 0.0:
 		amount *= 1.0 - float(boon.get("guard", 0.0))
+	if pour_hurt_t > 0.0:   # 유물 심지: 붓는 동안 더 아픔(대신 더 나음)
+		amount *= 1.0 + growth.lamp("pour_hurt")
 	if guarding():   # 잿빛 방벽(파수꾼 E): 받는 피해를 줄이고, 버티는 만큼 불씨가 가득 찬다(받아치기 세짐)
 		amount *= 1.0 - float(skills[skill_key].get("guard_reduce", 0.7))
 		guard_hits += 1
@@ -1291,27 +1300,51 @@ func revive_at(p: Vector2) -> void:
 
 
 ## 숨등의 빛을 붓는다: 한 번 붓는 양까지(모자라면 있는 만큼). 앞몫(burst)은 바로, 나머지는 flask_time초에 걸쳐. 행동을 끊지 않음.
+## 숨등 심지(growth.lamp, 12-23): 붓는 양·바로 낫는 몫·다시 붓기·덤 시간을 바탕 값에 더함. 낫는 양은 「붓는 빛 ÷ 바탕 sip」이라
+## 한 번에 더 붓는 심지는 한 번에 더 낫고 그만큼 빛을 더 씀(빛 하나당 회복은 같음). 유물 둘: pour_hurt · low_full.
 func pour() -> bool:
 	if act == Act.DOWN or hp >= hp_max or pour_wait > 0.0:
 		return false
-	if light < float(_light_cfg.get("min_pour", 5.0)):
-		dry_n += 1
+	var lc: Dictionary = _light_cfg.get("lamp", {})
+	var low_full := growth.lamp("low_full") > 0.0
+	if light < float(_light_cfg.get("min_pour", 5.0)) or (low_full and hp > hp_max * float(lc.get("low_full_at", 0.3))):
+		dry_n += 1   # 빈 소리(빛이 모자람 · 「낮을 때만」 심지인데 아직 생명이 많음)
 		return false
-	var used := minf(light, light_sip)
+	var used := minf(light, maxf(light_sip + growth.lamp("sip"), 5.0))
 	light -= used
-	var heal := hp_max * flask_heal * (used / light_sip) * (1.0 + growth.gear("flask"))   # 장비 「머금음」
-	var now := heal * float(_light_cfg.get("burst", 0.0))
+	var share := used / light_sip
+	var heal := hp_max * flask_heal * share * (1.0 + growth.gear("flask"))   # 장비 「머금음」
+	if growth.lamp("pour_hurt") > 0.0:
+		heal *= 1.0 + float(lc.get("pour_hurt_heal", 0.3))
+		pour_hurt_t = flask_time
+	var now := heal * (1.0 if low_full else clampf(float(_light_cfg.get("burst", 0.0)) + growth.lamp("burst"), 0.0, 1.0))
 	hp = minf(hp + now, hp_max)
 	_heal_left += heal - now
 	_heal_rate = _heal_left / maxf(flask_time, 0.05)
-	pour_wait = float(_light_cfg.get("wait", 0.0))
+	var lw := growth.lamp("wait")
+	pour_wait = maxf(float(_light_cfg.get("wait", 0.0)) + lw, 0.1) if lw != 0.0 else float(_light_cfg.get("wait", 0.0))
 	pour_n += 1
 	drink_n += 1
-	pour_amount = used / light_sip
+	pour_amount = share
 	if not boon.is_empty():   # 직업 덤: 파수꾼 = 덜 아픔, 길잡이 = 빨라짐, 점등사 = 룬빛
-		boon_t = float(boon.get("time", 0.0)) * used / light_sip
-		add_rune(float(boon.get("rune", 0.0)) * used / light_sip)
+		boon_t = (float(boon.get("time", 0.0)) + growth.lamp("boon_t")) * share
+		add_rune(float(boon.get("rune", 0.0)) * share)
+	add_rune(growth.lamp("boon_rune") * share)   # 심지 「덤 하나 더: 룬빛」
 	return true
+
+
+## 심지 「덤 하나 더: 둘레 적 밀침」: 부은 순간 lamp.push_r m 안 적을 바깥으로(버티는 적 poise는 그대로).
+func _lamp_push(w: World) -> void:
+	var r := float((_light_cfg.get("lamp", {}) as Dictionary).get("push_r", 3.0))
+	for e: Enemy in w.active:   # 한 번 붓는 순간뿐이라 깨어 있는 적을 다 봄(칸 나눔표는 적 차례에 새로 짜여 첫 칸엔 비어 있음)
+		if not e.alive or e.state == Enemy.State.DEAD:
+			continue
+		var d := e.pos - pos
+		if d.length() > r + e.radius or e.poise:
+			continue
+		e.knock_v = (d.normalized() if d.length() > 0.05 else Vector2.from_angle(facing)) * growth.lamp("boon_push") * Enemy.KNOCK_DECAY
+	lamp_push_n += 1
+	w.events.push(&"lamp_push", {"pos": pos, "r": r})
 
 
 ## 빛을 담는다. 돌려주는 것: 정말 담긴 양(가득이면 0).
@@ -1325,13 +1358,13 @@ func add_light(v: float) -> float:
 func set_lamps(n: int) -> void:
 	var was := light_cap
 	lamps_lit = n
-	_refresh_light_cap()
+	refresh_light_cap()
 	light = clampf(light + maxf(light_cap - was, 0.0), 0.0, light_cap)
 
 
-func _refresh_light_cap() -> void:
+func refresh_light_cap() -> void:
 	var base := float(_light_cfg.get("cap", 100)) + float(_light_cfg.get("cap_lamp", 0)) * lamps_lit
-	light_cap = minf(base, float(_light_cfg.get("cap_max", base))) + growth.oath("flask") * light_sip   # 연금술의 맹세 = 한 번 더
+	light_cap = minf(base, float(_light_cfg.get("cap_max", base))) * (1.0 + growth.perk_cap) + growth.oath("flask") * light_sip   # 연금술의 맹세 = 한 번 더
 	light = minf(light, light_cap)
 
 
@@ -1340,7 +1373,7 @@ func on_kill(rank := "") -> float:
 	if growth.gear("kill_hp") > 0.0 and act != Act.DOWN:
 		hp = minf(hp + growth.gear("kill_hp"), hp_max)   # 장비 「불씨 먹기」 룬 줄
 	var g: Dictionary = _light_cfg.get("gain", {})
-	return add_light(float(g.get(rank, g.get("normal", 0.0))))
+	return add_light(float(g.get(rank, g.get("normal", 0.0))) * maxf(1.0 + growth.lamp("gain_k"), 0.0))   # 심지 「처치 때 담김」
 
 
 ## 다음 레벨까지 필요한 경험치(이번 레벨 기준).
@@ -1440,7 +1473,7 @@ func _read_move(cmd: PlayerCmd) -> void:
 		path.append(goal)
 		_last_goal = goal
 		return
-	# 길을 잃었나: 싸우거나 맞아 멈추면 길이 지워진다. 커서가 그대로라고 다시 안 찾으면 누르고 있어도 제자리에 선다(g1.3.331, 수도원 봇이 찾음)
+	# 길을 잃었나: 싸우거나 맞아 멈추면 길이 지워진다. 커서가 그대로라고 다시 안 찾으면 누르고 있어도 제자리에 선다(g1.3.336, 수도원 봇이 찾음)
 	var lost := path.is_empty() and goal.distance_squared_to(pos) > 0.25
 	var moved_goal := _last_goal == Vector2.INF or goal.distance_squared_to(_last_goal) > 0.25
 	if cmd.move_pressed or (_repath_cd <= 0.0 and (moved_goal or lost)):

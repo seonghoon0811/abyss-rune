@@ -197,9 +197,9 @@ func _loot_and_wear() -> void:
 				best = d
 		var id := int(best["id"])
 		var at: Vector2 = best["pos"]
-		if at.distance_to(_w.player.pos) > 25.0:
+		if at.distance_to(_w.player.pos) > 90.0:
 			break
-		_walk_to(at, 1.5, 12.0)
+		_walk_to(at, 1.5, 24.0)
 		var n0 := g.bag.size()
 		_cmd.presses[&"interact"] = true
 		for i in 120:   # 휘두르던 칼을 거두고 나서 줍는다
@@ -223,9 +223,9 @@ func _loot_and_wear() -> void:
 func _town(rng: Rng) -> void:
 	if _w.map.id != _data.str_of("world.start_map"):
 		return
-	if not _walk_to(_w.map.spawn, 4.0, 90.0):
+	if not _walk_to(_w.map.spawn, 4.0, 240.0):   # 큰 들판은 끝에서 야영지까지 2분 넘게 걸린다
 		if _w.player.pos.distance_to(_w.map.spawn) > 4.0 and _w.map.id == _data.str_of("world.start_map"):
-			_flag("90초에 야영지로 못 돌아옴", "남은 거리 %.0f" % _w.player.pos.distance_to(_w.map.spawn))
+			_flag("4분에 야영지로 못 돌아옴", "남은 거리 %.0f" % _w.player.pos.distance_to(_w.map.spawn))
 		return
 	_did("야영지")
 	for who: String in ["durgan", "masked", "sera"]:
@@ -261,6 +261,8 @@ func g_neg() -> bool:
 
 func _travel(rng: Rng, routes: Array) -> void:
 	var spots := _w.exit_spots()
+	for mk in _w.map.markers_of("walk"):   # 이어진 들판 장은 문 없이 걸어서 넘는다(g1.3.354)
+		spots.append({"id": str(mk["id"]), "at": MapDef.marker_pos(mk), "r": 0.0, "name": str(mk["to"]), "walk": true})
 	if spots.is_empty():
 		_flag("나가는 문이 없는 지도", "")
 		return
@@ -269,6 +271,13 @@ func _travel(rng: Rng, routes: Array) -> void:
 	var sp: Dictionary = spots[0]
 	routes.append(_w.map.id + str(sp["id"]))
 	var m0 := _w.map.id
+	if sp.has("walk"):
+		_walk_to(sp["at"], 0.4, 240.0)
+		if _w.map.id != m0:
+			_did("걸어서 장 넘기")
+			if not _w.nav.walkable(_w.player.pos):
+				_flag("옮긴 자리가 막힌 칸", m0 + " → " + _w.map.id)
+		return
 	if not _walk_to(sp["at"], float(sp["r"]) + 0.8, 150.0):
 		return
 	var need0 := int(_events.get("locked", 0))

@@ -93,17 +93,26 @@ func finish(data: GameData, parent: Node, minimap: Minimap) -> MapView:
 	if id == "":
 		return null
 	if _th != null:
-		_th.wait_to_finish()
+		_join()
 	var mv: MapView = null
 	while mv == null:
 		mv = tick(data, parent, minimap)
 	return mv
 
 
+## 뒤에서 짓는 것이 끝나기를 기다린다. 뒤의 실이 메시·그림을 만들며 본 실의 그리기 차례를 기다리는 때가 있어,
+## 그냥 wait_to_finish로 자면 서로를 기다리다 영영 멈춘다(g1.3.342) → 기다리는 동안 그리기 명령을 비워 준다.
+func _join() -> void:
+	while _th.is_alive():
+		RenderingServer.force_sync()
+		OS.delay_msec(1)
+	_th.wait_to_finish()
+
+
 ## 짓던 것을 버린다(게임을 끌 때).
 func drop() -> void:
 	if _th != null:
-		_th.wait_to_finish()
+		_join()
 		_th = null
 	for c in _kids:
 		c.free()

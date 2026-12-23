@@ -141,7 +141,7 @@ static func person_height(it: Dictionary) -> float:
 	return (1.15 if bool(it.get("low", false)) else 1.8) * float(it.get("size", 1.0))
 
 
-## 교대 나팔(g1.3.331): 부는 쪽은 낮고 가늘게, 울리는 쪽은 위로 벌어진다. size = 길이(m).
+## 교대 나팔(g1.3.336): 부는 쪽은 낮고 가늘게, 울리는 쪽은 위로 벌어진다. size = 길이(m).
 static func _horn(size: float, mat: Material) -> Node3D:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)

@@ -75,6 +75,11 @@ const BALANCE: Dictionary = {
 		"boss_step": "num:0.01..1",
 		"boss_spill": "num:0..100",
 		"boon": "dict",
+		"lamp?": {   # 숨등 심지 접사가 쓰는 고정 값(g1.3.354, Player.pour)
+			"push_r": "num:0..20",
+			"pour_hurt_heal": "num:0..5",
+			"low_full_at": "num:0..1",
+		},
 	},
 	"growth": {   # 5단계 성장 v2(g1.3.13x) — 칸 뜻은 balance.json growth._note, 규칙은 src/sim/growth.gd
 		"xp_k": "num:>0",
@@ -237,7 +242,7 @@ const BALANCE: Dictionary = {
 		"pack_k": "num:0..5",
 		"gap_k": "num:0.1..5",
 		"horde": "dict",         # 몰려오는 떼(g1.3.211, Hordes)
-		"bells": {               # 묘소의 종(g1.3.331, CryptBells)
+		"bells": {               # 묘소의 종(g1.3.336, CryptBells)
 			"warn": "num:0..30",
 			"bow": "num:0..10",
 			"bow_dmg": "num:1..5",
@@ -373,7 +378,7 @@ const MAP: Dictionary = {
 	"floors?": "list:dict",      # g1.3.178 지상 던전의 바닥 무늬(제단·고리)
 	"groups?": "list:dict",      # g1.3.201 자리를 옮기는 무리(상단·떠돌이) {id, sites}
 	"gates?": "list:dict",       # g1.3.201 부탁을 풀면 열리는 길 {id, at, r, open}
-	"bells?": "dict",            # g1.3.331 묘소의 종·관·깨어나는 차례(CryptBells)
+	"bells?": "dict",            # g1.3.336 묘소의 종·관·깨어나는 차례(CryptBells)
 	"doors?": "list:dict",       # g1.3.178 반대쪽에서 여는 문·조건 문
 }
 

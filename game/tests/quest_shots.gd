@@ -10,6 +10,7 @@ var _abbey := false   ## --abbey = q_m03b 「마지막 등불지기」만
 var _vault := false   ## --vault = q_m04b 「허가할 자가 남지 않았다」만
 var _crypt := false   ## --crypt = q_m04 「안에서 잠근 문」만
 var _beacon := false  ## --beacon = q_m02b 「대답하는 불」만
+var _favors := false  ## --favors = 1막 부탁 아홉만
 var _chain := false   ## --chain = q_m03 「사슬 끊는 소리」만
 var _main: Node
 var w: World
@@ -29,6 +30,8 @@ func _initialize() -> void:
 			_crypt = true
 		elif arg == "--beacon":
 			_beacon = true
+		elif arg == "--favors":
+			_favors = true
 		elif arg == "--chain":
 			_chain = true
 		elif arg.begins_with("--only="):
@@ -60,7 +63,9 @@ func _settle() -> void:
 	(_main.get("rig") as CameraRig).follow(view.focus_point(), 5.0)
 	hud.speech.tick(1.0)
 	hud.call("_dodge_marks", 1.0)
-	if _beacon:
+	if _favors:
+		(hud.get("_about") as Control).modulate.a = 0.0
+	if _beacon or _favors:
 		(hud.get("_banner") as Control).modulate.a = 0.0   # 자리를 옮겨 다니며 찍느라 남은 구역 이름
 
 
@@ -120,6 +125,9 @@ func _run() -> void:
 		return
 	if _crypt:
 		await _run_crypt()
+		return
+	if _favors:
+		await _run_favors()
 		return
 	if _beacon:
 		await _run_beacon()
@@ -265,6 +273,88 @@ func _run_beacon() -> void:
 	_put(q.spot("w_fourth") + Vector2(-4.2, -2.6), Vector2(522.0, -139.4))
 	await _line("m02b_fourth", 1)
 	await _shot("15_fourth")
+	quit(0)
+
+
+## 1막 부탁 아홉: [지도, 장면 이름, 켜 둘 조건, 기다릴 줄, 서는 자리(그 사람·물건에서), 그림 이름]. 줄이 -1이면 물건을 살핀 글.
+const FAVOR_SHOTS := [
+	["ash_01", "w_rem_seed", [], -1, [-2.2, 1.8], "01_seed"],
+	["ash_01", "w_stele_plenty", [], -1, [-2.0, 2.2], "02_plenty"],
+	["ash_01", "s01_share", ["item_seed"], 7, [2.4, 1.6], "03_share"],
+	["ash_01", "", ["q_s01", "later:q_s01"], 0, [], "04_sprout"],
+	["ash_01", "s08_ask", ["q_m02b"], 2, [-2.6, 1.8], "05_wall"],
+	["ash_01", "s08_hinge", ["q_m02b", "s08_ask", "item_bolt"], 4, [-2.6, 1.8], "06_hinge"],
+	["ash_01", "s07_ask", ["q_s08"], 1, [2.4, 2.0], "07_iron"],
+	["ash_01", "s07_pipe", ["item_chain", "cage_dig", "s07_ask"], 4, [2.4, 2.0], "08_pipe"],
+	["ash_01", "s06_ask", ["q_m04", "q_s07"], 4, [2.4, 2.0], "09_desk"],
+	["ash_01", "s06_glass", ["elda_down", "s06_ask"], 2, [2.4, 2.0], "10_glass"],
+	["ash_01", "s10_ask", ["q_s06a"], 0, [2.0, 2.2], "11_debt"],
+	["ash_01", "s10_paid", ["s10_ask", "s10_sound"], 2, [2.0, 2.2], "12_paid"],
+	["ash_08", "f_rem3", [], -1, [-2.2, 2.0], "13_shoe"],
+	["under_01", "s02_shoe", ["item_shoe"], 5, [2.6, 1.4], "14_nian"],
+	["under_01", "s21_ask", [], 3, [2.4, 2.2], "15_edina"],
+	["under_01", "s21_point", ["s21_ask", "q_s21_ready"], 2, [2.4, 2.2], "16_point"],
+	["ash_02", "s03_ask", [], 3, [2.2, 2.2], "17_arin"],
+	["ash_05", "b_rem_braz", ["s03_ask"], -1, [-2.2, 2.0], "18_plate"],
+	["ash_02", "s03_tamu", ["s03_ask", "item_plate", "q_s03"], 3, [2.4, 1.6], "19_tamu"],
+	["ash_02", "s03_kinan", ["s03_told", "later:s03_told"], 1, [1.0, 2.6], "20_kinan"],
+	["ash_03", "s22_case", ["item_dispatch"], 3, [2.4, 2.4], "21_kael"],
+	["ash_04", "c_rem_room", [], -1, [-2.0, 2.4], "22_room"],
+	["ash_07", "s_rem_ore", [], -1, [-2.2, 2.0], "23_miner"],
+	["ash_06", "s07_cage", [], 2, [-2.6, 2.4], "24_cage"],
+	["dungeon_01", "s10_hear", ["q_m04", "s10_ask", "s10_sound"], 0, [-2.4, 1.6], "25_altar"]]
+
+func _run_favors() -> void:
+	var q := w.quests
+	for id: String in q.cfg["quests"]:
+		q.done[id] = true
+	for sid: String in q.cfg["scenes"]:
+		if (q.cfg["quests"] as Dictionary).has(str(q.cfg["scenes"][sid]["quest"])):
+			q.said[sid] = true
+	q.call("_next")
+	for k: String in ["z8", "z9", "z10", "m03_free", "m03_in", "m03_sat", "q_m03", "m01_gone"]:
+		w.set_flag(k)
+	w.player.set_level(20, 0.0)   # 낮은 레벨은 높은 땅에서 밀려난다
+	for s: Array in FAVOR_SHOTS:
+		var id := str(s[1])
+		if not _only.is_empty() and not str(s[5]).get_slice("_", 1) in _only:
+			continue
+		for k: String in s[2]:
+			w.set_flag(k)
+		if w.map.id != str(s[0]):
+			await _goto(str(s[0]))
+		view.map_view.apply_holds(w)
+		q.call("_stop_scene")
+		q.set("_rest", 0.0)
+		for sid: String in q.cfg["scenes"]:   # 찍을 장면만 남긴다
+			q.said[sid] = true
+		if id == "":
+			_put(Vector2(-22.4, -1.4), Vector2(-24.8, -3.3))
+			await _shot(str(s[5]))
+			continue
+		var scene := int(s[3]) >= 0
+		var at := q.spot(str(q.cfg["scenes"][id]["at"]) if scene else id)
+		_put(at + Vector2(float(s[4][0]), float(s[4][1])), at)
+		if scene:
+			q.said.erase(id)
+			await _line(id, int(s[3]))
+		else:
+			if id == "c_rem_room":
+				w.inter.finish_for_test(w, "c_rub_wall")
+			w.inter.finish_for_test(w, id)
+			await _wait(0.4)
+		await _shot(str(s[5]))
+		_close_note()
+	if _only.is_empty() or "list" in _only:
+		for f: Dictionary in q.cfg["favors"]:   # 짐 창 「기록」의 맡은 부탁: 몇은 하는 중, 몇은 돌아갈 차례
+			w.flags.erase(str(f["flag"]))
+			if f.has("open"):
+				w.set_flag(str(f["open"]))
+		hud.window.open("bag")
+		hud.window.bag_tab = "record"
+		await _shot("26_list")
+		hud.window.bag_tab = "gear"
+		await _shot("27_list")
 	quit(0)
 
 

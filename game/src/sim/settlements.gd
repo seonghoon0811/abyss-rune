@@ -48,6 +48,7 @@ func shift_of(gid: String) -> Vector2:
 ## 지도에 들어왔을 때(World.load_map): 야영지에 다녀온 뒤 처음이면 자리를 다시 정하고, 막힘·안전한 곳을 맞춘다.
 func on_map() -> void:
 	vigil = {}
+	refresh_perks()
 	if int(_rolled.get(w.map.id, -1)) != outing:
 		_roll()
 	_place()
@@ -180,6 +181,7 @@ func on_zone(zid: String) -> void:
 ## 나들이가 끝났다 → 상단이 옮기고 떠돌이가 바뀐다.
 func advance() -> void:
 	outing += 1
+	w.quests.on_outing()
 	if not w.map.groups.is_empty() and int(_rolled.get(w.map.id, -1)) != outing:
 		_roll()
 		_place()
@@ -221,6 +223,23 @@ func home_point() -> Dictionary:
 
 # ------------------------------------------------------------------ 부탁이 풀림
 
+## 끝낸 부탁이 남긴 것(settlements.json solved의 cap·bag): 숨등이 담는 양 +비율, 짐 칸 +개. 조건에서 셈하므로 따로 저장하지 않는다.
+func refresh_perks() -> void:
+	var cap := 0.0
+	var bag := 0
+	var solved: Dictionary = cfg.get("solved", {})
+	for key: String in solved:
+		if w.flags.has(key):
+			cap += float((solved[key] as Dictionary).get("cap", 0.0))
+			bag += int((solved[key] as Dictionary).get("bag", 0))
+	var g := w.player.growth
+	if is_equal_approx(g.perk_cap, cap) and g.perk_bag == bag:
+		return
+	g.perk_cap = cap
+	g.perk_bag = bag
+	w.player.refresh_light_cap()
+
+
 ## 조건 하나가 켜졌다: 모아야 켜지는 조건(all)을 살피고, 풀린 부탁이면 보상과 소식.
 func on_flag(key: String) -> void:
 	refresh_safe()
@@ -239,6 +258,9 @@ func on_flag(key: String) -> void:
 	if sh > 0:
 		w.player.growth.add_shards(sh)
 		ev["shards"] = sh
+	refresh_perks()
+	if s.has("gear"):
+		w.loot.give_gear(w, str(s["gear"][0]), int(s["gear"][1]))
 	if bool(s.get("flask", false)):
 		w.player.refill_flask()
 		ev["flask"] = true
