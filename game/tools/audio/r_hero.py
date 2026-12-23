@@ -97,65 +97,69 @@ def _gear_rattle(rng, i):
 
 
 # ------------------------------------------------------------------ 목소리(추임새)
-# 직업마다 목소리 결: 파수꾼 = 낮고 두꺼움(남1 −2) · 길잡이 = 날렵하고 숨이 짧음(남2 0) · 점등사 = 차분, 숨이 섞임(남2 +1)
-VOICE = {"berserker": ("Male01", -2.0, 0.08), "hunter": ("Male02", -0.3, 0.0), "mage": ("Male02", 0.8, 0.0)}
+# 직업·성별마다 목소리 = 한 사람(같은 배우 녹음 묶음에서만 고름 — 섞으면 한 사람 같지 않다). 20~30대, 음높이는 ±1반음 안에서만 다듬고
+# 거칠게 비틀지 않는다(성훈 님 12-23 「20~30대 남성 여성 목소리로, 이상하게 말고」).
+#   파수꾼 남 = Oculus 남1(낮고 두꺼움) · 길잡이 남 = Oculus 남2(날렵) · 점등사 남 = Freesound R21-14 남자(차분)
+#   파수꾼 여 = Oculus 여1(단단함) · 길잡이 여 = Freesound R21-15 여자 싸움 기합(날렵) · 점등사 여 = Oculus 여2(맑고 차분)
+VOICES = {
+    ("berserker", "m"): {"effort": ["VOXEfrt_Male01Effort"], "hurt": ["VOXMale_Male01Hurt"], "death": ["VOXMale_Male01Death_"],
+                         "scream": ["VOXMale_Male01DeathScream"], "breath": "HMNBrth_MaleBreathing", "semis": -1.0},
+    ("hunter", "m"): {"effort": ["VOXEfrt_Male02Effort"], "hurt": ["VOXMale_Male02Hurt"], "death": ["VOXMale_Male02Death_"],
+                      "scream": ["VOXMale_Male02DeathScream"], "breath": "HMNBrth_MaleBreathing", "semis": -0.2},
+    ("mage", "m"): {"effort": ["FSvo_m_effort_481753"], "hurt": ["FSvo_m_effort_481753"], "death": ["VOXMale_Male02Death_"],
+                    "scream": ["VOXScrm_MaleScream"], "breath": "HMNBrth_MaleBreathing", "semis": 0.3},
+    ("berserker", "f"): {"effort": ["VOXEfrt_Female01Effort"], "hurt": ["VOXFem_Female01Hurt"], "death": ["VOXFem_Female01Death_"],
+                         "scream": ["VOXFem_Female01DeathScream"], "breath": "HMNBrth_FemaleBreathing", "semis": -0.6},
+    ("hunter", "f"): {"effort": ["FSvo_f_effort_482814"], "hurt": ["FSvo_f_effort_482814"], "death": ["VOXFem_Female02Death_"],
+                      "scream": ["VOXFem_Female02DeathScream"], "breath": "FSvo_f_breath_435468", "semis": 0.0},
+    ("mage", "f"): {"effort": ["VOXEfrt_Female02Effort"], "hurt": ["VOXFem_Female02Hurt"], "death": ["VOXFem_Female02Death_"],
+                    "scream": ["VOXFem_Female02DeathScream"], "breath": "HMNBrth_FemaleBreathing", "semis": 0.3},
+}
+VOICE = {"berserker": None, "hunter": None, "mage": None}   # 직업 목록(옛 이름 — 다른 모듈이 씀)
 
 
-def _vox_pool(who: str, what: str):
-    if what == "effort":
-        return [f"VOXEfrt_{who}Effort", f"VOXMale_{who}Hurt"]
-    if what == "hurt":
-        return [f"VOXMale_{who}Hurt"]
-    if what == "death":
-        return [f"VOXMale_{who}Death_"]
-    if what == "scream":
-        return [f"VOXMale_{who}DeathScream", "VOXScrm_MaleScream"]
-    raise ValueError(what)
-
-
-def _vox(rng, cls: str, what: str, maxlen: float = 3.0, take: float | None = None) -> np.ndarray:
-    who, semis, grit = VOICE[cls]
-    pool = _vox_pool(who, what)
-    x = kit.seg(str(rng.choice(pool)), rng, -32, 0.1, maxlen)
+def _vox(rng, cls: str, what: str, maxlen: float = 3.0, take: float | None = None, g: str = "m") -> np.ndarray:
+    v = VOICES[(cls, g)]
+    x = kit.seg(str(rng.choice(v[what])), rng, -32, 0.1, maxlen)
     if take is not None:
         x = dsp.fade(x[: sec(take)], 0.002, take * 0.35)
-    x = dsp.pshift(x, semis + rng.uniform(-0.4, 0.4))
-    if grit:
-        x = dsp.drive(x * 1.3, 1.4)
-    return dsp.peak_eq(hp(x, 90), 2800, -2, 0.8)
+    x = dsp.pshift(x, v["semis"] + rng.uniform(-0.3, 0.3))
+    return dsp.peak_eq(hp(x, 90 if g == "m" else 140), 2800, -2, 0.8)
 
 
-def _breath(rng, cls: str, kind: str) -> np.ndarray:
-    """숨(남자 숨소리 녹음 조각): out = 내쉼(힘 준 뒤) · in = 들이쉼(준비)."""
-    who, semis, _ = VOICE[cls]
-    x = kit.seg("HMNBrth_MaleBreathing", rng, -30, 0.25, 1.2)
-    x = dsp.pshift(x, semis * 0.5 + rng.uniform(-0.5, 0.5))
+def _breath(rng, cls: str, kind: str, g: str = "m") -> np.ndarray:
+    """숨(그 사람의 숨소리 녹음 조각): out = 내쉼(힘 준 뒤) · in = 들이쉼(준비)."""
+    v = VOICES[(cls, g)]
+    x = kit.seg(v["breath"], rng, -30, 0.25, 1.2)
+    x = dsp.pshift(x, v["semis"] * 0.5 + rng.uniform(-0.3, 0.3))
     return lp(x, 6000)
 
 
-for _c in VOICE:
-    def _mk_voice(c=_c):
-        snd(f"hero/{c}/vo_attack", n=8, cat="voice", bus="Voice", vol=-4, max=1, pos=False,
-            desc=f"{c} 평타·짧은 힘 줌(헙·핫)")(lambda rng, i: _vox(rng, c, "effort", take=rng.uniform(0.16, 0.26)))
-        snd(f"hero/{c}/vo_heavy", n=6, cat="voice", bus="Voice", vol=-2, max=1, pos=False,
-            desc=f"{c} 큰 기술 힘 줌(흐읍 — 하!)")(lambda rng, i: mix((_breath(rng, c, "in") * 0.35, 0, 1.0),
-                                                              (_vox(rng, c, "effort", take=rng.uniform(0.3, 0.45)), 0.18, 1.0)))
-        snd(f"hero/{c}/vo_shout", n=4, cat="voice", bus="Voice", vol=0, max=1, pos=False,
-            desc=f"{c} 궁극기 외침(짧게 끊은 함성)")(lambda rng, i: dsp.fade(_vox(rng, c, "scream", 4.0)[: sec(rng.uniform(0.6, 0.9))], 0.005, 0.25))
-        snd(f"hero/{c}/vo_hurt", n=8, cat="voice", bus="Voice", vol=1, max=1, pos=False,
-            desc=f"{c} 맞음(윽·크)")(lambda rng, i: _vox(rng, c, "hurt", 0.9))
-        snd(f"hero/{c}/vo_hurt_big", n=4, cat="voice", bus="Voice", vol=3, max=1, pos=False,
-            desc=f"{c} 크게 맞음(생명 많이 깎임)")(lambda rng, i: _vox(rng, c, "death", 1.0, take=0.55))
-        snd(f"hero/{c}/vo_down", n=3, cat="voice", bus="Voice", vol=0, max=1, pos=False,
-            desc=f"{c} 쓰러짐")(lambda rng, i: _vox(rng, c, "death", 2.5))
-        snd(f"hero/{c}/vo_dash", n=6, cat="voice", bus="Voice", vol=-8, max=1, pos=False,
-            desc=f"{c} 피하기 숨(훅)")(lambda rng, i: dsp.fade(_breath(rng, c, "out")[: sec(0.3)], 0.003, 0.12))
-        snd(f"hero/{c}/vo_breath_tired", n=4, cat="voice", bus="Voice", vol=-10, max=1, pos=False,
-            desc=f"{c} 생명 적을 때 거친 숨")(lambda rng, i: mix(*[(_breath(rng, c, "out"), k * 0.75, 1.0) for k in range(3)]))
-        snd(f"hero/{c}/vo_revive", n=2, cat="voice", bus="Voice", vol=-4, max=1, pos=False,
-            desc=f"{c} 다시 일어남(깊은 들숨)")(lambda rng, i: mix((_breath(rng, c, "in"), 0, 1.0), (_breath(rng, c, "out") * 0.7, 0.7, 1.0)))
-        snd(f"hero/{c}/vo_drink", n=3, cat="voice", bus="Voice", vol=-8, max=1, pos=False,
-            desc=f"{c} 숨등을 부은 뒤 숨 돌림(하아)")(lambda rng, i: dsp.fade(_breath(rng, c, "out")[: sec(0.6)], 0.01, 0.3))
+for (_c, _g) in VOICES:
+    def _mk_voice(c=_c, g=_g):
+        pre = f"hero/{c}/" if g == "m" else f"hero/{c}/f/"
+        who = f"{c} {'남' if g == 'm' else '여'}"
+        snd(f"{pre}vo_attack", n=8, cat="voice", bus="Voice", vol=-4, max=1, pos=False,
+            desc=f"{who} 평타·짧은 힘 줌(헙·핫)")(lambda rng, i: _vox(rng, c, "effort", take=rng.uniform(0.16, 0.26), g=g))
+        snd(f"{pre}vo_heavy", n=6, cat="voice", bus="Voice", vol=-2, max=1, pos=False,
+            desc=f"{who} 큰 기술 힘 줌(흐읍 — 하!)")(lambda rng, i: mix((_breath(rng, c, "in", g) * 0.35, 0, 1.0),
+                                                              (_vox(rng, c, "effort", take=rng.uniform(0.3, 0.45), g=g), 0.18, 1.0)))
+        snd(f"{pre}vo_shout", n=4, cat="voice", bus="Voice", vol=0, max=1, pos=False,
+            desc=f"{who} 궁극기 외침(짧게 끊은 함성)")(lambda rng, i: dsp.fade(_vox(rng, c, "scream", 4.0, g=g)[: sec(rng.uniform(0.6, 0.9))], 0.005, 0.25))
+        snd(f"{pre}vo_hurt", n=8, cat="voice", bus="Voice", vol=1, max=1, pos=False,
+            desc=f"{who} 맞음(윽·크)")(lambda rng, i: _vox(rng, c, "hurt", 0.9, g=g))
+        snd(f"{pre}vo_hurt_big", n=4, cat="voice", bus="Voice", vol=3, max=1, pos=False,
+            desc=f"{who} 크게 맞음(생명 많이 깎임)")(lambda rng, i: _vox(rng, c, "death", 1.0, take=0.55, g=g))
+        snd(f"{pre}vo_down", n=3, cat="voice", bus="Voice", vol=0, max=1, pos=False,
+            desc=f"{who} 쓰러짐")(lambda rng, i: _vox(rng, c, "death", 2.5, g=g))
+        snd(f"{pre}vo_dash", n=6, cat="voice", bus="Voice", vol=-8, max=1, pos=False,
+            desc=f"{who} 피하기 숨(훅)")(lambda rng, i: dsp.fade(_breath(rng, c, "out", g)[: sec(0.3)], 0.003, 0.12))
+        snd(f"{pre}vo_breath_tired", n=4, cat="voice", bus="Voice", vol=-10, max=1, pos=False,
+            desc=f"{who} 생명 적을 때 거친 숨")(lambda rng, i: mix(*[(_breath(rng, c, "out", g), k * 0.75, 1.0) for k in range(3)]))
+        snd(f"{pre}vo_revive", n=2, cat="voice", bus="Voice", vol=-4, max=1, pos=False,
+            desc=f"{who} 다시 일어남(깊은 들숨)")(lambda rng, i: mix((_breath(rng, c, "in", g), 0, 1.0), (_breath(rng, c, "out", g) * 0.7, 0.7, 1.0)))
+        snd(f"{pre}vo_drink", n=3, cat="voice", bus="Voice", vol=-8, max=1, pos=False,
+            desc=f"{who} 숨등을 부은 뒤 숨 돌림(하아)")(lambda rng, i: dsp.fade(_breath(rng, c, "out", g)[: sec(0.6)], 0.01, 0.3))
     _mk_voice()
 
 

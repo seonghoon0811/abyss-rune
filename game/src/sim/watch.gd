@@ -4,15 +4,15 @@ extends RefCounted
 ## 60초마다 담이 스스로 운다. 사람이 나팔을 불어 앞당길 수도 있다. 울리면
 ##  - 교대 문(door kind "watch")이 열려 그대로 선다.
 ##  - 수비대(faction garrison)는 싸우던 중이라도 방패를 등에 메고 줄지어 자리를 바꾼다 → 그동안 앞을 못 막는다.
-##  - 약탈단(faction bw_raid)은 담이 우는 소리에 엎드린다.
+##  - 징발군(faction levy)은 담이 울면 그 자리에 멈춰 서서 방패를 든다.
 ##  - 사람이 불면 그 소리를 듣고 막사에서 다음 조가 나온다(불수록 많이). 「돌아가라」 가락(bulwark_tune)을 알면 안 나온다.
 ##  - 두 나팔을 잇따라 불면 두 행렬이 엉켜 선다.
 ##  - 바닥 없는 망루(watch.drop)의 병사들은 없는 바닥으로 걸어가 아래 마당에 떨어진다.
-## 수비대와 약탈단은 서로 싸운다(feud). 봉화를 켜면 한동안 수비대가 먼저 덤비지 않는다(truce).
+## 수비대와 징발군은 서로 싸운다(feud). 봉화를 켜면 한동안 수비대가 먼저 덤비지 않는다(truce).
 ## 종이 멎으면(bulwark_boss) 수비대는 무기를 내려놓고 담을 내려간다(leave).
 
 const GUARD := "garrison"
-const RAID := "bw_raid"
+const RAID := "levy"
 const GONE_R := 28.0   ## 한 화면(약 22 × 16m) 밖
 
 var left := 60.0                 ## 다음 교대까지(초). 층을 오가도 이어진다
@@ -150,8 +150,8 @@ func _sound(w: World, by_hand: bool, at: Vector2) -> void:
 	met = true
 	_march(w)
 	for e in w.active:
-		if e.faction == RAID and e.rank != "named" and e.state != Enemy.State.DEAD and e.duty != "feud":
-			e.set_duty("cower", float(cfg(w)["cower"]))
+		if e.faction == RAID and e.rank != "named" and e.state == Enemy.State.IDLE and e.duty == "":
+			e.set_duty("stand", float(cfg(w)["brace"]))
 
 
 func _open_doors(w: World) -> void:
@@ -328,7 +328,7 @@ func _clear_left(w: World) -> void:
 			w.drop_enemy(e)
 
 
-# ------------------------------------------------------------------ 수비대와 약탈단
+# ------------------------------------------------------------------ 수비대와 징발군
 
 func _feuds(w: World) -> void:
 	var r := float(cfg(w)["feud_r"])

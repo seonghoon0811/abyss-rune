@@ -71,6 +71,8 @@ static func one(pack: String, lv: int, seed_value: int, secs: float, react: floa
 			e.poise = true
 			e.leash = 1e6
 			e.aggro = 60.0
+			if e.post != "" and not foes.is_empty():   # 징발군은 한 조로(줄 · 나팔 · 되살리기까지)
+				w.join_pack(e, foes[0].pack)
 			foes.append(e)
 	for e in foes:
 		e.wake()

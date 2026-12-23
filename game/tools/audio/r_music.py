@@ -390,6 +390,134 @@ def m_boss(rng) -> np.ndarray:
     return finish(tr, "hall", 0.3)
 
 
+def m_boss_named(rng) -> np.ndarray:
+    """네임드(우두머리) 싸움: 짧고 날 선 — 손북·톰 16분 + 낮은 현 스타카토 + 금관 예고. 합창 없음(보스보다 작게)."""
+    bpm, bars = 120, 24
+    beat = 60 / bpm
+    tr = Track(bars * 4 * beat)
+    riff = [0, 0, 3, 0, 1, 0, 5, 3]
+    for b in range(bars):
+        t0 = b * 4 * beat
+        root = [38, 41, 39, 36][(b // 4) % 4]
+        for k in range(16):
+            if k % 4 == 0:
+                tr.add(drum("tom", rng), humanize(t0 + k * beat / 4, rng, 0.004), 0.32)
+            elif rng.random() < 0.55:
+                tr.add(drum("frame", rng), humanize(t0 + k * beat / 4, rng, 0.004), 0.08 + 0.05 * (k % 2 == 0), rng.uniform(-0.3, 0.3))
+        for k, d in enumerate(riff):
+            f = mtof(root + d)
+            tr.add(strings([f, f * 2], beat * 0.3, rng, 0.5, 0.01, 0.0) * 1.5, t0 + k * beat / 2, 0.32, -0.25)
+        if b % 4 == 0:
+            tr.add(bass(mtof(root - 12), 16 * beat, rng, 220), t0, 0.45)
+        if b % 8 == 6:
+            tr.add(kit.tell_snarl(rng, 1.0, root - 38), t0 + 2 * beat, 0.4)
+    return finish(tr, "hall", 0.25)
+
+
+def m_boss_great(rng) -> np.ndarray:
+    """막 끝 보스: 느리고 무거운 — 큰북 둘이 엇박으로 + 낮은 합창 + 현 옥타브 + 룬 동기를 금관처럼 크게(D 프리지안 장3도)."""
+    bpm, bars = 92, 32
+    beat = 60 / bpm
+    tr = Track(bars * 4 * beat)
+    prog = [38, 39, 38, 34, 38, 39, 41, 37]
+    for b in range(bars):
+        t0 = b * 4 * beat
+        root = prog[(b // 2) % 8]
+        for at, g in ((0, 0.6), (0.75, 0.3), (2.0, 0.5), (3.5, 0.3)):
+            tr.add(drum("boom", rng), humanize(t0 + at * beat, rng, 0.006), g)
+        for k in range(4):
+            tr.add(drum("tom", rng), humanize(t0 + (k + 0.5) * beat, rng, 0.006), 0.14, 0.4)
+        if b % 2 == 0:
+            tr.add(choir([mtof(root), mtof(root + 7), mtof(root + 12)], 8 * beat, rng, "ah", 0.8), t0, 0.42)
+            tr.add(strings([mtof(root + 12), mtof(root + 16), mtof(root + 24)], 8 * beat, rng, 0.55, 0.4), t0, 0.32)
+            tr.add(bass(mtof(root - 12), 8 * beat, rng, 200), t0, 0.55)
+        if b % 8 == 4:
+            for k, m in enumerate(RUNE):
+                tr.add(strings([mtof(m), mtof(m - 12)], beat * 1.4, rng, 0.8, 0.05), t0 + k * beat, 0.4, 0.15)
+        if b % 4 == 3:
+            tr.add(drum("metal", rng), t0 + 3 * beat, 0.35)
+    return finish(tr, "hall", 0.38)
+
+
+def m_boss_p2(rng) -> np.ndarray:
+    """보스 2단계(체력이 꺾인 뒤): 같은 프리지안 리프를 더 빠르고 빽빽하게 — 큰북 8분 + 현 떨림 + 높은 합창 + 쇠 두드림."""
+    bpm, bars = 148, 32
+    beat = 60 / bpm
+    tr = Track(bars * 4 * beat)
+    riff = [0, 1, 0, 3, 0, 1, 5, 3]
+    for b in range(bars):
+        t0 = b * 4 * beat
+        root = [38, 39, 41, 39][(b // 4) % 4]
+        for k in range(8):
+            tr.add(drum("boom" if k % 2 == 0 else "tom", rng), humanize(t0 + k * beat / 2, rng, 0.004), 0.38 if k % 4 == 0 else 0.2)
+        for k in range(16):
+            if rng.random() < 0.7:
+                tr.add(drum("frame", rng), humanize(t0 + k * beat / 4, rng, 0.004), 0.07, rng.uniform(-0.4, 0.4))
+        for k, d in enumerate(riff):
+            f = mtof(root + 12 + d)
+            tr.add(strings([f, f * 2], beat * 0.45, rng, 0.7, 0.01, 0.012) * 1.4, t0 + k * beat / 2, 0.36, -0.2)
+        if b % 4 == 0:
+            tr.add(bass(mtof(root - 12), 16 * beat, rng, 300), t0, 0.5)
+            tr.add(choir([mtof(root + 19), mtof(root + 24)], 16 * beat, rng, "ah", 0.6), t0, 0.3)
+        if b % 2 == 1:
+            tr.add(drum("metal", rng), t0 + 3.5 * beat, 0.22)
+        if b % 8 == 7:
+            tr.add(kit.tell_snarl(rng, 1.4, root - 38), t0 + 2 * beat, 0.5)
+    return finish(tr, "hall", 0.28)
+
+
+def m_boss_rift(rng) -> np.ndarray:
+    """균열·대심연 쪽 보스: 결정 울림(유리 노래) + 속삭이는 합창 + 낮은 맥동 북 — 사람 쪽 악기는 줄이고 낯설게."""
+    bpm, bars = 110, 28
+    beat = 60 / bpm
+    tr = Track(bars * 4 * beat)
+    for b in range(bars):
+        t0 = b * 4 * beat
+        root = [38, 39, 44, 39][(b // 4) % 4]
+        for at in (0, 1.5, 2.5):
+            tr.add(drum("boom", rng), humanize(t0 + at * beat, rng, 0.006), 0.36 if at == 0 else 0.22)
+        for k in range(8):
+            if rng.random() < 0.6:
+                tr.add(drum("shaker", rng), humanize(t0 + k * beat / 2, rng, 0.006), 0.5, rng.uniform(-0.6, 0.6))
+        if b % 4 == 0:
+            tr.add(choir([mtof(root + 12), mtof(root + 18)], 16 * beat, rng, "oo", 2.0), t0, 0.32)
+            tr.add(bass(mtof(root - 12), 16 * beat, rng, 180), t0, 0.5)
+        if b % 2 == 0:
+            tr.add(kit.shard_tinkle(rng, 1.6, 6) * 0.5, t0 + rng.uniform(0, 2) * beat, 0.5, rng.uniform(-0.5, 0.5))
+        for k in range(4):
+            m = root + 24 + [0, 1, 6, 7][(b + k) % 4]
+            tr.add(piano(m, 0.22, beat * 1.5, rng), humanize(t0 + k * beat, rng), 0.3, 0.35)
+        if b % 8 == 7:
+            tr.add(kit.tell_snarl(rng, 1.2, root - 38 + 1), t0 + 2 * beat, 0.45)
+    return finish(tr, "rift", 0.45)
+
+
+def m_fight(rng, deep: bool = False) -> np.ndarray:
+    """보통 싸움(무리에 붙었을 때만, 끝나면 꺼짐): 낮은 맥동 현 8분 + 톰 + 손북. 들판 = D 에올리안, 지하(deep) = 프리지안·더 어둡게."""
+    bpm, bars = 104 if not deep else 96, 24
+    beat = 60 / bpm
+    tr = Track(bars * 4 * beat)
+    prog = PROG_FIELD if not deep else PROG_DARK
+    for b in range(bars):
+        t0 = b * 4 * beat
+        root, ch = prog[(b // 2) % 4]
+        for k in range(8):
+            f = mtof(root + 12 + (ch[1] if k in (3, 7) else 0))
+            tr.add(strings([f], beat * 0.42, rng, 0.35, 0.02, 0.0) * 1.3, humanize(t0 + k * beat / 2, rng, 0.004), 0.26, -0.15)
+        for at, g in ((0, 0.3), (1.5, 0.18), (2.0, 0.25), (3.0, 0.18)):
+            tr.add(drum("tom", rng), humanize(t0 + at * beat, rng, 0.005), g)
+        for k in range(8):
+            if rng.random() < 0.5:
+                tr.add(drum("frame", rng), humanize(t0 + k * beat / 2, rng, 0.006), 0.07, 0.3)
+        if b % 2 == 0:
+            tr.add(bass(mtof(root - 12 * deep), 8 * beat, rng, 200), t0, 0.4)
+        if b % 4 == 3:
+            tr.add(drum("boom", rng), t0, 0.35)
+        if b % 8 == 6:
+            tr.add(strings([mtof(root + 24 + ch[2])], 6 * beat, rng, 0.3, 1.0), t0, 0.15, 0.3)
+    return finish(tr, "hall" if not deep else "crypt", 0.3 if not deep else 0.4)
+
+
 def m_abyss_edge(rng) -> np.ndarray:
     """대심연 가장자리: 아주 낮은 합창 + 먼 북 한 번 + 룬 동기가 깨져서(어긋나게)."""
     dur = 64.0
@@ -414,7 +542,13 @@ TRACKS = {
     "foundry": (m_foundry, "가라앉은 룬 공방(고대 기관 7박)"),
     "rift_whisper": (lambda r: m_rift(r, False), "속삭이는 균열"),
     "rift_crystal": (lambda r: m_rift(r, True), "결정 균열"),
-    "boss": (m_boss, "보스·네임드 싸움"),
+    "boss": (m_boss, "보스 싸움(중간 보스·던전 보스)"),
+    "boss_named": (m_boss_named, "네임드(우두머리) 싸움 — 짧고 날 선"),
+    "boss_great": (m_boss_great, "막 끝 보스 — 느리고 무거운 큰북·합창"),
+    "boss_p2": (m_boss_p2, "보스 2단계 — 더 빠르고 빽빽하게"),
+    "boss_rift": (m_boss_rift, "균열 쪽 보스 — 결정 울림·속삭이는 합창"),
+    "fight": (lambda r: m_fight(r, False), "보통 싸움(들판, 무리에 붙었을 때만)"),
+    "fight_deep": (lambda r: m_fight(r, True), "보통 싸움(지하·던전)"),
 }
 
 for _k, (_fn, _d) in TRACKS.items():

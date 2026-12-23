@@ -66,6 +66,7 @@ const SAT := ["l_cry_sit", "l_meditate", "l_cower", "l_cower_b"]
 ## 인사: 주인공이 다가오면 한 번. 다친 사람은 고개만 든다
 const GREET := {"man": ["l_nod", "l_greet", "l_yes"], "young": ["l_greet", "l_nod"], "woman": ["l_bow", "l_nod", "l_greet"], "old": ["l_bow", "l_nod"],
 	"big": ["l_nod", "l_yes"], "child": ["l_greet", "l_clap"], "hurt": []}
+const LEANING := ["l_stand_calm", "l_stand_shift"]   ## 연장을 짚고 쉬는 몸짓
 const HOLDING := ["idle", "l_stand_calm", "l_idle_b", "look_around", "l_nod"]   ## 손에 든 것이 있으면 팔을 크게 쓰지 않는 것만
 
 
@@ -143,6 +144,10 @@ static func routine(pr: Dictionary, given: PackedStringArray) -> PackedStringArr
 	var who := kind(pr)
 	var out := PackedStringArray()
 	var pool: Array = []
+	if WorkTool.has_kind(str(pr.get("hold", ""))):   # 연장을 든 사람: 일하다 이따금 짚고 쉰다
+		out.append_array(PackedStringArray(WorkTool.KINDS[pr["hold"]]["work"]))
+		out.append_array(PackedStringArray(LEANING))
+		return out
 	if pr.has("hold"):
 		pool = HOLDING if base in ["idle", "look_around"] else (["l_stretch", "l_nod"] if base == "hammer" else [])
 		out.append(base)

@@ -23,9 +23,9 @@ const HOLD_S := 0.7
 ## 작업대마다 이름·탭(두르간 잿불 화로 g1.3.195 · 해독가 룬 해독대 g1.3.196).
 const STATIONS := {
 	"forge": {"title": "잿불 화로", "intro": "forge_intro", "short": "craft_short",
-		"tabs": [["pour", "빛 붓기", "강화 — 빛을 부어 룬을 깨운다"], ["fuse", "룬 모으기", "같은 등급 셋의 룬을 하나로"], ["salvage", "부수기", "룬만 걷어 재료로"]]},
+		"tabs": [["pour", "빛 붓기", "장비 강화"], ["fuse", "룬 모으기", "같은 등급 3개 합성"], ["salvage", "부수기", "장비를 재료로 분해"]]},
 	"rune": {"title": "룬 해독대", "intro": "rune_intro", "short": "rune_short",
-		"tabs": [["reread", "다시 새기기", "한 줄을 다시 읽어 셋 중 고름"]]},   # 룬 옮기기는 12-23 장비 판 8에서 뺌
+		"tabs": [["reread", "다시 새기기", "룬 줄 하나 다시 굴리기"]]},   # 룬 옮기기는 12-23 장비 판 8에서 뺌
 }
 const EQ_SHORT := {"weapon": "무기", "helm": "투구", "armor": "갑옷", "gloves": "장갑", "boots": "장화", "amulet": "목걸이", "ring1": "반지", "ring2": "반지"}
 
@@ -530,7 +530,7 @@ func _button(at: Vector2, label: String, id: String, ok: bool, hold: bool, sub :
 	var st := 2 if not ok else (1 if r.has_point(_mouse) else 0)
 	var hk := clampf(_hold_t / HOLD_S, 0.0, 1.0) if hold and _hold == id else 0.0
 	if hold and ok and sub == "":
-		sub = "꾹 눌러 채운다 · 되돌릴 수 없음"
+		sub = "길게 눌러 확정 · 되돌릴 수 없음"
 	Ash.plaque(self, r, label, st, _accent(), hold, hk, 24)
 	if sub != "":
 		Ash.text(self, Vector2(r.get_center().x, r.end.y + 24.0), sub, Ash.SMALL, Color(0.72, 0.66, 0.58) if st != 2 else Ash.TEXT_OFF, null, 1)
@@ -574,7 +574,7 @@ func _line_row(at: Vector2, w: float, it: Dictionary, i: int, state: int, kind: 
 	if tier_to and t < Gear.TIER_NAMES.size() - 1:
 		tt += " → " + Gear.TIER_NAMES[t + 1]
 	if int(l.get("awake", 0)) > 0:
-		tt = "깨어남 ×%d · " % int(l["awake"]) + tt
+		tt = "강화 단계 +%d · " % int(l["awake"]) + tt
 	if note != "":
 		tt = note + " · " + tt
 	var tw := UiKit.serif().get_string_size(tt, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
@@ -600,7 +600,7 @@ func _draw_pour() -> void:
 		Ash.ring(self, RING, 205, 78, pmax, 0, aw, Ash.EMBER, 0.0, false)
 		Ash.text(self, RING + Vector2(0, -190), "빛을 부을 장비를 고르세요", 24, Ash.TEXT, UiKit.serif(), 1)
 		Ash.heading(self, Vector2(x, 240), COL_W, "빛 붓기")
-		Ash.para(self, Vector2(x, 276), "빛 조각을 녹여 장비의 룬 홈에 붓습니다. 한 단마다 바탕 수치가 오르고, +5 · +10 · +15 단에서 가장 낮은 룬 줄이 저절로 깨어나 한 단계 오릅니다. 실패하지 않습니다.", COL_W, Ash.BODY, Ash.TEXT_DIM, 1.55)
+		Ash.para(self, Vector2(x, 276), "빛 조각으로 장비를 강화합니다. 강화할 때마다 기본 능력치가 오르고, +5 · +10 · +15에서는 단계가 가장 낮은 룬 줄이 한 단계 오릅니다. 실패하지 않습니다.", COL_W, Ash.BODY, Ash.TEXT_DIM, 1.55)
 		return
 	var lit := int(it.get("lit", 0))
 	var hc := Ash.EMBER
@@ -613,25 +613,25 @@ func _draw_pour() -> void:
 	Ash.embers(self, RING, 300, 330, hc, 10 + lit * 2, 0.4 + 0.6 * kk)
 	Ash.glow(self, fc, Vector2(190, 200), hc, 0.16 + 0.3 * kk)
 	_glyph(Rect2(fc - Vector2(170, 170), Vector2(340, 340)), _cell_glyph(it), Gear.grade_color(int(it.get("grade", 1))).lerp(Color.WHITE, 0.35).lerp(hc, 0.25 * kk), 1.0)
-	Ash.spaced(self, RING + Vector2(-78, 196), "빛 단계 %d / %d" % [lit, pmax], 16, hc.lerp(Color(0.85, 0.8, 0.72), 0.5), 0.25)
+	Ash.spaced(self, RING + Vector2(-78, 196), "강화 +%d / +%d" % [lit, pmax], 16, hc.lerp(Color(0.85, 0.8, 0.72), 0.5), 0.25)
 	# 오른쪽: 룬 줄 · 미리 보기 · 비용 · 단추
 	var y := 236.0
 	var lines: Array = it.get("lines", [])
 	var nxt := lit + 1
 	while nxt <= pmax and not aw.has(nxt):
 		nxt += 1
-	var head := ("+%d 단 — 가장 낮은 줄이 저절로 깨어남" % (lit + 1)) if awk else ("새겨진 룬 · 다음 깨우기 +%d" % nxt if nxt <= pmax else "새겨진 룬")
+	var head := ("+%d 강화 때 룬 줄 하나가 한 단계 오름" % (lit + 1)) if awk else ("룬 줄 · +%d에서 단계 오름" % nxt if nxt <= pmax else "룬 줄")
 	Ash.heading(self, Vector2(x, y), COL_W, head, 14)
 	y += 38.0
 	if lines.is_empty():
-		Ash.para(self, Vector2(x, y), "룬 줄이 없는 빈 장비 — 빛은 부을 수 있지만 깨울 룬이 없습니다.", COL_W)
+		Ash.para(self, Vector2(x, y), "룬 줄이 없는 장비입니다. 강화는 되지만 단계가 오를 줄이 없습니다.", COL_W)
 		y += 52.0
 	var auto_i := Gear.auto_awaken_line(it) if awk else -1
 	for i in lines.size():
 		var st := 1 if auto_i == i else (0 if not awk else 2)
-		y += _line_row(Vector2(x, y), COL_W, it, i, st, "", "깨어날 줄" if auto_i == i else "", auto_i == i)
+		y += _line_row(Vector2(x, y), COL_W, it, i, st, "", "단계 오름" if auto_i == i else "", auto_i == i)
 	if cost.is_empty():
-		Ash.glow_text(self, Vector2(x, y + 30.0), "빛이 가득 찼습니다", 22, hc)
+		Ash.glow_text(self, Vector2(x, y + 30.0), "최대 강화", 22, hc)
 		return
 	y += 10.0
 	var nb := Gear.lit_base(cfg, it, lit + 1)
@@ -644,7 +644,7 @@ func _draw_pour() -> void:
 	_cost_row(Vector2(x, 650), cost)
 	var ok := world.player.growth.has_mats(cost)
 	var label := ("빛 붓기  +%d" % (lit + 1)) if not awk else ("룬 깨우기  +%d" % (lit + 1))
-	var sub := "확정 — 실패하지 않는다"
+	var sub := "성공 확률 100%"
 	_button(Vector2(x, 744), label, "pour", ok, false, sub)
 
 
@@ -679,9 +679,9 @@ func _draw_fuse() -> void:
 	# 오른쪽
 	var x := COL_X
 	var y := 236.0
-	Ash.heading(self, Vector2(x, y), COL_W, "같은 등급 셋 → 한 등급 위 하나", 14)
+	Ash.heading(self, Vector2(x, y), COL_W, "같은 등급 3개 → 한 등급 위 1개", 14)
 	y += 34.0
-	y += 24.0 * float(Ash.para(self, Vector2(x, y), "아이템 레벨은 넣은 것 중 가장 높은 것을 따릅니다. 나올 룬은 무작위, 등급만 정해집니다. 고대 유물은 더 모을 수 없습니다.", COL_W, Ash.BODY, Ash.TEXT_DIM, 1.5))
+	y += 24.0 * float(Ash.para(self, Vector2(x, y), "아이템 레벨은 넣은 것 중 가장 높은 값을 따릅니다. 등급만 정해지고 룬 줄은 무작위입니다. 고대 유물은 합성할 수 없습니다.", COL_W, Ash.BODY, Ash.TEXT_DIM, 1.5))
 	y += 18.0
 	Ash.heading(self, Vector2(x, y), COL_W, "나올 부위", 14)
 	y += 34.0
@@ -761,11 +761,11 @@ func _draw_salvage() -> void:
 	# 오른쪽
 	var x := COL_X
 	var y := 236.0
-	Ash.heading(self, Vector2(x, y), COL_W, "장비를 부숴 룬만 걷어 낸다", 14)
+	Ash.heading(self, Vector2(x, y), COL_W, "장비를 부숴 재료를 얻습니다", 14)
 	y += 34.0
-	y += 24.0 * float(Ash.para(self, Vector2(x, y), "룬 먼지 · 각인 파편은 룬을 깨우고 모으는 데, 빛 조각 · 불씨는 빛을 붓는 데 씁니다. 빛을 부은 장비는 부은 빛의 절반이 돌아옵니다. 낀 장비는 부술 수 없습니다.", COL_W, Ash.BODY, Ash.TEXT_DIM, 1.5))
+	y += 24.0 * float(Ash.para(self, Vector2(x, y), "빛 조각은 강화에, 룬 먼지는 합성과 다시 새기기에 씁니다. 강화한 장비는 들인 빛 조각의 절반을 돌려받습니다. 낀 장비는 부술 수 없습니다.", COL_W, Ash.BODY, Ash.TEXT_DIM, 1.5))
 	y += 20.0
-	Ash.heading(self, Vector2(x, y), COL_W, "한 번에 고르기 — 빛 부은 장비는 빠짐", 14)
+	Ash.heading(self, Vector2(x, y), COL_W, "한 번에 고르기 (강화한 장비 제외)", 14)
 	y += 36.0
 	for q: Array in [["1", "빈 것 모두"], ["2", "룬 스민 이하 모두"], ["3", "각인된 이하 모두"]]:
 		var probe := Rect2(Vector2(x - 8, y - 20), Vector2(220, 30))
@@ -786,9 +786,9 @@ func _draw_reread() -> void:
 	var x := COL_X
 	if it.is_empty():
 		Ash.ring(self, RING, 205, 78, 0, 0, [], Ash.TEAL, 0.2, false, 47)
-		Ash.text(self, RING + Vector2(0, -190), "다시 읽을 장비를 고르세요", 24, Ash.TEXT, UiKit.serif(), 1)
+		Ash.text(self, RING + Vector2(0, -190), "다시 새길 장비를 고르세요", 24, Ash.TEXT, UiKit.serif(), 1)
 		Ash.heading(self, Vector2(x, 240), COL_W, "다시 새기기")
-		Ash.para(self, Vector2(x, 276), "룬 줄 하나를 렌즈로 다시 읽어 새 결 셋 중 하나를 고르거나 그대로 둡니다. 장비마다 처음 고른 줄만 다시 새길 수 있고, 깨어난 단계는 새 줄에도 남습니다.", COL_W, Ash.BODY, Ash.TEXT_DIM, 1.55)
+		Ash.para(self, Vector2(x, 276), "룬 줄 하나를 다시 굴려 후보 셋 중 하나를 고르거나 그대로 둡니다. 장비마다 처음 고른 줄만 다시 새길 수 있고, 강화로 오른 단계는 새 줄에도 남습니다.", COL_W, Ash.BODY, Ash.TEXT_DIM, 1.55)
 		return
 	var locked := int(it.get("reread_line", -1))
 	var pending := it.has("reread_offers")
@@ -798,7 +798,7 @@ func _draw_reread() -> void:
 	_glyph(Rect2(fc - Vector2(140, 140), Vector2(280, 280)), _cell_glyph(it), Gear.grade_color(int(it.get("grade", 1))).lerp(Color.WHITE, 0.35), 1.0)
 	var y := 236.0
 	var lines: Array = it.get("lines", [])
-	Ash.heading(self, Vector2(x, y), COL_W, "새겨진 룬" + (" — 다시 읽을 줄을 고르세요" if locked < 0 and not pending else ""), 14)
+	Ash.heading(self, Vector2(x, y), COL_W, "룬 줄" + (" — 다시 새길 줄을 고르세요" if locked < 0 and not pending else ""), 14)
 	y += 30.0
 	if locked >= 0:
 		Ash.text(self, Vector2(x, y), "%d번째 줄만 다시 새길 수 있음 · %d번 새김" % [locked + 1, int(it.get("rereads", 0))], Ash.SMALL, Ash.TEXT_DIM)
@@ -814,7 +814,7 @@ func _draw_reread() -> void:
 		y += _line_row(Vector2(x, y), COL_W, it, i, st, "line" if can else "", "굳은 줄" if locked == i else "")
 	if pending:
 		y += 14.0
-		Ash.heading(self, Vector2(x, y), COL_W, "렌즈에 비친 결 — 하나를 고르세요", 14)
+		Ash.heading(self, Vector2(x, y), COL_W, "새 후보 — 하나를 고르세요", 14)
 		y += 34.0
 		var offers: Array = it["reread_offers"]
 		var sk := {}
@@ -823,7 +823,7 @@ func _draw_reread() -> void:
 		for k in offers.size() + 1:
 			var keep := k == 0
 			var l: Dictionary = (it["lines"] as Array)[locked] if keep else offers[k - 1]
-			var label := ("그대로 두기 — " if keep else "") + Gear.line_text(cfg, l, sk)
+			var label := ("그대로 두기: " if keep else "") + Gear.line_text(cfg, l, sk)
 			var ls := UiKit.wrap_words(label, UiKit.SANS, Ash.BODY, COL_W - 24.0)
 			var hr := Rect2(Vector2(x - 10, y - 24), Vector2(COL_W + 20, 14.0 + 22.0 * ls.size()))
 			var hov := hr.has_point(_mouse)

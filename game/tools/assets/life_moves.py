@@ -153,6 +153,11 @@ GRAFT |= {f"l_si_{k}": ("sit_idle", v) for k, v in {"sew": "l_sew", "eat": "l_ea
 GRAFT |= {"l_cower": ("l_crouch", "l_scared"), "l_cower_b": ("l_crouch_b", "l_guard_face")}
 # 자세를 바꾸는 동작: 몸이 옮겨 간 만큼(SHIFT)은 동작에서 빼고 게임이 사람 자리를 같은 곡선으로 옮긴다(발은 그 자리에 붙어 있다)
 TRANS = ["l_up_ground", "l_up_sit", "l_sit_down", "l_kneel_down", "l_kneel_up", "l_crouch_down", "l_crouch_down_f", "l_crouch_up"]
+# 짐 들기·내려놓기: 0.34m 위에 놓인 폭 0.5m 상자를 두 손으로. 기록은 손 사이가 상자보다 좁아 손만 상자 옆으로 옮긴다
+LIFT = {"l_box_up": False, "l_box_down": True}     ## 이름 → 거꾸로 감는가
+BOX_W = 0.5
+BOX_KEYS = [(0.0, (0, 0.52, 0.72)), (2.0, (0, 0.52, 0.72)), (2.7, (0, 0.80, 0.52)), (3.5, (0, 1.03, 0.42))]   ## 상자 가운데(초, 옆·높이·앞)
+BOX_TOUCH = 1.75           ## 상자를 잡는 때(초) — npc_work.gd TOUCH와 같게
 PARTS = ["l_chair_chin", "l_chair_think", "l_chair_talk", "l_chair_talk_b", "l_chair_weep", "l_crouch", "l_crouch_b"]   ## 얹는 데만 쓰고 게임에는 안 넣는다
 FIST = ["l_sweep", "l_sweep_b", "l_rake", "l_dig", "l_slice", "l_sew", "l_paint", "l_chop", "l_saw", "l_tap", "l_eat", "l_eat_b", "l_drink", "l_push_work",
         "l_mix", "l_scoop", "l_pry", "l_sip", "l_sip_b", "l_chug", "l_walk_stern", "l_talk_argue", "l_cold", "l_cold_b", "l_angry"]
@@ -285,6 +290,20 @@ def pull_shift(c: F.Clip) -> tuple[F.Clip, tuple]:
     return M.yaw_by(c, -turn * k), (float(d[0]), float(d[2]), turn)
 
 
+def lift(c: F.Clip, load: F.Clip) -> F.Clip:
+    """두 손을 상자 양옆에 붙인다. 손의 방향은 짐을 안고 걷는 동작에서."""
+    G, P = F.fk(load)
+    for s, x in (("l", 1.0), ("r", -1.0)):
+        off = np.median(P[f"hand_{s}"] - (P["middle_01_l"] + P["middle_01_r"]) * 0.5, axis=0)   # 걷는 동작에서 상자 가운데 → 손목
+        off[0] = x * max(abs(off[0]), BOX_W * 0.5 + 0.03)
+        keys = [(t, tuple(np.array(at) + off), 1.0) for t, at in BOX_KEYS]
+        keys = [(BOX_TOUCH - 0.75, keys[0][1], 0.0), (BOX_TOUCH, keys[0][1], 1.0)] + keys[1:]
+        c = F.grip(c, s, load, 0.3, [(BOX_TOUCH - 0.75, 0.0), (BOX_TOUCH, 1.0)])
+        c = F.reach(c, s, keys, pole=(x * 0.7, -1.0, -0.6))
+        c = F.copy_fingers(c, s, load, 0.3)
+    return c
+
+
 def _m2m(d: str, name: str) -> F.Clip:
     return _take(glb.GltfIn(os.path.join(d, name + ".glb")), 0)
 
@@ -342,6 +361,20 @@ def make(job) -> tuple:
     elif name in ONCE:
         src, t0, t1 = ONCE[name]
         c = ground(narrow(M.stay(_bvh(bvh, src, t0, t1), loop=False), STANCE_MAX))
+        loop = False
+    elif name == "l_stand_load":     # 짐을 안고 멈춰 섬: 서기 위에 짐 안은 윗몸을 굳혀 얹는다(숨은 다리와 허리에서)
+        low = make(("l_stand_calm", bvh, m2m))[1]
+        c = graft(low, F.hold(make(("l_walk_load", bvh, m2m))[1], 0.3, low.length))
+    elif name in LIFT:
+        src, t0, _ = ONCE["l_lift_box_f"]
+        c = ground(narrow(M.stay(_bvh(bvh, src, t0, 99), loop=False), STANCE_MAX))
+        c = lift(F.seg(c, 1.2, 4.8), make(("l_walk_load", bvh, m2m))[1])
+        if LIFT[name]:
+            back = c.copy()
+            for tab in (back.rot, back.pos):
+                for b in tab:
+                    tab[b] = tab[b][::-1].copy()
+            c = back
         loop = False
     else:
         f, loop = M2M[name]
@@ -423,7 +456,7 @@ def write(clips: list[tuple], out: str = OUT, table: bool = True) -> None:
 
 def main() -> None:
     bvh, m2m = sys.argv[1], sys.argv[2]
-    names = [*GAITS, *M2M_GAITS, *SPRINTS, *SHIFTS, *LOOPS, *ONCE, *M2M, *GRAFT]
+    names = [*GAITS, *M2M_GAITS, *SPRINTS, *SHIFTS, *LOOPS, *ONCE, *M2M, *GRAFT, *LIFT, "l_stand_load"]
     only = sys.argv[3:]
     with Pool(min(4, os.cpu_count() or 1)) as p:
         clips = p.map(make, [(n, bvh, m2m) for n in names if (n not in PARTS if not only else n in only)], chunksize=2)
