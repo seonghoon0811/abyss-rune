@@ -388,7 +388,7 @@ func _strike(form: String, e: Dictionary) -> void:
 				rune.light(at + fwd * 1.6 + Vector3(0, 1.4, 0), RuneFx.FIRE_L, 6.0, 7.0, 0.35, 0.3)
 				rune._shake(0.14)
 		"sky_sword":   # 칼을 땅에 꽂아 부름
-			_crack(at + fwd * 0.9, 1.6)
+			_crack(at + fwd * 0.9, 1.4, RuneFx.FIRE, 0.7, 0.0)
 			rune._shake(0.2)
 		"rain":   # 하늘로 떠나는 화살 다발
 			var tip := player_view.model.bow_tip()
@@ -399,10 +399,10 @@ func _strike(form: String, e: Dictionary) -> void:
 			rune.light(at + Vector3(0, 1.4, 0), RuneFx.FIRE_L, 5.0, 7.0, 0.4)
 			rune._shake(0.12)
 		"wave":
-			_crack(at + fwd * 1.4, 2.2)
+			_crack(at + fwd * 1.4, 2.2, RuneFx.FIRE, 1.0, 0.0)
 			rune._shake(0.2)
 		"lava":
-			_crack(at + fwd * 1.4, 2.0)
+			_crack(at + fwd * 1.4, 2.0, RuneFx.FIRE, 1.0, 0.0)
 			rune._shake(0.22)
 		"quake":
 			if int(e["i"]) == 0:
@@ -444,22 +444,23 @@ func _drop_sword(spot: Vector2, id: int, wait: float, fall: float, k: float) -> 
 		"lean": Vector3(_r(-0.16, 0.16), 0, _r(-0.16, 0.16)), "acc": 0.0})
 
 
-const DIRT := Color(0.42, 0.3, 0.2)
-
 ## 땅이 깨짐: 달아오른 금이 뻗고 흙이 찢어지며 솟고 돌이 튄다(불덩이는 없음).
-func _crack(at: Vector3, r: float, c := RuneFx.FIRE, k := 1.0) -> void:
+func _crack(at: Vector3, r: float, c := RuneFx.FIRE, k := 1.0, web := 0.95) -> void:
 	if quality <= 0:
 		rune.sfx._impact.slam(at, Vector2.from_angle(_rng.randf() * TAU), r * 0.7)
 		return
-	rune.boom.vein(at, r * 0.95, c, 0.1, 2.2, 0.75 * k, 2.6)
-	rune.boom.shell(at, r * 0.72, DIRT, 0.7, 0.24, 1.0, 0.62, 1.25, -1.0, 0.2)
+	if web > 0.0:   # 금이 뻗는 것은 땅을 깨는 기술만(기술마다 같은 거미줄이 남지 않게)
+		rune.boom.vein(at, r * web, c, 0.1, 2.2, 0.75 * k, 2.6)
+	for i in (7 if quality > 0 else 3):   # 솟는 흙먼지: 덩이가 부풀며 옆으로 깔린다
+		var u := _flat(_rng.randf() * TAU)
+		rune.sfx._impact.dust(at + u * r * _r(0.1, 0.45), 1, 0.2, _r(1.5, 3.5), _r(1.6, 2.4), 0.5, u, 0.5)
 	for i in int(5.0 + r * 3.5):
 		var o := _flat(_rng.randf() * TAU)
 		rune.boom.chunk(at + o * r * _r(0.1, 0.55), o * _r(0.8, 3.6) + Vector3(0, _r(3.5, 8.0), 0), _r(0.2, 0.34) if i % 5 == 0 else _r(0.07, 0.17), _r(1.3, 2.2), c, k)
 
 
 func _sword_hit(at: Vector3, r: float) -> void:
-	_crack(at, r * 1.15)
+	_crack(at, r * 1.05, RuneFx.FIRE, 1.0, 0.62)
 	rune.boom.shell(at, r * 0.62, RuneFx.FIRE, 0.34, 0.12, 1.2, 1.3, 1.2, 0.8, 0.2)
 	rune._streaks(at + Vector3(0, 0.2, 0), r, RuneFx.FIRE, 0.7)
 	rune.burn_bodies(at, r, 1.0)
@@ -867,7 +868,7 @@ func _tick_more(rec: Dictionary, z: Dictionary, at: Vector3, r: float, li: int, 
 				rec["acc2"] = 0.0
 				for k in 3:
 					var a3 := TAU * float(k) / 3.0 + t * 7.4 - 0.1
-					rune.boom.arc(at + Vector3(0, 1.0, 0), Vector2.from_angle(a3 + 0.37), rad + 1.0, rad + 0.1, 0.95, RuneFx.FIRE, 0.128, 0.3, 0.9, 0.22)
+					rune.boom.arc(at + Vector3(0, 1.0, 0), Vector2.from_angle(a3 + 0.1), rad + 1.0, rad - 0.15, 1.6, RuneFx.FIRE, 0.128, 0.42, 0.9, 0.2)
 			while float(rec["acc"]) > 0.03:
 				rec["acc"] = float(rec["acc"]) - 0.03
 				var a2 := TAU * float(_rng.randi() % 3) / 3.0 + t * 7.4
@@ -1025,7 +1026,7 @@ func _big_blast(at: Vector3, r: float, look: String) -> void:
 func _orbit_out(at: Vector3, r: float) -> void:
 	for k in 3:
 		var o := _flat(TAU * k / 3.0 + _rng.randf())
-		_crack(at + o * r * 0.7, 1.8)
+		_crack(at + o * r * 0.7, 1.8, RuneFx.FIRE, 1.0, 0.0)
 		rune.vfx.arc(at + o + Vector3(0, 1.0, 0), at + o * r, Color(1.0, 0.55, 0.18, 2.6), 0.9, 0.35, 0.4)
 	for i in 36:
 		var d := _flat(TAU * i / 36.0)
@@ -1093,6 +1094,8 @@ func _sync_projs(dt: float) -> void:
 			var ms: Array = []
 			for k in 4:
 				var m := _flame(0.1 * (k - 1.5), 0.12 * (k - 1.5), [1.3, 1.6, 1.9, 2.3][k], [0.1, 0.04, 0.0, -0.05][k], [3.0, 2.0, 3.0, 3.0][k], 0.05, 0.1)
+				m.set_shader_parameter(&"base", [0.3, 0.24, 0.2, 0.34][k])
+				m.set_shader_parameter(&"heat", [0.35, 0.6, 0.9, 0.75][k])
 				var mi := _mesh(nn, _wall, m, 40.0 + k)
 				mi.scale = Vector3(float(pr["width"]) * 0.5 * (1.04 - 0.05 * k), [2.6, 3.6, 3.0, 1.9][k], 2.4)
 				mi.position.z = [-1.1, -0.6, -0.2, 0.15][k]

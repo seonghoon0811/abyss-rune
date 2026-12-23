@@ -18,26 +18,23 @@ uniform sampler2D noise_tex : hint_default_white, filter_linear_mipmap, repeat_e
 
 #include "res://src/view/shaders/add_space.gdshaderinc"
 
+// (12-23) 앞 끝을 칼 폭만큼 희게 칠하던 네모난 띠를 없앰 — 멈춘 장면에서 잘린 종이처럼 보였다.
+//   이제 띠는 칼끝에서만 진하고, 칼 바로 뒤는 비어 있다가 가는 가닥 여럿으로 드러났다 끊긴다.
 void fragment() {
 	float age = clamp(UV.x, 0.0, 1.0);
 	float v = clamp(UV.y, 0.0, 1.0);
 	float ga = clamp(age / glow_frac, 0.0, 1.0);
-	// 잡음 G = 가로로 늘어난 결 → UV.x(칼 지난 방향)를 따라 길게 쓸린 가닥 두 겹
-	float fib = texture(noise_tex, vec2(UV.x * 0.9 - TIME * 0.5, v * 2.2)).g;
-	float fib2 = texture(noise_tex, vec2(UV.x * 1.8 + 0.37, v * 4.0 + 0.21)).g;
+	float n1 = texture(noise_tex, vec2(UV.x * 0.7 - TIME * 0.5, v * 3.1)).g;
+	float n2 = texture(noise_tex, vec2(UV.x * 1.3 + 0.37, v * 8.0 + 0.21)).g;
 	float br = texture(noise_tex, vec2(UV.x * 1.4 - TIME * 0.7, v * 0.9)).r;
-	float tipv = 0.985 - (br - 0.5) * 0.16 * ga;
-	float strands = smoothstep(0.42, 0.8, fib) * 0.8 + smoothstep(0.55, 0.9, fib2) * 0.55;
-	float rad = pow(v, 1.6) * smoothstep(tipv + 0.012, tipv - 0.06, v) * smoothstep(0.04, 0.3, v);
-	float thr = ga * 0.88 + 0.02;
-	float erode = smoothstep(thr, thr + 0.22, br * 0.55 + fib * 0.45 + (1.0 - ga) * 0.2);
-	float body = rad * (0.05 + strands) * erode * pow(1.0 - ga, 1.4);
-	// 흰 심: 칼끝 쪽 가는 선, 칼 바로 뒤(띠 수명의 앞 1/3 빛 구간)만
-	float core_line = smoothstep(tipv - 0.07, tipv - 0.02, v) * smoothstep(tipv + 0.012, tipv - 0.008, v);
-	core_line *= pow(1.0 - clamp(age / (glow_frac * 0.35), 0.0, 1.0), 3.0) * (0.6 + 0.4 * fib);
-	// 앞 끝: 지금 칼이 있는 자리
-	float front = exp(-age * age / 0.0009) * smoothstep(0.2, 0.9, v);
-	vec3 hot = mix(edge.rgb, core.rgb, 0.75);
-	vec3 col = edge.rgb * body * 0.7 + hot * (core_line * 1.2 + front * 0.45);
+	float tipv = 0.985 - (br - 0.5) * 0.2 * ga;
+	float in_tip = smoothstep(tipv + 0.01, tipv - 0.03, v);
+	// 안쪽으로 갈수록 가닥이 성기고 짧다
+	float open = mix(0.86, 0.46, pow(v, 2.2)) + ga * 0.42;
+	float strand = smoothstep(open, open + 0.1, n1 * 0.55 + n2 * 0.45 + 0.12 * v);
+	float lead = smoothstep(0.0, 0.035 + 0.1 * (1.0 - v), age);   // 칼 바로 뒤: 칼끝 쪽부터 드러남
+	float body = strand * in_tip * lead * pow(1.0 - ga, 1.2) * smoothstep(0.1, 0.55, v);
+	float line = smoothstep(tipv - 0.035, tipv - 0.012, v) * in_tip * pow(1.0 - ga, 2.6) * smoothstep(0.0, 0.02, age) * (0.45 + 0.55 * n2);
+	vec3 col = mix(edge.rgb, core.rgb, 0.35 * (1.0 - ga)) * body * 1.1 + mix(edge.rgb, core.rgb, 0.7) * line * 1.5;
 	ALBEDO = fx_space(col * COLOR.a * power);
 }

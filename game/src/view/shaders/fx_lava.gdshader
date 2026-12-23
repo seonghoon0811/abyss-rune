@@ -34,9 +34,9 @@ void fragment() {
 	vec2 med = n3(q * 2.7 + 0.21);
 	vec2 sml = n3(q * 7.3 + 0.57);
 	float f = big.r * 0.58 + med.r * 0.29 + sml.r * 0.13;
-	float gap = 1.0 - smoothstep(0.0, 0.085 + 0.05 * med.g, abs(f - 0.5));            // 껍질판 사이 틈
+	float gap = 1.0 - smoothstep(0.0, (band > 0.5 ? 0.045 : 0.085) + 0.03 * med.g, abs(f - 0.5));            // 껍질판 사이 틈
 	float thin = 1.0 - smoothstep(0.0, 0.03, abs(med.r * 0.7 + sml.g * 0.3 - 0.52));   // 판 위의 잔금
-	float pool = smoothstep(0.62, 0.72, big.g) * (0.6 + 0.4 * med.g);                 // 군데군데 드러난 쇳물
+	float pool = smoothstep(0.66, 0.8, big.g) * (0.6 + 0.4 * med.g);                 // 군데군데 드러난 쇳물
 	float edge_in = 0.0;
 	float a = 1.0;
 	float front_hot = 0.0;
@@ -59,6 +59,7 @@ void fragment() {
 		float rim = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 2.0);
 		t = gap * 0.7 + thin * 0.3 + rim * 0.9;
 	}
+	if (band > 0.5) t = t * 0.72 - 0.06 * (1.0 - front_hot);
 	t *= mix(0.12, 1.0, clamp(gain, 0.0, 1.0));   // 식으면 검게
 	vec3 rock = vec3(0.022, 0.017, 0.015) * (0.5 + 1.3 * sml.r);
 	vec3 c = mix(rock, vec3(0.42, 0.045, 0.006), smoothstep(0.03, 0.28, t));

@@ -157,6 +157,8 @@ func _open_spot(clear: float, ahead: Vector2) -> Vector2:
 						or not _world.nav.walkable(p + ahead * 5.0 + Vector2.from_angle(TAU * k / 16.0) * clear * 0.5):
 					ok = false
 					break
+			for k in 30:   # 앞으로 곧게 트임(작은 기둥 하나에도 날아가는 것이 끊긴다)
+				ok = ok and _world.nav.walkable(p + ahead * 0.5 * k)
 			if ok:
 				return p
 	return c
