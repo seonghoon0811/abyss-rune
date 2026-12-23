@@ -15,7 +15,7 @@ import random
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from field_kit import (ALLOY, BARK, IRON, Piece, REED, SOIL, STONE, Vector, WOOD, blades, heap, noise, pole, stone)  # noqa: E402
+from field_kit import (ALLOY, BARK, CLOTH, IRON, Piece, REED, ROPE, SOIL, STONE, STRAW, Vector, WOOD, blades, heap, noise, pole, stone)  # noqa: E402
 
 DIRT, FIELD, ROCK, DARK = "ruin_dirt", "field_rock", "under_rock", "den_dark"
 CHAR, CUT = "bark_char", "wood_torn"
@@ -378,7 +378,155 @@ def ld_char_b():
     char_tuft("ld_char_b", 37, 3)
 
 
-ALL = (ld_char, ld_char_b, cb_rut, cb_dug, cb_sunk, cb_alloy, lg_split, lg_sawn, lg_hollow, lg_drift, tr_wind, tr_bolt, tr_char, tr_pollard, bo_split, bo_scale, bo_worn, ht_pit, ht_ash, ht_den)
+# ---------------------------------------------------------------- 한 구역에만 쓰는 것 넷
+def fd_flume():
+    """물레방아 들의 나무 물길: 가위다리 셋에 얹은 홈통. 가운데 이음이 빠져 한쪽이 땅에 처박혔고 물때만 남았다."""
+    p, g = Piece(), random.Random(41)
+
+    def trough(a, b, w=.42, h=.24):
+        a, b = Vector(a), Vector(b)
+        d = (b - a).normalized()
+        yaw, tilt = math.atan2(d.y, d.x), -math.asin(d.z)
+        side = Vector((-math.sin(yaw), math.cos(yaw), 0))
+        mid, L = (a + b) / 2, (b - a).length
+        p.box(mid, (L, w, .045), WOOD, rot=(0, tilt, yaw), bevel=.01)
+        for q in (1, -1):
+            p.box(mid + side * q * w / 2 + Vector((0, 0, h / 2)), (L * g.uniform(.94, 1.0), .045, h), WOOD, rot=(q * -.12, tilt, yaw), bevel=.01)
+        for t in (.12, .5, .88):                                      # 위를 잡아 주는 살
+            p.box(a.lerp(b, t) + Vector((0, 0, h + .03)), (.05, w + .16, .045), WOOD, rot=(0, tilt, yaw), bevel=0)
+        p.sheet(lambda u, v: a.lerp(b, v) + side * (u - .5) * w * .8 + Vector((0, 0, .035 + .02 * noise.noise(Vector((u * 3, v * 7, 1))))), 2, 8, SOIL)
+
+    def legs(x, h, lean=0.0):
+        for q in (1, -1):
+            pole(p, (x + lean, q * .55, -.08), (x, q * .16, h), .05, seed=int(x * 10) + q, n=6)
+        p.box((x, 0, h - .02), (.07, .56, .07), WOOD, bevel=.01)
+        p.box((x + lean * .6, 0, h * .42), (.045, .9, .05), WOOD, rot=(.1, 0, 0), bevel=0)
+    legs(-2.45, 1.12), legs(-.75, 1.02, .05)
+    trough((-2.8, 0, 1.15), (-.35, .02, 1.03))
+    trough((.05, .1, .78), (2.35, .32, .06))                           # 빠져 내려앉은 토막
+    pole(p, (.1, .62, .04), (1.0, .75, .1), .05, seed=8), pole(p, (.25, -.5, .05), (.9, -.95, .06), .05, seed=9)
+    for i in range(7):
+        blades(p, (g.uniform(1.6, 2.7), g.uniform(-.2, .7), 0), 5, .42, .16, REED, 40 + i, .01)
+    p.save("fd_flume")
+
+
+def fd_rack():
+    """돌담 목장의 여물 시렁: 갈래진 다리에 비스듬한 살. 먹다 남은 건초가 한쪽에만 걸렸고 앞땅이 발굽에 파였다."""
+    p, g = Piece(), random.Random(42)
+    for x in (-1.15, 1.15):
+        for q in (1, -1):
+            pole(p, (x, q * .1, .28), (x + g.uniform(-.04, .04), q * .62, 1.42), .055, seed=int(x * 9) + q, n=6)
+            pole(p, (x, q * .5, -.08), (x, -q * .06, .46), .05, seed=int(x * 5) + q, n=6)
+    for q in (1, -1):
+        pole(p, (-1.35, q * .6, 1.36), (1.35, q * .6, 1.34), .045, seed=20 + q, cut=False)
+        for i in range(10):
+            if q < 0 and i in (3, 7):
+                continue
+            x = -1.05 + i * .235
+            p.tube([(x, q * .1, .32), (x + g.uniform(-.03, .03), q * .6, 1.38)], .02, WOOD, n=4)
+    pole(p, (-1.3, 0, .3), (1.3, 0, .28), .06, seed=30, cut=False)
+    for i in range(20):
+        blades(p, (g.uniform(-1.0, .25), g.uniform(-.16, .16), g.uniform(.4, .75)), 6, .55, .28, STRAW, 50 + i, .012)
+    for i in range(16):
+        a = g.uniform(0, math.tau)
+        blades(p, (g.uniform(-1.3, .9), math.sin(a) * .8, 0), 3, .22, .2, STRAW, 80 + i, .01)
+    for q in (1, -1):
+        heap(p, (0, q * .85, 0), 1.35, .3, .07, SOIL, 60 + q, .8, 14, 3)
+    p.save("fd_rack")
+
+
+def fd_salt():
+    """돌담 목장의 소금 돌: 짐승이 핥아 허리가 잘록해진 덩이를 낮은 받침돌에 얹어 두었다. 둘레가 맨땅이 되도록 밟혔다."""
+    p, g = Piece(), random.Random(43)
+    heap(p, (0, 0, 0), 1.25, 1.1, .05, SOIL, 70, 0, 16, 3)
+    stone(p, (0, 0, .16), (.95, .8, .34), 1, 12, .1)
+
+    def lick(u, v):                                                   # 혀 자국으로 파인 옆면
+        a = u * math.tau
+        r = .3 * (1 - .42 * math.sin(math.pi * min(1, v * 1.05)) * (.6 + .4 * abs(math.sin(a * 1.5)))) * (1 if v < 1 else 0)
+        return Vector((math.cos(a) * r, math.sin(a) * r * .85, .32 + .62 * v + (.04 if v >= 1 else 0)))
+    p.sheet(lick, 18, 9, "salt_lick")
+    for i in range(4):
+        a = g.uniform(0, math.tau)
+        stone(p, (math.cos(a) * .7, math.sin(a) * .65, .03), (.16, .13, .09), 10 + i, g.uniform(0, 180), .2, "salt_lick")
+    p.save("fd_salt")
+
+
+def fd_sledge():
+    """끊긴 상단길의 끌썰매: 바퀴가 다 나가자 문짝과 채를 엮어 끌고 가다 줄이 끊긴 자리에 버렸다. 뒤로 끌린 자국 두 줄."""
+    p, g = Piece(), random.Random(44)
+    for q in (1, -1):
+        p.tube([(-1.35, q * .5, .07), (.6, q * .5, .07), (1.15, q * .46, .2), (1.4, q * .42, .46)], .06, WOOD, n=6, taper=.8)
+        for i in range(3):                                            # 끌린 자국 양옆으로 밀린 흙
+            heap(p, (-1.9 - i * .62, q * (.5 + .13 * (1 if i % 2 else -1)), 0), .42, .09, .06, SOIL, 80 + i * 3 + q, 0, 8, 2)
+    for i in range(6):
+        p.box((-1.15 + i * .36, g.uniform(-.03, .03), .17), (.27, 1.2 + g.uniform(-.12, .12), .045), WOOD, rot=(g.uniform(-.03, .03), g.uniform(-.03, .03), g.uniform(-.05, .05)), bevel=.008)
+    p.box((-.72, -.06, .4), (.72, .66, .42), "ruin_wood", rot=(0, .03, .16), bevel=.02)
+    for z in (.3, .5):
+        p.box((-.72, -.06, z), (.75, .69, .04), IRON, rot=(0, .03, .16), bevel=0)
+    for i, (x, y, s) in enumerate(((.05, .24, .3), (.12, -.24, .26), (-.1, .05, .24))):
+        heap(p, (x, y, .19 if i < 2 else .42), s, s * .8, .34, CLOTH, 90 + i, 0, 10, 5)
+    p.tube([(1.3, .42, .4), (1.75, .3, .06), (2.2, .42, .03), (2.55, .2, .03)], .022, ROPE, n=5)
+    p.tube([(1.3, -.42, .4), (1.6, -.55, .06), (1.95, -.42, .03)], .022, ROPE, n=5)
+    p.tube([(-1.0, -.42, .2), (-.75, -.1, .66), (-.5, .36, .2)], .02, ROPE, n=5)
+    p.save("fd_sledge")
+
+
+# ---------------------------------------------------------------- 큰 잔해(옛 rubble_b 6m를 가른 셋)
+def rg_stair():
+    """무너진 집의 계단: 다섯 단이 통째로 기울어 남고 나머지는 앞으로 쏟아졌다."""
+    p, g = Piece(), random.Random(51)
+    heap(p, (0, .1, 0), 2.7, 1.6, .24, DIRT, 51, 0, 20, 5)
+    for i in range(5):
+        stone(p, (-.9 + .1 * i, .75 - .36 * i, .72 - .15 * i), (2.0 - .1 * (i % 2), .5, .24), 10 + i, -8, .035, tilt=(4, 6))
+    stone(p, (-1.95, .3, .5), (.34, 1.5, .9), 20, -10, .06, tilt=(0, -9))     # 옆막이 돌
+    for i in range(15):
+        x, y = g.uniform(.2, 2.6), g.uniform(-1.3, 1.2)
+        stone(p, (x, y, .14), (g.uniform(.25, .6), g.uniform(.2, .4), g.uniform(.16, .24)), 30 + i, g.uniform(0, 180), .08, tilt=(g.uniform(-22, 22), g.uniform(-15, 15)))
+    p.save("rg_stair")
+
+
+def rg_vault():
+    """떨어진 둥근 지붕: 휜 늑골 둘이 등을 보이며 눕고 사이에 얇은 지붕 조각. 늑골 속 합금 심이 드러났다."""
+    p, g = Piece(), random.Random(52)
+    heap(p, (0, 0, 0), 2.7, 1.6, .2, DIRT, 53, 0, 20, 5)
+    for k, (y, a0, n) in enumerate(((-.62, .55, 6), (.7, .8, 5))):
+        for i in range(n):
+            a = a0 + i * .3
+            stone(p, (math.cos(a) * -2.0 + .1 * k, y + g.uniform(-.05, .05), math.sin(a) * 1.35 - .5), (.62, .36, .36), 60 + k * 9 + i, 0, .05, tilt=(g.uniform(-4, 4), math.degrees(math.pi / 2 - a) * -1))
+        a = a0 + n * .3 - .1
+        q = Vector((math.cos(a) * -2.0 + .1 * k, y, math.sin(a) * 1.35 - .5))
+        p.tube([q, q + Vector((.3, 0, -.12)), q + Vector((.52, .05, -.34))], .035, ALLOY, n=5)
+    for i in range(6):
+        stone(p, (g.uniform(-1.6, 1.8), g.uniform(-.45, .5), .3), (g.uniform(.5, .95), g.uniform(.4, .7), .12), 80 + i, g.uniform(0, 180), .06, tilt=(g.uniform(-28, 28), g.uniform(-20, 20)))
+    for i in range(12):
+        x, y = g.uniform(-2.5, 2.6), g.choice((-1, 1)) * g.uniform(.8, 1.4)
+        stone(p, (x, y, .08), (g.uniform(.18, .4), .24, .16), 90 + i, g.uniform(0, 180), .12)
+    p.save("rg_vault")
+
+
+def rg_floor():
+    """내려앉은 위층 바닥: 판석이 붙은 채 비스듬히 걸쳤고 들보 끝이 밑에서 삐져나왔다."""
+    p, g = Piece(), random.Random(53)
+    heap(p, (-.4, .1, 0), 2.6, 1.6, .26, DIRT, 55, 0, 20, 5)
+    n = Vector((.3, -.12, 1)).normalized()
+    ux = Vector((1, 0, -.3)).normalized()
+    uy = n.cross(ux)
+    for i in range(4):
+        for j in range(3):
+            if (i, j) in ((3, 0), (3, 2), (0, 0)):
+                continue
+            c = Vector((-1.45, -.05, .78)) + ux * (i * .78) + uy * ((j - 1) * .78)
+            stone(p, c + n * g.uniform(-.02, .03), (.74, .74, .16), 100 + i * 4 + j, g.uniform(-2, 2), .03, tilt=(-7 + g.uniform(-2, 2), 17 + g.uniform(-2, 2)))
+    for j in (-.6, .15, .8):
+        pole(p, (-1.95, j, .74), (.75, j + .05, .02), .085, "ruin_wood", int(j * 10) + 40, 6, .95)
+    for i in range(14):
+        x, y = g.uniform(.6, 2.4), g.uniform(-1.3, 1.3)
+        stone(p, (x, y, .1), (g.uniform(.2, .5), g.uniform(.2, .4), .17), 120 + i, g.uniform(0, 180), .1, tilt=(g.uniform(-18, 18), 0))
+    p.save("rg_floor")
+
+
+ALL = (fd_flume, fd_rack, fd_salt, fd_sledge, rg_stair, rg_vault, rg_floor, ld_char, ld_char_b, cb_rut, cb_dug, cb_sunk, cb_alloy, lg_split, lg_sawn, lg_hollow, lg_drift, tr_wind, tr_bolt, tr_char, tr_pollard, bo_split, bo_scale, bo_worn, ht_pit, ht_ash, ht_den)
 
 if __name__ == "__main__":
     for f in ALL:

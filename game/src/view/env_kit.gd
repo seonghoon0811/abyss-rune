@@ -128,6 +128,7 @@ const MATS := {
 		"cool": Color(0.3, 0.08, 0.28), "glow": Color(0.7, 0.34, 0.64), "hot": Color(0.95, 0.8, 0.95)}},
 	"bark_char": {"alb": 40, "uvtex": "bark", "tint": Color(0.5, 0.47, 0.45), "sat": 0.12, "normal": 1.2},   # 숯이 된 나무: 단색은 플라스틱으로 보였다(wild_kit)
 	"wood_torn": {"alb": 104, "uvtex": "rough_wood", "tint": Color(0.62, 0.55, 0.47), "sat": 0.45},   # 찢기거나 톱질한 뒤 오래 바랜 속살
+	"salt_lick": {"alb": 118, "tex": "cliff_rock", "uv": 0.5, "tint": Color(0.72, 0.62, 0.57), "sat": 0.3},   # 짐승이 핥던 소금 돌(때 묻은 분홍빛)
 	"den_dark": {"color": Color(0.045, 0.04, 0.036), "rough": 1.0},   # 굴과 구덩이 속
 	"char_stalk": {"color": Color(0.19, 0.176, 0.165), "rough": 0.95},   # 불 놓은 밭의 탄 그루
 	"cinder": {"color": Color(0.2, 0.05, 0.02), "emit": Color(1.0, 0.36, 0.08), "energy": 1.1},

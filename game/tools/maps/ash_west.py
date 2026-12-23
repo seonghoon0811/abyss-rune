@@ -468,7 +468,7 @@ SIGNS = {
     'w_north': (('ld_sheaves', 'hay_rot', 'st_house'), ('stubble', 'dead')),
     'w_south': (('hay_rot', 'st_house'), ('dead', 'stubble')),
     'w_ham': (('st_house', 'garden_rows', 'st_well', 'laundry_line', 'st_longtable', 'st_kiln'), ('stubble',)),
-    'w_mill': (('ld_wheel', 'great_conduit', 'conduit_frag', 'ab_mill', 'nm_millstone', 'ld_sheaves'), ()),
+    'w_mill': (('ld_wheel', 'fd_flume', 'great_conduit', 'conduit_frag', 'ab_mill', 'nm_millstone', 'ld_sheaves'), ()),
     'w_hunt': (('dead_pine', 'hide_rack', 'st_house'), ()),
     'w_orch': (('ld_fruit', 'ld_ladder'), ()),
     'w_bridge': (('ld_boat', 'ld_nets', 'st_ringgate'), ()),
@@ -515,8 +515,11 @@ def signs(s, clip, table=SIGNS, adder=None, marks=('w_post', 'w_bridge', 'w_beac
                         s.put('conduit_frag', T(1, -h / 2 - 1), r.uniform(0, 360), 1.3, .8)
                     return B_(s.crops[-1]['pts'])
             return None
-        if z == 'w_mill':                         # 물을 끌던 도관 토막이 줄지어 눕고 곁에 맷돌
-            for i in (-1, 0, 1):
+        if z == 'w_mill':                         # 물을 끌던 나무 물길(셋에 둘)이나 옛 도관 토막 한 줄, 곁에 맷돌
+            old = r.random() < .34
+            if not old:
+                ok = bool(s.put('fd_flume', T(0, r.uniform(-.4, .4)), -d + r.uniform(-8, 8), 2.4, 1.4))
+            for i in (-1, 0, 1) if old else ():
                 ok |= bool(s.put('conduit_frag', T(i * 3.6, r.uniform(-.4, .4)), -d + 90 + r.uniform(-8, 8), 1.2, .8))
             ok |= bool(r.random() < .25 and s.put('ab_mill', T(2, 3.4), r.uniform(0, 360), 1.2, 1.2))
             return LineString([T(-5, 0), T(5, 0)]) if ok else None

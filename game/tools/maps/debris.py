@@ -9,7 +9,7 @@ KIND = {                                    # 무엇이 무너졌나 → 고를 
     'burnt': ('rb_burnt', 'rb_burnt', 'rb_shale', OLD), 'grave': ('rb_grave', 'rb_grave', 'rb_slab', OLD)}
 FENCE = {                                   # 울타리: 누가 마지막으로 썼나
     'used': ('fn_mended', 'fn_mended', 'town_fence', 'fn_wattle'), 'left': ('town_fence', 'fn_bare', 'fn_wattle', 'town_fence', 'fn_bare'), 'gone': ('fn_bare', 'fn_bare', 'town_fence'), 'reed': ('fn_wattle', 'fn_wattle', 'fn_bare', 'town_fence')}
-STUMP = {'cut': ('sp_axed', 'sp_axed', 'stump'), 'blown': ('sp_uprooted', 'stump', 'sp_axed'), 'mix': ('stump', 'sp_axed', 'sp_uprooted')}
+STUMP = {'cut': ('sp_axed', 'stump'), 'blown': ('sp_uprooted', 'stump'), 'mix': ('stump',)}
 
 # 장 → (기본, 구역마다 다른 것). 값 = (돌무더기, 울타리, 그루터기)
 LAND = {
@@ -27,24 +27,25 @@ LAND = {
 
 # 다음으로 많던 다섯(모델은 tools/assets/wild_kit.py). 갈래 = (길 턱돌, 통나무, 마른 나무, 큰 바위, 흙더미)
 A, B_, C = 'dead_tree_a', 'dead_tree_b', 'dead_tree_c'
-CURB = {'used': ('cb_rut', 'cb_rut', 'curb_stones'), 'robbed': ('cb_dug', 'cb_rut', 'cb_dug', 'curb_stones'), 'sunk': ('cb_sunk', 'cb_sunk', 'cb_dug', 'curb_stones'), 'rune': ('cb_alloy', 'curb_stones', 'cb_alloy', 'cb_dug')}
-LOG = {'wood': ('lg_hollow', 'lg_split', 'fallen_log', 'lg_hollow'), 'cut': ('lg_sawn', 'lg_split', 'fallen_log', 'lg_sawn'), 'water': ('lg_drift', 'lg_hollow', 'lg_drift', 'fallen_log')}
-TREE = {'field': (A, 'tr_pollard', B_, 'tr_bolt', C, 'tr_pollard', A), 'wind': ('tr_wind', 'tr_wind', A, 'tr_bolt', 'tr_wind'), 'burnt': ('tr_char', 'tr_char', 'tr_char', 'tr_bolt', B_),
-        'water': ('tr_pollard', A, 'tr_pollard', 'tr_bolt', C), 'waste': (A, 'tr_bolt', B_, 'tr_char', C, 'tr_wind')}
-ROCK = {'frost': ('bo_split', 'boulder_big', 'bo_scale'), 'river': ('bo_worn', 'bo_worn', 'boulder_big', 'bo_split'), 'cliff': ('bo_scale', 'bo_split', 'bo_scale', 'boulder_big')}
-HEAP = {'dig': ('ht_pit', 'ht_pit', 'dirt_heap'), 'ash': ('ht_ash', 'ht_ash', 'dirt_heap'), 'beast': ('ht_den', 'ht_pit', 'ht_den', 'dirt_heap'), 'mix': ('dirt_heap', 'ht_pit', 'ht_den')}
+# 갈래끼리 모델이 겹치지 않게 나눈다: 새 모델도 들판 곳곳에 다 있으면 특색이 아니다(12-24 다시 셈: 넓게 퍼진 변형을 흔한 것으로 세면 67구역 중 26)
+CURB = {'used': ('cb_rut', 'curb_stones'), 'robbed': ('cb_dug', 'cb_dug', 'curb_stones'), 'sunk': ('cb_sunk', 'cb_sunk', 'curb_stones'), 'rune': ('cb_alloy', 'cb_alloy', 'curb_stones')}
+LOG = {'wood': ('lg_hollow', 'lg_hollow', 'fallen_log'), 'cut': ('lg_sawn', 'fallen_log'), 'water': ('lg_drift', 'lg_drift', 'fallen_log'), 'torn': ('lg_split', 'lg_split', 'fallen_log')}
+TREE = {'field': (A, 'tr_pollard', B_, 'tr_pollard', C), 'wind': ('tr_wind', 'tr_wind', A), 'burnt': ('tr_char', 'tr_char', 'tr_char', B_), 'water': ('tr_pollard', C, 'tr_pollard', A), 'waste': (A, 'tr_bolt', B_, 'tr_bolt', C)}
+ROCK = {'frost': ('bo_split', 'boulder_big'), 'river': ('bo_worn', 'bo_worn', 'boulder_big'), 'cliff': ('bo_scale', 'bo_scale', 'boulder_big'), 'plain': ('boulder_big',)}
+HEAP = {'dig': ('ht_pit', 'ht_pit', 'dirt_heap'), 'ash': ('ht_ash', 'ht_ash', 'dirt_heap'), 'beast': ('ht_den', 'ht_den', 'dirt_heap'), 'mix': ('dirt_heap',)}
+RUIN = {'town': ('rg_stair', 'rg_floor', 'rubble_b', 'rg_stair', 'rg_floor'), 'keep': ('rg_vault', 'rg_vault', 'rubble_b')}      # 큰 잔해(rubble_b 6m)는 돌무더기의 갈래를 따른다
 WIND = -28.0                                # 들판 바람이 미는 쪽(도). 바람에 누운 나무는 어디서나 같은 쪽을 본다
 WILD = {
-    'ash_01': (('used', 'cut', 'field', 'frost', 'mix'), {'w_burn': ('used', 'cut', 'burnt', 'frost', 'ash'), 'w_hunt': ('used', 'wood', 'waste', 'frost', 'beast'), 'w_bridge': ('rune', 'water', 'water', 'river', 'mix'), 'w_beacon': ('rune', 'cut', 'wind', 'cliff', 'ash')}),
-    'ash_02': (('used', 'cut', 'field', 'frost', 'mix'), {'m_gate': ('robbed', 'cut', 'field', 'frost', 'ash'), 'm_wall': ('robbed', 'cut', 'burnt', 'frost', 'dig'), 'm_reed': ('sunk', 'water', 'water', 'river', 'mix'), 'm_hill': ('rune', 'wood', 'wind', 'cliff', 'dig'), 'm_cross': ('rune', 'cut', 'field', 'frost', 'mix')}),
+    'ash_01': (('used', 'cut', 'field', 'plain', 'mix'), {'w_burn': ('used', 'cut', 'burnt', 'plain', 'ash'), 'w_hunt': ('used', 'wood', 'waste', 'plain', 'beast'), 'w_bridge': ('rune', 'water', 'water', 'river', 'mix'), 'w_beacon': ('rune', 'cut', 'wind', 'cliff', 'ash')}),
+    'ash_02': (('used', 'cut', 'field', 'plain', 'mix'), {'m_gate': ('robbed', 'cut', 'field', 'plain', 'ash'), 'm_wall': ('robbed', 'cut', 'burnt', 'frost', 'dig'), 'm_reed': ('sunk', 'water', 'water', 'river', 'mix'), 'm_hill': ('rune', 'wood', 'wind', 'cliff', 'dig'), 'm_cross': ('rune', 'cut', 'field', 'plain', 'mix')}),
     'ash_03': (('used', 'wood', 'waste', 'frost', 'beast'), {'n_ford': ('sunk', 'water', 'water', 'river', 'mix'), 'n_wind': ('used', 'wood', 'wind', 'cliff', 'beast'), 'n_field': ('used', 'cut', 'field', 'frost', 'mix')}),
-    'ash_04': (('robbed', 'cut', 'burnt', 'frost', 'dig'), {'c_keep': ('rune', 'cut', 'waste', 'cliff', 'dig'), 'c_town': ('robbed', 'cut', 'field', 'frost', 'ash')}),
-    'ash_05': (('robbed', 'cut', 'field', 'frost', 'mix'), {'b_braz': ('rune', 'cut', 'burnt', 'cliff', 'ash'), 'b_crypt': ('robbed', 'wood', 'waste', 'frost', 'dig'), 'b_out': ('used', 'wood', 'wind', 'cliff', 'beast')}),
-    'ash_06': (('used', 'wood', 'waste', 'cliff', 'beast'), {'e_abbey': ('rune', 'wood', 'field', 'frost', 'dig'), 'e_crow': ('used', 'wood', 'wind', 'cliff', 'beast'), 'e_dig': ('rune', 'cut', 'waste', 'cliff', 'dig')}),
-    'ash_07': (('used', 'wood', 'waste', 'cliff', 'mix'), {'s_burn': ('used', 'cut', 'burnt', 'frost', 'ash'), 's_stock': ('robbed', 'cut', 'waste', 'frost', 'ash'), 's_cliff': ('used', 'wood', 'wind', 'cliff', 'beast'), 's_ore': ('rune', 'cut', 'waste', 'cliff', 'dig'), 's_fort': ('rune', 'cut', 'burnt', 'frost', 'ash')}),
-    'ash_08': (('sunk', 'water', 'water', 'river', 'mix'), {'l_barn': ('used', 'cut', 'burnt', 'frost', 'ash')}),
-    'ash_09': (('used', 'wood', 'wind', 'frost', 'beast'), {'g_river': ('sunk', 'water', 'water', 'river', 'mix'), 'g_field': ('used', 'cut', 'field', 'frost', 'mix'), 'g_quarry': ('robbed', 'cut', 'waste', 'cliff', 'dig')}),
-    'ash_10': (('rune', 'cut', 'field', 'frost', 'mix'), {'p_pass': ('rune', 'wood', 'wind', 'cliff', 'mix'), 'p_dark': ('rune', 'wood', 'waste', 'frost', 'dig')}),
+    'ash_04': (('robbed', 'cut', 'burnt', 'plain', 'dig'), {'c_keep': ('rune', 'cut', 'waste', 'cliff', 'dig'), 'c_town': ('robbed', 'cut', 'field', 'plain', 'ash')}),
+    'ash_05': (('robbed', 'cut', 'field', 'plain', 'mix'), {'b_braz': ('rune', 'cut', 'burnt', 'cliff', 'ash'), 'b_crypt': ('robbed', 'wood', 'waste', 'plain', 'dig'), 'b_out': ('used', 'wood', 'wind', 'cliff', 'beast')}),
+    'ash_06': (('used', 'torn', 'waste', 'cliff', 'beast'), {'e_abbey': ('rune', 'torn', 'field', 'frost', 'dig'), 'e_crow': ('used', 'torn', 'wind', 'cliff', 'beast'), 'e_dig': ('rune', 'cut', 'waste', 'cliff', 'dig')}),
+    'ash_07': (('used', 'torn', 'waste', 'cliff', 'mix'), {'s_burn': ('used', 'cut', 'burnt', 'plain', 'ash'), 's_stock': ('robbed', 'cut', 'waste', 'plain', 'ash'), 's_cliff': ('used', 'torn', 'wind', 'cliff', 'beast'), 's_ore': ('rune', 'cut', 'waste', 'cliff', 'dig'), 's_fort': ('rune', 'cut', 'burnt', 'plain', 'ash')}),
+    'ash_08': (('sunk', 'water', 'water', 'river', 'mix'), {'l_barn': ('used', 'cut', 'burnt', 'plain', 'ash')}),
+    'ash_09': (('used', 'wood', 'wind', 'plain', 'beast'), {'g_river': ('sunk', 'water', 'water', 'river', 'mix'), 'g_field': ('used', 'cut', 'field', 'plain', 'mix'), 'g_quarry': ('robbed', 'cut', 'waste', 'cliff', 'dig')}),
+    'ash_10': (('rune', 'cut', 'field', 'plain', 'mix'), {'p_pass': ('rune', 'wood', 'wind', 'cliff', 'mix'), 'p_dark': ('rune', 'wood', 'waste', 'plain', 'dig')}),
 }
 KINDS = ((('curb_stones',), CURB), (('fallen_log',), LOG), ((A, B_, C), TREE), (('boulder_big',), ROCK), (('dirt_heap',), HEAP))
 SIZE = {'dirt_heap': 6.2, 'ht_pit': 3.95, 'ht_ash': 4.4, 'ht_den': 4.1}       # w를 옮길 때의 비(흙더미는 새것이 옹골차다)
@@ -93,11 +94,11 @@ def vary(m):
         if any(p['m'] in olds for olds, _ in KINDS):
             n += _wild(p, m['id'], wild)
             continue
-        if p['m'] not in (OLD, 'town_fence', 'stump') or any(k in p for k in ('group', 'after', 'until')):
+        if p['m'] not in (OLD, 'rubble_b', 'town_fence', 'stump') or any(k in p for k in ('group', 'after', 'until')):
             continue
         at = Point(p['at'][:2])
         rub, fen, stu = next((own[i] for i, polys in zones if any(q.contains(at) for q in polys)), base)
-        pick = KIND[rub] if p['m'] == OLD else FENCE[fen] if p['m'] == 'town_fence' else STUMP[stu]
+        pick = KIND[rub] if p['m'] == OLD else RUIN.get(rub, ('rubble_b',)) if p['m'] == 'rubble_b' else FENCE[fen] if p['m'] == 'town_fence' else STUMP[stu]
         k = pick[(int(abs(p['at'][0]) * 13 + abs(p['at'][1]) * 29) // 3) % len(pick)]
         if k != p['m']:
             if p['m'] == 'stump' and 'w' in p:                         # 옛 그루터기 1.6m에 맞춘 너비를 새것의 비로 옮긴다
