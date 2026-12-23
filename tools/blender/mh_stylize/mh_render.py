@@ -85,7 +85,7 @@ mx.inputs[6].default_value=(*SKIN,1); mx.inputs[7].default_value=(0.02,0.014,0.0
 nt.links.new(a.outputs['Fac'],mx.inputs[0])
 last=mx.outputs[2]
 HAS_SCALP='scalp' in face.data.color_attributes
-for nmz,col,f in ((('scalp',(0.007,0.006,0.006),1.0),) if HAS_SCALP else ())+(('bl',(0.85,0.5,0.48),float(__import__('os').environ.get('BLUSH','0.35'))),('lip',(0.62,0.32,0.3),0.75),('lin',(0.05,0.03,0.025),0.9)):
+for nmz,col,f in ((('scalp',(0.007,0.006,0.006),1.0),) if HAS_SCALP else ())+(('bl',(0.85,0.5,0.48),float(__import__('os').environ.get('BLUSH','0.35'))),('lip',(0.62,0.32,0.3),float(__import__('os').environ.get('LIPF','0.75'))),('lin',(0.05,0.03,0.025),float(__import__('os').environ.get('LINF','0.9')))):
     aa=nt.nodes.new('ShaderNodeAttribute'); aa.attribute_name=nmz
     mm=nt.nodes.new('ShaderNodeMath'); mm.operation='MULTIPLY'; mm.inputs[1].default_value=f; nt.links.new(aa.outputs['Fac'],mm.inputs[0])
     mxx=nt.nodes.new('ShaderNodeMix'); mxx.data_type='RGBA'; nt.links.new(mm.outputs[0],mxx.inputs[0]); nt.links.new(last,mxx.inputs[6]); mxx.inputs[7].default_value=(*col,1); last=mxx.outputs[2]
@@ -141,6 +141,11 @@ if TEX:
     for nmn in ('eye',):
         em=bpy.data.materials[nmn]; ent=em.node_tree; eb=ent.nodes['Principled BSDF']
         t=ent.nodes.new('ShaderNodeTexImage'); t.image=timg('Eyes_Color_paint.png' if __import__('os').environ.get('PAINT') else 'Eyes_Color.png'); u=ent.nodes.new('ShaderNodeUVMap'); u.uv_map='DiffuseUV'; ent.links.new(u.outputs[0],t.inputs[0]); ent.links.new(t.outputs[0],eb.inputs['Base Color'])
+        if __import__('os').environ.get('EYESHADE'):   # 윗눈꺼풀 그늘
+            _ez=float((eL[2]+eR[2])/2); _g=ent.nodes.new('ShaderNodeNewGeometry'); _sz=ent.nodes.new('ShaderNodeSeparateXYZ'); ent.links.new(_g.outputs['Position'],_sz.inputs[0])
+            _mr=ent.nodes.new('ShaderNodeMapRange'); _mr.inputs[1].default_value=_ez-0.001; _mr.inputs[2].default_value=_ez+0.007; _mr.inputs[3].default_value=1.0; _mr.inputs[4].default_value=float(__import__('os').environ.get('EYESHADE')); ent.links.new(_sz.outputs[2],_mr.inputs[0])
+            _mm=ent.nodes.new('ShaderNodeMix'); _mm.data_type='RGBA'; _mm.blend_type='MULTIPLY'; _mm.inputs[0].default_value=1.0; ent.links.new(t.outputs[0],_mm.inputs[6])
+            _cc=ent.nodes.new('ShaderNodeCombineColor'); [ent.links.new(_mr.outputs[0],_cc.inputs[i]) for i in range(3)]; ent.links.new(_cc.outputs[0],_mm.inputs[7]); ent.links.new(_mm.outputs[2],eb.inputs['Base Color'])
     # lashes
     if __import__('os').environ.get('NOLOWLASH'):
         import bmesh as _bm
@@ -159,7 +164,7 @@ zs=[v.z for v in vs]; ztop=max(zs)
 c=Vector((0,0,0)); 
 cen=Vector((0,(min(v.y for v in vs)+max(v.y for v in vs))/2, ztop-0.12))
 sc.render.engine='CYCLES'; sc.cycles.samples=int(argv[2]) if len(argv)>2 else 24; sc.cycles.device='CPU'; sc.cycles.transparent_max_bounces=128; sc.cycles.max_bounces=16
-sc.render.resolution_x=600; sc.render.resolution_y=700
+sc.render.resolution_x=int(__import__('os').environ.get('RX','600')); sc.render.resolution_y=int(__import__('os').environ.get('RY','700'))
 w=bpy.data.worlds.new('w'); sc.world=w; w.use_nodes=True
 w.node_tree.nodes['Background'].inputs[0].default_value=(0.32,0.32,0.34,1); w.node_tree.nodes['Background'].inputs[1].default_value=0.18
 sc.view_settings.view_transform='AgX'

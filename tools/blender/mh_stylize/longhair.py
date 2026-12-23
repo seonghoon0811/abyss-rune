@@ -53,8 +53,9 @@ roots=[]
 while len(roots)<int(P['G']):
     u=rng.random(); v=rng.uniform(-1,1)
     p,d=on_scalp(u,v)
-    hairline_z = eye_z+0.045 if p.y < cy-0.04 else eye_z-0.025   # 이마 위 / 옆·뒤
+    hairline_z = eye_z+P.get('HLF',0.045) if p.y < cy-0.04 else eye_z-0.025   # 이마 위 / 옆·뒤
     if p.z<hairline_z: continue
+    if p.y<cy-0.04 and p.z<hairline_z+0.015 and rng.random()>0.25+0.75*(p.z-hairline_z)/0.015: continue   # 머리선은 성기게
     if p.y<cy-0.03 and abs(p.x)>0.055 and p.z<eye_z+0.06: continue   # 관자놀이 비움
     roots.append((p,d,u,v))
 def resample(pts,frac):
@@ -97,13 +98,13 @@ def guide(p0,d,u,v,L):
         return out
 
     # 가르마에서 옆·뒤로 빗은 방향(두피에 붙여)
-    sk=0.9 if framing else (0.45 if u<0.35 else 0.45*max(0.0,1-(u-0.35)/0.3))
-    comb=Vector((side*sk, (0.2 if framing else 0.9), 0.15 if front else -0.2))
+    SK=P.get('SK',0.45); sk=0.9 if framing else (SK if u<0.35 else SK*max(0.0,1-(u-0.35)/0.3))
+    comb=Vector((side*sk, (0.2 if framing else 0.9), (P.get('UPF',0.15)) if front else -0.2))
     t=(comb-out*comb.dot(out)).normalized()
     NS=24; seg=L/NS; p=p0.copy(); vel=t*seg; pts=[p.copy()]
     for i in range(NS):
         o_=(p-C).normalized()
-        gk=0.05+0.09*i
+        gk=(0.05+0.09*i)*P.get('GRAV',1.0)
         g=Vector((0,0,-1))*gk
         if framing: g+=Vector((side*0.06,-0.04,0))
         v_=vel.normalized()+g
@@ -118,7 +119,7 @@ def guide(p0,d,u,v,L):
         NW=P.get('NARROW',0.0)
         if NW>0 and p.z<eye_z-0.02:
             k_=min(1.0,(eye_z-0.02-p.z)/0.12)*NW; p=Vector((C.x+(p.x-C.x)*(1-k_),p.y,p.z))
-        p=push_out(p,P['VOL']*min(1,(i+1)/4))
+        p=push_out(p,P['VOL']*min(1,(i+1)/4)+P.get('LIFT',0.0)*max(0.0,1-u/0.6)*max(0.0,min(1.0,(0.6-abs(v))/0.25))*min(1,max(0,i-1)/6)*max(0.0,1-i/(NS*0.9)))
         if framing:   # 얼굴 앞으로 넘어오지 않게: 눈 바깥 선보다 옆으로
             lim=0.058+0.0*(i)
             if abs(p.x)<lim and p.y<cy-0.02: p.x=side*lim
@@ -126,7 +127,7 @@ def guide(p0,d,u,v,L):
     return resample(pts, rng.uniform(0.82,1.0))
 guides=[]; FLAGS=[]
 for p,d,u,v in roots:
-    L=P['LEN']*rng.uniform(0.75,1.1)*(0.75 if p.y<cy-0.04 else 1.0)
+    L=P['LEN']*rng.uniform(0.75,1.1)*(0.75 if p.y<cy-0.04 else 1.0)*(P.get('SIDEL',1.0) if abs(v)>0.55 else 1.0)*(P.get('BACKL',1.0) if u>0.6 else 1.0)
     if p.y<cy-0.04 and p.z<eye_z+0.095: L=max(L,P.get('BLEN',0.13))
     guides.append(guide(p+(p-C).normalized()*0.001,d,u,v,L))
 G=np.array([[tuple(q) for q in g] for g in guides])  # (G,25,3)
@@ -165,7 +166,7 @@ for n in range(N):
             if loc is not None and dist<0.03 and (q-loc).dot(nrm)<0.004: q=loc+nrm*0.004
         pos[n,k]=q
 cv.attributes['position'].data.foreach_set('vector',pos.reshape(-1))
-rad=np.tile(np.linspace(0.00045,0.00012,NP),N).astype(np.float32)
+_t=np.linspace(0,1,NP); rad=np.tile(P.get('RAD',0.00045)*np.minimum(1,0.35+_t*5)*(1-_t*0.75),N).astype(np.float32)
 if 'radius' not in cv.attributes: cv.attributes.new('radius','FLOAT','POINT')
 cv.attributes['radius'].data.foreach_set('value',rad)
 ob=bpy.data.objects.new('LongHair',cv); bpy.context.scene.collection.objects.link(ob)
