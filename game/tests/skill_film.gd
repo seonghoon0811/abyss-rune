@@ -107,12 +107,12 @@ func _run() -> void:
 		steps += [_mv(ahead * 6.0), ["wait", 1.2], _mv(side * 3.0 + ahead * 1.0), ["wait", 3.2],
 			_mv(-ahead * 4.0), ["key", "dash"], ["wait", 2.4]]
 	elif _taps:
-		foe = _world.add_enemy("husk", stand + ahead * 2.4)
-		foe.aggro = 0.0
-		foe.hp_max = 1.0e7
-		foe.hp = 1.0e7
+		var mark := _world.add_enemy("husk", stand + ahead * 2.4)
+		mark.aggro = 0.0
+		mark.hp_max = 1.0e7
+		mark.hp = 1.0e7
 		for key: String in ["", "ult", "dash"]:
-			steps += [["key", key] if key != "" else ["attack", foe.id, 0.0], _mv(side * 4.0 - ahead * 1.0), ["wait", 2.6], ["far"], _mv(-side * 4.0 + ahead * 1.0), ["wait", 1.4]]
+			steps += [["key", key] if key != "" else ["attack", mark.id, 0.0], _mv(side * 4.0 - ahead * 1.0), ["wait", 1.7], ["far"], _mv(-side * 4.0 + ahead * 1.0), ["wait", 0.9]]
 		m.gap = Vector2(0.05, 0.12)
 	elif not _cast.is_empty():
 		_pack(stand + ahead * 6.0, ahead, side, 5)
