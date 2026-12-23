@@ -461,7 +461,8 @@ func _drive_player(pl: Player) -> void:
 		Player.Act.DASH:
 			if new_act:
 				_dash_from = position
-				model.play_from(str(DASH_CLIP["anim"]), 0.0, clip_rate(DASH_CLIP, 0.0), 0.04)
+				# 누운 채 대시(구르며 일어남, g1.3.393): 누운 자세에서 바로 튀면 몸이 한 장면에 서 버려 길게 섞음
+				model.play_from(str(DASH_CLIP["anim"]), 0.0, clip_rate(DASH_CLIP, 0.0), 0.14 if model.current.begins_with("x_knock_") else 0.04)
 				model.set_one_hand(true)
 				_clip = DASH_CLIP
 			_tick_clip()
@@ -511,8 +512,8 @@ func _body_override(pl: Player, act: int) -> bool:
 		_clip = {}
 	# 맞아 묶임(g1.3.390, balance player.hurt): 비틀거림·넘어져 누움·일어남 — 직업마다 무기 쥔 동작(tools/assets/forge/hurt.py).
 	# 비틀거림은 섞는 시간 없이 바로(둥둥 떠 보이지 않게), 일어남은 규칙의 일어나는 시간에 빠르기를 맞춤.
-	# 몸은 직업마다 다름(g1.3.391): 파수꾼 = 대검을 땅에 박아 버팀·짚고 일어남, 길잡이 = 뒤로 뛰어 물러남·뒤구르기·굴러 일어남,
-	# 점등사 = 지팡이에 기댐·다리가 풀려 주저앉음·지팡이 붙잡고 일어남.
+	# 비틀거림은 직업마다 몸이 다름(g1.3.391). 넘어짐·일어남은 실제 사람 몸짓 기록(CMU)에서 — 넘어짐은 셋 다 90_18(발이 쓸려
+	# 날려 떨어짐, 393), 일어남은 직업마다(394): 파수꾼 한 무릎 꿇고 대검 짚고, 길잡이 뒤로 짚고 넘어 구름(몸째 옮겨 감), 점등사 지팡이 붙잡고.
 	if pl.held_kind != "" and act == Player.Act.FREE:
 		var hc := _cls_clip(pl, {"stagger": "x_stag_", "knock": "x_knock_", "rise": "x_rise_"}.get(pl.held_kind, "x_stag_"))
 		if model.current != hc and model.anim.has_animation(hc):
@@ -579,7 +580,7 @@ func _drive_class(pl: Player, cc: Dictionary, new_act: bool) -> void:
 				model.set_speed(pl.cur_speed)
 		Player.Act.DASH:
 			if new_act and cc.has("dash"):
-				_start_clip(cc["dash"], 0.04)
+				_start_clip(cc["dash"], 0.14 if model.current.begins_with("x_knock_") else 0.04)
 			elif not cc.has("dash"):
 				model.locomote(0.0, armed)   # 점멸: 몸은 그대로 서 있고 자리만 바뀐다(빛 알갱이는 ClassFx)
 			_tick_clip()
