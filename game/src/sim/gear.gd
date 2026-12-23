@@ -422,14 +422,17 @@ static func apply_mods(def: Dictionary, mods: Array) -> Dictionary:
 			var arr: Variant = node if last == "" else (node as Dictionary).get(last)
 			if arr is Array:
 				var v: Variant = m["append"]
-				(arr as Array).append(v.duplicate(true) if v is Dictionary or v is Array else v)
+				(arr as Array).append(_relic_strike(v) if v is Dictionary else (v.duplicate(true) if v is Array else v))
 			continue
 		if not node is Dictionary:
 			continue
 		var nd := node as Dictionary
 		if m.has("put"):
 			var v: Variant = m["put"]
-			nd[last] = v.duplicate(true) if v is Dictionary or v is Array else v
+			if last == "then" and v is Dictionary:
+				nd[last] = _relic_strike(v)
+			else:
+				nd[last] = v.duplicate(true) if v is Dictionary or v is Array else v
 		elif not nd.has(last):
 			continue
 		elif m.has("set"):
@@ -438,6 +441,16 @@ static func apply_mods(def: Dictionary, mods: Array) -> Dictionary:
 			nd[last] = float(nd[last]) * float(m["mul"])
 		elif m.has("add"):
 			nd[last] = float(nd[last]) + float(m["add"])
+	return d
+
+
+## 고유 룬이 덧붙인 판정(append · then)에 uniq 표시(이어지는 then까지). 「마지막 판정」은 원래 판정이 그대로 갖는다(World._then_own, g1.3.380).
+static func _relic_strike(v: Dictionary) -> Dictionary:
+	var d := v.duplicate(true)
+	var q: Variant = d
+	while q is Dictionary:
+		(q as Dictionary)["uniq"] = true
+		q = (q as Dictionary).get("then")
 	return d
 
 

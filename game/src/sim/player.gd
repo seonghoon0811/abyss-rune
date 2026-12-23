@@ -385,6 +385,8 @@ func apply_gear() -> void:
 			return Gear.mod_hits(m, str(k), src) or str(m.get("skill", "")) == str(growth.skill_slots.get(str(k), "-")))
 		skills[k] = Gear.apply_mods(_skills_src[k], mine)
 		if area > 0.0:
+			if is_same(skills[k], src):   # 고유 룬이 없으면 apply_mods가 원본을 그대로 돌려줌 → 원본을 넓히면 apply_gear마다 거듭 곱해짐(g1.3.380)
+				skills[k] = src.duplicate(true)
 			Gear.scale_area(skills[k], 1.0 + area)
 
 

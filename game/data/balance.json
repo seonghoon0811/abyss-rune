@@ -59078,7 +59078,7 @@
               "strike": {
                 "shape": "circle",
                 "radius": 6.0,
-                "mul": 0.6,
+                "mul": 1.0,
                 "knock": 0.4
               }
             }
@@ -59105,8 +59105,8 @@
                 "shape": "circle",
                 "at": 3.0,
                 "radius": 2.6,
-                "mul": 2.0,
-                "knock": 1.2
+                "mul": 2.6,
+                "knock": 0.2
               }
             },
             {
@@ -59117,8 +59117,8 @@
                 "shape": "circle",
                 "at": 6.0,
                 "radius": 2.6,
-                "mul": 2.0,
-                "knock": 1.2
+                "mul": 2.6,
+                "knock": 0.2
               }
             }
           ]
@@ -59146,7 +59146,7 @@
                 "time": 4.0,
                 "tick": 0.4,
                 "burn": 4.0,
-                "mul": 0.4,
+                "mul": 0.8,
                 "light": true
               }
             }
@@ -59209,7 +59209,7 @@
                 "speed": 20,
                 "range": 8.0,
                 "width": 0.7,
-                "mul": 1.1,
+                "mul": 0.9,
                 "knock": 0.6,
                 "explode_r": 1.8,
                 "explode_mul": 0.8,
@@ -59334,9 +59334,12 @@
           "slot": "shoulder",
           "skill": "",
           "text": "모은 불씨를 한꺼번에 태우면 성문만 한 불벽이 앞으로 8m 밀려 나간다.",
-          "lore": "",
-          "fixed": [],
-          "lv": 20,
+          "lore": "성문이 내려앉을 때 등으로 받친 수비병의 견갑. 어깨 판이 문틀 모양으로 우그러져 있다.",
+          "fixed": [
+            "rampart",
+            "life"
+          ],
+          "lv": 18,
           "from": [],
           "proc": {
             "on": "burn",
@@ -59364,10 +59367,15 @@
           "slot": "belt",
           "skill": "",
           "text": "맺음 기술을 쓰면 허리 주머니에서 숯불 여덟이 사방으로 흩어져 터진다.",
-          "lore": "",
-          "fixed": [],
-          "lv": 20,
-          "from": [],
+          "lore": "말을 다 잃은 기마병이 마지막까지 챙긴 것은 숯이 든 주머니였다.",
+          "fixed": [
+            "ember",
+            "life"
+          ],
+          "lv": 17,
+          "from": [
+            "boss:dungeon_02"
+          ],
           "proc": {
             "on": "cast",
             "slot": "ult",
@@ -59412,7 +59420,7 @@
             {
               "skill": "bitsal",
               "path": "strikes.0.back_mul",
-              "put": 0.95
+              "put": 0.8
             },
             {
               "skill": "bitsal",
@@ -59440,10 +59448,10 @@
             "do": {
               "zone": {
                 "kind": "flare",
-                "r": 2.6,
+                "r": 3.5,
                 "time": 4.0,
                 "light": true,
-                "vuln": 0.08,
+                "vuln": 0.15,
                 "slow": 0.15,
                 "max": 3
               }
@@ -59472,8 +59480,8 @@
                 "r": 2.2,
                 "time": 3.0,
                 "tick": 0.3,
-                "mul": 0.35,
-                "knock": 0.4,
+                "mul": 0.7,
+                "knock": 0.0,
                 "drift": 3.0,
                 "drift_m": 9.0
               }
@@ -59598,9 +59606,12 @@
           "slot": "pants",
           "skill": "",
           "text": "회피하면 지나온 길에서 화살 다섯이 솟아오른다.",
-          "lore": "",
-          "fixed": [],
-          "lv": 20,
+          "lore": "밤새 엎드려 기다린 사냥꾼의 바지. 사냥감도 그만큼 기다렸다.",
+          "fixed": [
+            "lightfoot",
+            "ember"
+          ],
+          "lv": 24,
           "from": [],
           "proc": {
             "on": "dash_end",
@@ -59645,7 +59656,7 @@
                 "range": 8.0,
                 "width": 0.6,
                 "pierce": 1,
-                "mul": 0.9,
+                "mul": 1.4,
                 "knock": 0.4,
                 "style": "bolt",
                 "from_enemy": true
@@ -59673,7 +59684,7 @@
               "strike": {
                 "shape": "circle",
                 "radius": 2.4,
-                "mul": 1.4,
+                "mul": 2.0,
                 "knock": 0.6
               }
             }
@@ -59699,7 +59710,7 @@
               "strike": {
                 "shape": "circle",
                 "radius": 5.0,
-                "mul": 3.0,
+                "mul": 4.0,
                 "knock": 1.0
               }
             }
@@ -59817,9 +59828,12 @@
           "slot": "pants",
           "skill": "",
           "text": "룬 기술을 쓰면 발밑에 룬 원이 3초 남아 그 위의 적을 태운다.",
-          "lore": "",
-          "fixed": [],
-          "lv": 20,
+          "lore": "무얼 읽는지 잊은 서기는 기둥 옆에 선 채 발견됐다. 무릎이 굽혀지지 않았다.",
+          "fixed": [
+            "draught",
+            "rampart"
+          ],
+          "lv": 28,
           "from": [],
           "proc": {
             "on": "cast",
@@ -59844,9 +59858,12 @@
           "slot": "belt",
           "skill": "",
           "text": "맺음 기술이 끝난 자리에 먹빛 글자가 떠올라 1초 뒤 한 번 더 터진다.",
-          "lore": "",
-          "fixed": [],
-          "lv": 20,
+          "lore": "끝내 열지 않은 먹통. 쓸 말이 다 떨어진 뒤에야 뚜껑이 저절로 열렸다.",
+          "fixed": [
+            "draught",
+            "ember"
+          ],
+          "lv": 42,
           "from": [],
           "proc": {
             "on": "skill_end",
@@ -60082,12 +60099,12 @@
           "slot": "ring",
           "skill": "",
           "text": "맺음 기술을 쓰면 룬빛이 절반 찬다.",
-          "lore": "학원 낭독자들이 긴 주문 사이 숨 고를 자리에 찍던 은 쉼표. 반지로 고쳐 끼는 사람이 많다.",
+          "lore": "긴 낱말을 읽다 숨이 모자란 사람이 새겨 넣은 쉼표. 그 뒤로 아무도 숨이 차지 않았다.",
           "fixed": [
             "well",
-            "eye"
+            "haste"
           ],
-          "lv": 20,
+          "lv": 38,
           "from": [],
           "proc": {
             "on": "cast",
@@ -60104,10 +60121,16 @@
           "slot": "shoulder",
           "skill": "",
           "text": "적을 쓰러뜨리면 열에 한 번 어깨의 등에서 빛 파도가 둘레 6m로 퍼진다.",
-          "lore": "",
-          "fixed": [],
-          "lv": 20,
-          "from": [],
+          "lore": "등지기는 꺼진 등까지 모두 지고 내려갔다. 어깨가 먼저 닳았다.",
+          "fixed": [
+            "draught",
+            "life"
+          ],
+          "lv": 26,
+          "from": [
+            "boss:monastery_01",
+            "boss:rift_01"
+          ],
           "proc": {
             "on": "kill",
             "chance": 0.1,
@@ -60129,10 +60152,15 @@
           "slot": "shoulder",
           "skill": "",
           "text": "기술을 쓸 때마다 어깨의 금에서 룬 조각 셋이 튀어 가까운 적에게 박힌다.",
-          "lore": "",
-          "fixed": [],
-          "lv": 20,
-          "from": [],
+          "lore": "깨진 판 사이로 빛이 새야 도는 회로다. 고쳐 보려던 기술자는 멈춘 회로만 남겼다.",
+          "fixed": [
+            "draught",
+            "rampart"
+          ],
+          "lv": 40,
+          "from": [
+            "boss:dungeon_03"
+          ],
           "proc": {
             "on": "cast",
             "cd": 0.0,
@@ -60158,9 +60186,12 @@
           "slot": "pants",
           "skill": "",
           "text": "회피가 끝난 자리의 땅이 둘레 3m로 갈라지며 적을 밀쳐 낸다.",
-          "lore": "",
-          "fixed": [],
-          "lv": 20,
+          "lore": "무릎 꿇라는 명령을 마지막까지 어긴 조각상의 다리에서 떼어 냈다.",
+          "fixed": [
+            "lightfoot",
+            "rampart"
+          ],
+          "lv": 30,
           "from": [],
           "proc": {
             "on": "dash_end",
@@ -60181,10 +60212,15 @@
           "slot": "pants",
           "skill": "",
           "text": "걸어 지나간 자리에 빛 자국이 2초 남아 밟은 적을 벤다.",
-          "lore": "",
-          "fixed": [],
-          "lv": 20,
-          "from": [],
+          "lore": "바짓단에 손톱자국이 수십 개 나 있다. 붙잡은 손은 하나도 남지 않았다.",
+          "fixed": [
+            "lightfoot",
+            "life"
+          ],
+          "lv": 17,
+          "from": [
+            "named:균열을 기는 어미"
+          ],
           "proc": {
             "on": "walk",
             "every": 1.2,
@@ -60207,10 +60243,15 @@
           "slot": "belt",
           "skill": "",
           "text": "숨등을 부으면 둘레 5m의 적이 모두 불붙는다.",
-          "lore": "",
-          "fixed": [],
-          "lv": 20,
-          "from": [],
+          "lore": "죽은 등지기들의 심지를 한 가닥씩 뽑아 꼬았다. 그래서 잘 꺼지지 않는다.",
+          "fixed": [
+            "draught",
+            "life"
+          ],
+          "lv": 24,
+          "from": [
+            "boss:monastery_01"
+          ],
           "proc": {
             "on": "drink",
             "cd": 0.0,
@@ -60229,10 +60270,15 @@
           "slot": "belt",
           "skill": "",
           "text": "정예를 쓰러뜨리면 허리의 사슬이 뻗어 가까운 적 여섯을 꿰뚫는다.",
-          "lore": "",
-          "fixed": [],
-          "lv": 20,
-          "from": [],
+          "lore": "다리를 건너려면 하나씩 내놓아야 했다. 사슬에는 내놓은 것들의 표가 울린다.",
+          "fixed": [
+            "life",
+            "ember"
+          ],
+          "lv": 36,
+          "from": [
+            "named:약탈단 두목 가르크"
+          ],
           "proc": {
             "on": "kill",
             "rank": [

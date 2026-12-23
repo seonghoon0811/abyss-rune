@@ -2695,7 +2695,7 @@ func _resolve_skill_strike() -> void:
 		sp = p.duplicate()
 		var u := clampf(player.act_t / maxf(float(def.get("time", 2.0)), 0.1), 0.0, 1.0)
 		sp["radius"] = float(p.get("radius", 3.0)) * (1.0 + float(def["spin_grow"]) * u)
-	mods.ctx = {"i": i, "last": i == int(def.get("last_i", -1)) and not bool(p.get("split_of", false)) and not p.has("then")}   # then이 있으면 마지막은 그 뒤 판정(메 둘째 울림·일도양단 갈라짐)
+	mods.ctx = {"i": i, "last": i == int(def.get("last_i", -1)) and not bool(p.get("split_of", false)) and not _then_own(p)}   # then이 있으면 마지막은 그 뒤 판정(메 둘째 울림·일도양단 갈라짐) — 유물이 붙인 then은 빼고
 	var gone := {}
 	var gk := "%s|%d" % [key, i]
 	if float(p.get("gap", 0.0)) > 0.0:   # 한 적은 gap초마다 한 번(빛길 활강: 스치면 한 번, 붙어 달리면 0.8초마다)
@@ -2745,7 +2745,7 @@ func _resolve_skill_strike() -> void:
 	if p.has("then"):
 		var q: Dictionary = p["then"]
 		_pending.append({"t": float(q.get("delay", 0.5)), "p": q, "origin": origin, "dir": sdir,   # 틀어 친 판정(천지 양단 a 엇갈림)은 뒤 판정도 그쪽으로
-			"src": "skill", "key": key, "kind": "then", "last": not q.has("then")})
+			"src": "skill", "key": key, "kind": "then", "last": not _then_own(q) and not bool(q.get("uniq", false))})
 	var pz: Variant = p.get("pop_zones")
 	if pz is Dictionary or (pz is bool and pz):   # 쌍도끼 쏜살 다시 쓰기: 깔아 둔 베인 자리가 한꺼번에 터짐(end_hit)
 		var mids := combat.end_zones_of(key)
@@ -2846,6 +2846,11 @@ func _wake_fires(p: Dictionary, key: StringName, def: Dictionary = {}) -> Array:
 	return srcs
 
 
+## 이 판정 뒤에 제 판정(then)이 이어지나. 고유 룬(유물)이 붙인 then(uniq)은 「마지막 판정」을 가져가지 않는다(g1.3.380 — 밸런스 스레드: 떨어진 별의 쌍둥이가 낙성의 마지막 몫을 뺏음).
+static func _then_own(p: Dictionary) -> bool:
+	return p.get("then") is Dictionary and not bool((p["then"] as Dictionary).get("uniq", false))
+
+
 ## 근접 판정 뒤에 잇는 것: 남김(친 자리 장판) · 마지막 판정에서 터짐 · 되돌아옴 · 메아리 · 늘어남(앞으로 한 번 더).
 func _skill_after(def: Dictionary, p: Dictionary, i: int, res: Dictionary, key: StringName, sdir: Vector2) -> void:
 	var mech: Dictionary = def.get("mech", {})
@@ -2857,7 +2862,7 @@ func _skill_after(def: Dictionary, p: Dictionary, i: int, res: Dictionary, key: 
 	var strikes: Array = def.get("strikes", [])
 	var sum_mul := 0.0
 	for s: Dictionary in strikes:
-		if not bool(s.get("split_of", false)):
+		if not bool(s.get("split_of", false)) and not bool(s.get("uniq", false)):   # 유물이 붙인 판정은 터짐 몫에 안 셈
 			sum_mul += float(s.get("mul", 1.0))
 	if mech.has("pop"):
 		var q := {"shape": "circle", "radius": 2.4, "mul": sum_mul * float(mech["pop"]), "knock": 0.8, "launch": 0.4}
@@ -3422,7 +3427,7 @@ func _tick_pending() -> void:
 		if p.has("then"):   # 이어지는 판정(고유 「빈 옥좌의 칙령」·「해가 진 날의 고리」 — then 안의 then)
 			var q: Dictionary = p["then"]
 			_pending.append({"t": float(q.get("delay", 0.4)), "p": q, "origin": origin, "dir": dir, "src": str(pd["src"]),
-				"key": pd["key"], "kind": str(pd["kind"]), "last": (str(pd["kind"]) == "then" or bool(pd.get("then_last", false))) and not q.has("then"),
+				"key": pd["key"], "kind": str(pd["kind"]), "last": (str(pd["kind"]) == "then" or bool(pd.get("then_last", false))) and not _then_own(q) and not bool(q.get("uniq", false)),
 				"then_last": bool(pd.get("then_last", false))})
 
 
