@@ -304,6 +304,20 @@ def lift(c: F.Clip, load: F.Clip) -> F.Clip:
     return c
 
 
+SAW = (0.0, -0.07, 0.24)     ## 톱을 한 번 미는 거리(옆·높이·앞, m)
+SAW_STROKES = 4
+
+
+def saw(c: F.Clip) -> F.Clip:
+    """기록 속 톱질은 손이 거의 안 움직인다 → 오른손을 앞뒤로 크게 밀고 당기고, 윗몸이 조금 따라간다."""
+    half = c.length / (SAW_STROKES * 2)
+    way = [(k * half, 0.5 if k % 2 else -0.5) for k in range(SAW_STROKES * 2 + 1)]
+    c = F.turn_spread(c, ["spine_01", "spine_02", "spine_03"], [(t, (w * 5.0, w * 9.0, 0)) for t, w in way])
+    _, P = F.fk(c)
+    at = P["hand_r"].mean(axis=0)
+    return F.reach(c, "r", [(t, tuple(at + np.array(SAW) * w), 1.0) for t, w in way], pole=(-0.5, -0.4, -1.0))
+
+
 def _m2m(d: str, name: str) -> F.Clip:
     return _take(glb.GltfIn(os.path.join(d, name + ".glb")), 0)
 
@@ -358,6 +372,8 @@ def make(job) -> tuple:
         src, t0, t1, lo, hi = LOOPS[name]
         c = M.stay(M.place(M.best_loop(_bvh(bvh, src, t0, t1), lo, hi)))
         c = ground(narrow(c, STANCE_MAX))
+        if name == "l_saw":
+            c = saw(c)
     elif name in ONCE:
         src, t0, t1 = ONCE[name]
         c = ground(narrow(M.stay(_bvh(bvh, src, t0, t1), loop=False), STANCE_MAX))
