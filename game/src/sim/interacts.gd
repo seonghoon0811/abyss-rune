@@ -487,6 +487,7 @@ func _break(w: World, it: Dictionary) -> void:
 	var rw: Dictionary = (cfg.get("reward", {}) as Dictionary).get(what, {})
 	_give_xp(w, float(rw.get("xp", 0.0)), ev)
 	w.events.push(&"interact_broken", ev)
+	w.set_flag(str(it.get("flag", "")))   # 부순 자리에 걸린 조건(무너진 셋째 갱도 어귀)
 
 
 ## 저장·되돌리기 없는 시험용: 바로 마친 것으로.
