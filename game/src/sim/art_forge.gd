@@ -19,6 +19,7 @@ const SHAPES := ["fly", "leave", "wrap", "link", "return", "pop", "split", "pier
 const ELEMS := ["ember", "frost", "bolt", "shadow", "blade"]
 const FORMS := ["grow", "more", "last", "quick"]
 const SIZE_KEYS := ["radius", "width", "r", "explode_r", "bounce_r", "length"]   ## 크기(진화 size·돌 커짐)가 늘리는 칸 — 앞 거리(at·range)는 그대로
+const POP_DELAY := 0.25   ## 룬 터짐 화살이 박히고 터지기까지(초) — 룬 엮기 1판 「반 박자 뒤」(g1.3.387)
 const SAME_FAM_K := 1.5   ## 같은 계열 돌 둘 → 룬 변화 값 배
 
 
@@ -233,10 +234,22 @@ static func _apply(d: Dictionary, acc: Dictionary, mech: Dictionary) -> void:
 		if mech.has("pop") and float(s.get("explode_r", 0.0)) <= 0.0:
 			s["explode_r"] = 2.2
 			s["explode_mul"] = float(s.get("mul", 1.0)) * float(mech["pop"]) * 2.0
+			s["explode_delay"] = POP_DELAY   # 박힌 화살이 반 박자 뒤 터짐(룬 엮기 1판 「갈래바람」)
 		if mech.has("seek"):
 			s["seek"] = true
 		if mech.has("leave"):
 			s["leave"] = float(mech["leave"])
+	# 터짐 + 장판(문자) = 장판이 사라질 때 그 자리에서 터짐(룬 엮기 1판 「뇌전 각인」, g1.3.387). 몫은 근접 터짐과 같은 셈(판정 배 합 × 돌 값).
+	if mech.has("pop"):
+		var pop_sum := 0.0
+		for s: Dictionary in strikes:
+			if not bool(s.get("split_of", false)) and not bool(s.get("uniq", false)):
+				pop_sum += float(s.get("mul", 1.0))
+		for s: Dictionary in strikes:
+			if str(s.get("shape", "")) == "zone" and (s.get("end_hit", {}) as Dictionary).is_empty():
+				s["end_hit"] = {"radius": maxf(float(s.get("r", 2.4)), 2.4), "mul": pop_sum * float(mech["pop"]), "knock": 0.8, "launch": 0.4,
+					"look": "rune_pop"}
+				break
 	# 커짐
 	var rk := 1.0 + float(acc["r"])
 	d["size_k"] = float(d.get("size_k", 1.0)) * rk
