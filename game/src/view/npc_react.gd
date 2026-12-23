@@ -163,13 +163,16 @@ func _scare(i: int, at: Vector2, threat: Vector2, swing: bool) -> void:
 	var st := _begin(i, "fear")
 	st["swing"] = swing
 	var steps: Array = st["steps"]
-	if view.work.loaded(i):   # 짐을 안은 사람은 안은 채 굳는다
-		steps.append(["stay", "l_stand_load"])
+	if view.work.loaded(i):   # 짐을 든 사람은 든 채 굳는다
+		steps.append(["stay", view.work.stand_clip(i)])
+		return
+	if view.wells.loaded(i):
+		steps.append(["stay", "l_stand_pail"])
 		return
 	steps.append(["wait", float(n % 9) * 0.05])   # 알아채는 때가 사람마다 조금 다르다
 	if FEAR_LOW.has(pose):
 		if stuck or swing or pose == "chair" or pose == "crouch" or n % 3 == 0:
-			steps.append(["stay", FEAR_LOW[pose]])
+			steps.append(["stay", LifeMoves.same_seat(view.npcs[i].current, "fear") if pose == "ground" else str(FEAR_LOW[pose])])
 			return
 		steps.append(["clip", "l_up_sit" if pose == "ground" else UP[pose], 0.0, 1.35])
 	var hold := str(FROZEN[(n / 3) % FROZEN.size()])

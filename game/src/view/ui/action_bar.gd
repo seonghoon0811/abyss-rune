@@ -224,6 +224,14 @@ func icon_key(kind: String) -> String:
 
 ## 기술 하나의 그림 이름(g1.3.179 기술 목록): 정의의 icon → 룬 글자는 글자 그림(r_글자, 세 직업 공용)
 ## → 낱말은 낱말 그림(w_낱말). 없으면 "".
+## 칸 그림 색(UiKit.skill_tint): 평타·이동·회피 = 흰 쇠, 기술 칸 = 끼운 기술의 성질 색.
+func _slot_tint(kind: String) -> Color:
+	if kind in ["slash", "move", "dash"]:
+		return UiKit.TINT_STEEL
+	var def: Dictionary = world.player.skills.get(StringName(kind), {})
+	return UiKit.skill_tint(def, "ult" if kind == "ult" else "")
+
+
 static func def_icon(def: Dictionary) -> String:
 	var ic := str(def.get("icon", ""))
 	if ic != "" and UiKit.ICON_ORDER.has(ic):
@@ -339,7 +347,7 @@ func tick(delta: float) -> void:
 			h = i
 	for ai in _auto_rects.size():
 		_auto_flash[ai] += delta
-		if _auto_rects[ai].grow(2.0).has_point(m):
+		if _auto_rects[ai].grow(2.0).has_point(m) and _auto_shown(ai):
 			h = SLOTS.size() + ai   # 자동 칸은 칸 번호 뒤에 이어 붙인다(툴팁 한 곳에서 처리)
 	if h != _hover:
 		_hover = h
@@ -365,7 +373,8 @@ func _draw_over() -> void:
 		bglow = maxf(bglow, 0.35 + 0.3 * sin(Time.get_ticks_msec() * 0.007))
 	UiKit.draw_breath(_over, _slot_rects[0].grow(-ICON_INSET), _light_shown, st[0]["tint"] as Color, bglow)
 	for i in range(1, SLOTS.size()):   # 1) 스킬 그림(한 장 묶음). 0번 = 숨등(찬 만큼 차오르는 그림)
-		_over.draw_texture_rect_region(UiKit.ICONS, _slot_rects[i].grow(-ICON_INSET), UiKit.icon_region(icon_key(str(SLOTS[i][1]))), st[i]["tint"] as Color)
+		var tc := _slot_tint(str(SLOTS[i][1])) * (st[i]["tint"] as Color)
+		UiKit.draw_skill_icon(_over, _slot_rects[i].grow(-ICON_INSET), icon_key(str(SLOTS[i][1])), tc)
 	for i in SLOTS.size():   # 2) 재사용 대기 부채꼴·번쩍(도형)
 		_slot_shapes(_slot_rects[i], i, st[i], pl)
 	for i in SLOTS.size():   # 3) 쇠 틀
@@ -388,6 +397,13 @@ func _draw_over() -> void:
 		_draw_tip(_hover, pl)
 
 
+## 이 자동 룬을 찾았나(못 찾은 칸은 그리지도 설명하지도 않는다).
+func _auto_shown(k: int) -> bool:
+	var keys := auto_keys()
+	var pl := world.player
+	return k < keys.size() and (pl.growth.vessel_has(str(keys[k])) or pl.growth.runes.has(Growth.rune_id(pl.class_id, str(keys[k]))))
+
+
 ## 자동 스킬 칸 4개: 그림 + 상태(켜짐 시계·다음까지 시계·터짐 번쩍) + 얇은 금빛 테.
 func _draw_auto() -> void:
 	if not world.auto_on:
@@ -399,12 +415,12 @@ func _draw_auto() -> void:
 		var key := str(keys[k])
 		var dim := 1.0
 		var clock := -1.0   # 0~1: 위에서부터 어두운 막이 걷히는 정도(-1 = 시계 없음)
-		# 성장: 그릇에 담긴 룬만 돈다. 가졌지만 안 담은 룬 = 흐리게, 아직 못 찾은 룬 = 빈 홈
-		var gid := Growth.rune_id(world.player.class_id, key)
+		# 성장: 그릇에 담긴 룬만 돈다. 가졌지만 안 담은 룬 = 흐리게, 아직 못 찾은 룬 = 안 그림
 		if not world.player.growth.vessel_has(key):
+			if not _auto_shown(k):
+				continue   # 아직 못 찾은 룬 자리는 안 그린다(g1.3.494): 레벨 1에 뜻 모를 검은 네모 넷이 떠 있었다
 			_over.draw_rect(r.grow(2.0), Color(0.02, 0.02, 0.02, 0.92))
-			if world.player.growth.runes.has(gid):
-				_over.draw_texture_rect_region(UiKit.ICONS, r, UiKit.icon_region(icon_key("auto_" + key)), Color(0.3, 0.3, 0.3, 1.0))
+			UiKit.draw_skill_icon(_over, r, icon_key("auto_" + key), UiKit.TINT_AUTO, 0.3)
 			_over.draw_rect(r.grow(2.0), UiKit.KEY_EDGE, false, 1.0)
 			continue
 		match key:
@@ -419,7 +435,7 @@ func _draw_auto() -> void:
 				var per := maxf(float(a["wave"]["period"]), 0.01)
 				clock = 1.0 - clampf(world.wave_t / per, 0.0, 1.0)
 		_over.draw_rect(r.grow(2.0), Color(0.02, 0.02, 0.02, 0.92))
-		_over.draw_texture_rect_region(UiKit.ICONS, r, UiKit.icon_region(icon_key("auto_" + key)), Color(dim, dim, dim, 1.0))
+		UiKit.draw_skill_icon(_over, r, icon_key("auto_" + key), UiKit.TINT_AUTO, dim)
 		if clock >= 0.0 and clock < 0.999:
 			# 시계: 아직 안 찬 만큼 어둡게(위 → 아래로 걷힘)
 			_over.draw_rect(Rect2(r.position, Vector2(r.size.x, r.size.y * (1.0 - clock))), Color(0, 0, 0, 0.5))
@@ -488,7 +504,7 @@ func _draw_buffs(pl: Player) -> void:
 	var total := maxf(float(def.get("buff", 1.0)), 0.01)
 	var r := Rect2(_slot_rects[0].position + Vector2(1, -58), Vector2(32, 32))
 	_over.draw_rect(r.grow(2.0), Color(0.02, 0.02, 0.02, 0.9))
-	_over.draw_texture_rect_region(UiKit.ICONS, r, UiKit.icon_region("skill_r"))
+	UiKit.draw_skill_icon(_over, r, icon_key("skill_r"), _slot_tint("skill_r"))
 	# 남은 시간: 위에서부터 어두워지는 막(참고작 버프 시계)
 	var gone := 1.0 - clampf(pl.buff_t / total, 0.0, 1.0)
 	_over.draw_rect(Rect2(r.position, Vector2(r.size.x, r.size.y * gone)), Color(0, 0, 0, 0.55))
@@ -776,8 +792,7 @@ static func skill_tip(def: Dictionary, kind: String) -> Dictionary:
 		return {}
 	var spin := str(def.get("shape", "")) == "spin"
 	var tags := PackedStringArray(["궁극기" if kind == "ult" else "스킬"])
-	if def.has("rune"):   # 새기는 룬 글자(스킬 이름 방식 C — 큰 이름 + 글자 이름, knowledge/claude/스킬-이름-후보-v1.md)
-		tags.insert(0, "룬 글자 「%s」" % str(def["rune"]))
+	# 룬 낱말 이름(「회리」 등)은 12-23 성훈 님 스킬 창 결정으로 폐기 — 풍선에 안 냄
 	if float(def.get("cost", 0.0)) > 0.0:
 		tags.append("룬빛 %d" % int(def["cost"]))
 	if float(def.get("gain", 0.0)) > 0.0:
@@ -907,9 +922,9 @@ func auto_tip_info(key: String) -> Dictionary:
 			stats.append("피해: 무기 피해의 %d%%" % roundi(float(d.get("mul", 0.0)) * 100.0))
 			stats.append("범위: 쓰러진 자리에서 %sm 안 가까운 적 하나" % _num(float(d.get("range", 7.0))))
 	var g := world.player.growth
-	var tag := "그릇 룬 · 그릇에 담겨 스스로 터짐 · 룬빛 안 씀"
+	var tag := "자동 룬 · 칸에 담겨 스스로 터짐 · 룬빛 안 씀"
 	if not g.vessel_has(key):
-		tag = "그릇 룬 · 가졌지만 그릇에 안 담음(K 스킬 창)" if g.runes.has(Growth.rune_id(world.player.class_id, key)) else "그릇 룬 · 아직 찾지 못함 · 탐험(세라·거점·네임드·보스)으로 얻음"
+		tag = "자동 룬 · 가졌지만 칸에 안 담음(K 스킬 창)" if g.runes.has(Growth.rune_id(world.player.class_id, key)) else "자동 룬 · 아직 찾지 못함 · 탐험(세라·거점·네임드·보스)으로 얻음"
 	return {"name": str(d.get("name", key)), "tags": tag, "desc": str(d.get("desc", "")), "stats": stats}
 
 

@@ -88,6 +88,7 @@ func _scene(s: String) -> void:
 		"under":   # 넓어진 지하 들판: 화로가 많은 곳을 걷고, 무리와 싸운다
 			var ut := await _go("under_01")
 			await _measure("지하 걷기", func() -> void: _want_walk(), 0.0, " · 넘어가기 %.1f초" % ut)
+			await _go("under_01")   # 걷다가 드나드는 굴을 밟아 위로 나갔으면 다시
 			_w.player.place(_crowd())
 			await _measure("지하 무리", func() -> void: _want_fight(null))
 		"troop":   # 외성 보루의 징발군 조
@@ -114,7 +115,10 @@ func _scene(s: String) -> void:
 func _crowd() -> Vector2:
 	var best := _w.player.pos
 	var most := -1
+	var outs := _w.map.markers_of("exit")
 	for e in _w.enemies:
+		if outs.any(func(m: Dictionary) -> bool: return MapDef.marker_pos(m).distance_to(e.pos) < 25.0):
+			continue   # 싸우다 나가는 길을 밟아 다른 지도에서 재지 않게
 		var n := 0
 		for o in _w.enemies:
 			if o.pos.distance_to(e.pos) < 18.0:
@@ -223,7 +227,7 @@ func _measure(label: String, want: Callable, secs := 0.0, tail := "") -> void:
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 10000, tail])
 	var names := parts.keys()
 	names.sort_custom(func(a: StringName, b: StringName) -> bool: return int(parts[a]) > int(parts[b]))
-	_say("    한 장 평균(ms): " + " · ".join(names.slice(0, 9).map(func(k: StringName) -> String: return "%s %.2f" % [k, int(parts[k]) / 1000.0 / n])))
+	_say("    한 장 평균(ms): " + " · ".join(names.slice(0, 32).map(func(k: StringName) -> String: return "%s %.2f" % [k, int(parts[k]) / 1000.0 / n])))
 	var worst := log.hitches.duplicate()
 	worst.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["ms"]) > float(b["ms"]))
 	for h: Dictionary in worst.slice(0, 5):

@@ -72,14 +72,16 @@ const STRIDE := {
 	"l_walk_big": 0.65,
 	"l_walk_drunk": 0.71,
 	"l_run_f": 3.20,
-	"l_dash_b": 6.36,
+	"l_dash_b": 6.40,
 	"l_dash_f": 5.67,
 	"l_back": 0.71,
 	"l_back_fear": 0.62,
 	"l_back_run": 1.79,
+	"l_walk_pail": 1.34,
+	"l_walk_sack": 1.56,
 }
 ## 한 번 하고 끝나는 몸짓(나머지는 되풀이)
-const ONCE: Array[String] = ["l_stretch", "l_yawn", "l_drink", "l_pay", "l_shrug", "l_pick", "l_pick_f", "l_up_ground", "l_up_sit", "l_bow", "l_sip", "l_sip_b", "l_chug", "l_comfort_kneel", "l_squat_pick", "l_lift_box", "l_lift_box_f", "l_crouch_down", "l_crouch_up", "l_crouch_down_f", "l_kneel_down", "l_kneel_up", "l_sit_down", "l_chest", "l_grab", "l_table", "l_reach", "l_greet", "l_nod", "l_yes", "l_confused", "l_refuse", "l_shake", "l_call", "l_kneel", "l_box_up", "l_box_down"]
+const ONCE: Array[String] = ["l_stretch", "l_yawn", "l_drink", "l_pay", "l_shrug", "l_pick", "l_pick_f", "l_up_ground", "l_up_sit", "l_bow", "l_sip", "l_sip_b", "l_chug", "l_comfort_kneel", "l_squat_pick", "l_lift_box", "l_lift_box_f", "l_crouch_down", "l_crouch_up", "l_crouch_down_f", "l_kneel_down", "l_kneel_up", "l_sit_down", "l_chest", "l_grab", "l_table", "l_reach", "l_greet", "l_nod", "l_yes", "l_confused", "l_refuse", "l_shake", "l_call", "l_kneel", "l_box_up", "l_box_down", "l_take_pail", "l_pour", "l_sack_up", "l_sack_down", "l_sack_set", "l_sack_take", "l_box_set", "l_box_take", "l_hang_pail"]
 ## 자세를 바꾸는 동안 몸이 옮겨 가는 거리와 각(왼쪽 m, 앞 m, 왼쪽으로 라디안 — 3k²−2k³ 곡선)
 const SHIFT := {
 	"l_up_ground": Vector3(0.719, -0.039, 0.997),

@@ -261,6 +261,8 @@ func on_flag(key: String) -> void:
 	refresh_perks()
 	if s.has("gear"):
 		w.loot.give_gear(w, str(s["gear"][0]), int(s["gear"][1]))
+	for i in int(s.get("runes", 0)):   # 자동 룬: 다 가졌으면 빛 조각으로
+		w.give_class_rune(key)
 	if bool(s.get("flask", false)):
 		w.player.refill_flask()
 		ev["flask"] = true

@@ -70,5 +70,7 @@ void fragment() {
 	vec3 sm = smoke * (0.35 + 1.5 * s.b * s.b);
 	ALBEDO = fx_space(sm * a + fire) * fade;
 	ALPHA = a * fade;
-	PREMUL_ALPHA_FACTOR = 1.0;
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+	PREMUL_ALPHA_FACTOR = 1.0;   // 호환 그리기에는 이 칸이 없어 셰이더가 통째로 안 켜졌음(불덩이가 안 보임)
+#endif
 }

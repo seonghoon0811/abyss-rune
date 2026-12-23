@@ -58,6 +58,7 @@ func _run() -> void:
 	g.set_open_all(false)
 	w.player.set_growth(g)
 	Prologue.begin(w)
+	w.player.place(w.quests.spot("hearth") + Vector2(-1.6, 1.4))   # 사람은 고르는 불가의 제자리에서 일어난다
 	_give()
 	RenderingServer.render_loop_enabled = false
 	await _on("pass", "gran", "빛 조각 열")
@@ -73,8 +74,17 @@ func _run() -> void:
 	await _on("inn", "yura", "발자국")
 	await _go(Vector2(-499, -64))
 	await _shot("3_treads")
+	if w.player.class_id == "hunter":   # --class=로 켰을 때: 직업마다 다른 말
+		await _on("inn", "hero", "바퀴")
+		await _shot("3b_classhun")
+	elif w.player.class_id == "mage":
+		await _on("inn", "hero", "기름")
+		await _shot("3b_classmag")
 	await _go(Vector2(-435, -43))
-	await _on("dark", "gran", "줄 맞춰")
+	if w.player.class_id == "berserker":
+		await _on("dark", "hero", "왼발")
+	else:
+		await _on("dark", "gran", "줄 맞춰")
 	await _shot("4_march")
 	await _wait(5.0)
 	await _shot("4b_row")
@@ -128,4 +138,9 @@ func _run() -> void:
 	await _shot("11_wake")
 	await _on("wake", "gran", "상자째")
 	await _shot("12_pay")
+	await _until(func() -> bool: return w.flags.has("pro_woke"))
+	for one: Array in [["13_gran", Vector2(-9.8, -6.4)], ["14_holen", Vector2(-7.4, -6.2)], ["15_yura", Vector2(-19.0, -8.0)]]:
+		await _go(one[1])
+		await _wait(1.5)
+		await _shot(one[0])
 	quit()

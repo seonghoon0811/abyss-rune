@@ -52,9 +52,10 @@ const BALANCE: Dictionary = {
 		"crit_mul": "num:1..10",
 		"rune_max": "num:>0",
 		"rune_start": "num:>=0",
-		"hurt?": {"stagger": {"on": "bool", "ranks": "list:str", "frac": "num:0..1", "time": "num:0..3", "again": "num:0..60"},
+		"hurt?": {"stagger": {"on": "bool", "ranks": "list:str", "frac": "num:0..1", "frac_class?": "dict:num:0..1", "time": "num:0..3", "again": "num:0..60", "skill_armor?": "bool"},
 			"knock": {"on": "bool", "ranks": "list:str", "moves": "list:str", "fx": "list:str", "time": "num:0..5", "rise": "num:0..5",
-				"push": "num:0..10", "again": "num:0..60", "roll_after": "num:0..5", "rise_iframe": "num:0..3"}},
+				"push": "num:0..10", "ward_saves?": "bool", "again": "num:0..60", "roll_after": "num:0..5", "rise_iframe": "num:0..3",
+				"rise_move?": "dict"}},   # g1.3.394 직업 id → [거리 m, 시작 초, 끝 초](일어나며 뒤로 옮겨 감)
 	},
 	"dash": {
 		"dist": "num:0..30",
@@ -174,6 +175,7 @@ const BALANCE: Dictionary = {
 		"rune_gain": "num:>=0",
 		"rune_extra": "num:>=0",
 		"rune_max": "num:>=0",
+		"run_shoot?": "dict",   # 달리며 쏘기(길잡이, ClassDevice)
 		"hits": [{
 			"name": "str",
 			"windup": "num:0..2",
@@ -325,6 +327,10 @@ const BALANCE: Dictionary = {
 		"paths": "dict:dict",
 		"nodes": "dict:dict",   # 큰 칸 마흔 — 칸 이름은 test_passive_tree.gd가 확인
 	},
+	"lantern?": {            # 등불 성장(12-23, 규칙 Lantern, 시트 03 등불_룬) — 룬 열둘의 칸은 test_lantern.gd가 확인
+		"on": "bool", "light_lv": ["int:1..100"], "light_every": "int:1..100", "lamps_per": "int:1..200", "lamps_max": "int:0..100",
+		"cost": ["int:0..50"], "nodes": "dict:dict", "runes": "dict:dict",
+	},
 	"dark": {
 		"fill_s": "num:0.1..600",
 		"drain_s": "num:0.1..600",
@@ -398,10 +404,12 @@ const MAP: Dictionary = {
 	"buildings?": "list:dict",   # g1.3.178 안팎이 한 지도인 지상 던전: 벽·지붕을 세울 건물
 	"rivers?": "list:dict",      # 큰 들판의 강 {id, pts, w 폭, depth 바닥 깊이, water 물 폭} — 걷는 곳은 지도 도구가 이미 뺐다(그림·지도 표시용)
 	"crops?": "list:dict",       # 큰 들판의 곡식밭 {pts 배미, deg 이랑 방향, kind grain·stubble·dead} — 그림만(길은 막지 않는다)
+	"floods?": "list:dict",      # 땅을 덮은 켜 {kind water·salt·ash·furrow·trod, at, cell, deg, line, rows 두께} — 그림만(길은 막지 않는다)
 	"floors?": "list:dict",      # g1.3.178 지상 던전의 바닥 무늬(제단·고리)
 	"groups?": "list:dict",      # g1.3.201 자리를 옮기는 무리(상단·떠돌이) {id, sites}
 	"gates?": "list:dict",       # g1.3.201 부탁을 풀면 열리는 길 {id, at, r, open}
 	"bells?": "dict",            # g1.3.336 묘소의 종·관·깨어나는 차례(CryptBells)
+	"watch?": "dict",            # 외성 보루의 교대 나팔(Watch)
 	"law?": "dict",              # 깊은 던전의 하나뿐인 규칙(DeepLaws)
 	"doors?": "list:dict",       # g1.3.178 반대쪽에서 여는 문·조건 문
 }

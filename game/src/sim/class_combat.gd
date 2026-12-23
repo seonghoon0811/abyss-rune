@@ -317,19 +317,19 @@ func _tick_projectiles(dt: float) -> void:
 			_carry(pr, b)
 		_trail_drops(pr, step)
 		var hd: Dictionary = pr["hold"]
-		if not hd.is_empty() and not bool(pr["held"]) and not ended and (float(pr["left"]) <= 0.0 or (w.nav != null and not w.nav.walkable(b))):
+		if not hd.is_empty() and not bool(pr["held"]) and not ended and (float(pr["left"]) <= 0.0 or _walled(pr, b, dir)):
 			pr["held"] = true   # 사거리 끝에서 머묾 시작
 			pr["hold_t"] = float(hd.get("t", 1.0))
 			pr["hold_tick"] = 0.0
 			w.events.push(&"proj_hold", {"id": pr["id"], "pos": b, "t": float(hd.get("t", 1.0)), "r": float(hd.get("r", 2.0)),
 				"style": pr["style"], "look": str(hd.get("look", "")), "skey": pr["key"]})
 			continue
-		if bool(pr["back"]) and not bool(pr["returning"]) and (float(pr["left"]) <= 0.0 or (w.nav != null and not w.nav.walkable(b))):
+		if bool(pr["back"]) and not bool(pr["returning"]) and (float(pr["left"]) <= 0.0 or _walled(pr, b, dir)):
 			_turn_back(pr)   # 사거리 끝·벽에서 꺾어 돌아옴(끝나지 않음)
 			continue
 		if bool(pr["returning"]):
 			continue
-		if not ended and w.nav != null and not w.nav.walkable(b):
+		if not ended and _walled(pr, b, dir):
 			w.laws.struck(w, b, 0.6, StringName(pr["key"]))
 			ended = true   # 벽·바위에 꽂힘
 			_explode(pr, b, null)
@@ -353,6 +353,25 @@ func _tick_projectiles(dt: float) -> void:
 		if ended:
 			_proj_finish(pr)
 			projectiles.remove_at(j)
+
+
+## 탄이 벽에 막혔나. 너비가 WIDE_SHOT m 넘는 탄(불의 성벽·물결처럼 넓게 밀려가는 것)은 가운데 한 곳이 아니라 너비를 가로질러 다섯 곳을
+## 보고 셋 넘게 막혀야 막힘 — 작은 말뚝·통 하나에 7m 성벽이 통째로 사라지던 것(이펙트 스레드 12-24 알림)을 고침. 좁은 탄은 예전처럼 가운데.
+const WIDE_SHOT := 2.5
+
+
+func _walled(pr: Dictionary, b: Vector2, dir: Vector2) -> bool:
+	if w.nav == null:
+		return false
+	var wd := cur_width(pr)
+	if wd < WIDE_SHOT:
+		return not w.nav.walkable(b)
+	var side := dir.orthogonal() * (wd * 0.5)
+	var n := 0
+	for k in 5:
+		if not w.nav.walkable(b + side * (-1.0 + 0.5 * k)):
+			n += 1
+	return n >= 3
 
 
 ## 탄이 끝남: 끝 사건 · 남김 장판 · 이어 나가는 탄 · 되짚기 · 룬 변화 끝 효과.
@@ -654,7 +673,8 @@ func _sweep(pr: Dictionary, a: Vector2, b: Vector2) -> bool:
 		hits.append([a.distance_squared_to(q), e])
 	hits.sort_custom(func(x: Array, y: Array) -> bool: return float(x[0]) < float(y[0]))
 	# 지나가며 문자를 덮치면 읽힘(평타 탄·화살도 문장을 잇는다)
-	_read_glyphs_on_segment(a, b, width, pr["key"])
+	if pr["key"] != &"combo" or bool(pr.get("reads", true)):
+		_read_glyphs_on_segment(a, b, width, pr["key"])
 	for h: Array in hits:
 		var e: Enemy = h[1]
 		hit[e.id] = true
@@ -870,6 +890,7 @@ func add_zone(p: Dictionary, at: Vector2, src: String, key: StringName, dir := V
 		"vuln": float(p.get("vuln", 0.0)), "ward_k": float(p.get("ward_k", 0.0)), "glyph": str(p.get("glyph", "")),
 		# 덫(g1.3.189 바람 덫): arm초 뒤부터 적이 r m 안에 들면 터져 snap 판정(둘레 피해 + 묶음) 하고 사라짐. max = 같은 종류 최대 수
 		"snap": p.get("snap", {}), "arm": float(p.get("arm", 0.0)),
+		"form": str(p.get("form", "")),   # 「다른 기술」이 된 변화의 장판(FormFx가 그림)
 		"elem": str(p.get("elem", "")),   # 룬 변형 속성(g1.3.194): 장판 빛 색
 		# 기술 진화·룬 변화(g1.3.195): main 기술의 주 장판 · ref_mul 룬 변화 기준 배 · fam_zone 룬 변화가 남긴 장판 ·
 		# rune_ps 안에 서면 초당 룬빛(큰 봉화) · haste 안에서 빨라짐(바람길) · chain 하나가 터지면 이어진 덫 모두 ·
@@ -965,6 +986,9 @@ func add_zone(p: Dictionary, at: Vector2, src: String, key: StringName, dir := V
 					w.events.push(&"glyph_stack", {"pos": at, "skey": key})
 					break
 		var glyphs := zones.filter(func(o: Dictionary) -> bool: return str(o["glyph"]) != "")
+		if glyphs.size() >= mx and w.device.two_beat():   # 넷째를 새기면 앞의 셋이 이어 읽힘(직업 장치)
+			_burst_glyph(glyphs[0], at)
+			glyphs = zones.filter(func(o: Dictionary) -> bool: return str(o["glyph"]) != "")
 		while glyphs.size() >= mx:   # 오래된 문자부터 지움
 			var old: Dictionary = glyphs.pop_front()
 			zones.erase(old)
@@ -974,7 +998,7 @@ func add_zone(p: Dictionary, at: Vector2, src: String, key: StringName, dir := V
 	zones.append(z)
 	w.events.push(&"zone_add", {"id": z["id"], "zkind": z["kind"], "glyph": z["glyph"], "pos": at, "r": z["r"], "time": z["time"],
 		"skey": key, "elem": z["elem"], "small": z["small"], "haste": z["haste"] > 0.0, "fam": z["fam_zone"],
-		"length": z["length"], "dir": dir, "posts": (z["post_at"] as Array).duplicate()})   # 긴 틈 · 돌기둥(양손도끼)
+		"length": z["length"], "dir": dir, "posts": (z["post_at"] as Array).duplicate(), "form": str(z.get("form", ""))})   # 긴 틈 · 돌기둥(양손도끼)
 	if p.get("jolt") is Dictionary:   # 벼락: 새긴 문자에서 번개가 둘레 적에게 뜀
 		staff.jolt(at, p["jolt"], key, src)
 	return z
@@ -1770,6 +1794,8 @@ func dmg_k(e: Enemy) -> float:
 ## 판정 하나가 문자를 덮치면 그 문자가 읽혀 터진다(문자를 새긴 기술 자신은 빼고).
 ## center·reach = 판정 모양을 둘러싼 원(부채꼴·띠는 World.strike_area가 넘겨줌).
 func read_glyphs_in(center: Vector2, reach: float, key: StringName) -> void:
+	if not w.device.reads(key):
+		return
 	for z: Dictionary in zones.duplicate():
 		if str(z["glyph"]) == "" or z["key"] == key:
 			continue
@@ -1778,6 +1804,8 @@ func read_glyphs_in(center: Vector2, reach: float, key: StringName) -> void:
 
 
 func _read_glyphs_on_segment(a: Vector2, b: Vector2, width: float, key: StringName) -> void:
+	if not w.device.reads(key):
+		return
 	for z: Dictionary in zones.duplicate():
 		if str(z["glyph"]) == "" or z["key"] == key:
 			continue
@@ -1800,6 +1828,7 @@ func read_all(center: Vector2, radius: float) -> int:
 func _burst_glyph(z: Dictionary, from := Vector2.INF) -> void:
 	if not zones.has(z):
 		return
+	w.device.on_read(z)
 	zones.erase(z)
 	var g := w.data.section("glyph")
 	var gk := str(z["glyph"])
@@ -2477,6 +2506,7 @@ func on_kill(e: Enemy) -> void:
 	if best != null:
 		set_mark(best)
 		w.events.push(&"mark_hop", {"from": from, "to": best.pos, "id": best.id})
+		w.device.on_hop(from, best.pos)
 
 
 # ------------------------------------------------------------------ 대시 자리 룬(덫 룬 · 서린 발자국 룬)

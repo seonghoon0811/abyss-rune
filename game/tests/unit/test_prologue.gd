@@ -61,7 +61,9 @@ func test_dead_and_beasts_keep_apart_and_far_from_fire() -> void:
 	for e in w.enemies:
 		(dead if e.faction == "" else beasts).append(e.pos)
 	eq(dead.size(), 35, "망자 서른다섯")
-	eq(beasts.size(), 6, "밤짐승 여섯")
+	eq(beasts.size(), 13, "밤짐승 열셋(등이 꺼진 길 여섯, 수레를 끌고 가는 길 일곱)")
+	for p in beasts:
+		check(p.distance_to(Vector2(-70, -4)) > 50.0, "야영지 서쪽 문 앞은 비었다(%s)" % p)
 	for p in dead:
 		check(p.distance_to(Vector2(-14, -12)) > 225.0, "망자는 야영지 불에서 225m 밖(%s)" % p)
 		check(p.distance_to(w.map.spawn) > 45.0, "시작 자리 곁에는 적이 없다")
@@ -116,7 +118,7 @@ func test_no_fighting_zone_is_empty() -> void:
 		World.spawn_default = true
 		var w := World.new(default_data(), 1, id)
 		World.spawn_default = false
-		var z: Dictionary = w.map.zones[0]
+		var z: Dictionary = w.map.zones.filter(func(o: Dictionary) -> bool: return str(o["id"]) not in ["e_post", "s_post"])[0]   # 징발군 초소는 열여덟이 서는 작은 자리다
 		var c := 0
 		for e in w.enemies:
 			c += 1 if str(w.map.zone_at(e.pos).get("id", "")) == str(z["id"]) else 0
@@ -192,12 +194,37 @@ func test_five_set_out_and_eight_come_back() -> void:
 	w.release_made()
 
 
+## 직업마다 다른 말: 제 직업의 말만 나오고, 뼈대의 말과 일은 셋이 같다.
+func test_each_class_notices_its_own() -> void:
+	for cid: String in NpcTalk.CLASSES:
+		var w := _begin()
+		w.set_class(cid)
+		var heard: Array[String] = []
+		for at: Vector2 in [Vector2(-500, -60), Vector2(-420, -36)]:
+			w.player.place(w.nav.nearest_walkable(at, 6.0))
+			for i in int(70.0 / w.dt):
+				w.step(PlayerCmd.new())
+				for e: Dictionary in w.events.drain():
+					if e["kind"] == &"quest_line":
+						heard.append(str(e["text"]))
+				if w.flags.has("pro:inn" if at.x < -480.0 else "pro:dark"):
+					break
+		var all := "\n".join(heard)
+		check(w.flags.has("pro:inn") and w.flags.has("pro:dark"), "%s: 두 장면이 끝난다" % cid)
+		check(all.contains("왼발을 세게") == (cid == "berserker"), "%s: 발소리는 파수꾼만" % cid)
+		check(all.contains("바퀴 자국이 더 깊은데요") == (cid == "hunter"), "%s: 바퀴 자국은 길잡이만" % cid)
+		check(all.contains("룬만 빼 갔네요") == (cid == "mage"), "%s: 빈 등은 점등사만" % cid)
+		check(all.contains("저건 군대야") == (cid != "berserker"), "%s: 그란의 말은 파수꾼이 대신한다" % cid)
+		check(all.contains("작년에 망한 성채") and w.tale.lit, "%s: 홀렌의 말과 등 켜기는 셋이 같다" % cid)
+		w.release_made()
+
+
 ## 지나가는 군대: 길 어디에서 멈춰 서도 화면 안을 가로지르고, 벽이나 집을 뚫지 않는다.
 func test_march_crosses_the_screen() -> void:
 	var w := _begin()
 	for x: float in [-438.0, -434.0, -428.0, -420.0]:
 		var from := w.nav.nearest_walkable(Vector2(x, -46.0 + (x + 438.0) * 0.45), 6.0)
-		var way := PrologueTale.march_way(w.nav, from)
+		var way := PrologueTale.march_way(w.nav, from, w.map.floods)
 		var shut := 0
 		for i in range(int(PrologueTale.MARCH_BEFORE) - 11, int(PrologueTale.MARCH_BEFORE) + 12):   # 화면에 보이는 폭
 			shut += 0 if w.nav.walkable(way[0] + way[1] * float(i)) else 1
@@ -205,6 +232,8 @@ func test_march_crosses_the_screen() -> void:
 		print("  군대 길: %s에서 %.1fm 떨어져, 막힌 데 %d" % [from, mid.distance_to(from), shut])
 		check(shut <= 2, "%s 앞을 지나는 길이 막히지 않는다(%d)" % [from, shut])
 		check(mid.distance_to(from) < 11.0, "화면 안을 지난다")
+		check(mid.distance_to(from) > 5.5, "사람들을 뚫고 지나가지 않는다")
+	check(not PrologueTale.trod_way(w.map.floods, Vector2(-435, -43)).is_empty(), "늘 서는 자리에서는 밟힌 흙길로 지나간다")
 	w.release_made()
 
 
@@ -282,6 +311,13 @@ func test_fall_at_the_gate_and_wake_by_the_fire() -> void:
 	_run(w, 60.0, func() -> bool: return not w.tale.running())
 	w.step(PlayerCmd.new())
 	check(w.flags.has("pro_woke") and w.tale.crew.is_empty(), "이야기가 끝났다")
+	for pr in w.map.props:   # 수레를 끌고 온 넷은 야영지에 남고, 깨어난 장면에서 서 있던 자리 그대로다
+		var who := str(pr.get("talk", ""))
+		if str(pr.get("after", "")) == "pro_woke":
+			check(w.shown(pr) and str(NpcTalk.greet(w.data.npcs[who], w, who)) != "", "%s에게 말을 걸 수 있다" % who)
+			if w.data.prologue["wake_at"].has(who):
+				near(float(pr["at"][0]), float(w.data.prologue["wake_at"][who][0]), 0.01, who)
+	check("벌써 일어났구나" in NpcTalk.greet(w.data.npcs["sera"], w, "sera"), "살려 준 사람은 처음 만난 듯 말하지 않는다")
 	check(_run(w, 30.0).has("sera"), "이어서 세라가 첫 일을 말한다")
 	eq(w.quests.todo(), "초소 길 등불에 불 붙이기", "첫 퀘스트")
 	w.release_made()

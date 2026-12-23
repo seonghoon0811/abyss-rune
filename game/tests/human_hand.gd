@@ -125,6 +125,8 @@ func _read(want: PlayerCmd, w: World) -> void:
 	_think = _rng.randf_range(0.12, 0.2)
 	_fresh = true
 	var b := "attack" if want.attack_held or want.attack_pressed else ("move" if want.move_held or want.move_pressed else "")
+	if want.move_held and want.attack_held:   # 길잡이 달리며 쏘기: 두 단추를 함께 누른 채 커서는 달릴 쪽(커서는 하나)
+		b = "run"
 	var aims := b != "" or not want.presses.is_empty()
 	_btn = b
 	_use = want.use_id
@@ -132,7 +134,7 @@ func _read(want: PlayerCmd, w: World) -> void:
 	_foe = want.target_id if b == "attack" or b == "" else -1
 	if aims and want.cursor.distance_to(_goal) > (0.35 if b == "attack" else 0.6):
 		_goal = want.cursor
-		_miss = Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(0.0, 0.12 + 0.02 * want.cursor.distance_to(w.player.pos))
+		_miss = Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(0.0, 0.12 + 0.02 * minf(want.cursor.distance_to(w.player.pos), 15.0))   # 화면 안 거리까지만: 240m 앞을 겨눌 때 정한 5m 빗나감이 다 와서도 남아 제자리에 섰다(g1.3.491)
 		_aim(_goal + _miss)
 
 
@@ -160,6 +162,13 @@ func _there() -> bool:
 
 
 func _mouse(w: World, out: PlayerCmd, h: float) -> void:
+	if _btn == "run":
+		_down = "run"
+		out.move_held = true
+		out.attack_held = true
+		return
+	if _down == "run":
+		_down = ""
 	if _down != "":
 		_down_t -= h
 		# 공격은 싸우는 동안 누른 채. 다만 노리는 적이 바뀌면(앞 적이 쓰러짐 등) 떼고 새 적을 다시 누른다

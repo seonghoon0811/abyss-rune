@@ -19,7 +19,7 @@ var playing := false   ## 불러오기가 끝나 규칙이 돌기 시작했나(�
 var paused := false    ## Esc 메뉴(일시 정지)가 열려 규칙이 멈춤
 var display := Display.new()   ## 창 / 전체 화면 · 창 크기(QA 7, g1.3.173)
 signal ready_to_play
-var skip_warm := false        ## 촬영 도구만 켠다(소프트웨어 그리기에서 셰이더 미리 그리기가 4분 — 찍는 자리만 그때그때 만든다)
+var skip_warm := OS.has_environment("ABYSS_SKIP_WARM")        ## 촬영 도구만 켠다(소프트웨어 그리기에서 셰이더 미리 그리기가 4분 — 찍는 자리만 그때그때 만든다)
 var auto_graphics := true   ## 시험 도구는 끈다(소프트웨어 그리기라 fps가 늘 낮아 단계가 바뀌면 비교가 안 됨)
 var _auto_time := -1.0   ## 자동 그래픽 낮춤용 측정(-1 = 측정 안 함)
 var _auto_frames := 0
@@ -32,7 +32,7 @@ var stage: HearthStage       ## 캐릭터 고르는 불가(고르는 동안만)
 var _save_t := 0.0
 const AUTOSAVE_SEC := 60.0
 ## 이 소식이 오면 바로 저장(레벨 · 지도 옮김 · 귀환 · 등불 · 거점 · 룬 · 기록 = 저장 지점)
-const SAVE_EVENTS := [&"level_up", &"map_loaded", &"recall_done", &"lamp_lit", &"hold_freed", &"rune_gained", &"glyph_gained", &"record_read", &"class_changed", &"flag_set", &"quest_paid", &"quest_step", &"home_set", &"loot_pick", &"forged", &"stash_changed", &"bought", &"embers_offered", &"oath_set", &"crafted", &"vault_changed"]
+const SAVE_EVENTS := [&"level_up", &"map_loaded", &"recall_done", &"lamp_lit", &"hold_freed", &"rune_gained", &"glyph_gained", &"lantern_rune", &"lantern_lit", &"lantern_dim", &"lantern_hang", &"record_read", &"class_changed", &"flag_set", &"quest_paid", &"quest_step", &"home_set", &"loot_pick", &"forged", &"stash_changed", &"bought", &"embers_offered", &"oath_set", &"crafted", &"vault_changed"]
 var hitch := HitchLog.new()   ## 끊김 기록(g1.3.178)
 var hand_log := HandLog.new()   ## 누름 기록(g1.3.398, 이 PC 파일로만)
 var _changing_gfx := false   ## 그래픽 단계 바꾸는 중(겹쳐 누르기 막음)
@@ -97,6 +97,11 @@ func _boot() -> void:
 		_set_paused(true))   # 직업 변경(일시 정지 메뉴에서 연 것)의 뒤로·Esc = 직업 그대로 일시 정지 메뉴로(QA 15)
 	hud.slots.play.connect(_continue)
 	hud.slots.begin.connect(_new_character)
+	hud.book_requested.connect(func(id: String) -> void:
+		hud.window.close()
+		if not paused:
+			_set_paused(true)
+		hud.menu.open_book(id))
 	hud.menu_requested.connect(func() -> void:
 		if not paused:
 			_set_paused(true))
@@ -440,6 +445,7 @@ func _process(delta: float) -> void:
 	_check_cards()
 	if world == null or view == null or hud == null:
 		return
+	var ts := Time.get_ticks_usec()
 	if sound != null:
 		sound.tick(delta, paused or not playing)
 	if not playing:
@@ -454,7 +460,9 @@ func _process(delta: float) -> void:
 			return
 		hud.tick(delta)
 		return
+	hitch.main_begin(ts)
 	hitch.frame(get_viewport().get_viewport_rid(), "%s/%s%s" % [world.map.id, world.zone_id, " 싸움" if hud.target.engaged() else ""])
+	HitchLog.add(&"소리", ts)
 	var t0 := Time.get_ticks_usec()
 	var cmd := router.sample()
 	if router.lost_focus:
@@ -509,7 +517,9 @@ func _process(delta: float) -> void:
 		t2 = Time.get_ticks_usec()
 		hud.on_events(events)
 		HitchLog.add(&"소식 글자", t2)
+		t2 = Time.get_ticks_usec()
 		sound.on_events(events)
+		HitchLog.add(&"소리", t2)
 		for e in events:
 			if SAVE_EVENTS.has(e["kind"]):
 				_save()
@@ -528,6 +538,7 @@ func _process(delta: float) -> void:
 	HitchLog.add(&"창", t3)
 	_auto_check(delta)
 	hud.add_script_time(Time.get_ticks_usec() - t0)
+	hitch.main_done()
 
 
 ## 소식 중 아직 3D 그림이 없거나 훑어 두지 않은(셰이더 준비 안 된) 지도로 바뀐 것이 있으면 그 id.
@@ -689,6 +700,8 @@ func _set_paused(on: bool) -> void:
 	if on:
 		hud.menu.class_label = str(data.class_info().get("name", ""))
 		_menu_values()
+		if hud.window.mode != "":   # 메뉴 뒤로 짐·캐릭터 창이 흐리게 비치지 않게(12-23)
+			hud.window.close()
 		hud.menu.open()
 	else:
 		hud.menu.close()
@@ -696,7 +709,10 @@ func _set_paused(on: bool) -> void:
 
 
 func _on_menu(action: String) -> void:
-	if action.begins_with("open:"):   # 룬 고리에서 돌을 누름 → 메뉴 닫고 그 창
+	if action.begins_with("open:"):   # 룬 고리에서 돌을 누름 → 메뉴 닫고 그 창(읽는 창은 메뉴 안에서, 멈춘 채)
+		if GameMenu.BOOK_IDS.has(action.substr(5)):
+			hud.menu.open_book(action.substr(5))
+			return
 		_set_paused(false)
 		hud.open_from_menu(action.substr(5))
 		return

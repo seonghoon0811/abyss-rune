@@ -34,7 +34,7 @@ const RING := [
 	["rubbing", "탁본 모음", "", 2, "비석에서 뜬 탁본"],
 ]
 const RING_ANG := [240.0, 210.0, 180.0, 150.0, 120.0, 270.0, 300.0, 330.0, 0.0, 30.0, 60.0, 90.0]
-const GROUPS := [["캐릭터", 180.0, Color(1.0, 0.62, 0.25)], ["모험", 315.0, Color(0.3, 0.95, 0.78)], ["도감", 60.0, Color(0.72, 0.5, 1.0)]]
+const GROUPS := [["캐릭터", 195.0, Color(1.0, 0.62, 0.25)], ["모험", 315.0, Color(0.3, 0.95, 0.78)], ["도감", 45.0, Color(0.72, 0.5, 1.0)]]
 const SILVER := Color(0.93, 0.91, 0.87)
 const LABEL := Color(0.86, 0.81, 0.73)
 const TABS := [["screen", "화면"], ["combat", "전투 보기"], ["sound", "소리"], ["bind", "키"]]
@@ -86,6 +86,8 @@ var _ring_pick := 0               ## 켜진 돌(마우스를 올리거나 ← �
 var _tex := {}                     ## id → [off, on]
 var _glow: Texture2D
 var _k := 1.0                      ## 1600×900 기준 배율
+var book := MenuBook.new()         ## 고리에서 연 읽는 창(기록·퀘스트·맹세·등불·깊이·도감 셋) — 메뉴 안에서 열림(멈춘 채)
+const BOOK_IDS := ["record", "quest", "oath", "lantern", "depth", "foes", "relic", "rubbing"]
 
 
 func setup(world: World = null, bar: ActionBar = null) -> void:
@@ -102,6 +104,8 @@ func setup(world: World = null, bar: ActionBar = null) -> void:
 	_grey.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_grey.show_behind_parent = true
 	add_child(_grey)
+	book.setup(world, self)
+	add_child(book)
 	for it: Array in RING:
 		var id := str(it[0])
 		_tex[id] = [load("res://assets/ui/menu_rune/%s_off.png" % id), load("res://assets/ui/menu_rune/%s_on.png" % id)]
@@ -129,15 +133,25 @@ func open() -> void:
 	queue_redraw()
 
 
+## 고리의 읽는 창 열기(메뉴는 멈춘 채 그대로).
+func open_book(id: String) -> void:
+	_page = ""
+	book.open(id)
+	queue_redraw()
+
+
 func close() -> void:
 	visible = false
+	book.close()
 	_capture = ""
 	_confirm = ""
 
 
 ## Esc를 메뉴가 먼저 받나: 키 기다리는 중·확인 창·열린 항목 창이 있으면 그것부터 닫는다(창 규칙 3). 다 닫혔으면 false.
 func back() -> bool:
-	if _capture != "":
+	if book.visible:
+		book.close()
+	elif _capture != "":
 		_capture = ""
 	elif _confirm != "":
 		_confirm = ""
@@ -175,7 +189,7 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		return
 	# 룬 고리 키: ← → (위·아래도) 로 돌 옮기기, Enter로 열기
-	if _page == "" and _confirm == "" and event is InputEventKey and (event as InputEventKey).pressed:
+	if _page == "" and _confirm == "" and not book.visible and event is InputEventKey and (event as InputEventKey).pressed:
 		var kk := (event as InputEventKey).keycode
 		var step := 0
 		if kk == KEY_RIGHT or kk == KEY_DOWN:
@@ -396,7 +410,7 @@ func _ring_center() -> Vector2:
 
 
 func _ring_at(p: Vector2) -> int:
-	if _page != "" or _confirm != "":
+	if _page != "" or _confirm != "" or book.visible:
 		return -1
 	for i in RING.size():
 		if p.distance_to(_ring_pos(i) + Vector2(0, 8) * _k) < 62.0 * _k:
@@ -419,6 +433,8 @@ func _draw() -> void:
 	_k = minf(vs.x / 1600.0, vs.y / 900.0)
 	_grey.position = Vector2.ZERO
 	_grey.size = vs
+	if book.visible:
+		return
 	if _page == "":
 		_draw_ring()
 	else:
@@ -454,11 +470,11 @@ func _silver(pos: Vector2, t: String, px: int, col := SILVER, center := true) ->
 func _draw_ring() -> void:
 	var k := _k
 	var c := _ring_center()
-	# 묶음 이름(금빛 작은 글, 고리 바깥)
+	# 묶음 이름(금빛 작은 글): 고리 돌 사이 틈 바로 바깥 — 멀리 떠 있지 않게(12-23 코디 지적)
 	for g: Array in GROUPS:
 		var a := deg_to_rad(float(g[1]))
-		var gp := c + Vector2(cos(a) * 500.0, sin(a) * 420.0) * k
-		_silver(gp, "  ".join(str(g[0]).split("")), int(15 * k), Color(0.86, 0.7, 0.45))
+		var gp := c + Vector2(cos(a) * 440.0, sin(a) * 400.0) * k
+		_silver(gp, "  ".join(str(g[0]).split("")), int(17 * k), (g[2] as Color).lerp(Color(0.92, 0.9, 0.86), 0.45))   # 묶음 색(돌 빛과 같은 갈래)
 	for i in RING.size():
 		var it: Array = RING[i]
 		var id := str(it[0])
@@ -487,7 +503,7 @@ func _draw_ring() -> void:
 	var pick: Array = RING[_ring_pick]
 	var who := str(_world.data.section("player").get("name", "")) if _world != null else ""
 	if who != "":
-		_silver(c + Vector2(0, -46) * k, "  ".join(who.split("")), int(14 * k), Color(0.86, 0.7, 0.45))
+		_silver(c + Vector2(0, -60) * k, "  ".join(who.split("")), int(14 * k), Color(0.86, 0.7, 0.45))
 	_silver(c + Vector2(0, 2) * k, str(pick[1]), int(44 * k))
 	var lc := Color(0.86, 0.7, 0.45, 0.6)
 	draw_line(c + Vector2(-130, 22) * k, c + Vector2(-10, 22) * k, lc, 1.0)

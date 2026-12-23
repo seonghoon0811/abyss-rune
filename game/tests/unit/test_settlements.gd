@@ -131,7 +131,7 @@ func test_quest_items_and_talk() -> void:
 ## 모든 조건 이름이 실제로 켜질 수 있나(오타로 영영 안 풀리는 일 막기).
 func test_every_condition_has_a_source() -> void:
 	var d := default_data()
-	var made := {"fading_gone": true}
+	var made := {"fading_gone": true, Prologue.DONE: true}   # 프롤로그는 이야기 규칙(Prologue.finish)이 켠다
 	for q: String in d.quests["quests"]:   # 이야기 퀘스트와 그 단계(Quests가 켠다)
 		made[q] = true
 		for i in (d.quests["quests"][q]["steps"] as Array).size():

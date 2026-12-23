@@ -104,7 +104,11 @@ var ember_dmg: float = 0.12
 var ember_guard: float = 0.03
 var ember_decay_wait: float = 6.0
 var ember_decay: float = 1.5
+var _run_shoot: Dictionary = {}     ## 달리며 쏘기(길잡이 combo.run_shoot)
 var _ember_idle: float = 0.0
+var ember_reach_k: float = 0.0      ## 가진 불씨 하나마다 평타와 기술이 넓어지는 몫(embers.reach) — 칼끝의 불길이 길어짐
+var device_speed: float = 0.0       ## 직업 장치가 더하는 걸음(길잡이 이어 쫓기) — World가 틱마다 넣음
+var device_hurt: float = 1.0        ## 직업 장치가 곱하는 받는 피해(파수꾼 불 고리 뒤) — World가 틱마다 넣음
 var burn_k: float = 1.0            ## 지금 스킬이 태운 불씨 배수(스킬이 끝나면 1)
 var cursor := Vector2.ZERO   ## 이번 장면의 커서 자리(광휘의 비 빛기둥이 따라감 — g1.3.297)
 var charge_t: float = 0.0          ## 더 당긴 초(매눈 b 끝까지 당긴 활 — def.charge, 다음 쓰기에 0)
@@ -324,6 +328,7 @@ func _init(data: GameData) -> void:
 		ember_guard = float(em["guard"])
 		ember_decay_wait = float(em["decay_wait"])
 		ember_decay = float(em["decay"])
+		ember_reach_k = float(em.get("reach", 0.0))
 	var d := data.section("dash")
 	dash_dist = float(d["dist"])
 	dash_time = float(d["time"])
@@ -348,9 +353,11 @@ func _init(data: GameData) -> void:
 	growth = Growth.new(data.balance.get("growth", {}) as Dictionary, class_id)
 	growth.gear_cfg = data.balance.get("gear", {})
 	growth.tree_cfg = data.balance.get("passive", {})
+	growth.lantern.cfg = data.balance.get("lantern", {})
 	_data = data
 	_hurt_cfg = (data.balance.get("player", {}) as Dictionary).get("hurt", {})
 	_after_block = data.kit().get("after_block", {})
+	_run_shoot = data.section("combo").get("run_shoot", {})
 	_ember_area = data.kit().get("ember_area", {})
 	_ember_speed = data.kit().get("ember_speed", {})
 	growth.art_weapon = data.art_weapons(class_id)
@@ -562,7 +569,13 @@ func tick(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 	if _skill_buf > 0.0 and _try_skill(cmd):
 		return
 	if _attack_buf > 0.0 or cmd.attack_held:
-		if _try_attack(cmd, w):
+		if run_shooting(cmd):
+			var rt := _run_target(w)
+			if rt != null:
+				attack_target = -1
+				_start_swing((rt.pos - pos).normalized())
+				return
+		elif _try_attack(cmd, w):
 			return
 	elif cmd.move_held or cmd.move_pressed:
 		attack_target = -1
@@ -662,6 +675,30 @@ func _start_swing(dir: Vector2) -> void:
 	cur_speed = 0.0
 
 
+## 길잡이: 달리면서 쏜다(combo.run_shoot {on, k, back_k, range}) — 이동을 누른 채 공격을 누르고 있으면 커서 쪽으로 달리며
+## 사냥감(표식, 없으면 가장 가까운 적)에게 저절로 겨눠 쏜다. 마우스가 하나라 달리는 쪽과 겨누는 쪽을 함께 가리킬 수 없어서다.
+func run_shooting(cmd: PlayerCmd) -> bool:
+	return bool(_run_shoot.get("on", false)) and cmd.move_held and cmd.attack_held
+
+
+func _run_target(w: World) -> Enemy:
+	if w == null:
+		return null
+	var far := float(_run_shoot.get("range", 12.0))
+	var me := w.enemy_by_id(w.combat.mark_id) if w.combat.mark_id >= 0 else null
+	if me != null and me.targetable() and me.pos.distance_to(pos) <= far and nav.line_clear(pos, me.pos):
+		return me
+	var best: Enemy = null
+	for e in w.enemies:
+		if not e.targetable():
+			continue
+		var d := e.pos.distance_to(pos)
+		if d < far and (d < 2.0 or nav.line_clear(pos, e.pos)):
+			far = d
+			best = e
+	return best
+
+
 ## 준비(windup) → 타격 순간(strike) → 판정 시간(active) → 마무리(recovery). 마무리 중 chain_at이 지나면
 ## 기억한 공격 입력·누르고 있음으로 다음 타, 이동·대시는 마무리를 끊는다.
 func _tick_attack(cmd: PlayerCmd, dt: float, w: World = null) -> void:
@@ -669,6 +706,11 @@ func _tick_attack(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 	var wu := float(h["windup"])
 	var act_end := wu + float(h["active"])
 	var rec_end := act_end + float(h["recovery"])
+	var running := run_shooting(cmd)
+	if running and act_t < wu:   # 달리는 동안은 쏠 때까지 사냥감을 따라 겨눔
+		var rt := _run_target(w)
+		if rt != null and rt.pos.distance_squared_to(pos) > 0.01:
+			swing_dir = (rt.pos - pos).normalized()
 	# 몸 돌리기: 0.05초에 걸쳐 커서 쪽으로, 그 뒤로는 그 방향 유지(Q3 1-5)
 	_turn_toward(swing_dir.angle(), dt)
 	# 내딛기(g1.3.107): 준비 40%부터 판정까지 앞으로 step m — 대검 무게를 몸이 싣는다(제자리 팔 휘두름 = '파리채')
@@ -686,6 +728,13 @@ func _tick_attack(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 		_slide(swing_dir * spd * span)
 		vel = swing_dir * spd
 		cur_speed = spd
+	elif running and cmd.cursor.distance_to(pos) > 0.4:
+		var rd := (cmd.cursor - pos).normalized()
+		# 뒤로 가며 쏠 때(겨눈 쪽과 118° 넘게 벌어짐)는 뒷걸음이라 느리다 — 빠르면 발이 헛도는 것처럼 보임
+		var rk := float(_run_shoot.get("k", 0.8)) if rd.dot(swing_dir) > -0.47 else float(_run_shoot.get("back_k", 0.6))
+		cur_speed = speed * (1.0 + move_extra()) * rk * (SNARE_K if snare_t > 0.0 else 1.0)
+		vel = rd * cur_speed
+		_slide(vel * dt)
 	else:
 		vel = Vector2.ZERO
 		cur_speed = 0.0
@@ -698,6 +747,12 @@ func _tick_attack(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 	if in_rec >= float(h["chain_at"]) and wants_attack and combo_i < combo_hits.size() - 1:
 		var d := cmd.cursor - pos
 		var dir := d.normalized() if d.length_squared() > 0.01 else swing_dir
+		if running:
+			var rt := _run_target(w)
+			if rt == null:
+				_end_attack()
+				return
+			dir = (rt.pos - pos).normalized()
 		combo_i += 1
 		act_t = 0.0
 		swing_dir = dir
@@ -711,7 +766,7 @@ func _tick_attack(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 		_end_attack()
 		_try_skill(cmd)
 		return
-	if cmd.move_pressed or (cmd.move_held and in_rec > 0.02):
+	if not running and (cmd.move_pressed or (cmd.move_held and in_rec > 0.02)):
 		_end_attack()
 		return
 	if act_t >= rec_end:
@@ -1076,6 +1131,8 @@ func _try_skill(cmd: PlayerCmd) -> bool:
 		# 진화·커짐 돌로 넓힌 배와 곱해 max(1.6)배를 넘지 않음(밸런스 12-23) — 이미 그 위로 넓힌 기술은 불씨로 더 안 넓어짐
 		var cap := float(_ember_area.get("max", 1.6)) / maxf(float(def.get("size_k", 1.0)), 0.01)
 		area_k = clampf(1.0 + (float(_ember_area.get("k", 0.06)) + growth.gear("ember_wide")) * float(embers), 1.0, maxf(cap, 1.0))
+	else:
+		area_k *= ember_reach()
 	var vba := variety_area()
 	if vba > 0.0:   # 번갈아 쓰기: 정의에 이미 든 넓이(장비·지능 길) 위에 더함 — (1 + 그것 + 이것) / (1 + 그것)
 		var base_a := growth.gear("area") + tree_area()
@@ -1175,6 +1232,11 @@ func attack_speed() -> float:
 	return k
 
 
+## 가진 불씨만큼 길어진 칼끝(평타·기술 넓이 배). 양손도끼는 제 배(ember_area)를 따로 씀.
+func ember_reach() -> float:
+	return 1.0 + ember_reach_k * float(embers)
+
+
 ## 불씨 하나 더(맞혔을 때).
 func add_ember(n := 1) -> void:
 	if ember_max <= 0:
@@ -1198,6 +1260,12 @@ func skill_speed() -> float:
 		return 1.0
 	var sd: Dictionary = skills[skill_key]
 	return float(sd.get("speed", 1.0)) + (float(sd.get("still_speed", 0.0)) if cast_still else 0.0)
+
+
+## 화면이 이펙트를 고를 이름: 기술이 「다른 기술」로 바뀌었으면(진화 def.form) 그 이름, 아니면 끼운 기술 id.
+func look_id() -> StringName:
+	var f := str((skills.get(skill_key, {}) as Dictionary).get("form", ""))
+	return StringName("form_" + f) if f != "" else StringName(str(skill_id))
 
 
 func skill_strikes(def: Dictionary) -> Array:
@@ -1447,6 +1515,7 @@ func take_hit(amount: float) -> bool:
 		brace_t = AFTER_T
 	if boon_t > 0.0:
 		amount *= 1.0 - float(boon.get("guard", 0.0))
+	amount *= device_hurt
 	if pour_hurt_t > 0.0:   # 유물 심지: 붓는 동안 더 아픔(대신 더 나음)
 		amount *= 1.0 + growth.lamp("pour_hurt")
 	if guarding():   # 잿빛 방벽(파수꾼 E): 받는 피해를 줄이고, 버티는 만큼 불씨가 가득 찬다(받아치기 세짐)
@@ -1497,7 +1566,8 @@ func hurt_react(rank: String, fx: String, from: Vector2, move := "") -> String:
 		return ""
 	var kn: Dictionary = _hurt_cfg.get("knock", {})
 	if bool(kn.get("on", false)) and rank in (kn.get("ranks", []) as Array) and move in (kn.get("moves", []) as Array) and fx in (kn.get("fx", []) as Array) \
-			and held_kind != "knock" and held_kind != "rise" and knock_safe_t <= 0.0:
+			and held_kind != "knock" and held_kind != "rise" and knock_safe_t <= 0.0 \
+			and (last_hit > 0.0 or not bool(kn.get("ward_saves", false))):   # 보호막이 다 막아 낸 한 방에는 안 넘어짐
 		_hold("knock", float(kn.get("time", 1.2)), from)
 		knock_safe_t = float(kn.get("time", 1.2)) + float(kn.get("again", 10.0))
 		knock_n += 1
@@ -1505,8 +1575,8 @@ func hurt_react(rank: String, fx: String, from: Vector2, move := "") -> String:
 		push(d.normalized() if d.length_squared() > 1e-4 else Vector2.from_angle(facing + PI), float(kn.get("push", 1.2)))
 		return "knock"
 	var st: Dictionary = _hurt_cfg.get("stagger", {})
-	if bool(st.get("on", false)) and rank in (st.get("ranks", []) as Array) and last_hit >= hp_max * float(st.get("frac", 0.15)) \
-			and held_kind == "" and stagger_safe_t <= 0.0:
+	if bool(st.get("on", false)) and rank in (st.get("ranks", []) as Array) and last_hit >= hp_max * float((st.get("frac_class", {}) as Dictionary).get(class_id, st.get("frac", 0.15))) \
+			and held_kind == "" and stagger_safe_t <= 0.0 and not (bool(st.get("skill_armor", false)) and act == Act.SKILL):   # 기술을 쓰는 동안은 비틀지 않음(g1.3.401)
 		_hold("stagger", float(st.get("time", 0.4)), from)
 		stagger_safe_t = float(st.get("again", 2.0))
 		stagger_n += 1
@@ -1547,6 +1617,15 @@ func _tick_held(cmd: PlayerCmd, dt: float) -> bool:
 		_start_dash(cmd)
 		iframe_t = maxf(iframe_t, float(kn.get("rise_iframe", 1.0)))
 		return true
+	if held_kind == "rise":   # 일어나며 몸이 옮겨 감(g1.3.394 길잡이 = 뒤로 짚고 넘어 구름): [거리 m, 시작 초, 끝 초] — 동작(forge/hurt.py ROLL_H)과 같은 박자
+		var mv: Array = (kn.get("rise_move", {}) as Dictionary).get(class_id, [])
+		if mv.size() == 3 and float(mv[2]) > float(mv[1]):
+			var span := float(mv[2]) - float(mv[1])
+			var u0 := clampf((held_age - dt - float(mv[1])) / span, 0.0, 1.0)
+			var u1 := clampf((held_age - float(mv[1])) / span, 0.0, 1.0)
+			var step := float(mv[0]) * (u1 * u1 * (3.0 - 2.0 * u1) - u0 * u0 * (3.0 - 2.0 * u0))
+			if step > 0.0:
+				_slide(Vector2.from_angle(facing + PI) * step)
 	if held_t > 0.0:
 		return true
 	if held_kind == "knock":   # 다 누웠음 → 일어남(일어나는 동안 무적)
@@ -1594,7 +1673,7 @@ func refill_k() -> float:
 
 ## 걷는 빠르기에 더하는 몫: 기술 덤·숨등 덤·바람길 + 가벼운 발(민첩 4 나, 함께 move_cap까지 — 앞의 것이 이미 넘으면 그대로).
 func move_extra() -> float:
-	var x := (buff_speed if buff_t > 0.0 else 0.0) + (float(boon.get("speed", 0.0)) if boon_t > 0.0 else 0.0) + haste_k
+	var x := (buff_speed if buff_t > 0.0 else 0.0) + (float(boon.get("speed", 0.0)) if boon_t > 0.0 else 0.0) + haste_k + device_speed
 	if after_dodge_t > 0.0:
 		var ad := growth.tree_node("agi.after_dodge")
 		if not ad.is_empty():
@@ -1726,6 +1805,7 @@ func add_light(v: float) -> float:
 func set_lamps(n: int) -> void:
 	var was := light_cap
 	lamps_lit = n
+	growth.lantern.lamps = n
 	refresh_light_cap()
 	light = clampf(light + maxf(light_cap - was, 0.0), 0.0, light_cap)
 
@@ -1756,11 +1836,17 @@ func set_growth(g: Growth) -> void:
 	growth = g
 	if _data != null:
 		growth.tree_cfg = _data.balance.get("passive", {})
+		growth.lantern.cfg = _data.balance.get("lantern", {})
+		growth.lantern.lamps = lamps_lit
 	growth.set_class(class_id)
 	if changed:   # 다른 직업의 칸은 새 직업 기본 칸으로(배운 글자·기술 랭크는 캐릭터 것이라 남음)
 		growth.skill_slots = {}
 	growth.art_weapon = _data.art_weapons(class_id) if _data != null else {}
 	growth.set_default_slots(_data.loadout(class_id) if _data != null else {})
+	var ok := str(_data.kit(class_id).get("offhand", "")) if _data != null else ""
+	if ok != growth.offhand_kind:   # 쥔 무기가 보조를 쓰나(12-23 장비 12칸) — 양손 무기면 낀 보조는 잠김
+		growth.offhand_kind = ok
+		growth._recount_gear()
 	rebuild_skills()
 	refresh_stats(true)
 

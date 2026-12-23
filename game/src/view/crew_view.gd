@@ -9,7 +9,7 @@ const LAMP_ENERGY := 2.6
 const SACK_COLOR := Color(0.55, 0.78, 1.0)   ## 뽑힌 룬의 빛
 const CART_K := 0.78                  ## 수레 모델 배율
 const CART_BACK := true               ## 채가 앞(+x)으로 오게 돌려 놓는다
-const DIM := 1.0                      ## 불 켜진 내 등이 없는 동안 내 둘레 밝기(0이면 싸울 수 없다)
+const DIM := 0.5                      ## 불 켜진 내 등이 없는 동안 내 둘레 밝기(0이면 싸울 수 없다)
 const LAYER := 1 << 7                  ## 길동무 층: 사람만 비추는 빛(FILL)이 땅과 풀은 건드리지 않게
 const FILL := 4.5                      ## 등이 꺼진 뒤 길동무 몸에만 닿는 빛 — 들판은 어두운 채로 사람만 읽힌다(코디 12-23)
 const FILL_COLOR := Color(0.78, 0.84, 0.95)
@@ -142,6 +142,7 @@ func on_event(e: Dictionary) -> void:
 				_march = MarchView.new()
 				_march.terrain = view.map_view.terrain
 				_march.way = e["way"]
+				_march.shadows = view.graphics.fire_shadows()
 				_march_at = view.world.time
 				add_child(_march)
 			"prick":

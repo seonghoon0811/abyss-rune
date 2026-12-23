@@ -132,4 +132,5 @@ def main():
         save("cave_flat_" + n, bm, "under_rock")
 
 
-main()
+if __name__ == "__main__":
+    main()

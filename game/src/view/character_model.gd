@@ -152,12 +152,14 @@ const GEAR := [["runebox", "pelvis"]]
 const METAL_MATS := ["hero_iron", "blade", "edge"]   ## 하늘을 비칠 쇠 재질(흉갑·방패 테·문장 / 대검 날 몸·세운 날)
 const LOOPS := ["idle", "sword_idle", "gs_idle", "gs_run", "run_heavy", "walk", "jog", "sprint", "z_idle", "z_walk", "z_run",
 	"bow_aim", "sit_ground", "sit_talk", "talk", "fold_arms", "lantern", "hammer", "kneel_fix", "look_around",
-	"sit_idle", "sit_nod", "tired", "rail", "bandage", "crouch", "h_idle", "h_walk", "h_run", "l_idle", "l_walk", "l_run", "b_run"]
+	"sit_idle", "sit_nod", "tired", "rail", "bandage", "crouch", "h_idle", "h_walk", "h_run", "l_idle", "l_walk", "l_run", "b_run",
+	"show_b", "show_h", "show_m"]
 ## 걷기·뛰기 동작이 원래 속도(1배)로 재생될 때 실제 이동 속도(m/s). 발이 미끄러지지 않게 재생 속도를 맞춘다.
 ## 잰 방법: 땅에 닿은 발(가장 낮은 발 1cm 안)이 뒤로 움직이는 속도의 중앙값(240Hz 샘플).
-## 주인공 몸(g1.2.0)에서 다시 잼. run_heavy(g1.3.35) = 장병기 달리기 + 질주를 섞어 구운 대검 달리기(tools/assets/anim_blend.py). 망자 동작(z_*)은 옛 마네킹에서 잰 값 — 망자 몸을 만들 때 다시 잰다.
+## 주인공 몸(g1.2.0)에서 다시 잼. g1.3.403: 직업 달리기 h_run·l_run·b_run은 383에 다시 구운 뒤 옛 값(7.01·6.21·6.38)이 남아 발이
+## 초속 0.6~1.3m 뒤로 미끄러졌다(tests/leg_audit.gd --base로 게임 안 자세를 잼) → 같은 방법(test_character)으로 다시 잼. run_heavy(g1.3.35) = 장병기 달리기 + 질주를 섞어 구운 대검 달리기(tools/assets/anim_blend.py). 망자 동작(z_*)은 옛 마네킹에서 잰 값 — 망자 몸을 만들 때 다시 잰다.
 const STRIDE := {"walk": 1.03, "jog": 6.14, "m_rifle_run": 5.1, "gs_run": 3.56, "run_heavy": 5.83, "sprint": 9.75, "z_walk": 0.98, "z_run": 3.86,
-	"h_run": 7.01, "l_run": 6.21, "h_walk": 1.03, "l_walk": 1.03, "b_run": 6.38}
+	"h_run": 8.58, "l_run": 6.83, "h_walk": 1.03, "l_walk": 1.03, "b_run": 7.26, "lg_back": 3.06}   # lg_back = 뒷걸음(legs_dir.py가 잼, g1.3.403)
 ## 멈춤(g1.3.217, 성훈 님 12-22 「모션 거지 같다」 — 달리다 손을 떼면 0.2초 섞어 바로 서기로 미끄러졌다):
 ## 달리기 위상(0~1)마다 그때 앞에 나가 디디는 발의 멈춤 동작 — 앞발을 디뎌 뒤로 버티며 가라앉았다 섬(0.67초).
 ## 값은 tools/assets/forge/loco_v2.py가 찍는 STOPS(앞볼이 땅에 막 닿는 위상).
@@ -176,7 +178,7 @@ const STOP_MIN_RUN := 0.3   ## 이만큼(초) 넘게 달렸을 때만 멈춤 동
 const ONE_HAND := ["x_recall_l", "x_recall_r", "x_recall_m", "x_getup", "x_stag_b", "x_knock_b", "x_rise_b", "x_stag_h", "x_knock_h", "x_rise_h", "x_stag_m", "x_knock_m", "x_rise_m", "b_whirl", "b_whirl_run", "b_exec", "roll", "death_a", "death_b", "chest_open", "consume", "knockback", "hit_chest", "hit_head",
 	"dodge_left", "dodge_right", "bow_aim", "bow_notch", "bow_shoot", "z_bite", "z_idle", "z_run", "z_scratch",
 	"z_spawn", "z_walk", "idle", "jog", "sprint", "h_idle", "h_walk", "h_run", "l_idle", "l_walk", "l_run",
-	"h_stop_l", "h_stop_r", "l_stop_l", "l_stop_r", "b_idle_sh", "b_walk_sh"]
+	"h_stop_l", "h_stop_r", "l_stop_l", "l_stop_r", "b_idle_sh", "b_walk_sh", "show_b", "show_h", "show_m"]
 const GRIP_BLEND := 0.15   ## 왼손을 쥐고 놓는 데 걸리는 시간(초)
 const STANCE_BLEND := 0.12  ## 대검 자세 층(StanceIK)을 켜고 끄는 시간(초) — 베기·구르기로 들어가고 나올 때
 const CARRY_BLEND := 0.28  ## 서기(두 손 쥠) ↔ 걷고 달릴 때 들고 감 바꾸는 시간(초)
@@ -236,6 +238,7 @@ var lean: BodyLean
 var physique: Physique   ## 이름 있는 사람의 몸집과 자세(g1.3.487), 없으면 null
 var drape: SkirtDrape        ## 드리운 천(12-23) — 천 뼈가 없는 몸은 null
 var plant: FootPlant                 ## 디딘 발 붙이기(적, g1.3.403) — plant_feet()를 부른 몸에만 있다
+var legs: LegLayer           ## 걸으며 쏘기 다리(g1.3.403, walk_legs)
 var _last_yaw := 0.0
 var _hurt_age := 99.0       ## 맞은 뒤 지난 시간(g1.3.142 맞은 반응 — 보이는 것만)
 var _hurt_amp := 0.0        ## 이번 맞음의 세기(0~1)
@@ -259,6 +262,9 @@ var _carry_goal := 0.0
 static var _shared_lib: AnimationLibrary   ## 주인공 glb의 동작 묶음(감염자도 같은 뼈 이름이라 그대로 붙인다)
 
 
+var look_seed := 0
+var free_look := false      ## 이름 있는 사람처럼 생김을 못박지 않은 사람
+var look := {}             ## 마을 사람 생김(VillagerLook.pick)
 var body_name := "hero"   ## setup에 받은 몸 이름
 
 
@@ -333,6 +339,12 @@ func setup(with_sword: bool, body := "hero", kind := "greatsword") -> void:
 	inert = InertialBlend.new()   # 맨 처음 뼈 보정: 동작이 바뀔 때 자세 차이를 풀어 준다(g1.3.194)
 	skeleton.add_child(inert)
 	inert.active = false
+	if body == "hero":
+		legs = LegLayer.new()   # 걸으며 쏘기 다리(g1.3.403, 주인공만): 동작 바꿈 풀기 다음, 기울임 앞 — 꺾인 몸·손 IK는 달리는 다리 위에서
+		if legs.setup(skeleton):
+			skeleton.add_child(legs)
+		else:
+			legs = null
 	lean = BodyLean.new()
 	if lean.setup(skeleton):
 		skeleton.add_child(lean)   # 왼손 IK(GripIK)·망토보다 먼저 — 기울어진 몸 위에서 손·망토를 맞춘다
@@ -358,6 +370,8 @@ func setup(with_sword: bool, body := "hero", kind := "greatsword") -> void:
 			var bi := skeleton.find_bone(b)
 			if bi >= 0:
 				skeleton.set_bone_pose_scale(bi, Vector3.ONE * float(CHILD_BONES[b]))
+	if body in CAMP_BODY:
+		vary(hash(body))
 	_add_metal_env(self)
 	# g1.3.56: 몸은 '몸 층'(2번)에만 — 바닥 자국(Decal)이 어깨·머리 윗면에 묻어 하얗게 보였다(도약 내려찍기 시범 캡처)
 	for c: Node in find_children("*", "VisualInstance3D", true, false):
@@ -1333,9 +1347,14 @@ func set_edge(k: float, c: Color, top := 0.0) -> void:
 	set_overlay(0.0, 0.0)
 
 
+## 몸에 붙은 불·전기(룬을 건 기술에 맞음). RuneFx가 매 프레임 줄여 넣고, set_overlay가 그린다.
+var burn := 0.0
+var burn_color := Color(1.0, 0.5, 0.13)
+
+
 ## rune = 켜진 룬이 차오른 높이 0~1(음수면 꺼짐), rune_power = 그 빛의 세기, body_h = 몸 높이(m).
 func set_overlay(flash_amount: float, hover_amount: float, rune := -1.0, rune_power := 1.0, body_h := 1.8) -> void:
-	var on := flash_amount > 0.001 or hover_amount > 0.001 or rune >= 0.0 or overlay_edge > 0.001
+	var on := flash_amount > 0.001 or hover_amount > 0.001 or rune >= 0.0 or overlay_edge > 0.001 or burn > 0.001
 	if on and _overlay == null:
 		_overlay = ShaderMaterial.new()
 		_overlay.shader = OVERLAY_SHADER
@@ -1348,6 +1367,9 @@ func set_overlay(flash_amount: float, hover_amount: float, rune := -1.0, rune_po
 		_overlay.set_shader_parameter(&"flash", flash_amount)
 		_overlay.set_shader_parameter(&"hover", hover_amount)
 		_overlay.set_shader_parameter(&"rune", rune)
+		_overlay.set_shader_parameter(&"burn", burn)
+		if burn > 0.001:
+			_overlay.set_shader_parameter(&"burn_color", Vector3(burn_color.r, burn_color.g, burn_color.b))
 		if rune >= 0.0:
 			_overlay.set_shader_parameter(&"rune_power", rune_power)
 			_overlay.set_shader_parameter(&"base_y", global_position.y)
@@ -1363,6 +1385,9 @@ func petrify(base_y: float, top_y: float) -> void:
 	_ash_mat.set_shader_parameter(&"top_y", top_y)
 	_ash_mat.set_shader_parameter(&"crumble", 0.0)
 	_ash_mat.set_shader_parameter(&"vein", 1.0)
+	_ash_mat.set_shader_parameter(&"burn", clampf(burn * 3.0, 0.0, 1.0))
+	if burn > 0.001:
+		_ash_mat.set_shader_parameter(&"ember", burn_color)
 	for c: Node in _model.find_children("*", "MeshInstance3D", true, false):
 		var mi := c as MeshInstance3D
 		if _is_line(mi):
@@ -1621,13 +1646,55 @@ func fist(side: String) -> Node3D:
 	return at
 
 
+## 주먹 구멍(자루가 지나가는 곳) — tools/assets/work_moves.py _hole과 같은 셈.
+func grip_hole(side: String) -> Node3D:
+	var at := fist(side)
+	if at == null:
+		return null
+	var inv := skeleton.get_bone_global_rest(skeleton.find_bone("hand_" + side)).affine_inverse()
+	var pick := func(b: String) -> Vector3: return inv * skeleton.get_bone_global_rest(skeleton.find_bone(b + "_01_" + side)).origin
+	var axis: Vector3 = (pick.call("index") - pick.call("pinky")).normalized()
+	var finger: Vector3 = (pick.call("middle") as Vector3).normalized()
+	var fwd := (finger - axis * finger.dot(axis)).normalized()
+	at.position = (pick.call("middle") as Vector3) * 0.89 + fwd.cross(axis) * (0.023 if side == "l" else -0.023) - axis * 0.016
+	return at
+
+
+## 대장장이의 왼손: 달군 쇠를 문 집게. 모루 위에 닿는 자리는 tools/assets/work_moves.py TONGS가 정한다.
+func _hold_tongs(iron: Material) -> void:
+	var at := grip_hole("l")
+	if at == null:
+		return
+	var inv := skeleton.get_bone_global_rest(skeleton.find_bone("hand_l")).affine_inverse()
+	var pinky := inv * skeleton.get_bone_global_rest(skeleton.find_bone("pinky_01_l")).origin
+	var y := (inv * skeleton.get_bone_global_rest(skeleton.find_bone("index_01_l")).origin - pinky).normalized()
+	at.basis = Basis(Quaternion(Vector3.UP, y))
+	for s: float in [-1.0, 1.0]:
+		var arm := CylinderMesh.new()
+		arm.top_radius = 0.006
+		arm.bottom_radius = 0.008
+		arm.height = 0.5
+		arm.radial_segments = 5
+		arm.rings = 1
+		at.add_child(_part(arm, iron, Transform3D(Basis(Vector3.RIGHT, s * 0.05), Vector3(0, 0.16, 0))))
+	var hot := StandardMaterial3D.new()
+	hot.albedo_color = Color(0.5, 0.16, 0.05)
+	hot.emission_enabled = true
+	hot.emission = Color(1.0, 0.34, 0.08)
+	hot.emission_energy_multiplier = 1.6
+	hot.roughness = 0.7
+	var billet := BoxMesh.new()
+	billet.size = Vector3(0.035, 0.2, 0.03)
+	at.add_child(_part(billet, hot, Transform3D(Basis(), Vector3(0, 0.47, 0))))
+
+
 ## 손에 드는 것(야영지 사람들, g1.3.3): "hammer" = 대장장이 망치(오른손, 자루가 주먹을 꿰뚫음),
 ## "lantern" = 등불(왼손 고리에 매달려 늘 아래로 늘어짐 — 손 자세와 상관없이 무게로 처진다),
 ## "staff" = 세라의 룬 불꽃 지팡이(g1.3.87, 시안 j01: 오른손, 땅을 짚은 채 손이 움직이면 기울고 끝에 룬 불꽃).
 func hold(item: String) -> void:
 	if WorkTool.has_kind(item):
-		var right := fist("r")
-		var left := fist("l")
+		var right := grip_hole("r")
+		var left := grip_hole("l")
 		if right == null or left == null:
 			return
 		tool = WorkTool.new()
@@ -1673,6 +1740,7 @@ func hold(item: String) -> void:
 			var head := BoxMesh.new()
 			head.size = Vector3(0.17, 0.065, 0.065)   # 망치 머리는 자루와 직각(손가락 쪽으로 내려침)
 			grip_at.add_child(_part(head, iron, Transform3D(Basis(), Vector3(0.02, 0.29, 0))))
+			_hold_tongs(iron)
 		"staff":
 			_hold_staff(grip_at)
 		"spear":
@@ -1838,6 +1906,78 @@ func tint_cloth(c: Color) -> void:
 				mi.set_surface_override_material(i, m2)
 
 
+## 옷 갈래마다 다른 색(12-24, 머리부터 발까지 한 색이면 찰흙 인형처럼 보임): dye = 그 사람의 물들인 천, seed = 사람마다 고정된 수.
+## 속옷은 물들이지 않은 아마, 바지는 어두운 모직(꼭짓점 색), 머릿수건·숄은 dye와 가장 먼 색, 가죽은 갈색 셋 가운데 하나.
+const CAMP_BODY := ["npc_m", "npc_m2", "npc_m3", "npc_m4", "npc_hood", "npc_f", "npc_f2", "npc_f3", "npc_f4", "npc_coat_m", "npc_coat_f",
+	"npc_dig", "npc_smith", "npc_merchant", "npc_elder", "npc_child_f", "npc_child_m"]
+const WRAPS: Array[Color] = [Color(0.42, 0.27, 0.2), Color(0.66, 0.3, 0.25), Color(0.4, 0.46, 0.34), Color(0.36, 0.42, 0.52), Color(0.34, 0.33, 0.35), Color(0.7, 0.5, 0.28)]   # 두건·숄: 아마 윗옷보다 늘 짙게(12-24 우물 두 사람이 머리부터 허리까지 한 색)
+const LINENS: Array[Color] = [Color(1.24, 1.21, 1.13), Color(0.98, 0.98, 0.97), Color(1.12, 0.98, 0.82), Color(0.82, 0.8, 0.74)]   # 속옷·앞치마: 바랜 흰색·잿빛·호두 물·때 탄 것
+const HIDES: Array[Color] = [Color(2.1, 1.65, 1.4), Color(2.5, 1.85, 1.45), Color(1.6, 1.42, 1.35)]
+
+
+## 지도에 적힌 옷 색을 염색한 모직답게: 색은 조금 더 뚜렷하게, 밝기는 낮게(속옷·살갗과 갈린다).
+static func dye_of(c: Color) -> Color:
+	var m := (c.r + c.g + c.b) / 3.0
+	var v := minf(m * 0.85, 0.92)
+	var f := func(x: float) -> float: return clampf(1.0 + (x / m - 1.0) * 0.72, 0.6, 1.3) * v
+	return Color(f.call(c.r), f.call(c.g), f.call(c.b))
+
+
+## 얼굴·머리 모양·수염·살빛·체형을 이 수로 고른다(12-24). want로 몇 칸만 정할 수도 있다(이름 있는 사람).
+func vary(seed_: int, want := {}) -> void:
+	look = VillagerLook.pick(body_name, seed_, want)
+	look_seed = seed_
+	free_look = want.is_empty()
+	look["hooded"] = body_name == "npc_merchant"
+	VillagerLook.wear(_model, skeleton, look)
+
+
+## 둘레 사람과 얼굴·머리 모양이 겹치면 다른 수로 다시 고른다(used = 얼굴 이름, 성별+머리 모양).
+func look_apart(used: Dictionary) -> void:
+	if look.is_empty() or not free_look:
+		return
+	var best := look
+	var least := 9
+	for k in 12:
+		var o := look if k == 0 else VillagerLook.pick(body_name, look_seed + k * 101)
+		var same := (2 if used.has(o["face"]) else 0) + (1 if used.has(str(o["face"]).left(1) + str(o["hair"])) else 0)
+		if same < least:
+			least = same
+			best = o
+		if same == 0:
+			break
+	if best != look:
+		best["hooded"] = look["hooded"]
+		look = best
+		VillagerLook.wear(_model, skeleton, look)
+
+
+func tint_outfit(c: Color, seed_: int) -> void:
+	var dye := dye_of(c)
+	var wrap := WRAPS[seed_ % WRAPS.size()]
+	var other := WRAPS[(seed_ / 7 + 3) % WRAPS.size()]
+	var far := func(a: Color) -> float: return absf(a.r - dye.r) + absf(a.g - dye.g) + absf(a.b - dye.b)
+	if far.call(other) > far.call(wrap):
+		wrap = other
+	var tones := {"npc_cloth_mh": dye, "camp_wrap": wrap, "camp_plain": LINENS[seed_ % LINENS.size()],
+		"camp_leather": HIDES[seed_ / 3 % HIDES.size()]}
+	for n: Node in _model.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		for i in mi.mesh.get_surface_count():
+			var m := mi.mesh.surface_get_material(i) as StandardMaterial3D
+			if m == null or not tones.has(m.resource_name):
+				continue
+			var m2 := m.duplicate() as StandardMaterial3D
+			var t: Color = tones[m.resource_name]
+			m2.albedo_color = Color(t.r, t.g, t.b)
+			m2.vertex_color_use_as_albedo = true      # 주름 골의 그늘(tools/assets/folds.py)
+			match m.resource_name:
+				"camp_plain":
+					m2.uv1_scale = Vector3(1.7, 1.7, 1.0)      # 고운 아마
+				"camp_wrap": m2.uv1_scale = Vector3(0.75, 0.75, 1.0)     # 굵게 짠 모직
+			mi.set_surface_override_material(i, m2)
+
+
 ## 외투 색(g1.3.87): 방랑자 긴 외투·행상인 덧옷(camp_coat)만 이 사람 것으로 복사해 색을 곱한다(안 옷·목도리는 tint_cloth).
 func tint_coat(c: Color) -> void:
 	for n: Node in _model.find_children("*", "MeshInstance3D", true, false):
@@ -1852,6 +1992,13 @@ func tint_coat(c: Color) -> void:
 
 ## 사람마다 피부·머리카락 색을 조금씩(g1.3.40, 「NPC가 다 똑같이 생겼어」): 얼굴 원본이 남녀 하나씩이라 색·머리 모양으로 가른다.
 func tint_look(skin: Color, hair: Color, grey := false) -> void:
+	if not look.is_empty():      # 마을 사람(12-24): 지도에 적힌 옛 값은 갈색 질감에 곱하던 색 → 살빛·머리 색으로 옮긴다
+		if body_name != "npc_merchant" and hair != Color.WHITE:
+			look["skin"] = Color(skin.r, skin.g, skin.b) * 1.06
+			if not free_look:
+				look["tone"] = Color(hair.r, hair.g, hair.b) * (Color(0.84, 0.84, 0.84) if grey else Color(0.46, 0.37, 0.3))
+			VillagerLook.wear(_model, skeleton, look)
+		return
 	for n: Node in _model.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
 		for i in mi.mesh.get_surface_count():
@@ -2527,6 +2674,28 @@ func move_of(n: String) -> Animation:
 	return anim.get_animation(n) if has_move(n) else null
 
 
+## 안 보이는 몸은 통째로 재운다(g1.3.479): 뼈대·동작 재생기·덧손질이 숨은 채로도 매 장 돌고 있었다(들판에서 60구 남짓).
+func wake(on: bool) -> void:
+	var want := Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
+	if process_mode != want:
+		process_mode = want
+
+
+const REST_EVERY := 4           ## 화면 밖 몸은 이만큼의 장마다 한 번만 동작을 흘린다(그동안의 시간은 모아서)
+var _rest_i := 0
+var _rest_dt := 0.0
+
+
+## 화면 밖 몸의 동작 재생기를 손으로 흘린다(set_detail(false)인 동안 _process가 부름).
+func _rest_tick(delta: float) -> void:
+	_rest_dt += delta
+	_rest_i += 1
+	if _rest_i >= REST_EVERY:
+		_rest_i = 0
+		anim.advance(_rest_dt)
+		_rest_dt = 0.0
+
+
 var _detail := true
 var _rested: Array[SkeletonModifier3D] = []
 
@@ -2536,6 +2705,12 @@ func set_detail(on: bool) -> void:
 	if on == _detail or skeleton == null:
 		return
 	_detail = on
+	if anim != null:
+		anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE if on else AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+		if on and _rest_dt > 0.0 and anim.active:
+			anim.advance(_rest_dt)
+		_rest_dt = 0.0
+		_rest_i = randi() % REST_EVERY   # 여럿이 같은 장에 몰리지 않게
 	if on:
 		for m in _rested:
 			m.active = true
@@ -2562,6 +2737,8 @@ static func in_sight(planes: Array[Plane], p: Vector3, r: float) -> bool:
 
 func _process(delta: float) -> void:
 	_still_t += delta
+	if not _detail and anim != null and anim.active:
+		_rest_tick(delta)
 	if _hang != null:
 		_swing_hang(delta)
 	if _staff != null:
@@ -2804,6 +2981,37 @@ func turn_rate() -> float:
 ## 기울임 계산에 쓰는 이동 속도만 알린다(베기·대시처럼 동작을 직접 고를 때).
 func set_speed(speed: float) -> void:
 	_speed = speed
+
+
+const LEGS_BLEND := 0.15   ## 걸으며 쏘기 다리를 켜고 끄는 시간(초)
+
+
+## 걸으며 쏘기 다리(g1.3.403, LegLayer): on이면 다리만 vel(세상 좌표 m/s) 쪽으로 달리고 윗몸은 지금 동작 그대로.
+## 앞·옆 = 이 무기의 달리기 다리를 가는 쪽으로 돌림, 뒤 = 뒷걸음(lg_back). 간 거리만큼 걸음이 나아감(발 미끄러짐 없음).
+func walk_legs(vel: Vector3, on: bool, delta: float) -> void:
+	if legs == null or anim == null:
+		return
+	var sp := Vector2(vel.x, vel.z).length()
+	var run := _leg_cycle()
+	if on and sp > 0.3 and not legs.ready_for(run) and anim.has_animation(run) and anim.has_animation(LegLayer.BACK):
+		legs.set_cycles(run, anim.get_animation(run), anim.get_animation(LegLayer.BACK))
+	var goal := 1.0 if on and sp > 0.3 and legs.ready_for(run) else 0.0
+	legs.weight = move_toward(legs.weight, goal, delta / LEGS_BLEND)
+	if sp > 0.3:
+		var loc := skeleton.global_transform.basis.inverse() * vel
+		legs.angle = atan2(loc.x, loc.z)
+	if legs.weight > 0.0:
+		var k := maxf(scale.x, 0.01)
+		legs.tick(delta, sp / k, float(STRIDE.get(run, 6.4)), float(STRIDE[LegLayer.BACK]))
+	else:
+		legs.back_k = 0.0
+
+
+## 걸으며 쏘기 다리가 앞으로 달릴 때 쓰는 고리 = 이 무기의 달리기.
+func _leg_cycle() -> String:
+	if KIND_MOVES.has(weapon_kind):
+		return str(KIND_MOVES[weapon_kind]["run"])
+	return "b_run"
 
 
 ## 이동 속도(m/s)에 맞춰 서기·걷기·뛰기를 고르고 재생 속도를 맞춘다.

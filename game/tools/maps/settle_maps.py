@@ -101,7 +101,7 @@ def late_village():
         P.append(prop('st_brickrow', (150.9 + 0.5 * i, -14.0 + 1.35 * i), -20, w=2.4, r=0.6, h=0.6))
     # 샘(베나)
     well = (135.4, -3.4)
-    P += [prop('st_well', well, 30, w=2.6, r=1.15, h=2.3), prop('barrel', (133.5, -2.4), 0, w=0.65, r=0.35, h=0.8)]
+    P += [*B.drawing('npc_f4', well, 180, tint=SLATE, lines=['두레박이 바닥을 긁어. 물이 또 줄었네.', '오늘만 열두 통째야. 손바닥이 다 까졌어.']), prop('barrel', (132.6, -5.0), 0, w=0.65, r=0.35, h=0.8)]
     # 살림: 빨래 · 텃밭 · 곳간 앞 자루
     P += [prop('laundry_line', (133.2, -10.2), 118, r=0.3, h=1.9), prop('garden_rows', (149.4, -21.0), 20, w=3.6), prop('garden_rows', (131.0, 4.6), 70, w=3.4),
           prop('sacks', (146.0, -1.2), 20, r=0.6, h=0.8), prop('sacks', (151.4, -1.0), 110, r=0.6, h=0.8), prop('crate', (145.2, 0.4), 30, w=0.9, r=0.45, h=0.5),

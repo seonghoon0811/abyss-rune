@@ -9,7 +9,8 @@ extends Node
 ## 귀(AudioListener3D)는 주인공 머리 위에 두고 카메라 방향을 따른다(쿼터뷰 카메라는 멀어서 거기 두면 다 작게 들림).
 
 const BANK_PATH := "res://data/sound_bank.json"
-const BUSES := {"World": ["Master", 0.0], "Music": ["World", -9.0], "Ambience": ["World", -5.0], "SFX": ["World", -1.0],
+## g1.3.502: 장면 기록(tests/sound_scene.gd)으로 재 보니 싸움 중 음악이 효과음보다 17~20dB, 들판 바탕이 28dB 작아 거의 안 들림 → 음악 −9→−5, 바탕 −5→−1
+const BUSES := {"World": ["Master", 0.0], "Music": ["World", -5.0], "Ambience": ["World", -1.0], "SFX": ["World", -1.0],
 	"Voice": ["World", -2.0], "UI": ["Master", -4.0]}
 const POOL_3D := 40
 const POOL_2D := 20
@@ -141,6 +142,10 @@ const PROP_EMIT := {"rune_lamp": "emit/rune_lamp", "crystal_cluster_a": "emit/cr
 var bank: Dictionary = {}
 var missing: Dictionary = {}   ## 불렀는데 소리 목록에 없는 이름(시험이 0개인지 본다)
 var played: Dictionary = {}    ## 이름 → 울린 횟수(시험·점검용)
+## 소리 장면 기록(g1.3.502, tests/sound_scene.gd): 켜면 울린 소리마다 [때, 종류, 이름, 파일, dB, 빠르기, 버스, 자리, 닿는 거리, 단위 거리]를
+## 적어 둔다 → tools/audio/scene_mix.py가 게임과 같은 크기·거리로 다시 섞어 장면 소리를 만든다(구름 컴퓨터엔 소리 장치가 없어서).
+var trace_on := false
+var trace: Array = []
 var world: World
 var view: WorldView
 var hud: Hud
@@ -160,6 +165,7 @@ var _bed: Array[AudioStreamPlayer] = []     ## 바탕 소리 두 개(바꿀 때 
 var _music: Array[AudioStreamPlayer] = []
 var _bed_id := ""
 var _music_id := ""
+var _zone_wait := -1.0   ## 구역이 바뀐 뒤 바탕·곡을 바꾸기까지 남은 초(경계에서 갔다 왔다 하지 않게)
 var _music_override := ""          ## 보스·제목 등 구역 곡보다 앞서는 곡
 var _fight_track := ""             ## 보통 싸움 곡(g1.3.426~427): 무리에 붙으면 켜지고 조용해지면 꺼짐 — 보스 곡보다 뒤, 구역 곡보다 앞
 var _fight_hot := 0.0              ## 싸움이 이어진 초(켜기 문턱)
@@ -257,16 +263,37 @@ func setup(w: World, v: WorldView, h: Hud) -> void:
 	apply_volumes()
 
 
-## 소리 파일을 모두 미리 불러 둔다(싸움 중 처음 울릴 때 멈칫하지 않게). 불러오는 화면에서 부른다.
-func preload_all(progress: Callable = Callable()) -> void:
-	var ids := bank.keys()
-	var n := 0
-	for id: String in ids:
-		for path: String in (bank[id] as Dictionary)["files"]:
-			_stream(path, bool((bank[id] as Dictionary).get("loop", false)))
-		n += 1
-		if progress.is_valid() and n % 40 == 0:
-			progress.call(float(n) / ids.size())
+## 소리 파일을 노는 동안 뒤에서 조금씩 모두 읽어 둔다(g1.3.475): 처음 울리는 소리를 그 자리에서 디스크에서 읽으면
+## 느린 디스크에서 그 프레임이 멈칫한다. 한 프레임에 READ_AHEAD개까지만 맡기고, 다 읽힌 것만 받는다(기다리지 않음).
+const READ_AHEAD := 4
+var _ahead_files: Array = []       ## 아직 안 맡긴 것 [경로, 되풀이]
+var _ahead_wait: Array = []        ## 뒤에서 읽는 중인 것 [경로, 되풀이]
+var _ahead_listed := false
+
+
+func _tick_read_ahead() -> void:
+	if not _ahead_listed:
+		_ahead_listed = true
+		if DisplayServer.get_name() == "headless" or OS.has_feature("web"):   # 시험은 소리를 안 내고, 웹판은 실이 없다
+			return
+		for id: String in bank:
+			var e: Dictionary = bank[id]
+			for path: String in e["files"]:
+				_ahead_files.append([path, bool(e.get("loop", false))])
+		_ahead_files.reverse()   # 뒤에서 꺼낸다
+	for i in range(_ahead_wait.size() - 1, -1, -1):
+		var w: Array = _ahead_wait[i]
+		if ResourceLoader.load_threaded_get_status(w[0]) != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			var s := ResourceLoader.load_threaded_get(w[0]) as AudioStream
+			_ahead_wait.remove_at(i)
+			if s != null and not _streams.has(w[0]):
+				if s is AudioStreamOggVorbis:
+					(s as AudioStreamOggVorbis).loop = w[1]
+				_streams[w[0]] = s
+	while _ahead_wait.size() < READ_AHEAD and not _ahead_files.is_empty():
+		var f: Array = _ahead_files.pop_back()
+		if not _streams.has(f[0]) and ResourceLoader.load_threaded_request(f[0]) == OK:
+			_ahead_wait.append(f)
 
 
 func _make_buses() -> void:
@@ -304,7 +331,9 @@ func _make_buses() -> void:
 func _stream(path: String, loop: bool) -> AudioStream:
 	if _streams.has(path):
 		return _streams[path]
+	var t0 := Time.get_ticks_usec()
 	var s: AudioStream = load(path)
+	HitchLog.add(&"소리 읽기", t0)
 	if s is AudioStreamOggVorbis:
 		(s as AudioStreamOggVorbis).loop = loop
 	_streams[path] = s
@@ -368,7 +397,8 @@ func play(id: String, at: Vector3 = Vector3.INF, vol: float = 0.0, pitch: float 
 	var e: Dictionary = bank[id]
 	if _active(id) >= int(e.get("max", 4)):
 		return null
-	var s := _stream(_pick_file(id), bool(e.get("loop", false)))
+	var fpath := _pick_file(id)
+	var s := _stream(fpath, bool(e.get("loop", false)))
 	var pv := float(e.get("pitch", 0.03))
 	var ps := pitch * (1.0 + _rng.randf_range(-pv, pv))
 	var db := float(e.get("vol", 0.0)) + vol
@@ -388,6 +418,8 @@ func play(id: String, at: Vector3 = Vector3.INF, vol: float = 0.0, pitch: float 
 		if p == null:
 			return null
 		var dist := float(e.get("dist", 30.0))
+		if trace_on:
+			trace.append([_now, "one", id, fpath, db, ps, str(bus), [at.x, at.y, at.z], dist, maxf(dist * 0.22, 3.0)])
 		p.stream = s
 		p.bus = bus
 		p.volume_db = db
@@ -401,6 +433,8 @@ func play(id: String, at: Vector3 = Vector3.INF, vol: float = 0.0, pitch: float 
 	var q := _free2()
 	if q == null:
 		return null
+	if trace_on:
+		trace.append([_now, "one", id, fpath, db, ps, str(bus), null, 0.0, 0.0])
 	q.stream = s
 	q.bus = bus
 	q.volume_db = db
@@ -467,6 +501,8 @@ func _crossfade(pair: Array[AudioStreamPlayer], id: String, sec: float, base_db:
 	var nxt := pair[1]
 	pair.reverse()
 	if cur.playing:
+		if trace_on:
+			trace.append([_now, "stop", "", "", 0.0, 1.0, str(cur.bus), null, sec, 0.0])
 		var tw := create_tween()
 		tw.tween_property(cur, "volume_db", -60.0, sec)
 		tw.tween_callback(cur.stop)
@@ -474,10 +510,14 @@ func _crossfade(pair: Array[AudioStreamPlayer], id: String, sec: float, base_db:
 		return
 	played[id] = int(played.get(id, 0)) + 1
 	var e: Dictionary = bank[id]
-	nxt.stream = _stream(_pick_file(id), true)
+	var lpath := _pick_file(id)
+	nxt.stream = _stream(lpath, true)
 	nxt.volume_db = -60.0
 	var len_s := nxt.stream.get_length()
-	nxt.play(_rng.randf_range(0.0, maxf(0.0, len_s - 1.0)))
+	var from := _rng.randf_range(0.0, maxf(0.0, len_s - 1.0))
+	nxt.play(from)
+	if trace_on:
+		trace.append([_now, "loop", id, lpath, base_db + float(e.get("vol", 0.0)), 1.0, str(nxt.bus), null, sec, from])
 	var tw2 := create_tween()
 	tw2.tween_property(nxt, "volume_db", base_db + float(e.get("vol", 0.0)), sec)
 
@@ -662,7 +702,8 @@ func _tick_emitters(ear: Vector3) -> void:
 		if on and p == null:
 			var np := AudioStreamPlayer3D.new()
 			var e: Dictionary = bank[em["id"]]
-			np.stream = _stream(_pick_file(em["id"]), true)
+			var epath := _pick_file(em["id"])
+			np.stream = _stream(epath, true)
 			np.bus = &"Ambience"
 			np.max_distance = float(em["dist"])
 			np.unit_size = maxf(float(em["dist"]) * 0.2, 2.0)
@@ -671,8 +712,14 @@ func _tick_emitters(ear: Vector3) -> void:
 			add_child(np)
 			np.global_position = em["pos"]
 			np.play(_rng.randf_range(0.0, maxf(0.0, np.stream.get_length() - 1.0)))
+			if trace_on:
+				var ep: Vector3 = em["pos"]
+				trace.append([_now, "emit", em["id"], epath, np.volume_db, 1.0, "Ambience", [ep.x, ep.y, ep.z], np.max_distance, np.unit_size])
 			em["player"] = np
 		elif not on and p != null:
+			if trace_on:
+				var sp: Vector3 = em["pos"]
+				trace.append([_now, "unemit", em["id"], "", 0.0, 1.0, "Ambience", [sp.x, sp.y, sp.z], 0.0, 0.0])
 			if is_instance_valid(p):
 				(p as Node).queue_free()
 			em["player"] = null
@@ -731,7 +778,7 @@ func vo(what: String, cls: String = "") -> String:
 ## 없으면 화면 소리. 퀘스트·무기 바꾸기·룬 변형·패시브 발동·던전 규칙·망루 등 소리가 없던 소식들(tools/audio/r_events.py).
 const EVENT_SND := {
 	&"quest_step": ["ui/quest_step", 0.5, 0.0], &"quest_done": ["ui/quest_done", 0.5, 0.0], &"quest_paid": ["ui/quest_paid", 0.5, 0.0],
-	&"quest_line": ["ui/quest_line", 1.5, 0.0], &"glyph_gained": ["ui/glyph_gained", 0.5, 0.0],
+	&"quest_line": ["ui/quest_line", 1.5, 0.0], &"glyph_gained": ["ui/glyph_gained", 0.5, 0.0], &"lantern_rune": ["ui/glyph_gained", 0.5, 0.0],
 	&"threshold_zone": ["ui/threshold_warn", 3.0, 0.0], &"threshold_exit": ["ui/threshold_clear", 3.0, 0.0],
 	&"rune_lit": ["ui/rune_lit", 0.1, 0.0], &"kindle_step": ["ui/kindle_step", 0.5, 0.0], &"kindle_banked": ["ui/kindle_bank", 0.5, 0.0],
 	&"prologue_done": ["music/sting_discover", 1.0, 0.0],
@@ -742,6 +789,8 @@ const EVENT_SND := {
 	&"thorn_spread": ["mod/thorn", 0.25, 0.0], &"bind": ["mod/bind", 0.2, 0.0], &"net_spread": ["mod/net", 0.3, 0.0],
 	&"mark_burst": ["mod/mark_burst", 0.12, 0.0], &"mark_spread": ["mod/mark_spread", 0.2, 0.0], &"wound_burst": ["mod/wound_burst", 0.15, 0.0],
 	&"weaken": ["mod/weaken", 0.4, 0.0], &"ember_refund": ["mod/refund", 0.3, 0.0], &"rune_refund": ["mod/refund", 0.3, 0.0],
+	# 직업 장치·모두 깨어남(g1.3.506): 우선 가까운 뜻의 소리를 빌림 — 제 소리는 소리 스레드가 구우면 바꿈
+	&"ember_flare": ["device/ember_flare", 0.2, 0.0], &"chase_line": ["device/chase_line", 0.12, 0.0], &"glyph_link": ["device/glyph_link", 0.15, 0.0], &"auto_rush": ["device/auto_rush", 1.0, 0.0],
 	&"ember_burst": ["mod/ember_burst", 0.15, 0.0], &"star_pop": ["mod/star_pop", 0.1, 0.0], &"stars_fall": ["mod/stars_fall", 0.3, 0.0],
 	&"grenade_chain": ["mod/grenade", 0.12, 0.0], &"trap_chain": ["mod/trap_snap", 0.15, 0.0], &"trap_revive": ["mod/trap_set", 0.3, 0.0],
 	&"sweep_mark": ["mod/sweep_mark", 0.3, 0.0], &"petal": ["mod/petal", 0.12, 0.0], &"light_jump": ["mod/light_jump", 0.1, 0.0],
@@ -832,7 +881,8 @@ func on_events(list: Array[Dictionary]) -> void:
 				if world.map.kind == "dungeon":
 					play("music/sting_dungeon")
 			&"zone_entered":
-				refresh_place()
+				# g1.3.502: 구역 경계를 따라 걸으면 바탕·곡이 0.3초 만에 갔다 왔다 했음(들판 장면 기록) → 1.5초 머문 뒤 바꿈
+				_zone_wait = 1.5
 			&"boss_phase":
 				# 보스 2단계(g1.3.427): 네임드가 아닌 보스는 곡이 더 빠르고 빽빽한 2단계로 넘어감
 				var bp := _enemy(int(e.get("id", -1)))
@@ -1282,7 +1332,10 @@ func _on_hit(e: Dictionary) -> void:
 			id += "_crit"
 		if _ok("hit", 0.035):
 			play(id, at, 2.0 if crit else 0.0)
-	if en != null and not bool(e.get("died", false)) and _ok("ehurt%d" % en.id, 0.45) and _ok("ehurt", 0.12):
+	# g1.3.502: 보스 장면 40초에 보스 아픈 목소리가 58번(맞을 때마다) — 사람 귀엔 녹음 되풀이로 들림 →
+	# 한 적마다 쉬는 때를 몸집에 따라(보통 0.9초·정예 1.4초·보스 2.4초), 맞을 때마다가 아니라 셋에 둘꼴로만.
+	var rest := 2.4 if en != null and (en.rank == "boss" or en.rank == "named") else (1.4 if en != null and en.rank == "elite" else 0.9)
+	if en != null and not bool(e.get("died", false)) and (crit or _rng.randf() < 0.65) and _ok("ehurt%d" % en.id, rest) and _ok("ehurt", 0.2):
 		play("enemy/%s/vo_hurt" % voice_kind(en.kind) if en.kind != "dummy" else "enemy/dummy/creak", _wpos(en.pos, 1.6), -2.0)
 
 
@@ -1662,6 +1715,7 @@ func tick(delta: float, paused: bool) -> void:
 	for p: Node in _playing_id.keys():
 		if not is_instance_valid(p) or not (p as Variant).playing:
 			_playing_id.erase(p)
+	_tick_read_ahead()
 	_tick_ui()
 	if view == null or view.player_view == null:
 		return
@@ -1673,6 +1727,10 @@ func tick(delta: float, paused: bool) -> void:
 		return
 	_tick_spice(delta, ear)
 	_tick_fight(delta)
+	if _zone_wait > 0.0:
+		_zone_wait -= delta
+		if _zone_wait <= 0.0:
+			refresh_place()
 	_tick_player(delta)
 	_tick_enemies(delta)
 
@@ -1714,7 +1772,7 @@ func _tick_fight(delta: float) -> void:
 	var want := _fight_track
 	if _fight_hot > 1.2:
 		want = "fight_deep" if world.map.kind == "dungeon" or world.map.theme == "under" else "fight"
-	elif _fight_cool > 8.0:
+	elif _fight_cool > 15.0:   # g1.3.502: 8초 → 15초(무리 사이 잠깐 조용할 때 들판 곡과 싸움 곡이 번갈아 바뀌던 것)
 		want = ""
 	if want != _fight_track:
 		_fight_track = want
@@ -1810,7 +1868,8 @@ func _tick_player(delta: float) -> void:
 		var d := Vector2(p3.x - _last_pos.x, p3.z - _last_pos.z).length()
 		if d < 2.0:
 			_step_acc += d
-		var stride := 1.25 if d / maxf(delta, 0.001) > 4.0 else 0.9
+		# g1.3.502: 뛸 때 1.25m마다면 초당 5걸음(장면 기록) — 사람 뜀은 초당 3걸음 남짓 → 뛰기 1.9m·걷기 1.0m
+		var stride := 1.9 if d / maxf(delta, 0.001) > 4.0 else 1.0
 		if _step_acc >= stride:
 			_step_acc = 0.0
 			var surf := str(_place()[3])

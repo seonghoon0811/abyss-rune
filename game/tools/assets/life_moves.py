@@ -21,11 +21,13 @@ from multiprocessing import Pool
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import carriage as C  # noqa: E402
 import glb  # noqa: E402
 import mocap as M  # noqa: E402
 import mocap_json as J  # noqa: E402
 import motion_forge as F  # noqa: E402
 import retarget as R  # noqa: E402
+import work_moves as L  # noqa: E402
 
 GAME = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 OUT = os.path.join(GAME, "assets", "characters", "life_moves.glb")
@@ -82,11 +84,11 @@ LOOPS = {
     "l_talk_a": ("19_10", 0.6, 15, 6, 12), "l_talk_b": ("80_14", 1.6, 13, 6, 11), "l_talk_argue": ("80_48", 2, 8.4, 3.5, 6.2),
     "l_talk_point": ("13_26", 10, 24, 5, 10),
     # 일
-    "l_sweep": ("79_55", 1.4, 4.6, 1.5, 3.1), "l_sweep_b": ("80_19", 3, 13.8, 5, 10), "l_rake": ("80_34", 1.8, 9.4, 3, 7),
+    "l_sweep_b": ("80_19", 3, 13.8, 5, 10),
     "l_dig": ("79_04", 1.2, 6.6, 1.2, 4), "l_plant": ("80_09", 6.4, 11.6, 2.5, 5),
     "l_mix": ("80_16", 2.6, 9.4, 3, 6.4), "l_knead": ("79_14", 0.9, 5, 2, 4), "l_slice": ("79_09", 1, 5.6, 2, 4.4),
     "l_sew": ("80_04", 1.2, 8.6, 3, 7), "l_wash": ("79_90", 1.1, 8.4, 3, 7), "l_wipe": ("79_44", 1.4, 6.4, 2.5, 4.9),
-    "l_paint": ("79_43", 1.2, 7, 3, 5.6), "l_chop": ("80_71", 2.6, 8.4, 1.5, 5.5), "l_saw": ("62_03", 3.4, 9.4, 1.2, 5),
+    "l_paint": ("79_43", 1.2, 7, 3, 5.6), "l_saw": ("62_03", 3.4, 9.4, 1.2, 5),
     "l_tap": ("62_07", 2, 6.8, 1.2, 4.6), "l_baby": ("79_89", 1, 6.3, 2.5, 5.2), "l_eat": ("79_42", 0.7, 5.9, 2.5, 5),
     "l_eat_b": ("80_33", 2.5, 13.5, 5, 10), "l_search": ("80_08", 2.2, 4.8, 1.3, 2.5), "l_push_work": ("143_28", 1.8, 7.2, 2.5, 5.2),
 }
@@ -97,9 +99,9 @@ ONCE = {
 }
 # 작가 동작: 이름 → (파일, 되풀이)
 M2M = {
-    "l_harvest": ("harvest", True), "l_water": ("watering", True), "l_seed": ("plantseed", True), "l_shovel": ("dig", True), "l_mine": ("mining", True),
-    "l_rope": ("ropepull", True), "l_push": ("push", True), "l_grab": ("pickup", False), "l_table": ("table", False), "l_write_sit": ("writing", True),
-    "l_hammer_m": ("hammering", True), "l_reach": ("interact", False), "l_split": ("chopwood", True), "l_greet": ("greeting", False),
+    "l_harvest": ("harvest", True), "l_water": ("watering", True), "l_seed": ("plantseed", True),
+    "l_grab": ("pickup", False), "l_table": ("table", False), "l_write_sit": ("writing", True),
+    "l_reach": ("interact", False), "l_greet": ("greeting", False),
     "l_clap": ("clapping", True), "l_nod": ("nod", False), "l_yes": ("yes", False), "l_sing": ("singing", True), "l_confused": ("confused", False),
     "l_angry": ("angry", True), "l_shiver": ("shiver", True), "l_refuse": ("reject", False), "l_cry_sit": ("crysit", True),
     "l_spent": ("hunched", True), "l_tired_kneel": ("kneeling", True), "l_idle_a": ("idle_a", True), "l_hurt": ("hurt", True),
@@ -145,9 +147,12 @@ ONCE |= { "l_up_ground": ("114_11", 14.4, 20.8), "l_up_sit": ("113_08", 11.2, 13
 GRAFT = {f"l_kn_{k}": ("kneel_fix", v) for k, v in {
     "sew": "l_sew", "mix": "l_mix", "knead": "l_knead", "wipe": "l_wipe", "wash": "l_wash", "slice": "l_slice", "search": "l_search", "tap": "l_tap", "scoop": "l_scoop",
     "tidy": "l_tidy", "rest": "l_stand_calm", "look": "look_around", "talk": "l_talk_a", "eat": "l_eat", "fear": "l_scared"}.items()}
-GRAFT |= {f"l_sg_{k}": ("sit_ground", v) for k, v in {
-    "sew": "l_sew", "eat": "l_eat_b", "talk": "l_talk_b", "talk_b": "l_talk_a", "cold": "l_cold_b", "laugh": "l_laugh", "slice": "l_slice", "rest": "l_wait_f",
-    "look": "look_around", "gloom": "l_wait_gloom", "fear": "l_scared", "cry": "l_cry"}.items()}
+# 땅바닥에 앉은 다리 셋(12-24): 예전엔 모두 두 다리를 벌려 뻗어 한 다리가 뜬 것처럼 보였다. 한 사람은 늘 같은 다리로 앉는다(LifeMoves.on_ground).
+SEATS = {"l_seat_half": "l_sg_", "l_seat_cross": "l_sx_", "l_seat_side": "l_ss_"}     ## 한 무릎 세움 / 책상다리 / 두 무릎을 옆으로 모음(긴 치마)
+for _low, _pre in SEATS.items():
+    GRAFT |= {_pre + k: (_low, v) for k, v in {
+        "idle": "l_wait_neutral", "sew": "l_sew", "eat": "l_eat_b", "talk": "l_talk_b", "talk_b": "l_talk_a", "cold": "l_cold_b", "laugh": "l_laugh", "slice": "l_slice", "rest": "l_wait_f",
+        "look": "look_around", "gloom": "l_wait_gloom", "fear": "l_scared", "cry": "l_cry"}.items()}
 GRAFT |= {f"l_si_{k}": ("sit_idle", v) for k, v in {"sew": "l_sew", "eat": "l_eat", "talk": "l_talk_a", "look": "look_around", "mix": "l_mix", "laugh": "l_laugh", "think": "l_chair_think",
     "talk_b": "l_chair_talk_b", "weep": "l_chair_weep", "fear": "l_scared"}.items()}
 GRAFT |= {"l_cower": ("l_crouch", "l_scared"), "l_cower_b": ("l_crouch_b", "l_guard_face")}
@@ -158,8 +163,9 @@ LIFT = {"l_box_up": False, "l_box_down": True}     ## 이름 → 거꾸로 감�
 BOX_W = 0.5
 BOX_KEYS = [(0.0, (0, 0.52, 0.72)), (2.0, (0, 0.52, 0.72)), (2.7, (0, 0.80, 0.52)), (3.5, (0, 1.03, 0.42))]   ## 상자 가운데(초, 옆·높이·앞)
 BOX_TOUCH = 1.75           ## 상자를 잡는 때(초) — npc_work.gd TOUCH와 같게
-PARTS = ["l_chair_chin", "l_chair_think", "l_chair_talk", "l_chair_talk_b", "l_chair_weep", "l_crouch", "l_crouch_b"]   ## 얹는 데만 쓰고 게임에는 안 넣는다
-FIST = ["l_sweep", "l_sweep_b", "l_rake", "l_dig", "l_slice", "l_sew", "l_paint", "l_chop", "l_saw", "l_tap", "l_eat", "l_eat_b", "l_drink", "l_push_work",
+PARTS = [*SEATS, "l_chair_chin", "l_chair_think", "l_chair_talk", "l_chair_talk_b", "l_chair_weep", "l_crouch", "l_crouch_b"]   ## 얹는 데만 쓰고 게임에는 안 넣는다
+PROP = ["l_spent", "l_tired_kneel", "l_kneel"]     ## 손으로 땅이나 무릎을 짚는 자세 — 손목이 젖혀진 것이 맞다
+FIST = ["l_sweep_b", "l_dig", "l_slice", "l_sew", "l_paint", "l_saw", "l_tap", "l_eat", "l_eat_b", "l_drink", "l_push_work",
         "l_mix", "l_scoop", "l_pry", "l_sip", "l_sip_b", "l_chug", "l_walk_stern", "l_talk_argue", "l_cold", "l_cold_b", "l_angry"]
 STAND = ["l_idle_a", "l_idle_b", "l_shake", "l_torch", "l_listen", "l_reach", "l_table", "l_water"]   ## 싸움 자세처럼 벌린 다리를 모을 작가 동작
 BENT = {"l_wait_old": 20}  ## 너무 굽은 등을 세우는 각(°)
@@ -249,6 +255,75 @@ def upright(c: F.Clip, deg: float) -> F.Clip:
     return F.turn(c, "neck_01", [(0.0, (deg * 0.4, 0, 0))])
 
 
+def _turn_to(d0, h0, d1, h1) -> np.ndarray:
+    """d0 → d1, h0 → h1(d에 수직인 몫만)로 옮기는 회전."""
+    def m(d, h):
+        d = d / np.linalg.norm(d)
+        h = h - d * (h @ d)
+        h = h / np.linalg.norm(h)
+        return np.stack([d, h, np.cross(d, h)], 1)
+    return F._mat2q((m(np.asarray(d1, float), np.asarray(h1, float)) @ m(np.asarray(d0, float), np.asarray(h0, float)).T)[None])[0]
+
+
+REST = {"l_seat_half": ((0.30, 0.20, 0.20), (-0.17, 0.42, 0.21)), "l_seat_cross": ((0.27, 0.20, 0.24), (-0.27, 0.20, 0.24)),
+        "l_seat_side": ((0.10, 0.21, 0.30), (-0.03, 0.22, 0.28))}      ## 쉬는 손이 놓이는 자리(왼, 오른): 골반 바닥점에서
+
+
+def hands_down(c: F.Clip, low: str) -> F.Clip:
+    """바닥에 앉아 팔을 늘어뜨리면 손이 땅에 박힌다 → 낮게 내려온 손은 허벅지나 무릎 위에 얹는다."""
+    _, P = F.fk(c)
+    o = P["pelvis"][0] * np.array([1.0, 0, 1.0])
+    for k, s in enumerate("lr"):
+        at = o + np.array(REST[low][k])
+        y = P[f"hand_{s}"][:, 1]
+        w = F._smooth((0.40 + 0.5 * (at[1] - 0.2) - y) / 0.16)
+        w = M.smooth(w[:, None], 9)[:, 0]
+        c = F.reach(c, s, [(t, tuple(at), float(v)) for t, v in zip(c.times, w)], pole=(0.8 if s == "l" else -0.8, -0.5, -0.7))
+    for d in (c.rot, c.pos):
+        for b in d:
+            d[b][-1] = d[b][0]
+    return c
+
+
+def seat(kind: str) -> F.Clip:
+    """sit_ground의 골반 위에 다리를 새로 접는다. 발목 자리·무릎이 향할 쪽·발끝이 향할 쪽·발등이 향할 쪽은 골반 바닥점에서(왼쪽 x, 위 y, 앞 z)."""
+    c = F.load("sit_ground").copy()
+    c = M.yaw_by(c, -F.hip_yaw(c))
+    pose = {
+        "l_seat_half": {"r": ((-0.17, 0.09, 0.47), (-0.25, 1.0, 0.1), (-0.25, 0.0, 1.0), (0, 1, 0)),
+                        "l": ((-0.05, 0.075, 0.30), (1.0, 0.16, 0.45), (-0.93, -0.05, 0.30), (0.25, 0.25, 1.0))},
+        "l_seat_cross": {"r": ((0.10, 0.075, 0.36), (-1.0, 0.18, 0.45), (0.95, -0.05, 0.25), (-0.25, 0.3, 1.0)),
+                         "l": ((-0.10, 0.075, 0.24), (1.0, 0.18, 0.45), (-0.95, -0.05, 0.25), (0.25, 0.3, 1.0))},
+        "l_seat_side": {"l": ((-0.24, 0.075, 0.28), (0.75, -0.06, 1.0), (-1.0, -0.05, -0.15), (-0.1, 0.35, 1.0)),
+                        "r": ((-0.44, 0.075, -0.06), (-0.55, -0.06, 1.0), (-0.75, -0.05, -0.65), (-0.6, 0.35, 0.7))}}[kind]
+    Gr, Pr = M._rest()
+    G, P = F.fk(c)
+    o = P["pelvis"][0] * np.array([1.0, 0, 1.0])
+    for s, (at, pole, toe, top) in pose.items():
+        th, ca, ft, ba = (f"{b}_{s}" for b in ("thigh", "calf", "foot", "ball"))
+        S, W = P[th][0], o + np.array(at)
+        a, b = np.linalg.norm(Pr[ca] - Pr[th]), np.linalg.norm(Pr[ft] - Pr[ca])
+        u = W - S
+        d = min(np.linalg.norm(u), (a + b) * 0.99)
+        u = u / np.linalg.norm(u)
+        p = np.array(pole, float)
+        p = p - u * (p @ u)
+        p /= np.linalg.norm(p)
+        k = (a * a + d * d - b * b) / (2 * a * d)
+        E = S + u * a * k + p * a * np.sqrt(max(1 - k * k, 0))
+        h = -np.cross(u, p)
+        x = np.array([1.0, 0, 0])
+        gt = F.qmul(_turn_to(Pr[ca] - Pr[th], x, E - S, h), Gr[th])
+        gc = F.qmul(_turn_to(Pr[ft] - Pr[ca], x, W - E, h), Gr[ca])
+        flat = (Pr[ba] - Pr[ft]) * np.array([1.0, 0, 1.0])
+        gf = F.qmul(_turn_to(flat, (0, 1.0, 0), toe, top), Gr[ft])
+        c.rot[th] = F.qnorm(F.qmul(F.qinv(G["pelvis"]), np.repeat(gt[None], c.T, 0)))
+        c.rot[ca] = np.repeat(F.qnorm(F.qmul(F.qinv(gt), gc))[None], c.T, 0)
+        c.rot[ft] = np.repeat(F.qnorm(F.qmul(F.qinv(gc), gf))[None], c.T, 0)
+        c.rot[ba] = np.repeat(F._rest(ba)[0][None], c.T, 0)
+    return c
+
+
 def graft(low: F.Clip, up: F.Clip) -> F.Clip:
     """low의 골반·다리 위에 up의 윗몸을 얹는다. 허리에서 어깨로 갈수록 up의 자세를 따른다(앉은 등에서 갑자기 꺾이지 않게)."""
     n = max(1, round(up.length / low.length))
@@ -309,12 +384,15 @@ SAW_STROKES = 4
 
 
 def saw(c: F.Clip) -> F.Clip:
-    """기록 속 톱질은 손이 거의 안 움직인다 → 오른손을 앞뒤로 크게 밀고 당기고, 윗몸이 조금 따라간다."""
+    """기록 속 톱질은 손이 거의 안 움직인다 → 골반과 허리로 밀고 당기고 오른손이 그 끝에서 크게 오간다. 왼손은 널을 누른 채."""
     half = c.length / (SAW_STROKES * 2)
     way = [(k * half, 0.5 if k % 2 else -0.5) for k in range(SAW_STROKES * 2 + 1)]
-    c = F.turn_spread(c, ["spine_01", "spine_02", "spine_03"], [(t, (w * 5.0, w * 9.0, 0)) for t, w in way])
     _, P = F.fk(c)
-    at = P["hand_r"].mean(axis=0)
+    at, left = P["hand_r"].mean(axis=0), P["hand_l"].mean(axis=0)
+    c = F.plant(c, F.move(c, "pelvis", [(t, (0, -0.03 - w * 0.03, w * 0.09)) for t, w in way]))
+    c = F.turn_spread(c, ["spine_01", "spine_02", "spine_03"], [(t, (w * 9.0, w * 20.0, 0)) for t, w in way])
+    c = F.turn_spread(c, ["neck_01", "Head"], [(t, (-w * 6.0, -w * 16.0, 0)) for t, w in way])
+    c = F.reach(c, "l", [(0, tuple(left), 1.0)], pole=(0.7, -0.6, -0.6))
     return F.reach(c, "r", [(t, tuple(at + np.array(SAW) * w), 1.0) for t, w in way], pole=(-0.5, -0.4, -1.0))
 
 
@@ -355,9 +433,13 @@ def make(job) -> tuple:
         c, v = M.cycle(_bvh(bvh, src, t0, t1), way=way)
         if way == "b":
             c = from_pass(c)
+    elif name in SEATS:
+        c = seat(name)
     elif name in GRAFT:
         low, up = GRAFT[name]
         c = graft(*[make((n, bvh, m2m))[1] if n.startswith("l_") else F.load(n) for n in (low, up)])
+        if low in SEATS:
+            c = hands_down(c, low)
     elif name in SPRINTS:
         a, b, w = SPRINTS[name]
         c = F.blend_loops(make((a, bvh, m2m))[1], F.load(b), w)
@@ -392,6 +474,10 @@ def make(job) -> tuple:
                     tab[b] = tab[b][::-1].copy()
             c = back
         loop = False
+    elif name in L.NAMES:
+        c, loop = L.make(name, lambda n: make((n, bvh, m2m))[1])
+        if name.startswith("l_walk"):
+            v = F.ground_speed(c)
     else:
         f, loop = M2M[name]
         c = _m2m(m2m, f)
@@ -399,13 +485,21 @@ def make(job) -> tuple:
             c = narrow(c, STANCE_MAX)
     if name in BENT:
         c = upright(c, BENT[name])
+    was = C.note(c)
+    if name in GAITS or name in M2M_GAITS or name in SHIFTS or name in LOOPS or name in ONCE or name in M2M:
+        src = (GAITS.get(name) or SHIFTS.get(name) or LOOPS.get(name) or ONCE.get(name) or ("",))[0]
+        lying = name in TRANS or name in PROP or name in ("l_meditate", "l_sleep", "l_cry_sit", "l_write_sit", "l_pray") or name.startswith(("l_chair", "l_crouch"))
+        if name not in ("l_sleep",) and name not in TRANS:
+            c = C.settle(name, c, src.startswith("S:"), (name in LOOPS or name in ONCE or name in STAND) and not lying,
+                         name in M2M or name in M2M_GAITS, v if name not in SHIFTS else 0.0)
     if name in FIST:
         for s in "lr":
-            c = F.copy_fingers(c, s, F.load("sprint"), 0.1)
+            c = L.fist(c, s)
+    c = L.ease_wrists(c, 52.0, 42.0) if name in L.TOOL_CLIPS else L.ease_wrists(c, 78.0 if name in PROP else 50.0)
     _, P = F.fk(c)
     low = min(P[b][:, 1].min() for b in ("ball_l", "ball_r", "foot_l", "foot_r"))
     gap = float(M._local(c)[0].__sub__(M._local(c)[-1]).__abs__().max())
-    note = f"{c.length:5.2f}초 {v:4.2f}m/s 미끄러짐 {M.slide(c, -v if name in SHIFTS else v):.2f} 발바닥 {low:+.2f} 옮겨감 {np.hypot(*(P["pelvis"][-1] - P["pelvis"][0])[[0, 2]]) if not loop else 0:.2f} 이음매 {gap if loop else 0:.3f}"
+    note = f"{c.length:5.2f}초 {v:4.2f}m/s 미끄러짐 {M.slide(c, -v if name in SHIFTS else v):.2f} 발바닥 {low:+.2f} 옮겨감 {np.hypot(*(P["pelvis"][-1] - P["pelvis"][0])[[0, 2]]) if not loop else 0:.2f} 이음매 {gap if loop else 0:.3f}\n      전 {was}\n      후 {C.note(c)}"
     return name, c, loop, v, note
 
 
@@ -472,7 +566,7 @@ def write(clips: list[tuple], out: str = OUT, table: bool = True) -> None:
 
 def main() -> None:
     bvh, m2m = sys.argv[1], sys.argv[2]
-    names = [*GAITS, *M2M_GAITS, *SPRINTS, *SHIFTS, *LOOPS, *ONCE, *M2M, *GRAFT, *LIFT, "l_stand_load"]
+    names = [*GAITS, *M2M_GAITS, *SPRINTS, *SHIFTS, *LOOPS, *ONCE, *M2M, *GRAFT, *LIFT, "l_stand_load", *L.NAMES]
     only = sys.argv[3:]
     with Pool(min(4, os.cpu_count() or 1)) as p:
         clips = p.map(make, [(n, bvh, m2m) for n in names if (n not in PARTS if not only else n in only)], chunksize=2)

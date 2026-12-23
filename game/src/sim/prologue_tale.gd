@@ -20,6 +20,7 @@ const HITCH := 2.7             ## 수레 채: 끄는 사람과 수레 가운데 
 const TOW := 4.8               ## 수레 끄는 사람의 걸음(m/s). 10m 넘게 처지면 더 빨리
 const HELD := "pro:cart"       ## 수레를 되찾았다
 const MARCH_BEFORE := 15.0      ## 지나가는 군대: 화면 가운데에서 이만큼 앞에서 들어와
+const TROD_ASIDE := 2.4         ## 밟힌 흙길(폭 8m) 안에서 옆으로 비켜 걷는 끝
 const MARCH_AFTER := 34.0       ## 이만큼 지나가서 사라진다
 const GAIN := 3.2               ## 걸음이 빨라지는 정도(m/s²): 걷다가 뛴다
 const APART := 1.6             ## 길동무끼리·나와 벌리는 거리(m)
@@ -216,8 +217,13 @@ func _fold() -> void:
 	while _i < _steps.size():
 		var s: Dictionary = _steps[_i]
 		_i += 1
-		if s.has("do"):
+		if s.has("do") and _mine(s):
 			_do(s, true)
+
+
+## need가 붙은 걸음은 조건이 맞을 때만(직업마다 다른 말 = class:직업).
+func _mine(s: Dictionary) -> bool:
+	return NpcTalk.need_ok(str(s.get("need", "")), w, "")
 
 
 func _finish_beat() -> void:
@@ -256,6 +262,9 @@ func _run() -> void:
 		return
 	while _i < _steps.size():
 		var s: Dictionary = _steps[_i]
+		if not _mine(s):
+			_i += 1
+			continue
 		if s.has("quiet"):
 			if not w.quests.quiet():
 				return
@@ -302,9 +311,9 @@ func _do(s: Dictionary, folded: bool) -> void:
 		"lamp_on":
 			lit = true
 			_cue("lamp_on", _at("gran"), folded)
-		"march":   # 등을 끈 사이 군대가 두 줄로 지나간다(화면만의 일)
+		"march":   # 등을 끈 사이 군대가 네 줄로 지나간다(화면만의 일)
 			if not folded:
-				w.events.push(&"pro_cue", {"what": "march", "pos": w.player.pos, "who": "", "way": march_way(w.nav, w.player.pos)})
+				w.events.push(&"pro_cue", {"what": "march", "pos": w.player.pos, "who": "", "way": march_way(w.nav, w.player.pos, w.map.floods)})
 		"guards":   # 빼앗긴 수레: 묶인 사람 셋과 지키는 병사
 			var c: Dictionary = cfg["cart"]
 			cart = {"pos": Vector2(c["at"][0], c["at"][1]), "face": deg_to_rad(float(c["face"])), "tow": "", "v": 0.0}
@@ -382,20 +391,39 @@ func _wake(at: Vector2) -> void:
 	w.events.push(&"pro_cue", {"what": "wake", "pos": w.player.pos, "who": "hero"})
 
 
-## 걸을 길을 고른다: 막힌 데가 가장 적고 방랑자에게서 6.5~10m 떨어져 화면을 가로지르는 곧은 길. [시작, 방향]
-static func march_way(nav: NavGrid, from: Vector2) -> Array[Vector2]:
+## 지도에 줄지어 밟고 간 흙길(floods의 trod)이 알맞게 떨어져 있으면 그 길을 걷는다. 내가 길에 다가서 있으면 2.4m까지 저쪽으로 비켜 걷는다.
+static func trod_way(floods: Array[Dictionary], from: Vector2) -> Array[Vector2]:
+	for fl in floods:
+		if str(fl.get("kind", "")) != "trod" or not fl.has("line"):
+			continue
+		var a := Vector2(fl["line"][0], fl["line"][1])
+		var dir := Vector2.from_angle(deg_to_rad(float(fl["deg"])))
+		var off := (from - a).dot(dir.orthogonal())   # 길에서 내가 선 쪽으로
+		var far := absf(off)
+		if far + TROD_ASIDE < 7.0 or far > 12.0:
+			continue
+		var aside := -signf(off) * clampf(8.0 - far, 0.0, TROD_ASIDE)
+		return [a + dir * ((from - a).dot(dir) - MARCH_BEFORE) + dir.orthogonal() * aside, dir]
+	return []
+
+
+## 걸을 길을 고른다: 밟힌 흙길이 없으면 막힌 데가 가장 적고 방랑자에게서 8~11m 떨어져 화면을 가로지르는 곧은 길. [시작, 방향]
+static func march_way(nav: NavGrid, from: Vector2, floods: Array[Dictionary] = []) -> Array[Vector2]:
+	var trod := trod_way(floods, from)
+	if not trod.is_empty():
+		return trod
 	var up := Vector2(-1, -1).normalized()
 	var best: Array[Vector2] = []
 	var low := INF
-	for off: float in [7.0, 6.5, 6.0, 7.5, 8.0, 8.5, 9.0, 9.5, 10.0]:
+	for off: float in [9.0, 8.5, 9.5, 8.0, 10.0, 10.5, 11.0]:
 		for turn: float in [0.0, 0.06, -0.06, 0.12, -0.12, 0.18, -0.18, 0.25, -0.25, 0.32, -0.32, 0.4, -0.4, 0.55, -0.55, 0.7, -0.7]:
 			for flip: float in [1.0, -1.0]:
 				var dir := Vector2(-1, 1).normalized().rotated(turn) * flip
 				var start := from + up * off - dir * MARCH_BEFORE
-				var cost := absf(turn) * 2.0 + absf(off - 7.0) + (0.0 if flip > 0.0 else 0.5)
+				var cost := absf(turn) * 2.0 + absf(off - 9.0) + (0.0 if flip > 0.0 else 0.5)
 				var s := 0.0
 				while s < MARCH_BEFORE + MARCH_AFTER:
-					for side: float in [-1.1, 0.0, 1.1]:
+					for side: float in [-1.5, 0.0, 1.5]:
 						if not nav.walkable(start + dir * s + dir.orthogonal() * side):
 							cost += 4.0 if absf(s - MARCH_BEFORE) < 12.0 else 0.2   # 화면 안에서 막히는 것이 더 나쁘다
 					s += 0.5
@@ -671,4 +699,5 @@ static func check(c: Dictionary) -> PackedStringArray:
 				bad.append("prologue: 모르는 사람이거나 너무 긴 말 '%s'" % s["say"][1])
 			if s.has("who") and not (c["cast"] as Dictionary).has(s["who"]):
 				bad.append("prologue: 없는 사람 '%s'" % s["who"])
+			bad.append_array(NpcTalk._check_need(str(s.get("need", "")), "prologue"))
 	return bad

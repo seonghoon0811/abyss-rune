@@ -591,6 +591,7 @@ var _thumb: Control                   ## 정보 패널의 가 본 모습 작은 
 var _thumb_mat: ShaderMaterial
 var _thumb_rect := Rect2()
 var _arts: Dictionary = {}            ## 지도 id → minimap.map_art(연 순간 한 번)
+var _icons: Array[Rect2] = []         ## 세계 지도의 마디 아이콘 자리(이름이 비켜 감)
 var _placed: Array[Rect2] = []        ## 세계 지도에 이미 놓은 이름 상자(겹치면 작은 이름은 뺌)
 var _wz_to := -1.0                    ## 지역을 누르면 그쪽으로 부드럽게 다가감(목표 배율·가운데, -1 = 안 움직임)
 var _wp_to := Vector2.ZERO
@@ -808,10 +809,17 @@ func _draw_world() -> void:
 			if bool(ln.get("hidden", false)) and not (_visited(a) and _visited(b)):
 				continue
 			_draw_link(ln, a, b, by_id, sc)
-		# 3) 마디
+		# 3) 마디: 이름은 지역 이름·다른 아이콘·먼저 놓은 이름을 비켜 놓고, 놓을 데가 없으면 뺀다(가리키면 나온다, g1.3.495).
+		#    갈 수 있는 곳부터 놓아 못 가는 곳의 이름이 자리를 빼앗지 않게.
+		var marks: Array = nodes.filter(func(n: Dictionary) -> bool: return not str(n.get("kind", "")) in ["region", "hub"])
 		for n: Dictionary in nodes:
 			if str(n.get("kind", "")) in ["region", "hub"]:
-				continue
+				_placed.append(_region_name_box(n, sc))
+		_icons.clear()
+		for n: Dictionary in marks:
+			_icons.append(Rect2(_w2s(_node_at(n, by_id)) - Vector2(15, 15), Vector2(30, 30)))
+		marks.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _name_rank(a) < _name_rank(b))
+		for n: Dictionary in marks:
 			_draw_node(n, _w2s(_node_at(n, by_id)), by_id)
 		# 4) 지역 이름(아이콘 위에 — 지역 모양 위쪽 가장자리)
 		for n: Dictionary in nodes:
@@ -823,6 +831,47 @@ func _draw_world() -> void:
 	_draw_info(by_id)
 	_draw_world_legend()
 	_draw_tip(by_id)
+
+
+## 이름 놓는 차례: 가리킨 곳 → 야영지 → 갈 수 있는 던전 → 갈 수 있는 입구 → 아직 못 가는 곳.
+func _name_rank(n: Dictionary) -> int:
+	if str(n["id"]) == _hover or str(n["id"]) == _sel_id():
+		return 0
+	var k := {"camp": 1, "dungeon": 2, "rift": 2, "landmark": 3, "entrance": 4}
+	return int(k.get(str(n.get("kind", "")), 5)) + (0 if _is_ready(n) else 10)
+
+
+## 지역 이름 띠와 그 밑줄이 차지하는 자리(_region_label과 같은 셈).
+func _region_name_box(n: Dictionary, sc: float) -> Rect2:
+	var top := _w2s(Vector2(n["at"][0], n["at"][1])) + Vector2(0, -float(n.get("r", 80)) * sc * 1.02)
+	var px := 26 if str(n["kind"]) == "region" else 22
+	var tw := UiKit.serif().get_string_size(str(n["name"]), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	return Rect2(top.x - tw * 0.5 - 22, top.y - px * 0.95, tw + 44, px * 1.35 + 24)
+
+
+## 마디 이름(둘째 줄 sub = 레벨)을 아이콘 아래 → 오른쪽 → 왼쪽 → 위 차례로 빈 데에 놓는다. 빈 데가 없으면 가리킨 것만 아래에 쓴다.
+func _node_name(p: Vector2, text: String, px: int, col: Color, hot: bool, sub := "", sub_col := Color.WHITE, icon := 14.0) -> void:
+	var f := UiKit.serif() if px >= 16 else FONT_R
+	var tw := maxf(f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x, FONT_R.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x)
+	var hh := float(px) + (22.0 if sub != "" else 6.0)
+	var box := Vector2(tw + 8.0, hh)
+	var spots: Array[Vector2] = [p + Vector2(-box.x * 0.5, icon + 4.0), p + Vector2(icon + 4.0, -hh * 0.5), p + Vector2(-icon - 4.0 - box.x, -hh * 0.5), p + Vector2(-box.x * 0.5, -icon - 6.0 - hh)]
+	var at := Vector2.INF
+	for s: Vector2 in spots:
+		var r := Rect2(s, box)
+		if _box.encloses(r) and not _placed.any(func(o: Rect2) -> bool: return o.intersects(r)) and not _icons.any(func(o: Rect2) -> bool: return o.grow(-3.0).intersects(r)):
+			at = s
+			break
+	if at == Vector2.INF:
+		if not hot:
+			return
+		at = spots[0]
+	if hot:
+		draw_rect(Rect2(at, box).grow(2.0), Color(0.03, 0.025, 0.02, 0.9))
+	_placed.append(Rect2(at, box))
+	_center_text(at + Vector2(box.x * 0.5, float(px)), text, px, col)
+	if sub != "":
+		_center_text(at + Vector2(box.x * 0.5, float(px) + 16.0), sub, 12, sub_col)
 
 
 func _layer_locked(ly: String) -> bool:
@@ -999,7 +1048,7 @@ func _draw_node(n: Dictionary, p: Vector2, by_id: Dictionary) -> void:
 			draw_colored_polygon(PackedVector2Array([p + Vector2(-3, 6), p + Vector2(0, -3), p + Vector2(3, 6)]), Color(1.0, 0.9, 0.6, a))
 			draw_line(p + Vector2(-8, 8), p + Vector2(8, 5), Color(0.5, 0.35, 0.2, a), 2.0)
 			draw_arc(p, r, 0.0, TAU, 24, gold, 1.5)
-			_label(p + Vector2(0, 36), str(n["name"]), 16, gold, _placed, true)
+			_node_name(p, str(n["name"]), 16, gold, hot)
 		"entrance":
 			# 내려가는 계단: 어두운 마름모 + 층계 세 줄 + 아래 화살
 			_diamond(p, r + 1.0, Color(0.04, 0.04, 0.05, 0.92))
@@ -1008,14 +1057,14 @@ func _draw_node(n: Dictionary, p: Vector2, by_id: Dictionary) -> void:
 				var y := -5.0 + k * 4.0
 				var w := 7.0 - k * 2.0
 				draw_line(p + Vector2(-w, y), p + Vector2(w, y), Color(0.85, 0.9, 1.0, a), 1.5)
-			_label(p + Vector2(0, 34), "▼ " + str(n["name"]), 14, Color(0.82, 0.88, 1.0, a), _placed, hot)
+			_node_name(p, "▼ " + str(n["name"]), 14, Color(0.82, 0.88, 1.0, a), hot)
 		"landmark":
 			# 첨탑: 가는 세모 + 십자
 			draw_circle(p, r + 2.0, Color(0.04, 0.035, 0.03, 0.92))
 			draw_colored_polygon(PackedVector2Array([p + Vector2(-5, 9), p + Vector2(0, -12), p + Vector2(5, 9)]), Color(0.75, 0.7, 0.62, a))
 			draw_line(p + Vector2(-4, -6), p + Vector2(4, -6), bone, 1.5)
 			draw_arc(p, r + 2.0, 0.0, TAU, 24, bone, 1.4)
-			_label(p + Vector2(0, 40), str(n["name"]), 15, bone, _placed, true)
+			_node_name(p, str(n["name"]), 15, bone, hot)
 		"dungeon":
 			# 아치 문
 			draw_circle(p, r + 1.0, Color(0.04, 0.04, 0.05, 0.92))
@@ -1025,9 +1074,7 @@ func _draw_node(n: Dictionary, p: Vector2, by_id: Dictionary) -> void:
 			draw_arc(p + Vector2(0, -1), 6.0, PI, TAU, 12, col, 2.0)
 			draw_rect(Rect2(p + Vector2(-3.5, 0), Vector2(7, 8)), Color(0, 0, 0, 0.9))
 			draw_arc(p, r + 1.0, 0.0, TAU, 24, Color(col, a * 0.8), 1.3)
-			_center_text(p + Vector2(0, 32), str(n["name"]), 15, Color(0.9, 0.9, 0.95, a))
-			if n.has("lv"):
-				_center_text(p + Vector2(0, 49), "Lv " + str(n["lv"]), 12, Color(_lv_col(n), maxf(a, 0.6)))
+			_node_name(p, str(n["name"]), 15, Color(0.9, 0.9, 0.95, a), hot, ("Lv " + str(n["lv"])) if n.has("lv") else "", Color(_lv_col(n), maxf(a, 0.6)))
 			_node_lock(n, p)
 		"rift":
 			var pts := PackedVector2Array()
@@ -1036,9 +1083,7 @@ func _draw_node(n: Dictionary, p: Vector2, by_id: Dictionary) -> void:
 				pts.append(p + Vector2(cos(ang), sin(ang)) * ((r + 7.0) if i % 2 == 0 else (r - 3.0)))
 			draw_colored_polygon(pts, Color(0.6, 0.36, 0.53, 0.9 * a))
 			draw_circle(p, 5.0, Color(0.08, 0.04, 0.07, 1.0))
-			_center_text(p + Vector2(0, 40), str(n["name"]), 17, Color(0.92, 0.8, 0.92, a))
-			if n.has("lv"):
-				_center_text(p + Vector2(0, 58), "Lv " + str(n["lv"]), 12, Color(_lv_col(n), maxf(a, 0.6)))
+			_node_name(p, str(n["name"]), 17, Color(0.92, 0.8, 0.92, a), hot, ("Lv " + str(n["lv"])) if n.has("lv") else "", Color(_lv_col(n), maxf(a, 0.6)), 20.0)
 			_node_lock(n, p)
 		"seal":
 			draw_arc(p, r + 6.0, 0.0, TAU, 36, Color(0.6, 0.45, 0.58, 0.6), 2.0)

@@ -45,7 +45,7 @@ const STAND := {
 	"man": ["idle", "l_idle_b", "l_wait_big", "l_stand_calm", "l_stand_shift", "l_wait", "l_listen", "l_idle_a", "l_wait_pocket", "l_wait_akimbo", "l_wait_behind", "l_wait_folded", "l_wait_neutral", "l_wait_proud", "l_wait_crowd", "l_wait_strut"],
 	"young": ["l_wait_young", "l_idle_b", "l_stand_shift", "l_listen", "l_idle_a", "l_wait_pocket", "l_wait_crowd", "l_wait_rush", "l_wait_neutral"],
 	"woman": ["idle", "l_wait_f", "l_stand_calm", "l_listen", "l_idle_b", "l_stand_hip", "l_wait_akimbo", "l_wait_folded", "l_wait_neutral", "l_wait_monk", "l_wait_crowd"],
-	"old": ["l_wait_old", "tired", "idle", "l_stand_calm", "l_wait_aged", "l_wait_behind", "l_wait_monk"],
+	"old": ["tired", "idle", "l_stand_calm", "l_wait_aged", "l_wait_behind", "l_wait_monk"],
 	"big": ["l_wait_big", "l_stand_shift", "fold_arms", "l_idle_a", "l_wait_stout", "l_wait_akimbo", "l_wait_proud", "l_wait_folded"],
 	"hurt": ["l_hurt", "l_cold", "tired", "l_wait_gloom"],
 	"child": ["idle", "l_wait_young", "l_idle_b", "l_wait_joy", "l_wait_sky", "l_wait_rush"],
@@ -58,7 +58,10 @@ const WEARY := ["tired", "l_hurt", "l_cold", "l_cold_b", "l_cry_b", "l_yawn", "l
 const KNEEL := ["kneel_fix", "l_kn_tidy", "l_kn_search", "l_kn_tap", "l_kn_knead", "l_kn_sew", "l_kn_slice", "l_kn_wipe"]
 const KNEEL_MORE := ["l_kn_tidy", "l_kn_search", "l_kn_tap", "l_kn_scoop", "l_kn_look", "l_kn_rest", "l_kn_mix", "l_kn_wash", "l_kn_eat", "l_kn_knead"]
 const WORK := ["l_stretch", "l_wipe", "l_wait_akimbo", "l_pry", "l_tidy", "l_sip", "l_yawn", "l_stand_hip"]
-const GROUND := ["sit_ground", "l_sg_rest", "l_sg_sew", "l_sg_gloom", "l_meditate", "l_sg_cold"]
+## 땅바닥에 앉음: 여기 적힌 l_sg_(한 무릎 세움)를 사람마다 제 다리(on_ground)로 바꿔 쓴다. 이야기하거나 겁먹어도 다리는 그대로다.
+const GROUND := ["l_sg_idle", "l_sg_rest", "l_sg_sew", "l_sg_gloom", "l_sg_idle", "l_sg_cold"]
+const SEAT_LEGS := ["l_sg_", "l_sx_"]     ## 한 무릎 세움 / 책상다리. 긴 치마는 l_ss_(두 무릎을 옆으로 모음)
+const LONG_SKIRT := ["npc_f", "npc_f2", "npc_f3", "npc_f4", "npc_elder", "npc_merchant", "npc_coat_f"]
 const GROUND_MORE := ["l_sg_talk", "l_sg_eat", "l_sg_look", "l_sg_rest", "l_sg_slice", "l_sg_cold", "l_sg_talk_b", "l_sg_laugh"]
 const CHAIR := ["sit_idle", "l_si_think", "l_si_weep", "l_si_sew"]
 const CHAIR_MORE := ["l_si_look", "l_si_eat", "l_si_talk", "l_si_think", "l_si_talk_b", "sit_nod", "l_si_mix", "l_si_laugh"]
@@ -76,9 +79,20 @@ static func posture(clip: String) -> String:
 		return "crouch"
 	if clip.begins_with("kneel") or clip.begins_with("l_kn_"):
 		return "kneel"
-	if clip == "sit_ground" or clip.begins_with("l_sg_") or clip in ["l_cry_sit", "l_meditate"]:
+	if clip == "sit_ground" or clip.substr(0, 5) in ["l_sg_", "l_sx_", "l_ss_"] or clip in ["l_cry_sit", "l_meditate"]:
 		return "ground"
 	return "chair" if clip.begins_with("sit") or clip.begins_with("l_si_") else "stand"
+
+
+## l_sg_ 동작을 이 사람이 앉는 다리로.
+static func on_ground(pr: Dictionary, clip: String) -> String:
+	var legs: String = "l_ss_" if str(pr.get("body", "npc_m")) in LONG_SKIRT else SEAT_LEGS[seed_of(pr) % 2]
+	return legs + clip.trim_prefix("l_sg_") if clip.begins_with("l_sg_") else clip
+
+
+## 지금 앉은 다리 그대로 하는 다른 몸짓(what = talk·fear …).
+static func same_seat(now: String, what: String) -> String:
+	return (now.substr(0, 5) if now.substr(0, 5) in ["l_sx_", "l_ss_"] else "l_sg_") + what
 
 
 static func kind(pr: Dictionary) -> String:
@@ -135,8 +149,17 @@ static func turn(cm: CharacterModel, who: String, pick: int, want: float, dt: fl
 	return true
 
 
+static func _other(pool: Array, n: int, near: Dictionary) -> String:
+	for i in pool.size():
+		var a := str(pool[(n + i) % pool.size()])
+		if not near.has(a):
+			return a
+	return str(pool[n % pool.size()])
+
+
 ## 지도에 적힌 할 일(바탕 동작 + 곁들임)을 이 사람의 것으로 푼다. [0] = 바탕, 나머지 = 이따금 하는 몸짓.
-static func routine(pr: Dictionary, given: PackedStringArray) -> PackedStringArray:
+## near = 둘레 사람들이 바탕으로 쓰는 동작: 그것은 피해 다음 것을 고른다(나란히 선 둘이 똑같이 움직이지 않게).
+static func routine(pr: Dictionary, given: PackedStringArray, near := {}) -> PackedStringArray:
 	var base := given[0]
 	if pr.has("loop") or pr.has("set"):   # set = 이 동작 그대로(이야기 장면)
 		return given
@@ -149,30 +172,34 @@ static func routine(pr: Dictionary, given: PackedStringArray) -> PackedStringArr
 		out.append_array(PackedStringArray(LEANING))
 		return out
 	if pr.has("hold"):
-		pool = HOLDING if base in ["idle", "look_around"] else (["l_stretch", "l_nod"] if base == "hammer" else [])
+		pool = HOLDING if base in ["idle", "look_around"] else (["l_stretch", "l_nod"] if base == "l_forge" else [])
 		out.append(base)
 	elif base in ["idle", "look_around"]:
 		var stands: Array = STAND[who]
-		out.append(stands[n % stands.size()])
+		out.append(_other(stands, n, near))
 		pool = FIDGET
 	elif base == "fold_arms":
 		out.append(base)
 		pool = FIDGET
 	elif base == "talk":
-		out.append(TALK[n % 4])
+		out.append(_other(TALK.slice(0, 5), n, near))
 		pool = TALK
 	elif base == "tired":
-		out.append(WEARY[n % 3])
+		out.append(_other(WEARY.slice(0, 4), n, near))
 		pool = WEARY
 	elif base == "kneel_fix":
-		out.append(str(KNEEL[n % KNEEL.size()]))
+		out.append(_other(KNEEL, n, near))
 		out.append(str(WORK[(n / 5) % WORK.size()]))
 		pool = KNEEL_MORE
 	elif base == "sit_ground":
-		out.append(str(GROUND[n % GROUND.size()]))
+		var low := near.duplicate()
+		for a: String in near:      # 다리가 달라도 윗몸이 같으면 같은 몸짓으로 보인다
+			if posture(a) == "ground":
+				low["l_sg_" + a.substr(5)] = true
+		out.append(_other(GROUND, n, low))
 		pool = GROUND_MORE
 	elif base == "sit_idle":
-		out.append(str(CHAIR[n % CHAIR.size()]))
+		out.append(_other(CHAIR, n, near))
 		pool = CHAIR_MORE
 	else:
 		out.append(base)
@@ -184,4 +211,7 @@ static func routine(pr: Dictionary, given: PackedStringArray) -> PackedStringArr
 		var a := str(pool[(n / 7 + i * step) % pool.size()])
 		if not out.has(a):
 			out.append(a)
+	if base == "sit_ground":
+		for i in out.size():
+			out[i] = on_ground(pr, out[i])
 	return out

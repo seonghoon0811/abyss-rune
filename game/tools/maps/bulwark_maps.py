@@ -28,6 +28,8 @@ def build(B): return [_ground(B), _wall(B), _inner(B), _top(B)]
 
 def pol(a, r): return (r * math.cos(math.radians(a)), r * math.sin(math.radians(a)))
 def sq(c): return q(c[0] * S, c[1] * S)
+def facing(c, to):                                               # c에서 to를 보는 지도 각도(도)
+    a, b = sq(c), sq(to); return round(math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])), 1)
 def big(c): return (c[0] * S, c[1] * S)
 
 
@@ -113,11 +115,12 @@ def _ground(B):
     # ------------------------------------------------ 둑길 · 야적장 · 고철 무덤 · 뜯긴 담
     for c, d in (((8.4, -126), 10), ((-5.6, -116), 190), ((8.2, -106), 5)): k.put('post', c, d)
     k.lamp('lamp_bulwark_road', (-3.6, -122), '무너진 둑길')
-    k.put('wagon', (6.5, -112.5), 70); k.put('sacks', (3.6, -128), 0, r=0.6, h=0.8)
-    k.put('wagon', (-9.0, -84), 20); k.put('panels', (9.6, -86), 330); k.put('slab', (7.8, -76.8), 35)
+    k.put('lv_wagon', (6.9, -112.5), 80); k.put('lv_wagon', (-6.0, -100), 95); k.put('lv_cases', (-9.6, -84), 80); k.put('lv_standard', (-5.2, -75.6), 0); k.put('lv_standard', (5.2, -75.6), 0)
+    k.put('lv_torch', (-7.6, -78.4)); k.put('lv_torch', (6.4, -95)); k.put('lv_pale', (-7.4, -93.6), 190); k.put('lv_pale', (7.6, -93.2), 170)
+    k.put('panels', (9.6, -86), 330); k.put('slab', (7.8, -76.8), 35)
     k.put('slab', (-10.4, -92), 110); k.heap((4.6, -91.4), 0)
     for c, d in (((66, -86), 20), ((80, -88), 160), ((82, -74), 60)): k.put('panels', c, d)
-    k.put('winch', (74, -80), 40); k.put('wagon', (68, -74), 130); k.put('camp_tent', (84, -82), 280); k.put('fire_pit', (76, -87), 0, w=1.6, r=0.7, h=0.4)
+    k.put('winch', (74, -80), 40); k.put('wagon', (68, -74), 130); k.put('lv_tent', (85, -83), 280); k.put('lv_tent', (85, -77), 280); k.put('lv_torch', (79, -86)); k.put('lv_standard', (80, -79.6), 20)
     k.put('slab', (90, -30), 80); k.heap((84.6, -26), 40)
     for c, d in (((-72, -100), 10), ((-60, -102), 60), ((-74, -88), 120), ((-58, -92), 200), ((-66, -86), 330)): k.heap(c, d)
     k.put('rib', (-78, -94), 100); k.put('rib', (-62, -108), 10); k.put('slab', (-68, -94), 30)
@@ -127,12 +130,9 @@ def _ground(B):
     k.put('camp_well', (32, 86)); k.put('field_dead', (20, 99), 0); k.put('rib', (37, 95), 290)
 
     # ------------------------------------------------ 아래 마당: 남 = 장, 동 = 뜯는 자리, 북 = 우물과 개집, 서 = 우리
-    for c, d in (((-10, -34), 20), ((-19, -30), 45), ((11, -35), 340), ((20, -31), 320)): k.put('stall', c, d)
-    k.put('wagon', (0.5, -27), 5); k.put('fire_pit', (-3.5, -39), 0, w=1.6, r=0.7, h=0.4); k.put('log_bench', (-6.0, -39.8), 60); k.put('barrel', (4.6, -39), 0, w=0.8, r=0.45, h=0.9)
-    k.put('camp_tent', (-28, -28), 120); k.put('camp_tent', (29, -25), 230)
-    k.at('winch', -8, 38); k.at('panels', -20, 38); k.at('wagon', 12, 34, 90); k.at('panels', 14, 41, 30); k.at('slab', 30, 28, 50)
-    k.put('town_well', pol(66, 33)); k.at('kennel', 52, 42); k.at('kennel', 40, 42); k.heap(pol(84, 26), 84)
-    k.at('stall', 110, 36, 180); k.at('wagon', 132, 30, 40); k.at('slab', 158, 36, 70)
+    _levy_court(k)
+    k.at('winch', -8, 38); k.at('panels', -20, 38); k.at('panels', 14, 41, 30)
+    k.put('town_well', pol(66, 33)); k.heap(pol(84, 26), 84)
     k.at('pen', 172, 30); k.at('pen', 196, 32); k.at('panels', 218, 28, 40); k.heap(pol(236, 27), 236)
     for a in (60, 150, 240, 330): k.at('post', a, 23.0)
     k.horn('horn_court', pol(200, 24.5), 200, '마당 나팔'); k.horn('horn_gate', pol(284, 24.5), 284, '성문 나팔')
@@ -156,7 +156,8 @@ def _ground(B):
     k.pillar('tank', pol(130, 58.6), 4.3, 4.0); k.at('pipes', 112, 64); k.at('pipes', 139, 64); k.at('pipes', 116, 52, 180)
     for a in (107, 119): k.pillar('pillar', pol(a, 58.4), 0.7)
     # 구호소(쉼)
-    for a in (65.5, 70, 83): k.at('ab_bed', a, 63.4)
+    for a in (72, 78.4, 85): k.at('lv_frame', a, 62.0, 180, w=4.0)                # 침상을 치우고 룬 뽑는 틀 셋을 놓았다
+    k.at('ab_bed', 65.5, 63.4); k.at('lv_cases', 86.4, 56.6, 90)
     k.at('ab_table', 82, 54.0); k.put('barrel', pol(87, 63.6), 0, w=0.8, r=0.45, h=0.9); k.put('sacks', pol(64.4, 53), 0, r=0.6, h=0.8); k.put('fire_pit', pol(74.5, 58), 0, w=1.4, r=0.6, h=0.4)
     k.lamp('lamp_bulwark_aid', pol(69, 55), '담 밑 구호소')
     # 무기고: 시렁 줄 사이, 담이 뜯겨 하늘이 보인다
@@ -165,7 +166,8 @@ def _ground(B):
     for a in (-6, 8): k.at('whet', a, 57.4)
     for a in (-16, 16): k.pillar('pillar', pol(a, 58), 0.7)
     k.at('slab', -10, 58.8, 60)
-    # 문서고: 문서함을 사이에 두고 돈다
+    # 문서고 = 징발군의 장부방: 문서함을 사이에 두고 돈다
+    k.at('lv_cases', 330, 60.6, 90); k.at('lv_standard', 299.4, 55.4); k.at('lv_torch', 318.4, 53.4); k.at('lv_torch', 302, 61.4)
     for a in (300, 306, 322, 328): k.at('files', a, 64.0)
     for a in (303, 325): k.at('files', a, 52.2, 180)
     k.at('deedbox', 315, 59.2); k.at('deck', 305.5, 58, 90)
@@ -209,6 +211,7 @@ def _ground(B):
     k.person('npc_hood', 'sit_idle', pol(184, 28.1), pol(184, 40), until='b_pen_a', name='끌려온 일꾼 소마', lines=['나팔 울리면 엎드려요. 담 위 병사들은 우리한텐 관심도 없거든요.', '하루에 한 사람씩 불려 나가요. 돌아온 사람은 걷지도 못하더라고요.'])
     k.person('npc_hood', 'idle', pol(79, 60.6), pol(70, 60), name='구호소의 테오', lines=['피는 멎었어. 나팔이 울리면 문 옆에 붙어. 그 사람들은 길만 걸어.', '위로 가려거든 병영으로 가. 문은 나팔이 열어 줘.'])
 
+    _levy_price(k)
     zones = [
         dict(id='b0', name='무너진 둑길', areas=['b_road']),
         dict(id='b1', name='아랫문 앞', areas=['b_fore', 'b_gate_s'], packs=1, gap=16, safe=8, faction='levy'),
@@ -230,13 +233,74 @@ def _ground(B):
         if of[a['id']] in cover and 'bld' not in a: a['cover'] = cover[of[a['id']]]
     W = dict(h=7.2, ash=0.12)
     return dict(_note='지상 던전 외성 보루 1층(바깥·마당·담 안이 한 지도). bulwark_maps.py로 만든 파일 — 직접 고치지 말고 스크립트를 고친다.',
-                id='bulwark_01', name='무너진 외성 보루', kind='field', spawn=list(sq((4.0, -126))), theme='abbey', dark=False, faction='levy', depth='지상',
+                id='bulwark_01', name='무너진 외성 보루', kind='field', spawn=list(sq((4.0, -126))), theme='abbey', dark=False, faction='levy', boss_name='', depth='지상',
                 about='무너진 나라의 바깥 담. 아래는 징발군이 차지했고, 위에서는 수비대가 아직 교대를 돈다.', watch=dict(every=60, march=8, warn=3, clear=20, land=sq(pol(224, 40)), out=[sq(pol(164, 58)), sq(pol(196, 58)), sq(pol(303, 58)), sq(pol(327, 58)), sq(pol(184, 40)), sq(pol(314, 40))]),
                 buildings=[dict(id='gate', name='무너진 아랫문', floor='slab', **W), dict(id='stable', name='마구간', floor='brick', **W),
                            dict(id='barrack', name='서쪽 계단 병영', floor='ancient', **W), dict(id='cistern', name='깨진 저수통', floor='ancient', **W),
                            dict(id='aid', name='담 밑 구호소', floor='slab', **W), dict(id='armory', name='무기고', floor='slab', **W),
                            dict(id='deeds', name='문서고', floor='ancient', **W)],
                 floors=[], doors=k.D, areas=k.A, blocks=k.X, landmarks=[], markers=k.M, zones=zones, props=k.P)
+
+
+def _levy_court(k):
+    """여섯째 징발군의 본영. 천막은 같은 간격으로 두 줄, 줄 사이 큰길(반지름 36)에 방패 받침과 창이 서고, 성문에서 가운데로 깃대가 두 줄로 늘어선다.
+    문 앞(각도 124·184·230·4·314·66 둘레)과 나팔 자리는 비운다. 켜진 등은 없고 횃불만 있다."""
+    for a in (24, 33, 42, 51, 101, 111, 137, 147, 157):                    # 바깥 줄: 앞자락이 큰길을 본다
+        k.at('lv_tent', a, 42.4, 90)
+    for a in (22, 34, 46, 98, 110, 146):                         # 안쪽 줄
+        k.at('lv_tent', a, 29.6, -90)
+    for a, m in ((28, 'lv_shields'), (47, 'lv_spears'), (106, 'lv_shields'), (117, 'lv_spears'), (142, 'lv_shields'), (152, 'lv_spears')):
+        k.at(m, a, 37.6 if m == 'lv_shields' else 38.4)
+    for a in (38, 56, 94, 163, 206, 238, 336): k.at('lv_torch', a, 36.4)
+    for a in (20, 90, 160): k.at('lv_standard', a, 36.4)
+    # 성문에서 가운데로: 깃대와 횃불이 번갈아 선 큰길
+    for i, v in enumerate((-43, -37.5, -32, -26.5)):
+        for s in (-1, 1): k.put('lv_standard' if i % 2 == 0 else 'lv_torch', (s * 6.6, v), 90 if s > 0 else 270)
+    for s in (-1, 1): k.put('lv_pale', (s * 9.4, -43.6), 0)
+    # 남동 = 빼앗은 룬 상자와 짐, 남서 = 잡은 사람을 부리는 자리
+    for a, r, d in ((287, 38, 0), (287, 33.8, 0), (294, 38, 0), (294, 33.8, 0), (301, 38, 0), (301, 33.8, 0)): k.at('lv_cases', a, r, d)
+    for a in (326, 334): k.at('lv_wagon', a, 41, 90)
+    for a, r in ((246, 40), (239, 40), (212, 41)): k.at('lv_wagon', a, r, 90)
+    for a in (160, 184, 208): k.at('pen', a, 30.5)
+    k.at('lv_frame', 218, 40.5, 180, w=4.0); k.at('lv_cases', 222, 35)
+    # 줄 맞춰 드러누운 잠자리: 천막이 모자란 조는 한데서 잔다
+    for i in range(6): k.at('ab_bed', 250 + i * 2.6, 28.4, w=1.7)
+
+
+def _levy_price(k):
+    """부탁 「삼천오백 명 사는 값」(q_l04). 우리 둘은 서쪽 마당, 추출장은 깨진 저수통(담 속 도관이 뽑은 룬을 흘리지 않는 자리),
+    수비장은 저수통 문을 나서면 보이는 천막 줄 사이, 룬 상자와 장부는 남동쪽 짐 자리, 게일은 남서쪽 틀 곁. 모두 부탁을 들은 뒤에만 있다."""
+    on = 'l04_ask'
+    for id, a, r, body, lines in (('l04_pen_a', 163, 26.6, 'npc_m2', ['넷이 들어왔는데 저만 남았어요.']), ('l04_pen_b', 210, 26.8, 'npc_f', ['일어설 수가 없어요. 문만 열어 줘요.'])):
+        k.find(id, 'cage', pol(a, r), '보루의 우리', text='문이 열렸다. 걷는 사람이 못 걷는 사람을 일으켰다', deg=a, after=on)
+        k.person(body, 'sit_ground', pol(a, r - .1), pol(a, 40), name='우리에 갇힌 사람', lines=lines, tint=[.48, .47, .46], routine=['tired'], after=on + '&!' + id)
+        k.at('lv_torch', a + 5.5, r + 1.4)
+        for da, dr, b in ((-1.2, .5, 'npc_m4'), (1.4, -.5, 'npc_f3')):   # 옆의 큰 우리에 있던 둘도 같이 나온다
+            k.person(b, 'sit_ground', pol({163: 160, 210: 208}[a] + da, 30.5 + dr), pol(a, 24), name='우리에 갇힌 사람', lines=['저쪽 문부터 열어요. 자물쇠가 하나예요.'], tint=[.47, .47, .49], routine=['tired'], after=on + '&!' + id)
+    # 저수통: 틀 둘과 뽑는 중이던 사람. 추출장이 쓰러지면 조용해진다
+    for a in (115, 121): k.at('lv_frame', a, 63.2, 180, w=4.0)
+    k.at('lv_cases', 126.5, 63.6); k.at('lv_torch', 118, 62.6); k.at('lv_torch', 111, 55.6); k.at('lv_torch', 128, 53.0)
+    k.person('npc_m4', 'sit_ground', pol(115, 61.4), pol(115, 50), name='룬을 뽑힌 사람', tint=[.46, .47, .5], routine=['tired'], after=on + '&!later:q_l04')
+    k.mark('l04_sien', 'reward', pol(119.5, 57.6), reward='named', name='추출장 시엔', faction='levy', need=on + '&!l04_sien', flag='l04_sien', stand=dict(cols=4, gap=1.8, face=facing(pol(119.5, 57.6), pol(124, 50))),
+           mobs=[['levy_draw', 'named', 'lv_sien'], ['levy_draw', ''], ['levy_draw', ''], ['levy_catch', ''], ['levy_catch', ''], ['levy_shield', ''], ['levy_shield', '']])
+    # 수비장: 말을 마칠 때까지는 사람으로 서 있고, 그 자리에서 싸움이 된다
+    # 앞에 방패 다섯, 뒤에 석궁 셋. 저수통 문 쪽을 본다. 천막 둘을 걷어 앞마당을 냈다
+    wait = 'l04_sien&!l04_meet&!l04_won'; c = pol(128, 36.6)
+    k.person('foe_levy_chief', 'vhm_idle', c, pol(125, 47), name='수비장 베르한', size=1.18, after=wait, talk='berhan')
+    rows = [('levy_shield', 'vsm_idle', 124.2 + 1.9 * i, 33.8) for i in range(5)] + [('levy_bow', 'vbm_idle', 126.1 + 1.9 * i, 32.2) for i in range(3)]
+    for kind, anim, a, r in rows: k.person('foe_' + kind, anim, pol(a, r), pol(a, 47), after=wait, name='징발군')
+    k.mark('l04_berhan', 'reward', c, reward='levy', name='', faction='levy', need='l04_meet&!l04_won', flag='l04_won', stand=dict(cols=4, gap=1.8, face=facing(c, pol(125, 47))),
+           mobs=[['levy_chief', 'named', 'lv_berhan']] + [['levy_shield', '']] * 5 + [['levy_bow', '']] * 3)
+    for a, r in ((120.6, 39.6), (133.4, 39.6), (122.4, 31.0), (133.6, 31.0)): k.at('lv_torch', a, r)
+    k.at('lv_standard', 128, 30.4)
+    # 남동쪽 짐 자리: 그란의 상자와 본영의 장부
+    k.find('l04_crate', 'remains', pol(290.5, 35.9), '그란의 룬 상자', '그란의 룬 상자',
+           '쇠띠를 두른 검은 나무 상자다. 자물쇠는 부서졌고 룬이 열아홉 개 남았다. 빈 칸 셋에 「유리통 시험에 씀」이라고 적은 쪽지가 끼워져 있다.', 290, look='raider_crate', flag='item_rune_crate', after=on)
+    k.find('l04_ledger', 'remains', pol(297.5, 35.9), '징발군의 장부', '징발군의 장부',
+           '「맨 처음 예순. 우리 병사. 큰 등 반년.」 그 밑에 이름이 예순 줄 있다. 다음 장부터는 이름이 없고 수만 있다. 끝에 편지가 끼워져 있다. 「여기 애들은 하루 한 끼 먹어요.」', 297, look='tally_board', flag='item_levy_ledger', after=on)
+    # 게일: 틀 곁에 앉아 차례를 기다린다
+    k.person('npc_m', 'sit_ground', pol(213.6, 34.2), pol(222, 26), name='게일', tint=[.7, .7, .7], routine=['tired'], after=on + '&!later:q_l04', talk='gale')
+    k.at('lv_torch', 211.4, 32.2); k.at('lv_torch', 294, 34.4); k.at('lv_torch', 221.5, 36.6)
 
 
 # ================================================================ 위: 담 위 길 · 망루 · 위 마당 · 큰 홀
@@ -362,6 +426,10 @@ def _inner(B):
     for dx in (-6, 0, 6): k.put('files', (c[0] + dx, c[1] - 7.4), 180)
     k.put('gear', (c[0] - 6, c[1] + 3), 0); k.put('gear', (c[0] + 6.4, c[1] + 4), 0)
     c = pol(25, 47); k.horn('horn_in', (c[0] + 1, c[1] + 4), 270, '첫 나팔'); k.put('pipes', (c[0] - 6, c[1] + 7.6), 0); k.put('pipes', (c[0] + 6, c[1] + 7.6), 0)
+    for a in (70, 128, 196, 246, 292, 352): k.at('lv_torch', a, 28.6)      # 징발군이 드나드는 길에만 횃불
+    for a in (84, 168, 262, 310): k.at('lv_cases', a, 28.9)
+    for a in (154, 338): k.at('lv_shields', a, 28.7, 180)
+    c = pol(202, 44); k.put('lv_frame', (c[0] + 1.5, c[1] + 6.2), 0, w=4.0)
     k.mark('back', 'exit', pol(121, 35), to='bulwark_01', r=1.6, keep=True, arrive=list(sq(pol(109, 56))), look='slope', name='저수통으로 올라가기')
     k.named('bw_gnaw', pol(202, 45), 'slaver', ['thrall'] * 4 + ['raider'] * 2, '벽을 파먹는 구스')
     k.named('bw_wind', (0, -8.4), 'warden', ['warden', 'drone', 'drone', 'resonator', 'resonator'], '태엽을 감는 이', 'elite_chest', id='ib_wind', flag='bulwark_heart', look='rune_case', cache_name='태엽 밑의 함')

@@ -84,6 +84,9 @@ def stance(length: float, src: str = "bow_aim", t0: float = 0.15):
 LOW_L = np.array((0.13, 0.05, 0.27))    ## 낮은 준비: 활 손(골반 기준, m)
 LOW_UP = _u((-0.95, 0.15, 0.25))        ## 활 위 끝 — 몸 앞을 가로질러 오른쪽(조금 위·앞)
 LOW_FWD = _u((0.05, -0.55, 0.83))       ## 활 앞(과녁 쪽) — 아래팔을 따라 앞 아래(시위가 몸 쪽 위로)
+REST_UP = _u((-0.45, 0.75, 0.5))         ## 서기·걷기 활 위 끝(g1.3.402): 몸 앞 대각으로 48° 세움 — LOW_UP(9°)은 정면에서 엉덩이 앞 가로 막대처럼 보였음(코디 12-23)
+REST_FWD = _u((-0.1, -0.5, 0.85))        ## 그때 활 앞 — 왼 손목 54°(LOW_FWD면 58~60°)
+REST_L = np.array((0.16, 0.03, 0.3))     ## 그때 활 손(골반 기준)
 FREE_R = np.array((-0.21, 0.05, 0.06))  ## 시위를 놓고 쉬는 오른손(골반 기준)
 
 
@@ -110,7 +113,7 @@ def _rm(fwd, ax, lfwd, lax, lflat):
 
 
 def solve(hi, lo, raise_keys, draw, loose=None, kick=None, cant=None, pitch=None, yaw=None, free=None,
-          low_l=None, anchor=(0.07, -0.05, 0.09), pole_l=(0.7, -0.7, 0.0), pole_r=(0.2, -0.2, -1.0)):
+          low_l=None, anchor=(0.07, -0.05, 0.09), pole_l=(0.7, -0.7, 0.0), pole_r="aim", low_up=None, low_fwd=None):
     """두 몸(hi 겨눔·lo 준비)과 자세 곡선으로 한 동작을 짓는다.
     raise: 활 손 낮은 준비(0) ↔ 겨눔(1) — 몸통도 같이(가슴을 열었다 → 어깨 줄을 과녁으로).
     draw: 시위 손가락 쉬는 시위(0) ↔ 닻(1). loose: 놓은 뒤 손이 뒤·옆으로 튐(0~1). kick: 놓을 때 활 앞으로 기욺.
@@ -139,6 +142,8 @@ def solve(hi, lo, raise_keys, draw, loose=None, kick=None, cant=None, pitch=None
     bup = _u(bup + aim * (0.35 * kk)[:, None])
     anc = head + right * anchor[0] + up0 * anchor[1] + aim * anchor[2]
     ll = LOW_L if low_l is None else np.asarray(low_l, float)
+    lu = LOW_UP if low_up is None else _u(low_up)      # g1.3.402: 서기·걷기만 활을 세워 듦(low_up)
+    lf = LOW_FWD if low_fwd is None else _u(low_fwd)
     hand_l = np.zeros((T, 3))
     up_l = np.zeros((T, 3))
     fwd_l = np.zeros((T, 3))
@@ -153,8 +158,8 @@ def solve(hi, lo, raise_keys, draw, loose=None, kick=None, cant=None, pitch=None
         hi_pos = best[1] + aim[i] * (0.03 * kk[i])
         w = rs[i]
         hand_l[i] = (pel[i] + ll) * (1 - w) + hi_pos * w
-        up_l[i] = _u(LOW_UP * (1 - w) + bup[i] * w)
-        fwd_l[i] = _u(LOW_FWD * (1 - w) + aim[i] * w)
+        up_l[i] = _u(lu * (1 - w) + bup[i] * w)
+        fwd_l[i] = _u(lf * (1 - w) + aim[i] * w)
     c = M.reach(c, "l", [(t, tuple(hand_l[i]), 1.0) for i, t in enumerate(c.times)], pole=pole_l, keep_hand=False)
     c = orient_bow(c, [(t, tuple(up_l[i])) for i, t in enumerate(c.times)], [(t, tuple(fwd_l[i])) for i, t in enumerate(c.times)])
     G, P = M.fk(c)
@@ -173,10 +178,59 @@ def solve(hi, lo, raise_keys, draw, loose=None, kick=None, cant=None, pitch=None
         wr[i] = w_on * (1 - fr[i]) + w_free * fr[i]
         rfw[i] = _u(bx * (1 - fr[i]) + np.array((0.0, -1.0, 0.1)) * fr[i])
         rup[i] = _u(by * (1 - fr[i]) + np.array((0.0, 0.0, 1.0)) * fr[i])
-    c = M.reach(c, "r", [(t, tuple(wr[i]), 1.0) for i, t in enumerate(c.times)], pole=pole_r, keep_hand=False)
+    if isinstance(pole_r, str):   # "aim"(g1.3.398): 시위 팔꿈치를 화살 줄 뒤로 — 하늘·땅으로 겨눌 때 손목이 80°+ 꺾이던 것
+        pr = _u(-aim + np.array((0.15, -0.25, 0.0)))
+        pr = _u(np.array((0.2, -0.2, -1.0)) * (1 - rs[:, None]) + pr * rs[:, None])
+    elif pole_r and isinstance(pole_r[0], tuple) and len(pole_r[0]) == 2:   # [(t, (x, y, z))] 시간에 따라
+        pr = M._keys_curve(hi.times, pole_r, 3)
+    else:
+        pr = pole_r
+    c = M.reach(c, "r", [(t, tuple(wr[i]), 1.0) for i, t in enumerate(c.times)], pole=pr, keep_hand=False)
     c = M.orient(c, "hand_r", R_FWD, [(t, tuple(rfw[i])) for i, t in enumerate(c.times)],
                  R_AXIS, [(t, tuple(rup[i])) for i, t in enumerate(c.times)])
-    return fingers(c)
+    c = fingers(c)
+    rel = np.clip((lo_ - 0.15) / 0.3, 0.0, 1.0)   # 놓은 뒤 튀는 손(시위에서 떨어짐)은 손목을 50° 안으로(g1.3.398, 80°+로 꺾여 튐)
+    if rel.max() > 0.0:
+        import hurt as H   # hurt가 archery를 가져가므로 여기서
+        c = H.limit_wrist(c, "r", 50.0, mask=rel)
+    return c
+
+
+def legs(c, pel=None, rot=None, l=None, r=None, toe_l=None, toe_r=None, pole_l=(0.2, 0.0, 1.0), pole_r=(-0.6, 0.0, 0.8)):
+    """기술마다 다른 하체(g1.3.398, 12-23 「서로 비슷한 스킬」): 골반을 옮기고(pel, m)·돌리고(rot, °) 두 발을 처음 자리에서 옮긴다(l·r, m —
+    y가 0보다 크면 땅에서 뜸). toe_l·toe_r(°) = 발볼을 땅에 둔 채 뒤꿈치를 듦(발목이 그만큼 올라감). 무릎은 발끝 쪽(pole)으로 굽음."""
+    G0, P0 = M.fk(c)
+    out = c
+    if rot:
+        out = M.turn(out, "pelvis", rot)
+    if pel:
+        out = M.move(out, "pelvis", pel)
+    T = c.times
+    for s, keys, toe, pole in (("l", l, toe_l, pole_l), ("r", r, toe_r, pole_r)):
+        tgt = P0[f"foot_{s}"] + M._keys_curve(T, keys or [(0.0, (0.0, 0.0, 0.0))], 3)
+        th = np.radians(M._keys_curve(T, toe or [(0.0, 0.0)], 1)[:, 0])
+        fwd = P0[f"ball_{s}"] - P0[f"foot_{s}"]
+        h = np.linalg.norm(fwd[:, [0, 2]], axis=-1)
+        v = -fwd[:, 1]
+        tgt[:, 1] += v * np.cos(th) + h * np.sin(th) - v
+        out = M._ik(out, f"thigh_{s}", f"calf_{s}", f"foot_{s}", "pelvis", [(t, tuple(tgt[i]), 1.0) for i, t in enumerate(T)], pole, True)
+        G1, _ = M.fk(out)   # 발은 처음 방향 그대로(골반을 돌려도 발끝이 따라 돌며 땅을 쓸지 않게)
+        out.rot[f"foot_{s}"] = M.qnorm(M.qmul(M.qinv(G1[f"calf_{s}"]), G0[f"foot_{s}"]))
+        if toe:
+            G, _ = M.fk(out)
+            fh = fwd.copy()
+            fh[:, 1] = 0.0
+            ax = _u(np.cross(fh, np.array((0.0, 1.0, 0.0))))   # 발끝 쪽을 아래로 = 발 옆축으로 돌림
+            q = np.stack([M.qaxis(ax[i], -np.degrees(th[i])) for i in range(len(T))])
+            par = M._parent_names()[f"foot_{s}"]
+            out.rot[f"foot_{s}"] = M.qnorm(M.qmul(M.qinv(G[par]), M.qmul(q, G[f"foot_{s}"])))
+    return out
+
+
+def lowest(c, bones=("foot_l", "foot_r", "ball_l", "ball_r", "calf_l", "calf_r")):
+    """땅에 닿는 뼈 가운데 가장 낮은 높이(장면마다) — 굽고 나서 땅 뚫음·뜸을 잰다."""
+    _, P = M.fk(c)
+    return np.min(np.stack([P[b][:, 1] for b in bones]), 0)
 
 
 def fingers(c, src="m_bow_pull", t_src=1.0):

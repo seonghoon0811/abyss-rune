@@ -319,6 +319,7 @@ func render(alpha: float, delta: float, dist: float, cam_basis: Basis) -> void:
 	var near := dist < SHOW_DIST
 	visible = near and not e.gone and (e.grand() or e.state != Enemy.State.DEAD or e.loose or _dead_t < PETRIFY_TIME + CRUMBLE_TIME + FREEZE_AT)
 	model.anim.active = visible
+	model.wake(visible)
 	if not visible:
 		_placed = false
 		return

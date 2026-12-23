@@ -27,7 +27,7 @@ def _index() -> dict:
     """원재료 이름(확장자 없는 파일 이름) → 경로."""
     out = {}
     for pat in ("meta/corpora/oculus-audio-pack/ogg/*.ogg", "meta/systems/instruments/*/ogg/*.ogg",
-                "kenney/*/Audio/*.ogg", "kenney_rpg/Audio*/*/*.ogg", "freesound/*/*.ogg"):
+                "kenney/*/Audio/*.ogg", "kenney_rpg/Audio*/*/*.ogg", "freesound/*/*.ogg", "vsco/*/*.ogg"):
         for p in glob.glob(os.path.join(SRC, pat)):
             out[os.path.splitext(os.path.basename(p))[0]] = p
     return out
@@ -415,8 +415,31 @@ def mtof(m: float) -> float:
     return 440.0 * 2 ** ((m - 69) / 12)
 
 
+def _rms(x):
+    return float(np.sqrt(np.mean(np.asarray(x, np.float64) ** 2))) + 1e-9
+
+
+def _with_real(real, syn, keep: float):
+    """실제 녹음(real)을 합성(syn) 크기에 맞추고 합성은 keep만큼만 남김 (g1.3.467)."""
+    if real is None:
+        return syn
+    real = pad(real, len(syn))[: len(syn)]
+    real = real * (_rms(syn) / _rms(real)) * (1 - keep * 0.5)
+    cap = float(np.abs(syn).max()) * 1.3 + 1e-6
+    pk = float(np.abs(real).max()) + 1e-9
+    if pk > cap:   # 짧게 튀는 녹음을 합성 크기(rms)에 맞추다 봉우리가 너무 커지지 않게
+        real = real * (cap / pk)
+    return (real + syn * keep).astype(np.float32)
+
+
 def bell(freq: float, dur: float, rng: np.random.Generator, bright: float = 1.0, inharm: float = 1.0) -> np.ndarray:
-    """룬 종·유리 배음(약간 어긋난 배음 = 금속이 아닌 빛나는 결정 느낌)."""
+    """룬 종·유리 한 번 — g1.3.467부터 실제 녹음(글로켄슈필·종·하프·싱잉볼·차임·유리잔, real.bell)이 주, 합성 배음은 15%만."""
+    import real
+    return _with_real(real.bell(freq, dur, rng, bright), _bell_syn(freq, dur, rng, bright, inharm), 0.15)
+
+
+def _bell_syn(freq: float, dur: float, rng: np.random.Generator, bright: float = 1.0, inharm: float = 1.0) -> np.ndarray:
+    """(옛) 합성 종 배음."""
     ratios = [1.0, 2.0 * (1 + 0.003 * inharm), 2.76 * (1 + 0.01 * inharm), 4.07, 5.43 * inharm ** 0.2, 6.8]
     amps = [1.0, 0.5, 0.35 * bright, 0.2 * bright, 0.12 * bright, 0.06 * bright]
     decs = [1.0, 0.7, 0.45, 0.3, 0.2, 0.12]
@@ -432,13 +455,25 @@ def bell(freq: float, dur: float, rng: np.random.Generator, bright: float = 1.0,
 
 
 def thump(dur: float, f0: float = 120, f1: float = 38, decay: float = 0.18, rng=None) -> np.ndarray:
-    """몸으로 느끼는 저음 쿵(충격 밑바닥)."""
+    """몸으로 느끼는 저음 쿵 — g1.3.467부터 실제 큰북·팀파니·태고 녹음(real.thump)이 주, 합성 밑울림은 무게로 30%."""
+    import real
+    return _with_real(real.thump(dur, f0, f1, decay, rng), _thump_syn(dur, f0, f1, decay), 0.3)
+
+
+def _thump_syn(dur: float, f0: float = 120, f1: float = 38, decay: float = 0.18) -> np.ndarray:
+    """(옛) 합성 쿵."""
     y = osc(glide(f0, f1, dur, 9), dur) * env_exp(dur, decay, 0.001)
     return drive(y, 1.5)
 
 
 def crackle(dur: float, rng: np.random.Generator, rate: float = 25.0, bright: float = 1.0) -> np.ndarray:
-    """불씨 튀는 딱딱 소리(포아송 간격, 크기·색 제각각)."""
+    """불씨 튀는 딱딱 — g1.3.502부터 실제 모닥불·불씨 녹음(real.crackle)이 주, 합성은 15%."""
+    import real
+    return _with_real(real.crackle(dur, rng, rate, bright), _crackle_syn(dur, rng, rate, bright), 0.15)
+
+
+def _crackle_syn(dur: float, rng: np.random.Generator, rate: float = 25.0, bright: float = 1.0) -> np.ndarray:
+    """(옛) 합성 딱딱."""
     n = sec(dur)
     y = np.zeros(n, dtype=np.float32)
     t = 0.0
@@ -458,11 +493,17 @@ def crackle(dur: float, rng: np.random.Generator, rate: float = 25.0, bright: fl
 
 
 def fire_bed(dur: float, rng: np.random.Generator, size: float = 1.0) -> np.ndarray:
-    """불길: 낮은 숨소리(일렁임) + 쉿 + 딱딱. size 0.3(횃불) ~ 2(큰 화로)."""
+    """불길 — g1.3.502부터 실제 횃불·모닥불·큰 불 녹음(real.fire_bed)이 주, 합성은 10%."""
+    import real
+    return _with_real(real.fire_bed(dur, rng, size), _fire_bed_syn(dur, rng, size), 0.1)
+
+
+def _fire_bed_syn(dur: float, rng: np.random.Generator, size: float = 1.0) -> np.ndarray:
+    """(옛) 합성 불길: 낮은 숨소리(일렁임) + 쉿 + 딱딱."""
     roar = lp(noise(dur, rng, "brown"), 180 + 120 * size) * (0.6 + 0.4 * lfo_noise(dur, 1.3, rng)) * (0.5 * size)
     hiss = bp(noise(dur, rng, "pink"), 1500, 7000) * (0.35 + 0.65 * lfo_noise(dur, 2.2, rng)) * 0.12
     lick = bp(noise(dur, rng, "pink"), 250, 900) * lfo_noise(dur, 3.0, rng) ** 2 * 0.3 * size
-    cr = crackle(dur, rng, rate=6 + 14 / max(size, 0.4), bright=1.0) * (0.55 if size < 1.2 else 0.75)
+    cr = _crackle_syn(dur, rng, rate=6 + 14 / max(size, 0.4), bright=1.0) * (0.55 if size < 1.2 else 0.75)
     return roar + hiss + lick + cr
 
 
@@ -484,7 +525,18 @@ def wind_bed(dur: float, rng: np.random.Generator, strength: float = 0.5, whistl
 
 def drone(dur: float, rng: np.random.Generator, root: float = 55.0, dark: float = 0.5, voices: int = 5,
           kind: str = "saw") -> np.ndarray:
-    """어두운 지속음(여러 겹 살짝 어긋난 톱니 → 저역 거르개가 천천히 숨쉼)."""
+    """어두운 지속음 — g1.3.467부터 실제 첼로·콘트라베이스·문지른 큰북·징(real.drone)이 주, 합성은 10%."""
+    import real
+    try:
+        r = real.drone(dur, rng, root, dark)
+    except KeyError:
+        r = None
+    return _with_real(r, _drone_syn(dur, rng, root, dark, voices, kind), 0.1)
+
+
+def _drone_syn(dur: float, rng: np.random.Generator, root: float = 55.0, dark: float = 0.5, voices: int = 5,
+               kind: str = "saw") -> np.ndarray:
+    """(옛) 합성 지속음."""
     y = np.zeros(sec(dur), dtype=np.float32)
     for v in range(voices):
         det = 1 + rng.normal(0, 0.004)

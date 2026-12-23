@@ -35,6 +35,8 @@ var law_view: DeepLawView             ## 깊은 던전 넷의 규칙 그림
 var vfx: VfxKit                       ## 타격 번쩍·불티 줄·잔상 띠·빛(g1.3.130)
 var class_fx: ClassFx                  ## 길잡이·점등사 화살·탄·바닥 빛·표식·등불막(g1.3.114)
 var glyph_fx: RuneGlyphFx              ## 룬 문자 쓰기·새겨짐·남음(g1.3.125, 기준서 v3)
+var form_fx: FormFx                    ## 「다른 기술」이 된 변화의 모습(회오리를 떼어 보냄·하늘 칼·화살비…)
+var staff_fx: StaffFx                  ## 점등사 기술의 모습(얼음 파도·어둠·태양의 창·등불·도약·탑)
 var rune_fx: RuneFx                    ## 룬과 엮은 기술 이펙트: 연쇄 번개·폭발 불덩이·타는 땅
 var mod_fx: ModFx                      ## 기술 진화·룬 변화 이펙트·적 상태(g1.3.202)
 var morc: MorcView                     ## 모르크 싸움의 물건(사슬 채찍·투구, g1.3.243)
@@ -117,7 +119,17 @@ func setup(w: World) -> void:
 	add_child(rune_fx)
 	rune_fx.setup(world, player_view, skill_fx, vfx)
 	rune_fx.enemy_at = class_fx.enemy_at
+	rune_fx.enemy_model = func(id: int) -> CharacterModel:   # 몸에 붙는 불
+		var ev: EnemyView = _enemy_views.get(id)
+		return ev.model if ev != null else null
 	skill_fx.rune_fx = rune_fx
+	form_fx = FormFx.new()
+	add_child(form_fx)
+	form_fx.setup(world, player_view, rune_fx)
+	staff_fx = StaffFx.new()
+	add_child(staff_fx)
+	staff_fx.setup(world, player_view, rune_fx, form_fx)
+	class_fx.staff_fx = staff_fx
 	law_view = DeepLawView.new()
 	law_view.fx = fx
 	law_view.vfx = vfx
@@ -189,6 +201,8 @@ func rebuild_player() -> void:
 	glyph_fx.player_view = player_view
 	mod_fx.player_view = player_view
 	rune_fx.player_view = player_view
+	form_fx.player_view = player_view
+	staff_fx.player_view = player_view
 	fx.tele.clear_all()
 	law_view.clear_all()
 	reach_fx.clear_all()
@@ -197,6 +211,8 @@ func rebuild_player() -> void:
 	class_fx.clear_all()
 	mod_fx.clear_all()
 	rune_fx.clear_all()
+	form_fx.clear_all()
+	staff_fx.clear_all()
 	breath_fx.actor = player_view
 	breath_fx.clear_all()
 	old.queue_free()
@@ -423,6 +439,8 @@ func rehearse(progress: Callable, foes := true) -> void:
 	glyph_fx.clear_all()
 	mod_fx.clear_all()
 	rune_fx.clear_all()
+	form_fx.clear_all()
+	staff_fx.clear_all()
 	breath_fx.clear_all()
 	law_view.clear_all()
 	enemy_shots.clear_all()
@@ -486,6 +504,8 @@ func _swap_world(w: World) -> void:
 	glyph_fx.world = w
 	mod_fx.world = w
 	rune_fx.world = w
+	form_fx.world = w
+	staff_fx.world = w
 
 
 ## 연습 상대: 모든 적 종류 하나씩 + 정예·네임드·보스(기술 예고 모양까지). 주인공 앞 둘레에 세운다.
@@ -544,6 +564,8 @@ func apply_graphics() -> void:
 		mod_fx.quality = graphics.fx_quality()
 	if rune_fx != null:
 		rune_fx.quality = graphics.fx_quality()
+		form_fx.quality = graphics.fx_quality()
+		staff_fx.quality = graphics.fx_quality()
 	_light_check = 0.0
 
 
@@ -572,7 +594,13 @@ func lower_graphics() -> String:
 
 func on_events(list: Array[Dictionary]) -> void:
 	for e in list:
-		if rune_fx.on_event(e):
+		if form_fx.on_event(e):
+			e["form_drawn"] = true   # 기술이 통째로 바뀌었으니 바탕 기술의 모습은 그리지 않는다
+			e["rune_drawn"] = true
+		elif staff_fx.on_event(e):
+			e["form_drawn"] = true
+			e["rune_drawn"] = true
+		elif rune_fx.on_event(e):
 			e["rune_drawn"] = true   # 룬 모습으로 그렸으니 옛 고리·금빛 호는 그리지 않는다
 		class_fx.on_event(e)
 		arena.on_event(e)
@@ -605,6 +633,8 @@ func on_events(list: Array[Dictionary]) -> void:
 				glyph_fx.clear_all()
 				mod_fx.clear_all()
 				rune_fx.clear_all()
+				form_fx.clear_all()
+				staff_fx.clear_all()
 				loot_view.terrain_h = Callable(map_view.terrain, "height_at") if map_view != null and map_view.terrain != null else Callable()
 			&"recall_done", &"portal_used":
 				_on_recall_arrive()
@@ -699,7 +729,7 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"swing":
 				_on_swing(e)
 			&"skill_strike":
-				if not class_fx.active():
+				if not class_fx.active() and not e.has("form_drawn"):
 					skill_fx.on_skill_strike(e)
 			&"delayed_strike":
 				if str(e["sub"]) == "late_shadow":
@@ -931,10 +961,21 @@ func _on_hit(e: Dictionary) -> void:
 ## 직업·기술마다 타격 빛 색(아트 0-4: 붉은색은 적 공격 전용).
 func _hit_color(e: Dictionary) -> Color:
 	var k := str(e.get("skill", ""))
+	if rune_fx != null and k != "" and float(rune_fx.look(StringName(k))["bolt"]) > 0.0:   # 번개를 건 기술은 푸른 불꽃
+		return RuneFx.BOLT_L
 	match world.player.class_id:
 		"hunter":
 			return Color(1.0, 0.82, 0.45)
 		"mage":
+			match str((world.player.skills.get(StringName(k), {}) as Dictionary).get("id", "")):
+				"byeorak":
+					return RuneFx.BOLT_L
+				"sareoreum", "doenseori":
+					return StaffFx.ICE_L
+				"geuneul":
+					return Color(0.6, 0.5, 0.9)
+				"haetgwi", "bandi", "deungdae":
+					return StaffFx.SUN_L
 			return Color(0.6, 0.85, 1.0) if k == "skill_q" or k == "skill_r" else Color(1.0, 0.6, 0.25)
 	return Color(1.0, 0.55, 0.22)
 
@@ -1188,6 +1229,8 @@ func render(alpha: float) -> void:
 	glyph_fx.render(alpha)
 	mod_fx.render(alpha)
 	rune_fx.render(_dt)
+	form_fx.render(_dt)
+	staff_fx.render(_dt)
 	HitchLog.add(&"이펙트", te)
 	te = Time.get_ticks_usec()
 	loot_view.hovered = hovered_loot
@@ -1761,7 +1804,8 @@ func _rebuild_map() -> void:
 			vol = Color(0.95, 0.7, 1.0)
 	_env.ambient_light_color = amb
 	_env.volumetric_fog_albedo = vol
-	Graphics.map_env(_env, dungeon)
+	Graphics.map_env(_env, dungeon, world.map.theme == "under")
+	graphics.apply(get_tree().root, _sky_light, _env)
 	# 높이 안개(g1.3.128 지하 필드, 웹만): 키 큰 지층 벽 윗단이 어둠 속으로 사라진다 — 위에서 내려다보는 카메라에 벽 윗면(평평한 흙)이
 	# 밝게 드러나 '책상 위 블록'처럼 읽혔다(첫 캡처). 음수 = 높이 오를수록 짙어짐. 다른 지도는 끈다
 	_env.fog_height = 3.0
@@ -1770,11 +1814,9 @@ func _rebuild_map() -> void:
 		_env.fog_height = -2.0
 		_env.fog_height_density = 0.07
 	if world.map.theme == "hold":   # 성채(g1.3.208): 등을 켜고 사는 곳이라 잿빛 막을 걷는다(첫 캡처에서 뜰과 성문이 뿌옇게 묻혔다)
-		_env.volumetric_fog_density = 0.005
 		_env.fog_density *= 0.4
 	_env.fog_density /= CameraRig.text_k   # 카메라가 멀어진 만큼 주인공 앞에 낀 안개가 두꺼워지지 않게(g1.3.365)
 	if world.map.theme == "under":
-		_env.volumetric_fog_density = 0.007   # 0.014는 화면 전체가 잿빛으로 뿌옜다(Forward+ 캡처) — 빛 기둥 둘레만 줄기가 서게
 		# 높이 안개는 웹(가벼운 그리기)만: 고급 그리기(Forward+)에선 높이 안개가 잿빛으로 칠해져 솟은 바위가 잿빛 판이 됐다
 		# (같은 자리 켬·끔 캡처 비교). 고급 그리기는 하늘빛을 끈 것만으로 벽 윗단이 어둠에 묻힌다
 		if not fp:
@@ -1807,8 +1849,9 @@ func _zone_light() -> void:
 	var want := map_view.camp_light_weight(Vector2(player_view.position.x, player_view.position.z))
 	var k := want if _zone_k < 0.0 else move_toward(_zone_k, want, 1.5 * _dt)
 	var moving := _blend_air(_zone_k < 0.0)
-	if not moving and absf(k - _zone_k) < 0.0005 and absf(_hall_k - _hall_lit) < 0.0005 and absf(_dusk - _dusk_lit) < 0.0005:
+	if not moving and absf(k - _zone_k) < 0.0005 and absf(_hall_k - _hall_lit) < 0.0005 and absf(_dusk - _dusk_lit) < 0.0005 and _gloom_lit == _gloom():
 		return
+	_gloom_lit = _gloom()
 	_dusk_lit = _dusk
 	_zone_k = k
 	_hall_lit = _hall_k
@@ -1822,7 +1865,16 @@ func _zone_light() -> void:
 	_env.ambient_light_energy *= lerpf(1.0, 1.7, _hall_k)   # 어둠 하한: 불에서 먼 방 구석도 벽과 물건이 읽히게
 	_env.ambient_light_energy *= lerpf(1.0, 0.55, _dusk)
 	_sky_light.light_energy *= lerpf(1.0, 0.45, _dusk)
+	_env.ambient_light_energy *= lerpf(1.0, 0.5, _gloom_lit)   # 화살비: 화살 떼가 하늘을 가린 동안
+	_sky_light.light_energy *= lerpf(1.0, 0.3, _gloom_lit)
 	_sky_light.light_energy *= lerpf(1.0, 0.7 if fp else 0.5, _hall_k)   # 지붕 밑(g1.3.178): 하늘빛은 그림자가 막고, 그림자 없는 웹은 세기로
+
+
+var _gloom_lit := 0.0
+
+
+func _gloom() -> float:
+	return rune_fx.gloom if rune_fx != null else 0.0
 
 
 ## 구역 공기(성훈 님 12-22 「이름과 맵배경이 너무 안 어울리는걸?」): 지도 구역의 air 이름마다 하늘빛·바탕빛 배율과 색, 안개 색.

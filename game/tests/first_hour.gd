@@ -18,6 +18,7 @@ var _events: Dictionary = {}
 var _t0 := 0.0   ## 다시 켜기 전까지 흐른 시간
 var _maps: Dictionary = {}
 var _done: Dictionary = {}
+var _last_cmd := ""
 
 
 func _initialize() -> void:
@@ -76,7 +77,10 @@ func _step() -> void:
 	var p0 := pl.pos
 	var m0 := _w.map.id
 	var act0 := pl.act
-	_w.step(_hand.act(_w, _cmd))
+	var got: PlayerCmd = _hand.act(_w, _cmd)
+	if got.move_pressed or got.attack_pressed:
+		_last_cmd = "%.0f초 %s %s" % [_w.time, "이동" if got.move_pressed else "공격", got.cursor]
+	_w.step(got)
 	_cmd.clear_presses()
 	_maps[m0] = snappedf(float(_maps.get(m0, 0.0)) + _w.dt / 60.0, 0.001)
 	if is_nan(pl.pos.x) or is_nan(pl.hp) or is_nan(pl.rune):
@@ -122,7 +126,7 @@ func _walk_to(at: Vector2, near: float, limit: float) -> bool:
 		still = still + _w.dt if pl.pos.distance_to(p0) < 0.003 and pl.act == Player.Act.FREE else 0.0
 		if still > 2.0:
 			var path := _w.nav.find_path(pl.pos, at)
-			_flag("길이 있는데 걷다 멈춤" if not path.is_empty() else "길이 없음", "목표 %s 길점 %d" % [at, path.size()])
+			_flag("길이 있는데 걷다 멈춤" if not path.is_empty() else "길이 없음", "%.0f초 목표 %s 길점 %d · 하던 길 %d 말 %s 쓸 것 %d 주울 것 %d 노림 %d 얽힘 %.1f 누름 %s 손 %s/%s" % [_w.time, at, path.size(), pl.path.size(), _w.talking, _w.inter.want, _w.loot.want, pl.attack_target, pl.snare_t, _last_cmd, _hand.get("_btn"), _hand.get("_down")])
 			_cmd.move_held = false
 			return false
 	_cmd.move_held = false
@@ -202,6 +206,7 @@ func _loot_and_wear() -> void:
 			break
 		_walk_to(at, 1.5, 24.0)
 		var n0 := g.bag.size()
+		_cmd.move_held = false   # 걷던 손을 떼고 누른다(걷는 누름은 줍기를 물린다)
 		_cmd.presses[&"interact"] = true
 		for i in 120:   # 휘두르던 칼을 거두고 나서 줍는다
 			_step()
@@ -283,6 +288,7 @@ func _travel(rng: Rng, routes: Array) -> void:
 		return
 	var need0 := int(_events.get("locked", 0))
 	for i in 3:
+		_cmd.move_held = false   # 걷던 손을 떼고 누른다(걷는 누름은 줍기를 물린다)
 		_cmd.presses[&"interact"] = true
 		for j in 40:
 			_step()

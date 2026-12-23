@@ -286,6 +286,28 @@ def haul(body, at, face_to, to, to_face, **kw):
     return out
 
 
+def lading(body, what, n, at, face_deg, to, to_deg, **kw):
+    """짐 받침에 늘어놓은 짐(what = sack·hay·box, n개)을 손수레로 하나씩 나르는 사람(12-23, 화면 = src/view/npc_work.gd). at·to = 받침 앞과 수레 앞에 서는 자리,
+    각 = 그 자리에서 보는 쪽(도, 0 = +x, 90 = +y). 두 자리 사이는 곧은 길이라 비어 있어야 한다."""
+    ahead = lambda c, deg, far: (c[0] + math.cos(math.radians(deg)) * far, c[1] + math.sin(math.radians(deg)) * far)
+    d = npc(body, 'idle', at, ahead(at, face_deg, 1.0), **kw)
+    d['carry'] = [round(to[0], 2), round(to[1], 2), to_deg]
+    d['load'] = dict(what=what, n=n)
+    return [d, prop('st_pallet', ahead(at, face_deg, 0.72), 90 - face_deg, r=0.6, h=0.4), prop('st_handcart', ahead(to, to_deg, 0.8), 90 - to_deg, r=0.9, h=0.9)]
+
+
+def drawing(body, well, side, **kw):
+    """우물에서 물을 길어 곁의 물통에 붓는 사람(12-23, 화면 = src/view/npc_well.gd)과 우물·물통. side = 우물 가운데에서 사람이 선 쪽(도).
+    사람은 둘레돌 앞 1.33m, 물통은 거기서 오른쪽 2.7m·바깥 1m. 우물은 넘어진 석판과 다리가 길을 막지 않게 돌려 놓는다."""
+    a = math.radians(side)
+    out, right = (math.cos(a), math.sin(a)), (math.sin(a), -math.cos(a))
+    at_ = lambda r, o: (well[0] + right[0] * r + out[0] * o, well[1] + right[1] * r + out[1] * o)
+    home, to = at_(0, 1.33), at_(2.7, 3.23)
+    d = npc(body, 'idle', home, well, **kw)
+    d['water'] = [round(well[0], 2), round(well[1], 2), round(to[0], 2), round(to[1], 2), round(((side + 180) + 180) % 360 - 180, 1)]
+    return [d, prop('st_well', well, (103 - side) % 360, w=3.0, r=1.25, h=2.3), prop('st_trough', at_(2.7, 2.33), (90 - side) % 360, r=0.55, h=0.6)]
+
+
 def rounds(body, stops, **kw):
     """할 자리를 옮겨 다니며 일하는 사람(12-23, 화면 = src/view/npc_rounds.gd). stops = [(서서 시작하는 동작, 자리, 볼 곳), …]. 자리 사이는 곧은 길이라 비어 있어야 한다."""
     d = npc(body, 'idle', stops[0][1], stops[0][2], **kw)
@@ -330,6 +352,37 @@ def story_npcs(lamp=(27.0, -6.5), road=()):
     out.append(walker('freed_two', 'npc_m4', 'look_around', (0.9, -15.6), (-1.4, -16.6), after='z8', phase=1.3, tint=[0.5, 0.48, 0.45],
                       look=[0.84, 0.76, 0.7, 0.3, 0.28, 0.27], size=0.97, lines=['여기 문은 밤에도 지키네요. 안에서요.'],
                       walks=[dict(on='m03_in', path=[[-6.0, -13.4], [-12.6, -7.0], [-18.4, -1.9]], face=-136, anim='sit_ground')]))
+    return out
+
+
+def cart_crew():
+    """수레를 끌고 온 넷(g1.3.466): 프롤로그가 끝나면(pro_woke) 야영지에 남는다. 몸·옷 색은 data/prologue.json의 cast 그대로라 불가에서 깨어난 장면과 이어진다.
+    막지 않음(r 없음). 프롤로그를 안 겪은 저장에는 안 보인다."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data', 'prologue.json')
+    with open(path, encoding='utf-8') as f:
+        pro = json.load(f)
+    out = []
+    for who, anim, at, to, routine, lines in [
+            ('gran', 'idle', pro['wake_at']['gran'], (-11.5, -1.9), ['fold_arms', 'look_around', 'tired'],
+             ['스물두 개 싣고 와서 하나도 안 남았어.', '노새 값도 아직 다 못 갚았는데.']),
+            ('pale', 'idle', pro['wake_at']['pale'], (-11.5, -1.9), ['look_around', 'tired'],
+             ['물 다 길어 놨어요. 다른 일 없어요?', '형도 밥은 먹었겠죠.']),
+            ('holen', 'kneel_fix', (-5.7, -1.0), (-6.9, -1.3), ['crouch'],
+             ['바퀴 축이 휘었네. 이걸 끌고 왔단 말이야?', '망치 어디 뒀더라.']),
+            ('yura', 'look_around', (-20.4, -8.6), (-26.0, -8.0), ['idle', 'fold_arms'],
+             ['서쪽엔 새 발자국 없어.', '비만 안 오면 자국이 사흘은 가.'])]:
+        c = pro['cast'][who]
+        d = npc(c['body'], anim, at, to, name=c['name'], talk=who, routine=routine, lines=lines, after='pro_woke',
+                tint=c['tint'], look=c['look'], coat=c.get('coat'), size=c['size'], phase=0.7 * len(out))
+        del d['r'], d['h']
+        out.append(d)
+    # 페일의 형(g1.3.535): 보루에서 풀려난 뒤 동생 곁에 앉는다
+    d = npc('npc_m', 'sit_ground', (-14.2, -2.6), (-11.5, -1.9), name='게일', talk='gale', routine=['tired'], tint=[.5, .52, .56], phase=0.4, after='pro_woke&later:q_l04',
+            lines=['페일. 페일이지, 그래.', '이 불은 안 꺼지네.'])
+    del d['r'], d['h']
+    out.append(d)
+    # 넷이 쬐는 작은 불: 말할 때 얼굴과 몸짓이 보이게 화면 앞쪽에 둔다
+    out.append(prop('fire_pit', (-11.5, -1.9), 0, w=1.2, r=0.6, h=0.4, fire=True))   # 늘 피워 둔다: after가 붙은 물건에는 불이 안 켜진다
     return out
 
 
@@ -395,7 +448,7 @@ def camp_npcs():
             lines=['아이고, 이제 좀 따뜻하구나.', '이 불 밑에 옛 왕국 때 물건이 묻혀 있단다.',
                    '잿불 좀 구해 오렴. 불이 자꾸 작아져서.'],
             more={'z8': ['사슬에서 풀린 이들이 불을 쬐러 왔구나. 잘했다.']}),
-        npc('npc_smith', 'hammer', smith, anvil, hold='hammer', tint=[0.7, 0.66, 0.62], name='대장장이 두르간', talk='durgan',
+        npc('npc_smith', 'l_forge', smith, anvil, hold='hammer', tint=[0.7, 0.66, 0.62], name='대장장이 두르간', talk='durgan',
             routine=['tired', 'look_around'], look=[0.8, 0.8, 0.84, 0.62, 0.62, 0.66], size=1.12,
             lines=['고칠 거 있으면 불 있을 때 가져와.', '룬이 뒤틀린 쇠는 나도 못 펴.',
                    '날이 무뎌지면 가져와. 공짜는 아니고.'],
@@ -1882,6 +1935,8 @@ def preview(m, path_png, scale=4):
 #  · 「이야기」 동작은 앞(±55°, 4m 안)에 상대 사람이 있을 때만. 없으면 서서 쉬는 동작으로.
 SEAT_SNAP = 1.6
 SEATS = ('log_bench', 'st_ringseat')
+SEAT_OUT = {'log_bench': 0.3, 'st_ringseat': 0.4}
+SEAT_SINK = {'log_bench': 0.08, 'st_ringseat': 0.12}   # 앉은 동작의 엉덩이 밑이 0.44m → 0.52~0.55m 의자를 묻는 깊이
 
 
 def _bench_axis(b):
@@ -1934,7 +1989,10 @@ def settle_npcs(props):
         n = (-ax[1], ax[0])
         if n[0] * fd[0] + n[1] * fd[1] < 0:
             n = (-n[0], -n[1])
-        s['at'] = [round(seat[0], 2), round(seat[1], 2)]
+        # 앉은 동작은 엉덩이가 제자리보다 0.34m 뒤, 발이 0.09m 앞 → 발이 의자 앞으로 나오게 옮긴다(12-24, 다리가 돌 속에 묻혀 있었다)
+        b['sink'] = SEAT_SINK[b['m']]
+        out = SEAT_OUT[b['m']]
+        s['at'] = [round(seat[0] + n[0] * out, 2), round(seat[1] + n[1] * out, 2)]
         s['face'] = round(math.degrees(math.atan2(n[1], n[0])), 1)
         taken.append(seat)
     for s in people:

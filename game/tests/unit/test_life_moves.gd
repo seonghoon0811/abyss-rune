@@ -179,7 +179,7 @@ func test_carry_a_box() -> void:
 	cm.visible = true
 	cm.anim.active = true
 	var job: Dictionary = map.work._jobs[0]
-	var box: Node3D = job["box"]
+	var box: Node3D = job["items"][0]
 	map.work.place_box(0)
 	var from := box.position
 	var last := box.position
@@ -217,6 +217,106 @@ func test_carry_a_box() -> void:
 	map.free()
 
 
+## 짐 받침의 자루 셋을 하나씩 수레로: 짐은 뛰지 않고, 걷는 동안 어깨에 있고, 놀라면 멘 채 멈추고, 다 실은 뒤 안 보이는 동안 되돌아간다.
+func test_load_the_cart() -> void:
+	for what: String in ["sack", "hay", "box"]:
+		var map := _yard()
+		var n := 2 if what == "hay" else 3
+		map._npc({"m": "npc", "body": "npc_m", "at": [0.0, 0.0], "face": -90.0, "anim": "idle", "carry": [3.4, 0.6, 90.0], "load": {"what": what, "n": n}})
+		var cm := map.npcs[0]
+		cm.visible = true
+		cm.anim.active = true
+		var job: Dictionary = map.work._jobs[0]
+		var items: Array = job["items"]
+		map.work.place_box(0)
+		var last := []
+		var from := []
+		for it: Node3D in items:
+			last.append(it.position)
+			from.append(it.position)
+		var jump := 0.0
+		var low := 9.0
+		var scared := false
+		var dt := 1.0 / 30.0
+		for k in 5400:
+			map._npc_clock += dt
+			map.work.tick(0, dt)
+			cm.anim.advance(dt)
+			_pose(cm)
+			if not scared and job["state"] == "walk" and float(job["t"]) > 1.5:
+				scared = true
+				map.react.foes = PackedVector2Array([Vector2(cm.position.x + 2.0, cm.position.z)])
+				for q in 40:
+					map._npc_clock += dt
+					check(map.react.tick(0, Vector2(30, 30), map._npc_clock, dt), "겁먹은 동안 멈춤")
+					cm.anim.advance(dt)
+				check(cm.current == map.work.stand_clip(0) and map.work.loaded(0), what + " 짐을 든 채 멈춤")
+				map.react.foes = PackedVector2Array()
+				map.react.release(0)
+				map._npc_clock += 0.5
+				map.work.tick(0, dt)
+				_pose(cm)
+				map.work.place_box(0)
+				last[int(job["k"])] = items[int(job["k"])].position
+				continue
+			map.work.place_box(0)
+			for q in n:
+				jump = maxf(jump, (last[q] as Vector3).distance_to(items[q].position))
+				last[q] = items[q].position
+			if job["state"] == "walk":
+				low = minf(low, items[int(job["k"])].position.y)
+			if job["state"] == "done":
+				break
+		check(job["state"] == "done" and scared, what + " 다 실음")
+		check(jump < 0.25, "%s 한 장면에 뛰지 않음(%.2f)" % [what, jump])
+		check(low > (1.3 if what != "box" else 0.7), "%s 걷는 동안 높이 %.2f" % [what, low])
+		for q in n:
+			check(items[q].position.y > 0.75 and absf(items[q].position.z - 1.32) < 0.02, what + " 짐칸 위")
+		check(cm.position.distance_to(Vector3(3.4, 0, 0.6)) < 1.0, "수레 앞에 섬")
+		map._npc_clock += 30.0
+		map.work.tick(0, dt)
+		map.work.place_box(0)
+		check(items[0].position.distance_to(from[0]) < 0.01, what + " 안 보이는 동안 처음 자리로")
+		map.free()
+
+
+## 우물: 두레박이 도르래 밑으로 올라와 손으로 넘어오고, 물통에 붓고, 빈 채로 돌아와 다시 내려간다. 뛰는 장면이 없다.
+func test_draw_water() -> void:
+	var map := _yard()
+	map._npc({"m": "npc", "body": "npc_f", "at": [0.0, 0.0], "face": -90.0, "anim": "idle", "water": [0.0, -1.33, 2.7, 1.9, -90.0]})
+	var cm := map.npcs[0]
+	cm.visible = true
+	cm.anim.active = true
+	var job: Dictionary = map.wells._jobs[0]
+	var pail: Node3D = job["pail"]
+	var last := Vector3.INF
+	var jump := 0.0
+	var seen := {}
+	var wet := 0
+	var dt := 1.0 / 30.0
+	for k in 3000:
+		map._npc_clock += dt
+		map.wells.tick(0, dt)
+		cm.anim.advance(dt)
+		_pose(cm)
+		map.wells.place(0)
+		seen[job["state"]] = true
+		if last != Vector3.INF:
+			jump = maxf(jump, last.distance_to(pail.position))
+		last = pail.position
+		if (job["drops"] as CPUParticles3D).emitting:
+			wet += 1
+			var lip := pail.global_transform * (job["drops"] as CPUParticles3D).position
+			check(absf(lip.x - 2.7) < 0.7 and lip.z < 1.45 and lip.z > 0.7, "물통 위에서 부음 %s" % lip)
+		if job["state"] == "rest" and seen.size() > 6:
+			break
+	check(seen.size() == 8 and job["state"] == "rest", "한 바퀴 %s" % [seen.keys()])
+	check(jump < 0.2, "두레박이 한 장면에 뛰지 않음(%.2f)" % jump)
+	check(wet > 20, "물이 나옴")
+	check(cm.position.length() < 0.05, "제자리로")
+	map.free()
+
+
 ## 연장 넷: 일하는 동안 자루가 두 손 곁을 지나고, 머리가 땅속으로 꺼지지 않는다.
 func test_tools_fit_the_hands() -> void:
 	for kind: String in WorkTool.KINDS:
@@ -235,7 +335,7 @@ func test_tools_fit_the_hands() -> void:
 				cm.tool.tick(1.0 / 15.0)
 				var t := cm.tool.global_transform
 				check(t.is_finite(), clip)
-				if WorkTool.KINDS[kind]["way"] == "one":
+				if WorkTool.KINDS[kind].has("one"):
 					worst = maxf(worst, t.origin.distance_to(cm.tool._r.global_position))
 					low = minf(low, (t * Vector3(0, -0.32, 0.3)).y)
 					continue
@@ -247,6 +347,35 @@ func test_tools_fit_the_hands() -> void:
 			check(worst < 0.16, "%s %s 자루에서 손까지 %.2f" % [kind, clip, worst])
 			check(low > -0.12, "%s %s 땅속으로 %.2f" % [kind, clip, low])
 		map.free()
+
+
+## 일하는 동안 손목이 사람 범위 안에서만 꺾이고(넘으면 팔에 마디가 하나 더 있는 것처럼 보인다), 팔만이 아니라 골반과 등도 움직인다.
+func test_work_uses_the_whole_body() -> void:
+	for clip: String in ["l_mine", "l_chop", "l_shovel", "l_sweep", "l_rake", "l_saw", "l_forge", "l_draw", "l_take_pail", "l_pour", "l_sack_set", "l_box_set"]:
+		var cm := CharacterModel.new()
+		(Engine.get_main_loop() as SceneTree).root.add_child(cm)
+		cm.setup(false, "npc_m", "")
+		cm.anim.active = true
+		cm.play(clip, 0.0)
+		var sk := cm.skeleton
+		var bent := 0.0
+		var hips := AABB(sk.get_bone_pose_position(sk.find_bone("pelvis")), Vector3.ZERO)
+		var chest := AABB()
+		for k in 90:
+			cm.anim.advance(1.0 / 30.0)
+			if k < 3:
+				continue
+			for s: String in ["l", "r"]:
+				var hand := sk.get_bone_global_pose(sk.find_bone("hand_" + s))
+				var low := sk.get_bone_global_pose(sk.find_bone("lowerarm_" + s)).origin
+				bent = maxf(bent, rad_to_deg(hand.basis.y.angle_to(hand.origin - low)))
+			var hip := sk.get_bone_global_pose(sk.find_bone("pelvis")).origin
+			var top := sk.get_bone_global_pose(sk.find_bone("spine_03")).origin
+			hips = AABB(hip, Vector3.ZERO) if k == 3 else hips.expand(hip)
+			chest = AABB(top, Vector3.ZERO) if k == 3 else chest.expand(top)
+		check(bent < 60.0, "%s 손목 %.0f°" % [clip, bent])
+		check(hips.size.length() > 0.04 and chest.size.length() > 0.07, "%s 골반 %.2f 가슴 %.2f" % [clip, hips.size.length(), chest.size.length()])
+		cm.free()
 
 
 ## 할 자리를 옮겨 다니는 사람: 모든 자리에서 그 일을 하고, 뛰지 않고 걸어 옮기며, 놀라 달아났다 와도 이어서 돈다.

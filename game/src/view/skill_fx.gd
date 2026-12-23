@@ -271,6 +271,7 @@ class Particles:
 	var wait := PackedFloat32Array()
 	var next := 0
 	var live := 0
+	var _new := false   ## 지난 tick 뒤에 새로 낸 것이 있나(없고 산 것도 없으면 훑지 않는다)
 
 	func _init(parent: Node3D, count: int, mat: Material, size: float) -> void:
 		n = count
@@ -301,6 +302,7 @@ class Particles:
 
 	func emit(at: Vector3, vel: Vector3, size0: float, size1: float, lifetime: float, c: Color, up: float, dr: float,
 			delay: float, rng: RandomNumberGenerator) -> void:
+		_new = true
 		var i := next
 		next = (next + 1) % n
 		p[i] = at
@@ -318,6 +320,9 @@ class Particles:
 		wait[i] = delay
 
 	func tick(dt: float) -> void:
+		if live == 0 and not _new:
+			return
+		_new = false
 		live = 0
 		for i in n:
 			if life[i] <= 0.0:
@@ -673,6 +678,8 @@ func _tick_player_trail(pl: Player, now: float, dt: float) -> void:
 	_trail.mat.set_shader_parameter(&"glow_frac", (0.2 if skill else 0.13) / _trail.life)
 	_trail.mat.set_shader_parameter(&"edge", GOLD if ult else AMBER)
 	_trail.mat.set_shader_parameter(&"power", 1.25 if skill else 1.0)
+	if rune_fx != null and skill and rune_fx.burns_blade(pl.skill_key):
+		k *= 0.25   # 불의 호가 궤적이다 — 흰 테 띠가 겹치면 그림처럼 보인다
 	_trail.push(pts[0], pts[1], now, k)
 	_trail.build(now)
 	# 불티(L7): 칼끝이 빠르게 지날 때 칼날을 따라 떨어져 나감
@@ -745,9 +752,9 @@ func _tick_cues(pl: Player, dt: float) -> void:
 		_cue_last = -1.0
 		_comet_end()
 		return
-	if pl.skill_id != &"salbyeol" and pl.skill_id != &"chidaleum":
+	if pl.look_id() != &"salbyeol" and pl.look_id() != &"chidaleum":
 		_comet_end()
-	var key := pl.skill_id   # 칸이 아니라 끼운 기술(g1.3.178)
+	var key := pl.look_id()   # 칸이 아니라 끼운 기술(g1.3.178)
 	var t := pl.act_t
 	if key != _cue_key or t < _cue_last:
 		_cue_key = key
@@ -971,13 +978,13 @@ func _comet_end() -> void:
 
 
 func _tick_whirl(pl: Player, dt: float) -> void:
-	var on := pl.act == Player.Act.SKILL and pl.skill_id == &"hoeri"
+	var on := pl.act == Player.Act.SKILL and pl.look_id() == &"hoeri"
 	_whirl_fade = move_toward(_whirl_fade, 1.0 if on else 0.0, dt / (0.12 if on else 0.25))
 	_whirl.visible = _whirl_fade > 0.01
 	if not _whirl.visible:
 		return
 	var r := 3.1
-	var def: Dictionary = pl.skills.get(pl.skill_key, {}) if pl.skill_id == &"hoeri" else {}
+	var def: Dictionary = pl.skills.get(pl.skill_key, {}) if pl.look_id() == &"hoeri" else {}
 	if def.has("strikes"):
 		r = float((def["strikes"] as Array)[0].get("radius", 3.1))
 	var feet := player_view.position
@@ -1022,7 +1029,7 @@ func _tick_blades(alpha: float, now: float, dt: float) -> void:
 				_blade_trails[k].clear()
 		return
 	var st := world.blades_state()
-	var on := world.auto_on and bool(st["active"]) and world.player.alive
+	var on := world.auto_on and bool(st["active"]) and world.player.alive and world.quests.scene == ""   # 이야기하는 동안엔 칼을 거둔다(보이는 것만)
 	_blade_fade = move_toward(_blade_fade, 1.0 if on else 0.0, dt / (0.2 if on else 0.3))
 	var bl: Dictionary = world.data.section("auto")["blades"]
 	var n := _blades.size()
