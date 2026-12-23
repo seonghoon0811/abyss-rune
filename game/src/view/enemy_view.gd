@@ -390,8 +390,8 @@ func _render_rune(delta: float) -> void:
 		_rune_power = move_toward(_rune_power, 0.0, delta * 4.0)
 		if _rune_power <= 0.0:
 			_rune = -1.0
-	# 우두머리는 싸우는 내내 커서가 올라가 있고 계속 맞는다: 보통 적만큼 빛나면 몸빛이 다 날아가 아이보리 덩어리로 보였다(g1.3.474)
-	model.set_overlay(_flash, hover * (0.22 if e.grand() else 1.0), _rune, _rune_power, e.height * float(_cfg.get("scale", 1.0)))
+	# 우두머리는 싸우는 내내 커서가 올라가 있고 계속 맞는다: 보통 적만큼 빛나면 몸빛이 다 날아가 아이보리 덩어리로 보였다(g1.3.474, 이름 있는 적은 554)
+	model.set_overlay(_flash, hover * (0.22 if e.grand() else 0.34 if e.rank == "named" else 1.0), _rune, _rune_power, e.height * float(_cfg.get("scale", 1.0)))
 
 
 ## 띄우기(대지 가르기·룬 해방, g1.3.53): 맞은 순간부터 포물선으로 떴다 떨어진다(규칙의 묶임 시간 안).
