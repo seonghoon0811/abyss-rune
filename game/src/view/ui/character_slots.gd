@@ -47,6 +47,7 @@ var _open := 0.0            ## 소개 창이 열린 정도
 var _mouse := Vector2.ZERO
 var _clip_key := ""         ## 지금 도는 미리 보기(바뀌면 첫 장면부터)
 var _clip_t := 0.0
+var _clip_tex: Texture2D = null   ## 들고 있어야 한다(그리고 나서 놓으면 흰 판으로 그려진다)
 var _hover_btn := ""
 var _buttons: Array = []    ## [Rect2, 이름]
 var _k: Array[float] = [0.0, 0.0, 0.0, 0.0]   ## 이름표 밝기
@@ -284,7 +285,8 @@ func _draw() -> void:
 	_edit.visible = fresh and _open > 0.5
 	_shade(vs, a)
 	draw_set_transform(Vector2.ZERO)
-	UiKit.draw_title(self, vs.x * 0.5, 74.0, "직업 선택" if fresh else "캐릭터 선택", 36, Color(Ash.TEXT, a))
+	if _open < 0.15:   # 소개가 열리면 창에 직업 이름이 있다
+		UiKit.draw_title(self, vs.x * 0.5, 74.0, "직업 선택" if fresh else "캐릭터 선택", 36, Color(Ash.TEXT, a))
 	for i in _count():
 		_name_plate(i, a * (1.0 - _open) * (_k[i] if fresh else 1.0))   # 새 캐릭터는 아래 직업 패에 이름이 있다 → 올린 인물만
 	if fresh:
@@ -383,7 +385,7 @@ func _draw_panel(cid: String, a: float) -> void:
 	var info := data.class_info(cid)
 	draw_texture_rect(PANEL_TEX, r, false, Color(1, 1, 1, a))
 	_put(Vector2(r.get_center().x, y + 43.0), str(info.get("name", "")), 30, Color(1.0, 0.91, 0.78, a), UiKit.serif())
-	Ash.text(self, Vector2(x, y + 100.0), str(info.get("role", "")), 18, Color(Ash.EMBER, a), UiKit.serif())
+	_head(Vector2(x, y + 100.0), w, " · ".join(PackedStringArray(info.get("style", [info.get("role", "")]))), "난이도 %s" % str(info["level_name"]) if info.has("level_name") else "", a)
 	Ash.para(self, Vector2(x, y + 127.0), str(info.get("card", "")), w, 16, Color(Ash.TEXT, a), 1.5, 2)
 	var tip := {}
 	var tip_key := ""
@@ -397,8 +399,8 @@ func _draw_panel(cid: String, a: float) -> void:
 		var key := "wp:%d" % i
 		_buttons.append([c, key])
 		_weapon_cell(c, ws[i], i == _wsel, _hover_btn == key, a)
-		if _hover_btn == key and not (ws[i]["trait"] as Dictionary).is_empty():
-			tip = {"name": str(ws[i]["name"]), "tags": "무기 특성 · %s" % str(ws[i]["trait"]["name"]), "desc": str(ws[i]["trait"]["desc"]), "stats": PackedStringArray()}
+		if _hover_btn == key and str((ws[i]["trait"] as Dictionary).get("desc", "")) != "":
+			tip = {"name": str(ws[i]["name"]), "tags": " · ".join(PackedStringArray(["무기 특성", str(ws[i]["trait"]["name"])]).slice(0, 2 if str(ws[i]["trait"]["name"]) != "" else 1)), "desc": str(ws[i]["trait"]["desc"]), "stats": PackedStringArray()}
 			tip_y = c.end.y
 	# 전직
 	if not ws.is_empty():
@@ -446,19 +448,20 @@ func _draw_panel(cid: String, a: float) -> void:
 
 ## 기술 설명 위에 그 기술을 실제로 쓰는 장면.
 func _draw_clip(cid: String, key: String, box: Rect2, a: float) -> void:
+	key = cid + key
 	if key != _clip_key:
 		_clip_key = key
 		_clip_t = _t
-	var path := CLIPS % [cid, str(ClassSelect.SKILL_KEYS[int(key.get_slice(":", 1))])]
-	if not ResourceLoader.exists(path):
+		var path := CLIPS % [cid, str(ClassSelect.SKILL_KEYS[int(key.get_slice(":", 1))])]
+		_clip_tex = load(path) if ResourceLoader.exists(path) else null
+	if _clip_tex == null:
 		return
-	var tex: Texture2D = load(path)
 	var w := box.size.x
 	var h := (w - 24.0) * 9.0 / 16.0 + 24.0
 	var r := Rect2(box.position.x, box.position.y - h + 6.0, w, h)
 	var i := int((_t - _clip_t) * CLIP_FPS) % CLIP_N
 	UiKit.draw_panel(self, r)
-	draw_texture_rect_region(tex, r.grow(-12.0), Rect2(float(i % 6) * 320.0, float(i / 6) * 180.0, 320.0, 180.0), Color(1, 1, 1, a))
+	draw_texture_rect_region(_clip_tex, r.grow(-12.0), Rect2(float(i % 6) * 320.0, float(i / 6) * 180.0, 320.0, 180.0), Color(1, 1, 1, a))
 
 
 func _head(at: Vector2, w: float, label: String, right: String, a: float) -> void:

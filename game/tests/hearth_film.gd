@@ -134,7 +134,7 @@ func _saved(hud: Hud) -> void:
 	await _wait(0.5)
 	await _shot("s1_내캐릭터")
 	_click()
-	await _wait(0.2)
+	await _wait(0.5)
 	await _press("del:1")
 	await _shot("s2_지우기확인")
 	_ok(SaveStore.exists(1), "한 번 눌러서는 안 지워짐")
@@ -177,18 +177,19 @@ func _fake_saves() -> void:
 
 
 func _press(key: String) -> void:
-	await _hover(key)
-	_click()
+	if await _hover(key):
+		_click()
 	await _wait(0.2)
 
 
-func _hover(key: String) -> void:
+func _hover(key: String) -> bool:
 	var slots: CharacterSlots = (_main.get("hud") as Hud).slots
 	for b: Array in slots.get("_buttons"):
 		if str(b[1]) == key:
 			await _glide((b[0] as Rect2).get_center(), 0.35)
-			return
+			return true
 	_ok(false, "단추 %s" % key)
+	return false
 
 
 func _glide(to: Vector2, sec: float) -> void:

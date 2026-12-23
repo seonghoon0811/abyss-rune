@@ -109,8 +109,9 @@ func _warm_flame() -> void:
 		if not g.is_inside_tree() or Vector2(g.global_position.x, g.global_position.z).distance_to(_fire) > 0.9:
 			continue
 		if g is CPUParticles3D:
-			(g as CPUParticles3D).scale_amount_min *= 0.45
-			(g as CPUParticles3D).scale_amount_max *= 0.45
+			(g as CPUParticles3D).scale_amount_min *= 0.22
+			(g as CPUParticles3D).scale_amount_max *= 0.28
+			(g as CPUParticles3D).color = Color(1.0, 0.55, 0.2)   # 가까이서는 허연 공으로 보였다
 		elif g.material_override is ShaderMaterial and g.material_override.resource_name.begins_with("fire_ember"):
 			var m := g.material_override.duplicate() as ShaderMaterial
 			m.resource_name = "hearth_flame"

@@ -57,7 +57,14 @@ static func load_default() -> GameData:
 
 
 ## 무기 꾸러미(kits)가 아직 없는 무기의 이름
-const WEAPON_NAMES := {"staff": "등불 지팡이", "jav": "투창", "orb": "룬 구슬", "tome": "룬 서책", "chain": "사슬 등불"}
+const WEAPON_NAMES := {"staff": "등불 지팡이", "jav": "투창", "orb": "룬 구슬", "tome": "룬 책", "chain": "사슬등"}
+## 무기 정의(kits)가 아직 없는 무기의 특성(시트 02 무기 탭). 정의가 생기면 그쪽 trait를 쓴다.
+const WEAPON_TRAITS := {
+	"jav": "박힌 창이 곧 표식이다. 거두면 표식이 터진다.",
+	"orb": "새긴 문자가 구슬에 담겨 나를 따라다닌다.",
+	"tome": "한 번 새긴 문자를 되풀이해 읽는다.",
+	"chain": "등불이 지나간 자취가 문자가 된다.",
+}
 
 
 ## 연출 전 기술 빼기(12-23, 성훈 님 12-21 「빌려 쓴 동작·자리 채움으로 내놓지 말 것」): 정의에 wip true인 기술은
@@ -361,7 +368,7 @@ func class_weapons(cid: String) -> Array[Dictionary]:
 		var ready := ks.has(wid) or wid == default_weapon(cid)
 		var k: Dictionary = ks.get(wid, soon.get(wid, {}))
 		out.append({"id": wid, "name": str(k.get("name", WEAPON_NAMES.get(wid, wid))), "ready": ready,
-			"trait": weapon_trait(cid, wid) if ready else k.get("trait", {})})
+			"trait": weapon_trait(cid, wid) if ready else k.get("trait", {"name": "", "desc": WEAPON_TRAITS.get(wid, "")})})
 	return out
 
 
