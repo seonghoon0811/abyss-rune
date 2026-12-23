@@ -494,6 +494,32 @@ def tunic(body: dict, base: dict) -> dict:
     return wrap(m)
 
 
+def stocking(inv: dict, names: list, side: str) -> dict:
+    """긴 치마 속 다리(장화 목 ~ 허벅지 가운데): 앉아서 치마가 걷히면 발만 떠 보였다. 걸을 때 치마를 뚫지 않게 가늘게."""
+    at = lambda b: np.linalg.inv(inv[b + side])[:3, 3]
+    hip, knee, ankle = at("thigh_"), at("calf_"), at("foot_")
+    n = 14
+    ang = np.arange(n) / n * 2 * np.pi
+    u = np.stack([np.sin(ang), 0 * ang, np.cos(ang)], 1)
+    rows, ws = [], []
+    ik, it, jf = names.index("calf_" + side), names.index("thigh_" + side), names.index("foot_" + side)
+    for k in np.linspace(0.12, 1.5, 15):      # 0 발목 · 1 무릎 · 2 엉덩이
+        c = ankle + (knee - ankle) * k if k < 1 else knee + (hip - knee) * (k - 1)
+        r = float(np.interp(k, [0.1, 0.4, 0.68, 0.95, 1.1, 1.5], [0.038, 0.044, 0.055, 0.05, 0.054, 0.066]))
+        rows.append(c + u * r + [0, 0, -0.012 * np.exp(-((k - 0.68) / 0.2) ** 2)])
+        w = np.zeros((n, len(names)))
+        t = float(smooth(0.85, 1.15, k))
+        w[:, ik], w[:, it] = 1 - t, t
+        if k < 0.2:
+            w[:, ik], w[:, jf] = 0.6, 0.4
+        ws.append(w)
+    v = np.concatenate(rows)
+    t = np.array([f for j in range(len(rows) - 1) for i in range(n) for f in ((j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n), (j * n + i, (j + 1) * n + (i + 1) % n, (j + 1) * n + i))])
+    m = dict(p=v, n=None, uv=v[:, :2] * 2, w=np.concatenate(ws), t=t)
+    m["n"] = normals(m)
+    return m
+
+
 def near_weights(base: dict, v: np.ndarray, k: int = 6) -> np.ndarray:
     d = np.linalg.norm(base["p"][None] - v[:, None], axis=2)
     o = np.argsort(d, 1)[:, :k]
@@ -596,6 +622,7 @@ def dress(name: str) -> str:
                 m = take(m, m["t"][m["p"][m["t"]][:, :, 1].mean(1) < 0.2])      # 긴 치마 속 장화 목은 걸을 때 치마를 뚫는다
                 if not len(m["t"]):
                     continue
+                m = even_edge(m, 24)
             if old is shirt:
                 top0 = m
             keep[k].append(m)
@@ -612,10 +639,16 @@ def dress(name: str) -> str:
                 m["n"] = normals(m)
         front = smooth(0.0, 0.5, top0["n"][:, 2]) * smooth(1.0, 0.9, top0["p"][:, 1]) * smooth(0.45, 0.6, top0["p"][:, 1])
         top0["p"] = top0["p"] - top0["n"] * (0.014 * front)[:, None]
+    if name.endswith("_coat"):      # 긴 외투 속 종아리 뒤를 조금 여위게: 걸을 때 바지가 외투 뒤를 뚫지 않게
+        back = smooth(0.2, -0.6, top0["n"][:, 2]) * smooth(0.7, 0.55, top0["p"][:, 1])
+        top0["p"] = top0["p"] - top0["n"] * (0.02 * back)[:, None]
     worn = lambda: join([m for ms in keep.values() for m in ms])
     new = lambda k, m: keep[k].append(m)
     if name == "camp_m":
         new(LEATHER, sew(base, vest, worn(), 0.013))
+        # 조끼에 덮인 웃옷은 없앤다(팔을 높이 들면 어깨 천이 조끼를 뚫는다). 가장자리 안쪽 2cm는 남긴다
+        hid = vest(top0["p"], top0["n"]) > 0.02
+        top0.update(take(top0, top0["t"][~hid[top0["t"]].all(1)]))
     if name == "camp_smith":
         new(LEATHER, sew(halve(base), bib, worn(), 0.008, thick=0.005))
     if name in ("camp_m_coat", "camp_f_coat", "camp_m_hood_coat"):
@@ -662,6 +695,9 @@ def dress(name: str) -> str:
         else:
             dyed.append(m)
     keep[CLOTH] = dyed
+    if name in ("camp_f", "camp_elder", "camp_merchant"):
+        for side in "lr":
+            tone(stocking(inv, names, side), PANTS)
     keep[PLAIN], keep[WRAP] = plain, wrapped
     out = {k: join(ms) | ({"c": np.concatenate([m["c"] for m in ms])} if k == PLAIN else {}) for k, ms in keep.items() if ms}
     # 옷 속의 살: 팔을 들면 겨드랑이로 삐져나왔다 → 목 위와 소매 끝만 남긴다

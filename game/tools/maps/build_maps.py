@@ -364,9 +364,9 @@ def cart_crew():
         pro = json.load(f)
     out = []
     for who, anim, at, to, routine, lines in [
-            ('gran', 'idle', pro['wake_at']['gran'], (-10.0, -7.6), ['fold_arms', 'look_around', 'tired'],
+            ('gran', 'idle', pro['wake_at']['gran'], (-11.5, -1.9), ['fold_arms', 'look_around', 'tired'],
              ['스물두 개 싣고 와서 하나도 안 남았어.', '노새 값도 아직 다 못 갚았는데.']),
-            ('pale', 'idle', pro['wake_at']['pale'], (-10.0, -7.6), ['look_around', 'tired'],
+            ('pale', 'idle', pro['wake_at']['pale'], (-11.5, -1.9), ['look_around', 'tired'],
              ['물 다 길어 놨어요. 다른 일 없어요?', '형도 밥은 먹었겠죠.']),
             ('holen', 'kneel_fix', (-5.7, -1.0), (-6.9, -1.3), ['crouch'],
              ['바퀴 축이 휘었네. 이걸 끌고 왔단 말이야?', '망치 어디 뒀더라.']),
@@ -377,6 +377,8 @@ def cart_crew():
                 tint=c['tint'], look=c['look'], coat=c.get('coat'), size=c['size'], phase=0.7 * len(out))
         del d['r'], d['h']
         out.append(d)
+    # 넷이 쬐는 작은 불: 말할 때 얼굴과 몸짓이 보이게 화면 앞쪽에 둔다
+    out.append(prop('fire_pit', (-11.5, -1.9), 0, w=1.2, r=0.6, h=0.4, fire=True))   # 늘 피워 둔다: after가 붙은 물건에는 불이 안 켜진다
     return out
 
 
@@ -1929,6 +1931,8 @@ def preview(m, path_png, scale=4):
 #  · 「이야기」 동작은 앞(±55°, 4m 안)에 상대 사람이 있을 때만. 없으면 서서 쉬는 동작으로.
 SEAT_SNAP = 1.6
 SEATS = ('log_bench', 'st_ringseat')
+SEAT_OUT = {'log_bench': 0.3, 'st_ringseat': 0.4}
+SEAT_SINK = {'log_bench': 0.08, 'st_ringseat': 0.12}   # 앉은 동작의 엉덩이 밑이 0.44m → 0.52~0.55m 의자를 묻는 깊이
 
 
 def _bench_axis(b):
@@ -1981,7 +1985,10 @@ def settle_npcs(props):
         n = (-ax[1], ax[0])
         if n[0] * fd[0] + n[1] * fd[1] < 0:
             n = (-n[0], -n[1])
-        s['at'] = [round(seat[0], 2), round(seat[1], 2)]
+        # 앉은 동작은 엉덩이가 제자리보다 0.34m 뒤, 발이 0.09m 앞 → 발이 의자 앞으로 나오게 옮긴다(12-24, 다리가 돌 속에 묻혀 있었다)
+        b['sink'] = SEAT_SINK[b['m']]
+        out = SEAT_OUT[b['m']]
+        s['at'] = [round(seat[0] + n[0] * out, 2), round(seat[1] + n[1] * out, 2)]
         s['face'] = round(math.degrees(math.atan2(n[1], n[0])), 1)
         taken.append(seat)
     for s in people:

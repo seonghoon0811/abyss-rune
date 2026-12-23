@@ -158,7 +158,7 @@ def pasture(s):
                 s.put('st_windbreak', c, r.uniform(-20, 20), 1.0, 1.6), s.put('log_bench', (c[0], c[1] + 1.6), r.uniform(-20, 20))
     s.home((1030, 48), 186, 'herder', False)
     s.find('m_rem_past', 'remains', (1031, 40.6), '양치기의 지팡이', '양치기의 지팡이',
-           '지팡이에 칼금이 마흔둘. 그 밑으로 하나씩 지운 자국이 마흔하나. 마지막 금 옆에 이름이 새겨져 있다. 「몽실」.', look='signpost', yaw=20)
+           '지팡이에 칼금이 마흔둘. 그 밑으로 하나씩 지운 자국이 마흔하나. 마지막 금 옆에 이름이 새겨져 있다. 「몽실」.', look='crook', yaw=20)
     s.find('m_cache_past', 'cache', (1074, -24), '돌담 틈 치즈 단지', yaw=200, look='cellar')
     s.markers.append(dict(id='m_altar_past', type='reward', reward='rune_altar', at=[926.0, 48.0], name='룬 제단'))
 
@@ -190,7 +190,7 @@ def manor(s):
     s.markers.append(dict(id='m_named_manor', type='reward', reward='named', at=[x + 5, y + 10], name='네임드'))
     s.find('m_cache_manor', 'cache', o(20, -20.6), '침방 마루 밑의 함', yaw=20, look='cellar')
     s.find('m_rem_manor', 'remains', o(6.4, -19.6), '긴 상 위의 장부', '긴 상 위의 장부',
-           '「하인에게 석 달 치 품삯을 먼저 치름. 양은 목장에 풀어 둠. 대문은 잠그지 않음.」 맨 밑줄. 「성읍이 닫혔다는 말은 아이들에게 하지 말 것.」', look='signpost', yaw=30)
+           '「하인에게 석 달 치 품삯을 먼저 치름. 양은 목장에 풀어 둠. 대문은 잠그지 않음.」 맨 밑줄. 「성읍이 닫혔다는 말은 아이들에게 하지 말 것.」', look='ledger', yaw=30)
     s.find('m_rem_barn', 'remains', o(-21.6, 15.6), '곳간 문에 그은 금', '곳간 문에 그은 금', '아이 키를 잰 금이 다섯 줄. 이름은 셋. 가장 높은 금이 어른 허리에 못 미친다.', look='cellar', yaw=30)
 
 

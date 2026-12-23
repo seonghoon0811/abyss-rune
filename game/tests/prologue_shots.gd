@@ -74,8 +74,17 @@ func _run() -> void:
 	await _on("inn", "yura", "발자국")
 	await _go(Vector2(-499, -64))
 	await _shot("3_treads")
+	if w.player.class_id == "hunter":   # --class=로 켰을 때: 직업마다 다른 말
+		await _on("inn", "hero", "바퀴")
+		await _shot("3b_classhun")
+	elif w.player.class_id == "mage":
+		await _on("inn", "hero", "기름")
+		await _shot("3b_classmag")
 	await _go(Vector2(-435, -43))
-	await _on("dark", "gran", "줄 맞춰")
+	if w.player.class_id == "berserker":
+		await _on("dark", "hero", "왼발")
+	else:
+		await _on("dark", "gran", "줄 맞춰")
 	await _shot("4_march")
 	await _wait(5.0)
 	await _shot("4b_row")

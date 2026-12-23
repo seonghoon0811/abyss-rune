@@ -45,6 +45,9 @@ func _run(c: String, sd: int, rush: bool) -> void:
 	var downs := 0
 	var kills := 0
 	var fight := 0.0
+	var hit_at := 0.0   # 마지막으로 싸운 때 → 싸움이 끊긴 가장 긴 동안
+	var calm := 0.0
+	var calm_from := 0.0
 	var at_id := -1
 	var at_hp := 0.0
 	var at_t := 0.0
@@ -73,6 +76,10 @@ func _run(c: String, sd: int, rush: bool) -> void:
 			at_hp = foe.hp
 			at_t += w.dt
 			fight += w.dt
+			if w.time - hit_at > calm and hit_at > 0.0:
+				calm = w.time - hit_at
+				calm_from = hit_at
+			hit_at = w.time
 			if at_t > 6.0:
 				skip[foe.id] = w.time + 20.0   # 벽 너머: 잠깐 두고 간다
 			cmd.cursor = foe.pos
@@ -120,7 +127,7 @@ func _run(c: String, sd: int, rush: bool) -> void:
 				if e.targetable() and e.pos.distance_to(w.player.pos) < best:
 					best = e.pos.distance_to(w.player.pos)
 					goal = e.pos
-	print("%s 시드 %d · %.0f초(싸움 %.0f초) · 쓰러짐 %d · 가장 적은 생명 %.0f%% · 잡음 %d · 레벨 %d · %s · 말 %.0f초 %d줄" % [c, sd, w.time, fight, downs, low * 100.0, kills, w.player.level, ", ".join(times), talk, said.size()])
+	print("%s 시드 %d · %.0f초(싸움 %.0f초, 가장 길게 끊긴 싸움 %.0f초부터 %.0f초 동안) · 쓰러짐 %d · 가장 적은 생명 %.0f%% · 잡음 %d · 레벨 %d · %s · 말 %.0f초 %d줄" % [c, sd, w.time, fight, calm_from, calm, downs, low * 100.0, kills, w.player.level, ", ".join(times), talk, said.size()])
 	if _after > 0.0:
 		print("   깨어난 뒤 %.0f초: 잡음 %d · 자리 %s (%.0f, %.0f) · 레벨 %d · 살아 있음 %s" % [w.time - woke, kills - kills0, w.map.id, w.player.pos.x, w.player.pos.y, w.player.level, w.player.act != Player.Act.DOWN])
 	if _script:

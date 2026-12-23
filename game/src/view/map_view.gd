@@ -3366,7 +3366,7 @@ func _build_props_all() -> void:
 			continue
 		if fixed and model in ROADSIDE:
 			# 길가 이야기 소품(g1.3.6): 묶음으로(같은 모델은 조각 칸마다 그리기 1번). 사당은 앞 촛불 밑 빛 웅덩이
-			_place_batch(model, at, -1.0, kit.aabb(model).size.y, yaw, -0.02)
+			_place_batch(model, at, -1.0, kit.aabb(model).size.y, yaw, -0.02 - float(pr.get("sink", 0.0)))
 			if model == "wayside_shrine":
 				var front := at + Vector2(sin(yaw), cos(yaw)) * 0.55
 				_pools.append(Vector4(front.x, front.y, 2.4, 0.85))
@@ -3386,6 +3386,7 @@ func _build_props_all() -> void:
 			n.position.y = terrain.height_at(at) if terrain else 0.0
 		else:
 			n.position.y += prop_ground(model, at, w, yaw)
+		n.position.y -= float(pr.get("sink", 0.0))   # 사람이 앉은 의자를 앉은 키에 맞춰 묻는다(build_maps.settle_npcs)
 		add_child(n)
 		if model in ["fire_pit", "lv_torch"] or (model == "town_lamp" and pr.has("glow")):   # 제 불빛에 떨어지는 제 그림자: 화덕 돌, 횃불 쇠바구니(땅에 바퀴 무늬가 찍혔다)
 			for c: Node in n.find_children("*", "GeometryInstance3D", true, false):

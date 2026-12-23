@@ -317,6 +317,8 @@ RUINS = {
     "nm_millstone": 900, "nm_pot": 900, "nm_ledger": 1100, "nm_climber": 1000, "nm_crowpole": 900, "nm_gravestone": 1100, "nm_halo": 1500, "nm_wick": 1300, "nm_watchlamp": 1000, "nm_yoke": 1200, "nm_ember": 1400, "nm_quarry": 1300, "nm_urns26": 3400, "nm_t_mill": 700, "nm_t_ring": 1100, "nm_t_stone": 300, "nm_t_urn": 300, "nm_t_block": 400,
     "nm_h_crowpole": 500, "nm_h_ladle": 400, "nm_h_shovel": 400, "nm_h_lamppole": 500, "nm_h_lamp": 500,   # g1.3.405 손에 쥔 것
     # g1.3.231 드랄의 옥탑 · 들판 네임드 둘 · 촛농 사제
+    # g1.3.479 같은 몸을 쓰는 이름 있는 적 열하나의 등짐
+    "nm_scrap": 1600, "nm_plates": 3200, "nm_props": 600, "nm_scales": 600, "nm_planks": 500, "nm_bucket": 2600, "nm_standard": 2200, "nm_logs": 1100, "nm_collars": 3200, "nm_winder": 2400, "nm_shackles": 3000, "nm_horn": 1600, "nm_tally": 1400,
     "nm_glass": 700, "nm_debts": 1500, "nm_candles": 2600, "bw_cover_a": 1400, "bw_cover_b": 1700, "bw_cover_c": 1500, "bw_relay": 900,
     "ruin_wall_tall": 3800, "ruin_wall_half": 3200, "ruin_wall_mid": 1800, "ruin_wall_low": 1100, "ruin_wall_window": 3500,
          "ruin_corner": 2000, "ruin_tower": 16000, "rubble_a": 1400, "rubble_b": 1800, "ruin_beam": 400,

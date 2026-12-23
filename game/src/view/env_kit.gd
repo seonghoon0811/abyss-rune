@@ -70,6 +70,7 @@ const MATS := {
 	"ash_white": {"alb": 150, "tex": "ground_dirt", "uv": 0.5, "tint": Color(0.7, 0.69, 0.68), "sat": 0.03, "grime": 0.0, "fill": 0.06},
 	"ash_drift": {"shader": "ash_drift", "body": Color(0.52, 0.51, 0.5)},
 	"abbey_cloth": {"alb": 104, "tex": "canvas", "uv": 0.9, "tint": Color(0.47, 0.46, 0.45), "sat": 0.12, "fill": 0.08},
+	"scrap_rust": {"color": Color(0.28, 0.185, 0.135), "metal": 0.35, "rough": 0.68},   # g1.3.479 이름 있는 적이 진 녹슨 쇠판·톱니·고리
 	"abbey_gold": {"color": Color(0.34, 0.24, 0.12), "metal": 0.4, "rough": 0.5, "emit": Color(1.0, 0.56, 0.2), "energy": 0.32},
 	"ember_heart": {"color": Color(0.5, 0.26, 0.1), "emit": Color(1.0, 0.55, 0.2), "energy": 1.5},
 	"relay_glow": {"color": Color(0.44, 0.57, 0.22), "emit": Color(0.74, 0.95, 0.36), "energy": 1.4},   # g1.3.231 드랄 문짝의 보초 신호(CharacterModel.DRALL_SIGNAL)
@@ -224,13 +225,14 @@ const GROUND := {
 	"grass": {"alb": 105, "a": "ground_dirt", "b": "cliff_rock", "sa": 3.2, "sb": 7.0, "ta": Color(0.533, 0.526, 0.504),
 		"tb": Color(0.432, 0.446, 0.403), "mix": 0.3, "macro": 0.3, "sat": 0.38, "cover": 0.9, "lock": 1.0, "wet": 0.25, "deep": 1.5},
 	"farm": {"alb": 95, "a": "ground_farm", "b": "ground_dirt", "sa": 2.6, "sb": 3.2, "ta": Color(0.504, 0.49, 0.475),
-		"tb": Color(0.533, 0.518, 0.504), "mix": 0.3, "macro": 0.2, "sat": 0.3, "cover": 0.4, "cover_rim": 0.3, "lock": 1.0, "wet": 0.35, "deep": 1.6},
+		"tb": Color(0.533, 0.518, 0.504), "mix": 0.3, "macro": 0.2, "sat": 0.3, "cover": 0.4, "cover_rim": 0.3, "lock": 1.0, "wet": 0.35, "deep": 1.6, "crumb": 0.9},
 	"stone": {"alb": 115, "a": "stone_floor", "b": "ground_dirt", "sa": 3.4, "sb": 3.2, "ta": Color(0.518, 0.518, 0.533),
 		"tb": Color(0.533, 0.518, 0.504), "mix": 0.4, "macro": 0.22, "sat": 0.45, "cover": 0.18, "cover_rim": 0.5, "lock": 1.0, "wet": 0.35, "deep": 1.5},
-	"ash": {"alb": 110, "a": "ground_dirt", "b": "cliff_rock", "sa": 3.0, "sb": 7.0, "ta": Color(0.432, 0.418, 0.418),
-		"tb": Color(0.396, 0.382, 0.374), "mix": 0.45, "macro": 0.28, "sat": 0.22, "cover": 0.45, "cover_rim": 0.3, "lock": 1.0, "wet": 0.3, "deep": 1.5},
+	# 재 덮인 땅(12-24 다시): 절벽 바위 질감을 섞어 밭이 밝은 암반처럼 보였다 → 재와 잔돌이 앉은 어두운 흙
+	"ash": {"alb": 88, "a": "ground_dirt", "b": "ground_trail", "sa": 3.0, "sb": 4.3, "ta": Color(0.4, 0.388, 0.386),
+		"tb": Color(0.43, 0.42, 0.416), "mix": 0.42, "macro": 0.34, "sat": 0.2, "cover": 0.45, "cover_rim": 0.3, "lock": 1.0, "wet": 0.3, "deep": 1.5, "crumb": 0.7},
 	"char": {"alb": 62, "a": "ground_dirt", "b": "ground_trail", "sa": 2.6, "sb": 3.4, "ta": Color(0.21, 0.2, 0.195),
-		"tb": Color(0.33, 0.315, 0.305), "mix": 0.42, "macro": 0.5, "sat": 0.12, "cover": 0.0},   # 불 놓은 밭: 검게 탄 흙에 재가 얼룩진다
+		"tb": Color(0.33, 0.315, 0.305), "mix": 0.42, "macro": 0.5, "sat": 0.12, "cover": 0.0, "crumb": 1.5},   # 불 놓은 밭: 검게 탄 흙에 재가 얼룩진다
 	"trail": {"alb": 115, "a": "ground_trail", "b": "ground_dirt", "sa": 3.0, "sb": 3.2, "ta": Color(0.49, 0.468, 0.446),
 		"tb": Color(0.533, 0.518, 0.504), "mix": 0.3, "macro": 0.2, "sat": 0.4, "cover": 0.04, "cover_rim": 0.75, "lock": 1.0, "wet": 0.4, "deep": 1.6},
 	# 큰길 바닥 = 포장 돌(MapView._build_paving) 아래·갓길의 다진 흙(g1.2.5: 질감 띠 대신 돌을 깐 길)
@@ -438,6 +440,7 @@ func ground(look: String, part := "edge") -> ShaderMaterial:
 	m.set_shader_parameter("saturation", sat_k(g.get("sat", 1.0)))
 	m.set_shader_parameter("glow", float(g.get("glow", 0.0)))
 	m.set_shader_parameter("lock", float(g.get("lock", 0.0)))
+	m.set_shader_parameter("edge_crumb", float(g.get("crumb", 0.0)))
 	m.set_shader_parameter("wet", float(g.get("wet", 0.0)))
 	m.set_shader_parameter("normal_depth", float(g.get("deep", 1.0)))
 	_ground[key] = m

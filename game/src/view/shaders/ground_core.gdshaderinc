@@ -22,6 +22,7 @@ uniform float roughness = 0.9;
 uniform float saturation = 1.0;   // 0 = 회색, 1 = 원래 색
 uniform float edge_noise = 0.55;  // 가장자리 흔들림 세기
 uniform float edge_size = 7.0;    // 가장자리 굽이 크기(m)
+uniform float edge_crumb = 0.0;   // 경계가 흙덩이·부스러기로 흩어지는 폭(0 = 한 줄로 잘림). 탄 밭·갈던 땅은 자로 자른 듯 끝나지 않는다(12-24)
 // g1.3.264 큰길 둘레: 덮개(풀)가 늘어나는 가장자리 구간(edge 값)과 맨땅에 까는 자갈 양 — 돌길 바로 옆이 풀 융단이던 것(12-22)
 uniform float rim_lo = 0.55;
 uniform float rim_hi = 0.95;
@@ -69,11 +70,16 @@ void fragment() {
 		float wob = texture(noise_rg, wxz / (edge_size * 8.0)).g - 0.5;
 		float grain = texture(noise_rg, wxz / 9.0).r - 0.5;
 		float e = edge + wob * edge_noise * 2.0 + grain * edge_noise * 0.7;
+		if (edge_crumb > 0.0) {
+			mat2 tilt = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8));
+			float clod = texture(noise_rg, wxz / 1.7).r * 0.45 + texture(noise_rg, tilt * wxz / 0.61).r * 0.35 + hash21(floor(wxz * 22.0)) * 0.2;
+			e += (clod - 0.5) * edge_crumb;
+		}
 		if (e < 0.5) {
 			discard;
 		}
 		// 경계 바로 안쪽을 조금 어둡게: 닳은 길 가장자리·흙이 덮인 턱처럼 보여 '칠한 띠' 느낌이 줄어든다
-		rim = mix(0.78, 1.0, smoothstep(0.5, 0.66, e));
+		rim = mix(edge_crumb > 0.0 ? 0.94 : 0.78, 1.0, smoothstep(0.5, 0.66, e));
 	}
 #endif
 	vec2 uva = wxz / scale_a;

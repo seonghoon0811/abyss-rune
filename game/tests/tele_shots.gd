@@ -35,6 +35,8 @@ func _run() -> void:
 	print("시작 %.0f초" % (Time.get_ticks_msec() / 1000.0))
 	(_main.get("router") as InputRouter).override_cmd = _cmd
 	_world = _main.get("world")
+	if str(_opt["level"]) != "":   # 그 레벨의 장비와 등불(레벨 1이면 높은 곳에서 등불이 줄어 어둡게 찍힌다)
+		preload("res://tests/balance_arena.gd").dress(_world, int(str(_opt["level"])))
 	if str(_opt["map"]) != "":
 		_world.load_map(str(_opt["map"]))
 		for i in 30:   # 지도 바뀜 소식이 화면에 닿을 때까지

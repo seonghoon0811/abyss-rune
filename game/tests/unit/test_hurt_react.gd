@@ -29,13 +29,17 @@ func _run(w: World, cmd: PlayerCmd, seconds: float) -> Array[Dictionary]:
 	return evs
 
 
-func test_off_by_default() -> void:
+## g1.3.400부터 기본값으로 켬(본판 사람 손 봇으로 잼 — 묶인 시간 싸움의 4% 아래).
+func test_on_by_default() -> void:
 	var w := World.new(default_data(), 1, "test_open")
 	var p := w.player
 	p.last_hit = p.hp_max * 0.5
-	eq(p.hurt_react("elite", "", p.pos + Vector2(2, 0)), "", "기본값: 비틀거림 꺼짐")
-	eq(p.hurt_react("boss", "slam", p.pos + Vector2(2, 0), "smash"), "", "기본값: 넘어짐 꺼짐")
-	eq(p.held_kind, "", "묶이지 않음")
+	eq(p.hurt_react("elite", "", p.pos + Vector2(2, 0)), "stagger", "기본값: 정예의 큰 한 방에 비틀거림")
+	eq(p.held_kind, "stagger", "비틀거리는 동안 묶임")
+	var w2 := World.new(default_data(), 1, "test_open")
+	var p2 := w2.player
+	eq(p2.hurt_react("boss", "slam", p2.pos + Vector2(2, 0), "smash"), "knock", "기본값: 보스 찍기에 넘어짐")
+	eq(p2.hurt_react("normal", "", p2.pos + Vector2(2, 0)), "", "보통 적은 묶지 않음")
 
 
 func test_stagger() -> void:
@@ -58,9 +62,11 @@ func test_stagger() -> void:
 	eq(p.held_kind, "", "0.4초 뒤 풀림")
 	check(p.pos.distance_to(start) > 0.1, "풀리면 다시 걸어감")
 	p.last_hit = p.hp_max * 0.3
-	eq(p.hurt_react("boss", "", from), "", "2초 안엔 다시 안 비틀거림")
+	eq(p.hurt_react("boss", "", from), "", "4초 안엔 다시 안 비틀거림(g1.3.401 again 2 → 4)")
 	_run(w, _cmd(p.pos), 2.0)
-	eq(p.hurt_react("named", "", from), "stagger", "2초 뒤엔 다시")
+	eq(p.hurt_react("boss", "", from), "", "2초 뒤에도 아직")
+	_run(w, _cmd(p.pos), 2.0)
+	eq(p.hurt_react("named", "", from), "stagger", "4초 뒤엔 다시")
 
 
 func test_stagger_breaks_skill() -> void:
@@ -71,9 +77,36 @@ func test_stagger_breaks_skill() -> void:
 	c.presses[&"skill_q"] = true
 	_run(w, c, 0.1)
 	eq(p.act, Player.Act.SKILL, "기술을 쓰는 중")
-	p.last_hit = p.hp_max * 0.2
-	eq(p.hurt_react("elite", "", p.pos + Vector2(1, 0)), "stagger", "비틀거림")
+	p.last_hit = p.hp_max * 0.3
+	eq(p.hurt_react("elite", "", p.pos + Vector2(1, 0)), "", "기술을 쓰는 동안은 안 비틀거림(g1.3.401 skill_armor, 기획서 스레드 12-24)")
+	eq(p.act, Player.Act.SKILL, "하던 기술이 그대로")
+	eq(p.hurt_react("boss", "slam", p.pos + Vector2(1, 0), "smash"), "", "넘어짐 규칙이 꺼져 있으면 안 넘어짐")
+	(p._hurt_cfg["stagger"] as Dictionary)["skill_armor"] = false
+	eq(p.hurt_react("elite", "", p.pos + Vector2(1, 0)), "stagger", "skill_armor를 끄면 비틀거림")
 	eq(p.act, Player.Act.FREE, "하던 기술이 끊김")
+
+
+## 넘어짐은 기술 중에도 그대로(예고가 있는 큰 공격 — 피할 까닭이 남아야 함).
+func test_knock_during_skill() -> void:
+	var w := _world(true, true)
+	var p := w.player
+	p.rune = p.rune_max
+	var c := _cmd(p.pos + Vector2(4, 0))
+	c.presses[&"skill_q"] = true
+	_run(w, c, 0.1)
+	eq(p.act, Player.Act.SKILL, "기술을 쓰는 중")
+	eq(p.hurt_react("boss", "slam", p.pos + Vector2(1, 0), "smash"), "knock", "기술 중에도 보스 찍기에 넘어짐")
+
+
+## 길잡이·점등사는 최대 생명 20%부터 비틀(g1.3.401 frac_class — 생명이 적어 15%면 서툰 손 한 판 23번).
+func test_frac_class() -> void:
+	var w := _world(true, false)
+	var p := w.player
+	p.class_id = "hunter"
+	p.last_hit = p.hp_max * 0.18
+	eq(p.hurt_react("elite", "", p.pos + Vector2(2, 0)), "", "길잡이는 18%에 안 비틀거림")
+	p.last_hit = p.hp_max * 0.21
+	eq(p.hurt_react("elite", "", p.pos + Vector2(2, 0)), "stagger", "길잡이는 20% 넘게 치면 비틀거림")
 
 
 func test_knock_rules() -> void:
@@ -131,7 +164,7 @@ func test_world_order_knocks() -> void:
 	w.step(_cmd(p.pos))
 	w.events.drain()
 	var o := {"shape": "circle", "center": p.pos, "dir": Vector2.LEFT, "r": 2.5, "dmg": 10.0, "fx": "slam", "move": "smash", "delay": 0.0,
-		"linger": 0.0, "push": 0.0, "pull": 0.0}
+		"linger": 0.0, "push": 0.0}
 	w._resolve_order(e.id, o)
 	var evs := w.events.drain()
 	eq(p.held_kind, "knock", "보스 내려찍기 판정에 맞으면 넘어짐")
