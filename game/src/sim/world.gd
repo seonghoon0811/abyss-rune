@@ -3370,7 +3370,7 @@ func strike_area(p: Dictionary, origin: Vector2, dir: Vector2, src: String, key:
 		if died:
 			killed += 1
 			dead_at.append(e.pos)
-			if src == "skill":
+			if src == "skill" or src == "device":
 				mods.on_kill(e, key)
 				if p.get("kill_split") is Dictionary:
 					_kill_split(p["kill_split"], e.pos, hdir, key)
