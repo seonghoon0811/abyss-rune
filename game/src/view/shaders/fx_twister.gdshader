@@ -21,6 +21,8 @@ uniform float fine = 1.0;    // 가닥 굵기(클수록 가늚)
 uniform float seed = 0.0;
 uniform float base = 0.0;   // 땅에 붙은 밑동을 빽빽하게(벽) — 발톱처럼 갈라져 뜨지 않게
 uniform float heat = 1.0;    // 심의 뜨거움(겉 겹은 낮게)
+uniform float ink = 0.0;     // 1 = 빛을 삼키는 검은 가닥(암흑 각인)
+uniform float tear = 0.45;   // 이 몫부터 끝이 찢긴다
 uniform vec3 tint = vec3(1.0, 0.5, 0.13);
 varying float v_f;
 
@@ -46,7 +48,7 @@ void fragment() {
 	float n3 = textureLod(noise3, vec3(w * k * 5.0, s * 2.1, seed + 0.77), 0.0).g;
 	float n = n1 * 0.42 + n2 * 0.34 + n3 * 0.24;
 	float strand = pow(clamp(1.0 - abs(n2 * 0.55 + n3 * 0.45 - 0.5) * 2.2, 0.0, 1.0), 7.0);
-	float tip = smoothstep(0.45, 1.0, h);
+	float tip = smoothstep(tear, 1.0, h);
 	float eat = 0.4 + thin + 0.42 * tip * tip + (1.0 - smoothstep(0.0, 0.05, h)) * 0.4 * (1.0 - step(0.01, base)) - base * exp(-h * 3.2) + (1.0 - clamp(gain, 0.0, 1.0)) * 0.5;
 	float left = smoothstep(eat - 0.01, eat + 0.05, n);
 	float deepin = smoothstep(eat + 0.02, eat + 0.26, n);
@@ -58,10 +60,11 @@ void fragment() {
 	c = mix(c, tint * vec3(1.25, 0.95, 0.8), smoothstep(0.12, 0.46, t));
 	c = mix(c, tint * 1.2 + white * 0.7, smoothstep(0.48, 0.82, t));
 	c = mix(c, white * 2.6, smoothstep(0.85, 1.35, t));
+	c = mix(c, tint * tint * 0.03 + tint * pow(strand, 3.0) * 0.3 * (1.0 - h * 0.6), ink);
 	float web = strand * smoothstep(eat - 0.2, eat - 0.02, n) * 0.7;
 	float on = max(left, web);
 	ALBEDO = fx_space(c * on);
-	ALPHA = clamp(left * 0.62 + web * 0.2, 0.0, 0.85);
+	ALPHA = clamp(left * mix(0.62, 0.95, ink) + web * 0.2, 0.0, mix(0.85, 0.97, ink));
 #if CURRENT_RENDERER != RENDERER_COMPATIBILITY
 	PREMUL_ALPHA_FACTOR = 1.0;
 #endif

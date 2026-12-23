@@ -36,6 +36,7 @@ var vfx: VfxKit                       ## 타격 번쩍·불티 줄·잔상 띠·
 var class_fx: ClassFx                  ## 길잡이·점등사 화살·탄·바닥 빛·표식·등불막(g1.3.114)
 var glyph_fx: RuneGlyphFx              ## 룬 문자 쓰기·새겨짐·남음(g1.3.125, 기준서 v3)
 var form_fx: FormFx                    ## 「다른 기술」이 된 변화의 모습(회오리를 떼어 보냄·하늘 칼·화살비…)
+var staff_fx: StaffFx                  ## 점등사 기술의 모습(얼음 파도·어둠·태양의 창·등불·도약·탑)
 var rune_fx: RuneFx                    ## 룬과 엮은 기술 이펙트: 연쇄 번개·폭발 불덩이·타는 땅
 var mod_fx: ModFx                      ## 기술 진화·룬 변화 이펙트·적 상태(g1.3.202)
 var morc: MorcView                     ## 모르크 싸움의 물건(사슬 채찍·투구, g1.3.243)
@@ -125,6 +126,10 @@ func setup(w: World) -> void:
 	form_fx = FormFx.new()
 	add_child(form_fx)
 	form_fx.setup(world, player_view, rune_fx)
+	staff_fx = StaffFx.new()
+	add_child(staff_fx)
+	staff_fx.setup(world, player_view, rune_fx, form_fx)
+	class_fx.staff_fx = staff_fx
 	law_view = DeepLawView.new()
 	law_view.fx = fx
 	law_view.vfx = vfx
@@ -197,6 +202,7 @@ func rebuild_player() -> void:
 	mod_fx.player_view = player_view
 	rune_fx.player_view = player_view
 	form_fx.player_view = player_view
+	staff_fx.player_view = player_view
 	fx.tele.clear_all()
 	law_view.clear_all()
 	reach_fx.clear_all()
@@ -206,6 +212,7 @@ func rebuild_player() -> void:
 	mod_fx.clear_all()
 	rune_fx.clear_all()
 	form_fx.clear_all()
+	staff_fx.clear_all()
 	breath_fx.actor = player_view
 	breath_fx.clear_all()
 	old.queue_free()
@@ -433,6 +440,7 @@ func rehearse(progress: Callable, foes := true) -> void:
 	mod_fx.clear_all()
 	rune_fx.clear_all()
 	form_fx.clear_all()
+	staff_fx.clear_all()
 	breath_fx.clear_all()
 	law_view.clear_all()
 	enemy_shots.clear_all()
@@ -497,6 +505,7 @@ func _swap_world(w: World) -> void:
 	mod_fx.world = w
 	rune_fx.world = w
 	form_fx.world = w
+	staff_fx.world = w
 
 
 ## 연습 상대: 모든 적 종류 하나씩 + 정예·네임드·보스(기술 예고 모양까지). 주인공 앞 둘레에 세운다.
@@ -556,6 +565,7 @@ func apply_graphics() -> void:
 	if rune_fx != null:
 		rune_fx.quality = graphics.fx_quality()
 		form_fx.quality = graphics.fx_quality()
+		staff_fx.quality = graphics.fx_quality()
 	_light_check = 0.0
 
 
@@ -586,6 +596,9 @@ func on_events(list: Array[Dictionary]) -> void:
 	for e in list:
 		if form_fx.on_event(e):
 			e["form_drawn"] = true   # 기술이 통째로 바뀌었으니 바탕 기술의 모습은 그리지 않는다
+			e["rune_drawn"] = true
+		elif staff_fx.on_event(e):
+			e["form_drawn"] = true
 			e["rune_drawn"] = true
 		elif rune_fx.on_event(e):
 			e["rune_drawn"] = true   # 룬 모습으로 그렸으니 옛 고리·금빛 호는 그리지 않는다
@@ -621,6 +634,7 @@ func on_events(list: Array[Dictionary]) -> void:
 				mod_fx.clear_all()
 				rune_fx.clear_all()
 				form_fx.clear_all()
+				staff_fx.clear_all()
 				loot_view.terrain_h = Callable(map_view.terrain, "height_at") if map_view != null and map_view.terrain != null else Callable()
 			&"recall_done", &"portal_used":
 				_on_recall_arrive()
@@ -958,6 +972,15 @@ func _hit_color(e: Dictionary) -> Color:
 		"hunter":
 			return Color(1.0, 0.82, 0.45)
 		"mage":
+			match str((world.player.skills.get(StringName(k), {}) as Dictionary).get("id", "")):
+				"byeorak":
+					return RuneFx.BOLT_L
+				"sareoreum", "doenseori":
+					return StaffFx.ICE_L
+				"geuneul":
+					return Color(0.6, 0.5, 0.9)
+				"haetgwi", "bandi", "deungdae":
+					return StaffFx.SUN_L
 			return Color(0.6, 0.85, 1.0) if k == "skill_q" or k == "skill_r" else Color(1.0, 0.6, 0.25)
 	return Color(1.0, 0.55, 0.22)
 
@@ -1212,6 +1235,7 @@ func render(alpha: float) -> void:
 	mod_fx.render(alpha)
 	rune_fx.render(_dt)
 	form_fx.render(_dt)
+	staff_fx.render(_dt)
 	HitchLog.add(&"이펙트", te)
 	te = Time.get_ticks_usec()
 	loot_view.hovered = hovered_loot
