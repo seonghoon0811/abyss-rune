@@ -419,7 +419,7 @@ else:
         l.new(f1.outputs[0], cl.inputs[0])
         pw = n.new('ShaderNodeMath'); pw.operation = 'POWER'; pw.inputs[1].default_value = 2.2
         l.new(cl.outputs[0], pw.inputs[0])
-        st = n.new('ShaderNodeMath'); st.operation = 'MULTIPLY'; st.inputs[1].default_value = float(kv.get('HE', 4.0)) * 4.0 * lit
+        st = n.new('ShaderNodeMath'); st.operation = 'MULTIPLY'; st.inputs[1].default_value = float(kv.get('HE', 3.0)) * 4.0 * lit
         l.new(pw.outputs[0], st.inputs[0])
         bp = n.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.6; l.new(hm.outputs['Result'], bp.inputs['Height'])
         l.new(bp.outputs[0], bs.inputs['Normal'])
@@ -479,7 +479,7 @@ else:
         st = n.new('ShaderNodeFloatCurve'); l.new(t.outputs['Result'], st.inputs['Value'])
         cv = st.mapping.curves[0]; cv.points[0].location = (0, 1); cv.points[1].location = (1, 0.0)
         cv.points.new(0.35, 0.35); cv.points.new(0.7, 0.06); st.mapping.update()
-        sm = n.new('ShaderNodeMath'); sm.operation = 'MULTIPLY'; sm.inputs[1].default_value = float(kv.get('CRKE', 4.0)) * lit
+        sm = n.new('ShaderNodeMath'); sm.operation = 'MULTIPLY'; sm.inputs[1].default_value = float(kv.get('CRKE', 1.6)) * lit
         l.new(st.outputs['Value'], sm.inputs[0])
         l.new(ramp.outputs['Color'], bs.inputs['Emission Color']); l.new(sm.outputs[0], bs.inputs['Emission Strength'])
         l.new(bs.outputs[0], out.inputs[0]); return m
@@ -538,11 +538,11 @@ else:
     for i, ob in enumerate(plates):
         lift = rng.uniform(0.03, 0.055) + 0.05 * max(0.0, cs[i].dot(burst_dir)) ** 2
         ang = rng.uniform(-0.08, 0.08)
-        if i == bi: lift, ang = float(kv.get('BLIFT', 0.2)), float(kv.get('BANG', 0.75))
+        if i == bi: lift, ang = float(kv.get('BLIFT', 0.3)), float(kv.get('BANG', 1.0))
         ck = cs[i] * R_CR
         mv = cs[i] * lift
         if i == bi:   # 뚜껑처럼 위로 젖혀져 날아가 속이 카메라 쪽으로 드러남
-            mv = (cs[i] * 0.45 + Vector((0, 0, 1)) + _t1 * float(kv.get('BSIDE', 0.0))).normalized() * lift
+            mv = (cs[i] * 0.45 + Vector((0, 0, 1)) + _t1 * float(kv.get('BSIDE', 0.9))).normalized() * lift
         ob.matrix_world = Matrix.Translation(mv) @ Matrix.Translation(ck) @ Matrix.Rotation(ang, 4, ax_of(cs[i])) @ Matrix.Translation(-ck)
     # 터져 나간 칸의 조각들: 속 쪽 면이 아직 달아오른 작은 딱지 덩이
     tb = burst_dir.cross(Vector((0, 0, 1))).normalized(); tc2 = burst_dir.cross(tb).normalized()
