@@ -142,7 +142,7 @@ const STOPS := {
 }
 const STOP_MIN_RUN := 0.3   ## 이만큼(초) 넘게 달렸을 때만 멈춤 동작(잠깐 움찔한 이동은 바로 서기)
 ## 대검을 든 채라도 왼손을 손잡이에서 떼는 동작(구르기·쓰러짐·줍기·물약 등). 나머지는 두 손으로 쥔다(GripIK).
-const ONE_HAND := ["x_recall_l", "x_recall_r", "x_recall_m", "x_getup", "b_whirl", "b_exec", "roll", "death_a", "death_b", "chest_open", "consume", "knockback", "hit_chest", "hit_head",
+const ONE_HAND := ["x_recall_l", "x_recall_r", "x_recall_m", "x_getup", "b_whirl", "b_whirl_run", "b_exec", "roll", "death_a", "death_b", "chest_open", "consume", "knockback", "hit_chest", "hit_head",
 	"dodge_left", "dodge_right", "bow_aim", "bow_notch", "bow_shoot", "z_bite", "z_idle", "z_run", "z_scratch",
 	"z_spawn", "z_walk", "idle", "jog", "sprint", "h_idle", "h_walk", "h_run", "l_idle", "l_walk", "l_run",
 	"h_stop_l", "h_stop_r", "l_stop_l", "l_stop_r"]
@@ -198,7 +198,6 @@ var _rune_e0 := 1.0
 var glow_req := 0.0          ## 칼 룬 빛 세기 요청(작가 동작 스킬 — 룬 해방 등, ActorView가 정함)
 var motion_name := ""       ## 지금 열쇠 자세 동작(없으면 "")
 var _rig_goal := 0.0
-var whirl := 0.0              ## 몸째 도는 각(라디안) — 회오리 기술(ActorView._tick_whirl)이 정함, 열쇠 자세 spin에 더함(12-23)
 var _rig_speed := 1.0
 var _rig_blend := 0.1
 var cloak: SpringBoneSimulator3D
@@ -2307,7 +2306,7 @@ func _tick_rig(delta: float) -> void:
 	blade_glow = maxf(blade_glow, glow_req)   # 작가 동작 스킬(g1.3.128)은 ActorView가 정한다
 	if _rune_mat != null:
 		_rune_mat.emission_energy_multiplier = _rune_e0 * (1.0 + 2.6 * blade_glow)
-	_model.rotation.y = PI * 0.5 + spin + whirl
+	_model.rotation.y = PI * 0.5 + spin
 	_model.position.y = lift
 
 
