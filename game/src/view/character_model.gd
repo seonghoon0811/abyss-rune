@@ -35,7 +35,7 @@ const LIFE_MOVES := "res://assets/characters/life_moves.glb"
 const BEAST_VARIANTS := ["night_beast", "hound", "chain_hound", "beast_alpha", "rift_beast", "crystal_predator"]
 ## 새로 빚은 짐승(tools/assets/beast_kit.py)의 눈구멍 자리: 머리 뼈에서 [앞, 위, 옆] ÷ 몸길이(엉덩이~머리). 표에 없는 몸 = 옛 여우 머리
 const BEAST_EYES := {"night_beast": [0.112, 0.004, 0.043], "hound": [0.112, 0.004, 0.041], "chain_hound": [0.112, 0.004, 0.047],
-	"beast_alpha": [0.112, 0.004, 0.046], "rift_beast": [0.112, 0.004, 0.043]}
+	"beast_alpha": [0.112, 0.004, 0.046], "rift_beast": [0.112, 0.004, 0.043], "crystal_predator": [0.114, 0.004, 0.047]}
 ## 새 몸 틀(g1.3.129): 몸·뼈대·동작이 glb 하나에 든 몸 — ⑥ 고대 기계(파수병·룬 핵 드론·공명 기계·파수 거상),
 ## ⑦ 결정·그림자 덩어리(공명체·균열의 어미). tools/assets/creature_kit.py가 Blender로 짓고 동작까지 굽는다.
 ## 동작 이름은 감염자와 같은 이름(z_idle·z_walk·z_run·hit_chest·death_a·death_b) + 몸마다 공격(atk_*)·기술(skill_*).
@@ -459,7 +459,7 @@ func _tune_creature_mats() -> void:
 				mi.set_surface_override_material(i, _beast_mat)
 			elif nm.begins_with("fur_"):
 				mi.set_surface_override_material(i, _variant_fur(nm))
-			elif nm == "beast_hide" or nm == "beast_tuft":
+			elif nm in ["beast_hide", "beast_tuft", "beast_chitin"]:
 				mi.set_surface_override_material(i, _hide_mat(nm))
 			elif PART_MATS.has(nm):
 				mi.set_surface_override_material(i, _part_mat(nm))
@@ -483,12 +483,12 @@ static func _hide_mat(nm: String) -> StandardMaterial3D:
 		m.rim_enabled = true
 		m.rim = 0.55
 		m.rim_tint = 0.4
-		m.roughness = 0.72 if nm == "beast_hide" else 0.95
-		m.metallic_specular = 0.35 if nm == "beast_hide" else 0.15
-		if nm == "beast_hide":
+		m.roughness = {"beast_hide": 0.72, "beast_chitin": 0.46}.get(nm, 0.95)   # chitin = 굳은 껍질(균열의 어미): 젖은 듯 윤이 난다
+		m.metallic_specular = {"beast_hide": 0.35, "beast_chitin": 0.5}.get(nm, 0.15)
+		if nm != "beast_tuft":
 			m.normal_enabled = true
 			m.normal_texture = load(BEAST_DIR + "hide_nor.png")
-			m.normal_scale = 0.9
+			m.normal_scale = 0.9 if nm == "beast_hide" else 0.45
 		else:
 			m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		_fur_mats[nm] = m

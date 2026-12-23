@@ -162,9 +162,13 @@ func build_steps(m: MapDef, grid: NavGrid) -> Array[Callable]:
 		halls.prepare(m)
 		add_child(halls)
 	_fires.clear()
+	_trod.clear()
 	for pr: Dictionary in m.props:
 		if str(pr.get("m", "")) == "fire_pit" and bool(pr.get("fire", false)):
 			_fires.append(MapDef.marker_pos(pr))
+		var way: Array = pr["carry"] if pr.has("carry") else (pr["water"] as Array).slice(2) if pr.has("water") else []
+		if not way.is_empty():
+			_trod.append(Vector4(float(pr["at"][0]), float(pr["at"][1]), float(way[0]), float(way[1])))
 	return [_build_inside, _build_void, _build_distance, _step_floor, _step_paving, _build_terrain, _build_edges, _build_blocks,
 		_step_halls, _step_roads, _step_props, _step_scatter, _step_marks, _build_dark, _build_glow_mist, _seal_edges, _flush_batches, _build_candles]
 
@@ -237,7 +241,7 @@ func _start_side() -> void:
 		_side.halls = halls
 		_side.cam_dir = cam_dir
 		_side._vr.seed = hash(map.id) + 356
-		for key: String in ["_dist", "_dist_origin", "_dist_w", "_dist_h", "_cover_w", "_in_look", "_looks", "_inside", "_in_origin", "_in_w", "_in_h", "_fires"]:
+		for key: String in ["_dist", "_dist_origin", "_dist_w", "_dist_h", "_cover_w", "_in_look", "_looks", "_inside", "_in_origin", "_in_w", "_in_h", "_fires", "_trod"]:
 			_side.set(key, get(key))
 		for model: String in SCATTER_MODELS + ROCKS_LO:
 			_side.kit.borrow(kit, model)
@@ -1992,6 +1996,8 @@ func _cover_nodes(node: Node, xf: Transform3D) -> void:
 
 ## 모델 하나를 MultiMesh 묶음에 넣는다. wid = 가로 크기(m, -1이면 hgt 비율로), hgt = 높이(m, -1이면 wid 비율로).
 ## shadow: 해 그림자를 드리우나. 낮은 것(1m 밑)·걷는 곳에서 먼 것은 끈다 — 그림자 그리기 비용(g1.1.8 측정 25%)을 줄인다.
+var _trod: Array[Vector4] = []   ## 일하는 사람이 늘 오가는 두 자리(x, y, x, y): 밟혀서 둘레 TROD_BARE 안에는 풀이 없다
+const TROD_BARE := 1.7
 var _fires: Array[Vector2] = []   ## 타는 모닥불 자리: 둘레 FIRE_BARE 안에는 풀이 없다
 const FIRE_BARE := 4.2
 
@@ -2018,6 +2024,10 @@ func _place_batch(model: String, p: Vector2, wid: float, hgt: float, yaw: float,
 				return
 	if _trodden(p):
 		return
+	if not _trod.is_empty() and model.begins_with("grass_"):
+		for w in _trod:
+			if Geometry2D.get_closest_point_to_segment(p, Vector2(w.x, w.y), Vector2(w.z, w.w)).distance_squared_to(p) < TROD_BARE * TROD_BARE:
+				return
 	var bb := kit.aabb(model)
 	var base_w := maxf(bb.size.x, bb.size.z)
 	var sx := wid / base_w if wid > 0.0 else hgt / bb.size.y
@@ -3535,6 +3545,8 @@ func _npc(pr: Dictionary) -> void:
 		work.add(npcs.size() - 1, pr)
 	if pr.has("rounds"):
 		rounds.add(npcs.size() - 1, pr)
+	if pr.has("water"):
+		wells.add(npcs.size() - 1, pr)
 
 
 var _loops: Dictionary = {}   ## 사람 번호 → [가운데 x, y, 반지름, 빠르기, 시작 각](둘레를 도는 아이, g1.3.202)
@@ -3627,6 +3639,7 @@ static func _low(clip: String) -> bool:
 # ------------------------------------------------------------------ 반응(NpcReact)이 묻는 것
 var react := NpcReact.new(self)
 var work := NpcWork.new(self)
+var wells := NpcWell.new(self)
 var rounds := NpcRounds.new(self)
 
 
@@ -3641,7 +3654,7 @@ func base_of(i: int) -> String:
 ## 자리를 뜨면 안 되는 사람: 말을 걸 수 있거나, 이야기로 움직이거나, 손에 든 것이 있거나, 걸터앉은 사람.
 func pinned(i: int) -> bool:
 	var pr := _npc_src[i]
-	for key: String in ["talk", "after", "until", "group", "walks", "who", "set", "hold", "carry"]:
+	for key: String in ["talk", "after", "until", "group", "walks", "who", "set", "hold", "carry", "water"]:
 		if str(pr.get(key, "")) != "":
 			return true
 	return LifeMoves.posture(base_of(i)) == "chair"
@@ -3851,7 +3864,7 @@ func tick_npcs(focus: Vector3) -> void:
 		var routine := _npc_routine[i]
 		if near and react.tick(i, Vector2(focus.x, focus.z), now, clampf(get_process_delta_time(), 0.0, 0.05)):
 			continue
-		if not near or i == _talk_i or i == _talk_back or work.tick(i, clampf(get_process_delta_time(), 0.0, 0.05)) or rounds.tick(i, clampf(get_process_delta_time(), 0.0, 0.05)) or _stroll(i, clampf(get_process_delta_time(), 0.0, 0.05)) or routine.size() < 2:
+		if not near or i == _talk_i or i == _talk_back or work.tick(i, clampf(get_process_delta_time(), 0.0, 0.05)) or wells.tick(i, clampf(get_process_delta_time(), 0.0, 0.05)) or rounds.tick(i, clampf(get_process_delta_time(), 0.0, 0.05)) or _stroll(i, clampf(get_process_delta_time(), 0.0, 0.05)) or routine.size() < 2:
 			continue
 		if _npc_next[i] <= 0.0:
 			_npc_next[i] = now + _npc_rng.randf_range(4.0, 12.0)
@@ -3872,6 +3885,7 @@ func tick_npcs(focus: Vector3) -> void:
 			hold = a.length - 0.5   # 한 번짜리 동작은 끝나기 조금 전에 바탕으로
 		_npc_next[i] = now + hold
 	work.tick_boxes()
+	wells.tick_pails()
 	var adt := minf(get_process_delta_time(), 0.05)   # 까마귀가 날아가는 거리는 실제 프레임 시간으로
 	for an: CampAnimal in animals:
 		var near_a := an.position.distance_squared_to(focus) < 36.0 * 36.0
@@ -4065,7 +4079,7 @@ func _stroll_plan(i: int) -> Dictionary:
 	var n := LifeMoves.seed_of(pr)
 	if nav == null or n % 100 >= STROLL_SHARE or not str(pr.get("anim", "idle")) in ["idle", "look_around", "fold_arms", "talk", "tired"]:
 		return {}
-	for key: String in ["talk", "after", "until", "group", "loop", "walks", "who", "set", "hold", "carry", "rounds"]:
+	for key: String in ["talk", "after", "until", "group", "loop", "walks", "who", "set", "hold", "carry", "rounds", "water"]:
 		if str(pr.get(key, "")) != "":
 			return {}
 	var home := Vector2(npcs[i].position.x, npcs[i].position.z)

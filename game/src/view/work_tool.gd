@@ -209,6 +209,13 @@ func _build_one(wood: Material, iron: Material) -> void:
 		_add(_rod(0.007, 0.007, 0.13, 4), iron, Vector3(0, -0.045, s * 0.045), Basis(Vector3.RIGHT, s * deg_to_rad(44.0)))
 	_add(_rod(0.012, 0.02, 0.3, 6), iron, Vector3(0, -0.17, 0.2), Basis(Vector3.RIGHT, deg_to_rad(52.0)))
 	_add(_rod(0.034, 0.014, 0.05, 8), iron, Vector3(0, -0.075, 0.325), Basis(Vector3.RIGHT, deg_to_rad(52.0)))
+	_water = water()
+	_water.position = Vector3(0, -0.06, 0.35)
+	add_child(_water)
+
+
+## 쏟아지는 물방울(물뿌리개·물동이).
+static func water() -> CPUParticles3D:
 	var drop := SphereMesh.new()
 	drop.radius = 0.013
 	drop.height = 0.05
@@ -219,21 +226,20 @@ func _build_one(wood: Material, iron: Material) -> void:
 	wet.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	wet.roughness = 0.1
 	drop.material = wet
-	_water = CPUParticles3D.new()
-	_water.mesh = drop
-	_water.amount = 26
-	_water.lifetime = 0.42
-	_water.emitting = false
-	_water.local_coords = false
-	_water.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	_water.emission_sphere_radius = 0.025
-	_water.direction = Vector3(0, 0.1, 1)
-	_water.spread = 9.0
-	_water.initial_velocity_min = 0.7
-	_water.initial_velocity_max = 1.1
-	_water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_water.position = Vector3(0, -0.06, 0.35)
-	add_child(_water)
+	var p := CPUParticles3D.new()
+	p.mesh = drop
+	p.amount = 26
+	p.lifetime = 0.42
+	p.emitting = false
+	p.local_coords = false
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	p.emission_sphere_radius = 0.025
+	p.direction = Vector3(0, 0.1, 1)
+	p.spread = 9.0
+	p.initial_velocity_min = 0.7
+	p.initial_velocity_max = 1.1
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return p
 
 
 func _bench_node() -> void:
