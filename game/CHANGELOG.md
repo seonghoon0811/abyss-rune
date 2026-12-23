@@ -13,7 +13,7 @@
 - 전체 다시 굽기: 1,175종 4,746개. 맵 스레드가 코드 없이 넣었던 world/watch_horn을 r_bossrule에(뱃고동 녹음), 다른 스레드가 은행에만 적어 남의 소리를 빌려 쓰던 보스·네임드 공격 31가지(bar·bren·elda·fh·gate·gm·ned·nh·wax)를 r_bulwark에서 공격 박자(boss.moves·named.moves strikes)에 맞춘 제 소리로.
 - 잰 것: 소리마다 「가장 센 8개 주파수 몫」(곧은 사인 줄일수록 큼)이 0.5 넘는 소리 184 → 60(남은 것은 대부분 실제 종·유리·부엉이처럼 원래 맑은 녹음). 전후 그림 /mnt/project-files/sound/g1.3.467-전후.png, 들어 보기 그룹 music464·sfx464·amb464·borrow464.
 - 판 번호: 처음 466으로 올렸으나 몬스터 스레드(oysmkn)가 같은 466을 먼저 써서 467로 고침.
-- 드랄(문지기) 공격을 몬스터 스레드가 다시 짠 판정 때(oysmkn 466 balance)에 맞춰 gate_shove·bar·rush·rush2·relay·fall·plant·rows·hurl, bar_two·hop·whirl을 다시 엮음. 닿는 때의 fx(swipe·slam·rush·crack·erupt·ring)마다 다른 소리(r_bulwark DRAL_DOOR·DRAL_BAR). 이 가지의 balance엔 아직 옛 때라, 굽기는 `BAL_JSON=<oysmkn balance> r_bulwark.py gate_`로 함(합친 뒤엔 그냥 돌려도 같음). balance에 없는 기술은 건너뜀.
+- 드랄(문지기) 공격을 몬스터 스레드가 다시 짠 판정 때(oysmkn 466 balance)에 맞춰 gate_shove·bar·rush·rush2·relay·fall·plant·rows·hurl, bar_two·hop·whirl을 다시 엮음. 닿는 때의 fx(swipe·slam·rush·crack·erupt·ring)마다 다른 소리(r_bulwark DRAL_DOOR·DRAL_BAR). 이 가지의 balance엔 아직 옛 때라, 굽기는 `BAL_JSON=<oysmkn balance> r_bulwark.py gate_`로 함(합친 뒤엔 그냥 돌려도 같음). balance에 없는 기술은 건너뜀. r_bossrule은 r_bulwark.R에 있는 기술을 굽지 않음(한 기술 한 곳 — 전엔 gate_rows를 둘이 구움).
 - 시험: test_sound 18개 통과(확인 8,782번). 사람 귀로 듣는 확인은 아직.
 
 ## g1.3.463 — 징발군 여섯 제 목소리·조 싸움 소리, 보스 소리 박자 다시 맞춤

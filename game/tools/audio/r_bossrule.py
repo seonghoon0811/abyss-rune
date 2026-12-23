@@ -478,6 +478,7 @@ def _reg(mid: str) -> None:
         return _build_move(rng, _mid)
 
 
+import r_bulwark   # g1.3.467: r_bulwark가 엮는 기술(드랄 gate_* 전부 등)은 여기서 굽지 않음 — 한 기술은 한 곳에서만
 for _mid in MOVES:
-    if _mid.split("_")[0] in WHO and _mid not in DONE and _mid not in OLD_OWN and not _mid.startswith("_"):
+    if _mid.split("_")[0] in WHO and _mid not in DONE and _mid not in OLD_OWN and _mid not in r_bulwark.R and not _mid.startswith("_"):
         _reg(_mid)
