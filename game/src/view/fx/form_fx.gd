@@ -652,18 +652,18 @@ func _add_zone(z: Dictionary) -> Dictionary:
 			var bn := Node3D.new()
 			add_child(bn)
 			var core := SphereMesh.new()
-			core.radius = 0.34
-			core.height = 0.68
+			core.radius = 0.3
+			core.height = 0.6
 			var cmat := StandardMaterial3D.new()
 			cmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			cmat.albedo_color = Color(0.75, 1.5, 2.2)
+			cmat.albedo_color = Color(0.3, 0.62, 0.95)
 			_mesh(bn, core, cmat)
 			for k in 20:   # 가운데에서 사방으로 뻗은 얼음 가시(밤송이)
 				var f := (float(k) + 0.5) / 20.0
 				var th := PI * (1.0 + sqrt(5.0)) * k
 				var u := Vector3(cos(th) * sqrt(1.0 - pow(1.0 - 2.0 * f, 2.0)), 1.0 - 2.0 * f, sin(th) * sqrt(1.0 - pow(1.0 - 2.0 * f, 2.0)))
 				var mi := _mesh(bn, _spike, _ice_mat, 0.0)
-				var h := _r(0.75, 1.15)
+				var h := _r(1.3, 1.75) if k % 3 == 0 else _r(0.75, 1.1)   # 긴 가시와 짧은 가시가 섞인 얼음덩이
 				mi.basis = Basis(Quaternion(Vector3.UP, u) if u.y > -0.999 else Quaternion(Vector3.RIGHT, PI)) * Basis.from_scale(Vector3(h * 0.95, h, h * 0.95))
 			rec.merge({"node": bn, "mats": []})
 			rec["light"] = rune.light(at + Vector3(0, 1.4, 0), Color(0.5, 0.78, 1.0), 5.0, 8.0, 99.0, 0.1)
@@ -1186,7 +1186,7 @@ func _tick_jet(rec: Dictionary, z: Dictionary, _dt: float) -> void:
 		rec["acc2"] = float(rec["acc2"]) - 0.04
 		for f: float in [0.14, 0.3, 0.46, 0.64, 0.82, 0.98]:
 			var p := from.lerp(to, f + _r(-0.06, 0.06)) + side * _r(-0.75, 0.75) * f
-			rune._puff(p, 1.0 + 2.4 * f, 0.34 + 0.16 * f, f * len / spd, 1.25, 0.2 + 0.35 * f, 0.7 * f, 0.9)
+			rune._puff(p, 1.0 + 2.4 * f, 0.34 + 0.16 * f, f * len / spd, 0.85, 0.2 + 0.35 * f, 0.7 * f, 0.9)
 	if fposmod(float(rec["t"]), 0.3) < _dt:
 		rune.mark("scorch", (rec["pos"] as Vector3) + d * len * _r(0.45, 0.95), 1.3, 1.8, Color(1.0, 0.3, 0.05), 1.7)
 
