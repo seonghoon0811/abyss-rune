@@ -5,6 +5,14 @@
 
 ---
 
+## g1.3.428 — 무기마다 타격음·무엇에 맞았는지 피격음·방패 막기
+- 성훈 님 12-23: 「타격음 피격음…」. 전엔 무기 넷(대검·검과 방패·양손도끼·쌍도끼)이 모두 대검 타격음, 쇠뇌 둘은 화살 소리, 주인공은 무엇에 맞든 같은 타격(hero/hurt_body).
+- 새 모듈 tools/audio/r_combat2.py: hit/axe_<재질>(+crit)·hit/sword_<재질>(+crit)·hit/bolt_<재질>(재질 6가지) · hero/hurt_<claw·blade·blunt·crystal·pierce·blast> · hero/shield_block (38종).
+- SoundDirector: WEAPON_HIT(무기 → 결)·hit_kind() · HURT_BY_BODY·hurt_kind_id(): 근접은 때린 적의 몸(짐승·감염자 발톱/사람 날붙이/거구·기계 둔기/결정), 탄 = 살, 터짐·장판 = 휩쓸림.
+- World: player_hurt 소식에 how(melee·shot·blast·area)와 때린 적 id를 덧붙임(다른 칸은 그대로).
+- 방패 막기 소리는 만들어 두었고, 검과 방패의 막기 동작이 생기면 거기서 부르면 됨(지금은 부르는 곳 없음).
+- 시험: test_sound 17개 실패 0(새 test_weapon_hits_and_hurt_kinds), test_combat 24개 실패 0. 귀로 들은 확인은 아직.
+
 ## g1.3.427 — 보스 음악 다섯·보통 싸움 음악
 - 성훈 님 12-23: 「보스 몬스터나 전투 시 음악」. 전엔 보스·네임드 모두 같은 boss 한 곡, 보통 싸움엔 곡이 바뀌지 않았음.
 - 새 곡(r_music): boss_named(네임드, 120bpm 손북·스타카토 현, 합창 없음) · boss_great(막 끝 보스, 92bpm 큰북 엇박·합창·룬 동기) · boss_p2(보스 2단계, 148bpm 빽빽) · boss_rift(균열·대심연 쪽, 결정 울림·속삭이는 합창) · fight / fight_deep(보통 싸움, 들판·지하).

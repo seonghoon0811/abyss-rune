@@ -1,7 +1,7 @@
 {
  "_note": "소리 목록 — game/tools/audio/build.py가 만든다(손으로 고치지 말 것). 출처·라이선스: assets/LICENSES.md 「소리」.",
- "count": 991,
- "files": 3855,
+ "count": 1028,
+ "files": 4137,
  "sounds": {
   "amb/bed/abbey": {
    "files": [
@@ -11957,6 +11957,67 @@
    "cat": "voice",
    "desc": "hunter 남 궁극기 외침(짧게 끊은 함성)"
   },
+  "hero/hurt_blade": {
+   "files": [
+    "res://assets/audio/hero/hurt_blade/0.ogg",
+    "res://assets/audio/hero/hurt_blade/1.ogg",
+    "res://assets/audio/hero/hurt_blade/2.ogg",
+    "res://assets/audio/hero/hurt_blade/3.ogg",
+    "res://assets/audio/hero/hurt_blade/4.ogg",
+    "res://assets/audio/hero/hurt_blade/5.ogg",
+    "res://assets/audio/hero/hurt_blade/6.ogg",
+    "res://assets/audio/hero/hurt_blade/7.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 4,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "사람 적의 날붙이에 베임: 짧은 쇠 스침 + 가죽 위 타격"
+  },
+  "hero/hurt_blast": {
+   "files": [
+    "res://assets/audio/hero/hurt_blast/0.ogg",
+    "res://assets/audio/hero/hurt_blast/1.ogg",
+    "res://assets/audio/hero/hurt_blast/2.ogg",
+    "res://assets/audio/hero/hurt_blast/3.ogg",
+    "res://assets/audio/hero/hurt_blast/4.ogg",
+    "res://assets/audio/hero/hurt_blast/5.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 4,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "터짐·장판에 휩쓸림: 몸이 밀리는 바람 + 흙·재 튐 + 둔탁"
+  },
+  "hero/hurt_blunt": {
+   "files": [
+    "res://assets/audio/hero/hurt_blunt/0.ogg",
+    "res://assets/audio/hero/hurt_blunt/1.ogg",
+    "res://assets/audio/hero/hurt_blunt/2.ogg",
+    "res://assets/audio/hero/hurt_blunt/3.ogg",
+    "res://assets/audio/hero/hurt_blunt/4.ogg",
+    "res://assets/audio/hero/hurt_blunt/5.ogg",
+    "res://assets/audio/hero/hurt_blunt/6.ogg",
+    "res://assets/audio/hero/hurt_blunt/7.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 5,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "거구·기계·둔기에 얻어맞음: 무겁고 낮은 쿵 + 숨이 밀림"
+  },
   "hero/hurt_body": {
    "files": [
     "res://assets/audio/hero/hurt_body/0.ogg",
@@ -11979,6 +12040,69 @@
    "dist": 30.0,
    "cat": "impact",
    "desc": "주인공이 맞음: 가죽 옷 위로 둔탁한 타격(목소리와 따로)"
+  },
+  "hero/hurt_claw": {
+   "files": [
+    "res://assets/audio/hero/hurt_claw/0.ogg",
+    "res://assets/audio/hero/hurt_claw/1.ogg",
+    "res://assets/audio/hero/hurt_claw/2.ogg",
+    "res://assets/audio/hero/hurt_claw/3.ogg",
+    "res://assets/audio/hero/hurt_claw/4.ogg",
+    "res://assets/audio/hero/hurt_claw/5.ogg",
+    "res://assets/audio/hero/hurt_claw/6.ogg",
+    "res://assets/audio/hero/hurt_claw/7.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 4,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "짐승·감염자 발톱에 할퀴임: 가죽이 찢기듯 긁힘 + 둔탁"
+  },
+  "hero/hurt_crystal": {
+   "files": [
+    "res://assets/audio/hero/hurt_crystal/0.ogg",
+    "res://assets/audio/hero/hurt_crystal/1.ogg",
+    "res://assets/audio/hero/hurt_crystal/2.ogg",
+    "res://assets/audio/hero/hurt_crystal/3.ogg",
+    "res://assets/audio/hero/hurt_crystal/4.ogg",
+    "res://assets/audio/hero/hurt_crystal/5.ogg",
+    "res://assets/audio/hero/hurt_crystal/6.ogg",
+    "res://assets/audio/hero/hurt_crystal/7.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 3,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "결정 몸·결정 조각에 맞음: 유리 같은 깨짐 + 타격"
+  },
+  "hero/hurt_pierce": {
+   "files": [
+    "res://assets/audio/hero/hurt_pierce/0.ogg",
+    "res://assets/audio/hero/hurt_pierce/1.ogg",
+    "res://assets/audio/hero/hurt_pierce/2.ogg",
+    "res://assets/audio/hero/hurt_pierce/3.ogg",
+    "res://assets/audio/hero/hurt_pierce/4.ogg",
+    "res://assets/audio/hero/hurt_pierce/5.ogg",
+    "res://assets/audio/hero/hurt_pierce/6.ogg",
+    "res://assets/audio/hero/hurt_pierce/7.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 3,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": false,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "살·탄에 맞음: 짧게 박히는 퍽 + 깃 떨림"
   },
   "hero/land_ancient": {
    "files": [
@@ -12500,6 +12624,27 @@
    "cat": "rune",
    "desc": "귀환 지점에서 일어남: 등불이 다시 켜짐"
   },
+  "hero/shield_block": {
+   "files": [
+    "res://assets/audio/hero/shield_block/0.ogg",
+    "res://assets/audio/hero/shield_block/1.ogg",
+    "res://assets/audio/hero/shield_block/2.ogg",
+    "res://assets/audio/hero/shield_block/3.ogg",
+    "res://assets/audio/hero/shield_block/4.ogg",
+    "res://assets/audio/hero/shield_block/5.ogg",
+    "res://assets/audio/hero/shield_block/6.ogg",
+    "res://assets/audio/hero/shield_block/7.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 2,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "방패로 받음: 쇠 테 두른 나무 방패에 쿵 + 쇠 울림"
+  },
   "hero/step_ancient_run": {
    "files": [
     "res://assets/audio/hero/step_ancient_run/0.ogg",
@@ -13016,6 +13161,252 @@
    "cat": "impact",
    "desc": "화살이 wood 몸에 박힘"
   },
+  "hit/axe_crystal": {
+   "files": [
+    "res://assets/audio/hit/axe_crystal/0.ogg",
+    "res://assets/audio/hit/axe_crystal/1.ogg",
+    "res://assets/audio/hit/axe_crystal/2.ogg",
+    "res://assets/audio/hit/axe_crystal/3.ogg",
+    "res://assets/audio/hit/axe_crystal/4.ogg",
+    "res://assets/audio/hit/axe_crystal/5.ogg",
+    "res://assets/audio/hit/axe_crystal/6.ogg",
+    "res://assets/audio/hit/axe_crystal/7.ogg",
+    "res://assets/audio/hit/axe_crystal/8.ogg",
+    "res://assets/audio/hit/axe_crystal/9.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.06,
+   "max": 5,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "도끼(양손·쌍)가 crystal 몸을 쪼갬"
+  },
+  "hit/axe_crystal_crit": {
+   "files": [
+    "res://assets/audio/hit/axe_crystal_crit/0.ogg",
+    "res://assets/audio/hit/axe_crystal_crit/1.ogg",
+    "res://assets/audio/hit/axe_crystal_crit/2.ogg",
+    "res://assets/audio/hit/axe_crystal_crit/3.ogg",
+    "res://assets/audio/hit/axe_crystal_crit/4.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 3,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "도끼 치명타 — crystal"
+  },
+  "hit/axe_flesh": {
+   "files": [
+    "res://assets/audio/hit/axe_flesh/0.ogg",
+    "res://assets/audio/hit/axe_flesh/1.ogg",
+    "res://assets/audio/hit/axe_flesh/2.ogg",
+    "res://assets/audio/hit/axe_flesh/3.ogg",
+    "res://assets/audio/hit/axe_flesh/4.ogg",
+    "res://assets/audio/hit/axe_flesh/5.ogg",
+    "res://assets/audio/hit/axe_flesh/6.ogg",
+    "res://assets/audio/hit/axe_flesh/7.ogg",
+    "res://assets/audio/hit/axe_flesh/8.ogg",
+    "res://assets/audio/hit/axe_flesh/9.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.06,
+   "max": 5,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "도끼(양손·쌍)가 flesh 몸을 쪼갬"
+  },
+  "hit/axe_flesh_crit": {
+   "files": [
+    "res://assets/audio/hit/axe_flesh_crit/0.ogg",
+    "res://assets/audio/hit/axe_flesh_crit/1.ogg",
+    "res://assets/audio/hit/axe_flesh_crit/2.ogg",
+    "res://assets/audio/hit/axe_flesh_crit/3.ogg",
+    "res://assets/audio/hit/axe_flesh_crit/4.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 3,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "도끼 치명타 — flesh"
+  },
+  "hit/axe_husk": {
+   "files": [
+    "res://assets/audio/hit/axe_husk/0.ogg",
+    "res://assets/audio/hit/axe_husk/1.ogg",
+    "res://assets/audio/hit/axe_husk/2.ogg",
+    "res://assets/audio/hit/axe_husk/3.ogg",
+    "res://assets/audio/hit/axe_husk/4.ogg",
+    "res://assets/audio/hit/axe_husk/5.ogg",
+    "res://assets/audio/hit/axe_husk/6.ogg",
+    "res://assets/audio/hit/axe_husk/7.ogg",
+    "res://assets/audio/hit/axe_husk/8.ogg",
+    "res://assets/audio/hit/axe_husk/9.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.06,
+   "max": 5,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "도끼(양손·쌍)가 husk 몸을 쪼갬"
+  },
+  "hit/axe_husk_crit": {
+   "files": [
+    "res://assets/audio/hit/axe_husk_crit/0.ogg",
+    "res://assets/audio/hit/axe_husk_crit/1.ogg",
+    "res://assets/audio/hit/axe_husk_crit/2.ogg",
+    "res://assets/audio/hit/axe_husk_crit/3.ogg",
+    "res://assets/audio/hit/axe_husk_crit/4.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 3,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "도끼 치명타 — husk"
+  },
+  "hit/axe_metal": {
+   "files": [
+    "res://assets/audio/hit/axe_metal/0.ogg",
+    "res://assets/audio/hit/axe_metal/1.ogg",
+    "res://assets/audio/hit/axe_metal/2.ogg",
+    "res://assets/audio/hit/axe_metal/3.ogg",
+    "res://assets/audio/hit/axe_metal/4.ogg",
+    "res://assets/audio/hit/axe_metal/5.ogg",
+    "res://assets/audio/hit/axe_metal/6.ogg",
+    "res://assets/audio/hit/axe_metal/7.ogg",
+    "res://assets/audio/hit/axe_metal/8.ogg",
+    "res://assets/audio/hit/axe_metal/9.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.06,
+   "max": 5,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "도끼(양손·쌍)가 metal 몸을 쪼갬"
+  },
+  "hit/axe_metal_crit": {
+   "files": [
+    "res://assets/audio/hit/axe_metal_crit/0.ogg",
+    "res://assets/audio/hit/axe_metal_crit/1.ogg",
+    "res://assets/audio/hit/axe_metal_crit/2.ogg",
+    "res://assets/audio/hit/axe_metal_crit/3.ogg",
+    "res://assets/audio/hit/axe_metal_crit/4.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 3,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "도끼 치명타 — metal"
+  },
+  "hit/axe_stone": {
+   "files": [
+    "res://assets/audio/hit/axe_stone/0.ogg",
+    "res://assets/audio/hit/axe_stone/1.ogg",
+    "res://assets/audio/hit/axe_stone/2.ogg",
+    "res://assets/audio/hit/axe_stone/3.ogg",
+    "res://assets/audio/hit/axe_stone/4.ogg",
+    "res://assets/audio/hit/axe_stone/5.ogg",
+    "res://assets/audio/hit/axe_stone/6.ogg",
+    "res://assets/audio/hit/axe_stone/7.ogg",
+    "res://assets/audio/hit/axe_stone/8.ogg",
+    "res://assets/audio/hit/axe_stone/9.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.06,
+   "max": 5,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "도끼(양손·쌍)가 stone 몸을 쪼갬"
+  },
+  "hit/axe_stone_crit": {
+   "files": [
+    "res://assets/audio/hit/axe_stone_crit/0.ogg",
+    "res://assets/audio/hit/axe_stone_crit/1.ogg",
+    "res://assets/audio/hit/axe_stone_crit/2.ogg",
+    "res://assets/audio/hit/axe_stone_crit/3.ogg",
+    "res://assets/audio/hit/axe_stone_crit/4.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 3,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "도끼 치명타 — stone"
+  },
+  "hit/axe_wood": {
+   "files": [
+    "res://assets/audio/hit/axe_wood/0.ogg",
+    "res://assets/audio/hit/axe_wood/1.ogg",
+    "res://assets/audio/hit/axe_wood/2.ogg",
+    "res://assets/audio/hit/axe_wood/3.ogg",
+    "res://assets/audio/hit/axe_wood/4.ogg",
+    "res://assets/audio/hit/axe_wood/5.ogg",
+    "res://assets/audio/hit/axe_wood/6.ogg",
+    "res://assets/audio/hit/axe_wood/7.ogg",
+    "res://assets/audio/hit/axe_wood/8.ogg",
+    "res://assets/audio/hit/axe_wood/9.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.06,
+   "max": 5,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "도끼(양손·쌍)가 wood 몸을 쪼갬"
+  },
+  "hit/axe_wood_crit": {
+   "files": [
+    "res://assets/audio/hit/axe_wood_crit/0.ogg",
+    "res://assets/audio/hit/axe_wood_crit/1.ogg",
+    "res://assets/audio/hit/axe_wood_crit/2.ogg",
+    "res://assets/audio/hit/axe_wood_crit/3.ogg",
+    "res://assets/audio/hit/axe_wood_crit/4.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 3,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "도끼 치명타 — wood"
+  },
   "hit/blade_crystal": {
    "files": [
     "res://assets/audio/hit/blade_crystal/0.ogg",
@@ -13274,6 +13665,132 @@
    "cat": "impact",
    "desc": "치명타 — wood"
   },
+  "hit/bolt_crystal": {
+   "files": [
+    "res://assets/audio/hit/bolt_crystal/0.ogg",
+    "res://assets/audio/hit/bolt_crystal/1.ogg",
+    "res://assets/audio/hit/bolt_crystal/2.ogg",
+    "res://assets/audio/hit/bolt_crystal/3.ogg",
+    "res://assets/audio/hit/bolt_crystal/4.ogg",
+    "res://assets/audio/hit/bolt_crystal/5.ogg",
+    "res://assets/audio/hit/bolt_crystal/6.ogg",
+    "res://assets/audio/hit/bolt_crystal/7.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -1,
+   "pitch": 0.06,
+   "max": 5,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "쇠뇌 살이 crystal 몸에 박힘"
+  },
+  "hit/bolt_flesh": {
+   "files": [
+    "res://assets/audio/hit/bolt_flesh/0.ogg",
+    "res://assets/audio/hit/bolt_flesh/1.ogg",
+    "res://assets/audio/hit/bolt_flesh/2.ogg",
+    "res://assets/audio/hit/bolt_flesh/3.ogg",
+    "res://assets/audio/hit/bolt_flesh/4.ogg",
+    "res://assets/audio/hit/bolt_flesh/5.ogg",
+    "res://assets/audio/hit/bolt_flesh/6.ogg",
+    "res://assets/audio/hit/bolt_flesh/7.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -1,
+   "pitch": 0.06,
+   "max": 5,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "쇠뇌 살이 flesh 몸에 박힘"
+  },
+  "hit/bolt_husk": {
+   "files": [
+    "res://assets/audio/hit/bolt_husk/0.ogg",
+    "res://assets/audio/hit/bolt_husk/1.ogg",
+    "res://assets/audio/hit/bolt_husk/2.ogg",
+    "res://assets/audio/hit/bolt_husk/3.ogg",
+    "res://assets/audio/hit/bolt_husk/4.ogg",
+    "res://assets/audio/hit/bolt_husk/5.ogg",
+    "res://assets/audio/hit/bolt_husk/6.ogg",
+    "res://assets/audio/hit/bolt_husk/7.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -1,
+   "pitch": 0.06,
+   "max": 5,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "쇠뇌 살이 husk 몸에 박힘"
+  },
+  "hit/bolt_metal": {
+   "files": [
+    "res://assets/audio/hit/bolt_metal/0.ogg",
+    "res://assets/audio/hit/bolt_metal/1.ogg",
+    "res://assets/audio/hit/bolt_metal/2.ogg",
+    "res://assets/audio/hit/bolt_metal/3.ogg",
+    "res://assets/audio/hit/bolt_metal/4.ogg",
+    "res://assets/audio/hit/bolt_metal/5.ogg",
+    "res://assets/audio/hit/bolt_metal/6.ogg",
+    "res://assets/audio/hit/bolt_metal/7.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -1,
+   "pitch": 0.06,
+   "max": 5,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "쇠뇌 살이 metal 몸에 박힘"
+  },
+  "hit/bolt_stone": {
+   "files": [
+    "res://assets/audio/hit/bolt_stone/0.ogg",
+    "res://assets/audio/hit/bolt_stone/1.ogg",
+    "res://assets/audio/hit/bolt_stone/2.ogg",
+    "res://assets/audio/hit/bolt_stone/3.ogg",
+    "res://assets/audio/hit/bolt_stone/4.ogg",
+    "res://assets/audio/hit/bolt_stone/5.ogg",
+    "res://assets/audio/hit/bolt_stone/6.ogg",
+    "res://assets/audio/hit/bolt_stone/7.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -1,
+   "pitch": 0.06,
+   "max": 5,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "쇠뇌 살이 stone 몸에 박힘"
+  },
+  "hit/bolt_wood": {
+   "files": [
+    "res://assets/audio/hit/bolt_wood/0.ogg",
+    "res://assets/audio/hit/bolt_wood/1.ogg",
+    "res://assets/audio/hit/bolt_wood/2.ogg",
+    "res://assets/audio/hit/bolt_wood/3.ogg",
+    "res://assets/audio/hit/bolt_wood/4.ogg",
+    "res://assets/audio/hit/bolt_wood/5.ogg",
+    "res://assets/audio/hit/bolt_wood/6.ogg",
+    "res://assets/audio/hit/bolt_wood/7.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -1,
+   "pitch": 0.06,
+   "max": 5,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "쇠뇌 살이 wood 몸에 박힘"
+  },
   "hit/rune_crystal": {
    "files": [
     "res://assets/audio/hit/rune_crystal/0.ogg",
@@ -13411,6 +13928,252 @@
    "dist": 30.0,
    "cat": "impact",
    "desc": "룬 탄·룬빛이 wood 몸에 터짐"
+  },
+  "hit/sword_crystal": {
+   "files": [
+    "res://assets/audio/hit/sword_crystal/0.ogg",
+    "res://assets/audio/hit/sword_crystal/1.ogg",
+    "res://assets/audio/hit/sword_crystal/2.ogg",
+    "res://assets/audio/hit/sword_crystal/3.ogg",
+    "res://assets/audio/hit/sword_crystal/4.ogg",
+    "res://assets/audio/hit/sword_crystal/5.ogg",
+    "res://assets/audio/hit/sword_crystal/6.ogg",
+    "res://assets/audio/hit/sword_crystal/7.ogg",
+    "res://assets/audio/hit/sword_crystal/8.ogg",
+    "res://assets/audio/hit/sword_crystal/9.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.06,
+   "max": 5,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "한손검이 crystal 몸을 벰"
+  },
+  "hit/sword_crystal_crit": {
+   "files": [
+    "res://assets/audio/hit/sword_crystal_crit/0.ogg",
+    "res://assets/audio/hit/sword_crystal_crit/1.ogg",
+    "res://assets/audio/hit/sword_crystal_crit/2.ogg",
+    "res://assets/audio/hit/sword_crystal_crit/3.ogg",
+    "res://assets/audio/hit/sword_crystal_crit/4.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 3,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "한손검 치명타 — crystal"
+  },
+  "hit/sword_flesh": {
+   "files": [
+    "res://assets/audio/hit/sword_flesh/0.ogg",
+    "res://assets/audio/hit/sword_flesh/1.ogg",
+    "res://assets/audio/hit/sword_flesh/2.ogg",
+    "res://assets/audio/hit/sword_flesh/3.ogg",
+    "res://assets/audio/hit/sword_flesh/4.ogg",
+    "res://assets/audio/hit/sword_flesh/5.ogg",
+    "res://assets/audio/hit/sword_flesh/6.ogg",
+    "res://assets/audio/hit/sword_flesh/7.ogg",
+    "res://assets/audio/hit/sword_flesh/8.ogg",
+    "res://assets/audio/hit/sword_flesh/9.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.06,
+   "max": 5,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "한손검이 flesh 몸을 벰"
+  },
+  "hit/sword_flesh_crit": {
+   "files": [
+    "res://assets/audio/hit/sword_flesh_crit/0.ogg",
+    "res://assets/audio/hit/sword_flesh_crit/1.ogg",
+    "res://assets/audio/hit/sword_flesh_crit/2.ogg",
+    "res://assets/audio/hit/sword_flesh_crit/3.ogg",
+    "res://assets/audio/hit/sword_flesh_crit/4.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 3,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "한손검 치명타 — flesh"
+  },
+  "hit/sword_husk": {
+   "files": [
+    "res://assets/audio/hit/sword_husk/0.ogg",
+    "res://assets/audio/hit/sword_husk/1.ogg",
+    "res://assets/audio/hit/sword_husk/2.ogg",
+    "res://assets/audio/hit/sword_husk/3.ogg",
+    "res://assets/audio/hit/sword_husk/4.ogg",
+    "res://assets/audio/hit/sword_husk/5.ogg",
+    "res://assets/audio/hit/sword_husk/6.ogg",
+    "res://assets/audio/hit/sword_husk/7.ogg",
+    "res://assets/audio/hit/sword_husk/8.ogg",
+    "res://assets/audio/hit/sword_husk/9.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.06,
+   "max": 5,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "한손검이 husk 몸을 벰"
+  },
+  "hit/sword_husk_crit": {
+   "files": [
+    "res://assets/audio/hit/sword_husk_crit/0.ogg",
+    "res://assets/audio/hit/sword_husk_crit/1.ogg",
+    "res://assets/audio/hit/sword_husk_crit/2.ogg",
+    "res://assets/audio/hit/sword_husk_crit/3.ogg",
+    "res://assets/audio/hit/sword_husk_crit/4.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 3,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "한손검 치명타 — husk"
+  },
+  "hit/sword_metal": {
+   "files": [
+    "res://assets/audio/hit/sword_metal/0.ogg",
+    "res://assets/audio/hit/sword_metal/1.ogg",
+    "res://assets/audio/hit/sword_metal/2.ogg",
+    "res://assets/audio/hit/sword_metal/3.ogg",
+    "res://assets/audio/hit/sword_metal/4.ogg",
+    "res://assets/audio/hit/sword_metal/5.ogg",
+    "res://assets/audio/hit/sword_metal/6.ogg",
+    "res://assets/audio/hit/sword_metal/7.ogg",
+    "res://assets/audio/hit/sword_metal/8.ogg",
+    "res://assets/audio/hit/sword_metal/9.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.06,
+   "max": 5,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "한손검이 metal 몸을 벰"
+  },
+  "hit/sword_metal_crit": {
+   "files": [
+    "res://assets/audio/hit/sword_metal_crit/0.ogg",
+    "res://assets/audio/hit/sword_metal_crit/1.ogg",
+    "res://assets/audio/hit/sword_metal_crit/2.ogg",
+    "res://assets/audio/hit/sword_metal_crit/3.ogg",
+    "res://assets/audio/hit/sword_metal_crit/4.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 3,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "한손검 치명타 — metal"
+  },
+  "hit/sword_stone": {
+   "files": [
+    "res://assets/audio/hit/sword_stone/0.ogg",
+    "res://assets/audio/hit/sword_stone/1.ogg",
+    "res://assets/audio/hit/sword_stone/2.ogg",
+    "res://assets/audio/hit/sword_stone/3.ogg",
+    "res://assets/audio/hit/sword_stone/4.ogg",
+    "res://assets/audio/hit/sword_stone/5.ogg",
+    "res://assets/audio/hit/sword_stone/6.ogg",
+    "res://assets/audio/hit/sword_stone/7.ogg",
+    "res://assets/audio/hit/sword_stone/8.ogg",
+    "res://assets/audio/hit/sword_stone/9.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.06,
+   "max": 5,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "한손검이 stone 몸을 벰"
+  },
+  "hit/sword_stone_crit": {
+   "files": [
+    "res://assets/audio/hit/sword_stone_crit/0.ogg",
+    "res://assets/audio/hit/sword_stone_crit/1.ogg",
+    "res://assets/audio/hit/sword_stone_crit/2.ogg",
+    "res://assets/audio/hit/sword_stone_crit/3.ogg",
+    "res://assets/audio/hit/sword_stone_crit/4.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 3,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "한손검 치명타 — stone"
+  },
+  "hit/sword_wood": {
+   "files": [
+    "res://assets/audio/hit/sword_wood/0.ogg",
+    "res://assets/audio/hit/sword_wood/1.ogg",
+    "res://assets/audio/hit/sword_wood/2.ogg",
+    "res://assets/audio/hit/sword_wood/3.ogg",
+    "res://assets/audio/hit/sword_wood/4.ogg",
+    "res://assets/audio/hit/sword_wood/5.ogg",
+    "res://assets/audio/hit/sword_wood/6.ogg",
+    "res://assets/audio/hit/sword_wood/7.ogg",
+    "res://assets/audio/hit/sword_wood/8.ogg",
+    "res://assets/audio/hit/sword_wood/9.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0.0,
+   "pitch": 0.06,
+   "max": 5,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "한손검이 wood 몸을 벰"
+  },
+  "hit/sword_wood_crit": {
+   "files": [
+    "res://assets/audio/hit/sword_wood_crit/0.ogg",
+    "res://assets/audio/hit/sword_wood_crit/1.ogg",
+    "res://assets/audio/hit/sword_wood_crit/2.ogg",
+    "res://assets/audio/hit/sword_wood_crit/3.ogg",
+    "res://assets/audio/hit/sword_wood_crit/4.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 3,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "한손검 치명타 — wood"
   },
   "interact/altar_done": {
    "files": [

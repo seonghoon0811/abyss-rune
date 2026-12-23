@@ -1133,6 +1133,40 @@ func on_events(list: Array[Dictionary]) -> void:
 				_stop_skill_loops()
 
 
+## 주인공이 무엇에 맞았나(g1.3.428): 근접 = 때린 적의 몸(짐승·감염자 발톱 / 사람 날붙이 / 거구·기계 둔기 / 결정),
+## 탄 = 살, 터짐·장판 = 휩쓸림. 모르면 예전 둔탁한 타격.
+const HURT_BY_BODY := {"beast": "claw", "husk": "claw", "fly": "claw", "flesh": "blade", "armor": "blade",
+	"big": "blunt", "machine": "blunt", "crystal": "crystal"}
+
+
+func hurt_kind_id(e: Dictionary) -> String:
+	var how := str(e.get("how", ""))
+	if how == "shot":
+		return "hero/hurt_pierce"
+	if how == "blast" or how == "area":
+		return "hero/hurt_blast"
+	if how == "melee":
+		var en := _enemy(int(e.get("id", -1)))
+		if en != null:
+			var hk := str(HURT_BY_BODY.get(str(FOE_BODY.get(en.kind, "")), ""))
+			if hk != "" and has_sound("hero/hurt_" + hk):
+				return "hero/hurt_" + hk
+	return "hero/hurt_body"
+
+
+## 무기 → 맞히는 소리 결(g1.3.428): 대검 = blade, 검과 방패 = sword, 도끼 둘 = axe, 장궁 = arrow, 쇠뇌 둘 = bolt, 점등사 = rune.
+const WEAPON_HIT := {"greatsword": "blade", "sns": "sword", "greataxe": "axe", "dual_axe": "axe",
+	"bow": "arrow", "dual_crossbow": "bolt", "heavy_crossbow": "bolt"}
+
+
+func hit_kind() -> String:
+	var c := _cls()
+	if c == "mage":
+		return "rune"
+	var w := str(world.player.weapon) if world != null and world.player != null else ""
+	return str(WEAPON_HIT.get(w, "blade" if c == "berserker" else "arrow"))
+
+
 ## 평타·스킬·자동 칸이 적에게 닿음: 직업 무기 결 × 적 몸 재질 + 적 아픔 소리.
 func _on_hit(e: Dictionary) -> void:
 	var en := _enemy(int(e["id"]))
@@ -1140,14 +1174,13 @@ func _on_hit(e: Dictionary) -> void:
 	var at := _wpos(e["pos"], 1.0)
 	var crit := bool(e.get("crit", false))
 	var src := str(e.get("src", ""))
-	var c := _cls()
 	if src == "auto":
 		if _ok("autohit", 0.07):
 			play("auto/blade_hit", at, -2.0)
 	else:
-		var weapon := "blade" if c == "berserker" else ("arrow" if c == "hunter" else "rune")
+		var weapon := hit_kind()
 		var id := "hit/%s_%s" % [weapon, mat]
-		if crit and weapon == "blade":
+		if crit and has_sound(id + "_crit"):
 			id += "_crit"
 		if _ok("hit", 0.035):
 			play(id, at, 2.0 if crit else 0.0)
@@ -1385,7 +1418,7 @@ func _on_player_hurt(e: Dictionary) -> void:
 	if world.player.ward > 0.0 and c == "mage":
 		return   # 등불막이 받음 — 훑기에서 소리
 	if _ok("hurt_body", 0.12):
-		play("hero/hurt_body")
+		play(hurt_kind_id(e))
 	var big := float(e.get("dmg", 0.0)) >= world.player.hp_max * 0.15
 	if _ok("vo_hurt", 0.55 if not big else 0.3):
 		play(vo("vo_hurt_big" if big else "vo_hurt", c))

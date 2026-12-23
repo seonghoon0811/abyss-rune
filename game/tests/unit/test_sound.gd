@@ -367,6 +367,26 @@ func test_fight_and_boss_music() -> void:
 	sd.queue_free()
 
 
+## 무기마다 타격음·무엇에 맞았는지(g1.3.428): 무기 넷+둘이 제 맞히는 결을 갖고, 주인공 피격음이 때린 것에 따라 갈린다.
+func test_weapon_hits_and_hurt_kinds() -> void:
+	var w := World.new(default_data(), 1)
+	var sd := _director(w)
+	for wk: String in SoundDirector.WEAPON_HIT:
+		for m: String in ["flesh", "husk", "metal", "stone", "crystal", "wood"]:
+			check(sd.has_sound("hit/%s_%s" % [SoundDirector.WEAPON_HIT[wk], m]), "%s → %s" % [wk, m])
+	w.player.weapon = "greataxe"
+	check(sd.hit_kind() == "axe", "양손도끼 → 도끼 타격음")
+	w.player.weapon = "sns"
+	check(sd.hit_kind() == "sword", "검과 방패 → 한손검 타격음")
+	for k: String in ["claw", "blade", "blunt", "crystal", "pierce", "blast"]:
+		check(sd.has_sound("hero/hurt_" + k), "피격음 " + k)
+	check(sd.hurt_kind_id({"how": "shot"}) == "hero/hurt_pierce", "탄 → 살 박힘")
+	check(sd.hurt_kind_id({"how": "area"}) == "hero/hurt_blast", "장판 → 휩쓸림")
+	check(sd.hurt_kind_id({}) == "hero/hurt_body", "모르면 예전 타격")
+	check(sd.has_sound("hero/shield_block"), "방패 막기")
+	sd.queue_free()
+
+
 ## 보스·이름 있는 적의 기술(g1.3.314·315·376): 빌린 소리(MOVE_LIKE) 없이 제 소리가 있고, 박자를 맞춰 구운 것은 마지막 판정 시각까지 닿는다
 ## (tools/audio/r_bossrule.py가 balance 판정 박자를 읽어 굽는다 — 박자를 바꾸면 build.py --only boss/move_ 로 다시 구울 것).
 func test_boss_moves_have_own_timed_sounds() -> void:
