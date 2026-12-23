@@ -265,7 +265,9 @@ func _name_plate(i: int, a: float) -> void:
 	var k := _k[i]
 	var at := Vector2(r.get_center().x, r.position.y - 40.0)
 	if str(stage.men[i]["kind"]) == "lamp_staff":
-		at.x += r.size.y * (0.55 if stage.sits(i) else 0.3)   # 머리 옆에 세워 든 지팡이를 비킨다
+		at.x += r.size.y * 0.55   # 머리 옆에 세워 든 지팡이를 비킨다
+	elif str(stage.men[i]["kind"]) == "greatsword":
+		at.y -= r.size.y * 0.14   # 머리 위로 솟은 검 자루를 비킨다
 	if k > 0.02:
 		Ash.glow(self, at + Vector2(0, -4), Vector2(150, 52), Ash.EMBER, 0.3 * k * a)
 	_put(at, head, 27, Color(Ash.TEXT_DIM.lerp(Color(1.0, 0.93, 0.8), k), a), UiKit.serif())

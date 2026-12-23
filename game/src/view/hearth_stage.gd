@@ -15,17 +15,16 @@ signal darkened    ## 화면이 다 어두워짐(leave·swap)
 
 const HEARTH := "hearth"                      ## 지도 표식(모닥불 가운데)
 const LAYER := 1 << 7                         ## 사람만 비추는 빛의 층(CrewView와 같은 자리)
-## 앉는 자리: 불에서 [화면 오른쪽 r, 화면 안쪽 b](m), 자리 이름(log 통나무 · gnd 땅바닥 · std 서기), 동작을 시작할 때(초)
+## 앉는 자리: 불에서 [화면 오른쪽 r, 화면 안쪽 b](m), 자리 이름(log 통나무 · gnd 땅바닥 · knl 한 무릎), 동작을 시작할 때(초)
 const LOG := [-1.86, 0.28, "log", 0.0]   ## 통나무(지도 log_bench) — 자리는 다 일어선 뒤의 발 자리
 const GROUND := [2.35, 0.3, "gnd", 0.7]
-const STAND := [0.35, 2.3, "std", 0.6]
+const KNEEL := [0.62, 2.05, "knl", 0.6]   ## 불 너머 — 불꽃에 가리지 않게 조금 옆
 const SEATS := {
-	1: [STAND], 2: [LOG, GROUND], 3: [LOG, STAND, GROUND],
-	4: [LOG, [-1.0, 2.5, "std", 0.2], [1.45, 2.2, "std", 1.9], GROUND],
+	1: [KNEEL], 2: [LOG, GROUND], 3: [LOG, KNEEL, GROUND],
+	4: [LOG, [-0.75, 2.45, "knl", 0.2], [1.05, 2.2, "knl", 1.9], GROUND],
 }
 const CAM := {"back": 6.9, "h": 1.95, "aim": 1.02, "fov": 34.0}
 const FORGE := {"greatsword": "gs", "lamp_staff": "staff", "bow": "bow"}   ## 그림 무기 → 동작 이름
-const PULL := {"log": 1.84, "gnd": 2.19, "std": 0.6}    ## 박힌 대검이 뽑히는 때(hearth.py의 pull)
 ## 다가간 카메라: 인물에서 [옆으로, 앞으로](m), 높이, 보는 높이(앉은 때 → 선 때), 화각
 const NEAR := {"side": 1.15, "front": 2.75, "h": 1.35, "aim0": 0.82, "aim1": 1.08, "fov": 36.0}
 const TALL := {"front": 0.75, "aim": 0.2}   ## 등불 지팡이는 키보다 높아 더 물러서 조금 위를 본다
@@ -57,6 +56,8 @@ var _fire_light: OmniLight3D
 var _fog0 := 0.0
 var _alone := false
 var _pulled := false
+var _lamp: OmniLight3D       ## 고른 점등사의 등불(들어 올리면 밝아지고 내려찍을 때 번쩍)
+var _flare := 0.0
 var _far := 0.0             ## 카메라가 물러나기 시작하는 때(고른 동작 길이에 맞춤)
 
 static var _r := Vector2(0.70710678, -0.70710678)    ## 화면 오른쪽(카메라 yaw 45)
@@ -112,6 +113,9 @@ func close() -> void:
 		view.player_view.model.keep_time(men[picked]["cm"])
 	view.extra_feet.clear()
 	_clear_men()
+	if _lamp != null:
+		_lamp.queue_free()
+		_lamp = null
 	if _rim != null:
 		_rim.queue_free()
 		_rim = null
@@ -130,8 +134,9 @@ func spot(i: int) -> Vector2:
 	return men[i]["at"]
 
 
-func sits(i: int) -> bool:
-	return str(men[i]["seat"]) != "std"
+## 머리 높이(앉음·무릎 꿇음).
+func tall(i: int) -> float:
+	return 1.2 if str(men[i]["seat"]) == "knl" else 1.35
 
 
 func face(i: int) -> float:
@@ -166,14 +171,13 @@ func swap(change: Callable) -> void:
 func screen_rect(i: int) -> Rect2:
 	var m: Dictionary = men[i]
 	var at: Vector2 = m["at"]
-	var tall := 1.35 if sits(i) else 1.95
 	var foot := Vector3(at.x, 0.0, at.y)
 	if rig.camera.is_position_behind(foot):
 		return Rect2()
 	var a := rig.camera.unproject_position(foot)
-	var b := rig.camera.unproject_position(foot + Vector3(0, tall, 0))
+	var b := rig.camera.unproject_position(foot + Vector3(0, tall(i), 0))
 	var h := a.y - b.y
-	var w := h * (0.85 if sits(i) else 0.5)
+	var w := h * 0.85
 	return Rect2(a.x - w * 0.5, b.y, w, h * 1.04)
 
 
@@ -246,12 +250,12 @@ func _come_near() -> Transform3D:
 	var at: Vector2 = men[picked]["at"]
 	var r := (at - _fire).dot(_r)
 	var side := 1.0 if r < 1.0 else -1.0
-	var tall := 1.0 if str(men[picked]["kind"]) == "lamp_staff" else 0.0
-	var c := at + _r * side * float(NEAR["side"]) - _b * (float(NEAR["front"]) + float(TALL["front"]) * tall)
-	var up := smoothstep(0.35, 0.8, _t / maxf(float(men[picked]["up"]), 0.1)) if sits(picked) else 1.0
+	var pole := 1.0 if str(men[picked]["kind"]) == "lamp_staff" else 0.0
+	var c := at + _r * side * float(NEAR["side"]) - _b * (float(NEAR["front"]) + float(TALL["front"]) * pole)
+	var up := smoothstep(0.55, 1.7, _t)
 	var drift := smoothstep(0.0, 1.0, _t / (_far + 1.0)) * 0.22    # 멈춰 서지 않고 아주 천천히 더 다가간다
 	var p := Vector3(c.x, float(NEAR["h"]) - (1.0 - up) * 0.12, c.y) + Vector3(_b.x, 0.0, _b.y) * drift
-	var aim := Vector3(at.x, lerpf(float(NEAR["aim0"]), float(NEAR["aim1"]) + float(TALL["aim"]) * tall, up), at.y)
+	var aim := Vector3(at.x, lerpf(float(NEAR["aim0"]), float(NEAR["aim1"]) + float(TALL["aim"]) * pole, up), at.y)
 	var near := Transform3D(Basis(), p).looking_at(aim, Vector3.UP)
 	var k := smoothstep(0.0, 1.0, _t / COME)
 	var xf := Transform3D(Basis(_cam0.basis.get_rotation_quaternion().slerp(near.basis.get_rotation_quaternion(), k)), _cam0.origin.lerp(near.origin, k))
@@ -282,6 +286,24 @@ func _tick_depart() -> void:
 		landed.emit()
 
 
+## 점등사: 등불을 들어 올리는 동안 밝아지고(lamp), 내려찍는 순간 번쩍한 뒤 놀이로 넘어가며 가라앉는다.
+func _tick_lamp(cm: CharacterModel, a: Animation, dt: float) -> void:
+	if not a.has_meta("lamp"):
+		return
+	if _lamp == null:
+		_lamp = OmniLight3D.new()
+		_lamp.light_color = Color(1.0, 0.78, 0.48)
+		_lamp.omni_range = 7.0
+		_lamp.omni_attenuation = 1.1
+		_lamp.light_volumetric_fog_energy = 0.4
+		add_child(_lamp)
+	_lamp.global_position = cm.weapon.global_transform * Vector3(0.0, 1.15, 0.0)
+	_flare = maxf(_flare - dt * 1.6, 0.0)
+	var top := float(a.get_meta("lamp"))
+	var e := smoothstep(top - 0.55, top, _t) * 1.6 + _flare * _flare * 3.2
+	_lamp.light_energy = e * (1.0 - smoothstep(0.3, 1.0, _back())) * Graphics.light_gain()
+
+
 # ------------------------------------------------------------------ 사람
 
 ## 인물의 몸(여기 한 곳): 지금은 주인공 몸 하나에 직업 무기. 직업·성별 몸이 생기면 이 줄만 바꾼다.
@@ -298,12 +320,14 @@ func _man(cid: String, kind: String, at: Vector2, s: Array) -> Dictionary:
 	cm.position = Vector3(at.x, 0.0, at.y)
 	cm.rotation.y = -ang
 	cm.set_layers(CharacterModel.ACTOR_LAYER | LAYER)
-	var clip := "hs_%s_%s" % [str(s[2]), str(FORGE.get(kind, "gs"))]
+	var forge := str(FORGE.get(kind, "gs"))
+	var place := "knl" if str(s[2]) == "gnd" and forge != "bow" else str(s[2])   # 긴 무기를 짚으려면 땅에 퍼질러 앉지 않고 한 무릎을 세운다
+	var clip := "hs_%s_%s" % [place, forge]
 	cm.play(clip, 0.0)
 	cm.anim.seek(float(s[3]), true)
 	var fill := _people_light(Color(1.0, 0.72, 0.46), 3.8)
 	view.extra_feet.append(cm)
-	return {"cid": cid, "kind": kind, "cm": cm, "at": at, "face": ang, "seat": str(s[2]), "clip": clip,
+	return {"cid": cid, "kind": kind, "cm": cm, "at": at, "face": ang, "seat": place, "clip": clip,
 		"up": cm.anim.get_animation(clip + "_up").length, "fill": fill, "lit": 0.0}
 
 
@@ -356,19 +380,30 @@ func _tick_men(dt: float) -> void:
 			e *= 1.0 - smoothstep(0.2, 0.95, _back())
 		fill.light_energy = lerpf(fill.light_energy, e * Graphics.light_gain(), 1.0 - exp(-dt * 6.0))
 	if picked >= 0:
-		_tick_picked()
+		_tick_picked(dt)
 
 
 ## 고른 인물: 대검이 뽑히는 순간 흙이 튀고, 다 일어서면 놀 때와 같은 서기로 잇는다. 나머지는 화면 밖에 나간 뒤에 뺀다.
-func _tick_picked() -> void:
+func _tick_picked(dt: float) -> void:
 	var m: Dictionary = men[picked]
 	var cm: CharacterModel = m["cm"]
-	if not _pulled and str(m["clip"]).ends_with("_gs") and _t >= float(PULL[m["seat"]]):
+	var a := cm.anim.get_animation(str(m["clip"]) + "_up")
+	_tick_lamp(cm, a, dt)
+	if not _pulled and a.has_meta("pull") and _t >= float(a.get_meta("pull")):
 		_pulled = true
-		var tip := cm.global_transform * Vector3(0.9, 0.0, 0.35)
+		var tip := cm.weapon.global_transform * Vector3(0.0, 1.62, 0.0)
+		tip.y = 0.0
 		view.skill_fx._impact.dust(tip, 5, 0.12, 1.1, 0.5, 0.35, Vector3.ZERO, 0.2)
 		cue.emit("hero/land_gravel", tip)
 		cue.emit("hero/berserker/swing1", _over(m))
+	elif not _pulled and a.has_meta("slam") and _t >= float(a.get_meta("slam")):
+		_pulled = true
+		_flare = 1.0
+		var foot := cm.weapon.global_transform * Vector3(0.0, -0.62, 0.0)
+		foot.y = 0.0
+		view.skill_fx._impact.dust(foot, 7, 0.1, 2.0, 0.7, 0.4, Vector3.ZERO, 0.15)
+		cue.emit("hero/land_stone", foot)
+		cue.emit("emit/rune_lamp", _over(m))
 	if _t >= float(m["up"]):
 		cm.locomote(0.0, true)
 	if _alone or _mode != "depart":

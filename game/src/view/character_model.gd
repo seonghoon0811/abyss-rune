@@ -2244,6 +2244,31 @@ func _process(delta: float) -> void:
 			goal = clampf(1.0 - stance.carry * 1.6, 0.0, 1.0)   # 들고 가면 왼손은 놓고 흔든다
 		grip.influence = move_toward(grip.influence, goal, delta / GRIP_BLEND)
 	_drive_lean(delta)
+	_drive_rod()
+
+
+## 동작에 무기 길이 적혀 있으면(meta rod: hs_* — 땅에 박힌 검, 짚은 지팡이) 손에 붙이지 않고 그 길대로 그린다.
+## 길이 끝나면(held초) 손에 붙은 제자리로 — 동작이 그 순간 손과 무기를 딱 맞춰 둔다.
+var _rod_rest := Transform3D()
+
+func _drive_rod() -> void:
+	if weapon == null:
+		return
+	var a: Animation = anim.get_animation(current) if anim.has_animation(current) else null
+	var t := anim.current_animation_position
+	var on := a != null and a.has_meta("rod") and anim.assigned_animation == current and t <= float(a.get_meta("held"))
+	if not on:
+		if weapon.top_level:
+			weapon.top_level = false
+			weapon.transform = _rod_rest
+		return
+	if not weapon.top_level:
+		_rod_rest = weapon.transform
+		weapon.top_level = true
+	var rod: Array = a.get_meta("rod")
+	var f := t * float(a.get_meta("fps"))
+	var i := clampi(int(f), 0, rod.size() - 1)
+	weapon.global_transform = skeleton.global_transform * (rod[i] as Transform3D).interpolate_with(rod[mini(i + 1, rod.size() - 1)], f - floorf(f))
 
 
 ## 열쇠 자세 동작 재생: 동작 아래에 깔 가져온 동작(base)을 틀고, 열쇠 자세를 blend초에 걸쳐 올린다.
