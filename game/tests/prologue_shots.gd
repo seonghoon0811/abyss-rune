@@ -77,6 +77,9 @@ func _run() -> void:
 	await _shot("5_yura")
 	await _on("dark", "gran", "쫓아가서")
 	await _shot("5b_gran")
+	await _go(Vector2(-346, 1))
+	await _wait(0.6)
+	await _shot("5c_road")
 	await _go(Vector2(-304, 17))
 	for e in w.enemies:
 		if e.pos.x < -320.0:

@@ -3,12 +3,13 @@ extends Node3D
 ## 프롤로그 길동무의 몸(g1.3.366, PrologueTale.crew를 그림). 자리·몸짓은 규칙 쪽이 정하고 여기서는 부드럽게 따라 그린다.
 ##  - 등은 그란이 든다: 켜져 있는 동안 그 둘레가 밝고, 꺼지면 내 둘레만 겨우 보인다. 받아 든 뒤부터 내 허리에 달린다(불은 야영지에서 붙는다).
 
+const WICK := 0.42                    ## 꺼진 등 심지에 남은 불씨: 길동무 둘레와 발밑 길은 읽힌다(성훈 님 12-23 「어두움의 조절」)
 const LAMP_RANGE := 13.0
 const LAMP_ENERGY := 2.6
 const SACK_COLOR := Color(0.55, 0.78, 1.0)
-const DIM := 0.7                      ## 불 켜진 내 등이 없는 동안 내 둘레 밝기(0이면 싸울 수 없다)
+const DIM := 1.0                      ## 불 켜진 내 등이 없는 동안 내 둘레 밝기(0이면 싸울 수 없다)
 const LAYER := 1 << 7                  ## 길동무 층: 사람만 비추는 빛(FILL)이 땅과 풀은 건드리지 않게
-const FILL := 3.0                      ## 등이 꺼진 뒤 길동무 몸에만 닿는 빛 — 들판은 어두운 채로 사람만 읽힌다(코디 12-23)
+const FILL := 4.5                      ## 등이 꺼진 뒤 길동무 몸에만 닿는 빛 — 들판은 어두운 채로 사람만 읽힌다(코디 12-23)
 const FILL_COLOR := Color(0.78, 0.84, 0.95)
 const RUN_FROM := 2.6                  ## 이보다 빠르면 뛴다(m/s)
 
@@ -64,7 +65,7 @@ func tick(dt: float) -> void:
 	if _men.has("gran"):
 		var gl: OmniLight3D = _men["gran"]["light"]
 		var burning := tale.lit and not tale.tossed
-		gl.light_energy = move_toward(gl.light_energy, LAMP_ENERGY * gain() if burning else 0.0, dt * 6.0)
+		gl.light_energy = move_toward(gl.light_energy, LAMP_ENERGY * gain() * (0.0 if tale.tossed else (1.0 if burning else WICK)), dt * 6.0)
 		(_men["gran"]["cm"] as CharacterModel).hand_lantern(not tale.tossed, burning)
 	if _men.has("yura"):
 		var yl: OmniLight3D = _men["yura"]["light"]

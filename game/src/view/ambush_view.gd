@@ -29,9 +29,22 @@ const MARKS := [
 	[1, DIRT, -306.6, 27.0, 2.0, 13.0, -14.0], [1, DIRT, -304.0, 28.0, 1.4, 11.0, -20.0],
 ]
 
+## 약탈단이 떨어뜨린 횃불 [x, y, 돌림(도), 불 크기, 빛 닿는 거리(m)]: 싸움이 난 수레 앞, 짐을 뒤지던 뒤쪽, 페일이 끌려간 풀숲 어귀, 오는 길(성훈 님 12-23)
+const TORCHES := [
+	[-302.6, 20.6, 65.0, 1.0, 12.0],
+	[-295.2, 24.6, -40.0, 0.8, 9.0],
+	[-311.0, 23.5, 75.0, 0.75, 9.0],
+	[-341.0, 3.5, 20.0, 0.8, 11.0],   # 수레로 가는 어두운 길 가운데
+]
+const TORCH_COLOR := Color(1.0, 0.62, 0.34)
+const TORCH_E := 2.0
+
 const RUSTY: Array[String] = ["mr_pick.glb", "greatsword.glb", "bw_shield.glb"]
 const SHEEN: Array[Vector2] = [Vector2(-296, 22), Vector2(-304, 22), Vector2(-302, 31)]
 const SHEEN_E := 2.0
+
+var _fires: Array[OmniLight3D] = []
+var _time := 0.0
 
 
 func _ready() -> void:
@@ -44,6 +57,8 @@ func _ready() -> void:
 		mark(MARKS[i], float(i) * 3.7)
 	for c: Node in find_children("*", "VisualInstance3D", true, false):
 		(c as VisualInstance3D).layers |= CrewView.LAYER
+	for t: Array in TORCHES:
+		_torch(t)
 	for at: Vector2 in SHEEN:   # 들판은 어두운 채로 흔적만 읽히게: 땅과 풀에는 닿지 않는 빛(길동무 몸 빛과 같은 방식)
 		var l := OmniLight3D.new()
 		l.light_cull_mask = CrewView.LAYER
@@ -56,6 +71,54 @@ func _ready() -> void:
 		l.shadow_enabled = false
 		l.position = Vector3(at.x, 4.5, at.y)
 		add_child(l)
+
+
+func _process(dt: float) -> void:
+	_time += dt
+	for i in _fires.size():   # 바닥에서 타는 불: 고르지 않게 일렁인다
+		var ph := float(i) * 2.7
+		var n := sin(_time * 7.3 + ph) * 0.5 + sin(_time * 12.9 + ph * 1.7) * 0.3 + sin(_time * 21.1 + ph * 0.6) * 0.2
+		_fires[i].light_energy = float(_fires[i].get_meta("base")) * (1.0 + 0.1 * n)
+
+
+## 땅에 떨어져 타는 횃불 하나(TORCHES와 같은 칸): 누운 자루 + 천 머리 + 위로 타는 불 + 둘레 빛.
+func _torch(t: Array) -> void:
+	var root := Node3D.new()
+	root.position = Vector3(float(t[0]), 0.0, float(t[1]))
+	root.rotation.y = deg_to_rad(float(t[2]))
+	add_child(root)
+	root.add_child(_rod(0.035, 0.95, Vector3(-0.5, 0.06, 0), Color(0.2, 0.13, 0.08)))
+	root.add_child(_rod(0.065, 0.24, Vector3(0.06, 0.08, 0), Color(0.05, 0.035, 0.03)))
+	var k := float(t[3])
+	root.add_child(FireFx.flame(Vector3(0.06, 0.08, 0), 0.17 * k, 0.75 * k, "ember", "campfire", true))
+	var l := OmniLight3D.new()
+	l.light_color = TORCH_COLOR
+	l.set_meta("base", TORCH_E * k * CrewView.gain())
+	l.light_energy = float(l.get_meta("base"))
+	l.omni_range = float(t[4])
+	l.omni_attenuation = 1.1
+	l.light_specular = 0.2
+	l.shadow_enabled = false
+	l.position = Vector3(0.06, 1.5, 0)
+	root.add_child(l)
+	_fires.append(l)
+
+
+func _rod(r: float, len_: float, at: Vector3, col: Color) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var c := CylinderMesh.new()
+	c.top_radius = r
+	c.bottom_radius = r * 0.8
+	c.height = len_
+	c.radial_segments = 8
+	mi.mesh = c
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = col
+	mat.roughness = 0.9
+	mi.material_override = mat
+	mi.position = at
+	mi.rotation.z = -PI * 0.5
+	return mi
 
 
 ## 땅에 눕힌 물건: 가장 긴 쪽을 땅과 나란히.
