@@ -722,7 +722,10 @@ func on_events(list: Array[Dictionary]) -> void:
 				fx.telegraph_order(int(e["id"]), o, float(o["delay"]))
 				var by := world.enemy_by_id(int(e["id"]))
 				var gone := toss.launch(int(e["id"]), o, BodyFx.look(by)["col"] if by != null and by.grand() else Color(0.8, 0.76, 0.68, 0.6))
-				if gone > 0.0 and _enemy_views.has(int(e["id"])):
+				if str((o.get("toss", {}) as Dictionary).get("how", "")) == "leash" and _enemy_views.has(int(e["id"])):
+					var span := TossFx.leash_span(o)
+					(_enemy_views[int(e["id"])] as EnemyView).hide_gate(span.x, span.y)
+				elif gone > 0.0 and _enemy_views.has(int(e["id"])):
 					(_enemy_views[int(e["id"])] as EnemyView).hide_relic(gone)
 				boss_fx.pre(o, float(o["delay"]))
 				body_fx.pre(_enemy_views.get(int(e["id"])), o, float(o["delay"]))

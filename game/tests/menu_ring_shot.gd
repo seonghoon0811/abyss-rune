@@ -53,12 +53,44 @@ func _run() -> void:
 	await _frames(6)
 	print("메뉴 열림 ", m.visible, " · 창 ", _hud.window.visible, " ", _hud.window.mode)
 	await _shot("r6_after_click_gear")
+	# 읽는 창 여덟: 도감이 비지 않게 몇 개 적어 둠
+	var g: Growth = (_main.get("world") as World).player.growth
+	for i in 23:
+		g.note_foe("husk", "", "normal")
+	for i in 6:
+		g.note_foe("beast", "", "elite")
+	g.note_foe("brute", "밤을 우는 것", "named")
+	g.note_foe("warden", "묘역의 문지기", "boss")
+	var w: World = _main.get("world")
+	var keys: Array = (w.data.records.get("texts", {}) as Dictionary).keys()
+	var stele := keys.filter(func(k: String) -> bool: return k.contains("stele"))
+	for k: String in keys.slice(0, 5) + stele.slice(0, 2):
+		w.texts_read[k] = true
+	for who: String in (w.data.npcs as Dictionary).keys().slice(0, 3):
+		w.talk_met[who] = true
 	_main.call("_set_paused", true)
 	await _frames(3)
-	m.call("_click", m.call("_ring_pos", 7))
-	await _frames(6)
-	await _shot("r7_after_click_record")
+	for id: String in GameMenu.BOOK_IDS:
+		m.call("_click", m.call("_ring_pos", GameMenu.BOOK_IDS.size() * 0 + _ring_i(id)))
+		await _frames(4)
+		await _shot("b_" + id)
+		var more: Array = [2, 3] if id == "record" else ([1] if id == "foes" or id == "quest" else [])
+		for t: int in more:
+			m.book.tab = t
+			m.book.call("_rebuild")
+			await _frames(3)
+			await _shot("b_%s_%d" % [id, t])
+		m.back()
+		await _frames(2)
+	print("책 닫힌 뒤 고리 ", m.visible, " ", m.book.visible)
 	quit()
+
+
+func _ring_i(id: String) -> int:
+	for i in GameMenu.RING.size():
+		if str(GameMenu.RING[i][0]) == id:
+			return i
+	return -1
 
 
 func _frames(n: int) -> void:

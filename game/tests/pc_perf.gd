@@ -8,7 +8,7 @@ extends SceneTree
 
 const Hand := preload("res://tests/human_hand.gd")
 const Habit := preload("res://tests/human_habit.gd")
-const LV := {"camp": 1, "field": 6, "boss": 17, "travel": 6}
+const LV := {"camp": 1, "field": 6, "boss": 17, "travel": 6, "under": 10, "troop": 17}
 
 var _a := {"out": "user://perf", "scenes": "camp,field,boss,travel", "gfx": "", "secs": "30", "class": "berserker", "vsync": "0", "film": "0", "seed": "3"}
 var _main: Node
@@ -85,6 +85,16 @@ func _scene(s: String) -> void:
 			await _go("ash_01")
 			_w.player.place(_crowd())
 			await _measure("들판 무리", func() -> void: _want_fight(null))
+		"under":   # 넓어진 지하 들판: 화로가 많은 곳을 걷고, 무리와 싸운다
+			var ut := await _go("under_01")
+			await _measure("지하 걷기", func() -> void: _want_walk(), 0.0, " · 넘어가기 %.1f초" % ut)
+			await _go("under_01")   # 걷다가 드나드는 굴을 밟아 위로 나갔으면 다시
+			_w.player.place(_crowd())
+			await _measure("지하 무리", func() -> void: _want_fight(null))
+		"troop":   # 외성 보루의 징발군 조
+			var bt := await _go("bulwark_01")
+			_w.player.place(_crowd())
+			await _measure("징발군", func() -> void: _want_fight(null), 0.0, " · 넘어가기 %.1f초" % bt)
 		"boss":
 			await _go("dungeon_01_f2")
 			var e: Enemy = null
@@ -105,7 +115,10 @@ func _scene(s: String) -> void:
 func _crowd() -> Vector2:
 	var best := _w.player.pos
 	var most := -1
+	var outs := _w.map.markers_of("exit")
 	for e in _w.enemies:
+		if outs.any(func(m: Dictionary) -> bool: return MapDef.marker_pos(m).distance_to(e.pos) < 25.0):
+			continue   # 싸우다 나가는 길을 밟아 다른 지도에서 재지 않게
 		var n := 0
 		for o in _w.enemies:
 			if o.pos.distance_to(e.pos) < 18.0:

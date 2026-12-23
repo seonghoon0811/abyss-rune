@@ -11,6 +11,7 @@ import numpy as np
 
 import dsp
 import kit
+import real
 from bank import snd
 from dsp import bp, env_exp, env_points, hp, lp, mix, noise, osc, pick, resample_pitch, sec
 from r_world import fs_one
@@ -186,7 +187,7 @@ def _wound(rng, i):
 
 @_w("mod/weaken", "약해짐: 내려가는 낮은 룬 음 + 숨 빠짐", n=4, vol=-8)
 def _weaken(rng, i):
-    t = osc(dsp.glide(330, 180, 0.6, 1.0), 0.6) * env_points(0.6, [(0, 0), (0.05, 1), (0.6, 0)]) * 0.25
+    t = real.glide(330, 180, 0.6, rng) * env_points(0.6, [(0, 0), (0.05, 1), (0.6, 0)]) * 0.25
     return mix((lp(t, 2000), 0, 1.0), (kit.whoosh(0.5, rng, 1800, 300, 0.3) * 0.3, 0, 1.0))
 
 

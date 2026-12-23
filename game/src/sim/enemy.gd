@@ -259,6 +259,8 @@ const FACE_RATE := 3.4
 const FACE_MAX := 0.9
 const LUNGE_STEP := 0.36          ## 한 걸음 내딛는 데 드는 시간(초)
 const LUNGE_RUN := 3.0            ## 이만큼(m) 넘게 가는 내딛기는 달음질
+const PATH_TRIES := 6             ## 길이 막히면 디딤을 이만큼 나누어 줄여 본다
+const REAIM := 1.0                ## 연타 사이에 겨눔을 고칠 수 있는 가장 큰 각(라디안)
 const SPIN_UP := 9.0              ## 도는 빠르기가 붙는 정도: 최고 빠르기까지 1/9초
 const TURN_MOVE := 10.0          ## 걸으며 몸 돌리는 빠르기(라디안/초, g1.3.163 — 가는 쪽과 몸이 어긋나면 그만큼 느리게 걷는다)
 
@@ -420,7 +422,7 @@ func calm() -> void:
 
 ## 앞에서 오는 타격을 막는가(from_dir = 맞은 쪽에서 나에게로). 빈틈·움찔·무력화·죽음 중엔 못 막음.
 func blocks(from_dir: Vector2) -> bool:
-	if guard.is_empty() or stowed or from_dir.length_squared() < 1e-6:
+	if guard.is_empty() or stowed or _laid_open() or from_dir.length_squared() < 1e-6:
 		return false
 	if state == State.RECOVER or state == State.HURT or state == State.GROGGY or state == State.DEAD:
 		return false
@@ -1433,6 +1435,11 @@ func plan_at() -> int:
 	return _slot
 
 
+## 공격하는 동안 막는 것을 내린 몸(guard.swing, g1.3.454): 문짝을 휘두르거나 던지는 동안에는 앞에서 쳐도 다 들어간다. 다가올 때만 막는다.
+func _laid_open() -> bool:
+	return state == State.MOVE and bool(guard.get("swing", false))
+
+
 func _start_move(m: Dictionary, w: World) -> void:
 	if m.has("eat") and manner != null:
 		m = w.rules.go_eat(self, m)
@@ -1456,6 +1463,8 @@ func _start_move(m: Dictionary, w: World) -> void:
 	_away_i = -1
 	gone = false
 	air = 0.0
+	_path_plan.clear()
+	_aims.clear()
 	move_n += 1
 	attack_dir = (w.player.pos - pos).normalized() if w.player.pos.distance_squared_to(pos) > 1e-4 else Vector2.from_angle(facing)
 	# 보던 쪽에서부터 돌린다(g1.3.403 — 전엔 시작하는 순간 겨눔이 상대로 홱 옮겨 갔다). 첫 예고가 굳기 전에는 다 돌 만큼의 빠르기로,
@@ -1499,6 +1508,86 @@ func lunge_now(t: float) -> Array:
 	return []
 
 
+## 기술 속 발놀림(path: [[시작, 끝, 길, m]], g1.3.454 — 성훈 님 「보스가 패턴을 쓰는데 정작 보스는 가만히 서있는게」):
+## 치고 나서 다음 판정까지 상대 쪽(in)·뒤(out)·둘레(left·right, 상대를 가운데 두고 돈다)로 옮겨 디딘다.
+## 예고가 디디기 전에 나가므로, 도착할 자리를 먼저 정하고 그 자리에서 판정을 굳힌다(_foot_at) → 몸이 제 예고 자리로 들어가 친다.
+var _path_plan: Array[Dictionary] = []
+
+
+## 기술 시간 until까지 시작하는 디딤의 자리를 차례로 굳힌다.
+func _plan_path(until: float, w: World) -> void:
+	var path: Array = move.get("path", [])
+	while _path_plan.size() < path.size():
+		var st: Array = path[_path_plan.size()]
+		if float(st[0]) > until:
+			return
+		var from: Vector2 = pos if _path_plan.is_empty() else _path_plan.back()["to"]
+		_path_plan.append({"a": float(st[0]), "b": float(st[1]), "from": from, "to": _path_goal(from, str(st[2]), float(st[3]), w)})
+
+
+## 디딤이 닿을 자리: in은 상대 몸 앞에서 서고, 벽에 막히면 줄이거나 반대로 돈다.
+func _path_goal(from: Vector2, how: String, far: float, w: World) -> Vector2:
+	var off := from - w.player.pos
+	var away := off.normalized() if off.length_squared() > 1e-4 else -attack_dir
+	var ways: Array[String] = [how]
+	match how:
+		"in":
+			far = clampf(off.length() - radius - w.player.radius - 0.3, 0.0, far)
+		"out":
+			ways.append_array(["left", "right"])
+		"left":
+			ways.append("right")
+		"right":
+			ways.append("left")
+	for go in ways:
+		for i in PATH_TRIES:
+			var d := far * (1.0 - float(i) / PATH_TRIES)
+			var goal := from
+			match go:
+				"in":
+					goal = from - away * d
+				"out":
+					goal = from + away * d
+				_:
+					goal = w.player.pos + off.rotated(d / maxf(off.length(), 2.0) * (1.0 if go == "left" else -1.0))
+			if w.nav.walkable(goal) and w.nav.line_clear(from, goal):
+				if d > far * 0.5 or go == ways.back():
+					return goal
+				break
+	return from
+
+
+## 기술 시간 t에 몸이 서 있을 자리(굳힌 디딤 기준). 디딤이 없는 기술은 지금 자리.
+func _foot_at(t: float) -> Vector2:
+	if _path_plan.is_empty():
+		return pos
+	var at: Vector2 = _path_plan[0]["from"]
+	for st in _path_plan:
+		if t >= float(st["b"]):
+			at = st["to"]
+		elif t > float(st["a"]):
+			return (st["from"] as Vector2).lerp(st["to"], lunge_ease((t - float(st["a"])) / (float(st["b"]) - float(st["a"]))))
+	return at
+
+
+## 지금 옮겨 디디는 중이면 {a, b, from, to}, 아니면 빈 사전(화면이 발을 맞춘다).
+func path_now(t: float) -> Dictionary:
+	for st in _path_plan:
+		if t > float(st["a"]) and t <= float(st["b"]):
+			return st
+	return {}
+
+
+func _tick_path(t: float, t0: float, dt: float, w: World) -> void:
+	_plan_path(t, w)
+	if _path_plan.is_empty() or t0 > float(_path_plan.back()["b"]):
+		return
+	var step := _foot_at(t) - _foot_at(t0)
+	if step.length_squared() > 1e-8 and w.nav.walkable(pos + step):
+		pos += step
+		speed_now = step.length() / dt
+
+
 ## 기술 진행: 시간(tempo 배율)에 따라 몸 돌리기 → 내딛기·돌진·도약 → 판정마다 lead초 앞서 예고를 낸다 → 끝나면 쉬는 틈.
 func _tick_move(dt: float, w: World) -> void:
 	var t := state_t / tempo
@@ -1518,6 +1607,7 @@ func _tick_move(dt: float, w: World) -> void:
 	if not frozen and not _locked and not prowling and pl.alive:
 		var want := (pl.pos - pos).normalized()
 		attack_dir = Vector2.from_angle(rotate_toward(attack_dir.angle(), want.angle(), maxf(float(move.get("turn", 5.0)), _aim_rate if _sent == 0 else 0.0) * dt))
+	_face_hit(t)
 	_turn(attack_dir.angle(), dt, 14.0)
 	# 내딛기·돌진(lunges: [[시작, 끝, 거리]])
 	var from := 0.0
@@ -1540,6 +1630,8 @@ func _tick_move(dt: float, w: World) -> void:
 			elif w.rules.try_wedge(self):
 				return
 		from = b
+	if move.has("path"):
+		_tick_path(t, t0, dt, w)
 	# 도약(leap: {lock, from, to, max, h}): lock 순간 상대 자리로 내릴 곳을 굳히고, from~to 동안 날아간다
 	if move.has("leap"):
 		var lp: Dictionary = move["leap"]
@@ -1585,6 +1677,9 @@ func _tick_move(dt: float, w: World) -> void:
 		var at := float(st["t"]) - _lead(st)
 		if t < at:
 			break
+		if move.has("path"):
+			_plan_path(float(st["t"]), w)
+			_reaim(_foot_at(float(st["t"])), pl)
 		orders.append(_order(st, pl, w.rng))
 		_sent += 1
 	if t >= float(move.get("time", 2.0)):
@@ -1674,13 +1769,38 @@ func _lead(st: Dictionary) -> float:
 	return maxf(float(st.get("lead", 0.4)), min_lead)
 
 
+## 발놀림이 있는 기술은 판정마다 다시 겨눈다(한 번에 REAIM까지): 연타가 상대를 따라오고, 헛손질로 한쪽만 치지 않는다.
+## 몸은 아직 치지 않은 첫 판정의 방향을 본다(_face_hit). 같은 때의 여러 갈래는 첫 갈래의 겨눔을 같이 쓴다.
+var _aims: Array[Dictionary] = []
+
+
+func _reaim(at: Vector2, pl: Player) -> void:
+	var t := float(move["strikes"][_sent]["t"])
+	if not _aims.is_empty() and is_equal_approx(float(_aims.back()["t"]), t):
+		return
+	var dir: Vector2 = attack_dir if _aims.is_empty() else _aims.back()["dir"]
+	if str(move.get("face", "")) == "" and not move["strikes"][_sent].has("same") and pl.pos.distance_squared_to(at) > 0.04:   # same = 앞 판정과 같은 줄(던진 문짝이 돌아오는 길)
+		dir = dir.rotated(clampf(angle_difference(dir.angle(), (pl.pos - at).angle()), -REAIM, REAIM))
+	_aims.append({"t": t, "dir": dir})
+
+
+## 기술 시간 t에 몸이 봐야 할 쪽: 다음에 칠 판정의 겨눔.
+func _face_hit(t: float) -> void:
+	for a in _aims:
+		if t <= float(a["t"]) + 0.08:
+			attack_dir = a["dir"]
+			return
+
+
 ## 판정 하나를 굳힌다: on = self(내 앞 at m) · player(상대 발밑) · leap(내릴 자리).
 ## g1.3.129: ang = 내 앞에서 돌린 각도(도 — 도는 빛줄기·부채꼴 여러 갈래), side = 옆으로(m), scatter = 이 반지름 안 아무 데나
 ## (무너지는 바위), linger = 남는 장판(초, tick마다 다시 판정), pull = 맞으면 나 쪽으로 끌어옴(m), on = prev는 앞 판정 자리.
 func _order(st: Dictionary, pl: Player, rng: Rng = null) -> Dictionary:
 	var shape := str(st.get("shape", "circle"))
 	var on := str(st.get("on", "self"))
-	var dir := attack_dir.rotated(deg_to_rad(float(st.get("ang", 0.0))))
+	var aim: Vector2 = _aims.back()["dir"] if not _aims.is_empty() else attack_dir
+	var dir := aim.rotated(deg_to_rad(float(st.get("ang", 0.0))))
+	var here := _foot_at(float(st["t"])) if move.has("path") and st.has("t") else pos
 	if st.get("away") is Vector2:   # 제 문짝 쪽으로는 휘두르지 않는다(드랄 3단계): 그 반대쪽을 본다
 		var off: Vector2 = pos - (st["away"] as Vector2)
 		dir = off.normalized() if off.length_squared() > 0.01 else dir
@@ -1688,7 +1808,7 @@ func _order(st: Dictionary, pl: Player, rng: Rng = null) -> Dictionary:
 		dir = (pl.pos - pos).normalized()   # 줄마다 다시 겨눔(화살)
 		if str(st.get("tell", "")) == "body":
 			attack_dir = dir   # 이어 물기: 몸도 그쪽으로 튼다
-	var center := pos + dir * float(st.get("at", 0.0)) + Vector2(-dir.y, dir.x) * float(st.get("side", 0.0))
+	var center := here + dir * float(st.get("at", 0.0)) + Vector2(-dir.y, dir.x) * float(st.get("side", 0.0))
 	if on == "player":
 		center = pl.pos + dir * float(st.get("at", 0.0)) + Vector2(-dir.y, dir.x) * float(st.get("side", 0.0))
 	elif on == "leap":
@@ -1719,7 +1839,7 @@ func _order(st: Dictionary, pl: Player, rng: Rng = null) -> Dictionary:
 	var o := {"shape": shape, "center": center, "dir": dir, "delay": _lead(st) * tempo,
 		"linger": float(st.get("linger", 0.0)), "tick": float(st.get("tick", 0.5)), "pull": float(st.get("pull", 0.0)),
 		"push": float(st.get("push", 0.0)),
-		"from": pos,
+		"from": here,
 		"dmg": dmg * float(st.get("dmg", 1.0)), "r": float(st.get("r", 2.5)), "r0": float(st.get("r0", 0.0)),
 		"length": float(st.get("length", 4.0)), "width": float(st.get("width", 2.0)), "angle": float(st.get("angle", 120.0)),
 		"fx": str(st.get("fx", "slam")), "tempo": tempo, "move": str(move.get("id", "")),
