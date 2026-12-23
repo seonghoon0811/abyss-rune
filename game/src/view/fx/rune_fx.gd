@@ -15,6 +15,7 @@ const FLING_SHADER: Shader = preload("res://src/view/shaders/fx_fling.gdshader")
 const VOLUME_SHADER: Shader = preload("res://src/view/shaders/fx_volume.gdshader")
 const NOISE3: Texture3D = preload("res://assets/fx/noise3d.png")
 const SHAFT_SHADER: Shader = preload("res://src/view/shaders/fx_shaft.gdshader")
+const ICE_SHADER: Shader = preload("res://src/view/shaders/fx_crystal.gdshader")
 const BLAST_SHADER: Shader = preload("res://src/view/shaders/fx_blast.gdshader")
 const BLAST_A: Texture2D = preload("res://assets/fx/blast_a.png")
 const BLAST_B: Texture2D = preload("res://assets/fx/blast_b.png")
@@ -29,6 +30,7 @@ const FIRE_L := Color(1.0, 0.56, 0.24)
 const N_BOLT := 360
 const N_FLING := 900
 const N_SHAFT := 560                         ## 화살비로 땅에 꽂힌 화살
+const N_ICE := 120                           ## 얼음 송곳
 const N_PILLAR := 16                         ## 기둥만 한 화살
 const N_BLAST := 48
 const N_FLAME := 110                         ## 묶음(큰 불·작은 불)마다
@@ -57,12 +59,13 @@ var _fling: MultiMesh
 var _blast: MultiMesh
 var _shaft: MultiMesh
 var _pillar: MultiMesh
+var _ice: MultiMesh
 var _flame: Array[MultiMesh] = []
 var _vol: MultiMesh                          ## 웹(Compatibility)이면 없음 → 그림 묶음으로 그린다
 var _vol_d: Array[Dictionary] = []           ## {kind, t, life, seed, held, out}
 var _mats: Array[ShaderMaterial] = []
 var _nodes: Array[Node] = []                 ## 미리 그리기에 넘길 것
-var _next := {"bolt": 0, "fling": 0, "blast": 0, "mark": 0, "shaft": 0, "pillar": 0}
+var _next := {"bolt": 0, "fling": 0, "blast": 0, "mark": 0, "shaft": 0, "pillar": 0, "ice": 0}
 var _lights: Array[OmniLight3D] = []
 var _light_d: Array[Dictionary] = []         ## {t, life, e, flick}
 var _marks: Array[Decal] = []
@@ -95,6 +98,9 @@ func setup(w: World, pv: ActorView, skill_fx: SkillFx, kit: VfxKit) -> void:
 	_shaft = _batch(SHAFT_SHADER, arrow_mesh(1.0), N_SHAFT)
 	_pillar = _batch(SHAFT_SHADER, arrow_mesh(1.5), N_PILLAR)
 	(_nodes[-1] as MultiMeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	_ice = _batch(ICE_SHADER, crystal_mesh(), N_ICE)
+	(_nodes[-1] as MultiMeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	(_mats[-1] as ShaderMaterial).set_shader_parameter(&"noise3", NOISE3)
 	if RenderingServer.get_current_rendering_method() != "gl_compatibility":
 		_vol = _batch(VOLUME_SHADER, volume_box(), N_VOL)
 		(_mats[-1] as ShaderMaterial).set_shader_parameter(&"noise3", NOISE3)
@@ -207,6 +213,27 @@ static func arrow_mesh(fat: float) -> ArrayMesh:
 		var q: Array[Vector3] = [Vector3(-0.98, c.y, c.z), Vector3(-1.02, o.y, o.z), Vector3(-0.84, o.y, o.z), Vector3(-0.74, c.y, c.z)]
 		for k: int in [0, 1, 2, 0, 2, 3]:
 			put.call(q[k], 2.0)
+	st.generate_normals()
+	return st.commit()
+
+
+## 얼음 결정 하나(y 0~1): 여섯 모 기둥, 면마다 다른 높이에서 비스듬히 깎여 끝이 한쪽으로 쏠린 뾰족.
+static func crystal_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var tip := Vector3(0.12, 1.0, 0.07)
+	var lo: Array[Vector3] = []
+	var hi: Array[Vector3] = []
+	for i in 6:
+		var a: float = TAU * (float(i) + [0.0, 0.18, -0.12, 0.1, -0.2, 0.06][i]) / 6.0
+		var w: float = [0.5, 0.42, 0.54, 0.46, 0.5, 0.38][i]
+		lo.append(Vector3(cos(a) * w * 0.86, 0.0, sin(a) * w * 0.86))
+		hi.append(Vector3(cos(a) * w * 0.8, [0.56, 0.7, 0.62, 0.78, 0.5, 0.66][i], sin(a) * w * 0.8))
+	for i in 6:
+		var j := (i + 1) % 6
+		for v: Vector3 in [lo[i], hi[j], hi[i], lo[i], lo[j], hi[j], hi[i], hi[j], tip]:
+			st.set_uv(Vector2(0, v.y))
+			st.add_vertex(v)
 	st.generate_normals()
 	return st.commit()
 
@@ -392,7 +419,7 @@ func _puff(at: Vector3, size: float, life: float, delay: float, heat := 1.0, smo
 	_blast.set_instance_custom_data(i, Color(float(_rng.randi() % 2), heat, smoke, 0))
 
 
-enum Vol { BURST, JET, RIFT, GROUND, BLADE }   ## fx_volume.gdshader의 종류
+enum Vol { BURST, JET, RIFT, GROUND, BLADE, TORNADO, BREATH, METEOR, CLOUD }   ## fx_volume.gdshader의 종류
 
 
 ## 속이 찬 불을 그릴 수 있나(고급 그리기 + 그래픽 중 이상).
@@ -427,8 +454,23 @@ func volume(kind: Vol, at: Vector3, dir: Vector3, half: Vector3, life: float, fi
 
 func _vol_push(i: int) -> void:
 	var d := _vol_d[i]
-	var x := float(d["out"]) if int(d["kind"]) == Vol.GROUND else float(d["t"]) / float(d["life"])
+	var x := float(d["t"]) / float(d["life"])
+	if int(d["kind"]) in [Vol.GROUND, Vol.TORNADO, Vol.BREATH, Vol.METEOR, Vol.CLOUD]:   # 머무는 것: 끝 반 초에만 사그라진다
+		x = float(d["out"]) if bool(d["held"]) or d.has("end") else (float(d["t"]) - float(d["life"]) + 0.5) / 0.5
 	_vol.set_instance_custom_data(i, Color(float(d["kind"]), float(d["t"]), clampf(x, 0.0, 1.0), float(d["seed"])))
+
+
+## 떠다니는 것(불회오리·불줄기·불덩이)을 옮긴다. dir·half를 안 주면 놓을 때 그대로.
+func vol_move(i: int, at: Vector3, dir := Vector3.ZERO, half := Vector3.ZERO) -> void:
+	if i < 0 or float(_vol_d[i]["t"]) < 0.0:
+		return
+	var tf := _vol.get_instance_transform(i)
+	if dir != Vector3.ZERO:
+		var h := half if half != Vector3.ZERO else tf.basis.get_scale()
+		var x := Vector3(dir.x, 0, dir.z).normalized()
+		tf.basis = Basis(x * h.x, Vector3.UP * h.y, x.cross(Vector3.UP) * h.z)
+	tf.origin = at
+	_vol.set_instance_transform(i, tf)
 
 
 func _vol_end(i: int, life: float) -> void:
@@ -737,6 +779,21 @@ func pillar(at: Vector3, r: float, key: Variant, giant := false) -> void:
 			sfx._impact.slam(at, Vector2(0, 1), r * 0.45)
 			sfx._debris_burst(at, 9 if not giant else 26, Vector3.ZERO, 0.0, 2.0, 5.5 * sqrt(r / 1.8), 3.5, 8.0, 0.05, 0.13, 0.5, r * 0.4)
 		_shake(0.2 if not giant else 0.6))
+
+
+## 얼음 송곳 하나가 솟는다. lean = 기울 쪽(길이 = 기운 정도), 곁에 작은 결정 둘이 붙는다.
+func ice(at: Vector3, tall: float, lean := Vector3.ZERO, delay := 0.0, stay := 1.4) -> void:
+	for k in (3 if quality > 0 else 1):
+		var h := tall * (1.0 if k == 0 else _r(0.3, 0.55))
+		var off := Vector3.ZERO if k == 0 else _flat() * tall * _r(0.14, 0.24)
+		var g := (Vector3.UP + lean + (_flat() * 0.12 if k == 0 else off.normalized() * _r(0.35, 0.7))).normalized() * h
+		var i := _slot("ice", N_ICE)
+		_ice.set_instance_transform(i, Transform3D(Basis(g, Vector3(_now + delay + 0.03 * k, stay + _r(0.0, 0.25), h * _r(0.26, 0.36)), Vector3(_r(0, 30), _rng.randf() * TAU, _r(0.12, 0.2))), at + off))
+		_ice.set_instance_color(i, Color(0.4, 0.75, 1.0, 1.0))
+		_ice.set_instance_custom_data(i, Color(0, 0, 0, 0))
+	for k in (6 if quality > 0 else 2):   # 솟으며 튀는 얼음 가루, 부서지며 떨어지는 조각
+		fling(at + Vector3(0, 0.1, 0), _flat() * _r(0.8, 3.0) + lean * 2.0 + Vector3(0, _r(2.0, 5.5), 0), _r(0.03, 0.07), _r(0.3, 0.6), Color(0.6, 0.85, 1.0, 1.4), 13.0, 1.2, 0.04, delay)
+		fling(at + _flat() * tall * 0.15 + Vector3(0, tall * _r(0.2, 0.9), 0), _flat() * _r(0.6, 2.4) + Vector3(0, _r(0.0, 2.0), 0), _r(0.04, 0.09), _r(0.3, 0.55), Color(0.55, 0.8, 1.0, 1.1), 12.0, 0.6, 0.035, delay + stay - 0.1)
 
 
 ## 하늘이 어두운 만큼(0~1): WorldView가 하늘빛·바탕빛에서 뺀다.
@@ -1290,6 +1347,8 @@ func clear_all() -> void:
 		_shaft.set_instance_transform(i, _hidden())
 	for i in N_PILLAR:
 		_pillar.set_instance_transform(i, _hidden())
+	for i in N_ICE:
+		_ice.set_instance_transform(i, _hidden())
 	_gloom_t = 0.0
 	gloom = 0.0
 	for i in N_LIGHT:
@@ -1307,6 +1366,7 @@ func warm(at: Vector3) -> void:
 	_puff(at, 0.1, 0.4, 0.0)
 	arrow_fall(at, Vector3.DOWN, 0.05, 0.05, 0.4, GLINT, 0.1)
 	arrow_fall(at, Vector3.DOWN, 0.05, 0.05, 0.4, GLINT, 0.1, true)
+	ice(at, 0.05, Vector3.ZERO, 0.0, 0.4)
 	volume(Vol.BURST, at, Vector3.RIGHT, Vector3(0.1, 0.1, 0.1), 0.4, 0.05, 0.05)
 	mark("bolt", at, 0.2, 1.1, Color.BLACK, 0.0)
 	mark("scorch", at, 0.2, 1.1, Color.BLACK, 0.0)
