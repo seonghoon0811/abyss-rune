@@ -31,7 +31,7 @@ const MATS := {
 	# g1.3.262 고대 룬 공학 문명의 흰빛 합금(사람이 주운 판이 아닌 고대 몸 그대로 — 징·이음 없이 정밀한 가공 홈, era_tex.ancient_alloy, 한 장 2m)
 	"ancient_alloy": {"alb": 140, "uvtex": "ancient_alloy", "tint": Color(0.72, 0.725, 0.71), "sat": 0.1, "grime": 0.3},
 	# 고대 잔해에 아주 희미하게 남은 회로 빛(흰 금빛, 불빛 호박색과 다름) — 들판에서 「무엇이 아직 살아 있나」 하는 정도만
-	"anc_vein": {"color": Color(0.24, 0.22, 0.19), "emit": Color(1.0, 0.88, 0.66), "energy": 0.32},
+	"anc_vein": {"shader": "rune_carve", "body": Color(0.13, 0.125, 0.12), "glow": Color(1.0, 0.82, 0.56), "energy": 1.1},   # 고대 석재의 물관(g1.3.562: 곧은 흰 선이 네온으로 보였다)
 	# g1.3.208 하늬재 망명 성채: 구리판으로 때운 자리(닳아 어두운 구릿빛) · 밭에 심은 순무 잎
 	"copper_patch": {"alb": 98, "tex": "stone_block", "uv": 0.9, "tint": Color(0.6, 0.31, 0.15), "sat": 1.0, "grime": 0.6, "fill": 0.06},
 	"leaf_dull": {"color": Color(0.17, 0.22, 0.12), "rough": 0.9},
@@ -44,7 +44,7 @@ const MATS := {
 	"cliff_stone": {"alb": 100, "tex": "cliff_rock", "uv": 0.16, "tint": Color(0.36, 0.385, 0.4), "sat": 0.1, "fill": 0.3},
 	"hearth_rock": {"alb": 72, "tex": "stone_block", "uv": 0.5, "tint": Color(0.36, 0.34, 0.33), "sat": 0.2, "grime": 0.6},   # 바닥 화로 고리(그을린 고대 통돌)
 	"under_rock": {"alb": 88, "tex": "cliff_rock", "uv": 0.24, "tint": Color(0.5, 0.465, 0.43), "sat": 0.38},   # 굴 바위 = 바닥 암반(GROUND cave)과 같은 결
-	"ore_glow": {"color": Color(0.3, 0.1, 0.03), "emit": Color(1.0, 0.42, 0.1), "energy": 1.4},   # 주황 광맥(시안 a08 L* 49)
+	"ore_glow": {"shader": "rune_carve", "body": Color(0.16, 0.075, 0.04), "glow": Color(1.0, 0.42, 0.11), "energy": 1.9, "params": {"alive": 0.62}},   # 주황 광맥(시안 a08 L* 49)
 	# 여섯째 징발군의 물건(army_kit.py): 기름 먹인 검은 천, 빛이 바랜 룬 판, 그을음으로 막힌 등 유리. 셋 다 스스로 빛나지 않는다
 	"levy_cloth": {"alb": 78, "tex": "canvas", "uv": 0.8, "tint": Color(0.33, 0.325, 0.33), "sat": 0.2},
 	"levy_rune": {"alb": 92, "tex": "stone_block", "uv": 0.6, "tint": Color(0.5, 0.47, 0.43), "sat": 0.2},
@@ -79,7 +79,7 @@ const MATS := {
 	"rune_slab": {"alb": 115, "tex": "stone_floor", "uv": 0.5, "tint": Color(0.62, 0.6, 0.57), "sat": 0.3, "grime": 0.0},
 	"rune_glyph": {"color": Color(0.22, 0.21, 0.2)},
 	"rune_crack": {"color": Color(0.16, 0.16, 0.16), "dark_ok": true},
-	"conduit_groove": {"color": Color(0.22, 0.19, 0.16), "emit": Color(0.95, 0.42, 0.14), "energy": 0.14},   # g1.3.17: 꺼져 가는 룬 홈(희미한 호박빛 — 아트 규칙 "빛나는 혈관 같은 도관", 입구가 가까워짐을 예고). g1.3.33: 돌 수로 바닥의 끊긴 짧은 금, 빛 0.45→0.14(길 위 주황 띠처럼 튀었다)
+	"conduit_groove": {"shader": "rune_carve", "glow": Color(0.95, 0.42, 0.14), "energy": 0.8},   # g1.3.17: 꺼져 가는 룬 홈(희미한 호박빛 — 아트 규칙 "빛나는 혈관 같은 도관", 입구가 가까워짐을 예고). g1.3.33: 돌 수로 바닥의 끊긴 짧은 금, 빛 0.45→0.14(길 위 주황 띠처럼 튀었다)
 	"lamp_iron": {"color": Color(0.32, 0.32, 0.33), "metal": 0.5, "rough": 0.55},
 	"lamp_crystal": {"color": Color(0.36, 0.36, 0.38), "rough": 0.3},
 	"statue_stone": {"alb": 125, "tex": "stone_floor", "uv": 0.7, "tint": Color(0.6, 0.6, 0.58), "sat": 0.25},
@@ -126,10 +126,10 @@ const MATS := {
 	"ember_bed_twist": {"shader": "ember_bed", "energy": 1.5, "params": {"cool": Color(0.3, 0.08, 0.28), "glow": Color(0.7, 0.34, 0.64), "hot": Color(0.95, 0.8, 0.95)}},
 	"ember_ash_twist": {"shader": "ember_bed", "energy": 1.5, "params": {"bed": true, "fill_glow": 1.0, "hot_r": 0.34,
 		"cool": Color(0.3, 0.08, 0.28), "glow": Color(0.7, 0.34, 0.64), "hot": Color(0.95, 0.8, 0.95)}},
-	"bark_char": {"alb": 40, "uvtex": "bark", "tint": Color(0.5, 0.47, 0.45), "sat": 0.12, "normal": 1.2},   # 숯이 된 나무: 단색은 플라스틱으로 보였다(wild_kit)
+	"bark_char": {"alb": 72, "uvtex": "bark", "tint": Color(0.47, 0.47, 0.48), "sat": 0.04, "normal": 1.2},   # 숯이 된 나무: 단색은 플라스틱으로 보였다(wild_kit)
 	"wood_torn": {"alb": 104, "uvtex": "rough_wood", "tint": Color(0.62, 0.55, 0.47), "sat": 0.45},   # 찢기거나 톱질한 뒤 오래 바랜 속살
 	"salt_lick": {"alb": 118, "tex": "cliff_rock", "uv": 0.5, "tint": Color(0.72, 0.62, 0.57), "sat": 0.3},   # 짐승이 핥던 소금 돌(때 묻은 분홍빛)
-	"den_dark": {"color": Color(0.045, 0.04, 0.036), "rough": 1.0},   # 굴과 구덩이 속
+	"den_dark": {"color": Color(0.045, 0.04, 0.036), "rough": 1.0, "dark_ok": true},   # 굴과 구덩이 속
 	"char_stalk": {"color": Color(0.19, 0.176, 0.165), "rough": 0.95},   # 불 놓은 밭의 탄 그루
 	"cinder": {"color": Color(0.2, 0.05, 0.02), "emit": Color(1.0, 0.36, 0.08), "energy": 1.1},
 	"rune_faint": {"shader": "rune_carve", "glow": Color(1.0, 0.5, 0.16), "energy": 1.5},
@@ -148,7 +148,7 @@ const MATS := {
 	"rt_stone": {"alb": 85, "tex": "stone_floor", "uv": 0.16, "tint": Color(0.15, 0.15, 0.165), "sat": 0.05},
 	"rt_alloy": {"color": Color(0.5, 0.49, 0.46), "metal": 0.5, "rough": 0.42},   # g1.3.62: 0.7·금속 0.8 → 0.5·0.5(웹에선 흰 띠, 고급 그래픽에선 비출 것이 없어 새까맣던 합금)
 	# g1.3.62: 2.4 → 1.7(웹에서 하얗게 뜸). g1.3.85: 주황(잿불 색) → 흰빛 금(아트 규칙 0-7 「흰빛 합금·빛나는 혈관 같은 도관」 — 불과 구분)
-	"rt_circuit": {"color": Color(0.26, 0.17, 0.1), "emit": Color(1.0, 0.5, 0.17), "energy": 0.16},
+	"rt_circuit": {"shader": "rune_carve", "glow": Color(1.0, 0.48, 0.16), "energy": 1.5},
 	"rt_circuit_dead": {"color": Color(0.2, 0.19, 0.18), "rough": 0.7},
 	"rt_core": {"color": Color(0.9, 0.78, 0.5), "emit": Color(1.0, 0.86, 0.56), "energy": 4.0},
 	"crystal_teal": {"shader": "rune_crystal", "energy": 1.0},   # 어두운 유리 몸 + 모서리·안쪽 결만 빛남(셰이더)
