@@ -1,0 +1,115 @@
+{
+ "hair": "Hair_L_Straight",
+ "eyebrows": "Eyebrows_M_SlightArch",
+ "meshes": [
+  {
+   "file": "hair_cards_LOD0.fbx",
+   "src": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_Straight/Hair_L_Straight_CardsMesh_Group0_LOD0",
+   "ok": true,
+   "verts_lod0": 12396,
+   "uv_channels": 1,
+   "material_slots": [
+    "MaterialSlot"
+   ]
+  },
+  {
+   "file": "hair_cards_LOD2.fbx",
+   "src": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_Straight/Hair_L_Straight_CardsMesh_Group0_LOD2",
+   "ok": true,
+   "verts_lod0": 3958,
+   "uv_channels": 1,
+   "material_slots": [
+    "MaterialSlot"
+   ]
+  },
+  {
+   "file": "hair_helmet_LOD5.fbx",
+   "src": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_Straight/Hair_L_Straight_Helmet_LOD5",
+   "ok": true,
+   "verts_lod0": 685,
+   "uv_channels": 1,
+   "material_slots": [
+    "WorldGridMaterial"
+   ]
+  },
+  {
+   "file": "eyebrows_cards_LOD0.fbx",
+   "src": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_SlightArch/Eyebrows_M_SlightArch_CardsMesh_Group0_LOD0",
+   "ok": true,
+   "verts_lod0": 6429,
+   "uv_channels": 1,
+   "material_slots": [
+    "MaterialSlot"
+   ]
+  }
+ ],
+ "textures": [
+  {
+   "file": "hair_atlas_ColorXYDepthGroupID.png",
+   "src": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_Straight/Hair_L_Straight_ColorXYDepthGroupID",
+   "size": "512x512",
+   "ok": true
+  },
+  {
+   "file": "hair_cardsatlas_Attribute.png",
+   "src": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_Straight/Hair_L_Straight_CardsAtlas_Attribute",
+   "size": "4096x4096",
+   "ok": true
+  },
+  {
+   "file": "hair_cardsatlas_Tangent.png",
+   "src": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_Straight/Hair_L_Straight_CardsAtlas_Tangent",
+   "size": "512x512",
+   "ok": true
+  },
+  {
+   "file": "eyebrows_cardsatlas_Attribute.png",
+   "src": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_SlightArch/Eyebrows_M_SlightArch_CardsAtlas_Attribute",
+   "size": "2048x2048",
+   "ok": true
+  },
+  {
+   "file": "eyebrows_cardsatlas_Tangent.png",
+   "src": "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_SlightArch/Eyebrows_M_SlightArch_CardsAtlas_Tangent",
+   "size": "256x256",
+   "ok": true
+  }
+ ],
+ "missing": [
+  "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_Straight/Hair_L_Straight_RootUVSeedCoverage",
+  "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_Straight/Hair_L_Straight_TangentStrandU"
+ ],
+ "hair_dir": [
+  "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_Straight/Hair_L_Straight.Hair_L_Straight",
+  "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_Straight/Hair_L_Straight_baked.Hair_L_Straight_baked",
+  "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_Straight/Hair_L_Straight_CardsAtlas_Attribute.Hair_L_Straight_CardsAtlas_Attribute",
+  "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_Straight/Hair_L_Straight_CardsAtlas_Tangent.Hair_L_Straight_CardsAtlas_Tangent",
+  "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_Straight/Hair_L_Straight_CardsMesh_Group0_LOD0.Hair_L_Straight_CardsMesh_Group0_LOD0",
+  "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_Straight/Hair_L_Straight_CardsMesh_Group0_LOD1.Hair_L_Straight_CardsMesh_Group0_LOD1",
+  "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_Straight/Hair_L_Straight_CardsMesh_Group0_LOD2.Hair_L_Straight_CardsMesh_Group0_LOD2",
+  "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_Straight/Hair_L_Straight_CardsMesh_Group0_LOD3.Hair_L_Straight_CardsMesh_Group0_LOD3",
+  "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_Straight/Hair_L_Straight_CardsMesh_Group0_LOD4.Hair_L_Straight_CardsMesh_Group0_LOD4",
+  "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_Straight/Hair_L_Straight_CardsMesh_Group1_LOD0.Hair_L_Straight_CardsMesh_Group1_LOD0",
+  "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_Straight/Hair_L_Straight_CardsMesh_Group1_LOD1.Hair_L_Straight_CardsMesh_Group1_LOD1",
+  "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_Straight/Hair_L_Straight_CardsMesh_Group1_LOD2.Hair_L_Straight_CardsMesh_Group1_LOD2",
+  "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_Straight/Hair_L_Straight_CardsMesh_Group1_LOD3.Hair_L_Straight_CardsMesh_Group1_LOD3",
+  "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_Straight/Hair_L_Straight_CardsMesh_Group1_LOD4.Hair_L_Straight_CardsMesh_Group1_LOD4",
+  "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_Straight/Hair_L_Straight_ColorXYDepthGroupID.Hair_L_Straight_ColorXYDepthGroupID",
+  "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_Straight/Hair_L_Straight_Helmet_LOD5.Hair_L_Straight_Helmet_LOD5",
+  "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_Straight/Hair_L_Straight_Helmet_LOD6.Hair_L_Straight_Helmet_LOD6",
+  "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_Straight/Hair_L_Straight_Helmet_LOD7.Hair_L_Straight_Helmet_LOD7",
+  "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_Straight/Hair_L_Straight_RooUVSeedCoverage.Hair_L_Straight_RooUVSeedCoverage",
+  "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Hair/Hair_L_Straight/Hair_L_Straight_TangentCoordU.Hair_L_Straight_TangentCoordU"
+ ],
+ "brow_dir": [
+  "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_SlightArch/Eyebrows_M_SlightArch.Eyebrows_M_SlightArch",
+  "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_SlightArch/Eyebrows_M_SlightArch_baked.Eyebrows_M_SlightArch_baked",
+  "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_SlightArch/Eyebrows_M_SlightArch_CardsAtlas_Attribute.Eyebrows_M_SlightArch_CardsAtlas_Attribute",
+  "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_SlightArch/Eyebrows_M_SlightArch_CardsAtlas_Tangent.Eyebrows_M_SlightArch_CardsAtlas_Tangent",
+  "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_SlightArch/Eyebrows_M_SlightArch_CardsMesh_Group0_LOD0.Eyebrows_M_SlightArch_CardsMesh_Group0_LOD0",
+  "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_SlightArch/Eyebrows_M_SlightArch_CardsMesh_Group0_LOD1.Eyebrows_M_SlightArch_CardsMesh_Group0_LOD1",
+  "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_SlightArch/Eyebrows_M_SlightArch_CardsMesh_Group0_LOD2.Eyebrows_M_SlightArch_CardsMesh_Group0_LOD2",
+  "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_SlightArch/Eyebrows_M_SlightArch_CardsMesh_Group0_LOD3.Eyebrows_M_SlightArch_CardsMesh_Group0_LOD3",
+  "/MetaHumanCharacter/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_SlightArch/Eyebrows_M_SlightArch_CardsMesh_Group0_LOD4.Eyebrows_M_SlightArch_CardsMesh_Group0_LOD4"
+ ]
+}
