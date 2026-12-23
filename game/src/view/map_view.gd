@@ -588,7 +588,7 @@ func _emit_ground(look_name: String, v: PackedFloat32Array, gw: int, span: Rect2
 		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 		var mi := MeshInstance3D.new()
 		mi.mesh = am
-		mi.material_override = kit.ground(look_name, key.get_slice("|", 2))
+		mi.material_override = kit.ground("ash_under" if look_name == "ash" and _under() else look_name, key.get_slice("|", 2))
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
 
@@ -1507,7 +1507,8 @@ func _outer_piece(p: Vector2, d: float, style: String) -> void:
 ## 지하 필드 벽(g1.3.126, 지하 컨셉 기준서 v1 2장 「벽 = 시대 단면」 · 시안 board_strata): 솟은 땅(FieldTerrain cave) 앞에
 ## 지층 벽(흙·뿌리 → 나중 나라 돌 → 밑동 고대 검은 석재)을 걷는 곳을 보고 세운다. 고대 석축(바닥 look ancient) 가까이는
 ## 고대 층이 두꺼운 벽(b), 꺼진 구멍 둘레는 고대 층 없는 흙벽(c). 카메라 쪽은 낮은 돌·흙더미만.
-const CAVE_ROCKS := ["rock_dark_a_lo", "rock_dark_b_lo"]   ## 지하 필드 돌: 잿빛 돌(rock_grey)은 어둠 속에서 하얗게 떠 뺌
+const CAVE_ROCKS := ["cave_rock_a", "cave_rock_b", "cave_rock_c"]   ## 굴 바위(ember_kit.py): 바닥 암반과 같은 돌결이라 따로 놀지 않는다
+const CAVE_FLATS := ["cave_flat_a", "cave_flat_b", "cave_flat_c"]
 
 func _cave_piece(p: Vector2, d: float, south: bool) -> void:
 	var r := _vr.randf()
@@ -3058,30 +3059,33 @@ func _build_scatter() -> void:
 
 ## 지하 바닥에 드러난 납작한 바위(12-23 「땅도 작업해」, 그림 R05 앞쪽 돌바닥): 질감만으로는 45도 시점에서 종이처럼 평평하다.
 ## 밟고 지나가는 높이(18cm 아래)의 돌을 덩이로 모아 깔아 불빛이 돌 모서리에 걸리게 한다. 막지 않고 그림자도 만들지 않는다.
-const FLAT_ROCK := {"cave": 0.30, "cavegrass": 0.2, "ancient": 0.14, "glowmoss": 0.12, "mine": 0.3, "rift": 0.32, "crypt": 0.1}
+const FLAT_ROCK := {"cave": 0.30, "cavegrass": 0.2, "ancient": 0.14, "glowmoss": 0.12, "ash": 0.16, "mine": 0.3, "rift": 0.32, "crypt": 0.1}
+const FLAT_ROCK_FIELD := {"grass": 0.05, "ash": 0.1, "dig": 0.12, "stone": 0.05, "glowmoss": 0.08, "trail": 0.03}   ## 들판: 흙이 씻겨 드러난 암반(구역의 성긴 곳에만)
 
 func _build_flat_rocks() -> void:
-	if halls != null or not (map.theme == "under" or (map.kind == "dungeon" and FLAT_ROCK.has(map.theme))):
+	var under := map.theme == "under"
+	if halls != null or not (under or map.kind == "field" or FLAT_ROCK.has(map.theme)):
 		return
+	var table := FLAT_ROCK if under or map.kind == "dungeon" else FLAT_ROCK_FIELD
 	var rg := RandomNumberGenerator.new()
 	rg.seed = hash(map.id) + 1223
 	var lump := FastNoiseLite.new()
 	lump.seed = rg.seed & 0xffff
 	lump.frequency = 0.09
-	var pick := ["rubble_b"] if map.theme == "crypt" else CAVE_ROCKS
+	var pick := ["rubble_b"] if map.theme == "crypt" else CAVE_FLATS
 	var y := map.bounds.position.y
 	while y < map.bounds.end.y:
 		var x := map.bounds.position.x
 		while x < map.bounds.end.x:
-			var p := Vector2(x + rg.randf_range(-0.8, 0.8), y + rg.randf_range(-0.8, 0.8))
-			x += 1.7
+			var p := Vector2(x + rg.randf_range(-1.2, 1.2), y + rg.randf_range(-1.2, 1.2))
+			x += 2.6
 			if not nav.inside_raw(p):
 				continue
 			var look := map.theme if map.kind == "dungeon" else _look_at(p)
-			var k := float(FLAT_ROCK.get(look, 0.0)) * clampf(lump.get_noise_2dv(p) * 3.0 + 0.55, 0.0, 2.2)
+			var k := float(table.get(look, 0.0)) * clampf(lump.get_noise_2dv(p) * 3.0 + 0.55, 0.0, 2.2)
 			if rg.randf() < k:
-				_place_batch(pick[rg.randi() % pick.size()], p, rg.randf_range(0.7, 2.3), rg.randf_range(0.07, 0.18), rg.randf_range(0, TAU), -0.03, false)
-		y += 1.7
+				_place_batch(pick[rg.randi() % pick.size()], p, rg.randf_range(1.3, 3.8), rg.randf_range(0.1, 0.2), rg.randf_range(0, TAU), -0.03, false)
+		y += 2.6
 
 
 ## 곡식밭(큰 들판): 이랑을 따라 줄 맞춰 선 포기. grain = 허리 높이로 빽빽이 · stubble = 베고 남은 발목 높이 그루 · dead = 듬성듬성 쓰러진 키 큰 줄기.
@@ -4149,10 +4153,11 @@ func _prop_light(model: String, pr: Dictionary, at: Vector2, yaw: float) -> void
 		root.add_child(_embers(Vector3(0, 0.35, 0), 0.25, 12, 1.8))
 		_light(root, Vector3(0, 1.8, 0), Color(1.0, 0.58, 0.28), 1.6, 9.0, true)
 	elif model == "ember_slab":
-		# 바닥 화로(12-23, 그림 R03): 낮은 돌 위 불씨. 빛이 낮아 둘레 돌바닥의 결과 틈에 긴 그늘이 진다
-		root.add_child(_pit_bed(0.95, 0.28))
-		root.add_child(_flame(Vector3(0, 0.38, 0), 0.26, 0.85))
-		_light(root, Vector3(0, 1.25, 0), Color(1.0, 0.55, 0.24), 2.3, 10.5, true)
+		# 바닥 화로(12-23, 그림 R03): 고대 검은 돌 고리 안 불씨. 빛이 낮아 둘레 돌바닥의 결과 틈에 긴 그늘이 진다
+		root.add_child(_pit_bed(2.1, -0.16))
+		root.add_child(_flame(Vector3(0, 0.2, 0), 0.42, 1.15))
+		root.add_child(_embers(Vector3(0, 0.5, 0), 0.4, 8, 1.6))
+		_light(root, Vector3(0, 1.7, 0), Color(1.0, 0.55, 0.24), 2.1, 11.5, true)
 	elif model == "smithy" and bool(pr.get("forge", false)):
 		root.add_child(_flame(Vector3(-1.15, 0.88, -0.95), 0.2, 0.42, "forge", "campfire"))
 		root.add_child(_embers(Vector3(-1.15, 1.1, -0.95), 0.18, 10, 1.4, "forge"))
@@ -4434,7 +4439,7 @@ func _sky_shaft(root: Node3D, at: Vector2, r: float, h: float) -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = SHAFT_SHADER
 	mat.set_shader_parameter("tint", SKY_GREY)
-	mat.set_shader_parameter("strength", 0.035 if fp else 0.2)   # 고급 그리기는 볼륨 안개가 빛줄기를 만든다 — 원뿔은 거의 끔
+	mat.set_shader_parameter("strength", 0.07 if fp else 0.2)   # 고급 그리기는 볼륨 안개가 빛줄기를 만든다 — 원뿔은 거의 끔
 	mat.set_shader_parameter("noise_rg", load("res://assets/textures/noise_rg.png") as Texture2D)
 	var mi := _mesh(cone, mat, Vector3(0, h * 0.4, 0))
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

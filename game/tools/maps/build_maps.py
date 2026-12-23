@@ -1447,8 +1447,13 @@ def under_01():
     A += [path([(-46, -36), (-36, -30)], 6.0, 'cave', id='u11_u2', edge='cave'),
           path([(-36, -84), (-34, -78)], 6.0, 'cave', id='u8_u3', edge='cave'),
           path([(-30, 4), (-36, -4)], 6.0, 'cave', id='u9_u2', edge='cave'),
-          path([(58, -18), (66, -20)], 6.0, 'cave', id='u10_u5', edge='cave')]
-    for pid, zid in [('u11_u2', 'u11'), ('u8_u3', 'u8'), ('u9_u2', 'u9'), ('u10_u5', 'u10')]:
+          path([(58, -18), (66, -20)], 6.0, 'cave', id='u10_u5', edge='cave'),
+          # 바깥 네 굴이 들어간 길로 되돌아 나오는 막다른 곳이었다(12-23) → 옆 굴로 빠지는 길을 하나씩
+          path([(-54, -50), (-44, -55), (-33, -58)], 6.0, 'cave', id='u11_u3', edge='cave'),
+          path([(-8, -90), (4, -84), (14, -76)], 6.0, 'cave', id='u8_u4', edge='cave'),
+          path([(30, 18), (44, 15), (56, 6), (66, 0)], 6.0, 'cave', id='u9_u10', edge='cave'),
+          path([(78, -49), (80, -58), (75, -66)], 6.0, 'ancient', id='u10_u6', edge='cave')]
+    for pid, zid in [('u11_u2', 'u11'), ('u8_u3', 'u8'), ('u9_u2', 'u9'), ('u10_u5', 'u10'), ('u11_u3', 'u11'), ('u8_u4', 'u8'), ('u9_u10', 'u9'), ('u10_u6', 'u10')]:
         for z in Z:
             if z['id'] == zid:
                 z['areas'].append(pid)
@@ -1456,10 +1461,10 @@ def under_01():
           dict(id='shaft_u8', look='sky_shaft', at=[-32.0, -98.0], r=6.0, h=32.0, solid=False, name='시장이 꺼진 구멍'),
           dict(id='shaft_u9', look='sky_shaft', at=[8.0, 24.0], r=7.0, h=32.0, solid=False, name='밭이 꺼진 구멍'),
           dict(id='shaft_u0', look='sky_shaft', at=[6.0, -30.0], r=5.0, h=34.0, solid=False, name='큰 동굴 틈')]
-    M.append(dict(id='lamp_u0', type='lamp', at=[10.0, -26.0], r=2.8, name='큰 동굴'))
-    P.append(prop('rune_lamp', (10.0, -26.0), 45, r=0.45, h=2.6, lit=False, id='lamp_u0'))
-    M.append(dict(id='lamp_u8', type='lamp', at=[-24.0, -92.0], r=2.8, name='무너진 시장'))
-    P.append(prop('rune_lamp', (-24.0, -92.0), 45, r=0.45, h=2.6, lit=False, id='lamp_u8'))
+    for lid, at_, lname in [('lamp_u0', (10.0, -26.0), '큰 동굴'), ('lamp_u8', (-24.0, -92.0), '무너진 시장'), ('lamp_u3', (-20.0, -55.0), '뿌리 숲 굴'),
+                            ('lamp_u11', (-60.0, -45.0), '버섯 숲 굴'), ('lamp_u9', (12.0, 17.0), '꺼진 밭'), ('lamp_u10', (72.0, -24.0), '옛 수로')]:
+        M.append(dict(id=lid, type='lamp', at=[*at_], r=2.8, name=lname))
+        P.append(prop('rune_lamp', at_, 45, r=0.45, h=2.6, lit=False, id=lid))
     M += [dict(id='ub4', type='reward', reward='elite_chest', at=[-74.0, -40.0], name='정예 무리'),
           dict(id='ub5', type='reward', reward='named', at=[-40.0, -102.0], name='네임드'),
           dict(id='ub6', type='reward', reward='rune_altar', at=[86.0, -30.0], name='룬 제단')]

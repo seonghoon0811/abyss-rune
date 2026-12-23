@@ -1865,7 +1865,7 @@ const MOON_DUNGEON := 0.1
 const BODY_ROT := Vector3(-38.0, 5.0, 0.0)
 const BODY_COLOR := Color(0.86, 0.88, 0.92)
 const BODY_UNDER := 1.8   ## 지하 들판·던전·균열
-const BODY_FIELD := 1.0   ## 지상(남은 하늘빛이 있어 덜)
+const BODY_FIELD := 1.6   ## 지상(남은 하늘빛이 있어 덜)
 var _body_light: DirectionalLight3D
 const MOON_COLOR := Color(0.72, 0.78, 0.88)   ## 남은 하늘빛 = 흐린 잿빛(파란 달빛 아님, 아트 규칙 0-5·0-6) — g1.3.83
 const MOON_ROT := Vector3(-35.0, 315.0, 0.0)   # 카메라(지도 +x+z 쪽 45°)에서 보아 왼쪽 뒤 → 그림자가 오른쪽으로 길게 보인다
