@@ -1,7 +1,10 @@
 extends SceneTree
 ## 프롤로그 길을 레벨 1로 걸어 보는 봇: 보이는 적은 평타로만 잡고(기술·물약 없음), 없으면 길을 따라 동쪽으로.
 ##   godot --headless --path game -s res://tests/prologue_bot.gd -- [--class=hunter] [--seeds=6] [--rush]
-## 결과: 야영지 서쪽 문까지 걸린 시간 · 자리마다 닿은 시각 · 쓰러진 수 · 가장 적었던 생명. --rush = 싸우지 않고 달리기만.
+## 결과: 불가에서 깨어나 첫 말이 끝날 때까지 걸린 시간 · 자리마다 닿은 시각 · 쓰러진 수 · 가장 적었던 생명. --rush = 싸우지 않고 달리기만.
+
+var _listen := false   ## --listen = 말이 나오는 동안 싸움이 없으면 서서 듣는다(가장 느긋한 사람)
+var _script := false   ## --script = 나온 말을 시각과 함께
 
 func _initialize() -> void:
 	var cls := ["berserker", "hunter", "mage"]
@@ -12,6 +15,10 @@ func _initialize() -> void:
 			cls = [a.substr(8)]
 		elif a.begins_with("--seeds="):
 			seeds = a.substr(8).to_int()
+		elif a == "--listen":
+			_listen = true
+		elif a == "--script":
+			_script = true
 		elif a == "--rush":
 			rush = true
 	for c: String in cls:
@@ -40,7 +47,9 @@ func _run(c: String, sd: int, rush: bool) -> void:
 	var skip := {}
 	var seen := {}
 	var times: Array[String] = []
-	while w.time < 240.0:
+	var said: Array[String] = []
+	var talk := 0.0
+	while w.time < 420.0:
 		var cmd := PlayerCmd.new()
 		var foe: Enemy = null
 		var reach := 13.0
@@ -61,7 +70,7 @@ func _run(c: String, sd: int, rush: bool) -> void:
 				skip[foe.id] = w.time + 20.0   # 벽 너머: 잠깐 두고 간다
 			cmd.cursor = foe.pos
 			cmd.target_id = foe.id
-		else:
+		elif not (_listen and w.tale.line):
 			var to := goal if w.map.id == "ash_01" else Vector2(-66, -4)
 			cmd.move_pressed = int(w.time / w.dt) % 20 == 0
 			cmd.move_held = true
@@ -78,6 +87,9 @@ func _run(c: String, sd: int, rush: bool) -> void:
 		var was := w.player.act == Player.Act.DOWN
 		w.step(cmd)
 		for ev: Dictionary in w.events.drain():
+			if ev["kind"] == &"quest_line" and str(ev["scene"]).begins_with("pro:"):
+				talk += float(ev["time"])
+				said.append("%.0f초 [%s] %s: %s" % [w.time, str(ev["scene"]).trim_prefix("pro:"), ev["who"], ev["text"]])
 			if ev["kind"] == &"hit" and bool(ev.get("died", false)):
 				kills += 1
 		low = minf(low, w.player.hp / w.player.hp_max)
@@ -87,7 +99,9 @@ func _run(c: String, sd: int, rush: bool) -> void:
 			if str(mk["id"]).begins_with("pro_") and not seen.has(mk["id"]) and w.player.pos.distance_to(MapDef.marker_pos(mk)) < 9.0:
 				seen[mk["id"]] = true
 				times.append("%s %.0f초" % [str(mk["id"]).trim_prefix("pro_"), w.time])
-		if w.map.id == "ash_01" and w.player.pos.distance_to(goal) < 2.0:
+		if w.flags.has("pro_woke"):
 			break
-	print("%s 시드 %d · %.0f초(싸움 %.0f초) · 쓰러짐 %d · 가장 적은 생명 %.0f%% · 잡음 %d · 레벨 %d · %s" % [c, sd, w.time, fight, downs, low * 100.0, kills, w.player.level, ", ".join(times)])
+	print("%s 시드 %d · %.0f초(싸움 %.0f초) · 쓰러짐 %d · 가장 적은 생명 %.0f%% · 잡음 %d · 레벨 %d · %s · 말 %.0f초 %d줄" % [c, sd, w.time, fight, downs, low * 100.0, kills, w.player.level, ", ".join(times), talk, said.size()])
+	if _script:
+		print("\n".join(said))
 	w.release_made()

@@ -53,6 +53,7 @@ const SAY_R := 4.2          ## 이만큼(m) 다가가면 말을 건다
 const SAY_SHOW := 4.6       ## 한 줄이 떠 있는 시간(초)
 const SAY_AGAIN := 22.0     ## 같은 사람이 다시 말하기까지(초)
 var _npc_name: Array[String] = []
+var away := ""   ## 지금 다른 자리에 와 있어 제자리에서 감추는 사람(프롤로그 끝의 문지기, g1.3.366)
 var _npc_talk: Array[String] = []   ## 말 걸 수 있는 사람의 talk 키(data/npcs.json, NPC 상호작용 기준서 v1 — 없으면 "")
 var _talk_i := -1                   ## 지금 주인공과 말하는 사람(-1 = 없음)
 var _talk_to := Vector3.ZERO        ## 그 사람이 바라볼 곳(주인공 자리)
@@ -3293,12 +3294,12 @@ func _animal(pr: Dictionary) -> void:
 
 ## 야영지 사람(g1.3.3, 지도 데이터 props m="npc"): 주인공과 같은 뼈대의 몸 + 할 일 동작(반복) + 손에 든 것.
 ## 옷 색은 사람마다 조금씩(tint). 동작 시작점(phase)을 달리해 여럿이 똑같이 움직이지 않게.
-func _npc(pr: Dictionary) -> void:
+static func dress(pr: Dictionary, parent: Node3D) -> CharacterModel:
 	var cm := CharacterModel.new()
-	add_child(cm)
+	parent.add_child(cm)
 	var body := str(pr.get("body", "npc_m"))
 	cm.setup(false, body)
-	cm.position = _v3(Vector2(float(pr["at"][0]), float(pr["at"][1])))
+	cm.position = Vector3(float(pr["at"][0]), 0.0, float(pr["at"][1]))
 	cm.rotation.y = -deg_to_rad(float(pr.get("face", 0.0)))
 	if pr.has("hold"):
 		cm.hold(str(pr["hold"]))
@@ -3325,6 +3326,13 @@ func _npc(pr: Dictionary) -> void:
 	cm.play(anim_name, 0.0)
 	if cm.anim.has_animation(anim_name):
 		cm.anim.seek(fmod(float(pr.get("phase", 0.0)), cm.anim.get_animation(anim_name).length), true)
+	return cm
+
+
+func _npc(pr: Dictionary) -> void:
+	var cm := dress(pr, self)
+	var anim_name := str(pr.get("anim", "idle"))
+	var child := str(pr.get("body", "npc_m")).begins_with("npc_child")
 	var routine := PackedStringArray([anim_name])
 	for a: Variant in pr.get("routine", []):
 		if cm.anim.has_animation(str(a)):
@@ -3562,7 +3570,7 @@ func tick_npcs(focus: Vector3) -> void:
 	_tick_walks(focus, clampf(get_process_delta_time(), 0.0, 0.05))
 	for i in npcs.size():
 		var cm := npcs[i]
-		var near := _npc_on[i] and cm.position.distance_squared_to(focus) < 36.0 * 36.0
+		var near := _npc_on[i] and cm.position.distance_squared_to(focus) < 36.0 * 36.0 and not (away != "" and _npc_talk[i] == away)
 		if near and _loops.has(i):
 			_run_loop(i, now)
 		if cm.visible != near:

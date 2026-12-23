@@ -26,6 +26,8 @@ static func finish(w: World) -> void:
 		return
 	w.flags.erase(ON)
 	w.flags[DONE] = true
+	if not w.data.prologue.is_empty():
+		w.flags[PrologueTale.WAKE] = true   # 서쪽 문 앞에서 쓰러져 불가에서 깨어나는 장면이 남았다(g1.3.366)
 	w.events.push(&"prologue_done", {})
 
 

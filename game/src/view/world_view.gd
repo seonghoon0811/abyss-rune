@@ -60,10 +60,13 @@ var _warm_ghoul: EnemyView
 
 
 var quest_marks := QuestMarks.new()   ## 할 말이 있는 사람 머리 위 느낌표·물음표(g1.3.275)
+var crew_view := CrewView.new()   ## 프롤로그 길동무(g1.3.366)
 var light_trail := LightTrail.new()   ## 할 일 자리 쪽으로 흐르는 바닥 빛길(g1.3.275)
 
 
 func setup(w: World) -> void:
+	crew_view.view = self
+	add_child(crew_view)
 	add_child(quest_marks)
 	add_child(light_trail)
 	world = w
@@ -552,6 +555,7 @@ func on_events(list: Array[Dictionary]) -> void:
 		if is_instance_valid(keeper):
 			keeper.on_event(e)
 		mod_fx.on_event(e)
+		crew_view.on_event(e)
 		loot_view.on_event(e)
 		match e["kind"]:
 			&"map_loaded":
@@ -808,6 +812,11 @@ func on_events(list: Array[Dictionary]) -> void:
 				if str(e["why"]) != "fade":
 					var sp: Vector2 = e["pos"]
 					fx.spark(Vector3(sp.x, 1.15, sp.y), Vector2.RIGHT, false)
+			&"pro_cue":
+				if str(e["what"]) == "rocks":
+					_shake_req = maxf(_shake_req, 0.6)
+				elif str(e["what"]) == "wake":
+					player_view.model.reset_cloak()
 			&"player_down":
 				_shake_req = maxf(_shake_req, 0.4)
 			&"player_revived":
@@ -1042,6 +1051,8 @@ func take_shake() -> float:
 func speaker_head(who: String) -> Vector3:
 	if who == "hero" or who == "-":
 		return player_view.position + Vector3(0, 2.05, 0)
+	if crew_view != null and crew_view.has(who):
+		return crew_view.head(who)
 	var at := map_view.speaker_head(who, player_view.position) if map_view != null else Vector3.INF
 	if at == Vector3.INF:   # 이름 있는 적이 멀리서 하는 말(대본 q_m03 목책 밖)
 		for en in world.enemies:
@@ -1119,6 +1130,7 @@ func render(alpha: float) -> void:
 	loot_view.tick(ldt if ldt > 0.0 else 1.0 / 60.0)
 	if map_view != null and not map_view.npcs.is_empty():
 		map_view.tick_npcs(player_view.position)
+	crew_view.tick(_dt)
 	light_trail.tick(_dt)
 	if map_view != null:
 		map_view.marked = quest_marks.bright
@@ -1147,6 +1159,7 @@ func render(alpha: float) -> void:
 	if _lantern != null and _lantern_base > 0.0:
 		_tick_kindle(_dt)
 		var want := (_lantern_base + 0.5 * float(world.player.embers) + float(world.kindle.step)) * (1.0 - 0.55 * _hush_k)
+		want *= crew_view.lamp_k()
 		want *= 1.0 - 0.5 * world.thr.weight   # 레벨 문턱(g1.3.240): 내 빛보다 깊은 곳에서는 등불이 줄어든다
 		_lantern.omni_range = move_toward(_lantern.omni_range, want, 3.0 * _dt)
 	_time += _dt

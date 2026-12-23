@@ -136,6 +136,7 @@ var inter := Interacts.new()
 ## 야영지 밖 거점·상단·떠돌이(g1.3.201, 거점-마을-만남 기획서): 부탁이 풀렸을 때 · 불 지키기 · 자리 옮기기 · 귀환지
 var places: Settlements
 var quests: Quests          ## 메인 이야기(할 일 한 줄·걸으며 듣는 말·빛길, g1.3.275)
+var tale: PrologueTale          ## 게임 첫 5분의 이야기(g1.3.366)
 var turns: RuneTurns                 ## 켜진 룬·빛 끊기(g1.3.216·217)
 var kindle: Kindle                   ## 타오름과 큰 무리(g1.3.218)
 ## 야영지 사람과 말 걸기(NPC 상호작용 기준서 v1, NpcTalk): 지금 말하는 사람(talk 키, "" = 없음)과 그 자리,
@@ -170,6 +171,7 @@ static func release_made() -> void:
 			old.mods = null
 			old.places = null
 			old.quests = null
+			old.tale = null
 			old.rules = null
 			old.uniq = null
 			old.thr.drop()   # g1.3.340: 레벨 문턱도 세계를 쥐고 있어 하나도 안 풀렸다(전체 시험이 자동 검사 기계를 메모리로 껐다)
@@ -192,6 +194,7 @@ func _init(game_data: GameData, seed_value: int, map_id: String = "") -> void:
 	mods = SkillMods.new(self)
 	places = Settlements.new(self)
 	quests = Quests.new(self)
+	tale = PrologueTale.new(self)
 	if track_made:
 		_made.append(weakref(self))
 	turns = RuneTurns.new(data.section("turns"))
@@ -354,6 +357,7 @@ func step(cmd: PlayerCmd) -> void:
 	_check_zone()
 	_check_respawn()
 	places.tick()
+	tale.tick(cmd)
 	quests.tick()
 	hordes.tick(self)
 	bells.tick(self)
@@ -432,7 +436,7 @@ func in_camp() -> bool:
 func start_recall() -> bool:
 	if recall_t >= 0.0 or player.act == Player.Act.DOWN:
 		return false
-	if Prologue.active(self):
+	if tale.running() or Prologue.active(self):
 		events.push(&"recall_denied", {"why": "돌아갈 불이 아직 없습니다"})
 		return false
 	var hp := places.home_point()
@@ -4085,7 +4089,7 @@ func _hurt_by_order(o: Dictionary) -> void:
 
 ## 쓰러지면 REVIVE_TIME 뒤 가장 가까운 귀환 지점에서 일어나고, 몹은 제자리로 돌아간다.
 func _check_down() -> void:
-	if player.act != Player.Act.DOWN or player.down_t < REVIVE_TIME:
+	if player.act != Player.Act.DOWN or player.down_t < REVIVE_TIME or tale.held:
 		return
 	var best := map.spawn
 	for p in return_points():

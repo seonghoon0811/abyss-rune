@@ -108,3 +108,80 @@ func test_no_fighting_zone_is_empty() -> void:
 			c += 1 if str(w.map.zone_at(e.pos).get("id", "")) == str(z["id"]) else 0
 		check(c > 25, "%s %s 적 %d" % [id, z["name"], c])
 		w.release_made()
+
+
+# ------------------------------------------------------------------ 「꺼진 등 뒤의 다섯」(PrologueTale, g1.3.366)
+
+func _run(w: World, sec: float, until := Callable()) -> Array[String]:
+	var said: Array[String] = []
+	for i in int(sec / w.dt):
+		w.step(PlayerCmd.new())
+		for e: Dictionary in w.events.drain():
+			if e["kind"] == &"quest_line":
+				said.append(str(e["who"]))
+		if until.is_valid() and bool(until.call()):
+			break
+	return said
+
+
+func test_five_set_out_and_one_arrives() -> void:
+	var w := _begin()
+	_run(w, 0.1)
+	eq(w.tale.crew.size(), 4, "길동무 넷")
+	eq(w.quests.marks().size(), 0, "프롤로그 동안 느낌표가 없다")
+	eq(w.quests.todo(), "길 따라 동쪽으로 가기", "할 일은 길을 가리킨다")
+	check(_run(w, 20.0).has("holen"), "고갯길에서 말한다")
+	for at: Vector2 in [Vector2(-500, -60), Vector2(-420, -36), Vector2(-300, 20)]:
+		w.player.place(w.nav.nearest_walkable(at, 6.0))
+		_run(w, 45.0, func() -> bool: return w.tale.beat == "" and w.flags.has("pro:pass"))
+	check(not w.tale.crew.has("pale"), "페일은 사라졌다")
+	for who: String in ["holen", "yura", "gran"]:
+		eq(str(w.tale.crew[who]["act"]), "down", "%s는 쓰러졌다" % who)
+	check(w.tale.tossed and not w.tale.lit, "꺼진 등을 받아 들었다")
+	w.release_made()
+
+
+func test_fall_at_the_gate_and_wake_by_the_fire() -> void:
+	var w := _begin()
+	_run(w, 0.1)
+	w.load_map("ash_01")
+	w.player.place(Vector2(-60, -4))
+	check(w.tale.running() and not w.start_recall(), "아직 야영지 불에 이어지지 않았다")
+	_run(w, 1.0)
+	eq(w.tale.beat, "", "문 앞에 닿기 전")
+	w.player.place(w.quests.spot("pro_gate"))
+	_run(w, 0.5)
+	check(w.tale.held and w.player.act == Player.Act.DOWN, "문 앞에서 쓰러진다")
+	_run(w, 40.0, func() -> bool: return w.tale.beat == "wake" and not w.tale.held)
+	check(w.player.act != Player.Act.DOWN and w.player.pos.distance_to(w.quests.spot("sera")) < 7.0, "세라 곁에서 깨어난다")
+	near(w.player.hp, w.player.hp_max, 1.0, "다 나아서")
+	_run(w, 60.0, func() -> bool: return not w.tale.running())
+	w.step(PlayerCmd.new())
+	check(w.flags.has("pro_woke") and w.tale.crew.is_empty(), "이야기가 끝났다")
+	check(_run(w, 30.0).has("sera"), "이어서 세라가 첫 일을 말한다")
+	eq(w.quests.todo(), "초소 길 등불에 불 붙이기", "첫 퀘스트")
+	w.release_made()
+
+
+func test_tale_survives_saving_and_rushing() -> void:
+	var w := _begin()
+	_run(w, 0.5)
+	w.player.place(w.nav.nearest_walkable(Vector2(-275, 8), 6.0))   # 말을 안 듣고 달려온 사람
+	_run(w, 0.5)
+	check(w.flags.has("pro:pass") and w.flags.has("pro:inn") and w.flags.has("pro:dark"), "지나친 장면은 일어난 일만 남는다")
+	var n := World.new(default_data(), 1)
+	n.load_state(w.save_state())
+	_run(n, 0.2)
+	check(not n.tale.crew.has("holen") and not n.tale.crew.has("yura"), "이어 하면 죽은 사람은 없다")
+	check(n.tale.crew.has("gran") and n.tale.crew["gran"]["pos"].distance_to(n.player.pos) < 9.0, "산 사람은 곁에 있다")
+	w.load_map("ash_01", Vector2(-60, -4))
+	var c := World.new(default_data(), 1)
+	c.load_state(w.save_state())
+	_run(c, 0.2)
+	eq(c.tale.beat, "wake", "야영지 장에서 껐다 켜면 불가에서 깨어나는 데부터")
+	var o := World.new(default_data(), 1)
+	o.load_state({"map": "ash_01", "pos": [], "visited": ["ash_01"]})
+	_run(o, 0.2)
+	check(not o.tale.running() and o.tale.crew.is_empty(), "옛 저장에는 아무 일도 없다")
+	for v: World in [w, n, c, o]:
+		v.release_made()
