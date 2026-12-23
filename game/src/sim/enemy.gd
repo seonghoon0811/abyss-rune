@@ -111,6 +111,18 @@ var stowed := false              ## 방패를 등에 멨다(앞을 못 막음)
 var foe: Enemy = null            ## 지금 싸우는 다른 집단의 적
 var hole := Vector2.ZERO         ## 걸어 들어갈 바닥 없는 자리
 var hole_r := 0.0
+## 징발군(Troops, g1.3.434): post = 조에서 맡은 자리(shield·bow·catch·draw·chief·clerk, 빈 글 = 군대가 아님). stance "drill" = 순찰하는 몸(화면이 걸음을 고름)
+var post := ""
+var stance := ""
+var home_facing := 0.0
+var brace_t := 0.0               ## 방패를 찍어 세우는 남은 시간
+var duty_hp := 0.0               ## 이 아래로 다치면 하던 일이 끊긴다(나팔)
+var vials := 0                   ## 추출병의 남은 유리통
+var duty_pace := 0.0             ## 달려갈 때의 빠르기(0 = 행진 빠르기 watch.pace)
+var lain := 0.0                  ## 쓰러져 누운 시간(징발군)
+var kept := false                ## 추출병이 일으킬 수 있게 몸이 남아 있다(화면도 굳히지 않는다)
+var raised := false              ## 한 번 일으켜졌다(또 일으키지 않는다)
+var run_to: RefCounted = null    ## 기록병이 알리러 가는 조
 
 var hurt_t: float = 0.0
 var slow_t: float = 0.0          ## 남은 느려짐 시간(g1.3.113 — 신호 화살·서리 문자·등불 결계·물러서며 쏘기)
@@ -296,6 +308,9 @@ func setup(kind_name: String, cfg: Dictionary, at: Vector2) -> void:
 	guard = cfg.get("guard", {}) as Dictionary
 	swarm = bool(cfg.get("swarm", false))
 	shard_k = 0.0 if swarm else 1.0
+	post = str(cfg.get("post", ""))
+	stance = "drill" if post != "" else ""
+	vials = int(cfg.get("vials", 0))
 	home = at
 	teleport(at)
 
@@ -624,6 +639,8 @@ func _tick(dt: float, w: World) -> void:
 				pass
 			elif pl.alive and dist < aggro and not w.watch.holds_back(self) and not w.in_safe(pl.pos) and w.can_wake(pack) and not (dark_bound and w.lit_ground(pl.pos)) and _senses(dist, dt, w):
 				w.wake_pack(self)
+			elif post != "":
+				w.troops.drill(self, dt, w)
 			elif w.kindle.stares(self, w):
 				_turn(to_pl.angle(), dt, 2.5)
 			elif wander_r > 0.0:
@@ -785,6 +802,7 @@ func set_duty(what: String, t: float, goal := Vector2.INF, wait := 0.0) -> void:
 	duty = what
 	duty_t = t
 	duty_wait = wait
+	duty_pace = 0.0
 	duty_goal = goal if goal != Vector2.INF else pos
 	air = 0.0
 	move = {}
@@ -810,6 +828,12 @@ func end_duty() -> void:
 
 
 func _tick_duty(dt: float, w: World) -> void:
+	if duty == "horn" or duty == "draw":   # 맞으면 끊기는 일은 제 규칙이 센다
+		if duty == "horn":
+			w.troops.horn_tick(self, dt, w)
+		else:
+			w.troops.draw_tick(self, dt, w)
+		return
 	duty_t -= dt
 	if state == State.HURT:   # 맞으면 움찔하되 하던 일은 놓지 않는다
 		hurt_t -= dt
@@ -826,7 +850,7 @@ func _tick_duty(dt: float, w: World) -> void:
 				duty_t = FALL_T
 				duty_goal = pos
 				return
-			var spd := float(w.data.section("watch")["pace"])
+			var spd := duty_pace if duty_pace > 0.0 else float(w.data.section("watch")["pace"])
 			if pos.distance_to(duty_goal) > 0.35:
 				_go_toward(duty_goal, spd, dt, w.nav, w, (w.tick + id) % LOOK_EVERY == 0)
 			if duty == "march" and duty_t <= 0.0:
@@ -894,6 +918,8 @@ func feud_hit(dir: Vector2, k: float) -> void:
 ## 쫓기(g1.3.129): 근접 = 닿으면 공격 준비. 원거리 = 쏘는 거리 안이고 곧게 보이면 멈춰 겨눔, 너무 가까우면 뒤로 물러섬,
 ## 벽에 가려 안 보이면 보이는 곳까지 다가감.
 func _chase(dist: float, to_pl: Vector2, dt: float, w: World) -> void:
+	if post != "" and w.troops.lead(self, dist, to_pl, dt, w):
+		return
 	if shot.is_empty() and dist < 6.0 and (w.tick + id) % LOOK_EVERY == 0:
 		_walled = _behind_wall(dist, w)
 	if shot.is_empty() and _walled and dist < 6.0 and _notice_t <= 0.0:   # 담 너머로는 치지 않는다: 돌아서 간다(g1.3.240)
@@ -1009,6 +1035,31 @@ func attack_reach() -> float:
 func rise(t: float) -> void:
 	rise_time = t
 	_enter(State.RISE)
+
+
+## 추출병이 룬을 넣어 다시 일으켰다: 생명은 k만큼, 다시 쓰러뜨려도 더 주는 것은 없다.
+func stand_up(k: float) -> void:
+	hp = hp_max * k
+	raised = true
+	share = 0.0
+	knock_v = Vector2.ZERO
+	launch_t = -1.0
+	cd_t = 1.0
+	rise(1.1)
+
+
+## 몸은 face 쪽을 본 채 옮겨 선다(줄 맞추기).
+func sidestep(goal: Vector2, spd: float, face: Vector2, dt: float, nav: NavGrid) -> void:
+	_turn(face.angle(), dt, 5.0)
+	var d := goal - pos
+	var ln := d.length()
+	if ln < 1e-4:
+		return
+	var nxt := pos + d / ln * minf(spd * haste * (1.0 - (slow_k if slow_t > 0.0 else 0.0)) * dt, ln)
+	if not nav.walkable(nxt):
+		return
+	speed_now = pos.distance_to(nxt) / maxf(dt, 1e-4)
+	pos = nxt
 
 
 ## 부른 빛이 사라져 재로 돌아간다(처치가 아님 — 경험치·점수 없음).
@@ -1674,6 +1725,8 @@ func _order(st: Dictionary, pl: Player, rng: Rng = null) -> Dictionary:
 		"fx": str(st.get("fx", "slam")), "tempo": tempo,
 		"tell": str(st.get("tell", "")), "live": bool(st.get("live", false)), "at": float(st.get("at", 0.0)),
 		"tag": str(st.get("tag", "")), "harden": float(st.get("harden", 0.0))}
+	if st.has("snare"):
+		o["snare"] = st["snare"]   # 그물: 맞으면 이만큼 걸음이 무겁다(대시로 벗는다)
 	if st.has("toss"):
 		o["toss"] = st["toss"]   # 날아가는 물건(화면만, TossFx)
 	for k: String in ["sky", "under", "tell"]:   # 닿는 길(화면만, ReachFx): 하늘에서 · 땅속으로 · 몸짓으로만

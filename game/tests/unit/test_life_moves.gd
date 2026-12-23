@@ -82,6 +82,14 @@ func test_postures_match() -> void:
 		check(LifeMoves.posture(a) == "stand", a + " = 섬")
 
 
+## 뼈 자세를 지금 내고, 손에 붙은 자리도 따라오게 한다(시험에는 화면 갱신이 없다).
+func _pose(cm: CharacterModel) -> void:
+	cm.skeleton.force_update_all_bone_transforms()
+	for c in cm.skeleton.get_children():
+		if c is BoneAttachment3D:
+			(c as BoneAttachment3D).on_skeleton_update()
+
+
 func _yard() -> MapView:
 	var map := MapView.new()
 	(Engine.get_main_loop() as SceneTree).root.add_child(map)
@@ -161,3 +169,77 @@ func test_scared_and_back() -> void:
 		check(LifeMoves.posture(map.npcs[i].current) == LifeMoves.posture(map.base_of(i)), "%d번 하던 자세" % i)
 	check(feared == 6, "여섯 사람이 모두 겁먹음(%d)" % feared)
 	map.free()
+
+
+## 상자를 들어 저쪽에 내려놓는다. 가는 길에 놀라면 상자를 안은 채 멈췄다가 잇는다. 상자는 갑자기 옮겨 다니지 않는다.
+func test_carry_a_box() -> void:
+	var map := _yard()
+	map._npc({"m": "npc", "body": "npc_m", "at": [0.0, 0.0], "face": 180.0, "anim": "idle", "carry": [4.0, 1.0, 0.0]})
+	var cm := map.npcs[0]
+	cm.visible = true
+	cm.anim.active = true
+	var job: Dictionary = map.work._jobs[0]
+	var box: Node3D = job["box"]
+	map.work.place_box(0)
+	var from := box.position
+	var last := box.position
+	var jump := 0.0
+	var froze := false
+	var done := false
+	var dt := 1.0 / 30.0
+	for k in 1500:
+		map._npc_clock += dt
+		if job["state"] == "walk" and not froze and cm.position.length() > 1.5:
+			froze = true
+			var stood := cm.position
+			map.react.foes = PackedVector2Array([Vector2(cm.position.x, 3.0)])
+			for n in 40:
+				map._npc_clock += dt
+				check(map.react.tick(0, Vector2(30, 30), map._npc_clock, dt), "겁먹은 동안 일을 멈춤")
+				cm.anim.advance(dt)
+			check(cm.position.distance_to(stood) < 0.01 and cm.current == "l_stand_load" and map.work.loaded(0), "짐을 안은 채 멈춤")
+			map.react.foes = PackedVector2Array()
+			map.react.release(0)
+			map._npc_clock += 0.5
+		map.work.tick(0, dt)
+		cm.anim.advance(dt)
+		_pose(cm)
+		map.work.place_box(0)
+		jump = maxf(jump, last.distance_to(box.position))
+		last = box.position
+		if job["state"] == "rest" and int(job["at"]) == 1:
+			done = true
+			break
+	check(froze and done, "저쪽에 내려놓음")
+	check(jump < 0.2, "상자가 한 장면에 뛰지 않음(%.2f)" % jump)
+	check(cm.position.distance_to(Vector3(4, 0, 1)) < 0.06, "저쪽 자리에 섬")
+	check(box.position.distance_to(from) > 4.0 and absf(box.position.y - from.y) < 0.01, "받침 위에 놓임")
+	map.free()
+
+
+## 연장 넷: 일하는 동안 자루가 두 손 곁을 지나고, 머리가 땅속으로 꺼지지 않는다.
+func test_tools_fit_the_hands() -> void:
+	for kind: String in WorkTool.KINDS:
+		var map := _yard()
+		map._npc({"m": "npc", "body": "npc_m", "at": [0.0, 0.0], "face": 0.0, "anim": "idle", "hold": kind})
+		var cm := map.npcs[0]
+		cm.anim.active = true
+		check(cm.tool != null and map._npc_routine[0].size() >= 3, kind + " 일과")
+		for clip: String in WorkTool.KINDS[kind]["work"]:
+			cm.play(clip, 0.0)
+			var worst := 0.0
+			var low := 0.0
+			for k in 60:
+				cm.anim.advance(1.0 / 15.0)
+				_pose(cm)
+				cm.tool.tick(1.0 / 15.0)
+				var t := cm.tool.global_transform
+				check(t.is_finite(), clip)
+				low = minf(low, t.origin.y)
+				if k > 5:
+					for hand: Node3D in [cm.tool._r, cm.tool._l]:
+						var near := Geometry3D.get_closest_point_to_segment(hand.global_position, t.origin, t.origin + t.basis.y * float(WorkTool.KINDS[kind]["long"]))
+						worst = maxf(worst, near.distance_to(hand.global_position))
+			check(worst < 0.16, "%s %s 자루에서 손까지 %.2f" % [kind, clip, worst])
+			check(low > -0.12, "%s %s 땅속으로 %.2f" % [kind, clip, low])
+		map.free()

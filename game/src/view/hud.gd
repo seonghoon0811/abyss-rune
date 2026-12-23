@@ -423,6 +423,23 @@ func _on_dock(kind: String) -> void:
 			menu_requested.emit()
 
 
+## 메뉴 룬 고리에서 고른 창. 아직 없는 창은 알림 한 줄(거짓으로 열린 척하지 않음).
+func open_from_menu(id: String) -> void:
+	match id:
+		"char_info":
+			window.open("char")
+		"gear":
+			window.open("bag")
+		"skill":
+			window.open("skills")
+		"worldmap":
+			world_map.toggle_full()
+		_:
+			for it: Array in GameMenu.RING:
+				if str(it[0]) == id:
+					show_banner("%s 창은 아직 만드는 중" % str(it[1]), 1)
+
+
 ## 장식 줄(구운 청동 줄 그림) 하나.
 func _rule(r: TextureRect, _w: float) -> void:
 	r.texture = UiKit.RULE

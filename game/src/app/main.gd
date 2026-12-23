@@ -696,6 +696,10 @@ func _set_paused(on: bool) -> void:
 
 
 func _on_menu(action: String) -> void:
+	if action.begins_with("open:"):   # 룬 고리에서 돌을 누름 → 메뉴 닫고 그 창
+		_set_paused(false)
+		hud.open_from_menu(action.substr(5))
+		return
 	match action:
 		"resume":
 			_set_paused(false)

@@ -116,7 +116,7 @@ func stand_for(i: int, clip: String) -> bool:
 	var base := LifeMoves.posture(view.npcs[i].current)
 	if not UP.has(base) or view.pinned(i):
 		return false
-	var a := view.npcs[i].anim.get_animation(clip)
+	var a := view.npcs[i].move_of(clip)
 	var secs := a.length - 0.4 if a.loop_mode == Animation.LOOP_NONE else maxf(a.length, 5.0)
 	var st := _begin(i, "stand")
 	st["steps"] = [["clip", _up(i, base), 0.0], ["clip", clip, secs]]
@@ -163,6 +163,9 @@ func _scare(i: int, at: Vector2, threat: Vector2, swing: bool) -> void:
 	var st := _begin(i, "fear")
 	st["swing"] = swing
 	var steps: Array = st["steps"]
+	if view.work.loaded(i):   # 짐을 안은 사람은 안은 채 굳는다
+		steps.append(["stay", "l_stand_load"])
+		return
 	steps.append(["wait", float(n % 9) * 0.05])   # 알아채는 때가 사람마다 조금 다르다
 	if FEAR_LOW.has(pose):
 		if stuck or swing or pose == "chair" or pose == "crouch" or n % 3 == 0:
@@ -299,7 +302,7 @@ func _greet(i: int, at: Vector2, hero: Vector2, now: float) -> void:
 		return
 	_met[i] = now
 	var ways: Array = LifeMoves.GREET[LifeMoves.kind(pr)]
-	if ways.is_empty() or pr.has("hold") or pr.has("set") or LifeMoves.seed_of(pr) % 100 >= GREET_SHARE:
+	if ways.is_empty() or pr.has("hold") or pr.has("carry") or pr.has("set") or LifeMoves.seed_of(pr) % 100 >= GREET_SHARE:
 		return
 	_greet_at = now + 1.4
 	var st := _begin(i, "greet")
@@ -366,7 +369,7 @@ func _step(i: int, st: Dictionary, s: Array, dt: float) -> bool:
 				cm.play(s[1], 0.35, speed)
 				st["k"] = 0.0
 				st["from"] = cm.rotation.y
-			var length := cm.anim.get_animation(s[1]).length
+			var length := cm.move_of(s[1]).length
 			if LifeTable.SHIFT.has(s[1]):
 				var k := clampf(cm.anim.current_animation_position / length, 0.0, 1.0) if cm.anim.is_playing() else 1.0
 				k = k * k * (3.0 - 2.0 * k)

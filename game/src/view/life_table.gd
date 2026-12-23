@@ -79,7 +79,7 @@ const STRIDE := {
 	"l_back_run": 1.79,
 }
 ## 한 번 하고 끝나는 몸짓(나머지는 되풀이)
-const ONCE: Array[String] = ["l_stretch", "l_yawn", "l_drink", "l_pay", "l_shrug", "l_pick", "l_pick_f", "l_up_ground", "l_up_sit", "l_bow", "l_sip", "l_sip_b", "l_chug", "l_comfort_kneel", "l_squat_pick", "l_lift_box", "l_lift_box_f", "l_crouch_down", "l_crouch_up", "l_crouch_down_f", "l_kneel_down", "l_kneel_up", "l_sit_down", "l_chest", "l_grab", "l_table", "l_reach", "l_greet", "l_nod", "l_yes", "l_confused", "l_refuse", "l_shake", "l_call", "l_kneel"]
+const ONCE: Array[String] = ["l_stretch", "l_yawn", "l_drink", "l_pay", "l_shrug", "l_pick", "l_pick_f", "l_up_ground", "l_up_sit", "l_bow", "l_sip", "l_sip_b", "l_chug", "l_comfort_kneel", "l_squat_pick", "l_lift_box", "l_lift_box_f", "l_crouch_down", "l_crouch_up", "l_crouch_down_f", "l_kneel_down", "l_kneel_up", "l_sit_down", "l_chest", "l_grab", "l_table", "l_reach", "l_greet", "l_nod", "l_yes", "l_confused", "l_refuse", "l_shake", "l_call", "l_kneel", "l_box_up", "l_box_down"]
 ## 자세를 바꾸는 동안 몸이 옮겨 가는 거리와 각(왼쪽 m, 앞 m, 왼쪽으로 라디안 — 3k²−2k³ 곡선)
 const SHIFT := {
 	"l_up_ground": Vector3(0.719, -0.039, 0.997),

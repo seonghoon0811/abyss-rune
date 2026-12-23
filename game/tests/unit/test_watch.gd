@@ -1,5 +1,5 @@
 extends TestCase
-## 외성 보루의 교대 나팔(g1.3.336, Watch): 울림 · 교대 문 · 자리 바꿈 · 사람이 분 나팔 · 엉킴 · 엎드림 · 떨어짐 · 봉화 · 끝.
+## 외성 보루의 교대 나팔(g1.3.336, Watch): 울림 · 교대 문 · 자리 바꿈 · 사람이 분 나팔 · 엉킴 · 버팀 · 떨어짐 · 봉화 · 끝.
 
 
 func _world(id: String) -> World:
@@ -71,20 +71,19 @@ func test_blowing_the_horn_brings_the_next_shift() -> void:
 	check(stuck > 0, "행렬이 엉켜 선다")
 
 
-func test_raiders_cower_and_named_do_not() -> void:
+func test_levy_braces_while_the_wall_sounds() -> void:
 	var w := _world("bulwark_01")
-	w.player.place(w.nav.nearest_walkable(MapDef.marker_pos(_mk(w, "n_bw_rok")) + Vector2(0, 12), 5.0))
+	w.player.place(w.nav.nearest_walkable(MapDef.marker_pos(_mk(w, "bb_yard")) + Vector2(0, 12), 5.0))
 	_run(w, 0.1)
 	w.watch._sound(w, false, Vector2.INF)
 	var low := 0
 	for e in w.active:
 		if e.faction == Watch.RAID:
-			low += 1 if e.duty == "cower" else 0
-			check(e.rank != "named" or e.duty == "", "이름 있는 적은 엎드리지 않는다")
-	check(low > 3, "약탈단이 엎드린다(%d명)" % low)
+			low += 1 if e.duty == "stand" else 0
+	check(low > 3, "징발군이 멈춰 서서 버틴다(%d명)" % low)
 	_run(w, 3.5)
 	for e in w.enemies:
-		check(e.duty != "cower", "3초 뒤에는 다시 일어선다")
+		check(e.duty != "stand", "3초 뒤에는 다시 움직인다")
 
 
 func test_tower_guards_fall_into_the_yard() -> void:

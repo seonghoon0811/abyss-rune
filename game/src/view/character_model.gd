@@ -97,6 +97,10 @@ const NPC_BODIES := {
 	"foe_rune_ash": preload("res://assets/characters/foe_rune_ash.glb"), "foe_rune_dart": preload("res://assets/characters/foe_rune_dart.glb"),
 	"foe_rune_crawl": preload("res://assets/characters/foe_rune_crawl.glb"), "foe_rune_twin": preload("res://assets/characters/foe_rune_twin.glb"),
 	"foe_rune_host": preload("res://assets/characters/foe_rune_host.glb"),
+	# 여섯째 징발군(g1.3.434, tools/assets/levy_kit.py): 한 벌로 맞춘 등갓 투구와 외투, 하는 일마다 다른 연장
+	"foe_levy_shield": preload("res://assets/characters/foe_levy_shield.glb"), "foe_levy_bow": preload("res://assets/characters/foe_levy_bow.glb"),
+	"foe_levy_catch": preload("res://assets/characters/foe_levy_catch.glb"), "foe_levy_draw": preload("res://assets/characters/foe_levy_draw.glb"),
+	"foe_levy_chief": preload("res://assets/characters/foe_levy_chief.glb"), "foe_levy_clerk": preload("res://assets/characters/foe_levy_clerk.glb"),
 	# 고대 룬 기계(살 없는 몸, tools/assets/machine_foes.py): 파수병·파수 거상 — 사람 동작 그대로
 	"foe_sentinel": preload("res://assets/characters/foe_sentinel.glb"),
 	"foe_colossus": preload("res://assets/characters/foe_colossus.glb"),
@@ -626,6 +630,15 @@ func _ghoul_glow(rags_tint := Color.WHITE) -> void:
 					m.emission_enabled = true
 					m.emission = LAMP_COLD
 					m.emission_energy_multiplier = 5.0
+				"levy_plate":   # 징발군 갑옷: 쇠 질감이 어두워 밤에 묻힌다 → 청동 섞인 잿빛으로 밝힌다
+					m.albedo_color = Color(1.08, 0.99, 0.87)
+					m.metallic = 0.55
+				"levy_glass":   # 추출병의 유리: 속의 룬이 비쳐야 하므로 얇게 비친다
+					m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+					m.albedo_color = Color(0.72, 0.8, 0.84, 0.3)
+				"levy_sap":   # 뽑아 담은 룬: 징발군에서 빛나는 것은 이것뿐
+					m.emission = Color(1.0, 0.74, 0.42)
+					m.emission_energy_multiplier = 0.75
 				"foe_stone":   # 고대 검은 석재(이음매 없이 매끈, 살짝 윤)
 					m.albedo_color = Color(0.2, 0.2, 0.22)
 					m.roughness = 0.42
@@ -1444,10 +1457,38 @@ func _add_metal_env(root: Node) -> void:
 			m.next_pass = p
 
 
+var tool: WorkTool          ## 두 손으로 쓰는 연장(빗자루·갈퀴·삽·곡괭이)
+
+
+## 주먹 안(쥔 자리)에 붙은 빈 노드. 뼈가 없으면 null.
+func fist(side: String) -> Node3D:
+	var hand := skeleton.find_bone("hand_" + side)
+	var knuckle := skeleton.find_bone("middle_01_" + side)
+	if hand < 0 or knuckle < 0:
+		return null
+	var attach := BoneAttachment3D.new()
+	attach.bone_name = "hand_" + side
+	skeleton.add_child(attach)
+	var at := Node3D.new()
+	at.position = (skeleton.get_bone_global_rest(hand).affine_inverse() * skeleton.get_bone_global_rest(knuckle)).origin * 0.85
+	attach.add_child(at)
+	return at
+
+
 ## 손에 드는 것(야영지 사람들, g1.3.3): "hammer" = 대장장이 망치(오른손, 자루가 주먹을 꿰뚫음),
 ## "lantern" = 등불(왼손 고리에 매달려 늘 아래로 늘어짐 — 손 자세와 상관없이 무게로 처진다),
 ## "staff" = 세라의 룬 불꽃 지팡이(g1.3.87, 시안 j01: 오른손, 땅을 짚은 채 손이 움직이면 기울고 끝에 룬 불꽃).
 func hold(item: String) -> void:
+	if WorkTool.has_kind(item):
+		var right := fist("r")
+		var left := fist("l")
+		if right == null or left == null:
+			return
+		tool = WorkTool.new()
+		add_child(tool)
+		var sh := _skel_to_self() * skeleton.get_bone_global_rest(skeleton.find_bone("upperarm_r")).origin
+		tool.setup(self, item, right, left, signf(sh.z))
+		return
 	var side := "l" if item == "lantern" else "r"
 	var hand := skeleton.find_bone("hand_" + side)
 	if hand < 0:
@@ -2335,6 +2376,11 @@ func has_move(n: String) -> bool:
 	return true
 
 
+## 그 동작(없으면 null). 몸에 아직 안 담긴 동작도 찾으므로 anim.get_animation 대신 쓴다.
+func move_of(n: String) -> Animation:
+	return anim.get_animation(n) if has_move(n) else null
+
+
 var _detail := true
 var _rested: Array[SkeletonModifier3D] = []
 
@@ -2374,6 +2420,8 @@ func _process(delta: float) -> void:
 		_swing_hang(delta)
 	if _staff != null:
 		_plant_staff()
+	if tool != null and visible:
+		tool.tick(delta)
 	if not _bow_seg.is_empty():
 		_tick_bow(delta)
 	if _stop_t > 0.0:

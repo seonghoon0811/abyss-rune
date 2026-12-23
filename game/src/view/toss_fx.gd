@@ -6,9 +6,14 @@ extends Node3D
 ##   drop = 하늘에서 떨어져 판정 순간에 닿는다
 ##   rise = 판정 순간 땅에서 솟아 hold초 서 있다가 가라앉는다
 ##   cart = 뒤에서 굴러온 광차가 path를 따라 곧게 달리다 끝에서 넘어진다
+##   net  = 포물선으로 날며 펴지고 판정 자리에 납작하게 깔린다(징발군 포획병, g1.3.434)
 ##   roll = 바닥을 굴러 path([[첫 판정부터 초, 앞으로 m]…])를 따라간다 · slide = 눕힌 채 미끄러진다
 ## glow = 달아오른 재·불씨로 빛난다(밝기)
 const FEATHER := "feather"
+const NET := "net"
+static var _net: ArrayMesh
+var _snare: MeshInstance3D       ## 주인공 몸에 걸린 그물
+var _snared: Player
 
 var vfx: VfxKit                 ## 날아가는 뒤의 띠
 var _kit: EnvKit
@@ -73,7 +78,23 @@ func cancel(eid: int) -> void:
 			it["end"] = float(it["t"])
 
 
+## 그물에 걸렸다: 걸음이 무거운 동안 몸을 덮는다.
+func snare(on: Node3D, p: Player) -> void:
+	_snared = p
+	if not is_instance_valid(_snare):
+		_snare = MeshInstance3D.new()
+		_snare.mesh = _net_mesh()
+		on.add_child(_snare)
+		_snare.scale = Vector3(0.36, 1.0, 0.36)
+		_snare.position.y = 0.95
+	_snare.visible = true
+
+
 func _process(delta: float) -> void:
+	if _snared != null and _snared.snare_t <= 0.0:
+		_snared = null
+		if is_instance_valid(_snare):
+			_snare.visible = false
 	for i in range(_live.size() - 1, -1, -1):
 		var it := _live[i]
 		it["t"] = float(it["t"]) + delta
@@ -106,6 +127,16 @@ func _place(it: Dictionary) -> void:
 				vfx.ribbon_add(int(it["rib"]), n.position)
 			if left < 0.3:
 				n.position.y = to.y - (0.3 - left) * 2.4 * size
+		"net":
+			var wait := hit * 0.45
+			n.visible = t >= wait
+			var u := clampf((t - wait) / maxf(hit - wait, 0.01), 0.0, 1.0)
+			var from: Vector3 = it["from"]
+			n.position = from.lerp(to, u) + Vector3.UP * 6.0 * u * (1.0 - u)
+			var flat := smoothstep(0.85, 1.15, t / hit)   # 닿으며 늘어진 자락이 눕는다
+			n.basis = Basis(Vector3.UP, u * 2.6).scaled(Vector3(lerpf(0.2, 1.0, u), lerpf(1.0, 0.08, flat), lerpf(0.2, 1.0, u)) * size)
+			if left < 0.3:
+				n.position.y = to.y - (0.3 - left) * 0.8
 		"drop":
 			var u := clampf((t - hit * 0.45) / maxf(hit * 0.55, 0.01), 0.0, 1.0)
 			n.visible = u > 0.0
@@ -153,6 +184,39 @@ static func _ember_mat(k: float) -> StandardMaterial3D:
 	return _embers[k]
 
 
+## 던지는 그물: 가운데가 봉긋한 둥근 그물(반지름 1.5m). 바큇살 열둘과 고리 넷의 가는 줄, 끝에는 납추.
+static func _net_mesh() -> ArrayMesh:
+	if _net != null:
+		return _net
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var at := func(ring: int, i: int) -> Vector3:
+		var r := 1.5 * float(ring) / 4.0
+		return Vector3.RIGHT.rotated(Vector3.UP, TAU * (float(i) + 0.5 * float(ring % 2)) / 12.0) * r + Vector3.UP * (0.55 - 0.42 * r * r)
+	var cord := func(a: Vector3, b: Vector3, w: float) -> void:
+		var side := (b - a).cross(Vector3.UP).normalized() * w
+		for q: Array in [[side, Vector3.UP], [Vector3.UP * w, side.normalized()]]:
+			var o: Vector3 = q[0]
+			for v: Vector3 in [a - o, a + o, b + o, a - o, b + o, b - o]:
+				st.set_normal(q[1])
+				st.add_vertex(v)
+	for ring in range(1, 5):
+		for i in 12:
+			cord.call(at.call(ring - 1, i), at.call(ring, i), 0.013)   # 비스듬히 엇갈려 마름모 눈이 된다
+			cord.call(at.call(ring - 1, i + ring % 2), at.call(ring, i + (ring + 1) % 2 - 1 + ring % 2), 0.013)
+	for i in 12:
+		cord.call(at.call(4, i), at.call(4, i + 1), 0.022)
+		var p: Vector3 = at.call(4, i)
+		cord.call(p + Vector3.UP * 0.05, p - Vector3.UP * 0.07, 0.045)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.5, 0.46, 0.38)
+	mat.roughness = 0.9
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	st.set_material(mat)
+	_net = st.commit()
+	return _net
+
+
 func _meshes(what: String) -> Array[Mesh]:
 	if what.begins_with("gk_") or what.begins_with("mr_") or what.begins_with("co_") or what.begins_with("rm_") or what.begins_with("cp_") or what.begins_with("lk_"):   # 보스 물건(tools/assets/boss_kit.py, CharacterModel의 재질)
 		if not _gk.has(what):
@@ -166,6 +230,9 @@ func _meshes(what: String) -> Array[Mesh]:
 			s.free()
 			_gk[what] = got
 		return _gk[what]
+	if what == NET:
+		var nets: Array[Mesh] = [_net_mesh()]
+		return nets
 	if what != FEATHER:
 		return _kit.meshes(what)
 	if _feather == null:   # 까마귀 깃: 가운데가 접힌 길쭉한 두 장

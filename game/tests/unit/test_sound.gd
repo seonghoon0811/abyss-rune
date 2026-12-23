@@ -269,6 +269,151 @@ func test_reach_sounds() -> void:
 	sd.free()
 
 
+## 맵·구역마다 바탕 소리와 가끔 들리는 소리(g1.3.423): 들판 지도의 모든 구역이 있는 바탕을 고르고, 가끔 소리 목록의 이름이 다 있다.
+func test_place_beds_and_spice() -> void:
+	var w := World.new(default_data(), 1)
+	var sd := _director(w)
+	for pw: Array in SoundDirector.PLACE_WORD:
+		check(sd.has_sound("amb/bed/" + str(pw[1])), "바탕 " + str(pw[1]))
+	for bed: String in SoundDirector.SPICE:
+		check(sd.has_sound("amb/bed/" + bed), "가끔 목록의 바탕 " + bed)
+		for it: Array in SoundDirector.SPICE[bed]:
+			check(sd.has_sound("amb/one/" + str(it[0])), "가끔 소리 amb/one/" + str(it[0]))
+	check(SoundDirector.place_bed("갈대 습지") == "lake", "갈대 습지 → 호숫가")
+	check(SoundDirector.place_bed("소금 마른 못") == "salt", "소금 못 → 소금 벌판")
+	check(SoundDirector.place_bed("사냥꾼 솔숲") == "dark_wood", "솔숲 → 어두운 숲")
+	check(SoundDirector.place_bed("밭머리 마을") == "town", "마을")
+	var seen := {}
+	for f: String in DirAccess.get_files_at("res://data/maps"):
+		if not f.ends_with(".json"):
+			continue
+		var m: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/maps/" + f))
+		if str(m.get("kind", "")) != "field":
+			continue
+		for z: Dictionary in m.get("zones", []):
+			var b := SoundDirector.place_bed(str(z.get("name", "")))
+			seen[b] = true
+			check(sd.has_sound("amb/bed/" + b), "%s %s → %s" % [f, z.get("name", ""), b])
+	check(seen.size() >= 10, "들판 지도들이 바탕 %d가지를 씀" % seen.size())
+	sd.queue_free()
+
+
+## 주인공 목소리 남·여(g1.3.425): 세 직업 모두 남(hero/<직업>/vo_*)과 여(hero/<직업>/f/vo_*) 목소리가 같은 가짓수로 있고,
+## vo()가 성별에 따라 고른다(기본 남, --voice=f 또는 Player.gender = "f"면 여).
+func test_hero_voice_male_female() -> void:
+	var w := World.new(default_data(), 1)
+	var sd := _director(w)
+	for c: String in ["berserker", "hunter", "mage"]:
+		for k: String in ["vo_attack", "vo_heavy", "vo_shout", "vo_hurt", "vo_hurt_big", "vo_down", "vo_dash",
+				"vo_breath_tired", "vo_revive", "vo_drink"]:
+			check(sd.has_sound("hero/%s/%s" % [c, k]), "남 %s %s" % [c, k])
+			check(sd.has_sound("hero/%s/f/%s" % [c, k]), "여 %s %s" % [c, k])
+	sd.voice_gender = "m"
+	check(sd.vo("vo_hurt", "mage") == "hero/mage/vo_hurt", "기본 = 남 목소리")
+	sd.voice_gender = "f"
+	check(sd.vo("vo_hurt", "mage") == "hero/mage/f/vo_hurt", "여 목소리 고름")
+	sd.queue_free()
+
+
+## 적 몸 소리(g1.3.426): 모든 적 종류가 제 쓰러짐 소리를 갖고(FOE_BODY), 움직임 표의 소리가 다 있다.
+func test_foe_body_fall_and_move() -> void:
+	var w := World.new(default_data(), 1)
+	var sd := _director(w)
+	for kind: String in SoundDirector.MATERIAL:
+		if kind == "dummy":
+			continue
+		check(SoundDirector.FOE_BODY.has(kind), "쓰러짐 몸 표에 " + kind)
+		check(sd.has_sound("enemy/fall_" + str(SoundDirector.FOE_BODY.get(kind, "x"))), "쓰러짐 소리 " + kind)
+	for kind: String in SoundDirector.FOE_MOVE:
+		check(sd.has_sound("enemy/move_" + str(SoundDirector.FOE_MOVE[kind])), "움직임 소리 " + kind)
+	check(sd.has_sound("enemy/fall_heavy"), "큰 몸 땅 울림")
+	check(sd.has_sound("enemy/dummy/attack"), "허수아비 공격 소리(전엔 없어 경고)")
+	sd.queue_free()
+
+
+## 싸움 음악(g1.3.427): 보스 곡 다섯·보통 싸움 곡 둘이 있고, 보스 곡은 보스 종류에 맞게 고르며, 무리에 붙으면 싸움 곡이 켜진다.
+func test_fight_and_boss_music() -> void:
+	var w := World.new(default_data(), 1)
+	var sd := _director(w)
+	for t: String in ["boss", "boss_named", "boss_great", "boss_p2", "boss_rift", "fight", "fight_deep"]:
+		check(sd.has_sound("music/" + t), "곡 " + t)
+	var en := Enemy.new()
+	en.rank = "named"
+	check(SoundDirector.boss_track(en, "crypt") == "boss_named", "네임드 → 날 선 곡")
+	en.rank = "boss"
+	en.act_boss = true
+	check(SoundDirector.boss_track(en, "crypt") == "boss_great", "막 끝 보스 → 무거운 곡")
+	en.act_boss = false
+	check(SoundDirector.boss_track(en, "rift") == "boss_rift", "균열 보스 → 결정 곡")
+	check(SoundDirector.boss_track(en, "crypt") == "boss", "보통 보스 곡")
+	# 무리 셋이 쫓아오면 1.2초 뒤 싸움 곡, 조용해지고 8초 뒤 꺼짐
+	w.enemies.clear()
+	for k in 3:
+		var e := Enemy.new()
+		e.kind = "husk"
+		e.pos = w.player.pos + Vector2(4.0 + k, 0)
+		e.state = Enemy.State.CHASE
+		w.enemies.append(e)
+	for k in 20:
+		sd._tick_fight(0.1)
+	check(sd._fight_track.begins_with("fight"), "무리에 붙으면 싸움 곡")
+	w.enemies.clear()
+	for k in 50:
+		sd._tick_fight(0.1)
+	check(sd._fight_track.begins_with("fight"), "5초 조용해도 아직 켜 둠")
+	for k in 40:
+		sd._tick_fight(0.1)
+	check(sd._fight_track == "", "8초 넘게 조용하면 끔")
+	sd.queue_free()
+
+
+## 무기마다 타격음·무엇에 맞았는지(g1.3.428): 무기 넷+둘이 제 맞히는 결을 갖고, 주인공 피격음이 때린 것에 따라 갈린다.
+func test_weapon_hits_and_hurt_kinds() -> void:
+	var w := World.new(default_data(), 1)
+	var sd := _director(w)
+	for wk: String in SoundDirector.WEAPON_HIT:
+		for m: String in ["flesh", "husk", "metal", "stone", "crystal", "wood"]:
+			check(sd.has_sound("hit/%s_%s" % [SoundDirector.WEAPON_HIT[wk], m]), "%s → %s" % [wk, m])
+	w.player.weapon = "greataxe"
+	check(sd.hit_kind() == "axe", "양손도끼 → 도끼 타격음")
+	w.player.weapon = "sns"
+	check(sd.hit_kind() == "sword", "검과 방패 → 한손검 타격음")
+	for k: String in ["claw", "blade", "blunt", "crystal", "pierce", "blast"]:
+		check(sd.has_sound("hero/hurt_" + k), "피격음 " + k)
+	check(sd.hurt_kind_id({"how": "shot"}) == "hero/hurt_pierce", "탄 → 살 박힘")
+	check(sd.hurt_kind_id({"how": "area"}) == "hero/hurt_blast", "장판 → 휩쓸림")
+	check(sd.hurt_kind_id({}) == "hero/hurt_body", "모르면 예전 타격")
+	check(sd.has_sound("hero/shield_block"), "방패 막기")
+	sd.queue_free()
+
+
+## 소리가 없던 소식들(g1.3.429): 표의 소리가 다 있고, 게임이 내는 소식 가운데 표에도 match에도 없는 것이 남지 않는다
+## (일부러 소리를 안 내는 소식은 SILENT_OK에 이유와 함께).
+const SILENT_OK := ["enemies_spawned", "enemy_say", "enemy_windup", "exit_near", "flag_set", "places_changed", "loot_gone",
+	"quest_line_end", "arena_reset", "horde_end", "beam_tick"]   # beam_tick = 빛줄기 켜진 동안 매 칸(켜짐·꺼짐 소리가 따로)
+
+
+func test_every_event_has_a_sound() -> void:
+	var w := World.new(default_data(), 1)
+	var sd := _director(w)
+	for k: StringName in SoundDirector.EVENT_SND:
+		check(sd.has_sound(str(SoundDirector.EVENT_SND[k][0])), "소식 %s → %s" % [k, SoundDirector.EVENT_SND[k][0]])
+	var src := FileAccess.get_file_as_string("res://src/audio/sound_director.gd")
+	var pushed := {}
+	var re := RegEx.create_from_string('events\\.push\\(&"([a-z_0-9]+)"')
+	for dir: String in ["res://src/sim", "res://src/app", "res://src/view"]:
+		for f: String in DirAccess.get_files_at(dir):
+			if f.ends_with(".gd"):
+				for m: RegExMatch in re.search_all(FileAccess.get_file_as_string(dir + "/" + f)):
+					pushed[m.get_string(1)] = true
+	var missing: Array = []
+	for k: String in pushed:
+		if not SoundDirector.EVENT_SND.has(StringName(k)) and src.find('&"%s"' % k) < 0 and not SILENT_OK.has(k):
+			missing.append(k)
+	check(missing.is_empty(), "소리 없는 소식: %s" % [missing])
+	sd.queue_free()
+
+
 ## 보스·이름 있는 적의 기술(g1.3.314·315·376): 빌린 소리(MOVE_LIKE) 없이 제 소리가 있고, 박자를 맞춰 구운 것은 마지막 판정 시각까지 닿는다
 ## (tools/audio/r_bossrule.py가 balance 판정 박자를 읽어 굽는다 — 박자를 바꾸면 build.py --only boss/move_ 로 다시 구울 것).
 func test_boss_moves_have_own_timed_sounds() -> void:
