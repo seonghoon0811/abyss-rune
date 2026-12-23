@@ -82,7 +82,7 @@ const MATS := {
 	"statue_stone": {"alb": 125, "tex": "stone_floor", "uv": 0.7, "tint": Color(0.6, 0.6, 0.58), "sat": 0.25},
 	"tent_cloth": {"alb": 105, "tex": "canvas", "uv": 0.9, "tint": Color(0.5, 0.38, 0.29), "sat": 0.6},   # 가죽 덧댄 천막(갈색)
 	"sack_linen": {"alb": 112, "tex": "canvas", "uv": 0.9, "tint": Color(0.86, 0.75, 0.56), "sat": 0.75},   # 어깨에 메는 곡식 자루
-	"pail_water": {"color": Color(0.17, 0.235, 0.255), "metal": 0.25, "rough": 0.12},   # 통에 담긴 얕은 물("water"는 깊은 우물의 검은 거울이라 통에서는 구멍처럼 보인다)
+	"pail_water": {"shader": "water_tub", "energy": 1.0, "dark_ok": true},   # 통에 담긴 얕은 물("water"는 깊은 우물의 검은 거울이라 통에서는 구멍처럼 보인다)
 	"hay_dry": {"color": Color(0.4, 0.35, 0.24), "rough": 0.95},   # 마른풀 단
 	"tent_inner": {"color": Color(0.05, 0.047, 0.045), "dark_ok": true},
 	"tent_rope": {"color": Color(0.46, 0.42, 0.36)},
@@ -815,6 +815,9 @@ func scene(model: String) -> PackedScene:
 					var own := named(src.resource_name)  # 폐허 조각: 이름 → 게임 재질
 					if src != own:   # 이미 이 재질이면 그대로: 화면에 서 있는 모델의 메시를 다른 실에서 건드리지 않는다(share_from)
 						mi.mesh.surface_set_material(i, own)
+					continue
+				if src != null and src.resource_name.begins_with("boss_"):   # 보스가 내려놓는 물건은 보스 몸과 같은 재질(드랄의 문짝, g1.3.477)
+					mi.mesh.surface_set_material(i, CharacterModel.giant_mat(src.resource_name))
 					continue
 				var mat := src as StandardMaterial3D
 				if mat == null or mat.has_meta("tinted"):

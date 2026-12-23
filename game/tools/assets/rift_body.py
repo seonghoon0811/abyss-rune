@@ -71,7 +71,7 @@ def _color(p, ao):
     return (skin * (1 - c) + shell * c) * ao[:, None]
 
 
-def _sculpt(name: str, f, arm, lo, hi, cell: float, tris: int, color, soft: float = 0.03):
+def _sculpt(name: str, f, arm, lo, hi, cell: float, tris: int, color, soft: float = 0.03, mat: str = "beast_chitin"):
     verts, faces = K.surface(f, lo, hi, cell)
     me = bpy.data.meshes.new(name)
     me.from_pydata(verts.tolist(), [], faces.tolist())
@@ -86,7 +86,7 @@ def _sculpt(name: str, f, arm, lo, hi, cell: float, tris: int, color, soft: floa
     ao = np.clip(f.field(p + nor * 0.09) / 0.09, 0.0, 1.0) * 0.65 + 0.35
     K._paint(o, np.clip(color(p, ao), 0.003, 1))
     H._skin(o, arm, f.weights(p, soft))
-    o.data.materials.append(H._material("beast_chitin"))
+    o.data.materials.append(H._material(mat))
     for q in o.data.polygons:
         q.use_smooth = True
     F._box_uv(o, 1.5)

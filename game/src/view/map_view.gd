@@ -3485,7 +3485,13 @@ static func dress(pr: Dictionary, parent: Node3D) -> CharacterModel:
 		cm.wear_beads()
 	if pr.has("tint") or NPC_CLOTH.has(body):
 		var t: Array = pr.get("tint", NPC_CLOTH.get(body, [1.0, 1.0, 1.0]))
-		cm.tint_cloth(Color(float(t[0]), float(t[1]), float(t[2])))
+		var dye := Color(float(t[0]), float(t[1]), float(t[2]))
+		if body in CharacterModel.CAMP_BODY:
+			cm.tint_outfit(dye, absi(int(float(pr["at"][0]) * 13.0) + int(float(pr["at"][1]) * 7.0)), pr.has("look"))
+			if body == "npc_elder" and not pr.has("look"):
+				cm.tint_look(Color.WHITE, Color(0.95, 0.92, 0.88), true)
+		else:
+			cm.tint_cloth(dye)
 	if pr.has("coat"):   # g1.3.87 방랑자 외투·행상인 덧옷 색(없으면 질감 그대로 — 기름 먹인 갈색 천)
 		var k: Array = pr["coat"]
 		cm.tint_coat(Color(float(k[0]), float(k[1]), float(k[2])))

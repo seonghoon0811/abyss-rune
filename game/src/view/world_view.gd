@@ -979,7 +979,7 @@ func _on_boss_strike(e: Dictionary) -> void:
 	if str(o.get("tell", "")) == "body":   # 이빨과 발: 땅이 갈라지지 않는다. 문 자리의 침·흙과 발톱 자국만
 		_beast_strike(o, bool(e["landed"]), near)
 		return
-	body_fx.strike(_enemy_views.get(int(e["id"])), o, near)
+	_shake_req = maxf(_shake_req, body_fx.strike(_enemy_views.get(int(e["id"])), o) * near)
 	if reach_fx.strike(int(e["id"]), o) or boss_fx.strike(o):   # 기술마다 고유 이펙트(g1.3.178)
 		if not bool(o.get("lingering", false)):
 			_shake_req = maxf(_shake_req, BOSS_FX_SHAKE.get(str(o.get("fx", "")), 0.2) * near)
@@ -1564,6 +1564,10 @@ func _warm_stage() -> Node3D:
 	rune_fx.warm(player_view.position + Vector3(1.5, 0.5, 1.5))
 	for n in breath_fx.warm_nodes():
 		stage.add_child(n.duplicate())
+	for n in body_fx.blow.warm_nodes():   # 보스가 몸으로 치는 궤적·돌조각(g1.3.473)
+		var copy := n.duplicate() as Node3D
+		copy.visible = true
+		stage.add_child(copy)
 	for n in boss_fx.warm_nodes():   # 보스 기술 조각 재질(g1.3.178) — 무대와 같이 지워짐
 		n.reparent(stage, false)
 		(n as Node3D).position = player_view.position + Vector3(-1.5, 1.0, 1.5)
