@@ -85,7 +85,7 @@ func _game() -> void:
 		if _tale:
 			world.enemies.clear()
 			world.player.hp = world.player.hp_max
-			cmd.move_pressed = i % 110 == 40   # 사람처럼 앞쪽 8m를 한 번씩 딸깍
+			cmd.move_pressed = i % 30 == 15 and i % 270 > 40 and i % 270 < 190   # 사람처럼 앞쪽을 1초에 한 번 딸깍, 5초 가다 4초쯤 선다
 			if cmd.move_pressed:
 				cmd.cursor = world.player.pos + (world.tale.target_pos() - world.player.pos).normalized() * 8.0
 		await process_frame
