@@ -30,6 +30,7 @@ static var _beast_mat: StandardMaterial3D
 const BEAST_DIR := "res://assets/characters/beast/"
 const BEAST_MOVES := "res://assets/characters/beast/beast_moves.res"
 const BOSS_MOVES := "res://assets/characters/boss_moves.res"
+const HEARTH_MOVES := "res://assets/characters/hearth_moves.res"   ## 모닥불가에서 일어서는 동작(g1.3.400, tools/assets/forge/hearth.py)
 const LIFE_MOVES := "res://assets/characters/life_moves.glb"
 const BEAST_VARIANTS := ["hound", "chain_hound", "beast_alpha", "crystal_predator"]
 ## 새 몸 틀(g1.3.129): 몸·뼈대·동작이 glb 하나에 든 몸 — ⑥ 고대 기계(파수병·룬 핵 드론·공명 기계·파수 거상),
@@ -558,6 +559,9 @@ static func _hero_library() -> AnimationLibrary:
 				_shared_lib.get_animation(n).loop_mode = Animation.LOOP_LINEAR
 		hero.free()
 		var own: AnimationLibrary = load(BOSS_MOVES)   # 보스 몸마다 짠 동작(g1.3.241, tools/anim/giant_moves.gd): g_ = 묘역의 문지기
+		for n in own.get_animation_list():
+			_shared_lib.add_animation(n, own.get_animation(n))
+		own = load(HEARTH_MOVES)
 		for n in own.get_animation_list():
 			_shared_lib.add_animation(n, own.get_animation(n))
 		_add_life(_shared_lib)
@@ -2439,6 +2443,31 @@ func _process(delta: float) -> void:
 			goal = clampf(1.0 - stance.carry * 1.6, 0.0, 1.0)   # 들고 가면 왼손은 놓고 흔든다
 		grip.influence = move_toward(grip.influence, goal, delta / GRIP_BLEND)
 	_drive_lean(delta)
+	_drive_rod()
+
+
+## 동작에 무기 길이 적혀 있으면(meta rod: hs_* — 땅에 박힌 검, 짚은 지팡이) 손에 붙이지 않고 그 길대로 그린다.
+## 길이 끝나면(held초) 손에 붙은 제자리로 — 동작이 그 순간 손과 무기를 딱 맞춰 둔다.
+var _rod_rest := Transform3D()
+
+func _drive_rod() -> void:
+	if weapon == null:
+		return
+	var a: Animation = anim.get_animation(current) if anim.has_animation(current) else null
+	var t := anim.current_animation_position
+	var on := a != null and a.has_meta("rod") and anim.assigned_animation == current and t <= float(a.get_meta("held"))
+	if not on:
+		if weapon.top_level:
+			weapon.top_level = false
+			weapon.transform = _rod_rest
+		return
+	if not weapon.top_level:
+		_rod_rest = weapon.transform
+		weapon.top_level = true
+	var rod: Array = a.get_meta("rod")
+	var f := t * float(a.get_meta("fps"))
+	var i := clampi(int(f), 0, rod.size() - 1)
+	weapon.global_transform = skeleton.global_transform * (rod[i] as Transform3D).interpolate_with(rod[mini(i + 1, rod.size() - 1)], f - floorf(f))
 
 
 ## 열쇠 자세 동작 재생: 동작 아래에 깔 가져온 동작(base)을 틀고, 열쇠 자세를 blend초에 걸쳐 올린다.
@@ -2552,6 +2581,14 @@ func _drive_lean(delta: float) -> void:
 	_tick_hurt(delta)
 
 
+## 다른 몸과 숨쉬는 박자를 맞춘다(캐릭터 고르는 불가의 인물 → 놀이의 주인공). 둘 다 서기일 때만 뜻이 있다.
+func keep_time(from: CharacterModel) -> void:
+	if current == from.current and from.anim.is_playing():
+		anim.seek(from.anim.current_animation_position, true)
+	if rig != null and from.rig != null and motion_name == from.motion_name:
+		rig.time = from.rig.time
+
+
 func play(anim_name: String, blend := 0.12, speed := 1.0) -> void:
 	if not has_move(anim_name):
 		return
@@ -2571,7 +2608,7 @@ func play(anim_name: String, blend := 0.12, speed := 1.0) -> void:
 	_speed_req = speed
 	if _stop_t <= 0.0:
 		anim.speed_scale = speed
-	_grip_goal = 0.0 if anim_name in ONE_HAND else 1.0
+	_grip_goal = 0.0 if anim_name in ONE_HAND or anim_name.begins_with("hs_") else 1.0
 	_stance_goal = 1.0 if weapon != null and anim_name in STANCE_ANIMS else 0.0
 	_carry_goal = 1.0 if anim_name in CARRY_ANIMS else 0.0
 	if blend <= 0.0:   # 섞지 않고 바로 바꾸는 재생(시험 캡처 등)이면 손·자세도 바로
