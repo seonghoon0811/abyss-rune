@@ -31,7 +31,7 @@ const FIRE_L := Color(1.0, 0.56, 0.24)
 const N_BOLT := 360
 const N_FLING := 900
 const N_SHAFT := 560                         ## 화살비로 땅에 꽂힌 화살
-const N_ICE := 120                           ## 얼음 송곳
+const N_ICE := 360                           ## 얼음 송곳
 const N_PILLAR := 16                         ## 기둥만 한 화살
 const N_BLAST := 128
 const N_FLAME := 110                         ## 묶음(큰 불·작은 불)마다
@@ -813,8 +813,8 @@ func pillar(at: Vector3, r: float, key: Variant, giant := false) -> void:
 
 
 ## 얼음 송곳 하나가 솟는다. lean = 기울 쪽(길이 = 기운 정도), 곁에 작은 결정 둘이 붙는다.
-func ice(at: Vector3, tall: float, lean := Vector3.ZERO, delay := 0.0, stay := 1.4) -> void:
-	for k in (3 if quality > 0 else 1):
+func ice(at: Vector3, tall: float, lean := Vector3.ZERO, delay := 0.0, stay := 1.4, bits := true) -> void:
+	for k in (3 if quality > 0 and bits else 1):
 		var h := tall * (1.0 if k == 0 else _r(0.3, 0.55))
 		var off := Vector3.ZERO if k == 0 else _flat() * tall * _r(0.14, 0.24)
 		var g := (Vector3.UP + lean + (_flat() * 0.12 if k == 0 else off.normalized() * _r(0.35, 0.7))).normalized() * h
@@ -822,6 +822,8 @@ func ice(at: Vector3, tall: float, lean := Vector3.ZERO, delay := 0.0, stay := 1
 		_ice.set_instance_transform(i, Transform3D(Basis(g, Vector3(_now + delay + 0.03 * k, stay + _r(0.0, 0.25), h * _r(0.26, 0.36)), Vector3(_r(0, 30), _rng.randf() * TAU, _r(0.12, 0.2))), at + off))
 		_ice.set_instance_color(i, Color(0.4, 0.75, 1.0, 1.0))
 		_ice.set_instance_custom_data(i, Color(0, 0, 0, 0))
+	if not bits:   # 잔얼음: 송곳 하나뿐, 가루는 없다
+		return
 	for k in (6 if quality > 0 else 2):   # 솟으며 튀는 얼음 가루, 부서지며 떨어지는 조각
 		fling(at + Vector3(0, 0.1, 0), _flat() * _r(0.8, 3.0) + lean * 2.0 + Vector3(0, _r(2.0, 5.5), 0), _r(0.03, 0.07), _r(0.3, 0.6), Color(0.6, 0.85, 1.0, 1.4), 13.0, 1.2, 0.04, delay)
 		fling(at + _flat() * tall * 0.15 + Vector3(0, tall * _r(0.2, 0.9), 0), _flat() * _r(0.6, 2.4) + Vector3(0, _r(0.0, 2.0), 0), _r(0.04, 0.09), _r(0.3, 0.55), Color(0.55, 0.8, 1.0, 1.1), 12.0, 0.6, 0.035, delay + stay - 0.1)

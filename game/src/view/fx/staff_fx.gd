@@ -1,6 +1,7 @@
 class_name StaffFx
 extends Node3D
-## 점등사 기술의 모습(제 그림이 없어 꺼 두었던 것들): 빙결 파동 · 암흑 각인 · 태양의 창 · 만등 유성 · 문자 도약 · 태양탑.
+## 점등사 기술의 모습(제 그림이 없어 꺼 두었던 것들): 빙결 파동 · 암흑 각인 · 태양의 창 · 만등 유성 · 문자 도약 · 태양탑
+## · 만월 강림 · 살아 있는 문장 · 천 글자의 폭풍.
 ## 뇌전 각인은 RuneFx.sky_bolt·번개 깔린 땅이 그린다. 규칙은 건드리지 않고 사건과 장판·줄기의 지금 상태만 읽는다.
 ## 기술마다 주인공이 다르다: 얼음은 땅에서 솟고, 어둠은 빛을 삼키고, 태양의 창은 곧게 뻗고, 등불은 흩어져 날고, 도약은 자리에서 자리로 튀고, 탑은 서서 돈다.
 
@@ -9,7 +10,9 @@ const SHADE := Color(0.42, 0.3, 0.72)            ## 어둠의 테두리(보라 �
 const SUN := Color(1.0, 0.66, 0.26)
 const SUN_L := Color(1.0, 0.76, 0.42)
 const ICE_L := Color(0.55, 0.8, 1.0)
-const LOOKS := ["dusk", "sun_tower"]
+const MOON: Shader = preload("res://src/view/shaders/fx_moon.gdshader")
+const MOON_L := Color(0.66, 0.8, 1.0)
+const LOOKS := ["dusk", "sun_tower", "full_moon"]
 
 var world: World
 var player_view: ActorView
@@ -25,6 +28,7 @@ var _beam: Dictionary = {}       ## 태양의 창(한 번에 하나)
 var _fades: Array[Dictionary] = []   ## 사그라지는 것 {node, mats, t, life}
 var _orbs: Array[Dictionary] = []    ## 떠오른 등불 {n, at, t, go}
 var _glass: ArrayMesh
+var _rock: ArrayMesh
 var _stone: StandardMaterial3D
 var _charge := 0.0
 
@@ -39,6 +43,7 @@ func setup(w: World, pv: ActorView, rf: RuneFx, ff: FormFx) -> void:
 	_disc = PlaneMesh.new()
 	_disc.size = Vector2(2, 2)
 	_glass = _lamp_mesh()
+	_rock = BoomFx.rock_mesh()
 	_stone = form._rock_mat.duplicate()
 	_stone.albedo_color = Color(0.42, 0.38, 0.35)
 	_stone.uv1_world_triplanar = false
@@ -127,6 +132,18 @@ func on_event(e: Dictionary) -> bool:
 			if str(e["look"]) == "tower_pulse":
 				_pulse(_v3(e["pos"]), float(e["r1"]), float(e["speed"]))
 				return true
+			if str(e["look"]).begins_with("letter_wave_"):
+				_letter_wave(e)
+				return true
+		&"sentence_on":
+			_sentence_on(e)
+			return true
+		&"sentence_end":
+			_sentence_off(_v3(e["pos"]), float(e["r"]))
+			return true
+		&"letters_write":
+			_letters_on(e)
+			return true
 		&"skill_strike":
 			match str(e.get("look", "")):
 				"ice_wave":
@@ -134,9 +151,9 @@ func on_event(e: Dictionary) -> bool:
 				"tower_rise":
 					_tower_rise(_v3(e["center"]), float(e["radius"]))
 					return true
-			if str(e["shape"]) in ["beam", "lanterns", "hops"]:
+			if str(e["shape"]) in ["beam", "lanterns", "hops", "sentence", "letters"]:
 				return true
-			if str(e["shape"]) == "zone" and _skill(e["key"]) in ["sareoreum", "geuneul", "deungdae"]:
+			if str(e["shape"]) == "zone" and _skill(e["key"]) in ["sareoreum", "geuneul", "deungdae", "boreumdal"]:
 				return true
 		&"beam_on":
 			_beam_on(e)
@@ -157,6 +174,18 @@ func on_event(e: Dictionary) -> bool:
 			match str(e.get("look", "")):
 				"dark_pillar":
 					_dark_pillar(_v3(e["center"]), float(e["radius"]))
+					return true
+				"moon_fall":
+					_moon_hit(_v3(e["center"]), float(e["radius"]))
+					return true
+				"moon_pillar":
+					_moon_pillar(_v3(e["center"]), float(e["radius"]))
+					return true
+				"letter_burst":
+					_letter_burst(_v3(e["center"]), float(e["radius"]))
+					return true
+				"great_letter", "sky_letter":
+					_great_hit(_v3(e["center"]), float(e["radius"]))
 					return true
 				"glyph_beam", "tower_echo":
 					_ray(_v3(e["a"]), _v3(e["b"]), 0.8 if str(e["look"]) == "glyph_beam" else 1.0, 0.32)
@@ -203,10 +232,10 @@ func _ice_wave(e: Dictionary) -> void:
 	for i in 7:   # 앞서 달리는 눈보라 가루: 물마루처럼 굴러 넘어간다
 		var f := (float(i) + 0.5) / 7.0
 		rune._wait(wait + f * (r1 - 1.0) / spd, _frost_front.bind(at, fwd, half, lerpf(1.6, r1, f)))
-	for f: float in [0.24, 0.45, 0.7, 0.95]:   # 물마루가 지난 땅에 성에 금이 뻗는다
-		for s: float in [-0.55, 0.0, 0.55]:
-			if f > 0.4 or s == 0.0:
-				rune.boom.vein(at + fwd.rotated(Vector3.UP, s * half * 1.2) * r1 * f, r1 * 0.2, Color(0.45, 0.72, 1.0), 0.12, 3.2, 0.42, 0.35, wait + f * (r1 - 1.0) / spd)
+	for i in int(r1 * (4.0 if quality > 0 else 1.5)):   # 큰 얼음 사이 땅에 잔얼음이 서릿발처럼 깔린다
+		var rr := r1 * sqrt(_r(0.03, 1.05))
+		var dd := fwd.rotated(Vector3.UP, _r(-half, half) * 1.05)
+		rune.ice(at + dd * rr, _r(0.18, 0.5), _flat() * _r(0.2, 1.1), wait + maxf(rr - 1.0, 0.0) / spd + 0.04, _r(1.6, 2.9), false)
 	rune.light(at + fwd * 2.0 + Vector3(0, 1.4, 0), ICE_L, 6.0, 8.0, 0.35, 0.1)
 	rune._wait(wait + 0.3, func() -> void: rune.light(at + fwd * r1 * 0.65 + Vector3(0, 1.6, 0), ICE_L, 6.0, 11.0, 0.7, 0.1))
 	rune._shake(0.26)
@@ -463,7 +492,7 @@ func _lanterns(e: Dictionary) -> void:
 		var mi := form._mesh(self, _glass, _lamp_mat(), 0.0)
 		mi.position = _v3(p, 0.1)
 		mi.scale = Vector3.ONE * 0.01
-		_orbs.append({"n": mi, "at": _v3(p), "t": -0.012 * i, "go": float(e["delay"]) + (0.02 * i if not bool(e["merge"]) else 0.0), "h": _r(1.0, 1.9), "big": 3.0 if bool(e["merge"]) else _r(0.95, 1.35)})
+		_orbs.append({"n": mi, "at": _v3(p), "t": -0.012 * i, "go": float(e["delay"]) + (0.02 * i if not bool(e["merge"]) else 0.0), "h": _r(1.0, 1.9), "big": 4.0 if bool(e["merge"]) else _r(1.5, 2.0)})
 		for j in 4:
 			rune.fling(_v3(p, 0.1), _flat() * _r(0.3, 1.4) + Vector3(0, _r(2.0, 5.0), 0), _r(0.03, 0.06), _r(0.3, 0.6), Color(1.0, 0.62, 0.24, 1.8), 3.0, 1.0, 0.08, 0.012 * i)
 		i += 1
@@ -642,6 +671,370 @@ func _pulse(at: Vector3, r: float, spd: float) -> void:
 	rune.light(at + Vector3(0, 2.0, 0), SUN_L, 6.0, r + 5.0, 0.4)
 
 
+# ------------------------------------------------------------------ 글자(살아 있는 문장 · 천 글자의 폭풍)
+
+var _script: Array[Dictionary] = []   ## 땅에 쓴 글자 {n, m, at, t, t0, on}
+var _words: Array[Dictionary] = []    ## 문장을 이루는 글자 {n, m, big}
+var _said: Dictionary = {}            ## 떠 있는 문장
+
+
+func _letter(i: int, c := Color(1.0, 0.42, 0.1)) -> Dictionary:
+	var m := form._mat(GlyphKit.SHADER)
+	m.set_shader_parameter(&"tint", Vector3(c.r, c.g, c.b))
+	var mi := form._mesh(self, GlyphKit.mesh(i), m, 0.0)
+	return {"n": mi, "m": m}
+
+
+## 화면을 보고 선 글자의 기울기(누운 글자의 위쪽이 화면 위로).
+func _facing(lean := 0.0) -> Basis:
+	var cam := get_viewport().get_camera_3d()
+	var b := cam.global_basis if cam != null else Basis()
+	return Basis(b.x, b.z, -b.y).rotated(b.z, lean)
+
+
+func _sentence_on(e: Dictionary) -> void:
+	_sentence_drop()
+	_said = {"id": int(e["id"]), "t": 0.0, "acc": 0.0, "seed": _rng.randi() % 8, "l": rune.light(player_view.position + Vector3(0, 2.0, 0), SUN_L, 6.0, float(e["r"]) + 6.0, 99.0, 0.14)}
+	var at := player_view.position
+	for i in 26 if quality > 0 else 10:   # 땅에 있던 글자가 뜯겨 올라온다
+		var o := _flat() * _r(0.8, float(e["r"]) * 1.2)
+		rune.boom.chunk(at + o, Vector3(0, _r(3.0, 7.0), 0) - o * 0.4, _r(0.05, 0.16), 1.5, SUN, 1.0, _r(0.0, 0.2))
+		rune.fling(at + o, Vector3(0, _r(3.0, 9.0), 0) - o * _r(0.2, 1.2), _r(0.04, 0.09), _r(0.3, 0.6), Color(1.0, 0.6, 0.22, 2.0), 3.0, 1.0, 0.1, _r(0.0, 0.2))
+	rune._shake(0.18)
+
+
+func _sentence_drop() -> void:
+	if _said.is_empty():
+		return
+	_light_out(int(_said["l"]), 0.3)
+	_said = {}
+
+
+## 큰 글자는 판정 자리에, 작은 글자는 그 사이를 줄지어 흐른다: 한 줄의 글이 몸을 감고 도는 모습.
+func _tick_sentence(dt: float) -> void:
+	if _said.is_empty():
+		return
+	var sn: Dictionary = {}
+	for x: Dictionary in world.combat.staff.sentences:
+		if int(x["id"]) == int(_said["id"]):
+			sn = x
+	if sn.is_empty():
+		return
+	_said["t"] = float(_said["t"]) + dt
+	var t := float(_said["t"])
+	var up := 1.0 - pow(1.0 - clampf(t / 0.4, 0.0, 1.0), 3.0)
+	var last := smoothstep(0.35, 0.0, float(sn["left"]))   # 끝나기 앞서 몸 쪽으로 조여든다
+	var c := player_view.position
+	var shift := c - _v3(world.player.pos)
+	var pts := world.combat.staff.sentence_points(sn)
+	var n := pts.size()
+	var per := 6 if quality > 0 else 3
+	while _words.size() < n * (per + 1):
+		_words.append(_letter(_words.size() * 3 + int(_said["seed"])))
+	var spots: Array[Vector3] = []
+	for j in n:
+		var q := _v3(pts[j]) + shift
+		spots.append(c + (q - c) * lerpf(0.4, 1.0, up) * (1.0 - 0.75 * last))
+	var base := _facing()
+	for i in _words.size():
+		var w := _words[i]
+		var nd := w["n"] as Node3D
+		if i >= n * (per + 1):
+			nd.visible = false
+			continue
+		var j := int(i / float(per + 1))
+		var f := float(i % (per + 1))
+		var big := f < 0.5
+		var u := 0.0 if big else (f - 0.5 + fposmod(t * 1.1, 1.0)) / float(per)
+		var a := spots[j]
+		var b := spots[(j + 1) % n]
+		var mid := a.lerp(b, u) - c
+		mid.y = 0.0
+		var chord := lerpf((a - c).length(), (b - c).length(), smoothstep(0.0, 1.0, u))   # 줄은 몸을 돌아 휘어 간다
+		if mid.length() > 0.1:
+			mid = mid.normalized() * lerpf(mid.length(), chord, 0.75)
+		var y := 1.35 + 0.55 * sin(t * 2.6 + float(j) * 2.1 + u * 3.0) + 0.7 * last
+		var p := c + mid + Vector3(0, lerpf(0.1, y, up), 0)
+		var k := (0.78 if big else 0.27) * lerpf(0.2, 1.0, up)
+		nd.visible = true
+		nd.transform = Transform3D(base.rotated(Vector3.UP, 0.35 * sin(t * 3.0 + i)) * Basis.from_scale(Vector3(k, k * (1.4 if big else 1.0), k)), p)
+		var m: ShaderMaterial = w["m"]
+		m.set_shader_parameter(&"clock", _now + i)
+		m.set_shader_parameter(&"heat", (1.0 if big else 0.8) + 1.6 * last)
+		m.set_shader_parameter(&"grow", clampf((t - 0.02 * f) / 0.3, 0.0, 1.0))
+	_said["acc"] = float(_said["acc"]) + dt
+	while float(_said["acc"]) > (0.0022 if quality > 0 else 0.02):   # 글자가 지나간 자리에 남는 금빛 가닥
+		_said["acc"] = float(_said["acc"]) - (0.0022 if quality > 0 else 0.02)
+		var g := _words[_rng.randi() % (n * (per + 1))]["n"] as Node3D
+		var o := g.position - c
+		var tang := Vector3(-o.z, 0, o.x) * float(sn["w"])
+		rune.fling(g.position + Vector3(0, _r(-0.35, 0.35), 0), tang * _r(0.35, 0.85) + Vector3(0, _r(-0.6, 0.8), 0), _r(0.02, 0.07), _r(0.2, 0.5), Color(1.0, 0.6, 0.24, 1.8), 0.0, 1.5, 0.2, 0.0, 0.05, 0.6)
+	if int(_said["l"]) >= 0:
+		rune._lights[int(_said["l"])].position = c + Vector3(0, 2.2, 0)
+	if fposmod(t, 0.22) < dt:
+		for s in spots:
+			rune.burn_bodies(Vector3(s.x, 0, s.z), 1.2, 0.5, SUN)
+
+
+## 마침표: 조여든 글이 한꺼번에 흩어져 날아간다.
+func _sentence_off(at: Vector3, r: float) -> void:
+	for w: Dictionary in _words:
+		var nd := w["n"] as Node3D
+		var o := nd.position - at
+		o.y = 0.0
+		o = o.normalized() if o.length() > 0.05 else _flat()
+		_fades.append({"node": nd, "mats": [w["m"]], "t": 0.0, "life": _r(0.45, 0.75), "rise": 0.0, "v": o * _r(6.0, 13.0) + Vector3(0, _r(1.0, 4.0), 0), "spin": _r(-5.0, 5.0)})
+	_words.clear()
+	_sentence_drop()
+	rune.boom.vein(at, r, SUN, 0.14, 2.6, 1.0, 1.4)
+	rune.boom.shell(at, r * 0.62, SUN, 0.4, 0.17, 1.0, 0.55, 1.5, 0.8, 0.3)
+	for i in 36 if quality > 0 else 14:
+		var o := _flat()
+		rune.fling(at + o * 0.6 + Vector3(0, _r(0.4, 1.8), 0), o * r * _r(2.4, 4.4) + Vector3(0, _r(0.0, 4.0), 0), _r(0.05, 0.12), _r(0.22, 0.42), Color(1.0, 0.66, 0.28, 2.3), 7.0, 1.6, 0.12, 0.0, 0.0, 0.6)
+	rune.burn_bodies(at, r, 1.0, SUN)
+	rune.light(at + Vector3(0, 1.8, 0), SUN_L, 11.0, r * 2.2 + 4.0, 0.5)
+	rune._shake(0.36)
+
+
+## 온글: 붓이 지나는 차례로 땅에 글자가 파인다.
+func _letters_on(e: Dictionary) -> void:
+	var pts: Array = e["pts"]
+	var write := float(e["write"])
+	var big := 1.25 if pts.size() > 8 else 2.5
+	for i in pts.size():
+		var l := _letter(i * 5 + (_rng.randi() % 3))
+		var nd := l["n"] as Node3D
+		nd.position = _v3(pts[i], 0.02)
+		var k := big * _r(0.88, 1.12)
+		nd.transform.basis = Basis(Vector3.UP, atan2(1.0, 1.0) + _r(-0.35, 0.35)) * Basis.from_scale(Vector3(k, k * 0.9, k))
+		(l["m"] as ShaderMaterial).set_shader_parameter(&"grow", 0.0)
+		l.merge({"at": _v3(pts[i]), "t": 0.0, "t0": write * 0.9 * float(i) / float(pts.size()), "k": k, "c": Color(1.0, 0.42, 0.1), "lit": 0.0})
+		_script.append(l)
+	rune.light(_v3(e["pos"], 2.5), SUN_L, 5.0, 15.0, write + 1.6, 0.15)
+
+
+func _tick_letters(dt: float) -> void:
+	for l: Dictionary in _script.duplicate():
+		var was := float(l["t"])
+		l["t"] = was + dt
+		var u := clampf((float(l["t"]) - float(l["t0"])) / 0.16, 0.0, 1.0)
+		var m: ShaderMaterial = l["m"]
+		m.set_shader_parameter(&"grow", u)
+		m.set_shader_parameter(&"clock", _now)
+		l["lit"] = float(l["lit"]) * exp(-dt * 5.0)
+		m.set_shader_parameter(&"heat", 0.9 + 1.0 * float(l["lit"]))
+		if u > 0.0 and u < 1.0:   # 획을 파낼 때 돌가루와 불티가 튄다
+			for i in 2:
+				var o := _flat()
+				rune.fling((l["at"] as Vector3) + o * float(l["k"]) * _r(0.2, 0.8), o * _r(1.0, 4.0) + Vector3(0, _r(2.0, 6.0), 0), _r(0.03, 0.07), _r(0.2, 0.45), Color(1.0, 0.6, 0.24, 2.0), 12.0, 0.8, 0.08, 0.0, 0.0, 0.6)
+		if was < float(l["t0"]) and u > 0.0:
+			rune.sfx._impact.dust(l["at"], 1, float(l["k"]) * 0.5, 2.0, 1.0, 0.35, Vector3.ZERO, 0.3)
+		if float(l["t"]) > 6.0:
+			_fades.append({"node": l["n"], "mats": [m], "t": 0.0, "life": 0.6, "rise": 0.0})
+			_script.erase(l)
+
+
+## 네 물결: 불은 굴러가고, 얼음은 돋고, 번개는 이어지고, 어둠은 덮는다. 지나간 글자는 그 빛을 머금는다.
+func _letter_wave(e: Dictionary) -> void:
+	var at := _v3(e["pos"])
+	var kind := str(e["look"]).trim_prefix("letter_wave_")
+	var r1 := float(e["r1"])
+	var spd := float(e["speed"])
+	var wait := float(e["delay"])
+	var steps := 8 if quality > 0 else 5
+	for i in steps:
+		var r := r1 * (float(i) + 0.7) / float(steps)
+		rune._wait(wait + r / spd, _wave_step.bind(at, r, kind, r1 / steps))
+	if kind == "shadow":
+		rune._wait(wait, _dark_wave.bind(at, r1, r1 / spd))
+
+
+func _wave_step(at: Vector3, r: float, kind: String, gap: float) -> void:
+	var c: Color = {"ember": Color(1.0, 0.36, 0.07), "frost": Color(0.3, 0.62, 1.0), "bolt": Color(0.42, 0.55, 1.0), "shadow": Color(0.4, 0.25, 0.75)}[kind]
+	for l in _script:
+		var d := (l["at"] as Vector3).distance_to(at)
+		if absf(d - r) <= gap * 0.6:
+			l["lit"] = 1.0
+			(l["m"] as ShaderMaterial).set_shader_parameter(&"tint", Vector3(c.r, c.g, c.b))
+	var n := int(r * (2.2 if quality > 0 else 1.1)) + 4
+	var turn := _rng.randf() * TAU
+	var prev := Vector3.INF
+	var first := Vector3.ZERO
+	for j in n:
+		var a := turn + TAU * float(j) / float(n) + _r(-0.1, 0.1)
+		var o := Vector3(cos(a), 0, sin(a))
+		var p := at + o * (r + _r(-0.4, 0.4))
+		match kind:
+			"ember":
+				rune._puff(p + Vector3(0, 0.7, 0), _r(1.7, 2.7), _r(0.28, 0.42), _r(0.0, 0.03), 0.95, 0.8, 1.4, 0.8)
+				for k in 2:
+					rune.fling(p + Vector3(0, _r(0.1, 0.8), 0), o * _r(6.0, 16.0) + Vector3(0, _r(0.5, 5.0), 0), _r(0.04, 0.1), _r(0.2, 0.45), Color(1.0, 0.55, 0.18, 2.0), 8.0, 1.4, 0.09, 0.0, 0.0, 0.7)
+			"frost":
+				rune.ice(p, _r(0.6, 1.5), o * _r(0.5, 1.0), 0.0, _r(0.35, 0.7))
+				rune.fling(p + Vector3(0, _r(0.1, 0.9), 0), o * _r(6.0, 14.0) + Vector3(0, _r(0.5, 3.0), 0), _r(0.03, 0.07), _r(0.2, 0.4), Color(0.7, 0.88, 1.0, 1.6), 8.0, 1.4, 0.08)
+			"bolt":
+				var q := p + Vector3(0, _r(0.15, 0.9), 0)
+				if j == 0:
+					first = q
+				else:
+					rune.bolt(prev, q, _r(0.2, 0.4), 0.2, 1, 1, 0.9)
+				if j == n - 1:
+					rune.bolt(q, first, 0.3, 0.2, 1, 1, 0.9)
+				prev = q
+	if fposmod(r, gap * 2.0) < gap:
+		rune.light(at + Vector3(0, 2.0, 0), Color(lerpf(c.r, 1.0, 0.3), lerpf(c.g, 1.0, 0.3), lerpf(c.b, 1.0, 0.3)), 7.0 if kind != "shadow" else 2.0, r + 6.0, 0.2)
+	rune._shake(0.1)
+
+
+func _dark_wave(at: Vector3, r: float, time: float) -> void:
+	var n := Node3D.new()
+	add_child(n)
+	n.position = at + Vector3(0, 0.06, 0)
+	var m := form._mat(DUSK)
+	m.set_shader_parameter(&"size", r * 1.25)
+	m.set_shader_parameter(&"pull", 0.5)
+	form._mesh(n, _disc, m, 54.0).scale = Vector3(r * 1.25, 1.0, r * 1.25)
+	_fades.append({"node": n, "mats": [m], "t": 0.0, "life": time + 0.75, "rise": time * 1.6})
+	rune._gloom_t = maxf(rune._gloom_t, time + 0.1)
+
+
+func _letter_burst(at: Vector3, r: float) -> void:
+	for l: Dictionary in _script.duplicate():
+		if (l["at"] as Vector3).distance_to(at) < 0.4:   # 글자가 땅에서 튀어 오르며 부서진다
+			var m: ShaderMaterial = l["m"]
+			m.set_shader_parameter(&"tint", Vector3(1.0, 0.46, 0.12))
+			m.set_shader_parameter(&"heat", 2.6)
+			_fades.append({"node": l["n"], "mats": [m], "t": 0.0, "life": _r(0.5, 0.8), "rise": 0.0, "v": Vector3(_r(-1.0, 1.0), _r(4.5, 7.5), _r(-1.0, 1.0)), "spin": _r(-2.5, 2.5)})
+			_script.erase(l)
+			break
+	rune.boom.shell(at, r * 0.6, SUN, 0.34, 0.12, 0.85, 0.85, 1.5, 0.3, 0.35)
+	rune.boom.vein(at, r * 0.85, SUN, 0.08, 2.2, 0.8, 1.6)
+	for i in 4 if quality > 0 else 2:
+		var o := _flat()
+		rune.boom.chunk(at + o * 0.3, o * _r(1.5, 5.0) + Vector3(0, _r(5.0, 10.0), 0), _r(0.08, 0.26), 1.7, SUN, 1.1)
+	for i in 9 if quality > 0 else 4:
+		var o2 := _flat()
+		rune.fling(at + o2 * 0.4 + Vector3(0, 0.3, 0), o2 * _r(3.0, 11.0) + Vector3(0, _r(2.0, 9.0), 0), _r(0.04, 0.1), _r(0.25, 0.5), Color(1.0, 0.6, 0.22, 2.2), 11.0, 1.0, 0.1, 0.0, 0.0, 0.6)
+	rune.burn_bodies(at, r, 1.0, SUN)
+	if _rng.randf() < 0.4:
+		rune.light(at + Vector3(0, 1.4, 0), SUN_L, 8.0, r * 2.0 + 3.0, 0.4)
+	rune._shake(0.12)
+
+
+## 한 글자 · 하나의 글자: 반지름만 한 글자가 내려찍혀 땅에 박힌다.
+func _great_hit(at: Vector3, r: float) -> void:
+	for l in _script:
+		_fades.append({"node": l["n"], "mats": [l["m"]], "t": 0.0, "life": 0.4, "rise": 0.0, "v": Vector3(0, 6.0, 0)})
+	_script.clear()
+	var g := _letter(_rng.randi() % 8)
+	var nd := g["n"] as Node3D
+	nd.transform = Transform3D(Basis(Vector3.UP, 0.785) * Basis.from_scale(Vector3(r * 0.8, r * 0.7, r * 0.8)), at)
+	(g["m"] as ShaderMaterial).set_shader_parameter(&"heat", 2.0)
+	_fades.append({"node": nd, "mats": [g["m"]], "t": 0.0, "life": 2.2, "rise": 0.0})
+	rune.blast(at, r * 0.6, 1.4)
+	rune.boom.vein(at, r * 1.15, SUN, 0.16, 3.5, 1.2, 1.0)
+	rune._shake(0.7)
+
+
+# ------------------------------------------------------------------ 만월 강림
+
+func _moon_on(rec: Dictionary, z: Dictionary) -> void:
+	var n := Node3D.new()
+	add_child(n)
+	var m := form._mat(MOON)
+	m.set_shader_parameter(&"phase", 0.0)
+	var sp := SphereMesh.new()
+	sp.radius = 1.75
+	sp.height = 3.5
+	form._mesh(n, sp, m, 0.0)
+	var mats: Array = [m]
+	var rays: Array = []
+	for i in 13 if quality > 0 else 6:   # 달이 끌고 온 돌 조각이 둘레를 천천히 돈다
+		var mi := form._mesh(self, _rock, _stone, 0.0)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		mi.scale = Vector3.ONE * 0.01
+		rays.append({"node": mi, "mats": [], "a": _r(0.0, TAU), "r": _r(2.3, 3.5), "y": _r(-0.7, 0.7), "k": _r(0.07, 0.24), "w": _r(0.5, 0.9)})
+	rec.merge({"node": n, "mats": mats, "rays": rays, "from": Vector3.INF,
+		"light": rune.light(_v3(z["pos"], 5.0), MOON_L, 7.0, float(z["r"]) + 6.0, 99.0, 0.02)})
+
+
+func _moon_ray(heat: float) -> Dictionary:
+	var ray := _make_ray()
+	for i in 4:
+		var m: ShaderMaterial = ray["mats"][i]
+		m.set_shader_parameter(&"tint", Vector3(0.62, 0.78, 1.0))
+		m.set_shader_parameter(&"heat", heat * [1.0, 0.7, 0.5, 0.3][i])
+	return ray
+
+
+## 화면 위쪽으로 조금 물러난 머리 위: 달이 주인공을 가리지 않는다.
+func _tick_moon(rec: Dictionary, z: Dictionary, dt: float) -> void:
+	var t := float(rec["t"])
+	var left := float(z["left"])
+	var at := _v3(z["pos"])
+	var cam := get_viewport().get_camera_3d()
+	var back := Vector3(0, 0, -1)
+	if cam != null:
+		back = Vector3(-cam.global_basis.z.x, 0, -cam.global_basis.z.z).normalized()
+	var side := back.cross(Vector3.UP)
+	var fall := pow(clampf(1.0 - left / 0.42, 0.0, 1.0), 2.4)
+	var hang := at + back * 0.6 + side * 0.6 + Vector3(0, 4.35 + 0.15 * sin(t * 1.3), 0)
+	var n := rec["node"] as Node3D
+	n.position = hang.lerp(at + Vector3(0, 0.6, 0), fall)
+	n.rotation = Vector3(0.2, t * 0.12, 0.1)
+	n.scale = Vector3.ONE * (0.55 + 0.45 * (1.0 - pow(1.0 - clampf(t / 0.5, 0.0, 1.0), 3.0)))
+	var m: ShaderMaterial = rec["mats"][0]
+	m.set_shader_parameter(&"phase", smoothstep(0.05, 0.75, t))
+	m.set_shader_parameter(&"crack", smoothstep(1.1, 0.0, left))
+	for q: Dictionary in rec["rays"]:
+		var a := float(q["a"]) + t * float(q["w"])
+		var rn := q["node"] as Node3D
+		rn.transform = Transform3D(Basis(Vector3(0.6, 0.8, 0).normalized(), a * 2.0) * Basis.from_scale(Vector3(1.0, 0.7, 1.2) * maxf(float(q["k"]) * smoothstep(0.2, 0.8, t), 0.001)),
+			n.position + Vector3(cos(a), 0, sin(a)) * float(q["r"]) * (1.0 - 0.4 * fall) + Vector3(0, float(q["y"]) + 0.35 * cos(a), 0))
+	var li := int(rec["light"])
+	if li >= 0:
+		rune._lights[li].position = n.position + Vector3(0, -2.3, 0)
+	rec["acc"] = float(rec["acc"]) + dt
+	while float(rec["acc"]) > (0.02 if quality > 0 else 0.06):   # 달빛 가루가 천천히 내려앉는다
+		rec["acc"] = float(rec["acc"]) - (0.02 if quality > 0 else 0.06)
+		var o := _flat() * float(z["r"]) * 0.75 * sqrt(_rng.randf())
+		rune.fling(at + o + Vector3(0, _r(1.5, 4.0), 0), Vector3(_r(-0.3, 0.3), _r(-1.6, -0.7), _r(-0.3, 0.3)), _r(0.02, 0.045), _r(0.7, 1.3), Color(0.72, 0.85, 1.0, 1.2), 0.0, 0.3, 0.1, 0.0, 0.15)
+	if t < 0.5:   # 그린 원을 따라 빛이 모여 달이 된다
+		for i in 5:
+			var o3 := _flat() * 3.2
+			rune.fling(n.position + Vector3(o3.x, _r(-2.0, 2.0), o3.z), -o3 / 0.28, _r(0.03, 0.07), 0.28, Color(0.75, 0.87, 1.0, 1.7), 0.0, 0.0, 0.12)
+
+
+func _moon_pillar(at: Vector3, r: float) -> void:
+	var ray := _moon_ray(0.55)
+	_place_ray(ray, at + Vector3(0, 11.0, 0), at, r * 0.42)
+	_fades.append({"node": ray["node"], "mats": ray["mats"], "t": 0.0, "life": 0.5, "rise": 0.08, "arr": ray["arr"]})
+	rune.boom.shell(at, r * 0.7, ICE_L, 0.32, 0.12, 0.8, 0.45, 1.7, 0.8, 0.2)
+	for i in 14 if quality > 0 else 6:
+		var o := _flat()
+		rune.fling(at + o * 0.4 + Vector3(0, 0.2, 0), o * _r(4.0, 10.0) + Vector3(0, _r(1.0, 7.0), 0), _r(0.03, 0.08), _r(0.25, 0.5), Color(0.75, 0.88, 1.0, 2.0), 9.0, 1.2, 0.09)
+	rune.burn_bodies(at, r, 0.8, ICE_L)
+	rune.light(at + Vector3(0, 1.6, 0), MOON_L, 8.0, r * 2.0 + 4.0, 0.45)
+	rune._shake(0.2)
+
+
+## 달이 내려앉아 깨진다: 흰 돌 조각이 사방으로 날고 땅이 차게 갈라진다.
+func _moon_hit(at: Vector3, r: float) -> void:
+	rune.boom.vein(at, r * 1.15, Color(0.4, 0.62, 1.0), 0.16, 4.0, 0.55, 0.8)
+	rune.boom.shell(at, r * 0.72, ICE_L, 0.42, 0.18, 0.8, 0.6, 2.4, 1.0, 0.9)
+	var pale := Color(0.62, 0.78, 1.0)
+	for i in 34 if quality > 0 else 12:
+		var o := _flat()
+		rune.boom.chunk(at + o * _r(0.2, 1.8) + Vector3(0, _r(0.2, 1.8), 0), o * _r(4.0, 13.0) + Vector3(0, _r(3.0, 11.0), 0), _r(0.1, 0.55), _r(1.8, 3.0), pale, 0.9)
+	for i in 46 if quality > 0 else 16:
+		var o2 := _flat()
+		rune.fling(at + o2 * 0.8 + Vector3(0, _r(0.2, 1.4), 0), o2 * r * _r(1.8, 4.2) + Vector3(0, _r(0.0, 6.0), 0), _r(0.05, 0.13), _r(0.25, 0.5), Color(0.8, 0.9, 1.0, 2.3), 8.0, 1.6, 0.12)
+	rune.sfx._impact.dust(at, 14, r * 0.7, 6.0, 2.4, 0.6, Vector3.ZERO, 0.0)
+	rune.burn_bodies(at, r, 1.1, ICE_L)
+	rune.light(at + Vector3(0, 2.4, 0), MOON_L, 15.0, r * 2.4 + 6.0, 0.7)
+	rune._shake(0.8)
+
+
 # ------------------------------------------------------------------ 매 프레임
 
 func render(dt: float) -> void:
@@ -657,6 +1050,8 @@ func render(dt: float) -> void:
 			var rec := {"t": 0.0, "acc": 0.0, "kind": kind}
 			if kind == "sun_tower":
 				_tower_on(rec, z)
+			elif kind == "full_moon":
+				_moon_on(rec, z)
 			else:
 				_dusk_on(rec, z)
 			_zones[id] = rec
@@ -666,12 +1061,14 @@ func render(dt: float) -> void:
 			m.set_shader_parameter(&"clock", _now)
 		if kind == "sun_tower":
 			_tick_tower(rc, z, dt)
+		elif kind == "full_moon":
+			_tick_moon(rc, z, dt)
 		else:
 			_tick_dusk(rc, z, dt)
 	for id: int in _zones.keys():
 		if not seen.has(id):
 			var rc: Dictionary = _zones[id]
-			_fades.append({"node": rc["node"], "mats": rc["mats"], "t": 0.0, "life": 0.3, "rise": 0.0})
+			_fades.append({"node": rc["node"], "mats": rc["mats"], "t": 0.0, "life": 0.3 if str(rc["kind"]) != "full_moon" else 0.02, "rise": 0.0})
 			for ray: Dictionary in rc.get("rays", []):
 				_fades.append({"node": ray["node"], "mats": ray["mats"], "t": 0.0, "life": 0.2, "rise": 0.0})
 			_light_out(int(rc.get("light", -1)), 0.3)
@@ -680,6 +1077,8 @@ func render(dt: float) -> void:
 	_tick_charge(dt)
 	_tick_flow(dt)
 	_tick_orbs(dt)
+	_tick_sentence(dt)
+	_tick_letters(dt)
 	var i := 0
 	while i < _fades.size():
 		var f := _fades[i]
@@ -690,6 +1089,10 @@ func render(dt: float) -> void:
 			m.set_shader_parameter(&"gain", 1.0 - smoothstep(0.35, 1.0, u))
 			if float(f["rise"]) > 0.0:
 				m.set_shader_parameter(&"grow", 1.0 - pow(1.0 - clampf(float(f["t"]) / float(f["rise"]), 0.0, 1.0), 2.0))
+		if f.has("v"):   # 튀어 나가는 글자
+			var nd := f["node"] as Node3D
+			nd.position += (f["v"] as Vector3) * dt
+			nd.rotate_object_local(Vector3.UP, float(f.get("spin", 0.0)) * dt)
 		if f.has("arr"):   # 줄기는 가늘어지며 끊긴다
 			for a: Node3D in f["arr"]:
 				a.scale.x *= exp(-dt * 7.0)
@@ -717,3 +1120,8 @@ func clear_all() -> void:
 	for o in _orbs:
 		(o["n"] as Node3D).queue_free()
 	_orbs.clear()
+	for l: Dictionary in _words + _script:
+		(l["n"] as Node3D).queue_free()
+	_words.clear()
+	_script.clear()
+	_said = {}
