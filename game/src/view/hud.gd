@@ -512,6 +512,13 @@ func on_events(list: Array[Dictionary]) -> void:
 				show_banner("새 자동 룬 · %s" % str(e["name"]), 2)
 				_say("%s · %s" % [str(src.get(str(e["source"]), "룬을 얻었다")),
 					"칸에 담겨 스스로 터진다" if bool(e["in_vessel"]) else "자동 룬 칸이 차 있다 · K 스킬 창에서 바꿔 담기"])
+			&"lantern_rune":   # 등불에 걸 룬(12-23, 정해진 곳에서 반드시)
+				show_banner("%s의 룬을 얻었다" % str(e["name"]), 2)
+				var got := {"sera": "횃불지기 세라가 첫 룬을 등불에 걸어 준다", "stele": "비석에 박혀 있던 룬이 떨어져 나왔다",
+					"altar": "제단의 룬이 등불로 옮겨 왔다", "named": "쓰러진 자의 몸에 박혀 있던 룬", "boss": "문지기의 몸에 박혀 있던 룬"}
+				_say("%s의 룬 · %s · 메뉴의 등불에서 빛을 부어 켠다" % [str(e["name"]), str(got.get(str(e["how"]), "등불로 옮겨 왔다"))])
+			&"glyph_gained" when str(e.get("form", "")) == "":   # 이 직업이 아직 쓸 수 없는 룬 기술은 알리지 않음(배울 것이 없는데 배우라고 뜨던 것)
+				pass
 			&"glyph_gained":   # g1.3.180 룬 기술(정해진 곳에서 확정)
 				var how := {"sera": "횃불지기 세라가 첫 글자를 새겨 준다", "stele": "비석에 새겨진 글자를 떴다",
 					"altar": "제단 돌에 남은 글자가 손에 옮아 붙었다", "named": "쓰러진 자가 지니고 있던 글자", "boss": "문지기가 지키던 글자"}
@@ -607,6 +614,9 @@ func on_events(list: Array[Dictionary]) -> void:
 			&"lamp_lit":
 				if not bool(e.get("quiet", false)):
 					show_banner("귀환 등불 · %s · 숨등이 커졌다" % str(e["name"]), 1)
+					var lan := _world.player.growth.lantern
+					if lan.on() and lan.lamps > 0 and lan.lamps % maxi(int(lan.cfg.get("lamps_per", 12)), 1) == 0 and lan.lamps <= int(lan.cfg.get("lamps_per", 12)) * int(lan.cfg.get("lamps_max", 10)):
+						_say("밝힌 등이 %d개 · 등불에 빛 하나가 더 모였다" % lan.lamps)
 			&"hit":
 				target.on_hit(int(e["id"]))
 			&"auto_afterimage":
@@ -777,6 +787,9 @@ func _on_level_up(e: Dictionary) -> void:
 		parts.append("%s 칸이 열렸다" % str(names.get(str(k), str(k))))
 	if int(e.get("pts", 0)) > 0:
 		parts.append("단련 점 %d · K 스킬 창에서 배우기" % int(e["pts"]))
+	var lan := g.lantern
+	if lan.on() and lan.light_from_level(g.level) > lan.light_from_level(g.level - int(e.get("ups", 1))):
+		parts.append("등불에 빛이 모였다" + (" · 메뉴의 등불에서 룬을 켤 수 있다" if not lan.owned.is_empty() else ""))
 	var gift_lv := int(g.cfg.get("rune_gift_lv", 3))
 	if int(e["level"]) >= gift_lv and not g.flags.has("sera_gift") and not _world.in_camp():
 		parts.append("자동 룬 칸이 열렸다 · 야영지의 횃불지기 세라에게")

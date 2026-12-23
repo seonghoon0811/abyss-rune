@@ -654,7 +654,8 @@ func _sweep(pr: Dictionary, a: Vector2, b: Vector2) -> bool:
 		hits.append([a.distance_squared_to(q), e])
 	hits.sort_custom(func(x: Array, y: Array) -> bool: return float(x[0]) < float(y[0]))
 	# 지나가며 문자를 덮치면 읽힘(평타 탄·화살도 문장을 잇는다)
-	_read_glyphs_on_segment(a, b, width, pr["key"])
+	if pr["key"] != &"combo" or bool(pr.get("reads", true)):
+		_read_glyphs_on_segment(a, b, width, pr["key"])
 	for h: Array in hits:
 		var e: Enemy = h[1]
 		hit[e.id] = true
@@ -966,6 +967,9 @@ func add_zone(p: Dictionary, at: Vector2, src: String, key: StringName, dir := V
 					w.events.push(&"glyph_stack", {"pos": at, "skey": key})
 					break
 		var glyphs := zones.filter(func(o: Dictionary) -> bool: return str(o["glyph"]) != "")
+		if glyphs.size() >= mx and w.device.two_beat():   # 넷째를 새기면 앞의 셋이 이어 읽힘(직업 장치)
+			_burst_glyph(glyphs[0], at)
+			glyphs = zones.filter(func(o: Dictionary) -> bool: return str(o["glyph"]) != "")
 		while glyphs.size() >= mx:   # 오래된 문자부터 지움
 			var old: Dictionary = glyphs.pop_front()
 			zones.erase(old)
@@ -1771,6 +1775,8 @@ func dmg_k(e: Enemy) -> float:
 ## 판정 하나가 문자를 덮치면 그 문자가 읽혀 터진다(문자를 새긴 기술 자신은 빼고).
 ## center·reach = 판정 모양을 둘러싼 원(부채꼴·띠는 World.strike_area가 넘겨줌).
 func read_glyphs_in(center: Vector2, reach: float, key: StringName) -> void:
+	if not w.device.reads(key):
+		return
 	for z: Dictionary in zones.duplicate():
 		if str(z["glyph"]) == "" or z["key"] == key:
 			continue
@@ -1779,6 +1785,8 @@ func read_glyphs_in(center: Vector2, reach: float, key: StringName) -> void:
 
 
 func _read_glyphs_on_segment(a: Vector2, b: Vector2, width: float, key: StringName) -> void:
+	if not w.device.reads(key):
+		return
 	for z: Dictionary in zones.duplicate():
 		if str(z["glyph"]) == "" or z["key"] == key:
 			continue
@@ -1801,6 +1809,7 @@ func read_all(center: Vector2, radius: float) -> int:
 func _burst_glyph(z: Dictionary, from := Vector2.INF) -> void:
 	if not zones.has(z):
 		return
+	w.device.on_read(z)
 	zones.erase(z)
 	var g := w.data.section("glyph")
 	var gk := str(z["glyph"])
@@ -2478,6 +2487,7 @@ func on_kill(e: Enemy) -> void:
 	if best != null:
 		set_mark(best)
 		w.events.push(&"mark_hop", {"from": from, "to": best.pos, "id": best.id})
+		w.device.on_hop(from, best.pos)
 
 
 # ------------------------------------------------------------------ 대시 자리 룬(덫 룬 · 서린 발자국 룬)

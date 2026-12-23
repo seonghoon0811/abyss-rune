@@ -196,19 +196,23 @@ func test_blink() -> void:
 
 func test_glyph_read_by_other_skill() -> void:
 	var w := _world("mage")
+	w.player.rune = 200.0
+	w.player.rune_max = 200.0
 	var p := w.player.pos
 	var aim := p + Vector2(7, 0)
 	var d := _dummy(w, aim)
 	_run(w, _cmd(aim, &"skill_q"), 0.8)   # 서리 문자 새김
 	check(w.combat.zones.size() == 1, "문자 하나 남음")
-	var evs := _run(w, _cmd(aim, &"skill_w"), 0.8)   # 잿불 문자가 덮침 → 서리 문자 읽힘
-	check(_count(evs, &"glyph_read") == 1, "다른 기술이 덮친 문자가 읽혀 터짐")
+	_run(w, _cmd(aim, &"skill_w"), 0.8)   # 새기는 기술은 다른 문자를 읽지 않음(새기는 박자와 읽는 박자, class_device)
+	check(w.combat.zones.size() == 2, "문자 둘이 함께 남음")
+	var evs := _run(w, _cmd(aim, &"skill_r"), 1.0)   # 연쇄 점화가 덮침 → 둘이 이어 읽힘
+	check(_count(evs, &"glyph_read") == 2, "다른 기술이 덮친 문자가 읽혀 터짐")
 	var got := false
 	for e in evs:
 		if e["kind"] == &"hit" and e.get("src", "") == "glyph" and int(e["id"]) == d.id:
 			got = true
 	check(got, "문자 폭발이 적을 침")
-	check(w.combat.zones.size() == 1, "남은 건 잿불 문자 하나")
+	check(w.combat.zones.is_empty(), "읽힌 문자는 사라짐")
 
 
 func test_recital_reads_all_glyphs() -> void:
@@ -231,7 +235,8 @@ func test_glyph_cap() -> void:
 	for i in 4:
 		w.player.skill_cd[&"skill_q"] = 0.0
 		_run(w, _cmd(w.player.pos + Vector2(4, -9 + i * 6), &"skill_q"), 0.8)
-	check(w.combat.zones.size() == 3, "문자는 최대 셋 (%d)" % w.combat.zones.size())
+		check(w.combat.zones.size() <= 3, "문자는 최대 셋 (%d)" % w.combat.zones.size())
+	check(w.combat.zones.size() == 1, "넷째를 새기면 앞의 셋이 읽히고 새 문자만 남음 (%d)" % w.combat.zones.size())
 
 
 func test_ward_soaks_first() -> void:
