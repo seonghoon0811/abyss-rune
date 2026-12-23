@@ -10,6 +10,7 @@ extends SceneTree
 ## 결과: 초 · 단계마다 든 초 · 맞은 수 · 쓰러진 수 · 담에 박힌 수 · 교대한 수 · 무릎 꿇은 수.
 
 const Hand := preload("res://tests/human_hand.gd")
+const Habit := preload("res://tests/human_habit.gd")
 const Arena := preload("res://tests/balance_arena.gd")
 const LIMIT := 600.0
 
@@ -133,6 +134,7 @@ func _run(bal: Dictionary, input: Dictionary, seed_value: int) -> Dictionary:
 	e.wake()
 	var cmd := PlayerCmd.new()
 	var hand := Hand.new(seed_value)   # 사람 손: 마우스 하나, 한 번에 한 곳(tests/human_hand.gd)
+	var habit := Habit.new(seed_value, 1.3 if _cls == "berserker" else 7.0)   # 치다가 옆으로 옮기는 버릇(--habit=0이면 끔)
 	var out := {"seed": seed_value, "sec": LIMIT, "phases": [], "hurt": 0, "lost": 0.0, "down": 0, "wedge": 0, "relay": 0, "groggy": 0, "pour": 0, "heal": 0.0, "ward": 0.0, "low": 1.0, "won": false, "moves": {}}
 	var t0 := -1.0
 	var ph_t := 0.0
@@ -186,7 +188,7 @@ func _run(bal: Dictionary, input: Dictionary, seed_value: int) -> Dictionary:
 		var hp0 := pl.hp
 		var wd0 := pl.ward
 		var pn := pl.pour_n
-		w.step(hand.act(w, cmd))
+		w.step(hand.act(w, habit.want(w, cmd)))
 		if _wall > 0.0:
 			pl.pos = ring + (pl.pos - ring).limit_length(_wall)
 			e.pos = ring + (e.pos - ring).limit_length(_wall)

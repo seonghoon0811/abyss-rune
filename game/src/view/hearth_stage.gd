@@ -27,7 +27,7 @@ const CAM := {"back": 6.9, "h": 1.95, "aim": 1.02, "fov": 34.0}
 const FORGE := {"greatsword": "gs", "lamp_staff": "staff", "bow": "bow"}   ## 그림 무기 → 동작 이름
 ## 다가간 카메라: 인물에서 [옆으로, 앞으로](m), 높이, 보는 높이(앉은 때 → 선 때), 화각
 const NEAR := {"side": 1.15, "front": 2.75, "h": 1.35, "aim0": 0.82, "aim1": 1.08, "fov": 36.0}
-const TALL := {"front": 0.75, "aim": 0.2}   ## 등불 지팡이는 키보다 높아 더 물러서 조금 위를 본다
+const TALL := {"front": 1.35, "aim": 0.3}   ## 등불 지팡이는 키보다 높아 더 물러서 조금 위를 본다
 const COME := 1.15           ## 다가가는 시간
 const WATCH := 0.75          ## 동작이 이만큼 남았을 때부터 물러난다
 const FLY := 2.9

@@ -46,6 +46,7 @@ var _t := 0.0
 var _steps: Array = []
 var _i := 0
 var _step_t := -1.0
+var _fresh := true
 var _wait := 0.0
 var _spot := Vector2.ZERO
 var _rng := RandomNumberGenerator.new()
@@ -96,6 +97,7 @@ func play(dt: float) -> bool:
 		return true
 	if _step_t < 0.0:
 		_step_t = 0.0
+		_fresh = true
 		if kind in ["move", "drag"]:
 			_spot = _w.player.pos + Vector2(float(s[1]), float(s[2]))
 			hand.point(_spot)
@@ -113,7 +115,8 @@ func play(dt: float) -> bool:
 				over = true
 			else:
 				_spot = e.pos
-				hand.follow(_spot, _step_t == 0.0)
+				hand.follow(_spot, _fresh)   # 처음 한 번만 새로 겨눈다(매 장 다시 겨누면 영영 닿지 못한다)
+				_fresh = false
 				cmd.target_id = e.id
 		if not over and hand.there():
 			if kind == "attack":

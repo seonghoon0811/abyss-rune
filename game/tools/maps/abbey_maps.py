@@ -239,6 +239,9 @@ def _ground(B):
     k.solid('ab_wickrack', (-23.6, 93.2), 2.7, 1.0, 330, 1.9); k.solid('ab_lampshelf', (-40.4, 86), 2.9, 0.7, 90, 2.0); k.drifts((-38.6, 82.6, 130, 2.8), (-22.6, 83.4, 230, 2.6))
     for c, d in (((10, 117), 20), ((22, 119), 330), ((28, 111), 70), ((6, 107), 110)): k.solid('ab_slab', c, 3.2, 1.6, d, 1.4)
     k.put('scaffold', (17, 122), 0, r=1.4, h=3.0); k.solid('ab_rib', (30.4, 105.4), 4.2, 1.5, 60, 4.0); k.solid('ab_sunring', (6.4, 113.4), 3.4, 1.6, 50, 3.4); k.put('mine_cart', (24, 104), 60, r=0.9, h=1.0); k.put('ore_pile', (12, 100), 0, r=0.9, h=0.8)
+    for i, a in enumerate(range(20, 380, 40)):                   # 등불 언덕: 돌판을 둘러선 등기둥 아홉. 셋만 아직 타고 있다
+        c = (17 + 8.4 * math.cos(math.radians(a)), 109 + 8.4 * math.sin(math.radians(a)))
+        k.pillar('ab_lamppost', c, 0.45, **(dict(fire=[2.35, 0.15, 0.7, 1.7, 9.0]) if i % 3 == 0 else {}))
     # ------------------------------------------------ 큰 등불홀 · 각인실
     for i in range(8):
         a = math.radians(22.5 + 45 * i); k.pillar('ab_pillar', (46 + 11.5 * math.cos(a), 51 + 11.5 * math.sin(a)), 0.65)

@@ -132,18 +132,18 @@ const LOOPS := ["idle", "sword_idle", "gs_idle", "gs_run", "run_heavy", "walk", 
 ## 잰 방법: 땅에 닿은 발(가장 낮은 발 1cm 안)이 뒤로 움직이는 속도의 중앙값(240Hz 샘플).
 ## 주인공 몸(g1.2.0)에서 다시 잼. run_heavy(g1.3.35) = 장병기 달리기 + 질주를 섞어 구운 대검 달리기(tools/assets/anim_blend.py). 망자 동작(z_*)은 옛 마네킹에서 잰 값 — 망자 몸을 만들 때 다시 잰다.
 const STRIDE := {"walk": 1.03, "jog": 6.14, "m_rifle_run": 5.1, "gs_run": 3.56, "run_heavy": 5.83, "sprint": 9.75, "z_walk": 0.98, "z_run": 3.86,
-	"h_run": 6.44, "l_run": 6.44, "h_walk": 1.03, "l_walk": 1.03, "b_run": 5.71}
+	"h_run": 6.54, "l_run": 5.85, "h_walk": 1.03, "l_walk": 1.03, "b_run": 5.54}
 ## 멈춤(g1.3.217, 성훈 님 12-22 「모션 거지 같다」 — 달리다 손을 떼면 0.2초 섞어 바로 서기로 미끄러졌다):
 ## 달리기 위상(0~1)마다 그때 앞에 나가 디디는 발의 멈춤 동작 — 앞발을 디뎌 뒤로 버티며 가라앉았다 섬(0.67초).
 ## 값은 tools/assets/forge/loco_v2.py가 찍는 STOPS(앞볼이 땅에 막 닿는 위상).
 const STOPS := {
-	"h_run": [[0.067, "h_stop_l"], [0.433, "h_stop_r"]],
-	"l_run": [[0.067, "l_stop_l"], [0.433, "l_stop_r"]],
+	"h_run": [[0.9, "h_stop_l"], [0.467, "h_stop_r"]],
+	"l_run": [[0.933, "l_stop_l"], [0.467, "l_stop_r"]],
 	"b_run": [[0.909, "b_stop_l"], [0.5, "b_stop_r"]],
 }
 const STOP_MIN_RUN := 0.3   ## 이만큼(초) 넘게 달렸을 때만 멈춤 동작(잠깐 움찔한 이동은 바로 서기)
 ## 대검을 든 채라도 왼손을 손잡이에서 떼는 동작(구르기·쓰러짐·줍기·물약 등). 나머지는 두 손으로 쥔다(GripIK).
-const ONE_HAND := ["x_recall_l", "x_recall_r", "x_recall_m", "x_getup", "b_whirl", "b_exec", "roll", "death_a", "death_b", "chest_open", "consume", "knockback", "hit_chest", "hit_head",
+const ONE_HAND := ["x_recall_l", "x_recall_r", "x_recall_m", "x_getup", "b_whirl", "b_whirl_run", "b_exec", "roll", "death_a", "death_b", "chest_open", "consume", "knockback", "hit_chest", "hit_head",
 	"dodge_left", "dodge_right", "bow_aim", "bow_notch", "bow_shoot", "z_bite", "z_idle", "z_run", "z_scratch",
 	"z_spawn", "z_walk", "idle", "jog", "sprint", "h_idle", "h_walk", "h_run", "l_idle", "l_walk", "l_run",
 	"h_stop_l", "h_stop_r", "l_stop_l", "l_stop_r"]
@@ -176,7 +176,7 @@ const FOE_LEAN := 2.4
 const FOE_LOOK := 0.14         ## 회전 1라디안/초 당 머리 돌림(라디안)
 const FOE_LOOK_MAX := 0.45
 ## 걸음 동작마다 왼발이 가장 앞에 오는 자리(한 바퀴 = 1). 걷다 뛸 때 같은 발을 잇는 데 쓴다. 표에 없으면 0.
-const GAIT_PHASE := {"sprint": 0.85, "h_run": 0.83, "z_trot": 0.275}
+const GAIT_PHASE := {"sprint": 0.85, "h_run": 0.767, "l_run": 0.767, "b_run": 0.727, "z_trot": 0.275}
 const HURT_BEND_MIN := 0.16     ## 맞은 반응 윗몸 꺾임(라디안, 약한 맞음 ~9°)
 const HURT_BEND_MAX := 0.42     ## 큰 맞음 ~24°
 const HURT_SLIDE_MIN := 0.06    ## 몸이 밀리는 거리(m, 보이는 것만)
@@ -199,7 +199,6 @@ var _rune_e0 := 1.0
 var glow_req := 0.0          ## 칼 룬 빛 세기 요청(작가 동작 스킬 — 룬 해방 등, ActorView가 정함)
 var motion_name := ""       ## 지금 열쇠 자세 동작(없으면 "")
 var _rig_goal := 0.0
-var whirl := 0.0              ## 몸째 도는 각(라디안) — 회오리 기술(ActorView._tick_whirl)이 정함, 열쇠 자세 spin에 더함(12-23)
 var _rig_speed := 1.0
 var _rig_blend := 0.1
 var cloak: SpringBoneSimulator3D
@@ -2336,7 +2335,7 @@ func _tick_rig(delta: float) -> void:
 	blade_glow = maxf(blade_glow, glow_req)   # 작가 동작 스킬(g1.3.128)은 ActorView가 정한다
 	if _rune_mat != null:
 		_rune_mat.emission_energy_multiplier = _rune_e0 * (1.0 + 2.6 * blade_glow)
-	_model.rotation.y = PI * 0.5 + spin + whirl
+	_model.rotation.y = PI * 0.5 + spin
 	_model.position.y = lift
 
 

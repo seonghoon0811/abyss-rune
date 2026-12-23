@@ -127,8 +127,8 @@ const MATS := {
 	"rt_core": {"color": Color(0.9, 0.78, 0.5), "emit": Color(1.0, 0.86, 0.56), "energy": 4.0},
 	"crystal_teal": {"shader": "rune_crystal", "energy": 1.0},   # 어두운 유리 몸 + 모서리·안쪽 결만 빛남(셰이더)
 	"shroom_cap": {"shader": "glow_cap", "energy": 0.9},
-	# g1.3.126 지하 필드: 큰 빛 버섯 갓(잔 점·윗면 조금 밝게) · 지하 샘 물(물 밑 청록 빛)
-	"shroom_cap_big": {"shader": "glow_cap", "energy": 0.85, "params": {"spot_k": 10.0, "spot_amt": 0.18, "top_glow": 0.1,
+	# g1.3.126 지하 필드: 큰 빛 버섯 갓(살결 얼룩, 주인공을 가리면 뚫림 — 잔 점은 점무늬 천처럼 보여 뺌) · 지하 샘 물(물 밑 청록 빛)
+	"shroom_cap_big": {"shader": "glow_cap", "energy": 0.85, "params": {"spot_amt": 0.0, "top_glow": 0.085, "wave_k": 0.12, "mottle": 1.0, "see_through": 1.0,
 		"cap": Color(0.13, 0.17, 0.17)}},
 	"water_glow": {"shader": "water_still", "energy": 1.0, "dark_ok": true, "params": {"deep_glow": Vector3(0.03, 0.17, 0.16),
 		"sky": Vector3(0.08, 0.13, 0.14), "drip_every": 2.4, "drip_r": 1.6, "pool_r": 7.2}},         # 윗면 어둡고 빛 점, 아랫면 주름이 빛남(셰이더)
@@ -228,7 +228,7 @@ const GROUND := {
 		"tb": Color(0.5, 0.44, 0.38), "mix": 0.35, "macro": 0.25, "sat": 0.55},
 	# g1.3.85 룬 공방 = 이음매 없는 검은 석재(아트 규칙 0-7): 줄눈 있는 판석(stone_floor) → 통돌 면(stone_block), 더 어둡게.
 	# 큰 판 테두리·상감은 floor_runes.gdshader가 그린다
-	"vault": {"alb": 64, "a": "stone_block", "b": "stone_block", "sa": 3.2, "sb": 5.0, "ta": Color(0.33, 0.33, 0.36),
+	"vault": {"alb": 90, "a": "stone_block", "b": "stone_block", "sa": 3.2, "sb": 5.0, "ta": Color(0.33, 0.33, 0.36),
 		"tb": Color(0.3, 0.3, 0.33), "mix": 0.3, "macro": 0.15, "sat": 0.2},
 	"hall": {"alb": 92, "a": "stone_floor", "b": "stone_floor", "sa": 3.6, "sb": 5.2, "ta": Color(0.44, 0.43, 0.42),
 		"tb": Color(0.4, 0.385, 0.37), "mix": 0.18, "macro": 0.24, "sat": 0.3},   # g1.3.178 수도원 안 판석

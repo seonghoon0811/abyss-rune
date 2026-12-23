@@ -77,16 +77,20 @@ func _run() -> void:
 	await _shot("5_yura")
 	await _on("dark", "gran", "쫓아가서")
 	await _shot("5b_gran")
+	await _go(Vector2(-346, 1))
+	await _wait(0.6)
+	await _shot("5c_road")
 	await _go(Vector2(-304, 17))
 	for e in w.enemies:
 		if e.pos.x < -320.0:
 			e.alive = false
 			e.state = Enemy.State.DEAD
-	await _on("cart", "pale", "이름패")
+	await _on("cart", "pale", "다 도착")
 	await _shot("6_cart")
-	await _on("cart", "-", "쇠사슬")
+	await _until(func() -> bool: return str((w.tale.crew.get("pale", {}) as Dictionary).get("act", "")) == "drag")
+	await _wait(0.7)
 	await _shot("7_vanish")
-	await _on("cart", "gran", "부르지")
+	await _on("cart", "gran", "쫓아가지")
 	await _wait(1.5)
 	await _shot("8_run")
 	w.load_map("ash_01")

@@ -327,6 +327,7 @@ func _tick_projectiles(dt: float) -> void:
 		if bool(pr["returning"]):
 			continue
 		if not ended and w.nav != null and not w.nav.walkable(b):
+			w.laws.struck(w, b, 0.6, StringName(pr["key"]))
 			ended = true   # 벽·바위에 꽂힘
 			_explode(pr, b, null)
 		if not ended and float(pr["left"]) <= 0.0:

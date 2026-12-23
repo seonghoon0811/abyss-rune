@@ -57,6 +57,34 @@ def about(axis, ang):
     return np.eye(3) * c + s * K + (1 - c) * a[..., :, None] * a[..., None, :]
 
 
+def shoulder(side, local):
+    """위팔이 바탕 자세에서 벗어난 만큼(도): 제 축 둘레 비틀림 · 기울기."""
+    r0, _ = M._rest(f"upperarm_{side}")
+    _, off = M._rest(f"lowerarm_{side}")
+    ax = np.asarray(off, float) / np.linalg.norm(off)
+    d = M.qmul(M.qinv(np.repeat(np.asarray(r0, float)[None], len(local), 0)), local)
+    d = d * np.where(d[:, 3:] < 0, -1.0, 1.0)
+    a = d[:, :3] @ ax
+    tw = 2 * np.degrees(np.arctan2(a, d[:, 3]))
+    return (tw + 180) % 360 - 180, 2 * np.degrees(np.arccos(np.clip(np.hypot(d[:, 3], a), 0, 1)))
+
+
+def _reach(c, side, point, weight):
+    """팔을 몸 앞으로 뻗거나 가로지를 때 빗장뼈가 먼저 따라 나간다(많아야 22도)."""
+    G, P = M.fk(c)
+    b = f"clavicle_{side}"
+    v = unit(P[f"upperarm_{side}"] - P[b])
+    d = unit(point - P[f"upperarm_{side}"])
+    ang = np.degrees(np.arccos(np.clip((v * d).sum(1), -1, 1)))
+    k = np.clip((ang - 45) / 60, 0, 1) * np.clip(weight, 0, 1)
+    h = np.radians(_soft(22.0 * k)) * 0.5
+    q = np.concatenate([unit(np.cross(v, d)) * np.sin(h)[:, None], np.cos(h)[:, None]], 1)
+    up = M.qmul(G[b], M.qinv(c.rot[b]))                       # 부모(윗가슴)의 방향
+    out = c.copy()
+    out.rot[b] = M.qnorm(M.qmul(M.qinv(up), M.qmul(q, G[b])))
+    return out
+
+
 def hold(c, side, point, axis, thumb, weight, elbow, fixed=None, fix_w=None):
     """side 손으로 막대를 쥔다.
     point(T,3) 막대 위 쥐는 자리 · axis(T,3) 막대 방향 · thumb(T) +1이면 엄지가 axis 쪽, -1이면 반대쪽
@@ -64,6 +92,7 @@ def hold(c, side, point, axis, thumb, weight, elbow, fixed=None, fix_w=None):
     fixed(T,3,3)·fix_w(T) 무기가 손에 붙은 뒤의 손 방향(그때는 막대 둘레로 돌지 못함)
     돌려주는 값 = (동작, 재는 값)"""
     T = c.T
+    c = _reach(c, side, point, weight)
     G, P = M.fk(c)
     S = P[f"upperarm_{side}"]
     la = float(np.linalg.norm(P[f"lowerarm_{side}"][0] - S[0]))
@@ -115,6 +144,8 @@ def hold(c, side, point, axis, thumb, weight, elbow, fixed=None, fix_w=None):
     cost = cost.sum(-1).reshape(T, k) + (over.reshape(T, k) / 8.0) ** 2
     turn = M._mat2q((np.swapaxes(np.repeat(_q2m(G[f"upperarm_{side}"])[:, None], k, 1), -1, -2) @ Um).reshape(-1, 3, 3))
     cost += 0.35 * (np.abs(rotv(turn)[:, 1]).reshape(T, k) / 60.0) ** 2           # 어깨 돌림이 작을수록
+    tw, sw = shoulder(side, M._mat2q((np.swapaxes(np.repeat(_q2m(G[f"clavicle_{side}"])[:, None], k, 1), -1, -2) @ Um).reshape(-1, 3, 3)))
+    cost += ((np.maximum(np.abs(tw) - 45, 0) / 18) ** 2 + (np.maximum(sw - 90, 0) / 12) ** 2).reshape(T, k)   # 어깨 천이 찢기지 않는 범위
     cost += 1.6 * (1 - np.cos(PS.reshape(1, -1)))                                   # 팔꿈치가 편한 쪽
     cost += (np.abs(miss) / 0.01) ** 1.5
     for q, rad in ((E, 0.21), ((E + W2) * 0.5, 0.17)):
