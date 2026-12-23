@@ -376,6 +376,11 @@ def cart_crew():
                 tint=c['tint'], look=c['look'], coat=c.get('coat'), size=c['size'], phase=0.7 * len(out))
         del d['r'], d['h']
         out.append(d)
+    # 페일의 형(g1.3.535): 보루에서 풀려난 뒤 동생 곁에 앉는다
+    d = npc('npc_m', 'sit_ground', (-14.2, -2.6), (-11.5, -1.9), name='게일', talk='gale', routine=['tired'], tint=[.5, .52, .56], phase=0.4, after='pro_woke&later:q_l04',
+            lines=['페일. 페일이지, 그래.', '이 불은 안 꺼지네.'])
+    del d['r'], d['h']
+    out.append(d)
     # 넷이 쬐는 작은 불: 말할 때 얼굴과 몸짓이 보이게 화면 앞쪽에 둔다
     out.append(prop('fire_pit', (-11.5, -1.9), 0, w=1.2, r=0.6, h=0.4, fire=True))   # 늘 피워 둔다: after가 붙은 물건에는 불이 안 켜진다
     return out

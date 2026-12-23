@@ -122,21 +122,21 @@ def beast(name, body, scale, tier, main, turn, late, **k):
 
 FOES = {
     "beast_barq": beast("흰 이빨 바르크", "beast_barq", 1.12, "minor", [[("bq_rush", 1)], [("bq_weave", 2), ("bq_rush", 1)], [("bq_weave", 1)], [("bq_pack", 1)]], [0.9, 1.9],
-                        [0.5, "bq_pack", [[("bq_weave", 1)], [("bq_rush", 1)], [("bq_rush", 1), ("bq_weave", 1)]]], eye=[0.98, 0.74, 0.32], edge=[0.86, 0.78, 0.66, 0.5]),
+                        [0.5, "bq_pack", [[("bq_weave", 1)], [("bq_rush", 1)], [("bq_rush", 1), ("bq_weave", 1)]]], eye=[0.98, 0.74, 0.32], edge=[0.86, 0.78, 0.66, 0.5, 0.1]),
     "beast_ear": beast("외귀", "beast_ear", 1.06, "minor", [[("er_heel", 1)], [("er_dig", 1)], [("er_heel", 1)], [("er_twice", 1)]], [0.8, 1.7],
-                       [0.5, "er_twice", [[("er_heel", 1)], [("er_dig", 1), ("er_twice", 1)], [("er_heel", 1)]]], eye=[0.95, 0.9, 0.62], edge=[0.84, 0.8, 0.7, 0.42]),
+                       [0.5, "er_twice", [[("er_heel", 1)], [("er_dig", 1), ("er_twice", 1)], [("er_heel", 1)]]], eye=[0.95, 0.9, 0.62], edge=[0.84, 0.8, 0.7, 0.42, 0.08]),
     "beast_reed": beast("갈대 밑에 엎드린 것", "beast_reed", 1.2, "named", [[("rd_roll", 1)], [("rd_jaw", 2), ("rd_mud", 1)], [("rd_mud", 1)], [("rd_whip", 1)]], [1.0, 2.1],
-                        [0.5, "rd_roll", [[("rd_whip", 1)], [("rd_roll", 1)], [("rd_mud", 1), ("rd_jaw", 1)]]], eye=[0.86, 0.94, 0.42], edge=[0.74, 0.8, 0.56, 0.62]),
+                        [0.5, "rd_roll", [[("rd_whip", 1)], [("rd_roll", 1)], [("rd_mud", 1), ("rd_jaw", 1)]]], eye=[0.86, 0.94, 0.42], edge=[0.74, 0.8, 0.56, 0.62, 0.13]),
     "beast_cliff": beast("벼랑을 타는 뿔", "beast_cliff", 1.2, "named", [[("cv_leap", 1)], [("cv_horn", 2), ("cv_leap", 1)], [("cv_hops", 1)], [("cv_stamp", 1)]], [1.0, 2.0],
-                         [0.5, "cv_hops", [[("cv_horn", 1)], [("cv_stamp", 1)], [("cv_leap", 1)], [("cv_hops", 1)]]], eye=[1.0, 0.7, 0.3], edge=[0.86, 0.86, 0.84, 0.42]),
+                         [0.5, "cv_hops", [[("cv_horn", 1)], [("cv_stamp", 1)], [("cv_leap", 1)], [("cv_hops", 1)]]], eye=[1.0, 0.7, 0.3], edge=[0.86, 0.86, 0.84, 0.42, 0.04]),
     "beast_den": beast("굴에서 나온 어미", "beast_den", 1.46, "named", [[("dn_drive", 1)], [("dn_maul", 1)], [("dn_hurl", 1)], [("dn_press", 1), ("dn_maul", 1)]], [1.2, 2.3],
-                       [0.45, "dn_press", [[("dn_maul", 1)], [("dn_drive", 1)], [("dn_press", 1)], [("dn_hurl", 1)]]], eye=[1.0, 0.62, 0.26], edge=[0.9, 0.74, 0.56, 0.7]),
+                       [0.45, "dn_press", [[("dn_maul", 1)], [("dn_drive", 1)], [("dn_press", 1)], [("dn_hurl", 1)]]], eye=[1.0, 0.62, 0.26], edge=[0.9, 0.74, 0.56, 0.7, 0.15]),
     "beast_cinder": beast("재를 핥는 것", "beast_cinder", 1.14, "named", [[("cn_graze", 1)], [("cn_spit", 1)], [("cn_shed", 1)], [("cn_sweep", 1)]], [0.9, 1.9],
-                          [0.5, "cn_shed", [[("cn_graze", 1)], [("cn_spit", 1)], [("cn_sweep", 1)], [("cn_shed", 1)]]], eye=[1.0, 0.48, 0.14], edge=[0.95, 0.62, 0.4, 0.6]),
+                          [0.5, "cn_shed", [[("cn_graze", 1)], [("cn_spit", 1)], [("cn_sweep", 1)], [("cn_shed", 1)]]], eye=[1.0, 0.48, 0.14], edge=[0.95, 0.62, 0.4, 0.6, 0.1]),
     "beast_salt": beast("소금에 전 이마", "beast_salt", 1.3, "named", [[("st_butt", 1)], [("st_kick", 1), ("st_butt", 1)], [("st_wall", 1)], [("st_slam", 1)]], [1.0, 2.1],
-                        [0.5, "st_wall", [[("st_butt", 1)], [("st_kick", 1)], [("st_slam", 1)], [("st_wall", 1)]]], eye=[1.0, 0.84, 0.66], edge=[0.95, 0.93, 0.88, 0.26]),
+                        [0.5, "st_wall", [[("st_butt", 1)], [("st_kick", 1)], [("st_slam", 1)], [("st_wall", 1)]]], eye=[1.0, 0.84, 0.66], edge=[0.95, 0.93, 0.88, 0.26, 0.03]),
     "beast_crow": beast("검은 깃 어미", "crow", 1.6, "named", [[("cr_plume", 1)], [("cr_drop", 1)], [("cr_flock", 1)], [("cr_wing", 1)]], [0.9, 1.9],
-                        [0.5, "cr_flock", [[("cr_drop", 1)], [("cr_plume", 1)], [("cr_wing", 1)]]], kind="carrion_crow"),
+                        [0.5, "cr_flock", [[("cr_drop", 1)], [("cr_plume", 1)], [("cr_wing", 1)]]], kind="carrion_crow", edge=[0.42, 0.54, 0.86, 0.42, 0.035]),
 }
 
 POSTS = {

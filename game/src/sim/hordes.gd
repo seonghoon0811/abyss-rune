@@ -1,7 +1,7 @@
 class_name Hordes
 extends RefCounted
 ## 몰려오는 떼(g1.3.211, 성훈 님 12-22 「몹이 왕창 오는 것도 있고 내가 돌아댕기면서 썰어 버리기도 하고」).
-## 지도 표식 type = horde {at, r 들어서면 시작, name, waves: [{n, mix: [적 종류…], with: [[종류, 순위], …]}]}.
+## 지도 표식 type = horde {at, hold 이 조건이 맞는 동안은 안 일어남, r 들어서면 시작, name, waves: [{n, mix: [적 종류…], with: [[종류, 순위], …]}]}.
 ## 파도마다 한 덩이(clump)씩 한쪽에서 재를 털고 일어나 쏟아져 온다. 한 떼를 거의 베면 다음 파도, 다 베면 빛 조각.
 ## 멀리 달아나거나 쓰러지면 떼는 도로 재가 되고, 다시 들어서면 처음부터. 지도에 새로 들어오면 다시 선다(층 사이는 유지).
 ## 한꺼번에 살아 있는 수(cap)와 한꺼번에 때리는 수(World.swarm_cap)를 묶어, 수는 많되 피할 틈이 있게 한다.
@@ -43,6 +43,8 @@ func tick(w: World) -> void:
 		if _rest > 0.0 or not w.spawn_enabled or w.player.act == Player.Act.DOWN:
 			return
 		for mk in w.map.markers_of("horde"):
+			if str(mk.get("hold", "")) != "" and w.happened(str(mk["hold"])):   # 다른 이들이 그 자리에 있는 동안은 일어나지 않는다
+				continue
 			if not done.has(str(mk["id"])) and w.player.pos.distance_to(MapDef.marker_pos(mk)) <= float(mk.get("r", 7.0)):
 				on = mk
 				w.events.push(&"horde_start", {"id": str(mk["id"]), "name": str(mk.get("name", "")), "say": str(mk.get("say", "")),

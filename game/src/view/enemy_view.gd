@@ -127,6 +127,10 @@ func _wrap(text: String) -> String:
 	return out + line
 
 
+const BARK_GAP := 0.5     ## 대사와 머리 사이의 빈 높이(m)
+const BARK_ASIDE := 0.75  ## 옆으로 비킬 때 몸 가운데에서 글까지(m, 몸 배율 1)
+
+
 ## 큰 적은 머리가 화면 위 끝에 닿아 대사가 잘렸다(g1.3.303 오르엔): 넘친 만큼 화면 아래로 내린다. 옆으로 넘치거나
 ## 작은 지도에 덮이면 그만큼 안쪽으로 당긴다(g1.3.312 묘역의 문지기). 돌려줌 = 내렸나.
 func _keep_bark_in(cam_basis: Basis) -> bool:
@@ -143,6 +147,10 @@ func _keep_bark_in(cam_basis: Basis) -> bool:
 	var over := maxf(view.y * BARK_TOP - at.y, 0.0)
 	_bark.global_position -= cam_basis.y * (over * per_px)
 	var half := _bark_w * 0.5 / per_px
+	# 이름 위 빈 곳보다 더 내려오면 글이 몸을 덮는다(g1.3.487): 그만큼 몸 옆으로 비켜난다
+	var aside := smoothstep(BARK_GAP * 0.5, BARK_GAP * 1.5, over * per_px) * (_bark_w * 0.5 + BARK_ASIDE * scale_k)
+	_bark.global_position -= cam_basis.x * aside
+	at.x -= aside / per_px
 	var right := view.x - (view.y * BARK_MAP if at.y + over < view.y * BARK_MAP_LOW else 12.0)
 	var side := clampf(at.x, 12.0 + half, maxf(right - half, 12.0 + half)) - at.x
 	_bark.global_position += cam_basis.x * (side * per_px)
@@ -214,6 +222,10 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 	if model.has_move(_loco[0]):   # 무리가 한 박자로 숨 쉬지 않게
 		model.play_from(_loco[0], _step * model.move_of(_loco[0]).length, 1.0, 0.0)
 	_trot = model.has_move("z_trot") and _stride_trot > 0.0
+	if cfg.has("build"):
+		var bd: Dictionary = cfg["build"]
+		model.set_build(bd)
+		model.scale = Vector3(float(bd.get("wide", 1.0)), float(bd.get("tall", 1.0)), float(bd.get("wide", 1.0))) * scale_k
 	var tint: Array = cfg.get("tint", [])
 	if tint.size() == 3:
 		model.tint_body(Color(float(tint[0]), float(tint[1]), float(tint[2])))
@@ -247,8 +259,16 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 	if cfg.has("aura"):
 		_add_aura_ring(float((cfg["aura"] as Dictionary).get("r", 7.0)))
 	# g1.3.202 늘 켜진 옅은 윤곽: 밤 들판의 어두운 짐승 무리가 한 덩어리로, 작은 기계·까마귀가 땅에 묻혀 안 보였다(게임 안 캡처).
-	# cfg edge [r, g, b, 세기, 위쪽 빛(없어도 됨)], 없으면 짐승 몸(보스 빼고)만 잿불빛 0.3
-	var ed: Array = cfg.get("edge", [0.8, 0.7, 0.58, 0.3] if beastly and e.rank != "boss" else [])
+	# cfg edge [r, g, b, 세기, 위쪽 빛(없어도 됨)], 없으면 짐승 몸(보스 빼고)은 잿불빛 0.3,
+	# 이름 있는 적은 사람이든 짐승이든 윗빛까지(어두운 옷이 땅에 묻혀 몸짓이 안 읽혔다)
+	var edge_def: Array = []
+	if e.rank == "named":
+		edge_def = [0.82, 0.74, 0.62, 0.34, 0.05]
+		if _human:   # 쇠와 검은 가죽을 걸친 수비대·약탈단은 달빛에 더 묻힌다
+			edge_def = [0.78, 0.76, 0.72, 0.5, 0.13]
+	elif beastly and e.rank != "boss":
+		edge_def = [0.8, 0.7, 0.58, 0.3]
+	var ed: Array = cfg.get("edge", edge_def)
 	if ed.size() >= 4:
 		model.set_edge(float(ed[3]), Color(float(ed[0]), float(ed[1]), float(ed[2])), float(ed[4]) if ed.size() > 4 else 0.0)
 	if _body == "ghoul" and e.kind in ["lunger", "crawler", "shardling"]:
@@ -450,6 +470,8 @@ func _drive_anim(delta: float) -> void:
 		var busy := e.state in [Enemy.State.WINDUP, Enemy.State.RECOVER, Enemy.State.MOVE]
 		model.lean.strain = move_toward(model.lean.strain, 1.0 if busy else 0.0, delta * 4.0)
 		model.lean.strain_t = world_time + float(e.id) * 0.37
+		if model.physique != null:
+			model.physique.strike = model.lean.strain
 	match e.state:
 		_ when e.duty == "cower" and e.state != Enemy.State.DEAD:   # 담이 우는 소리에 엎드린다(외성 보루)
 			model.play("crouch" if not _beastly else "b_pant", 0.2, 1.0)

@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+"""이름 있는 사람마다 몸집과 버릇 든 자세를 balance.json named.foes.*.build에 넣는다(g1.3.487).
+
+  python3 tools/named_builds.py        # game 폴더에서. 되풀이해 돌려도 같다
+wide·tall = 몸 전체의 폭과 키 배율 / belly·chest = 배·가슴 굵기 / shoulder·shrug = 어깨를 밖으로·위로(m) / skull = 머리 배율
+hunch·side·chin·cock = 등 굽음·몸 기울기·고개 떨굼·고개 꺾음(도). 뜻은 src/view/physique.gd.
+사람의 처지가 몸에 남게 정한다: 짐을 오래 진 이는 굽고, 굶은 이는 마르고, 지키고 선 이는 곧다.
+"""
+import json
+from pathlib import Path
+
+BAL = Path(__file__).resolve().parents[1] / "data" / "balance.json"
+
+BUILDS = {
+    # 수도원
+    "abbey_dor": dict(wide=1.16, tall=0.94, chest=1.22, belly=1.08, shoulder=0.05, hunch=26, chin=10, skull=0.94),      # 맷돌에 눌려 땅딸막
+    "abbey_boos": dict(wide=1.1, tall=0.98, belly=1.5, chest=1.12, hunch=-6, side=6, skull=1.0),                        # 솥을 진 배불뚝이, 뒤로 젖힘
+    "abbey_mion": dict(wide=0.9, tall=0.94, hunch=30, chin=22, shoulder=-0.03, skull=1.12),                             # 장부에 코를 박은 작은 몸
+    "abbey_kaz": dict(wide=0.86, tall=1.06, hunch=34, chin=-8, shoulder=0.03, skull=0.9),                               # 담 넘던 마른 몸, 웅크림
+    "abbey_odan": dict(wide=0.84, tall=1.16, hunch=20, side=10, cock=16, shoulder=-0.02, shrug=0.03, skull=0.92),       # 허수아비처럼 길고 기운 몸
+    "abbey_ben": dict(wide=1.04, tall=1.0, chest=1.14, hunch=18, side=-12, chin=6, shoulder=0.04, skull=0.98),          # 삽질로 한쪽이 처진 몸
+    "abbey_hagen": dict(wide=0.92, tall=1.14, hunch=-8, shoulder=0.02, chest=0.96, skull=0.88),                         # 고리등을 받치려 꼿꼿이
+    "abbey_yurie": dict(wide=0.86, tall=1.06, hunch=16, side=-10),                                  # 심지를 꼬느라 굽은 몸
+    "abbey_ire": dict(wide=0.96, tall=1.12, hunch=-6, shoulder=0.05, chest=1.08, skull=0.9),                            # 난간에 곧게 선 파수
+    "abbey_morte": dict(wide=1.18, tall=0.98, belly=1.24, chest=1.16, hunch=14, shoulder=0.04, skull=0.92),             # 멍에를 멘 넓은 몸
+    "abbey_ember": dict(wide=1.0, tall=1.08, chest=1.36, belly=0.86, hunch=-10, shoulder=0.06, shrug=0.03, skull=0.86), # 불씨가 든 가슴이 부풀고 허리는 탐
+    "abbey_moog": dict(wide=1.26, tall=0.92, chest=1.24, belly=1.2, hunch=16, shoulder=0.08, shrug=0.04, skull=0.84),   # 돌덩이 같은 몸, 목이 없음
+    "abbey_26": dict(wide=0.94, tall=1.12, hunch=38, side=8, chin=14, cock=-14, skull=1.08),                            # 유골함 무게로 꺾인 긴 등
+    "wax_priest": dict(wide=0.8, tall=1.16, hunch=-10, chin=14, side=5, skull=0.94),                                    # 초처럼 가늘고 곧은 몸
+    # 들판
+    "elda": dict(wide=0.82, tall=1.1, belly=0.8, chest=0.9, hunch=32, side=-6, chin=-6, shoulder=-0.03, skull=1.06),    # 굶어 마른 몸
+    "orban": dict(wide=1.08, tall=1.1, chest=1.16, hunch=-4, side=-6, shoulder=0.05, skull=0.9),
+    # 약탈단
+    "xbow_ned": dict(wide=1.16, tall=0.94, belly=1.42, chest=1.08, hunch=-4, skull=1.02),                               # 살찐 빚쟁이
+    "bren": dict(wide=1.1, tall=1.08, chest=1.26, hunch=8, shoulder=0.07, shrug=0.02, skull=0.88),                      # 떡 벌어진 감독
+    "bw_rok": dict(wide=0.88, tall=1.1, hunch=16, chin=8, cock=14, shoulder=-0.02, skull=0.96),                         # 저울질하며 갸웃하는 몸
+    "bw_hana": dict(wide=1.06, tall=0.96, chest=1.16, hunch=26, side=8, shoulder=0.05, skull=0.94),
+    "bw_berka": dict(wide=1.22, tall=1.04, belly=1.26, chest=1.26, hunch=6, shoulder=0.08, skull=0.86),                 # 고철을 두른 우두머리
+    "bw_oth": dict(wide=0.86, tall=1.02, hunch=24, side=-10, cock=-18, skull=1.04),                                     # 개를 부르며 귀를 기울임
+    "bw_scrap": dict(wide=1.3, tall=0.86, belly=1.2, chest=1.24, hunch=12, shoulder=0.07, shrug=0.05, skull=0.9),       # 방패를 껴입은 작은 덩치
+    "bw_gnaw": dict(wide=0.96, tall=0.9, hunch=40, chin=-14, shoulder=0.03, skull=1.1),                                 # 갱에서 굽은 몸
+    # 수비대
+    "bw_well": dict(wide=0.92, tall=1.02, hunch=18, side=12, chin=10, skull=1.0),                                       # 두레박 쪽으로 기움
+    "bw_seon": dict(wide=0.94, tall=1.14, hunch=-12, chin=-4, shoulder=0.03, chest=1.06, skull=0.9),                    # 경례하는 꼿꼿한 몸
+    "bw_torv": dict(wide=1.14, tall=0.96, chest=1.18, belly=1.12, hunch=30, shoulder=0.05, skull=0.94),                 # 장작 짐에 눌림
+    "bw_lian": dict(wide=0.84, tall=1.12, hunch=10, side=-8, chin=16, skull=0.94),                                      # 손가락을 꼽으며 고개 숙임
+    "bw_deed": dict(wide=1.14, tall=1.02, chest=1.14, belly=1.16, hunch=-4, chin=12, shoulder=0.04, skull=0.92),
+    "bw_order": dict(wide=0.88, tall=1.08, hunch=12, chin=18, side=6, skull=0.96),
+    "bw_harok": dict(wide=1.16, tall=1.1, chest=1.28, hunch=-8, shoulder=0.08, skull=0.84),                             # 가슴을 내민 대장
+    "bw_wind": dict(wide=0.9, tall=1.12, hunch=22, cock=20, skull=1.06),                                                # 태엽 풀린 인형처럼 꺾인 고개
+}
+
+# 같은 몸 틀(옷·결정이 돋은 자리)이 한곳에 몰리지 않게 옮긴 사람
+BODIES = {
+    "abbey_boos": "foe_rune_ash",
+    "abbey_ben": "foe_rune_ash",
+    "abbey_hagen": "foe_rune_arm",
+    "elda": "foe_rune_dart",
+    "abbey_26": "foe_rune_host",
+}
+
+
+def main():
+    bal = json.loads(BAL.read_text())
+    foes = bal["named"]["foes"]
+    for k, b in BUILDS.items():
+        foes[k]["build"] = b
+    for k, body in BODIES.items():
+        foes[k]["body"] = body
+    BAL.write_text(json.dumps(bal, ensure_ascii=False, indent=2) + ("\n" if BAL.read_text().endswith("\n") else ""))
+    print(len(BUILDS), "명")
+
+
+if __name__ == "__main__":
+    main()

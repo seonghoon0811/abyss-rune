@@ -74,9 +74,9 @@ class Kit:
         """이름 있는 적(balance named.foes.<nid>)과 곁의 무리(g1.3.210). kind = 몸 종류."""
         self.mark(id or 'n_' + nid, 'reward', c, reward=reward, name=label, mobs=[[kind, 'named', nid]] + [[g, ''] for g in guards], **kw)
 
-    def horde(self, id, c, r, name, say, waves):
+    def horde(self, id, c, r, name, say, waves, **kw):
         """들어서면 몰려오는 재 떼(g1.3.211). waves = [(수, 섞음, [[종류, 순위], …]), …]."""
-        self.mark(id, 'horde', c, r=r, name=name, say=say, waves=[dict(n=n, mix=mix, **{'with': w}) for n, mix, w in waves])
+        self.mark(id, 'horde', c, r=r, name=name, say=say, waves=[dict(n=n, mix=mix, **{'with': w}) for n, mix, w in waves], **kw)
 
     def lamp(self, id, c, name):
         self.P.append(self.B.prop('rune_lamp', q(*c), Y(), r=0.45, h=2.6, lit=False, id=id))
@@ -94,6 +94,29 @@ class Kit:
 
 
 OUT, IN = 'stone', 'hall'      # 바깥 포장 · 건물 안 바닥
+
+
+def levy_yard(k):
+    """부탁 「뜰의 천막」: 등을 잇는 법을 배우러 온 징발군 추출조. 부탁을 들은 뒤에만 바깥뜰 동쪽에 선다(천막은 늘 서쪽에 있다).
+    룬을 뽑는 틀, 우리 둘, 뽑힌 사람 둘, 추출병의 장부가 한 화면에 든다."""
+    on, out = 'l03_ask', 'cage_yard_a&cage_yard_b&!later:q_l03'
+    k.put('lv_frame', (13.4, -61.8), 200, r=1.1, h=2.4, after=on); k.put('lv_frame', (9.8, -60.6), 170, r=1.1, h=2.4, after=on)
+    for c in ((12.0, -65.6), (17.4, -71.6), (8.8, -79.0), (11.6, -77.8)): k.put('lv_torch', c, r=.4, h=1.7)
+    k.put('barrel', (15.6, -62.8), r=.4, h=.9); k.put('sacks', (11.2, -76.6), 20, r=.7, h=.9)
+    k.put('traveler_pack', (13.2, -69.4), 60); k.put('traveler_pack', (11.8, -73.4), 200)
+    for id, c, deg, who in (('cage_yard_a', (15.6, -67.6), 80, (('npc_f3', '우리에 갇힌 순례자', ['둘이 먼저 저 틀에 앉았어요.'], -.3, .1),)),
+                            ('cage_yard_b', (14.8, -76.0), 100, (('npc_m4', '우리에 갇힌 순례자', ['불씨만 얻고 가려고 했소.'], .1, .2),))):
+        k.find(id, 'cage', c, '순례자 우리', text='문이 열렸다. 순례자가 짐부터 찾아 들었다', deg=deg, after=on)
+        for body, name, lines, du, dv in who:
+            k.person(body, 'sit_ground', (c[0] + du, c[1] + dv), (0, -73), name=name, lines=lines, tint=[.52, .5, .46], routine=['tired'], after=on + '&!' + id)
+    k.person('npc_m2', 'sit_ground', (10.6, -63.4), (4, -70), name='룬을 뽑힌 순례자', tint=[.46, .47, .5], routine=['tired'], after=on + '&!later:q_l03')
+    k.person('npc_f', 'sit_ground', (8.6, -62.8), (3, -70), name='룬을 뽑힌 순례자', tint=[.46, .47, .5], routine=['tired'], after=on + '&!later:q_l03')
+    k.person('npc_m4', 'idle', (10.4, -67.2), (6, -74), name='늙은 순례자', tint=[.52, .5, .46], routine=['look_around'], after=out, talk='yard_free')
+    k.person('npc_f3', 'crouch', (11.9, -69.2), (13.2, -69.4), name='짐을 챙기는 순례자', tint=[.52, .5, .46], after=out, lines=['저분들은 제가 부축할게요.'])
+    k.find('l03_log', 'remains', (6.6, -64.6), '추출병의 장부', '추출병의 장부', '「순례자 둘 뽑음. 반만 뽑으면 큰 등이 하루 반. 끝까지 뽑으면 사흘. 수도원 방식도 셈은 같음. 배울 것 없음.」 다음 줄. 「내일 남은 둘. 끝까지.」',
+           20, look='tally_board', flag='item_levy_draw', after=on)
+    k.mark('l03_yard', 'reward', (8.0, -73.0), reward='levy', name='', faction='levy', need='l03_ask&!l03_won', flag='l03_won', stand=dict(cols=4, gap=1.7, face=45),
+           mobs=[['levy_shield', ''], ['levy_shield', ''], ['levy_shield', ''], ['levy_chief', ''], ['levy_bow', ''], ['levy_bow', ''], ['levy_draw', ''], ['levy_draw', ''], ['levy_clerk', '']])
 
 
 # ================================================================ 1층
@@ -289,7 +312,8 @@ def _ground(B):
     k.named('abbey_hagen', (-45, 15), 'brute', ['husk', 'husk', 'ash_husk', 'ash_husk', 'ash_husk', 'ash_husk'], '고리등을 쓴 하겐')
     k.named('abbey_yurie', (-41, 37.5), 'lamp_husk', ['husk', 'husk', 'ash_husk', 'ash_husk', 'ash_husk'], '심지를 꼬는 유리에')
     A, R = 'ash_husk', 'ash_runner'
-    k.horde('h_court', (0, -69), 8.0, '재 단지가 흔들린다', '단지에 담긴 이들이 불빛을 찾아 일어난다', [(18, [A, A, A, R], []), (26, [A, A, R], [['lamp_husk', '']])])
+    k.horde('h_court', (0, -69), 8.0, '재 단지가 흔들린다', '단지에 담긴 이들이 불빛을 찾아 일어난다', [(18, [A, A, A, R], []), (26, [A, A, R], [['lamp_husk', '']])],
+            hold='l03_ask&!l03_won')   # 징발군이 뜰을 쥐고 있는 동안
     k.horde('h_tents', (44, -92), 7.0, '돌아서지 못한 순례자들', '천막마다 재가 들썩인다',
             [(20, [A, R], []), (26, [A, A, R], [['lamp_husk', '']]), (30, [A, R, R], [['lunger', ''], ['lunger', ''], ['brute', 'elite']])])
     k.horde('h_garden', (0, 57), 7.5, '밭고랑이 일어난다', '묻힌 이들이 한꺼번에 몸을 일으킨다',
@@ -299,6 +323,7 @@ def _ground(B):
     k.person('npc_hood', 'sit_ground', (-37.6, -3.3), (-45, 5), name='갇힌 순례자 마렐',
              lines=['여기요. 소리 내지 말고요.', '두 분은 어젯밤에 데려갔어요.'])
     k.P[-1].update(who='marel', wild=True, walks=[dict(on='m03b_free', path=MAREL_OUT, gone=True)])   # 우리가 열리면 제 발로 나간다(g1.3.303)
+    levy_yard(k)
     T('m_inn_rem', 'remains', (-28, -117), '여관 주인의 자리', '여관 주인의 자리',
       '숙박부가 무릎에 펼쳐져 있다. 마지막 장에 이름 서른둘. 그 옆 칸은 「떠난 날」인데 하나도 채워지지 않았다.', 30)
     T('m_well_rem', 'remains', (6.4, -82.4), '물을 긷던 수도자', '물을 긷던 수도자',
@@ -330,7 +355,7 @@ def _ground(B):
 
     zones = [
         dict(id='m0', name='순례자 길', areas=['m_road']),
-        dict(id='m1', name='바깥뜰', areas=['m_court', 'm_gate_s'], packs=2, gap=16, faction='levy'),
+        dict(id='m1', name='바깥뜰', areas=['m_court', 'm_gate_s'], packs=1, gap=16, faction='levy'),
         dict(id='m2', name='무너진 담길', areas=['m_wall_path', 'm_inn_up'], packs=3, gap=16),
         dict(id='m3', name='재 묘지', areas=['m_graves', 'm_grave_path'], packs=5, gap=13),
         dict(id='m4', name='문간채', areas=['m_gate', 'm_gate_n'], packs=1, gap=12),
@@ -351,7 +376,7 @@ def _ground(B):
         dict(id='m19', name='원장의 집', areas=['m_abbot', 'm_abbot_e'], packs=2, gap=11)]
     # 자리마다 다른 무리: 바깥 = 헤매는 망자, 방 안 = 하던 일을 되풀이하는 수도자, 등불·각인 자리 = 룬을 다루던 수도자
     HOUSE, RUNE = ('m4', 'm5', 'm6', 'm7', 'm15', 'm19'), ('m9', 'm10', 'm12', 'm13')
-    for z in zones[1:]: z['faction'] = 'abbey_house' if z['id'] in HOUSE else 'abbey_rune' if z['id'] in RUNE else 'abbey'
+    for z in zones[1:]: z.setdefault('faction', 'abbey_house' if z['id'] in HOUSE else 'abbey_rune' if z['id'] in RUNE else 'abbey')   # 징발군이 든 바깥뜰·여관터는 그대로
     cover = {'m0': 'grass', 'm1': 'gravel', 'm2': 'gravel', 'm14': 'grass', 'm16': 'grass', 'm17': 'gravel', 'm18': 'gravel'}   # 재 묘지는 맨 재
     of = {a: z['id'] for z in zones for a in z['areas']}
     for a in k.A:
