@@ -125,7 +125,7 @@ bpy.ops.object.select_all(action='DESELECT')
 # ---- 빛·카메라
 w=bpy.data.worlds.new('w'); sc.world=w; w.use_nodes=True; w.node_tree.nodes['Background'].inputs[0].default_value=(0.01,0.01,0.012,1); w.node_tree.nodes['Background'].inputs[1].default_value=0.6
 def area(loc,en,col,size):
-    bpy.ops.object.light_add(type='AREA',location=loc); l=bpy.context.active_object; l.data.energy=en; l.data.color=col; l.data.size=size
+    bpy.ops.object.light_add(type='AREA',location=loc); l=bpy.context.active_object; l.data.energy=en*float(kv.get('LK',1)); l.data.color=col; l.data.size=size
     l.rotation_euler=(Vector((0,0,0))-Vector(loc)).to_track_quat('-Z','Y').to_euler()
 area((-3,-4,4),260,(1,.93,.85),3); area((3.5,-1,1),70,(.9,.9,.95),2); area((0,4,3),180,(1,.9,.8),3)
 cd=bpy.data.cameras.new('c'); cd.type='ORTHO'; cd.ortho_scale=2.75
