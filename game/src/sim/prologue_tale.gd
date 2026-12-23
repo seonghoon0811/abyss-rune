@@ -302,7 +302,7 @@ func _do(s: Dictionary, folded: bool) -> void:
 		"lamp_on":
 			lit = true
 			_cue("lamp_on", _at("gran"), folded)
-		"march":   # 등을 끈 사이 군대가 두 줄로 지나간다(화면만의 일)
+		"march":   # 등을 끈 사이 군대가 네 줄로 지나간다(화면만의 일)
 			if not folded:
 				w.events.push(&"pro_cue", {"what": "march", "pos": w.player.pos, "who": "", "way": march_way(w.nav, w.player.pos)})
 		"guards":   # 빼앗긴 수레: 묶인 사람 셋과 지키는 병사
@@ -395,7 +395,7 @@ static func march_way(nav: NavGrid, from: Vector2) -> Array[Vector2]:
 				var cost := absf(turn) * 2.0 + absf(off - 9.0) + (0.0 if flip > 0.0 else 0.5)
 				var s := 0.0
 				while s < MARCH_BEFORE + MARCH_AFTER:
-					for side: float in [-1.1, 0.0, 1.1]:
+					for side: float in [-1.5, 0.0, 1.5]:
 						if not nav.walkable(start + dir * s + dir.orthogonal() * side):
 							cost += 4.0 if absf(s - MARCH_BEFORE) < 12.0 else 0.2   # 화면 안에서 막히는 것이 더 나쁘다
 					s += 0.5

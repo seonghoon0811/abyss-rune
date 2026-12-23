@@ -142,6 +142,7 @@ func on_event(e: Dictionary) -> void:
 				_march = MarchView.new()
 				_march.terrain = view.map_view.terrain
 				_march.way = e["way"]
+				_march.shadows = view.graphics.fire_shadows()
 				_march_at = view.world.time
 				add_child(_march)
 			"prick":
