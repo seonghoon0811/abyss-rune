@@ -89,3 +89,20 @@ func test_see_through_toggles() -> void:
 	h.see_through(0.0)
 	check(h._rim.next_pass == null, "끄면 떨어짐")
 	h.free()
+
+
+## 맞아서 붉게 번쩍인 뒤에도, 쓰러졌다 일어난 뒤에도 테두리(와 그 뒤 실루엣)가 돌아온다(g1.3.399, 사람 손 봇 영상에서 찾음).
+func test_rim_comes_back() -> void:
+	var h := _hero()
+	var worn := func() -> int:
+		return h.find_children("*", "MeshInstance3D", true, false).filter(func(n: Node) -> bool: return (n as MeshInstance3D).material_overlay == h._rim).size()
+	var full: int = worn.call()
+	check(full > 0, "처음엔 테두리가 있음(%d)" % full)
+	h.set_overlay(0.5, 0.0)
+	eq(worn.call(), 0, "번쩍이는 동안은 번쩍임이 대신함")
+	h.set_overlay(0.0, 0.0)
+	eq(worn.call(), full, "번쩍임이 끝나면 테두리가 돌아옴")
+	h.petrify(0.0, 1.8)
+	h.unpetrify()
+	eq(worn.call(), full, "쓰러졌다 일어나도 돌아옴")
+	h.free()
