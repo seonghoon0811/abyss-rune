@@ -22,6 +22,10 @@ uniform float roughness = 0.9;
 uniform float saturation = 1.0;   // 0 = 회색, 1 = 원래 색
 uniform float edge_noise = 0.55;  // 가장자리 흔들림 세기
 uniform float edge_size = 7.0;    // 가장자리 굽이 크기(m)
+// g1.3.264 큰길 둘레: 덮개(풀)가 늘어나는 가장자리 구간(edge 값)과 맨땅에 까는 자갈 양 — 돌길 바로 옆이 풀 융단이던 것(12-22)
+uniform float rim_lo = 0.55;
+uniform float rim_hi = 0.95;
+uniform float bare_gravel = 0.0;
 // g1.3.85 자연 발광 이끼(아트 규칙 0-6 「룬이 스며든 자연 = 스스로 빛남」 · 시안 a02 룬 이끼 숲): 땅 자체가 빛난다.
 // 이끼가 덮인 얼룩(약 4할)은 어둡고 푸른 융단 + 그 안의 작은 빛 알갱이·이끼 결이 청록으로, 드물게 보랏빛. 0이면 꺼짐
 uniform float glow = 0.0;
@@ -82,7 +86,15 @@ void fragment() {
 	col = mix(vec3(dot(col, vec3(0.299, 0.587, 0.114))), col, saturation);
 	vec3 cc;
 	vec3 cn;
-	float ck = cover_layer(wxz, cov, cover + cover_rim * (1.0 - smoothstep(0.55, 0.95, edge)), cc, cn);
+	float ck = cover_layer(wxz, cov, cover + cover_rim * (1.0 - smoothstep(rim_lo, rim_hi, edge)), cc, cn);
+	if (bare_gravel > 0.0) {
+		// 덮개 아래 맨땅 = 다진 흙에 자갈·부서진 돌 부스러기(포장에서 떨어져 나옴), 풀 덮개 쪽으로 갈수록 성기게
+		vec3 gc;
+		vec3 gn;
+		float gk = cover_layer(wxz + vec2(17.0, 5.0), vec3(0.0, 0.0, 1.0), bare_gravel, gc, gn) * (1.0 - ck);
+		col = mix(col, gc, gk);
+		nrm = mix(nrm, gn, gk);
+	}
 	col = mix(col, cc, ck);
 	nrm = mix(nrm, cn, ck);
 	ALBEDO = col * mix(1.0 - macro, 1.0 + macro * 0.35, big) * rim;

@@ -64,12 +64,12 @@ func test_old_stash_file_migrates() -> void:
 
 
 func test_world_vault_flow() -> void:
-	var w := World.new(default_data(), 3, "field_01")
+	var w := World.new(default_data(), 3, "ash_01")
 	w.spawn_enabled = false
 	var g := w.player.growth
 	g.bag_add(_it("helm", 2, 4))
 	g.add_shards(1000)
-	w.start_talk("durgan", w.player.pos)
+	w.start_talk("vault", w.player.pos)   # 룬 금고 상자(12-23 두르간에서 뗌)
 	_eq(w.vault_do("tab", 2), "", "셋째 탭 보기")
 	check(w.stash_put(0), "맡김")
 	_eq(w.vault.items(2).size(), 1, "지금 탭에 들어감")

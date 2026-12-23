@@ -113,6 +113,12 @@ static func draw_on(ci: CanvasItem, w: World, to_screen: Callable, seen: Callabl
 				continue
 			sp = _rim(ci, sp, c, lim, size, FLAME if main else Color(0.8, 0.88, 1.0))
 		draw_glyph(ci, sp, size, int(COL[kind]) + (0 if main else 3))
+	for at in w.quests.favor_spots():   # 맡은 부탁의 할 일 자리: 작은 흰빛 점(메인의 잿불보다 약하게)
+		var fp: Vector2 = to_screen.call(at)
+		if lim > 0.0 and fp.distance_to(c) > lim - 7.0:
+			continue
+		ci.draw_circle(fp, 4.6 * k, Color(0, 0, 0, 0.75))
+		ci.draw_circle(fp, 3.2 * k, Color(0.8, 0.88, 1.0))
 	if goal == Vector2.INF:
 		return
 	# 사람이 아닌 할 일 자리(등불·쓰러진 전령): 잿불 하나
@@ -124,6 +130,19 @@ static func draw_on(ci: CanvasItem, w: World, to_screen: Callable, seen: Callabl
 	ci.draw_circle(gp, 5.6 * k, Color(0, 0, 0, 0.75))
 	ci.draw_circle(gp, 4.2 * k, FLAME)
 	ci.draw_circle(gp, 2.2 * k, Color(1.0, 0.96, 0.84))
+
+
+## 지도 위 퀘스트 표시가 차지하는 자리(이름이 그 위에 겹치지 않게 먼저 잡는다, 12-23). draw_on과 같은 거르기.
+static func map_rects(w: World, to_screen: Callable, seen: Callable, k: float) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for m in w.quests.marks():
+		var at: Vector2 = m["pos"]
+		if not bool(m["main"]) and not bool(seen.call(at)):
+			continue
+		var size := (25.0 if bool(m["main"]) else 19.0) * k
+		var sp: Vector2 = to_screen.call(at)
+		out.append(Rect2(sp - Vector2(size, size) * 0.5, Vector2(size, size)))
+	return out
 
 
 static func draw_glyph(ci: CanvasItem, at: Vector2, size: float, frame: int) -> void:

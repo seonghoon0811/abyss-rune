@@ -127,10 +127,13 @@ func setup(w: World, reveal: float) -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	line_mat = ShaderMaterial.new()
 	line_mat.shader = LINES
-	line_mat.set_shader_parameter(&"line_w", 1.4)
+	line_mat.set_shader_parameter(&"line_w", 1.1)
 	line_mat.set_shader_parameter(&"fill_a", 0.5)
 	line_mat.set_shader_parameter(&"road_a", 0.26)
 	line_mat.set_shader_parameter(&"glow_a", 0.38)
+	# 12-23 성훈 님 카드 「가 잿불 길」: 지도 선은 잿불 호박빛(Tab·M 지도와 같은 색)
+	line_mat.set_shader_parameter(&"line_col", EMBER_LINE)
+	line_mat.set_shader_parameter(&"block_col", EMBER_BLOCK)
 	_map_layer = Control.new()
 	_map_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_map_layer.size = SIZE
@@ -149,8 +152,77 @@ func setup(w: World, reveal: float) -> void:
 ## 지도 그림을 미리 만들어 둔다(불러오는 화면에서). 지도가 바뀌는 순간에는 꺼내 쓰기만 한다.
 ## 그림 = 구조만: R 갈 수 있는 곳(1), G 길(큰길 1·샛길 0.6), B 건물·막힌 곳(1), A 늘 1. 1m = RES화소.
 func prebuild(m: MapDef) -> void:
-	if _bases.has(m.id):
-		return
+	if not _bases.has(m.id):
+		_bases[m.id] = make_base(m)
+
+
+func has_base(id: String) -> bool:
+	return _bases.has(id)
+
+
+## 뒤에서 make_base로 그려 둔 그림을 넣는다.
+func adopt(id: String, base: Array) -> void:
+	_bases[id] = base
+
+
+## 큰 들판 한 장은 점마다 갈 수 있는지 재는 데만 10초가 넘어(g1.3.342), 걷기 격자처럼 tests/bake_nav.gd가 구워 둔 그림을 읽는다.
+## 지문이 다르면(지도나 격자가 바뀌었는데 안 구웠으면) 쓰지 않고 그 자리에서 그린다.
+static func baked_path(id: String) -> String:
+	return NavGrid.BAKED_DIR + id + "_mini.bin"
+
+
+## 그림을 정하는 것 전부의 지문: 걷기 격자의 지문 + 모양의 종류(길·샛길·소품) + 강 + 화소 크기.
+static func _print_of(m: MapDef, nav: NavGrid) -> int:
+	var v: Array = [1, RES, SMALL_BLOCK_M2, nav.shape_print(), nav.cell, m.bounds]
+	for list: Array in [m.areas, m.blocks]:
+		for s: MapShape in list:
+			v.append(s.look)
+	for rv in m.rivers:
+		v.append([rv["pts"], rv.get("w", 20.0)])
+	return hash(v)
+
+
+func _load_baked(m: MapDef, nav: NavGrid) -> Array:
+	if not FileAccess.file_exists(baked_path(m.id)):
+		return []
+	var f := FileAccess.open_compressed(baked_path(m.id), FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
+	if f == null or f.get_64() != _print_of(m, nav):
+		return []
+	var origin := Vector2(f.get_float(), f.get_float())
+	var w := f.get_32()
+	var h := f.get_32()
+	var px := f.get_buffer(w * h * 4)
+	if px.size() != w * h * 4:
+		return []
+	var base := Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, px)
+	return [base, origin, ImageTexture.create_from_image(base)]
+
+
+static func save_baked(m: MapDef, nav: NavGrid, base: Array) -> void:
+	var im: Image = base[0]
+	var at: Vector2 = base[1]
+	var f := FileAccess.open_compressed(baked_path(m.id), FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
+	f.store_64(_print_of(m, nav))
+	f.store_float(at.x)
+	f.store_float(at.y)
+	f.store_32(im.get_width())
+	f.store_32(im.get_height())
+	f.store_buffer(im.get_data())
+	f.close()
+
+
+func make_base(m: MapDef, nav: NavGrid = null) -> Array:
+	if nav == null and world != null:
+		nav = NavGrid.for_map(m, world.data.num("world.nav_cell"), world.data.num("world.clearance"))
+	if nav != null:
+		var got := _load_baked(m, nav)
+		if not got.is_empty():
+			return got
+	return draw_base(m, nav)
+
+
+## 그림을 처음부터 그린다. nav = 걷기 격자(없으면 갈 수 없는 곳을 지우지 않는다).
+static func draw_base(m: MapDef, nav: NavGrid) -> Array:
 	var box := m.bounds.grow(4.0)
 	var origin := box.position.floor()
 	var wpx := int(ceil(box.size.x * RES)) + 1
@@ -159,6 +231,11 @@ func prebuild(m: MapDef) -> void:
 	var base := Image.create(wpx, hpx, false, Image.FORMAT_RGBA8)
 	# 알파는 모두 1: '가 본 곳' 그림의 알파가 지도 모양에 잘리지 않아야 바깥 테두리 선이 반쪽이 되지 않는다
 	base.fill(Color(0, 0, 0, 1))
+	for rv in m.rivers:   # 강: 못 걷는데 길 칸(G)만 켠다 → 셰이더가 물빛으로 칠한다
+		var bed := MapShape.make_path(rv["pts"], float(rv.get("w", 20.0)), "water", 0.0)
+		var wp := bed.spans(origin, cell, 0.5, wpx, hpx)
+		for k in range(0, wp.size(), 3):
+			base.fill_rect(Rect2i(wp[k + 1], wp[k], wp[k + 2] - wp[k + 1] + 1, 1), Color(0.0, 1.0, 0.0, 1.0))
 	var order := m.areas.duplicate()
 	order.sort_custom(func(a: MapShape, b: MapShape) -> bool:
 		return _rank(a.look) < _rank(b.look))
@@ -179,8 +256,8 @@ func prebuild(m: MapDef) -> void:
 			for x in range(bp[k + 1], bp[k + 2] + 1):
 				if base.get_pixel(x, bp[k]).r > 0.5:
 					base.set_pixel(x, bp[k], Color(0.0, 0.0, 1.0, 1.0))
-	_carve_unreachable(m, base, origin, small)
-	_bases[m.id] = [base, origin, ImageTexture.create_from_image(base)]
+	_carve_unreachable(base, origin, small, nav)
+	return [base, origin, ImageTexture.create_from_image(base)]
 
 
 ## g1.3.100: 지도에는 '실제로 갈 수 있는 곳'만 길로 그린다(성훈 님 12-21 「미니맵엔 갈 수 있는 길처럼 보이는데 못 가」).
@@ -191,10 +268,9 @@ const REACH_PROBE: Array[Vector2] = [Vector2.ZERO, Vector2(0.5, 0), Vector2(-0.5
 	Vector2(0.36, 0.36), Vector2(-0.36, 0.36), Vector2(0.36, -0.36), Vector2(-0.36, -0.36)]
 
 
-func _carve_unreachable(m: MapDef, base: Image, origin: Vector2, small: Array[MapShape]) -> void:
-	if world == null:
+static func _carve_unreachable(base: Image, origin: Vector2, small: Array[MapShape], nav: NavGrid) -> void:
+	if nav == null:
 		return
-	var nav := NavGrid.for_map(m, world.data.num("world.nav_cell"), world.data.num("world.clearance"))
 	var cell := 1.0 / RES
 	for y in base.get_height():
 		for x in base.get_width():
@@ -410,23 +486,45 @@ func _draw_overlay() -> void:
 		if spp.distance_to(c) < lim:
 			o.draw_arc(spp, 5.0, 0.0, TAU, 18, Color(1.0, 0.8, 0.45), 2.0)
 			o.draw_circle(spp, 2.4, Color(1.0, 0.92, 0.7))
-	# 나: 앞이 뾰족한 화살촉(검은 테 + 뼈빛) + 앞쪽 옅은 빛 부채(바라보는 쪽이 한눈에)
-	var f := world.player.facing + rot
-	var fd := Vector2(cos(f), sin(f))
+	# 나(g1.3.241): 지도에서 혼자 쓰는 청록 화살촉 + 바라보는 쪽 빛 부채
+	draw_me(o, c, world.player.facing + rot, 1.0, -1.0)
+	_draw_ring(o, c)
+
+
+## 내 표시(g1.3.241 성훈 님 12-22 「내 캐릭터가 어딨는지도 잘 안 보이고」 → 12-23 카드 「가 잿불 길」로 다시 그림).
+## 청록 화살 대신 불꽃 촉: 검은 테 · 호박빛 몸 · 흰 심, 앞으로 빛 부채, 둘레에 숨 쉬는 잿불. 작은 지도·Tab·M·세계 지도가 같이 쓴다.
+## 퀘스트 잿불 점과 색이 가까우므로 모양(촉·부채)과 흰 심으로 가른다. f = 화면에서 바라보는 각도, k = 크기 배율,
+## ping = 지도를 편 뒤 지난 시간(초, 음수면 퍼지는 빛 없음).
+const ME := Color(1.0, 0.7, 0.32)
+const ME_CORE := Color(1.0, 0.98, 0.9)
+const EMBER_LINE := Color(1.0, 0.76, 0.44)    ## 지도 선(가 잿불 길)
+const EMBER_BLOCK := Color(0.5, 0.32, 0.16)
+
+
+static func draw_me(ci: CanvasItem, c: Vector2, f: float, k: float, ping: float) -> void:
+	if ping >= 0.0 and ping < 1.5:
+		for i in 2:
+			var q := ping / 1.1 - float(i) * 0.28
+			if q > 0.0 and q < 1.0:
+				ci.draw_arc(c, lerpf(14.0, 110.0, 1.0 - pow(1.0 - q, 2.5)) * k, 0.0, TAU, 72, Color(ME, (1.0 - q) * 0.75), (3.5 - q * 2.5) * k, true)
+	var fw := Vector2.from_angle(f)
+	var sd := Vector2.from_angle(f + PI * 0.5)
+	var b := 0.5 + 0.5 * sin(float(Time.get_ticks_msec()) * 0.003)
+	ci.draw_circle(c, 22.0 * k, Color(0, 0, 0, 0.28))
+	ci.draw_circle(c, (16.0 + 2.0 * b) * k, Color(ME, 0.12 + 0.06 * b))
 	var cone := PackedVector2Array([c])
-	var ccol := PackedColorArray([Color(1.0, 0.9, 0.7, 0.2)])
-	for k in 9:
-		var a := f - 0.5 + float(k) / 8.0
-		cone.append(c + Vector2(cos(a), sin(a)) * 30.0)
-		ccol.append(Color(1.0, 0.9, 0.7, 0.0))
-	o.draw_polygon(cone, ccol)
-	var tip := c + fd * 8.5
-	var l := c + Vector2(cos(f + 2.5), sin(f + 2.5)) * 6.5
-	var r2 := c + Vector2(cos(f - 2.5), sin(f - 2.5)) * 6.5
-	var back := c - fd * 2.5
-	o.draw_colored_polygon(PackedVector2Array([tip + fd * 1.5, l + (l - c).normalized() * 1.5, back - fd * 1.2, r2 + (r2 - c).normalized() * 1.5]),
-		Color(0, 0, 0, 0.75))
-	o.draw_colored_polygon(PackedVector2Array([tip, l, back, r2]), Color(1.0, 0.95, 0.85))
+	var ccol := PackedColorArray([Color(ME, 0.5)])
+	for i in 11:
+		var a := f - 0.5 + 1.0 * float(i) / 10.0
+		cone.append(c + Vector2.from_angle(a) * 44.0 * k)
+		ccol.append(Color(ME, 0.0))
+	ci.draw_polygon(cone, ccol)
+	ci.draw_colored_polygon(PackedVector2Array([c + fw * 19.0 * k, c + sd * 9.0 * k - fw * 7.0 * k, c - fw * 2.5 * k, c - sd * 9.0 * k - fw * 7.0 * k]), Color(0.12, 0.05, 0.0, 0.95))
+	ci.draw_colored_polygon(PackedVector2Array([c + fw * 16.0 * k, c + sd * 6.8 * k - fw * 5.5 * k, c - fw * 1.0 * k, c - sd * 6.8 * k - fw * 5.5 * k]), ME)
+	ci.draw_colored_polygon(PackedVector2Array([c + fw * 12.0 * k, c + sd * 3.4 * k - fw * 2.5 * k, c + fw * 2.0 * k, c - sd * 3.4 * k - fw * 2.5 * k]), ME_CORE)
+
+
+func _draw_ring(o: Control, c: Vector2) -> void:
 	# 쇠 고리(안쪽 그늘 포함) + 큰 지도 키
 	o.draw_texture_rect(UiKit.RING, Rect2(Vector2.ZERO, SIZE), false)
 	UiKit.draw_keycap(o, c + Vector2(-RADIUS * 0.74, RADIUS * 0.74), "Tab", 10)

@@ -25,7 +25,7 @@ func test_bank_files_exist() -> void:
 			files += 1
 			check(ResourceLoader.exists(f), "파일 %s" % f)
 	check(files >= 1500, "파일 1,500개 이상(%d)" % files)
-	sd.queue_free()
+	sd.free()
 
 
 ## 보스 기술마다 고유 소리(balance boss.moves 전부).
@@ -38,7 +38,7 @@ func test_every_boss_move_has_sound() -> void:
 		if mv.begins_with("_"):
 			continue
 		check(sd.has_sound("boss/move_" + mv), "보스 기술 %s 소리" % mv)
-	sd.queue_free()
+	sd.free()
 
 
 ## 적 종류마다 목소리 다섯 가지(발견·평소·공격·아픔·죽음)와 공격 소리.
@@ -51,7 +51,7 @@ func test_every_enemy_kind_has_voice() -> void:
 			continue
 		for v: String in ["vo_spot", "vo_idle", "vo_attack", "vo_hurt", "vo_death", "attack"]:
 			check(sd.has_sound("enemy/%s/%s" % [SoundDirector.voice_kind(kind), v]), "적 %s %s" % [kind, v])
-	sd.queue_free()
+	sd.free()
 
 
 ## 직업 셋 × 목소리·대시, 바닥 7 × 걷기·뛰기.
@@ -64,7 +64,7 @@ func test_hero_sets() -> void:
 	for surf: String in ["ash", "grass", "stone", "gravel", "wood", "ancient", "crystal"]:
 		for m: String in ["walk", "run"]:
 			check(sd.has_sound("hero/step_%s_%s" % [surf, m]), "발소리 %s %s" % [surf, m])
-	sd.queue_free()
+	sd.free()
 
 
 ## 소식을 흘려 넣어 없는 이름을 부르지 않는지(상호작용·시설·적 새 동작·보스 기술 전부).
@@ -139,7 +139,7 @@ func test_events_call_known_sounds() -> void:
 	sd.on_events(ev)
 	check(sd.missing.is_empty(), "없는 소리 이름을 부르지 않는다 %s" % [sd.missing.keys()])
 	check(sd.played.size() >= 20, "소식에 소리가 났다(%d가지)" % sd.played.size())
-	sd.queue_free()
+	sd.free()
 
 
 ## g1.3.193: 몸 기술마다 제 소리 — 칸 키가 아니라 끼운 기술 id로 고르므로 어느 칸(여기선 Q)에 끼워도 그 기술 소리가 난다.
@@ -181,6 +181,7 @@ func test_every_art_plays_its_own_sounds() -> void:
 		for id: String in want[cid]:
 			var d := default_data()
 			d.class_id = cid
+			World.release_made()   # 앞 기술의 세계를 놓는다(기술마다 따로 지어 백 곳이 넘게 쌓였다)
 			var w := World.new(d, 1, "test_open")
 			w.player.rune_regen = 0.0
 			w.player.rune = w.player.rune_max
@@ -205,7 +206,7 @@ func test_every_art_plays_its_own_sounds() -> void:
 				check(sd.played.has(s), "%s.%s → %s" % [cid, id, s])
 			var miss: Array = sd.missing.keys().filter(func(k: Variant) -> bool: return not str(k).begins_with("enemy/dummy/"))   # 시험용 허수아비는 울음이 없음
 			check(miss.is_empty(), "%s.%s 없는 소리 이름 없음 %s" % [cid, id, miss])
-			sd.queue_free()
+			sd.free()
 
 
 ## 다른 가지에서 들어올 몬스터·탄·나는 적도 소리가 갖춰져 있는지(director 표 기준).
@@ -233,7 +234,7 @@ func test_director_tables_have_sounds() -> void:
 	for id: String in ["amb/bed/abyss_sand", "amb/bed/abyss_quiet", "music/abyss_vista", "music/sting_abyss_still", "emit/abyss_window",
 			"world/abyss_window_off", "hero/breath_take", "hero/breath_take_big", "hero/breath_full", "hero/breath_refill"]:
 		check(sd.has_sound(id), id)
-	sd.queue_free()
+	sd.free()
 
 
 ## 적 장판 스레드 g1.3.225 닿는 길(하늘·땅속·늦게 터짐·벽): 예고와 박힘 소리가 모두 있고, 하늘 공격의 떨어지는 소리는
@@ -256,7 +257,7 @@ func test_reach_sounds() -> void:
 	for mv: String in moves:
 		if not mv.begins_with("_"):
 			check(sd.has_sound("boss/move_" + mv), "보스 기술 " + mv)
-	sd.queue_free()
+	sd.free()
 
 
 ## 수도원(PR #15) 보스 오르엔·네임드 13명 기술 — 그 가지가 합쳐지면 balance boss.moves·named.moves로 들어온다(g1.3.196).
@@ -275,7 +276,7 @@ func test_abbey_moves_and_rune_tell_have_sounds() -> void:
 	check(sd.has_sound("tell/rune_hold") and sd.has_sound("tell/rune_cut"), "적 룬 예고")
 	for k: String in SoundDirector.RUNE_TELL:
 		check(SoundDirector.MATERIAL.has(k), "룬 예고 적 " + k)
-	sd.queue_free()
+	sd.free()
 
 
 ## 적 룬 예고: 준비 동작에 들어서면 울리고, windup × RUNE_CUT에서 끊긴다(끊긴 뒤가 피할 때).
@@ -287,7 +288,7 @@ func test_rune_tell_cuts_at_lock() -> void:
 	var sd := _director(w)
 	check(not w.enemies.is_empty(), "적이 있다")
 	if w.enemies.is_empty():
-		sd.queue_free()
+		sd.free()
 		return
 	var en: Enemy = w.enemies[0]
 	en.kind = "brute"
@@ -313,7 +314,7 @@ func test_rune_tell_cuts_at_lock() -> void:
 	check(on_at >= 0.0 and on_at < 0.05, "준비에 들어서자 룬 음이 남(%.3f)" % on_at)
 	check(absf(off_at - 0.95 * SoundDirector.RUNE_CUT) < 0.04, "몸 방향이 굳는 순간 끊김(%.3f)" % off_at)
 	check(int(sd.played.get("tell/rune_cut", 0)) == 1, "끊기는 딸깍 한 번")
-	sd.queue_free()
+	sd.free()
 
 
 ## 자주 나는 소리(g1.3.235): 섞은 주머니 — 한 바퀴(파일 수만큼) 안에서는 같은 파일이 두 번 안 나오고,
@@ -333,4 +334,4 @@ func test_frequent_sounds_do_not_repeat() -> void:
 				check(f != prev, "%s 바로 되풀이" % id)
 				seen[f] = true
 				prev = f
-	sd.queue_free()
+	sd.free()

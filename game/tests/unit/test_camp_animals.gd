@@ -25,9 +25,9 @@ func _run(an: CampAnimal, hero: Vector3, sec: float) -> void:
 
 
 func test_field_animals() -> void:
-	var f := default_data().map("field_01")
+	var f := default_data().map("ash_01")
 	var kinds := {}
-	for pr: Dictionary in f.props:
+	for pr: Dictionary in f.props + default_data().map("ash_02").props:
 		if str(pr["m"]) != "animal":
 			continue
 		var k := str(pr.get("kind", ""))

@@ -3,7 +3,7 @@ extends TestCase
 
 
 func _world() -> World:
-	var w := World.new(default_data(), 3, "field_01")
+	var w := World.new(default_data(), 3, "ash_01")
 	w.spawn_enabled = false
 	w.enemies.clear()
 	return w
@@ -12,6 +12,11 @@ func _world() -> World:
 func _item(w: World, grade: int, slot: String, sd: int) -> Dictionary:
 	var rng := Rng.new(31 + grade + sd * 7)
 	return Gear.roll_item(w.data.balance["gear"], 20 + sd, "named", rng, w.player.class_id, w.data.balance["classes"], 800 + sd, grade, slot, grade)
+
+
+func test_bag_is_sixty() -> void:
+	var w := _world()
+	check(w.player.growth.bag_size() == 60, "짐 60칸: %d" % w.player.growth.bag_size())
 
 
 func test_sort_move_lock() -> void:

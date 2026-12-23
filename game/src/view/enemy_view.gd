@@ -105,6 +105,7 @@ var _air := 0.0               ## 보스 도약 높이(화면, 규칙 air를 부�
 var _move_n := -1             ## 동작을 건 기술 번호(g1.3.110)
 var _anim_i := 0              ## 기술 동작 목록에서 다음에 걸 칸
 var _groggy_t := 0.0
+var _fires: Node3D = null      ## 머리 위 신호 불빛(g1.3.353)
 var _note: Label3D            ## 띄어쓰기에서만 줄을 바꾼다(Label3D의 자동 줄 바꿈은 한글 낱말 가운데를 자른다).
 func _wrap(text: String) -> String:
 	var out := ""
@@ -213,7 +214,7 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 	if e.crew >= 0:
 		model.add_tool(0.55)
 	if str(cfg.get("relic", "")) != "":
-		model.add_relic(str(cfg["relic"]))   # 네임드마다 지닌 물건(g1.3.210)
+		model.add_relic(str(cfg["relic"]), cfg.get("relic_fit", []))   # 네임드마다 지닌 물건(g1.3.210)
 	if _fly > 0.0:
 		_add_ground_shadow(float(cfg.get("radius", 0.4)) * 2.2)
 	if cfg.has("aura"):
@@ -257,13 +258,13 @@ func render(alpha: float, delta: float, dist: float, cam_basis: Basis) -> void:
 			model.relic.visible = true
 	var e := enemy
 	var near := dist < SHOW_DIST
-	visible = near and (e.grand() or e.state != Enemy.State.DEAD or e.loose or _dead_t < PETRIFY_TIME + CRUMBLE_TIME + FREEZE_AT)
+	visible = near and not e.gone and (e.grand() or e.state != Enemy.State.DEAD or e.loose or _dead_t < PETRIFY_TIME + CRUMBLE_TIME + FREEZE_AT)
 	model.anim.active = visible
 	if not visible:
 		_placed = false
 		return
 	var p := e.interp_pos(alpha)
-	_air = lerpf(_air, e.air, 1.0 - exp(-delta * 55.0)) if e.air > 0.0 or _air > 0.01 else 0.0
+	_air = lerpf(_air, e.air, 1.0 - exp(-delta * 55.0)) if e.air != 0.0 or _air > 0.01 else 0.0
 	# 규칙의 몸은 한 칸 만에 제 속도로 걷고 서고 밀린다 → 그림은 몇 프레임에 걸쳐 따라붙는다(g1.3.194). 멀리 옮겨지면(점멸·되살아남) 바로.
 	if not _placed or Vector2(_follow.pos.x, _follow.pos.z).distance_squared_to(p) > 9.0:
 		_placed = true
@@ -397,6 +398,8 @@ func _drive_anim(delta: float) -> void:
 	model.foe_gait = 0.0
 	model.set_speed(0.0)
 	match e.state:
+		_ when e.duty == "cower" and e.state != Enemy.State.DEAD:   # 담이 우는 소리에 엎드린다(외성 보루)
+			model.play("crouch" if not _beastly else "b_pant", 0.2, 1.0)
 		Enemy.State.IDLE when e.crew >= 0:
 			_drive_crew(e, entered)
 		Enemy.State.IDLE, Enemy.State.CHASE, Enemy.State.RETURN when e.manner != null:
@@ -438,6 +441,10 @@ func _drive_anim(delta: float) -> void:
 			if e.daze_why == "relay":   # 교대: 휘청이지 않고 문짝을 내리고 선다(g1.3.231)
 				if entered:
 					model.play("crouch", 0.45, 0.6)
+				return
+			if e.daze_why == "bell":   # 묘소의 종: 고개를 숙이고 멈춰 선다(g1.3.336)
+				if entered:
+					model.play("crouch" if not _beastly else "b_pant", 0.3, 0.5)
 				return
 			if e.daze_why == "wedge":   # 담에 박힌 문짝을 빼느라 버틴다
 				if entered:
@@ -746,7 +753,7 @@ func _build_bar() -> void:
 		_name.text = enemy.name
 		_name.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		_name.no_depth_test = true
-		_name.pixel_size = 0.006
+		_name.pixel_size = 0.006 * CameraRig.text_k
 		_name.font_size = 40
 		_name.outline_size = 10
 		_name.outline_modulate = Color(0.04, 0.03, 0.03, 0.85)
@@ -764,7 +771,7 @@ func bark(text: String, col: Color, whisper: bool) -> void:
 		_bark.font = UiKit.serif()
 		_bark.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		_bark.no_depth_test = true
-		_bark.pixel_size = 0.0055
+		_bark.pixel_size = 0.0055 * CameraRig.text_k
 		_bark.font_size = 34
 		_bark.outline_size = 12
 		_bark.outline_modulate = Color(0.03, 0.02, 0.02, 0.9)
@@ -781,6 +788,11 @@ func bark(text: String, col: Color, whisper: bool) -> void:
 	_bark.visible = true
 
 
+## 떠 있는 대사의 아래 끝(없으면 INF). 머리 위에 다른 것을 띄우는 보스가 겹치지 않게 본다(거상의 다음 할 일).
+func bark_foot() -> Vector3:
+	return _bark.global_position if _bark != null and _bark.visible else Vector3.INF
+
+
 ## 상태 알림(무력화 · 문짝이 박혔다): 대사와 다른 줄 — 막대 밑에 짧게 떠올랐다 사라진다(g1.3.231, 말과 겹쳐 지우던 것).
 func note(text: String, col: Color) -> void:
 	if _note == null:
@@ -788,7 +800,7 @@ func note(text: String, col: Color) -> void:
 		_note.font = UiKit.serif()
 		_note.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		_note.no_depth_test = true
-		_note.pixel_size = 0.0062
+		_note.pixel_size = 0.0062 * CameraRig.text_k
 		_note.font_size = 40
 		_note.outline_size = 14
 		_note.outline_modulate = Color(0.03, 0.02, 0.02, 0.92)
@@ -798,6 +810,26 @@ func note(text: String, col: Color) -> void:
 	_note.modulate = col
 	_note_t = 1.7
 	_note.visible = true
+
+
+## 봉화지기의 불빛: 머리 위에 불 n개가 하나씩 차례로 켜진다(색이 아니라 수로 읽는다).
+func signal_fires(n: int, t: float) -> void:
+	if is_instance_valid(_fires):
+		_fires.queue_free()
+	_fires = Node3D.new()
+	_fires.position = Vector3(0, enemy.height * scale_k + 2.05, 0)   # 이름과 두 줄 대사 위
+	add_child(_fires)
+	for i in n:
+		var f := FireFx.flame(Vector3.ZERO, 0.2, 0.95, "ember", "torch")
+		f.position.x = (float(i) - float(n - 1) * 0.5) * 0.85
+		_fires.add_child(f)
+		f.scale = Vector3.ONE * 0.01
+		var tw := f.create_tween()
+		tw.tween_interval(0.14 * i)
+		tw.tween_property(f, "scale", Vector3.ONE, 0.16)
+	var end := _fires.create_tween()
+	end.tween_interval(t)
+	end.tween_callback(_fires.queue_free)
 
 
 ## 단계가 바뀜: 드랄은 셋째 단계에서 문짝을 세워 두고 싸운다 → 팔의 문짝을 끈다(문짝 마디 = tools/assets/split_gate.py).
@@ -827,9 +859,12 @@ func _update_bar(cam_basis: Basis, delta: float) -> void:
 		_note.modulate.a = clampf(_note_t / 0.5, 0.0, 1.0)
 		_note.visible = _note_t > 0.0
 	var bark_low := false
+	if is_instance_valid(_fires):   # 몸이 돌아도 불빛 줄은 늘 화면 가로로 서서 수가 읽힌다
+		_fires.global_basis = Basis(Vector3.UP, atan2(-cam_basis.x.z, cam_basis.x.x))
 	if _bark != null and _bark.visible:
 		_bark_t -= delta
-		_bark.position = Vector3(0, e.height * scale_k + 1.2, 0)   # g1.3.168: 이름과 한 줄 띄움(지적 13)
+		# g1.3.168: 이름과 한 줄 띄움(지적 13). 하늘로 솟은 동안엔 말은 땅 위에 남는다(카메라 코앞까지 따라 올라가 화면을 덮었다)
+		_bark.position = Vector3(0, e.height * scale_k + 1.2 * CameraRig.text_k - maxf(e.air, 0.0), 0)
 		bark_low = _keep_bark_in(cam_basis)
 		_bark.modulate.a = clampf(_bark_t / 0.6, 0.0, 1.0) * minf(1.0, (_bark_len - _bark_t) / 0.2 + 0.2)
 		if _bark_t <= 0.0:
@@ -841,10 +876,10 @@ func _update_bar(cam_basis: Basis, delta: float) -> void:
 	_bar.visible = show
 	if _name != null:
 		_name.visible = alive and over and not bark_low   # 대사가 내려와 앉은 동안엔 이름과 겹치지 않게
-		_name.position = Vector3(0, e.height * scale_k + 0.68, 0)
+		_name.position = Vector3(0, e.height * scale_k + 0.68 * CameraRig.text_k, 0)
 	if not show:
 		return
-	_bar.global_basis = cam_basis
+	_bar.global_basis = cam_basis.scaled_local(Vector3(1.0, CameraRig.text_k, 1.0))   # 굵기만 화면에서 같은 크기로
 	_bar.global_position = global_position + Vector3(0, e.height * scale_k + 0.35, 0)
 	_bar_k = lerpf(_bar_k, k, 1.0 - exp(-delta / 0.05))   # 툭 줄지 않고 빠르게 미끄러진다
 	_bar_fill.scale = Vector3(maxf(_bar_k, 0.001), 1, 1)

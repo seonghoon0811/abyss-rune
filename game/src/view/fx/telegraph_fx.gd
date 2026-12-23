@@ -142,6 +142,12 @@ func order(owner: int, o: Dictionary, life: float) -> void:
 		reach = float(o["length"])
 	show_area(owner, Vector3(c.x, 0.0, c.y), o["dir"], shape, reach, float(o.get("r0", 0.0)) if shape == "ring" else 0.0,
 		float(o.get("angle", 360.0)), float(o.get("width", 1.0)), life, float(o.get("linger", 0.0)), matter)
+	if o.has("safe"):     # 켜진 등 곁은 비워 그린다. 목록은 규칙이 고쳐 쓰므로 뛰는 동안에도 따라간다
+		var lit := _slots[posmod(_next - 1, POOL)]
+		lit["safe"] = o["safe"]
+		lit["safe_r"] = float(o["safe_r"])
+		(lit["mat"] as ShaderMaterial).set_shader_parameter(&"calm", 0.4)
+		_push(lit)
 	if o.has("fuse"):     # 던진 것이 박힌 뒤에야 그 자리에 뜬다(날아오는 동안 바닥이 원으로 덮이지 않게)
 		var s := _slots[posmod(_next - 1, POOL)]
 		s["t"] = -float(o["land"])
@@ -209,6 +215,8 @@ func show_area(owner: int, at: Vector3, dir: Vector2, shape: String, reach: floa
 	m.set_shader_parameter(&"calm", 1.0)
 	m.set_shader_parameter(&"swept", -1000.0)
 	s["sweep"] = 0.0
+	s.erase("safe")
+	m.set_shader_parameter(&"safe_n", 0)
 	s["on"] = true
 	s["t"] = 0.0
 	s["life"] = maxf(life, 0.05)
@@ -320,6 +328,13 @@ func _push(s: Dictionary) -> void:
 	m.set_shader_parameter(&"hold", clampf((t - life) / 0.12, 0.0, 1.0) if linger > 0.0 else 0.0)
 	m.set_shader_parameter(&"beat", s["beat"])
 	m.set_shader_parameter(&"after", clampf((t - stop) / AFTER_T, 0.0, 1.0))
+	if s.has("safe") and t <= life:
+		var spots := PackedVector3Array()
+		for p: Vector2 in s["safe"]:
+			var q := (p - (s["center"] as Vector2)).rotated(-(s["dir"] as Vector2).angle())
+			spots.append(Vector3(q.x, q.y, float(s["safe_r"])))
+		m.set_shader_parameter(&"safe", spots)
+		m.set_shader_parameter(&"safe_n", mini(spots.size(), 8))
 	if float(s["sweep"]) > 0.0 and t > life:
 		m.set_shader_parameter(&"swept", (t - life) * float(s["sweep"]))
 

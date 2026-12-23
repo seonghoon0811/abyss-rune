@@ -158,6 +158,33 @@ static func is_integrated() -> bool:
 		and RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU
 
 
+## 이 PC에 꽂힌 그래픽 장치 이름들(윈도우, 약 1초 걸리니 옆 실에서). 엔진은 별도 카드가 보이면 스스로 그쪽을 고르므로,
+## 내장으로 켜졌는데 여기에 별도 카드가 있으면 드라이버나 윈도우 설정 탓이다 → 끊김 기록 머리에 적고 화면으로 알린다.
+static func installed_adapters() -> PackedStringArray:
+	var out: Array = []
+	if OS.get_name() == "Windows":
+		OS.execute("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command",
+			"Get-CimInstance Win32_VideoController | Where-Object { $_.Status -eq 'OK' } | ForEach-Object { $_.Name }"], out)
+	return parse_adapters(str(out[0]) if not out.is_empty() else "")
+
+
+static func parse_adapters(text: String) -> PackedStringArray:
+	var got := PackedStringArray()
+	for line in text.split("\n", false):
+		if line.strip_edges() != "":
+			got.append(line.strip_edges())
+	return got
+
+
+## 이름들 가운데 별도 그래픽카드("" = 없음).
+static func better_card(names: PackedStringArray) -> String:
+	for n in names:
+		for k: String in ["GeForce", "Quadro", "RTX", "GTX", "Radeon RX", "Radeon Pro", "Intel(R) Arc"]:
+			if n.contains(k):
+				return n
+	return ""
+
+
 ## 장치 이름을 짧게: "ANGLE (NVIDIA, NVIDIA GeForce GTX 1660 SUPER Direct3D11 vs_5_0 ps_5_0, D3D11)" → "NVIDIA GeForce GTX 1660 SUPER"
 static func short_adapter(adapter_name: String) -> String:
 	var a := adapter_name
@@ -253,7 +280,7 @@ func apply(viewport: Viewport, sun: DirectionalLight3D, env: Environment) -> voi
 	sun.shadow_normal_bias = float(FP_NORMAL_BIAS[level]) if fp else 2.0
 	if mode >= 0:
 		sun.directional_shadow_mode = mode as DirectionalLight3D.ShadowMode
-		sun.directional_shadow_max_distance = float(p[1])
+		sun.directional_shadow_max_distance = float(p[1]) * CameraRig.text_k
 		sun.directional_shadow_blend_splits = false
 
 

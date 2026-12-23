@@ -9,6 +9,8 @@ extends CanvasLayer
 const ZONE_NOTICE_K := 0.125   ## 알림 띠 윗변 = 화면 높이 × 이 값(900이면 112 — 대상 띠 아래, 야영지 화톳불 말풍선 위)
 const NOTICE_TIME := 2.6
 
+var _horn_told := 0                   ## 교대 나팔을 몇 번 알렸나
+var _bell_told := 0                   ## 묘소의 큰 종을 몇 번 알렸나
 var _version := ""
 var _banner_queue: Array = []   ## [글, 순위] — 떠 있는 띠가 끝나면 차례로(겹쳐 덮지 않음)
 var _fps_mode := 0       ## 0 = 한 줄(흐림), 1 = 자세히(시간 나눔·장치 전체 이름), 2 = 숨김
@@ -432,17 +434,25 @@ func on_events(list: Array[Dictionary]) -> void:
 				if _banner_pri == 0:   # 앞 지도 이름이 아직 떠 있으면 바로 걷는다(새 지도에 앞 지도 이름이 뜨던 것, g1.3.267)
 					_banner_t = 0.0
 					_banner_queue = _banner_queue.filter(func(q: Array) -> bool: return int(q[1]) != 0)
-				show_banner(str(e["name"]))
-				_set_zone(str(e["name"]))
+				# 큰 제목 = 지금 선 곳의 이름, 그곳을 품은 지역 이름은 밑줄로. 지역 이름을 크게 띄우니 늦불 마을 한가운데에
+				# 「잿빛 들판」이라고 떴다(성훈 님 12-22 「들판이라 해놓고 어딜 봐서 이게 들판이야」).
+				var here := str(e["name"])
+				if _world != null:
+					here = str(_world.map.zone_at(_world.player.pos).get("name", here))
+				show_banner(here)
+				_set_zone(here)
 				# g1.3.117 성훈 님 12-21 「이렇게 길게 표기되어 있는데 너무 별로」: 들어갈 때는 참고작처럼 이름(띠) + 짧은 한 줄
 				# (깊이 · 권장 레벨)만. 어떤 곳인지 긴 설명은 세계 지도(M) 정보 패널로 옮김.
 				var depth := str(e.get("depth", ""))
 				var lv := world_map.level_of(str(e.get("id", _world.map.id if _world != null else "")))
 				var parts: PackedStringArray = []
+				if here != str(e["name"]):
+					parts.append(str(e["name"]))
 				if depth != "":
 					parts.append(depth)
-				if lv != "":
-					parts.append("Lv " + lv)
+				if lv != "" and _world != null:
+					var zr := _world.thr.place_lv(_world.map.id, _world.player.pos)   # 지도 전체가 아니라 지금 선 곳의 레벨(g1.3.240)
+					parts.append("Lv %d" % zr.x if zr.x == zr.y else "Lv %d~%d" % [zr.x, zr.y])
 				if not parts.is_empty():
 					_about.text = "  ·  ".join(parts)
 					_about_said = false
@@ -477,7 +487,7 @@ func on_events(list: Array[Dictionary]) -> void:
 					_fade_zone_banner()
 				_set_zone(str(e["name"]))
 				if int(e.get("hold_left", -1)) > 0:
-					_say("사슬 약탈단 거점 · 무리를 모두 쓰러뜨리면 되찾는다 · 남은 무리 %d" % int(e["hold_left"]))
+					_say("%s · 무리를 모두 쓰러뜨리면 되찾는다 · 남은 무리 %d" % [str(e["name"]), int(e["hold_left"])])
 			&"record_read":
 				_rec_title.text = "%s · %s" % [str(e["title"]), str(e["place"])]
 				# 어절 단위로 직접 줄바꿈(엔진 줄바꿈은 한글 글자 사이에서도 끊음 — "두 배\n로")
@@ -506,6 +516,27 @@ func on_events(list: Array[Dictionary]) -> void:
 				show_banner(str(e["name"]), 1)
 			&"relay_lit":
 				_say("계단 앞 룬이 켜졌다 · 교대 시각이다")
+			&"bell_warn":
+				if str(e["room"]) != "" and _bell_told < 2:   # 처음 두 번만 말하고, 그 뒤엔 빛과 소리로 안다
+					_say("관의 새김이 켜졌다 · 곧 큰 종이 울린다")
+			&"bell_big":
+				if _bell_told < 2:
+					_bell_told += 1
+					show_banner("큰 종이 울린다", 1)
+			&"watch_horn":
+				if _horn_told < 2:   # 처음 두 번만 말한다
+					_horn_told += 1
+					show_banner("교대 나팔이 울린다", 1)
+					_say("교대 문이 열렸다")
+			&"watch_called":
+				_say("나팔 소리에 막사에서 %d명이 나온다" % int(e["n"]))
+			&"watch_tangle":
+				if int(e["n"]) > 0:
+					_say("두 나팔이 엇갈려 행렬이 멈춰 섰다")
+			&"watch_truce":
+				_say("담 위의 병사들이 봉화를 본다 · 한동안 먼저 덤비지 않는다")
+			&"crypt_quiet":
+				_say("%s · 이 방의 관이 모두 비었다" % str(e["name"]))
 			&"horde_start":
 				show_banner(str(e["name"]), 2)
 				if str(e["say"]) != "":
@@ -547,8 +578,12 @@ func on_events(list: Array[Dictionary]) -> void:
 				_say("짐이 가득 찼다")
 			&"gear_denied":
 				_say(str(e.get("why", "낄 수 없다")))
-			&"stash_changed", &"vault_changed":   # 금고 탭 줄의 칸 수를 새로
-				if talk.visible and talk.mode() == "stash":
+			&"stash_changed", &"vault_changed", &"bought":   # 금고 탭 줄의 칸 수·되사기 줄을 새로
+				if talk.visible and talk.mode() in ["stash", "shop"]:
+					talk._rebuild()
+			&"sold":
+				_say("「%s」 팔았다 · 빛 조각 +%d" % [str(e.get("name", "")), int(e.get("price", 0))])
+				if talk.visible and talk.mode() == "shop":
 					talk._rebuild()
 			&"recall_cancelled":
 				_say("귀환이 끊겼다")
@@ -571,8 +606,25 @@ func on_events(list: Array[Dictionary]) -> void:
 				_say("%s · 곁을 지키는 무리가 아직 있다 · 남은 적 %d" % [str(e["name"]), int(e["left"])])
 			&"locked":
 				_say(str(e["text"]))
+			&"threshold_exit":   # 레벨 문턱(g1.3.240): 왜 막혔는지 + 언제 열리는지
+				if int(e["state"]) == Threshold.CLOSED:
+					show_banner("닫힌 길 · %s" % str(e["name"]), 1)
+					_say("%s\n안쪽 적 레벨 %d~%d · 레벨 %d부터 들어갈 수 있다" % [str(e["why"]), int(e["lo"]), int(e["hi"]), int(e["open_lv"])])
+				else:
+					show_banner("위험한 길 · %s" % str(e["name"]), 1)
+					_say("%s\n안쪽 적 레벨 %d~%d, 나보다 %d 높다 · 한 번 더 누르면 들어간다" % [str(e["why"]), int(e["lo"]), int(e["hi"]), int(e["gap"])])
+			&"threshold_zone":
+				if int(e["state"]) == Threshold.CLOSED:
+					show_banner("어둠이 밀어낸다 · %s" % str(e["name"]), 1)
+					_say("등불이 바닥까지 눕는다. 더 들어갈 수 없다\n이곳 적 레벨 %d~%d · 레벨 %d부터 들어갈 수 있다" % [int(e["lo"]), int(e["hi"]), int(e["open_lv"])])
+				else:
+					show_banner("위험한 곳 · %s" % str(e["name"]), 1)
+					_say("등불이 줄어든다. 이곳의 어둠이 내 빛보다 깊다\n이곳 적 레벨 %d~%d, 나보다 %d 높다" % [int(e["lo"]), int(e["hi"]), int(e["gap"])])
 			&"door_opened":
-				_say("%s · 이제 이 길로 드나들 수 있다" % str(e["name"]) if str(e["kind"]) == "back" else "%s · 룬 장막이 걷혔다" % str(e["name"]))
+				if str(e.get("say", "")) != "":
+					_say(str(e["say"]))
+				else:
+					_say("%s · 이제 이 길로 드나들 수 있다" % str(e["name"]) if str(e["kind"]) == "back" else "%s · 룬 장막이 걷혔다" % str(e["name"]))
 			&"interact_none":
 				_say("곁에 살필 것이 없다")
 			&"settle_entered":
@@ -775,6 +827,14 @@ func _say(text: String) -> void:
 
 func _set_zone(text: String) -> void:
 	_zone.text = text
+	# 구역 이름 옆 적 레벨(g1.3.240). 거점처럼 적이 없는 곳(1~1)은 이름만
+	if _world != null and not GameData.zone_levels().get(_world.map.id, {}).is_empty():
+		var r := _world.thr.place_lv(_world.map.id, _world.player.pos)
+		if r.y > 1:
+			_zone.text = "%s  Lv %d~%d" % [text, r.x, r.y]
+			_zone.add_theme_color_override("font_color", TargetFrame.gap_color(r.x - _world.player.level).lerp(Color(0.9, 0.8, 0.6), 0.35))
+		else:
+			_zone.add_theme_color_override("font_color", Color(0.9, 0.8, 0.6))
 	_zone_flash = 1.0
 
 
@@ -862,12 +922,22 @@ func set_adapter(full_name: String) -> void:
 		_warn.visible = true
 
 
+## 별도 그래픽카드가 있는데 내장 그래픽으로 켜졌을 때(25초 뒤 사라짐).
+func warn_card(card: String) -> void:
+	_warn.text = "그래픽카드 %s 대신 내장 그래픽으로 켜졌습니다\n윈도우 설정 › 시스템 › 디스플레이 › 그래픽 › AbyssRune › 고성능, 모니터 선은 그래픽카드 쪽에 꽂기" % card
+	_warn.visible = true
+	get_tree().create_timer(25.0, true).timeout.connect(func() -> void: _warn.visible = false)
+
+
 ## 쓰러짐 화면 + 낮은 체력 그늘.
 func _tick_vitals(delta: float) -> void:
 	var pl := _world.player
 	var down := pl.act == Player.Act.DOWN
-	_down.color.a = move_toward(_down.color.a, 0.55 if down else 0.0, delta * 1.5)
-	_down_label.visible = down
+	var dark := 0.55 if down else 0.0
+	if _world.tale.held:   # 야영지 서쪽 문 앞에서 쓰러짐: 불가에서 깨어날 때까지(g1.3.366)
+		dark = 1.0 if _world.tale.black else 0.25
+	_down.color.a = move_toward(_down.color.a, dark, delta * 1.5)
+	_down_label.visible = down and not _world.tale.held
 	if down:
 		var left := maxf(World.REVIVE_TIME - pl.down_t, 0.0)
 		_down_label.text = "쓰러짐 · 귀환 등불 %d" % ceili(left)
@@ -918,15 +988,18 @@ func tick(delta: float) -> void:
 	craft.tick(delta)
 	# 두르간 「보관함」: 왼쪽 보관함 + 오른쪽 짐(디아블로4 보관함 자리). 짐 칸 누름 = 맡기기
 	var stashing := talk.visible and talk.mode() == "stash"
-	if stashing and window.mode != "bag":
+	var selling := talk.visible and talk.mode() == "shop"   # 행상인: 짐 칸 누름 = 팔기(12-22)
+	if (stashing or selling) and window.mode != "bag":
 		window.open("bag")
 		window.bag_tab = "gear"
-	elif not stashing and window.stash_open and window.mode == "bag":
+	elif not stashing and not selling and (window.stash_open or window.sell_open) and window.mode == "bag":
 		window.close()
 	window.stash_open = stashing
+	window.sell_open = selling
 	dock.active = {"char": window.mode == "char", "bag": window.mode == "bag", "skills": window.mode == "skills",
 		"map": world_map.visible, "menu": menu.visible, "class": class_select.visible}
 	dock.queue_redraw()
+	dock.visible = not _world.tale.black
 	minimap.visible = not world_map.visible and not window.is_right()   # 큰 지도·오른쪽 창을 펴면 작은 지도는 접는다
 	target.visible = not world_map.visible and not menu.visible and not class_select.visible and not slots.visible
 	_zone.visible = minimap.visible
@@ -946,7 +1019,18 @@ func tick(delta: float) -> void:
 	_tick_vitals(delta)
 	_taint_pulse = maxf(_taint_pulse - delta * 1.6, 0.0)
 	var tk := _world.taint if _world != null else 0.0
-	_taint_vig.modulate.a = clampf(tk * tk * 0.85 + _taint_pulse * 0.35 * tk, 0.0, 1.0)
+	var ta := clampf(tk * tk * 0.85 + _taint_pulse * 0.35 * tk, 0.0, 1.0)
+	# 레벨 문턱의 어둠(g1.3.240): 같은 가장자리 그림을 검푸르게
+	var wa := _world.thr.weight * 0.95 if _world != null else 0.0
+	_taint_vig.modulate = Color(0.12, 0.16, 0.26, wa) if wa > ta else Color(1, 1, 1, ta)
+	# 지도를 편 동안 이름 띠·목표 글자가 지도 뒤로 비치지 않게(성훈 님 12-22 캡처)
+	_banner.visible = not world_map.visible
+	_banner_rule.visible = _banner.visible
+	_about.visible = _banner.visible
+	if world_map.visible:
+		_about_x.visible = false
+	elif _about_said and _about_t > 0.0:
+		_about_x.visible = true
 	if _banner_t > 0.0:
 		if target.engaged():
 			_fade_zone_banner()   # g1.3.32: 구역 이름이 떠 있는 사이 싸움이 붙으면 이름 띠는 걷는다(대상 띠와 겹침)
@@ -989,6 +1073,9 @@ func tick(delta: float) -> void:
 	var split := "프레임 %.1fms = 스크립트 %.1f · 그리기 준비 %.1f · GPU %s · 호출 %d" % [
 		1000.0 / maxf(avg, 1.0), cpu_ms, draw_ms, ("%.1f" % gpu_ms) if gpu_ms > 0.0 else "-", draws]
 	var line := "%s · %d fps · 최저 %d%s · %s" % [_version, roundi(avg), roundi(_fps_low), (" · " + info) if info != "" else "", gpu if gpu != "" else "-"]
+	# 느릴 때는 무엇이 느린지도 한 줄에(화면 캡처만으로 카드 탓인지 셈 탓인지 가르게, g1.3.359)
+	if _fps_mode == 0 and avg < 45.0:
+		line += " · 셈 %.0f · 준비 %.0f · 카드 %.0fms" % [cpu_ms, draw_ms, gpu_ms]
 	_fps.text = line if _fps_mode == 0 else "%s\n%s" % [line, split]
 	var col := Color(0.72, 0.8, 0.68, 0.62)
 	if avg < 40.0:

@@ -52,7 +52,7 @@ func open(e: Dictionary) -> void:
 	_person = world.data.person(who)
 	_body = str(e.get("greet", ""))
 	_sel = ""
-	_mode = "talk"
+	_mode = "stash" if (_person.get("services", []) as Array) == ["stash"] else "talk"   # 금고 상자: 바로 보관함
 	_hover = -1
 	visible = true
 	_rebuild()
@@ -96,6 +96,11 @@ func _rebuild() -> void:
 		for k in v.tabs.size():
 			_rows.append({"kind": "vtab", "id": str(k), "label": str(v.tabs[k]["name"]), "seen": false,
 				"right": "%d / %d" % [(v.tabs[k]["items"] as Array).size(), v.tab_size()]})
+		_rows.append({"kind": "vsort", "id": "", "label": "이 탭 정리", "seen": false})
+		var tc := v.next_tab_cost()
+		if not tc.is_empty():
+			var tp := int(tc.get("light", 0))
+			_rows.append({"kind": "vbuy", "id": "", "label": "금고 탭 늘리기", "right": "%d 조각" % tp, "seen": false, "off": world.player.growth.shards < tp})
 		_rows.append({"kind": "back", "id": "", "label": "돌아가기", "seen": false})
 	else:
 		for s: Variant in _person.get("services", []):
@@ -158,6 +163,13 @@ func _shop_rows() -> void:
 			"seen": false, "off": not bool(it["ok"])})
 		if str(it["id"]) == _sel and bool(it["ok"]):
 			_rows.append({"kind": "buy", "id": str(it["id"]), "label": "「%s」 사기 · 빛 조각 %d" % [it["name"], it["price"]], "seen": false})
+	# 되사기(12-22): 판 것 최근 12개를 판 값 그대로. 팔기 = 오른쪽 짐 칸 누름(Hud가 짐 창을 같이 엶)
+	var g := world.player.growth
+	var bb: Array = g.shop.get("buyback", [])
+	for k in range(bb.size() - 1, -1, -1):
+		var p := int(bb[k]["price"])
+		_rows.append({"kind": "bback", "id": str(k), "label": "되사기 「%s」" % str((bb[k]["item"] as Dictionary).get("name", "")),
+			"right": "%d 조각" % p, "seen": false, "off": g.shards < p or g.bag.size() >= g.bag_size()})
 	_rows.append({"kind": "back", "id": "", "label": "돌아가기", "seen": false})
 
 
@@ -304,6 +316,11 @@ func choose(i: int) -> void:
 	match str(r["kind"]):
 		"vtab":
 			world.vault_do("tab", int(r["id"]))
+		"vsort":
+			world.vault_do("sort")
+		"vbuy":
+			var err := world.vault_do("buy_tab")
+			_body = "금고 탭이 하나 늘었다." if err == "" else err
 		"topic":
 			var text := world.read_topic(str(r["id"]))
 			if text != "":
@@ -354,6 +371,12 @@ func choose(i: int) -> void:
 					if not bool(it["ok"]):   # 12-22 점검: 짐이 가득일 때도 「빛이 -N 모자라」고 했음
 						var short := int(it["price"]) - world.player.growth.shards
 						_body += "\n" + (_line("shop_short", {"short": short}) if short > 0 else str(it.get("why", "")))
+		"bback":
+			var bb: Array = world.player.growth.shop.get("buyback", [])
+			var k := int(r["id"])
+			var nm := str((bb[k]["item"] as Dictionary).get("name", "")) if k < bb.size() else ""
+			var err := world.buy_back(k)
+			_body = _line("shop_bought", {"name": nm}) if err == "" else err
 		"buy":
 			var name := ""
 			for it in Vendor.stock(world):
@@ -377,6 +400,9 @@ func choose(i: int) -> void:
 				if rec["key"] == r["id"]:
 					_body = "「%s」 — %s\n%s" % [rec["title"], rec["place"], rec["text"]]
 					_sel = str(r["id"])
+		"back" when (_person.get("services", []) as Array) == ["stash"]:
+			world.end_talk("bye")   # 금고 상자엔 돌아갈 말 목록이 없음
+			return
 		"back":
 			_mode = "talk"
 			_sel = ""
@@ -454,6 +480,8 @@ func _draw() -> void:
 				mark = "·"
 			"offer", "buy":
 				col = UiKit.AMBER
+			"bback":
+				mark = "↺"
 				mark = "◈"
 			"oath":
 				mark = "●" if bool(row["on"]) else "○"

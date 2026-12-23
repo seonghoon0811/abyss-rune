@@ -29,6 +29,15 @@ func setup(w: World) -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 
+## 레벨 차(그쪽 − 나)의 색: 4 이하 높음 뼈빛 · 5~9 주황 · 10 이상 붉음 · 5 넘게 낮으면 잿빛. 지도·문턱 글자도 같이 쓴다.
+static func gap_color(gap: int) -> Color:
+	if gap >= 10:
+		return Color(1.0, 0.36, 0.28)
+	if gap >= 5:
+		return Color(1.0, 0.64, 0.28)
+	return Color(0.62, 0.6, 0.57) if gap <= -6 else Color(0.88, 0.82, 0.7)
+
+
 ## 지금 적 머리 막대가 떠 있나(싸우는 중) — 구역 이름 띠가 화면 위쪽 적 이름과 겹치지 않게 HUD가 묻는다(g1.3.22).
 func engaged() -> bool:
 	return _alpha > 0.05
@@ -103,8 +112,14 @@ func _draw() -> void:
 	var f := UiKit.serif()
 	var fs := 21 if big else 17
 	var tw := f.get_string_size(e.name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	# 레벨(g1.3.240): 이름 오른쪽, 나와의 차이를 색으로
+	var lt := "Lv %d" % e.level
+	var lw := UiKit.SANS.get_string_size(lt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 	var col := UiKit.GOLD if big else (Color(0.92, 0.72, 0.44) if e.rank == "elite" else BONE)
-	var np := Vector2(size.x * 0.5 - tw * 0.5, y - 3)
+	var np := Vector2(size.x * 0.5 - (tw + 10.0 + lw) * 0.5, y - 3)
+	var lp := np + Vector2(tw + 10.0, -1)
+	draw_string_outline(UiKit.SANS, lp, lt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 5, Color(0, 0, 0, 0.9))
+	draw_string(UiKit.SANS, lp, lt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, gap_color(e.level - world.player.level))
 	draw_string_outline(f, np, e.name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, Color(0, 0, 0, 0.9))
 	UiProbe.ds(self, f, np, e.name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 	var tag := str(TIER_TAG.get(e.tier, RANK_TAG.get(e.rank, "")))

@@ -13,7 +13,7 @@ func _notification(what: int) -> void:
 
 
 func _world() -> World:
-	var w := World.new(default_data(), 3, "field_01")
+	var w := World.new(default_data(), 3, "ash_01")
 	w.spawn_enabled = false
 	w.enemies.clear()
 	return w
@@ -121,6 +121,8 @@ func test_stash_put_take_and_saved() -> void:
 	g.bag_add(_item(w, 3))
 	check(not w.stash_put(0), "말 걸지 않으면 못 맡김")
 	w.start_talk("durgan", w.player.pos)
+	check(not w.stash_put(0), "두르간 앞에선 못 맡김(12-23 금고는 상자로 뗌)")
+	w.start_talk("vault", w.player.pos)
 	check(w.stash_put(0) and w.stash.size() == 1 and g.bag.size() == 1, "맡김")
 	check(w.stash_take(0) and w.stash.is_empty() and g.bag.size() == 2, "꺼냄")
 	w.stash_put(1)
@@ -146,7 +148,7 @@ func test_forge_window_flow() -> void:
 	for e in w.events.drain():
 		if e["kind"] == &"npc_talk":
 			tw.open(e)
-	check(tw.row_labels().has("장비 손보기") and tw.row_labels().has("보관함 열기"), "두르간 시설 둘: %s" % str(tw.row_labels()))
+	check(tw.row_labels().has("장비 손보기") and not tw.row_labels().has("보관함 열기"), "두르간 시설 = 장비 손보기만: %s" % str(tw.row_labels()))
 	tw.choose_label("forge")
 	check(tw.mode() == "forge", "장비 손보기 = 잿불 화로 창으로 넘어감")
 	# 잿불 화로(g1.3.195): 낀 갑옷을 고르고 빛 붓기 → 빛 단계 1, 빛 조각 줆
@@ -160,5 +162,9 @@ func test_forge_window_flow() -> void:
 	check(int(g.equip["armor"].get("lit", 0)) == 1 and g.shards < s0, "빛 붓기 +1: lit %s, 빛 조각 %d → %d" % [str(g.equip["armor"].get("lit", 0)), s0, g.shards])
 	cw.close()
 	tw.back_to_talk()
-	tw.choose_label("stash")
+	w.end_talk("done")
+	w.start_talk("vault", w.player.pos)   # 룬 금고 상자 = 열면 바로 보관함
+	for e in w.events.drain():
+		if e["kind"] == &"npc_talk":
+			tw.open(e)
 	check(tw.mode() == "stash", "보관함 모드")

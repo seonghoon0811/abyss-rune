@@ -36,7 +36,8 @@ func test_data() -> void:
 		var f: Dictionary = nd["foes"][nid]
 		check(enemies.has(f["kind"]) and (nd["tiers"] as Dictionary).has(f["tier"]), nid + ": 몸·등급이 있다")
 		if not bool(f.get("beast", false)):   # 짐승은 물건도 말도 없다
-			check(ResourceLoader.exists("res://assets/env/nm_%s.glb" % f["relic"]), nid + ": 지닌 물건 모델이 있다")
+			if f.has("relic"):   # 보루의 이름 있는 적은 아직 지닌 물건이 없다(그래픽 쉼)
+				check(ResourceLoader.exists("res://assets/env/nm_%s.glb" % f["relic"]), nid + ": 지닌 물건 모델이 있다")
 			check((f["lines"] as Dictionary).has_all(["spot", "half", "death"]), nid + ": 말 셋")
 		var own := 0
 		for mv: Variant in f["moves"]:
@@ -245,7 +246,7 @@ func test_named_keep_moving_between_attacks() -> void:
 ## 보스와 중간 보스 자리에는 보통 무리가 서지 않는다(g1.3.303·308): 끼어들면 몸짓과 예고가 묻힌다.
 func test_arenas_are_clear() -> void:
 	var seen := 0
-	for id: String in ["rift_01_f2", "rift_02_f2", "dungeon_03_f2", "monastery_01", "monastery_03"]:
+	for id: String in ["rift_01_f2", "rift_02_f2", "dungeon_03_f2", "monastery_01", "monastery_03", "bulwark_01", "bulwark_02"]:
 		var w := _world(id, true)
 		var specs: Array = w._pack_specs.values()
 		for a in w._arenas(specs):

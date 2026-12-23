@@ -11,7 +11,7 @@ extends RefCounted
 ## 항목은 지도 데이터만으로 정해진다(items_of) → 화면(InteractView)과 규칙이 같은 목록을 본다. 상태(열림·부서짐)는 판 안에서 유지.
 
 ##  - 문(door, g1.3.178): 반대쪽에서 빗장을 여는 지름길 문·조건 문. 큰 등불(beacon): 밝히면 조건(flag)이 켜진다
-const HAND := ["cache", "remains", "stele", "altar", "door", "beacon", "herb"]
+const HAND := ["cache", "remains", "stele", "altar", "door", "beacon", "herb", "bell", "horn"]   # bell 묘소의 종 · horn 교대 나팔: 몇 번이고 쓴다
 const BREAK := ["rubble", "cage"]
 ## 보상 표식 → 그릇 모양(곳·세력마다 다름, v2 7-1 15번)
 const CACHE_BY_FACTION := {"raiders": "raider_crate", "miners": "ore_cart", "vault": "rune_case", "rift": "crystal_pack"}
@@ -66,7 +66,7 @@ static func items_of(map: MapDef) -> Array[Dictionary]:
 						"grade": "boss" if kind == "boss" else "elite"})
 				"rune_altar":
 					out.append({"id": rid, "what": "altar", "look": str(ALTAR_LOOK.get(map.theme, "altar_field")),
-						"name": "룬 제단", "pos": at, "yaw": 45.0, "title": "", "text": "", "hidden_by": "", "guard": false,
+						"name": "룬 제단", "pos": MapShape._vec(mk.get("thing_at", mk["at"]), "", PackedStringArray()), "yaw": 45.0, "title": "", "text": "", "hidden_by": "", "guard": false,
 						"grade": ""})
 				# "named": 이름 있는 적 무리만(상자 없음 — 쓰러뜨리면 경험치·말)
 	for dr in map.doors:
@@ -141,7 +141,7 @@ func is_done(it: Dictionary) -> bool:
 func is_open_to_use(it: Dictionary) -> bool:
 	if bool(it.get("away", false)):
 		return false
-	if is_done(it):
+	if is_done(it) or bool(it.get("cool", false)):   # cool = 방금 친 종은 잠잠해질 때까지 못 친다
 		return false
 	var hb := str(it["hidden_by"])
 	return hb == "" or done.has(_map_id + "/" + hb)
@@ -166,6 +166,8 @@ func pre_tick(w: World, cmd: PlayerCmd) -> PlayerCmd:
 		asked = cmd.use_id if cmd.use_id >= 0 else nearest(p.pos, float(cfg.get("key_r", 3.5)))
 		if asked < 0 and not w.kindle.bank(w):
 			w.events.push(&"interact_none", {})
+	if asked >= 0 and asked == use_i:
+		return _tick_use(w, cfg)   # 손을 쓰는 중에 같은 것을 또 누름: 처음부터 다시 하지 않고 이어 간다(빨리 여러 번 누르면 끝내 안 열렸다)
 	if asked >= 0 and asked < items.size() and is_open_to_use(items[asked]):
 		_request(w, asked)
 		var c := cmd.copy()
@@ -238,6 +240,10 @@ func _tick_approach(w: World, cmd: PlayerCmd, _cfg: Dictionary) -> PlayerCmd:
 	var i := want
 	want = -1
 	p.stop()
+	if str(it["what"]) == "vault":   # 룬 금고 상자(12-23 성훈 님: 금고는 대장장이가 아니라 따로) — 말 걸기 창의 보관함 모드로 연다
+		p.face_to(it["pos"])
+		w.start_talk("vault", it["pos"])
+		return cmd
 	if str(it["what"]) == "npc":
 		p.face_to(it["pos"])
 		if w.talking != str(it["talk"]) and w.quests.hear(str(it["talk"])):
@@ -247,6 +253,8 @@ func _tick_approach(w: World, cmd: PlayerCmd, _cfg: Dictionary) -> PlayerCmd:
 	var why := ""
 	if str(it["what"]) == "door":
 		why = w.door_blocked_by(w.door_by_id(str(it["id"])), p.pos)
+	elif str(it["what"]) == "horn":
+		why = w.watch.blocked(w, str(it["id"]))
 	elif str(it.get("need", "")) != "" and not w.flags.has(str(it["need"])):
 		why = str(it["say"]) if str(it["say"]) != "" else "아직 쓸 수 없다"
 	if why != "":
@@ -314,6 +322,12 @@ func _finish(w: World, i: int) -> void:
 	var what := str(it["what"])
 	if str(it.get("vigil", "")) != "":
 		w.places.start_vigil(str(it["vigil"]), it["pos"])   # 불을 붙였다 → 살아날 때까지 지킨다(끝까지 지켜야 조건이 켜짐)
+		return
+	if what == "bell":   # 몇 번이고 칠 수 있다
+		w.bells.strike(w, str(it["id"]))
+		return
+	if what == "horn":
+		w.watch.blow(w, str(it["id"]), it["pos"])
 		return
 	done[key_of(it)] = true
 	var rw: Dictionary = (cfg.get("reward", {}) as Dictionary).get(what, {})

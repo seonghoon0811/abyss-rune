@@ -1,0 +1,167 @@
+class_name CrewView
+extends Node3D
+## 프롤로그 길동무의 몸(g1.3.366, PrologueTale.crew를 그림). 자리·몸짓은 규칙 쪽이 정하고 여기서는 부드럽게 따라 그린다.
+##  - 등은 그란이 든다: 켜져 있는 동안 그 둘레가 밝고, 꺼지면 내 둘레만 겨우 보인다. 받아 든 뒤부터 내 허리에 달린다(불은 야영지에서 붙는다).
+
+const LAMP_RANGE := 13.0
+const LAMP_ENERGY := 2.6
+const SACK_COLOR := Color(0.55, 0.78, 1.0)
+const DIM := 0.7                      ## 불 켜진 내 등이 없는 동안 내 둘레 밝기(0이면 싸울 수 없다)
+const LAYER := 1 << 7                  ## 길동무 층: 사람만 비추는 빛(FILL)이 땅과 풀은 건드리지 않게
+const FILL := 3.0                      ## 등이 꺼진 뒤 길동무 몸에만 닿는 빛 — 들판은 어두운 채로 사람만 읽힌다(코디 12-23)
+const FILL_COLOR := Color(0.78, 0.84, 0.95)
+const RUN_FROM := 2.6                  ## 이보다 빠르면 뛴다(m/s)
+
+var view: WorldView
+var _men: Dictionary = {}              ## 사람 → {cm, light, act}
+var _shoe: Node3D
+
+
+func has(who: String) -> bool:
+	return _men.has(who)
+
+
+func head(who: String) -> Vector3:
+	var m: Dictionary = _men[who]
+	return (m["cm"] as Node3D).position + Vector3(0, {"sit": 1.3, "down": 0.6}.get(str(m["act"]), 2.0), 0)
+
+
+## 내 등불의 밝기 배수: 프롤로그 동안은 불 켜진 등이 없다.
+func lamp_k() -> float:
+	return DIM if view.world.tale.running() and not view.world.tale.lit else (0.8 if Prologue.active(view.world) else 1.0)
+
+
+func tick(dt: float) -> void:
+	if view.map_view == null:   # 아직 지도를 짓는 중
+		return
+	var tale := view.world.tale
+	var on := tale.running()
+	view.map_view.away = "gatekeeper" if on and tale.stands_in("gatekeeper") else ""
+	view.player_view.model.belt_lantern(not on or tale.tossed, not on or tale.black or tale.beat == "wake")
+	for who: String in _men.keys():
+		if not tale.crew.has(who):
+			_free(who)
+			_men.erase(who)
+	if not on:
+		return
+	for who: String in tale.crew:
+		var p: Dictionary = tale.crew[who]
+		if not _men.has(who):
+			_men[who] = _make(who, p)
+		_pose(_men[who], p, dt)
+		var fl: OmniLight3D = _men[who]["fill"]
+		var body: Vector3 = (_men[who]["cm"] as Node3D).position
+		var side := view.camera.global_basis.z   # 보는 쪽 위에서 비춰야 머리와 옷이 읽힌다
+		fl.position = body + Vector3(side.x, 0.0, side.z).normalized() * 1.5 + Vector3(0, 2.6, 0)
+		fl.light_energy = move_toward(fl.light_energy, 0.0 if bool(p["light"]) else FILL * _gain() * (0.35 if tale.lit else 1.0), dt * 4.0)
+	if _men.has("gran"):
+		var gl: OmniLight3D = _men["gran"]["light"]
+		var burning := tale.lit and not tale.tossed
+		gl.light_energy = move_toward(gl.light_energy, LAMP_ENERGY * _gain() if burning else 0.0, dt * 6.0)
+		(_men["gran"]["cm"] as CharacterModel).hand_lantern(not tale.tossed, burning)
+	if _men.has("yura"):
+		var yl: OmniLight3D = _men["yura"]["light"]
+		yl.light_energy = move_toward(yl.light_energy, 2.8 * _gain() if bool(tale.crew["yura"]["light"]) else 0.0, dt * 2.0)
+
+
+func on_event(e: Dictionary) -> void:
+	if e["kind"] == &"map_loaded":
+		for who: String in _men:
+			_free(who)
+		_men.clear()
+		if _shoe != null:
+			_shoe.queue_free()
+			_shoe = null
+	elif e["kind"] == &"pro_cue" and str(e["what"]) == "vanish":
+		_drop_shoe(e["pos"])
+
+
+func _free(who: String) -> void:
+	(_men[who]["cm"] as Node3D).queue_free()
+	(_men[who]["fill"] as Node3D).queue_free()
+
+
+## 머리 위 이름 [{name, head, down}](말풍선 Speech가 그림): 넷 가운데 누가 남았는지 알아보게.
+func names() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if Prologue.active(view.world):
+		for who: String in _men:
+			out.append({"who": who, "name": _men[who]["name"], "head": head(who), "down": str(_men[who]["act"]) == "down"})
+	return out
+
+
+static func _gain() -> float:
+	return Graphics.light_gain() * WorldView.LANTERN_FP_GAIN
+
+
+func _make(who: String, p: Dictionary) -> Dictionary:
+	var pr: Dictionary = (view.world.tale.cfg["cast"][who] as Dictionary).duplicate()
+	pr["at"] = [p["pos"].x, p["pos"].y]
+	var cm := MapView.dress(pr, self)
+	var l := OmniLight3D.new()
+	l.light_color = SACK_COLOR if who == "yura" else WorldView.LANTERN_COLOR
+	l.omni_range = 7.0 if who == "yura" else LAMP_RANGE
+	l.omni_attenuation = 0.9
+	l.light_energy = 0.0
+	l.shadow_enabled = false
+	l.position = Vector3(0.45, 1.0, 0.0)
+	l.visible = who in ["gran", "yura"]
+	cm.add_child(l)
+	cm.set_layers(CharacterModel.ACTOR_LAYER | LAYER)
+	var f := OmniLight3D.new()
+	f.light_cull_mask = LAYER
+	f.light_color = FILL_COLOR
+	f.light_energy = 0.0
+	f.omni_range = 4.2
+	f.omni_attenuation = 0.6
+	f.light_specular = 0.2
+	f.light_volumetric_fog_energy = 0.0
+	f.shadow_enabled = false
+	add_child(f)
+	return {"cm": cm, "light": l, "fill": f, "act": "", "name": str(pr["name"])}
+
+
+func _pose(m: Dictionary, p: Dictionary, dt: float) -> void:
+	var cm: CharacterModel = m["cm"]
+	var to := Vector3(p["pos"].x, 0.0, p["pos"].y)
+	cm.position = to if cm.position.distance_to(to) > 6.0 else cm.position.lerp(to, 1.0 - exp(-dt * 18.0))
+	cm.rotation.y = lerp_angle(cm.rotation.y, -float(p["face"]), 1.0 - exp(-dt * 12.0))
+	var act := str(p["act"])
+	var v := float(p["speed"])
+	var clip := "idle"
+	var speed := 1.0
+	if act == "sit":
+		clip = "sit_ground"
+	elif act == "down":
+		clip = "death_a"
+	elif v > RUN_FROM:
+		clip = "jog"
+		speed = clampf(v / float(CharacterModel.STRIDE["jog"]), 0.6, 1.3)
+	elif v > 0.2:
+		clip = "walk"
+		speed = clampf(v / float(CharacterModel.STRIDE["walk"]), 0.8, 2.2)
+	if act == "down" and str(m["act"]) == "down":
+		return   # 한 번 쓰러지면 그대로
+	m["act"] = act
+	cm.play(clip, 0.25, speed)
+
+
+## 페일이 서 있던 자리에 남은 신발 한 짝.
+func _drop_shoe(at: Vector2) -> void:
+	_shoe = Node3D.new()
+	var hide := StandardMaterial3D.new()
+	hide.albedo_color = Color(0.2, 0.13, 0.08)
+	hide.roughness = 0.9
+	for part: Array in [[Vector3(0.0, 0.05, 0.0), Vector3(0.3, 0.1, 0.12)], [Vector3(-0.09, 0.15, 0.0), Vector3(0.12, 0.2, 0.12)]]:
+		var mi := MeshInstance3D.new()
+		var cap := SphereMesh.new()
+		cap.radius = 0.5
+		cap.height = 1.0
+		mi.mesh = cap
+		mi.material_override = hide
+		mi.position = part[0]
+		mi.scale = part[1]
+		_shoe.add_child(mi)
+	_shoe.position = Vector3(at.x, 0.0, at.y)
+	_shoe.rotation.y = 0.7
+	add_child(_shoe)
