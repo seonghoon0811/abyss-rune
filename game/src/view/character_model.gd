@@ -254,6 +254,9 @@ var _carry_goal := 0.0
 static var _shared_lib: AnimationLibrary   ## 주인공 glb의 동작 묶음(감염자도 같은 뼈 이름이라 그대로 붙인다)
 
 
+var look_seed := 0
+var free_look := false      ## 이름 있는 사람처럼 생김을 못박지 않은 사람
+var look := {}             ## 마을 사람 생김(VillagerLook.pick)
 var body_name := "hero"   ## setup에 받은 몸 이름
 
 
@@ -352,6 +355,8 @@ func setup(with_sword: bool, body := "hero", kind := "greatsword") -> void:
 			var bi := skeleton.find_bone(b)
 			if bi >= 0:
 				skeleton.set_bone_pose_scale(bi, Vector3.ONE * float(CHILD_BONES[b]))
+	if body in CAMP_BODY:
+		vary(hash(body))
 	_add_metal_env(self)
 	# g1.3.56: 몸은 '몸 층'(2번)에만 — 바닥 자국(Decal)이 어깨·머리 윗면에 묻어 하얗게 보였다(도약 내려찍기 시범 캡처)
 	for c: Node in find_children("*", "VisualInstance3D", true, false):
@@ -1841,7 +1846,6 @@ const CAMP_BODY := ["npc_m", "npc_m2", "npc_m3", "npc_m4", "npc_hood", "npc_f", 
 const WRAPS: Array[Color] = [Color(0.42, 0.27, 0.2), Color(0.66, 0.3, 0.25), Color(0.4, 0.46, 0.34), Color(0.36, 0.42, 0.52), Color(0.34, 0.33, 0.35), Color(0.7, 0.5, 0.28)]   # 두건·숄: 아마 윗옷보다 늘 짙게(12-24 우물 두 사람이 머리부터 허리까지 한 색)
 const LINENS: Array[Color] = [Color(1.24, 1.21, 1.13), Color(0.98, 0.98, 0.97), Color(1.12, 0.98, 0.82), Color(0.82, 0.8, 0.74)]   # 속옷·앞치마: 바랜 흰색·잿빛·호두 물·때 탄 것
 const HIDES: Array[Color] = [Color(2.1, 1.65, 1.4), Color(2.5, 1.85, 1.45), Color(1.6, 1.42, 1.35)]
-const HAIRS: Array[Color] = [Color(0.62, 0.56, 0.54), Color(0.95, 0.85, 0.78), Color(1.3, 1.0, 0.82), Color(1.6, 1.48, 1.32)]
 
 
 ## 지도에 적힌 옷 색을 염색한 모직답게: 색은 조금 더 뚜렷하게, 밝기는 낮게(속옷·살갗과 갈린다).
@@ -1852,7 +1856,36 @@ static func dye_of(c: Color) -> Color:
 	return Color(f.call(c.r), f.call(c.g), f.call(c.b))
 
 
-func tint_outfit(c: Color, seed_: int, own_hair: bool) -> void:
+## 얼굴·머리 모양·수염·살빛·체형을 이 수로 고른다(12-24). want로 몇 칸만 정할 수도 있다(이름 있는 사람).
+func vary(seed_: int, want := {}) -> void:
+	look = VillagerLook.pick(body_name, seed_, want)
+	look_seed = seed_
+	free_look = want.is_empty()
+	look["hooded"] = body_name == "npc_merchant"
+	VillagerLook.wear(_model, skeleton, look)
+
+
+## 둘레 사람과 얼굴·머리 모양이 겹치면 다른 수로 다시 고른다(used = 얼굴 이름, 성별+머리 모양).
+func look_apart(used: Dictionary) -> void:
+	if look.is_empty() or not free_look:
+		return
+	var best := look
+	var least := 9
+	for k in 12:
+		var o := look if k == 0 else VillagerLook.pick(body_name, look_seed + k * 101)
+		var same := (2 if used.has(o["face"]) else 0) + (1 if used.has(str(o["face"]).left(1) + str(o["hair"])) else 0)
+		if same < least:
+			least = same
+			best = o
+		if same == 0:
+			break
+	if best != look:
+		best["hooded"] = look["hooded"]
+		look = best
+		VillagerLook.wear(_model, skeleton, look)
+
+
+func tint_outfit(c: Color, seed_: int) -> void:
 	var dye := dye_of(c)
 	var wrap := WRAPS[seed_ % WRAPS.size()]
 	var other := WRAPS[(seed_ / 7 + 3) % WRAPS.size()]
@@ -1861,8 +1894,6 @@ func tint_outfit(c: Color, seed_: int, own_hair: bool) -> void:
 		wrap = other
 	var tones := {"npc_cloth_mh": dye, "camp_wrap": wrap, "camp_plain": LINENS[seed_ % LINENS.size()],
 		"camp_leather": HIDES[seed_ / 3 % HIDES.size()]}
-	if not own_hair:
-		tones["hero_hair"] = HAIRS[seed_ / 5 % HAIRS.size()]
 	for n: Node in _model.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
 		for i in mi.mesh.get_surface_count():
@@ -1872,9 +1903,9 @@ func tint_outfit(c: Color, seed_: int, own_hair: bool) -> void:
 			var m2 := m.duplicate() as StandardMaterial3D
 			var t: Color = tones[m.resource_name]
 			m2.albedo_color = Color(t.r, t.g, t.b)
+			m2.vertex_color_use_as_albedo = true      # 주름 골의 그늘(tools/assets/folds.py)
 			match m.resource_name:
 				"camp_plain":
-					m2.vertex_color_use_as_albedo = true
 					m2.uv1_scale = Vector3(1.7, 1.7, 1.0)      # 고운 아마
 				"camp_wrap": m2.uv1_scale = Vector3(0.75, 0.75, 1.0)     # 굵게 짠 모직
 			mi.set_surface_override_material(i, m2)
@@ -1894,6 +1925,13 @@ func tint_coat(c: Color) -> void:
 
 ## 사람마다 피부·머리카락 색을 조금씩(g1.3.40, 「NPC가 다 똑같이 생겼어」): 얼굴 원본이 남녀 하나씩이라 색·머리 모양으로 가른다.
 func tint_look(skin: Color, hair: Color, grey := false) -> void:
+	if not look.is_empty():      # 마을 사람(12-24): 지도에 적힌 옛 값은 갈색 질감에 곱하던 색 → 살빛·머리 색으로 옮긴다
+		if body_name != "npc_merchant" and hair != Color.WHITE:
+			look["skin"] = Color(skin.r, skin.g, skin.b) * 1.06
+			if not free_look:
+				look["tone"] = Color(hair.r, hair.g, hair.b) * (Color(0.84, 0.84, 0.84) if grey else Color(0.46, 0.37, 0.3))
+			VillagerLook.wear(_model, skeleton, look)
+		return
 	for n: Node in _model.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
 		for i in mi.mesh.get_surface_count():
