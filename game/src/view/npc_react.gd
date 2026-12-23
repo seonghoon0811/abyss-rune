@@ -163,6 +163,9 @@ func _scare(i: int, at: Vector2, threat: Vector2, swing: bool) -> void:
 	var st := _begin(i, "fear")
 	st["swing"] = swing
 	var steps: Array = st["steps"]
+	if view.work.loaded(i):   # 짐을 안은 사람은 안은 채 굳는다
+		steps.append(["stay", "l_stand_load"])
+		return
 	steps.append(["wait", float(n % 9) * 0.05])   # 알아채는 때가 사람마다 조금 다르다
 	if FEAR_LOW.has(pose):
 		if stuck or swing or pose == "chair" or pose == "crouch" or n % 3 == 0:
@@ -299,7 +302,7 @@ func _greet(i: int, at: Vector2, hero: Vector2, now: float) -> void:
 		return
 	_met[i] = now
 	var ways: Array = LifeMoves.GREET[LifeMoves.kind(pr)]
-	if ways.is_empty() or pr.has("hold") or pr.has("set") or LifeMoves.seed_of(pr) % 100 >= GREET_SHARE:
+	if ways.is_empty() or pr.has("hold") or pr.has("carry") or pr.has("set") or LifeMoves.seed_of(pr) % 100 >= GREET_SHARE:
 		return
 	_greet_at = now + 1.4
 	var st := _begin(i, "greet")

@@ -14308,11 +14308,12 @@
     -19.2
    ],
    "body": "npc_f4",
-   "anim": "kneel_fix",
+   "anim": "idle",
    "face": -77.5,
    "r": 0.4,
    "h": 1.8,
    "phase": 0.0,
+   "hold": "rake",
    "tint": [
     1.35,
     1.3,
