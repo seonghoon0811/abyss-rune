@@ -20,6 +20,7 @@ const HITCH := 2.7             ## 수레 채: 끄는 사람과 수레 가운데 
 const TOW := 4.8               ## 수레 끄는 사람의 걸음(m/s). 10m 넘게 처지면 더 빨리
 const HELD := "pro:cart"       ## 수레를 되찾았다
 const MARCH_BEFORE := 15.0      ## 지나가는 군대: 화면 가운데에서 이만큼 앞에서 들어와
+const TROD_ASIDE := 2.4         ## 밟힌 흙길(폭 8m) 안에서 옆으로 비켜 걷는 끝
 const MARCH_AFTER := 34.0       ## 이만큼 지나가서 사라진다
 const GAIN := 3.2               ## 걸음이 빨라지는 정도(m/s²): 걷다가 뛴다
 const APART := 1.6             ## 길동무끼리·나와 벌리는 거리(m)
@@ -304,7 +305,7 @@ func _do(s: Dictionary, folded: bool) -> void:
 			_cue("lamp_on", _at("gran"), folded)
 		"march":   # 등을 끈 사이 군대가 네 줄로 지나간다(화면만의 일)
 			if not folded:
-				w.events.push(&"pro_cue", {"what": "march", "pos": w.player.pos, "who": "", "way": march_way(w.nav, w.player.pos)})
+				w.events.push(&"pro_cue", {"what": "march", "pos": w.player.pos, "who": "", "way": march_way(w.nav, w.player.pos, w.map.floods)})
 		"guards":   # 빼앗긴 수레: 묶인 사람 셋과 지키는 병사
 			var c: Dictionary = cfg["cart"]
 			cart = {"pos": Vector2(c["at"][0], c["at"][1]), "face": deg_to_rad(float(c["face"])), "tow": "", "v": 0.0}
@@ -382,8 +383,27 @@ func _wake(at: Vector2) -> void:
 	w.events.push(&"pro_cue", {"what": "wake", "pos": w.player.pos, "who": "hero"})
 
 
-## 걸을 길을 고른다: 막힌 데가 가장 적고 방랑자에게서 8~11m 떨어져 화면을 가로지르는 곧은 길. [시작, 방향]
-static func march_way(nav: NavGrid, from: Vector2) -> Array[Vector2]:
+## 지도에 줄지어 밟고 간 흙길(floods의 trod)이 알맞게 떨어져 있으면 그 길을 걷는다. 내가 길에 다가서 있으면 2.4m까지 저쪽으로 비켜 걷는다.
+static func trod_way(floods: Array[Dictionary], from: Vector2) -> Array[Vector2]:
+	for fl in floods:
+		if str(fl.get("kind", "")) != "trod" or not fl.has("line"):
+			continue
+		var a := Vector2(fl["line"][0], fl["line"][1])
+		var dir := Vector2.from_angle(deg_to_rad(float(fl["deg"])))
+		var off := (from - a).dot(dir.orthogonal())   # 길에서 내가 선 쪽으로
+		var far := absf(off)
+		if far + TROD_ASIDE < 7.0 or far > 12.0:
+			continue
+		var aside := -signf(off) * clampf(8.0 - far, 0.0, TROD_ASIDE)
+		return [a + dir * ((from - a).dot(dir) - MARCH_BEFORE) + dir.orthogonal() * aside, dir]
+	return []
+
+
+## 걸을 길을 고른다: 밟힌 흙길이 없으면 막힌 데가 가장 적고 방랑자에게서 8~11m 떨어져 화면을 가로지르는 곧은 길. [시작, 방향]
+static func march_way(nav: NavGrid, from: Vector2, floods: Array[Dictionary] = []) -> Array[Vector2]:
+	var trod := trod_way(floods, from)
+	if not trod.is_empty():
+		return trod
 	var up := Vector2(-1, -1).normalized()
 	var best: Array[Vector2] = []
 	var low := INF
