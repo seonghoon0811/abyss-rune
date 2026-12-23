@@ -1,18 +1,19 @@
 class_name WorkTool
 extends Node3D
 ## 일하는 사람의 연장(12-23): 빗자루·갈퀴·삽·곡괭이·도끼, 한 손으로 쓰는 톱·물뿌리개. 두 손으로 일하는 동작에서는 두 주먹을 잇는 줄에 자루를 맞추고,
-## 쉬는 동작에서는 오른손으로 짚고 선다. 동작을 연장마다 따로 굽지 않아도 손과 자루가 맞는다.
+## 쉬는 동작에서는 오른손으로 짚고 선다.
 
-## 자루 길이, 머리에서 두 손 가운데까지(m), 이 연장을 쓰는 동작(첫째가 바탕), way = ground 머리가 늘 땅에 닿음 · line 두 손을 이은 줄 · over 오른손 너머로 뻗음
-## · swing 두 아래팔이 뻗은 쪽 · one 오른손에만 쥠(tilt = 일할 때 앞으로 기운 각°). 톱·도끼는 앞에 나무 받침·모탕을 놓는다
+## long 자루 길이(m), work 이 연장을 쓰는 동작(첫째가 바탕). 두 손 연장: at = 자루 끝에 가까운 손, far = 머리에서 그 손까지(m) — 동작은
+## 자루의 길을 먼저 정하고 두 손을 그 위에 얹어 구웠으므로(tools/assets/work_moves.py) 두 주먹을 이은 줄이 곧 자루다. blade = 날이 휘두르는 쪽을 봄.
+## one = 오른손에만 쥠(tilt = 일할 때 앞으로 기운 각°). 톱·도끼는 앞에 나무 받침·모탕을 놓는다
 const KINDS := {
-	"broom": {"long": 1.58, "mid": 1.34, "work": ["l_sweep", "l_sweep_b"], "way": "ground"},
-	"rake": {"long": 1.72, "mid": 1.48, "work": ["l_rake", "l_sweep_b"], "way": "ground"},
-	"shovel": {"long": 1.3, "mid": 0.98, "work": ["l_shovel"], "way": "line"},
-	"pick": {"long": 0.86, "mid": 0.6, "work": ["l_mine"], "way": "over"},
-	"axe": {"long": 0.84, "mid": 0.62, "work": ["l_chop"], "way": "swing"},
-	"saw": {"long": 0.62, "work": ["l_saw"], "way": "one", "tilt": -18.0},
-	"can": {"long": 0.3, "work": ["l_water"], "way": "one", "tilt": -38.0},
+	"broom": {"long": 1.6, "work": ["l_sweep"], "at": "r", "far": 1.45},
+	"rake": {"long": 1.66, "work": ["l_rake"], "at": "r", "far": 1.5},
+	"shovel": {"long": 1.24, "work": ["l_shovel"], "at": "r", "far": 1.14},
+	"pick": {"long": 1.04, "work": ["l_mine"], "at": "l", "far": 0.95, "blade": true},
+	"axe": {"long": 0.88, "work": ["l_chop"], "at": "l", "far": 0.8, "blade": true},
+	"saw": {"long": 0.62, "work": ["l_saw"], "one": true, "tilt": -18.0},
+	"can": {"long": 0.3, "work": ["l_water"], "one": true, "tilt": -38.0},
 }
 const EASE := 5.0        ## 일하는 자세 ↔ 짚고 선 자세(1/초)
 const LEAN := 25.0       ## 짚고 섰을 때 가장 많이 기우는 각(°)
@@ -23,10 +24,8 @@ var _r: Node3D
 var _l: Node3D
 var _side := 1.0
 var _w := 1.0
-var _elbow: Array[int] = []
 var _bench: Node3D            ## 톱질 받침·모탕(처음 일할 때 그 자리에 놓는다)
 var _water: CPUParticles3D
-var _heading := Vector3.ZERO   ## 머리가 향한 쪽(떨림을 거른 것)
 
 
 func setup(who: CharacterModel, item: String, right: Node3D, left: Node3D, side: float) -> void:
@@ -37,8 +36,7 @@ func setup(who: CharacterModel, item: String, right: Node3D, left: Node3D, side:
 	_side = side
 	top_level = true
 	_build()
-	for s: String in ["l", "r"]:
-		_elbow.append(who.skeleton.find_bone("lowerarm_" + s))
+	who.skeleton.skeleton_updated.connect(_place)   # 그 프레임의 손 자세가 정해진 뒤에 놓는다(먼저 놓으면 빠르게 휘두를 때 손보다 한 장 늦다)
 
 
 static func has_kind(item: String) -> bool:
@@ -57,8 +55,15 @@ func tick(dt: float) -> void:
 		_bench.visible = true
 	if _water != null:
 		_water.emitting = k > 0.9 and _out() > 0.9   # 팔을 뻗어 기울였을 때만
+	_place()
+
+
+func _place() -> void:
+	if not is_inside_tree() or not _who.visible:
+		return
+	var k := smoothstep(0.0, 1.0, _w)
 	var a := _rest()
-	global_transform = a if k <= 0.0 else a.interpolate_with(_at_work(dt), k)
+	global_transform = a if k <= 0.0 else a.interpolate_with(_at_work(), k)
 
 
 func _frame(head: Vector3, up: Vector3) -> Transform3D:
@@ -69,7 +74,7 @@ func _frame(head: Vector3, up: Vector3) -> Transform3D:
 
 
 func _rest() -> Transform3D:
-	if KINDS[kind]["way"] == "one":
+	if KINDS[kind].has("one"):
 		return _in_right(0.0 if kind == "can" else -72.0)
 	var foot := _who.global_transform * Vector3(0.14, 0.0, _side * 0.3)
 	var hand := _r.global_position
@@ -94,46 +99,19 @@ func _in_right(tilt: float) -> Transform3D:
 	return Transform3D(Basis(side, Vector3.UP, ahead).rotated(side, deg_to_rad(-tilt)), _r.global_position)
 
 
-func _at_work(dt: float) -> Transform3D:
-	if KINDS[kind]["way"] == "one":
+func _at_work() -> Transform3D:
+	if KINDS[kind].has("one"):
 		return _in_right(float(KINDS[kind]["tilt"]) * _out())
-	var r := _r.global_position
-	var l := _l.global_position
-	var mid := (r + l) * 0.5
-	var d := float(KINDS[kind]["mid"])
-	var floor_y := _who.global_position.y
-	match str(KINDS[kind]["way"]):
-		"ground":
-			var ahead := _who.global_basis.x.normalized()
-			var way := (l - r) * Vector3(1, 0, 1) * 3.0 + ahead * 0.45
-			_heading = way.normalized() if _heading == Vector3.ZERO else _heading.lerp(way.normalized(), minf(dt * 12.0, 1.0)).normalized()
-			var drop := minf(mid.y - floor_y, d * 0.98)
-			var head := mid + _heading * sqrt(d * d - drop * drop) - Vector3.UP * drop
-			# 두 손이 벌어져 있으면 두 손을 이은 줄이 땅에 닿는 곳으로(손에서 자루가 뜨지 않게)
-			var line := r - l
-			if line.y > 0.05:
-				var out := -line * Vector3(1, 0, 1) / line.y * (mid.y - floor_y)
-				out = out.limit_length(sqrt(d * d - drop * drop))   # 자루보다 멀리 뻗지 않게
-				head = head.lerp(Vector3(mid.x + out.x, floor_y, mid.z + out.z), smoothstep(0.08, 0.22, line.length()))
-			return _frame(head, (mid - head).normalized())
-		"line":
-			var up := (r - l).normalized()
-			var head := mid - up * d
-			if head.y < floor_y + 0.02 and up.y > 0.1:
-				head += up * minf((floor_y + 0.02 - head.y) / up.y, 0.35)
-			return _frame(head, up)
-		"swing":   # 두 손을 모아 쥐면 두 주먹을 이은 줄이 흔들린다 → 아래팔이 뻗은 쪽
-			var sk := _who.skeleton
-			var way := Vector3.ZERO
-			for k in 2:
-				var fist: Vector3 = [l, r][k]
-				way += (fist - sk.global_transform * sk.get_bone_global_pose(_elbow[k]).origin).normalized()
-			way = way.normalized() if way.length() > 0.2 else -Vector3.UP
-			var side := Vector3.UP.cross((_who.global_basis.x * Vector3(1, 0, 1)).normalized())   # 날이 늘 휘두르는 쪽을 보게
-			side = (side - way * side.dot(way)).normalized()
-			return Transform3D(Basis(side, -way, side.cross(-way)), mid + way * d)
-	var out := (r - l).normalized()
-	return _frame(mid + out * d, -out)
+	var k := _who.scale.x
+	var near: Node3D = _l if KINDS[kind]["at"] == "l" else _r
+	var up := (near.global_position - (_r if near == _l else _l).global_position).normalized()
+	var head := near.global_position - up * float(KINDS[kind]["far"]) * k
+	if not KINDS[kind].has("blade"):
+		head.y = maxf(head.y, _who.global_position.y - 0.1 * k)
+		return _frame(head, up)
+	var side := Vector3.UP.cross((_who.global_basis.x * Vector3(1, 0, 1)).normalized())   # 날이 늘 휘두르는 쪽을 보게
+	side = (side - up * side.dot(up)).normalized()
+	return Transform3D(Basis(side, up, side.cross(up)), head)
 
 
 func _wood() -> StandardMaterial3D:
@@ -181,7 +159,7 @@ func _build() -> void:
 	var wood := _wood()
 	var iron := _iron()
 	var from := 0.3 if kind == "broom" else (0.2 if kind == "shovel" else 0.0)
-	if KINDS[kind]["way"] == "one":
+	if KINDS[kind].has("one"):
 		_build_one(wood, iron)
 		return
 	_add(_rod(0.014, 0.017, long - from), wood, Vector3(0, (long + from) * 0.5, 0))
@@ -279,15 +257,15 @@ func _block(wood: Material) -> void:
 	pale.albedo_color = Color(0.36, 0.28, 0.185)
 	pale.roughness = 0.9
 	_bench_node()
-	_put(_rod(0.25, 0.28, 0.27, 11), wood, Vector3(0.84, 0.135, 0))
-	_put(_rod(0.225, 0.225, 0.012, 11), pale, Vector3(0.84, 0.272, 0))
-	_put(_rod(0.075, 0.08, 0.5, 9), wood, Vector3(0.82, 0.35, -0.02), Basis(Vector3.RIGHT, PI * 0.5))
+	_put(_rod(0.25, 0.28, 0.27, 11), wood, Vector3(0.88, 0.135, 0))
+	_put(_rod(0.225, 0.225, 0.012, 11), pale, Vector3(0.88, 0.272, 0))
+	_put(_rod(0.075, 0.08, 0.5, 9), wood, Vector3(0.86, 0.35, -0.02), Basis(Vector3.RIGHT, PI * 0.5))
 	for s: float in [-1.0, 1.0]:
-		_put(_rod(0.068, 0.068, 0.008, 9), pale, Vector3(0.82, 0.35, -0.02 + s * 0.251), Basis(Vector3.RIGHT, PI * 0.5))
+		_put(_rod(0.068, 0.068, 0.008, 9), pale, Vector3(0.86, 0.35, -0.02 + s * 0.251), Basis(Vector3.RIGHT, PI * 0.5))
 	for c: Array in [[1.25, 0.32, 0.5], [1.12, -0.46, 2.1], [0.98, 0.56, 1.3], [1.42, -0.1, 2.7], [0.74, -0.6, 0.2]]:
 		var half := PrismMesh.new()
 		half.size = Vector3(0.13, 0.075, 0.42)
-		_put(half, pale, Vector3(c[0], 0.036, c[1]), Basis(Vector3.UP, c[2]))
+		_put(half, pale, Vector3(c[0] + 0.04, 0.036, c[1]), Basis(Vector3.UP, c[2]))
 
 
 ## 톱질 받침: 다리 벌린 틀 둘 위에 널빤지. 톱날이 널빤지 오른쪽 끝을 가로지른다(x = 사람 앞, z = 오른쪽).
