@@ -810,6 +810,9 @@ func scene(model: String) -> PackedScene:
 					if src != own:   # 이미 이 재질이면 그대로: 화면에 서 있는 모델의 메시를 다른 실에서 건드리지 않는다(share_from)
 						mi.mesh.surface_set_material(i, own)
 					continue
+				if src != null and src.resource_name.begins_with("boss_"):   # 보스가 내려놓는 물건은 보스 몸과 같은 재질(드랄의 문짝, g1.3.477)
+					mi.mesh.surface_set_material(i, CharacterModel.giant_mat(src.resource_name))
+					continue
 				var mat := src as StandardMaterial3D
 				if mat == null or mat.has_meta("tinted"):
 					continue

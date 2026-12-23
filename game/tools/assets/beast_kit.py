@@ -75,6 +75,7 @@ class Flesh:
 
     def __init__(self) -> None:
         self.parts: list = []
+        self.cuts: list = []    # 파내는 덩이(두건의 얼굴 구멍 등)
         self.relief = None      # 겉면에 새기는 높낮이: 점 → 밖으로 m (마디·주름·핏줄)
 
     def ball(self, bone: str, c, r, k: float = 0.05, tilt: float = 0.0) -> None:
@@ -109,7 +110,15 @@ class Flesh:
             else:
                 h = np.clip(0.5 + 0.5 * (out - e) / k, 0.0, 1.0)
                 out = out * (1 - h) + e * h - k * h * (1 - h)
-        return out if self.relief is None else out - self.relief(p)
+        if self.relief is not None:
+            out = out - self.relief(p)
+        for _, _, d in self.cuts:
+            out = np.maximum(out, -d(p))
+        return out
+
+    def cut(self) -> None:
+        """바로 앞에 놓은 덩이를 살에서 파내는 것으로 바꾼다."""
+        self.cuts.append(self.parts.pop())
 
     def weights(self, p, soft: float = 0.022) -> list:
         ds = np.stack([d(p) for _, _, d in self.parts], -1)

@@ -38,10 +38,14 @@ func setup(v: EnemyView, w: World, halls: HallView, fx: Node3D, vfx: Node3D) -> 
 	v.model.frame.get_child(0).add_child(_fire)
 	_fire_l = _glow(_fire, 1.4, 7.0)
 	_fire_l.position = Vector3(0.0, 0.3, 0.0)
-	_glow(v.model.lantern, 0.7, 4.0).position = Vector3(0.0, -0.9, 0.0)
+	var by := _glow(v.model.lantern, 0.7, 4.0)
+	by.position = Vector3(0.0, -0.9, 0.0)
+	by.light_cull_mask = 1   # 등불 껍데기는 뺀다: 불에 바로 붙은 놋쇠라 통째로 박하빛 한 덩이로 날아갔다
+	for c: Node in v.model.lantern.find_children("*", "MeshInstance3D", true, false):
+		(c as MeshInstance3D).layers = 2
 	_lamp = OmniLight3D.new()
-	_lamp.light_color = Color(0.86, 0.9, 1.0)
-	_lamp.light_energy = 7.0
+	_lamp.light_color = Color(0.72, 0.84, 1.0)
+	_lamp.light_energy = 4.5
 	_lamp.omni_range = 11.0
 	_lamp.shadow_enabled = false
 	add_child(_lamp)
@@ -99,7 +103,7 @@ func on_event(e: Dictionary) -> void:
 				add_child(_warm)
 		&"frame_down":
 			var p: Vector2 = e["pos"]
-			_down = CharacterModel.gk_model("res://assets/env/lk_frame.glb")
+			_down = CharacterModel.gk_model("res://assets/env/lk_frame.glb", "sooty")
 			_down.scale = Vector3.ONE * view.scale_k
 			_down.position = Vector3(p.x, 1.4, p.y)
 			_down.rotation.y = -float(e["yaw"]) + PI * 0.5
@@ -174,4 +178,4 @@ func _hang(delta: float) -> void:
 	var fwd := pole.global_basis.z
 	fwd = (fwd - down * fwd.dot(down)).normalized() if absf(fwd.normalized().dot(down)) < 0.98 else down.cross(Vector3.RIGHT).normalized()
 	var size := pole.global_basis.get_scale()
-	lan.global_transform = Transform3D(Basis(fwd.cross(down).normalized() * -1.0, -down, fwd).orthonormalized().scaled(size), tip)
+	lan.global_transform = Transform3D(Basis(fwd.cross(down).normalized(), -down, fwd).orthonormalized().scaled(size), tip)
