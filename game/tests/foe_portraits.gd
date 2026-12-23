@@ -9,12 +9,15 @@ const RAW := Vector2i(720, 900)   ## 넓게 찍어 알파로 잘라 맞춤(뼈 �
 
 var _only: PackedStringArray = []
 var _YAW := -90.0
+var _hero := ""   ## --hero=greatsword → 주인공 몸을 /tmp/hero_<무기>.png로(창 시안용)
 
 
 func _initialize() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--only="):
 			_only = arg.substr(7).split(",")
+		elif arg.begins_with("--hero="):
+			_hero = arg.substr(7)
 		elif arg.begins_with("--yaw="):
 			_YAW = arg.substr(6).to_float()
 	_run.call_deferred()
@@ -54,13 +57,49 @@ func _run() -> void:
 	cam.fov = 30.0
 	vp.add_child(cam)
 	var n := 0
+	if _hero != "":
+		for wk: String in _hero.split(","):
+			var cm := CharacterModel.new()
+			vp.add_child(cm)
+			cm.setup(true, "hero", wk)
+			cm.rotation.y = deg_to_rad(_YAW)
+			for i in 10:
+				await process_frame
+			var hb := _bounds(cm)
+			var hc := hb.get_center()
+			var hh := maxf(hb.size.y, 1.0)
+			cam.position = hc + Vector3(sin(deg_to_rad(20)), 0.12, cos(deg_to_rad(20))).normalized() * hh * 1.1 / tan(deg_to_rad(cam.fov * 0.5))
+			cam.look_at(hc, Vector3.UP)
+			for i in 6:
+				await process_frame
+			await RenderingServer.frame_post_draw
+			var src := vp.get_texture().get_image()
+			src.convert(Image.FORMAT_RGBA8)
+			src.get_region(src.get_used_rect()).save_png("/tmp/hero_%s.png" % wk)
+			print("주인공 ", wk)
+			cm.queue_free()
+		quit()
+		return
+	var jobs: Array = []   ## [파일 이름, 종류, 이름 있는 적 id]
 	for kind: String in foes:
-		if kind.begins_with("_") or kind == "dummy" or (not _only.is_empty() and not _only.has(kind)):
+		if not kind.begins_with("_") and kind != "dummy":
+			jobs.append([kind, kind, ""])
+	var named: Dictionary = (data.balance.get("named", {}) as Dictionary).get("foes", {})
+	for nid: String in named:
+		jobs.append(["n_" + nid, str(named[nid]["kind"]), nid])
+	for job: Array in jobs:
+		var kind: String = job[0]
+		if not _only.is_empty() and not _only.has(kind):
 			continue
-		var cfg: Dictionary = foes[kind]
+		var cfg: Dictionary = foes.get(str(job[1]), {})
 		var e := Enemy.new()
-		e.kind = kind
+		e.kind = str(job[1])
 		e.rank = "boss" if bool(cfg.get("boss_body", false)) else "normal"
+		if str(job[2]) != "":
+			cfg = cfg.duplicate()
+			cfg.merge(named[str(job[2])], true)
+			e.rank = "named"
+			e.named_id = str(job[2])
 		var v := EnemyView.new()
 		vp.add_child(v)
 		v.setup(e, cfg, null)
