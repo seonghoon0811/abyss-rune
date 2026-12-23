@@ -61,7 +61,7 @@ GEAR = {
     "bw_hana": ("plate", "crowbar"), "bw_berka": ("sawcrown", "sawblade"), "bw_oth": ("houndskull", ""), "bw_scrap": ("shieldhat", "boss"),
     "bw_gnaw": ("miner", "pick"), "bw_well": ("bucket", "drawhook"), "bw_seon": ("plume", ""), "bw_torv": ("furcap", "axe"),
     "bw_lian": ("arrows", ""), "bw_deed": ("deedbox", "stamp"), "bw_order": ("folded", ""), "bw_harok": ("crest", "maul"), "bw_wind": ("key", ""),
-    "mn_tol": ("", "pick"),
+    "mn_tol": ("listen", "pick"),
 }
 
 # 같은 몸 틀(옷·결정이 돋은 자리)이 한곳에 몰리지 않게 옮긴 사람

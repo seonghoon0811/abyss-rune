@@ -61,3 +61,9 @@ func _faces(m: CharacterModel) -> int:
 			for s in mi.mesh.get_surface_count():
 				n += (mi.mesh as ArrayMesh).surface_get_array_index_len(s)
 	return n
+
+
+## 도감이 부르는 그림(n_<이름>.png)이 이름 있는 적마다 있는가 — 톨(g1.3.555)이 빠진 채 들어갔다. 없으면 도감 칸이 빈다
+func test_everyone_has_codex_portrait() -> void:
+	for id: String in GameData.load_default().balance["named"]["foes"]:
+		check(ResourceLoader.exists("res://assets/ui/foes/n_%s.png" % id), "도감 그림 없음: %s (tests/foe_portraits.gd --only=n_%s)" % [id, id])
