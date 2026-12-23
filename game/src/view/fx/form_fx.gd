@@ -810,7 +810,8 @@ func _tick_zone(rec: Dictionary, z: Dictionary, dt: float) -> void:
 				var p := at + _flat(_rng.randf() * TAU) * sqrt(_rng.randf()) * r
 				var v := Vector3(9.0 + _r(-4.0, 4.0), -44.0, 7.0 + _r(-4.0, 4.0))
 				var tt := 9.0 / 44.0
-				rune.arrow_fall(p, v, _r(1.0, 1.4), tt, minf(float(z["left"]) * 0.6 + 0.9, 2.2), Color(1.0, 0.66, 0.32), 2.2)
+				rune.arrow_fall(p, v, _r(1.1, 1.5), tt, minf(float(z["left"]) * 0.6 + 0.9, 2.2), Color(1.0, 0.66, 0.32), 2.2)
+				rune.fling(p - v * tt, v, 0.16, tt, Color(1.0, 0.5, 0.15, 2.0), 0.0, 0.0, 0.05, 0.0, 0.0, 0.5)   # 불붙은 촉이 끄는 꼬리
 				rune._wait(tt, _land.bind(p))
 		"fence":
 			while float(rec["acc"]) > 0.06:
@@ -1150,8 +1151,14 @@ func _sync_projs(dt: float) -> void:
 func _land(p: Vector3) -> void:
 	for i in 3:
 		rune.fling(p + Vector3(0, 0.05, 0), _flat(_rng.randf() * TAU) * _r(1.0, 4.0) + Vector3(0, _r(2.0, 5.0), 0), 0.045, _r(0.15, 0.35), Color(1.0, 0.66, 0.3, 2.0), 16.0, 0.6, 0.05)
-	if _rng.randf() < 0.25:
+	if _rng.randf() < 0.3:
 		rune.sfx._impact.dust(p, 1, 0.2, 2.0, 0.8, 0.35, Vector3.ZERO, 0.0)
+	if _rng.randf() < 0.22:   # 몇 대는 깊이 박혀 땅을 터뜨린다
+		rune.boom.shell(p, _r(0.7, 1.1), RuneFx.FIRE, 0.3, 0.1, 0.8, 0.9, 1.6, 0.2, 0.4)
+		rune.boom.chunk(p, _flat(_rng.randf() * TAU) * _r(1.0, 4.0) + Vector3(0, _r(3.0, 7.0), 0), _r(0.08, 0.2), 1.4, RuneFx.FIRE, 0.9)
+		rune.burn_bodies(p, 1.0, 0.7)
+	if _rng.randf() < 0.05:
+		rune.light(p + Vector3(0, 1.0, 0), RuneFx.FIRE_L, 5.0, 5.0, 0.25)
 
 
 func _tick_jet(rec: Dictionary, z: Dictionary, _dt: float) -> void:
