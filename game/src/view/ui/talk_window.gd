@@ -465,7 +465,6 @@ func _draw() -> void:
 			Pane.button(self, rr.grow_individual(0, -2, 0, -2), "", not bool(row.get("off", false)), hot)
 		elif hot or picked:   # 올림·고름 = 판이 살짝 밝아짐(주황 막대 X)
 			draw_rect(rr, Color(1.0, 0.92, 0.78, 0.09 if hot else 0.06))
-			Ash.diamond(self, Vector2(rr.position.x + 2.0, rr.get_center().y), 4.0, Pane.GOLD)
 		var col := UiKit.BONE
 		var mark := ""
 		match kind:

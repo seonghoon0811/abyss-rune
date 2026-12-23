@@ -879,7 +879,7 @@ func _bag_gear(body: Rect2) -> void:
 				_bag_cell(r, g.bag[i], i)
 			else:
 				Pane.well(self, r, 2 if (_gdrag and r.has_point(_mouse)) else 0)
-	if nrows > vis_rows:
+	if nrows > vis_rows and not bag_salv:   # 여럿 부수기 중엔 아래 줄이 고른 수·받을 것으로 참 — 겹치지 않게 뺌
 		var above := _bag_top * BAG_COLS
 		var below := maxi(g.bag_size() - (_bag_top + vis_rows) * BAG_COLS, 0)
 		var parts := PackedStringArray()
