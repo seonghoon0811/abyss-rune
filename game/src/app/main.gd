@@ -689,6 +689,8 @@ func _set_paused(on: bool) -> void:
 	if on:
 		hud.menu.class_label = str(data.class_info().get("name", ""))
 		_menu_values()
+		if hud.window.mode != "":   # 메뉴 뒤로 짐·캐릭터 창이 흐리게 비치지 않게(12-23)
+			hud.window.close()
 		hud.menu.open()
 	else:
 		hud.menu.close()
