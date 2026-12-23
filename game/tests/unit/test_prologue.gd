@@ -197,7 +197,7 @@ func test_march_crosses_the_screen() -> void:
 	var w := _begin()
 	for x: float in [-438.0, -434.0, -428.0, -420.0]:
 		var from := w.nav.nearest_walkable(Vector2(x, -46.0 + (x + 438.0) * 0.45), 6.0)
-		var way := PrologueTale.march_way(w.nav, from)
+		var way := PrologueTale.march_way(w.nav, from, w.map.floods)
 		var shut := 0
 		for i in range(int(PrologueTale.MARCH_BEFORE) - 11, int(PrologueTale.MARCH_BEFORE) + 12):   # 화면에 보이는 폭
 			shut += 0 if w.nav.walkable(way[0] + way[1] * float(i)) else 1
@@ -205,6 +205,8 @@ func test_march_crosses_the_screen() -> void:
 		print("  군대 길: %s에서 %.1fm 떨어져, 막힌 데 %d" % [from, mid.distance_to(from), shut])
 		check(shut <= 2, "%s 앞을 지나는 길이 막히지 않는다(%d)" % [from, shut])
 		check(mid.distance_to(from) < 11.0, "화면 안을 지난다")
+		check(mid.distance_to(from) > 5.5, "사람들을 뚫고 지나가지 않는다")
+	check(not PrologueTale.trod_way(w.map.floods, Vector2(-435, -43)).is_empty(), "늘 서는 자리에서는 밟힌 흙길로 지나간다")
 	w.release_made()
 
 
