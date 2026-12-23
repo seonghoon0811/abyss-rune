@@ -42,10 +42,10 @@ var weapon := ""
 var weapon_slots: Dictionary = {}   ## 무기 id → {skill_q, skill_w}
 var weapon_path: Dictionary = {}    ## 무기 id → 전직 갈래 id
 var art_weapon: Dictionary = {}     ## 몸·전직 기술 id → 무기 id(Player가 GameData.art_weapons로 넣음, 저장 안 함)
-var free_art := ""              ## 배운 채 시작하는 첫 몸 기술(= 기본 Q 칸, 시트 성장_해금 lv001.1 「첫 기술은 공짜로 배운 채 시작」) — 단련 점을 쓰지 않음
+var free_art := ""              ## 배운 채 시작하는 첫 무기 기술(= 기본 Q 칸, 시트 성장_해금 lv001.1 「첫 기술은 공짜로 배운 채 시작」) — 단련 점을 쓰지 않음
 var glyphs: Array = []          ## 가진 룬 글자 id(룬 문자 기준서 v3 — 글자 자료는 직업 스레드가 data/runes.json으로 만든다)
-var runes: Array = []           ## 가진 그릇 룬 id("직업.자동키", 예: berserker.afterimage)
-var vessel: Array = []          ## 그릇 칸(앞에서부터). 값 = 그릇 룬 id, "" = 빈 칸. 길이 = 지금 열린 칸 수
+var runes: Array = []           ## 가진 자동 룬 id("직업.자동키", 예: berserker.afterimage)
+var vessel: Array = []          ## 그릇 칸(앞에서부터). 값 = 자동 룬 id, "" = 빈 칸. 길이 = 지금 열린 칸 수
 var codex: Dictionary = {}      ## 룬 id → "known"(읽을 줄 앎) · "seen"(본 적만 있음 = 미확인)
 var shards := 0                 ## 빛 조각(쓰러진 몸의 룬이 흩어진 것 = 돈)
 var shop := {"gen": -1, "gear": [], "buyback": [], "bought": {}}   ## 행상인 진열(g1.3.198): gen = 진열한 restocks, gear = 파는 장비, buyback = 판 것(최근 12)
@@ -222,7 +222,7 @@ func _grant_free_art() -> void:
 
 func rank(key: StringName, def: Dictionary = {}) -> int:
 	var id := skill_id(key, def)
-	if str(def.get("kind", "")) == "word":   # 낱말 = 두 글자 랭크의 낮은 쪽(따로 배우지 않음)
+	if str(def.get("kind", "")) == "word":   # 낱말 = 두 룬 기술 랭크의 낮은 쪽(따로 배우지 않음)
 		var pr: Array = def.get("pair", [])
 		if pr.size() == 2:
 			return mini(rank(StringName(pr[0])), rank(StringName(pr[1])))
@@ -287,11 +287,11 @@ func item_blocked(def: Dictionary) -> String:
 		return pb
 	var g := str(def.get("letter", def.get("glyph", "")))
 	if g != "" and not glyphs.has(g):
-		return "룬 글자를 찾아야 함"
+		return "룬 기술을 찾아야 함"
 	if str(def.get("kind", "")) == "word":
 		var pr: Array = def.get("pair", [])
 		if pr.size() == 2 and (rank(StringName(pr[0])) <= 0 or rank(StringName(pr[1])) <= 0):
-			return "두 글자를 먼저"
+			return "두 룬 기술을 먼저"
 	return ""
 
 

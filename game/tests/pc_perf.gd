@@ -227,7 +227,7 @@ func _measure(label: String, want: Callable, secs := 0.0, tail := "") -> void:
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 10000, tail])
 	var names := parts.keys()
 	names.sort_custom(func(a: StringName, b: StringName) -> bool: return int(parts[a]) > int(parts[b]))
-	_say("    한 장 평균(ms): " + " · ".join(names.slice(0, 13).map(func(k: StringName) -> String: return "%s %.2f" % [k, int(parts[k]) / 1000.0 / n])))
+	_say("    한 장 평균(ms): " + " · ".join(names.slice(0, 32).map(func(k: StringName) -> String: return "%s %.2f" % [k, int(parts[k]) / 1000.0 / n])))
 	var worst := log.hitches.duplicate()
 	worst.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["ms"]) > float(b["ms"]))
 	for h: Dictionary in worst.slice(0, 5):

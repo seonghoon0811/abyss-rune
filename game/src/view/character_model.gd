@@ -2456,6 +2456,28 @@ func move_of(n: String) -> Animation:
 	return anim.get_animation(n) if has_move(n) else null
 
 
+## 안 보이는 몸은 통째로 재운다(g1.3.479): 뼈대·동작 재생기·덧손질이 숨은 채로도 매 장 돌고 있었다(들판에서 60구 남짓).
+func wake(on: bool) -> void:
+	var want := Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
+	if process_mode != want:
+		process_mode = want
+
+
+const REST_EVERY := 4           ## 화면 밖 몸은 이만큼의 장마다 한 번만 동작을 흘린다(그동안의 시간은 모아서)
+var _rest_i := 0
+var _rest_dt := 0.0
+
+
+## 화면 밖 몸의 동작 재생기를 손으로 흘린다(set_detail(false)인 동안 _process가 부름).
+func _rest_tick(delta: float) -> void:
+	_rest_dt += delta
+	_rest_i += 1
+	if _rest_i >= REST_EVERY:
+		_rest_i = 0
+		anim.advance(_rest_dt)
+		_rest_dt = 0.0
+
+
 var _detail := true
 var _rested: Array[SkeletonModifier3D] = []
 
@@ -2465,6 +2487,12 @@ func set_detail(on: bool) -> void:
 	if on == _detail or skeleton == null:
 		return
 	_detail = on
+	if anim != null:
+		anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE if on else AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+		if on and _rest_dt > 0.0 and anim.active:
+			anim.advance(_rest_dt)
+		_rest_dt = 0.0
+		_rest_i = randi() % REST_EVERY   # 여럿이 같은 장에 몰리지 않게
 	if on:
 		for m in _rested:
 			m.active = true
@@ -2491,6 +2519,8 @@ static func in_sight(planes: Array[Plane], p: Vector3, r: float) -> bool:
 
 func _process(delta: float) -> void:
 	_still_t += delta
+	if not _detail and anim != null and anim.active:
+		_rest_tick(delta)
 	if _hang != null:
 		_swing_hang(delta)
 	if _staff != null:

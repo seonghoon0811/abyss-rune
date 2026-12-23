@@ -271,6 +271,7 @@ class Particles:
 	var wait := PackedFloat32Array()
 	var next := 0
 	var live := 0
+	var _new := false   ## 지난 tick 뒤에 새로 낸 것이 있나(없고 산 것도 없으면 훑지 않는다)
 
 	func _init(parent: Node3D, count: int, mat: Material, size: float) -> void:
 		n = count
@@ -301,6 +302,7 @@ class Particles:
 
 	func emit(at: Vector3, vel: Vector3, size0: float, size1: float, lifetime: float, c: Color, up: float, dr: float,
 			delay: float, rng: RandomNumberGenerator) -> void:
+		_new = true
 		var i := next
 		next = (next + 1) % n
 		p[i] = at
@@ -318,6 +320,9 @@ class Particles:
 		wait[i] = delay
 
 	func tick(dt: float) -> void:
+		if live == 0 and not _new:
+			return
+		_new = false
 		live = 0
 		for i in n:
 			if life[i] <= 0.0:

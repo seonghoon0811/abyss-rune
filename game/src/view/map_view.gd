@@ -3770,6 +3770,7 @@ func tick_npcs(focus: Vector3) -> void:
 		if cm.visible != near:
 			cm.visible = near
 			cm.anim.active = near
+		cm.wake(near)
 		# 화면 밖이거나 멀리 있는 사람의 치마·몸 기울임은 셈하지 않는다(치마는 한 사람 0.03ms)
 		cm.set_detail(near and cm.position.distance_squared_to(focus) < DRAPE_R * DRAPE_R and CharacterModel.in_sight(sight, cm.global_position + Vector3.UP, 3.0))
 		if near and not hush and _say_clock >= _hush_end and not _leaving(i) and not marked.has(_npc_talk[i]) and _say_who < 0 and i != _talk_i and not react.scared(i) and not _npc_lines[i].is_empty() and _say_clock >= _npc_say_next[i]:
