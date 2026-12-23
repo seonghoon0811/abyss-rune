@@ -141,6 +141,10 @@ const PROP_EMIT := {"rune_lamp": "emit/rune_lamp", "crystal_cluster_a": "emit/cr
 var bank: Dictionary = {}
 var missing: Dictionary = {}   ## 불렀는데 소리 목록에 없는 이름(시험이 0개인지 본다)
 var played: Dictionary = {}    ## 이름 → 울린 횟수(시험·점검용)
+## 소리 장면 기록(g1.3.475, tests/sound_scene.gd): 켜면 울린 소리마다 [때, 종류, 이름, 파일, dB, 빠르기, 버스, 자리, 닿는 거리, 단위 거리]를
+## 적어 둔다 → tools/audio/scene_mix.py가 게임과 같은 크기·거리로 다시 섞어 장면 소리를 만든다(구름 컴퓨터엔 소리 장치가 없어서).
+var trace_on := false
+var trace: Array = []
 var world: World
 var view: WorldView
 var hud: Hud
@@ -368,7 +372,8 @@ func play(id: String, at: Vector3 = Vector3.INF, vol: float = 0.0, pitch: float 
 	var e: Dictionary = bank[id]
 	if _active(id) >= int(e.get("max", 4)):
 		return null
-	var s := _stream(_pick_file(id), bool(e.get("loop", false)))
+	var fpath := _pick_file(id)
+	var s := _stream(fpath, bool(e.get("loop", false)))
 	var pv := float(e.get("pitch", 0.03))
 	var ps := pitch * (1.0 + _rng.randf_range(-pv, pv))
 	var db := float(e.get("vol", 0.0)) + vol
@@ -388,6 +393,8 @@ func play(id: String, at: Vector3 = Vector3.INF, vol: float = 0.0, pitch: float 
 		if p == null:
 			return null
 		var dist := float(e.get("dist", 30.0))
+		if trace_on:
+			trace.append([_now, "one", id, fpath, db, ps, str(bus), [at.x, at.y, at.z], dist, maxf(dist * 0.22, 3.0)])
 		p.stream = s
 		p.bus = bus
 		p.volume_db = db
@@ -401,6 +408,8 @@ func play(id: String, at: Vector3 = Vector3.INF, vol: float = 0.0, pitch: float 
 	var q := _free2()
 	if q == null:
 		return null
+	if trace_on:
+		trace.append([_now, "one", id, fpath, db, ps, str(bus), null, 0.0, 0.0])
 	q.stream = s
 	q.bus = bus
 	q.volume_db = db
@@ -467,6 +476,8 @@ func _crossfade(pair: Array[AudioStreamPlayer], id: String, sec: float, base_db:
 	var nxt := pair[1]
 	pair.reverse()
 	if cur.playing:
+		if trace_on:
+			trace.append([_now, "stop", "", "", 0.0, 1.0, str(cur.bus), null, sec, 0.0])
 		var tw := create_tween()
 		tw.tween_property(cur, "volume_db", -60.0, sec)
 		tw.tween_callback(cur.stop)
@@ -474,10 +485,14 @@ func _crossfade(pair: Array[AudioStreamPlayer], id: String, sec: float, base_db:
 		return
 	played[id] = int(played.get(id, 0)) + 1
 	var e: Dictionary = bank[id]
-	nxt.stream = _stream(_pick_file(id), true)
+	var lpath := _pick_file(id)
+	nxt.stream = _stream(lpath, true)
 	nxt.volume_db = -60.0
 	var len_s := nxt.stream.get_length()
-	nxt.play(_rng.randf_range(0.0, maxf(0.0, len_s - 1.0)))
+	var from := _rng.randf_range(0.0, maxf(0.0, len_s - 1.0))
+	nxt.play(from)
+	if trace_on:
+		trace.append([_now, "loop", id, lpath, base_db + float(e.get("vol", 0.0)), 1.0, str(nxt.bus), null, sec, from])
 	var tw2 := create_tween()
 	tw2.tween_property(nxt, "volume_db", base_db + float(e.get("vol", 0.0)), sec)
 
@@ -662,7 +677,8 @@ func _tick_emitters(ear: Vector3) -> void:
 		if on and p == null:
 			var np := AudioStreamPlayer3D.new()
 			var e: Dictionary = bank[em["id"]]
-			np.stream = _stream(_pick_file(em["id"]), true)
+			var epath := _pick_file(em["id"])
+			np.stream = _stream(epath, true)
 			np.bus = &"Ambience"
 			np.max_distance = float(em["dist"])
 			np.unit_size = maxf(float(em["dist"]) * 0.2, 2.0)
@@ -671,8 +687,14 @@ func _tick_emitters(ear: Vector3) -> void:
 			add_child(np)
 			np.global_position = em["pos"]
 			np.play(_rng.randf_range(0.0, maxf(0.0, np.stream.get_length() - 1.0)))
+			if trace_on:
+				var ep: Vector3 = em["pos"]
+				trace.append([_now, "emit", em["id"], epath, np.volume_db, 1.0, "Ambience", [ep.x, ep.y, ep.z], np.max_distance, np.unit_size])
 			em["player"] = np
 		elif not on and p != null:
+			if trace_on:
+				var sp: Vector3 = em["pos"]
+				trace.append([_now, "unemit", em["id"], "", 0.0, 1.0, "Ambience", [sp.x, sp.y, sp.z], 0.0, 0.0])
 			if is_instance_valid(p):
 				(p as Node).queue_free()
 			em["player"] = null
