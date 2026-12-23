@@ -162,6 +162,16 @@ func _apply_style(full: bool) -> void:
 	_mat.set_shader_parameter(&"glow_a", 0.34 if full else 0.26)
 	_mat.set_shader_parameter(&"shade_a", 0.7 if full else 0.55)
 	_mat.set_shader_parameter(&"block_a", 0.55 if full else 0.45)
+	if not full:   # 12-23 카드 「가 잿불 길」: 겹친 지도는 칠 없이 호박빛 선 + 안쪽 잿불 번짐(어두운 들판에서도 또렷하게)
+		_mat.set_shader_parameter(&"line_w", 1.4)
+		_mat.set_shader_parameter(&"line_a", 0.9)
+		_mat.set_shader_parameter(&"fill_a", 0.0)
+		_mat.set_shader_parameter(&"road_a", 0.0)
+		_mat.set_shader_parameter(&"glow_a", 0.55)
+		_mat.set_shader_parameter(&"shade_a", 0.6)
+		_mat.set_shader_parameter(&"block_a", 0.22)
+	_mat.set_shader_parameter(&"line_col", Minimap.EMBER_LINE)
+	_mat.set_shader_parameter(&"block_col", Minimap.EMBER_BLOCK)
 
 
 ## 전체 지도를 열 때: 가 본 곳 전체가 화면 80%에 들어오게 가운데·배율을 맞춘다(탐험한 곳이 화면 밖으로 밀리지 않게).
@@ -425,6 +435,7 @@ func _load_arts(fresh: bool) -> void:
 func _draw() -> void:
 	_fit_screen()
 	_hit.clear()
+	_me_sp = Vector2.INF
 	if minimap.seen_texture() == null:
 		return
 	if _area_view():
@@ -439,7 +450,11 @@ func _draw_area() -> void:
 	var m := world.map
 	var full := mode == Mode.FULL
 	var center := _to_screen(world.player.interp_pos(1.0))
+	_me_sp = center
 	var placed: Array[Rect2] = []
+	# 퀘스트 표시 자리를 먼저 잡아 이름이 그 위에 겹치지 않게(12-23 성훈 님 캡처: 「잿불 야영지」 위 물음표)
+	for qr in QuestMarks.map_rects(world, _to_screen, minimap.is_seen, 1.5):
+		placed.append(qr)
 	# 구역 이름(가 본 구역만). 겹치면 건너뜀(먼저 그린 것이 이김: 거점 → 나머지)
 	for zi in m.zones.size():
 		var z: Dictionary = m.zones[zi]
@@ -453,7 +468,7 @@ func _draw_area() -> void:
 		var name := str(z.get("name", ""))
 		# g1.3.169(성훈 님 지적 16번): 이름은 그 장소 자리에 고정 — 예전엔 내 화살표 40px 안이면 위로 비켜서
 		# 걸을 때마다 이름이 위아래로 옮겨 다녔다. 화살표가 글자 위에 그려지므로 가려지지 않는다.
-		_label(sp, name, 22 if camp else 18, GOLD if camp else Color(0.86, 0.78, 0.62), placed, true)
+		_label(sp, name, 22 if camp else 18, Color(1.0, 0.86, 0.6) if camp else Color(0.98, 0.8, 0.58), placed, true)
 		var zl: Vector2i = GameData.zone_levels().get(m.id, {}).get(str(z.get("id", "")), Vector2i.ZERO)
 		if zl.y > 1:   # 그 구역 적 레벨(g1.3.240) — 색 = 나와의 차이
 			var zst := world.thr.state_of(zl.x)
@@ -532,7 +547,7 @@ func _draw_frame() -> void:
 	if _area_view():
 		var y := 100.0
 		var x2 := vs.x * 0.5 - 300.0
-		draw_colored_polygon(PackedVector2Array([Vector2(x2 + 10, y - 12), Vector2(x2 + 4, y + 2), Vector2(x2 + 16, y + 2)]), Minimap.ME)
+		Minimap.draw_me(self, Vector2(x2 + 10, y - 4), -PI * 0.5, 0.6, -1.0)
 		x2 = _legend(x2 + 24, y, "나", Minimap.ME)
 		draw_circle(Vector2(x2 + 8, y - 5), 5.0, GOLD)
 		x2 = _legend(x2 + 20, y, "귀환 등불")
@@ -1083,7 +1098,7 @@ func _draw_here(nodes: Array, by_id: Dictionary) -> void:
 	Minimap.draw_me(self, p, world.player.facing + (0.0 if world.map.kind == "field" else minimap.rot), 1.0, fmod(_t, 3.0))
 	var tw := FONT_R.get_string_size("지금 여기", HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 	draw_rect(Rect2(p + Vector2(-tw * 0.5 - 6, -50), Vector2(tw + 12, 20)), Color(0.05, 0.035, 0.02, 0.85))
-	_center_text(p + Vector2(0, -35), "지금 여기", 14, Minimap.ME)
+	_center_text(p + Vector2(0, -35), "지금 여기", 14, Minimap.ME_CORE)
 
 
 ## 깊이 판(왼쪽): 네 장을 위에서 아래로. 장 이름·레벨·가 본 곳 수, 지금 장 표시, 누르면 바꿈.
@@ -1527,6 +1542,10 @@ func _zone_center(z: Dictionary) -> Vector2:
 
 
 ## 이름 한 줄(글자 테 + 그림자). avoid = 이미 놓은 글자 상자들(겹치면 안 그림, 필수면 아래로 비켜 그림).
+## 이름은 제자리에 둔 채 내 표시가 그 위에 오면 흐려진다(12-23 「잿불 야영지」가 내 표시와 겹침 · 12-21 이름이 나를 따라 움직이면 안 됨).
+var _me_sp := Vector2.INF
+
+
 func _label(at: Vector2, text: String, px: int, col: Color, placed: Array[Rect2], must: bool) -> void:
 	var f := UiKit.serif() if px >= 16 else FONT_R
 	var tw := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
@@ -1543,7 +1562,12 @@ func _label(at: Vector2, text: String, px: int, col: Color, placed: Array[Rect2]
 	r.position = r.position.clamp(scr.position, scr.end - r.size)
 	placed.append(r)
 	var base := Vector2(r.position.x + 4, r.end.y - 6)
-	draw_string_outline(f, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 5, Color(0, 0, 0, 0.9))
+	if _me_sp != Vector2.INF and r.grow(28).has_point(_me_sp):
+		col.a *= lerpf(0.22, 1.0, clampf((r.get_center().distance_to(_me_sp) - 10.0) / 50.0, 0.0, 1.0))
+	if must:   # 이름 밑 잿불 줄(가 잿불 길)
+		draw_line(Vector2(r.position.x + 2, r.end.y + 1), Vector2(r.end.x - 2, r.end.y + 1), Color(1.0, 0.7, 0.35, 0.75 * col.a), 1.5)
+		draw_line(Vector2(r.position.x + 10, r.end.y + 3), Vector2(r.end.x - 10, r.end.y + 3), Color(1.0, 0.6, 0.25, 0.3 * col.a), 3.0)
+	draw_string_outline(f, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 5, Color(0, 0, 0, 0.9 * col.a))
 	UiProbe.ds(self, f, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, col)
 
 

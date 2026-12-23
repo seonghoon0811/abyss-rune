@@ -132,6 +132,19 @@ static func draw_on(ci: CanvasItem, w: World, to_screen: Callable, seen: Callabl
 	ci.draw_circle(gp, 2.2 * k, Color(1.0, 0.96, 0.84))
 
 
+## 지도 위 퀘스트 표시가 차지하는 자리(이름이 그 위에 겹치지 않게 먼저 잡는다, 12-23). draw_on과 같은 거르기.
+static func map_rects(w: World, to_screen: Callable, seen: Callable, k: float) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for m in w.quests.marks():
+		var at: Vector2 = m["pos"]
+		if not bool(m["main"]) and not bool(seen.call(at)):
+			continue
+		var size := (25.0 if bool(m["main"]) else 19.0) * k
+		var sp: Vector2 = to_screen.call(at)
+		out.append(Rect2(sp - Vector2(size, size) * 0.5, Vector2(size, size)))
+	return out
+
+
 static func draw_glyph(ci: CanvasItem, at: Vector2, size: float, frame: int) -> void:
 	var src := Rect2(float(frame % 3) * CELL, floorf(float(frame) / 3.0) * CELL, CELL, CELL)
 	ci.draw_texture_rect_region(TEX, Rect2(at - Vector2(size, size) * 0.5, Vector2(size, size)), src)
