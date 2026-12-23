@@ -458,7 +458,7 @@ func _tune_creature_mats() -> void:
 				mi.set_surface_override_material(i, _beast_mat)
 			elif nm.begins_with("fur_"):
 				mi.set_surface_override_material(i, _variant_fur(nm))
-			elif nm == "beast_hide" or nm == "beast_tuft":
+			elif nm in ["beast_hide", "beast_tuft", "beast_chitin"]:
 				mi.set_surface_override_material(i, _hide_mat(nm))
 			elif PART_MATS.has(nm):
 				mi.set_surface_override_material(i, _part_mat(nm))
@@ -482,12 +482,12 @@ static func _hide_mat(nm: String) -> StandardMaterial3D:
 		m.rim_enabled = true
 		m.rim = 0.55
 		m.rim_tint = 0.4
-		m.roughness = 0.72 if nm == "beast_hide" else 0.95
-		m.metallic_specular = 0.35 if nm == "beast_hide" else 0.15
-		if nm == "beast_hide":
+		m.roughness = {"beast_hide": 0.72, "beast_chitin": 0.46}.get(nm, 0.95)   # chitin = 굳은 껍질(균열의 어미): 젖은 듯 윤이 난다
+		m.metallic_specular = {"beast_hide": 0.35, "beast_chitin": 0.5}.get(nm, 0.15)
+		if nm != "beast_tuft":
 			m.normal_enabled = true
 			m.normal_texture = load(BEAST_DIR + "hide_nor.png")
-			m.normal_scale = 0.9
+			m.normal_scale = 0.9 if nm == "beast_hide" else 0.45
 		else:
 			m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		_fur_mats[nm] = m
