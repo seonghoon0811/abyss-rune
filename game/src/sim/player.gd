@@ -675,7 +675,7 @@ func _start_swing(dir: Vector2) -> void:
 	cur_speed = 0.0
 
 
-## 길잡이: 달리면서 쏜다(combo.run_shoot {on, k, range}) — 이동을 누른 채 공격을 누르고 있으면 커서 쪽으로 달리며
+## 길잡이: 달리면서 쏜다(combo.run_shoot {on, k, back_k, range}) — 이동을 누른 채 공격을 누르고 있으면 커서 쪽으로 달리며
 ## 사냥감(표식, 없으면 가장 가까운 적)에게 저절로 겨눠 쏜다. 마우스가 하나라 달리는 쪽과 겨누는 쪽을 함께 가리킬 수 없어서다.
 func run_shooting(cmd: PlayerCmd) -> bool:
 	return bool(_run_shoot.get("on", false)) and cmd.move_held and cmd.attack_held
@@ -730,7 +730,9 @@ func _tick_attack(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 		cur_speed = spd
 	elif running and cmd.cursor.distance_to(pos) > 0.4:
 		var rd := (cmd.cursor - pos).normalized()
-		cur_speed = speed * (1.0 + move_extra()) * float(_run_shoot.get("k", 0.8)) * (SNARE_K if snare_t > 0.0 else 1.0)
+		# 뒤로 가며 쏠 때(겨눈 쪽과 118° 넘게 벌어짐)는 뒷걸음이라 느리다 — 빠르면 발이 헛도는 것처럼 보임
+		var rk := float(_run_shoot.get("k", 0.8)) if rd.dot(swing_dir) > -0.47 else float(_run_shoot.get("back_k", 0.6))
+		cur_speed = speed * (1.0 + move_extra()) * rk * (SNARE_K if snare_t > 0.0 else 1.0)
 		vel = rd * cur_speed
 		_slide(vel * dt)
 	else:
