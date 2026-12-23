@@ -1,7 +1,7 @@
 {
   "_note": "소리 목록 — game/tools/audio/build.py가 만든다(손으로 고치지 말 것). 출처·라이선스: assets/LICENSES.md 「소리」.",
-  "count": 1216,
-  "files": 4953,
+  "count": 1224,
+  "files": 4969,
   "sounds": {
     "amb/bed/abbey": {
       "files": [
@@ -20763,6 +20763,126 @@
       "dist": 30,
       "cat": "boss",
       "desc": "(임시: enemy/carrion_crow/vo_attack 소리를 빌림, 제 소리 만들 것)"
+    },
+    "boss/move_bh_drill": {
+      "files": [
+        "res://assets/audio/boss/move_bh_drill/0.ogg",
+        "res://assets/audio/boss/move_bh_drill/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "베르한 훈련장 세 번째 칼: 기합 → 칼 둘이 좌우로, 셋째는 길게 찌름"
+    },
+    "boss/move_bh_step": {
+      "files": [
+        "res://assets/audio/boss/move_bh_step/0.ogg",
+        "res://assets/audio/boss/move_bh_step/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "베르한 한 걸음에 찌르기: 갑옷이 앞으로 쏠림 → 무거운 발 → 칼끝"
+    },
+    "boss/move_bh_volley": {
+      "files": [
+        "res://assets/audio/boss/move_bh_volley/0.ogg",
+        "res://assets/audio/boss/move_bh_volley/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "베르한 뒷줄, 쏴: 짧은 구령 → 시위 여럿 → 화살이 차례로 땅에 박힘"
+    },
+    "boss/move_bh_horn": {
+      "files": [
+        "res://assets/audio/boss/move_bh_horn/0.ogg",
+        "res://assets/audio/boss/move_bh_horn/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "베르한 예비 조 부르기: 낮은 나팔 → 방패 든 병사 둘이 달려 나옴"
+    },
+    "boss/move_bh_ranks": {
+      "files": [
+        "res://assets/audio/boss/move_bh_ranks/0.ogg",
+        "res://assets/audio/boss/move_bh_ranks/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "베르한 줄 맞춰 밀기: 구령 → 방패 줄이 땅을 울리며 두 번 지나감 → 칼"
+    },
+    "boss/move_sn_needle": {
+      "files": [
+        "res://assets/audio/boss/move_sn_needle/0.ogg",
+        "res://assets/audio/boss/move_sn_needle/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "시엔 바늘 두 번: 유리 대롱이 맑게 부딪히고 짧게 두 번 찌름"
+    },
+    "boss/move_sn_glass": {
+      "files": [
+        "res://assets/audio/boss/move_sn_glass/0.ogg",
+        "res://assets/audio/boss/move_sn_glass/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "시엔 유리통 던지기: 마개 따는 소리 → 유리통 셋이 차례로 깨짐"
+    },
+    "boss/move_sn_drain": {
+      "files": [
+        "res://assets/audio/boss/move_sn_drain/0.ogg",
+        "res://assets/audio/boss/move_sn_drain/1.ogg"
+      ],
+      "bus": "SFX",
+      "vol": 0,
+      "pitch": 0.03,
+      "max": 1,
+      "pos": true,
+      "loop": false,
+      "dist": 40,
+      "cat": "boss",
+      "desc": "시엔 바닥에서 빨아들이기: 낮은 울림이 차오름 → 둘레가 조이고 한가운데가 터짐"
     }
   }
 }
