@@ -188,7 +188,7 @@ func _make_shade() -> void:
 	_shade_mat.albedo_color = Color(0.05, 0.03, 0.08, 0.7)
 	_shade_rim = ShaderMaterial.new()
 	_shade_rim.shader = GHOST_SHADER
-	_shade_rim.set_shader_parameter(&"color", SHADE)
+	_shade_rim.set_shader_parameter(&"color", Color(0.8, 0.45, 1.0))
 	for c: Node in _shade.find_children("*", "MeshInstance3D", true, false):
 		(c as MeshInstance3D).material_override = _shade_mat
 		(c as MeshInstance3D).material_overlay = _shade_rim

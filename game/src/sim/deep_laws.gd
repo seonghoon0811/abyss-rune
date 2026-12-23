@@ -7,7 +7,7 @@ extends RefCounted
 ##    still 멈춰 서지 말 것 · crowd 모여 서지 말 것 · groove 홈을 밟지 말 것 · quiet 룬을 쓰지 말 것.
 ##    빛줄기는 어긴 그 자리에 떨어지므로 비키면 안 맞는다. 싸움이 벌어진 일터에서만 잰다(읽느라 서 있는 사람을 때리지 않게).
 ##  shadow (속삭이는 균열) 늦은 그림자 — 내 공격을 after초 뒤 그림자가 그 자리에서 되풀이한다(피해 k배). 깊은 층(foes)에서는 굳센 적의
-##    큰 공격도 되풀이되고, 보스의 체력이 절반 아래면 내 그림자를 빼앗아 나를 친다.
+##    큰 공격도 되풀이되고, 보스는 체력이 절반 아래면 steal_every초에 한 번 내 그림자를 빼앗아 나를 친다.
 ##  hold (결정 균열) 결정은 소리를 가둔다 — 큰 결정이 r m 안에서 난 타격을 keep초 동안 담는다. 결정의 등(자란 쪽의 반대편)에서 치면
 ##    담긴 피해의 k배가 자란 쪽으로 쏟아진다. breaks번 쏟으면 깨진다. 내가 그 곁에서 맞으면 붉게 차고, 가득하면 내 쪽으로 쏟는다.
 ## World를 쥐지 않는다(부를 때마다 받는다) — 세계가 풀리지 않는 일을 막는다.
@@ -28,6 +28,7 @@ var _cfg: Dictionary = {}
 var _still: Dictionary = {}            ## 몸 id → [자리, 멈춘 초]
 var _cool: Dictionary = {}             ## 몸 id → 다시 잴 때까지
 var _late: Array[Dictionary] = []      ## shadow: 되풀이될 적의 공격 {t, id, o}
+var _steal_at := 0.0                   ## shadow: 보스가 내 그림자를 다시 빼앗을 수 있는 때
 var _born: Array[Enemy] = []
 var _seen := 0
 
@@ -43,6 +44,7 @@ func reset(w: World) -> void:
 	_still.clear()
 	_cool.clear()
 	_late.clear()
+	_steal_at = 0.0
 	_born.clear()
 	edict = ""
 	on_duty = false
@@ -269,9 +271,10 @@ func echo(w: World, p: Dictionary, origin: Vector2, dir: Vector2, center: Vector
 		return
 	var thief := _thief(w)
 	if thief != null:
-		if _late.size() < int(_cfg["max"]):
+		if w.time >= _steal_at:
+			_steal_at = w.time + float(_cfg["steal_every"])
 			_late.append({"t": float(_cfg["after"]) - float(_cfg["foe_warn"]), "id": thief.id, "o": {"shape": "circle", "center": center, "dir": dir,
-				"r": clampf(reach, 1.4, 2.6), "dmg": thief.dmg * float(_cfg["k"]), "delay": float(_cfg["foe_warn"]), "shadow": true}})
+				"r": clampf(reach, 1.4, 2.6), "dmg": thief.dmg * float(_cfg["steal_k"]), "delay": float(_cfg["foe_warn"]), "shadow": true}})
 		return
 	var q := p.duplicate(true)
 	q.erase("then")
@@ -307,7 +310,7 @@ func _thief(w: World) -> Enemy:
 ## 굳센 적의 큰 공격이 떨어졌다(깊은 층에서만 되풀이).
 func foe_struck(w: World, e: Enemy, o: Dictionary) -> void:
 	if kind != "shadow" or not bool(_law.get("foes", false)) or e == null or bool(o.get("shadow", false)) or bool(o.get("lingering", false)) \
-			or not str(o["shape"]) in ["circle", "cone", "line"] or not (e.rank in ["elite", "named", "boss"]) or _late.size() >= int(_cfg["max"]):
+			or not str(o["shape"]) in ["circle", "cone", "line"] or not (e.rank in ["elite", "named"]) or _late.size() >= int(_cfg["max"]):
 		return
 	var q := {"shadow": true, "delay": float(_cfg["foe_warn"]), "dmg": float(o["dmg"]) * float(_cfg["k"])}
 	for key: String in ["shape", "center", "dir", "r", "length", "width", "angle"]:
