@@ -131,7 +131,7 @@ def late_village():
     ]
     # 풀린 뒤: 담 밖까지 밝아져 북쪽 길목과 밭에 사람이 나온다
     P += [
-        npc('npc_f4', 'kneel_fix', (149.0, -19.2), (149.4, -21.0), tint=BONE, after=sol, lines=['여기까지 밝아진 게 얼마 만이야. 뭐든 심어야지.']),
+        npc('npc_f4', 'idle', (149.0, -19.2), (149.4, -21.0), hold='rake', tint=BONE, after=sol, lines=['여기까지 밝아진 게 얼마 만이야. 뭐든 심어야지.']),
         npc('npc_m2', 'look_around', (150.8, -24.0), (150, -34), tint=CLAY, routine=['idle'], after=sol, phase=0.6, lines=['고원 불이 여기서도 보여.']),
         # 꺼진 등불 수도원의 우리에서 구한 순례자(지상 던전 m_pilgrim_cage) → 빈집
         npc('npc_hood', 'idle', (139.4, -0.6), (142, -8), name='순례자 마렐', talk='marel', tint=[0.5, 0.48, 0.45], routine=['look_around'], after='monastery_01/m_pilgrim_cage'),
@@ -315,7 +315,7 @@ def survey_camp():
         npc('npc_dig', 'idle', (43.4, -92.6), (42.4, -94.2), name='유스트', talk='yust', tint=[0.8, 0.9, 1.1], routine=['look_around']),
         npc('npc_coat_m', 'look_around', (49.4, -87.6), (55, -82), tint=[0.46, 0.46, 0.5], routine=['idle'], phase=0.8, name='등탑령 호위', lines=['돌이 숨 쉬는 소리가 나. 나만 들었다고 하지 마.']),
         npc('npc_m', 'look_around', (41.0, -97.0), (36, -92), tint=[0.46, 0.46, 0.5], routine=['idle'], phase=1.6, name='등탑령 호위', lines=['저 문, 어제보다 따뜻해.']),
-        npc('npc_m4', 'kneel_fix', (42.2, -87.4), (41.4, -86.0), tint=CLAY, phase=0.2, name='짐꾼', lines=['측량 막대만 서른 개야. 허리가 남아나나.']),
+        *B.haul('npc_m4', (42.4, -87.0), (41.2, -87.4), (45.2, -90.6), (46.4, -90.6), tint=CLAY, phase=0.2, name='짐꾼', lines=['측량 막대만 서른 개야. 허리가 남아나나.']),
     ]
     for i, at in enumerate([(50.6, -93.6), (54.0, -95.2), (57.4, -96.0)]):
         P.append(prop('lantern', at, 0, w=0.36, glow=[0.6, 1.0, 5.5], after=sol))

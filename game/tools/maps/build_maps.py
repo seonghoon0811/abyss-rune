@@ -273,6 +273,18 @@ def npc(body, anim, at, face_to, hold=None, tint=None, phase=0.0, name=None, rou
     return d
 
 
+def haul(body, at, face_to, to, to_face, **kw):
+    """두 자리 사이에서 상자를 옮기는 사람(12-23, 화면 = src/view/npc_work.gd)과 두 자리의 받침 상자. 받침은 선 자리 0.72m 앞."""
+    d = npc(body, 'idle', at, face_to, **kw)
+    out = [d]
+    for c, f in ((at, face_to), (to, to_face)):
+        a = math.atan2(f[1] - c[1], f[0] - c[0])
+        out.append(prop('crate', (c[0] + math.cos(a) * 0.72, c[1] + math.sin(a) * 0.72), round(90 - math.degrees(a), 1), w=0.8, r=0.4, h=0.4))
+        end = [round(c[0], 2), round(c[1], 2), round(math.degrees(a), 1)]
+    d['carry'] = end
+    return out
+
+
 def story_npcs(lamp=(27.0, -6.5), road=()):
     """1막 첫 장면의 사람들(g1.3.275, 시트 09 q_m01): 초소 길 꺼진 등불 곁의 등 고치는 남자(키난)와 어둠에 갇힌 세 사람.
     lamp = 꺼진 등불 자리, road = 등불에서 야영지 동문 앞까지의 길목(먼 것부터). walks = 조건이 켜지면 걸어가는 길(MapView). wild = 들판에 나와 있는 사람이라 적을 물리지 않는다. 막지 않음(r 없음)."""
@@ -1381,7 +1393,7 @@ def under_01():
     P += [npc('npc_dig', 'talk', (45.4, -18.4), (47.0, -18.8), name='광부 반', tint=[0.5, 0.44, 0.36],
               lines=['위 갱도는 약탈단 놈들 차지요.', '깊은 갱도 끝에서 소리가 나. 돌이 숨을 쉬는 소리.']),
           npc('npc_hood', 'kneel_fix', (47.5, -18.6), (47.0, -20.0), tint=[0.44, 0.4, 0.36], lines=['파란 건 이쪽, 금 간 건 저쪽. 섞으면 터져.']),
-          npc('npc_coat_m', 'kneel_fix', (55.2, -23.0), (56, -22), tint=[0.4, 0.38, 0.35])]
+          npc('npc_coat_m', 'idle', (54.4, -23.7), (53, -25), hold='pick', tint=[0.4, 0.38, 0.35])]
     # ------------------------------------------------ u6 고대 석축(d03b·e04): 검은 석재 · 도관 · 금 상감 · 고대 문 · 사람의 발판
     P += [
         prop('great_conduit', (44, -73), 100), prop('great_conduit', (58, -90), 15), prop('rt_shard', (37.4, -97.6), 20),
