@@ -1,5 +1,5 @@
 extends SceneTree
-## 사람이 켜는 흐름 확인(g1.3.178): 처음 화면 → 새 캐릭터 → 직업 → 이름 → 놀기 → 지하(이미 지은 지도) → 던전(새 지도) → 직업 변경 →
+## 사람이 켜는 흐름 확인(g1.3.178): 처음 화면(불가) → 새 캐릭터 → 야영지에서 놀기 → 지하(이미 지은 지도) → 던전(새 지도) → 직업 변경 →
 ## 그래픽 단계 변경 → 저장 → 처음 화면으로 → 이어 하기. 미리 그리기(기술·적·지도 훑기)가 끼어든 뒤에도 자리·적·기술이 그대로인지 본다.
 ##   XDG_DATA_HOME=/tmp/flow xvfb-run -a -s "-screen 0 960x540x24" godot --path game --rendering-driver opengl3 --resolution 960x540 \
 ##     --fixed-fps 30 -s res://tests/flow.gd -- --out=/tmp/flow     (진짜 저장을 건드리지 않게 XDG_DATA_HOME을 꼭 따로)
@@ -28,11 +28,11 @@ func _run() -> void:
 	await _boot()
 	var hud: Hud = _main.get("hud")
 	_ok(hud.slots.visible and bool(_main.get("paused")), "처음 화면 = 캐릭터 고르기")
-	hud.slots.create.emit(0)
-	await _wait(2)
-	hud.class_select.chosen.emit("hunter")
-	await _wait(2)
-	hud.slots.named.emit(0, "시험이")
+	await _wait(20)
+	hud.slots.hovered = 2
+	hud.slots.begin.emit(0, "hunter", "시험이", false)   # 야영지에서 시작(프롤로그로 이어지는 길은 hearth_film)
+	while not hud.visible:
+		await process_frame
 	await _wait(6)
 	await _shot("1_loading")
 	await _play()
@@ -82,7 +82,11 @@ func _class_and_continue(w: World, view: WorldView, hud: Hud) -> void:
 	await _boot()
 	hud = _main.get("hud")
 	_ok(hud.slots.visible, "처음 화면으로")
+	await _wait(20)
+	hud.slots.hovered = 0
 	hud.slots.play.emit(0)
+	while not hud.visible:
+		await process_frame
 	await _wait(4)
 	await _play()
 	w = _main.get("world")

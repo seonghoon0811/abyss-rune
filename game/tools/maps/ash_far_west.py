@@ -16,6 +16,7 @@ from ash_kit import LineString, Point, unary_union
 CAMP = (-14.0, -12.0)
 PASS, INN, DARK, CART, HILL = (-556, -98), (-484, -50), (-372, -12), (-300, 22), (-258, -4)
 START = (-575, -106)      # 새 캐릭터가 서는 자리: 등 뒤로 길을 막은 산사태가 한 화면에 든다
+HEARTH = (-569.6, -102.4)  # 캐릭터를 고르는 모닥불(HearthStage). 카메라가 남동쪽에서 북서쪽을 보므로 등 뒤로 막힌 고개가 든다
 W_ = lambda w: dict(w=w)
 SIG = {
     'pass': [[('rock_dark_a', 0, 0, 0, 1.2, 1.6), ('rubble_b', 2.6, 1.2, 40, None, 0)], [('rock_dark_b', 0, 0, 60, 1.2, 1.6), ('boulder_big', 2.6, .8, 0, .9, 1.2, W_(1.9))], [('strata_wall_a', 0, 0, 20, 1.6, 2.0)]],
@@ -32,6 +33,7 @@ def lay(s, P):
     s.road('king', pts, 7.5, 'road', 'bank')
     s.road('yard', [(-492, -52), (-488, -66)], 5.0, 'stone', 'ruin', soft=False)            # 역참 문 앞
     s.road('off', [DARK, (-368, 4), (-358, 20)], 3.0)                                        # 길 밖 스무 걸음(유라)
+    s.road('hearth', [(-573.2, -106.0), (-563.2, -96.0)], 8.5, 'trail')                      # 모닥불 둘레: 밟아 다진 자리(풀이 없다)
     P.zone(s, 'p_pass', '무너진 고갯길', (-660, -240, -526, 200), 'pass', 'strays', [1, 1], 0, 'crow', look='ash', edge='rocks', cover='gravel')
     P.zone(s, 'p_inn', '버려진 역참', (-526, -240, -432, 200), 'inn', 'dead', [1, 1], 0, 'burnt', edge='rocks', cover='gravel')
     P.zone(s, 'p_dark', '등이 꺼진 길', (-432, -240, -330, 200), 'dark', 'beasts', [1, 1], 0, 'pine', edge='forest', cover='moss')
@@ -65,6 +67,14 @@ def town(s):
         put('boulder_big', (x, y), a, w * .42, 3.0, force=True, w=w)
     put('rubble_b', (-581.5, -108), 30), put('rubble_a', (-579.5, -114), 80), put('fallen_log', (-580.5, -101.5), 40)
     s.taken.append(Point(-587, -112).buffer(11))
+    # 다섯이 밤을 보낸 모닥불. 앉는 자리는 HearthStage.SEATS와 맞춘다(불에서 r = 화면 오른쪽, b = 화면 안쪽)
+    at = lambda r, b: (HEARTH[0] + (r - b) * .7071, HEARTH[1] - (r + b) * .7071)
+    s.markers.append(dict(id='hearth', type='spot', at=list(HEARTH), name='고갯길 모닥불'))
+    put('fire_pit', HEARTH, 0, .8, .5, force=True, w=1.4, fire=True)
+    put('log_bench', at(-2.45, .45), 60)
+    put('firewood', at(-3.5, 1.9), 100, .8, .8, force=True), put('traveler_pack', at(3.3, 1.2), 10, .5, .6, force=True)
+    put('traveler_pack', at(-1.5, 3.2), 130, .5, .6, force=True), put('crate', at(3.9, 2.3), 25, .5, .9, force=True, w=.8)
+    s.taken.append(Point(HEARTH).buffer(6))
     puts([('mine_support', 0, 0, 30, .9, 2.4), ('scaffold', -3.4, 1.4, 30, 1.2, 3.0), ('ld_barricade', 2.4, -1.8, 30, 1.6, 1.7), ('mine_cart', 4.6, 1.0, 100, .9, 1.0), ('dirt_heap', -1, 3.4, 0, .7, .7), ('dirt_heap', 1.2, 4.0, 60, .7, .7)], (-549, -85))
     s.taken.append(Point(-549, -84).buffer(6))
     puts([('st_house_stub', 0, 0, 20, 2.6, 2.4), ('st_longtable', 1.6, 3.6, 20, 1.2, .9), ('nm_debts', 5.0, 2.4, 45, .6, 1.6), ('crate', -2.8, 3.2, 10, .5, .9, W_(.9))], (-545, -108))

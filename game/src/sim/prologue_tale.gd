@@ -67,6 +67,12 @@ func stands_in(who: String) -> bool:
 	return crew.has(who)
 
 
+## 길동무를 제자리에 세우기만 한다(놀기가 시작되기 전, 캐릭터 고르는 화면에서 넘어오는 동안 보이게).
+func gather() -> void:
+	if running() and not _on:
+		_start()
+
+
 func tick(cmd: PlayerCmd) -> void:
 	if not running():
 		if _on:
@@ -106,6 +112,7 @@ func _start() -> void:
 		var c: Dictionary = cfg["cast"][who]
 		if c.has("slot"):
 			crew[who] = _person(Vector2(c["at"][0], c["at"][1]), "follow")
+			crew[who]["face"] = (w.player.pos - Vector2(crew[who]["pos"])).angle()
 	var back := false
 	for b: Dictionary in cfg["beats"]:   # 이어 하는 저장: 지나온 장면에서 일어난 일은 이미 일어난 일
 		if w.flags.has("pro:" + str(b["id"])):

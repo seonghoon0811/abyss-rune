@@ -384,8 +384,23 @@ func setup(version: String, _stage: String, world: World) -> void:
 	add_child(class_select)
 	class_select.setup(world.data)
 	slots = CharacterSlots.new()
-	add_child(slots)
+	var over := CanvasLayer.new()   # 캐릭터 고르는 동안 나머지 창·막대를 통째로 숨길 수 있게 따로 얹는다(solo)
+	over.layer = layer + 1
+	add_child(over)
+	over.add_child(slots)
 	slots.setup(world.data)
+
+
+## 캐릭터 고르기만 보이기(on) / 나머지를 서서히 되돌리기.
+func solo(on: bool) -> void:
+	visible = not on
+	if on:
+		return
+	for c: Node in get_children():
+		if c is CanvasItem and (c as CanvasItem).self_modulate.a > 0.0 and (c as CanvasItem).modulate.a >= 1.0:
+			var ci := c as CanvasItem
+			ci.modulate.a = 0.0
+			create_tween().tween_property(ci, "modulate:a", 1.0, 0.9)
 
 
 ## 메뉴 단추·키: 캐릭터·가방·스킬 = 창(같은 것을 다시 누르면 닫힘), 지도 = 큰 지도, 메뉴 = 일시 정지 메뉴.

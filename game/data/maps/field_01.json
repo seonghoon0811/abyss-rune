@@ -5692,6 +5692,18 @@
    "text": "고원에서 내려온 망자를 약탈단이 창으로 밀어낸 자리다. 흙을 파헤칠수록 더 자주 온다고, 방책 말뚝에 금을 열한 개 그어 두었다."
   },
   {
+   "id": "camp_vault",
+   "type": "interact",
+   "what": "vault",
+   "at": [
+    -26.2,
+    -17.2
+   ],
+   "yaw": 130,
+   "name": "룬 금고 상자",
+   "look": "rune_case"
+  },
+  {
    "id": "f_rem1",
    "type": "interact",
    "what": "remains",
