@@ -1,0 +1,96 @@
+extends SceneTree
+## 프롤로그 길을 레벨 1로 걸어 보는 봇: 보이는 적은 평타로만 잡고(기술·물약 없음), 없으면 길을 따라 동쪽으로.
+##   godot --headless --path game -s res://tests/prologue_bot.gd -- [--class=hunter] [--seeds=6] [--rush]
+## 결과: 야영지 서쪽 문까지 걸린 시간 · 자리마다 닿은 시각 · 쓰러진 수 · 가장 적었던 생명. --rush = 싸우지 않고 달리기만.
+
+func _initialize() -> void:
+	var cls := ["berserker", "hunter", "mage"]
+	var seeds := 6
+	var rush := false
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--class="):
+			cls = [a.substr(8)]
+		elif a.begins_with("--seeds="):
+			seeds = a.substr(8).to_int()
+		elif a == "--rush":
+			rush = true
+	for c: String in cls:
+		for s in seeds:
+			_run(c, 100 + s, rush)
+	quit()
+
+
+func _run(c: String, sd: int, rush: bool) -> void:
+	var data := GameData.load_default()
+	data.class_id = c
+	World.spawn_default = true
+	var w := World.new(data, sd)
+	var g := Growth.new(data.balance["growth"], c)
+	g.set_open_all(false)
+	w.player.set_growth(g)
+	Prologue.begin(w)
+	var goal := Vector2(-41, -6)
+	var low := 1.0
+	var downs := 0
+	var kills := 0
+	var fight := 0.0
+	var at_id := -1
+	var at_hp := 0.0
+	var at_t := 0.0
+	var skip := {}
+	var seen := {}
+	var times: Array[String] = []
+	print(c, " 적 ", w.enemies.size())
+	while w.time < 240.0:
+		if OS.has_environment("PB") and int(w.time / w.dt) % 180 == 0:
+			print("%.0f %s hp%.0f 적 %d 맵 %s act %d" % [w.time, w.player.pos, w.player.hp, w.enemies.size(), w.map.id, w.player.act])
+		var cmd := PlayerCmd.new()
+		var foe: Enemy = null
+		var reach := 13.0
+		for e in w.active:
+			if e.targetable() and w.time >= float(skip.get(e.id, 0.0)) and e.pos.distance_to(w.player.pos) < reach:
+				reach = e.pos.distance_to(w.player.pos)
+				foe = e
+		if foe != null and not rush:
+			cmd.attack_held = true
+			cmd.attack_pressed = w.player.attack_target != foe.id
+			if foe.id != at_id or foe.hp < at_hp:
+				at_t = 0.0
+			at_id = foe.id
+			at_hp = foe.hp
+			at_t += w.dt
+			fight += w.dt
+			if at_t > 6.0:
+				skip[foe.id] = w.time + 20.0   # 벽 너머: 잠깐 두고 간다
+			cmd.cursor = foe.pos
+			cmd.target_id = foe.id
+		else:
+			var to := goal if w.map.id == "ash_01" else Vector2(-66, -4)
+			cmd.move_pressed = int(w.time / w.dt) % 20 == 0
+			cmd.move_held = true
+			cmd.cursor = to
+			var path := w.nav.find_path(w.player.pos, to) if cmd.move_pressed or not seen.has("step") else PackedVector2Array()
+			if not path.is_empty():
+				var next := path[0]
+				for p in path:
+					next = p
+					if p.distance_to(w.player.pos) > 2.0:
+						break
+				seen["step"] = next
+			cmd.cursor = w.player.pos + (Vector2(seen["step"]) - w.player.pos).normalized() * 6.0
+		var was := w.player.act == Player.Act.DOWN
+		w.step(cmd)
+		for ev: Dictionary in w.events.drain():
+			if ev["kind"] == &"hit" and bool(ev.get("died", false)):
+				kills += 1
+		low = minf(low, w.player.hp / w.player.hp_max)
+		if not was and w.player.act == Player.Act.DOWN:
+			downs += 1
+		for mk in w.map.markers_of("spot"):
+			if str(mk["id"]).begins_with("pro_") and not seen.has(mk["id"]) and w.player.pos.distance_to(MapDef.marker_pos(mk)) < 9.0:
+				seen[mk["id"]] = true
+				times.append("%s %.0f초" % [str(mk["id"]).trim_prefix("pro_"), w.time])
+		if w.map.id == "ash_01" and w.player.pos.distance_to(goal) < 2.0:
+			break
+	print("%s 시드 %d · %.0f초(싸움 %.0f초) · 쓰러짐 %d · 가장 적은 생명 %.0f%% · 잡음 %d · 레벨 %d · %s" % [c, sd, w.time, fight, downs, low * 100.0, kills, w.player.level, ", ".join(times)])
+	w.release_made()

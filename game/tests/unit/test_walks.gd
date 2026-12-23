@@ -12,7 +12,7 @@ func _cmd(w: World, dir: Vector2) -> PlayerCmd:
 ## 이웃한 두 장은 서로를 가리키고, 넘어선 자리가 건너편에서도 걷는 땅이고, 곧장 되돌아가지지 않게 선이 조금 어긋난다.
 func test_walk_markers_pair_up() -> void:
 	var d := default_data()
-	for id: String in ["ash_01", "ash_02", "ash_03", "ash_04", "ash_05", "ash_06", "ash_07", "ash_08", "ash_09"]:
+	for id: String in ["ash_01", "ash_02", "ash_03", "ash_04", "ash_05", "ash_06", "ash_07", "ash_08", "ash_09", "ash_10"]:
 		var w := World.new(d, 1, id)
 		for mk in w.map.markers_of("walk"):
 			var to := str(mk["to"])

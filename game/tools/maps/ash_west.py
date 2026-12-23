@@ -37,6 +37,7 @@ def roads(s):
     s.road('beacon', [(488, -40), (520, -96), (506, -170), (560, -186), (628, -172), (642, -224)], 5.0)
     s.road('postern', [(628, -172), (630, -140)], 4.5, soft=False)
     s.road('fareast', [(580, 60), (650, 44), (704, -20), (708, -102)], 5.0)
+    s.road('west', [(-24, -6), (-44, -6), (-60, -4), (-96, 2), (-150, -16)], 7.5)       # 서쪽 문 밖: 왕의 길 서쪽 끝(ash_10)에서 들어오는 길
     s.road('post_gate', [(603, -80), (603, -100)], 8.0, 'road', 'ruin', soft=False)
     s.nogo += [box(-40, -40, 9, 14)]
 
@@ -64,6 +65,7 @@ def camp_land(s):
     """야영지 담 밖: 문 셋으로만 드나든다. 담 둘레는 옛 고리 터의 둔덕."""
     s.solid.append(box(-46, -43, 2.0, 17).buffer(3).difference(box(1.5, -26, 60, -1)))
     s.taken.append(box(-46, -43, 9.5, 17))
+    s.markers.append(dict(id='pro_gate', type='spot', at=[-41.0, -6.0], name='서쪽 문 앞'))      # 프롤로그: 문 앞 열 걸음에서 쓰러진다
 
 
 def fields(s):
@@ -663,7 +665,8 @@ def build(b, map_id='ash_01'):
     s.landmarks += [
         dict(id='camp', look='camp_gate', at=[0.9, -12], size=[2.6, 6.4], h=5, yaw=90, solid=False, name='잿불 야영지'),
         dict(id='camp_n', look='camp_gate', at=[-4.0, -27.6], size=[6.4, 2.6], h=5, yaw=180, solid=False, name='잿불 야영지 북문'),
-        dict(id='camp_s', look='camp_gate', at=[-13.5, 1.6], size=[6.4, 2.6], h=5, yaw=0, solid=False, name='잿불 야영지 남문')]
+        dict(id='camp_s', look='camp_gate', at=[-13.5, 1.6], size=[6.4, 2.6], h=5, yaw=0, solid=False, name='잿불 야영지 남문'),
+        dict(id='camp_w', look='camp_gate', at=[-30.6, -6.0], size=[2.6, 6.4], h=5, yaw=270, solid=False, name='잿불 야영지 서문')]
     # 「대답하는 불」(g1.3.345): 다리를 등지고 선 죽은 군사 열, 봉화를 보고 야영지에서 온 세 사람
     s.markers.append(dict(id='w_watchdead', type='reward', reward='watch', at=[516.0, -49.0], name='등진 병사들', faction='post', need='m02b_ask&!orban',
                           stand=dict(cols=5, gap=1.7, face=-20), mobs=[['garrison_husk', '']] * 10))

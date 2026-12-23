@@ -86,8 +86,8 @@ const MATS := {
 	"water": {"shader": "water_still", "energy": 1.0, "dark_ok": true},   # g1.3.91: 검은 거울 + 잔물결 + 물방울 고리(셰이더)
 	"river": {"shader": "river_flow", "energy": 1.0, "dark_ok": true},
 	"flag_stone": {"alb": 112, "tex": "stone_road", "uv": 0.22, "tint": Color(0.5, 0.49, 0.47), "sat": 0.3, "grime": 0.0},
-	"grass_dry": {"color": Color(0.6, 0.53, 0.34)},   # g1.3.98 땅 덮개 마른 풀(시안 a01 누런 황토)과 같은 빛깔
-	"grass_dead": {"color": Color(0.5, 0.45, 0.33)},
+	"grass_dry": {"color": Color(0.27, 0.285, 0.29)},   # g1.3.98 땅 덮개 마른 풀(시안 a01 누런 황토)과 같은 빛깔
+	"grass_dead": {"color": Color(0.25, 0.26, 0.265)},
 	# 빛나는 재질(빛은 내지 않고 스스로 밝기만 — 불빛 수를 늘리지 않는다)
 	"rune_ember": {"color": Color(0.35, 0.16, 0.05), "emit": Color(1.0, 0.52, 0.18), "energy": 2.6},
 	# 대장간 화덕 숯(g1.3.99 숯불 셰이더): 화덕 가운데 = 모델 좌표 (-1.15, -0.95)(camp_kit2.make_smithy fx·fy), 풀무 바람으로 더 뜨거움
@@ -285,7 +285,7 @@ func hall_floor(style: String, center: Vector2, ash: float, disc := 0.0) -> Shad
 ## (흙길은 가운데 맨흙·길섶은 풀), 걷는 곳 밖 평평한 땅은 COVER_TERRAIN.
 const COVER := {
 	# g1.3.264: 노랑 색조(0.62, 0.57, 0.2)·채도 1.0이 호박빛 등불 밑에서 주황 융단이 됨(12-22 성훈 님 스샷) → 잿빛 누른 풀(시안 a01 C 9~14)
-	"grass": {"tex": "cover_grass", "alb": 78.0, "hue": Color(0.58, 0.54, 0.38), "s": 2.2, "sat": 0.7},
+	"grass": {"tex": "cover_grass", "alb": 78.0, "hue": Color(0.52, 0.5, 0.42), "s": 2.2, "sat": 0.42},
 	"moss": {"tex": "tree_moss", "alb": 78.0, "hue": Color(0.33, 0.46, 0.41), "s": 1.5, "sat": 0.45, "floor": 0.5},
 	"gravel": {"tex": "cover_gravel", "alb": 96.0, "hue": Color(0.5, 0.49, 0.47), "s": 1.8, "sat": 0.4, "floor": 0.55},
 }
@@ -699,7 +699,20 @@ func occ_variant(mat: Material) -> Material:
 
 ## 모델 파일의 메시 목록(세트 모델은 여러 개). MultiMesh에 넣을 때 쓴다.
 ## occ = true면 가림 처리 재질을 입힌 사본(키 큰 모델이 걷는 곳 가까이 있을 때만 — 잘라 내기 셰이더는 조금 비싸다).
+## 이름 뒤 「~」 = 같은 모델을 다른 색으로(g1.3.355): 등불 둘레 산 곡식과 빛이 끊겨 죽은 곡식.
+const RECOLOR := {"live": Color(0.7, 0.56, 0.24), "ash": Color(0.24, 0.255, 0.265)}
+
 func meshes(model: String, occ := false) -> Array[Mesh]:
+	if model.contains("~") and not _meshes.has(model):
+		var dyed: Array[Mesh] = []
+		for m in meshes(model.get_slice("~", 0)):
+			var d := m.duplicate() as Mesh
+			for i in d.get_surface_count():
+				var mat := (m.surface_get_material(i) as StandardMaterial3D).duplicate() as StandardMaterial3D
+				mat.albedo_color = RECOLOR[model.get_slice("~", 1)]
+				d.surface_set_material(i, mat)
+			dyed.append(d)
+		_meshes[model] = dyed
 	if occ and occlusion and model in TALL:
 		if not _occ_meshes.has(model):
 			var list: Array[Mesh] = []
@@ -767,6 +780,7 @@ func scene(model: String) -> PackedScene:
 
 ## 모델 원래 크기(모든 메시를 합친 상자). 배치할 때 원하는 크기로 맞추는 데 쓴다.
 func aabb(model: String) -> AABB:
+	model = model.get_slice("~", 0)
 	scene(model)
 	return _aabbs[model]
 

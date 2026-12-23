@@ -148,7 +148,7 @@ static func packs_for(map: MapDef, nav: NavGrid, data: GameData, rng: Rng, plv: 
 	for p in cands:
 		var z := map.zone_at(p)
 		var zi := int(zone_i.get(str(z.get("id", "")), -1)) if not z.is_empty() else 1
-		if (map.kind == "field" and zi <= 0) or bool(z.get("camp", false)):
+		if _camp_zone(map, z):
 			continue   # 야영지(들판 첫 구역·camp 표시 구역) 안에는 없음
 		var n := int(count_by_zone.get(zi, 0))
 		if n >= roundi(float(int(z.get("packs", per_zone)) if not z.is_empty() else per_zone) * pack_k):
@@ -335,10 +335,12 @@ static func entrance_spots(map: MapDef, nav: NavGrid) -> Array[Vector2]:
 	return out
 
 
+## 야영지 구역인가: camp 표시, 또는 무리 수(packs)를 적지 않은 들판 첫 구역.
+## 새 들판의 여러 장은 첫 구역도 싸우는 땅이다(12-23: 바라크 거리·장인 거리·광석장 등 여섯 곳이 야영지로 잘못 읽혀 텅 비어 있었다).
 static func _camp_zone(map: MapDef, z: Dictionary) -> bool:
 	if z.is_empty():
 		return false
-	return bool(z.get("camp", false)) or (map.kind == "field" and map.zones.find(z) == 0)
+	return bool(z.get("camp", false)) or (map.kind == "field" and not z.has("packs") and map.zones.find(z) == 0)
 
 
 ## 구역 번호(1부터) · 그 구역 몇 번째 무리 → {"mobs": 구성, "wander": 배회 반지름(0 = 제자리)}.

@@ -2527,7 +2527,7 @@ func _ruin_run(b: MapShape, h: float, thick: float, rampart: bool) -> void:
 
 ## g1.3.92 야영지 빛 구역: 지상은 흐린 잿빛 황혼(아트 규칙 0-6)이지만 야영지는 「어둠 속 빛의 원」(바이블 3-1, 시안 b01 s202 L* 24) —
 ## 주인공이 담 안 마당(camp_yard) 둘레 상자에 있으면 1, 상자 밖으로 CAMP_LIGHT_FADE m 멀어지면 0. world_view가 하늘빛·바탕빛·가장자리 어둠을 섞는다.
-const CAMP_LIGHT_FADE := 14.0
+const CAMP_LIGHT_FADE := 40.0
 var _camp_box := Rect2()
 var _camp_box_done := false
 
@@ -2838,6 +2838,24 @@ func _build_scatter() -> void:
 const CROPS := {"grain": [1.0, 0.62, 1.5, 1.9, 0.95], "stubble": [1.1, 0.7, 0.42, 0.6, 0.8], "dead": [1.5, 1.0, 1.1, 1.7, 0.5], "char": [1.2, 0.6, 0.9, 1.7, 0.72],
 	"reed": [0.75, 0.6, 1.9, 2.9, 0.8]}   # 줄 사이, 포기 사이, 키 배율 최소·최대, 남은 비율
 
+## 해가 없으니 곡식은 켜진 등불 둘레에서만 산다(g1.3.355, 성훈 님 12-23 「태양이 없는데 농사 등의 재배를 어떻게 해?」).
+const LIVE_R := 11.0
+var _lit_at := PackedVector2Array()
+var _lit_done := false
+
+## 가장 가까운 켜진 등불까지 거리.
+func _to_light(p: Vector2) -> float:
+	if not _lit_done:
+		_lit_done = true
+		for pr: Dictionary in map.props:
+			if bool(pr.get("lit", false)) or pr.has("glow"):
+				_lit_at.append(Vector2(float(pr["at"][0]), float(pr["at"][1])))
+	var best := INF
+	for q in _lit_at:
+		best = minf(best, p.distance_to(q))
+	return best
+
+
 func _build_crops(rg: RandomNumberGenerator) -> void:
 	for cr in map.crops:
 		var spec: Array = CROPS.get(str(cr.get("kind", "")), [])
@@ -2860,10 +2878,20 @@ func _build_crops(rg: RandomNumberGenerator) -> void:
 				t += float(spec[1]) * rg.randf_range(0.8, 1.2)
 				if rg.randf() > float(spec[4]) or not Geometry2D.is_point_in_polygon(p, pts) or not nav.inside_raw(p):
 					continue
-				var m := "grass_tuft"
-				if str(cr["kind"]) == "char":   # 아직 붉은 데가 남은 포기는 열에 하나, 바람 등진 데에 모여서
+				var tall := rg.randf_range(float(spec[2]), float(spec[3]))
+				var m := "grass_tuft~ash"
+				if str(cr["kind"]) == "grain":
+					var far := _to_light(p) + rg.randf_range(-1.6, 1.6)
+					if far < LIVE_R:
+						m = "grass_tuft~live"
+						tall *= lerpf(1.0, 0.7, smoothstep(LIVE_R * 0.5, LIVE_R, far))
+					else:   # 빛이 끊긴 이랑: 듬성듬성 말라 섰다
+						if rg.randf() < 0.45:
+							continue
+						tall *= 0.62
+				elif str(cr["kind"]) == "char":   # 아직 붉은 데가 남은 포기는 열에 하나, 바람 등진 데에 모여서
 					m = "ld_char_b" if rg.randf() < clampf(sin(p.x * 0.31) * cos(p.y * 0.27) - 0.45, 0.02, 0.4) else "ld_char"
-				_place_batch(m, p, -1.0, rg.randf_range(float(spec[2]), float(spec[3])) * kit.aabb(m).size.y, rg.randf_range(0, TAU), 0.0, false)
+				_place_batch(m, p, -1.0, tall * kit.aabb(m).size.y, rg.randf_range(0, TAU), 0.0, false)
 			row += float(spec[0])
 
 
@@ -4366,7 +4394,7 @@ const MIST_NEAR := 2.0    ## 걷는 곳에서 이 거리(m)부터 안개가 서�
 const MIST_FULL := 9.0    ## 이 거리에서 가득(g1.3.92: 7 → 9 — 걷는 곳 둘레 땅·나무가 안개 속 모양으로 보이게)
 const MIST_FLOOR := 0.16  ## 들판 걷는 곳 위 옅은 땅안개(야영지 안은 0)
 const MIST_LAYERS := [Vector3(0.35, 0.5, 1.0), Vector3(1.15, 0.32, -0.7)]   ## (높이 m, 짙기, 흐름 빠르기·방향) — g1.3.92: 0.78·0.5 → 0.5·0.32
-const MIST_COLOR := Color(0.3, 0.3, 0.3)          ## 들판 잿빛 안개(sRGB)
+const MIST_COLOR := Color(0.15, 0.16, 0.175)          ## 들판 잿빛 안개(sRGB)
 const MIST_CAMP_COLOR := Color(0.012, 0.013, 0.016)   ## 야영지 둘레 어둠(바이블 3-1, 83 그대로)
 const MIST_CAMP_DENSITY := 1.56   ## 야영지 둘레 짙기 배율(83의 0.78·0.5를 지킴)
 

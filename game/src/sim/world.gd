@@ -428,6 +428,9 @@ func in_camp() -> bool:
 func start_recall() -> bool:
 	if recall_t >= 0.0 or player.act == Player.Act.DOWN:
 		return false
+	if Prologue.active(self):
+		events.push(&"recall_denied", {"why": "돌아갈 불이 아직 없습니다"})
+		return false
 	var hp := places.home_point()
 	if (in_camp() and str(hp["id"]) == "") or (str(hp["zone"]) != "" and map.id == str(hp["map"]) and zone_id == str(hp["zone"])):
 		events.push(&"recall_denied", {"why": "이미 야영지입니다" if str(hp["id"]) == "" else "이미 %s입니다" % hp["name"]})
@@ -528,6 +531,8 @@ func _stash_map() -> void:
 func load_map(map_id: String, arrive := Vector2.INF) -> void:
 	map = data.map(map_id)
 	visited[map.id] = true
+	if map.id == data.str_of("world.start_map"):
+		Prologue.finish(self)
 	nav = NavGrid.for_map(map, data.num("world.nav_cell"), data.num("world.clearance"))
 	_apply_doors()
 	player.nav = nav
@@ -864,6 +869,8 @@ func _spawn_due() -> void:
 ## 꺼진 등불(표식 type "lamp")에 가까이 가면 밝힌다 → 귀환 지점이 되고 소식(lamp_lit)을 낸다.
 ## 처음부터 켜진 등불(lit: true, 야영지 등)은 건너뛴다.
 func _check_lamps() -> void:
+	if Prologue.active(self):
+		return
 	for mk in map.markers_of("lamp"):
 		if bool(mk.get("lit", false)):
 			continue
@@ -984,7 +991,7 @@ func _check_zone() -> void:
 		var left := hold_left(zid) if z.has("hold") and not is_freed(zid) else -1
 		events.push(&"zone_entered", {"id": zid, "name": str(z["name"]), "hold_left": left, "freed": is_freed(zid)})
 		places.on_zone(zid)
-	if zid != "" and map.kind == "field" and not map.zones.is_empty() and zid == str(map.zones[0].get("id", "")):
+	if map.kind == "field" and Spawner._camp_zone(map, z):
 		_camp_t = time
 
 
@@ -1381,7 +1388,8 @@ func load_state(saved: Dictionary) -> void:
 	var mid := str(d.get("map", start))
 	var pa: Array = d.get("pos", [])
 	var at := Vector2(float(pa[0]), float(pa[1])) if pa.size() == 2 else Vector2.INF
-	if mid != start and not (GameData.field().has(start) and GameData.field().has(mid) and _lit_on(mid)):
+	var pro := flags.has(Prologue.ON) and mid == Prologue.MAP
+	if mid != start and not pro and not (GameData.field().has(start) and GameData.field().has(mid) and _lit_on(mid)):
 		mid = start   # 들판의 다른 장은 거기 밝힌 등불이 있을 때만 그 장에서 이어 한다
 		at = Vector2.INF
 	var rs := player.growth.restocks
@@ -1392,6 +1400,8 @@ func load_state(saved: Dictionary) -> void:
 		for rp in return_points():
 			if rp.distance_to(at) < best.distance_to(at):
 				best = rp
+		if pro:
+			best = Prologue.revive_spot(self, at)
 		var p := nav.nearest_walkable(best + (Vector2(1.5, 1.5) if best != map.spawn else Vector2.ZERO), 6.0)
 		player.place(p if p != Vector2.INF else map.spawn)
 		_check_zone()
@@ -4045,6 +4055,9 @@ func _check_down() -> void:
 		if p.distance_squared_to(player.pos) < best.distance_squared_to(player.pos):
 			best = p
 	places.on_down()
+	var pro := Prologue.revive_spot(self, player.pos)
+	if pro != Vector2.INF:
+		best = pro
 	var at := nav.nearest_walkable(best + Vector2(1.5, 1.5), 6.0)
 	player.revive_at(at if at != Vector2.INF else best)
 	for e in enemies:
