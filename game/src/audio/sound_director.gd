@@ -91,6 +91,22 @@ const MOVE_LIKE := {}
 
 const BIG := {"brute": true, "slaver": true, "warden": true, "rift_brute": true, "gatekeeper": true, "morc": true,
 	"crystal_predator": true, "colossus": true, "rift_mother": true, "lampkeeper": true, "gatebearer": true}
+## 적 몸 → 쓰러지는 소리 enemy/fall_<몸>(g1.3.426). 없으면 공용 enemy/collapse.
+const FOE_BODY := {"husk": "husk", "lunger": "husk", "miner": "husk", "crawler": "husk", "husk_priest": "husk", "ash_husk": "husk",
+	"ash_runner": "husk", "lamp_husk": "husk", "lampkeeper": "husk", "garrison_archer": "husk",
+	"raider": "flesh", "thrall": "flesh", "xbow": "flesh", "morc": "flesh",
+	"beast": "beast", "hound": "beast", "chain_hound": "beast", "beast_alpha": "beast", "rift_beast": "beast",
+	"slaver": "armor", "warden": "armor", "garrison_husk": "armor", "faceless_shield": "armor", "gatebearer": "armor",
+	"brute": "big", "gatekeeper": "big",
+	"shardling": "crystal", "rift_brute": "crystal", "crystal_predator": "crystal", "resonant": "crystal", "rift_mother": "crystal",
+	"colossus": "machine", "drone": "machine", "resonator": "machine", "carrion_crow": "fly"}
+## 적이 걷는 동안 가끔 나는 몸 소리 enemy/move_<결>(갑옷 짤랑·사슬 끌림·뼈 달그락·결정·서보·옷자락·끄는 몸).
+const FOE_MOVE := {"husk": "bone", "miner": "bone", "ash_husk": "bone", "ash_runner": "bone", "garrison_archer": "bone",
+	"lunger": "drag", "crawler": "drag", "husk_priest": "robe", "lamp_husk": "robe", "lampkeeper": "robe",
+	"slaver": "chain", "thrall": "chain", "chain_hound": "chain",
+	"warden": "armor", "garrison_husk": "armor", "faceless_shield": "armor", "gatebearer": "armor", "raider": "armor",
+	"shardling": "crystal", "rift_brute": "crystal", "crystal_predator": "crystal", "resonant": "crystal", "rift_mother": "crystal",
+	"rift_beast": "crystal", "colossus": "machine", "resonator": "machine"}
 const PAW := {"beast": true, "rift_beast": true, "hound": true, "chain_hound": true, "beast_alpha": true}
 ## 적 룬 예고(소리 기획서 12 「적의 룬은 어긋난 음을 내고 그 음이 끊길 때 피한다」, g1.3.196 시험 — 거구만):
 ## 준비 동작에 들어서면 어긋난 음이 차오르고, 몸 방향이 굳는 순간(windup × RUNE_CUT — 그 뒤엔 피할 틈)에 뚝 끊는다.
@@ -1378,7 +1394,12 @@ func _on_enemy_died(e: Dictionary) -> void:
 	if mat in ["husk", "crystal"] and _ok("death_fx", 0.06):
 		later(0.15, func() -> void: play(death, at))
 	if _ok("collapse", 0.1):
-		later(0.35, func() -> void: play("enemy/collapse", _wpos(e["pos"], 0.2)))
+		var fall := "enemy/fall_%s" % str(FOE_BODY.get(kind, ""))
+		if not has_sound(fall):
+			fall = "enemy/collapse"
+		later(0.35 if kind != "carrion_crow" else 0.05, func() -> void: play(fall, _wpos(e["pos"], 0.2)))
+		if BIG.has(kind):
+			later(0.45, func() -> void: play("enemy/fall_heavy", _wpos(e["pos"], 0.1)))
 	if _ok("shard", 0.05):
 		later(0.55, func() -> void: play("death/rune_shard"))
 	if _boss_ids.has(int(e["id"])):
@@ -1792,6 +1813,11 @@ func _tick_enemies(delta: float) -> void:
 			rec[1] = 0.0
 			light_steps += 1
 			play(step_id(en.kind), _wpos(en.pos, 0.1))
+		# 몸 소리(g1.3.426): 걷는 동안 가끔 갑옷·사슬·뼈·결정·서보·옷자락(가까운 몇 마리만, 한 마리는 1.6초, 같은 결은 0.5초에 한 번)
+		if moved > 0.02 and d < 14.0 and FOE_MOVE.has(en.kind) and _rng.randf() < 0.035:
+			var mv := "enemy/move_" + str(FOE_MOVE[en.kind])
+			if _ok("fm%d" % en.id, 1.6) and _ok(mv, 0.5) and _ok("fmove", 0.18):
+				play(mv, _wpos(en.pos, en.height * 0.5), -2.0)
 	for id: int in _e_state.keys():
 		if not seen.has(id):
 			_e_state.erase(id)

@@ -1,7 +1,7 @@
 {
  "_note": "소리 목록 — game/tools/audio/build.py가 만든다(손으로 고치지 말 것). 출처·라이선스: assets/LICENSES.md 「소리」.",
- "count": 968,
- "files": 3743,
+ "count": 985,
+ "files": 3849,
  "sounds": {
   "amb/bed/abbey": {
    "files": [
@@ -7343,6 +7343,22 @@
    "cat": "enemy_vox",
    "desc": "drone 목소리 — spot"
   },
+  "enemy/dummy/attack": {
+   "files": [
+    "res://assets/audio/enemy/dummy/attack/0.ogg",
+    "res://assets/audio/enemy/dummy/attack/1.ogg",
+    "res://assets/audio/enemy/dummy/attack/2.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -10,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 10,
+   "cat": "impact",
+   "desc": "연습 허수아비가 흔들리며 삐걱"
+  },
   "enemy/dummy/creak": {
    "files": [
     "res://assets/audio/enemy/dummy/creak/0.ogg",
@@ -7464,6 +7480,172 @@
    "dist": 28,
    "cat": "enemy_vox",
    "desc": "faceless_shield 목소리 — spot"
+  },
+  "enemy/fall_armor": {
+   "files": [
+    "res://assets/audio/enemy/fall_armor/0.ogg",
+    "res://assets/audio/enemy/fall_armor/1.ogg",
+    "res://assets/audio/enemy/fall_armor/2.ogg",
+    "res://assets/audio/enemy/fall_armor/3.ogg",
+    "res://assets/audio/enemy/fall_armor/4.ogg",
+    "res://assets/audio/enemy/fall_armor/5.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -2,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "갑옷 입은 적 쓰러짐: 쇠판이 와르르 부딪치며 땅에 닿음"
+  },
+  "enemy/fall_beast": {
+   "files": [
+    "res://assets/audio/enemy/fall_beast/0.ogg",
+    "res://assets/audio/enemy/fall_beast/1.ogg",
+    "res://assets/audio/enemy/fall_beast/2.ogg",
+    "res://assets/audio/enemy/fall_beast/3.ogg",
+    "res://assets/audio/enemy/fall_beast/4.ogg",
+    "res://assets/audio/enemy/fall_beast/5.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -2,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "짐승 쓰러짐: 옆으로 쓰러지는 살덩이 + 마지막 숨이 빠짐"
+  },
+  "enemy/fall_big": {
+   "files": [
+    "res://assets/audio/enemy/fall_big/0.ogg",
+    "res://assets/audio/enemy/fall_big/1.ogg",
+    "res://assets/audio/enemy/fall_big/2.ogg",
+    "res://assets/audio/enemy/fall_big/3.ogg",
+    "res://assets/audio/enemy/fall_big/4.ogg"
+   ],
+   "bus": "SFX",
+   "vol": 0,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 40,
+   "cat": "impact",
+   "desc": "거구 쓰러짐: 돌 같은 몸이 무너져 땅이 울리고 돌 부스러기가 튐"
+  },
+  "enemy/fall_crystal": {
+   "files": [
+    "res://assets/audio/enemy/fall_crystal/0.ogg",
+    "res://assets/audio/enemy/fall_crystal/1.ogg",
+    "res://assets/audio/enemy/fall_crystal/2.ogg",
+    "res://assets/audio/enemy/fall_crystal/3.ogg",
+    "res://assets/audio/enemy/fall_crystal/4.ogg",
+    "res://assets/audio/enemy/fall_crystal/5.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -3,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "결정 몸 쓰러짐: 쩍 갈라지며 조각이 땅에 쏟아짐"
+  },
+  "enemy/fall_flesh": {
+   "files": [
+    "res://assets/audio/enemy/fall_flesh/0.ogg",
+    "res://assets/audio/enemy/fall_flesh/1.ogg",
+    "res://assets/audio/enemy/fall_flesh/2.ogg",
+    "res://assets/audio/enemy/fall_flesh/3.ogg",
+    "res://assets/audio/enemy/fall_flesh/4.ogg",
+    "res://assets/audio/enemy/fall_flesh/5.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -2,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "사람 적 쓰러짐: 묵직한 몸이 흙에 떨어지고 장비가 덜컥"
+  },
+  "enemy/fall_fly": {
+   "files": [
+    "res://assets/audio/enemy/fall_fly/0.ogg",
+    "res://assets/audio/enemy/fall_fly/1.ogg",
+    "res://assets/audio/enemy/fall_fly/2.ogg",
+    "res://assets/audio/enemy/fall_fly/3.ogg",
+    "res://assets/audio/enemy/fall_fly/4.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -4,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "날짐승 떨어짐: 날개가 몇 번 퍼덕이다 땅에 툭"
+  },
+  "enemy/fall_heavy": {
+   "files": [
+    "res://assets/audio/enemy/fall_heavy/0.ogg",
+    "res://assets/audio/enemy/fall_heavy/1.ogg",
+    "res://assets/audio/enemy/fall_heavy/2.ogg",
+    "res://assets/audio/enemy/fall_heavy/3.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -4,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 45,
+   "cat": "impact",
+   "desc": "큰 몸이 쓰러질 때 겹치는 땅 울림"
+  },
+  "enemy/fall_husk": {
+   "files": [
+    "res://assets/audio/enemy/fall_husk/0.ogg",
+    "res://assets/audio/enemy/fall_husk/1.ogg",
+    "res://assets/audio/enemy/fall_husk/2.ogg",
+    "res://assets/audio/enemy/fall_husk/3.ogg",
+    "res://assets/audio/enemy/fall_husk/4.ogg",
+    "res://assets/audio/enemy/fall_husk/5.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -3,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "감염자 쓰러짐: 마른 껍데기 몸이 꺾여 무너지고 재가 흩어짐"
+  },
+  "enemy/fall_machine": {
+   "files": [
+    "res://assets/audio/enemy/fall_machine/0.ogg",
+    "res://assets/audio/enemy/fall_machine/1.ogg",
+    "res://assets/audio/enemy/fall_machine/2.ogg",
+    "res://assets/audio/enemy/fall_machine/3.ogg",
+    "res://assets/audio/enemy/fall_machine/4.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -2,
+   "pitch": 0.03,
+   "max": 2,
+   "pos": true,
+   "loop": false,
+   "dist": 30.0,
+   "cat": "impact",
+   "desc": "고대 기계 쓰러짐: 쇠 덩이가 떨어지고 서보가 느려지며 멈춤"
   },
   "enemy/fly_hum": {
    "files": [
@@ -8885,6 +9067,151 @@
    "dist": 40,
    "cat": "enemy_vox",
    "desc": "morc 목소리 — spot"
+  },
+  "enemy/move_armor": {
+   "files": [
+    "res://assets/audio/enemy/move_armor/0.ogg",
+    "res://assets/audio/enemy/move_armor/1.ogg",
+    "res://assets/audio/enemy/move_armor/2.ogg",
+    "res://assets/audio/enemy/move_armor/3.ogg",
+    "res://assets/audio/enemy/move_armor/4.ogg",
+    "res://assets/audio/enemy/move_armor/5.ogg",
+    "res://assets/audio/enemy/move_armor/6.ogg",
+    "res://assets/audio/enemy/move_armor/7.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -9,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 16,
+   "cat": "cloth",
+   "desc": "갑옷 입은 적이 걸을 때 쇠판·사슬 갑옷 짤랑"
+  },
+  "enemy/move_bone": {
+   "files": [
+    "res://assets/audio/enemy/move_bone/0.ogg",
+    "res://assets/audio/enemy/move_bone/1.ogg",
+    "res://assets/audio/enemy/move_bone/2.ogg",
+    "res://assets/audio/enemy/move_bone/3.ogg",
+    "res://assets/audio/enemy/move_bone/4.ogg",
+    "res://assets/audio/enemy/move_bone/5.ogg",
+    "res://assets/audio/enemy/move_bone/6.ogg",
+    "res://assets/audio/enemy/move_bone/7.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -10,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 12,
+   "cat": "cloth",
+   "desc": "감염자가 걸을 때 마른 뼈·껍데기가 달그락"
+  },
+  "enemy/move_chain": {
+   "files": [
+    "res://assets/audio/enemy/move_chain/0.ogg",
+    "res://assets/audio/enemy/move_chain/1.ogg",
+    "res://assets/audio/enemy/move_chain/2.ogg",
+    "res://assets/audio/enemy/move_chain/3.ogg",
+    "res://assets/audio/enemy/move_chain/4.ogg",
+    "res://assets/audio/enemy/move_chain/5.ogg",
+    "res://assets/audio/enemy/move_chain/6.ogg",
+    "res://assets/audio/enemy/move_chain/7.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -8,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 16,
+   "cat": "cloth",
+   "desc": "사슬을 끄는 적(노예상·사슬 노예·사슬 개): 땅에 끌리는 사슬"
+  },
+  "enemy/move_crystal": {
+   "files": [
+    "res://assets/audio/enemy/move_crystal/0.ogg",
+    "res://assets/audio/enemy/move_crystal/1.ogg",
+    "res://assets/audio/enemy/move_crystal/2.ogg",
+    "res://assets/audio/enemy/move_crystal/3.ogg",
+    "res://assets/audio/enemy/move_crystal/4.ogg",
+    "res://assets/audio/enemy/move_crystal/5.ogg",
+    "res://assets/audio/enemy/move_crystal/6.ogg",
+    "res://assets/audio/enemy/move_crystal/7.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -12,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 12,
+   "cat": "cloth",
+   "desc": "결정에 먹힌 적이 움직일 때 결정끼리 사각·짤랑"
+  },
+  "enemy/move_drag": {
+   "files": [
+    "res://assets/audio/enemy/move_drag/0.ogg",
+    "res://assets/audio/enemy/move_drag/1.ogg",
+    "res://assets/audio/enemy/move_drag/2.ogg",
+    "res://assets/audio/enemy/move_drag/3.ogg",
+    "res://assets/audio/enemy/move_drag/4.ogg",
+    "res://assets/audio/enemy/move_drag/5.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -10,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 12,
+   "cat": "cloth",
+   "desc": "기는 것·쓰러질 듯한 것이 몸을 땅에 끄는 소리"
+  },
+  "enemy/move_machine": {
+   "files": [
+    "res://assets/audio/enemy/move_machine/0.ogg",
+    "res://assets/audio/enemy/move_machine/1.ogg",
+    "res://assets/audio/enemy/move_machine/2.ogg",
+    "res://assets/audio/enemy/move_machine/3.ogg",
+    "res://assets/audio/enemy/move_machine/4.ogg",
+    "res://assets/audio/enemy/move_machine/5.ogg",
+    "res://assets/audio/enemy/move_machine/6.ogg",
+    "res://assets/audio/enemy/move_machine/7.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -10,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 16,
+   "cat": "cloth",
+   "desc": "고대 기계가 움직일 때 서보가 윙"
+  },
+  "enemy/move_robe": {
+   "files": [
+    "res://assets/audio/enemy/move_robe/0.ogg",
+    "res://assets/audio/enemy/move_robe/1.ogg",
+    "res://assets/audio/enemy/move_robe/2.ogg",
+    "res://assets/audio/enemy/move_robe/3.ogg",
+    "res://assets/audio/enemy/move_robe/4.ogg",
+    "res://assets/audio/enemy/move_robe/5.ogg",
+    "res://assets/audio/enemy/move_robe/6.ogg",
+    "res://assets/audio/enemy/move_robe/7.ogg"
+   ],
+   "bus": "SFX",
+   "vol": -11,
+   "pitch": 0.03,
+   "max": 3,
+   "pos": true,
+   "loop": false,
+   "dist": 10,
+   "cat": "cloth",
+   "desc": "두루마기·누더기 입은 적(사제·등지기)의 옷자락 스침"
   },
   "enemy/raider/attack": {
    "files": [

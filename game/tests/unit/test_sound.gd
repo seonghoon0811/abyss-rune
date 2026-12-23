@@ -315,6 +315,22 @@ func test_hero_voice_male_female() -> void:
 	sd.queue_free()
 
 
+## 적 몸 소리(g1.3.426): 모든 적 종류가 제 쓰러짐 소리를 갖고(FOE_BODY), 움직임 표의 소리가 다 있다.
+func test_foe_body_fall_and_move() -> void:
+	var w := World.new(default_data(), 1)
+	var sd := _director(w)
+	for kind: String in SoundDirector.MATERIAL:
+		if kind == "dummy":
+			continue
+		check(SoundDirector.FOE_BODY.has(kind), "쓰러짐 몸 표에 " + kind)
+		check(sd.has_sound("enemy/fall_" + str(SoundDirector.FOE_BODY.get(kind, "x"))), "쓰러짐 소리 " + kind)
+	for kind: String in SoundDirector.FOE_MOVE:
+		check(sd.has_sound("enemy/move_" + str(SoundDirector.FOE_MOVE[kind])), "움직임 소리 " + kind)
+	check(sd.has_sound("enemy/fall_heavy"), "큰 몸 땅 울림")
+	check(sd.has_sound("enemy/dummy/attack"), "허수아비 공격 소리(전엔 없어 경고)")
+	sd.queue_free()
+
+
 ## 보스·이름 있는 적의 기술(g1.3.314·315·376): 빌린 소리(MOVE_LIKE) 없이 제 소리가 있고, 박자를 맞춰 구운 것은 마지막 판정 시각까지 닿는다
 ## (tools/audio/r_bossrule.py가 balance 판정 박자를 읽어 굽는다 — 박자를 바꾸면 build.py --only boss/move_ 로 다시 구울 것).
 func test_boss_moves_have_own_timed_sounds() -> void:

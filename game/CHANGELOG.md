@@ -5,6 +5,13 @@
 
 ---
 
+## g1.3.426 — 몬스터 몸마다 쓰러지는 소리·걸을 때 몸 소리
+- 성훈 님 12-23: 「몬스터 별로도 소리 추가」. 전엔 모든 적이 같은 enemy/collapse 하나로 쓰러졌고, 걷는 동안엔 발소리뿐이었음.
+- 새 모듈 tools/audio/r_foe_body.py(진짜 녹음 위주, Freesound CC0 새 묶음 7개 35개): 쓰러짐 9가지 enemy/fall_<husk·flesh·beast·armor·big·crystal·machine·fly·heavy>,
+  움직임 7가지 enemy/move_<armor·chain·bone·crystal·machine·robe·drag>, 허수아비 enemy/dummy/attack(전엔 이름이 없어 경고만 남).
+- SoundDirector: FOE_BODY(적 34종 → 몸)·FOE_MOVE(26종 → 결). 쓰러짐은 몸 소리 + 큰 몸이면 땅 울림을 겹침. 걷는 동안 한 마리당 1.6초에 한 번까지, 가까운(14m) 적만.
+- 시험: test_sound 15개 실패 0(새 test_foe_body_fall_and_move — balance의 모든 적 종류가 쓰러짐 소리를 가짐). 귀로 들은 확인은 아직.
+
 ## g1.3.425 — 주인공 목소리 남·여 (직업 셋 × 둘)
 - 성훈 님 12-23: 「클래스별로 남녀 나눠서, 20~30대 남성·여성 목소리로, 이상하게 말고」.
 - 직업마다 한 사람 목소리: 파수꾼 남 = Oculus 남1·여 = Oculus 여1, 길잡이 남 = Oculus 남2·여 = Freesound 여자 싸움 기합(CC0), 점등사 남 = Freesound 남자 기합(CC0)·여 = Oculus 여2. 같은 배우 녹음 안에서만 고르고 음 높이는 ±1반음 안에서만 다듬음.

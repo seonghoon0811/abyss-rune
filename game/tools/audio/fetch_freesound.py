@@ -81,6 +81,15 @@ QUERIES: dict[str, tuple[list[str], int, float, float]] = {
     "candle_out": (["blow out candle", "flame extinguish", "lantern blow out"], 8, 0.2, 5),
     "lantern_creak": (["metal creak", "squeaky metal hinge"], 5, 0.3, 8),
     # g1.3.423 맵마다 가끔 들리는 소리(성훈 님 12-23: 까마귀·새·귀뚜라미·벌레·먼 짐승·물방울·자갈)
+    # g1.3.426 몬스터 쓰러짐·움직임 결
+    "body_fall": (["body fall", "bodyfall ground", "body drop dirt"], 10, 0.3, 6),
+    "armor_move": (["chainmail movement", "armor rattle walk", "plate armor movement"], 8, 1, 20),
+    "chain_drag": (["chain drag ground", "chains dragging"], 6, 1, 20),
+    "bone_rattle": (["bones rattle", "skeleton rattle"], 6, 0.5, 15),
+    "wing_flap": (["wings flapping bird", "large wings flap"], 8, 0.3, 10),
+    "servo": (["servo motor", "mechanical servo whir"], 6, 0.3, 8),
+    "metal_fall": (["armor fall ground", "metal body fall", "knight falls armor"], 6, 0.3, 6),
+    "flesh_drag": (["body drag ground", "dragging body"], 6, 1, 15),
     "cricket": (["crickets night", "cricket chirp"], 8, 2, 120),
     "insect": (["cicada", "insects buzzing field", "grasshopper"], 8, 1, 120),
     "songbird": (["bird chirp single", "sparrow chirp", "small bird song"], 10, 0.3, 20),
