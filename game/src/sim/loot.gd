@@ -44,7 +44,7 @@ func on_kill(w: World, e: Enemy) -> void:
 			n = int(bd.get("n", 2)) + w.rng.range_i(1, maxi(int(bd.get("extra", 1)), 1))
 			min_g = int(bd.get("min_grade", 3))
 		_:
-			if w.rng.chance(float((c.get("drop", {}) as Dictionary).get(rank, 0.06))):
+			if w.rng.chance(float((c.get("drop", {}) as Dictionary).get(rank, 0.06)) * e.share):
 				n = 1
 	for i in n:
 		# 보스: 확정 몫(n)은 바닥 등급 이상, 덤은 아무 등급
@@ -98,7 +98,7 @@ static func chase_pool(c: Dictionary, key: String, cls: String) -> Array:
 	var us: Dictionary = c.get("uniques", {})
 	for group: String in [cls, "any"]:
 		for u: Variant in (us.get(group, []) as Array):
-			if u is Dictionary and ((u as Dictionary).get("from", []) as Array).has(key):
+			if u is Dictionary and ((u as Dictionary).get("from", []) as Array).has(key) and Gear.slot_ready(str((u as Dictionary).get("slot", ""))):
 				out.append(u)
 	return out
 

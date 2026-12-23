@@ -23,10 +23,16 @@ out = {}
 ready = {}          ## 이름 → set을 버티다 내리기 시작하는 초(ActorView chain 판단에 씀)
 
 
+LIVEN = {"h_fan", "h_sky"}   ## 끝자세가 굳어 있던 기술 동작(평타는 다음 타로 이어지므로 뺌)
+
+
 def both(name, build, ready_t):
     """낮은 준비에서 시작하는 판과 set에서 시작하는 판을 함께 굽는다."""
     out[name] = build(0.0)
     out[name + "_c"] = build(SET)
+    if name in LIVEN:   # g1.3.381: 놓은 뒤 0.35~0.4초 손발이 꼼짝 않던 끝자세에 숨·무게 내림(M.liven)
+        out[name] = M.liven(out[name])
+        out[name + "_c"] = M.liven(out[name + "_c"])
     ready[name] = ready_t
 
 
@@ -102,9 +108,32 @@ def sky(r0):
                   cant=[(0.0, 6.0)])
 
 
+def back_bound() -> M.Clip:
+    """뒤로 뛰기 다리(g1.3.381). 규칙(맞바람 dash_from 0.04 ~ dash_to 0.28, 5m)이 몸을 0.24초에 5m 뒤로 옮기는 동안 두 발이 땅에서 떠 있어야
+    한다 — 옛 판(m_dodge_back 앞 0.95초)은 오른발을 땅에 댄 채 웅크렸다 펴는 피하기라 몸이 초속 20m로 뒤로 미끄러져 보였다(발 미끄러짐 10~17m/s).
+    0.04초 무릎을 굽혀 박차고 → 0.07~0.26초 공중(무릎 접어 발이 골반 앞에서 따라옴) → 0.285초 오른발(뒤)·0.31초 왼발이 디딤 →
+    0.34초 무릎으로 받음 → 0.6~0.8초 오른발을 처음 자리로 반 걸음."""
+    st = M.load("m_dodge_back")
+    c = M.hold(st, 0.0, 0.95)
+    c = M.move(c, "pelvis", [(0.0, (0, 0, 0)), (0.04, (0, -0.09, 0.02)), (0.12, (0, 0.05, -0.04)), (0.19, (0, 0.06, -0.05)),
+                             (0.27, (0, -0.01, -0.03)), (0.34, (0, -0.19, 0.0)), (0.52, (0, -0.09, 0.0)), (0.78, (0, -0.02, 0.0)), (0.95, (0, 0, 0))])
+    _, P = M.fk(st)
+    lx, ly, lz = (float(v) for v in P["foot_l"][0])
+    rx, ry, rz = (float(v) for v in P["foot_r"][0])
+    L0, R0 = (lx, ly, lz), (rx, ry, rz)
+    kl = [(0.0, L0, 1.0), (0.04, L0, 1.0), (0.075, (lx - 0.03, 0.22, lz + 0.14), 1.0), (0.17, (lx - 0.05, 0.34, 0.12), 1.0),
+          (0.27, (lx - 0.02, 0.22, 0.0), 1.0), (0.31, L0, 1.0), (0.95, L0, 1.0)]
+    rl = (rx, ry, -0.36)
+    kr = [(0.0, R0, 1.0), (0.04, R0, 1.0), (0.075, (rx + 0.03, 0.18, rz + 0.18), 1.0), (0.17, (rx + 0.05, 0.26, -0.04), 1.0),
+          (0.255, (rx + 0.01, 0.20, -0.30), 1.0), (0.285, rl, 1.0), (0.6, rl, 1.0), (0.7, (rx, ry + 0.06, -0.32), 1.0), (0.8, R0, 1.0), (0.95, R0, 1.0)]
+    c = M._ik(c, "thigh_l", "calf_l", "foot_l", "pelvis", kl, (0.3, 0.0, 1.0), True)
+    c = M._ik(c, "thigh_r", "calf_r", "foot_r", "pelvis", kr, (-0.3, 0.0, 1.0), True)
+    return c
+
+
 def leap(r0):
-    """E 역풍: 뒤로 뛰어 물러나며 공중에서 당겨 쏨 — 다리·골반은 뒤로 뛰기(m_dodge_back), 윗몸은 겨눔."""
-    jump = M.seg(M.load("m_dodge_back"), 0.0, 0.95)
+    """E 역풍: 뒤로 뛰어 물러나며 공중에서 당겨 쏨 — 다리·골반은 뒤로 뛰기(back_bound, 규칙 dash 창에 공중), 윗몸은 겨눔."""
+    jump = back_bound()
 
     def body(hi, lo):
         hi = M.splice(jump, hi, M.UPPER, b_time="same")
@@ -244,4 +273,6 @@ if __name__ == "__main__":
                     ("h_fan", [0.26]), ("h_sky", [0.34]), ("h_leap", [0.22]), ("h_pierce", [0.6]), ("h_dawn", [0.5]), ("h_idle", [0.0])):
         A.check(out[k], k, hits)
     print("READY", ready)
-    M.write(out)
+    # --only=h_leap,h_leap_c: 이 동작만 다시 씀(h_walk·h_run·h_dash는 loco_v2가 덮어쓰므로 통째로 다시 쓰면 loco_v2·ber_combo도 다시 돌려야 함)
+    only = [a.split("=", 1)[1].split(",") for a in sys.argv if a.startswith("--only=")]
+    M.write({k: v for k, v in out.items() if not only or k in only[0]})

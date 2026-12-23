@@ -14,7 +14,7 @@
 - rt_core: 떠 있는 룬 핵(게임이 띄워 돌린다) — 빛나는 팔면체 결정 + 합금 고리 세 겹.
 - rt_vein: 땅에 반쯤 묻혀 구불구불 기어가는 도관(돌 껍질 + 마디 합금 고리 + 등줄기 금빛 홈).
 - crystal_cluster_a / _b: 바위를 뚫고 돋은 청록 룬 결정 무리(육각 기둥 + 뾰족 끝).
-- glow_shrooms: 빛 버섯 무리(청록 갓, 흰 줄기).
+- glow_shrooms(빛 버섯 무리)는 shroom_kit.py로 옮김.
 재질은 이름만(EnvKit.MATS가 게임 재질로 바꿈). 좌표: Blender Z 위, 바닥 가운데가 원점.
 """
 from __future__ import annotations
@@ -408,42 +408,6 @@ def make_crystals(name: str, seed: int, n: int, big: float):
     return o
 
 
-def make_shrooms(seed: int):
-    rng = random.Random(seed)
-    bm = bmesh.new()
-    for k in range(15):
-        a = rng.uniform(0, math.tau)
-        rr = rng.uniform(0.0, 0.95)
-        h = rng.uniform(0.18, 0.62)
-        cr = h * rng.uniform(0.34, 0.46)
-        at = Vector((math.cos(a) * rr, math.sin(a) * rr, 0))
-        lean = Matrix.Rotation(rng.uniform(-0.25, 0.25), 4, "X") @ Matrix.Rotation(rng.uniform(-0.25, 0.25), 4, "Y")
-        st = bmesh.new()
-        bmesh.ops.create_cone(st, cap_ends=True, segments=6, radius1=cr * 0.22, radius2=cr * 0.16, depth=h)
-        bmesh.ops.translate(st, vec=Vector((0, 0, h / 2)), verts=st.verts[:])
-        for f in st.faces:
-            f.material_index = SS
-        cap = bmesh.new()
-        bmesh.ops.create_uvsphere(cap, u_segments=10, v_segments=5, radius=cr)
-        for v in cap.verts:
-            v.co.z = max(v.co.z, -cr * 0.08) * 0.48   # 납작한 갓(둥근 공처럼 보였다)
-        bmesh.ops.translate(cap, vec=Vector((0, 0, h)), verts=cap.verts[:])
-        for f in cap.faces:
-            f.material_index = SC
-        for part in (st, cap):
-            bmesh.ops.transform(part, matrix=Matrix.Translation(at) @ lean, verts=part.verts[:])
-            import bpy
-            me = bpy.data.meshes.new("tmp")
-            part.to_mesh(me)
-            part.free()
-            bm.from_mesh(me)
-            bpy.data.meshes.remove(me)
-    o = _obj("glow_shrooms", bm)
-    R._cube_uv(o, 1.0)
-    R._ground_center(o)
-    return o
-
-
 def makers(ruins_kit) -> dict:
     global R
     R = ruins_kit
@@ -458,5 +422,4 @@ def makers(ruins_kit) -> dict:
         "rt_vein": lambda: make_vein(85),
         "crystal_cluster_a": lambda: make_crystals("crystal_cluster_a", 86, 9, 1.0),
         "crystal_cluster_b": lambda: make_crystals("crystal_cluster_b", 87, 6, 0.6),
-        "glow_shrooms": lambda: make_shrooms(88),
     }

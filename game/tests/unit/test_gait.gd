@@ -102,24 +102,47 @@ func test_walk_to_run_keeps_the_same_foot() -> void:
 	a.seek(a.current_animation_length * 0.4, true)
 	v.enemy.speed_now = v.enemy.run_speed
 	v._drive_anim(1.0 / 60.0)
-	eq(v.model.current, "z_run", "뛰는 속도에서 뛴다")
+	eq(v.model.current, v._loco[2], "뛰는 속도에서 뛴다")
 	near(a.current_animation_position / a.current_animation_length, 0.4, 0.02, "걷다 뛰어도 내딛던 발이 이어진다")
 	v.free()
 	fx.free()
 
 
-func test_turning_on_the_spot_moves_the_feet() -> void:
+## 제자리에서 돌거나 밀려 가도 디딘 발은 땅에 남고, 너무 틀어지면 한 짝씩 들어 옮긴다(FootPlant, g1.3.403).
+func test_turning_on_the_spot_steps() -> void:
 	var fx := CombatFx.new()
-	for kind: String in ["husk", "hound", "raider"]:
+	for kind: String in ["husk", "hound", "rift_mother"]:
 		var v := _view(kind, 1, fx)
-		v.enemy.speed_now = 0.0
-		v.model._turn_rate = 3.0
-		v._drive_anim(1.0 / 60.0)
-		eq(v.model.current, v._loco[1], "%s: 제자리에서 돌 때 발을 옮긴다" % kind)
-		v.model._turn_rate = 0.0
-		v._pivot_t = 0.0
-		v._drive_anim(1.0 / 60.0)
-		eq(v.model.current, v._loco[0], "%s: 다 돌면 선다" % kind)
+		var p := v.model.plant
+		check(p != null, "%s: 디딘 발 보정이 달린다" % kind)
+		if p == null:
+			v.free()
+			continue
+		var n := p._legs.size()
+		var feet := PackedVector3Array()
+		var down: Array[bool] = []
+		for i in n:
+			feet.append(Vector3(1.0 if i % 2 == 0 else -1.0, 0.0, 0.2 * float(i)) * 0.2)
+			down.append(false)
+		p._start(feet, down, 0.0, Vector3.ZERO)
+		var steps := 0
+		var was := -1
+		var body := 0.0
+		for f in 60:
+			body += 0.05
+			var now := PackedVector3Array()
+			for q: Vector3 in feet:
+				now.append(q.rotated(Vector3.UP, body))
+			p._w_yaw = 3.0
+			p._walk(now, down, body, 1.0, 1.0 / 60.0)
+			var planted := 0
+			for i in n:
+				planted += 1 if p._mode[i] == FootPlant.LOCK else 0
+			check(planted > 0, "%s: 언제나 딛고 있는 발이 있다" % kind)
+			if p._swing >= 0 and p._swing != was:
+				steps += 1
+			was = p._swing
+		check(steps >= 3, "%s: 반 바퀴 도는 동안 여러 걸음(%d)" % [kind, steps])
 		v.free()
 	fx.free()
 

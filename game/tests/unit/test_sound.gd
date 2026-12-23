@@ -90,6 +90,16 @@ func test_events_call_known_sounds() -> void:
 	ev.append({"kind": &"enemy_tele", "id": 999, "o": {"shape": "wall", "center": p, "delay": 1.0}})
 	ev.append({"kind": &"boss_strike", "id": 999, "o": {"center": p, "sky": {"what": "crystal"}}, "landed": true})
 	ev.append({"kind": &"light_gain", "pos": p, "amount": 3.0, "rank": ""})
+	ev.append({"kind": &"rift_voice", "id": 999, "pos": p, "text": "여기야"})
+	ev.append({"kind": &"relay_lit", "pos": p, "r": 1.2, "in": 3.0})
+	ev.append({"kind": &"relay_bell", "id": 999, "n": 1, "took": true, "pos": p, "text": ""})
+	ev.append({"kind": &"vein_down", "i": 0, "pos": p, "why": "eat"})
+	ev.append({"kind": &"vein_down", "i": 1, "pos": p, "why": "crash"})
+	ev.append({"kind": &"boss_shell", "id": 999, "n": 1, "was": 0})
+	ev.append({"kind": &"boss_shell", "id": 999, "n": 0, "was": 2})
+	ev.append({"kind": &"lamp_set", "i": 0, "pos": p, "on": false, "why": "snuff", "light": 1, "next": 1})
+	ev.append({"kind": &"lamp_set", "i": 0, "pos": p, "on": true, "why": "relight", "light": 0, "next": 0})
+	ev.append({"kind": &"lamp_warm", "pos": p, "k": 1.0, "time": 1.0})
 	ev.append({"kind": &"light_gain", "pos": p, "amount": 9.0, "rank": "named"})
 	ev.append({"kind": &"interact_done", "id": "x", "what": "window", "pos": p, "street": "alley"})
 	ev.append({"kind": &"interact_guarded", "id": "x", "name": "", "left": 2})
@@ -257,6 +267,28 @@ func test_reach_sounds() -> void:
 		if not mv.begins_with("_"):
 			check(sd.has_sound("boss/move_" + mv), "보스 기술 " + mv)
 	sd.free()
+
+
+## 보스·이름 있는 적의 기술(g1.3.314·315·376): 빌린 소리(MOVE_LIKE) 없이 제 소리가 있고, 박자를 맞춰 구운 것은 마지막 판정 시각까지 닿는다
+## (tools/audio/r_bossrule.py가 balance 판정 박자를 읽어 굽는다 — 박자를 바꾸면 build.py --only boss/move_ 로 다시 구울 것).
+func test_boss_moves_have_own_timed_sounds() -> void:
+	var raw: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/sound_bank.json"))
+	var sounds: Dictionary = raw.get("sounds", {})
+	var bal: Dictionary = default_data().balance
+	var moves: Dictionary = ((bal.get("boss", {}) as Dictionary).get("moves", {}) as Dictionary).duplicate()
+	moves.merge((bal.get("named", {}) as Dictionary).get("moves", {}))
+	for mv: String in moves:
+		if mv.begins_with("_"):
+			continue
+		var id := "boss/move_" + mv
+		check(sounds.has(id), "제 소리 " + id)
+		if not sounds.has(id) or not ("timed" in str(sounds[id].get("desc", "")) or "판정 박자" in str(sounds[id].get("desc", ""))):
+			continue
+		var last := 0.0
+		for st: Dictionary in (moves[mv] as Dictionary).get("strikes", []):
+			last = maxf(last, float(st.get("t", 0.0)))
+		var s := load(str((sounds[id]["files"] as Array)[0])) as AudioStream
+		check(s != null and s.get_length() + 0.5 >= last, "%s 길이 %.2f초 ≥ 마지막 판정 %.2f초 − 0.5" % [id, s.get_length() if s else 0.0, last])
 
 
 ## 수도원(PR #15) 보스 오르엔·네임드 13명 기술 — 그 가지가 합쳐지면 balance boss.moves·named.moves로 들어온다(g1.3.196).

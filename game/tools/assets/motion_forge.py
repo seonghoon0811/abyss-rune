@@ -30,6 +30,10 @@ from build_assets import _add_tracks  # noqa: E402
 
 HERO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "characters", "hero_m.glb")
 FPS = 30.0
+## 등불 지팡이 자루(위 = 등불 쪽)를 오른손 뼈 국소 방향으로(g1.3.384): 주먹 구멍(새끼 → 검지 뿌리)에서 손가락 쪽으로 15°
+## 기운 쥠 — 자루가 새끼 쪽 손바닥 아래에서 들어가 엄지·검지 사이로 나온다. character_model.gd CLASS_WEAPONS lamp_staff rot (0, 0, -15)과 짝.
+## 옛 값 (0.052, -0.707, 0.705)은 주먹 구멍에서 60° 비껴 자루가 손가락을 사선으로 뚫고 지나 「손을 지팡이 옆에 갖다 붙인」 꼴이었다.
+STAFF_UP = (-0.0214, 0.4974, 0.8673)
 _BASE: glb.GltfIn | None = None
 
 
@@ -139,8 +143,9 @@ def names() -> list[str]:
     return [a["name"] for a in base().j.get("animations", [])]
 
 
-def load(name: str) -> Clip:
-    g = base()
+def load(name: str, path: str = "") -> Clip:
+    """동작 하나. path = 다른 묶음(motion_bank.glb·life_moves.glb)에서 꺼낼 때."""
+    g = glb.GltfIn(path) if path else base()
     anim = next(a for a in g.j["animations"] if a["name"] == name)
     nodes = g.j["nodes"]
     chans = {}
@@ -148,7 +153,8 @@ def load(name: str) -> Clip:
     for ch in anim["channels"]:
         s = anim["samplers"][ch["sampler"]]
         t = g.accessor(s["input"]).astype(float)
-        v = g.accessor(s["output"]).astype(float)
+        v = g.accessor(s["output"])
+        v = v / 32767.0 if v.dtype == np.int16 else v.astype(float)   # 묶음 파일은 회전을 짧은 정수로 담는다
         if v.ndim == 1:
             v = v.reshape(len(t), -1)
         chans[(nodes[ch["target"]["node"]]["name"], ch["target"]["path"])] = (t, v)
@@ -467,6 +473,66 @@ def blend_loops(a: Clip, b: Clip, w: float, bob: float = 1.0, frames: int = 30) 
     return out
 
 
+def hold_staff(c: Clip, staff_keys: list, side_keys: list, bend: float = 0.4) -> Clip:
+    """오른손이 등불 지팡이를 쥔 손목(g1.3.384). 손목을 펴고(손가락 = 아래팔 연장) 아래팔을 비틀어 자루를 staff_keys 쪽에
+    가장 가깝게 한 자세와, 자루를 staff_keys에 딱 맞춘 자세(손가락은 side_keys 쪽) 사이를 bend만큼 섞는다.
+    딱 맞추기만 하면 손목이 60~80° 꺾였다(사람 손목은 쥔 채 20~30°). 그래서 지팡이 기울기는 팔 자세를 따라가고,
+    팔을 흔들면 지팡이도 팔째 흔들린다 — 세우고 싶으면 손을 들어 아래팔을 눕힌다."""
+    _, P = fk(c)
+    fa = P["hand_r"] - P["lowerarm_r"]
+    fa = fa / np.linalg.norm(fa, axis=1, keepdims=True)
+    nat = orient(c, "hand_r", (0.0, 1.0, 0.0), [(t, tuple(fa[i])) for i, t in enumerate(c.times)], STAFF_UP, staff_keys)
+    exact = orient(c, "hand_r", STAFF_UP, staff_keys, (0.0, 1.0, 0.0), side_keys)
+    out = c.copy()
+    a, b = nat.rot["hand_r"], exact.rot["hand_r"]
+    b = np.where(np.sum(a * b, -1, keepdims=True) < 0, -b, b)
+    out.rot["hand_r"] = qslerp(a, b, np.full(c.T, bend))
+    return copy_fingers(out, "r", load("m_staff_combo"), 0.0)   # 손가락 = 작가 지팡이 동작의 쥔 손(맨주먹보다 느슨히 감쌈)
+
+
+STAFF_BOTTOM = -1.27   ## 등불 지팡이 물미 끝(지팡이 국소 +Y, 쥐는 자리 = 원점) — class_weapons.lamp_staff와 같게(g1.3.386)
+
+
+def _grip_r():
+    """오른손 국소 쥐는 자리(주먹 구멍 가운데) — Godot CharacterModel._hand_frame·archery._hand_frame과 같은 셈."""
+    pi, pp, pm = _rest("index_01_r")[1], _rest("pinky_01_r")[1], _rest("middle_01_r")[1]
+    axis = (pi - pp) / np.linalg.norm(pi - pp)
+    f = pm / np.linalg.norm(pm)
+    fwd = f - axis * f.dot(axis)
+    fwd /= np.linalg.norm(fwd)
+    flat = np.cross(fwd, axis)
+    flat /= np.linalg.norm(flat)
+    return pm * 0.89 - flat * 0.023 - axis * 0.016
+
+
+def staff_ends(c: Clip):
+    """그 동작 내내 지팡이 쥔 자리·자루 방향(위 끝 쪽)·물미 끝(모델 공간)."""
+    G, P = fk(c)
+    g = P["hand_r"] + qrot(G["hand_r"], np.repeat(_grip_r()[None], c.T, 0))
+    ax = qrot(G["hand_r"], np.repeat(np.asarray(STAFF_UP, float)[None], c.T, 0))
+    return g, ax, g + ax * STAFF_BOTTOM
+
+
+def staff_clear(c: Clip, floor: float = 0.0, pole=(-0.6, -1.0, -0.3)) -> Clip:
+    """지팡이 물미가 땅(floor) 밑으로 들어가는 장면만 오른손을 그만큼 들어 올린다(지팡이 방향 그대로, g1.3.386).
+    쥐는 자리를 가슴 높이로 올리자(물미가 손 아래 1.27m) 손을 낮추는 기술 동작에서 물미가 땅 밑 35cm까지 들어갔다 —
+    땅을 긋는 동작은 끝이 땅에 닿은 채로, 꽂는 동작은 땅 위에서 멈춘다."""
+    for _ in range(3):
+        _, P = fk(c)
+        _, _, b = staff_ends(c)
+        p = np.clip(floor - b[:, 1], 0.0, None)
+        if p.max() < 0.004:
+            break
+        n = len(p)
+        q = np.array([p[max(0, i - 3):i + 4].max() for i in range(n)])          # 앞뒤 0.1초로 넓혀
+        k = np.array([1, 2, 3, 2, 1], float) / 9.0
+        q = np.convolve(np.pad(q, 2, mode="edge"), k, mode="valid")           # 부드럽게
+        w = np.clip(q / 0.015, 0.0, 1.0)
+        tgt = P["hand_r"] + np.stack([np.zeros(n), q + 0.004 * (q > 0), np.zeros(n)], 1)
+        c = reach(c, "r", [(t, tuple(tgt[i]), float(w[i])) for i, t in enumerate(c.times)], pole=pole, keep_hand=True)
+    return c
+
+
 def damp(c: Clip, bones: list[str], k: float) -> Clip:
     """뼈들의 흔들림을 평균 자세 쪽으로 k(0 = 그대로, 1 = 멈춤)만큼 줄인다(뛰며 팔 흔들기 줄이기)."""
     out = c.copy()
@@ -586,6 +652,53 @@ def sink(c: Clip, keys: list) -> Clip:
     return plant(c, move(c, "pelvis", keys))
 
 
+def alive(c: Clip, t0: float, t1: float, amp: float = 1.0, hz: float = 1.4, fade: float = 0.1) -> Clip:
+    """서 있는 끝자세(t0~t1)에 숨·무게 내림을 작게 넣는다(g1.3.381). 손발이 0.3초 넘게 3cm도 안 움직이면 화면에서 굳어 보인다.
+    골반 1.2cm 내려앉고 ±0.8cm 숨(발은 땅에 붙임) · 몸통 끄덕 ±2°·돌림 ±1.5° · 머리 ±2.5°. 처음·끝 fade초에 섞어 들고 남."""
+    t = c.times
+    w = _smooth((t - t0) / fade) * (1.0 - _smooth((t - (t1 - fade)) / fade))
+    w = np.where((t < t0) | (t > t1), 0.0, w)
+    ph = 2.0 * np.pi * hz * (t - t0)
+    kp = [(float(x), (0.0, amp * w[i] * (-0.012 + 0.008 * np.sin(ph[i])), 0.0)) for i, x in enumerate(t)]
+    ks = [(float(x), (amp * w[i] * 2.0 * np.sin(ph[i] + 0.6), amp * w[i] * 1.5 * np.sin(0.5 * ph[i]), 0.0)) for i, x in enumerate(t)]
+    kh = [(float(x), (0.0, amp * w[i] * 2.5 * np.sin(0.5 * ph[i] + 1.0), 0.0)) for i, x in enumerate(t)]
+    c = sink(c, kp)
+    c = turn_spread(c, ["spine_01", "spine_02", "spine_03"], ks)
+    return turn(c, "Head", kh)
+
+
+HOLD_BONES = ["hand_l", "hand_r", "foot_l", "foot_r", "pelvis", "Head"]
+
+
+def held(c: Clip, min_len: float = 0.3, tol: float = 0.03) -> list[tuple[float, float]]:
+    """손·발·골반·머리가 min_len초 넘게 tol(m) 안에 머무는 구간들(굳은 자세 찾기, freeze 점검과 같은 셈)."""
+    _, P = fk(c)
+    X = np.stack([P[b] for b in HOLD_BONES], 1)
+    T = c.T
+    dt = c.length / max(T - 1, 1)
+    w = max(2, int(round(min_len / dt)))
+    out = []
+    i = 0
+    while i + w < T:
+        if np.max(np.linalg.norm(X[i:i + w + 1] - X[i:i + w + 1].mean(0), axis=2)) < tol:
+            j = i + w
+            while j + 1 < T and np.max(np.linalg.norm(X[i:j + 2] - X[i:j + 2].mean(0), axis=2)) < tol:
+                j += 1
+            out.append((float(c.times[i]), float(c.times[j])))
+            i = j + 1
+        else:
+            i += 1
+    return out
+
+
+def liven(c: Clip, amp: float = 2.0) -> Clip:
+    """굳은 구간마다 alive를 건다(amp 2 = 골반 2.4cm 내려앉음·숨 ±1.6cm, 몸통 ±4°: 손이 3cm 넘게 움직여 굳음 점검을 넘음).
+    굳은 데가 없으면 그대로(같은 동작을 다시 구워도 같은 결과)."""
+    for t0, t1 in held(c):
+        c = alive(c, t0, t1, amp)
+    return c
+
+
 def hip_yaw(c: Clip) -> np.ndarray:
     """엉덩이 정면 방향(°) — 위에서 본 각, 0 = 앞(+z), + = 왼쪽(+x)으로 돈 쪽. 이어진 값(한 바퀴 넘으면 ±360 넘게)."""
     _, P = fk(c)
@@ -604,9 +717,9 @@ def face(c: Clip, keys: list) -> Clip:
     return turn(c, "pelvis", [(t, (0.0, float(d[i]), 0.0)) for i, t in enumerate(c.times)])
 
 
-def compact() -> None:
+def compact(path: str = HERO) -> None:
     """쓰이지 않는 바이너리 조각(바뀐 동작의 옛 자료)을 걷어 내 파일을 다시 쓴다."""
-    g = glb.GltfIn(HERO)
+    g = glb.GltfIn(path)
     j = copy.deepcopy(g.j)
     # 쓰이는 accessor만 남김(메시·스킨·동작)
     acc_used = set()
@@ -680,7 +793,7 @@ def compact() -> None:
         if "bufferView" in im:
             im["bufferView"] = remap[im["bufferView"]]
     out.j = j
-    out.write(HERO)
+    out.write(path)
     global _BASE
     _BASE = None
-    print("정리 →", f"{os.path.getsize(HERO) / 1e6:.1f} MB")
+    print("정리 →", f"{os.path.getsize(path) / 1e6:.1f} MB")

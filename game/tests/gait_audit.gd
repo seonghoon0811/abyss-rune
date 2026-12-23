@@ -90,7 +90,7 @@ func _audit(kind: String, c: Dictionary, fx: CombatFx) -> Dictionary:
 	# 1) 동작 1배 보폭: 제자리에서 걷기·뛰기를 1배로 틀고 디딘 발이 뒤로 가는 속도
 	row["stride_walk"] = await _stride(v, groups, v._loco[1])
 	row["stride_run"] = await _stride(v, groups, v._loco[2])
-	row["stride_trot"] = await _stride(v, groups, "z_trot") if v.model.anim.has_animation("z_trot") else -1.0
+	row["stride_trot"] = await _stride(v, groups, "z_trot") if v.model.has_move("z_trot") else -1.0
 	# 2) 게임과 같은 고르기로: 서기 · 쉬는 상태 배회(walk_speed×1.1) · 쫓기(run_speed)
 	row["stand"] = await _scenario(v, e, groups, Enemy.State.IDLE, 0.0)
 	row["wander"] = await _scenario(v, e, groups, Enemy.State.IDLE, e.walk_speed * 1.1)
@@ -187,7 +187,7 @@ func _sample(groups: Array) -> Array:
 
 
 func _stride(v: EnemyView, groups: Array, anim_name: String) -> float:
-	if groups.is_empty() or not v.model.anim.has_animation(anim_name):
+	if groups.is_empty() or not v.model.has_move(anim_name):
 		return -1.0
 	v.position = Vector3.ZERO
 	v.rotation.y = 0.0

@@ -36,25 +36,10 @@ const MATERIAL := {"husk": "husk", "beast": "flesh", "lunger": "husk", "brute": 
 	"garrison_husk": "metal", "garrison_archer": "husk", "faceless_shield": "metal", "gatebearer": "metal"}
 ## 제 소리를 아직 굽지 않은 종류 → 빌려 쓸 목소리
 const VOICE_AS := {}   # g1.3.234: 재 떼 2종은 제 소리가 생겨 빌려 쓰지 않음
-## 새 보스 기술의 소리(g1.3.242~247): 제 소리가 만들어지기 전까지 몸놀림이 비슷한 기술의 소리를 쓴다. 목록(sound_bank)에 제 이름이 생기면 그것이 먼저다.
-const MOVE_LIKE := {
-	"gk_sweep": "pole_sweep", "gk_chain": "lash3", "gk_slab": "smash", "gk_shove": "gate_shove", "gk_throw": "stone_toss",
-	"gk_throw3": "stone_toss", "gk_knock": "quake", "gk_stomp": "smash_s", "gk_leap": "leap", "gk_hammer": "death_bell",
-	"gk_break": "gate_fall", "gf_flail": "cleave3", "gf_push": "gate_shove", "mr_swing": "pole_sweep", "mr_pick": "smash",
-	"mr_chain": "chain_hook", "mr_cart": "cart_charge", "mr_ram": "charge", "mr_powder": "dynamite", "mr_quake": "cave_in",
-	"mr_whirl": "whirl", "mr_order": "roar", "mr_strip": "overload", "mf_rage": "cleave3", "cl_press": "cross_slam",
-	"cl_spin": "whirl", "cl_beam": "rune_beam", "cl_vent": "core_pulse", "cl_shot": "boulder", "cl_march": "quake",
-	"cl_over": "overload", "cl_all": "cross_slam", "rm_stab": "tendrils", "rm_rake": "hook_rake", "rm_drum": "quake",
-	"rm_pounce": "pounce", "rm_rush": "charge_s", "rm_spit": "void_pool", "rm_brood": "spawn_brood", "rm_call": "rift_blink",
-	"rm_call2": "rift_blink", "rm_split": "abyss_gaze", "rm_burst": "abyss_gaze", "cp_bite": "pounce_on", "cp_claw": "hook_rake",
-	"cp_quake": "quake", "cp_charge": "charge", "cp_tail": "whirl", "cp_spit": "crystal_spine", "cp_shed": "shard_nova",
-	"cp_eat": "crystal_prison", "cp_bloom": "crystal_spine", "cp_break": "shard_nova", "lk_swing": "lamp_sweep",
-	"lk_hook": "pole_sweep", "lk_plant": "lamp_slam", "lk_spark": "ember_rain", "lk_shine": "lamp_flash", "lk_snuff": "wick_burn",
-	"lk_call": "grave_call", "lk_pour": "ash_wave", "lk_break": "lights_out", "lf_flurry": "lamp_sweep", "lf_dash": "light_step",
-	"orban_pot": "ladle_splash", "orban_rake": "hook_rake", "orban_three": "bw_call_up", "orban_two": "bw_last_bell",
-	"gk_roof": "leap", "gk_knock_rev": "quake", "mr_lanes": "dynamite", "mr_lanes3": "dynamite", "cl_cut": "overload", "cl_plan": "rune_beam",
-	"rm_three": "rift_blink", "rm_drum4": "quake", "cp_dive": "burrow", "cp_dive2": "burrow", "lk_shelter": "lights_out",
-	"lk_shelter2": "lights_out", "gate_rows": "gate_shove", "gate_rush2": "gate_rush", "nm_two": "many_hands"}   # g1.3.372
+## 새 보스 기술의 소리(g1.3.242~): 제 소리가 만들어지기 전까지 몸놀림이 비슷한 기술의 소리를 쓴다(목록에 제 이름이 생기면 그것이 먼저).
+## 보스 기술이 제 소리가 없을 때 빌려 쓸 비슷한 기술. g1.3.315·376부터 보스 일곱·오르반·우리 스물여섯의 기술은 모두
+## 판정 박자에 맞춘 제 소리가 있다(tools/audio/r_bossrule.py) — 새 기술은 먼저 여기 넣고, 소리를 구우면 줄을 뺀다.
+const MOVE_LIKE := {}
 
 const BIG := {"brute": true, "slaver": true, "warden": true, "rift_brute": true, "gatekeeper": true, "morc": true,
 	"crystal_predator": true, "colossus": true, "rift_mother": true, "lampkeeper": true, "gatebearer": true}
@@ -197,6 +182,8 @@ func setup(w: World, v: WorldView, h: Hud) -> void:
 	if hud != null:
 		hud.menu.chosen.connect(func(_a: String) -> void: play_ui("ui/click"))
 		hud.class_select.chosen.connect(_on_class_chosen)
+		hud.slots.play.connect(func(_i: int) -> void: _on_class_chosen("berserker"))
+		hud.slots.begin.connect(func(_i: int, cid: String, _n: String, _w: bool) -> void: _on_class_chosen(cid))
 	apply_volumes()
 
 
@@ -859,6 +846,19 @@ func on_events(list: Array[Dictionary]) -> void:
 			# ---- 수도원 무리 막기(PR #15) ----
 			&"watch_horn":
 				play("world/watch_horn")
+			&"law_knock":
+				play("boss/move_death_bell", _wpos(e["pos"], 1.2), -12.0, 0.6)
+			&"law_burst":
+				play("world/stone_door", _wpos(e["pos"], 0.6), -2.0, 1.2)
+				play("enemy/rise", _wpos(e["pos"], 0.3))
+			&"law_edict":
+				if e["duty"]:
+					play("boss/move_death_bell", Vector3.INF, -10.0, 1.9)
+			&"law_beam":
+				if _ok("lawbeam", 0.1):
+					play("enemy/blast_machine", _wpos(e["pos"], 0.6), -4.0, 1.3)
+			&"law_pour", &"law_red":
+				play("enemy/blast_crystal", _wpos(e["pos"], 1.0), 0.0, 0.8)
 			&"bell_big":
 				play("boss/move_death_bell")
 			&"bell_small":
@@ -882,6 +882,40 @@ func on_events(list: Array[Dictionary]) -> void:
 						play(land, _wpos(o2.get("center", Vector2.ZERO), 0.2))
 				elif _ok("bstrike", 0.15):
 					play("boss/strike_land", _wpos(o2.get("center", Vector2.ZERO), 0.2))
+			# --- 보스 일곱의 그 싸움에만 있는 규칙(BossRules, g1.3.314): 소리가 규칙을 알려 준다
+			&"rift_voice":
+				# 균열의 어미: 바닥 밑 한쪽에서 사람 목소리 — 어미는 이 소리가 나지 않은 쪽에서 솟는다(방향이 또렷해야 함)
+				play("boss/rule_rift_voice", _wpos(e.get("pos", Vector2.ZERO), 0.3))
+			&"relay_lit":
+				play("boss/rule_relay_lit", _wpos(e.get("pos", Vector2.ZERO), 3.0))
+			&"relay_bell":
+				# 드랄의 교대 나팔(종 아님). 그 순간 룬에 서 있었으면 문짝을 내려놓는다
+				play("boss/rule_relay_bell")
+				if bool(e.get("took", false)):
+					var eb := _enemy(int(e.get("id", -1)))
+					if eb != null:
+						var at_b := _wpos(eb.pos, 0.2)
+						later(0.45, func() -> void: play("boss/rule_relay_took", at_b))
+			&"vein_down":
+				var vp := _wpos(e.get("pos", Vector2.ZERO), 0.5)
+				if str(e.get("why", "")) == "crash":
+					play("boss/rule_vein_crash", vp)
+				else:
+					later(0.12, func() -> void: play("boss/rule_vein_eat", vp))
+			&"boss_shell":
+				var es := _enemy(int(e.get("id", -1)))
+				if es != null:
+					var grow := int(e.get("n", 0)) > int(e.get("was", 0))
+					play("boss/rule_shell_up" if grow else "boss/rule_shell_off", _wpos(es.pos, 1.0))
+			&"lamp_set":
+				var why := str(e.get("why", ""))
+				if why == "snuff":
+					play("boss/rule_lamp_snuff", _wpos(e.get("pos", Vector2.ZERO), 1.6))
+				elif why == "relight":
+					play("boss/rule_lamp_relight", _wpos(e.get("pos", Vector2.ZERO), 1.6))
+			&"lamp_warm":
+				if float(e.get("k", 0.0)) > 0.0 and _ok("lampwarm", 0.5):
+					play("boss/rule_lamp_warm", _wpos(e.get("pos", Vector2.ZERO), 1.4))
 			&"light_gain":
 				# 숨등(숨등 스레드): 쓰러뜨린 적의 빛이 날아와 몸에 닿을 때 담기는 소리
 				var big := str(e.get("rank", "")) != ""
@@ -1585,13 +1619,13 @@ func _tick_enemies(delta: float) -> void:
 	var idle_cands: Array = []
 	var light_steps := 0
 	for en: Enemy in world.enemies:
-		seen[en.id] = true
 		var d := en.pos.distance_to(me)
+		if d > 38.0 or en.kind == "dummy":   # 먼저 거른다(g1.3.423): 들판 적 수백 마리를 매 장 사전에 적던 것
+			continue
+		seen[en.id] = true
 		var st := int(en.state)
 		var prev := int(_e_state.get(en.id, st))
 		_e_state[en.id] = st
-		if d > 38.0 or en.kind == "dummy":
-			continue
 		var at := _wpos(en.pos, en.height * 0.8)
 		if st != prev:
 			if st == Enemy.State.CHASE and (prev == Enemy.State.IDLE or prev == Enemy.State.MOVE or prev == Enemy.State.RETURN):
@@ -1649,7 +1683,7 @@ func _tick_ui() -> void:
 	_ui_edge("window", hud.window.visible, "ui/window_open", "ui/window_close")
 	_ui_edge("map", hud.world_map.visible, "ui/map_open", "ui/map_close")
 	_ui_edge("menu", hud.menu.visible, "ui/menu_open", "ui/menu_close")
-	var cs_vis := hud.class_select.visible
+	var cs_vis := hud.class_select.visible or hud.slots.visible
 	if cs_vis and not bool(_ui_vis.get("class", false)):
 		_music_override = "title"
 		refresh_place()
@@ -1658,7 +1692,7 @@ func _tick_ui() -> void:
 	if mh != _menu_hover and mh >= 0:
 		play("ui/hover")
 	_menu_hover = mh
-	var ch := int(hud.class_select.get("_hover")) if cs_vis else -1
+	var ch := hud.slots.hovered if hud.slots.visible else (int(hud.class_select.get("_hover")) if cs_vis else -1)
 	if ch != _class_hover and ch >= 0:
 		var snd := "ui/class_hover"
 		if bank.has(snd):
@@ -1728,7 +1762,7 @@ func _on_pro_cue(e: Dictionary) -> void:
 			later(0.9, func() -> void: play("interact/rubble_break", at, -6.0, 0.7))
 		"lamp_out":
 			play("skill/mage/e_lamp_end", at, 2.0)
-		"vanish":
+		"drag":
 			for i in 3:
 				later(0.28 * i, func() -> void: play("amb/one/chain", at, 5.0, 0.85))
 		"fall":

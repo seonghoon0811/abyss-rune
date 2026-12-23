@@ -45,6 +45,8 @@ var attack_anim: Array = []     ## 보기 쪽이 쓸 동작(비면 종류 기본
 var _base: Dictionary = {}
 var near_d: float = 1.65          ## 이 거리(몸 사이)까지 다가가 멈춘다
 const SHOT_LOCK := 0.6         ## 쏘는 적의 겨눔이 굳어 있는 초
+var lunge_t := LUNGE_T           ## 이번 공격이 뛰어드는 데 드는 시간(공격의 fly)
+var lock_t := 0.0               ## 이번 공격이 닿기 몇 초 전에 겨눔이 굳나(공격의 lock, 0 = 준비의 70%에서, g1.3.402)
 const LUNGE_T := 0.16           ## 뛰어드는 데 드는 시간(준비 마지막 구간, 초)
 var exp_value: int = 0
 ## 역할(g1.3.129, 몬스터 설정 2-0 — 돌격·도약·버팀만 있던 것에 원거리·자폭·비행을 더함, 6단계 월드 v1 6장 세력표):
@@ -195,7 +197,12 @@ var _strafe: float = 1.0
 var _tempo0 := 1.0
 var _gap0 := Vector2(0.4, 0.9)
 var _guard0: Dictionary = {}
-var _lunge_done: Array = []
+var _face_t := 0.0
+var _face_move: Dictionary = {}   ## 돌아서면 쓸 기술
+var _aim_rate := 0.0
+var _spin := 0.0              ## 지금 도는 빠르기(라디안/초) — 붙고 풀리는 데 시간이 든다
+var _spun := -1.0             ## 마지막으로 돈 때(clock)
+var _clock := 0.0
 var _sent: int = 0               ## 이번 기술에서 낸 판정 수
 var _leap_from := Vector2.ZERO
 var _leap_to := Vector2.ZERO
@@ -215,6 +222,7 @@ var plan_n := 0                  ## 지금까지 짠 차례 수
 var back_hits := 0               ## 등 뒤에서 맞은 수(BossRules가 세고 지운다)
 var _slot_wait := 0.0            ## 이 칸 기술이 닿는 거리까지 걸어간 시간
 var _last_move := ""
+var share := 1.0                ## 쓰러뜨렸을 때 주는 것(경험치·장비·빛)의 몫. 큰 무리에 더 세운 만큼 줄어든다(Spawner._gathered)
 var _shown := {}                 ## 이 싸움에서 이미 쓴 기술
 const UNSEEN := 8.0
 var resting := false             ## 큰 것 뒤의 긴 틈(몸짓을 하며 선다)
@@ -234,6 +242,12 @@ const REPATH_MARCH := 30.0         ## 행진은 갈 자리가 안 움직이니 �
 const REPATH_BLOCKED := 0.1      ## 벽에 막혔을 때 길을 다시 찾기까지(예전엔 매 칸 찾아 무리가 벽에 붙으면 느렸다)
 const REPATH := 0.35             ## 설계서 4장: 적은 0.35초마다만 길을 다시 찾는다
 const REACH_SLACK := 0.15        ## 닿는 거리 여유(m): 몸 밀어내기에 조금 밀려도 다시 걷지 않게(타격 판정은 +0.25까지 닿음)
+const FACE_AT := 0.7              ## 라디안. 이보다 비껴 있으면 기술보다 먼저 돌아선다(g1.3.403)
+const FACE_RATE := 3.4
+const FACE_MAX := 0.9
+const LUNGE_STEP := 0.36          ## 한 걸음 내딛는 데 드는 시간(초)
+const LUNGE_RUN := 3.0            ## 이만큼(m) 넘게 가는 내딛기는 달음질
+const SPIN_UP := 9.0              ## 도는 빠르기가 붙는 정도: 최고 빠르기까지 1/9초
 const TURN_MOVE := 10.0          ## 걸으며 몸 돌리는 빠르기(라디안/초, g1.3.163 — 가는 쪽과 몸이 어긋나면 그만큼 느리게 걷는다)
 
 
@@ -587,6 +601,7 @@ func _tick(dt: float, w: World) -> void:
 	for k: String in move_cd:
 		move_cd[k] = maxf(float(move_cd[k]) - dt, 0.0)
 	state_t += dt
+	_clock += dt
 	cd_t = maxf(cd_t - dt * haste, 0.0)
 	speed_now = 0.0
 	_knock(dt, w.nav)
@@ -634,7 +649,7 @@ func _tick(dt: float, w: World) -> void:
 			# 뛰어들기: 준비 끝 LUNGE_T초 동안 미끄러지듯 앞으로(g1.3.142 — 예전엔 판정 순간 한 틱에 1.4~1.8m를 옮겨
 			# 「공격할 때 순간이동」으로 보였다, QA 12-21). 막히면 거기서 멈춘다.
 			if lunge > 0.0:
-				var lt := minf(LUNGE_T, windup * 0.5)
+				var lt := minf(lunge_t, windup * 0.5)
 				var t0 := maxf(state_t - dt, windup - lt)
 				var t1 := minf(state_t, windup)
 				if t1 > t0:
@@ -692,6 +707,8 @@ func _tick(dt: float, w: World) -> void:
 
 ## 겨눔이 굳는 때(준비 시작부터 초). 쏘는 적은 쏘기 SHOT_LOCK초 전에 굳는다: 0.27초 전이면 코앞에서 걸어서 비켜설 틈이 없었다(g1.3.248, dodge_bot).
 func aim_lock() -> float:
+	if lock_t > 0.0:
+		return maxf(windup - lock_t, windup * 0.2)
 	return windup * 0.7 if shot.is_empty() else clampf(windup - SHOT_LOCK, windup * 0.2, windup * 0.7)
 
 
@@ -1100,14 +1117,23 @@ func _boss_think(dt: float, w: World, dist: float, to_pl: Vector2) -> void:
 				pos += step
 				speed_now = walk_speed * 1.1 * k
 		return
+	if not _face_move.is_empty():
+		_face_first(to_pl, dt, w)
+		return
 	var pick := _pick_move(w, dist) if seq.is_empty() else _pick_seq(w, dist, dt)
 	if pick.is_empty():
 		if manner != null and dist < float(manner.cfg.get("walk_in", 5.0)):   # 가까우면 뛰지 않고 노려보며 걸어 들어온다
 			manner._go(self, to_pl.normalized() * walk_speed * 1.5 if dist > 0.6 else Vector2.ZERO, to_pl.angle(), dt, w)
 		elif dist > 1.0:
 			_go_toward(w.player.pos, run_speed, dt, w.nav)
+			if manner != null:
+				manner.vel = Vector2.from_angle(facing) * speed_now   # 전엔 비어 있어 앞으로 뛰면서 옆걸음·뒷걸음 동작이 나왔다(밀리는 듯, g1.3.403)
 		else:
 			_turn(to_pl.angle(), dt, 10.0)
+		return
+	if absf(angle_difference(facing, to_pl.angle())) > FACE_AT:   # 고른 기술을 쥔 채 먼저 돌아선다
+		_face_move = pick
+		_face_t = 0.0
 		return
 	_start_move(pick, w)
 
@@ -1180,6 +1206,8 @@ func _try_attack(w: World, dist: float, to_pl: Vector2) -> bool:
 	recover = float(pick.get("recover", _base["recover"]))
 	dmg = float(_base["dmg"]) * float(pick.get("dmg_k", 1.0))
 	lunge = float(pick.get("lunge", 0.0))
+	lunge_t = float(pick.get("fly", LUNGE_T))
+	lock_t = float(pick.get("lock", 0.0))
 	attack_anim = pick.get("anim", []) as Array
 	if pick.has("cd"):
 		move_cd["a_" + attack_id] = float(pick["cd"])
@@ -1198,6 +1226,8 @@ func _reset_attack() -> void:
 	recover = float(_base["recover"])
 	dmg = float(_base["dmg"])
 	lunge = float(_base["lunge"])
+	lunge_t = LUNGE_T
+	lock_t = 0.0
 	attack_anim = []
 
 
@@ -1361,6 +1391,7 @@ func _start_move(m: Dictionary, w: World) -> void:
 		m = w.rules.go_snuff(self, m)
 		if m.is_empty():
 			return
+	_face_move = {}
 	move = w.rules.shape_move(self, m)
 	_last_move = str(m["id"])
 	_shown[_last_move] = true
@@ -1369,7 +1400,6 @@ func _start_move(m: Dictionary, w: World) -> void:
 	move_cd[str(m["id"])] = float(m.get("cd", 4.0))
 	_sent = 0
 	_acted = 0
-	_lunge_done = []
 	_prowl_side = 1.0 if w.rng.chance(0.5) else -1.0
 	_locked = false
 	_away_i = -1
@@ -1377,10 +1407,45 @@ func _start_move(m: Dictionary, w: World) -> void:
 	air = 0.0
 	move_n += 1
 	attack_dir = (w.player.pos - pos).normalized() if w.player.pos.distance_squared_to(pos) > 1e-4 else Vector2.from_angle(facing)
-	if guard.has("turn"):
-		attack_dir = Vector2.from_angle(facing)   # 앞을 막는 몸은 보던 쪽에서부터 천천히 돌린다
+	# 보던 쪽에서부터 돌린다(g1.3.403 — 전엔 시작하는 순간 겨눔이 상대로 홱 옮겨 갔다). 첫 예고가 굳기 전에는 다 돌 만큼의 빠르기로,
+	# 앞을 막는 몸(guard.turn)은 기술의 turn 그대로 느리게.
+	_aim_rate = 0.0
+	if not guard.has("turn") and not (move.get("strikes", []) as Array).is_empty():
+		var first: Dictionary = move["strikes"][0]
+		var room := float(first["t"]) - _lead(first)
+		if room > 0.2:   # 예고가 바로 나오는 기술은 돌 틈이 없다: 겨눔은 상대에게, 몸이 뒤따른다
+			_aim_rate = absf(angle_difference(facing, attack_dir.angle())) / (room * 0.75)
+			attack_dir = Vector2.from_angle(facing)
+	else:
+		attack_dir = Vector2.from_angle(facing)
 	_spots.clear()
 	_enter(State.MOVE)
+
+
+## 등이나 옆을 보인 채로는 기술을 시작하지 않는다(g1.3.403): 전엔 시작하는 순간 몸이 0.1초 만에 홱 돌아 상대를 봤다.
+## 오래 끌리지 않게 FACE_MAX초까지만 돌고, 다 돌면 쥐고 있던 기술(_face_move)을 쓴다.
+func _face_first(to_pl: Vector2, dt: float, w: World) -> void:
+	_face_t += dt
+	_turn(to_pl.angle(), dt, FACE_RATE)
+	if absf(angle_difference(facing, to_pl.angle())) < FACE_AT * 0.5 or _face_t > FACE_MAX:
+		_start_move(_face_move, w)
+
+
+## 내딛기의 u(0~1)에서 간 몫: 천천히 나가 빨라졌다가 발을 디디며 선다.
+static func lunge_ease(u: float) -> float:
+	return lerpf(u, u * u * (3.0 - 2.0 * u), 0.75)
+
+
+## 지금 하는 내딛기 [시작, 끝, 거리](기술 시간), 없으면 빈 배열. 짧은 내딛기는 발을 들어 옮길 틈만큼 일찍 나선다.
+func lunge_now(t: float) -> Array:
+	var from := 0.0
+	for lg: Array in move.get("lunges", []):
+		var b := float(lg[1])
+		var a := maxf(minf(float(lg[0]), b - LUNGE_STEP), from) if float(lg[2]) < LUNGE_RUN else float(lg[0])
+		if t > a and t <= b:
+			return [a, b, float(lg[2])]
+		from = b
+	return []
 
 
 ## 기술 진행: 시간(tempo 배율)에 따라 몸 돌리기 → 내딛기·돌진·도약 → 판정마다 lead초 앞서 예고를 낸다 → 끝나면 쉬는 틈.
@@ -1401,22 +1466,29 @@ func _tick_move(dt: float, w: World) -> void:
 		attack_dir = (manner.post - pos).normalized()
 	if not frozen and not _locked and not prowling and pl.alive:
 		var want := (pl.pos - pos).normalized()
-		attack_dir = Vector2.from_angle(rotate_toward(attack_dir.angle(), want.angle(), float(move.get("turn", 5.0)) * dt))
+		attack_dir = Vector2.from_angle(rotate_toward(attack_dir.angle(), want.angle(), maxf(float(move.get("turn", 5.0)), _aim_rate if _sent == 0 else 0.0) * dt))
 	_turn(attack_dir.angle(), dt, 14.0)
 	# 내딛기·돌진(lunges: [[시작, 끝, 거리]])
-	for lg: Array in move.get("lunges", []):
-		var a := float(lg[0])
-		var b := float(lg[1])
-		if t > a and t0 < b:
-			var span := (minf(t, b) - maxf(t0, a)) / maxf(b - a, 0.01)
+	var from := 0.0
+	for raw: Array in move.get("lunges", []):
+		var b := float(raw[1])
+		var lg := lunge_now(minf(t, b)) if t > from else []
+		if not lg.is_empty() and is_equal_approx(float(lg[1]), b) and t0 < b:
+			var a := float(lg[0])
+			var part := lunge_ease(clampf((t - a) / maxf(b - a, 0.01), 0.0, 1.0)) - lunge_ease(clampf((t0 - a) / maxf(b - a, 0.01), 0.0, 1.0))
 			if move.has("crash") and w.rules.try_crash(self):
 				return
-			var step := attack_dir * float(lg[2]) * span
+			var step := attack_dir * float(lg[2]) * part
+			if float(lg[2]) < LUNGE_RUN and pl.alive:   # 내딛는 몸은 상대 앞에서 선다(전엔 몸을 뚫고 지나가 겹쳤다)
+				var off := pl.pos - pos
+				if off.dot(attack_dir) > 0.0 and (off - step).length() < radius + pl.radius:
+					step = Vector2.ZERO
 			if w.nav.walkable(pos + step):
 				pos += step
-				speed_now = float(lg[2]) / maxf((b - a) * tempo, 0.01)
+				speed_now = step.length() / dt
 			elif w.rules.try_wedge(self):
 				return
+		from = b
 	# 도약(leap: {lock, from, to, max, h}): lock 순간 상대 자리로 내릴 곳을 굳히고, from~to 동안 날아간다
 	if move.has("leap"):
 		var lp: Dictionary = move["leap"]
@@ -1813,8 +1885,19 @@ func _way_blocked(w: World, dir: Vector2, dist: float) -> bool:
 	return false
 
 
+## 몸을 돌린다. 도는 빠르기는 서서히 붙고, 다 돌 때쯤 서서히 풀린다(g1.3.403 — 전엔 처음부터 끝까지 같은 빠르기로 팽이처럼 돌았다).
 func _turn(target_angle: float, dt: float, rate: float) -> void:
-	facing = rotate_toward(facing, target_angle, rate * dt)
+	if _clock - _spun > dt * 1.5:
+		_spin = 0.0
+	_spun = _clock
+	var left := angle_difference(facing, target_angle)
+	var want := clampf(left * SPIN_UP, -rate, rate)
+	_spin = move_toward(_spin, want, rate * SPIN_UP * dt)
+	var step := _spin * dt
+	if absf(left) < 0.004 or (absf(step) >= absf(left) and step * left > 0.0):
+		facing = wrapf(target_angle, -PI, PI)
+	else:
+		facing = wrapf(facing + step, -PI, PI)
 
 
 func _knock(dt: float, nav: NavGrid) -> void:

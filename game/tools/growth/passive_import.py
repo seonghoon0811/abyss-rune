@@ -40,6 +40,13 @@ def num(s):
     return int(f) if f == int(f) and '.' not in s else f
 
 
+## 시트 값 칸에 없고 「뜻」 글에만 있는 수(게임이 읽게 칸으로 옮김).
+NODE_EXTRA = {
+    'agi.far_crit': {'dist': {'berserker': [0.0, 4.0], 'hunter': [8.0, 999.0], 'mage': [6.0, 999.0]}},   # 4m 안 · 8m 넘게 · 6m 넘게
+    'agi.dodge_storm': {'w': 3.0},   # 폭 3m
+}
+
+
 def build():
     rule = {r[0]: r for r in rows('passive_rules.tsv')}
     paths = {}
@@ -62,6 +69,9 @@ def build():
         if looks:
             n['cls'] = looks
         nodes[nid] = n
+    for nid, ex in NODE_EXTRA.items():
+        if nid in nodes:
+            nodes[nid].update(ex)
     return {
         '_note': '패시브 나무(12-23 성훈 님 카드 「A 패시브 나무 하나」, 시트 03 패시브_나무·패시브_규칙 → tools/growth/passive_import.py). '
                  '패시브 점 = (레벨 − 1) × pts_lv, 한 길 끝 path_cap. 길마다 1점 몫(paths), 큰 칸은 길 점수가 steps에 닿으면 가(a)·나(b) 가운데 하나를 고름. '
@@ -72,6 +82,7 @@ def build():
         'skill_pts_max': num(rule['skill_pts'][2]), 'save2_lv': num(rule['save2'][2]),
         'burst_fx': num(rule['burst_fx'][2]), 'burst_fx_t': 0.6, 'chain_gap': 0.08, 'chain_per_s': 40,
         'heavy_cap_n': 3, 'heavy_take': 0.5, 'crowd_every': 0.25, 'area_cap': 0.6, 'speed_cap': 0.5,
+        'cd_cap': 0.4, 'auto_gap': 0.5, 'stain_v': 0.3, 'guard_cap': 0.6, 'fire_tick': 0.5, 'move_cap': 0.4, 'linger_r': 3.0, 'linger_tick': 0.25,   # 이동 빠르기 끝 +40%(시트 가벼운 발 칸)   # 대기 줄임 끝 40%(시트 빠른 맺음 칸) · 자동 룬 한 번 = 같은 자동 룬 0.5초 · 물든 상태 한 겹 세기(게임 쪽 가정)
         'paths': paths, 'nodes': nodes,
     }
 

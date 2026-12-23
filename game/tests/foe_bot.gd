@@ -3,6 +3,7 @@ extends SceneTree
 ## 피하지 않는 봇이라 「가장 서툰 사람」에 가깝다. 구역 적과 같은 레벨에서 시작하고, 다 쓰러뜨리거나 시간이 다 되면 끝난다.
 ##   godot --headless --path game -s res://tests/foe_bot.gd -- --seeds=20 --minutes=6 [--cases=off,turns,break,all] [--class=berserker] [--scene=start] [--stand]
 
+const Hand := preload("res://tests/human_hand.gd")
 const CASES := ["off", "turns", "pace", "windup", "break", "all"]
 var _seeds := 20
 var _minutes := 6.0
@@ -85,6 +86,7 @@ func _run(data: GameData, seed_value: int) -> Dictionary:
 		gate = pl.pos
 	pl.place(gate)
 	var cmd := PlayerCmd.new()
+	var hand := Hand.new(seed_value)   # 사람 손: 마우스 하나, 한 번에 한 곳(tests/human_hand.gd)
 	var r := {"down": 0, "off": 0, "worst": 0.0, "first": -1.0, "us": 0.0, "hurt": -1.0, "live": -1.0, "us_n": 0, "us_h": 0.0, "us_hn": 0, "most": 0}
 	var recent: Array = []
 	var ticks := int(_minutes * 60.0 / w.dt)
@@ -119,7 +121,7 @@ func _run(data: GameData, seed_value: int) -> Dictionary:
 							cmd.presses[k] = true
 							break
 		var t0 := Time.get_ticks_usec()
-		w.step(cmd)
+		w.step(hand.act(w, cmd))
 		var us := Time.get_ticks_usec() - t0
 		var horde := w.kindle.phase == Kindle.Phase.HORDE
 		r["us_h" if horde else "us"] += us

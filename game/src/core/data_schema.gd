@@ -79,12 +79,15 @@ const BALANCE: Dictionary = {
 			"push_r": "num:0..20",
 			"pour_hurt_heal": "num:0..5",
 			"low_full_at": "num:0..1",
+			"pool_r?": "num:0..20", "pool_t?": "num:0..60", "pool_rune?": "num:0..100",   # 자리를 지키는 심지 빛 웅덩이(g1.3.368)
+			"affix?": "dict",   # 접사 값 폭 lo~hi · boon_one · relic · relic_ids(g1.3.364·368)
 		},
 	},
 	"growth": {   # 5단계 성장 v2(g1.3.13x) — 칸 뜻은 balance.json growth._note, 규칙은 src/sim/growth.gd
 		"xp_k": "num:>0",
 		"xp_pow": "num:1..3",
 		"max_level": "int:1..200",
+		"reso?": {"need": "list:int:1..10", "val": "list:num:0..5", "fam": "dict"},   # 자동 룬 공명(g1.3.369)
 		"early_xp": "num:0..1",
 		"early_xp_until": "int:1..200",
 		"late_xp": "num:1..10",
@@ -95,6 +98,7 @@ const BALANCE: Dictionary = {
 		"named_xp": "num:>=0",
 		"boss_xp": "num:>=0",
 		"enemy_hp_lv": "num:1..1.5",
+		"mob_hp_lv": "num:1..1.5",
 		"enemy_dmg_lv": "num:1..1.5",
 		"early_hurt?": "num:0.05..1",
 		"early_named?": "num:0.05..1",
@@ -142,6 +146,7 @@ const BALANCE: Dictionary = {
 		"slot_w": "dict:num:>=0",
 		"slot_empty_k?": "num:1..10",   # 비어 있는 부위가 나올 무게 배
 		"tier_lv": "list:int:1..200",
+		"tier_w?": "list:num:>=0",   # 단계 무게(가장 높은 열린 단계부터 아래로)
 		"pickup_r": "num:0.3..5",
 		"despawn": "num:>0",
 		"salvage": "list:int:0..10000",
@@ -263,8 +268,9 @@ const BALANCE: Dictionary = {
 		"near_hp_k": "num:0.05..1",
 		"alpha_lv": "num:1..100",
 		"pack_base": "num:1..20",
-		"pack_per_lv": "num:0..10",
+		"pack_per_lv": "num:0..10", "pack_low_lv?": "int:0..100", "pack_low_max?": "int:1..60",
 		"max_awake": "num:1..50",
+		"pack_grow?": {"from_lv": "num:1..999", "base": "num:1..40", "per_lv": "num:0..2", "cap": "num:1..60", "whole": "num:1..60", "awake": "num:1..80", "near": "num:1..200", "cap_by": "dict:num:1..60"},
 		"faction_gap": "num:0..200",
 		"near_grown": "num:0..200",
 		"camp_calm_r": "num:0..400",
@@ -291,6 +297,7 @@ const BALANCE: Dictionary = {
 		"break_r_elite": "num:0..20", "break_n_elite": "int:0..40",
 		"spark_t": "num:0..2", "stun": "num:0..3", "dark": "num:0..10", "chain": "int:0..20",
 	},
+	"laws": "dict",          # 깊은 던전 넷의 규칙(DeepLaws)
 	"kindle": {              # 타오름과 큰 무리(g1.3.218, Kindle)
 		"zones": "dict:list:str",
 		"kill": "num:0..100", "elite": "num:0..100", "rune": "num:0..10", "ult": "num:0..100",
@@ -305,6 +312,7 @@ const BALANCE: Dictionary = {
 		"pts_lv": "int:0..5", "path_cap": "int:1..99", "steps": ["int:1..99"], "skill_pts_max": "int:0..200", "save2_lv": "int:1..100",
 		"burst_fx": "int:0..100", "burst_fx_t": "num:0..5", "chain_gap": "num:0..2", "chain_per_s": "int:0..500",
 		"heavy_cap_n": "num:0..50", "heavy_take": "num:0..1", "crowd_every": "num:0..5", "area_cap": "num:0..5", "speed_cap": "num:0..5",
+		"cd_cap?": "num:0..1", "auto_gap?": "num:0..5", "relay_cap?": "int:0..60", "stain_v?": "num:0..2", "guard_cap?": "num:0..1", "fire_tick?": "num:0.05..5", "move_cap?": "num:0..5", "linger_r?": "num:0..20", "linger_tick?": "num:0.05..2",
 		"paths": "dict:dict",
 		"nodes": "dict:dict",   # 큰 칸 마흔 — 칸 이름은 test_passive_tree.gd가 확인
 	},
@@ -385,6 +393,7 @@ const MAP: Dictionary = {
 	"groups?": "list:dict",      # g1.3.201 자리를 옮기는 무리(상단·떠돌이) {id, sites}
 	"gates?": "list:dict",       # g1.3.201 부탁을 풀면 열리는 길 {id, at, r, open}
 	"bells?": "dict",            # g1.3.336 묘소의 종·관·깨어나는 차례(CryptBells)
+	"law?": "dict",              # 깊은 던전의 하나뿐인 규칙(DeepLaws)
 	"doors?": "list:dict",       # g1.3.178 반대쪽에서 여는 문·조건 문
 }
 

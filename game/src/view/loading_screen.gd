@@ -136,6 +136,15 @@ func show_now(place := "") -> void:
 	_bar.size = Vector2(0, 4)
 
 
+## 살짝 어두워지며 덮는다(지도를 넘을 때). 다 덮인 다음 돌아온다.
+func cover() -> void:
+	show_now()
+	_bg.modulate.a = 0.0
+	var tw := create_tween()
+	tw.tween_property(_bg, "modulate:a", 1.0, 0.15)
+	await tw.finished
+
+
 ## 천천히 걷어 낸다.
 func finish() -> void:
 	var tw := create_tween()

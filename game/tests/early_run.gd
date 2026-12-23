@@ -2,6 +2,7 @@ extends RefCounted
 ## 초반 생존 봇 한 판(early_bot 측정과 test_early_survival 시험이 같이 씀).
 ## 가장 가까운 적에게 걸어가 평타만. 새 캐릭터 그대로(맨몸·레벨 1). stand면 첫 적과 닿은 뒤 손을 놓고 서 있는다.
 
+const Hand := preload("res://tests/human_hand.gd")
 
 static func run(bal: Dictionary, cls: String, seed_value: int, minutes: float, skill := false, stand := false, map_id := "ash_01") -> Dictionary:
 	World.spawn_default = true
@@ -11,6 +12,7 @@ static func run(bal: Dictionary, cls: String, seed_value: int, minutes: float, s
 	var w := World.new(data, seed_value, map_id)
 	var pl := w.player
 	var cmd := PlayerCmd.new()
+	var hand := Hand.new(seed_value)   # 사람 손: 마우스 하나, 한 번에 한 곳(tests/human_hand.gd)
 	var deaths: Array = []
 	var low := 1.0
 	var worst := 0.0
@@ -56,7 +58,7 @@ static func run(bal: Dictionary, cls: String, seed_value: int, minutes: float, s
 							cmd.presses[k] = true
 							break
 		var hp0 := pl.hp + pl.ward
-		w.step(cmd)
+		w.step(hand.act(w, cmd))
 		if pl.act != Player.Act.DOWN:
 			low = minf(low, pl.hp / pl.hp_max)
 		worst = maxf(worst, (hp0 - pl.hp - pl.ward) / (pl.hp_max + pl.ward_max))

@@ -570,8 +570,8 @@ func _line_row(at: Vector2, w: float, it: Dictionary, i: int, state: int, kind: 
 	var gem := at + Vector2(6, -6)
 	Ash.diamond(self, gem, 6.0, c.lerp(Color.WHITE, 0.3) if state in [1, 3] else Color(Ash.ETCH, 0.9), not (state in [1, 3] or int(l.get("awake", 0)) > 0))
 	var t := int(l["tier"])
-	var tt: String = Gear.TIER_NAMES[clampi(t, 1, 5)]
-	if tier_to and t < 5:
+	var tt: String = Gear.TIER_NAMES[clampi(t, 1, Gear.TIER_NAMES.size() - 1)]
+	if tier_to and t < Gear.TIER_NAMES.size() - 1:
 		tt += " → " + Gear.TIER_NAMES[t + 1]
 	if int(l.get("awake", 0)) > 0:
 		tt = "강화 단계 +%d · " % int(l["awake"]) + tt

@@ -30,6 +30,7 @@ static var _beast_mat: StandardMaterial3D
 const BEAST_DIR := "res://assets/characters/beast/"
 const BEAST_MOVES := "res://assets/characters/beast/beast_moves.res"
 const BOSS_MOVES := "res://assets/characters/boss_moves.res"
+const LIFE_MOVES := "res://assets/characters/life_moves.glb"
 const BEAST_VARIANTS := ["hound", "chain_hound", "beast_alpha", "crystal_predator"]
 ## 새 몸 틀(g1.3.129): 몸·뼈대·동작이 glb 하나에 든 몸 — ⑥ 고대 기계(파수병·룬 핵 드론·공명 기계·파수 거상),
 ## ⑦ 결정·그림자 덩어리(공명체·균열의 어미). tools/assets/creature_kit.py가 Blender로 짓고 동작까지 굽는다.
@@ -88,6 +89,13 @@ const NPC_BODIES := {
 	"foe_garrison_archer": preload("res://assets/characters/foe_garrison_archer.glb"),
 	"foe_faceless_shield": preload("res://assets/characters/foe_faceless_shield.glb"),
 	"foe_gatebearer": preload("res://assets/characters/foe_gatebearer.glb"),
+	# 룬 결정이 끄는 몸(g1.3.409, tools/assets/rune_husks.py): 룬이 먹은 자리가 종류마다 다르다
+	"foe_rune_arm": preload("res://assets/characters/foe_rune_arm.glb"), "foe_rune_pick": preload("res://assets/characters/foe_rune_pick.glb"),
+	"foe_rune_yoke": preload("res://assets/characters/foe_rune_yoke.glb"), "foe_rune_stilt": preload("res://assets/characters/foe_rune_stilt.glb"),
+	"foe_rune_hulk": preload("res://assets/characters/foe_rune_hulk.glb"), "foe_rune_shard": preload("res://assets/characters/foe_rune_shard.glb"),
+	"foe_rune_ash": preload("res://assets/characters/foe_rune_ash.glb"), "foe_rune_dart": preload("res://assets/characters/foe_rune_dart.glb"),
+	"foe_rune_crawl": preload("res://assets/characters/foe_rune_crawl.glb"), "foe_rune_twin": preload("res://assets/characters/foe_rune_twin.glb"),
+	"foe_rune_host": preload("res://assets/characters/foe_rune_host.glb"),
 	# 고대 룬 기계(살 없는 몸, tools/assets/machine_foes.py): 파수병·파수 거상 — 사람 동작 그대로
 	"foe_sentinel": preload("res://assets/characters/foe_sentinel.glb"),
 	"foe_colossus": preload("res://assets/characters/foe_colossus.glb"),
@@ -98,9 +106,11 @@ const GREATSWORD: PackedScene = preload("res://assets/weapons/greatsword.glb")
 ## 직업 무기(g1.3.114, 직업 기준서 v2): 길잡이 활(왼손)·점등사 등불 지팡이(오른손). 대검과 달리 자세 IK·열쇠 동작 없이
 ## 손 뼈에만 붙이고, 몸은 작가 동작(Mesh2Motion 활 당기기·주문 쏘기)이 움직인다.
 ## rot = 손 틀(손가락 방향·주먹 구멍·손바닥) 기준 무기 회전(도), off = 손 틀 기준 밀기(m). clip_film --kind로 맞춰 봄.
+## 지팡이 rot (0,0,-15) = 자루가 주먹 구멍을 지나 손가락 쪽으로 15° 기욺(g1.3.384, 옛 60°는 자루가 손 옆을 사선으로 지나 쥔 것으로 안 보였음 —
+## 성훈 님 12-23 「지팡이는 허공에 고정이고 오른손을 대충 박아 둔 것」). 동작 쪽 짝 = motion_forge.STAFF_UP.
 const CLASS_WEAPONS := {
 	"bow": {"scene": "res://assets/weapons/bow.glb", "side": "l", "rot": Vector3(0, 0, 0), "off": Vector3.ZERO},
-	"lamp_staff": {"scene": "res://assets/weapons/lamp_staff.glb", "side": "r", "rot": Vector3(0, 0, 60), "off": Vector3.ZERO},
+	"lamp_staff": {"scene": "res://assets/weapons/lamp_staff.glb", "side": "r", "rot": Vector3(0, 0, -15), "off": Vector3.ZERO},
 }
 ## 무기 종류별 서기·걷기·뛰기 동작(대검은 열쇠 자세 겨눔 — locomote 참고).
 const KIND_MOVES := {
@@ -117,6 +127,7 @@ const RIM_SHADER: Shader = preload("res://src/view/shaders/rim.gdshader")
 const BEHIND_SHADER: Shader = preload("res://src/view/shaders/behind.gdshader")
 ## g1.3.65: 몸에 박힌 룬 결정도 배경의 빛 결정과 같은 셰이더(어두운 유리 몸 + 모서리·안쪽 결만 빛남)로 —
 ## 통째로 빛나는 재질은 고급 그래픽에서 납작한 주황 꽃잎처럼 보였다(실사 몸 캡처)
+const RUNE_STONE_SHADER: Shader = preload("res://src/view/shaders/rune_husk.gdshader")
 const CRYSTAL_SHADER: Shader = preload("res://src/view/shaders/rune_crystal_body.gdshader")
 const CRYSTAL_NOISE: Texture2D = preload("res://assets/fx/trail_noise.png")
 const METAL_ENV: Shader = preload("res://src/view/shaders/metal_env.gdshader")
@@ -131,21 +142,26 @@ const LOOPS := ["idle", "sword_idle", "gs_idle", "gs_run", "run_heavy", "walk", 
 ## 잰 방법: 땅에 닿은 발(가장 낮은 발 1cm 안)이 뒤로 움직이는 속도의 중앙값(240Hz 샘플).
 ## 주인공 몸(g1.2.0)에서 다시 잼. run_heavy(g1.3.35) = 장병기 달리기 + 질주를 섞어 구운 대검 달리기(tools/assets/anim_blend.py). 망자 동작(z_*)은 옛 마네킹에서 잰 값 — 망자 몸을 만들 때 다시 잰다.
 const STRIDE := {"walk": 1.03, "jog": 6.14, "m_rifle_run": 5.1, "gs_run": 3.56, "run_heavy": 5.83, "sprint": 9.75, "z_walk": 0.98, "z_run": 3.86,
-	"h_run": 6.44, "l_run": 6.44, "h_walk": 1.03, "l_walk": 1.03, "b_run": 5.71}
+	"h_run": 7.01, "l_run": 6.21, "h_walk": 1.03, "l_walk": 1.03, "b_run": 6.38}
 ## 멈춤(g1.3.217, 성훈 님 12-22 「모션 거지 같다」 — 달리다 손을 떼면 0.2초 섞어 바로 서기로 미끄러졌다):
 ## 달리기 위상(0~1)마다 그때 앞에 나가 디디는 발의 멈춤 동작 — 앞발을 디뎌 뒤로 버티며 가라앉았다 섬(0.67초).
 ## 값은 tools/assets/forge/loco_v2.py가 찍는 STOPS(앞볼이 땅에 막 닿는 위상).
 const STOPS := {
-	"h_run": [[0.067, "h_stop_l"], [0.433, "h_stop_r"]],
-	"l_run": [[0.067, "l_stop_l"], [0.433, "l_stop_r"]],
+	"h_run": [[0.056, "h_stop_l"], [0.611, "h_stop_r"]],
+	"l_run": [[0.095, "l_stop_l"], [0.619, "l_stop_r"]],
 	"b_run": [[0.909, "b_stop_l"], [0.5, "b_stop_r"]],
 }
+## 파수꾼 대검 들기(g1.3.386, 성훈 님 12-23 17:58 「대검은 뒤로 끌듯이 가지고 가지만 이런 모션일 수도」 + 어깨에 걸친 그림):
+## 싸우고 나서 SHOULDER_AFTER초 넘게 가만히 서 있으면 두 손 겨눔(guard_idle) → 어깨에 걸친 서기(b_idle_sh), 걷기 = 어깨에 걸침(b_walk_sh),
+## 달리기 = 뒤로 낮게 끎(b_run + StanceIK). 기술·공격·움직임이 있으면 시계를 다시 잰다.
+const SHOULDER_AFTER := 3.0
+const IDLE_ANIMS := ["gs_idle", "idle", "h_idle", "l_idle", "b_idle_sh"]
 const STOP_MIN_RUN := 0.3   ## 이만큼(초) 넘게 달렸을 때만 멈춤 동작(잠깐 움찔한 이동은 바로 서기)
 ## 대검을 든 채라도 왼손을 손잡이에서 떼는 동작(구르기·쓰러짐·줍기·물약 등). 나머지는 두 손으로 쥔다(GripIK).
-const ONE_HAND := ["x_recall_l", "x_recall_r", "x_recall_m", "x_getup", "b_whirl", "b_exec", "roll", "death_a", "death_b", "chest_open", "consume", "knockback", "hit_chest", "hit_head",
+const ONE_HAND := ["x_recall_l", "x_recall_r", "x_recall_m", "x_getup", "b_whirl", "b_whirl_run", "b_exec", "roll", "death_a", "death_b", "chest_open", "consume", "knockback", "hit_chest", "hit_head",
 	"dodge_left", "dodge_right", "bow_aim", "bow_notch", "bow_shoot", "z_bite", "z_idle", "z_run", "z_scratch",
 	"z_spawn", "z_walk", "idle", "jog", "sprint", "h_idle", "h_walk", "h_run", "l_idle", "l_walk", "l_run",
-	"h_stop_l", "h_stop_r", "l_stop_l", "l_stop_r"]
+	"h_stop_l", "h_stop_r", "l_stop_l", "l_stop_r", "b_idle_sh", "b_walk_sh"]
 const GRIP_BLEND := 0.15   ## 왼손을 쥐고 놓는 데 걸리는 시간(초)
 const STANCE_BLEND := 0.12  ## 대검 자세 층(StanceIK)을 켜고 끄는 시간(초) — 베기·구르기로 들어가고 나올 때
 const CARRY_BLEND := 0.28  ## 서기(두 손 쥠) ↔ 걷고 달릴 때 들고 감 바꾸는 시간(초)
@@ -161,7 +177,7 @@ const CLOAK_BRAKE := 0.05       ## 감속(m/s²)당 앞으로 미는 힘
 const CLOAK_SWING := 0.04       ## (회전 라디안/초 × m/s)당 바깥으로 미는 힘
 ## 이동 기울임(BodyLean): 다리가 늦게 따라오는 최대 각·풀리는 시간, 출발·멈춤 기울임, 도는 동안 안쪽 기울임
 const LOCOMOTION := ["gs_idle", "idle", "walk", "jog", "gs_run", "run_heavy", "sprint", "h_idle", "h_walk", "h_run", "l_idle", "l_walk", "l_run",
-	"b_run", "h_stop_l", "h_stop_r", "l_stop_l", "l_stop_r", "b_stop_l", "b_stop_r"]
+	"b_run", "h_stop_l", "h_stop_r", "l_stop_l", "l_stop_r", "b_stop_l", "b_stop_r", "b_idle_sh", "b_walk_sh"]
 const LEAN_LAG_MAX := 0.55      ## 라디안(약 32°)
 const LEAN_LAG_TAU := 0.09      ## 초
 const LEAN_SPEED_TAU := 0.25    ## 느린 속도(기울임 기준) 따라붙는 시간
@@ -175,7 +191,7 @@ const FOE_LEAN := 2.4
 const FOE_LOOK := 0.14         ## 회전 1라디안/초 당 머리 돌림(라디안)
 const FOE_LOOK_MAX := 0.45
 ## 걸음 동작마다 왼발이 가장 앞에 오는 자리(한 바퀴 = 1). 걷다 뛸 때 같은 발을 잇는 데 쓴다. 표에 없으면 0.
-const GAIT_PHASE := {"sprint": 0.85, "h_run": 0.83, "z_trot": 0.275}
+const GAIT_PHASE := {"sprint": 0.85, "h_run": 0.833, "l_run": 0.857, "b_run": 0.727, "z_trot": 0.275}
 const HURT_BEND_MIN := 0.16     ## 맞은 반응 윗몸 꺾임(라디안, 약한 맞음 ~9°)
 const HURT_BEND_MAX := 0.42     ## 큰 맞음 ~24°
 const HURT_SLIDE_MIN := 0.06    ## 몸이 밀리는 거리(m, 보이는 것만)
@@ -198,11 +214,12 @@ var _rune_e0 := 1.0
 var glow_req := 0.0          ## 칼 룬 빛 세기 요청(작가 동작 스킬 — 룬 해방 등, ActorView가 정함)
 var motion_name := ""       ## 지금 열쇠 자세 동작(없으면 "")
 var _rig_goal := 0.0
-var whirl := 0.0              ## 몸째 도는 각(라디안) — 회오리 기술(ActorView._tick_whirl)이 정함, 열쇠 자세 spin에 더함(12-23)
 var _rig_speed := 1.0
 var _rig_blend := 0.1
 var cloak: SpringBoneSimulator3D
 var lean: BodyLean
+var drape: SkirtDrape        ## 드리운 천(12-23) — 천 뼈가 없는 몸은 null
+var plant: FootPlant                 ## 디딘 발 붙이기(적, g1.3.403) — plant_feet()를 부른 몸에만 있다
 var _last_yaw := 0.0
 var _hurt_age := 99.0       ## 맞은 뒤 지난 시간(g1.3.142 맞은 반응 — 보이는 것만)
 var _hurt_amp := 0.0        ## 이번 맞음의 세기(0~1)
@@ -214,9 +231,11 @@ var _hurt_lean := Vector2.ZERO  ## 지난 프레임에 기울임에 얹은 몫(�
 var _turn_rate := 0.0
 var _speed := 0.0
 var _run_since := 0     ## 지금 달리기를 시작한 때(ms) — 멈춤 동작을 고를지
+var _still_t := 0.0     ## 마지막으로 움직이거나 기술·공격을 한 뒤 지난 게임 시간(초) — 파수꾼이 대검을 어깨에 걸칠지(SHOULDER_AFTER). 벽시계가 아니라 delta로 셈(느린 화면·멈춤에서 일찍 걸치지 않게)
 var _stopping := ""    ## 재생 중인 멈춤 동작
 var _speed_slow := 0.0
 var foe_gait := 0.0         ## 적: 지금 걸음 동작 중이면 기울임 배수, 아니면 0(EnemyView가 정함)
+var heed := 0.0         ## 고개로 쳐다보는 각(라디안, + = 왼쪽) — 마을 사람(NpcReact)
 var _model: Node3D
 var _grip_goal := 0.0
 var _stance_goal := 0.0
@@ -232,7 +251,8 @@ func setup(with_sword: bool, body := "hero", kind := "greatsword") -> void:
 		add_child(_model)
 		anim = AnimationPlayer.new()
 		_model.add_child(anim)
-		anim.add_animation_library("", _hero_library())
+		_moves = AnimationLibrary.new()
+		anim.add_animation_library("", _moves)
 		skeleton = _model.find_child("Skeleton3D", true, false)
 		if body == "ghoul" or body.begins_with("foe_"):
 			_ghoul_glow(FOE_RAGS_TINT.get(body, Color.WHITE))
@@ -295,6 +315,12 @@ func setup(with_sword: bool, body := "hero", kind := "greatsword") -> void:
 		skeleton.add_child(lean)   # 왼손 IK(GripIK)·망토보다 먼저 — 기울어진 몸 위에서 손·망토를 맞춘다
 	else:
 		lean = null
+	drape = SkirtDrape.new()
+	if drape.setup(skeleton):
+		skeleton.add_child(drape)   # 드리운 천(치마·외투): 기울인 몸과 다리가 정해진 뒤에 덮는다
+	else:
+		drape.free()
+		drape = null
 	if with_sword:
 		if CLASS_WEAPONS.has(kind):
 			_attach_class_weapon(kind)
@@ -313,7 +339,7 @@ func setup(with_sword: bool, body := "hero", kind := "greatsword") -> void:
 	# g1.3.56: 몸은 '몸 층'(2번)에만 — 바닥 자국(Decal)이 어깨·머리 윗면에 묻어 하얗게 보였다(도약 내려찍기 시범 캡처)
 	for c: Node in find_children("*", "VisualInstance3D", true, false):
 		(c as VisualInstance3D).layers = ACTOR_LAYER
-	play(str(KIND_MOVES[kind]["idle"]) if with_sword and KIND_MOVES.has(kind) else "gs_idle" if with_sword else ("z_idle" if body == "ghoul" or body == "beast" or anim.has_animation("z_idle") else "idle"), 0.0)
+	play(str(KIND_MOVES[kind]["idle"]) if with_sword and KIND_MOVES.has(kind) else "gs_idle" if with_sword else ("z_idle" if body == "ghoul" or body == "beast" or has_move("z_idle") else "idle"), 0.0)
 
 
 static func _beast_library() -> AnimationLibrary:
@@ -530,7 +556,27 @@ static func _hero_library() -> AnimationLibrary:
 		var own: AnimationLibrary = load(BOSS_MOVES)   # 보스 몸마다 짠 동작(g1.3.241, tools/anim/giant_moves.gd): g_ = 묘역의 문지기
 		for n in own.get_animation_list():
 			_shared_lib.add_animation(n, own.get_animation(n))
+		_add_life(_shared_lib)
 	return _shared_lib
+
+
+## 살아가는 동작(l_ 걷기·기다림·일·마음, tools/assets/life_moves.py가 구움)을 사람 동작 묶음에 더한다.
+static func _add_life(lib: AnimationLibrary) -> void:
+	var src := (load(LIFE_MOVES) as PackedScene).instantiate()
+	var life: AnimationLibrary = (src.find_child("AnimationPlayer", true, false) as AnimationPlayer).get_animation_library("")
+	for n in life.get_animation_list():
+		if lib.has_animation(n):   # 점등사 달리기(l_run)를 덮을 뻔했다
+			push_error("살아가는 동작 이름이 주인공 동작과 겹침: " + n)
+			continue
+		var a := life.get_animation(n)
+		a.loop_mode = Animation.LOOP_NONE if LifeTable.ONCE.has(str(n)) else Animation.LOOP_LINEAR
+		lib.add_animation(n, a)
+	src.free()
+
+
+## 이 동작이 1배로 돌 때 땅 빠르기(m/s). 걸음이 아니면 0.
+static func stride(anim_name: String) -> float:
+	return float(STRIDE.get(anim_name, LifeTable.STRIDE.get(anim_name, 0.0)))
 
 
 ## 감염자 빛(룬 핏줄·눈·가슴 결정): 가져온 재질의 빛 세기를 맞춘다(가져온 재질은 모든 감염자가 같이 씀 → 한 번만).
@@ -561,6 +607,8 @@ func _ghoul_glow(rags_tint := Color.WHITE) -> void:
 				"ghoul_rune":
 					# g1.3.65: 통째로 빛나던 결정이 실사 몸 위에서 납작한 주황 종이처럼 읽혔다 → 빛 결정 셰이더(가장자리·속결만 빛남)
 					mi.mesh.surface_set_material(i, crystal_material(false))
+				"husk_rune":
+					mi.mesh.surface_set_material(i, rune_stone(false))
 				"ghoul_eyes":
 					m.emission = Color(1.0, 0.6, 0.3)
 					m.emission_energy_multiplier = 2.2
@@ -837,6 +885,44 @@ func add_relic(what: String, fit: Array = []) -> void:
 		att.add_child(mi)
 
 
+## 손에 쥔 물건(g1.3.405, named_kit.py nm_h_*): 자루가 오른손 뼈를 따라가고, 등불 장대면 등불이 끝에 매달려 흔들린다.
+func add_held(what: String) -> void:
+	var h := skeleton.find_bone("hand_r")
+	if h < 0:
+		return
+	if _relic_kit == null:
+		_relic_kit = EnvKit.new()
+	var att := BoneAttachment3D.new()
+	att.bone_name = "hand_r"
+	skeleton.add_child(att)
+	var rest := skeleton.get_bone_global_rest(h)
+	var grip := rest.origin.lerp(skeleton.get_bone_global_rest(skeleton.find_bone("middle_01_r")).origin, 0.75)
+	var pole := Node3D.new()
+	pole.transform = rest.affine_inverse() * Transform3D(Basis(Vector3.LEFT, Vector3.BACK, Vector3.UP), grip)
+	att.add_child(pole)
+	for m in _relic_kit.meshes("nm_h_" + what):
+		var mi := MeshInstance3D.new()
+		mi.mesh = m
+		pole.add_child(mi)
+	if what == "lamppole":
+		var lamp := HangingLamp.new()
+		lamp.position = LAMP_HOOK
+		pole.add_child(lamp)
+		lamp.setup(_relic_kit.meshes("nm_h_lamp"), _relic_kit.named("lamp_crystal"), LAMP_COLD)
+
+
+const LAMP_HOOK := Vector3(0.0, 0.98, 0.36)   ## 등불 장대 틀에서 등불이 걸리는 점
+
+
+## 몸에 돋은 결정을 뒤틀린 룬 색으로(작은 심연의 망자, g1.3.409).
+func twist_crystals() -> void:
+	for n: Node in _model.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		for i in mi.mesh.get_surface_count():
+			if mi.get_active_material(i) == rune_stone(false):
+				mi.set_surface_override_material(i, rune_stone(true))
+
+
 ## 묘역의 문지기가 등에 진 묘문 한 짝(g1.3.241, tools/assets/boss_kit.py). 셋째 단계에서 떨어져 바닥에 남는다 → relic을 끄고 같은 모델을 놓는다.
 const GK_SLAB := "res://assets/env/gk_slab.glb"
 static var _gk_mats: Dictionary = {}
@@ -1017,6 +1103,19 @@ static var _crystal_mats := {}
 ## 몸에 박힌 룬 결정 재질(같은 세기끼리 나눠 씀): 빛 룬 = 잿불 호박빛, 뒤틀린 룬 = 탁한 자주(#9a5a86 계열).
 ## strength = 옛 표준 재질 빛 세기(등 결정 0.2 · 정예 왕관 0.5 · 짐승 가시 0.8 · 뒤틀림 0.9~0.95) — 왕관이 더 밝아
 ## 등급이 읽히는 차이(아트 규칙 3-4-1)는 그대로 둔다.
+static func rune_stone(twisted: bool) -> ShaderMaterial:
+	var key := "stone|%s" % twisted
+	if not _crystal_mats.has(key):
+		var m := ShaderMaterial.new()
+		m.shader = RUNE_STONE_SHADER
+		m.set_shader_parameter(&"noise_tex", CRYSTAL_NOISE)
+		if twisted:
+			m.set_shader_parameter(&"stone", Color(0.085, 0.07, 0.09))
+			m.set_shader_parameter(&"glow", Color(0.8, 0.4, 0.86))
+		_crystal_mats[key] = m
+	return _crystal_mats[key]
+
+
 static func crystal_material(twisted: bool, strength := 0.2) -> ShaderMaterial:
 	var key := "%s|%d" % [twisted, roundi(strength * 20.0)]
 	if not _crystal_mats.has(key):
@@ -1081,7 +1180,7 @@ func set_overlay(flash_amount: float, hover_amount: float, rune := -1.0, rune_po
 		_overlay_on = on
 		for c: Node in _model.find_children("*", "MeshInstance3D", true, false):
 			if not _is_line(c):
-				(c as MeshInstance3D).material_overlay = _overlay if on else null
+				(c as MeshInstance3D).material_overlay = _overlay if on else _rim_of(c)
 	if on:
 		_overlay.set_shader_parameter(&"flash", flash_amount)
 		_overlay.set_shader_parameter(&"hover", hover_amount)
@@ -1124,6 +1223,13 @@ func unpetrify() -> void:
 			(c as MeshInstance3D).visible = true
 			continue
 		(c as MeshInstance3D).material_override = null
+		(c as MeshInstance3D).material_overlay = _rim_of(c)
+
+
+## 덧씌운 것을 걷은 뒤 돌아갈 덧그리기: 주인공은 외곽 테두리(없앤 채로 두면 한 대 맞은 뒤로 테두리 빛과 큰 보스 뒤 실루엣이
+## 그 판 내내 꺼졌다, g1.3.399), 나머지는 없음.
+func _rim_of(c: Node) -> Material:
+	return _rim if c.has_meta(&"rim") else null
 
 
 ## 타격 멈춤: t초 동안 동작을 거의 멈춘다(맞히는 손맛). 규칙 세계는 멈추지 않는다.
@@ -1230,7 +1336,7 @@ func play_from(anim_name: String, offset: float, speed: float, blend := 0.06, ne
 	play(anim_name, blend, speed)
 	anim.seek(offset, true)
 	anim.clear_queue()
-	if next != "" and anim.has_animation(next):
+	if next != "" and has_move(next):
 		anim.queue(next)
 
 
@@ -1298,6 +1404,7 @@ func _add_rim() -> void:
 	for n: Node in find_children("*", "MeshInstance3D", true, false):
 		if not _is_line(n) and not (bow != null and bow.is_ancestor_of(n)):
 			(n as MeshInstance3D).material_overlay = rim
+			n.set_meta(&"rim", true)
 	_rim = rim
 
 
@@ -1966,7 +2073,10 @@ func _attach_sword() -> void:
 		grip = null
 
 
-## 손 뼈 틀: [붙일 BoneAttachment3D, Basis(손가락 방향, 주먹 구멍 새끼→검지, 손바닥 밖), 손바닥 가운데].
+## 손 뼈 틀: [붙일 BoneAttachment3D, Basis(손가락 방향, 주먹 구멍 새끼→검지, fwd×axis), 주먹 구멍 가운데].
+## 쥐는 자리(g1.3.384) = 쥔 손가락 마디들의 가운데(작가 지팡이 동작에서 잼) = 가운뎃손가락 뿌리 × 0.89 + 손바닥 쪽 2.3cm − 구멍 축 1.6cm.
+## 예전엔 「손바닥 가운데 − fwd×axis 3cm」였는데, fwd×axis는 왼손에선 손등 쪽이라 활이 손등 밖 6cm에 붙었고,
+## 오른손도 주먹 구멍보다 2.7cm 손목 쪽이었다.
 func _hand_frame(side: String) -> Array:
 	var hand := skeleton.find_bone("hand_" + side)
 	var inv := skeleton.get_bone_global_rest(hand).affine_inverse()
@@ -1980,7 +2090,8 @@ func _hand_frame(side: String) -> Array:
 	var att := BoneAttachment3D.new()
 	att.bone_name = "hand_" + side
 	skeleton.add_child(att)
-	return [att, Basis(fwd, axis, flat), p_middle * 0.62 - flat * 0.03]
+	var palm := -flat if side == "r" else flat   # 손가락이 말려 들어가는 쪽
+	return [att, Basis(fwd, axis, flat), p_middle * 0.89 + palm * 0.023 - axis * 0.016]
 
 
 ## 직업 무기 쥐기(활·등불 지팡이): 손 뼈에 붙이고 끝. 룬 재질은 대검처럼 사본(blade_glow가 밝힘).
@@ -2206,7 +2317,55 @@ func foot() -> Vector3:
 	return _model.global_position if _model != null else global_position
 
 
+## 사람 뼈대 적과 마을 사람은 쓰는 동작만 그때그때 담는다(g1.3.423). 동작 묶음이 487개(트랙 2만 9천 개)로 늘어,
+## 몸 하나를 새로 지을 때마다 재생기가 그것을 모두 훑느라 한 장이 0.05~0.1초 멈췄다. 주인공은 통째로 담는다(null).
+var _moves: AnimationLibrary
+
+## 이 몸이 그 동작을 할 수 있나. 묶음에 있으면 이 몸에 담아 둔다 → 동작이 있는지는 anim.has_animation이 아니라 이것으로 물을 것.
+func has_move(n: String) -> bool:
+	if anim.has_animation(n):
+		return true
+	if _moves == null or not _hero_library().has_animation(n):
+		return false
+	_moves.add_animation(n, _hero_library().get_animation(n))
+	return true
+
+
+var _detail := true
+var _rested: Array[SkeletonModifier3D] = []
+
+## 화면 밖에 있는 몸은 뼈 덧손질(발 딛기·기울임·천·손)을 쉰다(g1.3.423). 동작은 그대로 흘러 다시 보일 때 이어진다.
+## 들판 무리에서 뼈 덧손질 300개가 한 장의 3분의 1을 썼는데, 그 대부분이 화면 밖 몸이었다.
+func set_detail(on: bool) -> void:
+	if on == _detail or skeleton == null:
+		return
+	_detail = on
+	if on:
+		for m in _rested:
+			m.active = true
+		_rested.clear()
+		if plant != null:
+			plant.drop()
+		if drape != null:
+			drape.still()
+		return
+	inert.clear()
+	for c in skeleton.get_children():
+		if c is SkeletonModifier3D and c != inert and (c as SkeletonModifier3D).active:
+			_rested.append(c)
+			(c as SkeletonModifier3D).active = false
+
+
+## 자리 p를 가운데로 한 반지름 r의 공이 카메라에 보이는 범위(planes = Camera3D.get_frustum())에 걸치나.
+static func in_sight(planes: Array[Plane], p: Vector3, r: float) -> bool:
+	for pl in planes:
+		if pl.distance_to(p) > r:
+			return false
+	return true
+
+
 func _process(delta: float) -> void:
+	_still_t += delta
 	if _hang != null:
 		_swing_hang(delta)
 	if _staff != null:
@@ -2248,7 +2407,7 @@ func play_motion(name: String, speed := 1.0, from := 0.0, blend := 0.08) -> void
 	_rig_goal = 1.0
 	_rig_blend = maxf(blend, 0.001)
 	var base := str(m["base"])
-	if anim.has_animation(base) and current != base:
+	if has_move(base) and current != base:
 		soften(blend)
 		current = base
 		anim.play(base, 0.0)
@@ -2258,6 +2417,8 @@ func play_motion(name: String, speed := 1.0, from := 0.0, blend := 0.08) -> void
 		anim.speed_scale = speed
 	_stance_goal = 0.0
 	_grip_goal = 1.0
+	if name != "guard_idle":
+		_still_t = 0.0
 	if blend <= 0.0:
 		rig.weight = 1.0
 
@@ -2299,7 +2460,7 @@ func _tick_rig(delta: float) -> void:
 	blade_glow = maxf(blade_glow, glow_req)   # 작가 동작 스킬(g1.3.128)은 ActorView가 정한다
 	if _rune_mat != null:
 		_rune_mat.emission_energy_multiplier = _rune_e0 * (1.0 + 2.6 * blade_glow)
-	_model.rotation.y = PI * 0.5 + spin + whirl
+	_model.rotation.y = PI * 0.5 + spin
 	_model.position.y = lift
 
 
@@ -2328,8 +2489,10 @@ func _drive_lean(delta: float) -> void:
 	var k := 1.0 - exp(-delta / 0.06)
 	lean.lean_fwd = lerpf(lean.lean_fwd, fwd if moving or absf(prev_s) > 0.3 else 0.0, k)
 	lean.lean_side = lerpf(lean.lean_side, side, k)
-	if foe_gait > 0.0 or lean.look != 0.0:
-		var look := clampf(_turn_rate * FOE_LOOK, -FOE_LOOK_MAX, FOE_LOOK_MAX) if foe_gait > 0.0 else 0.0
+	if foe_gait <= 0.0:
+		lean.look = heed
+	else:
+		var look := clampf(_turn_rate * FOE_LOOK, -FOE_LOOK_MAX, FOE_LOOK_MAX)
 		lean.look = move_toward(lerpf(lean.look, look, 1.0 - exp(-delta / 0.1)), look, delta * 0.02)
 	if cloak != null and _model != null:
 		# 망토 바람: 달리는 만큼 뒤로, 도는 동안 바깥으로(원심), 멈추면 앞으로 잠깐(속도가 느린 속도보다 작을 때)
@@ -2342,7 +2505,7 @@ func _drive_lean(delta: float) -> void:
 
 
 func play(anim_name: String, blend := 0.12, speed := 1.0) -> void:
-	if not anim.has_animation(anim_name):
+	if not has_move(anim_name):
 		return
 	if anim_name == current and anim.is_playing():
 		_speed_req = speed
@@ -2353,6 +2516,8 @@ func play(anim_name: String, blend := 0.12, speed := 1.0) -> void:
 	current = anim_name
 	anim.play(anim_name, 0.0)
 	anim.advance(0.0)   # 끝나 멈춰 있던 재생기는 다음 프레임에야 새 자세를 낸다 → 지금 내서 자세 차이를 바로 잰다
+	if anim_name not in LOCOMOTION and anim_name not in IDLE_ANIMS:
+		_still_t = 0.0
 	if _rig_goal > 0.0:
 		stop_motion(maxf(blend, 0.06))
 	_speed_req = speed
@@ -2369,10 +2534,17 @@ func play(anim_name: String, blend := 0.12, speed := 1.0) -> void:
 			grip.influence = _grip_goal if _stance_goal < 0.5 else clampf(1.0 - _carry_goal * 1.6, 0.0, 1.0)
 
 
+## 지금 걸음의 재생 빠르기만 바꾼다(같은 걸음으로 조금 빨라지고 느려질 때).
+func pace(speed: float) -> void:
+	_speed_req = speed
+	if _stop_t <= 0.0:
+		anim.speed_scale = speed
+
+
 ## 걸음 동작 재생(적, g1.3.250): 걸음끼리 바뀌면 내딛던 발을 이어 가고, 서 있다 걸으면 start(0~1) 자리에서 시작한다.
 ## 무리가 같은 박자로 발을 맞추지 않게 start는 개체마다 다르게 준다.
 func play_gait(anim_name: String, blend: float, speed: float, start: float, from_gait: bool) -> void:
-	if (anim_name == current and anim.is_playing()) or not anim.has_animation(anim_name):
+	if (anim_name == current and anim.is_playing()) or not has_move(anim_name):
 		play(anim_name, blend, speed)
 		return
 	var at := start
@@ -2380,6 +2552,17 @@ func play_gait(anim_name: String, blend: float, speed: float, start: float, from
 		at = anim.current_animation_position / anim.current_animation_length - float(GAIT_PHASE.get(current, 0.0))
 	play(anim_name, blend, speed)
 	anim.seek(fposmod(at + float(GAIT_PHASE.get(anim_name, 0.0)), 1.0) * anim.current_animation_length, true)
+
+
+## 디딘 발을 땅에 붙인다(적). 몸 기울임 뒤, 손·망토 앞에 끼운다. 다리가 없는 몸이면 plant는 null로 남는다.
+func plant_feet() -> void:
+	plant = FootPlant.new()
+	if not plant.setup(skeleton):
+		plant.free()
+		plant = null
+		return
+	skeleton.add_child(plant)
+	skeleton.move_child(plant, (lean.get_index() if lean != null else inert.get_index()) + 1)
 
 
 ## 제자리에서 도는 빠르기(라디안/초, 0.1초 평균).
@@ -2397,6 +2580,8 @@ func set_speed(speed: float) -> void:
 ## 성훈 님 12-16 「너무 별로」), 달리기 = 대검 달리기(run_heavy, 칼은 StanceIK가 낮게 끌 듯 든다).
 func locomote(speed: float, armed: bool) -> void:
 	_speed = speed
+	if speed >= 0.25:
+		_still_t = 0.0
 	if speed < 0.25 and _stop_step():
 		return
 	if speed >= 0.25:
@@ -2412,19 +2597,23 @@ func locomote(speed: float, armed: bool) -> void:
 		return
 	var guard := armed and rig != null
 	if speed < 0.25:
-		if guard:
+		if guard and has_move("b_idle_sh") and _still_t > SHOULDER_AFTER:
+			play("b_idle_sh", 0.45)   # g1.3.386: 한동안 가만히 서 있으면 대검을 오른 어깨에 걸침
+		elif guard:
 			play_motion("guard_idle", 1.0, 0.0, 0.22)   # 두 손 가운데 겨눔(열쇠 자세, g1.3.50)
 		else:
 			play("gs_idle" if armed else "idle", 0.2)
 	elif speed < 1.8:
 		var k := clampf(speed / STRIDE["walk"], 0.6, 1.8)
-		if guard:
+		if guard and has_move("b_walk_sh"):
+			play("b_walk_sh", 0.18, k)   # g1.3.386: 걸을 땐 대검을 어깨에 걸치고(달릴 땐 뒤로 끎)
+		elif guard:
 			play_motion("guard_walk", k, 0.0, 0.18)    # 겨눈 채 걷기(다리는 가져온 걷기)
 		else:
 			play("walk", 0.15, k)
 	elif speed < 7.5:
 		# g1.3.217: 파수꾼 달리기 = b_run(run_heavy를 윗몸 26° → 18°로 세우고 다리를 벌림 — 쿼터뷰에서 두 다리가 한 줄로 붙어 보였다)
-		_run("b_run" if armed and anim.has_animation("b_run") else "run_heavy", clampf(speed / STRIDE["b_run" if armed else "run_heavy"], 0.55, 1.3))
+		_run("b_run" if armed and has_move("b_run") else "run_heavy", clampf(speed / STRIDE["b_run" if armed else "run_heavy"], 0.55, 1.3))
 	else:
 		play("sprint", 0.15, clampf(speed / STRIDE["sprint"], 0.8, 1.3))
 
@@ -2450,7 +2639,7 @@ func _stop_step() -> bool:
 	var best_d := 9.0
 	for e: Array in STOPS[current]:
 		var d := absf(wrapf(ph - float(e[0]), -0.5, 0.5))
-		if d < best_d and anim.has_animation(str(e[1])):
+		if d < best_d and has_move(str(e[1])):
 			best_d = d
 			best = str(e[1])
 	if best == "":

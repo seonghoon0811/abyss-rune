@@ -313,6 +313,7 @@ RUINS = {
     "ab_sunmark": 500, "ab_cloth": 400, "ab_reliquary": 1300, "ab_rib": 900, "ab_ashvat": 900,
     # g1.3.210 네임드가 지닌 물건(named_kit.py)
     "nm_millstone": 900, "nm_pot": 900, "nm_ledger": 1100, "nm_climber": 1000, "nm_crowpole": 900, "nm_gravestone": 1100, "nm_halo": 1500, "nm_wick": 1300, "nm_watchlamp": 1000, "nm_yoke": 1200, "nm_ember": 1400, "nm_quarry": 1300, "nm_urns26": 3400, "nm_t_mill": 700, "nm_t_ring": 1100, "nm_t_stone": 300, "nm_t_urn": 300, "nm_t_block": 400,
+    "nm_h_crowpole": 500, "nm_h_ladle": 400, "nm_h_shovel": 400, "nm_h_lamppole": 500, "nm_h_lamp": 500,   # g1.3.405 손에 쥔 것
     # g1.3.231 드랄의 옥탑 · 들판 네임드 둘 · 촛농 사제
     "nm_glass": 700, "nm_debts": 1500, "nm_candles": 2600, "bw_cover_a": 1400, "bw_cover_b": 1700, "bw_cover_c": 1500, "bw_relay": 900,
     "ruin_wall_tall": 3800, "ruin_wall_half": 3200, "ruin_wall_mid": 1800, "ruin_wall_low": 1100, "ruin_wall_window": 3500,
@@ -327,7 +328,7 @@ RUINS = {
          # 지하 필드(under_kit.py, 12-21 지하 컨셉 기준서 v1)
          "strata_wall_a": 9000, "strata_wall_b": 10000, "strata_wall_c": 7000, "great_conduit": 3200,
          "scaffold": 2600, "hang_roots": 4200, "sunken_house": 4500,
-         "cave_pool": 5000, "big_shroom_a": 3000, "big_shroom_b": 2000,
+         "cave_pool": 5000,
          # 잿불 야영지(camp_kit.py, g1.2.0)
          "camp_hearth": 16000, "rune_menhir": 14000, "rune_menhir_b": 16500, "camp_lodge": 15200, "archive_hut": 12650, "smithy": 7000, "merchant_wagon": 2600,
          "camp_well": 2000, "fort_wall": 2700, "fort_wall_low": 1350, "weapon_rack": 500,
@@ -345,7 +346,7 @@ RUINS = {
          "ash_lying_a": 1700, "ash_lying_b": 1700, "ash_kneel": 1700, "ash_crawl": 1700, "ash_huddle": 1700,
          # 고대 룬 공학 유적·빛나는 자연(runetech_kit.py, g1.3.59 판타지 배경 시범)
          "rt_shard": 3000, "rt_ring_gate": 2400, "rt_ring_inner": 1400, "rt_core": 600, "rt_vein": 1600,
-         "crystal_cluster_a": 400, "crystal_cluster_b": 300, "glow_shrooms": 1600,
+         "crystal_cluster_a": 400, "crystal_cluster_b": 300,
          # 세계 넓히기(world_kit.py, g1.3.61): 약탈자 감옥·광산·뒤틀린 땅·작은 심연 균열·봉인 금고·광맥
          "cage": 2400, "mine_support": 900, "mine_cart": 1800, "mine_entrance": 4200,
          "twist_spike": 900, "twist_spike_b": 1400, "rift_crack": 3600, "vault_door": 3200, "ore_vein": 1400,

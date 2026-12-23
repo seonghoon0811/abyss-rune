@@ -126,13 +126,14 @@ const MATS := {
 	"rt_circuit_dead": {"color": Color(0.2, 0.19, 0.18), "rough": 0.7},
 	"rt_core": {"color": Color(0.9, 0.78, 0.5), "emit": Color(1.0, 0.86, 0.56), "energy": 4.0},
 	"crystal_teal": {"shader": "rune_crystal", "energy": 1.0},   # 어두운 유리 몸 + 모서리·안쪽 결만 빛남(셰이더)
-	"shroom_cap": {"shader": "glow_cap", "energy": 0.9},
-	# g1.3.126 지하 필드: 큰 빛 버섯 갓(잔 점·윗면 조금 밝게) · 지하 샘 물(물 밑 청록 빛)
-	"shroom_cap_big": {"shader": "glow_cap", "energy": 0.85, "params": {"spot_k": 10.0, "spot_amt": 0.18, "top_glow": 0.1,
-		"cap": Color(0.13, 0.17, 0.17)}},
+	# 버섯 숲의 버섯(시안 g01, shroom_kit.py): 살은 갈회색, 빛은 주름·가장자리·틈에서만. s = 살이 얇아 비치는 작은 버섯
+	"shroom_top": {"shader": "shroom", "skin": "shroom_cap", "energy": 0.5, "params": {"see_through": 1.0, "depth": 1.2, "fill": 0.085, "tint": Color(1.0, 0.95, 0.9)}},
+	"shroom_gill": {"shader": "shroom", "skin": "shroom_gill", "energy": 1.5, "params": {"see_through": 1.0}},
+	"shroom_stalk": {"shader": "shroom", "skin": "shroom_stem", "energy": 0.5, "params": {"see_through": 1.0, "wash": 0.22, "fill": 0.06}},
+	"shroom_top_s": {"shader": "shroom", "skin": "shroom_cap", "energy": 1.15, "params": {"wash": 0.24, "fill": 0.06}},
+	# 지하 샘 물(물 밑 청록 빛)
 	"water_glow": {"shader": "water_still", "energy": 1.0, "dark_ok": true, "params": {"deep_glow": Vector3(0.03, 0.17, 0.16),
 		"sky": Vector3(0.08, 0.13, 0.14), "drip_every": 2.4, "drip_r": 1.6, "pool_r": 7.2}},         # 윗면 어둡고 빛 점, 아랫면 주름이 빛남(셰이더)
-	"shroom_stem": {"color": Color(0.55, 0.56, 0.52), "rough": 0.8},
 	# 세계 넓히기(tools/assets/world_kit.py, g1.3.61): 약탈단 쇠·작은 심연(뒤틀린 룬 = 탁한 자주 #9a5a86, 아트 규칙 0-4)
 	"iron_dark": {"color": Color(0.28, 0.27, 0.28), "metal": 0.55, "rough": 0.55},
 	"crystal_violet": {"shader": "rune_crystal", "energy": 0.9, "body": Color(0.06, 0.025, 0.06), "glow": Color(0.68, 0.38, 0.6)},   # g1.3.85: 분홍기 → 탁한 자주(#9a5a86 쪽)
@@ -191,7 +192,11 @@ const TALL := ["dead_tree_a", "dead_tree_b", "dead_tree_c", "dead_pine_a", "dead
 	"camp_gate",   # g1.3.353: 야영지 문 안쪽에 서면 주인공과 문지기가 문에 통째로 가렸다
 	"hd_wall", "hd_bastion", "hd_gate", "hd_beacon", "hd_row_a", "hd_row_b",   # g1.3.208 망명 성채
 	# g1.3.131 지하 필드 조각(under_kit)
-	"strata_wall_a", "strata_wall_b", "strata_wall_c", "sunken_house", "scaffold", "great_conduit", "big_shroom_a", "big_shroom_b"]   # g1.3.96 이끼 낀 거목   # g1.3.77 야영지 2판   # g1.3.59 룬 공학 유적. g1.3.33: 고원 수로 조각은 높이 1m 아래라 가림 목록에서 뺌
+	"strata_wall_a", "strata_wall_b", "strata_wall_c", "sunken_house", "scaffold", "great_conduit", "big_shroom_a", "big_shroom_b",
+	# g1.3.408: 시점 55 → 45도. occ_audit로 걷는 자리마다 재서 걸린 것(기둥·갱도 버팀목·결정·선반 뒤에 서면 주인공이 통째로 가렸다)
+	"ab_pillar", "ab_shelf", "ab_lampshelf", "ab_urnrack", "ab_wickrack", "ab_partition", "ab_beacon", "ab_sunring", "ab_hearth", "ab_lamppost", "ab_lamptower",
+	"ab_rib", "ab_mill", "anc_pylon", "anc_rib", "anc_ring", "fallen_bastion", "mine_support", "mine_entrance", "crystal_cluster_a", "crystal_cluster_b",
+	"twist_spike", "twist_spike_b", "hang_roots", "rt_core", "rt_ring_inner", "vault_door", "mine_cart", "cave_pool", "hd_lamppost", "hd_copper", "anc_conduit"]   # g1.3.96 이끼 낀 거목   # g1.3.77 야영지 2판   # g1.3.59 룬 공학 유적. g1.3.33: 고원 수로 조각은 높이 1m 아래라 가림 목록에서 뺌
 
 ## 바닥 모양(look) → 질감 A, 질감 B(섞기), 크기(m), 색 보정, 섞는 양.
 ## 채도(sat)는 잿빛 세계 규칙에 맞춰 낮춘다(g1.1.4): 풀은 마른 회녹, 흙은 회갈, 돌은 회색.
@@ -228,7 +233,7 @@ const GROUND := {
 		"tb": Color(0.5, 0.44, 0.38), "mix": 0.35, "macro": 0.25, "sat": 0.55},
 	# g1.3.85 룬 공방 = 이음매 없는 검은 석재(아트 규칙 0-7): 줄눈 있는 판석(stone_floor) → 통돌 면(stone_block), 더 어둡게.
 	# 큰 판 테두리·상감은 floor_runes.gdshader가 그린다
-	"vault": {"alb": 64, "a": "stone_block", "b": "stone_block", "sa": 3.2, "sb": 5.0, "ta": Color(0.33, 0.33, 0.36),
+	"vault": {"alb": 90, "a": "stone_block", "b": "stone_block", "sa": 3.2, "sb": 5.0, "ta": Color(0.33, 0.33, 0.36),
 		"tb": Color(0.3, 0.3, 0.33), "mix": 0.3, "macro": 0.15, "sat": 0.2},
 	"hall": {"alb": 92, "a": "stone_floor", "b": "stone_floor", "sa": 3.6, "sb": 5.2, "ta": Color(0.44, 0.43, 0.42),
 		"tb": Color(0.4, 0.385, 0.37), "mix": 0.18, "macro": 0.24, "sat": 0.3},   # g1.3.178 수도원 안 판석
@@ -544,6 +549,9 @@ func named(mat_name: String) -> Material:
 			shm.set_shader_parameter(&"body", d["body"])
 		if d.has("glow"):
 			shm.set_shader_parameter(&"glow", d["glow"])
+		if d.has("skin"):
+			for kind: String in ["diff", "nor", "arm"]:
+				shm.set_shader_parameter({"diff": &"albedo_tex", "nor": &"normal_tex", "arm": &"arm_tex"}[kind], _tex(str(d["skin"]), kind))
 		var prm: Dictionary = d.get("params", {})
 		for key: String in prm:
 			shm.set_shader_parameter(StringName(key), prm[key])
