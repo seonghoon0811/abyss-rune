@@ -7,12 +7,11 @@ extends SceneTree
 
 const Arena := preload("res://tests/balance_arena.gd")
 
-var _rng := Rng.new(7)
-var _next := ""          ## 다음에 누를 것(hit·move·기술 칸), 커서가 닿으면 누른다
-var _aim := Vector2.ZERO
-var _foe := -1
-var _wait := 0.0
-var _beat := 0
+const Mouse := preload("res://tests/human_mouse.gd")
+const Habit := preload("res://tests/human_habit.gd")
+
+var _hand: Mouse      ## 진짜 마우스 하나(tests/TESTING.md)
+var _habit: Habit
 var _a := {"map": "rift_01", "lv": "52", "secs": "9", "out": "/tmp/pack_film", "grow": "1", "tree": "", "cost": "0", "gfx": "-1", "skip": ""}
 
 
@@ -34,8 +33,6 @@ func _run() -> void:
 	while not bool(m.get("playing")):
 		await process_frame
 	var cmd := PlayerCmd.new()
-	var router: InputRouter = m.get("router")
-	router.override_cmd = cmd
 	var w: World = m.get("world")
 	for lb: String in ["_fps", "_warn"]:   # 왼쪽 위 개발 글자
 		((m.get("hud") as Hud).get(lb) as CanvasItem).modulate.a = 0.0
@@ -57,6 +54,8 @@ func _run() -> void:
 	while not bool(m.get("playing")):
 		await process_frame
 	root.disable_3d = false
+	_hand = Mouse.new(m, 3)
+	_habit = Habit.new(3, 1.7 if pl.class_id == "berserker" else 7.0)
 	print("시작 적 ", w.enemies.size(), " 자리 ", at, " 둘레 14m ", _around(w, at))
 	var cpu: Array[float] = []
 	var draws := 0
@@ -116,48 +115,23 @@ func _stand(w: World, at: Vector2) -> Vector2:
 	return at
 
 
-## 사람 손 하나처럼: 커서가 미끄러져 가서(1초 22m) 닿으면 하나만 누르고, 다음 누름까지 0.18~0.42초 쉰다.
-## 차례는 적 클릭 두세 번(누른 채) → 기술 하나 → 때때로 옆으로 물러서는 이동 클릭.
+## 가장 가까운 적을 치고, 준비된 기술을 쓰고 싶어 한다. 실제로 누르는 것은 사람 손(마우스 하나, 한 곳씩)이 한다.
 func _play(w: World, cmd: PlayerCmd, at: Vector2) -> void:
 	cmd.clear_presses()
-	var dt := 1.0 / 30.0
+	cmd.move_held = false
+	cmd.target_id = -1
 	var pl := w.player
-	if _next == "":
-		var e: Enemy = null
-		for x in w.enemies:
-			if x.targetable() and x.pos.distance_to(at) < 40.0 and (e == null or x.pos.distance_squared_to(pl.pos) < e.pos.distance_squared_to(pl.pos)):
-				e = x
-		cmd.target_id = -1
-		if e == null:
-			cmd.attack_held = false
-			return
-		_beat += 1
-		_aim = e.pos
-		_foe = e.id
-		_next = "hit"
-		if e.pos.distance_to(pl.pos) < 5.5 and _beat % 3 == 0:
+	var e: Enemy = null
+	for x in w.enemies:
+		if x.targetable() and x.pos.distance_to(at) < 40.0 and (e == null or x.pos.distance_squared_to(pl.pos) < e.pos.distance_squared_to(pl.pos)):
+			e = x
+	cmd.attack_held = e != null
+	if e != null:
+		cmd.cursor = e.pos
+		cmd.target_id = e.id
+		if pl.pos.distance_to(e.pos) < 5.5:
 			for k: StringName in Player.SKILL_KEYS:
 				if pl._skill_ready(k) and not str(k) in str(_a["skip"]).split(","):
-					_next = str(k)
+					cmd.presses[k] = true
 					break
-		elif _beat % 7 == 5:   # 무리 옆으로 자리를 옮긴다
-			var side := (pl.pos - e.pos).normalized().rotated(1.1 if _beat % 2 == 0 else -1.1) * 3.4
-			var q := w.nav.nearest_walkable(pl.pos + side, 3.0)
-			if q != Vector2.INF:
-				_aim = q
-				_next = "move"
-	cmd.cursor = cmd.cursor.move_toward(_aim, 22.0 * dt)
-	_wait -= dt
-	if _wait > 0.0 or cmd.cursor.distance_to(_aim) > 0.3:
-		return
-	cmd.attack_held = _next == "hit"
-	cmd.move_held = false
-	if _next == "hit":
-		cmd.attack_pressed = true
-		cmd.target_id = _foe
-	elif _next == "move":
-		cmd.move_pressed = true
-	else:
-		cmd.presses[StringName(_next)] = true
-	_wait = _rng.range_f(0.18, 0.42) + (0.35 if _next == "move" else 0.0)
-	_next = ""
+	_hand.drive(_habit.want(w, cmd, 1.0 / 30.0), 1.0 / 30.0)
