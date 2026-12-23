@@ -805,6 +805,40 @@ def build_foes(cache: str) -> None:
         print(f"{name}: 삼각형 {tris} · 재질 {len(j['materials'])} · {os.path.getsize(path) / 1e6:.1f} MB")
 
 
+RUNE_MATS = {   # 룬 결정이 끄는 몸(g1.3.409, rune_husks.py) — 감염자 살갗·결정 + 야영지 사람 옷
+    "ghoul_skin": ("skin", 0.75, 0.0, False),
+    "ghoul_eyes": ("eyes", 0.4, 0.0, False),
+    "husk_rune": ("rune", 0.6, 0.0, False),   # 게임에서 rune_husk.gdshader로 바뀐다
+    "husk_coat": ("coat", 0.9, 0.0, True),
+    "husk_cloth": ("cloth", 0.95, 0.0, True),
+    "husk_hair": ("hair", 0.85, 0.0, True),
+    "foe_leather": ("leather", 0.6, 0.0, True),
+}
+
+
+def build_rune(cache: str) -> None:
+    """룬 결정이 끄는 몸 열하나 g1.3.409(rune_husks.py): 바탕 몸은 이미 지은 야영지 사람(camp_*.glb), 질감도 있는 것을 같이 쓴다."""
+    py = os.environ.get("BPY_PYTHON", "")
+    if not py:
+        raise SystemExit("BPY_PYTHON 없음: 몸 조립(Blender)이 필요하다")
+    here = os.path.dirname(os.path.abspath(__file__))
+    chars = os.path.join(OUT, "characters")
+
+    def pair(name: str, *kinds: str) -> dict[str, str]:
+        return {k: f"textures/{name}_{k}.jpg" for k in kinds}
+
+    tex = {"skin": pair("ghoul_skin", "diff", "nor", "emit"), "eyes": pair("ghoul_eyes", "diff", "emit"), "rune": pair("ghoul_rune", "diff"),
+           "coat": pair("camp_coat", "diff", "nor"), "cloth": pair("camp_cloth", "diff", "nor"), "hair": pair("camp_hair", "diff", "nor"),
+           "leather": pair("camp_leather", "diff", "nor")}
+    for body in ("arm", "ash", "dart", "pick", "yoke", "stilt", "crawl", "shard", "hulk", "twin", "host"):
+        glb_path = os.path.join(cache, "hero", f"foe_rune_{body}.glb")
+        subprocess.run([py, "-I", os.path.join(here, "rune_husks.py"), "--chars", chars, "--body", body, "--out", glb_path], check=True)
+        out, j, _base, tris = _pack_body(glb_path, RUNE_MATS, tex)
+        path = os.path.join(chars, f"foe_rune_{body}.glb")
+        out.write(path)
+        print(f"foe_rune_{body}: 삼각형 {tris} · 재질 {len(j['materials'])} · {os.path.getsize(path) / 1e6:.1f} MB")
+
+
 CAMP_MATS = {   # 야영지 사람(g1.3.68) — mh_human.py --kind camp_m·camp_f. 이름은 게임의 사람별 색 곱하기(tint_cloth·tint_look)에 맞춤
     "hero_skin": ("skin", 0.7, 0.0, False),
     "npc_cloth_mh": ("cloth", 0.95, 0.0, True),
@@ -903,7 +937,7 @@ def build_hero_mh(cache: str) -> None:
     print(f"hero_mh: 삼각형 {tris} · 재질 {len(j['materials'])} · {os.path.getsize(path) / 1e6:.1f} MB")
 
 
-STEPS = {"hero": build_hero, "hero_mh": build_hero_mh, "ghoul": build_ghoul, "ghoul_mh": build_ghoul_mh, "raider_mh": build_raider_mh, "foes": build_foes, "camp_mh": build_camp_mh, "npc": build_npc, "ruins": build_ruins, "models": build_models, "textures": build_textures, "procgen": build_procgen}
+STEPS = {"hero": build_hero, "hero_mh": build_hero_mh, "ghoul": build_ghoul, "ghoul_mh": build_ghoul_mh, "raider_mh": build_raider_mh, "foes": build_foes, "rune": build_rune, "camp_mh": build_camp_mh, "npc": build_npc, "ruins": build_ruins, "models": build_models, "textures": build_textures, "procgen": build_procgen}
 
 
 def main() -> None:

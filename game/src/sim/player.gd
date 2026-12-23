@@ -1048,7 +1048,7 @@ func _try_skill(cmd: PlayerCmd) -> bool:
 	if not _ember_area.is_empty() and str(def.get("kind", "")) == "art":   # 양손도끼: 가진 불씨만큼 찍는 자리가 넓어짐(태우기 전 수)
 		# 진화·커짐 돌로 넓힌 배와 곱해 max(1.6)배를 넘지 않음(밸런스 12-23) — 이미 그 위로 넓힌 기술은 불씨로 더 안 넓어짐
 		var cap := float(_ember_area.get("max", 1.6)) / maxf(float(def.get("size_k", 1.0)), 0.01)
-		area_k = clampf(1.0 + float(_ember_area.get("k", 0.06)) * float(embers), 1.0, maxf(cap, 1.0))
+		area_k = clampf(1.0 + (float(_ember_area.get("k", 0.06)) + growth.gear("ember_wide")) * float(embers), 1.0, maxf(cap, 1.0))
 	var vba := variety_area()
 	if vba > 0.0:   # 번갈아 쓰기: 정의에 이미 든 넓이(장비·지능 길) 위에 더함 — (1 + 그것 + 이것) / (1 + 그것)
 		var base_a := growth.gear("area") + tree_area()
@@ -1056,12 +1056,12 @@ func _try_skill(cmd: PlayerCmd) -> bool:
 	if bool(def.get("burn", false)) and embers > 0:   # 무거운 기술: 불씨를 다 태워 이 기술 피해를 키움
 		burned = embers
 		burn_n += 1
-		burn_k = 1.0 + ember_dmg * float(embers)
+		burn_k = 1.0 + (ember_dmg + growth.gear("burn_up")) * float(embers)   # 대검 옵션 「태움」
 		embers = 0
 	elif not _after_block.is_empty() and str(def.get("kind", "")) == "art" and block_t <= float(_after_block.get("window", 2.0)) and embers > 0:
 		burned = embers   # 검과 방패: 막은 직후의 몸 기술은 불씨를 다 태워 크게
 		burn_n += 1
-		burn_k = float(_after_block.get("k", 1.5))
+		burn_k = float(_after_block.get("k", 1.5)) + growth.gear("payback")   # 검과 방패 옵션 「되갚음」
 		embers = 0
 		block_t = 99.0
 	zig_pts.clear()
@@ -1428,7 +1428,7 @@ func take_hit(amount: float) -> bool:
 		block_t = 0.0
 		embers = ember_max
 	if embers > 0:   # 불씨가 있는 동안 받는 피해 줄어듦(성채의 불 — 공격이자 방어)
-		amount *= 1.0 - ember_guard * float(embers)
+		amount *= 1.0 - (ember_guard + growth.gear("ember_guard")) * float(embers)
 	if ward_max > 0.0:
 		_ward_wait = ward_delay
 		if ward > 0.0:

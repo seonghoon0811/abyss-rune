@@ -143,8 +143,9 @@ def names() -> list[str]:
     return [a["name"] for a in base().j.get("animations", [])]
 
 
-def load(name: str) -> Clip:
-    g = base()
+def load(name: str, path: str = "") -> Clip:
+    """동작 하나. path = 다른 묶음(motion_bank.glb·life_moves.glb)에서 꺼낼 때."""
+    g = glb.GltfIn(path) if path else base()
     anim = next(a for a in g.j["animations"] if a["name"] == name)
     nodes = g.j["nodes"]
     chans = {}
@@ -152,7 +153,8 @@ def load(name: str) -> Clip:
     for ch in anim["channels"]:
         s = anim["samplers"][ch["sampler"]]
         t = g.accessor(s["input"]).astype(float)
-        v = g.accessor(s["output"]).astype(float)
+        v = g.accessor(s["output"])
+        v = v / 32767.0 if v.dtype == np.int16 else v.astype(float)   # 묶음 파일은 회전을 짧은 정수로 담는다
         if v.ndim == 1:
             v = v.reshape(len(t), -1)
         chans[(nodes[ch["target"]["node"]]["name"], ch["target"]["path"])] = (t, v)
@@ -486,6 +488,49 @@ def hold_staff(c: Clip, staff_keys: list, side_keys: list, bend: float = 0.4) ->
     b = np.where(np.sum(a * b, -1, keepdims=True) < 0, -b, b)
     out.rot["hand_r"] = qslerp(a, b, np.full(c.T, bend))
     return copy_fingers(out, "r", load("m_staff_combo"), 0.0)   # 손가락 = 작가 지팡이 동작의 쥔 손(맨주먹보다 느슨히 감쌈)
+
+
+STAFF_BOTTOM = -1.27   ## 등불 지팡이 물미 끝(지팡이 국소 +Y, 쥐는 자리 = 원점) — class_weapons.lamp_staff와 같게(g1.3.386)
+
+
+def _grip_r():
+    """오른손 국소 쥐는 자리(주먹 구멍 가운데) — Godot CharacterModel._hand_frame·archery._hand_frame과 같은 셈."""
+    pi, pp, pm = _rest("index_01_r")[1], _rest("pinky_01_r")[1], _rest("middle_01_r")[1]
+    axis = (pi - pp) / np.linalg.norm(pi - pp)
+    f = pm / np.linalg.norm(pm)
+    fwd = f - axis * f.dot(axis)
+    fwd /= np.linalg.norm(fwd)
+    flat = np.cross(fwd, axis)
+    flat /= np.linalg.norm(flat)
+    return pm * 0.89 - flat * 0.023 - axis * 0.016
+
+
+def staff_ends(c: Clip):
+    """그 동작 내내 지팡이 쥔 자리·자루 방향(위 끝 쪽)·물미 끝(모델 공간)."""
+    G, P = fk(c)
+    g = P["hand_r"] + qrot(G["hand_r"], np.repeat(_grip_r()[None], c.T, 0))
+    ax = qrot(G["hand_r"], np.repeat(np.asarray(STAFF_UP, float)[None], c.T, 0))
+    return g, ax, g + ax * STAFF_BOTTOM
+
+
+def staff_clear(c: Clip, floor: float = 0.0, pole=(-0.6, -1.0, -0.3)) -> Clip:
+    """지팡이 물미가 땅(floor) 밑으로 들어가는 장면만 오른손을 그만큼 들어 올린다(지팡이 방향 그대로, g1.3.386).
+    쥐는 자리를 가슴 높이로 올리자(물미가 손 아래 1.27m) 손을 낮추는 기술 동작에서 물미가 땅 밑 35cm까지 들어갔다 —
+    땅을 긋는 동작은 끝이 땅에 닿은 채로, 꽂는 동작은 땅 위에서 멈춘다."""
+    for _ in range(3):
+        _, P = fk(c)
+        _, _, b = staff_ends(c)
+        p = np.clip(floor - b[:, 1], 0.0, None)
+        if p.max() < 0.004:
+            break
+        n = len(p)
+        q = np.array([p[max(0, i - 3):i + 4].max() for i in range(n)])          # 앞뒤 0.1초로 넓혀
+        k = np.array([1, 2, 3, 2, 1], float) / 9.0
+        q = np.convolve(np.pad(q, 2, mode="edge"), k, mode="valid")           # 부드럽게
+        w = np.clip(q / 0.015, 0.0, 1.0)
+        tgt = P["hand_r"] + np.stack([np.zeros(n), q + 0.004 * (q > 0), np.zeros(n)], 1)
+        c = reach(c, "r", [(t, tuple(tgt[i]), float(w[i])) for i, t in enumerate(c.times)], pole=pole, keep_hand=True)
+    return c
 
 
 def damp(c: Clip, bones: list[str], k: float) -> Clip:
