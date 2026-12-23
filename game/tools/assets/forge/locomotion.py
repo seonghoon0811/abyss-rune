@@ -28,5 +28,6 @@ lw=M.reach(wk,'r',follow(wk,(-0.3,0.2,0.2)),pole=(-1,-0.4,-0.4),keep_hand=False)
 lw=M.orient(lw,'hand_r',STAFF_UP,[(0,(-0.05,1,0.1))],STAFF_SIDE,[(0,(0,-0.3,1))])
 lw=M.damp(lw,['upperarm_l','lowerarm_l'],0.3)
 out['l_walk']=lw
+out={k:M.staff_clear(v) for k,v in out.items()}   # g1.3.386: 물미가 땅 밑으로 들어가는 장면만 손을 들어 올림
 for k,v in out.items(): print(k, round(v.length,2), 'speed' , round(M.ground_speed(v),2) if 'run' in k else '')
 M.write(out)
