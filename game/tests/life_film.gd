@@ -21,6 +21,7 @@ var _cues: Array = []   ## --cue= [[초, 할 일, 자리]]
 var _foes: Array[Enemy] = []
 var _from := 0.0   ## --from= --to= 이 사이만 찍는다(초, --walk)
 var _to := 99.0
+var _look := Vector2.INF   ## --look=x,y 화면 가운데를 이 자리에(주인공이 찍을 사람을 가리지 않게 비켜 세울 때)
 
 
 func _initialize() -> void:
@@ -34,6 +35,7 @@ func _initialize() -> void:
 			"--tale": _tale = true
 			"--bright": _bright = true
 			"--near": _near = float(v)
+			"--look": _look = Vector2(float(v.get_slice(",", 0)), float(v.get_slice(",", 1)))
 			"--from": _from = float(v)
 			"--to": _to = float(v)
 			"--walk": _walk = true
@@ -88,6 +90,14 @@ func _game() -> void:
 	RenderingServer.render_loop_enabled = false   # 두 장에 한 장만 그린다(소프트웨어 그리기는 한 장에 1초 넘게 걸린다)
 	for i in 150:
 		await process_frame
+	if _look != Vector2.INF:
+		var cam := rig.camera.duplicate() as Camera3D
+		root.add_child(cam)
+		var mid := Vector3(_look.x, 0.9, _look.y)
+		cam.look_at_from_position(mid + (rig.get("_offset") as Vector3), mid, Vector3.UP)
+		cam.make_current()
+		for i in 60:
+			await process_frame
 	var k := 0
 	for i in int((_secs + _from) * 30.0):
 		if _tale:
@@ -99,7 +109,7 @@ func _game() -> void:
 		_cue(world, cmd, i)
 		await process_frame
 		if i % 2 == 0 and i >= int(_from * 30.0):
-			RenderingServer.force_draw(false)
+			RenderingServer.force_draw(false, 2.0 / 30.0)   # 시간도 두 장만큼 흐르게(없으면 불·물이 멈춰 찍힌다)
 			root.get_texture().get_image().save_jpg(_out.path_join("%03d.jpg" % k), 0.88)
 			k += 1
 	quit()

@@ -1768,6 +1768,52 @@ func tint_cloth(c: Color) -> void:
 				mi.set_surface_override_material(i, m2)
 
 
+## 옷 갈래마다 다른 색(12-24, 머리부터 발까지 한 색이면 찰흙 인형처럼 보임): dye = 그 사람의 물들인 천, seed = 사람마다 고정된 수.
+## 속옷은 물들이지 않은 아마, 바지는 어두운 모직(꼭짓점 색), 머릿수건·숄은 dye와 가장 먼 색, 가죽은 갈색 셋 가운데 하나.
+const CAMP_BODY := ["npc_m", "npc_m2", "npc_m3", "npc_m4", "npc_hood", "npc_f", "npc_f2", "npc_f3", "npc_f4", "npc_coat_m", "npc_coat_f",
+	"npc_dig", "npc_smith", "npc_merchant", "npc_elder", "npc_child_f", "npc_child_m"]
+const WRAPS: Array[Color] = [Color(0.42, 0.27, 0.2), Color(0.66, 0.3, 0.25), Color(0.4, 0.46, 0.34), Color(0.36, 0.42, 0.52), Color(0.34, 0.33, 0.35), Color(0.7, 0.5, 0.28)]   # 두건·숄: 아마 윗옷보다 늘 짙게(12-24 우물 두 사람이 머리부터 허리까지 한 색)
+const LINENS: Array[Color] = [Color(1.24, 1.21, 1.13), Color(0.98, 0.98, 0.97), Color(1.12, 0.98, 0.82), Color(0.82, 0.8, 0.74)]   # 속옷·앞치마: 바랜 흰색·잿빛·호두 물·때 탄 것
+const HIDES: Array[Color] = [Color(2.1, 1.65, 1.4), Color(2.5, 1.85, 1.45), Color(1.6, 1.42, 1.35)]
+const HAIRS: Array[Color] = [Color(0.62, 0.56, 0.54), Color(0.95, 0.85, 0.78), Color(1.3, 1.0, 0.82), Color(1.6, 1.48, 1.32)]
+
+
+## 지도에 적힌 옷 색을 염색한 모직답게: 색은 조금 더 뚜렷하게, 밝기는 낮게(속옷·살갗과 갈린다).
+static func dye_of(c: Color) -> Color:
+	var m := (c.r + c.g + c.b) / 3.0
+	var v := minf(m * 0.85, 0.92)
+	var f := func(x: float) -> float: return clampf(1.0 + (x / m - 1.0) * 0.72, 0.6, 1.3) * v
+	return Color(f.call(c.r), f.call(c.g), f.call(c.b))
+
+
+func tint_outfit(c: Color, seed_: int, own_hair: bool) -> void:
+	var dye := dye_of(c)
+	var wrap := WRAPS[seed_ % WRAPS.size()]
+	var other := WRAPS[(seed_ / 7 + 3) % WRAPS.size()]
+	var far := func(a: Color) -> float: return absf(a.r - dye.r) + absf(a.g - dye.g) + absf(a.b - dye.b)
+	if far.call(other) > far.call(wrap):
+		wrap = other
+	var tones := {"npc_cloth_mh": dye, "camp_wrap": wrap, "camp_plain": LINENS[seed_ % LINENS.size()],
+		"camp_leather": HIDES[seed_ / 3 % HIDES.size()]}
+	if not own_hair:
+		tones["hero_hair"] = HAIRS[seed_ / 5 % HAIRS.size()]
+	for n: Node in _model.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		for i in mi.mesh.get_surface_count():
+			var m := mi.mesh.surface_get_material(i) as StandardMaterial3D
+			if m == null or not tones.has(m.resource_name):
+				continue
+			var m2 := m.duplicate() as StandardMaterial3D
+			var t: Color = tones[m.resource_name]
+			m2.albedo_color = Color(t.r, t.g, t.b)
+			match m.resource_name:
+				"camp_plain":
+					m2.vertex_color_use_as_albedo = true
+					m2.uv1_scale = Vector3(1.7, 1.7, 1.0)      # 고운 아마
+				"camp_wrap": m2.uv1_scale = Vector3(0.75, 0.75, 1.0)     # 굵게 짠 모직
+			mi.set_surface_override_material(i, m2)
+
+
 ## 외투 색(g1.3.87): 방랑자 긴 외투·행상인 덧옷(camp_coat)만 이 사람 것으로 복사해 색을 곱한다(안 옷·목도리는 tint_cloth).
 func tint_coat(c: Color) -> void:
 	for n: Node in _model.find_children("*", "MeshInstance3D", true, false):

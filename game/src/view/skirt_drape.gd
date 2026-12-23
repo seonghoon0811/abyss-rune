@@ -10,6 +10,7 @@ extends SkeletonModifier3D
 const THIGH_R := 0.125    ## 다리 살 + 바지 두께(m)
 const KNEE_R := 0.115
 const ANKLE_R := 0.10
+const CALF_R := 0.10      ## 땅에 누운 종아리 위로 천이 얹히는 높이
 const FLOOR_Y := 0.035    ## 천 끝이 내려갈 수 있는 가장 낮은 높이
 const RELEASE := 9.0      ## 다리가 빠진 뒤 천이 내려앉는 빠르기(1/초)
 const SWAY_K := 60.0      ## 늦게 따라오기: 되돌리는 힘·잦아드는 힘
@@ -111,6 +112,8 @@ func _process_modification_with_delta(delta: float) -> void:
 		var d1 := _push(i * 4, root, hang, n, l1, (p[0] as Vector3).lerp(p[1], reach) + tilt[0] * n * r,
 				(p[3] as Vector3).lerp(p[4], reach) + tilt[2] * n * r, wl, keep, 1.0)
 		d1 = _floor(root, d1, n, l1)
+		d1 = _over(root, d1, n, l1, p[1], p[2], smoothstep(0.0, 0.5, wl))
+		d1 = _over(root, d1, n, l1, p[4], p[5], smoothstep(0.0, 0.5, 1.0 - wl))
 		var q1 := Quaternion(yaw * _d1[i], d1) * yaw * _r1[i]
 		skel.set_bone_pose_rotation(_b1[i], gpq.inverse() * q1)
 		if _b2[i] < 0:
@@ -162,6 +165,22 @@ static func _floor(root: Vector3, d: Vector3, n: Vector3, l: float) -> Vector3:
 	if root.y + d.y * l >= FLOOR_Y:
 		return d
 	var y := clampf((FLOOR_Y - root.y) / l, -1.0, 1.0)
+	var flat := Vector3(d.x, 0.0, d.z) + n * 0.3
+	return flat.normalized() * sqrt(1.0 - y * y) + Vector3(0.0, y, 0.0)
+
+
+## 꿇어서 땅에 누운 종아리: 그 위로 지나가는 줄은 첫 마디 끝을 종아리 위에 얹는다(12-24, 뒷자락이 종아리를 뚫고 내려가 끝만 발목에 떠 있었다).
+static func _over(root: Vector3, d: Vector3, n: Vector3, l: float, knee: Vector3, foot: Vector3, w: float) -> Vector3:
+	var shin := Vector3(foot.x - knee.x, 0.0, foot.z - knee.z)
+	if w <= 0.0 or knee.y > 0.3 or shin.length() < 0.2:
+		return d
+	w *= smoothstep(0.1, 0.6, shin.normalized().dot(n)) * smoothstep(0.3, 0.2, knee.y)
+	var tip := root + d * l
+	var at := clampf((tip - knee).dot(shin) / shin.length_squared(), 0.0, 1.0)
+	var top := lerpf(knee.y, foot.y, at) + CALF_R
+	if w <= 0.0 or tip.y >= top:
+		return d
+	var y := clampf((lerpf(tip.y, top, w) - root.y) / l, -1.0, 1.0)
 	var flat := Vector3(d.x, 0.0, d.z) + n * 0.3
 	return flat.normalized() * sqrt(1.0 - y * y) + Vector3(0.0, y, 0.0)
 
