@@ -185,3 +185,20 @@ func test_tale_survives_saving_and_rushing() -> void:
 	check(not o.tale.running() and o.tale.crew.is_empty(), "옛 저장에는 아무 일도 없다")
 	for v: World in [w, n, c, o]:
 		v.release_made()
+
+
+## 지도 사람(MapView.npcs)이 아닌 몸도 바닥 그림자를 가진다(성훈 님 12-23 「왜 다른 인물들은 그림자가 없냐」).
+func test_crew_and_ambush_have_shadows() -> void:
+	var host := Node3D.new()
+	(Engine.get_main_loop() as SceneTree).root.add_child(host)
+	var sh := ContactShadows.new()
+	host.add_child(sh)
+	var amb := AmbushView.new()
+	host.add_child(amb)
+	sh.begin(Vector2.ZERO, amb.fires(), 0.1)
+	amb.shade(sh)
+	sh.finish()
+	check(sh.multimesh.visible_instance_count >= AmbushView.DEAD.size() * 2 + AmbushView.THINGS.size(), "쓰러진 둘과 떨어진 물건마다 그림자(%d)" % sh.multimesh.visible_instance_count)
+	var wv := FileAccess.get_file_as_string("res://src/view/world_view.gd")
+	check("crew_view.shade(_shadows)" in wv, "길동무 그림자를 화면이 그린다")
+	host.free()

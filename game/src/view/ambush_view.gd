@@ -45,12 +45,18 @@ const SHEEN_E := 2.0
 
 var _fires: Array[OmniLight3D] = []
 var _time := 0.0
+var _dead: Array[CharacterModel] = []
+var _lain: Array = []              ## 놓인 물건 [자리, 반지름, 긴 쪽(Vector2)] — 발밑 그림자(ContactShadows)용
+var _pick := 0.0
+var cast := 0                      ## 진짜 그림자를 드리울 횃불 수(그래픽 단계, CrewView가 줌)
+var eye := Vector3.ZERO            ## 주인공 자리: 가까운 횃불부터 그림자를 드리운다
 
 
 func _ready() -> void:
 	for d: Dictionary in DEAD:
 		var cm := MapView.dress(d, self)
 		cm.play(str(d.get("clip", "death_a")), 0.0, 30.0)   # 곧바로 쓰러진 끝 자세로(되풀이하지 않는 동작이라 거기 머문다)
+		_dead.append(cm)
 	for t: Array in THINGS:
 		_lay(t)
 	for i in MARKS.size():
@@ -79,6 +85,27 @@ func _process(dt: float) -> void:
 		var ph := float(i) * 2.7
 		var n := sin(_time * 7.3 + ph) * 0.5 + sin(_time * 12.9 + ph * 1.7) * 0.3 + sin(_time * 21.1 + ph * 0.6) * 0.2
 		_fires[i].light_energy = float(_fires[i].get_meta("base")) * (1.0 + 0.1 * n)
+	_pick -= dt
+	if _pick <= 0.0:
+		_pick = 0.25
+		var near := _fires.duplicate()
+		near.sort_custom(func(a: OmniLight3D, b: OmniLight3D) -> bool:
+			return a.global_position.distance_squared_to(eye) < b.global_position.distance_squared_to(eye))
+		for i in near.size():
+			(near[i] as OmniLight3D).shadow_enabled = i < cast
+
+
+func fires() -> Array[OmniLight3D]:
+	return _fires
+
+
+## 쓰러진 몸과 떨어진 물건의 바닥 그림자(WorldView가 사람·적과 같은 묶음에 넣는다).
+func shade(s: ContactShadows) -> void:
+	for cm in _dead:
+		CrewView.shade_lying(s, cm)
+	for i in _lain.size():
+		var q: Array = _lain[i]
+		s.add(-20 - i, q[0], 0.0, float(q[1]), 0.55, q[2])
 
 
 ## 땅에 떨어져 타는 횃불 하나(TORCHES와 같은 칸): 누운 자루 + 천 머리 + 위로 타는 불 + 둘레 빛.
@@ -98,7 +125,10 @@ func _torch(t: Array) -> void:
 	l.omni_range = float(t[4])
 	l.omni_attenuation = 1.1
 	l.light_specular = 0.2
-	l.shadow_enabled = false
+	l.shadow_enabled = false   # _process가 가까운 것만 켠다
+	l.shadow_bias = 0.12
+	l.shadow_normal_bias = 2.0
+	l.shadow_blur = 1.5
 	l.position = Vector3(0.06, 1.5, 0)
 	root.add_child(l)
 	_fires.append(l)
@@ -142,18 +172,26 @@ func _lay(t: Array) -> void:
 	m.position = -box.get_center()
 	if str(t[0]).get_file() in RUSTY:   # 맨 쇠 질감은 어둠 속에서 하얗게 뜬다
 		var mat := StandardMaterial3D.new()
-		mat.albedo_color = Color(0.5, 0.45, 0.4)
+		mat.albedo_color = Color(0.27, 0.235, 0.2)
 		mat.metallic = 0.0
 		mat.roughness = 0.75
 		for c: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false):
 			c.material_override = mat
 	hold.basis = Basis(Vector3.UP, deg_to_rad(float(t[4])))
 	var flat := box.size
-	if box.size.y >= maxf(box.size.x, box.size.z) * 0.98:   # 서 있던 것은 눕힌다
-		hold.basis = hold.basis * Basis(Vector3.BACK, PI * 0.5)
-		flat = Vector3(box.size.y, box.size.x, box.size.z)
+	if box.size.y >= maxf(box.size.x, box.size.z) * 0.98:   # 서 있던 것은 얇은 쪽이 위로 오게 눕힌다
+		if box.size.z < box.size.x:
+			hold.basis = hold.basis * Basis(Vector3.RIGHT, -PI * 0.5)
+			flat = Vector3(box.size.x, box.size.z, box.size.y)
+		else:
+			hold.basis = hold.basis * Basis(Vector3.BACK, PI * 0.5)
+			flat = Vector3(box.size.y, box.size.x, box.size.z)
 	hold.scale = Vector3.ONE * k
-	hold.position = Vector3(float(t[1]), flat.y * k * 0.5, float(t[2]))
+	hold.position = Vector3(float(t[1]), flat.y * k * 0.5 + 0.07, float(t[2]))   # 돌길 포장이 땅보다 조금 높다
+	var long := maxf(flat.x, flat.z) * k
+	var thin := minf(flat.x, flat.z) * k
+	var ax := Basis(Vector3.UP, deg_to_rad(float(t[4]))) * (Vector3.RIGHT if flat.x >= flat.z else Vector3.BACK)
+	_lain.append([Vector3(float(t[1]), 0.0, float(t[2])), clampf(thin * 0.5, 0.2, 0.45), Vector2(ax.x, ax.z) * long * 0.17])
 
 
 ## 땅의 흔적 한 장(MARKS와 같은 칸). 페일이 끌려간 자리에도 쓴다(CrewView).

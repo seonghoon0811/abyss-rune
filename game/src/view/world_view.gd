@@ -1379,7 +1379,7 @@ func _render_shadows() -> void:
 	var fwd := -_sky_light.global_basis.z
 	var flat := Vector2(fwd.x, fwd.z)
 	var moon := flat.normalized() * clampf(_sky_light.light_energy * 1.2, 0.0, 0.75) if flat.length_squared() > 1e-6 else Vector2.ZERO
-	_shadows.begin(moon, _lights, _dt)
+	_shadows.begin(moon, _lights + crew_view.fires(), _dt)
 	var pm := player_view.model
 	if player_view.visible:
 		_shadows.add(-1, pm.foot(), 0.0, world.player.radius * 1.35)
@@ -1396,6 +1396,7 @@ func _render_shadows() -> void:
 			if an.is_visible_in_tree() and an.kind != "crow":
 				var f := Vector2(an.global_basis.z.x, an.global_basis.z.z).normalized() * 0.5   # 앞 = 몸의 +z(g1.3.285: 옆으로 깔려 발밑에 검은 얼룩으로 보였다)
 				_shadows.add(-an.get_instance_id(), an.global_position, an.global_position.y, 0.5, 1.0, f)
+	crew_view.shade(_shadows)
 	_shadows.finish()
 
 

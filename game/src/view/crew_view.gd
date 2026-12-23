@@ -42,6 +42,9 @@ func tick(dt: float) -> void:
 		else:
 			_ambush = AmbushView.new()
 			add_child(_ambush)
+	if _ambush != null:
+		_ambush.eye = view.player_view.position
+		_ambush.cast = mini(1, view.graphics.fire_shadows())
 	var tale := view.world.tale
 	var on := tale.running()
 	view.map_view.away = "gatekeeper" if on and tale.stands_in("gatekeeper") else ""
@@ -70,6 +73,44 @@ func tick(dt: float) -> void:
 	if _men.has("yura"):
 		var yl: OmniLight3D = _men["yura"]["light"]
 		yl.light_energy = move_toward(yl.light_energy, 2.8 * gain() if bool(tale.crew["yura"]["light"]) else 0.0, dt * 2.0)
+
+
+## 길동무와 습격 자리의 바닥 그림자: 지도 사람(MapView.npcs)이 아니라서 빠져 있었다(성훈 님 12-23 「왜 다른 인물들은 그림자가 없냐」).
+func shade(s: ContactShadows) -> void:
+	for who: String in _men:
+		var cm: CharacterModel = _men[who]["cm"]
+		if not cm.is_visible_in_tree():
+			continue
+		if str(_men[who]["act"]) in ["down", "drag"]:
+			shade_lying(s, cm)
+		else:
+			s.add(-cm.get_instance_id(), cm.foot(), cm.global_position.y, 0.42)
+	if _ambush != null:
+		_ambush.shade(s)
+
+
+## 누운 몸: 골반과 머리 사이를 따라 길게 깐다.
+static func shade_lying(s: ContactShadows, cm: CharacterModel) -> void:
+	var sk := cm.skeleton
+	var hips := maxi(sk.find_bone("pelvis"), sk.find_bone("hips"))
+	var top := maxi(sk.find_bone("head"), sk.find_bone("Head"))
+	if hips < 0 or top < 0:
+		s.add(-cm.get_instance_id(), cm.foot(), cm.global_position.y, 0.5)
+		return
+	var a := sk.global_transform * sk.get_bone_global_pose(hips).origin
+	var b := sk.global_transform * sk.get_bone_global_pose(top).origin
+	var y := cm.global_position.y
+	s.add(-cm.get_instance_id(), Vector3(a.x, y, a.z), y, 0.38, 0.9, Vector2(b.x - a.x, b.z - a.z) * 0.6)
+
+
+## 내가 켠 불: 사람들 그림자가 이 불의 반대쪽으로 눕는다.
+func fires() -> Array[OmniLight3D]:
+	var out: Array[OmniLight3D] = []
+	for who: String in _men:
+		out.append(_men[who]["light"])
+	if _ambush != null:
+		out.append_array(_ambush.fires())
+	return out
 
 
 func on_event(e: Dictionary) -> void:
