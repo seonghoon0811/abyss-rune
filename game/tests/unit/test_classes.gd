@@ -500,3 +500,15 @@ func test_seek_follows_mark() -> void:
 		if e["kind"] == &"hit" and int(e["id"]) == marked.id:
 			n += 1
 	check(n == 3, "열두 발 가운데 셋이 표식 적에게(한 적에 셋까지) (%d)" % n)
+
+
+## 얼려 깨기: 점등사가 때린 언 적은 피해를 더 받고, 얼지 않은 적과 다른 직업은 그대로.
+func test_frozen_takes_more() -> void:
+	for cls: String in ["mage", "hunter"]:
+		var w := _world(cls)
+		var d := _dummy(w, w.player.pos + Vector2(5, 0))
+		var plain := w.combat.dmg_k(d)
+		d.freeze(1.0)
+		var want := float(w.data.section("glyph").get("frozen_bonus", 0.0)) if cls == "mage" else 0.0
+		check(absf(w.combat.dmg_k(d) - plain - want) < 1e-4, "%s: 언 적 피해 +%.2f" % [cls, want])
+	check(float(default_data().balance["classes"]["mage"]["glyph"]["frozen_bonus"]) > 0.0, "점등사 칸이 있음")
