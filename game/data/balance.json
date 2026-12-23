@@ -50,7 +50,7 @@
   },
   "camera": {
     "_note": "고정 쿼터뷰. pitch = 내려다보는 각도, distance = 캐릭터에서 카메라까지 거리, fov = 세로 시야각. follow_rate = 뒤따르는 빠르기(클수록 바짝, 0이면 완전히 고정). zoom_min~zoom_max = 마우스 휠 확대·축소 배율(거리에 곱함), zoom_step = 한 칸.",
-    "pitch": 55,
+    "pitch": 45,
     "yaw": 45,
     "distance": 23,
     "fov": 38,
