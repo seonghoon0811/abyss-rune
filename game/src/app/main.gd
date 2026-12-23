@@ -34,6 +34,7 @@ const AUTOSAVE_SEC := 60.0
 ## 이 소식이 오면 바로 저장(레벨 · 지도 옮김 · 귀환 · 등불 · 거점 · 룬 · 기록 = 저장 지점)
 const SAVE_EVENTS := [&"level_up", &"map_loaded", &"recall_done", &"lamp_lit", &"hold_freed", &"rune_gained", &"glyph_gained", &"record_read", &"class_changed", &"flag_set", &"quest_paid", &"quest_step", &"home_set", &"loot_pick", &"forged", &"stash_changed", &"bought", &"embers_offered", &"oath_set", &"crafted", &"vault_changed"]
 var hitch := HitchLog.new()   ## 끊김 기록(g1.3.178)
+var hand_log := HandLog.new()   ## 누름 기록(g1.3.398, 이 PC 파일로만)
 var _changing_gfx := false   ## 그래픽 단계 바꾸는 중(겹쳐 누르기 막음)
 
 
@@ -150,6 +151,7 @@ func _boot() -> void:
 	ready_to_play.emit()
 	if _human_start():
 		hitch.start("심연의 룬 %s · %s · %s" % [str(data.balance["version"]), adapter, view.graphics.info(get_viewport())])
+		hand_log.start(str(data.balance["version"]))
 		if Graphics.is_integrated():
 			_cards = Thread.new()
 			_cards.start(Graphics.installed_adapters)
@@ -181,6 +183,7 @@ func _load_slot(i: int) -> void:
 	var wk := world.data.weapon()
 	SaveStore.apply(world, d)
 	world.vault = SaveStore.read_vault((world.data.balance.get("gear", {}) as Dictionary).get("vault", {}))
+	world.migrate_vault_v8()
 	if world.player.class_id != cid or world.data.weapon() != wk:
 		view.rebuild_player()
 	slot = i
@@ -198,6 +201,7 @@ func _new_character(i: int, name: String) -> void:
 	g.set_open_all(false)
 	world.player.set_growth(g)
 	world.vault = SaveStore.read_vault((world.data.balance.get("gear", {}) as Dictionary).get("vault", {}))
+	world.migrate_vault_v8()
 	world.save_name = name
 	slot = i
 	_creating = -1
@@ -300,6 +304,7 @@ func _exit_tree() -> void:
 		_cards.wait_to_finish()
 		_cards = null
 	hitch.flush(true)
+	hand_log.flush(true)
 
 
 ## 직업 고르기 열기(일시 정지). closable = 뒤로·Esc로 닫을 수 있나(메뉴의 「직업 변경」).
@@ -413,6 +418,8 @@ func _process(delta: float) -> void:
 	HitchLog.add(&"집기", t0)
 	var t1 := Time.get_ticks_usec()
 	var steps := clock.advance(delta)
+	if steps > 0 and router.override_cmd == null:
+		hand_log.take(world, cmd)
 	for i in steps:
 		world.step(cmd)
 		cmd.clear_presses()

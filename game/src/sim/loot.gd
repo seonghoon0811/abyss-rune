@@ -44,14 +44,8 @@ func on_kill(w: World, e: Enemy) -> void:
 			n = int(bd.get("n", 2)) + w.rng.range_i(1, maxi(int(bd.get("extra", 1)), 1))
 			min_g = int(bd.get("min_grade", 3))
 		_:
-			if w.rng.chance(float((c.get("drop", {}) as Dictionary).get(rank, 0.06))):
+			if w.rng.chance(float((c.get("drop", {}) as Dictionary).get(rank, 0.06)) * e.share):
 				n = 1
-	# 룬석(g1.3.197): 등급별 확률로 바로 주머니에(바닥에 떨어뜨리지 않음 — 빛 조각처럼)
-	var sc := Gear.stone_cfg(c)
-	if not sc.is_empty() and w.rng.chance(float((sc.get("drop", {}) as Dictionary).get(rank, 0.0))):
-		var sid := Gear.roll_stone(c, rank, w.rng)
-		w.player.growth.add_stone(sid, 1)
-		w.events.push(&"stone_gained", {"id": sid, "name": Gear.stone_name(sid), "pos": e.pos})
 	for i in n:
 		# 보스: 확정 몫(n)은 바닥 등급 이상, 덤은 아무 등급
 		var g := min_g if rank != "boss" or i < int((c.get("boss_drop", {}) as Dictionary).get("n", 2)) else 1
@@ -104,7 +98,7 @@ static func chase_pool(c: Dictionary, key: String, cls: String) -> Array:
 	var us: Dictionary = c.get("uniques", {})
 	for group: String in [cls, "any"]:
 		for u: Variant in (us.get(group, []) as Array):
-			if u is Dictionary and ((u as Dictionary).get("from", []) as Array).has(key):
+			if u is Dictionary and ((u as Dictionary).get("from", []) as Array).has(key) and Gear.slot_ready(str((u as Dictionary).get("slot", ""))):
 				out.append(u)
 	return out
 

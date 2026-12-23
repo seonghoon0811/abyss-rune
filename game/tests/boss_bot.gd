@@ -1,14 +1,15 @@
 extends SceneTree
 ## 보스·네임드 싸움 길이 측정 봇(g1.3.230). 성훈 님 12-22 「너무 짧은 타임이면 그것마저도 싱거울 수 있어」 → 목표 시간을 숫자로 잰다.
-## 사람처럼: 예고를 --react초 늦게 알아채고 걸어서(늦으면 대시로) 피한다 · 등 뒤로 돌아가 때린다 · 기술은 준비되면 쓴다 ·
+## 사람처럼: 예고를 --react초 늦게 알아채고(여기에 마우스를 옮겨 누르는 시간이 더해진다) 걸어서(늦으면 대시로) 피한다 · 등 뒤로 돌아가 때린다 · 기술은 준비되면 쓴다 ·
 ## 생명이 반 아래면 물약 · 교대 룬이 켜지면 --relay=1일 때 가서 선다. 쓰러지면 세고 다시 채워 싸움을 잇는다(길이를 재는 것이 목적).
 ##   godot --headless --path game -s res://tests/boss_bot.gd -- --foe=gatebearer [--lv=0(적 레벨)] [--class=berserker] [--seeds=4]
-##        [--react=0.35] [--relay=1] [--dodge=1] [--map=dungeon_01_f2] [--log(기술 차례)] [--set=spawn.boss_hp=5]
+##        [--react=0.2] [--hand=0(옛 봇 입력)] [--relay=1] [--dodge=1] [--map=dungeon_01_f2] [--log(기술 차례)] [--set=spawn.boss_hp=5]
 ##        [--gear=1(그 레벨에 권하는 차림, balance_arena와 같음)]  [--tree=str=9:aa(패시브 나무, --gear=1일 때)] [--die=1(쓰러지면 진 것으로 끝)] [--walk=1(대시 안 함)] [--lamps=0(켠 등불)]
 ##        [--slow=1(보스 생명 배 — 사람은 봇보다 느려 2로 봄)] [--sk=4(기술을 쓰는 거리, 길잡이는 10으로 재야 멀리서도 기술을 쓴다)] [--wall=0(가운데에서 이만큼 벗어나지 못함, 보스 방 벽)]
 ## 숨등(g1.3.277): ward = 등불막이 대신 받은 피해(최대 생명 배). 생명 반 아래이고 한 번 부을 빛이 있으면 붓는다. pour = 부은 수, heal = 채운 생명(최대 생명 배), low = 가장 낮던 생명.
 ## 결과: 초 · 단계마다 든 초 · 맞은 수 · 쓰러진 수 · 담에 박힌 수 · 교대한 수 · 무릎 꿇은 수.
 
+const Hand := preload("res://tests/human_hand.gd")
 const Arena := preload("res://tests/balance_arena.gd")
 const LIMIT := 600.0
 
@@ -17,7 +18,7 @@ var _map := ""
 var _lv := 0
 var _cls := "berserker"
 var _seeds := 4
-var _react := 0.35
+var _react := 0.2   # 알아채는 시간. 여기에 손이 움직이는 시간(약 0.2초)이 더해진다(tests/human_hand.gd)
 var _relay := true
 var _dodge := true
 var _log := false
@@ -131,6 +132,7 @@ func _run(bal: Dictionary, input: Dictionary, seed_value: int) -> Dictionary:
 	var sip := float(bal["flask"]["sip"])
 	e.wake()
 	var cmd := PlayerCmd.new()
+	var hand := Hand.new(seed_value)   # 사람 손: 마우스 하나, 한 번에 한 곳(tests/human_hand.gd)
 	var out := {"seed": seed_value, "sec": LIMIT, "phases": [], "hurt": 0, "lost": 0.0, "down": 0, "wedge": 0, "relay": 0, "groggy": 0, "pour": 0, "heal": 0.0, "ward": 0.0, "low": 1.0, "won": false, "moves": {}}
 	var t0 := -1.0
 	var ph_t := 0.0
@@ -184,7 +186,7 @@ func _run(bal: Dictionary, input: Dictionary, seed_value: int) -> Dictionary:
 		var hp0 := pl.hp
 		var wd0 := pl.ward
 		var pn := pl.pour_n
-		w.step(cmd)
+		w.step(hand.act(w, cmd))
 		if _wall > 0.0:
 			pl.pos = ring + (pl.pos - ring).limit_length(_wall)
 			e.pos = ring + (e.pos - ring).limit_length(_wall)
@@ -248,6 +250,8 @@ func _run(bal: Dictionary, input: Dictionary, seed_value: int) -> Dictionary:
 	out["low"] = snappedf(float(out["low"]), 0.01)
 	out["lost"] = snappedf(float(out["lost"]), 0.01)
 	out["hp"] = roundi(e.hp_max)
+	out["click"] = snappedf(hand.clicks / hand.secs, 0.1) if hand.on else 0.0   # 1초에 마우스 누름 · 키 누름
+	out["key"] = snappedf(hand.keys / hand.secs, 0.1) if hand.on else 0.0
 	return out
 
 

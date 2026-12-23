@@ -729,7 +729,7 @@ func _bag_gear(body: Rect2) -> void:
 		if n > 0:
 			_buttons.append([pr, "bag_salv_do", null])
 			var gx2 := pr.end.x + 16.0
-			for k2: String in ["light", "dust", "carve_shard", "cinder"]:
+			for k2: String in ["light", "dust"]:
 				if int(gain.get(k2, 0)) > 0 and gx2 < size.x - 50.0:
 					Ash.mat(self, Vector2(gx2 + 12.0, py + 22.0), 24.0, k2, Color.WHITE)
 					Ash.text(self, Vector2(gx2 + 26.0, py + 30.0), "+%d" % int(gain[k2]), Ash.SMALL, Ash.TEXT)

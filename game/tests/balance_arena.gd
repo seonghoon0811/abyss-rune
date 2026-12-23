@@ -9,6 +9,7 @@ extends SceneTree
 ##   무리 결과: k1 = 첫 타 뒤 1초 안에 쓰러진 수, t90 = 90%가 쓰러지기까지 초, bursts = 패시브 터짐 수.
 ## 진화·전직·공명 세트처럼 아직 게임에 없거나 고르기에 따라 갈리는 힘은 넣지 않는다.
 
+const Hand := preload("res://tests/human_hand.gd")
 const FIGHTS := {
 	"beast": [["beast", ""]], "husk": [["husk", ""]], "warden": [["warden", ""]],
 	"pack": [["husk", ""], ["husk", ""], ["husk", ""], ["husk", ""], ["husk", ""], ["husk", ""]],
@@ -135,7 +136,7 @@ static func dress(w: World, lv: int, gear := true, picks := 6, low := false) -> 
 				continue
 			for n in (0 if low else _step_of(LIT, lv)):
 				var al := Gear.awaken_lines(best)
-				Gear.pour(cfg, best, int(al[0]) if not al.is_empty() else -1, "ember", rng, {})
+				Gear.pour(cfg, best, int(al[0]) if not al.is_empty() else -1, rng, {})
 			g.equip[key] = best
 		g._recount_gear()
 	if tree_text != "":
@@ -180,6 +181,7 @@ func _fight(bal: Dictionary, input: Dictionary, lv: int, id: String, seed_value:
 	for e in foes:
 		hp_all += e.hp_max
 	var cmd := PlayerCmd.new()
+	var hand := Hand.new(seed_value)   # 사람 손: 마우스 하나, 한 번에 한 곳(tests/human_hand.gd)
 	var hurts: Array = []
 	var casts := 0
 	var skill_t := 0.0
@@ -209,7 +211,7 @@ func _fight(bal: Dictionary, input: Dictionary, lv: int, id: String, seed_value:
 					break
 		var hp0 := pl.hp + pl.ward
 		var was := pl.act
-		w.step(cmd)
+		w.step(hand.act(w, cmd))
 		if pl.pos.distance_to(ARENA_C) > ARENA_R:   # 보스 방 벽 — 뒤로 뛰는 기술만 쓰다 보스가 돌아가 버리는 일을 막음
 			pl.pos = ARENA_C + (pl.pos - ARENA_C).limit_length(ARENA_R)
 		if pl.act == Player.Act.SKILL:
