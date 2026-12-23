@@ -6,6 +6,7 @@
 주인공 동작 묶음(hero_m.glb)과 따로 두고 게임이 켜질 때 합쳐 쓴다(CharacterModel._hero_library). 이름은 l_로 시작한다.
 
   python3 tools/assets/life_moves.py <bvh 폴더> <mesh2motion glb 폴더(m2m_export.py)> [이름 ...]
+  환경 변수 STYLE_DIR(100STYLE json 폴더)·ACCAD_DIR(ACCAD json 폴더)·UAL_DIR(UAL1_Standard.glb·UAL2_Standard.glb가 든 폴더)
   → life_moves.glb + src/view/life_table.gd(걷기 빠르기·되풀이 여부 — 손으로 고치지 않는다)
 
 bvh = CMU Graphics Lab Motion Capture Database(mocap.cs.cmu.edu)를 B. Hahne이 바꾼 BVH, 파일 이름은 「사람_번호.bvh」.
@@ -22,6 +23,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import glb  # noqa: E402
 import mocap as M  # noqa: E402
+import mocap_json as J  # noqa: E402
 import motion_forge as F  # noqa: E402
 import retarget as R  # noqa: E402
 
@@ -105,14 +107,70 @@ M2M = {
     "l_kneel": ("kneel", False), "l_pray": ("pray", True), "l_meditate": ("meditate", True), "l_sleep": ("sleeping", True),
 }
 ## 연장·그릇을 쥔 듯 손가락을 오므릴 일(나머지는 힘 뺀 손)
+# ---- 12-23 둘째 묶음(「모션 행동별로 더 추가」): 100STYLE(S:)·ACCAD(A:)·Quaternius(U1:·U2:)와 CMU를 더 깎아 행동마다 늘린다
+GAITS |= {n: (f"S:{src}", 1, 30, fix) for n, src, fix in (
+    ("l_walk_pocket", "HandsInPockets_FW", {}), ("l_walk_akimbo", "Akimbo_FW", {}), ("l_walk_behind", "ArmsBehindBack_FW", {}),
+    ("l_walk_folded", "ArmsFolded_FW", {}), ("l_walk_cross", "Angry_FW", {}), ("l_walk_gloom", "Depressed_FW", {}), ("l_walk_joy", "Elated_FW", {}),
+    ("l_walk_stout", "Heavyset_FW", {}), ("l_walk_lame_l", "LimpLeft_FW", {}), ("l_walk_lame_r", "LimpRight_FW", {}),
+    ("l_walk_drag", "DragLeftLeg_FW", {}), ("l_walk_monk", "Monk_FW", {}), ("l_walk_aged", "Old_FW", {"up": 10}), ("l_walk_proud", "Proud_FW", {}),
+    ("l_walk_rush", "Rushed_FW", {}), ("l_walk_strut", "Strutting_FW", {}), ("l_walk_tail", "Followed_FW", {}), ("l_walk_crowd", "CrowdAvoidance_FW", {}), ("l_walk_neutral", "Neutral_FW", {}),
+    ("l_run_rush", "Rushed_FR", {}), ("l_run_plain", "Neutral_FR", {}), ("l_run_joy", "Elated_FR", {}), ("l_run_aged", "Old_FR", {"up": 8}),
+    ("l_run_stout", "Heavyset_FR", {}), ("l_run_cover", "ShieldedLeft_FR", {}), ("l_run_dark", "Followed_FR", {}),
+    ("l_skip", "Skip_FW", {}), ("l_play_plane", "Aeroplane_FR", {}), ("l_play_super", "Superman_FR", {}), ("l_play_beast", "Dinosaur_FW", {}),
+    ("l_play_march", "March_FW", {}))}
+# 물러서기·비켜서기: 이름 → (기록, 시작, 끝, way) — 보는 쪽은 그대로, 발만 뒤·옆으로
+SHIFTS = {"l_back": ("S:Neutral_BW", 1, 30, "b"), "l_back_fear": ("S:Followed_BW", 1, 30, "b"),
+          "l_back_run": ("S:Rushed_BR", 1, 30, "b"),}
+LOOPS |= {n: (f"S:{src}", 1, 45, 6, 14) for n, src in (
+    ("l_wait_pocket", "HandsInPockets_ID"), ("l_wait_akimbo", "Akimbo_ID"), ("l_wait_behind", "ArmsBehindBack_ID"), ("l_wait_folded", "ArmsFolded_ID"),
+    ("l_wait_cross", "Angry_ID"), ("l_wait_gloom", "Depressed_ID"), ("l_wait_joy", "Elated_ID"), ("l_wait_stout", "Heavyset_ID"), ("l_wait_monk", "Monk_ID"), ("l_wait_aged", "Old_ID"), ("l_wait_proud", "Proud_ID"), ("l_wait_rush", "Rushed_ID"),
+    ("l_wait_strut", "Strutting_ID"), ("l_wait_watch", "Followed_ID"), ("l_wait_crowd", "CrowdAvoidance_ID"),
+    ("l_wait_neutral", "Neutral_ID"), ("l_wait_drunk", "Drunk_ID"), ("l_wait_sky", "LookUp_ID"),
+    ("l_crouch_fear", "Crouched_ID"), ("l_guard_face", "ShieldedLeft_ID"))}
+LOOPS |= {
+    "l_wary": ("140_06", 0, 60, 3, 9), "l_wary_b": ("140_07", 0, 60, 3, 9), "l_chair_chin": ("13_05", 0, 60, 5, 12), "l_chair_think": ("13_06", 0, 60, 5, 12),
+    "l_chair_talk": ("18_12", 0, 60, 5, 12), "l_chair_talk_b": ("19_12", 0, 60, 5, 12),
+    "l_chair_weep": ("22_03", 0, 60, 4, 11), "l_tidy": ("62_11", 0, 60, 4, 11), "l_pry": ("62_09", 0, 60, 3, 8),
+    "l_scoop": ("02_06", 0, 60, 2, 7), "l_crouch": ("A:Female1_A07_Crouch", 3.4, 5.0, 1.2, 1.6), "l_crouch_b": ("A:Male1_A7_Crouch", 1.9, 3.5, 1.1, 1.6),
+}
+ONCE |= { "l_up_ground": ("114_11", 14.4, 20.8), "l_up_sit": ("113_08", 11.2, 13.8),
+    "l_bow": ("A:Male2_D7_WalkToBow", 2.45, 5.2), "l_sip": ("137_26", 6.6, 13),
+    "l_sip_b": ("137_35", 6.8, 19), "l_chug": ("80_29", 0, 99), "l_comfort_kneel": ("23_03", 0.7, 4.6),
+    "l_squat_pick": ("26_09", 0, 99), "l_lift_box": ("A:Male1_A5_PickUpBox", 0, 99), "l_lift_box_f": ("A:Female1_A05_PickUpBox", 0, 99),
+    "l_crouch_down": ("A:Male1_A7_Crouch", 0.5, 2.3), "l_crouch_up": ("A:Male1_A7_Crouch", 3.2, 5.0), "l_crouch_down_f": ("A:Female1_A07_Crouch", 1.9, 3.7),
+    "l_kneel_down": ("23_03", 0, 1.9), "l_kneel_up": ("23_03", 3.4, 5.3), "l_sit_down": ("113_08", 0.4, 3.1),
+    "l_chest": ("U2:Chest_Open", 0, 99),
+}
+# 하던 자세 그대로(무릎 꿇거나 앉은 채) 손일·이야기만 바꾼다: 이름 → (아랫몸, 윗몸)
+GRAFT = {f"l_kn_{k}": ("kneel_fix", v) for k, v in {
+    "sew": "l_sew", "mix": "l_mix", "knead": "l_knead", "wipe": "l_wipe", "wash": "l_wash", "slice": "l_slice", "search": "l_search", "tap": "l_tap", "scoop": "l_scoop",
+    "tidy": "l_tidy", "rest": "l_stand_calm", "look": "look_around", "talk": "l_talk_a", "eat": "l_eat", "fear": "l_scared"}.items()}
+GRAFT |= {f"l_sg_{k}": ("sit_ground", v) for k, v in {
+    "sew": "l_sew", "eat": "l_eat_b", "talk": "l_talk_b", "talk_b": "l_talk_a", "cold": "l_cold_b", "laugh": "l_laugh", "slice": "l_slice", "rest": "l_wait_f",
+    "look": "look_around", "gloom": "l_wait_gloom", "fear": "l_scared", "cry": "l_cry"}.items()}
+GRAFT |= {f"l_si_{k}": ("sit_idle", v) for k, v in {"sew": "l_sew", "eat": "l_eat", "talk": "l_talk_a", "look": "look_around", "mix": "l_mix", "laugh": "l_laugh", "think": "l_chair_think",
+    "talk_b": "l_chair_talk_b", "weep": "l_chair_weep", "fear": "l_scared"}.items()}
+GRAFT |= {"l_cower": ("l_crouch", "l_scared"), "l_cower_b": ("l_crouch_b", "l_guard_face")}
+# 자세를 바꾸는 동작: 몸이 옮겨 간 만큼(SHIFT)은 동작에서 빼고 게임이 사람 자리를 같은 곡선으로 옮긴다(발은 그 자리에 붙어 있다)
+TRANS = ["l_up_ground", "l_up_sit", "l_sit_down", "l_kneel_down", "l_kneel_up", "l_crouch_down", "l_crouch_down_f", "l_crouch_up"]
+PARTS = ["l_chair_chin", "l_chair_think", "l_chair_talk", "l_chair_talk_b", "l_chair_weep", "l_crouch", "l_crouch_b"]   ## 얹는 데만 쓰고 게임에는 안 넣는다
 FIST = ["l_sweep", "l_sweep_b", "l_rake", "l_dig", "l_slice", "l_sew", "l_paint", "l_chop", "l_saw", "l_tap", "l_eat", "l_eat_b", "l_drink", "l_push_work",
-        "l_mix", "l_walk_stern", "l_talk_argue", "l_cold", "l_cold_b", "l_angry"]
+        "l_mix", "l_scoop", "l_pry", "l_sip", "l_sip_b", "l_chug", "l_walk_stern", "l_talk_argue", "l_cold", "l_cold_b", "l_angry"]
 STAND = ["l_idle_a", "l_idle_b", "l_shake", "l_torch", "l_listen", "l_reach", "l_table", "l_water"]   ## 싸움 자세처럼 벌린 다리를 모을 작가 동작
 BENT = {"l_wait_old": 20}  ## 너무 굽은 등을 세우는 각(°)
 STANCE_MAX = 0.36          ## 제자리 일에서 두 발목 사이 옆 너비 위쪽 끝(m) — 기록한 사람이 다리를 크게 벌리고 선 것을 고친다
 
 
 def _bvh(d: str, src: str, t0: float, t1: float) -> F.Clip:
+    """기록 하나를 우리 뼈대로. S: = 100STYLE, A: = ACCAD, U1:·U2: = Quaternius, 나머지는 CMU."""
+    if src.startswith("S:"):
+        return J.load(os.path.join(os.environ["STYLE_DIR"], src[2:].rsplit("_", 1)[0], src[2:] + ".json.gz"), t0, t1)
+    if src.startswith("A:"):
+        return J.load(os.path.join(os.environ["ACCAD_DIR"], src[2:].split("_")[0] + "_bvh", src[2:] + ".json.gz"), t0, t1)
+    if src.startswith("U"):
+        k, name = src.split(":")
+        g = glb.GltfIn(os.path.join(os.environ["UAL_DIR"], f"UAL{k[1]}_Standard.glb"))
+        return _take(g, [a["name"] for a in g.j["animations"]].index(name))
     m = M.load(os.path.join(d, src + ".bvh"))
     if src.split("_")[0] in HALF:
         return F.speed(M.retarget(m, t0 * 0.5, t1 * 0.5), 0.5)
@@ -186,8 +244,53 @@ def upright(c: F.Clip, deg: float) -> F.Clip:
     return F.turn(c, "neck_01", [(0.0, (deg * 0.4, 0, 0))])
 
 
+def graft(low: F.Clip, up: F.Clip) -> F.Clip:
+    """low의 골반·다리 위에 up의 윗몸을 얹는다. 허리에서 어깨로 갈수록 up의 자세를 따른다(앉은 등에서 갑자기 꺾이지 않게)."""
+    n = max(1, round(up.length / low.length))
+    base = F._resample(low, np.mod(up.times * n * low.length / up.length, low.length))
+    base.times = up.times.copy()
+    up = M.yaw_by(up, np.array(float(np.median(F.hip_yaw(base))) - float(np.median(F.hip_yaw(up)))))
+    A, _ = F.fk(base)
+    B, _ = F.fk(up)
+    out = base.copy()
+    par = F._parent_names()
+    legs = ("thigh", "calf", "foot", "ball")
+    for b in up.rot:
+        if b not in ("root", "pelvis") and not b.startswith(legs):
+            out.rot[b] = up.rot[b].copy()
+            out.pos[b] = up.pos[b].copy()
+    at = A["pelvis"]
+    for b, k in (("spine_01", 0.35), ("spine_02", 0.7), ("spine_03", 0.92)):
+        q = np.where((A[b] * B[b]).sum(-1, keepdims=True) < 0, -B[b], B[b])
+        g = F.qslerp(A[b], q, np.full(up.T, k))
+        assert par[b] in ("pelvis", "spine_01", "spine_02")
+        out.rot[b] = F.qnorm(F.qmul(F.qinv(at), g))
+        at = g
+    for d in (out.rot, out.pos):
+        for b in d:
+            d[b][-1] = d[b][0]
+    return out
+
+
+def pull_shift(c: F.Clip) -> tuple[F.Clip, tuple]:
+    """처음부터 끝까지 골반이 옮겨 가고 돈 만큼을 부드러운 곡선(3k²−2k³)으로 빼낸다. 돌려주는 것: (제자리 동작, (옆 m, 앞 m, 왼쪽으로 돈 °))."""
+    _, P = F.fk(c)
+    p0 = P["pelvis"][0] * np.array([1.0, 0.0, 1.0])
+    d = (P["pelvis"][-1] - P["pelvis"][0]) * np.array([1.0, 0.0, 1.0])
+    y = F.hip_yaw(c)
+    turn = float(y[-1] - y[0])
+    k = c.times / c.length
+    k = k * k * (3 - 2 * k)
+    c = M.yaw_by(c, np.array(0.0), -p0[None] - d[None] * k[:, None])
+    return M.yaw_by(c, -turn * k), (float(d[0]), float(d[2]), turn)
+
+
 def _m2m(d: str, name: str) -> F.Clip:
-    t, rot, pos = R.retarget(glb.GltfIn(os.path.join(d, name + ".glb")), F.base())
+    return _take(glb.GltfIn(os.path.join(d, name + ".glb")), 0)
+
+
+def _take(g: glb.GltfIn, k: int) -> F.Clip:
+    t, rot, pos = R.retarget(g, F.base(), k)
     T = len(t)
     for b in F._skel():
         r0, p0 = F._rest(b)
@@ -214,6 +317,14 @@ def make(job) -> tuple:
             for s in "lr":
                 c = F.copy_fingers(c, s, F.load("sprint"), 0.1)
         c = from_pass(c)
+    elif name in SHIFTS:
+        src, t0, t1, way = SHIFTS[name]
+        c, v = M.cycle(_bvh(bvh, src, t0, t1), way=way)
+        if way == "b":
+            c = from_pass(c)
+    elif name in GRAFT:
+        low, up = GRAFT[name]
+        c = graft(*[make((n, bvh, m2m))[1] if n.startswith("l_") else F.load(n) for n in (low, up)])
     elif name in SPRINTS:
         a, b, w = SPRINTS[name]
         c = F.blend_loops(make((a, bvh, m2m))[1], F.load(b), w)
@@ -245,11 +356,11 @@ def make(job) -> tuple:
     _, P = F.fk(c)
     low = min(P[b][:, 1].min() for b in ("ball_l", "ball_r", "foot_l", "foot_r"))
     gap = float(M._local(c)[0].__sub__(M._local(c)[-1]).__abs__().max())
-    note = f"{c.length:5.2f}초 {v:4.2f}m/s 미끄러짐 {M.slide(c, v):.2f} 발바닥 {low:+.2f} 이음매 {gap if loop else 0:.3f}"
+    note = f"{c.length:5.2f}초 {v:4.2f}m/s 미끄러짐 {M.slide(c, -v if name in SHIFTS else v):.2f} 발바닥 {low:+.2f} 옮겨감 {np.hypot(*(P["pelvis"][-1] - P["pelvis"][0])[[0, 2]]) if not loop else 0:.2f} 이음매 {gap if loop else 0:.3f}"
     return name, c, loop, v, note
 
 
-def write(clips: list[tuple]) -> None:
+def write(clips: list[tuple], out: str = OUT, table: bool = True) -> None:
     """뼈대와 동작만 담은 glb(몸은 점 하나짜리 — 엔진이 뼈대를 알아보게)."""
     g = F.base()
     o = glb.GlbOut()
@@ -272,7 +383,10 @@ def write(clips: list[tuple]) -> None:
     o.j["meshes"] = [{"name": "dot", "primitives": [{"attributes": {
         "POSITION": o.accessor(dot, minmax=True), "JOINTS_0": o.accessor(np.zeros((3, 4), np.uint8)), "WEIGHTS_0": o.accessor(w)}}]}]
     node = {n["name"]: i for i, n in enumerate(o.j["nodes"])}
+    shift = {}
     for name, c, _loop, _v, _n in clips:
+        if name in TRANS:
+            c, shift[name] = pull_shift(c)
         ti = o.accessor(c.times.astype(np.float32), minmax=True)
         t0 = o.accessor(c.times[:1].astype(np.float32), minmax=True)
         sam, ch = [], []
@@ -289,8 +403,10 @@ def write(clips: list[tuple]) -> None:
                 sam.append({"input": t0 if still else ti, "output": acc, "interpolation": "LINEAR"})
                 ch.append({"sampler": len(sam) - 1, "target": {"node": node[b], "path": path}})
         o.add("animations", {"name": name, "samplers": sam, "channels": ch})
-    o.write(OUT)
-    print(len(clips), "동작 →", os.path.normpath(OUT), f"{os.path.getsize(OUT) / 1e6:.1f} MB")
+    o.write(out)
+    print(len(clips), "동작 →", os.path.normpath(out), f"{os.path.getsize(out) / 1e6:.1f} MB")
+    if not table:
+        return
     with open(TABLE, "w") as f:
         f.write("class_name LifeTable\n## tools/assets/life_moves.py가 쓴 표(손으로 고치지 않는다): 살아가는 동작 묶음(life_moves.glb)의 걸음 빠르기와 되풀이 여부.\n\n")
         f.write("## 걷기·뛰기가 1배로 돌 때 땅 빠르기(m/s)\nconst STRIDE := {\n")
@@ -299,14 +415,18 @@ def write(clips: list[tuple]) -> None:
                 f.write(f'\t"{name}": {v:.2f},\n')
         f.write("}\n## 한 번 하고 끝나는 몸짓(나머지는 되풀이)\nconst ONCE: Array[String] = [")
         f.write(", ".join(f'"{n}"' for n, _c, lo, _v, _t in clips if not lo) + "]\n")
+        f.write("## 자세를 바꾸는 동안 몸이 옮겨 가는 거리와 각(왼쪽 m, 앞 m, 왼쪽으로 라디안 — 3k²−2k³ 곡선)\nconst SHIFT := {\n")
+        for name, (x, z, a) in shift.items():
+            f.write(f'\t"{name}": Vector3({x:.3f}, {z:.3f}, {np.radians(a):.3f}),\n')
+        f.write("}\n")
 
 
 def main() -> None:
     bvh, m2m = sys.argv[1], sys.argv[2]
-    names = [*GAITS, *M2M_GAITS, *SPRINTS, *LOOPS, *ONCE, *M2M]
+    names = [*GAITS, *M2M_GAITS, *SPRINTS, *SHIFTS, *LOOPS, *ONCE, *M2M, *GRAFT]
     only = sys.argv[3:]
     with Pool(min(4, os.cpu_count() or 1)) as p:
-        clips = p.map(make, [(n, bvh, m2m) for n in names if not only or n in only], chunksize=2)
+        clips = p.map(make, [(n, bvh, m2m) for n in names if (n not in PARTS if not only else n in only)], chunksize=2)
     for name, _c, _l, _v, note in clips:
         print(f"  {name:16s} {note}")
     if not only:

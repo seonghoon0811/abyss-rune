@@ -221,6 +221,7 @@ var _run_since := 0     ## 지금 달리기를 시작한 때(ms) — 멈춤 동�
 var _stopping := ""    ## 재생 중인 멈춤 동작
 var _speed_slow := 0.0
 var foe_gait := 0.0         ## 적: 지금 걸음 동작 중이면 기울임 배수, 아니면 0(EnemyView가 정함)
+var heed := 0.0         ## 고개로 쳐다보는 각(라디안, + = 왼쪽) — 마을 사람(NpcReact)
 var _model: Node3D
 var _grip_goal := 0.0
 var _stance_goal := 0.0
@@ -2399,8 +2400,10 @@ func _drive_lean(delta: float) -> void:
 	var k := 1.0 - exp(-delta / 0.06)
 	lean.lean_fwd = lerpf(lean.lean_fwd, fwd if moving or absf(prev_s) > 0.3 else 0.0, k)
 	lean.lean_side = lerpf(lean.lean_side, side, k)
-	if foe_gait > 0.0 or lean.look != 0.0:
-		var look := clampf(_turn_rate * FOE_LOOK, -FOE_LOOK_MAX, FOE_LOOK_MAX) if foe_gait > 0.0 else 0.0
+	if foe_gait <= 0.0:
+		lean.look = heed
+	else:
+		var look := clampf(_turn_rate * FOE_LOOK, -FOE_LOOK_MAX, FOE_LOOK_MAX)
 		lean.look = move_toward(lerpf(lean.look, look, 1.0 - exp(-delta / 0.1)), look, delta * 0.02)
 	if cloak != null and _model != null:
 		# 망토 바람: 달리는 만큼 뒤로, 도는 동안 바깥으로(원심), 멈추면 앞으로 잠깐(속도가 느린 속도보다 작을 때)

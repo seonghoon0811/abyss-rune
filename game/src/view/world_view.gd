@@ -1155,6 +1155,7 @@ func render(alpha: float) -> void:
 	var ldt := get_process_delta_time()   # 화면 시간(옛 판은 1/60 고정이라 30fps면 떨어지는 데 두 배, 144fps면 절반이 걸렸다)
 	loot_view.tick(ldt if ldt > 0.0 else 1.0 / 60.0)
 	if map_view != null and not map_view.npcs.is_empty():
+		_tell_npcs()
 		map_view.tick_npcs(player_view.position)
 	crew_view.tick(_dt)
 	law_view.tick(_dt, world)
@@ -1240,6 +1241,17 @@ const CAST_TINT := {
 }
 var _cast_act := -1
 var _cast_t := 0.0
+
+
+## 마을 사람들에게 둘레의 싸움을 알린다: 깨어난 적의 자리와 주인공이 무기를 휘두르는지(NpcReact).
+func _tell_npcs() -> void:
+	var near := PackedVector2Array()
+	for e in world.enemies:
+		if e.state != Enemy.State.IDLE and e.state != Enemy.State.DEAD and e.state != Enemy.State.RETURN and e.pos.distance_squared_to(world.player.pos) < 24.0 * 24.0:
+			near.append(e.pos)
+	map_view.react.foes = near
+	map_view.react.swinging = world.player.act == Player.Act.ATTACK or world.player.act == Player.Act.SKILL
+
 
 
 func _cast_cue(pl: Player) -> void:
