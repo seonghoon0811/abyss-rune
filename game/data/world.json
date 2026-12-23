@@ -30,7 +30,7 @@
       "name": "잿빛 들판",
       "lv": "1~20",
       "map": "ash_01",
-      "sheets": ["ash_01", "ash_02", "ash_03", "ash_04", "ash_05", "ash_06", "ash_07", "ash_08", "ash_09"],
+      "sheets": ["ash_01", "ash_02", "ash_03", "ash_04", "ash_05", "ash_06", "ash_07", "ash_08", "ash_09", "ash_10"],
       "at": [
         430,
         310
@@ -1026,6 +1026,7 @@
     "ash_07": {"s_ore": [8, 10], "s_stock": [10, 12], "s_road": [9, 11], "s_fort": [15, 18], "s_cliff": [12, 14], "s_hole": [8, 10], "s_burn": [9, 12]},
     "ash_08": {"l_barn": [7, 9], "l_lake": [8, 11], "l_ferry": [6, 8], "l_low": [6, 8]},
     "ash_09": {"g_tower": [4, 6], "g_salt": [5, 7], "g_fold": [5, 7], "g_quarry": [6, 8], "g_field": [3, 5], "g_river": [5, 7]},
+    "ash_10": {"p_pass": [1, 1], "p_inn": [1, 1], "p_dark": [1, 1], "p_cart": [1, 1], "p_hill": [1, 2], "p_gleam": [1, 1]},
     "field_01": {
       "z0": [
         1,
