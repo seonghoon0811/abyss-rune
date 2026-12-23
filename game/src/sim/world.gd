@@ -4050,6 +4050,7 @@ func _resolve_enemy_strike(e: Enemy) -> void:
 		events.push(&"player_hurt", {"dmg": e.dmg, "from": e.pos, "hp": player.hp})
 		if player.act == Player.Act.DOWN:
 			events.push(&"player_down", {})
+		_hit_react(e, "", e.pos)
 
 
 func _fire_shot(e: Enemy) -> void:
@@ -4082,6 +4083,7 @@ func _tick_shots() -> void:
 				events.push(&"player_hurt", {"dmg": float(s["dmg"]), "from": p, "hp": player.hp})
 				if player.act == Player.Act.DOWN:
 					events.push(&"player_down", {})
+				_hit_react(enemy_by_id(int(s.get("from", -1))), "", p)
 				end = "hit"
 		if end == "" and rules.stops_shot(nxt):
 			end = "wax"
@@ -4106,6 +4108,7 @@ func _blast(e: Enemy) -> void:
 		events.push(&"player_hurt", {"dmg": e.dmg, "from": e.pos, "hp": player.hp})
 		if player.act == Player.Act.DOWN:
 			events.push(&"player_down", {})
+		_hit_react(e, "", e.pos)
 	e.blow_up()
 	_on_kill(e, Vector2.ZERO)
 
@@ -4309,7 +4312,7 @@ func _tick_enemy_pending() -> void:
 		if not bool(w["hit"]) and wall_hits(o, d0, float(w["at"]), player.pos, player.radius) \
 				and player.take_hit(float(o["dmg"]) * in_k(enemy_by_id(int(w["id"])))):
 			w["hit"] = true
-			_hurt_by_order(o)
+			_hurt_by_order(o, int(w["id"]))
 		if float(w["at"]) >= float(o["length"]):
 			_enemy_walls.remove_at(j)
 
@@ -4397,13 +4400,25 @@ func _resolve_order(eid: int, o: Dictionary) -> void:
 		if e != null and e.state != Enemy.State.DEAD:
 			_enemy_order(e, nx)
 	if landed:
-		_hurt_by_order(o)
+		_hurt_by_order(o, eid)
 
 
-func _hurt_by_order(o: Dictionary) -> void:
+func _hurt_by_order(o: Dictionary, eid := -1) -> void:
 	events.push(&"player_hurt", {"dmg": float(o["dmg"]), "from": o["center"], "hp": player.hp})
 	if player.act == Player.Act.DOWN:
 		events.push(&"player_down", {})
+	var e := enemy_by_id(eid)
+	var lin := o.has("lingering")   # 남는 장판의 다시 맞음은 넘어뜨리지 않음
+	_hit_react(e, "" if lin else str(o.get("fx", "")), e.pos if e != null else o["center"], "" if lin else str(o.get("move", "")))
+
+
+## 맞은 뒤 비틀거림·넘어짐(g1.3.390, balance player.hurt): 친 적의 등급·기술·판정 모양으로 Player가 정한다.
+func _hit_react(e: Enemy, fx: String, from: Vector2, move := "") -> void:
+	if e == null or player.act == Player.Act.DOWN:
+		return
+	var k := player.hurt_react(e.rank, fx, from, move)
+	if k != "":
+		events.push(&"player_react", {"how": k, "from": from, "t": player.held_t})
 
 
 ## 쓰러지면 REVIVE_TIME 뒤 가장 가까운 귀환 지점에서 일어나고, 몹은 제자리로 돌아간다.

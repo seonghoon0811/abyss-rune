@@ -252,6 +252,19 @@ var cur_speed: float = 0.0
 var path := PackedVector2Array()
 var _repath_cd: float = 0.0
 const STILL_T := 3.0
+## 맞아 몸이 묶임(g1.3.390, 기획서 스레드 12-23 답): 보통 맞음은 안 멈춤(윗몸만 움찔 — 화면) · 비틀거림 = 정예 이상이 최대 생명
+## frac(15%)를 넘게 친 한 방에 time(0.4)초 · 넘어짐 = 보스·네임드의 표시된 찍기·돌진(fx slam·rush·cart)에 누웠다 일어남,
+## 누운 동안과 뒤 again(10)초는 다시 안 넘어짐, 누운 채 대시를 누르면 커서 쪽으로 구르며 일어남(로스트아크 기상). 값 = balance player.hurt.
+var held_t: float = 0.0          ## 남은 묶인 시간(0이면 자유)
+var held_kind: String = ""       ## "stagger" | "knock"(넘어져 누움) | "rise"(일어나는 중, 무적)
+var held_age: float = 0.0
+var knock_safe_t: float = 0.0    ## 남은 다시 안 넘어지는 시간
+var stagger_safe_t: float = 0.0
+var last_hit: float = 0.0        ## 마지막으로 받은 피해(줄인 뒤 — 비틀거림 문턱을 잼)
+var stagger_n: int = 0
+var knock_n: int = 0
+var rise_roll_n: int = 0
+var _hurt_cfg: Dictionary = {}
 var _still_t: float = 0.0        ## 아무것도 안 하고 서 있은 시간(맞는 동안에도 흐름)
 var _approach_best: float = INF   ## 다가가는 동안 가장 가까웠던 틈
 var _approach_stall: float = 0.0   ## 그 뒤로 더 못 가까워진 시간
@@ -334,6 +347,7 @@ func _init(data: GameData) -> void:
 	growth.gear_cfg = data.balance.get("gear", {})
 	growth.tree_cfg = data.balance.get("passive", {})
 	_data = data
+	_hurt_cfg = (data.balance.get("player", {}) as Dictionary).get("hurt", {})
 	_after_block = data.kit().get("after_block", {})
 	_ember_area = data.kit().get("ember_area", {})
 	_ember_speed = data.kit().get("ember_speed", {})
@@ -458,6 +472,8 @@ func tick(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 		if float(free_t[k]) <= 0.0:
 			free_t.erase(k)
 	iframe_t = maxf(iframe_t - dt, 0.0)
+	knock_safe_t = maxf(knock_safe_t - dt, 0.0)
+	stagger_safe_t = maxf(stagger_safe_t - dt, 0.0)
 	run_age = 0.0 if vel.length_squared() > 1.0 else run_age + dt   # 앞 장면에 달렸나(석궁 표식 번짐·줄달음)
 	brace_t = maxf(brace_t - dt, 0.0)
 	undying_t = maxf(undying_t - dt, 0.0)
@@ -516,6 +532,8 @@ func tick(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 			_skill_buf = buffer
 			_skill_buf_key = k
 			press_age[k] = 0.0
+	if held_kind != "" and _tick_held(cmd, dt):
+		return
 	match act:
 		Act.DASH:
 			_tick_dash(dt, w)
@@ -1442,6 +1460,7 @@ func take_hit(amount: float) -> bool:
 			cheat_cd = float(cd.get("cd", 120.0))
 			cheat_n += 1
 	hit_taken_n += 1
+	last_hit = amount
 	hp -= amount
 	since_fight = 0.0
 	hurt_flash = 0.0
@@ -1453,6 +1472,77 @@ func take_hit(amount: float) -> bool:
 		vel = Vector2.ZERO
 		cur_speed = 0.0
 	return true
+
+
+## 맞은 뒤 몸이 묶이나(World가 맞은 다음에 부름, g1.3.390). rank = 친 적 등급, move·fx = 보스·네임드 기술 이름과 그 판정의 모양
+## (보통 공격·남는 장판은 ""). 넘어짐은 balance knock.moves(찍기·도약·돌진)의 fx slam·rush·cart 판정만 — 같은 기술의 고리·금은 안 넘어뜨림.
+## 돌려주는 것: "knock" | "stagger" | "".
+func hurt_react(rank: String, fx: String, from: Vector2, move := "") -> String:
+	if act == Act.DOWN or not alive:
+		return ""
+	var kn: Dictionary = _hurt_cfg.get("knock", {})
+	if bool(kn.get("on", false)) and rank in (kn.get("ranks", []) as Array) and move in (kn.get("moves", []) as Array) and fx in (kn.get("fx", []) as Array) \
+			and held_kind != "knock" and held_kind != "rise" and knock_safe_t <= 0.0:
+		_hold("knock", float(kn.get("time", 1.2)), from)
+		knock_safe_t = float(kn.get("time", 1.2)) + float(kn.get("again", 10.0))
+		knock_n += 1
+		var d := pos - from
+		push(d.normalized() if d.length_squared() > 1e-4 else Vector2.from_angle(facing + PI), float(kn.get("push", 1.2)))
+		return "knock"
+	var st: Dictionary = _hurt_cfg.get("stagger", {})
+	if bool(st.get("on", false)) and rank in (st.get("ranks", []) as Array) and last_hit >= hp_max * float(st.get("frac", 0.15)) \
+			and held_kind == "" and stagger_safe_t <= 0.0:
+		_hold("stagger", float(st.get("time", 0.4)), from)
+		stagger_safe_t = float(st.get("again", 2.0))
+		stagger_n += 1
+		return "stagger"
+	return ""
+
+
+## 하던 평타·기술을 끊고 묶음(넘어짐은 친 쪽을 보며 — 뒤로 넘어짐).
+func _hold(kind: String, t: float, from: Vector2) -> void:
+	if act == Act.ATTACK:
+		_end_attack()
+	elif act == Act.SKILL:
+		_end_skill()
+	elif act == Act.DASH:
+		act = Act.FREE
+	attack_target = -1
+	stop()
+	held_kind = kind
+	held_t = t
+	held_age = 0.0
+	var d := from - pos
+	if kind == "knock" and d.length_squared() > 1e-4:
+		facing = d.angle()
+
+
+## 묶인 동안: 움직이지 못함(떠밀림은 tick 앞에서 그대로). 누운 채 대시 = 구르며 일어남. 묶여 있으면 true.
+func _tick_held(cmd: PlayerCmd, dt: float) -> bool:
+	held_age += dt
+	held_t -= dt
+	vel = Vector2.ZERO
+	cur_speed = 0.0
+	var kn: Dictionary = _hurt_cfg.get("knock", {})
+	if held_kind == "knock" and _dash_buf > 0.0 and dash_cd_t <= 0.0 and held_age >= float(kn.get("roll_after", 0.25)):
+		held_kind = ""
+		held_t = 0.0
+		_dash_buf = 0.0
+		rise_roll_n += 1
+		_start_dash(cmd)
+		iframe_t = maxf(iframe_t, float(kn.get("rise_iframe", 1.0)))
+		return true
+	if held_t > 0.0:
+		return true
+	if held_kind == "knock":   # 다 누웠음 → 일어남(일어나는 동안 무적)
+		held_kind = "rise"
+		held_age = 0.0
+		held_t = float(kn.get("rise", 1.0))
+		iframe_t = maxf(iframe_t, held_t)
+		return true
+	held_kind = ""
+	held_t = 0.0
+	return false
 
 
 ## 패시브 나무가 줄이는 받는 피해(합, 끝은 take_hit에서 guard_cap): 둘러싸여도 · 물러서지 않기 · 버티는 자세.
@@ -1556,6 +1646,8 @@ func revive_at(p: Vector2) -> void:
 	refill_flask()
 	act = Act.FREE
 	down_t = 0.0
+	held_kind = ""
+	held_t = 0.0
 	iframe_t = 1.5
 	place(p)
 

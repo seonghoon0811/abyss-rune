@@ -3,7 +3,8 @@ extends SceneTree
 ## tests/human_mouse.gd로 진짜 마우스·키 이벤트를 넣는다(override_cmd 안 씀): 한 번에 한 곳을 딸깍, 키는 한 번에 하나, 줄 사이 0.15~0.6초.
 ## 그림에 손(커서)·누름 고리·누른 키가 함께 찍힌다. 결과 = <out>/NNNN.jpg + <out>.csv(손 기록) + <out>_feet.csv(발 기록).
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path game --rendering-driver opengl3 --fixed-fps 30 \
-##     --resolution 1280x720 -s res://tests/skill_film.gd -- --class=berserker --out=/tmp/sf_ber [--crop=380] [--zoom=0.6] [--gfx=2] [--solo] [--turns|--runs]
+##     --resolution 1280x720 -s res://tests/skill_film.gd -- --class=berserker --out=/tmp/sf_ber [--crop=380] [--zoom=0.6] [--gfx=2] [--solo] [--turns|--runs|--react]
+## --react(g1.3.390): 맞기 규칙을 켜고 걷는 중 정예의 큰 한 방(비틀거림) → 보스 찍기(넘어져 누웠다 일어남) → 보스 돌진(누운 채 대시로 구르며 일어남).
 ## 파수꾼: 무리 쪽을 한 번 눌러 걷다 Q 회오리(그 자리로 돌며 나아감) → 옆을 한 번 눌러 걸어 나옴 → 앞을 눌러 R 살별
 ## 길잡이: 무리 쪽을 한 번 눌러 E 역풍(쏘며 뒤로 뜀) → 옆을 한 번 눌러 걸음 → Q 돌개 → W 빛살
 
@@ -22,6 +23,7 @@ var _feet: FileAccess
 var _solo := false   ## 적 없이(맞는 불꽃·숫자에 몸이 가리지 않게 — 몸동작만 볼 때)
 var _turns := false  ## 제자리 돌기 차례(옆·뒤 적을 눌러 치기, 서 있다 뒤쪽 누르기) — 몸이 굳은 채 도는지 볼 때
 var _runs := false   ## 달리기 차례(멀리 눌러 달림 → 달리는 중 옆을 눌러 꺾음 → 서기 → 뒤로 달려 나감 → 또 꺾음 → 짧게) — 달리기·꺾기·멈춤·출발을 볼 때
+var _react := false
 
 
 func _init() -> void:
@@ -40,6 +42,8 @@ func _init() -> void:
 			_turns = true
 		elif arg == "--runs":
 			_runs = true
+		elif arg == "--react":
+			_react = true
 	DirAccess.make_dir_recursive_absolute(_out)
 	_run.call_deferred()
 
@@ -76,7 +80,19 @@ func _run() -> void:
 	var m := Mouse.new(_main, 7)
 	m.gap = Vector2(0.15, 0.6)
 	var steps: Array = [["wait", 0.5]]
-	if _runs:
+	var foe: Enemy = null
+	if _react:
+		var hc: Dictionary = pl._hurt_cfg.duplicate(true)
+		(hc["stagger"] as Dictionary)["on"] = true
+		(hc["knock"] as Dictionary)["on"] = true
+		pl._hurt_cfg = hc
+		foe = _world.add_enemy("husk", stand + ahead * 9.0 + side * 3.0)
+		foe.aggro = 0.0
+		foe.hp_max = 1.0e7
+		foe.hp = 1.0e7
+		steps += [_mv(ahead * 6.0), ["wait", 1.2], _mv(side * 3.0 + ahead * 1.0), ["wait", 3.2],
+			_mv(-ahead * 4.0), ["key", "dash"], ["wait", 2.4]]
+	elif _runs:
 		steps += [_mv(ahead * 7.0), ["wait", 0.55], _mv(side * 4.5 + ahead * 2.0), ["wait", 1.6], ["wait", 0.5],
 			_mv(-ahead * 6.0), ["wait", 0.5], _mv(-side * 4.0 - ahead * 1.0), ["wait", 1.6],
 			_mv(ahead * 2.5), ["wait", 1.2]]
@@ -109,8 +125,22 @@ func _run() -> void:
 		steps += [_mv(ahead * 3.0), ["key", "skill_q"], ["wait", 2.0]]
 	m.queue(steps)
 	var dt := 1.0 / 30.0
+	var fr := 0
 	while m.play(dt):
 		pl.rune = pl.rune_max   # 룬빛 모자람으로 기술이 안 나가지 않게(찍기만)
+		if foe != null:   # 맞기 규칙 보기: 정해진 때에 친 것으로(적 AI를 기다리지 않음)
+			fr += 1
+			var hit_at := pl.pos + Vector2.from_angle(pl.facing) * 2.0
+			if fr == 30:   # 걷는 중 정예의 큰 한 방 → 비틀거림
+				foe.rank = "elite"
+				pl.last_hit = pl.hp_max * 0.2
+				_world._hit_react(foe, "", hit_at)
+			elif fr == 100:   # 보스 내려찍기 → 넘어짐
+				foe.rank = "boss"
+				_world._hit_react(foe, "slam", hit_at, "smash")
+			elif fr == 205:   # 보스 돌진 → 넘어짐(10초 쉼은 보기 위해 풂) → 곧 대시로 구르며 일어남
+				pl.knock_safe_t = 0.0
+				_world._hit_react(foe, "rush", hit_at, "charge")
 		await _shot()
 	for i in 15:
 		m.play(dt)

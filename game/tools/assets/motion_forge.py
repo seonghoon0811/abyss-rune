@@ -143,8 +143,9 @@ def names() -> list[str]:
     return [a["name"] for a in base().j.get("animations", [])]
 
 
-def load(name: str) -> Clip:
-    g = base()
+def load(name: str, path: str = "") -> Clip:
+    """동작 하나. path = 다른 묶음(motion_bank.glb·life_moves.glb)에서 꺼낼 때."""
+    g = glb.GltfIn(path) if path else base()
     anim = next(a for a in g.j["animations"] if a["name"] == name)
     nodes = g.j["nodes"]
     chans = {}
@@ -152,7 +153,8 @@ def load(name: str) -> Clip:
     for ch in anim["channels"]:
         s = anim["samplers"][ch["sampler"]]
         t = g.accessor(s["input"]).astype(float)
-        v = g.accessor(s["output"]).astype(float)
+        v = g.accessor(s["output"])
+        v = v / 32767.0 if v.dtype == np.int16 else v.astype(float)   # 묶음 파일은 회전을 짧은 정수로 담는다
         if v.ndim == 1:
             v = v.reshape(len(t), -1)
         chans[(nodes[ch["target"]["node"]]["name"], ch["target"]["path"])] = (t, v)

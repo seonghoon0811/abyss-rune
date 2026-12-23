@@ -1599,7 +1599,7 @@ func _order(st: Dictionary, pl: Player, rng: Rng = null) -> Dictionary:
 		"from": pos,
 		"dmg": dmg * float(st.get("dmg", 1.0)), "r": float(st.get("r", 2.5)), "r0": float(st.get("r0", 0.0)),
 		"length": float(st.get("length", 4.0)), "width": float(st.get("width", 2.0)), "angle": float(st.get("angle", 120.0)),
-		"fx": str(st.get("fx", "slam")), "tempo": tempo,
+		"fx": str(st.get("fx", "slam")), "tempo": tempo, "move": str(move.get("id", "")),
 		"tell": str(st.get("tell", "")), "live": bool(st.get("live", false)), "at": float(st.get("at", 0.0)),
 		"tag": str(st.get("tag", "")), "harden": float(st.get("harden", 0.0))}
 	if st.has("toss"):
