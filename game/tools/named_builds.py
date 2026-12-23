@@ -74,6 +74,15 @@ BODIES = {
 }
 
 
+# 게임 거리에서 병사들 틈에 묻혀 보이지 않던 사람들(g1.3.545): 등급마다 병사보다 이만큼 크게 선다.
+# 처음부터 몸이 큰 종류(거구 brute, 태엽꾼 warden)와 짐승은 그대로.
+SIZE = {"minor": 1.4, "named": 1.48, "mid": 1.56}
+BIG = ("brute", "warden", "beast_alpha", "carrion_crow", "levy_chief", "levy_draw")
+# 위에서 내려다보면 등짐이 몸을 다 덮던 사람들: 등뼈를 가운데로 줄이는 배율
+PACK = {"logs": 0.62, "planks": 0.7, "bucket": 0.72, "horn": 0.74, "scales": 0.76, "scrap": 0.76, "plates": 0.86, "ledger": 0.76, "props": 0.8,
+        "millstone": 0.78, "crowpole": 0.8, "standard": 0.84, "yoke": 0.84, "candles": 0.84}
+
+
 def main():
     bal = json.loads(BAL.read_text())
     foes = bal["named"]["foes"]
@@ -87,6 +96,11 @@ def main():
         foes[k]["cap"] = cap
         if held:
             foes[k]["held"] = held
+    for f in foes.values():
+        if f["kind"] not in BIG:
+            f["scale"] = SIZE[f["tier"]]
+        if f.get("relic") in PACK:   # 냄비(pot)는 두 사람이 달리 져서 balance에서 따로
+            f["relic_fit"] = [0.0, 0.0, PACK[f["relic"]]]
     BAL.write_text(json.dumps(bal, ensure_ascii=False, indent=2) + ("\n" if BAL.read_text().endswith("\n") else ""))
     print(len(BUILDS), "명")
 

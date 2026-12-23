@@ -1034,6 +1034,10 @@ func add_headgear(what: String) -> void:
 		att.add_child(mi)
 
 
+var held_pole: Node3D      ## 손에 쥔 물건의 자루(+Y = 끝 쪽). 없으면 null
+var held_reach := 0.0      ## 쥔 데서 끝까지(m)
+
+
 ## 손에 쥔 물건(g1.3.405, named_kit.py nm_h_*): 자루가 오른손 뼈를 따라가고, 등불 장대면 등불이 끝에 매달려 흔들린다.
 func add_held(what: String) -> void:
 	var h := skeleton.find_bone("hand_r")
@@ -1051,10 +1055,12 @@ func add_held(what: String) -> void:
 	var pole := Node3D.new()
 	pole.transform = rest.affine_inverse() * Transform3D(Basis(Vector3.LEFT, Vector3.BACK, Vector3.UP), grip)
 	att.add_child(pole)
+	held_pole = pole
 	for m in RelicLook.dress(_relic_kit, "nm_h_" + what):
 		var mi := MeshInstance3D.new()
 		mi.mesh = m
 		pole.add_child(mi)
+		held_reach = maxf(held_reach, m.get_aabb().end.y)
 	if what == "lamppole":
 		var lamp := HangingLamp.new()
 		lamp.position = LAMP_HOOK

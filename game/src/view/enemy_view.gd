@@ -160,6 +160,7 @@ func _keep_bark_in(cam_basis: Basis) -> bool:
 ## 상태 알림(무력화·문짝이 박혔다, g1.3.231)
 var _note_t := 0.0
 var _drop_gate := false       ## 셋째 단계: 팔의 문짝을 내려놓음
+var _trail: WeaponTrail       ## 쥔 무기가 지나간 자국(이름 있는 적)
 var _relic_back := 0.0        ## 지닌 물건이 돌아올 때까지(초)
 const AURA_SHADER: Shader = preload("res://src/view/shaders/rank_aura.gdshader")
 const NOISE_TEX: Texture2D = preload("res://assets/fx/trail_noise.png")
@@ -254,6 +255,10 @@ func setup(e: Enemy, cfg: Dictionary, fx: CombatFx) -> void:
 		model.add_relic(str(cfg["relic"]), cfg.get("relic_fit", []))   # 네임드마다 지닌 물건(g1.3.210)
 	if str(cfg.get("held", "")) != "":
 		model.add_held(str(cfg["held"]))
+		if model.held_pole != null:
+			_trail = WeaponTrail.new()
+			add_child(_trail)
+			_trail.setup(model.held_pole, model.held_reach)
 	if str(cfg.get("cap", "")) != "":
 		model.add_headgear(str(cfg["cap"]))
 	if _fly > 0.0:
@@ -459,6 +464,8 @@ func _drive_anim(delta: float) -> void:
 	if _beastly and enemy.state != Enemy.State.DEAD:
 		_tick_tell(delta)
 	var e := enemy
+	if _trail != null:
+		_trail.tick(delta, e.state == Enemy.State.MOVE)
 	var st := int(e.state)
 	var entered := st != _last_state
 	_last_state = st
