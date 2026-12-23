@@ -4029,6 +4029,58 @@
    ],
    "r": 2.8,
    "name": "빼앗긴 수레"
+  },
+  {
+   "id": "p_foe_road1",
+   "type": "reward",
+   "reward": "pack",
+   "at": [
+    -164.0,
+    2.0
+   ],
+   "name": "",
+   "mobs": [
+    [
+     "hound",
+     ""
+    ],
+    [
+     "hound",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ]
+   ]
+  },
+  {
+   "id": "p_foe_road2",
+   "type": "reward",
+   "reward": "pack",
+   "at": [
+    -134.0,
+    -8.0
+   ],
+   "name": "",
+   "mobs": [
+    [
+     "hound",
+     ""
+    ],
+    [
+     "hound",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ],
+    [
+     "beast",
+     ""
+    ]
+   ]
   }
  ],
  "zones": [

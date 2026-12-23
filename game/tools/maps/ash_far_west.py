@@ -158,3 +158,10 @@ def foes(s):
                        ('p_foe_dark1', (-350, -4), [d, d, b]), ('p_foe_dark2', (-344, 20), [b, b, d]),
                        ('p_foe_hill1', (-268, 6), [h] * 5), ('p_foe_hill2', (-262, -14), [h] * 5), ('p_foe_hill3', (-254, 8), [h] * 5), ('p_foe_hill4', (-250, -10), [h] * 5), ('p_foe_hill5', (-246, 0), [h] * 5)):
         s.markers.append(dict(id=i, type='reward', reward='pack', at=[float(c[0]), float(c[1])], name='', mobs=mobs))
+
+
+def road_foes(m):
+    """수레를 끌고 가는 길의 밤짐승 7(언덕 망자와 70m, 야영지 서쪽 문과 60m 넘게 떨어뜨림). 꾸밈을 다 놓은 뒤에 더해야 길가 물건 자리가 바뀌지 않는다."""
+    b, d = ['beast', ''], ['hound', '']
+    for i, c, mobs in (('p_foe_road1', (-164, 2), [d, d, b]), ('p_foe_road2', (-134, -8), [d, d, b, b])):
+        m['markers'].append(dict(id=i, type='reward', reward='pack', at=[float(c[0]), float(c[1])], name='', mobs=mobs))

@@ -713,6 +713,7 @@ def _one(k):
     m = sheet(b, P, lay)
     if P.id == 'ash_10':
         ash_far_west.clear_view(m)
+        ash_far_west.road_foes(m)
         water.trod(m, ash_far_west.MARCH, 8.4)
     if P.id == 'ash_06':
         water.trod(m, [(1637.0, 59.0), (1655.0, 67.6)], 7.5)   # 초소 마당: 끌려온 사람과 수레가 길에서 셈판 앞으로 드나든 자국

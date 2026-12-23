@@ -61,7 +61,9 @@ func test_dead_and_beasts_keep_apart_and_far_from_fire() -> void:
 	for e in w.enemies:
 		(dead if e.faction == "" else beasts).append(e.pos)
 	eq(dead.size(), 35, "망자 서른다섯")
-	eq(beasts.size(), 6, "밤짐승 여섯")
+	eq(beasts.size(), 13, "밤짐승 열셋(등이 꺼진 길 여섯, 수레를 끌고 가는 길 일곱)")
+	for p in beasts:
+		check(p.distance_to(Vector2(-70, -4)) > 50.0, "야영지 서쪽 문 앞은 비었다(%s)" % p)
 	for p in dead:
 		check(p.distance_to(Vector2(-14, -12)) > 225.0, "망자는 야영지 불에서 225m 밖(%s)" % p)
 		check(p.distance_to(w.map.spawn) > 45.0, "시작 자리 곁에는 적이 없다")
