@@ -25,6 +25,8 @@ var _color_at := {}                 ## 물드는 자동 룬: 자동 룬 key → 
 var _cast_seen := -1                ## 마지막으로 본 Player.cast_n(기술을 쓴 순간 찾기)
 var skill_t := -99.0                ## 마지막으로 기술을 쓴 시각(World.time) — 물드는 자동 룬
 var skill_key: StringName = &""     ## 그 기술의 칸
+var _free_ready := 0.0              ## 멈추지 않는 칼(민첩 40 가): 다시 켜질 수 있는 시각(cd초)
+var arcs := 0                       ## 튄 치명타 수(시험·봇)
 
 
 func _init(world: World) -> void:
@@ -78,6 +80,9 @@ func on_kill(e: Enemy) -> void:
 	var g := _g()
 	var chain := g.tree_on("str.burst3")
 	_spree(g)   # 처치는 누가 했든 셈(12-23 기획서 스레드: 터짐 처치도 기세에 — 싸워서 낫기·이어 달리기도 같게, 시트 03 패시브_규칙 no_chain)
+	var kd := g.tree_node("agi.kill_dodge")
+	if not kd.is_empty():   # 이어 달리기(민첩 9 가): 처치마다 회피 대기 −cut초(한 번 차는 대기에서 max초까지) — 터짐 처치도 셈
+		w.player.dash_cut(float(kd.get("cut", 0.3)), float(kd.get("max", 1.5)))
 	if burst_tier() > 0 and (node_src == "" or (node_src == "burst" and chain)):
 		var mh := e.hp_max
 		if e.rank == "named" or e.rank == "boss":   # 네임드·보스가 터질 때는 그곳 보통 적 셋의 생명까지만
@@ -113,6 +118,8 @@ func normal_hp(e: Enemy) -> float:
 ## 지도를 바꿀 때: 늦게 터질 것·센 값을 비움.
 func reset() -> void:
 	_jump_at.clear()
+	_free_ready = 0.0
+	arcs = 0
 	_color_at.clear()
 	skill_t = -99.0
 	_q.clear()
@@ -253,14 +260,47 @@ func on_auto_hit(e: Enemy, key: StringName, amount: float) -> void:
 		w.events.push(&"tree_color", {"pos": at, "r": r, "elem": el, "hits": hits, "auto": key})
 
 
-## 큰 칸이 주는 자동 룬 피해 하나(치명·배수 없이 그 세기 그대로). 쓰러뜨렸으면 true.
-func _deal(o: Enemy, amt: float, from: Vector2, key: StringName, how: String) -> bool:
+## 치명타 하나가 났다(평타·기술·자동 룬 — 큰 칸이 만든 피해는 치명이 없어 여기 안 옴). amount = 그 치명타의 피해(치명 배 든 값).
+## 튀는 치명타(민첩 4 가 둘 · 28 가 셋): 맞은 적 둘레 r m의 가까운 n에게 amount × share — 튄 피해는 치명 없고 다시 안 튐.
+## 멈추지 않는 칼(민첩 40 가): 기술 치명타로 쓰러뜨리면 그 기술 대기를 풀고 window초 안 한 번은 룬빛 없이(맺음 빼고, 거저 쓴 기술은 안 켬, cd초에 한 번).
+func on_crit(e: Enemy, amount: float, src: String, key: StringName, died: bool) -> void:
+	if node_src != "" or amount <= 0.0:
+		return
+	var g := _g()
+	var a2 := g.tree_node("agi.arc2")
+	var a1 := g.tree_node("agi.arc1")
+	var an: Dictionary = a2 if not a2.is_empty() else a1
+	if not an.is_empty():
+		var skip := {e.id: true}
+		var pts: Array = [e.pos]
+		var r := float(an.get("r", 4.0))
+		for i in int(an.get("n", 2)):
+			var nx := w.near_enemy(e.pos, r, skip)
+			if nx == null:
+				break
+			skip[nx.id] = true
+			pts.append(nx.pos)
+			_deal(nx, amount * float(an.get("share", 0.7)), e.pos, key, "arc", src)
+		if pts.size() > 1:
+			arcs += pts.size() - 1
+			w.events.push(&"tree_arc", {"pts": pts, "src": src})
+	var fr := g.tree_node("agi.free_recast")
+	var p := w.player
+	if died and not fr.is_empty() and src == "skill" and key != &"ult" and p.skills.has(key) and w.time >= _free_ready \
+			and not (p.cast_free and key == p.skill_key):
+		_free_ready = w.time + float(fr.get("cd", 6.0))
+		p.free_recast(key, float(fr.get("window", 3.0)))
+		w.events.push(&"tree_free", {"key": key, "pos": p.pos, "window": float(fr.get("window", 3.0))})
+
+
+## 큰 칸이 주는 피해 하나(치명·배수 없이 그 세기 그대로). src = 셈에 넣을 자리(자동 룬이 만든 튐·물듦 = auto, 튀는 치명타 = 처음 친 것). 쓰러뜨렸으면 true.
+func _deal(o: Enemy, amt: float, from: Vector2, key: StringName, how: String, src := "auto") -> bool:
 	var dir := (o.pos - from).normalized() if o.pos.distance_squared_to(from) > 0.01 else Vector2.RIGHT
 	var died := o.take_hit(amt, dir, 0.1, 0.0, 0.0, w.time)
 	w.wake_pack(o)
-	w.dmg_by["auto"] = float(w.dmg_by.get("auto", 0.0)) + o.last_dmg
+	w.dmg_by[src] = float(w.dmg_by.get(src, 0.0)) + o.last_dmg
 	w.events.push(&"hit", {"id": o.id, "dmg": o.last_dmg, "block": o.last_blocked, "crit": false, "pos": o.pos, "dir": dir, "died": died,
-		"combo": 0, "skill": &"", "src": "auto", "auto": key, "tree": how})
+		"combo": 0, "skill": key if src == "skill" else &"", "src": src, "auto": key if src == "auto" else &"", "tree": how})
 	if died:
 		var prev := node_src
 		node_src = how

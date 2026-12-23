@@ -1203,6 +1203,8 @@ func _resolve_player_strike() -> void:
 		if died:
 			killed += 1
 			_on_kill(e, dir)
+		if is_crit and tree != null:
+			tree.on_crit(e, amount, "combo", &"", died)   # 튀는 치명타(민첩 4·28 가)
 	inter.strike(self, "cone", player.pos, player.swing_dir, Vector2.ZERO, Vector2.ZERO, rng_m + player.radius, half, 1)
 	combat.wall_struck(player.pos + player.swing_dir * rng_m * 0.5, rng_m * 0.5 + player.radius, &"combo")   # 천벽: 평타도 벽을 쏟음
 	combat.combo_echo(player.pos, player.swing_dir)   # 남은 거신의 팔(거신의 팔 a2): 평타마다 함께 휘두름
@@ -1301,6 +1303,8 @@ func hit_enemy(e: Enemy, mul: float, knock: float, dir: Vector2, src: String, ke
 		_on_kill(e, dir)
 	if src == "auto" and tree != null:
 		tree.on_auto_hit(e, key, amount)
+	if is_crit and tree != null:
+		tree.on_crit(e, amount, src, key, died)   # 튀는 치명타·멈추지 않는 칼(민첩 4·28·40 가)
 	if is_crit and src != "auto":
 		_crit_chain(e)
 	if src == "skill":
@@ -3093,6 +3097,8 @@ func strike_area(p: Dictionary, origin: Vector2, dir: Vector2, src: String, key:
 				if p.get("kill_split") is Dictionary:
 					_kill_split(p["kill_split"], e.pos, hdir, key)
 			_on_kill(e, hdir)
+		if is_crit and tree != null:
+			tree.on_crit(e, amount, src, key, died)
 		if is_crit and src != "auto":
 			_crit_chain(e)
 		if src == "auto" and tree != null:
@@ -3502,6 +3508,8 @@ func _auto_hit(e: Enemy, mul: float, knock: float, dir: Vector2, key: StringName
 		_on_kill(e, dir)
 	if tree != null:
 		tree.on_auto_hit(e, key, amount)   # 더 튀는·물드는 자동 룬(지능 4·18 가)
+		if is_crit:
+			tree.on_crit(e, amount, "auto", key, died)
 
 
 ## 깨워 둘 적 고르기: 가까운 적 + 쉬는 중이 아닌 적(쫓기·돌아가기·쓰러짐은 멀어도 끝까지 계산).

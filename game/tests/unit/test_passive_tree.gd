@@ -487,3 +487,125 @@ func test_third_twice() -> void:
 	eq(twins, 1, "네 번 써서(맺음 하나 포함) 한 번만")
 	check(echo_hits >= 1, "둘째 판정이 적을 맞힘")
 	World.release_made()
+
+
+# ------------------------------------------------------------------ 민첩 가 다섯(g1.3.371)
+
+func _dash_once(w: World) -> bool:
+	var n0 := w.player.dash_n
+	var c := PlayerCmd.new()
+	c.cursor = w.player.pos + Vector2(-6, 0)
+	c.presses[&"dash"] = true
+	w.step(c)
+	var ok := w.player.dash_n > n0
+	_step(w, 0.5)   # 대시가 끝나기까지
+	return ok
+
+
+## 튀는 치명타(민첩 4 가): 치명 +10%p, 치명타가 4m 안 가까운 둘에게 70%(튄 피해는 치명 없고 다시 안 튐). 28 가 = 셋.
+func test_arc_crit() -> void:
+	for tree: String in ["agi=4:a", "agi=28:aaaa", "agi=28:baba"]:
+		var w := _world()
+		_lv(w, 30, tree)
+		var crit0 := w.player.crit
+		_step(w, 0.05)
+		var at := w.player.pos + Vector2(3, 0)
+		var e := _dummy(w, at)
+		var ns: Array[Enemy] = []
+		for k in 4:
+			ns.append(_dummy(w, at + Vector2.from_angle(TAU * k / 4.0) * (1.5 + 0.3 * k)))
+		var far := _dummy(w, at + Vector2(0, 7))
+		_step(w, 0.05)
+		w.player.crit = 1.0
+		w.hit_enemy(e, 1.0, 0.0, Vector2.RIGHT, "skill", &"skill_q")
+		var evs: Array[Dictionary] = w.events.drain()
+		var arcs := evs.filter(func(ev: Dictionary) -> bool: return ev.get("kind") == &"hit" and str(ev.get("tree", "")) == "arc")
+		var want := 2 if tree == "agi=4:a" else 3
+		eq(arcs.size(), want, "%s: %d에게 튐(튄 피해는 다시 안 튐)" % [tree, want])
+		check(far.hp == far.hp_max, "%s: 7m는 안 맞음" % tree)
+		var main_dmg := e.hp_max - e.hp
+		if not arcs.is_empty():
+			near(float(arcs[0]["dmg"]), main_dmg * 0.7, main_dmg * 0.01, "%s: 치명타 피해의 70%%" % tree)
+			check(not bool(arcs[0]["crit"]), "%s: 튄 피해는 치명 없음" % tree)
+		var w0 := _world()
+		_lv(w0, 30, "")
+		var c_none := w0.player.crit
+		if tree == "agi=4:a":
+			near(crit0 - c_none, 0.1 + 4 * 0.003, 0.0001, "치명 +10%p(+ 민첩 4점 몫)")
+		elif tree == "agi=28:baba":
+			near(crit0 - c_none, 28 * 0.003, 0.0001, "4점에서 「가벼운 발」을 골랐으면 치명 +10%p는 없음(튐만 28점에서 셋)")
+		World.release_made()
+
+
+## 이어 달리기(민첩 9 가): 처치마다 회피 대기 −0.3초, 한 번 차는 대기에서 1.5초까지 — 터짐 처치도 셈.
+func test_kill_dodge() -> void:
+	var w := _world()
+	_lv(w, 12, "agi=9:aa")
+	_step(w, 0.05)
+	check(_dash_once(w), "회피")
+	var cd0 := w.player.dash_cd_t
+	var e := _dummy(w, w.player.pos + Vector2(3, 0), 10.0)
+	_kill(w, e)
+	near(cd0 - w.player.dash_cd_t, 0.3, 0.02, "처치 하나 = 0.3초")
+	w.tree.node_src = "burst"
+	var b := _dummy(w, w.player.pos + Vector2(4, 0), 10.0)
+	_kill(w, b)
+	w.tree.node_src = ""
+	near(cd0 - w.player.dash_cd_t, 0.6, 0.02, "터짐으로 쓰러진 것도 셈")
+	for i in 10:
+		_kill(w, _dummy(w, w.player.pos + Vector2(3, float(i) * 0.3), 10.0))
+	near(cd0 - w.player.dash_cd_t, 1.5, 0.05, "한 번 차는 대기에서 1.5초까지")
+	World.release_made()
+
+
+## 두 번째 회피(민첩 18 가): 회피를 둘까지 모아 둠, 대기는 하나씩 참.
+func test_dodge2() -> void:
+	var w := _world()
+	_lv(w, 20, "agi=18:aaa")
+	_step(w, 2.0)
+	var cd := w.player.dash_cd_full()
+	eq(w.player.dash_stock(), 2, "처음엔 둘")
+	check(_dash_once(w), "첫 회피")
+	check(_dash_once(w), "곧바로 둘째 회피")
+	check(not _dash_once(w), "셋째는 못 함")
+	_step(w, cd - 0.9)
+	eq(w.player.dash_stock(), 1, "한 번 대기 뒤 하나")
+	_step(w, cd)
+	eq(w.player.dash_stock(), 2, "두 번 대기 뒤 둘(하나씩 참)")
+	var w2 := _world()
+	_lv(w2, 20, "")
+	_step(w2, 0.05)
+	check(_dash_once(w2), "칸 없음: 회피")
+	check(not _dash_once(w2), "칸 없음: 곧바로 둘째는 못 함")
+	World.release_made()
+
+
+## 멈추지 않는 칼(민첩 40 가): 기술 치명타로 쓰러뜨리면 그 기술 대기가 풀리고 3초 안 한 번은 룬빛 없이 — 맺음 빼고, 거저 쓴 기술은 안 켬, 6초에 한 번.
+func test_free_recast() -> void:
+	var w := _world()
+	_lv(w, 45, "agi=40:aaaaa")
+	_step(w, 0.05)
+	var e := _dummy(w, w.player.pos + Vector2(2, 0), 5.0)
+	_step(w, 0.05)
+	w.player.crit = 1.0
+	w.player.rune = w.player.rune_max
+	var c := PlayerCmd.new()
+	c.cursor = e.pos
+	c.presses[&"skill_w"] = true
+	w.step(c)
+	var evs := _step(w, 1.2)
+	eq(_of(evs, &"tree_free").size(), 1, "치명타 처치 → 켜짐")
+	near(float(w.player.skill_cd[&"skill_w"]), 0.0, 0.001, "대기 풀림")
+	check(w.player.free_t.has(&"skill_w"), "룬빛 없이 한 번")
+	w.player.rune = 0.0
+	var e2 := _dummy(w, w.player.pos + Vector2(2, 0), 5.0)
+	_step(w, 0.05)
+	var c2 := PlayerCmd.new()
+	c2.cursor = e2.pos
+	c2.presses[&"skill_w"] = true
+	w.step(c2)
+	check(w.player.act == Player.Act.SKILL and w.player.cast_free, "룬빛 0에서도 씀(거저)")
+	var evs2 := _step(w, 1.2)
+	check(e2.hp <= 0.0 or e2.state == Enemy.State.DEAD, "거저 쓴 기술도 맞힘")
+	eq(_of(evs2, &"tree_free").size(), 0, "거저 쓴 기술은 다시 안 켬")
+	World.release_made()

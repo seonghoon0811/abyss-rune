@@ -198,6 +198,11 @@ var variety_t: float = 0.0           ## 다음 기술까지 남은 이음 시간
 var _variety_last: StringName = &""
 var twin_count := 0                  ## 세 번째는 두 번(지능 40 가): 맺음 기술을 뺀 기술 쓴 수
 var twin_now := false                ## 이번 기술이 두 번 나가는가(World가 판정마다 늦은 한 번을 더 검)
+var dash_spare := 0                  ## 두 번째 회피(민첩 18 가): 지금 회피 말고 모아 둔 회피 수(0 ~ n−1)
+var _dash_refill := 0.0              ## 모아 둘 회피가 차기까지 남은 초(지금 회피가 준비된 뒤에만 흐름 — 대기는 하나씩 참)
+var _dash_cut_sum := 0.0             ## 이어 달리기(민첩 9 가): 지금 차는 대기에서 이미 줄인 초
+var free_t := {}                     ## 멈추지 않는 칼(민첩 40 가): 칸 → 룬빛 없이 쓸 수 있는 남은 초
+var cast_free := false               ## 이번 기술을 룬빛 없이 썼나(그 기술은 멈추지 않는 칼을 다시 안 켬)
 const TRIG_EPS := 1e-6   ## 판정 시각 견줌 여유(g1.3.347 — 1/60초 눈금 오차로 0.25초 판정이 빠지던 것)
 ## 쌍석궁(12-23): run_age = 마지막으로 달린(빠르기 1m/s 넘게 움직인) 뒤 지난 초 — 달리며 맞히면 표식이 번짐(kits.hx.mark_spread) ·
 ## 바람이 자람(줄달음). wind_blink = 줄달음 셋째 단계 동안 회피가 짧은 번개 이동. press_age = 칸마다 마지막으로 누른 뒤 지난 초
@@ -434,6 +439,11 @@ func tick(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 	buff_t = maxf(buff_t - dt, 0.0)
 	_skill_buf -= dt
 	dash_cd_t = maxf(dash_cd_t - dt, 0.0)
+	_tick_dash_spare(dt)
+	for k: StringName in free_t.keys():
+		free_t[k] = float(free_t[k]) - dt
+		if float(free_t[k]) <= 0.0:
+			free_t.erase(k)
 	iframe_t = maxf(iframe_t - dt, 0.0)
 	run_age = 0.0 if vel.length_squared() > 1.0 else run_age + dt   # 앞 장면에 달렸나(석궁 표식 번짐·줄달음)
 	brace_t = maxf(brace_t - dt, 0.0)
@@ -693,7 +703,19 @@ func _start_dash(cmd: PlayerCmd) -> void:
 	dash_dir = d.normalized() if d.length_squared() > 0.04 else Vector2.from_angle(facing)
 	act = Act.DASH
 	act_t = 0.0
-	dash_cd_t = dash_cd * maxf(1.0 - growth.gear("dash_cd") + growth.tree_stat("dash_cd"), 0.5)   # 장비 「가벼움」 · 민첩 길(1점마다 −0.4%)
+	if dash_spare > 0:   # 두 번째 회피: 모아 둔 것을 먼저 씀(지금 회피는 그대로 준비) — 비었던 칸이 이제 참
+		dash_spare -= 1
+		if _dash_refill <= 0.0:
+			_dash_refill = dash_cd_full()
+			_dash_cut_sum = 0.0
+	elif _dash_refill > 0.0:   # 모아 둘 회피가 차던 중이면 그 남은 몫이 지금 회피의 대기(한 시계처럼), 다음 칸은 처음부터
+		dash_cd_t = _dash_refill
+		_dash_refill = dash_cd_full()
+	else:
+		dash_cd_t = dash_cd_full()
+		_dash_cut_sum = 0.0
+		if dash_max() > 1:
+			_dash_refill = dash_cd_full()
 	iframe_t = dash_iframe
 	_dash_buf = -1.0
 	if growth.gear("after_dash_dmg") > 0.0:
@@ -706,6 +728,61 @@ func _start_dash(cmd: PlayerCmd) -> void:
 	_dash_is_blink = dash_blink or wind_blink   # 줄달음 셋째 단계: 회피가 짧은 번개 이동
 	if _dash_is_blink:
 		_blink(dash_dir, minf(dash_dist, maxf(d.length(), 1.5)))
+
+
+## 회피 한 번의 대기: 장비 「가벼움」 · 민첩 길(1점마다 −0.4%), 끝 50%.
+func dash_cd_full() -> float:
+	return dash_cd * maxf(1.0 - growth.gear("dash_cd") + growth.tree_stat("dash_cd"), 0.5)
+
+
+## 모아 둘 수 있는 회피 수(두 번째 회피 = 2).
+func dash_max() -> int:
+	return maxi(int(growth.tree_node("agi.dodge2").get("n", 1)), 1)
+
+
+## 모아 둔 회피 = 지금 회피(dash_cd_t가 0) + dash_spare.
+func dash_stock() -> int:
+	return (1 if dash_cd_t <= 0.0 else 0) + dash_spare
+
+
+func _tick_dash_spare(dt: float) -> void:
+	var mx := dash_max()
+	if mx <= 1:
+		dash_spare = 0
+		_dash_refill = 0.0
+		return
+	if dash_spare >= mx - 1 or dash_cd_t > 0.0:   # 꽉 찼거나 지금 회피가 먼저 차는 중(대기는 하나씩)
+		return
+	if _dash_refill <= 0.0:   # 차는 중인 것이 없는데 모자람 = 칸을 막 얻음(또는 판 처음) → 바로 채움
+		dash_spare = mx - 1
+		return
+	_dash_refill -= dt
+	if _dash_refill <= 0.0:
+		dash_spare += 1
+		_dash_cut_sum = 0.0
+		_dash_refill = dash_cd_full() if dash_spare < mx - 1 else 0.0
+
+
+## 이어 달리기(민첩 9 가): 지금 차는 회피 대기를 c초 줄임 — 한 번 차는 대기에서 모두 mx초까지.
+func dash_cut(c: float, mx: float) -> void:
+	var left := maxf(mx - _dash_cut_sum, 0.0)
+	var v := minf(c, left)
+	if v <= 0.0:
+		return
+	if dash_cd_t > 0.0:
+		var used := minf(v, dash_cd_t)
+		dash_cd_t -= used
+		_dash_cut_sum += used
+	elif _dash_refill > 0.0 and dash_spare < dash_max() - 1:
+		var used2 := minf(v, _dash_refill)
+		_dash_refill -= used2
+		_dash_cut_sum += used2
+
+
+## 멈추지 않는 칼(민첩 40 가): 그 기술 대기를 풀고 window초 안 한 번은 룬빛 없이.
+func free_recast(k: StringName, window: float) -> void:
+	skill_cd[k] = 0.0
+	free_t[k] = window
 
 
 ## 점멸(마법사): 앞으로 dist m 안에서 곧게 닿는 가장 먼 걸을 수 있는 자리로 순간이동(벽 너머로는 안 넘음).
@@ -801,7 +878,7 @@ func _skill_ready(k: StringName) -> bool:
 	if not skill_usable(k):
 		return false
 	var def: Dictionary = skills[k]
-	return float(skill_cd[k]) <= 0.0 and (recast_ready(k) or rune >= float(def.get("cost", 0.0)))
+	return float(skill_cd[k]) <= 0.0 and (recast_ready(k) or free_t.has(k) or rune >= float(def.get("cost", 0.0)))
 
 
 ## 다시 쓰기 창 닫기: 재사용 대기를 건다(남은 다시 쓰기는 버림).
@@ -867,7 +944,8 @@ func _try_skill(cmd: PlayerCmd) -> bool:
 	if float(skill_cd[k]) > 0.0:
 		return false
 	var again := int(recast_n.get(k, 0)) > 0 and float(recast_t.get(k, 0.0)) > 0.0   # 다시 쓰기(룬빛 안 씀)
-	var cost := 0.0 if again else float(def.get("cost", 0.0))
+	var free := not again and free_t.has(k) and k != &"ult"   # 멈추지 않는 칼: 룬빛 없이 한 번
+	var cost := 0.0 if again or free else float(def.get("cost", 0.0))
 	if rune < cost:
 		skill_fail = k
 		skill_fail_n += 1
@@ -875,6 +953,9 @@ func _try_skill(cmd: PlayerCmd) -> bool:
 		return false
 	rune -= cost
 	rune_spent += cost
+	cast_free = free
+	if free:
+		free_t.erase(k)
 	if k == &"ult" and not again:
 		ult_n += 1
 	var cut := growth.oath("cd") + growth.gear("cd") + (growth.oath("ult_cd") if k == &"ult" else 0.0)
