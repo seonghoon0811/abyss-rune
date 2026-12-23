@@ -5,6 +5,8 @@ extends SceneTree
 ## (한 대의 아픔을 재려는 것 — 맞을 때마다 생명을 채워 싸움이 끊기지 않게 하고, 잃은 생명을 따로 더한다).
 ##   godot --headless --path game -s res://tests/balance_arena.gd -- --class=berserker [--levels=1,5,10] [--seeds=3]
 ##        [--gear=0(맨몸)] [--no-skill] [--set=spawn.boss_hp=20] [--only=pack,boss] [--dlv=5(적이 이만큼 높음)] [--out=파일]
+##        [--tree=str=9:aa,int=4(패시브 나무: 길=점수:고른 쪽 a|b, 빈 칸은 a)] [--pack=13(무리를 망자 N마리로, 나를 둘러 6+0.12N m 안에 흩음)]
+##   무리 결과: k1 = 첫 타 뒤 1초 안에 쓰러진 수, t90 = 90%가 쓰러지기까지 초, bursts = 패시브 터짐 수.
 ## 진화·전직·공명 세트처럼 아직 게임에 없거나 고르기에 따라 갈리는 힘은 넣지 않는다.
 
 const FIGHTS := {
@@ -28,6 +30,8 @@ var _dlv := 0
 var _only: PackedStringArray = []
 var _sets: PackedStringArray = []
 var _out := ""
+var _pack := 0
+static var tree_text := ""   ## 패시브 나무(Growth.tree_set_text 꼴) — boss_bot도 dress로 함께 씀
 
 
 func _initialize() -> void:
@@ -44,6 +48,8 @@ func _initialize() -> void:
 			"only": _only = v.split(",")
 			"set": _sets.append(v)
 			"out": _out = v
+			"tree": tree_text = v
+			"pack": _pack = v.to_int()
 	var base := GameData.load_default()
 	var bal := base.balance.duplicate(true)
 	for st in _sets:
@@ -132,6 +138,8 @@ static func dress(w: World, lv: int, gear := true, picks := 6, low := false) -> 
 				Gear.pour(cfg, best, int(al[0]) if not al.is_empty() else -1, "ember", rng, {})
 			g.equip[key] = best
 		g._recount_gear()
+	if tree_text != "":
+		g.tree_set_text(tree_text)
 	pl.rebuild_skills()
 	pl.refresh_stats(true)
 
@@ -144,10 +152,21 @@ func _fight(bal: Dictionary, input: Dictionary, lv: int, id: String, seed_value:
 	var pl := w.player
 	pl.rune = float(bal["player"].get("rune_start", 50.0))
 	var foes: Array[Enemy] = []
-	var n := (FIGHTS[id] as Array).size()
+	var fight: Array = FIGHTS[id]
+	var spots: Array[Vector2] = []
+	if id == "pack" and _pack > 0:   # 기획서·시트 스레드 셈(sim2.py)과 같은 자리: 나를 둘러 1.5 ~ 6+0.12N m에 흩음
+		fight = []
+		var rr := Rng.new(seed_value * 7 + 1)
+		var big := 6.0 + 0.12 * float(_pack)
+		while spots.size() < _pack:
+			var q := Vector2(rr.range_f(-big, big), rr.range_f(-big, big))
+			if q.length() > 1.5 and q.length() < big:
+				spots.append(pl.pos + q)
+				fight.append(["husk", ""])
+	var n := fight.size()
 	for i in n:
-		var m: Array = FIGHTS[id][i]
-		var e := w.add_enemy(str(m[0]), pl.pos + Vector2(6.0 + 0.9 * float(i % 3), (float(i) - float(n - 1) * 0.5) * 0.9))
+		var m: Array = fight[i]
+		var e := w.add_enemy(str(m[0]), spots[i] if not spots.is_empty() else pl.pos + Vector2(6.0 + 0.9 * float(i % 3), (float(i) - float(n - 1) * 0.5) * 0.9))
 		e.apply_rank(str(m[1]), data.section("spawn"), "")
 		var g := pl.growth.cfg
 		var el := lv + _dlv
@@ -166,6 +185,7 @@ func _fight(bal: Dictionary, input: Dictionary, lv: int, id: String, seed_value:
 	var skill_t := 0.0
 	var groggy := 0
 	var groggy_s := 0.0
+	var deaths: Array[float] = []
 	while w.time < LIMIT:
 		cmd.clear_presses()
 		cmd.attack_pressed = false
@@ -208,12 +228,16 @@ func _fight(bal: Dictionary, input: Dictionary, lv: int, id: String, seed_value:
 				t0 = w.time
 			elif ev["kind"] == &"enemy_died":
 				t_end = w.time
+				deaths.append(w.time - t0)
 			elif ev["kind"] == &"boss_groggy":
 				groggy += 1
 				groggy_s += float(ev["time"])
 	var sec := maxf(t_end - t0, 0.05) if t_end > 0.0 and t0 >= 0.0 else LIMIT
 	hurts.sort()
-	return {"sec": sec, "dps": hp_all / sec, "hp": hp_all, "hit": hurts[hurts.size() / 2] if not hurts.is_empty() else 0.0,
+	deaths.sort()
+	var k1 := deaths.filter(func(x: float) -> bool: return x <= 1.0).size()
+	var n90 := maxi(int(float(n) * 0.9) - 1, 0)
+	return {"k1": k1, "t90": deaths[n90] if deaths.size() > n90 else LIMIT, "bursts": w.tree.bursts, "sec": sec, "dps": hp_all / sec, "hp": hp_all, "hit": hurts[hurts.size() / 2] if not hurts.is_empty() else 0.0,
 		"hit_max": hurts[hurts.size() - 1] if not hurts.is_empty() else 0.0, "hits": hurts.size(),
 		"lost": hurts.reduce(func(a: float, b: float) -> float: return a + b, 0.0), "casts": casts,
 		"skill_share": skill_t / sec, "groggy": groggy, "groggy_share": groggy_s / sec, "timeout": 1 if sec >= LIMIT else 0}

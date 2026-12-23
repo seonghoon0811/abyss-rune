@@ -148,6 +148,7 @@ var stash: Array:
 			vault = Vault.new((data.balance.get("gear", {}) as Dictionary).get("vault", {}))
 		return vault.items()
 var uniq: UniqueProcs                 ## 고대 유물 고유 룬의 기술 밖 효과(g1.3.222)
+var tree: PassiveTree                 ## 패시브 나무가 싸움에서 하는 일(12-23 — 피해 자리·터지는 적·휩쓰는 기세)
 var loot := Loot.new()                ## 바닥에 떨어진 장비(g1.3.186)
 
 
@@ -167,6 +168,7 @@ static func release_made() -> void:
 			old.quests = null
 			old.rules = null
 			old.uniq = null
+			old.tree = null
 	_made.clear()
 
 
@@ -189,6 +191,7 @@ func _init(game_data: GameData, seed_value: int, map_id: String = "") -> void:
 	turns = RuneTurns.new(data.section("turns"))
 	kindle = Kindle.new(data.section("kindle"))
 	uniq = UniqueProcs.new(self)
+	tree = PassiveTree.new(self)
 	spawn_enabled = spawn_default
 	auto_on = auto_default
 	load_map(map_id if map_id != "" else data.str_of("world.start_map"))
@@ -324,6 +327,7 @@ func step(cmd: PlayerCmd) -> void:
 			player.skill_strike = j
 			_resolve_skill_strike()
 	_tick_pending()
+	tree.tick(dt)
 	combat.tick(dt)
 	_tick_burns()
 	_tick_auto()
@@ -538,6 +542,8 @@ func load_map(map_id: String, arrive := Vector2.INF) -> void:
 	_enemy_walls.clear()
 	waves.clear()
 	combat.clear()
+	if tree != null:
+		tree.reset()
 	_blade_hit.clear()
 	_gap_hit.clear()
 	recall_t = -1.0
@@ -1519,7 +1525,7 @@ func out_k(e: Enemy, src: String, key: StringName) -> float:
 		k *= 1.0 + g.gear("crowd_dmg")
 	if player.riposte_t > 0.0:
 		k *= 1.0 + g.gear("after_dash_dmg")
-	return k
+	return k * tree.dmg_k(e)   # 패시브 나무: 힘 길 + 피해 큰 칸을 한데 더한 뒤 한 번
 
 
 const CROWD_N := 6
@@ -1581,6 +1587,7 @@ func _on_kill(e: Enemy, dir: Vector2, depth := 0) -> void:
 			if z["key"] == player.trance_key and str(z["kind"]) == "trance":
 				z["left"] = float(z["left"]) + add
 	mods.on_death(e)
+	tree.on_kill(e)
 	turns.on_kill(e, self, depth)
 	kindle.on_kill(e, self)
 	var lit := player.on_kill(e.rank)

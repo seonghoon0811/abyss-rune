@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.360",
+  "version": "g1.3.361",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -56055,5 +56055,529 @@
       5
     ],
     "win_shards": 15
+  },
+  "passive": {
+    "_note": "패시브 나무(12-23 성훈 님 카드 「A 패시브 나무 하나」, 시트 03 패시브_나무·패시브_규칙 → tools/growth/passive_import.py). 패시브 점 = (레벨 − 1) × pts_lv, 한 길 끝 path_cap. 길마다 1점 몫(paths), 큰 칸은 길 점수가 steps에 닿으면 가(a)·나(b) 가운데 하나를 고름. 점수는 무기 넷이 함께, 찍은 모양은 무기마다 따로(Growth.tree). 나무 피해 %는 무기 숙련 자리에서 더한 뒤 한 번 곱함(Player.dmg_mul). 큰 칸이 만든 피해(터짐·튄 치명타·땅울림)는 다른 큰 칸을 켜지 않음(연쇄 폭발만 예외). 기술 점은 따로 skill_pts_max까지. 규칙 = src/sim/passive_tree.gd.",
+    "pts_lv": 1,
+    "path_cap": 40,
+    "steps": [
+      4,
+      9,
+      18,
+      28,
+      40
+    ],
+    "skill_pts_max": 49,
+    "save2_lv": 75,
+    "burst_fx": 12,
+    "burst_fx_t": 0.6,
+    "chain_gap": 0.08,
+    "chain_per_s": 40,
+    "heavy_cap_n": 3,
+    "heavy_take": 0.5,
+    "crowd_every": 0.25,
+    "area_cap": 0.6,
+    "speed_cap": 0.5,
+    "paths": {
+      "str": {
+        "name": "힘",
+        "motto": "크게 쓸어버린다",
+        "dmg": 0.005
+      },
+      "agi": {
+        "name": "민첩",
+        "motto": "빠르게 이어 친다",
+        "crit": 0.003,
+        "dash_cd": -0.004
+      },
+      "int": {
+        "name": "지능",
+        "motto": "기술을 크고 자주 쓴다",
+        "area": 0.005,
+        "rune": 1
+      },
+      "vit": {
+        "name": "체력",
+        "motto": "버티며 밀고 들어간다",
+        "hp": 0.01
+      }
+    },
+    "nodes": {
+      "str.burst1": {
+        "path": "str",
+        "at": 4,
+        "side": "a",
+        "pair": "str.wide_last",
+        "name": "터지는 적",
+        "text": "쓰러뜨린 적이 터져 둘레의 적을 친다",
+        "note": "터져 죽은 적은 다시 터지지 않음(40점 「연쇄 폭발」이 풀어 줌). 네임드·보스는 받는 몫 절반. 네임드·보스가 터질 때는 그 곳 보통 적 셋의 생명까지만",
+        "r": 3.0,
+        "share": 1.0
+      },
+      "str.wide_last": {
+        "path": "str",
+        "at": 4,
+        "side": "b",
+        "pair": "str.burst1",
+        "name": "넓은 마무리",
+        "text": "평타 마지막 타가 40% 넓어진다",
+        "note": "시트 10의 넓이 끝 +60%에 함께 셈",
+        "wide": 0.4,
+        "cls": {
+          "berserker": "휘두르는 각과 거리",
+          "hunter": "꿰뚫는 줄의 굵기와 터짐",
+          "mage": "솟는 빛의 반지름"
+        }
+      },
+      "str.crowd": {
+        "path": "str",
+        "at": 9,
+        "side": "a",
+        "pair": "str.broken",
+        "name": "몰아 베기",
+        "text": "적이 여섯 넘게 몰리면 피해가 15% 오른다",
+        "note": "마릿수는 0.25초마다 셈. 쓰러진 적은 안 셈",
+        "dmg": 0.15,
+        "n": 6,
+        "r": 5,
+        "cls": {
+          "hunter": "센 둘레를 내가 아니라 맞은 적에서 잼",
+          "mage": "센 둘레를 내가 아니라 맞은 적에서 잼"
+        }
+      },
+      "str.broken": {
+        "path": "str",
+        "at": 9,
+        "side": "b",
+        "pair": "str.crowd",
+        "name": "빈틈 노리기",
+        "text": "무너진 적에게 주는 피해가 25% 오른다",
+        "note": "무력화가 다 차서 멈춘 적에게만",
+        "dmg": 0.25
+      },
+      "str.burst2": {
+        "path": "str",
+        "at": 18,
+        "side": "a",
+        "pair": "str.big_game",
+        "name": "큰 폭발",
+        "text": "터지는 넓이와 피해가 한 단계 커진다",
+        "note": "터짐의 단 = 고른 터짐 칸(4·18·40점)의 수. 4점에서 다른 것을 골랐으면 여기서 첫 단이 켜짐",
+        "r": 3.5,
+        "share": 1.2
+      },
+      "str.big_game": {
+        "path": "str",
+        "at": 18,
+        "side": "b",
+        "pair": "str.burst2",
+        "name": "큰 적 사냥",
+        "text": "정예와 보스에게 주는 피해가 12% 오른다",
+        "note": "정예·네임드·보스",
+        "dmg": 0.12
+      },
+      "str.spree": {
+        "path": "str",
+        "at": 28,
+        "side": "a",
+        "pair": "str.aftershock",
+        "name": "휩쓰는 기세",
+        "text": "1초 안에 열 마리를 잡으면 3초 동안 공격이 20% 빨라진다",
+        "note": "켜진 동안 또 채우면 시간만 다시 3초. 공격 빠르기 끝 +50%에 함께 셈",
+        "n": 10,
+        "speed": 0.2,
+        "t": 3
+      },
+      "str.aftershock": {
+        "path": "str",
+        "at": 28,
+        "side": "b",
+        "pair": "str.spree",
+        "name": "땅울림",
+        "text": "큰 기술 뒤에 그 자리의 땅이 한 번 더 울린다",
+        "note": "치명 없음. 땅울림은 다른 칸을 부르지 않음",
+        "r": 3.5,
+        "share": 0.15,
+        "cost": 24,
+        "cls": {
+          "berserker": "기술이 끝난 내 자리",
+          "hunter": "기술이 마지막으로 맞은 자리",
+          "mage": "기술이 마지막으로 맞은 자리"
+        }
+      },
+      "str.burst3": {
+        "path": "str",
+        "at": 40,
+        "side": "a",
+        "pair": "str.echo_last",
+        "name": "연쇄 폭발",
+        "text": "터져 죽은 적도 다시 터진다",
+        "note": "다음 터짐까지 0.08초. 한 번 시작한 연쇄는 1초에 마흔 번까지. 빛과 소리는 열두 개까지만 그리고 나머지는 셈만",
+        "r": 4.0,
+        "share": 1.2,
+        "chain_k": 0.5
+      },
+      "str.echo_last": {
+        "path": "str",
+        "at": 40,
+        "side": "b",
+        "pair": "str.burst3",
+        "name": "되치는 마무리",
+        "text": "평타 마지막 타에 방금 쓴 기술이 절반 세기로 다시 나간다",
+        "note": "10초 안에 쓴 무기 기술·룬 기술만. 맺음 기술은 빼고, 룬빛을 안 쓰고 대기도 안 돎",
+        "k": 0.5,
+        "cd": 6
+      },
+      "agi.arc1": {
+        "path": "agi",
+        "at": 4,
+        "side": "a",
+        "pair": "agi.after_dodge",
+        "name": "튀는 치명타",
+        "text": "치명 확률이 10%p 오르고 치명타가 옆 적 둘에게 튄다",
+        "note": "4m 안. 튄 피해에는 치명이 없고 다시 튀지 않음",
+        "n": 2,
+        "share": 0.7,
+        "crit": 0.1
+      },
+      "agi.after_dodge": {
+        "path": "agi",
+        "at": 4,
+        "side": "b",
+        "pair": "agi.arc1",
+        "name": "가벼운 발",
+        "text": "회피한 뒤 2초 동안 20% 빨리 움직인다",
+        "note": "이동 빠르기 끝 +40%에 함께 셈",
+        "speed": 0.2,
+        "t": 2
+      },
+      "agi.kill_dodge": {
+        "path": "agi",
+        "at": 9,
+        "side": "a",
+        "pair": "agi.dodge_cut",
+        "name": "이어 달리기",
+        "text": "적을 쓰러뜨릴 때마다 회피 대기가 0.3초 줄어든다",
+        "note": "",
+        "cut": 0.3,
+        "max": 1.5
+      },
+      "agi.dodge_cut": {
+        "path": "agi",
+        "at": 9,
+        "side": "b",
+        "pair": "agi.kill_dodge",
+        "name": "스치는 칼바람",
+        "text": "회피로 지나간 자리에 베기가 남는다",
+        "note": "회피 한 번에 적 하나를 한 번만",
+        "mul": 1.5,
+        "w": 2.0,
+        "cls": {
+          "berserker": "칼금이 남음",
+          "hunter": "화살 자국이 줄지어 터짐",
+          "mage": "빛 글자가 이어져 터짐"
+        }
+      },
+      "agi.dodge2": {
+        "path": "agi",
+        "at": 18,
+        "side": "a",
+        "pair": "agi.crit_cd",
+        "name": "두 번째 회피",
+        "text": "회피를 두 번까지 모아 둔다",
+        "note": "대기는 하나씩 참",
+        "n": 2
+      },
+      "agi.crit_cd": {
+        "path": "agi",
+        "at": 18,
+        "side": "b",
+        "pair": "agi.dodge2",
+        "name": "날 선 손",
+        "text": "치명타마다 기술 대기가 0.2초 줄어든다",
+        "note": "맺음 기술은 빼고. 대기 줄임 끝 40%와 따로 셈",
+        "cut": 0.2,
+        "per_s": 0.6
+      },
+      "agi.arc2": {
+        "path": "agi",
+        "at": 28,
+        "side": "a",
+        "pair": "agi.far_crit",
+        "name": "사방으로 튀는 치명타",
+        "text": "튀는 치명타가 셋까지 이어진다",
+        "note": "4점에서 다른 것을 골랐으면 여기서 처음 켜짐. 튄 피해에는 치명이 없음",
+        "n": 3,
+        "share": 0.7,
+        "r": 4
+      },
+      "agi.far_crit": {
+        "path": "agi",
+        "at": 28,
+        "side": "b",
+        "pair": "agi.arc2",
+        "name": "급소 거리",
+        "text": "제 거리에서 맞힌 치명타가 더 아프다",
+        "note": "치명 피해에 더함",
+        "crit_mul": 0.15,
+        "cls": {
+          "berserker": "4m 안의 적",
+          "hunter": "8m 넘게 떨어진 적",
+          "mage": "6m 넘게 떨어진 적"
+        }
+      },
+      "agi.free_recast": {
+        "path": "agi",
+        "at": 40,
+        "side": "a",
+        "pair": "agi.dodge_storm",
+        "name": "멈추지 않는 칼",
+        "text": "치명타로 적을 잡으면 그 기술을 룬빛 없이 바로 다시 쓴다",
+        "note": "맺음 기술은 빼고. 거저 쓴 기술은 이 칸을 다시 부르지 않음",
+        "cd": 6,
+        "window": 3
+      },
+      "agi.dodge_storm": {
+        "path": "agi",
+        "at": 40,
+        "side": "b",
+        "pair": "agi.free_recast",
+        "name": "지나간 자리의 폭풍",
+        "text": "회피로 지나간 적 모두를 평타 한 바퀴로 벤다",
+        "note": "폭 3m. 9점 「스치는 칼바람」과 함께 켜짐",
+        "mul": 1.0,
+        "cd": 3,
+        "cls": {
+          "hunter": "지나간 적마다 화살 셋",
+          "mage": "지나간 적마다 빛 탄 셋"
+        }
+      },
+      "int.auto_jump": {
+        "path": "int",
+        "at": 4,
+        "side": "a",
+        "pair": "int.refill",
+        "name": "더 튀는 자동 룬",
+        "text": "자동 룬이 20% 세지고 적 둘에게 더 튄다",
+        "note": "6m 안. 자동 룬마다 따로",
+        "n": 2,
+        "share": 1.0,
+        "dmg": 0.2
+      },
+      "int.refill": {
+        "path": "int",
+        "at": 4,
+        "side": "b",
+        "pair": "int.auto_jump",
+        "name": "채우는 손",
+        "text": "기술을 쓴 뒤 평타 세 대가 룬빛을 두 배로 채운다",
+        "note": "기술을 또 써도 세 대로만 다시 참",
+        "k": 2.0,
+        "hits": 3
+      },
+      "int.variety": {
+        "path": "int",
+        "at": 9,
+        "side": "a",
+        "pair": "int.full_light",
+        "name": "번갈아 쓰기",
+        "text": "서로 다른 기술을 이어 쓰면 점점 넓어진다",
+        "note": "같은 기술을 되풀이하면 처음부터. 기술 넓이 끝 +60%에 함께 셈",
+        "step": 0.1,
+        "max": 0.3,
+        "t": 5
+      },
+      "int.full_light": {
+        "path": "int",
+        "at": 9,
+        "side": "b",
+        "pair": "int.variety",
+        "name": "넘치는 룬빛",
+        "text": "룬빛이 가득하면 다음 기술의 피해가 20% 오른다",
+        "note": "누르는 순간의 룬빛으로 셈",
+        "dmg": 0.2,
+        "full": 0.9
+      },
+      "int.auto_color": {
+        "path": "int",
+        "at": 18,
+        "side": "a",
+        "pair": "int.linger",
+        "name": "물드는 자동 룬",
+        "text": "자동 룬이 방금 쓴 기술의 색으로 터진다",
+        "note": "그 색의 상태(불탐·얼어붙음 등)를 한 겹 묻힘. 룬 돌이 없으면 룬 공명의 색",
+        "r": 2.6,
+        "mul": 1.0,
+        "t": 5
+      },
+      "int.linger": {
+        "path": "int",
+        "at": 18,
+        "side": "b",
+        "pair": "int.auto_color",
+        "name": "오래 남는 빛",
+        "text": "기술이 남긴 불과 덫이 2초 더 간다",
+        "note": "한꺼번에 놓을 수 있는 수는 그대로",
+        "t": 2.0,
+        "share": 0.2
+      },
+      "int.ult_cd": {
+        "path": "int",
+        "at": 28,
+        "side": "a",
+        "pair": "int.blood_cast",
+        "name": "빠른 맺음",
+        "text": "맺음 기술의 대기가 20% 줄어든다",
+        "note": "대기 줄임 끝 40%에 함께 셈",
+        "cd": 0.2
+      },
+      "int.blood_cast": {
+        "path": "int",
+        "at": 28,
+        "side": "b",
+        "pair": "int.ult_cd",
+        "name": "생명으로 쓰는 기술",
+        "text": "룬빛이 모자라면 생명으로 기술을 쓴다",
+        "note": "이 생명 소모로 쓰러지지 않음. 피해 감소로 줄지 않음",
+        "per": 0.005,
+        "floor": 0.2
+      },
+      "int.third_twice": {
+        "path": "int",
+        "at": 40,
+        "side": "a",
+        "pair": "int.empty_burst",
+        "name": "세 번째는 두 번",
+        "text": "세 번째 기술마다 두 번 나간다",
+        "note": "둘째는 룬빛과 대기를 안 쓰고 셈에도 안 들어감. 맺음 기술은 빼고",
+        "nth": 3,
+        "k": 0.6,
+        "gap": 0.25
+      },
+      "int.empty_burst": {
+        "path": "int",
+        "at": 40,
+        "side": "b",
+        "pair": "int.third_twice",
+        "name": "다 쏟아붓기",
+        "text": "룬빛을 다 쓰면 둘레 전체가 터진다",
+        "note": "룬빛이 10 아래로 내려가는 순간. 룬빛 100이면 배수 6",
+        "r": 8.0,
+        "per": 0.06,
+        "cd": 8
+      },
+      "vit.feast": {
+        "path": "vit",
+        "at": 4,
+        "side": "a",
+        "pair": "vit.lamp_heal",
+        "name": "싸워서 낫기",
+        "text": "열 마리를 잡을 때마다 생명을 5% 회복한다",
+        "note": "보스와 싸울 때 보스가 부른 적도 셈",
+        "n": 10,
+        "heal": 0.05
+      },
+      "vit.lamp_heal": {
+        "path": "vit",
+        "at": 4,
+        "side": "b",
+        "pair": "vit.feast",
+        "name": "밝은 숨등",
+        "text": "숨등이 낫게 하는 양이 20% 는다",
+        "note": "심지의 접사와 더해서 셈",
+        "heal": 0.2
+      },
+      "vit.push_back": {
+        "path": "vit",
+        "at": 9,
+        "side": "a",
+        "pair": "vit.thick_skin",
+        "name": "되미는 힘",
+        "text": "맞으면 둘레의 적을 밀쳐 낸다",
+        "note": "네임드·보스는 안 밀리고 무력화만 조금 참",
+        "r": 4.0,
+        "dist": 2.5,
+        "cd": 6
+      },
+      "vit.thick_skin": {
+        "path": "vit",
+        "at": 9,
+        "side": "b",
+        "pair": "vit.push_back",
+        "name": "둘러싸여도",
+        "text": "적이 많이 붙을수록 덜 아프다",
+        "note": "받는 피해 줄임 끝 60%에 함께 셈",
+        "per": 0.02,
+        "max": 0.16,
+        "r": 4
+      },
+      "vit.last_stand": {
+        "path": "vit",
+        "at": 18,
+        "side": "a",
+        "pair": "vit.lamp_fire",
+        "name": "물러서지 않기",
+        "text": "생명이 절반 아래면 받는 피해가 15% 준다",
+        "note": "받는 피해 줄임 끝 60%에 함께 셈",
+        "cut": 0.15,
+        "below": 0.5
+      },
+      "vit.lamp_fire": {
+        "path": "vit",
+        "at": 18,
+        "side": "b",
+        "pair": "vit.last_stand",
+        "name": "타오르는 숨등",
+        "text": "숨등을 부으면 둘레가 타오른다",
+        "note": "룬 공명의 색으로 탐. 다시 부으면 시간만 다시 참",
+        "r": 5.0,
+        "mul": 0.6,
+        "t": 3
+      },
+      "vit.life_power": {
+        "path": "vit",
+        "at": 28,
+        "side": "a",
+        "pair": "vit.steady",
+        "name": "몸이 곧 힘",
+        "text": "늘어난 최대 생명만큼 피해도 오른다",
+        "note": "장비·맹세·나무로 늘어난 몫만. 레벨로 늘어난 것은 안 셈",
+        "per": 0.06,
+        "max": 0.18
+      },
+      "vit.steady": {
+        "path": "vit",
+        "at": 28,
+        "side": "b",
+        "pair": "vit.life_power",
+        "name": "버티는 자세",
+        "text": "기술을 쓰는 동안 밀리지 않고 덜 아프다",
+        "note": "붉은 예고가 있는 큰 공격에는 밀림",
+        "cut": 0.1
+      },
+      "vit.cheat_death": {
+        "path": "vit",
+        "at": 40,
+        "side": "a",
+        "pair": "vit.lamp_power",
+        "name": "꺼지지 않는 숨",
+        "text": "쓰러질 공격을 한 번 버틴다",
+        "note": "켜지면 화면 가장자리가 한 번 밝아지고 칸에 남은 시간이 보임",
+        "left": 0.2,
+        "cd": 120,
+        "safe": 1.0
+      },
+      "vit.lamp_power": {
+        "path": "vit",
+        "at": 40,
+        "side": "b",
+        "pair": "vit.cheat_death",
+        "name": "가득한 숨등",
+        "text": "숨등이 가득하면 피해가 20% 오른다",
+        "note": "부으면 바로 꺼짐: 낫느냐 세냐를 고르는 칸",
+        "dmg": 0.2,
+        "full": 0.9
+      }
+    }
   }
 }
