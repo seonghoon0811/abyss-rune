@@ -97,3 +97,88 @@ func test_focus_loss_releases_held_input() -> void:
 	r.release_all()
 	check(r._held.is_empty() and not r._pending_attack and r.lost_focus, "창 초점을 잃으면 쥔 입력·모아 둔 누름을 지움")
 	r.free()
+
+
+## 바쁠 때 톡 누른 이동도 몸이 풀리면 그대로 간다(g1.3.544). 예전엔 평타·기술·회피·비틀거림 중의 누름이 사라졌다.
+func test_move_tap_while_busy_is_kept() -> void:
+	for cls: String in ["berserker", "hunter", "mage"]:
+		for what: String in ["평타", "dash", "ult", "비틀"]:
+			var w := _world(cls)
+			var pl := w.player
+			pl.rune = pl.rune_max
+			var c := _cmd(pl.pos + Vector2(5, 0), false, what == "평타")
+			if what == "비틀":
+				pl._hold("stagger", 0.4, pl.pos + Vector2(2, 0))
+			elif what != "평타":
+				c.presses[StringName(what)] = true
+			_run(w, c, 0.07)
+			check(pl.act != Player.Act.FREE or pl.held_kind != "", "%s %s: 바쁨" % [cls, what])
+			var goal := pl.pos + Vector2(-2, 4)
+			var tap := PlayerCmd.new()
+			tap.cursor = goal
+			tap.move_pressed = true
+			_run(w, tap, 0.05)
+			_run(w, PlayerCmd.new(), 3.0)
+			check(pl.pos.distance_to(goal) < 0.6, "%s %s 도중 톡 누른 곳으로 감(남은 거리 %.1fm)" % [cls, what, pl.pos.distance_to(goal)])
+
+
+## 나중에 내린 명령이 이긴다: 땅을 누른 뒤 적을 치라고 누르면 옛 이동은 버린다.
+func test_later_attack_drops_kept_move() -> void:
+	var w := _world("berserker")
+	var pl := w.player
+	_run(w, _cmd(pl.pos + Vector2(3, 0), false, true), 0.1)
+	var tap := PlayerCmd.new()
+	tap.cursor = pl.pos + Vector2(-6, 0)
+	tap.move_pressed = true
+	_run(w, tap, 0.05)
+	var at := pl.pos
+	_run(w, _cmd(pl.pos + Vector2(3, 0), false, true), 2.0)
+	check(pl.pos.distance_to(at) < 1.0, "평타를 새로 누르면 앞서 누른 이동은 버림(%.1fm)" % pl.pos.distance_to(at))
+
+
+## 왼쪽을 쥔 채 오른쪽을 누르면 움직이고, 오른쪽을 떼면 다시 친다.
+func test_move_pressed_last_beats_held_attack() -> void:
+	var w := _world("berserker")
+	var pl := w.player
+	_run(w, _cmd(pl.pos + Vector2(3, 0), true, true), 0.3)
+	var at := pl.pos
+	var c := _cmd(pl.pos + Vector2(-20, 0), true, false)
+	c.move_held = true
+	c.move_pressed = true
+	_run(w, c, 1.5)
+	check(pl.pos.distance_to(at) > 4.0, "나중에 누른 이동이 이김(%.1fm)" % pl.pos.distance_to(at))
+	_run(w, _cmd(pl.pos + Vector2(3, 0), true, false), 0.1)
+	check(pl.act == Player.Act.ATTACK, "이동을 떼면 쥐고 있던 평타를 다시 침")
+
+
+## 회피와 기술은 평타를 막 휘두르기 시작했을 때 눌러도 먹는다.
+func test_dash_and_skill_during_swing() -> void:
+	var w := _world("berserker")
+	var pl := w.player
+	_run(w, _cmd(pl.pos + Vector2(3, 0), false, true), 0.05)
+	var c := _cmd(pl.pos + Vector2(-5, 0), false, false)
+	c.presses[&"dash"] = true
+	w.step(c)
+	check(pl.act == Player.Act.DASH, "휘두르는 도중 회피가 바로 나감")
+	w = _world("berserker")
+	pl = w.player
+	pl.rune = pl.rune_max
+	_run(w, _cmd(pl.pos + Vector2(3, 0), false, true), 0.05)
+	c = _cmd(pl.pos + Vector2(3, 0), false, false)
+	c.presses[&"ult"] = true
+	w.step(c)
+	_run(w, PlayerCmd.new(), 0.6)
+	check(pl.act == Player.Act.SKILL, "휘두르는 도중 누른 기술이 이어서 나감")
+
+
+## 마우스 단추를 쥔 채 창 끝을 스쳐도 달리던 것이 끊기지 않는다. 쥐지 않았으면 그대로 비운다.
+func test_mouse_exit_keeps_held_move() -> void:
+	var r := InputRouter.new()
+	r._held[&"move"] = true
+	r._notification(Node.NOTIFICATION_WM_MOUSE_EXIT)
+	check(r._held.has(&"move") and not r.lost_focus, "쥔 이동은 창 끝을 스쳐도 그대로")
+	r._held.clear()
+	r._pending[&"dash"] = true
+	r._notification(Node.NOTIFICATION_WM_MOUSE_EXIT)
+	check(r._pending.is_empty(), "쥐지 않았으면 모아 둔 누름을 비움")
+	r.free()

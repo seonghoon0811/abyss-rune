@@ -257,6 +257,12 @@ var cur_speed: float = 0.0
 var path := PackedVector2Array()
 var _chase_at := Vector2.INF   ## 쫓는 길을 마지막으로 찾을 때 적이 선 자리
 var _repath_cd: float = 0.0
+## 바쁠 때(평타·기술·회피·맞아 묶임) 누른 이동을 기억해 두었다가 몸이 풀리면 그리로 간다(g1.3.544).
+## 예전엔 누른 채로 있지 않으면 그 누름이 사라졌다 — 톡 누른 것의 절반 넘게, 만월 강림 같은 긴 기술에서는 전부.
+var _late_goal := Vector2.INF
+var _late_t := 0.0
+const LATE_T := 1.6       ## 손을 뗀 뒤 이만큼 기억한다(가장 긴 기술이 풀리는 데 걸리는 시간)
+var _move_last := false   ## 두 단추를 함께 쥐었을 때 나중에 누른 쪽이 이동인가
 const STILL_T := 3.0
 ## 맞아 몸이 묶임(g1.3.390, 기획서 스레드 12-23 답): 보통 맞음은 안 멈춤(윗몸만 움찔 — 화면) · 비틀거림 = 정예 이상이 최대 생명
 ## frac(15%)를 넘게 친 한 방에 time(0.4)초 · 넘어짐 = 보스·네임드의 표시된 찍기·돌진(fx slam·rush·cart)에 누웠다 일어남,
@@ -451,6 +457,7 @@ func stop() -> void:
 	vel = Vector2.ZERO
 	cur_speed = 0.0
 	_last_goal = Vector2.INF
+	_late_t = 0.0
 
 
 ## w: 적 위치를 묻는 데만 쓴다(다가가서 벨 적). 판정은 World.
@@ -478,7 +485,8 @@ func tick(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 		skill_cd[k] = maxf(float(skill_cd[k]) - cd_dt, 0.0)
 	_tick_recast(dt)
 	buff_t = maxf(buff_t - dt, 0.0)
-	_skill_buf -= dt
+	if act != Act.ATTACK:   # 평타를 휘두르는 동안 누른 기술은 휘두름이 끝날 때까지 기억(내려찍기 0.55초 앞쪽에서 누르면 기억이 먼저 끝나 사라졌다, g1.3.544)
+		_skill_buf -= dt
 	dash_cd_t = maxf(dash_cd_t - dt, 0.0)
 	_tick_dash_spare(dt)
 	cheat_cd = maxf(cheat_cd - dt, 0.0)
@@ -537,16 +545,29 @@ func tick(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 				w.add_lamp_pool(pos, growth.lamp("pool"))
 			if w.tree != null:
 				w.tree.on_pour()   # 타오르는 숨등(체력 18 나)
+	_late_t = maxf(_late_t - dt, 0.0)
 	if cmd.attack_pressed:
+		_late_t = 0.0
+		_move_last = false
 		_attack_buf = buffer
 		_press_target = cmd.target_id   # 누른 순간 커서 아래 적(이 적에게만 다가감, g1.3.193)
+	if cmd.move_pressed:
+		_move_last = true
+	elif not cmd.move_held:
+		_move_last = false
+	if cmd.move_pressed or (_late_t > 0.0 and cmd.move_held):
+		if act != Act.FREE or held_kind != "":
+			_late_goal = cmd.cursor   # 쥐고 있는 동안은 커서를 따라가고, 뗀 자리가 마지막 목표
+			_late_t = LATE_T
 	if cmd.pressed(&"dash"):
 		_dash_buf = buffer
+		_late_t = 0.0
 	for k: StringName in SKILL_KEYS:
 		press_age[k] = float(press_age.get(k, 99.0)) + dt
 		if cmd.pressed(k):
 			_skill_buf = buffer
 			_skill_buf_key = k
+			_late_t = 0.0
 			press_age[k] = 0.0
 	if held_kind != "" and _tick_held(cmd, dt):
 		return
@@ -568,7 +589,7 @@ func tick(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 		return
 	if _skill_buf > 0.0 and _try_skill(cmd):
 		return
-	if _attack_buf > 0.0 or cmd.attack_held:
+	if _wants_swing(cmd):
 		if run_shooting(cmd):
 			var rt := _run_target(w)
 			if rt != null:
@@ -579,7 +600,7 @@ func tick(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 			return
 	elif cmd.move_held or cmd.move_pressed:
 		attack_target = -1
-	if attack_target >= 0 and w != null and not cmd.attack_held and _attack_buf <= 0.0:
+	if attack_target >= 0 and w != null and not _wants_swing(cmd):
 		attack_target = -1   # g1.3.193(성훈 님 「좌클릭이 맘대로 이동」): 손을 떼면 쫓기를 바로 멈춘다
 		_approach_best = INF
 		_approach_stall = 0.0
@@ -587,8 +608,22 @@ func tick(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 	if attack_target >= 0 and w != null:
 		_approach_target(w, dt)
 		return
-	_read_move(cmd)
+	if _late_t > 0.0 and not cmd.move_held and not cmd.move_pressed:   # 바쁠 때 눌러 둔 곳으로
+		var late := PlayerCmd.new()
+		late.cursor = _late_goal
+		late.move_pressed = true
+		_read_move(late)
+	else:
+		_read_move(cmd)
+	_late_t = 0.0
 	_move(dt)
+
+
+## 지금 평타를 치려 하나. 왼쪽을 쥔 채 오른쪽을 나중에 누르면 이동이 이긴다(달리며 쏘는 길잡이는 둘 다).
+func _wants_swing(cmd: PlayerCmd) -> bool:
+	if _move_last and cmd.move_held and not run_shooting(cmd):
+		return false
+	return _attack_buf > 0.0 or cmd.attack_held
 
 
 ## 공격 입력: 커서 아래 적이 있으면 그 적, 사거리 밖이면 다가간다. 없으면 그 자리에서 커서 쪽으로 벤다.
@@ -702,6 +737,11 @@ func _run_target(w: World) -> Enemy:
 ## 준비(windup) → 타격 순간(strike) → 판정 시간(active) → 마무리(recovery). 마무리 중 chain_at이 지나면
 ## 기억한 공격 입력·누르고 있음으로 다음 타, 이동·대시는 마무리를 끊는다.
 func _tick_attack(cmd: PlayerCmd, dt: float, w: World = null) -> void:
+	# 회피는 휘두르는 도중 어디서든 끊는다(g1.3.544, 기술과 같은 규칙). 예전엔 판정이 끝날 때까지 막혀 대검은 최대 0.55초를 못 피했다.
+	if _dash_buf > 0.0 and dash_cd_t <= 0.0:
+		_end_attack()
+		_start_dash(cmd)
+		return
 	var h: Dictionary = combo_hits[combo_i]
 	var wu := float(h["windup"])
 	var act_end := wu + float(h["active"])
@@ -743,7 +783,7 @@ func _tick_attack(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 	if act_t < act_end:
 		return
 	var in_rec := act_t - act_end
-	var wants_attack := _attack_buf > 0.0 or cmd.attack_held
+	var wants_attack := _wants_swing(cmd) and _late_t <= 0.0
 	if in_rec >= float(h["chain_at"]) and wants_attack and combo_i < combo_hits.size() - 1:
 		var d := cmd.cursor - pos
 		var dir := d.normalized() if d.length_squared() > 0.01 else swing_dir
@@ -758,15 +798,11 @@ func _tick_attack(cmd: PlayerCmd, dt: float, w: World = null) -> void:
 		swing_dir = dir
 		_attack_buf = -1.0
 		return
-	if _dash_buf > 0.0 and dash_cd_t <= 0.0:
-		_end_attack()
-		_start_dash(cmd)
-		return
 	if _skill_buf > 0.0 and _skill_ready(_skill_buf_key):
 		_end_attack()
 		_try_skill(cmd)
 		return
-	if not running and (cmd.move_pressed or (cmd.move_held and in_rec > 0.02)):
+	if not running and (cmd.move_pressed or ((cmd.move_held or _late_t > 0.0) and in_rec > 0.02)):
 		_end_attack()
 		return
 	if act_t >= rec_end:
@@ -1374,7 +1410,7 @@ func _tick_skill(cmd: PlayerCmd, dt: float) -> void:
 			_end_skill()
 			_try_skill(cmd)
 			return
-		if cmd.move_pressed or cmd.move_held or _attack_buf > 0.0:
+		if cmd.move_pressed or cmd.move_held or _late_t > 0.0 or _attack_buf > 0.0:
 			_end_skill()
 			return
 	if act_t >= t_end:
@@ -1935,8 +1971,28 @@ func _read_move(cmd: PlayerCmd) -> void:
 	var moved_goal := _last_goal == Vector2.INF or goal.distance_squared_to(_last_goal) > 0.25
 	if cmd.move_pressed or (_repath_cd <= 0.0 and (moved_goal or lost)):
 		set_path(nav.find_path(pos, goal))
+		_stay_near_side(cmd.cursor)
 		_last_goal = goal
 		_repath_cd = hold_repath if not path.is_empty() else hold_repath * 6.0   # 갈 수 없는 곳이면 드문드문
+
+
+## 막힌 곳(바위·담·집)을 눌렀는데 붙인 자리가 그 너머라 빙 돌아가게 되면, 돌지 않고 누른 쪽 바로 앞까지만 간다(g1.3.548).
+## 사람 손 돌아다니기에서 딴 쪽으로 달린 69번 가운데 48번이 이것이었다. 작은 바위처럼 조금만 도는 길은 그대로 돈다.
+func _stay_near_side(cursor: Vector2) -> void:
+	if path.is_empty() or nav.walkable(cursor):
+		return
+	var length := 0.0
+	var prev := pos
+	for q in path:
+		length += prev.distance_to(q)
+		prev = q
+	if length <= pos.distance_to(prev) * 1.5 + 1.5:
+		return
+	var front := nav.front_of(cursor, pos)
+	if front == Vector2.INF or front.distance_squared_to(pos) < 1.0:
+		return   # 이미 그 앞에 서 있다: 또 누른 것은 돌아서라도 가겠다는 뜻(그대로 세우면 헛누름이 는다)
+	path.clear()
+	path.append(front)
 
 
 ## 막혔을 때 미끄러질 곳: 커서에서 가장 가까운 걸을 곳(slide_reach 안). 길이가 곧은 거리 × slide_detour를 넘으면 원래 자리.

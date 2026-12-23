@@ -382,6 +382,19 @@ func resolve_target(target: Vector2, from: Vector2, snap: float) -> Vector2:
 	return from if walkable(from) else Vector2.INF
 
 
+## target 쪽으로 from에서 곧게 갈 수 있는 가장 먼 자리(막힌 것 바로 앞). 한 걸음도 못 가면 INF.
+func front_of(target: Vector2, from: Vector2) -> Vector2:
+	var d := target - from
+	var n := int(d.length() / cell)
+	var best := Vector2.INF
+	for i in range(1, n + 1):
+		var q := from + d * (float(i) / n)
+		if not line_clear(from, q):
+			break
+		best = q
+	return best
+
+
 # ------------------------------------------------------------------ 길 찾기
 
 ## a → b 길(a 제외, 마지막 = b). 못 가면 가장 가까이 가는 길(부분 길). 아예 없으면 빈 목록.
