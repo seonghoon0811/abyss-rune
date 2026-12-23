@@ -276,6 +276,11 @@ func look_ahead(minimap: Minimap) -> void:
 		ahead.start(world.data, nid2, mv2, minimap)
 
 
+## 지도를 막 넘어왔을 때: 이웃한 장 짓기를 기다리지 않고 바로 시작하게.
+func hurry_ahead() -> void:
+	_ahead_t = 0.0
+
+
 ## 이어진 장은 지금 장과 가장 가까운 것 몇 장만 남긴다.
 func _drop_far_sheets() -> void:
 	var sheets: Array[String] = []

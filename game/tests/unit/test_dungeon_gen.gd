@@ -1,5 +1,5 @@
 extends TestCase
-## 깊은 던전 넷(광산·공방·속삭이는 균열·결정 균열, 두 층씩). g1.3.400부터 시드로 짜지 않고 정해진 도면이다(tools/maps/deep_maps.py).
+## 깊은 던전 넷(광산·공방·속삭이는 균열·결정 균열, 두 층씩). g1.3.402부터 시드로 짜지 않고 정해진 도면이다(tools/maps/deep_maps.py).
 ## 모든 방·표식에 닿는지, 층마다 기록이 있는지, 작은 심연의 어둠과 빛 결정을 본다.
 
 const FLOORS := ["dungeon_02", "dungeon_02_f2", "dungeon_03", "dungeon_03_f2", "rift_01", "rift_01_f2", "rift_02", "rift_02_f2"]

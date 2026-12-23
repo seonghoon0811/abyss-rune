@@ -165,17 +165,19 @@ func _see(id: int, sec: float) -> void:
 		_see_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		_see_mat.no_depth_test = true
 		_see_mat.albedo_color = Color(ORE, 0.4)
-	var list: Array[MeshInstance3D] = []
+	var list: Array = []                 # [그물, 비추기 전에 씌워 있던 것(테두리)]
 	for c: Node in v.model.find_children("*", "MeshInstance3D", true, false):
-		(c as MeshInstance3D).material_overlay = _see_mat
-		list.append(c)
+		var mi := c as MeshInstance3D
+		if mi.material_overlay != _see_mat:
+			list.append([mi, mi.material_overlay])
+			mi.material_overlay = _see_mat
 	_seen.append({"mi": list, "t": sec})
 
 
 func _unsee(one: Dictionary) -> void:
-	for mi: Variant in one["mi"]:
-		if is_instance_valid(mi) and (mi as MeshInstance3D).material_overlay == _see_mat:
-			(mi as MeshInstance3D).material_overlay = null
+	for pair: Array in one["mi"]:
+		if is_instance_valid(pair[0]) and (pair[0] as MeshInstance3D).material_overlay == _see_mat:
+			(pair[0] as MeshInstance3D).material_overlay = pair[1]
 
 
 func _make_shade() -> void:

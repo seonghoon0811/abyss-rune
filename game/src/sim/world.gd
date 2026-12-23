@@ -369,12 +369,35 @@ func step(cmd: PlayerCmd) -> void:
 	rules.tick(dt)
 	tick += 1
 	time = float(tick) * dt
-	if _pending_map != "":
-		var next := _pending_map
-		var arrive := _pending_arrive
-		_pending_map = ""
-		_pending_arrive = Vector2.INF
-		load_map(next, arrive)
+	if _pending_map != "" and not travel_waiting():
+		_go_pending()
+
+
+## 화면이 켜 두면(main) 지도를 바꾸는 일을 바로 하지 않고 기다린다: 불러오는 화면을 먼저 띄운 뒤 go_through()로 넘어가게(g1.3.399).
+## 들판 장 사이를 걸어 넘는 것(_walked)은 가림 없이 이어지므로 그대로 넘어간다.
+var hold_travel := false
+var _recall_wait := false
+
+
+func travel_waiting() -> bool:
+	return hold_travel and (_recall_wait or (_pending_map != "" and not _walked))
+
+
+## 기다리던 이동을 한다.
+func go_through() -> void:
+	if _recall_wait:
+		_recall_wait = false
+		_do_recall()
+	elif _pending_map != "":
+		_go_pending()
+
+
+func _go_pending() -> void:
+	var next := _pending_map
+	var arrive := _pending_arrive
+	_pending_map = ""
+	_pending_arrive = Vector2.INF
+	load_map(next, arrive)
 
 
 ## 사람이 있는 거점 안인가(적이 쫓아 들어오지 않는 곳).
@@ -490,7 +513,10 @@ func _tick_recall(cmd: PlayerCmd) -> void:
 	if recall_t >= recall_time():
 		recall_t = -1.0
 		recall_cd = data.num("recall.cd")
-		_do_recall()
+		if hold_travel and _pending_map == "":
+			_recall_wait = true
+		else:
+			_do_recall()
 
 
 func _do_recall() -> void:

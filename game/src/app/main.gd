@@ -420,12 +420,18 @@ func _process(delta: float) -> void:
 	var steps := clock.advance(delta)
 	if steps > 0 and router.override_cmd == null:
 		hand_log.take(world, cmd)
+	world.hold_travel = true
 	for i in steps:
 		world.step(cmd)
 		cmd.clear_presses()
+		if world.travel_waiting():
+			break
 	HitchLog.add(&"규칙", t1)
 	if steps > 0:
 		router.consume()
+	if world.travel_waiting():
+		_travel()
+		return
 	var events := world.events.drain()
 	if not events.is_empty():
 		var unbuilt := _unbuilt_map(events)
@@ -469,6 +475,49 @@ func _unbuilt_map(events: Array[Dictionary]) -> String:
 		if e["kind"] == &"map_loaded" and not (view.has_map(str(e["id"])) and (bool(e.get("walked", false)) or view.is_swept(str(e["id"])))):
 			return str(e["id"])
 	return ""
+
+
+## 문·계단·귀환으로 다른 지도에 넘어가기(g1.3.399, 성훈 님 12-23 「다른 맵으로 넘어갈때 로딩을 살짝 넣어서 부드럽게」).
+## 짧은 불러오는 화면을 먼저 띄우고 그 뒤에서 길 격자·적 놓기·지도·둘레 적의 몸·이웃한 들판 장까지 준비한 다음 연다.
+## 처음 가는 지도는 셰이더 준비까지(_prepare_map), 가 본 지도는 보통 1초 안팎.
+func _travel() -> void:
+	playing = false
+	await loading.cover()
+	await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	world.go_through()
+	loading.show_now(world.map.name)
+	var events := world.events.drain()
+	if _unbuilt_map(events) != "":
+		_mark("지도 바뀜 → %s" % world.map.id)
+		await _prepare_map(events)
+	else:
+		view.on_events(events)
+		hud.on_events(events)
+		sound.on_events(events)
+		rig.follow(view.focus_point(), 1.0)
+	await _settle()
+	_save()
+	clock.advance(0.0)
+	playing = true
+	_auto_rearm()
+	await loading.finish()
+
+
+const SETTLE_MAX := 1.5   ## 준비가 길어져도 이보다 오래 붙들지 않는다(초)
+
+## 가린 채로 둘레 적의 몸과 이웃한 장을 짓고, 장 길이가 고르게 될 때까지 잠깐 기다린다.
+func _settle() -> void:
+	var t0 := Time.get_ticks_msec()
+	var calm := 0
+	view.hurry_ahead()
+	while calm < 3 and float(Time.get_ticks_msec() - t0) < SETTLE_MAX * 1000.0:
+		var f0 := Time.get_ticks_usec()
+		view.look_ahead(hud.minimap)
+		await get_tree().process_frame
+		var ms := float(Time.get_ticks_usec() - f0) / 1000.0
+		calm = calm + 1 if ms < maxf(34.0, hitch.median * 1.5) and not view.ahead.busy() else 0
+		loading.set_progress(clampf(float(Time.get_ticks_msec() - t0) / 600.0, 0.6, 1.0))
 
 
 ## 처음 들어가는 지도(던전 등): 불러오는 화면을 띄운 뒤 짓고 → 새 셰이더 조합만 미리 그리고 → 이어서 진행.
