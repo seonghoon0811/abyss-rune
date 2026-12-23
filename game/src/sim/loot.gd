@@ -104,7 +104,7 @@ static func chase_pool(c: Dictionary, key: String, cls: String) -> Array:
 	var us: Dictionary = c.get("uniques", {})
 	for group: String in [cls, "any"]:
 		for u: Variant in (us.get(group, []) as Array):
-			if u is Dictionary and ((u as Dictionary).get("from", []) as Array).has(key):
+			if u is Dictionary and ((u as Dictionary).get("from", []) as Array).has(key) and Gear.slot_ready(str((u as Dictionary).get("slot", ""))):
 				out.append(u)
 	return out
 

@@ -260,9 +260,14 @@ static func unique_pool(cfg: Dictionary, cls: String, ilvl := 999) -> Array:
 	var out: Array = []
 	for group: String in [cls, "any"]:
 		for u: Variant in (us.get(group, []) as Array):
-			if u is Dictionary and int((u as Dictionary).get("lv", 1)) <= ilvl:
+			if u is Dictionary and int((u as Dictionary).get("lv", 1)) <= ilvl and slot_ready(str((u as Dictionary).get("slot", ""))):
 				out.append(u)
 	return out
+
+
+## 이 부위 칸이 게임에 있나(어깨·바지·허리띠 유물은 장비 12칸이 들어오기 전엔 안 떨어짐).
+static func slot_ready(slot: String) -> bool:
+	return SLOTS.has(slot)
 
 
 ## 고유 룬 id로 찾기({} = 없음). 돌려주는 것은 표의 원본(고치지 말 것).

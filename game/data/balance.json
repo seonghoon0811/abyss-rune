@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.378",
+  "version": "g1.3.379",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -54381,6 +54381,67 @@
           "from": [
             "boss:dungeon_03"
           ]
+        },
+        {
+          "id": "gate_shoulder",
+          "name": "성문을 멘 어깨",
+          "slot": "shoulder",
+          "skill": "",
+          "text": "모은 불씨를 한꺼번에 태우면 성문만 한 불벽이 앞으로 8m 밀려 나간다.",
+          "lore": "",
+          "fixed": [],
+          "lv": 20,
+          "from": [],
+          "proc": {
+            "on": "burn",
+            "min": 3,
+            "cd": 0.0,
+            "do": {
+              "zone": {
+                "kind": "fire",
+                "r": 3.0,
+                "time": 1.6,
+                "tick": 0.2,
+                "burn": 2.0,
+                "mul": 0.5,
+                "knock": 1.2,
+                "light": true,
+                "drift": 5.0,
+                "drift_m": 8.0
+              }
+            }
+          }
+        },
+        {
+          "id": "coal_pouch",
+          "name": "불씨 주머니",
+          "slot": "belt",
+          "skill": "",
+          "text": "맺음 기술을 쓰면 허리 주머니에서 숯불 여덟이 사방으로 흩어져 터진다.",
+          "lore": "",
+          "fixed": [],
+          "lv": 20,
+          "from": [],
+          "proc": {
+            "on": "cast",
+            "slot": "ult",
+            "cd": 0.0,
+            "do": {
+              "strike_at": "player",
+              "scatter": {
+                "n": 8,
+                "r_min": 2.0,
+                "r_max": 6.0,
+                "step": 0.12,
+                "strike": {
+                  "shape": "circle",
+                  "radius": 2.0,
+                  "mul": 1.2,
+                  "knock": 0.6
+                }
+              }
+            }
+          }
         }
       ],
       "hunter": [
@@ -54584,6 +54645,33 @@
           "from": [
             "named:결정에 먹힌 사냥꾼"
           ]
+        },
+        {
+          "id": "wet_knees",
+          "name": "이슬에 젖은 무릎",
+          "slot": "pants",
+          "skill": "",
+          "text": "회피하면 지나온 길에서 화살 다섯이 솟아오른다.",
+          "lore": "",
+          "fixed": [],
+          "lv": 20,
+          "from": [],
+          "proc": {
+            "on": "dash_end",
+            "cd": 0.0,
+            "do": {
+              "line": {
+                "n": 5,
+                "step": 0.05,
+                "strike": {
+                  "shape": "circle",
+                  "radius": 1.4,
+                  "mul": 0.9,
+                  "knock": 0.4
+                }
+              }
+            }
+          }
         }
       ],
       "mage": [
@@ -54776,9 +54864,64 @@
           "from": [
             "boss:rift_02"
           ]
+        },
+        {
+          "id": "standing_reader",
+          "name": "서서 읽은 밤",
+          "slot": "pants",
+          "skill": "",
+          "text": "룬 기술을 쓰면 발밑에 룬 원이 3초 남아 그 위의 적을 태운다.",
+          "lore": "",
+          "fixed": [],
+          "lv": 20,
+          "from": [],
+          "proc": {
+            "on": "cast",
+            "cd": 0.0,
+            "do": {
+              "strike_at": "player",
+              "zone": {
+                "kind": "rune",
+                "r": 2.6,
+                "time": 3.0,
+                "tick": 0.5,
+                "burn": 2.0,
+                "mul": 0.35,
+                "light": true
+              }
+            }
+          }
+        },
+        {
+          "id": "spare_ink",
+          "name": "여벌 먹통",
+          "slot": "belt",
+          "skill": "",
+          "text": "맺음 기술이 끝난 자리에 먹빛 글자가 떠올라 1초 뒤 한 번 더 터진다.",
+          "lore": "",
+          "fixed": [],
+          "lv": 20,
+          "from": [],
+          "proc": {
+            "on": "skill_end",
+            "slot": "ult",
+            "cd": 0.0,
+            "do": {
+              "strike_at": "aim",
+              "late": {
+                "delay": 1.0,
+                "strike": {
+                  "shape": "circle",
+                  "radius": 3.5,
+                  "mul": 3.0,
+                  "knock": 1.0
+                }
+              }
+            }
+          }
         }
       ],
-      "_note": "고대 유물 고유 룬(g1.3.222 — 시트 04 장비_고유). 직업마다 + any(모든 직업). skill = 바뀌는 기술 id(시트 기술 id — 회리 hoeri·가름 gareum …, Gear.skill_id가 칸의 기술과 맞춤). mods = 기술 정의 고치기 [{skill, path(점 경로), add|mul|set|put|append}] — set/put/append로 판정 모양 자체를 바꿈(부채꼴 → 한 바퀴, 판정 더하기, then 잇기, 바닥이 따라오기·걸어가기 follow·drift, 바닥 자리 옮기기 off). proc = 기술 밖 효과 {on: dash|kill|hit|drink|lethal|skill_end|auto_hit|skill_tick|spread|zone_end, skill?, cd, every?, dark?, in_skill?, frost?, do: {zone(max?)|strike|fan(from_enemy?)|twin|undying}}(World.uniq — UniqueProcs). fixed = 함께 붙는 룬 줄 id(단계는 아이템 레벨로 굴림). lv = 떨어지는 아이템 레벨 바닥.",
+      "_note": "고대 유물 고유 룬(g1.3.222 — 시트 04 장비_고유). 직업마다 + any(모든 직업). skill = 바뀌는 기술 id(시트 기술 id — 회리 hoeri·가름 gareum …, Gear.skill_id가 칸의 기술과 맞춤). mods = 기술 정의 고치기 [{skill, path(점 경로), add|mul|set|put|append}] — set/put/append로 판정 모양 자체를 바꿈(부채꼴 → 한 바퀴, 판정 더하기, then 잇기, 바닥이 따라오기·걸어가기 follow·drift, 바닥 자리 옮기기 off). proc = 기술 밖 효과 {on: dash|kill|hit|drink|lethal|skill_end|auto_hit|skill_tick|spread|zone_end, skill?, cd, every?, dark?, in_skill?, frost?, do: {zone(max?)|strike|fan(from_enemy?)|twin|undying}}(World.uniq — UniqueProcs). fixed = 함께 붙는 룬 줄 id(단계는 아이템 레벨로 굴림). lv = 떨어지는 아이템 레벨 바닥. 부위가 Gear.SLOTS에 없는 것(어깨 shoulder·바지 pants·허리띠 belt — 장비 12칸 전)은 규칙만 있고 떨어지지 않음(unique_pool·chase_pool이 거름).",
       "any": [
         {
           "id": "burning_step",
@@ -54986,6 +55129,181 @@
             "named:굶주린 순례자 엘다",
             "named:재를 뒤집어쓴 순례자 하르"
           ]
+        },
+        {
+          "id": "comma_ring",
+          "name": "쉼표 하나",
+          "slot": "ring",
+          "skill": "",
+          "text": "맺음 기술을 쓰면 룬빛이 절반 찬다.",
+          "lore": "학원 낭독자들이 긴 주문 사이 숨 고를 자리에 찍던 은 쉼표. 반지로 고쳐 끼는 사람이 많다.",
+          "fixed": [
+            "well",
+            "eye"
+          ],
+          "lv": 20,
+          "from": [],
+          "proc": {
+            "on": "cast",
+            "slot": "ult",
+            "cd": 0.0,
+            "do": {
+              "rune": 0.5
+            }
+          }
+        },
+        {
+          "id": "lamp_yoke",
+          "name": "등을 진 자의 멍에",
+          "slot": "shoulder",
+          "skill": "",
+          "text": "적을 쓰러뜨리면 열에 한 번 어깨의 등에서 빛 파도가 둘레 6m로 퍼진다.",
+          "lore": "",
+          "fixed": [],
+          "lv": 20,
+          "from": [],
+          "proc": {
+            "on": "kill",
+            "chance": 0.1,
+            "cd": 0.0,
+            "do": {
+              "strike_at": "player",
+              "strike": {
+                "shape": "circle",
+                "radius": 6.0,
+                "mul": 1.5,
+                "knock": 0.8
+              }
+            }
+          }
+        },
+        {
+          "id": "cracked_plate",
+          "name": "금 간 룬 판",
+          "slot": "shoulder",
+          "skill": "",
+          "text": "기술을 쓸 때마다 어깨의 금에서 룬 조각 셋이 튀어 가까운 적에게 박힌다.",
+          "lore": "",
+          "fixed": [],
+          "lv": 20,
+          "from": [],
+          "proc": {
+            "on": "cast",
+            "cd": 0.0,
+            "do": {
+              "shards": {
+                "n": 3,
+                "r": 10.0,
+                "proj": {
+                  "speed": 24,
+                  "range": 14,
+                  "width": 0.5,
+                  "mul": 0.8,
+                  "knock": 0.2,
+                  "style": "bolt"
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "unbent_stone",
+          "name": "굽혀지지 않은 돌 무릎",
+          "slot": "pants",
+          "skill": "",
+          "text": "회피가 끝난 자리의 땅이 둘레 3m로 갈라지며 적을 밀쳐 낸다.",
+          "lore": "",
+          "fixed": [],
+          "lv": 20,
+          "from": [],
+          "proc": {
+            "on": "dash_end",
+            "cd": 0.0,
+            "do": {
+              "strike": {
+                "shape": "circle",
+                "radius": 3.0,
+                "mul": 1.0,
+                "knock": 2.5
+              }
+            }
+          }
+        },
+        {
+          "id": "crowd_walker",
+          "name": "떼를 헤친 바짓단",
+          "slot": "pants",
+          "skill": "",
+          "text": "걸어 지나간 자리에 빛 자국이 2초 남아 밟은 적을 벤다.",
+          "lore": "",
+          "fixed": [],
+          "lv": 20,
+          "from": [],
+          "proc": {
+            "on": "walk",
+            "every": 1.2,
+            "cd": 0.0,
+            "do": {
+              "zone": {
+                "kind": "flare",
+                "r": 1.0,
+                "time": 2.0,
+                "tick": 0.5,
+                "mul": 0.2,
+                "light": true
+              }
+            }
+          }
+        },
+        {
+          "id": "twisted_wick",
+          "name": "꼬아 둔 심지",
+          "slot": "belt",
+          "skill": "",
+          "text": "숨등을 부으면 둘레 5m의 적이 모두 불붙는다.",
+          "lore": "",
+          "fixed": [],
+          "lv": 20,
+          "from": [],
+          "proc": {
+            "on": "drink",
+            "cd": 0.0,
+            "do": {
+              "ignite": {
+                "r": 5.0,
+                "k": 0.5,
+                "t": 3.0
+              }
+            }
+          }
+        },
+        {
+          "id": "toll_chain",
+          "name": "통행세 사슬",
+          "slot": "belt",
+          "skill": "",
+          "text": "정예를 쓰러뜨리면 허리의 사슬이 뻗어 가까운 적 여섯을 꿰뚫는다.",
+          "lore": "",
+          "fixed": [],
+          "lv": 20,
+          "from": [],
+          "proc": {
+            "on": "kill",
+            "rank": [
+              "elite",
+              "named",
+              "boss"
+            ],
+            "cd": 0.0,
+            "do": {
+              "chain": {
+                "n": 6,
+                "r": 10.0,
+                "mul": 2.0,
+                "knock": 0.6
+              }
+            }
+          }
         }
       ]
     },

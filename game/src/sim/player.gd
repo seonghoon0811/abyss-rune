@@ -109,6 +109,7 @@ var burn_k: float = 1.0            ## 지금 스킬이 태운 불씨 배수(스�
 var cursor := Vector2.ZERO   ## 이번 장면의 커서 자리(광휘의 비 빛기둥이 따라감 — g1.3.297)
 var charge_t: float = 0.0          ## 더 당긴 초(매눈 b 끝까지 당긴 활 — def.charge, 다음 쓰기에 0)
 var burned: int = 0                ## 지금 스킬이 태운 불씨 수(화면 연출)
+var burn_n: int = 0                 ## 불씨를 태운 횟수(고유 「성문을 멘 어깨」가 알아봄)
 var guard_hits: int = 0            ## 잿빛 방벽 동안 버틴 수
 ## 검과 방패(12-23 새 무기, 연출 전): 막은 뒤 지난 초 · 무기의 「막은 직후」 규칙(kits.<무기>.after_block {window, k}) — 막은 뒤
 ## window초 안에 쓰는 몸 기술은 불씨를 다 태워 피해 k배. 꺾어 달리기(삼연 돌파 zig)가 지나온 꺾인 자리들.
@@ -1046,10 +1047,12 @@ func _try_skill(cmd: PlayerCmd) -> bool:
 		area_k *= (1.0 + base_a + vba) / (1.0 + base_a)
 	if bool(def.get("burn", false)) and embers > 0:   # 무거운 기술: 불씨를 다 태워 이 기술 피해를 키움
 		burned = embers
+		burn_n += 1
 		burn_k = 1.0 + ember_dmg * float(embers)
 		embers = 0
 	elif not _after_block.is_empty() and str(def.get("kind", "")) == "art" and block_t <= float(_after_block.get("window", 2.0)) and embers > 0:
 		burned = embers   # 검과 방패: 막은 직후의 몸 기술은 불씨를 다 태워 크게
+		burn_n += 1
 		burn_k = float(_after_block.get("k", 1.5))
 		embers = 0
 		block_t = 99.0
