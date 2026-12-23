@@ -307,9 +307,9 @@ const FAVOR_SHOTS := [
 	["ash_06", "l01_board", ["item_levy_board"], 0, [5.0, -0.4], "27_levyboard"],
 	["ash_01", "l01_tell", [], 3, [-1.3, 0.9], "28_levytell"],
 	# 직업 장면(--class=berserker|hunter|mage와 함께)
-	["ash_01", "c1_ber", ["pro_woke", "w_lost_guard"], 0, [1.5, 1.3], "29_classber"],
-	["ash_02", "c1_hun", ["pro_woke"], 0, [1.5, 1.3], "30_classhun"],
-	["under_01", "c1_mag", ["q_s21"], 0, [1.5, 1.3], "31_classmag"]]
+	["ash_01", "c1_ber", ["pro_woke", "w_lost_guard"], 2, [-1.5, 1.3], "29_classber"],
+	["ash_02", "c1_hun", ["pro_woke"], 2, [-1.5, 1.3], "30_classhun"],
+	["under_01", "c1_mag", ["q_s21"], 2, [-1.5, 1.3], "31_classmag"]]
 
 func _run_favors() -> void:
 	var q := w.quests
@@ -328,6 +328,9 @@ func _run_favors() -> void:
 			continue
 		for k: String in s[2]:
 			w.set_flag(k)
+		if id == "c1_hun":
+			for i in 3:
+				w.lit_lamps["찍기%d" % i] = true
 		if w.map.id != str(s[0]):
 			await _goto(str(s[0]))
 		view.map_view.apply_holds(w)
