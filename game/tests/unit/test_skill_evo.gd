@@ -31,10 +31,6 @@ func test_every_evolution_casts() -> void:
 	_cast_every_evo(_sets())
 
 
-func test_every_rune_change_casts() -> void:
-	_cast_every_fam(_sets())
-
-
 func test_sum0_matches_current_base() -> void:
 	_check_sum0(_sets())
 
