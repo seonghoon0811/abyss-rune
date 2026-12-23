@@ -4,6 +4,7 @@ extends SceneTree
 ## 0단계: 무작위 지점으로 걸어 다니며 규칙 속도(초당 칸 수)와 이동 지표만 잰다.
 ## 단계가 오르면 같은 틀에 전투·맵 지표를 더한다(클리어 시간·사망·룬빛 부족·빈손 걷기 등).
 
+const Hand := preload("res://tests/human_hand.gd")
 var _seeds := 3
 var _seconds := 60.0
 var _out := ""
@@ -43,6 +44,7 @@ func _initialize() -> void:
 func _run(data: GameData, seed_value: int) -> Dictionary:
 	var world := World.new(data, seed_value)
 	var cmd := PlayerCmd.new()
+	var hand := Hand.new(seed_value)   # 사람 손: 마우스 하나, 한 번에 한 곳(tests/human_hand.gd)
 	var ticks := int(_seconds * float(data.num("sim.hz")))
 	var errors := 0
 	var clicks := 0
@@ -52,7 +54,7 @@ func _run(data: GameData, seed_value: int) -> Dictionary:
 			cmd.cursor = world.player.pos + Vector2(world.rng.range_f(-12.0, 12.0), world.rng.range_f(-12.0, 12.0))
 			cmd.move_pressed = true
 			clicks += 1
-		world.step(cmd)
+		world.step(hand.act(world, cmd))
 		cmd.clear_presses()
 		if not world.player.pos.is_finite():
 			errors += 1

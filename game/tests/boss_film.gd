@@ -4,8 +4,13 @@ extends SceneTree
 ##     -s res://tests/boss_film.gd -- --map=dungeon_01_f2 --out=/tmp/gk --secs=90 [--from=0 --hp=0.02] [--only=gk_sweep,gk_chain]
 ##  hp = 1초에 깎는 보스 생명 비율(각본 싸움 길이를 줄인다). only = 그 기술만 차례로 걸어 봄. every = 몇 장면마다 한 장(1 = 모두).
 
-var _a := {"map": "dungeon_01_f2", "out": "/tmp/boss", "secs": "60", "hp": "0.012", "only": "", "every": "1", "quiet": "1", "phase": "1", "stand": "0", "from": "1", "named": ""}
-var _cmd := PlayerCmd.new()
+var _a := {"map": "dungeon_01_f2", "out": "/tmp/boss", "secs": "60", "hp": "0.012", "only": "", "every": "1", "quiet": "1", "phase": "1", "stand": "0", "from": "1", "named": "", "seed": "3"}
+const Mouse := preload("res://tests/human_mouse.gd")
+const Habit := preload("res://tests/human_habit.gd")
+
+var _cmd := PlayerCmd.new()       # 하고 싶은 것
+var _habit: Habit                 # 치다가 옆으로 딸깍딸깍 자리를 옮기는 버릇
+var _hand: Mouse                  # 사람 손: 진짜 마우스 하나로 한 곳씩(g1.3.398, 성훈 님 12-23)
 var _n := 0
 var _cost_t := 0
 var _router: InputRouter
@@ -57,6 +62,8 @@ func _run() -> void:
 	while not bool(m.get("playing")):
 		await process_frame
 	root.disable_3d = false
+	_hand = Mouse.new(m, int(str(_a["seed"])))
+	_habit = Habit.new(int(str(_a["seed"])), 1.7 if w.player.class_id == "berserker" else 7.0)
 	print("방에 섬 ", Time.get_ticks_msec())
 	if _a.has("try"):   # --try=기술.json: 표에 넣기 전의 기술({id: 정의})을 이 적에게 쥐여 줘 본다(--only와 같이)
 		var tries: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(str(_a["try"])))
@@ -105,20 +112,28 @@ func _run() -> void:
 			side = -side
 			next_side = 4.5
 		await _frame()
+	print("손: %d초에 마우스 %d번 · 키 %d번" % [roundi(_hand.hand.secs), _hand.hand.clicks, _hand.hand.keys])
+	FileAccess.open(str(_a["out"]).path_join("hand.csv"), FileAccess.WRITE).store_string("\n".join(_hand.log_rows))
 	quit()
 
 
 ## 주인공: 예고 안이면 가까운 바깥으로 걷고, 아니면 곁에서 때리거나 둘레를 돈다.
 func _play(t: float, side: float) -> void:
 	_cmd = PlayerCmd.new()
-	_router.override_cmd = _cmd
+	_want(t, side)
+	_hand.drive(_habit.want(w, _cmd, 1.0 / 30.0), 1.0 / 30.0)
+
+
+func _want(t: float, side: float) -> void:
 	if t < 1.0 or bool(int(str(_a["stand"]))):
 		return
 	var p := w.player.pos
 	var to := e.pos - p
 	var away := Vector2.ZERO
 	for pd: Dictionary in w._enemy_pending:
-		if World.order_hits(pd["o"], p, w.player.radius + 0.2):
+		if not pd.has("seen"):
+			pd["seen"] = t
+		if t - float(pd["seen"]) >= 0.2 and World.order_hits(pd["o"], p, w.player.radius + 0.2):   # 예고를 0.2초 뒤에 알아챈다
 			var best := INF
 			for r: float in [1.0, 2.0, 3.0, 4.0, 5.0]:
 				for k in 16:
@@ -134,14 +149,18 @@ func _play(t: float, side: float) -> void:
 			break
 	if away != Vector2.ZERO:
 		_go(away)
-	elif fmod(t, 6.5) > 4.2:   # 몇 번 때리고는 곁을 벗어나 둘레를 돈다(사람처럼)
-		_go(p + to.normalized().rotated(side * PI * 0.5 + (0.45 if to.length() > 4.6 else -0.45) * side) * 1.6)
+		if away.distance_to(p) > 2.0 and w.player.dash_stock() > 0:
+			_cmd.presses[&"dash"] = true
 	elif to.length() > e.radius + 1.7:
 		_go(e.pos - to.normalized().rotated(0.5 * side) * (e.radius + 1.2))
 	else:
 		_cmd.cursor = e.pos
 		_cmd.attack_held = true
 		_cmd.target_id = e.id
+		for k: StringName in Player.SKILL_KEYS:
+			if w.player._skill_ready(k):
+				_cmd.presses[k] = true
+				break
 
 
 func _go(q: Vector2) -> void:
