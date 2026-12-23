@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.407",
+  "version": "g1.3.408",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -1209,9 +1209,9 @@
           "arc": 140,
           "windup": 0.85,
           "anim": [
-            "mr_swing",
+            "wx_haul",
             1.0,
-            1.45
+            1.6
           ]
         },
         {
@@ -1226,9 +1226,9 @@
           "windup": 0.75,
           "dmg_k": 1.1,
           "anim": [
-            "lk_hook",
-            1.0,
-            1.5
+            "wx_lunge",
+            0.95,
+            1.55
           ]
         }
       ],
@@ -1471,9 +1471,9 @@
       "body": "foe_sentinel",
       "anim": "human",
       "atk": [
-        "heavy_a",
-        0.4,
-        1.3
+        "wb_cut",
+        0.9,
+        1.5
       ],
       "_body_note": "g1.3.129: 감염자 몸에 회색 칠 → 고대 룬 기계 몸(검은 석재·흰빛 합금·금빛 핵, machine_foes.py)",
       "crystals": false,
@@ -1486,9 +1486,9 @@
           "arc": 100,
           "windup": 0.7,
           "anim": [
-            "g_sweep",
-            0.96,
-            1.4
+            "wb_cut",
+            0.9,
+            1.5
           ]
         },
         {
@@ -1501,9 +1501,9 @@
           "recover": 1.2,
           "cd": 5.0,
           "anim": [
-            "mr_pick",
-            1.3,
-            1.9
+            "wb_drop",
+            1.0,
+            1.6
           ]
         }
       ]
@@ -2489,9 +2489,9 @@
         "speed": 1.3
       },
       "atk": [
-        "lk_swing",
+        "wl_swing",
         0.95,
-        1.4
+        1.6
       ]
     },
     "lampkeeper": {
@@ -2551,9 +2551,9 @@
       "anim": "human",
       "crystals": false,
       "atk": [
-        "lk_hook",
-        1.0,
-        1.5
+        "wp_thrust",
+        0.8,
+        1.35
       ]
     },
     "garrison_archer": {
@@ -45407,7 +45407,7 @@
       "abbey_boos": {
         "held": "ladle",
         "gaits": [
-          "el"
+          "wo"
         ],
         "name": "솥을 진 부스",
         "kind": "husk",
@@ -45442,14 +45442,14 @@
             "gest": "mr_reel"
           },
           "clips": {
-            "run": "mr_run",
+            "run": "wo_run",
             "fall": "mr_fall",
             "kneel": "mr_kneel",
             "end": "mr_end"
           },
           "phases": [
             {
-              "loco": "mr",
+              "loco": "wo",
               "speed": 1.5,
               "time": [
                 0.7,
@@ -45479,19 +45479,19 @@
           "nm_swing2": [
             [
               0.0,
-              "mr_swing",
-              1.25,
+              "wk_swing2",
+              1.0,
               0.0
             ],
             [
               0.82,
-              "mr_swing",
-              1.36,
+              "wk_swing2",
+              1.0,
               -1
             ],
             [
               1.37,
-              "mr_swing",
+              "wk_swing2",
               1.0,
               -1
             ]
@@ -45499,13 +45499,13 @@
           "ladle_splash": [
             [
               0.0,
-              "mr_chain",
-              1.05,
+              "wk_splash",
+              1.0,
               0.0
             ],
             [
               1.02,
-              "mr_chain",
+              "wk_splash",
               1.0,
               -1
             ]
@@ -45513,19 +45513,25 @@
           "pot_spin": [
             [
               0.0,
-              "mr_whirl",
-              1.3,
-              0.02
+              "wk_spin",
+              1.0,
+              0.0
             ],
             [
-              1.11,
-              "mr_whirl",
-              1.3,
-              0.16
+              0.97,
+              "wk_spin",
+              1.0,
+              -1
+            ],
+            [
+              1.47,
+              "wk_spin",
+              1.0,
+              -1
             ],
             [
               1.97,
-              "mr_whirl",
+              "wk_spin",
               1.0,
               -1
             ]
@@ -45869,13 +45875,13 @@
           "pole_sweep": [
             [
               0.0,
-              "lk_swing",
-              0.95,
+              "wc_sweep",
+              1.0,
               0.0
             ],
             [
               1.02,
-              "lk_swing",
+              "wc_sweep",
               1.0,
               -1
             ]
@@ -45883,13 +45889,13 @@
           "crow_call": [
             [
               0.0,
-              "lk_call",
-              1.3,
-              1.17
+              "wc_call",
+              1.0,
+              0.0
             ],
             [
               1.12,
-              "lk_call",
+              "wc_call",
               1.0,
               -1
             ]
@@ -45897,25 +45903,31 @@
           "feather_rain": [
             [
               0.0,
-              "lk_spark",
-              1.3,
-              0.77
+              "wc_rain",
+              1.0,
+              0.0
             ],
             [
               0.97,
-              "lk_spark",
-              0.92,
+              "wc_rain",
+              1.0,
               -1
             ],
             [
-              1.57,
-              "lk_spark",
-              0.92,
+              1.42,
+              "wc_rain",
+              1.0,
               -1
             ],
             [
-              2.17,
-              "lk_spark",
+              1.87,
+              "wc_rain",
+              1.0,
+              -1
+            ],
+            [
+              2.32,
+              "wc_rain",
               1.0,
               -1
             ]
@@ -45925,7 +45937,7 @@
       "abbey_ben": {
         "held": "shovel",
         "gaits": [
-          "hu"
+          "wd"
         ],
         "name": "묘지기 벤",
         "kind": "brute",
@@ -45961,14 +45973,14 @@
             "gest": "g_reel"
           },
           "clips": {
-            "run": "g_run",
+            "run": "wd_run",
             "fall": "g_fall",
             "kneel": "g_kneel",
             "end": "g_end"
           },
           "phases": [
             {
-              "loco": "g",
+              "loco": "wd",
               "speed": 1.6,
               "time": [
                 0.7,
@@ -45998,25 +46010,25 @@
           "lash3": [
             [
               0.0,
-              "g_sweep",
-              1.13,
+              "ws_lash3",
+              1.0,
               0.0
             ],
             [
               0.87,
-              "g_sweep",
-              2.0,
+              "ws_lash3",
+              1.0,
               -1
             ],
             [
-              1.41,
-              "gf_push",
-              1.3,
-              0.49
+              1.27,
+              "ws_lash3",
+              1.0,
+              -1
             ],
             [
               1.8,
-              "gf_push",
+              "ws_lash3",
               1.0,
               -1
             ]
@@ -46024,25 +46036,25 @@
           "grave_row": [
             [
               0.0,
-              "g_hammer",
-              1.3,
-              0.02
+              "ws_row",
+              1.0,
+              0.0
             ],
             [
               0.97,
-              "g_hammer",
-              1.25,
+              "ws_row",
+              1.0,
               -1
             ],
             [
               1.61,
-              "g_hammer",
-              1.2,
+              "ws_row",
+              1.0,
               -1
             ],
             [
               2.32,
-              "g_hammer",
+              "ws_row",
               1.0,
               -1
             ]
@@ -46050,19 +46062,19 @@
           "stone_toss": [
             [
               0.0,
-              "g_throw",
-              1.3,
-              0.52
+              "ws_toss",
+              1.0,
+              0.0
             ],
             [
-              1.26,
-              "g_stomp",
-              1.3,
-              0.31
+              1.12,
+              "ws_toss",
+              1.0,
+              -1
             ],
             [
               1.77,
-              "g_stomp",
+              "ws_toss",
               1.0,
               -1
             ]
@@ -46070,13 +46082,13 @@
           "grave_wake": [
             [
               0.0,
-              "g_stomp",
-              0.86,
+              "ws_wake",
+              1.0,
               0.0
             ],
             [
               1.12,
-              "g_stomp",
+              "ws_wake",
               1.0,
               -1
             ]
