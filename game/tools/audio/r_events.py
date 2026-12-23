@@ -611,3 +611,37 @@ def _lamp_pool(rng, i):
 @_w("hero/lamp_push", "숨등을 부어 둘레를 밀어냄: 빛 바람이 확", n=3, vol=-4, dist=15)
 def _lamp_push(rng, i):
     return mix((kit.whoosh(0.6, rng, 300, 2500, 0.25, weight=1.4) * 0.7, 0, 1.0), (_chime(rng, [69, 74], 0.8, 0.6) * 0.3, 0, 1.0))
+
+
+# ================================================================== 직업 장치·모두 깨어남(g1.3.518, 본판 517의 새 소식)
+
+@_w("device/ember_flare", "파수꾼 불꽃 고리: 몸에서 불길이 둥글게 확 퍼짐(실제 불 녹음) + 낮은 쿵 + 흩어지는 불씨", n=4, vol=-3, mx=2)
+def _dev_ember_flare(rng, i):
+    ring = kit.fire_whoosh(rng, 0.7, 0.08)
+    return mix((dsp.thump(0.5, 95, 38, 0.14) * 0.7, 0, 1.0), (ring, 0, 1.0), (kit.ember_burst(rng, 0.9) * 0.6, 0.12, 1.0),
+               (dsp.crackle(0.8, rng, 40, 1.0) * 0.35, 0.15, 1.0))
+
+
+@_w("device/chase_line", "길잡이 이어 쫓기: 표식 사이를 바람 칼날이 날카롭게 그음(실제 휘두름 녹음, 높고 짧게)", n=6, vol=-5, mx=3)
+def _dev_chase_line(rng, i):
+    cut = kit.whoosh(0.32, rng, 1800, 6500, 0.35, q=2.2, ring=0.6)
+    tail = kit.whoosh(0.5, rng, 900, 2500, 0.2, q=1.4) * 0.35
+    return mix((cut, 0, 1.0), (tail, 0.12, 1.0), (resample_pitch(pick("impactWood_light", rng), 6)[: sec(0.08)] * 0.25, 0.1, 1.0))
+
+
+@_w("device/glyph_link", "점등사 글자 잇기: 새긴 글자끼리 빛줄이 차례로 이어지며 맑은 종이 오름(실제 종·유리 녹음)", n=5, vol=-5, mx=2)
+def _dev_glyph_link(rng, i):
+    notes = [RUNE[(i + k) % 4] + 12 for k in range(3)]
+    out = [(_chime(rng, [m], 0.7, 0.9) * (0.5 - 0.08 * k), 0.09 * k, 1.0) for k, m in enumerate(notes)]
+    out.append((kit.glass_hum(0.6, rng, dsp.mtof(notes[-1]), 3.0) * env_points(0.6, [(0, 0), (0.1, 1), (0.6, 0)]) * 0.25, 0.05, 1.0))
+    out.append((kit.whoosh(0.35, rng, 2500, 7000, 0.4, q=3.0) * 0.2, 0, 1.0))
+    return mix(*out)
+
+
+@_w("device/auto_rush", "모두 깨어남: 몸에 붙은 룬들이 한꺼번에 깨어남 — 낮은 현이 차오르고 종 여럿이 겹쳐 울린 뒤 쿵", n=3, vol=-2, mx=1, dist=40)
+def _dev_auto_rush(rng, i):
+    d = 1.2
+    rise = real.glide(90, 180, d, rng) * env_points(d, [(0, 0), (d * 0.85, 1), (d, 0.2)]) * 0.45
+    bells = _chime(rng, RUNE, 1.4, 1.0) * 0.5
+    return mix((rise, 0, 1.0), (bells, d * 0.7, 1.0), (dsp.thump(0.8, 110, 35, 0.25) * 0.8, d * 0.85, 1.0),
+               (kit.whoosh(0.9, rng, 300, 2500, 0.8, weight=1.3) * 0.4, 0.3, 1.0))
