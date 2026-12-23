@@ -399,11 +399,10 @@ func _quiver_pop(at: Vector3, r: float) -> void:
 
 
 func _knot_snap(at: Vector3, r: float) -> void:
-	for i in 28 if quality > 0 else 10:   # 풀리며 조이는 바람: 바깥에서 안으로 감긴다
+	for i in 10 if quality > 0 else 4:   # 풀리며 조이는 바람: 바깥에서 안으로 감긴다
 		var o := _flat()
 		var p := at + o * r * _r(0.6, 1.0) + Vector3(0, _r(0.1, 1.4), 0)
-		rune.fling(p, -o * _r(5.0, 10.0) + o.cross(Vector3.UP) * _r(6.0, 12.0), _r(0.03, 0.07), _r(0.16, 0.34), Color(WIND, 1.4), 0.0, 2.0, 0.12)
-	rune.boom.arc(at + Vector3(0, 0.6, 0), Vector2.RIGHT, r, r * 0.55, TAU * 0.8, WIND, 0.14, 0.3, 0.16, 0.5, 0.0)
+		rune.fling(p, -o * _r(5.0, 10.0) + o.cross(Vector3.UP) * _r(6.0, 12.0), _r(0.03, 0.07), _r(0.16, 0.34), Color(WIND, 0.8), 0.0, 2.0, 0.07)
 	rune.boom.shell(at, r * 0.6, WIND, 0.34, 0.12, 0.3, 0.7, 1.6, 0.8, 0.8)
 	_rocks(at, 6, 4.0, GOLD, 0.2)
 	_dust(at, 5)

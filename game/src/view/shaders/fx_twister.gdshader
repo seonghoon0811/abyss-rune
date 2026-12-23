@@ -23,6 +23,7 @@ uniform float edge = 0.0;   // 1 = 벽의 양옆 끝이 찢겨 사라진다(둥�
 uniform float base = 0.0;   // 땅에 붙은 밑동을 빽빽하게(벽) — 발톱처럼 갈라져 뜨지 않게
 uniform float heat = 1.0;    // 심의 뜨거움(겉 겹은 낮게)
 uniform float ink = 0.0;     // 1 = 빛을 삼키는 검은 가닥(암흑 각인)
+uniform float rag = 0.0;     // 보는 쪽 옆 가장자리가 찢긴다(곧은 관으로 읽히지 않게)
 uniform float tear = 0.45;   // 이 몫부터 끝이 찢긴다
 uniform vec3 tint = vec3(1.0, 0.5, 0.13);
 varying float v_f;
@@ -55,6 +56,8 @@ void fragment() {
 	// 벽: 어디나 같은 높이로 꽉 차면 노란 판으로 읽힌다 → 자리마다 높이가 다른 불길 사이로 어두운 틈이 벌어지게
 	float gap = textureLod(noise3, vec3(UV.x * 1.9 + seed, clock * 0.4, seed + 0.6), 0.0).r;
 	eat += edge * smoothstep(0.4, 0.68, gap) * (0.16 + 0.75 * h);
+	float slant = 1.0 - abs(dot(normalize(NORMAL), normalize(VIEW)));
+	eat += rag * slant * slant;
 	float left = smoothstep(eat - 0.01, eat + 0.05, n);
 	float deepin = smoothstep(eat + 0.02, eat + 0.26, n);
 	float hot = heat * (1.0 - 0.75 * h);

@@ -73,7 +73,7 @@ func _skill(key: Variant) -> String:
 # ------------------------------------------------------------------ 부품
 
 ## 점들을 따라 땅이 갈라진다. half = 벌어진 반너비(m), run = 다 갈라지는 초, life = 남아 있는 초.
-func rift(pts: PackedVector3Array, half: float, run: float, life: float, tint := Color(1.0, 0.42, 0.1), delay := 0.0) -> void:
+func rift(pts: PackedVector3Array, half: float, run: float, life: float, tint := Color(1.0, 0.42, 0.1), delay := 0.0, spike := false) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var total := 0.0
@@ -99,6 +99,8 @@ func rift(pts: PackedVector3Array, half: float, run: float, life: float, tint :=
 	for i in rows.size():
 		var u := at_m[i] / maxf(total, 0.01)
 		var w := half * 1.55 * (0.2 + 0.8 * sqrt(clampf(4.0 * u * (1.0 - u), 0.0, 1.0)))   # 양 끝은 가늘게 닫힌다
+		if spike:   # 가운데서 바깥으로 갈라져 나간 금: 갈수록 바늘처럼 가늘어진다
+			w = half * 1.55 * maxf(pow(1.0 - u, 1.25) * smoothstep(-0.05, 0.08, u), 0.05)
 		for x: float in across:
 			st.set_uv(Vector2(x, at_m[i]))
 			st.set_uv2(Vector2(u, w))
@@ -124,6 +126,24 @@ func rift(pts: PackedVector3Array, half: float, run: float, life: float, tint :=
 	mi.sorting_offset = -18.0
 	add_child(mi)
 	_rifts.append({"n": mi, "m": m, "t": -delay, "run": maxf(run, 0.01), "life": life})
+
+
+## 한 점에서 바깥으로 갈라져 나간 금 하나: 꺾이고, 도중에 가지를 친다.
+func crack(at: Vector3, o: Vector3, len: float, half: float, life: float, tint := Color(1.0, 0.42, 0.1)) -> void:
+	var pts := PackedVector3Array([at + o * 0.1])
+	var h := o
+	var p := pts[0]
+	var n := 5
+	for i in n:
+		h = h.rotated(Vector3.UP, _rng.randf_range(-0.55, 0.55)).lerp(o, 0.35).normalized()
+		p += h * len / n * _rng.randf_range(0.7, 1.3)
+		pts.append(p)
+	rift(pts, half, 0.1, life, tint, 0.0, true)
+	for k in 2:
+		var j := 1 + k * 2
+		var b := h.rotated(Vector3.UP, _rng.randf_range(0.6, 1.0) * (1.0 if _rng.randf() < 0.5 else -1.0))
+		var q := pts[j] + b * len * _rng.randf_range(0.1, 0.17)
+		rift(PackedVector3Array([pts[j], q, q + (b * 0.4 + o).normalized() * len * _rng.randf_range(0.08, 0.16)]), half * (0.6 - 0.2 * k), 0.08, life, tint, 0.05, true)
 
 
 func _ring(at: Vector3, r: float, from: float, ang: float, wob := 0.12) -> PackedVector3Array:
@@ -303,10 +323,13 @@ func _iai_open(at: Vector3, d: Vector3) -> void:
 	var a0 := atan2(d.z, d.x)
 	rift(_ring(at, 4.6, a0 - 1.25, 2.5, 0.04), 0.55, 0.07, 3.0)   # 호를 따라 땅이 벌어진다
 	rune.boom.arc(h, Vector2(d.x, d.z), 6.5, 3.4, deg_to_rad(156.0), FIRE, 0.07, 0.42, 1.3, 0.4, 0.1)
-	for i in 9:
-		var o := d.rotated(Vector3.UP, lerpf(-1.25, 1.25, (float(i) + 0.5) / 9.0) + _r(-0.06, 0.06))
-		var p := at + o * _r(4.2, 5.0)
-		rune.boom.shell(p, _r(0.8, 1.3), FIRE, 0.36, 0.12, 1.0, 1.7, 1.6, 0.9, 0.3, o, 0.4, 0.008 * i)
+	for i in 14:   # 벌어진 틈에서 불의 장막이 칼이 지나간 차례로 솟는다
+		var f := (float(i) + 0.5) / 14.0
+		var o := d.rotated(Vector3.UP, lerpf(1.25, -1.25, f) + _r(-0.07, 0.07))
+		var p := at + o * _r(4.3, 4.9)
+		rune.boom.shell(p, _r(0.7, 1.7), FIRE, _r(0.34, 0.54), 0.16, _r(0.55, 0.9), _r(1.5, 2.6), 1.3, 0.8, 0.45, o, 0.5, f * 0.11 + _r(0.0, 0.05))
+		if i % 2 == 1:
+			continue
 		stone(p + o * 0.4, _r(0.6, 1.2), o * _r(0.5, 0.9), _r(0.8, 1.4), 0.01 * i)
 		for k in 2:
 			rune.boom.chunk(p, o * _r(2.0, 7.0) + Vector3(0, _r(3.0, 8.0), 0), _r(0.07, 0.3), _r(1.4, 2.2), FIRE, 0.9)
@@ -387,7 +410,9 @@ func _star_burst(at: Vector3, r: float) -> void:
 	for k in 6:
 		var o := _flat_at(a0 + TAU * float(k) / 6.0)
 		var far := r * (1.5 if k % 2 == 0 else 0.95)
-		rift(PackedVector3Array([at + o * 0.2, at + o * far * 0.5 + _flat() * 0.15, at + o * far]), 0.26, 0.05, 2.2, Color(1.0, 0.72, 0.34))
+		if k < 3:   # 틈은 가운데를 지나 맞은편까지 이어진다(떨어진 잎 여섯처럼 보이지 않게)
+			var far2 := r * (0.95 if k % 2 == 0 else 1.5)
+			rift(_line(at - o * far2, at + o * far, 0.22), 0.24, 0.05, 2.2, Color(1.0, 0.72, 0.34))
 		for i in 6 if quality > 0 else 3:
 			rune.fling(at + Vector3(0, 0.7, 0), (o + _flat() * 0.08) * _r(14.0, 30.0) * (1.0 if k % 2 == 0 else 0.65) + Vector3(0, _r(0.0, 5.0), 0), _r(0.05, 0.13), _r(0.18, 0.4), Color(STAR, 2.2), 5.0, 2.0, 0.13)
 	rune.boom.shell(at + Vector3(0, 0.3, 0), r * 0.62, Color(1.0, 0.72, 0.36), 0.36, 0.1, 1.4, 1.2, 1.7, 1.0, 0.1)
