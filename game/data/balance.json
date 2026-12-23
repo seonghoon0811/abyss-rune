@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.486",
+  "version": "g1.3.487",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -47711,6 +47711,16 @@
               -1
             ]
           ]
+        },
+        "build": {
+          "wide": 1.16,
+          "tall": 0.94,
+          "chest": 1.22,
+          "belly": 1.08,
+          "shoulder": 0.05,
+          "hunch": 26,
+          "chin": 10,
+          "skull": 0.94
         }
       },
       "abbey_boos": {
@@ -47720,7 +47730,7 @@
         ],
         "name": "솥을 진 부스",
         "kind": "husk",
-        "body": "foe_rune_host",
+        "body": "foe_rune_ash",
         "tier": "minor",
         "moves": [
           "nm_swing2",
@@ -47846,6 +47856,15 @@
               -1
             ]
           ]
+        },
+        "build": {
+          "wide": 1.1,
+          "tall": 0.98,
+          "belly": 1.5,
+          "chest": 1.12,
+          "hunch": -6,
+          "side": 6,
+          "skull": 1.0
         }
       },
       "abbey_mion": {
@@ -47980,6 +47999,14 @@
               -1
             ]
           ]
+        },
+        "build": {
+          "wide": 0.9,
+          "tall": 0.94,
+          "hunch": 30,
+          "chin": 22,
+          "shoulder": -0.03,
+          "skull": 1.12
         }
       },
       "abbey_kaz": {
@@ -48108,6 +48135,14 @@
               -1
             ]
           ]
+        },
+        "build": {
+          "wide": 0.86,
+          "tall": 1.06,
+          "hunch": 34,
+          "chin": -8,
+          "shoulder": 0.03,
+          "skull": 0.9
         }
       },
       "abbey_odan": {
@@ -48243,6 +48278,16 @@
               -1
             ]
           ]
+        },
+        "build": {
+          "wide": 0.84,
+          "tall": 1.16,
+          "hunch": 20,
+          "side": 10,
+          "cock": 16,
+          "shoulder": -0.02,
+          "shrug": 0.03,
+          "skull": 0.92
         }
       },
       "abbey_ben": {
@@ -48252,7 +48297,7 @@
         ],
         "name": "묘지기 벤",
         "kind": "brute",
-        "body": "foe_rune_host",
+        "body": "foe_rune_ash",
         "tier": "named",
         "moves": [
           "lash3",
@@ -48405,6 +48450,16 @@
               -1
             ]
           ]
+        },
+        "build": {
+          "wide": 1.04,
+          "tall": 1.0,
+          "chest": 1.14,
+          "hunch": 18,
+          "side": -12,
+          "chin": 6,
+          "shoulder": 0.04,
+          "skull": 0.98
         }
       },
       "abbey_hagen": {
@@ -48560,7 +48615,16 @@
               -1
             ]
           ]
-        }
+        },
+        "build": {
+          "wide": 0.92,
+          "tall": 1.14,
+          "hunch": -8,
+          "shoulder": 0.02,
+          "chest": 0.96,
+          "skull": 0.88
+        },
+        "body": "foe_rune_arm"
       },
       "abbey_yurie": {
         "name": "심지를 꼬는 유리에",
@@ -48706,6 +48770,12 @@
               -1
             ]
           ]
+        },
+        "build": {
+          "wide": 0.86,
+          "tall": 1.06,
+          "hunch": 16,
+          "side": -10
         }
       },
       "abbey_ire": {
@@ -48857,6 +48927,14 @@
               -1
             ]
           ]
+        },
+        "build": {
+          "wide": 0.96,
+          "tall": 1.12,
+          "hunch": -6,
+          "shoulder": 0.05,
+          "chest": 1.08,
+          "skull": 0.9
         }
       },
       "abbey_morte": {
@@ -49008,6 +49086,15 @@
               -1
             ]
           ]
+        },
+        "build": {
+          "wide": 1.18,
+          "tall": 0.98,
+          "belly": 1.24,
+          "chest": 1.16,
+          "hunch": 14,
+          "shoulder": 0.04,
+          "skull": 0.92
         }
       },
       "abbey_ember": {
@@ -49245,6 +49332,16 @@
               -1
             ]
           ]
+        },
+        "build": {
+          "wide": 1.0,
+          "tall": 1.08,
+          "chest": 1.36,
+          "belly": 0.86,
+          "hunch": -10,
+          "shoulder": 0.06,
+          "shrug": 0.03,
+          "skull": 0.86
         }
       },
       "abbey_moog": {
@@ -49484,6 +49581,16 @@
               -1
             ]
           ]
+        },
+        "build": {
+          "wide": 1.26,
+          "tall": 0.92,
+          "chest": 1.24,
+          "belly": 1.2,
+          "hunch": 16,
+          "shoulder": 0.08,
+          "shrug": 0.04,
+          "skull": 0.84
         }
       },
       "abbey_26": {
@@ -49738,7 +49845,17 @@
               -1
             ]
           ]
-        }
+        },
+        "build": {
+          "wide": 0.94,
+          "tall": 1.12,
+          "hunch": 38,
+          "side": 8,
+          "chin": 14,
+          "cock": -14,
+          "skull": 1.08
+        },
+        "body": "foe_rune_host"
       },
       "elda": {
         "name": "굶주린 순례자 엘다",
@@ -49877,7 +49994,19 @@
               -1
             ]
           ]
-        }
+        },
+        "build": {
+          "wide": 0.82,
+          "tall": 1.1,
+          "belly": 0.8,
+          "chest": 0.9,
+          "hunch": 32,
+          "side": -6,
+          "chin": -6,
+          "shoulder": -0.03,
+          "skull": 1.06
+        },
+        "body": "foe_rune_dart"
       },
       "xbow_ned": {
         "name": "빚 받는 네드",
@@ -49971,6 +50100,14 @@
               }
             }
           ]
+        },
+        "build": {
+          "wide": 1.16,
+          "tall": 0.94,
+          "belly": 1.42,
+          "chest": 1.08,
+          "hunch": -4,
+          "skull": 1.02
         }
       },
       "bren": {
@@ -50152,6 +50289,15 @@
               -1
             ]
           ]
+        },
+        "build": {
+          "wide": 1.1,
+          "tall": 1.08,
+          "chest": 1.26,
+          "hunch": 8,
+          "shoulder": 0.07,
+          "shrug": 0.02,
+          "skull": 0.88
         }
       },
       "wax_priest": {
@@ -50288,6 +50434,14 @@
               -1
             ]
           ]
+        },
+        "build": {
+          "wide": 0.8,
+          "tall": 1.16,
+          "hunch": -10,
+          "chin": 14,
+          "side": 5,
+          "skull": 0.94
         }
       },
       "beast_howler": {
@@ -50699,7 +50853,16 @@
           1,
           0.86,
           0.7
-        ]
+        ],
+        "build": {
+          "wide": 0.88,
+          "tall": 1.1,
+          "hunch": 16,
+          "chin": 8,
+          "cock": 14,
+          "shoulder": -0.02,
+          "skull": 0.96
+        }
       },
       "bw_hana": {
         "name": "담을 뜯는 하나",
@@ -50766,7 +50929,16 @@
           0.8,
           0.84,
           0.9
-        ]
+        ],
+        "build": {
+          "wide": 1.06,
+          "tall": 0.96,
+          "chest": 1.16,
+          "hunch": 26,
+          "side": 8,
+          "shoulder": 0.05,
+          "skull": 0.94
+        }
       },
       "bw_berka": {
         "name": "고철 우두머리 베르카",
@@ -50829,7 +51001,16 @@
             }
           ]
         },
-        "relic": "scrap"
+        "relic": "scrap",
+        "build": {
+          "wide": 1.22,
+          "tall": 1.04,
+          "belly": 1.26,
+          "chest": 1.26,
+          "hunch": 6,
+          "shoulder": 0.08,
+          "skull": 0.86
+        }
       },
       "bw_well": {
         "name": "우물가 초병",
@@ -50891,6 +51072,14 @@
               }
             }
           ]
+        },
+        "build": {
+          "wide": 0.92,
+          "tall": 1.02,
+          "hunch": 18,
+          "side": 12,
+          "chin": 10,
+          "skull": 1.0
         }
       },
       "bw_oth": {
@@ -50954,6 +51143,14 @@
               }
             }
           ]
+        },
+        "build": {
+          "wide": 0.86,
+          "tall": 1.02,
+          "hunch": 24,
+          "side": -10,
+          "cock": -18,
+          "skull": 1.04
         }
       },
       "bw_scrap": {
@@ -51021,7 +51218,17 @@
           0.75,
           0.8,
           0.86
-        ]
+        ],
+        "build": {
+          "wide": 1.3,
+          "tall": 0.86,
+          "belly": 1.2,
+          "chest": 1.24,
+          "hunch": 12,
+          "shoulder": 0.07,
+          "shrug": 0.05,
+          "skull": 0.9
+        }
       },
       "bw_deed": {
         "name": "문서 지키는 파수장",
@@ -51091,7 +51298,17 @@
             }
           ]
         },
-        "relic": "ledger"
+        "relic": "ledger",
+        "build": {
+          "wide": 1.14,
+          "tall": 1.02,
+          "chest": 1.14,
+          "belly": 1.16,
+          "hunch": -4,
+          "chin": 12,
+          "shoulder": 0.04,
+          "skull": 0.92
+        }
       },
       "bw_seon": {
         "name": "빈자리에 경례하는 세온",
@@ -51153,6 +51370,15 @@
               }
             }
           ]
+        },
+        "build": {
+          "wide": 0.94,
+          "tall": 1.14,
+          "hunch": -12,
+          "chin": -4,
+          "shoulder": 0.03,
+          "chest": 1.06,
+          "skull": 0.9
         }
       },
       "bw_torv": {
@@ -51220,7 +51446,16 @@
           0.86,
           0.82,
           0.76
-        ]
+        ],
+        "build": {
+          "wide": 1.14,
+          "tall": 0.96,
+          "chest": 1.18,
+          "belly": 1.12,
+          "hunch": 30,
+          "shoulder": 0.05,
+          "skull": 0.94
+        }
       },
       "bw_lian": {
         "name": "화살을 세는 리안",
@@ -51283,6 +51518,14 @@
               }
             }
           ]
+        },
+        "build": {
+          "wide": 0.84,
+          "tall": 1.12,
+          "hunch": 10,
+          "side": -8,
+          "chin": 16,
+          "skull": 0.94
         }
       },
       "bw_order": {
@@ -51351,7 +51594,15 @@
             }
           ]
         },
-        "relic": "debts"
+        "relic": "debts",
+        "build": {
+          "wide": 0.88,
+          "tall": 1.08,
+          "hunch": 12,
+          "chin": 18,
+          "side": 6,
+          "skull": 0.96
+        }
       },
       "bw_harok": {
         "name": "당직 대장 하록",
@@ -51421,6 +51672,14 @@
               }
             }
           ]
+        },
+        "build": {
+          "wide": 1.16,
+          "tall": 1.1,
+          "chest": 1.28,
+          "hunch": -8,
+          "shoulder": 0.08,
+          "skull": 0.84
         }
       },
       "bw_gnaw": {
@@ -51488,7 +51747,15 @@
           0.82,
           0.76,
           0.7
-        ]
+        ],
+        "build": {
+          "wide": 0.96,
+          "tall": 0.9,
+          "hunch": 40,
+          "chin": -14,
+          "shoulder": 0.03,
+          "skull": 1.1
+        }
       },
       "bw_wind": {
         "name": "태엽을 감는 이",
@@ -51552,6 +51819,13 @@
               }
             }
           ]
+        },
+        "build": {
+          "wide": 0.9,
+          "tall": 1.12,
+          "hunch": 22,
+          "cock": 20,
+          "skull": 1.06
         }
       },
       "orban": {
@@ -51802,7 +52076,16 @@
           0.62
         ],
         "lv": 6,
-        "relief": true
+        "relief": true,
+        "build": {
+          "wide": 1.08,
+          "tall": 1.1,
+          "chest": 1.16,
+          "hunch": -4,
+          "side": -6,
+          "shoulder": 0.05,
+          "skull": 0.9
+        }
       },
       "beast_barq": {
         "name": "흰 이빨 바르크",

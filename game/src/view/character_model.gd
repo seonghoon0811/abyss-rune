@@ -233,6 +233,7 @@ var _rig_speed := 1.0
 var _rig_blend := 0.1
 var cloak: SpringBoneSimulator3D
 var lean: BodyLean
+var physique: Physique   ## 이름 있는 사람의 몸집과 자세(g1.3.487), 없으면 null
 var drape: SkirtDrape        ## 드리운 천(12-23) — 천 뼈가 없는 몸은 null
 var plant: FootPlant                 ## 디딘 발 붙이기(적, g1.3.403) — plant_feet()를 부른 몸에만 있다
 var _last_yaw := 0.0
@@ -974,6 +975,17 @@ func add_relic(what: String, fit: Array = []) -> void:
 		if fit.size() == 3:
 			mi.transform = mi.transform * Transform3D(Basis.from_scale(Vector3.ONE * float(fit[2])), Vector3(0.0, float(fit[1]), float(fit[0])))
 		att.add_child(mi)
+
+
+## 이름 있는 사람마다 다른 몸집(balance named.foes.*.build). 폭·키는 모델 크기로, 나머지는 뼈 보정으로.
+func set_build(build: Dictionary) -> void:
+	physique = Physique.new()
+	if not physique.setup(skeleton, build):
+		physique.free()
+		physique = null
+		return
+	skeleton.add_child(physique)
+	skeleton.move_child(physique, lean.get_index() + 1)   # 기울임 다음, 드리운 천과 발 붙이기 앞
 
 
 ## 손에 쥔 물건(g1.3.405, named_kit.py nm_h_*): 자루가 오른손 뼈를 따라가고, 등불 장대면 등불이 끝에 매달려 흔들린다.
