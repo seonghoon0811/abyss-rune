@@ -131,6 +131,8 @@ const KIND_MOVES := {
 	"bow": {"idle": "h_idle", "walk": "h_walk", "run": "h_run"},
 	"lamp_staff": {"idle": "l_idle", "walk": "l_walk", "run": "l_run"},
 }
+## 살·천·쇠를 새로 빚은 사람 뼈대 보스(g1.3.474, tools/assets/giant_body.py): 색은 정점 색에 있다
+const GIANT_BODIES := ["foe_lampkeeper"]
 const RIM_SHADER: Shader = preload("res://src/view/shaders/rim.gdshader")
 const BEHIND_SHADER: Shader = preload("res://src/view/shaders/behind.gdshader")
 ## g1.3.65: 몸에 박힌 룬 결정도 배경의 빛 결정과 같은 셰이더(어두운 유리 몸 + 모서리·안쪽 결만 빛남)로 —
@@ -268,6 +270,8 @@ func setup(with_sword: bool, body := "hero", kind := "greatsword") -> void:
 		skeleton = _model.find_child("Skeleton3D", true, false)
 		if body == "ghoul" or body.begins_with("foe_"):
 			_ghoul_glow(FOE_RAGS_TINT.get(body, Color.WHITE))
+		if GIANT_BODIES.has(body):
+			_tune_creature_mats()
 		if body == "foe_gatekeeper":
 			_add_slab()
 		elif body == "foe_morc":
@@ -458,8 +462,10 @@ func _tune_creature_mats() -> void:
 				mi.set_surface_override_material(i, _beast_mat)
 			elif nm.begins_with("fur_"):
 				mi.set_surface_override_material(i, _variant_fur(nm))
-			elif nm in ["beast_hide", "beast_tuft", "beast_chitin"]:
+			elif nm in ["beast_hide", "beast_tuft", "beast_chitin", "boss_skin"]:
 				mi.set_surface_override_material(i, _hide_mat(nm))
+			elif nm == "boss_cloth" or nm == "boss_iron":
+				mi.set_surface_override_material(i, _giant_mat(nm))
 			elif PART_MATS.has(nm):
 				mi.set_surface_override_material(i, _part_mat(nm))
 			elif nm == "glow_twist":   # 균열 몸 안쪽 빛·알주머니(탁한 자주 — 균열의 어미 고유 색)
@@ -482,14 +488,36 @@ static func _hide_mat(nm: String) -> StandardMaterial3D:
 		m.rim_enabled = true
 		m.rim = 0.55
 		m.rim_tint = 0.4
-		m.roughness = {"beast_hide": 0.72, "beast_chitin": 0.46}.get(nm, 0.95)   # chitin = 굳은 껍질(균열의 어미): 젖은 듯 윤이 난다
+		m.roughness = {"beast_hide": 0.72, "beast_chitin": 0.46, "boss_skin": 0.62}.get(nm, 0.95)   # chitin = 굳은 껍질(균열의 어미): 젖은 듯 윤이 난다
 		m.metallic_specular = {"beast_hide": 0.35, "beast_chitin": 0.5}.get(nm, 0.15)
 		if nm != "beast_tuft":
 			m.normal_enabled = true
 			m.normal_texture = load(BEAST_DIR + "hide_nor.png")
-			m.normal_scale = 0.9 if nm == "beast_hide" else 0.45
+			m.normal_scale = {"beast_hide": 0.9, "beast_chitin": 0.45, "boss_skin": 0.3}[nm]
 		else:
 			m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_fur_mats[nm] = m
+	return _fur_mats[nm]
+
+
+## 사람 뼈대 보스의 천과 쇠(tools/assets/giant_body.py). 색은 정점 색.
+static func _giant_mat(nm: String) -> StandardMaterial3D:
+	if not _fur_mats.has(nm):
+		var iron := nm == "boss_iron"
+		var m := StandardMaterial3D.new()
+		m.resource_name = nm
+		m.vertex_color_use_as_albedo = true
+		m.albedo_color = Color(1.9, 1.85, 1.75) if iron else Color(1.7, 1.7, 1.75)
+		m.metallic = 0.75 if iron else 0.0
+		m.roughness = 0.42 if iron else 0.92
+		m.metallic_specular = 0.5 if iron else 0.2
+		m.rim_enabled = not iron
+		m.rim = 0.35
+		m.rim_tint = 0.6
+		m.normal_enabled = true
+		m.normal_texture = load("res://assets/characters/textures/%s_nor.jpg" % ("hero_mh_iron" if iron else "camp_coat"))
+		m.normal_scale = 0.6 if iron else 0.9
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		_fur_mats[nm] = m
 	return _fur_mats[nm]
 
@@ -999,7 +1027,7 @@ func add_tool(size: float, what := "mr_pick") -> void:
 	att.bone_name = "hand_r"
 	skeleton.add_child(att)
 	relic = att
-	var s := gk_model("res://assets/env/%s.glb" % what)
+	var s := gk_model("res://assets/env/%s.glb" % what, "sooty" if what == "lk_crook" else "")
 	var rest := skeleton.get_bone_global_rest(h)
 	var grip := rest.origin.lerp(skeleton.get_bone_global_rest(skeleton.find_bone("middle_01_r")).origin, 0.75)
 	s.transform = rest.affine_inverse() * Transform3D(Basis(Vector3.LEFT, Vector3.BACK, Vector3.UP).scaled(Vector3.ONE * size), grip)
@@ -1026,28 +1054,48 @@ const CROOK_HOOK := Vector3(0.0, 1.24, 0.2)   ## 장대 틀에서 등불이 걸�
 
 func _add_lamp_gear() -> void:
 	add_tool(1.0, "lk_crook")
-	lantern = gk_model("res://assets/env/lk_lantern.glb")
+	lantern = gk_model("res://assets/env/lk_lantern.glb", "sooty")
 	(relic.get_child(0) as Node3D).add_child(lantern)
 	lantern.position = CROOK_HOOK
 	var b := skeleton.find_bone("spine_02")
 	frame = BoneAttachment3D.new()
 	(frame as BoneAttachment3D).bone_name = "spine_02"
 	skeleton.add_child(frame)
-	var s := gk_model("res://assets/env/lk_frame.glb")
+	var s := gk_model("res://assets/env/lk_frame.glb", "sooty")
 	s.transform = skeleton.get_bone_global_rest(b).affine_inverse() * Transform3D(Basis(Vector3.UP, 0.0), Vector3(0.0, 1.06, -0.4))
 	frame.add_child(s)
 
 
-static func gk_model(path: String) -> Node3D:
+## 재질 이름 뒤에 붙는 판(finish)마다 다른 빛깔. sooty = 오르엔의 그을린 놋쇠·숯 먹은 나무(전에는 밝은 쇠라 등불에 아이보리 덩어리로 떴다).
+const GK_FINISH := {
+	"gk_metal:sooty": [Color(0.24, 0.17, 0.095), 0.8, 0.42], "gk_iron:sooty": [Color(0.13, 0.125, 0.13), 0.7, 0.5],
+	"gk_wood:sooty": [Color(0.085, 0.065, 0.052), 0.0, 0.85], "gk_stone:sooty": [Color(0.42, 0.44, 0.5), 0.0, 0.8],
+	"gk_cold:sooty": [Color(0.1, 0.2, 0.42), 0.0, 0.5],
+}
+
+
+static func gk_model(path: String, finish := "") -> Node3D:
 	var s := (load(path) as PackedScene).instantiate() as Node3D
 	for c: Node in s.find_children("*", "MeshInstance3D", true, false):
 		var mi := c as MeshInstance3D
 		for i in mi.mesh.get_surface_count():
-			mi.set_surface_override_material(i, _gk_mat(mi.mesh.surface_get_material(i).resource_name))
+			mi.set_surface_override_material(i, _gk_mat(mi.mesh.surface_get_material(i).resource_name, finish))
 	return s
 
 
-static func _gk_mat(nm: String) -> Material:
+static func _gk_mat(nm: String, finish := "") -> Material:
+	var key := nm + ":" + finish
+	if GK_FINISH.has(key):
+		if not _gk_mats.has(key):
+			var f := _gk_mat(nm).duplicate() as StandardMaterial3D
+			f.albedo_color = GK_FINISH[key][0]
+			f.metallic = GK_FINISH[key][1]
+			f.roughness = GK_FINISH[key][2]
+			if nm == "gk_cold":   # 세게 켜면 푸른 불이 하얀 박하빛으로 날아간다
+				f.emission = Color(0.2, 0.47, 1.0)
+				f.emission_energy_multiplier = 1.7
+			_gk_mats[key] = f
+		return _gk_mats[key]
 	if nm == "gk_pale":
 		return pale_crystal_material()
 	if not _gk_mats.has(nm):
