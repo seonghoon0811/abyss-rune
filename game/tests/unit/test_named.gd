@@ -256,3 +256,26 @@ func test_arenas_are_clear() -> void:
 				var plain: bool = (pk["mobs"] as Array).all(func(m: Dictionary) -> bool: return not str(m.get("rank", "")) in ["boss", "named"])
 				check(not plain or Vector2(a.x, a.y).distance_to(pk["at"]) >= a.z, "%s: 보스 자리 %.0fm 안에 보통 무리 없음" % [id, a.z])
 	check(seen >= 4, "본 자리 %d" % seen)
+
+
+## 이름 있는 사람은 저마다 몸집이 다르고(g1.3.487), 뼈 보정이 실제로 켜진다(뼈 이름이 어긋나면 조용히 꺼졌었다).
+func test_everyone_has_own_build() -> void:
+	var d := default_data()
+	var foes: Dictionary = d.section("named")["foes"]
+	var seen := {}
+	for id: String in foes:
+		var foe: Dictionary = foes[id]
+		if bool(foe.get("beast", false)):
+			continue
+		check(foe.has("build"), id + ": 몸집이 있다")
+		var key := str(foe.get("build", {}))
+		check(not seen.has(key), "%s: 몸집이 %s와 다르다" % [id, seen.get(key, "")])
+		seen[key] = id
+		var cfg: Dictionary = (d.section("enemies")[str(foe["kind"])] as Dictionary).duplicate(true)
+		cfg.merge(foe, true)
+		var m := CharacterModel.new()
+		(Engine.get_main_loop() as SceneTree).root.add_child(m)
+		m.setup(false, str(cfg.get("body", "ghoul")))
+		m.set_build(foe.get("build", {}))
+		check(m.physique != null and m.lean != null and m.physique.get_index() > m.lean.get_index(), id + ": 몸집 보정이 켜진다")
+		m.free()
