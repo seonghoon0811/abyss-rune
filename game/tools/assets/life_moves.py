@@ -26,6 +26,7 @@ import mocap as M  # noqa: E402
 import mocap_json as J  # noqa: E402
 import motion_forge as F  # noqa: E402
 import retarget as R  # noqa: E402
+import work_moves as L  # noqa: E402
 
 GAME = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 OUT = os.path.join(GAME, "assets", "characters", "life_moves.glb")
@@ -82,11 +83,11 @@ LOOPS = {
     "l_talk_a": ("19_10", 0.6, 15, 6, 12), "l_talk_b": ("80_14", 1.6, 13, 6, 11), "l_talk_argue": ("80_48", 2, 8.4, 3.5, 6.2),
     "l_talk_point": ("13_26", 10, 24, 5, 10),
     # 일
-    "l_sweep": ("79_55", 1.4, 4.6, 1.5, 3.1), "l_sweep_b": ("80_19", 3, 13.8, 5, 10), "l_rake": ("80_34", 1.8, 9.4, 3, 7),
+    "l_sweep_b": ("80_19", 3, 13.8, 5, 10),
     "l_dig": ("79_04", 1.2, 6.6, 1.2, 4), "l_plant": ("80_09", 6.4, 11.6, 2.5, 5),
     "l_mix": ("80_16", 2.6, 9.4, 3, 6.4), "l_knead": ("79_14", 0.9, 5, 2, 4), "l_slice": ("79_09", 1, 5.6, 2, 4.4),
     "l_sew": ("80_04", 1.2, 8.6, 3, 7), "l_wash": ("79_90", 1.1, 8.4, 3, 7), "l_wipe": ("79_44", 1.4, 6.4, 2.5, 4.9),
-    "l_paint": ("79_43", 1.2, 7, 3, 5.6), "l_chop": ("80_71", 2.6, 8.4, 1.5, 5.5), "l_saw": ("62_03", 3.4, 9.4, 1.2, 5),
+    "l_paint": ("79_43", 1.2, 7, 3, 5.6), "l_saw": ("62_03", 3.4, 9.4, 1.2, 5),
     "l_tap": ("62_07", 2, 6.8, 1.2, 4.6), "l_baby": ("79_89", 1, 6.3, 2.5, 5.2), "l_eat": ("79_42", 0.7, 5.9, 2.5, 5),
     "l_eat_b": ("80_33", 2.5, 13.5, 5, 10), "l_search": ("80_08", 2.2, 4.8, 1.3, 2.5), "l_push_work": ("143_28", 1.8, 7.2, 2.5, 5.2),
 }
@@ -97,9 +98,9 @@ ONCE = {
 }
 # 작가 동작: 이름 → (파일, 되풀이)
 M2M = {
-    "l_harvest": ("harvest", True), "l_water": ("watering", True), "l_seed": ("plantseed", True), "l_shovel": ("dig", True), "l_mine": ("mining", True),
-    "l_rope": ("ropepull", True), "l_push": ("push", True), "l_grab": ("pickup", False), "l_table": ("table", False), "l_write_sit": ("writing", True),
-    "l_hammer_m": ("hammering", True), "l_reach": ("interact", False), "l_split": ("chopwood", True), "l_greet": ("greeting", False),
+    "l_harvest": ("harvest", True), "l_water": ("watering", True), "l_seed": ("plantseed", True),
+    "l_grab": ("pickup", False), "l_table": ("table", False), "l_write_sit": ("writing", True),
+    "l_reach": ("interact", False), "l_greet": ("greeting", False),
     "l_clap": ("clapping", True), "l_nod": ("nod", False), "l_yes": ("yes", False), "l_sing": ("singing", True), "l_confused": ("confused", False),
     "l_angry": ("angry", True), "l_shiver": ("shiver", True), "l_refuse": ("reject", False), "l_cry_sit": ("crysit", True),
     "l_spent": ("hunched", True), "l_tired_kneel": ("kneeling", True), "l_idle_a": ("idle_a", True), "l_hurt": ("hurt", True),
@@ -159,7 +160,8 @@ BOX_W = 0.5
 BOX_KEYS = [(0.0, (0, 0.52, 0.72)), (2.0, (0, 0.52, 0.72)), (2.7, (0, 0.80, 0.52)), (3.5, (0, 1.03, 0.42))]   ## 상자 가운데(초, 옆·높이·앞)
 BOX_TOUCH = 1.75           ## 상자를 잡는 때(초) — npc_work.gd TOUCH와 같게
 PARTS = ["l_chair_chin", "l_chair_think", "l_chair_talk", "l_chair_talk_b", "l_chair_weep", "l_crouch", "l_crouch_b"]   ## 얹는 데만 쓰고 게임에는 안 넣는다
-FIST = ["l_sweep", "l_sweep_b", "l_rake", "l_dig", "l_slice", "l_sew", "l_paint", "l_chop", "l_saw", "l_tap", "l_eat", "l_eat_b", "l_drink", "l_push_work",
+PROP = ["l_spent", "l_tired_kneel", "l_kneel"]     ## 손으로 땅이나 무릎을 짚는 자세 — 손목이 젖혀진 것이 맞다
+FIST = ["l_sweep_b", "l_dig", "l_slice", "l_sew", "l_paint", "l_saw", "l_tap", "l_eat", "l_eat_b", "l_drink", "l_push_work",
         "l_mix", "l_scoop", "l_pry", "l_sip", "l_sip_b", "l_chug", "l_walk_stern", "l_talk_argue", "l_cold", "l_cold_b", "l_angry"]
 STAND = ["l_idle_a", "l_idle_b", "l_shake", "l_torch", "l_listen", "l_reach", "l_table", "l_water"]   ## 싸움 자세처럼 벌린 다리를 모을 작가 동작
 BENT = {"l_wait_old": 20}  ## 너무 굽은 등을 세우는 각(°)
@@ -309,12 +311,15 @@ SAW_STROKES = 4
 
 
 def saw(c: F.Clip) -> F.Clip:
-    """기록 속 톱질은 손이 거의 안 움직인다 → 오른손을 앞뒤로 크게 밀고 당기고, 윗몸이 조금 따라간다."""
+    """기록 속 톱질은 손이 거의 안 움직인다 → 골반과 허리로 밀고 당기고 오른손이 그 끝에서 크게 오간다. 왼손은 널을 누른 채."""
     half = c.length / (SAW_STROKES * 2)
     way = [(k * half, 0.5 if k % 2 else -0.5) for k in range(SAW_STROKES * 2 + 1)]
-    c = F.turn_spread(c, ["spine_01", "spine_02", "spine_03"], [(t, (w * 5.0, w * 9.0, 0)) for t, w in way])
     _, P = F.fk(c)
-    at = P["hand_r"].mean(axis=0)
+    at, left = P["hand_r"].mean(axis=0), P["hand_l"].mean(axis=0)
+    c = F.plant(c, F.move(c, "pelvis", [(t, (0, -0.03 - w * 0.03, w * 0.09)) for t, w in way]))
+    c = F.turn_spread(c, ["spine_01", "spine_02", "spine_03"], [(t, (w * 9.0, w * 20.0, 0)) for t, w in way])
+    c = F.turn_spread(c, ["neck_01", "Head"], [(t, (-w * 6.0, -w * 16.0, 0)) for t, w in way])
+    c = F.reach(c, "l", [(0, tuple(left), 1.0)], pole=(0.7, -0.6, -0.6))
     return F.reach(c, "r", [(t, tuple(at + np.array(SAW) * w), 1.0) for t, w in way], pole=(-0.5, -0.4, -1.0))
 
 
@@ -392,6 +397,10 @@ def make(job) -> tuple:
                     tab[b] = tab[b][::-1].copy()
             c = back
         loop = False
+    elif name in L.NAMES:
+        c, loop = L.make(name, lambda n: make((n, bvh, m2m))[1])
+        if name.startswith("l_walk"):
+            v = F.ground_speed(c)
     else:
         f, loop = M2M[name]
         c = _m2m(m2m, f)
@@ -401,7 +410,8 @@ def make(job) -> tuple:
         c = upright(c, BENT[name])
     if name in FIST:
         for s in "lr":
-            c = F.copy_fingers(c, s, F.load("sprint"), 0.1)
+            c = F.copy_fingers(c, s, F.load("b_idle_sh"), 0.1)
+    c = L.ease_wrists(c, 52.0, 42.0) if name in L.TOOL_CLIPS else L.ease_wrists(c, 78.0 if name in PROP else 50.0)
     _, P = F.fk(c)
     low = min(P[b][:, 1].min() for b in ("ball_l", "ball_r", "foot_l", "foot_r"))
     gap = float(M._local(c)[0].__sub__(M._local(c)[-1]).__abs__().max())
@@ -472,7 +482,7 @@ def write(clips: list[tuple], out: str = OUT, table: bool = True) -> None:
 
 def main() -> None:
     bvh, m2m = sys.argv[1], sys.argv[2]
-    names = [*GAITS, *M2M_GAITS, *SPRINTS, *SHIFTS, *LOOPS, *ONCE, *M2M, *GRAFT, *LIFT, "l_stand_load"]
+    names = [*GAITS, *M2M_GAITS, *SPRINTS, *SHIFTS, *LOOPS, *ONCE, *M2M, *GRAFT, *LIFT, "l_stand_load", *L.NAMES]
     only = sys.argv[3:]
     with Pool(min(4, os.cpu_count() or 1)) as p:
         clips = p.map(make, [(n, bvh, m2m) for n in names if (n not in PARTS if not only else n in only)], chunksize=2)

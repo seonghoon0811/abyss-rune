@@ -73,7 +73,7 @@ def _people(k):
     P('npc_elder', 'idle', (29.0, -1.6), (29.6, 1), hold='rake', tint=BONE, name='밭 가는 노인', lines=['전하께서 오늘도 새벽부터 나오셔서 등을 들여다보시더라.'])
     P('npc_f', 'idle', (31.6, -1.8), (29.0, -1.6), tint=DUSK, routine=['talk'], phase=0.6, name='젊은 어머니', lines=['추우실 텐데요. 누가 말씀 좀 드리지 그래요.'])
     P('npc_f2', 'kneel_fix', (37.0, 3.6), (37.4, 6), tint=SAGE, phase=0.9); P('npc_m3', 'idle', (28.6, 8.6), (29.6, 11), hold='shovel', tint=CLAY, phase=0.3); P('npc_m2', 'look_around', (33.5, 13.4), (37.4, 16), tint=SLATE, routine=['idle'], phase=1.4, lines=['이 등 기름은 오늘까지야.'])
-    P('npc_smith', 'hammer', (30.6, -17.4), (30.3, -16.4), tint=CLAY, lines=['등갓은 얇게. 빛이 새면 순무가 굶어.']); P('npc_m4', 'kneel_fix', (35.0, -20.8), (35.4, -19), tint=SAGE, phase=0.5); P('npc_dig', 'fold_arms', (39.6, -17.4), (42.5, -15.5), tint=BONE, routine=['idle'], phase=0.2)
+    P('npc_smith', 'l_forge', (30.6, -17.4), (30.3, -16.4), hold='hammer', tint=CLAY, lines=['등갓은 얇게. 빛이 새면 순무가 굶어.']); P('npc_m4', 'kneel_fix', (35.0, -20.8), (35.4, -19), tint=SAGE, phase=0.5); P('npc_dig', 'fold_arms', (39.6, -17.4), (42.5, -15.5), tint=BONE, routine=['idle'], phase=0.2)
     # 여왕의 큰 방: 레이네와 군사 둘, 상 곁의 신하들
     P('npc_coat_f', 'idle', (0, 43.4), (0, 30), tint=BONE, coat=[0.55, 0.62, 0.86], routine=['look_around'], name='레이네', talk='reine')
     for s in (-1, 1): P('npc_coat_m', 'idle', (s * 2.7, 44.6), (s * 1.2, 30), hold='spear', tint=SLATE, coat=[0.6, 0.78, 1.1], phase=0.6 + s * 0.5)

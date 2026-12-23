@@ -1475,13 +1475,55 @@ func fist(side: String) -> Node3D:
 	return at
 
 
+## 주먹 구멍(자루가 지나가는 곳) — tools/assets/work_moves.py _hole과 같은 셈.
+func grip_hole(side: String) -> Node3D:
+	var at := fist(side)
+	if at == null:
+		return null
+	var inv := skeleton.get_bone_global_rest(skeleton.find_bone("hand_" + side)).affine_inverse()
+	var pick := func(b: String) -> Vector3: return inv * skeleton.get_bone_global_rest(skeleton.find_bone(b + "_01_" + side)).origin
+	var axis: Vector3 = (pick.call("index") - pick.call("pinky")).normalized()
+	var finger: Vector3 = (pick.call("middle") as Vector3).normalized()
+	var fwd := (finger - axis * finger.dot(axis)).normalized()
+	at.position = (pick.call("middle") as Vector3) * 0.89 + fwd.cross(axis) * (0.023 if side == "l" else -0.023) - axis * 0.016
+	return at
+
+
+## 대장장이의 왼손: 달군 쇠를 문 집게. 모루 위에 닿는 자리는 tools/assets/work_moves.py TONGS가 정한다.
+func _hold_tongs(iron: Material) -> void:
+	var at := grip_hole("l")
+	if at == null:
+		return
+	var inv := skeleton.get_bone_global_rest(skeleton.find_bone("hand_l")).affine_inverse()
+	var pinky := inv * skeleton.get_bone_global_rest(skeleton.find_bone("pinky_01_l")).origin
+	var y := (inv * skeleton.get_bone_global_rest(skeleton.find_bone("index_01_l")).origin - pinky).normalized()
+	at.basis = Basis(Quaternion(Vector3.UP, y))
+	for s: float in [-1.0, 1.0]:
+		var arm := CylinderMesh.new()
+		arm.top_radius = 0.006
+		arm.bottom_radius = 0.008
+		arm.height = 0.5
+		arm.radial_segments = 5
+		arm.rings = 1
+		at.add_child(_part(arm, iron, Transform3D(Basis(Vector3.RIGHT, s * 0.05), Vector3(0, 0.16, 0))))
+	var hot := StandardMaterial3D.new()
+	hot.albedo_color = Color(0.5, 0.16, 0.05)
+	hot.emission_enabled = true
+	hot.emission = Color(1.0, 0.34, 0.08)
+	hot.emission_energy_multiplier = 1.6
+	hot.roughness = 0.7
+	var billet := BoxMesh.new()
+	billet.size = Vector3(0.035, 0.2, 0.03)
+	at.add_child(_part(billet, hot, Transform3D(Basis(), Vector3(0, 0.47, 0))))
+
+
 ## 손에 드는 것(야영지 사람들, g1.3.3): "hammer" = 대장장이 망치(오른손, 자루가 주먹을 꿰뚫음),
 ## "lantern" = 등불(왼손 고리에 매달려 늘 아래로 늘어짐 — 손 자세와 상관없이 무게로 처진다),
 ## "staff" = 세라의 룬 불꽃 지팡이(g1.3.87, 시안 j01: 오른손, 땅을 짚은 채 손이 움직이면 기울고 끝에 룬 불꽃).
 func hold(item: String) -> void:
 	if WorkTool.has_kind(item):
-		var right := fist("r")
-		var left := fist("l")
+		var right := grip_hole("r")
+		var left := grip_hole("l")
 		if right == null or left == null:
 			return
 		tool = WorkTool.new()
@@ -1527,6 +1569,7 @@ func hold(item: String) -> void:
 			var head := BoxMesh.new()
 			head.size = Vector3(0.17, 0.065, 0.065)   # 망치 머리는 자루와 직각(손가락 쪽으로 내려침)
 			grip_at.add_child(_part(head, iron, Transform3D(Basis(), Vector3(0.02, 0.29, 0))))
+			_hold_tongs(iron)
 		"staff":
 			_hold_staff(grip_at)
 		"spear":
