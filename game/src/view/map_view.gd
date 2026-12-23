@@ -813,7 +813,7 @@ func _build_flood(fl: Dictionary) -> void:
 		(mat as ShaderMaterial).set_shader_parameter("line", Vector2(float(fl.get("line", [0, 0])[0]), float(fl.get("line", [0, 0])[1])))
 		(mat as ShaderMaterial).set_shader_parameter("deg", deg_to_rad(float(fl.get("deg", 0.0))))
 	mat.render_priority = -10
-	var level := FLOOD_Y if kind == "water" else 0.03
+	var level := FLOOD_Y if kind == "water" else 0.055   # 돌길 낯(0.03)과 같으면 가로줄로 지글거린다
 	var step := int(48.0 / cell)
 	var wide := str(rows[0]).length()
 	for cy in range(0, rows.size() - 1, step):
@@ -2016,7 +2016,7 @@ func _place_batch(model: String, p: Vector2, wid: float, hgt: float, yaw: float,
 		for f in _fires:
 			if f.distance_squared_to(p) < FIRE_BARE * FIRE_BARE:
 				return
-	if _trodden(p) and model.get_slice("~", 0) in SCATTER_MODELS:
+	if _trodden(p):
 		return
 	var bb := kit.aabb(model)
 	var base_w := maxf(bb.size.x, bb.size.z)

@@ -114,7 +114,7 @@ def town(s):
     put('ps_gate', K.B.along(s.roads['king'][0], LineString(s.roads['king'][0]).project(Point(-461, -46)), 0), 100, 5.6, 4.6, force=True)
     for m_, r_, b_, a in (('sacks', -11.6, 4.2, 20), ('barrel', -12.4, 4.8, 0), ('crate', 16.0, 4.6, 30), ('hay_rot', 17.4, 6.2, 20), ('cart_wreck', -14.6, 5.0, 70), ('crate', -2.6, -10.6, 15), ('barrel', -2.0, -11.4, 0), ('hay_rot', -15.6, -11.4, 30), ('sacks', -13.4, -12.6, 60), ('ledger_stone', -13.0, -14.0, 60)):
         put(m_, scr(r_, b_), a, *((1.5, 1.2) if m_ == 'cart_wreck' else (1.1, 1.6) if m_ == 'hay_rot' else (.5, .9) if m_ not in ('rubble_b', 'fallen_log') else ()), force=True, **({'w': .8} if m_ in ('crate', 'barrel') else {'w': 2.5} if m_ == 'hay_rot' else {}))
-    for r_, b_ in ((-6.2, -12.6), (2.4, 3.9), (-14.5, 3.6)):                # 징발군이 지나갈 길 곁에 꽂아 둔 횃불
+    for r_, b_ in ((-10.5, -5.5), (2.4, 3.9), (-14.5, 3.6)):                # 징발군이 지나갈 길 곁에 꽂아 둔 횃불
         put('lv_torch', scr(r_, b_), 0, .3, 1.2, force=True)
     # 등이 꺼진 길: 길 양쪽 등이 셋씩, 모두 꺼졌다
     road = s.roads['king'][0]

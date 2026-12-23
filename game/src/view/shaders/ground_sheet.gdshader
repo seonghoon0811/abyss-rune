@@ -54,6 +54,14 @@ vec2 plates(vec2 x) {
 	return vec2(edge, hash2(n + mg + 7.0).x);
 }
 
+// 되풀이되지 않는 고른 잡음
+float vn(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash2(i).x, hash2(i + vec2(1.0, 0.0)).x, f.x), mix(hash2(i + vec2(0.0, 1.0)).x, hash2(i + 1.0).x, f.x), f.y);
+}
+
 float tex(vec2 p) {
 	return texture(noise_tex, p).r;
 }
@@ -61,7 +69,7 @@ float tex(vec2 p) {
 void fragment() {
 	vec2 p = wpos.xz;
 	float big = tex(p * 0.06) * 0.6 + tex(p * 0.27) * 0.4;
-	float fine = tex(p * 1.3);
+	float fine = vn(p * 2.7) * 0.5 + vn(p * 8.3) * 0.5;
 	float thick = COLOR.r + (big - 0.5) * 0.7;
 	float a = smoothstep(0.08, 0.34, thick);
 	vec2 g = vec2(0.0);
@@ -78,16 +86,15 @@ void fragment() {
 		a *= mix(0.9, 1.0, lip);
 		ROUGHNESS = 0.82;
 	} else if (kind == 1) {
-		// 바람 자국은 군데군데만 잘게(손바닥 너비), 나머지는 눌린 재와 섞인 부스러기
-		vec2 w = p + (vec2(tex(p * 0.037), tex(p * 0.031 + 0.37)) - 0.5) * 7.0;
-		float ph = dot(w, vec2(0.83, 0.55)) * 17.0;
-		float calm = smoothstep(0.5, 0.68, tex(p * 0.043 + 0.61));
-		float grit = tex(p * 3.7);
-		float drift = tex(p * vec2(0.021, 0.034) + 0.2);
-		g = vec2(0.83, 0.55) * cos(ph) * 0.1 * calm + (vec2(fine, tex(p * 1.3 + 0.4)) - 0.5) * 0.45 + (vec2(grit, tex(p * 3.7 + 0.4)) - 0.5) * 0.35;
-		col = mix(vec3(0.07, 0.069, 0.069), vec3(0.18, 0.176, 0.172), clamp(drift * 0.7 + (fine - 0.5) * 0.7 + (grit - 0.5) * 0.4 + 0.1 * sin(ph) * calm, 0.0, 1.0));
-		a *= mix(1.0, 0.45, smoothstep(0.56, 0.7, tex(p * 0.17 + 0.8)));      // 얇은 데로 밑의 돌길이 비친다
-		ROUGHNESS = 0.97;
+		// 고운 재: 무늬 그림은 0.8m마다 되풀이돼 누비이불처럼 보였다 — 되풀이 없는 잡음으로 완만한 더미와 드문드문 삐죽한 숯 조각만
+		float swell = vn(p * 0.33) * 0.6 + vn(p * 0.95 + 4.0) * 0.4;
+		float grain = vn(p * 9.0) * 0.5 + vn(p * 23.0) * 0.5;
+		float bit = smoothstep(0.8, 0.88, vn(p * 6.5 + 9.0)) * smoothstep(0.45, 0.7, vn(p * 0.5 + 2.0));
+		g = (vec2(vn(p * 0.95 + vec2(4.25, 4.0)), vn(p * 0.95 + vec2(4.0, 4.25))) - vn(p * 0.95 + 4.0)) * 1.6 + (vec2(grain, vn(p * 23.0 + 5.0)) - 0.5) * 0.22;
+		col = mix(vec3(0.115, 0.112, 0.11), vec3(0.205, 0.2, 0.196), swell) * (0.86 + grain * 0.28);
+		col = mix(col, vec3(0.03, 0.028, 0.027), bit * 0.85);
+		ROUGHNESS = 1.0;
+		a = smoothstep(0.1, 0.55, COLOR.r + (swell - 0.5) * 0.8) * 0.94;
 	} else if (kind == 3) {
 		vec2 u = vec2(cos(deg), sin(deg));
 		vec2 side = vec2(-u.y, u.x);
@@ -104,7 +111,7 @@ void fragment() {
 		float heel = length((f + vec2(0.0, 0.17)) * vec2(1.0 / 0.05, 1.0 / 0.06));
 		float step_ = (1.0 - smoothstep(0.75, 1.1, min(sole, heel))) * step(0.45, hash2(id + 3.0).x) * smoothstep(0.35, 0.6, tex(p * 0.11 + 0.2));
 		float low = max(rut * (0.55 + 0.45 * fine), step_ * 0.55);
-		g = vec2(dFdx(low), dFdy(low)) * 2.2 + (vec2(fine, tex(p * 1.3 + 0.4)) - 0.5) * 0.6;
+		g = vec2(dFdx(low), dFdy(low)) * 2.2 + (vec2(fine, vn(p * 5.1 + 0.4)) - 0.5) * 0.6;
 		col = mix(vec3(0.105, 0.085, 0.066), vec3(0.15, 0.125, 0.1), fine) * mix(1.0, 0.36, low);
 		ROUGHNESS = mix(0.95, 0.5, rut);
 		a = smoothstep(0.02, 0.5, COLOR.r + (fine - 0.5) * 0.5) * 0.97;
@@ -114,7 +121,7 @@ void fragment() {
 		float ph = v * 6.2832 / 1.05;                                  // 두둑 사이 105cm
 		float worn = smoothstep(0.3, 0.6, tex(p * 0.13 + 0.2));          // 무너진 데
 		float s = sin(ph);
-		g = vec2(-u.y, u.x) * cos(ph) * mix(0.55, 0.2, worn) + (vec2(fine, tex(p * 1.3 + 0.4)) - 0.5) * 0.7;
+		g = vec2(-u.y, u.x) * cos(ph) * mix(0.55, 0.2, worn) + (vec2(fine, vn(p * 5.1 + 0.4)) - 0.5) * 0.7;
 		col = mix(vec3(0.034, 0.027, 0.021), vec3(0.115, 0.092, 0.07), smoothstep(-0.7, 0.8, s) * (0.65 + 0.6 * fine));
 		a *= mix(0.95, 0.6, worn * (1.0 - smoothstep(0.35, 0.5, fine)));
 		ROUGHNESS = mix(0.62, 0.95, smoothstep(-0.8, 0.2, s));
