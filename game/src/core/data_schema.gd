@@ -52,6 +52,7 @@ const BALANCE: Dictionary = {
 		"crit_mul": "num:1..10",
 		"rune_max": "num:>0",
 		"rune_start": "num:>=0",
+		"hurt?": "dict",    # 맞기 규칙(g1.3.390, 꺼 둠)
 	},
 	"dash": {
 		"dist": "num:0..30",

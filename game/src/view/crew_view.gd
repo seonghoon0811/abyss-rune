@@ -83,7 +83,7 @@ func tick(dt: float) -> void:
 	if _men.has("gran"):
 		var gl: OmniLight3D = _men["gran"]["light"]
 		var burning := tale.lit and not tale.tossed
-		gl.light_energy = move_toward(gl.light_energy, LAMP_ENERGY * gain() * (0.0 if tale.tossed else (1.0 if burning else WICK)), dt * 6.0)
+		gl.light_energy = move_toward(gl.light_energy, LAMP_ENERGY * gain() * (0.0 if tale.tossed else (1.0 if burning else WICK)), dt * (LAMP_ENERGY * gain() / 3.5 if view.hide_player else 6.0))   # 캐릭터 고르는 불가에서 넘어올 때는 천천히 밝아진다
 		(_men["gran"]["cm"] as CharacterModel).hand_lantern(not tale.tossed, burning)
 
 

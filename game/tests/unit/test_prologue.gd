@@ -124,7 +124,7 @@ func test_no_fighting_zone_is_empty() -> void:
 		w.release_made()
 
 
-# ------------------------------------------------------------------ 「수레와 사람들」(PrologueTale, g1.3.448)
+# ------------------------------------------------------------------ 「수레와 사람들」(PrologueTale, g1.3.455)
 
 func _run(w: World, sec: float, until := Callable()) -> Array[String]:
 	var said: Array[String] = []
@@ -187,6 +187,7 @@ func test_five_set_out_and_eight_come_back() -> void:
 		far = maxf(far, w.player.pos.distance_to(w.tale.cart["pos"]))
 	check(w.player.pos.x > -250.0, "앞으로 갔다(%s)" % w.player.pos)
 	check(w.player.pos.distance_to(w.tale.cart["pos"]) < PrologueTale.FAR, "수레가 뒤에 있다(가장 멀 때 %.0fm)" % far)
+	check(far < 22.0, "앞서 달려가도 수레가 순간이동할 만큼 처지지 않는다(%.0fm)" % far)
 	check(w.tale.tossed, "등을 받아 들었다")
 	w.release_made()
 
@@ -323,7 +324,7 @@ func test_hearth_seats() -> void:
 	for n: int in HearthStage.SEATS:
 		for s: Array in HearthStage.SEATS[n]:
 			var at := fire + HearthStage._r * float(s[0]) + HearthStage._b * float(s[1])
-			check(w.nav.walkable(at.move_toward(fire, HearthStage.STEP if str(s[2]) != "" else 0.0)), "%d명일 때 자리 %s" % [n, s])
+			check(w.nav.walkable(at), "%d명일 때 자리 %s" % [n, s])
 	Prologue.begin(w)
 	w.tale.gather()
 	eq(w.tale.crew.size(), 4, "길동무 넷")

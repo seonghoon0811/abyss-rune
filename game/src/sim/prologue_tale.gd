@@ -1,6 +1,6 @@
 class_name PrologueTale
 extends RefCounted
-## 프롤로그 「수레와 사람들」(g1.3.448, 성훈 님 12-23 「수레랑 사람들 찾고 데려오는걸로 시작하자」). 화면을 모른다. 말·자리 = data/prologue.json.
+## 프롤로그 「수레와 사람들」(g1.3.455, 성훈 님 12-23 「수레랑 사람들 찾고 데려오는걸로 시작하자」). 화면을 모른다. 말·자리 = data/prologue.json.
 ##  - 서쪽 장(Prologue.ON이 켜진 동안): 값을 정하고 길동무 넷과 나서서, 끌려간 사람 셋과 수레를 되찾아 야영지까지 데려온다. 게임은 멈추지 않는다.
 ##    수레를 지키는 병사를 다 쓰러뜨리기 전에는(HELD) 다음 장으로 넘어가지 않는다.
 ##    먼저 달려가면 앞 장면을 접고(말은 건너뛰고 일어난 일만 남김) 다음 장면으로 간다.
@@ -11,11 +11,13 @@ extends RefCounted
 const WAKE := "pro_wake"        ## 야영지 장에 닿았고 아직 불가에서 깨어나지 않음(Prologue.finish가 켬)
 const GATE_R := 4.0
 const FAR := 30.0               ## 길동무가 이보다 처지면 곁으로 옮긴다(m)
+const REST_R := 14.0            ## 이 안에서 시작하면 길동무는 불가에 앉고 선 채 기다린다
+const REST_GO := 3.0             ## 내가 이만큼 걸어 나가야 하나씩 일어나 따라온다(m, 0.5초 간격)
 const HOLD_BACK := 5.0          ## 싸우는 동안 가장 가까운 적과 두는 거리
 const STAY := 5.0               ## 내가 멈춰 서 있으면 길동무는 이 안에서 제 선 데 멈춘다(m)
 const WALK := 1.9               ## 모일 때 걸음(m/s). 뛰는 것은 내가 뛰어갈 때뿐
 const HITCH := 2.7             ## 수레 채: 끄는 사람과 수레 가운데 사이(m)
-const TOW := 4.8               ## 수레 끄는 사람의 가장 빠른 걸음(m/s)
+const TOW := 4.8               ## 수레 끄는 사람의 걸음(m/s). 10m 넘게 처지면 더 빨리
 const HELD := "pro:cart"       ## 수레를 되찾았다
 const MARCH_BEFORE := 15.0      ## 지나가는 군대: 화면 가운데에서 이만큼 앞에서 들어와
 const MARCH_AFTER := 34.0       ## 이만큼 지나가서 사라진다
@@ -24,7 +26,7 @@ const APART := 1.6             ## 길동무끼리·나와 벌리는 거리(m)
 
 var w: World
 var cfg: Dictionary = {}
-var crew: Dictionary = {}       ## 사람 → {pos, face, act: follow|stand|tied|cart|walk|leave, path, light}
+var crew: Dictionary = {}       ## 사람 → {pos, face, act: follow|rest|sit|stand|tied|cart|walk|leave, path, light}
 var lit := true                 ## 그란의 등이 켜져 있나
 var tossed := false             ## 그 등을 받아 들었나(이때부터 허리에 보인다)
 var black := false              ## 화면을 까맣게 닫나
@@ -42,6 +44,7 @@ var _t := 0.0
 var _gap := 0.0
 var _heading := Vector2.RIGHT
 var _on := false
+var _from := Vector2.ZERO       ## 프롤로그를 시작한 자리
 var _pace := 0.0                ## 내가 요즘 얼마나 빨리 가고 있나(m/s, 1초쯤 고른 값)
 var _halt := 0.0                ## 내가 멈춰 선 지(초)
 var _spots: Dictionary = {}     ## 사람 → 지금 맡은 뒤쪽 자리의 임자(cast의 slot)
@@ -139,8 +142,14 @@ func _start() -> void:
 	for who: String in cfg["cast"]:
 		var c: Dictionary = cfg["cast"][who]
 		if c.has("slot"):
-			crew[who] = _person(Vector2(c["at"][0], c["at"][1]), "follow")
-			crew[who]["face"] = (w.player.pos - Vector2(crew[who]["pos"])).angle()
+			var at := Vector2(c["at"][0], c["at"][1])
+			var fire := Quests.place_of(w.map, "hearth")
+			crew[who] = _person(at, "follow")
+			crew[who]["face"] = ((w.player.pos if fire == Vector2.INF else fire) - at).angle()
+			if w.player.pos.distance_to(at) < REST_R:
+				crew[who]["act"] = str(c["rest"])
+				crew[who]["wait"] = 0.5 * crew.size() - 0.4
+	_from = w.player.pos
 	var back := false
 	for b: Dictionary in cfg["beats"]:   # 이어 하는 저장: 지나온 장면에서 일어난 일은 이미 일어난 일
 		if w.flags.has("pro:" + str(b["id"])):
@@ -151,6 +160,8 @@ func _start() -> void:
 	for who: String in crew.keys():
 		if back:   # 풀려난 사람은 뒤쪽 자리가 없고 수레 곁에 붙는다
 			crew[who]["pos"] = _beside(who) if (cfg["cast"][who] as Dictionary).has("slot") else w.player.pos
+			if crew[who].has("wait"):
+				_get_up(crew[who])
 	if back:
 		_regroup()
 
@@ -281,6 +292,7 @@ func name_of(who: String) -> String:
 func _do(s: Dictionary, folded: bool) -> void:
 	var who := str(s.get("who", ""))
 	var p: Dictionary = crew.get(who, {})
+	p.erase("wait")   # 이야기가 부르면 쉬던 것은 끝
 	match str(s["do"]):
 		"rocks":
 			_cue("rocks", w.player.pos + Vector2(-9, 0), folded)
@@ -375,8 +387,8 @@ static func march_way(nav: NavGrid, from: Vector2) -> Array[Vector2]:
 	var up := Vector2(-1, -1).normalized()
 	var best: Array[Vector2] = []
 	var low := INF
-	for off: float in [7.0, 6.5, 8.0, 9.0, 10.0]:
-		for turn: float in [0.0, 0.12, -0.12, 0.25, -0.25, 0.4, -0.4, 0.55, -0.55]:
+	for off: float in [7.0, 6.5, 6.0, 7.5, 8.0, 8.5, 9.0, 9.5, 10.0]:
+		for turn: float in [0.0, 0.06, -0.06, 0.12, -0.12, 0.18, -0.18, 0.25, -0.25, 0.32, -0.32, 0.4, -0.4, 0.55, -0.55, 0.7, -0.7]:
 			for flip: float in [1.0, -1.0]:
 				var dir := Vector2(-1, 1).normalized().rotated(turn) * flip
 				var start := from + up * off - dir * MARCH_BEFORE
@@ -385,7 +397,7 @@ static func march_way(nav: NavGrid, from: Vector2) -> Array[Vector2]:
 				while s < MARCH_BEFORE + MARCH_AFTER:
 					for side: float in [-1.1, 0.0, 1.1]:
 						if not nav.walkable(start + dir * s + dir.orthogonal() * side):
-							cost += 1.0 if absf(s - MARCH_BEFORE) < 12.0 else 0.2   # 화면 안에서 막히는 것이 더 나쁘다
+							cost += 4.0 if absf(s - MARCH_BEFORE) < 12.0 else 0.2   # 화면 안에서 막히는 것이 더 나쁘다
 					s += 0.5
 				if cost < low:
 					low = cost
@@ -519,6 +531,12 @@ func _beside(who: String) -> Vector2:
 	return ok if ok != Vector2.INF else w.player.pos
 
 
+## 불가에서 쉬던 길동무가 일어나 따라나선다.
+func _get_up(p: Dictionary) -> void:
+	p.erase("wait")
+	p["act"] = "follow"
+
+
 ## 어디로 얼마나 빨리 따라가나. 내가 가면 뒤쪽 자리로, 내가 서 있으면 저마다 선 쪽에서 걸어와 제자리에 멈춘다.
 func _follow(who: String, p: Dictionary) -> void:
 	var at: Vector2 = p["pos"]
@@ -554,7 +572,7 @@ func _follow(who: String, p: Dictionary) -> void:
 		else:
 			p["want"] = 0.0
 	if _towing(who):
-		p["want"] = minf(float(p["want"]), TOW)
+		p["want"] = minf(float(p["want"]), TOW + clampf((off.length() - 10.0) * 0.3, 0.0, float(cfg["speed"]) - TOW))   # 처지면 뛴다: 안 그러면 30m마다 곁으로 순간이동했다
 	p["v"] = move_toward(float(p["v"]), float(p["want"]), w.dt * GAIN * (1.0 if float(p["want"]) > float(p["v"]) else 1.6))
 	if float(p["v"]) < 0.3 and float(p["want"]) <= 0.0:
 		p["v"] = 0.0
@@ -590,6 +608,10 @@ func _make_room(who: String, p: Dictionary) -> void:
 
 
 func _move(who: String, p: Dictionary) -> void:
+	if p.has("wait") and w.player.pos.distance_to(_from) > REST_GO:
+		p["wait"] = float(p["wait"]) - w.dt
+		if float(p["wait"]) <= 0.0:
+			_get_up(p)
 	var act := str(p["act"])
 	if act in ["tied", "cart"]:   # 묶인 사람은 앉아 있고, 수레를 짚은 사람은 _haul이 옮긴다
 		return

@@ -1,7 +1,7 @@
 """잿빛 들판의 서쪽 끝(ash_10): 무너진 고갯길에서 잿불 야영지 서쪽 문까지, 길 약 560m.
 
 성훈 님 12-23 09:43 「야영지가 결국 한쪽 맵 끝에 있는 구조가 이상하다 … 왜 야영지에서부터 주인공이 시작을 할까?」
- → 「서쪽 땅을 새로 짓기」 + 「5분 이내」. 새 캐릭터는 여기 서쪽 끝에서 시작해 걸어서 야영지에 닿는다(프롤로그 「꺼진 등 뒤의 다섯」).
+ → 「서쪽 땅을 새로 짓기」 + 「5분 이내」. 새 캐릭터는 여기 서쪽 끝에서 시작해 걸어서 야영지에 닿는다(프롤로그 「수레와 사람들」).
 
 땅의 까닭: 왕의 길은 본래 서쪽 고개를 넘어 야영지 자리를 지나 성읍까지 이어졌다. 고개 밑에 룬 구덩이가 있어 채집꾼들이 살았고,
 구덩이가 바닥나자 문을 닫았다. 더 서쪽은 산사태로 끊겼다. 길가의 역참과 등은 구덩이가 닫히며 함께 꺼졌다.
@@ -58,6 +58,10 @@ def beats(s):
                               ('pro_cart', CART, '빼앗긴 수레', 4.5), ('pro_hill', HILL, '불빛이 보이는 언덕', 5)):
         s.markers.append(dict(id=i, type='spot', at=[float(c[0]), float(c[1])], name=name, **({} if i == 'pro_yura' else {'revive': True})))
         s.taken.append(Point(c).buffer(clear))
+    # 등을 끈 사이 군대가 지나가는 줄(PrologueTale.march_way): 멈춰 선 자리의 화면 위쪽 7m를 가로지른다. 물건이 있으면 병사가 뚫고 지나간다
+    for x in (-438, -434, -430):
+        mx, my = x - 4.95, -46 + (x + 438) * .45 - 4.95
+        s.taken.append(LineString([(mx - 10, my + 10), (mx + 10, my - 10)]).buffer(1.7))
 
 
 def town(s):
@@ -74,6 +78,14 @@ def town(s):
     put('log_bench', at(-2.45, .45), 60)
     put('firewood', at(-3.5, 1.9), 100, .8, .8, force=True), put('traveler_pack', at(3.3, 1.2), 10, .5, .6, force=True)
     put('traveler_pack', at(2.7, 3.7), 130, .5, .6, force=True), put('crate', at(3.9, 2.3), 25, .5, .9, force=True, w=.8)
+    # 불 뒤(화면 안쪽): 바람을 막은 천과 짐, 그 너머 무너진 고대 관문 — 캐릭터를 고르는 화면의 배경
+    put('st_windbreak', at(-6.2, 4.3), 66, 1.0, 1.6, force=True)
+    put('sacks', at(-4.9, 3.0), 20, .6, .8, force=True), put('crate', at(-5.3, 4.1), 60, .5, .9, force=True, w=.9)
+    put('lantern', at(-4.5, 2.4), 20, w=.35, glow=[.5, .8, 4.0, 'ember'])
+    put('hide_rack', at(5.3, 4.4), 30, .5, 1.6, force=True)
+    put('boulder_big', at(-6.4, 9.6), 50, 1.6, 2.0, force=True, w=4.0), put('dead_tree_b', at(7.4, 9.8), 30, .45, 6.0, force=True)
+    put('st_ringgate', at(1.9, 11.4), 45, 1.6, 4.0, force=True, glow=[1.6, 1.6, 9.0, 'ember', 1.4])
+    put('broken_column', at(5.2, 8.6), 20, .6, 1.4, force=True), put('broken_column', at(-1.6, 10.8), 100, .6, 1.4, force=True)
     s.taken.append(Point(HEARTH).buffer(6))
     puts([('mine_support', 0, 0, 30, .9, 2.4), ('scaffold', -3.4, 1.4, 30, 1.2, 3.0), ('ld_barricade', 2.4, -1.8, 30, 1.6, 1.7), ('mine_cart', 4.6, 1.0, 100, .9, 1.0), ('dirt_heap', -1, 3.4, 0, .7, .7), ('dirt_heap', 1.2, 4.0, 60, .7, .7)], (-549, -85))
     s.taken.append(Point(-549, -84).buffer(6))
