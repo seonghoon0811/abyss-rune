@@ -53,7 +53,7 @@ def old(sex: str, k: float, a=0.2, e=0.4, c=0.4) -> list:
     return r + [(f"macrodetails/universal-{s}-old-averagemuscle-averageweight.target", k), (f"macrodetails/universal-{s}-young-averagemuscle-averageweight.target", -k)]
 
 
-OPEN = both("eyes/*-eye-height2-incr.target", 0.55) + both("eyes/*-eye-scale-incr.target", 0.28)
+OPEN = both("eyes/*-eye-height2-incr.target", 0.12) + both("eyes/*-eye-scale-incr.target", 0.28)
 SOFT = [("nose/nose-width2-decr.target", 0.35), ("nose/nose-point-width-decr.target", 0.3)]
 FEM = [("chin/chin-width-decr.target", 0.35), ("chin/chin-height-decr.target", 0.3), ("nose/nose-scale-horiz-decr.target", 0.25),
        ("mouth/mouth-upperlip-volume-incr.target", 0.35), ("mouth/mouth-lowerlip-volume-incr.target", 0.3), ("head/head-fat-incr.target", 0.12)] + both("eyes/*-eye-scale-incr.target", 0.25)
@@ -261,7 +261,7 @@ def paint(h: Head, P: np.ndarray, name: str, age: float, tone, lip, brow, beard:
     col = col * (1 - 0.20 * lid[:, None] * np.array([0.8, 1.0, 1.0])[None])
     if beard > 0:
         jaw = smooth(h.mouth[1] + 0.026, h.mouth[1] + 0.010, p[:, 1] - 0.55 * np.maximum(np.abs(p[:, 0]) - 0.03, 0)) * smooth(1.555, 1.575, p[:, 1]) * smooth(-0.005, 0.02, p[:, 2])
-        jaw = jaw * (1 - smooth(0.25, 0.5, lips)) * (0.55 + 0.9 * (spot - 0.3))
+        jaw = jaw * (1 - smooth(0.25, 0.5, lips)) * (0.8 + 0.9 * (S.fbm(p * 900.0, 219, 2) - 0.5) + 0.25 * (spot - 0.5))
         jaw = np.clip(jaw * beard, 0, 0.8)
         col = col * (1 - jaw[:, None]) + (np.array([0.2, 0.165, 0.15]) * (1 - grey) + np.array([0.5, 0.49, 0.48]) * grey)[None] * jaw[:, None]
     # 골: 콧방울·입가·눈꺼풀 접힘·주름
@@ -725,8 +725,8 @@ def beard(H: Hair, name: str) -> dict:
         path, nn = H.grow(p, n, flow, LL * rng.uniform(0.75, 1.15, len(p)), lift, 0.3, 5, 0.003, rng, face=True)
         ms.append(H.ribbons(path, nn, w * rng.uniform(0.7, 1.2, len(p)), rng, tip=0.2, shade=(0.7, 1.0), **k))
     if name == "short":
-        add(jaw, 210, dn, 0.022, 0.005, 0.010)
-        add(lip, 44, out, 0.018, 0.003, 0.007)
+        add(jaw, 460, dn, 0.022, 0.004, 0.011)
+        add(lip, 80, out, 0.018, 0.003, 0.008)
     elif name == "full":
         add(jaw, 220, dn, lambda p: 0.04 + 0.03 * smooth(0.05, 0.0, np.abs(p[:, 0])), 0.011, 0.014)
         add(lip, 50, out, 0.030, 0.005, 0.009)
