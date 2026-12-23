@@ -14,6 +14,8 @@ var mark_t: float = 0.0
 ## 가시에 꿰인 적(찔레, 적 id → {t, q, key, src}) — 쏘아 맞히면 가시가 한 번 더 자라 둘레를 꿰뚫음
 var marks2: Dictionary = {}
 var thorns: Dictionary = {}
+## 되풀이 시계(장판 틱·머무는 탄·잔상 등) 견줌 여유(g1.3.350): 0.1을 1/60씩 여섯 번 빼면 0이 아니라 1e-17쯤 남아 한 칸 늦던 것.
+const TICK_EPS := 1e-6
 var _next: int = 1
 var _last_dash_n: int = 0
 var staff: StaffArts                      ## 점등사 지팡이 기술 장치(g1.3.308 — 등불·빛 줄기·문자 건너뛰기·문장·글자 물결·탑·달)
@@ -387,8 +389,8 @@ func _tick_hold(pr: Dictionary, dt: float) -> bool:
 	var hd: Dictionary = pr["hold"]
 	pr["hold_t"] = float(pr["hold_t"]) - dt
 	pr["hold_tick"] = float(pr["hold_tick"]) - dt
-	if float(pr["hold_tick"]) <= 0.0:
-		pr["hold_tick"] = float(hd.get("tick", 0.25))
+	if float(pr["hold_tick"]) <= TICK_EPS:
+		pr["hold_tick"] = maxf(float(pr["hold_tick"]) + float(hd.get("tick", 0.25)), 0.0)   # g1.3.350 남은 몫을 이어 더함
 		var q := {"shape": "circle", "radius": float(hd.get("r", 2.0)), "mul": float(hd.get("mul", 0.3)), "knock": 0.2,
 			"launch": float(hd.get("launch", 0.0))}
 		var res := w.strike_area(q, pr["pos"], pr["dir"], str(pr["src"]), pr["key"], {}, false)
@@ -1009,10 +1011,12 @@ func _tick_zones(dt: float) -> void:
 				continue
 			if _snap_trap(z):
 				continue
-		if float(z["tick"]) > 0.0 and float(z["mul"]) > 0.0 and age <= float(z["burn"]) and (z["stars"] as Dictionary).is_empty():
+		# 틱은 나이 0·tick·2tick…에 맞고 burn초 「앞까지」(g1.3.350 — 끝 칸을 넣으면 2초 0.1초 틱이 스물하나가 됨: 셈은 burn ÷ tick)
+		if float(z["tick"]) > 0.0 and float(z["mul"]) > 0.0 and age < float(z["burn"]) - TICK_EPS and (z["stars"] as Dictionary).is_empty():
 			z["tick_t"] = float(z["tick_t"]) - dt
-			if float(z["tick_t"]) <= 0.0:
-				z["tick_t"] = float(z["tick"])
+			if float(z["tick_t"]) <= TICK_EPS:
+				# g1.3.350: 남은 몫을 이어 더함 — 예전엔 tick으로 다시 놓아 1/60초 눈금만큼 늦어져 0.1초 틱이 0.117초(2초에 열일곱~열여덟)였다
+				z["tick_t"] = maxf(float(z["tick_t"]) + float(z["tick"]), 0.0)
 				var q := {"shape": "circle", "radius": float(z["r"]), "mul": float(z["mul"]), "knock": float(z["knock"]),
 					"stun": float(z["stun"]), "launch": float(z["launch"])}
 				if float(z["length"]) > 0.0:   # 긴 틈: 띠 판정
@@ -1100,9 +1104,9 @@ func end_zones_of(key: StringName) -> Array[Vector2]:
 func _tick_link_fire(z: Dictionary, dt: float) -> void:
 	var lf: Dictionary = z["link_fire"]
 	z["link_t"] = float(z["link_t"]) - dt
-	if float(z["link_t"]) > 0.0:
+	if float(z["link_t"]) > TICK_EPS:
 		return
-	z["link_t"] = float(lf.get("tick", 0.5))
+	z["link_t"] = maxf(float(z["link_t"]) + float(lf.get("tick", 0.5)), 0.0)   # g1.3.350 남은 몫을 이어 더함
 	for o: Dictionary in zones:
 		if o == z or o["key"] != z["key"] or str(o["glyph"]) == "" or int(o["id"]) < int(z["id"]):
 			continue
@@ -1701,9 +1705,9 @@ func _tick_ghosts(z: Dictionary, dt: float) -> void:
 	var gh: Dictionary = z["ghosts"]
 	var pts: Array = z["ghost_pts"]
 	z["ghost_t"] = float(z["ghost_t"]) - dt
-	if float(z["ghost_t"]) > 1e-4 or pts.size() >= int(gh.get("max", 6)):   # 눈금 오차 여유(0.2초 = 12칸)
+	if float(z["ghost_t"]) > TICK_EPS or pts.size() >= int(gh.get("max", 6)):
 		return
-	z["ghost_t"] = float(gh.get("every", 0.5))
+	z["ghost_t"] = maxf(float(z["ghost_t"]) + float(gh.get("every", 0.5)), 0.0)   # g1.3.350 남은 몫을 이어 더함
 	var at := w.player.pos
 	pts.append(at)
 	w.events.push(&"ghost_drop", {"id": z["id"], "pos": at, "n": pts.size(), "skey": z["key"], "kind": z["kind"]})
@@ -1831,9 +1835,9 @@ func _strike_stars(z: Dictionary, mul: float, ctx: Dictionary) -> int:
 ## 별줄: tick초마다 줄에 닿은 적을 한 번씩.
 func _tick_stars(z: Dictionary, dt: float) -> void:
 	z["tick_t"] = float(z["tick_t"]) - dt
-	if float(z["tick_t"]) > 0.0 or float(z["mul"]) <= 0.0:
+	if float(z["tick_t"]) > TICK_EPS or float(z["mul"]) <= 0.0:
 		return
-	z["tick_t"] = float(z["tick"])
+	z["tick_t"] = maxf(float(z["tick_t"]) + float(z["tick"]), 0.0)   # g1.3.350 남은 몫을 이어 더함
 	var hits := _strike_stars(z, float(z["mul"]), {"zone": true, "tick": true})
 	w.events.push(&"zone_tick", {"id": z["id"], "kind": z["kind"], "pos": z["pos"], "r": z["r"], "hits": hits, "one": Vector2.INF})
 

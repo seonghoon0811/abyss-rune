@@ -378,3 +378,26 @@ func test_strike_at_quarter_second_fires_once() -> void:
 	eq(at.size(), ts.size(), "판정 시각마다 한 번(%s)" % [at])
 	if at.size() > 0:
 		near(at[0], 0.25, w.dt + 0.001, "첫 검기가 0.25초에")
+
+
+## g1.3.350: 장판 틱은 남은 몫을 이어 더해 설계 간격 그대로 — 예전엔 tick으로 다시 놓아 1/60초 눈금만큼 늦어져 0.1초 틱이 0.117초
+## (2초에 열일곱~열여덟)였다. 2초 장판에서 틱은 나이 0·tick·2tick… 2초 앞까지(끝 칸은 넣지 않음), 간격은 tick 그대로.
+func test_zone_ticks_keep_design_interval() -> void:
+	for tk: float in [0.1, 0.25, 0.5, 0.3]:
+		var w := _world()
+		w.auto_on = false
+		var e := _dummy(w, w.player.pos + Vector2(3, 0))
+		e.hp_max = 1e6
+		e.hp = 1e6
+		w.combat.add_zone({"kind": "tick_probe", "r": 5.0, "time": 2.0, "tick": tk, "burn": 2.0, "mul": 0.1}, w.player.pos, "skill", &"skill_w")
+		var at: Array[float] = []
+		for i in 150:
+			w.step(PlayerCmd.new())
+			for ev in w.events.drain():
+				if ev["kind"] == &"zone_tick":
+					at.append(w.time)
+		var want := ceili(2.0 / tk - 1e-6)   # 나이 0·tick·2tick… 2초 앞까지(0.3초면 0~1.8초 일곱)
+		eq(at.size(), want, "%.2f초 틱: 2초에 %d번" % [tk, want])
+		if at.size() >= 3:   # 첫 틱은 놓인 다음 칸(나이 1/60초)이라 둘째부터 잼
+			near((at[at.size() - 1] - at[1]) / float(at.size() - 2), tk, 0.001, "%.2f초 틱 간격" % tk)
+		World.release_made()

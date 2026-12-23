@@ -397,9 +397,8 @@ func test_twibap_spin_and_catch() -> void:
 		if press:
 			evs.append_array(_run(w, _cmd(w.player.pos, &"skill_w"), 0.05))
 		evs.append_array(_run(w, _cmd(w.player.pos), 1.0))
-		# 장판 틱은 1/60초 눈금으로 다시 잡혀(0.1초 → 7칸) 2초에 열일곱~열여덟 — 장판 전체의 규칙이라 여기서 안 바꿈(밸런스 스레드에 알림)
-		var nt := _of(evs, &"zone_tick").size()
-		check(nt >= 17 and nt <= 20, "2초 동안 0.1초마다(%d)" % nt)
+		var nt := _of(evs, &"zone_tick").size()   # g1.3.350부터 장판 틱이 설계 간격 그대로
+		eq(nt, 20, "2초 동안 0.1초마다 스무 발")
 		var cs := _of(evs, &"catch_shots")
 		eq(cs.size(), 1, "받아서 쏨")
 		eq(bool(cs[0]["pressed"]), press, "받는 순간 누름 = %s" % press)

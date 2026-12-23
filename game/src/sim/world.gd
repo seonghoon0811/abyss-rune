@@ -3787,9 +3787,10 @@ func _tick_enemy_pending() -> void:
 	for j in range(_enemy_pending.size() - 1, -1, -1):
 		var pd: Dictionary = _enemy_pending[j]
 		pd["left"] = float(pd["left"]) - dt
-		if float(pd["left"]) > 0.0:
+		if float(pd["left"]) > 1e-6:
 			continue
 		_enemy_pending.remove_at(j)
+		(pd["o"] as Dictionary)["late"] = minf(float(pd["left"]), 0.0)   # 남는 장판이 다음 판정을 이만큼 당김(g1.3.350)
 		var e := enemy_by_id(int(pd["id"]))
 		if e == null or e.state == Enemy.State.DEAD:
 			continue
@@ -3879,7 +3880,7 @@ func _resolve_order(eid: int, o: Dictionary) -> void:
 		var nx := o.duplicate()
 		var tk := maxf(float(o.get("tick", 0.5)), 0.2)
 		nx["linger"] = lg - tk
-		nx["delay"] = tk
+		nx["delay"] = tk + float(o.get("late", 0.0))   # g1.3.350: 늦은 만큼 당겨 tick초 간격을 지킴(예전엔 한 번마다 1/60초씩 밀림)
 		nx["dmg"] = float(o["dmg"]) * (0.35 if not o.has("lingering") else 1.0)
 		nx["lingering"] = true
 		nx["pull"] = 0.0

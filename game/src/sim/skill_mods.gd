@@ -868,9 +868,9 @@ func _tick_orbit(dt: float) -> void:
 	var od: Dictionary = orbit["def"]
 	orbit["t"] = float(orbit["t"]) + dt
 	orbit["tick"] = float(orbit["tick"]) - dt
-	if float(orbit["tick"]) > 0.0:
+	if float(orbit["tick"]) > 1e-6:
 		return
-	orbit["tick"] = float(od.get("every", 0.25))
+	orbit["tick"] = maxf(float(orbit["tick"]) + float(od.get("every", 0.25)), 0.0)   # g1.3.350 남은 몫을 이어 더함(1/60초 눈금만큼 늦던 것)
 	for pos: Vector2 in orbit_points():
 		var q := {"shape": "circle", "radius": float(od.get("hit_r", 1.3)), "mul": float(od.get("mul", 0.25)), "knock": 0.3}
 		w.strike_area(q, pos, Vector2.RIGHT, "skill", orbit["key"], {}, false)
