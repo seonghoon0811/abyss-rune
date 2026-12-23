@@ -4,6 +4,8 @@ extends RefCounted
 ##  - 싸움: 깨어난 적이 다가오면 뒷걸음치거나, 달아나 웅크리거나, 앉은 채 떤다. 잠잠해지면 일어나 제자리로 걸어 돌아온다.
 ##  - 무기: 바로 곁에서 무기를 휘두르면 움찔 물러선다.
 ##  - 알아봄: 주인공이 다가오면 고개로 보고, 서 있는 사람 몇은 몸을 돌려 인사한다.
+##  - 비켜서기: 주인공이 몸에 닿을 듯 지나가면 한 걸음 비킨다(어쌔신 크리드의 「슬쩍 밀림」 자리).
+##  - 마실: 서 있던 사람이 가까운 이웃에게 걸어가 말을 나누고 돌아온다(위쳐 3 「사람보다 갈 자리를 많이」).
 ##  - 자세 바꾸기: 무릎 꿇거나 앉은 사람이 일어서고 다시 앉을 때 그 사이 동작을 거친다(자세가 그냥 바뀌지 않게).
 
 const FEAR_R := 6.5         ## 깨어난 적이 이 안에 들면 겁먹는다(m)
@@ -14,6 +16,10 @@ const SEE_R := 4.6          ## 고개로 보는 거리
 const GREET_R := 3.2
 const GREET_AGAIN := 70.0   ## 같은 사람이 다시 인사하기까지(초)
 const GREET_SHARE := 55     ## 백에 몇
+const BUMP_R := 0.95        ## 몸이 닿을 듯한 거리
+const VISIT_FAR := 7.5      ## 이웃에게 걸어가는 가장 먼 거리(m)
+const VISIT_NEAR := 1.05    ## 마주 서는 거리
+const VISIT_EVERY := [18.0, 45.0]
 const HEAD_MAX := 1.0       ## 고개를 돌리는 끝(라디안)
 const GLANCE := 3.0         ## 앉아서 일하던 사람이 쳐다보는 동안(초), 그 뒤엔 하던 일로
 const DOWN := {"kneel": "l_kneel_down", "ground": "l_sit_down", "crouch": "l_crouch_down"}
@@ -30,10 +36,21 @@ var _met: Dictionary = {}          ## 사람 → 마지막 인사 시각
 var _seen: Dictionary = {}         ## 사람 → 주인공이 곁에 온 시각
 var _head: Dictionary = {}         ## 사람 → 지금 고개 각
 var _greet_at := 0.0
+var _visit_at: Dictionary = {}     ## 사람 → 다음 마실 시각
+var _host: Dictionary = {}         ## 손님을 맞는 사람 → 손님
+var _hero := Vector2.INF
+var _hero_v := 0.0                 ## 주인공 빠르기(m/s)
 
 
 func _init(map_view: MapView) -> void:
 	view = map_view
+
+
+## 프레임마다 한 번: 주인공이 얼마나 빨리 지나가는지.
+func see_hero(at: Vector2, dt: float) -> void:
+	if dt > 0.0 and _hero != Vector2.INF:
+		_hero_v = lerpf(_hero_v, minf(at.distance_to(_hero) / dt, 12.0), 0.3)
+	_hero = at
 
 
 func busy(i: int) -> bool:
@@ -54,6 +71,7 @@ func release(i: int) -> float:
 	if not _st.has(i):
 		return view.npcs[i].rotation.y
 	var yaw := float(_st[i]["yaw"])
+	_part(i)
 	_st.erase(i)
 	return yaw
 
@@ -66,8 +84,11 @@ func tick(i: int, hero: Vector2, now: float, dt: float) -> bool:
 	var st: Dictionary = _st.get(i, {})
 	if threat != Vector2.INF and (st.is_empty() or st["why"] != "fear" or bool(st.get("over", false))) and not view.is_moved(i):
 		_scare(i, at, threat, threat == hero)
-	elif st.is_empty() and foes.is_empty():
-		_greet(i, at, hero, now)
+	elif st.is_empty() and foes.is_empty() and not view.is_moved(i):
+		if _hero_v > 1.0 and at.distance_squared_to(hero) < BUMP_R * BUMP_R:
+			_bump(i, at, hero, now)
+		elif not _visit(i, at, now):
+			_greet(i, at, hero, now)
 	_turn_head(i, at, threat if threat != Vector2.INF else hero, now, dt)
 	if not _st.has(i):
 		return false
@@ -84,6 +105,7 @@ func tick(i: int, hero: Vector2, now: float, dt: float) -> bool:
 			st["t"] = 0.0
 			st["begun"] = false
 		if steps.is_empty():
+			_part(i)
 			_st.erase(i)
 			view.resume(i)
 	return true
@@ -135,6 +157,9 @@ func _scare(i: int, at: Vector2, threat: Vector2, swing: bool) -> void:
 	var n := LifeMoves.seed_of(view.npc_src(i))
 	var pose := LifeMoves.posture(cm.current)
 	var stuck := view.pinned(i)
+	_part(i)
+	if swing:
+		_met[i] = view.clock()   # 내게 무기를 휘두른 사람에게는 한동안 인사하지 않는다
 	var st := _begin(i, "fear")
 	st["swing"] = swing
 	var steps: Array = st["steps"]
@@ -155,6 +180,8 @@ func _scare(i: int, at: Vector2, threat: Vector2, swing: bool) -> void:
 	var away := _room(i, at, threat, 1.1 if swing else ([2.4, 6.5, 0.0][way] as float))
 	if away == Vector2.INF:
 		way = 2
+	else:
+		st["goal"] = away
 	match way:
 		0:
 			steps.append(["back", away, "l_back" if LifeMoves.kind(view.npc_src(i)) == "old" else "l_back_fear", 1.0 if swing else 0.85])
@@ -174,13 +201,94 @@ func _room(i: int, at: Vector2, threat: Vector2, far: float) -> Vector2:
 	if view.nav == null or far <= 0.0:
 		return Vector2.INF
 	var dir := (at - threat).normalized() if at.distance_to(threat) > 0.05 else Vector2.RIGHT
-	var side := 1.0 if LifeMoves.seed_of(view.npc_src(i)) % 2 == 0 else -1.0   # 옆 사람과 같은 길로 겹쳐 달아나지 않게
-	for turn: float in [0.25, -0.2, 0.7, -0.7, 1.1, -1.1]:
-		var way := dir.rotated(turn * side)
+	var push := dir / maxf(at.distance_to(threat), 0.5)   # 둘레의 적 모두에게서 멀어지는 쪽
+	for f in foes:
+		var d := at.distance_to(f)
+		if d > 0.1 and d < 12.0:
+			push += (at - f) / (d * d)
+	if push.length() > 0.02:
+		dir = push.normalized()
+	var best := Vector2.INF
+	var top := -INF
+	for turn: float in [0.0, 0.35, -0.35, 0.8, -0.8, 1.2, -1.2, 1.6, -1.6]:
+		var way := dir.rotated(turn)
 		var to := at + way * far
-		if view.nav.line_clear(at + way * minf(MapView.STROLL_OUT, far * 0.9), to) and view.clear_of_people(i, at, to):
-			return to
-	return Vector2.INF
+		if not view.nav.line_clear(at + way * minf(MapView.STROLL_OUT, far * 0.9), to):
+			continue
+		var gap := 3.0   # 옆 사람과 겹쳐 달아나지 않게: 그 사람이 가는 길과 가장 벌어지는 쪽
+		for j in view.npcs.size():
+			if j == i or not view.npcs[j].visible:
+				continue
+			var from := Vector2(view.npcs[j].position.x, view.npcs[j].position.z)
+			var goal: Vector2 = _st[j].get("goal", from) if _st.has(j) else from
+			for k: float in [0.35, 0.7, 1.0]:
+				gap = minf(gap, at.lerp(to, k).distance_to(from.lerp(goal, k)))
+		var foe := 8.0   # 다른 적 쪽으로 달아나지 않게
+		for f in foes:
+			foe = minf(foe, minf(f.distance_to(to), f.distance_to(at.lerp(to, 0.5))))
+		var worth := gap + foe * 0.7 - absf(turn) * 0.6
+		if gap > 0.7 and foe > minf(4.5, at.distance_to(threat)) and worth > top:
+			top = worth
+			best = to
+	return best
+
+
+func _bump(i: int, at: Vector2, hero: Vector2, now: float) -> void:
+	if view.pinned(i) or view.strolling(i) or LifeMoves.posture(view.npcs[i].current) != "stand":
+		return
+	var to := _room(i, at, hero, 0.7)
+	if to == Vector2.INF:
+		return
+	_met[i] = now
+	var st := _begin(i, "bump")
+	st["steps"] = [["back", to, "l_back", 1.0], ["clip", "l_wait_neutral", 1.8]]
+	_go_back(i, st)
+
+
+## 가까운 이웃에게 걸어가 마주 서서 말을 나눈다. 시작했으면 true.
+func _visit(i: int, at: Vector2, now: float) -> bool:
+	var n := LifeMoves.seed_of(view.npc_src(i))
+	if not _visit_at.has(i):
+		_visit_at[i] = now + 5.0 + float(n % 300) * 0.1
+	if view.hush or now < float(_visit_at[i]):
+		return false
+	_visit_at[i] = now + lerpf(VISIT_EVERY[0], VISIT_EVERY[1], float((n + int(now)) % 100) * 0.01)
+	if _host.has(i) or view.pinned(i) or view.strolling(i) or LifeMoves.posture(view.base_of(i)) != "stand" or view.nav == null:
+		return false
+	for k in view.npcs.size():
+		var j := (k + n) % view.npcs.size()
+		var other := view.npcs[j]
+		var there := Vector2(other.position.x, other.position.z)
+		var far := at.distance_to(there)
+		if j == i or far < 2.4 or far > VISIT_FAR or not other.visible or _st.has(j) or _host.has(j) or view.is_moved(j) or view.strolling(j):
+			continue
+		var to := there + (at - there).normalized() * VISIT_NEAR
+		var face := absf(angle_difference(other.rotation.y, -(at - there).angle()))
+		if face > 1.9 or not view.nav.line_clear(at + (to - at).normalized() * MapView.STROLL_OUT, there + (at - there).normalized() * 1.3) or not view.clear_of_people(i, at, to, j):
+			continue
+		_host[j] = i
+		var st := _begin(i, "visit")
+		st["host"] = j
+		var a: Array = ["l_talk_a", "l_talk_b", "l_talk_point", "talk", "l_talk_argue"]
+		st["steps"] = [["walk", to], ["face", there, 0.1], ["clip", ["l_nod", "l_greet", "l_bow"][n % 3], 0.0], ["clip", a[(n + j) % a.size()], 6.0 + float(n % 40) * 0.1],
+			["clip", ["l_listen", "l_laugh", "l_yes", "l_shrug"][(n / 3 + j) % 4], 2.8], ["clip", "l_nod", 0.0]]
+		_go_back(i, st)
+		return true
+	return false
+
+
+## 마실이 끝났거나 끊겼다: 맞던 사람도 놓아준다.
+func _part(i: int) -> void:
+	if _st.has(i) and _st[i].has("host"):
+		_host.erase(int(_st[i]["host"]))
+
+
+## 손님을 맞는 사람이 볼 곳(없으면 INF). 손님이 곁에 와야 본다.
+func _guest(i: int) -> Vector2:
+	if not _host.has(i):
+		return Vector2.INF
+	var p := view.npcs[int(_host[i])].position
+	return Vector2(p.x, p.z) if p.distance_to(view.npcs[i].position) < 2.6 else Vector2.INF
 
 
 func _greet(i: int, at: Vector2, hero: Vector2, now: float) -> void:
@@ -288,8 +396,8 @@ func _step(i: int, st: Dictionary, s: Array, dt: float) -> bool:
 				cm.play(clip, 0.2)
 			cm.pace(clampf(v / stride, 0.6, 1.5))
 			return false
-		"home":
-			var goal: Vector2 = _stand_at(i, st)[0]
+		"home", "walk":
+			var goal: Vector2 = s[1] if s[0] == "walk" else _stand_at(i, st)[0]
 			var left := at.distance_to(goal)
 			if left < 0.03:
 				cm.position = Vector3(goal.x, cm.position.y, goal.y)
@@ -316,7 +424,7 @@ func _step(i: int, st: Dictionary, s: Array, dt: float) -> bool:
 				want = _stand_at(i, st)[1]
 			else:
 				want = -((s[1] as Vector2) - at).angle()
-				if absf(angle_difference(cm.rotation.y, want)) < 0.5:
+				if absf(angle_difference(cm.rotation.y, want)) < (float(s[2]) if s.size() > 2 else 0.5):
 					return true
 			if LifeMoves.turn(cm, LifeMoves.kind(pr), LifeMoves.seed_of(pr), want, dt):
 				return false
@@ -333,6 +441,10 @@ func _turn_head(i: int, at: Vector2, to: Vector2, now: float, dt: float) -> void
 		return
 	var want := 0.0
 	var fear := scared(i)
+	var guest := _guest(i)
+	if guest != Vector2.INF and not fear:
+		to = guest
+		_seen[i] = now
 	if at.distance_squared_to(to) < SEE_R * SEE_R or fear:
 		if not _seen.has(i):
 			_seen[i] = now

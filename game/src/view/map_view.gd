@@ -3556,9 +3556,13 @@ func yaw_of(i: int) -> float:
 	return float(st["yaw"]) if not st.is_empty() else npcs[i].rotation.y
 
 
-func clear_of_people(i: int, from: Vector2, to: Vector2) -> bool:
+func clock() -> float:
+	return _npc_clock
+
+
+func clear_of_people(i: int, from: Vector2, to: Vector2, but := -1) -> bool:
 	for j in npcs.size():
-		if j == i or not npcs[j].visible:
+		if j == i or j == but or not npcs[j].visible:
 			continue
 		var p := Vector2(npcs[j].position.x, npcs[j].position.z)
 		if Geometry2D.get_closest_point_to_segment(p, from, to).distance_to(p) < 1.0:
@@ -3716,6 +3720,7 @@ func tick_npcs(focus: Vector3) -> void:
 	if hush:
 		_hush_end = _say_clock + 3.0   # 이야기가 막 끝난 자리에서 바로 혼잣말로 넘어가지 않는다(g1.3.303)
 	_tick_walks(focus, clampf(get_process_delta_time(), 0.0, 0.05))
+	react.see_hero(Vector2(focus.x, focus.z), clampf(get_process_delta_time(), 0.0, 0.1))
 	for i in npcs.size():
 		var cm := npcs[i]
 		var near := _npc_on[i] and cm.position.distance_squared_to(focus) < 36.0 * 36.0 and not (away != "" and _npc_talk[i] == away)

@@ -82,8 +82,7 @@ func test_postures_match() -> void:
 		check(LifeMoves.posture(a) == "stand", a + " = 섬")
 
 
-## 적이 다가오면 겁먹고 물러섰다가, 사라지면 꼭 제자리·보던 쪽·하던 자세로 돌아온다.
-func test_scared_and_back() -> void:
+func _yard() -> MapView:
 	var map := MapView.new()
 	(Engine.get_main_loop() as SceneTree).root.add_child(map)
 	map.nav = NavGrid.new()
@@ -92,6 +91,45 @@ func test_scared_and_back() -> void:
 	map.nav.origin = Vector2(-40, -40)
 	map.nav.walk.resize(160 * 160)
 	map.nav.walk.fill(1)
+	return map
+
+
+## 이웃에게 걸어가 1m 앞에 마주 서서 말하고, 제자리로 돌아온다. 그동안 맞는 사람은 손님을 쳐다본다.
+func test_visit_and_back() -> void:
+	var map := _yard()
+	map._npc({"m": "npc", "body": "npc_m", "at": [0.0, 0.0], "face": 0.0, "anim": "idle"})
+	map._npc({"m": "npc", "body": "npc_f", "at": [5.0, 0.0], "face": 150.0, "anim": "idle"})
+	for cm in map.npcs:
+		cm.visible = true
+		cm.anim.active = true
+	map.react._visit_at = {0: 1.0, 1: 9999.0}
+	var met := 99.0
+	var looked := 0.0
+	var t := 0.0
+	var gone := false
+	var back := false
+	for k in 1500:
+		t += 1.0 / 30.0
+		for i in 2:
+			map.react.tick(i, Vector2(30, 30), t, 1.0 / 30.0)
+			map.npcs[i].anim.advance(1.0 / 30.0)
+		met = minf(met, map.npcs[0].position.distance_to(map.npcs[1].position))
+		looked = maxf(looked, absf(map.npcs[1].heed))
+		gone = gone or map.react.busy(0)
+		if gone and not map.react.busy(0):
+			back = true
+			break
+	check(gone and back, "마실을 다녀옴")
+	check(met > 0.9 and met < 1.3, "1m쯤 앞에 마주 섬(%.2f)" % met)
+	check(looked > 0.2, "맞는 사람이 손님을 봄(%.2f)" % looked)
+	check(map.npcs[0].position.length() < 0.08 and absf(map.npcs[0].rotation.y) < 0.06, "제자리로")
+	check(map.react._host.is_empty(), "맞던 사람을 놓아줌")
+	map.free()
+
+
+## 적이 다가오면 겁먹고 물러섰다가, 사라지면 꼭 제자리·보던 쪽·하던 자세로 돌아온다.
+func test_scared_and_back() -> void:
+	var map := _yard()
 	for i in 6:
 		map._npc({"m": "npc", "body": ["npc_m", "npc_f", "npc_elder"][i % 3], "at": [float(i) * 5.0, 0.0], "face": 40.0 * i, "anim": ["idle", "kneel_fix", "sit_ground"][i / 2]})
 	var from: Array = []
