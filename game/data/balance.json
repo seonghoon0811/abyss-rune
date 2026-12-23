@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.554",
+  "version": "g1.3.555",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -47959,7 +47959,7 @@
     "foes": {
       "abbey_dor": {
         "gaits": [
-          "hc"
+          "pd"
         ],
         "name": "맷돌을 멘 도르",
         "kind": "husk",
@@ -47995,15 +47995,15 @@
             "gest": "g_reel"
           },
           "clips": {
-            "run": "g_run",
+            "run": "pd_run",
             "fall": "g_fall",
             "kneel": "g_kneel",
             "end": "g_end"
           },
           "phases": [
             {
-              "loco": "g",
-              "speed": 1.5,
+              "loco": "pd",
+              "speed": 1.4,
               "time": [
                 0.7,
                 1.3
@@ -48023,7 +48023,7 @@
                 ]
               ],
               "gest": {
-                "stare": "g_look"
+                "stare": "pd_look"
               }
             }
           ]
@@ -48032,19 +48032,19 @@
           "nm_swing2": [
             [
               0.0,
-              "g_sweep",
-              1.2,
+              "pd_swing2",
+              1.0,
               0.0
             ],
             [
               0.82,
-              "g_sweep",
-              1.45,
+              "pd_swing2",
+              1.0,
               -1
             ],
             [
               1.37,
-              "g_sweep",
+              "pd_swing2",
               1.0,
               -1
             ]
@@ -48052,19 +48052,13 @@
           "mill_roll": [
             [
               0.0,
-              "gf_push",
-              1.02,
+              "pd_roll",
+              1.0,
               0.0
             ],
             [
-              1.11,
-              "gf_push",
-              0.98,
-              0.0
-            ],
-            [
-              2.12,
-              "gf_push",
+              0.97,
+              "pd_roll",
               1.0,
               -1
             ]
@@ -48072,19 +48066,19 @@
           "mill_drop": [
             [
               0.0,
-              "g_slab",
-              1.3,
-              0.16
+              "pd_drop",
+              1.0,
+              0.0
             ],
             [
               1.02,
-              "g_slab",
-              0.89,
+              "pd_drop",
+              1.0,
               -1
             ],
             [
               1.57,
-              "g_slab",
+              "pd_drop",
               1.0,
               -1
             ]
@@ -48105,7 +48099,7 @@
         "relic_fit": [
           0.0,
           0.0,
-          0.78
+          0.66
         ]
       },
       "abbey_boos": {
@@ -49795,14 +49789,14 @@
             "gest": "mr_reel"
           },
           "clips": {
-            "run": "mr_run",
+            "run": "pm_run",
             "fall": "mr_fall",
             "kneel": "mr_kneel",
             "end": "mr_end"
           },
           "phases": [
             {
-              "loco": "mr",
+              "loco": "pm",
               "speed": 1.6,
               "time": [
                 0.7,
@@ -49823,12 +49817,12 @@
                 ]
               ],
               "gest": {
-                "stare": "mr_tap"
+                "stare": "pm_look"
               }
             },
             {
-              "loco": "mf",
-              "speed": 2.3,
+              "loco": "pm",
+              "speed": 2.2,
               "time": [
                 0.7,
                 1.3
@@ -49851,25 +49845,25 @@
           "chisel3": [
             [
               0.0,
-              "mr_quake",
-              1.3,
-              0.02
+              "pm_chisel3",
+              1.0,
+              0.0
             ],
             [
               0.97,
-              "mr_quake",
+              "pm_chisel3",
               1.0,
               -1
             ],
             [
               1.67,
-              "mr_quake",
-              0.81,
+              "pm_chisel3",
+              1.0,
               -1
             ],
             [
               2.47,
-              "mr_quake",
+              "pm_chisel3",
               1.0,
               -1
             ]
@@ -49877,13 +49871,13 @@
           "boulder": [
             [
               0.0,
-              "g_throw",
-              1.3,
-              0.39
+              "pm_boulder",
+              1.0,
+              0.0
             ],
             [
               1.22,
-              "g_throw",
+              "pm_boulder",
               1.0,
               -1
             ]
@@ -49891,19 +49885,25 @@
           "grain_split": [
             [
               0.0,
-              "mr_pick",
-              1.18,
+              "pm_split",
+              1.0,
               0.0
             ],
             [
               1.12,
-              "mr_pick",
-              1.45,
+              "pm_split",
+              1.0,
+              -1
+            ],
+            [
+              1.72,
+              "pm_split",
+              1.0,
               -1
             ],
             [
               2.22,
-              "mr_pick",
+              "pm_split",
               1.0,
               -1
             ]
@@ -49911,19 +49911,19 @@
           "stone_ring": [
             [
               0.0,
-              "g_stomp",
-              0.86,
+              "pm_ring",
+              1.0,
               0.0
             ],
             [
-              1.26,
-              "mr_pick",
-              1.05,
-              0.0
+              1.12,
+              "pm_ring",
+              1.0,
+              -1
             ],
             [
               2.52,
-              "mr_pick",
+              "pm_ring",
               1.0,
               -1
             ]
@@ -49931,25 +49931,19 @@
           "quarry_fall": [
             [
               0.0,
-              "g_hammer",
-              1.25,
+              "pm_fall",
+              1.0,
               0.0
             ],
             [
               1.02,
-              "g_hammer",
-              1.14,
+              "pm_fall",
+              1.0,
               -1
             ],
             [
-              1.72,
-              "g_hammer",
-              1.01,
-              -1
-            ],
-            [
-              2.56,
-              "g_hammer",
+              3.02,
+              "pm_fall",
               1.0,
               -1
             ]
@@ -49957,25 +49951,25 @@
           "lash3": [
             [
               0.0,
-              "mr_swing",
-              1.18,
+              "pm_lash3",
+              1.0,
               0.0
             ],
             [
               0.87,
-              "mr_swing",
-              1.88,
+              "pm_lash3",
+              1.0,
               -1
             ],
             [
               1.27,
-              "mr_swing",
-              1.7,
+              "pm_lash3",
+              1.0,
               -1
             ],
             [
               1.8,
-              "mr_swing",
+              "pm_lash3",
               1.0,
               -1
             ]
@@ -49983,13 +49977,13 @@
           "roar": [
             [
               0.0,
-              "g_stomp",
-              0.9,
+              "pm_roar",
+              1.0,
               0.0
             ],
             [
               1.07,
-              "g_stomp",
+              "pm_roar",
               1.0,
               -1
             ]
@@ -50006,7 +50000,15 @@
           "skull": 0.84
         },
         "cap": "halfcut",
-        "held": "chisel"
+        "held": "chisel",
+        "gaits": [
+          "pm"
+        ],
+        "relic_fit": [
+          0.0,
+          0.0,
+          0.84
+        ]
       },
       "abbey_26": {
         "name": "우리 스물여섯",
@@ -50614,14 +50616,14 @@
             "gest": "mr_reel"
           },
           "clips": {
-            "run": "mr_run",
+            "run": "pb_run",
             "fall": "mr_fall",
             "kneel": "mr_kneel",
             "end": "mr_end"
           },
           "phases": [
             {
-              "loco": "mr",
+              "loco": "pb",
               "speed": 1.8,
               "time": [
                 0.7,
@@ -50646,7 +50648,7 @@
                 ]
               ],
               "gest": {
-                "look": "mr_bark"
+                "look": "pb_look"
               }
             }
           ]
@@ -50655,13 +50657,13 @@
           "bren_chain": [
             [
               0.0,
-              "mr_whirl",
-              1.04,
+              "pb_chain",
+              1.0,
               0.0
             ],
             [
               1.22,
-              "mr_whirl",
+              "pb_chain",
               1.0,
               -1
             ]
@@ -50669,25 +50671,25 @@
           "lash3": [
             [
               0.0,
-              "mr_chain",
-              1.24,
+              "pb_lash3",
+              1.0,
               0.0
             ],
             [
-              1.01,
-              "mr_swing",
-              1.3,
-              1.44
+              0.87,
+              "pb_lash3",
+              1.0,
+              -1
             ],
             [
               1.27,
-              "mr_swing",
-              1.7,
+              "pb_lash3",
+              1.0,
               -1
             ],
             [
               1.8,
-              "mr_swing",
+              "pb_lash3",
               1.0,
               -1
             ]
@@ -50695,13 +50697,27 @@
           "smash_s": [
             [
               0.0,
-              "mr_pick",
-              1.18,
+              "pb_smash",
+              1.0,
               0.0
             ],
             [
               1.12,
-              "mr_pick",
+              "pb_smash",
+              1.0,
+              -1
+            ]
+          ],
+          "bren_whistle": [
+            [
+              0.0,
+              "pb_whistle",
+              1.0,
+              0.0
+            ],
+            [
+              1.32,
+              "pb_whistle",
               1.0,
               -1
             ]
@@ -50717,7 +50733,15 @@
           "skull": 0.88
         },
         "cap": "cage",
-        "held": "hook"
+        "held": "hook",
+        "gaits": [
+          "pb"
+        ],
+        "relic_fit": [
+          0.0,
+          0.0,
+          0.74
+        ]
       },
       "wax_priest": {
         "name": "촛농 사제",
@@ -50779,15 +50803,15 @@
             "gest": "lk_reel"
           },
           "clips": {
-            "run": "lk_run",
+            "run": "px_run",
             "fall": "lk_fall",
             "kneel": "lk_kneel",
             "end": "lk_end"
           },
           "phases": [
             {
-              "loco": "lk",
-              "speed": 1.4,
+              "loco": "px",
+              "speed": 1.3,
               "time": [
                 0.7,
                 1.3
@@ -50807,7 +50831,7 @@
                 ]
               ],
               "gest": {
-                "stare": "lk_cup"
+                "stare": "px_look"
               }
             }
           ]
@@ -50816,13 +50840,13 @@
           "wax_line": [
             [
               0.0,
-              "lk_pour",
-              1.25,
+              "px_line",
+              1.0,
               0.0
             ],
             [
               1.22,
-              "lk_pour",
+              "px_line",
               1.0,
               -1
             ]
@@ -50830,25 +50854,39 @@
           "wax_candle": [
             [
               0.0,
-              "lk_spark",
-              1.3,
-              0.31
+              "px_candle",
+              1.0,
+              0.0
             ],
             [
               1.32,
-              "lk_spark",
-              1.1,
+              "px_candle",
+              1.0,
               -1
             ],
             [
               1.82,
-              "lk_spark",
-              1.1,
+              "px_candle",
+              1.0,
               -1
             ],
             [
               2.32,
-              "lk_spark",
+              "px_candle",
+              1.0,
+              -1
+            ]
+          ],
+          "wax_pray": [
+            [
+              0.0,
+              "px_pray",
+              1.0,
+              0.0
+            ],
+            [
+              1.82,
+              "px_pray",
               1.0,
               -1
             ]
@@ -50868,6 +50906,9 @@
           0.0,
           0.0,
           0.84
+        ],
+        "gaits": [
+          "px"
         ]
       },
       "beast_howler": {
@@ -52950,14 +52991,14 @@
             "gest": "lk_reel"
           },
           "clips": {
-            "run": "lk_run",
+            "run": "po_run",
             "fall": "lk_fall",
             "kneel": "lk_kneel",
             "end": "lk_end"
           },
           "phases": [
             {
-              "loco": "lk",
+              "loco": "po",
               "speed": 1.6,
               "time": [
                 0.7,
@@ -52978,11 +53019,11 @@
                 ]
               ],
               "gest": {
-                "stare": "lk_look"
+                "stare": "po_look"
               }
             },
             {
-              "loco": "lf",
+              "loco": "po",
               "speed": 2.0,
               "time": [
                 0.7,
@@ -53003,7 +53044,7 @@
                 ]
               ],
               "gest": {
-                "look": "lf_look"
+                "look": "po_look"
               }
             }
           ]
@@ -53012,19 +53053,19 @@
           "orban_pot": [
             [
               0.0,
-              "lk_spark",
-              1.18,
+              "po_pot",
+              1.0,
               0.0
             ],
             [
               1.72,
-              "lk_spark",
-              0.73,
+              "po_pot",
+              1.0,
               -1
             ],
             [
               2.47,
-              "lk_spark",
+              "po_pot",
               1.0,
               -1
             ]
@@ -53032,19 +53073,19 @@
           "orban_rake": [
             [
               0.0,
-              "lk_swing",
+              "po_rake",
               1.0,
               0.0
             ],
             [
               0.97,
-              "lk_swing",
+              "po_rake",
               1.0,
               -1
             ],
             [
               1.72,
-              "lk_swing",
+              "po_rake",
               1.0,
               -1
             ]
@@ -53052,13 +53093,13 @@
           "orban_three": [
             [
               0.0,
-              "lk_call",
-              1.3,
-              0.78
+              "po_three",
+              1.0,
+              0.0
             ],
             [
               1.42,
-              "lk_call",
+              "po_three",
               1.0,
               -1
             ]
@@ -53066,19 +53107,13 @@
           "orban_two": [
             [
               0.0,
-              "lk_plant",
-              1.16,
-              0.0
-            ],
-            [
-              1.11,
-              "g_stomp",
-              0.7,
+              "po_two",
+              1.0,
               0.0
             ],
             [
               3.62,
-              "g_stomp",
+              "po_two",
               1.0,
               -1
             ]
@@ -53101,7 +53136,10 @@
           "skull": 0.9
         },
         "cap": "brazier",
-        "held": "firebasket"
+        "held": "firebasket",
+        "gaits": [
+          "po"
+        ]
       },
       "beast_barq": {
         "name": "흰 이빨 바르크",
@@ -54419,6 +54457,14 @@
             "ground_pound",
             1.3,
             -1
+          ]
+        ],
+        "path": [
+          [
+            0.35,
+            0.8,
+            "in",
+            1.6
           ]
         ]
       },
@@ -57431,6 +57477,14 @@
             1.3,
             -1
           ]
+        ],
+        "path": [
+          [
+            0.4,
+            1.05,
+            "out",
+            1.6
+          ]
         ]
       },
       "grain_split": {
@@ -59075,6 +59129,14 @@
             0.9,
             0
           ]
+        ],
+        "path": [
+          [
+            0.3,
+            0.95,
+            "out",
+            1.4
+          ]
         ]
       },
       "wax_candle": {
@@ -60424,6 +60486,14 @@
             1.0,
             0.2
           ]
+        ],
+        "path": [
+          [
+            0.4,
+            0.95,
+            "in",
+            1.6
+          ]
         ]
       },
       "bren_whistle": {
@@ -60487,6 +60557,14 @@
             "power_burst",
             1.2,
             0.5
+          ]
+        ],
+        "path": [
+          [
+            0.5,
+            1.1,
+            "out",
+            1.8
           ]
         ]
       },
@@ -63081,6 +63159,14 @@
             1.0,
             0
           ]
+        ],
+        "path": [
+          [
+            0.95,
+            1.35,
+            "left",
+            1.6
+          ]
         ]
       },
       "orban_rake": {
@@ -63190,6 +63276,14 @@
             "lk_call",
             1.3,
             0
+          ]
+        ],
+        "path": [
+          [
+            1.6,
+            2.3,
+            "out",
+            1.8
           ]
         ]
       },
