@@ -220,7 +220,7 @@ var _hurt_lean := Vector2.ZERO  ## 지난 프레임에 기울임에 얹은 몫(�
 var _turn_rate := 0.0
 var _speed := 0.0
 var _run_since := 0     ## 지금 달리기를 시작한 때(ms) — 멈춤 동작을 고를지
-var _act_ms := 0        ## 마지막으로 움직이거나 기술·공격을 한 때(ms) — 파수꾼이 대검을 어깨에 걸칠지(SHOULDER_AFTER)
+var _still_t := 0.0     ## 마지막으로 움직이거나 기술·공격을 한 뒤 지난 게임 시간(초) — 파수꾼이 대검을 어깨에 걸칠지(SHOULDER_AFTER). 벽시계가 아니라 delta로 셈(느린 화면·멈춤에서 일찍 걸치지 않게)
 var _stopping := ""    ## 재생 중인 멈춤 동작
 var _speed_slow := 0.0
 var foe_gait := 0.0         ## 적: 지금 걸음 동작 중이면 기울임 배수, 아니면 0(EnemyView가 정함)
@@ -2218,6 +2218,7 @@ func foot() -> Vector3:
 
 
 func _process(delta: float) -> void:
+	_still_t += delta
 	if _hang != null:
 		_swing_hang(delta)
 	if _staff != null:
@@ -2270,7 +2271,7 @@ func play_motion(name: String, speed := 1.0, from := 0.0, blend := 0.08) -> void
 	_stance_goal = 0.0
 	_grip_goal = 1.0
 	if name != "guard_idle":
-		_act_ms = Time.get_ticks_msec()
+		_still_t = 0.0
 	if blend <= 0.0:
 		rig.weight = 1.0
 
@@ -2367,7 +2368,7 @@ func play(anim_name: String, blend := 0.12, speed := 1.0) -> void:
 	anim.play(anim_name, 0.0)
 	anim.advance(0.0)   # 끝나 멈춰 있던 재생기는 다음 프레임에야 새 자세를 낸다 → 지금 내서 자세 차이를 바로 잰다
 	if anim_name not in LOCOMOTION and anim_name not in IDLE_ANIMS:
-		_act_ms = Time.get_ticks_msec()
+		_still_t = 0.0
 	if _rig_goal > 0.0:
 		stop_motion(maxf(blend, 0.06))
 	_speed_req = speed
@@ -2413,7 +2414,7 @@ func set_speed(speed: float) -> void:
 func locomote(speed: float, armed: bool) -> void:
 	_speed = speed
 	if speed >= 0.25:
-		_act_ms = Time.get_ticks_msec()
+		_still_t = 0.0
 	if speed < 0.25 and _stop_step():
 		return
 	if speed >= 0.25:
@@ -2429,7 +2430,7 @@ func locomote(speed: float, armed: bool) -> void:
 		return
 	var guard := armed and rig != null
 	if speed < 0.25:
-		if guard and anim.has_animation("b_idle_sh") and Time.get_ticks_msec() - _act_ms > int(SHOULDER_AFTER * 1000.0):
+		if guard and anim.has_animation("b_idle_sh") and _still_t > SHOULDER_AFTER:
 			play("b_idle_sh", 0.45)   # g1.3.386: 한동안 가만히 서 있으면 대검을 오른 어깨에 걸침
 		elif guard:
 			play_motion("guard_idle", 1.0, 0.0, 0.22)   # 두 손 가운데 겨눔(열쇠 자세, g1.3.50)
