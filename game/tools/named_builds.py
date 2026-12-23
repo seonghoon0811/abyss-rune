@@ -48,6 +48,8 @@ BUILDS = {
     "bw_order": dict(wide=0.88, tall=1.08, hunch=12, chin=18, side=6, skull=0.96),
     "bw_harok": dict(wide=1.16, tall=1.1, chest=1.28, hunch=-8, shoulder=0.08, skull=0.84),                             # 가슴을 내민 대장
     "bw_wind": dict(wide=0.9, tall=1.12, hunch=22, cock=20, skull=1.06),                                                # 태엽 풀린 인형처럼 꺾인 고개
+    # 무너진 룬 광산
+    "mn_tol": dict(wide=1.08, tall=0.98, chest=1.2, hunch=30, side=-6, chin=8, shoulder=0.06, skull=0.96),                # 여러 해 벽을 찍어 등과 어깨만 굵어진 몸
 }
 
 # 머리에 쓴 것(cap = nm_c_*)과 손에 든 것(held = nm_h_*), tools/assets/named_gear.py(g1.3.490). held가 비면 그 몸의 무기 그대로
@@ -59,6 +61,7 @@ GEAR = {
     "bw_hana": ("plate", "crowbar"), "bw_berka": ("sawcrown", "sawblade"), "bw_oth": ("houndskull", ""), "bw_scrap": ("shieldhat", "boss"),
     "bw_gnaw": ("miner", "pick"), "bw_well": ("bucket", "drawhook"), "bw_seon": ("plume", ""), "bw_torv": ("furcap", "axe"),
     "bw_lian": ("arrows", ""), "bw_deed": ("deedbox", "stamp"), "bw_order": ("folded", ""), "bw_harok": ("crest", "maul"), "bw_wind": ("key", ""),
+    "mn_tol": ("", "pick"),
 }
 
 # 같은 몸 틀(옷·결정이 돋은 자리)이 한곳에 몰리지 않게 옮긴 사람

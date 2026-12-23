@@ -39,7 +39,7 @@ func test_only_named_people_with_talk() -> void:
 	for it in w.inter.items:
 		if it["what"] == "npc":
 			talk[it["talk"]] = it
-	for id: String in ["under_01", "ash_02", "ash_03", "ash_06", "ash_07", "hanui_hold", "monastery_01", "bulwark_01"]:
+	for id: String in ["under_01", "ash_02", "ash_03", "ash_06", "ash_07", "hanui_hold", "monastery_01", "bulwark_01", "dungeon_02"]:
 		for it in World.new(default_data(), 3, id).inter.items:
 			if it["what"] == "npc":
 				talk[it["talk"]] = it
