@@ -936,6 +936,8 @@ func _spawn_due() -> void:
 			_spawn_pack(d["pi"], pk)
 		else:
 			left.append(d)
+	if left.size() < _due.size():
+		_fit_entries()   # 나중에 선 무리도 제집 앞까지는 쫓아올 수 있게
 	_due = left
 
 
@@ -1276,6 +1278,15 @@ func _spawn_pack(pi: int, pk: Dictionary) -> void:
 			# g1.3.203 입구 가까운 첫 무리: 한두 대에 쓰러지게(썰어 버리는 맛 — 성훈 님 12-22 「나오자마자 바로 죽음」)
 			e.hp_max *= float(data.section("spawn").get("near_hp_k", 0.6))
 			e.hp = e.hp_max
+		if e.post != "" and e.rank == "normal" and str(pk.get("need", "")) != "":
+			# 부탁에서 맞서는 조(g1.3.542): 길에서 만나는 조보다 버티고 더 아프다. 예전엔 아홉이 12초 만에 다치지도 않고 쓰러졌다
+			var tr := data.section("troops")
+			var led: bool = (pk["mobs"] as Array).any(func(o: Dictionary) -> bool: return str(o.get("rank", "normal")) in ["named", "boss"])
+			e.hp_max *= float(tr.get("story_hp_led" if led else "story_hp", 1.0))   # 이름 있는 이 곁의 병사는 덜 버틴다(그와의 싸움이 늘어지지 않게)
+			e.hp = e.hp_max
+			e.dmg *= float(tr.get("story_dmg", 1.0))
+			if e.post == "shield" or e.post == "chief":
+				e.poise = true   # 방패와 조장은 맞아도 줄을 지킨다(맞을 때마다 움찔해 한 번도 못 휘두르던 것)
 		give_moves(e)
 		if e.rank == "normal":
 			e.share = float(pk.get("share", 1.0))
@@ -1293,7 +1304,7 @@ func _spawn_pack(pi: int, pk: Dictionary) -> void:
 		members.append(e)
 		if turns.covers(map.id, str(_pack_zone.get(pi, ""))):
 			turns.enlist(e)
-		if bool(pk.get("still", false)):
+		if bool(pk.get("still", false)) and e.post == "":   # 징발군은 줄지어 서 있어도 다가오면 알아본다(g1.3.542)
 			e.aggro = -1.0   # 다가가도 돌아보지 않는다. 하나를 건드리면 무리째 깬다
 	# 배회 무리(g1.3.38): 앞 개체가 집 둘레를 천천히 돌아다니고, 나머지는 그 곁을 따라 걷는다
 	var wander := float(pk.get("wander", 0.0))
@@ -2001,7 +2012,7 @@ func _on_kill(e: Enemy, dir: Vector2, depth := 0) -> void:
 			if o.pos.distance_to(e.pos) < best:
 				best = o.pos.distance_to(e.pos)
 				tgt = o
-		if tgt != null:
+		if tgt != null and (auto_rush > 0.0 or auto_rng.chance(float(sp.get("chance", 1.0)))):   # 불씨에 쓰러진 적이 또 튀므로, 늘 튀면 무리 하나가 저절로 다 탄다(파편과 같은 규칙)
 			_pending.append({"t": float(sp.get("delay", 0.15)), "p": {"shape": "circle", "radius": 0.9, "mul": float(sp["mul"]),
 				"knock": float(sp.get("knock", 0.0))}, "origin": tgt.pos, "dir": (tgt.pos - e.pos).normalized(), "src": "auto",
 				"key": &"spark", "kind": "spark", "from": e.pos})
@@ -2017,8 +2028,7 @@ func _on_kill(e: Enemy, dir: Vector2, depth := 0) -> void:
 		player.growth.add_shards(sh)
 		events.push(&"shards_gained", {"n": sh, "pos": e.pos, "source": "kill"})
 	_on_first_kill(e)
-	if (e.rank == "named" or e.rank == "boss") and _pack_specs.has(e.pack):
-		set_flag(str((_pack_specs[e.pack] as Dictionary).get("flag", "")))
+	_check_pack_flag(e)
 	loot.on_kill(self, e)
 	if e.rank == "named" or e.rank == "boss":
 		letter_found(e.rank, {"id": e.id})   # 정해진 네임드·보스가 지키던 룬 글자(g1.3.180)
@@ -2032,6 +2042,18 @@ func _on_kill(e: Enemy, dir: Vector2, depth := 0) -> void:
 		_stand_down(e)
 	elif e.loose:
 		events.push(&"thrall_loose", {"id": e.id, "pos": e.pos})
+
+
+## 무리에 걸린 조건(표식의 flag)을 켠다: 이름 있는 적이 이끄는 무리는 그가 쓰러지면, 병사뿐인 무리는 모두 쓰러지면(g1.3.542).
+func _check_pack_flag(e: Enemy) -> void:
+	var key := str((_pack_specs.get(e.pack, {}) as Dictionary).get("flag", ""))
+	if key == "" or flags.has(key):
+		return
+	if e.rank != "named" and e.rank != "boss":
+		for o: Enemy in pack_of(e.pack):
+			if o != e and o.post != "clerk" and (o.state != Enemy.State.DEAD or o.rank == "named" or o.rank == "boss"):
+				return
+	set_flag(key)
 
 
 ## 사슬 감독이 쓰러지면 그가 부리던 사람들의 사슬이 한꺼번에 풀린다(g1.3.292, 대본 q_m03).
@@ -4042,6 +4064,9 @@ func drop_enemy(e: Enemy) -> void:
 ## 혼자 놓은 몹을 다른 무리에 넣는다.
 ## whole = 제 무리는 이 몹 하나뿐이었다(통째로 지운다). false = 무리에서 이 몹만 옮긴다(징발군이 다른 조에 합칠 때).
 func join_pack(e: Enemy, pack: int, whole := true) -> void:
+	var key := str((_pack_specs.get(e.pack, {}) as Dictionary).get("flag", ""))
+	if key != "" and _pack_specs.has(pack) and str((_pack_specs[pack] as Dictionary).get("flag", "")) == "":
+		_pack_specs[pack]["flag"] = key   # 조건이 걸린 조가 옆 조로 물러나면 합친 조를 다 쓰러뜨려야 켜진다
 	if whole:
 		_packs.erase(e.pack)
 	else:

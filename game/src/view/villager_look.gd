@@ -9,6 +9,8 @@ const FEMALE := ["npc_f", "npc_f2", "npc_f3", "npc_f4", "npc_coat_f", "npc_elder
 ## 살빛: 얼굴·손에 함께 곱한다(해를 못 본 사람 ~ 밭일로 그을린 사람)
 const SKINS: Array[Color] = [Color(1.0, 0.98, 0.96), Color(0.97, 0.93, 0.89), Color(1.0, 0.97, 0.93), Color(0.86, 0.79, 0.72), Color(0.93, 0.87, 0.81), Color(0.76, 0.67, 0.59)]
 const SKIN_K := 0.84
+## 카메라가 이보다 가까우면 공들인 살, 멀면(게임 거리 23m) 가벼운 살. 멀 때는 촘촘한 쪽을 뼈대에 맞춰 굽히는 일도 하지 않는다.
+const NEAR_M := 12.0
 const DEEP := Color(0.62, 0.51, 0.43)      ## m5·f5 얼굴의 짙은 살빛
 ## 머리카락: 검정·짙은 밤색·밤색·붉은 기 도는 갈색·밀빛·모래빛
 const HAIRS: Array[Color] = [Color(0.095, 0.08, 0.075), Color(0.17, 0.115, 0.085), Color(0.27, 0.175, 0.115), Color(0.36, 0.18, 0.105), Color(0.52, 0.39, 0.24), Color(0.4, 0.32, 0.235)]
@@ -142,13 +144,17 @@ static func wear(model: Node3D, skeleton: Skeleton3D, o: Dictionary) -> void:
 			c.queue_free()
 	var wrap := model.find_child("Wrap", true, false) as MeshInstance3D
 	var covered := wrap != null and not bool(o["bare"])
-	if wrap != null:
-		wrap.visible = covered
+	for n: String in ["Wrap", "WrapFar"]:
+		var w := model.find_child(n, true, false) as MeshInstance3D
+		if w != null:
+			w.visible = covered
 	var hooded := bool(o.get("hooded", false))
 	var sex: String = str(o["face"]).left(1)
 	var names := ["face_" + str(o["face"]), "hair_%s_%s" % [sex, "under" if covered or hooded else str(o["hair"])]]
 	if str(o["beard"]) != "":
-		names.append("beard_" + str(o["beard"]))
+		names.append("beard_%s_%s" % [o["beard"], o["face"]])
+	for n: String in names.duplicate():
+		names.append(n + "_far")
 	for n: String in names:
 		var p: Array = _parts[n]
 		var mi := MeshInstance3D.new()
@@ -167,10 +173,18 @@ static func wear(model: Node3D, skeleton: Skeleton3D, o: Dictionary) -> void:
 			elif src.resource_name.begins_with("vill_skin"):
 				c = (o["skin"] as Color) * SKIN_K
 			mi.set_surface_override_material(i, _mat(src, c))
-	var body := model.find_child("Body", true, false) as MeshInstance3D
-	if body != null:
+	for n: String in ["Body", "BodyFar"]:
+		var body := model.find_child(n, true, false) as MeshInstance3D
+		if body == null:
+			continue
 		for i in body.mesh.get_surface_count():
 			var m := body.mesh.surface_get_material(i) as BaseMaterial3D
 			if m != null and m.resource_name == "hero_skin":
 				body.set_surface_override_material(i, _mat(m, (o["skin"] as Color) * SKIN_K * 1.12))
+	for c: Node in model.find_children("*", "MeshInstance3D", true, false):
+		var mi := c as MeshInstance3D
+		if str(mi.name) in ["BodyFar", "WrapFar"] or str(mi.name).ends_with("_far"):
+			mi.visibility_range_begin = NEAR_M
+		elif str(mi.name) in ["Body", "Wrap"] or mi.has_meta("villager_head"):
+			mi.visibility_range_end = NEAR_M
 	model.scale = Vector3(float(o["wide"]), float(o["tall"]), float(o["wide"]))

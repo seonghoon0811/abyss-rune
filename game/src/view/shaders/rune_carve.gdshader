@@ -1,4 +1,4 @@
-// 돌에 판 룬 자국(g1.3.547): 규칙은 rune_carve.gdshaderinc
+// 돌에 판 룬 자국(g1.3.553): 규칙은 rune_carve.gdshaderinc
 shader_type spatial;
 render_mode cull_back;
 #include "res://src/view/shaders/rune_carve.gdshaderinc"
