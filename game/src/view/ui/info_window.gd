@@ -1540,32 +1540,31 @@ func _draw_passive(r: Rect2) -> void:
 	Pane.tip(self, c)
 	var lit_all := 0
 	var lits: Array[int] = []
-	for rn: Array in MenuBook.LANTERN_RUNES:
-		var n := 0
-		for nid: String in rn[1]:
-			if nid != "" and g.tree_on(nid):
-				n += 1
+	var runes: Dictionary = g.lantern.cfg.get("runes", {})
+	var rids: Array = runes.keys().filter(func(k: Variant) -> bool: return not str(k).begins_with("_"))
+	for rid: String in rids:
+		var n := int(g.lantern.lit.get(rid, 0))
 		lits.append(n)
 		lit_all += n
 	Pane.text(self, c.position + Vector2(18.0, 30.0), "등불", 18, Pane.GOLD, UiKit.serif())
-	Pane.text(self, Vector2(c.end.x - 18.0, c.position.y + 30.0), "켜진 빛 %d / %d" % [lit_all, MenuBook.LANTERN_RUNES.size() * 3], 13, Pane.CREAM, UiKit.SANS, 2)
+	Pane.text(self, Vector2(c.end.x - 18.0, c.position.y + 30.0), "켜진 빛 %d / %d" % [lit_all, rids.size() * 3], 13, Pane.CREAM, UiKit.SANS, 2)
 	Pane.rule(self, c.position + Vector2(18.0, 42.0), Vector2(c.end.x - 18.0, c.position.y + 42.0), false)
 	var cols := 6
 	var cell := minf((c.size.x - 36.0) / float(cols), (c.size.y - 112.0) / 2.0)
-	for i in MenuBook.LANTERN_RUNES.size():
+	for i: int in rids.size():
 		var cr := Rect2(Vector2(c.position.x + 18.0 + float(i % cols) * cell, c.position.y + 54.0 + float(i / cols) * cell), Vector2(cell - 6.0, cell - 6.0))
 		var on := lits[i] > 0
-		var tp := "res://assets/ui/lantern_rune/%s_%s.png" % [MenuBook.LANTERN_ART[i], "on" if on else "off"]
+		var tp := "res://assets/ui/lantern_rune/%s_%s.png" % [str(LanternPage.ART.get(rids[i], rids[i])), "on" if on else "off"]
 		if _tex(tp) != null:
 			draw_texture_rect(_tex(tp), cr, false, Color.WHITE if on else Color(1.7, 1.62, 1.55))
 		for d in 3:   # 단 셋 = 점 셋
 			draw_circle(Vector2(cr.get_center().x - 8.0 + float(d) * 8.0, cr.end.y - 2.0), 2.4, Pane.GOLD if d < lits[i] else Color(0.3, 0.27, 0.23))
 		if cr.has_point(_mouse):
-			_hits.append([cr, "%s의 룬" % str(MenuBook.LANTERN_RUNES[i][0]), PackedStringArray(["켜진 단 %d / 3" % lits[i]])])
+			_hits.append([cr, "%s의 룬" % str(runes[rids[i]]["name"]), PackedStringArray(["켜진 단 %d / 3" % lits[i]])])
 	var lit_names := PackedStringArray()
 	for i in lits.size():
 		if lits[i] > 0:
-			lit_names.append("%s %d단" % [str(MenuBook.LANTERN_RUNES[i][0]), lits[i]])
+			lit_names.append("%s %d단" % [str(runes[rids[i]]["name"]), lits[i]])
 	var ly := c.position.y + 54.0 + cell * 2.0 + 14.0
 	var lline := ("켜진 룬 · " + " · ".join(lit_names)) if not lit_names.is_empty() else "켜진 룬이 없다 · 룬을 얻어 등불에 걸고 모은 빛을 부어 켠다"
 	for l in UiKit.wrap_words(lline, UiKit.SANS_R, 13, c.size.x - 36.0):

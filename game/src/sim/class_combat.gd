@@ -317,19 +317,19 @@ func _tick_projectiles(dt: float) -> void:
 			_carry(pr, b)
 		_trail_drops(pr, step)
 		var hd: Dictionary = pr["hold"]
-		if not hd.is_empty() and not bool(pr["held"]) and not ended and (float(pr["left"]) <= 0.0 or (w.nav != null and not w.nav.walkable(b))):
+		if not hd.is_empty() and not bool(pr["held"]) and not ended and (float(pr["left"]) <= 0.0 or _walled(pr, b, dir)):
 			pr["held"] = true   # 사거리 끝에서 머묾 시작
 			pr["hold_t"] = float(hd.get("t", 1.0))
 			pr["hold_tick"] = 0.0
 			w.events.push(&"proj_hold", {"id": pr["id"], "pos": b, "t": float(hd.get("t", 1.0)), "r": float(hd.get("r", 2.0)),
 				"style": pr["style"], "look": str(hd.get("look", "")), "skey": pr["key"]})
 			continue
-		if bool(pr["back"]) and not bool(pr["returning"]) and (float(pr["left"]) <= 0.0 or (w.nav != null and not w.nav.walkable(b))):
+		if bool(pr["back"]) and not bool(pr["returning"]) and (float(pr["left"]) <= 0.0 or _walled(pr, b, dir)):
 			_turn_back(pr)   # 사거리 끝·벽에서 꺾어 돌아옴(끝나지 않음)
 			continue
 		if bool(pr["returning"]):
 			continue
-		if not ended and w.nav != null and not w.nav.walkable(b):
+		if not ended and _walled(pr, b, dir):
 			w.laws.struck(w, b, 0.6, StringName(pr["key"]))
 			ended = true   # 벽·바위에 꽂힘
 			_explode(pr, b, null)
@@ -353,6 +353,25 @@ func _tick_projectiles(dt: float) -> void:
 		if ended:
 			_proj_finish(pr)
 			projectiles.remove_at(j)
+
+
+## 탄이 벽에 막혔나. 너비가 WIDE_SHOT m 넘는 탄(불의 성벽·물결처럼 넓게 밀려가는 것)은 가운데 한 곳이 아니라 너비를 가로질러 다섯 곳을
+## 보고 셋 넘게 막혀야 막힘 — 작은 말뚝·통 하나에 7m 성벽이 통째로 사라지던 것(이펙트 스레드 12-24 알림)을 고침. 좁은 탄은 예전처럼 가운데.
+const WIDE_SHOT := 2.5
+
+
+func _walled(pr: Dictionary, b: Vector2, dir: Vector2) -> bool:
+	if w.nav == null:
+		return false
+	var wd := cur_width(pr)
+	if wd < WIDE_SHOT:
+		return not w.nav.walkable(b)
+	var side := dir.orthogonal() * (wd * 0.5)
+	var n := 0
+	for k in 5:
+		if not w.nav.walkable(b + side * (-1.0 + 0.5 * k)):
+			n += 1
+	return n >= 3
 
 
 ## 탄이 끝남: 끝 사건 · 남김 장판 · 이어 나가는 탄 · 되짚기 · 룬 변화 끝 효과.

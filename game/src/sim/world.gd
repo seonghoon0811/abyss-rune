@@ -1480,7 +1480,7 @@ func hit_enemy(e: Enemy, mul: float, knock: float, dir: Vector2, src: String, ke
 	uniq.on_hit(e, src, amount, key)
 	combat.bound_hit(e, src)   # 거수 포박: 사슬에 묶인 적을 치면 둘레로 번개
 	if died:
-		if src == "skill":
+		if src == "skill" or src == "device":   # 불씨를 태운 불꽃 고리도 그 기술이 쓰러뜨린 것(일도양단 불씨 돌려받기)
 			mods.on_kill(e, key)
 		_on_kill(e, dir)
 	if src == "auto" and tree != null:

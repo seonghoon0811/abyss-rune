@@ -1,6 +1,6 @@
 {
   "_note": "심연의 룬 본 게임 수치. 거리 = 미터, 시간 = 초, 각도 = 도. 숫자만 바꾸고 코드는 고치지 않는다. 불러올 때 src/core/data_schema.gd 기준으로 검사한다(빠진 칸·범위·모르는 칸). 출처 기준서: claude/쿼터뷰-Q2-기준서.md(조작), claude/쿼터뷰-Q3-기준서.md(스킬·맵·모션). 웹 시험판 단위 1 = 2.5cm로 환산.",
-  "version": "g1.3.503",
+  "version": "g1.3.511",
   "sim": {
     "_note": "규칙 계산은 초당 hz번 고정 간격. 느린 컴퓨터에서 한 프레임에 따라잡는 최대 횟수가 max_steps_per_frame.",
     "hz": 60,
@@ -44696,20 +44696,9 @@
         "skill_r": "daenggim",
         "ult": "haeneomi"
       },
-      "wip_off": {
-        "_note": "growth.wip_on이 꺼졌을 때(연출 전 기술을 뺀 판) 처음 칸과 열리는 레벨 — 317 그대로",
-        "loadout": {
-          "skill_q": "doenseori",
-          "skill_w": "ingeol"
-        },
-        "lv": {
-          "doenseori": 1
-        }
-      },
       "arts": {
         "byeorak": {
           "lv": 1,
-          "wip": true,
           "name": "뇌전 각인",
           "rune": "벼락",
           "gloss": "하늘에서 치는 번개",
@@ -44776,8 +44765,8 @@
               "anim": "same",
               "fx": "나무처럼 뻗는 번개",
               "hit_k": 0.95,
-              "sum0": 6.0,
-              "sum1": 6.0,
+              "sum0": 7.6,
+              "sum1": 7.6,
               "size": 1.2,
               "patch": {
                 "strikes.1.jolt": {
@@ -44804,9 +44793,9 @@
               "mech": "charge",
               "anim": "same",
               "fx": "눈부신 한 줄기 벼락",
-              "hit_k": 1.026,
-              "sum0": 6.0,
-              "sum1": 7.6,
+              "hit_k": 1.074,
+              "sum0": 7.6,
+              "sum1": 9.2,
               "patch": {
                 "strikes.0.radius": 1.4,
                 "strikes.0.mul": 2.6,
@@ -44835,9 +44824,9 @@
               "mech": "linger",
               "anim": "same",
               "fx": "땅에서 피어나는 번개",
-              "hit_k": 1.067,
-              "sum0": 6.0,
-              "sum1": 7.2,
+              "hit_k": 1.105,
+              "sum0": 7.6,
+              "sum1": 8.8,
               "size": 1.29,
               "patch": {
                 "strikes.1.staff": {
@@ -44867,9 +44856,9 @@
               "mech": "burst",
               "anim": "new:anim_mage_byeorak_b2",
               "fx": "하늘과 땅을 잇는 번개 기둥",
-              "hit_k": 0.926,
-              "sum0": 6.0,
-              "sum1": 9.2,
+              "hit_k": 0.999,
+              "sum0": 7.6,
+              "sum1": 10.8,
               "size": 1.23,
               "patch": {
                 "strikes.1.burst": {
@@ -45731,7 +45720,6 @@
         },
         "bandi": {
           "lv": 5,
-          "wip": true,
           "name": "만등 유성",
           "rune": "반디",
           "gloss": "반딧불이",
@@ -45924,7 +45912,6 @@
         },
         "sareoreum": {
           "lv": 7,
-          "wip": true,
           "name": "빙결 파동",
           "rune": "얼음골",
           "gloss": "얼음이 어는 골짜기",
@@ -45984,8 +45971,8 @@
               "anim": "same",
               "fx": "앞을 모두 덮는 얼음 벽",
               "hit_k": 0.9,
-              "sum0": 7.0,
-              "sum1": 7.0,
+              "sum0": 8.6,
+              "sum1": 8.6,
               "size": 1.25,
               "patch": {
                 "strikes.0.angle": 180
@@ -46008,8 +45995,8 @@
               "anim": "same",
               "fx": "탑처럼 솟는 얼음",
               "hit_k": 1.3,
-              "sum0": 7.0,
-              "sum1": 7.0,
+              "sum0": 8.6,
+              "sum1": 8.6,
               "patch": {
                 "strikes.0.angle": 36,
                 "strikes.0.width": 3.2,
@@ -46033,9 +46020,9 @@
               "mech": "linger",
               "anim": "same",
               "fx": "거울처럼 언 땅",
-              "hit_k": 1.12,
-              "sum0": 7.0,
-              "sum1": 8.0,
+              "hit_k": 1.147,
+              "sum0": 8.6,
+              "sum1": 9.6,
               "size": 1.29,
               "add": [
                 {
@@ -46071,9 +46058,9 @@
               "mech": "burst",
               "anim": "new:anim_mage_sareoreum_b2",
               "fx": "수천 조각으로 터지는 얼음",
-              "hit_k": 1.104,
-              "sum0": 7.0,
-              "sum1": 9.0,
+              "hit_k": 1.152,
+              "sum0": 8.6,
+              "sum1": 10.6,
               "add": [
                 {
                   "t": 0.68,
@@ -46138,7 +46125,6 @@
         },
         "geuneul": {
           "lv": 10,
-          "wip": true,
           "name": "암흑 각인",
           "rune": "그믐",
           "gloss": "달이 없는 밤",
@@ -46196,8 +46182,8 @@
               "anim": "same",
               "fx": "세 줄로 솟는 어둠",
               "hit_k": 0.3,
-              "sum0": 8.3,
-              "sum1": 24.9,
+              "sum0": 9.9,
+              "sum1": 29.7,
               "patch": {
                 "strikes.0.count": 3
               },
@@ -46218,9 +46204,9 @@
               "mech": "charge",
               "anim": "same",
               "fx": "바닥이 보이지 않는 검은 자리",
-              "hit_k": 0.812,
-              "sum0": 8.3,
-              "sum1": 13.28,
+              "hit_k": 0.865,
+              "sum0": 9.9,
+              "sum1": 14.88,
               "def": {
                 "charge": {
                   "at": 0.2,
@@ -46245,9 +46231,9 @@
               "mech": "linger",
               "anim": "same",
               "fx": "일렁이는 검은 못",
-              "hit_k": 1.084,
-              "sum0": 8.3,
-              "sum1": 9.8,
+              "hit_k": 1.112,
+              "sum0": 9.9,
+              "sum1": 11.4,
               "patch": {
                 "strikes.0.end_zone": {
                   "kind": "glyph",
@@ -46277,9 +46263,9 @@
               "mech": "execute",
               "anim": "new:anim_mage_geuneul_b2",
               "fx": "검은 손가락 다섯",
-              "hit_k": 1.19,
-              "sum0": 8.3,
-              "sum1": 11.3,
+              "hit_k": 1.243,
+              "sum0": 9.9,
+              "sum1": 12.9,
               "patch": {
                 "strikes.0.end_hit.hand": {
                   "radius": 3.5,
@@ -46347,7 +46333,6 @@
         },
         "haetgwi": {
           "lv": 13,
-          "wip": true,
           "name": "태양의 창",
           "rune": "햇귀",
           "gloss": "해가 처음 솟을 때의 빛",
@@ -46541,7 +46526,6 @@
         },
         "jinggeomdari": {
           "lv": 16,
-          "wip": true,
           "name": "문자 도약",
           "rune": "징검다리",
           "gloss": "건너뛰며 딛는 돌",
@@ -46738,7 +46722,6 @@
         },
         "deungdae": {
           "lv": 15,
-          "wip": true,
           "path": "staff.deungdaejigi",
           "adv": 1,
           "name": "태양탑",
@@ -46947,7 +46930,6 @@
         },
         "boreumdal": {
           "lv": 45,
-          "wip": true,
           "path": "staff.deungdaejigi",
           "adv": 2,
           "name": "만월 강림",
@@ -47150,7 +47132,6 @@
         },
         "ieumjul": {
           "lv": 15,
-          "wip": true,
           "path": "staff.hoekjapi",
           "adv": 1,
           "name": "살아 있는 문장",
@@ -47337,7 +47318,6 @@
         },
         "siltarae": {
           "lv": 45,
-          "wip": true,
           "path": "staff.hoekjapi",
           "adv": 2,
           "name": "천 글자의 폭풍",
